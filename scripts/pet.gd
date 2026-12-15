@@ -1,6 +1,7 @@
 extends CharacterBody3D
 class_name Pet
-## Stiffles (goat) or Larry (llama). Side-on platforming in 3D: they move in the X/Y plane.
+## Stiffles (goat) or Larry (llama), roaming the mountain in full 3D. The stick moves them relative to
+## their player's camera ([view_yaw]); they turn to face where they're going.
 ##   Stiffles: a high jump and a second jump in the air; ACTION = head-butt (smashes ice).
 ##   Larry:    the fastest runner, a lower jump; ACTION = fart-powered glide, Superman style (once per jump).
 ##   Either one landing on the other bounces off much higher, and squishes them.
@@ -18,15 +19,19 @@ var prefix := "p1_"
 ## Someone's driving it. In solo play the other one follows ([friend]).
 var controlled := true
 var friend: Pet
-## Tests (and the follow AI) drive it with this instead of the controls: {x, jump, hold, action}.
+## Tests (and the follow AI) drive it with this instead of the controls:
+## {move: Vector3 (world, flat), jump, hold, action}.
 var forced := {}
+## Which way their camera looks (radians about Y; 0 looks down -Z). Set by their PetCamera.
+var view_yaw := 0.0
 
 var speed := 6.5
 var jump_v := 11.5
 var double_v := 9.5
 var can_double := true
 var body_h := 1.05
-var facing := 1.0
+## Which way they face, flat (unit).
+var facing := Vector3(0, 0, -1)
 
 var jumps := 0
 var coyote := 0.0
@@ -58,7 +63,7 @@ func setup(kind: String, player_prefix: String) -> void:
 		speed = 7.5; jump_v = 9.0; can_double = false; body_h = 1.45
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(1.0 if who == "stiffles" else 1.3, body_h * 0.9, 0.8)
+	box.size = Vector3(0.9, body_h * 0.9, 0.9) if who == "stiffles" else Vector3(1.1, body_h * 0.9, 1.1)
 	shape.shape = box
 	shape.position.y = body_h * 0.45
 	add_child(shape)
@@ -123,13 +128,16 @@ func play_sound(name_: String, pitch := 1.0) -> void:
 func _read_input() -> Dictionary:
 	if not forced.is_empty():
 		var f := forced.duplicate()
-		forced.erase("jump"); forced.erase("action")      # presses are one-shot; x and hold stay
-		return {"x": f.get("x", 0.0), "jump": f.get("jump", false), "hold": f.get("hold", f.get("jump", false)),
+		forced.erase("jump"); forced.erase("action")      # presses are one-shot; move and hold stay
+		return {"move": f.get("move", Vector3.ZERO), "jump": f.get("jump", false), "hold": f.get("hold", f.get("jump", false)),
 			"action": f.get("action", false)}
 	if not controlled:
 		return _follow()
+	var v := Input.get_vector(prefix + "left", prefix + "right", prefix + "up", prefix + "down")
+	var fwd := Vector3(-sin(view_yaw), 0, -cos(view_yaw))
+	var right := Vector3(cos(view_yaw), 0, -sin(view_yaw))
 	return {
-		"x": Input.get_axis(prefix + "left", prefix + "right"),
+		"move": right * v.x - fwd * v.y,
 		"jump": Input.is_action_just_pressed(prefix + "jump"),
 		"hold": Input.is_action_pressed(prefix + "jump"),
 		"action": Input.is_action_just_pressed(prefix + "action"),
@@ -138,25 +146,27 @@ func _read_input() -> Dictionary:
 
 ## Solo play: the one you're not driving trots after the other, hops up small steps, and never walks off a cliff.
 func _follow() -> Dictionary:
-	var out := {"x": 0.0, "jump": false, "hold": false, "action": false}
+	var out := {"move": Vector3.ZERO, "jump": false, "hold": false, "action": false}
 	if friend == null or frozen:
 		return out
-	var dx := friend.global_position.x - global_position.x
-	var dy := friend.global_position.y - global_position.y
-	if abs(dx) < 2.2:
+	var d := friend.global_position - global_position
+	var dy := d.y
+	d.y = 0.0
+	var dist := d.length()
+	if dist < 2.6:
 		return out
-	var dir := signf(dx)
+	var dir := d / dist
 	if not _ground_ahead(dir):
-		return out                                          # a gap: wait here
-	out.x = dir * clampf(abs(dx) / 3.0, 0.4, 1.0)
-	if is_on_floor() and (is_on_wall() or (dy > 0.6 and abs(dx) < 4.0)):
+		return out                                          # a drop or a gap: wait here
+	out.move = dir * clampf(dist / 4.0, 0.4, 1.0)
+	if is_on_floor() and (is_on_wall() or (dy > 0.6 and dist < 4.0)):
 		out.jump = true; out.hold = true
 	return out
 
 
-func _ground_ahead(dir: float) -> bool:
+func _ground_ahead(dir: Vector3) -> bool:
 	var space := get_world_3d().direct_space_state
-	var from := global_position + Vector3(dir * 1.4, 1.0, 0)
+	var from := global_position + dir * 1.4 + Vector3(0, 1.0, 0)
 	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3(0, -4.0, 0))
 	q.exclude = [get_rid()]
 	return not space.intersect_ray(q).is_empty()
@@ -170,7 +180,10 @@ func _physics_process(dt: float) -> void:
 		_animate(dt)
 		return
 	var inp := _read_input()
-	var x: float = inp.x
+	var mv: Vector3 = inp.move
+	mv.y = 0.0
+	if mv.length() > 1.0:
+		mv = mv.normalized()
 	var on_floor := is_on_floor()
 	if on_floor and velocity.y > 1.0:
 		on_floor = false                                    # just launched (a bounce): not standing any more
@@ -185,19 +198,22 @@ func _physics_process(dt: float) -> void:
 		in_air_t += dt
 	buffer = 0.12 if inp.jump else buffer - dt
 
-	# run
-	var target := x * speed
+	# run (in any direction, along the ground)
+	var target := mv * speed
 	var accel := 45.0 if on_floor else 24.0
 	if glide > 0.0:
 		target = facing * GLIDE_SPEED
+		facing = (facing + mv * 1.5 * dt).normalized() if mv.length() > 0.2 else facing   # a little steering
 	if butt > 0.0:
 		target = facing * 13.0
 		accel = 300.0
 	if squish_t > 0.0:
 		target *= 0.2
-	velocity.x = move_toward(velocity.x, target, accel * dt)
-	if abs(x) > 0.25 and butt <= 0.0 and glide <= 0.0:
-		facing = signf(x)
+	var flat := Vector2(velocity.x, velocity.z).move_toward(Vector2(target.x, target.z), accel * dt)
+	velocity.x = flat.x
+	velocity.z = flat.y
+	if mv.length() > 0.25 and butt <= 0.0 and glide <= 0.0:
+		facing = mv.normalized()
 
 	# fall, or glide
 	if glide > 0.0:
@@ -231,22 +247,21 @@ func _physics_process(dt: float) -> void:
 	var vy_before := velocity.y
 	var was_floor := on_floor
 	move_and_slide()
-	velocity.z = 0.0
-	position.z = 0.0
 
 	for i in get_slide_collision_count():
 		var c := get_slide_collision(i)
 		var o := c.get_collider()
 		if o is Pet and c.get_normal().y > 0.6 and vy_before < -3.0:
 			_bounce_off(o as Pet)
-		elif butt > 0.0 and o != null and o.has_method("smash") and absf(c.get_normal().x) > 0.5:
+		elif butt > 0.0 and o != null and o.has_method("smash") and c.get_normal().dot(facing) < -0.5:
 			o.smash()
 			butt = 0.0
-			velocity.x = -facing * 4.0
+			velocity.x = -facing.x * 4.0
+			velocity.z = -facing.z * 4.0
 			velocity.y = 5.0
 	if not was_floor and is_on_floor() and vy_before < -8.0:
 		squash = clampf(-vy_before / 60.0, 0.1, 0.35)
-	if global_position.y < -12.0:
+	if global_position.y < -14.0:
 		respawn()
 	_animate(dt)
 
@@ -290,8 +305,8 @@ func squish() -> void:
 
 
 func respawn() -> void:
-	var off := -0.9 if who == "larry" else 0.9
-	global_position = Game.checkpoint + Vector3(off, 0.5, 0)
+	var off := -1.0 if who == "larry" else 1.0
+	global_position = Game.checkpoint + Vector3(off, 0.5, 1.5)
 	velocity = Vector3.ZERO
 	glide = 0.0; butt = 0.0
 	for k in 8:
@@ -307,8 +322,8 @@ func celebrate() -> void:
 # ------------------------------------------------------------------ looks
 
 func _animate(dt: float) -> void:
-	# face the way they're going, turned a little towards the camera
-	var yaw := deg_to_rad(68.0 * facing)
+	# face the way they're going (the model looks down +Z)
+	var yaw := atan2(facing.x, facing.z)
 	model_root.rotation.y = lerp_angle(model_root.rotation.y, yaw, minf(1.0, 12.0 * dt))
 	model.rotation.x = lerpf(model.rotation.x, deg_to_rad(-14.0) if glide > 0.0 else 0.0, minf(1.0, 8.0 * dt))
 	squash = lerpf(squash, 0.0, minf(1.0, 9.0 * dt)) if squish_t <= 0.0 else squash
@@ -328,10 +343,10 @@ func _animate(dt: float) -> void:
 		want = "headbutt"; spd = 2.0
 	elif not is_on_floor() and in_air_t > 0.08:
 		want = "air"
-	elif absf(velocity.x) > speed * 0.7:
-		want = "run"; spd = clampf(absf(velocity.x) / (speed * 0.55), 0.8, 2.2)
-	elif absf(velocity.x) > 0.4:
-		want = "walk"; spd = clampf(absf(velocity.x) / 1.6, 0.8, 2.5)
+	elif Vector2(velocity.x, velocity.z).length() > speed * 0.7:
+		want = "run"; spd = clampf(Vector2(velocity.x, velocity.z).length() / (speed * 0.55), 0.8, 2.2)
+	elif Vector2(velocity.x, velocity.z).length() > 0.4:
+		want = "walk"; spd = clampf(Vector2(velocity.x, velocity.z).length() / 1.6, 0.8, 2.5)
 	if not anim.has_animation(want):
 		want = "idle"
 	if want != cur_anim:
@@ -360,7 +375,7 @@ func _puff(col: Color, size: float) -> void:
 		return
 	parent.add_child(p)
 	var back := -facing * (0.7 if who == "larry" else 0.5)
-	p.global_position = global_position + Vector3(back + randf_range(-0.2, 0.2), body_h * 0.45 + randf_range(-0.2, 0.2), randf_range(-0.3, 0.3))
+	p.global_position = global_position + back + Vector3(randf_range(-0.2, 0.2), body_h * 0.45 + randf_range(-0.2, 0.2), randf_range(-0.2, 0.2))
 	var tw := p.create_tween()
 	tw.set_parallel(true)
 	tw.tween_property(p, "scale", Vector3.ONE * 2.2, 0.7)

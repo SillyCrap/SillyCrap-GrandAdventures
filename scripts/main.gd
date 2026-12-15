@@ -1,6 +1,6 @@
 extends Node3D
 ## The game: title screen -> the climb -> the summit.
-## Couch co-op: P1 is Stiffles, P2 is Larry, sharing one camera that keeps both in view.
+## Couch co-op: P1 is Stiffles, P2 is Larry, split screen (left and right), each with their own camera.
 ## Solo: one player drives either pet (swap with Y / Tab) and the other one follows.
 
 enum State { TITLE, PLAYING, WON }
@@ -9,7 +9,9 @@ var state := State.TITLE
 var level: MountainLevel
 var stiffles: Pet
 var larry: Pet
-var cam: Camera3D
+var solo_cam: PetCamera        # solo (and the title): one camera, full screen
+var cams: Array = []          # two players: one camera each, in the two halves
+var split: Control
 var snow: CPUParticles3D
 var hud: CanvasLayer
 var honey_label: Label
@@ -23,8 +25,6 @@ var win_label: Label
 var p2_joined := false
 var starting_at := -1.0
 var active: Pet                 # solo: the one you're driving
-var cam_focus := Vector3.ZERO
-var cam_dist := 7.5
 
 
 func _ready() -> void:
@@ -32,17 +32,12 @@ func _ready() -> void:
 	_environment()
 	level = MountainLevel.new().build()
 	add_child(level)
-	stiffles = _pet("stiffles", "p1_", Vector3(4.0, 1.0, 0))
-	larry = _pet("larry", "p2_", Vector3(1.5, 1.0, 0))
+	stiffles = _pet("stiffles", "p1_", Vector3(1.6, 0.6, 4.0))
+	larry = _pet("larry", "p2_", Vector3(-1.6, 0.6, 4.0))
 	stiffles.friend = larry
 	larry.friend = stiffles
 	level.campfires[0].light_up()
-	cam = Camera3D.new()
-	cam.fov = 45.0
-	cam.current = true
-	add_child(cam)
-	cam_focus = (stiffles.position + larry.position) * 0.5
-	_place_camera(1.0)
+	_cameras()
 	_snow()
 	_hud()
 	level.summit.reached.connect(_check_summit)
@@ -69,6 +64,12 @@ func start(two_player: bool) -> void:
 	state = State.PLAYING
 	title_box.visible = false
 	_set_frozen(false)
+	split.visible = two_player
+	solo_cam.active = not two_player
+	solo_cam.snap()
+	for c in cams:
+		c.active = two_player
+		c.snap()
 	if two_player:
 		stiffles.controlled = true; stiffles.prefix = "p1_"
 		larry.controlled = true; larry.prefix = "p2_"
@@ -84,6 +85,7 @@ func _drive(p: Pet) -> void:
 	for q in [stiffles, larry]:
 		q.controlled = q == p
 		q.prefix = "p1_"
+	solo_cam.follow(p)
 	_flash("Now playing: %s" % p.who.capitalize())
 
 
@@ -102,7 +104,9 @@ func _process(dt: float) -> void:
 		State.WON:
 			if Input.is_action_just_pressed("p1_jump") or Input.is_action_just_pressed("p1_start"):
 				get_tree().reload_current_scene()
-	_place_camera(dt)
+	if snow:
+		var c: PetCamera = cams[0] if Game.two_player and state == State.PLAYING else solo_cam
+		snow.global_position = c.global_position + Vector3(0, 12, 0)
 
 
 func _title(_dt: float) -> void:
@@ -144,27 +148,38 @@ func win() -> void:
 	win_box.visible = true
 
 
-# ------------------------------------------------------------------ camera
+# ------------------------------------------------------------------ cameras
 
-func _place_camera(dt: float) -> void:
-	if cam == null:
-		return
-	var a := stiffles.global_position
-	var b := larry.global_position
-	var want: Vector3
-	var sep := 0.0
-	if state == State.PLAYING and not Game.two_player and active != null:
-		want = active.global_position
-	else:
-		want = (a + b) * 0.5
-		sep = absf(a.x - b.x) + absf(a.y - b.y) * 1.5
-	var k := minf(1.0, 4.0 * dt)
-	cam_focus = cam_focus.lerp(want + Vector3(0, 1.4, 0), k)
-	cam_dist = lerpf(cam_dist, clampf(7.2 + sep * 0.55, 7.2, 24.0), k)
-	cam.position = cam_focus + Vector3(0, cam_dist * 0.16, cam_dist)
-	cam.look_at(cam_focus + Vector3(0, 0.3, 0), Vector3.UP)
-	if snow:
-		snow.position = cam_focus + Vector3(0, 12, -2)
+func _cameras() -> void:
+	solo_cam = PetCamera.new().setup(stiffles, "p1_")
+	add_child(solo_cam)
+	solo_cam.cam.current = true
+	solo_cam.snap()
+	solo_cam.yaw = PI * 0.85                                     # the title: the two of them, from the front
+	var layer := CanvasLayer.new()
+	layer.layer = 0
+	add_child(layer)
+	split = HBoxContainer.new()
+	split.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	split.add_theme_constant_override("separation", 4)
+	split.visible = false
+	layer.add_child(split)
+	for i in 2:
+		var box := SubViewportContainer.new()
+		box.stretch = true
+		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var vp := SubViewport.new()                              # same world, its own camera
+		vp.audio_listener_enable_3d = false
+		box.add_child(vp)
+		var pc := PetCamera.new().setup(stiffles if i == 0 else larry, "p%d_" % (i + 1))
+		pc.active = false
+		vp.add_child(pc)
+		pc.cam.current = true
+		split.add_child(box)
+		cams.append(pc)
+	for c in [solo_cam] + cams:
+		c.arm.add_excluded_object(stiffles.get_rid())
+		c.arm.add_excluded_object(larry.get_rid())
 
 
 # ------------------------------------------------------------------ look

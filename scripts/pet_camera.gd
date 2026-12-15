@@ -1,0 +1,73 @@
+extends Node3D
+class_name PetCamera
+## A third-person camera behind one pet. The right stick (or Q/E, [ ]) turns it; when the player
+## is moving and leaves the camera alone, it swings round behind the pet by itself. A spring arm keeps it
+## from going through rock.
+
+var target: Pet
+## Only the camera someone's looking through steers its pet.
+var active := true
+var prefix := "p1_"
+var yaw := 0.0
+var pitch := -0.28
+var distance := 5.0
+var idle_look := 0.0
+var arm: SpringArm3D
+var cam: Camera3D
+
+
+func setup(t: Pet, player_prefix: String) -> PetCamera:
+	target = t
+	prefix = player_prefix
+	arm = SpringArm3D.new()
+	arm.spring_length = distance
+	arm.margin = 0.3
+	var probe := SphereShape3D.new(); probe.radius = 0.3
+	arm.shape = probe
+	add_child(arm)
+	cam = Camera3D.new()
+	cam.fov = 62.0
+	arm.add_child(cam)
+	return self
+
+
+## Point at another pet (solo play, switching).
+func follow(t: Pet) -> void:
+	target = t
+	yaw = atan2(-t.facing.x, -t.facing.z)
+
+
+func snap() -> void:
+	if target:
+		global_position = target.global_position + Vector3(0, 1.3, 0)
+		yaw = atan2(-target.facing.x, -target.facing.z)
+		_apply()
+
+
+func _process(dt: float) -> void:
+	if target == null:
+		return
+	if not active:
+		global_position = target.global_position + Vector3(0, 1.3, 0)
+		return
+	var look := Input.get_vector(prefix + "look_left", prefix + "look_right", prefix + "look_up", prefix + "look_down")
+	if look.length() > 0.1:
+		yaw -= look.x * 2.6 * dt
+		pitch = clampf(pitch - look.y * 1.6 * dt, -1.1, 0.35)
+		idle_look = 0.0
+	else:
+		idle_look += dt
+	# moving and not steering the camera: ease round behind them
+	var flat := Vector2(target.velocity.x, target.velocity.z)
+	if idle_look > 0.8 and flat.length() > 2.0:
+		var behind := atan2(-target.facing.x, -target.facing.z)
+		yaw = lerp_angle(yaw, behind, minf(1.0, 1.4 * dt))
+	var want := target.global_position + Vector3(0, 1.3, 0)
+	global_position = global_position.lerp(want, minf(1.0, 10.0 * dt))
+	_apply()
+	target.view_yaw = yaw
+
+
+func _apply() -> void:
+	rotation = Vector3(pitch, yaw, 0)
+	arm.spring_length = distance                 # the arm holds the camera back along +Z (closer if rock's in the way)

@@ -1,9 +1,10 @@
 extends Node
 ## Shared state and controls. Player 1 is Stiffles, player 2 is Larry.
-## Keyboard: P1 = WASD, Space jump, F action, Tab swap; P2 = arrows, Period jump, Slash action.
+## Keyboard: P1 = WASD move, Q/E turn the camera, Space jump, F action, Tab swap;
+##           P2 = arrows move, [ ] turn the camera, Period jump, Slash action.
 ## Pads: the first controller is P1, the second P2 (SillyPad phones show up as Xbox pads).
 
-const ACTIONS := ["left", "right", "up", "down", "jump", "action", "swap", "start"]
+const ACTIONS := ["left", "right", "up", "down", "jump", "action", "swap", "start", "look_left", "look_right", "look_up", "look_down"]
 
 var two_player := true
 var honey := 0
@@ -49,6 +50,9 @@ func setup_input() -> void:
 	_key("p2_left", KEY_LEFT); _key("p2_right", KEY_RIGHT); _key("p2_up", KEY_UP); _key("p2_down", KEY_DOWN)
 	_key("p2_jump", KEY_PERIOD); _key("p2_jump", KEY_KP_0); _key("p2_action", KEY_SLASH); _key("p2_action", KEY_KP_1)
 	_key("p2_start", KEY_BACKSPACE)
+	_key("p1_look_left", KEY_Q); _key("p1_look_right", KEY_E); _key("p1_look_up", KEY_R); _key("p1_look_down", KEY_V)
+	_key("p2_look_left", KEY_BRACKETLEFT); _key("p2_look_right", KEY_BRACKETRIGHT)
+	_key("p2_look_left", KEY_KP_4); _key("p2_look_right", KEY_KP_6); _key("p2_look_up", KEY_KP_8); _key("p2_look_down", KEY_KP_5)
 	for p in [1, 2]:
 		var d: int = p - 1
 		_axis("p%d_left" % p, d, JOY_AXIS_LEFT_X, -1.0); _axis("p%d_right" % p, d, JOY_AXIS_LEFT_X, 1.0)
@@ -58,6 +62,8 @@ func setup_input() -> void:
 		_btn("p%d_jump" % p, d, JOY_BUTTON_A)
 		_btn("p%d_action" % p, d, JOY_BUTTON_X); _btn("p%d_action" % p, d, JOY_BUTTON_B)
 		_btn("p%d_swap" % p, d, JOY_BUTTON_Y); _btn("p%d_start" % p, d, JOY_BUTTON_START)
+		_axis("p%d_look_left" % p, d, JOY_AXIS_RIGHT_X, -1.0); _axis("p%d_look_right" % p, d, JOY_AXIS_RIGHT_X, 1.0)
+		_axis("p%d_look_up" % p, d, JOY_AXIS_RIGHT_Y, -1.0); _axis("p%d_look_down" % p, d, JOY_AXIS_RIGHT_Y, 1.0)
 
 
 func _key(action: String, key: Key) -> void:

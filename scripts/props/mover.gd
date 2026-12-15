@@ -18,10 +18,13 @@ func build(at: Vector3, size: Vector3, to: Vector3, looping: bool, color: Color)
 	var mat := StandardMaterial3D.new(); mat.albedo_color = color; mat.roughness = 0.9
 	m.material = mat; mi.mesh = m
 	add_child(mi)
-	for k in [-1.0, 1.0]:                                        # rope rails
-		var r := MeshInstance3D.new(); var rm := BoxMesh.new(); rm.size = Vector3(size.x, 0.06, 0.06)
+	var along_x := size.x >= size.z                              # rope rails along its length
+	for k in [-1.0, 1.0]:
+		var r := MeshInstance3D.new(); var rm := BoxMesh.new()
+		rm.size = Vector3(size.x, 0.06, 0.06) if along_x else Vector3(0.06, 0.06, size.z)
 		var rmat := StandardMaterial3D.new(); rmat.albedo_color = Color(0.75, 0.6, 0.35); rm.material = rmat
-		r.mesh = rm; r.position = Vector3(0, size.y * 0.5 + 0.6, k * size.z * 0.45)
+		r.mesh = rm
+		r.position = Vector3(0, size.y * 0.5 + 0.6, k * size.z * 0.45) if along_x else Vector3(k * size.x * 0.45, size.y * 0.5 + 0.6, 0)
 		add_child(r)
 	return self
 

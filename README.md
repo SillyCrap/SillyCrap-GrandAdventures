@@ -1,6 +1,6 @@
 # The Grand Adventures of Stiffles & Larry: Mountain Mayhem
 
-A couch co-op climb for a goat and a llama, made in **Godot 4.8**.
+A 3D couch co-op climb for a goat and a llama, made in **Godot 4.8**. Two players play split screen, each with their own camera.
 
 ## Playing
 - **Player 1 is Stiffles**: jumps high and jumps again in the air; **X** head-butts (smashes ice).
@@ -13,7 +13,8 @@ A couch co-op climb for a goat and a llama, made in **Godot 4.8**.
 | | Player 1 (Stiffles) | Player 2 (Larry) |
 |---|---|---|
 | Controller | first pad | second pad |
-| Move | WASD | arrow keys |
+| Move | WASD / left stick | arrow keys / left stick |
+| Camera | Q / E (R / V up-down) / right stick | [ ] (numpad 4 8 6 5) / right stick |
 | Jump | Space / A | Period / A |
 | Action | F / X | Slash / X |
 
@@ -31,7 +32,8 @@ godot --path . --script tools/shot.gd -- shots                           # scree
 CI builds both on every push (see the Actions tab: GrandAdventures-Windows, GrandAdventures-Linux-SteamDeck).
 
 ## Layout
-- `scripts/main.gd`: title, camera, HUD, summit
+- `scripts/main.gd`: title, split screen, HUD, summit
+- `scripts/pet_camera.gd`: the third-person camera behind each pet
 - `scripts/pet.gd`: Stiffles and Larry (movement, abilities, animation)
 - `scripts/level.gd`: the mountain, built in code; `scripts/props/`: ice, plates, lift and bridge, honey, campfires, summit
 - `assets/models/`: the pets (the same rigged models as SillyPad's Pet World)
