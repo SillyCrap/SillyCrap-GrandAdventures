@@ -70,6 +70,7 @@ func _run() -> void:
 		"test_the_narrator_sets_the_scene_and_larry_answers",
 		"test_the_narrator_notices_where_they_get_to",
 		"test_the_birds_flock_and_one_bonks_into_something",
+		"test_things_sound_like_what_they_are",
 	]
 	for t in tests:
 		await _fresh()
@@ -417,10 +418,12 @@ func test_leaving_pumps_fires_faints_and_closes_the_view() -> void:
 	main.join(3, 201)
 	await frames(40)
 	var p2 = main.player(2)
+	var sfx = root.get_node("/root/Sfx")
+	sfx.played.clear()
 	main.leave(p2)
-	check(main.sfx.stream.resource_path.ends_with("shotgun_pump.wav"), "the shotgun pumps")
+	check("shotgun_rack" in sfx.played, "the shotgun pumps")
 	await frames(45)
-	check(main.sfx.stream.resource_path.ends_with("shotgun_fire.wav"), "then fires")
+	check("shotgun_blast" in sfx.played, "then fires")
 	check(l.fainted and l.rig.ragdolling, "Larry faints")
 	await frames(110)
 	check(l.model.get_child_count() > 0 and _faded(l.model), "and fades away")
@@ -709,3 +712,19 @@ func test_the_birds_flock_and_one_bonks_into_something() -> void:
 		if f.crashes > before:
 			break
 	check(f.crashes > before, "one goes off course and SMACK: feathers")
+
+
+func test_things_sound_like_what_they_are() -> void:
+	var sfx = root.get_node("/root/Sfx")
+	check(sfx.streams.has("snow_step") and sfx.streams["snow_step"].size() >= 2, "the recordings loaded (%d sounds)" % sfx.streams.size())
+	sfx.played.clear()
+	put(s, Vector3(0, 0.1, 4)); await frames(10)
+	await walk(s, Vector3(1, 0, 0), 50)
+	check("snow_step" in sfx.played, "footsteps crunch in the snow")
+	put(s, Vector3(0, 9.0, 4)); await frames(70)
+	check("thud" in sfx.played, "a landing thuds")
+	sfx.played.clear()
+	main.leave(main.player(2))
+	await frames(50)
+	check("shotgun_rack" in sfx.played and "shotgun_blast" in sfx.played, "the shotgun is the real thing")
+	check(main.players[0].vp.audio_listener_enable_3d, "player one's view hears the world")

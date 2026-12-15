@@ -1,0 +1,160 @@
+extends Node
+## Sound (an autoload, "Sfx"). Every effect plays in 3D from where it happens (so surround setups put it in
+## the right speaker), and anything with weight also sends a deep rumble to the Sub bus: a low-passed,
+## boosted boom that gives pops, landings and impacts their bass. Ambience follows the weather: wind that
+## rises and falls with the gusts, storm howl in the big ones.
+##   Sfx.play("pop", at, -4.0, 1.1, 0.5)   name, where, volume (dB), pitch, bass (0 none .. 1 a big thump)
+## Names with variants ("snow_step" -> snow_step_1, _2 ...) pick one at random.
+
+const DIR := "res://assets/sfx/"
+var streams := {}               # name -> [AudioStream, ...]
+var pool: Array[AudioStreamPlayer3D] = []
+var next := 0
+var sub: AudioStreamPlayer
+var wind: AudioStreamPlayer
+var storm: AudioStreamPlayer
+var played := []                # (tests) the last few names played
+
+
+func _ready() -> void:
+	_buses()
+	_load()
+	for i in 32:
+		var p := AudioStreamPlayer3D.new()
+		p.bus = "SFX"
+		p.unit_size = 6.0
+		p.max_distance = 70.0
+		p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+		p.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_IDLE_STEP
+		add_child(p)
+		pool.append(p)
+	sub = AudioStreamPlayer.new(); sub.bus = "Sub"; add_child(sub)
+	wind = _loop("wind_loop", "Ambience", -18.0)
+	storm = _loop("storm_loop", "Ambience", -40.0)
+
+
+## SFX, Ambience, Voice into Master (a gentle compressor holds it together); Sub: low-passed and boosted.
+func _buses() -> void:
+	if AudioServer.get_bus_index("SFX") >= 0:
+		return
+	for b in ["SFX", "Ambience", "Voice", "Sub"]:
+		AudioServer.add_bus()
+		var i := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(i, b)
+		AudioServer.set_bus_send(i, "Master")
+	var sub_i := AudioServer.get_bus_index("Sub")
+	var lp := AudioEffectLowPassFilter.new(); lp.cutoff_hz = 120.0; lp.resonance = 0.7
+	AudioServer.add_bus_effect(sub_i, lp)
+	var amp := AudioEffectAmplify.new(); amp.volume_db = 6.0
+	AudioServer.add_bus_effect(sub_i, amp)
+	var comp := AudioEffectCompressor.new(); comp.threshold = -10.0; comp.ratio = 3.0
+	AudioServer.add_bus_effect(AudioServer.get_bus_index("Master"), comp)
+	var lim := AudioEffectHardLimiter.new()
+	AudioServer.add_bus_effect(AudioServer.get_bus_index("Master"), lim)
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Ambience"), -2.0)
+
+
+func _load() -> void:
+	var dir := DirAccess.open(DIR)
+	if dir == null:
+		return
+	for f in dir.get_files():
+		var file := f.trim_suffix(".import").trim_suffix(".remap")
+		if not file.ends_with(".ogg"):
+			continue
+		var base := file.trim_suffix(".ogg")
+		var key := base
+		var parts := base.rsplit("_", true, 1)
+		if parts.size() == 2 and parts[1].is_valid_int():
+			key = parts[0]                                            # snow_step_2 -> snow_step
+		var s = load(DIR + file)
+		if s == null:
+			continue
+		if not streams.has(key):
+			streams[key] = []
+		if not streams[key].has(s):
+			streams[key].append(s)
+
+
+func _loop(name_: String, bus: String, db: float) -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.bus = bus
+	p.volume_db = db
+	var s = _pick(name_)
+	if s is AudioStreamOggVorbis:
+		s = s.duplicate(); s.loop = true
+	p.stream = s
+	add_child(p)
+	if s:
+		p.play()
+	return p
+
+
+func _pick(name_: String) -> AudioStream:
+	var v: Array = streams.get(name_, [])
+	return v[randi() % v.size()] if not v.is_empty() else null
+
+
+## A looping sound fixed in the world (a campfire): returns the player so it can be moved or stopped.
+func loop_at(name_: String, parent: Node3D, db := -6.0) -> AudioStreamPlayer3D:
+	var p := AudioStreamPlayer3D.new()
+	p.bus = "Ambience"
+	p.unit_size = 4.0
+	p.max_distance = 40.0
+	p.volume_db = db
+	var s = _pick(name_)
+	if s is AudioStreamOggVorbis:
+		s = s.duplicate(); s.loop = true
+	p.stream = s
+	parent.add_child(p)
+	if s:
+		p.play()
+	return p
+
+
+## Play [name_] at [at]. [bass] 0..1 adds a rumble on the Sub bus too.
+func play(name_: String, at: Vector3, db := 0.0, pitch := 1.0, bass := 0.0) -> void:
+	var s := _pick(name_)
+	played.append(name_)
+	if played.size() > 40:
+		played.pop_front()
+	if s:
+		play_stream(s, at, db, pitch, "SFX")
+	if bass > 0.01:
+		rumble(bass)
+
+
+func play_stream(s: AudioStream, at: Vector3, db := 0.0, pitch := 1.0, bus := "SFX") -> void:
+	if s == null:
+		return
+	var p := pool[next]
+	next = (next + 1) % pool.size()
+	p.stream = s
+	p.bus = bus
+	p.volume_db = db
+	p.pitch_scale = pitch
+	p.global_position = at
+	p.play()
+
+
+## A deep thump on the Sub bus: [amount] 0..1.
+func rumble(amount: float) -> void:
+	var s := _pick("sub_boom")
+	if s == null:
+		return
+	if sub.playing and sub.volume_db > linear_to_db(clampf(amount, 0.05, 1.0)):
+		return                                                        # a bigger one's still going
+	sub.stream = s
+	sub.volume_db = linear_to_db(clampf(amount, 0.05, 1.0))
+	sub.pitch_scale = randf_range(0.9, 1.1)
+	sub.play()
+
+
+func _process(_dt: float) -> void:
+	var w = get_node_or_null("/root/Wind")
+	if w == null or wind == null:
+		return
+	var strength: float = w.strength()
+	wind.volume_db = lerpf(wind.volume_db, lerpf(-24.0, -8.0, clampf(strength / 11.0, 0.0, 1.0)), 0.05)
+	wind.pitch_scale = lerpf(wind.pitch_scale, 0.85 + clampf(strength / 11.0, 0.0, 1.0) * 0.35, 0.05)
+	storm.volume_db = lerpf(storm.volume_db, lerpf(-40.0, -10.0, w.gust), 0.04)

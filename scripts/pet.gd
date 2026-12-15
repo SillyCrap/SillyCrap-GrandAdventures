@@ -241,11 +241,18 @@ func play_sound(name_: String, pitch := 1.0) -> void:
 	var path := "res://assets/sounds/%s.wav" % name_
 	if not ResourceLoader.exists(path):
 		path = "res://assets/sounds/%s_%s.wav" % [who, name_]
-	if not ResourceLoader.exists(path) or sfx == null:
+	if not ResourceLoader.exists(path):
 		return
-	sfx.stream = load(path)
-	sfx.pitch_scale = pitch
-	sfx.play()
+	var s = get_node_or_null("/root/Sfx")
+	if s:                                                           # from where they are (3D, surround)
+		s.play_stream(load(path), global_position + Vector3.UP * body_h * 0.8, -2.0, pitch, "Voice")
+
+
+## A sound effect from the library, here.
+func _fx(name_: String, db := 0.0, pitch := 1.0, bass := 0.0) -> void:
+	var s = get_node_or_null("/root/Sfx")
+	if s:
+		s.play(name_, global_position + Vector3.UP * 0.3, db, pitch * randf_range(0.93, 1.07), bass)
 
 
 # ------------------------------------------------------------------ input
@@ -418,6 +425,7 @@ func _physics_process(dt: float) -> void:
 		elif butt > 0.0 and o != null and o.has_method("smash") and head_on:
 			if not o.smash(false):                              # a boulder: a quick butt just bonks off
 				play_sound("hey", 1.3)
+				_fx("punch", -6.0, 1.3, 0.2)
 			butt = 0.0
 			velocity.x = -facing.x * 4.0
 			velocity.z = -facing.z * 4.0
@@ -425,6 +433,8 @@ func _physics_process(dt: float) -> void:
 	if not was_floor and is_on_floor() and vy_before < -8.0:
 		squash = clampf(-vy_before / 60.0, 0.1, 0.35)
 		land_t = 0.16                                           # soak it up with bent legs
+		_fx("thud", -10.0 + clampf(-vy_before - 8.0, 0.0, 14.0), 1.0, clampf((-vy_before - 8.0) / 18.0, 0.0, 0.9))
+		_fx("snow_step", -4.0, 0.8)
 		_snow().puff(global_position, clampf(-vy_before / 14.0, 0.5, 2.0))
 		_snow().footprint(global_position + Vector3(0.15, 0, 0), facing, true)
 		_snow().footprint(global_position - Vector3(0.15, 0, 0), facing, true)
@@ -504,6 +514,7 @@ func _moves(inp: Dictionary, on_floor: bool, dt: float) -> void:
 					charging = clampf(0.45 + wind_t * 0.6, 0.7, 1.2)
 					play_sound("hey", 0.8)
 					event.emit("charge")
+					_fx("whoosh", -6.0, 1.2)
 					squash = -0.2
 		elif inp.action:
 			if on_floor:
@@ -539,6 +550,7 @@ func _quick_butt() -> void:
 func _charge_hit(o: Object, speed_: float) -> void:
 	if o is Pet:
 		(o as Pet).knocked(facing * 1.4)                        # bowled clean over
+		_fx("punch", 0.0, 0.9, 0.6)
 		charging = maxf(0.0, charging - 0.15)
 		return
 	if o != null and o.has_method("smash") and o.smash(true):
@@ -553,6 +565,8 @@ func _charge_hit(o: Object, speed_: float) -> void:
 		rig.ragdoll(-facing * 4.0 + Vector3.UP * 3.0, Vector3(facing.z, 0, -facing.x) * 4.0, 1.0)
 		play_sound("hey", 0.75)
 		event.emit("bonk")
+		_fx("punch", 0.0, 0.8, 0.8)
+		_fx("boom", -14.0, 1.4)
 		_snow().puff(global_position + facing * 0.6 + Vector3.UP * 0.6, 1.2, -facing)
 
 
@@ -614,6 +628,7 @@ func _snow_trail(dt: float) -> void:
 			var side := Vector3(facing.z, 0, -facing.x) * (0.14 if step_left else -0.14)
 			_snow().footprint(global_position + side, facing)
 			_press(global_position + side, 0.13, 0.5, 0.2)          # each hoof sinks in
+			_fx("snow_step", -14.0 if flat < speed * 0.7 else -8.0, 1.15 if kit == "goat" else 0.95)
 			if flat > speed * 0.7:
 				_snow().puff(global_position - facing * 0.3, 0.35, -facing)
 	else:
@@ -631,6 +646,7 @@ func knocked(dir: Vector3) -> void:
 	play_sound("hey", 0.85)
 	squished.emit()
 	event.emit("knocked")
+	_fx("thud", -4.0, 1.0, 0.4)
 
 
 ## While limp, the body (and so the camera) stays with the hips; when getting up it turns the way they lie.
@@ -672,6 +688,7 @@ func _action(on_floor: bool) -> void:
 			velocity.y = 7.0
 		play_sound("fart", randf_range(0.9, 1.15))
 		event.emit("glide")
+		_fx("whoosh", -10.0, 0.8, 0.25)
 		for k in 6:
 			_puff(Color(0.62, 0.85, 0.35, 0.9), 0.6)
 
@@ -684,6 +701,8 @@ func _bounce_off(other: Pet) -> void:
 	squash = -0.25
 	other.squish()
 	play_sound("laugh", 1.2)
+	_fx("squish", -2.0, 1.0, 0.3)
+	_fx("pop", -6.0, 0.9)
 	event.emit("bounce")
 
 

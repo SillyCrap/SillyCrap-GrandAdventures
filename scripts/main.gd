@@ -188,6 +188,7 @@ func join(slot: int, device := -1) -> Player:
 	_make_view(pl, def)
 	_sidekicks()
 	_layout(players.size() == 1)
+	_listen()
 	if players.size() > 1:
 		pl.pet.play_sound("hello")
 		_flash("%s joined!" % def.name)
@@ -207,12 +208,13 @@ func leave(pl: Player) -> void:
 	narrator.beat("leave", null, pl.pet.char_name)
 	pl.pet.controlled = false
 	pl.pet.forced = {}
-	_play("shotgun_pump")
+	Sfx.play("shotgun_rack", pl.pet.global_position, 2.0)
 	pl.note.text = "chk-chk"
 	var tw := create_tween()
 	tw.tween_interval(0.6)
 	tw.tween_callback(func():
-		_play("shotgun_fire")
+		Sfx.play("shotgun_blast", pl.pet.global_position, 4.0, 1.0, 1.0)
+		Sfx.play("boom", pl.pet.global_position, -8.0, 1.5)
 		pl.note.text = "BANG!"
 		pl.flash.color = Color(1, 1, 1, 0.85)
 		var f := create_tween()
@@ -245,6 +247,7 @@ func _gone(pl: Player) -> void:
 	_sidekicks()
 	_layout(false)
 	_hint()
+	_listen()
 
 
 func _owned(p: Pet) -> bool:
@@ -391,7 +394,7 @@ func _make_view(pl: Player, def: Dictionary) -> void:
 	pl.view.stretch = true
 	pl.view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pl.vp = SubViewport.new()                                       # the same world, their own camera
-	pl.vp.audio_listener_enable_3d = false
+	pl.vp.audio_listener_enable_3d = false                          # (see _listen: one view hears the world)
 	pl.view.add_child(pl.vp)
 	pl.cam = PetCamera.new().setup(pl.pet, "p%d_" % pl.slot)
 	pl.vp.add_child(pl.cam)
@@ -464,6 +467,15 @@ func _layout(instant: bool) -> void:
 			var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 			tw.tween_property(pl.view, "position", r.position, LAYOUT_TIME)
 			tw.tween_property(pl.view, "size", r.size, LAYOUT_TIME)
+
+
+## Sound comes to the first player's view (everyone shares the speakers; the first player's camera "hears").
+func _listen() -> void:
+	var first := true
+	for pl in players:
+		pl.vp.audio_listener_enable_3d = first and not pl.leaving
+		if first and not pl.leaving:
+			first = false
 
 
 func _hint() -> void:

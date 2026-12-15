@@ -39,6 +39,9 @@ func smash(_charge := false) -> bool:
 		c.linear_velocity = Vector3(randf_range(2, 7), randf_range(2, 8), randf_range(-3, 3))
 		c.angular_velocity = Vector3(randf(), randf(), randf()) * 8.0
 		var tw := c.create_tween(); tw.tween_interval(1.6); tw.tween_callback(c.queue_free)
+	var s = get_node_or_null("/root/Sfx")
+	if s:
+		s.play("ice_shatter", global_position, 0.0, randf_range(0.9, 1.05), 0.35)
 	smashed.emit()
 	queue_free()
 	return true

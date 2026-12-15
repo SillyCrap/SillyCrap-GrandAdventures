@@ -56,6 +56,10 @@ func smash(charge := false) -> bool:
 	var fx := get_tree().get_first_node_in_group("snowfx")
 	if fx:
 		fx.puff(global_position, 2.0)
+	var s = get_node_or_null("/root/Sfx")
+	if s:
+		s.play("boom", global_position, 0.0, 1.2, 1.0)              # the whole mountain feels that one
+		s.play("punch", global_position, 2.0, 0.6)
 	smashed.emit()
 	queue_free()
 	return true

@@ -52,8 +52,20 @@ func _bird() -> Node3D:
 	return b
 
 
+var song: Node3D                    # birdsong rides along with the flock
+
+
 func _process(dt: float) -> void:
 	t += dt
+	if song == null:
+		song = Node3D.new(); add_child(song)
+		var s = get_node_or_null("/root/Sfx")
+		if s:
+			s.loop_at("birds_loop", song, -10.0)
+	var mid := Vector3.ZERO
+	for e in birds:
+		mid += e.node.position
+	song.position = mid / max(1, birds.size())
 	# the flock's goal: a slow loop round the village with a bit of wander
 	var goal := centre + Vector3(sin(t * 0.13) * 14.0, 7.0 + sin(t * 0.31) * 2.0, cos(t * 0.11) * 12.0)
 	var wind = get_node_or_null("/root/Wind")
@@ -139,6 +151,9 @@ func _poof(e: Dictionary) -> void:
 	var fx := get_tree().get_first_node_in_group("snowfx")
 	if fx:
 		fx.puff(n.global_position, 0.4)
+	var s = get_node_or_null("/root/Sfx")
+	if s:
+		s.play("pop", n.global_position, -2.0, randf_range(1.2, 1.5), 0.3)   # pop, and the bass bumps
 	n.visible = false
 	e.crash_at = null
 	e.gone = randf_range(3.0, 6.0)

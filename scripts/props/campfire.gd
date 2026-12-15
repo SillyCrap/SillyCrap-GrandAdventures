@@ -39,6 +39,9 @@ func build(at: Vector3) -> Campfire:
 
 func light_up() -> void:
 	lit = true
+	var s = get_node_or_null("/root/Sfx")
+	if s:
+		s.loop_at("fire_loop", self, -4.0)                         # crackling
 	flame.emitting = true
 	add_child(Smoke.new().build(Vector3(0, 0.4, 0), "embers"))
 	add_child(Smoke.new().build(Vector3(0, 0.9, 0), "incense"))

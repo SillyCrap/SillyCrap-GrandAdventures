@@ -41,5 +41,9 @@ func _on_body(b: Node) -> void:
 	if b is Pet:
 		(b as Pet).play_sound("happy", 1.15)
 		(b as Pet).event.emit("honey")
+		var s = get_node_or_null("/root/Sfx")
+		if s:
+			s.play("pop", global_position, -2.0, 1.3, 0.25)
+			s.play("bell", global_position, -8.0, 1.6)
 		Game.add_honey()
 		queue_free()
