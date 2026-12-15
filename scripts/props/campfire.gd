@@ -40,6 +40,8 @@ func build(at: Vector3) -> Campfire:
 func light_up() -> void:
 	lit = true
 	flame.emitting = true
+	add_child(Smoke.new().build(Vector3(0, 0.4, 0), "embers"))
+	add_child(Smoke.new().build(Vector3(0, 1.0, 0), "chimney"))
 	var tw := create_tween(); tw.tween_property(light, "light_energy", 2.2, 0.6)
 	Game.set_checkpoint(global_position + Vector3(0, 0.5, 0))
 

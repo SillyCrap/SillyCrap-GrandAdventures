@@ -134,6 +134,9 @@ static func house(w: float, d: float, storeys := 1, tiles := "grey", glow := tru
 		r.position.y = y
 		root.add_child(r)
 		y += 0.5
+	# a chimney at the back, smoking (the wind leans the smoke over)
+	_box(root, Vector3(0.6, 1.6, 0.6), Vector3(w * 0.28, y - 0.2, -d * 0.2), Mats.stone())
+	root.add_child(Smoke.new().build(Vector3(w * 0.28, y + 0.7, -d * 0.2), "chimney"))
 	if glow:
 		var lt := OmniLight3D.new(); lt.light_color = Color(1.0, 0.6, 0.3); lt.light_energy = 0.8; lt.omni_range = 4.0
 		lt.position = Vector3(0, 1.6, d / 2 + 0.6)

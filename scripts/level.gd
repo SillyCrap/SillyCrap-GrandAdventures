@@ -21,6 +21,7 @@ var summit: Summit
 var boulder: Boulder
 var houses: Array[Node3D] = []
 var snow_ground: SnowGround
+var sky: SkyLanterns
 ## The fallen log's gap: Larry scooting (0.62 m) fits under, nobody standing does.
 const LOG_GAP := 0.8
 var campfires: Array[Campfire] = []
@@ -106,6 +107,7 @@ func build() -> MountainLevel:
 		add_child(HoneyPot.new().build(p))
 
 	_town()
+	_walkways()
 	_trees()
 	_details()
 	_pockets()
@@ -188,10 +190,54 @@ func _town() -> void:
 	var gate := Architecture.paifang(11.0, 5.8)                   # the gateway at the foot of the steps
 	gate.position = Vector3(0, 0, -12.5)
 	add_child(gate)
+	# lanterns: strung across the plaza, and hanging under the eaves (swinging in the wind)
+	for row in [[Vector3(-11, 5.6, 9), Vector3(11, 5.6, 9)], [Vector3(-11, 5.6, -3), Vector3(11, 5.6, -3)]]:
+		var a: Vector3 = row[0]; var b: Vector3 = row[1]
+		for k in 6:
+			var t := (k + 0.5) / 6.0
+			var at := a.lerp(b, t) - Vector3(0, sin(t * PI) * 0.8, 0)
+			add_child(HangingLantern.new().build(at, randf_range(0.3, 0.7), k == 2))
+	for hs in houses:
+		for sx in [-2.6, 2.6]:
+			add_child(HangingLantern.new().build(hs.transform * Vector3(sx, 3.25, 2.9), 0.35))
+	sky = SkyLanterns.new().build(Vector3(0, 0, 2))                # paper lanterns drifting up and away
+	add_child(sky)
+	# washing lines between the houses, the clothes flapping in the wind
+	add_child(Laundry.new().build(Vector3(-10.4, 2.7, 7.6), Vector3(-10.4, 2.7, 3.4), 4))
+	add_child(Laundry.new().build(Vector3(10.4, 2.7, 7.4), Vector3(10.4, 2.7, 3.6), 3))
+	# a bronze incense burner by the pagoda
+	var censer := StaticBody3D.new(); censer.position = Vector3(9.0, 0, -6.0)
+	var bowl := MeshInstance3D.new(); var bm := CylinderMesh.new(); bm.top_radius = 0.55; bm.bottom_radius = 0.4; bm.height = 0.6
+	bm.material = Mats.gold(); bowl.mesh = bm; bowl.position.y = 0.75
+	censer.add_child(bowl)
+	for k in 3:
+		var leg := MeshInstance3D.new(); var lm := CylinderMesh.new(); lm.top_radius = 0.06; lm.bottom_radius = 0.08; lm.height = 0.5
+		lm.material = Mats.gold(); leg.mesh = lm
+		leg.position = Vector3(cos(k * TAU / 3) * 0.35, 0.25, sin(k * TAU / 3) * 0.35)
+		censer.add_child(leg)
+	var ccs := CollisionShape3D.new(); var cyl := CylinderShape3D.new(); cyl.radius = 0.55; cyl.height = 1.1
+	ccs.shape = cyl; ccs.position.y = 0.55
+	censer.add_child(ccs)
+	for k in 3:
+		censer.add_child(Smoke.new().build(Vector3(randf_range(-0.2, 0.2), 1.1, randf_range(-0.2, 0.2)), "incense"))
+	add_child(censer)
 	for at in [Vector3(0, 4.0, 6), Vector3(0, 4.0, -6)]:
 		var lt := OmniLight3D.new(); lt.light_color = Color(1, 0.45, 0.25); lt.omni_range = 12; lt.light_energy = 1.0
 		lt.position = at
 		add_child(lt)
+
+
+## The walkways people keep swept: across the plaza, up the steps and along the main way up the mountain.
+func _walkways() -> void:
+	var g := snow_ground
+	g.walkway([Vector3(0, 0, 14), Vector3(0, 0, 4), Vector3(0, 0, -12), Vector3(0, 0.8, -17), Vector3(0, 1.6, -23), Vector3(0, TERRACE_TOP, -30)], 2.6)
+	g.walkway([Vector3(-11, 0, 5), Vector3(11, 0, 5)], 2.2)
+	g.walkway([Vector3(-11, 0, -4), Vector3(0, 0, -4), Vector3(9, 0, -6)], 2.0)
+	g.walkway([Vector3(0, TERRACE_TOP, -30), Vector3(-6, TERRACE_TOP, -38), Vector3(-8, TERRACE_TOP, -42)], 2.0)   # to the lift
+	g.walkway([Vector3(-8, SHELF_TOP, -47), Vector3(-2, SHELF_TOP, -54), Vector3(0, SHELF_TOP, -64), Vector3(0, SHELF_TOP, CANYON_Z0)], 2.2)
+	g.walkway([Vector3(0, SHELF_TOP, CANYON_Z0), Vector3(0, SHELF_TOP, CANYON_Z1), Vector3(0, SHELF_TOP, CHASM_Z0 + 1)], 2.0)
+	g.walkway([Vector3(0, SHELF_TOP, CHASM_Z1 - 1), Vector3(2, SHELF_TOP, -138), Vector3(0, SHELF_TOP, -150),
+		Vector3(0, 10.0, -156), Vector3(0, 11.5, -163), Vector3(0, SUMMIT.y, -170), Vector3(0, SUMMIT.y, -178)], 2.2)
 
 
 func _trees() -> void:

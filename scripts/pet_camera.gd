@@ -41,6 +41,7 @@ var gust_t := 0.0
 
 
 var streamers: CPUParticles3D
+var glints: CPUParticles3D
 
 
 func _snowfall() -> void:
@@ -53,6 +54,17 @@ func _snowfall() -> void:
 	streamers.preprocess = 2.5
 	streamers.direction = Vector3(1, 0.05, 0)
 	streamers.spread = 8
+	# glints: ice crystals in the air catching the sun
+	glints = _flakes(60, Vector3(6, 2, 6), 0.035, 0.1)
+	glints.position = Vector3(0, -0.2, 0)
+	glints.lifetime = 1.2
+	glints.preprocess = 1.2
+	var gm := glints.mesh.surface_get_material(0) as StandardMaterial3D
+	gm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	var tw := Gradient.new()
+	tw.set_color(0, Color(1, 1, 1, 0)); tw.add_point(0.5, Color(1, 1, 0.95, 1)); tw.set_color(tw.get_point_count() - 1, Color(1, 1, 1, 0))
+	glints.color_ramp = tw
+	gm.vertex_color_use_as_albedo = true
 
 
 func _flakes(n: int, box: Vector3, size: float, fall: float) -> CPUParticles3D:

@@ -4,6 +4,8 @@ class_name SnowGround
 ## charging pack it down into paths, with the snow that's pushed aside heaped along the edges, and the paths
 ## stay. It's a map of the whole mountain seen from above (red: packed, green: heaped), stamped as the pets
 ## move and handed to the snow shader, which presses the surface down (and lights the edges) where it's packed.
+## Blue marks the walkways the villagers keep clear: flagstones showing through, a dusting of snow, drifts
+## creeping in from the edges.
 
 const PX_PER_M := 8.0
 const DEPTH := 0.18
@@ -20,6 +22,7 @@ const SHADER := """
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2D trail : filter_linear, repeat_disable;
+uniform sampler2D stone : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec4 bounds;            // x from, z from, width, depth
 uniform float depth = 0.14;
 uniform vec3 fresh : source_color = vec3(0.84, 0.87, 0.95);
@@ -28,9 +31,15 @@ uniform float texel = 0.125;
 varying vec3 world_pos;
 
 vec2 uv_at(vec2 xz) { return (xz - bounds.xy) / bounds.zw; }
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
 float height_at(vec2 xz) {
-	vec2 t = texture(trail, uv_at(xz)).rg;
-	return depth * (1.0 - t.r) + t.g * 0.09;
+	vec3 t = texture(trail, uv_at(xz)).rgb;
+	float open_ = 1.0 - t.b;
+	return (depth * (1.0 - t.r) + t.g * 0.09) * open_ + 0.004;
 }
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -38,7 +47,7 @@ void vertex() {
 }
 void fragment() {
 	vec2 xz = world_pos.xz;
-	vec2 t = texture(trail, uv_at(xz)).rg;
+	vec3 t = texture(trail, uv_at(xz)).rgb;
 	float e = texel;
 	vec3 n = normalize(vec3(height_at(xz - vec2(e, 0.0)) - height_at(xz + vec2(e, 0.0)), 2.0 * e,
 		height_at(xz - vec2(0.0, e)) - height_at(xz + vec2(0.0, e))));
@@ -46,9 +55,14 @@ void fragment() {
 	// fresh powder: a faint glitter; packed: smoother, bluer, a touch shinier
 	float glint = step(0.997, fract(sin(dot(floor(xz * 40.0), vec2(12.9898, 78.233))) * 43758.5453));
 	float wall = clamp((1.0 - n.y) * 6.0, 0.0, 0.45);              // the sides of a path sit in shade
-	ALBEDO = (mix(fresh, packed_col, t.r * 0.9) + vec3(glint * (1.0 - t.r) * 0.6)) * (1.0 - wall)
+	vec3 snow_col = (mix(fresh, packed_col, t.r * 0.9) + vec3(glint * (1.0 - t.r) * 0.6)) * (1.0 - wall)
 		+ vec3(0.06) * t.g;                                         // heaped snow catches the light
-	ROUGHNESS = mix(0.95, 0.55, t.r);
+	// a cleared walkway: flagstones, with snow lying in the joints and drifting in at the edges
+	vec3 flag = texture(stone, xz * 0.45).rgb * 1.05;
+	float dust = clamp((1.0 - t.b) * 1.6 + (vnoise(xz * 2.3) - 0.55) * 0.9 + (vnoise(xz * 9.0) - 0.5) * 0.3, 0.0, 1.0);
+	dust = max(dust, smoothstep(0.26, 0.2, dot(flag, vec3(0.333))));   // snow packed into the dark joints
+	ALBEDO = mix(flag, snow_col, dust);
+	ROUGHNESS = mix(mix(0.95, 0.55, t.r), 0.7, (1.0 - dust));
 	SPECULAR = 0.3 + 0.2 * t.r;
 }
 """
@@ -57,7 +71,7 @@ void fragment() {
 func _init() -> void:
 	var w := int(bounds.size.x * PX_PER_M)
 	var h := int(bounds.size.y * PX_PER_M)
-	image = Image.create(w, h, false, Image.FORMAT_RG8)
+	image = Image.create(w, h, false, Image.FORMAT_RGB8)
 	texture = ImageTexture.create_from_image(image)
 	material = ShaderMaterial.new()
 	var sh := Shader.new()
@@ -67,6 +81,7 @@ func _init() -> void:
 	material.set_shader_parameter("bounds", Vector4(bounds.position.x, bounds.position.y, bounds.size.x, bounds.size.y))
 	material.set_shader_parameter("depth", DEPTH)
 	material.set_shader_parameter("texel", 1.0 / PX_PER_M)
+	material.set_shader_parameter("stone", Mats.stone_texture())
 
 
 func _ready() -> void:
@@ -116,6 +131,39 @@ func stamp(at: Vector3, radius: float, strength := 0.6, heap := 0.35) -> void:
 				px.g = minf(1.0, px.g + heap * k * (1.0 - px.r))
 			image.set_pixel(x, y, px)
 	dirty = true
+
+
+## A walkway the villagers keep clear, through [points] (a line), [width] metres across, ragged at the edges.
+func walkway(points: Array, width := 2.4) -> void:
+	var noise := FastNoiseLite.new(); noise.frequency = 0.3
+	for k in points.size() - 1:
+		var a: Vector3 = points[k]; var b: Vector3 = points[k + 1]
+		var steps := int(a.distance_to(b) / 0.5) + 1
+		for j in steps + 1:
+			var p := a.lerp(b, float(j) / steps)
+			var r := width * 0.5 * (1.0 + 0.18 * noise.get_noise_2d(p.x * 3.0, p.z * 3.0))
+			_clear(p, r)
+	dirty = true
+
+
+func _clear(at: Vector3, radius: float) -> void:
+	var c := _px(at)
+	var r := radius * PX_PER_M
+	for y in range(maxi(0, int(c.y - r)), mini(image.get_height() - 1, int(c.y + r)) + 1):
+		for x in range(maxi(0, int(c.x - r)), mini(image.get_width() - 1, int(c.x + r)) + 1):
+			var d := Vector2(x, y).distance_to(c)
+			if d > r:
+				continue
+			var px := image.get_pixel(x, y)
+			px.b = maxf(px.b, 1.0 - smoothstep(r * 0.55, r, d))
+			image.set_pixel(x, y, px)
+
+
+func cleared_at(at: Vector3) -> float:
+	var c := _px(at)
+	if c.x < 0 or c.y < 0 or c.x >= image.get_width() or c.y >= image.get_height():
+		return 0.0
+	return image.get_pixel(int(c.x), int(c.y)).b
 
 
 ## How packed the snow is at [at], 0 fresh .. 1 trodden flat.

@@ -19,7 +19,8 @@ func _cam(at: Vector3, look: Vector3) -> Camera3D:
 func _run() -> void:
 	var main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
-	await _frames(30)
+	main.title_box.visible = false
+	await _frames(150)
 	var c := _cam(Vector3(-4, 4.5, 15), Vector3(4, 2.5, -8))
 	await _frames(20)
 	await _snap("t1_plaza")
@@ -32,4 +33,10 @@ func _run() -> void:
 	c.global_position = Vector3(4, 3, 0); c.look_at(Vector3(14, 6, -8.5))
 	await _frames(10)
 	await _snap("t4_pagoda")
+	c.global_position = Vector3(-6, 2.0, 9); c.look_at(Vector3(-10.4, 2.2, 5))
+	await _frames(10)
+	await _snap("t5_washing")
+	c.global_position = Vector3(2, 1.6, 8); c.look_at(Vector3(0, 0, -6))
+	await _frames(10)
+	await _snap("t6_walkway")
 	quit()

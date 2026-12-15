@@ -60,6 +60,9 @@ func _run() -> void:
 		"test_walking_packs_a_path_that_stays",
 		"test_a_scoot_carves_a_deep_path_with_heaped_edges",
 		"test_tails_and_scarves_blow_in_the_wind",
+		"test_lanterns_swing_and_sky_lanterns_drift_up",
+		"test_the_washing_blows_in_the_wind",
+		"test_the_walkways_are_swept_to_stone",
 	]
 	for t in tests:
 		await _fresh()
@@ -582,3 +585,32 @@ func test_a_scoot_carves_a_deep_path_with_heaped_edges() -> void:
 func test_tails_and_scarves_blow_in_the_wind() -> void:
 	await frames(10)
 	check(l.rig.springs.external_force.length() > 0.01, "the wind pushes Larry's scarf and tail")
+
+
+func test_lanterns_swing_and_sky_lanterns_drift_up() -> void:
+	var lantern = null
+	for n in lv.get_children():
+		if n is HangingLantern:
+			lantern = n; break
+	var sky = lv.sky
+	var y0: float = sky.lanterns[0][0].position.y
+	await frames(180)
+	check(lantern != null and lantern.swing.length() > 0.005, "the lanterns swing in the wind")
+	check(sky.lanterns[0][0].position.y > y0 + 0.5, "the sky lanterns float up")
+
+
+func test_the_washing_blows_in_the_wind() -> void:
+	var line = null
+	for n in lv.get_children():
+		if n is Laundry:
+			line = n; break
+	await frames(240)
+	check(line != null and line.started, "pegged out")
+	check(line.billow() > 0.08, "billowing out (%.2f m)" % line.billow())
+
+
+func test_the_walkways_are_swept_to_stone() -> void:
+	var g = lv.snow_ground
+	check(g.cleared_at(Vector3(0, 0, 0)) > 0.8, "the plaza walkway is swept")
+	check(g.cleared_at(Vector3(0, 8.4, -88)) > 0.8, "and the way up the mountain")
+	check(g.cleared_at(Vector3(6, 0, 10)) < 0.1, "but not the whole plaza")
