@@ -1,0 +1,116 @@
+extends RefCounted
+class_name Synth
+## Little sounds made from maths at start-up (no recordings needed): Alf's whistle, his guitar plucks,
+## the ram's wind-chime tings, Casey's hiccup and a chick's peep. Cached, so each is made once.
+
+const RATE := 22050
+static var _cache := {}
+
+
+static func _wav(data: PackedFloat32Array) -> AudioStreamWAV:
+	var bytes := PackedByteArray()
+	bytes.resize(data.size() * 2)
+	for i in data.size():
+		bytes.encode_s16(i * 2, int(clampf(data[i], -1.0, 1.0) * 32000.0))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = RATE
+	w.data = bytes
+	return w
+
+
+## A whistled note (a sine with a wobble and a breathy edge), [hz] at [secs].
+static func whistle(hz: float, secs := 0.32) -> AudioStreamWAV:
+	var key := "w%d_%d" % [int(hz), int(secs * 100)]
+	if _cache.has(key):
+		return _cache[key]
+	var n := int(RATE * secs)
+	var d := PackedFloat32Array(); d.resize(n)
+	var ph := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var env := minf(1.0, t * 30.0) * minf(1.0, (secs - t) * 12.0)
+		var f := hz * (1.0 + 0.012 * sin(t * TAU * 6.0)) * (1.0 + 0.04 * maxf(0.0, 0.06 - t) / 0.06)
+		ph += TAU * f / RATE
+		d[i] = (sin(ph) * 0.5 + (randf() - 0.5) * 0.03) * env
+	_cache[key] = _wav(d)
+	return _cache[key]
+
+
+## A plucked string (Karplus-Strong): a burst of noise round a delay line that dulls as it rings.
+static func pluck(hz: float, secs := 1.4) -> AudioStreamWAV:
+	var key := "p%d" % int(hz)
+	if _cache.has(key):
+		return _cache[key]
+	var n := int(RATE * secs)
+	var period := maxi(2, int(RATE / hz))
+	var buf := PackedFloat32Array(); buf.resize(period)
+	for i in period:
+		buf[i] = randf() * 2.0 - 1.0
+	var d := PackedFloat32Array(); d.resize(n)
+	var k := 0
+	for i in n:
+		var a := buf[k]; var b := buf[(k + 1) % period]
+		buf[k] = (a + b) * 0.5 * 0.996
+		d[i] = a * 0.45 * minf(1.0, (secs - float(i) / RATE) * 4.0)
+		k = (k + 1) % period
+	_cache[key] = _wav(d)
+	return _cache[key]
+
+
+## A thin metal chime: a few inharmonic partials that ring and fade.
+static func chime(hz: float, secs := 2.2) -> AudioStreamWAV:
+	var key := "c%d" % int(hz)
+	if _cache.has(key):
+		return _cache[key]
+	var n := int(RATE * secs)
+	var d := PackedFloat32Array(); d.resize(n)
+	var parts := [[1.0, 0.5, 1.6], [2.76, 0.25, 2.6], [5.4, 0.14, 4.0], [8.93, 0.06, 6.0]]
+	for i in n:
+		var t := float(i) / RATE
+		var s := 0.0
+		for p in parts:
+			s += sin(TAU * hz * p[0] * t) * p[1] * exp(-t * p[2])
+		d[i] = s * minf(1.0, t * 400.0) * 0.6
+	_cache[key] = _wav(d)
+	return _cache[key]
+
+
+## Casey's hiccup: a quick upward squeak with a gulp under it.
+static func hic() -> AudioStreamWAV:
+	if _cache.has("hic"):
+		return _cache["hic"]
+	var n := int(RATE * 0.22)
+	var d := PackedFloat32Array(); d.resize(n)
+	var ph := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var f := lerpf(180.0, 520.0, minf(1.0, t / 0.08))
+		ph += TAU * f / RATE
+		var env := minf(1.0, t * 80.0) * exp(-t * 14.0)
+		d[i] = (sin(ph) + 0.4 * sin(ph * 2.0) + (randf() - 0.5) * 0.3) * env * 0.5
+	_cache["hic"] = _wav(d)
+	return _cache["hic"]
+
+
+## A chick's peep (two quick chirps).
+static func peep() -> AudioStreamWAV:
+	if _cache.has("peep"):
+		return _cache["peep"]
+	var n := int(RATE * 0.2)
+	var d := PackedFloat32Array(); d.resize(n)
+	var ph := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var u := fmod(t, 0.1) / 0.1
+		var f := lerpf(3400.0, 2600.0, u)
+		ph += TAU * f / RATE
+		d[i] = sin(ph) * sin(u * PI) * 0.4
+	_cache["peep"] = _wav(d)
+	return _cache["peep"]
+
+
+## Notes of the pentatonic scale from [root], [step] steps up.
+static func note(root: float, step: int) -> float:
+	var pent := [0, 2, 4, 7, 9]
+	return root * pow(2.0, (pent[posmod(step, 5)] + 12 * floori(step / 5.0)) / 12.0)

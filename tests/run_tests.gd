@@ -71,6 +71,14 @@ func _run() -> void:
 		"test_the_narrator_notices_where_they_get_to",
 		"test_the_birds_flock_and_one_bonks_into_something",
 		"test_things_sound_like_what_they_are",
+		"test_everyone_lives_here_at_the_right_size",
+		"test_carl_only_has_eyes_for_stiffles_and_larry",
+		"test_cheeks_sends_the_chicks_and_belton_punches_them",
+		"test_alfs_guitar_stops_everyone_to_listen",
+		"test_big_animals_thud_and_you_feel_it",
+		"test_the_rat_kids_skip_and_the_rats_work",
+		"test_the_ram_s_chime_rings_in_the_wind",
+		"test_playing_carl_moves_the_wandering_carl_aside",
 	]
 	for t in tests:
 		await _fresh()
@@ -728,3 +736,117 @@ func test_things_sound_like_what_they_are() -> void:
 	await frames(50)
 	check("shotgun_rack" in sfx.played and "shotgun_blast" in sfx.played, "the shotgun is the real thing")
 	check(main.players[0].vp.audio_listener_enable_3d, "player one's view hears the world")
+
+
+# ------------------------------------------------------------------ the folk
+func _mesh_height(n: Node, xf: Transform3D, acc: Array) -> void:
+	if n is MeshInstance3D and n.mesh:
+		var bb: AABB = (xf * n.transform) * n.mesh.get_aabb()
+		acc[0] = minf(acc[0], bb.position.y); acc[1] = maxf(acc[1], bb.end.y)
+	for c in n.get_children():
+		if c is Node3D:
+			_mesh_height(c, xf * (n.transform if n is Node3D else Transform3D()), acc)
+
+
+func test_everyone_lives_here_at_the_right_size() -> void:
+	var f = main.folk
+	check(f.all.size() >= 19, "the whole cast is out and about (%d)" % f.all.size())
+	for n in f.all:
+		var acc := [INF, -INF]
+		_mesh_height(n.model, Transform3D(), acc)
+		var h: float = acc[1] - acc[0]
+		check(n.model.get_child_count() > 0 and absf(h - n.height) < n.height * 0.08,
+			"%s is %.2f m tall (wanted %.2f)" % [n.char_name, h, n.height])
+	check(f.by_name["The Bear"].height > f.by_name["Casey"].height and f.by_name["Casey"].height > s.body_h, "the bear towers, Casey's big, the goats are small")
+
+
+func test_carl_only_has_eyes_for_stiffles_and_larry() -> void:
+	var carl = main.folk.by_name["Carl"]
+	put(l, Vector3(-12, 0.6, -4))                       # (Larry well out of the way, or Carl goes to him)
+	carl.global_position = s.global_position + Vector3(7, 0.3, 0)
+	await frames(60 * 4)
+	check(carl.global_position.distance_to(s.global_position) < 3.5, "Carl sidles up to Stiffles (%.1f m, %s, %s, %s)" % [carl.global_position.distance_to(s.global_position), carl.state, carl.velocity, carl.global_position])
+	check(carl.speech.speaking() or carl.state == "follow", "and makes eyes at him")
+
+
+func test_cheeks_sends_the_chicks_and_belton_punches_them() -> void:
+	var f = main.folk
+	var cheeks = f.by_name["Cheeks"]
+	cheeks.extra["cool"] = 0.0
+	park(l)
+	put(s, cheeks.global_position + Vector3(0, 0.3, 3.0)); await frames(5)
+	var flung := false
+	for i in 60 * 10:
+		await physics_frame
+		for n in f.all:
+			if n.role == "chick" and n.state == "flung":
+				flung = true
+		if f.pecks > 0 and flung:
+			break
+	check(cheeks.victim != null or f.pecks > 0, "Cheeks spots Stiffles and gives the order")
+	check(f.pecks > 0, "the chicks peck him")
+	check(flung, "Belton comes over and punches a chick away")
+
+
+func test_alfs_guitar_stops_everyone_to_listen() -> void:
+	var f = main.folk
+	var alf = f.by_name["Alf"]
+	var cheeks = f.by_name["Cheeks"]
+	cheeks.global_position = alf.global_position + Vector3(3, 0.2, 0)
+	cheeks.victim = s
+	alf.start_guitar()
+	check(cheeks.listening_to == alf and cheeks.victim == null, "Cheeks stops to listen and forgets about you")
+	check(f.music_at(alf.global_position + Vector3(5, 0, 0)), "the music's somewhere you can sneak by")
+	await frames(60 * 11)
+	check(alf.state != "play" and cheeks.listening_to == null, "the song ends and everyone gets back to it")
+
+
+func test_big_animals_thud_and_you_feel_it() -> void:
+	var f = main.folk
+	var casey = f.by_name["Casey"]
+	put(s, casey.global_position + Vector3(1.5, 0.3, 0))
+	var steps0: int = f.steps
+	var felt0: int = main.felt
+	await frames(60 * 6)
+	check(f.steps > steps0, "Casey's hooves come down with a thud (%d)" % (f.steps - steps0))
+	check(main.felt > felt0, "and the players nearby feel it")
+
+
+func test_the_rat_kids_skip_and_the_rats_work() -> void:
+	var f = main.folk
+	var pip = f.by_name["Pip"]
+	var rope = pip.extra["rope"]
+	var y0: float = pip.global_position.y
+	var top := y0
+	var turns0: int = rope.turns
+	for i in 60 * 4:
+		await physics_frame
+		top = maxf(top, pip.global_position.y)
+	check(rope.turns > turns0 + 2, "the rope goes round")
+	check(top > y0 + 0.2, "and Pip jumps it (%.2f m)" % (top - y0))
+	var rusty = f.by_name["Rusty"]
+	var p0: Vector3 = rusty.global_position
+	await frames(60 * 4)
+	check(rusty.global_position.distance_to(p0) > 1.0 or rusty.state == "work", "Rusty's at work")
+
+
+func test_the_ram_s_chime_rings_in_the_wind() -> void:
+	var ram = main.folk.by_name["Granny Ram"]
+	var w = root.get_node("/root/Wind")
+	var rang0: int = ram.extra.get("rang", 0)
+	w.process_mode = Node.PROCESS_MODE_DISABLED               # (hold the wind in a gust)
+	w.current = Vector3(7, 0, 0)
+	await frames(60 * 6)
+	w.process_mode = Node.PROCESS_MODE_INHERIT
+	check(ram.extra.get("rang", 0) > rang0, "the chime tings as the gusts blow")
+	check(Synth.chime(1046.0).data.size() > 1000, "the chime's a real sound")
+
+
+func test_playing_carl_moves_the_wandering_carl_aside() -> void:
+	var carl = main.folk.by_name["Carl"]
+	main.join(3, 102)
+	await frames(10)
+	check(not carl.visible, "the player is Carl now; the wandering one steps aside")
+	main.leave(main.player(3))
+	await frames(60 * 4)
+	check(carl.visible, "and comes back when they leave")

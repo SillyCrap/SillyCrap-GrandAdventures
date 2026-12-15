@@ -1,0 +1,526 @@
+extends CharacterBody3D
+class_name Npc
+## Somebody who lives on the mountain: walks about, talks, and gets on with their own business.
+## Their bodies are single meshes (no skeleton), so they're brought to life by hand: a bob in the step,
+## a waddle from side to side, a lean into the walk, a squash when they land, a sway when they listen.
+## What they do is down to [role] (see _think): Carl swoons after Stiffles and Larry, Belton punches
+## chicks, Alf whistles (and now and then plays his guitar, which stops everyone nearby to listen),
+## Casey staggers, Cheeks sends his chicks to peck you, the rats work and play, the old ram listens to her
+## wind chime, Gomez warms his paws, Walter waddles, the bear snores and the little queen bee frets.
+
+signal said(line: String)
+
+var role := ""
+var char_name := ""
+var height := 1.0
+var speed := 1.4
+var home := Vector3.ZERO
+var roam := 5.0
+var folk                            # the Folk that made us (for the pets, Alf, the squad...)
+var model_root: Node3D
+var model: Node3D
+var speech: Speech
+var voice: AudioStream
+var voice_pitch := 1.0
+var target := Vector3.ZERO
+var wait_until := 0.0
+var clock := 0.0
+var phase := 0.0
+var facing := 0.0
+var state := "idle"                 # idle, walk, listen, flung, harass, follow, play, sit, sleep, hover
+var state_until := 0.0
+var listening_to: Node3D = null     # Alf, while he plays
+var next_line := 0.0
+var gait := "walk"                  # walk, waddle, stagger, hover, hop
+var squash := 0.0
+var spin := 0.0
+var leader: Npc = null              # a chick's Cheeks
+var victim: Node3D = null           # who the squad's after
+var hidden_for_player := false      # Carl, Belton and Alf step aside while a player is them
+var extra := {}
+var col: CollisionShape3D                     # role odds and ends
+
+
+func setup(def: Dictionary, folk_) -> Npc:
+	folk = folk_
+	role = def.role
+	char_name = def.name
+	height = def.height
+	speed = def.get("speed", 1.4)
+	roam = def.get("roam", 5.0)
+	gait = def.get("gait", "walk")
+	home = def.at
+	position = def.at + Vector3(0, 0.3, 0)
+	target = def.at
+	name = "%s_%s" % [role, char_name]
+	add_to_group("folk")
+	model_root = Node3D.new()
+	add_child(model_root)
+	var path := "res://assets/models/folk/%s.glb" % def.model
+	if ResourceLoader.exists(path):
+		model = (load(path) as PackedScene).instantiate()
+	else:
+		model = _stand_in(def.get("color", Color(0.7, 0.6, 0.5)))
+	model.scale = Vector3.ONE * height                 # the models are made 1 m tall; this is their size
+	model.rotation.y = def.get("turn", 0.0)
+	model_root.add_child(model)
+	col = CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = clampf(height * 0.28, 0.12, 1.0)
+	cap.height = maxf(height, cap.radius * 2.0)
+	col.shape = cap
+	col.position.y = cap.height * 0.5
+	add_child(col)
+	floor_snap_length = 0.4
+	var vs := "res://assets/sounds/%s_tap.wav" % def.get("voice", "larry")
+	voice = load(vs) if ResourceLoader.exists(vs) else null
+	voice_pitch = def.get("pitch", 1.0)
+	speech = Speech.new().setup(height, voice, voice_pitch)
+	add_child(speech)
+	facing = randf() * TAU
+	phase = randf() * TAU
+	next_line = randf_range(5.0, 16.0)
+	state = def.get("state", "idle")
+	return self
+
+
+## A plain capsule body for anyone whose model isn't in the game yet.
+func _stand_in(c: Color) -> Node3D:
+	var n := Node3D.new()
+	var m := MeshInstance3D.new(); var cm := CapsuleMesh.new(); cm.radius = 0.25; cm.height = 1.0
+	var mat := StandardMaterial3D.new(); mat.albedo_color = c; cm.material = mat
+	m.mesh = cm; m.position.y = 0.5
+	n.add_child(m)
+	return n
+
+
+func say(line: String) -> void:
+	if line == "" or hidden_for_player:
+		return
+	speech.say(line)
+	said.emit(line)
+	next_line = clock + randf_range(7.0, 15.0)
+
+
+func _physics_process(dt: float) -> void:
+	clock += dt
+	if hidden_for_player:
+		return
+	var want := Vector3.ZERO
+	if state == "flung":
+		spin += dt * 14.0
+		if clock > state_until and is_on_floor():
+			state = "idle"; spin = 0.0
+	elif listening_to != null and is_instance_valid(listening_to):
+		state = "listen"
+		var d := listening_to.global_position - global_position
+		facing = lerp_angle(facing, atan2(d.x, d.z), minf(1.0, dt * 4.0))
+	else:
+		if state == "listen":
+			state = "idle"
+		want = _think(dt)
+	# move
+	var g := 0.0 if gait == "hover" else 18.0
+	if state != "flung":
+		var flat := Vector3(want.x, 0, want.z)
+		velocity.x = move_toward(velocity.x, flat.x, dt * 10.0)
+		velocity.z = move_toward(velocity.z, flat.z, dt * 10.0)
+		if flat.length() > 0.05:
+			facing = lerp_angle(facing, atan2(flat.x, flat.z), minf(1.0, dt * 6.0))
+	if gait == "hover":
+		var hover_y: float = home.y + extra.get("hover", 1.2) + sin(clock * 2.3) * 0.15
+		velocity.y = (hover_y - global_position.y) * 3.0
+	else:
+		velocity.y -= g * dt
+	var was_air := not is_on_floor()
+	move_and_slide()
+	if was_air and is_on_floor() and velocity.y <= 0.0:
+		squash = 0.25
+	if global_position.y < home.y - 25.0:                         # fell off the world: back home
+		global_position = home + Vector3(0, 0.5, 0); velocity = Vector3.ZERO
+	_animate(dt)
+
+
+## Where they want to go this moment (a velocity), by role.
+func _think(dt: float) -> Vector3:
+	match role:
+		"carl": return _carl()
+		"belton": return _belton()
+		"alf": return _alf(dt)
+		"casey": return _casey()
+		"cheeks": return _cheeks()
+		"chick": return _chick(dt)
+		"rat": return _rat()
+		"ratkid": return _ratkid()
+		"ram": return _ram(dt)
+		"gomez": return _sit_by("Gomez")
+		"bear": return _sit_by("Bear")
+		"queenbee": return _wander(0.6)
+		_: return _wander(1.0)
+
+
+## Amble between random spots round home, stopping to look about now and then.
+func _wander(pace := 1.0) -> Vector3:
+	var to := target - global_position; to.y = 0
+	if to.length() < 0.4 or clock > state_until + 12.0:
+		if clock < wait_until:
+			state = "idle"
+			_chatter()
+			return Vector3.ZERO
+		var a := randf() * TAU; var r := randf() * roam
+		target = home + Vector3(cos(a) * r, 0, sin(a) * r)
+		wait_until = clock + randf_range(1.5, 5.0)
+		state_until = clock
+		return Vector3.ZERO
+	state = "walk"
+	_chatter()
+	return to.normalized() * speed * pace
+
+
+func _chatter() -> void:
+	if clock > next_line and not speech.speaking():
+		say(Folk.line(role))
+
+
+func _pets() -> Array:
+	return folk.pets() if folk else []
+
+
+func _nearest_pet(radius: float, only := []) -> Node3D:
+	var best: Node3D = null; var bd := radius
+	for p in _pets():
+		if not only.is_empty() and not only.has(p.char_name):
+			continue
+		var d: float = p.global_position.distance_to(global_position)
+		if d < bd:
+			bd = d; best = p
+	return best
+
+
+# ---------------------------------------------------------------- Carl: only has eyes for Stiffles and Larry
+
+func _carl() -> Vector3:
+	var crush := _nearest_pet(14.0, ["Stiffles", "Larry"])
+	# someone else coming over to chat: a pointed turn of the back
+	var pest := _nearest_pet(2.4)
+	if pest and not ["Stiffles", "Larry"].has(pest.char_name):
+		var away := global_position - pest.global_position; away.y = 0
+		facing = atan2(away.x, away.z)
+		if clock > next_line - 5.0 and not speech.speaking():
+			say(Folk.pick(Folk.CARL_SHUN))
+		return away.normalized() * speed * 0.6
+	if crush == null:
+		return _wander(0.7)
+	state = "follow"
+	var to := crush.global_position - global_position; to.y = 0
+	if not speech.speaking() and clock > next_line:
+		say(Folk.pick(Folk.CARL_FLIRT).replace("{who}", crush.char_name))
+		_hearts()
+	if to.length() < 1.9:
+		facing = atan2(to.x, to.z)
+		return Vector3.ZERO
+	return to.normalized() * speed * clampf(to.length() / 3.0, 0.5, 1.6)
+
+
+func _hearts() -> void:
+	var p := CPUParticles3D.new()
+	p.one_shot = true; p.amount = 8; p.lifetime = 1.4; p.explosiveness = 0.7
+	p.direction = Vector3.UP; p.spread = 35; p.initial_velocity_min = 0.6; p.initial_velocity_max = 1.2
+	p.gravity = Vector3(0, 0.3, 0)
+	var q := QuadMesh.new(); q.size = Vector2(0.14, 0.14)
+	var m := StandardMaterial3D.new(); m.albedo_texture = Folk.heart_texture()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	q.material = m; p.mesh = q
+	p.position.y = height * 0.9
+	add_child(p)
+	p.emitting = true
+	get_tree().create_timer(2.0).timeout.connect(p.queue_free)
+
+
+# ---------------------------------------------------------------- Belton: the only one who helps
+
+func _belton() -> Vector3:
+	var bully: Npc = folk.chick_bothering(global_position, 16.0) if folk else null
+	if bully:
+		state = "rescue"
+		var to := bully.global_position - global_position; to.y = 0
+		if to.length() < 1.3:
+			if clock > extra.get("next_punch", 0.0):
+				extra["next_punch"] = clock + 0.7
+				bully.fling(to.normalized() * 9.0 + Vector3.UP * 6.0)
+				squash = -0.2
+				Sfx.play("punch", bully.global_position, 0.0, 0.9, 0.35)
+				if not speech.speaking() or randf() < 0.4:
+					say(Folk.pick(Folk.BELTON_PUNCH))
+			facing = atan2(to.x, to.z)
+			return Vector3.ZERO
+		return to.normalized() * speed * 2.2
+	return _wander(0.8)
+
+
+# ---------------------------------------------------------------- Alf: whistles; sometimes plays his guitar
+
+func _alf(dt: float) -> Vector3:
+	if state == "play":
+		if clock > state_until:
+			state = "idle"
+			folk.guitar_stopped(self)
+			say(Folk.pick(Folk.ALF_AFTER))
+			return Vector3.ZERO
+		if clock > extra.get("next_note", 0.0):                      # a slow, wonky upside-down tune
+			var step: int = extra.get("step", 0)
+			step += [-1, 1, 1, 2, -2, 0][randi() % 6]
+			step = clampi(step, -2, 8)
+			extra["step"] = step
+			Sfx.play_stream(Synth.pluck(Synth.note(196.0, step)), global_position + Vector3.UP, -2.0, 1.0)
+			extra["next_note"] = clock + [0.3, 0.45, 0.6, 0.9][randi() % 4]
+		return Vector3.ZERO
+	if clock > extra.get("next_gig", 25.0 + randf() * 20.0):
+		start_guitar()
+		return Vector3.ZERO
+	if clock > extra.get("next_whistle", 3.0):                     # a few whistled notes as he goes
+		var k: int = extra.get("w", 0)
+		Sfx.play_stream(Synth.whistle(Synth.note(880.0, [0, 2, 4, 2, 3, 1][k % 6])), global_position + Vector3.UP, -10.0)
+		extra["w"] = k + 1
+		extra["next_whistle"] = clock + (0.3 if k % 6 != 5 else randf_range(4.0, 9.0))
+	return _wander(0.7)
+
+
+func start_guitar() -> void:
+	state = "play"
+	state_until = clock + 10.0
+	extra["next_gig"] = clock + randf_range(45.0, 80.0)
+	extra["step"] = 3
+	say(Folk.pick(Folk.ALF_PLAY))
+	if folk:
+		folk.guitar_started(self)
+
+
+# ---------------------------------------------------------------- Casey: always three sheets to the wind
+
+func _casey() -> Vector3:
+	var v := _wander(0.8)
+	var wobble := Vector3(sin(clock * 1.3) + sin(clock * 3.1) * 0.5, 0, cos(clock * 0.9) * 0.6) * 0.9
+	if clock > extra.get("next_hic", 4.0):
+		extra["next_hic"] = clock + randf_range(3.0, 9.0)
+		Sfx.play_stream(Synth.hic(), global_position + Vector3.UP * height, -4.0, randf_range(0.8, 1.0))
+		squash = 0.2
+		if randf() < 0.3 and not speech.speaking():
+			say("*hic*")
+	if clock > extra.get("next_stumble", 8.0):                     # a big lurch sideways
+		extra["next_stumble"] = clock + randf_range(6.0, 14.0)
+		velocity += Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized() * 3.0
+	return v + wobble
+
+
+# ---------------------------------------------------------------- Cheeks and the chicks
+
+func _cheeks() -> Vector3:
+	if victim and is_instance_valid(victim):
+		var d := victim.global_position.distance_to(global_position)
+		if clock > state_until or d > 20.0:                          # they've had their fun (or lost you)
+			victim = null
+			say(Folk.pick(Folk.CHEEKS_RECALL))
+			return Vector3.ZERO
+		var to := victim.global_position - global_position; to.y = 0
+		facing = atan2(to.x, to.z)
+		return Vector3.ZERO if to.length() < 5.0 else to.normalized() * speed * 0.8
+	var spotted := _nearest_pet(9.0)
+	if spotted and clock > extra.get("cool", 6.0):
+		victim = spotted
+		state = "harass"
+		state_until = clock + 9.0
+		extra["cool"] = clock + 22.0
+		say(Folk.pick(Folk.CHEEKS_ORDER).replace("{who}", spotted.char_name))
+		squash = -0.3
+		return Vector3.ZERO
+	return _wander(0.9)
+
+
+func _chick(dt: float) -> Vector3:
+	var boss := leader
+	if boss == null or not is_instance_valid(boss):
+		return _wander(1.0)
+	var mark: Node3D = boss.victim
+	if mark and is_instance_valid(mark) and boss.listening_to == null:
+		state = "harass"
+		var slot: float = extra.get("slot", 0.0) + clock * 1.6
+		var ring := mark.global_position + Vector3(cos(slot), 0, sin(slot)) * 0.9
+		var to := ring - global_position; to.y = 0
+		var at_mark := mark.global_position - global_position; at_mark.y = 0
+		if at_mark.length() < 1.2 and clock > extra.get("next_peck", 0.0):
+			extra["next_peck"] = clock + randf_range(0.6, 1.3)
+			_peck(mark, at_mark.normalized())
+		return to.normalized() * speed * 2.6 if to.length() > 0.2 else Vector3.ZERO
+	# otherwise: trot along behind the boss
+	var behind: Vector3 = boss.global_position - Vector3(sin(boss.facing), 0, cos(boss.facing)) * (1.2 + extra.get("row", 0.0))
+	behind += Vector3(extra.get("side", 0.0), 0, 0)
+	var to2: Vector3 = behind - global_position; to2.y = 0
+	state = "walk" if to2.length() > 0.3 else "idle"
+	return to2.normalized() * speed * clampf(to2.length(), 0.0, 2.2) if to2.length() > 0.3 else Vector3.ZERO
+
+
+func _peck(mark: Node3D, dir: Vector3) -> void:
+	squash = -0.35
+	facing = atan2(dir.x, dir.z)
+	Sfx.play_stream(Synth.peep(), global_position + Vector3.UP * 0.4, -6.0, randf_range(0.9, 1.3))
+	Sfx.play("punch", mark.global_position + Vector3.UP * 0.5, -14.0, 1.9)
+	if "velocity" in mark:
+		mark.velocity += dir * 2.5 + Vector3.UP * 1.5
+	if "squash" in mark:
+		mark.squash = 0.15
+	if folk:
+		folk.pecked(mark)
+
+
+## Sent flying (by Belton's fist).
+func fling(v: Vector3) -> void:
+	velocity = v
+	state = "flung"
+	state_until = clock + 0.6
+	Sfx.play_stream(Synth.peep(), global_position, 0.0, 1.6)
+	say(Folk.pick(Folk.CHICK_FLUNG))
+
+
+# ---------------------------------------------------------------- the rats: grown-ups work, kids play
+
+func _rat() -> Vector3:
+	# back and forth between the woodpile and the cart, carrying a crate on the way out
+	var spots: Array = extra.get("spots", [home])
+	var i: int = extra.get("i", 0)
+	var to: Vector3 = spots[i] - global_position; to.y = 0
+	if to.length() < 0.5:
+		if not extra.has("until"):
+			extra["until"] = clock + randf_range(2.0, 4.0)
+			squash = 0.3                                               # bend down: pick up / put down
+			_set_carry(i == 0)
+		if clock > extra["until"]:
+			extra.erase("until")
+			extra["i"] = (i + 1) % spots.size()
+		state = "work"
+		_chatter()
+		return Vector3.ZERO
+	state = "walk"
+	_chatter()
+	return to.normalized() * speed * (0.75 if extra.get("carrying", false) else 1.0)
+
+
+func _set_carry(on: bool) -> void:
+	extra["carrying"] = on
+	var crate: Node3D = extra.get("crate")
+	if crate == null:
+		crate = MeshInstance3D.new()
+		var bm := BoxMesh.new(); bm.size = Vector3(0.36, 0.26, 0.3); bm.material = Mats.wood()
+		(crate as MeshInstance3D).mesh = bm
+		crate.position = Vector3(0, height * 0.62, 0.22)
+		model_root.add_child(crate)
+		extra["crate"] = crate
+	crate.visible = on
+
+
+func _ratkid() -> Vector3:
+	match extra.get("job", "jump"):
+		"jump":                                                         # skipping in the middle
+			var rope: JumpRope = extra.get("rope")
+			if rope and is_on_floor() and rope.coming():
+				velocity.y = 3.2
+			_chatter()
+			var to := home - global_position; to.y = 0
+			return to * 2.0
+		"turn":                                                         # turning an end of the rope
+			var to2 := home - global_position; to2.y = 0
+			facing = extra.get("face", 0.0)
+			_chatter()
+			return to2 * 2.0
+	return _wander(1.4)
+
+
+# ---------------------------------------------------------------- the old ram and her wind chime
+
+func _ram(dt: float) -> Vector3:
+	var gusty := Wind.strength()
+	if gusty > 3.0 and randf() < dt * (gusty - 2.5) * 0.9:           # the chime rings as the wind picks up
+		var hz := Synth.note(1046.0, randi() % 7)
+		Sfx.play_stream(Synth.chime(hz), global_position + Vector3.UP * height * 0.8, -8.0 + minf(gusty, 9.0) * 0.5)
+		extra["rang"] = extra.get("rang", 0) + 1
+		if randf() < 0.05 and not speech.speaking():
+			say(Folk.pick(Folk.RAM_CHIME))
+	if gusty > 6.0:                                                    # a real gust: she stops to listen
+		state = "idle"
+		return Vector3.ZERO
+	return _wander(0.45)
+
+
+func _sit_by(_who: String) -> Vector3:
+	state = extra.get("pose", "sit")
+	_chatter()
+	var to := home - global_position; to.y = 0
+	return to * 1.5 if to.length() > 0.3 else Vector3.ZERO
+
+
+# ---------------------------------------------------------------- moving the body by hand
+
+func _animate(dt: float) -> void:
+	var flat := Vector2(velocity.x, velocity.z).length()
+	var moving := flat > 0.15 and state != "flung"
+	var before := phase
+	phase += dt * flat * 4.2 / maxf(height, 0.3)
+	if moving and height >= 1.3 and gait != "hover" and floori(before / PI) != floori(phase / PI) and folk:
+		folk.footstep(self)                                          # a big animal's foot coming down
+	squash = lerpf(squash, 0.0, minf(1.0, dt * 8.0))
+	var bob := 0.0; var roll := 0.0; var pitch := 0.0; var yaw_wig := 0.0
+	match gait:
+		"waddle":
+			roll = sin(phase) * 0.16 if moving else 0.0
+			bob = absf(sin(phase)) * 0.05 * height if moving else 0.0
+		"stagger":
+			roll = sin(clock * 1.4) * 0.12 + sin(clock * 3.3) * 0.05
+			pitch = sin(clock * 0.8) * 0.06
+			bob = absf(sin(phase)) * 0.06 * height if moving else 0.0
+		"hop":
+			bob = absf(sin(phase * 0.8)) * 0.18 * height if moving else 0.0
+		"hover":
+			roll = sin(clock * 3.0) * 0.08
+			pitch = 0.1
+		_:
+			roll = sin(phase) * 0.05 if moving else 0.0
+			bob = absf(sin(phase)) * 0.07 * height if moving else 0.0
+	if moving:
+		pitch += clampf(flat * 0.04, 0.0, 0.18)                       # lean into the walk
+	match state:
+		"listen":                                                      # swaying along to Alf
+			roll = sin(clock * 2.2) * 0.1
+			bob = absf(sin(clock * 2.2)) * 0.02 * height
+		"play":                                                        # Alf, lost in it
+			roll = sin(clock * 3.0) * 0.14
+			pitch = -0.12
+			yaw_wig = sin(clock * 1.5) * 0.2
+		"sit":
+			bob = sin(clock * 1.1) * 0.008 * height
+		"sleep":                                                       # big slow breaths
+			bob = 0.0
+			squash = sin(clock * 0.9) * 0.05
+		"follow":
+			if not moving:                                             # Carl, swooning on the spot
+				roll = sin(clock * 1.8) * 0.08
+				yaw_wig = sin(clock * 0.9) * 0.15
+		"harass":
+			if role == "cheeks":
+				pitch = -0.1 + sin(clock * 9.0) * 0.05                 # puffed up, barking orders
+		"idle":
+			bob = sin(clock * 1.6 + phase) * 0.006 * height              # breathing
+	model_root.rotation = Vector3(pitch, facing + yaw_wig, roll)
+	if state == "flung":
+		model_root.rotation.x += spin
+	model_root.position.y = bob
+	var s := 1.0 + squash
+	model_root.scale = Vector3(1.0 / sqrt(maxf(s, 0.4)), s, 1.0 / sqrt(maxf(s, 0.4)))
+
+
+## Step out of the world (a player has become this character) or come back.
+func set_played(on: bool) -> void:
+	hidden_for_player = on
+	visible = not on
+	process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
+	col.set_deferred("disabled", on)

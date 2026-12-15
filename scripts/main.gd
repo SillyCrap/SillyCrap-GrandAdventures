@@ -64,6 +64,7 @@ var title_cam: Camera3D
 var banter: BanterDirector
 var narrator: Narrator
 var starting := false
+var folk: Folk
 
 
 func _ready() -> void:
@@ -88,6 +89,8 @@ func _ready() -> void:
 	add_child(narrator)
 	for p in [stiffles, larry]:
 		p.event.connect(narrator.on_event.bind(p))
+	folk = Folk.new().setup(self)                                    # everybody else on the mountain
+	add_child(folk)
 	level.flock.targets.append_array([stiffles, larry])             # a bird to the head, now and then
 	level.summit.reached.connect(_check_summit)
 	Game.honey_changed.connect(func(c, t): honey_label.text = "Honey  %d / %d" % [c, t])
@@ -186,6 +189,8 @@ func join(slot: int, device := -1) -> Player:
 	players.append(pl)
 	players.sort_custom(func(a, b): return a.slot < b.slot)
 	_make_view(pl, def)
+	if folk and slot > 2:
+		folk.set_played(def.name, true)                                # their wandering self steps aside
 	_sidekicks()
 	_layout(players.size() == 1)
 	_listen()
@@ -234,6 +239,8 @@ func _gone(pl: Player) -> void:
 		Game.bind_pad(1, -1)
 	pl.view.queue_free()
 	if pl.pet != stiffles and pl.pet != larry:
+		if folk:
+			folk.set_played(pl.pet.char_name, false)
 		pl.pet.queue_free()
 	if players.is_empty():                                         # everyone's gone: back to the title
 		get_tree().reload_current_scene()
@@ -605,6 +612,33 @@ func _hud() -> void:
 	win_label = _label("", 48, Color(1, 0.9, 0.5))
 	win_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	win_box.add_child(win_label)
+
+
+## Something heavy at [at] ([amount] 0..1): the controllers of players close by give the slightest tick, a bit more the closer
+## they are (a pad on a phone or Deck through SillyPad buzzes too). The very heaviest shake the camera a touch.
+var felt := 0
+var _last_felt := {}
+func feel(at: Vector3, amount: float, reach := 7.0) -> void:
+	var now := Time.get_ticks_msec()
+	for pl in players:
+		var d: float = pl.pet.global_position.distance_to(at)
+		if d > reach or now - _last_felt.get(pl.slot, -1000) < 300:   # just a hint, never a buzz-storm
+			continue
+		var k := amount * (1.0 - d / reach)
+		if k < 0.05:
+			continue
+		felt += 1
+		_last_felt[pl.slot] = now
+		if pl.device >= 0 and pl.device < 100:
+			Input.start_joy_vibration(pl.device, minf(k * 0.15, 0.15), 0.0, 0.06)   # light motor only, a tick
+		if amount > 0.9 and k > 0.5:
+			pl.cam.shake(0.05)
+
+
+## Something happening among the folk worth a word on screen.
+func folk_note(text: String) -> void:
+	if is_playing():
+		_flash(text)
 
 
 func _flash(text: String) -> void:
