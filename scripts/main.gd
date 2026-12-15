@@ -1,7 +1,7 @@
 extends Node3D
 ## The game: title screen -> the climb -> the summit.
 ## One player to start (Stiffles). Anyone else presses A on a controller (or Period on the keyboard) to join,
-## up to five: 2 Larry, 3 Carl, 4 Belton, 5 Cheeks. Each has their own view:
+## up to five: 2 Larry, 3 Carl, 4 Belton, 5 Alf. Each has their own view:
 ##   1 full screen . 2 side by side . 3 one tall + two stacked . 4 a 2 x 2 grid . 5 the grid, with player 5's view
 ##   as a wobbly blob over the middle of the other four
 ## Holding Back / Select (Esc, Backspace) leaves: a shotgun pumps, BANG, the character faints and fades away,
@@ -66,6 +66,7 @@ var title_cam: Camera3D
 func _ready() -> void:
 	Game.reset()
 	_environment()
+	add_child(SnowFx.new())                                        # footprints, puffs, breath
 	level = MountainLevel.new().build()
 	add_child(level)
 	stiffles = _pet(Characters.of(1), Vector3(1.6, 0.6, 4.0))

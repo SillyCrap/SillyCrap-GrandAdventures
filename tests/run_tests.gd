@@ -47,6 +47,14 @@ func _run() -> void:
 		"test_the_screen_splits_for_each_count",
 		"test_leaving_pumps_fires_faints_and_closes_the_view",
 		"test_someone_else_leaving_is_gone_for_good",
+		"test_a_quick_headbutt_bonks_off_a_boulder",
+		"test_a_charge_smashes_the_boulder",
+		"test_a_charge_bowls_larry_over",
+		"test_charging_into_rock_bonks_stiffles",
+		"test_larry_scoots_under_the_log",
+		"test_nobody_standing_fits_under_the_log",
+		"test_a_tap_still_glides",
+		"test_footprints_and_grooves_in_the_snow",
 	]
 	for t in tests:
 		await _fresh()
@@ -365,7 +373,7 @@ func test_up_to_five_join_in_order() -> void:
 	for i in 4:
 		var pl = main.join(main.free_slot(), 200 + i)
 		names.append(pl.pet.char_name)
-	check(names == ["Larry", "Carl", "Belton", "Cheeks"], "join order: %s" % str(names))
+	check(names == ["Larry", "Carl", "Belton", "Alf"], "join order: %s" % str(names))
 	check(main.join(main.free_slot(), 300) == null, "no sixth player")
 	check(main.players[2].pet.kit == "llama" and main.players[3].pet.kit == "goat", "Carl glides, Belton head-butts")
 
@@ -424,3 +432,91 @@ func _faded(n) -> bool:
 		if _faded(c):
 			return true
 	return false
+
+
+## Hold X to wind up, let go to charge.
+func charge(p, dir: Vector3, wind_frames := 30) -> void:
+	p.facing = dir
+	p.forced = {"move": dir, "action": true, "action_held": true}
+	await frames(wind_frames)
+	p.forced = {"move": dir}
+	await frames(70)
+	p.forced = {}
+
+
+func test_a_quick_headbutt_bonks_off_a_boulder() -> void:
+	park(l)
+	put(s, Vector3(11.1, lv.SHELF_TOP + 0.2, -67.0), NORTH); await frames(20)
+	await walk(s, NORTH, 30)
+	s.forced = {"move": NORTH, "action": true}                  # a tap
+	await frames(30)
+	s.forced = {}
+	check(is_instance_valid(lv.boulder), "a tap doesn't break a boulder")
+
+
+func test_a_charge_smashes_the_boulder() -> void:
+	park(l)
+	put(s, Vector3(11.1, lv.SHELF_TOP + 0.2, -60.0), NORTH); await frames(20)
+	await charge(s, NORTH)
+	check(not is_instance_valid(lv.boulder), "a full charge smashes it")
+	await walk(s, NORTH, 60)
+	check(s.global_position.z < -72.0, "and he's into the pocket (z %.1f)" % s.global_position.z)
+
+
+func test_a_charge_bowls_larry_over() -> void:
+	put(l, Vector3(0, 0.1, -6.0)); put(s, Vector3(0, 0.1, 2.0), NORTH); await frames(20)
+	var knocked := [false]
+	l.rig.ragdoll_started.connect(func(): knocked[0] = true)
+	await charge(s, NORTH)
+	check(knocked[0], "Larry goes flying")
+
+
+func test_charging_into_rock_bonks_stiffles() -> void:
+	park(l)
+	put(s, Vector3(6.0, lv.TERRACE_TOP + 0.2, -36.0), Vector3(1, 0, 0)); await frames(20)
+	var bonked := [false]
+	s.rig.ragdoll_started.connect(func(): bonked[0] = true)
+	await charge(s, Vector3(1, 0, 0))
+	check(bonked[0], "BONK into the terrace wall")
+
+
+func test_larry_scoots_under_the_log() -> void:
+	park(s)
+	put(l, Vector3(-11.1, lv.SHELF_TOP + 0.2, -64.0), NORTH); await frames(20)
+	l.forced = {"move": NORTH, "action": true, "action_held": true}
+	await frames(25)
+	check(l.scooting, "holding X: a butt-scoot")
+	l.forced = {"move": NORTH, "action_held": true}
+	await frames(90)
+	l.forced = {"move": NORTH}                                    # let go under the log: stays down till there's room
+	await frames(30)
+	l.forced = {}
+	await frames(30)
+	check(l.global_position.z < -72.0, "under the log and into the pocket (z %.1f)" % l.global_position.z)
+	check(not l.scooting, "and stands up inside")
+
+
+func test_nobody_standing_fits_under_the_log() -> void:
+	park(l)
+	put(s, Vector3(-11.1, lv.SHELF_TOP + 0.2, -66.0), NORTH); await frames(20)
+	await walk(s, NORTH, 150)
+	check(s.global_position.z > -70.5, "Stiffles can't get under (z %.1f)" % s.global_position.z)
+
+
+func test_a_tap_still_glides() -> void:
+	park(s)
+	put(l, Vector3(0, 8.8, -60.0), NORTH); await frames(20)
+	l.forced = {"move": NORTH, "action": true}                    # tap on the ground
+	await frames(20)
+	l.forced = {"move": NORTH}
+	await frames(5)
+	check(l.glide > 0.0 and not l.scooting, "a hop and a glide, not a scoot")
+	l.forced = {}
+
+
+func test_footprints_and_grooves_in_the_snow() -> void:
+	var fx = main.get_tree().get_first_node_in_group("snowfx")
+	var before: int = fx.print_count()
+	put(s, Vector3(0, 0.1, 6)); await frames(10)
+	await walk(s, Vector3(1, 0, 0), 60)
+	check(fx.print_count() > before + 4, "hoof prints behind Stiffles (%d)" % (fx.print_count() - before))

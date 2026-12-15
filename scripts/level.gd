@@ -18,6 +18,10 @@ var ice: IceBlock
 var shelf_plate: Plate
 var bridge_plate: Plate
 var summit: Summit
+var boulder: Boulder
+var houses: Array[Node3D] = []
+## The fallen log's gap: Larry scooting (0.62 m) fits under, nobody standing does.
+const LOG_GAP := 0.8
 var campfires: Array[Campfire] = []
 
 var rock_mat: StandardMaterial3D
@@ -93,13 +97,15 @@ func build() -> MountainLevel:
 		add_child(c)
 		campfires.append(c)
 	for p in [Vector3(-10, 1.2, 8), Vector3(12, 1.2, -6), Vector3(0, 2.4, -22), Vector3(-11, 3.8, -32),
-			Vector3(-3, SHELF_TOP - 2.0, CLIFF_Z + 1.0), Vector3(-10, 9.6, -70), Vector3(10, 9.6, -56),
+			Vector3(-3, SHELF_TOP - 2.0, CLIFF_Z + 1.0), Vector3(-4, 9.6, -66), Vector3(10, 9.6, -56),
 			Vector3(0, 10.6, -94), Vector3(9, 9.6, -108), Vector3(0, 10.2, (CHASM_Z0 + CHASM_Z1) * 0.5),
 			Vector3(-9, 9.6, -132), Vector3(0, 11.0, -155), Vector3(-8, 14.3, -184)]:
 		add_child(HoneyPot.new().build(p))
 
 	_town()
 	_trees()
+	_details()
+	_pockets()
 	_far_mountains()
 	return self
 
@@ -197,6 +203,7 @@ func _town() -> void:
 func _house(at: Vector3, yaw: float, roof_mat: Material, paper: Material) -> void:
 	var house := Node3D.new(); house.position = at; house.rotation.y = yaw
 	add_child(house)
+	houses.append(house)
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new(); var box := BoxShape3D.new(); box.size = Vector3(6, 3.0, 4.5)
 	cs.shape = box; cs.position.y = 1.5
@@ -227,25 +234,94 @@ func _house(at: Vector3, yaw: float, roof_mat: Material, paper: Material) -> voi
 func _trees() -> void:
 	var pine := StandardMaterial3D.new(); pine.albedo_color = Color(0.13, 0.32, 0.22); pine.roughness = 0.9
 	var rng := RandomNumberGenerator.new(); rng.seed = 7
-	for z in range(-30, -190, -9):                              # along both sides of the path
+	var spots := []
+	for z in range(-30, -190, -8):                              # along both sides of the path
 		if (z < CANYON_Z0 + 3 and z > CANYON_Z1 - 3) or (z < CHASM_Z0 + 2 and z > CHASM_Z1 - 2):
 			continue
 		for side in [-1.0, 1.0]:
-			var at := Vector3(side * rng.randf_range(9.0, 10.8), _top_at(z), z + rng.randf_range(-2, 2))
-			if absf(at.x) > 11.5 and z > CLIFF_Z:
-				continue
-			var t := Node3D.new(); t.position = at
-			var h := rng.randf_range(3.0, 5.5)
-			for k in 3:
-				var c := MeshInstance3D.new(); var cm := CylinderMesh.new()
-				cm.top_radius = 0.0; cm.bottom_radius = h * (0.38 - k * 0.08); cm.height = h * 0.5; cm.material = pine
-				c.mesh = cm; c.position.y = h * (0.3 + k * 0.22)
-				t.add_child(c)
-				var s := MeshInstance3D.new(); var sm := CylinderMesh.new()
-				sm.top_radius = 0.0; sm.bottom_radius = h * (0.2 - k * 0.04); sm.height = h * 0.22; sm.material = snow_mat
-				s.mesh = sm; s.position.y = h * (0.44 + k * 0.22)
-				t.add_child(s)
-			add_child(t)
+			var inner := 14.0 if z > CANYON_Z0 else 12.0
+			var at := Vector3(side * rng.randf_range(inner - 3.2, inner - 1.5), _top_at(z), z + rng.randf_range(-2, 2))
+			if z < -54 and z > CANYON_Z0 - 2:
+				continue                                         # keep clear of the corner pockets and their ways in
+			spots.append(at)
+	for at in [Vector3(-16, 0, -11), Vector3(16, 0, -11), Vector3(-16.5, 0, 15), Vector3(16.5, 0, 15)]:   # the plaza corners
+		spots.append(at)
+	for at in spots:
+		add_child(PineTree.new().build(at, rng.randf_range(3.0, 5.5), pine, snow_mat))
+
+
+## The little things: rock outcrops on the walls, drifts at their feet, icicles, fences, prayer flags.
+func _details() -> void:
+	var rng := RandomNumberGenerator.new(); rng.seed = 11
+	var ice_mat := StandardMaterial3D.new(); ice_mat.albedo_color = Color(0.75, 0.9, 1.0, 0.8)
+	ice_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; ice_mat.roughness = 0.1; ice_mat.metallic_specular = 0.9
+	# rocks stuck out of the walls, so they're not flat boxes, and drifts piled at their feet
+	var stretches := [[-26.0, CLIFF_Z, 14.0, TERRACE_TOP], [CLIFF_Z, CANYON_Z0, 14.0, SHELF_TOP],
+		[CANYON_Z1, CHASM_Z0, 12.0, SHELF_TOP], [CHASM_Z1, -150.0, 12.0, SHELF_TOP], [-150.0, -190.0, 12.0, SUMMIT.y]]
+	var k := 0
+	for st in stretches:
+		var z: float = st[0]
+		while z > st[1]:
+			for side in [-1.0, 1.0]:
+				var size := rng.randf_range(1.6, 3.6)
+				var x: float = side * (st[2] + size * 0.15)
+				Decor.rock(self, Vector3(x, st[3] + rng.randf_range(-0.6, 3.0), z), size, rock_mat, snow_mat, k, false)
+				if rng.randf() < 0.6:
+					Decor.drift(self, Vector3(side * (st[2] - 0.7), st[3] - 0.1, z + rng.randf_range(-1, 1)), rng.randf_range(2.5, 5.0), snow_mat)
+				k += 1
+			z -= rng.randf_range(4.0, 7.0)
+	for x in range(-12, 13, 4):                                    # the cliff face
+		Decor.rock(self, Vector3(x + rng.randf_range(-1, 1), rng.randf_range(3.0, 7.0), CLIFF_Z + 0.4), rng.randf_range(1.5, 2.8), rock_mat, snow_mat, k, false)
+		k += 1
+	# loose rocks about the plateau and the far side (solid: walk round or jump them)
+	for p in [Vector3(-6, SHELF_TOP, -52), Vector3(9, SHELF_TOP, -64), Vector3(-9, SHELF_TOP, -108), Vector3(8, SHELF_TOP, -146),
+			Vector3(-7, SUMMIT.y, -172), Vector3(10, 0, 6), Vector3(-10, TERRACE_TOP, -38)]:
+		Decor.rock(self, p, rng.randf_range(1.0, 1.6), rock_mat, snow_mat, k)
+		k += 1
+	# icicles: under the arch over the ice, and along the house roofs
+	Decor.icicles(self, Vector3(-3, SHELF_TOP + 2.8, ICE_Z + 1.0), Vector3(3, SHELF_TOP + 2.8, ICE_Z + 1.0), ice_mat, rng)
+	for h in houses:
+		var a: Vector3 = h.transform * Vector3(-3.6, 3.05, 2.75)
+		var b: Vector3 = h.transform * Vector3(3.6, 3.05, 2.75)
+		Decor.icicles(self, a, b, ice_mat, rng)
+	# fences along the chasm's lip (the middle left open for the bridge and the glide)
+	Decor.fence(self, Vector3(-11.5, SHELF_TOP, CHASM_Z0 + 0.4), Vector3(-3.0, SHELF_TOP, CHASM_Z0 + 0.4), wood_mat)
+	Decor.fence(self, Vector3(3.0, SHELF_TOP, CHASM_Z0 + 0.4), Vector3(11.5, SHELF_TOP, CHASM_Z0 + 0.4), wood_mat)
+	Decor.fence(self, Vector3(-13.5, TERRACE_TOP, -27.0), Vector3(-10.5, TERRACE_TOP, -27.0), wood_mat)
+	Decor.fence(self, Vector3(10.5, TERRACE_TOP, -27.0), Vector3(13.5, TERRACE_TOP, -27.0), wood_mat)
+	# prayer flags: over the plaza, across the canyon, at the top
+	Decor.flags(self, Vector3(-13, 6.5, 0), Vector3(13, 6.5, 0))
+	Decor.flags(self, Vector3(-13, 6.5, -8), Vector3(13, 6.5, 4))
+	Decor.flags(self, Vector3(-3, SHELF_TOP + 9, CANYON_Z0 - 2), Vector3(3, SHELF_TOP + 9, CANYON_Z0 - 6))
+	Decor.flags(self, Vector3(-10, SUMMIT.y + 5, -182), Vector3(10, SUMMIT.y + 5, -186))
+
+
+## Two pockets in the plateau's back corners, each with a treat: one sealed by a cracked boulder
+## (Stiffles' charge), one only reachable under a fallen log (Larry's scoot).
+func _pockets() -> void:
+	var y := SHELF_TOP
+	# east: walls round x 8..14, z -78..-70, the way in blocked by a boulder
+	rock(Vector3(7.5, y - 0.5, CANYON_Z0), Vector3(8.5, y + 5.0, -70.5))
+	rock(Vector3(8.5, y - 0.5, -71.0), Vector3(9.6, y + 5.0, -70.0))
+	rock(Vector3(12.6, y - 0.5, -71.0), Vector3(14.0, y + 5.0, -70.0))
+	boulder = Boulder.new().build(Vector3(11.1, y, -70.5), 2.7, rock_mat, snow_mat, 2)
+	add_child(boulder)
+	add_child(HoneyPot.new().build(Vector3(11, y + 1.0, -75)))
+	# west: the same, but the way in is under a fallen log, low to the ground
+	rock(Vector3(-8.5, y - 0.5, CANYON_Z0), Vector3(-7.5, y + 5.0, -70.5))
+	rock(Vector3(-9.6, y - 0.5, -71.0), Vector3(-8.5, y + 5.0, -70.0))
+	rock(Vector3(-14.0, y - 0.5, -71.0), Vector3(-12.6, y + 5.0, -70.0))
+	rock(Vector3(-12.6, y + LOG_GAP + 0.6, -71.0), Vector3(-9.6, y + 5.0, -70.0))   # rock over the log
+	var log_ := StaticBody3D.new()
+	log_.position = Vector3(-11.1, y + LOG_GAP + 0.3, -70.5)
+	var lm := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.3; cm.bottom_radius = 0.32; cm.height = 3.4
+	cm.material = wood_mat; lm.mesh = cm; lm.rotation.z = PI * 0.5
+	log_.add_child(lm)
+	var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = Vector3(3.4, 0.6, 0.8); cs.shape = bs
+	log_.add_child(cs)
+	add_child(log_)
+	Decor.drift(self, Vector3(-11.1, y + LOG_GAP + 0.65, -70.5), 3.2, snow_mat)
+	add_child(HoneyPot.new().build(Vector3(-11, y + 0.6, -75)))
 
 
 func _top_at(z: float) -> float:

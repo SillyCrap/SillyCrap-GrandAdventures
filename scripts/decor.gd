@@ -1,0 +1,130 @@
+extends RefCounted
+class_name Decor
+## Hand-made-looking bits built in code: lumpy rocks (a few shapes, reused), snowdrifts, icicles,
+## fence rails and strings of prayer flags.
+
+static var _rocks: Array[Mesh] = []
+
+
+## A lumpy, faceted rock (one of a few shapes): a sphere pushed about by noise, flat shaded.
+static func rock_mesh(i: int) -> Mesh:
+	if _rocks.is_empty():
+		for k in 4:
+			_rocks.append(_make_rock(k))
+	return _rocks[i % _rocks.size()]
+
+
+static func _make_rock(seed_: int) -> Mesh:
+	var sphere := SphereMesh.new()
+	sphere.radius = 1.0; sphere.height = 2.0; sphere.radial_segments = 10; sphere.rings = 6
+	var arrays := sphere.get_mesh_arrays()
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var noise := FastNoiseLite.new(); noise.seed = seed_ * 17 + 3; noise.frequency = 0.9
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)                                          # faceted
+	var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var moved := PackedVector3Array()
+	moved.resize(verts.size())
+	for i in verts.size():
+		var v: Vector3 = verts[i]
+		var n := 1.0 + noise.get_noise_3dv(v * 1.3) * 0.45
+		moved[i] = Vector3(v.x * n * 1.15, v.y * n * 0.8, v.z * n)
+	for t in range(0, idx.size(), 3):
+		for j in 3:
+			var v: Vector3 = moved[idx[t + j]]
+			st.set_uv(Vector2(v.x, v.z) * 0.5)
+			st.add_vertex(v)
+	st.generate_normals()
+	return st.commit()
+
+
+## A rock at [at] (its base), [size] metres across, with snow on top. Solid if [solid].
+static func rock(parent: Node3D, at: Vector3, size: float, mat: Material, snow: Material, i: int, solid := true) -> Node3D:
+	var body: Node3D = StaticBody3D.new() if solid else Node3D.new()
+	body.position = at
+	body.rotation.y = float(i) * 1.7
+	var mi := MeshInstance3D.new()
+	mi.mesh = rock_mesh(i)
+	mi.material_override = mat
+	mi.scale = Vector3.ONE * size * 0.5
+	mi.position.y = size * 0.25
+	body.add_child(mi)
+	var cap := MeshInstance3D.new()                                   # a snow cap
+	var cm := SphereMesh.new(); cm.radius = 1.0; cm.height = 0.7; cm.material = snow
+	cap.mesh = cm
+	cap.scale = Vector3(size * 0.42, size * 0.3, size * 0.4)
+	cap.position.y = size * 0.55
+	body.add_child(cap)
+	if solid:
+		var cs := CollisionShape3D.new(); var sh := SphereShape3D.new(); sh.radius = size * 0.45
+		cs.shape = sh; cs.position.y = size * 0.25
+		body.add_child(cs)
+	parent.add_child(body)
+	return body
+
+
+## A drift: a long soft mound of snow.
+static func drift(parent: Node3D, at: Vector3, length: float, snow: Material, yaw := 0.0) -> void:
+	var mi := MeshInstance3D.new()
+	var m := SphereMesh.new(); m.radius = 1.0; m.height = 2.0; m.material = snow
+	mi.mesh = m
+	mi.scale = Vector3(length * 0.5, 0.45, 1.1)
+	mi.position = at
+	mi.rotation.y = yaw
+	parent.add_child(mi)
+
+
+## Icicles along an edge from [a] to [b] (hanging down).
+static func icicles(parent: Node3D, a: Vector3, b: Vector3, ice: Material, rng: RandomNumberGenerator) -> void:
+	var n := int(a.distance_to(b) / 0.35)
+	for k in n:
+		var t := (k + rng.randf()) / float(n)
+		var len_ := rng.randf_range(0.2, 0.75)
+		var mi := MeshInstance3D.new()
+		var cm := CylinderMesh.new(); cm.top_radius = rng.randf_range(0.04, 0.08); cm.bottom_radius = 0.0; cm.height = len_
+		cm.radial_segments = 5; cm.rings = 1; cm.material = ice
+		mi.mesh = cm
+		mi.position = a.lerp(b, t) - Vector3(0, len_ * 0.5, 0)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(mi)
+
+
+## A wooden fence from [a] to [b] (on the ground).
+static func fence(parent: Node3D, a: Vector3, b: Vector3, wood: Material) -> void:
+	var n := maxi(1, int(a.distance_to(b) / 2.0))
+	for k in n + 1:
+		var post := MeshInstance3D.new()
+		var pm := BoxMesh.new(); pm.size = Vector3(0.14, 1.1, 0.14); pm.material = wood
+		post.mesh = pm
+		post.position = a.lerp(b, float(k) / n) + Vector3(0, 0.55, 0)
+		post.rotation.z = randf_range(-0.06, 0.06)
+		parent.add_child(post)
+	for h in [0.45, 0.9]:
+		var rail := MeshInstance3D.new()
+		var rm := BoxMesh.new(); rm.size = Vector3(0.08, 0.1, a.distance_to(b)); rm.material = wood
+		rail.mesh = rm
+		var d := b - a
+		rail.position = (a + b) * 0.5 + Vector3(0, h, 0)
+		rail.rotation.y = atan2(d.x, d.z)                       # the rail runs along its own Z
+		parent.add_child(rail)
+
+
+## A string of little prayer flags from [a] to [b], sagging in the middle.
+static func flags(parent: Node3D, a: Vector3, b: Vector3) -> void:
+	var colours := [Color(0.2, 0.45, 0.9), Color(0.95, 0.95, 0.95), Color(0.85, 0.15, 0.15), Color(0.2, 0.7, 0.3), Color(0.98, 0.8, 0.15)]
+	var n := int(a.distance_to(b) / 0.7)
+	for k in n:
+		var t := (k + 0.5) / float(n)
+		var p := a.lerp(b, t) - Vector3(0, sin(t * PI) * 1.2, 0)
+		var f := MeshInstance3D.new()
+		var qm := QuadMesh.new(); qm.size = Vector2(0.42, 0.5)
+		var mat := StandardMaterial3D.new(); mat.albedo_color = colours[k % colours.size()]
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		qm.material = mat
+		f.mesh = qm
+		f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var perp := (b - a).cross(Vector3.UP).normalized()
+		f.position = p - Vector3(0, 0.27, 0)
+		f.rotation.y = atan2(perp.x, perp.z)                     # the flag faces across the string
+		parent.add_child(f)

@@ -2,8 +2,10 @@ extends CharacterBody3D
 class_name Pet
 ## Stiffles (goat) or Larry (llama), roaming the mountain in full 3D. The stick moves them relative to
 ## their player's camera ([view_yaw]); they turn to face where they're going.
-##   Stiffles: a high jump and a second jump in the air; ACTION = head-butt (smashes ice).
-##   Larry:    the fastest runner, a lower jump; ACTION = fart-powered glide, Superman style (once per jump).
+##   Stiffles: a high jump and a second jump in the air. ACTION: tap = a quick head-butt (smashes ice);
+##             hold = lower the head and paw the snow, let go = CHARGE (smashes boulders, bowls everyone over).
+##   Larry:    the fastest runner, a lower jump. ACTION: in the air = fart-powered glide, Superman style;
+##             hold on the ground = speed butt-scoot (low enough to slide under logs); tap = a hop and a glide.
 ##   Either one landing on the other bounces off much higher, and squishes them.
 
 signal squished
@@ -52,6 +54,24 @@ var in_air_t := 0.0
 var trail_t := 0.0
 
 var rig: PetRig
+var col: CollisionShape3D
+var box_h := 1.0
+# Stiffles' charge
+var winding := false
+var wind_t := 0.0
+var charging := 0.0
+const CHARGE_SPEED := 15.0
+# Larry's butt-scoot
+var scooting := false
+var scoot_t := 0.0
+const SCOOT_SPEED := 10.5
+const SCOOT_HEIGHT := 0.62
+# the snow
+var fx: SnowFx
+var step_dist := 0.0
+var step_left := false
+var spray_t := 0.0
+var breath_t := 2.0
 var land_t := 0.0
 var idle_t := 0.0
 var fidget := ""
@@ -82,6 +102,7 @@ func setup(kind, player_prefix: String) -> void:
 	if kit == "llama":
 		speed = 7.5; jump_v = 9.0; can_double = false
 	var shape := CollisionShape3D.new()
+	col = shape
 	var box := BoxShape3D.new()
 	box.size = Vector3(0.9, body_h * 0.9, 0.9) if who == "stiffles" else Vector3(1.1, body_h * 0.9, 1.1)
 	shape.shape = box
@@ -92,6 +113,9 @@ func setup(kind, player_prefix: String) -> void:
 	model = (load("res://assets/models/%s.glb" % who) as PackedScene).instantiate()
 	model_root.add_child(model)
 	_fit_model()
+	box.size.y = body_h * 0.9
+	shape.position.y = body_h * 0.45
+	box_h = box.size.y
 	if def.get("tint", Color.WHITE) != Color.WHITE:
 		_tint(model, def.tint)
 	anim = _find_anim(model)
@@ -124,7 +148,7 @@ func _aabb(n: Node, xf: Transform3D, acc: Array, top := false) -> void:
 		_aabb(c, t, acc)
 
 
-## Recolour a borrowed body (Carl, Belton, Cheeks) until they have their own.
+## Recolour a borrowed body (Carl, Belton, Alf) until they have their own.
 func _tint(n: Node, c: Color) -> void:
 	if n is MeshInstance3D:
 		var mi := n as MeshInstance3D
@@ -220,7 +244,7 @@ func _read_input() -> Dictionary:
 		var f := forced.duplicate()
 		forced.erase("jump"); forced.erase("action")      # presses are one-shot; move and hold stay
 		return {"move": f.get("move", Vector3.ZERO), "jump": f.get("jump", false), "hold": f.get("hold", f.get("jump", false)),
-			"action": f.get("action", false)}
+			"action": f.get("action", false), "action_held": f.get("action_held", f.get("action", false))}
 	if not controlled:
 		return _follow()
 	var v := Input.get_vector(prefix + "left", prefix + "right", prefix + "up", prefix + "down")
@@ -231,12 +255,13 @@ func _read_input() -> Dictionary:
 		"jump": Input.is_action_just_pressed(prefix + "jump"),
 		"hold": Input.is_action_pressed(prefix + "jump"),
 		"action": Input.is_action_just_pressed(prefix + "action"),
+		"action_held": Input.is_action_pressed(prefix + "action"),
 	}
 
 
 ## Solo play: the one you're not driving trots after the other, hops up small steps, and never walks off a cliff.
 func _follow() -> Dictionary:
-	var out := {"move": Vector3.ZERO, "jump": false, "hold": false, "action": false}
+	var out := {"move": Vector3.ZERO, "jump": false, "hold": false, "action": false, "action_held": false}
 	if friend == null or frozen:
 		return out
 	var d := friend.global_position - global_position
@@ -306,12 +331,27 @@ func _physics_process(dt: float) -> void:
 	if butt > 0.0:
 		target = facing * 13.0
 		accel = 300.0
+	if winding:                                              # head down, pawing: stand and aim
+		target = Vector3.ZERO
+		accel = 60.0
+		if mv.length() > 0.3:
+			facing = facing.slerp(mv.normalized(), minf(1.0, 6.0 * dt)).normalized()
+	if charging > 0.0:                                       # CHARGE: flat out, steering a little
+		if mv.length() > 0.3:
+			facing = facing.slerp(mv.normalized(), minf(1.0, 1.6 * dt)).normalized()
+		target = facing * CHARGE_SPEED
+		accel = 90.0
+	if scooting:                                             # on his bum, flying along, slow to turn
+		if mv.length() > 0.3:
+			facing = facing.slerp(mv.normalized(), minf(1.0, 2.2 * dt)).normalized()
+		target = facing * SCOOT_SPEED
+		accel = 30.0
 	if squish_t > 0.0:
 		target *= 0.2
 	var flat := Vector2(velocity.x, velocity.z).move_toward(Vector2(target.x, target.z), accel * dt)
 	velocity.x = flat.x
 	velocity.z = flat.y
-	if mv.length() > 0.25 and butt <= 0.0 and glide <= 0.0:
+	if mv.length() > 0.25 and butt <= 0.0 and glide <= 0.0 and not winding and charging <= 0.0 and not scooting:
 		facing = mv.normalized()
 
 	# fall, or glide
@@ -338,8 +378,7 @@ func _physics_process(dt: float) -> void:
 		velocity.y *= 0.5
 	held_before = inp.hold
 
-	if inp.action:
-		_action(on_floor)
+	_moves(inp, on_floor, dt)
 	butt = maxf(0.0, butt - dt)
 	squish_t = maxf(0.0, squish_t - dt)
 
@@ -351,15 +390,23 @@ func _physics_process(dt: float) -> void:
 	for i in get_slide_collision_count():
 		var c := get_slide_collision(i)
 		var o := c.get_collider()
+		var head_on := c.get_normal().dot(facing) < -0.5
 		if o is Pet and c.get_normal().y > 0.6 and vy_before < -3.0:
 			_bounce_off(o as Pet)
+		elif charging > 0.0 and head_on:
+			_charge_hit(o, flat_before.length())
+		elif scooting and o is Pet and c.get_normal().dot(facing) < -0.3:
+			(o as Pet).knocked(facing * 0.7)                    # bowled over by a scooting llama
+		elif o != null and o.has_method("shake") and flat_before.length() > 5.0 and head_on:
+			o.shake()                                           # bumped a tree: snow falls off
 		elif butt > 0.0 and o is Pet and c.get_normal().dot(facing) < -0.3:
 			(o as Pet).knocked(facing)                          # head-butted: over they go
 			butt = 0.0
 			velocity.x = -facing.x * 3.0
 			velocity.z = -facing.z * 3.0
-		elif butt > 0.0 and o != null and o.has_method("smash") and c.get_normal().dot(facing) < -0.5:
-			o.smash()
+		elif butt > 0.0 and o != null and o.has_method("smash") and head_on:
+			if not o.smash(false):                              # a boulder: a quick butt just bonks off
+				play_sound("hey", 1.3)
 			butt = 0.0
 			velocity.x = -facing.x * 4.0
 			velocity.z = -facing.z * 4.0
@@ -367,6 +414,10 @@ func _physics_process(dt: float) -> void:
 	if not was_floor and is_on_floor() and vy_before < -8.0:
 		squash = clampf(-vy_before / 60.0, 0.1, 0.35)
 		land_t = 0.16                                           # soak it up with bent legs
+		_snow().puff(global_position, clampf(-vy_before / 14.0, 0.5, 2.0))
+		_snow().footprint(global_position + Vector3(0.15, 0, 0), facing, true)
+		_snow().footprint(global_position - Vector3(0.15, 0, 0), facing, true)
+	_snow_trail(dt)
 	if rig:
 		if not was_floor and is_on_floor() and vy_before < -19.0:   # a long drop: splat, tumble, get up
 			rig.ragdoll(Vector3(flat_before.x * 0.5, -vy_before * 0.18, flat_before.y * 0.5),
@@ -389,6 +440,145 @@ func _ground_below(depth: float) -> bool:
 	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3(0, -depth, 0))
 	q.exclude = [get_rid()]
 	return not space.intersect_ray(q).is_empty()
+
+
+func _snow() -> SnowFx:
+	if fx == null or not is_instance_valid(fx):
+		fx = get_tree().get_first_node_in_group("snowfx") if is_inside_tree() else null
+		if fx == null:
+			fx = SnowFx.new()                                   # (tests without the game round them)
+			get_parent().add_child(fx)
+	return fx
+
+
+## The tap / hold moves on ACTION (see the top of this file).
+func _moves(inp: Dictionary, on_floor: bool, dt: float) -> void:
+	var held: bool = inp.action_held
+	if kit == "goat":
+		if charging > 0.0:
+			charging -= dt
+			spray_t -= dt
+			if spray_t <= 0.0:
+				spray_t = 0.06
+				_snow().puff(global_position - facing * 0.5, 0.9, -facing)
+			if charging <= 0.0:
+				charging = 0.0
+		elif winding:
+			wind_t += dt
+			spray_t -= dt
+			if spray_t <= 0.0 and on_floor:                     # pawing the snow
+				spray_t = 0.2
+				_snow().puff(global_position - facing * 0.45, 0.5, -facing)
+			if not held or wind_t > 1.2:
+				winding = false
+				if wind_t < 0.22:
+					_quick_butt()
+				else:
+					charging = clampf(0.45 + wind_t * 0.6, 0.7, 1.2)
+					play_sound("hey", 0.8)
+					squash = -0.2
+		elif inp.action:
+			if on_floor:
+				winding = true
+				wind_t = 0.0
+			else:
+				_quick_butt()
+	else:
+		if scooting:
+			scoot_t += dt
+			if (not held and scoot_t >= 0.18) or not on_floor and in_air_t > 0.3:
+				if not held and scoot_t < 0.18:
+					pass
+				if _room_to_stand():
+					_scoot(false)
+			elif not held and scoot_t < 0.18:                   # just a tap: hop and glide instead
+				_scoot(false)
+				_action(true)
+		elif inp.action:
+			if on_floor:
+				_scoot(true)
+			else:
+				_action(false)
+
+
+func _quick_butt() -> void:
+	if butt <= 0.0:
+		butt = BUTT_TIME
+		play_sound("hey", 1.1)
+
+
+## Stiffles' charge meets something.
+func _charge_hit(o: Object, speed_: float) -> void:
+	if o is Pet:
+		(o as Pet).knocked(facing * 1.4)                        # bowled clean over
+		charging = maxf(0.0, charging - 0.15)
+		return
+	if o != null and o.has_method("smash") and o.smash(true):
+		charging = maxf(0.0, charging - 0.2)                     # straight through it
+		squash = 0.2
+		return
+	if o != null and o.has_method("shake"):
+		o.shake()
+	charging = 0.0
+	if speed_ > 9.0 and rig:                                     # solid rock (or a tree): BONK
+		rig.ragdoll(-facing * 4.0 + Vector3.UP * 3.0, Vector3(facing.z, 0, -facing.x) * 4.0, 1.0)
+		play_sound("hey", 0.75)
+		_snow().puff(global_position + facing * 0.6 + Vector3.UP * 0.6, 1.2, -facing)
+
+
+func _scoot(on: bool) -> void:
+	scooting = on
+	scoot_t = 0.0
+	var box := col.shape as BoxShape3D
+	var h := SCOOT_HEIGHT if on else box_h
+	box.size.y = h
+	col.position.y = h * 0.5
+	if on:
+		play_sound("tap", 0.8)
+
+
+## Is there room over Larry's head to stand up (not under a log)?
+func _room_to_stand() -> bool:
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsShapeQueryParameters3D.new()
+	var b := BoxShape3D.new()
+	b.size = Vector3((col.shape as BoxShape3D).size.x * 0.9, box_h - SCOOT_HEIGHT, (col.shape as BoxShape3D).size.z * 0.9)
+	q.shape = b
+	q.transform = Transform3D(Basis(), global_position + Vector3(0, SCOOT_HEIGHT + b.size.y * 0.5 + 0.02, 0))
+	q.exclude = [get_rid()]
+	q.collision_mask = 1
+	return space.intersect_shape(q, 1).is_empty()
+
+
+## Footprints as they walk, a groove where Larry scoots, snow thrown up, and breath in the cold.
+func _snow_trail(dt: float) -> void:
+	if not is_on_floor():
+		return
+	var flat := Vector2(velocity.x, velocity.z).length()
+	if scooting:
+		step_dist += flat * dt
+		if step_dist > 0.35:
+			step_dist = 0.0
+			_snow().groove(global_position, facing)
+			var side := Vector3(facing.z, 0, -facing.x)
+			_snow().puff(global_position + side * 0.4, 0.5, side)
+			_snow().puff(global_position - side * 0.4, 0.5, -side)
+		return
+	if flat > 0.6:
+		step_dist += flat * dt
+		var stride := body_h * (0.42 if flat < speed * 0.7 else 0.6)
+		if step_dist > stride:
+			step_dist = 0.0
+			step_left = not step_left
+			var side := Vector3(facing.z, 0, -facing.x) * (0.14 if step_left else -0.14)
+			_snow().footprint(global_position + side, facing)
+			if flat > speed * 0.7:
+				_snow().puff(global_position - facing * 0.3, 0.35, -facing)
+	else:
+		breath_t -= dt
+		if breath_t <= 0.0:
+			breath_t = randf_range(2.5, 4.0)
+			_snow().breath(global_position + facing * body_h * 0.6 + Vector3.UP * body_h * 0.78, facing)
 
 
 ## Knocked over (head-butted): limp, sent flying the way the hit went.
@@ -462,6 +652,9 @@ func squish() -> void:
 func respawn() -> void:
 	if rig:
 		rig.stop_now()
+	if scooting:
+		_scoot(false)
+	winding = false; charging = 0.0
 	var off := -1.0 if who == "larry" else 1.0
 	global_position = Game.checkpoint + Vector3(off, 0.5, 1.5)
 	velocity = Vector3.ZERO
@@ -490,7 +683,10 @@ func _animate(dt: float) -> void:
 	prev_speed = flat_speed
 	var on_ground := is_on_floor()
 	lean = lerpf(lean, clampf(-yaw_rate * flat_speed * 0.018, -0.32, 0.32) if on_ground else 0.0, minf(1.0, 8.0 * dt))
-	tilt = lerpf(tilt, clampf(accel * 0.008, -0.14, 0.14) if on_ground else 0.0, minf(1.0, 6.0 * dt))
+	var tilt_want := clampf(accel * 0.008, -0.14, 0.14) if on_ground else 0.0
+	if charging > 0.0:
+		tilt_want = 0.25                                         # head down, horns first
+	tilt = lerpf(tilt, tilt_want, minf(1.0, 6.0 * dt))
 	model_root.rotation.z = lean
 	model_root.rotation.x = tilt
 	land_t = maxf(0.0, land_t - dt)
@@ -506,7 +702,7 @@ func _animate(dt: float) -> void:
 	var want := "idle"
 	var spd := 1.0
 	var moving := Vector2(velocity.x, velocity.z).length() > 0.4 or not is_on_floor()
-	if moving or celebrating or butt > 0.0 or glide > 0.0 or squish_t > 0.0 or (rig and rig.ragdolling):
+	if moving or celebrating or butt > 0.0 or glide > 0.0 or squish_t > 0.0 or winding or charging > 0.0 or scooting or (rig and rig.ragdolling):
 		idle_t = 0.0; fidget = ""
 	else:
 		idle_t += dt
@@ -525,6 +721,12 @@ func _animate(dt: float) -> void:
 		want = "dance" if who == "stiffles" else "happy"
 	elif squish_t > 0.0:
 		want = "crouch"
+	elif winding:
+		want = "playbow"                                      # head down, rump up, pawing
+	elif charging > 0.0:
+		want = "run"; spd = 2.4
+	elif scooting:
+		want = "scoot"; spd = clampf(Vector2(velocity.x, velocity.z).length() / 4.0, 1.0, 3.0)
 	elif glide > 0.0:
 		want = "leap"
 	elif butt > 0.0:

@@ -29,7 +29,65 @@ func setup(t: Pet, player_prefix: String) -> PetCamera:
 	cam = Camera3D.new()
 	cam.fov = 62.0
 	arm.add_child(cam)
+	_snowfall()
 	return self
+
+
+## Snow falling round this player wherever they go: big soft flakes close by, a fine haze further out,
+## and every so often a gust that sends it all sideways.
+var flakes: CPUParticles3D
+var haze: CPUParticles3D
+var gust_t := 0.0
+
+
+func _snowfall() -> void:
+	flakes = _flakes(260, Vector3(14, 1, 14), 0.07, 2.0)
+	haze = _flakes(500, Vector3(34, 1, 34), 0.035, 3.0)
+
+
+func _flakes(n: int, box: Vector3, size: float, fall: float) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.amount = n
+	p.lifetime = 7.0
+	p.preprocess = 7.0
+	p.local_coords = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = box
+	p.direction = Vector3(0, -1, 0)
+	p.spread = 15
+	p.initial_velocity_min = fall * 0.6
+	p.initial_velocity_max = fall
+	p.gravity = Vector3(0, -0.4, 0)
+	p.damping_min = 0.2; p.damping_max = 0.6
+	p.scale_amount_min = 0.6; p.scale_amount_max = 1.5
+	p.angular_velocity_min = -90; p.angular_velocity_max = 90
+	var q := QuadMesh.new(); q.size = Vector2(size, size)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.albedo_color = Color(1, 1, 1, 0.85)
+	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	for y in 16:
+		for x in 16:
+			var d := Vector2(x - 7.5, y - 7.5).length() / 7.5
+			img.set_pixel(x, y, Color(1, 1, 1, clampf(1.0 - d, 0.0, 1.0)))
+	mat.albedo_texture = ImageTexture.create_from_image(img)
+	q.material = mat
+	p.mesh = q
+	p.position = Vector3(0, 9, 0)
+	add_child(p)
+	return p
+
+
+func _gusts(dt: float) -> void:
+	gust_t += dt
+	var w := sin(gust_t * 0.35) * 0.5 + sin(gust_t * 1.1) * 0.3
+	var gust := maxf(0.0, sin(gust_t * 0.13) - 0.6) * 6.0              # now and then, a real gust
+	var push := Vector3(w + gust, -0.4, w * 0.4 + gust * 0.3)
+	if flakes:
+		flakes.gravity = push
+		haze.gravity = push * 1.2
 
 
 ## Point at another pet (solo play, switching).
@@ -70,6 +128,7 @@ func _process(dt: float) -> void:
 		yaw = lerp_angle(yaw, behind, minf(1.0, 1.4 * dt))
 	var want := target.global_position + Vector3(0, 1.3, 0)
 	global_position = global_position.lerp(want, minf(1.0, 10.0 * dt))
+	_gusts(dt)
 	_apply()
 	target.view_yaw = yaw
 

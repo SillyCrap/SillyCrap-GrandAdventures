@@ -27,7 +27,8 @@ func build(at: Vector3, s: Vector3) -> IceBlock:
 	return self
 
 
-func smash() -> void:
+## Any head-butt breaks ice (a charge too).
+func smash(_charge := false) -> bool:
 	var parent := get_parent()
 	for k in 14:                                                # chunks flying off
 		var c := RigidBody3D.new()
@@ -45,3 +46,4 @@ func smash() -> void:
 		var tw := c.create_tween(); tw.tween_interval(1.6); tw.tween_callback(c.queue_free)
 	smashed.emit()
 	queue_free()
+	return true

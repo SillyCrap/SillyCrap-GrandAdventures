@@ -218,6 +218,8 @@ func ragdoll(push: Vector3, spin := Vector3.ZERO, at_least := 1.4) -> void:
 			pb.linear_velocity += push
 		return
 	if sim == null:
+		pet.squash = 0.0                                             # un-squash first: physics bodies can't be scaled
+		pet.model_root.scale = Vector3.ONE
 		_ragdoll(kind)
 	ragdolling = true
 	recovering = false

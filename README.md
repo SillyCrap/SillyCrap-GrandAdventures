@@ -2,7 +2,7 @@
 
 A 3D couch co-op climb for a goat and a llama (and friends), made in **Godot 4.8**.
 It starts as Stiffles on his own. Anyone can join at any time by pressing **A** on another controller, up to five:
-2 Larry, 3 Carl, 4 Belton, 5 Cheeks. Everyone gets their own view: full screen, side by side, one tall and two
+2 Larry, 3 Carl, 4 Belton, 5 Alf. Everyone gets their own view: full screen, side by side, one tall and two
 stacked, a 2 x 2 grid, and with five, player 5's view is a wobbly blob over the middle.
 Hold **Back / Select** to leave: a shotgun pumps, BANG, you faint and fade away, and the views slide round.
 Stiffles and Larry stay on as sidekicks when nobody's playing them (every puzzle needs one of each).
@@ -14,7 +14,7 @@ Stiffles and Larry stay on as sidekicks when nobody's playing them (every puzzle
 - The mountain needs both of you: Stiffles bounces off Larry to reach the high shelf and starts the lift for him,
   Stiffles smashes the ice wall, Larry glides the gap and slides the bridge out for Stiffles. Campfires are checkpoints.
 - On your own: press **Y** (or **Tab**) to switch between Stiffles and Larry; the other one follows.
-- Carl (cow) glides like Larry; Belton (bull) and Cheeks (chick) jump and head-butt like Stiffles.
+- Carl (cow) glides like Larry; Belton (bull) jumps and head-butts like Stiffles; Alf (alpaca) glides like Larry.
   For now they borrow Larry's and Stiffles' bodies, recoloured.
 
 | | Player 1 (Stiffles) | Player 2 (Larry) |
