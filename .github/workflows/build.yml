@@ -1,0 +1,50 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+env:
+  GODOT: "4.8-stable"
+
+jobs:
+  game:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot and its export templates
+        run: |
+          curl -sL -o godot.zip https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_linux.x86_64.zip
+          unzip -q godot.zip && mv Godot_v${GODOT}_linux.x86_64 godot && rm godot.zip
+          curl -sL -o t.tpz https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_export_templates.tpz
+          V=${GODOT/-/.}
+          mkdir -p ~/.local/share/godot/export_templates/$V
+          unzip -q t.tpz "templates/linux_release.x86_64" "templates/windows_release_x86_64.exe" "templates/version.txt" -d tt
+          mv tt/templates/* ~/.local/share/godot/export_templates/$V/ && rm -rf t.tpz tt
+      - name: Import
+        run: ./godot --headless --path . --import
+      - name: Gameplay tests
+        run: ./godot --headless --path . --fixed-fps 60 --script tests/run_tests.gd
+      - name: Export Windows and Linux / Steam Deck
+        run: |
+          mkdir -p build/windows build/linux
+          ./godot --headless --path . --export-release "Windows" build/windows/GrandAdventures.exe
+          ./godot --headless --path . --export-release "Linux (Steam Deck)" build/linux/GrandAdventures.x86_64
+          ls -la build/*
+          test -s build/windows/GrandAdventures.exe && test -s build/linux/GrandAdventures.x86_64
+      - name: The Linux build starts
+        run: |
+          sudo apt-get install -y -qq xvfb >/dev/null
+          (timeout 120 xvfb-run -a ./build/linux/GrandAdventures.x86_64 --rendering-driver opengl3 --quit-after 40 || true) > run.log 2>&1
+          tail -5 run.log
+          ! grep -q "SCRIPT ERROR" run.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GrandAdventures-Windows
+          path: build/windows/GrandAdventures.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GrandAdventures-Linux-SteamDeck
+          path: build/linux/GrandAdventures.x86_64

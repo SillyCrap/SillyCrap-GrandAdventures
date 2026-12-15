@@ -1,0 +1,369 @@
+extends CharacterBody3D
+class_name Pet
+## Stiffles (goat) or Larry (llama). Side-on platforming in 3D: they move in the X/Y plane.
+##   Stiffles: a high jump and a second jump in the air; ACTION = head-butt (smashes ice).
+##   Larry:    the fastest runner, a lower jump; ACTION = fart-powered glide, Superman style (once per jump).
+##   Either one landing on the other bounces off much higher, and squishes them.
+
+signal squished
+signal respawned
+
+const GRAVITY := 30.0
+const GLIDE_TIME := 1.4
+const GLIDE_SPEED := 11.0
+const BUTT_TIME := 0.3
+
+var who := "stiffles"
+var prefix := "p1_"
+## Someone's driving it. In solo play the other one follows ([friend]).
+var controlled := true
+var friend: Pet
+## Tests (and the follow AI) drive it with this instead of the controls: {x, jump, hold, action}.
+var forced := {}
+
+var speed := 6.5
+var jump_v := 11.5
+var double_v := 9.5
+var can_double := true
+var body_h := 1.05
+var facing := 1.0
+
+var jumps := 0
+var coyote := 0.0
+var buffer := 0.0
+var held_before := false
+var glide := 0.0
+var glide_used := false
+var butt := 0.0
+var squash := 0.0
+var squish_t := 0.0
+var bounced := false
+var frozen := false
+var celebrating := false
+var in_air_t := 0.0
+var trail_t := 0.0
+
+var model_root: Node3D
+var model: Node3D
+var anim: AnimationPlayer
+var cur_anim := ""
+var sfx: AudioStreamPlayer
+
+
+func setup(kind: String, player_prefix: String) -> void:
+	who = kind
+	prefix = player_prefix
+	name = kind.capitalize()
+	if who == "larry":
+		speed = 7.5; jump_v = 9.0; can_double = false; body_h = 1.45
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(1.0 if who == "stiffles" else 1.3, body_h * 0.9, 0.8)
+	shape.shape = box
+	shape.position.y = body_h * 0.45
+	add_child(shape)
+	model_root = Node3D.new()
+	add_child(model_root)
+	model = (load("res://assets/models/%s.glb" % who) as PackedScene).instantiate()
+	model_root.add_child(model)
+	_fit_model()
+	anim = _find_anim(model)
+	sfx = AudioStreamPlayer.new()
+	sfx.bus = "Master"
+	add_child(sfx)
+	floor_snap_length = 0.25
+	floor_max_angle = deg_to_rad(50)
+
+
+func _fit_model() -> void:
+	var acc: Array = [null]
+	_aabb(model, Transform3D.IDENTITY, acc, true)
+	if acc[0] == null:
+		return
+	var a: AABB = acc[0]
+	var s: float = body_h / max(a.size.y, 0.001)
+	model.scale = Vector3.ONE * s
+	model.position = Vector3(-(a.position.x + a.size.x * 0.5) * s, -a.position.y * s, -(a.position.z + a.size.z * 0.5) * s)
+
+
+func _aabb(n: Node, xf: Transform3D, acc: Array, top := false) -> void:
+	var t := xf
+	if n is Node3D and not top:
+		t = xf * (n as Node3D).transform
+	if n is MeshInstance3D:
+		var b: AABB = t * (n as MeshInstance3D).get_aabb()
+		acc[0] = b if acc[0] == null else (acc[0] as AABB).merge(b)
+	for c in n.get_children():
+		_aabb(c, t, acc)
+
+
+func _find_anim(n: Node) -> AnimationPlayer:
+	if n is AnimationPlayer:
+		return n
+	for c in n.get_children():
+		var f := _find_anim(c)
+		if f:
+			return f
+	return null
+
+
+func play_sound(name_: String, pitch := 1.0) -> void:
+	var path := "res://assets/sounds/%s.wav" % name_
+	if not ResourceLoader.exists(path):
+		path = "res://assets/sounds/%s_%s.wav" % [who, name_]
+	if not ResourceLoader.exists(path) or sfx == null:
+		return
+	sfx.stream = load(path)
+	sfx.pitch_scale = pitch
+	sfx.play()
+
+
+# ------------------------------------------------------------------ input
+
+func _read_input() -> Dictionary:
+	if not forced.is_empty():
+		var f := forced.duplicate()
+		forced.erase("jump"); forced.erase("action")      # presses are one-shot; x and hold stay
+		return {"x": f.get("x", 0.0), "jump": f.get("jump", false), "hold": f.get("hold", f.get("jump", false)),
+			"action": f.get("action", false)}
+	if not controlled:
+		return _follow()
+	return {
+		"x": Input.get_axis(prefix + "left", prefix + "right"),
+		"jump": Input.is_action_just_pressed(prefix + "jump"),
+		"hold": Input.is_action_pressed(prefix + "jump"),
+		"action": Input.is_action_just_pressed(prefix + "action"),
+	}
+
+
+## Solo play: the one you're not driving trots after the other, hops up small steps, and never walks off a cliff.
+func _follow() -> Dictionary:
+	var out := {"x": 0.0, "jump": false, "hold": false, "action": false}
+	if friend == null or frozen:
+		return out
+	var dx := friend.global_position.x - global_position.x
+	var dy := friend.global_position.y - global_position.y
+	if abs(dx) < 2.2:
+		return out
+	var dir := signf(dx)
+	if not _ground_ahead(dir):
+		return out                                          # a gap: wait here
+	out.x = dir * clampf(abs(dx) / 3.0, 0.4, 1.0)
+	if is_on_floor() and (is_on_wall() or (dy > 0.6 and abs(dx) < 4.0)):
+		out.jump = true; out.hold = true
+	return out
+
+
+func _ground_ahead(dir: float) -> bool:
+	var space := get_world_3d().direct_space_state
+	var from := global_position + Vector3(dir * 1.4, 1.0, 0)
+	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3(0, -4.0, 0))
+	q.exclude = [get_rid()]
+	return not space.intersect_ray(q).is_empty()
+
+
+# ------------------------------------------------------------------ physics
+
+func _physics_process(dt: float) -> void:
+	if frozen:
+		velocity = Vector3.ZERO
+		_animate(dt)
+		return
+	var inp := _read_input()
+	var x: float = inp.x
+	var on_floor := is_on_floor()
+	if on_floor and velocity.y > 1.0:
+		on_floor = false                                    # just launched (a bounce): not standing any more
+	if on_floor:
+		coyote = 0.12
+		jumps = 1 if can_double else 0
+		glide_used = false
+		bounced = false
+		in_air_t = 0.0
+	else:
+		coyote -= dt
+		in_air_t += dt
+	buffer = 0.12 if inp.jump else buffer - dt
+
+	# run
+	var target := x * speed
+	var accel := 45.0 if on_floor else 24.0
+	if glide > 0.0:
+		target = facing * GLIDE_SPEED
+	if butt > 0.0:
+		target = facing * 13.0
+		accel = 300.0
+	if squish_t > 0.0:
+		target *= 0.2
+	velocity.x = move_toward(velocity.x, target, accel * dt)
+	if abs(x) > 0.25 and butt <= 0.0 and glide <= 0.0:
+		facing = signf(x)
+
+	# fall, or glide
+	if glide > 0.0:
+		glide -= dt
+		velocity.y = lerpf(velocity.y, 0.8, minf(1.0, 8.0 * dt))
+		trail_t -= dt
+		if trail_t <= 0.0:
+			trail_t = 0.06
+			_puff(Color(0.62, 0.85, 0.35, 0.8), 0.35)
+	else:
+		velocity.y -= GRAVITY * dt
+
+	# jump: from the ground (a little late is fine), or Stiffles' second jump in the air
+	if buffer > 0.0 and (on_floor or coyote > 0.0):
+		_jump(jump_v)
+		buffer = 0.0; coyote = 0.0
+	elif buffer > 0.0 and not on_floor and jumps > 0 and coyote <= 0.0:
+		jumps -= 1
+		_jump(maxf(double_v, velocity.y + 2.0))            # never slower than he's already going up (off a bounce)
+		buffer = 0.0
+	# let go early: a shorter hop (not off a bounce)
+	if held_before and not inp.hold and velocity.y > 4.0 and not bounced:
+		velocity.y *= 0.5
+	held_before = inp.hold
+
+	if inp.action:
+		_action(on_floor)
+	butt = maxf(0.0, butt - dt)
+	squish_t = maxf(0.0, squish_t - dt)
+
+	var vy_before := velocity.y
+	var was_floor := on_floor
+	move_and_slide()
+	velocity.z = 0.0
+	position.z = 0.0
+
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		var o := c.get_collider()
+		if o is Pet and c.get_normal().y > 0.6 and vy_before < -3.0:
+			_bounce_off(o as Pet)
+		elif butt > 0.0 and o != null and o.has_method("smash") and absf(c.get_normal().x) > 0.5:
+			o.smash()
+			butt = 0.0
+			velocity.x = -facing * 4.0
+			velocity.y = 5.0
+	if not was_floor and is_on_floor() and vy_before < -8.0:
+		squash = clampf(-vy_before / 60.0, 0.1, 0.35)
+	if global_position.y < -12.0:
+		respawn()
+	_animate(dt)
+
+
+func _jump(v: float) -> void:
+	velocity.y = v
+	squash = -0.15
+	play_sound("tap", randf_range(0.95, 1.1))
+
+
+func _action(on_floor: bool) -> void:
+	if who == "stiffles":
+		if butt <= 0.0:
+			butt = BUTT_TIME
+			play_sound("hey", 1.1)
+	elif not glide_used:
+		glide_used = true
+		glide = GLIDE_TIME
+		if on_floor:
+			velocity.y = 7.0
+		play_sound("fart", randf_range(0.9, 1.15))
+		for k in 6:
+			_puff(Color(0.62, 0.85, 0.35, 0.9), 0.6)
+
+
+func _bounce_off(other: Pet) -> void:
+	velocity.y = jump_v * 1.45
+	bounced = true
+	jumps = 1 if can_double else 0
+	glide_used = false
+	squash = -0.25
+	other.squish()
+	play_sound("laugh", 1.2)
+
+
+func squish() -> void:
+	squash = 0.55
+	squish_t = 0.5
+	play_sound("hey", 0.9)
+	squished.emit()
+
+
+func respawn() -> void:
+	var off := -0.9 if who == "larry" else 0.9
+	global_position = Game.checkpoint + Vector3(off, 0.5, 0)
+	velocity = Vector3.ZERO
+	glide = 0.0; butt = 0.0
+	for k in 8:
+		_puff(Color(1, 1, 1, 0.9), 0.5)
+	respawned.emit()
+
+
+func celebrate() -> void:
+	celebrating = true
+	frozen = true
+
+
+# ------------------------------------------------------------------ looks
+
+func _animate(dt: float) -> void:
+	# face the way they're going, turned a little towards the camera
+	var yaw := deg_to_rad(68.0 * facing)
+	model_root.rotation.y = lerp_angle(model_root.rotation.y, yaw, minf(1.0, 12.0 * dt))
+	model.rotation.x = lerpf(model.rotation.x, deg_to_rad(-14.0) if glide > 0.0 else 0.0, minf(1.0, 8.0 * dt))
+	squash = lerpf(squash, 0.0, minf(1.0, 9.0 * dt)) if squish_t <= 0.0 else squash
+	var s := clampf(squash, -0.3, 0.55)
+	model_root.scale = Vector3(1.0 + s * 0.5, 1.0 - s, 1.0 + s * 0.5)
+	if anim == null:
+		return
+	var want := "idle"
+	var spd := 1.0
+	if celebrating:
+		want = "dance" if who == "stiffles" else "happy"
+	elif squish_t > 0.0:
+		want = "crouch"
+	elif glide > 0.0:
+		want = "leap"
+	elif butt > 0.0:
+		want = "headbutt"; spd = 2.0
+	elif not is_on_floor() and in_air_t > 0.08:
+		want = "air"
+	elif absf(velocity.x) > speed * 0.7:
+		want = "run"; spd = clampf(absf(velocity.x) / (speed * 0.55), 0.8, 2.2)
+	elif absf(velocity.x) > 0.4:
+		want = "walk"; spd = clampf(absf(velocity.x) / 1.6, 0.8, 2.5)
+	if not anim.has_animation(want):
+		want = "idle"
+	if want != cur_anim:
+		cur_anim = want
+		anim.play(want, 0.15)
+	anim.speed_scale = spd
+	if want == "air" or want == "leap":                     # held at the pose for where they are in the jump
+		var length := anim.current_animation_length
+		var phase := 0.5 if glide > 0.0 else clampf(0.5 - velocity.y / (2.0 * jump_v), 0.0, 1.0)
+		anim.speed_scale = 0.0
+		anim.seek(phase * (length - 0.01), true)
+
+
+func _puff(col: Color, size: float) -> void:
+	var p := MeshInstance3D.new()
+	var m := SphereMesh.new()
+	m.radius = size * 0.5; m.height = size
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = col
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.material = mat
+	p.mesh = m
+	var parent := get_parent()
+	if parent == null:
+		return
+	parent.add_child(p)
+	var back := -facing * (0.7 if who == "larry" else 0.5)
+	p.global_position = global_position + Vector3(back + randf_range(-0.2, 0.2), body_h * 0.45 + randf_range(-0.2, 0.2), randf_range(-0.3, 0.3))
+	var tw := p.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(p, "scale", Vector3.ONE * 2.2, 0.7)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.7)
+	tw.tween_property(p, "position:y", p.position.y + 0.6, 0.7)
+	tw.chain().tween_callback(p.queue_free)
