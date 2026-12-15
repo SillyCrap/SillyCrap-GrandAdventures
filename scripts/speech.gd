@@ -46,6 +46,7 @@ func setup(height: float, voice_stream: AudioStream, voice_pitch: float) -> Spee
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.billboard_keep_scale = true                                # (or it ignores the size we give it)
 	mat.no_depth_test = true
 	mat.render_priority = 10
 	q.material = mat
@@ -78,10 +79,14 @@ func say(what: String) -> void:
 	label.text = what
 	var now := clock
 	until = now + 1.6 + what.length() * 0.055
-	var lines := ceili(what.length() / 22.0)
-	var w := clampf(what.length() * 0.105, 0.9, 2.5)
-	bubble.scale = Vector3(w + 0.35, 0.32 + lines * 0.27, 1)
-	bubble.position.y = -0.02
+	# fit the bubble round the words (measured with the font: wrapped at the label's width)
+	var font := label.font if label.font else ThemeDB.fallback_font
+	var px := font.get_string_size(what, HORIZONTAL_ALIGNMENT_LEFT, -1, label.font_size).x
+	var lines := maxi(1, ceili(px / float(label.width)))
+	var w := minf(px, label.width) * label.pixel_size
+	var h := lines * font.get_height(label.font_size) * label.pixel_size
+	bubble.scale = Vector3(w + 0.5, (h + 0.32) / 0.8, 1)          # (the texture's bottom fifth is the tail)
+	bubble.position = Vector3(0, label.position.y - 0.08 * bubble.scale.y, -0.01)
 	visible = true
 	scale = Vector3.ONE * 0.2
 	var tw := create_tween()

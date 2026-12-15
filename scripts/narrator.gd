@@ -1,0 +1,175 @@
+extends Node
+class_name Narrator
+## The big storybook voice. It narrates what's going on (arriving somewhere new, a puzzle solved, a fall, a
+## bonk, someone joining or leaving), and the characters answer back in speech bubbles.
+## The words go up in a subtitle bar at the top; the voice is the computer's own speech, deep and slow,
+## until recorded lines replace it. Each beat is said once (or, for the ones that keep happening, now and then).
+
+## beat -> [what the narrator says, who answers ("" = whoever it's about), what they say back]
+const LINES := {
+	"start": ["High in the frozen mountains, two heroes set out to save the honey. Well. One hero. And Larry.", "Larry", "I can HEAR you."],
+	"terrace": ["The path climbed. So, reluctantly, did the llama.", "Larry", "I climb with dignity."],
+	"cliff": ["A cliff. Far too tall for a goat. Unless, perhaps, the goat had a llama-shaped trampoline.", "Larry", "Don't. You. Dare."],
+	"lift": ["With a creak and a groan, the old lift remembered what it was for.", "Larry", "Finally. An elevator."],
+	"ice": ["A wall of ice blocked the canyon. Somewhere, a goat's forehead began to tingle.", "Stiffles", "It's tingling!"],
+	"smash": ["Ice: nil. Goat skull: one.", "Stiffles", "Undefeated!"],
+	"chasm": ["Before them lay a chasm, wide and hungry. Only a truly gassy hero could cross it.", "Larry", "...I've been training for this."],
+	"bridge": ["And lo, the bridge slid out. Nobody had to fart anymore. Probably.", "Stiffles", "Aww."],
+	"summit_way": ["The summit was close now. Cold, windy, and smelling faintly of llama.", "Larry", "That's the mountain."],
+	"win": ["And so they reached the top. Somewhere, the bear felt a little bit nervous.", "Stiffles", "Bear's next!"],
+	"fall": ["Gravity, as ever, won.", "", "I'm FINE."],
+	"bonk": ["The rock, unimpressed, stayed exactly where it was.", "Stiffles", "Rude."],
+	"squish3": ["Larry's back had now been used as a trampoline three times. A personal best.", "Larry", "Please stop counting."],
+	"honey1": ["The first honey! Sticky, golden, and immediately sniffed.", "Stiffles", "Smells like victory."],
+	"scoot1": ["Larry discovered the bum scoot. Nothing would ever be the same.", "Larry", "No regrets."],
+	"charge1": ["Stiffles lowered his head. Somewhere, a boulder began to sweat.", "Stiffles", "Hehehe."],
+	"glide1": ["And with a mighty toot, Larry took to the skies.", "Larry", "Don't light a match."],
+	"join": ["And then, out of nowhere, %s turned up. Nobody was quite sure who'd invited them.", "", "Hi!"],
+	"leave": ["%s has left the adventure. Abruptly. With a bang.", "", ""],
+	"idle": ["Our heroes stood perfectly still, admiring the snow. For a very, very long time.", "Stiffles", "...are we waiting for something?"],
+	"knocked": ["Friendship, it turns out, can be measured in head-butts.", "Larry", "Unfriended."],
+}
+const AGAIN := {"fall": 45.0, "bonk": 40.0, "idle": 90.0, "knocked": 50.0}   # these can come round again, after a while
+
+var main: Node
+var said := {}                      # beat -> when it was last said
+var queue: Array = []               # [text, who answers (a pet or null), answer]
+var busy_until := 0.0
+var clock := 0.0
+var bar: PanelContainer
+var label: Label
+var shown := 0.0                    # how much of the line has been typed out
+var voice_id := ""
+var speak := true
+var squishes := 0
+var still_t := 0.0
+
+
+func setup(main_: Node, hud: CanvasLayer) -> Narrator:
+	main = main_
+	name = "Narrator"
+	bar = PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.08, 0.06, 0.1, 0.72)
+	sb.set_corner_radius_all(14)
+	sb.content_margin_left = 26; sb.content_margin_right = 26; sb.content_margin_top = 12; sb.content_margin_bottom = 14
+	sb.border_color = Color(1.0, 0.8, 0.35, 0.6); sb.set_border_width_all(2)
+	bar.add_theme_stylebox_override("panel", sb)
+	bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	bar.offset_top = 14
+	bar.custom_minimum_size = Vector2(760, 0)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.visible = false
+	label = Label.new()
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 26)
+	label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.72))
+	label.custom_minimum_size = Vector2(700, 0)
+	bar.add_child(label)
+	hud.add_child(bar)
+	_pick_voice()
+	return self
+
+
+## The deepest-sounding voice the computer has (if it can speak at all).
+func _pick_voice() -> void:
+	if not DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
+		speak = false
+		return
+	var voices := DisplayServer.tts_get_voices()
+	var best := ""
+	for v in voices:
+		var nm: String = String(v.get("name", "")).to_lower()
+		if String(v.get("language", "")).begins_with("en"):
+			if best == "" or "male" in nm or "david" in nm or "george" in nm or "daniel" in nm:
+				best = v.get("id", "")
+	voice_id = best
+	speak = best != ""
+
+
+## Narrate [beat] (once; or again after a while, for the ones in AGAIN). [about] is who it's about
+## (they answer, unless the line names someone else). [fill] goes into a %s.
+func beat(beat_: String, about = null, fill := "") -> bool:
+	if not LINES.has(beat_):
+		return false
+	var last: float = said.get(beat_, -1e9)
+	if said.has(beat_) and (not AGAIN.has(beat_) or clock - last < AGAIN[beat_]):
+		return false
+	if queue.size() >= 3:
+		queue.pop_front()                                       # don't pile up: the newest matters most
+	said[beat_] = clock
+	var l: Array = LINES[beat_]
+	var text: String = l[0] % fill if "%s" in l[0] else l[0]
+	var answerer = about
+	if l[1] != "":
+		answerer = main.stiffles if l[1] == "Stiffles" else (main.larry if l[1] == "Larry" else about)
+	queue.append([text, answerer, l[2]])
+	return true
+
+
+func _process(dt: float) -> void:
+	clock += dt
+	if main == null:
+		return
+	if main.is_playing():
+		_watch(dt)
+	if clock < busy_until:
+		if bar.visible:                                          # type the line out
+			shown = minf(1.0, shown + dt * 2.2)
+			label.visible_ratio = shown
+		return
+	if not queue.is_empty():
+		var e: Array = queue.pop_front()
+		label.text = e[0]
+		label.visible_ratio = 0.0
+		shown = 0.0
+		bar.visible = true
+		var talk: float = 2.2 + e[0].length() * 0.065
+		busy_until = clock + talk
+		if speak:
+			DisplayServer.tts_stop()
+			DisplayServer.tts_speak(e[0], voice_id, 80, 0.62, 0.88)
+		if e[1] != null and is_instance_valid(e[1]) and e[2] != "" and not e[1].fainted:   # and they answer back
+			var who = e[1]
+			var reply: String = e[2]
+			get_tree().create_timer(talk * 0.85, false).timeout.connect(func(): if is_instance_valid(who) and who.speech: who.speech.say(reply))
+	elif bar.visible:
+		bar.visible = false
+
+
+## Watch the game for beats: where they've got to, and what keeps happening.
+func _watch(dt: float) -> void:
+	var lv = main.level
+	for pl in main.players:
+		var p = pl.pet
+		var at: Vector3 = p.global_position
+		if at.z < -27.0: beat("terrace", p)
+		if at.z < lv.CLIFF_Z + 9.0 and at.y < 5.0: beat("cliff", p)
+		if at.z < lv.ICE_Z + 8.0 and at.z > lv.ICE_Z: beat("ice", p)
+		if at.z < lv.CHASM_Z0 + 7.0 and at.z > lv.CHASM_Z0: beat("chasm", p)
+		if at.z < -152.0: beat("summit_way", p)
+	# standing about for ages
+	var moving: bool = main.players.any(func(pl): return Vector2(pl.pet.velocity.x, pl.pet.velocity.z).length() > 0.5)
+	still_t = 0.0 if moving else still_t + dt
+	if still_t > 45.0:
+		still_t = 0.0
+		beat("idle")
+
+
+## Things the pets report (hooked up to every pet's event signal).
+func on_event(kind: String, p) -> void:
+	match kind:
+		"fall": beat("fall", p)
+		"bonk": beat("bonk", p)
+		"knocked": beat("knocked", p)
+		"honey": beat("honey1", p)
+		"scoot": beat("scoot1", p)
+		"charge": beat("charge1", p)
+		"glide": beat("glide1", p)
+		"squished":
+			if p == main.larry:
+				squishes += 1
+				if squishes == 3:
+					beat("squish3", p)

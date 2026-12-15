@@ -62,6 +62,8 @@ var win_box: Control
 var win_label: Label
 var title_cam: Camera3D
 var banter: BanterDirector
+var narrator: Narrator
+var starting := false
 
 
 func _ready() -> void:
@@ -82,12 +84,16 @@ func _ready() -> void:
 	_screens()
 	_snow()
 	_hud()
+	narrator = Narrator.new().setup(self, hud)                      # the big storybook voice
+	add_child(narrator)
+	for p in [stiffles, larry]:
+		p.event.connect(narrator.on_event.bind(p))
 	level.summit.reached.connect(_check_summit)
 	Game.honey_changed.connect(func(c, t): honey_label.text = "Honey  %d / %d" % [c, t])
 	Game.checkpoint_changed.connect(func(_p): _flash("Campfire! (checkpoint)"))
-	level.shelf_plate.pressed.connect(func(): _flash("The lift is working!"))
-	level.bridge_plate.pressed.connect(func(): _flash("A bridge slides out!"))
-	level.ice.smashed.connect(func(): _flash("SMASH!"))
+	level.shelf_plate.pressed.connect(func(): _flash("The lift is working!"); narrator.beat("lift"))
+	level.bridge_plate.pressed.connect(func(): _flash("A bridge slides out!"); narrator.beat("bridge"))
+	level.ice.smashed.connect(func(): _flash("SMASH!"); narrator.beat("smash"))
 	honey_label.text = "Honey  0 / %d" % Game.honey_total
 	_set_frozen(true)
 
@@ -104,6 +110,8 @@ func _pet(def: Dictionary, at: Vector3) -> Pet:
 	add_child(p)
 	for pl in players:
 		pl.cam.arm.add_excluded_object(p.get_rid())
+	if narrator:
+		p.event.connect(narrator.on_event.bind(p))
 	return p
 
 
@@ -122,6 +130,8 @@ func start(extra = 0, device := 0) -> void:
 	if extra is bool:
 		extra = 1 if extra else 0
 	state = State.PLAYING
+	narrator.beat("start")                                         # the story starts before anyone joins
+	starting = true
 	title_box.visible = false
 	title_cam.current = false
 	_set_frozen(false)
@@ -129,6 +139,7 @@ func start(extra = 0, device := 0) -> void:
 	for i in int(extra):
 		join(players.size() + 1, 100 + i)                       # pretend controllers
 	_flash("Climb to the summit!")
+	starting = false
 
 
 func free_slot() -> int:
@@ -179,6 +190,9 @@ func join(slot: int, device := -1) -> Player:
 	if players.size() > 1:
 		pl.pet.play_sound("hello")
 		_flash("%s joined!" % def.name)
+		if not starting:                                           # (not for those who start together)
+			narrator.said.erase("join")
+			narrator.beat("join", pl.pet, def.name)
 	_hint()
 	return pl
 
@@ -188,6 +202,8 @@ func leave(pl: Player) -> void:
 	if pl == null or pl.leaving:
 		return
 	pl.leaving = true
+	narrator.said.erase("leave")
+	narrator.beat("leave", null, pl.pet.char_name)
 	pl.pet.controlled = false
 	pl.pet.forced = {}
 	_play("shotgun_pump")
@@ -339,6 +355,7 @@ func win() -> void:
 	stiffles.play_sound("laugh")
 	win_label.text = "SUMMIT!\n\nHoney found: %d / %d\n\nPress A to climb again" % [Game.honey, Game.honey_total]
 	win_box.visible = true
+	narrator.beat("win")
 
 
 func _play(name_: String) -> void:
@@ -549,7 +566,7 @@ func _hud() -> void:
 	banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	banner.offset_top = 60
+	banner.offset_top = 150
 	banner.modulate.a = 0.0
 	hud.add_child(banner)
 

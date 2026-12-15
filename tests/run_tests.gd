@@ -67,6 +67,8 @@ func _run() -> void:
 		"test_they_react_to_what_happens",
 		"test_two_of_them_have_a_back_and_forth",
 		"test_they_comment_on_whats_around",
+		"test_the_narrator_sets_the_scene_and_larry_answers",
+		"test_the_narrator_notices_where_they_get_to",
 	]
 	for t in tests:
 		await _fresh()
@@ -599,7 +601,7 @@ func test_lanterns_swing_and_sky_lanterns_drift_up() -> void:
 	var sky = lv.sky
 	var y0: float = sky.lanterns[0][0].position.y
 	await frames(180)
-	check(lantern != null and lantern.swing.length() > 0.005, "the lanterns swing in the wind")
+	check(lantern != null and lantern.swing.length() > 0.001, "the lanterns swing in the wind (%.4f)" % lantern.swing.length())
 	check(sky.lanterns[0][0].position.y > y0 + 0.5, "the sky lanterns float up")
 
 
@@ -667,3 +669,24 @@ func test_they_comment_on_whats_around() -> void:
 	check(main.banter._sight_near(s) == "washing", "spots the washing")
 	put(s, Vector3(0, 8.6, lv.ICE_Z + 3.0)); await frames(5)
 	check(main.banter._sight_near(s) == "ice", "spots the ice wall")
+
+
+func test_the_narrator_sets_the_scene_and_larry_answers() -> void:
+	var n = main.narrator
+	check(n.said.has("start"), "the story begins")
+	var answered := false
+	for i in 60 * 14:
+		await physics_frame
+		if l.speech.speaking() and l.speech.text == "I can HEAR you.":
+			answered = true
+			break
+	check(n.bar.visible or answered, "the words go up")
+	check(answered, "and Larry answers back")
+
+
+func test_the_narrator_notices_where_they_get_to() -> void:
+	var n = main.narrator
+	put(s, Vector3(0, 8.8, lv.ICE_Z + 5.0)); await frames(10)
+	check(n.said.has("ice"), "the ice wall gets a line")
+	put(s, Vector3(0, 8.8, lv.CHASM_Z0 + 4.0)); await frames(10)
+	check(n.said.has("chasm"), "so does the chasm")

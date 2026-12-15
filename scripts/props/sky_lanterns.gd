@@ -16,6 +16,7 @@ func build(at: Vector3) -> SkyLanterns:
 	paper.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	paper.emission_enabled = true; paper.emission = Color(1.0, 0.55, 0.2); paper.emission_energy_multiplier = 2.6
 	paper.cull_mode = BaseMaterial3D.CULL_DISABLED
+	paper.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED       # lit from within: glows all round, inside too
 	for i in COUNT:
 		var n := Node3D.new()
 		var mi := MeshInstance3D.new(); var cm := CylinderMesh.new()      # a paper bag, wider at the top
@@ -37,7 +38,7 @@ func build(at: Vector3) -> SkyLanterns:
 ## Send lantern [i] up from the village ([along] 0..1: how far along its flight to start it).
 func _launch(i: int, along := 0.0) -> void:
 	var n: Node3D = lanterns[i][0]
-	n.position = origin + Vector3(randf_range(-10, 10), 4.0 + along * 40.0, randf_range(-8, 10))
+	n.position = origin + Vector3(randf_range(-10, 10), 7.0 + along * 40.0, randf_range(-8, 10))
 	if along > 0.0:
 		n.position += Vector3(0.75, 0, 0.66) * along * 30.0
 

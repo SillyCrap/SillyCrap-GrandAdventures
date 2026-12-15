@@ -54,15 +54,23 @@ func _snowfall() -> void:
 	streamers.preprocess = 2.5
 	streamers.direction = Vector3(1, 0.05, 0)
 	streamers.spread = 8
-	# glints: ice crystals in the air catching the sun
-	glints = _flakes(60, Vector3(6, 2, 6), 0.035, 0.1)
-	glints.position = Vector3(0, -0.2, 0)
-	glints.lifetime = 1.2
-	glints.preprocess = 1.2
+	# sparkles: tiny ice crystals hanging in the air, drifting slowly on the wind and twinkling as they turn
+	glints = _flakes(150, Vector3(10, 3.5, 10), 0.045, 0.15)
+	glints.position = Vector3(0, 0.6, 0)
+	glints.lifetime = 5.0
+	glints.preprocess = 5.0
+	glints.spread = 180
+	glints.initial_velocity_min = 0.02
+	glints.initial_velocity_max = 0.15
+	glints.damping_min = 0.4; glints.damping_max = 0.8
 	var gm := glints.mesh.surface_get_material(0) as StandardMaterial3D
 	gm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	var tw := Gradient.new()
-	tw.set_color(0, Color(1, 1, 1, 0)); tw.add_point(0.5, Color(1, 1, 0.95, 1)); tw.set_color(tw.get_point_count() - 1, Color(1, 1, 1, 0))
+	gm.albedo_texture = _sparkle_texture()
+	var tw := Gradient.new()                                      # a twinkle or two in each crystal's life
+	tw.set_color(0, Color(1, 1, 1, 0))
+	tw.add_point(0.18, Color(1, 1, 1, 0.1)); tw.add_point(0.24, Color(1.0, 1.0, 0.95, 1.0)); tw.add_point(0.3, Color(1, 1, 1, 0.12))
+	tw.add_point(0.62, Color(0.9, 0.95, 1.0, 0.1)); tw.add_point(0.68, Color(0.85, 0.95, 1.0, 1.0)); tw.add_point(0.75, Color(1, 1, 1, 0.1))
+	tw.set_color(tw.get_point_count() - 1, Color(1, 1, 1, 0))
 	glints.color_ramp = tw
 	gm.vertex_color_use_as_albedo = true
 
@@ -102,6 +110,20 @@ func _flakes(n: int, box: Vector3, size: float, fall: float) -> CPUParticles3D:
 	return p
 
 
+## A four-pointed star: the sparkle of an ice crystal catching the light.
+func _sparkle_texture() -> ImageTexture:
+	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	for y in 32:
+		for x in 32:
+			var d := Vector2(x - 15.5, y - 15.5)
+			var core := clampf(1.0 - d.length() / 5.0, 0.0, 1.0)
+			var rays := clampf(1.0 - absf(d.x) / 1.6, 0.0, 1.0) * clampf(1.0 - absf(d.y) / 15.5, 0.0, 1.0)
+			rays = maxf(rays, clampf(1.0 - absf(d.y) / 1.6, 0.0, 1.0) * clampf(1.0 - absf(d.x) / 15.5, 0.0, 1.0))
+			var a := clampf(core + rays * 0.8, 0.0, 1.0)
+			img.set_pixel(x, y, Color(1, 1, 1, a))
+	return ImageTexture.create_from_image(img)
+
+
 func _gusts(_dt: float) -> void:
 	var wind = get_node_or_null("/root/Wind")
 	if wind == null or flakes == null:
@@ -113,6 +135,7 @@ func _gusts(_dt: float) -> void:
 	streamers.initial_velocity_min = w.length() * 0.6
 	streamers.initial_velocity_max = w.length() * 1.1
 	streamers.gravity = w * 0.5
+	glints.gravity = w * 0.12 + Vector3(0, -0.02, 0)                  # sparkles drift, slowly
 	var g: float = wind.gust
 	var mat := streamers.mesh.surface_get_material(0) as StandardMaterial3D
 	if mat:
