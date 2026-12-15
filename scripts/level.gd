@@ -22,11 +22,12 @@ var boulder: Boulder
 var houses: Array[Node3D] = []
 var snow_ground: SnowGround
 var sky: SkyLanterns
+var flock: Flock
 ## The fallen log's gap: Larry scooting (0.62 m) fits under, nobody standing does.
 const LOG_GAP := 0.8
 var campfires: Array[Campfire] = []
 
-var rock_mat: StandardMaterial3D
+var rock_mat: Material
 var snow_mat: StandardMaterial3D
 var wood_mat: StandardMaterial3D
 
@@ -122,11 +123,7 @@ func _materials() -> void:
 	ramp.set_color(0, Color(0.72, 0.7, 0.72)); ramp.set_color(1, Color(1.0, 0.98, 0.97))
 	var tex := NoiseTexture2D.new(); tex.noise = noise; tex.width = 256; tex.height = 256; tex.seamless = true
 	tex.color_ramp = ramp
-	rock_mat = StandardMaterial3D.new()
-	rock_mat.albedo_color = Color(0.58, 0.54, 0.56)
-	rock_mat.albedo_texture = tex
-	rock_mat.uv1_triplanar = true; rock_mat.uv1_scale = Vector3.ONE * 0.25
-	rock_mat.roughness = 1.0
+	rock_mat = Mats.snowy(tex, 0.25, 0.75, Color(0.62, 0.58, 0.6), false, 1.0, 1.4)   # weathered, with snow on the ledges
 	snow_mat = StandardMaterial3D.new()
 	snow_mat.albedo_color = Color(0.8, 0.84, 0.92)
 	snow_mat.roughness = 0.95
@@ -202,6 +199,17 @@ func _town() -> void:
 			add_child(HangingLantern.new().build(hs.transform * Vector3(sx, 3.25, 2.9), 0.35))
 	sky = SkyLanterns.new().build(Vector3(0, 0, 2))                # paper lanterns drifting up and away
 	add_child(sky)
+	var hit_spots: Array = []                                       # what a stray bird might fly into
+	for hs in houses:
+		hit_spots.append(hs.transform * Vector3(randf_range(-2, 2), 2.0, 2.3))     # a wall
+		hit_spots.append(hs.transform * Vector3(randf_range(-2, 2), 3.6, 2.6))     # the eaves
+	hit_spots.append(Vector3(14.2, 6.0, -6.0))                                     # the pagoda
+	hit_spots.append(Vector3(0, 5.2, -12.4))                                       # the gate
+	for n in get_children():
+		if n is HangingLantern:
+			hit_spots.append(n.global_position if n.is_inside_tree() else n.position + Vector3(0, -0.9, 0))
+	flock = Flock.new().build(Vector3(0, 0, 0), hit_spots)
+	add_child(flock)
 	# washing lines between the houses, the clothes flapping in the wind
 	add_child(Laundry.new().build(Vector3(-10.4, 2.7, 7.6), Vector3(-10.4, 2.7, 3.4), 4))
 	add_child(Laundry.new().build(Vector3(10.4, 2.7, 7.4), Vector3(10.4, 2.7, 3.6), 3))

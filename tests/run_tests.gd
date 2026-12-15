@@ -69,6 +69,7 @@ func _run() -> void:
 		"test_they_comment_on_whats_around",
 		"test_the_narrator_sets_the_scene_and_larry_answers",
 		"test_the_narrator_notices_where_they_get_to",
+		"test_the_birds_flock_and_one_bonks_into_something",
 	]
 	for t in tests:
 		await _fresh()
@@ -690,3 +691,21 @@ func test_the_narrator_notices_where_they_get_to() -> void:
 	check(n.said.has("ice"), "the ice wall gets a line")
 	put(s, Vector3(0, 8.8, lv.CHASM_Z0 + 4.0)); await frames(10)
 	check(n.said.has("chasm"), "so does the chasm")
+
+
+func test_the_birds_flock_and_one_bonks_into_something() -> void:
+	var f = lv.flock
+	var p0: Vector3 = f.birds[0].node.position
+	await frames(60)
+	check(f.birds[0].node.position.distance_to(p0) > 1.0, "the birds fly about")
+	var spread := 0.0
+	for e in f.birds:
+		spread = maxf(spread, e.node.position.distance_to(f.birds[0].node.position))
+	check(spread < 25.0, "and stay together as a flock (%.1f m)" % spread)
+	var before: int = f.crashes
+	f.divert()
+	for i in 60 * 8:
+		await physics_frame
+		if f.crashes > before:
+			break
+	check(f.crashes > before, "one goes off course and SMACK: feathers")

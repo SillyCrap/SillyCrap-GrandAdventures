@@ -88,6 +88,7 @@ func _ready() -> void:
 	add_child(narrator)
 	for p in [stiffles, larry]:
 		p.event.connect(narrator.on_event.bind(p))
+	level.flock.targets.append_array([stiffles, larry])             # a bird to the head, now and then
 	level.summit.reached.connect(_check_summit)
 	Game.honey_changed.connect(func(c, t): honey_label.text = "Honey  %d / %d" % [c, t])
 	Game.checkpoint_changed.connect(func(_p): _flash("Campfire! (checkpoint)"))

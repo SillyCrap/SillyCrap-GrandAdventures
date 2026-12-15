@@ -36,10 +36,15 @@ float vnoise(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 }
+// leftover snow on a walkway: lumpy patches where nobody's swept properly
+float leftover(vec2 xz) {
+	return smoothstep(0.42, 0.68, vnoise(xz * 0.9) * 0.7 + vnoise(xz * 3.1) * 0.3);
+}
 float height_at(vec2 xz) {
 	vec3 t = texture(trail, uv_at(xz)).rgb;
-	float open_ = 1.0 - t.b;
-	return (depth * (1.0 - t.r) + t.g * 0.09) * open_ + 0.004;
+	float open_ = mix(1.0, 0.05 + 0.6 * leftover(xz), t.b);           // swept, but only half of it
+	float lumps = vnoise(xz * 0.55) * 0.16 + vnoise(xz * 1.9) * 0.06 + vnoise(xz * 6.0) * 0.015;   // drifts and lumps
+	return (depth * (1.0 - t.r) + t.g * 0.09 + lumps * (1.0 - t.r * 0.7)) * open_ + 0.004;
 }
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -55,11 +60,12 @@ void fragment() {
 	// fresh powder: a faint glitter; packed: smoother, bluer, a touch shinier
 	float glint = step(0.997, fract(sin(dot(floor(xz * 40.0), vec2(12.9898, 78.233))) * 43758.5453));
 	float wall = clamp((1.0 - n.y) * 6.0, 0.0, 0.45);              // the sides of a path sit in shade
-	vec3 snow_col = (mix(fresh, packed_col, t.r * 0.9) + vec3(glint * (1.0 - t.r) * 0.6)) * (1.0 - wall)
+	vec3 grime = mix(vec3(1.0), vec3(0.9, 0.88, 0.86), smoothstep(0.55, 0.9, vnoise(xz * 0.35)) * (0.4 + t.r * 0.6));   // not perfectly white
+	vec3 snow_col = (mix(fresh, packed_col, t.r * 0.9) * grime + vec3(glint * (1.0 - t.r) * 0.6)) * (1.0 - wall)
 		+ vec3(0.06) * t.g;                                         // heaped snow catches the light
 	// a cleared walkway: flagstones, with snow lying in the joints and drifting in at the edges
 	vec3 flag = texture(stone, xz * 0.45).rgb * 1.05;
-	float dust = clamp((1.0 - t.b) * 1.6 + (vnoise(xz * 2.3) - 0.55) * 0.9 + (vnoise(xz * 9.0) - 0.5) * 0.3, 0.0, 1.0);
+	float dust = clamp((1.0 - t.b) * 1.6 + leftover(xz) * 1.2 + (vnoise(xz * 2.3) - 0.62) * 0.9 + (vnoise(xz * 9.0) - 0.5) * 0.35, 0.0, 1.0);
 	dust = max(dust, smoothstep(0.26, 0.2, dot(flag, vec3(0.333))));   // snow packed into the dark joints
 	ALBEDO = mix(flag, snow_col, dust);
 	ROUGHNESS = mix(mix(0.95, 0.55, t.r), 0.7, (1.0 - dust));

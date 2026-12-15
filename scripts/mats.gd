@@ -134,6 +134,7 @@ uniform float snow = 0.6;               // how much snow settles on what faces u
 uniform float roughness = 0.85;
 uniform float metal = 0.0;
 uniform bool along_slope = false;       // roof tiles: run the texture down the slope, not flat
+uniform float bump = 0.6;               // how much relief the texture gives (planks, joints, tiles)
 varying vec3 wpos;
 varying vec3 wnorm;
 void vertex() {
@@ -153,29 +154,39 @@ float vnoise(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 }
-void fragment() {
-	vec3 col;
+vec3 col_at(vec3 p) {
 	if (along_slope) {
 		vec3 down = normalize(vec3(wnorm.x, 0.0, wnorm.z) + vec3(0.0001));
 		vec3 across = normalize(cross(vec3(0.0, 1.0, 0.0), down));
-		col = texture(tex, vec2(dot(wpos, across), dot(wpos, down) + wpos.y) * scale).rgb;
-	} else {
-		col = tri(wpos, wnorm);
+		return texture(tex, vec2(dot(p, across), dot(p, down) + p.y) * scale).rgb;
 	}
+	return tri(p, wnorm);
+}
+float h_at(vec3 p) { return dot(col_at(p), vec3(0.333)); }
+void fragment() {
+	vec3 col = col_at(wpos);
+	// relief: treat the texture's brightness as height and tilt the surface by its slope
+	vec3 t1 = normalize(cross(wnorm, abs(wnorm.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+	vec3 t2 = cross(wnorm, t1);
+	float e = 0.012 / max(scale, 0.05);
+	float d1 = h_at(wpos + t1 * e) - h_at(wpos - t1 * e);
+	float d2 = h_at(wpos + t2 * e) - h_at(wpos - t2 * e);
+	vec3 bumped = normalize(wnorm - (t1 * d1 + t2 * d2) * bump * 4.0);
 	col *= tint;
 	float up = wnorm.y;
 	float drift = vnoise(wpos.xz * 1.7) * 0.35 + vnoise(wpos.xz * 6.0) * 0.15;
 	float cover = smoothstep(0.35, 0.65, up * snow + drift * snow - 0.15) ;
 	vec3 snow_col = vec3(0.86, 0.89, 0.96);
 	ALBEDO = mix(col, snow_col, cover);
+	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(mix(bumped, wnorm, cover * 0.8)), 0.0)).xyz);
 	ROUGHNESS = mix(roughness, 0.9, cover);
 	METALLIC = metal * (1.0 - cover);
 }
 """
 
 
-static func snowy(tex: Texture2D, scale: float, snow_amount := 0.6, tint := Color.WHITE, along_slope := false, rough := 0.85) -> ShaderMaterial:
-	var key := "m_%s_%s_%s_%s_%s" % [tex.get_rid(), scale, snow_amount, tint.to_html(), along_slope]
+static func snowy(tex: Texture2D, scale: float, snow_amount := 0.6, tint := Color.WHITE, along_slope := false, rough := 0.85, bump := 0.6) -> ShaderMaterial:
+	var key := "m_%s_%s_%s_%s_%s_%s" % [tex.get_rid(), scale, snow_amount, tint.to_html(), along_slope, bump]
 	return _cached(key, func():
 		var m := ShaderMaterial.new()
 		var sh: Shader = _cached("sh_snowy", func():
@@ -187,31 +198,32 @@ static func snowy(tex: Texture2D, scale: float, snow_amount := 0.6, tint := Colo
 		m.set_shader_parameter("tint", Color(tint.r, tint.g, tint.b))
 		m.set_shader_parameter("along_slope", along_slope)
 		m.set_shader_parameter("roughness", rough)
+		m.set_shader_parameter("bump", bump)
 		return m)
 
 
 # ------------------------------------------------------------------ the set
 
 static func wood() -> ShaderMaterial:
-	return snowy(wood_texture(), 0.9, 0.5)
+	return snowy(wood_texture(), 0.9, 0.5, Color.WHITE, false, 0.85, 0.8)
 
 
 static func dark_wood() -> ShaderMaterial:
-	return snowy(wood_texture(), 0.9, 0.4, Color(0.55, 0.45, 0.42))
+	return snowy(wood_texture(), 0.9, 0.4, Color(0.55, 0.45, 0.42), false, 0.85, 0.8)
 
 
 static func plaster() -> ShaderMaterial:
-	return snowy(plaster_texture(), 0.35, 0.3)
+	return snowy(plaster_texture(), 0.35, 0.3, Color.WHITE, false, 0.9, 0.45)
 
 
 static func stone() -> ShaderMaterial:
-	return snowy(stone_texture(), 0.45, 0.55)
+	return snowy(stone_texture(), 0.45, 0.55, Color.WHITE, false, 0.9, 1.0)
 
 
 ## Roof tiles: dark grey for houses, glazed green or gold for the temple.
 static func roof(kind := "grey") -> ShaderMaterial:
 	var base: Color = {"grey": Color(0.34, 0.36, 0.42), "green": Color(0.2, 0.45, 0.35), "gold": Color(0.75, 0.55, 0.18), "red": Color(0.55, 0.14, 0.1)}[kind]
-	return snowy(tile_texture(base), 1.4, 0.85, Color.WHITE, true, 0.5)
+	return snowy(tile_texture(base), 1.4, 0.85, Color.WHITE, true, 0.5, 1.1)
 
 
 ## Red lacquer (pillars, beams, gates): glossy, a little worn.
