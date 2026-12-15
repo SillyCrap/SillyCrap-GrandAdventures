@@ -2,9 +2,10 @@ extends Node
 ## Shared state and controls. Player 1 is Stiffles, player 2 is Larry.
 ## Keyboard: P1 = WASD move, Q/E turn the camera, Space jump, F action, Tab swap;
 ##           P2 = arrows move, [ ] turn the camera, Period jump, Slash action.
-## Pads: the first controller is P1, the second P2 (SillyPad phones show up as Xbox pads).
+## Pads: the first controller is P1. Any other controller joins by pressing A and gets the next free player
+## (up to 5); [bind_pad] moves that player's actions to it. Hold Back / Select (Esc, Backspace) to leave.
 
-const ACTIONS := ["left", "right", "up", "down", "jump", "action", "swap", "start", "look_left", "look_right", "look_up", "look_down"]
+const ACTIONS := ["left", "right", "up", "down", "jump", "action", "swap", "start", "leave", "look_left", "look_right", "look_up", "look_down"]
 
 var two_player := true
 var honey := 0
@@ -39,31 +40,42 @@ func set_checkpoint(pos: Vector3) -> void:
 
 
 func setup_input() -> void:
-	for p in [1, 2]:
+	for p in range(1, 6):
 		for a in ACTIONS:
 			var n := "p%d_%s" % [p, a]
 			if not InputMap.has_action(n):
 				InputMap.add_action(n, 0.35)
 	_key("p1_left", KEY_A); _key("p1_right", KEY_D); _key("p1_up", KEY_W); _key("p1_down", KEY_S)
 	_key("p1_jump", KEY_SPACE); _key("p1_action", KEY_F); _key("p1_action", KEY_E)
-	_key("p1_swap", KEY_TAB); _key("p1_start", KEY_ENTER); _key("p1_start", KEY_ESCAPE)
+	_key("p1_swap", KEY_TAB); _key("p1_start", KEY_ENTER)
 	_key("p2_left", KEY_LEFT); _key("p2_right", KEY_RIGHT); _key("p2_up", KEY_UP); _key("p2_down", KEY_DOWN)
 	_key("p2_jump", KEY_PERIOD); _key("p2_jump", KEY_KP_0); _key("p2_action", KEY_SLASH); _key("p2_action", KEY_KP_1)
-	_key("p2_start", KEY_BACKSPACE)
+	_key("p1_leave", KEY_ESCAPE); _key("p2_leave", KEY_BACKSPACE)
 	_key("p1_look_left", KEY_Q); _key("p1_look_right", KEY_E); _key("p1_look_up", KEY_R); _key("p1_look_down", KEY_V)
 	_key("p2_look_left", KEY_BRACKETLEFT); _key("p2_look_right", KEY_BRACKETRIGHT)
 	_key("p2_look_left", KEY_KP_4); _key("p2_look_right", KEY_KP_6); _key("p2_look_up", KEY_KP_8); _key("p2_look_down", KEY_KP_5)
-	for p in [1, 2]:
-		var d: int = p - 1
-		_axis("p%d_left" % p, d, JOY_AXIS_LEFT_X, -1.0); _axis("p%d_right" % p, d, JOY_AXIS_LEFT_X, 1.0)
-		_axis("p%d_up" % p, d, JOY_AXIS_LEFT_Y, -1.0); _axis("p%d_down" % p, d, JOY_AXIS_LEFT_Y, 1.0)
-		_btn("p%d_left" % p, d, JOY_BUTTON_DPAD_LEFT); _btn("p%d_right" % p, d, JOY_BUTTON_DPAD_RIGHT)
-		_btn("p%d_up" % p, d, JOY_BUTTON_DPAD_UP); _btn("p%d_down" % p, d, JOY_BUTTON_DPAD_DOWN)
-		_btn("p%d_jump" % p, d, JOY_BUTTON_A)
-		_btn("p%d_action" % p, d, JOY_BUTTON_X); _btn("p%d_action" % p, d, JOY_BUTTON_B)
-		_btn("p%d_swap" % p, d, JOY_BUTTON_Y); _btn("p%d_start" % p, d, JOY_BUTTON_START)
-		_axis("p%d_look_left" % p, d, JOY_AXIS_RIGHT_X, -1.0); _axis("p%d_look_right" % p, d, JOY_AXIS_RIGHT_X, 1.0)
-		_axis("p%d_look_up" % p, d, JOY_AXIS_RIGHT_Y, -1.0); _axis("p%d_look_down" % p, d, JOY_AXIS_RIGHT_Y, 1.0)
+	bind_pad(1, 0)
+
+
+## Player [slot]'s controller is now pad [device] (its old pad, if any, is let go).
+func bind_pad(slot: int, device: int) -> void:
+	var p := "p%d_" % slot
+	for a in ACTIONS:
+		for e in InputMap.action_get_events(p + a):
+			if e is InputEventJoypadButton or e is InputEventJoypadMotion:
+				InputMap.action_erase_event(p + a, e)
+	if device < 0:
+		return
+	_axis(p + "left", device, JOY_AXIS_LEFT_X, -1.0); _axis(p + "right", device, JOY_AXIS_LEFT_X, 1.0)
+	_axis(p + "up", device, JOY_AXIS_LEFT_Y, -1.0); _axis(p + "down", device, JOY_AXIS_LEFT_Y, 1.0)
+	_btn(p + "left", device, JOY_BUTTON_DPAD_LEFT); _btn(p + "right", device, JOY_BUTTON_DPAD_RIGHT)
+	_btn(p + "up", device, JOY_BUTTON_DPAD_UP); _btn(p + "down", device, JOY_BUTTON_DPAD_DOWN)
+	_btn(p + "jump", device, JOY_BUTTON_A)
+	_btn(p + "action", device, JOY_BUTTON_X); _btn(p + "action", device, JOY_BUTTON_B)
+	_btn(p + "swap", device, JOY_BUTTON_Y); _btn(p + "start", device, JOY_BUTTON_START)
+	_btn(p + "leave", device, JOY_BUTTON_BACK)
+	_axis(p + "look_left", device, JOY_AXIS_RIGHT_X, -1.0); _axis(p + "look_right", device, JOY_AXIS_RIGHT_X, 1.0)
+	_axis(p + "look_up", device, JOY_AXIS_RIGHT_Y, -1.0); _axis(p + "look_down", device, JOY_AXIS_RIGHT_Y, 1.0)
 
 
 func _key(action: String, key: Key) -> void:

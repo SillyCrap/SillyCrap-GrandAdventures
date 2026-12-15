@@ -19,6 +19,7 @@ var springs: SpringBoneSimulator3D
 var sim: PhysicalBoneSimulator3D
 var bodies := {}                    # bone name -> PhysicalBone3D
 
+var kind := "stiffles"
 var ragdolling := false
 var recovering := false
 var rag_t := 0.0
@@ -37,7 +38,7 @@ func setup(owner_pet: Node3D, skeleton: Skeleton3D, who: String) -> PetRig:
 	name = "Rig"
 	_look_at()
 	_springs(who)
-	_ragdoll(who)
+	kind = who
 	return self
 
 
@@ -139,7 +140,14 @@ func spring_count() -> int:
 
 # ------------------------------------------------------------------ ragdoll
 
+## How many parts the ragdoll has (it's built when they go limp, and taken away once they're up:
+## squash and stretch scales the body, which physics bodies can't take).
+func part_count() -> int:
+	return 5 + 8 if sk.find_bone("FL_upper") >= 0 else 5
+
+
 func _ragdoll(who: String) -> void:
+	bodies.clear()
 	sim = PhysicalBoneSimulator3D.new()
 	sim.name = "Ragdoll"
 	sk.add_child(sim)
@@ -205,12 +213,12 @@ func _ragdoll(who: String) -> void:
 
 ## Go limp: [push] is added to every part's speed (m/s), [spin] to their turning (rad/s).
 func ragdoll(push: Vector3, spin := Vector3.ZERO, at_least := 1.4) -> void:
-	if bodies.is_empty():
-		return
 	if ragdolling:                                                 # already down: just another shove
 		for pb in bodies.values():
 			pb.linear_velocity += push
 		return
+	if sim == null:
+		_ragdoll(kind)
 	ragdolling = true
 	recovering = false
 	rag_t = 0.0
@@ -232,11 +240,17 @@ func ragdoll(push: Vector3, spin := Vector3.ZERO, at_least := 1.4) -> void:
 func stop_now() -> void:
 	if not ragdolling:
 		return
-	sim.physical_bones_stop_simulation()
-	sim.influence = 0.0
-	sim.active = false
+	_take_down()
 	ragdolling = false
 	recovering = false
+
+
+func _take_down() -> void:
+	if sim:
+		sim.physical_bones_stop_simulation()
+		sim.queue_free()
+		sim = null
+	bodies.clear()
 
 
 func hips_position() -> Vector3:
@@ -275,8 +289,7 @@ func _get_up() -> void:
 	tw.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tw.tween_property(sim, "influence", 0.0, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_callback(func():
-		sim.physical_bones_stop_simulation()
-		sim.active = false
+		_take_down()
 		ragdolling = false
 		recovering = false
 		got_up.emit())

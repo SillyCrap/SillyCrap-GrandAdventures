@@ -12,6 +12,7 @@ var yaw := 0.0
 var pitch := -0.28
 var distance := 5.0
 var idle_look := 0.0
+var shake_t := 0.0
 var arm: SpringArm3D
 var cam: Camera3D
 
@@ -35,6 +36,11 @@ func setup(t: Pet, player_prefix: String) -> PetCamera:
 func follow(t: Pet) -> void:
 	target = t
 	yaw = atan2(-t.facing.x, -t.facing.z)
+
+
+## A jolt (the shotgun going off).
+func shake(seconds: float) -> void:
+	shake_t = seconds
 
 
 func snap() -> void:
@@ -71,3 +77,10 @@ func _process(dt: float) -> void:
 func _apply() -> void:
 	rotation = Vector3(pitch, yaw, 0)
 	arm.spring_length = distance                 # the arm holds the camera back along +Z (closer if rock's in the way)
+	if shake_t > 0.0:
+		shake_t = maxf(0.0, shake_t - get_process_delta_time())
+		cam.h_offset = randf_range(-0.25, 0.25) * shake_t
+		cam.v_offset = randf_range(-0.25, 0.25) * shake_t
+	else:
+		cam.h_offset = 0.0
+		cam.v_offset = 0.0

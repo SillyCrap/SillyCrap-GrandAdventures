@@ -42,6 +42,11 @@ func _run() -> void:
 		"test_a_headbutt_knocks_larry_over",
 		"test_gliding_into_a_wall_flops_him",
 		"test_they_fidget_when_left_alone",
+		"test_it_starts_as_stiffles_on_his_own",
+		"test_up_to_five_join_in_order",
+		"test_the_screen_splits_for_each_count",
+		"test_leaving_pumps_fires_faints_and_closes_the_view",
+		"test_someone_else_leaving_is_gone_for_good",
 	]
 	for t in tests:
 		await _fresh()
@@ -265,20 +270,28 @@ func test_solo_the_other_one_follows() -> void:
 	check(d < 4.5, "Larry trotted after him (%.1f m behind)" % d)
 	main._drive(l)
 	check(l.controlled and not s.controlled, "Y swaps to Larry")
-	check(main.solo_cam.target == l, "and the camera follows Larry")
+	check(main.players[0].cam.target == l, "and the camera follows Larry")
 
 
 func test_split_screen_for_two() -> void:
-	check(main.split.visible, "two players: split screen")
-	check(main.cams[0].target == s and main.cams[1].target == l, "left is Stiffles, right is Larry")
+	await frames(40)
+	check(main.players.size() == 2, "two players")
+	check(main.players[0].cam.target == s and main.players[1].cam.target == l, "P1 is Stiffles, P2 is Larry")
+	var a = main.players[0].view; var b = main.players[1].view
+	check(a.size.x < 700 and b.position.x > 600 and absf(a.size.y - b.size.y) < 2, "side by side (%s, %s)" % [a.get_rect(), b.get_rect()])
 	await walk(s, Vector3(1, 0, 0), 60)
-	check(main.cams[0].global_position.distance_to(s.global_position) < 3.0, "the left camera keeps up with Stiffles")
+	check(main.players[0].cam.global_position.distance_to(s.global_position) < 3.0, "the left camera keeps up with Stiffles")
 
 
 func test_springs_on_the_floppy_bits() -> void:
 	check(s.rig.spring_count() >= 3, "Stiffles: tail, tongue and bell swing (%d)" % s.rig.spring_count())
 	check(l.rig.spring_count() >= 4, "Larry: tail, tongue, scarf and mug swing (%d)" % l.rig.spring_count())
-	check(s.rig.bodies.size() >= 12 and l.rig.bodies.size() >= 12, "ragdoll bodies built (%d, %d)" % [s.rig.bodies.size(), l.rig.bodies.size()])
+	check(s.rig.bodies.is_empty(), "no ragdoll until it's needed")
+	s.rig.ragdoll(Vector3.ZERO)
+	check(s.rig.bodies.size() >= 12, "built when they go limp (%d parts)" % s.rig.bodies.size())
+	s.rig.stop_now()
+	await frames(2)
+	check(s.rig.bodies.is_empty(), "and taken away again")
 
 
 func test_the_head_turns_to_look() -> void:
@@ -335,3 +348,79 @@ func test_they_fidget_when_left_alone() -> void:
 		await physics_frame
 		seen[s.cur_anim] = true
 	check(seen.size() >= 2, "more than standing still: %s" % str(seen.keys()))
+
+
+func test_it_starts_as_stiffles_on_his_own() -> void:
+	await _fresh(false)
+	check(main.players.size() == 1 and main.players[0].pet == s, "one player: Stiffles")
+	await frames(40)
+	var v = main.players[0].view
+	check(v.size.x > 1200 and v.size.y > 700, "full screen (%s)" % v.get_rect())
+	check(not l.controlled and l.friend == s, "Larry tags along")
+
+
+func test_up_to_five_join_in_order() -> void:
+	await _fresh(false)
+	var names := []
+	for i in 4:
+		var pl = main.join(main.free_slot(), 200 + i)
+		names.append(pl.pet.char_name)
+	check(names == ["Larry", "Carl", "Belton", "Cheeks"], "join order: %s" % str(names))
+	check(main.join(main.free_slot(), 300) == null, "no sixth player")
+	check(main.players[2].pet.kit == "llama" and main.players[3].pet.kit == "goat", "Carl glides, Belton head-butts")
+
+
+func test_the_screen_splits_for_each_count() -> void:
+	var scr := Vector2(1280, 720)
+	var r1: Dictionary = main.layout_rects([1], scr)
+	var r3: Dictionary = main.layout_rects([1, 2, 3], scr)
+	var r4: Dictionary = main.layout_rects([1, 2, 3, 4], scr)
+	var r5: Dictionary = main.layout_rects([1, 2, 3, 4, 5], scr)
+	check(r1[1].size.x > 1270, "one: full screen")
+	check(r3[1].size.y > 700 and r3[2].size.y < 362 and r3[3].position.y > 355, "three: one tall, two stacked")
+	check(r4[4].position.x > 630 and r4[4].position.y > 355, "four: a grid")
+	var blob: Rect2 = r5[5]
+	check(blob.get_center().distance_to(scr * 0.5) < 2.0 and blob.size.x > 350 and blob.size.x < 500, "five: a blob in the middle (%s)" % blob)
+	await _fresh(false)
+	for i in 4:
+		main.join(main.free_slot(), 200 + i)
+	await frames(40)
+	var p5 = main.player(5)
+	check(p5.view.material == main.blob_mat, "player 5's view is the blob")
+	check(p5.view.get_index() == p5.view.get_parent().get_child_count() - 1, "drawn over the other four")
+
+
+func test_leaving_pumps_fires_faints_and_closes_the_view() -> void:
+	main.join(3, 201)
+	await frames(40)
+	var p2 = main.player(2)
+	main.leave(p2)
+	check(main.sfx.stream.resource_path.ends_with("shotgun_pump.wav"), "the shotgun pumps")
+	await frames(45)
+	check(main.sfx.stream.resource_path.ends_with("shotgun_fire.wav"), "then fires")
+	check(l.fainted and l.rig.ragdolling, "Larry faints")
+	await frames(110)
+	check(l.model.get_child_count() > 0 and _faded(l.model), "and fades away")
+	await frames(60)
+	check(main.players.size() == 2 and main.player(2) == null, "his view is gone (%d players)" % main.players.size())
+	await frames(80)
+	var a = main.player(1).view; var c = main.player(3).view
+	check(c.position.x > 600 and a.size.x < 700, "the other two shift to side by side (%s, %s)" % [a.get_rect(), c.get_rect()])
+	check(not l.fainted and not l.controlled, "Larry is back as a sidekick")
+
+
+func test_someone_else_leaving_is_gone_for_good() -> void:
+	var carl = main.join(3, 201).pet
+	await frames(20)
+	main.leave(main.player(3))
+	await frames(60 * 4)
+	check(not is_instance_valid(carl), "Carl's gone")
+
+
+func _faded(n) -> bool:
+	if n is GeometryInstance3D and n.transparency > 0.8:
+		return true
+	for c in n.get_children():
+		if _faded(c):
+			return true
+	return false

@@ -1,30 +1,66 @@
 extends Node3D
 ## The game: title screen -> the climb -> the summit.
-## Couch co-op: P1 is Stiffles, P2 is Larry, split screen (left and right), each with their own camera.
-## Solo: one player drives either pet (swap with Y / Tab) and the other one follows.
+## One player to start (Stiffles). Anyone else presses A on a controller (or Period on the keyboard) to join,
+## up to five: 2 Larry, 3 Carl, 4 Belton, 5 Cheeks. Each has their own view:
+##   1 full screen . 2 side by side . 3 one tall + two stacked . 4 a 2 x 2 grid . 5 the grid, with player 5's view
+##   as a wobbly blob over the middle of the other four
+## Holding Back / Select (Esc, Backspace) leaves: a shotgun pumps, BANG, the character faints and fades away,
+## and the views slide round to fill the gap. Stiffles and Larry are always on the mountain (every puzzle needs
+## one of each): when nobody's playing them they tag along as sidekicks, and the solo player can swap (Y / Tab).
 
 enum State { TITLE, PLAYING, WON }
+
+const LEAVE_HOLD := 1.0
+const LAYOUT_TIME := 0.45
+const BLOB_SHADER := """
+shader_type canvas_item;
+uniform vec4 rim_color : source_color = vec4(1.0, 0.82, 0.2, 1.0);
+void fragment() {
+	vec2 p = UV * 2.0 - 1.0;
+	float a = atan(p.y, p.x);
+	float r = length(p);
+	float edge = 0.86 + 0.06 * sin(a * 3.0 + TIME * 1.7) + 0.04 * sin(a * 5.0 - TIME * 2.3) + 0.025 * sin(a * 8.0 + TIME * 3.1);
+	vec4 c = texture(TEXTURE, UV);
+	float inside = 1.0 - smoothstep(edge - 0.015, edge, r);
+	float rim = smoothstep(edge - 0.07, edge - 0.02, r) * inside;
+	c.rgb = mix(c.rgb, rim_color.rgb, rim * 0.95);
+	COLOR = vec4(c.rgb, inside);
+}
+"""
+
+
+## Someone playing: which seat, which pet, their camera and their bit of the screen.
+class Player:
+	var slot := 1
+	var pet: Pet
+	var cam: PetCamera
+	var view: SubViewportContainer
+	var vp: SubViewport
+	var tag: Label
+	var note: Label
+	var flash: ColorRect
+	var device := -1                # the pad they use (-1: keyboard only)
+	var leaving := false
+	var hold := 0.0
+
 
 var state := State.TITLE
 var level: MountainLevel
 var stiffles: Pet
 var larry: Pet
-var solo_cam: PetCamera        # solo (and the title): one camera, full screen
-var cams: Array = []          # two players: one camera each, in the two halves
-var split: Control
+var players: Array = []         # in seat order
+var screens: Control
+var blob_mat: ShaderMaterial
 var snow: CPUParticles3D
 var hud: CanvasLayer
+var sfx: AudioStreamPlayer
 var honey_label: Label
 var hint_label: Label
 var banner: Label
 var title_box: Control
-var p2_label: Label
-var start_label: Label
 var win_box: Control
 var win_label: Label
-var p2_joined := false
-var starting_at := -1.0
-var active: Pet                 # solo: the one you're driving
+var title_cam: Camera3D
 
 
 func _ready() -> void:
@@ -32,12 +68,14 @@ func _ready() -> void:
 	_environment()
 	level = MountainLevel.new().build()
 	add_child(level)
-	stiffles = _pet("stiffles", "p1_", Vector3(1.6, 0.6, 4.0))
-	larry = _pet("larry", "p2_", Vector3(-1.6, 0.6, 4.0))
+	stiffles = _pet(Characters.of(1), Vector3(1.6, 0.6, 4.0))
+	larry = _pet(Characters.of(2), Vector3(-1.6, 0.6, 4.0))
 	stiffles.friend = larry
 	larry.friend = stiffles
 	level.campfires[0].light_up()
-	_cameras()
+	sfx = AudioStreamPlayer.new()
+	add_child(sfx)
+	_screens()
 	_snow()
 	_hud()
 	level.summit.reached.connect(_check_summit)
@@ -50,43 +88,170 @@ func _ready() -> void:
 	_set_frozen(true)
 
 
-func _pet(kind: String, prefix: String, at: Vector3) -> Pet:
+func _pet(def: Dictionary, at: Vector3) -> Pet:
 	var p := Pet.new()
-	p.setup(kind, prefix)
+	p.setup(def, "p1_")
 	p.position = at
+	p.controlled = false
 	add_child(p)
+	for pl in players:
+		pl.cam.arm.add_excluded_object(p.get_rid())
 	return p
 
 
-## Skip the title (tests, and "play again").
-func start(two_player: bool) -> void:
-	Game.two_player = two_player
+func all_pets() -> Array:
+	var out := [stiffles, larry]
+	for pl in players:
+		if not out.has(pl.pet):
+			out.append(pl.pet)
+	return out
+
+
+# ------------------------------------------------------------------ joining and leaving
+
+## Start playing: player 1 (Stiffles) on [device]; then [extra] more join (tests, and quick starts).
+func start(extra = 0, device := 0) -> void:
+	if extra is bool:
+		extra = 1 if extra else 0
 	state = State.PLAYING
 	title_box.visible = false
+	title_cam.current = false
 	_set_frozen(false)
-	split.visible = two_player
-	solo_cam.active = not two_player
-	solo_cam.snap()
-	for c in cams:
-		c.active = two_player
-		c.snap()
-	if two_player:
-		stiffles.controlled = true; stiffles.prefix = "p1_"
-		larry.controlled = true; larry.prefix = "p2_"
-		hint_label.text = "Stiffles: A jump (twice!)   X head-butt          Larry: A jump   X fart-glide"
-	else:
-		_drive(stiffles)
-		hint_label.text = "A jump   X head-butt / fart-glide   Y switch pet"
-	_flash("Climb to the summit, together!")
+	join(1, device)
+	for i in int(extra):
+		join(players.size() + 1, 100 + i)                       # pretend controllers
+	_flash("Climb to the summit!")
 
 
+func free_slot() -> int:
+	for s in range(1, Characters.MAX_PLAYERS + 1):
+		if players.all(func(pl): return pl.slot != s):
+			return s
+	return -1
+
+
+func player(slot: int) -> Player:
+	for pl in players:
+		if pl.slot == slot:
+			return pl
+	return null
+
+
+func join(slot: int, device := -1) -> Player:
+	if slot < 1 or player(slot) != null or players.size() >= Characters.MAX_PLAYERS:
+		return null
+	var pl := Player.new()
+	pl.slot = slot
+	pl.device = device
+	if device >= 0 and device < 100:
+		Game.bind_pad(slot, device)
+	var def := Characters.of(slot)
+	var near: Vector3 = players[0].pet.global_position if not players.is_empty() else stiffles.global_position
+	match slot:
+		1: pl.pet = stiffles
+		2: pl.pet = larry
+		_: pl.pet = _pet(def, near + Vector3(randf_range(-1.5, 1.5), 1.0, 2.0))
+	# Larry or Stiffles might be with the solo player right now: hand them over
+	for other in players:
+		if other.pet == pl.pet:
+			other.pet = stiffles if pl.pet == larry else larry
+			other.cam.follow(other.pet)
+			other.pet.controlled = true
+			other.pet.prefix = "p%d_" % other.slot
+	if pl.pet.fainted:
+		pl.pet.revive(near + Vector3(1.5, 1.0, 1.5))
+	pl.pet.prefix = "p%d_" % slot
+	pl.pet.controlled = true
+	pl.pet.frozen = false
+	players.append(pl)
+	players.sort_custom(func(a, b): return a.slot < b.slot)
+	_make_view(pl, def)
+	_sidekicks()
+	_layout(players.size() == 1)
+	if players.size() > 1:
+		pl.pet.play_sound("hello")
+		_flash("%s joined!" % def.name)
+	_hint()
+	return pl
+
+
+## Hold Back to leave: the shotgun pumps, BANG, down they go, and their view closes.
+func leave(pl: Player) -> void:
+	if pl == null or pl.leaving:
+		return
+	pl.leaving = true
+	pl.pet.controlled = false
+	pl.pet.forced = {}
+	_play("shotgun_pump")
+	pl.note.text = "chk-chk"
+	var tw := create_tween()
+	tw.tween_interval(0.6)
+	tw.tween_callback(func():
+		_play("shotgun_fire")
+		pl.note.text = "BANG!"
+		pl.flash.color = Color(1, 1, 1, 0.85)
+		var f := create_tween()
+		f.tween_property(pl.flash, "color:a", 0.0, 0.5)
+		pl.cam.shake(0.5)
+		pl.pet.faint())
+	tw.tween_interval(2.3)
+	tw.tween_property(pl.view, "modulate:a", 0.0, 0.35)
+	tw.tween_callback(func(): _gone(pl))
+
+
+func _gone(pl: Player) -> void:
+	players.erase(pl)
+	if pl.device >= 0 and pl.device < 100:
+		Game.bind_pad(pl.slot, -1)
+	if pl.slot == 1:
+		Game.bind_pad(1, -1)
+	pl.view.queue_free()
+	if pl.pet != stiffles and pl.pet != larry:
+		pl.pet.queue_free()
+	if players.is_empty():                                         # everyone's gone: back to the title
+		get_tree().reload_current_scene()
+		return
+	if pl.pet == stiffles or pl.pet == larry:                      # needed for the puzzles: back as a sidekick
+		var near: Vector3 = players[0].pet.global_position
+		var back: Pet = pl.pet
+		var tw := create_tween()
+		tw.tween_interval(1.0)
+		tw.tween_callback(func(): if back.fainted and not _owned(back): back.revive(near + Vector3(1.5, 1.0, 1.5)))
+	_sidekicks()
+	_layout(false)
+	_hint()
+
+
+func _owned(p: Pet) -> bool:
+	return players.any(func(pl): return pl.pet == p and not pl.leaving)
+
+
+## Stiffles / Larry with no player follow whoever's nearest.
+func _sidekicks() -> void:
+	for p in [stiffles, larry]:
+		if _owned(p):
+			continue
+		p.controlled = false
+		var best: Pet = null
+		for pl in players:
+			if not pl.leaving and (best == null or p.global_position.distance_to(pl.pet.global_position) < p.global_position.distance_to(best.global_position)):
+				best = pl.pet
+		p.friend = best if best else (larry if p == stiffles else stiffles)
+
+
+## Solo: swap between Stiffles and Larry.
 func _drive(p: Pet) -> void:
-	active = p
-	for q in [stiffles, larry]:
-		q.controlled = q == p
-		q.prefix = "p1_"
-	solo_cam.follow(p)
-	_flash("Now playing: %s" % p.who.capitalize())
+	var pl: Player = players[0] if not players.is_empty() else null
+	if pl == null or _owned(p):
+		return
+	pl.pet.controlled = false
+	pl.pet = p
+	p.prefix = "p%d_" % pl.slot
+	p.controlled = true
+	pl.cam.follow(p)
+	pl.tag.text = "P%d  %s" % [pl.slot, p.char_name]
+	_sidekicks()
+	_flash("Now playing: %s" % p.char_name)
 
 
 func _set_frozen(f: bool) -> void:
@@ -94,92 +259,195 @@ func _set_frozen(f: bool) -> void:
 	larry.frozen = f
 
 
+# ------------------------------------------------------------------ every frame
+
 func _process(dt: float) -> void:
 	match state:
 		State.TITLE:
-			_title(dt)
+			if Input.is_action_just_pressed("p1_jump") or Input.is_action_just_pressed("p1_start"):
+				start(0, 0)
+				stiffles.play_sound("hello")
 		State.PLAYING:
-			if not Game.two_player and Input.is_action_just_pressed("p1_swap"):
-				_drive(larry if active == stiffles else stiffles)
+			if players.size() == 1 and not players[0].leaving and Input.is_action_just_pressed("p%d_swap" % players[0].slot) \
+					and (players[0].pet == stiffles or players[0].pet == larry):
+				_drive(larry if players[0].pet == stiffles else stiffles)
+			if Input.is_action_just_pressed("p2_jump") and player(2) == null and players.size() < Characters.MAX_PLAYERS:
+				join(2, -1)                                       # player 2 on the keyboard (arrows, Period)
+			for pl in players.duplicate():
+				if pl.leaving:
+					continue
+				if Input.is_action_pressed("p%d_leave" % pl.slot):
+					pl.hold += dt
+					pl.note.text = "Leaving%s" % ".".repeat(int(pl.hold * 3.0) + 1)
+					if pl.hold >= LEAVE_HOLD:
+						leave(pl)
+				elif pl.hold > 0.0:
+					pl.hold = 0.0
+					pl.note.text = ""
 		State.WON:
 			if Input.is_action_just_pressed("p1_jump") or Input.is_action_just_pressed("p1_start"):
 				get_tree().reload_current_scene()
 	if snow:
-		var c: PetCamera = cams[0] if Game.two_player and state == State.PLAYING else solo_cam
+		var c: Node3D = players[0].cam if not players.is_empty() else title_cam
 		snow.global_position = c.global_position + Vector3(0, 12, 0)
 
 
-func _title(_dt: float) -> void:
-	var now := Time.get_ticks_msec() / 1000.0
-	if Input.is_action_just_pressed("p2_jump") and not p2_joined:
-		p2_joined = true
-		p2_label.text = "P2  Larry  -  ready!"
-		larry.play_sound("hello")
-	if starting_at < 0.0 and (Input.is_action_just_pressed("p1_jump") or Input.is_action_just_pressed("p1_start")):
-		starting_at = now
+## A controller nobody's using presses A (or Start): they're in.
+func _input(e: InputEvent) -> void:
+	if not (e is InputEventJoypadButton and e.pressed and (e.button_index == JOY_BUTTON_A or e.button_index == JOY_BUTTON_START)):
+		return
+	if state == State.TITLE:
+		start(0, e.device)
 		stiffles.play_sound("hello")
-	if starting_at >= 0.0:
-		var left := 2.0 - (now - starting_at)
-		start_label.text = "Starting...  (player 2 can still join)" if not p2_joined else "Starting!"
-		if left <= 0.0 or p2_joined and left < 1.2:
-			start(p2_joined)
+		get_viewport().set_input_as_handled()
+		return
+	if state != State.PLAYING or players.any(func(pl): return pl.device == e.device):
+		return
+	var s := free_slot()
+	if s > 0:
+		join(s, e.device)
+		get_viewport().set_input_as_handled()
 
 
 func _check_summit() -> void:
 	if state != State.PLAYING:
 		return
-	var needed: Array = [stiffles, larry] if Game.two_player else [active]
-	for p in needed:
-		if not level.summit.inside.has(p):
+	for pl in players:
+		if not pl.leaving and not level.summit.inside.has(pl.pet):
 			return
-	if not Game.two_player:                                     # solo: the other one catches up for the photo
-		var other := larry if active == stiffles else stiffles
-		other.global_position = active.global_position + Vector3(-1.6, 0.5, 0)
+	var lead: Pet = players[0].pet
+	for p in all_pets():                                           # everyone in the photo
+		if not level.summit.inside.has(p) and not p.fainted:
+			p.global_position = lead.global_position + Vector3(randf_range(-2.0, 2.0), 0.5, randf_range(1.0, 2.5))
 	win()
 
 
 func win() -> void:
 	state = State.WON
 	Game.won = true
-	stiffles.celebrate()
-	larry.celebrate()
+	for p in all_pets():
+		if not p.fainted:
+			p.celebrate()
 	stiffles.play_sound("laugh")
 	win_label.text = "SUMMIT!\n\nHoney found: %d / %d\n\nPress A to climb again" % [Game.honey, Game.honey_total]
 	win_box.visible = true
 
 
-# ------------------------------------------------------------------ cameras
+func _play(name_: String) -> void:
+	sfx.stream = load("res://assets/sounds/%s.wav" % name_)
+	sfx.play()
 
-func _cameras() -> void:
-	solo_cam = PetCamera.new().setup(stiffles, "p1_")
-	add_child(solo_cam)
-	solo_cam.cam.current = true
-	solo_cam.snap()
-	solo_cam.yaw = PI * 0.85                                     # the title: the two of them, from the front
+
+# ------------------------------------------------------------------ screens
+
+func _screens() -> void:
+	title_cam = Camera3D.new()                                     # the title: the two of them, from the front
+	title_cam.fov = 55.0
+	add_child(title_cam)
+	title_cam.position = Vector3(0, 2.4, 10.5)
+	title_cam.look_at(Vector3(0, 1.0, 4.0))
+	title_cam.current = true
 	var layer := CanvasLayer.new()
 	layer.layer = 0
 	add_child(layer)
-	split = HBoxContainer.new()
-	split.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	split.add_theme_constant_override("separation", 4)
-	split.visible = false
-	layer.add_child(split)
-	for i in 2:
-		var box := SubViewportContainer.new()
-		box.stretch = true
-		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var vp := SubViewport.new()                              # same world, its own camera
-		vp.audio_listener_enable_3d = false
-		box.add_child(vp)
-		var pc := PetCamera.new().setup(stiffles if i == 0 else larry, "p%d_" % (i + 1))
-		pc.active = false
-		vp.add_child(pc)
-		pc.cam.current = true
-		split.add_child(box)
-		cams.append(pc)
-	for c in [solo_cam] + cams:
-		c.arm.add_excluded_object(stiffles.get_rid())
-		c.arm.add_excluded_object(larry.get_rid())
+	screens = Control.new()
+	screens.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	screens.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(screens)
+	blob_mat = ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = BLOB_SHADER
+	blob_mat.shader = sh
+
+
+func _make_view(pl: Player, def: Dictionary) -> void:
+	pl.view = SubViewportContainer.new()
+	pl.view.stretch = true
+	pl.view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pl.vp = SubViewport.new()                                       # the same world, their own camera
+	pl.vp.audio_listener_enable_3d = false
+	pl.view.add_child(pl.vp)
+	pl.cam = PetCamera.new().setup(pl.pet, "p%d_" % pl.slot)
+	pl.vp.add_child(pl.cam)
+	pl.cam.cam.current = true
+	for p in all_pets():
+		pl.cam.arm.add_excluded_object(p.get_rid())
+	pl.flash = ColorRect.new()
+	pl.flash.color = Color(1, 1, 1, 0)
+	pl.flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pl.flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pl.view.add_child(pl.flash)
+	pl.tag = _label("P%d  %s" % [pl.slot, pl.pet.char_name], 22, def.color)
+	pl.tag.position = Vector2(14, 10)
+	pl.view.add_child(pl.tag)
+	pl.note = _label("", 40, Color(1, 0.95, 0.8))
+	pl.note.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	pl.note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pl.note.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	pl.view.add_child(pl.note)
+	if pl.slot == 5:                                               # player 5: the blob
+		pl.view.material = blob_mat
+		pl.tag.position = Vector2(0, 0)
+		pl.tag.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+		pl.tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		pl.tag.offset_top = 40
+	screens.add_child(pl.view)
+	pl.cam.snap()
+	pl.view.position = screens.size * 0.5
+	pl.view.size = Vector2(8, 8)
+	if pl.slot == 5:
+		screens.move_child(pl.view, -1)                            # on top of the other four
+
+
+## Where each player's view goes for this many players (fractions of the screen).
+static func layout_rects(slots: Array, screen: Vector2) -> Dictionary:
+	var grid := slots.filter(func(s): return s != 5)
+	var out := {}
+	var cells: Array
+	match grid.size():
+		0: cells = []
+		1: cells = [Rect2(0, 0, 1, 1)]
+		2: cells = [Rect2(0, 0, 0.5, 1), Rect2(0.5, 0, 0.5, 1)]
+		3: cells = [Rect2(0, 0, 0.5, 1), Rect2(0.5, 0, 0.5, 0.5), Rect2(0.5, 0.5, 0.5, 0.5)]
+		_: cells = [Rect2(0, 0, 0.5, 0.5), Rect2(0.5, 0, 0.5, 0.5), Rect2(0, 0.5, 0.5, 0.5), Rect2(0.5, 0.5, 0.5, 0.5)]
+	if slots.has(5) and grid.is_empty():
+		cells = []
+	for i in grid.size():
+		var c: Rect2 = cells[min(i, cells.size() - 1)]
+		out[grid[i]] = Rect2(c.position * screen, c.size * screen).grow(-2.0)
+	if slots.has(5):
+		if grid.is_empty():
+			out[5] = Rect2(Vector2.ZERO, screen)
+		else:
+			var d := screen.y * 0.56                                # a blob over the middle of the others
+			out[5] = Rect2(screen * 0.5 - Vector2(d, d) * 0.5, Vector2(d, d))
+	return out
+
+
+func _layout(instant: bool) -> void:
+	var slots := players.map(func(pl): return pl.slot)
+	var rects := layout_rects(slots, screens.size if screens.size.x > 10 else Vector2(1280, 720))
+	for pl in players:
+		var r: Rect2 = rects[pl.slot]
+		if pl.slot == 5:
+			pl.view.material = blob_mat if slots.size() > 1 else null
+		if instant:
+			pl.view.position = r.position
+			pl.view.size = r.size
+		else:
+			var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			tw.tween_property(pl.view, "position", r.position, LAYOUT_TIME)
+			tw.tween_property(pl.view, "size", r.size, LAYOUT_TIME)
+
+
+func _hint() -> void:
+	var lines := []
+	if players.size() < Characters.MAX_PLAYERS:
+		lines.append("Friends: press A on a controller to join")
+	lines.append("Hold Back to leave")
+	if players.size() == 1:
+		lines.append("Y switch Stiffles / Larry")
+	hint_label.text = "   .   ".join(lines)
 
 
 # ------------------------------------------------------------------ look
@@ -250,47 +518,51 @@ func _label(text: String, size: int, color := Color.WHITE) -> Label:
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_color_override("font_outline_color", Color(0.1, 0.08, 0.15))
 	l.add_theme_constant_override("outline_size", max(4, size / 6))
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
 
 
 func _hud() -> void:
 	hud = CanvasLayer.new()
+	hud.layer = 1
 	add_child(hud)
-	honey_label = _label("", 30, Color(1.0, 0.8, 0.3))
-	honey_label.position = Vector2(24, 18)
+	honey_label = _label("", 26, Color(1.0, 0.8, 0.3))         # bottom left: clear of every view's name tag
+	honey_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	honey_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	honey_label.offset_left = 16
+	honey_label.offset_bottom = -8
 	hud.add_child(honey_label)
-	hint_label = _label("", 20, Color(0.9, 0.95, 1.0))
+	hint_label = _label("", 18, Color(0.9, 0.95, 1.0))
 	hint_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	hint_label.offset_top = -44
+	hint_label.offset_top = -36
 	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hud.add_child(hint_label)
-	banner = _label("", 44, Color(1, 0.95, 0.7))
+	banner = _label("", 40, Color(1, 0.95, 0.7))
 	banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	banner.offset_top = 70
+	banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	banner.offset_top = 60
 	banner.modulate.a = 0.0
 	hud.add_child(banner)
 
 	title_box = VBoxContainer.new()
 	title_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	(title_box as VBoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
+	title_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(title_box)
 	for l in [_label("THE GRAND ADVENTURES OF", 34, Color(1, 0.88, 0.6)),
 			_label("STIFFLES & LARRY", 84, Color(1.0, 0.78, 0.35)),
 			_label("MOUNTAIN MAYHEM", 40, Color(0.95, 0.95, 1.0)),
-			_label(" ", 24)]:
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		title_box.add_child(l)
-	var p1 := _label("P1  Stiffles  -  press A / Space to start", 28)
-	p2_label = _label("P2  Larry  -  press A / Period to join", 28, Color(0.85, 0.85, 0.9))
-	start_label = _label(" ", 26, Color(1, 0.9, 0.5))
-	for l in [p1, p2_label, start_label]:
+			_label(" ", 24),
+			_label("Press A  (or Space)  to play", 30),
+			_label("Friends can join any time: press A on another controller (up to 5 players)", 22, Color(0.85, 0.85, 0.9))]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		title_box.add_child(l)
 
 	win_box = CenterContainer.new()
 	win_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	win_box.visible = false
+	win_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(win_box)
 	win_label = _label("", 48, Color(1, 0.9, 0.5))
 	win_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

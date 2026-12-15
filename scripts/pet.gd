@@ -14,7 +14,10 @@ const GLIDE_TIME := 1.4
 const GLIDE_SPEED := 11.0
 const BUTT_TIME := 0.3
 
-var who := "stiffles"
+var who := "stiffles"          # which body (model, voice)
+var char_name := "Stiffles"
+var kit := "goat"               # "goat": double jump + head-butt; "llama": fart-glide
+var fainted := false
 var prefix := "p1_"
 ## Someone's driving it. In solo play the other one follows ([friend]).
 var controlled := true
@@ -67,12 +70,17 @@ var cur_anim := ""
 var sfx: AudioStreamPlayer
 
 
-func setup(kind: String, player_prefix: String) -> void:
-	who = kind
+## [kind] is a model ("stiffles" / "larry") or a Characters entry (a Dictionary).
+func setup(kind, player_prefix: String) -> void:
+	var def: Dictionary = kind if kind is Dictionary else {"name": String(kind).capitalize(), "model": kind,
+		"kit": "llama" if kind == "larry" else "goat", "tint": Color.WHITE}
+	who = def.model
+	char_name = def.name
+	kit = def.kit
 	prefix = player_prefix
-	name = kind.capitalize()
-	if who == "larry":
-		speed = 7.5; jump_v = 9.0; can_double = false; body_h = 1.45
+	name = char_name
+	if kit == "llama":
+		speed = 7.5; jump_v = 9.0; can_double = false
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(0.9, body_h * 0.9, 0.9) if who == "stiffles" else Vector3(1.1, body_h * 0.9, 1.1)
@@ -84,6 +92,8 @@ func setup(kind: String, player_prefix: String) -> void:
 	model = (load("res://assets/models/%s.glb" % who) as PackedScene).instantiate()
 	model_root.add_child(model)
 	_fit_model()
+	if def.get("tint", Color.WHITE) != Color.WHITE:
+		_tint(model, def.tint)
 	anim = _find_anim(model)
 	sfx = AudioStreamPlayer.new()
 	sfx.bus = "Master"
@@ -112,6 +122,57 @@ func _aabb(n: Node, xf: Transform3D, acc: Array, top := false) -> void:
 		acc[0] = b if acc[0] == null else (acc[0] as AABB).merge(b)
 	for c in n.get_children():
 		_aabb(c, t, acc)
+
+
+## Recolour a borrowed body (Carl, Belton, Cheeks) until they have their own.
+func _tint(n: Node, c: Color) -> void:
+	if n is MeshInstance3D:
+		var mi := n as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var m = mi.get_active_material(i)
+			if m is BaseMaterial3D:
+				var t: BaseMaterial3D = m.duplicate()
+				t.albedo_color = t.albedo_color * c
+				mi.set_surface_override_material(i, t)
+	for ch in n.get_children():
+		_tint(ch, c)
+
+
+## See-through 0..1, for fading out (and back in).
+func set_fade(a: float) -> void:
+	_fade(model, a)
+
+
+func _fade(n: Node, a: float) -> void:
+	if n is GeometryInstance3D:
+		(n as GeometryInstance3D).transparency = a
+	for ch in n.get_children():
+		_fade(ch, a)
+
+
+## Shot (with a cartoon shotgun) for leaving: down they go, limp, and fade away.
+func faint() -> void:
+	fainted = true
+	controlled = false
+	forced = {}
+	if rig:
+		rig.ragdoll(-facing * 2.5 + Vector3.UP * 2.0, Vector3(facing.z, 0, -facing.x) * 3.0, 60.0)
+	var tw := create_tween()
+	tw.tween_interval(0.9)
+	tw.tween_method(set_fade, 0.0, 1.0, 1.2)
+
+
+## Back again (Stiffles and Larry return as sidekicks): standing, solid, with a poof.
+func revive(at: Vector3) -> void:
+	if rig:
+		rig.stop_now()
+	fainted = false
+	frozen = false
+	global_position = at
+	velocity = Vector3.ZERO
+	set_fade(0.0)
+	for k in 8:
+		_puff(Color(1, 1, 1, 0.9), 0.5)
 
 
 func _ready() -> void:
@@ -206,6 +267,11 @@ func _ground_ahead(dir: Vector3) -> bool:
 func _physics_process(dt: float) -> void:
 	if frozen:
 		velocity = Vector3.ZERO
+		_animate(dt)
+		return
+	if fainted:
+		if rig:
+			rig.step(0.0)
 		_animate(dt)
 		return
 	if rig and rig.step(dt):
@@ -362,7 +428,7 @@ func _jump(v: float) -> void:
 
 
 func _action(on_floor: bool) -> void:
-	if who == "stiffles":
+	if kit == "goat":
 		if butt <= 0.0:
 			butt = BUTT_TIME
 			play_sound("hey", 1.1)
@@ -431,6 +497,8 @@ func _animate(dt: float) -> void:
 	_look()
 	model.rotation.x = lerpf(model.rotation.x, deg_to_rad(-14.0) if glide > 0.0 else 0.0, minf(1.0, 8.0 * dt))
 	squash = lerpf(squash, 0.0, minf(1.0, 9.0 * dt)) if squish_t <= 0.0 else squash
+	if rig and rig.ragdolling:
+		squash = 0.0                                            # physics bodies can't be squashed
 	var s := clampf(squash, -0.3, 0.55)
 	model_root.scale = Vector3(1.0 + s * 0.5, 1.0 - s, 1.0 + s * 0.5)
 	if anim == null:
