@@ -57,12 +57,12 @@ func setup(height: float, voice_stream: AudioStream, voice_pitch: float) -> Spee
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
 	label.render_priority = 11
-	label.font_size = 44
-	label.pixel_size = 0.0055
+	label.font_size = 32
+	label.pixel_size = 0.0042
 	label.modulate = Color(0.12, 0.1, 0.14)
 	label.outline_size = 0
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.width = 420
+	label.width = 380
 	label.position.y = 0.06
 	add_child(label)
 	voice = AudioStreamPlayer3D.new()
@@ -85,7 +85,7 @@ func say(what: String) -> void:
 	var lines := maxi(1, ceili(px / float(label.width)))
 	var w := minf(px, label.width) * label.pixel_size
 	var h := lines * font.get_height(label.font_size) * label.pixel_size
-	bubble.scale = Vector3(w + 0.5, (h + 0.32) / 0.8, 1)          # (the texture's bottom fifth is the tail)
+	bubble.scale = Vector3(w + 0.3, (h + 0.2) / 0.8, 1)          # (the texture's bottom fifth is the tail)
 	bubble.position = Vector3(0, label.position.y - 0.08 * bubble.scale.y, -0.01)
 	visible = true
 	scale = Vector3.ONE * 0.2

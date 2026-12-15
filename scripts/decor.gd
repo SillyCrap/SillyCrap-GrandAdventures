@@ -100,6 +100,14 @@ static func fence(parent: Node3D, a: Vector3, b: Vector3, wood: Material) -> voi
 		post.position = a.lerp(b, float(k) / n) + Vector3(0, 0.55, 0)
 		post.rotation.z = randf_range(-0.06, 0.06)
 		parent.add_child(post)
+	var body := StaticBody3D.new()                                   # solid: you bump into a fence
+	var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = Vector3(0.2, 1.1, a.distance_to(b))
+	cs.shape = bs
+	body.add_child(cs)
+	body.position = (a + b) * 0.5 + Vector3(0, 0.55, 0)
+	var dir := b - a
+	body.rotation.y = atan2(dir.x, dir.z)
+	parent.add_child(body)
 	for h in [0.45, 0.9]:
 		var rail := MeshInstance3D.new()
 		var rm := BoxMesh.new(); rm.size = Vector3(0.08, 0.1, a.distance_to(b)); rm.material = wood

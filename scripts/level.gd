@@ -282,13 +282,13 @@ func _details() -> void:
 			for side in [-1.0, 1.0]:
 				var size := rng.randf_range(1.6, 3.6)
 				var x: float = side * (st[2] + size * 0.15)
-				Decor.rock(self, Vector3(x, st[3] + rng.randf_range(-0.6, 3.0), z), size, rock_mat, snow_mat, k, false)
+				Decor.rock(self, Vector3(x, st[3] + rng.randf_range(-0.6, 3.0), z), size, rock_mat, snow_mat, k, true)
 				if rng.randf() < 0.6:
 					Decor.drift(self, Vector3(side * (st[2] - 0.7), st[3] - 0.1, z + rng.randf_range(-1, 1)), rng.randf_range(2.5, 5.0), snow_mat)
 				k += 1
 			z -= rng.randf_range(4.0, 7.0)
 	for x in range(-12, 13, 4):                                    # the cliff face
-		Decor.rock(self, Vector3(x + rng.randf_range(-1, 1), rng.randf_range(3.0, 7.0), CLIFF_Z + 0.4), rng.randf_range(1.5, 2.8), rock_mat, snow_mat, k, false)
+		Decor.rock(self, Vector3(x + rng.randf_range(-1, 1), rng.randf_range(3.0, 7.0), CLIFF_Z - 0.5), rng.randf_range(1.5, 2.8), rock_mat, snow_mat, k, false)   # sunk into the face: no ledges on the cliff
 		k += 1
 	# loose rocks about the plateau and the far side (solid: walk round or jump them)
 	for p in [Vector3(-6, SHELF_TOP, -52), Vector3(9, SHELF_TOP, -64), Vector3(-9, SHELF_TOP, -108), Vector3(8, SHELF_TOP, -146),
