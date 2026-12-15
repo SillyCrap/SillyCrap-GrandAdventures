@@ -40,20 +40,16 @@ var haze: CPUParticles3D
 var gust_t := 0.0
 
 
-var streamers: CPUParticles3D
+var wind_fx: WindFx
 var glints: CPUParticles3D
 
 
 func _snowfall() -> void:
 	flakes = _flakes(320, Vector3(14, 1, 14), 0.05, 1.4)
 	haze = _flakes(700, Vector3(34, 1, 34), 0.025, 2.0)
-	# powder blown along the ground: low, fast, faint
-	streamers = _flakes(220, Vector3(16, 0.2, 16), 0.09, 0.2)
-	streamers.position = Vector3(0, -1.2, 0)
-	streamers.lifetime = 2.5
-	streamers.preprocess = 2.5
-	streamers.direction = Vector3(1, 0.05, 0)
-	streamers.spread = 8
+	# the wind you can see: powder streaming along the ground, billows in the gusts, tumbling clumps
+	wind_fx = WindFx.new().setup(target)
+	add_child(wind_fx)
 	# sparkles: tiny ice crystals hanging in the air, drifting slowly on the wind and twinkling as they turn
 	glints = _flakes(150, Vector3(10, 3.5, 10), 0.045, 0.15)
 	glints.position = Vector3(0, 0.6, 0)
@@ -131,21 +127,15 @@ func _gusts(_dt: float) -> void:
 	var w: Vector3 = wind.at(global_position)
 	flakes.gravity = w * 0.35 + Vector3(0, -0.4, 0)                    # flakes ride the wind
 	haze.gravity = w * 0.45 + Vector3(0, -0.3, 0)
-	streamers.direction = Vector3(w.x, 0.04, w.z).normalized()
-	streamers.initial_velocity_min = w.length() * 0.6
-	streamers.initial_velocity_max = w.length() * 1.1
-	streamers.gravity = w * 0.5
 	glints.gravity = w * 0.12 + Vector3(0, -0.02, 0)                  # sparkles drift, slowly
-	var g: float = wind.gust
-	var mat := streamers.mesh.surface_get_material(0) as StandardMaterial3D
-	if mat:
-		mat.albedo_color.a = 0.2 + g * 0.55                              # the gusts whip up more
 
 
 ## Point at another pet (solo play, switching).
 func follow(t: Pet) -> void:
 	target = t
 	yaw = atan2(-t.facing.x, -t.facing.z)
+	if wind_fx:
+		wind_fx.target = t
 
 
 ## A jolt (the shotgun going off).

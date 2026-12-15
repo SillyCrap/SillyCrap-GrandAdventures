@@ -81,6 +81,7 @@ func _run() -> void:
 		"test_playing_carl_moves_the_wandering_carl_aside",
 		"test_ralph_flips_you_off_and_laughs",
 		"test_groups_walk_their_paths_and_the_kids_play_tag",
+		"test_you_can_see_the_wind",
 	]
 	for t in tests:
 		await _fresh()
@@ -902,3 +903,33 @@ func test_groups_walk_their_paths_and_the_kids_play_tag() -> void:
 	check(f.tagged > 0, "a rat kid runs up and tags Stiffles")
 	check(f.by_name["Gus"].path_i != 0, "the rats stroll the lanes")
 	check(lv.flock.birds[0].node.has_meta("penguin"), "the flock overhead is little flying penguins")
+
+
+func test_you_can_see_the_wind() -> void:
+	var w = root.get_node("/root/Wind")
+	var fx = main.players[0].cam.wind_fx
+	check(fx != null, "each view has wind you can see")
+	put(s, Vector3(0, 0.1, 4)); await frames(10)
+	w.process_mode = Node.PROCESS_MODE_DISABLED                    # a big gust, held
+	w.gust = 1.0
+	w.current = Vector3(8, 0, 3)
+	await frames(60 * 4)
+	var d: Vector3 = fx.spindrift.direction
+	check(Vector2(d.x, d.z).normalized().dot(Vector2(8, 3).normalized()) > 0.95, "the powder streams downwind")
+	check(fx.spindrift.initial_velocity_max > 8.0, "fast in a gust (%.1f m/s)" % fx.spindrift.initial_velocity_max)
+	check((fx.billows.mesh.material as StandardMaterial3D).albedo_color.a > 0.3, "the gusts roll billows of snow across")
+	check(fx.rolled > 0 or fx.clumps.size() > 0, "clumps of snow go tumbling")
+	var big := 0.0
+	for c in fx.clumps:
+		big = maxf(big, c.r)
+	var smoking := false
+	for h in lv.houses:
+		for c in h.get_children():
+			if c is CPUParticles3D and c.get("smoking"):
+				smoking = true
+	check(smoking, "snow smokes off the roof ridges")
+	w.gust = 0.0
+	w.current = Vector3(1, 0, 0)
+	await frames(30)
+	check((fx.billows.mesh.material as StandardMaterial3D).albedo_color.a < 0.05, "and it all calms down when the gust passes")
+	w.process_mode = Node.PROCESS_MODE_INHERIT

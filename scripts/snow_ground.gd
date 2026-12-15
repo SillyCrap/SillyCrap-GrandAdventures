@@ -28,6 +28,7 @@ uniform float depth = 0.14;
 uniform vec3 fresh : source_color = vec3(0.84, 0.87, 0.95);
 uniform vec3 packed_col : source_color = vec3(0.55, 0.62, 0.8);
 uniform float texel = 0.125;
+global uniform vec3 wind;
 varying vec3 world_pos;
 
 vec2 uv_at(vec2 xz) { return (xz - bounds.xy) / bounds.zw; }
@@ -67,6 +68,14 @@ void fragment() {
 	vec3 flag = texture(stone, xz * 0.45).rgb * 1.05;
 	float dust = clamp((1.0 - t.b) * 1.6 + leftover(xz) * 1.2 + (vnoise(xz * 2.3) - 0.62) * 0.9 + (vnoise(xz * 9.0) - 0.5) * 0.35, 0.0, 1.0);
 	dust = max(dust, smoothstep(0.26, 0.2, dot(flag, vec3(0.333))));   // snow packed into the dark joints
+	// the wind streaming powder over the surface: soft streaks racing downwind, more in a gust
+	float ws = length(wind.xz);
+	vec2 dir = ws > 0.01 ? wind.xz / ws : vec2(1.0, 0.0);
+	vec2 rel = vec2(dot(xz, dir), dot(xz, vec2(-dir.y, dir.x)));
+	float streak = vnoise(vec2((rel.x - TIME * 2.6) * 0.3, rel.y * 1.8)) * vnoise(vec2((rel.x - TIME * 4.2) * 0.8, rel.y * 4.5));
+	float blow = smoothstep(0.22, 0.55, streak) * clamp((ws - 1.0) / 6.0, 0.0, 1.0);
+	snow_col += vec3(0.13, 0.13, 0.12) * blow;
+	dust = max(dust, blow * 0.75 * t.b);                            // and blowing over the swept paths
 	ALBEDO = mix(flag, snow_col, dust);
 	ROUGHNESS = mix(mix(0.95, 0.55, t.r), 0.7, (1.0 - dust));
 	SPECULAR = 0.3 + 0.2 * t.r;

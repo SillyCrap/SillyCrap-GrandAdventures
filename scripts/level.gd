@@ -181,6 +181,8 @@ func _town() -> void:
 		house.position = h[0]; house.rotation.y = h[1]
 		add_child(house)
 		houses.append(house)
+		var ridge_y: float = 3.2 * h[2] + 1.7                              # snow smoking off the ridge in the gusts
+		house.add_child(WindFx.ridge(Vector3(-2.6, ridge_y, 0), Vector3(2.6, ridge_y, 0)))
 	var tower := Architecture.pagoda(4.6, 5)                      # the landmark in the corner of the plaza
 	tower.position = Vector3(14.2, 0, -8.5)
 	add_child(tower)
