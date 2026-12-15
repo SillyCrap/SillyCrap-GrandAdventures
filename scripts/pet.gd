@@ -10,6 +10,9 @@ class_name Pet
 
 signal squished
 signal respawned
+## Something happened worth a word: "bounce", "squished", "charge", "bonk", "glide", "scoot", "knocked",
+## "honey", "smash", "fall", "got_up", "campfire", "splat" (the BanterDirector picks a line).
+signal event(kind: String)
 
 const GRAVITY := 30.0
 const GLIDE_TIME := 1.4
@@ -54,6 +57,7 @@ var in_air_t := 0.0
 var trail_t := 0.0
 
 var rig: PetRig
+var speech: Speech
 var col: CollisionShape3D
 var box_h := 1.0
 # Stiffles' charge
@@ -206,6 +210,11 @@ func _ready() -> void:
 	if sk:
 		rig = PetRig.new().setup(self, sk, who)
 		add_child(rig)
+		rig.got_up.connect(func(): event.emit("got_up"))
+	var voice_path := "res://assets/sounds/%s_tap.wav" % who
+	speech = Speech.new().setup(body_h, load(voice_path) if ResourceLoader.exists(voice_path) else null,
+		1.9 if who == "stiffles" else 1.3)
+	add_child(speech)
 
 
 func _find_skeleton(n: Node) -> Skeleton3D:
@@ -430,8 +439,10 @@ func _physics_process(dt: float) -> void:
 			glide = 0.0
 			rig.ragdoll(-facing * 5.0 + Vector3.UP * 3.0, Vector3(facing.z, 0, -facing.x) * 5.0)
 			play_sound("hey", 0.85)
+			event.emit("splat")
 		elif not is_on_floor() and velocity.y < -13.0 and not _ground_below(40.0):   # off the edge, nothing below: flailing
 			rig.ragdoll(Vector3.ZERO, Vector3(randf_range(-5, 5), randf_range(-3, 3), randf_range(-5, 5)), 10.0)
+			event.emit("fall")
 	if global_position.y < -14.0:
 		respawn()
 	_animate(dt)
@@ -492,6 +503,7 @@ func _moves(inp: Dictionary, on_floor: bool, dt: float) -> void:
 				else:
 					charging = clampf(0.45 + wind_t * 0.6, 0.7, 1.2)
 					play_sound("hey", 0.8)
+					event.emit("charge")
 					squash = -0.2
 		elif inp.action:
 			if on_floor:
@@ -530,6 +542,7 @@ func _charge_hit(o: Object, speed_: float) -> void:
 		charging = maxf(0.0, charging - 0.15)
 		return
 	if o != null and o.has_method("smash") and o.smash(true):
+		event.emit("smash")
 		charging = maxf(0.0, charging - 0.2)                     # straight through it
 		squash = 0.2
 		return
@@ -539,6 +552,7 @@ func _charge_hit(o: Object, speed_: float) -> void:
 	if speed_ > 9.0 and rig:                                     # solid rock (or a tree): BONK
 		rig.ragdoll(-facing * 4.0 + Vector3.UP * 3.0, Vector3(facing.z, 0, -facing.x) * 4.0, 1.0)
 		play_sound("hey", 0.75)
+		event.emit("bonk")
 		_snow().puff(global_position + facing * 0.6 + Vector3.UP * 0.6, 1.2, -facing)
 
 
@@ -551,6 +565,7 @@ func _scoot(on: bool) -> void:
 	col.position.y = h * 0.5
 	if on:
 		play_sound("tap", 0.8)
+		event.emit("scoot")
 
 
 ## Is there room over Larry's head to stand up (not under a log)?
@@ -615,6 +630,7 @@ func knocked(dir: Vector3) -> void:
 	squash = 0.3
 	play_sound("hey", 0.85)
 	squished.emit()
+	event.emit("knocked")
 
 
 ## While limp, the body (and so the camera) stays with the hips; when getting up it turns the way they lie.
@@ -655,6 +671,7 @@ func _action(on_floor: bool) -> void:
 		if on_floor:
 			velocity.y = 7.0
 		play_sound("fart", randf_range(0.9, 1.15))
+		event.emit("glide")
 		for k in 6:
 			_puff(Color(0.62, 0.85, 0.35, 0.9), 0.6)
 
@@ -667,6 +684,7 @@ func _bounce_off(other: Pet) -> void:
 	squash = -0.25
 	other.squish()
 	play_sound("laugh", 1.2)
+	event.emit("bounce")
 
 
 func squish() -> void:
@@ -674,6 +692,7 @@ func squish() -> void:
 	squish_t = 0.5
 	play_sound("hey", 0.9)
 	squished.emit()
+	event.emit("squished")
 
 
 func respawn() -> void:

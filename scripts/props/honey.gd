@@ -40,5 +40,6 @@ func _process(dt: float) -> void:
 func _on_body(b: Node) -> void:
 	if b is Pet:
 		(b as Pet).play_sound("happy", 1.15)
+		(b as Pet).event.emit("honey")
 		Game.add_honey()
 		queue_free()

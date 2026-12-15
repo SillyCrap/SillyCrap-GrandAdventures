@@ -61,6 +61,7 @@ var title_box: Control
 var win_box: Control
 var win_label: Label
 var title_cam: Camera3D
+var banter: BanterDirector
 
 
 func _ready() -> void:
@@ -76,6 +77,8 @@ func _ready() -> void:
 	level.campfires[0].light_up()
 	sfx = AudioStreamPlayer.new()
 	add_child(sfx)
+	banter = BanterDirector.new().setup(self)                      # chatter, comments, reactions
+	add_child(banter)
 	_screens()
 	_snow()
 	_hud()
@@ -87,6 +90,10 @@ func _ready() -> void:
 	level.ice.smashed.connect(func(): _flash("SMASH!"))
 	honey_label.text = "Honey  0 / %d" % Game.honey_total
 	_set_frozen(true)
+
+
+func is_playing() -> bool:
+	return state == State.PLAYING
 
 
 func _pet(def: Dictionary, at: Vector3) -> Pet:

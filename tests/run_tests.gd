@@ -63,6 +63,10 @@ func _run() -> void:
 		"test_lanterns_swing_and_sky_lanterns_drift_up",
 		"test_the_washing_blows_in_the_wind",
 		"test_the_walkways_are_swept_to_stone",
+		"test_they_chatter_on_their_own",
+		"test_they_react_to_what_happens",
+		"test_two_of_them_have_a_back_and_forth",
+		"test_they_comment_on_whats_around",
 	]
 	for t in tests:
 		await _fresh()
@@ -614,3 +618,52 @@ func test_the_walkways_are_swept_to_stone() -> void:
 	check(g.cleared_at(Vector3(0, 0, 0)) > 0.8, "the plaza walkway is swept")
 	check(g.cleared_at(Vector3(0, 8.4, -88)) > 0.8, "and the way up the mountain")
 	check(g.cleared_at(Vector3(6, 0, 10)) < 0.1, "but not the whole plaza")
+
+
+func test_they_chatter_on_their_own() -> void:
+	var said := {}
+	for i in 60 * 25:                                              # 25 seconds of standing about
+		await physics_frame
+		for p in [s, l]:
+			if p.speech.speaking():
+				said[p.speech.text] = true
+	check(said.size() >= 2, "they said things: %s" % str(said.keys()))
+
+
+func test_they_react_to_what_happens() -> void:
+	var reacted := false
+	for k in 8:                                                    # not every time, but soon enough
+		main.banter.last_line.clear()
+		l.squish()
+		await frames(5)
+		if l.speech.speaking() and l.speech.text in Banter.REACT["squished"]["Larry"]:
+			reacted = true
+			break
+		await frames(10)
+	check(reacted, "Larry complains about being squished")
+
+
+func test_two_of_them_have_a_back_and_forth() -> void:
+	put(s, Vector3(0, 0.1, 0)); put(l, Vector3(2, 0.1, 0)); await frames(10)
+	seed(3)
+	var b = main.banter
+	var replied := false
+	for k in 10:
+		b.pending.clear()
+		b._chatter(s)
+		if not b.pending.is_empty():
+			var reply: String = b.pending[0][2]
+			for i in 200:
+				await physics_frame
+				if l.speech.speaking() and l.speech.text == reply:
+					replied = true
+					break
+			break
+	check(replied, "Stiffles starts something, Larry answers")
+
+
+func test_they_comment_on_whats_around() -> void:
+	put(s, Vector3(9.6, 0.1, 5.5)); await frames(5)                   # by the washing line
+	check(main.banter._sight_near(s) == "washing", "spots the washing")
+	put(s, Vector3(0, 8.6, lv.ICE_Z + 3.0)); await frames(5)
+	check(main.banter._sight_near(s) == "ice", "spots the ice wall")

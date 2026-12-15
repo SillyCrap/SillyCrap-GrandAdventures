@@ -50,3 +50,4 @@ func _on_body(b: Node) -> void:
 	if b is Pet and not lit:
 		light_up()
 		(b as Pet).play_sound("hello")
+		(b as Pet).event.emit("campfire")
