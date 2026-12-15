@@ -1,0 +1,134 @@
+extends Node
+class_name SnowGround
+## The snow lying on the mountain: a layer of powder about 14 cm deep on every snowy top. Walking, scooting and
+## charging pack it down into paths, with the snow that's pushed aside heaped along the edges, and the paths
+## stay. It's a map of the whole mountain seen from above (red: packed, green: heaped), stamped as the pets
+## move and handed to the snow shader, which presses the surface down (and lights the edges) where it's packed.
+
+const PX_PER_M := 8.0
+const DEPTH := 0.18
+## The part of the world it covers: x from, z from, width, depth (metres).
+var bounds := Rect2(-24.0, -198.0, 48.0, 222.0)
+
+var image: Image
+var texture: ImageTexture
+var material: ShaderMaterial
+var dirty := false
+var since_upload := 0.0
+
+const SHADER := """
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+uniform sampler2D trail : filter_linear, repeat_disable;
+uniform vec4 bounds;            // x from, z from, width, depth
+uniform float depth = 0.14;
+uniform vec3 fresh : source_color = vec3(0.84, 0.87, 0.95);
+uniform vec3 packed_col : source_color = vec3(0.55, 0.62, 0.8);
+uniform float texel = 0.125;
+varying vec3 world_pos;
+
+vec2 uv_at(vec2 xz) { return (xz - bounds.xy) / bounds.zw; }
+float height_at(vec2 xz) {
+	vec2 t = texture(trail, uv_at(xz)).rg;
+	return depth * (1.0 - t.r) + t.g * 0.09;
+}
+void vertex() {
+	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	VERTEX.y += height_at(world_pos.xz);
+}
+void fragment() {
+	vec2 xz = world_pos.xz;
+	vec2 t = texture(trail, uv_at(xz)).rg;
+	float e = texel;
+	vec3 n = normalize(vec3(height_at(xz - vec2(e, 0.0)) - height_at(xz + vec2(e, 0.0)), 2.0 * e,
+		height_at(xz - vec2(0.0, e)) - height_at(xz + vec2(0.0, e))));
+	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	// fresh powder: a faint glitter; packed: smoother, bluer, a touch shinier
+	float glint = step(0.997, fract(sin(dot(floor(xz * 40.0), vec2(12.9898, 78.233))) * 43758.5453));
+	float wall = clamp((1.0 - n.y) * 6.0, 0.0, 0.45);              // the sides of a path sit in shade
+	ALBEDO = (mix(fresh, packed_col, t.r * 0.9) + vec3(glint * (1.0 - t.r) * 0.6)) * (1.0 - wall)
+		+ vec3(0.06) * t.g;                                         // heaped snow catches the light
+	ROUGHNESS = mix(0.95, 0.55, t.r);
+	SPECULAR = 0.3 + 0.2 * t.r;
+}
+"""
+
+
+func _init() -> void:
+	var w := int(bounds.size.x * PX_PER_M)
+	var h := int(bounds.size.y * PX_PER_M)
+	image = Image.create(w, h, false, Image.FORMAT_RG8)
+	texture = ImageTexture.create_from_image(image)
+	material = ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = SHADER
+	material.shader = sh
+	material.set_shader_parameter("trail", texture)
+	material.set_shader_parameter("bounds", Vector4(bounds.position.x, bounds.position.y, bounds.size.x, bounds.size.y))
+	material.set_shader_parameter("depth", DEPTH)
+	material.set_shader_parameter("texel", 1.0 / PX_PER_M)
+
+
+func _ready() -> void:
+	add_to_group("snowground")
+
+
+## A snowy top from corner [a] to [b] (at height a.y): a fine mesh the shader can press down.
+func surface(a: Vector3, b: Vector3) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(b.x - a.x, b.z - a.z)
+	pm.subdivide_width = int(pm.size.x * 2.0)
+	pm.subdivide_depth = int(pm.size.y * 2.0)
+	pm.material = material
+	mi.mesh = pm
+	mi.position = Vector3((a.x + b.x) * 0.5, a.y, (a.z + b.z) * 0.5)
+	mi.extra_cull_margin = DEPTH + 0.2
+	return mi
+
+
+func _px(p: Vector3) -> Vector2:
+	return Vector2((p.x - bounds.position.x) * PX_PER_M, (p.z - bounds.position.y) * PX_PER_M)
+
+
+## Press the snow down in a circle [radius] m round [at] ([strength] 0..1 per press), heaping the snow it
+## pushes out round the edge. Paths build up as the presses overlap.
+func stamp(at: Vector3, radius: float, strength := 0.6, heap := 0.35) -> void:
+	var c := _px(at)
+	var r := radius * PX_PER_M
+	var r2 := r * 1.7
+	var x0 := maxi(0, int(c.x - r2)); var x1 := mini(image.get_width() - 1, int(c.x + r2))
+	var y0 := maxi(0, int(c.y - r2)); var y1 := mini(image.get_height() - 1, int(c.y + r2))
+	if x0 > x1 or y0 > y1:
+		return
+	for y in range(y0, y1 + 1):
+		for x in range(x0, x1 + 1):
+			var d := Vector2(x, y).distance_to(c)
+			if d > r2:
+				continue
+			var px := image.get_pixel(x, y)
+			if d <= r:
+				var k := 1.0 - smoothstep(r * 0.6, r, d)
+				px.r = maxf(px.r, minf(1.0, px.r + strength * k))
+				px.g = maxf(0.0, px.g - strength * k)             # what was heaped here is trodden flat too
+			else:
+				var k := 1.0 - absf((d - r) / (r2 - r) * 2.0 - 1.0)  # a ridge just outside
+				px.g = minf(1.0, px.g + heap * k * (1.0 - px.r))
+			image.set_pixel(x, y, px)
+	dirty = true
+
+
+## How packed the snow is at [at], 0 fresh .. 1 trodden flat.
+func packed_at(at: Vector3) -> float:
+	var c := _px(at)
+	if c.x < 0 or c.y < 0 or c.x >= image.get_width() or c.y >= image.get_height():
+		return 0.0
+	return image.get_pixel(int(c.x), int(c.y)).r
+
+
+func _process(dt: float) -> void:
+	since_upload += dt
+	if dirty and since_upload > 0.1:                                # up to ten times a second
+		texture.update(image)
+		dirty = false
+		since_upload = 0.0

@@ -68,6 +68,8 @@ const SCOOT_SPEED := 10.5
 const SCOOT_HEIGHT := 0.62
 # the snow
 var fx: SnowFx
+var ground: SnowGround
+var path_dist := 0.0
 var step_dist := 0.0
 var step_left := false
 var spray_t := 0.0
@@ -417,6 +419,7 @@ func _physics_process(dt: float) -> void:
 		_snow().puff(global_position, clampf(-vy_before / 14.0, 0.5, 2.0))
 		_snow().footprint(global_position + Vector3(0.15, 0, 0), facing, true)
 		_snow().footprint(global_position - Vector3(0.15, 0, 0), facing, true)
+		_press(global_position, body_h * 0.45, 0.9, 0.6)              # a crater where they landed
 	_snow_trail(dt)
 	if rig:
 		if not was_floor and is_on_floor() and vy_before < -19.0:   # a long drop: splat, tumble, get up
@@ -449,6 +452,19 @@ func _snow() -> SnowFx:
 			fx = SnowFx.new()                                   # (tests without the game round them)
 			get_parent().add_child(fx)
 	return fx
+
+
+func _ground() -> SnowGround:
+	if ground == null or not is_instance_valid(ground):
+		ground = get_tree().get_first_node_in_group("snowground") if is_inside_tree() else null
+	return ground
+
+
+## Press a path into the snow.
+func _press(at: Vector3, radius: float, strength: float, heap := 0.35) -> void:
+	var g := _ground()
+	if g:
+		g.stamp(at, radius, strength, heap)
 
 
 ## The tap / hold moves on ACTION (see the top of this file).
@@ -555,6 +571,16 @@ func _snow_trail(dt: float) -> void:
 	if not is_on_floor():
 		return
 	var flat := Vector2(velocity.x, velocity.z).length()
+	# the body's way through the powder: a path that stays (wide and deep for a scoot or a charge)
+	path_dist += flat * dt
+	if path_dist > 0.22:
+		path_dist = 0.0
+		if scooting:
+			_press(global_position, 0.5, 0.9, 0.6)
+		elif charging > 0.0:
+			_press(global_position, 0.42, 0.8, 0.55)
+		elif flat > 0.4:
+			_press(global_position, body_h * 0.24, 0.22 if flat < speed * 0.7 else 0.3, 0.25)
 	if scooting:
 		step_dist += flat * dt
 		if step_dist > 0.35:
@@ -572,6 +598,7 @@ func _snow_trail(dt: float) -> void:
 			step_left = not step_left
 			var side := Vector3(facing.z, 0, -facing.x) * (0.14 if step_left else -0.14)
 			_snow().footprint(global_position + side, facing)
+			_press(global_position + side, 0.13, 0.5, 0.2)          # each hoof sinks in
 			if flat > speed * 0.7:
 				_snow().puff(global_position - facing * 0.3, 0.35, -facing)
 	else:
@@ -691,6 +718,10 @@ func _animate(dt: float) -> void:
 	model_root.rotation.x = tilt
 	land_t = maxf(0.0, land_t - dt)
 	_look()
+	if rig and rig.springs:                                         # tails, scarves and the bell in the wind
+		var wind = get_node_or_null("/root/Wind")
+		if wind:
+			rig.springs.external_force = wind.at(global_position) * 0.06
 	model.rotation.x = lerpf(model.rotation.x, deg_to_rad(-14.0) if glide > 0.0 else 0.0, minf(1.0, 8.0 * dt))
 	squash = lerpf(squash, 0.0, minf(1.0, 9.0 * dt)) if squish_t <= 0.0 else squash
 	if rig and rig.ragdolling:

@@ -55,6 +55,11 @@ func _run() -> void:
 		"test_nobody_standing_fits_under_the_log",
 		"test_a_tap_still_glides",
 		"test_footprints_and_grooves_in_the_snow",
+		"test_the_wind_blows_and_gusts",
+		"test_trees_lean_with_the_wind",
+		"test_walking_packs_a_path_that_stays",
+		"test_a_scoot_carves_a_deep_path_with_heaped_edges",
+		"test_tails_and_scarves_blow_in_the_wind",
 	]
 	for t in tests:
 		await _fresh()
@@ -520,3 +525,60 @@ func test_footprints_and_grooves_in_the_snow() -> void:
 	put(s, Vector3(0, 0.1, 6)); await frames(10)
 	await walk(s, Vector3(1, 0, 0), 60)
 	check(fx.print_count() > before + 4, "hoof prints behind Stiffles (%d)" % (fx.print_count() - before))
+
+
+func wind():
+	return root.get_node("/root/Wind")
+
+
+func test_the_wind_blows_and_gusts() -> void:
+	var w = wind()
+	var seen_calm := false; var seen_gust := false
+	for i in 900:                                                  # a minute and a half of weather, quickly
+		w._step(0.1)
+		seen_calm = seen_calm or w.gust < 0.05
+		seen_gust = seen_gust or w.gust > 0.6
+	check(w.strength() > 1.0, "there's always a breeze (%.1f m/s)" % w.strength())
+	check(seen_calm and seen_gust, "calm spells and real gusts")
+
+
+func test_trees_lean_with_the_wind() -> void:
+	var tree = main.get_tree().get_nodes_in_group("trees")[0]
+	await frames(240)
+	var w: Vector3 = wind().current
+	var lean_dir := Vector2(tree.lean.x, tree.lean.y)
+	check(lean_dir.length() > 0.01, "leaning (%.3f rad)" % lean_dir.length())
+	check(lean_dir.normalized().dot(Vector2(w.x, w.z).normalized()) > 0.3, "downwind")
+
+
+func test_walking_packs_a_path_that_stays() -> void:
+	var g = lv.snow_ground
+	park(l)
+	var spot := Vector3(-6, 0, 2)
+	check(g.packed_at(spot) < 0.05, "fresh powder to start")
+	put(s, Vector3(-9, 0.1, 2), Vector3(1, 0, 0)); await frames(10)
+	for k in 3:                                                    # up and down the same line
+		await walk(s, Vector3(1, 0, 0), 50)
+		await walk(s, Vector3(-1, 0, 0), 50)
+	check(g.packed_at(spot) > 0.5, "trodden into a path (%.2f)" % g.packed_at(spot))
+	await frames(600)
+	check(g.packed_at(spot) > 0.5, "and it's still there ten seconds later")
+
+
+func test_a_scoot_carves_a_deep_path_with_heaped_edges() -> void:
+	var g = lv.snow_ground
+	park(s)
+	put(l, Vector3(0, 8.8, -48), NORTH); await frames(10)
+	l.forced = {"move": NORTH, "action": true, "action_held": true}
+	await frames(60)
+	l.forced = {}
+	var mid := Vector3(0, 8.4, -53)
+	check(g.packed_at(mid) > 0.8, "packed flat down the middle (%.2f)" % g.packed_at(mid))
+	var px: Vector2 = g._px(mid + Vector3(0.75, 0, 0))
+	var edge: float = g.image.get_pixel(int(px.x), int(px.y)).g
+	check(edge > 0.1, "snow heaped along the edge (%.2f)" % edge)
+
+
+func test_tails_and_scarves_blow_in_the_wind() -> void:
+	await frames(10)
+	check(l.rig.springs.external_force.length() > 0.01, "the wind pushes Larry's scarf and tail")

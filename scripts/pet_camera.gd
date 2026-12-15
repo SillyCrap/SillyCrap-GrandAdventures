@@ -40,9 +40,19 @@ var haze: CPUParticles3D
 var gust_t := 0.0
 
 
+var streamers: CPUParticles3D
+
+
 func _snowfall() -> void:
-	flakes = _flakes(260, Vector3(14, 1, 14), 0.07, 2.0)
-	haze = _flakes(500, Vector3(34, 1, 34), 0.035, 3.0)
+	flakes = _flakes(320, Vector3(14, 1, 14), 0.05, 1.4)
+	haze = _flakes(700, Vector3(34, 1, 34), 0.025, 2.0)
+	# powder blown along the ground: low, fast, faint
+	streamers = _flakes(220, Vector3(16, 0.2, 16), 0.09, 0.2)
+	streamers.position = Vector3(0, -1.2, 0)
+	streamers.lifetime = 2.5
+	streamers.preprocess = 2.5
+	streamers.direction = Vector3(1, 0.05, 0)
+	streamers.spread = 8
 
 
 func _flakes(n: int, box: Vector3, size: float, fall: float) -> CPUParticles3D:
@@ -80,14 +90,21 @@ func _flakes(n: int, box: Vector3, size: float, fall: float) -> CPUParticles3D:
 	return p
 
 
-func _gusts(dt: float) -> void:
-	gust_t += dt
-	var w := sin(gust_t * 0.35) * 0.5 + sin(gust_t * 1.1) * 0.3
-	var gust := maxf(0.0, sin(gust_t * 0.13) - 0.6) * 6.0              # now and then, a real gust
-	var push := Vector3(w + gust, -0.4, w * 0.4 + gust * 0.3)
-	if flakes:
-		flakes.gravity = push
-		haze.gravity = push * 1.2
+func _gusts(_dt: float) -> void:
+	var wind = get_node_or_null("/root/Wind")
+	if wind == null or flakes == null:
+		return
+	var w: Vector3 = wind.at(global_position)
+	flakes.gravity = w * 0.35 + Vector3(0, -0.4, 0)                    # flakes ride the wind
+	haze.gravity = w * 0.45 + Vector3(0, -0.3, 0)
+	streamers.direction = Vector3(w.x, 0.04, w.z).normalized()
+	streamers.initial_velocity_min = w.length() * 0.6
+	streamers.initial_velocity_max = w.length() * 1.1
+	streamers.gravity = w * 0.5
+	var g: float = wind.gust
+	var mat := streamers.mesh.surface_get_material(0) as StandardMaterial3D
+	if mat:
+		mat.albedo_color.a = 0.2 + g * 0.55                              # the gusts whip up more
 
 
 ## Point at another pet (solo play, switching).

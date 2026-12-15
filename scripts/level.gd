@@ -20,6 +20,7 @@ var bridge_plate: Plate
 var summit: Summit
 var boulder: Boulder
 var houses: Array[Node3D] = []
+var snow_ground: SnowGround
 ## The fallen log's gap: Larry scooting (0.62 m) fits under, nobody standing does.
 const LOG_GAP := 0.8
 var campfires: Array[Campfire] = []
@@ -44,6 +45,8 @@ const WALL_TOP := 32.0
 
 func build() -> MountainLevel:
 	_materials()
+	snow_ground = SnowGround.new()
+	add_child(snow_ground)
 	# A: the town plaza and the steps up
 	ground(Vector3(-18, 0, -14), Vector3(18, 0, 16))
 	ground(Vector3(-10, 0.8, -20), Vector3(10, 0.8, -14))
@@ -137,14 +140,16 @@ func ground(a: Vector3, b: Vector3) -> void:
 	rock(Vector3(a.x, -20.0, a.z), Vector3(b.x, top - SNOW, b.z))
 	var size := Vector3(b.x - a.x, SNOW, b.z - a.z)
 	var cap := MeshInstance3D.new(); var m := BoxMesh.new()
-	m.size = size + Vector3(0.2, 0, 0.2); m.material = snow_mat
+	m.size = size + Vector3(0.2, -0.04, 0.2); m.material = snow_mat      # the sides (the top is the powder below)
 	cap.mesh = m
+	cap.position.y = -0.02
 	var sb := StaticBody3D.new()
 	sb.position = Vector3((a.x + b.x) * 0.5, top - SNOW * 0.5, (a.z + b.z) * 0.5)
 	var cs := CollisionShape3D.new(); var box := BoxShape3D.new(); box.size = size
 	cs.shape = box
 	sb.add_child(cs); sb.add_child(cap)
 	add_child(sb)
+	add_child(snow_ground.surface(Vector3(a.x, top, a.z), Vector3(b.x, top, b.z)))   # powder you sink into
 
 
 ## A plain rock box from corner [a] to corner [b], solid.

@@ -12,6 +12,7 @@ config/features=PackedStringArray("4.8", "Forward Plus")
 [autoload]
 
 Game="*res://scripts/game.gd"
+Wind="*res://scripts/wind.gd"
 
 [display]
 

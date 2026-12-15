@@ -5,6 +5,12 @@ class_name PineTree
 var h := 4.0
 var top: Node3D
 var shaken_at := -10.0
+# the sway: a damped spring the wind pushes (and bumps kick)
+var lean := Vector2.ZERO          # radians, tipping towards x / z
+var lean_v := Vector2.ZERO
+var stiff := 9.0
+var phase := 0.0
+var drop_t := 0.0
 
 
 func build(at: Vector3, height: float, pine: Material, snow: Material) -> PineTree:
@@ -29,7 +35,27 @@ func build(at: Vector3, height: float, pine: Material, snow: Material) -> PineTr
 	cs.shape = cyl; cs.position.y = h * 0.3
 	add_child(cs)
 	add_to_group("trees")
+	stiff = 13.0 / (h * 0.35)                                     # tall trees sway slower
+	phase = at.x * 0.37 + at.z * 0.21
 	return self
+
+
+func _process(dt: float) -> void:
+	var wind = get_node_or_null("/root/Wind")
+	var w: Vector3 = wind.at(global_position) if wind else Vector3.ZERO
+	var t := Time.get_ticks_msec() / 1000.0
+	var flutter := 1.0 + 0.25 * sin(t * 2.3 + phase) + 0.15 * sin(t * 5.1 + phase * 2.0)
+	var push := Vector2(w.x, w.z) * 0.012 * flutter * (h / 4.0)
+	lean_v += (push * stiff - lean * stiff - lean_v * 2.2) * dt
+	lean += lean_v * dt
+	top.rotation = Vector3(lean.y, 0, -lean.x)
+	# a strong gust shakes snow off the branches now and then
+	drop_t -= dt
+	if wind and wind.gust > 0.6 and drop_t <= 0.0 and randf() < 0.01:
+		drop_t = 3.0
+		var fx := get_tree().get_first_node_in_group("snowfx")
+		if fx:
+			fx.clump(global_position + Vector3(randf_range(-0.8, 0.8), h * randf_range(0.5, 0.85), randf_range(-0.8, 0.8)))
 
 
 func shake() -> void:
@@ -41,7 +67,4 @@ func shake() -> void:
 	if fx:
 		for k in 3:
 			fx.clump(global_position + Vector3(randf_range(-1, 1), h * randf_range(0.45, 0.85), randf_range(-1, 1)))
-	var tw := create_tween()
-	for k in 4:
-		tw.tween_property(top, "rotation:z", 0.08 * (1 if k % 2 == 0 else -1) * (1.0 - k * 0.22), 0.08)
-	tw.tween_property(top, "rotation:z", 0.0, 0.1)
+	lean_v += Vector2(randf_range(-1, 1), randf_range(-1, 1)).normalized() * 1.4   # a good shove on the spring

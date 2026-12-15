@@ -118,9 +118,11 @@ static func flags(parent: Node3D, a: Vector3, b: Vector3) -> void:
 		var t := (k + 0.5) / float(n)
 		var p := a.lerp(b, t) - Vector3(0, sin(t * PI) * 1.2, 0)
 		var f := MeshInstance3D.new()
-		var qm := QuadMesh.new(); qm.size = Vector2(0.42, 0.5)
-		var mat := StandardMaterial3D.new(); mat.albedo_color = colours[k % colours.size()]
-		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var qm := QuadMesh.new(); qm.size = Vector2(0.42, 0.5); qm.subdivide_width = 3; qm.subdivide_depth = 3
+		var mat := ShaderMaterial.new()
+		mat.shader = _flag_shader()
+		mat.set_shader_parameter("colour", colours[k % colours.size()])
+		mat.set_shader_parameter("phase", float(k) * 0.9)
 		qm.material = mat
 		f.mesh = qm
 		f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -128,3 +130,32 @@ static func flags(parent: Node3D, a: Vector3, b: Vector3) -> void:
 		f.position = p - Vector3(0, 0.27, 0)
 		f.rotation.y = atan2(perp.x, perp.z)                     # the flag faces across the string
 		parent.add_child(f)
+
+
+static var _flag_sh: Shader
+
+
+## Flags hang from their top edge and stream out on the wind, rippling.
+static func _flag_shader() -> Shader:
+	if _flag_sh == null:
+		_flag_sh = Shader.new()
+		_flag_sh.code = """
+shader_type spatial;
+render_mode cull_disabled;
+global uniform vec3 wind;
+uniform vec4 colour : source_color;
+uniform float phase;
+void vertex() {
+	float hang = clamp((0.25 - VERTEX.y) / 0.5, 0.0, 1.0);          // 0 at the string, 1 at the free edge
+	vec3 w = (inverse(MODEL_MATRIX) * vec4(wind, 0.0)).xyz;
+	float s = length(wind);
+	float ripple = sin(TIME * (4.0 + s) + phase + VERTEX.x * 6.0) * 0.06 * (0.5 + s * 0.1);
+	VERTEX += vec3(w.x, 0.0, w.z) * hang * 0.05 + vec3(0.0, 0.0, ripple * hang);
+	VERTEX.y += hang * min(s * 0.03, 0.2);                           // lifted out by a strong wind
+}
+void fragment() {
+	ALBEDO = colour.rgb;
+	ROUGHNESS = 0.8;
+}
+"""
+	return _flag_sh
