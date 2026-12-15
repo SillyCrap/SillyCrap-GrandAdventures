@@ -14,6 +14,7 @@ var pitch := 1.6
 var text := ""
 var whole := false                  # play the voice once per line (a real animal call), not babble
 var streams: Array = []             # (whole) a few different calls to pick from, line to line
+var pace := 1.0                     # how they talk: Larry 1.4 (quick: pops up fast, gone fast), Stiffles 0.7 (slooow)
 var clock := 0.0                    # game time
 
 static var _tex: Texture2D
@@ -81,7 +82,7 @@ func say(what: String) -> void:
 	text = what
 	label.text = what
 	var now := clock
-	until = now + 1.6 + what.length() * 0.055
+	until = now + (1.6 + what.length() * 0.055) / sqrt(pace)
 	# fit the bubble round the words (measured with the font: wrapped at the label's width)
 	var font := label.font if label.font else ThemeDB.fallback_font
 	var px := font.get_string_size(what, HORIZONTAL_ALIGNMENT_LEFT, -1, label.font_size).x
@@ -93,8 +94,8 @@ func say(what: String) -> void:
 	visible = true
 	scale = Vector3.ONE * 0.2
 	var tw := create_tween()
-	tw.tween_property(self, "scale", Vector3.ONE * 1.12, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(self, "scale", Vector3.ONE, 0.08)
+	tw.tween_property(self, "scale", Vector3.ONE * 1.12, 0.12 / pace).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "scale", Vector3.ONE, 0.08 / pace)
 	syllables = clampi(int(what.length() / 3.0), 2, 14)
 	next_syl = now
 	if whole:
@@ -102,7 +103,7 @@ func say(what: String) -> void:
 		var st: AudioStream = streams.pick_random() if not streams.is_empty() else stream
 		if st:
 			voice.stream = st
-			voice.pitch_scale = pitch * randf_range(0.93, 1.07)
+			voice.pitch_scale = pitch * randf_range(0.93, 1.07) * lerpf(1.0, pace, 0.35)   # a quicker / lazier call
 			voice.play()
 
 

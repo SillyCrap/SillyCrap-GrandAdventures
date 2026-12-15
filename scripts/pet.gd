@@ -221,6 +221,7 @@ func _ready() -> void:
 	var voice_path := "res://assets/sounds/%s_tap.wav" % who
 	speech = Speech.new().setup(body_h, load(voice_path) if ResourceLoader.exists(voice_path) else null, 1.0)
 	speech.whole = true                                         # a real bleat / hum per line, not babble
+	speech.pace = 1.4 if who == "larry" else 0.7                # Larry's quick about it; Stiffles can't be bothered
 	for n in ["hey", "happy", "hello"]:
 		var vp := "res://assets/sounds/%s_%s.wav" % [who, n]
 		if ResourceLoader.exists(vp):

@@ -827,6 +827,7 @@ func test_cheeks_sends_the_chicks_and_belton_punches_them() -> void:
 	var cheeks = f.by_name["Cheeks"]
 	cheeks.extra["cool"] = 0.0
 	park(l)
+	f.by_name["Belton"].global_position = cheeks.global_position + Vector3(-5.0, 0.3, 0.0)   # (he's on patrol nearby)
 	put(s, cheeks.global_position + Vector3(0, 0.3, 3.0)); await frames(5)
 	var flung := false
 	for i in 60 * 10:

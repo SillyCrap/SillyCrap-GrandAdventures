@@ -6,16 +6,15 @@ class_name Banter
 
 const IDLE := {
 	"Stiffles": [
-		"Snow tastes like cold.", "I licked a lantern once. Ten out of ten.", "My bell's been ringing since birth.",
-		"Is it just me or is my butt frozen?", "Bear? What bear? ...oh. THAT bear.", "I could eat this whole mountain.",
-		"Who wants to see me head-butt something?", "I'm not lost. The mountain moved.", "Hoof check: all four. Nice.",
-		"I've had snow up my nose for an hour.", "Brain freeze. Didn't even eat anything.",
+		"*yaaawn*", "Wake me when we're at the top.", "Snow's comfy. I'll just... lie here.", "Climbing is so... uphill.",
+		"Head-butt something? ...Eh. Later.", "Five more minutes.", "My bell's too heavy to ring. *ding*... ugh.",
+		"Is there a lift? There should be a lift.", "I'm not lazy. I'm conserving goat.", "Wake me up when there's honey.",
+		"Mmm... nap o'clock.",
 	],
 	"Larry": [
-		"My scarf is the only thing keeping me alive.", "I've got snow in places snow shouldn't be.",
-		"Somebody stop me from farting. ...Too late.", "These goggles are for style. And wind. And farts.",
-		"This mountain owes me a hot bath.", "My spit's frozen. That's new.", "I packed six bags. All snacks.",
-		"Cold enough to freeze the fluff off a llama.", "I can feel my toes. I wish I couldn't.",
+		"C'mon c'mon c'mon!", "Race ya! Go! GO!", "Last one up's a frozen goat!", "Faster! I'm freezing standing still!",
+		"Zoom! Bags and all!", "Why walk when you can SPRINT?", "Hurry hurry hurry!", "Already done. Waiting on you.",
+		"Gotta go fast! Gotta go fast!",
 	],
 	"Carl": ["Is it cold, or is it just me being this fabulous?", "Moo-ve over, darling.", "These lashes don't curl themselves."],
 	"Belton": ["Hmph.", "Stay sharp. Chickens about.", "I don't do hugs. I do punches."],
@@ -23,10 +22,10 @@ const IDLE := {
 }
 
 const TO_PLAYER := {
-	"Stiffles": ["Oi! Thumbs! Less waiting, more climbing!", "You hold that controller like a hoof.",
-		"Press X. Go on. Something might explode.", "Are you even watching me?", "Left stick. LEFT. The other left."],
-	"Larry": ["Hey you. Yes you. Stop staring at my bum.", "If I fall off this mountain, it's on you.",
-		"You call this steering?", "I'm not your pack animal. ...okay I am. Still."],
+	"Stiffles": ["You do the climbing. I'll do the... watching.", "Press X if you want. I'm resting.",
+		"Could you, like... carry me?", "No rush. Seriously. Never rush.", "Mmh. Wake me at the summit."],
+	"Larry": ["Faster, thumbs! FASTER!", "Hold forward! Never let go!", "Less looking, more running!",
+		"You call that speed? I call that a stroll!"],
 	"Carl": ["Hey there, handsome player~", "Call me. Moo."],
 	"Belton": ["You. Keep up.", "Need a hand? Or a fist?"],
 	"Alf": ["You're doing great, man. Probably.", "Whoa, are you, like, controlling me?"],
@@ -36,15 +35,15 @@ const TO_PLAYER := {
 const EXCHANGES := [
 	["Stiffles", "Larry, do you ever think about cheese?", "Not until right now. Thanks."],
 	["Larry", "If you lick that pole, I'm not helping.", "Too late. Help."],
-	["Stiffles", "Race you to the top!", "Race you to a nap."],
+	["Larry", "Race you to the top!", "...race you to a nap."],
 	["Larry", "Something smells.", "...wasn't me."],
 	["Stiffles", "What's that big bear-shaped mountain?", "A bear-shaped problem."],
 	["Larry", "Who farted?", "The mountain did."],
 	["Stiffles", "Larry, your bags smell like feet.", "They're full of your socks."],
 	["Larry", "Goat. Personal space. Look it up.", "I can't read. I'm a goat."],
-	["Stiffles", "If we find the honey, can I eat it?", "If we find the honey, you can SMELL it."],
+	["Stiffles", "If we find the honey, can I eat it... lying down?", "Grab it and GO, goat!"],
 	["Larry", "Your bell is giving me a headache.", "*ding* *ding* *ding*"],
-	["Stiffles", "I'm gonna jump on your back again.", "I'm gonna fart on your face again."],
+	["Larry", "Hurry UP, goat!", "I am hurrying. On the inside."],
 	["Carl", "Stiffles, darling, you've got snow on your horns.", "...thanks?"],
 	["Carl", "Larry, those goggles. Mmm.", "Please don't."],
 ]
@@ -69,15 +68,15 @@ const SIGHTS := {
 const REACT := {
 	"bounce": {"Stiffles": ["BOING!", "Thanks for the bum-trampoline!", "Wheee!"], "*": ["Boing!"]},
 	"squished": {"Larry": ["OOF! Get off my spine!", "Every. Single. Time.", "I'm a llama, not a trampoline!"], "*": ["Oof!", "Hey!"]},
-	"charge": {"Stiffles": ["HEADS UP! Mostly mine!", "CHAAARGE!", "Horns first!"], "*": ["Charge!"]},
+	"charge": {"Stiffles": ["Fine. FINE. Chaaarge.", "Ugh... horns first, I guess.", "This better be worth it."], "*": ["Charge!"]},
 	"bonk": {"Stiffles": ["Ow. Rock wins.", "I meant to do that.", "Who put that there?"], "*": ["Ow!"]},
 	"glide": {"Larry": ["Brace for gas!", "Superman? More like Superfart.", "Fart, don't fail me now!"], "*": ["Wheee!"]},
-	"scoot": {"Larry": ["Bum mode: ENGAGED.", "Chafing... worth it.", "Scoot scoot scoot!"], "*": ["Scooting!"]},
+	"scoot": {"Larry": ["Bum mode: ENGAGED!", "Scoot scoot scoot scoot!", "Zero to sixty, bum first!"], "*": ["Scooting!"]},
 	"knocked": {"Larry": ["OI! Llama abuse!", "Not the face!"], "Stiffles": ["Hey! I'm the one who head-butts!"], "*": ["Ow!"]},
 	"honey": {"*": ["Sticky!", "Honey get!", "Into the bag it goes."]},
 	"smash": {"Stiffles": ["Smashy smashy!", "Horns of glory!"], "*": ["Smash!"]},
 	"fall": {"*": ["This is fine!", "AAAAAAA", "Not again!"]},
-	"got_up": {"Stiffles": ["Who moved the ground?", "Still pretty."], "Larry": ["My knees!", "I'm fine. Nobody look."], "*": ["I'm okay!"]},
+	"got_up": {"Stiffles": ["...I'll just stay down here, actually.", "Ugh. Up. Fine."], "Larry": ["I'm up! I'm up! Let's go!", "Shake it off! Go go go!"], "*": ["I'm okay!"]},
 	"campfire": {"*": ["Ahh, a fire!", "Toasty."]},
 	"splat": {"Larry": ["...I meant to stop.", "Wall. Face. Ow."], "*": ["Splat."]},
 }
