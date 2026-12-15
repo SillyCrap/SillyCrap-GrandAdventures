@@ -75,7 +75,7 @@ func setup(def: Dictionary, folk_) -> Npc:
 	model_root.add_child(model)
 	anim = _find_anim(model)
 	if anim:
-		for a in ["idle", "walk", "run"]:
+		for a in ["idle", "walk", "run", "sit"]:
 			if anim.has_animation(a):
 				anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 		anim.play("idle")
@@ -128,6 +128,8 @@ func _drive_anim(flat: float) -> void:
 	var stride := 1.1 * height                                         # metres per walk cycle
 	if state == "flung":
 		want = "run"
+	elif state == "sit" and anim.has_animation("sit"):
+		want = "sit"
 	elif flat > 0.15:
 		want = "run" if flat > speed * 1.6 else "walk"
 	if state == "play" and anim.has_animation("act"):                   # Alf strumming away
@@ -464,18 +466,45 @@ func flip(who: Node3D) -> void:
 # ---------------------------------------------------------------- Casey: always three sheets to the wind
 
 func _casey() -> Vector3:
-	var v := _wander(0.8)
-	var wobble := Vector3(sin(clock * 1.3) + sin(clock * 3.1) * 0.5, 0, cos(clock * 0.9) * 0.6) * 0.9
+	# always drunk: flopped down on his backside for a bit, or up and staggering about, never in a straight line
 	if clock > extra.get("next_hic", 4.0):
 		extra["next_hic"] = clock + randf_range(3.0, 9.0)
 		Sfx.play_stream(Synth.hic(), global_position + Vector3.UP * height, -4.0, randf_range(0.8, 1.0))
 		squash = 0.2
 		if randf() < 0.3 and not speech.speaking():
 			say("*hic*")
-	if clock > extra.get("next_stumble", 8.0):                     # a big lurch sideways
-		extra["next_stumble"] = clock + randf_range(6.0, 14.0)
-		velocity += Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized() * 3.0
-	return v + wobble
+	if extra.get("drunk", "sit") == "sit":
+		state = "sit"
+		if clock > extra.get("drunk_until", randf_range(4.0, 9.0)):
+			extra["drunk"] = "stagger"
+			extra["drunk_until"] = clock + randf_range(7.0, 13.0)
+			extra["heading"] = randf() * TAU
+			say(Folk.pick(["Alright. Alright. I'm up.", "Whoa, who moved the ground?", "Where's the bar?"]))
+		_chatter()
+		return Vector3.ZERO
+	if clock > extra.get("drunk_until", 0.0) and randf() < 0.02:     # down he goes again
+		extra["drunk"] = "sit"
+		extra["drunk_until"] = clock + randf_range(8.0, 16.0)
+		squash = 0.35
+		Sfx.play("thud", global_position, -8.0, 0.7, 0.2)
+		say(Folk.pick(["*flump*", "I'll just... sit here a sec.", "Ground's comfy."]))
+		return Vector3.ZERO
+	state = "walk"
+	# weaving: the heading swings back and forth, drifts, and turns him round if he wanders too far from home
+	var h: float = extra.get("heading", 0.0)
+	var away := global_position - home; away.y = 0
+	if away.length() > roam:
+		h = lerp_angle(h, atan2(-away.x, -away.z), 0.03)
+	h += sin(clock * 0.37) * 0.01
+	extra["heading"] = h
+	var weave := h + sin(clock * 1.7) * 0.9 + sin(clock * 0.63 + 1.0) * 0.6
+	var pace := 0.55 + 0.45 * absf(sin(clock * 0.9))                   # speeding up, slowing down
+	if clock > extra.get("next_stumble", 5.0):                          # a big lurch sideways
+		extra["next_stumble"] = clock + randf_range(3.0, 7.0)
+		velocity += Vector3(cos(weave), 0, -sin(weave)) * randf_range(-3.0, 3.0)
+		squash = -0.15
+	_chatter()
+	return Vector3(sin(weave), 0, cos(weave)) * speed * pace
 
 
 # ---------------------------------------------------------------- Cheeks and the chicks

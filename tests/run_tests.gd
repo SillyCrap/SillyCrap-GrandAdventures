@@ -92,6 +92,8 @@ func _run() -> void:
 		"test_saving_and_picking_up_where_you_left_off",
 		"test_settings_change_the_sound",
 		"test_the_townsfolk_are_rigged_and_walk_properly",
+		"test_casey_sits_or_staggers_never_straight",
+		"test_casey_flips_his_bottle_and_drinks",
 	]
 	for t in tests:
 		current = t
@@ -114,7 +116,8 @@ const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_carl_on
 	"test_big_animals_thud_and_you_feel_it", "test_the_rat_kids_skip_and_the_rats_work", "test_the_ram_s_chime_rings_in_the_wind",
 	"test_playing_carl_moves_the_wandering_carl_aside", "test_ralph_flips_you_off_and_laughs",
 	"test_groups_walk_their_paths_and_the_kids_play_tag", "test_townsfolk_grab_power_ups_and_start_fights",
-	"test_the_townsfolk_are_rigged_and_walk_properly"]
+	"test_the_townsfolk_are_rigged_and_walk_properly", "test_casey_sits_or_staggers_never_straight",
+	"test_casey_flips_his_bottle_and_drinks"]
 
 
 func check(cond: bool, what: String) -> void:
@@ -1143,3 +1146,40 @@ func test_the_townsfolk_are_rigged_and_walk_properly() -> void:
 	check(b.cur_anim == "act" and b.anim.current_animation == "act", "Belton throws a proper punch")
 	await frames(60)
 	check(b.cur_anim != "act", "and goes back to what he was doing")
+
+
+func test_casey_sits_or_staggers_never_straight() -> void:
+	var c = main.folk.by_name["Casey"]
+	check(c.state == "sit" or c.extra.get("drunk", "sit") == "sit", "Casey starts off sat on his backside")
+	c.extra["drunk_until"] = 0.0                              # up you get
+	await frames(10)
+	var dirs: Array = []
+	for i in 6:
+		await frames(30)
+		var v := Vector2(c.velocity.x, c.velocity.z)
+		if v.length() > 0.1:
+			dirs.append(v.normalized())
+	var turned := 0.0
+	for i in range(1, dirs.size()):
+		turned = maxf(turned, absf(dirs[i].angle_to(dirs[i - 1])))
+	check(c.extra.get("drunk") == "stagger" and dirs.size() >= 3, "he staggers about")
+	check(turned > 0.3, "weaving all over the place (%.2f rad)" % turned)
+	c.extra["drunk"] = "sit"; c.extra["drunk_until"] = c.clock + 20.0
+	await frames(30)
+	check(c.cur_anim == "sit", "and flops down to sit (%s)" % c.cur_anim)
+
+
+func test_casey_flips_his_bottle_and_drinks() -> void:
+	var c = main.folk.by_name["Casey"]
+	var b = c.extra["booze"]
+	await frames(20)
+	check(b.visible and b.bottle.global_position.distance_to(c.global_position) < 3.0, "the bottle drags along behind him on its rope")
+	b.next_trick = 0.0
+	var high := -INF
+	for i in 60 * 4:
+		await physics_frame
+		high = maxf(high, b.bottle.global_position.y - c.global_position.y)
+		if b.drinks > 0 and b.trick == "":
+			break
+	check(high > 1.5, "it flips up in the air (%.1f m)" % high)
+	check(b.drinks > 0, "he catches it in his mouth and drinks")

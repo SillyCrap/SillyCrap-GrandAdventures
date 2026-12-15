@@ -130,6 +130,10 @@ func _ready() -> void:
 		var kid := _add({"name": ["Tiny", "Bean", "Dot"][k], "role": "ratkid", "model": "ratkid", "height": 0.48 + k * 0.03,
 			"at": Vector3(-1.5 + k * 1.5, 0, 3.5), "voice": "stiffles", "pitch": 2.1 + k * 0.1, "roam": 4.0, "speed": 1.6})
 		kid.extra["job"] = "play"
+	# Casey's beer bottle, on a rope
+	var booze := Booze.new().build(by_name["Casey"])
+	by_name["Casey"].extra["booze"] = booze
+	add_child(booze)
 	# Gomez's barrel fire
 	_barrel_fire(by_name["Gomez"].home + Vector3(0.9, 0, 0.5))
 	# the bear's cave mouth (closed until the map is found) and the bee queen's hive

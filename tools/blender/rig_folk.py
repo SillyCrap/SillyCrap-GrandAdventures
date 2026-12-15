@@ -235,7 +235,15 @@ elif kind == "quad":
     def act(t):                                     # a toss of the head
         k = S(t * math.pi)
         rot("neck", x=-0.5 * k); rot("head", x=0.3 * k, z=0.2 * S(t * TAU * 2)); rot("tail", z=0.8 * S(t * TAU * 3))
+    def sit(t):                                     # plonked on his backside, swaying (Casey, drunk)
+        rot("root", x=-0.5 + 0.04 * S(t * TAU))
+        if has("root"): pb["root"].location = (0, 0, -0.06)
+        for side in ("L", "R"):
+            rot("frontupper." + side, x=0.5); rot("backupper." + side, x=-1.0); rot("backlower." + side, x=1.8)
+        rot("neck", x=0.15 + 0.1 * S(t * TAU), z=0.15 * S(t * TAU * 0.5)); rot("head", z=0.25 * S(t * TAU * 0.5 + 1))
+        rot("tail", z=0.3 * S(t * TAU))
     key("idle", 48, idle); key("walk", 24, walk); key("run", 16, lambda t: walk(t, 1.5)); key("act", 20, act)
+    key("sit", 48, sit)
 else:
     def idle(t):
         for side, s in (("L", 1), ("R", -1)):

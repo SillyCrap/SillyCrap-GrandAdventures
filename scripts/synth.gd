@@ -129,6 +129,22 @@ static func chuckle() -> AudioStreamWAV:
 	return _cache["chuckle"]
 
 
+## A glug: a low bubble bursting in a bottle.
+static func glug() -> AudioStreamWAV:
+	if _cache.has("glug"):
+		return _cache["glug"]
+	var n := int(RATE * 0.22)
+	var d := PackedFloat32Array(); d.resize(n)
+	var ph := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var f := lerpf(110.0, 260.0, minf(1.0, t / 0.12))
+		ph += TAU * f / RATE
+		d[i] = (sin(ph) * 0.7 + (randf() - 0.5) * 0.15) * minf(1.0, t * 60.0) * exp(-t * 12.0)
+	_cache["glug"] = _wav(d)
+	return _cache["glug"]
+
+
 ## Notes of the pentatonic scale from [root], [step] steps up.
 static func note(root: float, step: int) -> float:
 	var pent := [0, 2, 4, 7, 9]
