@@ -65,6 +65,8 @@ var banter: BanterDirector
 var narrator: Narrator
 var starting := false
 var folk: Folk
+var pause: PauseMenu
+var loaded := false
 var powerups: Array = []
 const POWER_SPOTS := [Vector3(-7, 0, 1), Vector3(7, 0, 5), Vector3(2, 0, -9), Vector3(-11, 0, 11), Vector3(11.5, 0, -4),
 	Vector3(0, 2.4, -20), Vector3(4, 8.4, -60), Vector3(-3, 8.4, -100)]
@@ -106,6 +108,12 @@ func _ready() -> void:
 	level.bridge_plate.pressed.connect(func(): _flash("A bridge slides out!"); narrator.beat("bridge"))
 	level.ice.smashed.connect(func(): _flash("SMASH!"); narrator.beat("smash"))
 	honey_label.text = "Honey  0 / %d" % Game.honey_total
+	SaveGame.load_settings()
+	SaveGame.apply_settings()
+	narrator.speak = narrator.speak and SaveGame.get_setting("narrator")
+	pause = PauseMenu.new().setup(self)
+	add_child(pause)
+	loaded = SaveGame.load_into(self)                               # pick up where you left off
 	_set_frozen(true)
 
 
@@ -149,7 +157,10 @@ func start(extra = 0, device := 0) -> void:
 	join(1, device)
 	for i in int(extra):
 		join(players.size() + 1, 100 + i)                       # pretend controllers
-	_flash("Climb to the summit!")
+	_flash("Welcome back! Picking up where you left off." if loaded else "Climb to the summit!")
+	if loaded:
+		for p in all_pets():
+			p.global_position = Game.checkpoint + Vector3(randf_range(-1.5, 1.5), 0.5, 0)
 	starting = false
 
 
@@ -318,9 +329,18 @@ func _process(dt: float) -> void:
 			for pl in players.duplicate():
 				if pl.leaving:
 					continue
+				if Input.is_action_just_pressed("p%d_start" % pl.slot):
+					pause.open()                                       # Start: pause
+					break
+				if Input.is_action_just_released("p%d_leave" % pl.slot) and pl.hold > 0.0 and pl.hold < 0.3:
+					pl.hold = 0.0
+					pl.note.text = ""
+					pause.open()                                       # a quick tap of Esc / Back: pause (hold it to leave)
+					break
 				if Input.is_action_pressed("p%d_leave" % pl.slot):
 					pl.hold += dt
-					pl.note.text = "Leaving%s" % ".".repeat(int(pl.hold * 3.0) + 1)
+					if pl.hold > 0.3:
+						pl.note.text = "Leaving%s" % ".".repeat(int(pl.hold * 3.0) + 1)
 					if pl.hold >= LEAVE_HOLD:
 						leave(pl)
 				elif pl.hold > 0.0:
@@ -636,7 +656,7 @@ func feel(at: Vector3, amount: float, reach := 7.0) -> void:
 			continue
 		felt += 1
 		_last_felt[pl.slot] = now
-		if pl.device >= 0 and pl.device < 100:
+		if pl.device >= 0 and pl.device < 100 and SaveGame.get_setting("rumble"):
 			Input.start_joy_vibration(pl.device, minf(k * 0.15, 0.15), 0.0, 0.06)   # light motor only, a tick
 		if amount > 0.9 and k > 0.5:
 			pl.cam.shake(0.05)

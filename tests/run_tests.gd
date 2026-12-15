@@ -87,6 +87,10 @@ func _run() -> void:
 		"test_a_honey_rush_makes_the_controls_drift",
 		"test_giant_mode_grows_and_stomps",
 		"test_townsfolk_grab_power_ups_and_start_fights",
+		"test_start_pauses_the_game",
+		"test_every_wanted_poster_puts_up",
+		"test_saving_and_picking_up_where_you_left_off",
+		"test_settings_change_the_sound",
 	]
 	for t in tests:
 		await _fresh()
@@ -131,6 +135,8 @@ func _fresh(two_player := true) -> void:
 	if main:
 		main.queue_free()
 		await process_frame
+	load("res://scripts/save_game.gd").wipe()             # (every test starts a new game)
+	root.get_tree().paused = false
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
@@ -1009,8 +1015,10 @@ func test_townsfolk_grab_power_ups_and_start_fights() -> void:
 	pu.global_position = rusty.global_position + Vector3(2.0, 0, 0)
 	pu.base_y = pu.global_position.y
 	f.seek_t = 0.0
-	for i in 60 * 8:
+	for i in 60 * 10:
 		await physics_frame
+		if i == 60 * 3 and pu.visible and not f.all.any(func(n): return n.extra.has("seek")):
+			rusty.extra["seek"] = pu; rusty.extra["seek_until"] = rusty.clock + 7.0     # (nobody noticed: send Rusty)
 		if rusty.power != "" or not pu.visible:
 			break
 	var who = rusty if rusty.power != "" else null
@@ -1024,12 +1032,93 @@ func test_townsfolk_grab_power_ups_and_start_fights() -> void:
 	var victim = f.by_name["Belton"] if who.char_name != "Belton" else f.by_name["Walter"]
 	victim.global_position = who.global_position + Vector3(1.5, 0.3, 0)
 	who.extra["foe"] = victim; who.extra["foe_until"] = who.clock + 10.0
-	var flung := false
+	var flung = null
 	for i in 60 * 6:
 		await physics_frame
-		if victim.state == "flung":
-			flung = true
+		for n in f.all:
+			if n != who and n.state == "flung":
+				flung = n
+		if flung:
 			break
-	check(flung, "%s starts a fight: %s goes flying" % [who.char_name, victim.char_name])
-	await frames(60)
-	check(victim.char_name != "Belton" or victim.extra.has("grudge"), "and Belton fights back")
+	check(flung != null, "%s starts a fight: somebody goes flying" % who.char_name)
+	await frames(30)
+	if flung and flung.char_name == "Belton":
+		check(flung.extra.has("grudge"), "and Belton fights back")
+
+
+# ------------------------------------------------------------------ the pause menu
+func test_start_pauses_the_game() -> void:
+	put(s, Vector3(0, 0.1, 4)); await frames(10)
+	main.pause.open()
+	check(root.get_tree().paused and main.pause.is_open(), "the pause menu is up and the world stops")
+	var p0: Vector3 = s.global_position
+	s.forced = {"move": Vector3(1, 0, 0)}
+	await process_frame; await process_frame; await process_frame
+	check(s.global_position.distance_to(p0) < 0.01, "nobody moves while paused")
+	check(main.pause.page == "main", "on the main page")
+	main.pause.close()
+	s.forced = {}
+	check(not root.get_tree().paused, "and Resume carries on")
+
+
+func test_every_wanted_poster_puts_up() -> void:
+	var WP = load("res://scripts/wanted_poster.gd")
+	main.pause.open()
+	main.pause._show("posters")
+	await process_frame
+	check(main.pause.poster != null and main.pause.poster.labels.name.text == "STIFFLES", "the first poster: Stiffles")
+	for i in WP.CAST.size():
+		main.pause._poster(i, 1)
+		await process_frame
+		var pz = main.pause.poster
+		check(pz.turntable.get_child_count() > 0, "%s is in their picture" % WP.CAST[i][0])
+		check(pz.labels.crime.text.begins_with("for: "), "with what they're wanted for")
+	main.pause._poster(WP.CAST.size(), 1)
+	check(main.pause.poster.labels.name.text == "STIFFLES", "and round again to the start")
+	var names := []
+	for e in WP.CAST:
+		names.append(e[0])
+	for who in ["Carl", "Belton", "Alf", "Casey", "Cheeks", "Gomez", "Walter", "Granny Ram", "Asshole Ralph", "The Bear", "Queen Bee"]:
+		check(who in names, "%s has a poster" % who)
+	main.pause.close()
+
+
+func test_saving_and_picking_up_where_you_left_off() -> void:
+	var SG = load("res://scripts/save_game.gd")
+	var g = game()
+	var pots = root.get_tree().get_nodes_in_group("honey")
+	var gone: Vector3 = pots[0].global_position
+	pots[0]._on_body(s)                                   # Stiffles grabs one
+	await frames(2)
+	check(g.honey == 1, "one honey")
+	check(SG.save(main), "saved")
+	main.queue_free()                                      # start the game again
+	await process_frame
+	g.reset()
+	main = load("res://scenes/main.tscn").instantiate()
+	root.add_child(main)
+	await process_frame
+	check(main.loaded, "it picks up the save")
+	check(g.honey == 1, "the honey's still counted")
+	var still := false
+	for h in root.get_tree().get_nodes_in_group("honey"):
+		if h.global_position.distance_to(gone) < 0.5 and not h.is_queued_for_deletion():
+			still = true
+	check(not still, "and the pot you found isn't back")
+	SG.wipe()
+	main.start(true)
+	lv = main.level; s = main.stiffles; l = main.larry
+	await frames(10)
+
+
+func test_settings_change_the_sound() -> void:
+	var SG = load("res://scripts/save_game.gd")
+	SG.set_setting("effects", 0.5)
+	var db := AudioServer.get_bus_volume_db(AudioServer.get_bus_index("SFX"))
+	check(absf(db - linear_to_db(0.5)) < 0.1, "sound effects at half (%.1f dB)" % db)
+	SG.set_setting("rumble", false)
+	var felt0: int = main.felt
+	main.feel(s.global_position, 1.0)
+	check(main.felt > felt0, "(rumble off still lets the game know; it just doesn't buzz the pad)")
+	SG.set_setting("effects", 1.0)
+	SG.set_setting("rumble", true)

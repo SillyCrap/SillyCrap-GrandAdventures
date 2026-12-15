@@ -1,0 +1,112 @@
+extends RefCounted
+class_name SaveGame
+## Saving and loading the adventure (user://save.json), and the settings (user://settings.cfg).
+## The save holds what you've done: honey found (and which pots), the furthest campfire, the ice wall smashed.
+## Starting the game picks up where you left off; "New game" in the pause menu wipes it.
+
+const SAVE := "user://save.json"
+const SETTINGS := "user://settings.cfg"
+const DEFAULTS := {"master": 1.0, "effects": 1.0, "voices": 1.0, "narrator": true, "rumble": true, "fullscreen": false}
+
+static var settings := {}
+
+
+static func exists() -> bool:
+	return FileAccess.file_exists(SAVE)
+
+
+static func save(main) -> bool:
+	var g = main.get_node("/root/Game")
+	var left: Array = []                                         # the honey pots still out there
+	for h in main.get_tree().get_nodes_in_group("honey"):
+		left.append([h.global_position.x, h.global_position.z])
+	var data := {
+		"version": 1,
+		"honey": g.honey,
+		"honey_left": left,
+		"checkpoint": [g.checkpoint.x, g.checkpoint.y, g.checkpoint.z],
+		"ice_smashed": main.level.ice == null or not is_instance_valid(main.level.ice) or main.level.ice.get("broken") == true,
+	}
+	var f := FileAccess.open(SAVE, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(JSON.stringify(data, "  "))
+	return true
+
+
+## Put a saved adventure back into a freshly built level. Returns true if there was one.
+static func load_into(main) -> bool:
+	if not exists():
+		return false
+	var f := FileAccess.open(SAVE, FileAccess.READ)
+	var data = JSON.parse_string(f.get_as_text()) if f else null
+	if not (data is Dictionary):
+		return false
+	var g = main.get_node("/root/Game")
+	var left: Array = data.get("honey_left", [])
+	for h in main.get_tree().get_nodes_in_group("honey"):          # pots already found are gone
+		var still := false
+		for xz in left:
+			if Vector2(h.global_position.x, h.global_position.z).distance_to(Vector2(xz[0], xz[1])) < 0.5:
+				still = true
+		if not still:
+			h.remove_from_group("honey")
+			h.queue_free()
+	g.honey = int(data.get("honey", 0))
+	g.honey_changed.emit(g.honey, g.honey_total)
+	var c: Array = data.get("checkpoint", [])
+	if c.size() == 3:
+		g.checkpoint = Vector3(c[0], c[1], c[2])
+	if data.get("ice_smashed", false) and main.level.ice and is_instance_valid(main.level.ice):
+		main.level.ice.smash(true)
+	return true
+
+
+static func wipe() -> void:
+	if exists():
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))
+
+
+# ------------------------------------------------------------------ settings
+
+static func get_setting(key: String):
+	if settings.is_empty():
+		load_settings()
+	return settings.get(key, DEFAULTS.get(key))
+
+
+static func set_setting(key: String, value) -> void:
+	if settings.is_empty():
+		load_settings()
+	settings[key] = value
+	apply_settings()
+	var cf := ConfigFile.new()
+	for k in settings:
+		cf.set_value("game", k, settings[k])
+	cf.save(SETTINGS)
+
+
+static func load_settings() -> void:
+	settings = DEFAULTS.duplicate()
+	var cf := ConfigFile.new()
+	if cf.load(SETTINGS) == OK:
+		for k in DEFAULTS:
+			settings[k] = cf.get_value("game", k, DEFAULTS[k])
+
+
+static func apply_settings() -> void:
+	_bus("Master", settings.master)
+	_bus("SFX", settings.effects)
+	_bus("Ambience", settings.effects)
+	_bus("Voice", settings.voices)
+	if DisplayServer.get_name() != "headless":
+		var fs := DisplayServer.WINDOW_MODE_FULLSCREEN if settings.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
+		if DisplayServer.window_get_mode() != fs and not (OS.has_feature("android")):
+			DisplayServer.window_set_mode(fs)
+
+
+static func _bus(name_: String, v: float) -> void:
+	var i := AudioServer.get_bus_index(name_)
+	if i >= 0:
+		AudioServer.set_bus_volume_db(i, linear_to_db(maxf(v, 0.0001)))
+		AudioServer.set_bus_mute(i, v <= 0.001)
