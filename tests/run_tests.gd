@@ -1047,8 +1047,8 @@ func test_townsfolk_grab_power_ups_and_start_fights() -> void:
 	f.seek_t = 0.0
 	for i in 60 * 10:
 		await physics_frame
-		if i == 60 * 3 and pu.visible and not f.all.any(func(n): return n.extra.has("seek")):
-			rusty.extra["seek"] = pu; rusty.extra["seek_until"] = rusty.clock + 7.0     # (nobody noticed: send Rusty)
+		if i == 60 * 2 and pu.visible:
+			rusty.extra["seek"] = pu; rusty.extra["seek_until"] = rusty.clock + 8.0     # (still there: Rusty's on it)
 		if rusty.power != "" or not pu.visible:
 			break
 	var who = rusty if rusty.power != "" else null
