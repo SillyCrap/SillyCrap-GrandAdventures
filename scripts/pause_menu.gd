@@ -50,9 +50,12 @@ func is_open() -> bool:
 	return visible
 
 
-func open() -> void:
+var by_slot := 1                    # the player who opened it (their view is the one "Send my view" moves)
+
+func open(slot := 1) -> void:
 	if visible:
 		return
+	by_slot = slot
 	opened += 1
 	visible = true
 	get_tree().paused = true
@@ -74,7 +77,10 @@ func _show(which: String) -> void:
 	for k in pages:
 		pages[k].visible = k == which
 	match which:
-		"main", "settings": _first_focus(pages[which].get_node("List")).grab_focus.call_deferred()
+		"main", "settings":
+			if which == "main":
+				_cast_label()
+			_first_focus(pages[which].get_node("List")).grab_focus.call_deferred()
 		"posters": _poster(poster_i, 0)
 
 
@@ -169,12 +175,32 @@ func _main_page() -> Control:
 	_button("Resume", col, close)
 	_button("Wanted Posters", col, func(): _show("posters"))
 	_button("Settings", col, func(): _show("settings"))
+	var cb := _button("Send my view to my phone / Deck", col, _cast_toggle)
+	cb.name = "CastButton"
 	_button("Save Game", col, _save)
 	_button("New Game", col, _new_game)
 	_button("Back to Title", col, func(): close(); main.get_tree().reload_current_scene())
 	if not OS.has_feature("web"):
 		_button("Quit Game", col, func(): main.get_tree().quit())
 	return p
+
+
+func _cast_toggle() -> void:
+	var pl = main.player(by_slot)
+	if pl == null or main.cast == null:
+		return
+	var was: bool = main.cast.is_cast(by_slot)
+	main.cast.toggle(pl)
+	if main.cast.is_cast(by_slot) != was:
+		close()
+	else:
+		toast.text = "Run SillyPad Bridge on this PC (and connect your phone / Deck) first."
+
+
+func _cast_label() -> void:
+	var b := pages.main.find_child("CastButton", true, false) as Button
+	if b and main.cast:
+		b.text = ("Bring P%d's view back to the big screen" if main.cast.is_cast(by_slot) else "Send P%d's view to their phone / Deck") % by_slot
 
 
 func _save() -> void:

@@ -41,6 +41,8 @@ var label: Label
 var shown := 0.0                    # how much of the line has been typed out
 var voice_id := ""
 var speak := true
+var player: AudioStreamPlayer        # the recorded narrator (assets/narrator/<beat>.ogg)
+var recorded := 0
 var squishes := 0
 var still_t := 0.0
 
@@ -76,7 +78,7 @@ func setup(main_: Node, hud: CanvasLayer) -> Narrator:
 ## The deepest-sounding voice the computer has (if it can speak at all).
 func _pick_voice() -> void:
 	if not DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
-		speak = false
+		voice_id = ""                       # (the recordings still play; the computer voice was only a fallback)
 		return
 	var voices := DisplayServer.tts_get_voices()
 	var best := ""
@@ -86,7 +88,6 @@ func _pick_voice() -> void:
 			if best == "" or "male" in nm or "david" in nm or "george" in nm or "daniel" in nm:
 				best = v.get("id", "")
 	voice_id = best
-	speak = best != ""
 
 
 ## Narrate [beat] (once; or again after a while, for the ones in AGAIN). [about] is who it's about
@@ -105,7 +106,7 @@ func beat(beat_: String, about = null, fill := "") -> bool:
 	var answerer = about
 	if l[1] != "":
 		answerer = main.stiffles if l[1] == "Stiffles" else (main.larry if l[1] == "Larry" else about)
-	queue.append([text, answerer, l[2]])
+	queue.append([text, answerer, l[2], beat_ + ("_" + fill if "%s" in l[0] else "")])
 	return true
 
 
@@ -127,10 +128,21 @@ func _process(dt: float) -> void:
 		shown = 0.0
 		bar.visible = true
 		var talk: float = 2.2 + e[0].length() * 0.065
+		var path := "res://assets/narrator/%s.ogg" % (e[3] if e.size() > 3 else "")
+		var rec: AudioStream = load(path) if e.size() > 3 and ResourceLoader.exists(path) else null
+		if rec:
+			talk = rec.get_length() + 0.5                          # the recording sets the pace
 		busy_until = clock + talk
 		if speak:
-			DisplayServer.tts_stop()
-			DisplayServer.tts_speak(e[0], voice_id, 80, 0.62, 0.88)
+			if rec:
+				if player == null:
+					player = AudioStreamPlayer.new(); player.bus = "Voice"; add_child(player)
+				player.stream = rec
+				player.play()
+				recorded += 1
+			elif voice_id != "":
+				DisplayServer.tts_stop()
+				DisplayServer.tts_speak(e[0], voice_id, 80, 0.62, 0.88)
 		if e[1] != null and is_instance_valid(e[1]) and e[2] != "" and not e[1].fainted:   # and they answer back
 			var who = e[1]
 			var reply: String = e[2]

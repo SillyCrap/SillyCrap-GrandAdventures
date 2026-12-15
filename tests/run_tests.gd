@@ -99,6 +99,8 @@ func _run() -> void:
 		"test_hitting_townsfolk_gets_a_reaction",
 		"test_touch_controls_on_a_phone",
 		"test_the_menu_works_with_a_controller",
+		"test_a_view_goes_to_its_players_device_and_back",
+		"test_player_five_pops_up_in_the_middle_and_can_be_squeezed",
 	]
 	for t in tests:
 		current = t
@@ -737,6 +739,14 @@ func test_the_narrator_sets_the_scene_and_larry_answers() -> void:
 			break
 	check(n.bar.visible or answered, "the words go up")
 	check(answered, "and Larry answers back")
+	check(n.recorded > 0 and n.player.stream != null, "in the recorded narrator's voice")
+	var missing := []
+	for k in n.LINES:
+		var keys: Array = [k] if not "%s" in n.LINES[k][0] else ["%s_Stiffles" % k, "%s_Carl" % k]
+		for kk in keys:
+			if not ResourceLoader.exists("res://assets/narrator/%s.ogg" % kk):
+				missing.append(kk)
+	check(missing.is_empty(), "every line is recorded (missing: %s)" % [missing])
 
 
 func test_the_narrator_notices_where_they_get_to() -> void:
@@ -1023,6 +1033,7 @@ func test_giant_mode_grows_and_stomps() -> void:
 func test_townsfolk_grab_power_ups_and_start_fights() -> void:
 	var f = main.folk
 	var rusty = f.by_name["Rusty"]
+	var cut_ins0: int = main.cut_ins
 	var pu = main.powerups[1]
 	pu.kind = "gloves"
 	pu.global_position = rusty.global_position + Vector3(2.0, 0, 0)
@@ -1041,7 +1052,7 @@ func test_townsfolk_grab_power_ups_and_start_fights() -> void:
 	check(who != null, "someone in town spots the power-up and grabs it")
 	if who == null:
 		return
-	check(main.cut_ins == 0, "with no cut-in: it doesn't interrupt anyone")
+	check(main.cut_ins == cut_ins0, "with no cut-in: it doesn't interrupt anyone")
 	var victim = f.by_name["Belton"] if who.char_name != "Belton" else f.by_name["Walter"]
 	victim.global_position = who.global_position + Vector3(1.5, 0.3, 0)
 	who.extra["foe"] = victim; who.extra["foe_until"] = who.clock + 10.0
@@ -1338,3 +1349,55 @@ func test_the_menu_works_with_a_controller() -> void:
 	main._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	check(main.pause.is_open(), "Android's Back button pauses (it doesn't quit)")
 	main.pause.close()
+
+
+func test_a_view_goes_to_its_players_device_and_back() -> void:
+	var c = main.cast
+	c.test_sink = []
+	var p2 = main.player(2)
+	p2.device = 1                                          # (their controller is the bridge's player 2)
+	check(c.start(p2), "player 2 sends their view to their device")
+	check(not p2.view.visible, "it leaves the big screen")
+	var p1 = main.player(1)
+	await process_frame
+	await frames(30)
+	check(p1.view.size.x > main.screens.size.x * 0.9, "and player 1 gets the whole big screen (%.0f)" % p1.view.size.x)
+	var first: PackedByteArray = c.test_sink[0]
+	check(first[4] == 1 and first[5] == 2 and first[6] == 1, "the bridge is told: player 2, on")
+	var jpegs := 0
+	for m in c.test_sink:
+		if m[4] == 2 and m[5] == 2 and m[6] == 0xFF and m[7] == 0xD8:
+			jpegs += 1
+	check(jpegs > 3, "and gets player 2's picture as JPEG frames (%d)" % jpegs)
+	main.pause.open(2)
+	main.pause._show("main")
+	await process_frame
+	check(main.pause.pages.main.find_child("CastButton", true, false).text.begins_with("Bring P2"), "player 2's menu offers to bring it back")
+	main.pause.close()
+	c.stop(p2)
+	var last: PackedByteArray = c.test_sink[c.test_sink.size() - 1]
+	check(last[4] == 1 and last[5] == 2 and last[6] == 0, "the bridge is told: player 2, off")
+	await frames(30)
+	check(p2.view.visible and p2.view.size.x < main.screens.size.x * 0.6, "back in the split screen")
+	c.test_sink = null
+
+
+func test_player_five_pops_up_in_the_middle_and_can_be_squeezed() -> void:
+	for k in 3:
+		main.join(main.players.size() + 1, 110 + k)
+	await frames(60)
+	check(main.player(5) != null and main.player(5).view.material == main.blob_mat, "player 5 is the bubble in the middle")
+	var p1 = main.player(1)
+	check(p1.cam.frame_offset.x > 0.2 and p1.cam.frame_offset.y < -0.1, "player 1's camera leans away from the middle (%s)" % p1.cam.frame_offset)
+	var b: Basis = p1.cam.cam.global_transform.basis
+	var toward: Vector3 = (b.x + Vector3(b.z.x, 0, b.z.z).normalized()).normalized()   # right and down the screen: the middle
+	var most := 0.0
+	var other := 0.0
+	s.forced = {"move": Vector3(toward.x, 0, toward.z)}
+	for i in 40:
+		await physics_frame
+		most = maxf(most, main.blob_push.x)
+		other = maxf(other, main.blob_push.w)
+	s.forced = {}
+	check(most > 0.12, "heading for the middle squeezes the bubble on player 1's side (%.2f)" % most)
+	check(other < 0.05, "and only on that side")

@@ -15,11 +15,16 @@ const LAYOUT_TIME := 0.45
 const BLOB_SHADER := """
 shader_type canvas_item;
 uniform vec4 rim_color : source_color = vec4(1.0, 0.82, 0.2, 1.0);
+uniform vec4 push = vec4(0.0);      // how far each corner player has squeezed it: top-left, top-right, bottom-left, bottom-right
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
 	float a = atan(p.y, p.x);
 	float r = length(p);
+	vec2 n = p / max(r, 0.001);
+	vec4 w = vec4(max(0.0, -n.x) * max(0.0, -n.y), max(0.0, n.x) * max(0.0, -n.y),
+		max(0.0, -n.x) * max(0.0, n.y), max(0.0, n.x) * max(0.0, n.y)) * 2.0;
 	float edge = 0.86 + 0.06 * sin(a * 3.0 + TIME * 1.7) + 0.04 * sin(a * 5.0 - TIME * 2.3) + 0.025 * sin(a * 8.0 + TIME * 3.1);
+	edge -= dot(w, push);               // squeezed in where someone's pushing towards the middle
 	vec4 c = texture(TEXTURE, UV);
 	float inside = 1.0 - smoothstep(edge - 0.015, edge, r);
 	float rim = smoothstep(edge - 0.07, edge - 0.02, r) * inside;
@@ -75,6 +80,7 @@ const GOLD_SPOTS := [Vector3(-12, 0, 6), Vector3(12, 0, -1), Vector3(-4, 0, -9),
 	Vector3(15, 0, 9), Vector3(-6, 2.4, -34), Vector3(6, 2.4, -40), Vector3(0, 8.4, -55), Vector3(-9, 8.4, -64)]
 var pause: PauseMenu
 var touch: TouchControls
+var cast: Cast                     # a player's view on their own phone / Steam Deck (SillyPad second screen)
 var force_touch := false           # (tests: show the touch controls without a touchscreen)
 var loaded := false
 var powerups: Array = []
@@ -131,6 +137,8 @@ func _ready() -> void:
 	add_child(pause)
 	touch = TouchControls.new().setup(self)                         # phones and tablets with no controller
 	add_child(touch)
+	cast = Cast.new().setup(self)
+	add_child(cast)
 	loaded = SaveGame.load_into(self)                               # pick up where you left off
 	_set_frozen(true)
 
@@ -278,6 +286,8 @@ func leave(pl: Player) -> void:
 
 
 func _gone(pl: Player) -> void:
+	if cast:
+		cast.stop(pl, true)
 	players.erase(pl)
 	if pl.device >= 0 and pl.device < 100:
 		Game.bind_pad(pl.slot, -1)
@@ -358,12 +368,12 @@ func _process(dt: float) -> void:
 				if pl.leaving:
 					continue
 				if Input.is_action_just_pressed("p%d_start" % pl.slot):
-					pause.open()                                       # Start: pause
+					pause.open(pl.slot)                                # Start: pause (that player's menu)
 					break
 				if Input.is_action_just_released("p%d_leave" % pl.slot) and pl.hold > 0.0 and pl.hold < 0.3:
 					pl.hold = 0.0
 					pl.note.text = ""
-					pause.open()                                       # a quick tap of Esc / Back: pause (hold it to leave)
+					pause.open(pl.slot)                                # a quick tap of Esc / Back: pause (hold it to leave)
 					break
 				if Input.is_action_pressed("p%d_leave" % pl.slot):
 					pl.hold += dt
@@ -378,6 +388,7 @@ func _process(dt: float) -> void:
 			if Input.is_action_just_pressed("p1_jump") or Input.is_action_just_pressed("p1_start"):
 				get_tree().reload_current_scene()
 	_speed_lines(dt)
+	_blob(dt)
 	if snow:
 		var c: Node3D = players[0].cam if not players.is_empty() else title_cam
 		snow.global_position = c.global_position + Vector3(0, 12, 0)
@@ -531,9 +542,12 @@ static func layout_rects(slots: Array, screen: Vector2) -> Dictionary:
 
 
 func _layout(instant: bool) -> void:
-	var slots := players.map(func(pl): return pl.slot)
+	var on_big := players.filter(func(pl): return cast == null or not cast.is_cast(pl.slot))
+	if on_big.is_empty():
+		on_big = players                                           # (everyone's on their own device: keep the big one going)
+	var slots := on_big.map(func(pl): return pl.slot)
 	var rects := layout_rects(slots, screens.size if screens.size.x > 10 else Vector2(1280, 720))
-	for pl in players:
+	for pl in on_big:
 		var r: Rect2 = rects[pl.slot]
 		if pl.slot == 5:
 			pl.view.material = blob_mat if slots.size() > 1 else null
@@ -762,6 +776,40 @@ func impact(at: Vector3, reach := 10.0) -> void:
 		tw.tween_callback(func():
 			if is_instance_valid(pl.impact):
 				pl.impact.visible = false)
+
+
+## Player 5's bubble in the middle: the corner players' cameras lean outwards (so their pets aren't under it),
+## and whoever heads towards the middle of the screen squeezes the bubble back on their side.
+var blob_push := Vector4.ZERO
+func _blob(dt: float) -> void:
+	var five = player(5)
+	var on_big := players.filter(func(pl): return cast == null or not cast.is_cast(pl.slot))
+	var active: bool = five != null and on_big.has(five) and on_big.size() > 1
+	var target := Vector4.ZERO
+	var mid := screens.size * 0.5
+	for pl in players:
+		if pl.slot == 5 or pl.cam == null:
+			continue
+		var off := Vector2.ZERO
+		if active and on_big.has(pl):
+			var c: Vector2 = pl.view.position + pl.view.size * 0.5 - mid       # which way the middle is from this view
+			var sx := signf(c.x) if absf(c.x) > 8.0 else 0.0
+			var sy := signf(c.y) if absf(c.y) > 8.0 else 0.0
+			off = Vector2(-sx * 0.55, sy * 0.32)                                 # lean the camera away from the middle
+			# moving towards the middle (on this view's screen) squeezes the bubble on this side
+			var b: Basis = pl.cam.cam.global_transform.basis
+			var v: Vector3 = pl.pet.velocity
+			var right := v.dot(b.x); var down := v.dot(Vector3(b.z.x, 0, b.z.z).normalized())
+			var toward := (right * -sx + down * -sy) / maxf(pl.pet.speed, 1.0)
+			var q := (0 if sy <= 0 else 2) + (0 if sx <= 0 else 1)
+			if sx == 0.0 and sy == 0.0:
+				continue
+			target[q] = maxf(target[q], clampf(toward, 0.0, 1.0) * 0.42)
+		pl.cam.frame_offset = pl.cam.frame_offset.lerp(off, minf(1.0, dt * 3.0))
+	for i in 4:
+		var k := 5.0 if target[i] > blob_push[i] else 1.2                         # squeeze quickly, ease back slowly
+		blob_push[i] = lerpf(blob_push[i], target[i], minf(1.0, dt * k))
+	blob_mat.set_shader_parameter("push", blob_push)
 
 
 func _speed_lines(dt: float) -> void:

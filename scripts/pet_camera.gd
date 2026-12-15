@@ -15,6 +15,7 @@ var idle_look := 0.0
 var shake_t := 0.0
 var arm: SpringArm3D
 var cam: Camera3D
+var frame_offset := Vector2.ZERO        # leaning the view off-centre (player 5's bubble covers the middle)
 
 
 func setup(t: Pet, player_prefix: String) -> PetCamera:
@@ -180,8 +181,8 @@ func _apply() -> void:
 	arm.spring_length = distance                 # the arm holds the camera back along +Z (closer if rock's in the way)
 	if shake_t > 0.0:
 		shake_t = maxf(0.0, shake_t - get_process_delta_time())
-		cam.h_offset = randf_range(-0.25, 0.25) * shake_t
-		cam.v_offset = randf_range(-0.25, 0.25) * shake_t
+		cam.h_offset = frame_offset.x + randf_range(-0.25, 0.25) * shake_t
+		cam.v_offset = frame_offset.y + randf_range(-0.25, 0.25) * shake_t
 	else:
-		cam.h_offset = 0.0
-		cam.v_offset = 0.0
+		cam.h_offset = frame_offset.x
+		cam.v_offset = frame_offset.y
