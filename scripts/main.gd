@@ -65,6 +65,9 @@ var banter: BanterDirector
 var narrator: Narrator
 var starting := false
 var folk: Folk
+var powerups: Array = []
+const POWER_SPOTS := [Vector3(-7, 0, 1), Vector3(7, 0, 5), Vector3(2, 0, -9), Vector3(-11, 0, 11), Vector3(11.5, 0, -4),
+	Vector3(0, 2.4, -20), Vector3(4, 8.4, -60), Vector3(-3, 8.4, -100)]
 
 
 func _ready() -> void:
@@ -91,6 +94,10 @@ func _ready() -> void:
 		p.event.connect(narrator.on_event.bind(p))
 	folk = Folk.new().setup(self)                                    # everybody else on the mountain
 	add_child(folk)
+	for at in POWER_SPOTS:                                          # power-ups lying about
+		var pu := PowerUp.new().build(at, self)
+		add_child(pu)
+		powerups.append(pu)
 	level.flock.targets.append_array([stiffles, larry])             # a bird to the head, now and then
 	level.summit.reached.connect(_check_summit)
 	Game.honey_changed.connect(func(c, t): honey_label.text = "Honey  %d / %d" % [c, t])
@@ -633,6 +640,70 @@ func feel(at: Vector3, amount: float, reach := 7.0) -> void:
 			Input.start_joy_vibration(pl.device, minf(k * 0.15, 0.15), 0.0, 0.06)   # light motor only, a tick
 		if amount > 0.9 and k > 0.5:
 			pl.cam.shake(0.05)
+
+
+## Someone grabbed a power-up: a player gets the anime cut-in. (Townsfolk don't: no interruptions,
+## you just notice them getting up to something.)
+var cut_ins := 0
+func powered_up(who: Node3D, kind: String) -> void:
+	for pl in players:
+		if pl.pet == who:
+			_cut_in(pl, who.char_name, kind)
+			return
+
+
+const CUT_IN_SHADER := """
+shader_type canvas_item;
+uniform vec4 band : source_color;
+uniform float t = 0.0;
+void fragment() {
+	vec2 p = UV - vec2(0.5);
+	float ang = atan(p.y, p.x);
+	float lines = step(0.82, fract(sin(floor(ang * 60.0) * 91.7) * 4375.85 + t * 3.0)) * smoothstep(0.12, 0.6, length(p));
+	float d = (UV.y - 0.5) + (UV.x - 0.5) * 0.35;                   // a slanted band across the middle
+	float in_band = step(abs(d), 0.17);
+	vec3 col = mix(vec3(1.0), band.rgb, in_band);
+	float a = max(lines * 0.85, in_band * 0.92);
+	COLOR = vec4(col, a);
+}
+"""
+
+
+## The anime cut-in: speed lines, a slash of colour, the name and the power, SLAM.
+func _cut_in(pl: Player, who: String, kind: String) -> void:
+	cut_ins += 1
+	var box := Control.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var bg := ColorRect.new()
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var sm := ShaderMaterial.new(); var sh := Shader.new(); sh.code = CUT_IN_SHADER; sm.shader = sh
+	sm.set_shader_parameter("band", Powers.COLOR[kind])
+	bg.material = sm
+	box.add_child(bg)
+	var title := _label("%s\n%s" % [who.to_upper(), Powers.TITLE[kind]], 54, Color(1, 1, 1))
+	title.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	title.grow_vertical = Control.GROW_DIRECTION_BOTH
+	title.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.08))
+	title.add_theme_constant_override("outline_size", 14)
+	title.rotation = -0.12
+	box.add_child(title)
+	pl.view.add_child(box)
+	box.modulate.a = 0.0
+	title.scale = Vector2(2.4, 2.4)
+	title.pivot_offset = title.size * 0.5
+	var tw := create_tween()
+	tw.tween_property(box, "modulate:a", 1.0, 0.08)
+	tw.parallel().tween_property(title, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_method(func(v): sm.set_shader_parameter("t", v), 0.0, 6.0, 1.3)
+	tw.tween_interval(0.9)
+	tw.tween_property(box, "modulate:a", 0.0, 0.25)
+	tw.tween_callback(box.queue_free)
+	pl.cam.shake(0.25)
+	Sfx.play("boom", pl.pet.global_position, -6.0, 1.3, 0.4)
 
 
 ## Something happening among the folk worth a word on screen.

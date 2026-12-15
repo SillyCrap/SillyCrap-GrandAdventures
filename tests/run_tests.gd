@@ -82,12 +82,22 @@ func _run() -> void:
 		"test_ralph_flips_you_off_and_laughs",
 		"test_groups_walk_their_paths_and_the_kids_play_tag",
 		"test_you_can_see_the_wind",
+		"test_a_power_up_gives_the_anime_cut_in",
+		"test_boxing_gloves_send_them_flying",
+		"test_a_honey_rush_makes_the_controls_drift",
+		"test_giant_mode_grows_and_stomps",
+		"test_townsfolk_grab_power_ups_and_start_fights",
 	]
 	for t in tests:
 		await _fresh()
 		if not t in FOLK_TESTS:                            # (the townsfolk step aside for the physics tests)
 			for n in main.folk.all:
 				n.set_played(true)
+		if not t in POWER_TESTS:                           # (and the power-ups are put away)
+			for pu in main.powerups:
+				pu.visible = false
+				pu.gone_until = INF
+				pu.set_deferred("monitoring", false)
 		var before := failures
 		await call(t)
 		if failures == before:
@@ -99,11 +109,12 @@ func _run() -> void:
 	quit(1 if failures > 0 else 0)
 
 
+const POWER_TESTS := ["test_a_power_up_gives_the_anime_cut_in", "test_townsfolk_grab_power_ups_and_start_fights"]
 const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_carl_only_has_eyes_for_stiffles_and_larry",
 	"test_cheeks_sends_the_chicks_and_belton_punches_them", "test_alfs_guitar_stops_everyone_to_listen",
 	"test_big_animals_thud_and_you_feel_it", "test_the_rat_kids_skip_and_the_rats_work", "test_the_ram_s_chime_rings_in_the_wind",
 	"test_playing_carl_moves_the_wandering_carl_aside", "test_ralph_flips_you_off_and_laughs",
-	"test_groups_walk_their_paths_and_the_kids_play_tag"]
+	"test_groups_walk_their_paths_and_the_kids_play_tag", "test_townsfolk_grab_power_ups_and_start_fights"]
 
 
 func check(cond: bool, what: String) -> void:
@@ -933,3 +944,92 @@ func test_you_can_see_the_wind() -> void:
 	await frames(30)
 	check((fx.billows.mesh.material as StandardMaterial3D).albedo_color.a < 0.05, "and it all calms down when the gust passes")
 	w.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+# ------------------------------------------------------------------ power-ups
+func test_a_power_up_gives_the_anime_cut_in() -> void:
+	check(main.powerups.size() >= 5, "power-ups lie about (%d)" % main.powerups.size())
+	var pu = main.powerups[0]
+	pu.kind = "gloves"
+	put(s, pu.global_position + Vector3(0, 0.3, 0))
+	await frames(20)
+	check(s.power == "gloves" and not pu.visible, "Stiffles grabs it")
+	check(main.cut_ins > 0, "with the anime cut-in")
+	await frames(60 * 15)
+	check(s.power == "", "it wears off")
+
+
+func test_boxing_gloves_send_them_flying() -> void:
+	var Pw = load("res://scripts/powers.gd")
+	put(s, Vector3(0, 0.1, 4), NORTH); put(l, Vector3(0, 0.1, 3.0)); await frames(20)
+	Pw.grant(s, "gloves", main)
+	var knocked := [false]
+	l.rig.ragdoll_started.connect(func(): knocked[0] = true)
+	s.forced = {"action": true}
+	await frames(30)
+	check(knocked[0], "POW: Larry goes flying")
+	check(s.butt <= 0.0, "a punch, not a head-butt")
+
+
+func test_a_honey_rush_makes_the_controls_drift() -> void:
+	var Pw = load("res://scripts/powers.gd")
+	park(l)
+	put(s, Vector3(0, 0.1, 6), NORTH); await frames(10)
+	var base: float = s.speed
+	Pw.grant(s, "honey", main)
+	check(s.speed > base, "faster on honey")
+	var start: Vector3 = s.global_position
+	await walk(s, Vector3(1, 0, 0), 90)
+	var went: Vector3 = s.global_position - start
+	check(absf(went.z) > 0.6, "the stick drifts: it wanders off line (%.1f m)" % went.z)
+	await frames(60 * 12)
+	check(s.power == "" and absf(s.speed - base) < 0.01, "and comes down after")
+
+
+func test_giant_mode_grows_and_stomps() -> void:
+	var Pw = load("res://scripts/powers.gd")
+	park(l)
+	put(s, Vector3(0, 0.1, 6), NORTH); await frames(10)
+	Pw.grant(s, "giant", main)
+	await frames(60)
+	check(s.model_root.scale.y > 1.5, "HUGE (%.2f)" % s.model_root.scale.y)
+	var sfx = root.get_node("/root/Sfx")
+	sfx.played.clear()
+	var felt0: int = main.felt
+	await walk(s, Vector3(1, 0, 0), 60)
+	check("thud" in sfx.played, "every step thuds")
+	check(main.felt > felt0, "and you feel it")
+
+
+func test_townsfolk_grab_power_ups_and_start_fights() -> void:
+	var f = main.folk
+	var rusty = f.by_name["Rusty"]
+	var pu = main.powerups[1]
+	pu.kind = "gloves"
+	pu.global_position = rusty.global_position + Vector3(2.0, 0, 0)
+	pu.base_y = pu.global_position.y
+	f.seek_t = 0.0
+	for i in 60 * 8:
+		await physics_frame
+		if rusty.power != "" or not pu.visible:
+			break
+	var who = rusty if rusty.power != "" else null
+	for n in f.all:
+		if n.power == "gloves":
+			who = n
+	check(who != null, "someone in town spots the power-up and grabs it")
+	if who == null:
+		return
+	check(main.cut_ins == 0, "with no cut-in: it doesn't interrupt anyone")
+	var victim = f.by_name["Belton"] if who.char_name != "Belton" else f.by_name["Walter"]
+	victim.global_position = who.global_position + Vector3(1.5, 0.3, 0)
+	who.extra["foe"] = victim; who.extra["foe_until"] = who.clock + 10.0
+	var flung := false
+	for i in 60 * 6:
+		await physics_frame
+		if victim.state == "flung":
+			flung = true
+			break
+	check(flung, "%s starts a fight: %s goes flying" % [who.char_name, victim.char_name])
+	await frames(60)
+	check(victim.char_name != "Belton" or victim.extra.has("grudge"), "and Belton fights back")

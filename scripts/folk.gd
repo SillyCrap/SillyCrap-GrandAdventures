@@ -136,6 +136,30 @@ func _ready() -> void:
 	_cave(by_name["The Bear"].home + Vector3(0, 0, -2.5))
 
 
+var seek_t := 0.0
+## Now and then someone spots a power-up lying about and goes for it.
+func _process(dt: float) -> void:
+	seek_t -= dt
+	if seek_t > 0.0:
+		return
+	seek_t = 1.0
+	for pu in get_tree().get_nodes_in_group("powerup"):
+		if not pu.visible or randf() > 0.35:
+			continue
+		var best: Npc = null; var bd := 9.0
+		for n in all:
+			if n.hidden_for_player or n.power != "" or n.extra.has("seek") or n.role in ["bear", "queenbee", "chick"] \
+					or n.state in ["play", "listen", "harass", "flung"] or n.listening_to != null:
+				continue
+			var d: float = n.global_position.distance_to(pu.global_position)
+			if d < bd:
+				bd = d; best = n
+		if best:
+			best.extra["seek"] = pu
+			best.extra["seek_until"] = best.clock + 7.0
+			best.say(pick(["Ooh, shiny!", "Mine!", "Is that... for me?", "Dibs!"]))
+
+
 func _add(def: Dictionary) -> Npc:
 	var n := Npc.new().setup(def, self)
 	add_child(n)

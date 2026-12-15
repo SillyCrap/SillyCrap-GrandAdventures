@@ -88,6 +88,11 @@ var prev_speed := 0.0
 var lean := 0.0
 var tilt := 0.0
 var was_recovering := false
+# power-ups (see Powers)
+var power := ""
+var power_until := 0.0
+var power_t := 0.0
+var power_scale := 1.0
 
 var model_root: Node3D
 var model: Node3D
@@ -308,6 +313,7 @@ func _ground_ahead(dir: Vector3) -> bool:
 # ------------------------------------------------------------------ physics
 
 func _physics_process(dt: float) -> void:
+	Powers.tick(self, dt)
 	if frozen:
 		velocity = Vector3.ZERO
 		_animate(dt)
@@ -321,7 +327,7 @@ func _physics_process(dt: float) -> void:
 		_follow_ragdoll()
 		_animate(dt)
 		return
-	var inp := _read_input()
+	var inp := Powers.steer(self, _read_input(), dt)
 	var mv: Vector3 = inp.move
 	mv.y = 0.0
 	if mv.length() > 1.0:
@@ -765,7 +771,8 @@ func _animate(dt: float) -> void:
 	if rig and rig.ragdolling:
 		squash = 0.0                                            # physics bodies can't be squashed
 	var s := clampf(squash, -0.3, 0.55)
-	model_root.scale = Vector3(1.0 + s * 0.5, 1.0 - s, 1.0 + s * 0.5)
+	var big: float = lerpf(model_root.scale.y / maxf(1.0 - s, 0.1), power_scale, minf(1.0, 5.0 * dt)) if not (rig and rig.ragdolling) else 1.0
+	model_root.scale = Vector3(1.0 + s * 0.5, 1.0 - s, 1.0 + s * 0.5) * big
 	if anim == null:
 		return
 	var want := "idle"

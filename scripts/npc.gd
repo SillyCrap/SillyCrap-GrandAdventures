@@ -41,6 +41,9 @@ var path: Array = []                # a loop of spots they walk round (with thei
 var path_i := 0
 var ahead: Npc = null               # walking single file behind this one
 var extra := {}
+var power := ""
+var power_until := 0.0
+var power_t := 0.0
 var col: CollisionShape3D                     # role odds and ends
 
 
@@ -118,10 +121,12 @@ func _physics_process(dt: float) -> void:
 		state = "listen"
 		var d := listening_to.global_position - global_position
 		facing = lerp_angle(facing, atan2(d.x, d.z), minf(1.0, dt * 4.0))
+	elif power != "" or extra.has("grudge"):
+		want = _powered(dt)
 	else:
 		if state == "listen":
 			state = "idle"
-		want = _think(dt)
+		want = _seek_power() if extra.has("seek") else _think(dt)
 	# move
 	var g := 0.0 if gait == "hover" else 18.0
 	if state != "flung":
@@ -479,13 +484,111 @@ func _peck(mark: Node3D, dir: Vector3) -> void:
 		folk.pecked(mark)
 
 
-## Sent flying (by Belton's fist).
-func fling(v: Vector3) -> void:
+## Sent flying (by Belton's fist, a punch, a giant's foot...).
+func fling(v: Vector3, line_ := "") -> void:
 	velocity = v
 	state = "flung"
 	state_until = clock + 0.6
-	Sfx.play_stream(Synth.peep(), global_position, 0.0, 1.6)
-	say(Folk.pick(Folk.CHICK_FLUNG))
+	if role == "chick":
+		Sfx.play_stream(Synth.peep(), global_position, 0.0, 1.6)
+	say(line_ if line_ != "" and role != "chick" else Folk.pick(Folk.CHICK_FLUNG) if role == "chick" else "")
+
+
+## Somebody hit us. Most of the town won't stand for it: they go after them for a bit (a fight!).
+func hold_grudge(by: Node3D) -> void:
+	if role in ["chick", "queenbee", "bear", "ram"] or by == self:
+		return
+	if role == "belton" or randf() < 0.6:
+		extra["grudge"] = by
+		extra["grudge_until"] = clock + (8.0 if role == "belton" else 5.0)
+		get_tree().create_timer(0.7).timeout.connect(func(): if is_instance_valid(self): say(Powers._pick(Powers.FIGHT_BACK)))
+
+
+## Off to grab a power-up they've spotted.
+func _seek_power() -> Vector3:
+	var pu: Node3D = extra.get("seek")
+	if pu == null or not is_instance_valid(pu) or not pu.visible or clock > extra.get("seek_until", 0.0):
+		extra.erase("seek")
+		return Vector3.ZERO
+	var to := pu.global_position - global_position; to.y = 0
+	state = "walk"
+	if to.length() < 0.6 and folk and pu.has_method("take"):
+		pu.take(self)
+		extra.erase("seek")
+		return Vector3.ZERO
+	return to.normalized() * speed * 1.8
+
+
+## Up to no good with a power-up (or settling a score).
+func _powered(dt: float) -> Vector3:
+	power_t += dt
+	if power != "" and power_t > power_until:
+		Powers.end(self)
+		say(Folk.pick(["Whoa... what happened?", "I need a lie down.", "...was that me?"]))
+		model.scale = Vector3.ONE * height
+		return Vector3.ZERO
+	var grudge: Node3D = extra.get("grudge")
+	if grudge and (not is_instance_valid(grudge) or clock > extra.get("grudge_until", 0.0)):
+		extra.erase("grudge"); grudge = null
+	match power:
+		"honey":                                                       # zooming about, bumping into everyone
+			if clock > extra.get("zig", 0.0):
+				extra["zig"] = clock + randf_range(0.4, 0.9)
+				extra["zig_dir"] = Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized()
+				if randf() < 0.25:
+					say(Powers._pick(Powers.HONEY_LINES))
+			for o in Powers._everyone(self):
+				var d: Vector3 = o.global_position - global_position; d.y = 0
+				if d.length() < 1.0 and clock > extra.get("bump", 0.0):
+					extra["bump"] = clock + 0.8
+					if o is Npc:
+						o.fling(d.normalized() * 4.0 + Vector3.UP * 3.0, Powers._pick(Powers.FLUNG_LINES))
+						o.hold_grudge(self)
+					elif "velocity" in o:
+						o.velocity += d.normalized() * 4.0 + Vector3.UP * 2.0
+						o.squash = 0.2
+					Sfx.play("squish", global_position, -6.0, 1.2)
+			spin += dt * 6.0
+			var home_pull := (home - global_position) * 0.05; home_pull.y = 0
+			return (extra.get("zig_dir", Vector3.FORWARD) * speed * 2.6 + home_pull)
+		"giant":
+			model.scale = model.scale.lerp(Vector3.ONE * height * Powers.GIANT, minf(1.0, dt * 4.0))
+			var p := _nearest_pet(16.0)
+			if clock > extra.get("stomp", 0.0) and Vector2(velocity.x, velocity.z).length() > 0.5:
+				extra["stomp"] = clock + 0.5
+				Powers.stomp(self)
+			if p:
+				var to := p.global_position - global_position; to.y = 0
+				return to.normalized() * speed * 0.9 if to.length() > 1.2 else Vector3.ZERO
+			return _wander(0.8)
+	# gloves, or a grudge: go after somebody and land some punches
+	var foe: Node3D = grudge
+	if foe == null:
+		foe = extra.get("foe")
+		if foe == null or not is_instance_valid(foe) or clock > extra.get("foe_until", 0.0):
+			var all_ := Powers._everyone(self)
+			all_ = all_.filter(func(o): return o.global_position.distance_to(global_position) < 12.0)
+			foe = all_[randi() % all_.size()] if not all_.is_empty() else null
+			extra["foe"] = foe
+			extra["foe_until"] = clock + 6.0
+			if foe:
+				say(Powers._pick(Powers.PUNCH_LINES))
+	if foe == null:
+		return _wander(1.2)
+	state = "fight"
+	var to2 := foe.global_position - global_position; to2.y = 0
+	if to2.length() < 1.3:
+		facing = atan2(to2.x, to2.z)
+		if clock > extra.get("next_punch", 0.0):
+			extra["next_punch"] = clock + (0.9 if power == "gloves" else 1.4)
+			if power == "gloves":
+				Powers.punch(self, to2.normalized())
+			else:                                                     # no gloves: a shove
+				Powers.knock(foe, to2.normalized(), 0.45, self)
+				Sfx.play("punch", foe.global_position, -6.0, 1.2)
+			squash = -0.2
+		return Vector3.ZERO
+	return to2.normalized() * speed * 2.0
 
 
 # ---------------------------------------------------------------- the rats: grown-ups work, kids play
@@ -664,8 +767,10 @@ func _animate(dt: float) -> void:
 		bob = absf(sin(clock * 18.0)) * 0.04 * height
 		pitch = -0.15
 	model_root.rotation = Vector3(pitch, facing + yaw_wig, roll)
-	if state == "flung":
-		model_root.rotation.x += spin
+	if state == "flung" or power == "honey":
+		model_root.rotation.x += spin if state == "flung" else 0.0
+		if power == "honey":
+			model_root.rotation.y += spin
 	model_root.position.y = bob
 	var s := 1.0 + squash
 	model_root.scale = Vector3(1.0 / sqrt(maxf(s, 0.4)), s, 1.0 / sqrt(maxf(s, 0.4)))

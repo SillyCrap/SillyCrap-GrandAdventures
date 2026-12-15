@@ -190,7 +190,7 @@ func _clumps(dt: float, feet: Vector3, w: Vector3, gust: float) -> void:
 			var r2 := space.intersect_ray(ahead) if step.length() > 0.001 else {}
 			hit = not r2.is_empty() and r2.normal.y < 0.5
 		var dist := step.length()
-		c.r = minf(c.r + dist * 0.02, 0.3)                    # picking up snow as it goes
+		c.r = minf(c.r + dist * 0.02, 0.22)                    # picking up snow as it goes
 		n.scale = Vector3.ONE * c.r
 		var axis := Vector3.UP.cross(step.normalized()) if dist > 0.0001 else Vector3.RIGHT
 		n.global_position = pos
