@@ -932,13 +932,18 @@ func test_groups_walk_their_paths_and_the_kids_play_tag() -> void:
 	var kid = f.by_name["Bean"]
 	put(s, kid.global_position + Vector3(3, 0.3, 0))
 	kid.extra["next_play"] = 0.0
-	await frames(60 * 8)
+	var walked := 0.0
+	var last: Vector3 = walter.global_position
+	for i in 8:
+		await frames(60)
+		walked += walter.global_position.distance_to(last)
+		last = walter.global_position
 	var cheeks = f.by_name["Cheeks"]
 	var far := 0.0
 	for c in chicks:
 		far = maxf(far, c.global_position.distance_to(cheeks.global_position))
 	check(cheeks.victim != null or far < 2.6, "the chicks stay right by Cheeks (%.1f m)" % far)
-	check(walter.global_position.distance_to(w0) > 2.0, "Walter leads them round the plaza")
+	check(walked > 3.0, "Walter leads them round the terrace (%.1f m)" % walked)
 	check(p1.global_position.distance_to(walter.global_position) < 2.5, "with the penguins in a line behind (%.1f m)" % p1.global_position.distance_to(walter.global_position))
 	check(f.tagged > 0, "a rat kid runs up and tags Stiffles")
 	check(f.by_name["Gus"].path_i != 0, "the rats stroll the lanes")

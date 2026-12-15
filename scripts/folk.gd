@@ -13,25 +13,26 @@ var tagged := 0
 ## Loops round town that groups walk together.
 const PATHS := {
 	"plaza": [Vector3(-9, 0, 8), Vector3(-2, 0, 9.5), Vector3(9, 0, 8), Vector3(9.5, 0, 1), Vector3(9, 0, -5), Vector3(0, 0, -7), Vector3(-9, 0, -5), Vector3(-9.5, 0, 1)],
+	"terrace": [Vector3(-10, 2.4, -29), Vector3(-2, 2.4, -28.5), Vector3(5, 2.4, -30), Vector3(5, 2.4, -38), Vector3(-2, 2.4, -42), Vector3(-10, 2.4, -40)],
 	"lanes": [Vector3(-11, 0, -6), Vector3(-11.2, 0, 9), Vector3(-3, 0, 11), Vector3(3, 0, 11), Vector3(11.2, 0, 9), Vector3(11, 0, -6), Vector3(0, 0, -9)],
 }
 var heard_guitar := 0
 
 ## [name, role, model, height, where, extras]
 const CAST := [
-	{"name": "Carl", "role": "carl", "model": "carl", "height": 1.35, "at": Vector3(4, 0, 2), "voice": "carl", "pitch": 1.05, "speed": 1.6},
-	{"name": "Belton", "role": "belton", "model": "belton", "height": 1.55, "at": Vector3(-5, 0, -4), "voice": "belton", "pitch": 0.9, "speed": 1.5},
-	{"name": "Alf", "role": "alf", "model": "alf", "height": 1.45, "at": Vector3(6, 0, -3), "voice": "alf", "pitch": 1.15, "speed": 1.1},
-	{"name": "Casey", "role": "casey", "model": "casey", "height": 1.75, "at": Vector3(-8, 0, 5), "voice": "casey", "pitch": 0.95, "gait": "stagger", "roam": 6.0},
-	{"name": "Cheeks", "role": "cheeks", "model": "cheeks", "height": 1.05, "at": Vector3(-2, 0, -6), "voice": "chick", "pitch": 0.62, "gait": "waddle", "roam": 6.0, "speed": 1.3},
+	{"name": "Carl", "role": "carl", "model": "carl", "height": 1.35, "at": Vector3(-10.5, 0, 0.5), "voice": "carl", "pitch": 1.05, "speed": 1.6, "roam": 2.0},
+	{"name": "Belton", "role": "belton", "model": "belton", "height": 1.55, "at": Vector3(-3.5, 0, -11.0), "voice": "belton", "pitch": 0.9, "speed": 1.5, "roam": 2.5},
+	{"name": "Alf", "role": "alf", "model": "alf", "height": 1.45, "at": Vector3(-8.0, 2.4, -36.0), "voice": "alf", "pitch": 1.15, "speed": 1.1, "roam": 2.5},
+	{"name": "Casey", "role": "casey", "model": "casey", "height": 1.75, "at": Vector3(-10.0, 0, 9.0), "voice": "casey", "pitch": 0.95, "gait": "stagger", "roam": 3.5},
+	{"name": "Cheeks", "role": "cheeks", "model": "cheeks", "height": 1.05, "at": Vector3(9.0, 0, 3.0), "voice": "chick", "pitch": 0.62, "gait": "waddle", "roam": 3.5, "speed": 1.3},
 	{"name": "Gomez", "role": "gomez", "model": "gomez", "height": 1.25, "at": Vector3(-9.0, 0, -10.6), "voice": "gomez", "pitch": 1.0},
-	{"name": "Walter", "role": "walter", "model": "walter", "height": 0.85, "at": Vector3(8, 0, 9), "voice": "walter", "pitch": 1.0, "gait": "waddle", "roam": 4.0, "speed": 0.9},
-	{"name": "Granny Ram", "role": "ram", "model": "ram", "height": 1.15, "at": Vector3(4, 0, -9), "voice": "ram", "pitch": 0.85, "roam": 4.0, "speed": 0.7},
+	{"name": "Walter", "role": "walter", "model": "walter", "height": 0.85, "at": Vector3(-6.0, 2.4, -29.0), "voice": "walter", "pitch": 1.0, "gait": "waddle", "roam": 4.0, "speed": 0.9},
+	{"name": "Granny Ram", "role": "ram", "model": "ram", "height": 1.15, "at": Vector3(4.0, 2.4, -41.0), "voice": "ram", "pitch": 0.85, "roam": 4.0, "speed": 0.7},
 	{"name": "Rusty", "role": "rat", "model": "rat", "height": 0.95, "at": Vector3(10.5, 0, 6.5), "voice": "rat", "pitch": 0.95, "speed": 1.3},
-	{"name": "Pip", "role": "ratkid", "model": "ratkid", "height": 0.55, "at": Vector3(-4, 0, 9), "voice": "rat", "pitch": 1.4, "gait": "hop"},
-	{"name": "Squeak", "role": "ratkid", "model": "ratkid", "height": 0.52, "at": Vector3(-5.6, 0, 9), "voice": "rat", "pitch": 1.5},
-	{"name": "Nib", "role": "ratkid", "model": "ratkid", "height": 0.5, "at": Vector3(-2.4, 0, 9), "voice": "rat", "pitch": 1.45},
-	{"name": "Ralph", "role": "ralph", "model": "ralph", "height": 0.95, "at": Vector3(2, 0, -1), "voice": "ralph", "pitch": 1.0, "gait": "hop", "roam": 8.0, "speed": 1.5},
+	{"name": "Pip", "role": "ratkid", "model": "ratkid", "height": 0.55, "at": Vector3(4.0, 0, 9.5), "voice": "rat", "pitch": 1.4, "gait": "hop"},
+	{"name": "Squeak", "role": "ratkid", "model": "ratkid", "height": 0.52, "at": Vector3(2.4, 0, 9.5), "voice": "rat", "pitch": 1.5},
+	{"name": "Nib", "role": "ratkid", "model": "ratkid", "height": 0.5, "at": Vector3(5.6, 0, 9.5), "voice": "rat", "pitch": 1.45},
+	{"name": "Ralph", "role": "ralph", "model": "ralph", "height": 0.95, "at": Vector3(0.0, 0.8, -16.5), "voice": "ralph", "pitch": 1.0, "gait": "hop", "roam": 8.0, "speed": 1.5},
 	{"name": "Medusa", "role": "medusa", "model": "medusa", "height": 1.6, "at": Vector3(10.6, 2.4, -32), "voice": "medusa", "pitch": 1.0, "roam": 0.8, "speed": 0.5, "turn": 0.0},
 	{"name": "The Bear", "role": "bear", "model": "bear", "height": 3.0, "at": Vector3(4.5, 13.0, -182.0), "voice": "bear", "pitch": 0.8, "state": "sleep", "turn": 0.0},
 	{"name": "Queen Bee", "role": "queenbee", "model": "queenbee", "height": 0.38, "at": Vector3(-2.0, 13.0, -176.0), "voice": "queenbee", "pitch": 1.4, "gait": "hover", "roam": 1.5, "speed": 0.8},
@@ -51,6 +52,7 @@ const LINES := {
 	"ratkid": ["Cinderella, dressed in yella!", "You stepped on it!", "My turn, my turn!", "One... two... three... FOUR!", "Ha, you're out!"],
 	"ralph": ["Heh. Heh heh.", "*chuckles to himself*", "Oh, I'm hilarious.", "What? I didn't do nothin'."],
 	"penguin": ["*waddle waddle*", "Are we there yet, Walter?", "Follow the leader!", "My feet are cold."],
+	"keeper": ["Step right up!", "Best prices on the mountain!", "No cats! NO CATS."],
 	"walker": ["...so I says to him, I says...", "Lovely day for it.", "Did you hear about Ralph?", "Cheese prices, I tell ya."],
 	"medusa": ["Three gold and I'll change the sky, darling.", "Don't look me in the eyes, sweetie. Kidding. Mostly.", "Weather's my business. Business is gold.", "*hisssss*"],
 	"bear": ["Zzzz...", "*snoooore*", "Mmmf... honey..."],
@@ -132,7 +134,7 @@ func _ready() -> void:
 	by_name["Nib"].extra["job"] = "turn"; by_name["Nib"].extra["face"] = -PI * 0.5
 	# Walter leads a line of penguins round the plaza (the rest of his lot fly in the flock overhead)
 	var walter: Npc = by_name["Walter"]
-	walter.path = PATHS["plaza"]
+	walter.path = PATHS["terrace"]
 	var last := walter
 	for k in 3:
 		var pg := _add({"name": "Penguin %d" % (k + 1), "role": "penguin", "model": "walter", "height": 0.7 - k * 0.06,
@@ -144,10 +146,18 @@ func _ready() -> void:
 		var w := _add({"name": ["Gus", "Fern"][k], "role": "walker", "model": "rat", "height": [0.92, 0.86][k],
 			"at": PATHS["lanes"][k * 3], "voice": "rat", "pitch": [0.9, 1.05][k], "speed": 1.1})
 		w.path = PATHS["lanes"]; w.path_i = k * 3
+	# market stalls with their keepers, and the tavern Casey never leaves
+	_stall(Vector3(-11.2, 0, 5.0), PI * 0.5, "HONEY", Color(1.0, 0.72, 0.15))
+	_stall(Vector3(11.2, 0, -4.5), -PI * 0.5, "NOODLES", Color(0.85, 0.2, 0.2))
+	_add({"name": "Honey Fern", "role": "keeper", "model": "rat", "height": 0.86, "at": Vector3(-12.0, 0, 5.0), "voice": "rat",
+		"pitch": 1.15, "roam": 0.3, "face": PI * 0.5, "calls": "honey"})
+	_add({"name": "Noodles", "role": "keeper", "model": "rat", "height": 0.9, "at": Vector3(12.0, 0, -4.5), "voice": "rat",
+		"pitch": 0.95, "roam": 0.3, "face": -PI * 0.5, "calls": "noodles"})
+	_tavern(Vector3(-11.6, 0, 11.0))
 	# a gang of rat kids who run up and play tag with whoever's about
 	for k in 3:
 		var kid := _add({"name": ["Tiny", "Bean", "Dot"][k], "role": "ratkid", "model": "ratkid", "height": 0.48 + k * 0.03,
-			"at": Vector3(-1.5 + k * 1.5, 0, 3.5), "voice": "rat", "pitch": 1.35 + k * 0.08, "roam": 4.0, "speed": 1.6})
+			"at": Vector3(-7.5 + k * 1.5, 0, -6.0), "voice": "rat", "pitch": 1.35 + k * 0.08, "roam": 4.0, "speed": 1.6})
 		kid.extra["job"] = "play"
 	# Casey's beer bottle, on a rope
 	var booze := Booze.new().build(by_name["Casey"])
@@ -269,6 +279,45 @@ func music_at(at: Vector3) -> bool:
 func set_played(char_name: String, on: bool) -> void:
 	if by_name.has(char_name):
 		by_name[char_name].set_played(on)
+
+
+## A market stall: a counter, posts, a striped cloth awning and a sign.
+func _stall(at: Vector3, face: float, sign_text: String, col: Color) -> void:
+	var b := StaticBody3D.new(); b.position = at; b.rotation.y = face
+	var counter := MeshInstance3D.new(); var cm := BoxMesh.new(); cm.size = Vector3(2.2, 1.0, 0.7); cm.material = Mats.wood()
+	counter.mesh = cm; counter.position = Vector3(0, 0.5, 0); b.add_child(counter)
+	var cs := CollisionShape3D.new(); var sh := BoxShape3D.new(); sh.size = cm.size; cs.shape = sh; cs.position = counter.position
+	b.add_child(cs)
+	for x in [-1.05, 1.05]:
+		for z in [-0.3, -1.3]:
+			var post := MeshInstance3D.new(); var pm := CylinderMesh.new(); pm.top_radius = 0.05; pm.bottom_radius = 0.05; pm.height = 2.4
+			pm.material = Mats.dark_wood(); post.mesh = pm; post.position = Vector3(x, 1.2, z); b.add_child(post)
+	var awn := MeshInstance3D.new(); var am := BoxMesh.new(); am.size = Vector3(2.5, 0.06, 1.6)
+	var amat := StandardMaterial3D.new(); amat.albedo_color = col; am.material = amat
+	awn.mesh = am; awn.position = Vector3(0, 2.4, -0.75); awn.rotation.x = 0.18; b.add_child(awn)
+	var lab := Label3D.new(); lab.text = sign_text; lab.font_size = 56; lab.pixel_size = 0.006; lab.outline_size = 10
+	lab.modulate = Color(1, 0.95, 0.85); lab.position = Vector3(0, 2.7, 0.05); b.add_child(lab)
+	for k in 4:                                                    # wares on the counter
+		var ware := MeshInstance3D.new(); var wm := CylinderMesh.new(); wm.top_radius = 0.1; wm.bottom_radius = 0.12; wm.height = 0.2
+		var wmat := StandardMaterial3D.new(); wmat.albedo_color = col.lightened(0.2); wm.material = wmat
+		ware.mesh = wm; ware.position = Vector3(-0.75 + k * 0.5, 1.1, 0.05); b.add_child(ware)
+	add_child(b)
+
+
+## The tavern: a door sign, barrels and a bench outside (where Casey lives, more or less).
+func _tavern(at: Vector3) -> void:
+	var b := StaticBody3D.new(); b.position = at
+	var lab := Label3D.new(); lab.text = "TAVERN"; lab.font_size = 64; lab.pixel_size = 0.007; lab.outline_size = 12
+	lab.modulate = Color(1.0, 0.8, 0.4); lab.position = Vector3(1.4, 3.2, 0.0); lab.rotation.y = PI * 0.5; b.add_child(lab)
+	for k in 3:
+		var barrel := MeshInstance3D.new(); var bm := CylinderMesh.new(); bm.top_radius = 0.32; bm.bottom_radius = 0.36; bm.height = 0.8
+		bm.material = Mats.wood(); barrel.mesh = bm; barrel.position = Vector3(1.6 + (k % 2) * 0.1, 0.4, -1.6 - k * 0.75)
+		b.add_child(barrel)
+		var cs := CollisionShape3D.new(); var sh := CylinderShape3D.new(); sh.radius = 0.36; sh.height = 0.8
+		cs.shape = sh; cs.position = barrel.position; b.add_child(cs)
+	var lt := OmniLight3D.new(); lt.light_color = Color(1, 0.6, 0.3); lt.light_energy = 1.2; lt.omni_range = 5.0
+	lt.position = Vector3(1.8, 2.6, 0); b.add_child(lt)
+	add_child(b)
 
 
 func _crates(at: Vector3) -> void:

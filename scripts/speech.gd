@@ -13,6 +13,7 @@ var next_syl := 0.0
 var pitch := 1.6
 var text := ""
 var whole := false                  # play the voice once per line (a real animal call), not babble
+var streams: Array = []             # (whole) a few different calls to pick from, line to line
 var clock := 0.0                    # game time
 
 static var _tex: Texture2D
@@ -98,8 +99,9 @@ func say(what: String) -> void:
 	next_syl = now
 	if whole:
 		syllables = 0
-		if stream:
-			voice.stream = stream
+		var st: AudioStream = streams.pick_random() if not streams.is_empty() else stream
+		if st:
+			voice.stream = st
 			voice.pitch_scale = pitch * randf_range(0.93, 1.07)
 			voice.play()
 

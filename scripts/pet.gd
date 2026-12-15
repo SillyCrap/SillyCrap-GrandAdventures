@@ -219,8 +219,12 @@ func _ready() -> void:
 		add_child(rig)
 		rig.got_up.connect(func(): event.emit("got_up"))
 	var voice_path := "res://assets/sounds/%s_tap.wav" % who
-	speech = Speech.new().setup(body_h, load(voice_path) if ResourceLoader.exists(voice_path) else null,
-		1.9 if who == "stiffles" else 1.3)
+	speech = Speech.new().setup(body_h, load(voice_path) if ResourceLoader.exists(voice_path) else null, 1.0)
+	speech.whole = true                                         # a real bleat / hum per line, not babble
+	for n in ["hey", "happy", "hello"]:
+		var vp := "res://assets/sounds/%s_%s.wav" % [who, n]
+		if ResourceLoader.exists(vp):
+			speech.streams.append(load(vp))
 	add_child(speech)
 
 

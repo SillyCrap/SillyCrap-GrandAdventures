@@ -103,6 +103,11 @@ func setup(def: Dictionary, folk_) -> Npc:
 	phase = randf() * TAU
 	next_line = randf_range(5.0, 16.0)
 	state = def.get("state", "idle")
+	if def.has("face"):
+		facing = def.face
+		extra["face"] = def.face
+	if def.has("calls"):
+		extra["calls"] = def.calls
 	return self
 
 
@@ -243,6 +248,7 @@ func _think(dt: float) -> Vector3:
 		"queenbee": return _wander(0.6)
 		"ralph": return _ralph()
 		"medusa": return _medusa()
+		"keeper": return _keeper()
 		_:
 			if ahead:
 				return _single_file()
@@ -326,7 +332,7 @@ func _nearest_pet(radius: float, only := []) -> Node3D:
 # ---------------------------------------------------------------- Carl: only has eyes for Stiffles and Larry
 
 func _carl() -> Vector3:
-	var crush := _nearest_pet(14.0, ["Stiffles", "Larry"])
+	var crush := _nearest_pet(9.0, ["Stiffles", "Larry"])           # (he hangs about his own corner otherwise)
 	# someone else coming over to chat: a pointed turn of the back
 	var pest := _nearest_pet(2.4)
 	if pest and not ["Stiffles", "Larry"].has(pest.char_name):
@@ -368,7 +374,7 @@ func _hearts() -> void:
 # ---------------------------------------------------------------- Belton: the only one who helps
 
 func _belton() -> Vector3:
-	var bully: Npc = folk.chick_bothering(global_position, 16.0) if folk else null
+	var bully: Npc = folk.chick_bothering(global_position, 24.0) if folk else null
 	if bully:
 		state = "rescue"
 		var to := bully.global_position - global_position; to.y = 0
@@ -491,6 +497,20 @@ func flip(who: Node3D) -> void:
 	extra["laugh_until"] = clock + 1.6
 	if folk:
 		folk.flipped(who)
+
+
+# ---------------------------------------------------------------- stall keepers: behind the counter, calling out
+
+const CALLS := {"honey": ["Honey! Fresh honey!", "Honey, sweet as anything!", "Get your honey here! Cat-free!"],
+	"noodles": ["Hot noodles! Hot!", "Noodles! Slurp-worthy!", "Noodles for the climb!"]}
+
+func _keeper() -> Vector3:
+	state = "idle"
+	facing = lerp_angle(facing, extra.get("face", 0.0), 0.05)
+	if clock > next_line and not speech.speaking():
+		say(Folk.pick(CALLS.get(extra.get("calls", ""), Folk.LINES["keeper"])))
+	var to := home - global_position; to.y = 0
+	return to * 2.0 if to.length() > 0.2 else Vector3.ZERO
 
 
 # ---------------------------------------------------------------- Medusa: gold for weather
