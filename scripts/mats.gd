@@ -1,0 +1,270 @@
+extends RefCounted
+class_name Mats
+## The materials, painted in code (no image files): wood planks, roof tiles, plaster, flagstones, red lacquer,
+## glowing rice paper, clear ice and amber honey. Most go through a "snowy" shader that lays snow on whatever
+## faces up (roofs, ledges, rocks), drawn from above with the wind's ripples in it.
+
+static var _cache := {}
+
+
+static func _cached(key: String, make: Callable):
+	if not _cache.has(key):
+		_cache[key] = make.call()
+	return _cache[key]
+
+
+# ------------------------------------------------------------------ textures
+
+static func _noise(freq: float, seed_: int, octaves := 3) -> FastNoiseLite:
+	var n := FastNoiseLite.new()
+	n.frequency = freq; n.seed = seed_; n.fractal_octaves = octaves
+	return n
+
+
+static func _tex(img: Image) -> ImageTexture:
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
+## Planks with grain, the odd knot, and dark seams.
+static func wood_texture() -> Texture2D:
+	return _cached("t_wood", func():
+		var img := Image.create(128, 128, false, Image.FORMAT_RGB8)
+		var grain := _noise(0.02, 3, 2)
+		var fine := _noise(0.3, 9, 1)
+		for y in 128:
+			var plank := y / 32
+			var shade := 0.85 + 0.15 * sin(plank * 2.7)
+			for x in 128:
+				var g := grain.get_noise_2d(x * 0.15, y * 3.0 + plank * 50.0) * 0.5 + 0.5
+				var f := fine.get_noise_2d(x, y) * 0.5 + 0.5
+				var c := Color(0.42, 0.27, 0.16).lerp(Color(0.56, 0.38, 0.23), g) * shade
+				c = c.darkened(f * 0.12)
+				var seam_y := (y % 32) < 2
+				var seam_x := ((x + plank * 53) % 64) < 2
+				if seam_y or seam_x:
+					c = c.darkened(0.55)
+				img.set_pixel(x, y, c)
+		return _tex(img))
+
+
+## Rows of curved roof tiles (barrel tiles), each catching the light down its middle.
+static func tile_texture(base: Color) -> Texture2D:
+	return _cached("t_tile_" + base.to_html(), func():
+		var img := Image.create(128, 128, false, Image.FORMAT_RGB8)
+		var n := _noise(0.08, 5, 2)
+		for y in 128:
+			var row := y / 32
+			var ty := float(y % 32) / 32.0
+			for x in 128:
+				var tx := float((x + (row % 2) * 16) % 32) / 32.0
+				var barrel := sin(tx * PI)                              # rounded across each tile
+				var c := base * (0.55 + 0.55 * barrel)
+				c = c.lerp(base.darkened(0.6), smoothstep(0.82, 1.0, ty))   # the shadow under the next row
+				c = c.darkened(maxf(0.0, n.get_noise_2d(x, y)) * 0.25)
+				img.set_pixel(x, y, c)
+		return _tex(img))
+
+
+## Lime plaster: off-white, stained a little, grubbier near the ground.
+static func plaster_texture() -> Texture2D:
+	return _cached("t_plaster", func():
+		var img := Image.create(128, 128, false, Image.FORMAT_RGB8)
+		var n := _noise(0.03, 11, 4)
+		var speck := _noise(0.5, 2, 1)
+		for y in 128:
+			for x in 128:
+				var v := n.get_noise_2d(x, y) * 0.5 + 0.5
+				var c := Color(0.86, 0.82, 0.74).lerp(Color(0.74, 0.7, 0.64), v)
+				c = c.darkened(maxf(0.0, speck.get_noise_2d(x, y) - 0.4) * 0.5)
+				img.set_pixel(x, y, c)
+		return _tex(img))
+
+
+## Flagstones: irregular grey slabs with dark joints (each pixel checks only the slabs in the cells round it).
+static func stone_texture() -> Texture2D:
+	return _cached("t_stone", func():
+		const N := 5
+		const S := 160
+		var cs := float(S) / N
+		var rng := RandomNumberGenerator.new(); rng.seed = 21
+		var pts := []
+		var shades := []
+		for gy in N:
+			for gx in N:
+				pts.append(Vector2((gx + rng.randf_range(0.2, 0.8)) * cs, (gy + rng.randf_range(0.2, 0.8)) * cs))
+				shades.append(rng.randf_range(0.42, 0.6))
+		var img := Image.create(S, S, false, Image.FORMAT_RGB8)
+		var n := _noise(0.08, 4, 2)
+		for y in S:
+			for x in S:
+				var cx := int(x / cs); var cy := int(y / cs)
+				var best := 1e9; var second := 1e9; var who := 0
+				for dy in [-1, 0, 1]:
+					for dx in [-1, 0, 1]:
+						var gx: int = cx + dx; var gy: int = cy + dy
+						var off := Vector2(0, 0)
+						if gx < 0: gx += N; off.x = -S
+						elif gx >= N: gx -= N; off.x = S
+						if gy < 0: gy += N; off.y = -S
+						elif gy >= N: gy -= N; off.y = S
+						var i: int = gy * N + gx
+						var d := Vector2(x, y).distance_to(pts[i] + off)
+						if d < best:
+							second = best; best = d; who = i
+						elif d < second:
+							second = d
+				var sh: float = shades[who]
+				var c := Color(sh, sh * 0.98, sh * 1.02).darkened(n.get_noise_2d(x, y) * 0.15)
+				if second - best < 2.2:
+					c = Color(0.2, 0.19, 0.2)
+				img.set_pixel(x, y, c)
+		return _tex(img))
+
+
+# ------------------------------------------------------------------ the snowy shader
+
+const SNOWY := """
+shader_type spatial;
+render_mode diffuse_burley;
+uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec3 tint : source_color = vec3(1.0);
+uniform float scale = 0.5;              // texture repeats per metre
+uniform float snow = 0.6;               // how much snow settles on what faces up (0 none)
+uniform float roughness = 0.85;
+uniform float metal = 0.0;
+uniform bool along_slope = false;       // roof tiles: run the texture down the slope, not flat
+varying vec3 wpos;
+varying vec3 wnorm;
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+vec3 tri(vec3 p, vec3 n) {
+	vec3 w = pow(abs(n), vec3(4.0));
+	w /= (w.x + w.y + w.z);
+	vec3 a = texture(tex, p.zy * scale).rgb;
+	vec3 b = texture(tex, p.xz * scale).rgb;
+	vec3 c = texture(tex, p.xy * scale).rgb;
+	return a * w.x + b * w.y + c * w.z;
+}
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+void fragment() {
+	vec3 col;
+	if (along_slope) {
+		vec3 down = normalize(vec3(wnorm.x, 0.0, wnorm.z) + vec3(0.0001));
+		vec3 across = normalize(cross(vec3(0.0, 1.0, 0.0), down));
+		col = texture(tex, vec2(dot(wpos, across), dot(wpos, down) + wpos.y) * scale).rgb;
+	} else {
+		col = tri(wpos, wnorm);
+	}
+	col *= tint;
+	float up = wnorm.y;
+	float drift = vnoise(wpos.xz * 1.7) * 0.35 + vnoise(wpos.xz * 6.0) * 0.15;
+	float cover = smoothstep(0.35, 0.65, up * snow + drift * snow - 0.15) ;
+	vec3 snow_col = vec3(0.86, 0.89, 0.96);
+	ALBEDO = mix(col, snow_col, cover);
+	ROUGHNESS = mix(roughness, 0.9, cover);
+	METALLIC = metal * (1.0 - cover);
+}
+"""
+
+
+static func snowy(tex: Texture2D, scale: float, snow_amount := 0.6, tint := Color.WHITE, along_slope := false, rough := 0.85) -> ShaderMaterial:
+	var key := "m_%s_%s_%s_%s_%s" % [tex.get_rid(), scale, snow_amount, tint.to_html(), along_slope]
+	return _cached(key, func():
+		var m := ShaderMaterial.new()
+		var sh: Shader = _cached("sh_snowy", func():
+			var s := Shader.new(); s.code = SNOWY; return s)
+		m.shader = sh
+		m.set_shader_parameter("tex", tex)
+		m.set_shader_parameter("scale", scale)
+		m.set_shader_parameter("snow", snow_amount)
+		m.set_shader_parameter("tint", Color(tint.r, tint.g, tint.b))
+		m.set_shader_parameter("along_slope", along_slope)
+		m.set_shader_parameter("roughness", rough)
+		return m)
+
+
+# ------------------------------------------------------------------ the set
+
+static func wood() -> ShaderMaterial:
+	return snowy(wood_texture(), 0.9, 0.5)
+
+
+static func dark_wood() -> ShaderMaterial:
+	return snowy(wood_texture(), 0.9, 0.4, Color(0.55, 0.45, 0.42))
+
+
+static func plaster() -> ShaderMaterial:
+	return snowy(plaster_texture(), 0.35, 0.3)
+
+
+static func stone() -> ShaderMaterial:
+	return snowy(stone_texture(), 0.45, 0.55)
+
+
+## Roof tiles: dark grey for houses, glazed green or gold for the temple.
+static func roof(kind := "grey") -> ShaderMaterial:
+	var base: Color = {"grey": Color(0.34, 0.36, 0.42), "green": Color(0.2, 0.45, 0.35), "gold": Color(0.75, 0.55, 0.18), "red": Color(0.55, 0.14, 0.1)}[kind]
+	return snowy(tile_texture(base), 1.4, 0.85, Color.WHITE, true, 0.5)
+
+
+## Red lacquer (pillars, beams, gates): glossy, a little worn.
+static func lacquer() -> StandardMaterial3D:
+	return _cached("m_lacquer", func():
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.62, 0.09, 0.07)
+		m.roughness = 0.35
+		m.clearcoat_enabled = true; m.clearcoat = 0.6
+		m.albedo_texture = plaster_texture(); m.uv1_triplanar = true; m.uv1_scale = Vector3.ONE * 0.6
+		return m)
+
+
+static func gold() -> StandardMaterial3D:
+	return _cached("m_gold", func():
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.85, 0.65, 0.22); m.metallic = 0.9; m.roughness = 0.3
+		return m)
+
+
+## Rice paper with a lamp behind it: warm, glowing, and you can half see through it.
+static func paper(glow := 1.4) -> StandardMaterial3D:
+	return _cached("m_paper_%s" % glow, func():
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(1.0, 0.86, 0.6, 0.82)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.emission_enabled = true; m.emission = Color(1.0, 0.62, 0.28); m.emission_energy_multiplier = glow
+		m.backlight_enabled = true; m.backlight = Color(1.0, 0.6, 0.3)
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.roughness = 0.9
+		return m)
+
+
+## Red lantern paper: the light shines through it.
+static func lantern_paper() -> StandardMaterial3D:
+	return _cached("m_lantern", func():
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.95, 0.16, 0.08, 0.78)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.emission_enabled = true; m.emission = Color(1.0, 0.3, 0.12); m.emission_energy_multiplier = 2.2
+		m.rim_enabled = true; m.rim = 0.5; m.rim_tint = 0.8
+		m.backlight_enabled = true; m.backlight = Color(1.0, 0.4, 0.2)
+		return m)
+
+
+## Clear ice: see-through, shiny, catching the light at its edges.
+static func ice() -> StandardMaterial3D:
+	return _cached("m_ice", func():
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.72, 0.9, 1.0, 0.42)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.roughness = 0.04; m.metallic_specular = 1.0
+		m.rim_enabled = true; m.rim = 0.9; m.rim_tint = 0.2
+		m.clearcoat_enabled = true; m.clearcoat = 1.0; m.clearcoat_roughness = 0.0
+		m.refraction_enabled = true; m.refraction_scale = 0.05
+		return m)

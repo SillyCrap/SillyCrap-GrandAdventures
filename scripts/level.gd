@@ -172,68 +172,26 @@ func side_walls(x_left: float, x_right: float, z0: float, z1: float, inner: floa
 
 
 func _town() -> void:
-	var roof_mat := StandardMaterial3D.new(); roof_mat.albedo_color = Color(0.55, 0.13, 0.1); roof_mat.roughness = 0.7
-	var paper := StandardMaterial3D.new(); paper.albedo_color = Color(1.0, 0.85, 0.55)
-	paper.emission_enabled = true; paper.emission = Color(1.0, 0.7, 0.35); paper.emission_energy_multiplier = 1.2
-	var lantern_mat := StandardMaterial3D.new(); lantern_mat.albedo_color = Color(0.9, 0.1, 0.08)
-	lantern_mat.emission_enabled = true; lantern_mat.emission = Color(1.0, 0.2, 0.1); lantern_mat.emission_energy_multiplier = 2.0
-	# houses round the plaza: [position, which way the front faces (yaw)]
-	for h in [[Vector3(-14, 0, 10), PI * 0.5], [Vector3(-14, 0, 1), PI * 0.5], [Vector3(-14, 0, -8), PI * 0.5],
-			[Vector3(14, 0, 10), -PI * 0.5], [Vector3(14, 0, 1), -PI * 0.5], [Vector3(14, 0, -8), -PI * 0.5],
-			[Vector3(-6, 0, 13), PI], [Vector3(6, 0, 13), PI]]:
-		_house(h[0], h[1], roof_mat, paper)
-	for i in 6:                                                   # lanterns strung along the plaza
-		for side in [-1.0, 1.0]:
-			var l := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.3; sm.height = 0.7; sm.material = lantern_mat
-			l.mesh = sm; l.position = Vector3(side * (4.0 + (i % 2) * 1.5), 4.2 + sin(i * 1.3) * 0.2, 11.0 - i * 4.0)
-			add_child(l)
+	var lantern_mat := Mats.lantern_paper()
+	# houses round the plaza: [position, which way the front faces (yaw), storeys]
+	var rng := RandomNumberGenerator.new(); rng.seed = 5
+	for h in [[Vector3(-14, 0, 10), PI * 0.5, 2], [Vector3(-14, 0, 1), PI * 0.5, 1], [Vector3(-14, 0, -8), PI * 0.5, 2],
+			[Vector3(14, 0, 10), -PI * 0.5, 1], [Vector3(14, 0, 1), -PI * 0.5, 2],
+			[Vector3(-6, 0, 13), PI, 1], [Vector3(6, 0, 13), PI, 2]]:
+		var house := Architecture.house(6.0, 4.5, h[2], "grey" if rng.randf() < 0.7 else "red")
+		house.position = h[0]; house.rotation.y = h[1]
+		add_child(house)
+		houses.append(house)
+	var tower := Architecture.pagoda(4.6, 5)                      # the landmark in the corner of the plaza
+	tower.position = Vector3(14.2, 0, -8.5)
+	add_child(tower)
+	var gate := Architecture.paifang(11.0, 5.8)                   # the gateway at the foot of the steps
+	gate.position = Vector3(0, 0, -12.5)
+	add_child(gate)
 	for at in [Vector3(0, 4.0, 6), Vector3(0, 4.0, -6)]:
-		var lt := OmniLight3D.new(); lt.light_color = Color(1, 0.45, 0.25); lt.omni_range = 12; lt.light_energy = 1.3
+		var lt := OmniLight3D.new(); lt.light_color = Color(1, 0.45, 0.25); lt.omni_range = 12; lt.light_energy = 1.0
 		lt.position = at
 		add_child(lt)
-	var gate := Node3D.new(); gate.position = Vector3(0, 0, -12.5)   # a red gate at the foot of the steps
-	add_child(gate)
-	for side in [-1.0, 1.0]:
-		var post := MeshInstance3D.new(); var pm := CylinderMesh.new(); pm.top_radius = 0.3; pm.bottom_radius = 0.35; pm.height = 6.0
-		pm.material = roof_mat; post.mesh = pm; post.position = Vector3(side * 4.5, 3.0, 0)
-		gate.add_child(post)
-	var beam := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(11.5, 0.6, 0.8); bm.material = roof_mat
-	beam.mesh = bm; beam.position.y = 6.0
-	gate.add_child(beam)
-	var beam2 := MeshInstance3D.new(); var bm2 := BoxMesh.new(); bm2.size = Vector3(10.0, 0.35, 0.5); bm2.material = wood_mat
-	beam2.mesh = bm2; beam2.position.y = 5.0
-	gate.add_child(beam2)
-
-
-func _house(at: Vector3, yaw: float, roof_mat: Material, paper: Material) -> void:
-	var house := Node3D.new(); house.position = at; house.rotation.y = yaw
-	add_child(house)
-	houses.append(house)
-	var body := StaticBody3D.new()
-	var cs := CollisionShape3D.new(); var box := BoxShape3D.new(); box.size = Vector3(6, 3.0, 4.5)
-	cs.shape = box; cs.position.y = 1.5
-	body.add_child(cs)
-	house.add_child(body)
-	var mesh := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(6, 3.0, 4.5); bm.material = wood_mat
-	mesh.mesh = bm; mesh.position.y = 1.5
-	house.add_child(mesh)
-	for wx in [-1.6, 1.6]:
-		var window := MeshInstance3D.new(); var wm := BoxMesh.new(); wm.size = Vector3(1.2, 0.9, 0.05); wm.material = paper
-		window.mesh = wm; window.position = Vector3(wx, 1.8, 2.28)
-		house.add_child(window)
-	var door := MeshInstance3D.new(); var dm := BoxMesh.new(); dm.size = Vector3(1.0, 2.0, 0.05)
-	var dmat := StandardMaterial3D.new(); dmat.albedo_color = Color(0.25, 0.14, 0.08); dm.material = dmat
-	door.mesh = dm; door.position = Vector3(0, 1.0, 2.28)
-	house.add_child(door)
-	for tier in 2:                                           # two-tier roofs, snow on top
-		var roof := MeshInstance3D.new(); var rm := PrismMesh.new()
-		rm.size = Vector3(7.4 - tier * 1.8, 1.3, 5.6 - tier * 1.0); rm.material = roof_mat
-		roof.mesh = rm; roof.position.y = 3.65 + tier * 1.2
-		house.add_child(roof)
-		var cap := MeshInstance3D.new(); var cm := PrismMesh.new()
-		cm.size = Vector3(6.2 - tier * 1.8, 0.5, 5.7 - tier * 1.0); cm.material = snow_mat
-		cap.mesh = cm; cap.position.y = 4.2 + tier * 1.2
-		house.add_child(cap)
 
 
 func _trees() -> void:
@@ -286,9 +244,9 @@ func _details() -> void:
 	# icicles: under the arch over the ice, and along the house roofs
 	Decor.icicles(self, Vector3(-3, SHELF_TOP + 2.8, ICE_Z + 1.0), Vector3(3, SHELF_TOP + 2.8, ICE_Z + 1.0), ice_mat, rng)
 	for h in houses:
-		var a: Vector3 = h.transform * Vector3(-3.6, 3.05, 2.75)
-		var b: Vector3 = h.transform * Vector3(3.6, 3.05, 2.75)
-		Decor.icicles(self, a, b, ice_mat, rng)
+		var a: Vector3 = h.transform * Vector3(-3.5, 3.35, 3.05)
+		var b: Vector3 = h.transform * Vector3(3.5, 3.35, 3.05)
+		Decor.icicles(self, a, b, Mats.ice(), rng)
 	# fences along the chasm's lip (the middle left open for the bridge and the glide)
 	Decor.fence(self, Vector3(-11.5, SHELF_TOP, CHASM_Z0 + 0.4), Vector3(-3.0, SHELF_TOP, CHASM_Z0 + 0.4), wood_mat)
 	Decor.fence(self, Vector3(3.0, SHELF_TOP, CHASM_Z0 + 0.4), Vector3(11.5, SHELF_TOP, CHASM_Z0 + 0.4), wood_mat)

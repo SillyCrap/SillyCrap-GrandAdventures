@@ -16,12 +16,7 @@ func build(at: Vector3, s: Vector3) -> IceBlock:
 	add_child(col)
 	var mi := MeshInstance3D.new()
 	var m := BoxMesh.new(); m.size = s
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.62, 0.86, 1.0, 0.78)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.metallic_specular = 0.9; mat.roughness = 0.08
-	mat.rim_enabled = true; mat.rim = 0.6
-	m.material = mat
+	m.material = Mats.ice()                                       # clear: you can see the way on through it
 	mi.mesh = m
 	add_child(mi)
 	return self
