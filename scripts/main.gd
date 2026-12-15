@@ -39,6 +39,8 @@ class Player:
 	var tag: Label
 	var note: Label
 	var flash: ColorRect
+	var lines: ColorRect            # anime speed lines when they're going fast
+	var impact: ColorRect           # the black-and-white impact frame
 	var device := -1                # the pad they use (-1: keyboard only)
 	var leaving := false
 	var hold := 0.0
@@ -143,6 +145,7 @@ func _pet(def: Dictionary, at: Vector3) -> Pet:
 		pl.cam.arm.add_excluded_object(p.get_rid())
 	if narrator:
 		p.event.connect(narrator.on_event.bind(p))
+	p.event.connect(func(k): if k == "knocked": impact(p.global_position))   # a big hit: impact frame
 	return p
 
 
@@ -361,6 +364,7 @@ func _process(dt: float) -> void:
 		State.WON:
 			if Input.is_action_just_pressed("p1_jump") or Input.is_action_just_pressed("p1_start"):
 				get_tree().reload_current_scene()
+	_speed_lines(dt)
 	if snow:
 		var c: Node3D = players[0].cam if not players.is_empty() else title_cam
 		snow.global_position = c.global_position + Vector3(0, 12, 0)
@@ -447,6 +451,20 @@ func _make_view(pl: Player, def: Dictionary) -> void:
 	pl.cam.cam.current = true
 	for p in all_pets():
 		pl.cam.arm.add_excluded_object(p.get_rid())
+	pl.lines = ColorRect.new()                                       # speed lines (faded in with speed)
+	pl.lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pl.lines.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var lm := ShaderMaterial.new(); var lsh := Shader.new(); lsh.code = SPEED_LINES; lm.shader = lsh
+	pl.lines.material = lm
+	pl.lines.modulate.a = 0.0
+	pl.view.add_child(pl.lines)
+	pl.impact = ColorRect.new()
+	pl.impact.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pl.impact.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var im := ShaderMaterial.new(); var ish := Shader.new(); ish.code = IMPACT; im.shader = ish
+	pl.impact.material = im
+	pl.impact.visible = false
+	pl.view.add_child(pl.impact)
 	pl.flash = ColorRect.new()
 	pl.flash.color = Color(1, 1, 1, 0)
 	pl.flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -560,6 +578,10 @@ func _environment() -> void:
 	env.glow_enabled = true
 	env.glow_intensity = 0.25
 	env.glow_hdr_threshold = 1.2
+	env.adjustment_enabled = true                                  # anime colour: punchier and a touch brighter
+	env.adjustment_saturation = 1.22
+	env.adjustment_contrast = 1.06
+	env.adjustment_brightness = 1.03
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -678,6 +700,57 @@ func feel(at: Vector3, amount: float, reach := 7.0) -> void:
 			Input.start_joy_vibration(pl.device, minf(k * 0.15, 0.15), 0.0, 0.06)   # light motor only, a tick
 		if amount > 0.9 and k > 0.5:
 			pl.cam.shake(0.05)
+
+
+const SPEED_LINES := """
+shader_type canvas_item;
+void fragment() {
+	vec2 p = UV - vec2(0.5);
+	float ang = atan(p.y, p.x);
+	float r = length(p);
+	float id = floor(ang * 48.0);
+	float flick = fract(sin(id * 91.7 + floor(TIME * 18.0) * 13.1) * 4375.85);
+	float line = step(0.7, flick) * smoothstep(0.28, 0.62, r);
+	COLOR = vec4(1.0, 1.0, 1.0, line * 0.75);
+}
+"""
+const IMPACT := """
+shader_type canvas_item;
+uniform sampler2D screen : hint_screen_texture, filter_linear;
+void fragment() {
+	vec3 c = texture(screen, SCREEN_UV).rgb;
+	float l = dot(c, vec3(0.3, 0.59, 0.11));
+	float ink = step(0.42, l);
+	COLOR = vec4(vec3(1.0 - ink) * vec3(1.0, 0.95, 0.92), 1.0);   // inverted, stark: an impact frame
+}
+"""
+var impacts := 0
+
+
+## A big hit at [at]: the views of everyone close enough freeze for a blink in a stark black-and-white frame.
+func impact(at: Vector3, reach := 10.0) -> void:
+	for pl in players:
+		if pl.pet.global_position.distance_to(at) > reach or pl.impact == null:
+			continue
+		impacts += 1
+		pl.impact.visible = true
+		pl.cam.shake(0.18)
+		get_tree().create_timer(0.07).timeout.connect(func():
+			if is_instance_valid(pl.impact):
+				pl.impact.visible = false)
+
+
+func _speed_lines(dt: float) -> void:
+	for pl in players:
+		if pl.lines == null:
+			continue
+		var p: Pet = pl.pet
+		var fast := 0.0
+		if p.charging > 0.0 or p.glide > 0.0 or p.scooting:
+			fast = 1.0
+		else:
+			fast = clampf((Vector2(p.velocity.x, p.velocity.z).length() - 9.0) / 5.0, 0.0, 1.0)
+		pl.lines.modulate.a = lerpf(pl.lines.modulate.a, fast * 0.8, minf(1.0, dt * 8.0))
 
 
 ## Someone grabbed a power-up: a player gets the anime cut-in. (Townsfolk don't: no interruptions,

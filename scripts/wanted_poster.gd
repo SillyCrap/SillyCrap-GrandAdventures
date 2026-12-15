@@ -119,6 +119,7 @@ func _stage(model: String) -> void:
 	var path := "res://assets/models/%s.glb" % model
 	if ResourceLoader.exists(path):
 		var m: Node3D = (load(path) as PackedScene).instantiate()
+		Anime.toonify(m)
 		turntable.add_child(m)
 		var bb := _bounds(m, Transform3D())                            # fit them to 1 m, feet at 0
 		var h := maxf(bb.size.y, 0.01)

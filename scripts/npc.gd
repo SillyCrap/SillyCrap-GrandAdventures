@@ -71,6 +71,7 @@ func setup(def: Dictionary, folk_) -> Npc:
 	else:
 		model = _stand_in(def.get("color", Color(0.7, 0.6, 0.5)))
 	model.scale = Vector3.ONE * height                 # the models are made 1 m tall; this is their size
+	Anime.toonify(model)
 	model.rotation.y = def.get("turn", 0.0)
 	model_root.add_child(model)
 	anim = _find_anim(model)
@@ -320,6 +321,7 @@ func _carl() -> Vector3:
 	if not speech.speaking() and clock > next_line:
 		say(Folk.pick(Folk.CARL_FLIRT).replace("{who}", crush.char_name))
 		_hearts()
+		Anime.emote(self, "hearts")
 	if to.length() < 1.9:
 		facing = atan2(to.x, to.z)
 		return Vector3.ZERO
@@ -353,6 +355,7 @@ func _belton() -> Vector3:
 			if clock > extra.get("next_punch", 0.0):
 				extra["next_punch"] = clock + 0.7
 				bully.fling(to.normalized() * 9.0 + Vector3.UP * 6.0)
+				Anime.emote(self, "anger", 1.0)
 				play_act()
 				squash = -0.2
 				Sfx.play("punch", bully.global_position, 0.0, 0.9, 0.35)
@@ -578,6 +581,7 @@ func _cheeks() -> Vector3:
 		state_until = clock + 9.0
 		extra["cool"] = clock + 22.0
 		say(Folk.pick(Folk.CHEEKS_ORDER).replace("{who}", spotted.char_name))
+		Anime.emote(self, "shock")
 		play_act()
 		squash = -0.3
 		return Vector3.ZERO
@@ -846,6 +850,9 @@ func _ram(dt: float) -> Vector3:
 
 func _sit_by(_who: String) -> Vector3:
 	state = extra.get("pose", "sit")
+	if state == "sleep" and clock > extra.get("next_z", 0.0):           # the bear, snoring
+		extra["next_z"] = clock + 2.2
+		Anime.emote(self, "zzz", 2.0)
 	_chatter()
 	var to := home - global_position; to.y = 0
 	return to * 1.5 if to.length() > 0.3 else Vector3.ZERO

@@ -95,6 +95,7 @@ func _run() -> void:
 		"test_casey_sits_or_staggers_never_straight",
 		"test_casey_flips_his_bottle_and_drinks",
 		"test_gold_nuggets_and_medusa_sells_the_weather",
+		"test_the_anime_look",
 	]
 	for t in tests:
 		current = t
@@ -1205,3 +1206,37 @@ func test_gold_nuggets_and_medusa_sells_the_weather() -> void:
 	var w = root.get_node("/root/Wind")
 	check(w.power > 2.0 and main.env.fog_density > 0.01, "a blizzard howls (wind x%.1f)" % w.power)
 	main.weather.set_kind("snow"); await frames(60 * 4)
+
+
+func test_the_anime_look() -> void:
+	var found := [false, false]
+	var stack: Array = [s.model]
+	while not stack.is_empty():
+		var n = stack.pop_back()
+		if n is MeshInstance3D:
+			var m = n.get_active_material(0)
+			if m is BaseMaterial3D and m.diffuse_mode == BaseMaterial3D.DIFFUSE_TOON:
+				found[0] = true
+			if m and m.next_pass is ShaderMaterial:
+				found[1] = true
+		stack.append_array(n.get_children())
+	check(found[0], "Stiffles is cel-shaded")
+	check(found[1], "with an ink outline")
+	check(main.env.adjustment_enabled and main.env.adjustment_saturation > 1.1, "punchier colour")
+	put(s, Vector3(0, 0.1, 4), NORTH); await frames(10)
+	s.charging = 0.8
+	await frames(12)
+	check(main.players[0].lines.modulate.a > 0.3, "speed lines when he charges (%.2f)" % main.players[0].lines.modulate.a)
+	await frames(60)
+	check(main.players[0].lines.modulate.a < 0.2, "and they go when he stops")
+	var before: int = main.impacts
+	put(l, Vector3(3, 0.1, 4)); await frames(5)
+	l.knocked(Vector3(1, 0, 0))
+	await frames(2)
+	check(main.impacts > before, "a big hit gets an impact frame")
+	var angry := false
+	for c in l.get_children():
+		if c is Sprite3D and c.get_meta("emote", "") == "anger":
+			angry = true
+	check(angry, "and an anger vein")
+	await frames(60 * 3)

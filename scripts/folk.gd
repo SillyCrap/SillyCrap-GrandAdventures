@@ -206,6 +206,7 @@ func flipped(who: Node3D) -> void:
 	flips += 1
 	if who == null:
 		return
+	Anime.emote(who, "sweat")
 	if who.get("speech") and main and main.banter and who.has_signal("event"):
 		if randf() < 0.6:
 			main.banter.say(who, pick(RALPH_FLIPPED))
@@ -215,6 +216,8 @@ func flipped(who: Node3D) -> void:
 
 func pecked(who: Node3D) -> void:
 	pecks += 1
+	if randf() < 0.5:
+		Anime.emote(who, "sweat")
 	if main and main.banter and who.get("speech") and randf() < 0.35:
 		main.banter.say(who, pick(PECKED))
 

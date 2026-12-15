@@ -123,6 +123,7 @@ func setup(kind, player_prefix: String) -> void:
 	model_root = Node3D.new()
 	add_child(model_root)
 	model = (load("res://assets/models/%s.glb" % who) as PackedScene).instantiate()
+	Anime.toonify(model)                                       # cel shading and an ink outline
 	model_root.add_child(model)
 	_fit_model()
 	box.size.y = body_h * 0.9
@@ -653,6 +654,7 @@ func knocked(dir: Vector3) -> void:
 	play_sound("hey", 0.85)
 	squished.emit()
 	event.emit("knocked")
+	Anime.emote(self, "anger")
 	_fx("thud", -4.0, 1.0, 0.4)
 
 

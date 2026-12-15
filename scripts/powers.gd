@@ -40,6 +40,7 @@ static func grant(who: Node3D, kind: String, main = null) -> void:
 		if kind == "gloves":
 			_gloves_on(who.model_root, who.height)
 		who.say(_pick({"honey": HONEY_LINES, "gloves": PUNCH_LINES, "giant": GIANT_LINES}[kind]))
+	Anime.emote(who, "sparkle")
 	if who is Pet:
 		Sfx.play("bell", who.global_position, -2.0, 0.8)
 		Sfx.play("whoosh", who.global_position, -4.0, 0.6, 0.3)
@@ -159,6 +160,8 @@ static func knock(o: Node3D, dir: Vector3, force: float, by: Node3D = null) -> v
 	var main = o.get_tree().root.get_node_or_null("Main") if o.is_inside_tree() else null
 	if main and main.has_method("feel"):
 		main.feel(o.global_position, 0.6 * force, 5.0)
+	if main and force >= 0.9 and not (o is Pet) and main.has_method("impact"):
+		main.impact(o.global_position, 8.0)                          # (a pet's knock-down does its own)
 
 
 ## A giant's footstep: a THUD, and anyone right by their feet gets bowled over.
