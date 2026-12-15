@@ -60,7 +60,7 @@ func _process(dt: float) -> void:
 			next_talk[p] = now + randf_range(4.0, 10.0)
 		if now < next_talk[p] or p.speech.speaking():
 			continue
-		next_talk[p] = now + randf_range(9.0, 18.0)
+		next_talk[p] = now + randf_range(16.0, 30.0)
 		_chatter(p)
 
 

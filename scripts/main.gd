@@ -158,7 +158,7 @@ func _pet(def: Dictionary, at: Vector3) -> Pet:
 		pl.cam.arm.add_excluded_object(p.get_rid())
 	if narrator:
 		p.event.connect(narrator.on_event.bind(p))
-	p.event.connect(func(k): if k == "knocked": impact(p.global_position))   # a big hit: impact frame
+	p.event.connect(func(k): if k == "knocked_hard": impact(p.global_position))   # a big hit: impact frame
 	return p
 
 
@@ -730,25 +730,36 @@ void fragment() {
 const IMPACT := """
 shader_type canvas_item;
 uniform sampler2D screen : hint_screen_texture, filter_linear;
+uniform float amount = 0.0;
 void fragment() {
 	vec3 c = texture(screen, SCREEN_UV).rgb;
 	float l = dot(c, vec3(0.3, 0.59, 0.11));
-	float ink = step(0.42, l);
-	COLOR = vec4(vec3(1.0 - ink) * vec3(1.0, 0.95, 0.92), 1.0);   // inverted, stark: an impact frame
+	vec3 ink = vec3(smoothstep(0.3, 0.55, l)) * vec3(1.0, 0.96, 0.9);   // a stark ink-and-paper version...
+	COLOR = vec4(ink, amount);                                         // ...washed over the picture, fading out
 }
 """
 var impacts := 0
 
 
-## A big hit at [at]: the views of everyone close enough freeze for a blink in a stark black-and-white frame.
+## A big hit at [at]: the views of everyone close enough get a soft ink-wash impact frame that fades out
+## over a quarter second (and not more than once every few seconds, so it never strobes).
+var _last_impact := {}
 func impact(at: Vector3, reach := 10.0) -> void:
+	var now := Time.get_ticks_msec()
 	for pl in players:
 		if pl.pet.global_position.distance_to(at) > reach or pl.impact == null:
 			continue
+		if now - _last_impact.get(pl.slot, -100000) < 3000:
+			continue
+		_last_impact[pl.slot] = now
 		impacts += 1
 		pl.impact.visible = true
-		pl.cam.shake(0.18)
-		get_tree().create_timer(0.07).timeout.connect(func():
+		var m := pl.impact.material as ShaderMaterial
+		m.set_shader_parameter("amount", 0.45)
+		pl.cam.shake(0.15)
+		var tw := create_tween()
+		tw.tween_method(func(v): m.set_shader_parameter("amount", v), 0.45, 0.0, 0.28)
+		tw.tween_callback(func():
 			if is_instance_valid(pl.impact):
 				pl.impact.visible = false)
 

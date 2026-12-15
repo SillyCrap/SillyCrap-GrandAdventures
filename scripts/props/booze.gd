@@ -108,7 +108,7 @@ func _process(dt: float) -> void:
 			if fmod(trick_t, 0.45) < dt:
 				var s2 = get_node_or_null("/root/Sfx")
 				if s2:
-					s2.play_stream(Synth.glug(), m, -6.0, randf_range(0.9, 1.1))
+					s2.play_stream(Folk.voice("glug"), m, -8.0, randf_range(0.8, 1.0))
 			if trick_t > 1.6:
 				trick = ""
 				vel = Vector3.ZERO

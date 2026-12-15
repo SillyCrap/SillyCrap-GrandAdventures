@@ -144,7 +144,7 @@ static func punch(who: Node3D, dir: Vector3) -> Node3D:
 		return null
 	var push := (best.global_position - who.global_position); push.y = 0
 	push = push.normalized() if push.length() > 0.01 else dir
-	knock(best, push, 1.0, who)
+	knock(best, push, 1.3, who)
 	Sfx.play("punch", best.global_position + Vector3.UP * 0.5, 2.0, 0.85, 0.4)
 	return best
 
@@ -158,7 +158,7 @@ static func knock(o: Node3D, dir: Vector3, force: float, by: Node3D = null) -> v
 	var main = o.get_tree().root.get_node_or_null("Main") if o.is_inside_tree() else null
 	if main and main.has_method("feel"):
 		main.feel(o.global_position, 0.6 * force, 5.0)
-	if main and force >= 0.9 and not (o is Pet) and main.has_method("impact"):
+	if main and force >= 1.0 and not (o is Pet) and main.has_method("impact"):
 		main.impact(o.global_position, 8.0)                          # (a pet's knock-down does its own)
 
 

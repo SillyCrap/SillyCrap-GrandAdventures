@@ -578,7 +578,7 @@ func _hit_folk(o: Node, speed_: float) -> void:
 		force = 0.25                                            # a bump
 	if force > 0.0:
 		o.get_hit(facing, force, self)
-		if force >= 0.9:
+		if force >= 1.4:
 			event.emit("bonked_someone")
 			var m = get_tree().root.get_node_or_null("Main")
 			if m and m.has_method("impact"):
@@ -685,6 +685,8 @@ func knocked(dir: Vector3) -> void:
 	play_sound("hey", 0.85)
 	squished.emit()
 	event.emit("knocked")
+	if dir.length() > 1.2:
+		event.emit("knocked_hard")                              # a charge, a gloved punch: the impact frame
 	Anime.emote(self, "anger")
 	_fx("thud", -4.0, 1.0, 0.4)
 

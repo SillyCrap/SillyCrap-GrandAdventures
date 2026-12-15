@@ -22,6 +22,7 @@ var model: Node3D
 var speech: Speech
 var voice: AudioStream
 var voice_pitch := 1.0
+var voice_name := ""
 var target := Vector3.ZERO
 var wait_until := 0.0
 var clock := 0.0
@@ -92,10 +93,11 @@ func setup(def: Dictionary, folk_) -> Npc:
 	col.position.y = cap.height * 0.5
 	add_child(col)
 	floor_snap_length = 0.4
-	var vs := "res://assets/sounds/%s_tap.wav" % def.get("voice", "larry")
-	voice = load(vs) if ResourceLoader.exists(vs) else null
+	voice_name = def.get("voice", "rat")
+	voice = Folk.voice(voice_name)
 	voice_pitch = def.get("pitch", 1.0)
 	speech = Speech.new().setup(height, voice, voice_pitch)
+	speech.whole = true                                        # one real call per line, not typewriter babble
 	add_child(speech)
 	facing = randf() * TAU
 	phase = randf() * TAU
@@ -164,9 +166,10 @@ func _stand_in(c: Color) -> Node3D:
 func say(line: String) -> void:
 	if line == "" or hidden_for_player:
 		return
+	speech.stream = Folk.voice(voice_name)                     # a different take each time
 	speech.say(line)
 	said.emit(line)
-	next_line = clock + randf_range(7.0, 15.0)
+	next_line = clock + randf_range(12.0, 26.0)                # (quieter town: they don't chatter non-stop)
 
 
 func _physics_process(dt: float) -> void:
@@ -399,7 +402,7 @@ func _alf(dt: float) -> Vector3:
 			step += [-1, 1, 1, 2, -2, 0][randi() % 6]
 			step = clampi(step, -2, 8)
 			extra["step"] = step
-			Sfx.play_stream(Synth.pluck(Synth.note(196.0, step)), global_position + Vector3.UP, -2.0, 1.0)
+			Sfx.play_stream(Folk.voice("guitar"), global_position + Vector3.UP, -6.0, Synth.note(196.0, step) / 196.0 * 0.8)
 			extra["next_note"] = clock + [0.3, 0.45, 0.6, 0.9][randi() % 4]
 		return Vector3.ZERO
 	if clock > extra.get("next_gig", 25.0 + randf() * 20.0):
@@ -407,9 +410,9 @@ func _alf(dt: float) -> Vector3:
 		return Vector3.ZERO
 	if clock > extra.get("next_whistle", 3.0):                     # a few whistled notes as he goes
 		var k: int = extra.get("w", 0)
-		Sfx.play_stream(Synth.whistle(Synth.note(880.0, [0, 2, 4, 2, 3, 1][k % 6])), global_position + Vector3.UP, -10.0)
+		Sfx.play_stream(Synth.whistle(Synth.note(880.0, [0, 2, 4, 2, 3, 1][k % 6])), global_position + Vector3.UP, -18.0)
 		extra["w"] = k + 1
-		extra["next_whistle"] = clock + (0.3 if k % 6 != 5 else randf_range(4.0, 9.0))
+		extra["next_whistle"] = clock + (0.32 if k % 6 != 5 else randf_range(10.0, 20.0))
 	return _wander(0.7)
 
 
@@ -466,7 +469,7 @@ func flip(who: Node3D) -> void:
 	var nm: String = who.get("char_name") if who.get("char_name") else "pal"
 	say(Folk.pick(Folk.RALPH_FLIP).replace("{who}", nm))
 	play_act()
-	Sfx.play_stream(Synth.chuckle(), global_position + Vector3.UP * height, -2.0, randf_range(0.9, 1.1))
+	Sfx.play_stream(Folk.voice("chuckle"), global_position + Vector3.UP * height, -4.0, randf_range(0.95, 1.1), "Voice")
 	squash = 0.25
 	var sign := Sprite3D.new()
 	sign.texture = Folk.bird_texture()
@@ -542,7 +545,7 @@ func _casey() -> Vector3:
 	# always drunk: flopped down on his backside for a bit, or up and staggering about, never in a straight line
 	if clock > extra.get("next_hic", 4.0):
 		extra["next_hic"] = clock + randf_range(3.0, 9.0)
-		Sfx.play_stream(Synth.hic(), global_position + Vector3.UP * height, -4.0, randf_range(0.8, 1.0))
+		Sfx.play_stream(Folk.voice("hic"), global_position + Vector3.UP * height, -6.0, randf_range(0.9, 1.1), "Voice")
 		squash = 0.2
 		if randf() < 0.3 and not speech.speaking():
 			say("*hic*")
@@ -634,7 +637,7 @@ func _peck(mark: Node3D, dir: Vector3) -> void:
 	squash = -0.35
 	play_act()
 	facing = atan2(dir.x, dir.z)
-	Sfx.play_stream(Synth.peep(), global_position + Vector3.UP * 0.4, -6.0, randf_range(0.9, 1.3))
+	Sfx.play_stream(Folk.voice("chick"), global_position + Vector3.UP * 0.4, -12.0, randf_range(1.0, 1.3), "Voice")
 	Sfx.play("punch", mark.global_position + Vector3.UP * 0.5, -14.0, 1.9)
 	if "velocity" in mark:
 		mark.velocity += dir * 2.5 + Vector3.UP * 1.5
@@ -650,7 +653,7 @@ func fling(v: Vector3, line_ := "") -> void:
 	state = "flung"
 	state_until = clock + 0.6
 	if role == "chick":
-		Sfx.play_stream(Synth.peep(), global_position, 0.0, 1.6)
+		Sfx.play_stream(Folk.voice("chick"), global_position, -6.0, 1.4, "Voice")
 	say(line_ if line_ != "" and role != "chick" else Folk.pick(Folk.CHICK_FLUNG) if role == "chick" else "")
 
 
@@ -689,8 +692,9 @@ func get_hit(dir: Vector3, force: float, by: Node3D = null) -> void:
 
 ## Their own voice, squeezed into a yelp.
 func _yelp(force: float) -> void:
-	if voice:
-		Sfx.play_stream(voice, global_position + Vector3.UP * height, -2.0, voice_pitch * randf_range(1.25, 1.5) - force * 0.2, "Voice")
+	var v := Folk.voice(voice_name)
+	if v:
+		Sfx.play_stream(v, global_position + Vector3.UP * height, -3.0, voice_pitch * randf_range(1.1, 1.3) - force * 0.1, "Voice")
 
 
 ## Back on their feet: how they take it depends who they are.
@@ -889,7 +893,7 @@ func _play_tag() -> Vector3:
 		if to.length() < 1.1:
 			extra.erase("mark")
 			say(Folk.pick(["Tag! You're it!", "TAG!", "Gotcha! Bet you can't catch me!"]))
-			Sfx.play_stream(Synth.peep(), global_position + Vector3.UP * 0.4, -8.0, 0.8)
+			Sfx.play_stream(Folk.voice("rat"), global_position + Vector3.UP * 0.4, -10.0, 1.5, "Voice")
 			if folk:
 				folk.tagged += 1
 			_tagged_by(mark, "")
@@ -919,9 +923,9 @@ func _tagged_by(who: Node3D, line_: String) -> void:
 
 func _ram(dt: float) -> Vector3:
 	var gusty := Wind.strength()
-	if gusty > 3.0 and randf() < dt * (gusty - 2.5) * 0.9:           # the chime rings as the wind picks up
-		var hz := Synth.note(1046.0, randi() % 7)
-		Sfx.play_stream(Synth.chime(hz), global_position + Vector3.UP * height * 0.8, -8.0 + minf(gusty, 9.0) * 0.5)
+	if gusty > 3.0 and randf() < dt * (gusty - 2.5) * 0.45:          # the chime rings as the wind picks up
+		var hz := Synth.note(1.0, randi() % 7)
+		Sfx.play_stream(Folk.voice("chime"), global_position + Vector3.UP * height * 0.8, -14.0 + minf(gusty, 9.0) * 0.4, hz * 1.2)
 		extra["rang"] = extra.get("rang", 0) + 1
 		if randf() < 0.05 and not speech.speaking():
 			say(Folk.pick(Folk.RAM_CHIME))

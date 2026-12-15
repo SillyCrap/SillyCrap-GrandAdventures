@@ -19,22 +19,22 @@ var heard_guitar := 0
 
 ## [name, role, model, height, where, extras]
 const CAST := [
-	{"name": "Carl", "role": "carl", "model": "carl", "height": 1.35, "at": Vector3(4, 0, 2), "voice": "larry", "pitch": 1.25, "speed": 1.6},
-	{"name": "Belton", "role": "belton", "model": "belton", "height": 1.55, "at": Vector3(-5, 0, -4), "voice": "stiffles", "pitch": 0.6, "speed": 1.5},
-	{"name": "Alf", "role": "alf", "model": "alf", "height": 1.45, "at": Vector3(6, 0, -3), "voice": "larry", "pitch": 0.85, "speed": 1.1},
-	{"name": "Casey", "role": "casey", "model": "casey", "height": 1.75, "at": Vector3(-8, 0, 5), "voice": "larry", "pitch": 0.7, "gait": "stagger", "roam": 6.0},
-	{"name": "Cheeks", "role": "cheeks", "model": "cheeks", "height": 1.05, "at": Vector3(-2, 0, -6), "voice": "stiffles", "pitch": 1.6, "gait": "waddle", "roam": 6.0, "speed": 1.3},
-	{"name": "Gomez", "role": "gomez", "model": "gomez", "height": 1.25, "at": Vector3(-9.0, 0, -10.6), "voice": "larry", "pitch": 0.75},
-	{"name": "Walter", "role": "walter", "model": "walter", "height": 0.85, "at": Vector3(8, 0, 9), "voice": "stiffles", "pitch": 1.4, "gait": "waddle", "roam": 4.0, "speed": 0.9},
-	{"name": "Granny Ram", "role": "ram", "model": "ram", "height": 1.15, "at": Vector3(4, 0, -9), "voice": "stiffles", "pitch": 0.8, "roam": 4.0, "speed": 0.7},
-	{"name": "Rusty", "role": "rat", "model": "rat", "height": 0.95, "at": Vector3(10.5, 0, 6.5), "voice": "larry", "pitch": 1.3, "speed": 1.3},
-	{"name": "Pip", "role": "ratkid", "model": "ratkid", "height": 0.55, "at": Vector3(-4, 0, 9), "voice": "stiffles", "pitch": 2.0, "gait": "hop"},
-	{"name": "Squeak", "role": "ratkid", "model": "ratkid", "height": 0.52, "at": Vector3(-5.6, 0, 9), "voice": "stiffles", "pitch": 2.2},
-	{"name": "Nib", "role": "ratkid", "model": "ratkid", "height": 0.5, "at": Vector3(-2.4, 0, 9), "voice": "stiffles", "pitch": 2.1},
-	{"name": "Ralph", "role": "ralph", "model": "ralph", "height": 0.95, "at": Vector3(2, 0, -1), "voice": "larry", "pitch": 0.9, "gait": "hop", "roam": 8.0, "speed": 1.5},
-	{"name": "Medusa", "role": "medusa", "model": "medusa", "height": 1.6, "at": Vector3(10.6, 2.4, -32), "voice": "stiffles", "pitch": 0.9, "roam": 0.8, "speed": 0.5, "turn": 0.0},
-	{"name": "The Bear", "role": "bear", "model": "bear", "height": 3.0, "at": Vector3(4.5, 13.0, -182.0), "voice": "larry", "pitch": 0.45, "state": "sleep", "turn": 0.0},
-	{"name": "Queen Bee", "role": "queenbee", "model": "queenbee", "height": 0.38, "at": Vector3(-2.0, 13.0, -176.0), "voice": "stiffles", "pitch": 2.4, "gait": "hover", "roam": 1.5, "speed": 0.8},
+	{"name": "Carl", "role": "carl", "model": "carl", "height": 1.35, "at": Vector3(4, 0, 2), "voice": "carl", "pitch": 1.05, "speed": 1.6},
+	{"name": "Belton", "role": "belton", "model": "belton", "height": 1.55, "at": Vector3(-5, 0, -4), "voice": "belton", "pitch": 0.9, "speed": 1.5},
+	{"name": "Alf", "role": "alf", "model": "alf", "height": 1.45, "at": Vector3(6, 0, -3), "voice": "alf", "pitch": 1.15, "speed": 1.1},
+	{"name": "Casey", "role": "casey", "model": "casey", "height": 1.75, "at": Vector3(-8, 0, 5), "voice": "casey", "pitch": 0.95, "gait": "stagger", "roam": 6.0},
+	{"name": "Cheeks", "role": "cheeks", "model": "cheeks", "height": 1.05, "at": Vector3(-2, 0, -6), "voice": "chick", "pitch": 0.62, "gait": "waddle", "roam": 6.0, "speed": 1.3},
+	{"name": "Gomez", "role": "gomez", "model": "gomez", "height": 1.25, "at": Vector3(-9.0, 0, -10.6), "voice": "gomez", "pitch": 1.0},
+	{"name": "Walter", "role": "walter", "model": "walter", "height": 0.85, "at": Vector3(8, 0, 9), "voice": "walter", "pitch": 1.0, "gait": "waddle", "roam": 4.0, "speed": 0.9},
+	{"name": "Granny Ram", "role": "ram", "model": "ram", "height": 1.15, "at": Vector3(4, 0, -9), "voice": "ram", "pitch": 0.85, "roam": 4.0, "speed": 0.7},
+	{"name": "Rusty", "role": "rat", "model": "rat", "height": 0.95, "at": Vector3(10.5, 0, 6.5), "voice": "rat", "pitch": 0.95, "speed": 1.3},
+	{"name": "Pip", "role": "ratkid", "model": "ratkid", "height": 0.55, "at": Vector3(-4, 0, 9), "voice": "rat", "pitch": 1.4, "gait": "hop"},
+	{"name": "Squeak", "role": "ratkid", "model": "ratkid", "height": 0.52, "at": Vector3(-5.6, 0, 9), "voice": "rat", "pitch": 1.5},
+	{"name": "Nib", "role": "ratkid", "model": "ratkid", "height": 0.5, "at": Vector3(-2.4, 0, 9), "voice": "rat", "pitch": 1.45},
+	{"name": "Ralph", "role": "ralph", "model": "ralph", "height": 0.95, "at": Vector3(2, 0, -1), "voice": "ralph", "pitch": 1.0, "gait": "hop", "roam": 8.0, "speed": 1.5},
+	{"name": "Medusa", "role": "medusa", "model": "medusa", "height": 1.6, "at": Vector3(10.6, 2.4, -32), "voice": "medusa", "pitch": 1.0, "roam": 0.8, "speed": 0.5, "turn": 0.0},
+	{"name": "The Bear", "role": "bear", "model": "bear", "height": 3.0, "at": Vector3(4.5, 13.0, -182.0), "voice": "bear", "pitch": 0.8, "state": "sleep", "turn": 0.0},
+	{"name": "Queen Bee", "role": "queenbee", "model": "queenbee", "height": 0.38, "at": Vector3(-2.0, 13.0, -176.0), "voice": "queenbee", "pitch": 1.4, "gait": "hover", "roam": 1.5, "speed": 0.8},
 ]
 
 const LINES := {
@@ -74,6 +74,21 @@ const OUCH_BIG := ["WAAAGH!", "OOOF!", "Not again!", "Whoa-oa-oa!", "MY SPLEEN!"
 const PECKED := ["Ow! Quit it!", "Get off me, you little nuggets!", "OW. My ankles!", "Belton! BELTON!", "Not the face!"]
 
 
+static var _voices := {}
+
+## A real recording for [name] (assets/sfx/voices/<name>_N.ogg): a random one of its takes.
+static func voice(name_: String) -> AudioStream:
+	if not _voices.has(name_):
+		var takes: Array = []
+		for i in range(1, 6):
+			var path := "res://assets/sfx/voices/%s_%d.wav" % [name_, i]
+			if ResourceLoader.exists(path):
+				takes.append(load(path))
+		_voices[name_] = takes
+	var t: Array = _voices[name_]
+	return t[randi() % t.size()] if not t.is_empty() else null
+
+
 static func pick(arr: Array) -> String:
 	return arr[randi() % arr.size()]
 
@@ -95,7 +110,7 @@ func _ready() -> void:
 	# Cheeks' squad: ten chicks huddled round him till he gives the word
 	for k in 10:
 		var c := _add({"name": "Chick %d" % (k + 1), "role": "chick", "model": "chick", "height": 0.42,
-			"at": by_name["Cheeks"].home + Vector3(cos(k * TAU / 10.0), 0, sin(k * TAU / 10.0)) * 1.0, "voice": "stiffles", "pitch": 2.4,
+			"at": by_name["Cheeks"].home + Vector3(cos(k * TAU / 10.0), 0, sin(k * TAU / 10.0)) * 1.0, "voice": "chick", "pitch": randf_range(1.0, 1.2),
 			"gait": "waddle", "speed": 1.6})
 		c.leader = by_name["Cheeks"]
 		c.extra["slot"] = k * TAU / 10.0 + (k % 2) * 0.3
@@ -106,7 +121,7 @@ func _ready() -> void:
 	_crates(Vector3(11.3, 0, 7.8))
 	_crates(Vector3(11.3, 0, -1.4))
 	# a second rat, working the other side of the plaza
-	var mo := _add({"name": "Mo", "role": "rat", "model": "rat", "height": 0.9, "at": Vector3(-10.5, 0, -2), "voice": "larry", "pitch": 1.4})
+	var mo := _add({"name": "Mo", "role": "rat", "model": "rat", "height": 0.9, "at": Vector3(-10.5, 0, -2), "voice": "rat", "pitch": 1.0})
 	mo.extra["spots"] = [Vector3(-10.5, 0, -3.0), Vector3(-10.5, 0, 6.0)]
 	_crates(Vector3(-11.4, 0, -3.4))
 	# the rat kids: two turning the rope, one jumping
@@ -121,18 +136,18 @@ func _ready() -> void:
 	var last := walter
 	for k in 3:
 		var pg := _add({"name": "Penguin %d" % (k + 1), "role": "penguin", "model": "walter", "height": 0.7 - k * 0.06,
-			"at": walter.home - Vector3(0, 0, 0.9 * (k + 1)), "voice": "stiffles", "pitch": 1.6 + k * 0.15, "gait": "waddle", "speed": 1.0})
+			"at": walter.home - Vector3(0, 0, 0.9 * (k + 1)), "voice": "walter", "pitch": 1.15 + k * 0.1, "gait": "waddle", "speed": 1.0})
 		pg.ahead = last
 		last = pg
 	# two more rats out for a stroll round the lanes, chatting
 	for k in 2:
 		var w := _add({"name": ["Gus", "Fern"][k], "role": "walker", "model": "rat", "height": [0.92, 0.86][k],
-			"at": PATHS["lanes"][k * 3], "voice": "larry", "pitch": [1.2, 1.5][k], "speed": 1.1})
+			"at": PATHS["lanes"][k * 3], "voice": "rat", "pitch": [0.9, 1.05][k], "speed": 1.1})
 		w.path = PATHS["lanes"]; w.path_i = k * 3
 	# a gang of rat kids who run up and play tag with whoever's about
 	for k in 3:
 		var kid := _add({"name": ["Tiny", "Bean", "Dot"][k], "role": "ratkid", "model": "ratkid", "height": 0.48 + k * 0.03,
-			"at": Vector3(-1.5 + k * 1.5, 0, 3.5), "voice": "stiffles", "pitch": 2.1 + k * 0.1, "roam": 4.0, "speed": 1.6})
+			"at": Vector3(-1.5 + k * 1.5, 0, 3.5), "voice": "rat", "pitch": 1.35 + k * 0.08, "roam": 4.0, "speed": 1.6})
 		kid.extra["job"] = "play"
 	# Casey's beer bottle, on a rope
 	var booze := Booze.new().build(by_name["Casey"])

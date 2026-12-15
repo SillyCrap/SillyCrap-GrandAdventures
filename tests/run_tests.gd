@@ -1054,9 +1054,9 @@ func test_townsfolk_grab_power_ups_and_start_fights() -> void:
 		if flung:
 			break
 	check(flung != null, "%s starts a fight: somebody goes flying" % who.char_name)
-	await frames(30)
+	await frames(60 * 3)                                     # (down on his back a moment, then up)
 	if flung and flung.char_name == "Belton":
-		check(flung.extra.has("grudge"), "and Belton fights back")
+		check(flung.extra.has("grudge"), "and Belton gets up and fights back")
 
 
 # ------------------------------------------------------------------ the pause menu
@@ -1236,6 +1236,9 @@ func test_the_anime_look() -> void:
 	var before: int = main.impacts
 	put(l, Vector3(3, 0.1, 4)); await frames(5)
 	l.knocked(Vector3(1, 0, 0))
+	await frames(2)
+	check(main.impacts == before, "an ordinary knock: no impact frame")
+	l.knocked(Vector3(1.4, 0, 0))
 	await frames(2)
 	check(main.impacts > before, "a big hit gets an impact frame")
 	var angry := false

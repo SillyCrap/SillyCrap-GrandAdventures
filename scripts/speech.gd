@@ -12,6 +12,7 @@ var syllables := 0
 var next_syl := 0.0
 var pitch := 1.6
 var text := ""
+var whole := false                  # play the voice once per line (a real animal call), not babble
 var clock := 0.0                    # game time
 
 static var _tex: Texture2D
@@ -66,8 +67,9 @@ func setup(height: float, voice_stream: AudioStream, voice_pitch: float) -> Spee
 	label.position.y = 0.06
 	add_child(label)
 	voice = AudioStreamPlayer3D.new()
-	voice.unit_size = 6.0
-	voice.max_db = 2.0
+	voice.unit_size = 3.5
+	voice.max_db = 0.0
+	voice.max_distance = 26.0
 	add_child(voice)
 	visible = false
 	return self
@@ -94,6 +96,12 @@ func say(what: String) -> void:
 	tw.tween_property(self, "scale", Vector3.ONE, 0.08)
 	syllables = clampi(int(what.length() / 3.0), 2, 14)
 	next_syl = now
+	if whole:
+		syllables = 0
+		if stream:
+			voice.stream = stream
+			voice.pitch_scale = pitch * randf_range(0.93, 1.07)
+			voice.play()
 
 
 func speaking() -> bool:

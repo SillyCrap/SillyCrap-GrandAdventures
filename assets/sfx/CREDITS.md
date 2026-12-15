@@ -19,3 +19,22 @@ All recordings are CC0 (public domain) from OpenGameArt.org, trimmed, split and 
 | squish_* | Squish sounds effects | EZduzziteh |
 | punch_* | 37 hits / punches | Independent.nu |
 | thud_* | 12 wet towel hitting / falling sounds | qubodup |
+
+
+## Character voices and effects (assets/sfx/voices), all CC0 from OpenGameArt
+- Baby Animals Sounds Pack (moo, whinny, peeps, baa, bleat): https://opengameart.org/content/baby-animals-sounds-pack
+- Sci-Fi Aliens and Cows Pack (moo), qubodup: https://opengameart.org/content/sci-fi-aliens-and-cows-pack
+- Yak Imitation (Belton), AntumDeluge: https://opengameart.org/content/yak-imitation
+- 80 CC0 creature SFX (grunts, burps): https://opengameart.org/content/80-cc0-creature-sfx
+- Camel Groan (Alf), AntumDeluge: https://opengameart.org/content/camel-groan
+- Dog sounds (Gomez): https://opengameart.org/content/dog-sounds
+- Penguin sounds (Walter): https://opengameart.org/content/penguin-sounds
+- Sheep Baa (Granny Ram): https://opengameart.org/content/sheep-baa
+- Squeaky Rat, qubodup: https://opengameart.org/content/squeaky-rat
+- Frog Croaks and Ribbit Frog Sounds (Ralph): https://opengameart.org/content/frog-croaks , https://opengameart.org/content/ribbit-frog-sounds
+- Bear Growls, AntumDeluge: https://opengameart.org/content/bear-growls
+- Insect Sounds (Queen Bee): https://opengameart.org/content/insect-sounds
+- Steam release sounds (Medusa's hiss): https://opengameart.org/content/steam-release-sounds
+- Guitar (Alf's guitar): https://opengameart.org/content/guitar-0
+- Bell dings/chimes (the wind chime): https://opengameart.org/content/bell-dingschimes
+- Liquid Bottle Drink Set (Casey's swigs), qubodup: https://opengameart.org/content/liquid-bottle-drink-set

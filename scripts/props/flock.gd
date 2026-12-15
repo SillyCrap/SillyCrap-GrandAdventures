@@ -75,7 +75,7 @@ func _process(dt: float) -> void:
 		song = Node3D.new(); add_child(song)
 		var s = get_node_or_null("/root/Sfx")
 		if s:
-			s.loop_at("birds_loop", song, -10.0)
+			s.loop_at("birds_loop", song, -17.0)
 	var mid := Vector3.ZERO
 	for e in birds:
 		mid += e.node.position
