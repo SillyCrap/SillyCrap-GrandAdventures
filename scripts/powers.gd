@@ -153,10 +153,8 @@ static func punch(who: Node3D, dir: Vector3) -> Node3D:
 static func knock(o: Node3D, dir: Vector3, force: float, by: Node3D = null) -> void:
 	if o is Pet:
 		(o as Pet).knocked(dir * force)
-	elif o.has_method("fling"):
-		o.fling(dir * 9.0 * force + Vector3.UP * 5.5 * force, _pick(FLUNG_LINES))
-		if by and o.has_method("hold_grudge"):
-			o.hold_grudge(by)
+	elif o.has_method("get_hit"):
+		o.get_hit(dir, force * 1.2, by)                              # flinch or flat on their back, then they react
 	var main = o.get_tree().root.get_node_or_null("Main") if o.is_inside_tree() else null
 	if main and main.has_method("feel"):
 		main.feel(o.global_position, 0.6 * force, 5.0)

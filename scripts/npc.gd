@@ -41,6 +41,9 @@ var path: Array = []                # a loop of spots they walk round (with thei
 var path_i := 0
 var ahead: Npc = null               # walking single file behind this one
 var extra := {}
+var hits := 0                      # times they've been hit (tests)
+var fall := 0.0                     # 0 standing .. 1 flat on their back
+var flinch := 0.0                   # a quick jerk back when hit
 var power := ""
 var power_until := 0.0
 var power_t := 0.0
@@ -129,6 +132,8 @@ func _drive_anim(flat: float) -> void:
 	var stride := 1.1 * height                                         # metres per walk cycle
 	if state == "flung":
 		want = "run"
+	elif state == "down":
+		want = "idle"
 	elif state == "sit" and anim.has_animation("sit"):
 		want = "sit"
 	elif flat > 0.15:
@@ -172,11 +177,24 @@ func _physics_process(dt: float) -> void:
 	if state == "flung":
 		spin += dt * 14.0
 		if clock > state_until and is_on_floor():
-			state = "idle"; spin = 0.0
+			spin = 0.0
+			if extra.get("knock_down", false):               # landed hard: down they go for a moment
+				extra.erase("knock_down")
+				state = "down"; state_until = clock + randf_range(1.3, 2.0)
+				Sfx.play("thud", global_position, -6.0, 1.1 - height * 0.15, 0.2)
+				Anime.emote(self, "dizzy", 1.6)
+			else:
+				state = "idle"
+	elif state == "down":
+		if clock > state_until:
+			state = "idle"                                     # picks themselves up
+			_after_hit()
 	elif listening_to != null and is_instance_valid(listening_to):
 		state = "listen"
 		var d := listening_to.global_position - global_position
 		facing = lerp_angle(facing, atan2(d.x, d.z), minf(1.0, dt * 4.0))
+	elif state == "down":
+		pass                                                           # lying there seeing stars
 	elif power != "" or extra.has("grudge"):
 		want = _powered(dt)
 	else:
@@ -636,6 +654,71 @@ func fling(v: Vector3, line_ := "") -> void:
 	say(line_ if line_ != "" and role != "chick" else Folk.pick(Folk.CHICK_FLUNG) if role == "chick" else "")
 
 
+## Hit by [by] (a head-butt, a charge, a punch...) along [dir], [force] 0.3 a nudge .. 1+ a proper wallop.
+## A light hit: a flinch, a yelp, a shove. A big one: sent flying, flat on their back, stars, up again.
+func get_hit(dir: Vector3, force: float, by: Node3D = null) -> void:
+	if hidden_for_player or state == "down":
+		return
+	hits += 1
+	dir.y = 0
+	dir = dir.normalized() if dir.length() > 0.01 else Vector3.FORWARD
+	facing = atan2(-dir.x, -dir.z)                                     # (they turn to face it)
+	var heavy := clampf(1.6 / maxf(height, 0.5), 0.5, 2.5)              # the bear barely budges; a chick goes far
+	if role in ["bear"]:
+		force *= 0.25
+	_yelp(force)
+	if force < 0.7:
+		flinch = 1.0
+		squash = -0.25
+		velocity += dir * 3.0 * force * heavy + Vector3.UP * 1.5 * force
+		Anime.emote(self, "sweat" if randf() < 0.5 else "anger", 1.0)
+		if not speech.speaking():
+			say(Folk.pick(Folk.OUCH_SMALL))
+	else:
+		velocity = dir * 6.0 * force * heavy + Vector3.UP * (4.0 + 2.0 * force) * minf(heavy, 1.4)
+		state = "flung"; state_until = clock + 0.35
+		extra["knock_down"] = true
+		Anime.emote(self, "anger", 1.2)
+		say(Folk.pick(Folk.OUCH_BIG))
+		var booze: Node = extra.get("booze")
+		if booze and booze.get("trick") == "drink":
+			booze.set("trick", "")                                     # Casey loses his grip on the bottle
+	extra["hit_by"] = by
+	Sfx.play("punch", global_position + Vector3.UP * height * 0.6, -4.0 + force * 4.0, 1.2 - force * 0.3, 0.25 * force)
+
+
+## Their own voice, squeezed into a yelp.
+func _yelp(force: float) -> void:
+	if voice:
+		Sfx.play_stream(voice, global_position + Vector3.UP * height, -2.0, voice_pitch * randf_range(1.25, 1.5) - force * 0.2, "Voice")
+
+
+## Back on their feet: how they take it depends who they are.
+func _after_hit() -> void:
+	var by := _alive(extra.get("hit_by"))
+	extra.erase("hit_by")
+	if by == null:
+		return
+	match role:
+		"belton":
+			hold_grudge(by)
+		"ralph":
+			flip(by)
+		"carl":
+			if by.get("char_name") in ["Stiffles", "Larry"]:
+				say("Ooh. Rough. I like it.")
+				Anime.emote(self, "hearts")
+			else:
+				hold_grudge(by)
+		"chick", "ratkid":
+			say(Folk.pick(["Waaah!", "I'm telling!", "MOOOM!"]))
+		_:
+			if randf() < 0.5:
+				hold_grudge(by)
+			else:
+				say(Folk.pick(["...rude.", "What was that for?!", "Watch where you're going!"]))
+
+
 ## Somebody hit us. Most of the town won't stand for it: they go after them for a bit (a fight!).
 func hold_grudge(by: Node3D) -> void:
 	if role in ["chick", "queenbee", "bear", "ram"] or by == self:
@@ -910,6 +993,12 @@ func _animate(dt: float) -> void:
 				pitch = -0.1 + sin(clock * 9.0) * 0.05                 # puffed up, barking orders
 		"idle":
 			bob = sin(clock * 1.6 + phase) * 0.006 * height              # breathing
+	fall = move_toward(fall, 1.0 if state == "down" else 0.0, dt * (5.0 if state == "down" else 2.2))
+	flinch = move_toward(flinch, 0.0, dt * 4.0)
+	if fall > 0.0 or flinch > 0.0:                                     # knocked flat / jerked back
+		pitch = lerpf(pitch, -1.45, ease(fall, 0.4)) - flinch * 0.5
+		bob = lerpf(bob, -0.05, fall) + flinch * 0.04
+		roll *= (1.0 - fall)
 	if clock < extra.get("laugh_until", 0.0):                         # Ralph, shaking with laughter
 		bob = absf(sin(clock * 18.0)) * 0.04 * height
 		pitch = -0.15

@@ -417,7 +417,9 @@ func _physics_process(dt: float) -> void:
 		var c := get_slide_collision(i)
 		var o := c.get_collider()
 		var head_on := c.get_normal().dot(facing) < -0.5
-		if o is Pet and c.get_normal().y > 0.6 and vy_before < -3.0:
+		if o != null and o.has_method("get_hit") and not (o is Pet):
+			_hit_folk(o, flat_before.length())
+		elif o is Pet and c.get_normal().y > 0.6 and vy_before < -3.0:
 			_bounce_off(o as Pet)
 		elif charging > 0.0 and head_on:
 			_charge_hit(o, flat_before.length())
@@ -552,6 +554,35 @@ func _quick_butt() -> void:
 	if butt <= 0.0:
 		butt = BUTT_TIME
 		play_sound("hey", 1.1)
+
+
+## Ran into one of the townsfolk: how hard depends what we were doing.
+var _last_folk_hit := {}
+func _hit_folk(o: Node, speed_: float) -> void:
+	var now := power_t
+	if now - _last_folk_hit.get(o, -10.0) < 0.6:
+		return                                                  # (one hit per bump, not one per frame)
+	_last_folk_hit[o] = now
+	var force := 0.0
+	if charging > 0.0:
+		force = 1.4; charging = maxf(0.0, charging - 0.15); _fx("punch", 0.0, 0.9, 0.6)
+	elif butt > 0.0:
+		force = 0.9; butt = 0.0
+		velocity.x = -facing.x * 3.0; velocity.z = -facing.z * 3.0
+		play_sound("hey", 1.1)
+	elif scooting or glide > 0.0:
+		force = 1.0
+	elif speed_ > 7.0:
+		force = 0.5                                             # ran smack into them
+	elif speed_ > 2.0:
+		force = 0.25                                            # a bump
+	if force > 0.0:
+		o.get_hit(facing, force, self)
+		if force >= 0.9:
+			event.emit("bonked_someone")
+			var m = get_tree().root.get_node_or_null("Main")
+			if m and m.has_method("impact"):
+				m.impact(global_position, 8.0)
 
 
 ## Stiffles' charge meets something.

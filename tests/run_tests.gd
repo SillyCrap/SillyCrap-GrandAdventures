@@ -96,6 +96,7 @@ func _run() -> void:
 		"test_casey_flips_his_bottle_and_drinks",
 		"test_gold_nuggets_and_medusa_sells_the_weather",
 		"test_the_anime_look",
+		"test_hitting_townsfolk_gets_a_reaction",
 	]
 	for t in tests:
 		current = t
@@ -119,7 +120,8 @@ const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_carl_on
 	"test_playing_carl_moves_the_wandering_carl_aside", "test_ralph_flips_you_off_and_laughs",
 	"test_groups_walk_their_paths_and_the_kids_play_tag", "test_townsfolk_grab_power_ups_and_start_fights",
 	"test_the_townsfolk_are_rigged_and_walk_properly", "test_casey_sits_or_staggers_never_straight",
-	"test_casey_flips_his_bottle_and_drinks", "test_gold_nuggets_and_medusa_sells_the_weather"]
+	"test_casey_flips_his_bottle_and_drinks", "test_gold_nuggets_and_medusa_sells_the_weather",
+	"test_hitting_townsfolk_gets_a_reaction"]
 
 
 func check(cond: bool, what: String) -> void:
@@ -1240,3 +1242,34 @@ func test_the_anime_look() -> void:
 			angry = true
 	check(angry, "and an anger vein")
 	await frames(60 * 3)
+
+
+func test_hitting_townsfolk_gets_a_reaction() -> void:
+	var f = main.folk
+	var gus = f.by_name["Gus"]
+	park(l)
+	gus.process_mode = Node.PROCESS_MODE_DISABLED
+	gus.global_position = Vector3(0, 0.0, 1.0)
+	gus.process_mode = Node.PROCESS_MODE_INHERIT
+	put(s, Vector3(0, 0.1, 3.0), NORTH); await frames(5)
+	s.forced = {"move": NORTH, "action": true}
+	var flinched := false
+	for i in 40:
+		await physics_frame
+		flinched = flinched or gus.flinch > 0.3 or gus.state == "flung"
+	s.forced = {}
+	check(gus.hits > 0 and flinched, "a head-butt: Gus flinches (or goes flying)")
+	var walter = f.by_name["Walter"]
+	walter.global_position = s.global_position + Vector3(0, 0, -2.0)
+	walter.velocity = Vector3.ZERO
+	s.charging = 0.8
+	var went_down := false
+	for i in 90:
+		s.forced = {"move": NORTH}
+		await physics_frame
+		went_down = went_down or walter.state == "down"
+	s.forced = {}
+	check(walter.hits > 0, "a charge hits Walter")
+	check(went_down, "and knocks him flat on his back")
+	await frames(60 * 3)
+	check(walter.state != "down" and walter.fall < 0.5, "then he picks himself up")

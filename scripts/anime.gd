@@ -70,7 +70,7 @@ static func emote(who: Node3D, kind: String, secs := 1.4) -> Sprite3D:
 	s.no_depth_test = true
 	s.render_priority = 8
 	s.shaded = false
-	var side: float = {"sweat": 0.35, "anger": 0.3, "sparkle": 0.0, "shock": 0.0, "hearts": 0.0, "zzz": 0.3}.get(kind, 0.0)
+	var side: float = {"dizzy": 0.0, "sweat": 0.35, "anger": 0.3, "sparkle": 0.0, "shock": 0.0, "hearts": 0.0, "zzz": 0.3}.get(kind, 0.0)
 	s.position = Vector3(side * h, h * 1.05 + 0.25, 0)
 	s.set_meta("emote", kind)
 	who.add_child(s)
@@ -80,6 +80,8 @@ static func emote(who: Node3D, kind: String, secs := 1.4) -> Sprite3D:
 	tw.tween_property(s, "scale", Vector3.ONE, 0.08)
 	if kind == "sweat":
 		tw.tween_property(s, "position:y", s.position.y - 0.25, secs * 0.8)
+	elif kind == "dizzy":
+		tw.tween_property(s, "rotation:z", TAU * 2.0, secs * 0.7)
 	elif kind == "zzz":
 		tw.tween_property(s, "position", s.position + Vector3(0.2, 0.4, 0), secs * 0.8)
 	else:
@@ -127,6 +129,13 @@ static func emote_texture(kind: String) -> Texture2D:
 					var u := p.x / 22.0; var v := -(p.y + 2.0) / 22.0
 					var f := pow(u * u + v * v - 1.0, 3.0) - u * u * v * v * v
 					if f <= 0.0: c = Color(1.0, 0.35, 0.55)
+				"dizzy":                                            # stars going round
+					for k2 in 3:
+						var a3 := k2 * TAU / 3.0
+						var c2 := Vector2(cos(a3), sin(a3) * 0.5) * 18.0
+						var q2 := p - c2
+						if absf(q2.x) * absf(q2.y) < 9.0 and q2.length() < 9.0 or q2.length() < 2.5:
+							c = Color(1.0, 0.9, 0.3)
 				"zzz":                                              # a Z
 					if (p.y < -16 and p.y > -24 and absf(p.x) < 16) or (p.y > 16 and p.y < 24 and absf(p.x) < 16) \
 							or (absf(p.y + p.x) < 6 and absf(p.x) < 16):

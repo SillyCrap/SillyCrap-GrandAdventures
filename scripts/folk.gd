@@ -69,6 +69,8 @@ const CHICK_FLUNG := ["PEEEEP!", "Wheeee-ow!", "Boss, help!"]
 const RAM_CHIME := ["Oh, listen to that.", "Ting... ting...", "The wind's singing today."]
 const RALPH_FLIP := ["*flips you off* Heh heh heh.", "Hey {who}. *flip* HAH!", "*flip* Gotcha. Heh.", "This one's for you, {who}. *flip*", "*double bird* Hehehehe."]
 const RALPH_FLIPPED := ["Did that frog just...?", "Real mature, Ralph.", "RALPH!", "...wow.", "Same to you, pal!"]
+const OUCH_SMALL := ["Oof!", "Hey!", "Ow!", "Watch it!", "Ack!", "Excuse YOU."]
+const OUCH_BIG := ["WAAAGH!", "OOOF!", "Not again!", "Whoa-oa-oa!", "MY SPLEEN!", "Aaaaah!"]
 const PECKED := ["Ow! Quit it!", "Get off me, you little nuggets!", "OW. My ankles!", "Belton! BELTON!", "Not the face!"]
 
 
