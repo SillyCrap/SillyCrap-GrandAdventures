@@ -10,6 +10,7 @@ var base_y := 0.0
 func build(at: Vector3) -> HoneyPot:
 	position = at
 	base_y = at.y
+	add_to_group("honey")
 	var col := CollisionShape3D.new(); var s := SphereShape3D.new(); s.radius = 0.6
 	col.shape = s
 	add_child(col)

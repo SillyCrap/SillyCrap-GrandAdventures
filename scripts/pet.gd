@@ -48,6 +48,18 @@ var celebrating := false
 var in_air_t := 0.0
 var trail_t := 0.0
 
+var rig: PetRig
+var land_t := 0.0
+var idle_t := 0.0
+var fidget := ""
+var fidget_t := 0.0
+var next_fidget := 5.0
+var prev_yaw := 0.0
+var prev_speed := 0.0
+var lean := 0.0
+var tilt := 0.0
+var was_recovering := false
+
 var model_root: Node3D
 var model: Node3D
 var anim: AnimationPlayer
@@ -86,8 +98,8 @@ func _fit_model() -> void:
 	if acc[0] == null:
 		return
 	var a: AABB = acc[0]
-	var s: float = body_h / max(a.size.y, 0.001)
-	model.scale = Vector3.ONE * s
+	var s := 1.0                     # sized at import (root_scale in the .glb.import): ragdoll physics needs 1:1
+	body_h = a.size.y
 	model.position = Vector3(-(a.position.x + a.size.x * 0.5) * s, -a.position.y * s, -(a.position.z + a.size.z * 0.5) * s)
 
 
@@ -100,6 +112,23 @@ func _aabb(n: Node, xf: Transform3D, acc: Array, top := false) -> void:
 		acc[0] = b if acc[0] == null else (acc[0] as AABB).merge(b)
 	for c in n.get_children():
 		_aabb(c, t, acc)
+
+
+func _ready() -> void:
+	var sk := _find_skeleton(model)
+	if sk:
+		rig = PetRig.new().setup(self, sk, who)
+		add_child(rig)
+
+
+func _find_skeleton(n: Node) -> Skeleton3D:
+	if n is Skeleton3D:
+		return n
+	for c in n.get_children():
+		var f := _find_skeleton(c)
+		if f:
+			return f
+	return null
 
 
 func _find_anim(n: Node) -> AnimationPlayer:
@@ -179,6 +208,10 @@ func _physics_process(dt: float) -> void:
 		velocity = Vector3.ZERO
 		_animate(dt)
 		return
+	if rig and rig.step(dt):
+		_follow_ragdoll()
+		_animate(dt)
+		return
 	var inp := _read_input()
 	var mv: Vector3 = inp.move
 	mv.y = 0.0
@@ -245,6 +278,7 @@ func _physics_process(dt: float) -> void:
 	squish_t = maxf(0.0, squish_t - dt)
 
 	var vy_before := velocity.y
+	var flat_before := Vector2(velocity.x, velocity.z)
 	var was_floor := on_floor
 	move_and_slide()
 
@@ -253,6 +287,11 @@ func _physics_process(dt: float) -> void:
 		var o := c.get_collider()
 		if o is Pet and c.get_normal().y > 0.6 and vy_before < -3.0:
 			_bounce_off(o as Pet)
+		elif butt > 0.0 and o is Pet and c.get_normal().dot(facing) < -0.3:
+			(o as Pet).knocked(facing)                          # head-butted: over they go
+			butt = 0.0
+			velocity.x = -facing.x * 3.0
+			velocity.z = -facing.z * 3.0
 		elif butt > 0.0 and o != null and o.has_method("smash") and c.get_normal().dot(facing) < -0.5:
 			o.smash()
 			butt = 0.0
@@ -261,9 +300,59 @@ func _physics_process(dt: float) -> void:
 			velocity.y = 5.0
 	if not was_floor and is_on_floor() and vy_before < -8.0:
 		squash = clampf(-vy_before / 60.0, 0.1, 0.35)
+		land_t = 0.16                                           # soak it up with bent legs
+	if rig:
+		if not was_floor and is_on_floor() and vy_before < -19.0:   # a long drop: splat, tumble, get up
+			rig.ragdoll(Vector3(flat_before.x * 0.5, -vy_before * 0.18, flat_before.y * 0.5),
+				Vector3(randf_range(-4, 4), randf_range(-2, 2), randf_range(-4, 4)))
+			play_sound("hey", 0.8)
+		elif glide > 0.0 and is_on_wall() and flat_before.length() > 7.0:   # flew into the rock
+			glide = 0.0
+			rig.ragdoll(-facing * 5.0 + Vector3.UP * 3.0, Vector3(facing.z, 0, -facing.x) * 5.0)
+			play_sound("hey", 0.85)
+		elif not is_on_floor() and velocity.y < -13.0 and not _ground_below(40.0):   # off the edge, nothing below: flailing
+			rig.ragdoll(Vector3.ZERO, Vector3(randf_range(-5, 5), randf_range(-3, 3), randf_range(-5, 5)), 10.0)
 	if global_position.y < -14.0:
 		respawn()
 	_animate(dt)
+
+
+func _ground_below(depth: float) -> bool:
+	var space := get_world_3d().direct_space_state
+	var from := global_position + Vector3(0, 0.5, 0)
+	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3(0, -depth, 0))
+	q.exclude = [get_rid()]
+	return not space.intersect_ray(q).is_empty()
+
+
+## Knocked over (head-butted): limp, sent flying the way the hit went.
+func knocked(dir: Vector3) -> void:
+	if rig:
+		rig.ragdoll(dir * 8.0 + Vector3.UP * 4.5, Vector3(dir.z, 0, -dir.x) * 7.0)
+	squash = 0.3
+	play_sound("hey", 0.85)
+	squished.emit()
+
+
+## While limp, the body (and so the camera) stays with the hips; when getting up it turns the way they lie.
+func _follow_ragdoll() -> void:
+	velocity = Vector3.ZERO
+	var h := rig.hips_position()
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(h + Vector3(0, 0.6, 0), h + Vector3(0, -3.0, 0))
+	q.exclude = [get_rid()]
+	q.collision_mask = 1
+	var hit := space.intersect_ray(q)
+	global_position = Vector3(h.x, hit.position.y if not hit.is_empty() else h.y - 0.4, h.z)
+	if rig.recovering and not was_recovering:
+		var head := rig.body_heading()
+		if head != Vector3.ZERO:
+			facing = head
+			model_root.rotation.y = atan2(facing.x, facing.z)
+			prev_yaw = model_root.rotation.y
+	was_recovering = rig.recovering
+	if global_position.y < -14.0:
+		respawn()
 
 
 func _jump(v: float) -> void:
@@ -305,6 +394,8 @@ func squish() -> void:
 
 
 func respawn() -> void:
+	if rig:
+		rig.stop_now()
 	var off := -1.0 if who == "larry" else 1.0
 	global_position = Game.checkpoint + Vector3(off, 0.5, 1.5)
 	velocity = Vector3.ZERO
@@ -325,6 +416,19 @@ func _animate(dt: float) -> void:
 	# face the way they're going (the model looks down +Z)
 	var yaw := atan2(facing.x, facing.z)
 	model_root.rotation.y = lerp_angle(model_root.rotation.y, yaw, minf(1.0, 12.0 * dt))
+	# lean into turns, and forward / back as they speed up / slow down
+	var flat_speed := Vector2(velocity.x, velocity.z).length()
+	var yaw_rate := wrapf(model_root.rotation.y - prev_yaw, -PI, PI) / maxf(dt, 0.001)
+	prev_yaw = model_root.rotation.y
+	var accel := (flat_speed - prev_speed) / maxf(dt, 0.001)
+	prev_speed = flat_speed
+	var on_ground := is_on_floor()
+	lean = lerpf(lean, clampf(-yaw_rate * flat_speed * 0.018, -0.32, 0.32) if on_ground else 0.0, minf(1.0, 8.0 * dt))
+	tilt = lerpf(tilt, clampf(accel * 0.008, -0.14, 0.14) if on_ground else 0.0, minf(1.0, 6.0 * dt))
+	model_root.rotation.z = lean
+	model_root.rotation.x = tilt
+	land_t = maxf(0.0, land_t - dt)
+	_look()
 	model.rotation.x = lerpf(model.rotation.x, deg_to_rad(-14.0) if glide > 0.0 else 0.0, minf(1.0, 8.0 * dt))
 	squash = lerpf(squash, 0.0, minf(1.0, 9.0 * dt)) if squish_t <= 0.0 else squash
 	var s := clampf(squash, -0.3, 0.55)
@@ -333,7 +437,23 @@ func _animate(dt: float) -> void:
 		return
 	var want := "idle"
 	var spd := 1.0
-	if celebrating:
+	var moving := Vector2(velocity.x, velocity.z).length() > 0.4 or not is_on_floor()
+	if moving or celebrating or butt > 0.0 or glide > 0.0 or squish_t > 0.0 or (rig and rig.ragdolling):
+		idle_t = 0.0; fidget = ""
+	else:
+		idle_t += dt
+	if fidget == "" and idle_t > next_fidget:                    # standing about: a sniff, a scratch, a yawn...
+		var picks := ["sniff", "scratch", "shake", "yawn", "groom", "laugh"] if who == "stiffles" else ["sniff", "shake", "yawn", "groom", "sit", "laugh"]
+		fidget = picks[randi() % picks.size()]
+		fidget_t = clampf(anim.get_animation(fidget).length if anim.has_animation(fidget) else 1.5, 1.0, 3.5)
+		next_fidget = randf_range(5.0, 9.0)
+	if fidget != "":
+		fidget_t -= dt
+		if fidget_t <= 0.0:
+			fidget = ""; idle_t = 0.0
+	if rig and rig.ragdolling:
+		want = "shake" if rig.recovering else "held"
+	elif celebrating:
 		want = "dance" if who == "stiffles" else "happy"
 	elif squish_t > 0.0:
 		want = "crouch"
@@ -343,21 +463,47 @@ func _animate(dt: float) -> void:
 		want = "headbutt"; spd = 2.0
 	elif not is_on_floor() and in_air_t > 0.08:
 		want = "air"
+	elif land_t > 0.0:
+		want = "crouch"
 	elif Vector2(velocity.x, velocity.z).length() > speed * 0.7:
 		want = "run"; spd = clampf(Vector2(velocity.x, velocity.z).length() / (speed * 0.55), 0.8, 2.2)
 	elif Vector2(velocity.x, velocity.z).length() > 0.4:
 		want = "walk"; spd = clampf(Vector2(velocity.x, velocity.z).length() / 1.6, 0.8, 2.5)
+	elif fidget != "":
+		want = fidget
 	if not anim.has_animation(want):
 		want = "idle"
 	if want != cur_anim:
+		var quick := want in ["air", "leap", "headbutt", "crouch", "held"] or cur_anim in ["air", "crouch"]
 		cur_anim = want
-		anim.play(want, 0.15)
+		anim.play(want, 0.08 if quick else 0.25)
 	anim.speed_scale = spd
 	if want == "air" or want == "leap":                     # held at the pose for where they are in the jump
 		var length := anim.current_animation_length
 		var phase := 0.5 if glide > 0.0 else clampf(0.5 - velocity.y / (2.0 * jump_v), 0.0, 1.0)
 		anim.speed_scale = 0.0
 		anim.seek(phase * (length - 0.01), true)
+
+
+## The head follows what's interesting: the other one when they're close, honey nearby, or where they're going.
+func _look() -> void:
+	if rig == null:
+		return
+	if rig.ragdolling or glide > 0.0 or butt > 0.0 or celebrating:
+		rig.look_at_point(null)
+		return
+	var at = null
+	if friend and global_position.distance_to(friend.global_position) < 7.0:
+		at = friend.global_position + Vector3(0, friend.body_h * 0.85, 0)
+	else:
+		var best := 6.0
+		for h in get_tree().get_nodes_in_group("honey"):
+			var d: float = global_position.distance_to(h.global_position)
+			if d < best and facing.dot((h.global_position - global_position).normalized()) > 0.0:
+				best = d; at = h.global_position
+	if at == null and Vector2(velocity.x, velocity.z).length() > 1.0:
+		at = global_position + facing * 6.0 + Vector3(0, body_h * 0.7, 0)
+	rig.look_at_point(at)
 
 
 func _puff(col: Color, size: float) -> void:

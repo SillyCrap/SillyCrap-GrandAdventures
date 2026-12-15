@@ -36,6 +36,12 @@ func _run() -> void:
 		"test_both_at_the_summit_wins",
 		"test_solo_the_other_one_follows",
 		"test_split_screen_for_two",
+		"test_springs_on_the_floppy_bits",
+		"test_the_head_turns_to_look",
+		"test_a_big_fall_knocks_them_flat_then_they_get_up",
+		"test_a_headbutt_knocks_larry_over",
+		"test_gliding_into_a_wall_flops_him",
+		"test_they_fidget_when_left_alone",
 	]
 	for t in tests:
 		await _fresh()
@@ -267,3 +273,65 @@ func test_split_screen_for_two() -> void:
 	check(main.cams[0].target == s and main.cams[1].target == l, "left is Stiffles, right is Larry")
 	await walk(s, Vector3(1, 0, 0), 60)
 	check(main.cams[0].global_position.distance_to(s.global_position) < 3.0, "the left camera keeps up with Stiffles")
+
+
+func test_springs_on_the_floppy_bits() -> void:
+	check(s.rig.spring_count() >= 3, "Stiffles: tail, tongue and bell swing (%d)" % s.rig.spring_count())
+	check(l.rig.spring_count() >= 4, "Larry: tail, tongue, scarf and mug swing (%d)" % l.rig.spring_count())
+	check(s.rig.bodies.size() >= 12 and l.rig.bodies.size() >= 12, "ragdoll bodies built (%d, %d)" % [s.rig.bodies.size(), l.rig.bodies.size()])
+
+
+func test_the_head_turns_to_look() -> void:
+	put(s, Vector3(0, 0.1, 0)); put(l, Vector3(3, 0.1, 0)); await frames(60)
+	check(s.rig.look.influence > 0.5, "looking at something (influence %.2f)" % s.rig.look.influence)
+	check(s.rig.look_target.global_position.distance_to(l.global_position) < 2.0, "at Larry, right next to him")
+
+
+func test_a_big_fall_knocks_them_flat_then_they_get_up() -> void:
+	park(l)
+	put(s, Vector3(0, 12.0, 0)); await frames(5)
+	var went_limp := false
+	for i in 120:
+		await physics_frame
+		went_limp = went_limp or s.rig.ragdolling
+	check(went_limp, "a 12 m drop: down they go")
+	var up := false
+	for i in 60 * 6:
+		await physics_frame
+		if not s.rig.ragdolling:
+			up = true
+			break
+	check(up, "and back up within a few seconds")
+	await frames(20)
+	var x0: float = s.global_position.x
+	await walk(s, Vector3(1, 0, 0), 40)
+	check(s.global_position.x > x0 + 1.5, "and in control again")
+
+
+func test_a_headbutt_knocks_larry_over() -> void:
+	put(l, Vector3(0, 0.1, -2.5)); put(s, Vector3(0, 0.1, 0.5)); await frames(30)
+	await walk(s, NORTH, 10)
+	s.forced = {"move": NORTH, "action": true}
+	var knocked := false
+	for i in 40:
+		await physics_frame
+		knocked = knocked or l.rig.ragdolling
+	s.forced = {}
+	check(knocked, "Larry goes flying")
+
+
+func test_gliding_into_a_wall_flops_him() -> void:
+	park(s)
+	put(l, Vector3(6, 8.8, -60), Vector3(1, 0, 0)); await frames(20)     # facing the plateau's east wall
+	await run_jump(l, Vector3(1, 0, 0), false, true, 70)
+	check(l.rig.ragdolling, "splat into the rock")
+
+
+func test_they_fidget_when_left_alone() -> void:
+	park(l)
+	put(s, Vector3(0, 0.1, 0)); await frames(20)
+	var seen := {}
+	for i in 60 * 11:
+		await physics_frame
+		seen[s.cur_anim] = true
+	check(seen.size() >= 2, "more than standing still: %s" % str(seen.keys()))
