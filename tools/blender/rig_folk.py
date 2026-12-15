@@ -61,7 +61,7 @@ def bone(name, head, tail, parent=None, connect=False, roll=0.0):
     return b
 
 
-kind = "biped" if WHO in B else "quad" if WHO in Q else "rear" if WHO in R else "bird"
+kind = "biped" if WHO in B else "quad" if WHO in Q else "rear" if WHO in R else "serpent" if WHO == "medusa" else "bird"
 if kind in ("biped", "rear"):
     d = B.get(WHO) or R[WHO]
     c0 = d["crate"]
@@ -105,6 +105,17 @@ elif kind == "quad":
             bone(f"{end}lower.{side}", knee, (x, y, 0.02), f"{end}upper.{side}", True)
     ty, tz = d["tail"]
     bone("tail", rump + Vector((0, 0.04, 0)), (0, ty, tz), "hips")
+elif kind == "serpent":   # Medusa: a coiled snake tail for a base, a woman's body rising out of it
+    bone("root", (0, 0, 0), (0, 0.15, 0))
+    bone("coil", (0, 0.05, 0.02), (0, 0.05, 0.2), "root")
+    bone("spine1", (0, 0.05, 0.2), (0, 0.04, 0.38), "coil", True)
+    bone("spine2", (0, 0.04, 0.38), (0, 0.02, 0.5), "spine1", True)
+    bone("chest", (0, 0.02, 0.5), (0, 0.0, 0.62), "spine2", True)
+    bone("head", (0, 0.0, 0.62), (0, -0.02, 1.0), "chest", True)
+    for s_, side in ((-1, "L"), (1, "R")):
+        bone("upperarm." + side, (0.1 * s_, 0.0, 0.57), (0.21 * s_, 0.0, 0.49), "chest")
+        bone("forearm." + side, (0.21 * s_, 0.0, 0.49), (0.25 * s_, -0.05, 0.66), "upperarm." + side, True)
+    bone("tail", (0.15, 0.05, 0.08), (0.27, 0.05, 0.28), "coil")
 else:   # bird: Walter, flying pose: body along Y
     bone("root", (0, 0, 0), (0, 0.15, 0))
     bone("hips", (0, 0.25, 0.45), (0, 0.0, 0.5), "root")
@@ -258,6 +269,26 @@ else:
         for side, s in (("L", 1), ("R", -1)):
             rot("wing." + side, y=0.9 * s * S(t * TAU * 3)); rot("wingtip." + side, y=0.5 * s * S(t * TAU * 3 - 0.8))
     key("idle", 48, idle); key("walk", 24, walk); key("run", 16, lambda t: walk(t, 1.5)); key("act", 20, act)
+
+if kind == "serpent":
+    def idle(t):                                    # swaying up out of her coils, like a charmed snake
+        a = S(t * TAU)
+        rot("spine1", y=0.08 * a); rot("spine2", y=0.1 * a, x=0.03 * S(t * TAU * 2)); rot("chest", y=0.06 * a)
+        rot("head", z=0.2 * S(t * TAU * 0.5), y=-0.1 * a)
+        for side, s_ in (("L", 1), ("R", -1)):
+            rot("forearm." + side, x=0.15 * S(t * TAU + s_), z=0.1 * s_ * a)
+        rot("tail", y=0.4 * S(t * TAU * 1.5))
+    def walk(t, big=1.0):                           # slithering: the whole body weaves
+        a = S(t * TAU)
+        rot("coil", z=0.15 * big * a); rot("spine1", y=0.16 * big * a, x=0.08 * big); rot("spine2", y=-0.12 * big * a)
+        rot("chest", y=0.08 * big * a); rot("tail", y=0.6 * S(t * TAU + 1))
+    def act(t):                                     # the spell: arms up, head back, the sky answers
+        k = S(t * math.pi)
+        for side, s_ in (("L", 1), ("R", -1)):
+            rot("upperarm." + side, x=-0.9 * k, y=0.3 * s_ * k); rot("forearm." + side, x=-0.5 * k)
+        rot("chest", x=0.25 * k); rot("head", x=0.35 * k, z=0.15 * S(t * TAU * 3))
+        rot("tail", y=0.8 * S(t * TAU * 2))
+    key("idle", 48, idle); key("walk", 24, walk); key("run", 16, lambda t: walk(t, 1.5)); key("act", 36, act)
 
 bpy.ops.object.mode_set(mode='OBJECT')
 print("RIGGED", WHO, kind, len(arm.data.bones), "bones")

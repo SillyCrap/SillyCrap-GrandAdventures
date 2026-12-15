@@ -6,6 +6,8 @@ extends Node
 
 var base_dir := Vector3(0.75, 0, 0.66).normalized()
 var base := 2.2                 # m/s on a calm moment
+var power := 1.0                # the weather: 0.4 a still day .. 2.2 a blizzard (Medusa's doing)
+var gustiness := 1.0
 var current := Vector3.ZERO     # right now, here and everywhere
 var gust := 0.0                 # 0 calm .. 1 a big gust
 var t := 0.0
@@ -32,7 +34,7 @@ func _step(dt: float) -> void:
 	var swell := sin(t * 0.21) * 0.5 + sin(t * 0.53 + 1.3) * 0.3 + sin(t * 1.7) * 0.1
 	gust = clampf((swell - 0.35) * 2.2, 0.0, 1.0)
 	var heading := base_dir.rotated(Vector3.UP, sin(t * 0.07) * 0.35)        # the wind backs and veers
-	current = heading * (base + gust * 7.0 + (swell * 0.5 + 0.5) * 1.2)
+	current = heading * (base * power + gust * 7.0 * gustiness + (swell * 0.5 + 0.5) * 1.2 * power)
 	if shader_ready:
 		RenderingServer.global_shader_parameter_set("wind", current)
 

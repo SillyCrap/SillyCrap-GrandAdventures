@@ -65,6 +65,12 @@ var banter: BanterDirector
 var narrator: Narrator
 var starting := false
 var folk: Folk
+var weather: Weather
+var env: Environment
+var sun: DirectionalLight3D
+var gold_label: Label
+const GOLD_SPOTS := [Vector3(-12, 0, 6), Vector3(12, 0, -1), Vector3(-4, 0, -9), Vector3(3, 0, 12), Vector3(-15, 0, -3),
+	Vector3(15, 0, 9), Vector3(-6, 2.4, -34), Vector3(6, 2.4, -40), Vector3(0, 8.4, -55), Vector3(-9, 8.4, -64)]
 var pause: PauseMenu
 var loaded := false
 var powerups: Array = []
@@ -96,6 +102,10 @@ func _ready() -> void:
 		p.event.connect(narrator.on_event.bind(p))
 	folk = Folk.new().setup(self)                                    # everybody else on the mountain
 	add_child(folk)
+	weather = Weather.new().setup(self)                             # Medusa changes it, for gold
+	add_child(weather)
+	for at in GOLD_SPOTS:
+		add_child(GoldNugget.new().build(at))
 	for at in POWER_SPOTS:                                          # power-ups lying about
 		var pu := PowerUp.new().build(at, self)
 		add_child(pu)
@@ -108,6 +118,8 @@ func _ready() -> void:
 	level.bridge_plate.pressed.connect(func(): _flash("A bridge slides out!"); narrator.beat("bridge"))
 	level.ice.smashed.connect(func(): _flash("SMASH!"); narrator.beat("smash"))
 	honey_label.text = "Honey  0 / %d" % Game.honey_total
+	Game.gold_changed.connect(func(c): gold_label.text = "Gold  %d" % c)
+	gold_label.text = "Gold  0"
 	SaveGame.load_settings()
 	SaveGame.apply_settings()
 	narrator.speak = narrator.speak and SaveGame.get_setting("narrator")
@@ -525,7 +537,7 @@ func _hint() -> void:
 # ------------------------------------------------------------------ look
 
 func _environment() -> void:
-	var env := Environment.new()
+	env = Environment.new()
 	var sky := Sky.new()
 	var mat := ProceduralSkyMaterial.new()
 	mat.sky_top_color = Color(0.2, 0.33, 0.6)
@@ -551,7 +563,7 @@ func _environment() -> void:
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
-	var sun := DirectionalLight3D.new()
+	sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-28, -40, 0)
 	sun.light_color = Color(1.0, 0.88, 0.75)
 	sun.light_energy = 1.05
@@ -604,6 +616,12 @@ func _hud() -> void:
 	honey_label.offset_left = 16
 	honey_label.offset_bottom = -8
 	hud.add_child(honey_label)
+	gold_label = _label("", 26, Color(1.0, 0.86, 0.35))
+	gold_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	gold_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	gold_label.offset_left = 16
+	gold_label.offset_bottom = -40
+	hud.add_child(gold_label)
 	hint_label = _label("", 18, Color(0.9, 0.95, 1.0))
 	hint_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	hint_label.offset_top = -36

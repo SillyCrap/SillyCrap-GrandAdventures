@@ -95,6 +95,8 @@ static func tick(p: Pet, dt: float) -> void:
 
 ## A pet's controls while powered up.
 static func steer(p: Pet, inp: Dictionary, _dt: float) -> Dictionary:
+	if inp.get("action", false):
+		p.last_action_t = p.power_t
 	if p.power == "":
 		return inp
 	match p.power:

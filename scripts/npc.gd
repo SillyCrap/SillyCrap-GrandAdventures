@@ -220,6 +220,7 @@ func _think(dt: float) -> Vector3:
 		"bear": return _sit_by("Bear")
 		"queenbee": return _wander(0.6)
 		"ralph": return _ralph()
+		"medusa": return _medusa()
 		_:
 			if ahead:
 				return _single_file()
@@ -258,6 +259,11 @@ func _single_file() -> Vector3:
 
 
 ## Amble between random spots round home, stopping to look about now and then.
+## [o] if it's still there (a player who left is freed; we may still have hold of them), else null.
+func _alive(o) -> Node3D:
+	return o if o != null and is_instance_valid(o) else null
+
+
 func _wander(pace := 1.0) -> Vector3:
 	var to := target - global_position; to.y = 0
 	if to.length() < 0.4 or clock > state_until + 12.0:
@@ -399,7 +405,7 @@ func start_guitar() -> void:
 # ---------------------------------------------------------------- Ralph: flips everybody off and laughs about it
 
 func _ralph() -> Vector3:
-	var mark: Node3D = extra.get("mark")
+	var mark: Node3D = _alive(extra.get("mark"))
 	if mark and is_instance_valid(mark):                             # running up to someone for a close one
 		var to := mark.global_position - global_position; to.y = 0
 		if to.length() < 1.4 or clock > state_until:
@@ -461,6 +467,52 @@ func flip(who: Node3D) -> void:
 	extra["laugh_until"] = clock + 1.6
 	if folk:
 		folk.flipped(who)
+
+
+# ---------------------------------------------------------------- Medusa: gold for weather
+
+const WEATHER_PRICE := 3
+
+func _medusa() -> Vector3:
+	var g = get_node_or_null("/root/Game")
+	var main_ = folk.main if folk else null
+	var customer := _nearest_pet(2.6)
+	if customer:
+		var d := customer.global_position - global_position; d.y = 0
+		facing = lerp_angle(facing, atan2(d.x, d.z), 0.1)
+		if not extra.get("greeted", false):
+			extra["greeted"] = true
+			say("Three gold and I'll change the sky, darling. (Press action to pay.)")
+		var paid_at: float = customer.last_action_t
+		if paid_at > extra.get("paid_at_" + customer.char_name, -1.0) and customer.power_t - paid_at < 0.25:
+			extra["paid_at_" + customer.char_name] = paid_at
+			if g and g.gold >= WEATHER_PRICE:
+				g.add_gold(-WEATHER_PRICE)
+				cast()
+			else:
+				say(Folk.pick(["No gold, no weather, sweetie.", "Come back with three gold, darling.", "*hiss* Gold first."]))
+	else:
+		extra["greeted"] = false
+	return _wander(0.5)
+
+
+## The spell: arms up, a rumble, a flash of purple light, and the sky turns.
+func cast() -> void:
+	play_act()
+	extra["casts"] = extra.get("casts", 0) + 1
+	var main_ = folk.main if folk else null
+	var k := "snow"
+	if main_ and main_.weather:
+		k = main_.weather.next()
+		if main_.has_method("folk_note"):
+			main_.folk_note("Medusa changes the weather: %s!" % Weather.TITLE[k])
+	say(Folk.pick(["Sky, CHANGE!", "Hsssss... there.", "Enjoy, darling.", "Weather, as ordered."]))
+	Sfx.play("boom", global_position, -6.0, 0.6, 0.5)
+	Sfx.play("bell", global_position, -4.0, 0.5)
+	var flash := OmniLight3D.new(); flash.light_color = Color(0.7, 0.4, 1.0); flash.light_energy = 6.0; flash.omni_range = 9.0
+	flash.position.y = height
+	add_child(flash)
+	var tw := flash.create_tween(); tw.tween_property(flash, "light_energy", 0.0, 1.2); tw.tween_callback(flash.queue_free)
 
 
 # ---------------------------------------------------------------- Casey: always three sheets to the wind
@@ -592,7 +644,7 @@ func hold_grudge(by: Node3D) -> void:
 
 ## Off to grab a power-up they've spotted.
 func _seek_power() -> Vector3:
-	var pu: Node3D = extra.get("seek")
+	var pu: Node3D = _alive(extra.get("seek"))
 	if pu == null or not is_instance_valid(pu) or not pu.visible or clock > extra.get("seek_until", 0.0):
 		extra.erase("seek")
 		return Vector3.ZERO
@@ -613,7 +665,7 @@ func _powered(dt: float) -> Vector3:
 		say(Folk.pick(["Whoa... what happened?", "I need a lie down.", "...was that me?"]))
 		model.scale = Vector3.ONE * height
 		return Vector3.ZERO
-	var grudge: Node3D = extra.get("grudge")
+	var grudge: Node3D = _alive(extra.get("grudge"))
 	if grudge and (not is_instance_valid(grudge) or clock > extra.get("grudge_until", 0.0)):
 		extra.erase("grudge"); grudge = null
 	match power:
@@ -650,7 +702,7 @@ func _powered(dt: float) -> Vector3:
 	# gloves, or a grudge: go after somebody and land some punches
 	var foe: Node3D = grudge
 	if foe == null:
-		foe = extra.get("foe")
+		foe = _alive(extra.get("foe"))
 		if foe == null or not is_instance_valid(foe) or clock > extra.get("foe_until", 0.0):
 			var all_ := Powers._everyone(self)
 			all_ = all_.filter(func(o): return o.global_position.distance_to(global_position) < 12.0)
@@ -703,7 +755,7 @@ func _rat() -> Vector3:
 
 func _set_carry(on: bool) -> void:
 	extra["carrying"] = on
-	var crate: Node3D = extra.get("crate")
+	var crate: Node3D = _alive(extra.get("crate"))
 	if crate == null:
 		crate = MeshInstance3D.new()
 		var bm := BoxMesh.new(); bm.size = Vector3(0.36, 0.26, 0.3); bm.material = Mats.wood()
@@ -734,8 +786,8 @@ func _ratkid() -> Vector3:
 
 
 func _play_tag() -> Vector3:
-	var mark: Node3D = extra.get("mark")
-	var chaser: Node3D = extra.get("chaser")
+	var mark: Node3D = _alive(extra.get("mark"))
+	var chaser: Node3D = _alive(extra.get("chaser"))
 	if chaser and is_instance_valid(chaser) and clock < extra.get("flee_until", 0.0):
 		var away := global_position - chaser.global_position; away.y = 0
 		var back := home - global_position; back.y = 0

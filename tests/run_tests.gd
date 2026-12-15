@@ -94,6 +94,7 @@ func _run() -> void:
 		"test_the_townsfolk_are_rigged_and_walk_properly",
 		"test_casey_sits_or_staggers_never_straight",
 		"test_casey_flips_his_bottle_and_drinks",
+		"test_gold_nuggets_and_medusa_sells_the_weather",
 	]
 	for t in tests:
 		current = t
@@ -117,7 +118,7 @@ const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_carl_on
 	"test_playing_carl_moves_the_wandering_carl_aside", "test_ralph_flips_you_off_and_laughs",
 	"test_groups_walk_their_paths_and_the_kids_play_tag", "test_townsfolk_grab_power_ups_and_start_fights",
 	"test_the_townsfolk_are_rigged_and_walk_properly", "test_casey_sits_or_staggers_never_straight",
-	"test_casey_flips_his_bottle_and_drinks"]
+	"test_casey_flips_his_bottle_and_drinks", "test_gold_nuggets_and_medusa_sells_the_weather"]
 
 
 func check(cond: bool, what: String) -> void:
@@ -1183,3 +1184,24 @@ func test_casey_flips_his_bottle_and_drinks() -> void:
 			break
 	check(high > 1.5, "it flips up in the air (%.1f m)" % high)
 	check(b.drinks > 0, "he catches it in his mouth and drinks")
+
+
+func test_gold_nuggets_and_medusa_sells_the_weather() -> void:
+	var g = game()
+	var nug = root.get_tree().get_nodes_in_group("gold")[0]
+	put(s, nug.global_position + Vector3(0, 0.3, 0)); await frames(15)
+	check(g.gold == 1 and not nug.visible, "Stiffles picks up a gold nugget")
+	var m = main.folk.by_name["Medusa"]
+	park(l)
+	put(s, m.global_position + Vector3(-1.6, 0.3, 0)); await frames(20)
+	s.forced = {"action": true}; await frames(10)
+	check(main.weather.kind == "snow", "one gold isn't enough")
+	g.add_gold(5)
+	s.forced = {"action": true}; await frames(10)
+	check(main.weather.kind == "clear" and g.gold == 3, "three gold: Medusa changes the weather (%s, %d gold left)" % [main.weather.kind, g.gold])
+	check(m.cur_anim == "act", "with a spell")
+	main.weather.set_kind("blizzard")
+	await frames(60 * 4)
+	var w = root.get_node("/root/Wind")
+	check(w.power > 2.0 and main.env.fog_density > 0.01, "a blizzard howls (wind x%.1f)" % w.power)
+	main.weather.set_kind("snow"); await frames(60 * 4)

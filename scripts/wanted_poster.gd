@@ -32,6 +32,8 @@ const CAST := [
 		"Rat kid. Jump-rope champion. Will run up, tag you and vanish giggling. Can't be caught.", "A lollipop", "CAN'T CATCH ME"],
 	["Asshole Ralph", "folk/ralph", "WANTED", "Rude gestures. Constantly.",
 		"Frog. Flips everybody off and laughs about it. Will come over specially to do it to you.", "666 gold nuggets", "HEH HEH HEH"],
+	["Medusa", "folk/medusa", "WANTED", "Selling weather without a permit.",
+		"Snake lady. Stays indoors in her shrine on the terrace. Give her three gold and she'll change the sky.", "Paid in gold, darling", "DON'T LOOK"],
 	["The Bear", "folk/bear", "WANTED", "Stealing ALL the honey.",
 		"Boss bear. Bare knuckles. Currently asleep in his cave. Do NOT poke the bear.", "10,000 gold nuggets", "ASLEEP OR AWAKE"],
 	["Queen Bee", "folk/queenbee", "MISSING", "Her honey. All of it.",

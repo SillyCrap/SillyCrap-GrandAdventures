@@ -23,6 +23,8 @@ static func save(main) -> bool:
 	var data := {
 		"version": 1,
 		"honey": g.honey,
+		"gold": g.gold,
+		"weather": main.weather.kind if main.weather else "snow",
 		"honey_left": left,
 		"checkpoint": [g.checkpoint.x, g.checkpoint.y, g.checkpoint.z],
 		"ice_smashed": main.level.ice == null or not is_instance_valid(main.level.ice) or main.level.ice.get("broken") == true,
@@ -53,6 +55,11 @@ static func load_into(main) -> bool:
 			h.remove_from_group("honey")
 			h.queue_free()
 	g.honey = int(data.get("honey", 0))
+	g.gold = int(data.get("gold", 0))
+	g.gold_changed.emit(g.gold)
+	if main.weather and data.get("weather", "snow") in Weather.KINDS:
+		main.weather.kind = data.get("weather", "snow")
+		main.weather.mix = 0.0
 	g.honey_changed.emit(g.honey, g.honey_total)
 	var c: Array = data.get("checkpoint", [])
 	if c.size() == 3:

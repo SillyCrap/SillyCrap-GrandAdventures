@@ -15,6 +15,8 @@ var won := false
 
 signal honey_changed(count: int, total: int)
 signal checkpoint_changed(pos: Vector3)
+signal gold_changed(count: int)
+var gold := 0
 
 
 func _ready() -> void:
@@ -24,8 +26,14 @@ func _ready() -> void:
 func reset() -> void:
 	honey = 0
 	honey_total = 0
+	gold = 0
 	checkpoint = Vector3(2, 1, 0)
 	won = false
+
+
+func add_gold(n := 1) -> void:
+	gold = maxi(0, gold + n)
+	gold_changed.emit(gold)
 
 
 func add_honey() -> void:

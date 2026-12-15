@@ -93,6 +93,7 @@ var power := ""
 var power_until := 0.0
 var power_t := 0.0
 var power_scale := 1.0
+var last_action_t := -10.0      # (in power_t time) when action was last pressed
 
 var model_root: Node3D
 var model: Node3D

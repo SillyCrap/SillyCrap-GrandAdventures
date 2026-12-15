@@ -32,6 +32,7 @@ const CAST := [
 	{"name": "Squeak", "role": "ratkid", "model": "ratkid", "height": 0.52, "at": Vector3(-5.6, 0, 9), "voice": "stiffles", "pitch": 2.2},
 	{"name": "Nib", "role": "ratkid", "model": "ratkid", "height": 0.5, "at": Vector3(-2.4, 0, 9), "voice": "stiffles", "pitch": 2.1},
 	{"name": "Ralph", "role": "ralph", "model": "ralph", "height": 0.95, "at": Vector3(2, 0, -1), "voice": "larry", "pitch": 0.9, "gait": "hop", "roam": 8.0, "speed": 1.5},
+	{"name": "Medusa", "role": "medusa", "model": "medusa", "height": 1.6, "at": Vector3(10.6, 2.4, -32), "voice": "stiffles", "pitch": 0.9, "roam": 0.8, "speed": 0.5, "turn": 0.0},
 	{"name": "The Bear", "role": "bear", "model": "bear", "height": 3.0, "at": Vector3(4.5, 13.0, -182.0), "voice": "larry", "pitch": 0.45, "state": "sleep", "turn": 0.0},
 	{"name": "Queen Bee", "role": "queenbee", "model": "queenbee", "height": 0.38, "at": Vector3(-2.0, 13.0, -176.0), "voice": "stiffles", "pitch": 2.4, "gait": "hover", "roam": 1.5, "speed": 0.8},
 ]
@@ -51,6 +52,7 @@ const LINES := {
 	"ralph": ["Heh. Heh heh.", "*chuckles to himself*", "Oh, I'm hilarious.", "What? I didn't do nothin'."],
 	"penguin": ["*waddle waddle*", "Are we there yet, Walter?", "Follow the leader!", "My feet are cold."],
 	"walker": ["...so I says to him, I says...", "Lovely day for it.", "Did you hear about Ralph?", "Cheese prices, I tell ya."],
+	"medusa": ["Three gold and I'll change the sky, darling.", "Don't look me in the eyes, sweetie. Kidding. Mostly.", "Weather's my business. Business is gold.", "*hisssss*"],
 	"bear": ["Zzzz...", "*snoooore*", "Mmmf... honey..."],
 	"queenbee": ["My honey... my poor honey.", "That bear took everything!", "Will someone PLEASE help?", "*sniff*"],
 }
@@ -134,6 +136,8 @@ func _ready() -> void:
 	var booze := Booze.new().build(by_name["Casey"])
 	by_name["Casey"].extra["booze"] = booze
 	add_child(booze)
+	# Medusa's weather shrine on the terrace (she stays indoors)
+	_shrine(by_name["Medusa"].home)
 	# Gomez's barrel fire
 	_barrel_fire(by_name["Gomez"].home + Vector3(0.9, 0, 0.5))
 	# the bear's cave mouth (closed until the map is found) and the bee queen's hive
@@ -152,7 +156,7 @@ func _process(dt: float) -> void:
 			continue
 		var best: Npc = null; var bd := 9.0
 		for n in all:
-			if n.hidden_for_player or n.power != "" or n.extra.has("seek") or n.role in ["bear", "queenbee", "chick"] \
+			if n.hidden_for_player or n.power != "" or n.extra.has("seek") or n.role in ["bear", "queenbee", "chick", "medusa", "gomez"] \
 					or n.state in ["play", "listen", "harass", "flung"] or n.listening_to != null:
 				continue
 			var d: float = n.global_position.distance_to(pu.global_position)
@@ -283,6 +287,38 @@ func _barrel_fire(at: Vector3) -> void:
 	b.add_child(lt)
 	add_child(b)
 	Sfx.loop_at("fire_loop", b, -14.0)
+
+
+## Medusa's place: an open-fronted shrine facing the path, purple lamplight, a crystal ball, a sign.
+func _shrine(at: Vector3) -> void:
+	var b := StaticBody3D.new(); b.position = at + Vector3(0.4, 0, 0)
+	var wall := Mats.plaster(); var wood := Mats.dark_wood()
+	for w in [[Vector3(1.6, 1.6, 0), Vector3(0.25, 3.2, 4.0)], [Vector3(0, 1.6, -2.0), Vector3(3.4, 3.2, 0.25)], [Vector3(0, 1.6, 2.0), Vector3(3.4, 3.2, 0.25)]]:
+		var m := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = w[1]; bm.material = wall
+		m.mesh = bm; m.position = w[0]; b.add_child(m)
+		var cs := CollisionShape3D.new(); var sh := BoxShape3D.new(); sh.size = w[1]; cs.shape = sh; cs.position = w[0]
+		b.add_child(cs)
+	var roof := MeshInstance3D.new(); var rm := BoxMesh.new(); rm.size = Vector3(4.2, 0.3, 4.8); rm.material = Mats.roof("green")
+	roof.mesh = rm; roof.position = Vector3(0, 3.35, 0); b.add_child(roof)
+	var rcs := CollisionShape3D.new(); var rsh := BoxShape3D.new(); rsh.size = rm.size; rcs.shape = rsh; rcs.position = roof.position
+	b.add_child(rcs)
+	for z in [-2.0, 2.0]:                                              # red pillars at the open front
+		var p := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.14; cm.bottom_radius = 0.16; cm.height = 3.2
+		cm.material = Mats.lacquer(); p.mesh = cm; p.position = Vector3(-1.7, 1.6, z); b.add_child(p)
+	var ball := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.22; sm.height = 0.44
+	var bm2 := StandardMaterial3D.new(); bm2.albedo_color = Color(0.5, 0.3, 1.0, 0.6); bm2.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bm2.emission_enabled = true; bm2.emission = Color(0.55, 0.3, 1.0); bm2.emission_energy_multiplier = 1.5
+	sm.material = bm2; ball.mesh = sm; ball.position = Vector3(0.6, 1.15, -1.2); b.add_child(ball)
+	var stand := MeshInstance3D.new(); var stm := CylinderMesh.new(); stm.top_radius = 0.15; stm.bottom_radius = 0.25; stm.height = 0.9
+	stm.material = wood; stand.mesh = stm; stand.position = Vector3(0.6, 0.45, -1.2); b.add_child(stand)
+	var lt := OmniLight3D.new(); lt.light_color = Color(0.65, 0.4, 1.0); lt.light_energy = 1.6; lt.omni_range = 5.0
+	lt.position = Vector3(0, 2.4, 0); b.add_child(lt)
+	var sign_ := Label3D.new(); sign_.text = "WEATHER\n3 gold"; sign_.font_size = 48; sign_.pixel_size = 0.006
+	sign_.modulate = Color(1.0, 0.85, 0.4); sign_.outline_size = 10
+	sign_.position = Vector3(-1.75, 2.9, 0); sign_.rotation.y = -PI * 0.5
+	b.add_child(sign_)
+	b.add_child(Smoke.new().build(Vector3(1.0, 0.2, 1.4), "incense"))
+	add_child(b)
 
 
 func _cave(at: Vector3) -> void:
