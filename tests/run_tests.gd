@@ -93,15 +93,8 @@ func _run() -> void:
 		"test_settings_change_the_sound",
 	]
 	for t in tests:
+		current = t
 		await _fresh()
-		if not t in FOLK_TESTS:                            # (the townsfolk step aside for the physics tests)
-			for n in main.folk.all:
-				n.set_played(true)
-		if not t in POWER_TESTS:                           # (and the power-ups are put away)
-			for pu in main.powerups:
-				pu.visible = false
-				pu.gone_until = INF
-				pu.set_deferred("monitoring", false)
 		var before := failures
 		await call(t)
 		if failures == before:
@@ -113,6 +106,7 @@ func _run() -> void:
 	quit(1 if failures > 0 else 0)
 
 
+var current := ""
 const POWER_TESTS := ["test_a_power_up_gives_the_anime_cut_in", "test_townsfolk_grab_power_ups_and_start_fights"]
 const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_carl_only_has_eyes_for_stiffles_and_larry",
 	"test_cheeks_sends_the_chicks_and_belton_punches_them", "test_alfs_guitar_stops_everyone_to_listen",
@@ -141,6 +135,14 @@ func _fresh(two_player := true) -> void:
 	root.add_child(main)
 	await process_frame
 	main.start(two_player)
+	if not current in FOLK_TESTS:                          # (the townsfolk step aside for the physics tests)
+		for n in main.folk.all:
+			n.set_played(true)
+	if not current in POWER_TESTS:                         # (and the power-ups are put away)
+		for pu in main.powerups:
+			pu.visible = false
+			pu.gone_until = INF
+			pu.set_deferred("monitoring", false)
 	lv = main.level
 	s = main.stiffles
 	l = main.larry
