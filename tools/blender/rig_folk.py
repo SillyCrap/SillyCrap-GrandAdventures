@@ -1,0 +1,257 @@
+"""Rig and animate a townsperson (a 1 m tall, feet-at-0, facing -Y Meshy model) in Blender.
+Body types: biped (stands on two legs, arms), quad (four legs, neck, tail), rear (a quadruped up on its hind
+legs: the front legs are arms), bird (Walter: wings, waddle). Bones are placed from per-character landmarks
+(read off front/side renders on a 0.1 grid), the mesh bound with automatic (heat) weights, falling back to
+envelopes; then idle / walk / act cycles are keyed and the lot exported as a .glb.
+usage: blender -b --python rig_folk.py -- in.glb out.glb who
+"""
+import bpy, sys, math
+from mathutils import Vector
+
+a = sys.argv[sys.argv.index("--") + 1:]
+SRC, OUT, WHO = a[0], a[1], a[2]
+
+# Landmarks, Blender coords (x right, y back: the front is -Y, z up), in model units (1 = height).
+# biped: hip z, foot x, foot y, shoulder z, shoulder x, hand (x, y, z) L and R, neck z, head top, tail (y,z) or None
+B = {
+    "bear":   dict(hip=0.36, fx=0.17, fy=0.0, sz=0.70, sx=0.22, hl=(-0.30, -0.15, 0.66), hr=(0.30, -0.15, 0.66), neck=0.78, tail=None, crate=0.0),
+    "gomez":  dict(hip=0.36, fx=0.11, fy=0.0, sz=0.66, sx=0.17, hl=(-0.22, -0.15, 0.60), hr=(0.22, -0.15, 0.60), neck=0.72, tail=(0.15, 0.30), crate=0.0),
+    "ram":    dict(hip=0.40, fx=0.10, fy=0.03, sz=0.66, sx=0.19, hl=(-0.30, -0.12, 0.52), hr=(0.05, -0.12, 0.45), neck=0.74, tail=None, crate=0.0),
+    "rat":    dict(hip=0.36, fx=0.12, fy=0.0, sz=0.60, sx=0.15, hl=(-0.25, -0.05, 0.48), hr=(0.24, -0.12, 0.55), neck=0.68, tail=(0.12, 0.25), crate=0.0),
+    "ratkid": dict(hip=0.30, fx=0.11, fy=0.0, sz=0.52, sx=0.12, hl=(-0.07, -0.18, 0.48), hr=(0.07, -0.18, 0.48), neck=0.58, tail=(0.15, 0.15), crate=0.0),
+    "ralph":  dict(hip=0.33, fx=0.16, fy=-0.02, sz=0.64, sx=0.15, hl=(-0.20, -0.05, 0.78), hr=(0.18, -0.05, 0.42), neck=0.72, tail=None, crate=0.0),
+    "cheeks": dict(hip=0.42, fx=0.08, fy=0.0, sz=0.64, sx=0.13, hl=(-0.32, -0.12, 0.72), hr=(0.32, -0.05, 0.70), neck=0.70, tail=(0.25, 0.50), crate=0.30),
+    "chick":  dict(hip=0.22, fx=0.10, fy=0.0, sz=0.50, sx=0.22, hl=(-0.42, 0.0, 0.48), hr=(0.42, 0.0, 0.48), neck=0.60, tail=(0.30, 0.30), crate=0.0),
+}
+# quad: leg top z, front leg y, back leg y, leg x, chest (y,z), rump (y,z), head (y,z), tail tip (y,z)
+Q = {
+    "carl":  dict(top=0.48, fy=-0.25, by=0.32, lx=0.12, chest=(-0.25, 0.55), rump=(0.40, 0.58), head=(-0.55, 0.62), tail=(0.62, 0.20)),
+    "casey": dict(top=0.50, fy=-0.18, by=0.30, lx=0.09, chest=(-0.18, 0.58), rump=(0.35, 0.60), head=(-0.60, 0.72), tail=(0.62, 0.35)),
+    "alf":   dict(top=0.42, fy=-0.10, by=0.26, lx=0.10, chest=(-0.10, 0.50), rump=(0.30, 0.52), head=(-0.22, 0.88), tail=(0.42, 0.50)),
+}
+# rearing (Belton): hind legs as legs, front legs as arms
+R = {"belton": dict(hip=0.40, fx=0.10, fy=0.10, sz=0.62, sx=0.14, hl=(-0.20, -0.30, 0.55), hr=(0.20, -0.30, 0.55), neck=0.72, tail=(0.60, 0.45), crate=0.0)}
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath=SRC)
+mesh = [o for o in bpy.context.scene.objects if o.type == 'MESH'][0]
+mesh.parent = None
+bpy.context.view_layer.objects.active = mesh
+mesh.select_set(True)
+bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+# glTF splits vertices along UV seams; bone heat needs one connected surface (UVs live per corner, so merging is safe)
+bpy.ops.object.mode_set(mode='EDIT')
+bpy.ops.mesh.select_all(action='SELECT')
+bpy.ops.mesh.remove_doubles(threshold=0.0004)
+bpy.ops.object.mode_set(mode='OBJECT')
+
+arm_data = bpy.data.armatures.new("rig")
+arm = bpy.data.objects.new("rig", arm_data)
+bpy.context.scene.collection.objects.link(arm)
+bpy.context.view_layer.objects.active = arm
+bpy.ops.object.mode_set(mode='EDIT')
+eb = arm_data.edit_bones
+
+
+def bone(name, head, tail, parent=None, connect=False, roll=0.0):
+    b = eb.new(name)
+    b.head = Vector(head); b.tail = Vector(tail); b.roll = roll
+    if parent:
+        b.parent = eb[parent]; b.use_connect = connect
+    return b
+
+
+kind = "biped" if WHO in B else "quad" if WHO in Q else "rear" if WHO in R else "bird"
+if kind in ("biped", "rear"):
+    d = B.get(WHO) or R[WHO]
+    c0 = d["crate"]
+    hip_y = d["fy"] if kind == "biped" else d["fy"]
+    bone("root", (0, 0, 0), (0, 0.15, 0))
+    bone("hips", (0, hip_y, d["hip"]), (0, hip_y, d["hip"] + 0.08), "root")
+    sp = (d["sz"] - d["hip"])
+    bone("spine", (0, hip_y, d["hip"] + 0.08), (0, hip_y * 0.5, d["hip"] + sp * 0.55), "hips", True)
+    chest_back = -0.05 if kind == "rear" else 0.0
+    bone("chest", (0, hip_y * 0.5, d["hip"] + sp * 0.55), (0, chest_back, d["neck"]), "spine", True)
+    bone("head", (0, chest_back, d["neck"]), (0, chest_back - 0.05, 1.0), "chest", True)
+    for s, side in ((-1, "L"), (1, "R")):
+        fx = d["fx"] * s
+        kz = c0 + (d["hip"] - c0) * 0.5
+        bone("thigh." + side, (fx * 0.8, hip_y, d["hip"]), (fx * 0.95, d["fy"] - 0.02, kz), "hips")
+        bone("shin." + side, (fx * 0.95, d["fy"] - 0.02, kz), (fx, d["fy"], c0 + 0.04), "thigh." + side, True)
+        bone("foot." + side, (fx, d["fy"], c0 + 0.04), (fx, d["fy"] - 0.08, c0 + 0.01), "shin." + side, True)
+        h = Vector(d["hl"] if s < 0 else d["hr"])
+        sh = Vector((d["sx"] * s, chest_back, d["sz"]))
+        el = sh.lerp(h, 0.5) + Vector((0, 0.03, -0.02))
+        bone("upperarm." + side, sh, el, "chest")
+        bone("forearm." + side, el, h, "upperarm." + side, True)
+    if d["tail"]:
+        ty, tz = d["tail"]
+        bone("tail", (0, hip_y + 0.05, d["hip"]), (0, ty, tz), "hips")
+elif kind == "quad":
+    d = Q[WHO]
+    bone("root", (0, 0, 0), (0, 0.15, 0))
+    rump, chest = Vector((0, *d["rump"])), Vector((0, *d["chest"]))
+    bone("hips", rump, rump.lerp(chest, 0.45), "root")
+    bone("chest", rump.lerp(chest, 0.45), chest, "hips", True)
+    hd = Vector((0, *d["head"]))
+    neck_end = chest.lerp(hd, 0.6)
+    bone("neck", chest, neck_end, "chest", True)
+    bone("head", neck_end, hd + (hd - neck_end).normalized() * 0.05, "neck", True)
+    for s, side in ((-1, "L"), (1, "R")):
+        x = d["lx"] * s
+        for end, y, par in (("front", d["fy"], "chest"), ("back", d["by"], "hips")):
+            top = Vector((x, y, d["top"])); knee = Vector((x, y + (0.02 if end == "front" else -0.03), d["top"] * 0.5))
+            bone(f"{end}upper.{side}", top, knee, par)
+            bone(f"{end}lower.{side}", knee, (x, y, 0.02), f"{end}upper.{side}", True)
+    ty, tz = d["tail"]
+    bone("tail", rump + Vector((0, 0.04, 0)), (0, ty, tz), "hips")
+else:   # bird: Walter, flying pose: body along Y
+    bone("root", (0, 0, 0), (0, 0.15, 0))
+    bone("hips", (0, 0.25, 0.45), (0, 0.0, 0.5), "root")
+    bone("chest", (0, 0.0, 0.5), (0, -0.25, 0.6), "hips", True)
+    bone("head", (0, -0.25, 0.6), (0, -0.55, 0.75), "chest", True)
+    for s, side in ((-1, "L"), (1, "R")):
+        bone("wing." + side, (0.2 * s, -0.05, 0.6), (0.65 * s, 0.05, 0.62), "chest")
+        bone("wingtip." + side, (0.65 * s, 0.05, 0.62), (0.98 * s, 0.15, 0.6), "wing." + side, True)
+        bone("foot." + side, (0.08 * s, 0.45, 0.25), (0.08 * s, 0.62, 0.12), "hips")
+
+bpy.ops.object.mode_set(mode='OBJECT')
+
+# bind: heat weights; envelopes if that fails (some meshes have holes)
+bpy.ops.object.select_all(action='DESELECT')
+mesh.select_set(True); arm.select_set(True)
+bpy.context.view_layer.objects.active = arm
+bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+weighted = sum(1 for v in mesh.data.vertices if len(v.groups) > 0)
+if weighted < len(mesh.data.vertices) * 0.9:
+    print("HEAT FAILED", weighted, len(mesh.data.vertices), "-> nearest-bone weights")
+    mesh.vertex_groups.clear()
+    # nearest bone segment, softly blended with the next nearest
+    bones = [(b.name, b.head_local.copy(), b.tail_local.copy()) for b in arm.data.bones if b.name != "root"]
+    groups = {n: mesh.vertex_groups.new(name=n) for n, _, _ in bones}
+    for v in mesh.data.vertices:
+        p = v.co
+        ds = []
+        for n, h, t in bones:
+            ab = t - h; u = max(0.0, min(1.0, (p - h).dot(ab) / max(ab.length_squared, 1e-9)))
+            ds.append(((p - (h + ab * u)).length, n))
+        ds.sort()
+        d0, n0 = ds[0]; d1, n1 = ds[1]
+        w1 = max(0.0, 1.0 - (d1 - d0) / 0.04) * 0.5
+        groups[n0].add([v.index], 1.0 - w1, 'REPLACE')
+        if w1 > 0.01:
+            groups[n1].add([v.index], w1, 'REPLACE')
+
+# ---------------------------------------------------------------- animation
+scene = bpy.context.scene
+scene.render.fps = 24
+bpy.context.view_layer.objects.active = arm
+bpy.ops.object.mode_set(mode='POSE')
+pb = arm.pose.bones
+for p in pb:
+    p.rotation_mode = 'XYZ'
+
+
+def has(n):
+    return n in pb
+
+
+def key(action_name, frames, fn):
+    """Make an action: fn(t 0..1) sets the pose; keyed at every 2nd frame over [frames]."""
+    act = bpy.data.actions.new(action_name)
+    arm.animation_data_create()
+    arm.animation_data.action = act
+    for p in pb:
+        p.rotation_euler = (0, 0, 0); p.location = (0, 0, 0); p.scale = (1, 1, 1)
+    for f in range(0, frames + 1, 2):
+        for p in pb:
+            p.rotation_euler = (0, 0, 0); p.location = (0, 0, 0); p.scale = (1, 1, 1)
+        fn(f / frames)
+        for p in pb:
+            p.keyframe_insert("rotation_euler", frame=f + 1)
+            p.keyframe_insert("location", frame=f + 1)
+            p.keyframe_insert("scale", frame=f + 1)
+    act.use_fake_user = True
+    trk = arm.animation_data.nla_tracks.new(); trk.name = action_name
+    trk.strips.new(action_name, 1, act)
+    arm.animation_data.action = None
+    return act
+
+
+def rot(n, x=0.0, y=0.0, z=0.0):
+    if has(n):
+        e = pb[n].rotation_euler
+        pb[n].rotation_euler = (e[0] + x, e[1] + y, e[2] + z)
+
+
+def up(n, dz):
+    if has(n):
+        pb[n].location = (pb[n].location[0], pb[n].location[1] + dz, pb[n].location[2])   # along the bone (Y)
+
+
+S = math.sin; TAU = math.tau
+if kind in ("biped", "rear"):
+    def idle(t):
+        rot("chest", x=0.04 * S(t * TAU)); rot("head", z=0.18 * S(t * TAU * 0.5), x=0.05 * S(t * TAU))
+        for side, s in (("L", -1), ("R", 1)):
+            rot("upperarm." + side, x=0.06 * S(t * TAU + s), y=0.04 * s * S(t * TAU))
+        rot("tail", z=0.3 * S(t * TAU))
+        if has("chest"): pb["chest"].scale = (1 + 0.015 * S(t * TAU), 1, 1 + 0.015 * S(t * TAU))
+
+    def walk(t, big=1.0):
+        a = S(t * TAU)
+        for side, s in (("L", 1), ("R", -1)):
+            sw = a * s
+            rot("thigh." + side, x=-0.45 * big * sw)
+            rot("shin." + side, x=0.55 * big * max(0.0, -S(t * TAU * 1 + (0 if s > 0 else math.pi) - 0.6)))
+            rot("foot." + side, x=0.2 * big * sw)
+            rot("upperarm." + side, x=0.4 * big * -sw)
+            rot("forearm." + side, x=-0.25 * big)
+        rot("hips", z=0.12 * big * a, y=0.06 * big * a)
+        rot("chest", z=-0.14 * big * a, x=0.05 * big)
+        rot("head", z=0.07 * big * a)
+        rot("tail", z=0.35 * a)
+        if has("hips"): pb["hips"].location = (0, 0.02 * big * abs(S(t * TAU)), 0)
+
+    def act(t):                                     # a punch (Belton, the bear) / a big gesture (everyone else)
+        k = S(min(1.0, t * 2.2) * math.pi)
+        rot("upperarm.R", x=-1.4 * k, z=-0.3 * k); rot("forearm.R", x=-0.6 * (1 - k))
+        rot("chest", z=-0.15 * k, x=0.06 * k); rot("head", z=0.12 * k)
+        rot("upperarm.L", x=0.4 * k)
+    key("idle", 48, idle); key("walk", 24, walk); key("run", 16, lambda t: walk(t, 1.5)); key("act", 20, act)
+elif kind == "quad":
+    def idle(t):
+        rot("neck", x=0.06 * S(t * TAU)); rot("head", z=0.15 * S(t * TAU * 0.5)); rot("tail", z=0.45 * S(t * TAU * 2))
+        if has("chest"): pb["chest"].scale = (1 + 0.012 * S(t * TAU), 1, 1 + 0.012 * S(t * TAU))
+
+    def walk(t, big=1.0):
+        a = S(t * TAU)
+        for side, s in (("L", 1), ("R", -1)):
+            rot("frontupper." + side, x=0.4 * big * a * s); rot("backupper." + side, x=-0.4 * big * a * s)
+            rot("frontlower." + side, x=-0.45 * big * max(0.0, S(t * TAU + (0 if s > 0 else math.pi))))
+            rot("backlower." + side, x=0.45 * big * max(0.0, -S(t * TAU + (0 if s > 0 else math.pi))))
+        rot("neck", x=0.08 * big * S(t * TAU * 2)); rot("head", x=-0.05 * big * S(t * TAU * 2))
+        rot("hips", y=0.05 * big * a); rot("tail", z=0.4 * a)
+    def act(t):                                     # a toss of the head
+        k = S(t * math.pi)
+        rot("neck", x=-0.5 * k); rot("head", x=0.3 * k, z=0.2 * S(t * TAU * 2)); rot("tail", z=0.8 * S(t * TAU * 3))
+    key("idle", 48, idle); key("walk", 24, walk); key("run", 16, lambda t: walk(t, 1.5)); key("act", 20, act)
+else:
+    def idle(t):
+        for side, s in (("L", 1), ("R", -1)):
+            rot("wing." + side, y=0.15 * s * S(t * TAU)); rot("wingtip." + side, y=0.1 * s * S(t * TAU + 1))
+        rot("head", z=0.2 * S(t * TAU * 0.5))
+    def walk(t, big=1.0):
+        a = S(t * TAU)
+        rot("hips", y=0.18 * big * a); rot("chest", y=-0.08 * big * a)
+        for side, s in (("L", 1), ("R", -1)):
+            rot("foot." + side, x=0.5 * big * a * s); rot("wing." + side, y=0.2 * s * S(t * TAU * 2))
+    def act(t):                                     # FLAP
+        for side, s in (("L", 1), ("R", -1)):
+            rot("wing." + side, y=0.9 * s * S(t * TAU * 3)); rot("wingtip." + side, y=0.5 * s * S(t * TAU * 3 - 0.8))
+    key("idle", 48, idle); key("walk", 24, walk); key("run", 16, lambda t: walk(t, 1.5)); key("act", 20, act)
+
+bpy.ops.object.mode_set(mode='OBJECT')
+print("RIGGED", WHO, kind, len(arm.data.bones), "bones")
+bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_image_format='JPEG', export_jpeg_quality=85,
+                          export_animations=True, export_nla_strips=True, export_force_sampling=True)

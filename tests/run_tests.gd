@@ -91,6 +91,7 @@ func _run() -> void:
 		"test_every_wanted_poster_puts_up",
 		"test_saving_and_picking_up_where_you_left_off",
 		"test_settings_change_the_sound",
+		"test_the_townsfolk_are_rigged_and_walk_properly",
 	]
 	for t in tests:
 		current = t
@@ -112,7 +113,8 @@ const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_carl_on
 	"test_cheeks_sends_the_chicks_and_belton_punches_them", "test_alfs_guitar_stops_everyone_to_listen",
 	"test_big_animals_thud_and_you_feel_it", "test_the_rat_kids_skip_and_the_rats_work", "test_the_ram_s_chime_rings_in_the_wind",
 	"test_playing_carl_moves_the_wandering_carl_aside", "test_ralph_flips_you_off_and_laughs",
-	"test_groups_walk_their_paths_and_the_kids_play_tag", "test_townsfolk_grab_power_ups_and_start_fights"]
+	"test_groups_walk_their_paths_and_the_kids_play_tag", "test_townsfolk_grab_power_ups_and_start_fights",
+	"test_the_townsfolk_are_rigged_and_walk_properly"]
 
 
 func check(cond: bool, what: String) -> void:
@@ -1124,3 +1126,20 @@ func test_settings_change_the_sound() -> void:
 	check(main.felt > felt0, "(rumble off still lets the game know; it just doesn't buzz the pad)")
 	SG.set_setting("effects", 1.0)
 	SG.set_setting("rumble", true)
+
+
+func test_the_townsfolk_are_rigged_and_walk_properly() -> void:
+	var f = main.folk
+	for who in ["Carl", "Belton", "Alf", "Casey", "Cheeks", "Gomez", "Walter", "Granny Ram", "Rusty", "Pip", "Ralph", "The Bear"]:
+		var n = f.by_name[who]
+		check(n.anim != null and n.anim.has_animation("walk") and n.anim.has_animation("idle") and n.anim.has_animation("act"),
+			"%s has a rig with idle / walk / act" % who)
+	var gus = f.by_name["Gus"]                                   # strolling the lanes
+	await frames(60 * 3)
+	var moving: bool = Vector2(gus.velocity.x, gus.velocity.z).length() > 0.2
+	check(gus.cur_anim == ("walk" if moving else "idle") or gus.cur_anim == "act", "Gus walks when he moves (%s)" % gus.cur_anim)
+	var b = f.by_name["Belton"]
+	b.play_act()
+	check(b.cur_anim == "act" and b.anim.current_animation == "act", "Belton throws a proper punch")
+	await frames(60)
+	check(b.cur_anim != "act", "and goes back to what he was doing")

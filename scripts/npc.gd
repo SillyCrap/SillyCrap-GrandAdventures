@@ -44,7 +44,10 @@ var extra := {}
 var power := ""
 var power_until := 0.0
 var power_t := 0.0
-var col: CollisionShape3D                     # role odds and ends
+var col: CollisionShape3D
+var anim: AnimationPlayer           # the rig's cycles: idle, walk, run, act
+var cur_anim := ""
+var act_until := 0.0                     # role odds and ends
 
 
 func setup(def: Dictionary, folk_) -> Npc:
@@ -70,6 +73,13 @@ func setup(def: Dictionary, folk_) -> Npc:
 	model.scale = Vector3.ONE * height                 # the models are made 1 m tall; this is their size
 	model.rotation.y = def.get("turn", 0.0)
 	model_root.add_child(model)
+	anim = _find_anim(model)
+	if anim:
+		for a in ["idle", "walk", "run"]:
+			if anim.has_animation(a):
+				anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+		anim.play("idle")
+		anim.seek(randf() * 1.5, true)                                 # (not everyone breathing in step)
 	col = CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = clampf(height * 0.28, 0.12, 1.0)
@@ -88,6 +98,49 @@ func setup(def: Dictionary, folk_) -> Npc:
 	next_line = randf_range(5.0, 16.0)
 	state = def.get("state", "idle")
 	return self
+
+
+func _find_anim(n: Node) -> AnimationPlayer:
+	if n is AnimationPlayer:
+		return n
+	for c in n.get_children():
+		var a := _find_anim(c)
+		if a:
+			return a
+	return null
+
+
+## Play the rig's "act" (a punch, a flip, a peck, a strum...) once, then back to walking about.
+func play_act() -> void:
+	if anim and anim.has_animation("act"):
+		anim.play("act", 0.08)
+		cur_anim = "act"
+		act_until = clock + anim.get_animation("act").length
+
+
+## The rig's cycle for how they're moving (the walk speeds up and slows with them).
+func _drive_anim(flat: float) -> void:
+	if anim == null:
+		return
+	if cur_anim == "act" and clock < act_until:
+		return
+	var want := "idle"
+	var stride := 1.1 * height                                         # metres per walk cycle
+	if state == "flung":
+		want = "run"
+	elif flat > 0.15:
+		want = "run" if flat > speed * 1.6 else "walk"
+	if state == "play" and anim.has_animation("act"):                   # Alf strumming away
+		want = "act"
+	if want != cur_anim or not anim.is_playing():
+		anim.play(want, 0.2)
+		cur_anim = want
+	if want == "walk":
+		anim.speed_scale = clampf(flat / (stride), 0.4, 2.2)
+	elif want == "run":
+		anim.speed_scale = clampf(flat / (stride * 1.6), 0.6, 2.5)
+	else:
+		anim.speed_scale = 1.0 if want != "act" else 0.8
 
 
 ## A plain capsule body for anyone whose model isn't in the game yet.
@@ -292,6 +345,7 @@ func _belton() -> Vector3:
 			if clock > extra.get("next_punch", 0.0):
 				extra["next_punch"] = clock + 0.7
 				bully.fling(to.normalized() * 9.0 + Vector3.UP * 6.0)
+				play_act()
 				squash = -0.2
 				Sfx.play("punch", bully.global_position, 0.0, 0.9, 0.35)
 				if not speech.speaking() or randf() < 0.4:
@@ -382,6 +436,7 @@ func flip(who: Node3D) -> void:
 	extra["flips"] = extra.get("flips", 0) + 1
 	var nm: String = who.get("char_name") if who.get("char_name") else "pal"
 	say(Folk.pick(Folk.RALPH_FLIP).replace("{who}", nm))
+	play_act()
 	Sfx.play_stream(Synth.chuckle(), global_position + Vector3.UP * height, -2.0, randf_range(0.9, 1.1))
 	squash = 0.25
 	var sign := Sprite3D.new()
@@ -442,6 +497,7 @@ func _cheeks() -> Vector3:
 		state_until = clock + 9.0
 		extra["cool"] = clock + 22.0
 		say(Folk.pick(Folk.CHEEKS_ORDER).replace("{who}", spotted.char_name))
+		play_act()
 		squash = -0.3
 		return Vector3.ZERO
 	return _wander(0.9)
@@ -473,6 +529,7 @@ func _chick(dt: float) -> Vector3:
 
 func _peck(mark: Node3D, dir: Vector3) -> void:
 	squash = -0.35
+	play_act()
 	facing = atan2(dir.x, dir.z)
 	Sfx.play_stream(Synth.peep(), global_position + Vector3.UP * 0.4, -6.0, randf_range(0.9, 1.3))
 	Sfx.play("punch", mark.global_position + Vector3.UP * 0.5, -14.0, 1.9)
@@ -581,6 +638,7 @@ func _powered(dt: float) -> Vector3:
 		facing = atan2(to2.x, to2.z)
 		if clock > extra.get("next_punch", 0.0):
 			extra["next_punch"] = clock + (0.9 if power == "gloves" else 1.4)
+			play_act()
 			if power == "gloves":
 				Powers.punch(self, to2.normalized())
 			else:                                                     # no gloves: a shove
@@ -722,6 +780,7 @@ func _animate(dt: float) -> void:
 	if moving and height >= 1.3 and gait != "hover" and floori(before / PI) != floori(phase / PI) and folk:
 		folk.footstep(self)                                          # a big animal's foot coming down
 	squash = lerpf(squash, 0.0, minf(1.0, dt * 8.0))
+	_drive_anim(flat)
 	var bob := 0.0; var roll := 0.0; var pitch := 0.0; var yaw_wig := 0.0
 	match gait:
 		"waddle":
@@ -766,6 +825,8 @@ func _animate(dt: float) -> void:
 	if clock < extra.get("laugh_until", 0.0):                         # Ralph, shaking with laughter
 		bob = absf(sin(clock * 18.0)) * 0.04 * height
 		pitch = -0.15
+	if anim:                                                          # the rig walks; keep just a hint of bounce and sway
+		bob *= 0.3; roll *= 0.45
 	model_root.rotation = Vector3(pitch, facing + yaw_wig, roll)
 	if state == "flung" or power == "honey":
 		model_root.rotation.x += spin if state == "flung" else 0.0

@@ -126,6 +126,7 @@ func _stage(model: String) -> void:
 		if ap:
 			for a in ["idle", "Idle", "stand"]:
 				if ap.has_animation(a):
+					ap.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 					ap.play(a); break
 	var cam := Camera3D.new()
 	cam.fov = 30
