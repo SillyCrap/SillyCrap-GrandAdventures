@@ -74,6 +74,8 @@ var gold_label: Label
 const GOLD_SPOTS := [Vector3(-12, 0, 6), Vector3(12, 0, -1), Vector3(-4, 0, -9), Vector3(3, 0, 12), Vector3(-15, 0, -3),
 	Vector3(15, 0, 9), Vector3(-6, 2.4, -34), Vector3(6, 2.4, -40), Vector3(0, 8.4, -55), Vector3(-9, 8.4, -64)]
 var pause: PauseMenu
+var touch: TouchControls
+var force_touch := false           # (tests: show the touch controls without a touchscreen)
 var loaded := false
 var powerups: Array = []
 const POWER_SPOTS := [Vector3(-7, 0, 1), Vector3(7, 0, 5), Vector3(2, 0, -9), Vector3(-11, 0, 11), Vector3(11.5, 0, -4),
@@ -127,8 +129,19 @@ func _ready() -> void:
 	narrator.speak = narrator.speak and SaveGame.get_setting("narrator")
 	pause = PauseMenu.new().setup(self)
 	add_child(pause)
+	touch = TouchControls.new().setup(self)                         # phones and tablets with no controller
+	add_child(touch)
 	loaded = SaveGame.load_into(self)                               # pick up where you left off
 	_set_frozen(true)
+
+
+## Android's Back button (and B on many pads, which Android turns into Back): the pause menu, never "quit".
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and pause:
+		if pause.is_open():
+			pause.close()
+		elif state == State.PLAYING:
+			pause.open()
 
 
 func is_playing() -> bool:

@@ -3,6 +3,8 @@ config_version=5
 
 [application]
 
+config/quit_on_go_back=false
+
 config/name="The Grand Adventures of Stiffles & Larry"
 config/description="Mountain Mayhem: a couch co-op climb for a goat and a llama."
 config/version="0.1.0"

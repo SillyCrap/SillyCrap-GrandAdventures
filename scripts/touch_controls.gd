@@ -1,0 +1,170 @@
+extends CanvasLayer
+class_name TouchControls
+## On-screen controls for phones and tablets with no controller: a thumbstick on the left (it appears where
+## your thumb lands), Jump / Action / Swap on the right, drag anywhere else on the right to turn the camera,
+## and a pause button top-right. They drive player 1's actions, so everything else works as with a pad.
+## On the title screen a tap starts the game. They hide when a controller is plugged in.
+
+const PREFIX := "p1_"
+var main
+var stick_id := -1
+var stick_origin := Vector2.ZERO
+var stick_now := Vector2.ZERO
+var look_id := -1
+var look_last := Vector2.ZERO
+var look_vel := Vector2.ZERO
+var held := {}                     # touch index -> action name
+var root: Control
+var buttons := {}                  # action -> [centre, radius, label]
+var stick_base: Control
+var stick_knob: Control
+var shown := true
+var taps := 0
+
+
+func setup(main_) -> TouchControls:
+	main = main_
+	layer = 40
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	name = "TouchControls"
+	root = Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.draw.connect(_draw_controls)
+	add_child(root)
+	_layout.call_deferred()
+	return self
+
+
+## Phones and tablets with no pad plugged in (or forced on for tests).
+static func wanted() -> bool:
+	return (DisplayServer.is_touchscreen_available() or OS.has_feature("mobile")) and Input.get_connected_joypads().is_empty()
+
+
+func _layout() -> void:
+	var sz := root.get_viewport_rect().size
+	var r := clampf(sz.y * 0.085, 38.0, 80.0)
+	var br := sz - Vector2(r * 2.2, r * 2.0)
+	buttons = {
+		"jump": [br, r * 1.15, "A"],
+		"action": [br + Vector2(-r * 2.5, r * 0.4), r, "X"],
+		"swap": [br + Vector2(-r * 0.4, -r * 2.5), r * 0.8, "Y"],
+		"pause": [Vector2(sz.x - r * 0.9, r * 0.9), r * 0.6, "II"],
+	}
+
+
+func _process(dt: float) -> void:
+	var want: bool = wanted() or main.get("force_touch") == true
+	if want != shown:
+		shown = want
+		root.visible = want
+		if not want:
+			_release_all()
+	if not shown:
+		return
+	_layout()
+	# the stick: how far your thumb is from where it landed
+	var v := Vector2.ZERO
+	if stick_id >= 0:
+		var r: float = buttons.jump[1] * 1.3
+		v = (stick_now - stick_origin) / r
+		if v.length() > 1.0:
+			v = v.normalized()
+	_axis("left", maxf(0.0, -v.x)); _axis("right", maxf(0.0, v.x))
+	_axis("up", maxf(0.0, -v.y)); _axis("down", maxf(0.0, v.y))
+	# camera: the drag's speed, fading out when you stop
+	var lv := look_vel * 0.02
+	_axis("look_left", clampf(-lv.x, 0.0, 1.0)); _axis("look_right", clampf(lv.x, 0.0, 1.0))
+	_axis("look_up", clampf(-lv.y, 0.0, 1.0)); _axis("look_down", clampf(lv.y, 0.0, 1.0))
+	look_vel = look_vel.lerp(Vector2.ZERO, minf(1.0, dt * 12.0))
+	root.queue_redraw()
+
+
+func _axis(a: String, strength: float) -> void:
+	var act := PREFIX + a
+	if not InputMap.has_action(act):
+		return
+	if strength > 0.05:
+		Input.action_press(act, strength)
+	elif Input.is_action_pressed(act) and not held.values().has(a):
+		Input.action_release(act)
+
+
+func _input(e: InputEvent) -> void:
+	if not shown or buttons.is_empty():
+		return
+	if e is InputEventScreenTouch:
+		_touch(e.index, e.position, e.pressed)
+	elif e is InputEventScreenDrag:
+		if e.index == stick_id:
+			stick_now = e.position
+		elif e.index == look_id:
+			look_vel = look_vel.lerp(e.relative / maxf(get_process_delta_time(), 0.001) * 0.016, 0.6)
+			look_last = e.position
+
+
+func _touch(i: int, pos: Vector2, down: bool) -> void:
+	if down:
+		taps += 1
+		if main and main.get("state") == 0:                          # the title screen: a tap starts it
+			main.start(0, 0)
+			return
+		if main and main.pause and main.pause.is_open():
+			return                                                    # (the menu's own buttons take the tap)
+		for a in buttons:
+			var b: Array = buttons[a]
+			if pos.distance_to(b[0]) <= b[1] * 1.25:
+				if a == "pause":
+					main.pause.open()
+					return
+				held[i] = a
+				Input.action_press(PREFIX + a)
+				return
+		var sz := root.get_viewport_rect().size
+		if pos.x < sz.x * 0.45 and stick_id < 0:
+			stick_id = i; stick_origin = pos; stick_now = pos
+		elif look_id < 0:
+			look_id = i; look_last = pos; look_vel = Vector2.ZERO
+	else:
+		if held.has(i):
+			Input.action_release(PREFIX + held[i])
+			held.erase(i)
+		if i == stick_id:
+			stick_id = -1
+		if i == look_id:
+			look_id = -1
+
+
+func _release_all() -> void:
+	for a in ["left", "right", "up", "down", "jump", "action", "swap", "look_left", "look_right", "look_up", "look_down"]:
+		if InputMap.has_action(PREFIX + a):
+			Input.action_release(PREFIX + a)
+	held.clear(); stick_id = -1; look_id = -1
+
+
+func _draw_controls() -> void:
+	if buttons.is_empty():
+		_layout()
+	if not shown or (main and main.pause and main.pause.is_open()):
+		return
+	var font := ThemeDB.fallback_font
+	for a in buttons:
+		var b: Array = buttons[a]
+		var on := held.values().has(a)
+		root.draw_circle(b[0], b[1], Color(1, 1, 1, 0.32 if on else 0.16))
+		root.draw_arc(b[0], b[1], 0, TAU, 40, Color(1, 1, 1, 0.55), 3.0)
+		var fs := int(b[1] * 0.8)
+		var tw := font.get_string_size(b[2], HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+		root.draw_string(font, b[0] + Vector2(-tw.x * 0.5, fs * 0.35), b[2], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.85))
+	if stick_id >= 0:
+		var r: float = buttons.jump[1] * 1.3
+		root.draw_circle(stick_origin, r, Color(1, 1, 1, 0.12))
+		root.draw_arc(stick_origin, r, 0, TAU, 48, Color(1, 1, 1, 0.45), 3.0)
+		var k := stick_now - stick_origin
+		if k.length() > r:
+			k = k.normalized() * r
+		root.draw_circle(stick_origin + k, r * 0.45, Color(1, 1, 1, 0.45))
+	else:                                                              # a hint of where the stick goes
+		var sz := root.get_viewport_rect().size
+		var r2: float = buttons.jump[1] * 1.3
+		root.draw_arc(Vector2(r2 * 1.6, sz.y - r2 * 1.6), r2, 0, TAU, 48, Color(1, 1, 1, 0.25), 2.0)

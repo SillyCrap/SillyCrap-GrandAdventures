@@ -97,6 +97,8 @@ func _run() -> void:
 		"test_gold_nuggets_and_medusa_sells_the_weather",
 		"test_the_anime_look",
 		"test_hitting_townsfolk_gets_a_reaction",
+		"test_touch_controls_on_a_phone",
+		"test_the_menu_works_with_a_controller",
 	]
 	for t in tests:
 		current = t
@@ -1273,3 +1275,63 @@ func test_hitting_townsfolk_gets_a_reaction() -> void:
 	check(went_down, "and knocks him flat on his back")
 	await frames(60 * 3)
 	check(walter.state != "down" and walter.fall < 0.5, "then he picks himself up")
+
+
+func _tap(i: int, at: Vector2, down: bool) -> void:
+	var e := InputEventScreenTouch.new(); e.index = i; e.position = at; e.pressed = down
+	main.touch._input(e)                                   # (headless has no touchscreen to send it through)
+
+
+func test_touch_controls_on_a_phone() -> void:
+	main.force_touch = true
+	await process_frame; await process_frame
+	var t = main.touch
+	check(t.shown, "touch controls show on a phone")
+	var jb: Vector2 = t.buttons.jump[0]
+	_tap(0, jb, true); await process_frame
+	check(Input.is_action_pressed("p1_jump"), "tapping A jumps")
+	_tap(0, jb, false); await process_frame
+	check(not Input.is_action_pressed("p1_jump"), "and lets go")
+	put(s, Vector3(0, 0.1, 4)); await frames(5)
+	var start := Vector2(150, 500)
+	_tap(1, start, true)
+	var d := InputEventScreenDrag.new(); d.index = 1; d.position = start + Vector2(80, 0); d.relative = Vector2(80, 0)
+	main.touch._input(d)
+	var p0: Vector3 = s.global_position
+	await frames(30)
+	check(Input.is_action_pressed("p1_right") and s.global_position.distance_to(p0) > 1.0, "the thumbstick walks him")
+	_tap(1, start, false); await frames(3)
+	check(not Input.is_action_pressed("p1_right"), "let go: he stops")
+	_tap(2, t.buttons.pause[0], true); await process_frame
+	_tap(2, t.buttons.pause[0], false)
+	check(main.pause.is_open(), "the pause button opens the menu")
+	main.pause.close()
+	main.force_touch = false
+	await process_frame
+
+
+func _pad(b: int) -> void:
+	for down in [true, false]:
+		var e := InputEventJoypadButton.new(); e.device = 0; e.button_index = b; e.pressed = down
+		Input.parse_input_event(e)
+		await process_frame
+
+
+func test_the_menu_works_with_a_controller() -> void:
+	main.pause.open()
+	for i in 4: await process_frame
+	await _pad(JOY_BUTTON_DPAD_DOWN)
+	var f = root.get_viewport().gui_get_focus_owner()
+	check(f != null and f.text == "Wanted Posters", "the d-pad moves down the menu")
+	await _pad(JOY_BUTTON_A)
+	await process_frame
+	check(main.pause.page == "posters", "A presses the button (%s)" % main.pause.page)
+	await _pad(JOY_BUTTON_B)
+	await process_frame
+	check(main.pause.page == "main", "B goes back")
+	await _pad(JOY_BUTTON_B)
+	await process_frame
+	check(not main.pause.is_open() and not root.get_tree().paused, "and B again resumes")
+	main._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	check(main.pause.is_open(), "Android's Back button pauses (it doesn't quit)")
+	main.pause.close()

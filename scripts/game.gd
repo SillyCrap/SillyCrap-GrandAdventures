@@ -63,6 +63,15 @@ func setup_input() -> void:
 	_key("p2_look_left", KEY_BRACKETLEFT); _key("p2_look_right", KEY_BRACKETRIGHT)
 	_key("p2_look_left", KEY_KP_4); _key("p2_look_right", KEY_KP_6); _key("p2_look_up", KEY_KP_8); _key("p2_look_down", KEY_KP_5)
 	bind_pad(1, 0)
+	# menus with a controller: Godot's menu actions only had the keyboard for "press" and "back"
+	for pair in [["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B], ["ui_cancel", JOY_BUTTON_BACK]]:
+		var has := false
+		for e in InputMap.action_get_events(pair[0]):
+			if e is InputEventJoypadButton and e.button_index == pair[1]:
+				has = true
+		if not has:
+			var jb := InputEventJoypadButton.new(); jb.device = -1; jb.button_index = pair[1]
+			InputMap.action_add_event(pair[0], jb)
 
 
 ## Player [slot]'s controller is now pad [device] (its old pad, if any, is let go).
