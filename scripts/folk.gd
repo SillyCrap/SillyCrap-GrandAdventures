@@ -9,6 +9,12 @@ var all: Array = []                 # every Npc
 var by_name := {}
 var guitar_player: Npc = null
 var pecks := 0
+var tagged := 0
+## Loops round town that groups walk together.
+const PATHS := {
+	"plaza": [Vector3(-9, 0, 8), Vector3(-2, 0, 9.5), Vector3(9, 0, 8), Vector3(9.5, 0, 1), Vector3(9, 0, -5), Vector3(0, 0, -7), Vector3(-9, 0, -5), Vector3(-9.5, 0, 1)],
+	"lanes": [Vector3(-11, 0, -6), Vector3(-11.2, 0, 9), Vector3(-3, 0, 11), Vector3(3, 0, 11), Vector3(11.2, 0, 9), Vector3(11, 0, -6), Vector3(0, 0, -9)],
+}
 var heard_guitar := 0
 
 ## [name, role, model, height, where, extras]
@@ -25,6 +31,7 @@ const CAST := [
 	{"name": "Pip", "role": "ratkid", "model": "ratkid", "height": 0.55, "at": Vector3(-4, 0, 9), "voice": "stiffles", "pitch": 2.0, "gait": "hop"},
 	{"name": "Squeak", "role": "ratkid", "model": "ratkid", "height": 0.52, "at": Vector3(-5.6, 0, 9), "voice": "stiffles", "pitch": 2.2},
 	{"name": "Nib", "role": "ratkid", "model": "ratkid", "height": 0.5, "at": Vector3(-2.4, 0, 9), "voice": "stiffles", "pitch": 2.1},
+	{"name": "Ralph", "role": "ralph", "model": "ralph", "height": 0.95, "at": Vector3(2, 0, -1), "voice": "larry", "pitch": 0.9, "gait": "hop", "roam": 8.0, "speed": 1.5},
 	{"name": "The Bear", "role": "bear", "model": "bear", "height": 3.0, "at": Vector3(4.5, 13.0, -182.0), "voice": "larry", "pitch": 0.45, "state": "sleep", "turn": 0.0},
 	{"name": "Queen Bee", "role": "queenbee", "model": "queenbee", "height": 0.38, "at": Vector3(-2.0, 13.0, -176.0), "voice": "stiffles", "pitch": 2.4, "gait": "hover", "roam": 1.5, "speed": 0.8},
 ]
@@ -41,6 +48,9 @@ const LINES := {
 	"ram": ["Listen... the chimes.", "When I was a lamb, the snow was deeper.", "Slow down, dearie. The mountain isn't going anywhere."],
 	"rat": ["Crates don't carry themselves.", "Break's in five. Five hours.", "*grunts*", "Union says I get a cheese break."],
 	"ratkid": ["Cinderella, dressed in yella!", "You stepped on it!", "My turn, my turn!", "One... two... three... FOUR!", "Ha, you're out!"],
+	"ralph": ["Heh. Heh heh.", "*chuckles to himself*", "Oh, I'm hilarious.", "What? I didn't do nothin'."],
+	"penguin": ["*waddle waddle*", "Are we there yet, Walter?", "Follow the leader!", "My feet are cold."],
+	"walker": ["...so I says to him, I says...", "Lovely day for it.", "Did you hear about Ralph?", "Cheese prices, I tell ya."],
 	"bear": ["Zzzz...", "*snoooore*", "Mmmf... honey..."],
 	"queenbee": ["My honey... my poor honey.", "That bear took everything!", "Will someone PLEASE help?", "*sniff*"],
 }
@@ -55,6 +65,8 @@ const CHEEKS_ORDER := ["CHICKS! Get {who}!", "Peck 'em, babies!", "Look who's on
 const CHEEKS_RECALL := ["Alright, fall back!", "Good work, chicks.", "That'll teach 'em."]
 const CHICK_FLUNG := ["PEEEEP!", "Wheeee-ow!", "Boss, help!"]
 const RAM_CHIME := ["Oh, listen to that.", "Ting... ting...", "The wind's singing today."]
+const RALPH_FLIP := ["*flips you off* Heh heh heh.", "Hey {who}. *flip* HAH!", "*flip* Gotcha. Heh.", "This one's for you, {who}. *flip*", "*double bird* Hehehehe."]
+const RALPH_FLIPPED := ["Did that frog just...?", "Real mature, Ralph.", "RALPH!", "...wow.", "Same to you, pal!"]
 const PECKED := ["Ow! Quit it!", "Get off me, you little nuggets!", "OW. My ankles!", "Belton! BELTON!", "Not the face!"]
 
 
@@ -76,15 +88,14 @@ func setup(main_) -> Folk:
 func _ready() -> void:
 	for def in CAST:
 		_add(def)
-	# Cheeks' squad: four chicks that follow him in a little V
-	for k in 4:
+	# Cheeks' squad: ten chicks huddled round him till he gives the word
+	for k in 10:
 		var c := _add({"name": "Chick %d" % (k + 1), "role": "chick", "model": "chick", "height": 0.42,
-			"at": by_name["Cheeks"].home + Vector3(k - 1.5, 0, 1.5), "voice": "stiffles", "pitch": 2.4,
+			"at": by_name["Cheeks"].home + Vector3(cos(k * TAU / 10.0), 0, sin(k * TAU / 10.0)) * 1.0, "voice": "stiffles", "pitch": 2.4,
 			"gait": "waddle", "speed": 1.6})
 		c.leader = by_name["Cheeks"]
-		c.extra["slot"] = k * TAU / 4.0
-		c.extra["row"] = 0.5 * (k / 2)
-		c.extra["side"] = (k % 2 - 0.5) * 1.0
+		c.extra["slot"] = k * TAU / 10.0 + (k % 2) * 0.3
+		c.extra["row"] = 0.35 * (k % 2)
 	# Rusty's round: crates from the woodpile to the cart
 	var rusty: Npc = by_name["Rusty"]
 	rusty.extra["spots"] = [Vector3(10.5, 0, 7.5), Vector3(10.5, 0, -1.0)]
@@ -100,6 +111,25 @@ func _ready() -> void:
 	by_name["Pip"].extra["job"] = "jump"; by_name["Pip"].extra["rope"] = rope
 	by_name["Squeak"].extra["job"] = "turn"; by_name["Squeak"].extra["face"] = PI * 0.5
 	by_name["Nib"].extra["job"] = "turn"; by_name["Nib"].extra["face"] = -PI * 0.5
+	# Walter leads a line of penguins round the plaza (the rest of his lot fly in the flock overhead)
+	var walter: Npc = by_name["Walter"]
+	walter.path = PATHS["plaza"]
+	var last := walter
+	for k in 3:
+		var pg := _add({"name": "Penguin %d" % (k + 1), "role": "penguin", "model": "walter", "height": 0.7 - k * 0.06,
+			"at": walter.home - Vector3(0, 0, 0.9 * (k + 1)), "voice": "stiffles", "pitch": 1.6 + k * 0.15, "gait": "waddle", "speed": 1.0})
+		pg.ahead = last
+		last = pg
+	# two more rats out for a stroll round the lanes, chatting
+	for k in 2:
+		var w := _add({"name": ["Gus", "Fern"][k], "role": "walker", "model": "rat", "height": [0.92, 0.86][k],
+			"at": PATHS["lanes"][k * 3], "voice": "larry", "pitch": [1.2, 1.5][k], "speed": 1.1})
+		w.path = PATHS["lanes"]; w.path_i = k * 3
+	# a gang of rat kids who run up and play tag with whoever's about
+	for k in 3:
+		var kid := _add({"name": ["Tiny", "Bean", "Dot"][k], "role": "ratkid", "model": "ratkid", "height": 0.48 + k * 0.03,
+			"at": Vector3(-1.5 + k * 1.5, 0, 3.5), "voice": "stiffles", "pitch": 2.1 + k * 0.1, "roam": 4.0, "speed": 1.6})
+		kid.extra["job"] = "play"
 	# Gomez's barrel fire
 	_barrel_fire(by_name["Gomez"].home + Vector3(0.9, 0, 0.5))
 	# the bear's cave mouth (closed until the map is found) and the bee queen's hive
@@ -136,6 +166,19 @@ func chick_bothering(at: Vector3, radius: float) -> Npc:
 		if n.role == "chick" and n.state == "harass" and n.global_position.distance_to(at) < radius:
 			return n
 	return null
+
+
+var flips := 0
+## Ralph flipped [who] off: they might have something to say about it.
+func flipped(who: Node3D) -> void:
+	flips += 1
+	if who == null:
+		return
+	if who.get("speech") and main and main.banter and who.has_signal("event"):
+		if randf() < 0.6:
+			main.banter.say(who, pick(RALPH_FLIPPED))
+	elif who is Npc and randf() < 0.5:
+		who.say(pick(RALPH_FLIPPED))
 
 
 func pecked(who: Node3D) -> void:
@@ -227,6 +270,33 @@ func _cave(at: Vector3) -> void:
 	cs.shape = sh; cs.position = Vector3(0, 1.0, -2.6)
 	b.add_child(cs)
 	add_child(b)
+
+
+static var _bird: Texture2D
+
+## Ralph's rude little sign: a cartoon fist with one finger up, in a pop-up circle.
+static func bird_texture() -> Texture2D:
+	if _bird == null:
+		var n := 64
+		var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+		var skin := Color(0.45, 0.72, 0.3); var line := Color(0.12, 0.2, 0.08)
+		for y in n:
+			for x in n:
+				var c := Color(0, 0, 0, 0)
+				var r := Vector2(x - 32, y - 32).length()
+				if r < 31: c = Color(1, 1, 1, 0.92)
+				if r >= 29 and r < 31: c = Color(0.85, 0.2, 0.2)
+				var fist := x >= 18 and x <= 46 and y >= 30 and y <= 52
+				var finger := x >= 28 and x <= 36 and y >= 10 and y <= 32
+				var knuckles := y >= 28 and y <= 34 and x >= 18 and x <= 46 and (x < 28 or x > 36)
+				if fist or finger or knuckles:
+					c = skin
+					var edge := (fist and (x == 18 or x == 46 or y == 52)) or (finger and (x == 28 or x == 36 or y == 10)) \
+						or (knuckles and y == 28) or (fist and y > 34 and (x == 25 or x == 39) and y < 42)
+					if edge: c = line
+				img.set_pixel(x, y, c)
+		_bird = ImageTexture.create_from_image(img)
+	return _bird
 
 
 static var _heart: Texture2D

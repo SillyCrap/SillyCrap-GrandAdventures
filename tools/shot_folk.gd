@@ -27,10 +27,11 @@ func _run() -> void:
 		var w: float = 1.0 if not ("height" in n) else maxf(0.9, n.height * 0.7)
 		x += w * 0.5
 		n.global_position = Vector3(x, 0.0 if nm != "Queen Bee" else 0.6, 7.0)
-		if "facing" in n:
+		if "role" in n:
 			n.facing = 0.0
-		if "model_root" in n:
 			n.model_root.rotation = Vector3.ZERO
+		else:
+			n.facing = Vector3(0, 0, 1)
 		x += w * 0.5 + 0.3
 	c.global_position = Vector3(0, 1.6, 17.5); c.look_at(Vector3(0, 1.0, 7))
 	await _frames(10)

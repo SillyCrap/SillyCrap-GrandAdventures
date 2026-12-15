@@ -110,6 +110,25 @@ static func peep() -> AudioStreamWAV:
 	return _cache["peep"]
 
 
+## Ralph's chuckle: "heh-heh-heh", little throaty bursts dropping in pitch.
+static func chuckle() -> AudioStreamWAV:
+	if _cache.has("chuckle"):
+		return _cache["chuckle"]
+	var n := int(RATE * 0.75)
+	var d := PackedFloat32Array(); d.resize(n)
+	var ph := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var k := floori(t / 0.17)
+		var u := fmod(t, 0.17) / 0.17
+		var f := 150.0 - k * 12.0 + 40.0 * (1.0 - u)
+		ph += TAU * f / RATE
+		var env := sin(minf(u / 0.7, 1.0) * PI) if u < 0.7 else 0.0
+		d[i] = (sin(ph) * 0.5 + sin(ph * 2.0) * 0.3 + sin(ph * 3.0) * 0.15 + (randf() - 0.5) * 0.35) * env * 0.6
+	_cache["chuckle"] = _wav(d)
+	return _cache["chuckle"]
+
+
 ## Notes of the pentatonic scale from [root], [step] steps up.
 static func note(root: float, step: int) -> float:
 	var pent := [0, 2, 4, 7, 9]

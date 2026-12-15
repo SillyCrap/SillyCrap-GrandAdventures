@@ -37,6 +37,9 @@ var spin := 0.0
 var leader: Npc = null              # a chick's Cheeks
 var victim: Node3D = null           # who the squad's after
 var hidden_for_player := false      # Carl, Belton and Alf step aside while a player is them
+var path: Array = []                # a loop of spots they walk round (with their group)
+var path_i := 0
+var ahead: Npc = null               # walking single file behind this one
 var extra := {}
 var col: CollisionShape3D                     # role odds and ends
 
@@ -156,7 +159,42 @@ func _think(dt: float) -> Vector3:
 		"gomez": return _sit_by("Gomez")
 		"bear": return _sit_by("Bear")
 		"queenbee": return _wander(0.6)
-		_: return _wander(1.0)
+		"ralph": return _ralph()
+		_:
+			if ahead:
+				return _single_file()
+			if not path.is_empty():
+				return _on_path(1.0)
+			return _wander(1.0)
+
+
+## Round their path, spot to spot, pausing now and then to look about (or chat).
+func _on_path(pace: float) -> Vector3:
+	var to: Vector3 = path[path_i] - global_position; to.y = 0
+	if to.length() < 0.7:
+		path_i = (path_i + 1) % path.size()
+		if randf() < 0.3:
+			wait_until = clock + randf_range(1.5, 4.0)
+	if clock < wait_until:
+		state = "idle"
+		_chatter()
+		return Vector3.ZERO
+	state = "walk"
+	_chatter()
+	return to.normalized() * speed * pace
+
+
+## In a line behind whoever's in front (the penguins, waddling after Walter).
+func _single_file() -> Vector3:
+	var spot := ahead.global_position - Vector3(sin(ahead.facing), 0, cos(ahead.facing)) * (ahead.height * 0.5 + 0.55)
+	var to := spot - global_position; to.y = 0
+	_chatter()
+	if to.length() < 0.15:
+		state = "idle"
+		facing = lerp_angle(facing, ahead.facing, 0.1)
+		return Vector3.ZERO
+	state = "walk"
+	return to.normalized() * speed * clampf(to.length() * 1.5, 0.3, 1.6)
 
 
 ## Amble between random spots round home, stopping to look about now and then.
@@ -297,6 +335,72 @@ func start_guitar() -> void:
 		folk.guitar_started(self)
 
 
+# ---------------------------------------------------------------- Ralph: flips everybody off and laughs about it
+
+func _ralph() -> Vector3:
+	var mark: Node3D = extra.get("mark")
+	if mark and is_instance_valid(mark):                             # running up to someone for a close one
+		var to := mark.global_position - global_position; to.y = 0
+		if to.length() < 1.4 or clock > state_until:
+			extra.erase("mark")
+			facing = atan2(to.x, to.z)
+			if to.length() < 2.5:
+				flip(mark)
+			return Vector3.ZERO
+		state = "walk"
+		return to.normalized() * speed * 2.4
+	if clock > extra.get("next_run", 18.0 + randf() * 12.0):        # now and then he goes looking for you
+		extra["next_run"] = clock + randf_range(22.0, 40.0)
+		var p := _nearest_pet(15.0)
+		if p:
+			extra["mark"] = p
+			state_until = clock + 7.0
+			return Vector3.ZERO
+	if clock > extra.get("next_flip", 6.0):                          # whoever's about, from where he stands
+		extra["next_flip"] = clock + randf_range(7.0, 14.0)
+		var who: Node3D = _nearest_pet(6.0)
+		if who == null:
+			for n in folk.all if folk else []:
+				if n != self and n.visible and n.global_position.distance_to(global_position) < 6.0:
+					who = n
+					break
+		if who:
+			var d := who.global_position - global_position
+			facing = atan2(d.x, d.z)
+			flip(who)
+			return Vector3.ZERO
+	return _wander(0.9)
+
+
+## The bird: his sign pops up, he chuckles, he's very pleased with himself.
+func flip(who: Node3D) -> void:
+	extra["flips"] = extra.get("flips", 0) + 1
+	var nm: String = who.get("char_name") if who.get("char_name") else "pal"
+	say(Folk.pick(Folk.RALPH_FLIP).replace("{who}", nm))
+	Sfx.play_stream(Synth.chuckle(), global_position + Vector3.UP * height, -2.0, randf_range(0.9, 1.1))
+	squash = 0.25
+	var sign := Sprite3D.new()
+	sign.texture = Folk.bird_texture()
+	sign.pixel_size = 0.006
+	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sign.no_depth_test = true
+	sign.render_priority = 9
+	sign.position = Vector3(0.45, height + 0.15, 0)
+	add_child(sign)
+	sign.scale = Vector3.ONE * 0.2
+	var tw := sign.create_tween()
+	tw.tween_property(sign, "scale", Vector3.ONE, 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	for k in 3:                                                         # jabbed, jabbed, jabbed
+		tw.tween_property(sign, "position:y", height + 0.3, 0.12)
+		tw.tween_property(sign, "position:y", height + 0.15, 0.12)
+	tw.tween_interval(0.6)
+	tw.tween_property(sign, "scale", Vector3.ZERO, 0.15)
+	tw.tween_callback(sign.queue_free)
+	extra["laugh_until"] = clock + 1.6
+	if folk:
+		folk.flipped(who)
+
+
 # ---------------------------------------------------------------- Casey: always three sheets to the wind
 
 func _casey() -> Vector3:
@@ -353,10 +457,11 @@ func _chick(dt: float) -> Vector3:
 			extra["next_peck"] = clock + randf_range(0.6, 1.3)
 			_peck(mark, at_mark.normalized())
 		return to.normalized() * speed * 2.6 if to.length() > 0.2 else Vector3.ZERO
-	# otherwise: trot along behind the boss
-	var behind: Vector3 = boss.global_position - Vector3(sin(boss.facing), 0, cos(boss.facing)) * (1.2 + extra.get("row", 0.0))
-	behind += Vector3(extra.get("side", 0.0), 0, 0)
-	var to2: Vector3 = behind - global_position; to2.y = 0
+	# otherwise: huddled round the boss, shuffling about but never far
+	var a: float = extra.get("slot", 0.0) + sin(clock * 0.4 + extra.get("slot", 0.0)) * 0.25
+	var r: float = boss.height * 0.45 + 0.35 + extra.get("row", 0.0)
+	var near: Vector3 = boss.global_position + Vector3(cos(a), 0, sin(a)) * r
+	var to2: Vector3 = near - global_position; to2.y = 0
 	state = "walk" if to2.length() > 0.3 else "idle"
 	return to2.normalized() * speed * clampf(to2.length(), 0.0, 2.2) if to2.length() > 0.3 else Vector3.ZERO
 
@@ -428,12 +533,57 @@ func _ratkid() -> Vector3:
 			_chatter()
 			var to := home - global_position; to.y = 0
 			return to * 2.0
+		"play":                                                         # tag! with whoever's about
+			return _play_tag()
 		"turn":                                                         # turning an end of the rope
 			var to2 := home - global_position; to2.y = 0
 			facing = extra.get("face", 0.0)
 			_chatter()
 			return to2 * 2.0
 	return _wander(1.4)
+
+
+func _play_tag() -> Vector3:
+	var mark: Node3D = extra.get("mark")
+	var chaser: Node3D = extra.get("chaser")
+	if chaser and is_instance_valid(chaser) and clock < extra.get("flee_until", 0.0):
+		var away := global_position - chaser.global_position; away.y = 0
+		var back := home - global_position; back.y = 0
+		state = "walk"
+		return (away.normalized() * 1.0 + back * 0.04).normalized() * speed * 2.3
+	var close := _nearest_pet(1.4)
+	if close and mark == null:                                         # someone came at us: scatter!
+		_tagged_by(close, Folk.pick(["Eeek!", "Can't catch me!", "Hehehee!"]))
+		return Vector3.ZERO
+	if mark and is_instance_valid(mark):
+		var to := mark.global_position - global_position; to.y = 0
+		if to.length() < 1.1:
+			extra.erase("mark")
+			say(Folk.pick(["Tag! You're it!", "TAG!", "Gotcha! Bet you can't catch me!"]))
+			Sfx.play_stream(Synth.peep(), global_position + Vector3.UP * 0.4, -8.0, 0.8)
+			if folk:
+				folk.tagged += 1
+			_tagged_by(mark, "")
+			return Vector3.ZERO
+		if clock > state_until:
+			extra.erase("mark")
+		state = "walk"
+		return to.normalized() * speed * 2.2
+	if clock > extra.get("next_play", randf_range(3.0, 8.0)):
+		extra["next_play"] = clock + randf_range(8.0, 16.0)
+		var p := _nearest_pet(14.0)
+		if p:
+			extra["mark"] = p
+			state_until = clock + 8.0
+	return _wander(1.4)
+
+
+func _tagged_by(who: Node3D, line_: String) -> void:
+	extra["chaser"] = who
+	extra["flee_until"] = clock + randf_range(2.5, 4.0)
+	extra["next_play"] = clock + randf_range(6.0, 12.0)
+	if line_ != "":
+		say(line_)
 
 
 # ---------------------------------------------------------------- the old ram and her wind chime
@@ -510,6 +660,9 @@ func _animate(dt: float) -> void:
 				pitch = -0.1 + sin(clock * 9.0) * 0.05                 # puffed up, barking orders
 		"idle":
 			bob = sin(clock * 1.6 + phase) * 0.006 * height              # breathing
+	if clock < extra.get("laugh_until", 0.0):                         # Ralph, shaking with laughter
+		bob = absf(sin(clock * 18.0)) * 0.04 * height
+		pitch = -0.15
 	model_root.rotation = Vector3(pitch, facing + yaw_wig, roll)
 	if state == "flung":
 		model_root.rotation.x += spin

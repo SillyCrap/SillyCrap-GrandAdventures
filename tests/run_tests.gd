@@ -79,9 +79,14 @@ func _run() -> void:
 		"test_the_rat_kids_skip_and_the_rats_work",
 		"test_the_ram_s_chime_rings_in_the_wind",
 		"test_playing_carl_moves_the_wandering_carl_aside",
+		"test_ralph_flips_you_off_and_laughs",
+		"test_groups_walk_their_paths_and_the_kids_play_tag",
 	]
 	for t in tests:
 		await _fresh()
+		if not t in FOLK_TESTS:                            # (the townsfolk step aside for the physics tests)
+			for n in main.folk.all:
+				n.set_played(true)
 		var before := failures
 		await call(t)
 		if failures == before:
@@ -91,6 +96,13 @@ func _run() -> void:
 			print("FAIL ", t)
 	print("\n%d passed, %d failed" % [passed, failures])
 	quit(1 if failures > 0 else 0)
+
+
+const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_carl_only_has_eyes_for_stiffles_and_larry",
+	"test_cheeks_sends_the_chicks_and_belton_punches_them", "test_alfs_guitar_stops_everyone_to_listen",
+	"test_big_animals_thud_and_you_feel_it", "test_the_rat_kids_skip_and_the_rats_work", "test_the_ram_s_chime_rings_in_the_wind",
+	"test_playing_carl_moves_the_wandering_carl_aside", "test_ralph_flips_you_off_and_laughs",
+	"test_groups_walk_their_paths_and_the_kids_play_tag"]
 
 
 func check(cond: bool, what: String) -> void:
@@ -750,7 +762,7 @@ func _mesh_height(n: Node, xf: Transform3D, acc: Array) -> void:
 
 func test_everyone_lives_here_at_the_right_size() -> void:
 	var f = main.folk
-	check(f.all.size() >= 19, "the whole cast is out and about (%d)" % f.all.size())
+	check(f.all.size() >= 30, "the whole cast is out and about (%d)" % f.all.size())
 	for n in f.all:
 		var acc := [INF, -INF]
 		_mesh_height(n.model, Transform3D(), acc)
@@ -850,3 +862,43 @@ func test_playing_carl_moves_the_wandering_carl_aside() -> void:
 	main.leave(main.player(3))
 	await frames(60 * 4)
 	check(carl.visible, "and comes back when they leave")
+
+
+func test_ralph_flips_you_off_and_laughs() -> void:
+	var f = main.folk
+	var ralph = f.by_name["Ralph"]
+	put(l, Vector3(-12, 0.6, -4))
+	put(s, ralph.global_position + Vector3(4, 0.3, 0)); await frames(5)
+	ralph.extra["next_run"] = 0.0
+	var sfx = root.get_node("/root/Sfx")
+	for i in 60 * 8:
+		await physics_frame
+		if f.flips > 0:
+			break
+	check(f.flips > 0, "Ralph runs up and flips Stiffles off")
+	check(ralph.global_position.distance_to(s.global_position) < 3.0, "up close (%.1f m)" % ralph.global_position.distance_to(s.global_position))
+	check(ralph.speech.speaking(), "chuckling about it")
+
+
+func test_groups_walk_their_paths_and_the_kids_play_tag() -> void:
+	var f = main.folk
+	var chicks: Array = f.all.filter(func(n): return n.role == "chick")
+	check(chicks.size() == 10, "Cheeks has ten chicks (%d)" % chicks.size())
+	var walter = f.by_name["Walter"]
+	var p1 = f.by_name["Penguin 1"]
+	var w0: Vector3 = walter.global_position
+	put(l, Vector3(-12, 0.6, -4))
+	var kid = f.by_name["Bean"]
+	put(s, kid.global_position + Vector3(3, 0.3, 0))
+	kid.extra["next_play"] = 0.0
+	await frames(60 * 8)
+	var cheeks = f.by_name["Cheeks"]
+	var far := 0.0
+	for c in chicks:
+		far = maxf(far, c.global_position.distance_to(cheeks.global_position))
+	check(cheeks.victim != null or far < 2.6, "the chicks stay right by Cheeks (%.1f m)" % far)
+	check(walter.global_position.distance_to(w0) > 2.0, "Walter leads them round the plaza")
+	check(p1.global_position.distance_to(walter.global_position) < 2.5, "with the penguins in a line behind (%.1f m)" % p1.global_position.distance_to(walter.global_position))
+	check(f.tagged > 0, "a rat kid runs up and tags Stiffles")
+	check(f.by_name["Gus"].path_i != 0, "the rats stroll the lanes")
+	check(lv.flock.birds[0].node.has_meta("penguin"), "the flock overhead is little flying penguins")

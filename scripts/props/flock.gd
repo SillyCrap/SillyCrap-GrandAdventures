@@ -36,9 +36,23 @@ func build(at: Vector3, things_to_hit: Array) -> Flock:
 	return self
 
 
-## A tiny bird: a body and two wings that flap.
+## A little flying penguin (Walter's lot), flapping; plain birds if the model's missing.
+static var _penguin: PackedScene
 func _bird() -> Node3D:
 	var b := Node3D.new()
+	if _penguin == null and ResourceLoader.exists("res://assets/models/folk/walter_mini.glb"):
+		_penguin = load("res://assets/models/folk/walter_mini.glb")
+	if _penguin:
+		var body := _penguin.instantiate() as Node3D
+		body.scale = Vector3.ONE * 0.3
+		body.rotation = Vector3(PI * 0.42, PI, 0)                  # belly down, beak forward (look_at points -Z)
+		body.position.y = -0.04
+		b.add_child(body)
+		for side in [-1.0, 1.0]:                                     # (the flap tilts the whole bird a little instead)
+			var pivot := Node3D.new(); pivot.name = "L" if side < 0 else "R"
+			b.add_child(pivot)
+		b.set_meta("penguin", body)
+		return b
 	var body := MeshInstance3D.new(); var bm := CapsuleMesh.new(); bm.radius = 0.035; bm.height = 0.16; bm.material = wing_mat
 	body.mesh = bm; body.rotation.x = PI * 0.5
 	b.add_child(body)
@@ -114,6 +128,8 @@ func _process(dt: float) -> void:
 		if v.length() > 0.1:
 			n.look_at(n.position + v, Vector3.UP)
 		var flap := sin(t * 22.0 + e.phase) * 0.9                  # wings
+		if n.has_meta("penguin"):
+			(n.get_meta("penguin") as Node3D).rotation.z = flap * 0.35
 		n.get_node("L").rotation.z = flap
 		n.get_node("R").rotation.z = -flap
 
