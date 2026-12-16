@@ -2056,8 +2056,7 @@ func test_penguin_flocks_and_lanterns_fill_the_far_sky() -> void:
 	var sky = lv.town_ext.sky
 	check(sky.penguins.multimesh.instance_count >= 30, "flocks of penguins over the valley (%d)" % sky.penguins.multimesh.instance_count)
 	var tris: int = sky.penguins.multimesh.mesh.get_faces().size() / 3
-	check(tris < 2000, "Walter's own little model, cheap enough for the far sky (%d tris)" % tris)
-	check(sky.penguins.material_override.get_shader_parameter("use_tex"), "in his own colours")
+	check(tris < 120, "low-poly this far off (%d tris)" % tris)
 	var a: Vector3 = sky.birds[0]
 	var lead1: Vector3 = sky.birds[1]
 	check(a.y > 15.0 and a.distance_to(lead1) < 6.0, "flying high, in formation")

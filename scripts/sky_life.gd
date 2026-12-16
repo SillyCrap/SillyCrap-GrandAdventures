@@ -2,7 +2,7 @@ extends Node3D
 class_name SkyLife
 ## Life in the far sky, so the valley never looks frozen:
 ##  - flocks of Walter's penguins flying in V formation on long loops over the valley and the peaks
-##    (Walter's own little model, one MultiMesh, his flippers flapped in the shader);
+##    (low-poly Walters this far off: navy and white, pilot's cap, red scarf; flippers flapped in the shader);
 ##  - sky lanterns drifting up out of the valley city, swaying, and fading as they climb.
 ##  - now and then one penguin loses the plot: it drops out of formation, tumbles, and comes flapping
 ##    all the way in to smack into something in town. Far off it's the low-poly stand-in; once it's
@@ -367,79 +367,61 @@ func _release(i: int, y: float) -> void:
 
 # ------------------------------------------------------------------ meshes
 
-## Walter in flight, far off: his own little model (the one the town's flock flies), laid belly-down with his
-## beak forward and scaled to the stand-in's size. UV2.x is how far out to the side a vertex is: the flippers,
-## which the shader flaps. His texture goes on the material (bird_material). Missing: the stand-in below.
-static var _walter: ArrayMesh
-static var _walter_tex: Texture2D
+## Walter in flight, far off: a clean low-poly penguin in his colours (his own model came out ragged this
+## small). Navy back, white belly, orange beak and feet, his brown pilot's cap with goggles, and his red scarf
+## with its tail streaming out behind. Two flat flippers (UV.x = 1 at the tips, which the shader flaps).
 static func penguin_mesh() -> Mesh:
-	if _walter == null and ResourceLoader.exists("res://assets/models/folk/walter_mini.glb"):
-		var sc := (load("res://assets/models/folk/walter_mini.glb") as PackedScene).instantiate()
-		var found := sc.find_children("*", "MeshInstance3D", true, false)
-		if not found.is_empty():
-			var mi := found[0] as MeshInstance3D
-			var src := mi.mesh
-			var mat := mi.get_active_material(0) as BaseMaterial3D
-			if mat:
-				_walter_tex = mat.albedo_texture
-			var box := src.get_aabb()
-			var k := 1.25 / maxf(box.size.y, 0.001)
-			var pose := Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, deg_to_rad(80.0))   # lie down, beak to -Z
-			var half := box.size.x * 0.5 * k
-			_walter = ArrayMesh.new()
-			for si in src.get_surface_count():
-				var arr := src.surface_get_arrays(si)
-				var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-				var ns = arr[Mesh.ARRAY_NORMAL]
-				var flap := PackedVector2Array(); flap.resize(vs.size())
-				for i in vs.size():
-					var v: Vector3 = pose * ((vs[i] - box.get_center()) * k)
-					vs[i] = v
-					flap[i] = Vector2(clampf((absf(v.x) - half * 0.45) / (half * 0.55), 0.0, 1.0), 0.0)
-					if ns is PackedVector3Array and i < ns.size():
-						ns[i] = pose * ns[i]
-				arr[Mesh.ARRAY_VERTEX] = vs
-				if ns is PackedVector3Array:
-					arr[Mesh.ARRAY_NORMAL] = ns
-				arr[Mesh.ARRAY_TANGENT] = null
-				arr[Mesh.ARRAY_TEX_UV2] = flap
-				_walter.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-		sc.free()
-	return _walter if _walter else stand_in_mesh()
+	return stand_in_mesh()
 
 
-## The flock's material: Walter's texture when he's there, the stand-in's colours if not.
 static func bird_material() -> ShaderMaterial:
-	var m := _bird_shader()
-	penguin_mesh()
-	if _walter and _walter_tex:
-		m.set_shader_parameter("use_tex", true)
-		m.set_shader_parameter("tex", _walter_tex)
-	return m
+	return _bird_shader()
 
 
-## A penguin in flight, in a few dozen triangles: black back, white belly, orange beak and feet,
-## and two flat flippers (UV.x = 1 at the tips, which the shader flaps).
 static func stand_in_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var black := Color(0.08, 0.09, 0.12); var white := Color(0.95, 0.96, 1.0); var orange := Color(1.0, 0.55, 0.12)
+	var navy := Color(0.07, 0.1, 0.2); var white := Color(0.95, 0.96, 1.0); var orange := Color(1.0, 0.55, 0.12)
+	var cap := Color(0.42, 0.25, 0.12); var red := Color(0.85, 0.12, 0.1); var glass := Color(0.75, 0.85, 0.95)
 	var nose := Vector3(0, 0.02, -0.62); var tail := Vector3(0, 0, 0.6)
 	var ring: Array = []
-	for k in 6:
-		var a := TAU * k / 6.0
-		ring.append(Vector3(sin(a) * 0.26, cos(a) * 0.22, -0.05))
-	for k in 6:
-		var a: Vector3 = ring[k]; var b: Vector3 = ring[(k + 1) % 6]
-		var col := white if (a.y + b.y) < -0.05 else black
+	for k in 8:
+		var a := TAU * k / 8.0
+		ring.append(Vector3(sin(a) * 0.26, cos(a) * 0.23, -0.05))
+	for k in 8:
+		var a: Vector3 = ring[k]; var b: Vector3 = ring[(k + 1) % 8]
+		var col := white if (a.y + b.y) < -0.05 else navy
 		_tri(st, nose, b, a, col, 0.0)
 		_tri(st, tail, a, b, col, 0.0)
+	# the head end: where the body cone is at a given z, scaled out a touch so it sits on top
+	var at := func(z: float, k: int, grow: float) -> Vector3:
+		var f: float = (z - nose.z) / (-0.05 - nose.z)
+		var r: Vector3 = ring[k % 8]
+		return Vector3(r.x * f * grow, nose.y + (r.y - nose.y) * f * grow, z)
+	# the red scarf: a band round the neck
+	for k in 8:
+		var a0: Vector3 = at.call(-0.34, k, 1.12); var b0: Vector3 = at.call(-0.34, k + 1, 1.12)
+		var a1: Vector3 = at.call(-0.24, k, 1.12); var b1: Vector3 = at.call(-0.24, k + 1, 1.12)
+		_tri(st, a0, b0, b1, red, 0.0); _tri(st, a0, b1, a1, red, 0.0)
+	# and its tail, streaming out behind over the back
+	var knot: Vector3 = at.call(-0.26, 0, 1.15)
+	_tri(st, knot + Vector3(-0.05, 0, 0), knot + Vector3(0.05, 0, 0), Vector3(0.07, 0.17, 0.32), red, 0.0)
+	_tri(st, knot + Vector3(0.05, 0, 0), knot + Vector3(-0.05, 0, 0), Vector3(0.07, 0.17, 0.32), red, 0.0)
+	# the pilot's cap over the top of the head (the upper half, from the brow back), and the goggles on it
+	for k in [6, 7, 0, 1]:
+		var a0: Vector3 = at.call(-0.52, k, 1.15); var b0: Vector3 = at.call(-0.52, k + 1, 1.15)
+		var a1: Vector3 = at.call(-0.36, k, 1.15); var b1: Vector3 = at.call(-0.36, k + 1, 1.15)
+		_tri(st, a0, b0, b1, cap, 0.0); _tri(st, a0, b1, a1, cap, 0.0)
+	var top: Vector3 = at.call(-0.47, 0, 1.22)
+	for sx in [-1.0, 1.0]:
+		var g := top + Vector3(sx * 0.045, 0.0, 0.0)
+		_tri(st, g + Vector3(-0.035, 0.0, -0.03), g + Vector3(0.035, 0.0, -0.03), g + Vector3(0.0, 0.03, 0.02), glass, 0.0)
 	_tri(st, nose + Vector3(-0.05, 0, 0.05), nose + Vector3(0.05, 0, 0.05), nose + Vector3(0, -0.02, -0.14), orange, 0.0)
 	for s in [-1.0, 1.0]:
 		_tri(st, tail + Vector3(s * 0.08, -0.05, -0.05), tail + Vector3(s * 0.16, -0.06, 0.12), tail + Vector3(s * 0.02, -0.06, 0.1), orange, 0.0)
 		var root_f := Vector3(s * 0.22, 0.02, -0.22); var root_b := Vector3(s * 0.22, 0.02, 0.12)
 		var tip := Vector3(s * 0.85, -0.02, 0.1)
-		st.set_color(black); st.set_uv(Vector2(0, 0)); st.add_vertex(root_f)
+		st.set_color(navy); st.set_uv(Vector2(0, 0)); st.add_vertex(root_f)
 		st.set_uv(Vector2(1, 0)); st.add_vertex(tip)
 		st.set_uv(Vector2(0, 0)); st.add_vertex(root_b)
 		st.set_color(white); st.set_uv(Vector2(0, 0)); st.add_vertex(root_b + Vector3(0, -0.01, 0))

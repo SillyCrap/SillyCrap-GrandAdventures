@@ -5,7 +5,7 @@ func _initialize() -> void:
 	var sl = load("res://scripts/sky_life.gd")
 	for i in 3:
 		var mi := MeshInstance3D.new(); mi.mesh = sl.penguin_mesh(); mi.material_override = sl.bird_material()
-		mi.position = Vector3(i * 1.8 - 1.8, 0, 0); mi.rotation.y = [0.0, PI * 0.5, PI * 0.8][i]
+		mi.position = Vector3(i * 1.8 - 1.8, 0, 0); mi.rotation.y = [PI, PI * 0.5, PI * 0.8][i]
 		root3.add_child(mi)
 	var cam := Camera3D.new(); cam.position = Vector3(0, 1.2, 4.0); root3.add_child(cam); cam.look_at(Vector3.ZERO)
 	var env := WorldEnvironment.new(); env.environment = Environment.new(); env.environment.background_mode = Environment.BG_COLOR
