@@ -296,6 +296,7 @@ func _think(dt: float) -> Vector3:
 		"queenbee": return _wander(0.6)
 		"ralph": return _ralph()
 		"walter": return _walter()
+		"cat": return _cat()
 		"sweeper": return _sweeper()
 		"medusa": return _medusa()
 		"keeper": return _keeper()
@@ -708,6 +709,127 @@ func _replace_pot() -> Vector3:
 	return Vector3.ZERO
 
 
+# ---------------------------------------------------------------- the honey-thief cats
+
+var alt: Node3D                     # a second body (the cats: one empty-pawed, one hugging a honey jar)
+var alt_anim: AnimationPlayer
+var main_anim: AnimationPlayer
+
+func alt_model(model_name: String) -> void:
+	var path := "res://assets/models/folk/%s.glb" % model_name
+	if not ResourceLoader.exists(path):
+		return
+	alt = (load(path) as PackedScene).instantiate()
+	alt.scale = Vector3.ONE * height
+	Anime.toonify(alt)
+	alt.visible = false
+	model_root.add_child(alt)
+	alt_anim = _find_anim(alt)
+	main_anim = anim
+	if alt_anim:
+		for a in ["idle", "walk", "run", "sit"]:
+			if alt_anim.has_animation(a):
+				alt_anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+
+
+func _swap(to_alt: bool) -> void:
+	if alt == null:
+		return
+	alt.visible = to_alt
+	model.visible = not to_alt
+	anim = alt_anim if to_alt else main_anim
+	cur_anim = ""
+
+
+## Sneak up on a honey pot (or a player with honey), snatch it, and leg it back to the den with the jar.
+## Catch them and bonk them (a head-butt, a charge, a scoot, a punch) and they drop it.
+func _cat() -> Vector3:
+	var den: Vector3 = extra.get("den", home)
+	if extra.get("carrying", false):                               # off home with it, fast
+		var to := den - global_position; to.y = 0
+		if to.length() < 1.0:
+			extra["carrying"] = false
+			_swap(false)
+			extra["next_steal"] = clock + randf_range(35.0, 60.0)
+			say(Folk.pick(["Mmm. Stolen honey tastes best.", "*lick lick*", "All mine."]))
+			return Vector3.ZERO
+		state = "walk"
+		return to.normalized() * speed * 1.6
+	var mark = _alive(extra.get("mark"))
+	if mark == null:
+		if clock < extra.get("next_steal", 30.0):
+			state = "idle"
+			var back := den - global_position; back.y = 0
+			return back.normalized() * speed * 0.5 if back.length() > 1.5 else Vector3.ZERO
+		mark = _steal_target()
+		if mark == null:
+			extra["next_steal"] = clock + 10.0
+			return Vector3.ZERO
+		extra["mark"] = mark
+		extra["mark_until"] = clock + 30.0
+		say(Folk.pick(["Ooh, honey...", "*sniff sniff*", "Nobody's looking..."]))
+	if clock > extra.get("mark_until", 0.0):
+		extra.erase("mark")
+		extra["next_steal"] = clock + 20.0
+		return Vector3.ZERO
+	var to2: Vector3 = mark.global_position - global_position; to2.y = 0
+	if to2.length() < 1.2:
+		extra.erase("mark")
+		if mark is Pet:
+			var g = get_node_or_null("/root/Game")
+			if g == null or g.honey <= 0:
+				extra["next_steal"] = clock + 15.0
+				return Vector3.ZERO
+			g.honey -= 1
+			g.honey_changed.emit(g.honey, g.honey_total)
+			Anime.emote(mark, "shock", 1.4)
+		else:
+			mark.queue_free()                                           # the pot itself
+		_grabbed()
+		return Vector3.ZERO
+	state = "walk"
+	return to2.normalized() * speed * (0.7 if to2.length() > 6.0 else 1.3)   # sneaking, then the pounce
+
+
+func _steal_target() -> Node3D:
+	var g = get_node_or_null("/root/Game")
+	var near := _nearest_pet(30.0)
+	if near == null:
+		return null                                                        # (only when someone's about to see it)
+	if g and g.honey > 0 and randf() < 0.5:
+		return near
+	var best: Node3D = null; var bd := 35.0
+	for pot in get_tree().get_nodes_in_group("honeypot"):
+		var d: float = pot.global_position.distance_to(global_position)
+		if d < bd and absf(pot.global_position.y - global_position.y) < 2.0:
+			bd = d; best = pot
+	return best if best else (near if g and g.honey > 0 else null)
+
+
+func _grabbed() -> void:
+	extra["carrying"] = true
+	_swap(true)
+	squash = 0.3
+	if folk:
+		folk.stolen += 1
+	say(Folk.pick(["MINE!", "Thanks for the honey!", "Hehehe!", "Catch me if you can!"]))
+	Sfx.play("pop", global_position, -4.0, 1.4)
+
+
+func _drop_honey() -> void:
+	extra["carrying"] = false
+	_swap(false)
+	extra["next_steal"] = clock + randf_range(25.0, 40.0)
+	if folk:
+		folk.recovered += 1
+	say(Folk.pick(["MY HONEY!", "Noooo!", "Fine! FINE!"]))
+	var pot := HoneyPot.new().build(global_position + Vector3(0, 0.7, 0))
+	var g = get_node_or_null("/root/Game")
+	if g:
+		g.honey_total -= 1                                               # (it's the same honey, not more of it)
+	get_parent().add_child(pot)
+
+
 ## Minding the shop: someone at the counter gets the pitch; X (action) buys, if they've the gold.
 func _serve(what: String, reach := 3.4) -> void:
 	var customer := _nearest_pet(reach)                                    # (at the counter, or bounced back off it)
@@ -899,6 +1021,8 @@ func get_hit(dir: Vector3, force: float, by: Node3D = null) -> void:
 	if hidden_for_player or state == "down":
 		return
 	hits += 1
+	if role == "cat" and extra.get("carrying", false) and force >= 0.5:
+		_drop_honey()                                                   # (a proper bonk: they drop it)
 	act_until = 0.0                                                    # (knocked out of whatever they were doing)
 	extra.erase("fly")
 	dir.y = 0

@@ -27,6 +27,7 @@ func build(at: Vector3) -> HoneyPot:
 	lid.mesh = lm; lid.position.y = 0.3
 	pot.add_child(lid)
 	body_entered.connect(_on_body)
+	add_to_group("honeypot")
 	Game.honey_total += 1
 	return self
 

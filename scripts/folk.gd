@@ -105,6 +105,8 @@ const SHOP := {
 const SIGNS := {"milk": ["MILK BAR", Color(0.95, 0.95, 1.0)], "gloves": ["GLOVES", Color(0.25, 0.35, 0.85)],
 	"song": ["MUSIC", Color(0.6, 0.3, 0.85)], "eggs": ["EGGS", Color(1.0, 0.85, 0.3)], "insult": ["INSULTS", Color(0.3, 0.65, 0.25)]}
 var sales := 0                       # things bought (tests)
+var stolen := 0                      # honey the cats have nicked (tests)
+var recovered := 0                   # honey knocked back out of them
 var mischiefs := 0                   # naughty spells handed out (tests)
 var mischief_t := 25.0
 
@@ -228,6 +230,13 @@ func _ready() -> void:
 	by_name["Granny Ram"].extra["sells"] = "charms"
 	by_name["Walter"].extra["sells"] = "flying"
 	_post(Vector3(-5.8, 0, 26.4))
+	# the honey-thief cats: two chefs who'd rather not pay for their honey
+	for k in 2:
+		var cat := _add({"name": ["Chef Whiskers", "Chef Purrcy"][k], "role": "cat", "model": "cat_frantic", "height": 0.95,
+			"at": [Vector3(-6.8, 0, 57.0), Vector3(6.0, 0, 12.0)][k], "voice": "rat", "pitch": [1.25, 1.4][k], "speed": 2.4, "roam": 3.0})
+		cat.extra["den"] = cat.home
+		cat.extra["next_steal"] = randf_range(25.0, 45.0)
+		cat.alt_model("cat_honey")
 	# Casey's beer bottle, on a rope
 	var booze := Booze.new().build(by_name["Casey"])
 	by_name["Casey"].extra["booze"] = booze

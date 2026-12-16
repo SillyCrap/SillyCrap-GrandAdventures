@@ -115,6 +115,7 @@ func _run() -> void:
 		"test_everyone_works_their_own_shop",
 		"test_pots_smash_and_come_back",
 		"test_the_map_the_cave_and_the_bear",
+		"test_honey_thief_cats",
 		"test_everyone_has_a_job_and_the_land_has_shape",
 		"test_shops_sell_power_ups_for_gold",
 		"test_townsfolk_leave_tracks_in_the_snow",
@@ -139,7 +140,7 @@ const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_carl_on
 	"test_cheeks_sends_the_chicks_and_belton_punches_them", "test_alfs_guitar_stops_everyone_to_listen",
 	"test_big_animals_thud_and_you_feel_it", "test_the_rat_kids_skip_and_the_rats_work", "test_the_ram_s_chime_rings_in_the_wind",
 	"test_playing_carl_moves_the_wandering_carl_aside", "test_ralph_flips_you_off_and_laughs", "test_everyone_picks_who_they_play", "test_walter_tries_to_fly_and_belly_flops", "test_townsfolk_leave_tracks_in_the_snow",
-	"test_the_town_goes_about_its_day", "test_mischief_now_and_then", "test_everyone_has_a_job_and_the_land_has_shape", "test_everyone_works_their_own_shop", "test_pots_smash_and_come_back", "test_the_map_the_cave_and_the_bear", "test_shops_sell_power_ups_for_gold",
+	"test_the_town_goes_about_its_day", "test_mischief_now_and_then", "test_everyone_has_a_job_and_the_land_has_shape", "test_everyone_works_their_own_shop", "test_pots_smash_and_come_back", "test_the_map_the_cave_and_the_bear", "test_honey_thief_cats", "test_shops_sell_power_ups_for_gold",
 	"test_groups_walk_their_paths_and_the_kids_play_tag", "test_townsfolk_grab_power_ups_and_start_fights",
 	"test_the_townsfolk_are_rigged_and_walk_properly", "test_casey_sits_or_staggers_never_straight",
 	"test_casey_flips_his_bottle_and_drinks", "test_gold_nuggets_and_medusa_sells_the_weather",
@@ -1152,6 +1153,42 @@ func test_the_map_the_cave_and_the_bear() -> void:
 		st.bonk(s)
 	check(st.feeds == 5 and st.beaten, "five honeys and the bear's full")
 	check(main.state == main.State.WON and main.win_label.text.contains("BEAR"), "the real ending")
+
+
+func test_honey_thief_cats() -> void:
+	var f = main.folk
+	var cat = f.by_name["Chef Whiskers"]
+	check(f.by_name.has("Chef Purrcy"), "two chef cats in town")
+	park(l)
+	for pot in root.get_tree().get_nodes_in_group("honeypot"):        # (just the one pot to go for)
+		pot.remove_from_group("honeypot")
+	var pot = load("res://scripts/props/honey.gd").new().build(cat.global_position + Vector3(3, 0.7, 0))
+	lv.add_child(pot)
+	put(s, cat.global_position + Vector3(0, 0.3, -7)); await frames(5)
+	cat.extra["next_steal"] = 0.0
+	for i in 60 * 8:
+		await physics_frame
+		if f.stolen > 0:
+			break
+	check(f.stolen == 1 and cat.extra.get("carrying", false), "a cat sneaks up and nicks a honey pot")
+	check(cat.alt.visible and not cat.model.visible, "and runs off hugging the jar")
+	var pots0: int = root.get_tree().get_nodes_in_group("honeypot").size()
+	cat.get_hit(Vector3(1, 0, 0), 0.9, s)                              # head-butted!
+	await frames(5)
+	check(f.recovered == 1 and not cat.extra.get("carrying", false), "a head-butt and it drops the honey")
+	check(root.get_tree().get_nodes_in_group("honeypot").size() == pots0 + 1, "back on the ground to pick up")
+	# and from a player: they'll snatch it right off you
+	var g = root.get_node("/root/Game")
+	g.honey = 2
+	await frames(60)
+	cat.extra.erase("mark"); cat.extra["carrying"] = false
+	cat.extra["mark"] = s; cat.extra["mark_until"] = cat.clock + 10.0
+	put(s, cat.global_position + Vector3(2, 0.3, 0)); await frames(5)
+	for i in 60 * 4:
+		await physics_frame
+		if g.honey < 2:
+			break
+	check(g.honey == 1 and f.stolen == 2, "and swipe honey right off Stiffles")
 
 
 func test_mischief_now_and_then() -> void:

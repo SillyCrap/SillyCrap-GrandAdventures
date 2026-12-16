@@ -22,6 +22,8 @@ B = {
     "ralph":  dict(hip=0.33, fx=0.16, fy=-0.02, sz=0.64, sx=0.15, hl=(-0.20, -0.05, 0.78), hr=(0.18, -0.05, 0.42), neck=0.72, tail=None, crate=0.0),
     "cheeks": dict(hip=0.42, fx=0.08, fy=0.0, sz=0.64, sx=0.13, hl=(-0.32, -0.12, 0.72), hr=(0.32, -0.05, 0.70), neck=0.70, tail=(0.25, 0.50), crate=0.30),
     "walter": dict(hip=0.30, fx=0.15, fy=-0.08, sz=0.60, sx=0.20, hl=(-0.45, 0.0, 0.34), hr=(0.45, 0.0, 0.34), neck=0.66, tail=(0.15, 0.10), crate=0.0),
+    "cat_honey":   dict(hip=0.36, fx=0.10, fy=0.0, sz=0.62, sx=0.15, hl=(-0.13, -0.18, 0.52), hr=(0.13, -0.18, 0.52), neck=0.70, tail=(0.30, 0.45), crate=0.0),
+    "cat_frantic": dict(hip=0.36, fx=0.10, fy=0.0, sz=0.62, sx=0.15, hl=(-0.24, -0.05, 0.66), hr=(0.22, -0.05, 0.62), neck=0.70, tail=(0.30, 0.45), crate=0.0),
     "chick":  dict(hip=0.22, fx=0.10, fy=0.0, sz=0.50, sx=0.22, hl=(-0.42, 0.0, 0.48), hr=(0.42, 0.0, 0.48), neck=0.60, tail=(0.30, 0.30), crate=0.0),
 }
 # quad: leg top z, front leg y, back leg y, leg x, chest (y,z), rump (y,z), head (y,z), tail tip (y,z)
