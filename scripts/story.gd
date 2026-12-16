@@ -47,27 +47,99 @@ func build() -> void:
 		bear = main.folk.by_name.get("The Bear")
 
 
-## A torn scrap of old map, slowly turning, glowing a little.
+## A torn scrap of the old map (its own piece of the picture), fluttering about on the breeze where it
+## caught, glowing a little.
 func _piece(at: Vector3) -> Area3D:
 	var a := Area3D.new()
 	a.name = "MapPiece"
 	a.position = at
+	a.set_meta("home", at)
+	a.set_meta("seed", pieces.size() * 2.1)
 	a.add_to_group("map_piece")
 	var cs := CollisionShape3D.new(); var sh := SphereShape3D.new(); sh.radius = 0.9; cs.shape = sh
 	a.add_child(cs)
-	var m := MeshInstance3D.new(); var q := BoxMesh.new(); q.size = Vector3(0.6, 0.45, 0.02)
-	var mat := StandardMaterial3D.new(); mat.albedo_color = Color(0.92, 0.82, 0.55)
-	mat.emission_enabled = true; mat.emission = Color(0.6, 0.45, 0.15); mat.emission_energy_multiplier = 0.6
+	var m := MeshInstance3D.new(); var q := QuadMesh.new()
+	var path := "res://assets/textures/map_piece_%d.png" % (pieces.size() + 1)
+	var mat := StandardMaterial3D.new()
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; mat.alpha_scissor_threshold = 0.4
+	mat.emission_enabled = true; mat.emission = Color(0.5, 0.38, 0.15); mat.emission_energy_multiplier = 0.35
+	if ResourceLoader.exists(path):
+		var tex: Texture2D = load(path)
+		mat.albedo_texture = tex
+		q.size = Vector2(0.75, 0.75 * tex.get_height() / tex.get_width())
+	else:
+		mat.albedo_color = Color(0.92, 0.82, 0.55); q.size = Vector2(0.6, 0.45)
 	q.material = mat; m.mesh = q; m.name = "Scrap"
 	a.add_child(m)
-	var ink := MeshInstance3D.new(); var im := BoxMesh.new(); im.size = Vector3(0.36, 0.04, 0.025)
-	var imat := StandardMaterial3D.new(); imat.albedo_color = Color(0.55, 0.15, 0.1); im.material = imat
-	ink.mesh = im; ink.position = Vector3(0, 0.05, 0); ink.rotation.z = 0.5
-	m.add_child(ink)
 	var glow := OmniLight3D.new(); glow.light_color = Color(1.0, 0.8, 0.4); glow.light_energy = 1.2; glow.omni_range = 3.0
 	a.add_child(glow)
 	a.body_entered.connect(func(b): if b is Pet and not b.puppet: _take(a, b))
 	return a
+
+
+## The pieces flutter where they caught: drifting in little loops, flipping over, dipping and lifting.
+func _flutter() -> void:
+	var t := Time.get_ticks_msec() / 1000.0
+	for a in pieces:
+		if not is_instance_valid(a):
+			continue
+		var home: Vector3 = a.get_meta("home"); var k: float = a.get_meta("seed")
+		a.position = home + Vector3(sin(t * 0.9 + k) * 0.35, sin(t * 1.7 + k * 1.3) * 0.18 + 0.1, cos(t * 0.7 + k) * 0.3)
+		var scrap: Node3D = a.get_node("Scrap")
+		scrap.rotation = Vector3(sin(t * 2.3 + k) * 0.6, t * 1.1 + k, sin(t * 3.1 + k) * 0.35)
+
+
+## The nearest honey to [from] (a pot, or a blob of it lying about), or null.
+func nearest_honey(from: Vector3) -> Node3D:
+	var best: Node3D = null; var bd := INF
+	for h in get_tree().get_nodes_in_group("honey") + get_tree().get_nodes_in_group("honeydrop"):
+		if not is_instance_valid(h) or not h.is_inside_tree() or h.is_queued_for_deletion() or not h.visible:
+			continue
+		var d: float = (h as Node3D).global_position.distance_to(from)
+		if d < bd:
+			bd = d; best = h
+	return best
+
+
+var sniffs := 0                     # (tests: how many honey-pointing puffs)
+var sniff_dir := Vector3.ZERO
+
+## A map piece knows where the honey is: a puff of smoke streams off whoever picked it up, for four
+## seconds, pointing the way to the nearest honey.
+func honey_smoke(who: Pet) -> void:
+	var h := nearest_honey(who.global_position)
+	if h == null:
+		return
+	sniffs += 1
+	var p := CPUParticles3D.new()
+	p.amount = 60; p.lifetime = 1.3
+	p.gravity = Vector3.ZERO
+	p.initial_velocity_min = 4.5; p.initial_velocity_max = 6.0
+	p.spread = 6.0
+	p.damping_min = 1.0; p.damping_max = 2.0
+	p.scale_amount_min = 0.6; p.scale_amount_max = 1.2
+	var curve := Curve.new(); curve.add_point(Vector2(0, 0.3)); curve.add_point(Vector2(0.3, 1.0)); curve.add_point(Vector2(1, 0.0))
+	p.scale_amount_curve = curve
+	var q := SphereMesh.new(); q.radius = 0.16; q.height = 0.32; q.radial_segments = 8; q.rings = 4
+	var m := StandardMaterial3D.new(); m.albedo_color = Color(1.0, 0.85, 0.45, 0.55)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	q.material = m
+	p.mesh = q
+	p.position = Vector3(0, who.body_h * 0.8, 0)
+	who.add_child(p)
+	var aim := func():
+		if is_instance_valid(h) and is_instance_valid(p):
+			var dir: Vector3 = h.global_position - p.global_position
+			dir = dir.normalized() if dir.length() > 0.1 else Vector3.FORWARD
+			sniff_dir = dir
+			p.direction = p.global_transform.basis.inverse() * dir             # (in its own turn)
+	aim.call()
+	p.emitting = true
+	for k in 8:                                                         # (keeps pointing as you move)
+		get_tree().create_timer(k * 0.5, false).timeout.connect(aim)
+	get_tree().create_timer(4.0, false).timeout.connect(func(): if is_instance_valid(p): p.emitting = false)
+	get_tree().create_timer(5.5, false).timeout.connect(func(): if is_instance_valid(p): p.queue_free())
 
 
 func _take(a: Area3D, who: Pet) -> void:
@@ -78,6 +150,7 @@ func _take(a: Area3D, who: Pet) -> void:
 	a.queue_free()
 	Anime.emote(who, "sparkle", 1.6)
 	main.react(who, "!!", Color(0.95, 0.8, 0.35))
+	honey_smoke(who)
 	var s = get_node_or_null("/root/Sfx")
 	if s:
 		s.play("bell", who.global_position, -2.0, 1.3)
@@ -179,6 +252,7 @@ func _win() -> void:
 
 
 func _process(dt: float) -> void:
+	_flutter()
 	if not fight or bear == null or beaten:
 		return
 	fed_t = maxf(0.0, fed_t - dt)

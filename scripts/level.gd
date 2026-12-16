@@ -52,6 +52,7 @@ const WALL_TOP := 32.0
 
 func build() -> MountainLevel:
 	_materials()
+	Crag.clear = [AABB(Vector3(-9.8, TERRACE_TOP - 1.0, CLIFF_Z), Vector3(3.6, SHELF_TOP - TERRACE_TOP + 2.0, 3.2))]   # (the lift)
 	snow_ground = SnowGround.new()
 	add_child(snow_ground)
 	# A: the town plaza and the steps up
@@ -74,7 +75,7 @@ func build() -> MountainLevel:
 	ground(Vector3(-3, SHELF_TOP, CANYON_Z1), Vector3(3, SHELF_TOP, CANYON_Z0))
 	wall(Vector3(-18, -20, CANYON_Z1), Vector3(-3, WALL_TOP + 200.0, CANYON_Z0))   # (the terrain's cliffs make the canyon)
 	wall(Vector3(3, -20, CANYON_Z1), Vector3(18, WALL_TOP + 200.0, CANYON_Z0))
-	rock(Vector3(-3, SHELF_TOP + 2.8, ICE_Z - 1.0), Vector3(3, WALL_TOP, ICE_Z + 1.0))
+	rock(Vector3(-11, SHELF_TOP + 2.8, ICE_Z - 1.6), Vector3(11, WALL_TOP, ICE_Z + 1.6), true)   # the arch, into the walls
 	ice = IceBlock.new().build(Vector3(0, SHELF_TOP + 1.4, ICE_Z), Vector3(6.0, 2.8, 1.4))
 	add_child(ice)
 	# D: past the canyon, out onto a ledge, the chasm, the far side
@@ -168,7 +169,7 @@ func ground(a: Vector3, b: Vector3) -> void:
 
 
 ## A plain rock box from corner [a] to corner [b], solid.
-func rock(a: Vector3, b: Vector3) -> void:
+func rock(a: Vector3, b: Vector3, arch := false) -> void:
 	var size := b - a
 	var mi := MeshInstance3D.new(); var m := BoxMesh.new(); m.size = size; m.material = rock_mat
 	m.subdivide_width = clampi(int(size.x / 1.1), 1, 60)           # enough vertices for the rock to be displaced
@@ -179,8 +180,16 @@ func rock(a: Vector3, b: Vector3) -> void:
 	sb.position = (a + b) * 0.5
 	var cs := CollisionShape3D.new(); var box := BoxShape3D.new(); box.size = size
 	cs.shape = box
-	sb.add_child(cs); sb.add_child(mi)
+	sb.add_child(cs)
+	if not arch:
+		sb.add_child(mi)                                            # (the arch is all crag: no box showing)
 	add_child(sb)
+	var amp := minf(1.4, minf(size.x, size.z) * 0.3)
+	if size.y > 1.5 and amp > 0.15:                                # the sides sculpted into crags (just the look)
+		var crag := MeshInstance3D.new()
+		crag.mesh = Crag.sides(a, b, amp, 1000.0 if arch else Crag.BAND, arch)
+		crag.material_override = Terrain.material()
+		sb.add_child(crag)
 
 
 ## The sides of a stretch of the climb: from x_left to -inner and from inner to x_right, z0 to z1. You see

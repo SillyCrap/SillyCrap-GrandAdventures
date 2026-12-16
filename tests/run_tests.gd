@@ -1170,6 +1170,9 @@ func test_the_map_the_cave_and_the_bear() -> void:
 		put(s, p.global_position + Vector3(0, -0.3, 0)); await frames(15)
 	check(st.found == 3 and st.has_map(), "Stiffles finds all three (%d)" % st.found)
 	check(main.map_label.text.contains("3 / 3"), "the map counter says so")
+	check(st.sniffs == 3, "each piece puffs smoke the way to the honey (%d)" % st.sniffs)
+	var hn = st.nearest_honey(s.global_position)
+	check(hn != null and st.sniff_dir.dot((hn.global_position - s.global_position).normalized()) > 0.6, "pointing at the nearest honey")
 	# up to the summit with the whole map: the bear wakes instead of the climb just ending
 	g.honey = 5
 	put(s, lv.SUMMIT + Vector3(0, 0.5, 0)); put(l, lv.SUMMIT + Vector3(1.5, 0.5, 0)); await frames(30)

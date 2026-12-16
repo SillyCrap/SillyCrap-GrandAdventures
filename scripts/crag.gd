@@ -1,0 +1,96 @@
+extends RefCounted
+class_name Crag
+## Sculpted rock for the sides of a block of ground: instead of a flat box face, a craggy cliff. Layered
+## like real rock (ledges where the strata stick out, cracks where they don't), bulging and slumping, with
+## a soft lip that hangs out under the snow at the top. Only the look: the block keeps its box collision.
+## The sides are pushed outward only (never into the block), and the corners round off so the faces meet.
+
+const SPACING := 0.45               # metres between vertices on a face
+const BAND := 12.0                  # how far down from the top it's sculpted (below that it's out of sight)
+
+static var _noise: FastNoiseLite
+## Places the rock mustn't bulge into (the lift's shaft up the cliff): AABBs, world.
+static var clear: Array = []
+
+
+static func noise() -> FastNoiseLite:
+	if _noise == null:
+		_noise = FastNoiseLite.new()
+		_noise.seed = 41
+		_noise.frequency = 0.22
+		_noise.fractal_octaves = 3
+	return _noise
+
+
+## How far the rock stands out at [p] (world), up to [amp]: lumps, and ledges along the strata.
+static func bulge(p: Vector3, amp: float, top: float, band := BAND) -> float:
+	var n := noise()
+	var lump := n.get_noise_3d(p.x, p.y * 0.7, p.z) * 0.5 + 0.5                          # big slumps, 0..1
+	var grain := n.get_noise_3d(p.x * 1.8, p.y * 1.8, p.z * 1.8) * 0.5 + 0.5               # knobbly detail
+	var bands := p.y * 0.8 + n.get_noise_3d(p.x * 0.12, 0.0, p.z * 0.12) * 1.4              # strata, wavy
+	var f := fposmod(bands, 1.0)
+	var ledge := smoothstep(0.45, 0.75, f) * (1.0 - smoothstep(0.85, 1.0, f))                # a hard lip, then under it
+	var crack := smoothstep(0.62, 0.85, absf(n.get_noise_3d(p.x * 1.4, p.y * 0.15, p.z * 1.4)))   # vertical joints
+	var below := top - p.y
+	var lip := smoothstep(0.0, 0.5, below) * (0.55 + 0.45 * smoothstep(0.5, 2.0, below))   # (soft round lip)
+	var fade := 1.0 - smoothstep(band * 0.7, band, below) if band < 100.0 else 1.0                                 # (into plain rock below)
+	var room := 1.0
+	for box in clear:
+		var bb := box as AABB
+		var gap := p.distance_to(p.clamp(bb.position, bb.end))                       # (how far outside it)
+		room = minf(room, clampf(gap / 1.5, 0.05, 1.0))
+	var d := 0.25 + lump * 0.6 + grain * 0.15 + ledge * 0.4 - crack * 0.3
+	return amp * maxf(d, 0.0) * lip * fade * room
+
+
+## The four sculpted sides of the block from [a] to [b] (b.y the top), in coordinates round its centre.
+static func sides(a: Vector3, b: Vector3, amp := 0.9, band := BAND, under := false) -> ArrayMesh:
+	var c := (a + b) * 0.5
+	var hx := (b.x - a.x) * 0.5; var hz := (b.z - a.z) * 0.5
+	var y0 := maxf(a.y, b.y - band)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# the four faces, each: a corner, the direction along it, its length
+	var faces := [[Vector3(a.x, 0, b.z), Vector3(1, 0, 0), b.x - a.x], [Vector3(b.x, 0, b.z), Vector3(0, 0, -1), b.z - a.z],
+		[Vector3(b.x, 0, a.z), Vector3(-1, 0, 0), b.x - a.x], [Vector3(a.x, 0, a.z), Vector3(0, 0, 1), b.z - a.z]]
+	var nv := int(ceil((b.y - y0) / SPACING)) + 1
+	var base := 0
+	for f in faces:
+		var nu := int(ceil(f[2] / SPACING)) + 1
+		for j in nv:
+			var y := lerpf(b.y, y0, float(j) / (nv - 1))
+			for i in nu:
+				var p: Vector3 = f[0] + f[1] * (f[2] * float(i) / (nu - 1))
+				p.y = y
+				var q := Vector2((p.x - c.x) / hx, (p.z - c.z) / hz)
+				var out := Vector3(signf(q.x) * pow(absf(q.x), 8.0), 0, signf(q.y) * pow(absf(q.y), 8.0)).normalized()
+				var d := bulge(p, amp, b.y, band) if j < nv - 1 or under else 0.0
+				var v := p + out * d
+				if j == 0:
+					v.y -= 0.05                                                # (tucked under the snow cap)
+				st.set_uv(Vector2(i * 0.25, j * 0.25))
+				st.add_vertex(v - c)
+		for j in nv - 1:
+			for i in nu - 1:
+				var k := base + j * nu + i
+				st.add_index(k); st.add_index(k + 1); st.add_index(k + nu)
+				st.add_index(k + 1); st.add_index(k + nu + 1); st.add_index(k + nu)
+		base += nu * nv
+	if under:                                                                # the underside too (an arch): lumpy, hanging
+		var nx := int(ceil((b.x - a.x) / SPACING)) + 1; var nz := int(ceil((b.z - a.z) / SPACING)) + 1
+		var n := noise()
+		for j in nz:
+			for i in nx:
+				var p := Vector3(lerpf(a.x, b.x, float(i) / (nx - 1)), a.y, lerpf(a.z, b.z, float(j) / (nz - 1)))
+				var q := Vector2((p.x - c.x) / hx, (p.z - c.z) / hz)
+				var edge := 1.0 - maxf(pow(absf(q.x), 8.0), pow(absf(q.y), 8.0))
+				p.y -= amp * (0.4 + 0.6 * (n.get_noise_3d(p.x * 1.2, 7.0, p.z * 1.2) * 0.5 + 0.5)) * edge
+				st.set_uv(Vector2(i * 0.25, j * 0.25))
+				st.add_vertex(p - c)
+		for j in nz - 1:
+			for i in nx - 1:
+				var k := base + j * nx + i
+				st.add_index(k); st.add_index(k + nx); st.add_index(k + 1)
+				st.add_index(k + 1); st.add_index(k + nx); st.add_index(k + nx + 1)
+	st.generate_normals()
+	return st.commit()

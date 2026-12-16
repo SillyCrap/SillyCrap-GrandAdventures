@@ -10,7 +10,8 @@ class_name Terrain
 ## Heights come from the level's floors (every ground() it laid): inside a floor the land sits just below it;
 ## outside it rises with the distance from the nearest floor, plus noise. Built once and cached.
 
-const STEP := 2.5                    # metres between grid points
+const STEP := 2.5                    # metres between grid points (the collision's)
+const SUB := 2                      # the mesh you see is finer: this many per step
 const X0 := -160.0
 const X1 := 160.0
 const Z0 := -240.0
@@ -96,9 +97,9 @@ func height_at(x: float, z: float) -> float:
 			h = lerpf(h, VALLEY_Y + n * 2.0 + 30.0 * smoothstep(60.0, 120.0, absf(x)), fall)
 	else:
 		# the climb: sheer cliffs from the path's edge up past the old wall tops, then the mountains
-		var cliff := smoothstep(1.0, 3.0, dist)
+		var cliff := pow(smoothstep(1.0, 9.0, dist), 0.7)                 # (steep, but a face with some depth to it)
 		if z > -44.0 and x < 0.0:
-			cliff = smoothstep(3.2, 5.5, dist)                              # (room for the terrace's mountain path)
+			cliff = pow(smoothstep(3.2, 10.0, dist), 0.7)                              # (room for the terrace's mountain path)
 		h = floor_y + (34.0 - floor_y) * cliff + 45.0 * smoothstep(10.0, 90.0, dist) + n * 6.0 * smoothstep(2.0, 12.0, dist)
 	return h
 
@@ -111,26 +112,50 @@ func _make() -> Array:
 		var z := Z0 + j * STEP
 		for i in w:
 			hs[j * w + i] = height_at(X0 + i * STEP, z)
-	# the mesh: an indexed grid, normals from the heights
-	var verts := PackedVector3Array(); verts.resize(w * d)
-	var norms := PackedVector3Array(); norms.resize(w * d)
-	for j in d:
-		for i in w:
-			var k := j * w + i
-			verts[k] = Vector3(X0 + i * STEP, hs[k], Z0 + j * STEP)
-			var hl := hs[j * w + maxi(i - 1, 0)]; var hr := hs[j * w + mini(i + 1, w - 1)]
-			var hd := hs[maxi(j - 1, 0) * w + i]; var hu := hs[mini(j + 1, d - 1) * w + i]
-			norms[k] = Vector3(hl - hr, 2.0 * STEP, hd - hu).normalized()
-	var idx := PackedInt32Array()
-	for j in d - 1:
-		for i in w - 1:
-			var a := j * w + i
-			idx.append_array([a, a + 1, a + w, a + 1, a + w + 1, a + w])
-	var arr := []; arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = verts; arr[Mesh.ARRAY_NORMAL] = norms; arr[Mesh.ARRAY_INDEX] = idx
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	# the mesh: a finer grid than the collision's (SUB per step), and on the steep faces the rock pushed in
+	# and out along its layers (crags, ledges, gullies) instead of smooth smeared slabs
+	var rw := (w - 1) * SUB + 1; var rd := (d - 1) * SUB + 1
+	var rs := STEP / SUB
+	var verts := PackedVector3Array(); verts.resize(rw * rd)
+	var cn := Crag.noise()
+	for j in rd:
+		for i in rw:
+			var x := X0 + i * rs; var z := Z0 + j * rs
+			var y := _grid_y(hs, x, z)
+			var gx := _grid_y(hs, x + 1.0, z) - _grid_y(hs, x - 1.0, z)
+			var gz := _grid_y(hs, x, z + 1.0) - _grid_y(hs, x, z - 1.0)
+			var g := Vector2(gx, gz) * 0.5                                    # rise per metre
+			var steep := smoothstep(0.9, 2.2, g.length())
+			var p := Vector3(x, y, z)
+			if steep > 0.0 and y > -30.0:
+				var out := -g.normalized()                                    # (downhill, out of the face)
+				var lump := cn.get_noise_3d(x * 0.35, y * 0.5, z * 0.35)
+				var f := fposmod(y * 0.28 + cn.get_noise_3d(x * 0.05, 0.0, z * 0.05) * 1.5, 1.0)
+				var ledge := smoothstep(0.4, 0.75, f) * (1.0 - smoothstep(0.85, 1.0, f))
+				var gully := smoothstep(0.55, 0.85, absf(cn.get_noise_3d(x * 0.18, y * 0.04, z * 0.18)))
+				var push := clampf(lump * 1.3 + ledge * 1.4 - gully * 1.6, -1.6, 1.2) * steep
+				p += Vector3(out.x, 0, out.y) * push
+				p.y += (ledge - 0.5) * 0.6 * steep
+			verts[j * rw + i] = p
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for v in verts:
+		st.add_vertex(v)
+	for j in rd - 1:
+		for i in rw - 1:
+			var a := j * rw + i
+			st.add_index(a); st.add_index(a + 1); st.add_index(a + rw)
+			st.add_index(a + 1); st.add_index(a + rw + 1); st.add_index(a + rw)
+	st.generate_normals()
+	var m := st.commit()
 	return [m, hs, w, d]
+
+
+## Bilinear height from a height grid [hs] (while it's being made).
+func _grid_y(hs: PackedFloat32Array, x: float, z: float) -> float:
+	var fx := clampf((x - X0) / STEP, 0.0, w - 1.001); var fz := clampf((z - Z0) / STEP, 0.0, d - 1.001)
+	var i := int(fx); var j := int(fz); var tx := fx - i; var tz := fz - j
+	return lerpf(lerpf(hs[j * w + i], hs[j * w + i + 1], tx), lerpf(hs[(j + 1) * w + i], hs[(j + 1) * w + i + 1], tx), tz)
 
 
 ## The ground's height at [x, z] (bilinear, from the grid).
@@ -284,7 +309,13 @@ void vertex() {
 }
 void fragment() {
 	float n = vn(wpos.xz * 0.08) * 0.6 + vn(wpos.xz * 0.4) * 0.4;
-	vec3 r = mix(rock, rock2, vn(vec2(wpos.x * 0.03 + wpos.z * 0.03, wpos.y * 0.35)));   // strata
+	float steep = 1.0 - abs(wnorm.y);
+	vec2 side = vec2(wpos.x + wpos.z, wpos.y);                                              // (on a cliff: across, up)
+	float band = vn(vec2(side.x * 0.04, wpos.y * 1.1 + vn(side * 0.05) * 3.0));           // strata, warped
+	float grit = vn(side * vec2(0.6, 1.6)) * 0.5 + vn(side * 3.0) * 0.5;
+	vec3 r = mix(rock, rock2, band);
+	r *= mix(1.0, 0.75 + grit * 0.35, steep);                                               // weathered, streaky
+	r = mix(r, r * 0.7, smoothstep(0.55, 0.0, wnorm.y) * smoothstep(-0.2, 0.3, -wnorm.y + 0.3) * 0.0);
 	float lie = smoothstep(0.42, 0.62, wnorm.y + (n - 0.5) * 0.18);
 	vec3 s = mix(shade, snow, smoothstep(0.75, 0.98, wnorm.y));                          // blue-ish where it tilts
 	ALBEDO = mix(r, s, lie);
