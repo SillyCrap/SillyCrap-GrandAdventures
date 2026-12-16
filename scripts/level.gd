@@ -31,6 +31,7 @@ var shrine: MedusaShrine
 var river: River
 var terraces: Terraces
 var ridge: Ridge
+var valley: Valley
 var floors: Array = []              # every ground() laid: [x0, z0, x1, z1, top] (the terrain fits round them)
 ## The fallen log's gap: Larry scooting (0.62 m) fits under, nobody standing does.
 const LOG_GAP := 0.8
@@ -136,6 +137,8 @@ func build() -> MountainLevel:
 	add_child(shrine)
 	ridge = Ridge.new().build(self)
 	add_child(ridge)
+	valley = Valley.new().build(self)
+	add_child(valley)
 	_guru(Vector3(10.6, TERRACE_TOP, -32.0))                            # Stiffles, meditating, where she used to be
 	for b in [[Vector3(-170, -60, -250), Vector3(-155, 300, 120)], [Vector3(155, -60, -250), Vector3(170, 300, 120)],
 			[Vector3(-170, -60, -250), Vector3(170, 300, -235)], [Vector3(-170, -60, 105), Vector3(170, 300, 120)]]:

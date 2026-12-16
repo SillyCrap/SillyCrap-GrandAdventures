@@ -257,6 +257,20 @@ func _ready() -> void:
 				["Porter Tam", "ratkid", 0.6, Vector2(50.0, -54.0), "rat", 1.4], ["Lookout Lu", "gomez", 1.2, Vector2(47.0, -63.0), "gomez", 1.1]]:
 			_add({"name": d[0], "role": "local", "model": d[1], "height": d[2], "at": Vector3(d[3].x, py, d[3].y),
 				"voice": d[4], "pitch": d[5], "roam": 3.5, "speed": 0.9})
+	# Jade Valley, round the other side and down: its people; and the Queen Bee, at home in the bee cave
+	var val = main.level.valley if main and main.level and "valley" in main.level else null
+	if val:
+		var vy: float = val.Y
+		for d in [["Mayor Ping", "ram", 1.1, Vector2(-112.0, -64.0), "ram", 0.95], ["Noodle Seller Fu", "rat", 0.95, Vector2(-116.0, -68.0), "rat", 1.0],
+				["Mei Mei", "ratkid", 0.58, Vector2(-128.0, -62.0), "rat", 1.5], ["Bao", "ratkid", 0.55, Vector2(-104.0, -66.0), "rat", 1.45],
+				["Captain Hu", "belton", 1.4, Vector2(-97.0, -44.0), "belton", 0.85], ["Forest Monk Jin", "gomez", 1.15, Vector2(-118.0, -110.0), "gomez", 0.8]]:
+			_add({"name": d[0], "role": "local", "model": d[1], "height": d[2], "at": Vector3(d[3].x, vy, d[3].y),
+				"voice": d[4], "pitch": d[5], "roam": 4.0, "speed": 0.9})
+		var qb: Npc = by_name.get("Queen Bee")
+		if qb:
+			qb.home = val.nest
+			qb.position = val.nest
+			qb.target = val.nest
 	# the Jui Jui Herder, who looks after the jui jui bushes (with a stick)
 	var grove = main.level.jui if main and main.level and main.level.jui else null
 	if grove:

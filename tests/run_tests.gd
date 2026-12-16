@@ -127,6 +127,7 @@ func _run() -> void:
 		"test_a_rope_bridge_over_the_gorge_to_medusas_shrine",
 		"test_up_the_ridge_to_cloud_dock",
 		"test_the_dolphin_ferry_flies_you_to_the_summit",
+		"test_down_the_west_pass_to_jade_valley_and_the_bee_cave",
 		"test_everyone_has_a_job_and_the_land_has_shape",
 		"test_shops_sell_power_ups_for_gold",
 		"test_townsfolk_leave_tracks_in_the_snow",
@@ -1289,6 +1290,7 @@ func test_jui_jui_the_herder_and_the_cats() -> void:
 	check(g != null and g.bushes.size() >= 6, "jui jui bushes about the land")
 	# the wind brings the berries: a plain one's a snack, a bad one's a power
 	var pu = main.powerups[0]
+	main.folk.seek_t = INF                                                # (nobody in town snatches this one first)
 	pu.visible = false
 	pu.blow_in(Vector3(-7, 0, 1))
 	check(pu.falling >= 0.0 and not pu.monitoring, "a jui jui comes down on the wind")
@@ -2201,3 +2203,37 @@ func test_the_dolphin_ferry_flies_you_to_the_summit() -> void:
 	check(s.global_position.distance_to(f.lands[1]) < 2.5 and not s.frozen, "and sets Stiffles down at the summit")
 	check(f.at_stop == 1, "where it waits to take you back")
 	check(lv.town_ext.dolphins.far.size() >= 5, "and more dolphins cruise the far sky (%d)" % lv.town_ext.dolphins.far.size())
+
+
+func test_down_the_west_pass_to_jade_valley_and_the_bee_cave() -> void:
+	var v = lv.valley
+	var t = lv.terrain
+	var top: Vector3 = v.TRAIL[0]; var bottom: Vector3 = v.TRAIL[-1]
+	check(t.ground_y(bottom.x, bottom.y) < t.ground_y(top.x, top.y) - 12.0, "the valley's well below the plaza (%.1f)" % t.ground_y(bottom.x, bottom.y))
+	var worst := 0.0                                                      # a walkable trail: no cliffs on it
+	for i in 60:
+		var k := i / 59.0
+		var seg := int(k * (v.TRAIL.size() - 1)); seg = mini(seg, v.TRAIL.size() - 2)
+		var f: float = k * (v.TRAIL.size() - 1) - seg
+		var a: Vector3 = v.TRAIL[seg]; var b: Vector3 = v.TRAIL[seg + 1]
+		var p := Vector2(a.x, a.y).lerp(Vector2(b.x, b.y), f)
+		var dy: float = absf(t.ground_y(p.x + 0.5, p.y) - t.ground_y(p.x - 0.5, p.y)) + absf(t.ground_y(p.x, p.y + 0.5) - t.ground_y(p.x, p.y - 0.5))
+		worst = maxf(worst, dy)
+	check(worst < 1.2, "the trail down is a slope, not a drop (worst %.2f per metre)" % worst)
+	check(v.houses.size() >= 12, "a city of houses (%d)" % v.houses.size())
+	for n in ["Mayor Ping", "Captain Hu", "Forest Monk Jin"]:
+		var npc = main.folk.by_name.get(n)
+		check(npc != null and npc.global_position.y < -10.0, "%s lives down in Jade Valley" % n)
+	var qb = main.folk.by_name["Queen Bee"]
+	check(qb.home.distance_to(v.nest) < 0.5, "and the Queen Bee's at home in the bee cave, on the turtle")
+	park(l)
+	put(s, v.MOUTH + Vector3(0, 0.8, 3.5)); await frames(5)
+	s.forced = {"move": Vector3(0, 0, -1)}
+	for i in 120:
+		await physics_frame
+		if v.visits > 0:
+			break
+	s.forced = {}
+	await frames(10)
+	check(v.visits > 0 and s.global_position.y < -150.0, "walk into the cave mouth and you're in the cavern")
+	check(s.global_position.y > v.CAVE.y - 2.0, "standing on its floor (y %.1f)" % s.global_position.y)

@@ -38,6 +38,7 @@ const LINES := {
 	"nextday": ["And so the sun sank, and sank... and then thought better of it, and came right back up. The very next day.", "Larry", "Did anyone actually sleep?"],
 	"heist": ["Out of the fog they came. Cats. Dozens of cats. And when the fog lifted, so had everything our heroes owned.", "Stiffles", "...my honey."],
 	"dolphin_ride": ["And so our heroes hitched a ride on a dolphin. A flying dolphin. Nobody asked how. Nobody wanted to know.", "Larry", "I think I'm gonna be sick."],
+	"bee_cave": ["Deep under the mountain, where the honey runs down the walls, the Queen Bee kept her court. On a turtle. Upside down. Don't ask.", "Stiffles", "...is the turtle okay?"],
 	"pot1": ["The pot did not survive. The honey, however, was absolutely fine.", "Stiffles", "Worth it."],
 	"patch": ["Our heroes wandered into Alf's patch. Nobody would ever speak of the next twenty minutes.", "Larry", "Why is everything so... green?"],
 	"dolphin": ["High above, a dolphin the size of a church drifted by, sweating gently. This was, apparently, normal.", "Larry", "Is it... raining?"],

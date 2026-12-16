@@ -537,7 +537,7 @@ func _physics_process(dt: float) -> void:
 		elif not is_on_floor() and velocity.y < -13.0 and not _ground_below(40.0):   # off the edge, nothing below: flailing
 			rig.ragdoll(Vector3.ZERO, Vector3(randf_range(-5, 5), randf_range(-3, 3), randf_range(-5, 5)), 10.0)
 			event.emit("fall")
-	if global_position.y < -14.0:
+	if global_position.y < Valley.fall_limit(global_position):
 		respawn()
 	_animate(dt)
 
@@ -782,7 +782,7 @@ func _follow_ragdoll() -> void:
 			model_root.rotation.y = atan2(facing.x, facing.z)
 			prev_yaw = model_root.rotation.y
 	was_recovering = rig.recovering
-	if global_position.y < -14.0:
+	if global_position.y < Valley.fall_limit(global_position):
 		respawn()
 
 
