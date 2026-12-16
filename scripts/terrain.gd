@@ -80,7 +80,23 @@ func height_at(x: float, z: float) -> float:
 	var h := _raw_height(x, z)
 	if _nearest(x, z)[0] <= 0.0:
 		return h                                                              # (never under a floor)
-	return River.carve(x, z, h)
+	return _gorges(x, z, River.carve(x, z, h))
+
+
+## Gorges: deep cuts between peaks (the rope bridges cross them). [from, to, half-width, floor height]
+const GORGES := [[Vector2(70.5, 23.8), Vector2(57.5, 9.0), 6.0, 3.0]]
+
+func _gorges(x: float, z: float, h: float) -> float:
+	for g in GORGES:
+		var a: Vector2 = g[0]; var b: Vector2 = g[1]
+		var p := Vector2(x, z)
+		var t := clampf((p - a).dot(b - a) / (b - a).length_squared(), 0.0, 1.0)
+		var d := p.distance_to(a.lerp(b, t))
+		var w: float = g[2]
+		if d < w * 1.6:
+			var cut: float = g[3] + maxf(0.0, d - w * 0.5) * 2.2              # (steep walls up from the floor)
+			h = lerpf(h, minf(h, cut), 1.0 - smoothstep(w * 1.1, w * 1.6, d))
+	return h
 
 
 func _raw_height(x: float, z: float) -> float:
@@ -192,7 +208,7 @@ func _plant() -> void:
 		var z := rng.randf_range(Z0 + 5, Z1 - 5)
 		var nf := _nearest(x, z)
 		if nf[0] < 3.5 or PATCH.grow(1.5).has_point(Vector2(x, z)) or MedusaShrine.AREA.has_point(Vector2(x, z)) \
-				or River.nearest(x, z)[0] < River.WIDTH * 2.4:
+				or River.nearest(x, z)[0] < River.WIDTH * 2.4 or _gorges(x, z, 999.0) < 900.0:
 			continue                                                           # (not on the paths and streets, nor in the patch)
 		var y := ground_y(x, z)
 		var up := _slope_up(x, z)

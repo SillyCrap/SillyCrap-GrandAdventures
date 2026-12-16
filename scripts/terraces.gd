@@ -15,6 +15,7 @@ const STAIR_Z := [27.0, 39.5, 27.5, 38.5, 28.5]   # river -> tier 1, then tier t
 
 var falls: Array = []               # (tests)
 var stairs: Array = []
+var bridge: RopeBridge
 
 
 ## The tiers are ground, laid before the land is shaped round them (the terrain sits under floors).
@@ -38,6 +39,10 @@ func build(level) -> Terraces:
 		var top: float = tier[4]
 		var below: float = TIERS[f[2] - 1][4] if f[2] > 0 else terrain.ground_y(f[0] - 3.0, f[1]) - 0.6
 		_fall(Vector3(f[0], top, f[1]), below, f[3])
+	# from the top tier, a rope bridge over the gorge to Medusa's shrine
+	var top: Array = TIERS[4]
+	bridge = RopeBridge.new().build(Vector3(73.0, top[4], top[1] + 0.4), Vector3(55.0, 16.2, 5.5), 0.9)
+	add_child(bridge)
 	# who lives up here: houses on the middle tiers, a pagoda at the top
 	for h in [[1, 40.5, "red"], [2, 26.5, "grey"], [3, 39.0, "grey"]]:
 		var t: Array = TIERS[h[0]]

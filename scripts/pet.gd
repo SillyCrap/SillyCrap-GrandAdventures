@@ -235,6 +235,7 @@ func revive(at: Vector3) -> void:
 
 
 func _ready() -> void:
+	add_to_group("pet")
 	var sk := _find_skeleton(model)
 	if sk:
 		rig = PetRig.new().setup(self, sk, who)

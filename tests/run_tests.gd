@@ -124,6 +124,7 @@ func _run() -> void:
 		"test_a_host_on_the_network_pops_up_an_invite",
 		"test_starting_over_the_cats_take_everything",
 		"test_the_terraces_climb_and_the_mountain_folk_live_there",
+		"test_a_rope_bridge_over_the_gorge_to_medusas_shrine",
 		"test_everyone_has_a_job_and_the_land_has_shape",
 		"test_shops_sell_power_ups_for_gold",
 		"test_townsfolk_leave_tracks_in_the_snow",
@@ -2145,3 +2146,24 @@ func test_the_terraces_climb_and_the_mountain_folk_live_there() -> void:
 	await frames(60)
 	var bo = f.by_name["Brother Bo"]
 	check(bo.global_position.y > top[4] - 1.0, "and they stay up there (Bo at %.1f)" % bo.global_position.y)
+
+
+func test_a_rope_bridge_over_the_gorge_to_medusas_shrine() -> void:
+	var br = lv.terraces.bridge
+	check(br != null and br.planks.size() > 40, "a rope bridge from the top terrace (%d planks)" % (br.planks.size() if br else 0))
+	var mid: Vector3 = br.point(0.5)
+	check(lv.terrain.ground_y(mid.x, mid.z) < mid.y - 6.0, "slung over a deep gorge (deck %.1f, ground %.1f)" % [mid.y, lv.terrain.ground_y(mid.x, mid.z)])
+	park(l)
+	put(s, br.point(0.08) + Vector3(0, 0.6, 0)); await frames(10)
+	var dir: Vector3 = (br.b - br.a); dir.y = 0
+	var lowest := 99.0
+	s.forced = {"move": dir.normalized()}
+	for i in 60 * 9:
+		await physics_frame
+		lowest = minf(lowest, s.global_position.y)
+		if s.global_position.distance_to(br.b) < 2.5:
+			break
+	s.forced = {}
+	check(s.global_position.distance_to(br.b) < 3.5, "Stiffles walks across to the shrine (%.1f m off)" % s.global_position.distance_to(br.b))
+	check(lowest > mid.y - 1.5, "without falling in (lowest %.1f)" % lowest)
+	check(br.bounce > 0.0, "and it bounces under him")
