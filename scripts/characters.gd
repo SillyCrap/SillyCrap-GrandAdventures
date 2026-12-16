@@ -4,7 +4,7 @@ class_name Characters
 ## anyone can change who they are from the pause menu ("Play as").
 ## kit "goat": high jump + a second jump, X head-butts (smashes ice).  kit "llama": fastest runner, X fart-glides.
 ## The townsfolk play in their own bodies (assets/models/folk, made 1 m tall: [height] sizes them).
-## Not playable: Gomez the cat, the rats, the bear, Medusa and the queen bee (they're the town, not players).
+## Not playable: the honey-thief cats, the rats, the bear, Medusa and the queen bee (the town and the trouble).
 
 const ALL := [
 	{"name": "Stiffles", "model": "stiffles", "kit": "goat", "tint": Color(1, 1, 1), "color": Color(0.95, 0.75, 0.3)},
@@ -17,6 +17,7 @@ const ALL := [
 	{"name": "Walter", "model": "walter", "folk": true, "height": 0.85, "voice": "walter", "pitch": 1.0, "kit": "llama", "color": Color(0.3, 0.75, 0.85)},
 	{"name": "Granny Ram", "model": "ram", "folk": true, "height": 1.15, "voice": "ram", "pitch": 0.85, "kit": "goat", "color": Color(0.85, 0.85, 0.8)},
 	{"name": "Ralph", "model": "ralph", "folk": true, "height": 0.95, "voice": "ralph", "pitch": 1.0, "kit": "goat", "color": Color(0.45, 0.8, 0.3)},
+	{"name": "Gomez", "model": "gomez", "folk": true, "height": 1.25, "voice": "gomez", "pitch": 1.0, "kit": "llama", "color": Color(0.6, 0.5, 0.4)},
 ]
 const MAX_PLAYERS := 5
 

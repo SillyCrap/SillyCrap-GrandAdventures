@@ -114,6 +114,7 @@ func _run() -> void:
 		"test_trodden_paths_fill_in_only_when_it_snows",
 		"test_everyone_works_their_own_shop",
 		"test_pots_smash_and_come_back",
+		"test_the_map_the_cave_and_the_bear",
 		"test_everyone_has_a_job_and_the_land_has_shape",
 		"test_shops_sell_power_ups_for_gold",
 		"test_townsfolk_leave_tracks_in_the_snow",
@@ -138,7 +139,7 @@ const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_carl_on
 	"test_cheeks_sends_the_chicks_and_belton_punches_them", "test_alfs_guitar_stops_everyone_to_listen",
 	"test_big_animals_thud_and_you_feel_it", "test_the_rat_kids_skip_and_the_rats_work", "test_the_ram_s_chime_rings_in_the_wind",
 	"test_playing_carl_moves_the_wandering_carl_aside", "test_ralph_flips_you_off_and_laughs", "test_everyone_picks_who_they_play", "test_walter_tries_to_fly_and_belly_flops", "test_townsfolk_leave_tracks_in_the_snow",
-	"test_the_town_goes_about_its_day", "test_mischief_now_and_then", "test_everyone_has_a_job_and_the_land_has_shape", "test_everyone_works_their_own_shop", "test_pots_smash_and_come_back", "test_shops_sell_power_ups_for_gold",
+	"test_the_town_goes_about_its_day", "test_mischief_now_and_then", "test_everyone_has_a_job_and_the_land_has_shape", "test_everyone_works_their_own_shop", "test_pots_smash_and_come_back", "test_the_map_the_cave_and_the_bear", "test_shops_sell_power_ups_for_gold",
 	"test_groups_walk_their_paths_and_the_kids_play_tag", "test_townsfolk_grab_power_ups_and_start_fights",
 	"test_the_townsfolk_are_rigged_and_walk_properly", "test_casey_sits_or_staggers_never_straight",
 	"test_casey_flips_his_bottle_and_drinks", "test_gold_nuggets_and_medusa_sells_the_weather",
@@ -934,7 +935,8 @@ func test_everyone_picks_who_they_play() -> void:
 	var names := Characters.ALL.map(func(d): return d.name)
 	check(names.size() >= 10 and names.has("Ralph") and names.has("Granny Ram") and names.has("Walter") and names.has("Casey"),
 		"the townsfolk are playable (%s)" % ", ".join(names))
-	for n in ["Gomez", "Rusty", "Pip", "The Bear", "Medusa", "Queen Bee"]:
+	check(names.has("Gomez"), "Gomez the hobo wolf too")
+	for n in ["Rusty", "Pip", "The Bear", "Medusa", "Queen Bee"]:
 		check(not names.has(n), "but not %s" % n)
 	var p1 = main.player(1); var p2 = main.player(2)
 	put(s, Vector3(0, 0.3, 4)); await frames(10)
@@ -1127,6 +1129,29 @@ func test_pots_smash_and_come_back() -> void:
 			break
 	check(who != null, "someone in town comes over with a new one")
 	check(not pot.broken and pot.replaced == 1, "and pulls it out from behind their back")
+
+
+func test_the_map_the_cave_and_the_bear() -> void:
+	var st = main.story
+	var g = root.get_node("/root/Game")
+	check(st.pieces.size() == 3, "three pieces of the old map hidden about")
+	park(l)
+	for p in st.pieces.duplicate():
+		put(s, p.global_position + Vector3(0, -0.3, 0)); await frames(15)
+	check(st.found == 3 and st.has_map(), "Stiffles finds all three (%d)" % st.found)
+	check(main.map_label.text.contains("3 / 3"), "the map counter says so")
+	# up to the summit with the whole map: the bear wakes instead of the climb just ending
+	g.honey = 5
+	put(s, lv.SUMMIT + Vector3(0, 0.5, 0)); put(l, lv.SUMMIT + Vector3(1.5, 0.5, 0)); await frames(30)
+	check(st.fight and main.state != main.State.WON, "the bear wakes for a fight")
+	st.attack_t = 0.0
+	put(s, st.bear.global_position + Vector3(0, 0.5, 3.0)); await frames(10)
+	check(st.stomps + st.charges > 0, "and comes at Stiffles")
+	for k in 5:
+		st.fed_t = 0.0
+		st.bonk(s)
+	check(st.feeds == 5 and st.beaten, "five honeys and the bear's full")
+	check(main.state == main.State.WON and main.win_label.text.contains("BEAR"), "the real ending")
 
 
 func test_mischief_now_and_then() -> void:
@@ -1533,9 +1558,10 @@ func test_gold_nuggets_and_medusa_sells_the_weather() -> void:
 	var m = main.folk.by_name["Medusa"]
 	park(l)
 	put(s, m.global_position + Vector3(-1.6, 0.3, 0)); await frames(20)
-	s.forced = {"action": true}; await frames(10)
+	s.forced = {"action": true}; await frames(45)
 	check(main.weather.kind == "snow", "one gold isn't enough")
 	g.add_gold(5)
+	put(s, m.global_position + Vector3(-1.6, 0.3, 0)); await frames(20)   # (back to her after that head-butt)
 	s.forced = {"action": true}; await frames(10)
 	check(main.weather.kind == "clear" and g.gold == 3, "three gold: Medusa changes the weather (%s, %d gold left)" % [main.weather.kind, g.gold])
 	check(m.cur_anim == "act", "with a spell")

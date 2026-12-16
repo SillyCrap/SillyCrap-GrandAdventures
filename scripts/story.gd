@@ -1,0 +1,246 @@
+extends Node
+class_name Story
+## The story's end: the map, the bear's cave, the bear.
+##  - Three torn pieces of the old map are hidden where it takes teamwork to reach: up the terrace's
+##    mountain path (a climb), in the boulder pocket on the shelf (Stiffles' charge) and under the fallen log
+##    (Larry's scoot). Walk into one to pick it up.
+##  - With the whole map, the bear's cave at the summit stands open, and when you get up there the bear wakes.
+##  - The fight: he charges whoever's nearest and ground-pounds anyone close. Bonk him (X, a head-butt, a
+##    charge, a glide) while you've honey and SPLAT: he stops to lick it off. Five honeys and he's full,
+##    nods off happy, and the queen bee buzzes over to thank you. No honey? Honey pots turn up round the top.
+## Without the map, reaching the summit still ends the climb as before.
+
+const PIECES := 3
+const BEAR_HUNGER := 5
+signal map_changed(n: int)
+
+var main
+var pieces: Array = []              # the map pieces still out there
+var found := 0
+var fight := false
+var beaten := false
+var hunger := BEAR_HUNGER
+var bear: Npc
+var attack_t := 3.0
+var fed_t := 0.0                    # he's eating: no attacks
+var pots_t := 0.0
+var feeds := 0                      # (tests)
+var stomps := 0
+var charges := 0
+
+
+func setup(main_) -> Story:
+	main = main_
+	name = "Story"
+	return self
+
+
+func build() -> void:
+	var lv = main.level
+	var t: float = lv.TERRACE_TOP
+	var y: float = lv.SHELF_TOP
+	for at in [Vector3(-11.9, t + 9.9, -27.6), Vector3(12.0, y + 0.9, -76.0), Vector3(-12.0, y + 0.7, -76.0)]:
+		var p := _piece(at)
+		lv.add_child(p)
+		pieces.append(p)
+	if main.folk:
+		bear = main.folk.by_name.get("The Bear")
+
+
+## A torn scrap of old map, slowly turning, glowing a little.
+func _piece(at: Vector3) -> Area3D:
+	var a := Area3D.new()
+	a.name = "MapPiece"
+	a.position = at
+	a.add_to_group("map_piece")
+	var cs := CollisionShape3D.new(); var sh := SphereShape3D.new(); sh.radius = 0.9; cs.shape = sh
+	a.add_child(cs)
+	var m := MeshInstance3D.new(); var q := BoxMesh.new(); q.size = Vector3(0.6, 0.45, 0.02)
+	var mat := StandardMaterial3D.new(); mat.albedo_color = Color(0.92, 0.82, 0.55)
+	mat.emission_enabled = true; mat.emission = Color(0.6, 0.45, 0.15); mat.emission_energy_multiplier = 0.6
+	q.material = mat; m.mesh = q; m.name = "Scrap"
+	a.add_child(m)
+	var ink := MeshInstance3D.new(); var im := BoxMesh.new(); im.size = Vector3(0.36, 0.04, 0.025)
+	var imat := StandardMaterial3D.new(); imat.albedo_color = Color(0.55, 0.15, 0.1); im.material = imat
+	ink.mesh = im; ink.position = Vector3(0, 0.05, 0); ink.rotation.z = 0.5
+	m.add_child(ink)
+	var glow := OmniLight3D.new(); glow.light_color = Color(1.0, 0.8, 0.4); glow.light_energy = 1.2; glow.omni_range = 3.0
+	a.add_child(glow)
+	a.body_entered.connect(func(b): if b is Pet and not b.puppet: _take(a, b))
+	return a
+
+
+func _take(a: Area3D, who: Pet) -> void:
+	if not is_instance_valid(a) or a.is_queued_for_deletion():
+		return
+	pieces.erase(a)
+	found += 1
+	a.queue_free()
+	Anime.emote(who, "sparkle", 1.6)
+	var s = get_node_or_null("/root/Sfx")
+	if s:
+		s.play("bell", who.global_position, -2.0, 1.3)
+	map_changed.emit(found)
+	if found >= PIECES:
+		main._flash("The map's complete! The bear's cave at the summit is open...")
+		if main.narrator:
+			main.narrator.said.erase("map")
+	else:
+		main._flash("A piece of the old map! (%d / %d)" % [found, PIECES])
+
+
+func has_map() -> bool:
+	return found >= PIECES
+
+
+## Everyone's at the top: with the map, the bear wakes (and that's the real ending).
+func at_summit() -> bool:
+	if beaten or not has_map():
+		return false
+	if not fight:
+		_start_fight()
+	return true
+
+
+func _start_fight() -> void:
+	fight = true
+	hunger = BEAR_HUNGER
+	if bear == null:
+		return
+	bear.extra["pose"] = "idle"
+	bear.state = "idle"
+	bear.extra["fight"] = true
+	Anime.emote(bear, "anger", 2.0)
+	bear.say("WHO DARES WAKE ME?!")
+	var s = get_node_or_null("/root/Sfx")
+	if s:
+		s.rumble(1.0)
+	main.feel(bear.global_position, 1.0, 30.0)
+	main._flash("THE BEAR! Bonk him while you've honey!")
+
+
+## Somebody bonks the bear. With honey: SPLAT, he eats it. Without: he shrugs it off.
+func bonk(who: Pet) -> bool:
+	if not fight or beaten or fed_t > 0.0:
+		return false
+	var g = get_node_or_null("/root/Game")
+	if g == null or g.honey <= 0:
+		main._flash("You need honey for the bear!")
+		return false
+	g.honey -= 1
+	g.honey_changed.emit(g.honey, g.honey_total)
+	hunger -= 1
+	feeds += 1
+	fed_t = 3.0
+	_splat(bear.global_position + Vector3.UP * bear.height * 0.6)
+	bear.say(Folk.pick(["Mmmf... honey...", "*slurp*", "...that's... actually good.", "More. MORE."]))
+	bear.play_act()
+	if hunger <= 0:
+		_win()
+	return true
+
+
+func _splat(at: Vector3) -> void:
+	var p := CPUParticles3D.new()
+	p.one_shot = true; p.explosiveness = 0.95; p.amount = 26; p.lifetime = 1.2
+	p.spread = 180; p.initial_velocity_min = 2.0; p.initial_velocity_max = 5.0; p.gravity = Vector3(0, -12, 0)
+	var q := SphereMesh.new(); q.radius = 0.1; q.height = 0.2
+	var m := StandardMaterial3D.new(); m.albedo_color = Color(1.0, 0.65, 0.08); m.roughness = 0.2; q.material = m
+	p.mesh = q
+	main.level.add_child(p)
+	p.global_position = at
+	p.emitting = true
+	get_tree().create_timer(2.0).timeout.connect(p.queue_free)
+	var s = get_node_or_null("/root/Sfx")
+	if s:
+		s.play("squish", at, 0.0, 0.8, 0.3)
+
+
+func _win() -> void:
+	beaten = true
+	fight = false
+	bear.extra["fight"] = false
+	bear.extra["pose"] = "sleep"
+	bear.state = "sleep"
+	bear.say("Full... so... full. *yawn*")
+	Anime.emote(bear, "hearts", 3.0)
+	var qb = main.folk.by_name.get("Queen Bee") if main.folk else null
+	if qb:                                                                 # the queen bee comes to say thanks
+		qb.home = main.players[0].pet.global_position + Vector3(0, 0.5, 1.5)
+		qb.say("You did it! My honey saved the mountain! Bzzzz!")
+		Anime.emote(qb, "sparkle", 3.0)
+	main.bear_beaten()
+
+
+func _process(dt: float) -> void:
+	if not fight or bear == null or beaten:
+		return
+	fed_t = maxf(0.0, fed_t - dt)
+	_honey_supply(dt)
+	if fed_t > 0.0:
+		bear.state = "idle"
+		return
+	# bonks: anyone right by him pressing X (or charging into him)
+	for p in main.all_pets():
+		if p.puppet or p.fainted:
+			continue
+		var d: float = p.global_position.distance_to(bear.global_position)
+		if d < bear.height * 0.9 + 1.0 and (p.power_t - p.last_action_t < 0.1 or p.charging > 0.0):
+			if bonk(p):
+				return
+	attack_t -= dt
+	if attack_t > 0.0:
+		return
+	attack_t = randf_range(3.0, 4.5)
+	var target: Pet = null; var bd := INF
+	for pl in main.players:
+		if pl.leaving or pl.pet.fainted:
+			continue
+		var dd: float = pl.pet.global_position.distance_to(bear.global_position)
+		if dd < bd:
+			bd = dd; target = pl.pet
+	if target == null:
+		return
+	if bd < 5.0:
+		_stomp()
+	else:
+		_charge(target)
+
+
+## A ground-pound: everyone close goes flying.
+func _stomp() -> void:
+	stomps += 1
+	bear.play_act()
+	bear.squash = 0.4
+	var at := bear.global_position
+	for p in main.all_pets():
+		var off: Vector3 = p.global_position - at; off.y = 0
+		if off.length() < 5.5 and not p.fainted:
+			p.knocked(off.normalized() * 1.4 if off.length() > 0.1 else Vector3.FORWARD)
+	main.feel(at, 1.0, 12.0)
+	var s = get_node_or_null("/root/Sfx")
+	if s:
+		s.rumble(0.9)
+	var fx := get_tree().get_first_node_in_group("snowfx")
+	if fx:
+		fx.puff(at, 2.0)
+
+
+## A lumbering charge at [who].
+func _charge(who: Pet) -> void:
+	charges += 1
+	bear.extra["charge_to"] = who.global_position
+	bear.extra["charge_until"] = bear.clock + 2.2
+	bear.say(Folk.pick(["RRAAARGH!", "GRAAH!", "Come here!"]))
+
+
+## Not enough honey to go round? Pots turn up round the top.
+func _honey_supply(dt: float) -> void:
+	var g = get_node_or_null("/root/Game")
+	pots_t -= dt
+	if g == null or pots_t > 0.0 or g.honey >= hunger:
+		return
+	pots_t = 6.0
+	var at: Vector3 = bear.global_position + Vector3(randf_range(-9, 9), 0, randf_range(4, 12))
+	at.y = main.level.SUMMIT.y + 0.6
+	main.level.add_child(HoneyPot.new().build(at))

@@ -289,7 +289,10 @@ func _think(dt: float) -> Vector3:
 		"gomez":
 			_serve(extra.get("sells", ""), 3.0)
 			return _sit_by("Gomez")
-		"bear": return _sit_by("Bear")
+		"bear":
+			if extra.get("fight", false):
+				return _bear_fight()
+			return _sit_by("Bear")
 		"queenbee": return _wander(0.6)
 		"ralph": return _ralph()
 		"walter": return _walter()
@@ -729,7 +732,7 @@ const WEATHER_PRICE := 3
 func _medusa() -> Vector3:
 	var g = get_node_or_null("/root/Game")
 	var main_ = folk.main if folk else null
-	var customer := _nearest_pet(2.6)
+	var customer := _nearest_pet(3.4)                                     # (at her table, or bounced back off it)
 	if customer:
 		var d := customer.global_position - global_position; d.y = 0
 		facing = lerp_angle(facing, atan2(d.x, d.z), 0.1)
@@ -1301,6 +1304,32 @@ func _ram(dt: float) -> Vector3:
 		state = "idle"
 		return Vector3.ZERO
 	return _wander(0.45)
+
+
+## The bear, awake and furious (Story runs the fight; here's how he moves): a lumbering charge at whoever
+## Story picked (bowling over anyone in the way), otherwise turning to face the nearest.
+func _bear_fight() -> Vector3:
+	state = "walk"
+	if extra.has("charge_to") and clock < extra.get("charge_until", 0.0):
+		var to: Vector3 = extra["charge_to"] - global_position; to.y = 0
+		for p in _pets():
+			var off: Vector3 = p.global_position - global_position; off.y = 0
+			if off.length() < height * 0.6 + 0.8 and not p.has_meta("bear_hit_%d" % int(extra["charge_until"] * 10)):
+				p.set_meta("bear_hit_%d" % int(extra["charge_until"] * 10), true)
+				p.knocked(off.normalized() * 1.5 if off.length() > 0.1 else Vector3.FORWARD)
+				if folk and folk.main:
+					folk.main.feel(global_position, 1.0, 8.0)
+		if to.length() < 1.0:
+			extra.erase("charge_to")
+			return Vector3.ZERO
+		return to.normalized() * 6.5
+	extra.erase("charge_to")
+	var p := _nearest_pet(30.0)
+	if p:
+		var d := p.global_position - global_position
+		facing = lerp_angle(facing, atan2(d.x, d.z), 0.08)
+	state = "idle"
+	return Vector3.ZERO
 
 
 func _sit_by(_who: String) -> Vector3:

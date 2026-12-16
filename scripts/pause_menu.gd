@@ -378,6 +378,7 @@ const BLURBS := {
 	"Walter": "Can fly. Chooses not to. Leads the penguin line.",
 	"Granny Ram": "Listens to her wind chime. Hits like a truck.",
 	"Ralph": "Flips everybody off. Thinks it's hilarious.",
+	"Gomez": "A hobo wolf with the warmest barrel in town. Used to be a sled dog. Don't ask.",
 }
 const KITS := {
 	"goat": "High jump + double jump\nX: headbutt (smashes ice)",

@@ -69,6 +69,8 @@ var banner: Label
 var title_box: Control
 var win_box: Control
 var win_label: Label
+var story: Story
+var map_label: Label
 var title_cam: Camera3D
 var banter: BanterDirector
 var narrator: Narrator
@@ -114,6 +116,10 @@ func _ready() -> void:
 		p.event.connect(narrator.on_event.bind(p))
 	folk = Folk.new().setup(self)                                    # everybody else on the mountain
 	add_child(folk)
+	story = Story.new().setup(self)                                  # the map, the cave, the bear
+	add_child(story)
+	story.build()
+	story.map_changed.connect(func(n): if map_label: map_label.text = "Map  %d / %d" % [n, Story.PIECES])
 	weather = Weather.new().setup(self)                             # Medusa changes it, for gold
 	add_child(weather)
 	net = NetCoop.new().setup(self)                                 # playing together over the network
@@ -533,11 +539,26 @@ func _check_summit() -> void:
 	for pl in players:
 		if not pl.leaving and not level.summit.inside.has(pl.pet):
 			return
+	if story and story.at_summit():                                # with the map, the bear's waiting up here
+		return
 	var lead: Pet = players[0].pet
 	for p in all_pets():                                           # everyone in the photo
 		if not level.summit.inside.has(p) and not p.fainted:
 			p.global_position = lead.global_position + Vector3(randf_range(-2.0, 2.0), 0.5, randf_range(1.0, 2.5))
 	win()
+
+
+## The bear's full of honey and fast asleep: the real ending.
+func bear_beaten() -> void:
+	state = State.WON
+	Game.won = true
+	for p in all_pets():
+		if not p.fainted:
+			p.celebrate()
+	stiffles.play_sound("laugh")
+	win_label.text = "THE BEAR IS BEATEN!\n\nHe's full of honey and fast asleep.\nThe queen bee's delighted!\n\nPress A to climb again"
+	win_box.visible = true
+	narrator.beat("win")
 
 
 func win() -> void:
@@ -781,6 +802,12 @@ func _hud() -> void:
 	honey_label.offset_left = 16
 	honey_label.offset_bottom = -8
 	hud.add_child(honey_label)
+	map_label = _label("Map  0 / 3", 26, Color(0.92, 0.82, 0.55))
+	map_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	map_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	map_label.offset_left = 16
+	map_label.offset_bottom = -72
+	hud.add_child(map_label)
 	gold_label = _label("", 26, Color(1.0, 0.86, 0.35))
 	gold_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	gold_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
