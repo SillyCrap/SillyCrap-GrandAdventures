@@ -108,6 +108,9 @@ func _run() -> void:
 		"test_the_townsfolk_jump_and_do_their_own_moves",
 		"test_walter_tries_to_fly_and_belly_flops",
 		"test_the_great_sky_dolphins",
+		"test_the_town_goes_about_its_day",
+		"test_mischief_now_and_then",
+		"test_shops_sell_power_ups_for_gold",
 		"test_townsfolk_leave_tracks_in_the_snow",
 	]
 	for t in tests:
@@ -130,6 +133,7 @@ const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_carl_on
 	"test_cheeks_sends_the_chicks_and_belton_punches_them", "test_alfs_guitar_stops_everyone_to_listen",
 	"test_big_animals_thud_and_you_feel_it", "test_the_rat_kids_skip_and_the_rats_work", "test_the_ram_s_chime_rings_in_the_wind",
 	"test_playing_carl_moves_the_wandering_carl_aside", "test_ralph_flips_you_off_and_laughs", "test_everyone_picks_who_they_play", "test_walter_tries_to_fly_and_belly_flops", "test_townsfolk_leave_tracks_in_the_snow",
+	"test_the_town_goes_about_its_day", "test_mischief_now_and_then", "test_shops_sell_power_ups_for_gold",
 	"test_groups_walk_their_paths_and_the_kids_play_tag", "test_townsfolk_grab_power_ups_and_start_fights",
 	"test_the_townsfolk_are_rigged_and_walk_properly", "test_casey_sits_or_staggers_never_straight",
 	"test_casey_flips_his_bottle_and_drinks", "test_gold_nuggets_and_medusa_sells_the_weather",
@@ -828,6 +832,7 @@ func test_carl_only_has_eyes_for_stiffles_and_larry() -> void:
 	var carl = main.folk.by_name["Carl"]
 	put(l, Vector3(-12, 0.6, -4))                       # (Larry well out of the way, or Carl goes to him)
 	carl.global_position = s.global_position + Vector3(7, 0.3, 0)
+	carl.extra["mischief_until"] = carl.clock + 30.0          # (on one of his naughty spells)
 	await frames(60 * 4)
 	check(carl.global_position.distance_to(s.global_position) < 3.5, "Carl sidles up to Stiffles (%.1f m, %s, %s, %s)" % [carl.global_position.distance_to(s.global_position), carl.state, carl.velocity, carl.global_position])
 	check(carl.speech.speaking() or carl.state == "follow", "and makes eyes at him")
@@ -837,6 +842,7 @@ func test_cheeks_sends_the_chicks_and_belton_punches_them() -> void:
 	var f = main.folk
 	var cheeks = f.by_name["Cheeks"]
 	cheeks.extra["cool"] = 0.0
+	cheeks.extra["mischief_until"] = cheeks.clock + 30.0
 	park(l)
 	f.by_name["Belton"].global_position = cheeks.global_position + Vector3(-5.0, 0.3, 0.0)   # (he's on patrol nearby)
 	put(s, cheeks.global_position + Vector3(0, 0.3, 3.0)); await frames(5)
@@ -859,6 +865,8 @@ func test_alfs_guitar_stops_everyone_to_listen() -> void:
 	var cheeks = f.by_name["Cheeks"]
 	cheeks.global_position = alf.global_position + Vector3(3, 0.2, 0)
 	cheeks.victim = s
+	alf.routine = [[alf.global_position + Vector3(0, 0, 8), "chat", 5.0]]   # (a song on his way somewhere, not a busk)
+	alf.extra["at_stop"] = false
 	alf.start_guitar()
 	check(cheeks.listening_to == alf and cheeks.victim == null, "Cheeks stops to listen and forgets about you")
 	check(f.music_at(alf.global_position + Vector3(5, 0, 0)), "the music's somewhere you can sneak by")
@@ -1010,12 +1018,87 @@ func test_walter_tries_to_fly_and_belly_flops() -> void:
 	check(w.extra.get("fly", "x") == "" and w.extra.get("next_fly", 0.0) > w.clock + 20.0, "and gets on with his day (for now)")
 
 
+func test_the_town_goes_about_its_day() -> void:
+	var f = main.folk
+	park(l)
+	put(s, Vector3(0, 0.3, 4)); await frames(5)
+	f.mischief_t = INF                                    # (no naughty spells: just their day)
+	var who := ["Carl", "Belton", "Alf", "Cheeks", "Ralph"]
+	var start := {}
+	for nm in who:
+		start[nm] = f.by_name[nm].global_position
+	await frames(60 * 40)
+	var moved := 0
+	var stops := 0
+	for nm in who:
+		var n = f.by_name[nm]
+		if n.global_position.distance_to(start[nm]) > 6.0:
+			moved += 1
+		if n.routine_i > 0 or n.extra.get("at_stop", false):
+			stops += 1
+	check(moved >= 4, "they go about their day round the town (%d of 5 moved on)" % moved)
+	check(stops >= 3, "from one place to the next (%d)" % stops)
+	var spread := 0.0; var k := 0
+	for a in who:
+		for b in who:
+			if a < b:
+				spread += f.by_name[a].global_position.distance_to(f.by_name[b].global_position); k += 1
+	check(spread / k > 12.0, "spread out, not huddled together (%.1f m apart on average)" % (spread / k))
+	var crowd := 0
+	for n in f.all:
+		if n.visible and n.global_position.distance_to(s.global_position) < 3.0:
+			crowd += 1
+	check(crowd <= 2, "and not crowding round Stiffles (%d close by)" % crowd)
+
+
+func test_mischief_now_and_then() -> void:
+	var f = main.folk
+	var carl = f.by_name["Carl"]
+	put(s, carl.global_position + Vector3(4, 0.3, 0)); await frames(5)
+	f.mischief_t = 0.0
+	await frames(3)
+	check(f.mischiefs == 1, "someone near Stiffles gets up to mischief")
+	var naughty := 0
+	for n in f.all:
+		if n.mischief():
+			naughty += 1
+	check(naughty >= 1 and naughty <= 3, "just one of them (or the rat kids together): %d" % naughty)
+	check(f.mischief_t > 25.0, "and not again for a good while")
+
+
+func test_shops_sell_power_ups_for_gold() -> void:
+	var f = main.folk
+	var fern = f.by_name["Honey Fern"]
+	var g = root.get_node("/root/Game")
+	g.add_gold(-g.gold)
+	park(l)
+	put(s, fern.global_position + Vector3(2.2, 0.3, 0)); await frames(20)
+	s.forced = {"action": true}
+	await frames(45)                                      # (the head-butt that comes with it, all the way through)
+	check(f.sales == 0 and s.power == "", "no gold, no honey")
+	g.add_gold(5)
+	put(s, fern.global_position + Vector3(2.2, 0.3, 0)); await frames(30)   # (back to the counter after that head-butt)
+	s.forced = {"action": true}
+	await frames(10)
+	check(f.sales == 1, "Stiffles buys honey at the stall")
+	check(s.power == "honey", "and gets the honey power")
+	check(g.gold == 3, "for two gold (%d left)" % g.gold)
+	check(f.by_name.has("Knuckles"), "there's a glove stall on the street too")
+	var medusa = f.by_name["Medusa"]
+	var sign := false
+	for c in f.get_children():
+		if c is Label3D and c.text.contains("WEATHER"):
+			sign = true
+	check(sign, "and Medusa's shrine has a sign you can find")
+
+
 func test_ralph_flips_you_off_and_laughs() -> void:
 	var f = main.folk
 	var ralph = f.by_name["Ralph"]
 	put(l, Vector3(-12, 0.6, -4))
 	put(s, ralph.global_position + Vector3(4, 0.3, 0)); await frames(5)
 	ralph.extra["next_run"] = 0.0
+	ralph.extra["mischief_until"] = ralph.clock + 30.0
 	var sfx = root.get_node("/root/Sfx")
 	for i in 60 * 8:
 		await physics_frame
@@ -1037,6 +1120,7 @@ func test_groups_walk_their_paths_and_the_kids_play_tag() -> void:
 	var kid = f.by_name["Bean"]
 	put(s, kid.global_position + Vector3(3, 0.3, 0))
 	kid.extra["next_play"] = 0.0
+	kid.extra["mischief_until"] = kid.clock + 30.0
 	var walked := 0.0
 	var last: Vector3 = walter.global_position
 	for i in 8:

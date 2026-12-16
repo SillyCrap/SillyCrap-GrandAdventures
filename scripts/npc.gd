@@ -42,6 +42,8 @@ var path: Array = []                # a loop of spots they walk round (with thei
 var path_i := 0
 var ahead: Npc = null               # walking single file behind this one
 var extra := {}
+var routine: Array = []             # their day: [[spot, what, secs, facing?], ...] round the town (see Folk.ROUTINES)
+var routine_i := 0
 var hits := 0                      # times they've been hit (tests)
 var fall := 0.0                     # 0 standing .. 1 flat on their back
 var flinch := 0.0                   # a quick jerk back when hit
@@ -334,6 +336,100 @@ func _wander(pace := 1.0) -> Vector3:
 	return to.normalized() * speed * pace
 
 
+## Going about their day: walk to the next place on their round, do what they do there for a while, move
+## on. Stuck (a wall, a crowd)? After a few seconds they give up on that one and head for the next.
+func _routine(pace := 0.8) -> Vector3:
+	if routine.is_empty():
+		return _wander(pace)
+	var stop: Array = routine[routine_i % routine.size()]
+	var spot: Vector3 = stop[0]
+	var what: String = stop[1]
+	if not extra.get("at_stop", false):
+		var to := spot - global_position; to.y = 0
+		var moved := global_position.distance_to(extra.get("last_pos", Vector3.INF))
+		if moved > 0.5:
+			extra["last_pos"] = global_position
+			extra["stuck_since"] = clock
+		if to.length() > 0.7 and clock - extra.get("stuck_since", clock) < 6.0:
+			state = "walk"
+			_on_the_way(what)
+			return to.normalized() * speed * pace
+		extra["at_stop"] = true
+		extra["stop_until"] = clock + float(stop[2])
+		_begin(what)
+	if stop.size() > 3:
+		facing = lerp_angle(facing, float(stop[3]), 0.08)
+	if clock > extra.get("stop_until", 0.0):
+		_finish(what)
+		extra["at_stop"] = false
+		extra["stuck_since"] = clock
+		routine_i = (routine_i + 1) % routine.size()
+		return Vector3.ZERO
+	_doing(what)
+	return Vector3.ZERO
+
+
+## Is a little mischief allowed right now? (Folk hands it out: one troublemaker at a time, now and then.)
+func mischief() -> bool:
+	return clock < extra.get("mischief_until", -1.0)
+
+
+func _begin(what: String) -> void:
+	match what:
+		"sit":
+			if anim and anim.has_animation("sit"):
+				state = "sit"
+		"busk":
+			if role == "alf":
+				start_guitar(float(routine[routine_i % routine.size()][2]) - 1.0)
+		"graze", "train", "work", "drill":
+			play_act()
+	if what in ["view", "shop", "drink", "chat"] and randf() < 0.5 and not speech.speaking():
+		say(Folk.pick(Folk.DOING.get(what, Folk.DOING["chat"])))
+
+
+func _doing(what: String) -> void:
+	match what:
+		"sit":
+			if anim and anim.has_animation("sit"):
+				state = "sit"
+			else:
+				state = "idle"
+		"busk":
+			if role == "alf":
+				state = "play"
+				_play_tune()
+		"graze", "train", "work", "drill":
+			state = "idle"
+			if clock > extra.get("next_act", 0.0):
+				extra["next_act"] = clock + randf_range(1.8, 3.5)
+				play_act()
+				if what == "train":
+					Sfx.play("punch", global_position + Vector3.UP, -10.0, 0.8, 0.2)
+		_:
+			state = "idle"
+			_chatter()
+
+
+func _finish(what: String) -> void:
+	if what == "busk" and role == "alf" and state == "play":
+		state = "idle"
+		if folk:
+			folk.guitar_stopped(self)
+	if state == "sit":
+		state = "idle"
+
+
+func _on_the_way(_what: String) -> void:
+	if role == "alf" and clock > extra.get("next_whistle", 3.0):            # a few whistled notes as he goes
+		var k: int = extra.get("w", 0)
+		Sfx.play_stream(Synth.whistle(Synth.note(880.0, [0, 2, 4, 2, 3, 1][k % 6])), global_position + Vector3.UP, -18.0)
+		extra["w"] = k + 1
+		extra["next_whistle"] = clock + (0.32 if k % 6 != 5 else randf_range(8.0, 14.0))
+	elif clock > next_line + 8.0 and not speech.speaking() and randf() < 0.002:
+		say(Folk.line(role))
+
+
 func _chatter() -> void:
 	if clock > next_line and not speech.speaking():
 		say(Folk.line(role))
@@ -366,8 +462,8 @@ func _carl() -> Vector3:
 		if clock > next_line - 5.0 and not speech.speaking():
 			say(Folk.pick(Folk.CARL_SHUN))
 		return away.normalized() * speed * 0.6
-	if crush == null:
-		return _wander(0.7)
+	if crush == null or not mischief():
+		return _routine(0.7)
 	state = "follow"
 	var to := crush.global_position - global_position; to.y = 0
 	if not speech.speaking() and clock > next_line:
@@ -416,42 +512,60 @@ func _belton() -> Vector3:
 			facing = atan2(to.x, to.z)
 			return Vector3.ZERO
 		return to.normalized() * speed * 2.2
-	return _wander(0.8)
+	return _routine(0.8)
 
 
 # ---------------------------------------------------------------- Alf: whistles; sometimes plays his guitar
 
-func _alf(dt: float) -> Vector3:
-	if state == "play":
+func _alf(_dt: float) -> Vector3:
+	if state == "play" and not extra.get("at_stop", false):                # a gig started by someone else
 		if clock > state_until:
 			state = "idle"
 			folk.guitar_stopped(self)
 			say(Folk.pick(Folk.ALF_AFTER))
 			return Vector3.ZERO
-		if clock > extra.get("next_note", 0.0):                      # a slow, wonky upside-down tune
-			var step: int = extra.get("step", 0)
-			step += [-1, 1, 1, 2, -2, 0][randi() % 6]
-			step = clampi(step, -2, 8)
-			extra["step"] = step
-			Sfx.play_stream(Folk.voice("guitar"), global_position + Vector3.UP, -6.0, Synth.note(196.0, step) / 196.0 * 0.8)
-			extra["next_note"] = clock + [0.3, 0.45, 0.6, 0.9][randi() % 4]
+		_play_tune()
 		return Vector3.ZERO
-	if clock > extra.get("next_gig", 25.0 + randf() * 20.0):
-		start_guitar()
-		return Vector3.ZERO
-	if clock > extra.get("next_whistle", 3.0):                     # a few whistled notes as he goes
-		var k: int = extra.get("w", 0)
-		Sfx.play_stream(Synth.whistle(Synth.note(880.0, [0, 2, 4, 2, 3, 1][k % 6])), global_position + Vector3.UP, -18.0)
-		extra["w"] = k + 1
-		extra["next_whistle"] = clock + (0.32 if k % 6 != 5 else randf_range(10.0, 20.0))
-	return _wander(0.7)
+	return _routine(0.7)
 
 
-func start_guitar() -> void:
+## A real little tune: a pentatonic folk melody, phrase by phrase, with a strummed chord to start each
+## phrase. He loops the song, and the whole town can hear it.
+const TUNE := [   # [scale step, beats]: four phrases
+	[[4, 1], [5, 1], [7, 2], [5, 1], [4, 1], [2, 2], [4, 1], [2, 1], [0, 4]],
+	[[2, 1], [4, 1], [5, 2], [7, 1], [9, 1], [7, 2], [5, 1], [4, 1], [5, 4]],
+	[[7, 1], [9, 1], [10, 2], [9, 1], [7, 1], [5, 2], [4, 1], [5, 1], [7, 4]],
+	[[5, 1], [4, 1], [2, 2], [4, 1], [2, 1], [0, 2], [2, 1], [-1, 1], [0, 4]],
+]
+const BEAT := 0.28
+
+func _play_tune() -> void:
+	if clock < extra.get("next_note", 0.0):
+		return
+	var ph: int = extra.get("phrase", 0) % TUNE.size()
+	var i: int = extra.get("note_i", 0)
+	var phrase: Array = TUNE[ph]
+	var root := 196.0
+	var g := Folk.voice("guitar")
+	if i == 0:                                                             # strum the chord
+		for k in [0, 2, 4]:
+			Sfx.play_stream(g, global_position + Vector3.UP, -12.0, Synth.note(root, [0, 3, 1, 3][ph] + k) / 196.0 * 0.5)
+	var n: Array = phrase[i]
+	Sfx.play_stream(g, global_position + Vector3.UP, -5.0, Synth.note(root, n[0]) / 196.0 * 0.8)
+	extra["next_note"] = clock + BEAT * float(n[1])
+	i += 1
+	if i >= phrase.size():
+		i = 0
+		extra["phrase"] = ph + 1
+	extra["note_i"] = i
+	if randf() < 0.08:
+		play_act()
+
+
+func start_guitar(secs := 10.0) -> void:
 	state = "play"
-	state_until = clock + 10.0
-	extra["next_gig"] = clock + randf_range(45.0, 80.0)
-	extra["step"] = 3
+	state_until = clock + secs
+	extra["note_i"] = 0
 	say(Folk.pick(Folk.ALF_PLAY))
 	if folk:
 		folk.guitar_started(self)
@@ -471,7 +585,7 @@ func _ralph() -> Vector3:
 			return Vector3.ZERO
 		state = "walk"
 		return to.normalized() * speed * 2.4
-	if clock > extra.get("next_run", 18.0 + randf() * 12.0):        # now and then he goes looking for you
+	if mischief() and clock > extra.get("next_run", 0.0):              # now and then he goes looking for you
 		extra["next_run"] = clock + randf_range(22.0, 40.0)
 		var p := _nearest_pet(15.0)
 		if p:
@@ -479,8 +593,8 @@ func _ralph() -> Vector3:
 			state_until = clock + 7.0
 			return Vector3.ZERO
 	if clock > extra.get("next_flip", 6.0):                          # whoever's about, from where he stands
-		extra["next_flip"] = clock + randf_range(7.0, 14.0)
-		var who: Node3D = _nearest_pet(6.0)
+		extra["next_flip"] = clock + randf_range(18.0, 35.0)
+		var who: Node3D = _nearest_pet(4.5)
 		if who == null:
 			for n in folk.all if folk else []:
 				if n != self and n.visible and n.global_position.distance_to(global_position) < 6.0:
@@ -491,7 +605,7 @@ func _ralph() -> Vector3:
 			facing = atan2(d.x, d.z)
 			flip(who)
 			return Vector3.ZERO
-	return _wander(0.9)
+	return _routine(0.9)
 
 
 ## The bird: his sign pops up, he chuckles, he's very pleased with himself.
@@ -527,11 +641,24 @@ func flip(who: Node3D) -> void:
 # ---------------------------------------------------------------- stall keepers: behind the counter, calling out
 
 const CALLS := {"honey": ["Honey! Fresh honey!", "Honey, sweet as anything!", "Get your honey here! Cat-free!"],
+	"gloves": ["Gloves! Get your gloves!", "Feeling punchy? Gloves here!", "Boxing gloves, slightly used!"],
 	"noodles": ["Hot noodles! Hot!", "Noodles! Slurp-worthy!", "Noodles for the climb!"]}
 
 func _keeper() -> Vector3:
 	state = "idle"
 	facing = lerp_angle(facing, extra.get("face", 0.0), 0.05)
+	var customer := _nearest_pet(3.4)                                      # (at the counter, or bounced back off it)
+	var item: Dictionary = Folk.SHOP.get(extra.get("calls", ""), {})
+	if customer and not item.is_empty():
+		if not extra.get("greeted", false):
+			extra["greeted"] = true
+			say(item.pitch + " (X to buy)")
+		var paid_at: float = customer.last_action_t
+		if paid_at > extra.get("paid_at_" + customer.char_name, -1.0) and customer.power_t - paid_at < 0.25:
+			extra["paid_at_" + customer.char_name] = paid_at
+			folk.sell(self, customer)
+	elif customer == null:
+		extra["greeted"] = false
 	if clock > next_line and not speech.speaking():
 		say(Folk.pick(CALLS.get(extra.get("calls", ""), Folk.LINES["keeper"])))
 	var to := home - global_position; to.y = 0
@@ -562,6 +689,10 @@ func _medusa() -> Vector3:
 				say(Folk.pick(["No gold, no weather, sweetie.", "Come back with three gold, darling.", "*hiss* Gold first."]))
 	else:
 		extra["greeted"] = false
+		var passer := _nearest_pet(14.0)
+		if passer and clock > extra.get("next_call", 0.0) and not speech.speaking():
+			extra["next_call"] = clock + randf_range(18.0, 30.0)
+			say(Folk.pick(["Weather for sale! Three gold, darling!", "Bored of snow? Come see Medusa.", "Sunshine, blizzards... I do it all. *hiss*"]))
 	return _wander(0.5)
 
 
@@ -640,7 +771,7 @@ func _cheeks() -> Vector3:
 		var to := victim.global_position - global_position; to.y = 0
 		facing = atan2(to.x, to.z)
 		return Vector3.ZERO if to.length() < 5.0 else to.normalized() * speed * 0.8
-	var spotted := _nearest_pet(9.0)
+	var spotted := _nearest_pet(9.0) if mischief() else null
 	if spotted and clock > extra.get("cool", 6.0):
 		victim = spotted
 		state = "harass"
@@ -651,7 +782,7 @@ func _cheeks() -> Vector3:
 		play_act()
 		squash = -0.3
 		return Vector3.ZERO
-	return _wander(0.9)
+	return _routine(0.75)
 
 
 func _chick(dt: float) -> Vector3:
@@ -952,7 +1083,7 @@ func _play_tag() -> Vector3:
 	if clock > extra.get("next_play", randf_range(3.0, 8.0)):
 		extra["next_play"] = clock + randf_range(8.0, 16.0)
 		var p := _nearest_pet(14.0)
-		if p:
+		if p and mischief():
 			extra["mark"] = p
 			state_until = clock + 8.0
 	return _wander(1.4)

@@ -63,6 +63,38 @@ const CARL_FLIRT := ["Hey {who}, nice horns. I mean hooves. I mean... hi.", "{wh
 	"*sighs dreamily at {who}*", "{who}, wanna split a honey pot? Two straws?"]
 const CARL_SHUN := ["Not now. I'm busy being fabulous.", "Talk to the tail.", "Ew. Shoo.", "*turns away*", "Did someone say something? No."]
 const BELTON_PUNCH := ["Back off, nugget!", "Leave 'em ALONE.", "Belton SMASH. Politely.", "Pick on someone your size."]
+## Everyone's day: a loop of places round the plaza, the lower street and the lookout, and what they do
+## there: [spot, what, seconds, facing (optional)]. "what": graze, view, chat, shop, drink, train, busk,
+## drill, sit, work. They stroll from one to the next; the town's spread out and busy, not crowded round you.
+const ROUTINES := {
+	"Carl": [[Vector3(5, 0, 30), "graze", 22.0], [Vector3(-3, 0, 57), "view", 16.0, 0.0], [Vector3(-2, 0, 3), "chat", 10.0],
+		[Vector3(-9.4, 0, 5), "shop", 8.0, -PI * 0.5]],
+	"Belton": [[Vector3(-4.6, 0, 26.4), "train", 20.0, -PI * 0.5], [Vector3(-9.4, 0, 9.5), "drink", 14.0, -PI * 0.5],
+		[Vector3(1.5, 0, 19.5), "view", 12.0, PI], [Vector3(6, 0, -6), "chat", 10.0]],
+	"Alf": [[Vector3(3.5, 0, 40), "busk", 30.0, -PI * 0.5], [Vector3(2, 0, 55), "busk", 24.0, PI], [Vector3(-3, 0, -3), "busk", 22.0, 0.0],
+		[Vector3(-6, 0, 14), "chat", 8.0]],
+	"Cheeks": [[Vector3(-4, 0, 24), "drill", 6.0], [Vector3(-4, 0, 46), "drill", 6.0], [Vector3(4, 0, 46), "drill", 6.0],
+		[Vector3(4, 0, 24), "drill", 6.0], [Vector3(8, 0, 4), "chat", 15.0]],
+	"Ralph": [[Vector3(6, 0, 32), "view", 14.0], [Vector3(-6, 0, 44), "chat", 14.0], [Vector3(7, 0, -7), "chat", 12.0],
+		[Vector3(0, 0, 58), "view", 14.0, 0.0]],
+}
+## Things said while doing them.
+const DOING := {
+	"view": ["What a view.", "You can see the whole valley from here.", "Pretty, isn't it?", "Lanterns are up again."],
+	"shop": ["How much for the big jar?", "Just looking.", "Smells good."],
+	"drink": ["Another, please.", "Just the one.", "*slurp*"],
+	"chat": ["Lovely day for it.", "Did you hear about the dolphins?", "Brr.", "Busy today."],
+}
+## What the stalls sell, for gold: buy with X (action) at the counter.
+const SHOP := {
+	"honey": {"power": "honey", "price": 2, "item": "Honey", "pitch": "Honey! Two gold. Makes you quick!"},
+	"noodles": {"power": "giant", "price": 3, "item": "BIG Noodles", "pitch": "BIG noodles, three gold. You'll grow into them."},
+	"gloves": {"power": "gloves", "price": 3, "item": "Boxing gloves", "pitch": "Gloves! Three gold. Punch above your weight."},
+}
+var sales := 0                       # things bought (tests)
+var mischiefs := 0                   # naughty spells handed out (tests)
+var mischief_t := 25.0
+
 const ALF_PLAY := ["Hang on... I feel a song.", "This one's called 'Snow'.", "*flips the guitar upside down*", "Lemme play you something, man."]
 const ALF_AFTER := ["...thank you. Thank you.", "Whoa. Where am I?", "I've been playing it backwards this whole time?"]
 const CHEEKS_ORDER := ["CHICKS! Get {who}!", "Peck 'em, babies!", "Look who's on MY turf. {who}! Get 'em!", "Formation! TARGET: {who}!"]
@@ -159,21 +191,84 @@ func _ready() -> void:
 		var kid := _add({"name": ["Tiny", "Bean", "Dot"][k], "role": "ratkid", "model": "ratkid", "height": 0.48 + k * 0.03,
 			"at": Vector3(-7.5 + k * 1.5, 0, -6.0), "voice": "rat", "pitch": 1.35 + k * 0.08, "roam": 4.0, "speed": 1.6})
 		kid.extra["job"] = "play"
+	# everyone's daily round
+	for nm in ROUTINES:
+		if by_name.has(nm):
+			by_name[nm].routine = ROUTINES[nm]
+	var alf: Npc = by_name["Alf"]                                      # (Alf busks down on the street now)
+	alf.home = ROUTINES["Alf"][0][0]
+	alf.position = alf.home
+	# the glove stall on the lower street, and Belton's punching post
+	_stall(Vector3(6.6, 0, 34.0), -PI * 0.5, "GLOVES", Color(0.25, 0.35, 0.85))
+	_add({"name": "Knuckles", "role": "keeper", "model": "rat", "height": 0.95, "at": Vector3(7.5, 0, 34.0), "voice": "rat",
+		"pitch": 0.85, "roam": 0.3, "face": -PI * 0.5, "calls": "gloves"})
+	_post(Vector3(-5.8, 0, 26.4))
 	# Casey's beer bottle, on a rope
 	var booze := Booze.new().build(by_name["Casey"])
 	by_name["Casey"].extra["booze"] = booze
 	add_child(booze)
 	# Medusa's weather shrine on the terrace (she stays indoors)
 	_shrine(by_name["Medusa"].home)
+	_weather_sign(by_name["Medusa"].home)
 	# Gomez's barrel fire
 	_barrel_fire(by_name["Gomez"].home + Vector3(0.9, 0, 0.5))
 	# the bear's cave mouth (closed until the map is found) and the bee queen's hive
 	_cave(by_name["The Bear"].home + Vector3(0, 0, -2.5))
 
 
+## Mischief, rationed: every half a minute or so one troublemaker near a player gets a short naughty spell
+## (Carl swoons after Stiffles or Larry, Cheeks sends the squad, Ralph comes over to flip you off, the rat
+## kids want a game of tag). The rest of the time they get on with their day.
+func _mischief(dt: float) -> void:
+	mischief_t -= dt
+	if mischief_t > 0.0:
+		return
+	mischief_t = randf_range(30.0, 50.0)
+	var near: Array = []
+	for nm in ["Carl", "Cheeks", "Ralph", "Tiny"]:
+		var n: Npc = by_name.get(nm)
+		if n == null or n.hidden_for_player:
+			continue
+		for p in pets():
+			if p.global_position.distance_to(n.global_position) < 18.0:
+				near.append(n)
+				break
+	if near.is_empty():
+		return
+	var who: Npc = near[randi() % near.size()]
+	mischiefs += 1
+	var gang: Array = [who]
+	if who.char_name == "Tiny":
+		gang = [by_name["Tiny"], by_name["Bean"], by_name["Dot"]]
+	for n in gang:
+		n.extra["mischief_until"] = n.clock + 14.0
+		n.extra["next_run"] = 0.0
+		n.extra["cool"] = 0.0
+		n.extra["next_play"] = 0.0
+
+
+## Shopping: a player at a counter who presses X (action) buys, if they've the gold.
+func sell(keeper: Npc, customer: Node3D) -> bool:
+	var item: Dictionary = SHOP.get(keeper.extra.get("calls", ""), {})
+	var g = get_node_or_null("/root/Game")
+	if item.is_empty() or g == null:
+		return false
+	if g.gold < item.price:
+		keeper.say(pick(["Come back with %d gold, love." % item.price, "No gold, no %s." % item.item.to_lower(), "That's %d gold, friend." % item.price]))
+		return false
+	g.add_gold(-item.price)
+	sales += 1
+	Powers.grant(customer, item.power, main)
+	keeper.say(pick(["Pleasure doing business!", "Enjoy!", "Come again!", "There you go!"]))
+	keeper.play_act()
+	Sfx.play("bell", keeper.global_position, -8.0, 1.4)
+	return true
+
+
 var seek_t := 0.0
 ## Now and then someone spots a power-up lying about and goes for it.
 func _process(dt: float) -> void:
+	_mischief(dt)
 	seek_t -= dt
 	if seek_t > 0.0:
 		return
@@ -254,7 +349,7 @@ func guitar_started(alf: Npc) -> void:
 	guitar_player = alf
 	heard_guitar += 1
 	for n in all:
-		if n != alf and n.global_position.distance_to(alf.global_position) < GUITAR_REACH:
+		if n != alf and not n.role in ["keeper", "medusa"] and n.global_position.distance_to(alf.global_position) < GUITAR_REACH:
 			n.listening_to = alf
 			if n.role == "cheeks":
 				n.victim = null
@@ -359,6 +454,36 @@ func _barrel_fire(at: Vector3) -> void:
 
 
 ## Medusa's place: an open-fronted shrine facing the path, purple lamplight, a crystal ball, a sign.
+## A training post for Belton: a padded log on a stake.
+func _post(at: Vector3) -> void:
+	var b := StaticBody3D.new(); b.position = at
+	var m := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.18; cm.bottom_radius = 0.22; cm.height = 1.7
+	cm.material = Mats.wood(); m.mesh = cm; m.position.y = 0.85; b.add_child(m)
+	var pad := MeshInstance3D.new(); var pm := CylinderMesh.new(); pm.top_radius = 0.26; pm.bottom_radius = 0.26; pm.height = 0.6
+	var pmat := StandardMaterial3D.new(); pmat.albedo_color = Color(0.7, 0.2, 0.15); pm.material = pmat
+	pad.mesh = pm; pad.position.y = 1.2; b.add_child(pad)
+	var cs := CollisionShape3D.new(); var sh := CylinderShape3D.new(); sh.radius = 0.24; sh.height = 1.7; cs.shape = sh; cs.position.y = 0.85
+	b.add_child(cs)
+	add_child(b)
+
+
+## A glowing purple WEATHER sign over Medusa's shrine, so people can find her.
+func _weather_sign(at: Vector3) -> void:
+	var l := Label3D.new()
+	l.text = "~ WEATHER ~\nMedusa"
+	l.font_size = 96
+	l.pixel_size = 0.008
+	l.modulate = Color(0.85, 0.6, 1.0)
+	l.outline_modulate = Color(0.2, 0.05, 0.3)
+	l.outline_size = 18
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.position = at + Vector3(0.4, 4.4, 0)
+	add_child(l)
+	var glow := OmniLight3D.new(); glow.light_color = Color(0.7, 0.4, 1.0); glow.light_energy = 2.0; glow.omni_range = 7.0
+	glow.position = at + Vector3(0.4, 3.0, 0)
+	add_child(glow)
+
+
 func _shrine(at: Vector3) -> void:
 	var b := StaticBody3D.new(); b.position = at + Vector3(0.4, 0, 0)
 	var wall := Mats.plaster(); var wood := Mats.dark_wood()
