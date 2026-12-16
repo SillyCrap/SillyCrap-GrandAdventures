@@ -119,6 +119,7 @@ func _run() -> void:
 		"test_anime_reaction_cut_ins",
 		"test_alfs_patch_and_the_honey_blunt",
 		"test_jui_jui_the_herder_and_the_cats",
+		"test_the_midnight_sun_and_the_very_next_day",
 		"test_everyone_has_a_job_and_the_land_has_shape",
 		"test_shops_sell_power_ups_for_gold",
 		"test_townsfolk_leave_tracks_in_the_snow",
@@ -2059,3 +2060,18 @@ func test_the_mountain_path_climbs_to_a_perch() -> void:
 		await frames(20)                                   # (stop before turning, like a player would)
 		top = maxf(top, s.global_position.y)
 	check(top > lv.TERRACE_TOP + 8.0, "Stiffles climbs the steps up to the perch (%.1f m up)" % (top - lv.TERRACE_TOP))
+
+
+func test_the_midnight_sun_and_the_very_next_day() -> void:
+	var dc = main.day
+	var low := 90.0
+	var hi := 0.0
+	var days0: int = dc.days
+	for k in 100:
+		dc.advance(0.01)
+		low = minf(low, dc.elevation()); hi = maxf(hi, dc.elevation())
+	check(low > 1.0 and low < 6.0, "the sun gets right down low (%.1f deg)... " % low)
+	check(-main.sun.rotation_degrees.x > 0.5, "...but never sets")
+	check(hi > 30.0, "and climbs high again (%.1f deg)" % hi)
+	check(dc.days == days0 + 1, "a whole day: the very next day")
+	check(dc.title.visible and main.narrator.said.has("nextday"), "says so across the top, and the narrator says it")

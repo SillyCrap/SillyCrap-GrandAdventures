@@ -90,7 +90,8 @@ func apply(k := 1.0) -> void:
 		main.env.fog_density = lerpf(main.env.fog_density, v[3], k)
 		main.env.ambient_light_energy = lerpf(main.env.ambient_light_energy, v[5], k)
 	if main.sun:
-		main.sun.light_energy = lerpf(main.sun.light_energy, v[4], k)
+		if main.day == null:                                          # (the day cycle eases it, when there is one)
+			main.sun.light_energy = lerpf(main.sun.light_energy, v[4], k)
 	var snow_a: float = v[2] + (0.6 if flurry > 0.0 else 0.0)
 	for pl in main.players:
 		var cam = pl.cam

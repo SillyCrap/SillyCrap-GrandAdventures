@@ -35,6 +35,7 @@ const LINES := {
 	"cat": ["A cat in a chef's hat. Stealing honey. Nobody asked questions, because nobody wanted the answers.", "", "HEY!"],
 	"herder": ["The Jui Jui Herder did not believe in sharing. He believed in sticks.", "", "OW!"],
 	"badjui": ["A bad jui jui. Nobody knows what makes them bad. Everybody knows what happens next.", "", "Uh oh."],
+	"nextday": ["And so the sun sank, and sank... and then thought better of it, and came right back up. The very next day.", "Larry", "Did anyone actually sleep?"],
 	"pot1": ["The pot did not survive. The honey, however, was absolutely fine.", "Stiffles", "Worth it."],
 	"patch": ["Our heroes wandered into Alf's patch. Nobody would ever speak of the next twenty minutes.", "Larry", "Why is everything so... green?"],
 	"dolphin": ["High above, a dolphin the size of a church drifted by, sweating gently. This was, apparently, normal.", "Larry", "Is it... raining?"],

@@ -80,6 +80,7 @@ var folk: Folk
 var weather: Weather
 var env: Environment
 var sun: DirectionalLight3D
+var day: DayCycle
 var gold_label: Label
 const GOLD_SPOTS := [Vector3(-12, 0, 6), Vector3(12, 0, -1), Vector3(-4, 0, -9), Vector3(3, 0, 12), Vector3(-15, 0, -3),
 	Vector3(15, 0, 9), Vector3(-6, 2.4, -34), Vector3(6, 2.4, -40), Vector3(0, 8.4, -55), Vector3(-9, 8.4, -64)]
@@ -113,6 +114,8 @@ func _ready() -> void:
 	_hud()
 	narrator = Narrator.new().setup(self, hud)                      # the big storybook voice
 	add_child(narrator)
+	day = DayCycle.new().setup(self, hud)                           # the midnight sun: it never quite sets
+	add_child(day)
 	for p in [stiffles, larry]:
 		p.event.connect(narrator.on_event.bind(p))
 	folk = Folk.new().setup(self)                                    # everybody else on the mountain
