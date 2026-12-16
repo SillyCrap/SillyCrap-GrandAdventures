@@ -27,7 +27,7 @@ const CAST := [
 	{"name": "Belton", "role": "belton", "model": "belton", "height": 1.55, "at": Vector3(-3.5, 0, -11.0), "voice": "belton", "pitch": 0.9, "speed": 1.5, "roam": 2.5},
 	{"name": "Alf", "role": "alf", "model": "alf", "height": 1.45, "at": Vector3(-8.0, 2.4, -36.0), "voice": "alf", "pitch": 1.15, "speed": 1.1, "roam": 2.5},
 	{"name": "Casey", "role": "casey", "model": "casey", "height": 1.75, "at": Vector3(-10.0, 0, 9.0), "voice": "casey", "pitch": 0.95, "gait": "stagger", "roam": 3.5},
-	{"name": "Cheeks", "role": "cheeks", "model": "cheeks", "height": 1.05, "at": Vector3(9.0, 0, 3.0), "voice": "chick", "pitch": 0.62, "gait": "waddle", "roam": 3.5, "speed": 1.3},
+	{"name": "Cheeks", "role": "cheeks", "model": "cheeks", "height": 0.8, "at": Vector3(9.0, 0, 3.0), "voice": "chick", "pitch": 0.62, "gait": "waddle", "roam": 3.5, "speed": 1.3},
 	{"name": "Gomez", "role": "gomez", "model": "gomez", "height": 1.25, "at": Vector3(-9.0, 0, -10.6), "voice": "gomez", "pitch": 1.0},
 	{"name": "Walter", "role": "walter", "model": "walter", "height": 0.85, "at": Vector3(-6.0, 2.4, -29.0), "voice": "walter", "pitch": 1.0, "gait": "waddle", "roam": 4.0, "speed": 0.9},
 	{"name": "Granny Ram", "role": "ram", "model": "ram", "height": 1.15, "at": Vector3(4.0, 2.4, -41.0), "voice": "ram", "pitch": 0.85, "roam": 4.0, "speed": 0.7},
@@ -183,6 +183,10 @@ func _ready() -> void:
 	by_name["Pip"].extra["job"] = "jump"; by_name["Pip"].extra["rope"] = rope
 	by_name["Squeak"].extra["job"] = "turn"; by_name["Squeak"].extra["face"] = PI * 0.5
 	by_name["Nib"].extra["job"] = "turn"; by_name["Nib"].extra["face"] = -PI * 0.5
+	# Cheeks' crate (his soapbox, now its own prop) where he drills his chicks
+	var box := Kit.place(self, "cheeks_crate", Vector3(-4.0, 0.0, 25.4), 0.3, 0.55, "box")
+	if box:
+		box.name = "CheeksCrate"
 	# Walter leads a line of penguins round the plaza (the rest of his lot fly in the flock overhead)
 	var walter: Npc = by_name["Walter"]
 	walter.path = PATHS["terrace"]
