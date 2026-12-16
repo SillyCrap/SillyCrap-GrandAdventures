@@ -349,6 +349,18 @@ func _net_page() -> Control:
 	col.add_child(info)
 	net_games = VBoxContainer.new(); net_games.name = "Games"
 	col.add_child(net_games)
+	var manual := HBoxContainer.new()                                  # (or type the host's address in)
+	var addr_in := LineEdit.new(); addr_in.placeholder_text = "or type the host's address (e.g. 192.168.1.20)"
+	addr_in.custom_minimum_size = Vector2(380, 44); addr_in.add_theme_font_size_override("font_size", 22)
+	manual.add_child(addr_in)
+	var jb := Button.new(); jb.text = "Join"; jb.add_theme_font_size_override("font_size", 22)
+	jb.pressed.connect(func():
+		var a := addr_in.text.strip_edges()
+		if a != "" and main.net and main.net.join(a):
+			_ui_sound("select", -8.0, 1.1)
+		_net_refresh())
+	manual.add_child(jb)
+	col.add_child(manual)
 	net_status = Label.new(); net_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	net_status.custom_minimum_size = Vector2(420, 0)
 	net_status.add_theme_font_size_override("font_size", 22)

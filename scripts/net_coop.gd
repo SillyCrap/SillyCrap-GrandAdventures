@@ -35,6 +35,9 @@ var input_t := 0.0
 var jumps := 0                      # client: presses so far
 var actions := 0
 var status := ""                    # for the menu
+var ask_t := 0.0
+var invited := {}                   # hosts we've already popped up an invite for
+signal host_found(ip: String, name: String)
 
 
 func setup(main_) -> NetCoop:
@@ -44,6 +47,7 @@ func setup(main_) -> NetCoop:
 
 
 func _ready() -> void:
+	listen()                                                           # (always: so a host anywhere pops up)
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_gone)
 	multiplayer.connected_to_server.connect(func(): status = "Connected! Waiting for the host...")
@@ -62,9 +66,11 @@ func host() -> bool:
 		return false
 	multiplayer.multiplayer_peer = peer
 	mode = Mode.HOST
-	finder = PacketPeerUDP.new()
-	finder.set_broadcast_enabled(true)
-	finder.set_dest_address("255.255.255.255", FIND_PORT)
+	if finder == null:
+		listen()
+	if finder == null:                                                 # (couldn't bind: announce anyway)
+		finder = PacketPeerUDP.new()
+		finder.set_broadcast_enabled(true)
 	status = "Hosting on %s. Friends: Pause > Network play > Join." % my_address()
 	return true
 
@@ -76,9 +82,40 @@ func my_address() -> String:
 	return "this device"
 
 
-func _announce() -> void:
-	var msg := JSON.stringify({"game": MAGIC, "v": PROTO, "name": OS.get_name() + " game", "players": main.players.size(), "port": PORT})
-	finder.put_packet(msg.to_utf8_buffer())
+func _announce(to := "") -> void:
+	var msg := JSON.stringify({"game": MAGIC, "v": PROTO, "name": host_name(), "players": main.players.size(), "port": PORT})
+	_send(msg, to)
+
+
+func host_name() -> String:
+	var who: String = main.stiffles.char_name if main and main.stiffles else "Stiffles"
+	return "%s's game (%s)" % [who, OS.get_name()]
+
+
+## Out to everyone: the all-ones broadcast and each of our networks' own broadcast address (some routers
+## and phones drop one or the other); or, given [to], straight to that one address.
+func _send(msg: String, to := "") -> void:
+	if finder == null:
+		return
+	var targets: Array = [to] if to != "" else broadcast_addresses()
+	for t in targets:
+		finder.set_dest_address(t, FIND_PORT)
+		finder.put_packet(msg.to_utf8_buffer())
+
+
+func broadcast_addresses() -> Array:
+	var out := ["255.255.255.255"]
+	for a in IP.get_local_addresses():
+		if a.count(".") == 3 and not a.begins_with("127.") and not a.begins_with("169.254."):
+			var parts := a.split(".")
+			var b := "%s.%s.%s.255" % [parts[0], parts[1], parts[2]]
+			if not b in out:
+				out.append(b)
+	return out
+
+
+func _mine(ip: String) -> bool:
+	return ip in IP.get_local_addresses() or ip.begins_with("127.")
 
 
 func _on_peer_connected(id: int) -> void:
@@ -156,16 +193,22 @@ func _send_snapshot() -> void:
 
 # ------------------------------------------------------------------ joining
 
-## Start listening for games on the network (the Join page).
-func look() -> void:
-	if finder != null and mode == Mode.OFF:
+## Listen for games on the network (all the time: hosts are found and offered to you, the Join page lists
+## them). We also ask, now and then, "anyone hosting?", and hosts answer us directly: a straight reply gets
+## through where broadcasts don't (lots of phones and routers drop broadcasts).
+func listen() -> void:
+	if finder != null:
 		return
 	finder = PacketPeerUDP.new()
+	finder.set_broadcast_enabled(true)
 	if finder.bind(FIND_PORT) != OK:
-		status = "Can't listen for games (is another copy open?)"
 		finder = null
-		return
-	status = "Looking for games on your network..."
+
+
+func look() -> void:
+	listen()
+	ask_t = 0.0
+	status = "Looking for games on your network..." if finder else "Can't listen for games (is another copy open?)"
 
 
 func join(address: String) -> bool:
@@ -181,9 +224,7 @@ func join(address: String) -> bool:
 
 
 func stop_looking() -> void:
-	if mode == Mode.OFF and finder:
-		finder.close()
-		finder = null
+	pass                                                               # (we keep listening: see listen())
 
 
 ## (on a guest) We're in: which player we are, and who.
@@ -269,9 +310,6 @@ func stop() -> void:
 		peer.close()
 	multiplayer.multiplayer_peer = null
 	peer = null
-	if finder:
-		finder.close()
-	finder = null
 	var was := mode
 	mode = Mode.OFF
 	guests.clear()
@@ -299,6 +337,7 @@ func _process(dt: float) -> void:
 			if announce_t <= 0.0 and finder:
 				announce_t = 0.5
 				_announce()
+			_hear(true)
 			send_t -= dt
 			if send_t <= 0.0 and not guests.is_empty():
 				send_t = 0.05
@@ -309,13 +348,35 @@ func _process(dt: float) -> void:
 				input_t = 1.0 / 30.0
 				_send_input()
 		Mode.OFF:
-			if finder:                                                   # listening for hosts
-				while finder.get_available_packet_count() > 0:
-					var pkt := finder.get_packet()
-					var ip := finder.get_packet_ip()
-					var d = JSON.parse_string(pkt.get_string_from_utf8())
-					if d is Dictionary and d.get("game", "") == MAGIC and int(d.get("v", 0)) == PROTO:
-						found[ip] = {"name": d.get("name", "?"), "players": d.get("players", 0), "seen": Time.get_ticks_msec()}
-				for ip in found.keys():
-					if Time.get_ticks_msec() - found[ip].seen > 4000:
-						found.erase(ip)
+			ask_t -= dt
+			if ask_t <= 0.0 and finder:                                  # "anyone hosting?"
+				ask_t = 1.5
+				_send(JSON.stringify({"game": MAGIC, "v": PROTO, "ask": true}))
+			_hear(false)
+			for ip in found.keys():
+				if Time.get_ticks_msec() - found[ip].seen > 5000:
+					found.erase(ip)
+					invited.erase(ip)
+
+
+## What's come in on the finding port: hosts announcing (we note them, and offer the new ones), and
+## (when we're the host) people asking, whom we answer directly.
+func _hear(hosting: bool) -> void:
+	if finder == null:
+		return
+	while finder.get_available_packet_count() > 0:
+		var pkt := finder.get_packet()
+		var ip := finder.get_packet_ip()
+		var d = JSON.parse_string(pkt.get_string_from_utf8())
+		if not (d is Dictionary and d.get("game", "") == MAGIC and int(d.get("v", 0)) == PROTO):
+			continue
+		if d.get("ask", false):
+			if hosting:
+				_announce(ip)
+			continue
+		if hosting or _mine(ip):                                       # (not ourselves)
+			continue
+		found[ip] = {"name": d.get("name", "?"), "players": d.get("players", 0), "seen": Time.get_ticks_msec()}
+		if not invited.has(ip):
+			invited[ip] = true
+			host_found.emit(ip, found[ip].name)

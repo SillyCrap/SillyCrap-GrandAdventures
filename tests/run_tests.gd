@@ -121,6 +121,7 @@ func _run() -> void:
 		"test_jui_jui_the_herder_and_the_cats",
 		"test_the_midnight_sun_and_the_very_next_day",
 		"test_townsfolk_have_their_own_fidgets",
+		"test_a_host_on_the_network_pops_up_an_invite",
 		"test_everyone_has_a_job_and_the_land_has_shape",
 		"test_shops_sell_power_ups_for_gold",
 		"test_townsfolk_leave_tracks_in_the_snow",
@@ -2091,3 +2092,12 @@ func test_townsfolk_have_their_own_fidgets() -> void:
 	gomez.clock = maxf(gomez.clock, 4.0)
 	await frames(10)
 	check(gomez.fidgets > 0 or gomez.state != "idle", "and does it now and then (Gomez scratches his ear)")
+
+
+func test_a_host_on_the_network_pops_up_an_invite() -> void:
+	var n = main.net
+	check(n.finder != null, "always listening for games on the network")
+	check(n.broadcast_addresses().size() >= 1, "announces to every broadcast address it has")
+	n.host_found.emit("10.0.0.9", "Larry's game (Android)")
+	await frames(5)
+	check(main.invites == 1 and is_instance_valid(main.invite) and main.invite.visible, "a tap-to-join card pops up")

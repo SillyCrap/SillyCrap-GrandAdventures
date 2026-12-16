@@ -127,6 +127,7 @@ func _ready() -> void:
 	weather = Weather.new().setup(self)                             # Medusa changes it, for gold
 	add_child(weather)
 	net = NetCoop.new().setup(self)                                 # playing together over the network
+	net.host_found.connect(_invite)
 	add_child(net)
 	for at in GOLD_SPOTS:
 		add_child(GoldNugget.new().build(at))
@@ -1085,6 +1086,52 @@ func react(who: Node3D, word: String, col := Color(0.95, 0.3, 0.3), big := false
 func folk_note(text: String) -> void:
 	if is_playing():
 		_flash(text)
+
+
+## Someone's hosting on the network: a little card pops up, top right, to join with one tap.
+var invite: PanelContainer
+var invites := 0                    # (tests)
+func _invite(ip: String, who: String) -> void:
+	if net == null or net.mode != NetCoop.Mode.OFF:
+		return
+	invites += 1
+	if invite and is_instance_valid(invite):
+		invite.queue_free()
+	invite = PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.12, 0.08, 0.06, 0.88); sb.set_corner_radius_all(16)
+	sb.border_color = Color(1.0, 0.78, 0.35); sb.set_border_width_all(3)
+	sb.content_margin_left = 18; sb.content_margin_right = 18; sb.content_margin_top = 12; sb.content_margin_bottom = 12
+	invite.add_theme_stylebox_override("panel", sb)
+	invite.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	invite.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	invite.offset_top = 70; invite.offset_right = -20
+	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 14)
+	var l := Label.new(); l.text = "%s\nis on your network" % who
+	l.add_theme_font_size_override("font_size", 22); l.add_theme_color_override("font_color", Color(1, 0.93, 0.75))
+	row.add_child(l)
+	var join_b := Button.new(); join_b.text = "  Join!  "; join_b.add_theme_font_size_override("font_size", 26)
+	join_b.custom_minimum_size = Vector2(120, 56)
+	join_b.pressed.connect(func():
+		if net.join(ip):
+			_flash("Joining %s..." % who)
+		if is_instance_valid(invite):
+			invite.queue_free())
+	row.add_child(join_b)
+	var close_b := Button.new(); close_b.text = "x"; close_b.flat = true; close_b.add_theme_font_size_override("font_size", 22)
+	close_b.pressed.connect(func(): if is_instance_valid(invite): invite.queue_free())
+	row.add_child(close_b)
+	invite.add_child(row)
+	hud.add_child(invite)
+	invite.modulate.a = 0.0
+	var tw := invite.create_tween()
+	tw.tween_property(invite, "modulate:a", 1.0, 0.3)
+	tw.tween_interval(14.0)
+	tw.tween_property(invite, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(invite.queue_free)
+	var s = get_node_or_null("/root/Sfx")
+	if s:
+		s.play("bell", stiffles.global_position if stiffles else Vector3.ZERO, -6.0, 1.4)
 
 
 func _flash(text: String) -> void:
