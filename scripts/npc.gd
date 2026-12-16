@@ -262,6 +262,8 @@ func _physics_process(dt: float) -> void:
 
 ## Where they want to go this moment (a velocity), by role.
 func _think(dt: float) -> Vector3:
+	if extra.has("replace"):
+		return _replace_pot()
 	match role:
 		"carl": return _carl()
 		"belton": return _belton()
@@ -664,6 +666,31 @@ func _keeper() -> Vector3:
 		say(Folk.pick(CALLS.get(extra.get("calls", ""), Folk.LINES["keeper"])))
 	var to := home - global_position; to.y = 0
 	return to * 2.0 if to.length() > 0.2 else Vector3.ZERO
+
+
+## Off to put out a new pot where one got smashed: walk over, reach behind, and there it is.
+func _replace_pot() -> Vector3:
+	var pot = _alive(extra.get("replace"))
+	if pot == null or not pot.broken:
+		extra.erase("replace")
+		return Vector3.ZERO
+	var to: Vector3 = pot.global_position - global_position; to.y = 0
+	if to.length() > 1.0:
+		state = "walk"
+		if clock - extra.get("replace_since", clock) > 25.0:               # can't get there: give up
+			extra.erase("replace"); extra.erase("replace_since")
+			pot.replacer = null
+			return Vector3.ZERO
+		if not extra.has("replace_since"):
+			extra["replace_since"] = clock
+		return to.normalized() * speed
+	state = "idle"
+	facing = atan2(to.x, to.z)
+	play_act()
+	pot.put_back(self)
+	say(Folk.pick(["There we go.", "Good as new.", "Who keeps BREAKING these?", "*sigh* Again.", "Ta-da!"]))
+	extra.erase("replace"); extra.erase("replace_since")
+	return Vector3.ZERO
 
 
 ## Minding the shop: someone at the counter gets the pitch; X (action) buys, if they've the gold.

@@ -338,10 +338,36 @@ func _sign(at: Vector3, text: String, col: Color) -> void:
 	add_child(l)
 
 
+## A smashed pot or vase: after a bit, whoever's nearest and not busy goes over with a new one.
+var replace_t := 0.0
+func _replacements(dt: float) -> void:
+	replace_t -= dt
+	if replace_t > 0.0:
+		return
+	replace_t = 1.0
+	for pot in get_tree().get_nodes_in_group("smashable"):
+		if not pot.wants_replacing():
+			continue
+		var best: Npc = null; var bd := 30.0
+		for n in all:
+			if n.hidden_for_player or not n.visible or n.power != "" or n.mischief() or n.extra.has("replace") \
+					or n.role in ["keeper", "medusa", "bear", "queenbee", "chick", "penguin", "walter", "casey", "gomez"]:
+				continue
+			if absf(n.global_position.y - pot.global_position.y) > 1.5:
+				continue
+			var d: float = n.global_position.distance_to(pot.global_position)
+			if d < bd:
+				bd = d; best = n
+		if best:
+			best.extra["replace"] = pot
+			pot.replacer = best
+
+
 var seek_t := 0.0
 ## Now and then someone spots a power-up lying about and goes for it.
 func _process(dt: float) -> void:
 	_mischief(dt)
+	_replacements(dt)
 	seek_t -= dt
 	if seek_t > 0.0:
 		return

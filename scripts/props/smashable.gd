@@ -2,9 +2,10 @@ extends StaticBody3D
 class_name Smashable
 ## Things to break: clay flower pots and blue-and-white porcelain vases round town. A head-butt, a charge,
 ## a gloved punch or a giant's stride smashes them: shards fly, the plant tumbles out, and now and then
-## there's a gold nugget in the bottom. The townsfolk put out new ones after a while.
+## there's a gold nugget in the bottom. A while later one of the townsfolk wanders over and pulls a new one
+## out from behind their back (and if nobody's about for ages, it turns up anyway).
 
-const RESPAWN := 75.0
+const RESPAWN := 180.0                   # (only if nobody's come to replace it by then)
 static var smashed_total := 0        # (tests)
 
 var kind := "pot"                    # pot, vase
@@ -13,6 +14,9 @@ var looks: Node3D
 var col: CollisionShape3D
 var broken := false
 var back_in := 0.0
+var wait := 0.0                      # till someone's sent to replace it
+var replacer: Node3D = null          # who's coming with a new one
+var replaced := 0                    # times someone's put a new one out (tests)
 
 
 func build(at: Vector3, kind_ := "pot", scale_ := 1.0) -> Smashable:
@@ -84,6 +88,8 @@ func smash(_charge := false) -> bool:
 	broken = true
 	smashed_total += 1
 	back_in = RESPAWN
+	wait = randf_range(12.0, 25.0)
+	replacer = null
 	col.disabled = true
 	looks.visible = false
 	var parent := get_parent()
@@ -116,11 +122,50 @@ func smash(_charge := false) -> bool:
 func _physics_process(dt: float) -> void:
 	if not broken:
 		return
+	wait -= dt
 	back_in -= dt
-	if back_in <= 0.0:                                                  # a new one put out
-		broken = false
-		col.disabled = false
-		looks.visible = true
+	if back_in <= 0.0:                                                  # nobody came: it turns up anyway
+		_restore()
 		looks.scale = Vector3.ONE * 0.01
 		var tw := create_tween()
-		tw.tween_property(looks, "scale", Vector3.ONE * (height / (0.95 if kind == "vase" else 0.55)), 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(looks, "scale", Vector3.ONE * _size(), 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Waiting for someone to bring a new one?
+func wants_replacing() -> bool:
+	return broken and wait <= 0.0 and (replacer == null or not is_instance_valid(replacer))
+
+
+## [who] pulls a new one out from behind their back and sets it down: up and over, plonk.
+func put_back(who: Node3D) -> void:
+	if not broken:
+		return
+	var h: float = who.get("height") if who.get("height") != null else 1.0
+	var face: float = who.get("facing") if who.get("facing") != null else 0.0
+	var behind: Vector3 = who.global_position - Vector3(sin(face), 0, cos(face)) * 0.35 + Vector3.UP * h * 0.5
+	_restore()
+	replaced += 1
+	var home := global_position
+	looks.global_position = behind
+	looks.scale = Vector3.ONE * _size() * 0.85
+	var top := behind.lerp(home, 0.5) + Vector3.UP * (h * 0.7 + 0.4)
+	var tw := create_tween()
+	tw.tween_property(looks, "global_position", top, 0.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(looks, "global_position", home, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(looks, "scale", Vector3.ONE * _size(), 0.22)
+	tw.tween_callback(func():
+		var s = get_node_or_null("/root/Sfx")
+		if s:
+			s.play("pop", global_position, -6.0, 0.9))
+
+
+func _restore() -> void:
+	broken = false
+	replacer = null
+	col.disabled = false
+	looks.visible = true
+	looks.position = Vector3.ZERO
+
+
+func _size() -> float:
+	return height / (0.95 if kind == "vase" else 0.55)

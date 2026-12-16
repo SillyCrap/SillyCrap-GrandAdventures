@@ -138,7 +138,7 @@ const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_carl_on
 	"test_cheeks_sends_the_chicks_and_belton_punches_them", "test_alfs_guitar_stops_everyone_to_listen",
 	"test_big_animals_thud_and_you_feel_it", "test_the_rat_kids_skip_and_the_rats_work", "test_the_ram_s_chime_rings_in_the_wind",
 	"test_playing_carl_moves_the_wandering_carl_aside", "test_ralph_flips_you_off_and_laughs", "test_everyone_picks_who_they_play", "test_walter_tries_to_fly_and_belly_flops", "test_townsfolk_leave_tracks_in_the_snow",
-	"test_the_town_goes_about_its_day", "test_mischief_now_and_then", "test_everyone_has_a_job_and_the_land_has_shape", "test_everyone_works_their_own_shop", "test_shops_sell_power_ups_for_gold",
+	"test_the_town_goes_about_its_day", "test_mischief_now_and_then", "test_everyone_has_a_job_and_the_land_has_shape", "test_everyone_works_their_own_shop", "test_pots_smash_and_come_back", "test_shops_sell_power_ups_for_gold",
 	"test_groups_walk_their_paths_and_the_kids_play_tag", "test_townsfolk_grab_power_ups_and_start_fights",
 	"test_the_townsfolk_are_rigged_and_walk_properly", "test_casey_sits_or_staggers_never_straight",
 	"test_casey_flips_his_bottle_and_drinks", "test_gold_nuggets_and_medusa_sells_the_weather",
@@ -1117,9 +1117,16 @@ func test_pots_smash_and_come_back() -> void:
 		if pot.broken:
 			break
 	check(pot.broken, "a head-butt smashes a flower pot")
-	pot.back_in = 0.5
-	await frames(60)
-	check(not pot.broken and pot.looks.visible, "and a new one's put out later")
+	pot.wait = 0.0
+	var who = null
+	for i in 60 * 55:
+		await physics_frame
+		if who == null and pot.replacer != null:
+			who = pot.replacer
+		if not pot.broken:
+			break
+	check(who != null, "someone in town comes over with a new one")
+	check(not pot.broken and pot.replaced == 1, "and pulls it out from behind their back")
 
 
 func test_mischief_now_and_then() -> void:
@@ -1351,7 +1358,7 @@ func test_townsfolk_grab_power_ups_and_start_fights() -> void:
 	var cut_ins0: int = main.cut_ins
 	var pu = main.powerups[1]
 	pu.kind = "gloves"
-	pu.global_position = rusty.global_position + Vector3(2.0, 0, 0)
+	pu.global_position = rusty.global_position + Vector3(-2.0, 0, 0)     # (the open side, not behind his crates)
 	pu.base_y = pu.global_position.y
 	f.seek_t = INF                                        # (Rusty's the one who goes for it, nobody else)
 	rusty.extra["seek"] = pu; rusty.extra["seek_until"] = rusty.clock + 8.0
