@@ -61,6 +61,8 @@ const LINES := {
 	"local": ["Long way down, isn't it?", "The stairs keep you young, they say.", "Water's coming down fast today.",
 		"Medusa? Up past the falls. Bring gold.", "You're not from round here.", "Mind the icicles, dear."],
 	"walker": ["...so I says to him, I says...", "Lovely day for it.", "Did you hear about Ralph?", "Cheese prices, I tell ya."],
+	"camper": ["Pull up a log. Mind the pot.", "Been walking this pass forty years. Still lost.", "Beans again. Always beans.", "Jade Valley's that way. Probably."],
+	"referee": ["Ding ding! ...nobody? Fine.", "Clean fight, gentlemen. CLEAN.", "In this corner... a very large bear.", "No biting. No honey below the belt."],
 	"cop": ["*licks ice cream*", "Move along. Or don't. I'm not your mum.", "Honey Patrol. Serving and... serving.", "Mmm. Rocky road.", "Nice day for it."],
 	"yak": ["Mmmrrrooo.", "*bells jingle*", "*chews something, slowly*"],
 	"herder": ["My jui jui. MINE.", "*puff puff*", "Don't touch the bushes.", "Bad jui jui, bad...", "Hrrrm. Wind's picking up."],
@@ -289,6 +291,11 @@ func _ready() -> void:
 				["Captain Hu", "belton", 1.4, Vector2(-97.0, -44.0), "belton", 0.85], ["Forest Monk Jin", "gomez", 1.15, Vector2(-118.0, -110.0), "gomez", 0.8]]:
 			_add({"name": d[0], "role": "local", "model": d[1], "height": d[2], "at": Vector3(d[3].x, vy, d[3].y),
 				"voice": d[4], "pitch": d[5], "roam": 4.0, "speed": 0.9})
+		_add({"name": "Stallkeeper Lan", "role": "local", "model": "ram", "height": 1.05, "at": Vector3(-112.0, vy, -58.0),
+			"voice": "ram", "pitch": 1.05, "roam": 2.0, "speed": 0.8})
+		# whoever's camped on the pass, halfway down
+		_add({"name": "Dusty the Wanderer", "role": "camper", "model": "gomez", "height": 1.2, "at": val.CAMP + Vector3(1.5, 0.3, 2.5),
+			"voice": "gomez", "pitch": 0.75, "roam": 2.0, "speed": 0.7})
 		var qb: Npc = by_name.get("Queen Bee")
 		if qb:
 			qb.home = val.nest

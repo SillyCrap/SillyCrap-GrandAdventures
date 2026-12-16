@@ -75,7 +75,7 @@ func build(terrain: Terrain) -> River:
 		var across := Vector2(-dir.y, dir.x)
 		var l := c + across * WIDTH * 1.9; var r := c - across * WIDTH * 1.9
 		var y := maxf(terrain.ground_y(l.x, l.y), terrain.ground_y(r.x, r.y)) - 0.15
-		var br := Kit.place(self, "bridge_stone", Vector3(c.x, y, c.y), atan2(across.x, across.y), WIDTH * 4.2, "mesh")
+		var br := Kit.place(self, "footbridge", Vector3(c.x, y, c.y), atan2(across.x, across.y), WIDTH * 3.6, "mesh")   # (an arched timber footbridge)
 		if br:
 			bridges.append(br)
 	var rng := RandomNumberGenerator.new(); rng.seed = 77                   # snowy rocks along the banks

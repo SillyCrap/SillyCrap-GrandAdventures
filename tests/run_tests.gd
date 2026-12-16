@@ -68,7 +68,7 @@ func _run() -> void:
 		"test_two_of_them_have_a_back_and_forth",
 		"test_they_comment_on_whats_around",
 		"test_the_narrator_sets_the_scene_and_larry_answers",
-		"test_the_narrator_notices_where_they_get_to", "test_the_narrator_points_the_way_and_gets_impatient", "test_the_honey_patrol_brock_moo_shu_and_the_wagon",
+		"test_the_narrator_notices_where_they_get_to", "test_the_narrator_points_the_way_and_gets_impatient", "test_the_honey_patrol_brock_moo_shu_and_the_wagon", "test_the_kit_packs_furnish_the_mountain",
 		"test_the_birds_flock_and_one_bonks_into_something",
 		"test_things_sound_like_what_they_are",
 		"test_everyone_lives_here_at_the_right_size",
@@ -880,6 +880,21 @@ func test_the_honey_patrol_brock_moo_shu_and_the_wagon() -> void:
 	check(pt.yak.global_position.distance_to(pt.wagon.global_position) < 6.0, "and Moo Shu out in front, in the shafts")
 	pt.park()
 	check(cop.riding == null and pt.phase == "beat", "parked: Brock climbs down for a wander")
+
+
+func test_the_kit_packs_furnish_the_mountain() -> void:
+	var d = main.dressing
+	var total := 0
+	for k in d.placed:
+		total += d.placed[k]
+	check(total >= 60, "the kit packs' pieces are out round the mountain (%d)" % total)
+	for k in ["stall_veg", "lantern_post", "well", "cherry_tree", "bamboo", "dock_gate", "tent", "signpost", "boxing_ring",
+			"champ_belt", "treasure_pile", "honey_stalactites", "cave_mushrooms", "honey_throne"]:
+		check(d.placed.get(k, 0) > 0, "%s is in the world" % k)
+	check(d.skipped.size() <= 5, "and nearly everything found room (skipped: %s)" % [d.skipped])
+	var bridges: Array = lv.river.bridges
+	check(not bridges.is_empty() and bridges[0].name.contains("footbridge"), "the river's crossed by arched timber footbridges")
+	check(main.folk.patrol.blocked().is_empty(), "and none of it is in the Honey Patrol's way")
 
 
 func test_the_birds_flock_and_one_bonks_into_something() -> void:

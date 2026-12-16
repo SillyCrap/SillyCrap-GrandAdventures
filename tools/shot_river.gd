@@ -12,7 +12,7 @@ func _run() -> void:
 	for b in main.level.river.bridges: print("BR ", b.global_position, " ", b.global_rotation.y)
 	var cam = main.players[0].cam
 	cam.set_view(2)
-	var views := [[Vector2(22, 26), Vector2(36, 32), "r1_river"], [Vector2(26, 23), Vector2(34.7, 26.6), "r2_bridge"], [Vector2(18, 64), Vector2(10, 88), "r3_falls"]]
+	var views := [[Vector2(22, 26), Vector2(36, 32), "r1_river"], [Vector2(27, 31), Vector2(34.7, 26.6), "r2_bridge"], [Vector2(18, 64), Vector2(10, 88), "r3_falls"]]
 	for v in views:
 		var p: Vector2 = v[0]; var look: Vector2 = v[1]
 		main.stiffles.global_position = Vector3(p.x, t.ground_y(p.x, p.y) + 0.8, p.y)

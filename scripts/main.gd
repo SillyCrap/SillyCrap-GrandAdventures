@@ -78,6 +78,7 @@ var narrator: Narrator
 var starting := false
 var folk: Folk
 var weather: Weather
+var dressing: Dressing
 var env: Environment
 var sun: DirectionalLight3D
 var day: DayCycle
@@ -124,6 +125,9 @@ func _ready() -> void:
 	add_child(story)
 	story.build()
 	story.map_changed.connect(func(n): if map_label: map_label.text = "Map  %d / %d" % [n, Story.PIECES])
+	dressing = Dressing.new().build(self)                           # the kit packs' furniture, round the mountain
+	add_child(dressing)
+	dressing.lay()
 	weather = Weather.new().setup(self)                             # Medusa changes it, for gold
 	add_child(weather)
 	if level.ridge and level.ridge.ferry:

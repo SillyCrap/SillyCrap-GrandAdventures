@@ -14,6 +14,8 @@ const TRAIL := [Vector3(-17.0, -5.0, 0.0), Vector3(-30.0, -6.0, -1.5), Vector3(-
 	Vector3(-61.0, -18.0, -8.8), Vector3(-66.0, -30.0, -11.8), Vector3(-73.0, -40.0, -14.4), Vector3(-86.0, -44.0, -16.0),
 	Vector3(-97.0, -44.0, -16.0)]
 const TRAIL_W := 3.6                 # half its width
+const CAMP := Vector3(-44.0, -4.6, -13.5)  # a flat clearing off the trail, where somebody's camped (x, y, z)
+const CAMP_R := 5.0
 const FLOOR := [-148.0, -136.0, -92.0, -36.0, Y]
 const BANK := 14.0                   # how far the valley floor's edges ease up into the hills
 const CITY := Rect2(-146.0, -92.0, 52.0, 54.0)       # (x, z, w, d) the walled city
@@ -50,6 +52,9 @@ static func shape(x: float, z: float, h: float) -> float:
 	if best < TRAIL_W * 3.0:
 		var k := 1.0 - smoothstep(TRAIL_W, TRAIL_W * 3.0, best)
 		h = lerpf(h, ty, k)
+	var cd := p.distance_to(Vector2(CAMP.x, CAMP.z))                 # the campsite's clearing
+	if cd < CAMP_R * 1.8:
+		h = lerpf(h, CAMP.y, 1.0 - smoothstep(CAMP_R, CAMP_R * 1.8, cd))
 	return h
 
 
@@ -58,6 +63,8 @@ static func clear(x: float, z: float) -> bool:
 	if x > FLOOR[0] - 2.0 and x < FLOOR[2] + 2.0 and z > FLOOR[1] - 2.0 and z < FLOOR[3] + 2.0:
 		return true
 	var p := Vector2(x, z)
+	if p.distance_to(Vector2(CAMP.x, CAMP.z)) < CAMP_R + 1.0:
+		return true
 	for i in TRAIL.size() - 1:
 		var a := Vector2(TRAIL[i].x, TRAIL[i].y); var b := Vector2(TRAIL[i + 1].x, TRAIL[i + 1].y)
 		var t := clampf((p - a).dot(b - a) / (b - a).length_squared(), 0.0, 1.0)
@@ -322,7 +329,7 @@ func _cavern() -> void:
 		tcs.shape = tcy; tcs.position.y = 3.0; tb.add_child(tcs)
 		add_child(tb)
 	nest = c + Vector3(0, 9.6, 0)
-	var comb := MeshInstance3D.new(); var cm := SphereMesh.new(); cm.radius = 1.6; cm.height = 1.4
+	var comb := MeshInstance3D.new(); comb.name = "Comb"; var cm := SphereMesh.new(); cm.radius = 1.6; cm.height = 1.4
 	var cmat := StandardMaterial3D.new(); cmat.albedo_color = Color(0.95, 0.68, 0.15); cmat.emission_enabled = true
 	cmat.emission = Color(1.0, 0.6, 0.1); cmat.emission_energy_multiplier = 0.6; cm.material = cmat
 	comb.mesh = cm; comb.position = nest + Vector3(0, -0.8, 0); add_child(comb)
