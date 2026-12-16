@@ -21,7 +21,7 @@ B = {
     "ratkid": dict(hip=0.30, fx=0.11, fy=0.0, sz=0.52, sx=0.12, hl=(-0.07, -0.18, 0.48), hr=(0.07, -0.18, 0.48), neck=0.58, tail=(0.15, 0.15), crate=0.0),
     "ralph":  dict(hip=0.33, fx=0.16, fy=-0.02, sz=0.64, sx=0.15, hl=(-0.20, -0.05, 0.78), hr=(0.18, -0.05, 0.42), neck=0.72, tail=None, crate=0.0),
     "cheeks": dict(hip=0.42, fx=0.08, fy=0.0, sz=0.64, sx=0.13, hl=(-0.32, -0.12, 0.72), hr=(0.32, -0.05, 0.70), neck=0.70, tail=(0.25, 0.50), crate=0.30),
-    "walter": dict(hip=0.26, fx=0.08, fy=-0.05, sz=0.6, sx=0.16, hl=(-0.22, 0.0, 0.32), hr=(0.22, 0.0, 0.32), neck=0.68, tail=(0.15, 0.08), crate=0.0),
+    "walter": dict(hip=0.30, fx=0.15, fy=-0.08, sz=0.60, sx=0.20, hl=(-0.45, 0.0, 0.34), hr=(0.45, 0.0, 0.34), neck=0.66, tail=(0.15, 0.10), crate=0.0),
     "chick":  dict(hip=0.22, fx=0.10, fy=0.0, sz=0.50, sx=0.22, hl=(-0.42, 0.0, 0.48), hr=(0.42, 0.0, 0.48), neck=0.60, tail=(0.30, 0.30), crate=0.0),
 }
 # quad: leg top z, front leg y, back leg y, leg x, chest (y,z), rump (y,z), head (y,z), tail tip (y,z)
@@ -290,6 +290,109 @@ if kind == "serpent":
         rot("chest", x=0.25 * k); rot("head", x=0.35 * k, z=0.15 * S(t * TAU * 3))
         rot("tail", y=0.8 * S(t * TAU * 2))
     key("idle", 48, idle); key("walk", 24, walk); key("run", 16, lambda t: walk(t, 1.5)); key("act", 36, act)
+
+# ---------------------------------------------------------------- moves for playing them
+# air: a jump (0 take-off, 0.5 tucked at the top, 1 reaching for the ground); crouch: landing;
+# special: their own X move (held at its middle while gliding, played through for a head-butt).
+def lunge(k):
+    if has("root"): pb["root"].location = (0, 0.0, -0.06 * k)
+
+
+if kind in ("biped", "rear"):
+    def air(t):
+        k = S(t * math.pi)
+        for side, s_ in (("L", 1), ("R", -1)):
+            rot("thigh." + side, x=-0.9 * k - 0.15); rot("shin." + side, x=1.3 * k + 0.15); rot("foot." + side, x=-0.4 * k)
+            rot("upperarm." + side, x=0.5 + 0.6 * k, y=-0.5 * s_ * k); rot("forearm." + side, x=0.3)
+        rot("chest", x=-0.12 + 0.15 * k); rot("head", x=0.1 * k); rot("tail", x=-0.5 * k)
+
+    def crouch(t):
+        k = S(min(1.0, t * 1.5) * math.pi * 0.5) * (1.0 - t * 0.5)
+        for side, s_ in (("L", 1), ("R", -1)):
+            rot("thigh." + side, x=-0.8 * k); rot("shin." + side, x=1.3 * k); rot("foot." + side, x=-0.5 * k)
+            rot("upperarm." + side, y=-0.4 * s_ * k)
+        rot("chest", x=-0.25 * k)
+        if has("hips"): pb["hips"].location = (0, -0.09 * k, 0)
+
+    def special(t):
+        k = S(min(1.0, t * 1.6) * math.pi * 0.5)                        # into the move, then hold
+        shake = S(t * TAU * 4)
+        if WHO == "ralph":                       # the bird, thrust right at you, and a wheezing laugh
+            rot("upperarm.L", x=1.3 * k, y=0.3 * k); rot("forearm.L", x=-0.4 * k)
+            rot("chest", x=-0.25 * k, y=0.08 * shake); rot("head", x=-0.35 * k, z=0.1 * shake)
+            rot("upperarm.R", x=-0.3 * k, y=0.4 * k)
+        elif WHO == "ram":                       # head down, horns first: the charge
+            rot("chest", x=0.6 * k); rot("head", x=0.55 * k)
+            for side, s_ in (("L", 1), ("R", -1)):
+                rot("thigh." + side, x=(0.5 * S(t * TAU * 2) * s_) * k - 0.2 * k); rot("shin." + side, x=-0.4 * k)
+                rot("upperarm." + side, x=-0.5 * k, y=-0.4 * s_ * k)
+            lunge(k)
+        elif WHO == "belton":                    # one-two: left jab, right haymaker
+            j1 = S(min(1.0, t * 3.0) * math.pi); j2 = S(max(0.0, min(1.0, t * 2.0 - 0.6)) * math.pi)
+            rot("upperarm.L", x=1.4 * j1); rot("forearm.L", x=-0.8 * (1 - j1))
+            rot("upperarm.R", x=1.5 * j2, z=0.3 * j2); rot("forearm.R", x=-0.9 * (1 - j2))
+            rot("chest", z=0.25 * j1 - 0.35 * j2, x=0.15); rot("head", x=0.1)
+        elif WHO == "cheeks":                    # wings out, beak first: the peck dive
+            for side, s_ in (("L", 1), ("R", -1)):
+                rot("upperarm." + side, y=-(0.9 + 0.5 * S(t * TAU * 5)) * s_ * k)
+            rot("chest", x=0.55 * k); rot("head", x=0.5 * k * (0.7 + 0.3 * shake)); rot("tail", x=-0.6 * k)
+        elif WHO == "walter":                    # flop: a belly slide, flippers back
+            rot("root", x=1.45 * k)
+            if has("root"): pb["root"].location = (0, 0.0, 0.17 * k)    # (lifted: he's lying on his belly)
+            for side, s_ in (("L", 1), ("R", -1)):
+                rot("upperarm." + side, x=-0.9 * k, y=0.25 * s_ * k)
+                rot("thigh." + side, x=0.4 * k)
+            rot("head", x=-0.5 * k)
+        else:
+            rot("upperarm.R", x=1.3 * k); rot("chest", x=0.2 * k)
+    key("air", 24, air); key("crouch", 12, crouch); key("special", 20, special)
+    if WHO == "walter":
+        def flap(t):                             # trying very hard to fly
+            f = S(t * TAU * 4)
+            for side, s_ in (("L", 1), ("R", -1)):
+                rot("upperarm." + side, z=(0.5 + 0.7 * f) * s_, x=0.2); rot("forearm." + side, z=0.3 * f * s_)
+            rot("chest", x=-0.1 + 0.05 * f); rot("head", x=-0.25)
+            for side in ("L", "R"):
+                rot("foot." + side, x=-0.3 * max(0.0, f))
+            if has("hips"): pb["hips"].location = (0, 0.03 * max(0.0, f), 0)
+
+        def brush(t):                            # patting the snow off his belly, a shake of the head
+            p_ = S(t * TAU * 3)
+            rot("chest", x=0.25); rot("head", x=0.35 + 0.1 * S(t * TAU * 1.5), z=0.25 * S(t * TAU * 1.5))
+            for side, s_ in (("L", 1), ("R", -1)):
+                ph = p_ if s_ > 0 else -p_
+                rot("upperarm." + side, x=0.6 + 0.35 * ph, z=-0.25 * s_); rot("forearm." + side, x=0.5 + 0.3 * ph)
+        key("flap", 12, flap); key("brush", 36, brush)
+elif kind == "quad":
+    def air(t):
+        k = S(t * math.pi)
+        for side in ("L", "R"):
+            rot("frontupper." + side, x=-0.8 * k); rot("frontlower." + side, x=1.0 * k)
+            rot("backupper." + side, x=0.8 * k); rot("backlower." + side, x=-0.5 * k)
+        rot("neck", x=-0.25 * k); rot("tail", x=0.6 * k)
+
+    def crouch(t):
+        k = S(min(1.0, t * 1.5) * math.pi * 0.5) * (1.0 - t * 0.5)
+        for side in ("L", "R"):
+            rot("frontupper." + side, x=-0.4 * k); rot("frontlower." + side, x=0.8 * k)
+            rot("backupper." + side, x=0.5 * k); rot("backlower." + side, x=-0.9 * k)
+        rot("neck", x=0.25 * k)
+        if has("root"): pb["root"].location = (0, 0.0, -0.07 * k)
+
+    def special(t):
+        k = S(min(1.0, t * 1.6) * math.pi * 0.5)
+        if WHO == "casey":                       # up on his hind legs, front hooves flailing
+            rot("root", x=-0.75 * k)
+            for side, s_ in (("L", 1), ("R", -1)):
+                rot("frontupper." + side, x=(-0.9 + 0.5 * S(t * TAU * 3 + s_)) * k); rot("frontlower." + side, x=1.1 * k)
+                rot("backupper." + side, x=0.4 * k)
+            rot("neck", x=-0.4 * k, z=0.2 * S(t * TAU * 2)); rot("tail", z=0.6 * S(t * TAU * 3))
+        else:                                    # Carl, Alf: stretched out flat, flying (the glide)
+            for side in ("L", "R"):
+                rot("frontupper." + side, x=-1.3 * k); rot("frontlower." + side, x=0.2 * k)
+                rot("backupper." + side, x=1.3 * k); rot("backlower." + side, x=-0.2 * k)
+            rot("neck", x=-0.3 * k); rot("head", x=0.2 * k); rot("tail", x=0.8 * k, z=0.3 * S(t * TAU * 4))
+    key("air", 24, air); key("crouch", 12, crouch); key("special", 20, special)
 
 bpy.ops.object.mode_set(mode='OBJECT')
 print("RIGGED", WHO, kind, len(arm.data.bones), "bones")

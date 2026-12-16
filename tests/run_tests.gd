@@ -105,6 +105,8 @@ func _run() -> void:
 		"test_the_mountain_path_climbs_to_a_perch",
 		"test_penguin_flocks_and_lanterns_fill_the_far_sky",
 		"test_everyone_picks_who_they_play",
+		"test_the_townsfolk_jump_and_do_their_own_moves",
+		"test_walter_tries_to_fly_and_belly_flops",
 	]
 	for t in tests:
 		current = t
@@ -125,7 +127,7 @@ const POWER_TESTS := ["test_a_power_up_gives_the_anime_cut_in", "test_townsfolk_
 const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_carl_only_has_eyes_for_stiffles_and_larry",
 	"test_cheeks_sends_the_chicks_and_belton_punches_them", "test_alfs_guitar_stops_everyone_to_listen",
 	"test_big_animals_thud_and_you_feel_it", "test_the_rat_kids_skip_and_the_rats_work", "test_the_ram_s_chime_rings_in_the_wind",
-	"test_playing_carl_moves_the_wandering_carl_aside", "test_ralph_flips_you_off_and_laughs", "test_everyone_picks_who_they_play",
+	"test_playing_carl_moves_the_wandering_carl_aside", "test_ralph_flips_you_off_and_laughs", "test_everyone_picks_who_they_play", "test_walter_tries_to_fly_and_belly_flops",
 	"test_groups_walk_their_paths_and_the_kids_play_tag", "test_townsfolk_grab_power_ups_and_start_fights",
 	"test_the_townsfolk_are_rigged_and_walk_properly", "test_casey_sits_or_staggers_never_straight",
 	"test_casey_flips_his_bottle_and_drinks", "test_gold_nuggets_and_medusa_sells_the_weather",
@@ -953,6 +955,57 @@ func test_everyone_picks_who_they_play() -> void:
 	await frames(5)
 
 
+func test_the_townsfolk_jump_and_do_their_own_moves() -> void:
+	var p1 = main.player(1)
+	put(s, Vector3(0, 0.3, 4)); await frames(10)
+	for n in ["Ralph", "Granny Ram", "Belton", "Cheeks", "Walter", "Casey", "Carl", "Alf"]:
+		check(main.play_as(p1, n), "playing %s" % n)
+		await frames(15)
+		var p = p1.pet
+		for a in ["air", "crouch", "special"]:
+			check(p.anim.has_animation(a), "%s has a %s move" % [n, a])
+		var seen := {}
+		p.forced = {"move": Vector3(0, 0, -1), "jump": true}
+		for i in 40:
+			await physics_frame
+			seen[p.cur_anim] = true
+		check(seen.has("air"), "%s jumps in their own jump (%s)" % [n, ", ".join(seen.keys())])
+		p.forced = {}
+		await frames(60)
+		seen = {}
+		p.forced = {"move": Vector3(0, 0, -1), "action": true, "hold": true}
+		if p.kit == "llama":
+			p.forced["jump"] = true                          # (the glide is from the air)
+		for i in 50:
+			await physics_frame
+			if p.kit == "llama" and i == 12:
+				p.forced["action"] = true
+			seen[p.cur_anim] = true
+		p.forced = {}
+		check(seen.has("special"), "%s's X is their own special (%s)" % [n, ", ".join(seen.keys())])
+		var idle_loops: bool = p.anim.get_animation("idle").loop_mode != Animation.LOOP_NONE
+		check(idle_loops, "%s keeps breathing (idle loops)" % n)
+		await frames(40)
+	main.play_as(p1, "Stiffles")
+
+
+func test_walter_tries_to_fly_and_belly_flops() -> void:
+	var w = main.folk.by_name["Walter"]
+	await frames(30)
+	w.extra["next_fly"] = w.clock
+	var seen := {}
+	for i in 60 * 10:
+		await physics_frame
+		seen[w.cur_anim] = true
+		if w.extra.get("flops", 0) > 0 and w.extra.get("fly", "") == "":
+			break
+	check(seen.has("flap"), "Walter flaps hard")
+	check(seen.has("special"), "hops, belly first")
+	check(w.extra.get("flops", 0) == 1, "and belly flops into the snow")
+	check(seen.has("brush"), "brushes himself off")
+	check(w.extra.get("fly", "x") == "" and w.extra.get("next_fly", 0.0) > w.clock + 20.0, "and gets on with his day (for now)")
+
+
 func test_ralph_flips_you_off_and_laughs() -> void:
 	var f = main.folk
 	var ralph = f.by_name["Ralph"]
@@ -1501,6 +1554,24 @@ func test_penguin_flocks_and_lanterns_fill_the_far_sky() -> void:
 	check(sky.straggles == 1 and lv.flock.crashes > crashes0, "and pops into the wall in a puff of feathers")
 	check(sky.went_close, "the full-detail penguin once it's close")
 	check(sky.last_thump > 0.5, "with a bass thump and a rumble right by Stiffles (%.2f)" % sky.last_thump)
+	# and one dives at Stiffles: lands short, toboggans in on his belly and bowls him over
+	await frames(60 * 3)
+	put(s, Vector3(0, 0.3, 30)); await frames(20)
+	sky.straggles = 0; sky.bowled = 0; sky.next_straggle = INF
+	check(sky.straggle(Vector3(0, 0.6, 22), true), "a penguin dives at Stiffles")
+	var slid := false
+	var groove = null
+	for i in 60 * 30:
+		await frames(1)
+		if not sky.straggler.is_empty() and sky.straggler.stage == "slide":
+			slid = true
+			if groove == null and sky.straggler.t > 0.3:
+				groove = sky.straggler.node.global_position
+		if sky.bowled > 0 or sky.straggles > 0:
+			break
+	check(slid, "lands belly first and slides")
+	check(sky.bowled > 0, "and knocks Stiffles over")
+	check(groove != null and lv.snow_ground.packed_at(groove) > 0.1, "ploughing a groove in the snow")
 
 
 func test_the_mountain_path_climbs_to_a_perch() -> void:

@@ -124,13 +124,24 @@ func _main():
 	return n
 
 
-## One penguin peels off the back of a formation and heads for something solid in town.
-## [at] picks what it hits (tests); otherwise somewhere near one of the players.
-func straggle(at = null) -> bool:
+## One penguin peels off the back of a formation and heads for town: either smack into something solid,
+## or (half the time) a dive at a player: it lands belly-first short of them and toboggans in, ploughing a
+## groove in the snow and bowling over anyone in the way. [at] picks the target (tests); [slide] the dive.
+func straggle(at = null, slide = null) -> bool:
 	if not straggler.is_empty() or birds.is_empty():
 		return false
 	var main = _main()
 	var lv = get_parent().level if get_parent() and "level" in get_parent() else null
+	if slide == null:
+		slide = rng.randf() < 0.5
+	if at == null and slide:
+		if main == null or main.players.is_empty():
+			return false
+		var who: Node3D = main.players[randi() % main.players.size()].pet
+		var from := birds[_tail_bird()] as Vector3
+		var flat := Vector3(who.global_position.x - from.x, 0, who.global_position.z - from.z).normalized()
+		at = who.global_position - flat * 9.0                            # touch down short of them
+		at.y = who.global_position.y + 0.3
 	if at == null:
 		var spots: Array = lv.flock.targets if lv and lv.flock else []
 		if spots.is_empty():
@@ -157,7 +168,8 @@ func straggle(at = null) -> bool:
 		full.visible = false
 		n.add_child(full)
 		n.set_meta("penguin", full)
-	straggler = {"node": n, "low": low, "full": full, "vel": Vector3(0, -2, 0), "target": at, "tumble": 1.6}
+	straggler = {"node": n, "low": low, "full": full, "vel": Vector3(0, -2, 0), "target": at, "tumble": 1.6,
+		"dive": slide, "stage": "fly", "t": 0.0}
 	return true
 
 
@@ -188,7 +200,31 @@ func _straggler(dt: float) -> void:
 		return
 	var e := straggler
 	var n: Node3D = e.node
+	if e.stage != "fly":
+		_sliding(e, n, dt)
+		return
 	var to: Vector3 = e.target - n.global_position
+	if e.dive and e.tumble <= 0.0 and to.length() < 2.5:              # touch down: belly first
+		e.stage = "slide"
+		var flat := Vector3(e.vel.x, 0, e.vel.z)
+		var m = _main()
+		if m:                                                              # aimed at whoever's nearest
+			var best: Node3D = null
+			for p in m.all_pets():
+				if p.global_position.distance_to(n.global_position) < 16.0 and (best == null or p.global_position.distance_to(n.global_position) < best.global_position.distance_to(n.global_position)):
+					best = p
+			if best:
+				flat = Vector3(best.global_position.x - n.global_position.x, 0, best.global_position.z - n.global_position.z)
+		e.vel = flat.normalized() * 13.0 if flat.length() > 0.5 else Vector3(0, 0, 13.0)
+		if e.full:
+			e.full.visible = true; e.low.visible = false
+		var s = get_node_or_null("/root/Sfx")
+		if s:
+			s.play("thud", n.global_position, -2.0, 0.8, 0.4)
+		var fx := get_tree().get_first_node_in_group("snowfx")
+		if fx:
+			fx.puff(n.global_position, 1.0)
+		return
 	if e.tumble > 0.0:                                                 # oops: dropping out, flailing
 		e.tumble -= dt
 		e.vel += Vector3(0, -9.0, 0) * dt
@@ -215,6 +251,87 @@ func _straggler(dt: float) -> void:
 	went_close = went_close or close
 	if to.length() < 0.8 or (e.tumble <= 0.0 and e.vel.dot(to) < 0.0 and to.length() < 3.0):
 		_crash(main, near)
+
+
+## Tobogganing along on his belly: a groove in the snow behind, and anyone in the way goes flying.
+var bowled := 0                     # players and folk knocked over by a sliding penguin (tests)
+
+func _sliding(e: Dictionary, n: Node3D, dt: float) -> void:
+	e.t += dt
+	var main = _main()
+	match e.stage:
+		"slide":
+			var space := n.get_world_3d().direct_space_state
+			var q := PhysicsRayQueryParameters3D.create(n.global_position + Vector3.UP * 1.5, n.global_position + Vector3.DOWN * 4.0)
+			q.collision_mask = 1
+			var hit := space.intersect_ray(q)
+			if hit:
+				n.global_position.y = hit.position.y + 0.18
+			var fwd := Vector3(e.vel.x, 0, e.vel.z).normalized()
+			var ahead := PhysicsRayQueryParameters3D.create(n.global_position + Vector3.UP * 0.3, n.global_position + Vector3.UP * 0.3 + fwd * 0.9)
+			ahead.collision_mask = 1
+			if space.intersect_ray(ahead):                                  # into a wall: SMACK
+				_crash(main, _nearest(main, n.global_position))
+				return
+			n.look_at(n.global_position + fwd, Vector3.UP)
+			n.global_position += e.vel * dt
+			e.vel = e.vel.move_toward(Vector3.ZERO, 3.2 * dt)
+			var lv = get_parent().level if "level" in get_parent() else null
+			if lv and lv.snow_ground:
+				lv.snow_ground.stamp(n.global_position, 0.35, 0.5, 0.45)      # the groove
+			if e.full:
+				e.full.rotation.z = sin(e.t * 5.0) * 0.12                    # wobbling along
+			_bowl(main, n, fwd)
+			if e.vel.length() < 1.2:
+				e.stage = "dazed"; e.t = 0.0
+				Anime.emote(n, "dizzy", 1.4)
+		"dazed":
+			if e.t > 1.4:                                                   # shakes it off and flaps back up
+				e.stage = "up"; e.t = 0.0
+				e.vel = Vector3(0, 7.0, 0) + (-n.global_transform.basis.z) * 3.0
+		"up":
+			n.global_position += e.vel * dt
+			if e.full:
+				e.full.rotation.z = sin(e.t * 24.0) * 0.4
+			if e.t > 5.0:
+				straggles += 1
+				straggler = {}
+				n.queue_free()
+				rejoin = 2.0
+
+
+func _nearest(main, at: Vector3) -> float:
+	var near := 1e9
+	if main:
+		for pl in main.players:
+			near = minf(near, pl.pet.global_position.distance_to(at))
+	return near
+
+
+func _bowl(main, n: Node3D, fwd: Vector3) -> void:
+	if main == null:
+		return
+	var at := n.global_position
+	var hit_list: Array = n.get_meta("hit", [])
+	for p in main.all_pets():
+		if p in hit_list or p.global_position.distance_to(at) > 1.3:
+			continue
+		hit_list.append(p)
+		p.knocked(fwd * 1.6)                                               # bowled clean over
+		bowled += 1
+		last_thump = 1.0
+		main.feel(at, 1.0, 6.0)                                            # the pad thuds
+		var s = get_node_or_null("/root/Sfx")
+		if s:
+			s.rumble(0.9)
+	if main.folk:
+		for f in main.folk.all:
+			if f in hit_list or not f.visible or f.global_position.distance_to(at) > 1.3:
+				continue
+			hit_list.append(f)
+			f.get_hit(fwd, 8.0, null)
+			bowled += 1
+	n.set_meta("hit", hit_list)
 
 
 func _crash(main, near: float) -> void:

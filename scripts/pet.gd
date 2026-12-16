@@ -144,6 +144,10 @@ func setup(kind, player_prefix: String) -> void:
 	if def.get("tint", Color.WHITE) != Color.WHITE:
 		_tint(model, def.tint)
 	anim = _find_anim(model)
+	if anim and def.get("folk", false):                       # (the townsfolk's cycles loop)
+		for a in ["idle", "walk", "run", "sit"]:
+			if anim.has_animation(a):
+				anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 	sfx = AudioStreamPlayer.new()
 	sfx.bus = "Master"
 	add_child(sfx)
@@ -819,8 +823,11 @@ func celebrate() -> void:
 # ------------------------------------------------------------------ looks
 
 ## For bodies without a move, the nearest one they do have (the townsfolk have idle/walk/run/act/sit).
-const ANIM_STANDIN := {"air": "run", "leap": "act", "headbutt": "act", "dance": "act", "happy": "act",
-	"crouch": "idle", "scoot": "walk", "playbow": "act", "shake": "act", "laugh": "act", "held": "idle"}
+## (The townsfolk's X is their own "special": Belton's one-two, Granny Ram's charge, Ralph's flip-off,
+## Walter's belly slide, Casey rearing up, Carl and Alf flying flat out, Cheeks' peck dive.)
+const ANIM_STANDIN := {"air": ["run"], "leap": ["special", "act"], "headbutt": ["special", "act"], "dance": ["act"],
+	"happy": ["act"], "crouch": ["idle"], "scoot": ["walk"], "playbow": ["act"], "shake": ["act"], "laugh": ["act"],
+	"held": ["idle"]}
 
 
 func _animate(dt: float) -> void:
@@ -899,15 +906,18 @@ func _animate(dt: float) -> void:
 	elif fidget != "":
 		want = fidget
 	if not anim.has_animation(want):
-		want = ANIM_STANDIN.get(want, "idle")                  # (the townsfolk have fewer moves)
-		if not anim.has_animation(want):
-			want = "idle"
+		var stand := "idle"                                       # (the townsfolk have fewer moves)
+		for alt in ANIM_STANDIN.get(want, []):
+			if anim.has_animation(alt):
+				stand = alt
+				break
+		want = stand
 	if want != cur_anim:
 		var quick := want in ["air", "leap", "headbutt", "crouch", "held"] or cur_anim in ["air", "crouch"]
 		cur_anim = want
 		anim.play(want, 0.08 if quick else 0.25)
 	anim.speed_scale = spd
-	if want == "air" or want == "leap":                     # held at the pose for where they are in the jump
+	if want == "air" or want == "leap" or (want == "special" and glide > 0.0):   # held at the pose for where they are in the jump
 		var length := anim.current_animation_length
 		var phase := 0.5 if glide > 0.0 else clampf(0.5 - velocity.y / (2.0 * jump_v), 0.0, 1.0)
 		anim.speed_scale = 0.0

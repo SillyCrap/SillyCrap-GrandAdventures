@@ -129,11 +129,20 @@ func play_act() -> void:
 		act_until = clock + anim.get_animation("act").length
 
 
+## Play one of the rig's one-off moves for [secs] (it holds on its last frame), then back to the cycles.
+func hold(move: String, secs: float) -> void:
+	if anim and anim.has_animation(move):
+		anim.play(move, 0.1)
+		anim.speed_scale = 1.0
+		cur_anim = move
+		act_until = clock + secs
+
+
 ## The rig's cycle for how they're moving (the walk speeds up and slows with them).
 func _drive_anim(flat: float) -> void:
 	if anim == null:
 		return
-	if cur_anim == "act" and clock < act_until:
+	if clock < act_until and state != "flung":                       # a one-off move playing out
 		return
 	var want := "idle"
 	var stride := 1.1 * height                                         # metres per walk cycle
@@ -247,6 +256,7 @@ func _think(dt: float) -> Vector3:
 		"bear": return _sit_by("Bear")
 		"queenbee": return _wander(0.6)
 		"ralph": return _ralph()
+		"walter": return _walter()
 		"medusa": return _medusa()
 		"keeper": return _keeper()
 		_:
@@ -683,6 +693,8 @@ func get_hit(dir: Vector3, force: float, by: Node3D = null) -> void:
 	if hidden_for_player or state == "down":
 		return
 	hits += 1
+	act_until = 0.0                                                    # (knocked out of whatever they were doing)
+	extra.erase("fly")
 	dir.y = 0
 	dir = dir.normalized() if dir.length() > 0.01 else Vector3.FORWARD
 	facing = atan2(-dir.x, -dir.z)                                     # (they turn to face it)
@@ -937,6 +949,64 @@ func _tagged_by(who: Node3D, line_: String) -> void:
 	extra["next_play"] = clock + randf_range(6.0, 12.0)
 	if line_ != "":
 		say(line_)
+
+
+# ---------------------------------------------------------------- Walter, who can fly (he says)
+
+const WALTER_TRY := ["Watch this.", "Today's the day.", "Stand back. I'm going up.", "Penguins are birds. Observe."]
+const WALTER_AFTER := ["I meant to do that.", "Wind wasn't right.", "...Nobody saw that.", "Runway's too short.", "Just testing the snow."]
+
+## He leads his penguins round the terrace, and now and then he tries to fly: a lot of flapping, a hop,
+## and a belly flop into the snow. A moment lying there, then he gets up and brushes himself off.
+func _walter() -> Vector3:
+	var stage: String = extra.get("fly", "")
+	var fwd := Vector3(sin(facing), 0, cos(facing))
+	match stage:
+		"":
+			if clock < extra.get("next_fly", randf_range(25.0, 45.0)):
+				if not extra.has("next_fly"):
+					extra["next_fly"] = clock + randf_range(25.0, 45.0)
+				if ahead:
+					return _single_file()
+				return _on_path(1.0) if not path.is_empty() else _wander(1.0)
+			extra["fly"] = "flap"; extra["fly_t"] = clock + 1.6
+			state = "idle"
+			say(Folk.pick(WALTER_TRY))
+			hold("flap", 1.6)
+		"flap":                                                    # flap flap flap flap
+			if clock > extra.fly_t:
+				extra["fly"] = "hop"; extra["fly_t"] = clock + 0.3
+				velocity.y = 5.5
+				hold("special", 4.0)                                       # belly first...
+				Sfx.play("whoosh", global_position, -8.0, 1.6)
+			return Vector3.ZERO
+		"hop":
+			if clock > extra.fly_t and is_on_floor():                  # ...FLUMP
+				extra["fly"] = "flop"; extra["fly_t"] = clock + 1.5
+				extra["flops"] = extra.get("flops", 0) + 1
+				squash = 0.45
+				Sfx.play("thud", global_position, -4.0, 1.3, 0.3)
+				var fx := get_tree().get_first_node_in_group("snowfx")
+				if fx:
+					fx.puff(global_position + fwd * 0.3, 1.2)
+				return Vector3.ZERO
+			return fwd * 3.2
+		"flop":                                                    # lying there a moment, face in the snow
+			if clock > extra.fly_t:
+				extra["fly"] = "brush"; extra["fly_t"] = clock + 1.8
+				hold("brush", 1.8)
+				var fx := get_tree().get_first_node_in_group("snowfx")
+				if fx:
+					fx.puff(global_position + Vector3.UP * height * 0.5, 0.4)
+			return Vector3.ZERO
+		"brush":                                                   # brushing off the snow
+			if clock > extra.fly_t:
+				extra["fly"] = ""
+				extra["next_fly"] = clock + randf_range(30.0, 60.0)
+				act_until = 0.0
+				say(Folk.pick(WALTER_AFTER))
+			return Vector3.ZERO
+	return Vector3.ZERO
 
 
 # ---------------------------------------------------------------- the old ram and her wind chime
