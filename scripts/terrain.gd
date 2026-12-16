@@ -226,13 +226,60 @@ func _plant() -> void:
 		else:
 			var s3 := rng.randf_range(0.6, 2.2)
 			rock_xf.append(Transform3D(turn.scaled(Vector3(s3, s3 * rng.randf_range(0.5, 0.9), s3 * rng.randf_range(0.8, 1.3))), Vector3(x, y - s3 * 0.2, z)))
-	trees = _instances(_pine_mesh(), pine_xf)
-	bushes = _instances(_bush_mesh(), bush_xf)
-	rocks = _instances(_rock_mesh(), rock_xf)
+	var kit_pine := pine_kit()                                               # (the pack's snowy pine cluster, if it's there)
+	if not kit_pine.is_empty():
+		var k: float = kit_pine[1]
+		for i in pine_xf.size():                                              # (fewer but fuller: each one's a cluster)
+			var xf: Transform3D = pine_xf[i]
+			var hh: float = xf.basis.get_scale().y * 1.6
+			pine_xf[i] = Transform3D(xf.basis.scaled(Vector3.ONE * k * 1.6), xf.origin + Vector3.DOWN * hh * 0.04)   # (roots just into the ground)
+		trees = _instances(kit_pine[0], pine_xf.slice(0, int(pine_xf.size() * 0.7)), false)
+	else:
+		trees = _instances(_pine_mesh(), pine_xf)
+	var kb := kit_mesh("bush_snow")                                          # the pack's snowy bush and rocks
+	if not kb.is_empty():
+		for i in bush_xf.size():
+			var xf: Transform3D = bush_xf[i]
+			bush_xf[i] = Transform3D(xf.basis.scaled(Vector3.ONE * (kb[1] as float) * 1.1), xf.origin)
+		bushes = _instances(kb[0], bush_xf, false)
+	else:
+		bushes = _instances(_bush_mesh(), bush_xf)
+	var kr := kit_mesh("boulders")
+	if not kr.is_empty():
+		for i in rock_xf.size():
+			var xf: Transform3D = rock_xf[i]
+			var hh: float = xf.basis.get_scale().y
+			rock_xf[i] = Transform3D(xf.basis.scaled(Vector3.ONE * (kr[1] as float) * 1.1), xf.origin + Vector3.DOWN * hh * 0.15)
+		rocks = _instances(kr[0], rock_xf, false)
+	else:
+		rocks = _instances(_rock_mesh(), rock_xf)
 	plants = pine_xf.size() + bush_xf.size() + rock_xf.size()
 
 
-func _instances(mesh: Mesh, xfs: Array) -> MultiMeshInstance3D:
+## A kit piece's mesh, for planting by the hundred: [mesh, scale for 1 m tall], or [] if it isn't there.
+static var _kit_meshes := {}
+static func kit_mesh(name: String) -> Array:
+	if not _kit_meshes.has(name):
+		_kit_meshes[name] = []
+		var path := "res://assets/models/kit/%s.glb" % name
+		if ResourceLoader.exists(path):
+			var n: Node = (load(path) as PackedScene).instantiate()
+			for mi in n.find_children("*", "MeshInstance3D", true, false):
+				var m: Mesh = (mi as MeshInstance3D).mesh
+				var h := m.get_aabb().size.y
+				if h > 0.001:
+					_kit_meshes[name] = [m, 1.0 / h]
+					break
+			n.free()
+	return _kit_meshes[name]
+
+
+## The snowy pines from the village pack (the cluster, its snow mound trimmed off).
+static func pine_kit() -> Array:
+	return kit_mesh("pines")
+
+
+func _instances(mesh: Mesh, xfs: Array, plain := true) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
@@ -241,11 +288,12 @@ func _instances(mesh: Mesh, xfs: Array) -> MultiMeshInstance3D:
 		mm.set_instance_transform(i, xfs[i])
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.roughness = 0.95
-	m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-	mi.material_override = m
+	if plain:                                                                 # (the made-here meshes: vertex colours)
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.roughness = 0.95
+		m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+		mi.material_override = m
 	add_child(mi)
 	return mi
 

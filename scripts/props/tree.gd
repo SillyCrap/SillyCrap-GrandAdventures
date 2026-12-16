@@ -18,6 +18,20 @@ func build(at: Vector3, height: float, pine: Material, snow: Material) -> PineTr
 	position = at
 	top = Node3D.new()
 	add_child(top)
+	var kit := Terrain.pine_kit()                                    # the pack's painted snowy pines, if they're there
+	if not kit.is_empty():
+		var m := MeshInstance3D.new(); m.mesh = kit[0]
+		m.scale = Vector3.ONE * (kit[1] as float) * h
+		m.position.y = -h * 0.03                                    # (roots just into the ground)
+		m.rotation.y = at.x * 1.7 + at.z
+		top.add_child(m)
+		var cs0 := CollisionShape3D.new(); var cyl0 := CylinderShape3D.new(); cyl0.radius = h * 0.12; cyl0.height = h * 0.6
+		cs0.shape = cyl0; cs0.position.y = h * 0.3
+		add_child(cs0)
+		add_to_group("trees")
+		stiff = 13.0 / (h * 0.35)
+		phase = at.x * 0.37 + at.z * 0.21
+		return self
 	var trunk := MeshInstance3D.new(); var tm := CylinderMesh.new(); tm.top_radius = 0.12; tm.bottom_radius = 0.2; tm.height = h * 0.35
 	var bark := StandardMaterial3D.new(); bark.albedo_color = Color(0.3, 0.2, 0.14)
 	tm.material = bark; trunk.mesh = tm; trunk.position.y = h * 0.17

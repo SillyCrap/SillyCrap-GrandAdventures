@@ -208,20 +208,27 @@ func _lantern(p: Vector3) -> void:
 func _forest(terrain) -> void:
 	var rng := RandomNumberGenerator.new(); rng.seed = 909
 	var xfs: Array = []
-	for k in 170:
+	for k in 120:
 		var x := rng.randf_range(FLOOR[0] + 2.0, FLOOR[2] - 2.0)
 		var z := rng.randf_range(FLOOR[1] + 3.0, CITY.position.y - 3.0)
 		if absf(x - MOUTH.x) < 3.5:                                       # (a path through, to the cave)
 			continue
 		var s := rng.randf_range(4.5, 9.0)
 		xfs.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s * 0.9, s, s * 0.9)), Vector3(x, Y - 0.2, z)))
+	var kit := Terrain.pine_kit()
+	if not kit.is_empty():
+		for i in xfs.size():
+			var xf: Transform3D = xfs[i]
+			var hh: float = xf.basis.get_scale().y
+			xfs[i] = Transform3D(xf.basis.scaled(Vector3.ONE * (kit[1] as float) * 0.95), xf.origin + Vector3.DOWN * hh * 0.04)
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = Terrain._pine_mesh(); mm.instance_count = xfs.size()
+	mm.mesh = kit[0] if not kit.is_empty() else Terrain._pine_mesh(); mm.instance_count = xfs.size()
 	for i in xfs.size():
 		mm.set_instance_transform(i, xfs[i])
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.name = "Forest"
-	var m := StandardMaterial3D.new(); m.vertex_color_use_as_albedo = true; m.roughness = 0.95; m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-	mi.material_override = m
+	if kit.is_empty():
+		var m := StandardMaterial3D.new(); m.vertex_color_use_as_albedo = true; m.roughness = 0.95; m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+		mi.material_override = m
 	add_child(mi)
 	for k in 9:                                                          # stepping stones up the path
 		var z := CITY.position.y - 4.0 - k * 4.4

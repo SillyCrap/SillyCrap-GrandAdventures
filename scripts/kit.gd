@@ -8,7 +8,8 @@ static var _scenes := {}
 
 ## A kit piece, its longest side [size] metres (keeping its proportions), at [at] turned [yaw].
 ## [solid]: "" no collision, "box" its bounding box, "mesh" its own shape (walk on it, over it, through it).
-static func place(parent: Node, name: String, at: Vector3, yaw := 0.0, size := 2.0, solid := "") -> Node3D:
+## [squash] flattens it (heights only); [mat] dresses it in one of the game's own materials (so it matches).
+static func place(parent: Node, name: String, at: Vector3, yaw := 0.0, size := 2.0, solid := "", squash := 1.0, mat: Material = null) -> Node3D:
 	var path := "res://assets/models/kit/%s.glb" % name
 	if not ResourceLoader.exists(path):
 		return null
@@ -21,12 +22,15 @@ static func place(parent: Node, name: String, at: Vector3, yaw := 0.0, size := 2
 	var aabb := _bounds(m)
 	var longest := maxf(aabb.size.x, aabb.size.z)
 	var s := size / maxf(longest, 0.001)
-	m.scale = Vector3.ONE * s
+	m.scale = Vector3(s, s * squash, s)
 	Anime.toonify(m, 0.008 / maxf(s, 0.01) * 1.5)
+	if mat:
+		for mi in m.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).material_override = mat
 	if solid == "box":
 		var cs := CollisionShape3D.new(); var bs := BoxShape3D.new()
-		bs.size = aabb.size * s
-		cs.shape = bs; cs.position = aabb.get_center() * s
+		bs.size = aabb.size * Vector3(s, s * squash, s)
+		cs.shape = bs; cs.position = aabb.get_center() * Vector3(s, s * squash, s)
 		root.add_child(cs)
 	elif solid == "mesh":
 		for mi in m.find_children("*", "MeshInstance3D", true, false):

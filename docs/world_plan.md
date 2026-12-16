@@ -76,6 +76,7 @@ Single models are best (or kit sheets laid out with gaps between pieces, like th
 4. A string of red lanterns, and a lantern post.
 5. A water wheel (from the cliff-town concept).
 6. A well.
+6b. A small arched footbridge for the river (Chinese moon-bridge style, timber or stone, about 10 m long, low over the water). The kit bridges are too big and chunky for it.
 
 ### Cliffs and gorges
 7. A rope-and-plank suspension bridge (long, sagging).
