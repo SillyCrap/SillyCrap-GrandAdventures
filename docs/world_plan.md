@@ -40,7 +40,50 @@ It is built from the concept images and models in Drive.
   each time.
 - Hints for the next goal: the map pieces, the cave, the bee.
 
-## Still needed from the user
+## Assets in use (from the Drive packs)
 
-- The six landscape and layout concept images are in the Drive root and aren't shared by link, so they
-  can't be downloaded here. Moving them into the characters folder (like the other uploads) would fix it.
+`tools/blender/split_kit.py` cuts each kit sheet into pieces, in `assets/models/kit/`:
+- bridges: `bridge_stone` (arched), `bridge_wood`;
+- stairs: `stairs_stone`, `stairs_stone2`;
+- rocks: `rocks_a`–`d`, `boulders`;
+- plants and fences: `fence`, `pine_clump`, `bush_snow`;
+- walls and gates: `wall_red`, `wall_red_window`, `wall_moon`, `gate_red`, `platform_wood`, `wall_stone`, `base_stone`.
+
+More are in the packs (path tiles, cobble squares, roof pieces, beams, railings) and can be cut out as needed.
+The garden-sprites pack turned out too small and wispy to use at this scale.
+
+## Assets still needed (to match the concepts)
+
+Single models are best (or kit sheets laid out with gaps between pieces, like the last ones).
+
+### Town and market
+1. A market stall with produce (fruit and veg crates, awning). Two or three variants.
+2. Barrels, crates and sacks (a little cluster).
+3. A hand cart / wagon.
+4. A string of red lanterns, and a lantern post.
+5. A water wheel (from the cliff-town concept).
+6. A well.
+
+### Cliffs and gorges
+7. A rope-and-plank suspension bridge (long, sagging).
+8. Wooden scaffold walkway sections, bolted to a cliff.
+9. A wooden crane / pulley with a hanging net of cargo (the dolphin dock).
+10. A cargo saddle with crates for the dolphins (or a dolphin model with cargo on).
+11. A watchtower (wooden, on stilts).
+12. A wooden fortress / palisade arena (the clifftop ring in the concept).
+
+### Sunny side
+13. A cherry-blossom tree, a green bamboo clump, a flowering bush (for the clear, sunny side).
+14. Grass and flower patches (bigger than the garden sprites).
+
+### Bear's summit (boxing ring)
+15. A boxing ring: ropes, corner posts and canvas, snow-dusted; a championship belt on a stand.
+16. A treasure pile (gold and honey jars) for the cave mouth.
+
+### Bee cave
+17. Honey stalactites and dripping honey falls.
+18. Glowing mushrooms, a rope bridge inside a cave, and a honeycomb throne / nest for the Queen Bee.
+
+### Signs and character
+19. Wooden signposts (arrows) for pointing the way.
+20. A campsite: a tent, a bedroll, a cooking pot.

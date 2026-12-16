@@ -1,0 +1,59 @@
+extends RefCounted
+class_name Kit
+## The building kit: pieces cut out of the asset packs (bridges, stairs, rock clusters, fences, walls,
+## gates...; tools/blender/split_kit.py), in assets/models/kit/<name>.glb. Each sits on its base, centred.
+
+static var _scenes := {}
+
+
+## A kit piece, its longest side [size] metres (keeping its proportions), at [at] turned [yaw].
+## [solid]: "" no collision, "box" its bounding box, "mesh" its own shape (walk on it, over it, through it).
+static func place(parent: Node, name: String, at: Vector3, yaw := 0.0, size := 2.0, solid := "") -> Node3D:
+	var path := "res://assets/models/kit/%s.glb" % name
+	if not ResourceLoader.exists(path):
+		return null
+	if not _scenes.has(name):
+		_scenes[name] = load(path)
+	var root := StaticBody3D.new() if solid != "" else Node3D.new()
+	root.name = "Kit_" + name
+	var m: Node3D = (_scenes[name] as PackedScene).instantiate()
+	root.add_child(m)
+	var aabb := _bounds(m)
+	var longest := maxf(aabb.size.x, aabb.size.z)
+	var s := size / maxf(longest, 0.001)
+	m.scale = Vector3.ONE * s
+	Anime.toonify(m, 0.008 / maxf(s, 0.01) * 1.5)
+	if solid == "box":
+		var cs := CollisionShape3D.new(); var bs := BoxShape3D.new()
+		bs.size = aabb.size * s
+		cs.shape = bs; cs.position = aabb.get_center() * s
+		root.add_child(cs)
+	elif solid == "mesh":
+		for mi in m.find_children("*", "MeshInstance3D", true, false):
+			var cs2 := CollisionShape3D.new()
+			cs2.shape = (mi as MeshInstance3D).mesh.create_trimesh_shape()
+			cs2.transform = _xf_to(mi, root)
+			root.add_child(cs2)
+	parent.add_child(root)
+	root.position = at                                                  # (parents sit at the origin)
+	root.rotation.y = yaw
+	return root
+
+
+static func _bounds(n: Node) -> AABB:
+	var out := AABB(); var first := true
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var b: AABB = _xf_to(mi, n) * (mi as MeshInstance3D).mesh.get_aabb()
+		out = b if first else out.merge(b)
+		first = false
+	return out
+
+
+static func _xf_to(n: Node, root: Node) -> Transform3D:
+	var xf := Transform3D()
+	var c := n
+	while c != null and c != root:
+		if c is Node3D:
+			xf = (c as Node3D).transform * xf
+		c = c.get_parent()
+	return xf

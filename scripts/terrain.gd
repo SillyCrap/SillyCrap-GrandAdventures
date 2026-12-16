@@ -75,7 +75,15 @@ func _nearest(x: float, z: float) -> Array:
 	return [best, y]
 
 
+## The land's height, with the river's channel cut in.
 func height_at(x: float, z: float) -> float:
+	var h := _raw_height(x, z)
+	if _nearest(x, z)[0] <= 0.0:
+		return h                                                              # (never under a floor)
+	return River.carve(x, z, h)
+
+
+func _raw_height(x: float, z: float) -> float:
 	var nf := _nearest(x, z)
 	var dist: float = nf[0]
 	var floor_y: float = nf[1]
@@ -105,6 +113,7 @@ func height_at(x: float, z: float) -> float:
 
 
 func _make() -> Array:
+	River.levels(_raw_height)                                                 # (where the river's water runs)
 	w = int((X1 - X0) / STEP) + 1
 	d = int((Z1 - Z0) / STEP) + 1
 	var hs := PackedFloat32Array(); hs.resize(w * d)
@@ -182,7 +191,8 @@ func _plant() -> void:
 		var x := rng.randf_range(X0 + 5, X1 - 5)
 		var z := rng.randf_range(Z0 + 5, Z1 - 5)
 		var nf := _nearest(x, z)
-		if nf[0] < 3.5 or PATCH.grow(1.5).has_point(Vector2(x, z)) or MedusaShrine.AREA.has_point(Vector2(x, z)):
+		if nf[0] < 3.5 or PATCH.grow(1.5).has_point(Vector2(x, z)) or MedusaShrine.AREA.has_point(Vector2(x, z)) \
+				or River.nearest(x, z)[0] < River.WIDTH * 2.4:
 			continue                                                           # (not on the paths and streets, nor in the patch)
 		var y := ground_y(x, z)
 		var up := _slope_up(x, z)
