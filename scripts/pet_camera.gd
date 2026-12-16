@@ -11,6 +11,13 @@ var prefix := "p1_"
 var yaw := 0.0
 var pitch := -0.28
 var distance := 5.0
+var pivot_h := 1.3                      # how high over the pet the camera looks from
+var side := 0.0                         # sideways shift (the over-the-shoulder view sits by the left ear)
+## The camera setting (pause menu > Settings, a slider): [name, pivot height (< 0: the pet's ear height),
+## pitch, distance, sideways]. Low is the default; Shoulder is right in beside the left ear.
+const VIEWS := [["Shoulder", -1.0, -0.06, 1.6, -0.55], ["Low", 0.85, -0.12, 4.3, 0.0], ["Normal", 1.3, -0.28, 5.0, 0.0],
+	["High", 1.9, -0.48, 6.2, 0.0]]
+var view := 1
 var idle_look := 0.0
 var shake_t := 0.0
 var arm: SpringArm3D
@@ -30,8 +37,17 @@ func setup(t: Pet, player_prefix: String) -> PetCamera:
 	cam = Camera3D.new()
 	cam.fov = 62.0
 	arm.add_child(cam)
+	set_view(int(SaveGame.get_setting("camera")))
 	_snowfall()
 	return self
+
+
+## Shoulder, Low, Normal or High (see VIEWS).
+func set_view(i: int) -> void:
+	view = clampi(i, 0, VIEWS.size() - 1)
+	var v: Array = VIEWS[view]
+	pivot_h = v[1] if v[1] > 0.0 else (target.body_h * 0.85 if target else 0.9)
+	pitch = v[2]; distance = v[3]; side = v[4]
 
 
 ## Snow falling round this player wherever they go: big soft flakes close by, a fine haze further out,
@@ -134,6 +150,8 @@ func _gusts(_dt: float) -> void:
 ## Point at another pet (solo play, switching).
 func follow(t: Pet) -> void:
 	target = t
+	if VIEWS[view][1] < 0.0:
+		pivot_h = t.body_h * 0.85                                       # (the new pet's ear height)
 	yaw = atan2(-t.facing.x, -t.facing.z)
 	if wind_fx:
 		wind_fx.target = t
@@ -146,7 +164,7 @@ func shake(seconds: float) -> void:
 
 func snap() -> void:
 	if target:
-		global_position = target.global_position + Vector3(0, 1.3, 0)
+		global_position = target.global_position + Vector3(0, pivot_h, 0)
 		yaw = atan2(-target.facing.x, -target.facing.z)
 		_apply()
 
@@ -155,7 +173,7 @@ func _process(dt: float) -> void:
 	if target == null:
 		return
 	if not active:
-		global_position = target.global_position + Vector3(0, 1.3, 0)
+		global_position = target.global_position + Vector3(0, pivot_h, 0)
 		return
 	var look := Input.get_vector(prefix + "look_left", prefix + "look_right", prefix + "look_up", prefix + "look_down")
 	if look.length() > 0.1:
@@ -169,7 +187,7 @@ func _process(dt: float) -> void:
 	if idle_look > 0.8 and flat.length() > 2.0:
 		var behind := atan2(-target.facing.x, -target.facing.z)
 		yaw = lerp_angle(yaw, behind, minf(1.0, 1.4 * dt))
-	var want := target.global_position + Vector3(0, 1.3, 0)
+	var want := target.global_position + Vector3(0, pivot_h, 0)
 	global_position = global_position.lerp(want, minf(1.0, 10.0 * dt))
 	_gusts(dt)
 	_apply()
@@ -181,8 +199,8 @@ func _apply() -> void:
 	arm.spring_length = distance                 # the arm holds the camera back along +Z (closer if rock's in the way)
 	if shake_t > 0.0:
 		shake_t = maxf(0.0, shake_t - get_process_delta_time())
-		cam.h_offset = frame_offset.x + randf_range(-0.25, 0.25) * shake_t
+		cam.h_offset = side + frame_offset.x + randf_range(-0.25, 0.25) * shake_t
 		cam.v_offset = frame_offset.y + randf_range(-0.25, 0.25) * shake_t
 	else:
-		cam.h_offset = frame_offset.x
+		cam.h_offset = side + frame_offset.x
 		cam.v_offset = frame_offset.y

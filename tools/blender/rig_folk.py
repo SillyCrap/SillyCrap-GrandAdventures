@@ -24,6 +24,7 @@ B = {
     "walter": dict(hip=0.30, fx=0.15, fy=-0.08, sz=0.60, sx=0.20, hl=(-0.45, 0.0, 0.34), hr=(0.45, 0.0, 0.34), neck=0.66, tail=(0.15, 0.10), crate=0.0),
     "cat_honey":   dict(hip=0.36, fx=0.10, fy=0.0, sz=0.62, sx=0.15, hl=(-0.13, -0.18, 0.52), hr=(0.13, -0.18, 0.52), neck=0.70, tail=(0.30, 0.45), crate=0.0),
     "cat_frantic": dict(hip=0.36, fx=0.10, fy=0.0, sz=0.62, sx=0.15, hl=(-0.24, -0.05, 0.66), hr=(0.22, -0.05, 0.62), neck=0.70, tail=(0.30, 0.45), crate=0.0),
+    "herder": dict(hip=0.27, fx=0.15, fy=0.0, sz=0.54, sx=0.18, hl=(-0.09, -0.26, 0.45), hr=(0.29, -0.15, 0.51), neck=0.58, tail=(0.22, 0.28), crate=0.0),
     "chick":  dict(hip=0.22, fx=0.10, fy=0.0, sz=0.50, sx=0.22, hl=(-0.42, 0.0, 0.48), hr=(0.42, 0.0, 0.48), neck=0.60, tail=(0.30, 0.30), crate=0.0),
 }
 # quad: leg top z, front leg y, back leg y, leg x, chest (y,z), rump (y,z), head (y,z), tail tip (y,z)
@@ -267,6 +268,17 @@ if kind in ("biped", "rear"):
                 rot("thigh." + side, x=-0.2 * k); rot("shin." + side, x=0.35 * k)
             if has("hips"): pb["hips"].location = (0, -0.03 * k + 0.012 * shake, 0)
         key("laugh", 48, laugh)
+    if WHO == "herder":                          # the jui jui herder: up goes the stick, WHACK
+        def act(t):
+            up = S(min(1.0, t / 0.45) * math.pi * 0.5)                   # wind up over his head...
+            down = S(max(0.0, min(1.0, (t - 0.45) / 0.15)) * math.pi * 0.5)  # ...and bring it down hard
+            k = up * (1.0 - down)
+            rot("upperarm.R", x=-2.5 * k - 0.9 * down, z=-0.2)
+            rot("forearm.R", x=-0.7 * k)
+            rot("chest", x=-0.2 * k + 0.3 * down, z=-0.1 * k); rot("head", x=-0.15 * k + 0.15 * down)
+            rot("upperarm.L", x=0.3 * k - 0.3 * down)
+            for side in ("L", "R"):
+                rot("thigh." + side, x=-0.15 * down); rot("shin." + side, x=0.25 * down)
     if WHO == "belton":                          # swinging along behind the stride
         _idle0, _walk0 = idle, walk
         def idle(t):

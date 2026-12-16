@@ -6,7 +6,7 @@ class_name SaveGame
 
 const SAVE := "user://save.json"
 const SETTINGS := "user://settings.cfg"
-const DEFAULTS := {"master": 1.0, "effects": 1.0, "voices": 1.0, "narrator": true, "rumble": true, "fullscreen": false}
+const DEFAULTS := {"master": 1.0, "effects": 1.0, "voices": 1.0, "narrator": true, "rumble": true, "fullscreen": false, "camera": 1}
 
 static var settings := {}
 

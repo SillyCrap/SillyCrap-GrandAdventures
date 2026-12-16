@@ -33,6 +33,8 @@ const LINES := {
 	"bear": ["The bear awoke. He was huge. He was hungry. And he could smell honey on their breath.", "Stiffles", "...hi?"],
 	"bearwin": ["Stuffed to the ears with honey, the great bear curled up and began to snore. The mountain was saved. Mostly by snacks.", "Larry", "Teamwork."],
 	"cat": ["A cat in a chef's hat. Stealing honey. Nobody asked questions, because nobody wanted the answers.", "", "HEY!"],
+	"herder": ["The Jui Jui Herder did not believe in sharing. He believed in sticks.", "", "OW!"],
+	"badjui": ["A bad jui jui. Nobody knows what makes them bad. Everybody knows what happens next.", "", "Uh oh."],
 	"pot1": ["The pot did not survive. The honey, however, was absolutely fine.", "Stiffles", "Worth it."],
 	"patch": ["Our heroes wandered into Alf's patch. Nobody would ever speak of the next twenty minutes.", "Larry", "Why is everything so... green?"],
 	"dolphin": ["High above, a dolphin the size of a church drifted by, sweating gently. This was, apparently, normal.", "Larry", "Is it... raining?"],

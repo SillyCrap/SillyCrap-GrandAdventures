@@ -1,16 +1,26 @@
 extends Area3D
 class_name PowerUp
-## A power-up: a glowing bauble with a picture of what it does, spinning over the snow. Whoever touches it
-## (a player or anyone in town) gets the power; a new one turns up here a while later.
+## A jui jui berry, lying in the snow where the wind dropped it. Most are just berries (a nice snack). Now
+## and then it's a BAD jui jui: a darker, shimmering one, and whoever eats it (a player or anyone in town)
+## gets its power. Once eaten, a while later another one's shaken off a bush (or blown in from somewhere
+## up the mountain) and comes tumbling down on the wind.
 
 const RESPAWN := 25.0
-var kind := "honey"
+const BAD_CHANCE := 0.3             # how often a jui jui's a bad one
+const FALL := 2.6                   # seconds tumbling down on the wind
+var kind := ""                      # "" a plain berry; else the power a bad jui jui gives
 var orb: Node3D
-var icon: Sprite3D
+var berry: Node3D
+var shimmer: CPUParticles3D
+var icon: Sprite3D                  # (kept for the HUD's sake: the power's picture, shown only as it's eaten)
 var t := 0.0
 var base_y := 0.0
+var spot := Vector3.ZERO            # where it comes to rest
 var gone_until := 0.0
 var taken := 0
+var eaten_plain := 0
+var falling := -1.0                 # >= 0: tumbling in, this far through
+var fall_from := Vector3.ZERO
 var main
 
 static var _icons := {}
@@ -19,49 +29,151 @@ static var _icons := {}
 func build(at: Vector3, main_) -> PowerUp:
 	main = main_
 	position = at
+	spot = at
 	base_y = at.y
 	add_to_group("powerup")
 	var col := CollisionShape3D.new(); var s := SphereShape3D.new(); s.radius = 0.6
-	col.shape = s; col.position.y = 0.7
+	col.shape = s; col.position.y = 0.4
 	add_child(col)
 	orb = Node3D.new()
 	add_child(orb)
+	berry = JuiGrove.berry_model(0.42)
+	berry.position.y = 0.05
+	orb.add_child(berry)
+	shimmer = CPUParticles3D.new()                                      # a bad one shimmers, just a little
+	shimmer.amount = 10; shimmer.lifetime = 1.4
+	shimmer.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; shimmer.emission_sphere_radius = 0.25
+	shimmer.gravity = Vector3(0, 0.4, 0); shimmer.initial_velocity_max = 0.2
+	var q := QuadMesh.new(); q.size = Vector2(0.06, 0.06)
+	var qm := StandardMaterial3D.new(); qm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	qm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; qm.albedo_color = Color(0.75, 0.35, 1.0)
+	qm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; q.material = qm
+	shimmer.mesh = q
+	shimmer.position.y = 0.2
+	orb.add_child(shimmer)
 	icon = Sprite3D.new()
-	icon.pixel_size = 0.012
-	icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	icon.shaded = false
-	icon.position.y = 0.7
-	orb.add_child(icon)
+	icon.visible = false
+	add_child(icon)
 	body_entered.connect(_on_body)
 	_pick_kind()
 	return self
 
 
+func bad() -> bool:
+	return kind != ""
+
+
 func _pick_kind() -> void:
-	kind = Powers.KINDS[randi() % Powers.KINDS.size()]
-	icon.texture = icon_texture(kind)
-	icon.modulate = Color(1, 1, 1)
+	kind = Powers.KINDS[randi() % Powers.KINDS.size()] if randf() < BAD_CHANCE else ""
+	_look()
+
+
+## A bad one's darker, a little purple, and shimmers; a plain one's just a berry.
+func _look() -> void:
+	shimmer.emitting = bad()
+	var tint := Color(0.55, 0.35, 0.75) if bad() else Color(1, 1, 1)
+	_tint(berry, tint)
+
+
+func _tint(n: Node, c: Color) -> void:
+	if n is GeometryInstance3D:
+		if n is MeshInstance3D:
+			var mi := n as MeshInstance3D
+			for i in mi.get_surface_override_material_count():
+				var m = mi.get_active_material(i)
+				if m is BaseMaterial3D:
+					var mm: BaseMaterial3D = m.duplicate() if mi.get_surface_override_material(i) == null else m
+					mm.albedo_color = c
+					mi.set_surface_override_material(i, mm)
+	for ch in n.get_children():
+		_tint(ch, c)
 
 
 func _process(dt: float) -> void:
 	t += dt
+	if falling >= 0.0:
+		_tumble(dt)
+		return
 	if not visible:
 		if t > gone_until:
-			_pick_kind()
-			visible = true
-			set_deferred("monitoring", true)
+			blow_in()
 		return
-	orb.position.y = sin(t * 2.4) * 0.15
-	icon.scale = Vector3.ONE * (1.0 + sin(t * 6.0) * 0.06)
+	orb.rotation.y += dt * 0.3
+	berry.position.y = 0.05 + absf(sin(t * 1.3)) * 0.0                # (it just lies there; it's a berry)
+	if bad():
+		berry.scale = berry.scale.lerp(Vector3.ONE * 0.42 * (1.0 + sin(t * 5.0) * 0.04), 0.5)
+
+
+## Shaken off a bush (the one nearest, if there's one about) or blown in from up the mountain, and down it
+## comes, tumbling on the wind, to [where] (or back where it lay before).
+func blow_in(where = null) -> void:
+	_pick_kind()
+	if where != null:
+		spot = where
+	var grove = main.level.jui if main and main.level and "jui" in main.level else null
+	var wind := Vector3(1, 0, 0.3).normalized()
+	fall_from = spot + Vector3(0, 9.0, 0) - wind * 8.0
+	if grove:
+		wind = grove.wind
+		var nb: Array = grove.nearest(spot)
+		if nb[0] != null and nb[1] < 14.0:
+			fall_from = nb[0] + Vector3(0, JuiGrove.HEIGHT * 0.8, 0)
+			grove.gust(nb[0])
+		else:
+			fall_from = spot + Vector3(0, 9.0, 0) - wind * 8.0
+	falling = 0.0
+	visible = true
+	global_position = fall_from
+
+
+func _tumble(dt: float) -> void:
+	falling += dt / FALL
+	var k := minf(falling, 1.0)
+	var arc := fall_from.lerp(spot, k)
+	arc.y += sin(k * PI) * 1.5 * (1.0 - k)                                # lifted on the gust, then drops
+	arc += Vector3(sin(k * 9.0), 0, cos(k * 7.0)) * 0.4 * (1.0 - k)      # fluttering
+	global_position = arc
+	orb.rotation = Vector3(k * 11.0, k * 7.0, 0)
+	if falling >= 1.0:
+		falling = -1.0
+		orb.rotation = Vector3.ZERO
+		_settle()
+		set_deferred("monitoring", true)
+
+
+## Down onto whatever's under it.
+func _settle() -> void:
+	var w := get_world_3d()
+	if w:
+		var q := PhysicsRayQueryParameters3D.create(spot + Vector3.UP * 4.0, spot + Vector3.DOWN * 6.0, 1)
+		var hit := w.direct_space_state.intersect_ray(q)
+		if hit:
+			spot.y = hit.position.y
+	global_position = spot
+	base_y = spot.y
+
+
+## For tests (and a start already lying about): here, now, no tumble.
+func drop_here(at: Vector3, kind_ := "") -> void:
+	spot = at
+	falling = -1.0
+	kind = kind_
+	_look()
+	visible = true
+	global_position = at
+	base_y = at.y
+	set_deferred("monitoring", true)
 
 
 func _on_body(b: Node) -> void:
+	if falling >= 0.0:
+		return
 	if b is Pet or b is Npc:
 		take(b)
 
 
 func take(who: Node3D) -> void:
-	if not visible:
+	if not visible or falling >= 0.0:
 		return
 	if who is Npc and (who.hidden_for_player or who.power != ""):
 		return
@@ -73,7 +185,17 @@ func take(who: Node3D) -> void:
 	gone_until = t + RESPAWN
 	if who is Pet:
 		Sfx.play("pop", global_position, 0.0, 0.8, 0.3)
-	Powers.grant(who, kind, main)
+	if bad():
+		if who is Pet and who.speech:
+			who.speech.say(["Ugh. BAD jui jui...", "That tasted... funny.", "Uh oh. Bad one."][randi() % 3])
+		Powers.grant(who, kind, main)
+		if who is Pet:
+			Narrator.tell(self, "badjui", who)
+	else:
+		eaten_plain += 1
+		Anime.emote(who, "hearts", 1.0)
+		if who is Pet and who.speech and randf() < 0.5:
+			who.speech.say(["Mmm, jui jui!", "*munch* Just a berry.", "Juicy."][randi() % 3])
 
 
 ## The picture on the bauble: a honey drop, a boxing glove, or a big up-arrow, on a coloured disc.

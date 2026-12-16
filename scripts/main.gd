@@ -127,10 +127,17 @@ func _ready() -> void:
 	add_child(net)
 	for at in GOLD_SPOTS:
 		add_child(GoldNugget.new().build(at))
-	for at in POWER_SPOTS:                                          # power-ups lying about
-		var pu := PowerUp.new().build(at, self)
+	var spots: Array = POWER_SPOTS.duplicate()                       # jui jui: where the wind drops them
+	for b in level.jui.bushes:                                      # (and round the bushes, of course)
+		spots.append(b + Vector3(2.2, 0, 1.4))
+	for i in spots.size():
+		var pu := PowerUp.new().build(spots[i], self)
 		add_child(pu)
 		powerups.append(pu)
+		if i % 2 == 1:                                              # half are lying about already; the rest
+			pu.visible = false                                      # come down on the wind, by and by
+			pu.monitoring = false
+			pu.gone_until = randf_range(8.0, 70.0)
 	level.flock.targets.append_array([stiffles, larry])             # a bird to the head, now and then
 	level.summit.reached.connect(_check_summit)
 	Game.honey_changed.connect(func(c, t): honey_label.text = "Honey  %d / %d" % [c, t])

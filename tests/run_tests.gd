@@ -118,6 +118,7 @@ func _run() -> void:
 		"test_honey_thief_cats",
 		"test_anime_reaction_cut_ins",
 		"test_alfs_patch_and_the_honey_blunt",
+		"test_jui_jui_the_herder_and_the_cats",
 		"test_everyone_has_a_job_and_the_land_has_shape",
 		"test_shops_sell_power_ups_for_gold",
 		"test_townsfolk_leave_tracks_in_the_snow",
@@ -142,7 +143,7 @@ const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_carl_on
 	"test_cheeks_sends_the_chicks_and_belton_punches_them", "test_alfs_guitar_stops_everyone_to_listen",
 	"test_big_animals_thud_and_you_feel_it", "test_the_rat_kids_skip_and_the_rats_work", "test_the_ram_s_chime_rings_in_the_wind",
 	"test_playing_carl_moves_the_wandering_carl_aside", "test_ralph_flips_you_off_and_laughs", "test_everyone_picks_who_they_play", "test_walter_tries_to_fly_and_belly_flops", "test_townsfolk_leave_tracks_in_the_snow",
-	"test_the_town_goes_about_its_day", "test_mischief_now_and_then", "test_everyone_has_a_job_and_the_land_has_shape", "test_everyone_works_their_own_shop", "test_pots_smash_and_come_back", "test_the_map_the_cave_and_the_bear", "test_honey_thief_cats", "test_alfs_patch_and_the_honey_blunt", "test_shops_sell_power_ups_for_gold",
+	"test_the_town_goes_about_its_day", "test_mischief_now_and_then", "test_everyone_has_a_job_and_the_land_has_shape", "test_everyone_works_their_own_shop", "test_pots_smash_and_come_back", "test_the_map_the_cave_and_the_bear", "test_honey_thief_cats", "test_alfs_patch_and_the_honey_blunt", "test_jui_jui_the_herder_and_the_cats", "test_shops_sell_power_ups_for_gold",
 	"test_groups_walk_their_paths_and_the_kids_play_tag", "test_townsfolk_grab_power_ups_and_start_fights",
 	"test_the_townsfolk_are_rigged_and_walk_properly", "test_casey_sits_or_staggers_never_straight",
 	"test_casey_flips_his_bottle_and_drinks", "test_gold_nuggets_and_medusa_sells_the_weather",
@@ -1272,6 +1273,59 @@ func test_alfs_patch_and_the_honey_blunt() -> void:
 	check(w.trampled() == 0, "and it all springs back up")
 
 
+func test_jui_jui_the_herder_and_the_cats() -> void:
+	var g = lv.jui
+	check(g != null and g.bushes.size() >= 6, "jui jui bushes about the land")
+	# the wind brings the berries: a plain one's a snack, a bad one's a power
+	var pu = main.powerups[0]
+	pu.visible = false
+	pu.blow_in(Vector3(-7, 0, 1))
+	check(pu.falling >= 0.0 and not pu.monitoring, "a jui jui comes down on the wind")
+	await frames(60 * 3 + 10)
+	check(pu.falling < 0.0 and pu.visible and absf(pu.global_position.y) < 0.6, "and lands in the snow (y %.2f)" % pu.global_position.y)
+	pu.drop_here(Vector3(-7, 0, 1), "")
+	park(l)
+	put(s, Vector3(-7, 0.3, 1)); await frames(15)
+	check(not pu.visible and s.power == "" and pu.eaten_plain == 1, "a plain one's just a berry")
+	pu.drop_here(Vector3(-7, 0, 3), "giant")
+	put(s, Vector3(-7, 0.3, 3)); await frames(15)
+	check(s.power == "giant", "a bad jui jui gives a power")
+	s.power = ""
+	await frames(5)
+	# the herder: wander in among the bushes and he's after you with his stick
+	var h = main.folk.by_name["Jui Jui Herder"]
+	var b: Vector3 = g.bushes[1]
+	var knocked := [false]
+	s.rig.ragdoll_started.connect(func(): knocked[0] = true)
+	h.global_position = b + Vector3(-30.0, 2.0, 0)                        # (far off: he pops out of the bush)
+	put(s, b + Vector3(1.6, 0.6, 1.6))
+	for i in 60 * 10:
+		await physics_frame
+		if knocked[0]:
+			break
+	check(h.whacks > 0, "the herder comes at Stiffles with his stick")
+	check(knocked[0], "WHACK: over Stiffles goes")
+	park(s)
+	# the cats: one nips into a bush for a berry, the other chases it
+	var cats: Array = main.folk.all.filter(func(n): return n.role == "cat")
+	var c0 = cats[0]; var c1 = cats[1]
+	h.global_position = Vector3(40, 5, 40)                                # (the herder's busy elsewhere)
+	h.extra.erase("foe")
+	var near: Array = g.nearest(c0.global_position)
+	c0.global_position = near[0] + Vector3(2.0, 0.3, 0)
+	c1.global_position = near[0] + Vector3(7.0, 0.3, 0)
+	c0.berry_run()
+	var chased := false
+	for i in 60 * 12:
+		await physics_frame
+		if c1.extra.has("chase") or c0.extra.has("chase"):
+			chased = true
+		if chased and (c0.swaps + c1.swaps) > 0:
+			break
+	check(c0.extra.has("berry") or c1.extra.has("berry") or c0.swaps + c1.swaps > 0, "a cat makes off with a jui jui")
+	check(chased, "and the other one chases it")
+
+
 func test_mischief_now_and_then() -> void:
 	var f = main.folk
 	var carl = f.by_name["Carl"]
@@ -1444,7 +1498,7 @@ func test_you_can_see_the_wind() -> void:
 func test_a_power_up_gives_the_anime_cut_in() -> void:
 	check(main.powerups.size() >= 5, "power-ups lie about (%d)" % main.powerups.size())
 	var pu = main.powerups[0]
-	pu.kind = "gloves"
+	pu.drop_here(Vector3(-7, 0, 1), "gloves")                          # a bad jui jui, lying in the snow
 	put(s, pu.global_position + Vector3(0, 0.3, 0))
 	await frames(20)
 	check(s.power == "gloves" and not pu.visible, "Stiffles grabs it")
@@ -1500,9 +1554,7 @@ func test_townsfolk_grab_power_ups_and_start_fights() -> void:
 	var rusty = f.by_name["Rusty"]
 	var cut_ins0: int = main.cut_ins
 	var pu = main.powerups[1]
-	pu.kind = "gloves"
-	pu.global_position = rusty.global_position + Vector3(-2.0, 0, 0)     # (the open side, not behind his crates)
-	pu.base_y = pu.global_position.y
+	pu.drop_here(rusty.global_position + Vector3(-2.0, 0, 0), "gloves")   # (the open side, not behind his crates)
 	f.seek_t = INF                                        # (Rusty's the one who goes for it, nobody else)
 	rusty.extra["seek"] = pu; rusty.extra["seek_until"] = rusty.clock + 8.0
 	for i in 60 * 10:

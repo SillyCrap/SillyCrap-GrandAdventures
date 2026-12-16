@@ -299,6 +299,7 @@ func _think(dt: float) -> Vector3:
 		"ralph": return _ralph()
 		"walter": return _walter()
 		"cat": return _cat()
+		"herder": return _herder()
 		"sweeper": return _sweeper()
 		"medusa": return _medusa()
 		"keeper": return _keeper()
@@ -790,6 +791,251 @@ func _tend_patch() -> Vector3:
 	return Vector3.ZERO
 
 
+# ---------------------------------------------------------------- the Jui Jui Herder
+
+var whacks := 0                     # (tests)
+
+## He potters from bush to bush, puffing his pipe. Anyone who comes in among the jui jui (a player, a
+## cat after a berry) gets chased off with his stick: up it goes, WHACK, over they go.
+func _herder() -> Vector3:
+	var grove = extra.get("grove")
+	if grove == null:
+		return Vector3.ZERO
+	_stick()
+	var foe = _alive(extra.get("foe"))
+	if foe == null or not grove.guarded(foe.global_position) and clock > extra.get("chase_until", 0.0):
+		if foe != null:
+			say(Folk.pick(["And STAY out!", "Hrmph. Thieves.", "Go on! Git!"]))
+			extra.erase("foe")
+		foe = _herder_foe(grove)
+		if foe:
+			extra["foe"] = foe
+			var nb: Array = grove.nearest(foe.global_position)
+			if global_position.distance_to(foe.global_position) > 12.0 and nb[0] != null:
+				var out: Vector3 = foe.global_position - nb[0]; out.y = 0        # he's been hiding IN the bush
+				global_position = nb[0] + (out.normalized() if out.length() > 0.1 else Vector3.RIGHT) * 0.7 + Vector3.UP * 0.4
+				velocity = Vector3.ZERO
+				grove.gust(nb[0])
+				Anime.emote(self, "shock", 1.0)
+			Anime.emote(self, "anger", 1.4)
+			say(Folk.pick(["HEY! Get away from my jui jui!", "OI! Those are MINE!", "Thief! THIEF!"]))
+	if foe:
+		if grove.guarded(foe.global_position):
+			extra["chase_until"] = clock + 2.5                         # (chases you out a little way)
+		var to: Vector3 = foe.global_position - global_position; to.y = 0
+		if to.length() < 1.5:
+			facing = atan2(to.x, to.z)
+			if clock > extra.get("next_whack", 0.0):
+				extra["next_whack"] = clock + 1.6
+				play_act()
+				whacks += 1
+				var dir: Vector3 = to.normalized()
+				get_tree().create_timer(0.42, false).timeout.connect(func(): _whack(foe, dir))
+			state = "idle"
+			return Vector3.ZERO
+		state = "walk"
+		_hop_if_stuck()
+		return to.normalized() * speed * 1.7
+	# no trouble: off round the bushes, a while at each
+	var i: int = extra.get("bush_i", 0)
+	var at: Vector3 = grove.bushes[i % grove.bushes.size()] + Vector3(1.2, 0, 0.8)
+	var to2 := at - global_position; to2.y = 0
+	if to2.length() > 12.0:                                              # in one bush, out of the next
+		grove.gust(grove.bushes[i % grove.bushes.size()])
+		global_position = at + Vector3.UP * 0.4
+		velocity = Vector3.ZERO
+		return Vector3.ZERO
+	if to2.length() > 1.0:
+		state = "walk"
+		_hop_if_stuck()
+		return to2.normalized() * speed * 0.6
+	if not extra.has("tend_until"):
+		extra["tend_until"] = clock + randf_range(8.0, 16.0)
+	state = "idle"
+	if clock > extra["tend_until"]:
+		extra.erase("tend_until")
+		extra["bush_i"] = (i + 1 + randi() % 2) % grove.bushes.size()
+	return Vector3.ZERO
+
+
+## Trying to get somewhere and not getting anywhere (a ledge, a bank): a little hop up and over.
+func _hop_if_stuck() -> void:
+	if clock < extra.get("stuck_check", 0.0):
+		return
+	var was: Vector3 = extra.get("stuck_at", global_position + Vector3(9, 0, 9))
+	extra["stuck_at"] = global_position
+	extra["stuck_check"] = clock + 0.5
+	if global_position.distance_to(was) < 0.25 and is_on_floor():
+		velocity.y = 5.0
+		squash = -0.2
+
+
+## Whoever's in among the bushes: a player, or a cat after the berries.
+func _herder_foe(grove) -> Node3D:
+	var best: Node3D = null; var bd := INF
+	var who: Array = folk.pets() if folk else []
+	if folk:
+		for n in folk.all:
+			if n.role == "cat" and not n.hidden_for_player:
+				who.append(n)
+	for p in who:
+		if not grove.guarded(p.global_position):
+			continue
+		var d: float = p.global_position.distance_to(global_position)
+		if d < bd:
+			bd = d; best = p
+	return best
+
+
+func _whack(foe, dir: Vector3) -> void:
+	if not is_instance_valid(foe) or foe.global_position.distance_to(global_position) > 2.3:
+		return
+	Sfx.play("punch", foe.global_position + Vector3.UP, -2.0, 0.8, 0.2)
+	if foe is Pet:
+		foe.knocked(dir * 1.1)
+		if folk and folk.main:
+			folk.main.react(foe, "OUCH!!", Color(0.9, 0.3, 0.2))
+			if folk.main.narrator:
+				folk.main.narrator.beat("herder", foe)
+	elif foe is Npc:
+		foe.get_hit(dir, 0.9, self)
+
+
+## His stick, in his right hand (it comes up with the arm on a whack).
+func _stick() -> void:
+	if extra.has("stick"):
+		return
+	extra["stick"] = true
+	var skel := _find_skeleton(model)
+	var stick := MeshInstance3D.new(); var cm := CylinderMesh.new()
+	cm.top_radius = 0.018; cm.bottom_radius = 0.025; cm.height = 0.75
+	cm.material = Mats.wood(); stick.mesh = cm
+	if skel and skel.find_bone("forearm.R") >= 0:
+		var ba := BoneAttachment3D.new()
+		ba.bone_name = "forearm.R"
+		skel.add_child(ba)
+		stick.position = Vector3(0, 0.3, 0)                                 # (from the hand on along the arm)
+		ba.add_child(stick)
+	else:
+		stick.position = Vector3(0.3, 0.55, 0.1) * height
+		stick.scale = Vector3.ONE * height
+		model_root.add_child(stick)
+
+
+func _find_skeleton(n: Node) -> Skeleton3D:
+	if n is Skeleton3D:
+		return n
+	for c in n.get_children():
+		var s := _find_skeleton(c)
+		if s:
+			return s
+	return null
+
+
+# ---------------------------------------------------------------- the cats and the jui jui
+
+var swaps := 0                      # (tests: how many times the berry's changed paws)
+
+## A cat sneaks into the nearest jui jui bush for a berry; the other cat sees, and the chase is on.
+func berry_run() -> bool:
+	var grove = folk.main.level.jui if folk and folk.main and folk.main.level else null
+	if grove == null:
+		return false
+	var nb: Array = grove.nearest(global_position)
+	if nb[0] == null or nb[1] > 70.0:
+		return false
+	extra["berry_run"] = "go"
+	extra["bush"] = nb[0]
+	extra["run_until"] = clock + 40.0
+	say(Folk.pick(["Ooh, jui jui...", "*sniff* Berries.", "Just one. Nobody'll miss one."]))
+	return true
+
+
+func _berry_games() -> Vector3:
+	var other: Npc = null
+	for n in folk.all:
+		if n.role == "cat" and n != self and not n.hidden_for_player:
+			other = n
+	if extra.get("berry_run", "") == "go":                               # creeping in for one
+		var to: Vector3 = extra["bush"] - global_position; to.y = 0
+		if clock > extra["run_until"]:
+			_end_berry_games(other)
+			return Vector3.ZERO
+		if to.length() > 1.2:
+			state = "walk"
+			return to.normalized() * speed * 0.8
+		_swap(false)                                                     # (the empty-pawed chef: he's the thief)
+		play_act()
+		_hold_berry(true)
+		say(Folk.pick(["Got one!", "Jui jui! Mine!", "Hee hee!"]))
+		extra["berry_run"] = "run"
+		extra["run_until"] = clock + randf_range(12.0, 18.0)
+		if other and not other.extra.has("berry_run"):
+			other.extra["chase"] = self
+			other.extra["run_until"] = extra["run_until"]
+			other.say(Folk.pick(["HEY! Share!", "Is that a jui jui?!", "Give me THAT!"]))
+		return Vector3.ZERO
+	if clock > extra.get("run_until", 0.0):                              # the chase is over: whoever has it eats it
+		if extra.has("berry"):
+			say(Folk.pick(["*munch munch*", "Mmm. Worth it.", "*smug chewing*"]))
+		_end_berry_games(other)
+		return Vector3.ZERO
+	if extra.has("chase"):                                               # after the one with the berry
+		var them = _alive(extra["chase"])
+		if them == null:
+			_end_berry_games(other)
+			return Vector3.ZERO
+		var to2: Vector3 = them.global_position - global_position; to2.y = 0
+		if to2.length() < 1.0 and clock > extra.get("swap_t", 0.0):      # snatched!
+			them._hold_berry(false)
+			_swap(false)
+			play_act()                                                   # the thief's grab
+			_hold_berry(true)
+			swaps += 1
+			extra.erase("chase"); extra["berry_run"] = "run"
+			them.extra.erase("berry_run"); them.extra["chase"] = self
+			them.extra["swap_t"] = clock + 1.5
+			them.extra["run_until"] = extra["run_until"]
+			say(Folk.pick(["MINE now!", "Ha! Got it!", "Gimme!"]))
+			them.say(Folk.pick(["Hey!", "GIVE IT BACK!", "No fair!"]))
+			return Vector3.ZERO
+		state = "walk"
+		return to2.normalized() * speed * 1.55
+	# running off with it: away from the other one, round in loops
+	var away := Vector3(1, 0, 0)
+	if other:
+		away = global_position - other.global_position; away.y = 0
+		away = away.normalized() if away.length() > 0.1 else Vector3(1, 0, 0)
+	var loop := Vector3(-away.z, 0, away.x) * 0.8
+	var back: Vector3 = extra.get("den", home) - global_position; back.y = 0
+	var steer := away + loop + (back * 0.04 if back.length() > 18.0 else Vector3.ZERO)
+	state = "walk"
+	return steer.normalized() * speed * 1.45
+
+
+func _end_berry_games(other: Npc) -> void:
+	_hold_berry(false)
+	extra.erase("berry_run"); extra.erase("chase"); extra.erase("bush")
+	extra["next_steal"] = clock + randf_range(30.0, 60.0)
+	if other and (other.extra.has("chase") or other.extra.has("berry_run")):
+		other._hold_berry(false)
+		other.extra.erase("berry_run"); other.extra.erase("chase")
+		other.extra["next_steal"] = other.clock + randf_range(30.0, 60.0)
+
+
+## A jui jui held up over the head (or not).
+func _hold_berry(on: bool) -> void:
+	var b = _alive(extra.get("berry"))
+	if on and b == null:
+		b = JuiGrove.berry_model(0.28)
+		b.position = Vector3(0, height * 0.95, height * 0.12)
+		model_root.add_child(b)
+		extra["berry"] = b
+	elif not on and b != null:
+		b.queue_free()
+		extra.erase("berry")
+
+
 # ---------------------------------------------------------------- the honey-thief cats
 
 var alt: Node3D                     # a second body (the cats: one empty-pawed, one hugging a honey jar)
@@ -826,6 +1072,8 @@ func _swap(to_alt: bool) -> void:
 ## Catch them and bonk them (a head-butt, a charge, a scoot, a punch) and they drop it.
 func _cat() -> Vector3:
 	var den: Vector3 = extra.get("den", home)
+	if extra.has("berry_run") or extra.has("chase"):
+		return _berry_games()
 	if extra.get("carrying", false):                               # off home with it, fast
 		var to := den - global_position; to.y = 0
 		if to.length() < 1.0:
@@ -842,6 +1090,9 @@ func _cat() -> Vector3:
 			state = "idle"
 			var back := den - global_position; back.y = 0
 			return back.normalized() * speed * 0.5 if back.length() > 1.5 else Vector3.ZERO
+		extra["outings"] = extra.get("outings", 0) + 1
+		if extra["outings"] % 2 == 0 and berry_run():                 # (every other time: a jui jui instead)
+			return Vector3.ZERO
 		mark = _steal_target()
 		if mark == null:
 			extra["next_steal"] = clock + 10.0

@@ -35,7 +35,7 @@ const CAST := [
 	{"name": "Pip", "role": "ratkid", "model": "ratkid", "height": 0.55, "at": Vector3(4.0, 0, 9.5), "voice": "rat", "pitch": 1.4, "gait": "hop"},
 	{"name": "Squeak", "role": "ratkid", "model": "ratkid", "height": 0.52, "at": Vector3(2.4, 0, 9.5), "voice": "rat", "pitch": 1.5},
 	{"name": "Nib", "role": "ratkid", "model": "ratkid", "height": 0.5, "at": Vector3(5.6, 0, 9.5), "voice": "rat", "pitch": 1.45},
-	{"name": "Ralph", "role": "ralph", "model": "ralph", "height": 0.95, "at": Vector3(0.0, 0.8, -16.5), "voice": "ralph", "pitch": 1.0, "gait": "hop", "roam": 8.0, "speed": 1.5},
+	{"name": "Ralph", "role": "ralph", "model": "ralph", "height": 0.68, "at": Vector3(0.0, 0.8, -16.5), "voice": "ralph", "pitch": 1.0, "gait": "hop", "roam": 8.0, "speed": 1.5},
 	{"name": "Medusa", "role": "medusa", "model": "medusa", "height": 1.6, "at": Vector3(10.6, 2.4, -32), "voice": "medusa", "pitch": 1.0, "roam": 0.8, "speed": 0.5, "turn": 0.0},
 	{"name": "The Bear", "role": "bear", "model": "bear", "height": 3.0, "at": Vector3(4.5, 13.0, -182.0), "voice": "bear", "pitch": 0.8, "state": "sleep", "turn": 0.0},
 	{"name": "Queen Bee", "role": "queenbee", "model": "queenbee", "height": 0.38, "at": Vector3(-2.0, 13.0, -176.0), "voice": "queenbee", "pitch": 1.4, "gait": "hover", "roam": 1.5, "speed": 0.8},
@@ -57,6 +57,7 @@ const LINES := {
 	"penguin": ["*waddle waddle*", "Are we there yet, Walter?", "Follow the leader!", "My feet are cold."],
 	"keeper": ["Step right up!", "Best prices on the mountain!", "No cats! NO CATS."],
 	"walker": ["...so I says to him, I says...", "Lovely day for it.", "Did you hear about Ralph?", "Cheese prices, I tell ya."],
+	"herder": ["My jui jui. MINE.", "*puff puff*", "Don't touch the bushes.", "Bad jui jui, bad...", "Hrrrm. Wind's picking up."],
 	"medusa": ["Three gold and I'll change the sky, darling.", "Don't look me in the eyes, sweetie. Kidding. Mostly.", "Weather's my business. Business is gold.", "*hisssss*"],
 	"bear": ["Zzzz...", "*snoooore*", "Mmmf... honey..."],
 	"queenbee": ["My honey... my poor honey.", "That bear took everything!", "Will someone PLEASE help?", "*sniff*"],
@@ -237,6 +238,12 @@ func _ready() -> void:
 		cat.extra["den"] = cat.home
 		cat.extra["next_steal"] = randf_range(25.0, 45.0)
 		cat.alt_model("cat_honey")
+	# the Jui Jui Herder, who looks after the jui jui bushes (with a stick)
+	var grove = main.level.jui if main and main.level and main.level.jui else null
+	if grove:
+		var h := _add({"name": "Jui Jui Herder", "role": "herder", "model": "jui_herder", "height": 1.15,
+			"at": grove.bushes[0] + Vector3(1.5, 0.2, 0), "voice": "ram", "pitch": 1.35, "speed": 1.5, "roam": 2.0})
+		h.extra["grove"] = grove
 	# Casey's beer bottle, on a rope
 	var booze := Booze.new().build(by_name["Casey"])
 	by_name["Casey"].extra["booze"] = booze
@@ -365,7 +372,7 @@ func _replacements(dt: float) -> void:
 		var best: Npc = null; var bd := 30.0
 		for n in all:
 			if n.hidden_for_player or not n.visible or n.power != "" or n.mischief() or n.extra.has("replace") \
-					or n.role in ["keeper", "medusa", "bear", "queenbee", "chick", "penguin", "walter", "casey", "gomez"]:
+					or n.role in ["keeper", "medusa", "bear", "queenbee", "chick", "penguin", "walter", "casey", "gomez", "herder", "cat"]:
 				continue
 			if absf(n.global_position.y - pot.global_position.y) > 1.5:
 				continue

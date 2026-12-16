@@ -262,6 +262,27 @@ func _settings_page() -> Control:
 		s.value_changed.connect(func(v): SaveGame.set_setting(key, v))
 		row.add_child(s)
 		col.add_child(row)
+	var crow := HBoxContainer.new()                                    # the camera: low, normal or high
+	var cl := Label.new(); cl.text = "Camera"; cl.custom_minimum_size = Vector2(200, 0)
+	cl.add_theme_font_size_override("font_size", 26)
+	crow.add_child(cl)
+	var cs := HSlider.new()
+	cs.min_value = 0; cs.max_value = PetCamera.VIEWS.size() - 1; cs.step = 1
+	cs.tick_count = PetCamera.VIEWS.size(); cs.ticks_on_borders = true
+	cs.custom_minimum_size = Vector2(240, 40)
+	cs.value = int(SaveGame.get_setting("camera"))
+	var cname := Label.new(); cname.add_theme_font_size_override("font_size", 22)
+	cname.text = PetCamera.VIEWS[int(cs.value)][0]
+	cs.value_changed.connect(func(v):
+		var i := int(v)
+		cname.text = PetCamera.VIEWS[i][0]
+		SaveGame.set_setting("camera", i)
+		for pl in main.players:
+			if pl.cam:
+				pl.cam.set_view(i))
+	crow.add_child(cs)
+	crow.add_child(cname)
+	col.add_child(crow)
 	for e in [["Narrator's voice", "narrator"], ["Controller rumble", "rumble"], ["Fullscreen", "fullscreen"]]:
 		var c := CheckButton.new()
 		c.text = e[0]
