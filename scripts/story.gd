@@ -78,6 +78,17 @@ func _piece(at: Vector3) -> Area3D:
 	return a
 
 
+## Back to the start: the map's lost again (the pieces back where they were hidden), the bear asleep.
+func reset() -> void:
+	for p in pieces:
+		if is_instance_valid(p):
+			p.queue_free()
+	pieces.clear()
+	found = 0
+	build()
+	map_changed.emit(0)
+
+
 ## The pieces flutter where they caught: drifting in little loops, flipping over, dipping and lifting.
 func _flutter() -> void:
 	var t := Time.get_ticks_msec() / 1000.0

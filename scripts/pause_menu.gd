@@ -199,6 +199,17 @@ func _main_page() -> Control:
 	_button("Network play", col, func(): _show("net"))
 	_button("Wanted Posters", col, func(): _show("posters"))
 	_button("Settings", col, func(): _show("settings"))
+	var rb := _button("Start over (lose everything!)", col, func(): pass)
+	rb.name = "StartOver"
+	rb.pressed.connect(func():                                       # (press twice: are you sure?)
+		if rb.has_meta("sure"):
+			rb.remove_meta("sure")
+			rb.text = "Start over (lose everything!)"
+			close()
+			main.start_over()
+		else:
+			rb.set_meta("sure", true)
+			rb.text = "Really? The cats will take it ALL. (press again)")
 	var cb := _button("Send my view to my phone / Deck", col, _cast_toggle)
 	cb.name = "CastButton"
 	_button("Save Game", col, _save)

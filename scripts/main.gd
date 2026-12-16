@@ -1134,6 +1134,16 @@ func _invite(ip: String, who: String) -> void:
 		s.play("bell", stiffles.global_position if stiffles else Vector3.ZERO, -6.0, 1.4)
 
 
+## Starting over: the fog comes in and the thief cats take everything (scripts/cat_heist.gd).
+var heist: CatHeist
+func start_over() -> void:
+	if heist and is_instance_valid(heist):
+		return
+	heist = CatHeist.new()
+	add_child(heist)
+	heist.start(self)
+
+
 func _flash(text: String) -> void:
 	banner.text = text
 	var tw := create_tween()

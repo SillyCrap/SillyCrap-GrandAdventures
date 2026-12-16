@@ -122,6 +122,7 @@ func _run() -> void:
 		"test_the_midnight_sun_and_the_very_next_day",
 		"test_townsfolk_have_their_own_fidgets",
 		"test_a_host_on_the_network_pops_up_an_invite",
+		"test_starting_over_the_cats_take_everything",
 		"test_everyone_has_a_job_and_the_land_has_shape",
 		"test_shops_sell_power_ups_for_gold",
 		"test_townsfolk_leave_tracks_in_the_snow",
@@ -2101,3 +2102,29 @@ func test_a_host_on_the_network_pops_up_an_invite() -> void:
 	n.host_found.emit("10.0.0.9", "Larry's game (Android)")
 	await frames(5)
 	check(main.invites == 1 and is_instance_valid(main.invite) and main.invite.visible, "a tap-to-join card pops up")
+
+
+func test_starting_over_the_cats_take_everything() -> void:
+	var g = root.get_node("/root/Game")
+	g.add_gold(5); g.honey = 3
+	var st = main.story
+	put(s, st.pieces[0].global_position + Vector3(0, -0.3, 0)); await frames(15)
+	check(st.found == 1, "(a map piece to lose)")
+	park(s)
+	await frames(5)
+	main.start_over()
+	var h = main.heist
+	var peak := 0.0
+	var robbed := false
+	for i in 60 * 16:
+		await physics_frame
+		if is_instance_valid(h):
+			peak = maxf(peak, main.env.fog_density)
+			robbed = robbed or h.robbed
+		else:
+			break
+	check(peak > 0.05, "a deep fog rolls in (%.3f)" % peak)
+	check(robbed, "the cats get to you")
+	check(g.gold == 0 and g.honey == 0 and st.found == 0 and st.pieces.size() == 3, "and take everything: back to the start")
+	check(not is_instance_valid(h), "then they're gone into the fog")
+	check(main.env.fog_density < 0.01, "and it lifts")
