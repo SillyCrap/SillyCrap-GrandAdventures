@@ -13,6 +13,7 @@ const LEDGE_FALL := [62.0, -24.0, 1, 1.8]     # a thin fall off one ledge, for t
 var tower: Node3D
 var dock: Node3D
 var crane: Node3D
+var ferry: DolphinFerry
 
 
 static func lay_ridge(level) -> void:
@@ -39,6 +40,11 @@ func build(level) -> Terraces:
 	for t in LEDGES:                                                       # a lantern on each ledge
 		_lantern(Vector3(t[0] + 0.8, t[4], (t[1] + t[3]) * 0.5))
 	_peak()
+	var y: float = PEAK[4]                                               # the dolphin ferry, off the dock's end
+	ferry = DolphinFerry.new().build(null,                               # (main hands itself over once it's built)
+		Vector3(58.0, y + 0.15, PEAK[1] - 9.0), Vector3(2.0, MountainLevel.SUMMIT.y + 17.0, -172.0),
+		Vector3(58.0, y, PEAK[1] + 1.5), Vector3(4.0, MountainLevel.SUMMIT.y, -171.0))
+	add_child(ferry)
 	return self
 
 
@@ -57,31 +63,30 @@ func _peak() -> void:
 	var y: float = PEAK[4]
 	var wood := Mats.wood(); var dark := Mats.dark_wood()
 	tower = _watchtower(Vector3(48.0, y, -66.0))
-	# the dock: a timber deck out over the east edge, on posts down into the rock
+	# the dock: a timber deck out over the ravine on the north edge, on long posts down into the rock
 	dock = StaticBody3D.new(); dock.name = "CargoDock"
-	dock.position = Vector3(PEAK[2], y, -58.0)
+	dock.position = Vector3(58.0, y, PEAK[1])
 	add_child(dock)
-	_box(dock, Vector3(5.0, 0.25, 7.0), Vector3(2.5, -0.12, 0), wood, true)
-	for px in [0.6, 4.4]:
-		for pz in [-3.2, 3.2]:
-			_box(dock, Vector3(0.3, 6.0, 0.3), Vector3(px, -3.1, pz), dark, false)
+	_box(dock, Vector3(6.0, 0.25, 6.0), Vector3(0, -0.12, -3.0), wood, true)
+	for px in [-2.7, 2.7]:
+		for pz in [-0.6, -5.4]:
+			_box(dock, Vector3(0.3, 14.0, 0.3), Vector3(px, -7.1, pz), dark, false)
 			_box(dock, Vector3(0.14, 1.0, 0.14), Vector3(px, 0.5, pz), dark, false)
-	for pz in [-3.25, 3.25]:                                              # rails
-		_box(dock, Vector3(5.0, 0.12, 0.12), Vector3(2.5, 0.95, pz), dark, true)
-	_box(dock, Vector3(0.12, 0.12, 6.5), Vector3(4.95, 0.95, 0), dark, true)
+	for px in [-2.95, 2.95]:                                              # rails along the sides (the far end's open:
+		_box(dock, Vector3(0.12, 0.12, 6.0), Vector3(px, 0.95, -3.0), dark, true)   # that's where the ferry waits)
 	# the crane: a post, a long arm out over the drop, a rope, a net of cargo swinging
 	crane = Node3D.new(); crane.name = "Crane"
-	crane.position = Vector3(PEAK[2] + 3.8, y, -60.5)
+	crane.position = Vector3(63.0, y, PEAK[1] + 1.0)
 	add_child(crane)
 	_box(crane, Vector3(0.35, 5.0, 0.35), Vector3(0, 2.5, 0), dark, false)
-	var arm := _box(crane, Vector3(5.5, 0.3, 0.3), Vector3(2.2, 4.9, 0), dark, false)
-	arm.rotation.z = 0.08
+	var arm := _box(crane, Vector3(0.3, 0.3, 5.5), Vector3(0, 4.9, -2.2), dark, false)
+	arm.rotation.x = -0.08
 	var rope := MeshInstance3D.new(); var rm := CylinderMesh.new(); rm.top_radius = 0.03; rm.bottom_radius = 0.03; rm.height = 3.0
 	var rmat := StandardMaterial3D.new(); rmat.albedo_color = Color(0.42, 0.31, 0.19); rm.material = rmat
-	rope.mesh = rm; rope.position = Vector3(4.6, 3.8, 0); crane.add_child(rope)
+	rope.mesh = rm; rope.position = Vector3(0, 3.8, -4.6); crane.add_child(rope)
 	var net := MeshInstance3D.new(); var nm := SphereMesh.new(); nm.radius = 0.6; nm.height = 1.1
 	var nmat := StandardMaterial3D.new(); nmat.albedo_color = Color(0.55, 0.42, 0.25); nm.material = nmat
-	net.mesh = nm; net.position = Vector3(4.6, 2.1, 0); net.name = "Net"; crane.add_child(net)
+	net.mesh = nm; net.position = Vector3(0, 2.1, -4.6); net.name = "Net"; crane.add_child(net)
 	# cargo: crates and barrels about the plateau
 	var rng := RandomNumberGenerator.new(); rng.seed = 12
 	for k in 14:
@@ -144,5 +149,5 @@ func _process(dt: float) -> void:
 		var net := crane.get_node_or_null("Net")
 		if net:
 			var t := Time.get_ticks_msec() / 1000.0
-			net.position.x = 4.6 + sin(t * 0.9) * 0.25
-			net.position.z = sin(t * 1.3) * 0.2
+			net.position.z = -4.6 + sin(t * 0.9) * 0.25
+			net.position.x = sin(t * 1.3) * 0.2

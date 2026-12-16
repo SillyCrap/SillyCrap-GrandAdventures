@@ -33,6 +33,9 @@ static func outline_material() -> ShaderMaterial:
 
 ## Cel shading and an ink outline for every mesh under [n]. The materials are shared (once per model),
 ## so each kind of character is only converted once.
+## Black ink outlines round everything: off, to match the poster (no ink lines, just paint).
+const OUTLINES := false
+
 static func toonify(n: Node, width := 0.008) -> void:
 	if n is MeshInstance3D and (n as MeshInstance3D).mesh:
 		var mi := n as MeshInstance3D
@@ -46,7 +49,7 @@ static func toonify(n: Node, width := 0.008) -> void:
 				b.rim_enabled = true
 				b.rim = 0.35
 				b.rim_tint = 0.6
-				if b.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
+				if OUTLINES and b.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:   # (off: the poster's painted look has none)
 					var o: ShaderMaterial = outline_material().duplicate() if width != 0.008 else outline_material()
 					if width != 0.008:
 						o.set_shader_parameter("width", width)

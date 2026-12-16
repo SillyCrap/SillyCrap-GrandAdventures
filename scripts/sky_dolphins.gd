@@ -49,7 +49,48 @@ func build() -> SkyDolphins:
 		e.shadow = _shadow()
 		add_child(e.shadow)
 		whales.append(e)
+	_far_pods()
 	return self
+
+
+## Far off, all round the mountains: more of them, cruising slow wide loops, a couple in pairs; just for
+## the look of the sky (no rain, no steam, never down low).
+var far: Array = []                  # {node, centre, radius, a, speed, alt, bob}
+func _far_pods() -> void:
+	var pods := [[Vector3(-260, 0, -120), 330.0, 125.0, 1], [Vector3(240, 0, -60), 300.0, 150.0, 2], [Vector3(0, 0, -420), 280.0, 175.0, 1],
+		[Vector3(-120, 0, 260), 340.0, 110.0, 2]]
+	for k in pods.size():
+		var pod: Array = pods[k]
+		for j in pod[3]:
+			var m: String = MODELS[(k + j) % MODELS.size()]
+			if not ResourceLoader.exists(m):
+				continue
+			var w := Node3D.new(); w.name = "FarDolphin%d_%d" % [k, j]
+			add_child(w)
+			var body := (load(m) as PackedScene).instantiate() as Node3D
+			body.scale = Vector3.ONE * SCALE * rng.randf_range(0.6, 0.8)
+			body.rotation.y = PI
+			Anime.toonify(body)
+			w.add_child(body)
+			var ap := _anim_in(body)
+			if ap and ap.has_animation("fly"):
+				ap.get_animation("fly").loop_mode = Animation.LOOP_LINEAR
+				ap.play("fly"); ap.speed_scale = 0.45; ap.seek(rng.randf() * 2.0, true)
+			far.append({"node": w, "centre": pod[0], "radius": pod[1], "a": rng.randf() * TAU + j * 0.05,
+				"speed": (0.012 + rng.randf() * 0.006) * (1.0 if k % 2 == 0 else -1.0), "alt": pod[2] + j * 14.0,
+				"bob": rng.randf() * TAU, "side": j * 22.0})
+
+
+func _far_step(dt: float) -> void:
+	for e in far:
+		e.a += e.speed * dt
+		var w: Node3D = e.node
+		var r: float = e.radius + e.side
+		var p := (e.centre as Vector3) + Vector3(cos(e.a) * r, e.alt + sin(t * 0.25 + e.bob) * 6.0, sin(e.a) * r)
+		var ahead := (e.centre as Vector3) + Vector3(cos(e.a + signf(e.speed) * 0.02) * r, e.alt, sin(e.a + signf(e.speed) * 0.02) * r)
+		w.position = p
+		var d := ahead - p
+		w.rotation = Vector3(cos(t * 0.25 + e.bob) * 0.08, atan2(d.x, d.z), 0.0)
 
 
 func _ready() -> void:
@@ -71,6 +112,7 @@ func swoop(i := 0) -> void:
 
 func _step(dt: float) -> void:
 	t += dt
+	_far_step(dt)
 	var main = _main()
 	for i in whales.size():
 		var e: Dictionary = whales[i]

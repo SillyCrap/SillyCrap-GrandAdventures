@@ -126,6 +126,7 @@ func _run() -> void:
 		"test_the_terraces_climb_and_the_mountain_folk_live_there",
 		"test_a_rope_bridge_over_the_gorge_to_medusas_shrine",
 		"test_up_the_ridge_to_cloud_dock",
+		"test_the_dolphin_ferry_flies_you_to_the_summit",
 		"test_everyone_has_a_job_and_the_land_has_shape",
 		"test_shops_sell_power_ups_for_gold",
 		"test_townsfolk_leave_tracks_in_the_snow",
@@ -1765,7 +1766,7 @@ func test_the_anime_look() -> void:
 				found[1] = true
 		stack.append_array(n.get_children())
 	check(found[0], "Stiffles is cel-shaded")
-	check(found[1], "with an ink outline")
+	check(not found[1], "and no black ink outline (the poster's painted look)")
 	check(main.env.adjustment_enabled and main.env.adjustment_saturation > 1.1, "punchier colour")
 	put(s, Vector3(0, 0.1, 4), NORTH); await frames(10)
 	s.charging = 0.8
@@ -2181,3 +2182,22 @@ func test_up_the_ridge_to_cloud_dock() -> void:
 	for n in ["Dockmaster Wu", "Porter Pak", "Porter Tam", "Lookout Lu"]:
 		var npc = main.folk.by_name.get(n)
 		check(npc != null and npc.global_position.y > pk[4] - 1.0, "%s works up at Cloud Dock" % n)
+
+
+func test_the_dolphin_ferry_flies_you_to_the_summit() -> void:
+	var f = lv.ridge.ferry
+	check(f != null and f.main != null, "a dolphin ferry waits off the end of the cargo dock")
+	park(l)
+	var dock: Vector3 = f.stops[0]
+	put(s, dock + Vector3(0, 0.6, 0)); await frames(10)
+	check(f.flying >= 0.0 and f.rides == 1, "hop on its back and away it goes")
+	var top := 0.0
+	for i in 60 * 13:
+		await physics_frame
+		top = maxf(top, s.global_position.y)
+		if f.flying < 0.0:
+			break
+	check(top > dock.y + 15.0, "up in a big arc over the mountain (%.0f m up)" % top)
+	check(s.global_position.distance_to(f.lands[1]) < 2.5 and not s.frozen, "and sets Stiffles down at the summit")
+	check(f.at_stop == 1, "where it waits to take you back")
+	check(lv.town_ext.dolphins.far.size() >= 5, "and more dolphins cruise the far sky (%d)" % lv.town_ext.dolphins.far.size())

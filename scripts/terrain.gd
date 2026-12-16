@@ -84,7 +84,8 @@ func height_at(x: float, z: float) -> float:
 
 
 ## Gorges: deep cuts between peaks (the rope bridges cross them). [from, to, half-width, floor height]
-const GORGES := [[Vector2(70.5, 23.8), Vector2(57.5, 9.0), 6.0, 3.0]]
+const GORGES := [[Vector2(70.5, 23.8), Vector2(57.5, 9.0), 6.0, 3.0],
+	[Vector2(40.0, -86.0), Vector2(84.0, -86.0), 14.0, -6.0]]   # (the ravine north of Cloud Dock: the dolphin ferry's berth)
 
 func _gorges(x: float, z: float, h: float) -> float:
 	for g in GORGES:

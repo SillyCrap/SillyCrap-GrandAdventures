@@ -126,6 +126,8 @@ func _ready() -> void:
 	story.map_changed.connect(func(n): if map_label: map_label.text = "Map  %d / %d" % [n, Story.PIECES])
 	weather = Weather.new().setup(self)                             # Medusa changes it, for gold
 	add_child(weather)
+	if level.ridge and level.ridge.ferry:
+		level.ridge.ferry.main = self                               # (the dolphin ferry needs to know who's riding)
 	net = NetCoop.new().setup(self)                                 # playing together over the network
 	net.host_found.connect(_invite)
 	add_child(net)
