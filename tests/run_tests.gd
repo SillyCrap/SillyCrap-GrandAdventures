@@ -110,6 +110,8 @@ func _run() -> void:
 		"test_the_great_sky_dolphins",
 		"test_the_town_goes_about_its_day",
 		"test_mischief_now_and_then",
+		"test_trodden_paths_fill_in_only_when_it_snows",
+		"test_everyone_has_a_job_and_the_land_has_shape",
 		"test_shops_sell_power_ups_for_gold",
 		"test_townsfolk_leave_tracks_in_the_snow",
 	]
@@ -133,7 +135,7 @@ const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_carl_on
 	"test_cheeks_sends_the_chicks_and_belton_punches_them", "test_alfs_guitar_stops_everyone_to_listen",
 	"test_big_animals_thud_and_you_feel_it", "test_the_rat_kids_skip_and_the_rats_work", "test_the_ram_s_chime_rings_in_the_wind",
 	"test_playing_carl_moves_the_wandering_carl_aside", "test_ralph_flips_you_off_and_laughs", "test_everyone_picks_who_they_play", "test_walter_tries_to_fly_and_belly_flops", "test_townsfolk_leave_tracks_in_the_snow",
-	"test_the_town_goes_about_its_day", "test_mischief_now_and_then", "test_shops_sell_power_ups_for_gold",
+	"test_the_town_goes_about_its_day", "test_mischief_now_and_then", "test_everyone_has_a_job_and_the_land_has_shape", "test_shops_sell_power_ups_for_gold",
 	"test_groups_walk_their_paths_and_the_kids_play_tag", "test_townsfolk_grab_power_ups_and_start_fights",
 	"test_the_townsfolk_are_rigged_and_walk_properly", "test_casey_sits_or_staggers_never_straight",
 	"test_casey_flips_his_bottle_and_drinks", "test_gold_nuggets_and_medusa_sells_the_weather",
@@ -1051,6 +1053,54 @@ func test_the_town_goes_about_its_day() -> void:
 	check(crowd <= 2, "and not crowding round Stiffles (%d close by)" % crowd)
 
 
+func test_trodden_paths_fill_in_only_when_it_snows() -> void:
+	var g = lv.snow_ground
+	var w = main.weather
+	var at := Vector3(3, 0, 40)
+	for k in 4:
+		g.stamp(at, 0.6, 1.0)
+	var p0: float = g.packed_at(at)
+	check(p0 > 0.9, "a trodden patch (%.2f)" % p0)
+	w.set_kind("clear")
+	await frames(60 * 3)
+	check(g.packed_at(at) > p0 - 0.01, "clear skies: it stays (%.2f)" % g.packed_at(at))
+	w.set_kind("snow")
+	w.start_flurry(60.0)
+	await frames(60 * 10)
+	var p1: float = g.packed_at(at)
+	check(p1 < p0 - 0.04, "fresh snow falling: it fills back in (%.2f)" % p1)
+	check(w.flurries == 1, "a fresh fall, now and then")
+
+
+func test_everyone_has_a_job_and_the_land_has_shape() -> void:
+	var f = main.folk
+	var t = lv.town_ext
+	check(t.drifts.size() >= 8, "snowbanks heaped round town (%d)" % t.drifts.size())
+	check(t.pond != null and t.snowman != null, "a frozen pond, and a snowman going up")
+	var gus = f.by_name["Gus"]
+	check(gus.role == "sweeper", "Gus sweeps")
+	park(l)
+	put(s, Vector3(0, 0.5, 4)); await frames(5)
+	f.mischief_t = INF
+	var start_swept := 0.0
+	var trail: Array = []
+	var sm0: float = t.snowman.progress
+	for i in 20:
+		await frames(60)
+		trail.append(gus.global_position)
+	var swept := 0.0
+	for p in trail:
+		swept = maxf(swept, lv.snow_ground.cleared_at(p))
+	check(swept > 0.5, "the walkway behind his broom is swept (%.2f)" % swept)
+	check(t.snowman.progress > sm0 + 0.1, "the rat kids are building their snowman (%.2f)" % t.snowman.progress)
+	var rusty = f.by_name["Rusty"]
+	check(rusty.extra["spots"][1].z > 30.0, "Rusty hauls crates all the way down the street")
+	# and the snowbanks are solid: Stiffles can climb one
+	var bank: Node3D = t.drifts[0]
+	put(s, bank.global_position + Vector3(0, 1.5, 0)); await frames(40)
+	check(s.global_position.y > 0.25, "Stiffles stands on a snowbank (%.2f m up)" % s.global_position.y)
+
+
 func test_mischief_now_and_then() -> void:
 	var f = main.folk
 	var carl = f.by_name["Carl"]
@@ -1118,7 +1168,8 @@ func test_groups_walk_their_paths_and_the_kids_play_tag() -> void:
 	var w0: Vector3 = walter.global_position
 	put(l, Vector3(-12, 0.6, -4))
 	var kid = f.by_name["Bean"]
-	put(s, kid.global_position + Vector3(3, 0.3, 0))
+	var off: Vector3 = kid.global_position - lv.town_ext.snowman.global_position; off.y = 0   # (not with the snowman in the way)
+	put(s, kid.global_position + off.normalized() * 3.0 + Vector3(0, 0.3, 0))
 	kid.extra["next_play"] = 0.0
 	kid.extra["mischief_until"] = kid.clock + 30.0
 	var walked := 0.0

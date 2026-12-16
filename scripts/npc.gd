@@ -193,13 +193,13 @@ var _last_print := Vector3.INF
 func _tracks() -> void:
 	if gait == "hover" or not is_on_floor() or folk == null or folk.main == null or folk.main.level == null:
 		return
-	var step := maxf(0.3, height * 0.4)
+	var step := clampf(height * 0.3, 0.2, 0.5)
 	if _last_print != Vector3.INF and global_position.distance_to(_last_print) < step:
 		return
 	_last_print = global_position
 	var g = folk.main.level.snow_ground
-	if g:
-		g.stamp(global_position, clampf(0.1 + height * 0.12, 0.12, 0.5), clampf(0.25 + height * 0.1, 0.25, 0.7), 0.25)
+	if g:                                                              # they wade through it, not under it
+		g.stamp(global_position, clampf(height * 0.3, 0.16, 0.6), clampf(0.45 + height * 0.2, 0.5, 0.95), 0.3)
 
 
 func _physics_process(dt: float) -> void:
@@ -222,6 +222,9 @@ func _physics_process(dt: float) -> void:
 		if clock > state_until:
 			state = "idle"                                     # picks themselves up
 			_after_hit()
+	elif listening_to != null and is_instance_valid(listening_to) and (clock > extra.get("listen_until", INF) or mischief()):
+		listening_to = null                                            # had a listen; back to it
+		state = "idle"
 	elif listening_to != null and is_instance_valid(listening_to):
 		state = "listen"
 		var d := listening_to.global_position - global_position
@@ -274,6 +277,7 @@ func _think(dt: float) -> Vector3:
 		"queenbee": return _wander(0.6)
 		"ralph": return _ralph()
 		"walter": return _walter()
+		"sweeper": return _sweeper()
 		"medusa": return _medusa()
 		"keeper": return _keeper()
 		_:
@@ -1022,6 +1026,73 @@ func _rat() -> Vector3:
 	return to.normalized() * speed * (0.75 if extra.get("carrying", false) else 1.0)
 
 
+## Sweeping the walkways: along the path with a broom, swish, swish, the flagstones showing behind.
+func _sweeper() -> Vector3:
+	var broom: Node3D = _alive(extra.get("broom"))
+	if broom == null:
+		broom = Node3D.new()
+		var stick := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.015; cm.bottom_radius = 0.015; cm.height = height * 0.95
+		cm.material = Mats.wood(); stick.mesh = cm; stick.rotation.x = 0.7; broom.add_child(stick)
+		var head := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.28, 0.08, 0.12)
+		var straw := StandardMaterial3D.new(); straw.albedo_color = Color(0.8, 0.65, 0.3); bm.material = straw
+		head.mesh = bm; head.position = Vector3(0, -height * 0.34, height * 0.3); broom.add_child(head)
+		broom.position = Vector3(0.18, height * 0.42, 0.18)
+		model_root.add_child(broom)
+		extra["broom"] = broom
+	broom.rotation.y = sin(clock * 6.0) * 0.6                               # swish, swish
+	var fwd := Vector3(sin(facing), 0, cos(facing))
+	if global_position.distance_to(extra.get("swept_at", Vector3.INF)) > 0.4 and folk and folk.main and folk.main.level:
+		extra["swept_at"] = global_position
+		var g = folk.main.level.snow_ground
+		if g:
+			g.sweep(global_position + fwd * 0.3, 0.55)
+		if randf() < 0.3:
+			var fx := get_tree().get_first_node_in_group("snowfx")
+			if fx:
+				fx.puff(global_position + fwd * 0.4 + Vector3(sin(clock * 6.0) * 0.3, 0, 0), 0.25)
+	if not path.is_empty():
+		return _on_path(0.8)
+	return _wander(0.6)
+
+
+## The rat kids and their snowman: round and round it, patting snow on; once it's done they admire it,
+## and after a while somebody "accidentally" knocks it over and they start again.
+func _snowman() -> Vector3:
+	var sm = folk.main.level.town_ext.snowman if folk and folk.main and folk.main.level and folk.main.level.town_ext else null
+	if sm == null:
+		return _wander(1.0)
+	var slot: float = extra.get("slot", 0.0) + clock * 0.25
+	var centre: Vector3 = sm.global_position
+	var spot: Vector3 = centre + Vector3(cos(slot), 0, sin(slot)) * 1.0
+	var to := spot - global_position; to.y = 0
+	var look: Vector3 = centre - global_position
+	if sm.progress >= 1.0:                                                  # done: admire it, then...
+		state = "idle"
+		facing = atan2(look.x, look.z)
+		if not extra.has("admire_until"):
+			extra["admire_until"] = clock + randf_range(20.0, 35.0)
+			if char_name == "Tiny":
+				say(Folk.pick(["He's PERFECT.", "Best one yet!", "His name is Mister Carrot."]))
+		elif clock > extra["admire_until"]:
+			extra.erase("admire_until")
+			if char_name == "Bean":                                     # ...oops
+				sm.knock_down()
+				say(Folk.pick(["Oops.", "It was like that when I got here.", "Again! Again!"]))
+		return to.normalized() * speed * 0.5 if to.length() > 0.4 else Vector3.ZERO
+	extra.erase("admire_until")
+	if to.length() > 0.35:
+		state = "walk"
+		return to.normalized() * speed * 0.6
+	state = "idle"
+	facing = atan2(look.x, look.z)
+	if clock > extra.get("next_pat", 0.0):
+		extra["next_pat"] = clock + randf_range(0.8, 1.6)
+		play_act()
+		sm.work(0.012)
+		_chatter()
+	return Vector3.ZERO
+
+
 func _set_carry(on: bool) -> void:
 	extra["carrying"] = on
 	var crate: Node3D = _alive(extra.get("crate"))
@@ -1046,6 +1117,10 @@ func _ratkid() -> Vector3:
 			return to * 2.0
 		"play":                                                         # tag! with whoever's about
 			return _play_tag()
+		"snowman":                                                      # building a snowman (tag when naughty)
+			if mischief() or extra.has("mark") or clock < extra.get("flee_until", 0.0):
+				return _play_tag()
+			return _snowman()
 		"turn":                                                         # turning an end of the rope
 			var to2 := home - global_position; to2.y = 0
 			facing = extra.get("face", 0.0)
@@ -1086,6 +1161,7 @@ func _play_tag() -> Vector3:
 		if p and mischief():
 			extra["mark"] = p
 			state_until = clock + 8.0
+			return Vector3.ZERO                                         # (and not off wandering: that resets the clock)
 	return _wander(1.4)
 
 

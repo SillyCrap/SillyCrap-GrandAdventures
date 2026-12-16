@@ -17,6 +17,9 @@ var skyline: MultiMeshInstance3D
 var paths: Array = []               # [points] of each mountain-side path
 var sky: SkyLife                   # far penguin flocks and sky lanterns
 var dolphins: SkyDolphins          # the great sky dolphins
+var drifts: Array = []             # snowbanks you can hop over
+var pond: Node3D                    # the frozen pond by the lookout
+var snowman: Snowman                # the rat kids' snowman
 var perch_gold: Node3D              # the reward at the top of the terrace path
 
 
@@ -27,6 +30,7 @@ func build(level_) -> TownExt:
 	_skyline()
 	_cliff_temples()
 	_mountain_paths()
+	_land()
 	sky = SkyLife.new().build()
 	add_child(sky)
 	dolphins = SkyDolphins.new().build()
@@ -324,3 +328,69 @@ func _mountain_paths() -> void:
 	path([Vector3(-5.5, top + 1.5, c0 - 5.5), Vector3(-8.5, top + 0.3, c0 - 12.0), Vector3(-6.5, top + 0.5, c1 + 6.0)], 1.4, 1.0, false)
 	path([Vector3(5.0, top + 2.0, c1 + 4.0), Vector3(8.0, top + 0.3, c0 - 15.0), Vector3(6.0, top + 1.0, c0 - 11.5)], 1.4, -1.0, false)
 	path([Vector3(-15.0, top + 0.5, -143.0), Vector3(-14.0, top + 0.3, -160.0), Vector3(-14.5, top + 1.0, -169.0)], 1.4, 1.0, false)
+
+
+# ------------------------------------------------------------------ the lie of the land
+
+## Not a flat floor: snowbanks heaped against the walls and lamp posts (low enough to hop, high enough to
+## matter), boulders, a few pines down the street, and a frozen pond by the lookout.
+func _land() -> void:
+	var rng := RandomNumberGenerator.new(); rng.seed = 41
+	var snow: Material = level.snow_mat
+	var banks := [   # [centre, size (x, height, z), turn]
+		[Vector3(-6.6, 0, 22.5), Vector3(1.6, 0.6, 3.2), 0.1], [Vector3(6.7, 0, 27.0), Vector3(1.5, 0.55, 2.8), -0.1],
+		[Vector3(-6.7, 0, 41.5), Vector3(1.4, 0.7, 3.4), 0.0], [Vector3(6.6, 0, 43.0), Vector3(1.5, 0.5, 2.4), 0.2],
+		[Vector3(-6.4, 0, 53.0), Vector3(1.8, 0.65, 2.6), -0.15], [Vector3(10.5, 0, -10.5), Vector3(2.4, 0.8, 1.6), 0.6],
+		[Vector3(-10.8, 0, -8.5), Vector3(1.6, 0.7, 2.4), -0.4], [Vector3(-3.5, 0, 11.6), Vector3(2.6, 0.45, 1.3), 0.0],
+		[Vector3(9.5, 0, 12.0), Vector3(2.0, 0.6, 1.4), 0.3], [Vector3(-11.5, 0, 55.5), Vector3(2.6, 0.9, 2.0), 0.2],
+	]
+	for b in banks:
+		drifts.append(_mound(b[0], b[1], b[2], snow))
+	for at in [Vector3(-12.5, 0, 50.0), Vector3(12.0, 0, 56.5), Vector3(-7.3, 0, 31.0), Vector3(12.5, 0, -6.0)]:
+		var r := rng.randf_range(0.6, 1.1)
+		_mound(at + Vector3(0, -r * 0.25, 0), Vector3(r, r * 0.8, r * 1.2), rng.randf() * TAU, Mats.stone(), true)
+	var pine := StandardMaterial3D.new(); pine.albedo_color = Color(0.13, 0.32, 0.22); pine.roughness = 0.9
+	for at in [Vector3(-11.8, 0, 47.0), Vector3(-12.6, 0, 52.5), Vector3(12.2, 0, 49.5), Vector3(11.6, 0, 53.5), Vector3(12.8, 0, 46.0)]:
+		add_child(PineTree.new().build(at, rng.randf_range(3.2, 5.0), pine, snow))
+	_pond(Vector3(6.0, 0, 50.5), Vector2(2.1, 2.8))
+	snowman = Snowman.new().build(Vector3(-5.0, 0, 50.0))
+	add_child(snowman)
+
+
+## A smooth heap (a squashed half-sphere), with a matching solid shape so you can climb it.
+func _mound(at: Vector3, size: Vector3, turn: float, mat: Material, whole := false) -> Node3D:
+	var b := StaticBody3D.new()
+	b.position = at; b.rotation.y = turn
+	var sm := SphereMesh.new(); sm.radius = 1.0; sm.height = 2.0; sm.radial_segments = 20; sm.rings = 10
+	if not whole:
+		sm.is_hemisphere = true; sm.height = 1.0
+	var mi := MeshInstance3D.new(); mi.mesh = sm; mi.material_override = mat
+	mi.scale = size
+	b.add_child(mi)
+	var pts := PackedVector3Array()
+	for v in sm.get_faces():
+		pts.append(v * size)
+	var cs := CollisionShape3D.new(); var sh := ConvexPolygonShape3D.new(); sh.points = pts
+	cs.shape = sh
+	b.add_child(cs)
+	add_child(b)
+	return b
+
+
+## A frozen pond: clear ice over dark water, the snow packed flat round it and heaped at the rim.
+func _pond(at: Vector3, r: Vector2) -> void:
+	pond = Node3D.new(); pond.name = "Pond"; pond.position = at
+	var water := MeshInstance3D.new(); var wm := CylinderMesh.new(); wm.top_radius = 1.0; wm.bottom_radius = 1.0; wm.height = 0.02
+	var dark := StandardMaterial3D.new(); dark.albedo_color = Color(0.08, 0.16, 0.26)
+	wm.material = dark; water.mesh = wm; water.scale = Vector3(r.x, 1, r.y); water.position.y = 0.01
+	pond.add_child(water)
+	var ice := MeshInstance3D.new(); var im := CylinderMesh.new(); im.top_radius = 1.0; im.bottom_radius = 1.0; im.height = 0.04
+	im.material = Mats.ice(); ice.mesh = im; ice.scale = Vector3(r.x, 1, r.y); ice.position.y = 0.05
+	pond.add_child(ice)
+	add_child(pond)
+	var g = level.snow_ground
+	if g:                                                                       # no snow on the ice
+		for k in 18:
+			var a := TAU * k / 18.0
+			for f in [0.0, 0.35, 0.7]:
+				g.stamp(at + Vector3(cos(a) * r.x * f, 0, sin(a) * r.y * f), maxf(r.x, r.y) * 0.45, 1.0, 0.9)

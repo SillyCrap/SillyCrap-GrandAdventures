@@ -17,6 +17,15 @@ var texture: ImageTexture
 var material: ShaderMaterial
 var dirty := false
 var since_upload := 0.0
+## Fresh snow: while it's falling ([fill] per second, set by the weather), trodden paths slowly fill back in
+## and the heaped edges soften. Only the 16 px tiles anyone has walked on get looked at, a few each frame.
+const TILE := 16
+var fill := 0.0
+var tiles := {}                     # Vector2i -> how much snow had fallen when it was last topped up
+var snowed := 0.0                   # snow fallen so far (fill x time), all told
+var _tile_keys: Array = []
+var _tile_i := 0
+var clock := 0.0
 
 const SHADER := """
 shader_type spatial;
@@ -146,6 +155,30 @@ func stamp(at: Vector3, radius: float, strength := 0.6, heap := 0.35) -> void:
 				px.g = minf(1.0, px.g + heap * k * (1.0 - px.r))
 			image.set_pixel(x, y, px)
 	dirty = true
+	for ty in range(y0 / TILE, y1 / TILE + 1):
+		for tx in range(x0 / TILE, x1 / TILE + 1):
+			var key := Vector2i(tx, ty)
+			if not tiles.has(key):
+				tiles[key] = snowed
+				_tile_keys.append(key)
+
+
+## Fresh snow settling on a tile: packed snow fills back up, heaps soften. Returns true once it's all fresh.
+func _top_up(key: Vector2i, amount: float) -> bool:
+	var x0 := key.x * TILE; var y0 := key.y * TILE
+	var x1 := mini(image.get_width(), x0 + TILE); var y1 := mini(image.get_height(), y0 + TILE)
+	var left := false
+	for y in range(y0, y1):
+		for x in range(x0, x1):
+			var px := image.get_pixel(x, y)
+			if px.r <= 0.0 and px.g <= 0.0:
+				continue
+			px.r = maxf(0.0, px.r - amount)
+			px.g = maxf(0.0, px.g - amount * 0.7)
+			image.set_pixel(x, y, px)
+			left = left or px.r > 0.0 or px.g > 0.0
+	dirty = true
+	return not left
 
 
 ## A walkway the villagers keep clear, through [points] (a line), [width] metres across, ragged at the edges.
@@ -174,6 +207,12 @@ func _clear(at: Vector3, radius: float) -> void:
 			image.set_pixel(x, y, px)
 
 
+## A broom along a walkway: the snow's brushed off the flagstones (a little more swept each pass).
+func sweep(at: Vector3, radius: float) -> void:
+	_clear(at, radius)
+	dirty = true
+
+
 func cleared_at(at: Vector3) -> float:
 	var c := _px(at)
 	if c.x < 0 or c.y < 0 or c.x >= image.get_width() or c.y >= image.get_height():
@@ -190,6 +229,24 @@ func packed_at(at: Vector3) -> float:
 
 
 func _process(dt: float) -> void:
+	clock += dt
+	snowed += fill * dt
+	if fill > 0.0 and not _tile_keys.is_empty():
+		for k in mini(8, _tile_keys.size()):                         # a few tiles a frame, round and round
+			_tile_i = _tile_i % _tile_keys.size()
+			var key: Vector2i = _tile_keys[_tile_i]
+			var amount: float = snowed - tiles[key]
+			if amount < 0.01:                                         # (the map's 8-bit: wait for a whole step)
+				_tile_i += 1
+				continue
+			tiles[key] = snowed
+			if _top_up(key, amount):
+				tiles.erase(key)
+				_tile_keys.remove_at(_tile_i)
+				if _tile_keys.is_empty():
+					break
+			else:
+				_tile_i += 1
 	since_upload += dt
 	if dirty and since_upload > 0.1:                                # up to ten times a second
 		texture.update(image)

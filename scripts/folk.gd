@@ -14,6 +14,9 @@ var tagged := 0
 const PATHS := {
 	"plaza": [Vector3(-9, 0, 8), Vector3(-2, 0, 9.5), Vector3(9, 0, 8), Vector3(9.5, 0, 1), Vector3(9, 0, -5), Vector3(0, 0, -7), Vector3(-9, 0, -5), Vector3(-9.5, 0, 1)],
 	"terrace": [Vector3(-10, 2.4, -29), Vector3(-2, 2.4, -28.5), Vector3(5, 2.4, -30), Vector3(5, 2.4, -38), Vector3(-2, 2.4, -42), Vector3(-10, 2.4, -40)],
+	"sweep": [Vector3(-1.0, 0, 18), Vector3(-1.0, 0, 30), Vector3(-1.0, 0, 44), Vector3(-1.0, 0, 56), Vector3(1.0, 0, 56),
+		Vector3(1.0, 0, 44), Vector3(1.0, 0, 30), Vector3(1.0, 0, 18), Vector3(0, 0, 10), Vector3(-9, 0, 8.5), Vector3(-10, 0, -6),
+		Vector3(0, 0, -8), Vector3(10, 0, -6), Vector3(9, 0, 8.5), Vector3(0, 0, 10)],
 	"lanes": [Vector3(-11, 0, -6), Vector3(-11.2, 0, 9), Vector3(-3, 0, 11), Vector3(3, 0, 11), Vector3(11.2, 0, 9), Vector3(11, 0, -6), Vector3(0, 0, -9)],
 }
 var heard_guitar := 0
@@ -151,13 +154,14 @@ func _ready() -> void:
 		c.extra["row"] = 0.35 * (k % 2)
 	# Rusty's round: crates from the woodpile to the cart
 	var rusty: Npc = by_name["Rusty"]
-	rusty.extra["spots"] = [Vector3(10.5, 0, 7.5), Vector3(10.5, 0, -1.0)]
+	rusty.extra["spots"] = [Vector3(10.5, 0, 7.5), Vector3(5.6, 0, 47.5)]          # (crates down to the street's store)
 	_crates(Vector3(11.3, 0, 7.8))
-	_crates(Vector3(11.3, 0, -1.4))
+	_crates(Vector3(6.4, 0, 47.8))
 	# a second rat, working the other side of the plaza
 	var mo := _add({"name": "Mo", "role": "rat", "model": "rat", "height": 0.9, "at": Vector3(-10.5, 0, -2), "voice": "rat", "pitch": 1.0})
-	mo.extra["spots"] = [Vector3(-10.5, 0, -3.0), Vector3(-10.5, 0, 6.0)]
+	mo.extra["spots"] = [Vector3(-10.5, 0, -3.0), Vector3(-5.6, 0, 36.0)]
 	_crates(Vector3(-11.4, 0, -3.4))
+	_crates(Vector3(-6.4, 0, 36.3))
 	# the rat kids: two turning the rope, one jumping
 	var rope := JumpRope.new().build(by_name["Squeak"].home + Vector3(0, 0.32, 0), by_name["Nib"].home + Vector3(0, 0.32, 0))
 	add_child(rope)
@@ -173,11 +177,11 @@ func _ready() -> void:
 			"at": walter.home - Vector3(0, 0, 0.9 * (k + 1)), "voice": "walter", "pitch": 1.15 + k * 0.1, "gait": "waddle", "speed": 1.0})
 		pg.ahead = last
 		last = pg
-	# two more rats out for a stroll round the lanes, chatting
+	# two rats with brooms, sweeping the walkways: the street, then round the plaza lanes
 	for k in 2:
-		var w := _add({"name": ["Gus", "Fern"][k], "role": "walker", "model": "rat", "height": [0.92, 0.86][k],
-			"at": PATHS["lanes"][k * 3], "voice": "rat", "pitch": [0.9, 1.05][k], "speed": 1.1})
-		w.path = PATHS["lanes"]; w.path_i = k * 3
+		var w := _add({"name": ["Gus", "Fern"][k], "role": "sweeper", "model": "rat", "height": [0.92, 0.86][k],
+			"at": PATHS["sweep"][k * 4], "voice": "rat", "pitch": [0.9, 1.05][k], "speed": 0.9})
+		w.path = PATHS["sweep"]; w.path_i = k * 4
 	# market stalls with their keepers, and the tavern Casey never leaves
 	_stall(Vector3(-11.2, 0, 5.0), PI * 0.5, "HONEY", Color(1.0, 0.72, 0.15))
 	_stall(Vector3(11.2, 0, -4.5), -PI * 0.5, "NOODLES", Color(0.85, 0.2, 0.2))
@@ -189,8 +193,9 @@ func _ready() -> void:
 	# a gang of rat kids who run up and play tag with whoever's about
 	for k in 3:
 		var kid := _add({"name": ["Tiny", "Bean", "Dot"][k], "role": "ratkid", "model": "ratkid", "height": 0.48 + k * 0.03,
-			"at": Vector3(-7.5 + k * 1.5, 0, -6.0), "voice": "rat", "pitch": 1.35 + k * 0.08, "roam": 4.0, "speed": 1.6})
-		kid.extra["job"] = "play"
+			"at": Vector3(-6.5 + k * 1.0, 0, 48.5), "voice": "rat", "pitch": 1.35 + k * 0.08, "roam": 4.0, "speed": 1.6})
+		kid.extra["job"] = "snowman"                                    # (and tag, when they're feeling naughty)
+		kid.extra["slot"] = k * TAU / 3.0
 	# everyone's daily round
 	for nm in ROUTINES:
 		if by_name.has(nm):
@@ -350,7 +355,10 @@ func guitar_started(alf: Npc) -> void:
 	heard_guitar += 1
 	for n in all:
 		if n != alf and not n.role in ["keeper", "medusa"] and n.global_position.distance_to(alf.global_position) < GUITAR_REACH:
+			if n.role != "cheeks" and (randf() < 0.5 or n.mischief()):  # (some stop for a listen; the rest carry on)
+				continue
 			n.listening_to = alf
+			n.extra["listen_until"] = n.clock + randf_range(5.0, 10.0)
 			if n.role == "cheeks":
 				n.victim = null
 	if main and main.has_method("folk_note"):
