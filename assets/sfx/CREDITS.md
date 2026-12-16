@@ -38,3 +38,5 @@ All recordings are CC0 (public domain) from OpenGameArt.org, trimmed, split and 
 - Guitar (Alf's guitar): https://opengameart.org/content/guitar-0
 - Bell dings/chimes (the wind chime): https://opengameart.org/content/bell-dingschimes
 - Liquid Bottle Drink Set (Casey's swigs), qubodup: https://opengameart.org/content/liquid-bottle-drink-set
+- Goat Bah (Stiffles' voice), BlastwaveFx.com, CC BY 3.0: https://soundbible.com/619-Goat-Bah.html
+- Billy Goat Bleat (Stiffles' voice), Mike Koenig, CC BY 3.0: https://soundbible.com/852-Billy-Goat-Bleat.html

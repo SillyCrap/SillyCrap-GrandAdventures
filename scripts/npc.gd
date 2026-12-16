@@ -186,6 +186,20 @@ func say(line: String) -> void:
 	next_line = clock + randf_range(12.0, 26.0)                # (quieter town: they don't chatter non-stop)
 
 
+## Footprints: everyone walking about presses the snow down (and the big ones press harder).
+var _last_print := Vector3.INF
+func _tracks() -> void:
+	if gait == "hover" or not is_on_floor() or folk == null or folk.main == null or folk.main.level == null:
+		return
+	var step := maxf(0.3, height * 0.4)
+	if _last_print != Vector3.INF and global_position.distance_to(_last_print) < step:
+		return
+	_last_print = global_position
+	var g = folk.main.level.snow_ground
+	if g:
+		g.stamp(global_position, clampf(0.1 + height * 0.12, 0.12, 0.5), clampf(0.25 + height * 0.1, 0.25, 0.7), 0.25)
+
+
 func _physics_process(dt: float) -> void:
 	clock += dt
 	if hidden_for_player:
@@ -233,6 +247,7 @@ func _physics_process(dt: float) -> void:
 		velocity.y -= g * dt
 	var was_air := not is_on_floor()
 	move_and_slide()
+	_tracks()
 	if was_air and is_on_floor() and velocity.y <= 0.0:
 		squash = 0.25
 	if global_position.y < home.y - 25.0:                         # fell off the world: back home

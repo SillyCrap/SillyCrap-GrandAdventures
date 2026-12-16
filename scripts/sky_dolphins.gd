@@ -1,0 +1,236 @@
+extends Node3D
+class_name SkyDolphins
+## The great sky dolphins: two of them, blue-whale big (about 28 m nose to flukes), winged, cruising slow
+## loops high over the valley. They run so hot that a trail of steam streams off them. Every few minutes
+## one comes down for a low, slow pass over the town: its shadow sweeps across the snow, the air hums, and
+## anyone underneath gets rained on (they sweat). Not playable; not to be messed with.
+
+const MODELS := ["res://assets/models/sky/dolphin_seraphic.glb", "res://assets/models/sky/dolphin_angelwing.glb"]
+const SCALE := 20.0                 # the models are 1 m tall, ~1.4 m long: this makes them ~28 m long
+const HIGH := 110.0                 # cruising height above the town
+const LOW := 22.0                   # a low pass, this far over the ground
+const SPEED := 6.0                  # m/s: slow and heavy
+
+var whales: Array = []              # {node, anim, steam, rain, shadow, centre, radius, a, dir, alt, pass_t, low}
+var rained_on := 0                  # times someone got sweated on (tests)
+var low_passes := 0
+var t := 0.0
+var rng := RandomNumberGenerator.new()
+
+
+func build() -> SkyDolphins:
+	name = "SkyDolphins"
+	rng.seed = 11
+	for i in MODELS.size():
+		if not ResourceLoader.exists(MODELS[i]):
+			continue
+		var w := Node3D.new()
+		w.name = "Dolphin%d" % (i + 1)
+		add_child(w)
+		var body := (load(MODELS[i]) as PackedScene).instantiate() as Node3D
+		body.scale = Vector3.ONE * SCALE
+		body.rotation.y = PI                                    # (the model faces -Y/+Z; look_at points -Z)
+		body.position.y = -SCALE * 0.4
+		Anime.toonify(body)
+		w.add_child(body)
+		var ap := _anim_in(body)
+		if ap and ap.has_animation("fly"):
+			ap.get_animation("fly").loop_mode = Animation.LOOP_LINEAR
+			ap.play("fly")
+			ap.speed_scale = 0.55
+			ap.seek(i * 1.3, true)
+		var e := {"node": w, "anim": ap, "centre": Vector3(0, 0, 40) + Vector3(rng.randf_range(-40, 40), 0, rng.randf_range(-40, 40)),
+			"radius": Vector2(210.0 + i * 60.0, 150.0 + i * 40.0), "a": rng.randf() * TAU, "dir": 1.0 if i == 0 else -1.0,
+			"alt": HIGH + i * 25.0, "pass_t": rng.randf_range(90.0, 150.0) + i * 70.0, "low": 0.0}
+		e.steam = _steam()
+		add_child(e.steam)
+		e.rain = _rain()
+		add_child(e.rain)
+		e.shadow = _shadow()
+		add_child(e.shadow)
+		whales.append(e)
+	return self
+
+
+func _ready() -> void:
+	_step(0.0)
+
+
+func _process(dt: float) -> void:
+	_step(dt)
+
+
+## Send one down for a low pass over the town now (tests, and the timer).
+func swoop(i := 0) -> void:
+	if i < whales.size():
+		whales[i].low = 0.001
+		whales[i].pass_t = rng.randf_range(150.0, 260.0)
+		low_passes += 1
+
+
+func _step(dt: float) -> void:
+	t += dt
+	var main = _main()
+	for i in whales.size():
+		var e: Dictionary = whales[i]
+		var w: Node3D = e.node
+		e.pass_t -= dt
+		if e.pass_t <= 0.0 and e.low <= 0.0:
+			swoop(i)
+		# on a low pass the loop squeezes in over the town and the height drops; then back up
+		var lowness := 0.0
+		if e.low > 0.0:
+			e.low += dt
+			lowness = clampf(sin(clampf(e.low / 70.0, 0.0, 1.0) * PI) * 1.6, 0.0, 1.0)
+			if e.low > 70.0:
+				e.low = 0.0
+		var r: Vector2 = e.radius.lerp(Vector2(60.0, 45.0), lowness)
+		var mean := (r.x + r.y) * 0.5
+		e.a += e.dir * SPEED / mean * dt
+		var centre: Vector3 = e.centre.lerp(Vector3(0, 0, 10), lowness)
+		var alt: float = lerpf(e.alt, LOW, lowness)
+		var at := centre + Vector3(cos(e.a) * r.x, alt + sin(t * 0.21 + i) * 3.0, sin(e.a) * r.y)
+		var ahead := centre + Vector3(cos(e.a + e.dir * 0.02) * r.x, alt, sin(e.a + e.dir * 0.02) * r.y)
+		var prev := w.global_position if w.is_inside_tree() else at
+		w.position = at
+		var fwd := (ahead - at).normalized()
+		if fwd.length() > 0.5:
+			var b := Basis.looking_at(fwd, Vector3.UP)
+			w.basis = b.rotated(fwd, -e.dir * 0.12) * Basis(Vector3.RIGHT, -0.05 * sin(t * 0.5 + i))   # banking, a slow roll
+		# steam pours off the hot body; sweat rains from the belly when it's low
+		var steam: CPUParticles3D = e.steam
+		steam.global_position = at
+		steam.direction = -fwd + Vector3(0, 0.3, 0)
+		var rain: CPUParticles3D = e.rain
+		rain.global_position = at - Vector3(0, SCALE * 0.3, 0)
+		rain.emitting = lowness > 0.4
+		# its shadow on the ground (a soft dark oval, bigger and fainter the higher it is)
+		var sh: MeshInstance3D = e.shadow
+		var ground := _ground_y(at)
+		sh.global_position = Vector3(at.x, ground + 0.08, at.z)
+		sh.rotation.y = atan2(fwd.x, fwd.z)
+		var height := at.y - ground
+		var k := clampf(1.0 - height / 140.0, 0.0, 1.0)
+		sh.scale = Vector3.ONE * lerpf(1.6, 1.0, k)
+		(sh.material_override as StandardMaterial3D).albedo_color.a = 0.08 + 0.42 * k * k
+		# under it on a low pass: a hum in the bones, and the rain
+		if main and lowness > 0.4:
+			for pl in main.players:
+				var p: Node3D = pl.pet
+				var flat := Vector2(p.global_position.x - at.x, p.global_position.z - at.z).length()
+				if flat < 14.0 and t > float(p.get_meta("rained_until", -1.0)):
+					p.set_meta("rained_until", t + 6.0)
+					rained_on += 1
+					Anime.emote(p, "sweat", 1.6)
+					var s = get_node_or_null("/root/Sfx")
+					if s:
+						s.rumble(0.3)
+		if dt > 0.0 and prev.distance_to(at) > 50.0:
+			steam.restart()
+
+
+func _ground_y(at: Vector3) -> float:
+	if not is_inside_tree():
+		return 0.0
+	var q := PhysicsRayQueryParameters3D.create(Vector3(at.x, 200.0, at.z), Vector3(at.x, -60.0, at.z))
+	q.collision_mask = 1
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return hit.position.y if hit else 0.0
+
+
+func _main():
+	var n := get_parent()
+	while n != null and not n.has_method("feel"):
+		n = n.get_parent()
+	return n
+
+
+func _anim_in(n: Node) -> AnimationPlayer:
+	if n is AnimationPlayer:
+		return n
+	for c in n.get_children():
+		var f := _anim_in(c)
+		if f:
+			return f
+	return null
+
+
+# ------------------------------------------------------------------ the effects
+
+## Big soft puffs of steam streaming off the body and rising.
+func _steam() -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.amount = 140
+	p.lifetime = 7.0
+	p.preprocess = 7.0
+	p.local_coords = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = SCALE * 0.25
+	p.spread = 25
+	p.initial_velocity_min = 1.0; p.initial_velocity_max = 3.0
+	p.gravity = Vector3(0, 0.6, 0)
+	p.damping_min = 0.3; p.damping_max = 0.6
+	p.scale_amount_min = 3.0; p.scale_amount_max = 6.5
+	var sc := Curve.new(); sc.add_point(Vector2(0, 0.4)); sc.add_point(Vector2(1, 1.6))
+	p.scale_amount_curve = sc
+	var q := QuadMesh.new(); q.size = Vector2(1, 1)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.albedo_texture = WindFx.puff_texture()
+	m.vertex_color_use_as_albedo = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	q.material = m
+	p.mesh = q
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(1, 1, 1, 0)); ramp.add_point(0.12, Color(1, 1, 1, 0.16)); ramp.add_point(0.6, Color(1, 1, 1, 0.1)); ramp.set_color(ramp.get_point_count() - 1, Color(1, 1, 1, 0))
+	p.color_ramp = ramp
+	return p
+
+
+## Sweat: drops falling from the belly in a wide patch.
+func _rain() -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.amount = 260
+	p.lifetime = 2.2
+	p.local_coords = false
+	p.emitting = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(SCALE * 0.3, 0.5, SCALE * 0.6)
+	p.direction = Vector3.DOWN
+	p.spread = 3
+	p.initial_velocity_min = 6.0; p.initial_velocity_max = 9.0
+	p.gravity = Vector3(0, -16, 0)
+	p.particle_flag_align_y = true
+	var m := WindFx.wisp_mesh(0.7, 0.05)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(0.75, 0.85, 1.0, 0.55)
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.surface_set_material(0, mat)
+	p.mesh = m
+	return p
+
+
+## A soft dark oval on the ground under it (works on every renderer, unlike a decal).
+func _shadow() -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var q := PlaneMesh.new(); q.size = Vector2(SCALE * 0.9, SCALE * 1.5)
+	mi.mesh = q
+	var n := 64
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for y in n:
+		for x in n:
+			var d := Vector2((x - 31.5) / 31.5, (y - 31.5) / 31.5).length()
+			img.set_pixel(x, y, Color(0, 0, 0.05, clampf(1.0 - d, 0.0, 1.0) ** 1.5))
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_texture = ImageTexture.create_from_image(img)
+	m.albedo_color = Color(1, 1, 1, 0.3)
+	m.vertex_color_use_as_albedo = false
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi

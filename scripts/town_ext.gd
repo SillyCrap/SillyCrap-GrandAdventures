@@ -16,6 +16,7 @@ var pavilions: Array = []
 var skyline: MultiMeshInstance3D
 var paths: Array = []               # [points] of each mountain-side path
 var sky: SkyLife                   # far penguin flocks and sky lanterns
+var dolphins: SkyDolphins          # the great sky dolphins
 var perch_gold: Node3D              # the reward at the top of the terrace path
 
 
@@ -28,6 +29,8 @@ func build(level_) -> TownExt:
 	_mountain_paths()
 	sky = SkyLife.new().build()
 	add_child(sky)
+	dolphins = SkyDolphins.new().build()
+	add_child(dolphins)
 	return self
 
 

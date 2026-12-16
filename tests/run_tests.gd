@@ -107,6 +107,8 @@ func _run() -> void:
 		"test_everyone_picks_who_they_play",
 		"test_the_townsfolk_jump_and_do_their_own_moves",
 		"test_walter_tries_to_fly_and_belly_flops",
+		"test_the_great_sky_dolphins",
+		"test_townsfolk_leave_tracks_in_the_snow",
 	]
 	for t in tests:
 		current = t
@@ -127,7 +129,7 @@ const POWER_TESTS := ["test_a_power_up_gives_the_anime_cut_in", "test_townsfolk_
 const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_carl_only_has_eyes_for_stiffles_and_larry",
 	"test_cheeks_sends_the_chicks_and_belton_punches_them", "test_alfs_guitar_stops_everyone_to_listen",
 	"test_big_animals_thud_and_you_feel_it", "test_the_rat_kids_skip_and_the_rats_work", "test_the_ram_s_chime_rings_in_the_wind",
-	"test_playing_carl_moves_the_wandering_carl_aside", "test_ralph_flips_you_off_and_laughs", "test_everyone_picks_who_they_play", "test_walter_tries_to_fly_and_belly_flops",
+	"test_playing_carl_moves_the_wandering_carl_aside", "test_ralph_flips_you_off_and_laughs", "test_everyone_picks_who_they_play", "test_walter_tries_to_fly_and_belly_flops", "test_townsfolk_leave_tracks_in_the_snow",
 	"test_groups_walk_their_paths_and_the_kids_play_tag", "test_townsfolk_grab_power_ups_and_start_fights",
 	"test_the_townsfolk_are_rigged_and_walk_properly", "test_casey_sits_or_staggers_never_straight",
 	"test_casey_flips_his_bottle_and_drinks", "test_gold_nuggets_and_medusa_sells_the_weather",
@@ -158,6 +160,8 @@ func _fresh(two_player := true) -> void:
 		for n in main.folk.all:
 			n.set_played(true)
 	main.level.town_ext.sky.next_straggle = INF            # (no stray penguins unless a test sends one)
+	for w in main.level.town_ext.dolphins.whales:          # (nor dolphins coming down)
+		w.pass_t = INF
 	if not current in POWER_TESTS:                         # (and the power-ups are put away)
 		for pu in main.powerups:
 			pu.visible = false
@@ -1572,6 +1576,42 @@ func test_penguin_flocks_and_lanterns_fill_the_far_sky() -> void:
 	check(slid, "lands belly first and slides")
 	check(sky.bowled > 0, "and knocks Stiffles over")
 	check(groove != null and lv.snow_ground.packed_at(groove) > 0.1, "ploughing a groove in the snow")
+
+
+func test_the_great_sky_dolphins() -> void:
+	var d = lv.town_ext.dolphins
+	check(d.whales.size() == 2, "two giant dolphins in the sky (%d)" % d.whales.size())
+	var w0: Node3D = d.whales[0].node
+	check(w0.global_position.y > 80.0, "cruising high (%.0f m)" % w0.global_position.y)
+	var a = w0.global_position
+	await frames(60 * 2)
+	var moved: float = w0.global_position.distance_to(a)
+	check(moved > 6.0 and moved < 20.0, "slowly (%.1f m in 2 s)" % moved)
+	check(d.whales[0].steam.emitting, "trailing steam")
+	check(not d.whales[0].rain.emitting, "no rain from way up there")
+	# a low pass, right over Stiffles
+	d.whales[0].low = 34.0
+	await frames(5)
+	var low: Vector3 = w0.global_position
+	check(low.y < 40.0, "comes down low over the town (%.0f m)" % low.y)
+	put(s, Vector3(low.x, low.y - 15.0, low.z)); await frames(2)
+	put(s, Vector3(w0.global_position.x, 0.5, w0.global_position.z))
+	var sh: MeshInstance3D = d.whales[0].shadow
+	await frames(20)
+	check((sh.material_override as StandardMaterial3D).albedo_color.a > 0.3, "casting a big dark shadow")
+	check(d.whales[0].rain.emitting, "sweating: it rains under it")
+	check(d.rained_on > 0, "and Stiffles gets rained on")
+
+
+func test_townsfolk_leave_tracks_in_the_snow() -> void:
+	var f = main.folk
+	var g = lv.snow_ground
+	var rusty = f.by_name["Rusty"]
+	var start: Vector3 = rusty.global_position
+	await frames(60 * 6)
+	var mid: Vector3 = start.lerp(rusty.global_position, 0.5)
+	check(rusty.global_position.distance_to(start) > 1.0, "Rusty's been walking about")
+	check(g.packed_at(rusty.global_position) > 0.05 or g.packed_at(mid) > 0.05, "and his feet have pressed the snow down")
 
 
 func test_the_mountain_path_climbs_to_a_perch() -> void:
