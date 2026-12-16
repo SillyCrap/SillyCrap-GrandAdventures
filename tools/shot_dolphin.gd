@@ -10,8 +10,10 @@ func _run() -> void:
 	d.whales[0].low = 30.0
 	for i in 30: await physics_frame
 	var w: Vector3 = d.whales[0].node.global_position
-	main.stiffles.global_position = Vector3(w.x + 25.0, 0.5, w.z + 25.0)
-	main.players[0].cam.yaw = atan2(25.0, 25.0); main.players[0].cam.pitch = 0.45
+	var p := Vector3(w.x * 0.55, 0.5, w.z * 0.55 + 4.0)                # inside its loop, looking out and up at it
+	main.stiffles.global_position = p
+	var dd := w - p
+	main.players[0].cam.yaw = atan2(-dd.x, -dd.z); main.players[0].cam.pitch = 0.45
 	for i in 90: await physics_frame
 	await process_frame
 	root.get_texture().get_image().save_png("shots/d1_dolphin_low.png")

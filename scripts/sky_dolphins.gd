@@ -32,6 +32,7 @@ func build() -> SkyDolphins:
 		body.rotation.y = PI                                    # (the model faces -Y/+Z; look_at points -Z)
 		body.position.y = -SCALE * 0.4
 		Anime.toonify(body)
+		_clear_of_fog(body)
 		w.add_child(body)
 		var ap := _anim_in(body)
 		if ap and ap.has_animation("fly"):
@@ -99,7 +100,7 @@ func _step(dt: float) -> void:
 			w.basis = b.rotated(fwd, -e.dir * 0.12) * Basis(Vector3.RIGHT, -0.05 * sin(t * 0.5 + i))   # banking, a slow roll
 		# steam pours off the hot body; sweat rains from the belly when it's low
 		var steam: CPUParticles3D = e.steam
-		steam.global_position = at
+		steam.global_position = at - fwd * SCALE * 0.65              # off the tail, so it trails behind (you see the whale)
 		steam.direction = -fwd + Vector3(0, 0.3, 0)
 		var rain: CPUParticles3D = e.rain
 		rain.global_position = at - Vector3(0, SCALE * 0.3, 0)
@@ -127,6 +128,19 @@ func _step(dt: float) -> void:
 						s.rumble(0.3)
 		if dt > 0.0 and prev.distance_to(at) > 50.0:
 			steam.restart()
+
+
+## So far up the haze would wash them out: these stay crisp against the sky.
+func _clear_of_fog(n: Node) -> void:
+	if n is MeshInstance3D and (n as MeshInstance3D).mesh:
+		var mi := n as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var m = mi.get_active_material(i)
+			if m is BaseMaterial3D:
+				(m as BaseMaterial3D).disable_fog = true
+				(m as BaseMaterial3D).rim = 0.15
+	for c in n.get_children():
+		_clear_of_fog(c)
 
 
 func _ground_y(at: Vector3) -> float:
@@ -160,17 +174,17 @@ func _anim_in(n: Node) -> AnimationPlayer:
 ## Big soft puffs of steam streaming off the body and rising.
 func _steam() -> CPUParticles3D:
 	var p := CPUParticles3D.new()
-	p.amount = 140
+	p.amount = 70
 	p.lifetime = 7.0
 	p.preprocess = 7.0
 	p.local_coords = false
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	p.emission_sphere_radius = SCALE * 0.25
+	p.emission_sphere_radius = SCALE * 0.06
 	p.spread = 25
 	p.initial_velocity_min = 1.0; p.initial_velocity_max = 3.0
 	p.gravity = Vector3(0, 0.6, 0)
 	p.damping_min = 0.3; p.damping_max = 0.6
-	p.scale_amount_min = 3.0; p.scale_amount_max = 6.5
+	p.scale_amount_min = 1.2; p.scale_amount_max = 2.6
 	var sc := Curve.new(); sc.add_point(Vector2(0, 0.4)); sc.add_point(Vector2(1, 1.6))
 	p.scale_amount_curve = sc
 	var q := QuadMesh.new(); q.size = Vector2(1, 1)
@@ -184,7 +198,7 @@ func _steam() -> CPUParticles3D:
 	q.material = m
 	p.mesh = q
 	var ramp := Gradient.new()
-	ramp.set_color(0, Color(1, 1, 1, 0)); ramp.add_point(0.12, Color(1, 1, 1, 0.16)); ramp.add_point(0.6, Color(1, 1, 1, 0.1)); ramp.set_color(ramp.get_point_count() - 1, Color(1, 1, 1, 0))
+	ramp.set_color(0, Color(1, 1, 1, 0)); ramp.add_point(0.15, Color(1, 1, 1, 0.07)); ramp.add_point(0.6, Color(1, 1, 1, 0.04)); ramp.set_color(ramp.get_point_count() - 1, Color(1, 1, 1, 0))
 	p.color_ramp = ramp
 	return p
 
