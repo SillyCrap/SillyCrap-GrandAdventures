@@ -935,7 +935,7 @@ func test_everyone_picks_who_they_play() -> void:
 	var names := Characters.ALL.map(func(d): return d.name)
 	check(names.size() >= 10 and names.has("Ralph") and names.has("Granny Ram") and names.has("Walter") and names.has("Casey"),
 		"the townsfolk are playable (%s)" % ", ".join(names))
-	check(names.has("Gomez"), "Gomez the hobo wolf too")
+	check(names.has("Gomez"), "Gomez the hobo dog too")
 	for n in ["Rusty", "Pip", "The Bear", "Medusa", "Queen Bee"]:
 		check(not names.has(n), "but not %s" % n)
 	var p1 = main.player(1); var p2 = main.player(2)
