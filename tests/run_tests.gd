@@ -108,6 +108,7 @@ func _run() -> void:
 		"test_the_townsfolk_jump_and_do_their_own_moves",
 		"test_walter_tries_to_fly_and_belly_flops",
 		"test_the_great_sky_dolphins",
+		"test_cartoon_clouds_drift_with_the_weather",
 		"test_the_town_goes_about_its_day",
 		"test_mischief_now_and_then",
 		"test_trodden_paths_fill_in_only_when_it_snows",
@@ -1737,6 +1738,22 @@ func test_the_great_sky_dolphins() -> void:
 	check((sh.material_override as StandardMaterial3D).albedo_color.a > 0.3, "casting a big dark shadow")
 	check(d.whales[0].rain.emitting, "sweating: it rains under it")
 	check(d.rained_on > 0, "and Stiffles gets rained on")
+
+
+func test_cartoon_clouds_drift_with_the_weather() -> void:
+	var c = lv.town_ext.clouds
+	check(c.clouds.size() >= 10 and c.streaks.size() >= 10, "puffy clouds and high wisps (%d, %d)" % [c.clouds.size(), c.streaks.size()])
+	var p0: Vector3 = c.clouds[0].pos
+	await frames(60 * 3)
+	check(c.clouds[0].pos.distance_to(p0) > 1.0, "drifting on the wind")
+	main.weather.set_kind("blizzard")
+	for i in 20:
+		await frames(60)
+	check(c.gloom > 0.4 and c.low > 0.3, "a blizzard brings them down low and grey (%.2f, %.2f)" % [c.gloom, c.low])
+	main.weather.set_kind("clear")
+	for i in 25:
+		await frames(60)
+	check(c.cover < 0.8 and c.gloom < 0.3, "clear skies: fewer, whiter (%.2f, %.2f)" % [c.cover, c.gloom])
 
 
 func test_townsfolk_leave_tracks_in_the_snow() -> void:

@@ -1032,7 +1032,7 @@ func _sweeper() -> Vector3:
 	if broom == null:
 		broom = Node3D.new()
 		var stick := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.015; cm.bottom_radius = 0.015; cm.height = height * 0.95
-		cm.material = Mats.wood(); stick.mesh = cm; stick.rotation.x = 0.7; broom.add_child(stick)
+		cm.material = Mats.wood(); stick.mesh = cm; stick.rotation.x = -0.7; broom.add_child(stick)
 		var head := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.28, 0.08, 0.12)
 		var straw := StandardMaterial3D.new(); straw.albedo_color = Color(0.8, 0.65, 0.3); bm.material = straw
 		head.mesh = bm; head.position = Vector3(0, -height * 0.34, height * 0.3); broom.add_child(head)

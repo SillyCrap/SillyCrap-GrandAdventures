@@ -17,6 +17,7 @@ var skyline: MultiMeshInstance3D
 var paths: Array = []               # [points] of each mountain-side path
 var sky: SkyLife                   # far penguin flocks and sky lanterns
 var dolphins: SkyDolphins          # the great sky dolphins
+var clouds: SkyClouds              # cartoon clouds and high wisps
 var drifts: Array = []             # snowbanks you can hop over
 var pond: Node3D                    # the frozen pond by the lookout
 var snowman: Snowman                # the rat kids' snowman
@@ -35,6 +36,8 @@ func build(level_) -> TownExt:
 	add_child(sky)
 	dolphins = SkyDolphins.new().build()
 	add_child(dolphins)
+	clouds = SkyClouds.new().build()
+	add_child(clouds)
 	return self
 
 
