@@ -5,7 +5,9 @@ class_name WindFx
 ##    thicker and faster as the wind picks up;
 ##  - billows: soft clouds of snow rolling across the ground in a gust;
 ##  - clumps: little snowballs that tumble along in the gusts, picking up snow and growing as they go,
-##    until they hit something or fall apart in a puff.
+##    until they hit something or fall apart in a puff;
+##  - air lines: the anime touch: long, crisp white streaks slicing through the air at head height,
+##    a few in a breeze and a rush of them in a gust.
 ## (The snow surface itself streams with moving streaks in the ground shader, and roofs smoke snow off
 ## their ridges: see ridge().)
 
@@ -13,6 +15,8 @@ const MAX_CLUMPS := 10
 var target: Node3D
 var spindrift: CPUParticles3D
 var billows: CPUParticles3D
+var air_lines: CPUParticles3D
+var lines := 0.0                   # how many wind lines show, 0..1 (more in a gust)
 var clumps: Array = []              # {node, vel, r, life}
 var rolled := 0                     # clumps that have rolled (tests)
 var t := 0.0
@@ -20,6 +24,7 @@ var next_clump := 1.0
 
 static var _wisp_tex: Texture2D
 static var _puff_tex: Texture2D
+static var _line_tex: Texture2D
 static var _snow_mat: StandardMaterial3D
 
 
@@ -31,6 +36,8 @@ func setup(follow: Node3D) -> WindFx:
 	add_child(spindrift)
 	billows = _billows()
 	add_child(billows)
+	air_lines = _air_lines()
+	add_child(air_lines)
 	return self
 
 
@@ -113,6 +120,44 @@ func _spindrift() -> CPUParticles3D:
 	return p
 
 
+## Anime wind lines: a crisp streak, thin and sharp in the middle, tapering to nothing at both ends.
+static func line_texture() -> Texture2D:
+	if _line_tex == null:
+		var w := 8; var h := 128
+		var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+		for y in h:
+			for x in w:
+				var u := absf(x - 3.5) / 3.5
+				var v := float(y) / (h - 1)
+				var taper := pow(sin(v * PI), 0.6)
+				var edge := clampf((taper - u) * 4.0, 0.0, 1.0)              # hard-edged, like an ink stroke
+				img.set_pixel(x, y, Color(1, 1, 1, edge))
+		_line_tex = ImageTexture.create_from_image(img)
+	return _line_tex
+
+
+func _air_lines() -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.amount = 16
+	p.lifetime = 0.7
+	p.preprocess = 0.7
+	p.local_coords = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(9, 1.8, 9)
+	p.particle_flag_align_y = true
+	p.spread = 3
+	p.gravity = Vector3.ZERO
+	p.scale_amount_min = 0.6; p.scale_amount_max = 1.5
+	var m := wisp_mesh(4.5, 0.06)
+	m.surface_set_material(0, _soft(line_texture(), false))
+	p.mesh = m
+	var ramp := Gradient.new()                         # snap in, slice past, gone
+	ramp.set_color(0, Color(1, 1, 1, 0)); ramp.add_point(0.15, Color(1, 1, 1, 1)); ramp.add_point(0.6, Color(1, 1, 1, 0.9))
+	ramp.set_color(ramp.get_point_count() - 1, Color(1, 1, 1, 0))
+	p.color_ramp = ramp
+	return p
+
+
 func _billows() -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.amount = 36
@@ -160,6 +205,13 @@ func _process(dt: float) -> void:
 	billows.initial_velocity_min = speed * 0.6
 	billows.initial_velocity_max = speed * 1.0
 	(billows.mesh.material as StandardMaterial3D).albedo_color.a = clampf(pow(gust, 1.4) * 0.55, 0.0, 0.55)
+	air_lines.position = Vector3(0, 2.2, 0)
+	air_lines.direction = Vector3(dir.x, 0.02, dir.z)
+	air_lines.initial_velocity_min = speed * 2.2 + 6.0
+	air_lines.initial_velocity_max = speed * 3.0 + 9.0
+	lines = clampf(0.15 + calm * 0.25 + gust * 0.9, 0.0, 1.0)
+	(air_lines.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color.a = lines * 0.85
+	air_lines.speed_scale = 0.7 + gust * 0.6
 	_clumps(dt, feet, w, gust)
 
 

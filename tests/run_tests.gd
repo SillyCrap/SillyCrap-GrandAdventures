@@ -103,6 +103,7 @@ func _run() -> void:
 		"test_player_five_pops_up_in_the_middle_and_can_be_squeezed",
 		"test_the_lower_street_and_the_valley_city",
 		"test_the_mountain_path_climbs_to_a_perch",
+		"test_penguin_flocks_and_lanterns_fill_the_far_sky",
 	]
 	for t in tests:
 		current = t
@@ -153,6 +154,7 @@ func _fresh(two_player := true) -> void:
 	if not current in FOLK_TESTS:                          # (the townsfolk step aside for the physics tests)
 		for n in main.folk.all:
 			n.set_played(true)
+	main.level.town_ext.sky.next_straggle = INF            # (no stray penguins unless a test sends one)
 	if not current in POWER_TESTS:                         # (and the power-ups are put away)
 		for pu in main.powerups:
 			pu.visible = false
@@ -967,6 +969,9 @@ func test_you_can_see_the_wind() -> void:
 	check(fx.spindrift.initial_velocity_max > 8.0, "fast in a gust (%.1f m/s)" % fx.spindrift.initial_velocity_max)
 	check((fx.billows.mesh.material as StandardMaterial3D).albedo_color.a > 0.3, "the gusts roll billows of snow across")
 	check(fx.rolled > 0 or fx.clumps.size() > 0, "clumps of snow go tumbling")
+	var al: Vector3 = fx.air_lines.direction
+	check(Vector2(al.x, al.z).normalized().dot(Vector2(8, 3).normalized()) > 0.95 and fx.lines > 0.9,
+		"a rush of anime wind lines slices past in the gust")
 	var big := 0.0
 	for c in fx.clumps:
 		big = maxf(big, c.r)
@@ -1422,6 +1427,34 @@ func test_the_lower_street_and_the_valley_city() -> void:
 	check(s.global_position.z > 30.0, "Stiffles walks out of the plaza and down the street (z %.0f)" % s.global_position.z)
 	await walk(s, Vector3(0, 0, 1), 60 * 5)
 	check(s.global_position.z < 63.0 and s.global_position.y > -1.0, "and the lookout's railing stops him at the end")
+
+
+func test_penguin_flocks_and_lanterns_fill_the_far_sky() -> void:
+	var sky = lv.town_ext.sky
+	check(sky.penguins.multimesh.instance_count >= 30, "flocks of penguins over the valley (%d)" % sky.penguins.multimesh.instance_count)
+	check(sky.penguins.multimesh.mesh.get_faces().size() / 3 < 60, "low-poly this far off (%d tris)" % (sky.penguins.multimesh.mesh.get_faces().size() / 3))
+	var a: Vector3 = sky.birds[0]
+	var lead1: Vector3 = sky.birds[1]
+	check(a.y > 15.0 and a.distance_to(lead1) < 6.0, "flying high, in formation")
+	var l0: Vector3 = sky.lights[0].pos
+	var rel: int = sky.released
+	await frames(60 * 3)
+	check(sky.birds[0].distance_to(a) > 5.0, "the flock flies on")
+	var l1: Vector3 = sky.lights[0].pos
+	check(l1.y > l0.y + 1.0 or sky.released > rel, "sky lanterns drift up out of the valley city")
+	# one falls out of formation and comes all the way in to smack into a wall by Stiffles
+	var wall := Vector3(3, 2.5, 30)
+	put(s, Vector3(3, 0.3, 33)); await frames(10)
+	var crashes0: int = lv.flock.crashes
+	check(sky.straggle(wall), "a penguin drops out of formation")
+	check(sky.out_k >= 0, "leaving a gap in the V")
+	for i in 60 * 30:
+		await frames(1)
+		if sky.straggles > 0:
+			break
+	check(sky.straggles == 1 and lv.flock.crashes > crashes0, "and pops into the wall in a puff of feathers")
+	check(sky.went_close, "the full-detail penguin once it's close")
+	check(sky.last_thump > 0.5, "with a bass thump and a rumble right by Stiffles (%.2f)" % sky.last_thump)
 
 
 func test_the_mountain_path_climbs_to_a_perch() -> void:
