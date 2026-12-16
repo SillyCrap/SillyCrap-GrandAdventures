@@ -2,7 +2,7 @@ extends Node3D
 class_name SkyLife
 ## Life in the far sky, so the valley never looks frozen:
 ##  - flocks of Walter's penguins flying in V formation on long loops over the valley and the peaks
-##    (low-poly stand-ins this far off: a few dozen triangles, wings flapped in the shader);
+##    (Walter's own little model, one MultiMesh, his flippers flapped in the shader);
 ##  - sky lanterns drifting up out of the valley city, swaying, and fading as they climb.
 ##  - now and then one penguin loses the plot: it drops out of formation, tumbles, and comes flapping
 ##    all the way in to smack into something in town. Far off it's the low-poly stand-in; once it's
@@ -43,7 +43,7 @@ func build() -> SkyLife:
 	for f in FLOCKS:
 		flocks.append({"centre": f[0], "radii": f[1], "h": f[2], "speed": f[3], "n": f[4], "a": rng.randf() * TAU})
 		count += f[4]
-	penguins = _instances(penguin_mesh(), count, _bird_shader())
+	penguins = _instances(penguin_mesh(), count, bird_material())
 	for i in count:
 		penguins.multimesh.set_instance_custom_data(i, Color(rng.randf(), rng.randf_range(0.85, 1.2), 0, 0))
 	add_child(penguins)
@@ -367,9 +367,60 @@ func _release(i: int, y: float) -> void:
 
 # ------------------------------------------------------------------ meshes
 
+## Walter in flight, far off: his own little model (the one the town's flock flies), laid belly-down with his
+## beak forward and scaled to the stand-in's size. UV2.x is how far out to the side a vertex is: the flippers,
+## which the shader flaps. His texture goes on the material (bird_material). Missing: the stand-in below.
+static var _walter: ArrayMesh
+static var _walter_tex: Texture2D
+static func penguin_mesh() -> Mesh:
+	if _walter == null and ResourceLoader.exists("res://assets/models/folk/walter_mini.glb"):
+		var sc := (load("res://assets/models/folk/walter_mini.glb") as PackedScene).instantiate()
+		var found := sc.find_children("*", "MeshInstance3D", true, false)
+		if not found.is_empty():
+			var mi := found[0] as MeshInstance3D
+			var src := mi.mesh
+			var mat := mi.get_active_material(0) as BaseMaterial3D
+			if mat:
+				_walter_tex = mat.albedo_texture
+			var box := src.get_aabb()
+			var k := 1.25 / maxf(box.size.y, 0.001)
+			var pose := Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, deg_to_rad(80.0))   # lie down, beak to -Z
+			var half := box.size.x * 0.5 * k
+			_walter = ArrayMesh.new()
+			for si in src.get_surface_count():
+				var arr := src.surface_get_arrays(si)
+				var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+				var ns = arr[Mesh.ARRAY_NORMAL]
+				var flap := PackedVector2Array(); flap.resize(vs.size())
+				for i in vs.size():
+					var v: Vector3 = pose * ((vs[i] - box.get_center()) * k)
+					vs[i] = v
+					flap[i] = Vector2(clampf((absf(v.x) - half * 0.45) / (half * 0.55), 0.0, 1.0), 0.0)
+					if ns is PackedVector3Array and i < ns.size():
+						ns[i] = pose * ns[i]
+				arr[Mesh.ARRAY_VERTEX] = vs
+				if ns is PackedVector3Array:
+					arr[Mesh.ARRAY_NORMAL] = ns
+				arr[Mesh.ARRAY_TANGENT] = null
+				arr[Mesh.ARRAY_TEX_UV2] = flap
+				_walter.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		sc.free()
+	return _walter if _walter else stand_in_mesh()
+
+
+## The flock's material: Walter's texture when he's there, the stand-in's colours if not.
+static func bird_material() -> ShaderMaterial:
+	var m := _bird_shader()
+	penguin_mesh()
+	if _walter and _walter_tex:
+		m.set_shader_parameter("use_tex", true)
+		m.set_shader_parameter("tex", _walter_tex)
+	return m
+
+
 ## A penguin in flight, in a few dozen triangles: black back, white belly, orange beak and feet,
 ## and two flat flippers (UV.x = 1 at the tips, which the shader flaps).
-static func penguin_mesh() -> ArrayMesh:
+static func stand_in_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var black := Color(0.08, 0.09, 0.12); var white := Color(0.95, 0.96, 1.0); var orange := Color(1.0, 0.55, 0.12)
@@ -420,14 +471,17 @@ static func _bird_shader() -> ShaderMaterial:
 shader_type spatial;
 render_mode cull_disabled, unshaded;
 uniform vec3 haze = vec3(0.72, 0.76, 0.86);
+uniform bool use_tex = false;
+uniform sampler2D tex : source_color, filter_linear_mipmap;
 varying float dist;
 void vertex() {
 	float flap = sin(TIME * 9.0 * INSTANCE_CUSTOM.y + INSTANCE_CUSTOM.x * 6.283);
-	VERTEX.y += flap * UV.x * 0.5;
+	VERTEX.y += flap * (use_tex ? UV2.x : UV.x) * 0.5;
 	dist = length((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
 }
 void fragment() {
-	ALBEDO = mix(COLOR.rgb, haze, smoothstep(80.0, 420.0, dist) * 0.55);
+	vec3 c = use_tex ? texture(tex, UV).rgb : COLOR.rgb;
+	ALBEDO = mix(c, haze, smoothstep(80.0, 420.0, dist) * 0.55);
 }
 """
 	var m := ShaderMaterial.new()
