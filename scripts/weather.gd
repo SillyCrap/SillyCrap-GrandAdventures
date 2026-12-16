@@ -13,6 +13,10 @@ const SET := {
 	"blizzard": [2.2, 2.0, 1.8, 0.014, 0.55, 0.35],
 	"diamond": [0.45, 0.3, 0.25, 0.002, 1.3, 0.55],
 }
+## And by side of the mountain: the town's side is the snowy one; round to the east (the terraces, the
+## shrine, Cloud Dock) it clears to sunshine, and down in Jade Valley it's milder too. The summit stays wild.
+## That's the ordinary weather: whatever Medusa sold you (a blizzard, say) blows full strength anywhere.
+var sunny := 0.0                    # 0 the snowy side .. 1 the sunny side, where the players are (eased)
 var main
 var kind := "snow"
 var changes := 0
@@ -45,9 +49,38 @@ func next() -> String:
 	return kind
 
 
+## How sunny it is at [at]: 0 on the snowy side, up to 1 round on the sunny side.
+static func sunniness(at: Vector3) -> float:
+	if at.z < -120.0:
+		return 0.0                                                   # the summit: wild whatever the side
+	var east := smoothstep(28.0, 58.0, at.x)
+	var valley := (1.0 - smoothstep(-90.0, -40.0, at.x)) * (1.0 - smoothstep(-12.0, -2.0, at.y))
+	return maxf(east, valley * 0.7)
+
+
+## The weather right now: the ordinary snow is pulled toward clear skies by how sunny this side is.
+func now() -> Array:
+	var v: Array = SET[kind]
+	if sunny <= 0.0 or kind != "snow":
+		return v
+	var c: Array = SET["clear"]
+	var out := []
+	for i in v.size():
+		out.append(lerpf(v[i], c[i], sunny * 0.9))
+	return out
+
+
 func _process(dt: float) -> void:
 	_flurries(dt)
+	var was := sunny
+	if main and not main.players.is_empty():
+		var tgt := 0.0
+		for pl in main.players:
+			tgt += sunniness(pl.pet.global_position)
+		sunny = move_toward(sunny, tgt / main.players.size(), dt * 0.12)   # it clears over the walk round
 	if mix >= 1.0:
+		if absf(sunny - was) > 0.00001:
+			apply(1.0)
 		return
 	mix = minf(1.0, mix + dt / 3.0)                              # it rolls in over a few seconds
 	apply(mix)
@@ -66,7 +99,7 @@ func _flurries(dt: float) -> void:
 			mix = 0.0                                                    # ease back to the usual
 	var g = main.level.snow_ground if main and main.level else null
 	if g:
-		g.fill = FLURRY_FILL if flurry > 0.0 else FILL.get(kind, 0.0)
+		g.fill = (FLURRY_FILL if flurry > 0.0 else FILL.get(kind, 0.0)) * (1.0 - sunny)
 
 
 ## A fresh fall of snow starts (tests can call it).
@@ -79,7 +112,7 @@ func start_flurry(secs := 0.0) -> void:
 
 
 func apply(k := 1.0) -> void:
-	var v: Array = SET[kind]
+	var v: Array = now()
 	var wind = get_node_or_null("/root/Wind")
 	if wind:
 		wind.power = lerpf(wind.power, v[0], k)
@@ -92,7 +125,7 @@ func apply(k := 1.0) -> void:
 	if main.sun:
 		if main.day == null:                                          # (the day cycle eases it, when there is one)
 			main.sun.light_energy = lerpf(main.sun.light_energy, v[4], k)
-	var snow_a: float = v[2] + (0.6 if flurry > 0.0 else 0.0)
+	var snow_a: float = v[2] + (0.6 if flurry > 0.0 else 0.0) * (1.0 - sunny)
 	for pl in main.players:
 		var cam = pl.cam
 		for pp in [cam.flakes, cam.haze]:

@@ -35,14 +35,17 @@ flat open world: always climbing, dropping, and crossing.
 
 - The snowy side is blizzards and deep snow; the sunny side is clear with little snow.
 - The weather blends as you go round. The current weather system (and Medusa's sales) work on top of it.
+- **Done:** the town side snows; round to the east (terraces, shrine, Cloud Dock) the ordinary snow clears to
+  warm sunshine and blue sky, and Jade Valley is mild. The summit stays wild. Anything Medusa sells blows
+  full strength anywhere. Still to come with the sunny-side models: greener ground, blossom and bamboo.
 
 ## Places and set pieces
 
 - **Medusa's hut & shrine:** done. Hidden up in the hills above the east side of town. It still needs a
   proper path up to it, and some secret approach.
 - **Stiffles goat-guru statue:** done, on the terrace. More statues could go round the mountain.
-- **The bee cave and the turtle:** the turtle model is downloaded (in the scratchpad). Still to build: a cave
-  with honey falls, a honey lake, rope bridges and glowing mushrooms.
+- **The bee cave and the turtle:** done (Jade Valley, the cave, the honey lake and falls, the turtle and
+  the Queen Bee). Better cave models would come from the asset list.
 - **Bear's cave boxing ring:** a rebuild of today's summit arena.
 - **Drive asset packs** (Snowbound Village Terrain Set, Winter Stone Path Tileset, Snowbound Pagoda Builder
   Set, Seasonal Garden Sprites): kit pieces for building the towns round the mountain.
@@ -52,6 +55,8 @@ flat open world: always climbing, dropping, and crossing.
 - Hints when the player wanders off or stalls ("The honey, Stiffles. The HONEY."), getting more impatient
   each time.
 - Hints for the next goal: the map pieces, the cave, the bee.
+- **Done:** after a while with nothing new (sooner when far off) the narrator points at the nearest map
+  piece or the bear; then a nudge, a sigh, a sulk, and the hint again. Arrival lines for the new areas.
 
 ## Assets in use (from the Drive packs)
 

@@ -95,6 +95,7 @@ func _run() -> void:
 		"test_casey_sits_or_staggers_never_straight",
 		"test_casey_flips_his_bottle_and_drinks",
 		"test_gold_nuggets_and_medusa_sells_the_weather",
+		"test_round_the_mountain_the_snow_clears_to_sunshine",
 		"test_the_anime_look",
 		"test_hitting_townsfolk_gets_a_reaction",
 		"test_touch_controls_on_a_phone",
@@ -1757,6 +1758,24 @@ func test_casey_flips_his_bottle_and_drinks() -> void:
 			break
 	check(high > 1.5, "it flips up in the air (%.1f m)" % high)
 	check(b.drinks > 0, "he catches it in his mouth and drinks")
+
+
+func test_round_the_mountain_the_snow_clears_to_sunshine() -> void:
+	var w = main.weather
+	w.set_kind("snow"); await frames(60 * 4)
+	check(w.sunny < 0.05, "in town it's the snowy side (%.2f)" % w.sunny)
+	var snowy_fog: float = main.env.fog_density
+	for pp in [s, l]:
+		put(pp, Vector3(76.0, 17.8, 30.0))                         # the top terrace, round to the east
+	w.sunny = 0.97; await frames(60 * 2)
+	check(w.sunny > 0.9, "round on the terraces it's the sunny side (%.2f)" % w.sunny)
+	check(main.env.fog_density < snowy_fog * 0.7, "the air clears (fog %.4f, was %.4f)" % [main.env.fog_density, snowy_fog])
+	check(w.now()[2] < 0.2, "and hardly any snow falls")
+	check(w.sunniness(Vector3(-110.0, -15.0, -60.0)) > 0.5, "Jade Valley, down low, is mild too")
+	check(w.sunniness(Vector3(2.0, 40.0, -172.0)) == 0.0, "the summit stays wild")
+	w.set_kind("blizzard"); await frames(60 * 4)
+	check(w.now()[2] == w.SET["blizzard"][2], "but a blizzard Medusa sold you blows full strength, even here")
+	w.set_kind("snow")
 
 
 func test_gold_nuggets_and_medusa_sells_the_weather() -> void:

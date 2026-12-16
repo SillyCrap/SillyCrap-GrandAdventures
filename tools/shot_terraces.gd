@@ -21,6 +21,8 @@ func _run() -> void:
 		var d: Vector3 = v[1] - p
 		cam.yaw = atan2(-d.x, -d.z); cam.pitch = -0.2
 		cam.snap()
+		main.weather.sunny = main.weather.sunniness(p)                 # (no waiting for it to clear)
+		main.weather.apply(1.0)
 		for i in 15: await physics_frame
 		await process_frame
 		root.get_texture().get_image().save_png("shots/%s.png" % v[2])
