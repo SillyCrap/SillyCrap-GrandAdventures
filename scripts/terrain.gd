@@ -182,7 +182,7 @@ func _plant() -> void:
 		var x := rng.randf_range(X0 + 5, X1 - 5)
 		var z := rng.randf_range(Z0 + 5, Z1 - 5)
 		var nf := _nearest(x, z)
-		if nf[0] < 3.5 or PATCH.grow(1.5).has_point(Vector2(x, z)):
+		if nf[0] < 3.5 or PATCH.grow(1.5).has_point(Vector2(x, z)) or MedusaShrine.AREA.has_point(Vector2(x, z)):
 			continue                                                           # (not on the paths and streets, nor in the patch)
 		var y := ground_y(x, z)
 		var up := _slope_up(x, z)

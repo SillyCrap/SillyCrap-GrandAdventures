@@ -249,8 +249,14 @@ func _ready() -> void:
 	by_name["Casey"].extra["booze"] = booze
 	add_child(booze)
 	# Medusa's weather shrine on the terrace (she stays indoors)
-	_shrine(by_name["Medusa"].home)
-	_weather_sign(by_name["Medusa"].home)
+	var med: Npc = by_name["Medusa"]
+	if main and main.level and main.level.shrine:                      # she lives up at her hidden shrine now
+		med.home = main.level.shrine.courtyard
+		med.target = med.home
+		med.position = med.home + Vector3(0, 0.3, 0)
+	else:
+		_shrine(med.home)
+	_weather_sign(med.home)
 	# Gomez's barrel fire
 	_barrel_fire(by_name["Gomez"].home + Vector3(0.9, 0, 0.5))
 	# the bear's cave mouth (closed until the map is found) and the bee queen's hive

@@ -27,6 +27,7 @@ var town_ext: TownExt
 var terrain: Terrain
 var weed: WeedField
 var jui: JuiGrove
+var shrine: MedusaShrine
 var floors: Array = []              # every ground() laid: [x0, z0, x1, z1, top] (the terrain fits round them)
 ## The fallen log's gap: Larry scooting (0.62 m) fits under, nobody standing does.
 const LOG_GAP := 0.8
@@ -122,6 +123,9 @@ func build() -> MountainLevel:
 	add_child(weed)
 	jui = JuiGrove.new().build(terrain)                                 # the jui jui bushes, round town
 	add_child(jui)
+	shrine = MedusaShrine.new().build(terrain)                          # Medusa's hidden shrine, up in the hills
+	add_child(shrine)
+	_guru(Vector3(10.6, TERRACE_TOP, -32.0))                            # Stiffles, meditating, where she used to be
 	for b in [[Vector3(-170, -60, -250), Vector3(-155, 300, 120)], [Vector3(155, -60, -250), Vector3(170, 300, 120)],
 			[Vector3(-170, -60, -250), Vector3(170, 300, -235)], [Vector3(-170, -60, 105), Vector3(170, 300, 120)]]:
 		wall(b[0], b[1])                                            # (the edge of the world, unseen)
@@ -154,6 +158,22 @@ func _materials() -> void:
 
 
 ## Snowy ground: solid rock from deep down up to [a].y, over the rectangle a.xz .. b.xz.
+## A statue of Stiffles the goat guru, meditating, on a little plinth.
+func _guru(at: Vector3) -> void:
+	var b := StaticBody3D.new(); b.name = "GuruStatue"; b.position = at
+	var cs := CollisionShape3D.new(); var cyl := CylinderShape3D.new(); cyl.radius = 0.9; cyl.height = 2.6
+	cs.shape = cyl; cs.position.y = 1.3; b.add_child(cs)
+	var plinth := MeshInstance3D.new(); var pm := CylinderMesh.new(); pm.top_radius = 1.0; pm.bottom_radius = 1.15; pm.height = 0.5
+	pm.material = Mats.stone(); plinth.mesh = pm; plinth.position.y = 0.25; b.add_child(plinth)
+	var path := "res://assets/models/props/stiffles_guru.glb"
+	if ResourceLoader.exists(path):
+		var m: Node3D = (load(path) as PackedScene).instantiate()
+		m.scale = Vector3.ONE * 2.1; m.position.y = 0.5; m.rotation.y = PI     # (facing the town)
+		Anime.toonify(m)
+		b.add_child(m)
+	add_child(b)
+
+
 func ground(a: Vector3, b: Vector3) -> void:
 	var top := a.y
 	floors.append([minf(a.x, b.x), minf(a.z, b.z), maxf(a.x, b.x), maxf(a.z, b.z), top])
