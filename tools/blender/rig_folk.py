@@ -207,6 +207,198 @@ def up(n, dz):
 
 
 S = math.sin; TAU = math.tau
+
+# ---------------------------------------------------------------- personality: their own idle, walk, and a fidget
+# (a little something they do now and then standing about). OV[name] -> fn(t) (walks: fn(t, big)).
+OV = {}
+if WHO == "carl":                                   # vain: chin up, a prance; flicks his hair
+    def _i(t):
+        rot("neck", x=-0.22 + 0.03 * S(t * TAU)); rot("head", x=0.12, z=0.1 * S(t * TAU * 0.5)); rot("tail", z=0.35 * S(t * TAU))
+    def _w(t, big=1.0):
+        a = S(t * TAU)
+        for side, s_ in (("L", 1), ("R", -1)):
+            rot("frontupper." + side, x=0.55 * big * a * s_ - 0.1 * big); rot("backupper." + side, x=-0.35 * big * a * s_)
+            rot("frontlower." + side, x=-0.85 * big * max(0.0, S(t * TAU + (0 if s_ > 0 else math.pi))))   # high-stepping
+            rot("backlower." + side, x=0.4 * big * max(0.0, -S(t * TAU + (0 if s_ > 0 else math.pi))))
+        rot("neck", x=-0.25 + 0.05 * S(t * TAU * 2)); rot("head", x=0.12); rot("hips", y=0.06 * big * a); rot("tail", z=0.5 * a)
+    def _f(t):                                      # the hair flip: dip, then a big toss to the side and back
+        k = S(min(1.0, t * 1.4) * math.pi)
+        rot("neck", x=0.25 * S(min(1.0, t * 4.0) * math.pi) - 0.45 * k, z=0.5 * S(t * TAU) * k)
+        rot("head", z=0.6 * S(t * TAU) * k, x=0.2 * k); rot("tail", z=0.6 * S(t * TAU * 2))
+    OV = {"idle": _i, "walk": _w, "fidget": _f}
+elif WHO == "casey":                                # drunk: sways, lolls; the legs don't quite agree; hiccups
+    def _i(t):
+        rot("root", z=0.07 * S(t * TAU), y=0.05 * S(t * TAU * 0.5))
+        rot("neck", x=0.3 + 0.12 * S(t * TAU * 0.5 + 1.0), z=0.2 * S(t * TAU * 0.5)); rot("head", z=0.25 * S(t * TAU * 0.5 + 2.0))
+        for side, s_ in (("L", 1), ("R", -1)):
+            rot("frontupper." + side, z=0.12 * s_ + 0.05 * S(t * TAU)); rot("backupper." + side, z=0.1 * s_)
+        rot("tail", z=0.2 * S(t * TAU * 0.5))
+    def _w(t, big=1.0):
+        a = S(t * TAU)
+        for side, s_ in (("L", 1), ("R", -1)):
+            rot("frontupper." + side, x=0.45 * big * a * s_, z=0.15 * s_ * S(t * TAU * 0.5)); rot("backupper." + side, x=-0.4 * big * a * s_)
+            rot("frontlower." + side, x=-0.4 * big * max(0.0, S(t * TAU + (0 if s_ > 0 else math.pi))))
+            rot("backlower." + side, x=0.5 * big * max(0.0, -S(t * TAU + (0 if s_ > 0 else math.pi + 0.7))))   # out of step
+        rot("root", z=0.12 * S(t * TAU * 0.5)); rot("neck", x=0.35 + 0.15 * S(t * TAU), z=0.2 * S(t * TAU * 0.5))
+        rot("head", z=0.3 * S(t * TAU * 0.5 + 1.0)); rot("tail", z=0.3 * a)
+    def _f(t):                                      # *hic!*: a jolt that runs through him, then the sway again
+        j = math.exp(-((t - 0.3) * 14.0) ** 2)
+        rot("root", x=-0.18 * j, z=0.07 * S(t * TAU)); rot("neck", x=-0.5 * j + 0.3, z=0.2 * S(t * TAU))
+        rot("head", x=-0.3 * j); rot("tail", x=0.6 * j)
+        if has("root"): pb["root"].location = (0, 0, 0.05 * j)
+    OV = {"idle": _i, "walk": _w, "fidget": _f}
+elif WHO == "alf":                                  # laid back: nodding to a beat only he can hear
+    def _i(t):
+        b = S(t * TAU * 4)                          # (four beats a loop)
+        rot("neck", x=0.12 * max(0.0, b)); rot("head", x=0.18 * max(0.0, b), z=0.12 * S(t * TAU))
+        rot("root", z=0.04 * S(t * TAU * 2)); rot("tail", z=0.3 * S(t * TAU * 4))
+    def _w(t, big=1.0):
+        a = S(t * TAU)
+        for side, s_ in (("L", 1), ("R", -1)):
+            rot("frontupper." + side, x=0.32 * big * a * s_); rot("backupper." + side, x=-0.32 * big * a * s_)
+            rot("frontlower." + side, x=-0.35 * big * max(0.0, S(t * TAU + (0 if s_ > 0 else math.pi))))
+            rot("backlower." + side, x=0.35 * big * max(0.0, -S(t * TAU + (0 if s_ > 0 else math.pi))))
+        rot("neck", x=0.1 * S(t * TAU * 2) + 0.08); rot("head", z=0.15 * S(t * TAU)); rot("root", z=0.06 * a)
+        if has("root"): pb["root"].location = (0, 0, 0.015 * abs(S(t * TAU * 2)))   # a loose bounce
+    def _f(t):                                      # eyes shut, head rolling round with the music
+        rot("neck", x=0.2 * S(t * TAU * 2), z=0.35 * S(t * TAU)); rot("head", z=0.4 * S(t * TAU + 1.0), x=-0.2)
+        rot("root", z=0.08 * S(t * TAU)); rot("tail", z=0.5 * S(t * TAU * 4))
+    OV = {"idle": _i, "walk": _w, "fidget": _f}
+elif WHO == "cheeks":                               # the boss: wings on hips, chest out; a pigeon strut; orders
+    def _akimbo():
+        for side, s_ in (("L", 1), ("R", -1)):
+            rot("upperarm." + side, y=-0.6 * s_, z=0.3 * s_); rot("forearm." + side, x=-0.9)
+    def _i(t):
+        _akimbo(); rot("chest", x=-0.15 + 0.03 * S(t * TAU)); rot("head", x=-0.1, z=0.25 * S(t * TAU * 0.5))
+        rot("tail", z=0.2 * S(t * TAU))
+    def _w(t, big=1.0):
+        a = S(t * TAU)
+        for side, s_ in (("L", 1), ("R", -1)):
+            rot("thigh." + side, x=-0.5 * big * a * s_); rot("shin." + side, x=0.5 * big * max(0.0, -S(t * TAU + (0 if s_ > 0 else math.pi) - 0.6)))
+        _akimbo()
+        rot("chest", x=-0.18); rot("head", x=0.25 * S(t * TAU * 2)); rot("hips", z=0.1 * big * a)    # the head bob
+    def _f(t):                                      # "YOU! Yes, YOU!": a wing jabbed out, head forward
+        k = S(min(1.0, t * 1.5) * math.pi)
+        rot("upperarm.R", x=-1.3 * k, y=0.2); rot("forearm.R", x=-0.1 * k)
+        rot("upperarm.L", y=-0.6, z=0.3); rot("forearm.L", x=-0.9)
+        jab = abs(S(t * TAU * 3)) * k
+        rot("chest", x=0.2 * jab - 0.1); rot("head", x=0.35 * jab)
+    OV = {"idle": _i, "walk": _w, "fidget": _f}
+elif WHO == "gomez":                                # hunched over the barrel, paws out to the warmth
+    def _i(t):
+        rub = S(t * TAU * 3)
+        rot("chest", x=0.3); rot("head", x=-0.15, z=0.1 * S(t * TAU))
+        for side, s_ in (("L", 1), ("R", -1)):
+            rot("upperarm." + side, x=-0.9, y=0.25 * s_); rot("forearm." + side, x=-0.6, y=0.15 * s_ * rub)
+        rot("tail", z=0.15 * S(t * TAU))
+    def _w(t, big=1.0):
+        a = S(t * TAU)
+        for side, s_ in (("L", 1), ("R", -1)):
+            rot("thigh." + side, x=-0.3 * big * a * s_); rot("shin." + side, x=0.35 * big * max(0.0, -S(t * TAU + (0 if s_ > 0 else math.pi) - 0.6)))
+            rot("upperarm." + side, x=0.15 * big * -a * s_ - 0.1, z=0.1 * s_); rot("forearm." + side, x=-0.4)
+        rot("chest", x=0.35); rot("head", x=-0.2, z=0.05 * a); rot("hips", z=0.06 * a)   # the shuffle
+    def _f(t):                                      # a good scratch behind the ear
+        k = S(min(1.0, t * 1.6) * math.pi)
+        sc = S(t * TAU * 8) * k
+        rot("upperarm.R", x=-1.6 * k, y=-0.4 * k, z=0.3 * sc); rot("forearm.R", x=-1.2 * k + 0.25 * sc)
+        rot("head", z=-0.35 * k, x=0.1 * k); rot("chest", x=0.2, z=-0.1 * k); rot("tail", z=0.5 * S(t * TAU * 6) * k)
+    OV = {"idle": _i, "walk": _w, "fidget": _f}
+elif WHO == "ram":                                  # old: bent over, a small tremble, slow small steps; listening
+    def _i(t):
+        rot("chest", x=0.35 + 0.015 * S(t * TAU * 7)); rot("head", x=-0.25, z=0.1 * S(t * TAU * 0.5))
+        for side, s_ in (("L", 1), ("R", -1)):
+            rot("upperarm." + side, x=-0.3, y=0.15 * s_); rot("forearm." + side, x=-0.5)
+    def _w(t, big=1.0):
+        a = S(t * TAU)
+        for side, s_ in (("L", 1), ("R", -1)):
+            rot("thigh." + side, x=-0.22 * big * a * s_); rot("shin." + side, x=0.25 * big * max(0.0, -S(t * TAU + (0 if s_ > 0 else math.pi) - 0.6)))
+            rot("upperarm." + side, x=-0.3, y=0.15 * s_); rot("forearm." + side, x=-0.5)
+        rot("chest", x=0.4); rot("head", x=-0.3, z=0.04 * a); rot("hips", z=0.05 * a)
+    def _f(t):                                      # a hoof cupped to her ear: "...the chimes, dearie."
+        k = S(min(1.0, t * 1.8) * math.pi * 0.5) * (1.0 - max(0.0, t - 0.8) * 5.0)
+        rot("upperarm.L", x=-1.3 * k, y=-0.6 * k); rot("forearm.L", x=-1.5 * k)
+        rot("head", z=0.35 * k, x=-0.2); rot("chest", x=0.3, z=0.1 * k)
+    OV = {"idle": _i, "walk": _w, "fidget": _f}
+elif WHO == "rat":                                  # the worker: a trudge; a stretch of the back, a wipe of the brow
+    def _w(t, big=1.0):
+        a = S(t * TAU)
+        for side, s_ in (("L", 1), ("R", -1)):
+            rot("thigh." + side, x=-0.4 * big * a * s_); rot("shin." + side, x=0.5 * big * max(0.0, -S(t * TAU + (0 if s_ > 0 else math.pi) - 0.6)))
+            rot("upperarm." + side, x=0.25 * big * -a * s_); rot("forearm." + side, x=-0.3)
+        rot("chest", x=0.2); rot("head", x=0.1, z=0.05 * a); rot("hips", z=0.1 * a); rot("tail", z=0.4 * a)
+    def _f(t):
+        if t < 0.5:                                 # hands on the small of his back, leaning back
+            k = S(t * 2.0 * math.pi)
+            for side, s_ in (("L", 1), ("R", -1)):
+                rot("upperarm." + side, x=0.5 * k, y=0.6 * s_ * k); rot("forearm." + side, x=-1.0 * k)
+            rot("chest", x=-0.35 * k); rot("head", x=-0.3 * k)
+        else:                                       # and a wipe of the brow
+            k = S((t - 0.5) * 2.0 * math.pi)
+            rot("upperarm.R", x=-1.5 * k, y=-0.3 * k); rot("forearm.R", x=-1.3 * k, z=0.4 * S(t * TAU * 3) * k)
+            rot("head", x=-0.1 * k)
+    OV = {"walk": _w, "fidget": _f}
+elif WHO == "ratkid":                               # bouncy: can't keep still
+    def _i(t):
+        b = abs(S(t * TAU * 2))
+        if has("hips"): pb["hips"].location = (0, 0.04 * b, 0)
+        for side, s_ in (("L", 1), ("R", -1)):
+            rot("thigh." + side, x=-0.2 * b); rot("shin." + side, x=0.35 * b); rot("upperarm." + side, y=-0.4 * s_ * b)
+        rot("head", z=0.2 * S(t * TAU)); rot("tail", z=0.6 * S(t * TAU * 2))
+    def _w(t, big=1.0):                             # a skip
+        a = S(t * TAU)
+        for side, s_ in (("L", 1), ("R", -1)):
+            rot("thigh." + side, x=-0.65 * big * a * s_); rot("shin." + side, x=0.7 * big * max(0.0, -S(t * TAU + (0 if s_ > 0 else math.pi) - 0.6)))
+            rot("upperarm." + side, x=0.6 * big * -a * s_, y=-0.3 * s_)
+        if has("hips"): pb["hips"].location = (0, 0.06 * big * abs(S(t * TAU)), 0)
+        rot("head", z=0.1 * a); rot("tail", z=0.6 * a)
+    def _f(t):                                      # a spin and a "ta-da"
+        rot("root", z=TAU * min(1.0, t * 1.6))
+        k = S(min(1.0, max(0.0, t * 1.6 - 0.6)) * math.pi)
+        for side, s_ in (("L", 1), ("R", -1)):
+            rot("upperarm." + side, x=-1.2 * k, y=-0.6 * s_ * k)
+    OV = {"idle": _i, "walk": _w, "fidget": _f}
+elif WHO == "belton":                               # the strongman: a double-biceps flex
+    def _f(t):
+        k = S(min(1.0, t * 1.5) * math.pi * 0.5) * (1.0 - max(0.0, t - 0.8) * 5.0)
+        pump = 0.1 * S(t * TAU * 3) * k
+        for side, s_ in (("L", 1), ("R", -1)):
+            rot("upperarm." + side, x=-0.3 * k, y=-1.3 * s_ * k); rot("forearm." + side, x=-1.6 * k - pump)
+        rot("chest", x=-0.15 * k); rot("head", x=-0.15 * k, z=0.2 * S(t * TAU))
+        rot("jiggle", x=0.3 * S(t * TAU * 4))
+    OV = {"fidget": _f}
+elif WHO in ("cat_frantic", "cat_honey"):          # a lick of the paw, a wipe over the ear
+    def _f(t):
+        k = S(min(1.0, t * 1.5) * math.pi * 0.5) * (1.0 - max(0.0, t - 0.8) * 5.0)
+        lick = S(t * TAU * 6) * k
+        rot("upperarm.R", x=-1.2 * k, y=-0.2 * k); rot("forearm.R", x=-1.4 * k + 0.2 * lick)
+        rot("head", x=0.3 * k + 0.1 * lick, z=-0.2 * k); rot("tail", z=0.6 * S(t * TAU * 2))
+    OV = {"fidget": _f}
+elif WHO == "bear":                                 # a slow, satisfying belly scratch
+    def _f(t):
+        k = S(min(1.0, t * 1.5) * math.pi * 0.5) * (1.0 - max(0.0, t - 0.8) * 5.0)
+        sc = S(t * TAU * 5) * k
+        rot("upperarm.R", x=-0.4 * k, y=0.3 * k); rot("forearm.R", x=-1.0 * k + 0.3 * sc)
+        rot("chest", x=-0.2 * k); rot("head", x=-0.3 * k, z=0.15 * S(t * TAU))
+    OV = {"fidget": _f}
+elif WHO == "herder":                               # a puff on his pipe
+    def _f(t):
+        k = S(min(1.0, t * 1.5) * math.pi * 0.5) * (1.0 - max(0.0, t - 0.8) * 5.0)
+        rot("upperarm.L", x=-1.0 * k, y=-0.3 * k); rot("forearm.L", x=-1.4 * k)
+        rot("head", x=-0.15 * k); rot("chest", x=-0.1 * k + 0.05 * S(t * TAU * 2))
+    OV = {"fidget": _f}
+elif WHO == "medusa":                               # a toss of the snakes, a hiss
+    def _f(t):
+        k = S(t * math.pi)
+        rot("head", z=0.5 * S(t * TAU * 1.5) * k, x=0.3 * k); rot("chest", y=0.2 * S(t * TAU) * k)
+        rot("upperarm.R", x=-0.9 * k); rot("forearm.R", x=-0.6 * k); rot("tail", y=0.6 * S(t * TAU * 2))
+    OV = {"fidget": _f}
+elif WHO == "walter":                               # smoothing down his feathers with a flipper
+    def _f(t):
+        k = S(min(1.0, t * 1.5) * math.pi * 0.5) * (1.0 - max(0.0, t - 0.8) * 5.0)
+        sw = S(t * TAU * 3) * k
+        rot("upperarm.L", x=-0.4 * k, z=-0.6 * k + 0.25 * sw); rot("head", x=0.35 * k, z=0.25 * k)
+        rot("chest", z=0.1 * k)
+    OV = {"fidget": _f}
 if kind in ("biped", "rear"):
     def idle(t):
         rot("chest", x=0.04 * S(t * TAU)); rot("head", z=0.18 * S(t * TAU * 0.5), x=0.05 * S(t * TAU))
@@ -285,7 +477,8 @@ if kind in ("biped", "rear"):
             _idle0(t); rot("jiggle", x=0.12 * S(t * TAU * 2 + 0.6), z=0.08 * S(t * TAU + 1.2))
         def walk(t, big=1.0):
             _walk0(t, big); rot("jiggle", x=0.35 * big * S(t * TAU * 2 - 1.1), z=0.3 * big * S(t * TAU - 1.4))
-    key("idle", 48, idle); key("walk", 24, walk); key("run", 16, lambda t: walk(t, 1.5)); key("act", 20, act)
+    key("idle", 48, OV.get("idle", idle)); key("walk", 24, OV.get("walk", walk)); key("run", 16, lambda t: OV.get("walk", walk)(t, 1.5)); key("act", 20, act)
+    if "fidget" in OV: key("fidget", 48, OV["fidget"])
 elif kind == "quad":
     def idle(t):
         rot("neck", x=0.06 * S(t * TAU)); rot("head", z=0.15 * S(t * TAU * 0.5)); rot("tail", z=0.45 * S(t * TAU * 2))
@@ -309,7 +502,8 @@ elif kind == "quad":
             rot("frontupper." + side, x=0.5); rot("backupper." + side, x=-1.0); rot("backlower." + side, x=1.8)
         rot("neck", x=0.15 + 0.1 * S(t * TAU), z=0.15 * S(t * TAU * 0.5)); rot("head", z=0.25 * S(t * TAU * 0.5 + 1))
         rot("tail", z=0.3 * S(t * TAU))
-    key("idle", 48, idle); key("walk", 24, walk); key("run", 16, lambda t: walk(t, 1.5)); key("act", 20, act)
+    key("idle", 48, OV.get("idle", idle)); key("walk", 24, OV.get("walk", walk)); key("run", 16, lambda t: OV.get("walk", walk)(t, 1.5)); key("act", 20, act)
+    if "fidget" in OV: key("fidget", 48, OV["fidget"])
     key("sit", 48, sit)
 else:
     def idle(t):
@@ -324,7 +518,8 @@ else:
     def act(t):                                     # FLAP
         for side, s in (("L", 1), ("R", -1)):
             rot("wing." + side, y=0.9 * s * S(t * TAU * 3)); rot("wingtip." + side, y=0.5 * s * S(t * TAU * 3 - 0.8))
-    key("idle", 48, idle); key("walk", 24, walk); key("run", 16, lambda t: walk(t, 1.5)); key("act", 20, act)
+    key("idle", 48, OV.get("idle", idle)); key("walk", 24, OV.get("walk", walk)); key("run", 16, lambda t: OV.get("walk", walk)(t, 1.5)); key("act", 20, act)
+    if "fidget" in OV: key("fidget", 48, OV["fidget"])
 
 if kind == "serpent":
     def idle(t):                                    # swaying up out of her coils, like a charmed snake
@@ -344,7 +539,8 @@ if kind == "serpent":
             rot("upperarm." + side, x=-0.9 * k, y=0.3 * s_ * k); rot("forearm." + side, x=-0.5 * k)
         rot("chest", x=0.25 * k); rot("head", x=0.35 * k, z=0.15 * S(t * TAU * 3))
         rot("tail", y=0.8 * S(t * TAU * 2))
-    key("idle", 48, idle); key("walk", 24, walk); key("run", 16, lambda t: walk(t, 1.5)); key("act", 36, act)
+    key("idle", 48, OV.get("idle", idle)); key("walk", 24, OV.get("walk", walk)); key("run", 16, lambda t: OV.get("walk", walk)(t, 1.5)); key("act", 36, act)
+    if "fidget" in OV: key("fidget", 48, OV["fidget"])
 
 # ---------------------------------------------------------------- moves for playing them
 # air: a jump (0 take-off, 0.5 tucked at the top, 1 reaching for the ground); crouch: landing;

@@ -120,6 +120,7 @@ func _run() -> void:
 		"test_alfs_patch_and_the_honey_blunt",
 		"test_jui_jui_the_herder_and_the_cats",
 		"test_the_midnight_sun_and_the_very_next_day",
+		"test_townsfolk_have_their_own_fidgets",
 		"test_everyone_has_a_job_and_the_land_has_shape",
 		"test_shops_sell_power_ups_for_gold",
 		"test_townsfolk_leave_tracks_in_the_snow",
@@ -144,7 +145,7 @@ const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_carl_on
 	"test_cheeks_sends_the_chicks_and_belton_punches_them", "test_alfs_guitar_stops_everyone_to_listen",
 	"test_big_animals_thud_and_you_feel_it", "test_the_rat_kids_skip_and_the_rats_work", "test_the_ram_s_chime_rings_in_the_wind",
 	"test_playing_carl_moves_the_wandering_carl_aside", "test_ralph_flips_you_off_and_laughs", "test_everyone_picks_who_they_play", "test_walter_tries_to_fly_and_belly_flops", "test_townsfolk_leave_tracks_in_the_snow",
-	"test_the_town_goes_about_its_day", "test_mischief_now_and_then", "test_everyone_has_a_job_and_the_land_has_shape", "test_everyone_works_their_own_shop", "test_pots_smash_and_come_back", "test_the_map_the_cave_and_the_bear", "test_honey_thief_cats", "test_alfs_patch_and_the_honey_blunt", "test_jui_jui_the_herder_and_the_cats", "test_shops_sell_power_ups_for_gold",
+	"test_the_town_goes_about_its_day", "test_mischief_now_and_then", "test_everyone_has_a_job_and_the_land_has_shape", "test_everyone_works_their_own_shop", "test_pots_smash_and_come_back", "test_the_map_the_cave_and_the_bear", "test_honey_thief_cats", "test_alfs_patch_and_the_honey_blunt", "test_jui_jui_the_herder_and_the_cats", "test_townsfolk_have_their_own_fidgets", "test_shops_sell_power_ups_for_gold",
 	"test_groups_walk_their_paths_and_the_kids_play_tag", "test_townsfolk_grab_power_ups_and_start_fights",
 	"test_the_townsfolk_are_rigged_and_walk_properly", "test_casey_sits_or_staggers_never_straight",
 	"test_casey_flips_his_bottle_and_drinks", "test_gold_nuggets_and_medusa_sells_the_weather",
@@ -2075,3 +2076,18 @@ func test_the_midnight_sun_and_the_very_next_day() -> void:
 	check(hi > 30.0, "and climbs high again (%.1f deg)" % hi)
 	check(dc.days == days0 + 1, "a whole day: the very next day")
 	check(dc.title.visible and main.narrator.said.has("nextday"), "says so across the top, and the narrator says it")
+
+
+func test_townsfolk_have_their_own_fidgets() -> void:
+	var f = main.folk
+	var have := []
+	for n in ["Carl", "Casey", "Alf", "Cheeks", "Gomez", "Granny Ram", "Rusty", "Belton", "Medusa", "Walter"]:
+		var npc = f.by_name.get(n)
+		if npc and npc.anim and npc.anim.has_animation("fidget"):
+			have.append(n)
+	check(have.size() >= 9, "everyone has their own little fidget (%s)" % [have])
+	var gomez = f.by_name["Gomez"]
+	gomez.next_fidget = 0.0
+	gomez.clock = maxf(gomez.clock, 4.0)
+	await frames(10)
+	check(gomez.fidgets > 0 or gomez.state != "idle", "and does it now and then (Gomez scratches his ear)")

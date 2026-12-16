@@ -75,7 +75,7 @@ const ROUTINES := {
 		[Vector3(-3, 0, 57), "view", 12.0, 0.0], [Vector3(-9.4, 0, 5), "shop", 8.0, -PI * 0.5]],
 	"Belton": [[Vector3(-7.6, 0, 29.5), "sell", 40.0, PI * 0.5, "gloves"], [Vector3(-4.6, 0, 26.4), "train", 16.0, -PI * 0.5],
 		[Vector3(-9.4, 0, 9.5), "drink", 12.0, -PI * 0.5], [Vector3(1.5, 0, 19.5), "view", 8.0, PI]],
-	"Alf": [[Vector3(7.4, 0, 40), "sell", 30.0, -PI * 0.5, "song"], [Vector3(3.5, 0, 40), "busk", 26.0, -PI * 0.5],
+	"Alf": [[Vector3(7.4, 0, 40), "sell", 30.0, -PI * 0.5, "song"], [Vector3(1.6, 0, 40), "busk", 26.0, -PI * 0.5],
 		[Vector3(2, 0, 55), "busk", 22.0, PI], [Vector3(3.0, 0, 52.5), "smoke", 14.0, PI]],
 	"Cheeks": [[Vector3(-10.4, 0, -7), "sell", 35.0, PI * 0.5, "eggs"], [Vector3(-4, 0, 24), "drill", 6.0],
 		[Vector3(-4, 0, 46), "drill", 6.0], [Vector3(4, 0, 46), "drill", 6.0], [Vector3(4, 0, 24), "drill", 6.0]],

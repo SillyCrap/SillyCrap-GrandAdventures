@@ -107,6 +107,7 @@ func setup(def: Dictionary, folk_) -> Npc:
 	facing = randf() * TAU
 	phase = randf() * TAU
 	next_line = randf_range(5.0, 16.0)
+	next_fidget = randf_range(4.0, 22.0)                              # (not all at once)
 	state = def.get("state", "idle")
 	if def.has("face"):
 		facing = def.face
@@ -143,6 +144,9 @@ func hold(move: String, secs: float) -> void:
 		act_until = clock + secs
 
 
+var next_fidget := 0.0
+var fidgets := 0                    # (tests)
+
 ## The rig's cycle for how they're moving (the walk speeds up and slows with them).
 func _drive_anim(flat: float) -> void:
 	if anim == null:
@@ -161,6 +165,15 @@ func _drive_anim(flat: float) -> void:
 		want = "run" if flat > speed * 1.6 else "walk"
 	if state == "play" and anim.has_animation("act"):                   # Alf strumming away
 		want = "act"
+	if want == "idle" and state == "idle" and anim.has_animation("fidget") and clock > next_fidget:   # their own little thing
+		next_fidget = clock + randf_range(9.0, 20.0)
+		if next_fidget > 0.0 and clock > 3.0:
+			anim.play("fidget", 0.25)
+			cur_anim = "fidget"
+			anim.speed_scale = 1.0
+			act_until = clock + anim.get_animation("fidget").length
+			fidgets += 1
+			return
 	if want != cur_anim or not anim.is_playing():
 		anim.play(want, 0.2)
 		cur_anim = want
@@ -1882,7 +1895,8 @@ func _animate(dt: float) -> void:
 		if power == "honey":
 			model_root.rotation.y += spin
 	model_root.position.y = bob
-	if role == "alf" and state == "play":                             # Alf plays it UPSIDE DOWN: on his head, strumming away
+	var at_stall: bool = role == "alf" and Vector2(global_position.x - 7.4, global_position.z - 40.0).length() < 3.0
+	if role == "alf" and state == "play" and not at_stall:            # Alf plays it UPSIDE DOWN: on his head, strumming away
 		model_root.rotation.z += PI
 		model_root.position.y = height * 1.02 + sin(clock * 6.0) * 0.03 * height
 		model_root.rotation.x += sin(clock * 2.1) * 0.08                # (wobbling a bit, as you would)
