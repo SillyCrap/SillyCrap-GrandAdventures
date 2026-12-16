@@ -1286,7 +1286,8 @@ func test_townsfolk_grab_power_ups_and_start_fights() -> void:
 	pu.kind = "gloves"
 	pu.global_position = rusty.global_position + Vector3(2.0, 0, 0)
 	pu.base_y = pu.global_position.y
-	f.seek_t = 0.0
+	f.seek_t = INF                                        # (Rusty's the one who goes for it, nobody else)
+	rusty.extra["seek"] = pu; rusty.extra["seek_until"] = rusty.clock + 8.0
 	for i in 60 * 10:
 		await physics_frame
 		if i == 60 * 2 and pu.visible:
