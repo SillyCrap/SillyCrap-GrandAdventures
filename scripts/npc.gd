@@ -222,7 +222,7 @@ func _physics_process(dt: float) -> void:
 		if clock > state_until:
 			state = "idle"                                     # picks themselves up
 			_after_hit()
-	elif listening_to != null and is_instance_valid(listening_to) and (clock > extra.get("listen_until", INF) or mischief()):
+	elif listening_to != null and is_instance_valid(listening_to) and (clock > extra.get("listen_until", INF) or mischief() or extra.has("seek")):
 		listening_to = null                                            # had a listen; back to it
 		state = "idle"
 	elif listening_to != null and is_instance_valid(listening_to):
