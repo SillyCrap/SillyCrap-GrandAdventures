@@ -101,6 +101,8 @@ func _run() -> void:
 		"test_the_menu_works_with_a_controller",
 		"test_a_view_goes_to_its_players_device_and_back",
 		"test_player_five_pops_up_in_the_middle_and_can_be_squeezed",
+		"test_the_lower_street_and_the_valley_city",
+		"test_the_mountain_path_climbs_to_a_perch",
 	]
 	for t in tests:
 		current = t
@@ -1407,3 +1409,30 @@ func test_player_five_pops_up_in_the_middle_and_can_be_squeezed() -> void:
 	s.forced = {}
 	check(most > 0.12, "heading for the middle squeezes the bubble on player 1's side (%.2f)" % most)
 	check(other < 0.05, "and only on that side")
+
+
+func test_the_lower_street_and_the_valley_city() -> void:
+	var t = lv.town_ext
+	check(t.shophouses.size() >= 8, "shophouses line the lower street (%d)" % t.shophouses.size())
+	check(t.skyline.multimesh.instance_count > 300, "a valley city of roofs below (%d)" % t.skyline.multimesh.instance_count)
+	check(t.pavilions.size() >= 6, "temples perched on the cliffs")
+	park(l)
+	put(s, Vector3(0, 0.3, 12), Vector3(0, 0, 1)); await frames(10)
+	await walk(s, Vector3(0, 0, 1), 60 * 5)
+	check(s.global_position.z > 30.0, "Stiffles walks out of the plaza and down the street (z %.0f)" % s.global_position.z)
+	await walk(s, Vector3(0, 0, 1), 60 * 5)
+	check(s.global_position.z < 63.0 and s.global_position.y > -1.0, "and the lookout's railing stops him at the end")
+
+
+func test_the_mountain_path_climbs_to_a_perch() -> void:
+	var t = lv.town_ext
+	check(t.paths.size() >= 5, "mountain-side paths (%d)" % t.paths.size())
+	park(l)
+	var top := 0.0
+	var legs := [[Vector3(-12.9, 2.7, -28.0), Vector3(0, 0, -1), 140], [null, Vector3(1, 0, 0), 20], [null, Vector3(0, 0, 1), 150]]
+	put(s, legs[0][0], legs[0][1]); await frames(10)
+	for leg in legs:
+		await walk(s, leg[1], leg[2])
+		await frames(20)                                   # (stop before turning, like a player would)
+		top = maxf(top, s.global_position.y)
+	check(top > lv.TERRACE_TOP + 8.0, "Stiffles climbs the steps up to the perch (%.1f m up)" % (top - lv.TERRACE_TOP))

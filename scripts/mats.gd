@@ -135,11 +135,29 @@ uniform float roughness = 0.85;
 uniform float metal = 0.0;
 uniform bool along_slope = false;       // roof tiles: run the texture down the slope, not flat
 uniform float bump = 0.6;               // how much relief the texture gives (planks, joints, tiles)
+uniform float displace = 0.0;           // real displacement (metres): rock pushed in and out along its normal
+uniform float parallax = 0.035;         // depth: the texture's dark parts sink as you look across it (metres)
 varying vec3 wpos;
 varying vec3 wnorm;
+float vh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn2(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(vh(i), vh(i + vec2(1, 0)), f.x), mix(vh(i + vec2(0, 1)), vh(i + vec2(1, 1)), f.x), f.y);
+}
+float rockiness(vec3 p) {               // lumpy, blocky rock: a few octaves on the three planes
+	float a = vn2(p.xz * 0.45) * 0.5 + vn2(p.xz * 1.3) * 0.3 + vn2(p.xz * 3.1) * 0.2;
+	float b = vn2(p.zy * 0.45 + 7.0) * 0.5 + vn2(p.zy * 1.3) * 0.3 + vn2(p.zy * 3.1) * 0.2;
+	float c = vn2(p.xy * 0.45 + 3.0) * 0.5 + vn2(p.xy * 1.3) * 0.3 + vn2(p.xy * 3.1) * 0.2;
+	return (a + b + c) / 3.0;
+}
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	if (displace > 0.0) {
+		float d = (rockiness(wpos) - 0.45) * displace * 2.0;
+		VERTEX += NORMAL * d;
+		wpos += wnorm * d;
+	}
 }
 vec3 tri(vec3 p, vec3 n) {
 	vec3 w = pow(abs(n), vec3(4.0));
@@ -154,39 +172,51 @@ float vnoise(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 }
-vec3 col_at(vec3 p) {
+vec3 col_at(vec3 p, vec3 n) {
 	if (along_slope) {
-		vec3 down = normalize(vec3(wnorm.x, 0.0, wnorm.z) + vec3(0.0001));
+		vec3 down = normalize(vec3(n.x, 0.0, n.z) + vec3(0.0001));
 		vec3 across = normalize(cross(vec3(0.0, 1.0, 0.0), down));
 		return texture(tex, vec2(dot(p, across), dot(p, down) + p.y) * scale).rgb;
 	}
-	return tri(p, wnorm);
+	return tri(p, n);
 }
-float h_at(vec3 p) { return dot(col_at(p), vec3(0.333)); }
+float h_at(vec3 p, vec3 n) { return dot(col_at(p, n), vec3(0.333)); }
 void fragment() {
-	vec3 col = col_at(wpos);
+	vec3 nrm = wnorm;
+	if (displace > 0.0) {                    // the real (displaced) surface's own normal: faceted, chunky rock
+		vec3 gn = normalize(cross(dFdy(wpos), dFdx(wpos)));
+		if (dot(gn, nrm) < 0.0) { gn = -gn; }
+		nrm = normalize(mix(nrm, gn, 0.85));
+	}
+	vec3 sp = wpos;
+	if (parallax > 0.0) {                    // parallax: sample where the line of sight meets the sunken surface
+		vec3 v = normalize(CAMERA_POSITION_WORLD - wpos);
+		float h0 = h_at(wpos, nrm);
+		sp = wpos - v * (1.0 - h0) * parallax / max(dot(v, nrm), 0.3);
+	}
+	vec3 col = col_at(sp, nrm);
 	// relief: treat the texture's brightness as height and tilt the surface by its slope
-	vec3 t1 = normalize(cross(wnorm, abs(wnorm.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
-	vec3 t2 = cross(wnorm, t1);
+	vec3 t1 = normalize(cross(nrm, abs(nrm.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+	vec3 t2 = cross(nrm, t1);
 	float e = 0.012 / max(scale, 0.05);
-	float d1 = h_at(wpos + t1 * e) - h_at(wpos - t1 * e);
-	float d2 = h_at(wpos + t2 * e) - h_at(wpos - t2 * e);
-	vec3 bumped = normalize(wnorm - (t1 * d1 + t2 * d2) * bump * 4.0);
+	float d1 = h_at(sp + t1 * e, nrm) - h_at(sp - t1 * e, nrm);
+	float d2 = h_at(sp + t2 * e, nrm) - h_at(sp - t2 * e, nrm);
+	vec3 bumped = normalize(nrm - (t1 * d1 + t2 * d2) * bump * 4.0);
 	col *= tint;
-	float up = wnorm.y;
+	float up = nrm.y;
 	float drift = vnoise(wpos.xz * 1.7) * 0.35 + vnoise(wpos.xz * 6.0) * 0.15;
 	float cover = smoothstep(0.35, 0.65, up * snow + drift * snow - 0.15) ;
 	vec3 snow_col = vec3(0.86, 0.89, 0.96);
 	ALBEDO = mix(col, snow_col, cover);
-	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(mix(bumped, wnorm, cover * 0.8)), 0.0)).xyz);
+	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(mix(bumped, nrm, cover * 0.8)), 0.0)).xyz);
 	ROUGHNESS = mix(roughness, 0.9, cover);
 	METALLIC = metal * (1.0 - cover);
 }
 """
 
 
-static func snowy(tex: Texture2D, scale: float, snow_amount := 0.6, tint := Color.WHITE, along_slope := false, rough := 0.85, bump := 0.6) -> ShaderMaterial:
-	var key := "m_%s_%s_%s_%s_%s_%s" % [tex.get_rid(), scale, snow_amount, tint.to_html(), along_slope, bump]
+static func snowy(tex: Texture2D, scale: float, snow_amount := 0.6, tint := Color.WHITE, along_slope := false, rough := 0.85, bump := 0.6, displace := 0.0) -> ShaderMaterial:
+	var key := "m_%s_%s_%s_%s_%s_%s_%s" % [tex.get_rid(), scale, snow_amount, tint.to_html(), along_slope, bump, displace]
 	return _cached(key, func():
 		var m := ShaderMaterial.new()
 		var sh: Shader = _cached("sh_snowy", func():
@@ -199,6 +229,8 @@ static func snowy(tex: Texture2D, scale: float, snow_amount := 0.6, tint := Colo
 		m.set_shader_parameter("along_slope", along_slope)
 		m.set_shader_parameter("roughness", rough)
 		m.set_shader_parameter("bump", bump)
+		m.set_shader_parameter("displace", displace)
+		m.set_shader_parameter("parallax", 0.0 if displace > 0.0 else 0.035)
 		return m)
 
 

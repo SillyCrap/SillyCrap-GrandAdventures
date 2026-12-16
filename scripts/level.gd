@@ -23,6 +23,7 @@ var houses: Array[Node3D] = []
 var snow_ground: SnowGround
 var sky: SkyLanterns
 var flock: Flock
+var town_ext: TownExt
 ## The fallen log's gap: Larry scooting (0.62 m) fits under, nobody standing does.
 const LOG_GAP := 0.8
 var campfires: Array[Campfire] = []
@@ -55,7 +56,7 @@ func build() -> MountainLevel:
 	ground(Vector3(-10, 1.6, -26), Vector3(10, 1.6, -20))
 	ground(Vector3(-14, TERRACE_TOP, CLIFF_Z), Vector3(14, TERRACE_TOP, -26))
 	rock(Vector3(-22, -20, -14), Vector3(-18, 10, 16)); rock(Vector3(18, -20, -14), Vector3(22, 10, 16))   # town walls
-	rock(Vector3(-22, -20, 16), Vector3(22, 10, 20))
+	rock(Vector3(-22, -20, 16), Vector3(-14, 10, 20)); rock(Vector3(14, -20, 16), Vector3(22, 10, 20))   # (the lower street goes through)
 	rock(Vector3(-18, -20, -26), Vector3(-10, 6, -14)); rock(Vector3(10, -20, -26), Vector3(18, 6, -14))     # beside the steps
 	side_walls(-18.0, 18.0, CLIFF_Z, -26.0, 14.0)
 	# B: the cliff and the walled plateau
@@ -108,6 +109,9 @@ func build() -> MountainLevel:
 		add_child(HoneyPot.new().build(p))
 
 	_town()
+	town_ext = TownExt.new()                                       # the lower street, the valley city, cliff temples
+	add_child(town_ext)
+	town_ext.build(self)
 	_walkways()
 	_trees()
 	_details()
@@ -123,7 +127,7 @@ func _materials() -> void:
 	ramp.set_color(0, Color(0.72, 0.7, 0.72)); ramp.set_color(1, Color(1.0, 0.98, 0.97))
 	var tex := NoiseTexture2D.new(); tex.noise = noise; tex.width = 256; tex.height = 256; tex.seamless = true
 	tex.color_ramp = ramp
-	rock_mat = Mats.snowy(tex, 0.25, 0.75, Color(0.62, 0.58, 0.6), false, 1.0, 1.4)   # weathered, with snow on the ledges
+	rock_mat = Mats.snowy(tex, 0.25, 0.75, Color(0.62, 0.58, 0.6), false, 1.0, 1.4, 0.32)   # weathered, displaced, snow on the ledges
 	snow_mat = StandardMaterial3D.new()
 	snow_mat.albedo_color = Color(0.8, 0.84, 0.92)
 	snow_mat.roughness = 0.95
@@ -155,6 +159,9 @@ func ground(a: Vector3, b: Vector3) -> void:
 func rock(a: Vector3, b: Vector3) -> void:
 	var size := b - a
 	var mi := MeshInstance3D.new(); var m := BoxMesh.new(); m.size = size; m.material = rock_mat
+	m.subdivide_width = clampi(int(size.x / 1.1), 1, 60)           # enough vertices for the rock to be displaced
+	m.subdivide_height = clampi(int(size.y / 1.1), 1, 60)
+	m.subdivide_depth = clampi(int(size.z / 1.1), 1, 60)
 	mi.mesh = m
 	var sb := StaticBody3D.new()
 	sb.position = (a + b) * 0.5
@@ -262,6 +269,8 @@ func _trees() -> void:
 			var at := Vector3(side * rng.randf_range(inner - 3.2, inner - 1.5), _top_at(z), z + rng.randf_range(-2, 2))
 			if z < -54 and z > CANYON_Z0 - 2:
 				continue                                         # keep clear of the corner pockets and their ways in
+			if side < 0 and z > CLIFF_Z and z < -24:
+				continue                                         # (the mountain path climbs the terrace's west wall)
 			spots.append(at)
 	for at in [Vector3(-16, 0, -11), Vector3(16, 0, -11), Vector3(-16.5, 0, 15), Vector3(16.5, 0, 15)]:   # the plaza corners
 		spots.append(at)
@@ -353,13 +362,7 @@ func _top_at(z: float) -> float:
 
 
 func _far_mountains() -> void:
-	var far_rock := StandardMaterial3D.new(); far_rock.albedo_color = Color(0.48, 0.5, 0.6); far_rock.roughness = 1.0
-	var rng := RandomNumberGenerator.new(); rng.seed = 3
-	for i in 16:                                                   # a ring of peaks all round
-		var a := TAU * i / 16.0 + rng.randf_range(-0.1, 0.1)
-		var r := rng.randf_range(170.0, 230.0)
-		var h := rng.randf_range(50.0, 110.0)
-		_peak(Vector3(sin(a) * r, -22.0, -90.0 + cos(a) * r), h, h * rng.randf_range(0.55, 0.8), far_rock)
+	add_child(Mountains.new().build(Vector3(0, 0, -90.0), -22.0))   # real ranges all round (scripts/mountains.gd)
 	# The bear: a great dark peak with two round ears, watching from beyond the summit.
 	var bear := StandardMaterial3D.new(); bear.albedo_color = Color(0.32, 0.33, 0.4); bear.roughness = 1.0
 	var at := Vector3(20.0, -22.0, -330.0)

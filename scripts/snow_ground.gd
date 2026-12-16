@@ -10,7 +10,7 @@ class_name SnowGround
 const PX_PER_M := 8.0
 const DEPTH := 0.18
 ## The part of the world it covers: x from, z from, width, depth (metres).
-var bounds := Rect2(-24.0, -198.0, 48.0, 222.0)
+var bounds := Rect2(-24.0, -198.0, 48.0, 266.0)          # (to z 68: the lower street too)
 
 var image: Image
 var texture: ImageTexture

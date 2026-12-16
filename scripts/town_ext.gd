@@ -1,0 +1,320 @@
+extends Node3D
+class_name TownExt
+## The town beyond the plaza (after the reference photos):
+##  - the lower street: a long flagstone street through the plaza's south wall, lined with two-storey wooden
+##    shophouses with balconies and lanterns, ending at a stone lookout over the valley;
+##  - the valley city: hundreds of tiled roofs stepping down into the valley and up the slopes, with a great
+##    pagoda rising in the middle (one MultiMesh, so it's cheap);
+##  - cliff temples: orange-roofed pavilions perched on stilts along the canyon tops and the summit walls.
+
+const STREET_Z0 := 16.0
+const STREET_Z1 := 58.0
+const STREET_X := 8.0
+var level
+var shophouses: Array = []
+var pavilions: Array = []
+var skyline: MultiMeshInstance3D
+var paths: Array = []               # [points] of each mountain-side path
+var perch_gold: Node3D              # the reward at the top of the terrace path
+
+
+func build(level_) -> TownExt:
+	level = level_
+	name = "TownExt"
+	_street()
+	_skyline()
+	_cliff_temples()
+	_mountain_paths()
+	return self
+
+
+# ------------------------------------------------------------------ the lower street
+
+func _street() -> void:
+	level.ground(Vector3(-STREET_X, 0, STREET_Z0), Vector3(STREET_X, 0, STREET_Z1 + 4.0))
+	level.snow_ground.walkway([Vector3(0, 0, STREET_Z0 - 2.0), Vector3(0, 0, STREET_Z1)], 3.2)   # swept down the middle
+	# the hillside behind the shophouses on both sides
+	level.rock(Vector3(-22, -20, STREET_Z0), Vector3(-14, 10, STREET_Z1 + 4.0))
+	level.rock(Vector3(14, -20, STREET_Z0), Vector3(22, 10, STREET_Z1 + 4.0))
+	level.ground(Vector3(-14, 0, STREET_Z0), Vector3(-STREET_X, 0, STREET_Z1 + 4.0))
+	level.ground(Vector3(STREET_X, 0, STREET_Z0), Vector3(14, 0, STREET_Z1 + 4.0))
+	var rng := RandomNumberGenerator.new(); rng.seed = 11
+	for side in [-1.0, 1.0]:
+		var z := STREET_Z0 + 5.0
+		while z < STREET_Z1 - 2.0:
+			var w := rng.randf_range(5.5, 7.0)
+			var h := _shophouse(Vector3(side * 11.0, 0, z + w * 0.5), -side * PI * 0.5, w, rng)
+			shophouses.append(h)
+			z += w + rng.randf_range(0.3, 1.2)
+	# lantern posts down the street
+	for z in range(int(STREET_Z0) + 8, int(STREET_Z1), 8):
+		for side in [-1.0, 1.0]:
+			_lamp_post(Vector3(side * 5.2, 0, z))
+	# a little gateway where the street leaves the plaza
+	var gate := Architecture.paifang(9.0, 4.8)
+	gate.position = Vector3(0, 0, STREET_Z0 + 1.5)
+	add_child(gate)
+	_lookout()
+
+
+## A two-storey wooden shophouse facing the street: the house, a balcony with a railing across the upper
+## floor, red lanterns under the eaves, and an awning-shaded shop front.
+func _shophouse(at: Vector3, yaw: float, w: float, rng: RandomNumberGenerator) -> Node3D:
+	var root := Node3D.new()
+	root.position = at; root.rotation.y = yaw
+	var house := Architecture.house(w, 4.5, 2, "grey" if rng.randf() < 0.75 else "red")
+	root.add_child(house)
+	var wood := Mats.dark_wood()
+	Architecture._box(root, Vector3(w * 0.86, 0.18, 1.0), Vector3(0, 3.35, 2.55), wood)            # balcony floor
+	Architecture._box(root, Vector3(w * 0.86, 0.08, 0.08), Vector3(0, 4.25, 3.0), Mats.lacquer())   # rail
+	for k in int(w * 1.6):
+		var x := -w * 0.43 + k * (w * 0.86) / maxf(1.0, int(w * 1.6) - 1)
+		Architecture._box(root, Vector3(0.05, 0.85, 0.05), Vector3(x, 3.85, 3.0), wood)            # balusters
+	Architecture._box(root, Vector3(w * 0.7, 0.08, 1.1), Vector3(0, 2.6, 2.75), Mats.lacquer())     # shop awning
+	for sx in [-w * 0.32, w * 0.32]:
+		add_child.call_deferred(HangingLantern.new().build(root.transform * Vector3(sx, 3.2, 3.1), 0.35))
+	add_child(root)
+	return root
+
+
+func _lamp_post(at: Vector3) -> void:
+	var b := StaticBody3D.new(); b.position = at
+	var post := MeshInstance3D.new(); var pm := CylinderMesh.new(); pm.top_radius = 0.07; pm.bottom_radius = 0.1; pm.height = 3.2
+	pm.material = Mats.dark_wood(); post.mesh = pm; post.position.y = 1.6; b.add_child(post)
+	var cs := CollisionShape3D.new(); var sh := CylinderShape3D.new(); sh.radius = 0.12; sh.height = 3.2
+	cs.shape = sh; cs.position.y = 1.6; b.add_child(cs)
+	var lamp := MeshInstance3D.new(); var lm := SphereMesh.new(); lm.radius = 0.28; lm.height = 0.5
+	lm.material = Mats.lantern_paper(); lamp.mesh = lm; lamp.position.y = 3.25; b.add_child(lamp)
+	var lt := OmniLight3D.new(); lt.light_color = Color(1, 0.55, 0.3); lt.light_energy = 0.7; lt.omni_range = 5.0
+	lt.position.y = 3.2; b.add_child(lt)
+	add_child(b)
+
+
+## The end of the street: a stone terrace with a balustrade, looking out over the valley city.
+func _lookout() -> void:
+	var z := STREET_Z1 + 3.6
+	var b := StaticBody3D.new(); b.position = Vector3(0, 0, z)
+	Architecture._box(b, Vector3(STREET_X * 2.0 + 12.0, 1.0, 0.4), Vector3(0, 0.5, 0), Mats.stone())
+	for k in 14:
+		Architecture._box(b, Vector3(0.3, 1.2, 0.3), Vector3(-13.0 + k * 2.0, 0.6, 0), Mats.stone())
+	var cs := CollisionShape3D.new(); var sh := BoxShape3D.new(); sh.size = Vector3(STREET_X * 2.0 + 12.0, 4.0, 0.6)
+	cs.shape = sh; cs.position.y = 2.0; b.add_child(cs)                        # (nobody falls off the end)
+	add_child(b)
+
+
+# ------------------------------------------------------------------ the valley city
+
+## One little house for the far city: a pale body, a dark tiled roof with snow along the ridge (vertex colours).
+static func far_house_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var wall := Color(0.78, 0.74, 0.68); var tile := Color(0.22, 0.24, 0.3); var snow := Color(0.92, 0.94, 1.0)
+	var box := [Vector3(-0.5, 0, -0.4), Vector3(0.5, 0.7, 0.4)]
+	_cube(st, box[0], box[1], wall)
+	# a hipped roof: four sloping faces from the eaves (overhanging) up to a short ridge
+	var e := [Vector3(-0.68, 0.7, -0.55), Vector3(0.68, 0.7, -0.55), Vector3(0.68, 0.7, 0.55), Vector3(-0.68, 0.7, 0.55)]
+	var r0 := Vector3(-0.3, 1.15, 0); var r1 := Vector3(0.3, 1.15, 0)
+	_tri(st, e[0], r0, r1, tile); _tri(st, e[0], r1, e[1], tile)
+	_tri(st, e[2], r1, r0, snow); _tri(st, e[2], r0, e[3], tile)
+	_tri(st, e[1], r1, e[2], tile); _tri(st, e[3], r0, e[0], tile)
+	st.generate_normals()
+	var m := st.commit()
+	var mat := StandardMaterial3D.new(); mat.vertex_color_use_as_albedo = true; mat.roughness = 0.9
+	m.surface_set_material(0, mat)
+	return m
+
+
+static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, col: Color) -> void:
+	for v in [a, b, c]:
+		st.set_color(col); st.add_vertex(v)
+
+
+static func _cube(st: SurfaceTool, a: Vector3, b: Vector3, col: Color) -> void:
+	var p := [Vector3(a.x, a.y, a.z), Vector3(b.x, a.y, a.z), Vector3(b.x, b.y, a.z), Vector3(a.x, b.y, a.z),
+		Vector3(a.x, a.y, b.z), Vector3(b.x, a.y, b.z), Vector3(b.x, b.y, b.z), Vector3(a.x, b.y, b.z)]
+	for f in [[0, 3, 2, 1], [4, 5, 6, 7], [0, 4, 7, 3], [1, 2, 6, 5], [3, 7, 6, 2]]:
+		_tri(st, p[f[0]], p[f[1]], p[f[2]], col); _tri(st, p[f[0]], p[f[2]], p[f[3]], col)
+
+
+func _skyline() -> void:
+	var spots: Array = []
+	var rng := RandomNumberGenerator.new(); rng.seed = 21
+	# down in the valley below the lookout, rows stepping away towards the far end
+	for i in 260:
+		var z := rng.randf_range(STREET_Z1 + 20.0, 260.0)
+		var x := rng.randf_range(-130.0, 130.0) * (0.35 + (z - STREET_Z1) / 260.0)
+		var y := -20.5 + absf(x) * 0.12 + rng.randf_range(-0.5, 0.5)                  # climbing the valley sides
+		spots.append([Vector3(x, y, z), rng.randf_range(5.0, 9.0), rng.randf() * TAU])
+	# up the slopes behind the town walls on both sides
+	for i in 160:
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var x := side * rng.randf_range(30.0, 95.0)
+		var z := rng.randf_range(-120.0, 50.0)
+		var y := -18.0 + (absf(x) - 30.0) * 0.45 + rng.randf_range(-1.0, 1.0)
+		spots.append([Vector3(x, y, z), rng.randf_range(5.0, 8.0), rng.randf() * TAU])
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = far_house_mesh()
+	mm.instance_count = spots.size()
+	for i in spots.size():
+		var s: float = spots[i][1]
+		var xf := Transform3D(Basis(Vector3.UP, spots[i][2]).scaled(Vector3(s, s * rng.randf_range(0.8, 1.3), s)), spots[i][0])
+		mm.set_instance_transform(i, xf)
+	skyline = MultiMeshInstance3D.new()
+	skyline.multimesh = mm
+	skyline.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(skyline)
+	# the great pagoda in the middle of the valley city, and a couple of smaller ones
+	for p in [[Vector3(12, -20.5, 175), 2.4, 9], [Vector3(-70, -12, 120), 1.4, 5], [Vector3(80, -10, 90), 1.3, 5]]:
+		var pg := Architecture.pagoda(6.0, p[2])
+		pg.scale = Vector3.ONE * p[1]
+		pg.position = p[0]
+		add_child(pg)
+
+
+# ------------------------------------------------------------------ cliff temples
+
+## A pavilion perched on a cliff: a platform on tall wooden stilts, red pillars, a railing, and one or two
+## tiers of orange glazed roof.
+func _pavilion(at: Vector3, size: float, tiers: int, stilts: float, yaw := 0.0) -> Node3D:
+	var root := Node3D.new(); root.position = at; root.rotation.y = yaw
+	var wood := Mats.dark_wood()
+	Architecture._box(root, Vector3(size + 1.0, 0.3, size + 1.0), Vector3(0, 0.15, 0), wood)
+	for sx in [-0.5, 0.5]:
+		for sz in [-0.5, 0.5]:
+			Architecture._box(root, Vector3(0.22, stilts, 0.22), Vector3(sx * size, -stilts * 0.5, sz * size), wood)
+	var y := 0.3
+	for t in tiers:
+		var s := size * (1.0 - t * 0.25)
+		for sx in [-0.5, 0.5]:
+			for sz in [-0.5, 0.5]:
+				Architecture._pillar(root, Vector3(sx * s, y, sz * s), 2.2, 0.12)
+		y += 2.2
+		var r := Architecture.roof(s, s, 0.9, 0.9, 0.6, Mats.roof("gold"))
+		r.position.y = y
+		root.add_child(r)
+		y += 0.6
+	Architecture._box(root, Vector3(size + 0.9, 0.08, 0.06), Vector3(0, 1.1, (size + 0.9) * 0.5), Mats.lacquer())
+	add_child(root)
+	pavilions.append(root)
+	return root
+
+
+func _cliff_temples() -> void:
+	var top: float = level.WALL_TOP
+	var c0: float = level.CANYON_Z0; var c1: float = level.CANYON_Z1
+	# along the canyon's rims, looking down into it
+	_pavilion(Vector3(-5.5, top + 1.5, c0 - 3.0), 3.2, 2, 6.0, PI * 0.5)
+	_pavilion(Vector3(6.0, top + 1.0, c0 - 9.0), 2.6, 1, 5.0, -PI * 0.5)
+	_pavilion(Vector3(-6.5, top + 0.5, c1 + 4.0), 2.8, 1, 4.0, PI * 0.5)
+	_pavilion(Vector3(5.0, top + 2.0, c1 + 1.5), 3.6, 2, 7.0, -PI * 0.5)
+	# above the way to the summit, on the walls either side
+	_pavilion(Vector3(-15.0, top + 0.5, -140.0), 3.0, 2, 5.0, PI * 0.5)
+	_pavilion(Vector3(15.5, top + 0.5, -158.0), 2.6, 1, 4.0, -PI * 0.5)
+	_pavilion(Vector3(-14.5, top + 1.0, -172.0), 3.4, 3, 6.0, PI * 0.5)
+
+
+# ------------------------------------------------------------------ mountain-side paths
+
+## A path of stone steps from point to point (stairs where it climbs, flagstones where it's level), with a
+## railing of carved stone "log" posts and rails along the open side. [walkable]: a smooth ramp under the steps
+## so the pets can climb it.
+func path(points: Array, width := 1.8, open_side := 1.0, walkable := true) -> void:
+	paths.append(points)
+	var stone := Mats.stone()
+	var log_mat := StandardMaterial3D.new(); log_mat.albedo_color = Color(0.74, 0.7, 0.62); log_mat.roughness = 0.95
+	for i in points.size() - 1:
+		var a: Vector3 = points[i]; var b: Vector3 = points[i + 1]
+		var flat := Vector3(b.x - a.x, 0, b.z - a.z)
+		var run := flat.length()
+		if run < 0.05:
+			continue
+		var dir := flat / run
+		var side := dir.cross(Vector3.UP) * open_side                     # the open (railed) side
+		var yaw := atan2(dir.x, dir.z)
+		var rise := b.y - a.y
+		if walkable:                                                     # the ramp you actually walk on
+			var body := StaticBody3D.new()
+			var cs := CollisionShape3D.new(); var sh := BoxShape3D.new()
+			var slope_len := sqrt(run * run + rise * rise)
+			sh.size = Vector3(width, 0.3, slope_len + 0.2)
+			cs.shape = sh
+			body.add_child(cs)
+			body.transform = Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -atan2(rise, run)), (a + b) * 0.5 - Vector3(0, 0.15, 0))
+			add_child(body)
+		# the steps you see
+		var n := maxi(1, int(run / 0.5)) if absf(rise) > 0.1 else maxi(1, int(run / 1.2))
+		for k in n:
+			var t0 := float(k) / n; var t1 := float(k + 1) / n
+			var p0 := a.lerp(b, t0); var p1 := a.lerp(b, t1)
+			var step := MeshInstance3D.new(); var bm := BoxMesh.new()
+			bm.size = Vector3(width, 0.22, run / n + 0.04); bm.material = stone
+			step.mesh = bm
+			step.transform = Transform3D(Basis(Vector3.UP, yaw), Vector3((p0.x + p1.x) * 0.5, maxf(p0.y, p1.y) - 0.11, (p0.z + p1.z) * 0.5))
+			add_child(step)
+		# the railing: posts every ~1.6 m, two rails between them
+		var posts := maxi(1, int(run / 1.6))
+		var prev := Vector3.ZERO
+		for k in posts + 1:
+			var p := a.lerp(b, float(k) / posts) + side * (width * 0.5 - 0.1)
+			var post := MeshInstance3D.new(); var pm := CylinderMesh.new(); pm.top_radius = 0.09; pm.bottom_radius = 0.1; pm.height = 1.1
+			pm.material = log_mat; post.mesh = pm; post.position = p + Vector3(0, 0.55, 0)
+			add_child(post)
+			if k > 0:
+				for h in [0.5, 0.95]:
+					var rail := MeshInstance3D.new(); var rm := CylinderMesh.new(); rm.top_radius = 0.06; rm.bottom_radius = 0.06
+					var d := p - prev; rm.height = d.length(); rm.material = log_mat
+					rail.mesh = rm
+					rail.transform = Transform3D(Basis.looking_at(d.normalized(), Vector3.UP) * Basis(Vector3.RIGHT, PI * 0.5), (p + prev) * 0.5 + Vector3(0, h, 0))
+					add_child(rail)
+			prev = p
+		if walkable:                                                     # and the railing stops you falling off
+			var rb := StaticBody3D.new()
+			var rcs := CollisionShape3D.new(); var rsh := BoxShape3D.new()
+			rsh.size = Vector3(0.2, 1.2, maxf(0.3, sqrt(run * run + rise * rise) - 1.6))   # (stops short of the ends: no snagging on the way on or off)
+			rcs.shape = rsh; rb.add_child(rcs)
+			rb.transform = Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -atan2(rise, run)), (a + b) * 0.5 + side * (width * 0.5 + 0.15) + Vector3(0, 0.6, 0))   # (just outside the walkable width)
+			add_child(rb)
+
+
+## Stone pillars holding a path up off the ground below.
+func _piers(points: Array, below: float) -> void:
+	for p in points:
+		var h: float = p.y - below
+		if h < 0.5:
+			continue
+		var m := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.6, h, 0.6); bm.material = Mats.stone()
+		m.mesh = bm; m.position = Vector3(p.x, below + h * 0.5, p.z)
+		add_child(m)
+
+
+func _mountain_paths() -> void:
+	var t: float = level.TERRACE_TOP
+	# up the terrace's west wall: a switchback of steps to a little lookout perch (a gold nugget for the climb)
+	var lane1 := [Vector3(-12.9, t, -28.5), Vector3(-12.9, t + 4.6, -37.0)]
+	var lane2 := [Vector3(-10.9, t + 4.6, -38.0), Vector3(-10.9, t + 9.2, -29.6), Vector3(-10.9, t + 9.2, -28.6)]   # (starts clear of the landing's crossing)
+	path(lane1, 1.8, 1.0)                                       # (railed on the side over the terrace...)
+	path([Vector3(-13.9, t + 4.6, -38.8), Vector3(-9.8, t + 4.6, -38.8)], 3.6, -1.0)   # the turn: a landing, railed at the back
+	path(lane2, 2.2, -1.0)                                      # (...and this one too, once it's above the first)
+	path([Vector3(-9.3, t + 4.6, -40.4), Vector3(-9.3, t + 4.6, -37.2)], 0.4, 1.0, false)   # a rail across the landing's open end...
+	var stop := StaticBody3D.new(); stop.position = Vector3(-9.0, t + 5.2, -38.8)                    # ...that stops you, just past it
+	var scs := CollisionShape3D.new(); var ssh := BoxShape3D.new(); ssh.size = Vector3(0.2, 1.2, 3.6); scs.shape = ssh
+	stop.add_child(scs); add_child(stop)
+	_piers([lane2[1], lane2[2], lane1[1]], t)
+	var perch := _pavilion(Vector3(-11.9, t + 9.2, -27.4), 2.6, 1, 0.0, 0.0)
+	var floor_ := StaticBody3D.new(); floor_.position = Vector3(-11.9, t + 9.05, -27.4)
+	var fcs := CollisionShape3D.new(); var fsh := BoxShape3D.new(); fsh.size = Vector3(3.8, 0.3, 3.4); fcs.shape = fsh
+	floor_.add_child(fcs)
+	for wall in [[Vector3(0, 0.75, -1.75), Vector3(3.8, 1.2, 0.2)], [Vector3(1.95, 0.75, 0), Vector3(0.2, 1.2, 3.4)]]:   # railed in
+		var wcs := CollisionShape3D.new(); var wsh := BoxShape3D.new(); wsh.size = wall[1]; wcs.shape = wsh; wcs.position = wall[0]
+		floor_.add_child(wcs)
+	add_child(floor_)
+	_piers([Vector3(-11.9, t + 9.0, -27.4)], t)
+	perch_gold = GoldNugget.new().build(Vector3(-11.9, t + 9.2, -27.0))
+	add_child(perch_gold)
+	# scenery: stairways along the canyon tops between the cliff temples, and up the summit walls
+	var top: float = level.WALL_TOP
+	var c0: float = level.CANYON_Z0; var c1: float = level.CANYON_Z1
+	path([Vector3(-5.5, top + 1.5, c0 - 5.5), Vector3(-8.5, top + 0.3, c0 - 12.0), Vector3(-6.5, top + 0.5, c1 + 6.0)], 1.4, 1.0, false)
+	path([Vector3(5.0, top + 2.0, c1 + 4.0), Vector3(8.0, top + 0.3, c0 - 15.0), Vector3(6.0, top + 1.0, c0 - 11.5)], 1.4, -1.0, false)
+	path([Vector3(-15.0, top + 0.5, -143.0), Vector3(-14.0, top + 0.3, -160.0), Vector3(-14.5, top + 1.0, -169.0)], 1.4, 1.0, false)

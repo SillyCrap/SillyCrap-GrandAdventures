@@ -1,0 +1,132 @@
+extends Node3D
+class_name Mountains
+## The mountains all round: real-looking ranges instead of cones. Each is a grid shaped by ridged noise (sharp
+## crests, gullies and buttresses) under a mask that lifts a peak or a ridge out of the valley floor, shaded by
+## height and steepness: snow where it can lie, dark rock on the steep faces, a band of dark pines lower down,
+## and everything fading into the sky's haze with distance. Three rings of them: near, middle, far.
+
+const SHADER := """
+shader_type spatial;
+render_mode diffuse_burley;
+uniform vec3 rock : source_color = vec3(0.24, 0.25, 0.3);
+uniform vec3 rock2 : source_color = vec3(0.45, 0.43, 0.44);
+uniform vec3 snow : source_color = vec3(0.93, 0.95, 1.0);
+uniform vec3 pine : source_color = vec3(0.10, 0.17, 0.15);
+uniform vec3 haze : source_color = vec3(0.70, 0.74, 0.86);
+uniform float snowline = 85.0;
+uniform float base_y = -22.0;
+uniform float haze_far = 900.0;
+varying vec3 wpos;
+varying vec3 wnorm;
+float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+void fragment() {
+	float up = wnorm.y;
+	float h = wpos.y - base_y;
+	float n = vn(wpos.xz * 0.05) * 0.6 + vn(wpos.xz * 0.21) * 0.4;
+	vec3 c = mix(rock, rock2, vn(wpos.xz * 0.02 + vec2(wpos.y * 0.03)) );        // strata in the rock
+	float forest = smoothstep(0.55, 0.72, up) * (1.0 - smoothstep(snowline * 0.5, snowline * 0.8, h + n * 14.0));
+	c = mix(c, pine * (0.85 + n * 0.3), forest);                                 // pines on the gentler lower slopes
+	float lie = smoothstep(0.66, 0.84, up + n * 0.12);                            // snow lies where it's not too steep...
+	float high = smoothstep(snowline - 12.0, snowline + 6.0, h + n * 18.0);       // ...and above a ragged snowline
+	float cap = smoothstep(snowline + 30.0, snowline + 70.0, h) * smoothstep(0.45, 0.65, up);   // the very tops: mostly snow
+	c = mix(c, snow, clamp(lie * high + cap, 0.0, 1.0));
+	float d = length(wpos - CAMERA_POSITION_WORLD);
+	float a = smoothstep(150.0, haze_far, d);
+	ALBEDO = mix(c, haze, a * 0.6);                                               // aerial perspective
+	ROUGHNESS = 0.95;
+	SPECULAR = 0.2;
+}
+"""
+
+static var _mat: ShaderMaterial
+
+
+static func material() -> ShaderMaterial:
+	if _mat == null:
+		var sh := Shader.new(); sh.code = SHADER
+		_mat = ShaderMaterial.new(); _mat.shader = sh
+	return _mat
+
+
+static var _cache := {}
+
+## One mountain (or ridge): a [size] x [size] grid, [height] tall at the top. [ridge] 0 = a single peak,
+## 1 = a long ridge running along x. Built once (an indexed grid, normals from the heights) and cached.
+static func mountain_mesh(rng_seed: int, size: float, height: float, ridge := 0.0, res := 56) -> ArrayMesh:
+	var key := "%d_%d_%d_%d_%d" % [rng_seed, int(size), int(height), int(ridge * 100), res]
+	if _cache.has(key):
+		return _cache[key]
+	var noise := FastNoiseLite.new()
+	noise.seed = rng_seed
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+	noise.fractal_octaves = 5
+	noise.frequency = 1.6 / size
+	var warp := FastNoiseLite.new(); warp.seed = rng_seed + 7; warp.frequency = 0.8 / size
+	var n := res + 1
+	var verts := PackedVector3Array(); verts.resize(n * n)
+	var step := size / res
+	for j in n:
+		for i in n:
+			var x := (float(i) / res - 0.5) * size
+			var z := (float(j) / res - 0.5) * size
+			var wx := x + warp.get_noise_2d(x, z) * size * 0.12
+			var wz := z + warp.get_noise_2d(z + 91.0, x) * size * 0.12
+			var r := Vector2(wx * (1.0 - ridge * 0.75), wz).length() / (size * 0.5)        # a ridge is stretched along x
+			var mask := pow(clampf(1.0 - r, 0.0, 1.0), 1.35)
+			var crag := noise.get_noise_2d(wx, wz) * 0.5 + 0.5                             # ridged: sharp crests
+			verts[j * n + i] = Vector3(x, height * mask * (0.55 + 0.6 * crag) - (1.0 - mask) * 4.0, z)
+	var norms := PackedVector3Array(); norms.resize(n * n)
+	for j in n:
+		for i in n:
+			var hl := verts[j * n + maxi(i - 1, 0)].y; var hr := verts[j * n + mini(i + 1, res)].y
+			var hd := verts[maxi(j - 1, 0) * n + i].y; var hu := verts[mini(j + 1, res) * n + i].y
+			norms[j * n + i] = Vector3(hl - hr, 2.0 * step, hd - hu).normalized()
+	var idx := PackedInt32Array(); idx.resize(res * res * 6)
+	var k := 0
+	for j in res:
+		for i in res:
+			var a := j * n + i
+			idx[k] = a; idx[k + 1] = a + n + 1; idx[k + 2] = a + 1
+			idx[k + 3] = a; idx[k + 4] = a + n; idx[k + 5] = a + n + 1
+			k += 6
+	var arr := []; arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts; arr[Mesh.ARRAY_NORMAL] = norms; arr[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	_cache[key] = m
+	return m
+
+
+## Rings of ranges round the level at [center], leaving the south (the valley city) open nearby.
+func build(center: Vector3, base_y: float) -> Mountains:
+	name = "Mountains"
+	var mat := material()
+	mat.set_shader_parameter("base_y", base_y)
+	var rng := RandomNumberGenerator.new(); rng.seed = 33
+	var rings := [[230.0, 14, 70.0, 110.0, 160.0], [360.0, 18, 100.0, 170.0, 230.0], [520.0, 22, 140.0, 240.0, 320.0]]
+	var k := 0
+	for ring in rings:
+		var dist: float = ring[0]; var count: int = ring[1]
+		for i in count:
+			var a := TAU * i / count + rng.randf_range(-0.12, 0.12)
+			var r := dist + rng.randf_range(-30.0, 30.0)
+			if cos(a) > 0.35 and dist < 400.0:
+				continue                                          # (the valley city lies this way: keep it open)
+			var h := rng.randf_range(ring[2], ring[3])
+			var size: float = ring[4] * rng.randf_range(0.8, 1.2)
+			var m := MeshInstance3D.new()
+			m.mesh = mountain_mesh(1000 + k, size, h, rng.randf_range(0.0, 0.9), 40 if dist > 400.0 else 56)
+			m.material_override = mat
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			m.position = center + Vector3(sin(a) * r, base_y, cos(a) * r)
+			m.rotation.y = a + PI * 0.5 + rng.randf_range(-0.4, 0.4)       # ridges run roughly round the ring
+			add_child(m)
+			k += 1
+	return self
