@@ -33,6 +33,7 @@ func setup(main_) -> PauseMenu:
 	pages.settings = _settings_page()
 	pages.posters = _posters_page()
 	pages.chars = _chars_page()
+	pages.net = _net_page()
 	for p in pages.values():
 		root_box.add_child(p)
 	toast = Label.new()
@@ -84,6 +85,11 @@ func _show(which: String) -> void:
 				_play_as_label()
 			_first_focus(pages[which].get_node("List")).grab_focus.call_deferred()
 		"posters": _poster(poster_i, 0)
+		"net":
+			if main.net and main.net.mode == NetCoop.Mode.OFF:
+				main.net.look()
+			_net_refresh()
+			_first_focus(pages.net.get_node("List")).grab_focus.call_deferred()
 		"chars":
 			var pl = main.player(by_slot)
 			var cur: String = pl.pet.char_name if pl else "Stiffles"
@@ -190,6 +196,7 @@ func _main_page() -> Control:
 	_button("Resume", col, close)
 	var pb := _button("Change character", col, func(): _show("chars"))
 	pb.name = "PlayAsButton"
+	_button("Network play", col, func(): _show("net"))
 	_button("Wanted Posters", col, func(): _show("posters"))
 	_button("Settings", col, func(): _show("settings"))
 	var cb := _button("Send my view to my phone / Deck", col, _cast_toggle)
@@ -298,6 +305,64 @@ func _posters_page() -> Control:
 		b.pressed.connect(func(): _poster(poster_i + sd, sd))
 		p.add_child(b)
 	return p
+
+
+# ------------------------------------------------------------------ network play
+
+var net_status: Label
+var net_games: VBoxContainer
+var net_refresh_t := 0.0
+
+## Host a game for others on your network to join, or join one: the games found nearby are listed.
+func _net_page() -> Control:
+	var p := _panel("NETWORK PLAY")
+	var col: VBoxContainer = p.get_node("List")
+	col.add_child(p.get_meta("title"))
+	var hb := _button("Host a game on this network", col, func():
+		if main.net and main.net.host():
+			_ui_sound("select", -8.0, 1.1)
+		_net_refresh())
+	hb.name = "HostButton"
+	var info := Label.new(); info.text = "Games on your network:"
+	info.add_theme_font_size_override("font_size", 24)
+	col.add_child(info)
+	net_games = VBoxContainer.new(); net_games.name = "Games"
+	col.add_child(net_games)
+	net_status = Label.new(); net_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	net_status.custom_minimum_size = Vector2(420, 0)
+	net_status.add_theme_font_size_override("font_size", 22)
+	net_status.add_theme_color_override("font_color", Color(1, 0.92, 0.7))
+	col.add_child(net_status)
+	_button("Stop network play", col, func():
+		if main.net:
+			main.net.stop()
+		_net_refresh())
+	_button("Back", col, func():
+		if main.net:
+			main.net.stop_looking()
+		_show("main"))
+	return p
+
+
+func _net_refresh() -> void:
+	if main.net == null or net_games == null:
+		return
+	net_status.text = main.net.status
+	var have := {}
+	for c in net_games.get_children():
+		have[c.get_meta("ip")] = c
+	for ip in main.net.found:
+		if not have.has(ip):
+			var g: Dictionary = main.net.found[ip]
+			var addr: String = ip
+			var b := _button("Join %s  (%s, %d playing)" % [g.name, addr, g.players], net_games, func():
+				if main.net.join(addr):
+					_ui_sound("select", -8.0, 1.1)
+				_net_refresh())
+			b.set_meta("ip", ip)
+	for ip in have:
+		if not main.net.found.has(ip):
+			have[ip].queue_free()
 
 
 # ------------------------------------------------------------------ character select
@@ -472,6 +537,11 @@ func _anim_in(n: Node) -> AnimationPlayer:
 func _pick() -> void:
 	var pl = main.player(by_slot)
 	var d: Dictionary = Characters.ALL[char_i]
+	if main.guest and main.net:                                         # (over the network: the host decides)
+		main.net.pick(d.name)
+		_ui_sound("select", -8.0, 1.1)
+		close()
+		return
 	if pl and main.play_as(pl, d.name):
 		_ui_sound("select", -8.0, 1.1)
 		close()
@@ -480,6 +550,11 @@ func _pick() -> void:
 
 
 func _process(dt: float) -> void:
+	if visible and page == "net":
+		net_refresh_t -= dt
+		if net_refresh_t <= 0.0:
+			net_refresh_t = 0.5
+			_net_refresh()
 	if visible and page == "chars" and turntable:
 		turntable.rotation.y += dt * 0.9
 

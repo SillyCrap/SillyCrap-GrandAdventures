@@ -27,6 +27,8 @@ jobs:
         run: ./godot --headless --path . --import
       - name: Gameplay tests
         run: ./godot --headless --path . --fixed-fps 60 --script tests/run_tests.gd
+      - name: Network co-op test (host + guest over localhost)
+        run: tests/net_test.sh ./godot
       - name: Export Windows and Linux / Steam Deck
         run: |
           mkdir -p build/windows build/linux

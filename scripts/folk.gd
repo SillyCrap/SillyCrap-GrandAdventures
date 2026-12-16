@@ -366,6 +366,8 @@ func _replacements(dt: float) -> void:
 var seek_t := 0.0
 ## Now and then someone spots a power-up lying about and goes for it.
 func _process(dt: float) -> void:
+	if main and main.guest:
+		return                                                          # (the host's townsfolk do the thinking)
 	_mischief(dt)
 	_replacements(dt)
 	seek_t -= dt

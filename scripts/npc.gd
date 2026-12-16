@@ -42,6 +42,9 @@ var path: Array = []                # a loop of spots they walk round (with thei
 var path_i := 0
 var ahead: Npc = null               # walking single file behind this one
 var extra := {}
+var puppet := false                 # (network guest) moved by the host's game
+var net_pos := Vector3.INF
+var net_anim := ""
 var routine: Array = []             # their day: [[spot, what, secs, facing?], ...] round the town (see Folk.ROUTINES)
 var routine_i := 0
 var hits := 0                      # times they've been hit (tests)
@@ -204,6 +207,15 @@ func _tracks() -> void:
 
 func _physics_process(dt: float) -> void:
 	clock += dt
+	if puppet:
+		if net_pos != Vector3.INF:
+			global_position = global_position.lerp(net_pos, minf(1.0, dt * 12.0)) if global_position.distance_to(net_pos) < 6.0 else net_pos
+			model_root.rotation.y = lerp_angle(model_root.rotation.y, facing, minf(1.0, dt * 10.0))
+			if anim and net_anim != "" and net_anim != cur_anim and anim.has_animation(net_anim):
+				cur_anim = net_anim
+				anim.play(net_anim, 0.2)
+			_tracks()
+		return
 	if hidden_for_player:
 		return
 	var want := Vector3.ZERO

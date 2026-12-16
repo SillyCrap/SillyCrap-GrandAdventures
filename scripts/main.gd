@@ -47,6 +47,7 @@ class Player:
 	var lines: ColorRect            # anime speed lines when they're going fast
 	var impact: ColorRect           # the black-and-white impact frame
 	var device := -1                # the pad they use (-1: keyboard only)
+	var remote := false             # playing from another device over the network (no split of this screen)
 	var def: Dictionary             # who they're playing (Characters)
 	var leaving := false
 	var hold := 0.0
@@ -115,6 +116,8 @@ func _ready() -> void:
 	add_child(folk)
 	weather = Weather.new().setup(self)                             # Medusa changes it, for gold
 	add_child(weather)
+	net = NetCoop.new().setup(self)                                 # playing together over the network
+	add_child(net)
 	for at in GOLD_SPOTS:
 		add_child(GoldNugget.new().build(at))
 	for at in POWER_SPOTS:                                          # power-ups lying about
@@ -173,6 +176,9 @@ func _pet(def: Dictionary, at: Vector3) -> Pet:
 
 func all_pets() -> Array:
 	var out := [stiffles, larry]
+	for p in extra_pets:
+		if is_instance_valid(p) and not out.has(p):
+			out.append(p)
 	for pl in players:
 		if not out.has(pl.pet):
 			out.append(pl.pet)
@@ -199,6 +205,56 @@ func start(extra = 0, device := 0) -> void:
 		for p in all_pets():
 			p.global_position = Game.checkpoint + Vector3(randf_range(-1.5, 1.5), 0.5, 0)
 	starting = false
+
+
+# ------------------------------------------------------------------ network play (see NetCoop)
+
+var net: NetCoop
+var guest := false                  # this game's showing someone else's world (joined over the network)
+var extra_pets: Array = []          # (guest) pets for the host's other players
+
+## We've joined a game on another device: from now on this world is a puppet show of theirs, and we're
+## the pet called [char_name] in it.
+func become_guest(char_name: String) -> void:
+	guest = true
+	if level and level.town_ext:
+		level.town_ext.sky.next_straggle = INF                      # (their sky's their own business)
+	for pu in powerups:
+		pu.visible = false
+		pu.gone_until = INF
+	for p in all_pets():
+		p.puppet = true
+	var pl: Player = players[0] if not players.is_empty() else null
+	if pl == null:
+		return
+	var p: Pet = puppet_pet(char_name)
+	if p and pl.pet != p:
+		pl.pet.controlled = false
+		pl.pet = p
+		pl.cam.follow(p)
+		pl.tag.text = "P%d  %s" % [net.my_slot, char_name]
+	_flash("Joined! You're %s." % char_name)
+
+
+func stop_being_guest() -> void:
+	if guest:
+		get_tree().reload_current_scene()
+
+
+## The pet called [n] here (made if need be), as a puppet of the host's.
+func puppet_pet(n: String) -> Pet:
+	for p in all_pets():
+		if p.char_name == n:
+			return p
+	var def := Characters.named(n)
+	if def.is_empty():
+		return null
+	var p := _pet(def, Vector3(0, 1, 0))
+	p.puppet = true
+	extra_pets.append(p)
+	if folk:
+		folk.set_played(n, true)
+	return p
 
 
 func free_slot() -> int:
@@ -602,7 +658,7 @@ static func layout_rects(slots: Array, screen: Vector2) -> Dictionary:
 
 
 func _layout(instant: bool) -> void:
-	var on_big := players.filter(func(pl): return cast == null or not cast.is_cast(pl.slot))
+	var on_big := players.filter(func(pl): return not pl.remote and (cast == null or not cast.is_cast(pl.slot)))
 	if on_big.is_empty():
 		on_big = players                                           # (everyone's on their own device: keep the big one going)
 	var slots := on_big.map(func(pl): return pl.slot)
@@ -843,7 +899,7 @@ func impact(at: Vector3, reach := 10.0) -> void:
 var blob_push := Vector4.ZERO
 func _blob(dt: float) -> void:
 	var five = player(5)
-	var on_big := players.filter(func(pl): return cast == null or not cast.is_cast(pl.slot))
+	var on_big := players.filter(func(pl): return not pl.remote and (cast == null or not cast.is_cast(pl.slot)))
 	var active: bool = five != null and on_big.has(five) and on_big.size() > 1
 	var target := Vector4.ZERO
 	var mid := screens.size * 0.5

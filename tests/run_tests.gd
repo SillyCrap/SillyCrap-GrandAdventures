@@ -1662,6 +1662,9 @@ func test_the_menu_works_with_a_controller() -> void:
 	check(f != null and f.name == "PlayAsButton" and f.text.contains("Stiffles"), "the d-pad moves down the menu")
 	await _pad(JOY_BUTTON_DPAD_DOWN)
 	f = root.get_viewport().gui_get_focus_owner()
+	check(f != null and f.text == "Network play", "and on down")
+	await _pad(JOY_BUTTON_DPAD_DOWN)
+	f = root.get_viewport().gui_get_focus_owner()
 	check(f != null and f.text == "Wanted Posters", "and on down")
 	await _pad(JOY_BUTTON_A)
 	await process_frame

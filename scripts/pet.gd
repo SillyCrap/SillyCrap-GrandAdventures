@@ -33,6 +33,11 @@ var friend: Pet
 ## Tests (and the follow AI) drive it with this instead of the controls:
 ## {move: Vector3 (world, flat), jump, hold, action}.
 var forced := {}
+## (network guest) This pet's being moved by the host's game: glide to where it says, do what it says.
+var puppet := false
+var net_pos := Vector3.INF
+var net_yaw := 0.0
+var net_anim := ""
 ## Which way their camera looks (radians about Y; 0 looks down -Z). Set by their PetCamera.
 var view_yaw := 0.0
 
@@ -300,6 +305,21 @@ func play_sound(name_: String, pitch := 1.0) -> void:
 		s.play_stream(load(path), global_position + Vector3.UP * body_h * 0.8, -2.0, pitch, "Voice")
 
 
+func _puppet_step(dt: float) -> void:
+	if net_pos == Vector3.INF:
+		return
+	var before := global_position
+	global_position = global_position.lerp(net_pos, minf(1.0, dt * 14.0)) if global_position.distance_to(net_pos) < 6.0 else net_pos
+	model_root.rotation.y = lerp_angle(model_root.rotation.y, net_yaw, minf(1.0, dt * 14.0))
+	if anim and net_anim != "" and net_anim != cur_anim and anim.has_animation(net_anim):
+		cur_anim = net_anim
+		anim.play(net_anim, 0.15)
+	var moved := Vector2(global_position.x - before.x, global_position.z - before.z).length()
+	if moved > 0.001 and global_position.distance_to(get_meta("last_press", Vector3.INF)) > 0.35:
+		set_meta("last_press", global_position)
+		_press(global_position, body_h * 0.24, 0.3, 0.25)                   # (the snow still gets trodden here)
+
+
 ## A sound effect from the library, here.
 func _fx(name_: String, db := 0.0, pitch := 1.0, bass := 0.0) -> void:
 	var s = get_node_or_null("/root/Sfx")
@@ -360,6 +380,9 @@ func _ground_ahead(dir: Vector3) -> bool:
 # ------------------------------------------------------------------ physics
 
 func _physics_process(dt: float) -> void:
+	if puppet:
+		_puppet_step(dt)
+		return
 	Powers.tick(self, dt)
 	if frozen:
 		velocity = Vector3.ZERO
