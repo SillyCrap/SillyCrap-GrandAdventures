@@ -100,3 +100,16 @@ Single models are best (or kit sheets laid out with gaps between pieces, like th
 ### Signs and character
 19. Wooden signposts (arrows) for pointing the way.
 20. A campsite: a tent, a bedroll, a cooking pot.
+
+## Checklist (outside the world)
+
+- [ ] **In-game update button** (on hold, waiting on the choice of where builds live): when a newer build
+  exists, show an Update button. On desktop it downloads the build and swaps it in; on Android it downloads
+  the APK and opens the installer. The choices for where builds live:
+  1. a separate public releases-only repo that CI publishes to;
+  2. making the game repo public;
+  3. builds plus a small version file in a Drive folder.
+- [ ] Professional app icons and menus.
+- [ ] Distant birds should look like Walter.
+- [ ] Split Cheeks from his crate.
+- [ ] Higgsfield list (docs/higgsfield_todo.md), when there are credits.
