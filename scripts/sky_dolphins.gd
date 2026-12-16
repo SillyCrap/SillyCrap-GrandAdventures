@@ -66,6 +66,7 @@ func swoop(i := 0) -> void:
 		whales[i].low = 0.001
 		whales[i].pass_t = rng.randf_range(150.0, 260.0)
 		low_passes += 1
+		Narrator.tell(self, "dolphin")
 
 
 func _step(dt: float) -> void:

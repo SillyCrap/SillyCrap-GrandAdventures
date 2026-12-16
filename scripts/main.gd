@@ -560,7 +560,7 @@ func bear_beaten() -> void:
 	stiffles.play_sound("laugh")
 	win_label.text = "THE BEAR IS BEATEN!\n\nHe's full of honey and fast asleep.\nThe queen bee's delighted!\n\nPress A to climb again"
 	win_box.visible = true
-	narrator.beat("win")
+	narrator.beat("bearwin")
 
 
 func win() -> void:

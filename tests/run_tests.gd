@@ -117,6 +117,7 @@ func _run() -> void:
 		"test_the_map_the_cave_and_the_bear",
 		"test_honey_thief_cats",
 		"test_anime_reaction_cut_ins",
+		"test_alfs_patch_and_the_honey_blunt",
 		"test_everyone_has_a_job_and_the_land_has_shape",
 		"test_shops_sell_power_ups_for_gold",
 		"test_townsfolk_leave_tracks_in_the_snow",
@@ -141,7 +142,7 @@ const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_carl_on
 	"test_cheeks_sends_the_chicks_and_belton_punches_them", "test_alfs_guitar_stops_everyone_to_listen",
 	"test_big_animals_thud_and_you_feel_it", "test_the_rat_kids_skip_and_the_rats_work", "test_the_ram_s_chime_rings_in_the_wind",
 	"test_playing_carl_moves_the_wandering_carl_aside", "test_ralph_flips_you_off_and_laughs", "test_everyone_picks_who_they_play", "test_walter_tries_to_fly_and_belly_flops", "test_townsfolk_leave_tracks_in_the_snow",
-	"test_the_town_goes_about_its_day", "test_mischief_now_and_then", "test_everyone_has_a_job_and_the_land_has_shape", "test_everyone_works_their_own_shop", "test_pots_smash_and_come_back", "test_the_map_the_cave_and_the_bear", "test_honey_thief_cats", "test_shops_sell_power_ups_for_gold",
+	"test_the_town_goes_about_its_day", "test_mischief_now_and_then", "test_everyone_has_a_job_and_the_land_has_shape", "test_everyone_works_their_own_shop", "test_pots_smash_and_come_back", "test_the_map_the_cave_and_the_bear", "test_honey_thief_cats", "test_alfs_patch_and_the_honey_blunt", "test_shops_sell_power_ups_for_gold",
 	"test_groups_walk_their_paths_and_the_kids_play_tag", "test_townsfolk_grab_power_ups_and_start_fights",
 	"test_the_townsfolk_are_rigged_and_walk_properly", "test_casey_sits_or_staggers_never_straight",
 	"test_casey_flips_his_bottle_and_drinks", "test_gold_nuggets_and_medusa_sells_the_weather",
@@ -795,6 +796,15 @@ func test_the_narrator_notices_where_they_get_to() -> void:
 	check(n.said.has("ice"), "the ice wall gets a line")
 	put(s, Vector3(0, 8.8, lv.CHASM_Z0 + 4.0)); await frames(10)
 	check(n.said.has("chasm"), "so does the chasm")
+	var pr = lv.terrain.PATCH
+	put(s, Vector3(pr.get_center().x, lv.terrain.ground_y(pr.get_center().x, pr.get_center().y) + 0.8, pr.get_center().y)); await frames(10)
+	check(n.said.has("patch"), "so does Alf's patch")
+	lv.town_ext.dolphins.swoop(0)
+	check(n.said.has("dolphin"), "and a dolphin coming down low")
+	var pots = main.get_tree().get_nodes_in_group("honeypot")
+	if not pots.is_empty():
+		pots[0].smash()
+		check(n.said.has("pot1"), "and the first honey pot smashed")
 
 
 func test_the_birds_flock_and_one_bonks_into_something() -> void:
@@ -1224,6 +1234,42 @@ func test_anime_reaction_cut_ins() -> void:
 	check(main.reactions == r0 + 1, "but not another straight away (rationed)")
 	await frames(60 * 2)
 	check(p1.view.find_child("Reaction", true, false) == null, "and it's gone in a second or so")
+
+
+func test_alfs_patch_and_the_honey_blunt() -> void:
+	var w = lv.weed
+	check(w != null and w.count > 50, "a weed field up on the hill (%d plants)" % w.count)
+	var c: Vector2 = lv.terrain.PATCH.get_center()
+	put(s, Vector3(c.x, lv.terrain.ground_y(c.x, c.y) + 0.6, c.y)); await frames(20)
+	check(w.mellowed > 0, "wander in and Stiffles comes over all giggly")
+	var alf = main.folk.by_name["Alf"]
+	alf.routine_i = 3; alf.extra["at_stop"] = false
+	alf.global_position = Vector3(3.0, 0.3, 50.5)
+	for i in 60 * 8:
+		await physics_frame
+		if alf.extra.get("puffs", 0) > 0:
+			break
+	check(alf.extra.has("blunt") and alf.extra.get("puffs", 0) > 0, "Alf takes a smoke break with his honey blunt")
+	# the plants: pushed aside as you brush past, trampled flat if you charge through, whistled back up by Alf
+	var x0: float = lv.terrain.PATCH.position.x + 1.0
+	put(s, Vector3(x0, lv.terrain.ground_y(x0, c.y) + 0.6, c.y)); await frames(5)
+	var leaning := 0
+	for i in w.count:
+		if w.bend[i].length() > 0.05:
+			leaning += 1
+	check(leaning > 0, "plants lean away from Stiffles (%d)" % leaning)
+	await walk(s, Vector3(1, 0, 0), 60 * 2)
+	check(w.trampled() >= 4, "walking through flattens a trail (%d)" % w.trampled())
+	put(s, Vector3(10, 0.6, 8))
+	alf.global_position = w.centre + Vector3(-3.0, 0.2, 0)
+	alf.extra.erase("next_tend")
+	main.folk.replace_t = 0.0
+	for i in 60 * 12:
+		await physics_frame
+		if w.whistled > 0 and w.trampled() == 0:
+			break
+	check(w.whistled > 0, "Alf comes and whistles at his patch")
+	check(w.trampled() == 0, "and it all springs back up")
 
 
 func test_mischief_now_and_then() -> void:

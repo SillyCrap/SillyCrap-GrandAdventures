@@ -25,6 +25,7 @@ var sky: SkyLanterns
 var flock: Flock
 var town_ext: TownExt
 var terrain: Terrain
+var weed: WeedField
 var floors: Array = []              # every ground() laid: [x0, z0, x1, z1, top] (the terrain fits round them)
 ## The fallen log's gap: Larry scooting (0.62 m) fits under, nobody standing does.
 const LOG_GAP := 0.8
@@ -115,6 +116,8 @@ func build() -> MountainLevel:
 	_walkways()
 	terrain = Terrain.new().build(floors)                          # the land all round: hills, cliffs, forests
 	add_child(terrain)
+	weed = WeedField.new().build(terrain, Terrain.PATCH)              # Alf's patch, up on the hill
+	add_child(weed)
 	for b in [[Vector3(-170, -60, -250), Vector3(-155, 300, 120)], [Vector3(155, -60, -250), Vector3(170, 300, 120)],
 			[Vector3(-170, -60, -250), Vector3(170, 300, -235)], [Vector3(-170, -60, 105), Vector3(170, 300, 120)]]:
 		wall(b[0], b[1])                                            # (the edge of the world, unseen)

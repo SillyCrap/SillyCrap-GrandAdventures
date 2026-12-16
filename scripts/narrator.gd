@@ -28,6 +28,14 @@ const LINES := {
 	"leave": ["%s has left the adventure. Abruptly. With a bang.", "", ""],
 	"idle": ["Our heroes stood perfectly still, admiring the snow. For a very, very long time.", "Stiffles", "...are we waiting for something?"],
 	"knocked": ["Friendship, it turns out, can be measured in head-butts.", "Larry", "Unfriended."],
+	"map1": ["A scrap of old paper, flapping in the snow. A piece of a map. Maps, as everyone knows, lead to treasure.", "Stiffles", "Or snacks!"],
+	"map3": ["The map was whole at last. And right at the top, someone had drawn a bear. A very big, very grumpy bear.", "Larry", "I hate this map."],
+	"bear": ["The bear awoke. He was huge. He was hungry. And he could smell honey on their breath.", "Stiffles", "...hi?"],
+	"bearwin": ["Stuffed to the ears with honey, the great bear curled up and began to snore. The mountain was saved. Mostly by snacks.", "Larry", "Teamwork."],
+	"cat": ["A cat in a chef's hat. Stealing honey. Nobody asked questions, because nobody wanted the answers.", "", "HEY!"],
+	"pot1": ["The pot did not survive. The honey, however, was absolutely fine.", "Stiffles", "Worth it."],
+	"patch": ["Our heroes wandered into Alf's patch. Nobody would ever speak of the next twenty minutes.", "Larry", "Why is everything so... green?"],
+	"dolphin": ["High above, a dolphin the size of a church drifted by, sweating gently. This was, apparently, normal.", "Larry", "Is it... raining?"],
 }
 const AGAIN := {"fall": 45.0, "bonk": 40.0, "idle": 90.0, "knocked": 50.0}   # these can come round again, after a while
 
@@ -88,6 +96,15 @@ func _pick_voice() -> void:
 			if best == "" or "male" in nm or "david" in nm or "george" in nm or "daniel" in nm:
 				best = v.get("id", "")
 	voice_id = best
+
+
+## Narrate [beat] from anywhere (props, the sky, townsfolk): finds the narrator in the scene.
+static func tell(from: Node, beat_: String, about = null) -> void:
+	if from == null or not from.is_inside_tree():
+		return
+	var n = from.get_tree().root.find_child("Narrator", true, false)
+	if n:
+		n.beat(beat_, about)
 
 
 ## Narrate [beat] (once; or again after a while, for the ones in AGAIN). [about] is who it's about

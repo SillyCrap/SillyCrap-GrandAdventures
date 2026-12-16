@@ -75,7 +75,7 @@ const ROUTINES := {
 	"Belton": [[Vector3(-7.6, 0, 29.5), "sell", 40.0, PI * 0.5, "gloves"], [Vector3(-4.6, 0, 26.4), "train", 16.0, -PI * 0.5],
 		[Vector3(-9.4, 0, 9.5), "drink", 12.0, -PI * 0.5], [Vector3(1.5, 0, 19.5), "view", 8.0, PI]],
 	"Alf": [[Vector3(7.4, 0, 40), "sell", 30.0, -PI * 0.5, "song"], [Vector3(3.5, 0, 40), "busk", 26.0, -PI * 0.5],
-		[Vector3(2, 0, 55), "busk", 22.0, PI], [Vector3(-6, 0, 14), "chat", 6.0]],
+		[Vector3(2, 0, 55), "busk", 22.0, PI], [Vector3(3.0, 0, 52.5), "smoke", 14.0, PI]],
 	"Cheeks": [[Vector3(-10.4, 0, -7), "sell", 35.0, PI * 0.5, "eggs"], [Vector3(-4, 0, 24), "drill", 6.0],
 		[Vector3(-4, 0, 46), "drill", 6.0], [Vector3(4, 0, 46), "drill", 6.0], [Vector3(4, 0, 24), "drill", 6.0]],
 	"Ralph": [[Vector3(10.4, 0, -8), "sell", 40.0, -PI * 0.5, "insult"], [Vector3(6, 0, 32), "view", 10.0],
@@ -354,6 +354,11 @@ func _replacements(dt: float) -> void:
 	if replace_t > 0.0:
 		return
 	replace_t = 1.0
+	var weed = main.level.weed if main and main.level else null
+	var alf: Npc = by_name.get("Alf")
+	if weed and alf and weed.needs_tending() and not alf.extra.has("tend") and not alf.extra.has("replace") \
+			and not alf.mischief() and alf.clock > alf.extra.get("next_tend", 0.0):
+		alf.extra["tend"] = weed                                          # his patch got trampled
 	for pot in get_tree().get_nodes_in_group("smashable"):
 		if not pot.wants_replacing():
 			continue

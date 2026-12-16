@@ -18,6 +18,7 @@ const Z1 := 110.0
 const TOWN_Z := -26.0               # south of this: town hills; north: the climb's cliffs
 const LOOKOUT_Z := 62.0             # south of this the land drops to the valley
 const VALLEY_Y := -21.0
+const PATCH := Rect2(18.0, 20.0, 10.0, 16.0)   # Alf's patch (the weed field): no trees in it
 
 static var _cache := {}             # key -> [mesh, heights, w, d]
 
@@ -156,8 +157,8 @@ func _plant() -> void:
 		var x := rng.randf_range(X0 + 5, X1 - 5)
 		var z := rng.randf_range(Z0 + 5, Z1 - 5)
 		var nf := _nearest(x, z)
-		if nf[0] < 3.5:
-			continue                                                           # (not on the paths and streets)
+		if nf[0] < 3.5 or PATCH.grow(1.5).has_point(Vector2(x, z)):
+			continue                                                           # (not on the paths and streets, nor in the patch)
 		var y := ground_y(x, z)
 		var up := _slope_up(x, z)
 		if up < 0.72 or y > 70.0:

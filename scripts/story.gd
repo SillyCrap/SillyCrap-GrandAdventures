@@ -85,9 +85,11 @@ func _take(a: Area3D, who: Pet) -> void:
 	if found >= PIECES:
 		main._flash("The map's complete! The bear's cave at the summit is open...")
 		if main.narrator:
-			main.narrator.said.erase("map")
+			main.narrator.beat("map3", who)
 	else:
 		main._flash("A piece of the old map! (%d / %d)" % [found, PIECES])
+		if main.narrator:
+			main.narrator.beat("map1", who)
 
 
 func has_map() -> bool:
@@ -119,6 +121,8 @@ func _start_fight() -> void:
 		s.rumble(1.0)
 	main.feel(bear.global_position, 1.0, 30.0)
 	main._flash("THE BEAR! Bonk him while you've honey!")
+	if main.narrator:
+		main.narrator.beat("bear")
 
 
 ## Somebody bonks the bear. With honey: SPLAT, he eats it. Without: he shrugs it off.

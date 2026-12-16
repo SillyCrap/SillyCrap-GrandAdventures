@@ -276,6 +276,8 @@ func _physics_process(dt: float) -> void:
 func _think(dt: float) -> Vector3:
 	if extra.has("replace"):
 		return _replace_pot()
+	if extra.has("tend"):
+		return _tend_patch()
 	match role:
 		"carl": return _carl()
 		"belton": return _belton()
@@ -408,6 +410,8 @@ func _begin(what: String) -> void:
 				start_guitar(float(routine[routine_i % routine.size()][2]) - 1.0)
 		"graze", "train", "work", "drill":
 			play_act()
+		"smoke":
+			_blunt(true)
 	if what in ["view", "shop", "drink", "chat"] and randf() < 0.5 and not speech.speaking():
 		say(Folk.pick(Folk.DOING.get(what, Folk.DOING["chat"])))
 
@@ -429,6 +433,9 @@ func _doing(what: String) -> void:
 			_serve(stop[4] if stop.size() > 4 else "")
 			if clock > next_line and not speech.speaking() and randf() < 0.01:
 				say(Folk.SHOP.get(stop[4], {}).get("pitch", "Shop's open!"))
+		"smoke":
+			state = "idle"
+			_smoking()
 		"graze", "train", "work", "drill":
 			state = "idle"
 			if clock > extra.get("next_act", 0.0):
@@ -442,12 +449,54 @@ func _doing(what: String) -> void:
 
 
 func _finish(what: String) -> void:
+	if what == "smoke":
+		_blunt(false)
 	if what == "busk" and role == "alf" and state == "play":
 		state = "idle"
 		if folk:
 			folk.guitar_stopped(self)
 	if state == "sit":
 		state = "idle"
+
+
+## A honey blunt: in hand by the mouth, a puff of smoke every few seconds.
+func _blunt(on: bool) -> void:
+	var b: Node3D = _alive(extra.get("blunt"))
+	if on and b == null and ResourceLoader.exists("res://assets/models/props/honey_blunt.glb"):
+		b = (load("res://assets/models/props/honey_blunt.glb") as PackedScene).instantiate()
+		b.scale = Vector3.ONE * 0.16 * maxf(height, 0.8)
+		b.position = Vector3(height * 0.12, height * 0.74, height * 0.2)
+		b.rotation = Vector3(0.3, 0.4, 1.2)
+		model_root.add_child(b)
+		extra["blunt"] = b
+	elif not on and b:
+		b.queue_free()
+		extra.erase("blunt")
+
+
+func _smoking() -> void:
+	if clock < extra.get("next_puff", 0.0):
+		return
+	extra["next_puff"] = clock + randf_range(2.5, 4.5)
+	extra["puffs"] = extra.get("puffs", 0) + 1
+	var p := CPUParticles3D.new()
+	p.one_shot = true; p.explosiveness = 0.6; p.amount = 10; p.lifetime = 2.4
+	p.direction = Vector3(0, 1, 0.4); p.spread = 25; p.initial_velocity_min = 0.3; p.initial_velocity_max = 0.7
+	p.gravity = Vector3(0, 0.25, 0); p.scale_amount_min = 0.25; p.scale_amount_max = 0.6
+	var sc := Curve.new(); sc.add_point(Vector2(0, 0.4)); sc.add_point(Vector2(1, 1.6)); p.scale_amount_curve = sc
+	var q := QuadMesh.new(); q.size = Vector2(1, 1)
+	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.albedo_texture = WindFx.puff_texture(); m.vertex_color_use_as_albedo = true
+	q.material = m; p.mesh = q
+	var ramp := Gradient.new(); ramp.set_color(0, Color(0.85, 0.85, 0.8, 0.5)); ramp.set_color(1, Color(0.85, 0.9, 0.85, 0.0))
+	p.color_ramp = ramp
+	p.position = Vector3(0, height * 0.82, height * 0.28)
+	model_root.add_child(p)
+	p.emitting = true
+	get_tree().create_timer(3.0, false).timeout.connect(p.queue_free)
+	if randf() < 0.35 and not speech.speaking():
+		say(Folk.pick(["*puff*... far out.", "Mmm. Honey kush.", "*cough cough*", "Whoa.", "This is the good stuff, man."]))
 
 
 func _on_the_way(_what: String) -> void:
@@ -714,6 +763,33 @@ func _replace_pot() -> Vector3:
 	return Vector3.ZERO
 
 
+## Alf's patch got trampled: he wanders over, stands in the middle, whistles, and up it all springs.
+func _tend_patch() -> Vector3:
+	var weed = extra.get("tend")
+	if not is_instance_valid(weed) or not weed.needs_tending():
+		extra.erase("tend"); extra.erase("tend_since")
+		return Vector3.ZERO
+	if not extra.has("tend_since"):
+		extra["tend_since"] = clock
+		if state == "play":
+			state = "idle"
+			if folk:
+				folk.guitar_stopped(self)
+		say(Folk.pick(["Aw, man. Who trampled my babies?", "Not cool, dudes. NOT cool.", "Hang on, little buddies, I'm coming."]))
+	var to: Vector3 = weed.centre - global_position; to.y = 0
+	if to.length() > 1.5 and clock - extra["tend_since"] < 30.0:
+		state = "walk"
+		return to.normalized() * speed
+	state = "idle"
+	facing = atan2(to.x, to.z) if to.length() > 0.1 else facing
+	weed.whistle_up(global_position)
+	Anime.emote(self, "sparkle", 1.6)
+	say(Folk.pick(["*fweet fweeeet* ...up you get.", "*whistles* There we go. Nobody saw nothing.", "*fweeeet* Good as new, man."]))
+	extra.erase("tend"); extra.erase("tend_since")
+	extra["next_tend"] = clock + 20.0
+	return Vector3.ZERO
+
+
 # ---------------------------------------------------------------- the honey-thief cats
 
 var alt: Node3D                     # a second body (the cats: one empty-pawed, one hugging a honey jar)
@@ -790,6 +866,8 @@ func _cat() -> Vector3:
 			Anime.emote(mark, "shock", 1.4)
 			if folk and folk.main:
 				folk.main.react(mark, "MY HONEY?!", Color(0.6, 0.3, 0.9), true)
+				if folk.main.narrator:
+					folk.main.narrator.beat("cat", mark)
 		else:
 			mark.queue_free()                                           # the pot itself
 		_grabbed()
@@ -916,6 +994,15 @@ func _casey() -> Vector3:
 			say("*hic*")
 	if extra.get("drunk", "sit") == "sit":
 		state = "sit"
+		if clock > extra.get("next_smoke", 20.0):                      # and now and then he sparks one up
+			if not extra.has("blunt"):
+				_blunt(true)
+				extra["smoke_until"] = clock + 10.0
+			elif clock > extra.get("smoke_until", 0.0):
+				_blunt(false)
+				extra["next_smoke"] = clock + randf_range(30.0, 50.0)
+			else:
+				_smoking()
 		if clock > extra.get("drunk_until", randf_range(4.0, 9.0)):
 			extra["drunk"] = "stagger"
 			extra["drunk_until"] = clock + randf_range(7.0, 13.0)

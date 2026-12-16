@@ -45,6 +45,7 @@ func smash(_charge := false) -> bool:
 		return false
 	broken = true
 	remove_from_group("honey")
+	Narrator.tell(self, "pot1")
 	var parent := get_parent()
 	for k in 10:                                                          # clay shards
 		var c := RigidBody3D.new()
