@@ -29,6 +29,7 @@ var weed: WeedField
 var jui: JuiGrove
 var shrine: MedusaShrine
 var river: River
+var terraces: Terraces
 var floors: Array = []              # every ground() laid: [x0, z0, x1, z1, top] (the terrain fits round them)
 ## The fallen log's gap: Larry scooting (0.62 m) fits under, nobody standing does.
 const LOG_GAP := 0.8
@@ -118,6 +119,7 @@ func build() -> MountainLevel:
 	add_child(town_ext)
 	town_ext.build(self)
 	_walkways()
+	Terraces.lay(self)                                                  # the terraced hillside across the river
 	terrain = Terrain.new().build(floors)                          # the land all round: hills, cliffs, forests
 	add_child(terrain)
 	weed = WeedField.new().build(terrain, Terrain.PATCH)              # Alf's patch, up on the hill
@@ -126,6 +128,8 @@ func build() -> MountainLevel:
 	add_child(jui)
 	river = River.new().build(terrain)                                  # the glacier river, down past the town
 	add_child(river)
+	terraces = Terraces.new().build(self)
+	add_child(terraces)
 	shrine = MedusaShrine.new().build(terrain)                          # Medusa's hidden shrine, up in the hills
 	add_child(shrine)
 	_guru(Vector3(10.6, TERRACE_TOP, -32.0))                            # Stiffles, meditating, where she used to be

@@ -56,6 +56,8 @@ const LINES := {
 	"ralph": ["Heh. Heh heh.", "*chuckles to himself*", "Oh, I'm hilarious.", "What? I didn't do nothin'."],
 	"penguin": ["*waddle waddle*", "Are we there yet, Walter?", "Follow the leader!", "My feet are cold."],
 	"keeper": ["Step right up!", "Best prices on the mountain!", "No cats! NO CATS."],
+	"local": ["Long way down, isn't it?", "The stairs keep you young, they say.", "Water's coming down fast today.",
+		"Medusa? Up past the falls. Bring gold.", "You're not from round here.", "Mind the icicles, dear."],
 	"walker": ["...so I says to him, I says...", "Lovely day for it.", "Did you hear about Ralph?", "Cheese prices, I tell ya."],
 	"herder": ["My jui jui. MINE.", "*puff puff*", "Don't touch the bushes.", "Bad jui jui, bad...", "Hrrrm. Wind's picking up."],
 	"medusa": ["Three gold and I'll change the sky, darling.", "Don't look me in the eyes, sweetie. Kidding. Mostly.", "Weather's my business. Business is gold.", "*hisssss*"],
@@ -238,6 +240,15 @@ func _ready() -> void:
 		cat.extra["den"] = cat.home
 		cat.extra["next_steal"] = randf_range(25.0, 45.0)
 		cat.alt_model("cat_honey")
+	# up the terraces across the river: the folk who live on the mountain
+	var ter = main.level.terraces if main and main.level and "terraces" in main.level else null
+	if ter:
+		var tiers: Array = ter.TIERS
+		for d in [["Little Lin", "ratkid", 0.55, 0, Vector2(46.0, 30.0), "rat", 1.45], ["Auntie Mei", "ram", 1.05, 1, Vector2(52.0, 35.0), "ram", 0.9],
+				["Old Shu", "rat", 0.9, 3, Vector2(67.0, 35.0), "rat", 0.8], ["Brother Bo", "gomez", 1.15, 4, Vector2(73.5, 30.0), "gomez", 0.85]]:
+			var t: Array = tiers[d[3]]
+			_add({"name": d[0], "role": "local", "model": d[1], "height": d[2], "at": Vector3(d[4].x, t[4], d[4].y),
+				"voice": d[5], "pitch": d[6], "roam": 2.5, "speed": 0.9})
 	# the Jui Jui Herder, who looks after the jui jui bushes (with a stick)
 	var grove = main.level.jui if main and main.level and main.level.jui else null
 	if grove:

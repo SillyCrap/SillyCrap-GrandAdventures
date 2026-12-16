@@ -309,6 +309,7 @@ func _think(dt: float) -> Vector3:
 				return _bear_fight()
 			return _sit_by("Bear")
 		"queenbee": return _wander(0.6)
+		"local": return _wander(0.45)                                 # (mountain folk: pottering about home)
 		"ralph": return _ralph()
 		"walter": return _walter()
 		"cat": return _cat()

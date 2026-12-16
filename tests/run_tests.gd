@@ -123,6 +123,7 @@ func _run() -> void:
 		"test_townsfolk_have_their_own_fidgets",
 		"test_a_host_on_the_network_pops_up_an_invite",
 		"test_starting_over_the_cats_take_everything",
+		"test_the_terraces_climb_and_the_mountain_folk_live_there",
 		"test_everyone_has_a_job_and_the_land_has_shape",
 		"test_shops_sell_power_ups_for_gold",
 		"test_townsfolk_leave_tracks_in_the_snow",
@@ -2128,3 +2129,19 @@ func test_starting_over_the_cats_take_everything() -> void:
 	check(g.gold == 0 and g.honey == 0 and st.found == 0 and st.pieces.size() == 3, "and take everything: back to the start")
 	check(not is_instance_valid(h), "then they're gone into the fog")
 	check(main.env.fog_density < 0.01, "and it lifts")
+
+
+func test_the_terraces_climb_and_the_mountain_folk_live_there() -> void:
+	var ter = lv.terraces
+	check(ter.TIERS.size() == 5 and ter.falls.size() == 5 and ter.stairs.size() == 5, "five tiers, five waterfalls, stairs up each")
+	var top: Array = ter.TIERS[4]
+	put(s, Vector3((top[0] + top[2]) * 0.5, top[4] + 0.6, 30.0)); await frames(20)
+	check(absf(s.global_position.y - top[4]) < 0.8, "the top tier's solid ground (y %.1f)" % s.global_position.y)
+	park(s)
+	var f = main.folk
+	for n in ["Little Lin", "Auntie Mei", "Old Shu", "Brother Bo"]:
+		var npc = f.by_name.get(n)
+		check(npc != null and npc.global_position.y > 2.0, "%s lives up the terraces" % n)
+	await frames(60)
+	var bo = f.by_name["Brother Bo"]
+	check(bo.global_position.y > top[4] - 1.0, "and they stay up there (Bo at %.1f)" % bo.global_position.y)

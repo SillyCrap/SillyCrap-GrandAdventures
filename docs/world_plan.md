@@ -3,6 +3,19 @@
 The journey wraps round one great mountain, from the bottom to the top, with lots to explore on the way.
 It is built from the concept images and models in Drive.
 
+## The big idea: Mountain Mayhem
+
+Everything is on one giant mountain chain. You travel up and down it, from the bottom (the valley town, the
+bee cave at the base) to the top (the bear's boxing ring), crossing bridges from one peak to the next. No
+flat open world: always climbing, dropping, and crossing.
+- Each peak is a stop: a village, a shrine, a market, a fort.
+- Peaks are linked by bridges (stone arches, wooden plank bridges, long sagging rope bridges) over gorges,
+  rivers and waterfalls.
+- Paths switchback up the faces: stairs, terraces, ledges, scaffolds bolted to the rock.
+- What's built so far, read this way: the town at the bottom; the river and its bridges; the five-tier
+  terraced climb on the east bank (the first ascent, toward Medusa's shrine on its spur); the climb's
+  canyon and chasm up to the summit.
+
 ## The route
 
 1. **The base: snowy side.** The town (today's town), in heavy snow and blizzards. This is where the story
