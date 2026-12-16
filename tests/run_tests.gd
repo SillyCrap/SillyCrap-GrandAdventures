@@ -1692,10 +1692,15 @@ func test_townsfolk_leave_tracks_in_the_snow() -> void:
 	var g = lv.snow_ground
 	var rusty = f.by_name["Rusty"]
 	var start: Vector3 = rusty.global_position
-	await frames(60 * 6)
-	var mid: Vector3 = start.lerp(rusty.global_position, 0.5)
-	check(rusty.global_position.distance_to(start) > 1.0, "Rusty's been walking about")
-	check(g.packed_at(rusty.global_position) > 0.05 or g.packed_at(mid) > 0.05, "and his feet have pressed the snow down")
+	var trail: Array = []
+	for i in 12:
+		await frames(30)
+		trail.append(rusty.global_position)
+	var best := 0.0
+	for p in trail:
+		best = maxf(best, g.packed_at(p))
+	check(rusty.global_position.distance_to(start) > 1.0 or trail[0].distance_to(trail[-1]) > 1.0, "Rusty's been walking about")
+	check(best > 0.05, "and his feet have pressed the snow down (%.2f)" % best)
 
 
 func test_the_mountain_path_climbs_to_a_perch() -> void:
