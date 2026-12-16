@@ -68,7 +68,7 @@ func _run() -> void:
 		"test_two_of_them_have_a_back_and_forth",
 		"test_they_comment_on_whats_around",
 		"test_the_narrator_sets_the_scene_and_larry_answers",
-		"test_the_narrator_notices_where_they_get_to",
+		"test_the_narrator_notices_where_they_get_to", "test_the_narrator_points_the_way_and_gets_impatient",
 		"test_the_birds_flock_and_one_bonks_into_something",
 		"test_things_sound_like_what_they_are",
 		"test_everyone_lives_here_at_the_right_size",
@@ -815,6 +815,32 @@ func test_the_narrator_notices_where_they_get_to() -> void:
 	if not pots.is_empty():
 		pots[0].smash()
 		check(n.said.has("pot1"), "and the first honey pot smashed")
+
+
+func test_the_narrator_points_the_way_and_gets_impatient() -> void:
+	var n = main.narrator; var st = main.story
+	put(s, Vector3(58.0, 32.8, -60.0)); await frames(10)
+	check(n.said.has("cloud_dock"), "Cloud Dock gets a line on arrival")
+	put(s, Vector3(-110.0, -15.2, -60.0)); await frames(10)
+	check(n.said.has("jade_valley"), "so does Jade Valley")
+	var ask := func(wait: float) -> String:
+		n.queue.clear(); n.clock += 100.0; n.busy_until = 0.0; n.lost_t = wait + 1.0; n.hint_said = ""
+		n._guide(0.0)
+		return n.hint_said
+	n.progress()
+	check(ask.call(n.HINT_FAR) == "hint_far", "wandered right off: the narrator says the story's up the mountain")
+	put(s, Vector3(10.0, lv.SHELF_TOP + 0.8, -73.0))
+	n.progress()
+	check(ask.call(n.HINT_AFTER - 10.0) == "", "nothing new for a little while: no nagging yet")
+	check(ask.call(n.HINT_AFTER) == "hint_map1", "a while: a hint at the nearest map piece (the boulder pocket)")
+	check(ask.call(n.HINT_GAP) == "hint_nudge", "still nothing: a nudge")
+	check(ask.call(n.HINT_GAP) == "hint_sigh", "then a sigh")
+	check(ask.call(n.HINT_GAP) == "hint_sulk", "then a sulk")
+	check(ask.call(n.HINT_GAP) == "hint_map1", "then the hint again")
+	st._take(st.pieces[0], s)
+	check(n.hints == 0 and n.lost_t == 0.0, "finding a piece starts the clock again")
+	st.found = st.PIECES
+	check(ask.call(n.HINT_AFTER) == "hint_summit", "with the whole map: off to the bear at the top")
 
 
 func test_the_birds_flock_and_one_bonks_into_something() -> void:

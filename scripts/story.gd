@@ -41,6 +41,7 @@ func build() -> void:
 	var y: float = lv.SHELF_TOP
 	for at in [Vector3(-11.9, t + 9.9, -27.6), Vector3(12.0, y + 0.9, -76.0), Vector3(-12.0, y + 0.7, -76.0)]:
 		var p := _piece(at)
+		p.set_meta("hint", "hint_map%d" % pieces.size())          # (what the narrator says to point at it)
 		lv.add_child(p)
 		pieces.append(p)
 	if main.folk:
@@ -158,6 +159,8 @@ func _take(a: Area3D, who: Pet) -> void:
 		return
 	pieces.erase(a)
 	found += 1
+	if main.narrator:
+		main.narrator.progress()
 	a.queue_free()
 	Anime.emote(who, "sparkle", 1.6)
 	main.react(who, "!!", Color(0.95, 0.8, 0.35))

@@ -41,9 +41,30 @@ const LINES := {
 	"bee_cave": ["Deep under the mountain, where the honey runs down the walls, the Queen Bee kept her court. On a turtle. Upside down. Don't ask.", "Stiffles", "...is the turtle okay?"],
 	"pot1": ["The pot did not survive. The honey, however, was absolutely fine.", "Stiffles", "Worth it."],
 	"patch": ["Our heroes wandered into Alf's patch. Nobody would ever speak of the next twenty minutes.", "Larry", "Why is everything so... green?"],
+	# arriving somewhere new
+	"terraces_top": ["Five terraces, five waterfalls, and one very tired llama. The view, everyone agreed, was worth it.", "Larry", "I'm not agreeing to anything."],
+	"shrine": ["Hidden in the rocks, a shrine. Very quiet. Very old. Very full of statues that looked... surprised.", "Stiffles", "Don't look her in the eye."],
+	"cloud_dock": ["Cloud Dock. Where the cargo flies, the cranes creak, and the dolphins take no tips.", "Stiffles", "Can we ride one? CAN WE?"],
+	"jade_valley": ["Down, down, down the mountain, to Jade Valley. Lanterns, noodles, and absolutely no bears.", "Larry", "Finally, somewhere civilised."],
+	# the guide: what's next, when they've lost the thread (and the narrator's patience, bit by bit)
+	"hint_map0": ["Somewhere up the mountain path behind the terraces, a scrap of map was flapping in the wind. Waiting.", "Stiffles", "Up we go!"],
+	"hint_map1": ["Up on the high shelf, a pocket of boulders guarded a scrap of map. If only someone had a thick enough skull.", "Stiffles", "Ooh! Me! Pick me!"],
+	"hint_map2": ["Up on the high shelf, under a fallen log, a scrap of map waited for something low, wide and shameless.", "Larry", "...I'm choosing to be flattered."],
+	"hint_summit": ["The map was whole. The bear was at the top. The heroes, for some reason, were not.", "Larry", "Fine. FINE. Up we go."],
+	"hint_far": ["Our heroes had wandered a very long way from the story. The story, for its part, was up the mountain. Just saying.", "Stiffles", "We were sightseeing!"],
+	"hint_nudge": ["The narrator would like to remind everyone that the honey will not save itself.", "Stiffles", "Five more minutes!"],
+	"hint_sigh": ["Still here? The story is that way. This is just... snow.", "Larry", "It's nice snow, though."],
+	"hint_sulk": ["Fine. Take your time. It's not as if the narrator has other books to read.", "Stiffles", "Is he... sulking?"],
 	"dolphin": ["High above, a dolphin the size of a church drifted by, sweating gently. This was, apparently, normal.", "Larry", "Is it... raining?"],
 }
-const AGAIN := {"fall": 45.0, "bonk": 40.0, "idle": 90.0, "knocked": 50.0}   # these can come round again, after a while
+const AGAIN := {"fall": 45.0, "bonk": 40.0, "idle": 90.0, "knocked": 50.0,
+	"hint_map0": 1.0, "hint_map1": 1.0, "hint_map2": 1.0, "hint_summit": 1.0, "hint_far": 1.0,     # (the guide
+	"hint_nudge": 1.0, "hint_sigh": 1.0, "hint_sulk": 1.0}                                          # paces these)
+const AREAS := ["terrace", "cliff", "ice", "chasm", "summit_way", "terraces_top", "shrine", "cloud_dock", "jade_valley",
+	"bee_cave", "patch"]
+const HINT_AFTER := 150.0            # this long with nothing new happening, and the narrator points the way
+const HINT_FAR := 70.0               # (sooner when they've wandered right off)
+const HINT_GAP := 75.0               # and again, crosser each time, while still nothing happens   # these can come round again, after a while
 
 var main: Node
 var said := {}                      # beat -> when it was last said
@@ -59,6 +80,9 @@ var player: AudioStreamPlayer        # the recorded narrator (assets/narrator/<b
 var recorded := 0
 var squishes := 0
 var still_t := 0.0
+var lost_t := 0.0                    # time since anything moved the story along
+var hints := 0                       # hints given since then (how cross the narrator's got)
+var hint_said := ""                  # (tests: the last hint)
 
 
 func setup(main_: Node, hud: CanvasLayer) -> Narrator:
@@ -124,6 +148,8 @@ func beat(beat_: String, about = null, fill := "") -> bool:
 	if queue.size() >= 3:
 		queue.pop_front()                                       # don't pile up: the newest matters most
 	said[beat_] = clock
+	if beat_ in AREAS or beat_ in ["map1", "map3", "bear", "dolphin_ride"]:
+		progress()                                               # somewhere new, or the story moved on
 	var l: Array = LINES[beat_]
 	var text: String = l[0] % fill if "%s" in l[0] else l[0]
 	var answerer = about
@@ -185,12 +211,64 @@ func _watch(dt: float) -> void:
 		if at.z < lv.ICE_Z + 8.0 and at.z > lv.ICE_Z: beat("ice", p)
 		if at.z < lv.CHASM_Z0 + 7.0 and at.z > lv.CHASM_Z0: beat("chasm", p)
 		if at.z < -152.0: beat("summit_way", p)
+		if at.y > 16.0 and at.x > 68.0 and at.z > 18.0 and at.z < 48.0: beat("terraces_top", p)
+		if Vector2(at.x - MedusaShrine.SPOT.x, at.z - MedusaShrine.SPOT.y).length() < 9.0 and at.y > 12.0: beat("shrine", p)
+		if at.y > Ridge.PEAK[4] - 1.0 and at.x > Ridge.PEAK[0] and at.x < Ridge.PEAK[2] and at.z > Ridge.PEAK[1] \
+				and at.z < Ridge.PEAK[3]: beat("cloud_dock", p)
+		if at.y < Valley.Y + 6.0 and at.y > Valley.Y - 30.0 and at.x < -60.0: beat("jade_valley", p)
+	_guide(dt)
 	# standing about for ages
 	var moving: bool = main.players.any(func(pl): return Vector2(pl.pet.velocity.x, pl.pet.velocity.z).length() > 0.5)
 	still_t = 0.0 if moving else still_t + dt
 	if still_t > 45.0:
 		still_t = 0.0
 		beat("idle")
+
+
+## Nothing new for a while: the story's moved on, so start the clock again.
+func progress() -> void:
+	lost_t = 0.0
+	hints = 0
+
+
+## The guide. When nothing's moved the story along for a while (or they've wandered right off), say what's next;
+## and if that doesn't do it, again, a bit crosser each time: a nudge, a sigh, a sulk, then the hint again.
+func _guide(dt: float) -> void:
+	var st = main.story
+	if st == null or st.fight or st.beaten:
+		lost_t = 0.0
+		return
+	lost_t += dt
+	var goal := _goal()
+	var far := _far_from_story()
+	var wait: float = (HINT_FAR if far else HINT_AFTER) if hints == 0 else HINT_GAP
+	if lost_t < wait or clock < busy_until or not queue.is_empty():
+		return
+	var steps := [goal, "hint_nudge", "hint_sigh", "hint_sulk"]
+	var b: String = "hint_far" if far and hints == 0 else steps[hints % steps.size()]
+	if beat(b, main.stiffles):
+		hint_said = b
+		hints += 1
+		lost_t = 0.0
+
+
+## What to do next: the nearest map piece still out there, or (with the whole map) the bear at the top.
+func _goal() -> String:
+	var st = main.story
+	if st.has_map():
+		return "hint_summit"
+	var best := ""; var d := INF
+	var at: Vector3 = main.stiffles.global_position
+	for a in st.pieces:
+		if is_instance_valid(a) and a.has_meta("hint") and at.distance_to(a.global_position) < d:
+			d = at.distance_to(a.global_position); best = a.get_meta("hint")
+	return best if best != "" else "hint_nudge"
+
+
+## Down in Jade Valley, out at Cloud Dock or the far terraces: a long way from the map and the bear.
+func _far_from_story() -> bool:
+	var at: Vector3 = main.stiffles.global_position
+	return at.y < -6.0 or at.x > 40.0 or at.x < -45.0
 
 
 ## Things the pets report (hooked up to every pet's event signal).
