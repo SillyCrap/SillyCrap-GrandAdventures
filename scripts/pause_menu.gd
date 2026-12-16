@@ -80,6 +80,7 @@ func _show(which: String) -> void:
 		"main", "settings":
 			if which == "main":
 				_cast_label()
+				_play_as_label()
 			_first_focus(pages[which].get_node("List")).grab_focus.call_deferred()
 		"posters": _poster(poster_i, 0)
 
@@ -173,6 +174,9 @@ func _main_page() -> Control:
 	var col: VBoxContainer = p.get_node("List")
 	col.add_child(p.get_meta("title"))
 	_button("Resume", col, close)
+	var pb := _button("Play as: Stiffles", col, func(): _play_as(1))
+	pb.name = "PlayAsButton"
+	pb.gui_input.connect(_play_as_input)
 	_button("Wanted Posters", col, func(): _show("posters"))
 	_button("Settings", col, func(): _show("settings"))
 	var cb := _button("Send my view to my phone / Deck", col, _cast_toggle)
@@ -195,6 +199,31 @@ func _cast_toggle() -> void:
 		close()
 	else:
 		toast.text = "Run SillyPad Bridge on this PC (and connect your phone / Deck) first."
+
+
+## "Play as": press (or push right) for the next character nobody else is playing, left for the one before.
+func _play_as(step: int) -> void:
+	var pl = main.player(by_slot)
+	if pl == null:
+		return
+	var d := Characters.next_free(pl.pet.char_name, main.taken(), step)
+	if not d.is_empty() and main.play_as(pl, d.name):
+		_ui_sound("select", -8.0, 1.1)
+	_play_as_label()
+
+
+func _play_as_input(e: InputEvent) -> void:
+	if e.is_action_pressed("ui_right"):
+		_play_as(1); get_viewport().set_input_as_handled()
+	elif e.is_action_pressed("ui_left"):
+		_play_as(-1); get_viewport().set_input_as_handled()
+
+
+func _play_as_label() -> void:
+	var b := pages.main.find_child("PlayAsButton", true, false) as Button
+	var pl = main.player(by_slot)
+	if b and pl:
+		b.text = "◀  P%d plays as: %s  ▶" % [by_slot, pl.pet.char_name]
 
 
 func _cast_label() -> void:

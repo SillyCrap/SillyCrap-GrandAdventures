@@ -104,6 +104,7 @@ func _run() -> void:
 		"test_the_lower_street_and_the_valley_city",
 		"test_the_mountain_path_climbs_to_a_perch",
 		"test_penguin_flocks_and_lanterns_fill_the_far_sky",
+		"test_everyone_picks_who_they_play",
 	]
 	for t in tests:
 		current = t
@@ -124,7 +125,7 @@ const POWER_TESTS := ["test_a_power_up_gives_the_anime_cut_in", "test_townsfolk_
 const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_carl_only_has_eyes_for_stiffles_and_larry",
 	"test_cheeks_sends_the_chicks_and_belton_punches_them", "test_alfs_guitar_stops_everyone_to_listen",
 	"test_big_animals_thud_and_you_feel_it", "test_the_rat_kids_skip_and_the_rats_work", "test_the_ram_s_chime_rings_in_the_wind",
-	"test_playing_carl_moves_the_wandering_carl_aside", "test_ralph_flips_you_off_and_laughs",
+	"test_playing_carl_moves_the_wandering_carl_aside", "test_ralph_flips_you_off_and_laughs", "test_everyone_picks_who_they_play",
 	"test_groups_walk_their_paths_and_the_kids_play_tag", "test_townsfolk_grab_power_ups_and_start_fights",
 	"test_the_townsfolk_are_rigged_and_walk_properly", "test_casey_sits_or_staggers_never_straight",
 	"test_casey_flips_his_bottle_and_drinks", "test_gold_nuggets_and_medusa_sells_the_weather",
@@ -910,6 +911,42 @@ func test_playing_carl_moves_the_wandering_carl_aside() -> void:
 	check(carl.visible, "and comes back when they leave")
 
 
+func test_everyone_picks_who_they_play() -> void:
+	var names := Characters.ALL.map(func(d): return d.name)
+	check(names.size() >= 10 and names.has("Ralph") and names.has("Granny Ram") and names.has("Walter") and names.has("Casey"),
+		"the townsfolk are playable (%s)" % ", ".join(names))
+	for n in ["Gomez", "Rusty", "Pip", "The Bear", "Medusa", "Queen Bee"]:
+		check(not names.has(n), "but not %s" % n)
+	var p1 = main.player(1); var p2 = main.player(2)
+	put(s, Vector3(0, 0.3, 4)); await frames(10)
+	check(main.play_as(p1, "Carl"), "player 1 becomes Carl")
+	await frames(10)
+	var c = p1.pet
+	check(c.char_name == "Carl" and c.def.get("folk", false) and c.controlled, "in his own body, under their control")
+	check(c.body_h > 1.0 and c.body_h < 1.8, "at his own size (%.2f m)" % c.body_h)
+	check(not main.folk.by_name["Carl"].visible, "the wandering Carl steps aside")
+	check(not s.controlled and s.friend != null, "and Stiffles tags along as a sidekick")
+	check(not main.play_as(p2, "Carl"), "nobody else can be Carl at the same time")
+	check(Characters.next_free("Larry", main.taken()).name == "Belton", "the picker skips who's taken")
+	var at = c.global_position
+	await walk(c, Vector3(1, 0, 0), 60)
+	check(c.global_position.distance_to(at) > 1.5, "Carl walks (%.1f m)" % c.global_position.distance_to(at))
+	check(c.cur_anim in ["walk", "run"], "with his own walk (%s)" % c.cur_anim)
+	# through the pause menu: the "Play as" button moves on to the next free one
+	main.pause.open(1)
+	for i in 3: await process_frame
+	var b: Button = main.pause.find_child("PlayAsButton", true, false)
+	b.pressed.emit()
+	await process_frame
+	check(p1.pet.char_name == "Belton" and b.text.contains("Belton"), "the pause menu's Play as button picks the next one (%s)" % b.text)
+	main.pause.close()
+	await frames(5)
+	check(not is_instance_valid(c) or c.is_queued_for_deletion(), "Carl's player body is gone")
+	check(main.folk.by_name["Carl"].visible, "and Carl's back in town")
+	check(main.play_as(p1, "Stiffles") and p1.pet == s and s.controlled, "and back to Stiffles")
+	await frames(5)
+
+
 func test_ralph_flips_you_off_and_laughs() -> void:
 	var f = main.folk
 	var ralph = f.by_name["Ralph"]
@@ -1349,7 +1386,10 @@ func test_the_menu_works_with_a_controller() -> void:
 	for i in 4: await process_frame
 	await _pad(JOY_BUTTON_DPAD_DOWN)
 	var f = root.get_viewport().gui_get_focus_owner()
-	check(f != null and f.text == "Wanted Posters", "the d-pad moves down the menu")
+	check(f != null and f.name == "PlayAsButton", "the d-pad moves down the menu")
+	await _pad(JOY_BUTTON_DPAD_DOWN)
+	f = root.get_viewport().gui_get_focus_owner()
+	check(f != null and f.text == "Wanted Posters", "and on down")
 	await _pad(JOY_BUTTON_A)
 	await process_frame
 	check(main.pause.page == "posters", "A presses the button (%s)" % main.pause.page)

@@ -47,6 +47,7 @@ class Player:
 	var lines: ColorRect            # anime speed lines when they're going fast
 	var impact: ColorRect           # the black-and-white impact frame
 	var device := -1                # the pad they use (-1: keyboard only)
+	var def: Dictionary             # who they're playing (Characters)
 	var leaving := false
 	var hold := 0.0
 
@@ -223,6 +224,9 @@ func join(slot: int, device := -1) -> Player:
 	if device >= 0 and device < 100:
 		Game.bind_pad(slot, device)
 	var def := Characters.of(slot)
+	if slot > 2 and taken().has(def.name):                         # someone's already them: the next free one
+		def = Characters.next_free(def.name, taken())
+	pl.def = def
 	var near: Vector3 = players[0].pet.global_position if not players.is_empty() else stiffles.global_position
 	match slot:
 		1: pl.pet = stiffles
@@ -330,10 +334,66 @@ func _sidekicks() -> void:
 		p.friend = best if best else (larry if p == stiffles else stiffles)
 
 
+## Who's being played right now.
+func taken() -> Array:
+	var out: Array = []
+	for pl in players:
+		if not pl.leaving:
+			out.append(pl.pet.char_name)
+	return out
+
+
+## Change who a player is. Stiffles and Larry can only be had if nobody else is them; anyone else steps
+## out of the crowd (their wandering self steps aside). Whoever they were goes back: Stiffles and Larry
+## to tagging along, the townsfolk back to town.
+func play_as(pl: Player, n: String) -> bool:
+	var def := Characters.named(n)
+	if pl == null or def.is_empty() or pl.leaving or (taken().has(n) and pl.pet.char_name != n):
+		return false
+	if pl.pet.char_name == n:
+		return true
+	var old: Pet = pl.pet
+	var at := old.global_position
+	var p: Pet
+	if n == "Stiffles" or n == "Larry":
+		p = stiffles if n == "Stiffles" else larry
+		if p.fainted:
+			p.revive(at + Vector3(1.0, 0.5, 0))
+	else:
+		p = _pet(def, at + Vector3(0, 0.3, 0))
+		p.facing = old.facing
+		if folk:
+			folk.set_played(n, true)
+	old.controlled = false
+	old.forced = {}
+	pl.pet = p
+	pl.def = def
+	p.prefix = "p%d_" % pl.slot
+	p.controlled = true
+	p.frozen = false
+	pl.cam.follow(p)
+	pl.cam.arm.add_excluded_object(p.get_rid())
+	pl.tag.text = "P%d  %s" % [pl.slot, p.char_name]
+	pl.tag.add_theme_color_override("font_color", def.color)
+	if old != stiffles and old != larry:
+		if folk:
+			folk.set_played(old.char_name, false)                      # back to town
+		old.queue_free()
+	else:
+		old.global_position = at + Vector3(1.2, 0.3, 0.8)              # steps aside and tags along
+	_sidekicks()
+	p.play_sound("hello")
+	_flash("P%d is now %s!" % [pl.slot, p.char_name])
+	return true
+
+
 ## Solo: swap between Stiffles and Larry.
 func _drive(p: Pet) -> void:
 	var pl: Player = players[0] if not players.is_empty() else null
 	if pl == null or _owned(p):
+		return
+	if pl.pet != stiffles and pl.pet != larry:                     # playing a townsperson: they go home
+		play_as(pl, p.char_name)
 		return
 	pl.pet.controlled = false
 	pl.pet = p

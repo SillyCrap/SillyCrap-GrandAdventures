@@ -20,6 +20,9 @@ const GLIDE_SPEED := 11.0
 const BUTT_TIME := 0.3
 
 var who := "stiffles"          # which body (model, voice)
+var def: Dictionary = {}        # their Characters entry
+var folk_voice := ""            # a townsperson's voice (assets/sfx/voices), when they're not Stiffles or Larry
+var voice_pitch := 1.0
 var char_name := "Stiffles"
 var kit := "goat"               # "goat": double jump + head-butt; "llama": fart-glide
 var fainted := false
@@ -106,8 +109,11 @@ var sfx: AudioStreamPlayer
 func setup(kind, player_prefix: String) -> void:
 	var def: Dictionary = kind if kind is Dictionary else {"name": String(kind).capitalize(), "model": kind,
 		"kit": "llama" if kind == "larry" else "goat", "tint": Color.WHITE}
+	self.def = def
 	who = def.model
 	char_name = def.name
+	folk_voice = def.get("voice", "") if def.get("folk", false) else ""
+	voice_pitch = def.get("pitch", 1.0)
 	kit = def.kit
 	prefix = player_prefix
 	name = char_name
@@ -117,12 +123,18 @@ func setup(kind, player_prefix: String) -> void:
 	col = shape
 	var box := BoxShape3D.new()
 	box.size = Vector3(0.9, body_h * 0.9, 0.9) if who == "stiffles" else Vector3(1.1, body_h * 0.9, 1.1)
+	if def.get("folk", false):
+		var wide := clampf(float(def.get("height", 1.0)) * 0.6, 0.6, 1.1)
+		box.size = Vector3(wide, body_h * 0.9, wide)
 	shape.shape = box
 	shape.position.y = body_h * 0.45
 	add_child(shape)
 	model_root = Node3D.new()
 	add_child(model_root)
-	model = (load("res://assets/models/%s.glb" % who) as PackedScene).instantiate()
+	var path := "res://assets/models/folk/%s.glb" % who if def.get("folk", false) else "res://assets/models/%s.glb" % who
+	model = (load(path) as PackedScene).instantiate()
+	if def.get("folk", false):
+		model.scale = Vector3.ONE * float(def.get("height", 1.0))   # the folk are made 1 m tall
 	Anime.toonify(model)                                       # cel shading and an ink outline
 	model_root.add_child(model)
 	_fit_model()
@@ -145,8 +157,8 @@ func _fit_model() -> void:
 	if acc[0] == null:
 		return
 	var a: AABB = acc[0]
-	var s := 1.0                     # sized at import (root_scale in the .glb.import): ragdoll physics needs 1:1
-	body_h = a.size.y
+	var s := model.scale.x           # 1 for Stiffles and Larry (sized at import: ragdoll physics needs 1:1)
+	body_h = a.size.y * s
 	model.position = Vector3(-(a.position.x + a.size.x * 0.5) * s, -a.position.y * s, -(a.position.z + a.size.z * 0.5) * s)
 
 
@@ -219,13 +231,19 @@ func _ready() -> void:
 		add_child(rig)
 		rig.got_up.connect(func(): event.emit("got_up"))
 	var voice_path := "res://assets/sounds/%s_tap.wav" % who
-	speech = Speech.new().setup(body_h, load(voice_path) if ResourceLoader.exists(voice_path) else null, 1.0)
+	var tap: AudioStream = load(voice_path) if ResourceLoader.exists(voice_path) else _folk_take()
+	speech = Speech.new().setup(body_h, tap, voice_pitch)
 	speech.whole = true                                         # a real bleat / hum per line, not babble
 	speech.pace = 1.4 if who == "larry" else 0.7                # Larry's quick about it; Stiffles can't be bothered
 	for n in ["hey", "happy", "hello"]:
 		var vp := "res://assets/sounds/%s_%s.wav" % [who, n]
 		if ResourceLoader.exists(vp):
 			speech.streams.append(load(vp))
+	if folk_voice != "":                                       # a townsperson: their own takes
+		for i in range(1, 6):
+			var fp := "res://assets/sfx/voices/%s_%d.wav" % [folk_voice, i]
+			if ResourceLoader.exists(fp):
+				speech.streams.append(load(fp))
 	add_child(speech)
 
 
@@ -249,11 +267,28 @@ func _find_anim(n: Node) -> AnimationPlayer:
 	return null
 
 
+## One of a townsperson's voice takes (assets/sfx/voices/<voice>_N.wav), or null.
+func _folk_take() -> AudioStream:
+	if folk_voice == "":
+		return null
+	var takes: Array = []
+	for i in range(1, 6):
+		var fp := "res://assets/sfx/voices/%s_%d.wav" % [folk_voice, i]
+		if ResourceLoader.exists(fp):
+			takes.append(fp)
+	return load(takes[randi() % takes.size()]) if not takes.is_empty() else null
+
+
 func play_sound(name_: String, pitch := 1.0) -> void:
 	var path := "res://assets/sounds/%s.wav" % name_
 	if not ResourceLoader.exists(path):
 		path = "res://assets/sounds/%s_%s.wav" % [who, name_]
 	if not ResourceLoader.exists(path):
+		if folk_voice != "" and name_ in ["hey", "happy", "hello", "laugh", "tap", "hurt", "ow"]:
+			var v := _folk_take()                                       # townsfolk say it in their own voice
+			var fs = get_node_or_null("/root/Sfx")
+			if v and fs:
+				fs.play_stream(v, global_position + Vector3.UP * body_h * 0.8, -2.0, pitch * voice_pitch, "Voice")
 		return
 	var s = get_node_or_null("/root/Sfx")
 	if s:                                                           # from where they are (3D, surround)
@@ -783,6 +818,11 @@ func celebrate() -> void:
 
 # ------------------------------------------------------------------ looks
 
+## For bodies without a move, the nearest one they do have (the townsfolk have idle/walk/run/act/sit).
+const ANIM_STANDIN := {"air": "run", "leap": "act", "headbutt": "act", "dance": "act", "happy": "act",
+	"crouch": "idle", "scoot": "walk", "playbow": "act", "shake": "act", "laugh": "act", "held": "idle"}
+
+
 func _animate(dt: float) -> void:
 	# face the way they're going (the model looks down +Z)
 	var yaw := atan2(facing.x, facing.z)
@@ -859,7 +899,9 @@ func _animate(dt: float) -> void:
 	elif fidget != "":
 		want = fidget
 	if not anim.has_animation(want):
-		want = "idle"
+		want = ANIM_STANDIN.get(want, "idle")                  # (the townsfolk have fewer moves)
+		if not anim.has_animation(want):
+			want = "idle"
 	if want != cur_anim:
 		var quick := want in ["air", "leap", "headbutt", "crouch", "held"] or cur_anim in ["air", "crouch"]
 		cur_anim = want
