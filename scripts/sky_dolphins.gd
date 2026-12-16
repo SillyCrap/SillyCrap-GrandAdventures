@@ -32,7 +32,6 @@ func build() -> SkyDolphins:
 		body.rotation.y = PI                                    # (the model faces -Y/+Z; look_at points -Z)
 		body.position.y = -SCALE * 0.4
 		Anime.toonify(body)
-		_clear_of_fog(body)
 		w.add_child(body)
 		var ap := _anim_in(body)
 		if ap and ap.has_animation("fly"):
@@ -128,19 +127,6 @@ func _step(dt: float) -> void:
 						s.rumble(0.3)
 		if dt > 0.0 and prev.distance_to(at) > 50.0:
 			steam.restart()
-
-
-## So far up the haze would wash them out: these stay crisp against the sky.
-func _clear_of_fog(n: Node) -> void:
-	if n is MeshInstance3D and (n as MeshInstance3D).mesh:
-		var mi := n as MeshInstance3D
-		for i in mi.mesh.get_surface_count():
-			var m = mi.get_active_material(i)
-			if m is BaseMaterial3D:
-				(m as BaseMaterial3D).disable_fog = true
-				(m as BaseMaterial3D).rim = 0.15
-	for c in n.get_children():
-		_clear_of_fog(c)
 
 
 func _ground_y(at: Vector3) -> float:
