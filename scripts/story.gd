@@ -77,6 +77,7 @@ func _take(a: Area3D, who: Pet) -> void:
 	found += 1
 	a.queue_free()
 	Anime.emote(who, "sparkle", 1.6)
+	main.react(who, "!!", Color(0.95, 0.8, 0.35))
 	var s = get_node_or_null("/root/Sfx")
 	if s:
 		s.play("bell", who.global_position, -2.0, 1.3)
@@ -112,6 +113,7 @@ func _start_fight() -> void:
 	bear.extra["fight"] = true
 	Anime.emote(bear, "anger", 2.0)
 	bear.say("WHO DARES WAKE ME?!")
+	main.react(bear, "RAAAH!!", Color(0.85, 0.1, 0.1), true)
 	var s = get_node_or_null("/root/Sfx")
 	if s:
 		s.rumble(1.0)
@@ -243,4 +245,4 @@ func _honey_supply(dt: float) -> void:
 	pots_t = 6.0
 	var at: Vector3 = bear.global_position + Vector3(randf_range(-9, 9), 0, randf_range(4, 12))
 	at.y = main.level.SUMMIT.y + 0.6
-	main.level.add_child(HoneyPot.new().build(at))
+	main.level.add_child(HoneyDrop.new().build(at + Vector3(0, 0.3, 0)))   # (quick to grab mid-fight)

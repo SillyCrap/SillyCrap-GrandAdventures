@@ -116,6 +116,7 @@ func _run() -> void:
 		"test_pots_smash_and_come_back",
 		"test_the_map_the_cave_and_the_bear",
 		"test_honey_thief_cats",
+		"test_anime_reaction_cut_ins",
 		"test_everyone_has_a_job_and_the_land_has_shape",
 		"test_shops_sell_power_ups_for_gold",
 		"test_townsfolk_leave_tracks_in_the_snow",
@@ -348,7 +349,24 @@ func test_falling_off_goes_back_to_the_campfire() -> void:
 
 func test_honey_is_counted() -> void:
 	var before: int = game().honey
-	put(s, Vector3(-10, 0.6, 8)); await frames(15)
+	var pot = null
+	for p in root.get_tree().get_nodes_in_group("honeypot"):
+		if p.global_position.distance_to(Vector3(-8.5, 0, 6.0)) < 2.0:
+			pot = p
+	check(pot != null, "a pot of honey by the tavern")
+	await frames(5)
+	put(s, pot.global_position + Vector3(0, 0.3, -1.6), Vector3(0, 0, 1)); await frames(10)
+	s.forced = {"action": true}
+	for i in 40:
+		await physics_frame
+		if not is_instance_valid(pot) or pot.broken:
+			break
+	check(not is_instance_valid(pot) or pot.broken, "a head-butt breaks it")
+	await frames(30)
+	var drops = root.get_tree().get_nodes_in_group("honeydrop")
+	check(drops.size() > 0 or game().honey == before + 1, "and out pops the honey")
+	if drops.size() > 0:
+		put(s, drops[0].global_position); await frames(10)
 	check(game().honey == before + 1, "a pot of honey counted (%d)" % game().honey)
 	check(game().honey_total >= 12, "plenty to find (%d)" % game().honey_total)
 
@@ -1176,19 +1194,36 @@ func test_honey_thief_cats() -> void:
 	cat.get_hit(Vector3(1, 0, 0), 0.9, s)                              # head-butted!
 	await frames(5)
 	check(f.recovered == 1 and not cat.extra.get("carrying", false), "a head-butt and it drops the honey")
-	check(root.get_tree().get_nodes_in_group("honeypot").size() == pots0 + 1, "back on the ground to pick up")
+	check(root.get_tree().get_nodes_in_group("honeydrop").size() > 0, "the honey splashes out to pick up")
 	# and from a player: they'll snatch it right off you
 	var g = root.get_node("/root/Game")
 	g.honey = 2
-	await frames(60)
+	await frames(60 * 3)                                  # (back on its feet after that head-butt)
 	cat.extra.erase("mark"); cat.extra["carrying"] = false
 	cat.extra["mark"] = s; cat.extra["mark_until"] = cat.clock + 10.0
 	put(s, cat.global_position + Vector3(2, 0.3, 0)); await frames(5)
-	for i in 60 * 4:
+	for i in 60 * 6:
 		await physics_frame
 		if g.honey < 2:
 			break
 	check(g.honey == 1 and f.stolen == 2, "and swipe honey right off Stiffles")
+
+
+func test_anime_reaction_cut_ins() -> void:
+	var p1 = main.player(1)
+	put(s, Vector3(0, 0.3, 4)); await frames(10)
+	var r0: int = main.reactions
+	main.react_chance = 1.0                                # (everyday reactions are only sometimes: make this one count)
+	s.event.emit("knocked_hard")
+	await process_frame
+	check(main.reactions == r0 + 1, "knocked flying: a reaction cut-in")
+	var panel = p1.view.find_child("Reaction", true, false)
+	check(panel != null and panel.face_cam != null, "with a live close-up of Stiffles' face")
+	s.event.emit("honey")
+	await process_frame
+	check(main.reactions == r0 + 1, "but not another straight away (rationed)")
+	await frames(60 * 2)
+	check(p1.view.find_child("Reaction", true, false) == null, "and it's gone in a second or so")
 
 
 func test_mischief_now_and_then() -> void:

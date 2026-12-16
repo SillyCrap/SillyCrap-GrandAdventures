@@ -1,0 +1,61 @@
+extends Area3D
+class_name HoneyDrop
+## A glowing blob of honey, out of a broken pot (or knocked out of a thieving cat): it pops out, lands,
+## bobs and turns, and whoever touches it gets the honey.
+
+var t := 0.0
+var blob: MeshInstance3D
+var base_y := 0.0
+var landing := false
+
+
+func build(at: Vector3) -> HoneyDrop:
+	position = at
+	base_y = at.y
+	add_to_group("honeydrop")
+	var col := CollisionShape3D.new(); var s := SphereShape3D.new(); s.radius = 0.55
+	col.shape = s
+	add_child(col)
+	blob = MeshInstance3D.new()
+	var sm := SphereMesh.new(); sm.radius = 0.2; sm.height = 0.34
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(1.0, 0.68, 0.1); m.roughness = 0.15; m.metallic_specular = 0.9
+	m.emission_enabled = true; m.emission = Color(1.0, 0.55, 0.05); m.emission_energy_multiplier = 0.8
+	m.rim_enabled = true; m.rim = 0.6
+	sm.material = m
+	blob.mesh = sm
+	add_child(blob)
+	var glow := OmniLight3D.new(); glow.light_color = Color(1.0, 0.7, 0.2); glow.light_energy = 0.8; glow.omni_range = 2.5
+	add_child(glow)
+	body_entered.connect(_on_body)
+	return self
+
+
+## Out it pops, in a little arc, and settles.
+func pop(dir: Vector3) -> void:
+	landing = true
+	var to := position + dir.normalized() * 0.8 if dir.length() > 0.01 else position
+	var tw := create_tween()
+	tw.tween_property(self, "position", position.lerp(to, 0.5) + Vector3.UP * 0.8, 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "position", to, 0.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func(): base_y = position.y; landing = false)
+
+
+func _process(dt: float) -> void:
+	t += dt
+	blob.rotation.y = t * 2.0
+	blob.scale = Vector3(1.0 + sin(t * 5.0) * 0.06, 1.0 - sin(t * 5.0) * 0.06, 1.0 + sin(t * 5.0) * 0.06)
+	if not landing:
+		position.y = base_y + sin(t * 2.5) * 0.08
+
+
+func _on_body(b: Node) -> void:
+	if b is Pet and not b.puppet:
+		(b as Pet).play_sound("happy", 1.15)
+		(b as Pet).event.emit("honey")
+		var s = get_node_or_null("/root/Sfx")
+		if s:
+			s.play("pop", global_position, -2.0, 1.3, 0.25)
+			s.play("bell", global_position, -8.0, 1.6)
+		Game.add_honey()
+		queue_free()

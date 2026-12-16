@@ -48,6 +48,7 @@ class Player:
 	var impact: ColorRect           # the black-and-white impact frame
 	var device := -1                # the pad they use (-1: keyboard only)
 	var remote := false             # playing from another device over the network (no split of this screen)
+	var react_until := 0.0          # (reaction cut-ins: not too often)
 	var def: Dictionary             # who they're playing (Characters)
 	var leaving := false
 	var hold := 0.0
@@ -177,6 +178,7 @@ func _pet(def: Dictionary, at: Vector3) -> Pet:
 	if narrator:
 		p.event.connect(narrator.on_event.bind(p))
 	p.event.connect(func(k): if k == "knocked_hard": impact(p.global_position))   # a big hit: impact frame
+	p.event.connect(func(k): _react_to(p, k))
 	return p
 
 
@@ -1030,6 +1032,43 @@ func _cut_in(pl: Player, who: String, kind: String) -> void:
 	tw.tween_callback(box.queue_free)
 	pl.cam.shake(0.25)
 	Sfx.play("boom", pl.pet.global_position, -6.0, 1.3, 0.4)
+
+
+# ------------------------------------------------------------------ anime reaction cut-ins (see Reaction)
+
+const REACT := {"knocked_hard": ["OUCH!!", Color(0.95, 0.2, 0.2)], "honey": ["SWEET!!", Color(1.0, 0.7, 0.1)],
+	"smash": ["BOOM!", Color(1.0, 0.45, 0.1)], "splat": ["SPLAT!", Color(0.3, 0.5, 1.0)]}
+var reactions := 0                  # (tests)
+var react_chance := 0.35            # everyday things only sometimes get a panel (big moments always do)
+const REACT_GAP := 20.0             # seconds between panels on any one view (never a flood)
+const REACT_GAP_BIG := 6.0
+
+func _react_to(p: Pet, kind: String) -> void:
+	if REACT.has(kind) and randf() < react_chance:
+		react(p, REACT[kind][0], REACT[kind][1])
+
+
+## A reaction panel of [who]'s face, saying [word]: on the view of the player who IS [who], or else on the
+## views of anyone close enough to see it. Not too often on any one view.
+func react(who: Node3D, word: String, col := Color(0.95, 0.3, 0.3), big := false) -> void:
+	if who == null or not is_instance_valid(who) or state != State.PLAYING or guest:
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	var views: Array = []
+	for pl in players:
+		if pl.pet == who:
+			views = [pl]
+			break
+	if views.is_empty():
+		for pl in players:
+			if not pl.leaving and pl.pet.global_position.distance_to(who.global_position) < 20.0:
+				views.append(pl)
+	for pl in views:
+		if pl.leaving or pl.remote or now < pl.react_until or not is_instance_valid(pl.view):
+			continue
+		pl.react_until = now + (REACT_GAP_BIG if big else REACT_GAP)
+		reactions += 1
+		Reaction.show_on(pl.view, pl.vp.world_3d if pl.vp.world_3d else get_viewport().world_3d, who, word, col, pl.slot % 2 == 0)
 
 
 ## Something happening among the folk worth a word on screen.

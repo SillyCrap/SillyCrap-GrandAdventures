@@ -102,9 +102,9 @@ func build() -> MountainLevel:
 		var c := Campfire.new().build(at)
 		add_child(c)
 		campfires.append(c)
-	for p in [Vector3(-10, 1.2, 8), Vector3(12, 1.2, -6), Vector3(0, 2.4, -22), Vector3(-11, 3.8, -32),
+	for p in [Vector3(-8.5, 1.2, 6.0), Vector3(12, 1.2, -6), Vector3(0, 2.4, -22), Vector3(-11, 3.8, -32),
 			Vector3(-3, SHELF_TOP - 2.0, CLIFF_Z + 1.0), Vector3(-4, 9.6, -66), Vector3(10, 9.6, -56),
-			Vector3(0, 10.6, -94), Vector3(9, 9.6, -108), Vector3(0, 10.2, (CHASM_Z0 + CHASM_Z1) * 0.5),
+			Vector3(0, 10.6, -94), Vector3(9, 9.6, -108), Vector3(-2.5, 9.2, CHASM_Z1 - 2.5),
 			Vector3(-9, 9.6, -132), Vector3(0, 11.0, -155), Vector3(-8, 14.3, -184)]:
 		add_child(HoneyPot.new().build(p))
 

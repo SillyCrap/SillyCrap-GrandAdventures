@@ -489,6 +489,9 @@ func _physics_process(dt: float) -> void:
 			_hit_folk(o, flat_before.length())
 		elif o is Pet and c.get_normal().y > 0.6 and vy_before < -3.0:
 			_bounce_off(o as Pet)
+		elif o != null and o.has_method("smash") and (o is HoneyPot or o is Smashable) and c.get_normal().y > 0.6 and vy_before < -3.0:
+			o.smash(true)                                       # stomped on it from a jump
+			velocity.y = jump_v * 0.6
 		elif charging > 0.0 and head_on:
 			_charge_hit(o, flat_before.length())
 		elif o is Smashable and (power == "giant" or flat_before.length() > 8.0):

@@ -90,6 +90,8 @@ if kind in ("biped", "rear"):
     if d["tail"]:
         ty, tz = d["tail"]
         bone("tail", (0, hip_y + 0.05, d["hip"]), (0, ty, tz), "hips")
+    if WHO == "belton":                          # (a little something that swings as he walks)
+        bone("jiggle", (0, 0.06, 0.31), (0, 0.06, 0.2), "hips")
 elif kind == "quad":
     d = Q[WHO]
     bone("root", (0, 0, 0), (0, 0.15, 0))
@@ -232,6 +234,45 @@ if kind in ("biped", "rear"):
         rot("upperarm.R", x=-1.4 * k, z=-0.3 * k); rot("forearm.R", x=-0.6 * (1 - k))
         rot("chest", z=-0.15 * k, x=0.06 * k); rot("head", z=0.12 * k)
         rot("upperarm.L", x=0.4 * k)
+    if WHO == "ralph":                           # hands in his pockets, a swagger; the finger comes out; then he LAUGHS
+        POCKET = 2.3                             # (the model's left hand is up, flipping the bird: tuck it away)
+        def pockets():
+            rot("upperarm.L", x=0.15, y=0.0, z=POCKET * 0.55); rot("forearm.L", x=0.0, z=0.7)
+            rot("upperarm.R", z=0.25); rot("forearm.R", z=0.5)
+        def idle(t):
+            pockets()
+            rot("chest", x=-0.05 + 0.03 * S(t * TAU), y=0.05 * S(t * TAU * 0.5)); rot("head", z=0.15 * S(t * TAU * 0.5), x=-0.1)
+        def walk(t, big=1.0):
+            a = S(t * TAU)
+            for side, s_ in (("L", 1), ("R", -1)):
+                sw = a * s_
+                rot("thigh." + side, x=-0.4 * big * sw)
+                rot("shin." + side, x=0.5 * big * max(0.0, -S(t * TAU + (0 if s_ > 0 else math.pi) - 0.6)))
+            pockets()
+            rot("hips", z=0.15 * big * a, y=0.1 * big * a)                  # a cocky swagger
+            rot("chest", z=-0.18 * big * a, x=-0.08); rot("head", z=0.1 * big * a, x=-0.12)
+        def act(t):                                  # out comes the finger (the model's own pose), jabbed
+            k = S(min(1.0, t * 3.0) * math.pi * 0.5)
+            rot("upperarm.L", z=POCKET * 0.55 * (1.0 - k), x=0.15 * (1.0 - k) + 0.2 * S(t * TAU * 3) * k)
+            rot("forearm.L", z=0.7 * (1.0 - k))
+            rot("upperarm.R", z=0.25); rot("forearm.R", z=0.5)
+            rot("chest", x=-0.1 * k); rot("head", x=-0.15 * k)
+        def laugh(t):                                # doubled over, shaking, slapping his knee
+            k = S(min(1.0, t * 4.0) * math.pi * 0.5)
+            shake = S(t * TAU * 7)
+            rot("chest", x=0.55 * k + 0.08 * shake); rot("head", x=-0.3 * k + 0.12 * shake, z=0.08 * S(t * TAU * 3))
+            rot("upperarm.L", x=0.6 * k, z=-0.3); rot("forearm.L", x=-0.5)
+            rot("upperarm.R", x=0.8 * k + 0.35 * S(t * TAU * 3.5), z=0.2); rot("forearm.R", x=-0.4)
+            for side in ("L", "R"):
+                rot("thigh." + side, x=-0.2 * k); rot("shin." + side, x=0.35 * k)
+            if has("hips"): pb["hips"].location = (0, -0.03 * k + 0.012 * shake, 0)
+        key("laugh", 48, laugh)
+    if WHO == "belton":                          # swinging along behind the stride
+        _idle0, _walk0 = idle, walk
+        def idle(t):
+            _idle0(t); rot("jiggle", x=0.12 * S(t * TAU * 2 + 0.6), z=0.08 * S(t * TAU + 1.2))
+        def walk(t, big=1.0):
+            _walk0(t, big); rot("jiggle", x=0.35 * big * S(t * TAU * 2 - 1.1), z=0.3 * big * S(t * TAU - 1.4))
     key("idle", 48, idle); key("walk", 24, walk); key("run", 16, lambda t: walk(t, 1.5)); key("act", 20, act)
 elif kind == "quad":
     def idle(t):

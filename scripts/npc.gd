@@ -663,9 +663,14 @@ func flip(who: Node3D) -> void:
 	tw.tween_interval(0.6)
 	tw.tween_property(sign, "scale", Vector3.ZERO, 0.15)
 	tw.tween_callback(sign.queue_free)
-	extra["laugh_until"] = clock + 1.6
+	extra["laugh_until"] = clock + 2.6
+	get_tree().create_timer(0.55, false).timeout.connect(func():             # the finger, then the LAUGH
+		if is_instance_valid(self) and anim and anim.has_animation("laugh"):
+			hold("laugh", 2.0))
 	if folk:
 		folk.flipped(who)
+		if who is Pet and folk.main:
+			folk.main.react(who, "...REALLY?!", Color(0.35, 0.75, 0.3))
 
 
 # ---------------------------------------------------------------- stall keepers: behind the counter, calling out
@@ -783,6 +788,8 @@ func _cat() -> Vector3:
 			g.honey -= 1
 			g.honey_changed.emit(g.honey, g.honey_total)
 			Anime.emote(mark, "shock", 1.4)
+			if folk and folk.main:
+				folk.main.react(mark, "MY HONEY?!", Color(0.6, 0.3, 0.9), true)
 		else:
 			mark.queue_free()                                           # the pot itself
 		_grabbed()
@@ -823,11 +830,11 @@ func _drop_honey() -> void:
 	if folk:
 		folk.recovered += 1
 	say(Folk.pick(["MY HONEY!", "Noooo!", "Fine! FINE!"]))
-	var pot := HoneyPot.new().build(global_position + Vector3(0, 0.7, 0))
-	var g = get_node_or_null("/root/Game")
-	if g:
-		g.honey_total -= 1                                               # (it's the same honey, not more of it)
-	get_parent().add_child(pot)
+	if folk and folk.main:
+		folk.main.react(self, "NOOO!", Color(0.3, 0.6, 1.0))
+	var drop := HoneyDrop.new().build(global_position + Vector3(0, 0.5, 0))   # (the stolen honey, splashed out)
+	get_parent().add_child(drop)
+	drop.pop(Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)))
 
 
 ## Minding the shop: someone at the counter gets the pitch; X (action) buys, if they've the gold.
@@ -1388,6 +1395,8 @@ func _walter() -> Vector3:
 			if clock > extra.fly_t and is_on_floor():                  # ...FLUMP
 				extra["fly"] = "flop"; extra["fly_t"] = clock + 1.5
 				extra["flops"] = extra.get("flops", 0) + 1
+				if folk and folk.main:
+					folk.main.react(self, "OOF!", Color(0.4, 0.7, 1.0))
 				squash = 0.45
 				Sfx.play("thud", global_position, -4.0, 1.3, 0.3)
 				var fx := get_tree().get_first_node_in_group("snowfx")
@@ -1535,6 +1544,10 @@ func _animate(dt: float) -> void:
 		if power == "honey":
 			model_root.rotation.y += spin
 	model_root.position.y = bob
+	if role == "alf" and state == "play":                             # Alf plays it UPSIDE DOWN: on his head, strumming away
+		model_root.rotation.z += PI
+		model_root.position.y = height * 1.02 + sin(clock * 6.0) * 0.03 * height
+		model_root.rotation.x += sin(clock * 2.1) * 0.08                # (wobbling a bit, as you would)
 	var s := 1.0 + squash
 	model_root.scale = Vector3(1.0 / sqrt(maxf(s, 0.4)), s, 1.0 / sqrt(maxf(s, 0.4)))
 
