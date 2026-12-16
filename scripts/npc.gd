@@ -272,7 +272,9 @@ func _think(dt: float) -> Vector3:
 		"rat": return _rat()
 		"ratkid": return _ratkid()
 		"ram": return _ram(dt)
-		"gomez": return _sit_by("Gomez")
+		"gomez":
+			_serve(extra.get("sells", ""), 3.0)
+			return _sit_by("Gomez")
 		"bear": return _sit_by("Bear")
 		"queenbee": return _wander(0.6)
 		"ralph": return _ralph()
@@ -403,6 +405,12 @@ func _doing(what: String) -> void:
 			if role == "alf":
 				state = "play"
 				_play_tune()
+		"sell":                                                        # minding their own shop
+			state = "idle"
+			var stop: Array = routine[routine_i % routine.size()]
+			_serve(stop[4] if stop.size() > 4 else "")
+			if clock > next_line and not speech.speaking() and randf() < 0.01:
+				say(Folk.SHOP.get(stop[4], {}).get("pitch", "Shop's open!"))
 		"graze", "train", "work", "drill":
 			state = "idle"
 			if clock > extra.get("next_act", 0.0):
@@ -651,8 +659,17 @@ const CALLS := {"honey": ["Honey! Fresh honey!", "Honey, sweet as anything!", "G
 func _keeper() -> Vector3:
 	state = "idle"
 	facing = lerp_angle(facing, extra.get("face", 0.0), 0.05)
-	var customer := _nearest_pet(3.4)                                      # (at the counter, or bounced back off it)
-	var item: Dictionary = Folk.SHOP.get(extra.get("calls", ""), {})
+	_serve(extra.get("calls", ""))
+	if clock > next_line and not speech.speaking():
+		say(Folk.pick(CALLS.get(extra.get("calls", ""), Folk.LINES["keeper"])))
+	var to := home - global_position; to.y = 0
+	return to * 2.0 if to.length() > 0.2 else Vector3.ZERO
+
+
+## Minding the shop: someone at the counter gets the pitch; X (action) buys, if they've the gold.
+func _serve(what: String, reach := 3.4) -> void:
+	var customer := _nearest_pet(reach)                                    # (at the counter, or bounced back off it)
+	var item: Dictionary = Folk.SHOP.get(what, {})
 	if customer and not item.is_empty():
 		if not extra.get("greeted", false):
 			extra["greeted"] = true
@@ -660,13 +677,10 @@ func _keeper() -> Vector3:
 		var paid_at: float = customer.last_action_t
 		if paid_at > extra.get("paid_at_" + customer.char_name, -1.0) and customer.power_t - paid_at < 0.25:
 			extra["paid_at_" + customer.char_name] = paid_at
-			folk.sell(self, customer)
+			extra["sold_to"] = customer
+			folk.sell_as(self, what, customer)
 	elif customer == null:
 		extra["greeted"] = false
-	if clock > next_line and not speech.speaking():
-		say(Folk.pick(CALLS.get(extra.get("calls", ""), Folk.LINES["keeper"])))
-	var to := home - global_position; to.y = 0
-	return to * 2.0 if to.length() > 0.2 else Vector3.ZERO
 
 
 # ---------------------------------------------------------------- Medusa: gold for weather
@@ -1183,6 +1197,8 @@ const WALTER_AFTER := ["I meant to do that.", "Wind wasn't right.", "...Nobody s
 func _walter() -> Vector3:
 	var stage: String = extra.get("fly", "")
 	var fwd := Vector3(sin(facing), 0, cos(facing))
+	if stage == "":
+		_serve(extra.get("sells", ""), 2.6)
 	match stage:
 		"":
 			if clock < extra.get("next_fly", randf_range(25.0, 45.0)):
@@ -1234,6 +1250,7 @@ func _walter() -> Vector3:
 # ---------------------------------------------------------------- the old ram and her wind chime
 
 func _ram(dt: float) -> Vector3:
+	_serve(extra.get("sells", ""), 2.6)
 	var gusty := Wind.strength()
 	if gusty > 3.0 and randf() < dt * (gusty - 2.5) * 0.45:          # the chime rings as the wind picks up
 		var hz := Synth.note(1.0, randi() % 7)

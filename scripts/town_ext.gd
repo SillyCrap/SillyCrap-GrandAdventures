@@ -21,6 +21,8 @@ var clouds: SkyClouds              # cartoon clouds and high wisps
 var drifts: Array = []             # snowbanks you can hop over
 var pond: Node3D                    # the frozen pond by the lookout
 var snowman: Snowman                # the rat kids' snowman
+var pots: Array = []                # smashable pots and vases
+var statues: Array = []
 var perch_gold: Node3D              # the reward at the top of the terrace path
 
 
@@ -342,14 +344,14 @@ func _land() -> void:
 	var snow: Material = level.snow_mat
 	var banks := [   # [centre, size (x, height, z), turn]
 		[Vector3(-6.6, 0, 22.5), Vector3(1.6, 0.6, 3.2), 0.1], [Vector3(6.7, 0, 27.0), Vector3(1.5, 0.55, 2.8), -0.1],
-		[Vector3(-6.7, 0, 41.5), Vector3(1.4, 0.7, 3.4), 0.0], [Vector3(6.6, 0, 43.0), Vector3(1.5, 0.5, 2.4), 0.2],
-		[Vector3(-6.4, 0, 53.0), Vector3(1.8, 0.65, 2.6), -0.15], [Vector3(10.5, 0, -10.5), Vector3(2.4, 0.8, 1.6), 0.6],
-		[Vector3(-10.8, 0, -8.5), Vector3(1.6, 0.7, 2.4), -0.4], [Vector3(-3.5, 0, 11.6), Vector3(2.6, 0.45, 1.3), 0.0],
+		[Vector3(-6.7, 0, 41.5), Vector3(1.4, 0.7, 3.4), 0.0], [Vector3(6.6, 0, 46.0), Vector3(1.5, 0.5, 2.0), 0.2],
+		[Vector3(-6.4, 0, 53.0), Vector3(1.8, 0.65, 2.6), -0.15], [Vector3(11.0, 0, -12.0), Vector3(2.4, 0.8, 1.4), 0.6],
+
 		[Vector3(9.5, 0, 12.0), Vector3(2.0, 0.6, 1.4), 0.3], [Vector3(-11.5, 0, 55.5), Vector3(2.6, 0.9, 2.0), 0.2],
 	]
 	for b in banks:
 		drifts.append(_mound(b[0], b[1], b[2], snow))
-	for at in [Vector3(-12.5, 0, 50.0), Vector3(12.0, 0, 56.5), Vector3(-7.3, 0, 31.0), Vector3(12.5, 0, -6.0)]:
+	for at in [Vector3(-12.5, 0, 50.0), Vector3(12.0, 0, 56.5), Vector3(-12.6, 0, 40.0), Vector3(12.5, 0, -6.0)]:
 		var r := rng.randf_range(0.6, 1.1)
 		_mound(at + Vector3(0, -r * 0.25, 0), Vector3(r, r * 0.8, r * 1.2), rng.randf() * TAU, Mats.stone(), true)
 	var pine := StandardMaterial3D.new(); pine.albedo_color = Color(0.13, 0.32, 0.22); pine.roughness = 0.9
@@ -358,6 +360,7 @@ func _land() -> void:
 	_pond(Vector3(6.0, 0, 50.5), Vector2(2.1, 2.8))
 	snowman = Snowman.new().build(Vector3(-5.0, 0, 50.0))
 	add_child(snowman)
+	_garden()
 
 
 ## A smooth heap (a squashed half-sphere), with a matching solid shape so you can climb it.
@@ -397,3 +400,91 @@ func _pond(at: Vector3, r: Vector2) -> void:
 			var a := TAU * k / 18.0
 			for f in [0.0, 0.35, 0.7]:
 				g.stamp(at + Vector3(cos(a) * r.x * f, 0, sin(a) * r.y * f), maxf(r.x, r.y) * 0.45, 1.0, 0.9)
+
+
+# ------------------------------------------------------------------ gardens, pots and statues
+
+## Flower pots and porcelain vases by the doors (smash them!), evergreen bushes and winter roses in the
+## beds, and stone statues: a pair of guardian cats at the street gate and the town hero in the plaza.
+func _garden() -> void:
+	var rng := RandomNumberGenerator.new(); rng.seed = 77
+	for z in [19.0, 34.0, 46.0, 56.0]:                                  # pots along the shop fronts
+		_pot(Vector3(-7.5, 0, z), "pot", rng.randf_range(0.9, 1.15))
+	for z in [19.0, 24.0, 31.0, 37.0, 55.0]:
+		_pot(Vector3(7.5, 0, z), "pot", rng.randf_range(0.9, 1.15))
+	for at in [Vector3(-9.2, 0, 57.8), Vector3(9.2, 0, 57.8), Vector3(-10.2, 0, 13.2), Vector3(10.4, 0, -10.2), Vector3(-3.4, 0, 19.0), Vector3(3.4, 0, 19.0)]:
+		_pot(at, "vase", rng.randf_range(0.9, 1.2))
+	for at in [Vector3(-11.0, 0, 9.6), Vector3(10.8, 0, 2.5), Vector3(-10.6, 0, -1.0), Vector3(11.0, 0, 44.0), Vector3(-11.2, 0, 44.5)]:
+		_pot(at, "pot", rng.randf_range(1.0, 1.3))
+	# bushes and rose beds
+	for at in [Vector3(-10.5, 0, 58.6), Vector3(10.6, 0, 58.4), Vector3(-11.6, 0, 33.0), Vector3(11.4, 0, 30.0),
+			Vector3(-11.3, 0, 21.0), Vector3(11.2, 0, 20.5), Vector3(-11.4, 0, -11.0), Vector3(11.6, 0, 6.5)]:
+		_bush(at, rng.randf_range(0.8, 1.3), false, rng)
+	for at in [Vector3(-7.3, 0, 21.6), Vector3(7.3, 0, 21.6), Vector3(-4.8, 0, 58.6), Vector3(4.6, 0, 58.6), Vector3(-1.6, 0, -11.4), Vector3(1.6, 0, -11.4)]:
+		_bush(at, rng.randf_range(0.7, 0.95), true, rng)
+	# statues: guardian cats (Gomez, in stone) at the street gate, and the town hero in the plaza
+	_statue("gomez", Vector3(-5.6, 0, 20.5), PI * 0.5, 1.6)              # (just through the gate, facing in)
+	_statue("gomez", Vector3(5.6, 0, 20.5), -PI * 0.5, 1.6)
+	_statue("belton", Vector3(3.0, 0, -3.0), PI * 0.75, 2.2, "OUR HERO")
+
+
+func _pot(at: Vector3, kind: String, sc: float) -> void:
+	var p := Smashable.new().build(at, kind, sc)
+	add_child(p)
+	pots.append(p)
+
+
+## A round evergreen bush with snow on top; rose bushes are darker and dotted with red winter roses.
+func _bush(at: Vector3, size: float, roses: bool, rng: RandomNumberGenerator) -> void:
+	var b := StaticBody3D.new(); b.position = at
+	var leaf := StandardMaterial3D.new(); leaf.albedo_color = Color(0.1, 0.3, 0.16) if roses else Color(0.16, 0.38, 0.2); leaf.roughness = 0.9
+	var snowm := StandardMaterial3D.new(); snowm.albedo_color = Color(0.92, 0.94, 1.0); snowm.roughness = 0.95
+	for k in 3:                                                            # a few lumps make a bush
+		var m := MeshInstance3D.new(); var sm := SphereMesh.new()
+		var r := size * rng.randf_range(0.42, 0.55)
+		sm.radius = r; sm.height = r * 1.6; sm.material = leaf
+		m.mesh = sm; m.position = Vector3(rng.randf_range(-0.3, 0.3) * size, r * 0.7, rng.randf_range(-0.3, 0.3) * size)
+		b.add_child(m)
+		var cap := MeshInstance3D.new(); var cm := SphereMesh.new(); cm.radius = r * 0.75; cm.height = r * 0.5; cm.material = snowm
+		cap.mesh = cm; cap.position = m.position + Vector3(0, r * 0.62, 0); b.add_child(cap)
+	if roses:
+		var red := StandardMaterial3D.new(); red.albedo_color = Color(0.82, 0.06, 0.14); red.roughness = 0.5
+		red.emission_enabled = true; red.emission = Color(0.3, 0.0, 0.02)
+		for k in 9:
+			var f := MeshInstance3D.new(); var fm := SphereMesh.new(); fm.radius = 0.07 * size; fm.height = 0.1 * size; fm.material = red
+			f.mesh = fm
+			var a := rng.randf() * TAU
+			f.position = Vector3(cos(a) * 0.45 * size, rng.randf_range(0.35, 0.85) * size, sin(a) * 0.45 * size)
+			b.add_child(f)
+	var cs := CollisionShape3D.new(); var sh := CylinderShape3D.new(); sh.radius = size * 0.5; sh.height = size * 0.9
+	cs.shape = sh; cs.position.y = size * 0.45
+	b.add_child(cs)
+	add_child(b)
+
+
+## A stone statue of one of the townsfolk on a plinth.
+func _statue(who: String, at: Vector3, turn: float, tall: float, plaque := "") -> void:
+	var b := StaticBody3D.new(); b.position = at; b.rotation.y = turn
+	var stone := Mats.stone()
+	Architecture._box(b, Vector3(1.3, 0.7, 1.3), Vector3(0, 0.35, 0), stone)
+	var path := "res://assets/models/folk/%s.glb" % who
+	if ResourceLoader.exists(path):
+		var m := (load(path) as PackedScene).instantiate() as Node3D
+		m.scale = Vector3.ONE * tall
+		m.position.y = 0.7
+		b.add_child(m)
+		var grey := StandardMaterial3D.new(); grey.albedo_color = Color(0.62, 0.63, 0.68); grey.roughness = 0.95
+		for mi in m.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).material_override = grey
+		var ap: AnimationPlayer = m.find_children("*", "AnimationPlayer", true, false)[0] if m.find_children("*", "AnimationPlayer", true, false).size() > 0 else null
+		if ap:
+			ap.stop()
+	if plaque != "":
+		var l := Label3D.new(); l.text = plaque; l.font_size = 48; l.pixel_size = 0.006; l.outline_size = 8
+		l.modulate = Color(0.95, 0.85, 0.5); l.position = Vector3(0, 0.4, 0.67)
+		b.add_child(l)
+	var cs := CollisionShape3D.new(); var sh := BoxShape3D.new(); sh.size = Vector3(1.3, 0.7 + tall, 1.3)
+	cs.shape = sh; cs.position.y = (0.7 + tall) * 0.5
+	b.add_child(cs)
+	add_child(b)
+	statues.append(b)

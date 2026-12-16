@@ -112,6 +112,8 @@ func _run() -> void:
 		"test_the_town_goes_about_its_day",
 		"test_mischief_now_and_then",
 		"test_trodden_paths_fill_in_only_when_it_snows",
+		"test_everyone_works_their_own_shop",
+		"test_pots_smash_and_come_back",
 		"test_everyone_has_a_job_and_the_land_has_shape",
 		"test_shops_sell_power_ups_for_gold",
 		"test_townsfolk_leave_tracks_in_the_snow",
@@ -136,7 +138,7 @@ const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_carl_on
 	"test_cheeks_sends_the_chicks_and_belton_punches_them", "test_alfs_guitar_stops_everyone_to_listen",
 	"test_big_animals_thud_and_you_feel_it", "test_the_rat_kids_skip_and_the_rats_work", "test_the_ram_s_chime_rings_in_the_wind",
 	"test_playing_carl_moves_the_wandering_carl_aside", "test_ralph_flips_you_off_and_laughs", "test_everyone_picks_who_they_play", "test_walter_tries_to_fly_and_belly_flops", "test_townsfolk_leave_tracks_in_the_snow",
-	"test_the_town_goes_about_its_day", "test_mischief_now_and_then", "test_everyone_has_a_job_and_the_land_has_shape", "test_shops_sell_power_ups_for_gold",
+	"test_the_town_goes_about_its_day", "test_mischief_now_and_then", "test_everyone_has_a_job_and_the_land_has_shape", "test_everyone_works_their_own_shop", "test_shops_sell_power_ups_for_gold",
 	"test_groups_walk_their_paths_and_the_kids_play_tag", "test_townsfolk_grab_power_ups_and_start_fights",
 	"test_the_townsfolk_are_rigged_and_walk_properly", "test_casey_sits_or_staggers_never_straight",
 	"test_casey_flips_his_bottle_and_drinks", "test_gold_nuggets_and_medusa_sells_the_weather",
@@ -1102,6 +1104,24 @@ func test_everyone_has_a_job_and_the_land_has_shape() -> void:
 	check(s.global_position.y > 0.25, "Stiffles stands on a snowbank (%.2f m up)" % s.global_position.y)
 
 
+func test_pots_smash_and_come_back() -> void:
+	var t = lv.town_ext
+	check(t.pots.size() >= 15, "pots and vases round town (%d)" % t.pots.size())
+	check(t.statues.size() >= 3, "statues: the guardian cats and the town hero")
+	var pot = t.pots[0]
+	park(l)
+	put(s, pot.global_position + Vector3(0, 0.3, -1.6), Vector3(0, 0, 1)); await frames(20)
+	s.forced = {"action": true}
+	for i in 40:
+		await physics_frame
+		if pot.broken:
+			break
+	check(pot.broken, "a head-butt smashes a flower pot")
+	pot.back_in = 0.5
+	await frames(60)
+	check(not pot.broken and pot.looks.visible, "and a new one's put out later")
+
+
 func test_mischief_now_and_then() -> void:
 	var f = main.folk
 	var carl = f.by_name["Carl"]
@@ -1134,13 +1154,59 @@ func test_shops_sell_power_ups_for_gold() -> void:
 	check(f.sales == 1, "Stiffles buys honey at the stall")
 	check(s.power == "honey", "and gets the honey power")
 	check(g.gold == 3, "for two gold (%d left)" % g.gold)
-	check(f.by_name.has("Knuckles"), "there's a glove stall on the street too")
+	var shops := []
+	for c in f.get_children():
+		for l in c.find_children("*", "Label3D", true, false) + ([c] if c is Label3D else []):
+			shops.append(l.text)
+	var all_signs := " ".join(shops)
+	for w in ["GLOVES", "MILK BAR", "MUSIC", "EGGS", "INSULTS", "CHESTNUTS", "LUCKY CHARMS", "FLYING LESSONS"]:
+		check(all_signs.contains(w), "a %s shop" % w)
 	var medusa = f.by_name["Medusa"]
 	var sign := false
 	for c in f.get_children():
 		if c is Label3D and c.text.contains("WEATHER"):
 			sign = true
 	check(sign, "and Medusa's shrine has a sign you can find")
+
+
+func test_everyone_works_their_own_shop() -> void:
+	var f = main.folk
+	var g = root.get_node("/root/Game")
+	park(l)
+	f.mischief_t = INF
+	# Carl at the milk bar: he walks there and serves
+	var carl = f.by_name["Carl"]
+	carl.routine_i = 0; carl.extra["at_stop"] = false
+	carl.global_position = Vector3(5.0, 0.3, 34.0)
+	for i in 60 * 6:
+		await physics_frame
+		if carl.extra.get("at_stop", false):
+			break
+	check(carl.extra.get("at_stop", false) and carl.routine[carl.routine_i][1] == "sell", "Carl's at work behind his milk bar")
+	g.add_gold(10)
+	put(s, carl.global_position + Vector3(-2.4, 0.3, 0)); await frames(20)
+	var sales0: int = f.sales
+	s.forced = {"action": true}; await frames(45)
+	check(f.sales == sales0 + 1, "Stiffles buys a warm milk")
+	# Ralph's insult booth: the VIP treatment
+	var ralph = f.by_name["Ralph"]
+	var flips0: int = ralph.extra.get("flips", 0)
+	f.sell_as(ralph, "insult", s)
+	check(ralph.extra.get("flips", 0) == flips0 + 1, "a gold for a personal insult from Ralph")
+	# Walter's flying lesson: he demonstrates
+	var walter = f.by_name["Walter"]
+	f.sell_as(walter, "flying", s)
+	var flapped := false
+	for i in 60 * 4:
+		await physics_frame
+		if walter.extra.get("fly", "") != "":
+			flapped = true
+			break
+	check(flapped, "Walter gives a flying lesson (and we know how that goes)")
+	# Alf: a song for a gold
+	var alf = f.by_name["Alf"]
+	f.sell_as(alf, "song", s)
+	check(alf.state == "play", "Alf plays you a song")
 
 
 func test_ralph_flips_you_off_and_laughs() -> void:

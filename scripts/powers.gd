@@ -140,7 +140,12 @@ static func punch(who: Node3D, dir: Vector3) -> Node3D:
 		tw.tween_property(who.model_root, "position:z", 0.25, 0.06)
 		tw.tween_property(who.model_root, "position:z", 0.0, 0.12)
 	Sfx.play("whoosh", who.global_position, -10.0, 1.6)
-	if best == null:
+	if best == null:                                                 # nobody there: a pot will do
+		for o in who.get_tree().get_nodes_in_group("smashable"):
+			var d2: Vector3 = o.global_position - who.global_position; d2.y = 0
+			if d2.length() < 1.6 and (d2.length() < 0.5 or d2.normalized().dot(dir) > 0.3):
+				o.smash(true)
+				break
 		return null
 	var push := (best.global_position - who.global_position); push.y = 0
 	push = push.normalized() if push.length() > 0.01 else dir

@@ -151,6 +151,7 @@ func setup(kind, player_prefix: String) -> void:
 	sfx = AudioStreamPlayer.new()
 	sfx.bus = "Master"
 	add_child(sfx)
+	collision_mask |= 8                                         # (stall counters: see Folk.STALL_LAYER)
 	floor_snap_length = 0.25
 	floor_max_angle = deg_to_rad(50)
 
@@ -467,6 +468,8 @@ func _physics_process(dt: float) -> void:
 			_bounce_off(o as Pet)
 		elif charging > 0.0 and head_on:
 			_charge_hit(o, flat_before.length())
+		elif o is Smashable and (power == "giant" or flat_before.length() > 8.0):
+			o.smash(true)                                       # a giant (or anyone going flat out) goes straight through
 		elif scooting and o is Pet and c.get_normal().dot(facing) < -0.3:
 			(o as Pet).knocked(facing * 0.7)                    # bowled over by a scooting llama
 		elif o != null and o.has_method("shake") and flat_before.length() > 5.0 and head_on:

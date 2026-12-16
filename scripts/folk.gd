@@ -70,16 +70,16 @@ const BELTON_PUNCH := ["Back off, nugget!", "Leave 'em ALONE.", "Belton SMASH. P
 ## there: [spot, what, seconds, facing (optional)]. "what": graze, view, chat, shop, drink, train, busk,
 ## drill, sit, work. They stroll from one to the next; the town's spread out and busy, not crowded round you.
 const ROUTINES := {
-	"Carl": [[Vector3(5, 0, 30), "graze", 22.0], [Vector3(-3, 0, 57), "view", 16.0, 0.0], [Vector3(-2, 0, 3), "chat", 10.0],
-		[Vector3(-9.4, 0, 5), "shop", 8.0, -PI * 0.5]],
-	"Belton": [[Vector3(-4.6, 0, 26.4), "train", 20.0, -PI * 0.5], [Vector3(-9.4, 0, 9.5), "drink", 14.0, -PI * 0.5],
-		[Vector3(1.5, 0, 19.5), "view", 12.0, PI], [Vector3(6, 0, -6), "chat", 10.0]],
-	"Alf": [[Vector3(3.5, 0, 40), "busk", 30.0, -PI * 0.5], [Vector3(2, 0, 55), "busk", 24.0, PI], [Vector3(-3, 0, -3), "busk", 22.0, 0.0],
-		[Vector3(-6, 0, 14), "chat", 8.0]],
-	"Cheeks": [[Vector3(-4, 0, 24), "drill", 6.0], [Vector3(-4, 0, 46), "drill", 6.0], [Vector3(4, 0, 46), "drill", 6.0],
-		[Vector3(4, 0, 24), "drill", 6.0], [Vector3(8, 0, 4), "chat", 15.0]],
-	"Ralph": [[Vector3(6, 0, 32), "view", 14.0], [Vector3(-6, 0, 44), "chat", 14.0], [Vector3(7, 0, -7), "chat", 12.0],
-		[Vector3(0, 0, 58), "view", 14.0, 0.0]],
+	"Carl": [[Vector3(7.4, 0, 34), "sell", 45.0, -PI * 0.5, "milk"], [Vector3(5, 0, 30), "graze", 14.0],
+		[Vector3(-3, 0, 57), "view", 12.0, 0.0], [Vector3(-9.4, 0, 5), "shop", 8.0, -PI * 0.5]],
+	"Belton": [[Vector3(-7.6, 0, 29.5), "sell", 40.0, PI * 0.5, "gloves"], [Vector3(-4.6, 0, 26.4), "train", 16.0, -PI * 0.5],
+		[Vector3(-9.4, 0, 9.5), "drink", 12.0, -PI * 0.5], [Vector3(1.5, 0, 19.5), "view", 8.0, PI]],
+	"Alf": [[Vector3(7.4, 0, 40), "sell", 30.0, -PI * 0.5, "song"], [Vector3(3.5, 0, 40), "busk", 26.0, -PI * 0.5],
+		[Vector3(2, 0, 55), "busk", 22.0, PI], [Vector3(-6, 0, 14), "chat", 6.0]],
+	"Cheeks": [[Vector3(-10.4, 0, -7), "sell", 35.0, PI * 0.5, "eggs"], [Vector3(-4, 0, 24), "drill", 6.0],
+		[Vector3(-4, 0, 46), "drill", 6.0], [Vector3(4, 0, 46), "drill", 6.0], [Vector3(4, 0, 24), "drill", 6.0]],
+	"Ralph": [[Vector3(10.4, 0, -8), "sell", 40.0, -PI * 0.5, "insult"], [Vector3(6, 0, 32), "view", 10.0],
+		[Vector3(-6, 0, 44), "chat", 10.0], [Vector3(0, 0, 58), "view", 10.0, 0.0]],
 }
 ## Things said while doing them.
 const DOING := {
@@ -93,7 +93,17 @@ const SHOP := {
 	"honey": {"power": "honey", "price": 2, "item": "Honey", "pitch": "Honey! Two gold. Makes you quick!"},
 	"noodles": {"power": "giant", "price": 3, "item": "BIG Noodles", "pitch": "BIG noodles, three gold. You'll grow into them."},
 	"gloves": {"power": "gloves", "price": 3, "item": "Boxing gloves", "pitch": "Gloves! Three gold. Punch above your weight."},
+	"milk": {"treat": "happy", "price": 1, "item": "Warm milk", "pitch": "Warm milk? One gold, friend. Fresh from... never mind."},
+	"song": {"treat": "song", "price": 1, "item": "A song", "pitch": "One gold and I'll play you something, man."},
+	"eggs": {"treat": "happy", "price": 1, "item": "Eggs", "pitch": "EGGS. One gold. Do NOT ask where they came from."},
+	"insult": {"treat": "flip", "price": 1, "item": "A personal insult", "pitch": "One gold and you get the VIP treatment. Heh."},
+	"chestnuts": {"treat": "warm", "price": 1, "item": "Roast chestnuts", "pitch": "Hot chestnuts, pal. One gold."},
+	"charms": {"treat": "lucky", "price": 2, "item": "A lucky charm", "pitch": "A charm for luck, dearie? Two gold."},
+	"flying": {"treat": "flight", "price": 2, "item": "A flying lesson", "pitch": "Flying lessons! Two gold. Watch and learn."},
 }
+## Who sells what (and the sign over their shop).
+const SIGNS := {"milk": ["MILK BAR", Color(0.95, 0.95, 1.0)], "gloves": ["GLOVES", Color(0.25, 0.35, 0.85)],
+	"song": ["MUSIC", Color(0.6, 0.3, 0.85)], "eggs": ["EGGS", Color(1.0, 0.85, 0.3)], "insult": ["INSULTS", Color(0.3, 0.65, 0.25)]}
 var sales := 0                       # things bought (tests)
 var mischiefs := 0                   # naughty spells handed out (tests)
 var mischief_t := 25.0
@@ -204,9 +214,19 @@ func _ready() -> void:
 	alf.home = ROUTINES["Alf"][0][0]
 	alf.position = alf.home
 	# the glove stall on the lower street, and Belton's punching post
-	_stall(Vector3(6.6, 0, 34.0), -PI * 0.5, "GLOVES", Color(0.25, 0.35, 0.85))
-	_add({"name": "Knuckles", "role": "keeper", "model": "rat", "height": 0.95, "at": Vector3(7.5, 0, 34.0), "voice": "rat",
-		"pitch": 0.85, "roam": 0.3, "face": -PI * 0.5, "calls": "gloves"})
+	# everyone's own shop, round the town: they work it, and run errands in between
+	for nm in ROUTINES:
+		for stop in ROUTINES[nm]:
+			if stop[1] == "sell":
+				var face: float = stop[3]
+				var counter: Vector3 = stop[0] + Vector3(sin(face), 0, cos(face)) * 0.8
+				_stall(counter, face, SIGNS[stop[4]][0], SIGNS[stop[4]][1])
+	_sign(by_name["Gomez"].home + Vector3(0.9, 2.2, 0.5), "CHESTNUTS  1g", Color(1.0, 0.6, 0.25))
+	_sign(by_name["Granny Ram"].home + Vector3(0, 2.4, 0), "LUCKY CHARMS  2g", Color(0.85, 0.75, 1.0))
+	_sign(by_name["Walter"].home + Vector3(0, 2.2, 0), "FLYING LESSONS  2g", Color(0.6, 0.9, 1.0))
+	by_name["Gomez"].extra["sells"] = "chestnuts"
+	by_name["Granny Ram"].extra["sells"] = "charms"
+	by_name["Walter"].extra["sells"] = "flying"
 	_post(Vector3(-5.8, 0, 26.4))
 	# Casey's beer bottle, on a rope
 	var booze := Booze.new().build(by_name["Casey"])
@@ -254,7 +274,11 @@ func _mischief(dt: float) -> void:
 
 ## Shopping: a player at a counter who presses X (action) buys, if they've the gold.
 func sell(keeper: Npc, customer: Node3D) -> bool:
-	var item: Dictionary = SHOP.get(keeper.extra.get("calls", ""), {})
+	return sell_as(keeper, keeper.extra.get("calls", ""), customer)
+
+
+func sell_as(keeper: Npc, what: String, customer: Node3D) -> bool:
+	var item: Dictionary = SHOP.get(what, {})
 	var g = get_node_or_null("/root/Game")
 	if item.is_empty() or g == null:
 		return false
@@ -263,11 +287,55 @@ func sell(keeper: Npc, customer: Node3D) -> bool:
 		return false
 	g.add_gold(-item.price)
 	sales += 1
-	Powers.grant(customer, item.power, main)
-	keeper.say(pick(["Pleasure doing business!", "Enjoy!", "Come again!", "There you go!"]))
+	if item.has("power"):
+		Powers.grant(customer, item.power, main)
+		keeper.say(pick(["Pleasure doing business!", "Enjoy!", "Come again!", "There you go!"]))
+	else:
+		_treat(item.treat, keeper, customer, g)
 	keeper.play_act()
 	Sfx.play("bell", keeper.global_position, -8.0, 1.4)
 	return true
+
+
+## What you get for your gold at the shops that don't sell power-ups.
+func _treat(kind: String, seller: Npc, who: Node3D, g) -> void:
+	match kind:
+		"happy":
+			seller.say(pick(["Enjoy!", "Good, right?", "Come again!"]))
+			Anime.emote(who, "hearts", 1.6)
+			if who.has_method("play_sound"):
+				who.play_sound("happy")
+		"warm":
+			seller.say(pick(["Careful, they're hot.", "Warms you right up."]))
+			Anime.emote(who, "sparkle", 1.4)
+			var fx := get_tree().get_first_node_in_group("snowfx")
+			if fx:
+				fx.puff(who.global_position + Vector3.UP * 0.8, 0.3)
+		"song":
+			seller.start_guitar(14.0)
+		"flip":
+			seller.flip(who)
+		"lucky":
+			if randf() < 0.4:
+				g.add_gold(randi_range(2, 4))
+				seller.say("Ooh! The charm's working already, dearie.")
+				Anime.emote(who, "sparkle", 1.6)
+			else:
+				seller.say(pick(["Give it time, dearie.", "Luck's a slow thing."]))
+		"flight":
+			seller.say("Right. Watch closely.")
+			seller.extra["next_fly"] = seller.clock
+
+
+## A shop sign on a post where someone sells (for those without a stall).
+func _sign(at: Vector3, text: String, col: Color) -> void:
+	var l := Label3D.new()
+	l.text = text
+	l.font_size = 72; l.pixel_size = 0.007; l.outline_size = 14
+	l.modulate = col; l.outline_modulate = Color(0.1, 0.06, 0.04)
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.position = at
+	add_child(l)
 
 
 var seek_t := 0.0
@@ -385,8 +453,12 @@ func set_played(char_name: String, on: bool) -> void:
 
 
 ## A market stall: a counter, posts, a striped cloth awning and a sign.
+## Stall counters are on their own layer (4): players bump into them, the keeper slips round behind.
+const STALL_LAYER := 8
+
 func _stall(at: Vector3, face: float, sign_text: String, col: Color) -> void:
 	var b := StaticBody3D.new(); b.position = at; b.rotation.y = face
+	b.collision_layer = STALL_LAYER
 	var counter := MeshInstance3D.new(); var cm := BoxMesh.new(); cm.size = Vector3(2.2, 1.0, 0.7); cm.material = Mats.wood()
 	counter.mesh = cm; counter.position = Vector3(0, 0.5, 0); b.add_child(counter)
 	var cs := CollisionShape3D.new(); var sh := BoxShape3D.new(); sh.size = cm.size; cs.shape = sh; cs.position = counter.position
