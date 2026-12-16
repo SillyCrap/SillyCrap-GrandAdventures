@@ -113,7 +113,28 @@ func toggle(pl) -> void:
 		start(pl)
 
 
+# ------------------------------------------------------------------ frames, cheaply
+# Grabbing and encoding a frame used to stall the game: reading the picture back from the GPU, then a
+# JPEG encode of ~5-10 ms, every frame. Now:
+#  - the picture's read back asynchronously where the renderer allows (Forward+); OpenGL reads it directly;
+#  - the JPEG encode happens on a worker thread, one frame in flight per player (busy? that frame's skipped);
+#  - a frame that hasn't changed (paused, nothing moving) isn't sent, bar one a second to keep things alive;
+#  - if encoding runs slow, the picture drops to 75% size until it catches up.
+
+var busy := {}                      # slot -> a frame's being read back or encoded
+var done_frames: Array = []             # [slot, jpeg bytes] waiting to go (filled by the workers)
+var lock := Mutex.new()
+var last_sig := {}                  # slot -> a fingerprint of the last frame sent
+var last_sent := {}                 # slot -> when
+var scale := {}                     # slot -> 1.0 or 0.75
+var enc_ms := {}                    # slot -> recent encode time (ms)
+var skipped := 0                    # unchanged frames not sent (tests)
+var clock := 0.0
+
+
 func _process(dt: float) -> void:
+	clock += dt
+	_flush()
 	if cast.is_empty():
 		return
 	t += dt
@@ -126,16 +147,87 @@ func _process(dt: float) -> void:
 				stop(pl)
 		return
 	for pl in main.players:
-		if not is_cast(pl.slot):
-			continue
-		var img: Image = null
-		if DisplayServer.get_name() != "headless":
-			img = pl.vp.get_texture().get_image()
-		elif test_sink != null:
-			img = Image.create(64, 36, false, Image.FORMAT_RGB8)     # (tests have no renderer: a blank frame)
-		if img == null or img.is_empty():
-			continue
-		if img.get_width() > WIDTH:
-			img.resize(WIDTH, int(img.get_height() * float(WIDTH) / img.get_width()), Image.INTERPOLATE_BILINEAR)
-		_send(2, cast[pl.slot], img.save_jpg_to_buffer(0.72))
+		if is_cast(pl.slot) and not busy.get(pl.slot, false):
+			_grab(pl)
+
+
+## Read [pl]'s picture back (asynchronously if we can), then hand it to a worker to encode.
+func _grab(pl) -> void:
+	var slot: int = pl.slot
+	if DisplayServer.get_name() == "headless":
+		if test_sink == null:
+			return
+		var img := Image.create(64, 36, false, Image.FORMAT_RGB8)          # (tests have no renderer: a made-up frame)
+		img.fill_rect(Rect2i((frames * 8) % 64, 0, 8, 36), Color(1, 1, 1))
 		frames += 1
+		_encode(slot, img)
+		return
+	var rd := RenderingServer.get_rendering_device()
+	var tex: RID = pl.vp.get_texture().get_rid()
+	if rd != null:
+		var rd_tex := RenderingServer.texture_get_rd_texture(tex)
+		if rd_tex.is_valid():
+			busy[slot] = true
+			var size: Vector2i = pl.vp.size
+			rd.texture_get_data_async(rd_tex, 0, func(data: PackedByteArray):
+				var im := Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, data)
+				_encode(slot, im))
+			return
+	var img2: Image = pl.vp.get_texture().get_image()                      # (OpenGL: straight read-back)
+	if img2 != null and not img2.is_empty():
+		_encode(slot, img2)
+
+
+func _encode(slot: int, img: Image) -> void:
+	busy[slot] = true
+	var s: float = scale.get(slot, 1.0)
+	WorkerThreadPool.add_task(func():
+		var t0 := Time.get_ticks_usec()
+		var im := img
+		if im.get_format() != Image.FORMAT_RGB8:
+			im.convert(Image.FORMAT_RGB8)
+		var w := int(WIDTH * s)
+		if im.get_width() > w:
+			im.resize(w, int(im.get_height() * float(w) / im.get_width()), Image.INTERPOLATE_BILINEAR)
+		var thumb := im.duplicate() as Image                                 # a fingerprint, to spot unchanged frames
+		thumb.resize(16, 9, Image.INTERPOLATE_BILINEAR)
+		var sig := hash(thumb.get_data())
+		var jpg := PackedByteArray()
+		lock.lock()
+		var same: bool = last_sig.get(slot, -1) == sig and clock - last_sent.get(slot, -10.0) < 1.0
+		lock.unlock()
+		if not same:
+			jpg = im.save_jpg_to_buffer(0.72)
+		var ms := (Time.get_ticks_usec() - t0) / 1000.0
+		lock.lock()
+		if same:
+			skipped += 1
+		else:
+			done_frames.append([slot, jpg, sig])
+		enc_ms[slot] = lerpf(enc_ms.get(slot, ms), ms, 0.2)
+		busy[slot] = false
+		lock.unlock())
+
+
+## Send what the workers have finished (on the main thread: the connection isn't shared).
+func _flush() -> void:
+	lock.lock()
+	var out := done_frames.duplicate()
+	done_frames.clear()
+	var slow: Dictionary = enc_ms.duplicate()
+	lock.unlock()
+	for item in out:
+		var slot: int = item[0]
+		if not cast.has(slot):
+			continue
+		_send(2, cast[slot], item[1])
+		lock.lock()
+		last_sig[slot] = item[2]
+		last_sent[slot] = clock
+		lock.unlock()
+	for slot in slow:                                                       # too slow? a smaller picture
+		var ms: float = slow[slot]
+		if ms > 18.0:
+			scale[slot] = 0.75
+		elif ms < 8.0:
+			scale[slot] = 1.0
