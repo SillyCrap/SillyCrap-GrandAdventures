@@ -932,15 +932,21 @@ func test_everyone_picks_who_they_play() -> void:
 	await walk(c, Vector3(1, 0, 0), 60)
 	check(c.global_position.distance_to(at) > 1.5, "Carl walks (%.1f m)" % c.global_position.distance_to(at))
 	check(c.cur_anim in ["walk", "run"], "with his own walk (%s)" % c.cur_anim)
-	# through the pause menu: the "Play as" button moves on to the next free one
+	# through the pause menu: Change character opens the character select
 	main.pause.open(1)
 	for i in 3: await process_frame
-	var b: Button = main.pause.find_child("PlayAsButton", true, false)
-	b.pressed.emit()
+	main.pause.find_child("PlayAsButton", true, false).pressed.emit()
 	await process_frame
-	check(p1.pet.char_name == "Belton" and b.text.contains("Belton"), "the pause menu's Play as button picks the next one (%s)" % b.text)
-	main.pause.close()
+	check(main.pause.page == "chars", "the pause menu opens the character select")
+	check(main.pause.char_name_label.text == "Carl" and main.pause.turntable.get_child_count() > 0, "on who you are now, turning in the preview")
+	check(main.pause.pick_button.disabled, "(you can't pick who you already are)")
+	main.pause._char(1, -1)
+	check(main.pause.char_taken.text == "Taken by P2" and main.pause.pick_button.disabled, "Larry's taken by P2: greyed out")
+	await _pad(JOY_BUTTON_DPAD_RIGHT); await _pad(JOY_BUTTON_DPAD_RIGHT)
+	check(main.pause.char_name_label.text == "Belton", "the d-pad browses (%s)" % main.pause.char_name_label.text)
+	await _pad(JOY_BUTTON_A)
 	await frames(5)
+	check(p1.pet.char_name == "Belton" and not main.pause.is_open(), "A picks him and you're back in the game")
 	check(not is_instance_valid(c) or c.is_queued_for_deletion(), "Carl's player body is gone")
 	check(main.folk.by_name["Carl"].visible, "and Carl's back in town")
 	check(main.play_as(p1, "Stiffles") and p1.pet == s and s.controlled, "and back to Stiffles")
@@ -1386,7 +1392,7 @@ func test_the_menu_works_with_a_controller() -> void:
 	for i in 4: await process_frame
 	await _pad(JOY_BUTTON_DPAD_DOWN)
 	var f = root.get_viewport().gui_get_focus_owner()
-	check(f != null and f.name == "PlayAsButton", "the d-pad moves down the menu")
+	check(f != null and f.name == "PlayAsButton" and f.text.contains("Stiffles"), "the d-pad moves down the menu")
 	await _pad(JOY_BUTTON_DPAD_DOWN)
 	f = root.get_viewport().gui_get_focus_owner()
 	check(f != null and f.text == "Wanted Posters", "and on down")

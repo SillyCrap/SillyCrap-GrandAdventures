@@ -32,6 +32,7 @@ func setup(main_) -> PauseMenu:
 	pages.main = _main_page()
 	pages.settings = _settings_page()
 	pages.posters = _posters_page()
+	pages.chars = _chars_page()
 	for p in pages.values():
 		root_box.add_child(p)
 	toast = Label.new()
@@ -83,6 +84,14 @@ func _show(which: String) -> void:
 				_play_as_label()
 			_first_focus(pages[which].get_node("List")).grab_focus.call_deferred()
 		"posters": _poster(poster_i, 0)
+		"chars":
+			var pl = main.player(by_slot)
+			var cur: String = pl.pet.char_name if pl else "Stiffles"
+			for k in Characters.ALL.size():
+				if Characters.ALL[k].name == cur:
+					char_i = k
+			_char(char_i, 0)
+			pick_button.grab_focus.call_deferred()
 
 
 func _first_focus(n: Node) -> Control:
@@ -123,6 +132,11 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif _is_start(e):
 		close()
 		get_viewport().set_input_as_handled()
+	elif page == "chars":
+		if e.is_action_pressed("ui_right"):
+			_char(char_i + 1, 1); get_viewport().set_input_as_handled()
+		elif e.is_action_pressed("ui_left"):
+			_char(char_i - 1, -1); get_viewport().set_input_as_handled()
 	elif page == "posters":
 		if e.is_action_pressed("ui_right"):
 			_poster(poster_i + 1, 1); get_viewport().set_input_as_handled()
@@ -174,9 +188,8 @@ func _main_page() -> Control:
 	var col: VBoxContainer = p.get_node("List")
 	col.add_child(p.get_meta("title"))
 	_button("Resume", col, close)
-	var pb := _button("Play as: Stiffles", col, func(): _play_as(1))
+	var pb := _button("Change character", col, func(): _show("chars"))
 	pb.name = "PlayAsButton"
-	pb.gui_input.connect(_play_as_input)
 	_button("Wanted Posters", col, func(): _show("posters"))
 	_button("Settings", col, func(): _show("settings"))
 	var cb := _button("Send my view to my phone / Deck", col, _cast_toggle)
@@ -201,29 +214,11 @@ func _cast_toggle() -> void:
 		toast.text = "Run SillyPad Bridge on this PC (and connect your phone / Deck) first."
 
 
-## "Play as": press (or push right) for the next character nobody else is playing, left for the one before.
-func _play_as(step: int) -> void:
-	var pl = main.player(by_slot)
-	if pl == null:
-		return
-	var d := Characters.next_free(pl.pet.char_name, main.taken(), step)
-	if not d.is_empty() and main.play_as(pl, d.name):
-		_ui_sound("select", -8.0, 1.1)
-	_play_as_label()
-
-
-func _play_as_input(e: InputEvent) -> void:
-	if e.is_action_pressed("ui_right"):
-		_play_as(1); get_viewport().set_input_as_handled()
-	elif e.is_action_pressed("ui_left"):
-		_play_as(-1); get_viewport().set_input_as_handled()
-
-
 func _play_as_label() -> void:
 	var b := pages.main.find_child("PlayAsButton", true, false) as Button
 	var pl = main.player(by_slot)
 	if b and pl:
-		b.text = "◀  P%d plays as: %s  ▶" % [by_slot, pl.pet.char_name]
+		b.text = "Change character  (P%d: %s)" % [by_slot, pl.pet.char_name]
 
 
 func _cast_label() -> void:
@@ -303,6 +298,190 @@ func _posters_page() -> Control:
 		b.pressed.connect(func(): _poster(poster_i + sd, sd))
 		p.add_child(b)
 	return p
+
+
+# ------------------------------------------------------------------ character select
+
+const BLURBS := {
+	"Stiffles": "A goat of few words and fewer steps. Naps whenever possible.",
+	"Larry": "A llama in a hurry. Talks fast, runs faster.",
+	"Carl": "Hopelessly devoted to Stiffles and Larry.",
+	"Belton": "Punches first. Asks about chicks later.",
+	"Alf": "Whistles everywhere. His guitar stops the whole town.",
+	"Casey": "Never walks in a straight line. Never puts the bottle down.",
+	"Cheeks": "Leader of the chicks. Commands a pecking squad.",
+	"Walter": "Can fly. Chooses not to. Leads the penguin line.",
+	"Granny Ram": "Listens to her wind chime. Hits like a truck.",
+	"Ralph": "Flips everybody off. Thinks it's hilarious.",
+}
+const KITS := {
+	"goat": "High jump + double jump\nX: headbutt (smashes ice)",
+	"llama": "Fastest runner\nX: fart-glide",
+}
+var char_i := 0
+var char_name_label: Label
+var char_info: Label
+var char_taken: Label
+var pick_button: Button
+var turntable: Node3D                # the spinning character in the preview
+var preview_vp: SubViewport
+
+
+func _chars_page() -> Control:
+	var p := CenterContainer.new()
+	p.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 30)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	p.add_child(row)
+	var arrows: Array = []
+	for side in [-1, 1]:                                              # big arrows (for the mouse / touch)
+		var b := Button.new()
+		b.text = "<" if side < 0 else ">"
+		b.add_theme_font_size_override("font_size", 56)
+		b.flat = true
+		b.focus_mode = Control.FOCUS_NONE
+		var sd: int = side
+		b.pressed.connect(func(): _char(char_i + sd, sd))
+		arrows.append(b)
+	row.add_child(arrows[0])
+	# the preview: the character turning on a little stage, in its own world
+	var holder := SubViewportContainer.new()
+	holder.stretch = true
+	holder.custom_minimum_size = Vector2(380, 420)
+	preview_vp = SubViewport.new()
+	preview_vp.own_world_3d = true
+	preview_vp.transparent_bg = true
+	holder.add_child(preview_vp)
+	var cam := Camera3D.new(); cam.name = "Cam"; cam.fov = 35.0
+	preview_vp.add_child(cam)
+	var sun := DirectionalLight3D.new(); sun.rotation = Vector3(-0.7, 0.6, 0); sun.light_energy = 1.3
+	preview_vp.add_child(sun)
+	var env := WorldEnvironment.new(); env.environment = Environment.new()
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color(0.75, 0.78, 0.9); env.environment.ambient_light_energy = 0.7
+	preview_vp.add_child(env)
+	var stage := MeshInstance3D.new(); var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.55; cyl.bottom_radius = 0.6; cyl.height = 0.06
+	var sm := StandardMaterial3D.new(); sm.albedo_color = Color(0.32, 0.34, 0.48)
+	cyl.material = sm; stage.mesh = cyl; stage.position.y = -0.04
+	preview_vp.add_child(stage)
+	turntable = Node3D.new()
+	preview_vp.add_child(turntable)
+	row.add_child(holder)
+	var col := VBoxContainer.new()
+	col.name = "List"
+	col.custom_minimum_size = Vector2(440, 0)
+	col.add_theme_constant_override("separation", 12)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	var t := Label.new(); t.text = "WHO'S PLAYING?"
+	t.add_theme_font_size_override("font_size", 40)
+	t.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
+	t.add_theme_color_override("font_outline_color", Color(0.25, 0.08, 0.05))
+	t.add_theme_constant_override("outline_size", 8)
+	col.add_child(t)
+	char_name_label = Label.new()
+	char_name_label.add_theme_font_size_override("font_size", 58)
+	char_name_label.add_theme_color_override("font_outline_color", Color(0.1, 0.08, 0.15))
+	char_name_label.add_theme_constant_override("outline_size", 10)
+	col.add_child(char_name_label)
+	char_info = Label.new()
+	char_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	char_info.custom_minimum_size = Vector2(440, 0)
+	char_info.add_theme_font_size_override("font_size", 24)
+	char_info.add_theme_color_override("font_color", Color(0.95, 0.93, 1.0))
+	col.add_child(char_info)
+	char_taken = Label.new()
+	char_taken.add_theme_font_size_override("font_size", 24)
+	char_taken.add_theme_color_override("font_color", Color(1.0, 0.55, 0.45))
+	col.add_child(char_taken)
+	pick_button = _button("Play as Stiffles", col, _pick)
+	pick_button.name = "PickButton"
+	_button("Back", col, func(): _show("main"))
+	var hint := Label.new()
+	hint.text = "<  Left / Right: browse  >     A: pick     B: back"
+	hint.add_theme_font_size_override("font_size", 20)
+	hint.add_theme_color_override("font_color", Color(1, 0.92, 0.75, 0.8))
+	col.add_child(hint)
+	row.add_child(col)
+	row.add_child(arrows[1])
+	return p
+
+
+## Show character [i] in the preview (from [dir]: -1 left, 1 right, 0 none).
+func _char(i: int, dir: int) -> void:
+	char_i = posmod(i, Characters.ALL.size())
+	var d: Dictionary = Characters.ALL[char_i]
+	char_name_label.text = d.name
+	char_name_label.add_theme_color_override("font_color", d.color)
+	char_info.text = "%s\n\n%s" % [BLURBS.get(d.name, ""), KITS.get(d.kit, "")]
+	var pl = main.player(by_slot)
+	var mine: bool = pl != null and pl.pet.char_name == d.name
+	var who_has := ""
+	for o in main.players:
+		if o != pl and not o.leaving and o.pet.char_name == d.name:
+			who_has = "P%d" % o.slot
+	char_taken.text = "You're playing them" if mine else ("Taken by %s" % who_has if who_has != "" else "")
+	char_taken.add_theme_color_override("font_color", Color(0.6, 1.0, 0.6) if mine else Color(1.0, 0.55, 0.45))
+	pick_button.disabled = who_has != "" or mine
+	pick_button.text = "Play as %s" % d.name
+	for c in turntable.get_children():
+		c.queue_free()
+	var path := "res://assets/models/folk/%s.glb" % d.model if d.get("folk", false) else "res://assets/models/%s.glb" % d.model
+	if ResourceLoader.exists(path):
+		var m := (load(path) as PackedScene).instantiate() as Node3D
+		Anime.toonify(m)
+		turntable.add_child(m)
+		var acc: Array = [null]
+		_bounds(m, Transform3D.IDENTITY, acc, true)
+		if acc[0] != null:                                             # stood on the stage, filling the frame
+			var a: AABB = acc[0]
+			var k := 1.0 / maxf(a.size.y, maxf(a.size.x, a.size.z) * 0.8)
+			m.scale = Vector3.ONE * k
+			m.position = -Vector3(a.position.x + a.size.x * 0.5, a.position.y, a.position.z + a.size.z * 0.5) * k
+		var ap := _anim_in(m)
+		if ap and ap.has_animation("idle"):
+			ap.play("idle")
+	var cam := preview_vp.get_node("Cam") as Camera3D
+	cam.position = Vector3(0, 1.0, 3.0)
+	cam.look_at(Vector3(0, 0.48, 0))
+	turntable.rotation.y = -dir * 0.9
+	if dir != 0:
+		_ui_sound("whoosh", -12.0, 1.5)
+
+
+func _bounds(n: Node, xf: Transform3D, acc: Array, top := false) -> void:
+	var t := xf if top or not (n is Node3D) else xf * (n as Node3D).transform
+	if n is MeshInstance3D:
+		var b: AABB = t * (n as MeshInstance3D).get_aabb()
+		acc[0] = b if acc[0] == null else (acc[0] as AABB).merge(b)
+	for c in n.get_children():
+		_bounds(c, t, acc)
+
+
+func _anim_in(n: Node) -> AnimationPlayer:
+	if n is AnimationPlayer:
+		return n
+	for c in n.get_children():
+		var f := _anim_in(c)
+		if f:
+			return f
+	return null
+
+
+func _pick() -> void:
+	var pl = main.player(by_slot)
+	var d: Dictionary = Characters.ALL[char_i]
+	if pl and main.play_as(pl, d.name):
+		_ui_sound("select", -8.0, 1.1)
+		close()
+	else:
+		_ui_sound("pop", -8.0, 0.6)
+
+
+func _process(dt: float) -> void:
+	if visible and page == "chars" and turntable:
+		turntable.rotation.y += dt * 0.9
 
 
 ## Show poster [i] (sliding in from [dir]).
