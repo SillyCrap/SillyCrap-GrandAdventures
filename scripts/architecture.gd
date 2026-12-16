@@ -133,6 +133,15 @@ static func house(w: float, d: float, storeys := 1, tiles := "grey", glow := tru
 		var r := roof(sw, sd, 1.3 if s == storeys - 1 else 0.7, 0.85, 0.5, Mats.roof(tiles))
 		r.position.y = y
 		root.add_child(r)
+		var drips: Array = []                                           # icicles along the front and back eaves
+		var ex := -sw / 2 - 0.6
+		while ex < sw / 2 + 0.6:
+			for ez in [sd / 2 + 0.8, -sd / 2 - 0.8]:
+				if fposmod(sin(ex * 31.7 + ez * 3.1) * 999.0, 1.0) < 0.6:
+					drips.append(Vector3(ex, y + 0.02, ez))
+			ex += 0.35
+		var ic := Crag.icicles(drips, 0.4)                              # (little ones, off a roof)
+		root.add_child(ic)
 		y += 0.5
 	# a chimney at the back, smoking (the wind leans the smoke over)
 	_box(root, Vector3(0.6, 1.6, 0.6), Vector3(w * 0.28, y - 0.2, -d * 0.2), Mats.stone())

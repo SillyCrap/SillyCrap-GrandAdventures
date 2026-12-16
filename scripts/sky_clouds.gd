@@ -160,10 +160,10 @@ static func _puff_material() -> ShaderMaterial:
 	sh.code = """
 shader_type spatial;
 render_mode diffuse_toon, specular_disabled, cull_back, depth_draw_never, blend_mix;
-uniform vec3 lit : source_color = vec3(1.0, 1.0, 1.0);
+uniform vec3 lit : source_color = vec3(1.0, 0.94, 0.84);
 uniform vec3 shade : source_color = vec3(0.64, 0.66, 0.88);
 uniform vec3 storm : source_color = vec3(0.45, 0.47, 0.56);
-uniform float gloom = 0.2;
+uniform float gloom = 0.32;
 uniform float opacity = 0.72;
 varying vec3 wn;
 varying vec3 wp;

@@ -121,7 +121,7 @@ func _lookout() -> void:
 static func far_house_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var wall := Color(0.78, 0.74, 0.68); var tile := Color(0.22, 0.24, 0.3); var snow := Color(0.92, 0.94, 1.0)
+	var wall := Color(0.55, 0.36, 0.22); var tile := Color(0.22, 0.24, 0.3); var snow := Color(0.92, 0.94, 1.0)
 	var box := [Vector3(-0.5, 0, -0.4), Vector3(0.5, 0.7, 0.4)]
 	_cube(st, box[0], box[1], wall)
 	# a hipped roof: four sloping faces from the eaves (overhanging) up to a short ridge

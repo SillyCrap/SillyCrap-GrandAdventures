@@ -298,6 +298,9 @@ uniform vec3 rock : source_color = vec3(0.3, 0.3, 0.35);
 uniform vec3 rock2 : source_color = vec3(0.5, 0.48, 0.5);
 uniform vec3 snow : source_color = vec3(0.88, 0.9, 0.98);
 uniform vec3 shade : source_color = vec3(0.72, 0.76, 0.92);
+uniform sampler2D rock_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D snow_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform bool painted = false;
 varying vec3 wpos;
 varying vec3 wnorm;
 float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -318,6 +321,15 @@ void fragment() {
 	r = mix(r, r * 0.7, smoothstep(0.55, 0.0, wnorm.y) * smoothstep(-0.2, 0.3, -wnorm.y + 0.3) * 0.0);
 	float lie = smoothstep(0.42, 0.62, wnorm.y + (n - 0.5) * 0.18);
 	vec3 s = mix(shade, snow, smoothstep(0.75, 0.98, wnorm.y));                          // blue-ish where it tilts
+	if (painted) {                                                    // the painted rock, three ways on (triplanar)
+		vec3 bw = pow(abs(wnorm), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);
+		float k = smoothstep(0.3, 0.7, vn(wpos.xz * 0.025 + wpos.y * 0.01));   // (two scales, wandering: no tiling)
+		vec3 pr = texture(rock_tex, wpos.zy * 0.11).rgb * bw.x + texture(rock_tex, wpos.xz * 0.11).rgb * bw.y + texture(rock_tex, wpos.xy * 0.11).rgb * bw.z;
+		vec3 pr2 = texture(rock_tex, wpos.zy * 0.047 + 0.3).rgb * bw.x + texture(rock_tex, wpos.xz * 0.047 + 0.3).rgb * bw.y + texture(rock_tex, wpos.xy * 0.047 + 0.3).rgb * bw.z;
+		pr = mix(pr, pr2, k);
+		r = mix(r, pr * vec3(1.0, 0.98, 0.96), 0.75) * (0.85 + 0.3 * band);
+		s *= mix(texture(snow_tex, wpos.xz * 0.12).rgb, texture(snow_tex, wpos.zx * 0.043).rgb, k) * 1.05;
+	}
 	ALBEDO = mix(r, s, lie);
 	ROUGHNESS = 0.92;
 	SPECULAR = 0.25;
@@ -325,4 +337,9 @@ void fragment() {
 """
 		_mat = ShaderMaterial.new()
 		_mat.shader = sh
+		var pr := Mats.painted("rock"); var ps := Mats.painted("snow")
+		if pr and ps:
+			_mat.set_shader_parameter("rock_tex", pr)
+			_mat.set_shader_parameter("snow_tex", ps)
+			_mat.set_shader_parameter("painted", true)
 	return _mat

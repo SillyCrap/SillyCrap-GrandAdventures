@@ -27,7 +27,17 @@ static func _tex(img: Image) -> ImageTexture:
 
 
 ## Planks with grain, the odd knot, and dark seams.
+const PAINTED := "res://assets/textures/painted/"
+
+## A hand-painted texture (tools/paint_textures.py), if it's there.
+static func painted(name: String) -> Texture2D:
+	var p := PAINTED + name + ".png"
+	return load(p) if ResourceLoader.exists(p) else null
+
+
 static func wood_texture() -> Texture2D:
+	if painted("planks"):
+		return painted("planks")
 	return _cached("t_wood", func():
 		var img := Image.create(128, 128, false, Image.FORMAT_RGB8)
 		var grain := _noise(0.02, 3, 2)
@@ -68,14 +78,26 @@ static func tile_texture(base: Color) -> Texture2D:
 
 ## Lime plaster: off-white, stained a little, grubbier near the ground.
 static func plaster_texture() -> Texture2D:
+	if painted("timber"):
+		return painted("timber")
 	return _cached("t_plaster", func():
 		var img := Image.create(128, 128, false, Image.FORMAT_RGB8)
 		var n := _noise(0.03, 11, 4)
 		var speck := _noise(0.5, 2, 1)
 		for y in 128:
 			for x in 128:
-				var v := n.get_noise_2d(x, y) * 0.5 + 0.5
-				var c := Color(0.86, 0.82, 0.74).lerp(Color(0.74, 0.7, 0.64), v)
+				# warm timber boards (the poster's wooden houses): planks with dark seams, a grain running
+				# up them, each board its own shade, a cross-beam along the top
+				var board := x / 16
+				var shade := fposmod(sin(board * 12.9898) * 43758.5453, 1.0)
+				var grain := n.get_noise_2d(x * 4.0, y * 0.25) * 0.5 + 0.5
+				var c := Color(0.62, 0.4, 0.24).lerp(Color(0.46, 0.28, 0.16), shade * 0.6 + grain * 0.4)
+				if x % 16 == 0 or x % 16 == 15:
+					c = c.darkened(0.45)                                             # (the seams)
+				if y < 9:
+					c = Color(0.36, 0.2, 0.12).lerp(Color(0.3, 0.16, 0.1), grain)        # (the beam)
+				elif y == 9:
+					c = c.darkened(0.5)
 				c = c.darkened(maxf(0.0, speck.get_noise_2d(x, y) - 0.4) * 0.5)
 				img.set_pixel(x, y, c)
 		return _tex(img))
@@ -83,6 +105,8 @@ static func plaster_texture() -> Texture2D:
 
 ## Flagstones: irregular grey slabs with dark joints (each pixel checks only the slabs in the cells round it).
 static func stone_texture() -> Texture2D:
+	if painted("cobbles"):
+		return painted("cobbles")
 	return _cached("t_stone", func():
 		const N := 5
 		const S := 160
@@ -136,6 +160,11 @@ uniform float metal = 0.0;
 uniform bool along_slope = false;       // roof tiles: run the texture down the slope, not flat
 uniform float bump = 0.6;               // how much relief the texture gives (planks, joints, tiles)
 uniform float displace = 0.0;           // real displacement (metres): rock pushed in and out along its normal
+uniform sampler2D hmap : filter_linear_mipmap, repeat_enable;     // a painted height map (else: brightness)
+uniform bool has_hmap = false;
+uniform bool organic = false;                // rock and the like: the second lookup can turn as well
+uniform sampler2D snow_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform bool has_snow_tex = false;
 uniform float parallax = 0.035;         // depth: the texture's dark parts sink as you look across it (metres)
 varying vec3 wpos;
 varying vec3 wnorm;
@@ -159,13 +188,29 @@ void vertex() {
 		wpos += wnorm * d;
 	}
 }
+// No visible tiling: each lookup is blended with a second one, turned and at another scale, the mix
+// wandering over the surface in slow noise; and the whole thing drifts in tone over metres.
+float vn_s(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5453);
+	float b = fract(sin(dot(i + vec2(1, 0), vec2(127.1, 311.7))) * 43758.5453);
+	float c = fract(sin(dot(i + vec2(0, 1), vec2(127.1, 311.7))) * 43758.5453);
+	float d = fract(sin(dot(i + vec2(1, 1), vec2(127.1, 311.7))) * 43758.5453);
+	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+vec4 untiled(sampler2D t, vec2 uv) {
+	float k = smoothstep(0.3, 0.7, vn_s(uv * 0.23));
+	vec2 uv2 = organic ? mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * uv * 0.71 + vec2(0.37, 0.71)
+		: uv + vec2(0.5, 0.37);                                           // (planks and tiles: shifted, never turned)
+	return mix(texture(t, uv), texture(t, uv2), k);
+}
 vec3 tri(vec3 p, vec3 n) {
 	vec3 w = pow(abs(n), vec3(4.0));
 	w /= (w.x + w.y + w.z);
-	vec3 a = texture(tex, p.zy * scale).rgb;
-	vec3 b = texture(tex, p.xz * scale).rgb;
-	vec3 c = texture(tex, p.xy * scale).rgb;
-	return a * w.x + b * w.y + c * w.z;
+	vec3 a = untiled(tex, p.zy * scale).rgb;
+	vec3 b = untiled(tex, p.xz * scale).rgb;
+	vec3 c = untiled(tex, p.xy * scale).rgb;
+	return (a * w.x + b * w.y + c * w.z) * (0.88 + 0.24 * vn_s(p.xz * 0.09 + p.y * 0.05));
 }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise(vec2 p) {
@@ -180,7 +225,16 @@ vec3 col_at(vec3 p, vec3 n) {
 	}
 	return tri(p, n);
 }
-float h_at(vec3 p, vec3 n) { return dot(col_at(p, n), vec3(0.333)); }
+float h_at(vec3 p, vec3 n) {
+	if (!has_hmap) { return dot(col_at(p, n), vec3(0.333)); }
+	if (along_slope) {
+		vec3 down = normalize(vec3(n.x, 0.0, n.z) + vec3(0.0001));
+		vec3 across = normalize(cross(vec3(0.0, 1.0, 0.0), down));
+		return texture(hmap, vec2(dot(p, across), dot(p, down) + p.y) * scale).r;
+	}
+	vec3 w = pow(abs(n), vec3(4.0)); w /= (w.x + w.y + w.z);
+	return untiled(hmap, p.zy * scale).r * w.x + untiled(hmap, p.xz * scale).r * w.y + untiled(hmap, p.xy * scale).r * w.z;
+}
 void fragment() {
 	vec3 nrm = wnorm;
 	if (displace > 0.0) {                    // the real (displaced) surface's own normal: faceted, chunky rock
@@ -206,7 +260,7 @@ void fragment() {
 	float up = nrm.y;
 	float drift = vnoise(wpos.xz * 1.7) * 0.35 + vnoise(wpos.xz * 6.0) * 0.15;
 	float cover = smoothstep(0.35, 0.65, up * snow + drift * snow - 0.15) ;
-	vec3 snow_col = vec3(0.86, 0.89, 0.96);
+	vec3 snow_col = has_snow_tex ? untiled(snow_tex, wpos.xz * 0.35).rgb * 0.93 : vec3(0.86, 0.89, 0.96);
 	ALBEDO = mix(col, snow_col, cover);
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(mix(bumped, nrm, cover * 0.8)), 0.0)).xyz);
 	ROUGHNESS = mix(roughness, 0.9, cover);
@@ -231,6 +285,14 @@ static func snowy(tex: Texture2D, scale: float, snow_amount := 0.6, tint := Colo
 		m.set_shader_parameter("bump", bump)
 		m.set_shader_parameter("displace", displace)
 		m.set_shader_parameter("parallax", 0.0 if displace > 0.0 else 0.035)
+		var hp := String(tex.resource_path).replace(".png", "_h.png")
+		m.set_shader_parameter("organic", String(tex.resource_path).ends_with("rock.png"))
+		if tex.resource_path != "" and ResourceLoader.exists(hp):          # a painted one: its own height map
+			m.set_shader_parameter("hmap", load(hp))
+			m.set_shader_parameter("has_hmap", true)
+		if ResourceLoader.exists(PAINTED + "snow.png"):
+			m.set_shader_parameter("snow_tex", load(PAINTED + "snow.png"))
+			m.set_shader_parameter("has_snow_tex", true)
 		return m)
 
 
@@ -255,6 +317,8 @@ static func stone() -> ShaderMaterial:
 ## Roof tiles: dark grey for houses, glazed green or gold for the temple.
 static func roof(kind := "grey") -> ShaderMaterial:
 	var base: Color = {"grey": Color(0.34, 0.36, 0.42), "green": Color(0.2, 0.45, 0.35), "gold": Color(0.75, 0.55, 0.18), "red": Color(0.55, 0.14, 0.1)}[kind]
+	if painted("tiles"):                                              # painted grey tiles, tinted per roof
+		return snowy(painted("tiles"), 0.7, 0.85, Color(base.r / 0.55, base.g / 0.55, base.b / 0.55), true, 0.5, 1.1)
 	return snowy(tile_texture(base), 1.4, 0.85, Color.WHITE, true, 0.5, 1.1)
 
 

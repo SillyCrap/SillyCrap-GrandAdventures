@@ -94,3 +94,65 @@ static func sides(a: Vector3, b: Vector3, amp := 0.9, band := BAND, under := fal
 				st.add_index(k + 1); st.add_index(k + nx); st.add_index(k + nx + 1)
 	st.generate_normals()
 	return st.commit()
+
+
+static var _ice: StandardMaterial3D
+
+## Ice: pale, glassy blue.
+static func ice_material() -> StandardMaterial3D:
+	if _ice == null:
+		_ice = StandardMaterial3D.new()
+		_ice.albedo_color = Color(0.78, 0.9, 1.0, 0.82)
+		_ice.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_ice.roughness = 0.08; _ice.metallic_specular = 0.9
+		_ice.rim_enabled = true; _ice.rim = 0.5
+		_ice.emission_enabled = true; _ice.emission = Color(0.35, 0.5, 0.65); _ice.emission_energy_multiplier = 0.25
+	return _ice
+
+
+## An icicle, 1 m long, hanging down from 0.
+static func icicle_mesh() -> ArrayMesh:
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.08; cm.bottom_radius = 0.0; cm.height = 1.0; cm.radial_segments = 6; cm.rings = 1
+	var st := SurfaceTool.new()
+	st.create_from(cm, 0)
+	var m := st.commit()
+	return m
+
+
+## Icicles hanging along a line from [p0] to [p1] (world), every so often, their lengths ragged; pushed out
+## along [out] (the cliff lip's bulge) as given by [lip] (a function of the point).
+static func icicles(points: Array, size := 1.0) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = icicle_mesh()
+	mm.instance_count = points.size()
+	var rng := RandomNumberGenerator.new(); rng.seed = 5
+	for i in points.size():
+		var ln := rng.randf_range(0.25, 1.1) * (1.6 if rng.randf() < 0.15 else 1.0) * size
+		var w := rng.randf_range(0.6, 1.3) * sqrt(size)
+		var xf := Transform3D(Basis().scaled(Vector3(w, ln, w)), points[i] + Vector3(0, -ln * 0.5, 0))
+		mm.set_instance_transform(i, xf)
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = ice_material()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+## Where icicles hang along the top lip of the block [a]..[b] (world points, just under the lip).
+static func lip_points(a: Vector3, b: Vector3, amp: float) -> Array:
+	var out: Array = []
+	var c := (a + b) * 0.5
+	var y := b.y - 0.55
+	var rng := RandomNumberGenerator.new(); rng.seed = int(a.x * 13.0 + a.z * 7.0)
+	for f in [[Vector3(a.x, y, b.z), Vector3(1, 0, 0), b.x - a.x, Vector3(0, 0, 1)], [Vector3(b.x, y, b.z), Vector3(0, 0, -1), b.z - a.z, Vector3(1, 0, 0)],
+			[Vector3(b.x, y, a.z), Vector3(-1, 0, 0), b.x - a.x, Vector3(0, 0, -1)], [Vector3(a.x, y, a.z), Vector3(0, 0, 1), b.z - a.z, Vector3(-1, 0, 0)]]:
+		var u := 0.4
+		while u < f[2] - 0.4:
+			var p: Vector3 = f[0] + f[1] * u
+			var d := bulge(p, amp, b.y)
+			if d > amp * 0.35 and rng.randf() < 0.55:                       # (where the lip juts out)
+				out.append(p + (f[3] as Vector3) * (d + 0.02))
+			u += rng.randf_range(0.25, 0.7)
+	return out

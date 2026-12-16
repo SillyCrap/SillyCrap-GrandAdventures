@@ -139,7 +139,11 @@ func _materials() -> void:
 	ramp.set_color(0, Color(0.72, 0.7, 0.72)); ramp.set_color(1, Color(1.0, 0.98, 0.97))
 	var tex := NoiseTexture2D.new(); tex.noise = noise; tex.width = 256; tex.height = 256; tex.seamless = true
 	tex.color_ramp = ramp
-	rock_mat = Mats.snowy(tex, 0.25, 0.75, Color(0.62, 0.58, 0.6), false, 1.0, 1.4, 0.32)   # weathered, displaced, snow on the ledges
+	var painted_rock := Mats.painted("rock")
+	if painted_rock:
+		rock_mat = Mats.snowy(painted_rock, 0.22, 0.75, Color.WHITE, false, 1.0, 1.4, 0.32)
+	else:
+		rock_mat = Mats.snowy(tex, 0.25, 0.75, Color(0.62, 0.58, 0.6), false, 1.0, 1.4, 0.32)   # weathered, displaced, snow on the ledges
 	snow_mat = StandardMaterial3D.new()
 	snow_mat.albedo_color = Color(0.8, 0.84, 0.92)
 	snow_mat.roughness = 0.95
@@ -190,6 +194,10 @@ func rock(a: Vector3, b: Vector3, arch := false) -> void:
 		crag.mesh = Crag.sides(a, b, amp, 1000.0 if arch else Crag.BAND, arch)
 		crag.material_override = Terrain.material()
 		sb.add_child(crag)
+		if not arch and size.x > 2.5 and size.z > 2.5:              # icicles off the lip
+			var pts := Crag.lip_points(a, b, amp)
+			if not pts.is_empty():
+				add_child(Crag.icicles(pts))
 
 
 ## The sides of a stretch of the climb: from x_left to -inner and from inner to x_right, z0 to z1. You see
