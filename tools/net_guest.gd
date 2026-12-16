@@ -16,7 +16,8 @@ func _run() -> void:
 			break
 	print("GUEST found host by broadcast: ", found, " ", main.net.found.keys())
 	main.net.join("127.0.0.1")
-	for i in 60 * 8:
+	var t1 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t1 < 15000:
 		await physics_frame
 		if main.net.is_guest() and main.net.snapshots > 10:
 			break
@@ -27,7 +28,8 @@ func _run() -> void:
 	var npc0: Vector3 = n0.global_position
 	main.players[0].cam.yaw = PI                                   # (facing down the street: nothing in the way)
 	Input.action_press("p1_up")
-	for i in 60 * 4:
+	var t0 := Time.get_ticks_msec()                                # (real time: the host runs at its own pace)
+	while Time.get_ticks_msec() - t0 < 6000:
 		await physics_frame
 	Input.action_release("p1_up")
 	var walked: float = me.global_position.distance_to(start)

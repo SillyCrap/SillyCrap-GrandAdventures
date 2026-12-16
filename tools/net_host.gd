@@ -7,9 +7,8 @@ func _run() -> void:
 	root.add_child(main)
 	main.start(false)
 	print("HOST up: ", main.net.host())
-	for i in 60 * 30:
+	var t0 := Time.get_ticks_msec()                                # (real time: stay up while the guest plays)
+	while Time.get_ticks_msec() - t0 < 30000:
 		await physics_frame
-		if main.net.snapshots > 0 and i % 120 == 0:
-			pass
 	print("HOST guests=%d snapshots=%d players=%d" % [main.net.guests.size(), main.net.snapshots, main.players.size()])
 	quit()

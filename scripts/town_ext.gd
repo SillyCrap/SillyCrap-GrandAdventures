@@ -49,8 +49,6 @@ func _street() -> void:
 	level.ground(Vector3(-STREET_X, 0, STREET_Z0), Vector3(STREET_X, 0, STREET_Z1 + 4.0))
 	level.snow_ground.walkway([Vector3(0, 0, STREET_Z0 - 2.0), Vector3(0, 0, STREET_Z1)], 3.2)   # swept down the middle
 	# the hillside behind the shophouses on both sides
-	level.rock(Vector3(-22, -20, STREET_Z0), Vector3(-14, 10, STREET_Z1 + 4.0))
-	level.rock(Vector3(14, -20, STREET_Z0), Vector3(22, 10, STREET_Z1 + 4.0))
 	level.ground(Vector3(-14, 0, STREET_Z0), Vector3(-STREET_X, 0, STREET_Z1 + 4.0))
 	level.ground(Vector3(STREET_X, 0, STREET_Z0), Vector3(14, 0, STREET_Z1 + 4.0))
 	var rng := RandomNumberGenerator.new(); rng.seed = 11

@@ -1,0 +1,296 @@
+extends Node3D
+class_name Terrain
+## The land itself, instead of boxes of rock: one big sculpted heightfield all round the town and the climb.
+##  - Round the town it's rolling snowy hills you can wander up into: dotted with pines, bushes and rocks,
+##    rising gently and then steeply into mountainsides (too steep to climb out over).
+##  - South past the lookout it falls away down to the valley city.
+##  - Along the climb (the shelf, the canyon, the chasm, the summit) it rises as sheer cliffs from the edges
+##    of the path into the mountains (the old walls are still there as invisible collision, so no puzzle
+##    can be walked round from above).
+## Heights come from the level's floors (every ground() it laid): inside a floor the land sits just below it;
+## outside it rises with the distance from the nearest floor, plus noise. Built once and cached.
+
+const STEP := 2.5                    # metres between grid points
+const X0 := -160.0
+const X1 := 160.0
+const Z0 := -240.0
+const Z1 := 110.0
+const TOWN_Z := -26.0               # south of this: town hills; north: the climb's cliffs
+const LOOKOUT_Z := 62.0             # south of this the land drops to the valley
+const VALLEY_Y := -21.0
+
+static var _cache := {}             # key -> [mesh, heights, w, d]
+
+var heights := PackedFloat32Array()
+var w := 0
+var d := 0
+var floors: Array = []              # [x0, z0, x1, z1, y]
+var noise: FastNoiseLite
+var trees: MultiMeshInstance3D
+var bushes: MultiMeshInstance3D
+var rocks: MultiMeshInstance3D
+var plants := 0                     # (tests)
+
+
+func build(floors_: Array) -> Terrain:
+	name = "Terrain"
+	floors = floors_
+	noise = FastNoiseLite.new()
+	noise.seed = 9; noise.frequency = 0.018; noise.fractal_octaves = 4
+	var key := str(floors.hash())
+	if not _cache.has(key):
+		_cache[key] = _make()
+	var c: Array = _cache[key]
+	heights = c[1]; w = c[2]; d = c[3]
+	var mi := MeshInstance3D.new()
+	mi.mesh = c[0]
+	mi.material_override = material()
+	add_child(mi)
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var hm := HeightMapShape3D.new()
+	hm.map_width = w; hm.map_depth = d; hm.map_data = heights
+	cs.shape = hm
+	cs.scale = Vector3(STEP, 1, STEP)
+	body.position = Vector3((X0 + X1) * 0.5, 0, (Z0 + Z1) * 0.5)
+	body.add_child(cs)
+	add_child(body)
+	_plant()
+	return self
+
+
+# ------------------------------------------------------------------ the shape of the land
+
+## The floor nearest [x, z]: [distance outside it (0 inside), its height].
+func _nearest(x: float, z: float) -> Array:
+	var best := INF; var y := 0.0
+	for f in floors:
+		var dx := maxf(maxf(f[0] - x, x - f[2]), 0.0)
+		var dz := maxf(maxf(f[1] - z, z - f[3]), 0.0)
+		var dd := sqrt(dx * dx + dz * dz)
+		if dd < best:
+			best = dd; y = f[4]
+	return [best, y]
+
+
+func height_at(x: float, z: float) -> float:
+	var nf := _nearest(x, z)
+	var dist: float = nf[0]
+	var floor_y: float = nf[1]
+	var n := noise.get_noise_2d(x, z)                                        # -1..1
+	if dist <= 0.0:
+		return floor_y - 1.2                                                  # (tucked under the floor)
+	if absf(x) < 12.5 and z < MountainLevel.CHASM_Z0 and z > MountainLevel.CHASM_Z1:
+		return -40.0                                                          # the chasm: a long way down
+	var h: float
+	if z > TOWN_Z:
+		# hills round the town: a soft rise, lumpy, then steep mountainsides from ~45 m out
+		var edge := 40.0 + n * 14.0                                          # (where the hills turn to mountain wanders)
+		var soft := 12.0 * pow(smoothstep(0.0, 40.0, dist), 1.2)
+		var steep := 48.0 * smoothstep(edge, edge + 55.0, dist)
+		var ridges := absf(noise.get_noise_2d(x * 2.3, z * 2.3)) * 10.0 * smoothstep(20.0, 60.0, dist)
+		h = floor_y + soft + steep + ridges + n * 4.0 * smoothstep(0.0, 8.0, dist) + 1.6 * smoothstep(0.0, 2.0, dist)
+		if z > LOOKOUT_Z:                                                     # down to the valley beyond the lookout
+			var fall := smoothstep(LOOKOUT_Z, LOOKOUT_Z + 30.0, z)
+			h = lerpf(h, VALLEY_Y + n * 2.0 + 30.0 * smoothstep(60.0, 120.0, absf(x)), fall)
+	else:
+		# the climb: sheer cliffs from the path's edge up past the old wall tops, then the mountains
+		var cliff := smoothstep(1.0, 3.0, dist)
+		if z > -44.0 and x < 0.0:
+			cliff = smoothstep(3.2, 5.5, dist)                              # (room for the terrace's mountain path)
+		h = floor_y + (34.0 - floor_y) * cliff + 45.0 * smoothstep(10.0, 90.0, dist) + n * 6.0 * smoothstep(2.0, 12.0, dist)
+	return h
+
+
+func _make() -> Array:
+	w = int((X1 - X0) / STEP) + 1
+	d = int((Z1 - Z0) / STEP) + 1
+	var hs := PackedFloat32Array(); hs.resize(w * d)
+	for j in d:
+		var z := Z0 + j * STEP
+		for i in w:
+			hs[j * w + i] = height_at(X0 + i * STEP, z)
+	# the mesh: an indexed grid, normals from the heights
+	var verts := PackedVector3Array(); verts.resize(w * d)
+	var norms := PackedVector3Array(); norms.resize(w * d)
+	for j in d:
+		for i in w:
+			var k := j * w + i
+			verts[k] = Vector3(X0 + i * STEP, hs[k], Z0 + j * STEP)
+			var hl := hs[j * w + maxi(i - 1, 0)]; var hr := hs[j * w + mini(i + 1, w - 1)]
+			var hd := hs[maxi(j - 1, 0) * w + i]; var hu := hs[mini(j + 1, d - 1) * w + i]
+			norms[k] = Vector3(hl - hr, 2.0 * STEP, hd - hu).normalized()
+	var idx := PackedInt32Array()
+	for j in d - 1:
+		for i in w - 1:
+			var a := j * w + i
+			idx.append_array([a, a + 1, a + w, a + 1, a + w + 1, a + w])
+	var arr := []; arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts; arr[Mesh.ARRAY_NORMAL] = norms; arr[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return [m, hs, w, d]
+
+
+## The ground's height at [x, z] (bilinear, from the grid).
+func ground_y(x: float, z: float) -> float:
+	var fx := clampf((x - X0) / STEP, 0.0, w - 1.001); var fz := clampf((z - Z0) / STEP, 0.0, d - 1.001)
+	var i := int(fx); var j := int(fz); var tx := fx - i; var tz := fz - j
+	var a := heights[j * w + i]; var b := heights[j * w + i + 1]
+	var c := heights[(j + 1) * w + i]; var e := heights[(j + 1) * w + i + 1]
+	return lerpf(lerpf(a, b, tx), lerpf(c, e, tx), tz)
+
+
+func _slope_up(x: float, z: float) -> float:
+	var hl := ground_y(x - STEP, z); var hr := ground_y(x + STEP, z)
+	var hd := ground_y(x, z - STEP); var hu := ground_y(x, z + STEP)
+	return Vector3(hl - hr, 2.0 * STEP, hd - hu).normalized().y
+
+
+# ------------------------------------------------------------------ what grows on it
+
+func _plant() -> void:
+	var rng := RandomNumberGenerator.new(); rng.seed = 33
+	var pine_xf: Array = []; var bush_xf: Array = []; var rock_xf: Array = []
+	for k in 2600:
+		var x := rng.randf_range(X0 + 5, X1 - 5)
+		var z := rng.randf_range(Z0 + 5, Z1 - 5)
+		var nf := _nearest(x, z)
+		if nf[0] < 3.5:
+			continue                                                           # (not on the paths and streets)
+		var y := ground_y(x, z)
+		var up := _slope_up(x, z)
+		if up < 0.72 or y > 70.0:
+			continue
+		var r := rng.randf()
+		var turn := Basis(Vector3.UP, rng.randf() * TAU)
+		if r < 0.55:
+			var s := rng.randf_range(3.5, 7.5)
+			pine_xf.append(Transform3D(turn.scaled(Vector3(s * rng.randf_range(0.8, 1.0), s, s * rng.randf_range(0.8, 1.0))), Vector3(x, y - 0.2, z)))
+		elif r < 0.85:
+			var s2 := rng.randf_range(0.7, 1.6)
+			bush_xf.append(Transform3D(turn.scaled(Vector3.ONE * s2), Vector3(x, y - 0.1, z)))
+		else:
+			var s3 := rng.randf_range(0.6, 2.2)
+			rock_xf.append(Transform3D(turn.scaled(Vector3(s3, s3 * rng.randf_range(0.5, 0.9), s3 * rng.randf_range(0.8, 1.3))), Vector3(x, y - s3 * 0.2, z)))
+	trees = _instances(_pine_mesh(), pine_xf)
+	bushes = _instances(_bush_mesh(), bush_xf)
+	rocks = _instances(_rock_mesh(), rock_xf)
+	plants = pine_xf.size() + bush_xf.size() + rock_xf.size()
+
+
+func _instances(mesh: Mesh, xfs: Array) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = xfs.size()
+	for i in xfs.size():
+		mm.set_instance_transform(i, xfs[i])
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.roughness = 0.95
+	m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	mi.material_override = m
+	add_child(mi)
+	return mi
+
+
+## A snowy pine, 1 m tall (scaled up): a trunk and three tiers, each with snow on top.
+static func _pine_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_cone(st, Vector3(0, 0, 0), 0.05, 0.04, 0.25, Color(0.35, 0.22, 0.14), 6)
+	var tiers := [[0.15, 0.36, 0.42], [0.42, 0.28, 0.36], [0.66, 0.19, 0.34]]
+	for t in tiers:
+		_cone(st, Vector3(0, t[0], 0), t[1], 0.0, t[2], Color(0.12, 0.3, 0.2), 9)
+		_cone(st, Vector3(0, t[0] + t[2] * 0.45, 0), t[1] * 0.62, 0.0, t[2] * 0.55, Color(0.9, 0.93, 1.0), 9)
+	st.generate_normals()
+	return st.commit()
+
+
+static func _bush_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for p in [[Vector3(0, 0.28, 0), 0.4], [Vector3(0.25, 0.22, 0.1), 0.3], [Vector3(-0.22, 0.2, -0.08), 0.28]]:
+		_blob(st, p[0], p[1], Color(0.14, 0.34, 0.2))
+		_blob(st, p[0] + Vector3(0, p[1] * 0.55, 0), p[1] * 0.6, Color(0.92, 0.94, 1.0), 0.45)
+	st.generate_normals()
+	return st.commit()
+
+
+static func _rock_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_blob(st, Vector3(0, 0.35, 0), 0.5, Color(0.42, 0.42, 0.46), 1.0, 0.25)
+	_blob(st, Vector3(0, 0.62, 0), 0.36, Color(0.92, 0.94, 1.0), 0.35)
+	st.generate_normals()
+	return st.commit()
+
+
+static func _cone(st: SurfaceTool, base: Vector3, r0: float, r1: float, h: float, col: Color, n: int) -> void:
+	for k in n:
+		var a0 := TAU * k / n; var a1 := TAU * (k + 1) / n
+		var p0 := base + Vector3(cos(a0) * r0, 0, sin(a0) * r0); var p1 := base + Vector3(cos(a1) * r0, 0, sin(a1) * r0)
+		var q0 := base + Vector3(cos(a0) * r1, h, sin(a0) * r1); var q1 := base + Vector3(cos(a1) * r1, h, sin(a1) * r1)
+		for v in [p0, q0, p1, p1, q0, q1]:
+			st.set_color(col); st.add_vertex(v)
+
+
+## A lumpy ball ([squash] flattens it; [rough] knobbles it).
+static func _blob(st: SurfaceTool, c: Vector3, r: float, col: Color, squash := 0.8, rough := 0.12) -> void:
+	var rings := 5; var segs := 8
+	var pts := []
+	for i in rings + 1:
+		var row := []
+		var t := PI * i / rings
+		for k in segs + 1:
+			var a := TAU * k / segs
+			var bump := 1.0 + rough * sin(a * 3.0 + i * 1.7) * sin(t * 2.0)
+			row.append(c + Vector3(sin(t) * cos(a), cos(t) * squash, sin(t) * sin(a)) * r * bump)
+		pts.append(row)
+	for i in rings:
+		for k in segs:
+			var a: Vector3 = pts[i][k]; var b: Vector3 = pts[i][k + 1]; var e: Vector3 = pts[i + 1][k]; var f: Vector3 = pts[i + 1][k + 1]
+			for v in [a, b, e, b, f, e]:
+				st.set_color(col); st.add_vertex(v)
+
+
+# ------------------------------------------------------------------ the look
+
+static var _mat: ShaderMaterial
+
+## Snow wherever it can lie; dark rock (with strata) on the steep faces; haze into the distance.
+static func material() -> ShaderMaterial:
+	if _mat == null:
+		var sh := Shader.new()
+		sh.code = """
+shader_type spatial;
+render_mode diffuse_burley;
+uniform vec3 rock : source_color = vec3(0.3, 0.3, 0.35);
+uniform vec3 rock2 : source_color = vec3(0.5, 0.48, 0.5);
+uniform vec3 snow : source_color = vec3(0.88, 0.9, 0.98);
+uniform vec3 shade : source_color = vec3(0.72, 0.76, 0.92);
+varying vec3 wpos;
+varying vec3 wnorm;
+float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+void fragment() {
+	float n = vn(wpos.xz * 0.08) * 0.6 + vn(wpos.xz * 0.4) * 0.4;
+	vec3 r = mix(rock, rock2, vn(vec2(wpos.x * 0.03 + wpos.z * 0.03, wpos.y * 0.35)));   // strata
+	float lie = smoothstep(0.42, 0.62, wnorm.y + (n - 0.5) * 0.18);
+	vec3 s = mix(shade, snow, smoothstep(0.75, 0.98, wnorm.y));                          // blue-ish where it tilts
+	ALBEDO = mix(r, s, lie);
+	ROUGHNESS = 0.92;
+	SPECULAR = 0.25;
+}
+"""
+		_mat = ShaderMaterial.new()
+		_mat.shader = sh
+	return _mat

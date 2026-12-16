@@ -24,6 +24,8 @@ var snow_ground: SnowGround
 var sky: SkyLanterns
 var flock: Flock
 var town_ext: TownExt
+var terrain: Terrain
+var floors: Array = []              # every ground() laid: [x0, z0, x1, z1, top] (the terrain fits round them)
 ## The fallen log's gap: Larry scooting (0.62 m) fits under, nobody standing does.
 const LOG_GAP := 0.8
 var campfires: Array[Campfire] = []
@@ -55,9 +57,7 @@ func build() -> MountainLevel:
 	ground(Vector3(-10, 0.8, -20), Vector3(10, 0.8, -14))
 	ground(Vector3(-10, 1.6, -26), Vector3(10, 1.6, -20))
 	ground(Vector3(-14, TERRACE_TOP, CLIFF_Z), Vector3(14, TERRACE_TOP, -26))
-	rock(Vector3(-22, -20, -14), Vector3(-18, 10, 16)); rock(Vector3(18, -20, -14), Vector3(22, 10, 16))   # town walls
-	rock(Vector3(-22, -20, 16), Vector3(-14, 10, 20)); rock(Vector3(14, -20, 16), Vector3(22, 10, 20))   # (the lower street goes through)
-	rock(Vector3(-18, -20, -26), Vector3(-10, 6, -14)); rock(Vector3(10, -20, -26), Vector3(18, 6, -14))     # beside the steps
+	# (no walls round the town any more: the land rises into hills, see Terrain)
 	side_walls(-18.0, 18.0, CLIFF_Z, -26.0, 14.0)
 	# B: the cliff and the walled plateau
 	ground(Vector3(-14, SHELF_TOP, CANYON_Z0), Vector3(14, SHELF_TOP, CLIFF_Z))
@@ -70,8 +70,8 @@ func build() -> MountainLevel:
 	add_child(shelf_plate)
 	# C: the ice canyon (6 m wide) with a rock arch over the ice
 	ground(Vector3(-3, SHELF_TOP, CANYON_Z1), Vector3(3, SHELF_TOP, CANYON_Z0))
-	rock(Vector3(-18, -20, CANYON_Z1), Vector3(-3, WALL_TOP, CANYON_Z0))
-	rock(Vector3(3, -20, CANYON_Z1), Vector3(18, WALL_TOP, CANYON_Z0))
+	wall(Vector3(-18, -20, CANYON_Z1), Vector3(-3, WALL_TOP + 200.0, CANYON_Z0))   # (the terrain's cliffs make the canyon)
+	wall(Vector3(3, -20, CANYON_Z1), Vector3(18, WALL_TOP + 200.0, CANYON_Z0))
 	rock(Vector3(-3, SHELF_TOP + 2.8, ICE_Z - 1.0), Vector3(3, WALL_TOP, ICE_Z + 1.0))
 	ice = IceBlock.new().build(Vector3(0, SHELF_TOP + 1.4, ICE_Z), Vector3(6.0, 2.8, 1.4))
 	add_child(ice)
@@ -93,7 +93,7 @@ func build() -> MountainLevel:
 	ground(Vector3(-12, 11.5, -166), Vector3(12, 11.5, -158))
 	ground(Vector3(-12, SUMMIT.y, -190), Vector3(12, SUMMIT.y, -166))
 	side_walls(-16.0, 16.0, -190.0, -150.0, 12.0)
-	rock(Vector3(-16, -20, -194), Vector3(16, WALL_TOP, -190))
+	wall(Vector3(-16, -20, -194), Vector3(16, WALL_TOP, -190))
 	summit = Summit.new().build(SUMMIT)
 	add_child(summit)
 
@@ -113,6 +113,11 @@ func build() -> MountainLevel:
 	add_child(town_ext)
 	town_ext.build(self)
 	_walkways()
+	terrain = Terrain.new().build(floors)                          # the land all round: hills, cliffs, forests
+	add_child(terrain)
+	for b in [[Vector3(-170, -60, -250), Vector3(-155, 300, 120)], [Vector3(155, -60, -250), Vector3(170, 300, 120)],
+			[Vector3(-170, -60, -250), Vector3(170, 300, -235)], [Vector3(-170, -60, 105), Vector3(170, 300, 120)]]:
+		wall(b[0], b[1])                                            # (the edge of the world, unseen)
 	_trees()
 	_details()
 	_pockets()
@@ -140,6 +145,7 @@ func _materials() -> void:
 ## Snowy ground: solid rock from deep down up to [a].y, over the rectangle a.xz .. b.xz.
 func ground(a: Vector3, b: Vector3) -> void:
 	var top := a.y
+	floors.append([minf(a.x, b.x), minf(a.z, b.z), maxf(a.x, b.x), maxf(a.z, b.z), top])
 	rock(Vector3(a.x, -20.0, a.z), Vector3(b.x, top - SNOW, b.z))
 	var size := Vector3(b.x - a.x, SNOW, b.z - a.z)
 	var cap := MeshInstance3D.new(); var m := BoxMesh.new()
@@ -171,10 +177,22 @@ func rock(a: Vector3, b: Vector3) -> void:
 	add_child(sb)
 
 
-## Tall rock on both sides of a stretch: from x_left to -inner and from inner to x_right, z0 to z1.
+## The sides of a stretch of the climb: from x_left to -inner and from inner to x_right, z0 to z1. You see
+## the cliffs of the terrain there; these are just the solid bounds behind them (so no puzzle can be walked
+## round from the mountainside).
 func side_walls(x_left: float, x_right: float, z0: float, z1: float, inner: float) -> void:
-	rock(Vector3(x_left, -20, z0), Vector3(-inner, WALL_TOP, z1))
-	rock(Vector3(inner, -20, z0), Vector3(x_right, WALL_TOP, z1))
+	wall(Vector3(x_left, -20, z0), Vector3(-inner, WALL_TOP + 200.0, z1))      # (tall: nobody drops in from the mountains)
+	wall(Vector3(inner, -20, z0), Vector3(x_right, WALL_TOP + 200.0, z1))
+
+
+## Solid but unseen, corner [a] to corner [b].
+func wall(a: Vector3, b: Vector3) -> void:
+	var sb := StaticBody3D.new()
+	sb.position = (a + b) * 0.5
+	var cs := CollisionShape3D.new(); var box := BoxShape3D.new(); box.size = b - a
+	cs.shape = box
+	sb.add_child(cs)
+	add_child(sb)
 
 
 func _town() -> void:
