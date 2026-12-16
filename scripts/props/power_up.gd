@@ -172,10 +172,29 @@ func _on_body(b: Node) -> void:
 		take(b)
 
 
+## Officer Brock takes it off the ground (and eats it): it does nothing to him, and it's gone a while.
+var confiscated := 0
+func confiscate(who: Node3D) -> void:
+	if not visible or falling >= 0.0:
+		return
+	confiscated += 1
+	if who is Npc and who.role == "cop":
+		who.confiscated += 1
+		who.play_act()
+		who.say(Folk.pick(Folk.COP_BERRY))
+	visible = false
+	set_deferred("monitoring", false)
+	gone_until = t + RESPAWN
+
+
 func take(who: Node3D) -> void:
 	if not visible or falling >= 0.0:
 		return
 	if who is Npc and (who.hidden_for_player or who.power != ""):
+		return
+	if who is Npc and who.role in ["cop", "yak"]:                   # (no powers for the Honey Patrol)
+		if who.role == "cop":
+			confiscate(who)
 		return
 	if who is Pet and who.power != "" and who.power == kind:
 		return

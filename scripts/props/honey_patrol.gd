@@ -1,0 +1,158 @@
+extends Node3D
+class_name HoneyPatrol
+## The Honey Patrol: Officer Brock's police ice-cream wagon, pulled by Moo Shu the yak. They come apart:
+##  - on the beat: the wagon's parked, the yak stands in the shafts, and Brock wanders about on foot with his
+##    ice cream, confiscating stray jui jui and commenting on everything, stopping nothing;
+##  - on patrol: Brock climbs back up on the seat and the yak pulls the lot slowly round the town loop, then
+##    parks again.
+## The wagon follows the loop; the yak walks a little way ahead of it (the shafts' length); Brock rides the seat.
+
+## Wide roads only: down the main street and back up it (the plaza's too full of stalls and posts, and the
+## street gate's too narrow). blocked() checks the whole loop is wagon-wide; a test holds it to that.
+const LOOP := [Vector3(-2.2, 0, 22), Vector3(-2.2, 0, 50), Vector3(-1.2, 0, 53), Vector3(1.2, 0, 53),
+	Vector3(2.2, 0, 50), Vector3(2.2, 0, 22), Vector3(1.2, 0, 20.5), Vector3(-1.2, 0, 20.5)]
+const LENGTH := 4.0                  # the wagon, nose to tail
+const SHAFT := 3.7                   # the yak walks this far ahead of the wagon's middle
+const PACE := 1.5                    # m/s on patrol
+const PARK_AT := 3.0                 # (metres along the loop: at the top of the street, by the gate)
+const BEAT := Vector2(70.0, 110.0)   # how long they stay parked (s)
+
+var main
+var wagon: Node3D
+var seat: Node3D
+var cop: Npc
+var yak: Npc
+var s := PARK_AT                     # where the wagon is along the loop (m)
+var phase := "beat"                  # beat, boarding, patrol
+var phase_until := 0.0
+var clock := 0.0
+var loops := 0                       # (tests)
+var _len: Array = []                 # cumulative lengths along the loop
+
+
+func build(main_, cop_: Npc, yak_: Npc) -> HoneyPatrol:
+	main = main_; cop = cop_; yak = yak_
+	name = "HoneyPatrol"
+	var total := 0.0
+	_len = [0.0]
+	for i in LOOP.size():
+		total += LOOP[i].distance_to(LOOP[(i + 1) % LOOP.size()])
+		_len.append(total)
+	wagon = Kit.place(self, "honey_wagon", Vector3.ZERO, 0.0, LENGTH, "box")
+	if wagon == null:
+		wagon = Node3D.new(); add_child(wagon)
+	wagon.name = "HoneyWagon"
+	seat = Node3D.new(); seat.name = "Seat"
+	seat.position = Vector3(-LENGTH * 0.36, LENGTH * 0.26, 0.0)          # up front, on the driver's bench
+	wagon.add_child(seat)
+	_place()
+	if cop:
+		cop.home = wagon.position + Vector3(0, 0, 3.0)
+		cop.extra["patrol"] = self
+	if yak:
+		yak.extra["patrol"] = self
+		yak.global_position = at(s + SHAFT) + Vector3.UP * 0.3
+	phase_until = randf_range(BEAT.x, BEAT.y)
+	return self
+
+
+func total() -> float:
+	return _len[_len.size() - 1]
+
+
+## The point [d] metres along the loop.
+func at(d: float) -> Vector3:
+	d = fposmod(d, total())
+	for i in LOOP.size():
+		if d <= _len[i + 1]:
+			var k: float = (d - _len[i]) / maxf(0.001, _len[i + 1] - _len[i])
+			var p: Vector3 = LOOP[i].lerp(LOOP[(i + 1) % LOOP.size()], k)
+			p.y = _ground(p)
+			return p
+	return LOOP[0]
+
+
+## Where the loop's too narrow for the wagon: every half metre, a wagon-wide box (WIDE across, chest high, above
+## the road) is tried against walls, stalls, posts and gates. Returns the spots it hits (empty: all clear).
+const WIDE := 2.8
+func blocked() -> Array:
+	var hits := []
+	var space := get_world_3d().direct_space_state
+	var box := BoxShape3D.new(); box.size = Vector3(WIDE, 1.5, 0.6)
+	var q := PhysicsShapeQueryParameters3D.new(); q.shape = box
+	var ex := []
+	if wagon is CollisionObject3D:
+		ex.append(wagon.get_rid())
+	q.exclude = ex
+	var d := 0.0
+	while d < total():
+		var p := at(d); var n := at(d + 0.5) - p; n.y = 0
+		var basis := Basis.looking_at(n.normalized() if n.length() > 0.01 else Vector3.FORWARD, Vector3.UP)
+		q.transform = Transform3D(basis, p + Vector3.UP * 1.1)
+		for h in space.intersect_shape(q, 4):
+			if h.collider is StaticBody3D or h.collider is AnimatableBody3D:
+				hits.append([snappedf(d, 0.5), h.collider.name, p])
+				break
+		d += 0.5
+	return hits
+
+
+func _ground(p: Vector3) -> float:
+	if main and main.level and main.level.terrain:
+		return maxf(0.0, main.level.terrain.ground_y(p.x, p.z)) if p.z > 11.0 else 0.0
+	return 0.0
+
+
+## The wagon onto the loop at [s], facing the way it's going (its nose at -X).
+func _place() -> void:
+	var a := at(s - LENGTH * 0.4); var b := at(s + LENGTH * 0.4)
+	var d := b - a; d.y = 0
+	wagon.position = (a + b) * 0.5
+	if d.length() > 0.01:
+		d = d.normalized()
+		wagon.rotation.y = atan2(d.z, -d.x)
+
+
+func _physics_process(dt: float) -> void:
+	clock += dt
+	if cop == null or yak == null:
+		return
+	match phase:
+		"beat":
+			if clock > phase_until:
+				phase = "boarding"; phase_until = clock + 25.0
+				cop.extra["board"] = true
+				cop.say(Folk.pick(["Right. Back on patrol.", "Break's over. Sadly.", "Moo Shu! We ride."]))
+		"boarding":
+			if cop.riding == seat or clock > phase_until:
+				board()
+		"patrol":
+			var before := s
+			s += PACE * dt
+			if fposmod(before - PARK_AT, total()) > fposmod(s - PARK_AT, total()):   # back round at the stand
+				park()
+			_place()
+	yak.extra["pull_to"] = at(s + SHAFT)
+	var ahead := at(s + SHAFT + 1.0) - at(s + SHAFT)
+	yak.extra["face"] = atan2(ahead.x, ahead.z)
+
+
+## Brock's up on the seat: off they go.
+func board() -> void:
+	cop.extra.erase("board")
+	cop.riding = seat
+	cop.extra["ride_yaw"] = -PI * 0.5                                   # (sat facing the way the wagon goes)
+	phase = "patrol"
+
+
+## Round the loop and back: park, and Brock climbs down for a wander.
+func park() -> void:
+	loops += 1
+	s = PARK_AT
+	_place()
+	phase = "beat"
+	phase_until = clock + randf_range(BEAT.x, BEAT.y)
+	cop.riding = null
+	cop.global_position = wagon.global_position + wagon.global_basis.z * 2.2 + Vector3.UP * 0.3
+	cop.home = cop.global_position
+	cop.say(Folk.pick(["*hops down* Ice cream time.", "Quiet day. Love a quiet day.", "Let's see what the kids are up to."]))

@@ -43,9 +43,26 @@ bb = [Vector(c) for c in crate_ob.bound_box]
 ctr = Vector(((min(v.x for v in bb) + max(v.x for v in bb)) / 2, (min(v.y for v in bb) + max(v.y for v in bb)) / 2, min(v.z for v in bb)))
 crate_ob.data.transform(__import__("mathutils").Matrix.Translation(-ctr))
 bpy.ops.export_scene.gltf(filepath=out_crate, export_format="GLB", use_selection=True, export_animations=False)
-# Cheeks: everything down by where his feet were, so he stands on the ground
+# Cheeks: down by where his feet were (so he stands on the ground) and back up to 1 tall (townsfolk models are
+# 1 unit tall; the game sizes them). Done in the data: the mesh, the bones, and the moves' location keys.
 bpy.data.objects.remove(crate_ob)
-rig.location.z -= lift
+from mathutils import Matrix
+k = 1.0 / (1.0 - lift)
+inv = rig.matrix_world.inverted()
+drop = Matrix.Translation(inv.to_3x3() @ Vector((0, 0, -lift)))
+fix = Matrix.Scale(k, 4) @ drop
+body_ob.data.transform(body_ob.matrix_world.inverted() @ rig.matrix_world @ fix @ inv @ body_ob.matrix_world)
+bpy.ops.object.select_all(action="DESELECT")
+bpy.context.view_layer.objects.active = rig; rig.select_set(True)
+bpy.ops.object.mode_set(mode="EDIT")
+for eb in rig.data.edit_bones:
+    eb.head = fix @ eb.head; eb.tail = fix @ eb.tail
+bpy.ops.object.mode_set(mode="OBJECT")
+for act in bpy.data.actions:
+    for fc in act.fcurves:
+        if fc.data_path.endswith(".location"):
+            for kp in fc.keyframe_points:
+                kp.co.y *= k; kp.handle_left.y *= k; kp.handle_right.y *= k
 bpy.ops.object.select_all(action="DESELECT")
 bpy.ops.export_scene.gltf(filepath=out_body, export_format="GLB", use_selection=False)
 print("done")

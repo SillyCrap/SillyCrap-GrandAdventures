@@ -192,6 +192,7 @@ func _pet(def: Dictionary, at: Vector3) -> Pet:
 		p.event.connect(narrator.on_event.bind(p))
 	p.event.connect(func(k): if k == "knocked_hard": impact(p.global_position))   # a big hit: impact frame
 	p.event.connect(func(k): _react_to(p, k))
+	p.event.connect(func(k): if folk: folk.witness(p, k))            # (Officer Brock passes comment)
 	return p
 
 

@@ -68,7 +68,7 @@ func _run() -> void:
 		"test_two_of_them_have_a_back_and_forth",
 		"test_they_comment_on_whats_around",
 		"test_the_narrator_sets_the_scene_and_larry_answers",
-		"test_the_narrator_notices_where_they_get_to", "test_the_narrator_points_the_way_and_gets_impatient",
+		"test_the_narrator_notices_where_they_get_to", "test_the_narrator_points_the_way_and_gets_impatient", "test_the_honey_patrol_brock_moo_shu_and_the_wagon",
 		"test_the_birds_flock_and_one_bonks_into_something",
 		"test_things_sound_like_what_they_are",
 		"test_everyone_lives_here_at_the_right_size",
@@ -149,7 +149,7 @@ func _run() -> void:
 
 var current := ""
 const POWER_TESTS := ["test_a_power_up_gives_the_anime_cut_in", "test_townsfolk_grab_power_ups_and_start_fights"]
-const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_carl_only_has_eyes_for_stiffles_and_larry",
+const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_the_honey_patrol_brock_moo_shu_and_the_wagon", "test_carl_only_has_eyes_for_stiffles_and_larry",
 	"test_cheeks_sends_the_chicks_and_belton_punches_them", "test_alfs_guitar_stops_everyone_to_listen",
 	"test_big_animals_thud_and_you_feel_it", "test_the_rat_kids_skip_and_the_rats_work", "test_the_ram_s_chime_rings_in_the_wind",
 	"test_playing_carl_moves_the_wandering_carl_aside", "test_ralph_flips_you_off_and_laughs", "test_everyone_picks_who_they_play", "test_walter_tries_to_fly_and_belly_flops", "test_townsfolk_leave_tracks_in_the_snow",
@@ -842,6 +842,44 @@ func test_the_narrator_points_the_way_and_gets_impatient() -> void:
 	check(n.hints == 0 and n.lost_t == 0.0, "finding a piece starts the clock again")
 	st.found = st.PIECES
 	check(ask.call(n.HINT_AFTER) == "hint_summit", "with the whole map: off to the bear at the top")
+
+
+func test_the_honey_patrol_brock_moo_shu_and_the_wagon() -> void:
+	var f = main.folk; var pt = f.patrol
+	check(pt != null and pt.wagon != null and pt.cop != null and pt.yak != null, "the Honey Patrol: Officer Brock, Moo Shu and the wagon")
+	var narrow: Array = pt.blocked()
+	check(narrow.is_empty(), "the wagon's route is all wide road (narrow at: %s)" % [narrow.slice(0, 3)])
+	var cop = pt.cop
+	check(cop.extra.has("cone"), "Brock has his ice cream")
+	# a stray jui jui near him: he confiscates it (and gets no power from it)
+	var pu = main.get_tree().get_nodes_in_group("powerup")[0]
+	cop.riding = null; cop.extra.erase("board")
+	pu.drop_here(cop.global_position + Vector3(2.0, 0, 0))
+	f.seek_t = 0.0
+	var took := false
+	for i in 60 * 8:
+		await physics_frame
+		if cop.confiscated > 0:
+			took = true
+			break
+	check(took and not pu.visible, "he goes and confiscates a stray jui jui")
+	check(cop.power == "", "and no power-up for him")
+	# trouble in front of him: he says something; he doesn't step in
+	put(s, cop.global_position + Vector3(3.0, 0.3, 0))
+	var before: int = f.cop_lines
+	f.cop_said = -99.0
+	f.witness(s, "knocked")
+	check(f.cop_lines == before + 1 and cop.speech.speaking(), "a scrap in front of him: he passes comment")
+	check(not cop.extra.has("grudge") and cop.power == "", "and doesn't get involved")
+	# on patrol: he rides, the yak pulls, the wagon rolls along the street
+	pt.board()
+	var w0: Vector3 = pt.wagon.global_position
+	await frames(60 * 5)
+	check(pt.wagon.global_position.distance_to(w0) > 4.0, "the yak pulls the wagon down the street (%.1f m)" % pt.wagon.global_position.distance_to(w0))
+	check(cop.global_position.distance_to(pt.seat.global_position) < 0.3, "with Brock up on the seat")
+	check(pt.yak.global_position.distance_to(pt.wagon.global_position) < 6.0, "and Moo Shu out in front, in the shafts")
+	pt.park()
+	check(cop.riding == null and pt.phase == "beat", "parked: Brock climbs down for a wander")
 
 
 func test_the_birds_flock_and_one_bonks_into_something() -> void:

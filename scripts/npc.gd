@@ -42,6 +42,7 @@ var path: Array = []                # a loop of spots they walk round (with thei
 var path_i := 0
 var ahead: Npc = null               # walking single file behind this one
 var extra := {}
+var riding: Node3D = null           # sat on something that carries them (Officer Brock on his wagon)
 var puppet := false                 # (network guest) moved by the host's game
 var net_pos := Vector3.INF
 var net_anim := ""
@@ -231,6 +232,15 @@ func _physics_process(dt: float) -> void:
 		return
 	if hidden_for_player:
 		return
+	if riding != null:
+		if is_instance_valid(riding):
+			global_position = riding.global_position
+			facing = riding.global_rotation.y + extra.get("ride_yaw", 0.0)
+			velocity = Vector3.ZERO
+			state = "idle"
+			_animate(dt)
+			return
+		riding = null
 	var want := Vector3.ZERO
 	if state == "flung":
 		spin += dt * 14.0
@@ -309,7 +319,9 @@ func _think(dt: float) -> Vector3:
 				return _bear_fight()
 			return _sit_by("Bear")
 		"queenbee": return _wander(0.6)
-		"local": return _wander(0.45)                                 # (mountain folk: pottering about home)
+		"local": return _wander(0.45)
+		"cop": return _cop()
+		"yak": return _yak()                                 # (mountain folk: pottering about home)
 		"ralph": return _ralph()
 		"walter": return _walter()
 		"cat": return _cat()
@@ -1037,6 +1049,71 @@ func _end_berry_games(other: Npc) -> void:
 		other.extra["next_steal"] = other.clock + randf_range(30.0, 60.0)
 
 
+# ---------------------------------------------------------------- the Honey Patrol
+
+## Officer Brock: wandering his beat with an ice cream, confiscating stray jui jui (and eating them), and
+## climbing back on the wagon when it's time to patrol. He never stops a fight.
+func _cop() -> Vector3:
+	if extra.has("board"):
+		var pt = extra.get("patrol")
+		if pt:
+			var to: Vector3 = pt.seat.global_position - global_position; to.y = 0
+			if to.length() < 1.6:
+				pt.board()
+				return Vector3.ZERO
+			state = "walk"
+			return to.normalized() * speed * 1.2
+	var pu = _alive(extra.get("confiscate"))
+	if pu != null and (not pu.visible or pu.falling >= 0.0 or clock > extra.get("confiscate_until", 0.0)):
+		pu = null
+	if pu == null:
+		extra.erase("confiscate")
+		return _wander(0.5)
+	var to2: Vector3 = pu.global_position - global_position; to2.y = 0
+	if to2.length() < 0.8:
+		pu.confiscate(self)
+		extra.erase("confiscate")
+		return Vector3.ZERO
+	state = "walk"
+	return to2.normalized() * speed * 1.3
+
+var confiscated := 0                # (tests)
+
+
+## Moo Shu: stands in the wagon's shafts, and walks on ahead of it when it's pulled round town.
+func _yak() -> Vector3:
+	var to: Vector3 = extra.get("pull_to", home) - global_position; to.y = 0
+	if to.length() < 0.2:
+		state = "idle"
+		facing = lerp_angle(facing, extra.get("face", facing), 0.1)
+		_chatter()
+		return Vector3.ZERO
+	state = "walk"
+	return to.normalized() * minf(speed, to.length() * 2.5)
+
+
+## Officer Brock's ice cream cone, held up in front (a scoop of honey on top).
+func ice_cream(on: bool) -> void:
+	var c = _alive(extra.get("cone"))
+	if on and c == null:
+		c = Node3D.new(); c.name = "IceCream"
+		var cone := MeshInstance3D.new(); var cm := CylinderMesh.new()
+		cm.top_radius = 0.05; cm.bottom_radius = 0.0; cm.height = 0.16
+		var wm := StandardMaterial3D.new(); wm.albedo_color = Color(0.85, 0.62, 0.32); cm.material = wm
+		cone.mesh = cm
+		c.add_child(cone)
+		var scoop := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.06; sm.height = 0.11
+		var hm := StandardMaterial3D.new(); hm.albedo_color = Color(1.0, 0.82, 0.35); sm.material = hm
+		scoop.mesh = sm; scoop.position.y = 0.09
+		c.add_child(scoop)
+		c.position = Vector3(height * 0.2, height * 0.42, height * 0.3)
+		model_root.add_child(c)
+		extra["cone"] = c
+	elif not on and c != null:
+		c.queue_free()
+		extra.erase("cone")
+
+
 ## A jui jui held up over the head (or not).
 func _hold_berry(on: bool) -> void:
 	var b = _alive(extra.get("berry"))
@@ -1366,6 +1443,8 @@ func _peck(mark: Node3D, dir: Vector3) -> void:
 
 ## Sent flying (by Belton's fist, a punch, a giant's foot...).
 func fling(v: Vector3, line_ := "") -> void:
+	if folk and folk.has_method("witness"):
+		folk.witness(self, "fight")
 	velocity = v
 	state = "flung"
 	state_until = clock + 0.6

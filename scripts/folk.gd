@@ -37,6 +37,8 @@ const CAST := [
 	{"name": "Nib", "role": "ratkid", "model": "ratkid", "height": 0.5, "at": Vector3(5.6, 0, 9.5), "voice": "rat", "pitch": 1.45},
 	{"name": "Ralph", "role": "ralph", "model": "ralph", "height": 0.68, "at": Vector3(0.0, 0.8, -16.5), "voice": "ralph", "pitch": 1.0, "gait": "hop", "roam": 8.0, "speed": 1.5},
 	{"name": "Medusa", "role": "medusa", "model": "medusa", "height": 1.6, "at": Vector3(10.6, 2.4, -32), "voice": "medusa", "pitch": 1.0, "roam": 0.8, "speed": 0.5, "turn": 0.0},
+	{"name": "Officer Brock", "role": "cop", "model": "badger", "height": 1.2, "at": Vector3(0.0, 0, 24.0), "voice": "gomez", "pitch": 0.8, "roam": 9.0, "speed": 0.9},
+	{"name": "Moo Shu", "role": "yak", "model": "yak", "height": 1.9, "at": Vector3(-2.2, 0, 28.7), "voice": "ram", "pitch": 0.45, "roam": 0.0, "speed": 1.7},
 	{"name": "The Bear", "role": "bear", "model": "bear", "height": 3.0, "at": Vector3(4.5, 13.0, -182.0), "voice": "bear", "pitch": 0.8, "state": "sleep", "turn": 0.0},
 	{"name": "Queen Bee", "role": "queenbee", "model": "queenbee", "height": 0.38, "at": Vector3(-2.0, 13.0, -176.0), "voice": "queenbee", "pitch": 1.4, "gait": "hover", "roam": 1.5, "speed": 0.8},
 ]
@@ -59,6 +61,8 @@ const LINES := {
 	"local": ["Long way down, isn't it?", "The stairs keep you young, they say.", "Water's coming down fast today.",
 		"Medusa? Up past the falls. Bring gold.", "You're not from round here.", "Mind the icicles, dear."],
 	"walker": ["...so I says to him, I says...", "Lovely day for it.", "Did you hear about Ralph?", "Cheese prices, I tell ya."],
+	"cop": ["*licks ice cream*", "Move along. Or don't. I'm not your mum.", "Honey Patrol. Serving and... serving.", "Mmm. Rocky road.", "Nice day for it."],
+	"yak": ["Mmmrrrooo.", "*bells jingle*", "*chews something, slowly*"],
 	"herder": ["My jui jui. MINE.", "*puff puff*", "Don't touch the bushes.", "Bad jui jui, bad...", "Hrrrm. Wind's picking up."],
 	"medusa": ["Three gold and I'll change the sky, darling.", "Don't look me in the eyes, sweetie. Kidding. Mostly.", "Weather's my business. Business is gold.", "*hisssss*"],
 	"bear": ["Zzzz...", "*snoooore*", "Mmmf... honey..."],
@@ -118,6 +122,15 @@ const ALF_AFTER := ["...thank you. Thank you.", "Whoa. Where am I?", "I've been 
 const CHEEKS_ORDER := ["CHICKS! Get {who}!", "Peck 'em, babies!", "Look who's on MY turf. {who}! Get 'em!", "Formation! TARGET: {who}!"]
 const CHEEKS_RECALL := ["Alright, fall back!", "Good work, chicks.", "That'll teach 'em."]
 const CHICK_FLUNG := ["PEEEEP!", "Wheeee-ow!", "Boss, help!"]
+## Officer Brock, seeing something go on (he'll say so; he won't stop it).
+const COP_SEES := {
+	"fight": ["Ooh, a scrap! ...not my jurisdiction.", "I'm on my break.", "*licks ice cream* Carry on, lads.", "Somebody should really do something about that.", "Fight! Fight! ...I mean, break it up. Eventually."],
+	"fall": ["Ooh. That's gotta hurt.", "Gravity: still undefeated.", "I'll file that under 'not my problem'."],
+	"smash": ["Property damage. Eh, I didn't see nothin'.", "That's a fine. Probably. I'll look it up later."],
+	"glide": ["Is that... legal? Probably legal.", "Flying by fart. Seen it all now."],
+	"weird": ["Well, that's something.", "Hm. Kids these days.", "Not in the handbook, that."],
+}
+const COP_BERRY := ["Evidence. *nom*", "Confiscated.", "I'll be taking that, thank you.", "Jui jui? On MY beat? *eats it*"]
 const RAM_CHIME := ["Oh, listen to that.", "Ting... ting...", "The wind's singing today."]
 const RALPH_FLIP := ["*flips you off* Heh heh heh.", "Hey {who}. *flip* HAH!", "*flip* Gotcha. Heh.", "This one's for you, {who}. *flip*", "*double bird* Hehehehe."]
 const RALPH_FLIPPED := ["Did that frog just...?", "Real mature, Ralph.", "RALPH!", "...wow.", "Same to you, pal!"]
@@ -183,6 +196,12 @@ func _ready() -> void:
 	by_name["Pip"].extra["job"] = "jump"; by_name["Pip"].extra["rope"] = rope
 	by_name["Squeak"].extra["job"] = "turn"; by_name["Squeak"].extra["face"] = PI * 0.5
 	by_name["Nib"].extra["job"] = "turn"; by_name["Nib"].extra["face"] = -PI * 0.5
+	# the Honey Patrol: Officer Brock, Moo Shu the yak, and the police ice-cream wagon
+	if by_name.has("Officer Brock") and by_name.has("Moo Shu"):
+		patrol = HoneyPatrol.new()
+		add_child(patrol)
+		patrol.build(main, by_name["Officer Brock"], by_name["Moo Shu"])
+		by_name["Officer Brock"].ice_cream(true)
 	# Cheeks' crate (his soapbox, now its own prop) where he drills his chicks
 	var box := Kit.place(self, "cheeks_crate", Vector3(-4.0, 0.0, 25.4), 0.3, 0.55, "box")
 	if box:
@@ -428,6 +447,7 @@ func _replacements(dt: float) -> void:
 
 
 var seek_t := 0.0
+var patrol: HoneyPatrol
 ## Now and then someone spots a power-up lying about and goes for it.
 func _process(dt: float) -> void:
 	if main and main.guest:
@@ -438,12 +458,13 @@ func _process(dt: float) -> void:
 	if seek_t > 0.0:
 		return
 	seek_t = 1.0
+	_cop_berries()
 	for pu in get_tree().get_nodes_in_group("powerup"):
 		if not pu.visible or randf() > 0.35:
 			continue
 		var best: Npc = null; var bd := 9.0
 		for n in all:
-			if n.hidden_for_player or n.power != "" or n.extra.has("seek") or n.role in ["bear", "queenbee", "chick", "medusa", "gomez"] \
+			if n.hidden_for_player or n.power != "" or n.extra.has("seek") or n.role in ["bear", "queenbee", "chick", "medusa", "gomez", "cop", "yak"] \
 					or n.state in ["play", "listen", "harass", "flung"] or n.listening_to != null:
 				continue
 			var d: float = n.global_position.distance_to(pu.global_position)
@@ -453,6 +474,42 @@ func _process(dt: float) -> void:
 			best.extra["seek"] = pu
 			best.extra["seek_until"] = best.clock + 7.0
 			best.say(pick(["Ooh, shiny!", "Mine!", "Is that... for me?", "Dibs!"]))
+
+
+## Officer Brock spots a stray jui jui lying about and goes to confiscate it (and eat it). No powers for him.
+func _cop_berries() -> void:
+	var cop: Npc = by_name.get("Officer Brock")
+	if cop == null or cop.riding != null or cop.extra.has("confiscate") or cop.extra.has("board") or cop.hidden_for_player:
+		return
+	for pu in get_tree().get_nodes_in_group("powerup"):
+		if pu.visible and pu.falling < 0.0 and pu.global_position.distance_to(cop.global_position) < 25.0:
+			cop.extra["confiscate"] = pu
+			cop.extra["confiscate_until"] = cop.clock + 20.0
+			cop.say(Folk.pick(["Hello hello hello...", "What's this, then?", "Is that a jui jui?"]))
+			return
+
+
+var cop_said := -99.0
+var cop_lines := 0                     # (tests)
+## Something's happened to [who] ([kind]: a pet's event, or "fight" for townsfolk flung about). If Officer
+## Brock is about, he passes comment. He never does anything about it.
+func witness(who: Node3D, kind: String) -> void:
+	var cop: Npc = by_name.get("Officer Brock")
+	if cop == null or cop.hidden_for_player or who == cop or not is_instance_valid(who):
+		return
+	if cop.global_position.distance_to(who.global_position) > 25.0 or cop.clock - cop_said < 6.0:
+		return
+	var key := "weird"
+	if kind in ["knocked", "knocked_hard", "bonked_someone", "fight", "flung"]: key = "fight"
+	elif kind in ["fall", "splat"]: key = "fall"
+	elif kind in ["smash", "charge"]: key = "smash"
+	elif kind == "glide": key = "glide"
+	elif kind in ["bonk", "scoot", "got_up", "honey"]: return                # (nothing to see there)
+	cop_said = cop.clock
+	cop_lines += 1
+	cop.say(pick(COP_SEES[key]))
+	var d: Vector3 = who.global_position - cop.global_position
+	cop.facing = atan2(d.x, d.z)
 
 
 func _add(def: Dictionary) -> Npc:

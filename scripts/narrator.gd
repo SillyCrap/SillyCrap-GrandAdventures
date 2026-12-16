@@ -46,6 +46,7 @@ const LINES := {
 	"shrine": ["Hidden in the rocks, a shrine. Very quiet. Very old. Very full of statues that looked... surprised.", "Stiffles", "Don't look her in the eye."],
 	"cloud_dock": ["Cloud Dock. Where the cargo flies, the cranes creak, and the dolphins take no tips.", "Stiffles", "Can we ride one? CAN WE?"],
 	"jade_valley": ["Down, down, down the mountain, to Jade Valley. Lanterns, noodles, and absolutely no bears.", "Larry", "Finally, somewhere civilised."],
+	"patrol": ["The Honey Patrol. Law, order, and two scoops of rocky road. Mostly the rocky road.", "Larry", "Is he... going to arrest anyone?"],
 	# the guide: what's next, when they've lost the thread (and the narrator's patience, bit by bit)
 	"hint_map0": ["Somewhere up the mountain path behind the terraces, a scrap of map was flapping in the wind. Waiting.", "Stiffles", "Up we go!"],
 	"hint_map1": ["Up on the high shelf, a pocket of boulders guarded a scrap of map. If only someone had a thick enough skull.", "Stiffles", "Ooh! Me! Pick me!"],
@@ -216,6 +217,11 @@ func _watch(dt: float) -> void:
 		if at.y > Ridge.PEAK[4] - 1.0 and at.x > Ridge.PEAK[0] and at.x < Ridge.PEAK[2] and at.z > Ridge.PEAK[1] \
 				and at.z < Ridge.PEAK[3]: beat("cloud_dock", p)
 		if at.y < Valley.Y + 6.0 and at.y > Valley.Y - 30.0 and at.x < -60.0: beat("jade_valley", p)
+	var pt = main.folk.patrol if main.folk and "patrol" in main.folk else null
+	if pt and pt.cop and not said.has("patrol"):
+		for pl in main.players:
+			if pl.pet.global_position.distance_to(pt.cop.global_position) < 7.0:
+				beat("patrol", pl.pet)
 	_guide(dt)
 	# standing about for ages
 	var moving: bool = main.players.any(func(pl): return Vector2(pl.pet.velocity.x, pl.pet.velocity.z).length() > 0.5)

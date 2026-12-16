@@ -25,12 +25,14 @@ B = {
     "cat_honey":   dict(hip=0.36, fx=0.10, fy=0.0, sz=0.62, sx=0.15, hl=(-0.13, -0.18, 0.52), hr=(0.13, -0.18, 0.52), neck=0.70, tail=(0.30, 0.45), crate=0.0),
     "cat_frantic": dict(hip=0.36, fx=0.10, fy=0.0, sz=0.62, sx=0.15, hl=(-0.24, -0.05, 0.66), hr=(0.22, -0.05, 0.62), neck=0.70, tail=(0.30, 0.45), crate=0.0),
     "herder": dict(hip=0.27, fx=0.15, fy=0.0, sz=0.54, sx=0.18, hl=(-0.09, -0.26, 0.45), hr=(0.29, -0.15, 0.51), neck=0.58, tail=(0.22, 0.28), crate=0.0),
+    "badger": dict(hip=0.30, fx=0.17, fy=-0.15, sz=0.72, sx=0.25, hl=(-0.22, -0.25, 0.42), hr=(0.22, -0.25, 0.42), neck=0.78, tail=None, crate=0.0),
     "chick":  dict(hip=0.22, fx=0.10, fy=0.0, sz=0.50, sx=0.22, hl=(-0.42, 0.0, 0.48), hr=(0.42, 0.0, 0.48), neck=0.60, tail=(0.30, 0.30), crate=0.0),
 }
 # quad: leg top z, front leg y, back leg y, leg x, chest (y,z), rump (y,z), head (y,z), tail tip (y,z)
 Q = {
     "carl":  dict(top=0.48, fy=-0.25, by=0.32, lx=0.12, chest=(-0.25, 0.55), rump=(0.40, 0.58), head=(-0.55, 0.62), tail=(0.62, 0.20)),
     "casey": dict(top=0.50, fy=-0.18, by=0.30, lx=0.09, chest=(-0.18, 0.58), rump=(0.35, 0.60), head=(-0.60, 0.72), tail=(0.62, 0.35)),
+    "yak":   dict(top=0.32, fy=-0.30, by=0.30, lx=0.17, chest=(-0.35, 0.55), rump=(0.45, 0.60), head=(-0.85, 0.65), tail=(0.88, 0.40)),
     "alf":   dict(top=0.42, fy=-0.10, by=0.26, lx=0.10, chest=(-0.10, 0.50), rump=(0.30, 0.52), head=(-0.22, 0.88), tail=(0.42, 0.50)),
 }
 # rearing (Belton): hind legs as legs, front legs as arms
@@ -372,6 +374,19 @@ elif WHO in ("cat_frantic", "cat_honey"):          # a lick of the paw, a wipe o
         lick = S(t * TAU * 6) * k
         rot("upperarm.R", x=-1.2 * k, y=-0.2 * k); rot("forearm.R", x=-1.4 * k + 0.2 * lick)
         rot("head", x=0.3 * k + 0.1 * lick, z=-0.2 * k); rot("tail", z=0.6 * S(t * TAU * 2))
+    OV = {"fidget": _f}
+elif WHO == "badger":                               # a big lick of his ice cream, eyes shut, bliss
+    def _f(t):
+        k = S(min(1.0, t * 1.5) * math.pi * 0.5) * (1.0 - max(0.0, t - 0.8) * 5.0)
+        lick = S(t * TAU * 4) * k
+        rot("upperarm.R", x=-1.1 * k, y=-0.25 * k); rot("forearm.R", x=-1.3 * k)
+        rot("head", x=-0.25 * k + 0.12 * lick, z=-0.15 * k); rot("chest", x=-0.08 * k)
+    OV = {"fidget": _f}
+elif WHO == "yak":                                  # a slow shake of the shaggy head; the bells ring
+    def _f(t):
+        k = S(t * math.pi)
+        rot("head", z=0.35 * S(t * TAU * 2.5) * k, x=0.15 * k); rot("neck", z=0.15 * S(t * TAU * 2.5) * k)
+        rot("tail", z=0.5 * S(t * TAU * 3))
     OV = {"fidget": _f}
 elif WHO == "bear":                                 # a slow, satisfying belly scratch
     def _f(t):
