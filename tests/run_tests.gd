@@ -125,6 +125,7 @@ func _run() -> void:
 		"test_starting_over_the_cats_take_everything",
 		"test_the_terraces_climb_and_the_mountain_folk_live_there",
 		"test_a_rope_bridge_over_the_gorge_to_medusas_shrine",
+		"test_up_the_ridge_to_cloud_dock",
 		"test_everyone_has_a_job_and_the_land_has_shape",
 		"test_shops_sell_power_ups_for_gold",
 		"test_townsfolk_leave_tracks_in_the_snow",
@@ -2167,3 +2168,16 @@ func test_a_rope_bridge_over_the_gorge_to_medusas_shrine() -> void:
 	check(s.global_position.distance_to(br.b) < 3.5, "Stiffles walks across to the shrine (%.1f m off)" % s.global_position.distance_to(br.b))
 	check(lowest > mid.y - 1.5, "without falling in (lowest %.1f)" % lowest)
 	check(br.bounce > 0.0, "and it bounces under him")
+
+
+func test_up_the_ridge_to_cloud_dock() -> void:
+	var r = lv.ridge
+	check(r != null and r.stairs.size() == r.LEDGES.size() + 1, "stairs up the ridge from the shrine, ledge to ledge, to the peak")
+	var pk: Array = r.PEAK
+	put(s, Vector3(52.0, pk[4] + 0.6, -58.0)); await frames(20)
+	check(absf(s.global_position.y - pk[4]) < 0.8, "Cloud Dock's solid ground (y %.1f)" % s.global_position.y)
+	check(r.tower != null and r.dock != null and r.crane != null, "a watchtower, a cargo dock and its crane")
+	park(s)
+	for n in ["Dockmaster Wu", "Porter Pak", "Porter Tam", "Lookout Lu"]:
+		var npc = main.folk.by_name.get(n)
+		check(npc != null and npc.global_position.y > pk[4] - 1.0, "%s works up at Cloud Dock" % n)

@@ -249,6 +249,14 @@ func _ready() -> void:
 			var t: Array = tiers[d[3]]
 			_add({"name": d[0], "role": "local", "model": d[1], "height": d[2], "at": Vector3(d[4].x, t[4], d[4].y),
 				"voice": d[5], "pitch": d[6], "roam": 2.5, "speed": 0.9})
+	# Cloud Dock, up the ridge: the dockmaster and her porters
+	var rid = main.level.ridge if main and main.level and "ridge" in main.level else null
+	if rid:
+		var py: float = rid.PEAK[4]
+		for d in [["Dockmaster Wu", "ram", 1.1, Vector2(60.0, -56.0), "ram", 1.0], ["Porter Pak", "rat", 0.95, Vector2(54.0, -60.0), "rat", 0.9],
+				["Porter Tam", "ratkid", 0.6, Vector2(50.0, -54.0), "rat", 1.4], ["Lookout Lu", "gomez", 1.2, Vector2(47.0, -63.0), "gomez", 1.1]]:
+			_add({"name": d[0], "role": "local", "model": d[1], "height": d[2], "at": Vector3(d[3].x, py, d[3].y),
+				"voice": d[4], "pitch": d[5], "roam": 3.5, "speed": 0.9})
 	# the Jui Jui Herder, who looks after the jui jui bushes (with a stick)
 	var grove = main.level.jui if main and main.level and main.level.jui else null
 	if grove:
