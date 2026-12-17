@@ -262,6 +262,10 @@ static func install_honey_origin(parent: Node3D, center: Vector3, outlet: Vector
 		honey.position=(top+foot)*0.5
 		honey.basis=Basis(Quaternion(Vector3.UP,d.normalized()))
 		parent.add_child(honey)
+	var radial := Vector3(local.x,0.0,local.y).normalized()
+	var wax_lip := outlet - radial * 1.45 - Vector3.UP * 0.20
+	Valley.CHAMBER_HONEY.dress_wax_edges(parent,mouth,wax_lip,radial,s.z,seed)
+	Valley.CHAMBER_HONEY.install_lip_bounce(parent,wax_lip,radial,seed)
 
 
 static func _spot(rig: Node3D, from: Vector3, to: Vector3, tint: Color, energy: float,

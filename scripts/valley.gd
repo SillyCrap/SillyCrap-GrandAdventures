@@ -455,7 +455,7 @@ func _cavern() -> void:
 	_cavern_shell(c)
 	_chamber_threshold_rock(c)
 	BeeCaveRockDetails.add_to(cave_chamber, c, CAVE_R + 0.7, CAVE_LAYER, _cave_wall_detail_point)
-	var lake := honey_pool(QUEEN_COURT.RADIUS, 0.46, QUEEN_COURT.LAKE_SEED)
+	var lake := honey_pool(QUEEN_COURT.RADIUS, 0.46, QUEEN_COURT.LAKE_SEED, true)
 	lake.position = c + Vector3(0, 0.055, 0)
 	CHAMBER_HONEY.set_pool(lake,0,QUEEN_COURT.LAKE_SEED)
 	_queen_pools.append(lake)
@@ -513,9 +513,7 @@ func _cavern() -> void:
 		_queen_pools.append(puddle)
 		cave_chamber.add_child(puddle)
 		WaterFx.splash(cave_chamber, foot + Vector3(0, 0.24, 0), 2.4, "honey", Vector3(-cos(a), 0, -sin(a)), k == 0)
-		var glow := OmniLight3D.new(); glow.light_color = Color(1.0, 0.35, 0.12); glow.light_energy = 2.2   # its warm red glow
-		glow.omni_range = 7.0; glow.shadow_enabled = false; glow.position = foot + Vector3(0, 2.0, 0) - Vector3(cos(a), 0, sin(a)) * 1.5
-		cave_chamber.add_child(glow)
+		CHAMBER_HONEY.install_bounce(cave_chamber,foot,a,k)
 	# the turtle, on its back in the middle of the lake, and the nest on its belly
 	var path := "res://assets/models/props/turtle.glb"
 	if ResourceLoader.exists(path):
@@ -527,7 +525,7 @@ func _cavern() -> void:
 		cave_chamber.add_child(turtle)
 		QUEEN_COURT.decorate_turtle(turtle)
 		CHAMBER_TEXTILES.decorate_turtle(turtle)
-		_turtle_wake(c)
+		_turtle_ripple = CHAMBER_BASIN.add_contact(cave_chamber,c,lake)
 	# The route and standing platform work even if a model has not imported.
 	var tb := StaticBody3D.new(); tb.name = "TurtleStandingSurface"; tb.position = c
 	var tcs := CollisionShape3D.new(); var tcy := CylinderShape3D.new(); tcy.radius = 6.0; tcy.height = QUEEN_COURT.COURT_HEIGHT
@@ -560,6 +558,11 @@ func _cavern() -> void:
 	CHAMBER_FORMS.dress(cave_chamber,c)
 	CHAMBER_TEXTILES.dress(cave_chamber,c)
 	preload("res://scripts/bee_chamber_rear.gd").dress(cave_chamber,c,QUEEN_COURT.REAR_FORK)
+	var bell_anchors := PackedVector3Array()
+	for mark: Vector2 in CHAMBER_BELLS.MARKS:
+		bell_anchors.append(_roof_vertex(c,int(mark.x),int(mark.y),25,68))
+	CHAMBER_BELLS.new().hang(cave_chamber,bell_anchors)
+	CHAMBER_FEEDERS.dress(cave_chamber,c,lake)
 	_mark_bee_cave_lighting(cave_chamber)
 
 
@@ -567,6 +570,9 @@ func _cavern() -> void:
 ## which the sun leaves alone), a warm golden fill, shafts of daylight falling from cracks in the roof with dust
 ## turning in them, and a low golden haze over the floor. The honey glows on its own.
 const CAVE_LAYER := 2
+const CHAMBER_BASIN := preload("res://scripts/bee_chamber_basin.gd")
+const CHAMBER_FEEDERS := preload("res://scripts/bee_chamber_feeders.gd")
+const CHAMBER_BELLS := preload("res://scripts/bee_chamber_bells.gd")
 ## The turtle's alive (just very relaxed): a slow breath, a gentle rock on its shell.
 func _process(dt: float) -> void:
 	_update_cave_honey_wakes(dt)
@@ -619,35 +625,6 @@ func _update_cave_honey_wakes(dt: float) -> void:
 				best_distance=d
 		pool.set_instance_shader_parameter("wade",best if best_distance < 182.0 else Vector4.ZERO)
 
-
-func _turtle_wake(center: Vector3) -> void:
-	var wake := MeshInstance3D.new()
-	wake.name = "TurtleHoneyWake"
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(23.0, 23.0)
-	wake.mesh = plane
-	wake.position = center + Vector3(0, 0.082, 0)
-	wake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var shader := Shader.new()
-	shader.code = """
-shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
-uniform float turtle_time = 0.0;
-void fragment() {
-	vec2 p = (UV - vec2(0.5)) * 23.0;
-	float radius = length(p * vec2(0.98, 1.06));
-	float turn = atan(p.y, p.x);
-	float patches = smoothstep(-0.20, 0.74, sin(turn * 3.0 + turtle_time * 0.18) * 0.6 + cos(turn * 5.0 - 0.75) * 0.4);
-	float boundary = smoothstep(5.1, 6.1, radius) * (1.0 - smoothstep(9.1, 11.3, radius));
-	float swell = (1.0 - smoothstep(0.0, 0.26, abs(sin(radius * 2.1 - turtle_time * 0.88 + sin(turn * 3.0) * 0.24))));
-	ALBEDO = vec3(1.0, 0.64, 0.22);
-	ALPHA = boundary * patches * swell * 0.065 * (0.65 + sin(turtle_time * 0.31) * 0.28);
-}
-"""
-	_turtle_ripple = ShaderMaterial.new()
-	_turtle_ripple.shader = shader
-	wake.material_override = _turtle_ripple
-	cave_chamber.add_child(wake)
 
 
 func _cave_mood(c: Vector3) -> void:
@@ -828,7 +805,7 @@ func _honey_fall(at: Vector3, h: float, w: float, a: float) -> Node3D:
 
 ## Render-only, rounded pools. Connected mounds collect into one irregular
 ## footprint instead of overlapping flat disks. No collision or pickup changes.
-static func honey_pool(radius: float, depth: float, seed_: int) -> MeshInstance3D:
+static func honey_pool(radius: float, depth: float, seed_: int, chamber_main := false) -> MeshInstance3D:
 	const RINGS := 18
 	const SPOKES := 64
 	var rng := RandomNumberGenerator.new()
@@ -846,7 +823,7 @@ static func honey_pool(radius: float, depth: float, seed_: int) -> MeshInstance3
 		var t := float(ring) / RINGS
 		for spoke in SPOKES:
 			var a := TAU * float(spoke) / SPOKES
-			var edge := 0.91 + 0.07 * sin(3.0 * a + phase) + 0.035 * sin(7.0 * a - phase)
+			var edge := CHAMBER_BASIN.outline(a) if chamber_main else 0.91 + 0.07 * sin(3.0 * a + phase) + 0.035 * sin(7.0 * a - phase)
 			var p := Vector2(cos(a), sin(a)) * t * edge
 			_honey_pool_vertex(st, p, t, radius, depth, clumps)
 	for spoke in SPOKES:

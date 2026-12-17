@@ -2,6 +2,7 @@ extends RefCounted
 ## The Queen's court is real geometry at cave floor level. The walkable route
 ## does not follow the turtle animation, so two players can pass each other.
 
+const BASIN := preload("res://scripts/bee_chamber_basin.gd")
 const RADIUS := 13.0
 const LAKE_SEED := 42
 const SPILL_RADIUS := 2.4
@@ -84,6 +85,8 @@ static func mud_factor(world: Vector3, center: Vector3) -> float:
 
 # Same perimeter function as the artwork, with a feathered speed transition.
 static func _honey_depth(p: Vector2, radius: float, k: int) -> float:
+	if k == LAKE_SEED and is_equal_approx(radius,RADIUS):
+		return BASIN.depth(p,radius)
 	if p.length_squared() > radius*radius*1.05:
 		return 0.0
 	if not _phases.has(k):
@@ -221,7 +224,7 @@ static func dress(parent: Node3D, center: Vector3, nest: Vector3) -> Label3D:
 		for j in 3:
 			var len := 1.2+float((i+j*3)%5)*0.52
 			var at := base + Vector3(sin(i+j*1.7)*0.55,0.60-0.25*j,cos(j*1.87)*0.75)
-			_pendant(root,at,len,0.27+0.08*j,stone if j>0 else wax)
+			preload("res://scripts/bee_chamber_forms.gd").add_stalactite(root,Vector2(at.x,at.z),len,0.27+0.08*j,i*3+j,wax if j==0 else null)
 	var royal := OmniLight3D.new()
 	royal.name = "CourtWarmFocus"
 	royal.position = nest-center+Vector3(-2.1,2.75,-2.5)
@@ -349,11 +352,3 @@ static func _rock_cluster(parent: Node3D, at: Vector3, rng: RandomNumberGenerato
 		n.rotation.y=rng.randf_range(0.0,TAU); n.material_override=mat
 		parent.add_child(n)
 
-
-static func _pendant(parent: Node3D, roof: Vector3, length: float, width: float, mat: Material) -> void:
-	var remnant := CylinderMesh.new()
-	remnant.top_radius=width*1.42; remnant.bottom_radius=0.038; remnant.height=length
-	remnant.radial_segments=7; remnant.rings=4
-	var fall := MeshInstance3D.new(); fall.mesh=remnant
-	fall.material_override=mat; fall.position=roof-Vector3.UP*length*0.5
-	parent.add_child(fall)
