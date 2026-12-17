@@ -74,7 +74,7 @@ func build(ground) -> AlfFarm:
 		_deck(ROUTE[i], ROUTE[i + 1], ground, i)
 	for i in range(FIRST_DECK, LAST_DECK + 2):
 		var p: Vector3 = ROUTE[i]
-		_solid(self, "FarmTurn", p - Vector3.UP * 0.115, Vector3(3.0, 0.23, 3.0), Mats.wood())
+		_solid(self, "FarmTurn", p - Vector3.UP * 0.235, Vector3(3.0, 0.23, 3.0), Mats.wood())
 	weed = WeedField.new().build(ground, FIELD)
 	add_child(weed)
 	_landings(ground)
@@ -148,7 +148,7 @@ func _landings(ground) -> void:
 		var z := along.cross(Vector3.UP).normalized()
 		var up := z.cross(along).normalized()
 		var ramp := _solid(self, "FarmStoneTransition", (land + a) * 0.5 - up * 0.12,
-			Vector3(a.distance_to(land) + 0.28, 0.24, 2.81), Mats.stone())
+			Vector3(a.distance_to(land) + 0.66, 0.24, 2.81), Mats.stone())
 		ramp.basis = Basis(along, up, z)
 
 
