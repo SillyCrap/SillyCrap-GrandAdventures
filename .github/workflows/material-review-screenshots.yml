@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: a2bffaad9d5159fa7010c39b527fc110e55a4e2f
+          ref: 00f49edc6c4b790a9ac77d190b3a886a3f139ffd
           persist-credentials: false
       - name: Install software Vulkan and virtual display
         run: |
@@ -110,18 +110,18 @@ jobs:
                   get_tree().quit(4)
                   return
               var cam := Camera3D.new()
-              cam.position = Vector3(28.0, 207.0, -877.0)
+              cam.position = Vector3(30.0, 216.0, -867.0)
               cam.fov = 56.0
               cam.far = 2200.0
               add_child(cam)
-              cam.look_at(Vector3(0.0, 229.0, -965.0))
+              cam.look_at(Vector3(0.0, 241.0, -965.0))
               cam.make_current()
               if not await _capture("bears-peak-approach"):
                   get_tree().quit(2)
                   return
-              cam.global_position = Vector3(26.0, 179.0, -763.0)
+              cam.global_position = Vector3(66.0, 227.0, -760.0)
               cam.fov = 50.0
-              cam.look_at(Vector3(0.0, 222.0, -982.0))
+              cam.look_at(Vector3(0.0, 239.0, -982.0))
               get_tree().quit(0 if await _capture("bears-peak-silhouette") else 3)
           GDSCRIPT
           cat > peak_study.tscn <<'SCENE'
