@@ -410,6 +410,44 @@ static func lantern_paper() -> StandardMaterial3D:
 		return m)
 
 
+## Campfire bark and bridge rope use separate procedural finishes: long split
+## grain on the bark, a diagonal twist on the rope, no shiny plastic highlights.
+static func fiber_finish(is_rope: bool) -> StandardMaterial3D:
+	return _cached("m_fiber_rope" if is_rope else "m_fiber_bark", func():
+		const SIZE := 128
+		var height := Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8)
+		var color := Image.create(SIZE, SIZE, false, Image.FORMAT_RGB8)
+		var dark := Color(0.31, 0.23, 0.14) if is_rope else Color(0.21, 0.12, 0.071)
+		var light := Color(0.58, 0.45, 0.28) if is_rope else Color(0.45, 0.28, 0.15)
+		for y in SIZE:
+			var v := TAU * float(y) / SIZE
+			for x in SIZE:
+				var u := TAU * float(x) / SIZE
+				var broad: float
+				var fine: float
+				if is_rope:
+					var twist := 5.0 * u + 6.0 * v
+					broad = pow(0.5 + 0.5 * sin(twist), 1.45)
+					fine = 0.5 + 0.5 * sin(twist * 4.0 + sin(v * 3.0) * 0.25)
+				else:
+					var grain := u + 0.022 * sin(v * 3.0) + 0.012 * sin(v * 7.0 + u * 3.0)
+					broad = pow(0.5 + 0.5 * sin(grain * 9.0 + 0.35 * sin(u * 5.0)), 0.6)
+					fine = 0.5 + 0.5 * sin(grain * 23.0 + sin(v * 3.0))
+				var relief := broad * 0.83 + fine * 0.17
+				height.set_pixel(x, y, Color(relief, relief, relief))
+				color.set_pixel(x, y, dark.lerp(light, 0.18 + 0.68 * relief))
+		height.bump_map_to_normal_map(4.0 if is_rope else 5.0)
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = _tex(color)
+		m.normal_texture = _tex(height)
+		m.normal_enabled = true
+		m.normal_scale = 0.52 if is_rope else 0.66
+		m.roughness = 0.96 if is_rope else 0.88
+		m.metallic_specular = 0.26
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		return m)
+
+
 ## Honey reads as amber liquid, not gold metal: a warm body, reddish transmitted
 ## light, and a broad wet highlight. The pickup supplies its own visibility light.
 static func honey() -> StandardMaterial3D:
