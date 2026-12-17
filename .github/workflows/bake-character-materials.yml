@@ -1,0 +1,99 @@
+name: Bake and verify character materials
+on:
+  push:
+    branches: [dot/character-bake-runner]
+    paths: [.github/workflows/bake-character-materials.yml]
+permissions:
+  contents: read
+jobs:
+  bake:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    permissions:
+      contents: write
+    env:
+      SOURCE: a40cc9b2ff1f25341447c97f0b9298ab090bd5d9
+      TARGET: dot/character-materials
+      GODOT_VERSION: 4.8-stable
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a40cc9b2ff1f25341447c97f0b9298ab090bd5d9
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Bake all cast materials and audit the exact diff
+        run: |
+          python -m pip install --disable-pip-version-check numpy==2.2.6 Pillow==11.3.0 scipy==1.15.3
+          python tools/bake_character_relief.py --write --manifest character_map_manifest.json
+          python - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          manifest = json.loads(Path("character_map_manifest.json").read_text())
+          changed = set(subprocess.check_output(["git", "diff", "--name-only"], text=True).splitlines())
+          expected = {m["path"] for m in manifest if m["changed"]}
+          assert len(manifest) == 27 and changed == expected and len(expected) > 0, (len(manifest), changed ^ expected)
+          assert not any("guru" in name for name in changed)
+          Path("character_map_targets.txt").write_text("\n".join(sorted(expected)) + "\n")
+          PY
+      - name: Verify imported material maps, tangents and original skins
+        shell: bash
+        run: |
+          set -o pipefail
+          base="https://github.com/godotengine/godot/releases/download/$GODOT_VERSION"
+          curl -fsSL --retry 2 "$base/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -o "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/Godot_v${GODOT_VERSION}_linux.x86_64" "$RUNNER_TEMP/godot"
+          cat > verify_cast_materials.gd <<'GDSCRIPT'
+          extends SceneTree
+          func _initialize() -> void:
+              call_deferred("_verify")
+          func _verify() -> void:
+              var rows: Array = JSON.parse_string(FileAccess.get_file_as_string("res://character_map_manifest.json"))
+              var errors := 0
+              for row: Dictionary in rows:
+                  var scene := load("res://" + String(row["path"])) as PackedScene
+                  if scene == null:
+                      printerr("Missing cast scene ", row["path"])
+                      errors += 1
+                      continue
+                  var asset := scene.instantiate()
+                  root.add_child(asset)
+                  var meshes := asset.find_children("*", "MeshInstance3D", true, false)
+                  if asset is MeshInstance3D:
+                      meshes.push_front(asset)
+                  var mapped := 0
+                  for item in meshes:
+                      var mi := item as MeshInstance3D
+                      if mi.mesh == null:
+                          continue
+                      for j in mi.mesh.get_surface_count():
+                          var mat := mi.get_active_material(j) as StandardMaterial3D
+                          if mat == null or not mat.normal_enabled or mat.normal_texture == null or mat.roughness_texture == null:
+                              continue
+                          var arrays := mi.mesh.surface_get_arrays(j)
+                          if arrays[Mesh.ARRAY_TANGENT] == null or arrays[Mesh.ARRAY_TANGENT].size() != arrays[Mesh.ARRAY_VERTEX].size() * 4:
+                              printerr("Missing character tangent basis ", row["path"], " surface ", j)
+                              errors += 1
+                          mapped += 1
+                  var skins := asset.find_children("*", "Skeleton3D", true, false).size()
+                  if mapped == 0 or (row["skinned"] and skins == 0):
+                      printerr("Missing imported map or skeleton ", row["path"], " mapped=", mapped, " skeletons=", skins)
+                      errors += 1
+                  print("VALIDATED_CHARACTER ", row["path"], " surfaces=", mapped, " skeletons=", skins)
+                  asset.free()
+              quit(1 if errors else 0)
+          GDSCRIPT
+          "$RUNNER_TEMP/godot" --headless --path . --import 2>&1 | tee "$RUNNER_TEMP/godot-import.log"
+          "$RUNNER_TEMP/godot" --headless --path . --script res://verify_cast_materials.gd 2>&1 | tee "$RUNNER_TEMP/godot-character.log"
+          ! grep -Eq 'SCRIPT ERROR|Parse Error|SHADER ERROR' "$RUNNER_TEMP/godot-import.log" "$RUNNER_TEMP/godot-character.log"
+      - name: Commit only verified character models
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          while IFS= read -r asset; do git add -- "$asset"; done < character_map_targets.txt
+          git diff --cached --quiet && exit 1
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Add verified normal and roughness maps to the cast"
+          git push origin "HEAD:refs/heads/$TARGET"
+          echo "VERIFIED_CHARACTER_COMMIT $(git rev-parse HEAD)"
