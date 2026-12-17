@@ -1,6 +1,6 @@
 extends Node3D
 class_name WeedField
-## Alf's Patch: a fenced field of weed on the hill behind the street's east side. Rows of plants (fan
+## Alf's Patch: a fenced farm terrace high beyond the Spires. Rows of plants (fan
 ## leaves, frosted tops) sway in the wind; a faint green haze hangs over them. Wander in and you come over
 ## a bit giggly (a sparkle, a dopey line), now and then.
 
@@ -23,7 +23,12 @@ var whistle_from := Vector2.ZERO
 var whistled := 0                   # (tests)
 
 
-func build(terrain: Terrain, rect: Rect2) -> WeedField:
+var plot := Rect2()
+var remote_recovery := false
+var _rest := 0.0
+
+func build(terrain, rect: Rect2) -> WeedField:
+	plot = rect
 	name = "WeedField"
 	var rng := RandomNumberGenerator.new(); rng.seed = 420
 	var xfs: Array = []
@@ -77,7 +82,7 @@ func _physics_process(dt: float) -> void:
 	_sway(dt)
 
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	for p in _inside.keys():
 		if not is_instance_valid(p):
@@ -90,6 +95,14 @@ func _process(_dt: float) -> void:
 			if p.speech:
 				p.speech.say(["Whoa... the snow is, like... breathing.", "Heh. Heh heh.", "Why are my hooves so... far away?",
 					"I could really go for some honey right now.", "Everything's... fine. Totally fine."][randi() % 5])
+
+	if remote_recovery and _inside.is_empty() and whistle_t < 0.0 and needs_tending():
+		_rest += dt
+		if _rest > 38.0:
+			whistle_up(centre, false)
+			_rest = 0.0
+	else:
+		_rest = 0.0
 
 
 # ------------------------------------------------------------------ brushing through, trampling, whistling up
@@ -163,12 +176,12 @@ func needs_tending() -> bool:
 
 
 ## Alf's whistle: from where he stands, the flattened plants spring back up, nearest first.
-func whistle_up(from: Vector3) -> void:
+func whistle_up(from: Vector3, play_whistle := true) -> void:
 	whistle_from = Vector2(from.x, from.z)
 	whistle_t = 0.0
 	whistled += 1
 	var s = get_node_or_null("/root/Sfx")
-	if s:
+	if s and play_whistle:
 		var w := whistle_sound()
 		for k in 3:
 			get_tree().create_timer(k * 0.42, false).timeout.connect(func(): s.play_stream(w, from + Vector3.UP * 1.5, -4.0, [1.0, 1.26, 1.5][k]))
@@ -310,7 +323,7 @@ void fragment() {
 
 # ------------------------------------------------------------------ the fence, the sign, the haze
 
-func _fence(terrain: Terrain, rect: Rect2) -> void:
+func _fence(terrain, rect: Rect2) -> void:
 	var wood := StandardMaterial3D.new(); wood.albedo_color = Color(0.42, 0.28, 0.16); wood.roughness = 0.9
 	var corners := [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]
 	for i in 4:
@@ -344,7 +357,7 @@ func _fence(terrain: Terrain, rect: Rect2) -> void:
 	board.add_child(sign)
 
 
-func _haze(terrain: Terrain, rect: Rect2) -> void:
+func _haze(terrain, rect: Rect2) -> void:
 	var p := CPUParticles3D.new()
 	p.amount = 40
 	p.lifetime = 6.0
