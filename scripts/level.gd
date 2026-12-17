@@ -157,8 +157,9 @@ func build() -> MountainLevel:
 	add_child(high)
 	mine = JadeMine.new().build(self)                                   # the rockfall, and the way on: the jadeite mine
 	add_child(mine)
-	gloom = MountGloom.new().build(self)                                # and out the other side, Mount Gloom
+	gloom = MountGloom.new().build(self, BearWharf.SADDLE, BearWharf.LAND)                                # and out the other side, Mount Gloom
 	add_child(gloom)
+	add_child(BearWharf.new().build(high))
 	_rockfall()
 	Valley.cave_layers.call_deferred(mine)                              # (no sunshine down the mine)
 	_guru(Vector3(10.6, TERRACE_TOP, -32.0))                            # Stiffles, meditating, where she used to be

@@ -53,13 +53,13 @@ func build(center: Vector3, destination: Vector3, lava: ShaderMaterial) -> Vecto
 	station.name = "OreTransferTrestle"
 	add_child(station)
 	# An actual walking surface above the existing hot river; no changes to lava damage.
-	_deck(station, 0, 4.25, -8.0, 11.0)
-	_span(station, Vector3(0, 0.11, -11.0), Vector3(0, DECK_Y, -7.93), 4.25, false)
-	_span(station, Vector3(0, DECK_Y, 10.93), Vector3(0, 0.11, 14.0), 4.25, false)
+	_deck(station, 0, 4.25, -7.93, 11.0)
+	_span(station, Vector3(0, -0.08, -11.5), Vector3(0, DECK_Y + 0.16, -7.88), 4.25, false)
+	_span(station, Vector3(0, DECK_Y + 0.14, 10.93), Vector3(0, -0.08, 14.3), 4.25, false)
 	for x in [-2.02, 2.02]:
 		_guard(station, Vector3(x, DECK_Y, -7.90), Vector3(x, DECK_Y, 9.8))
 	# The entire approach is walkable; the freight operations only occupy the left apron.
-	_span(station, Vector3(0, 0.10, 20.9), Vector3(0, DECK_Y, 23.9), 4.8, false)
+	_span(station, Vector3(0, -0.08, 20.5), Vector3(0, DECK_Y + 0.17, 23.94), 4.8, false)
 	_deck(station, 0, 4.8, 23.8, 31.15)
 	_deck(station, -1.90, 13.1, 31.10, 43.5)
 	_guard(station, Vector3(-2.32, DECK_Y, 24.0), Vector3(-2.32, DECK_Y, 31.1))

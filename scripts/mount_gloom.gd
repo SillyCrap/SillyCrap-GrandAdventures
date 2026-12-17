@@ -21,7 +21,8 @@ var scorched := 0                    # (tests)
 var _ow := {}                        # pet -> when it last got burned
 
 
-func build(level) -> MountGloom:
+func build(level, arrival_saddle := HighMountain.PEAK + Vector3(0, 18.0, 6.0),
+		arrival_land := HighMountain.PEAK + Vector3(4.0, 0, 4.0)) -> MountGloom:
 	name = "MountGloom"
 	var pd: Array = HighMountain.PADS[PAD]
 	c = Vector3(pd[0], pd[2], pd[1]); r = pd[3]
@@ -55,11 +56,11 @@ func build(level) -> MountGloom:
 	sign.position = arrive + to_peak * 6.0 + Vector3(0, 3.2, 0); sign.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y; sign.pixel_size = 0.007
 	add_child(sign)
 	# The wharf extends over the east gorge. Start the same trip from the open side of the saddle.
-	var top := peak + Vector3(0, 18.0, 6.0)
+	var top: Vector3 = arrival_saddle
 	var wharf := MountGloomWharf.new()
 	var berth := wharf.build(c, top, lava_material())
 	add_child(wharf)
-	ferry = DolphinFerry.new().build(null, berth, top, c + to_peak * 26.0 + Vector3.UP * 0.84, peak + Vector3(4.0, 0, 4.0))
+	ferry = DolphinFerry.new().build(null, berth, top, c + to_peak * 26.0 + Vector3.UP * 0.84, arrival_land)
 	ferry.beat_name = "gloom_ride"; ferry.cutscene = 9.0
 	add_child(ferry)
 	return self
