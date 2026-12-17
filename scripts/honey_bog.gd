@@ -9,10 +9,53 @@ const POOLS := [Vector3(-172.0, -118.0, 9.0), Vector3(-184.0, -98.0, 7.0), Vecto
 	Vector3(-180.0, -70.0, 8.0), Vector3(-163.0, -56.0, 7.0)]          # (x, z, radius)
 const DEEP := 0.9                    # how far the pools sink below the valley floor
 const SURFACE := 0.35                # the honey's surface, below the floor
-const WALKS := [[Vector2(-172.0, -105.0), Vector2(-172.0, -129.0)], [Vector2(-154.0, -88.0), Vector2(-178.0, -88.0)],
-	[Vector2(-184.0, -88.0), Vector2(-184.0, -108.0)], [Vector2(-169.0, -70.0), Vector2(-191.0, -70.0)],
-	[Vector2(-163.0, -46.0), Vector2(-163.0, -66.0)]]
-const WALK_W := 1.7
+# Sloped decks follow the five basins, rather than five disconnected straight spans.
+const WALKS := [
+	[Vector2(-159, -50), Vector2(-164, -56.8)],
+	[Vector2(-154, -47), Vector2(-159, -50)],
+	[Vector2(-164, -56.8), Vector2(-169, -63)],
+	[Vector2(-169, -63), Vector2(-174, -66.5)],
+	[Vector2(-174, -66.5), Vector2(-180, -70)],
+	[Vector2(-180, -70), Vector2(-186, -73.8)],
+	[Vector2(-186, -73.8), Vector2(-190, -77)],
+	[Vector2(-166, -80), Vector2(-166, -88)],
+	[Vector2(-166, -88), Vector2(-167, -97.5)],
+	[Vector2(-188, -91), Vector2(-184, -98)],
+	[Vector2(-184, -98), Vector2(-180, -105)],
+	[Vector2(-171, -108), Vector2(-171, -114)],
+	[Vector2(-171, -114), Vector2(-172, -121)],
+	[Vector2(-172, -121), Vector2(-176, -127)],
+]
+const DECK_Y := {
+	Vector2(-154, -47): 0.34,
+	Vector2(-159, -50): 0.4,
+	Vector2(-164, -56.8): 0.6,
+	Vector2(-169, -63): 0.78,
+	Vector2(-174, -66.5): 0.73,
+	Vector2(-180, -70): 0.7,
+	Vector2(-186, -73.8): 0.82,
+	Vector2(-190, -77): 1.06,
+	Vector2(-166, -80): 0.74,
+	Vector2(-166, -88): 0.98,
+	Vector2(-167, -97.5): 1.12,
+	Vector2(-188, -91): 1.45,
+	Vector2(-184, -98): 1.61,
+	Vector2(-180, -105): 1.92,
+	Vector2(-171, -108): 1.45,
+	Vector2(-171, -114): 1.68,
+	Vector2(-172, -121): 1.8,
+	Vector2(-176, -127): 1.92,
+}
+const DRY_TRAILS := [
+	[Vector3(-139, 0, -34), Vector3(-147.7, 0.07, -35), Vector3(-152, 0.17, -41.5), Vector3(-154, 0.34, -47)],
+	[Vector3(-169, 0.78, -63), Vector3(-168, 0.85, -70), Vector3(-169, 0.9, -75), Vector3(-166, 0.74, -80)],
+	[Vector3(-190, 1.06, -77), Vector3(-191, 1.35, -87), Vector3(-188, 1.45, -91)],
+	[Vector3(-180, 1.92, -105), Vector3(-176, 1.75, -109), Vector3(-171, 1.45, -108)],
+	[Vector3(-167, 1.12, -97.5), Vector3(-164, 1.32, -102.5), Vector3(-171, 1.45, -108)],
+	[Vector3(-176, 1.92, -127), Vector3(-181, 2.18, -126.7), Vector3(-186, 2.3, -123)],
+	[Vector3(-164, 1.32, -102.5), Vector3(-155, 0.95, -108), Vector3(-146, 0.54, -116), Vector3(-134, 0.24, -121), Vector3(-123, 0.02, -125), Vector3(-120, 0, -130.5)],
+]
+const WALK_W := 2.12
 const HOUSES := [Vector3(-190.0, -84.0, 0.5), Vector3(-155.0, -121.0, -0.4), Vector3(-189.0, -54.0, 1.2), Vector3(-153.0, -70.0, -1.6)]
 const PAGODA := Vector2(-187.0, -119.0)
 
@@ -47,14 +90,72 @@ static var _shore_finish: ShaderMaterial
 
 
 
-## The land: each pool a bowl sunk into the valley floor.
+## Authored, asymmetric shoulders and low graded trails surround five unmodified honey bowls.
 static func shape(x: float, z: float, h: float) -> float:
 	var vy: float = Valley.Y
+	var q := Vector2(x, z)
+	# Hills stay inside this stretch of Jade Valley and ease back into the unedited land.
+	var mask := smoothstep(-201.0, -190.0, x) * (1.0 - smoothstep(-154.0, -149.0, x))
+	mask *= smoothstep(-139.0, -127.0, z) * (1.0 - smoothstep(-48.0, -40.0, z))
+	if mask > 0.0001:
+		var side := _shoulder(q, Vector2(-185.0, -121.5), Vector2(13.8, 12.0), 2.85)
+		side = maxf(side, _shoulder(q, Vector2(-194.0, -88.0), Vector2(8.4, 16.0), 2.24))
+		side = maxf(side, _shoulder(q, Vector2(-159.5, -106.0), Vector2(9.6, 13.2), 1.46))
+		side = maxf(side, _shoulder(q, Vector2(-173.0, -78.5), Vector2(12.5, 9.2), 1.33))
+		side = maxf(side, _shoulder(q, Vector2(-186.5, -57.0), Vector2(10.2, 11.0), 1.71))
+		h = maxf(h, vy + mask * side * _dry_edge(q))
+	var near := _nearest_dry(q)
+	if near.x < 5.45:
+		h = lerpf(h, vy + near.y, (1.0 - smoothstep(2.65, 5.45, near.x)) * _dry_edge(q))
 	for p in POOLS:
 		var d := Vector2(x, z).distance_to(Vector2(p.x, p.y))
 		if d < p.z:
 			h = minf(h, lerpf(vy - DEEP, vy, smoothstep(p.z * 0.5, p.z, d)))
 	return h
+
+
+static func _shoulder(p: Vector2, center: Vector2, radius: Vector2, height: float) -> float:
+	var q := (p - center) / radius
+	var edge := q.length()
+	var folds := 0.08 * sin(p.x * 0.43 + p.y * 0.31) + 0.061 * cos(p.y * 0.66)
+	var top := 1.0 - smoothstep(0.23, 1.05, edge + folds)
+	var bench := 1.0 - smoothstep(0.76, 1.33, edge + folds * 0.5)
+	return height * (0.69 * top + 0.31 * bench)
+
+
+static func _dry_edge(p: Vector2) -> float:
+	var edge := 1.0
+	for pool in POOLS:
+		var d := p.distance_to(Vector2(pool.x, pool.y)) / pool.z
+		edge = minf(edge, smoothstep(0.94, 1.30, d))
+	return edge
+
+
+static func _nearest_dry(p: Vector2) -> Vector2:
+	# Cheap corridor bounds: Valley.shape is also queried for the rest of the world.
+	if p.x < -199.0 or p.x > -114.0 or p.y < -136.0 or p.y > -29.0:
+		return Vector2(INF, 0.0)
+	var nearest := Vector2(INF, 0.0)
+	for path in DRY_TRAILS:
+		for i in path.size() - 1:
+			var a: Vector3 = path[i]
+			var b: Vector3 = path[i + 1]
+			var start := Vector2(a.x, a.z)
+			var end := Vector2(b.x, b.z)
+			var v := end - start
+			var t := clampf((p - start).dot(v) / v.length_squared(), 0.0, 1.0)
+			var d := p.distance_to(start + v * t)
+			if d < nearest.x:
+				nearest = Vector2(d, lerpf(a.y, b.y, t))
+	return nearest
+
+
+static func trail_near(p: Vector2, radius := 3.4) -> bool:
+	return _nearest_dry(p).x < radius
+
+
+static func _deck_y(p: Vector2) -> float:
+	return Valley.Y + float(DECK_Y[p])
 
 
 ## In the honey (wading): sticky.
@@ -79,19 +180,21 @@ func build(_level) -> HoneyBog:
 		BogAtmosphere.add_bank_mist(self, Vector2(pool.x, pool.y), pool.z, y - SURFACE, i)
 	for w in WALKS:
 		_boardwalk(w[0], w[1])
-	_pavilion(Vector3(-166.0, y, -88.0), 0.0)
-	_pavilion(Vector3(-180.0, y, -70.0), PI * 0.5)
+	_pavilion(Vector3(-166.0, _deck_y(Vector2(-166, -88)) - 0.16, -88.0), 0.0)
+	_pavilion(Vector3(-180.0, _deck_y(Vector2(-180, -70)) - 0.16, -70.0), PI * 0.5)
+	_deck_landings()
+	_wayfinding()
 	for i in HOUSES.size():
 		var h: Vector3 = HOUSES[i]
 		var house := Architecture.house(4.2, 3.6, 1, "grey")
-		house.position = Vector3(h.x, y - 0.1, h.y)
+		house.position = Vector3(h.x, shape(h.x, h.y, y) - 0.05, h.y)
 		house.rotation.y = h.z
 		add_child(house)
 		_remap_roofs(house, "grey", _bog_tiles(false))
 		if i == 0 or i == 3:
 			_lantern_loft(house, i == 0)
 	var pg := Architecture.pagoda(4.0, 5)
-	pg.position = Vector3(PAGODA.x, y, PAGODA.y)
+	pg.position = Vector3(PAGODA.x, shape(PAGODA.x, PAGODA.y, y), PAGODA.y)
 	add_child(pg)
 	_remap_roofs(pg, "grey", _bog_tiles(false))
 	_remap_roofs(pg, "green", _bog_tiles(true))
@@ -102,11 +205,15 @@ func build(_level) -> HoneyBog:
 	for i in 14:                                                       # bamboo round the edge, and a few cherry trees
 		var k := i / 14.0
 		var at := Vector3(-196.0 + (i % 2) * 1.5, y, -132.0 + k * 90.0)
-		Kit.place(self, "bamboo", at, i * 1.3, 3.2 + (i % 3) * 0.8)
+		if not trail_near(Vector2(at.x, at.z)):
+			at.y = shape(at.x, at.z, y)
+			Kit.place(self, "bamboo", at, i * 1.3, 3.2 + (i % 3) * 0.8)
 	for c in [Vector2(-158.0, -104.0), Vector2(-176.0, -48.0), Vector2(-152.0, -130.0)]:
-		Kit.place(self, "cherry_tree", Vector3(c.x, y, c.y), c.x, 5.0)
+		if not trail_near(c):
+			Kit.place(self, "cherry_tree", Vector3(c.x, shape(c.x, c.y, y), c.y), c.x, 5.0)
 	for s in [Vector2(-160.0, -96.0), Vector2(-176.0, -110.0), Vector2(-170.0, -62.0), Vector2(-186.0, -78.0)]:
-		_stone_lantern(Vector3(s.x, y, s.y))
+		if not trail_near(s):
+			_stone_lantern(Vector3(s.x, shape(s.x, s.y, y), s.y))
 	var sign := Label3D.new(); sign.text = "THE HONEY BOG"; sign.font_size = 48; sign.pixel_size = 0.008
 	sign.modulate = Color(1.0, 0.85, 0.4); sign.outline_size = 10
 	sign.position = Vector3(-150.5, y + 2.8, -60.0); sign.rotation.y = PI * 0.5
@@ -114,40 +221,110 @@ func build(_level) -> HoneyBog:
 	return self
 
 
-## A boardwalk on stilts from [a] to [b], with rope rails; it sits just above the floor so you step on.
+## Sloped box decks share their authored top elevations. Visual boards stay flush with the floor.
 func _boardwalk(a: Vector2, b: Vector2) -> void:
-	var span := a.distance_to(b)
-	var mid := (a + b) * 0.5
-	var yaw := atan2(-(b - a).y, (b - a).x)
+	var pa := Vector3(a.x, _deck_y(a), a.y)
+	var pb := Vector3(b.x, _deck_y(b), b.y)
+	var ab := pb - pa
+	var span := ab.length()
+	var right := ab / span
+	var across := right.cross(Vector3.UP).normalized()
+	var up := across.cross(right).normalized()
 	var body := StaticBody3D.new()
-	body.position = Vector3(mid.x, y, mid.y); body.rotation.y = yaw
-	var deck := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(span, 0.12, WALK_W); bm.material = Mats.wood()
-	deck.mesh = bm; deck.position.y = 0.086
+	body.name = "BogRamp"
+	body.position = (pa + pb) * 0.5 - up * 0.16
+	body.basis = Basis(right, up, across)
+	var deck := MeshInstance3D.new()
+	var wood := BoxMesh.new()
+	wood.size = Vector3(span, 0.12, WALK_W)
+	wood.material = Mats.wood()
+	deck.mesh = wood
+	deck.position.y = 0.086
 	body.add_child(deck)
 	_walk_details(body, span)
-	var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = Vector3(span, 0.3, WALK_W)
-	cs.shape = bs; cs.position.y = 0.01
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(span + 0.06, 0.30, WALK_W)
+	cs.shape = box
+	cs.position.y = 0.01
 	body.add_child(cs)
 	var dark := Mats.dark_wood()
-	var n := int(span / 2.2)
-	for i in n + 1:
-		var x := -span * 0.5 + span * i / float(maxi(n, 1))
-		for side in [-1.0, 1.0]:
-			var post := MeshInstance3D.new(); var pm := CylinderMesh.new(); pm.top_radius = 0.07; pm.bottom_radius = 0.09
-			pm.height = 1.9; pm.material = dark
-			post.mesh = pm; post.position = Vector3(x, -0.18, side * (WALK_W * 0.5 + 0.05))
-			body.add_child(post)
-	var rope := StandardMaterial3D.new(); rope.albedo_color = Color(0.55, 0.45, 0.3); rope.roughness = 0.9
-	for side in [-1.0, 1.0]:
-		var r := MeshInstance3D.new(); var rm := CylinderMesh.new(); rm.top_radius = 0.025; rm.bottom_radius = 0.025
-		rm.height = span; rm.material = rope
-		r.mesh = rm; r.rotation.z = PI * 0.5; r.position = Vector3(0, 0.72, side * (WALK_W * 0.5 + 0.05))
-		body.add_child(r)
+	var rope := StandardMaterial3D.new()
+	rope.albedo_color = Color(0.46, 0.32, 0.19)
+	rope.roughness = 0.91
+	var n := maxi(1, int(span / 2.1))
+	for side: float in [-1.0, 1.0]:
+		for i in n + 1:
+			var u := float(i) / n
+			var x := (u - 0.5) * span * 0.76
+			Architecture._box(body, Vector3(0.127, 0.93, 0.13), Vector3(x, 0.53, side * 1.02), dark)
+		var rail := MeshInstance3D.new()
+		var line := CylinderMesh.new()
+		line.top_radius = 0.032
+		line.bottom_radius = 0.032
+		line.height = span * 0.76
+		line.material = rope
+		rail.mesh = line
+		rail.rotation.z = PI * 0.5
+		rail.position = Vector3(0.0, 0.84, side * 1.02)
+		body.add_child(rail)
+	# Long piers support raised sections down to the basin land rather than hanging in the air.
+	for u in [0.26, 0.72]:
+		var here := pa.lerp(pb, u)
+		for side: float in [-1.0, 1.0]:
+			var post := here + across * side * 0.72
+			var ground := shape(post.x, post.z, y)
+			var drop := maxf(0.32, post.y - ground + 0.20)
+			Architecture._box(self, Vector3(0.21, drop, 0.23), post - Vector3.UP * (drop * 0.5), dark)
 	add_child(body)
 	walks.append(body)
-	for end in [a, b]:                                                   # a lantern at each end
-		var side := Vector3(0, 0, WALK_W * 0.5 + 0.3).rotated(Vector3.UP, yaw)
-		add_child(HangingLantern.new().build(Vector3(end.x, y + 1.9, end.y) + side, 0.35, false))
+
+
+func _deck_landings() -> void:
+	var joints := {}
+	for span in WALKS:
+		for p in span:
+			joints[p] = int(joints.get(p, 0)) + 1
+	for p in joints:
+		# The pavilion decks already provide a broad and level junction.
+		if p == Vector2(-166, -88) or p == Vector2(-180, -70):
+			continue
+		var end := int(joints[p]) == 1
+		var size := 2.70 if int(joints[p]) > 2 or end else 2.41
+		var at := Vector3(p.x, _deck_y(p), p.y)
+		var landing := StaticBody3D.new()
+		landing.name = "BogShoreLanding" if end else "BogDeckJoint"
+		landing.position = at - Vector3.UP * 0.16
+		var cs := CollisionShape3D.new()
+		var block := BoxShape3D.new()
+		block.size = Vector3(size, 0.30, size)
+		cs.shape = block
+		cs.position.y = 0.01
+		landing.add_child(cs)
+		Architecture._box(landing, Vector3(size, 0.13, size), Vector3(0, 0.09, 0), Mats.wood())
+		for d: float in [-1.0, 1.0]:
+			Architecture._box(landing, Vector3(0.25, 0.28, size + 0.06), Vector3(d * (size * 0.5 - 0.19), -0.10, 0), Mats.dark_wood())
+		add_child(landing)
+
+
+func _wayfinding() -> void:
+	for row in [[Vector2(-155.8, -44.5), "HONEY BOG / JADE VALLEY"],
+		[Vector2(-171.5, -62.3), "HONEY PAVILIONS"],
+		[Vector2(-165.6, -103.5), "PAGODA  ←    BEE CAVE TRAIL  →"],
+		[Vector2(-146.0, -118.4), "BEE CAVE TRAIL"]]:
+		var p: Vector2 = row[0]
+		var yy := shape(p.x, p.y, y)
+		var at := Vector3(p.x, yy, p.y)
+		Architecture._box(self, Vector3(0.13, 1.75, 0.13), at + Vector3.UP * 0.87, Mats.dark_wood())
+		var label := Label3D.new()
+		label.text = row[1]
+		label.font_size = 42
+		label.outline_size = 9
+		label.pixel_size = 0.0047
+		label.modulate = Color(0.96, 0.80, 0.43)
+		label.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		label.position = at + Vector3.UP * 1.60
+		add_child(label)
 
 
 ## A little pavilion on a platform in the middle of a pool (the boardwalk runs through it).
@@ -323,13 +500,26 @@ func _marsh_shore(pool: Vector3, key: int) -> void:
 	add_child(mi)
 
 
+static func _near_deck(p: Vector2, radius: float) -> bool:
+	for seg in WALKS:
+		var a: Vector2 = seg[0]
+		var b: Vector2 = seg[1]
+		var dir := b - a
+		if p.distance_to(a + dir * clampf((p - a).dot(dir) / dir.length_squared(), 0.0, 1.0)) < radius:
+			return true
+	return false
+
+
 func _bank_groves() -> void:
 	# A few clustered banks and rocky bamboo fingers interrupt the long flat shores.
 	for patch in [[Vector2(-181, -111), 2.8], [Vector2(-169, -100), 3.1], [Vector2(-175, -80), 2.2],
 			[Vector2(-190, -60), 2.65], [Vector2(-157, -62), 2.30], [Vector2(-175, -128), 2.05]]:
 		var p: Vector2 = patch[0]
-		Kit.place(self, "rocks_a", Vector3(p.x, y - 0.24, p.y), p.x * 0.17, patch[1])
-		Kit.place(self, "bamboo", Vector3(p.x - 0.54, y - 0.10, p.y + 0.36), p.y * 0.19, patch[1] + 0.38)
+		if trail_near(p) or _near_deck(p, 2.3):
+			continue
+		var yy := shape(p.x, p.y, y)
+		Kit.place(self, "rocks_a", Vector3(p.x, yy - 0.24, p.y), p.x * 0.17, patch[1])
+		Kit.place(self, "bamboo", Vector3(p.x - 0.54, yy - 0.10, p.y + 0.36), p.y * 0.19, patch[1] + 0.38)
 
 
 static func dress_cave_flanks(parent: Node3D, at: Vector3) -> void:
