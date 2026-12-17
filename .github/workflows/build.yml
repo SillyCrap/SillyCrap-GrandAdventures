@@ -6,21 +6,30 @@ on:
     tags: ["v*"]
   pull_request:
 
+# A new commit supersedes older validation of that same PR or branch.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+
 env:
   GODOT: "4.8-stable"
 
 jobs:
   game:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     permissions:
       contents: write                      # (a version tag attaches the builds to its release)
     steps:
       - uses: actions/checkout@v4
-      - name: Godot and its export templates
+      - name: Install Godot
         run: |
-          curl -sL -o godot.zip https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_linux.x86_64.zip
+          curl -fsSL --retry 2 -o godot.zip https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_linux.x86_64.zip
           unzip -q godot.zip && mv Godot_v${GODOT}_linux.x86_64 godot && rm godot.zip
-          curl -sL -o t.tpz https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_export_templates.tpz
+      - name: Install export templates for version tags
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          curl -fsSL --retry 2 -o t.tpz https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_export_templates.tpz
           V=${GODOT/-/.}
           mkdir -p ~/.local/share/godot/export_templates/$V
           unzip -q t.tpz "templates/linux_release.x86_64" "templates/windows_release_x86_64.exe" "templates/android_debug.apk" "templates/android_release.apk" "templates/version.txt" -d tt
@@ -38,6 +47,7 @@ jobs:
           sed -i "s/^config\/version=.*/config\/version=\"$V\"/" project.godot
           grep -n "config/version" project.godot
       - name: Export Windows and Linux / Steam Deck
+        if: startsWith(github.ref, 'refs/tags/v')
         run: |
           mkdir -p build/windows build/linux
           ./godot --headless --path . --export-release "Windows" build/windows/GrandAdventures.exe
@@ -45,10 +55,12 @@ jobs:
           ls -la build/*
           test -s build/windows/GrandAdventures.exe && test -s build/linux/GrandAdventures.x86_64
       - uses: actions/setup-java@v4
+        if: startsWith(github.ref, 'refs/tags/v')
         with:
           distribution: temurin
           java-version: "17"
       - name: Export Android (debug-signed, for testing)
+        if: startsWith(github.ref, 'refs/tags/v')
         run: |
           mkdir -p build/android ~/.config/godot
           keytool -genkeypair -keystore $RUNNER_TEMP/debug.keystore -storepass android -keypass android \
@@ -64,6 +76,7 @@ jobs:
           ls -la build/android
           test -s build/android/GrandAdventures.apk
       - name: The Linux build starts
+        if: startsWith(github.ref, 'refs/tags/v')
         run: |
           sudo apt-get install -y -qq xvfb >/dev/null
           (timeout 120 xvfb-run -a ./build/linux/GrandAdventures.x86_64 --rendering-driver opengl3 --quit-after 40 || true) > run.log 2>&1
