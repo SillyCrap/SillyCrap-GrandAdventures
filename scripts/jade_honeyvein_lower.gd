@@ -193,8 +193,10 @@ func _floor_collision() -> void:
 	body.name = "ContinuousDryCircuitAndSplitBedCollision"
 	add_child(body)
 	_support_box(body, "EastThroatBox", Vector2(-17.90,0.08), Vector2(-3.81,6.8))
-	_support_box(body, "RailAndBoardingLaneBox", Vector2(-54.65,-13.0), Vector2(4.0,16.30))
-	_support_box(body, "AssayBankBox", Vector2(-51.1,-16.6), Vector2(-16.30,-9.13))
+	_support_box(body, "RailAndBoardingLaneBox", Vector2(-54.65,-13.0), Vector2(3.13,16.30))
+	_support_box(body, "AssayBankBox", Vector2(-51.1,-16.6), Vector2(-16.30,-8.35))
+	_support_box(body, "EastCrossStationBox", Vector2(-18.19,-13.20), Vector2(-11.7,12.2))
+	_support_box(body, "WestCrossStationBox", Vector2(-54.20,-46.21), Vector2(-11.05,11.05))
 	const STEP := 0.5
 	const NX := 120
 	const NZ := 67
