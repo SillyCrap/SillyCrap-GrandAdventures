@@ -64,15 +64,58 @@ static func rock(parent: Node3D, at: Vector3, size: float, mat: Material, snow: 
 	return body
 
 
-## A drift: a long soft mound of snow.
+## A render-only drift with a high shoulder, a long tail, and an edge buried
+## just below the floor. Keep the existing footprint and reuse three meshes.
+static var _drifts: Array[Mesh] = []
+
+
 static func drift(parent: Node3D, at: Vector3, length: float, snow: Material, yaw := 0.0) -> void:
+	if _drifts.is_empty():
+		for k in 3:
+			_drifts.append(_make_drift(k))
+	var index := posmod(roundi(at.x * 17.0 + at.z * 7.0), _drifts.size())
 	var mi := MeshInstance3D.new()
-	var m := SphereMesh.new(); m.radius = 1.0; m.height = 2.0; m.material = snow
-	mi.mesh = m
-	mi.scale = Vector3(length * 0.5, 0.45, 1.1)
+	mi.mesh = _drifts[index]
+	mi.material_override = snow
+	mi.scale = Vector3(length * 0.5, 1.0, 1.1)
 	mi.position = at
 	mi.rotation.y = yaw
 	parent.add_child(mi)
+
+
+static func _make_drift(variant: int) -> Mesh:
+	const RINGS := 9
+	const SPOKES := 36
+	var phase := variant * 1.71
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_drift_vertex(st, Vector2.ZERO, 0.0, phase)
+	for ring in range(1, RINGS + 1):
+		var t := float(ring) / RINGS
+		for spoke in SPOKES:
+			var a := TAU * float(spoke) / SPOKES
+			var edge := 0.92 + 0.07 * sin(3.0 * a + phase) + 0.033 * cos(5.0 * a - phase)
+			_drift_vertex(st, Vector2(cos(a), sin(a)) * edge * t, t, phase)
+	for spoke in SPOKES:
+		st.add_index(0); st.add_index(1 + spoke); st.add_index(1 + (spoke + 1) % SPOKES)
+	for ring in range(1, RINGS):
+		var inner := 1 + (ring - 1) * SPOKES
+		var outer := inner + SPOKES
+		for spoke in SPOKES:
+			var next := (spoke + 1) % SPOKES
+			st.add_index(inner + spoke); st.add_index(outer + spoke); st.add_index(outer + next)
+			st.add_index(inner + spoke); st.add_index(outer + next); st.add_index(inner + next)
+	st.generate_normals()
+	return st.commit()
+
+
+static func _drift_vertex(st: SurfaceTool, p: Vector2, t: float, phase: float) -> void:
+	var shoulder := exp(-Vector2((p.x + 0.29) * 2.2, (p.y - 0.055 * sin(phase)) * 2.4).length_squared())
+	var tail := exp(-Vector2((p.x - 0.29) * 2.45, (p.y + 0.16) * 2.6).length_squared())
+	var taper := 1.0 - smoothstep(0.59, 1.0, t)
+	var height := -0.055 + taper * (0.13 + 0.32 * shoulder + 0.16 * tail)
+	st.set_uv(p * 0.5 + Vector2.ONE * 0.5)
+	st.add_vertex(Vector3(p.x, height, p.y))
 
 
 ## Icicles along an edge from [a] to [b] (hanging down).
