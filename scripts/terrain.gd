@@ -681,7 +681,8 @@ void fragment() {
 	float dimple = smoothstep(0.7, 0.95, vn(wpos.xz * 5.5)) * smoothstep(0.55, 0.75, vn(wpos.xz * 0.3 + 2.0));
 	s *= 1.0 - dimple * 0.08;
 	// round the honey bog: moss and grass, warm and green, a little snow left in the hollows
-	float moss = smoothstep(0.15, 0.6, green + (vn(wpos.xz * 0.4) - 0.5) * 0.35);
+	float moss = smoothstep(0.15, 0.6, green + (vn(wpos.xz * 0.4) - 0.5) * 0.35)
+		* (1.0-smoothstep(-20.0,-8.0,wpos.y)); // keep Bog greenery off high cliff tops
 	vec3 grass = mix(vec3(0.24, 0.36, 0.17), vec3(0.4, 0.48, 0.24), vn(wpos.xz * 1.1));
 	grass = mix(grass, vec3(0.62, 0.52, 0.2), smoothstep(0.7, 0.9, vn(wpos.xz * 0.25 + 4.0)) * 0.6);   // (honey-stained patches)
 	grass *= 0.85 + vn(wpos.xz * 4.0) * 0.25;

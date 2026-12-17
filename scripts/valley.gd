@@ -77,12 +77,13 @@ static func shape(x: float, z: float, h: float) -> float:
 ## Floor levels are not touched. The cave mouth, shaft and their rock pillow
 ## remain independent of the two deep folds around the headland.
 static func _sculpt_bog_rim(x: float, z: float, h: float) -> float:
-	if x > -126.0 or z > -65.0 or h < -30.5:
+	if x > -106.0 or z > -65.0 or h < -30.5:
 		return h
 	if z < -142.0 and z > -236.0:
-		var flank := 1.0-smoothstep(-154.0,-126.0,x)
+		var flank := 1.0-smoothstep(-147.0,-106.0,x)
 		flank *= smoothstep(-220.0,-208.0,x)*smoothstep(-236.0,-211.0,z)*(1.0-smoothstep(-148.0,-142.0,z))
-		var protected := (1.0-smoothstep(5.8,12.9,absf(x+181.0))) * smoothstep(-162.0,-153.5,z)
+		var shaft_fade := Vector2((x-BeeCavePassage.SHAFT.x)/7.8,(z-BeeCavePassage.SHAFT.y)/5.6).length()
+		var protected := 1.0-smoothstep(0.43,1.00,shaft_fade)
 		flank *= 1.0-protected
 		var foot := -143.5 + sin((x+185.0)*0.21)*2.8 + sin((x+185.0)*0.083)*3.7
 		var d := maxf(0.0,foot-z)
@@ -93,6 +94,12 @@ static func _sculpt_bog_rim(x: float, z: float, h: float) -> float:
 		var pockets := smoothstep(6.0,22.0,d)*(1.0-smoothstep(57.0,76.0,d))
 		terraces -= (side_gully*11.7+east_break*10.25)*pockets
 		terraces += sin(x*0.597+sin(z*0.22)*0.97)*2.4*smoothstep(13.0,31.0,d)
+		# Leave real overburden above the walking tunnel, not a tall narrow
+		# column of unchanged heightfield. Its short light shaft still stays fixed.
+		if z > -187.0 and absf(x+181.0) < 12.0:
+			var roof := BeeCavePassage.floor_at_z(z) + BeeCavePassage.ROOF_H
+			var overburden := 5.8*(1.0-smoothstep(2.9,12.0,absf(x+181.0)))
+			terraces = maxf(terraces, roof + overburden)
 		h = lerpf(h,minf(h,terraces),flank)
 	if x < -210.0 and z > -144.0:
 		# The west rim falls into a modest saddle toward the far north-west. The
