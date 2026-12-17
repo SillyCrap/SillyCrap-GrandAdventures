@@ -203,9 +203,8 @@ func _chamber() -> void:
 	for b in [[Vector3(-4.0, 0, -3.0), 3.4], [Vector3(6.0, 0, 4.0), 2.6], [Vector3(-9.0, 0, 8.0), 2.0]]:
 		var at: Vector3 = c + b[0]
 		_boulder(at, b[1])
-		var pool := MeshInstance3D.new(); var pm := CylinderMesh.new(); pm.top_radius = b[1] * 1.2; pm.bottom_radius = b[1] * 1.2; pm.height = 0.06
-		pool.mesh = pm; pool.material_override = goop; pool.position = at + Vector3(b[1] * 0.4, 0.04, b[1] * 0.5)
-		pool.set_instance_shader_parameter("len", 0.0)
+		var pool := Valley.honey_pool(float(b[1]) * 1.2, 0.37, 110 + int(float(b[1]) * 10.0))
+		pool.position = at + Vector3(b[1] * 0.4, 0.04, b[1] * 0.5)
 		add_child(pool)
 		for k in 4:                                                    # honey oozing out of the cracks, down its sides
 			var a := TAU * k / 4.0 + 0.4
