@@ -12,6 +12,8 @@ env:
 jobs:
   game:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write                      # (a version tag attaches the builds to its release)
     steps:
       - uses: actions/checkout@v4
       - name: Godot and its export templates
@@ -67,47 +69,13 @@ jobs:
           (timeout 120 xvfb-run -a ./build/linux/GrandAdventures.x86_64 --rendering-driver opengl3 --quit-after 40 || true) > run.log 2>&1
           tail -5 run.log
           ! grep -q "SCRIPT ERROR" run.log
-      - uses: actions/upload-artifact@v4
-        if: startsWith(github.ref, 'refs/tags/v')     # (only for a release: plain pushes store nothing)
-        with:
-          name: GrandAdventures-Windows
-          path: build/windows/GrandAdventures.exe
-          retention-days: 1               # (just long enough for the release job to pick them up)
-      - uses: actions/upload-artifact@v4
-        if: startsWith(github.ref, 'refs/tags/v')     # (only for a release: plain pushes store nothing)
-        with:
-          name: GrandAdventures-Linux-SteamDeck
-          path: build/linux/GrandAdventures.x86_64
-          retention-days: 1               # (just long enough for the release job to pick them up)
-      - uses: actions/upload-artifact@v4
-        if: startsWith(github.ref, 'refs/tags/v')     # (only for a release: plain pushes store nothing)
-        with:
-          name: GrandAdventures-Android
-          path: build/android/GrandAdventures.apk
-          retention-days: 1               # (just long enough for the release job to pick them up)
-
-  # A version tag (v0.2.0, ...) publishes the builds as a release of this (private) repo, for the SillyPad
-  # Bridge's update hub to fetch with your token and hand to your own devices. Nothing here is public.
-  release:
-    needs: game
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: dl
-      - name: The release's files
+      # A version tag (v0.2.0, ...): the builds go straight onto that (private) repo's release, for the SillyPad Bridge's
+      # update hub to fetch with your token. Nothing public; nothing kept in Actions storage.
+      - name: Attach to the release (straight on, nothing kept in Actions storage)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p out
-          cp dl/GrandAdventures-Windows/GrandAdventures.exe out/
-          cp dl/GrandAdventures-Linux-SteamDeck/GrandAdventures.x86_64 out/
-          cp dl/GrandAdventures-Android/GrandAdventures.apk out/
-          ls -la out
-      - uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            out/GrandAdventures.exe
-            out/GrandAdventures.x86_64
-            out/GrandAdventures.apk
+          gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes "" 2>/dev/null || true
+          gh release upload "$GITHUB_REF_NAME" build/windows/GrandAdventures.exe build/linux/GrandAdventures.x86_64 build/android/GrandAdventures.apk --clobber -R "$GITHUB_REPOSITORY"
