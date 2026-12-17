@@ -896,6 +896,84 @@ static func _leaf_fan(sedge: bool) -> ArrayMesh:
 	return mesh
 
 
+# Reusable geometry for the hanging branchlets. Leaf blades are folded in 3D
+# rather than cut out of a rounded clump, with a tiny vein normal in the shader.
+const WILLOW_LEAF_SHADER := """
+shader_type spatial;
+render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+varying float hanging;
+void vertex() {
+	float phase = dot(MODEL_MATRIX[3].xz, vec2(0.14,0.17));
+	hanging = clamp(-VERTEX.y / 1.20,0.0,1.0);
+	float flex = hanging * hanging;
+	float drift = sin(TIME*0.71 + phase) * 0.69 + sin(TIME*0.36 + phase*1.9) * 0.31;
+	VERTEX.x += drift * flex * 0.17;
+	VERTEX.z += cos(TIME*0.56 + phase*1.16) * flex * 0.082;
+	VERTEX.y += sin(TIME*1.01 + phase + hanging*1.7) * flex * 0.022;
+}
+void fragment() {
+	float midrib = 1.0-smoothstep(0.028,0.086,abs(UV.x-0.5));
+	float veins = pow(max(0.0,cos(UV.y*40.0-abs(UV.x-0.5)*12.0)), 8.0);
+	float blade = 0.5+0.5*cos(UV.y*21.0 + UV.x*11.0);
+	NORMAL_MAP = vec3(0.5 + sign(UV.x-0.5)*midrib*0.09,0.5+veins*0.043,1.0);
+	NORMAL_MAP_DEPTH = 0.42;
+	ALBEDO = COLOR.rgb * (0.81 + 0.20*blade + 0.09*midrib + 0.048*veins);
+	ROUGHNESS = 0.68 + 0.17*blade;
+	SPECULAR = 0.24;
+	BACKLIGHT = COLOR.rgb * vec3(0.25,0.22,0.10);
+}
+"""
+
+static var _willow_spray: ArrayMesh
+
+
+static func _willow_branchlets() -> ArrayMesh:
+	if _willow_spray != null:
+		return _willow_spray
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 65791
+	for stem in 4:
+		var az := stem * 2.36
+		var radial := Vector3(cos(az), 0.0, sin(az))
+		var len := rng.randf_range(0.94, 1.34)
+		for leaf in 13:
+			var t := (leaf + 0.4) / 13.0
+			var tip_at := radial * (0.08 + 0.22 * t) + Vector3.DOWN * t * len
+			var a := az + leaf * 2.17
+			var length := rng.randf_range(0.19,0.32) * lerpf(1.0,0.67,t)
+			var direction := Vector3(cos(a), -rng.randf_range(0.45,0.95), sin(a)).normalized()
+			var leaf_side := Vector3.UP.cross(direction).normalized()
+			var fold := direction.cross(leaf_side).normalized() * length * 0.060
+			var tint := Color(0.20,0.33,0.090).lerp(Color(0.53,0.62,0.24),rng.randf_range(0.12,0.95))
+			var heel := tip_at
+			var left := heel + direction*length*0.40 - leaf_side*length*0.20
+			var right := heel + direction*length*0.41 + leaf_side*length*0.19
+			var ridge := heel + direction*length*0.44 + fold
+			var point := heel + direction*length
+			var verts := [heel,left,ridge, heel,ridge,right, ridge,left,point, ridge,point,right]
+			var uv := [Vector2(0.5,0),Vector2(0,0.41),Vector2(0.5,0.44),
+				Vector2(0.5,0),Vector2(0.5,0.44),Vector2(1,0.41),
+				Vector2(0.5,0.44),Vector2(0,0.41),Vector2(0.5,1),
+				Vector2(0.5,0.44),Vector2(0.5,1),Vector2(1,0.41)]
+			# Hard leaf folds catch light at a different angle from the neighboring blade.
+			for k in verts.size():
+				st.set_smooth_group(-1)
+				st.set_uv(uv[k])
+				st.set_color(tint.lerp(Color(0.60,0.66,0.28),uv[k].y*0.30))
+				st.add_vertex(verts[k])
+	st.generate_normals()
+	st.generate_tangents()
+	_willow_spray = st.commit()
+	var shader := Shader.new()
+	shader.code = WILLOW_LEAF_SHADER
+	var finish := ShaderMaterial.new()
+	finish.shader = shader
+	_willow_spray.surface_set_material(0, finish)
+	return _willow_spray
+
+
 func _willow(p: Vector2, tall: float, seed_value: int, terrain) -> void:
 	var rand := RandomNumberGenerator.new()
 	rand.seed = seed_value
@@ -920,7 +998,8 @@ func _willow(p: Vector2, tall: float, seed_value: int, terrain) -> void:
 	shapes.transform_format = MultiMesh.TRANSFORM_3D
 	shapes.use_colors = true
 	shapes.mesh = clump
-	shapes.instance_count = 72
+	shapes.instance_count = 12
+	var sprays: Array = []
 	for i in 6:
 		var a := TAU * i / 6.0 + rand.randf_range(-0.25, 0.25)
 		var dy := rand.randf_range(-0.12, 0.13)
@@ -937,18 +1016,24 @@ func _willow(p: Vector2, tall: float, seed_value: int, terrain) -> void:
 		branch.position = start.lerp(end, 0.5)
 		branch.basis = Basis(Quaternion(Vector3.UP, (end - start).normalized()))
 		root.add_child(branch)
-		for j in 12:
-			var fringe := j > 1
-			var p2 := end + Vector3(rand.randf_range(-0.87, 0.87),
-				-tall * rand.randf_range(0.13, 0.44) if fringe else rand.randf_range(-0.24, 0.26), rand.randf_range(-0.74, 0.74))
-			var sz := Vector3(rand.randf_range(0.22, 0.52), rand.randf_range(1.72, 3.10), rand.randf_range(0.32, 0.62)) if fringe \
-				else Vector3(rand.randf_range(1.37, 2.04), rand.randf_range(0.84, 1.51), rand.randf_range(0.97, 1.69))
-			var heading := Basis(Vector3.UP, a).rotated(Vector3.FORWARD, rand.randf_range(-0.20, 0.22))
-			shapes.set_instance_transform(i * 12 + j, Transform3D(heading * Basis.from_scale(sz), p2))
-			shapes.set_instance_color(i * 12 + j, Color(0.54, 0.65, 0.35).lerp(Color(1.0, 0.97, 0.62), rand.randf()))
+		for j in 2:
+			var rootward := end.lerp(start, float(j) * 0.28)
+			var pad := Vector3(rand.randf_range(1.00,1.46),rand.randf_range(0.68,1.04),rand.randf_range(0.85,1.28))
+			var heading := Basis(Vector3.UP, a).rotated(Vector3.FORWARD, rand.randf_range(-0.20,0.22))
+			shapes.set_instance_transform(i * 2 + j, Transform3D(heading * Basis.from_scale(pad), rootward))
+			shapes.set_instance_color(i * 2 + j, Color(0.53,0.61,0.32).lerp(Color(0.84,0.91,0.59),rand.randf()))
+		for j in 9:
+			var sideways := Vector3(-sin(a),0.0,cos(a)) * rand.randf_range(-1.04,1.04)
+			var crown_at := start.lerp(end,rand.randf_range(0.42,1.20)) + sideways
+			crown_at.y += rand.randf_range(-0.34,0.24)
+			var reach := rand.randf_range(0.70,1.09)
+			var droop := rand.randf_range(1.10,1.98) * minf(tall / 5.2,1.16)
+			var heading := Basis(Vector3.UP,a+rand.randf_range(-PI,PI))
+			sprays.append(Transform3D(heading * Basis.from_scale(Vector3(reach,droop,reach)),origin+crown_at))
 	var canopy := MultiMeshInstance3D.new()
 	canopy.multimesh = shapes
 	root.add_child(canopy)
+	_multi(_willow_branchlets(), sprays, "WillowHangingLeafSprays")
 
 
 static func _bog_tiles(gold: bool) -> Material:
