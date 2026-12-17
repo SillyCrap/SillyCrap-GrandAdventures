@@ -102,6 +102,7 @@ var power_until := 0.0
 var power_t := 0.0
 var power_scale := 1.0
 var last_action_t := -10.0      # (in power_t time) when action was last pressed
+var last_interact_t := -10.0    # (in power_t time) when interact (talk / buy / pay) was last pressed
 
 var model_root: Node3D
 var model: Node3D
@@ -157,7 +158,7 @@ func setup(kind, player_prefix: String) -> void:
 	sfx.bus = "Master"
 	add_child(sfx)
 	collision_mask |= 8                                         # (stall counters: see Folk.STALL_LAYER)
-	floor_snap_length = 0.25
+	floor_snap_length = 0.6                                       # (keeps them on the ground running downhill)
 	floor_max_angle = deg_to_rad(50)
 
 
@@ -333,9 +334,10 @@ func _fx(name_: String, db := 0.0, pitch := 1.0, bass := 0.0) -> void:
 func _read_input() -> Dictionary:
 	if not forced.is_empty():
 		var f := forced.duplicate()
-		forced.erase("jump"); forced.erase("action")      # presses are one-shot; move and hold stay
+		forced.erase("jump"); forced.erase("action"); forced.erase("interact")      # presses are one-shot; move and hold stay
 		return {"move": f.get("move", Vector3.ZERO), "jump": f.get("jump", false), "hold": f.get("hold", f.get("jump", false)),
-			"action": f.get("action", false), "action_held": f.get("action_held", f.get("action", false))}
+			"action": f.get("action", false), "action_held": f.get("action_held", f.get("action", false)),
+			"interact": f.get("interact", false)}
 	if not controlled:
 		return _follow()
 	var v := Input.get_vector(prefix + "left", prefix + "right", prefix + "up", prefix + "down")
@@ -347,6 +349,7 @@ func _read_input() -> Dictionary:
 		"hold": Input.is_action_pressed(prefix + "jump"),
 		"action": Input.is_action_just_pressed(prefix + "action"),
 		"action_held": Input.is_action_pressed(prefix + "action"),
+		"interact": Input.is_action_just_pressed(prefix + "interact"),
 	}
 
 
@@ -925,11 +928,11 @@ func _animate(dt: float) -> void:
 		want = "leap"
 	elif butt > 0.0:
 		want = "headbutt"; spd = 2.0
-	elif not is_on_floor() and in_air_t > 0.08:
-		want = "air"
+	elif not is_on_floor() and (in_air_t > 0.25 or (in_air_t > 0.06 and velocity.y > 1.0)):
+		want = "air"                                          # (a jump; or really off the ground, not a bump at a run)
 	elif land_t > 0.0:
 		want = "crouch"
-	elif Vector2(velocity.x, velocity.z).length() > speed * 0.7:
+	elif Vector2(velocity.x, velocity.z).length() > speed * (0.55 if cur_anim == "run" else 0.72):   # (no flicker at the edge)
 		want = "run"; spd = clampf(Vector2(velocity.x, velocity.z).length() / (speed * 0.55), 0.8, 2.2)
 	elif Vector2(velocity.x, velocity.z).length() > 0.4:
 		want = "walk"; spd = clampf(Vector2(velocity.x, velocity.z).length() / 1.6, 0.8, 2.5)

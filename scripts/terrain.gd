@@ -80,7 +80,7 @@ func height_at(x: float, z: float) -> float:
 	var h := _raw_height(x, z)
 	if _nearest(x, z)[0] <= 0.0:
 		return h                                                              # (never under a floor)
-	return Valley.shape(x, z, _gorges(x, z, River.carve(x, z, h)))
+	return HighMountain.shape(x, z, Valley.shape(x, z, _gorges(x, z, River.carve(x, z, h))))   # (the trail up the mountain, too)
 
 
 ## Gorges: deep cuts between peaks (the rope bridges cross them). [from, to, half-width, floor height]
@@ -220,7 +220,8 @@ func _plant() -> void:
 		var z := rng.randf_range(Z0 + 5, Z1 - 5)
 		var nf := _nearest(x, z)
 		if PATCH.grow(1.5).has_point(Vector2(x, z)) or MedusaShrine.AREA.has_point(Vector2(x, z)) \
-				or River.nearest(x, z)[0] < River.WIDTH * 2.4 or _gorges(x, z, 999.0) < 900.0 or Valley.clear(x, z):
+				or River.nearest(x, z)[0] < River.WIDTH * 2.4 or _gorges(x, z, 999.0) < 900.0 or Valley.clear(x, z) \
+				or (z < -186.0 and HighMountain.clear(x, z)):
 			continue                                                           # (not in the patch, the river, the gorges...)
 		var y := ground_y(x, z)
 		var up := _slope_up(x, z)

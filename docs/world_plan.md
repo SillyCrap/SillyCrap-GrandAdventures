@@ -39,6 +39,27 @@ flat open world: always climbing, dropping, and crossing.
   warm sunshine and blue sky, and Jade Valley is mild. The summit stays wild. Anything Medusa sells blows
   full strength anywhere. Still to come with the sunny-side models: greener ground, blossom and bamboo.
 
+## The grand climb (25-30 minutes to the Bear's Peak)
+
+The old summit is now **Summit Camp**, the base camp. The real mountain (scripts/high_mountain.gd) climbs on behind
+it: about 1.5 km of carved trail in long switchbacks, from 13 m up to 192 m, to the Bear's Peak above the clouds.
+The bear's-head crag stands right behind the peak, visible from town all game.
+
+| Stop | Where | Status |
+|---|---|---|
+| Summit Camp | the old summit | trail out the back is open; camp dressing to do |
+| Lantern Pass | a village on a flat pass (pad) | pad only: houses, inn, market, folk to do |
+| The Spires | three rock spires, two rope bridges | bridges and gorges done; lookout to do |
+| Frostbite Monastery | a cliff monastery in blizzard country | pad only: temple, monks, bell to do |
+| The Bear's Peak | the top | flag and bear moved up; ring, cave, treasure to move; bear-head crag to sculpt |
+
+Still to do for the time target: a town or distraction at each stop (shops, side quests, secrets), the ferry as a
+mid-way shortcut (Cloud Dock -> Lantern Pass), shortcuts down unlocked once you've climbed, narrator beats for
+each stop, and the bear-head crag built properly (the backdrop is still a cone and two balls).
+
+**Jade Valley** (the city at the foot of the west pass) is built but modest: to grow into the giant, bustling
+city of the concept art (more pagodas, canals, crowds).
+
 ## Places and set pieces
 
 - **Medusa's hut & shrine:** done. Hidden up in the hills above the east side of town. It still needs a
@@ -108,6 +129,15 @@ Single models are best (or kit sheets laid out with gaps between pieces, like th
 20. A campsite: a tent, a bedroll, a cooking pot.
 
 ## Checklist (outside the world)
+
+- **Camera: closer, without the goat in the way** (to play with). It feels far away. Ideas to try, as options to
+  compare in the pause menu:
+  - a narrower lens (62 deg -> ~48-50 deg): everything looks closer without moving the camera at all;
+  - frame the goat low and off to one side (rule of thirds) and aim past it, at a point a few metres ahead of
+    where it's going, so the view opens up in front instead of being filled with goat;
+  - pull in closer when standing still or in towns, ease back out at a run or on big open stretches;
+  - fade the goat a little when the camera's right up behind it (or a wall's between).
+  Today: Shoulder 1.6 m (offset), Low 4.3 m (default), Normal 5 m, High 6.2 m; 62 deg lens.
 
 - [ ] **In-game update button** (on hold, waiting on the choice of where builds live): when a newer build
   exists, show an Update button. On desktop it downloads the build and swaps it in; on Android it downloads

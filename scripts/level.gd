@@ -32,6 +32,7 @@ var river: River
 var terraces: Terraces
 var ridge: Ridge
 var valley: Valley
+var high: HighMountain
 var floors: Array = []              # every ground() laid: [x0, z0, x1, z1, top] (the terrain fits round them)
 ## The fallen log's gap: Larry scooting (0.62 m) fits under, nobody standing does.
 const LOG_GAP := 0.8
@@ -101,8 +102,9 @@ func build() -> MountainLevel:
 	ground(Vector3(-12, 11.5, -166), Vector3(12, 11.5, -158))
 	ground(Vector3(-12, SUMMIT.y, -190), Vector3(12, SUMMIT.y, -166))
 	side_walls(-16.0, 16.0, -190.0, -150.0, 12.0)
-	wall(Vector3(-16, -20, -194), Vector3(16, WALL_TOP, -190))
-	summit = Summit.new().build(SUMMIT)
+	wall(Vector3(-16, -20, -194), Vector3(-3, WALL_TOP, -190))          # (a gap in the back: the trail on up the mountain)
+	wall(Vector3(5, -20, -194), Vector3(16, WALL_TOP, -190))
+	summit = Summit.new().build(HighMountain.PEAK)                      # the top: the Bear's Peak, way up the mountain
 	add_child(summit)
 
 	for at in [Vector3(4, 0, 2), Vector3(6, TERRACE_TOP, -36), Vector3(8, SHELF_TOP, -60),
@@ -139,6 +141,8 @@ func build() -> MountainLevel:
 	add_child(ridge)
 	valley = Valley.new().build(self)
 	add_child(valley)
+	high = HighMountain.new().build(self)                                # the real mountain, on up from Summit Camp
+	add_child(high)
 	_guru(Vector3(10.6, TERRACE_TOP, -32.0))                            # Stiffles, meditating, where she used to be
 	for b in [[Vector3(-170, -60, -250), Vector3(-155, 300, 120)], [Vector3(155, -60, -250), Vector3(170, 300, 120)],
 			[Vector3(-170, -60, -250), Vector3(170, 300, -235)], [Vector3(-170, -60, 105), Vector3(170, 300, 120)]]:
@@ -438,9 +442,10 @@ func _top_at(z: float) -> float:
 
 func _far_mountains() -> void:
 	add_child(Mountains.new().build(Vector3(0, 0, -90.0), -22.0))   # real ranges all round (scripts/mountains.gd)
-	# The bear: a great dark peak with two round ears, watching from beyond the summit.
+	# The bear: a great dark crag with two round ears, rising right behind the Bear's Peak: you can see where
+	# you're headed from all the way down in town.
 	var bear := StandardMaterial3D.new(); bear.albedo_color = Color(0.32, 0.33, 0.4); bear.roughness = 1.0
-	var at := Vector3(20.0, -22.0, -330.0)
+	var at := Vector3(0.0, 60.0, -1010.0)
 	_peak(at, 170.0, 95.0, bear)
 	for side in [-1.0, 1.0]:
 		var ear := MeshInstance3D.new(); var em := SphereMesh.new(); em.radius = 18.0; em.height = 34.0; em.material = bear

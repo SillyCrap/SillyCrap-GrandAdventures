@@ -1,0 +1,220 @@
+extends Node3D
+class_name HighMountain
+## The real mountain, behind and above the old summit (now Summit Camp): the long climb to the Bear's Peak.
+## Its own heightfield (coarser than the town's land; it's big), joined to the town's terrain at the seam, with
+## a trail carved up it in long switchbacks, flat pads where the places along the way stand, and deep gorges
+## between three rock spires that only rope bridges cross.
+##   Summit Camp (the old top) -> up the switchbacks -> Lantern Pass (a village) -> up again -> the Spires
+##   (two rope bridges, a lookout on the middle one) -> Frostbite Monastery -> the last climb -> the Bear's Peak
+##   (the boxing ring, the bear's cave, the treasure), up above the clouds.
+## The trail is shared with the town's terrain (trail_shape) so the way up from the camp runs straight on.
+
+const X0 := -260.0
+const X1 := 260.0
+const Z0 := -1000.0
+const Z1 := -240.0                   # (where the town's terrain ends: the seam)
+const STEP := 4.0
+const TRAIL_W := 3.4                 # half the trail's width
+## the trail: (x, z, height) - from the camp's north edge up to the peak
+const TRAIL := [Vector3(0, -191, 13), Vector3(14, -232, 18), Vector3(70, -262, 27), Vector3(130, -290, 35),
+	Vector3(150, -335, 43), Vector3(95, -372, 52), Vector3(20, -392, 60), Vector3(-55, -405, 67),
+	Vector3(-90, -418, 69), Vector3(-140, -452, 76), Vector3(-158, -508, 86), Vector3(-120, -552, 95),
+	Vector3(-50, -570, 102), Vector3(-8, -576, 104),
+	Vector3(118, -612, 106), Vector3(150, -650, 114), Vector3(132, -705, 125), Vector3(70, -735, 135),
+	Vector3(-10, -748, 143), Vector3(-62, -758, 147),
+	Vector3(-110, -770, 152), Vector3(-160, -805, 160), Vector3(-140, -855, 171), Vector3(-75, -880, 181),
+	Vector3(-20, -896, 189), Vector3(0, -908, 192)]
+## places along the way: name -> [x, z, height, radius] (flat ground for them)
+const PADS := {
+	"lantern_pass": [-82.0, -418.0, 69.0, 24.0],
+	"spire_a": [-8.0, -576.0, 104.0, 9.0],
+	"spire_b": [55.0, -594.0, 105.0, 8.0],
+	"spire_c": [118.0, -612.0, 106.0, 9.0],
+	"monastery": [-75.0, -762.0, 148.0, 22.0],
+	"bear_peak": [0.0, -925.0, 192.0, 26.0],
+}
+## the gorges between the spires (the trail jumps them by rope bridge): [from pad, to pad]
+const GORGES := [["spire_a", "spire_b"], ["spire_b", "spire_c"]]
+const PEAK := Vector3(0.0, 192.0, -925.0)   # the Bear's Peak: the top of everything
+
+var heights := PackedFloat32Array()
+var w := 0
+var d := 0
+var terrain                         # the town's Terrain (for the seam)
+var bridges: Array = []
+var plants := 0
+static var _noise: FastNoiseLite
+
+
+func build(level) -> HighMountain:
+	name = "HighMountain"
+	terrain = level.terrain
+	w = int((X1 - X0) / STEP) + 1
+	d = int((Z1 - Z0) / STEP) + 1
+	heights.resize(w * d)
+	for j in d:
+		for i in w:
+			heights[j * w + i] = height_at(X0 + i * STEP, Z0 + j * STEP)
+	var mi := MeshInstance3D.new(); mi.name = "Land"
+	mi.mesh = _mesh()
+	mi.material_override = Terrain.material()
+	add_child(mi)
+	var body := StaticBody3D.new(); body.name = "Ground"
+	var cs := CollisionShape3D.new(); var hm := HeightMapShape3D.new()
+	hm.map_width = w; hm.map_depth = d; hm.map_data = heights
+	cs.shape = hm; cs.scale = Vector3(STEP, 1, STEP)
+	body.position = Vector3((X0 + X1) * 0.5, 0, (Z0 + Z1) * 0.5)
+	body.add_child(cs)
+	add_child(body)
+	for g in GORGES:                                                          # rope bridges over the gorges
+		var a: Array = PADS[g[0]]; var b: Array = PADS[g[1]]
+		var pa := Vector3(a[0], a[2], a[1]); var pb := Vector3(b[0], b[2], b[1])
+		var dir := (pb - pa); dir.y = 0; dir = dir.normalized()
+		var rb := RopeBridge.new().build(pa + dir * (a[3] - 1.5) + Vector3(0, 0.05, 0), pb - dir * (b[3] - 1.5) + Vector3(0, 0.05, 0), 1.2)
+		add_child(rb)
+		bridges.append(rb)
+	_plant()
+	return self
+
+
+# ------------------------------------------------------------------ the shape
+
+static func noise() -> FastNoiseLite:
+	if _noise == null:
+		_noise = FastNoiseLite.new(); _noise.seed = 71; _noise.frequency = 0.012; _noise.fractal_octaves = 4
+	return _noise
+
+
+## The land's height at [x, z]: a massif rising north to the peak, falling away at the sides, joined to the
+## town's terrain at the seam; then the trail, the pads and the gorges cut into it.
+func height_at(x: float, z: float) -> float:
+	var t := clampf((-z - 240.0) / 690.0, 0.0, 1.0)
+	var h := 18.0 + t * 175.0 + noise().get_noise_2d(x, z) * 34.0 + absf(noise().get_noise_2d(x * 0.4 + 300.0, z * 0.4)) * 30.0
+	h -= smoothstep(170.0, 255.0, absf(x)) * 150.0                            # the mountain falls away at its sides
+	h -= smoothstep(-940.0, -995.0, z) * 160.0                               # and beyond the peak
+	if z > -300.0 and terrain:                                                # the seam: into the town's terrain
+		var k := smoothstep(-300.0, -244.0, z)
+		h = lerpf(h, terrain.ground_y(x, -240.0), k)
+	return shape(x, z, h)
+
+
+## The trail, the pads and the gorges, cut into any land at [x, z] of height [h] (the town's terrain uses this
+## too, so the way up out of Summit Camp runs straight on).
+static func shape(x: float, z: float, h: float) -> float:
+	if z > -186.0:
+		return h
+	var p := Vector2(x, z)
+	for key in PADS:                                                          # flat ground for the places
+		var pd: Array = PADS[key]
+		var dd := p.distance_to(Vector2(pd[0], pd[1]))
+		if dd < pd[3] * 1.7:
+			var k := 1.0 - smoothstep(pd[3], pd[3] * 1.7, dd)
+			if dd < pd[3]:
+				return pd[2]
+			h = lerpf(h, pd[2], k)
+	for g in GORGES:                                                          # the gorges: deep, between the spires
+		var a: Array = PADS[g[0]]; var b: Array = PADS[g[1]]
+		var pa := Vector2(a[0], a[1]); var pb := Vector2(b[0], b[1])
+		var tt := clampf((p - pa).dot(pb - pa) / (pb - pa).length_squared(), 0.0, 1.0)
+		var dg := p.distance_to(pa.lerp(pb, tt))
+		var inside: bool = p.distance_to(pa) > a[3] + 1.0 and p.distance_to(pb) > b[3] + 1.0
+		if inside and dg < 16.0:
+			h = minf(h, lerpf(a[2], b[2], tt) - 48.0 * (1.0 - smoothstep(6.0, 16.0, dg)))
+	var best := INF; var ty := 0.0
+	for i in TRAIL.size() - 1:
+		if _bridged(i):
+			continue
+		var a2 := Vector2(TRAIL[i].x, TRAIL[i].y); var b2 := Vector2(TRAIL[i + 1].x, TRAIL[i + 1].y)
+		var t2 := clampf((p - a2).dot(b2 - a2) / (b2 - a2).length_squared(), 0.0, 1.0)
+		var dd2 := p.distance_to(a2.lerp(b2, t2))
+		if dd2 < best:
+			best = dd2; ty = lerpf(TRAIL[i].z, TRAIL[i + 1].z, t2)
+	if best < TRAIL_W * 3.2:
+		h = lerpf(h, ty, 1.0 - smoothstep(TRAIL_W, TRAIL_W * 3.2, best))
+	return h
+
+
+## The stretch of trail from point [i] that the rope bridges carry (not carved: it's over the gorges).
+static func _bridged(i: int) -> bool:
+	return TRAIL[i].y == -576 and TRAIL[i + 1].y == -612
+
+
+## Is [x, z] on the trail or a pad (no trees)?
+static func clear(x: float, z: float) -> bool:
+	var p := Vector2(x, z)
+	for key in PADS:
+		var pd: Array = PADS[key]
+		if p.distance_to(Vector2(pd[0], pd[1])) < pd[3] + 2.0:
+			return true
+	for i in TRAIL.size() - 1:
+		var a := Vector2(TRAIL[i].x, TRAIL[i].y); var b := Vector2(TRAIL[i + 1].x, TRAIL[i + 1].y)
+		var t := clampf((p - a).dot(b - a) / (b - a).length_squared(), 0.0, 1.0)
+		if p.distance_to(a.lerp(b, t)) < TRAIL_W * 1.8:
+			return true
+	return false
+
+
+func ground_y(x: float, z: float) -> float:
+	var fx := clampf((x - X0) / STEP, 0.0, w - 1.001); var fz := clampf((z - Z0) / STEP, 0.0, d - 1.001)
+	var i := int(fx); var j := int(fz); var u := fx - i; var v := fz - j
+	return lerpf(lerpf(heights[j * w + i], heights[j * w + i + 1], u), lerpf(heights[(j + 1) * w + i], heights[(j + 1) * w + i + 1], u), v)
+
+
+## Where a pad is (on its ground).
+static func pad(key: String) -> Vector3:
+	var pd: Array = PADS[key]
+	return Vector3(pd[0], pd[2], pd[1])
+
+
+## The trail's length (m), end to end, bridges and all.
+static func trail_length() -> float:
+	var l := 0.0
+	for i in TRAIL.size() - 1:
+		l += Vector3(TRAIL[i].x, TRAIL[i].z, TRAIL[i].y).distance_to(Vector3(TRAIL[i + 1].x, TRAIL[i + 1].z, TRAIL[i + 1].y))
+	return l
+
+
+func _mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in d:
+		for i in w:
+			st.add_vertex(Vector3(X0 + i * STEP, heights[j * w + i], Z0 + j * STEP))
+	for j in d - 1:
+		for i in w - 1:
+			var a := j * w + i
+			st.add_index(a); st.add_index(a + 1); st.add_index(a + w)
+			st.add_index(a + 1); st.add_index(a + w + 1); st.add_index(a + w)
+	st.generate_normals()
+	return st.commit()
+
+
+## Snowy pines, bushes and rocks over the slopes (never on the trail or the pads), thinning out up high.
+func _plant() -> void:
+	var rng := RandomNumberGenerator.new(); rng.seed = 91
+	var kinds := {"pines": [], "bush_snow": [], "boulders": [], "rocks_b": [], "rocks_d": []}
+	for k in 3200:
+		var x := rng.randf_range(X0 + 10, X1 - 10); var z := rng.randf_range(Z0 + 10, Z1 - 10)
+		if clear(x, z):
+			continue
+		var y := ground_y(x, z)
+		var gx := ground_y(x + 2.0, z) - ground_y(x - 2.0, z); var gz := ground_y(x, z + 2.0) - ground_y(x, z - 2.0)
+		if Vector2(gx, gz).length() > 2.6 or y < 0.0:
+			continue
+		var up := clampf((y - 20.0) / 170.0, 0.0, 1.0)                       # higher: fewer trees, more rock
+		var r := rng.randf()
+		var kind: String = "pines" if r < 0.55 * (1.0 - up * 0.8) else ("bush_snow" if r < 0.7 else ["boulders", "rocks_b", "rocks_d"][rng.randi() % 3])
+		var hgt: float = {"pines": rng.randf_range(4.5, 8.0), "bush_snow": rng.randf_range(0.8, 1.6)}.get(kind, rng.randf_range(0.6, 2.4))
+		kinds[kind].append([Basis(Vector3.UP, rng.randf() * TAU), hgt, Vector3(x, y - hgt * 0.04, z)])
+	for kind in kinds:
+		var km := Terrain.kit_mesh(kind)
+		if km.is_empty() or kinds[kind].is_empty():
+			continue
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = km[0]
+		mm.instance_count = kinds[kind].size()
+		for i in kinds[kind].size():
+			var e: Array = kinds[kind][i]
+			mm.set_instance_transform(i, Transform3D((e[0] as Basis).scaled(Vector3.ONE * (km[1] as float) * e[1]), e[2]))
+		var mmi := MultiMeshInstance3D.new(); mmi.multimesh = mm; mmi.name = "Plants_" + kind
+		add_child(mmi)
+		plants += kinds[kind].size()

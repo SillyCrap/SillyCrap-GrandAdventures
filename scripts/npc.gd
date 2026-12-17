@@ -1258,15 +1258,15 @@ func _drop_honey() -> void:
 	drop.pop(Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)))
 
 
-## Minding the shop: someone at the counter gets the pitch; X (action) buys, if they've the gold.
+## Minding the shop: someone at the counter gets the pitch; B (interact) buys, if they've the gold.
 func _serve(what: String, reach := 3.4) -> void:
 	var customer := _nearest_pet(reach)                                    # (at the counter, or bounced back off it)
 	var item: Dictionary = Folk.SHOP.get(what, {})
 	if customer and not item.is_empty():
 		if not extra.get("greeted", false):
 			extra["greeted"] = true
-			say(item.pitch + " (X to buy)")
-		var paid_at: float = customer.last_action_t
+			say(item.pitch + " (B to buy)")
+		var paid_at: float = customer.last_interact_t
 		if paid_at > extra.get("paid_at_" + customer.char_name, -1.0) and customer.power_t - paid_at < 0.25:
 			extra["paid_at_" + customer.char_name] = paid_at
 			extra["sold_to"] = customer
@@ -1288,8 +1288,8 @@ func _medusa() -> Vector3:
 		facing = lerp_angle(facing, atan2(d.x, d.z), 0.1)
 		if not extra.get("greeted", false):
 			extra["greeted"] = true
-			say("Three gold and I'll change the sky, darling. (Press action to pay.)")
-		var paid_at: float = customer.last_action_t
+			say("Three gold and I'll change the sky, darling. (B to pay.)")
+		var paid_at: float = customer.last_interact_t
 		if paid_at > extra.get("paid_at_" + customer.char_name, -1.0) and customer.power_t - paid_at < 0.25:
 			extra["paid_at_" + customer.char_name] = paid_at
 			if g and g.gold >= WEATHER_PRICE:
@@ -1729,7 +1729,7 @@ func _ratkid() -> Vector3:
 	match extra.get("job", "jump"):
 		"jump":                                                         # skipping in the middle
 			var rope: JumpRope = extra.get("rope")
-			if rope and is_on_floor() and rope.coming():
+			if rope and is_on_floor() and rope.turning() and rope.coming():
 				velocity.y = 3.2
 			_chatter()
 			var to := home - global_position; to.y = 0

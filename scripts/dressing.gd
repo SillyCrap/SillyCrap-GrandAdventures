@@ -167,7 +167,7 @@ func _sunny(_lv) -> void:
 			var at := Vector3(rng.randf_range(t[0] + 2.0, t[2] - 2.0), t[4], rng.randf_range(t[1] + 2.0, t[3] - 2.0))
 			if _by_a_fall(_lv, at):
 				continue                                                      # (not in a waterfall's pool)
-			put(pl[0], at, rng.randf() * TAU, pl[1], "" if pl[0].ends_with("patch") else "box")
+			put(pl[0], at, rng.randf() * TAU, pl[1], "")                    # (plants you walk through: no big blocks)
 	var top: Array = Terraces.TIERS[Terraces.TIERS.size() - 1]
 	put("pavilion", Vector3((top[0] + top[2]) * 0.5, top[4], (top[1] + top[3]) * 0.5), PI * 0.5, 5.0, "mesh")
 	var t2: Array = Terraces.TIERS[1]

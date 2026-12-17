@@ -336,5 +336,5 @@ func _honey_supply(dt: float) -> void:
 		return
 	pots_t = 6.0
 	var at: Vector3 = bear.global_position + Vector3(randf_range(-9, 9), 0, randf_range(4, 12))
-	at.y = main.level.SUMMIT.y + 0.6
+	at.y = main.level.summit.global_position.y + 0.6
 	main.level.add_child(HoneyDrop.new().build(at + Vector3(0, 0.3, 0)))   # (quick to grab mid-fight)

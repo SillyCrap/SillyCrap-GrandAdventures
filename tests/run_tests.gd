@@ -68,7 +68,7 @@ func _run() -> void:
 		"test_two_of_them_have_a_back_and_forth",
 		"test_they_comment_on_whats_around",
 		"test_the_narrator_sets_the_scene_and_larry_answers",
-		"test_the_narrator_notices_where_they_get_to", "test_the_narrator_points_the_way_and_gets_impatient", "test_the_honey_patrol_brock_moo_shu_and_the_wagon", "test_the_kit_packs_furnish_the_mountain", "test_water_splashes_and_honey_drips",
+		"test_the_narrator_notices_where_they_get_to", "test_the_narrator_points_the_way_and_gets_impatient", "test_the_honey_patrol_brock_moo_shu_and_the_wagon", "test_the_kit_packs_furnish_the_mountain", "test_the_high_mountain_climbs_on_up_to_the_bears_peak", "test_boxing_gloves_come_off_when_the_power_ends", "test_water_splashes_and_honey_drips",
 		"test_the_birds_flock_and_one_bonks_into_something",
 		"test_things_sound_like_what_they_are",
 		"test_everyone_lives_here_at_the_right_size",
@@ -77,6 +77,7 @@ func _run() -> void:
 		"test_alfs_guitar_stops_everyone_to_listen",
 		"test_big_animals_thud_and_you_feel_it",
 		"test_the_rat_kids_skip_and_the_rats_work",
+		"test_the_jump_rope_stays_in_the_turners_hands",
 		"test_the_ram_s_chime_rings_in_the_wind",
 		"test_playing_carl_moves_the_wandering_carl_aside",
 		"test_ralph_flips_you_off_and_laughs",
@@ -151,7 +152,7 @@ var current := ""
 const POWER_TESTS := ["test_a_power_up_gives_the_anime_cut_in", "test_townsfolk_grab_power_ups_and_start_fights"]
 const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_the_honey_patrol_brock_moo_shu_and_the_wagon", "test_carl_only_has_eyes_for_stiffles_and_larry",
 	"test_cheeks_sends_the_chicks_and_belton_punches_them", "test_alfs_guitar_stops_everyone_to_listen",
-	"test_big_animals_thud_and_you_feel_it", "test_the_rat_kids_skip_and_the_rats_work", "test_the_ram_s_chime_rings_in_the_wind",
+	"test_big_animals_thud_and_you_feel_it", "test_the_rat_kids_skip_and_the_rats_work", "test_the_jump_rope_stays_in_the_turners_hands", "test_the_ram_s_chime_rings_in_the_wind",
 	"test_playing_carl_moves_the_wandering_carl_aside", "test_ralph_flips_you_off_and_laughs", "test_everyone_picks_who_they_play", "test_walter_tries_to_fly_and_belly_flops", "test_townsfolk_leave_tracks_in_the_snow",
 	"test_the_town_goes_about_its_day", "test_mischief_now_and_then", "test_everyone_has_a_job_and_the_land_has_shape", "test_everyone_works_their_own_shop", "test_pots_smash_and_come_back", "test_the_map_the_cave_and_the_bear", "test_honey_thief_cats", "test_alfs_patch_and_the_honey_blunt", "test_jui_jui_the_herder_and_the_cats", "test_townsfolk_have_their_own_fidgets", "test_shops_sell_power_ups_for_gold",
 	"test_groups_walk_their_paths_and_the_kids_play_tag", "test_townsfolk_grab_power_ups_and_start_fights",
@@ -384,9 +385,9 @@ func test_honey_is_counted() -> void:
 
 
 func test_both_at_the_summit_wins() -> void:
-	put(s, lv.SUMMIT + Vector3(0, 0.5, 0)); await frames(40)
+	put(s, lv.summit.position + Vector3(0, 0.5, 0)); await frames(40)
 	check(not game().won, "one at the top isn't enough with two players")
-	put(l, lv.SUMMIT + Vector3(-1.5, 0.5, 0)); await frames(40)
+	put(l, lv.summit.position + Vector3(-1.5, 0.5, 0)); await frames(40)
 	check(game().won, "both at the top: summit!")
 
 
@@ -917,6 +918,50 @@ func test_water_splashes_and_honey_drips() -> void:
 		"the land's filled out: blossom and bamboo round the sunny side, rocks and stones everywhere (%d)" % p)
 
 
+func test_the_high_mountain_climbs_on_up_to_the_bears_peak() -> void:
+	var hm = lv.high
+	check(hm != null and hm.trail_length() > 1200.0, "a long trail on up from Summit Camp (%.0f m)" % hm.trail_length())
+	var start: Vector3 = hm.TRAIL[1]
+	check(absf(lv.terrain.ground_y(start.x, start.y) - start.z) < 1.5, "the trail runs on out of the camp, cut into the land")
+	var lp: Vector3 = hm.pad("lantern_pass")
+	check(absf(hm.ground_y(lp.x, lp.z) - lp.y) < 0.5, "flat ground at Lantern Pass")
+	check(hm.bridges.size() == 2, "rope bridges between the spires")
+	var a: Vector3 = hm.pad("spire_a"); var b: Vector3 = hm.pad("spire_b")
+	var mid := (a + b) * 0.5
+	check(hm.ground_y(mid.x, mid.z) < a.y - 25.0, "over a deep gorge (%.0f m down)" % (a.y - hm.ground_y(mid.x, mid.z)))
+	check(lv.summit.position.distance_to(hm.PEAK) < 1.0 and hm.PEAK.y > 150.0, "the top is the Bear's Peak, way up high")
+	check(main.folk.by_name["The Bear"].home.distance_to(hm.PEAK) < 15.0, "and the bear lives up there")
+
+
+func test_boxing_gloves_come_off_when_the_power_ends() -> void:
+	var pw = load("res://scripts/powers.gd")
+	pw.grant(s, "gloves", main)
+	var on: int = s.model_root.get_children().filter(func(c): return c.is_in_group("power_glove")).size()
+	check(on == 2, "a glove on each hoof (%d)" % on)
+	pw.end(s)
+	var left: int = s.model_root.get_children().filter(func(c): return c.is_in_group("power_glove") or String(c.name).contains("Glove") or (c is MeshInstance3D and c.mesh is SphereMesh and (c.mesh as SphereMesh).material and ((c.mesh as SphereMesh).material as StandardMaterial3D).albedo_color.is_equal_approx(Color(0.85, 0.08, 0.08)))).size()
+	check(left == 0, "and both come off when it wears off (%d left)" % left)
+
+
+func test_the_jump_rope_stays_in_the_turners_hands() -> void:
+	var f = main.folk
+	var sq = f.by_name["Squeak"]; var nib = f.by_name["Nib"]
+	var rope = f.by_name["Pip"].extra["rope"]
+	await frames(30)
+	check(rope.a.distance_to(sq.global_position + rope.hand) < 0.05 and rope.b.distance_to(nib.global_position + rope.hand) < 0.05,
+		"the rope's ends are in the turners' hands")
+	check(rope.turning(), "and it turns")
+	sq.fling(Vector3(6, 4, 0), "Wah!")
+	await frames(10)
+	check(not rope.turning(), "knock a turner flying and the rope drops: nothing floats where she was")
+	var pu = main.get_tree().get_nodes_in_group("powerup")[0]
+	pu.drop_here(f.by_name["Pip"].global_position + Vector3(2.0, 0, 0))
+	for i in 4:
+		f.seek_t = 0.0
+		await frames(30)
+	check(not f.by_name["Pip"].extra.has("seek"), "and the jumper doesn't run off after a power-up mid-game")
+
+
 func test_the_birds_flock_and_one_bonks_into_something() -> void:
 	var f = lv.flock
 	var p0: Vector3 = f.birds[0].node.position
@@ -1284,7 +1329,7 @@ func test_the_map_the_cave_and_the_bear() -> void:
 	check(hn != null and st.sniff_dir.dot((hn.global_position - s.global_position).normalized()) > 0.6, "pointing at the nearest honey")
 	# up to the summit with the whole map: the bear wakes instead of the climb just ending
 	g.honey = 5
-	put(s, lv.SUMMIT + Vector3(0, 0.5, 0)); put(l, lv.SUMMIT + Vector3(1.5, 0.5, 0)); await frames(30)
+	put(s, lv.summit.position + Vector3(0, 0.5, 0)); put(l, lv.summit.position + Vector3(1.5, 0.5, 0)); await frames(30)
 	check(st.fight and main.state != main.State.WON, "the bear wakes for a fight")
 	st.attack_t = 0.0
 	put(s, st.bear.global_position + Vector3(0, 0.5, 3.0)); await frames(10)
@@ -1461,12 +1506,12 @@ func test_shops_sell_power_ups_for_gold() -> void:
 	g.add_gold(-g.gold)
 	park(l)
 	put(s, fern.global_position + Vector3(2.2, 0.3, 0)); await frames(20)
-	s.forced = {"action": true}
-	await frames(45)                                      # (the head-butt that comes with it, all the way through)
+	s.forced = {"interact": true}
+	await frames(45)
 	check(f.sales == 0 and s.power == "", "no gold, no honey")
 	g.add_gold(5)
-	put(s, fern.global_position + Vector3(2.2, 0.3, 0)); await frames(30)   # (back to the counter after that head-butt)
-	s.forced = {"action": true}
+	put(s, fern.global_position + Vector3(2.2, 0.3, 0)); await frames(30)
+	s.forced = {"interact": true}                         # (B: buy; not X, which head-butts)
 	await frames(10)
 	check(f.sales == 1, "Stiffles buys honey at the stall")
 	check(s.power == "honey", "and gets the honey power")
@@ -1503,7 +1548,7 @@ func test_everyone_works_their_own_shop() -> void:
 	g.add_gold(10)
 	put(s, carl.global_position + Vector3(-2.4, 0.3, 0)); await frames(20)
 	var sales0: int = f.sales
-	s.forced = {"action": true}; await frames(45)
+	s.forced = {"interact": true}; await frames(45)
 	check(f.sales == sales0 + 1, "Stiffles buys a warm milk")
 	# Ralph's insult booth: the VIP treatment
 	var ralph = f.by_name["Ralph"]
@@ -1859,11 +1904,11 @@ func test_gold_nuggets_and_medusa_sells_the_weather() -> void:
 	var m = main.folk.by_name["Medusa"]
 	park(l)
 	put(s, m.global_position + Vector3(-1.6, 0.3, 0)); await frames(20)
-	s.forced = {"action": true}; await frames(45)
+	s.forced = {"interact": true}; await frames(45)
 	check(main.weather.kind == "snow", "one gold isn't enough")
 	g.add_gold(5)
-	put(s, m.global_position + Vector3(-1.6, 0.3, 0)); await frames(20)   # (back to her after that head-butt)
-	s.forced = {"action": true}; await frames(10)
+	put(s, m.global_position + Vector3(-1.6, 0.3, 0)); await frames(20)
+	s.forced = {"interact": true}; await frames(10)                       # (B pays; X would head-butt her)
 	check(main.weather.kind == "clear" and g.gold == 3, "three gold: Medusa changes the weather (%s, %d gold left)" % [main.weather.kind, g.gold])
 	check(m.cur_anim == "act", "with a spell")
 	main.weather.set_kind("blizzard")

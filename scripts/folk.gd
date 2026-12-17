@@ -39,7 +39,7 @@ const CAST := [
 	{"name": "Medusa", "role": "medusa", "model": "medusa", "height": 1.6, "at": Vector3(10.6, 2.4, -32), "voice": "medusa", "pitch": 1.0, "roam": 0.8, "speed": 0.5, "turn": 0.0},
 	{"name": "Officer Brock", "role": "cop", "model": "badger", "height": 1.2, "at": Vector3(0.0, 0, 24.0), "voice": "gomez", "pitch": 0.8, "roam": 9.0, "speed": 0.9},
 	{"name": "Moo Shu", "role": "yak", "model": "yak", "height": 1.9, "at": Vector3(-2.2, 0, 28.7), "voice": "ram", "pitch": 0.45, "roam": 0.0, "speed": 1.7},
-	{"name": "The Bear", "role": "bear", "model": "bear", "height": 3.0, "at": Vector3(4.5, 13.0, -182.0), "voice": "bear", "pitch": 0.8, "state": "sleep", "turn": 0.0},
+	{"name": "The Bear", "role": "bear", "model": "bear", "height": 3.0, "at": Vector3(4.5, 192.0, -931.0), "voice": "bear", "pitch": 0.8, "state": "sleep", "turn": 0.0},
 	{"name": "Queen Bee", "role": "queenbee", "model": "queenbee", "height": 0.38, "at": Vector3(-2.0, 13.0, -176.0), "voice": "queenbee", "pitch": 1.4, "gait": "hover", "roam": 1.5, "speed": 0.8},
 ]
 
@@ -195,6 +195,7 @@ func _ready() -> void:
 	# the rat kids: two turning the rope, one jumping
 	var rope := JumpRope.new().build(by_name["Squeak"].home + Vector3(0, 0.32, 0), by_name["Nib"].home + Vector3(0, 0.32, 0))
 	add_child(rope)
+	rope.held_by(by_name["Squeak"], by_name["Nib"])                      # (the ends go where the turners' hands go)
 	by_name["Pip"].extra["job"] = "jump"; by_name["Pip"].extra["rope"] = rope
 	by_name["Squeak"].extra["job"] = "turn"; by_name["Squeak"].extra["face"] = PI * 0.5
 	by_name["Nib"].extra["job"] = "turn"; by_name["Nib"].extra["face"] = -PI * 0.5
@@ -472,6 +473,7 @@ func _process(dt: float) -> void:
 		var best: Npc = null; var bd := 9.0
 		for n in all:
 			if n.hidden_for_player or n.power != "" or n.extra.has("seek") or n.role in ["bear", "queenbee", "chick", "medusa", "gomez", "cop", "yak"] \
+					or n.extra.get("job", "") in ["jump", "turn"] \
 					or n.state in ["play", "listen", "harass", "flung"] or n.listening_to != null:
 				continue
 			var d: float = n.global_position.distance_to(pu.global_position)
@@ -578,7 +580,8 @@ func guitar_started(alf: Npc) -> void:
 	guitar_player = alf
 	heard_guitar += 1
 	for n in all:
-		if n != alf and not n.role in ["keeper", "medusa"] and n.global_position.distance_to(alf.global_position) < GUITAR_REACH:
+		if n != alf and not n.role in ["keeper", "medusa"] and not n.extra.get("job", "") in ["jump", "turn"] \
+				and n.global_position.distance_to(alf.global_position) < GUITAR_REACH:
 			if n.role != "cheeks" and (randf() < 0.5 or n.mischief()):  # (some stop for a listen; the rest carry on)
 				continue
 			n.listening_to = alf

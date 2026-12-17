@@ -48,6 +48,7 @@ func _layout() -> void:
 	buttons = {
 		"jump": [br, r * 1.15, "A"],
 		"action": [br + Vector2(-r * 2.5, r * 0.4), r, "X"],
+		"interact": [br + Vector2(r * 1.3, -r * 1.5), r * 0.75, "B"],
 		"swap": [br + Vector2(-r * 0.4, -r * 2.5), r * 0.8, "Y"],
 		"pause": [Vector2(sz.x - r * 0.9, r * 0.9), r * 0.6, "II"],
 	}
@@ -136,7 +137,7 @@ func _touch(i: int, pos: Vector2, down: bool) -> void:
 
 
 func _release_all() -> void:
-	for a in ["left", "right", "up", "down", "jump", "action", "swap", "look_left", "look_right", "look_up", "look_down"]:
+	for a in ["left", "right", "up", "down", "jump", "action", "interact", "swap", "look_left", "look_right", "look_up", "look_down"]:
 		if InputMap.has_action(PREFIX + a):
 			Input.action_release(PREFIX + a)
 	held.clear(); stick_id = -1; look_id = -1

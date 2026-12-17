@@ -121,6 +121,9 @@ func build(center: Vector3, base_y: float) -> Mountains:
 				continue                                          # (the valley city lies this way: keep it open)
 			var h := rng.randf_range(ring[2], ring[3])
 			var size: float = ring[4] * rng.randf_range(0.8, 1.2)
+			var at := center + Vector3(sin(a) * r, 0, cos(a) * r)
+			if absf(at.x) < 300.0 + size * 0.5 and at.z < -150.0 and at.z > -1150.0:
+				continue                                          # (the high mountain stands there now)
 			var m := MeshInstance3D.new()
 			m.mesh = mountain_mesh(1000 + k, size, h, rng.randf_range(0.0, 0.9), 40 if dist > 400.0 else 56)
 			m.material_override = mat

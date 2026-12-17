@@ -73,7 +73,8 @@ static func _gloves_on(at: Node3D, h: float) -> void:
 	for side in [-1.0, 1.0]:
 		var g := MeshInstance3D.new(); var s := SphereMesh.new(); s.radius = 0.13 * maxf(h, 0.6); s.height = s.radius * 2.2
 		s.material = m; g.mesh = s
-		g.name = "Glove"
+		g.name = "GloveL" if side < 0.0 else "GloveR"                 # (two different names: a clash got one renamed,
+		g.add_to_group("power_glove")                              #  and it never came off)
 		g.position = Vector3(side * 0.22 * h, h * 0.55, 0.38 * h)
 		at.add_child(g)
 
@@ -82,7 +83,8 @@ static func _gloves_off(at: Node3D) -> void:
 	if at == null:
 		return
 	for c in at.get_children():
-		if c.name.begins_with("Glove"):
+		if c.is_in_group("power_glove") or String(c.name).begins_with("Glove"):
+			at.remove_child(c)                                         # (gone now, not at the end of the frame)
 			c.queue_free()
 
 
@@ -98,6 +100,8 @@ static func tick(p: Pet, dt: float) -> void:
 static func steer(p: Pet, inp: Dictionary, _dt: float) -> Dictionary:
 	if inp.get("action", false):
 		p.last_action_t = p.power_t
+	if inp.get("interact", false):
+		p.last_interact_t = p.power_t
 	if p.power == "":
 		return inp
 	match p.power:
