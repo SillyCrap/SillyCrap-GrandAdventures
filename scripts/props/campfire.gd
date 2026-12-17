@@ -30,7 +30,8 @@ func build(at: Vector3) -> Campfire:
 	flame.color_ramp = g
 	flame.position.y = 0.2
 	add_child(flame)
-	light = OmniLight3D.new(); light.light_color = Color(1, 0.6, 0.25); light.omni_range = 6; light.light_energy = 0
+	light = OmniLight3D.new(); light.light_color = Color(1, 0.64, 0.33); light.omni_range = 5.7; light.light_energy = 0
+	light.omni_attenuation = 1.24 # warm the immediate rocks and logs without bleaching the snow farther away
 	light.position.y = 0.8
 	add_child(light)
 	body_entered.connect(_on_body)
