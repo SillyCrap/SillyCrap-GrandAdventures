@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: f9b654f6b1709d132b096312092e2dbb26ed55ee
+          ref: d76e0045fc5f6fda31138f0fcd7b58e353675049
           persist-credentials: false
       - name: Install software Vulkan and virtual display
         run: |
