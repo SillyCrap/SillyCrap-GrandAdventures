@@ -11,8 +11,10 @@ Stiffles and Larry stay on as sidekicks when nobody's playing them (every puzzle
 - **Player 1 is Stiffles**: jumps high and jumps again in the air; **X** head-butts (smashes ice).
 - **Player 2 is Larry**: the fastest runner with a lower jump; **X** is a fart-powered glide, Superman style (once per jump).
 - Land on the other one's back to bounce much higher (they get squished).
-- The mountain needs both of you: Stiffles bounces off Larry to reach the high shelf and starts the lift for him,
-  Stiffles smashes the ice wall, Larry glides the gap and slides the bridge out for Stiffles. Campfires are checkpoints.
+- The first climb works for everyone, however many of you there are: a rock path up the cliff (or Stiffles bounces
+  off Larry as a shortcut), an ice wall Stiffles' head-butt smashes and anyone can crack with a few shoves, and a
+  rope bridge over the chasm, with a treat out on a rock pillar only Larry's glide reaches (pull back to land).
+  Campfires are checkpoints.
 - On your own: press **Y** (or **Tab**) to switch between Stiffles and Larry; the other one follows.
 - Carl (cow) glides like Larry; Belton (bull) jumps and head-butts like Stiffles; Alf (alpaca) glides like Larry.
   For now they borrow Larry's and Stiffles' bodies, recoloured.
@@ -42,5 +44,5 @@ CI builds both on every push (see the Actions tab: GrandAdventures-Windows, Gran
 - `scripts/main.gd`: title, split screen, HUD, summit
 - `scripts/pet_camera.gd`: the third-person camera behind each pet
 - `scripts/pet.gd`: Stiffles and Larry (movement, abilities, animation)
-- `scripts/level.gd`: the mountain, built in code; `scripts/props/`: ice, plates, lift and bridge, honey, campfires, summit
+- `scripts/level.gd`: the mountain, built in code; `scripts/props/`: ice, rope bridges, honey, campfires, summit
 - `assets/models/`: the pets (the same rigged models as SillyPad's Pet World)

@@ -156,8 +156,6 @@ func _ready() -> void:
 	level.summit.reached.connect(_check_summit)
 	Game.honey_changed.connect(func(c, t): honey_label.text = "Honey  %d / %d" % [c, t])
 	Game.checkpoint_changed.connect(func(_p): _flash("Campfire! (checkpoint)"))
-	level.shelf_plate.pressed.connect(func(): _flash("The lift is working!"); narrator.beat("lift"))
-	level.bridge_plate.pressed.connect(func(): _flash("A bridge slides out!"); narrator.beat("bridge"))
 	level.ice.smashed.connect(func(): _flash("SMASH!"); narrator.beat("smash"))
 	honey_label.text = "Honey  0 / %d" % Game.honey_total
 	Game.gold_changed.connect(func(c): gold_label.text = "Gold  %d" % c)

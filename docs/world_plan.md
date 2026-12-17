@@ -148,7 +148,7 @@ Single models are best (or kit sheets laid out with gaps between pieces, like th
 - [x] Characters' powers: Casey drinks and everyone near chills out (cancels power-ups); Cheeks calls his gang to
       swarm everyone nearby; Alf plays music; Ralph flips people off and pulls out his honey weed (everyone near
       moves the opposite way to what they mean to)
-- [ ] The intro climb: a rock path up the cliff instead of the lift and tower; the ice wall anyone can crack;
+- [x] The intro climb: a rock path up the cliff instead of the lift and tower; the ice wall anyone can crack;
       a rope bridge over the chasm, Larry's glide a shortcut to a reward
 - [~] The world laid out like docs/refs/world_map.jpg (the "map" image): spawn/hub on the far (left) side, paths opening out
       into the rest; groundwork first, then fill in. Read against the map, today's world already runs the same way

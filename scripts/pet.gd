@@ -484,6 +484,8 @@ func _physics_process(dt: float) -> void:
 	# run (in any direction, along the ground)
 	var target := mv * speed
 	var accel := 45.0 if on_floor else 24.0
+	if glide > 0.0 and mv.dot(facing) < -0.5:
+		glide = 0.0                                          # pulled back: stop gliding, drop (to land somewhere small)
 	if glide > 0.0:
 		target = facing * GLIDE_SPEED
 		facing = (facing + mv * 1.5 * dt).normalized() if mv.length() > 0.2 else facing   # a little steering
@@ -570,6 +572,11 @@ func _physics_process(dt: float) -> void:
 			butt = 0.0
 			velocity.x = -facing.x * 3.0
 			velocity.z = -facing.z * 3.0
+		elif o is IceBlock and butt <= 0.0 and head_on and flat_before.length() > 1.2:
+			if (o as IceBlock).crack():                        # a good shove: it cracks (and at last gives way)
+				event.emit("smash")
+			velocity.x = -facing.x * 2.0
+			velocity.z = -facing.z * 2.0
 		elif butt > 0.0 and o != null and o.has_method("smash") and head_on:
 			if not o.smash(false):                              # a boulder: a quick butt just bonks off
 				play_sound("hey", 1.3)

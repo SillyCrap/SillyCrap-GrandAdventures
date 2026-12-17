@@ -25,12 +25,12 @@ func _run() -> void:
 		"test_jump_heights",
 		"test_stiffles_cant_reach_the_shelf_alone",
 		"test_bouncing_off_larry_reaches_the_shelf",
-		"test_the_plate_on_the_shelf_lifts_larry_up",
-		"test_larry_cant_get_through_the_ice",
+		"test_everyone_walks_the_rock_path_up_the_cliff",
+		"test_anyone_can_crack_the_ice_with_a_few_shoves",
 		"test_stiffles_headbutt_smashes_the_ice",
 		"test_stiffles_cant_cross_the_chasm",
 		"test_larry_glides_across_the_chasm",
-		"test_the_plate_over_the_chasm_slides_out_a_bridge",
+		"test_the_rope_bridge_over_the_chasm_and_the_pillar_treat",
 		"test_falling_off_goes_back_to_the_campfire",
 		"test_honey_is_counted",
 		"test_both_at_the_summit_wins",
@@ -266,8 +266,8 @@ func test_stiffles_cant_reach_the_shelf_alone() -> void:
 
 
 func test_bouncing_off_larry_reaches_the_shelf() -> void:
-	put(l, Vector3(0, 2.8, lv.CLIFF_Z + 0.8)); await frames(30)         # Larry against the cliff
-	put(s, Vector3(0, 6.5, lv.CLIFF_Z + 0.8))                           # coming down onto his back
+	put(l, Vector3(13.2, 2.8, lv.CLIFF_Z + 0.8)); await frames(30)      # Larry against the cliff (past the rock path)
+	put(s, l.global_position + Vector3(0, 4.0, 0))                       # coming down onto his back
 	var squished := [false]
 	l.squished.connect(func(): squished[0] = true)
 	var top := 0.0
@@ -283,27 +283,37 @@ func test_bouncing_off_larry_reaches_the_shelf() -> void:
 	check(s.global_position.y > 8.2 and s.global_position.z < lv.CLIFF_Z, "Stiffles is up on the shelf (y %.1f, z %.1f)" % [s.global_position.y, s.global_position.z])
 
 
-func test_the_plate_on_the_shelf_lifts_larry_up() -> void:
-	put(l, Vector3(-8, 3.0, lv.CLIFF_Z + 1.6)); await frames(30)
-	check(not lv.lift.running, "the lift waits for the plate")
-	put(s, Vector3(4, 8.8, lv.CLIFF_Z - 8.0)); await frames(30)
-	check(lv.lift.running, "the plate starts the lift")
-	var top := 0.0
-	for i in 60 * 6:
-		await physics_frame
-		top = max(top, l.global_position.y)
-	check(top > 8.0, "Larry rode the lift up (top %.2f)" % top)
-
-
-func test_larry_cant_get_through_the_ice() -> void:
+func test_everyone_walks_the_rock_path_up_the_cliff() -> void:
 	park(s)
-	put(l, Vector3(0, 8.8, lv.ICE_Z + 6.0)); await frames(20)
-	await walk(l, NORTH, 180)
-	l.forced = {"move": NORTH, "action": true}                          # not even with a fart
+	put(l, Vector3(lv.PATH_RISE[0].x + 1.5, lv.TERRACE_TOP + 0.6, lv.CLIFF_Z + 1.4)); await frames(20)
+	l.forced = {"move": Vector3(-1, 0, 0)}
+	for i in 60 * 12:
+		await physics_frame
+		if l.global_position.x < lv.PATH_RISE[1].x + 0.5:
+			break
+	l.forced = {"move": NORTH}
 	await frames(90)
 	l.forced = {}
-	check(is_instance_valid(lv.ice), "the ice is still there")
-	check(l.global_position.z > lv.ICE_Z, "Larry is stuck on this side (z %.1f)" % l.global_position.z)
+	check(l.global_position.y > lv.SHELF_TOP - 0.3 and l.global_position.z < lv.CLIFF_Z, "Larry walks the rock path up onto the shelf (y %.1f, z %.1f)" % [l.global_position.y, l.global_position.z])
+
+
+func test_anyone_can_crack_the_ice_with_a_few_shoves() -> void:
+	park(s)
+	put(l, Vector3(0, 8.8, lv.ICE_Z + 4.0)); await frames(20)
+	l.forced = {"move": NORTH}
+	for i in 50:
+		await physics_frame
+		if lv.ice.cracks > 0:
+			break
+	check(is_instance_valid(lv.ice) and lv.ice.cracks == 1, "one shove: it cracks, but holds")
+	for i in 60 * 6:
+		await physics_frame
+		if not is_instance_valid(lv.ice):
+			break
+	await frames(60)
+	l.forced = {}
+	check(not is_instance_valid(lv.ice), "a few more and it gives way")
+	check(l.global_position.z < lv.ICE_Z - 0.5, "and Larry goes on through (z %.1f)" % l.global_position.z)
 
 
 func test_stiffles_headbutt_smashes_the_ice() -> void:
@@ -340,14 +350,31 @@ func test_larry_glides_across_the_chasm() -> void:
 		"Larry glided over (y %.1f, z %.1f)" % [l.global_position.y, l.global_position.z])
 
 
-func test_the_plate_over_the_chasm_slides_out_a_bridge() -> void:
-	put(l, Vector3(7, 9.0, -144.0)); await frames(40)
-	check(lv.bridge.running, "the plate slides the bridge out")
-	await frames(120)
-	put(s, Vector3(0, 8.8, lv.CHASM_Z0 + 4.0)); await frames(20)
-	await walk(s, NORTH, 220)
+func test_the_rope_bridge_over_the_chasm_and_the_pillar_treat() -> void:
+	park(l)
+	put(s, Vector3(lv.BRIDGE_X, 8.8, lv.CHASM_Z0 + 4.0)); await frames(20)
+	await walk(s, NORTH, 300)
 	check(s.global_position.z < lv.CHASM_Z1 - 1.0 and s.global_position.y > 8.0,
-		"Stiffles walks over the bridge (y %.1f, z %.1f)" % [s.global_position.y, s.global_position.z])
+		"Stiffles walks over the rope bridge (y %.1f, z %.1f)" % [s.global_position.y, s.global_position.z])
+	park(s)
+	put(l, Vector3(lv.PILLAR.x, 8.8, lv.CHASM_Z0 + 6.0)); await frames(20)
+	l.forced = {"move": NORTH}
+	while l.global_position.z > lv.CHASM_Z0 + 0.8:
+		await physics_frame
+	l.forced = {"move": NORTH, "jump": true, "hold": true}
+	for i in 240:
+		await physics_frame
+		if i == 14:
+			l.forced = {"move": NORTH, "action": true, "hold": true}
+		if i > 14 and l.forced.get("move") == NORTH and l.global_position.z < lv.PILLAR.z + 1.2:
+			l.forced = {"move": -NORTH}                                  # (over the pillar: pull back, drop on it)
+		elif l.forced.get("move") == -NORTH and l.global_position.z > lv.PILLAR.z - 0.3:
+			l.forced = {}
+		if l.forced.is_empty() and l.is_on_floor():
+			break
+	await frames(30)
+	check(l.global_position.y > lv.SHELF_TOP - 0.5 and absf(l.global_position.z - lv.PILLAR.z) < 2.2,
+		"Larry glides out onto the pillar (y %.1f, z %.1f)" % [l.global_position.y, l.global_position.z])
 
 
 func test_falling_off_goes_back_to_the_campfire() -> void:
