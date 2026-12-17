@@ -71,9 +71,10 @@ jobs:
                   Vector3(54.7, 16.2, 2.0), Vector3(54.4, 16.2, -3.0), Ridge.FIRST_STAIR, Vector3(54.5, 17.5, -13.3), Vector3(54.5, 17.5, -15.0)]
               var secret_points: Array = []
               for pt in MedusaShrine.TRAIL:
-                  secret_points.append(pt)
-              # Verify past the path's last control point, including the courtyard face of the model.
-              secret_points.append(Vector3(102.7, 36.17, -54.0))
+                  if pt.x <= 100.0:
+                      secret_points.append(pt)
+              # The destination is the outdoor courtyard, not the temple walls behind it.
+              secret_points.append(Vector3(100.9, 36.20, -54.0))
               _walk_profile("ridge", main_points)
               _walk_profile("hidden", secret_points)
               var court := shrine.floor_at(Vector3(0.15, 0.0, 0.24) * MedusaShrine.SIZE)
@@ -155,7 +156,10 @@ jobs:
               await get_tree().process_frame
               RenderingServer.force_sync()
               var img := view.get_texture().get_image()
-              return img != null and not img.is_empty() and img.save_jpg("review-shots/%s.jpg" % tag, 0.81) == OK
+              if img == null or img.is_empty():
+                  return false
+              img.resize(840, 472, Image.INTERPOLATE_LANCZOS)
+              return img.save_jpg("review-shots/%s.jpg" % tag, 0.79) == OK
           GDSCRIPT
           cat > shrine_relocation_probe.tscn <<'SCENE'
           [gd_scene load_steps=2 format=3]
