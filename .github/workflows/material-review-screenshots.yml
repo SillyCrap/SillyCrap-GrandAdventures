@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: a94b3c69bbbed4ed297023d198d2ad109a0936ea
+          ref: 2edaadc118f3d3ff0c27a2d9c463091900b3ebfd
           persist-credentials: false
       - name: Install software Vulkan and virtual display
         run: |
@@ -73,7 +73,7 @@ jobs:
               cam.make_current()
               var fire := Campfire.new().build(Vector3.ZERO)
               add_child(fire)
-              if fire.lit or fire.core.visible or fire.flame.emitting or fire.light.light_energy != 0.0:
+              if fire.lit or fire.core.visible or fire.coals.visible or fire.flame.emitting or fire.light.light_energy != 0.0:
                   get_tree().quit(2)
                   return
               var before := fire.get_child_count()
@@ -84,7 +84,7 @@ jobs:
                   get_tree().quit(3)
                   return
               await get_tree().create_timer(0.92).timeout
-              if not fire.core.visible or not fire.flame.emitting or not fire.sparks.emitting or fire.light.light_energy < 1.0:
+              if not fire.core.visible or not fire.coals.visible or not fire.flame.emitting or not fire.sparks.emitting or fire.light.light_energy < 1.0:
                   get_tree().quit(4)
                   return
               var compat := OS.get_cmdline_user_args().has("compat")
@@ -92,10 +92,10 @@ jobs:
                   get_tree().quit(5)
                   return
               if not compat:
-                  cam.global_position = Vector3(-2.8, 1.56, 2.50)
+                  cam.global_position = Vector3(-1.22, 0.68, 1.66)
                   cam.look_at(Vector3(0, 0.73, 0))
                   await get_tree().create_timer(0.47).timeout
-                  if not await _save("campfire-orbit"):
+                  if not await _save("campfire-coal-close"):
                       get_tree().quit(6)
                       return
               get_tree().quit()
@@ -118,7 +118,7 @@ jobs:
           timeout 110 xvfb-run -a -s "-screen 0 1000x650x24" "$RUNNER_TEMP/godot" --path . --display-driver x11 --rendering-driver vulkan --rendering-method forward_plus --audio-driver Dummy --resolution 840x472 --disable-render-loop res://fire_effects_study.tscn 2>&1 | tee "$RUNNER_TEMP/fire-vulkan.log"
           timeout 100 xvfb-run -a -s "-screen 0 1000x650x24" "$RUNNER_TEMP/godot" --path . --display-driver x11 --rendering-driver opengl3 --rendering-method gl_compatibility --audio-driver Dummy --resolution 840x472 --disable-render-loop res://fire_effects_study.tscn -- compat 2>&1 | tee "$RUNNER_TEMP/fire-compat.log"
           test -s review-shots/campfire-particles.jpg
-          test -s review-shots/campfire-orbit.jpg
+          test -s review-shots/campfire-coal-close.jpg
           test -s review-shots/campfire-compat.jpg
           ! grep -qE 'SCRIPT ERROR|SHADER ERROR' "$RUNNER_TEMP/fire-vulkan.log" "$RUNNER_TEMP/fire-compat.log"
       - name: Record compact previews in the private job log
