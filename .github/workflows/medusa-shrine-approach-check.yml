@@ -1,0 +1,149 @@
+name: Medusa shrine bridge approach
+on:
+  push:
+    branches: [dot/medusa-shrine-approach-check]
+    paths:
+      - .github/workflows/medusa-shrine-approach-check.yml
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    env:
+      GODOT_RELEASE: 4.8-stable
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 200141343f56eb4abe8adfccbd1bd73d41910c75
+          persist-credentials: false
+      - name: Install software Vulkan and virtual display
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth mesa-vulkan-drivers vulkan-tools
+          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -name 'lvp_icd*.json' -print -quit)"
+          test -n "$icd"
+          echo "VK_DRIVER_FILES=$icd" >> "$GITHUB_ENV"
+      - name: Get the project's Godot release
+        run: |
+          curl --fail --silent --show-error --location --retry 2 -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot/releases/download/$GODOT_RELEASE/Godot_v${GODOT_RELEASE}_linux.x86_64.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/Godot_v${GODOT_RELEASE}_linux.x86_64" "$RUNNER_TEMP/godot"
+      - name: Import game
+        run: '"$RUNNER_TEMP/godot" --headless --path . --import'
+      - name: Install a temporary game-scene bridge probe
+        run: |
+          mkdir -p review-shots
+          sed -i 's/anti_aliasing\/quality\/msaa_3d=2/anti_aliasing\/quality\/msaa_3d=0/' project.godot
+          cat > shrine_bridge_probe.gd <<'GDSCRIPT'
+          extends Node3D
+          
+          func _ready() -> void:
+              _run.call_deferred()
+          
+          func _run() -> void:
+              var main = load("res://scenes/main.tscn").instantiate()
+              add_child(main)
+              main.start(false)
+              main.hud.visible = false
+              var level := main.level as MountainLevel
+              var bridge := level.terraces.bridge
+              var shrine := level.shrine
+              var player := main.stiffles as Pet
+              var player_box := player.col.shape as BoxShape3D
+              print("SHRINE_BEGIN:", shrine.global_position, " TERRACE:", bridge.a, " LANDING:", bridge.b, " STIFFLES_BOX:", player_box.size)
+              for i in 6:
+                  await get_tree().physics_frame
+              var run := Vector3(bridge.b.x - bridge.a.x, 0.0, bridge.b.z - bridge.a.z).normalized()
+              var across := Vector3(run.z, 0.0, -run.x)
+              var space := get_world_3d().direct_space_state
+              var exclusions: Array[RID] = [player.get_rid()]
+              for lateral in [-0.45, 0.0, 0.45]:
+                  for step in range(-8, 19):
+                      var dist := float(step) * 0.25
+                      var at := bridge.b + run * dist + across * lateral
+                      var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 1.7, at - Vector3.UP * 3.0, 1, exclusions)
+                      var floor_hit := space.intersect_ray(ray)
+                      var probe := PhysicsShapeQueryParameters3D.new()
+                      probe.shape = player_box
+                      probe.collision_mask = 1
+                      probe.exclude = exclusions
+                      var y := at.y + 0.04
+                      if not floor_hit.is_empty() and floor_hit.normal.y >= 0.6428 and absf(floor_hit.position.y - at.y) < 0.6:
+                          y = floor_hit.position.y + 0.04
+                      probe.transform = Transform3D(Basis.IDENTITY, Vector3(at.x, y + player_box.size.y * 0.5, at.z))
+                      var hits := space.intersect_shape(probe, 24)
+                      var sources := []
+                      for hit in hits:
+                          var label := _label(hit.collider, shrine, bridge)
+                          if not label in sources:
+                              sources.append(label)
+                      var floor_info := "none"
+                      if not floor_hit.is_empty():
+                          floor_info = "%s/%0.2f/%0.2f" % [_label(floor_hit.collider, shrine, bridge), floor_hit.position.y, floor_hit.normal.y]
+                      print("SHRINE_PROBE:lane=%0.2f:step=%0.2f:floor=%s:body=%s" % [lateral, dist, floor_info, str(sources)])
+              if OS.get_cmdline_user_args().has("probe-only"):
+                  get_tree().quit()
+                  return
+              var cam := Camera3D.new()
+              add_child(cam)
+              cam.fov = 58.0
+              cam.far = 1100.0
+              cam.global_position = bridge.point(0.50) + Vector3.UP * 1.62
+              cam.look_at(bridge.b + run * 2.4 + Vector3.UP * 1.8)
+              cam.make_current()
+              if not await _save("shrine-bridge-approach"):
+                  get_tree().quit(1)
+                  return
+              cam.global_position = bridge.point(0.78) + across * 2.2 + Vector3.UP * 2.5
+              cam.look_at(bridge.b + run * 0.5 + Vector3.UP * 0.55)
+              get_tree().quit(0 if await _save("shrine-bridge-landing") else 1)
+          
+          func _label(who: Node, shrine: Node, bridge: RopeBridge) -> String:
+              if who == null:
+                  return "unknown"
+              if shrine.is_ancestor_of(who):
+                  return "shrine"
+              if who == bridge.body:
+                  return "bridge"
+              if who.get_parent() != null:
+                  return str(who.get_parent().name)
+              return str(who.name)
+          
+          func _save(tag: String) -> bool:
+              for i in 5:
+                  await get_tree().process_frame
+                  RenderingServer.force_draw(true)
+              await get_tree().process_frame
+              RenderingServer.force_sync()
+              var img := get_viewport().get_texture().get_image()
+              return img != null and not img.is_empty() and img.save_jpg("review-shots/%s.jpg" % tag, 0.81) == OK
+          GDSCRIPT
+          cat > shrine_bridge_probe.tscn <<'SCENE'
+          [gd_scene load_steps=2 format=3]
+          [ext_resource type="Script" path="res://shrine_bridge_probe.gd" id="1"]
+          [node name="BridgeProbe" type="Node3D"]
+          script = ExtResource("1")
+          SCENE
+      - name: Read walkable ground and hero collision near the landing
+        run: |
+          set -o pipefail
+          timeout 115 "$RUNNER_TEMP/godot" --headless --path . res://shrine_bridge_probe.tscn -- probe-only 2>&1 | tee "$RUNNER_TEMP/shrine-probe.log"
+          grep -q 'SHRINE_PROBE:lane=0.00:step=0.00:' "$RUNNER_TEMP/shrine-probe.log"
+          ! grep -qE 'SCRIPT ERROR|Parse Error' "$RUNNER_TEMP/shrine-probe.log"
+      - name: Render the actual bridge approach and landing in Forward+
+        run: |
+          set -o pipefail
+          timeout 180 xvfb-run -a -s "-screen 0 1000x650x24" "$RUNNER_TEMP/godot" --path . --display-driver x11 --rendering-driver vulkan --rendering-method forward_plus --audio-driver Dummy --resolution 840x472 --disable-render-loop res://shrine_bridge_probe.tscn 2>&1 | tee "$RUNNER_TEMP/shrine-render.log"
+          test -s review-shots/shrine-bridge-approach.jpg
+          test -s review-shots/shrine-bridge-landing.jpg
+          ! grep -qE 'SCRIPT ERROR|Parse Error|SHADER ERROR' "$RUNNER_TEMP/shrine-render.log"
+      - name: Record compact previews in the private job log
+        if: ${{ !cancelled() }}
+        run: |
+          shopt -s nullglob
+          for shot in review-shots/*.jpg; do
+            [ "$(stat -c %s "$shot")" -le 140000 ] || continue
+            tag="$(basename "$shot" .jpg)"
+            base64 -w 900 "$shot" | sed "s/^/REVIEW_PICTURE:$tag:/"
+          done
