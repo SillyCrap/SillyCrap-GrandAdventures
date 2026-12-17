@@ -2905,11 +2905,12 @@ func test_down_the_west_pass_to_jade_valley_and_the_bee_cave() -> void:
 	if is_instance_valid(v.turtle):
 		var before: Vector3 = v.turtle.position
 		var movement := 0.0
-		for i in 170:
+		# Sample long enough to catch a slow breath even near its crest.
+		for i in 330:
 			await physics_frame
 			movement = maxf(movement, v.turtle.position.distance_to(before))
-		check(movement > 0.015 and v._turtle_ripple != null,
-			"the turtle breathes slowly and the honey has a wake")
+		check(movement > 0.015 and movement <= 0.23 and v._turtle_ripple != null,
+			"the turtle breathes slowly within its original clearance and the honey has a wake")
 	path.reverse()
 	path.append(open_air)
 	check(await walk_bee_tunnel(s, path), "walk back out the same tunnel without a jump or fade")
