@@ -212,6 +212,10 @@ func build(level) -> HoneyBog:
 	_pavilion(Vector3(-180.0, _deck_y(Vector2(-180, -70)) - 0.16, -70.0), PI * 0.5)
 	_deck_landings()
 	_bank_ramps(level)
+	# Only Jade's wetward threshold is hooked here. Cave art takes the same
+	# helper with the portal owner's dry centerline after the mouth is sited.
+	BogAtmosphere.dress_dry_approach(self, level.terrain, DRY_TRAILS[0],
+		[2.35, 2.72, 2.45, 2.12], false)
 	_wayfinding()
 	for i in HOUSES.size():
 		var h: Vector3 = HOUSES[i]
