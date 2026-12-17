@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 255c80eb88c7fe1f3623e41d620e87a6d4feaa46
+          ref: be8b2b41398321e2a1568993287b9dd8f98ca145
           persist-credentials: false
       - name: Install software Vulkan and virtual display
         run: |
@@ -33,18 +33,22 @@ jobs:
         with:
           ref: 53d3a4a9041c174234ee84944e390b26b91abc21
           path: preceding
-          sparse-checkout: scripts/city_tiers.gd
+          sparse-checkout: |
+            scripts/city_tiers.gd
+            scripts/valley.gd
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - name: Stage matched comparison and clearance checks
         run: |
           mkdir -p review-shots
           sed -e '/^class_name CityTiers$/d' -e 's/ -> CityTiers:/ -> Node3D:/' preceding/scripts/city_tiers.gd > jade_before.gd
+          sed '/^class_name Valley$/d' preceding/scripts/valley.gd > jade_valley_before.gd
           rm -rf preceding
           cat > jade_city_review.gd <<'GDSCRIPT'
           extends Node3D
           
           const OLD := preload("res://jade_before.gd")
+          const OLD_VALLEY := preload("res://jade_valley_before.gd")
           const VIEWS := [
               [Vector3(-151, 2, -41), Vector3(-87, -16, -75), "lookout"],
               [Vector3(-112, -18.3, -69.5), Vector3(-74, -15.3, -73), "stairs"],
@@ -148,8 +152,17 @@ jobs:
               _scene_light()
               _ground()
               var valley := Valley.new()
+              var old_valley := OLD_VALLEY.new() as Node3D
               add_child(valley)
+              add_child(old_valley)
+              seed(412)
               valley._city()
+              seed(412)
+              old_valley.call("_city")
+              if _signature(valley) != _signature(old_valley):
+                  printerr("Jade Valley ground collision map changed")
+                  get_tree().quit(5)
+                  return
               var camera := Camera3D.new()
               camera.far = 300.0
               add_child(camera)
@@ -161,6 +174,8 @@ jobs:
                   camera.fov = 50.0 if i == 0 else 58.0
                   for variant in ["before", "after"]:
                       before.visible = variant == "before"
+                      old_valley.visible = before.visible
+                      valley.visible = not before.visible
                       after.visible = not before.visible
                       for frame in 4:
                           await get_tree().process_frame
