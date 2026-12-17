@@ -103,10 +103,10 @@ func setup(main_: Node, hud: CanvasLayer) -> Narrator:
 	name = "Narrator"
 	bar = PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.08, 0.06, 0.1, 0.72)
+	sb.bg_color = Color(UiTheme.PANEL, 0.82)                          # (the Bridge's look, like the menus)
 	sb.set_corner_radius_all(14)
 	sb.content_margin_left = 26; sb.content_margin_right = 26; sb.content_margin_top = 12; sb.content_margin_bottom = 14
-	sb.border_color = Color(1.0, 0.8, 0.35, 0.6); sb.set_border_width_all(2)
+	sb.border_color = Color(UiTheme.GOLD, 0.6); sb.set_border_width_all(2)
 	bar.add_theme_stylebox_override("panel", sb)
 	bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -172,10 +172,21 @@ func beat(beat_: String, about = null, fill := "") -> bool:
 	return true
 
 
+var _low := false
 func _process(dt: float) -> void:
 	clock += dt
 	if main == null:
 		return
+	var low: bool = main.pause != null and main.pause.is_open()        # a menu's up: say it along the bottom, out of its way
+	if low != _low:
+		_low = low
+		bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM if low else Control.PRESET_CENTER_TOP)
+		bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		bar.grow_vertical = Control.GROW_DIRECTION_BEGIN if low else Control.GROW_DIRECTION_END
+		if low:
+			bar.offset_bottom = -14
+		else:
+			bar.offset_top = 14
 	if main.is_playing():
 		_watch(dt)
 	if clock < busy_until:

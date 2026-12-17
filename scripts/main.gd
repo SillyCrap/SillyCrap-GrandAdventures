@@ -866,28 +866,40 @@ func _hud() -> void:
 	banner.modulate.a = 0.0
 	hud.add_child(banner)
 
-	title_box = VBoxContainer.new()
+	title_box = CenterContainer.new()                                  # the title: a card in the game's (the Bridge's) look
 	title_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	(title_box as VBoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
 	title_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_box.theme = UiTheme.make()
 	hud.add_child(title_box)
-	for l in [_label("THE GRAND ADVENTURES OF", 34, Color(1, 0.88, 0.6)),
-			_label("STIFFLES & LARRY", 84, Color(1.0, 0.78, 0.35)),
-			_label("MOUNTAIN MAYHEM", 40, Color(0.95, 0.95, 1.0)),
-			_label(" ", 24),
-			_label("Press A  (or Space)  to play", 30),
-			_label("Friends can join any time: press A on another controller (up to 5 players)", 22, Color(0.85, 0.85, 0.9))]:
+	var card := PanelContainer.new(); card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_box.add_child(card)
+	var col := VBoxContainer.new(); col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 6)
+	card.add_child(col)
+	var press := _label("Press  A   (or Space)   to play", 30, UiTheme.GOLD)
+	for l in [_label("THE GRAND ADVENTURES OF", 30, UiTheme.DIM),
+			_label("STIFFLES & LARRY", 84, Color(1.0, 0.8, 0.38)),
+			_label("MOUNTAIN MAYHEM", 38, UiTheme.TEXT),
+			_label(" ", 16),
+			press,
+			_label("Friends can join any time: press A on another controller (up to 5 players)", 20, UiTheme.DIM)]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		title_box.add_child(l)
+		col.add_child(l)
+	var pulse := press.create_tween().set_loops()                     # (the prompt breathes, so the eye finds it)
+	pulse.tween_property(press, "modulate:a", 0.45, 0.9).set_trans(Tween.TRANS_SINE)
+	pulse.tween_property(press, "modulate:a", 1.0, 0.9).set_trans(Tween.TRANS_SINE)
 
 	win_box = CenterContainer.new()
 	win_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	win_box.visible = false
 	win_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	win_box.theme = UiTheme.make()
 	hud.add_child(win_box)
-	win_label = _label("", 48, Color(1, 0.9, 0.5))
+	var win_card := PanelContainer.new(); win_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	win_box.add_child(win_card)
+	win_label = _label("", 46, Color(1, 0.86, 0.45))
 	win_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	win_box.add_child(win_label)
+	win_card.add_child(win_label)
 
 
 ## Something heavy at [at] ([amount] 0..1): the controllers of players close by give the slightest tick, a bit more the closer
