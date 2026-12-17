@@ -20,10 +20,15 @@ var hoists: Array[Dictionary] = []
 var _iron: StandardMaterial3D
 var _rope: StandardMaterial3D
 var _trim: StandardMaterial3D
+var _rock_surface: Terrain
+var _rock_mesh_vertices := PackedVector3Array()
 
 
-func build(berth: Vector3, next_stop: Vector3) -> CloudDock:
+func build(berth: Vector3, next_stop: Vector3, rock_surface: Terrain = null) -> CloudDock:
 	name = "CloudDockTerminal"
+	_rock_surface = rock_surface
+	if rock_surface != null:
+		_rock_mesh_vertices = rock_surface.visual_surface_vertices()
 	_iron = _mat(Color(0.17, 0.20, 0.21), 0.53, 0.6)
 	_rope = _mat(Color(0.43, 0.28, 0.15), 0.96, 0.0)
 	_trim = _mat(Color(0.83, 0.51, 0.14), 0.49, 0.56)
@@ -95,22 +100,83 @@ func _deck(label: String, at: Vector3, size: Vector2) -> StaticBody3D:
 	return body
 
 
+## Each bent either lands straight on rock or leans back into the cliff, rather than
+## ending at an arbitrary height. Footings and braces are visual: the route above is unchanged.
 func _supports(body: Node3D, half_x: float, half_z: float, drop: float) -> void:
 	var wood := Mats.dark_wood()
-	for z in [-half_z, 0.0, half_z]:
-		_beam(body, Vector3(-half_x, -0.47, z), Vector3(half_x, -0.47, z), Vector2(0.30, 0.44), wood)
-		_beam(body, Vector3(-half_x, -drop * 0.56, z), Vector3(half_x, -drop * 0.56, z), Vector2(0.23, 0.23), wood)
-		for px in [-half_x, -half_x * 0.32, half_x * 0.32, half_x]:
-			_box(body, Vector3(0.36, drop, 0.37), Vector3(px, -drop * 0.5 - 0.11, z), wood)
-			_box(body, Vector3(0.45, 0.19, 0.44), Vector3(px, -0.60, z), _iron)
-			_box(body, Vector3(0.65, 0.44, 0.62), Vector3(px, -drop, z), Mats.stone())
-		for wing in [-1.0, 1.0]:
-			_beam(body, Vector3(wing * half_x * 0.32, -drop * 0.56, z), Vector3(wing * half_x, -0.64, z), Vector2(0.24, 0.29), wood)
-			_beam(body, Vector3(wing * half_x, -drop * 0.56, z), Vector3(wing * half_x * 0.32, -0.64, z), Vector2(0.21, 0.23), wood)
-	for x in [-half_x, half_x]:
-		_beam(body, Vector3(x, -0.72, -half_z), Vector3(x, -0.72, half_z), Vector2(0.23, 0.31), wood)
-		_beam(body, Vector3(x, -drop * 0.62, -half_z), Vector3(x, -0.65, 0), Vector2(0.24, 0.30), wood)
-		_beam(body, Vector3(x, -drop * 0.62, half_z), Vector3(x, -0.65, 0), Vector2(0.24, 0.30), wood)
+	var structure := Node3D.new()
+	structure.name = "RockAnchoredTrestle"
+	body.add_child(structure)
+	var rows: Array[Array] = []
+	for z: float in [-half_z, 0.0, half_z]:
+		var bent: Array[Vector3] = []
+		var heads: Array[Vector3] = []
+		_beam(structure, Vector3(-half_x, -0.47, z), Vector3(half_x, -0.47, z), Vector2(0.33, 0.46), wood)
+		for px: float in [-half_x, -half_x * 0.32, half_x * 0.32, half_x]:
+			var head := Vector3(px, -0.32, z)
+			var foot := _find_rock_anchor(body.position + head, drop) - body.position
+			var thickness := clampf(0.35 + (head.y - foot.y) * 0.014, 0.35, 0.61)
+			_beam(structure, head, foot, Vector2(thickness, thickness * 1.04), wood)
+			_box(structure, Vector3(thickness + 0.13, 0.22, thickness + 0.12), head - Vector3.UP * 0.22, _iron)
+			if _rock_surface != null:
+				var w := body.position + foot
+				var bed := minf(_rock_surface.visual_surface_y(w.x, w.z, _rock_mesh_vertices), body.position.y - 1.12)
+				var socket := _box(structure, Vector3(thickness + 0.52, 1.40, thickness + 0.56),
+					Vector3(foot.x, bed - body.position.y - 0.40, foot.z), Mats.stone())
+				socket.name = "StoneSocket"
+			bent.append(foot)
+			heads.append(head)
+		_brace_bent(structure, heads, bent, wood)
+		rows.append([heads, bent])
+	# Longitudinal bracing gives the tall harbor posts a continuous load path.
+	for j in rows.size() - 1:
+		var ah: Array = rows[j][0]
+		var af: Array = rows[j][1]
+		var bh: Array = rows[j + 1][0]
+		var bf: Array = rows[j + 1][1]
+		for k in [0, 3]:
+			var a: Vector3 = ah[k]
+			var b: Vector3 = bh[k]
+			_beam(structure, a.lerp(af[k], 0.10), b.lerp(bf[k], 0.10), Vector2(0.27, 0.33), wood)
+			for frac: float in [0.24, 0.57]:
+				if (a.y - float((af[k] as Vector3).y)) * frac > 1.25 or (b.y - float((bf[k] as Vector3).y)) * frac > 1.25:
+					_beam(structure, a.lerp(af[k], frac), b.lerp(bf[k], frac + 0.23), Vector2(0.24, 0.28), wood)
+
+
+func _brace_bent(root: Node3D, heads: Array[Vector3], feet: Array[Vector3], wood: Material) -> void:
+	for i in heads.size() - 1:
+		var a := heads[i]
+		var b := heads[i + 1]
+		if maxf(a.y - feet[i].y, b.y - feet[i + 1].y) < 2.4:
+			continue
+		_beam(root, a.lerp(feet[i], 0.31), b.lerp(feet[i + 1], 0.31), Vector2(0.27, 0.30), wood)
+		_beam(root, a.lerp(feet[i], 0.78), b.lerp(feet[i + 1], 0.16), Vector2(0.24, 0.26), wood)
+		_beam(root, b.lerp(feet[i + 1], 0.77), a.lerp(feet[i], 0.32), Vector2(0.22, 0.25), wood)
+
+
+func _find_rock_anchor(head: Vector3, fallback_drop: float) -> Vector3:
+	if _rock_surface == null:
+		return head - Vector3.UP * fallback_drop
+	var best := Vector3(head.x, minf(head.y - 0.85, _rock_height_for_pile(head.x, head.z) - 0.95), head.z)
+	var cost := best.distance_to(head)
+	# The ridge terrace rises to the south. Most piles remain near-vertical; only reach
+	# inward when the outer footing would otherwise cling to a very low gorge floor.
+	for reach: float in [1.8, 3.4, 5.1, 6.8, 8.4, 10.1, 12.0]:
+		var z := head.z + reach
+		var x := move_toward(head.x, 54.1, reach * 0.14)
+		var stone := _rock_height_for_pile(x, z)
+		var foot := Vector3(x, minf(head.y - maxf(1.1, reach * 0.90), stone - 1.10), z)
+		var fit := foot.distance_to(head) + reach * 0.24
+		if fit < cost:
+			cost = fit
+			best = foot
+	return best
+
+
+func _rock_height_for_pile(x: float, z: float) -> float:
+	var collision_y := _rock_surface.ground_y(x, z)
+	var visible_y := _rock_surface.visual_surface_y(x, z, _rock_mesh_vertices)
+	return minf(collision_y, visible_y)
 
 
 func _stair(label: String, a: Vector3, b: Vector3, width: float) -> void:

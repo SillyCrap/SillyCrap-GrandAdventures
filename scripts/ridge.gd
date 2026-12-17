@@ -56,7 +56,7 @@ func build(level) -> Terraces:
 	var y: float = PEAK[4]
 	var berth := Vector3(58.0, y + 0.15, PEAK[1] - 9.0)
 	var destination := Vector3(2.0, MountainLevel.SUMMIT.y + 17.0, -172.0)
-	terminal = CloudDock.new().build(berth, destination)
+	terminal = CloudDock.new().build(berth, destination, level.terrain)
 	add_child(terminal)
 	tower = terminal.tower
 	dock = terminal.dock
@@ -75,5 +75,3 @@ func _lantern(p: Vector3) -> void:
 	am.material = Mats.dark_wood(); arm.mesh = am; arm.position = p + Vector3(0.3, 2.75, 0)
 	add_child(arm)
 	add_child(HangingLantern.new().build(p + Vector3(0.6, 2.7, 0), 0.4, false))
-
-
