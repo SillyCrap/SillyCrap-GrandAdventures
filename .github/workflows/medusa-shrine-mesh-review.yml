@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: eaef07a79ceb0b1b41fe1710682b9330b178ac29
+          ref: 941e7197f8d4ab46aa68580bd1ac76a7d35c0046
           persist-credentials: false
       - name: Install software Vulkan and virtual display
         run: |
@@ -94,8 +94,8 @@ jobs:
               view.add_child(cam)
               cam.fov = 59.0
               cam.far = 175.0
-              cam.global_position = Vector3(88.5, 42.0, -50.5)
-              cam.look_at(Vector3(104.0, 43.0, -57.3))
+              cam.global_position = Vector3(85.3, 42.7, -50.5)
+              cam.look_at(Vector3(104.0, 42.7, -57.3))
               cam.make_current()
               if not await _save(view, "shrine-mesh-after"):
                   get_tree().quit(1)
