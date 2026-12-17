@@ -50,25 +50,30 @@ static func clear(x: float, z: float) -> bool:
 func build(terrain) -> MedusaHollow:
 	name = "MedusaHollow"
 	var c := CENTER
-	var hut := Architecture.house(4.6, 4.0, 1, "green")
+	var hut := Architecture.house(4.6, 4.0, 1, "green", true, true)
+	hut.name = "MedusaHut"
 	hut.position = c + Vector3(0, -0.1, -4.2)                          # at the back, facing the way in
+	_hut_mark(hut)
 	add_child(hut)
 	home = c + Vector3(0.8, 0.3, -0.6)
 	# the cauldron, bubbling green
 	if Kit.place(self, "cook_pot", c + Vector3(-2.6, 0, 0.6), 0.4, 1.4) == null:
 		var pot := MeshInstance3D.new(); var pm := CylinderMesh.new(); pm.top_radius = 0.6; pm.bottom_radius = 0.45; pm.height = 0.8
-		pm.material = Mats.dark_wood(); pot.mesh = pm; pot.position = c + Vector3(-2.6, 0.4, 0.6)
+		var iron := StandardMaterial3D.new(); iron.albedo_color = Color(0.19, 0.20, 0.18)
+		iron.metallic = 0.52; iron.roughness = 0.69
+		pm.material = iron; pot.mesh = pm; pot.position = c + Vector3(-2.6, 0.4, 0.6)
 		add_child(pot)
 	var brew := MeshInstance3D.new(); var bm := CylinderMesh.new(); bm.top_radius = 0.42; bm.bottom_radius = 0.42; bm.height = 0.04
-	var gm := StandardMaterial3D.new(); gm.albedo_color = Color(0.35, 0.9, 0.3); gm.emission_enabled = true
-	gm.emission = Color(0.3, 0.95, 0.25); gm.emission_energy_multiplier = 2.0
+	var gm := StandardMaterial3D.new(); gm.albedo_color = Color(0.17, 0.57, 0.30); gm.emission_enabled = true
+	gm.emission = Color(0.17, 0.64, 0.32); gm.emission_energy_multiplier = 0.93
+	gm.roughness = 0.32
 	bm.material = gm; brew.mesh = bm; brew.position = c + Vector3(-2.6, 0.78, 0.6)
 	add_child(brew)
 	add_child(_bubbles(c + Vector3(-2.6, 0.85, 0.6)))
-	var glow := OmniLight3D.new(); glow.light_color = Color(0.45, 1.0, 0.4); glow.light_energy = 1.4; glow.omni_range = 6.0
+	var glow := OmniLight3D.new(); glow.light_color = Color(0.43, 0.86, 0.57); glow.light_energy = 0.84; glow.omni_range = 4.1
 	glow.position = c + Vector3(-2.6, 1.4, 0.6)
 	add_child(glow)
-	# lanterns, odd green ones
+	# Existing red lanterns warm the approach; the emerald cast stays near the cauldron.
 	for k in [Vector3(3.6, 0, -1.6), Vector3(-3.8, 0, -2.4)]:
 		var post := MeshInstance3D.new(); var pm := BoxMesh.new(); pm.size = Vector3(0.14, 2.6, 0.14); pm.material = Mats.dark_wood()
 		post.mesh = pm; post.position = c + k + Vector3(0, 1.3, 0)
@@ -89,6 +94,35 @@ func build(terrain) -> MedusaHollow:
 			at.y = terrain.ground_y(at.x, at.z) if terrain else p.y
 			Kit.place(self, "pine_clump", at, k * 2.1 + side, 4.0 + k)
 	return self
+
+
+## A small unlabeled serpent plaque, not a signpost. It stays inside the existing facade.
+func _hut_mark(hut: Node3D) -> void:
+	var plaque := MeshInstance3D.new()
+	var board := BoxMesh.new(); board.size = Vector3(0.56, 0.43, 0.07)
+	board.material = Mats.dark_wood()
+	plaque.mesh = board
+	plaque.position = Vector3(0.0, 2.72, 2.01)
+	hut.add_child(plaque)
+	var bronze := StandardMaterial3D.new()
+	bronze.albedo_color = Color(0.41, 0.55, 0.40)
+	bronze.metallic = 0.33
+	bronze.roughness = 0.61
+	var curve := [Vector2(-0.13, -0.115), Vector2(-0.06, -0.10), Vector2(0.105, -0.066),
+		Vector2(0.13, -0.012), Vector2(0.075, 0.027), Vector2(-0.07, 0.045),
+		Vector2(-0.105, 0.093), Vector2(-0.045, 0.13), Vector2(0.042, 0.127)]
+	for i in range(1, curve.size()):
+		var p: Vector2 = curve[i - 1]
+		var q: Vector2 = curve[i]
+		var segment := MeshInstance3D.new()
+		var rod := CylinderMesh.new()
+		rod.top_radius = 0.019; rod.bottom_radius = 0.019; rod.height = p.distance_to(q) + 0.012
+		rod.radial_segments = 6; rod.rings = 1; rod.material = bronze
+		segment.mesh = rod
+		var center := p.lerp(q, 0.5)
+		segment.position = Vector3(center.x, center.y, 0.046)
+		segment.rotation.z = Vector2.UP.angle_to(q - p) + PI
+		plaque.add_child(segment)
 
 
 ## A stone figure, frozen mid-surprise: a body, a head, arms up.
@@ -121,7 +155,7 @@ func _bubbles(at: Vector3) -> CPUParticles3D:
 	p.position = at; p.amount = 14; p.lifetime = 1.6
 	var q := SphereMesh.new(); q.radius = 0.06; q.height = 0.12
 	var m := StandardMaterial3D.new(); m.albedo_color = Color(0.5, 1.0, 0.4, 0.8); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.emission_enabled = true; m.emission = Color(0.4, 1.0, 0.3); m.emission_energy_multiplier = 1.5
+	m.emission_enabled = true; m.emission = Color(0.29, 0.73, 0.40); m.emission_energy_multiplier = 0.72
 	q.material = m; p.mesh = q
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; p.emission_sphere_radius = 0.3
 	p.direction = Vector3.UP; p.spread = 15.0; p.gravity = Vector3(0, 0.6, 0)

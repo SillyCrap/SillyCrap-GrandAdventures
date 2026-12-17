@@ -80,9 +80,9 @@ static func _box(parent: Node3D, size: Vector3, at: Vector3, mat: Material) -> M
 	return mi
 
 
-static func _pillar(parent: Node3D, at: Vector3, height: float, radius := 0.17) -> void:
+static func _pillar(parent: Node3D, at: Vector3, height: float, radius := 0.17, coat: Material = null) -> void:
 	var mi := MeshInstance3D.new(); var cm := CylinderMesh.new()
-	cm.top_radius = radius; cm.bottom_radius = radius * 1.08; cm.height = height; cm.material = Mats.lacquer()
+	cm.top_radius = radius; cm.bottom_radius = radius * 1.08; cm.height = height; cm.material = coat if coat else Mats.lacquer()
 	mi.mesh = cm; mi.position = at + Vector3(0, height * 0.5, 0)
 	parent.add_child(mi)
 	var base := MeshInstance3D.new(); var bm := CylinderMesh.new()                # a stone drum under it
@@ -92,8 +92,8 @@ static func _pillar(parent: Node3D, at: Vector3, height: float, radius := 0.17) 
 
 
 ## A paper-lattice window (glowing) set in a wall facing +Z.
-static func _window(parent: Node3D, at: Vector3, w: float, h: float) -> void:
-	_box(parent, Vector3(w, h, 0.04), at, Mats.paper())
+static func _window(parent: Node3D, at: Vector3, w: float, h: float, paper_glow := 1.4) -> void:
+	_box(parent, Vector3(w, h, 0.04), at, Mats.paper(paper_glow))
 	var frame := Mats.dark_wood()
 	for k in range(1, 4):                                            # the lattice
 		_box(parent, Vector3(0.04, h, 0.06), at + Vector3(-w / 2 + w * k / 4.0, 0, 0.01), frame)
@@ -104,8 +104,20 @@ static func _window(parent: Node3D, at: Vector3, w: float, h: float) -> void:
 
 
 ## A house: [w] wide (x), [d] deep (z), front facing +Z. [storeys] 1 or 2 (a second, smaller storey with its own roof).
-static func house(w: float, d: float, storeys := 1, tiles := "grey", glow := true) -> Node3D:
+static func house(w: float, d: float, storeys := 1, tiles := "grey", glow := true, hollow := false) -> Node3D:
 	var root := Node3D.new()
+	var walls := Mats.plaster()
+	var beams: Material = Mats.lacquer()
+	var roof_tiles := Mats.roof(tiles)
+	var paper_glow := 1.4
+	if hollow:
+		# Medusa's one-off palette. Other houses keep their existing colors.
+		walls = Mats.snowy(Mats.plaster_texture(), 0.57, 0.25, Color(0.76, 0.79, 0.70), false, 0.90, 0.47)
+		beams = Mats.snowy(Mats.wood_texture(), 0.85, 0.33, Color(0.53, 0.49, 0.38), false, 0.88, 0.67)
+		var painted_tiles := Mats.painted("tiles")
+		if painted_tiles:
+			roof_tiles = Mats.snowy(painted_tiles, 0.7, 0.64, Color(0.42, 0.68, 0.59), true, 0.72, 0.92)
+		paper_glow = 1.06
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(w + 0.4, 3.2 * storeys + 0.4, d + 0.4)
 	cs.shape = bx; cs.position.y = bx.size.y * 0.5
@@ -116,21 +128,21 @@ static func house(w: float, d: float, storeys := 1, tiles := "grey", glow := tru
 	for s in storeys:
 		var sw := w * (1.0 - s * 0.22); var sd := d * (1.0 - s * 0.22)
 		var wh := 2.7
-		_box(root, Vector3(sw - 0.2, wh, sd - 0.2), Vector3(0, y + wh * 0.5, 0), Mats.plaster())   # walls
-		_box(root, Vector3(sw + 0.1, 0.3, sd + 0.1), Vector3(0, y + wh + 0.15, 0), Mats.lacquer())  # the beam under the eaves
+		_box(root, Vector3(sw - 0.2, wh, sd - 0.2), Vector3(0, y + wh * 0.5, 0), walls)   # walls
+		_box(root, Vector3(sw + 0.1, 0.3, sd + 0.1), Vector3(0, y + wh + 0.15, 0), beams)  # the beam under the eaves
 		for px in [-sw / 2, sw / 2]:                                    # pillars at the corners and along the front
 			for pz in [-sd / 2, sd / 2]:
-				_pillar(root, Vector3(px, y, pz), wh)
-		_pillar(root, Vector3(-sw / 6, y, sd / 2), wh)
-		_pillar(root, Vector3(sw / 6, y, sd / 2), wh)
+				_pillar(root, Vector3(px, y, pz), wh, 0.17, beams)
+		_pillar(root, Vector3(-sw / 6, y, sd / 2), wh, 0.17, beams)
+		_pillar(root, Vector3(sw / 6, y, sd / 2), wh, 0.17, beams)
 		if s == 0:
 			_box(root, Vector3(1.1, 2.0, 0.08), Vector3(0, y + 1.0, sd / 2 - 0.06), Mats.dark_wood())   # the door
-			_window(root, Vector3(-sw / 3, y + 1.5, sd / 2 - 0.05), 1.1, 1.0)
-			_window(root, Vector3(sw / 3, y + 1.5, sd / 2 - 0.05), 1.1, 1.0)
+			_window(root, Vector3(-sw / 3, y + 1.5, sd / 2 - 0.05), 1.1, 1.0, paper_glow)
+			_window(root, Vector3(sw / 3, y + 1.5, sd / 2 - 0.05), 1.1, 1.0, paper_glow)
 		else:
-			_window(root, Vector3(0, y + 1.4, sd / 2 - 0.05), 1.4, 1.0)
+			_window(root, Vector3(0, y + 1.4, sd / 2 - 0.05), 1.4, 1.0, paper_glow)
 		y += wh + 0.3
-		var r := roof(sw, sd, 1.3 if s == storeys - 1 else 0.7, 0.85, 0.5, Mats.roof(tiles))
+		var r := roof(sw, sd, 1.3 if s == storeys - 1 else 0.7, 0.85, 0.5, roof_tiles)
 		r.position.y = y
 		root.add_child(r)
 		var drips: Array = []                                           # icicles along the front and back eaves
@@ -147,7 +159,10 @@ static func house(w: float, d: float, storeys := 1, tiles := "grey", glow := tru
 	_box(root, Vector3(0.6, 1.6, 0.6), Vector3(w * 0.28, y - 0.2, -d * 0.2), Mats.stone())
 	root.add_child(Smoke.new().build(Vector3(w * 0.28, y + 0.7, -d * 0.2), "chimney"))
 	if glow:
-		var lt := OmniLight3D.new(); lt.light_color = Color(1.0, 0.6, 0.3); lt.light_energy = 0.8; lt.omni_range = 4.0
+		var lt := OmniLight3D.new()
+		lt.light_color = Color(1.0, 0.70, 0.40) if hollow else Color(1.0, 0.6, 0.3)
+		lt.light_energy = 0.70 if hollow else 0.8
+		lt.omni_range = 3.3 if hollow else 4.0
 		lt.position = Vector3(0, 1.6, d / 2 + 0.6)
 		root.add_child(lt)
 	return root
