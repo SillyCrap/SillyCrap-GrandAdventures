@@ -48,8 +48,8 @@ static func _seat(ground: Node, z: float, from: float, to: float, cut: float) ->
 	# Search along the real terrain grade rather than reproducing studio backing.
 	for i in int((to - from) / 1.5) + 1:
 		var x := from + i * 1.5
-		var lo: float = ground.ground_y(x - cut, z)
-		var hi: float = ground.ground_y(x + cut, z)
+		var lo: float = ground.call("ground_y", x - cut, z)
+		var hi: float = ground.call("ground_y", x + cut, z)
 		var delta := hi - lo
 		if delta > steepest:
 			steepest = delta
@@ -62,9 +62,9 @@ func _rib(ground: Node, p: Vector2, half_width: float, depth: float, bias: float
 		return
 	var west := maxf(EDGE + 0.2, p.x - depth * 1.14)
 	var east := p.x + depth * 0.99
-	var low: float = ground.ground_y(west, p.y)
-	var high: float = ground.ground_y(east, p.y)
-	var center_ground: float = ground.ground_y(p.x, p.y)
+	var low: float = ground.call("ground_y", west, p.y)
+	var high: float = ground.call("ground_y", east, p.y)
+	var center_ground: float = ground.call("ground_y", p.x, p.y)
 	if high - low < 2.8:
 		return
 	var bottom := low - 1.3
@@ -92,9 +92,9 @@ func _rib(ground: Node, p: Vector2, half_width: float, depth: float, bias: float
 			var z := p.y + half_width * (q.x * nick * form.y + form.x * 0.14 * cos(key * 1.9))
 			var yy := lerpf(bottom, top, form.x) + (0.48 + form.x * 0.28) * sin(key + q.x * 2.4)
 			if j == 0:
-				yy = minf(yy, float(ground.ground_y(x, z)) - 0.75)
+				yy = minf(yy, float(ground.call("ground_y", x, z)) - 0.75)
 			if q.y > 0.25 and j == bands.size() - 1:
-				yy = minf(yy, float(ground.ground_y(x, z)) + 0.32)
+				yy = minf(yy, float(ground.call("ground_y", x, z)) + 0.32)
 			ring.append(Vector3(x, yy, z))
 		rings.append(ring)
 	for j in rings.size() - 1:
