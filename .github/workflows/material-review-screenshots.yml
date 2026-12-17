@@ -61,7 +61,7 @@ jobs:
               var honey = load("res://scripts/props/honey_drop.gd").new().build(Vector3.ZERO)
               scene.level.add_child(honey)
               honey.set_process(false)
-              var cam: Camera3D = player.cam
+              var cam: Camera3D = player.cam.cam
               honey.global_position = cam.global_position - cam.global_basis.z * 1.8 + cam.global_basis.x * 0.22
               var honey_ok := await _shot("honey")
               honey.queue_free()
