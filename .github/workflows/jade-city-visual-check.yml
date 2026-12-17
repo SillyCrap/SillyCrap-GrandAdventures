@@ -1,0 +1,205 @@
+name: Jade Valley concept slice visual check
+on:
+  push:
+    branches: [dot/jade-city-visual-check]
+    paths:
+      - .github/workflows/jade-city-visual-check.yml
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    env:
+      GODOT_RELEASE: 4.8-stable
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 255c80eb88c7fe1f3623e41d620e87a6d4feaa46
+          persist-credentials: false
+      - name: Install software Vulkan and virtual display
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth mesa-vulkan-drivers vulkan-tools
+          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -name 'lvp_icd*.json' -print -quit)"
+          test -n "$icd"
+          echo "VK_DRIVER_FILES=$icd" >> "$GITHUB_ENV"
+      - name: Get the project's Godot release
+        run: |
+          curl --fail --silent --show-error --location --retry 2 -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot/releases/download/$GODOT_RELEASE/Godot_v${GODOT_RELEASE}_linux.x86_64.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/Godot_v${GODOT_RELEASE}_linux.x86_64" "$RUNNER_TEMP/godot"
+      - uses: actions/checkout@v4
+        with:
+          ref: 53d3a4a9041c174234ee84944e390b26b91abc21
+          path: preceding
+          sparse-checkout: scripts/city_tiers.gd
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Stage matched comparison and clearance checks
+        run: |
+          mkdir -p review-shots
+          sed '/^class_name CityTiers$/d' preceding/scripts/city_tiers.gd > jade_before.gd
+          rm -rf preceding
+          cat > jade_city_review.gd <<'GDSCRIPT'
+          extends Node3D
+          
+          const OLD := preload("res://jade_before.gd")
+          const VIEWS := [
+              [Vector3(-151, 2, -41), Vector3(-87, -16, -75), "lookout"],
+              [Vector3(-112, -18.3, -69.5), Vector3(-74, -15.3, -73), "stairs"],
+          ]
+          
+          func _signature(city: Node3D) -> PackedStringArray:
+              var sig := PackedStringArray()
+              for n in city.find_children("*", "CollisionShape3D", true, false):
+                  var c := n as CollisionShape3D
+                  var desc := ""
+                  if c.shape is BoxShape3D:
+                      desc = str((c.shape as BoxShape3D).size)
+                  elif c.shape is CylinderShape3D:
+                      desc = "%s:%s" % [(c.shape as CylinderShape3D).radius, (c.shape as CylinderShape3D).height]
+                  sig.append(str(c.global_transform) + ":" + desc)
+              sig.sort()
+              return sig
+          
+          func _ground() -> void:
+              var st := SurfaceTool.new()
+              st.begin(Mesh.PRIMITIVE_TRIANGLES)
+              const W := 96
+              const D := 90
+              for z in D:
+                  for x in W:
+                      var px := -166.0 + float(x) * 1.4
+                      var pz := -136.0 + float(z) * 1.3
+                      var backing := -30.0 + 48.0 * smoothstep(-55.0, -18.0, px)
+                      st.add_vertex(Vector3(px, Valley.shape(px, pz, backing), pz))
+              for z in D - 1:
+                  for x in W - 1:
+                      var a := z * W + x
+                      st.add_index(a)
+                      st.add_index(a + 1)
+                      st.add_index(a + W)
+                      st.add_index(a + 1)
+                      st.add_index(a + 1 + W)
+                      st.add_index(a + W)
+              st.generate_normals()
+              var m := MeshInstance3D.new()
+              m.mesh = st.commit()
+              m.material_override = Terrain.material()
+              add_child(m)
+          
+          func _scene_light() -> void:
+              var world := WorldEnvironment.new()
+              var env := Environment.new()
+              var sky := Sky.new()
+              var colors := ProceduralSkyMaterial.new()
+              colors.sky_top_color = Color(0.20, 0.31, 0.50)
+              colors.sky_horizon_color = Color(0.58, 0.60, 0.69)
+              colors.ground_horizon_color = Color(0.57, 0.57, 0.63)
+              colors.ground_bottom_color = Color(0.31, 0.32, 0.38)
+              sky.sky_material = colors
+              env.sky = sky
+              env.background_mode = Environment.BG_SKY
+              env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+              env.ambient_light_color = Color(0.59, 0.68, 0.82)
+              env.ambient_light_energy = 0.66
+              env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+              env.tonemap_exposure = 0.91
+              env.fog_enabled = true
+              env.fog_light_color = Color(0.52, 0.55, 0.65)
+              env.fog_density = 0.0025
+              world.environment = env
+              add_child(world)
+              var sun := DirectionalLight3D.new()
+              sun.rotation_degrees = Vector3(-37, 45, 0)
+              sun.light_color = Color(1.0, 0.80, 0.56)
+              sun.light_energy = 1.16
+              sun.shadow_enabled = true
+              sun.directional_shadow_max_distance = 145.0
+              add_child(sun)
+          
+          func _ready() -> void:
+              _do_run.call_deferred()
+          
+          func _do_run() -> void:
+              var before: Node3D = OLD.new().build(null)
+              var after := CityTiers.new().build(null)
+              add_child(before)
+              add_child(after)
+              var sig_before := _signature(before)
+              var sig_after := _signature(after)
+              if sig_before != sig_after or sig_before.size() <= 10:
+                  printerr("Jade tier collision map changed: ", sig_before.size(), " / ", sig_after.size())
+                  get_tree().quit(2)
+                  return
+              for iz in range(-100, -47):
+                  for ix in range(-98, -47):
+                      var a: float = OLD.shape(ix, iz, -27.0)
+                      var b := CityTiers.shape(ix, iz, -27.0)
+                      if not is_equal_approx(a, b) or OLD.clear(ix, iz) != CityTiers.clear(ix, iz):
+                          printerr("Jade tier mask, pad, or stair height changed")
+                          get_tree().quit(3)
+                          return
+              print("JADE_CLEARANCE_MATCH ", sig_before.size(), " unchanged shapes and terrain/stair grade")
+              if OS.get_cmdline_user_args().has("check"):
+                  get_tree().quit()
+                  return
+              _scene_light()
+              _ground()
+              var valley := Valley.new()
+              add_child(valley)
+              valley._city()
+              var camera := Camera3D.new()
+              camera.far = 300.0
+              add_child(camera)
+              camera.make_current()
+              for i in VIEWS.size():
+                  var view: Array = VIEWS[i]
+                  camera.position = view[0]
+                  camera.look_at(view[1])
+                  camera.fov = 50.0 if i == 0 else 58.0
+                  for variant in ["before", "after"]:
+                      before.visible = variant == "before"
+                      after.visible = not before.visible
+                      for frame in 4:
+                          await get_tree().process_frame
+                          RenderingServer.force_draw(true)
+                      await get_tree().process_frame
+                      RenderingServer.force_sync()
+                      var image := get_viewport().get_texture().get_image()
+                      if image == null or image.is_empty() or image.save_jpg("review-shots/jade-%s-%s.jpg" % [view[2], variant], 0.81) != OK:
+                          get_tree().quit(4)
+                          return
+              get_tree().quit()
+          
+          GDSCRIPT
+          cat > jade_city_review.tscn <<'TSCN'
+          [gd_scene load_steps=2 format=3]
+          [ext_resource type="Script" path="res://jade_city_review.gd" id="1"]
+          [node name="JadeCityReview" type="Node3D"]
+          script = ExtResource("1")
+          TSCN
+      - name: Import project and check identical tier collision
+        run: |
+          set -o pipefail
+          "$RUNNER_TEMP/godot" --headless --path . --import 2>&1 | tee "$RUNNER_TEMP/jade-import.log"
+          timeout 140 "$RUNNER_TEMP/godot" --headless --path . res://jade_city_review.tscn -- check 2>&1 | tee "$RUNNER_TEMP/jade-check.log"
+          grep -q JADE_CLEARANCE_MATCH "$RUNNER_TEMP/jade-check.log"
+          ! grep -qE 'SCRIPT ERROR|Parse Error|SHADER ERROR' "$RUNNER_TEMP/jade-import.log" "$RUNNER_TEMP/jade-check.log"
+      - name: Render matched real Godot city and staircase views
+        run: |
+          set -o pipefail
+          sed -i 's/anti_aliasing\/quality\/msaa_3d=2/anti_aliasing\/quality\/msaa_3d=0/' project.godot
+          timeout 180 xvfb-run -a -s "-screen 0 1000x650x24" "$RUNNER_TEMP/godot" --path . --display-driver x11 --rendering-driver vulkan --rendering-method forward_plus --audio-driver Dummy --resolution 840x472 --disable-render-loop res://jade_city_review.tscn 2>&1 | tee "$RUNNER_TEMP/jade-render.log"
+          for s in lookout-before lookout-after stairs-before stairs-after; do test -s "review-shots/jade-$s.jpg"; done
+          ! grep -qE 'SCRIPT ERROR|Parse Error|SHADER ERROR' "$RUNNER_TEMP/jade-render.log"
+      - name: Record compact previews in the private job log
+        if: ${{ !cancelled() }}
+        run: |
+          shopt -s nullglob
+          for shot in review-shots/*.jpg; do
+            [ "$(stat -c %s "$shot")" -le 140000 ] || continue
+            tag="$(basename "$shot" .jpg)"
+            base64 -w 900 "$shot" | sed "s/^/REVIEW_PICTURE:$tag:/"
+          done
