@@ -70,6 +70,7 @@ static func shape(x: float, z: float, h: float) -> float:
 	if cd < CAMP_R * 1.8:
 		h = lerpf(h, CAMP.y, 1.0 - smoothstep(CAMP_R, CAMP_R * 1.8, cd))
 	h = _sculpt_bog_east(x, z, _sculpt_bog_rim(x, z, h))
+	h = _sculpt_bog_wings(x, z, h)
 	h = HoneyBog.shape(x, z, GoatShrine.shape(x, z, MedusaHollow.shape(x, z, CityTiers.shape(x, z, h))))
 	# Keep the portal bore dry and below its own floor. Rock wraps the north face,
 	# but the game still uses the same cave interior and the same dark passage.
@@ -142,6 +143,46 @@ static func _sculpt_bog_east(x: float, z: float, h: float) -> float:
 	rock += band * smoothstep(5.0, 22.0, d) * (1.0 - smoothstep(62.0, 80.0, d))
 	return lerpf(h, minf(h, rock), skirt)
 
+## Break the two shoulders framing the Bog look-back. The west world boundary
+## stays full-height, and the neighboring basin and cave keep their shape.
+static func _sculpt_bog_wings(x: float, z: float, h: float) -> float:
+	if x < -207.0 and z < -77.0 and z > -169.0 and h > -19.0:
+		var west := smoothstep(-220.0, -216.8, x) * (1.0 - smoothstep(-211.0, -207.0, x))
+		west *= smoothstep(-169.0, -149.0, z) * (1.0 - smoothstep(-94.0, -77.0, z))
+		var pool_distance := Vector2(x + 202.4, z + 109.5).length()
+		var above_pool := maxf(smoothstep(13.0, 17.0, pool_distance), smoothstep(-10.0, 4.5, h))
+		var chine_a := 1.0 - smoothstep(1.0, 6.7, absf(z + 106.0 + (x + 213.0) * 0.63 + sin(x * 0.68) * 0.7))
+		var chine_b := 1.0 - smoothstep(0.95, 6.3, absf(z + 123.5 - (x + 214.0) * 0.55 + sin(x * 0.78) * 0.8))
+		var chine_c := 1.0 - smoothstep(0.95, 8.2, absf(z + 144.0 - (x + 213.0) * 0.65))
+		var crooked := 1.7 * sin(z * 0.27) + 1.0 * sin(z * 0.55 + x * 0.3) + (z + 122.0) * 0.042
+		var bedding := (h + 10.5 + crooked) / 12.2
+		var phase := bedding - floorf(bedding)
+		var fold := (smoothstep(0.19, 0.62, phase) - phase) * 12.2
+		var crack := chine_a * 8.0 + chine_b * 10.4 + chine_c * 11.6
+		var rib_a := 1.0 - smoothstep(2.3, 9.7, absf(z + 114.0 - (x + 213.0) * 0.87))
+		var rib_b := 1.0 - smoothstep(2.0, 10.9, absf(z + 132.0 + (x + 213.0) * 0.70))
+		var ribs := maxf(rib_a, rib_b) * smoothstep(-5.5, 11.0, h) * (1.0 - smoothstep(35.0, 65.0, h))
+		var tilt := fold * (1.05 + sin(z * 0.16) * 0.24) - crack * 1.34 + ribs * 13.6
+		return h + tilt * west * above_pool * smoothstep(-19.0, -3.5, h)
+	if x <= -109.0 or x >= -55.0 or z >= -160.0 or z <= -236.0 or h < -13.0:
+		return h
+	# Continue the existing east folds into the outer shoulder, then ease
+	# their beds into the high ridge before the town/highland terrain seam.
+	var east := smoothstep(-109.0, -86.0, x) * (1.0 - smoothstep(-76.0, -55.0, x))
+	east *= smoothstep(-236.0, -218.0, z) * (1.0 - smoothstep(-179.0, -160.0, z))
+	var spur := smoothstep(-105.0, -64.0, x)
+	var foot := -169.5 - spur * 15.0 + sin((x + 97.0) * 0.34) * 3.25 + sin(x * 0.145) * 2.0
+	var d := maxf(0.0, foot - z)
+	var notch_a := 1.0 - smoothstep(1.0, 7.9, absf(x + 91.0 - d * 0.15 + 0.90 * sin(z * 0.22)))
+	var notch_b := 1.0 - smoothstep(1.8, 8.8, absf(x + 76.5 - d * 0.13 + 1.50 * sin(z * 0.14)))
+	var curl := sin(x * 0.37 + z * 0.138) * 2.7 + cos(x * 0.79 - z * 0.191) * 1.05
+	var shoulder := (-11.8 + 12.5 * smoothstep(0.0, 11.0, d + curl)
+		+ 20.3 * smoothstep(9.5, 23.0, d - curl * 0.52)
+		+ 25.2 * smoothstep(24.5, 42.0, d + curl * 0.80) + 24.0 * smoothstep(36.0, 58.0, d))
+	var split := smoothstep(4.0, 12.0, d) * (1.0 - smoothstep(34.0, 52.0, d))
+	shoulder = maxf(-11.8, shoulder - (notch_a * 8.2 + notch_b * 9.9) * split + curl * split * 0.7)
+	return lerpf(h, minf(h, shoulder), east)
+
 
 ## Inside the trail or the valley (no trees in the way).
 static func clear(x: float, z: float) -> bool:
@@ -177,6 +218,7 @@ func build(level) -> Terraces:
 	_trail_dressing(level.terrain)
 	_city()
 	_forest(level.terrain)
+	add_child(preload("res://scripts/bog_cliff_shelves.gd").new().build(level.terrain))
 	_mouth(level.terrain)
 	_cavern()
 	bog = HoneyBog.new().build(level)
