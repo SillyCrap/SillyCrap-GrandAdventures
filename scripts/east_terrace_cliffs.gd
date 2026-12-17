@@ -8,6 +8,7 @@ const OUTLINE := [
 	Vector2(-0.87, -0.65), Vector2(-0.32, -1.0), Vector2(0.39, -0.91), Vector2(0.92, -0.58),
 	Vector2(1.0, 0.31), Vector2(0.60, 0.95), Vector2(-0.63, 0.89), Vector2(-1.0, 0.27)
 ]
+static var _cliff_mat: ShaderMaterial
 var _rock := SurfaceTool.new()
 var _ice := SurfaceTool.new()
 var _rng := RandomNumberGenerator.new()
@@ -34,6 +35,10 @@ func build(terrain: Terrain, bridge: RopeBridge) -> EastTerraceCliffs:
 			if p.z < 9.4 and p.x < 60.5 or p.z > 29.0 and p.x > 70.0:
 				continue
 			_buttress(terrain, p, crest, into, _rng.randf_range(1.22, 2.45), _rng.randf_range(1.00, 1.65), i)
+			# Shorter, offset bedding at the foot breaks up long exposed runs.
+			if i > 0 and i < 11 and i % 2 == 0:
+				var shelf := p - into * 0.70 + crest * _rng.randf_range(0.5, 1.2)
+				_buttress(terrain, shelf, crest, into, _rng.randf_range(1.50, 2.35), 0.92, i + 3, 0.60)
 			if i % 3 != 1:
 				var back := p + into * _rng.randf_range(2.65, 4.0) + crest * _rng.randf_range(-0.7, 0.85)
 				_buttress(terrain, back, crest, into, _rng.randf_range(2.0, 3.4), _rng.randf_range(1.4, 2.15), i + 1)
@@ -43,7 +48,7 @@ func build(terrain: Terrain, bridge: RopeBridge) -> EastTerraceCliffs:
 		var p := Vector3(63.8 + (i % 3) * 0.9, 0.0, z)
 		_buttress(terrain, p, Vector3.FORWARD, Vector3.RIGHT, _rng.randf_range(2.3, 3.65), 1.65, i + 4)
 	if outcrops > 0:
-		_mesh(_rock, Terrain.material(), "StratifiedButtresses")
+		_mesh(_rock, _cliff_material(), "StratifiedButtresses")
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = Color(0.56, 0.70, 0.79)
 		mat.roughness = 0.57
@@ -51,7 +56,7 @@ func build(terrain: Terrain, bridge: RopeBridge) -> EastTerraceCliffs:
 	return self
 
 
-func _buttress(terrain: Terrain, p: Vector3, tangent: Vector3, uphill: Vector3, width: float, depth: float, key: int) -> void:
+func _buttress(terrain: Terrain, p: Vector3, tangent: Vector3, uphill: Vector3, width: float, depth: float, key: int, ledge_scale: float = 1.0) -> void:
 	var near := p - uphill * depth
 	var back := p + uphill * depth
 	var low := terrain.ground_y(near.x, near.z)
@@ -61,7 +66,7 @@ func _buttress(terrain: Terrain, p: Vector3, tangent: Vector3, uphill: Vector3, 
 	if high - low < 1.25 or low < 0.4 or at < 3.0:
 		return
 	var foot := minf(low, at) - 1.1
-	var rise := clampf(high - foot + _rng.randf_range(0.45, 1.25), 2.75, 10.2)
+	var rise := clampf(high - foot + _rng.randf_range(0.45, 1.25), 2.75, 10.2) * ledge_scale
 	var rings: Array[PackedVector3Array] = []
 	var profiles := [Vector3(0.94, 0.0, -0.10), Vector3(1.07, 0.28, -0.16),
 		Vector3(0.87, 0.52, -0.02), Vector3(0.89, 0.59, -0.13),
@@ -130,3 +135,87 @@ func _mesh(st: SurfaceTool, mat: Material, label: String) -> void:
 	part.mesh = st.commit()
 	part.material_override = mat
 	add_child(part)
+
+
+static func _cliff_material() -> ShaderMaterial:
+	if _cliff_mat != null:
+		return _cliff_mat
+	var shader := Shader.new()
+	shader.code = """
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+uniform sampler2D stone_map : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D stone_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D snow_map : source_color, filter_linear_mipmap, repeat_enable;
+uniform bool painted = false;
+uniform bool rocky_normal = false;
+varying vec3 wp;
+varying vec3 wn;
+void vertex() {
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wn = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+}
+float hash21(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+float weather(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f*f*(3.0-2.0*f);
+	return mix(mix(hash21(i), hash21(i+vec2(1.0, 0.0)), f.x),
+		mix(hash21(i+vec2(0.0,1.0)), hash21(i+vec2(1.0,1.0)), f.x), f.y);
+}
+vec3 sample_stone(vec3 p, vec3 w) {
+	return texture(stone_map, p.zy).rgb * w.x + texture(stone_map, p.xz).rgb * w.y
+		+ texture(stone_map, p.xy).rgb * w.z;
+}
+vec2 map_slope(vec2 uv) {
+	vec2 rg = texture(stone_normal, uv).rg * 2.0 - 1.0;
+	return rg * vec2(1.0,-1.0) / sqrt(max(1.0-dot(rg,rg),0.12));
+}
+void fragment() {
+	vec3 n = normalize(wn);
+	vec3 w = pow(abs(n), vec3(4.0));
+	w /= max(w.x+w.y+w.z, 0.001);
+	float abrasion = weather(wp.xz*0.52 + wp.y*0.19);
+	float ground_snow = smoothstep(0.48,0.71,n.y + (abrasion-0.5)*0.21);
+	vec2 side = vec2(wp.x - wp.z*0.76, wp.y);
+	float z = side.y * 2.5 + weather(side*vec2(0.21,0.32))*1.64 + sin(side.x*0.84)*0.14;
+	float split = (1.0-smoothstep(0.024,0.130,abs(fract(z)-0.34))) * smoothstep(0.28,0.68,weather(side*0.34+6.2));
+	float damp = smoothstep(0.58,0.89,weather(side*vec2(0.59,0.17)));
+	vec3 stone = mix(vec3(0.28,0.29,0.33), vec3(0.58,0.55,0.53), abrasion);
+	vec3 snow = mix(vec3(0.76,0.81,0.91), vec3(0.94,0.95,0.98), smoothstep(0.50,0.96,n.y));
+	if (painted) {
+		vec3 rougher = sample_stone(wp*0.43,w);
+		vec3 broad = sample_stone(wp*0.192 + vec3(0.2,0.4,-0.3),w);
+		stone = mix(stone,mix(rougher,broad,abrasion*0.34),0.73);
+		snow *= mix(vec3(0.90), texture(snow_map,wp.xz*0.29).rgb, 0.42);
+	}
+	stone *= 1.0 - split*0.28 - damp*0.15;
+	stone *= 0.92 + weather(side*6.5)*0.15;
+	ALBEDO = mix(stone,snow,ground_snow);
+	ROUGHNESS = mix(0.86-0.13*damp,0.94,ground_snow);
+	if (rocky_normal) {
+		vec3 p = wp*0.43;
+		vec2 a = map_slope(p.zy);
+		vec2 b = map_slope(p.xz);
+		vec2 c = map_slope(p.xy);
+		vec3 micro = vec3(0.0,a.y,a.x)*w.x + vec3(b.x,0.0,b.y)*w.y + vec3(c.x,c.y,0.0)*w.z;
+		micro -= n*dot(n,micro);
+		NORMAL = normalize((VIEW_MATRIX * vec4(normalize(n+micro*(1.0-ground_snow)*1.10),0.0)).xyz);
+	}
+}
+"""
+	_cliff_mat = ShaderMaterial.new()
+	_cliff_mat.shader = shader
+	var rock := Mats.painted("rock")
+	var snow := Mats.painted("snow")
+	if rock != null and snow != null:
+		_cliff_mat.set_shader_parameter("stone_map", rock)
+		_cliff_mat.set_shader_parameter("snow_map", snow)
+		_cliff_mat.set_shader_parameter("painted", true)
+	var detail := Mats.painted("rock_n")
+	if detail != null:
+		_cliff_mat.set_shader_parameter("stone_normal", detail)
+		_cliff_mat.set_shader_parameter("rocky_normal", true)
+	return _cliff_mat
