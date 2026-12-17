@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: b2856edc96d857237bf5213bb5e71236de93de62
+          ref: 539f8c30ab8ab92e6737f84ff2a8f8918e59cd68
           persist-credentials: false
       - name: Install software Vulkan and virtual display
         run: |
@@ -31,102 +31,119 @@ jobs:
           mv "$RUNNER_TEMP/Godot_v${GODOT_RELEASE}_linux.x86_64" "$RUNNER_TEMP/godot"
       - name: Import game
         run: '"$RUNNER_TEMP/godot" --headless --path . --import'
-      - name: Render the glacier river in a focused Godot scene
+      - name: Render clumped honey with the new sunlight and campfire lighting
         run: |
           set -o pipefail
           mkdir -p review-shots
           sed -i 's/anti_aliasing\/quality\/msaa_3d=2/anti_aliasing\/quality\/msaa_3d=0/' project.godot
-          cat > river_study.gd <<'GDSCRIPT'
+          cat > pool_lighting_study.gd <<'GDSCRIPT'
           extends Node3D
           
-          var ground_noise := FastNoiseLite.new()
+          var env: Environment
+          var sun: DirectionalLight3D
           
-          func _height(x: float, z: float) -> float:
-              return River.carve(x, z, 2.0 + ground_noise.get_noise_2d(x, z) * 1.55)
-          
-          func _bank_mesh() -> void:
-              const NX := 67
-              const NZ := 72
-              const STEP := 0.63
-              var st := SurfaceTool.new()
-              st.begin(Mesh.PRIMITIVE_TRIANGLES)
-              for j in NZ:
-                  for i in NX:
-                      var x := 18.0 + i * STEP
-                      var z := -2.0 + j * STEP
-                      st.add_vertex(Vector3(x, _height(x, z), z))
-              for j in NZ - 1:
-                  for i in NX - 1:
-                      var a := j * NX + i
-                      st.add_index(a); st.add_index(a + 1); st.add_index(a + NX)
-                      st.add_index(a + 1); st.add_index(a + NX + 1); st.add_index(a + NX)
-              st.generate_normals()
-              var banks := MeshInstance3D.new()
-              banks.mesh = st.commit()
-              banks.material_override = Terrain.material()
-              add_child(banks)
-          
-          func _rock(at: Vector2, size: float, turn: float) -> void:
-              var n := MeshInstance3D.new()
-              var mesh := SphereMesh.new()
-              mesh.radius = size
-              mesh.height = size * 1.45
-              mesh.radial_segments = 9
-              mesh.rings = 5
-              n.mesh = mesh
-              n.material_override = Terrain.material()
-              n.position = Vector3(at.x, _height(at.x, at.y), at.y)
-              n.scale = Vector3(1.36, 0.66, 0.86)
-              n.rotation = Vector3(0.22, turn, -0.18)
-              add_child(n)
-          
-          func _ready() -> void:
-              ground_noise.seed = 31
-              ground_noise.frequency = 0.095
-              River.levels(func(_x: float, _z: float) -> float: return 2.0)
-              _bank_mesh()
-              var river := River.new()
-              add_child(river)
-              var water := MeshInstance3D.new()
-              water.mesh = river._water_mesh()
-              water.material_override = river._water_material()
-              water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-              river.add_child(water)
-              for p in [
-                      Vector3(44.5, 9.5, 0.85), Vector3(35.0, 13.0, 0.65), Vector3(41.5, 19.0, 0.9),
-                      Vector3(33.0, 22.5, 0.72), Vector3(39.7, 28.0, 1.10), Vector3(30.8, 31.5, 1.06),
-                      Vector3(38.0, 34.5, 0.78), Vector3(26.5, 27.0, 1.44)]:
-                  _rock(Vector2(p.x, p.y), p.z, p.y * 0.41)
-              var env := Environment.new()
+          func _environment() -> void:
+              env = Environment.new()
               var sky := Sky.new()
-              var sm := ProceduralSkyMaterial.new()
-              sm.sky_top_color = Color(0.20, 0.33, 0.60)
-              sm.sky_horizon_color = Color(0.98, 0.72, 0.62)
-              sm.ground_horizon_color = Color(0.85, 0.82, 0.90)
-              sm.ground_bottom_color = Color(0.55, 0.60, 0.75)
-              sky.sky_material = sm
-              env.sky = sky
+              var mat := ProceduralSkyMaterial.new()
+              mat.sky_top_color = Color(0.16, 0.29, 0.53)
+              mat.sky_horizon_color = Color(0.98, 0.75, 0.64)
+              mat.ground_horizon_color = Color(0.76, 0.80, 0.91)
+              mat.ground_bottom_color = Color(0.48, 0.57, 0.77)
+              mat.sun_angle_max = 20.0
+              sky.sky_material = mat
               env.background_mode = Environment.BG_SKY
+              env.sky = sky
               env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-              env.ambient_light_energy = 0.42
+              env.ambient_light_energy = 0.44
               env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
               env.tonemap_exposure = 0.85
-              var world := WorldEnvironment.new()
-              world.environment = env
-              add_child(world)
-              var sun := DirectionalLight3D.new()
-              sun.light_color = Color(1.0, 0.78, 0.61)
-              sun.light_energy = 1.5
-              sun.rotation_degrees = Vector3(-48.0, -32.0, 0.0)
+              env.tonemap_white = 6.0
+              env.fog_enabled = true
+              env.fog_light_color = Color(0.64, 0.71, 0.86)
+              env.fog_density = 0.003
+              env.fog_sky_affect = 0.2
+              env.glow_enabled = true
+              env.glow_intensity = 0.19
+              env.glow_hdr_threshold = 1.36
+              env.adjustment_enabled = true                                  # keep cool snow and warm light distinct
+              env.adjustment_saturation = 1.11
+              env.adjustment_contrast = 1.09
+              env.adjustment_brightness = 1.01
+              var we := WorldEnvironment.new()
+              we.environment = env
+              add_child(we)
+              sun = DirectionalLight3D.new()
+              sun.rotation_degrees = Vector3(-27, -40, 0)
+              sun.light_color = Color(1.0, 0.82, 0.66)
+              sun.light_energy = 1.10
               sun.shadow_enabled = true
+              sun.directional_shadow_max_distance = 80.0
               add_child(sun)
+          
+          func _ground() -> void:
+              var st := SurfaceTool.new()
+              st.begin(Mesh.PRIMITIVE_TRIANGLES)
+              const X := 48
+              const Z := 46
+              for j in Z:
+                  for i in X:
+                      var x := -8.0 + i * 0.35
+                      var z := -8.0 + j * 0.35
+                      var h := -0.08 + 0.095 * sin(x * 1.1 + z * 0.4) * cos(z * 0.67)
+                      st.add_vertex(Vector3(x, h, z))
+              for j in Z - 1:
+                  for i in X - 1:
+                      var a := j * X + i
+                      st.add_index(a); st.add_index(a + 1); st.add_index(a + X)
+                      st.add_index(a + 1); st.add_index(a + X + 1); st.add_index(a + X)
+              st.generate_normals()
+              var n := MeshInstance3D.new()
+              n.mesh = st.commit()
+              n.material_override = Terrain.material()
+              add_child(n)
+          
+          
+          func _stone(at: Vector3, size: Vector3) -> void:
+              var mesh := SphereMesh.new()
+              mesh.radius = 0.8
+              mesh.height = 1.2
+              mesh.radial_segments = 9
+              mesh.rings = 5
+              var rock := MeshInstance3D.new()
+              rock.mesh = mesh
+              rock.position = at
+              rock.scale = size
+              rock.material_override = Terrain.material()
+              add_child(rock)
+          
+          
+          func _ready() -> void:
+              _environment()
+              _ground()
+              var pool := Valley.honey_pool(2.75, 0.55, 62)
+              pool.position = Vector3(1.32, 0.08, -0.2)
+              add_child(pool)
+              var spill := Valley.honey_pool(0.97, 0.30, 74)
+              spill.position = Vector3(3.26, 0.08, 1.86)
+              add_child(spill)
+              var drip := Valley.honey_pool(0.45, 0.21, 79)
+              drip.position = Vector3(3.93, 0.07, 2.60)
+              add_child(drip)
+              var camp := Campfire.new().build(Vector3(-2.0, 0.07, 0.2))
+              add_child(camp)
+              camp.light.light_energy = 2.2
+              camp.flame.preprocess = 0.7
+              camp.flame.emitting = true
+              for p in [Vector3(-4.2, 0.0, -1.5), Vector3(-1.2, 0.0, -2.5), Vector3(3.8, 0.0, -1.45), Vector3(-2.8, 0.0, 2.9), Vector3(4.6, 0.0, 1.06)]:
+                  _stone(p, Vector3(1.0, 0.52, 0.72))
               var camera := Camera3D.new()
-              camera.position = Vector3(48.4, 8.6, 13.0)
-              camera.fov = 48.0
+              camera.position = Vector3(4.9, 4.85, 8.4)
+              camera.fov = 44.0
               add_child(camera)
-              camera.look_at(Vector3(36.9, 0.43, 23.4))
+              camera.look_at(Vector3(0.72, 0.18, 0.0))
               camera.make_current()
-              for i in 4:
+              for i in 5:
                   await get_tree().process_frame
                   RenderingServer.force_draw(true)
               await get_tree().process_frame
@@ -135,21 +152,21 @@ jobs:
               if img == null or img.is_empty():
                   get_tree().quit(1)
                   return
-              get_tree().quit(0 if img.save_jpg("review-shots/river.jpg", 0.82) == OK else 1)
+              get_tree().quit(0 if img.save_jpg("review-shots/pools.jpg", 0.84) == OK else 1)
           GDSCRIPT
-          cat > river_study.tscn <<'SCENE'
+          cat > pool_lighting_study.tscn <<'SCENE'
           [gd_scene load_steps=2 format=3]
-          [ext_resource type="Script" path="res://river_study.gd" id="1"]
-          [node name="RiverStudy" type="Node3D"]
+          [ext_resource type="Script" path="res://pool_lighting_study.gd" id="1"]
+          [node name="HoneyPoolLightingStudy" type="Node3D"]
           script = ExtResource("1")
           SCENE
-          timeout 165 xvfb-run -a -s "-screen 0 1000x650x24" "$RUNNER_TEMP/godot" --path . --display-driver x11 --rendering-driver vulkan --rendering-method forward_plus --audio-driver Dummy --resolution 840x472 --disable-render-loop res://river_study.tscn 2>&1 | tee "$RUNNER_TEMP/render.log"
-          test -s review-shots/river.jpg
+          timeout 165 xvfb-run -a -s "-screen 0 1000x650x24" "$RUNNER_TEMP/godot" --path . --display-driver x11 --rendering-driver vulkan --rendering-method forward_plus --audio-driver Dummy --resolution 840x472 --disable-render-loop res://pool_lighting_study.tscn 2>&1 | tee "$RUNNER_TEMP/render.log"
+          test -s review-shots/pools.jpg
           ! grep -q 'SHADER ERROR' "$RUNNER_TEMP/render.log"
-      - name: Record the compact river preview in the private job log
+      - name: Record the compact honey pool preview in the private job log
         if: ${{ !cancelled() }}
         run: |
-          shot=review-shots/river.jpg
+          shot=review-shots/pools.jpg
           if [[ -s "$shot" ]] && [ "$(stat -c %s "$shot")" -le 140000 ]; then
-            base64 -w 900 "$shot" | sed "s/^/REVIEW_PICTURE:river:/"
+            base64 -w 900 "$shot" | sed "s/^/REVIEW_PICTURE:pools:/"
           fi
