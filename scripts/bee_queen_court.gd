@@ -249,7 +249,8 @@ static func decorate_turtle(turtle: Node3D) -> void:
 	var flame := _wax(Color(1.0,0.64,0.22),1.6)
 	var anchors := [Vector3(-0.57,0.43,0.31),Vector3(0.35,0.45,0.58),
 		Vector3(-0.27,0.45,-0.50),Vector3(0.54,0.46,-0.29)]
-	for i in anchors.size():
+	# Bell geometry lives on the wearable harness; retain the two old cage lanterns.
+	for i in [0,2]:
 		var root := Node3D.new()
 		root.name="TurtleTravellerTether_%d"%i
 		root.position=anchors[i]
@@ -257,25 +258,16 @@ static func decorate_turtle(turtle: Node3D) -> void:
 		var hang := 0.09 + 0.02*float(i%3)
 		_beam(root,Vector3.ZERO,Vector3.DOWN * hang,0.007,frame)
 		var at := Vector3.DOWN*(hang+0.035)
-		if i%2==0:
-			Architecture._box(root,Vector3(0.043,0.057,0.043),at,flame)
-			for sx in [-1.0,1.0]:
-				for sz in [-1.0,1.0]:
-					Architecture._box(root,Vector3(0.006,0.066,0.006),at+Vector3(sx*0.024,0,sz*0.024),frame)
-			for y in [-0.035,0.035]:
-				Architecture._box(root,Vector3(0.062,0.007,0.062),at+Vector3.UP*y,brass)
-			var little := OmniLight3D.new()
-			little.position=at; little.omni_range=2.2
-			little.light_energy=0.55; little.light_color=Color(1.0,0.64,0.25)
-			root.add_child(little)
-		else:
-			var bell:= CylinderMesh.new()
-			bell.top_radius=0.011; bell.bottom_radius=0.030; bell.height=0.038
-			bell.radial_segments=10; bell.rings=2
-			var m := MeshInstance3D.new()
-			m.mesh=bell; m.material_override=brass; m.position=at
-			root.add_child(m)
-			_beam(root,at,at+Vector3.DOWN*0.028,0.005,frame)
+		Architecture._box(root,Vector3(0.043,0.057,0.043),at,flame)
+		for sx in [-1.0,1.0]:
+			for sz in [-1.0,1.0]:
+				Architecture._box(root,Vector3(0.006,0.066,0.006),at+Vector3(sx*0.024,0,sz*0.024),frame)
+		for y in [-0.035,0.035]:
+			Architecture._box(root,Vector3(0.062,0.007,0.062),at+Vector3.UP*y,brass)
+		var little := OmniLight3D.new()
+		little.position=at; little.omni_range=2.2
+		little.light_energy=0.55; little.light_color=Color(1.0,0.64,0.25)
+		root.add_child(little)
 
 
 static func _wax(tint: Color, glow: float) -> StandardMaterial3D:
