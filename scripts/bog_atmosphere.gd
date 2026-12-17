@@ -9,6 +9,7 @@ instance uniform float seed = 0.0;
 varying vec2 ground_xy;
 varying float bank;
 varying float basin;
+varying float shallows;
 float swell(vec2 p, float time) {
 	float a = sin(p.x * 1.12 + p.y * 0.87 + sin(p.y * 0.57 - time * 0.11) * 0.67 - time * 0.17);
 	float b = cos(p.x * 0.53 - p.y * 1.16 + sin(p.x * 0.58 + time * 0.15) * 0.53 + time * 0.13);
@@ -18,6 +19,7 @@ void vertex() {
 	ground_xy = VERTEX.xz;
 	bank = COLOR.g;
 	basin = COLOR.r;
+	shallows = COLOR.b;
 	float h = swell(ground_xy + vec2(seed * 0.23), TIME);
 	VERTEX.y += h * 0.048 * (1.0 - smoothstep(0.73, 1.0, bank));
 }
@@ -31,18 +33,19 @@ void fragment() {
 	vec3 perturb = (VIEW_MATRIX * vec4(-sx * calm_edge, 0.0, -sy * calm_edge, 0.0)).xyz;
 	NORMAL = normalize(NORMAL + perturb);
 	float thick = smoothstep(0.16, 0.88, basin + h * 0.16);
-	float edge = smoothstep(0.78, 0.96, bank);
 	float warm_fresnel = pow(1.0 - clamp(dot(VIEW, NORMAL),0.0,1.0), 3.8);
 	// Copper and amber through the body, thin and warmer where it meets the moss.
 	vec3 surface = mix(vec3(0.56, 0.249, 0.022), vec3(0.26, 0.077, 0.005), thick);
 	surface *= 0.94 + h * 0.1;
-	surface = mix(surface, vec3(0.68, 0.325, 0.028), edge * 0.43);
+	float silt = 0.5 + 0.5*sin(p.x*2.97 + sin(p.y*3.84)*1.7)*cos(p.y*2.18+p.x*0.71);
+	vec3 ooze = mix(vec3(0.30,0.137,0.036),vec3(0.63,0.305,0.051),silt);
+	surface = mix(surface, ooze, shallows*0.83);
 	float highlight = pow(max(h - 0.05, 0.0), 3.8) * 0.24 * calm_edge;
 	ALBEDO = surface;
 	EMISSION = vec3(0.79, 0.40, 0.054) * (highlight + warm_fresnel * 0.058);
-	ROUGHNESS = mix(0.34, 0.23, thick) + (1.0 - warm_fresnel) * 0.04;
+	ROUGHNESS = mix(0.34, 0.23, thick) + (1.0 - warm_fresnel) * 0.04 + shallows*0.18;
 	SPECULAR = 0.39;
-	CLEARCOAT = mix(0.16, 0.37, thick);
+	CLEARCOAT = mix(0.16, 0.37, thick) * (1.0 - shallows*0.72);
 	CLEARCOAT_ROUGHNESS = 0.26;
 }
 """

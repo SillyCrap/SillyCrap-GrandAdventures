@@ -96,7 +96,10 @@ void fragment() {
 	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(bump, 0.0)).xyz, 0.28));
 	vec3 mud = mix(vec3(0.135, 0.075, 0.027), vec3(0.260, 0.165, 0.059), grit);
 	vec3 moss = vec3(0.19, 0.23, 0.068);
-	ALBEDO = mix(mud, moss, smoothstep(0.20,0.75,grain)) * (0.76 + grain * 0.55);
+	vec3 honey_mud = mix(vec3(0.37,0.176,0.031), vec3(0.159,0.095,0.044), grit);
+	float saturated = (1.0-smoothstep(0.23,0.70,COLOR.g))*(0.67+grain*0.33);
+	ALBEDO = mix(mix(mud, moss, smoothstep(0.20,0.75,grain)),honey_mud,saturated)
+		* (0.76 + grain * 0.55);
 	ROUGHNESS = mix(0.29, 0.88, smoothstep(0.23, 0.72, COLOR.g + relief * 0.18));
 	SPECULAR = 0.37;
 	ALPHA = COLOR.r * smoothstep(0.03, 0.31, grain);
@@ -250,10 +253,13 @@ func build(level) -> HoneyBog:
 	name = "HoneyBog"
 	y = Valley.Y
 	var goop := BogAtmosphere.pool_material()
+	var wet_lines: Array[PackedFloat32Array] = []
 	for i in POOLS.size():
-		_amber_basin(POOLS[i], i, goop)
-		_marsh_shore(POOLS[i], i)
 		var pool: Vector3 = POOLS[i]
+		var edge := _shore_profile(pool, level.terrain)
+		wet_lines.append(edge)
+		_amber_basin(pool, i, goop, edge)
+		_marsh_shore(pool, i, level.terrain, edge)
 		BogAtmosphere.add_bank_mist(self, Vector2(pool.x, pool.y), pool.z, y - SURFACE, i)
 	BogAtmosphere.add_valley_fog(self, y)
 	for w in WALKS:
@@ -291,7 +297,7 @@ func build(level) -> HoneyBog:
 	_feeder_seep(level)
 	_wetland_groves(level.terrain)
 	_lily_pads()
-	_reeds(level.terrain)
+	_reeds(level.terrain, wet_lines)
 	for i in 14:                                                       # bamboo round the edge, and a few cherry trees
 		var k := i / 14.0
 		var at := Vector3(-196.0 + (i % 2) * 1.5, y, -132.0 + k * 90.0)
@@ -1002,21 +1008,6 @@ func _willow(p: Vector2, tall: float, seed_value: int, terrain) -> void:
 	add_child(root)
 	var bark := Mats.fiber_finish(false)
 	Architecture._pillar(root, Vector3.ZERO, tall * 0.74, 0.27, bark)
-	var clump := SphereMesh.new()
-	clump.radius = 0.5
-	clump.height = 1.0
-	clump.rings = 6
-	clump.radial_segments = 9
-	var leaves := StandardMaterial3D.new()
-	leaves.albedo_color = Color(0.51, 0.63, 0.29)
-	leaves.vertex_color_use_as_albedo = true
-	leaves.roughness = 0.89
-	clump.material = leaves
-	var shapes := MultiMesh.new()
-	shapes.transform_format = MultiMesh.TRANSFORM_3D
-	shapes.use_colors = true
-	shapes.mesh = clump
-	shapes.instance_count = 12
 	var sprays: Array = []
 	for i in 6:
 		var a := TAU * i / 6.0 + rand.randf_range(-0.25, 0.25)
@@ -1034,12 +1025,12 @@ func _willow(p: Vector2, tall: float, seed_value: int, terrain) -> void:
 		branch.position = start.lerp(end, 0.5)
 		branch.basis = Basis(Quaternion(Vector3.UP, (end - start).normalized()))
 		root.add_child(branch)
-		for j in 2:
-			var rootward := end.lerp(start, float(j) * 0.28)
-			var pad := Vector3(rand.randf_range(0.67,1.04),rand.randf_range(0.45,0.72),rand.randf_range(0.61,0.95))
-			var heading := Basis(Vector3.UP, a).rotated(Vector3.FORWARD, rand.randf_range(-0.20,0.22))
-			shapes.set_instance_transform(i * 2 + j, Transform3D(heading * Basis.from_scale(pad), rootward))
-			shapes.set_instance_color(i * 2 + j, Color(0.53,0.61,0.32).lerp(Color(0.84,0.91,0.59),rand.randf()))
+		# Compact angular leaf layers soften branch junctions, without sphere caps.
+		for j in 3:
+			var along := 0.96-float(j)*0.19
+			var top := start.lerp(end,along) + Vector3.UP*rand.randf_range(0.31,0.64)
+			var heading := Basis(Vector3.UP,a+j*2.05).rotated(Vector3.FORWARD,(j-1.0)*0.18)
+			sprays.append(Transform3D(heading * Basis.from_scale(Vector3(1.32,0.66,1.17)),origin+top))
 		for j in 9:
 			var sideways := Vector3(-sin(a),0.0,cos(a)) * rand.randf_range(-1.04,1.04)
 			var crown_at := start.lerp(end,rand.randf_range(0.42,1.20)) + sideways
@@ -1048,9 +1039,6 @@ func _willow(p: Vector2, tall: float, seed_value: int, terrain) -> void:
 			var droop := rand.randf_range(1.10,1.98) * minf(tall / 5.2,1.16)
 			var heading := Basis(Vector3.UP,a+rand.randf_range(-PI,PI))
 			sprays.append(Transform3D(heading * Basis.from_scale(Vector3(reach,droop,reach)),origin+crown_at))
-	var canopy := MultiMeshInstance3D.new()
-	canopy.multimesh = shapes
-	root.add_child(canopy)
 	_multi(_willow_branchlets(), sprays, "WillowHangingLeafSprays")
 
 
@@ -1110,21 +1098,53 @@ func _walk_details(body: Node3D, span: float) -> void:
 			brace.rotation.x = -side * 0.73
 
 
-func _amber_basin(pool: Vector3, key: int, tex: ShaderMaterial) -> void:
-	const RINGS := 7
-	const SIDES := 42
+const SHORE_SAMPLES := 64
+
+
+## The pool and its wet fringe use the same intersection with the real ground.
+## Find the first dry rise from the center, including the actual uneven bowl rim.
+func _shore_profile(pool: Vector3, terrain) -> PackedFloat32Array:
+	var result := PackedFloat32Array()
+	var surface := y - SURFACE + 0.051
+	for j in SHORE_SAMPLES:
+		var a := TAU * j / SHORE_SAMPLES
+		var ray := Vector2(cos(a), sin(a))
+		var start := Vector2(pool.x, pool.y)
+		var low := 0.0
+		var high := pool.z * 1.03
+		for k in range(1,17):
+			var distance := pool.z * 1.03 * k / 16.0
+			var p := start + ray * distance
+			if terrain.ground_y(p.x,p.y) >= surface:
+				high = distance
+				break
+			low = distance
+		for k in 6:
+			var distance := (high + low) * 0.5
+			var p := start + ray * distance
+			if terrain.ground_y(p.x,p.y) >= surface:
+				high = distance
+			else:
+				low = distance
+		result.append((high+low)*0.5)
+	return result
+
+
+func _amber_basin(pool: Vector3, key: int, tex: ShaderMaterial, shore: PackedFloat32Array) -> void:
+	const RINGS := 14
+	const SIDES := SHORE_SAMPLES
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for ring in RINGS + 1:
 		var radius := float(ring) / RINGS
 		for j in SIDES:
 			var a := float(j) / SIDES * TAU
-			var wav := 0.846 + 0.055 * sin(a * 3.0 + key * 2.24) + 0.029 * cos(a * 5.0 - key * 1.55)
-			var xz := Vector2(cos(a), sin(a)) * pool.z * wav * radius
+			var distance := (shore[j] + 0.62) * radius
+			var xz := Vector2(cos(a), sin(a)) * distance
 			var body := clampf(1.0 - radius + sin(xz.x * 0.67 + xz.y * 0.31) * 0.12, 0.0, 1.0)
-			var edge := smoothstep(0.80, 1.0, radius) * 0.087
-			st.set_color(Color(body, radius, 0))
-			st.add_vertex(Vector3(xz.x, -edge, xz.y))
+			var wet_edge := smoothstep(shore[j] - 1.10, shore[j] + 0.05, distance)
+			st.set_color(Color(body, radius, wet_edge))
+			st.add_vertex(Vector3(xz.x, -0.013 * wet_edge, xz.y))
 	for ring in RINGS:
 		for j in SIDES:
 			var n := (j + 1) % SIDES
@@ -1150,27 +1170,29 @@ func _amber_basin(pool: Vector3, key: int, tex: ShaderMaterial) -> void:
 	add_child(m)
 
 
-func _marsh_shore(pool: Vector3, key: int) -> void:
+func _marsh_shore(pool: Vector3, key: int, terrain, shore: PackedFloat32Array) -> void:
 	if _shore_finish == null:
 		var sh := Shader.new()
 		sh.code = SHORE
 		_shore_finish = ShaderMaterial.new()
 		_shore_finish.shader = sh
-	const SIDES := 48
-	const RINGS := 8
+	const SIDES := SHORE_SAMPLES
+	const RINGS := 14
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for ring in RINGS + 1:
 		var t := float(ring) / RINGS
 		for j in SIDES:
 			var a := TAU * j / SIDES
-			var wav := 0.08 * sin(a * 3.0 + key * 2.13) + 0.065 * cos(a * 5.0 - key * 1.46)
-			var r := lerpf(0.74, 1.38 + wav, t)
-			var off := Vector2(cos(a), sin(a)) * pool.z * r
-			var h := HoneyBog.shape(pool.x + off.x, pool.y + off.y, y)
-			var fade := smoothstep(0.03, 0.25, t) * (1.0 - smoothstep(0.61, 1.0, t))
-			st.set_color(Color(fade * 0.94, t, 0))
-			st.add_vertex(Vector3(off.x, h - y + 0.055, off.y))
+			var scallop := 0.37 * sin(a*5.0+key*2.13) + 0.23 * cos(a*9.0-key*1.46)
+			var r := shore[j] + lerpf(-0.57, 1.77 + scallop, t)
+			var off := Vector2(cos(a), sin(a)) * r
+			var h: float = terrain.ground_y(pool.x + off.x, pool.y + off.y)
+			var fade := smoothstep(0.0, 0.15, t) * (1.0 - smoothstep(0.38, 0.99, t))
+			var upland := 1.0 - smoothstep(y+0.05,y+0.75,h)
+			var track := 0.32 if trail_near(Vector2(pool.x,pool.y)+off,1.25) else 1.0
+			st.set_color(Color(fade * upland * track, t, 0))
+			st.add_vertex(Vector3(off.x, h - y + 0.038, off.y))
 	for ring in RINGS:
 		for j in SIDES:
 			var n := (j + 1) % SIDES
@@ -1294,25 +1316,41 @@ func _lily_pads() -> void:
 
 
 ## Reeds (cattails) round the pools' edges.
-func _reeds(terrain) -> void:
+func _reeds(terrain, profiles: Array[PackedFloat32Array]) -> void:
 	var rng := RandomNumberGenerator.new(); rng.seed = 2231
 	var stalk := CylinderMesh.new(); stalk.top_radius = 0.02; stalk.bottom_radius = 0.035; stalk.height = 1.4; stalk.radial_segments = 4
 	var sm := StandardMaterial3D.new(); sm.albedo_color = Color(0.42, 0.55, 0.25); stalk.material = sm
 	var head := CapsuleMesh.new(); head.radius = 0.06; head.height = 0.34; head.radial_segments = 6; head.rings = 2
 	var hm := StandardMaterial3D.new(); hm.albedo_color = Color(0.4, 0.24, 0.12); head.material = hm
 	var stalks: Array = []; var heads: Array = []
-	for p in POOLS:
-		for i in int(p.z * 4.0):
-			var a := rng.randf() * TAU; var r: float = p.z * rng.randf_range(0.78, 0.95)
-			var at := Vector2(p.x + cos(a) * r, p.y + sin(a) * r)
-			if trail_near(at, 1.1) or _near_deck(at, 1.46):
-				continue
-			var floor_y: float = terrain.ground_y(at.x, at.y)
-			var base := Vector3(at.x, floor_y - 0.025, at.y)
-			var tilt := Basis(Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized(), rng.randf_range(0.0, 0.18))
-			var s := rng.randf_range(0.7, 1.2)
-			stalks.append(Transform3D(tilt.scaled(Vector3(1, s, 1)), base + tilt * Vector3(0, 0.7 * s, 0)))
-			heads.append(Transform3D(tilt, base + tilt * Vector3(0, 1.3 * s, 0)))
+	var fans: Array = []
+	for key in POOLS.size():
+		var p: Vector3 = POOLS[key]
+		var shore := profiles[key]
+		var groups := int(ceil(p.z * 0.79))
+		for clump in groups:
+			var seed_a := (float(clump) + rng.randf_range(-0.34,0.34)) * TAU / groups
+			for i in rng.randi_range(4,8):
+				var a := fposmod(seed_a + rng.randf_range(-0.135,0.135),TAU)
+				var idx := a * SHORE_SAMPLES / TAU
+				var j := floori(idx) % SHORE_SAMPLES
+				var waterline := lerpf(shore[j],shore[(j+1) % SHORE_SAMPLES],fposmod(idx,1.0))
+				var r := waterline + rng.randf_range(-0.56,1.00)
+				var at := Vector2(p.x + cos(a)*r, p.y + sin(a)*r)
+				if trail_near(at,1.35) or _near_deck(at,1.72):
+					continue
+				var floor_y: float = terrain.ground_y(at.x,at.y)
+				if floor_y < y - 0.90 or floor_y > y + 0.55:
+					continue
+				var base := Vector3(at.x,floor_y-0.022,at.y)
+				var turn := rng.randf_range(0.0,TAU)
+				var tilt := Basis(Vector3(cos(turn),0,sin(turn)),rng.randf_range(0.0,0.22))
+				var h := rng.randf_range(0.65,1.26)
+				if i % 3 != 0:
+					stalks.append(Transform3D(tilt.scaled(Vector3(1,h,1)),base+tilt*Vector3(0,0.70*h,0)))
+					heads.append(Transform3D(tilt,base+tilt*Vector3(0,1.30*h,0)))
+				fans.append(Transform3D(Basis(Vector3.UP,turn)*Basis.from_scale(Vector3(h,h*0.64,h)),base))
+	_multi(_leaf_fan(true), fans, "ShoreSedgeSkirts")
 	_multi(stalk, stalks, "Reeds")
 	_multi(head, heads, "ReedHeads")
 
