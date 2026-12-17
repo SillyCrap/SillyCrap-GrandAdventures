@@ -119,7 +119,7 @@ func _run() -> void:
 		"test_the_map_the_cave_and_the_bear",
 		"test_honey_thief_cats",
 		"test_anime_reaction_cut_ins",
-		"test_alfs_patch_and_the_honey_blunt",
+		"test_alfs_patch_and_the_honey_blunt", "test_alf_farm_always_has_local_cast_and_cat_repairs_are_reversible", "test_alf_farm_can_be_walked_both_ways",
 		"test_jui_jui_the_herder_and_the_cats",
 		"test_the_midnight_sun_and_the_very_next_day",
 		"test_townsfolk_have_their_own_fidgets",
@@ -154,7 +154,7 @@ const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_odd_job
 	"test_cheeks_sends_the_chicks_and_belton_punches_them", "test_alfs_guitar_stops_everyone_to_listen",
 	"test_big_animals_thud_and_you_feel_it", "test_the_rat_kids_skip_and_the_rats_work", "test_the_jump_rope_stays_in_the_turners_hands", "test_the_ram_s_chime_rings_in_the_wind",
 	"test_playing_carl_moves_the_wandering_carl_aside", "test_ralph_flips_you_off_and_laughs", "test_everyone_picks_who_they_play", "test_walter_tries_to_fly_and_belly_flops", "test_townsfolk_leave_tracks_in_the_snow",
-	"test_the_town_goes_about_its_day", "test_mischief_now_and_then", "test_everyone_has_a_job_and_the_land_has_shape", "test_everyone_works_their_own_shop", "test_pots_smash_and_come_back", "test_the_map_the_cave_and_the_bear", "test_honey_thief_cats", "test_alfs_patch_and_the_honey_blunt", "test_jui_jui_the_herder_and_the_cats", "test_townsfolk_have_their_own_fidgets", "test_shops_sell_power_ups_for_gold",
+	"test_the_town_goes_about_its_day", "test_mischief_now_and_then", "test_everyone_has_a_job_and_the_land_has_shape", "test_everyone_works_their_own_shop", "test_pots_smash_and_come_back", "test_the_map_the_cave_and_the_bear", "test_honey_thief_cats", "test_alfs_patch_and_the_honey_blunt", "test_alf_farm_always_has_local_cast_and_cat_repairs_are_reversible", "test_alf_farm_can_be_walked_both_ways", "test_jui_jui_the_herder_and_the_cats", "test_townsfolk_have_their_own_fidgets", "test_shops_sell_power_ups_for_gold",
 	"test_groups_walk_their_paths_and_the_kids_play_tag", "test_townsfolk_grab_power_ups_and_start_fights",
 	"test_the_townsfolk_are_rigged_and_walk_properly", "test_casey_sits_or_staggers_never_straight",
 	"test_casey_flips_his_bottle_and_drinks", "test_gold_nuggets_and_medusa_sells_the_weather",
@@ -1565,6 +1565,33 @@ func test_alfs_patch_and_the_honey_blunt() -> void:
 			break
 	check(w.whistled > 0, "Alf comes and whistles at his patch")
 	check(w.trampled() == 0, "and it all springs back up")
+
+
+func test_alf_farm_can_be_walked_both_ways() -> void:
+	park(l)
+	var path := AlfFarm.ROUTE.duplicate()
+	var first: Vector3 = path[0]
+	put(s, first + Vector3.UP * 0.8)
+	await frames(30)
+	var chart := ExplorationMap.new()
+	check(not chart.to_save().has("alfs_plateau"), "farm stays off chart until discovered")
+	for pass_idx in 2:
+		for target: Vector3 in path:
+			for frame in 330:
+				var delta := target - s.global_position
+				delta.y = 0.0
+				if delta.length() < 0.47:
+					break
+				s.forced = {"move": delta.normalized()}
+				await physics_frame
+			var pos: Vector3 = s.global_position
+			check(Vector2(pos.x - target.x, pos.z - target.z).length() < 0.59 and absf(pos.y - target.y) < 0.8,
+				"farm %s on foot: reached %s from %s" % ["outbound" if pass_idx == 0 else "return", target, pos])
+		s.forced = {}
+		await frames(12)
+		if pass_idx == 0:
+			check(chart.observe(1, s.global_position, s.is_on_floor()) and chart.to_save().has("alfs_plateau"), "arrival marks the farm on the party chart")
+		path.reverse()
 
 
 func test_alf_farm_always_has_local_cast_and_cat_repairs_are_reversible() -> void:
