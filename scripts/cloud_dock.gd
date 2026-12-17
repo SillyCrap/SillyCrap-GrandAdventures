@@ -14,7 +14,9 @@ var tower: StaticBody3D
 var crane: StaticBody3D
 var gangway_in: Vector3
 var gangway_end: Vector3
-var pendulums: Array[Node3D] = []
+const ROPE_DROP := 3.5
+const HOIST_PERIOD := 16.0
+var hoists: Array[Dictionary] = []
 var _iron: StandardMaterial3D
 var _rope: StandardMaterial3D
 var _trim: StandardMaterial3D
@@ -58,6 +60,7 @@ func build(berth: Vector3, next_stop: Vector3) -> CloudDock:
 		_barrel(p + Vector3(0.71, 0, -0.4))
 	for p in [Vector3(52.6, MAIN_Y, -75.2), Vector3(56.5, MAIN_Y, -75.1), Vector3(63.5, MAIN_Y, -68.15), Vector3(52.9, LOWER_Y, -77.6)]:
 		_lantern_post(p)
+	_update_hoists(0.0, 1.0)
 	return self
 
 
@@ -248,19 +251,33 @@ func _crane_at(at: Vector3, s: float, yaw: float) -> StaticBody3D:
 		_beam(body, Vector3(x, 4.36, 0.13) * s, Vector3(x, 5.68, -5.45) * s, Vector2(0.045, 0.054) * s, _rope)
 	for y in [1.24, 3.72, 4.44]:
 		_box(body, Vector3(1.06, 0.22, 0.51) * s, Vector3(0, y, 0) * s, _iron)
-	_wheel(body, Vector3(0.63, 1.63, 0.27) * s, 0.43 * s)
+	var winch := Node3D.new()
+	winch.position = Vector3(0.63, 1.63, 0.27) * s
+	body.add_child(winch)
+	_wheel(winch, Vector3.ZERO, 0.43 * s)
+	_box(winch, Vector3(0.24, 0.11, 0.13) * s, Vector3(0.12, 0.31, 0) * s, _iron)
+	_round(winch, Vector3(0.24, 0.31, 0) * s, 0.075 * s, 0.20 * s, w, 8).rotation.z = PI * 0.5
 	_wheel(body, Vector3(0.0, 5.73, -5.44) * s, 0.23 * s)
-	var swing := Node3D.new()
-	swing.name = "CargoSling"
-	swing.position = Vector3(0, 5.68, -5.48) * s
-	body.add_child(swing)
-	pendulums.append(swing)
-	for x in [-0.49, 0.49]:
-		for z in [-0.43, 0.43]:
-			_beam(swing, Vector3.ZERO, Vector3(x, -3.26, z) * s, Vector2(0.042, 0.045) * s, _rope)
-	_box(swing, Vector3(1.14, 0.92, 1.01) * s, Vector3(0, -3.08, 0) * s, Mats.wood())
-	for x in [-0.35, 0.35]:
-		_box(swing, Vector3(0.075, 1.01, 1.05) * s, Vector3(x, -3.08, 0) * s, _rope)
+	var trolley := Node3D.new()
+	trolley.name = "RunningBlock"
+	body.add_child(trolley)
+	_box(trolley, Vector3(0.61, 0.24, 0.42) * s, Vector3.ZERO, _iron)
+	var sling := Node3D.new()
+	sling.name = "CargoSling"
+	trolley.add_child(sling)
+	# Scale the rope mesh, never the load: two barrels on a rigid freight pallet.
+	var line := _box(sling, Vector3(0.051, ROPE_DROP, 0.051) * s, Vector3(0, -ROPE_DROP * 0.5, 0) * s, _rope)
+	var freight := Node3D.new()
+	sling.add_child(freight)
+	_box(freight, Vector3(1.08, 0.11, 0.68) * s, Vector3(0, 0.055, 0) * s, w)
+	for side in [-1.0, 1.0]:
+		var x := float(side) * 0.26
+		_round(freight, Vector3(x, 0.36, 0) * s, 0.225 * s, 0.52 * s, Mats.wood(), 10)
+		for y in [0.2, 0.52]:
+			_round(freight, Vector3(x, y, 0) * s, 0.237 * s, 0.061 * s, _iron, 10)
+		for z in [-0.32, 0.32]:
+			_beam(freight, Vector3(0, 0.83, 0) * s, Vector3(x * 1.9, 0.09, float(z)) * s, Vector2(0.032, 0.032) * s, _rope)
+	hoists.append({"trolley": trolley, "sling": sling, "line": line, "load": freight, "winch": winch, "size": s})
 	return body
 
 
@@ -345,8 +362,38 @@ func _collider(parent: Node3D, size: Vector3, at: Vector3, basis := Basis.IDENTI
 	parent.add_child(cs)
 
 
-func _process(_dt: float) -> void:
-	var t := Time.get_ticks_msec() * 0.001
-	for i in pendulums.size():
-		pendulums[i].rotation.x = sin(t * 1.1 + i * 0.7) * 0.041
-		pendulums[i].rotation.z = cos(t * 0.87 + i * 0.9) * 0.035
+func _process(dt: float) -> void:
+	# Update only local scenery, not physics. No extra bodies, lights or particles on the wharf.
+	var camera := get_viewport().get_camera_3d()
+	var distance_to_dock_sq := camera.global_position.distance_squared_to(dock.global_position) if camera and is_instance_valid(dock) else 0.0
+	if distance_to_dock_sq > 95.0 * 95.0:
+		return
+	_update_hoists(Time.get_ticks_msec() * 0.001, dt)
+
+
+func _update_hoists(seconds: float, dt: float) -> void:
+	for i in hoists.size():
+		var rig := hoists[i]
+		var size: float = rig.size
+		var trolley: Node3D = rig.trolley
+		var sling: Node3D = rig.sling
+		var line: MeshInstance3D = rig.line
+		var freight: Node3D = rig.load
+		var winch: Node3D = rig.winch
+		var t := fposmod(seconds + float(i) * 7.5, HOIST_PERIOD)
+		# Lower onto the dock apron, lift clear of the rail, then roll out over the loading edge.
+		var travel := smoothstep(3.6, 6.6, t) - smoothstep(11.1, 14.1, t)
+		var reach := lerpf(1.35, 5.42, travel)
+		var trolley_height := lerpf(1.55, 5.68, (reach + 0.30) / 5.75) - 0.19
+		trolley.position = Vector3(0, trolley_height, -reach) * size
+		var lift := smoothstep(1.4, 3.5, t) - smoothstep(14.1, 15.9, t)
+		var far_lower := smoothstep(6.6, 8.3, t) - smoothstep(9.3, 11.1, t)
+		var floor_height := lerpf(0.025, 1.53, lift) - far_lower * 1.83
+		var cable := maxf(trolley_height - floor_height - 0.83, 0.15)
+		line.position.y = -cable * size * 0.5
+		line.scale.y = cable / ROPE_DROP
+		freight.position.y = -(cable + 0.83) * size
+		var sway := (1.0 - (1.0 - lift) * (1.0 - far_lower))
+		sling.rotation.x = sin(seconds * 2.1 + i) * 0.022 * sway
+		sling.rotation.z = cos(seconds * 1.81 + i) * 0.025 * sway
+		winch.rotation.x = lerp_angle(winch.rotation.x, cable * 2.65, minf(1.0, dt * 6.0))

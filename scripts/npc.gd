@@ -358,6 +358,7 @@ func _think(dt: float) -> Vector3:
 				return _bear_fight()
 			return _sit_by("Bear")
 		"queenbee": return _wander(0.6)
+		"dockhand": return _dock_work()
 		"local": return _wander(0.45)
 		"frog": return _wander(0.5)
 		"goat": return _wander(0.4)
@@ -379,6 +380,20 @@ func _think(dt: float) -> Vector3:
 			if not path.is_empty():
 				return _on_path(1.0)
 			return _wander(1.0)
+
+
+func _dock_work() -> Vector3:
+	var had_reached_stop: bool = extra.get("at_stop", false)
+	var old_stop := routine_i
+	var want := _routine(0.92)
+	var parcel: Node3D = extra.get("dock_parcel")
+	if parcel:
+		var reached_stop: bool = extra.get("at_stop", false)
+		var job: String = routine[routine_i][1]
+		if reached_stop and (not had_reached_stop or old_stop != routine_i) and job in ["dock_pickup", "dock_drop"]:
+			play_act()
+		parcel.visible = job == "dock_drop" and (not reached_stop or clock < float(extra.get("stop_until", 0.0)) - 0.6)
+	return want
 
 
 ## Round their path, spot to spot, pausing now and then to look about (or chat).

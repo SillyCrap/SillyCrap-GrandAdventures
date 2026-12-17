@@ -286,11 +286,29 @@ func _ready() -> void:
 	# Cloud Dock, up the ridge: the dockmaster and her porters
 	var rid = main.level.ridge if main and main.level and "ridge" in main.level else null
 	if rid:
+		# Confine every job to a side work area. Only the terrain mask is needed; decorations
+		# should not obstruct players, the ferry approach or the east shrine path.
 		var py: float = rid.PEAK[4]
-		for d in [["Dockmaster Wu", "ram", 1.1, Vector2(60.0, -56.0), "ram", 1.0], ["Porter Pak", "rat", 0.95, Vector2(54.0, -60.0), "rat", 0.9],
-				["Porter Tam", "ratkid", 0.6, Vector2(50.0, -54.0), "rat", 1.4], ["Lookout Lu", "gomez", 1.2, Vector2(47.0, -63.0), "gomez", 1.1]]:
-			_add({"name": d[0], "role": "local", "model": d[1], "height": d[2], "at": Vector3(d[3].x, py, d[3].y),
-				"voice": d[4], "pitch": d[5], "roam": 3.5, "speed": 0.9})
+		var apron := CloudDock.LOWER_Y
+		var lookout := CloudDock.LOOKOUT_Y
+		_dockhand("Dockmaster Wu", "ram", 1.1, "ram", 1.0, [
+			[Vector3(60.0, py, -58.5), "work", 4.0, PI],
+			[Vector3(58.85, py, -62.7), "idle", 3.0, PI * 0.5],
+		])
+		_dockhand("Porter Pak", "rat", 0.95, "rat", 0.9, [
+			[Vector3(60.8, py, -70.35), "dock_pickup", 1.25, PI],
+			[Vector3(61.55, py, -73.5), "dock_drop", 1.0, PI * 0.5],
+			[Vector3(61.15, py, -70.5), "idle", 1.9, PI],
+		])
+		_dockhand("Porter Tam", "ratkid", 0.6, "rat", 1.4, [
+			[Vector3(51.05, apron, -77.2), "dock_pickup", 1.4, PI],
+			[Vector3(47.35, apron, -78.7), "dock_drop", 1.3, -PI * 0.5],
+			[Vector3(49.2, apron, -78.1), "idle", 3.2, 0.0],
+		])
+		_dockhand("Lookout Lu", "gomez", 1.2, "gomez", 1.1, [
+			[Vector3(46.9, lookout, -64.65), "idle", 6.5, PI],
+			[Vector3(47.05, lookout, -67.55), "idle", 4.0, PI],
+		])
 	# goats: the faithful, kneeling round Stiffles' secret shrine; and mountain goats out all over the climb
 	var gs = main.level.get("goat_shrine") if main and main.level else null
 	var tints := [0.85, 1.0, 1.15, 0.9, 1.1, 0.95]
@@ -629,6 +647,24 @@ func _add(def: Dictionary) -> Npc:
 	all.append(n)
 	by_name[def.name] = n
 	return n
+
+
+func _dockhand(label: String, model: String, height: float, voice_name: String, pitch: float, stops: Array) -> void:
+	var n := _add({"name": label, "role": "dockhand", "model": model, "height": height,
+		"at": stops[0][0], "voice": voice_name, "pitch": pitch, "roam": 0.0, "speed": 1.22})
+	n.collision_layer = 0
+	n.routine = stops
+	if stops[0][1] == "dock_pickup":
+		# Reuse the dock's wood finish; this decorative parcel rides the existing rig root.
+		var parcel := MeshInstance3D.new()
+		var wood_box := BoxMesh.new()
+		wood_box.size = Vector3(0.46, 0.33, 0.38) * height
+		wood_box.material = Mats.wood()
+		parcel.mesh = wood_box
+		parcel.position = Vector3(0, 0.53, 0.35) * height
+		parcel.visible = false
+		n.model_root.add_child(parcel)
+		n.extra["dock_parcel"] = parcel
 
 
 func pets() -> Array:
