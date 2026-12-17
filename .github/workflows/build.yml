@@ -68,20 +68,23 @@ jobs:
           tail -5 run.log
           ! grep -q "SCRIPT ERROR" run.log
       - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v')     # (only for a release: plain pushes store nothing)
         with:
           name: GrandAdventures-Windows
           path: build/windows/GrandAdventures.exe
-          retention-days: 2               # (the builds are big: releases keep their own copies)
+          retention-days: 1               # (just long enough for the release job to pick them up)
       - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v')     # (only for a release: plain pushes store nothing)
         with:
           name: GrandAdventures-Linux-SteamDeck
           path: build/linux/GrandAdventures.x86_64
-          retention-days: 2               # (the builds are big: releases keep their own copies)
+          retention-days: 1               # (just long enough for the release job to pick them up)
       - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v')     # (only for a release: plain pushes store nothing)
         with:
           name: GrandAdventures-Android
           path: build/android/GrandAdventures.apk
-          retention-days: 2               # (the builds are big: releases keep their own copies)
+          retention-days: 1               # (just long enough for the release job to pick them up)
 
   # A version tag (v0.2.0, ...) publishes the builds as a release of this (private) repo, for the SillyPad
   # Bridge's update hub to fetch with your token and hand to your own devices. Nothing here is public.
