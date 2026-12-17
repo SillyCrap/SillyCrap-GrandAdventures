@@ -60,6 +60,35 @@ var cur_anim := ""
 var act_until := 0.0                     # role odds and ends
 
 
+## Townsfolk sharing a model (the rat kids, the chicks, the penguins, the porters...) each get their own look:
+## a little bigger or smaller, and a slight shift in colour. The named originals (the cast) keep theirs.
+var tint := Color(1, 1, 1)
+func _variety(def: Dictionary) -> void:
+	if def.has("vary") and not def.vary:
+		return
+	if not def.has("vary") and Folk.CAST.any(func(c): return c.name == def.name):
+		return
+	var rng := RandomNumberGenerator.new(); rng.seed = hash(def.name)
+	height *= rng.randf_range(0.9, 1.1)
+	var hue := rng.randf()
+	tint = Color.from_hsv(hue, rng.randf_range(0.08, 0.2), rng.randf_range(0.88, 1.05))
+
+
+func _tint(_def: Dictionary) -> void:
+	if tint == Color(1, 1, 1) or model == null:
+		return
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null:
+			continue
+		for i in m.mesh.get_surface_count():
+			var mat := m.get_active_material(i)
+			if mat is BaseMaterial3D:
+				var dup := (mat as BaseMaterial3D).duplicate() as BaseMaterial3D
+				dup.albedo_color = dup.albedo_color * tint
+				m.set_surface_override_material(i, dup)
+
+
 func setup(def: Dictionary, folk_) -> Npc:
 	folk = folk_
 	role = def.role
@@ -80,8 +109,10 @@ func setup(def: Dictionary, folk_) -> Npc:
 		model = (load(path) as PackedScene).instantiate()
 	else:
 		model = _stand_in(def.get("color", Color(0.7, 0.6, 0.5)))
+	_variety(def)
 	model.scale = Vector3.ONE * height                 # the models are made 1 m tall; this is their size
 	Anime.toonify(model)
+	_tint(def)
 	model.rotation.y = def.get("turn", 0.0)
 	model_root.add_child(model)
 	anim = _find_anim(model)
@@ -163,7 +194,7 @@ func _drive_anim(flat: float) -> void:
 	elif state == "sit" and anim.has_animation("sit"):
 		want = "sit"
 	elif flat > 0.15:
-		want = "run" if flat > speed * 1.6 else "walk"
+		want = "run" if flat > speed * (1.35 if cur_anim == "run" else 1.6) else "walk"   # (no flicker at the edge)
 	if state == "play" and anim.has_animation("act"):                   # Alf strumming away
 		want = "act"
 	if want == "idle" and state == "idle" and anim.has_animation("fidget") and clock > next_fidget:   # their own little thing
@@ -1937,6 +1968,13 @@ func _animate(dt: float) -> void:
 			bob = absf(sin(phase)) * 0.07 * height if moving else 0.0
 	if moving:
 		pitch += clampf(flat * 0.04, 0.0, 0.18)                       # lean into the walk
+	elif speech and speech.speaking() and state in ["idle", "walk"]:  # talking: little nods and gestures, and
+		pitch += sin(clock * 7.0) * 0.035 + 0.03                        # turned to whoever they're talking to
+		yaw_wig += sin(clock * 2.3) * 0.08
+		var to = extra.get("talking_to")
+		if to != null and is_instance_valid(to):
+			var d: Vector3 = to.global_position - global_position
+			facing = lerp_angle(facing, atan2(d.x, d.z), minf(1.0, dt * 5.0))
 	match state:
 		"listen":                                                      # swaying along to Alf
 			roll = sin(clock * 2.2) * 0.1

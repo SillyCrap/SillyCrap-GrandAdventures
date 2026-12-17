@@ -357,24 +357,81 @@ func _read_input() -> Dictionary:
 	}
 
 
-## Solo play: the one you're not driving trots after the other, hops up small steps, and never walks off a cliff.
+## Solo play: the one you're not driving follows the other: along their actual footsteps (a trail of crumbs
+## dropped where they walked), so round corners, up steps and over the bits they jumped, not in a straight line
+## into walls or off edges. Hurries when far behind; if properly stuck, or left far behind (the other one took a
+## shortcut), pops back in close behind them in a puff of snow.
+var crumbs: Array = []              # [{at: Vector3, jump: bool}] where the friend has been, oldest first
+var crumb_t := 0.0
+var stuck_t := 0.0
+var last_gap := INF
+var catch_ups := 0                  # (tests) times it popped back in behind
+const CRUMB_STEP := 0.9
+const CATCH_UP := 28.0              # this far behind (or stuck this long): pop back in
+const STUCK_AFTER := 4.0
+
 func _follow() -> Dictionary:
 	var out := {"move": Vector3.ZERO, "jump": false, "hold": false, "action": false, "action_held": false}
 	if friend == null or frozen:
 		return out
-	var d := friend.global_position - global_position
-	var dy := d.y
-	d.y = 0.0
+	_drop_crumbs()
+	var to_friend := friend.global_position - global_position
+	var flat_friend := Vector2(to_friend.x, to_friend.z).length()
+	if flat_friend < 2.4 and absf(to_friend.y) < 1.2:
+		crumbs.clear(); stuck_t = 0.0; last_gap = INF
+		return out                                          # right there with them
+	while not crumbs.is_empty():                              # crumbs we've already passed
+		var c: Vector3 = crumbs[0].at
+		if Vector2(c.x - global_position.x, c.z - global_position.z).length() < 1.1 and absf(c.y - global_position.y) < 1.5:
+			crumbs.pop_front()
+		else:
+			break
+	var target: Vector3 = crumbs[0].at if not crumbs.is_empty() else friend.global_position
+	var d := target - global_position
+	var dy := d.y; d.y = 0.0
 	var dist := d.length()
-	if dist < 2.6:
+	if dist < 0.05:
 		return out
 	var dir := d / dist
-	if not _ground_ahead(dir):
-		return out                                          # a drop or a gap: wait here
-	out.move = dir * clampf(dist / 4.0, 0.4, 1.0)
-	if is_on_floor() and (is_on_wall() or (dy > 0.6 and dist < 4.0)):
+	if crumbs.is_empty() and not _ground_ahead(dir):
+		return out                                          # (no trail to go by and a drop ahead: wait)
+	out.move = dir * clampf(0.55 + flat_friend / 10.0, 0.55, 1.0)   # (hurrying when they're far ahead)
+	var jumped: bool = not crumbs.is_empty() and crumbs[0].jump
+	if is_on_floor() and (is_on_wall() or (dy > 0.5 and dist < 3.0) or (jumped and dist < 2.0)):
 		out.jump = true; out.hold = true
+	# stuck? (not getting any closer for a while)
+	var gap := flat_friend
+	stuck_t = stuck_t + get_physics_process_delta_time() if gap > last_gap - 0.05 else maxf(0.0, stuck_t - 0.5)
+	last_gap = minf(last_gap, gap) if stuck_t > 0.0 else gap
+	if stuck_t > STUCK_AFTER * 0.5 and is_on_floor():
+		out.jump = true; out.hold = true                    # (try hopping out of it first)
+	if stuck_t > STUCK_AFTER or flat_friend > CATCH_UP or to_friend.y > 12.0:
+		_catch_up()
 	return out
+
+
+## Drop a crumb wherever the friend has got to (and whether they jumped there).
+func _drop_crumbs() -> void:
+	var at := friend.global_position
+	var last: Vector3 = crumbs[-1].at if not crumbs.is_empty() else global_position
+	if at.distance_to(last) >= CRUMB_STEP and (friend.is_on_floor() or friend.velocity.y > 1.0):
+		crumbs.append({"at": at, "jump": not friend.is_on_floor()})
+		if crumbs.size() > 80:
+			crumbs.pop_front()
+
+
+## Pop back in just behind the friend (a puff of snow, so it doesn't look like a glitch).
+func _catch_up() -> void:
+	var behind := -friend.facing
+	behind.y = 0.0
+	behind = behind.normalized() if behind.length() > 0.1 else Vector3(0, 0, 1)
+	var spot := friend.global_position + behind * 2.0 + Vector3(0, 0.4, 0)
+	_snow().puff(global_position, 1.2)
+	global_position = spot
+	velocity = Vector3.ZERO
+	_snow().puff(spot, 1.2)
+	crumbs.clear(); stuck_t = 0.0; last_gap = INF
+	catch_ups += 1
 
 
 func _ground_ahead(dir: Vector3) -> bool:

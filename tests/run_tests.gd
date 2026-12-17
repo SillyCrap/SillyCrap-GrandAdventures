@@ -68,7 +68,7 @@ func _run() -> void:
 		"test_two_of_them_have_a_back_and_forth",
 		"test_they_comment_on_whats_around",
 		"test_the_narrator_sets_the_scene_and_larry_answers",
-		"test_the_narrator_notices_where_they_get_to", "test_the_narrator_points_the_way_and_gets_impatient", "test_the_honey_patrol_brock_moo_shu_and_the_wagon", "test_the_kit_packs_furnish_the_mountain", "test_the_high_mountain_climbs_on_up_to_the_bears_peak", "test_boxing_gloves_come_off_when_the_power_ends", "test_the_adventure_camera_and_walking_by_default", "test_water_splashes_and_honey_drips",
+		"test_the_narrator_notices_where_they_get_to", "test_the_narrator_points_the_way_and_gets_impatient", "test_the_honey_patrol_brock_moo_shu_and_the_wagon", "test_the_kit_packs_furnish_the_mountain", "test_lookalikes_differ_and_townsfolk_chat", "test_the_high_mountain_climbs_on_up_to_the_bears_peak", "test_boxing_gloves_come_off_when_the_power_ends", "test_the_adventure_camera_and_walking_by_default", "test_water_splashes_and_honey_drips",
 		"test_the_birds_flock_and_one_bonks_into_something",
 		"test_things_sound_like_what_they_are",
 		"test_everyone_lives_here_at_the_right_size",
@@ -150,7 +150,7 @@ func _run() -> void:
 
 var current := ""
 const POWER_TESTS := ["test_a_power_up_gives_the_anime_cut_in", "test_townsfolk_grab_power_ups_and_start_fights"]
-const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_the_honey_patrol_brock_moo_shu_and_the_wagon", "test_carl_only_has_eyes_for_stiffles_and_larry",
+const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_lookalikes_differ_and_townsfolk_chat", "test_the_honey_patrol_brock_moo_shu_and_the_wagon", "test_carl_only_has_eyes_for_stiffles_and_larry",
 	"test_cheeks_sends_the_chicks_and_belton_punches_them", "test_alfs_guitar_stops_everyone_to_listen",
 	"test_big_animals_thud_and_you_feel_it", "test_the_rat_kids_skip_and_the_rats_work", "test_the_jump_rope_stays_in_the_turners_hands", "test_the_ram_s_chime_rings_in_the_wind",
 	"test_playing_carl_moves_the_wandering_carl_aside", "test_ralph_flips_you_off_and_laughs", "test_everyone_picks_who_they_play", "test_walter_tries_to_fly_and_belly_flops", "test_townsfolk_leave_tracks_in_the_snow",
@@ -398,6 +398,15 @@ func test_solo_the_other_one_follows() -> void:
 	await frames(120)
 	var d: float = Vector2(l.global_position.x - s.global_position.x, l.global_position.z - s.global_position.z).length()
 	check(d < 4.5, "Larry trotted after him (%.1f m behind)" % d)
+	# round a corner: he goes the way Stiffles went (the trail), not straight at him
+	await walk(s, Vector3(1, 0, 0), 120)
+	await frames(150)
+	d = Vector2(l.global_position.x - s.global_position.x, l.global_position.z - s.global_position.z).length()
+	check(d < 4.5, "round the corner after him too (%.1f m)" % d)
+	# left far behind: he pops back in just behind
+	put(l, s.global_position + Vector3(40, 0.5, 0)); l.crumbs.clear()
+	await frames(10)
+	check(l.catch_ups > 0 and l.global_position.distance_to(s.global_position) < 4.0, "left far behind, he catches up in a puff of snow")
 	main._drive(l)
 	check(l.controlled and not s.controlled, "Y swaps to Larry")
 	check(main.players[0].cam.target == l, "and the camera follows Larry")
@@ -967,11 +976,46 @@ func test_the_adventure_camera_and_walking_by_default() -> void:
 	check(cam.VIEWS[cam.view][0] == "Adventure", "the camera starts over the shoulder (%s)" % cam.VIEWS[cam.view][0])
 	check(absf(cam.cam.fov - 38.0) < 0.5 and cam.side > 0.0, "with a 35 mm-ish lens, them off to the left of the frame")
 	check(s.WALK < 0.6, "and they walk unless you hold sprint")
+	cam.rush = 0.0
+	cam._speed_feel(0.016, 0.5)
+	var close: float = cam.distance; var lens: float = cam.cam.fov
+	for i in 120:
+		cam._speed_feel(0.016, s.speed)
+	check(cam.distance > close + 1.5 and cam.cam.fov > lens + 15.0, "at a run the camera pulls back and the lens opens wide (%.1f m, %.0f deg)" % [cam.distance, cam.cam.fov])
+	s.charging = 0.5
+	for i in 60:
+		cam._speed_feel(0.016, s.speed)
+	s.charging = 0.0
+	check(cam.speed_lines and cam.speed_lines.visible, "flat out, speed lines streak in at the sides")
+	for i in 400:
+		cam._speed_feel(0.016, 0.5)
+	check(absf(cam.distance - close) < 0.2, "and walking again it settles back in close")
 	var was: float = s.global_position.distance_to(Vector3.ZERO)
 	Input.action_press("p1_sprint")
 	var inp: Dictionary = s._read_input() if s.controlled else {}
 	Input.action_release("p1_sprint")
 	check(not s.controlled or inp.has("move"), "(sprint reads)")
+
+
+func test_lookalikes_differ_and_townsfolk_chat() -> void:
+	var f = main.folk
+	var chicks: Array = f.all.filter(func(n): return n.role == "chick")
+	var heights := {}; var tints := {}
+	for c in chicks:
+		heights[snappedf(c.height, 0.01)] = true; tints[c.tint.to_html()] = true
+	check(heights.size() >= 4 and tints.size() >= 4, "Cheeks' chicks aren't all the same size and colour (%d sizes, %d tints)" % [heights.size(), tints.size()])
+	check(f.by_name["Cheeks"].tint == Color(1, 1, 1), "the named characters keep their own look")
+	var a = f.by_name["Mayor Ping"]; var b = f.by_name["Noodle Seller Fu"]
+	b.global_position = a.global_position + Vector3(1.5, 0, 0)
+	for n in [a, b]:
+		n.state = "idle"; n.extra.erase("talking_to")
+	var before: int = f.chats
+	f.chat_t = 0.0
+	for i in 30:
+		await physics_frame
+		if f.chats > before:
+			break
+	check(f.chats > before, "two townsfolk who meet stop for a chat")
 
 
 func test_the_birds_flock_and_one_bonks_into_something() -> void:

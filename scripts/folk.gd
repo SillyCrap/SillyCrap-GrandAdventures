@@ -462,6 +462,7 @@ func _process(dt: float) -> void:
 		return                                                          # (the host's townsfolk do the thinking)
 	_mischief(dt)
 	_replacements(dt)
+	_small_talk(dt)
 	seek_t -= dt
 	if seek_t > 0.0:
 		return
@@ -519,6 +520,56 @@ func witness(who: Node3D, kind: String) -> void:
 	cop.say(pick(COP_SEES[key]))
 	var d: Vector3 = who.global_position - cop.global_position
 	cop.facing = atan2(d.x, d.z)
+
+
+## Now and then two townsfolk who've wandered close stop, turn to each other and have a word.
+const SMALL_TALK := [["Cold one today.", "Is it ever not?"], ["You hear about the bear?", "Don't. I'll have nightmares."],
+	["Seen my honey anywhere?", "...no. *licks lips*"], ["Nice hat.", "Thanks. It's mostly snow."],
+	["That goat's up to something.", "That goat's ALWAYS up to something."], ["Lovely weather.", "Where?"],
+	["Did you hear Alf last night?", "The whole mountain heard Alf last night."], ["How's business?", "Sticky."],
+	["Those cats were round again.", "Lock up your honey."], ["Morning!", "Is it? Feels like it's been morning for ages."]]
+var chat_t := 4.0
+var chats := 0                         # (tests)
+func _small_talk(dt: float) -> void:
+	chat_t -= dt
+	if chat_t > 0.0:
+		return
+	chat_t = randf_range(5.0, 9.0)
+	var free := all.filter(_chatty)
+	free.shuffle()
+	for a in free:
+		for b in free:
+			if a != b and a.global_position.distance_to(b.global_position) < 3.5:
+				talk(a, b, SMALL_TALK[randi() % SMALL_TALK.size()])
+				return
+
+
+func _chatty(n: Npc) -> bool:
+	return n.state in ["idle", "walk"] and n.routine.is_empty() and n.path.is_empty() and n.ahead == null and not n.hidden_for_player and n.power == "" \
+		and not n.extra.has("talking_to") and not n.role in ["bear", "queenbee", "chick", "yak", "medusa"] \
+		and n.extra.get("job", "") == ""
+
+
+## [a] says [lines[0]] to [b]; [b] answers [lines[1]] a moment later. They face each other while they do.
+func talk(a: Npc, b: Npc, lines: Array) -> void:
+	chats += 1
+	a.extra["talking_to"] = b; b.extra["talking_to"] = a
+	for n in [a, b]:                                       # (stop where they are for it)
+		n.wait_until = n.clock + 5.0; n.target = n.global_position; n.state = "idle"
+	a.say(lines[0])
+	get_tree().create_timer(2.2, false).timeout.connect(_answer.bind(b, lines[1]))
+	get_tree().create_timer(5.0, false).timeout.connect(_done_talking.bind(a, b))
+
+
+func _answer(b: Npc, line: String) -> void:
+	if is_instance_valid(b):
+		b.say(line)
+
+
+func _done_talking(a: Npc, b: Npc) -> void:
+	for n in [a, b]:
+		if is_instance_valid(n):
+			n.extra.erase("talking_to")
 
 
 func _add(def: Dictionary) -> Npc:

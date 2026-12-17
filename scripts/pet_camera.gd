@@ -199,10 +199,67 @@ func _process(dt: float) -> void:
 	if VIEWS[view][0] == "Adventure":                                    # looking a little ahead of where they're going
 		ahead = ahead.lerp(Vector3(flat.x, 0, flat.y) * AHEAD, minf(1.0, 2.0 * dt))
 		want += ahead
+		_speed_feel(dt, flat.length())
 	global_position = global_position.lerp(want, minf(1.0, 10.0 * dt))
 	_gusts(dt)
 	_apply()
 	target.view_yaw = yaw
+
+
+## (Adventure) The faster they go, the further back the camera pulls and the wider the lens opens, so the
+## edges stretch like an anime chase; at full tilt (a charge, a glide) speed lines streak in from the sides.
+## Walking, it settles back in close.
+var rush := 0.0                        # 0 walking .. 1 flat out
+var speed_lines: MeshInstance3D
+const CLOSE := 3.0                     # walking distance
+const FAR := 5.6                       # flat-out distance
+const WIDE := 64.0                     # flat-out lens (vertical degrees; walking it's the view's own, ~38)
+func _speed_feel(dt: float, spd: float) -> void:
+	var top: float = target.speed if "speed" in target else 6.5
+	var want := clampf((spd - top * 0.45) / (top * 0.6), 0.0, 1.0)
+	if target.get("charging") and target.charging > 0.0 or target.get("glide") and target.glide > 0.0:
+		want = 1.2                                                         # (a charge or a glide: the big rush)
+	rush = lerpf(rush, want, minf(1.0, dt * (2.5 if want > rush else 1.2)))   # (quick to rush out, slow to settle)
+	distance = lerpf(CLOSE, FAR, clampf(rush, 0.0, 1.0))
+	cam.fov = lerpf(VIEWS[view][5], WIDE, clampf(rush, 0.0, 1.2))
+	if speed_lines == null:
+		speed_lines = MeshInstance3D.new(); speed_lines.name = "SpeedLines"
+		var q := QuadMesh.new(); q.size = Vector2(4.0, 2.4)
+		speed_lines.mesh = q
+		speed_lines.material_override = _lines_material()
+		speed_lines.position = Vector3(0, 0, -0.6)
+		speed_lines.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		cam.add_child(speed_lines)
+	var k := clampf((rush - 0.65) / 0.45, 0.0, 1.0)
+	speed_lines.visible = k > 0.01
+	speed_lines.set_instance_shader_parameter("amount", k)
+
+
+static var _lines: ShaderMaterial
+static func _lines_material() -> ShaderMaterial:
+	if _lines:
+		return _lines
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_test_disabled, cull_disabled, shadows_disabled;
+instance uniform float amount = 0.0;
+float h(float x) { return fract(sin(x * 127.1) * 43758.5453); }
+void fragment() {
+	vec2 p = UV * 2.0 - 1.0;
+	p.x *= 1.6;
+	float r = length(p);
+	float a = atan(p.y, p.x);
+	float lane = floor(a * 40.0);
+	float streak = step(0.72, h(lane + floor(TIME * 14.0)));            // which lines are showing this instant
+	float along = fract(r * 1.5 - TIME * 3.0 + h(lane) * 7.0);
+	float line = streak * smoothstep(0.0, 0.25, along) * (1.0 - smoothstep(0.25, 0.9, along));
+	float edge = smoothstep(0.55, 1.15, r);                            // only round the edges: the middle stays clear
+	ALBEDO = vec3(1.0) * line * edge * amount * 0.55;
+}
+"""
+	_lines = ShaderMaterial.new(); _lines.shader = sh
+	return _lines
 
 
 func _apply() -> void:
