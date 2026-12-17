@@ -21,7 +21,11 @@ func build(at: Vector3, k := "chimney") -> Smoke:
 	for y in 32:
 		for x in 32:
 			var d := Vector2(x - 15.5, y - 15.5).length() / 15.5
-			img.set_pixel(x, y, Color(1, 1, 1, clampf(1.0 - d * d, 0.0, 1.0)))
+			var alpha := clampf(1.0 - d * d, 0.0, 1.0)
+			if kind == "campfire":
+				var wisps := 0.86 + 0.14 * sin(float(x) * 0.51 + cos(float(y) * 0.33) * 1.9)
+				alpha = alpha * alpha * wisps
+			img.set_pixel(x, y, Color(1, 1, 1, alpha))
 	mat.albedo_texture = ImageTexture.create_from_image(img)
 	var ramp := Gradient.new()
 	var grow := Curve.new()
@@ -32,11 +36,14 @@ func build(at: Vector3, k := "chimney") -> Smoke:
 			ramp.set_color(0, Color(0.82, 0.82, 0.86, 0.0)); ramp.add_point(0.1, Color(0.85, 0.85, 0.88, 0.35)); ramp.set_color(ramp.get_point_count() - 1, Color(0.95, 0.95, 0.98, 0.0))
 			grow.add_point(Vector2(0, 0.4)); grow.add_point(Vector2(1, 2.6))
 		"campfire":
-			amount = 17; lifetime = 3.25; q.size = Vector2(0.36, 0.36)
+			amount = 19; lifetime = 3.1; q.size = Vector2(0.33, 0.33)
+			# A faint scattering layer avoids dark alpha-sorted disks crossing the flame.
+			mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+			mat.disable_receive_shadows = true
 			initial_velocity_min = 0.40; initial_velocity_max = 0.69; lift = 0.23
 			lifetime_randomness = 0.23
 			ramp.offsets = PackedFloat32Array([0.0, 0.14, 0.48, 1.0])
-			ramp.colors = PackedColorArray([Color(0.40, 0.30, 0.24, 0), Color(0.48, 0.42, 0.39, 0.28), Color(0.57, 0.58, 0.62, 0.18), Color(0.69, 0.70, 0.76, 0)])
+			ramp.colors = PackedColorArray([Color(0.40, 0.30, 0.24, 0), Color(0.65, 0.61, 0.58, 0.14), Color(0.66, 0.68, 0.72, 0.09), Color(0.69, 0.70, 0.76, 0)])
 			grow.max_value = 3.0
 			grow.add_point(Vector2(0, 0.45)); grow.add_point(Vector2(0.63, 1.9)); grow.add_point(Vector2(1, 2.8))
 			angular_velocity_min = -25; angular_velocity_max = 26
