@@ -9,6 +9,8 @@ static func weight(x: float, z: float) -> float:
 	var w := _along(x, z, Valley.TRAIL, Valley.TRAIL_W * 0.7, 1.0, true)
 	w = maxf(w, _along(x, z, HighMountain.TRAIL, HighMountain.TRAIL_W * 0.75, 1.0, true))
 	w = maxf(w, _along(x, z, MedusaHollow.PATH, MedusaHollow.PATH_W * 0.7, 0.45, false))
+	var hidden := MedusaShrine.trail_at(Vector2(x, z)).x
+	w = maxf(w, 0.47 * (1.0 - smoothstep(0.62, 2.0, hidden)))
 	return w
 
 

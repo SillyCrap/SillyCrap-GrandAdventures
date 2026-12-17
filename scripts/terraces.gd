@@ -1,7 +1,7 @@
 extends Node3D
 class_name Terraces
 ## The terraced hillside across the river (from the cliff-town concepts): five stone tiers stepping up the
-## east bank towards Medusa's shrine, each a real level you can walk on, their cliffs the same sculpted rock
+## east bank towards Cloud Dock, each a real level you can walk on, their cliffs the same sculpted rock
 ## as everywhere else (with icicles). Stone stairs climb from tier to tier; waterfalls spill off each lip into
 ## a pool on the tier below, and the last one drops into the river. A house on the middle tier, a pagoda on top.
 
@@ -11,6 +11,7 @@ const TIERS := [[41.0, 22.0, 49.0, 44.0, 3.0], [49.0, 23.0, 56.5, 43.0, 6.5], [5
 # waterfalls: [x of the lip, z, from tier (index), width] (down the middle of each cliff; the stairs zigzag
 # up either side)
 const FALLS := [[71.5, 33.0, 4, 2.8], [64.0, 33.0, 3, 2.6], [56.5, 33.0, 2, 2.4], [49.0, 33.0, 1, 2.4], [41.0, 33.0, 0, 2.8]]
+const BRIDGE_LANDING := Vector3(55.0, 16.2, 5.5)
 const STAIR_Z := [27.0, 39.5, 27.5, 38.5, 28.5]   # river -> tier 1, then tier to tier (zigzagging)
 
 var falls: Array = []               # (tests)
@@ -39,9 +40,9 @@ func build(level) -> Terraces:
 		var top: float = tier[4]
 		var below: float = TIERS[f[2] - 1][4] if f[2] > 0 else terrain.ground_y(f[0] - 3.0, f[1]) - 0.6
 		_fall(Vector3(f[0], top, f[1]), below, f[3])
-	# from the top tier, a rope bridge over the gorge to Medusa's shrine
+	# from the top tier, a rope bridge over the gorge to the open ridge trail
 	var top: Array = TIERS[4]
-	bridge = RopeBridge.new().build(Vector3(73.0, top[4], top[1] + 0.4), Vector3(55.0, 16.2, 5.5), 0.9)
+	bridge = RopeBridge.new().build(Vector3(73.0, top[4], top[1] + 0.4), BRIDGE_LANDING, 0.9)
 	add_child(bridge)
 	# who lives up here: houses on the middle tiers, a pagoda at the top
 	for h in [[1, 40.5, "red"], [2, 26.5, "grey"], [3, 39.0, "grey"]]:

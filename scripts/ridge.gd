@@ -1,13 +1,15 @@
 extends Terraces
 class_name Ridge
-## On from Medusa's shrine, up the east ridge towards the summit side: a switchback of stone ledges and
-## stairs climbing behind the shrine to the next peak, Cloud Dock: a windy plateau with a watchtower and a
+## From the terrace bridge, up the east ridge towards the summit side: a switchback of stone ledges and
+## stairs climbing to the next peak, Cloud Dock: a windy plateau with a watchtower and a
 ## timber cargo dock hanging out over the drop (a crane, crates, the porters who work it).
 
 # the ledges up the ridge: [x0, z0, x1, z1, top] (then the peak itself, last)
 const LEDGES := [[51.0, -19.0, 58.0, -12.5, 17.5], [55.0, -27.0, 62.0, -20.0, 20.5], [49.0, -34.0, 56.0, -27.5, 23.5],
 	[55.0, -41.5, 62.0, -34.5, 26.5], [49.0, -48.5, 56.0, -41.5, 29.5]]
 const PEAK := [44.0, -70.0, 66.0, -48.5, 32.0]
+const BRIDGE_CLEAR := Rect2(36.0, -12.0, 32.0, 32.0) # preserve the existing clear bridge approach
+const FIRST_STAIR := Vector3(54.0, 16.2, -8.5)
 const LEDGE_FALL := [62.0, -24.0, 1, 1.8]     # a thin fall off one ledge, for the look of it
 
 var tower: Node3D
@@ -22,13 +24,24 @@ static func lay_ridge(level) -> void:
 	level.ground(Vector3(PEAK[0], PEAK[4], PEAK[1]), Vector3(PEAK[2], PEAK[4], PEAK[3]))
 
 
+## The open bridge landing and the path behind it, fitted into the heightfield under the deck.
+static func shape_landing(x: float, z: float, h: float) -> float:
+	if x < 46.5 or x > 62.5 or z < -14.0 or z > 11.0:
+		return h
+	var center := lerpf(FIRST_STAIR.x, BRIDGE_LANDING.x, smoothstep(FIRST_STAIR.z, BRIDGE_LANDING.z, z))
+	var width := 1.0 - smoothstep(3.25, 6.3, absf(x - center))
+	var near_end := 1.0 - smoothstep(7.55, 10.7, z)
+	var far_end := smoothstep(-14.0, -12.5, z)
+	var grade := lerpf(17.35, FIRST_STAIR.y - 0.03, clampf((z + 13.3) / 4.8, 0.0, 1.0))
+	# Keep the last suspended deck spans above the shore until they meet the trail.
+	grade -= clampf((z - 6.05) * 0.36, 0.0, 1.45)
+	return lerpf(h, grade, width * near_end * far_end)
+
+
 func build(level) -> Terraces:
 	name = "Ridge"
-	var shrine = level.shrine
-	var start: Vector3 = shrine.floor_at(shrine.transform.affine_inverse() * Vector3(54.0, 0, -8.5)) if shrine else Vector3(54.0, 16.0, -8.5)
-	start = Vector3(54.0, start.y, -8.5)
-	# from the shrine's back up onto the first ledge, then ledge to ledge, then onto the peak
-	_stairs(start, Vector3(54.5, LEDGES[0][4], LEDGES[0][3] - 0.8), 2.4)
+	# The old shrine landing is a normal trail now; the stairs no longer depend on a model's collider.
+	_stairs(FIRST_STAIR, Vector3(54.5, LEDGES[0][4], LEDGES[0][3] - 0.8), 2.4)
 	for i in LEDGES.size() - 1:
 		var a: Array = LEDGES[i]; var b: Array = LEDGES[i + 1]
 		var ax := clampf((b[0] + b[2]) * 0.5, a[0] + 1.6, a[2] - 1.6)
