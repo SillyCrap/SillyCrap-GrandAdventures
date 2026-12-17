@@ -79,12 +79,16 @@ func build(level) -> HighMountain:
 	_cairns()
 	towns = ClimbTowns.new().build(level)                                      # Lantern Pass, the monastery
 	add_child(towns)
+	alf_farm = AlfFarm.new().build(self)
+	add_child(alf_farm)
+	level.weed = alf_farm.weed
 	return self
 
 
 ## Stone cairns at the trail's bends, on the outside: you can see the next one from the last.
 var cairns: Array = []
 var towns: ClimbTowns
+var alf_farm: AlfFarm
 func _cairns() -> void:
 	for i in range(1, TRAIL.size() - 1):
 		var p: Vector3 = TRAIL[i]
@@ -117,7 +121,7 @@ func height_at(x: float, z: float) -> float:
 	if z > -300.0 and terrain:                                                # the seam: into the town's terrain
 		var k := smoothstep(-300.0, -244.0, z)
 		h = lerpf(h, terrain.ground_y(x, -240.0), k)
-	return shape(x, z, h)
+	return AlfFarm.shape(x, z, shape(x, z, h))
 
 
 ## The trail, the pads and the gorges, cut into any land at [x, z] of height [h] (the town's terrain uses this
@@ -163,6 +167,8 @@ static func _bridged(i: int) -> bool:
 
 ## Is [x, z] on the trail or a pad (no trees)?
 static func clear(x: float, z: float) -> bool:
+	if AlfFarm.clear(x, z):
+		return true
 	var p := Vector2(x, z)
 	for key in PADS:
 		var pd: Array = PADS[key]
