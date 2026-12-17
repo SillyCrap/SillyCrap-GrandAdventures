@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 5cf3d29a6d2fdab73c96bbf0d9d21cb08a6a2304
+          ref: 5ac7ffb65bf81d827be2fb26bee764ad470cf0aa
           persist-credentials: false
       - name: Install software Vulkan and virtual display
         run: |
@@ -78,9 +78,13 @@ jobs:
                   Vector3(47.7, 32.0, -55.4), CloudDock.LOOKOUT_START, CloudDock.LOOKOUT_END, Vector3(47.7, CloudDock.LOOKOUT_Y, -64.4)])
               _walk_profile("loading_apron", [
                   Vector3(49.55, 32.0, -68.6), CloudDock.LOWER_START, CloudDock.LOWER_END, Vector3(49.55, CloudDock.LOWER_Y, -77.2)])
+              var line: Vector3 = terminal.gangway_in - terminal.gangway_end
+              line.y = 0.0
+              var line_up := terminal.gangway_in + line.normalized() * 0.78
+              line_up.y = 32.0
               _walk_profile("passengers", [Vector3(52.5, 32, -49.72), Vector3(52.5, 32, -53.0), Vector3(52.8, 32, -57.2),
-                  Vector3(54.7, 32, -61.7), Vector3(56.7, 32, -66.3), Vector3(57.75, 32, -70.1),
-                  Vector3(55.15, 32, -73.9), terminal.gangway_in, terminal.gangway_end])
+                  Vector3(55.6, 32, -58.0), Vector3(55.95, 32, -62.0), Vector3(56.7, 32, -66.3), Vector3(57.75, 32, -70.1),
+                  Vector3(55.15, 32, -73.9), line_up, terminal.gangway_in, terminal.gangway_end])
               if OS.get_cmdline_user_args().has("probe-only"):
                   # Use the true game’s automatic boarding, not a direct transition method call.
                   var norm := (ferry.global_position - terminal.gangway_end).normalized()
