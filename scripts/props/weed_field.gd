@@ -1,6 +1,6 @@
 extends Node3D
 class_name WeedField
-## Alf's Patch: a fenced field of weed on the hill behind the street's east side. Rows of plants (fan
+## Alf's Patch: a fenced farm terrace high beyond the Spires. Rows of plants (fan
 ## leaves, frosted tops) sway in the wind; a faint green haze hangs over them. Wander in and you come over
 ## a bit giggly (a sparkle, a dopey line), now and then.
 
@@ -23,7 +23,12 @@ var whistle_from := Vector2.ZERO
 var whistled := 0                   # (tests)
 
 
-func build(terrain: Terrain, rect: Rect2) -> WeedField:
+var plot := Rect2()
+var remote_recovery := false
+var _rest := 0.0
+
+func build(terrain, rect: Rect2) -> WeedField:
+	plot = rect
 	name = "WeedField"
 	var rng := RandomNumberGenerator.new(); rng.seed = 420
 	var xfs: Array = []
@@ -31,7 +36,7 @@ func build(terrain: Terrain, rect: Rect2) -> WeedField:
 	while x < rect.end.x - 0.8:                                             # rows
 		var z := rect.position.y + 1.0
 		while z < rect.end.y - 0.8:
-			var at := Vector3(x + rng.randf_range(-0.25, 0.25), 0, z + rng.randf_range(-0.25, 0.25))
+			var at := Vector3(row_x(x, z, rect) + rng.randf_range(-0.13, 0.13), 0, z + rng.randf_range(-0.14, 0.14))
 			at.y = terrain.ground_y(at.x, at.z) - 0.05
 			var s := rng.randf_range(1.4, 2.0)
 			var turn := rng.randf() * TAU
@@ -77,7 +82,7 @@ func _physics_process(dt: float) -> void:
 	_sway(dt)
 
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	for p in _inside.keys():
 		if not is_instance_valid(p):
@@ -90,6 +95,14 @@ func _process(_dt: float) -> void:
 			if p.speech:
 				p.speech.say(["Whoa... the snow is, like... breathing.", "Heh. Heh heh.", "Why are my hooves so... far away?",
 					"I could really go for some honey right now.", "Everything's... fine. Totally fine."][randi() % 5])
+
+	if remote_recovery and _inside.is_empty() and whistle_t < 0.0 and needs_tending():
+		_rest += dt
+		if _rest > 38.0:
+			whistle_up(centre, false)
+			_rest = 0.0
+	else:
+		_rest = 0.0
 
 
 # ------------------------------------------------------------------ brushing through, trampling, whistling up
@@ -148,6 +161,31 @@ func _moving() -> bool:
 	return false
 
 
+## Common centerlines for the sculpted beds and the plants themselves.
+static func row_x(base_x: float, z: float, rect: Rect2) -> float:
+	var along := (z - rect.position.y) / rect.size.y
+	return base_x + sin(along * PI) * 0.54 + sin(along * TAU) * 0.13
+
+
+## A farm cat flattens a little strip; nothing is lost, sold, or removed.
+func scuff_at(at: Vector3, motion: Vector3, radius := 1.42) -> int:
+	if plants == null or motion.length_squared() < 0.01:
+		return 0
+	var hits := 0
+	var here := Vector2(at.x, at.z)
+	var face := Vector2(motion.x, motion.z).angle()
+	for i in count:
+		if spot[i].distance_squared_to(here) >= radius * radius or flat[i] >= 0.82:
+			continue
+		flat[i] = 1.0
+		fall[i] = face
+		bend_v[i] += Vector2.from_angle(face - yaw[i]) * 1.55
+		var lean := bend[i].rotated(yaw[i])
+		plants.multimesh.set_instance_custom_data(i, Color(flat[i], lean.x, lean.y, fall[i]))
+		hits += 1
+	return hits
+
+
 ## How many are lying flat.
 func trampled() -> int:
 	var n := 0
@@ -163,12 +201,12 @@ func needs_tending() -> bool:
 
 
 ## Alf's whistle: from where he stands, the flattened plants spring back up, nearest first.
-func whistle_up(from: Vector3) -> void:
+func whistle_up(from: Vector3, play_whistle := true) -> void:
 	whistle_from = Vector2(from.x, from.z)
 	whistle_t = 0.0
 	whistled += 1
 	var s = get_node_or_null("/root/Sfx")
-	if s:
+	if s and play_whistle:
 		var w := whistle_sound()
 		for k in 3:
 			get_tree().create_timer(k * 0.42, false).timeout.connect(func(): s.play_stream(w, from + Vector3.UP * 1.5, -4.0, [1.0, 1.26, 1.5][k]))
@@ -205,16 +243,16 @@ static func plant_mesh() -> ArrayMesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var stalk := Color(0.25, 0.45, 0.18)
 	_quad_stalk(st, 0.95, 0.02, stalk)
-	var leaf := Color(0.32, 0.68, 0.2)
+	var leaf := Color(0.36, 0.63, 0.17)
 	for tier in 5:                                                          # pairs of fans, each pair turned a
 		var y := 0.18 + tier * 0.15                                          # quarter from the one below; wide,
-		var size := 0.5 - tier * 0.07                                        # flat, on stalks reaching out
+		var size := 0.56 - tier * 0.072                                        # flat, on stalks reaching out
 		for k in 3:
 			var yaw := tier * 1.05 + k * TAU / 3.0
 			var reach := Basis(Vector3.UP, yaw) * Vector3(0, 0, size * 0.35)
 			_petiole(st, Vector3(0, y, 0), Vector3(0, y + 0.05, 0) + reach, stalk)
 			_fan(st, Vector3(0, y + 0.05, 0) + reach, yaw, size, leaf.lerp(Color(0.45, 0.78, 0.3), tier * 0.15))
-	_cola(st, Vector3(0, 0.84, 0), 0.075, 0.28, Color(0.5, 0.72, 0.38), Color(0.95, 0.9, 0.98))
+	_cola(st, Vector3(0, 0.84, 0), 0.075, 0.28, Color(0.54, 0.65, 0.24), Color(0.97, 0.71, 0.34))
 	st.generate_normals()
 	return st.commit()
 
@@ -237,7 +275,7 @@ static func _fan(st: SurfaceTool, at: Vector3, yaw: float, size: float, col: Col
 		var side := Vector3(cos(a), 0, -sin(a))
 		var droop := Vector3(0, -length * 0.18, 0)
 		var tip := at + b * (dir * length + droop)
-		var w := length * 0.07
+		var w := length * 0.092
 		var spine_mid := at + b * (dir * length * 0.5 + droop * 0.3)
 		for v in [at, spine_mid + b * side * w, tip, at, tip, spine_mid - b * side * w]:
 			st.set_color(col); st.add_vertex(v)
@@ -310,7 +348,7 @@ void fragment() {
 
 # ------------------------------------------------------------------ the fence, the sign, the haze
 
-func _fence(terrain: Terrain, rect: Rect2) -> void:
+func _fence(terrain, rect: Rect2) -> void:
 	var wood := StandardMaterial3D.new(); wood.albedo_color = Color(0.42, 0.28, 0.16); wood.roughness = 0.9
 	var corners := [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]
 	for i in 4:
@@ -325,7 +363,7 @@ func _fence(terrain: Terrain, rect: Rect2) -> void:
 			post.position = Vector3(p.x, terrain.ground_y(p.x, p.y) + 0.45, p.y)
 			add_child(post)
 	var sp := Vector2(rect.position.x - 0.5, rect.get_center().y + 1.6)      # a little board on a post by the gap
-	var gy := terrain.ground_y(sp.x, sp.y)
+	var gy: float = terrain.ground_y(sp.x, sp.y)
 	var board := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.06, 0.55, 1.2); bm.material = wood
 	board.mesh = bm
 	board.position = Vector3(sp.x, gy + 1.25, sp.y)
@@ -336,7 +374,7 @@ func _fence(terrain: Terrain, rect: Rect2) -> void:
 	stake.position = Vector3(sp.x + 0.05, gy + 0.55, sp.y)
 	add_child(stake)
 	var sign := Label3D.new()
-	sign.text = "ALF'S PATCH\n(keep out, man)"
+	sign.text = "ALF'S HONEYWEED FARM\n(keep out, man)"
 	sign.font_size = 48; sign.pixel_size = 0.0035; sign.outline_size = 8
 	sign.modulate = Color(0.8, 1.0, 0.6)
 	sign.position = Vector3(-0.04, 0, 0)
@@ -344,7 +382,7 @@ func _fence(terrain: Terrain, rect: Rect2) -> void:
 	board.add_child(sign)
 
 
-func _haze(terrain: Terrain, rect: Rect2) -> void:
+func _haze(terrain, rect: Rect2) -> void:
 	var p := CPUParticles3D.new()
 	p.amount = 40
 	p.lifetime = 6.0

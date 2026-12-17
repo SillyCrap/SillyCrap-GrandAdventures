@@ -179,6 +179,10 @@ func setup(main_) -> Folk:
 	return self
 
 
+var farm_alf: Npc
+var farm_cats: Array[Npc] = []
+
+
 func _ready() -> void:
 	for def in CAST:
 		_add(def)
@@ -394,6 +398,39 @@ func _ready() -> void:
 	_barrel_fire(by_name["Gomez"].home + Vector3(0.9, 0, 0.5))
 	# the bear's cave mouth (closed until the map is found) and the bee queen's hive
 	_cave(by_name["The Bear"].home + Vector3(0, 0, -2.5))
+	_farm_scene()
+
+
+func _farm_scene() -> void:
+	if main == null or main.level == null or main.level.high == null or main.level.weed == null:
+		return
+	var high = main.level.high
+	var weeds: WeedField = main.level.weed
+	# Optional actors append last for stable co-op IDs, outside by_name and the player roster.
+	var at := Vector3(193.55, high.ground_y(193.55, -634.7), -634.7)
+	farm_alf = _farm_actor({"name": "Alf", "role": "farm_alf", "model": "alf", "height": 1.45,
+		"at": at, "voice": "alf", "pitch": 1.15, "speed": 1.48, "roam": 2.0})
+	farm_alf.name = "AlfFarmNPC"
+	farm_alf.extra["farm_plot"] = weeds
+	for i in 2:
+		var p := Vector2(206.7, -637.0) if i == 0 else Vector2(207.7, -626.8)
+		var den := Vector3(p.x, high.ground_y(p.x, p.y), p.y)
+		var cat := _farm_actor({"name": ["Thistle", "Marmalade"][i], "role": "farm_cat", "model": "cat_frantic",
+			"height": 0.87 + 0.06 * i, "at": den, "voice": "rat", "pitch": 1.24 + 0.12 * i, "speed": 2.38, "roam": 0.44})
+		cat.name = ["FarmCatThistle", "FarmCatMarmalade"][i]
+		cat.extra["farm_plot"] = weeds
+		cat.extra["farm_guard"] = farm_alf
+		cat.extra["farm_lane"] = Vector3(197.8, 0.0, -636.6 if i == 0 else -630.1)
+		cat.extra["farm_delay"] = 1.15 + i * 7.2
+		farm_cats.append(cat)
+
+
+func _farm_actor(def: Dictionary) -> Npc:
+	var actor := Npc.new().setup(def, self)
+	actor.collision_layer = 0                                    # Story actors cannot block fields or bridges.
+	add_child(actor)
+	all.append(actor)
+	return actor
 
 
 ## Mischief, rationed: every half a minute or so one troublemaker near a player gets a short naughty spell
@@ -501,10 +538,19 @@ func _replacements(dt: float) -> void:
 		return
 	replace_t = 1.0
 	var weed = main.level.weed if main and main.level else null
-	var alf: Npc = by_name.get("Alf")
-	if weed and alf and weed.needs_tending() and not alf.extra.has("tend") and not alf.extra.has("replace") \
-			and not alf.mischief() and alf.clock > alf.extra.get("next_tend", 0.0):
-		alf.extra["tend"] = weed                                          # his patch got trampled
+	var local_alf: Npc = farm_alf if is_instance_valid(farm_alf) else by_name.get("Alf")
+	if weed and local_alf:
+		var town_alf: Npc = by_name.get("Alf")
+		# If brought to the field, the original Alf can still whistle up the rows.
+		if town_alf and not town_alf.hidden_for_player and town_alf.global_position.distance_to(weed.centre) < local_alf.global_position.distance_to(weed.centre):
+			local_alf = town_alf
+		var nearby: bool = not local_alf.hidden_for_player and absf(local_alf.global_position.y - weed.centre.y) < 4.0 \
+			and local_alf.global_position.distance_to(weed.centre) <= 27.0
+		weed.remote_recovery = not nearby
+		var sneaking := farm_cats.any(func(cat): return is_instance_valid(cat) and cat.extra.get("farm_phase", "") == "sneak")
+		if nearby and not sneaking and weed.needs_tending() and not local_alf.extra.has("tend") \
+				and local_alf.clock > local_alf.extra.get("next_tend", 0.0):
+			local_alf.extra["tend"] = weed
 	for pot in get_tree().get_nodes_in_group("smashable"):
 		if not pot.wants_replacing():
 			continue
@@ -615,7 +661,7 @@ func _small_talk(dt: float) -> void:
 
 func _chatty(n: Npc) -> bool:
 	return n.state in ["idle", "walk"] and n.routine.is_empty() and n.path.is_empty() and n.ahead == null and not n.hidden_for_player and n.power == "" \
-		and not n.extra.has("talking_to") and not n.role in ["bear", "queenbee", "chick", "yak", "medusa"] \
+		and not n.extra.has("talking_to") and not n.role in ["bear", "queenbee", "chick", "yak", "medusa", "farm_alf", "farm_cat"] \
 		and n.extra.get("job", "") == ""
 
 

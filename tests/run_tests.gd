@@ -119,7 +119,7 @@ func _run() -> void:
 		"test_the_map_the_cave_and_the_bear",
 		"test_honey_thief_cats",
 		"test_anime_reaction_cut_ins",
-		"test_alfs_patch_and_the_honey_blunt",
+		"test_alfs_patch_and_the_honey_blunt", "test_alf_farm_always_has_local_cast_and_cat_repairs_are_reversible", "test_alf_farm_can_be_walked_both_ways",
 		"test_jui_jui_the_herder_and_the_cats",
 		"test_the_midnight_sun_and_the_very_next_day",
 		"test_townsfolk_have_their_own_fidgets",
@@ -154,7 +154,7 @@ const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_odd_job
 	"test_cheeks_sends_the_chicks_and_belton_punches_them", "test_alfs_guitar_stops_everyone_to_listen",
 	"test_big_animals_thud_and_you_feel_it", "test_the_rat_kids_skip_and_the_rats_work", "test_the_jump_rope_stays_in_the_turners_hands", "test_the_ram_s_chime_rings_in_the_wind",
 	"test_playing_carl_moves_the_wandering_carl_aside", "test_ralph_flips_you_off_and_laughs", "test_everyone_picks_who_they_play", "test_walter_tries_to_fly_and_belly_flops", "test_townsfolk_leave_tracks_in_the_snow",
-	"test_the_town_goes_about_its_day", "test_mischief_now_and_then", "test_everyone_has_a_job_and_the_land_has_shape", "test_everyone_works_their_own_shop", "test_pots_smash_and_come_back", "test_the_map_the_cave_and_the_bear", "test_honey_thief_cats", "test_alfs_patch_and_the_honey_blunt", "test_jui_jui_the_herder_and_the_cats", "test_townsfolk_have_their_own_fidgets", "test_shops_sell_power_ups_for_gold",
+	"test_the_town_goes_about_its_day", "test_mischief_now_and_then", "test_everyone_has_a_job_and_the_land_has_shape", "test_everyone_works_their_own_shop", "test_pots_smash_and_come_back", "test_the_map_the_cave_and_the_bear", "test_honey_thief_cats", "test_alfs_patch_and_the_honey_blunt", "test_alf_farm_always_has_local_cast_and_cat_repairs_are_reversible", "test_alf_farm_can_be_walked_both_ways", "test_jui_jui_the_herder_and_the_cats", "test_townsfolk_have_their_own_fidgets", "test_shops_sell_power_ups_for_gold",
 	"test_groups_walk_their_paths_and_the_kids_play_tag", "test_townsfolk_grab_power_ups_and_start_fights",
 	"test_the_townsfolk_are_rigged_and_walk_properly", "test_casey_sits_or_staggers_never_straight",
 	"test_casey_flips_his_bottle_and_drinks", "test_gold_nuggets_and_medusa_sells_the_weather",
@@ -790,7 +790,6 @@ func test_they_react_to_what_happens() -> void:
 		await frames(10)
 	check(reacted, "Larry complains about being squished")
 
-
 func test_two_of_them_have_a_back_and_forth() -> void:
 	put(s, Vector3(0, 0.1, 0)); put(l, Vector3(2, 0.1, 0)); await frames(10)
 	seed(3)
@@ -844,8 +843,8 @@ func test_the_narrator_notices_where_they_get_to() -> void:
 	check(n.said.has("ice"), "the ice wall gets a line")
 	put(s, Vector3(0, 8.8, lv.CHASM_Z0 + 4.0)); await frames(10)
 	check(n.said.has("chasm"), "so does the chasm")
-	var pr = lv.terrain.PATCH
-	put(s, Vector3(pr.get_center().x, lv.terrain.ground_y(pr.get_center().x, pr.get_center().y) + 0.8, pr.get_center().y)); await frames(10)
+	var pr: Rect2 = lv.weed.plot
+	put(s, Vector3(pr.get_center().x, lv.high.ground_y(pr.get_center().x, pr.get_center().y) + 0.8, pr.get_center().y)); await frames(10)
 	check(n.said.has("patch"), "so does Alf's patch")
 	lv.town_ext.dolphins.swoop(0)
 	check(n.said.has("dolphin"), "and a dolphin coming down low")
@@ -1534,8 +1533,8 @@ func test_anime_reaction_cut_ins() -> void:
 func test_alfs_patch_and_the_honey_blunt() -> void:
 	var w = lv.weed
 	check(w != null and w.count > 50, "a weed field up on the hill (%d plants)" % w.count)
-	var c: Vector2 = lv.terrain.PATCH.get_center()
-	put(s, Vector3(c.x, lv.terrain.ground_y(c.x, c.y) + 0.6, c.y)); await frames(20)
+	var c: Vector2 = w.plot.get_center()
+	put(s, Vector3(c.x, lv.high.ground_y(c.x, c.y) + 0.6, c.y)); await frames(20)
 	check(w.mellowed > 0, "wander in and Stiffles comes over all giggly")
 	var alf = main.folk.by_name["Alf"]
 	alf.routine_i = 3; alf.extra["at_stop"] = false
@@ -1546,8 +1545,8 @@ func test_alfs_patch_and_the_honey_blunt() -> void:
 			break
 	check(alf.extra.has("blunt") and alf.extra.get("puffs", 0) > 0, "Alf takes a smoke break with his honey blunt")
 	# the plants: pushed aside as you brush past, trampled flat if you charge through, whistled back up by Alf
-	var x0: float = lv.terrain.PATCH.position.x + 1.0
-	put(s, Vector3(x0, lv.terrain.ground_y(x0, c.y) + 0.6, c.y)); await frames(5)
+	var x0: float = w.plot.position.x + 1.0
+	put(s, Vector3(x0, lv.high.ground_y(x0, c.y) + 0.6, c.y)); await frames(5)
 	var leaning := 0
 	for i in w.count:
 		if w.bend[i].length() > 0.05:
@@ -1556,8 +1555,9 @@ func test_alfs_patch_and_the_honey_blunt() -> void:
 	await walk(s, Vector3(1, 0, 0), 60 * 2)
 	check(w.trampled() >= 4, "walking through flattens a trail (%d)" % w.trampled())
 	put(s, Vector3(10, 0.6, 8))
-	alf.global_position = w.centre + Vector3(-3.0, 0.2, 0)
-	alf.extra.erase("next_tend")
+	var field_alf = main.folk.farm_alf
+	field_alf.global_position = w.centre + Vector3(-3.0, 0.2, 0)
+	field_alf.extra.erase("next_tend")
 	main.folk.replace_t = 0.0
 	for i in 60 * 12:
 		await physics_frame
@@ -1567,6 +1567,65 @@ func test_alfs_patch_and_the_honey_blunt() -> void:
 	check(w.trampled() == 0, "and it all springs back up")
 
 
+func test_alf_farm_can_be_walked_both_ways() -> void:
+	park(l)
+	var path: Array = lv.high.alf_farm.ROUTE.duplicate()
+	var first: Vector3 = path[0]
+	put(s, first + Vector3.UP * 0.8)
+	await frames(30)
+	var chart = load("res://scripts/exploration_map.gd").new()
+	check(not chart.to_save().has("alfs_plateau"), "farm stays off chart until discovered")
+	for pass_idx in 2:
+		for target: Vector3 in path:
+			for frame in 330:
+				var delta: Vector3 = target - s.global_position
+				delta.y = 0.0
+				if delta.length() < 0.47:
+					break
+				s.forced = {"move": delta.normalized()}
+				await physics_frame
+			var pos: Vector3 = s.global_position
+			check(Vector2(pos.x - target.x, pos.z - target.z).length() < 0.59 and absf(pos.y - target.y) < 0.8,
+				"farm %s on foot: reached %s from %s" % ["outbound" if pass_idx == 0 else "return", target, pos])
+		s.forced = {}
+		await frames(12)
+		if pass_idx == 0:
+			check(chart.observe(1, s.global_position, s.is_on_floor()) and chart.to_save().has("alfs_plateau"), "arrival marks the farm on the party chart")
+		path.reverse()
+
+
+func test_alf_farm_always_has_local_cast_and_cat_repairs_are_reversible() -> void:
+	var farm = lv.high.alf_farm
+	var folk = main.folk
+	var field = lv.weed
+	check(farm != null and field == farm.weed and farm.route_decks.size() == 3, "three winding spans lead to the real higher field")
+	check(folk.farm_alf != folk.by_name["Alf"] and folk.farm_alf.home.y > 100 and folk.by_name["Alf"].home.y < 10, "local farm Alf leaves market Alf in town")
+	check(folk.farm_cats.size() == 2, "two farm cats, separate from the honey thieves")
+	var cat = folk.farm_cats[0]
+	var old_honey: int = root.get_node("/root/Game").honey
+	var count: int = field.count
+	var c: Vector2 = field.plot.get_center()
+	put(s, Vector3(c.x, lv.high.ground_y(c.x, c.y) + 0.65, c.y))
+	cat.extra["farm_next"] = 0.0
+	cat.extra["farm_delay"] = 0.0
+	for i in 60 * 7:
+		await physics_frame
+		if cat.extra.get("farm_phase", "") == "sneak" and field.trampled() > 0:
+			break
+	check(field.trampled() > 0 and root.get_node("/root/Game").honey == old_honey and field.count == count, "cat presses down rows without removing honey or plants")
+	cat.extra["farm_phase"] = "sneak"
+	cat.extra["farm_can_shoo"] = 0.0
+	folk.farm_alf.global_position = cat.global_position + Vector3(1.0, 0.0, 0.0)
+	cat._farm_cat()
+	check(cat.extra.get("farm_phase", "") == "retreat", "farm Alf shoos a cat away from the crops")
+	for other in folk.farm_cats:
+		other.extra["farm_phase"] = "wait"
+		other.extra["farm_next"] = INF
+	field.whistle_up(field.centre, false)
+	await frames(60 * 5)
+	check(field.count == count and field.trampled() == 0, "temporary cat damage grows back")
+	
+	
 func test_jui_jui_the_herder_and_the_cats() -> void:
 	var g = lv.jui
 	check(g != null and g.bushes.size() >= 6, "jui jui bushes about the land")
@@ -2313,7 +2372,6 @@ func test_hitting_townsfolk_gets_a_reaction() -> void:
 	check(went_down, "and knocks him flat on his back")
 	await frames(60 * 3)
 	check(walter.state != "down" and walter.fall < 0.5, "then he picks himself up")
-
 
 func _tap(i: int, at: Vector2, down: bool) -> void:
 	var e := InputEventScreenTouch.new(); e.index = i; e.position = at; e.pressed = down

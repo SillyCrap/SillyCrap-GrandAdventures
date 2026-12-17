@@ -19,7 +19,7 @@ const Z1 := 110.0
 const TOWN_Z := -26.0               # south of this: town hills; north: the climb's cliffs
 const LOOKOUT_Z := 62.0             # south of this the land drops to the valley
 const VALLEY_Y := -21.0
-const PATCH := Rect2(18.0, 20.0, 10.0, 16.0)   # Alf's patch (the weed field): no trees in it
+
 
 static var _cache := {}             # key -> [mesh, heights, w, d]
 
@@ -211,7 +211,7 @@ func _slope_up(x: float, z: float) -> float:
 ## Trees, bushes, rocks and flowers over the land: by the side of the mountain. The snowy side gets snowy pines,
 ## snowy bushes, boulders and rocks; round on the sunny side it's blossom, bamboo, flowering bushes and grass
 ## and flower patches among the pines; and along the edges of the paths, stones. Kept off the paths and streets,
-## the river, the gorges, the patch, the shrine and the valley's clearings. One MultiMesh per kind.
+## the river, the gorges, the shrine and the valley's clearings. One MultiMesh per kind.
 var extras := {}                   # kit name -> MultiMeshInstance3D (everything besides trees, bushes, rocks)
 func _plant() -> void:
 	var rng := RandomNumberGenerator.new(); rng.seed = 33
@@ -226,10 +226,10 @@ func _plant() -> void:
 		var x := rng.randf_range(X0 + 5, X1 - 5)
 		var z := rng.randf_range(Z0 + 5, Z1 - 5)
 		var nf := _nearest(x, z)
-		if PATCH.grow(1.5).has_point(Vector2(x, z)) or Ridge.BRIDGE_CLEAR.has_point(Vector2(x, z)) \
+		if Ridge.BRIDGE_CLEAR.has_point(Vector2(x, z)) \
 				or River.nearest(x, z)[0] < River.WIDTH * 2.4 or _gorges(x, z, 999.0) < 900.0 or Valley.clear(x, z) \
 				or (z < -186.0 and HighMountain.clear(x, z)):
-			continue                                                           # (not in the patch, the river, the gorges...)
+			continue                                                           # (not in the river, the gorges...)
 		var y := ground_y(x, z)
 		var up := _slope_up(x, z)
 		if up < 0.72 or y > 70.0:

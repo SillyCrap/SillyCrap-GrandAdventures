@@ -344,6 +344,8 @@ func _think(dt: float) -> Vector3:
 		"carl": return _carl()
 		"belton": return _belton()
 		"alf": return _alf(dt)
+		"farm_alf": return _farm_guard()
+		"farm_cat": return _farm_cat()
 		"casey": return _casey()
 		"cheeks": return _cheeks()
 		"chick": return _chick(dt)
@@ -1222,6 +1224,75 @@ func _swap(to_alt: bool) -> void:
 
 ## Sneak up on a honey pot (or a player with honey), snatch it, and leg it back to the den with the jar.
 ## Catch them and bonk them (a head-butt, a charge, a scoot, a punch) and they drop it.
+func _farm_guard() -> Vector3:
+	if folk and folk.get("farm_cats") != null:
+		for cat in folk.farm_cats:
+			if not is_instance_valid(cat) or cat.extra.get("farm_phase", "") != "sneak":
+				continue
+			var toward: Vector3 = cat.global_position - global_position
+			toward.y = 0.0
+			if toward.length() > 12.0:
+				continue
+			facing = atan2(toward.x, toward.z)
+			if clock > extra.get("farm_shoo", 0.0) and toward.length() < 5.8:
+				extra["farm_shoo"] = clock + 4.0
+				say(Folk.pick(["Hey! Paws off my honeyweed, man.", "Not the sweet row!", "Scram, fuzzballs!"]))
+				play_act()
+			state = "walk"
+			return toward.normalized() * speed * 1.31 if toward.length() > 2.1 else Vector3.ZERO
+	return _wander(0.67)
+
+
+func _farm_cat() -> Vector3:
+	var weed = extra.get("farm_plot")
+	if not is_instance_valid(weed):
+		return _wander(0.55)
+	var pet := _nearest_pet(32.0)
+	var phase_now := String(extra.get("farm_phase", "wait"))
+	if phase_now == "wait":
+		if pet == null or absf(pet.global_position.y - global_position.y) > 6.0 or clock < extra.get("farm_next", 0.0):
+			return _wander(0.62)
+		if not extra.has("farm_notice"):
+			extra["farm_notice"] = clock
+		if clock < float(extra["farm_notice"]) + float(extra.get("farm_delay", 1.25)):
+			return _wander(0.62)
+		extra["farm_phase"] = "sneak"
+		extra["farm_until"] = clock + 10.0
+		extra["farm_can_shoo"] = clock + 0.5
+		say(Folk.pick(["Bet he won’t see me.", "One little row. Nobody notices.", "*sniff sniff*"]))
+		phase_now = "sneak"
+	if phase_now == "sneak":
+		var destination: Vector3 = extra["farm_lane"]
+		var to := destination - global_position
+		to.y = 0.0
+		var guard = extra.get("farm_guard")
+		var shoo: bool = clock >= float(extra.get("farm_can_shoo", 0.0)) and is_instance_valid(guard) and guard.global_position.distance_squared_to(global_position) < 5.8
+		if to.length() < 0.68 or clock > extra["farm_until"] or shoo:
+			extra["farm_phase"] = "retreat"
+			phase_now = "retreat"
+			if shoo:
+				say(Folk.pick(["Wasn’t me!", "Squeak!", "Run, run, run!"]))
+		else:
+			if clock > extra.get("farm_scuff", 0.0):
+				extra["farm_scuff"] = clock + 0.19
+				weed.scuff_at(global_position, to)
+			state = "walk"
+			return to.normalized() * speed * 1.16
+	if phase_now == "retreat":
+		var back := home - global_position
+		back.y = 0.0
+		if back.length() < 0.8:
+			extra["farm_phase"] = "wait"
+			extra["farm_next"] = clock + randf_range(21.0, 31.0)
+			extra.erase("farm_notice")
+			target = home
+			state = "idle"
+			return Vector3.ZERO
+		state = "walk"
+		return back.normalized() * speed * 1.40
+	return Vector3.ZERO
+
+
 func _cat() -> Vector3:
 	var den: Vector3 = extra.get("den", home)
 	if extra.has("berry_run") or extra.has("chase"):
