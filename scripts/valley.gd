@@ -35,6 +35,8 @@ var tiers: CityTiers
 var nest := Vector3.ZERO             # where the Queen Bee sits, on the turtle
 var queen_prompt: Label3D
 const QUEEN_COURT := preload("res://scripts/bee_queen_court.gd")
+const CHAMBER_LIGHTS := preload("res://scripts/bee_chamber_lights.gd")
+const CHAMBER_FLOOR := preload("res://scripts/bee_chamber_floor.gd")
 var cave_entry := Vector3.ZERO
 var mouth_area: Area3D
 var cave_chamber: Node3D
@@ -390,7 +392,7 @@ func _cavern() -> void:
 	add_child(cave_chamber)
 	var floor_ := StaticBody3D.new(); floor_.name = "CaveFloor"; floor_.position = c
 	var fm := MeshInstance3D.new(); var cyl := CylinderMesh.new(); cyl.top_radius = CAVE_R; cyl.bottom_radius = CAVE_R; cyl.height = 1.0
-	var earth := Mats.snowy(Mats.painted("rock") if Mats.painted("rock") else Mats.stone_texture(), 0.25, 0.0, Color(0.62, 0.5, 0.38), false, 0.95, 0.8)
+	var earth := CHAMBER_FLOOR.material()
 	fm.mesh = cyl; fm.material_override = earth; fm.position.y = -0.5; floor_.add_child(fm)   # (warm cave rock: no snow down here)
 	var fcs := CollisionShape3D.new(); var fcy := CylinderShape3D.new(); fcy.radius = CAVE_R; fcy.height = 1.0
 	fcs.shape = fcy; fcs.position.y = -0.5; floor_.add_child(fcs)
@@ -433,10 +435,6 @@ func _cavern() -> void:
 		var glow := OmniLight3D.new(); glow.light_color = Color(1.0, 0.35, 0.12); glow.light_energy = 2.2   # its warm red glow
 		glow.omni_range = 7.0; glow.shadow_enabled = false; glow.position = foot + Vector3(0, 2.0, 0) - Vector3(cos(a), 0, sin(a)) * 1.5
 		cave_chamber.add_child(glow)
-	for k in 6:
-		var a := TAU * k / 6.0
-		var lt := OmniLight3D.new(); lt.light_color = Color(1.0, 0.75, 0.35); lt.light_energy = 2.2; lt.omni_range = 22.0
-		lt.position = c + Vector3(cos(a) * 14.0, 9.0, sin(a) * 14.0); cave_chamber.add_child(lt)
 	# the turtle, on its back in the middle of the lake, and the nest on its belly
 	var path := "res://assets/models/props/turtle.glb"
 	if ResourceLoader.exists(path):
@@ -468,6 +466,8 @@ func _cavern() -> void:
 	way.position = CAVE + Vector3(0, 4.5, 11.8)
 	cave_chamber.add_child(way)
 	_cave_mood(c)
+	CHAMBER_LIGHTS.install(cave_chamber,c)
+	CHAMBER_FLOOR.dress(cave_chamber,c)
 	_mark_bee_cave_lighting(cave_chamber)
 
 
@@ -563,8 +563,8 @@ func _cave_mood(c: Vector3) -> void:
 	# The daylight is at the real upper fissure; the cavern glows from honey and mushrooms.
 	var fill := OmniLight3D.new()
 	fill.light_color = Color(1.0, 0.69, 0.36)
-	fill.light_energy = 0.85
-	fill.omni_range = 34.0
+	fill.light_energy = 0.29
+	fill.omni_range = 24.0
 	fill.omni_attenuation = 0.83
 	fill.position = c + Vector3(0, 11.5, 0)
 	cave_chamber.add_child(fill)
@@ -591,7 +591,7 @@ static func cave_layers(node: Node) -> void:
 
 static func _mark_bee_cave_lighting(node: Node) -> void:
 	if node is Light3D:
-		(node as Light3D).light_cull_mask = CAVE_LAYER
+		(node as Light3D).light_cull_mask = CAVE_LAYER | (1 if node.has_meta("lit_characters") else 0)
 	elif node is MeshInstance3D or node is GPUParticles3D or node is CPUParticles3D:
 		(node as VisualInstance3D).layers = CAVE_LAYER
 	for child in node.get_children():
@@ -604,17 +604,16 @@ func _cavern_shell(center: Vector3) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_smooth_group(-1)
-	const RINGS := 13
-	const SIDES := 48
+	const RINGS := 25
+	const SIDES := 68
 	for ring in RINGS:
 		for side in SIDES:
 			var p := _roof_vertex(center, ring, side, RINGS, SIDES)
 			var q := _roof_vertex(center, ring, side + 1, RINGS, SIDES)
 			var r := _roof_vertex(center, ring + 1, side, RINGS, SIDES)
 			var t := _roof_vertex(center, ring + 1, side + 1, RINGS, SIDES)
-			for v: Vector3 in [p, q, r, q, t, r]:
-				st.set_uv(Vector2(v.x + v.y * 0.36, v.z + v.y * 0.4) * 0.27)
-				st.add_vertex(v)
+			CHAMBER_LIGHTS.cut_roof_triangle(st,[p,q,r],center)
+			CHAMBER_LIGHTS.cut_roof_triangle(st,[q,t,r],center)
 	for side in SIDES:
 		var a := (float(side) + 0.5) * TAU / SIDES
 		var inside_notch := absf(a - PI * 0.5) < 0.17

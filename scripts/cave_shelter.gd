@@ -69,7 +69,11 @@ func amount(at: Vector3) -> float:
 	if _chamber > 0.0:
 		var rim := at - _points[-1]
 		var s := Vector2(rim.x, rim.z).length()
-		var chamber_cover := (1.0 - smoothstep(_chamber * 0.80, _chamber, s)) * _vertical(rim.y, 7.0)
+		# Follow the chamber dome, not the old seven-metre blanket. The raised
+		# audience deck and its camera are still well inside this roof.
+		var radial := clampf(s / _chamber,0.0,1.0)
+		var roof := 6.0 + sqrt(maxf(0.0,1.0-radial*radial))*14.6
+		var chamber_cover := (1.0 - smoothstep(_chamber * 0.80, _chamber, s)) * _vertical(rim.y, roof)
 		most = maxf(most, chamber_cover * smoothstep(0.6, _full, _prefix[-1]))
 	return most
 

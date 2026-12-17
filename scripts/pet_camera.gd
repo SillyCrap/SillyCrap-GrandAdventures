@@ -202,7 +202,11 @@ func _local_view(blend: float, bog: float) -> void:
 		cam.environment = _cave_environment
 	elif cam.environment == null:
 		cam.environment = _cave_environment
-	_cave_environment.ambient_light_energy = outside.ambient_light_energy * lerpf(1.0, 0.46, blend)
+	var deep_court := 0.0
+	if blend > 0.01:
+		var rel := target.global_position - Valley.CAVE
+		deep_court = blend * (1.0-smoothstep(21.5,31.0,Vector2(rel.x,rel.z).length()))
+	_cave_environment.ambient_light_energy = outside.ambient_light_energy * lerpf(1.0, 0.46, blend) * lerpf(1.0,0.67,deep_court)
 	_cave_environment.tonemap_exposure = outside.tonemap_exposure * lerpf(1.0, 0.92, blend)
 	_cave_environment.fog_enabled = outside.fog_enabled
 	_cave_environment.fog_mode = Environment.FOG_MODE_DEPTH if bog > 0.01 else outside.fog_mode

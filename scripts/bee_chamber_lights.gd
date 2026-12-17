@@ -1,0 +1,211 @@
+extends RefCounted
+## A pair of real openings in the carved chamber roof defines the light
+## shafts. Additive dust provides a subtle visible cone on Compatibility;
+## actual shadowed spotlights, not the cone shader, illuminate surfaces.
+
+const SLOTS := [Vector3(-8.8,-4.3,2.04),Vector3(13.7,7.55,1.76)]
+const LANDINGS := [Vector3(0.2,7.44,-1.52),Vector3(9.1,0.12,12.05)]
+const TINTS := [Color(1.0,0.88,0.66),Color(0.70,0.84,1.0)]
+
+const SHAFT_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+uniform vec3 shaft_axis = vec3(0,-1,0);
+uniform float shaft_length = 12.0;
+uniform float radius_start = 1.0;
+uniform float radius_end = 4.4;
+uniform vec3 tint : source_color = vec3(1.0,0.87,0.59);
+uniform float intensity = 0.23;
+uniform float seed = 0.0;
+varying float camera_depth;
+float hash(vec2 p) {
+	return fract(sin(dot(p,vec2(73.91,176.45)))*46311.49);
+}
+float grain(vec2 p) {
+	vec2 i=floor(p),f=fract(p);
+	f=f*f*(3.0-2.0*f);
+	return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1)),f.x),f.y);
+}
+void vertex() {
+	vec3 start = MODEL_MATRIX[3].xyz;
+	vec3 eye = INV_VIEW_MATRIX[3].xyz;
+	vec3 across = cross(shaft_axis,eye-start);
+	if (dot(across,across)<0.005) { across=cross(shaft_axis,vec3(1.0,0.0,0.0)); }
+	across=normalize(across);
+	float t=UV.y;
+	vec3 world=start+shaft_axis*(shaft_length*t)+across*((UV.x-0.5)*2.0*mix(radius_start,radius_end,t));
+	vec4 trans = VIEW_MATRIX * vec4(world,1.0);
+	camera_depth = -trans.z;
+	POSITION = PROJECTION_MATRIX * trans;
+}
+void fragment() {
+	float x=abs(UV.x-0.5)*2.0;
+	float t=UV.y;
+	float core=exp(-3.7*x*x)*(1.0-smoothstep(0.64,0.985,x));
+	float ends=smoothstep(0.0,0.075,t)*(1.0-smoothstep(0.82,0.985,t));
+	float drift=grain(vec2(UV.x*8.0+seed+TIME*0.057,t*10.0-TIME*0.18));
+	float ribbons=0.84+sin(UV.x*28.0+t*3.1+seed+TIME*0.07)*0.095;
+	float close=smoothstep(0.45,2.75,camera_depth);
+	ALBEDO=tint;
+	ALPHA=intensity*core*ends*close*mix(1.0,0.32,t)*(0.68+drift*0.32)*ribbons;
+}
+"""
+
+
+## Split every small roof triangle against the authored circle. Exact
+## feathered rock sleeves cover the angular rim; there is no opaque cone.
+static func cut_roof_triangle(st: SurfaceTool, points: Array[Vector3], center: Vector3) -> void:
+	var polygon: Array[Vector3] = points
+	for slot: Vector3 in SLOTS:
+		var aperture := Vector2(center.x+slot.x,center.z+slot.y)
+		var next: Array[Vector3] = []
+		for i in polygon.size():
+			var a: Vector3 = polygon[i]
+			var b: Vector3 = polygon[(i+1)%polygon.size()]
+			var da := Vector2(a.x,a.z).distance_to(aperture)-slot.z
+			var db := Vector2(b.x,b.z).distance_to(aperture)-slot.z
+			if da >= 0.0:
+				next.append(a)
+			if (da >= 0.0) != (db >= 0.0):
+				next.append(a.lerp(b,clampf(da/(da-db),0.0,1.0)))
+		polygon=next
+		if polygon.size()<3:
+			return
+	for i in range(1,polygon.size()-1):
+		for j: Vector3 in [polygon[0],polygon[i],polygon[i+1]]:
+			st.set_uv(Vector2(j.x+j.y*0.36,j.z+j.y*0.4)*0.27)
+			st.add_vertex(j)
+
+
+static func install(chamber: Node3D, center: Vector3) -> void:
+	var rig := Node3D.new()
+	rig.name="QueenChamberLocalLighting"
+	chamber.add_child(rig)
+	var material := Shader.new()
+	material.code=SHAFT_SHADER
+	for i in SLOTS.size():
+		var slot: Vector3 = SLOTS[i]
+		var local := Vector2(slot.x,slot.y)
+		var r := local.length()
+		var world_slot := center+Vector3(slot.x,Valley.chamber_roof_height(r),slot.y)
+		var land: Vector3 = center+LANDINGS[i]
+		var ceiling := world_slot-Vector3.UP*0.78
+		var tint: Color = TINTS[i]
+		_sleeve(rig,world_slot,slot.z,i,tint)
+		_spot(rig,ceiling,land,tint,6.8 if i==0 else 5.6,17.0 if i==0 else 15.0,"RoofFissureSpot_%d"%i,true)
+		_shaft(rig,material,ceiling+Vector3.UP*0.22,land,slot.z*0.85,4.9 if i==0 else 4.05,tint,i)
+		_dust(rig,ceiling.lerp(land,0.38),tint,i)
+	# Very local edge spill from wax lanterns keeps the path readable, with
+	# unlit rock between it and the colder spot on the eastern shore.
+	_spot(rig,center+Vector3(-3.7,6.7,15.3),center+Vector3(0.0,0.3,13.0),
+		Color(1.0,0.57,0.27),2.7,32.0,"NearBoardwalkLamp",false)
+	_spot(rig,center+Vector3(6.9,9.05,-5.45),center+Vector3(4.9,5.37,-5.65),
+		Color(1.0,0.60,0.30),2.25,27.0,"SpiralLandingLamp",false)
+
+
+static func _spot(rig: Node3D, from: Vector3, to: Vector3, tint: Color, energy: float,
+		aperture: float, label: String, shadows: bool) -> void:
+	var light := SpotLight3D.new()
+	light.name=label
+	var d := (to-from).normalized()
+	var up := Vector3.UP if absf(d.dot(Vector3.UP))<0.96 else Vector3.RIGHT
+	light.transform=Transform3D(Basis.looking_at(d,up),from)
+	light.light_color=tint; light.light_energy=energy
+	light.light_cull_mask=3
+	light.set_meta("lit_characters",true)
+	light.spot_range=from.distance_to(to)+4.5
+	light.spot_angle=aperture
+	light.spot_angle_attenuation=0.73
+	light.spot_attenuation=0.56
+	light.shadow_enabled=shadows
+	light.shadow_bias=0.10
+	rig.add_child(light)
+
+
+static func _shaft(rig: Node3D, shader: Shader, from: Vector3, to: Vector3,
+		near: float, far: float, tint: Color, i: int) -> void:
+	var quad := QuadMesh.new()
+	quad.size=Vector2(2.0,2.0)
+	var finish := ShaderMaterial.new()
+	finish.shader=shader
+	finish.set_shader_parameter("shaft_axis",(to-from).normalized())
+	finish.set_shader_parameter("shaft_length",from.distance_to(to))
+	finish.set_shader_parameter("radius_start",near)
+	finish.set_shader_parameter("radius_end",far)
+	finish.set_shader_parameter("tint",tint)
+	finish.set_shader_parameter("intensity",0.39 if i==0 else 0.31)
+	finish.set_shader_parameter("seed",float(i)*5.13)
+	var wi := MeshInstance3D.new()
+	wi.name="VisibleFissureRays_%d"%i
+	wi.position=from
+	wi.mesh=quad
+	wi.material_override=finish
+	wi.extra_cull_margin=from.distance_to(to)+6.0
+	wi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rig.add_child(wi)
+
+
+static func _sleeve(rig: Node3D, opening: Vector3, r: float, seed: int, tint: Color) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	for i in 17:
+		var a := float(i)*TAU/17.0
+		var b := float(i+1)*TAU/17.0
+		var lo_a := _neck_vertex(opening,r,a,0.0,seed)
+		var lo_b := _neck_vertex(opening,r,b,0.0,seed)
+		var hi_a := _neck_vertex(opening,r,a,1.0,seed)
+		var hi_b := _neck_vertex(opening,r,b,1.0,seed)
+		for p: Vector3 in [lo_a,hi_a,lo_b,lo_b,hi_a,hi_b]:
+			st.add_vertex(p)
+	st.generate_normals()
+	var wall := MeshInstance3D.new()
+	wall.name="CarvedRoofFissure_%d"%seed
+	wall.mesh=st.commit()
+	var rock:= StandardMaterial3D.new()
+	rock.cull_mode=BaseMaterial3D.CULL_DISABLED; rock.albedo_color=Color(0.23,0.21,0.18)
+	rock.roughness=0.89; rock.albedo_texture=Mats.stone_texture()
+	wall.material_override=rock
+	wall.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rig.add_child(wall)
+	var card := CylinderMesh.new()
+	card.top_radius=r*0.65; card.bottom_radius=card.top_radius; card.height=0.06
+	card.radial_segments=17
+	var mat := StandardMaterial3D.new()
+	mat.emission_enabled=true; mat.emission=tint; mat.emission_energy_multiplier=1.9
+	mat.albedo_color=tint
+	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	var sky := MeshInstance3D.new()
+	sky.name="PaleLightInsideFissure_%d"%seed
+	sky.mesh=card; sky.material_override=mat
+	sky.position=opening+Vector3.UP*4.7
+	sky.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rig.add_child(sky)
+
+
+static func _neck_vertex(c: Vector3, radius: float, a: float, t: float, seed: int) -> Vector3:
+	var r := radius * lerpf(1.41,0.70,t)*(0.85+sin(a*5.0+seed)*0.072+cos(a*2.0-seed*1.2)*0.06)
+	return c+Vector3(cos(a)*r,lerpf(-1.85,5.2,t)+sin(a*3.0+seed)*0.29,sin(a)*r)
+
+
+static func _dust(rig: Node3D, origin: Vector3, tint: Color, i: int) -> void:
+	var particle := CPUParticles3D.new()
+	particle.name="FissureDust_%d"%i
+	particle.position=origin
+	particle.amount=24; particle.lifetime=9.4; particle.preprocess=7.0
+	particle.randomness=0.5
+	particle.emission_shape=CPUParticles3D.EMISSION_SHAPE_BOX
+	particle.emission_box_extents=Vector3(1.13,3.35,1.1)
+	particle.direction=Vector3(0.23,-0.28,0.09)
+	particle.spread=37.0; particle.gravity=Vector3(0.002,-0.009,0.001)
+	particle.initial_velocity_min=0.04; particle.initial_velocity_max=0.18
+	particle.scale_amount_min=0.46; particle.scale_amount_max=1.31
+	var q := QuadMesh.new(); q.size=Vector2(0.042,0.042)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color=Color(tint.r,tint.g,tint.b,0.61)
+	mat.albedo_texture=WindFx.puff_texture()
+	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.billboard_mode=BaseMaterial3D.BILLBOARD_PARTICLES
+	q.material=mat; particle.mesh=q
+	rig.add_child(particle)
