@@ -25,13 +25,13 @@ func build(at: Vector3) -> BearCrag:
 	# Uneven ribs rise behind the carving so the mountain and head share one silhouette.
 	_rib(Vector3(-34, 70, -18), Vector3(77, 101, 64), 0.4, _rock)
 	_rib(Vector3(38, 90, -33), Vector3(72, 113, 65), 2.2, _rock)
-	_rib(Vector3(-14, 148, -42), Vector3(60, 104, 62), 1.6, _rock)
-	_rib(Vector3(10, 192, -48), Vector3(41, 85, 47), 2.9, _rock)
+	_rib(Vector3(-17, 151, -47), Vector3(56, 113, 57), 1.6, _rock)
+	_rib(Vector3(15, 203, -54), Vector3(36, 93, 45), 2.9, _rock)
 	_rib(Vector3(-9, 197, -29), Vector3(42, 51, 41), 3.1, _rock)
-	head = Vector3(0.0, 168.0, 10.0)
+	head = Vector3(0.0, 180.0, 11.0)
 
 	# The portal is modeled as banks and a recessed tunnel, not a black lump on the face.
-	var mouth := head + Vector3(0, -30, 39)
+	var mouth := head + Vector3(0, -29, 43)
 	_mouth_shell(mouth)
 	for side in [-1.0, 1.0]:
 		var s: float = side
@@ -44,7 +44,7 @@ func build(at: Vector3) -> BearCrag:
 		var brow := _rib(head + Vector3(15 * s, 9.5, 32), Vector3(16, 7, 9), s * 2.9, _rock)
 		brow.rotation.z = s * 0.14
 		_rib(head + Vector3(16 * s, 4, 36), Vector3(6, 2.4, 3.5), s * 1.7, _shade)
-		_rib(head + Vector3(8.8 * s, -9, 46), Vector3(14, 11, 15), s * 1.7, _rock)
+		_rib(head + Vector3(7.7 * s, -8, 46), Vector3(14, 9.9 + s * 0.7, 15.5), s * 1.7, _rock)
 	_rib(head + Vector3(0, 14, 14), Vector3(31, 26, 25), 2.0, _rock)
 	_rib(head + Vector3(0, -1.5, 54), Vector3(11, 6.0, 6.6), 1.7, _shade)
 	_rib(head + Vector3(-4.2, -1.2, 59), Vector3(3.1, 1.5, 1.2), 1.5, _cavity)
@@ -69,7 +69,7 @@ func build(at: Vector3) -> BearCrag:
 func _mouth_shell(center: Vector3) -> void:
 	var rings: Array[PackedVector3Array] = []
 	var dims := [Vector3(32, 31, -2), Vector3(25, 25, 9), Vector3(20, 22, 13),
-		Vector3(18, 20, 3), Vector3(15, 18, -14), Vector3(14, 16, -29)]
+		Vector3(18, 20, 7), Vector3(16, 18, 0), Vector3(15, 17, -5)]
 	for ring in dims.size():
 		var points := PackedVector3Array()
 		var dims_r: Vector3 = dims[ring]
@@ -94,7 +94,7 @@ func _mouth_shell(center: Vector3) -> void:
 	cap.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var back := rings.back() as PackedVector3Array
 	for i in SIDE_COUNT:
-		_tri(cap, back[i], center + Vector3(0, 0, -33), back[(i + 1) % SIDE_COUNT])
+		_tri(cap, back[i], center + Vector3(0, 0, -8), back[(i + 1) % SIDE_COUNT])
 	_surface(cap, _cavity)
 
 
