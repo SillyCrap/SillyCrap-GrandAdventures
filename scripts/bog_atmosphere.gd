@@ -34,12 +34,12 @@ void fragment() {
 	float edge = smoothstep(0.78, 0.96, bank);
 	float warm_fresnel = pow(1.0 - clamp(dot(VIEW, NORMAL),0.0,1.0), 3.8);
 	// Copper and amber through the body, thin and warmer where it meets the moss.
-	vec3 surface = mix(vec3(0.39, 0.138, 0.017), vec3(0.185, 0.039, 0.004), thick);
+	vec3 surface = mix(vec3(0.56, 0.249, 0.022), vec3(0.26, 0.077, 0.005), thick);
 	surface *= 0.94 + h * 0.1;
-	surface = mix(surface, vec3(0.49, 0.187, 0.024), edge * 0.43);
+	surface = mix(surface, vec3(0.68, 0.325, 0.028), edge * 0.43);
 	float highlight = pow(max(h - 0.05, 0.0), 3.8) * 0.24 * calm_edge;
 	ALBEDO = surface;
-	EMISSION = vec3(0.66, 0.23, 0.037) * (highlight + warm_fresnel * 0.058);
+	EMISSION = vec3(0.79, 0.40, 0.054) * (highlight + warm_fresnel * 0.058);
 	ROUGHNESS = mix(0.34, 0.23, thick) + (1.0 - warm_fresnel) * 0.04;
 	SPECULAR = 0.39;
 	CLEARCOAT = mix(0.16, 0.37, thick);
@@ -74,20 +74,105 @@ void fragment() {
 	float y = 1.0 - uv.y;
 	vec2 p = (uv - vec2(0.5,0.43))*vec2(2.0,2.05);
 	// A fully feathered footprint so the card never appears as a rectangle.
-	float edge = (1.0-smoothstep(0.23,0.987,length(p))) * smoothstep(0.0,0.21,y)
-		* (1.0-smoothstep(0.37,1.0,y));
+	float edge = (1.0-smoothstep(0.29,0.994,length(p))) * smoothstep(0.0,0.16,y)
+		* (1.0-smoothstep(0.34,0.98,y));
 	float t=TIME*0.054;
 	vec2 n=uv*vec2(5.7,3.25)+vec2(seed-t,t*0.31);
 	float n1=billow(n);
 	float n2=billow(n*1.91+vec2(9.2,5.7)-vec2(0.03,0.014)*TIME);
-	float ribbons=smoothstep(0.28,0.90,n1*0.72+n2*0.28);
+	float ribbons=smoothstep(0.28,0.82,n1*0.69+n2*0.31);
+	float fine=billow(uv*vec2(9.2,4.1)+vec2(21.0+seed-t*0.42,-8.7+t*0.25));
 	float dist=-VERTEX.z;
-	float fade=smoothstep(2.4,6.0,dist)*(1.0-smoothstep(57.0,106.0,dist));
-	ALBEDO=mix(vec3(0.63,0.70,0.63),vec3(0.84,0.85,0.73),ribbons);
-	ALPHA=edge*fade*density*(0.25+ribbons*0.75);
+	float fade=smoothstep(1.5,5.6,dist)*(1.0-smoothstep(74.0,135.0,dist));
+	// Pale honey above the darker liquid, transparent between ribbons. Triple
+	// depth along a pool shore reads as vapor, never as a flat orange wall.
+	ALBEDO=mix(vec3(0.77,0.56,0.31),vec3(0.98,0.87,0.65),ribbons * 0.69 + fine * 0.21);
+	ALPHA=edge*fade*density*(0.30+ribbons*0.68)*(0.76+fine*0.24);
 }
 """
 
+
+# A small horizontal ground veil over the actual pouched honey surface. This
+# is distinct from reflections and cards: from high up it still reads as
+# drifting vapor; on foot it catches light in shallow oblique bands.
+const HONEY_FILM_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, blend_mix;
+instance uniform float seed = 0.0;
+varying vec2 world_p;
+float hash(vec2 p) {
+	return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);
+}
+float noise(vec2 p) {
+	vec2 i=floor(p); vec2 f=fract(p);
+	f=f*f*(3.0-2.0*f);
+	return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1)),f.x),f.y);
+}
+void vertex() {
+	world_p=(MODEL_MATRIX*vec4(VERTEX,1.0)).xz;
+	VERTEX.y+=0.058*sin(world_p.x*0.66+world_p.y*0.33+TIME*0.26+seed);
+}
+void fragment() {
+	vec2 uv=(UV-vec2(0.5))*2.0;
+	float angle=atan(uv.y,uv.x);
+	float edge=length(uv)*(1.0+sin(angle*3.0+seed)*0.065+cos(angle*5.0+seed)*0.036);
+	float feather=1.0-smoothstep(0.43,0.96,edge);
+	vec2 p=mat2(vec2(0.902,0.431),vec2(-0.431,0.902))*world_p;
+	float drift=TIME*0.110;
+	float field=noise(p*vec2(0.30,0.65)+vec2(seed,0.0)+vec2(-drift,drift*0.21));
+	float threads=noise(p*vec2(0.47,1.85)+vec2(seed*2.1,seed*0.5)+vec2(-drift*0.82,0.17*drift));
+	float cloud=smoothstep(0.23,0.78,field*0.69+threads*0.31);
+	float clear_slots=smoothstep(0.43,0.68,field*0.59+threads*0.41);
+	float dist=-VERTEX.z;
+	float distance_fade=smoothstep(1.3,3.6,dist)*(1.0-smoothstep(66.0,120.0,dist));
+	float seat=clamp(abs(dot(normalize(NORMAL),normalize(VIEW))),0.0,1.0);
+	float look=mix(1.03,0.81,seat);
+	ALBEDO=mix(vec3(0.89,0.57,0.22),vec3(1.00,0.84,0.50),clear_slots);
+	ALPHA=feather*distance_fade*look*(0.09+0.34*cloud+0.13*clear_slots);
+}
+"""
+
+# Steam rises separately from the ground fog and drifts as it cools.
+# A single mesh per vent avoids particle and transparency spikes on mobile.
+const STEAM_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, blend_mix;
+instance uniform float seed = 0.0;
+instance uniform float density = 0.45;
+float h(vec2 p) { return fract(sin(dot(p, vec2(37.9, 179.3))) * 42379.55); }
+float n(vec2 p) {
+	vec2 a = floor(p);
+	vec2 b = fract(p);
+	b = b * b * (3.0 - 2.0 * b);
+	return mix(mix(h(a), h(a + vec2(1,0)), b.x),
+		mix(h(a + vec2(0,1)), h(a + vec2(1,1)), b.x), b.y);
+}
+void vertex() {
+	vec3 right = normalize(vec3(INV_VIEW_MATRIX[0].x,0.0,INV_VIEW_MATRIX[0].z));
+	vec3 up = vec3(0.0,1.0,0.0);
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(vec4(right,0.0),vec4(up,0.0),
+		vec4(cross(right,up),0.0),MODEL_MATRIX[3]);
+}
+void fragment() {
+	float y = 1.0 - UV.y;
+	float t = TIME * 0.40;
+	float curl = sin(y * 9.6 - t * 1.45 + seed) * (0.028 + y * 0.07);
+	float spine = 0.44 + y*y*0.14 + curl;
+	float width = mix(0.095, 0.35, smoothstep(0.03,0.85,y));
+	float shape = 1.0 - smoothstep(width*0.21,width,abs(UV.x - spine));
+	float margin = smoothstep(0.015,0.12,UV.x) * (1.0-smoothstep(0.88,0.985,UV.x));
+	float rise = smoothstep(0.015,0.23,y) * (1.0-smoothstep(0.53,0.99,y));
+	vec2 p = vec2(UV.x*6.0 + seed + sin(y*8.4-t)*0.26, y*6.4-t);
+	float billow = smoothstep(0.23,0.83,n(p)*0.72 + n(p*1.96 + vec2(1.8,4.0))*0.28);
+	float distance = -VERTEX.z;
+	ALBEDO = mix(vec3(0.92,0.67,0.36), vec3(0.99,0.92,0.75), smoothstep(0.05,0.49,y));
+	ALPHA = density * shape * margin * rise * (0.15+0.85*billow)
+		* smoothstep(1.45,4.8,distance) * (1.0-smoothstep(78.0,133.0,distance));
+}
+"""
+
+static var _steam_finish: ShaderMaterial
+static var _film_finish: ShaderMaterial
 static var _pool_finish: ShaderMaterial
 static var _mist_finish: ShaderMaterial
 
@@ -101,23 +186,76 @@ static func pool_material() -> ShaderMaterial:
 static func add_bank_mist(parent: Node3D, origin: Vector2, radius: float, y: float, key: int) -> void:
 	if _mist_finish == null:
 		_mist_finish = _material(BANK_MIST_SHADER)
-	# Three separated thin banks per basin, below the eye line even at deck crossings.
-	# Mesh extent changes per bank; there are no collision nodes or additional lights.
-	for i in 3:
-		var angle := key * 1.37 + float(i) * 2.094
-		var at := origin + Vector2(cos(angle), sin(angle)) * radius * (0.62 + i * 0.065)
-		var plume := MeshInstance3D.new()
-		plume.name = "LowBogMist_%d_%d" % [key, i]
-		var sheet := QuadMesh.new()
-		sheet.size = Vector2(radius * (1.07 + i * 0.14), 1.22 + i * 0.17)
-		plume.mesh = sheet
-		plume.material_override = _mist_finish
-		plume.position = Vector3(at.x, y + 0.35 + i * 0.13, at.y)
-		plume.extra_cull_margin = radius + 0.75
-		plume.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		plume.set_instance_shader_parameter("seed", float(key) * 1.92 + i * 2.8)
-		plume.set_instance_shader_parameter("density", 0.14 + 0.019 * i)
-		parent.add_child(plume)
+	_add_pool_film(parent, origin, radius, y, key)
+	# Leave breaks above the boardwalk while layering dense fog across the pools.
+	for i in 4:
+		var angle := key * 1.37 + float(i) * 1.57
+		var at := origin + Vector2(cos(angle), sin(angle)) * radius * (0.34 + i * 0.097)
+		_vapor_sheet(parent, "LowBogMist_%d_%d" % [key, i], _mist_finish,
+			Vector3(at.x, y + 0.61 + i * 0.18, at.y),
+			Vector2(radius * (1.42 + i * 0.10), 1.95 + i * 0.11),
+			float(key) * 1.92 + i * 2.8, 0.71 + 0.038 * i)
+	for i in (5 if key == 5 else 3):
+		var angle := key * 1.22 + i * 2.34
+		var at := origin + Vector2(cos(angle), sin(angle)) * radius * (0.31 + i * 0.083)
+		var tall := (3.65 + 0.65 * ((key + i) % 4)) * (1.13 if key == 5 else 1.0)
+		add_steam(parent, Vector3(at.x, y + 0.04, at.y), tall, float(key * 3 + i) * 2.49, 1.05)
+
+
+# A few connected low banks behind the pools rather than tall, uniform fog walls.
+static func add_valley_fog(parent: Node3D, floor_y: float) -> void:
+	if _mist_finish == null:
+		_mist_finish = _material(BANK_MIST_SHADER)
+	var bands := [
+		Vector3(-197.0, -119.0, 24.0), Vector3(-189.0, -113.5, 28.0),
+		Vector3(-167.0, -89.0, 18.0), Vector3(-185.5, -79.0, 22.0),
+		Vector3(-174.0, -61.0, 17.0)]
+	for i in bands.size():
+		var band: Vector3 = bands[i]
+		_vapor_sheet(parent, "MarshDrift_%d" % i, _mist_finish,
+			Vector3(band.x, floor_y + 0.67 + float(i % 2) * 0.47, band.y),
+			Vector2(band.z, 1.92 + i * 0.18), 19.2 + i * 3.4, 0.58)
+
+
+static func add_steam(parent: Node3D, foot: Vector3, height: float, seed: float, density: float) -> void:
+	if _steam_finish == null:
+		_steam_finish = _material(STEAM_SHADER)
+	_vapor_sheet(parent, "RisingHoneySteam", _steam_finish, foot + Vector3.UP * height * 0.5,
+		Vector2(height * 0.83, height), seed, density)
+
+
+static func _vapor_sheet(parent: Node3D, node_name: String, mat: ShaderMaterial, at: Vector3,
+		dim: Vector2, seed: float, density: float) -> void:
+	var plume := MeshInstance3D.new()
+	plume.name = node_name
+	var sheet := QuadMesh.new()
+	sheet.size = dim
+	plume.mesh = sheet
+	plume.material_override = mat
+	plume.position = at
+	plume.extra_cull_margin = dim.x * 0.5 + 1.1
+	plume.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	plume.set_instance_shader_parameter("seed", seed)
+	plume.set_instance_shader_parameter("density", density)
+	parent.add_child(plume, true)
+
+
+static func _add_pool_film(parent: Node3D, origin: Vector2, radius: float, water: float, key: int) -> void:
+	if _film_finish == null:
+		_film_finish = _material(HONEY_FILM_SHADER)
+	var haze := MeshInstance3D.new()
+	haze.name = "HoneyVaporFilm_%d" % key
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(radius * 1.89, radius * 1.75)
+	plane.subdivide_width = 6
+	plane.subdivide_depth = 6
+	haze.mesh = plane
+	haze.material_override = _film_finish
+	haze.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	haze.position = Vector3(origin.x, water + 0.23 + float(key % 3) * 0.041, origin.y)
+	haze.rotation.y = float(key) * 1.48
+	haze.set_instance_shader_parameter("seed", float(key) * 3.67)
+	parent.add_child(haze)
 
 
 static func _material(code: String) -> ShaderMaterial:

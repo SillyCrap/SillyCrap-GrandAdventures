@@ -63,7 +63,8 @@ const DRY_TRAILS := [
 const SHORE_JOINS := [Vector2(-154, -47), Vector2(-190, -77), Vector2(-166, -78.6),
 	Vector2(-167, -97.5), Vector2(-188, -91), Vector2(-180, -105), Vector2(-171, -108), Vector2(-176, -127)]
 const WALK_W := 2.12
-const HOUSES := [Vector3(-190.0, -84.0, 0.5), Vector3(-155.0, -121.0, -0.4), Vector3(-189.0, -54.0, 1.2), Vector3(-153.0, -70.0, -1.6)]
+# Keep a pair of huts at the western footpath, not one building on each pool.
+const HOUSES := [Vector3(-190.0, -84.0, 0.5), Vector3(-199.0, -85.5, 1.18)]
 const PAGODA := Vector2(-187.0, -119.0)
 
 var walks: Array = []                # the boardwalk bodies (tests)
@@ -85,10 +86,19 @@ float fn(vec2 p) {
 }
 void fragment() {
 	float grain = fn(local_pos.xz * 6.0) * 0.26 + fn(local_pos.xz * 1.7) * 0.43 + fn(local_pos.xz * 0.47) * 0.31;
-	vec3 mud = vec3(0.19, 0.11, 0.050);
+	float grit = fn(local_pos.xz * 10.0);
+	float relief = grain * 0.62 + grit * 0.38;
+	vec3 relief_p = vec3(local_pos.x, relief * 0.071, local_pos.z);
+	vec3 dx = dFdx(relief_p);
+	vec3 dy = dFdy(relief_p);
+	vec3 bump = normalize(cross(dx, dy));
+	if (bump.y < 0.0) { bump = -bump; }
+	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(bump, 0.0)).xyz, 0.28));
+	vec3 mud = mix(vec3(0.135, 0.075, 0.027), vec3(0.260, 0.165, 0.059), grit);
 	vec3 moss = vec3(0.19, 0.23, 0.068);
 	ALBEDO = mix(mud, moss, smoothstep(0.20,0.75,grain)) * (0.76 + grain * 0.55);
-	ROUGHNESS = mix(0.67, 0.92, COLOR.g);
+	ROUGHNESS = mix(0.29, 0.88, smoothstep(0.23, 0.72, COLOR.g + relief * 0.18));
+	SPECULAR = 0.37;
 	ALPHA = COLOR.r * smoothstep(0.03, 0.31, grain);
 }
 """
@@ -98,6 +108,23 @@ static var _shore_finish: ShaderMaterial
 
 
 ## Authored, asymmetric shoulders surround the original bowls and the new western crescent.
+## Local tree replacement footprint. Partners can exclude alpine conifers here
+## while retaining distant snowy slopes and the grove east of the wetland.
+static func wetland_planting(x: float, z: float) -> bool:
+	var p := Vector2(x, z)
+	return ((p - Vector2(-180.0, -91.0)) / Vector2(36.0, 53.0)).length_squared() < 1.0 \
+		or ((p - Vector2(-179.0, -134.5)) / Vector2(27.0, 19.0)).length_squared() < 1.0 \
+		or ((p - Vector2(-151.0, -70.0)) / Vector2(19.0, 37.0)).length_squared() < 1.0
+
+
+# Player-view wind FX only: the snowy streaks ease off in the low, sheltered wetland.
+static func vapor_zone(at: Vector3) -> float:
+	var edge := ((Vector2(at.x, at.z) - Vector2(-178.0, -91.0)) / Vector2(38.0, 53.0)).length()
+	var height := at.y - Valley.Y
+	return (1.0 - smoothstep(0.76, 1.17, edge)) * smoothstep(-1.7, -0.75, height) \
+		* (1.0 - smoothstep(5.5, 11.0, height))
+
+
 static func shape(x: float, z: float, h: float) -> float:
 	var vy: float = Valley.Y
 	var q := Vector2(x, z)
@@ -228,6 +255,7 @@ func build(level) -> HoneyBog:
 		_marsh_shore(POOLS[i], i)
 		var pool: Vector3 = POOLS[i]
 		BogAtmosphere.add_bank_mist(self, Vector2(pool.x, pool.y), pool.z, y - SURFACE, i)
+	BogAtmosphere.add_valley_fog(self, y)
 	for w in WALKS:
 		_boardwalk(w[0], w[1])
 	_pavilion(Vector3(-166.0, _deck_y(Vector2(-166, -88)) - 0.16, -88.0), 0.0)
@@ -243,11 +271,11 @@ func build(level) -> HoneyBog:
 	for i in HOUSES.size():
 		var h: Vector3 = HOUSES[i]
 		var house := Architecture.house(4.2, 3.6, 1, "grey")
-		house.position = Vector3(h.x, shape(h.x, h.y, y) - 0.05, h.y)
+		house.position = Vector3(h.x, level.terrain.ground_y(h.x, h.y) - 0.15, h.y)
 		house.rotation.y = h.z
 		add_child(house)
 		_remap_roofs(house, "grey", _bog_tiles(false))
-		if i == 0 or i == 3:
+		if i == 0:
 			_lantern_loft(house, i == 0)
 	var pg := Architecture.pagoda(4.65, 6)
 	pg.position = Vector3(PAGODA.x, shape(PAGODA.x, PAGODA.y, y), PAGODA.y)
@@ -260,20 +288,15 @@ func build(level) -> HoneyBog:
 	if level != null and level.terrain != null:
 		BogAtmosphere.dress_dry_approach(self, level.terrain, CAVE_SPINE, [2.0, 2.1, 2.25, 2.4], true)
 	_feeder_seep(level)
-	_willow(Vector2(-189, -112), 6.5, 11)
-	_willow(Vector2(-155, -91.5), 5.8, 41)
-	_willow(Vector2(-190, -61.5), 5.1, 67)
+	_wetland_groves(level.terrain)
 	_lily_pads()
-	_reeds()
+	_reeds(level.terrain)
 	for i in 14:                                                       # bamboo round the edge, and a few cherry trees
 		var k := i / 14.0
 		var at := Vector3(-196.0 + (i % 2) * 1.5, y, -132.0 + k * 90.0)
 		if not trail_near(Vector2(at.x, at.z)):
 			at.y = shape(at.x, at.z, y)
 			Kit.place(self, "bamboo", at, i * 1.3, 3.2 + (i % 3) * 0.8)
-	for c in [Vector2(-158.0, -104.0), Vector2(-176.0, -48.0), Vector2(-152.0, -130.0)]:
-		if not trail_near(c):
-			Kit.place(self, "cherry_tree", Vector3(c.x, shape(c.x, c.y, y), c.y), c.x, 5.0)
 	for s in [Vector2(-160.0, -96.0), Vector2(-176.0, -110.0), Vector2(-170.0, -62.0), Vector2(-186.0, -78.0)]:
 		if not trail_near(s, 2.5) and not _near_deck(s, 1.8):
 			_stone_lantern(Vector3(s.x, shape(s.x, s.y, y), s.y))
@@ -526,8 +549,56 @@ func _bank_ramps(level) -> void:
 				hit.shape = box
 				hit.disabled = true
 				ramp.add_child(hit)
-				Architecture._box(ramp, box.size, Vector3.ZERO, Mats.stone())
+				_slate_landing(ramp, box.size.x, box.size.z, at.x + at.y)
 				add_child(ramp)
+
+
+# One mesh per former white slab, with uneven fitted slate bands and dry
+# feathered termini. Kept on the same old ramp origin; no collision edits.
+static var _wet_slate: StandardMaterial3D
+
+
+func _slate_landing(parent: Node3D, length: float, width: float, seed_: float) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rows := maxi(3, ceili(length / 0.48))
+	var dx := length / rows
+	for i in rows:
+		var left := width * (-0.47 + sin(seed_ + i * 1.84) * 0.051)
+		var right := width * (0.47 + cos(seed_ + i * 1.17) * 0.037)
+		var seam := sin(seed_ + i * 2.19) * 0.39
+		var x := -length * 0.5 + dx * i
+		var skew := cos(seed_ + i * 3.17) * 0.063
+		var top := 0.104 + sin(seed_ + i * 3.07) * 0.012
+		for j in 2:
+			var za := left if j == 0 else seam + 0.022
+			var zb := seam - 0.022 if j == 0 else right
+			var a := Vector3(x + 0.018, top, za)
+			var b := Vector3(x + dx - 0.014, top, za + skew)
+			var c := Vector3(x + dx - 0.016, top, zb)
+			var d := Vector3(x + 0.019, top, zb - skew)
+			_slate_quad(st, a, b, c, d)
+			_slate_quad(st, d, c, c + Vector3.DOWN * 0.13, d + Vector3.DOWN * 0.13)
+			_slate_quad(st, b, a, a + Vector3.DOWN * 0.13, b + Vector3.DOWN * 0.13)
+			_slate_quad(st, a, d, d + Vector3.DOWN * 0.13, a + Vector3.DOWN * 0.13)
+	st.generate_normals()
+	var stone := MeshInstance3D.new()
+	stone.name = "WetSlateTail"
+	stone.mesh = st.commit()
+	if _wet_slate == null:
+		_wet_slate = StandardMaterial3D.new()
+		_wet_slate.albedo_color = Color(0.42, 0.43, 0.34)
+		_wet_slate.albedo_texture = Mats.stone_texture()
+		_wet_slate.roughness = 0.84
+		_wet_slate.uv1_scale = Vector3(1.8, 1.8, 1.8)
+	stone.material_override = _wet_slate
+	parent.add_child(stone)
+
+
+static func _slate_quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	for p: Vector3 in [a, b, c, a, c, d]:
+		st.set_uv(Vector2(p.x, p.z + p.y * 0.43))
+		st.add_vertex(p)
 
 
 ## A small dry promontory above the expanded amber bend; the pavilion sits beside the path, not across it.
@@ -701,12 +772,105 @@ void fragment() {
 		add_child(mesh)
 
 
-func _willow(p: Vector2, tall: float, seed_value: int) -> void:
+func _wetland_groves(terrain) -> void:
+	# Wet forest at the edges, clear silhouettes between pagoda and cave.
+	for spec: Vector3 in [
+		Vector3(-189, -112, 6.5), Vector3(-155, -91.5, 5.8), Vector3(-190, -61.5, 5.1),
+		Vector3(-207, -117, 6.8), Vector3(-191, -130, 5.9), Vector3(-171, -137, 4.9),
+		Vector3(-151, -75, 5.7), Vector3(-172, -50, 4.5), Vector3(-196, -101, 5.3),
+		Vector3(-153, -112, 6.3), Vector3(-154, -64, 4.8), Vector3(-162, -127, 6.2)]:
+		var p := Vector2(spec.x, spec.y)
+		if trail_near(p, 2.95) or _near_deck(p, 2.83):
+			continue
+		var ground_y: float = terrain.ground_y(p.x, p.y)
+		if ground_y > y - 0.34 and ground_y < y + 4.4:
+			_willow(p, spec.z, int(-p.x * 19.0 - p.y * 31.0), terrain)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 414907
+	var bamboo: Array = []
+	var sprouts: Array = []
+	var sedge: Array = []
+	# Clumps on the inner shore and on the way to the mouth: never a uniform ring.
+	for cluster: Vector3 in [
+		Vector3(-153, -57, 1.0), Vector3(-174, -51, 0.8), Vector3(-182, -59, 1.0),
+		Vector3(-188, -68, 0.8), Vector3(-159, -78, 0.8), Vector3(-178, -81, 0.82),
+		Vector3(-195, -86, 0.95), Vector3(-194, -96, 1.05), Vector3(-153, -93, 1.1),
+		Vector3(-199, -99, 0.9), Vector3(-211, -110, 0.83), Vector3(-207, -120, 0.65),
+		Vector3(-158, -112, 1.0), Vector3(-166, -125, 0.84), Vector3(-177, -130, 0.61),
+		Vector3(-187, -132, 0.92), Vector3(-195, -121, 1.0), Vector3(-161, -136, 0.80)]:
+		var c := Vector2(cluster.x, cluster.y)
+		for k in 11:
+			var a := rng.randf() * TAU
+			var r := sqrt(rng.randf()) * (2.2 if k < 5 else 3.65)
+			var p := c + Vector2(cos(a), sin(a)) * r
+			if trail_near(p, 1.55) or _near_deck(p, 1.72):
+				continue
+			var gy: float = terrain.ground_y(p.x, p.y)
+			if absf(gy - y) > 4.4:
+				continue
+			var o := Vector3(p.x, gy - 0.06, p.y)
+			if k < 5 and gy > y - 0.39:
+				var h := cluster.z * rng.randf_range(2.1, 4.30)
+				var lean := Basis(Vector3(cos(a), 0.0, sin(a)), rng.randf_range(-0.16, 0.13))
+				bamboo.append(Transform3D(lean * Basis.from_scale(Vector3(1.0, h, 1.0)), o + lean.y * (h * 0.5)))
+				for j in 3:
+					var b := a + j * 2.21
+					var partial := rng.randf_range(0.74, 1.25)
+					var shift := Vector3(cos(b), 0.0, sin(b))
+					var tip := o + lean.y * h * (0.57 + j * 0.13) + shift * 0.21
+					sprouts.append(Transform3D(Basis(Vector3.UP, -b) * Basis.from_scale(Vector3.ONE * partial), tip))
+			else:
+				var spread := rng.randf_range(0.46, 1.02)
+				sedge.append(Transform3D(Basis(Vector3.UP, a) * Basis.from_scale(Vector3(spread, spread * 1.21, spread)), o))
+	var stem := CylinderMesh.new()
+	stem.top_radius = 0.025
+	stem.bottom_radius = 0.052
+	stem.height = 1.0
+	stem.radial_segments = 5
+	stem.material = _wetland_leaf(Color(0.29, 0.42, 0.16))
+	_multi(stem, bamboo, "MarshBambooStems")
+	_multi(_leaf_fan(false), sprouts, "BambooLeafSprays")
+	_multi(_leaf_fan(true), sedge, "SedgeAndReedLeaves")
+
+
+static func _wetland_leaf(tint: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = tint
+	m.roughness = 0.9
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.vertex_color_use_as_albedo = true
+	return m
+
+
+static func _leaf_fan(sedge: bool) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in (6 if sedge else 7):
+		var a := i * 2.40 if sedge else -0.82 + i * 0.27
+		var along := Vector3(cos(a), 0.0, sin(a))
+		var across := along.cross(Vector3.UP)
+		var height := (0.46 + sin(i * 2.38) * 0.17) if sedge else (0.14 + sin(i * 1.94) * 0.105)
+		var length := (0.45 + 0.12 * cos(i * 1.74)) if sedge else (0.67 + 0.24 * sin(i * 1.40))
+		var base := along * 0.016
+		var mid := along * length * 0.49 + Vector3.UP * height
+		var tip := along * length + Vector3.UP * height * (0.79 if sedge else 0.52)
+		var w := ((0.035 if sedge else 0.067) + 0.012 * sin(i * 0.69)) * across
+		for p: Vector3 in [base, mid - w, mid + w, mid - w, tip, mid + w]:
+			var shade := 0.72 + float(i % 4) * 0.075
+			st.set_color(Color(shade * 1.02, shade, shade * 0.86))
+			st.add_vertex(p)
+	st.generate_normals()
+	var mesh := st.commit()
+	mesh.surface_set_material(0, _wetland_leaf(Color(0.56, 0.69, 0.28) if sedge else Color(0.48, 0.65, 0.24)))
+	return mesh
+
+
+func _willow(p: Vector2, tall: float, seed_value: int, terrain) -> void:
 	var rand := RandomNumberGenerator.new()
 	rand.seed = seed_value
-	var origin := Vector3(p.x, shape(p.x, p.y, y) - 0.13, p.y)
+	var origin := Vector3(p.x, terrain.ground_y(p.x, p.y) - 0.18, p.y)
 	var root := Node3D.new()
-	root.name = "MarshWillow"
+	root.name = "MarshWillow_%d" % seed_value
 	root.position = origin
 	add_child(root)
 	var bark := Mats.fiber_finish(false)
@@ -714,10 +878,10 @@ func _willow(p: Vector2, tall: float, seed_value: int) -> void:
 	var clump := SphereMesh.new()
 	clump.radius = 0.5
 	clump.height = 1.0
-	clump.rings = 4
-	clump.radial_segments = 7
+	clump.rings = 6
+	clump.radial_segments = 9
 	var leaves := StandardMaterial3D.new()
-	leaves.albedo_color = Color(0.61, 0.73, 0.37)
+	leaves.albedo_color = Color(0.51, 0.63, 0.29)
 	leaves.vertex_color_use_as_albedo = true
 	leaves.roughness = 0.89
 	clump.material = leaves
@@ -725,7 +889,7 @@ func _willow(p: Vector2, tall: float, seed_value: int) -> void:
 	shapes.transform_format = MultiMesh.TRANSFORM_3D
 	shapes.use_colors = true
 	shapes.mesh = clump
-	shapes.instance_count = 30
+	shapes.instance_count = 72
 	for i in 6:
 		var a := TAU * i / 6.0 + rand.randf_range(-0.25, 0.25)
 		var dy := rand.randf_range(-0.12, 0.13)
@@ -742,11 +906,15 @@ func _willow(p: Vector2, tall: float, seed_value: int) -> void:
 		branch.position = start.lerp(end, 0.5)
 		branch.basis = Basis(Quaternion(Vector3.UP, (end - start).normalized()))
 		root.add_child(branch)
-		for j in 5:
-			var p2 := end + Vector3(rand.randf_range(-0.77, 0.77), -tall * rand.randf_range(0.09, 0.28), rand.randf_range(-0.70, 0.70))
-			var sz := Vector3(rand.randf_range(0.72, 1.53), rand.randf_range(1.48, 2.85), rand.randf_range(0.79, 1.34))
-			shapes.set_instance_transform(i * 5 + j, Transform3D(Basis(Vector3.UP, a) * Basis.from_scale(sz), p2))
-			shapes.set_instance_color(i * 5 + j, Color(0.58, 0.68, 0.35).lerp(Color(0.96, 1.0, 0.74), rand.randf()))
+		for j in 12:
+			var fringe := j > 1
+			var p2 := end + Vector3(rand.randf_range(-0.87, 0.87),
+				-tall * rand.randf_range(0.13, 0.44) if fringe else rand.randf_range(-0.24, 0.26), rand.randf_range(-0.74, 0.74))
+			var sz := Vector3(rand.randf_range(0.22, 0.52), rand.randf_range(1.72, 3.10), rand.randf_range(0.32, 0.62)) if fringe \
+				else Vector3(rand.randf_range(1.37, 2.04), rand.randf_range(0.84, 1.51), rand.randf_range(0.97, 1.69))
+			var heading := Basis(Vector3.UP, a).rotated(Vector3.FORWARD, rand.randf_range(-0.20, 0.22))
+			shapes.set_instance_transform(i * 12 + j, Transform3D(heading * Basis.from_scale(sz), p2))
+			shapes.set_instance_color(i * 12 + j, Color(0.54, 0.65, 0.35).lerp(Color(1.0, 0.97, 0.62), rand.randf()))
 	var canopy := MultiMeshInstance3D.new()
 	canopy.multimesh = shapes
 	root.add_child(canopy)
@@ -992,7 +1160,7 @@ func _lily_pads() -> void:
 
 
 ## Reeds (cattails) round the pools' edges.
-func _reeds() -> void:
+func _reeds(terrain) -> void:
 	var rng := RandomNumberGenerator.new(); rng.seed = 2231
 	var stalk := CylinderMesh.new(); stalk.top_radius = 0.02; stalk.bottom_radius = 0.035; stalk.height = 1.4; stalk.radial_segments = 4
 	var sm := StandardMaterial3D.new(); sm.albedo_color = Color(0.42, 0.55, 0.25); stalk.material = sm
@@ -1002,7 +1170,11 @@ func _reeds() -> void:
 	for p in POOLS:
 		for i in int(p.z * 4.0):
 			var a := rng.randf() * TAU; var r: float = p.z * rng.randf_range(0.78, 0.95)
-			var base := Vector3(p.x + cos(a) * r, y - SURFACE, p.y + sin(a) * r)
+			var at := Vector2(p.x + cos(a) * r, p.y + sin(a) * r)
+			if trail_near(at, 1.1) or _near_deck(at, 1.46):
+				continue
+			var floor_y: float = terrain.ground_y(at.x, at.y)
+			var base := Vector3(at.x, floor_y - 0.025, at.y)
 			var tilt := Basis(Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized(), rng.randf_range(0.0, 0.18))
 			var s := rng.randf_range(0.7, 1.2)
 			stalks.append(Transform3D(tilt.scaled(Vector3(1, s, 1)), base + tilt * Vector3(0, 0.7 * s, 0)))
