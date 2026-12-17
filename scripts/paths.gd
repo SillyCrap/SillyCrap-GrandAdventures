@@ -64,3 +64,10 @@ static func scorch(x: float, z: float) -> float:
 	var pd: Array = HighMountain.PADS["gloom"]
 	var d := Vector2(x - pd[0], z - pd[1]).length()
 	return 1.0 - smoothstep(pd[3] * 0.9, pd[3] * 2.4, d)
+
+
+## How lush the ground is at (x, z): the honey bog's moss and grass, warm from the honey, fading into the snow.
+static func lush(x: float, z: float) -> float:
+	var r: Rect2 = Valley.BOG.grow(-2.0)
+	var dx := maxf(maxf(r.position.x - x, x - r.end.x), 0.0); var dz := maxf(maxf(r.position.y - z, z - r.end.y), 0.0)
+	return 1.0 - smoothstep(0.0, 14.0, Vector2(dx, dz).length())

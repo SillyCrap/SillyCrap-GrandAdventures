@@ -166,7 +166,7 @@ func _make() -> Array:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for v in verts:
-		st.set_color(Color(Paths.weight(v.x, v.z), 0, 0))                 # (how worn: the trails, see Paths)
+		st.set_color(Color(Paths.weight(v.x, v.z), 0, Paths.lush(v.x, v.z)))   # (how worn: the trails; how lush: the bog)
 		st.add_vertex(v)
 	for j in rd - 1:
 		for i in rw - 1:
@@ -422,6 +422,7 @@ varying vec3 wpos;
 varying vec3 wnorm;
 varying float worn;
 varying float burnt;
+varying float green;
 float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
@@ -430,6 +431,7 @@ void vertex() {
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	worn = COLOR.r;
 	burnt = COLOR.g;
+	green = COLOR.b;
 }
 void fragment() {
 	float n = vn(wpos.xz * 0.08) * 0.6 + vn(wpos.xz * 0.4) * 0.4;
@@ -477,6 +479,12 @@ void fragment() {
 	s = mix(s, vec3(0.3, 0.22, 0.15), twig * 0.8 * lie);                                        // twigs
 	float dimple = smoothstep(0.7, 0.95, vn(wpos.xz * 5.5)) * smoothstep(0.55, 0.75, vn(wpos.xz * 0.3 + 2.0));
 	s *= 1.0 - dimple * 0.08;
+	// round the honey bog: moss and grass, warm and green, a little snow left in the hollows
+	float moss = smoothstep(0.15, 0.6, green + (vn(wpos.xz * 0.4) - 0.5) * 0.35);
+	vec3 grass = mix(vec3(0.24, 0.36, 0.17), vec3(0.4, 0.48, 0.24), vn(wpos.xz * 1.1));
+	grass = mix(grass, vec3(0.62, 0.52, 0.2), smoothstep(0.7, 0.9, vn(wpos.xz * 0.25 + 4.0)) * 0.6);   // (honey-stained patches)
+	grass *= 0.85 + vn(wpos.xz * 4.0) * 0.25;
+	s = mix(s, grass, moss * (1.0 - smoothstep(0.82, 0.95, vn(wpos.xz * 0.6 + 9.0)) * 0.6));
 	ALBEDO = mix(r, s, lie);
 	// a worn path: snow packed down to earth and pebbles, ragged at the edges, a little bank of snow either side
 	float ragged = worn + (vn(wpos.xz * 0.7) - 0.5) * 0.35 + (vn(wpos.xz * 3.1) - 0.5) * 0.12;

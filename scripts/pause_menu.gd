@@ -542,7 +542,7 @@ func _chars_page() -> Control:
 	preview_vp.add_child(env)
 	var stage := MeshInstance3D.new(); var cyl := CylinderMesh.new()
 	cyl.top_radius = 0.55; cyl.bottom_radius = 0.6; cyl.height = 0.06
-	var sm := StandardMaterial3D.new(); sm.albedo_color = Color(0.32, 0.34, 0.48)
+	var sm := StandardMaterial3D.new(); sm.albedo_color = Color("#2C3039")
 	cyl.material = sm; stage.mesh = cyl; stage.position.y = -0.04
 	preview_vp.add_child(stage)
 	turntable = Node3D.new()
@@ -555,8 +555,8 @@ func _chars_page() -> Control:
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	var t := Label.new(); t.text = "WHO'S PLAYING?"
 	t.add_theme_font_size_override("font_size", 40)
-	t.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
-	t.add_theme_color_override("font_outline_color", Color(0.25, 0.08, 0.05))
+	t.add_theme_color_override("font_color", UiTheme.TEXT)
+	t.add_theme_color_override("font_outline_color", Color("#0B1020"))
 	t.add_theme_constant_override("outline_size", 8)
 	col.add_child(t)
 	char_name_label = Label.new()
