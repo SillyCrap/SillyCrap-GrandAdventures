@@ -1614,6 +1614,7 @@ func test_alf_farm_always_has_local_cast_and_cat_repairs_are_reversible() -> voi
 			break
 	check(field.trampled() > 0 and Game.honey == old_honey and field.count == count, "cat presses down rows without removing honey or plants")
 	cat.extra["farm_phase"] = "sneak"
+	cat.extra["farm_can_shoo"] = 0.0
 	folk.farm_alf.global_position = cat.global_position + Vector3(1.0, 0.0, 0.0)
 	cat._farm_cat()
 	check(cat.extra.get("farm_phase", "") == "retreat", "farm Alf shoos a cat away from the crops")
