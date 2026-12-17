@@ -12,6 +12,7 @@ var main
 var placed := {}                    # kit name -> how many went down (tests)
 var skipped: Array = []             # [name, where] that found no room (tests, tuning)
 var throne: Node3D
+var bee_decoration: Node3D
 var drips: WaterFx                  # honey dripping off the stalactites (tests)
 
 
@@ -33,8 +34,8 @@ func lay() -> void:
 	_valley()
 	_summit()
 	_bee_cave(lv)
-	if lv.valley:
-		Valley.cave_layers(lv.valley)
+	if bee_decoration:
+		Valley._mark_bee_cave_lighting(bee_decoration)
 	Valley.cave_layers(self)
 
 
@@ -243,13 +244,16 @@ func _bee_cave(lv) -> void:
 	if val == null:
 		return
 	var c: Vector3 = Valley.CAVE
-	drips = WaterFx.dripper(self, "honey")
+	bee_decoration = Node3D.new()
+	bee_decoration.name = "BeeCaveDressing"
+	add_child(bee_decoration)
+	drips = WaterFx.dripper(bee_decoration, "honey")
 	for k in 6:
 		var a := TAU * k / 6.0 + 0.3; var r := 17.0 if k % 2 else 11.0
-		var st := Kit.place(self, "honey_stalactites", Vector3.ZERO, a, 6.0, "")
+		var st := Kit.place(bee_decoration, "honey_stalactites", Vector3.ZERO, a, 6.0, "")
 		if st:
 			var bb := _box(st)
-			var ceiling := 6.0 + (Valley.CAVE_R + 1.5) * 0.65 * sqrt(maxf(0.0, 1.0 - pow(r / (Valley.CAVE_R + 1.5), 2.0)))
+			var ceiling := Valley.chamber_roof_height(r)
 			st.position = c + Vector3(cos(a) * r, ceiling - bb.size.y + 0.5, sin(a) * r)
 			placed["honey_stalactites"] = placed.get("honey_stalactites", 0) + 1
 			for j in 3:                                                  # honey gathering at the tips, dropping
@@ -257,11 +261,12 @@ func _bee_cave(lv) -> void:
 				drips.add_drip(tip, c.y + (0.14 if Vector2(tip.x - c.x, tip.z - c.z).length() < 13.0 else 0.02), randf_range(2.5, 5.0))
 	for k in 5:
 		var a := TAU * k / 5.0 + 0.9
-		put("cave_mushrooms", c + Vector3(cos(a) * 22.0, 0, sin(a) * 22.0), a, 3.0, "")
-	put("cave_rope_bridge", c + Vector3(0, 0, 17.5), 0.0, 8.0, "mesh")
-	throne = Kit.place(self, "honey_throne", val.nest + Vector3(0, -0.4, 0), PI, 2.4, "")
+		var mushroom := put("cave_mushrooms", c + Vector3(cos(a) * 22.0, 0, sin(a) * 22.0), a, 3.0, "")
+		if mushroom:
+			mushroom.reparent(bee_decoration)
+	throne = Kit.place(bee_decoration, "honey_throne", val.nest + Vector3(0, -0.4, 0), PI, 2.4, "")
 	if throne:
 		placed["honey_throne"] = 1
-		var comb = val.get_node_or_null("Comb")
+		var comb = val.cave_chamber.get_node_or_null("Comb")
 		if comb:
 			comb.visible = false

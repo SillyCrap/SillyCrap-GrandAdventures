@@ -189,7 +189,11 @@ func _process(dt: float) -> void:
 	var w: Vector3 = wind.at(feet)
 	var flat := Vector3(w.x, 0, w.z)
 	var speed := flat.length()
-	var gust: float = wind.gust
+	var shelter: float = 1.0 if Weather.underground(feet) else wind.shelter_at(feet)
+	var air := 1.0 - smoothstep(0.02, 0.72, shelter)
+	var gust: float = wind.gust * air
+	for emitter: CPUParticles3D in [spindrift, billows, air_lines]:
+		emitter.emitting = air > 0.025
 	var dir := flat / maxf(speed, 0.01)
 	# the emitters sit a little upwind so what they blow covers the player's patch
 	global_position = feet - dir * speed * 0.5
@@ -198,7 +202,7 @@ func _process(dt: float) -> void:
 	spindrift.initial_velocity_min = speed * 0.9
 	spindrift.initial_velocity_max = speed * 1.5 + 1.0
 	var calm := clampf((speed - 1.0) / 6.0, 0.0, 1.0)
-	(spindrift.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color.a = 0.18 + calm * 0.35 + gust * 0.4
+	(spindrift.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color.a = (0.18 + calm * 0.35 + gust * 0.4) * air
 	spindrift.speed_scale = 0.8 + gust * 0.6
 	billows.position = Vector3(0, 0.45, 0)
 	billows.direction = Vector3(dir.x, 0.08, dir.z)
@@ -210,7 +214,7 @@ func _process(dt: float) -> void:
 	air_lines.initial_velocity_min = speed * 2.2 + 6.0
 	air_lines.initial_velocity_max = speed * 3.0 + 9.0
 	lines = clampf(0.15 + calm * 0.25 + gust * 0.9, 0.0, 1.0)
-	(air_lines.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color.a = lines * 0.85
+	(air_lines.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color.a = lines * 0.85 * air
 	air_lines.speed_scale = 0.7 + gust * 0.6
 	_clumps(dt, feet, w, gust)
 

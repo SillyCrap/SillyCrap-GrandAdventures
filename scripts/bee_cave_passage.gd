@@ -1,0 +1,205 @@
+extends Node3D
+class_name BeeCavePassage
+## The entrance it set into the mountain heightfield, with its own walkable roof and floor.
+## Centerline is hard coordinates shared by the fall guard, terrain cut and local weather.
+
+const MOUTH := Vector3(-181.0, -30.02, -135.4)
+const CHAMBER := Vector3(-181.0, -58.5, -204.0)
+const CHAMBER_R := 30.0
+const SHAFT := Vector2(-180.45, -148.4)
+const SHAFT_R := 2.1
+const HALF_W := 3.28
+const ROOF_H := 5.0
+const ROUTE := [
+	Vector3(-181.0, -30.10, -134.25), Vector3(-181.0, -30.09, -138.0),
+	Vector3(-181.0, -31.61, -142.15), Vector3(-181.0, -34.80, -147.20),
+	Vector3(-180.15, -40.35, -156.4), Vector3(-178.25, -45.65, -164.5),
+	Vector3(-179.45, -52.15, -175.1), Vector3(-181.0, -58.50, -185.7),
+	Vector3(-181.0, -58.50, -192.5),
+]
+
+var skylight_ceiling := Vector3.ZERO
+var skylight_surface := Vector3.ZERO
+var skylight_patch := Vector3.ZERO
+
+
+static func centerline() -> PackedVector3Array:
+	return PackedVector3Array(ROUTE)
+
+
+static func terrain_opening(x: float, z: float) -> bool:
+	if x < -187.0 or x > -175.0 or z < -151.4 or z > -138.1:
+		return false
+	# Remove only the short threshold section of ground that crosses the player's route.
+	# The tunnel's solid arch replaces it. The terrain farther into the ridge stays intact.
+	return (absf(x - MOUTH.x) <= 3.55 and z <= -140.0 and z >= -148.7) \
+		or Vector2(x, z).distance_squared_to(SHAFT) < 5.76
+
+
+static func floor_at_z(z: float) -> float:
+	for i in ROUTE.size() - 1:
+		var a: Vector3 = ROUTE[i]
+		var b: Vector3 = ROUTE[i + 1]
+		if z > b.z:
+			return lerpf(a.y, b.y, clampf((z - a.z) / (b.z - a.z), 0.0, 1.0))
+	return CHAMBER.y
+
+
+static func protects_fall(pos: Vector3) -> bool:
+	if pos.x < -216.0 or pos.x > -145.0 or pos.z > -137.0 or pos.z < -239.0:
+		return false
+	if pos.y > -27.0 or pos.y < CHAMBER.y - 21.0:
+		return false
+	if Vector2(pos.x - CHAMBER.x, pos.z - CHAMBER.z).length_squared() <= 33.0 * 33.0 and pos.y < CHAMBER.y + 28.0:
+		return true
+	var q := Vector2(pos.x, pos.z)
+	for i in ROUTE.size() - 1:
+		var front: Vector3 = ROUTE[i]
+		var back: Vector3 = ROUTE[i + 1]
+		var a := Vector2(front.x, front.z)
+		var d := Vector2(back.x, back.z) - a
+		var t := clampf((q - a).dot(d) / d.length_squared(), 0.0, 1.0)
+		if q.distance_squared_to(a + d * t) < 7.3 * 7.3 and pos.y < lerpf(front.y, back.y, t) + 12.0:
+			return true
+	return false
+
+
+func build(terrain: Terrain, light_layers: int) -> BeeCavePassage:
+	name = "ContinuousBeeCaveTunnel"
+	var floor_mat := Mats.snowy(Mats.stone_texture(), 0.28, 0.0, Color(0.46, 0.34, 0.22), false, 0.98, 0.80)
+	var rock := Terrain.material()
+	var floor_faces: Array[Vector3] = []
+	var near_floor_faces: Array[Vector3] = []
+	var wall_faces: Array[Vector3] = []
+	var near_wall_faces: Array[Vector3] = []
+	var stations := _stations()
+	var rims: Array[PackedVector3Array] = []
+	for i in stations.size():
+		# Parallel cross-sections keep each floor quad planar at the gentle turns.
+		rims.append(_ring(stations[i], Vector3.RIGHT, i))
+	for i in rims.size() - 1:
+		var a := rims[i]
+		var b := rims[i + 1]
+		var center := (stations[i] + stations[i + 1]) * 0.5
+		var outside := center.z > -141.4
+		var floor_buf: Array[Vector3] = near_floor_faces if outside else floor_faces
+		var wall_buf: Array[Vector3] = near_wall_faces if outside else wall_faces
+		_quad(floor_buf, a[-1], a[0], b[-1], b[0])
+		for k in a.size() - 1:
+			var m := (a[k] + a[k + 1] + b[k] + b[k + 1]) * 0.25
+			if k >= 2 and k <= 9 and Vector2(m.x, m.z).distance_squared_to(SHAFT) < SHAFT_R * SHAFT_R:
+				continue
+			_quad(wall_buf, a[k], a[k + 1], b[k], b[k + 1])
+	_surface("MouthFloor", near_floor_faces, floor_mat, 1 | light_layers, false)
+	_surface("MouthRock", near_wall_faces, rock, 1 | light_layers)
+	_surface("TunnelFloor", floor_faces, floor_mat, light_layers, false)
+	_surface("TunnelRock", wall_faces, rock, light_layers)
+	var walkable: Array[Vector3] = near_floor_faces.duplicate()
+	walkable.append_array(floor_faces)
+	_add_collision(self, "ContinuousRampFloor", walkable, false)
+	var shaft_base := floor_at_z(SHAFT.y)
+	skylight_ceiling = Vector3(SHAFT.x, shaft_base + ROOF_H - 0.13, SHAFT.y)
+	skylight_surface = Vector3(SHAFT.x, maxf(skylight_ceiling.y + 0.85, terrain.ground_y(SHAFT.x, SHAFT.y) + 0.16), SHAFT.y)
+	skylight_patch = Vector3(SHAFT.x + 0.8, floor_at_z(SHAFT.y - 1.05) + 0.05, SHAFT.y - 1.05)
+	# Small localized practical lights keep the ramp readable without lighting the Bog globally.
+	for index in [2, 4, 6]:
+		var p: Vector3 = ROUTE[index]
+		var lantern := HangingLantern.new().build(p + Vector3(2.6, 3.0, 0), 0.43, false)
+		add_child(lantern)
+		for vi in lantern.find_children("*", "VisualInstance3D", true, false):
+			vi.layers = light_layers
+		var glow := OmniLight3D.new()
+		glow.position = p + Vector3(2.1, 2.1, 0)
+		glow.light_cull_mask = light_layers
+		glow.light_color = Color(1.0, 0.60, 0.27)
+		glow.light_energy = 1.05
+		glow.omni_range = 9.3
+		add_child(glow)
+	return self
+
+
+func _stations() -> Array[Vector3]:
+	var points: Array[Vector3] = []
+	for i in ROUTE.size() - 1:
+		var a: Vector3 = ROUTE[i]
+		var b: Vector3 = ROUTE[i + 1]
+		var count := maxi(1, ceili((a - b).length() / 0.78))
+		for j in count:
+			var t := float(j) / count
+			var p := a.lerp(b, t)
+			var run := a.z - b.z
+			var m0 := _grade_at_station(i) * run
+			var m1 := _grade_at_station(i + 1) * run
+			var t2 := t * t
+			var t3 := t2 * t
+			p.y = (2.0 * t3 - 3.0 * t2 + 1.0) * a.y + (t3 - 2.0 * t2 + t) * m0 				+ (-2.0 * t3 + 3.0 * t2) * b.y + (t3 - t2) * m1
+			points.append(p)
+	points.append(ROUTE[-1])
+	return points
+
+
+func _grade_at_station(idx: int) -> float:
+	if idx == 0 or idx == ROUTE.size() - 1:
+		return 0.0
+	var a: Vector3 = ROUTE[idx - 1]
+	var b: Vector3 = ROUTE[idx]
+	var c: Vector3 = ROUTE[idx + 1]
+	var prev := (b.y - a.y) / absf(a.z - b.z)
+	var next := (c.y - b.y) / absf(b.z - c.z)
+	if signf(prev) != signf(next) or absf(prev * next) < 0.00001:
+		return 0.0
+	return (2.0 * prev * next) / (prev + next)
+
+
+func _ring(center: Vector3, right: Vector3, n: int) -> PackedVector3Array:
+	var pts := PackedVector3Array()
+	var s := 1.0 + sin(float(n) * 0.43) * 0.035
+	pts.append(center - right * HALF_W * s)
+	pts.append(center - right * (HALF_W + 0.08) * s + Vector3.UP * 2.13)
+	for i in 11:
+		var a := PI - PI * float(i) / 10.0
+		var uneven := sin(float(i) * 2.19 + float(n) * 0.48) * 0.11
+		pts.append(center + right * (cos(a) * HALF_W * s + uneven) + Vector3.UP * (2.95 + sin(a) * (ROOF_H - 2.95) + uneven))
+	pts.append(center + right * (HALF_W + 0.08) * s + Vector3.UP * 2.13)
+	pts.append(center + right * HALF_W * s)
+	return pts
+
+
+func _quad(arr: Array[Vector3], a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	arr.append_array([a, b, c, b, d, c])
+
+
+func _surface(title: String, faces: Array[Vector3], material: Material, mask: int, collide := true) -> void:
+	if faces.is_empty():
+		return
+	var body := StaticBody3D.new()
+	body.name = title
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for p in faces:
+		st.set_uv(Vector2(p.x + p.y * 0.42, p.z + p.y * 0.72) * 0.31)
+		st.add_vertex(p)
+	st.generate_normals()
+	var m := MeshInstance3D.new()
+	m.mesh = st.commit()
+	m.material_override = material
+	m.layers = mask
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+	body.add_child(m)
+	if collide:
+		_add_collision(body, title + "Shell", faces, true)
+	add_child(body)
+
+
+func _add_collision(parent: Node3D, title: String, faces: Array[Vector3], double_sided: bool) -> void:
+	var owner := parent as StaticBody3D
+	if owner == null:
+		owner = StaticBody3D.new()
+		owner.name = title
+		parent.add_child(owner)
+	var tris := ConcavePolygonShape3D.new()
+	tris.backface_collision = double_sided
+	tris.set_faces(PackedVector3Array(faces))
+	var hit := CollisionShape3D.new()
+	hit.shape = tris
+	owner.add_child(hit)

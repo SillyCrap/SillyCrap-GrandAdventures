@@ -41,7 +41,17 @@ func _step(dt: float) -> void:
 
 ## The wind at a place (a little stronger and weaker from place to place).
 func at(pos: Vector3) -> Vector3:
-	return current * (1.0 + 0.35 * noise.get_noise_3d(pos.x, pos.z, t * 3.0))
+	return current * (1.0 + 0.35 * noise.get_noise_3d(pos.x, pos.z, t * 3.0)) * lerpf(1.0, 0.035, shelter_at(pos))
+
+
+func shelter_at(pos: Vector3) -> float:
+	if not is_inside_tree():
+		return 0.0
+	var owner := get_tree().get_first_node_in_group(CaveShelter.OWNER_GROUP)
+	if owner == null:
+		return 0.0
+	var shelter := owner.get("cave_shelter") as CaveShelter
+	return shelter.amount(pos) if shelter != null else 0.0
 
 
 func strength() -> float:

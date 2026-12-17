@@ -2829,30 +2829,59 @@ func test_down_the_west_pass_to_jade_valley_and_the_bee_cave() -> void:
 	var qb = main.folk.by_name["Queen Bee"]
 	check(qb.home.distance_to(v.nest) < 0.5, "and the Queen Bee's at home in the bee cave, on the turtle")
 	park(l)
-	put(s, v.MOUTH + Vector3(0, 0.8, 3.5)); await frames(5)
-	s.forced = {"move": Vector3(0, 0, -1)}
-	var darkest := 0.0
-	var pl1 = main.player(1)
-	for i in 360:
-		await physics_frame
-		darkest = maxf(darkest, pl1.dark.color.a)                       # (in under the rock it gets darker and darker)
-		if v.visits > 0:
-			break
-	await frames(75)
-	check(darkest > 0.85, "the tunnel in goes dark before you're through (%.2f): no jump cut" % darkest)
-	check(v.visits > 0 and s.global_position.y < -150.0, "walk into the cave mouth and you're in the cavern")
-	check(s.global_position.y > v.CAVE.y - 2.0, "standing on its floor (y %.1f)" % s.global_position.y)
-	check(v.MOUTH.x < -165.0, "the exterior cave opens above the Bog instead of east of it")
+	var route = load("res://scripts/bee_cave_passage.gd")
 	var chart = load("res://scripts/exploration_map.gd").new()
 	chart.observe(1, Vector3(-120.0, v.Y, -133.0), true)
 	check(not chart.to_save().has("bee_cave"), "the old cave pin does not reveal at the former doorway")
 	chart.observe(1, v.MOUTH + Vector3(0, 0, 1.2), true)
-	check(chart.to_save().has("bee_cave"), "the actual new mouth reveals Bee Cave")
-	s.forced = {"move": Vector3.BACK}
-	for i in 390:
-		await physics_frame
-		if s.global_position.y > -80.0 and not s.has_meta("passing"):
-			break
-	s.forced = {}
-	check(s.global_position.y > -80.0 and absf(s.global_position.x - v.MOUTH.x) < 2.0,
-		"returning through the original interior exit now arrives at the new marsh entrance")
+	check(chart.to_save().has("bee_cave"), "the actual mouth reveals Bee Cave")
+	var open_air: Vector3 = v.MOUTH + Vector3(0, 0.12, 3.8)
+	put(s, open_air)
+	await frames(24)
+	var wind = root.get_node("/root/Wind")
+	check(wind.shelter_at(s.global_position) < 0.10, "normal exposed weather at the cave mouth")
+	var path: Array = route.ROUTE.duplicate()
+	check(await walk_bee_tunnel(s, path), "walk continuously from Honey Bog into the queen's cavern")
+	check(v.visits >= 1 and s.global_position.y < -53, "real cavern discovery and supported floor")
+	check(wind.shelter_at(s.global_position) > 0.85 and wind.shelter_at(l.global_position) < 0.10,
+		"local shelter leaves the player who is outdoors unaffected")
+	var cave_view = main.player(1).cam.cam
+	var outdoor_view = main.player(2).cam.cam
+	check(cave_view.environment != null and outdoor_view.environment == null,
+		"only the cave player's view is shaded")
+	if is_instance_valid(v.turtle):
+		var before: Vector3 = v.turtle.position
+		var movement := 0.0
+		for i in 170:
+			await physics_frame
+			movement = maxf(movement, v.turtle.position.distance_to(before))
+		check(movement > 0.015 and v._turtle_ripple != null,
+			"the turtle breathes slowly and the honey has a wake")
+	path.reverse()
+	path.append(open_air)
+	check(await walk_bee_tunnel(s, path), "walk back out the same tunnel without a jump or fade")
+	check(wind.shelter_at(s.global_position) < 0.10, "weather comes back outside")
+
+
+func walk_bee_tunnel(p, goals: Array) -> bool:
+	var previous: Vector3 = p.global_position
+	for at: Vector3 in goals:
+		var reached := false
+		for i in 470:
+			var curr: Vector3 = p.global_position
+			if curr.distance_to(previous) > 0.6 or p.has_meta("passing"):
+				p.forced = {}
+				return false
+			previous = curr
+			var dir: Vector3 = at - curr
+			dir.y = 0
+			if dir.length() < 0.53 and absf(at.y - curr.y) < 0.9:
+				reached = true
+				break
+			p.forced = {"move": dir.normalized() * 0.72}
+			await physics_frame
+		if not reached:
+			p.forced = {}
+			return false
+	p.forced = {}
+	return true
