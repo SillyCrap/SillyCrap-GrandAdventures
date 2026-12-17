@@ -33,6 +33,8 @@ SillyPad phones and Steam Decks show up as Xbox controllers, so each phone is a 
 
 **Android quick build:** Open [Build Android Preview](https://github.com/SillyCrap/SillyCrap-GrandAdventures/actions/workflows/build-android-preview.yml) in a browser, choose **Run workflow**, and confirm. Leave the branch on `main` for the latest merged game. When the run succeeds, its **Summary** links to the signed APK in an unpublished, private draft. The preview installs separately from the regular game and does not use its saves.
 
+**Windows quick build (64-bit PC):** Open [Build Windows Preview](https://github.com/SillyCrap/SillyCrap-GrandAdventures/actions/workflows/build-windows-preview.yml), choose **Run workflow**, and confirm. Use `main` for the latest merged game. Download the ZIP from the run's **Summary**, unzip it, and open `GrandAdventures-Preview.exe`. It uses a separate save folder.
+
 Open the folder in Godot 4.8, or headless:
 ```
 godot --headless --path . --import
