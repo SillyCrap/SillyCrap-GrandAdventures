@@ -42,7 +42,7 @@ func build(level) -> Terraces:
 		_fall(Vector3(f[0], top, f[1]), below, f[3])
 	# from the top tier, a rope bridge over the gorge to the open ridge trail
 	var top: Array = TIERS[4]
-	bridge = RopeBridge.new().build(Vector3(73.0, top[4], top[1] + 0.4), BRIDGE_LANDING, 0.9)
+	bridge = RopeBridge.new().build(Vector3(73.0, top[4], top[1] + 0.4), BRIDGE_LANDING, 0.9, true)
 	add_child(bridge)
 	# who lives up here: houses on the middle tiers, a pagoda at the top
 	for h in [[1, 40.5, "red"], [2, 26.5, "grey"], [3, 39.0, "grey"]]:
