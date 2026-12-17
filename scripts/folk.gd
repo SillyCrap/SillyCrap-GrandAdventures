@@ -413,7 +413,7 @@ func _farm_scene() -> void:
 	farm_alf.name = "AlfFarmNPC"
 	farm_alf.extra["farm_plot"] = weeds
 	for i in 2:
-		var p := Vector2(207.7, -640.9 if i == 0 else -626.8)
+		var p := Vector2(206.7, -637.0) if i == 0 else Vector2(207.7, -626.8)
 		var den := Vector3(p.x, high.ground_y(p.x, p.y), p.y)
 		var cat := _farm_actor({"name": ["Thistle", "Marmalade"][i], "role": "farm_cat", "model": "cat_frantic",
 			"height": 0.87 + 0.06 * i, "at": den, "voice": "rat", "pitch": 1.24 + 0.12 * i, "speed": 2.38, "roam": 0.44})

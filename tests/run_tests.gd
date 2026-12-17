@@ -790,7 +790,6 @@ func test_they_react_to_what_happens() -> void:
 		await frames(10)
 	check(reacted, "Larry complains about being squished")
 
-
 func test_two_of_them_have_a_back_and_forth() -> void:
 	put(s, Vector3(0, 0.1, 0)); put(l, Vector3(2, 0.1, 0)); await frames(10)
 	seed(3)
@@ -1556,7 +1555,7 @@ func test_alfs_patch_and_the_honey_blunt() -> void:
 	await walk(s, Vector3(1, 0, 0), 60 * 2)
 	check(w.trampled() >= 4, "walking through flattens a trail (%d)" % w.trampled())
 	put(s, Vector3(10, 0.6, 8))
-	var field_alf: Npc = main.folk.farm_alf
+	var field_alf = main.folk.farm_alf
 	field_alf.global_position = w.centre + Vector3(-3.0, 0.2, 0)
 	field_alf.extra.erase("next_tend")
 	main.folk.replace_t = 0.0
@@ -1570,16 +1569,16 @@ func test_alfs_patch_and_the_honey_blunt() -> void:
 
 func test_alf_farm_can_be_walked_both_ways() -> void:
 	park(l)
-	var path := AlfFarm.ROUTE.duplicate()
+	var path: Array = lv.high.alf_farm.ROUTE.duplicate()
 	var first: Vector3 = path[0]
 	put(s, first + Vector3.UP * 0.8)
 	await frames(30)
-	var chart := ExplorationMap.new()
+	var chart = load("res://scripts/exploration_map.gd").new()
 	check(not chart.to_save().has("alfs_plateau"), "farm stays off chart until discovered")
 	for pass_idx in 2:
 		for target: Vector3 in path:
 			for frame in 330:
-				var delta := target - s.global_position
+				var delta: Vector3 = target - s.global_position
 				delta.y = 0.0
 				if delta.length() < 0.47:
 					break
@@ -1602,8 +1601,8 @@ func test_alf_farm_always_has_local_cast_and_cat_repairs_are_reversible() -> voi
 	check(farm != null and field == farm.weed and farm.route_decks.size() == 3, "three winding spans lead to the real higher field")
 	check(folk.farm_alf != folk.by_name["Alf"] and folk.farm_alf.home.y > 100 and folk.by_name["Alf"].home.y < 10, "local farm Alf leaves market Alf in town")
 	check(folk.farm_cats.size() == 2, "two farm cats, separate from the honey thieves")
-	var cat: Npc = folk.farm_cats[0]
-	var old_honey: int = Game.honey
+	var cat = folk.farm_cats[0]
+	var old_honey: int = root.get_node("/root/Game").honey
 	var count: int = field.count
 	var c: Vector2 = field.plot.get_center()
 	put(s, Vector3(c.x, lv.high.ground_y(c.x, c.y) + 0.65, c.y))
@@ -1613,7 +1612,7 @@ func test_alf_farm_always_has_local_cast_and_cat_repairs_are_reversible() -> voi
 		await physics_frame
 		if cat.extra.get("farm_phase", "") == "sneak" and field.trampled() > 0:
 			break
-	check(field.trampled() > 0 and Game.honey == old_honey and field.count == count, "cat presses down rows without removing honey or plants")
+	check(field.trampled() > 0 and root.get_node("/root/Game").honey == old_honey and field.count == count, "cat presses down rows without removing honey or plants")
 	cat.extra["farm_phase"] = "sneak"
 	cat.extra["farm_can_shoo"] = 0.0
 	folk.farm_alf.global_position = cat.global_position + Vector3(1.0, 0.0, 0.0)
@@ -2373,7 +2372,6 @@ func test_hitting_townsfolk_gets_a_reaction() -> void:
 	check(went_down, "and knocks him flat on his back")
 	await frames(60 * 3)
 	check(walter.state != "down" and walter.fall < 0.5, "then he picks himself up")
-
 
 func _tap(i: int, at: Vector2, down: bool) -> void:
 	var e := InputEventScreenTouch.new(); e.index = i; e.position = at; e.pressed = down
