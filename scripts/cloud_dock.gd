@@ -5,10 +5,10 @@ class_name CloudDock
 const MAIN_Y := 32.0
 const LOWER_Y := 29.65
 const LOOKOUT_Y := 34.62
-const LOWER_START := Vector3(49.55, MAIN_Y, -69.7)
+const LOWER_START := Vector3(49.55, MAIN_Y, -70.0)
 const LOWER_END := Vector3(49.55, LOWER_Y, -74.25)
 const LOOKOUT_START := Vector3(47.7, MAIN_Y, -56.75)
-const LOOKOUT_END := Vector3(47.7, LOOKOUT_Y, -61.45)
+const LOOKOUT_END := Vector3(47.7, LOOKOUT_Y, -61.02)
 var dock: StaticBody3D
 var tower: StaticBody3D
 var crane: StaticBody3D
