@@ -362,7 +362,7 @@ func _think(dt: float) -> Vector3:
 		"queenbee": return _wander(0.6)
 		"dockhand": return _dock_work()
 		"local": return _wander(0.45)
-		"frog": return _wander(0.5)
+		"frog": return _bog_frog()
 		"goat": return _wander(0.4)
 		"pass": return _wander(0.45)
 		"monk": return _wander(0.25)
@@ -396,6 +396,64 @@ func _dock_work() -> Vector3:
 			play_act()
 		parcel.visible = job == "dock_drop" and (not reached_stop or clock < float(extra.get("stop_until", 0.0)) - 0.6)
 	return want
+
+
+func _bog_frog() -> Vector3:
+	if path.is_empty():
+		return _wander(0.5)
+	if clock < float(extra.get("laugh_until", 0.0)):
+		state = "idle"
+		if extra.get("bog_second_hop", false) and clock >= float(extra.get("bog_hop_at", INF)) and is_on_floor():
+			extra["bog_second_hop"] = false
+			velocity.y = 3.05
+		return Vector3.ZERO
+	if clock >= float(extra.get("next_bog_reaction", 0.0)):
+		extra["next_bog_reaction"] = clock + randf_range(2.0, 4.0)
+		# Sample each visible bank's mist envelope rather than make the entire valley a trigger.
+		if is_on_floor() and not speech.speaking() and _in_bog_haze() and _nearest_pet(15.0):
+			extra["next_bog_reaction"] = clock + randf_range(19.0, 32.0)
+			extra["laugh_until"] = clock + 1.65
+			extra["bog_second_hop"] = true
+			extra["bog_hop_at"] = clock + 0.54
+			state = "idle"
+			velocity.y = 3.65
+			hold("laugh", 1.6)
+			say(Folk.pick(["Ribbit... hee hee!", "Hoo hoo hoo! ...Ribbit.", "Pffft. Don't make me croak!"]))
+			return Vector3.ZERO
+	if clock < wait_until:
+		state = "idle"
+		if clock >= next_line and _nearest_pet(12.0):
+			_chatter()
+		return Vector3.ZERO
+	var target_: Vector3 = path[path_i]
+	var to := target_ - global_position
+	to.y = 0.0
+	var last: Vector3 = extra.get("bog_progress", Vector3.INF)
+	if last.distance_to(global_position) > 0.48:
+		extra["bog_progress"] = global_position
+		extra["bog_stalled_since"] = clock
+	if to.length_squared() <= 0.31 or clock - float(extra.get("bog_stalled_since", clock)) > 3.2:
+		# Rejoin the known route by retracing the last clear segment if pushed against scenery.
+		if to.length_squared() > 0.31:
+			extra["bog_direction"] = -int(extra.get("bog_direction", 1))
+		path_i = posmod(path_i + int(extra.get("bog_direction", 1)), path.size())
+		extra["bog_stalled_since"] = clock
+		wait_until = clock + randf_range(0.55, 1.6)
+		state = "idle"
+		return Vector3.ZERO
+	state = "walk"
+	return to.normalized() * speed * 0.82
+
+
+func _in_bog_haze() -> bool:
+	if global_position.y > Valley.Y + 4.0 or global_position.y < Valley.Y - 0.65:
+		return false
+	var p := Vector2(global_position.x, global_position.z)
+	for pool: Vector3 in HoneyBog.POOLS:
+		var shore := p.distance_to(Vector2(pool.x, pool.y)) - pool.z
+		if shore >= 0.15 and shore < 3.9:
+			return true
+	return false
 
 
 ## Round their path, spot to spot, pausing now and then to look about (or chat).
@@ -2112,9 +2170,11 @@ func _animate(dt: float) -> void:
 		pitch = lerpf(pitch, -1.45, ease(fall, 0.4)) - flinch * 0.5
 		bob = lerpf(bob, -0.05, fall) + flinch * 0.04
 		roll *= (1.0 - fall)
-	if clock < extra.get("laugh_until", 0.0):                         # Ralph, shaking with laughter
+	if clock < extra.get("laugh_until", 0.0):                         # a round of frog laughter
 		bob = absf(sin(clock * 18.0)) * 0.04 * height
 		pitch = -0.15
+		if role == "frog":
+			roll += sin(clock * 13.0) * 0.12
 	if anim:                                                          # the rig walks; keep just a hint of bounce and sway
 		bob *= 0.3; roll *= 0.45
 	model_root.rotation = Vector3(pitch, facing + yaw_wig, roll)

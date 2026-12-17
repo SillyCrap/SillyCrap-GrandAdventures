@@ -251,7 +251,10 @@ func _forest(terrain) -> void:
 		if absf(x - -119.0) < 3.5 or HoneyBog.trail_near(Vector2(x, z), 4.0):
 			continue                                                      # both cave approaches stay open
 		var s := rng.randf_range(4.5, 9.0)
-		xfs.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s * 0.9, s, s * 0.9)), Vector3(x, Y - 0.2, z)))
+		var angle := rng.randf() * TAU
+		if HoneyBog.wetland_planting(x, z):
+			continue
+		xfs.append(Transform3D(Basis(Vector3.UP, angle).scaled(Vector3(s * 0.9, s, s * 0.9)), Vector3(x, Y - 0.2, z)))
 	var kit := Terrain.pine_kit()
 	if not kit.is_empty():
 		for i in xfs.size():

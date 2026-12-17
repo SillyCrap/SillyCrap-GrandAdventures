@@ -356,11 +356,17 @@ func _ready() -> void:
 				["Captain Hu", "belton", 1.4, Vector2(-97.0, -44.0), "belton", 0.85], ["Forest Monk Jin", "gomez", 1.15, Vector2(-118.0, -110.0), "gomez", 0.8]]:
 			_add({"name": d[0], "role": "local", "model": d[1], "height": d[2], "at": Vector3(d[3].x, vy, d[3].y),
 				"voice": d[4], "pitch": d[5], "roam": 4.0, "speed": 0.9})
-		for d in [["Old Croaker", 1.05, Vector2(-170.0, -100.0), 0.8], ["Lily", 0.7, Vector2(-160.0, -82.0), 1.3],
-				["Hopsworth", 0.85, Vector2(-178.0, -62.0), 1.1], ["Sir Ribbington", 0.95, Vector2(-186.0, -110.0), 0.9],
-				["Gloop", 0.75, Vector2(-158.0, -50.0), 1.25], ["Bogdan", 1.0, Vector2(-176.0, -78.0), 0.95]]:
-			_add({"name": d[0], "role": "frog", "model": "ralph", "height": d[1], "at": Vector3(d[2].x, vy, d[2].y),
-				"voice": "ralph", "pitch": d[3], "gait": "hop", "roam": 6.0, "speed": 1.1})   # the honey bog's frogs
+		# Same six actors, names and spawn order as before for the network snapshot.
+		# Bank loops split the visible crowd across the entry, the pavilions and the western crescent.
+		for d in [
+			["Old Croaker", 1.05, 0.8, [Vector2(-175.0, -104.0), Vector2(-172.1, -101.5), Vector2(-173.8, -98.2), Vector2(-176.1, -100.9)]],
+			["Lily", 0.7, 1.3, [Vector2(-154.9, -87.7), Vector2(-154.8, -84.6), Vector2(-157.1, -81.4), Vector2(-159.4, -79.2)]],
+			["Hopsworth", 0.85, 1.1, [Vector2(-174.8, -60.2), Vector2(-177.7, -59.6), Vector2(-180.7, -60.0), Vector2(-179.9, -57.7)]],
+			["Sir Ribbington", 0.95, 0.9, [Vector2(-182.2, -122.3), Vector2(-182.9, -120.5), Vector2(-182.9, -116.4), Vector2(-181.9, -113.6)]],
+			["Gloop", 0.75, 1.25, [Vector2(-154.8, -54.3), Vector2(-152.7, -51.1), Vector2(-153.1, -56.5), Vector2(-154.4, -57.9)]],
+			["Bogdan", 1.0, 0.95, [Vector2(-207.3, -96.5), Vector2(-209.2, -97.6), Vector2(-211.4, -98.7), Vector2(-212.4, -96.6)]],
+		]:
+			_bog_frog(d, vy)
 		_add({"name": "Stallkeeper Lan", "role": "local", "model": "ram", "height": 1.05, "at": Vector3(-112.0, vy, -58.0),
 			"voice": "ram", "pitch": 1.05, "roam": 2.0, "speed": 0.8})
 		# whoever's camped on the pass, halfway down
@@ -685,6 +691,20 @@ func _done_talking(a: Npc, b: Npc) -> void:
 	for n in [a, b]:
 		if is_instance_valid(n):
 			n.extra.erase("talking_to")
+
+
+func _bog_frog(def: Array, valley_y: float) -> void:
+	var route: Array[Vector3] = []
+	var terrain = main.level.terrain
+	for p: Vector2 in def[3]:
+		var y: float = terrain.ground_y(p.x, p.y) if terrain else HoneyBog.shape(p.x, p.y, valley_y)
+		route.append(Vector3(p.x, y, p.y))
+	var frog := _add({"name": def[0], "role": "frog", "model": "ralph", "height": def[1], "at": route[0],
+		"voice": "ralph", "pitch": def[2], "gait": "hop", "roam": 0.0, "speed": 1.3})
+	frog.path.assign(route)
+	frog.path_i = 1
+	frog.collision_layer = 0 # Cosmetic neighbors: keep the scenery/floor mask, but never block player passage.
+	frog.extra["next_bog_reaction"] = 3.0 + float(absi(hash(def[0])) % 80) * 0.1
 
 
 func _add(def: Dictionary) -> Npc:
