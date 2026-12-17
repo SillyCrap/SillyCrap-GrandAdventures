@@ -102,6 +102,17 @@ static func steer(p: Pet, inp: Dictionary, _dt: float) -> Dictionary:
 		p.last_action_t = p.power_t
 	if inp.get("interact", false):
 		p.last_interact_t = p.power_t
+	var fx := Specials.effect(p)                                     # chilled out by Casey; Ralph's honey weed
+	if fx[0] < 1.0 or fx[1]:
+		var mv: Vector3 = inp.get("move", Vector3.ZERO)
+		inp["move"] = mv * fx[0] * (-1.0 if fx[1] else 1.0)
+	if p.char_name == "Ralph" and inp.get("action_held", false):     # Ralph holding X: out comes the honey weed
+		p.set_meta("weed_hold", float(p.get_meta("weed_hold", 0.0)) + _dt)
+		if float(p.get_meta("weed_hold", 0.0)) > 0.9:
+			p.set_meta("weed_hold", -99.0)
+			Specials.use(p, p.get_tree().root.get_node_or_null("Main"), "weed")
+	elif p.has_meta("weed_hold"):
+		p.remove_meta("weed_hold")
 	if p.power == "":
 		return inp
 	match p.power:

@@ -100,6 +100,8 @@ func _process(dt: float) -> void:
 					s.play("pop", m, -6.0, 1.4)
 				if owner_npc.has_method("say"):
 					owner_npc.say("*glug glug glug*")
+				if randf() < 0.4:                                           # now and then it mellows out the whole street
+					Specials.use(owner_npc, get_tree().root.get_node_or_null("Main"), "drink")
 		"drink":
 			trick_t += dt
 			bottle.global_position = m + Vector3.UP * 0.05

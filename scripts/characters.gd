@@ -16,7 +16,7 @@ const ALL := [
 	{"name": "Cheeks", "model": "cheeks", "folk": true, "height": 1.05, "voice": "chick", "pitch": 0.62, "kit": "goat", "color": Color(1.0, 0.85, 0.2)},
 	{"name": "Walter", "model": "walter", "folk": true, "height": 0.85, "voice": "walter", "pitch": 1.0, "kit": "llama", "color": Color(0.3, 0.75, 0.85)},
 	{"name": "Granny Ram", "model": "ram", "folk": true, "height": 1.15, "voice": "ram", "pitch": 0.85, "kit": "goat", "color": Color(0.85, 0.85, 0.8)},
-	{"name": "Ralph", "model": "ralph", "folk": true, "height": 0.68, "voice": "ralph", "pitch": 1.0, "kit": "goat", "color": Color(0.45, 0.8, 0.3)},
+	{"name": "Ralph", "model": "ralph", "folk": true, "height": 0.9, "voice": "ralph", "pitch": 1.0, "kit": "goat", "color": Color(0.45, 0.8, 0.3)},
 	{"name": "Gomez", "model": "gomez", "folk": true, "height": 1.25, "voice": "gomez", "pitch": 1.0, "kit": "llama", "color": Color(0.6, 0.5, 0.4)},
 ]
 const MAX_PLAYERS := 5

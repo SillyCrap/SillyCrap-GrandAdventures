@@ -912,6 +912,10 @@ func _jump(v: float) -> void:
 
 
 func _action(on_floor: bool) -> void:
+	if Specials.has(char_name) and on_floor:                         # Casey, Cheeks, Alf, Ralph: their own move
+		var m = get_tree().root.get_node_or_null("Main")
+		if Specials.use(self, m):
+			return
 	if kit == "goat":
 		if butt <= 0.0:
 			butt = BUTT_TIME

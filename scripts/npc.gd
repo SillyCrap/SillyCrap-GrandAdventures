@@ -303,6 +303,8 @@ func _physics_process(dt: float) -> void:
 		if state == "listen":
 			state = "idle"
 		want = _seek_power() if extra.has("seek") else _think(dt)
+	var fx := Specials.effect(self)                                   # chilled by Casey; Ralph's honey weed
+	want *= fx[0] * (-1.0 if fx[1] else 1.0)
 	# move
 	var g := 0.0 if gait == "hover" else 18.0
 	if state != "flung":
@@ -732,6 +734,8 @@ func _ralph() -> Vector3:
 			return Vector3.ZERO
 	if clock > extra.get("next_flip", 6.0):                          # whoever's about, from where he stands
 		extra["next_flip"] = clock + randf_range(18.0, 35.0)
+		if randf() < 0.15 and folk and Specials.use(self, folk.main, "weed"):   # (now and then: the honey weed instead)
+			return Vector3.ZERO
 		var who: Node3D = _nearest_pet(4.5)
 		if who == null:
 			for n in folk.all if folk else []:

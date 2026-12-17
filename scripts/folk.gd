@@ -35,7 +35,7 @@ const CAST := [
 	{"name": "Pip", "role": "ratkid", "model": "ratkid", "height": 0.55, "at": Vector3(4.0, 0, 9.5), "voice": "rat", "pitch": 1.4, "gait": "hop"},
 	{"name": "Squeak", "role": "ratkid", "model": "ratkid", "height": 0.52, "at": Vector3(2.4, 0, 9.5), "voice": "rat", "pitch": 1.5},
 	{"name": "Nib", "role": "ratkid", "model": "ratkid", "height": 0.5, "at": Vector3(5.6, 0, 9.5), "voice": "rat", "pitch": 1.45},
-	{"name": "Ralph", "role": "ralph", "model": "ralph", "height": 0.68, "at": Vector3(0.0, 0.8, -16.5), "voice": "ralph", "pitch": 1.0, "gait": "hop", "roam": 8.0, "speed": 1.5},
+	{"name": "Ralph", "role": "ralph", "model": "ralph", "height": 0.9, "at": Vector3(0.0, 0.8, -16.5), "voice": "ralph", "pitch": 1.0, "gait": "hop", "roam": 8.0, "speed": 1.5},
 	{"name": "Medusa", "role": "medusa", "model": "medusa", "height": 1.6, "at": Vector3(10.6, 2.4, -32), "voice": "medusa", "pitch": 1.0, "roam": 0.8, "speed": 0.5, "turn": 0.0},
 	{"name": "Officer Brock", "role": "cop", "model": "badger", "height": 1.2, "at": Vector3(0.0, 0, 24.0), "voice": "gomez", "pitch": 0.8, "roam": 9.0, "speed": 0.9},
 	{"name": "Moo Shu", "role": "yak", "model": "yak", "height": 1.9, "at": Vector3(-2.2, 0, 28.7), "voice": "ram", "pitch": 0.45, "roam": 0.0, "speed": 1.7},

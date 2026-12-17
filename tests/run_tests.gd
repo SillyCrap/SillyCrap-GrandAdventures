@@ -68,7 +68,7 @@ func _run() -> void:
 		"test_two_of_them_have_a_back_and_forth",
 		"test_they_comment_on_whats_around",
 		"test_the_narrator_sets_the_scene_and_larry_answers",
-		"test_the_narrator_notices_where_they_get_to", "test_the_narrator_points_the_way_and_gets_impatient", "test_the_honey_patrol_brock_moo_shu_and_the_wagon", "test_the_kit_packs_furnish_the_mountain", "test_feedback_fixes_caves_notes_turtle_and_idle_farts", "test_lookalikes_differ_and_townsfolk_chat", "test_the_high_mountain_climbs_on_up_to_the_bears_peak", "test_boxing_gloves_come_off_when_the_power_ends", "test_the_adventure_camera_and_walking_by_default", "test_water_splashes_and_honey_drips",
+		"test_the_narrator_notices_where_they_get_to", "test_the_narrator_points_the_way_and_gets_impatient", "test_the_honey_patrol_brock_moo_shu_and_the_wagon", "test_the_kit_packs_furnish_the_mountain", "test_townsfolk_moves_drink_swarm_music_flip_and_weed", "test_feedback_fixes_caves_notes_turtle_and_idle_farts", "test_lookalikes_differ_and_townsfolk_chat", "test_the_high_mountain_climbs_on_up_to_the_bears_peak", "test_boxing_gloves_come_off_when_the_power_ends", "test_the_adventure_camera_and_walking_by_default", "test_water_splashes_and_honey_drips",
 		"test_the_birds_flock_and_one_bonks_into_something",
 		"test_things_sound_like_what_they_are",
 		"test_everyone_lives_here_at_the_right_size",
@@ -150,7 +150,7 @@ func _run() -> void:
 
 var current := ""
 const POWER_TESTS := ["test_a_power_up_gives_the_anime_cut_in", "test_townsfolk_grab_power_ups_and_start_fights"]
-const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_lookalikes_differ_and_townsfolk_chat", "test_the_honey_patrol_brock_moo_shu_and_the_wagon", "test_carl_only_has_eyes_for_stiffles_and_larry",
+const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_townsfolk_moves_drink_swarm_music_flip_and_weed", "test_lookalikes_differ_and_townsfolk_chat", "test_the_honey_patrol_brock_moo_shu_and_the_wagon", "test_carl_only_has_eyes_for_stiffles_and_larry",
 	"test_cheeks_sends_the_chicks_and_belton_punches_them", "test_alfs_guitar_stops_everyone_to_listen",
 	"test_big_animals_thud_and_you_feel_it", "test_the_rat_kids_skip_and_the_rats_work", "test_the_jump_rope_stays_in_the_turners_hands", "test_the_ram_s_chime_rings_in_the_wind",
 	"test_playing_carl_moves_the_wandering_carl_aside", "test_ralph_flips_you_off_and_laughs", "test_everyone_picks_who_they_play", "test_walter_tries_to_fly_and_belly_flops", "test_townsfolk_leave_tracks_in_the_snow",
@@ -1040,6 +1040,34 @@ func test_feedback_fixes_caves_notes_turtle_and_idle_farts() -> void:
 	check(s.idle_farts > 0, "stand about too long and Stiffles farts")
 	await frames(60 * 2)
 	check(l.whiffs > 0, "and Larry, close by, gets a whiff")
+
+
+func test_townsfolk_moves_drink_swarm_music_flip_and_weed() -> void:
+	var sp = load("res://scripts/specials.gd")
+	var pw = load("res://scripts/powers.gd")
+	var f = main.folk
+	var casey = f.by_name["Casey"]
+	put(s, casey.global_position + Vector3(2, 0.3, 0)); await frames(5)
+	pw.grant(s, "gloves", main)
+	sp.use(casey, main, "drink")
+	check(s.power == "" and sp.effect(s)[0] < 1.0, "Casey drinks: Stiffles' power-up wears off and he chills right out")
+	var boss = f.by_name["Cheeks"]
+	sp.use(boss, main, "swarm")
+	check(boss.victim != null, "Cheeks calls his gang on whoever's closest")
+	var alf = f.by_name["Alf"]
+	var listener = f.by_name["Granny Ram"]
+	listener.global_position = alf.global_position + Vector3(2, 0, 0)
+	sp.use(alf, main, "music")
+	check(listener.listening_to == alf, "Alf plays: everyone near stops to listen")
+	var ralph = f.by_name["Ralph"]
+	put(l, ralph.global_position + Vector3(1.5, 0.3, 0)); await frames(5)
+	var flips0: int = f.flips
+	sp.use(ralph, main, "flip")
+	check(f.flips > flips0, "Ralph flips off whoever's nearest")
+	sp.use(ralph, main, "weed")
+	var inp: Dictionary = pw.steer(l, {"move": Vector3(1, 0, 0)}, 0.016)
+	check(inp.move.x < 0.0, "Ralph's honey weed: Larry goes the opposite way to what he means")
+	check(ralph.height >= 0.85, "and Ralph's big enough to spot now")
 
 
 func test_the_birds_flock_and_one_bonks_into_something() -> void:
