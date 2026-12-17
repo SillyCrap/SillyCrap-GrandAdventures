@@ -11,10 +11,11 @@ var b := Vector3.ZERO
 var sag := 1.0
 var planks: Array = []              # [mesh, rest position, t]
 var body: StaticBody3D
+static var _dressed_plank: ArrayMesh
 var bounce := 0.0                   # (tests) how much it's been bounced
 
 
-func build(from: Vector3, to: Vector3, sag_ := 1.0) -> RopeBridge:
+func build(from: Vector3, to: Vector3, sag_ := 1.0, dressed := false) -> RopeBridge:
 	name = "RopeBridge"
 	a = from; b = to; sag = sag_
 	var flat := Vector3(b.x - a.x, 0, b.z - a.z)
@@ -23,14 +24,27 @@ func build(from: Vector3, to: Vector3, sag_ := 1.0) -> RopeBridge:
 	var across := Vector3(flat.z, 0, -flat.x).normalized()
 	var wood := Mats.wood(); var dark := Mats.dark_wood()
 	var n := int(length / (PLANK + 0.08))
+	var plank_mesh: ArrayMesh = _beveled_deck_plank() if dressed else null
+	var grain := RandomNumberGenerator.new()
+	grain.seed = 8297
 	for k in n:                                                          # the planks
 		var t := (k + 0.5) / n
 		var p := point(t)
-		var m := MeshInstance3D.new(); var bm := BoxMesh.new()
-		bm.size = Vector3(WIDTH * randf_range(0.92, 1.05), 0.07, PLANK); bm.material = wood if k % 5 else dark
-		m.mesh = bm
-		m.position = p
-		m.rotation = Vector3(-atan2(slope(t), 1.0), yaw, randf_range(-0.03, 0.03))
+		var m := MeshInstance3D.new()
+		if dressed:
+			m.mesh = plank_mesh
+			var board_width := WIDTH * grain.randf_range(0.96, 1.07)
+			var board_length := grain.randf_range(0.365, 0.394)
+			m.material_override = dark if k % 8 == 0 or k % 9 == 0 else wood
+			m.transform = Transform3D(Basis.from_euler(Vector3(-atan2(slope(t), 1.0), yaw,
+				grain.randf_range(-0.017, 0.017))) * Basis.from_scale(Vector3(board_width, 0.126, board_length)), p)
+		else:
+			var bm := BoxMesh.new()
+			bm.size = Vector3(WIDTH * randf_range(0.92, 1.05), 0.07, PLANK)
+			bm.material = wood if k % 5 else dark
+			m.mesh = bm
+			m.position = p
+			m.rotation = Vector3(-atan2(slope(t), 1.0), yaw, randf_range(-0.03, 0.03))
 		add_child(m)
 		planks.append([m, p, t])
 	for side in [-1.0, 1.0]:                                             # rope hand-lines, and the ropes under
@@ -40,7 +54,7 @@ func build(from: Vector3, to: Vector3, sag_ := 1.0) -> RopeBridge:
 				var t0 := float(k) / segs; var t1 := float(k + 1) / segs
 				var p0: Vector3 = point(t0) + across * side * (WIDTH * 0.5 + 0.05) + Vector3.UP * h
 				var p1: Vector3 = point(t1) + across * side * (WIDTH * 0.5 + 0.05) + Vector3.UP * h
-				_rope(p0, p1, 0.035 if h > 0.5 else 0.03)
+				_rope(p0, p1, (0.047 if h > 0.5 else 0.044) if dressed else (0.035 if h > 0.5 else 0.03))
 		for k in range(0, 13):                                           # ties from hand-line to deck
 			var t := float(k) / 12.0
 			var base: Vector3 = point(t) + across * side * (WIDTH * 0.5 + 0.05)
@@ -52,6 +66,8 @@ func build(from: Vector3, to: Vector3, sag_ := 1.0) -> RopeBridge:
 			post.mesh = pm
 			post.position = (end[0] as Vector3) + across * side * (WIDTH * 0.5 + 0.12) + Vector3.UP * 0.75
 			add_child(post)
+	if dressed:
+		_build_trestles(across, length, wood, dark)
 	body = StaticBody3D.new()                                            # what you walk on
 	add_child(body)
 	var segs2 := maxi(6, int(length / 1.2))
@@ -69,6 +85,105 @@ func build(from: Vector3, to: Vector3, sag_ := 1.0) -> RopeBridge:
 			cs.transform = Transform3D(basis, mid + basis * (part[1] as Vector3))
 			body.add_child(cs)
 	return self
+
+
+## Visible reinforcements only; the original baked deck and rail colliders don't move.
+func _build_trestles(across: Vector3, length: float, wood: Material, dark: Material) -> void:
+	var forward := Vector3(b.x - a.x, 0.0, b.z - a.z).normalized()
+	var rope := Mats.fiber_finish(true)
+	var tie := Mats.dark_wood()
+	var edge := WIDTH * 0.5 + 0.24
+	var panels := maxi(4, roundi(length / 3.7))
+	for k in range(1, panels):
+		var t := float(k) / panels
+		var center := point(t)
+		_bar(center - across * (edge + 0.12) - Vector3.UP * 0.225,
+			center + across * (edge + 0.12) - Vector3.UP * 0.225, 0.23, 0.22, dark)
+		for side in [-1.0, 1.0]:
+			var stanchion := center + across * (WIDTH * 0.5 + 0.18) * float(side)
+			_bar(stanchion - Vector3.UP * 0.25, stanchion + Vector3.UP * 1.04, 0.113, 0.10, dark)
+			_bar(stanchion + Vector3.UP * 0.83, stanchion + Vector3.UP * 0.91, 0.145, 0.14, rope)
+			var start_bay := point(float(k - 1) / panels) + across * edge * float(side)
+			var end_bay := center + across * edge * float(side)
+			_bar(start_bay - Vector3.UP * 0.17, end_bay - Vector3.UP * 0.41, 0.102, 0.13, dark)
+	for side in [-1.0, 1.0]:
+		for k in panels:
+			var p := point(float(k) / panels) + across * edge * float(side) - Vector3.UP * 0.42
+			var q := point(float(k + 1) / panels) + across * edge * float(side) - Vector3.UP * 0.42
+			_bar(p, q, 0.16, 0.15, dark)
+	for end in [0.0, 1.0]:
+		var t: float = end
+		var shore := point(t)
+		var toward_land := forward * (-1.0 if t == 0.0 else 1.0)
+		var left := shore - across * (edge + 0.1)
+		var right := shore + across * (edge + 0.1)
+		for p in [left, right]:
+			var pier: Vector3 = p
+			_bar(pier - Vector3.UP * 0.6, pier + Vector3.UP * 2.22, 0.27, 0.25, dark)
+			_bar(pier + Vector3.UP * 0.88, pier + Vector3.UP * 1.04, 0.34, 0.32, rope)
+			_bar(pier + Vector3.UP * 2.14, pier + Vector3.UP * 2.27, 0.36, 0.35, tie)
+			_bar(pier + toward_land * 0.83 - Vector3.UP * 0.29, pier + Vector3.UP * 0.92, 0.15, 0.16, wood)
+		_bar(left - across * 0.19 + Vector3.UP * 2.23, right + across * 0.19 + Vector3.UP * 1.58,
+			0.23, 0.23, dark)
+		# High lintels stay well clear of the deck; players pass between the two anchor frames.
+
+
+func _bar(p: Vector3, q: Vector3, width: float, depth: float, mat: Material) -> void:
+	var mi := MeshInstance3D.new()
+	var timber := BoxMesh.new()
+	timber.size = Vector3(width, p.distance_to(q), depth)
+	timber.material = mat
+	mi.mesh = timber
+	mi.transform = Transform3D(_basis_y_to((q - p).normalized()), (p + q) * 0.5)
+	add_child(mi)
+
+
+static func _beveled_deck_plank() -> ArrayMesh:
+	if _dressed_plank != null:
+		return _dressed_plank
+	const OUTLINE = [Vector2(-0.45, -0.5), Vector2(0.45, -0.5), Vector2(0.5, -0.43),
+		Vector2(0.5, 0.43), Vector2(0.45, 0.5), Vector2(-0.45, 0.5), Vector2(-0.5, 0.43), Vector2(-0.5, -0.43)]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	var sections: Array[PackedVector3Array] = []
+	for j in 4:
+		var layer := PackedVector3Array()
+		var y: float = [-0.5, -0.29, 0.27, 0.5][j]
+		var taper := 0.95 if j == 0 or j == 3 else 1.0
+		for p in OUTLINE:
+			layer.append(Vector3(p.x * taper, y, p.y * taper))
+		sections.append(layer)
+	for j in 3:
+		for k in OUTLINE.size():
+			var n := (k + 1) % OUTLINE.size()
+			var a := sections[j][k]
+			var b := sections[j + 1][k]
+			var c := sections[j + 1][n]
+			var d := sections[j][n]
+			_plank_tri(st, a, c, b, true)
+			_plank_tri(st, a, d, c, true)
+	for k in OUTLINE.size():
+		var n := (k + 1) % OUTLINE.size()
+		_plank_tri(st, Vector3(0.0, 0.5, 0.0), sections[3][k], sections[3][n], false)
+		_plank_tri(st, Vector3(0.0, -0.5, 0.0), sections[0][n], sections[0][k], false)
+	st.generate_normals()
+	st.generate_tangents()
+	_dressed_plank = st.commit()
+	return _dressed_plank
+
+
+static func _plank_tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, side: bool) -> void:
+	var edge := b - a
+	var next := c - a
+	var vertical_uv := side and absf(edge.cross(next).z) > absf(edge.cross(next).x)
+	for p in [a, b, c]:
+		var q: Vector3 = p
+		var uv := Vector2(q.x, q.z)
+		if side:
+			uv = Vector2(q.x if vertical_uv else q.z, q.y)
+		st.set_uv(uv + Vector2(0.5, 0.5))
+		st.add_vertex(q)
 
 
 ## A point on the deck, [t] 0 at one end, 1 at the other: a straight run with a sag in the middle.
