@@ -268,6 +268,7 @@ func build(level) -> HoneyBog:
 	BogAtmosphere.dress_dry_approach(self, level.terrain, DRY_TRAILS[0],
 		[2.35, 2.72, 2.45, 2.12], false)
 	_wayfinding()
+	_fog_lanterns(level.terrain)
 	for i in HOUSES.size():
 		var h: Vector3 = HOUSES[i]
 		var house := Architecture.house(4.2, 3.6, 1, "grey")
@@ -637,6 +638,36 @@ func _wayfinding() -> void:
 		label.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 		label.position = at + Vector3.UP * 1.60
 		add_child(label)
+
+
+# Put lights at the decisions, not in the middle of the pools. Ghosted
+# halos tell you where to walk; short-range actual lights show the decking.
+func _fog_lanterns(terrain) -> void:
+	var markers := [
+		[Vector2(-155.5, -47.9), -1.03], [Vector2(-165.0, -62.6), 0.9],
+		[Vector2(-173.5, -68.1), -0.9], [Vector2(-187.3, -75.2), 0.4],
+		[Vector2(-193.2, -87.6), 0.6], [Vector2(-177.8, -103.8), -1.0],
+		[Vector2(-164.4, -79.0), -0.9], [Vector2(-164.5, -95.9), -1.15],
+		[Vector2(-163.6, -104.2), -1.8], [Vector2(-169.5, -111.0), -0.85],
+		[Vector2(-173.4, -122.1), 1.15], [Vector2(-177.4, -128.4), 0.8],
+		[Vector2(-199.0, -93.0), 0.2], [Vector2(-207.0, -94.4), -0.9],
+		[Vector2(-153.0, -103.4), 0.3]]
+	for i in markers.size():
+		var p: Vector2 = markers[i][0]
+		var at := Vector3(p.x, terrain.ground_y(p.x,p.y) - 0.06, p.y)
+		var post := Node3D.new()
+		post.name = "BogGuideLantern_%02d" % i
+		post.position = at
+		post.rotation.y = markers[i][1]
+		add_child(post)
+		Architecture._pillar(post, Vector3.ZERO, 2.04, 0.082, Mats.dark_wood())
+		Architecture._box(post,Vector3(0.59,0.075,0.075),Vector3(0.20,1.97,0),Mats.dark_wood())
+		var hook := Vector3(0.45, 1.93, 0)
+		var lantern := HangingLantern.new().build(hook, 0.19, true)
+		lantern.lamp.omni_range = 5.5 if i not in [10,11] else 6.7
+		lantern.lamp.omni_attenuation = 1.18
+		post.add_child(lantern)
+		BogAtmosphere.add_beacon(lantern.body, Vector3(0,-0.49,0), 2.34, float(i) * 1.63)
 
 
 ## A little pavilion on a platform in the middle of a pool (the boardwalk runs through it).

@@ -77,6 +77,7 @@ var weather_glint_color := Color(1.0, 1.0, 1.0, 0.85)
 var _cave_blend := 0.0
 var _cave_environment: Environment
 var _cave_source: Environment
+var _bog_blend := 0.0
 
 
 func _snowfall() -> void:
@@ -162,8 +163,13 @@ func _gusts(dt: float) -> void:
 	var feet_cover: float = 1.0 if Weather.underground(target.global_position) else wind.shelter_at(target.global_position)
 	var eye_cover: float = 1.0 if Weather.underground(cam.global_position) else wind.shelter_at(cam.global_position)
 	_cave_blend = lerpf(_cave_blend, feet_cover * 0.72 + eye_cover * 0.28, 1.0 - exp(-dt * 5.0))
-	_cave_view(smoothstep(0.14, 0.94, _cave_blend))
-	var air := 1.0 - smoothstep(0.02, 0.64, _cave_blend)
+	var cover := smoothstep(0.14, 0.94, _cave_blend)
+	var foot_mist := HoneyBog.vapor_zone(target.global_position)
+	var eye_mist := HoneyBog.vapor_zone(cam.global_position)
+	var bog := (foot_mist * 0.84 + eye_mist * 0.16) * (1.0 - cover)
+	_bog_blend = lerpf(_bog_blend, bog, 1.0 - exp(-dt * 2.9))
+	_local_view(cover, _bog_blend)
+	var air := (1.0 - smoothstep(0.02, 0.64, _cave_blend)) * (1.0 - _bog_blend * 0.94)
 	for particle: CPUParticles3D in [flakes, haze, glints]:
 		particle.emitting = air > 0.025
 		var material := particle.mesh.surface_get_material(0) as StandardMaterial3D
@@ -179,11 +185,10 @@ func _gusts(dt: float) -> void:
 	glints.gravity = w * 0.12 + Vector3(0, -0.02, 0)                  # sparkles drift, slowly
 
 
-# A private Camera3D override, never the WorldEnvironment nor the directional sun.
-# Existing cave lamps and a daylight slit keep their true intensity. Only the ambient
-# sky contribution, cool distance fog, and modest exposure compensation recede.
-func _cave_view(blend: float) -> void:
-	if blend <= 0.001:
+# Each camera has its own atmosphere; one player can be in the Bog while
+# another is outside or in the cave. No shared sky, weather or light gets mutated.
+func _local_view(blend: float, bog: float) -> void:
+	if blend <= 0.001 and bog <= 0.001:
 		cam.environment = null
 		return
 	var world := cam.get_world_3d()
@@ -202,6 +207,26 @@ func _cave_view(blend: float) -> void:
 	_cave_environment.fog_density = outside.fog_density * lerpf(1.0, 0.25, blend)
 	_cave_environment.fog_light_color = outside.fog_light_color.lerp(Color(0.67, 0.45, 0.27), blend * 0.48)
 	_cave_environment.fog_sky_affect = outside.fog_sky_affect
+	_cave_environment.fog_mode = outside.fog_mode
+	_cave_environment.fog_light_energy = outside.fog_light_energy
+	_cave_environment.fog_sun_scatter = outside.fog_sun_scatter
+	if bog > 0.01:
+		# Beyond the player's clear pocket, patchy amber mist gradually hides the distance.
+		# A shallow spatial wave displaces the near edge as the player moves through it.
+		var p := target.global_position
+		var banks := 0.5 + 0.5 * sin(p.x * 0.36 + sin(p.z * 0.29) * 1.96)
+		var opacity := smoothstep(0.02, 0.94, bog)
+		_cave_environment.fog_enabled = true
+		_cave_environment.fog_mode = Environment.FOG_MODE_DEPTH
+		_cave_environment.fog_depth_begin = lerpf(2.75, 5.15, banks) + distance * 0.66
+		_cave_environment.fog_depth_end = lerpf(105.0, lerpf(19.0, 27.0, banks), sqrt(opacity))
+		_cave_environment.fog_depth_curve = 0.78
+		_cave_environment.fog_density = lerpf(outside.fog_density * 9.0, 0.97, opacity)
+		_cave_environment.fog_light_color = outside.fog_light_color.lerp(Color(0.77, 0.53, 0.27), minf(1.0, opacity * 1.32))
+		_cave_environment.fog_light_energy = lerpf(outside.fog_light_energy, 0.85, opacity)
+		_cave_environment.fog_sun_scatter = 0.14 * opacity
+		_cave_environment.fog_sky_affect = lerpf(outside.fog_sky_affect, 0.80, opacity)
+		_cave_environment.ambient_light_energy *= lerpf(1.0, 0.84, opacity)
 	_cave_environment.adjustment_brightness = outside.adjustment_brightness
 	_cave_environment.adjustment_saturation = outside.adjustment_saturation
 	_cave_environment.adjustment_contrast = outside.adjustment_contrast

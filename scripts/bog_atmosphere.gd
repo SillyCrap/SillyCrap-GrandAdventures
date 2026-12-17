@@ -171,6 +171,27 @@ void fragment() {
 }
 """
 
+# Local, occluded light scatter around wayfinding lanterns even on Compatibility.
+# The actual omni light still lights nearby planks/stone. This is the glow in the mist.
+const BEACON_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled, blend_add;
+instance uniform float seed = 0.0;
+void vertex() {
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+}
+void fragment() {
+	float r = length((UV-vec2(0.5))*vec2(2.0,2.0));
+	float dist = length(VERTEX);
+	float near_halo = exp(-r*r*10.0) * (1.0-smoothstep(0.68,1.0,r));
+	float glow = near_halo * (0.94 + sin(TIME*2.4+seed)*0.06);
+	float range_visibility = 1.0 - smoothstep(13.0,24.0,dist);
+	ALBEDO = mix(vec3(1.0,0.33,0.051),vec3(1.0,0.82,0.39),pow(max(1.0-r,0.0),3.0));
+	ALPHA = glow * range_visibility * 0.52;
+}
+"""
+
+static var _beacon_finish: ShaderMaterial
 static var _steam_finish: ShaderMaterial
 static var _film_finish: ShaderMaterial
 static var _pool_finish: ShaderMaterial
@@ -215,6 +236,22 @@ static func add_valley_fog(parent: Node3D, floor_y: float) -> void:
 		_vapor_sheet(parent, "MarshDrift_%d" % i, _mist_finish,
 			Vector3(band.x, floor_y + 0.67 + float(i % 2) * 0.47, band.y),
 			Vector2(band.z, 1.92 + i * 0.18), 19.2 + i * 3.4, 0.58)
+
+
+static func add_beacon(parent: Node3D, at: Vector3, size: float, seed: float) -> void:
+	if _beacon_finish == null:
+		_beacon_finish = _material(BEACON_SHADER)
+	var halo := MeshInstance3D.new()
+	halo.name = "LanternMistHalo"
+	var sheet := QuadMesh.new()
+	sheet.size = Vector2.ONE * size
+	halo.mesh = sheet
+	halo.material_override = _beacon_finish
+	halo.position = at
+	halo.extra_cull_margin = size
+	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	halo.set_instance_shader_parameter("seed", seed)
+	parent.add_child(halo)
 
 
 static func add_steam(parent: Node3D, foot: Vector3, height: float, seed: float, density: float) -> void:
