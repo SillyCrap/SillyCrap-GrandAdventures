@@ -52,8 +52,8 @@ void fragment(){
 	float seams=1.0-smoothstep(0.07,0.25,spine);
 	float charcoal=bed(p*vec3(0.96,1.32,0.82));
 	float polished=smoothstep(0.31,0.77,bed(p*0.51+vec3(0,17,0)));
-	vec3 dark=vec3(0.061,0.051,0.060);
-	vec3 warm=vec3(0.183,0.119,0.094);
+	vec3 dark=vec3(0.083,0.075,0.086);
+	vec3 warm=vec3(0.203,0.146,0.117);
 	vec3 stone=mix(dark,warm,smoothstep(0.14,0.83,fold*0.58+chip*0.42));
 	float worn_path=(1.0-smoothstep(1.9,4.8,abs(p.x)))*is_floor;
 	ALBEDO=stone*(0.73+0.35*charcoal)*(1.0-seams*(0.39-is_floor*0.22));
@@ -67,6 +67,7 @@ void fragment(){
 	NORMAL=normalize(NORMAL-(VIEW_MATRIX*vec4(slope,0)).xyz);
 	ROUGHNESS=mix(0.92,0.53,polished*(0.42+worn_path*0.25));
 	SPECULAR=0.28+polished*0.13;
+	EMISSION=ALBEDO*0.058;
 }
 """
 
@@ -102,7 +103,7 @@ func build(origin := ORIGIN) -> JadeAshAdit:
 	_world_shell("AshWorkingFloor",floor_faces,path)
 	_world_shell("BasaltAditsAndAlcove",arch_faces,rock)
 	_railwork(stations)
-	_lamps_and_minerals()
+	_lamps_and_minerals(stations)
 	entry = origin + Vector3(-2.70,0.0,-2.80)
 	exit = origin + Vector3(-3.90,7.60,-50.30)
 	return self
@@ -207,7 +208,7 @@ func _railwork(stations: Array[Vector4]) -> void:
 	_flush_mesh(timber,"CreosoteSleepers",_standard(Color(0.28,0.169,0.104),0.91))
 
 
-func _lamps_and_minerals() -> void:
+func _lamps_and_minerals(stations: Array[Vector4]) -> void:
 	var timber := SurfaceTool.new()
 	timber.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var iron := _standard(Color(0.22,0.147,0.095),0.81,0.12)
@@ -227,26 +228,86 @@ func _lamps_and_minerals() -> void:
 			_bar(timber,b-Vector3.UP*0.83,b+Vector3(-side*1.27,0.03,0.0),0.18,0.19)
 		_bar(timber,at+Vector3(-width-0.18,shelf,0),at+Vector3(width+0.18,shelf,0),0.30,0.24)
 		var dir := -1.0 if index%3==0 else 1.0
-		var lamp := at+Vector3(dir*(width-0.65),shelf-0.54,0.05)
-		_light(lamp,Color(1.0,0.71,0.38),1.43 if index<8 else 1.66,11.8)
+		var lamp := at+Vector3(dir*(width-0.76),shelf-0.66,0.05)
+		_light(lamp,Color(1.0,0.79,0.49),2.30 if index<8 else 2.05,13.5)
 		_gem(lamp,Vector3(0.17,0.23,0.17),amber)
 		_gem(lamp+Vector3.UP*0.23,Vector3(0.23,0.061,0.23),iron)
 		_gem(lamp-Vector3.UP*0.23,Vector3(0.19,0.057,0.19),iron)
 	_flush_mesh(timber,"DarkTimberFrames",_standard(Color(0.31,0.18,0.102),0.96))
-	# Saturated jade/honey in two readable clusters, not a full green room.
-	for j in 18:
-		var side := -1.0 if j%2==0 else 1.0
-		var z := -10.7-float(j)*1.83
-		var n := j*2.467
-		var station := _nearest_station(z)
-		var level := 0.54+absf(sin(n))*2.25
-		var at := Vector3(station.x+side*(station.w-0.37),station.y+level,z)
-		var size := 0.28+absf(cos(n*1.03))*0.61
-		_gem(at,Vector3(size*0.83,size*1.33,size*0.73),jade if j%3 else wax, n)
-		if j%4==0:
-			_light(at-Vector3.RIGHT*side*0.56+Vector3.UP*0.75,Color(0.39,0.69,0.47) if j%3 else Color(1.0,0.48,0.18),0.61,6.6)
+	# Mineral veins follow the exact generated wall instead of hovering in
+	# space where the irregular alcove flares out. Three seams break through.
+	var shard := _shard_mesh()
+	for seam: Vector3 in [Vector3(-13.5,-1,0.97),Vector3(-20.9,1,1.10),Vector3(-34.8,-1,0.93),Vector3(-44.4,1,0.76)]:
+		for j in 10:
+			var n := j*2.467+seam.x*0.4
+			var z := seam.x + sin(n)*1.39 + float(j-3)*0.25
+			var station := _nearest_station(z)
+			var y := station.y+1.07+float(j)*0.25+absf(sin(n))*0.67
+			var x := _wall_x(stations,z,y,seam.y)
+			var a := Vector3(x-seam.y*0.025,y,z)
+			var size := seam.z*(0.20+absf(cos(n*1.03))*0.44)
+			_vein_piece(shard,a,Vector3(size*0.84,size*1.40,size*0.66),jade,n)
+			if j==2 or j==5:
+				var drip_y := y-0.52
+				var drip_x := _wall_x(stations,z+0.09,drip_y,seam.y)
+				_vein_piece(shard,Vector3(drip_x-seam.y*0.090,drip_y,z+0.09),Vector3(size*0.37,size*1.29,size*0.47),wax,n*0.12)
+			if j==4:
+				_light(a-Vector3.RIGHT*seam.y*0.71,Color(0.39,0.66,0.47),0.73,6.7)
 	# Gloom's warmer atmosphere is visible before the exit node takes over.
 	_light(Vector3(-1.4,9.3,-51.7),Color(1.0,0.41,0.15),2.6,13.0)
+
+
+static func _wall_x(stations: Array[Vector4], z: float, y: float, side: float) -> float:
+	for i in stations.size()-1:
+		if z < stations[i+1].z:
+			continue
+		var a := _arch(stations[i],i)
+		var b := _arch(stations[i+1],i+1)
+		var t := clampf((z-a[0].z)/(b[0].z-a[0].z),0.0,1.0)
+		for j in RING_STEPS/2:
+			var k1 := j if side>0.0 else RING_STEPS-j
+			var k2 := k1+1 if side>0.0 else k1-1
+			var p := a[k1].lerp(b[k1],t)
+			var q := a[k2].lerp(b[k2],t)
+			if y <= q.y:
+				return lerpf(p.x,q.x,clampf((y-p.y)/maxf(0.001,q.y-p.y),0.0,1.0))
+		return a[RING_STEPS/2].lerp(b[RING_STEPS/2],t).x
+	return 0.0
+
+
+static func _shard_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rings: Array[PackedVector3Array] = []
+	for row in 3:
+		var ring := PackedVector3Array()
+		for col in 6:
+			var a := float(col)*TAU/6.0+row*0.08*sin(col*7.1)
+			var r := (0.60 if row!=1 else 1.0)*(0.88+0.20*sin(a*3.7+row))
+			ring.append(Vector3(cos(a)*r,float(row)-1.0+0.19*sin(a*2.4+row),sin(a)*r))
+		rings.append(ring)
+	for j in 2:
+		for i in 6:
+			var n := (i+1)%6
+			for p: Vector3 in [rings[j][i],rings[j+1][i],rings[j][n],rings[j][n],rings[j+1][i],rings[j+1][n]]:
+				st.add_vertex(p)
+	for i in range(1,5):
+		for p: Vector3 in [rings[0][0],rings[0][i+1],rings[0][i],rings[2][0],rings[2][i],rings[2][i+1]]:
+			st.add_vertex(p)
+	st.generate_normals()
+	return st.commit()
+
+
+func _vein_piece(shape: Mesh, at: Vector3, size: Vector3, mat: Material, skew: float) -> void:
+	var stone := MeshInstance3D.new()
+	stone.mesh=shape
+	stone.material_override=mat
+	stone.position=at
+	stone.scale=size
+	stone.rotation=Vector3(sin(skew)*0.49,skew,sin(skew*0.47)*0.33)
+	stone.layers=LIGHT_LAYER
+	stone.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(stone)
 
 
 static func _nearest_station(z: float) -> Vector4:
