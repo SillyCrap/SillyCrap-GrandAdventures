@@ -100,8 +100,12 @@ func build() -> JadeHoneyveinLower:
 	_wood = Mats.wood()
 	_timber = Mats.dark_wood()
 	_steel = _mat(Color(0.27,0.29,0.26),0.52,0.58)
-	_jade = _mat(Color(0.09,0.34,0.21),0.62,0.19,Color(0.075,0.32,0.18),0.36)
-	_jade_edge = _mat(Color(0.28,0.57,0.33),0.48,0.13,Color(0.25,0.62,0.36),0.41)
+	_jade = Mats.jadeite().duplicate() as StandardMaterial3D
+	_jade.albedo_color = Color(0.69,0.96,0.78)
+	_jade.emission_energy_multiplier = 0.20
+	_jade_edge = _jade.duplicate() as StandardMaterial3D
+	_jade_edge.albedo_color = Color(0.83,1.0,0.72)
+	_jade_edge.emission_energy_multiplier = 0.32
 	_stone = _shader(WET_ROCK); _stone.set_shader_parameter("origin",EAST_ENTRY)
 	_honey = _shader(AMBER)
 	_shell()
@@ -232,14 +236,14 @@ func _platform() -> void:
 		var b := path[i+1]
 		_quad(deck,a+Vector3(0,0,-1.52),a+Vector3(0,0,1.54),
 			b+Vector3(0,0,-1.52),b+Vector3(0,0,1.54))
-	_attach(deck,"WalkableBoardingDeck",_wood,true)
+	_attach(deck,"WalkableBoardingDeck",_timber,true)
 	for x in [-31.0,-34.2,-37.4,-40.7,-44.0]:
 		for z in [6.82,9.54]:
 			_box(Vector3(x,0.14,z),Vector3(0.29,0.30,0.33),_timber)
 		_box(Vector3(x,0.22,8.20),Vector3(0.24,0.23,3.30),_timber)
 	for j in range(23):
 		_box(Vector3(-30.7-j*0.61,0.364,8.2),Vector3(0.58,0.075,3.02),_wood)
-	_sign(Vector3(-32.2,2.62,9.62),"LOWER WORKS\nLOADING DECK",Color(1.0,0.80,0.44),-0.73)
+	_sign(Vector3(-38.5,2.41,9.55),"LOADING DECK",Color(1.0,0.80,0.44),PI*0.5)
 
 
 func _props() -> void:
@@ -257,8 +261,8 @@ func _props() -> void:
 	_hanging(Vector3(-44.9,7.2,7.5),1.74,9.55)
 	_hanging(Vector3(-52.3,5.8,2.1),1.46,7.6)
 	_sign(Vector3(-4.45,3.68,-2.5),"HONEYVEIN\nLOWER WORKS",Color(0.91,0.82,0.49),PI*0.5)
-	_sign(Vector3(-18.5,2.2,7.95),"LOADING DECK  > ",Color(0.97,0.76,0.38),0.91)
-	_sign(Vector3(-25.9,2.2,-10.4),"ASSAY WALK",Color(0.77,0.95,0.65),1.15)
+	_sign(Vector3(-18.5,2.2,7.95),"LOADING DECK  >",Color(0.97,0.76,0.38),PI*0.5)
+	_sign(Vector3(-25.9,2.2,-10.4),"ASSAY WALK",Color(0.77,0.95,0.65),PI*0.5)
 	for loc in [Vector3(-23,0.14,-10.2),Vector3(-27,0.14,-11.2),Vector3(-44.5,0.17,10.7),
 			Vector3(-46.6,0.24,10.1),Vector3(-38.4,0.2,-10.85),Vector3(-50.1,0.2,7.95)]:
 		_box(loc,Vector3(0.71,0.48,0.61),_timber).rotation.y = loc.x*0.63
@@ -274,8 +278,9 @@ func _props() -> void:
 		if i >= 9:
 			out = Vector3(0.27,0.89,0.41).normalized()
 		_outcrop(p,out,1.39+0.36*sin(i*2.26),i)
-	_amber_wick(Vector3(-28.5,4.9,-10.4),Vector3(-27.6,-0.42,-5.65))
-	_amber_wick(Vector3(-42.2,3.2,-9.2),Vector3(-41.9,-0.44,-5.40))
+	_amber_wick(Vector3(-27.85,4.9,-6.4),Vector3(-27.6,-0.42,-5.65))
+	_amber_wick(Vector3(-42.14,3.85,-5.98),Vector3(-41.9,-0.44,-5.40))
+	_hanging(Vector3(-36.4,4.67,9.18),1.17,6.2)
 	_light(Vector3(-29.8,3.6,-11.5),Color(0.38,0.91,0.62),1.1,8.7)
 	_light(Vector3(-30.6,0.48,-4.42),Color(1.0,0.59,0.21),1.25,8.1)
 	_light(Vector3(-41.9,0.53,-5.65),Color(1.0,0.62,0.24),0.84,6.4)
@@ -312,8 +317,11 @@ func _outcrop(at: Vector3, direction: Vector3, size: float, key: int) -> void:
 			var after := TAU*float(j+1)/5.0
 			var d := (r*cos(angle)+u*sin(angle))*width
 			var e := (r*cos(after)+u*sin(after))*width
-			_quad(source,foot+d*0.62,foot+e*0.62,crown+d,crown+e)
-			_tri(source,crown+d,crown+e,crown+tilt*width*1.33)
+			var start_u := float(j)/5.0
+			var end_u := float(j+1)/5.0
+			_ore_face(source,foot+d*0.62,foot+e*0.62,crown+d,Vector2(start_u,0),Vector2(end_u,0),Vector2(start_u,0.80))
+			_ore_face(source,foot+e*0.62,crown+e,crown+d,Vector2(end_u,0),Vector2(end_u,0.80),Vector2(start_u,0.80))
+			_ore_face(source,crown+d,crown+e,crown+tilt*width*1.33,Vector2(start_u,0.80),Vector2(end_u,0.80),Vector2((start_u+end_u)*0.5,1.0))
 	_attach(source,"OreRib_%d"%key,_jade_edge if key%3==0 else _jade,false)
 
 
@@ -349,10 +357,13 @@ func _amber_wick(a: Vector3,b: Vector3) -> void:
 
 
 func _sign(at: Vector3,text_: String,tint: Color,yaw: float) -> void:
+	var plate := _box(at,Vector3(2.85,0.94 if "\n" in text_ else 0.49,0.11),_timber)
+	plate.rotation.y = yaw
 	var sign := Label3D.new()
+	sign.double_sided = false
 	sign.text=text_;sign.font_size=48;sign.pixel_size=0.009
 	sign.outline_size=10;sign.modulate=tint
-	sign.position=at;sign.rotation.y=yaw
+	sign.position=at+Vector3(sin(yaw),0.0,cos(yaw))*0.063;sign.rotation.y=yaw
 	add_child(sign)
 
 
@@ -372,6 +383,8 @@ func _surface() -> SurfaceTool:
 
 func _attach(st: SurfaceTool,label: String,finish: Material,solid: bool) -> void:
 	st.generate_normals()
+	if finish == _jade or finish == _jade_edge:
+		st.generate_tangents()
 	var mesh := st.commit()
 	var visual := MeshInstance3D.new()
 	visual.name=label;visual.mesh=mesh;visual.material_override=finish
@@ -423,6 +436,13 @@ static func _shader(code: String) -> ShaderMaterial:
 
 static func _quad(st: SurfaceTool,a: Vector3,b: Vector3,c: Vector3,d: Vector3) -> void:
 	_tri(st,a,b,c);_tri(st,b,d,c)
+
+
+static func _ore_face(st: SurfaceTool,a: Vector3,b: Vector3,c: Vector3,
+		ua: Vector2,ub: Vector2,uc: Vector2) -> void:
+	st.set_uv(ua);st.add_vertex(a)
+	st.set_uv(ub);st.add_vertex(b)
+	st.set_uv(uc);st.add_vertex(c)
 
 
 static func _tri(st: SurfaceTool,a: Vector3,b: Vector3,c: Vector3) -> void:
