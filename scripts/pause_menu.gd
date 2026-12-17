@@ -89,6 +89,7 @@ func _show(which: String) -> void:
 	match which:
 		"main", "settings":
 			if which == "main":
+				_show_me()
 				_cast_label()
 				_play_as_label()
 			_first_focus(pages[which].find_child("List", true, false)).grab_focus.call_deferred()
@@ -249,6 +250,7 @@ func _button(text: String, into: Control, f: Callable) -> Button:
 func _main_page() -> Control:
 	var p := _panel("PAUSED")
 	var col: VBoxContainer = p.find_child("List", true, false)
+	col.add_child(_me_box())                                         # who's paused: their character, wiggling
 	col.add_child(p.get_meta("title"))
 	_button("Resume", col, close)
 	var pb := _button("Change character", col, func(): _show("chars"))
@@ -661,7 +663,84 @@ func _pick() -> void:
 		_ui_sound("pop", -8.0, 0.6)
 
 
+## At the top of the menu: a little live model of the character this player's playing, bobbing and swaying.
+var me_vp: SubViewport
+var me_holder: Node3D
+var me_name: Label
+var me_shown := ""
+var me_t := 0.0
+func _me_box() -> Control:
+	var box := VBoxContainer.new(); box.name = "Me"
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	var holder := SubViewportContainer.new()
+	holder.stretch = true
+	holder.custom_minimum_size = Vector2(150, 150)
+	holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	me_vp = SubViewport.new(); me_vp.own_world_3d = true; me_vp.transparent_bg = true
+	holder.add_child(me_vp)
+	var cam := Camera3D.new(); cam.fov = 32.0; cam.position = Vector3(0, 0.62, 2.6)
+	me_vp.add_child(cam)
+	cam.rotation.x = -0.05
+	var sun := DirectionalLight3D.new(); sun.rotation = Vector3(-0.6, 0.5, 0); sun.light_energy = 1.4
+	me_vp.add_child(sun)
+	var env := WorldEnvironment.new(); env.environment = Environment.new()
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color(0.8, 0.84, 0.95); env.environment.ambient_light_energy = 0.8
+	me_vp.add_child(env)
+	me_holder = Node3D.new()
+	me_vp.add_child(me_holder)
+	box.add_child(holder)
+	me_name = Label.new(); me_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	me_name.add_theme_font_size_override("font_size", 22)
+	me_name.add_theme_color_override("font_color", UiTheme.GOLD)
+	box.add_child(me_name)
+	return box
+
+
+func _show_me() -> void:
+	var pl = main.player(by_slot)
+	var who: String = pl.pet.char_name if pl and pl.pet else "Stiffles"
+	me_name.text = "P%d  %s" % [by_slot, who]
+	if who == me_shown:
+		return
+	me_shown = who
+	for c in me_holder.get_children():
+		c.queue_free()
+	var d: Dictionary = {}
+	for e in Characters.ALL:
+		if e.name == who:
+			d = e
+	if d.is_empty():
+		return
+	var path := "res://assets/models/folk/%s.glb" % d.model if d.get("folk", false) else "res://assets/models/%s.glb" % d.model
+	if not ResourceLoader.exists(path):
+		return
+	var m := (load(path) as PackedScene).instantiate() as Node3D
+	Anime.toonify(m)
+	me_holder.add_child(m)
+	var acc: Array = [null]
+	_bounds(m, Transform3D.IDENTITY, acc, true)
+	if acc[0] != null:                                                 # standing in the middle, filling the frame
+		var a: AABB = acc[0]
+		var k := 1.0 / maxf(a.size.y, maxf(a.size.x, a.size.z) * 0.8)
+		m.scale = Vector3.ONE * k
+		m.position = -Vector3(a.position.x + a.size.x * 0.5, a.position.y, a.position.z + a.size.z * 0.5) * k
+	var ap := _anim_in(m)
+	if ap:
+		for anim_name in ["dance", "happy", "idle"]:
+			if ap.has_animation(anim_name):
+				ap.get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
+				ap.play(anim_name)
+				break
+
+
 func _process(dt: float) -> void:
+	if visible and page == "main" and me_holder:                       # the little model: bob, sway, a squash
+		me_t += dt
+		me_holder.rotation.y = sin(me_t * 1.3) * 0.7
+		me_holder.position.y = absf(sin(me_t * 3.2)) * 0.08
+		var sq := 1.0 + sin(me_t * 6.4) * 0.03
+		me_holder.scale = Vector3(1.0 / sqrt(sq), sq, 1.0 / sqrt(sq))
 	if visible and page == "net":
 		net_refresh_t -= dt
 		if net_refresh_t <= 0.0:
