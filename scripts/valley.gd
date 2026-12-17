@@ -35,6 +35,9 @@ var tiers: CityTiers
 var nest := Vector3.ZERO             # where the Queen Bee sits, on the turtle
 var queen_prompt: Label3D
 const QUEEN_COURT := preload("res://scripts/bee_queen_court.gd")
+const CHAMBER_LIGHTS := preload("res://scripts/bee_chamber_lights.gd")
+const CHAMBER_FLOOR := preload("res://scripts/bee_chamber_floor.gd")
+const CHAMBER_TERRACES := preload("res://scripts/bee_chamber_terraces.gd")
 var cave_entry := Vector3.ZERO
 var mouth_area: Area3D
 var cave_chamber: Node3D
@@ -390,7 +393,7 @@ func _cavern() -> void:
 	add_child(cave_chamber)
 	var floor_ := StaticBody3D.new(); floor_.name = "CaveFloor"; floor_.position = c
 	var fm := MeshInstance3D.new(); var cyl := CylinderMesh.new(); cyl.top_radius = CAVE_R; cyl.bottom_radius = CAVE_R; cyl.height = 1.0
-	var earth := Mats.snowy(Mats.painted("rock") if Mats.painted("rock") else Mats.stone_texture(), 0.25, 0.0, Color(0.62, 0.5, 0.38), false, 0.95, 0.8)
+	var earth := CHAMBER_FLOOR.material()
 	fm.mesh = cyl; fm.material_override = earth; fm.position.y = -0.5; floor_.add_child(fm)   # (warm cave rock: no snow down here)
 	var fcs := CollisionShape3D.new(); var fcy := CylinderShape3D.new(); fcy.radius = CAVE_R; fcy.height = 1.0
 	fcs.shape = fcy; fcs.position.y = -0.5; floor_.add_child(fcs)
@@ -409,20 +412,47 @@ func _cavern() -> void:
 	lake.position = c + Vector3(0, 0.055, 0)
 	lake.material_override = _chamber_honey_lake()
 	cave_chamber.add_child(lake)
-	for k in QUEEN_COURT.SPILLS:                                        # honey running down the walls
-		var a := TAU * (k + 0.3) / 5.0
-		var run: float = 27.8 - float(k % 2) * 0.65
-		var origin_y := chamber_roof_height(run) - 0.39
-		var at := c + Vector3(cos(a) * run, origin_y, sin(a) * run)
-		var seam := MeshInstance3D.new()
-		var ledge := BoxMesh.new()
-		ledge.size = Vector3(2.9 + float(k % 2), 0.82, 1.82)
-		ledge.material = BeeCaveFacade.stone_material()
-		seam.mesh = ledge
-		seam.position = at + Vector3(cos(a) * 0.58, -0.14, sin(a) * 0.58)
-		seam.rotation = Vector3(0.17 * sin(a), -a + PI * 0.5, -0.17)
-		cave_chamber.add_child(seam)
-		var f := _honey_fall(at, origin_y, 2.25 + float(k % 2) * 0.45, a)
+	# Reflective side basins carry the scene's honey out to the rock shelves.
+	for key in QUEEN_COURT.SIDE_POOLS.size():
+		var side: Vector3 = QUEEN_COURT.SIDE_POOLS[key]
+		var pond := honey_pool(side.z,0.235,QUEEN_COURT.SIDE_SEED+key)
+		pond.name="CaveSideHoney_%d"%key
+		pond.position = c + Vector3(side.x,0.035,side.y)
+		pond.material_override = _chamber_honey_lake()
+		cave_chamber.add_child(pond)
+	for k in QUEEN_COURT.SPILLS:
+		var a := CHAMBER_LIGHTS.honey_angle(k)
+		var orient := Vector2(cos(a),sin(a))
+		var art_lip := {0:0,2:1,4:3}
+		var target: Vector3 = CHAMBER_TERRACES.lip(art_lip[k]) if art_lip.has(k) else CHAMBER_LIGHTS.honey_landing(k)
+		var outlet_y := target.y
+		var ledge_top := c+target
+		var feeder_lands := ledge_top + Vector3(orient.x*1.08,0.20,orient.y*1.08)
+		CHAMBER_LIGHTS.install_honey_origin(cave_chamber,c,feeder_lands,k)
+		# A weathered ledge interrupts the falling ribbon like the concept.
+		# Its wax lip is in front of the rock, so the lower ribbon has a source.
+		var ledge_mesh := SphereMesh.new()
+		ledge_mesh.radius=0.50; ledge_mesh.height=0.81
+		ledge_mesh.radial_segments=10; ledge_mesh.rings=4
+		for j in (0 if art_lip.has(k) else 3):
+			var rock := MeshInstance3D.new()
+			rock.mesh=ledge_mesh; rock.material_override=BeeCaveFacade.stone_material()
+			var side := Vector3(-orient.y,0,orient.x)
+			rock.position=ledge_top-Vector3.UP*(0.52+j*1.03)+side*(sin(k*3.16+j*1.63)*0.60) + Vector3(orient.x,0,orient.y)*(0.66+j*0.58)
+			rock.rotation=Vector3(sin(k+j)*0.12,-a+PI*0.5,j*0.065)
+			rock.scale=Vector3(3.62-j*0.45,1.30+j*0.37,2.46+j*0.22)
+			cave_chamber.add_child(rock)
+		var lip := honey_pool(1.54,0.16,53+k)
+		lip.position=ledge_top+Vector3.UP*0.075+Vector3(orient.x*0.28,0,orient.y*0.28)
+		lip.scale=Vector3(0.75,1.0,0.75)
+		cave_chamber.add_child(lip)
+		for step in 3:
+			var streak := honey_pool(0.49+float(step)*0.08,0.12,104+k*3+step)
+			streak.position=ledge_top+Vector3(orient.x,0.18,orient.y)*(1.07-float(step)*0.41)
+			cave_chamber.add_child(streak)
+		var drip_top := ledge_top-Vector3(orient.x,0.12,orient.y)*0.84
+		var f := _honey_fall(drip_top,outlet_y-0.09,0.91+float(k%3)*0.18,a)
+		f.name="HoneyOverflowFromLedge_%d"%k
 		cave_chamber.add_child(f)
 		var puddle_at := QUEEN_COURT.spill_at(k)
 		var foot := c + Vector3(puddle_at.x, 0.05, puddle_at.y)
@@ -433,10 +463,6 @@ func _cavern() -> void:
 		var glow := OmniLight3D.new(); glow.light_color = Color(1.0, 0.35, 0.12); glow.light_energy = 2.2   # its warm red glow
 		glow.omni_range = 7.0; glow.shadow_enabled = false; glow.position = foot + Vector3(0, 2.0, 0) - Vector3(cos(a), 0, sin(a)) * 1.5
 		cave_chamber.add_child(glow)
-	for k in 6:
-		var a := TAU * k / 6.0
-		var lt := OmniLight3D.new(); lt.light_color = Color(1.0, 0.75, 0.35); lt.light_energy = 2.2; lt.omni_range = 22.0
-		lt.position = c + Vector3(cos(a) * 14.0, 9.0, sin(a) * 14.0); cave_chamber.add_child(lt)
 	# the turtle, on its back in the middle of the lake, and the nest on its belly
 	var path := "res://assets/models/props/turtle.glb"
 	if ResourceLoader.exists(path):
@@ -446,6 +472,7 @@ func _cavern() -> void:
 		turtle.rotation.y = PI * 0.25
 		Anime.toonify(turtle, 0.0)
 		cave_chamber.add_child(turtle)
+		QUEEN_COURT.decorate_turtle(turtle)
 		_turtle_wake(c)
 	# The route and standing platform work even if a model has not imported.
 	var tb := StaticBody3D.new(); tb.name = "TurtleStandingSurface"; tb.position = c
@@ -455,19 +482,27 @@ func _cavern() -> void:
 	QUEEN_COURT.build_ramp(cave_chamber,c)
 	nest = c + Vector3(0, QUEEN_COURT.COURT_HEIGHT+0.53, 0)                                        # (on top of the belly: walk right up to her)
 	queen_prompt = QUEEN_COURT.dress(cave_chamber,c,nest)
-	var arch := Kit.place(cave_chamber, "dock_gate", CAVE + Vector3(0, 0, 12.1), PI, 5.5)
-	if arch == null:
-		Kit.place(cave_chamber, "cliff_gate", CAVE + Vector3(0, 0, 12.1), PI, 5.5)
+	# The concept uses a rough timber crossing, not a courtyard arch. Keep
+	# exit wayfinding along the shore, low enough not to cut across the reveal.
+	var marker := Node3D.new()
+	marker.name="CaveReturnTrailMarker"
+	marker.position=c+Vector3(2.35,0.0,15.84)
+	marker.rotation.y=-0.20
+	cave_chamber.add_child(marker)
+	Architecture._box(marker,Vector3(0.16,1.82,0.16),Vector3(0.0,0.91,0.0),Mats.dark_wood())
+	Architecture._box(marker,Vector3(1.03,0.29,0.10),Vector3(0.15,1.60,0.03),Mats.wood())
 	var way := Label3D.new()
 	way.text = "WAY OUT"
-	way.font_size = 86
-	way.pixel_size = 0.008
-	way.outline_size = 16
-	way.modulate = Color(1.0, 0.95, 0.75)
-	way.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-	way.position = CAVE + Vector3(0, 4.5, 11.8)
-	cave_chamber.add_child(way)
+	way.font_size = 48
+	way.pixel_size = 0.0036
+	way.outline_size = 7
+	way.modulate = Color(1.0,0.87,0.58)
+	way.position = Vector3(0.16,1.60,0.087)
+	marker.add_child(way)
 	_cave_mood(c)
+	CHAMBER_LIGHTS.install(cave_chamber,c)
+	CHAMBER_FLOOR.dress(cave_chamber,c)
+	CHAMBER_TERRACES.dress(cave_chamber,c)
 	_mark_bee_cave_lighting(cave_chamber)
 
 
@@ -515,11 +550,11 @@ void fragment() {
 	float flow = 0.5 + 0.5 * sin(plan.y * 1.76 + plan.x * 0.47 + warp - TIME * 0.50);
 	float fleck = sin(plan.x * 1.80 - plan.y * 1.22 + TIME * 0.48) * sin(plan.y * 2.86) * 0.05;
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
-	vec3 amber = mix(vec3(0.77, 0.383, 0.049), vec3(0.41, 0.174, 0.013), clamp(deep, 0.0, 1.0) * 0.82);
+	vec3 amber = mix(vec3(0.78, 0.455, 0.052), vec3(0.45, 0.196, 0.011), clamp(deep, 0.0, 1.0) * 0.82);
 	ALBEDO = mix(amber * (0.88 + flow * 0.19 + fleck), vec3(0.35, 0.19, 0.032), edgefade * 0.53);
-	EMISSION = vec3(0.73, 0.36, 0.06) * (0.026 + fres * 0.065 + smoothstep(0.78, 0.98, flow) * 0.027);
-	ROUGHNESS = mix(0.26, 0.46, edgefade) + flow * 0.054;
-	SPECULAR = 0.55;
+	EMISSION = vec3(0.92, 0.49, 0.052) * (0.083 + fres * 0.066 + smoothstep(0.78, 0.98, flow) * 0.035);
+	ROUGHNESS = mix(0.20, 0.44, edgefade) + flow * 0.054;
+	SPECULAR = 0.43;
 	CLEARCOAT = 0.44;
 	CLEARCOAT_ROUGHNESS = 0.22;
 }
@@ -563,8 +598,8 @@ func _cave_mood(c: Vector3) -> void:
 	# The daylight is at the real upper fissure; the cavern glows from honey and mushrooms.
 	var fill := OmniLight3D.new()
 	fill.light_color = Color(1.0, 0.69, 0.36)
-	fill.light_energy = 0.85
-	fill.omni_range = 34.0
+	fill.light_energy = 0.29
+	fill.omni_range = 24.0
 	fill.omni_attenuation = 0.83
 	fill.position = c + Vector3(0, 11.5, 0)
 	cave_chamber.add_child(fill)
@@ -591,7 +626,7 @@ static func cave_layers(node: Node) -> void:
 
 static func _mark_bee_cave_lighting(node: Node) -> void:
 	if node is Light3D:
-		(node as Light3D).light_cull_mask = CAVE_LAYER
+		(node as Light3D).light_cull_mask = CAVE_LAYER | (1 if node.has_meta("lit_characters") else 0)
 	elif node is MeshInstance3D or node is GPUParticles3D or node is CPUParticles3D:
 		(node as VisualInstance3D).layers = CAVE_LAYER
 	for child in node.get_children():
@@ -604,17 +639,16 @@ func _cavern_shell(center: Vector3) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_smooth_group(-1)
-	const RINGS := 13
-	const SIDES := 48
+	const RINGS := 25
+	const SIDES := 68
 	for ring in RINGS:
 		for side in SIDES:
 			var p := _roof_vertex(center, ring, side, RINGS, SIDES)
 			var q := _roof_vertex(center, ring, side + 1, RINGS, SIDES)
 			var r := _roof_vertex(center, ring + 1, side, RINGS, SIDES)
 			var t := _roof_vertex(center, ring + 1, side + 1, RINGS, SIDES)
-			for v: Vector3 in [p, q, r, q, t, r]:
-				st.set_uv(Vector2(v.x + v.y * 0.36, v.z + v.y * 0.4) * 0.27)
-				st.add_vertex(v)
+			CHAMBER_LIGHTS.cut_roof_triangle(st,[p,q,r],center)
+			CHAMBER_LIGHTS.cut_roof_triangle(st,[q,t,r],center)
 	for side in SIDES:
 		var a := (float(side) + 0.5) * TAU / SIDES
 		var inside_notch := absf(a - PI * 0.5) < 0.17
