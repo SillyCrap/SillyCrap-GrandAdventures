@@ -3,6 +3,7 @@ extends RefCounted
 ## walking ribbon and turtle completely separate.
 
 const GEO := preload("res://scripts/bee_chamber_terraces.gd")
+const FRACTURE := preload("res://scripts/bee_chamber_rock.gd")
 const FIRST := Vector3(1.0, 7.92, -15.66)
 const BACK := Vector3(-8.95, 8.34, -20.67)
 const FIRST_STEP := Vector3(1.85, 7.92, -14.61)
@@ -81,8 +82,9 @@ static func _shelf(geo: SurfaceTool, floor: PackedVector3Array, at: Vector3, rad
 		for i in SHAPE.size():
 			var j := (i+1) % SHAPE.size()
 			var stone := BASALT.darkened(0.36 - float(layer) * 0.067)
-			GEO._quad(geo, rings[layer][j], rings[layer][i], rings[layer+1][j], rings[layer+1][i],
-				stone.lerp(Color(0.53,0.44,0.32), 0.18 + 0.15 * sin(float(i) * 5.3 + key)))
+			var tint := stone.lerp(Color(0.53,0.44,0.32), 0.18 + 0.15 * sin(float(i) * 5.3 + key))
+			FRACTURE.panel(geo, rings[layer][j], rings[layer][i], rings[layer+1][j], rings[layer+1][i],
+				at, tint, key * 107 + layer * 17 + i, 0.63 if layer < 3 else 0.17)
 	for i in SHAPE.size():
 		var j := (i + 1) % SHAPE.size()
 		var a: Vector3 = rings[4][i]
@@ -96,19 +98,29 @@ static func _shelf(geo: SurfaceTool, floor: PackedVector3Array, at: Vector3, rad
 
 
 static func _outcrop(geo: SurfaceTool, at: Vector3, size: Vector3, key: int) -> void:
-	var ring_a := PackedVector3Array()
-	var ring_b := PackedVector3Array()
-	for i in 6:
-		var a := float(i) * TAU / 6.0
-		var v := Vector3(cos(a) * size.x, 0.0, sin(a) * size.z)
-		ring_a.append(at + v + Vector3.UP * (0.14*sin(i*3.3+key)))
-		ring_b.append(at + v * (0.63 + sin(i*1.83+key)*0.17)
-			+ Vector3(sin(key+0.2)*0.36, size.y*(0.77+sin(i*2.25+key)*0.15), cos(key+0.2)*0.39))
+	var beds: Array[PackedVector3Array] = []
+	for layer in 4:
+		var ring := PackedVector3Array()
+		for i in 6:
+			var angle := float(i) * TAU / 6.0
+			var rake := 0.17 * sin(key * 0.81 + i * 2.11)
+			var width: float = [1.0, 0.93, 0.78, 0.63][layer]
+			var h: float = [0.0, 0.26, 0.56, 0.77][layer]
+			var point := Vector3(cos(angle)*size.x,sin(i*3.3+key)*0.14,sin(angle)*size.z)
+			point.x = point.x * (width+rake) + sin(key+0.2)*h*0.43
+			point.y += size.y * h * (0.94 + sin(i*2.25+key)*0.16)
+			point.z = point.z * (width+rake) + cos(key+0.2)*h*0.41
+			ring.append(at+point)
+		beds.append(ring)
+	for layer in 3:
+		for i in 6:
+			var j := (i+1)%6
+			var shade := BASALT.darkened(0.11 + 0.22 * absf(sin(i * 2.82 + key + layer * 0.38)))
+			FRACTURE.panel(geo,beds[layer][i],beds[layer][j],beds[layer+1][i],beds[layer+1][j],
+				at,shade,key*31+layer*9+i,0.28)
 	for i in 6:
 		var j := (i+1)%6
-		var shade := BASALT.darkened(0.14 + 0.25 * absf(sin(i * 2.82 + key)))
-		GEO._quad(geo,ring_a[i],ring_a[j],ring_b[i],ring_b[j],shade)
-		GEO._tri(geo,at+Vector3.UP*(size.y*0.94),ring_b[i],ring_b[j],shade.lightened(0.11))
+		GEO._tri(geo,at+Vector3.UP*(size.y*0.94),beds[3][i],beds[3][j],BASALT.darkened(0.07*i/6.0))
 
 
 static func _floor_tri(floor: PackedVector3Array, a: Vector3, b: Vector3, c: Vector3) -> void:
