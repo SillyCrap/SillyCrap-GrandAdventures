@@ -164,8 +164,8 @@ func _roof(at: Vector3, eave: Vector2, rise: float) -> void:
 				var q0 := at + _roof_pos(a, b, u0, v1, rise, 0.0)
 				var q1 := at + _roof_pos(a, b, um, v1, rise, 0.0036)
 				var q2 := at + _roof_pos(a, b, u1, v1, rise, 0.0)
-				_quad("roof", p0, p1, q1, q0, hue.darkened(0.10))
-				_quad("roof", p1, p2, q2, q1, hue)
+				_quad("roof", p0, q0, q1, p1, hue.darkened(0.10))
+				_quad("roof", p1, q1, q2, p2, hue)
 		for part in 10:
 			var a0 := at + _roof_pos(a, b, float(part) / 10, 0.0, rise, -0.003)
 			var a1 := at + _roof_pos(a, b, float(part + 1) / 10, 0.0, rise, -0.003)
