@@ -539,6 +539,9 @@ func _bank_ramps(level) -> void:
 
 # One mesh per former white slab, with uneven fitted slate bands and dry
 # feathered termini. Kept on the same old ramp origin; no collision edits.
+static var _wet_slate: StandardMaterial3D
+
+
 func _slate_landing(parent: Node3D, length: float, width: float, seed_: float) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -566,12 +569,19 @@ func _slate_landing(parent: Node3D, length: float, width: float, seed_: float) -
 	var stone := MeshInstance3D.new()
 	stone.name = "WetSlateTail"
 	stone.mesh = st.commit()
-	stone.material_override = Mats.snowy(Mats.stone_texture(), 0.85, 0.0, Color(0.34, 0.38, 0.30), false, 0.87, 0.57)
+	if _wet_slate == null:
+		_wet_slate = StandardMaterial3D.new()
+		_wet_slate.albedo_color = Color(0.42, 0.43, 0.34)
+		_wet_slate.albedo_texture = Mats.stone_texture()
+		_wet_slate.roughness = 0.84
+		_wet_slate.uv1_scale = Vector3(1.8, 1.8, 1.8)
+	stone.material_override = _wet_slate
 	parent.add_child(stone)
 
 
 static func _slate_quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
 	for p: Vector3 in [a, b, c, a, c, d]:
+		st.set_uv(Vector2(p.x, p.z + p.y * 0.43))
 		st.add_vertex(p)
 
 
