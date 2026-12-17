@@ -20,8 +20,8 @@ const CAMP_R := 5.0
 const FLOOR := [-196.0, -140.0, -92.0, -36.0, Y]   # (x0, z0, x1, z1, y): the city, and west of it the honey bog
 const BANK := 26.0                   # how far the valley floor's edges ease up into the hills (wide: it's open)
 const CITY := Rect2(-146.0, -92.0, 52.0, 54.0)       # (x, z, w, d) the walled city
-const BOG := Rect2(-194.0, -132.0, 44.0, 92.0)      # (x, z, w, d) the honey bog, round the foot of the cave's cliff
-const MOUTH := Vector3(-120.0, Y, -134.5)          # the bee cave's mouth
+const BOG := Rect2(-213.0, -136.0, 64.0, 96.0)      # (x, z, w, d) the honey bog, round the foot of the cave's cliff
+const MOUTH := Vector3(-181.0, Y + 1.98, -135.4)  # western headwall, beyond the honey pools
 const CAVE := Vector3(-120.0, -220.0, -60.0)         # the cavern (its own space, deep under everything)
 const CAVE_R := 30.0
 
@@ -61,7 +61,12 @@ static func shape(x: float, z: float, h: float) -> float:
 	var cd := p.distance_to(Vector2(CAMP.x, CAMP.z))                 # the campsite's clearing
 	if cd < CAMP_R * 1.8:
 		h = lerpf(h, CAMP.y, 1.0 - smoothstep(CAMP_R, CAMP_R * 1.8, cd))
-	return HoneyBog.shape(x, z, GoatShrine.shape(x, z, MedusaHollow.shape(x, z, CityTiers.shape(x, z, h))))
+	h = HoneyBog.shape(x, z, GoatShrine.shape(x, z, MedusaHollow.shape(x, z, CityTiers.shape(x, z, h))))
+	# Keep the portal bore dry and below its own floor. Rock wraps the north face,
+	# but the game still uses the same cave interior and the same dark passage.
+	var across := absf(x - MOUTH.x)
+	var bore := (1.0 - smoothstep(2.39, 3.30, across)) * smoothstep(MOUTH.z - 12.7, MOUTH.z - 11.1, z) * (1.0 - smoothstep(MOUTH.z - 0.65, MOUTH.z + 0.12, z))
+	return lerpf(h, minf(h, MOUTH.y - 0.30), bore)
 
 
 ## Inside the trail or the valley (no trees in the way).
@@ -238,8 +243,8 @@ func _forest(terrain) -> void:
 	for k in 120:
 		var x := rng.randf_range(BOG.end.x + 4.0, FLOOR[2] - 2.0)            # (the bog's to the west: open)
 		var z := rng.randf_range(FLOOR[1] + 3.0, CITY.position.y - 3.0)
-		if absf(x - MOUTH.x) < 3.5:                                       # (a path through, to the cave)
-			continue
+		if absf(x - -119.0) < 3.5 or HoneyBog.trail_near(Vector2(x, z), 4.0):
+			continue                                                      # both cave approaches stay open
 		var s := rng.randf_range(4.5, 9.0)
 		xfs.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s * 0.9, s, s * 0.9)), Vector3(x, Y - 0.2, z)))
 	var kit := Terrain.pine_kit()
@@ -257,16 +262,18 @@ func _forest(terrain) -> void:
 		var m := StandardMaterial3D.new(); m.vertex_color_use_as_albedo = true; m.roughness = 0.95; m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
 		mi.material_override = m
 	add_child(mi)
-	for k in 9:                                                          # stepping stones up the path
+	for k in 9:                                                          # stepping stones along the forest walk
 		var z := CITY.position.y - 4.0 - k * 4.4
-		Kit.place(self, "rocks_d" if k % 3 else "boulders", Vector3(MOUTH.x + (3.6 if k % 2 else -3.6), Y, z), k * 0.7, 2.2, "box")
+		Kit.place(self, "rocks_d" if k % 3 else "boulders", Vector3(-119.0 + (3.6 if k % 2 else -3.6), Y, z), k * 0.7, 2.2, "box")
 
 
 # ------------------------------------------------------------------ the bee cave
 
 func _mouth() -> void:
-	for p in [[Vector3(-5.2, 0, 0.5), "rocks_b", 7.0], [Vector3(5.2, 0, 0.5), "rocks_c", 7.0], [Vector3(0, 5.6, 1.2), "rocks_a", 10.0]]:
-		Kit.place(self, p[1], MOUTH + p[0], 0.0, p[2], "box")
+	for p in [[Vector3(-6.5, -0.8, 0.8), "rocks_b", 10.0], [Vector3(6.8, -0.65, -1.1), "rocks_c", 10.9],
+			[Vector3(-6.2, 3.4, -4.5), "rocks_c", 12.2], [Vector3(5.4, 4.7, -5.1), "rocks_b", 11.4],
+			[Vector3(0, 6.05, -2.4), "rocks_a", 12.0]]:
+		Kit.place(self, p[1], MOUTH + p[0], 0.0, p[2])
 	mouth_end = Passage.tunnel(self, MOUTH + Vector3(0, 0, -0.4), Vector3(0, 0, -1), 11.0, 4.6, 5.0)   # in under the rock, darker and darker
 	HoneyBog.dress_cave_flanks(self, MOUTH)
 	var glow := OmniLight3D.new(); glow.light_color = Color(1.0, 0.7, 0.25); glow.light_energy = 2.4; glow.omni_range = 9.0

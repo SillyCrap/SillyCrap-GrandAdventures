@@ -109,6 +109,8 @@ func _ready() -> void:
 	add_child(level)
 	if level.shrine and level.shrine.courtyard != Vector3.ZERO:
 		exploration_map.set_anchor("medusa_shrine", level.shrine.courtyard)
+	if level.valley:
+		exploration_map.set_anchor("bee_cave", Valley.MOUTH + Vector3(0, 0, 0.6))
 	stiffles = _pet(Characters.of(1), Vector3(1.6, 0.6, 4.0))
 	larry = _pet(Characters.of(2), Vector3(-1.6, 0.6, 4.0))
 	stiffles.friend = larry

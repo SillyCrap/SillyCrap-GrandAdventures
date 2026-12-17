@@ -789,7 +789,6 @@ func test_they_react_to_what_happens() -> void:
 			break
 		await frames(10)
 	check(reacted, "Larry complains about being squished")
-
 func test_two_of_them_have_a_back_and_forth() -> void:
 	put(s, Vector3(0, 0.1, 0)); put(l, Vector3(2, 0.1, 0)); await frames(10)
 	seed(3)
@@ -2783,6 +2782,9 @@ func test_the_honey_bog_its_boardwalks_and_frogs() -> void:
 	var p0: Vector3 = HB.POOLS[0]
 	check(t.ground_y(p0.x, p0.y) < v.Y - 0.6, "its pools sink into the valley floor (%.1f)" % t.ground_y(p0.x, p0.y))
 	check(v.Y < -28.0, "the valley's way down below the town (%.1f)" % v.Y)
+	var crescent: Vector3 = HB.POOLS[-1]
+	check(crescent.x < -196.0 and crescent.z > 10.0 and HB.sticky(Vector3(crescent.x, v.Y - 0.4, crescent.y)),
+		"the new western crescent is a real sticky honey basin")
 	var frogs: Array = main.folk.all.filter(func(n): return n.role == "frog")
 	check(frogs.size() >= 5, "frogs live in the bog (%d)" % frogs.size())
 	park(l)
@@ -2840,3 +2842,17 @@ func test_down_the_west_pass_to_jade_valley_and_the_bee_cave() -> void:
 	check(darkest > 0.85, "the tunnel in goes dark before you're through (%.2f): no jump cut" % darkest)
 	check(v.visits > 0 and s.global_position.y < -150.0, "walk into the cave mouth and you're in the cavern")
 	check(s.global_position.y > v.CAVE.y - 2.0, "standing on its floor (y %.1f)" % s.global_position.y)
+	check(v.MOUTH.x < -165.0, "the exterior cave opens above the Bog instead of east of it")
+	var chart = load("res://scripts/exploration_map.gd").new()
+	chart.observe(1, Vector3(-120.0, v.Y, -133.0), true)
+	check(not chart.to_save().has("bee_cave"), "the old cave pin does not reveal at the former doorway")
+	chart.observe(1, v.MOUTH + Vector3(0, 0, 1.2), true)
+	check(chart.to_save().has("bee_cave"), "the actual new mouth reveals Bee Cave")
+	s.forced = {"move": Vector3.BACK}
+	for i in 390:
+		await physics_frame
+		if s.global_position.y > -80.0 and not s.has_meta("passing"):
+			break
+	s.forced = {}
+	check(s.global_position.y > -80.0 and absf(s.global_position.x - v.MOUTH.x) < 2.0,
+		"returning through the original interior exit now arrives at the new marsh entrance")
