@@ -69,6 +69,7 @@ static func clear(x: float, z: float) -> bool:
 func build(ground) -> AlfFarm:
 	name = "AlfsPlateauFarm"
 	_farm_ground(ground)
+	_furrow_beds(ground)
 	for i in range(FIRST_DECK, LAST_DECK + 1):
 		_deck(ROUTE[i], ROUTE[i + 1], ground, i)
 	for i in range(FIRST_DECK, LAST_DECK + 2):
@@ -187,10 +188,10 @@ varying vec2 ground_xy;
 void vertex() { ground_xy = VERTEX.xz; }
 void fragment() {
 	float veins = sin(ground_xy.x * 0.82 + sin(ground_xy.y * 0.62)) * 0.15 + sin(ground_xy.y * 1.71 + ground_xy.x * 0.36) * 0.12;
-	float furrow = smoothstep(0.25, 0.82, COLOR.g) * COLOR.b;
+	float furrow = COLOR.b;
 	vec3 grass = vec3(0.28, 0.38, 0.115) * (1.0 + veins);
 	vec3 exposed = vec3(0.31, 0.22, 0.094) * (1.0 + veins);
-	ALBEDO = mix(grass, exposed, COLOR.b * (0.42 + furrow * 0.47));
+	ALBEDO = mix(grass, exposed, COLOR.b * (0.35 + furrow * 0.21));
 	ROUGHNESS = 0.92;
 	ALPHA = COLOR.r * 0.95;
 }
@@ -199,6 +200,50 @@ void fragment() {
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = st.commit()
 	mesh.material_override = soil
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mesh)
+
+
+func _furrow_beds(ground) -> void:
+	# Exactly the crop centerlines, all following the two farm terraces.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var base := FIELD.position.x + 1.0
+	var row := 0
+	const SLICES := 35
+	const SIDES := 5
+	while base < FIELD.end.x - 0.8:
+		for j in SLICES + 1:
+			var z := lerpf(FIELD.position.y + 0.37, FIELD.end.y - 0.28, float(j) / SLICES)
+			var cx := WeedField.row_x(base, z, FIELD)
+			for k in SIDES:
+				var e := (float(k) - 2.0) / 2.0
+				var x := cx + e * 0.59
+				var hump := maxf(0.0, 1.0 - absf(e)) * 0.17
+				var dark := Color(0.24, 0.118, 0.035)
+				var olive := Color(0.27, 0.22, 0.073)
+				st.set_color(dark.lerp(olive, absf(e) * 0.62))
+				st.add_vertex(Vector3(x, ground.ground_y(x, z) + 0.075 + hump, z))
+		for j in SLICES:
+			for k in SIDES - 1:
+				var a := row * SIDES * (SLICES + 1) + j * SIDES + k
+				st.add_index(a)
+				st.add_index(a + 1)
+				st.add_index(a + SIDES)
+				st.add_index(a + 1)
+				st.add_index(a + 1 + SIDES)
+				st.add_index(a + SIDES)
+		row += 1
+		base += 1.60
+	st.generate_normals()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.88, 0.81, 0.69)
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 0.95
+	var mesh := MeshInstance3D.new()
+	mesh.name = "CurvedHoneyweedBeds"
+	mesh.mesh = st.commit()
+	mesh.material_override = mat
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mesh)
 
