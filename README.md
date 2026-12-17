@@ -30,6 +30,9 @@ Stiffles and Larry stay on as sidekicks when nobody's playing them (every puzzle
 SillyPad phones and Steam Decks show up as Xbox controllers, so each phone is a player.
 
 ## Building
+
+**Android quick build:** Open [Build Android Preview](https://github.com/SillyCrap/SillyCrap-GrandAdventures/actions/workflows/build-android-preview.yml) in a browser, choose **Run workflow**, and confirm. Leave the branch on `main` for the latest merged game. When the run succeeds, its **Summary** links to the signed APK in an unpublished, private draft. The preview installs separately from the regular game and does not use its saves.
+
 Open the folder in Godot 4.8, or headless:
 ```
 godot --headless --path . --import
