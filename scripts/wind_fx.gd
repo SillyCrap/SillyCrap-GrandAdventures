@@ -190,7 +190,8 @@ func _process(dt: float) -> void:
 	var flat := Vector3(w.x, 0, w.z)
 	var speed := flat.length()
 	var shelter: float = 1.0 if Weather.underground(feet) else wind.shelter_at(feet)
-	var air := (1.0 - smoothstep(0.02, 0.72, shelter)) * (1.0 - HoneyBog.vapor_zone(feet))
+	var warmth := maxf(HoneyBog.vapor_zone(feet),Paths.thermal(feet)*0.91)
+	var air := (1.0 - smoothstep(0.02, 0.72, shelter)) * (1.0 - warmth)
 	var gust: float = wind.gust * air
 	for emitter: CPUParticles3D in [spindrift, billows, air_lines]:
 		emitter.emitting = air > 0.025

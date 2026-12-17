@@ -73,3 +73,24 @@ static func lush(x: float, z: float) -> float:
 	var r: Rect2 = Valley.BOG.grow(-2.0)
 	var dx := maxf(maxf(r.position.x - x, x - r.end.x), 0.0); var dz := maxf(maxf(r.position.y - z, z - r.end.y), 0.0)
 	return 1.0 - smoothstep(0.0, 14.0, Vector2(dx, dz).length())
+
+
+## Heat rises around fracture-fed springs on the west side. These are local
+## terrain/air masks rather than a weather change for the whole level.
+static func thermal(at: Vector3) -> float:
+	if at.x > -83.0 or at.z > -12.0 or at.z < -160.0 or at.y < -35.5 or at.y > -5.0:
+		return 0.0
+	var p := Vector2(at.x, at.z)
+	var upper := 0.41 * _heat_lobe(p, Vector2(-108.0, -40.5), Vector2(27.0, 19.0))
+	var pass_ := 0.70 * _heat_lobe(p, Vector2(-133.0, -39.0), Vector2(26.0, 17.0))
+	var lower := 1.05 * _heat_lobe(p, Vector2(-158.0, -56.0), Vector2(28.0, 35.0))
+	var basin := _heat_lobe(p, Vector2(-181.0, -94.0), Vector2(48.0, 56.0))
+	var flank := 0.47 * _heat_lobe(p, Vector2(-151.0, -115.0), Vector2(24.0, 26.0))
+	var heats := 1.0 - (1.0-upper) * (1.0-pass_) * (1.0-minf(1.0,lower)) * (1.0-basin) * (1.0-flank)
+	var height := smoothstep(-35.5,-33.5,at.y) * (1.0-smoothstep(-22.0,-7.0,at.y))
+	return heats * height
+
+
+static func _heat_lobe(p: Vector2, origin: Vector2, span: Vector2) -> float:
+	var q := ((p-origin)/span).length()
+	return 1.0 - smoothstep(0.12,1.10,q)
