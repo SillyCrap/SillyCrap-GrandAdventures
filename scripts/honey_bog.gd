@@ -18,7 +18,7 @@ const WALKS := [
 	[Vector2(-174, -66.5), Vector2(-180, -70)],
 	[Vector2(-180, -70), Vector2(-186, -73.8)],
 	[Vector2(-186, -73.8), Vector2(-190, -77)],
-	[Vector2(-166, -80), Vector2(-166, -88)],
+	[Vector2(-166, -78.6), Vector2(-166, -88)],
 	[Vector2(-166, -88), Vector2(-167, -97.5)],
 	[Vector2(-188, -91), Vector2(-184, -98)],
 	[Vector2(-184, -98), Vector2(-180, -105)],
@@ -35,7 +35,7 @@ const DECK_Y := {
 	Vector2(-180, -70): 0.7,
 	Vector2(-186, -73.8): 0.82,
 	Vector2(-190, -77): 1.06,
-	Vector2(-166, -80): 0.74,
+	Vector2(-166, -78.6): 0.74,
 	Vector2(-166, -88): 0.98,
 	Vector2(-167, -97.5): 1.12,
 	Vector2(-188, -91): 1.45,
@@ -48,8 +48,8 @@ const DECK_Y := {
 }
 const DRY_TRAILS := [
 	[Vector3(-139, 0, -34), Vector3(-147.7, 0.07, -35), Vector3(-152, 0.17, -41.5), Vector3(-154, 0.34, -47)],
-	[Vector3(-169, 0.78, -63), Vector3(-168, 0.85, -70), Vector3(-169, 0.9, -75), Vector3(-166, 0.74, -80)],
-	[Vector3(-190, 1.06, -77), Vector3(-191, 1.35, -87), Vector3(-188, 1.45, -91)],
+	[Vector3(-169, 0.78, -63), Vector3(-168, 0.85, -70), Vector3(-169, 0.9, -75), Vector3(-166, 0.74, -78.6)],
+	[Vector3(-190, 1.06, -77), Vector3(-194.1, 1.23, -82), Vector3(-194.3, 1.36, -87.8), Vector3(-188, 1.45, -91)],
 	[Vector3(-180, 1.92, -105), Vector3(-176, 1.75, -109), Vector3(-171, 1.45, -108)],
 	[Vector3(-167, 1.12, -97.5), Vector3(-164, 1.32, -102.5), Vector3(-171, 1.45, -108)],
 	[Vector3(-176, 1.92, -127), Vector3(-181, 2.18, -126.7), Vector3(-186, 2.3, -123)],
@@ -104,13 +104,18 @@ static func shape(x: float, z: float, h: float) -> float:
 		side = maxf(side, _shoulder(q, Vector2(-173.0, -78.5), Vector2(12.5, 9.2), 1.33))
 		side = maxf(side, _shoulder(q, Vector2(-186.5, -57.0), Vector2(10.2, 11.0), 1.71))
 		h = maxf(h, vy + mask * side * _dry_edge(q))
-	var near := _nearest_dry(q)
-	if near.x < 5.45:
-		h = lerpf(h, vy + near.y, (1.0 - smoothstep(2.65, 5.45, near.x)) * _dry_edge(q))
 	for p in POOLS:
-		var d := Vector2(x, z).distance_to(Vector2(p.x, p.y))
+		var d := q.distance_to(Vector2(p.x, p.y))
 		if d < p.z:
 			h = minf(h, lerpf(vy - DEEP, vy, smoothstep(p.z * 0.5, p.z, d)))
+	# Smooth connections can grade the dry rim, but not the original sticky part of a bowl.
+	var near := _nearest_dry(q)
+	var rim := _route_rim(q)
+	if near.x < 5.45:
+		h = lerpf(h, vy + near.y, (1.0 - smoothstep(2.65, 5.45, near.x)) * rim)
+	var deck := _nearest_deck(q)
+	if deck.x < 3.25:
+		h = lerpf(h, minf(h, vy + deck.y - 0.05), (1.0 - smoothstep(1.18, 3.25, deck.x)) * rim)
 	return h
 
 
@@ -129,6 +134,29 @@ static func _dry_edge(p: Vector2) -> float:
 		var d := p.distance_to(Vector2(pool.x, pool.y)) / pool.z
 		edge = minf(edge, smoothstep(0.94, 1.30, d))
 	return edge
+
+
+static func _route_rim(p: Vector2) -> float:
+	var mask := 1.0
+	for pool in POOLS:
+		var d := p.distance_to(Vector2(pool.x, pool.y)) / pool.z
+		mask = minf(mask, smoothstep(0.85, 0.96, d))
+	return mask
+
+
+static func _nearest_deck(p: Vector2) -> Vector2:
+	if p.x < -198.0 or p.x > -150.0 or p.y < -133.0 or p.y > -41.0:
+		return Vector2(INF, 0.0)
+	var nearest := Vector2(INF, 0.0)
+	for walk in WALKS:
+		var a: Vector2 = walk[0]
+		var b: Vector2 = walk[1]
+		var v := b - a
+		var t := clampf((p - a).dot(v) / v.length_squared(), 0.0, 1.0)
+		var d := p.distance_to(a + v * t)
+		if d < nearest.x:
+			nearest = Vector2(d, lerpf(float(DECK_Y[a]), float(DECK_Y[b]), t))
+	return nearest
 
 
 static func _nearest_dry(p: Vector2) -> Vector2:
@@ -212,7 +240,7 @@ func build(_level) -> HoneyBog:
 		if not trail_near(c):
 			Kit.place(self, "cherry_tree", Vector3(c.x, shape(c.x, c.y, y), c.y), c.x, 5.0)
 	for s in [Vector2(-160.0, -96.0), Vector2(-176.0, -110.0), Vector2(-170.0, -62.0), Vector2(-186.0, -78.0)]:
-		if not trail_near(s):
+		if not trail_near(s, 2.5) and not _near_deck(s, 1.8):
 			_stone_lantern(Vector3(s.x, shape(s.x, s.y, y), s.y))
 	var sign := Label3D.new(); sign.text = "THE HONEY BOG"; sign.font_size = 48; sign.pixel_size = 0.008
 	sign.modulate = Color(1.0, 0.85, 0.4); sign.outline_size = 10
