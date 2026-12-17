@@ -130,7 +130,7 @@ static func _shoulder(p: Vector2, center: Vector2, radius: Vector2, height: floa
 
 static func _dry_edge(p: Vector2) -> float:
 	var edge := 1.0
-	for pool in POOLS:
+	for pool: Vector3 in POOLS:
 		var d := p.distance_to(Vector2(pool.x, pool.y)) / pool.z
 		edge = minf(edge, smoothstep(0.94, 1.30, d))
 	return edge
@@ -138,7 +138,7 @@ static func _dry_edge(p: Vector2) -> float:
 
 static func _route_rim(p: Vector2) -> float:
 	var mask := 1.0
-	for pool in POOLS:
+	for pool: Vector3 in POOLS:
 		var d := p.distance_to(Vector2(pool.x, pool.y)) / pool.z
 		mask = minf(mask, smoothstep(0.85, 0.96, d))
 	return mask
