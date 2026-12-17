@@ -1556,8 +1556,9 @@ func test_alfs_patch_and_the_honey_blunt() -> void:
 	await walk(s, Vector3(1, 0, 0), 60 * 2)
 	check(w.trampled() >= 4, "walking through flattens a trail (%d)" % w.trampled())
 	put(s, Vector3(10, 0.6, 8))
-	alf.global_position = w.centre + Vector3(-3.0, 0.2, 0)
-	alf.extra.erase("next_tend")
+	var field_alf: Npc = main.folk.farm_alf
+	field_alf.global_position = w.centre + Vector3(-3.0, 0.2, 0)
+	field_alf.extra.erase("next_tend")
 	main.folk.replace_t = 0.0
 	for i in 60 * 12:
 		await physics_frame
