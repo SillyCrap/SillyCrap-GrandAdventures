@@ -49,6 +49,12 @@ var turntable: Node3D
 var stamp: Label
 var labels := {}
 
+var _sheet_tween: Tween
+var _stamp_tween: Tween
+var _fold: Polygon2D
+var _transitioning := false
+var _departing := false
+
 static var _paper_tex: Texture2D
 
 
@@ -99,6 +105,9 @@ func build(i: int) -> WantedPoster:
 	stamp.position = Vector2(70, 196)
 	stamp.rotation = -0.2
 	add_child(stamp)
+	_fold = Polygon2D.new()
+	_fold.color = Color(1.0, 0.88, 0.63, 0.0)
+	add_child(_fold)
 	return self
 
 
@@ -176,24 +185,104 @@ func _find_anim(n: Node) -> AnimationPlayer:
 	return null
 
 
+## A sheet pinned to the board, or a page turned from the left/right.
+func animate_in(direction: int, settled: Vector2) -> void:
+	if _departing:
+		return
+	_cancel_motion()
+	var side := float(signi(direction))
+	var unfolding := direction == 0
+	_transitioning = true
+	t = 0.0
+	pivot_offset = Vector2(size.x * 0.5, 0.0 if unfolding else size.y * 0.44)
+	position = settled + Vector2(side * 48.0, -19.0 if unfolding else 8.0)
+	rotation = -0.07 if unfolding else side * 0.12
+	scale = Vector2(0.98, 0.65) if unfolding else Vector2(0.62, 0.97)
+	modulate.a = 0.0
+	_pose_fold(1.0, side if not unfolding else 1.0)
+	_sheet_tween = create_tween()
+	_sheet_tween.set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_sheet_tween.tween_property(self, "position", settled, 0.24)
+	_sheet_tween.tween_property(self, "rotation", 0.0, 0.24).set_trans(Tween.TRANS_BACK)
+	_sheet_tween.tween_property(self, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK)
+	_sheet_tween.tween_property(self, "modulate:a", 1.0, 0.11)
+	_sheet_tween.tween_method(_pose_fold.bind(side if not unfolding else 1.0), 1.0, 0.0, 0.22)
+	_sheet_tween.chain().tween_callback(func():
+		pivot_offset = Vector2(size.x * 0.5, 0.0)
+		t = 0.0
+		_transitioning = false
+	)
+	show_up()
+
+
+## Hold no more than the current portrait and one outgoing paper.
+func animate_out(direction: int) -> void:
+	if _departing:
+		return
+	for sibling in get_parent().get_children():
+		var old := sibling as WantedPoster
+		if old != null and old != self and old._departing:
+			old.hide()
+			old.queue_free()
+	_cancel_motion()
+	_departing = true
+	_transitioning = true
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if is_instance_valid(portrait):
+		portrait.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	var side := float(signi(direction)) if direction != 0 else 1.0
+	_sheet_tween = create_tween()
+	_sheet_tween.set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	_sheet_tween.tween_property(self, "position", position + Vector2(-side * 62.0, 17.0), 0.19)
+	_sheet_tween.tween_property(self, "rotation", -side * 0.16, 0.19)
+	_sheet_tween.tween_property(self, "scale", Vector2(0.53, 0.92), 0.19)
+	_sheet_tween.tween_property(self, "modulate:a", 0.0, 0.19)
+	_sheet_tween.tween_method(_pose_fold.bind(-side), 0.0, 1.0, 0.16)
+	_sheet_tween.chain().tween_callback(queue_free)
+
+
+func _cancel_motion() -> void:
+	if _sheet_tween:
+		_sheet_tween.kill()
+	if _stamp_tween:
+		_stamp_tween.kill()
+
+
+## A warm flash on the turned-up corner, hidden once the sheet lies flat.
+func _pose_fold(amount: float, side: float) -> void:
+	var edge := size.x - 9.0 if side > 0.0 else 9.0
+	var tip := Vector2(edge, size.y - 10.0)
+	_fold.polygon = PackedVector2Array([
+		tip + Vector2(-side * 62.0, 0.0) * amount,
+		tip + Vector2(-side * 20.0, -12.0) * amount,
+		tip + Vector2(0.0, -48.0) * amount,
+		tip,
+	])
+	_fold.color.a = amount * 0.56
+
+
 ## Up on the board: the stamp slams on, the picture comes to life.
 func show_up() -> void:
-	stamp.scale = Vector2(3, 3); stamp.modulate.a = 0.0
+	if _stamp_tween:
+		_stamp_tween.kill()
+	stamp.scale = Vector2(2.4, 2.4)
+	stamp.modulate.a = 0.0
 	stamp.pivot_offset = stamp.size * 0.5
-	var tw := create_tween()
-	tw.tween_interval(0.35)
-	tw.tween_property(stamp, "modulate:a", 1.0, 0.05)
-	tw.parallel().tween_property(stamp, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_stamp_tween = create_tween()
+	_stamp_tween.tween_interval(0.14)
+	_stamp_tween.tween_property(stamp, "modulate:a", 1.0, 0.045)
+	_stamp_tween.parallel().tween_property(stamp, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var menu: Node = get_parent()
 	while menu and not menu.has_method("_ui_sound"):
 		menu = menu.get_parent()
 	if menu:
-		tw.tween_callback(func(): menu._ui_sound("thud", -6.0, 1.3))
+		_stamp_tween.tween_callback(func(): menu._ui_sound("thud", -6.0, 1.3))
 
 
 func _process(dt: float) -> void:
 	t += dt
-	rotation = sin(t * 1.3) * 0.025                                # swaying on its nail
+	if not _transitioning:
+		rotation = sin(t * 1.3) * 0.025                            # swaying on its nail
 	if turntable:
 		turntable.rotation.y = sin(t * 0.7) * 0.9                    # turning to show off their good side
 		turntable.position.y = absf(sin(t * 2.2)) * 0.03            # a little bounce
