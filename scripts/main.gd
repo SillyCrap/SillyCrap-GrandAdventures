@@ -88,6 +88,8 @@ var gold_label: Label
 const GOLD_SPOTS := [Vector3(-12, 0, 6), Vector3(12, 0, -1), Vector3(-4, 0, -9), Vector3(3, 0, 12), Vector3(-15, 0, -3),
 	Vector3(15, 0, 9), Vector3(-6, 2.4, -34), Vector3(6, 2.4, -40), Vector3(0, 8.4, -55), Vector3(-9, 8.4, -64)]
 var pause: PauseMenu
+var exploration_map := ExplorationMap.new()
+var _chart_clock := 0.0
 var quests: Quests
 var touch: TouchControls
 var cast: Cast                     # a player's view on their own phone / Steam Deck (SillyPad second screen)
@@ -105,6 +107,8 @@ func _ready() -> void:
 	add_child(SnowFx.new())                                        # footprints, puffs, breath
 	level = MountainLevel.new().build()
 	add_child(level)
+	if level.shrine and level.shrine.courtyard != Vector3.ZERO:
+		exploration_map.set_anchor("medusa_shrine", level.shrine.courtyard)
 	stiffles = _pet(Characters.of(1), Vector3(1.6, 0.6, 4.0))
 	larry = _pet(Characters.of(2), Vector3(-1.6, 0.6, 4.0))
 	stiffles.friend = larry
@@ -504,6 +508,25 @@ func _set_frozen(f: bool) -> void:
 
 # ------------------------------------------------------------------ every frame
 
+## Every local player's discoveries mark the party chart, but their "here" pins stay separate.
+func _chart_walk(dt: float) -> void:
+	_chart_clock -= dt
+	if _chart_clock > 0.0:
+		return
+	_chart_clock = 0.30
+	var added := false
+	for pl in players:
+		if pl.leaving or not is_instance_valid(pl.pet):
+			continue
+		var pet: Pet = pl.pet
+		# Don't reveal spots just by flying, falling past them, or riding by.
+		var feet := not pet.frozen and pet.is_on_floor()
+		if exploration_map.observe(pl.slot, pet.global_position, feet):
+			added = true
+	if added:
+		_flash("New place marked on the World Map")
+
+
 func _process(dt: float) -> void:
 	match state:
 		State.TITLE:
@@ -511,6 +534,7 @@ func _process(dt: float) -> void:
 				start(0, 0)
 				stiffles.play_sound("hello")
 		State.PLAYING:
+			_chart_walk(dt)
 			for pl in players:                                    # deep in a tunnel it goes dark (Passage)
 				if pl.dark and pl.pet:
 					var want := Passage.darkness(pl.pet.global_position)
