@@ -402,6 +402,18 @@ func _details() -> void:
 	Decor.fence(self, Vector3(10.5, SHELF_TOP, CHASM_Z0 + 0.4), Vector3(11.5, SHELF_TOP, CHASM_Z0 + 0.4), wood_mat)
 	Decor.fence(self, Vector3(-13.5, TERRACE_TOP, -27.0), Vector3(-10.5, TERRACE_TOP, -27.0), wood_mat)
 	Decor.fence(self, Vector3(10.5, TERRACE_TOP, -27.0), Vector3(13.5, TERRACE_TOP, -27.0), wood_mat)
+	# a fingerpost on the plaza: which way to everything (Medusa's not on it)
+	var post := MeshInstance3D.new(); var pbm := BoxMesh.new(); pbm.size = Vector3(0.16, 2.8, 0.16); pbm.material = wood_mat
+	post.mesh = pbm; post.position = Vector3(-6.0, 1.4, 10.0)                     # (by where you start, facing you)
+	add_child(post)
+	for e in [["<-  JADE VALLEY", 2.45, Color(0.75, 1.0, 0.8)], ["THE CLIMB  ^", 2.05, Color(1.0, 0.92, 0.75)], ["CLOUD DOCK  ->", 1.65, Color(0.8, 0.9, 1.0)]]:
+		var board := MeshInstance3D.new(); var bbm := BoxMesh.new(); bbm.size = Vector3(1.9, 0.32, 0.06); bbm.material = wood_mat
+		board.mesh = bbm; board.position = Vector3(-6.0, e[1], 10.07)
+		add_child(board)
+		var lab := Label3D.new(); lab.text = e[0]; lab.font_size = 36; lab.pixel_size = 0.0065
+		lab.modulate = e[2]; lab.outline_size = 8; lab.outline_modulate = Color(0.15, 0.1, 0.08)
+		lab.position = Vector3(-6.0, e[1], 10.11)
+		add_child(lab)
 	# prayer flags: over the plaza, across the canyon, at the top
 	Decor.flags(self, Vector3(-13, 6.5, 0), Vector3(13, 6.5, 0))
 	Decor.flags(self, Vector3(-13, 6.5, -8), Vector3(13, 6.5, 4))

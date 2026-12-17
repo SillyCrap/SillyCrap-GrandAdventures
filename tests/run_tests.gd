@@ -95,7 +95,7 @@ func _run() -> void:
 		"test_the_townsfolk_are_rigged_and_walk_properly",
 		"test_casey_sits_or_staggers_never_straight",
 		"test_casey_flips_his_bottle_and_drinks",
-		"test_medusa_lives_in_her_own_hidden_hollow", "test_gold_nuggets_and_medusa_sells_the_weather",
+		"test_the_paths_are_worn_into_the_land", "test_medusa_lives_in_her_own_hidden_hollow", "test_gold_nuggets_and_medusa_sells_the_weather",
 		"test_round_the_mountain_the_snow_clears_to_sunshine",
 		"test_the_anime_look",
 		"test_hitting_townsfolk_gets_a_reaction",
@@ -2060,6 +2060,19 @@ func test_round_the_mountain_the_snow_clears_to_sunshine() -> void:
 	w.set_kind("blizzard"); await frames(60 * 4)
 	check(w.now()[2] == w.SET["blizzard"][2], "but a blizzard Medusa sold you blows full strength, even here")
 	w.set_kind("snow")
+
+
+func test_the_paths_are_worn_into_the_land() -> void:
+	var P = load("res://scripts/paths.gd")
+	var v = lv.valley
+	var tp: Vector3 = v.TRAIL[3]
+	check(P.weight(tp.x, tp.y) > 0.9, "the pass down to Jade Valley is a worn path")
+	var hp: Vector3 = lv.high.TRAIL[5]
+	check(P.weight(hp.x, hp.y) > 0.9, "so is the trail up the mountain")
+	var mp: Vector3 = lv.hollow.PATH[1]
+	check(P.weight(mp.x, mp.z) > 0.2 and P.weight(mp.x, mp.z) < 0.6, "Medusa's is only faintly trodden")
+	check(P.weight(0.0, 40.0) == 0.0, "and open ground isn't")
+	check(lv.high.cairns.size() >= 10, "cairns mark the bends of the long climb (%d)" % lv.high.cairns.size())
 
 
 func test_medusa_lives_in_her_own_hidden_hollow() -> void:

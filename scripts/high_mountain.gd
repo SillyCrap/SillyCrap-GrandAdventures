@@ -74,7 +74,24 @@ func build(level) -> HighMountain:
 		add_child(rb)
 		bridges.append(rb)
 	_plant()
+	_cairns()
 	return self
+
+
+## Stone cairns at the trail's bends, on the outside: you can see the next one from the last.
+var cairns: Array = []
+func _cairns() -> void:
+	for i in range(1, TRAIL.size() - 1):
+		var p: Vector3 = TRAIL[i]
+		var prev: Vector3 = TRAIL[i - 1]; var nxt: Vector3 = TRAIL[i + 1]
+		var d0 := Vector2(p.x - prev.x, p.y - prev.y).normalized(); var d1 := Vector2(nxt.x - p.x, nxt.y - p.y).normalized()
+		var out := (d0 - d1)                                                # (the outside of the bend)
+		if out.length() < 0.2:
+			out = Vector2(-d0.y, d0.x)
+		out = out.normalized() * (TRAIL_W + 1.3)
+		var at := Vector3(p.x + out.x, 0, p.y + out.y)
+		at.y = ground_y(at.x, at.z)
+		cairns.append(Paths.cairn(self, at, i))
 
 
 # ------------------------------------------------------------------ the shape
@@ -179,6 +196,7 @@ func _mesh() -> ArrayMesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for j in d:
 		for i in w:
+			st.set_color(Color(Paths.weight(X0 + i * STEP, Z0 + j * STEP), 0, 0))
 			st.add_vertex(Vector3(X0 + i * STEP, heights[j * w + i], Z0 + j * STEP))
 	for j in d - 1:
 		for i in w - 1:

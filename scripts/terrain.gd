@@ -166,6 +166,7 @@ func _make() -> Array:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for v in verts:
+		st.set_color(Color(Paths.weight(v.x, v.z), 0, 0))                 # (how worn: the trails, see Paths)
 		st.add_vertex(v)
 	for j in rd - 1:
 		for i in rw - 1:
@@ -419,12 +420,14 @@ uniform sampler2D snow_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool painted = false;
 varying vec3 wpos;
 varying vec3 wnorm;
+varying float worn;
 float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	worn = COLOR.r;
 }
 void fragment() {
 	float n = vn(wpos.xz * 0.08) * 0.6 + vn(wpos.xz * 0.4) * 0.4;
@@ -447,6 +450,17 @@ void fragment() {
 		s *= mix(texture(snow_tex, wpos.xz * 0.12).rgb, texture(snow_tex, wpos.zx * 0.043).rgb, k) * 1.05;
 	}
 	ALBEDO = mix(r, s, lie);
+	// a worn path: snow packed down to earth and pebbles, ragged at the edges, a little bank of snow either side
+	float ragged = worn + (vn(wpos.xz * 0.7) - 0.5) * 0.35 + (vn(wpos.xz * 3.1) - 0.5) * 0.12;
+	float pk = smoothstep(0.38, 0.62, ragged) * (1.0 - smoothstep(0.35, 0.6, steep));
+	vec3 earth = mix(vec3(0.46, 0.40, 0.36), vec3(0.66, 0.62, 0.6), vn(wpos.xz * 1.3));
+	vec3 packed = mix(vec3(0.74, 0.74, 0.78), vec3(0.86, 0.86, 0.9), vn(wpos.xz * 2.2));
+	vec3 pathc = mix(packed, earth, smoothstep(0.55, 0.95, ragged) * 0.7);
+	float peb = smoothstep(0.78, 0.86, vn(wpos.xz * 6.0));
+	pathc = mix(pathc, vec3(0.38, 0.37, 0.38), peb * 0.55 * smoothstep(0.6, 0.9, ragged));
+	float bank = smoothstep(0.18, 0.36, ragged) * (1.0 - smoothstep(0.36, 0.5, ragged)) * (1.0 - steep);
+	ALBEDO = mix(ALBEDO, pathc, pk * 0.9);
+	ALBEDO += vec3(0.06, 0.06, 0.07) * bank;
 	ROUGHNESS = 0.92;
 	SPECULAR = 0.25;
 }

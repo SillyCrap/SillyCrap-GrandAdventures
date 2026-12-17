@@ -1,0 +1,59 @@
+extends RefCounted
+class_name Paths
+## The worn paths, painted into the land: where feet have packed the snow down to earth and pebbles. The
+## terrain's mesh carries how "worn" each spot is (its vertex colour's red) and its shader draws the path with
+## ragged edges. Big trails are plain to see; Medusa's is only faintly trodden (you have to look).
+
+## How worn the ground is at (x, z): 1 on a trail's middle, fading out past its edge. 0 off every path.
+static func weight(x: float, z: float) -> float:
+	var w := _along(x, z, Valley.TRAIL, Valley.TRAIL_W * 0.7, 1.0, true)
+	w = maxf(w, _along(x, z, HighMountain.TRAIL, HighMountain.TRAIL_W * 0.75, 1.0, true))
+	w = maxf(w, _along(x, z, MedusaHollow.PATH, MedusaHollow.PATH_W * 0.7, 0.45, false))
+	return w
+
+
+## Near a polyline of points ([pts]: (x, z, height), or (x, height, z) when not [xz_in_xy]).
+static func _along(x: float, z: float, pts: Array, half: float, strength: float, xz_in_xy: bool) -> float:
+	var p := Vector2(x, z)
+	var best := INF
+	for i in pts.size() - 1:
+		var pa: Vector3 = pts[i]; var pb: Vector3 = pts[i + 1]
+		var a := Vector2(pa.x, pa.y) if xz_in_xy else Vector2(pa.x, pa.z)
+		var b := Vector2(pb.x, pb.y) if xz_in_xy else Vector2(pb.x, pb.z)
+		var lo := Vector2(minf(a.x, b.x), minf(a.y, b.y)) - Vector2.ONE * (half + 2.0)
+		var hi := Vector2(maxf(a.x, b.x), maxf(a.y, b.y)) + Vector2.ONE * (half + 2.0)
+		if p.x < lo.x or p.y < lo.y or p.x > hi.x or p.y > hi.y:
+			continue
+		var t := clampf((p - a).dot(b - a) / maxf((b - a).length_squared(), 0.0001), 0.0, 1.0)
+		best = minf(best, p.distance_to(a.lerp(b, t)))
+	if best == INF:
+		return 0.0
+	return strength * (1.0 - smoothstep(half, half + 1.6, best))
+
+
+## A cairn: a little stack of flat stones (with a prayer flag on top), marking the way.
+static func cairn(parent: Node3D, at: Vector3, seed_: int) -> Node3D:
+	var rng := RandomNumberGenerator.new(); rng.seed = seed_ * 77 + 5
+	var root := Node3D.new(); root.name = "Cairn"; root.position = at
+	var stone := Mats.stone()
+	var y := 0.0
+	var r := 0.55
+	for k in 5:
+		var m := MeshInstance3D.new(); var sm := SphereMesh.new()
+		sm.radius = r; sm.height = r * 0.9; sm.radial_segments = 8; sm.rings = 4; sm.material = stone
+		m.mesh = sm
+		m.position = Vector3(rng.randf_range(-0.06, 0.06), y + r * 0.4, rng.randf_range(-0.06, 0.06))
+		m.rotation = Vector3(rng.randf_range(-0.12, 0.12), rng.randf() * TAU, rng.randf_range(-0.12, 0.12))
+		root.add_child(m)
+		y += r * 0.75
+		r *= 0.78
+	var flag := MeshInstance3D.new(); var fm := BoxMesh.new(); fm.size = Vector3(0.36, 0.22, 0.02)
+	var fmat := StandardMaterial3D.new(); fmat.albedo_color = [Color(0.85, 0.2, 0.15), Color(0.2, 0.5, 0.85), Color(0.95, 0.8, 0.2)][seed_ % 3]
+	fm.material = fmat; flag.mesh = fm
+	flag.position = Vector3(0.2, y + 0.45, 0)
+	root.add_child(flag)
+	var stick := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.02; cm.bottom_radius = 0.02; cm.height = 0.7
+	cm.material = Mats.dark_wood(); stick.mesh = cm; stick.position = Vector3(0, y + 0.3, 0)
+	root.add_child(stick)
+	parent.add_child(root)
+	return root

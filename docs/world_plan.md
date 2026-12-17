@@ -142,7 +142,9 @@ Single models are best (or kit sheets laid out with gaps between pieces, like th
 - [x] Pause menu: per player (opens in their own screen, only their controller drives it), scrollable
 - [ ] Pause menu: a visual overhaul (with the icons and menus item)
 - [x] Camera view choice per player; speech bubbles scale with the view (and with distance)
-- [ ] Paths easier to see (less snow over them, buildings clear of them)
+- [x] Paths easier to see (less snow over them, buildings clear of them): the trails are worn into the land
+      (packed snow down to earth and pebbles, ragged edges), cairns with prayer flags at the bends of the long
+      climb, a fingerpost by where you start. Medusa's path is only faintly trodden, on purpose
 - [x] Medusa: her own place on the side of the mountain you wander into by accident; a better hut, not in the way
       (Medusa's hollow: a nook in the mountainside off the Jade Valley pass, up a faint path between the pines:
       her hut, a bubbling green cauldron, lanterns, stone statues of folk who looked her in the eye. The old
@@ -164,6 +166,8 @@ Single models are best (or kit sheets laid out with gaps between pieces, like th
       pools (wade in: sticky, slow), boardwalks with rope rails, pavilions, red houses, a pagoda, lily pads, reeds,
       bamboo, stone lanterns; six frogs (Old Croaker, Lily, Hopsworth, Sir Ribbington, Gloop, Bogdan)
 - [ ] More fun towns, each looking different
+- [ ] **The jadeite mine** (concepts uploaded to Drive): smelly bees mining jadeite to get at the honey inside it;
+      they fart. A lot. To build later.
 - [ ] **AI movement (procedural animation):** a system that moves each character's limbs to fit what's under
       them and what they're doing, instead of only playing canned clips. A first step that works in Godot today:
       foot IK (feet plant on slopes, stairs and the rope bridge's planks; hips drop to match), look-at for heads,
