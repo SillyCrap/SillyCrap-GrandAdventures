@@ -844,8 +844,8 @@ func test_the_narrator_notices_where_they_get_to() -> void:
 	check(n.said.has("ice"), "the ice wall gets a line")
 	put(s, Vector3(0, 8.8, lv.CHASM_Z0 + 4.0)); await frames(10)
 	check(n.said.has("chasm"), "so does the chasm")
-	var pr = lv.terrain.PATCH
-	put(s, Vector3(pr.get_center().x, lv.terrain.ground_y(pr.get_center().x, pr.get_center().y) + 0.8, pr.get_center().y)); await frames(10)
+	var pr: Rect2 = lv.weed.plot
+	put(s, Vector3(pr.get_center().x, lv.high.ground_y(pr.get_center().x, pr.get_center().y) + 0.8, pr.get_center().y)); await frames(10)
 	check(n.said.has("patch"), "so does Alf's patch")
 	lv.town_ext.dolphins.swoop(0)
 	check(n.said.has("dolphin"), "and a dolphin coming down low")
@@ -1534,8 +1534,8 @@ func test_anime_reaction_cut_ins() -> void:
 func test_alfs_patch_and_the_honey_blunt() -> void:
 	var w = lv.weed
 	check(w != null and w.count > 50, "a weed field up on the hill (%d plants)" % w.count)
-	var c: Vector2 = lv.terrain.PATCH.get_center()
-	put(s, Vector3(c.x, lv.terrain.ground_y(c.x, c.y) + 0.6, c.y)); await frames(20)
+	var c: Vector2 = w.plot.get_center()
+	put(s, Vector3(c.x, lv.high.ground_y(c.x, c.y) + 0.6, c.y)); await frames(20)
 	check(w.mellowed > 0, "wander in and Stiffles comes over all giggly")
 	var alf = main.folk.by_name["Alf"]
 	alf.routine_i = 3; alf.extra["at_stop"] = false
@@ -1546,8 +1546,8 @@ func test_alfs_patch_and_the_honey_blunt() -> void:
 			break
 	check(alf.extra.has("blunt") and alf.extra.get("puffs", 0) > 0, "Alf takes a smoke break with his honey blunt")
 	# the plants: pushed aside as you brush past, trampled flat if you charge through, whistled back up by Alf
-	var x0: float = lv.terrain.PATCH.position.x + 1.0
-	put(s, Vector3(x0, lv.terrain.ground_y(x0, c.y) + 0.6, c.y)); await frames(5)
+	var x0: float = w.plot.position.x + 1.0
+	put(s, Vector3(x0, lv.high.ground_y(x0, c.y) + 0.6, c.y)); await frames(5)
 	var leaning := 0
 	for i in w.count:
 		if w.bend[i].length() > 0.05:
