@@ -511,14 +511,14 @@ static func jadeite() -> StandardMaterial3D:
 static func honey() -> StandardMaterial3D:
 	return _cached("m_honey", func():
 		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(0.90, 0.58, 0.16, 0.80)
+		m.albedo_color = Color(0.63, 0.35, 0.085, 0.87)
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.roughness = 0.19; m.metallic_specular = 0.48
-		m.clearcoat_enabled = true; m.clearcoat = 0.44; m.clearcoat_roughness = 0.18
-		m.backlight_enabled = true; m.backlight = Color(0.8, 0.17, 0.025)
-		m.rim_enabled = true; m.rim = 0.42; m.rim_tint = 0.3
-		m.emission_enabled = true; m.emission = Color(1.0, 0.46, 0.075); m.emission_energy_multiplier = 0.16
-		m.refraction_enabled = true; m.refraction_scale = 0.012
+		m.roughness = 0.23; m.metallic_specular = 0.38
+		m.clearcoat_enabled = true; m.clearcoat = 0.37; m.clearcoat_roughness = 0.16
+		m.backlight_enabled = true; m.backlight = Color(0.33, 0.15, 0.025)
+		m.rim_enabled = true; m.rim = 0.5; m.rim_tint = 0.42
+		m.emission_enabled = true; m.emission = Color(1.0, 0.46, 0.075); m.emission_energy_multiplier = 0.065
+		m.refraction_enabled = true; m.refraction_scale = 0.008
 		return m)
 
 
