@@ -21,7 +21,7 @@ func build(at: Vector3) -> HoneyDrop:
 	sm.material = Mats.honey()
 	blob.mesh = sm
 	add_child(blob)
-	var glow := OmniLight3D.new(); glow.light_color = Color(1.0, 0.7, 0.2); glow.light_energy = 0.8; glow.omni_range = 2.5
+	var glow := OmniLight3D.new(); glow.light_color = Color(1.0, 0.7, 0.2); glow.light_energy = 0.62; glow.omni_range = 2.5
 	add_child(glow)
 	body_entered.connect(_on_body)
 	return self
