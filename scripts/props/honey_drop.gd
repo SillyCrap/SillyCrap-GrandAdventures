@@ -18,11 +18,7 @@ func build(at: Vector3) -> HoneyDrop:
 	add_child(col)
 	blob = MeshInstance3D.new()
 	var sm := SphereMesh.new(); sm.radius = 0.2; sm.height = 0.34
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(1.0, 0.68, 0.1); m.roughness = 0.15; m.metallic_specular = 0.9
-	m.emission_enabled = true; m.emission = Color(1.0, 0.55, 0.05); m.emission_energy_multiplier = 0.8
-	m.rim_enabled = true; m.rim = 0.6
-	sm.material = m
+	sm.material = Mats.honey()
 	blob.mesh = sm
 	add_child(blob)
 	var glow := OmniLight3D.new(); glow.light_color = Color(1.0, 0.7, 0.2); glow.light_energy = 0.8; glow.omni_range = 2.5
