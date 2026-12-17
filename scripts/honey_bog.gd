@@ -533,8 +533,46 @@ func _bank_ramps(level) -> void:
 				hit.shape = box
 				hit.disabled = true
 				ramp.add_child(hit)
-				Architecture._box(ramp, box.size, Vector3.ZERO, Mats.stone())
+				_slate_landing(ramp, box.size.x, box.size.z, at.x + at.y)
 				add_child(ramp)
+
+
+# One mesh per former white slab, with uneven fitted slate bands and dry
+# feathered termini. Kept on the same old ramp origin; no collision edits.
+func _slate_landing(parent: Node3D, length: float, width: float, seed_: float) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rows := maxi(3, ceili(length / 0.48))
+	var dx := length / rows
+	for i in rows:
+		var left := width * (-0.47 + sin(seed_ + i * 1.84) * 0.051)
+		var right := width * (0.47 + cos(seed_ + i * 1.17) * 0.037)
+		var seam := sin(seed_ + i * 2.19) * 0.39
+		var x := -length * 0.5 + dx * i
+		var skew := cos(seed_ + i * 3.17) * 0.063
+		var top := 0.104 + sin(seed_ + i * 3.07) * 0.012
+		for j in 2:
+			var za := left if j == 0 else seam + 0.022
+			var zb := seam - 0.022 if j == 0 else right
+			var a := Vector3(x + 0.018, top, za)
+			var b := Vector3(x + dx - 0.014, top, za + skew)
+			var c := Vector3(x + dx - 0.016, top, zb)
+			var d := Vector3(x + 0.019, top, zb - skew)
+			_slate_quad(st, a, b, c, d)
+			_slate_quad(st, d, c, c + Vector3.DOWN * 0.13, d + Vector3.DOWN * 0.13)
+			_slate_quad(st, b, a, a + Vector3.DOWN * 0.13, b + Vector3.DOWN * 0.13)
+			_slate_quad(st, a, d, d + Vector3.DOWN * 0.13, a + Vector3.DOWN * 0.13)
+	st.generate_normals()
+	var stone := MeshInstance3D.new()
+	stone.name = "WetSlateTail"
+	stone.mesh = st.commit()
+	stone.material_override = Mats.snowy(Mats.stone_texture(), 0.85, 0.0, Color(0.34, 0.38, 0.30), false, 0.87, 0.57)
+	parent.add_child(stone)
+
+
+static func _slate_quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	for p: Vector3 in [a, b, c, a, c, d]:
+		st.add_vertex(p)
 
 
 ## A small dry promontory above the expanded amber bend; the pavilion sits beside the path, not across it.
