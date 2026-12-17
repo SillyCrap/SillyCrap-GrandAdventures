@@ -229,6 +229,10 @@ func build(level) -> HoneyBog:
 	_remap_roofs(pg, "green", _bog_tiles(true))
 	Architecture._box(pg, Vector3(4.95, 0.34, 4.95), Vector3(0.0, 0.71, 0.0), Mats.dark_wood())
 	_bank_groves()
+	_feeder_seep(level)
+	_willow(Vector2(-189, -112), 6.5, 11)
+	_willow(Vector2(-155, -91.5), 5.8, 41)
+	_willow(Vector2(-190, -61.5), 5.1, 67)
 	_lily_pads()
 	_reeds()
 	for i in 14:                                                       # bamboo round the edge, and a few cherry trees
@@ -406,6 +410,8 @@ func _pavilion(at: Vector3, yaw: float) -> void:
 	var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = Vector3(5.0, 0.3, 5.0); cs.shape = bs; cs.position.y = 0.01
 	body.add_child(cs)
 	add_child(body)
+	# Rocky islands and platform supports break the waterline underneath the landings.
+	_pavilion_island(at, yaw)
 	var shelter := Node3D.new()
 	shelter.position = at
 	shelter.rotation.y = yaw
@@ -428,6 +434,155 @@ func _pavilion(at: Vector3, yaw: float) -> void:
 	Architecture._box(shelter, Vector3(0.13, 0.73, 0.13), Vector3(0, 5.19, 0), Mats.gold())
 	for c in [Vector3(1.9, 2.3, 1.9), Vector3(-1.9, 2.3, -1.9)]:
 		add_child(HangingLantern.new().build(at + c.rotated(Vector3.UP, yaw), 0.35, false))
+
+
+func _pavilion_island(at: Vector3, yaw: float) -> void:
+	# An irregular rocky pier entirely below the existing deck and its collision.
+	var floor_y := shape(at.x, at.z, y)
+	var shell := CylinderMesh.new()
+	shell.radial_segments = 9
+	shell.top_radius = 2.16
+	shell.bottom_radius = 2.79
+	shell.height = maxf(0.30, at.y - floor_y + 0.18)
+	shell.material = Mats.snowy(Mats.stone_texture(), 0.42, 0.13, Color(0.59, 0.58, 0.39), false, 0.93, 0.75)
+	var core := MeshInstance3D.new()
+	core.mesh = shell
+	core.position = at - Vector3.UP * (shell.height * 0.51)
+	core.scale.z = 0.74
+	core.rotation.y = yaw
+	add_child(core)
+	var ledge := CylinderMesh.new()
+	ledge.radial_segments = 9
+	ledge.top_radius = 2.32
+	ledge.bottom_radius = 2.21
+	ledge.height = 0.21
+	ledge.material = Mats.dark_wood()
+	var edge := MeshInstance3D.new()
+	edge.mesh = ledge
+	edge.position = at - Vector3.UP * 0.15
+	edge.scale.z = 0.79
+	edge.rotation.y = yaw
+	add_child(edge)
+
+
+func _feeder_seep(level) -> void:
+	# Sediment-stained, paper-thin wet trails connect the deep pools visually.
+	# These are deliberately darker and duller than the traversably sticky honey.
+	const COURSES := [
+		[Vector2(-174, -116), Vector2(-178, -112), Vector2(-178.8, -108), Vector2(-181.5, -104), Vector2(-184, -99)],
+		[Vector2(-182, -98), Vector2(-178, -94), Vector2(-175, -89), Vector2(-174, -83), Vector2(-177, -77), Vector2(-180, -71)],
+		[Vector2(-166, -88), Vector2(-164, -82), Vector2(-160, -78), Vector2(-162, -72), Vector2(-161, -66), Vector2(-163, -57)]
+	]
+	var finish := ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode cull_disabled, blend_mix;
+varying vec2 bank;
+void vertex() { bank = VERTEX.xz; }
+void fragment() {
+	float mottled = 0.52 + 0.27 * sin(bank.x * 0.51 + sin(bank.y * 0.28)) + 0.18 * sin(bank.y * 0.63 - bank.x * 0.21);
+	ALBEDO = mix(vec3(0.24, 0.155, 0.047), vec3(0.43, 0.27, 0.076), mottled);
+	ROUGHNESS = 0.67;
+	SPECULAR = 0.33;
+	ALPHA = COLOR.r * clamp(mottled + 0.29, 0.0, 1.0);
+}
+"""
+	finish.shader = sh
+	for k in COURSES.size():
+		var path: Array = COURSES[k]
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var row := 0
+		for j in path.size() - 1:
+			var a: Vector2 = path[j]
+			var b: Vector2 = path[j + 1]
+			var along_in: Vector2 = b - (path[j - 1] as Vector2) if j > 0 else b - a
+			var along_out: Vector2 = (path[j + 2] as Vector2) - a if j + 2 < path.size() else b - a
+			var n0 := Vector2(-along_in.y, along_in.x).normalized()
+			var n1 := Vector2(-along_out.y, along_out.x).normalized()
+			var divisions := maxi(2, ceili(a.distance_to(b) * 1.45))
+			for i in divisions + 1:
+				if j > 0 and i == 0:
+					continue
+				var t := float(i) / divisions
+				var normal := n0.lerp(n1, t).normalized()
+				var width := 1.15 + 1.15 * absf(sin(row * 0.31 + k * 0.6)) + 0.37 * sin(row * 0.44)
+				for v: float in [-1.0, -0.60, 0.0, 0.61, 1.0]:
+					var p := a.lerp(b, t) + normal * v * width
+					var yy := shape(p.x, p.y, y)
+					if level != null and level.terrain != null:
+						yy = level.terrain.ground_y(p.x, p.y)
+					st.set_color(Color((1.0 - pow(absf(v), 2.5)) * 0.82, 0, 0))
+					st.add_vertex(Vector3(p.x, yy + 0.072, p.y))
+				row += 1
+		for u in row - 1:
+			for j in 4:
+				var a := u * 5 + j
+				st.add_index(a)
+				st.add_index(a + 1)
+				st.add_index(a + 5)
+				st.add_index(a + 1)
+				st.add_index(a + 6)
+				st.add_index(a + 5)
+		st.generate_normals()
+		var mesh := MeshInstance3D.new()
+		mesh.name = "ThinAmberSeep"
+		mesh.mesh = st.commit()
+		mesh.material_override = finish
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mesh)
+
+
+func _willow(p: Vector2, tall: float, seed_value: int) -> void:
+	var rand := RandomNumberGenerator.new()
+	rand.seed = seed_value
+	var origin := Vector3(p.x, shape(p.x, p.y, y) - 0.13, p.y)
+	var root := Node3D.new()
+	root.name = "MarshWillow"
+	root.position = origin
+	add_child(root)
+	var bark := Mats.fiber_finish(false)
+	Architecture._pillar(root, Vector3.ZERO, tall * 0.74, 0.27, bark)
+	var clump := SphereMesh.new()
+	clump.radius = 0.5
+	clump.height = 1.0
+	clump.rings = 4
+	clump.radial_segments = 7
+	var leaves := StandardMaterial3D.new()
+	leaves.albedo_color = Color(0.61, 0.73, 0.37)
+	leaves.vertex_color_use_as_albedo = true
+	leaves.roughness = 0.89
+	clump.material = leaves
+	var shapes := MultiMesh.new()
+	shapes.transform_format = MultiMesh.TRANSFORM_3D
+	shapes.use_colors = true
+	shapes.mesh = clump
+	shapes.instance_count = 30
+	for i in 6:
+		var a := TAU * i / 6.0 + rand.randf_range(-0.25, 0.25)
+		var dy := rand.randf_range(-0.12, 0.13)
+		var start := Vector3(0, tall * 0.51, 0)
+		var end := Vector3(cos(a) * tall * 0.35, tall * (0.82 + dy), sin(a) * tall * 0.31)
+		var branch := MeshInstance3D.new()
+		var trunk := CylinderMesh.new()
+		trunk.top_radius = 0.065
+		trunk.bottom_radius = 0.18
+		trunk.height = start.distance_to(end)
+		trunk.radial_segments = 7
+		trunk.material = bark
+		branch.mesh = trunk
+		branch.position = start.lerp(end, 0.5)
+		branch.basis = Basis(Quaternion(Vector3.UP, (end - start).normalized()))
+		root.add_child(branch)
+		for j in 5:
+			var p2 := end + Vector3(rand.randf_range(-0.77, 0.77), -tall * rand.randf_range(0.09, 0.28), rand.randf_range(-0.70, 0.70))
+			var sz := Vector3(rand.randf_range(0.72, 1.53), rand.randf_range(1.48, 2.85), rand.randf_range(0.79, 1.34))
+			shapes.set_instance_transform(i * 5 + j, Transform3D(Basis(Vector3.UP, a) * Basis.from_scale(sz), p2))
+			shapes.set_instance_color(i * 5 + j, Color(0.58, 0.68, 0.35).lerp(Color(0.96, 1.0, 0.74), rand.randf()))
+	var canopy := MultiMeshInstance3D.new()
+	canopy.multimesh = shapes
+	root.add_child(canopy)
 
 
 static func _bog_tiles(gold: bool) -> Material:
