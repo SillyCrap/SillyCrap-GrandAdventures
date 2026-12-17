@@ -2752,6 +2752,17 @@ func test_down_the_west_pass_to_jade_valley_and_the_bee_cave() -> void:
 		worst = maxf(worst, dy)
 	check(worst < 1.2, "the trail down is a slope, not a drop (worst %.2f per metre)" % worst)
 	check(v.houses.size() >= 12, "a city of houses (%d)" % v.houses.size())
+	var ct = v.tiers
+	check(ct != null and ct.houses.size() >= 10 and ct.pagoda != null, "and it climbs the hill in walled terraces (%d more houses), a pagoda on top" % (ct.houses.size() if ct else 0))
+	for tt in ct.TIERS:
+		var tx: float = (tt[0] + tt[1]) * 0.5
+		check(absf(t.ground_y(tx, ct.Z0 + 6.0) - (v.Y + tt[2])) < 0.6, "terrace at %.1f m is flat (%.1f)" % [tt[2], t.ground_y(tx, ct.Z0 + 6.0)])
+	var sz: float = ct.STAIR_Z
+	var stair_worst := 0.0
+	for i in 40:
+		var sx: float = lerpf(ct.TIERS[0][0] - 2.0, ct.TIERS[-1][0] + 6.0, i / 39.0)
+		stair_worst = maxf(stair_worst, absf(t.ground_y(sx + 0.5, sz) - t.ground_y(sx - 0.5, sz)))
+	check(stair_worst < 1.0, "and the stairs up are walkable (worst %.2f per metre)" % stair_worst)
 	for n in ["Mayor Ping", "Captain Hu", "Forest Monk Jin"]:
 		var npc = main.folk.by_name.get(n)
 		check(npc != null and npc.global_position.y < -10.0, "%s lives down in Jade Valley" % n)

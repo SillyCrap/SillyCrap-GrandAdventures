@@ -29,6 +29,7 @@ var gate: Node3D
 var houses: Array = []
 var turtle: Node3D
 var bog: HoneyBog
+var tiers: CityTiers
 var nest := Vector3.ZERO             # where the Queen Bee sits, on the turtle
 var cave_entry := Vector3.ZERO
 var mouth_area: Area3D
@@ -60,12 +61,12 @@ static func shape(x: float, z: float, h: float) -> float:
 	var cd := p.distance_to(Vector2(CAMP.x, CAMP.z))                 # the campsite's clearing
 	if cd < CAMP_R * 1.8:
 		h = lerpf(h, CAMP.y, 1.0 - smoothstep(CAMP_R, CAMP_R * 1.8, cd))
-	return HoneyBog.shape(x, z, GoatShrine.shape(x, z, MedusaHollow.shape(x, z, h)))
+	return HoneyBog.shape(x, z, GoatShrine.shape(x, z, MedusaHollow.shape(x, z, CityTiers.shape(x, z, h))))
 
 
 ## Inside the trail or the valley (no trees in the way).
 static func clear(x: float, z: float) -> bool:
-	if MedusaHollow.clear(x, z) or GoatShrine.clear(x, z):
+	if MedusaHollow.clear(x, z) or GoatShrine.clear(x, z) or CityTiers.clear(x, z):
 		return true
 	if x > FLOOR[0] - 2.0 and x < FLOOR[2] + 2.0 and z > FLOOR[1] - 2.0 and z < FLOOR[3] + 2.0:
 		return true
@@ -99,6 +100,8 @@ func build(level) -> Terraces:
 	_cavern()
 	bog = HoneyBog.new().build(level)
 	add_child(bog)
+	tiers = CityTiers.new().build(level)                               # the city climbing the hill (scripts/city_tiers.gd)
+	add_child(tiers)
 	return self
 
 
