@@ -86,7 +86,7 @@ func slope(t: float) -> float:
 func _rope(p0: Vector3, p1: Vector3, r: float) -> void:
 	var m := MeshInstance3D.new(); var cm := CylinderMesh.new()
 	cm.top_radius = r; cm.bottom_radius = r; cm.height = p0.distance_to(p1); cm.radial_segments = 5; cm.rings = 1
-	cm.material = _rope_mat()
+	cm.material = Mats.fiber_finish(true)
 	m.mesh = cm
 	m.position = (p0 + p1) * 0.5
 	var d := (p1 - p0).normalized()
@@ -101,13 +101,6 @@ func _basis_y_to(d: Vector3) -> Basis:
 	x = x.normalized()
 	var z := x.cross(d).normalized()
 	return Basis(x, d, z)
-
-
-static var _rm: StandardMaterial3D
-static func _rope_mat() -> StandardMaterial3D:
-	if _rm == null:
-		_rm = StandardMaterial3D.new(); _rm.albedo_color = Color(0.42, 0.31, 0.19); _rm.roughness = 1.0
-	return _rm
 
 
 ## The bounce: anyone on it pushes the planks down where they stand, rippling out either side.

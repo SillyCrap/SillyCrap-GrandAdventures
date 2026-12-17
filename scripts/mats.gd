@@ -162,6 +162,8 @@ uniform float bump = 0.6;               // how much relief the texture gives (pl
 uniform float displace = 0.0;           // real displacement (metres): rock pushed in and out along its normal
 uniform sampler2D hmap : filter_linear_mipmap, repeat_enable;     // a painted height map (else: brightness)
 uniform bool has_hmap = false;
+uniform sampler2D detail_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool has_normal_map = false;
 uniform bool organic = false;                // rock and the like: the second lookup can turn as well
 uniform sampler2D snow_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool has_snow_tex = false;
@@ -181,7 +183,7 @@ float rockiness(vec3 p) {               // lumpy, blocky rock: a few octaves on 
 }
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	wnorm = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 	if (displace > 0.0) {
 		float d = (rockiness(wpos) - 0.45) * displace * 2.0;
 		VERTEX += NORMAL * d;
@@ -235,6 +237,35 @@ float h_at(vec3 p, vec3 n) {
 	vec3 w = pow(abs(n), vec3(4.0)); w /= (w.x + w.y + w.z);
 	return untiled(hmap, p.zy * scale).r * w.x + untiled(hmap, p.xz * scale).r * w.y + untiled(hmap, p.xy * scale).r * w.z;
 }
+// Decode linear OpenGL +Y normals as gradients in increasing texture U/V.
+vec2 normal_slope(sampler2D map, vec2 uv) {
+	vec2 rg = texture(map, uv).rg * 2.0 - 1.0;
+	return rg * vec2(1.0, -1.0) / sqrt(max(1.0 - dot(rg, rg), 0.09));
+}
+vec2 untilted_slope(vec2 uv) {
+	float k = smoothstep(0.3, 0.7, vn_s(uv * 0.23));
+	vec2 first = normal_slope(detail_normal, uv);
+	if (organic) {
+		mat2 turn = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
+		vec2 other = normal_slope(detail_normal, turn * uv * 0.71 + vec2(0.37, 0.71));
+		return mix(first, transpose(turn) * other * 0.71, k);
+	}
+	return mix(first, normal_slope(detail_normal, uv + vec2(0.5, 0.37)), k);
+}
+vec3 projected_slope(vec3 p, vec3 n) {
+	if (along_slope) {
+		vec3 down = normalize(vec3(n.x, 0.0, n.z) + vec3(0.0001));
+		vec3 across = normalize(cross(vec3(0.0, 1.0, 0.0), down));
+		vec2 g = normal_slope(detail_normal, vec2(dot(p, across), dot(p, down) + p.y) * scale);
+		return across * g.x + (down + vec3(0.0, 1.0, 0.0)) * g.y;
+	}
+	vec3 w = pow(abs(n), vec3(4.0));
+	w /= (w.x + w.y + w.z);
+	vec2 a = untilted_slope(p.zy * scale);
+	vec2 b = untilted_slope(p.xz * scale);
+	vec2 c = untilted_slope(p.xy * scale);
+	return vec3(0.0, a.y, a.x) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(c.x, c.y, 0.0) * w.z;
+}
 void fragment() {
 	vec3 nrm = wnorm;
 	if (displace > 0.0) {                    // the real (displaced) surface's own normal: faceted, chunky rock
@@ -249,13 +280,20 @@ void fragment() {
 		sp = wpos - v * (1.0 - h0) * parallax / max(dot(v, nrm), 0.3);
 	}
 	vec3 col = col_at(sp, nrm);
-	// relief: treat the texture's brightness as height and tilt the surface by its slope
-	vec3 t1 = normalize(cross(nrm, abs(nrm.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
-	vec3 t2 = cross(nrm, t1);
-	float e = 0.012 / max(scale, 0.05);
-	float d1 = h_at(sp + t1 * e, nrm) - h_at(sp - t1 * e, nrm);
-	float d2 = h_at(sp + t2 * e, nrm) - h_at(sp - t2 * e, nrm);
-	vec3 bumped = normalize(nrm - (t1 * d1 + t2 * d2) * bump * 4.0);
+	vec3 slope;
+	if (has_normal_map) {
+		slope = projected_slope(sp, nrm) * 1.8;
+		slope -= nrm * dot(nrm, slope);
+	} else {
+		// Preserve the existing height-based relief for procedural/fallback textures.
+		vec3 t1 = normalize(cross(nrm, abs(nrm.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+		vec3 t2 = cross(nrm, t1);
+		float e = 0.012 / max(scale, 0.05);
+		float d1 = h_at(sp + t1 * e, nrm) - h_at(sp - t1 * e, nrm);
+		float d2 = h_at(sp + t2 * e, nrm) - h_at(sp - t2 * e, nrm);
+		slope = -(t1 * d1 + t2 * d2) * 4.0;
+	}
+	vec3 bumped = normalize(nrm + slope * bump);
 	col *= tint;
 	float up = nrm.y;
 	float drift = vnoise(wpos.xz * 1.7) * 0.35 + vnoise(wpos.xz * 6.0) * 0.15;
@@ -263,14 +301,17 @@ void fragment() {
 	vec3 snow_col = has_snow_tex ? untiled(snow_tex, wpos.xz * 0.35).rgb * 0.93 : vec3(0.86, 0.89, 0.96);
 	ALBEDO = mix(col, snow_col, cover);
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(mix(bumped, nrm, cover * 0.8)), 0.0)).xyz);
-	ROUGHNESS = mix(roughness, 0.9, cover);
+	float relief = clamp(length(slope) * 0.625, 0.0, 1.0);
+	float bare_roughness = clamp(roughness + (drift - 0.25) * 0.28 + relief * 0.14, 0.12, 0.98);
+	float snow_roughness = clamp(0.91 + (drift - 0.25) * 0.18, 0.83, 0.97);
+	ROUGHNESS = mix(bare_roughness, snow_roughness, cover);
 	METALLIC = metal * (1.0 - cover);
 }
 """
 
 
 static func snowy(tex: Texture2D, scale: float, snow_amount := 0.6, tint := Color.WHITE, along_slope := false, rough := 0.85, bump := 0.6, displace := 0.0) -> ShaderMaterial:
-	var key := "m_%s_%s_%s_%s_%s_%s_%s" % [tex.get_rid(), scale, snow_amount, tint.to_html(), along_slope, bump, displace]
+	var key := "m_%s_%s_%s_%s_%s_%s_%s_%s" % [tex.get_rid(), scale, snow_amount, tint.to_html(), along_slope, rough, bump, displace]
 	return _cached(key, func():
 		var m := ShaderMaterial.new()
 		var sh: Shader = _cached("sh_snowy", func():
@@ -290,6 +331,10 @@ static func snowy(tex: Texture2D, scale: float, snow_amount := 0.6, tint := Colo
 		if tex.resource_path != "" and ResourceLoader.exists(hp):          # a painted one: its own height map
 			m.set_shader_parameter("hmap", load(hp))
 			m.set_shader_parameter("has_hmap", true)
+		var np := String(tex.resource_path).get_basename() + "_n.png"
+		if tex.resource_path.get_extension() == "png" and ResourceLoader.exists(np):
+			m.set_shader_parameter("detail_normal", load(np))
+			m.set_shader_parameter("has_normal_map", true)
 		if ResourceLoader.exists(PAINTED + "snow.png"):
 			m.set_shader_parameter("snow_tex", load(PAINTED + "snow.png"))
 			m.set_shader_parameter("has_snow_tex", true)
@@ -365,14 +410,79 @@ static func lantern_paper() -> StandardMaterial3D:
 		return m)
 
 
+## Campfire bark and bridge rope use separate procedural finishes: long split
+## grain on the bark, a diagonal twist on the rope, no shiny plastic highlights.
+static func fiber_finish(is_rope: bool) -> StandardMaterial3D:
+	return _cached("m_fiber_rope" if is_rope else "m_fiber_bark", func():
+		const SIZE := 128
+		var height := Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8)
+		var color := Image.create(SIZE, SIZE, false, Image.FORMAT_RGB8)
+		var dark := Color(0.31, 0.23, 0.14) if is_rope else Color(0.21, 0.12, 0.071)
+		var light := Color(0.58, 0.45, 0.28) if is_rope else Color(0.45, 0.28, 0.15)
+		for y in SIZE:
+			var v := TAU * float(y) / SIZE
+			for x in SIZE:
+				var u := TAU * float(x) / SIZE
+				var broad: float
+				var fine: float
+				if is_rope:
+					var twist := 5.0 * u + 6.0 * v
+					broad = pow(0.5 + 0.5 * sin(twist), 1.45)
+					fine = 0.5 + 0.5 * sin(twist * 4.0 + sin(v * 3.0) * 0.25)
+				else:
+					var grain := u + 0.022 * sin(v * 3.0) + 0.012 * sin(v * 7.0 + u * 3.0)
+					broad = pow(0.5 + 0.5 * sin(grain * 9.0 + 0.35 * sin(u * 5.0)), 0.6)
+					fine = 0.5 + 0.5 * sin(grain * 23.0 + sin(v * 3.0))
+				var relief := broad * 0.83 + fine * 0.17
+				height.set_pixel(x, y, Color(relief, relief, relief))
+				color.set_pixel(x, y, dark.lerp(light, 0.18 + 0.68 * relief))
+		height.bump_map_to_normal_map(4.0 if is_rope else 5.0)
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = _tex(color)
+		m.normal_texture = _tex(height)
+		m.normal_enabled = true
+		m.normal_scale = 0.52 if is_rope else 0.66
+		m.roughness = 0.96 if is_rope else 0.88
+		m.metallic_specular = 0.26
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		return m)
+
+
+## Honey reads as amber liquid, not gold metal: a warm body, reddish transmitted
+## light, and a broad wet highlight. The pickup supplies its own visibility light.
+static func honey() -> StandardMaterial3D:
+	return _cached("m_honey", func():
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.96, 0.49, 0.065, 0.88)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.roughness = 0.16; m.metallic_specular = 0.55
+		m.clearcoat_enabled = true; m.clearcoat = 0.55; m.clearcoat_roughness = 0.14
+		m.backlight_enabled = true; m.backlight = Color(0.8, 0.17, 0.025)
+		m.rim_enabled = true; m.rim = 0.42; m.rim_tint = 0.3
+		m.emission_enabled = true; m.emission = Color(1.0, 0.36, 0.045); m.emission_energy_multiplier = 0.34
+		m.refraction_enabled = true; m.refraction_scale = 0.012
+		return m)
+
+
 ## Clear ice: see-through, shiny, catching the light at its edges.
 static func ice() -> StandardMaterial3D:
 	return _cached("m_ice", func():
 		var m := StandardMaterial3D.new()
 		m.albedo_color = Color(0.72, 0.9, 1.0, 0.42)
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.roughness = 0.04; m.metallic_specular = 1.0
-		m.rim_enabled = true; m.rim = 0.9; m.rim_tint = 0.2
-		m.clearcoat_enabled = true; m.clearcoat = 1.0; m.clearcoat_roughness = 0.0
-		m.refraction_enabled = true; m.refraction_scale = 0.05
+		var detail := NoiseTexture2D.new()
+		detail.width = 256
+		detail.height = 256
+		detail.seamless = true
+		detail.as_normal_map = true
+		detail.bump_strength = 7.0
+		detail.noise = _noise(0.023, 83, 3)
+		m.normal_enabled = true
+		m.normal_texture = detail
+		m.normal_scale = 0.30
+		m.uv1_scale = Vector3(1.0, 2.2, 1.0)
+		m.roughness = 0.12; m.metallic_specular = 0.72
+		m.rim_enabled = true; m.rim = 0.72; m.rim_tint = 0.2
+		m.clearcoat_enabled = true; m.clearcoat = 0.55; m.clearcoat_roughness = 0.18
+		m.refraction_enabled = true; m.refraction_scale = 0.02
 		return m)

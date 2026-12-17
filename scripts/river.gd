@@ -150,6 +150,7 @@ func _water_mesh() -> ArrayMesh:
 			[r0[0], Vector2(0, r0[2])], [r1[1], Vector2(1, r1[2])], [r0[1], Vector2(1, r0[2])]]
 		for v in quad:
 			st.set_uv(v[1]); st.set_normal(Vector3.UP); st.add_vertex(v[0])
+	st.generate_tangents() # NORMAL_MAP needs a tangent basis on the procedural ribbon.
 	return st.commit()
 
 
@@ -176,14 +177,21 @@ void fragment() {
 	col = mix(col, vec3(0.9, 0.96, 1.0), max(floe * 0.9, edge * smoothstep(0.45, 0.7, ripple)));
 	float lines = smoothstep(0.82, 0.95, vn(vec2(uv.x * 22.0, uv.y * 0.6 - flow * 1.3)));    // streaks of flow
 	col = mix(col, vec3(0.86, 0.95, 1.0), lines * 0.35);
-	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);                    // the sky in it, at a glance
-	col = mix(col, vec3(0.78, 0.88, 0.98), fres * 0.55);
+	// Keep the existing sky tint at grazing angles without an extra screen pass.
+	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
+	col = mix(col, vec3(0.78, 0.88, 0.98), fres * 0.48 * (1.0 - floe));
 	float glint = smoothstep(0.93, 0.99, vn(vec2(uv.x * 30.0 + TIME, uv.y * 4.0 - flow * 2.0)));
 	ALBEDO = col;
 	EMISSION = vec3(1.0) * glint * 0.6;
-	ROUGHNESS = mix(0.04, 0.7, max(floe, edge * 0.6));
-	SPECULAR = 0.9;
-	NORMAL_MAP = normalize(vec3((ripple - 0.5) * 0.6, (vn(vec2(uv.x * 9.0, uv.y * 1.4 - flow)) - 0.5) * 0.6, 1.0)) * 0.5 + 0.5;
+	ROUGHNESS = mix(mix(0.10, 0.17, ripple), 0.62, max(floe, edge * 0.7));
+	SPECULAR = 0.55;
+	// Slopes of two travelling waves, rather than tilting normals by noise brightness.
+	// UV.x crosses the ribbon; UV.y is distance downstream in metres.
+	float a = cos(uv.y * 3.6 - TIME * 4.5 + uv.x * 14.0);
+	float b = cos(uv.y * 5.7 - TIME * 6.9 - uv.x * 25.0);
+	vec2 slope = a * vec2(0.085, 0.17) + b * vec2(-0.07, 0.12);
+	float chop = 1.0 - max(edge, floe) * 0.65;
+	NORMAL_MAP = normalize(vec3(-slope.x * chop, slope.y * chop, 1.0)) * 0.5 + 0.5;
 	ALPHA = mix(0.82, 1.0, max(floe, edge * 0.5));
 }
 """
