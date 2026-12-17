@@ -4,6 +4,8 @@ extends RefCounted
 static var _micro_normal: Texture2D
 static var _pool: ShaderMaterial
 static var _stream: ShaderMaterial
+static var _drip: ShaderMaterial
+static var _bead_shape: SphereMesh
 
 const POOL_SHADER := """
 shader_type spatial;
@@ -67,7 +69,11 @@ void fragment() {
 	float other=pow(max(dot(normal_w,normalize(eye+side_dir)),0.0),35.0)*0.46;
 	float breakup=smoothstep(-0.15,0.63,detail.x*2.2+folds*0.7);
 	ALBEDO=amber*(0.87+folds*0.15+height*0.44);
-	EMISSION=vec3(0.96,0.58,0.045)*(0.196+0.054*fres+0.054*shallow)
+	// Gold threads glow a little more where the honey is thin or pushed up
+	// in a plunge bowl. The main lake still needs reflected scene light.
+	float lip=smoothstep(0.48,0.91,folds)*shallow;
+	float local_glow=(role>1.5 ? 0.053 : 0.014)*film;
+	EMISSION=vec3(0.96,0.58,0.045)*(0.185+0.047*fres+0.053*shallow+lip*0.074+local_glow)
 		+ vec3(0.99,0.73,0.23)*(shine+other)*breakup*0.51*film;
 	ROUGHNESS=mix(0.22,0.42,shallow)+depth*0.07-0.035*folds;
 	SPECULAR=0.36;
@@ -110,7 +116,7 @@ void fragment() {
 	float stripe=pow(max(0.0,1.0-abs(NORMAL.x-0.31)*1.67),5.0);
 	vec3 sap=mix(vec3(0.95,0.56,0.075),vec3(0.43,0.142,0.012),pulse*0.61+fres*0.26);
 	ALBEDO=sap*(0.92+map.y*0.10);
-	EMISSION=vec3(0.98,0.53,0.07)*(0.15+fres*0.18)
+	EMISSION=vec3(0.98,0.53,0.07)*(0.15+fres*0.18+pulse*0.086)
 		+vec3(1.0,0.77,0.40)*stripe*(0.10+pulse*0.15);
 	ROUGHNESS=0.23-pulse*0.08;
 	SPECULAR=0.57;
@@ -118,6 +124,129 @@ void fragment() {
 	CLEARCOAT_ROUGHNESS=0.17;
 }
 """
+
+
+const DRIP_SHADER := """
+shader_type spatial;
+render_mode blend_mix, cull_back, depth_draw_never, diffuse_burley, specular_schlick_ggx;
+varying float strength;
+varying float crown;
+varying float stretch;
+void vertex(){
+	// Individual droplets gather, stretch from the underside, then detach.
+	// Seeds live in the batch rather than driving all streams from one beat.
+	float offset=INSTANCE_CUSTOM.x;
+	float period=mix(2.7,7.0,INSTANCE_CUSTOM.y);
+	float travel=mix(0.88,2.37,INSTANCE_CUSTOM.z);
+	float girth=mix(0.080,0.190,INSTANCE_CUSTOM.w);
+	float t=fract(TIME/period+offset);
+	float gathers=smoothstep(0.07,0.36,t);
+	float detaches=smoothstep(0.49,0.72,t);
+	float falls=max(0.0,(t-0.56)/0.44);
+	float long_tail=smoothstep(0.26,0.55,t)*(1.0-smoothstep(0.56,0.77,t));
+	float scale=girth*(0.34+0.66*gathers)*(1.0-detaches*0.32);
+	float len=scale*(1.15+2.6*long_tail+0.84*falls);
+	float root=VERTEX.y;
+	float pear=mix(1.10,0.57,smoothstep(-0.19,1.0,root));
+	VERTEX.xz*=scale*pear;
+	VERTEX.y=root*len-len*0.68-travel*falls*falls;
+	VERTEX.x+=sin(offset*15.6)*falls*0.20;
+	VERTEX.z+=cos(offset*11.2)*falls*0.18;
+	strength=gathers*(1.0-smoothstep(0.80,0.98,t));
+	crown=1.0-smoothstep(-0.38,0.96,root);
+	stretch=long_tail;
+}
+void fragment(){
+	float fres=pow(1.0-clamp(dot(NORMAL,VIEW),0.0,1.0),2.35);
+	vec3 amber=mix(vec3(0.54,0.18,0.013),vec3(1.0,0.54,0.071),crown*0.71+fres*0.22);
+	ALBEDO=amber;
+	EMISSION=vec3(1.0,0.53,0.071)*(0.13+crown*0.19+fres*0.28+stretch*0.095)*strength;
+	ROUGHNESS=mix(0.24,0.12,crown);
+	SPECULAR=0.56;
+	ALPHA=strength*(0.49+crown*0.26+fres*0.17);
+}
+"""
+
+
+## Wax tips cling to the edge of actual roof recesses and lip faces; all
+## particles are a single low-poly batch per honey site, with no gameplay nodes.
+static func dress_wax_edges(parent: Node3D, mouth: Vector3, lip: Vector3, radial: Vector3,
+		opening_radius: float, seed: int) -> void:
+	if _drip == null:
+		var shader := Shader.new()
+		shader.code = DRIP_SHADER
+		_drip = ShaderMaterial.new()
+		_drip.shader = shader
+	if _bead_shape == null:
+		_bead_shape = SphereMesh.new()
+		_bead_shape.radius = 1.0
+		_bead_shape.height = 2.0
+		_bead_shape.radial_segments = 8
+		_bead_shape.rings = 3
+	var tangential := Vector3(-radial.z,0.0,radial.x)
+	var anchors := PackedVector3Array()
+	# Hang from two imperfect arcs on the actual fissure sleeve, not empty space.
+	anchors.append(mouth + tangential * (opening_radius * 0.84) - radial * 0.36 - Vector3.UP * 1.41)
+	anchors.append(mouth - tangential * (opening_radius * 0.76) + radial * 0.26 - Vector3.UP * 1.32)
+	if seed in [0,2,4]:
+		anchors.append(mouth + radial * (opening_radius * 0.92) + tangential * 0.19 - Vector3.UP * 1.28)
+	for i in range(3 if seed % 2 == 0 else 2):
+		var dx := [-0.81, 0.49, 1.17]
+		var hang := [0.13,0.28,0.19]
+		anchors.append(lip + tangential * float(dx[i]) - Vector3.UP * float(hang[i]))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 81327 + seed * 1617
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.use_custom_data = true
+	batch.mesh = _bead_shape
+	batch.instance_count = anchors.size()
+	for i in range(anchors.size()):
+		batch.set_instance_transform(i,Transform3D(Basis.IDENTITY,anchors[i]))
+		var range_hint := rng.randf_range(0.20,0.62) if i > 1 else rng.randf_range(0.54,0.99)
+		batch.set_instance_custom_data(i,Color(rng.randf(),rng.randf(),range_hint,rng.randf_range(0.20,0.96)))
+	var drops := MultiMeshInstance3D.new()
+	drops.name = "WaxEdgeDrops_%d" % seed
+	drops.multimesh = batch
+	drops.layers = Valley.CAVE_LAYER
+	drops.material_override = _drip
+	drops.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	drops.extra_cull_margin = 3.7
+	parent.add_child(drops)
+
+
+## Existing floor-light budget: one small amber bounce per plunge pool. Only
+## two concept shelf lips also catch color on neighboring stone and timber.
+static func install_bounce(parent: Node3D, foot: Vector3, radial_angle: float, site: int) -> void:
+	var normal := Vector3(cos(radial_angle),0.0,sin(radial_angle))
+	var main_color := Color(1.0,0.59,0.23) if site in [0,2,4] else Color(1.0,0.69,0.32)
+	var energy := [1.45,0.73,1.68,0.87,1.12]
+	var extent := [5.0,3.5,5.6,3.85,4.65]
+	var tangent := Vector3(-normal.z,0.0,normal.x)
+	var at := foot + Vector3.UP*0.77 - normal*0.64 + tangent*(0.53 if site%2==0 else -0.46)
+	_bounce(parent,at,main_color,energy[site],extent[site],"HoneyPoolBounce_%d"%site)
+
+
+static func install_lip_bounce(parent: Node3D, wax_lip: Vector3, radial: Vector3, site: int) -> void:
+	if site == 0 or site == 2:
+		var tangent := Vector3(-radial.z,0.0,radial.x)
+		var at := wax_lip + Vector3.UP*0.23 - radial*0.43 + tangent*(0.62 if site==0 else -0.77)
+		_bounce(parent,at,Color(1.0,0.66,0.29),0.88 if site==0 else 0.76,3.35,"HoneyLipBounce_%d"%site)
+
+
+static func _bounce(parent: Node3D, at: Vector3, tint: Color, energy: float, radius: float,
+		name_: String) -> void:
+	var light := OmniLight3D.new()
+	light.name = name_
+	light.position = at
+	light.light_color = tint
+	light.light_energy = energy
+	light.light_specular = 0.43
+	light.omni_range = radius
+	light.omni_attenuation = 1.32
+	light.light_volumetric_fog_energy = 0.0
+	light.shadow_enabled = false
+	parent.add_child(light)
 
 
 static func set_pool(mesh: MeshInstance3D, role: int, seed: int) -> void:
