@@ -200,6 +200,49 @@ func ground_y(x: float, z: float) -> float:
 	return lerpf(lerpf(a, b, tx), lerpf(c, e, tx), tz)
 
 
+## Shoreline builders can seat timber in the rock that is actually drawn. Crag relief
+## offsets that mesh horizontally, so sample the local triangles, not just the collider grid.
+func visual_surface_y(x: float, z: float, vertices: PackedVector3Array) -> float:
+	if vertices.is_empty():
+		return ground_y(x, z)
+	var rw := (w - 1) * SUB + 1
+	var rd := (d - 1) * SUB + 1
+	var step := STEP / SUB
+	var ix := floori((x - X0) / step)
+	var iz := floori((z - Z0) / step)
+	var radius := ceili(1.6 / step) + 1
+	var point := Vector2(x, z)
+	var top := -INF
+	for j in range(maxi(0, iz - radius), mini(rd - 1, iz + radius + 1)):
+		for i in range(maxi(0, ix - radius), mini(rw - 1, ix + radius + 1)):
+			var a := j * rw + i
+			top = maxf(top, _triangle_y(point, vertices[a], vertices[a + 1], vertices[a + rw]))
+			top = maxf(top, _triangle_y(point, vertices[a + 1], vertices[a + rw + 1], vertices[a + rw]))
+	return top if is_finite(top) else ground_y(x, z)
+
+
+func visual_surface_vertices() -> PackedVector3Array:
+	var c: Array = _cache.get(str(floors.hash()), [])
+	if c.is_empty():
+		return PackedVector3Array()
+	var mesh := c[0] as ArrayMesh
+	return mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+
+
+static func _triangle_y(p: Vector2, a: Vector3, b: Vector3, c: Vector3) -> float:
+	var u := Vector2(b.x - a.x, b.z - a.z)
+	var v := Vector2(c.x - a.x, c.z - a.z)
+	var q := p - Vector2(a.x, a.z)
+	var det := u.cross(v)
+	if absf(det) < 0.00001:
+		return -INF
+	var u_weight := q.cross(v) / det
+	var v_weight := u.cross(q) / det
+	if u_weight < -0.0001 or v_weight < -0.0001 or u_weight + v_weight > 1.0001:
+		return -INF
+	return a.y + (b.y - a.y) * u_weight + (c.y - a.y) * v_weight
+
+
 func _slope_up(x: float, z: float) -> float:
 	var hl := ground_y(x - STEP, z); var hr := ground_y(x + STEP, z)
 	var hd := ground_y(x, z - STEP); var hu := ground_y(x, z + STEP)
