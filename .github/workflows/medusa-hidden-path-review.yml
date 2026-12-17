@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 1f2711eec9b5bd2780f0c8375baee362b6df6510
+          ref: bbcef5739ea61dd3c238da4b7fb8ae8298cd69c1
           persist-credentials: false
       - name: Install software Vulkan and virtual display
         run: |
@@ -73,7 +73,7 @@ jobs:
               for pt in MedusaShrine.TRAIL:
                   secret_points.append(pt)
               # Verify past the path's last control point, including the courtyard face of the model.
-              secret_points.append(Vector3(100.4, 36.10, -54.0))
+              secret_points.append(Vector3(102.7, 36.17, -54.0))
               _walk_profile("ridge", main_points)
               _walk_profile("hidden", secret_points)
               var court := shrine.floor_at(Vector3(0.15, 0.0, 0.24) * MedusaShrine.SIZE)
@@ -81,24 +81,26 @@ jobs:
               if OS.get_cmdline_user_args().has("probe-only"):
                   get_tree().quit(1 if failures > 0 else 0)
                   return
+              var view := main.players[0].vp as SubViewport
+              view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
               var cam := Camera3D.new()
-              add_child(cam)
+              view.add_child(cam)
               cam.fov = 59.0
               cam.far = 175.0
               cam.global_position = bridge.point(0.53) + Vector3.UP * 1.65
               cam.look_at(Vector3(55.0, 17.1, 0.5))
               cam.make_current()
-              if not await _save("open-terrace-bridge"):
+              if not await _save(view, "open-terrace-bridge"):
                   get_tree().quit(1)
                   return
               cam.global_position = Vector3(83.0, 37.1, -57.8)
               cam.look_at(Vector3(96.0, 37.2, -54.8))
-              if not await _save("hidden-shrine-trail"):
+              if not await _save(view, "hidden-shrine-trail"):
                   get_tree().quit(1)
                   return
               cam.global_position = Vector3(89.5, 40.5, -51.0)
               cam.look_at(Vector3(104.0, 40.4, -57.0))
-              get_tree().quit(0 if await _save("relocated-medusa-shrine") else 1)
+              get_tree().quit(0 if await _save(view, "relocated-medusa-shrine") else 1)
           
           func _floor(at: Vector3) -> Dictionary:
               var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 1.4, at - Vector3.UP * 1.2, 1, exclusions)
@@ -146,13 +148,13 @@ jobs:
                       if i == samples:
                           print("ROUTE_WAYPOINT:", label, ":", base, ":", hit_name, ":body_clear=", hits.is_empty())
           
-          func _save(tag: String) -> bool:
+          func _save(view: SubViewport, tag: String) -> bool:
               for i in 1:
                   await get_tree().process_frame
                   RenderingServer.force_draw(true)
               await get_tree().process_frame
               RenderingServer.force_sync()
-              var img := get_viewport().get_texture().get_image()
+              var img := view.get_texture().get_image()
               return img != null and not img.is_empty() and img.save_jpg("review-shots/%s.jpg" % tag, 0.81) == OK
           GDSCRIPT
           cat > shrine_relocation_probe.tscn <<'SCENE'
