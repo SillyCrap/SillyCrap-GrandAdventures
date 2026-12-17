@@ -6,6 +6,9 @@ const RADIUS := 13.0
 const LAKE_SEED := 42
 const SPILL_RADIUS := 2.4
 const SPILLS := 5
+const SIDE_SEED := 174
+# Leave the route and the dry return bank alone; deeper pockets hug the side shelves.
+const SIDE_POOLS := [Vector3(-17.85,4.7,4.22),Vector3(16.7,-5.0,4.1),Vector3(-4.5,-19.3,4.6)]
 const WATER_SPEED := 0.45
 const HALF_DECK := 1.33
 const COURT_HEIGHT := 7.04
@@ -32,8 +35,9 @@ static func spiral() -> PackedVector3Array:
 
 
 static func spill_at(index: int) -> Vector2:
-	var a := TAU * (index + 0.3) / SPILLS
-	return Vector2(cos(a),sin(a)) * (Valley.CAVE_R - 2.4)
+	var p: Vector3 = Valley.CHAMBER_LIGHTS.honey_landing(index)
+	var from_lip := Vector2(p.x,p.z)
+	return from_lip - from_lip.normalized()*0.84
 
 
 static func mud_factor(world: Vector3, center: Vector3) -> float:
@@ -56,6 +60,9 @@ static func mud_factor(world: Vector3, center: Vector3) -> float:
 	var factor := _honey_depth(flat,RADIUS,LAKE_SEED)
 	for i in SPILLS:
 		factor = maxf(factor,_honey_depth(flat-spill_at(i),SPILL_RADIUS,71+i)*0.82)
+	for i in SIDE_POOLS.size():
+		var spot: Vector3 = SIDE_POOLS[i]
+		factor=maxf(factor,_honey_depth(flat-Vector2(spot.x,spot.y),spot.z,SIDE_SEED+i)*0.74)
 	return factor * (1.0-smoothstep(0.31,0.67,p.y))
 
 
@@ -152,14 +159,14 @@ static func dress(parent: Node3D, center: Vector3, nest: Vector3) -> Label3D:
 	# Facing down the landing side so the Queen's silhouette isn't hidden.
 	var throne := Node3D.new()
 	throne.name = "HoneycombCourt"
-	throne.position = nest-center+Vector3(0.0,-0.39,1.41)
+	throne.position = nest-center+Vector3(0.23,-0.48,0.92)
 	root.add_child(throne)
-	for row in 5:
-		for j in range(-3,4):
-			if absf(j)+float(row)*0.54 > 3.65:
+	for row in 3:
+		for j in range(-2,3):
+			if absf(j)+float(row)*0.78 > 2.68:
 				continue
-			var sp := Vector3((j+float(row%2)*0.5)*0.91, row*0.76,0.13+cos(j*0.84+row*0.6)*0.11)
-			_hex_cell(throne,sp,0.56-0.02*row,wax,dark_wax if (row+j)%3 else lit_wax)
+			var sp := Vector3((j+float(row%2)*0.5)*0.75, row*0.64,0.13+cos(j*0.84+row*0.6)*0.11)
+			_hex_cell(throne,sp,0.47-0.02*row,wax,dark_wax if (row+j)%3 else lit_wax)
 	var foot := nest-center-Vector3.UP*0.36
 	for side in [-1.0,1.0]:
 		_lantern(root,foot+Vector3(3.05*side,2.09,0.40),0.75,4.4)
@@ -202,8 +209,8 @@ static func dress(parent: Node3D, center: Vector3, nest: Vector3) -> Label3D:
 		var base := Vector3(cos(a)*r,ceiling_y,sin(a)*r)
 		for j in 3:
 			var len := 1.2+float((i+j*3)%5)*0.52
-			var at := base + Vector3(sin(i+j*1.7)*0.55,-0.25*j,cos(j*1.87)*0.75)
-			_pendant(root,at,len,0.27+0.08*j,wax if j>0 else lit_wax)
+			var at := base + Vector3(sin(i+j*1.7)*0.55,0.60-0.25*j,cos(j*1.87)*0.75)
+			_pendant(root,at,len,0.27+0.08*j,stone if j>0 else wax)
 	var royal := OmniLight3D.new()
 	royal.name = "CourtWarmFocus"
 	royal.position = nest-center+Vector3(-2.1,2.75,-2.5)
@@ -221,6 +228,43 @@ static func dress(parent: Node3D, center: Vector3, nest: Vector3) -> Label3D:
 	prompt.hide()
 	root.add_child(prompt)
 	return prompt
+
+
+# The turtle concept has warm traveller's lanterns and bells tied to the
+# shell. Mount these to the animated model, not to the solid walking deck.
+static func decorate_turtle(turtle: Node3D) -> void:
+	var brass := Mats.gold()
+	var frame := Mats.dark_wood()
+	var flame := _wax(Color(1.0,0.64,0.22),1.6)
+	var anchors := [Vector3(-0.57,0.43,0.31),Vector3(0.35,0.45,0.58),
+		Vector3(-0.27,0.45,-0.50),Vector3(0.54,0.46,-0.29)]
+	for i in anchors.size():
+		var root := Node3D.new()
+		root.name="TurtleTravellerTether_%d"%i
+		root.position=anchors[i]
+		turtle.add_child(root)
+		var hang := 0.09 + 0.02*float(i%3)
+		_beam(root,Vector3.ZERO,Vector3.DOWN * hang,0.007,frame)
+		var at := Vector3.DOWN*(hang+0.035)
+		if i%2==0:
+			Architecture._box(root,Vector3(0.043,0.057,0.043),at,flame)
+			for sx in [-1.0,1.0]:
+				for sz in [-1.0,1.0]:
+					Architecture._box(root,Vector3(0.006,0.066,0.006),at+Vector3(sx*0.024,0,sz*0.024),frame)
+			for y in [-0.035,0.035]:
+				Architecture._box(root,Vector3(0.062,0.007,0.062),at+Vector3.UP*y,brass)
+			var little := OmniLight3D.new()
+			little.position=at; little.omni_range=2.2
+			little.light_energy=0.55; little.light_color=Color(1.0,0.64,0.25)
+			root.add_child(little)
+		else:
+			var bell:= CylinderMesh.new()
+			bell.top_radius=0.011; bell.bottom_radius=0.030; bell.height=0.038
+			bell.radial_segments=10; bell.rings=2
+			var m := MeshInstance3D.new()
+			m.mesh=bell; m.material_override=brass; m.position=at
+			root.add_child(m)
+			_beam(root,at,at+Vector3.DOWN*0.028,0.005,frame)
 
 
 static func _wax(tint: Color, glow: float) -> StandardMaterial3D:

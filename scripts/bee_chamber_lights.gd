@@ -5,7 +5,38 @@ extends RefCounted
 
 const SLOTS := [Vector3(-8.8,-4.3,2.04),Vector3(13.7,7.55,1.76)]
 const LANDINGS := [Vector3(0.2,7.44,-1.52),Vector3(9.1,0.12,12.05)]
-const TINTS := [Color(1.0,0.88,0.66),Color(0.70,0.84,1.0)]
+const TINTS := [Color(1.0,0.88,0.66),Color(0.83,0.89,1.0)]
+static var _roof_slots: Array[Vector3] = []
+
+
+# Shared dimensions of the concept's ledges: polar angle, lip (in metres),
+# and elevation over the cavern floor. The near-south approach stays dry.
+const HONEY_LEDGE := [Vector3(0.38,23.5,7.2),Vector3(1.04,25.7,6.1),
+	Vector3(2.89,23.0,7.8),Vector3(4.18,24.9,7.0),Vector3(5.40,23.4,8.3)]
+
+
+static func honey_angle(index: int) -> float:
+	return HONEY_LEDGE[index].x
+
+
+static func honey_landing(index: int) -> Vector3:
+	var d: Vector3 = HONEY_LEDGE[index]
+	return Vector3(cos(d.x)*d.y,d.z,sin(d.x)*d.y)
+
+
+static func honey_slot(index: int) -> Vector3:
+	var d: Vector3 = HONEY_LEDGE[index]
+	var r := d.y+1.19
+	return Vector3(cos(d.x)*r,sin(d.x)*r,1.53 + float(index % 2)*0.24)
+
+
+static func roof_slots() -> Array[Vector3]:
+	if _roof_slots.is_empty():
+		for s: Vector3 in SLOTS:
+			_roof_slots.append(s)
+		for i in 5:
+			_roof_slots.append(honey_slot(i))
+	return _roof_slots
 
 const SHAFT_SHADER := """
 shader_type spatial;
@@ -56,8 +87,15 @@ void fragment() {
 ## feathered rock sleeves cover the angular rim; there is no opaque cone.
 static func cut_roof_triangle(st: SurfaceTool, points: Array[Vector3], center: Vector3) -> void:
 	var polygon: Array[Vector3] = points
-	for slot: Vector3 in SLOTS:
+	for slot: Vector3 in roof_slots():
 		var aperture := Vector2(center.x+slot.x,center.z+slot.y)
+		var near := false
+		for p in polygon:
+			if absf(p.x-aperture.x) < slot.z+2.9 and absf(p.z-aperture.y) < slot.z+2.9:
+				near=true
+				break
+		if not near:
+			continue
 		var next: Array[Vector3] = []
 		for i in polygon.size():
 			var a: Vector3 = polygon[i]
@@ -103,6 +141,55 @@ static func install(chamber: Node3D, center: Vector3) -> void:
 		Color(1.0,0.60,0.30),2.25,27.0,"SpiralLandingLamp",false)
 
 
+static func install_honey_origin(parent: Node3D, center: Vector3, outlet: Vector3, seed: int) -> void:
+	var s := honey_slot(seed)
+	var local := Vector2(s.x,s.y)
+	var y := Valley.chamber_roof_height(local.length())
+	var mouth := center+Vector3(s.x,y,s.y)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	for k in 15:
+		var a := TAU*k/15.0; var b := TAU*(k+1)/15.0
+		var a0 := _neck_vertex(mouth,s.z,a,0.12,seed)
+		var b0 := _neck_vertex(mouth,s.z,b,0.12,seed)
+		var a1 := _neck_vertex(mouth,s.z,a,0.75,seed)
+		var b1 := _neck_vertex(mouth,s.z,b,0.75,seed)
+		for v: Vector3 in [a0,a1,b0,b0,a1,b1]:
+			st.add_vertex(v)
+	st.generate_normals()
+	var liner := MeshInstance3D.new()
+	liner.name="HoneyRoofFissure_%d"%seed
+	liner.mesh=st.commit()
+	var rock := StandardMaterial3D.new()
+	rock.cull_mode=BaseMaterial3D.CULL_DISABLED; rock.albedo_color=Color(0.20,0.145,0.092)
+	rock.albedo_texture=Mats.stone_texture(); rock.roughness=0.91
+	liner.material_override=rock
+	liner.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(liner)
+	# Each strand starts inside the recess. Stop at the irregular shelf, then
+	# the separate lower sheet takes over at the waxed lip.
+	for j in (2 if seed%2==0 else 3):
+		var lateral := Vector3(-local.y,0,local.x).normalized()*float(j-1)*0.23
+		var top := mouth+Vector3.UP*(1.2+float(j)*0.21)+lateral
+		var foot := outlet+Vector3.UP*0.13+lateral
+		var d := top-foot
+		var length := maxf(0.8,d.length())
+		var radius := 0.23 if j==1 else 0.105+float(j)*0.019
+		var cylinder := CylinderMesh.new()
+		cylinder.height=length; cylinder.top_radius=radius; cylinder.bottom_radius=radius*1.14
+		cylinder.radial_segments=10; cylinder.rings=26; cylinder.cap_top=false
+		var honey := MeshInstance3D.new()
+		honey.name="RecessedHoneyFeeder_%d_%d" % [seed,j]
+		honey.mesh=cylinder; honey.material_override=Valley.goop_material()
+		honey.position=(top+foot)*0.5
+		honey.basis=Basis(Quaternion(Vector3.UP,d.normalized()))
+		honey.set_instance_shader_parameter("len",length)
+		honey.set_instance_shader_parameter("shift",float(seed*3+j)*1.83)
+		honey.set_instance_shader_parameter("lands",0.0)
+		parent.add_child(honey)
+
+
 static func _spot(rig: Node3D, from: Vector3, to: Vector3, tint: Color, energy: float,
 		aperture: float, label: String, shadows: bool) -> void:
 	var light := SpotLight3D.new()
@@ -133,7 +220,7 @@ static func _shaft(rig: Node3D, shader: Shader, from: Vector3, to: Vector3,
 	finish.set_shader_parameter("radius_start",near)
 	finish.set_shader_parameter("radius_end",far)
 	finish.set_shader_parameter("tint",tint)
-	finish.set_shader_parameter("intensity",0.39 if i==0 else 0.31)
+	finish.set_shader_parameter("intensity",0.55 if i==0 else 0.35)
 	finish.set_shader_parameter("seed",float(i)*5.13)
 	var wi := MeshInstance3D.new()
 	wi.name="VisibleFissureRays_%d"%i
@@ -165,11 +252,12 @@ static func _sleeve(rig: Node3D, opening: Vector3, r: float, seed: int, tint: Co
 	var rock:= StandardMaterial3D.new()
 	rock.cull_mode=BaseMaterial3D.CULL_DISABLED; rock.albedo_color=Color(0.23,0.21,0.18)
 	rock.roughness=0.89; rock.albedo_texture=Mats.stone_texture()
+	rock.emission_enabled=true; rock.emission=tint.darkened(0.77); rock.emission_energy_multiplier=0.38
 	wall.material_override=rock
 	wall.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	rig.add_child(wall)
 	var card := CylinderMesh.new()
-	card.top_radius=r*0.65; card.bottom_radius=card.top_radius; card.height=0.06
+	card.top_radius=r*0.71; card.bottom_radius=card.top_radius; card.height=0.06
 	card.radial_segments=17
 	var mat := StandardMaterial3D.new()
 	mat.emission_enabled=true; mat.emission=tint; mat.emission_energy_multiplier=1.9
@@ -178,7 +266,7 @@ static func _sleeve(rig: Node3D, opening: Vector3, r: float, seed: int, tint: Co
 	var sky := MeshInstance3D.new()
 	sky.name="PaleLightInsideFissure_%d"%seed
 	sky.mesh=card; sky.material_override=mat
-	sky.position=opening+Vector3.UP*4.7
+	sky.position=opening+Vector3.UP*3.85
 	sky.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	rig.add_child(sky)
 
