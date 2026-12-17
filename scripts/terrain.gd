@@ -427,6 +427,10 @@ uniform vec3 shade : source_color = vec3(0.72, 0.76, 0.92);
 uniform sampler2D rock_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D snow_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool painted = false;
+uniform sampler2D rock_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D snow_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool has_rock_normal = false;
+uniform bool has_snow_normal = false;
 uniform bool marks = false;          // (the land itself: its vertex colours carry the paths, the ash, the bog's green)
 varying vec3 wpos;
 varying vec3 wnorm;
@@ -438,10 +442,21 @@ float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	wnorm = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 	worn = marks ? COLOR.r : 0.0;
 	burnt = marks ? COLOR.g : 0.0;
 	green = marks ? COLOR.b : 0.0;
+}
+// Decode linear OpenGL +Y normals as gradients in increasing texture U/V.
+vec2 normal_slope(sampler2D map, vec2 uv) {
+	vec2 rg = texture(map, uv).rg * 2.0 - 1.0;
+	return rg * vec2(1.0, -1.0) / sqrt(max(1.0 - dot(rg, rg), 0.09));
+}
+vec3 rock_slope(vec3 p, vec3 w) {
+	vec2 a = normal_slope(rock_normal, p.zy);
+	vec2 b = normal_slope(rock_normal, p.xz);
+	vec2 c = normal_slope(rock_normal, p.xy);
+	return vec3(0.0, a.y, a.x) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(c.x, c.y, 0.0) * w.z;
 }
 void fragment() {
 	float n = vn(wpos.xz * 0.08) * 0.6 + vn(wpos.xz * 0.4) * 0.4;
@@ -454,6 +469,7 @@ void fragment() {
 	r = mix(r, r * 0.7, smoothstep(0.55, 0.0, wnorm.y) * smoothstep(-0.2, 0.3, -wnorm.y + 0.3) * 0.0);
 	float lie = smoothstep(0.42, 0.62, wnorm.y + (n - 0.5) * 0.18);
 	vec3 s = mix(shade, snow, smoothstep(0.75, 0.98, wnorm.y));                          // blue-ish where it tilts
+	vec3 micro_slope = vec3(0.0);
 	if (painted) {                                                    // the painted rock, three ways on (triplanar)
 		vec3 bw = pow(abs(wnorm), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);
 		float k = smoothstep(0.3, 0.7, vn(wpos.xz * 0.025 + wpos.y * 0.01));   // (two scales, wandering: no tiling)
@@ -462,6 +478,17 @@ void fragment() {
 		pr = mix(pr, pr2, k);
 		r = mix(r, pr * vec3(1.0, 0.98, 0.96), 0.75) * (0.85 + 0.3 * band);
 		s *= mix(texture(snow_tex, wpos.xz * 0.12).rgb, texture(snow_tex, wpos.zx * 0.043).rgb, k) * 1.05;
+		if (has_rock_normal) {
+			vec3 near_rock = rock_slope(wpos * 0.11, bw);
+			vec3 far_rock = rock_slope(wpos * 0.047 + vec3(0.3), bw);
+			micro_slope += mix(near_rock, far_rock * 0.43, k) * (1.0 - lie) * 1.65;
+		}
+		if (has_snow_normal) {
+			vec2 near_snow = normal_slope(snow_normal, wpos.xz * 0.12);
+			vec2 far_snow = normal_slope(snow_normal, wpos.zx * 0.043).yx;
+			vec2 g = mix(near_snow, far_snow * 0.36, k);
+			micro_slope += vec3(g.x, 0.0, g.y) * lie * 0.55;
+		}
 	}
 	// imperfections: nothing out here is clean
 	// - on the rock: lichen and grime blotches, dark wet streaks down the faces, little cracks
@@ -476,7 +503,9 @@ void fragment() {
 	float ripple = sin(along) * 0.5 + 0.5;
 	float rip_k = lie * (1.0 - steep) * smoothstep(0.3, 0.7, vn(wpos.xz * 0.05));
 	vec3 nrip = normalize(vec3(wdir.x * cos(along) * 0.12 * rip_k, 1.0, wdir.y * cos(along) * 0.12 * rip_k));
-	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(nrip, 0.0)).xyz, rip_k * 0.6));
+	micro_slope -= wnorm * dot(wnorm, micro_slope);
+	vec3 detailed_normal = normalize(wnorm + micro_slope);
+	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(mix(detailed_normal, nrip, rip_k * 0.6)), 0.0)).xyz);
 	s *= 0.95 + ripple * 0.06 * rip_k;
 	s *= 0.93 + vn(wpos.xz * 0.03) * 0.1;                                                         // big soft mottling
 	s = mix(s, s * vec3(0.9, 0.88, 0.86), smoothstep(0.6, 0.85, vn(wpos.xz * 0.21 + 3.0)) * 0.7);   // grubby patches
@@ -522,4 +551,12 @@ void fragment() {
 			_mat.set_shader_parameter("rock_tex", pr)
 			_mat.set_shader_parameter("snow_tex", ps)
 			_mat.set_shader_parameter("painted", true)
+			var rn := Mats.painted("rock_n")
+			var sn := Mats.painted("snow_n")
+			if rn:
+				_mat.set_shader_parameter("rock_normal", rn)
+				_mat.set_shader_parameter("has_rock_normal", true)
+			if sn:
+				_mat.set_shader_parameter("snow_normal", sn)
+				_mat.set_shader_parameter("has_snow_normal", true)
 	return _mat
