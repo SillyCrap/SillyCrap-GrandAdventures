@@ -258,14 +258,9 @@ func _plant() -> void:
 				rock_xf.append(Transform3D(turn.scaled(Vector3(s3, s3 * rng.randf_range(0.5, 0.9), s3 * rng.randf_range(0.8, 1.3))), Vector3(x, y - s3 * 0.2, z)))
 			else:
 				add.call(stones[rng.randi() % stones.size()], rng.randf_range(0.5, 1.8), x, y, z, turn, 0.2)
-	var kit_pine := pine_kit()                                               # (the pack's snowy pine cluster, if it's there)
+	var kit_pine := pine_kit()
 	if not kit_pine.is_empty():
-		var k: float = kit_pine[1]
-		for i in pine_xf.size():                                              # (fewer but fuller: each one's a cluster)
-			var xf: Transform3D = pine_xf[i]
-			var hh: float = xf.basis.get_scale().y * 1.6
-			pine_xf[i] = Transform3D(xf.basis.scaled(Vector3.ONE * k * 1.6), xf.origin + Vector3.DOWN * hh * 0.04)   # (roots just into the ground)
-		trees = _instances(kit_pine[0], pine_xf.slice(0, int(pine_xf.size() * 0.7)), false)
+		_plant_pine_groups(kit_pine, pine_xf)
 	else:
 		trees = _instances(_pine_mesh(), pine_xf)
 	var kb := kit_mesh("bush_snow")                                          # the pack's snowy bush and rocks
@@ -319,6 +314,63 @@ static func kit_mesh(name: String) -> Array:
 ## The snowy pines from the village pack (the cluster, its snow mound trimmed off).
 static func pine_kit() -> Array:
 	return kit_mesh("pines")
+
+
+## Use the same sampled roots and tree budget, but break up the repeated grove silhouettes.
+## A separate random stream keeps the surrounding rock, flower and bush layout unchanged.
+func _plant_pine_groups(kit_pine: Array, candidates: Array) -> void:
+	var pine_mesh: Mesh = kit_pine[0]
+	var pine_unit: float = kit_pine[1]
+	var clump := kit_mesh("pine_clump")
+	var clump_mesh: Mesh = clump[0] if not clump.is_empty() else null
+	var clump_unit: float = clump[1] if not clump.is_empty() else 1.0
+	var pine_width := _pine_width_per_height(pine_mesh, pine_unit)
+	var clump_width := _pine_width_per_height(clump_mesh, clump_unit) if clump_mesh != null else pine_width
+	var sunny_mesh := pine_mesh.duplicate() as Mesh
+	for surface in sunny_mesh.get_surface_count():
+		var baked := pine_mesh.surface_get_material(surface) as StandardMaterial3D
+		if baked == null:
+			continue
+		var warm := baked.duplicate() as StandardMaterial3D
+		# A soft evergreen tint knocks down the icy blue on the sunny side; keep the painted flecks.
+		warm.albedo_color = baked.albedo_color * Color(0.87, 0.96, 0.84)
+		sunny_mesh.surface_set_material(surface, warm)
+	var cold_xf := []
+	var open_xf := []
+	var clump_xf := []
+	var variety := RandomNumberGenerator.new()
+	variety.seed = 4073
+	for i in int(candidates.size() * 0.7):
+		var original: Transform3D = candidates[i]
+		var scale := original.basis.get_scale() * 1.6
+		var sunlit := Weather.sunniness(original.origin) > 0.45
+		var roll := variety.randf()
+		var use_clump := not sunlit and clump_mesh != null and roll < 0.24
+		var width_factor := variety.randf_range(0.76, 1.0)
+		var height_factor := lerpf(0.88, 1.03, variety.randf()) if sunlit else lerpf(0.94, 1.04, variety.randf())
+		var root := original.origin + Vector3.DOWN * scale.y * 0.04
+		var turn := original.basis.orthonormalized()
+		var asset_unit := clump_unit if use_clump else pine_unit
+		# Wider groups stay inside the previous footprint beside trails; don't add new roots.
+		var spread := minf(1.0, pine_width / clump_width) if use_clump else 1.0
+		var shape := Vector3(scale.x * width_factor * spread, scale.y * height_factor, scale.z * spread)
+		var xf := Transform3D(turn * Basis.from_scale(shape * asset_unit), root)
+		if use_clump:
+			clump_xf.append(xf)
+		elif sunlit:
+			open_xf.append(xf)
+		else:
+			cold_xf.append(xf)
+	trees = _instances(pine_mesh, cold_xf, false)
+	trees.name = "SnowyPines"
+	_instances(sunny_mesh, open_xf, false).name = "SunnyPines"
+	if not clump_xf.is_empty():
+		_instances(clump_mesh, clump_xf, false).name = "SnowyPineClumps"
+
+
+static func _pine_width_per_height(mesh: Mesh, unit_height: float) -> float:
+	var box := mesh.get_aabb()
+	return maxf(0.01, maxf(box.size.x, box.size.z) * unit_height)
 
 
 func _instances(mesh: Mesh, xfs: Array, plain := true) -> MultiMeshInstance3D:
