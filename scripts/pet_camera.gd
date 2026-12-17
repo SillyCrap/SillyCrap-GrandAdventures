@@ -204,10 +204,10 @@ func _local_view(blend: float, bog: float) -> void:
 	_cave_environment.ambient_light_energy = outside.ambient_light_energy * lerpf(1.0, 0.46, blend)
 	_cave_environment.tonemap_exposure = outside.tonemap_exposure * lerpf(1.0, 0.92, blend)
 	_cave_environment.fog_enabled = outside.fog_enabled
+	_cave_environment.fog_mode = Environment.FOG_MODE_DEPTH if bog > 0.01 else outside.fog_mode
 	_cave_environment.fog_density = outside.fog_density * lerpf(1.0, 0.25, blend)
 	_cave_environment.fog_light_color = outside.fog_light_color.lerp(Color(0.67, 0.45, 0.27), blend * 0.48)
 	_cave_environment.fog_sky_affect = outside.fog_sky_affect
-	_cave_environment.fog_mode = outside.fog_mode
 	_cave_environment.fog_light_energy = outside.fog_light_energy
 	_cave_environment.fog_sun_scatter = outside.fog_sun_scatter
 	if bog > 0.01:
@@ -217,7 +217,6 @@ func _local_view(blend: float, bog: float) -> void:
 		var banks := 0.5 + 0.5 * sin(p.x * 0.36 + sin(p.z * 0.29) * 1.96)
 		var opacity := smoothstep(0.02, 0.94, bog)
 		_cave_environment.fog_enabled = true
-		_cave_environment.fog_mode = Environment.FOG_MODE_DEPTH
 		_cave_environment.fog_depth_begin = lerpf(2.75, 5.15, banks) + distance * 0.66
 		_cave_environment.fog_depth_end = lerpf(105.0, lerpf(19.0, 27.0, banks), sqrt(opacity))
 		_cave_environment.fog_depth_curve = 0.78
