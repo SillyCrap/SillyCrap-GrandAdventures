@@ -2,6 +2,7 @@ extends RefCounted
 ## The Queen's court is real geometry at cave floor level. The walkable route
 ## does not follow the turtle animation, so two players can pass each other.
 
+const BASIN := preload("res://scripts/bee_chamber_basin.gd")
 const RADIUS := 13.0
 const LAKE_SEED := 42
 const SPILL_RADIUS := 2.4
@@ -84,6 +85,8 @@ static func mud_factor(world: Vector3, center: Vector3) -> float:
 
 # Same perimeter function as the artwork, with a feathered speed transition.
 static func _honey_depth(p: Vector2, radius: float, k: int) -> float:
+	if k == LAKE_SEED and is_equal_approx(radius,RADIUS):
+		return BASIN.depth(p,radius)
 	if p.length_squared() > radius*radius*1.05:
 		return 0.0
 	if not _phases.has(k):
