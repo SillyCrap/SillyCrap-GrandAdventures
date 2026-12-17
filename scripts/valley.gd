@@ -162,13 +162,21 @@ func _city() -> void:
 		_lantern(Vector3(-123.0, Y, float(z)))
 	for k in 4:
 		var x := x0 + 10.0 + k * 11.0
-		add_child(Laundry.new().build(Vector3(x, Y + 3.6, -79.5), Vector3(x, Y + 3.6, -76.5), 3))
-		add_child(Laundry.new().build(Vector3(x + 4.0, Y + 3.6, -52.5), Vector3(x + 4.0, Y + 3.6, -49.5), 3))
+		_city_laundry(x, -79.5, -76.5)
+		_city_laundry(x + 4.0, -52.5, -49.5)
 	add_child(SkyLanterns.new().build(Vector3(-119.0, Y, -64.0)))
 	var sign := Label3D.new(); sign.text = "JADE VALLEY"; sign.font_size = 72; sign.pixel_size = 0.01
 	sign.modulate = Color(0.75, 1.0, 0.8); sign.outline_size = 14; sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	sign.position = gate.position + Vector3(0.5, 7.2, 0)
 	add_child(sign)
+
+
+## Laundry expects height relative to its floor. Passing the valley's negative
+## world Y made the support poles shoot upward through the whole skyline.
+func _city_laundry(x: float, from_z: float, to_z: float) -> void:
+	var line := Laundry.new().build(Vector3(0.0, 3.6, from_z), Vector3(0.0, 3.6, to_z), 3)
+	line.position = Vector3(x, Y, 0.0)
+	add_child(line)
 
 
 ## A city wall from [a] to [b] with a gap where the coordinate along it falls in [gap] (x or z).
