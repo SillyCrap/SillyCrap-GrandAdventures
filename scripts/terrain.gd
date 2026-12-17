@@ -184,7 +184,7 @@ func _make() -> Array:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for v in verts:
-		st.set_color(Color(Paths.weight(v.x, v.z), 0, Paths.lush(v.x, v.z)))   # (how worn: the trails; how lush: the bog)
+		st.set_color(Color(Paths.weight(v.x, v.z), 0, Paths.lush(v.x, v.z), Paths.thermal(v)))   # (how worn: the trails; how lush: the bog)
 		st.add_vertex(v)
 	for j in rd - 1:
 		for i in rw - 1:
@@ -587,6 +587,7 @@ varying vec3 wnorm;
 varying float worn;
 varying float burnt;
 varying float green;
+varying float heat;
 float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
@@ -596,6 +597,7 @@ void vertex() {
 	worn = marks ? COLOR.r : 0.0;
 	burnt = marks ? COLOR.g : 0.0;
 	green = marks ? COLOR.b : 0.0;
+	heat = marks ? COLOR.a : 0.0;
 }
 // Decode linear OpenGL +Y normals as gradients in increasing texture U/V.
 vec2 normal_slope(sampler2D map, vec2 uv) {
@@ -704,25 +706,51 @@ void fragment() {
 	ROUGHNESS = mix(mix(0.92, 0.72, pk * lie), 0.973, fresh_cover);
 	SPECULAR = mix(0.27, 0.19, fresh_cover);
 	RIM = fresh_cover * 0.12;
-	// Patchy wet peat and moss follow the actual low marsh, not the nearby alpine shoulder.
-	if (marks && wpos.x < -146.0 && wpos.z > -145.0 && wpos.z < -41.0) {
-		vec2 q = (wpos.xz - vec2(-180.0,-91.0)) / vec2(40.0,54.0);
-		float footprint = (1.0-smoothstep(0.70,1.05,length(q))) * (1.0-smoothstep(-28.7,-24.7,wpos.y))
-			* (1.0-smoothstep(0.22,0.60,steep));
-		if (footprint > 0.01) {
-			vec2 peat_p = wpos.xz;
-			float patch = vn(peat_p*0.27 + vec2(6.7,-7.0));
-			float shale = vn(peat_p*2.2);
-			float grain = vn(peat_p*7.2);
-			vec3 peat = mix(vec3(0.15,0.108,0.064),vec3(0.31,0.26,0.13),shale);
-			vec3 moss_tuft = mix(vec3(0.18,0.23,0.095),vec3(0.36,0.42,0.18),grain);
-			float leaves = smoothstep(0.34,0.69,patch + grain*0.15);
-			ALBEDO = mix(ALBEDO, mix(peat,moss_tuft,leaves) * (0.82+grain*0.32), footprint*0.81);
-			ROUGHNESS = mix(ROUGHNESS,mix(0.37,0.90,leaves),footprint*0.79);
-			float grain_x = vn(peat_p*7.2 + vec2(0.19,0.0))-grain;
-			float grain_z = vn(peat_p*7.2 + vec2(0.0,0.19))-grain;
-			NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(vec3(grain_x,0.0,grain_z)*footprint*0.49,0.0)).xyz);
+	// First the snow thins into slush around warm rock, then grit gives way
+	// to dark peat and moss. Break the authored gradient into irregular tongues.
+	if (heat > 0.015) {
+		vec2 p = wpos.xz;
+		float noise1 = vn(p * 0.34);
+		float noise2 = vn(p * 1.21 + vec2(17.7,-5.4));
+		float fine = vn(p * 8.3);
+		float pooling = vn(p*vec2(0.54,0.21) + vec2(5.6,-4.1));
+		float thaw = clamp(heat + (noise1-0.48)*0.32 + (noise2-0.49)*0.14,0.0,1.0);
+		float exposed = smoothstep(0.13,0.62,thaw) * (1.0-smoothstep(0.45,0.93,steep)) * smoothstep(0.015,0.28,heat);
+		float snow_pockets = smoothstep(0.43,0.85,noise2*0.60+pooling*0.40)
+			* smoothstep(0.21,0.47,thaw) * (1.0-smoothstep(0.53,0.73,thaw));
+		float wet = smoothstep(0.46,0.93,thaw);
+		float rock_chips = smoothstep(0.72,0.86,fine) * (1.0-smoothstep(0.39,0.71,noise2));
+		float mudflow = smoothstep(0.33,0.65,pooling*0.72+fine*0.28);
+		float ditch = 1.0-smoothstep(0.22,0.75,noise1);
+		vec3 grit_base = mix(vec3(0.115,0.102,0.094),vec3(0.29,0.23,0.173),noise2);
+		vec3 slush = mix(vec3(0.50,0.55,0.60), vec3(0.75,0.73,0.66), fine);
+		vec3 peat = mix(vec3(0.095,0.071,0.043), vec3(0.255,0.187,0.101),noise2);
+		vec3 moss_bed = mix(vec3(0.13,0.18,0.085),vec3(0.30,0.36,0.147),noise1);
+		vec3 wet_ground = mix(moss_bed,peat,mudflow*0.77 + ditch*0.14);
+		float flora = smoothstep(0.66,0.88,fine * 0.59 + noise2 * 0.41) * (1.0-mudflow);
+		wet_ground += vec3(0.043,0.062,0.019) * flora;
+		vec3 thawed_land = mix(grit_base,wet_ground,wet);
+		thawed_land = mix(thawed_land,vec3(0.38,0.31,0.229),rock_chips*mix(0.61,0.30,wet));
+		float grainscale = 1.0;
+		if (painted) {
+			vec3 chips = texture(rock_tex,p * 0.68 + vec2(0.08,0.61)).rgb;
+			grainscale = mix(0.66,1.34,dot(chips,vec3(0.31,0.54,0.15)));
 		}
+		thawed_land *= mix(grainscale,1.0,mudflow*wet*0.65);
+		thawed_land = mix(thawed_land,slush,snow_pockets*0.70);
+		ALBEDO = mix(ALBEDO,thawed_land,exposed);
+		float micro = mix(fine,noise2,0.34);
+		float gx = mix(vn(p*8.3+vec2(0.27,0.0)),vn(p*1.21+vec2(17.82,-5.4)),0.34)-micro;
+		float gz = mix(vn(p*8.3+vec2(0.0,0.27)),vn(p*1.21+vec2(17.7,-5.28)),0.34)-micro;
+		vec3 thaw_normal = vec3(gx,0.0,gz)*0.68;
+		if (has_rock_normal) {
+			vec2 stone_grain = normal_slope(rock_normal,p * 0.68 + vec2(0.08,0.61));
+			thaw_normal += vec3(stone_grain.x,0.0,stone_grain.y) * (0.33-wet*0.19);
+		}
+		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(thaw_normal*exposed,0.0)).xyz);
+		float damp = smoothstep(0.40,0.76,pooling) * wet;
+		ROUGHNESS = mix(ROUGHNESS,mix(0.83,0.34,damp),exposed*0.88);
+		SPECULAR = mix(SPECULAR,0.24+damp*0.12,exposed);
 	}
 	// In the bog, rock grit packs into a dry trail and wet silty moss sits beside it.
 	// Branch out early for all other regions and for materials without landscape marks.

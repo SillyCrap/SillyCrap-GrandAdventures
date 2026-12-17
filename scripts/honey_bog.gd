@@ -275,6 +275,7 @@ func build(level) -> HoneyBog:
 		[2.35, 2.72, 2.45, 2.12], false)
 	_wayfinding()
 	_fog_lanterns(level.terrain)
+	_geothermal_margin(level.terrain)
 	for i in HOUSES.size():
 		var h: Vector3 = HOUSES[i]
 		var house := Architecture.house(4.2, 3.6, 1, "grey")
@@ -674,6 +675,92 @@ func _fog_lanterns(terrain) -> void:
 		lantern.lamp.omni_attenuation = 1.18
 		post.add_child(lantern)
 		BogAtmosphere.add_beacon(lantern.body, Vector3(0,-0.49,0), 2.34, float(i) * 1.63)
+
+
+# Spring mouths mark a geothermal feeder in the west valley, not molten lava
+# in the wetland. Keep them decorative and off the navigable paths.
+func _geothermal_margin(terrain) -> void:
+	var basalt := StandardMaterial3D.new()
+	basalt.albedo_color = Color(0.23,0.205,0.184)
+	basalt.albedo_texture = Mats.stone_texture()
+	basalt.roughness = 0.77
+	var mineral := StandardMaterial3D.new()
+	mineral.albedo_color = Color(0.58,0.47,0.28)
+	mineral.albedo_texture = Mats.stone_texture()
+	mineral.roughness = 0.65
+	var rock := SphereMesh.new()
+	rock.radius = 0.50; rock.height = 0.68
+	rock.radial_segments = 7; rock.rings = 3
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 50712
+	var vents := [Vector3(-129.4,-33.5,2.05), Vector3(-147.6,-40.1,2.0),
+		Vector3(-160.5,-48.7,2.75), Vector3(-153.0,-96.4,2.35), Vector3(-200.0,-125.1,2.8)]
+	for i in vents.size():
+		var mark: Vector3 = vents[i]
+		var p := Vector2(mark.x,mark.y)
+		var floor_y: float = terrain.ground_y(p.x,p.y)
+		if floor_y < y-0.13 or floor_y > y+5.6 or trail_near(p,2.0):
+			continue
+		var root := Node3D.new()
+		root.name = "GeothermalSpring_%02d" % i
+		root.position = Vector3(p.x,floor_y,p.y)
+		add_child(root)
+		for j in 13:
+			var a := float(j)*2.399 + float(i)
+			var range_ := rng.randf_range(0.31,1.36)
+			var off := Vector2(cos(a)*range_,sin(a)*range_*0.57)
+			var world := p + off
+			var hy: float = terrain.ground_y(world.x,world.y)
+			var slab := MeshInstance3D.new()
+			slab.mesh = rock
+			slab.material_override = mineral if j % 5 == 0 else basalt
+			slab.rotation = Vector3(rng.randf_range(-0.32,0.34),a,rng.randf_range(-0.32,0.34))
+			slab.scale = Vector3(rng.randf_range(0.32,0.76),rng.randf_range(0.17,0.55),rng.randf_range(0.32,0.62))
+			slab.position = Vector3(off.x,hy-floor_y+0.03,off.y)
+			root.add_child(slab)
+		BogAtmosphere.add_steam(root,Vector3(0,0.08,0),mark.z,2.31*i+5.2,0.95)
+		BogAtmosphere.add_steam(root,Vector3(0.39,0.16,-0.13),mark.z*1.28,3.52*i-1.3,0.79)
+	_ash_overhead()
+
+
+# Distant Gloom ash crosses above the Bog from the northwest. Small grey flecks
+# drift horizontally, visually distinct from white falling snow and rising vapor.
+func _ash_overhead() -> void:
+	var ash := CPUParticles3D.new()
+	ash.name = "HighMountGloomAsh"
+	ash.position = Vector3(-190.0,y+8.35,-106.0)
+	ash.amount = 165
+	ash.lifetime = 10.0
+	ash.preprocess = 9.0
+	ash.randomness = 0.39
+	ash.local_coords = false
+	ash.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	ash.emission_box_extents = Vector3(27.0,1.55,25.0)
+	ash.direction = Vector3(0.78,0.012,0.62)
+	ash.spread = 11.0
+	ash.gravity = Vector3(0,-0.018,0)
+	ash.initial_velocity_min = 2.2
+	ash.initial_velocity_max = 4.3
+	ash.scale_amount_min = 0.28
+	ash.scale_amount_max = 1.00
+	var card := QuadMesh.new()
+	card.size = Vector2(0.34,0.15)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_texture = WindFx.puff_texture()
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.vertex_color_use_as_albedo = true
+	card.material = mat
+	ash.mesh = card
+	var life := Gradient.new()
+	life.set_color(0,Color(0.28,0.265,0.24,0))
+	life.add_point(0.21,Color(0.21,0.203,0.197,0.92))
+	life.add_point(0.72,Color(0.32,0.302,0.288,0.74))
+	life.set_color(life.get_point_count()-1,Color(0.51,0.47,0.43,0))
+	ash.color_ramp = life
+	add_child(ash)
 
 
 ## A little pavilion on a platform in the middle of a pool (the boardwalk runs through it).
