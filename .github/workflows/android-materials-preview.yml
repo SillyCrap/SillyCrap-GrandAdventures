@@ -1,0 +1,79 @@
+name: Android materials preview
+on:
+  push:
+    branches: [dot/android-preview-5b6d9fd]
+    paths:
+      - .github/workflows/android-materials-preview.yml
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    permissions:
+      contents: write
+    env:
+      GODOT_VERSION: 4.8-stable
+      SOURCE_SHA: 5b6d9fdf8b621fbec8075392525f7bb96365dfd1
+      APK_NAME: GrandAdventures-Materials-Preview-5b6d9fd.apk
+      DRAFT_TAG: materials-preview-5b6d9fd
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 5b6d9fdf8b621fbec8075392525f7bb96365dfd1
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare Android SDK
+        shell: bash
+        run: |
+          sdk="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$manager" ]]; then manager="$(find "$sdk/cmdline-tools" -name sdkmanager -type f | head -1)"; fi
+          test -x "$manager"
+          "$manager" --sdk_root="$sdk" "platform-tools" "build-tools;36.1.0" "platforms;android-36"
+          echo "PREVIEW_SDK=$sdk" >> "$GITHUB_ENV"
+      - name: Install Godot and the Android debug export template
+        shell: bash
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/$GODOT_VERSION"
+          curl -fsSL --retry 2 "$base/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -o "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/Godot_v${GODOT_VERSION}_linux.x86_64" "$RUNNER_TEMP/godot"
+          curl -fsSL --retry 2 "$base/Godot_v${GODOT_VERSION}_export_templates.tpz" -o "$RUNNER_TEMP/templates.tpz"
+          dir="$HOME/.local/share/godot/export_templates/4.8.stable"
+          mkdir -p "$dir"
+          unzip -jq "$RUNNER_TEMP/templates.tpz" templates/android_debug.apk templates/version.txt -d "$dir"
+      - name: Export and verify a side-by-side preview APK
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/apk" "$HOME/.config/godot"
+          sed -i 's/^package\/unique_name=.*/package\/unique_name="io.github.sillycrap.grandadventures.preview.p5b6d9fd"/; s/^package\/name=.*/package\/name="Stiffles \& Larry Preview"/' export_presets.cfg
+          keytool -genkeypair -keystore "$RUNNER_TEMP/preview.keystore" -storepass android -keypass android -alias androiddebugkey -dname "CN=GrandAdventures Preview" -keyalg RSA -keysize 2048 -validity 10000 -noprompt
+          for f in editor_settings-4.tres editor_settings-4.8.tres; do
+            printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$PREVIEW_SDK" "$JAVA_HOME" > "$HOME/.config/godot/$f"
+          done
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$RUNNER_TEMP/preview.keystore"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
+          "$RUNNER_TEMP/godot" --headless --path . --import
+          apk="$RUNNER_TEMP/apk/$APK_NAME"
+          "$RUNNER_TEMP/godot" --headless --path . --export-debug "Android" "$apk"
+          test -s "$apk"
+          "$PREVIEW_SDK/build-tools/36.1.0/apksigner" verify "$apk"
+          "$PREVIEW_SDK/build-tools/36.1.0/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
+          grep -F "package: name='io.github.sillycrap.grandadventures.preview.p5b6d9fd'" "$RUNNER_TEMP/badging.txt"
+          grep -F "native-code: 'arm64-v8a'" "$RUNNER_TEMP/badging.txt"
+          sha256sum "$apk"
+          ls -lh "$apk"
+      - name: Attach the APK to an unpublished private draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          visibility="$(gh repo view "$GITHUB_REPOSITORY" --json visibility --jq .visibility)"
+          test "$visibility" = PRIVATE
+          gh release create "$DRAFT_TAG" "$RUNNER_TEMP/apk/$APK_NAME" -R "$GITHUB_REPOSITORY" --target "$SOURCE_SHA" --draft --title "GrandAdventures Android materials preview (5b6d9fd)" --notes "Unpublished ARM64 test APK from merged main at $SOURCE_SHA. Installs separately from the regular game and does not reuse its saves."
+          gh release view "$DRAFT_TAG" -R "$GITHUB_REPOSITORY" --json isDraft,url,assets --jq 'select(.isDraft == true and (.assets | length) == 1) | {isDraft, url, assets: [.assets[] | {name, size}]}'
