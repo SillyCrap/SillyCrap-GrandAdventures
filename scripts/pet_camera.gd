@@ -24,6 +24,10 @@ const VIEWS := [["Shoulder", -1.0, -0.06, 1.6, -0.55, 62.0], ["Adventure", -1.0,
 const AHEAD := 0.3                     # (Adventure) how far ahead of them it looks, per m/s they're going
 var view := 1
 var idle_look := 0.0
+var pending_drag := Vector2.ZERO       # a drag to turn by (touch: your finger; mouse: right button held), in pixels
+const DRAG_YAW := 0.0065               # (radians per pixel dragged)
+const DRAG_PITCH := 0.0045
+const RECENTER_AFTER := 2.5            # leave the camera where you put it this long before easing back behind them
 var shake_t := 0.0
 var arm: SpringArm3D
 var cam: Camera3D
@@ -185,17 +189,19 @@ func _process(dt: float) -> void:
 		global_position = target.global_position + Vector3(0, pivot_h, 0)
 		return
 	var look := Input.get_vector(prefix + "look_left", prefix + "look_right", prefix + "look_up", prefix + "look_down")
-	if look.length() > 0.1:
-		yaw -= look.x * 2.6 * dt
-		pitch = clampf(pitch - look.y * 1.6 * dt, -1.1, 0.35)
+	var drag := pending_drag                                              # a finger or the mouse: turn with it, one to one
+	pending_drag = Vector2.ZERO
+	if look.length() > 0.1 or drag != Vector2.ZERO:
+		yaw -= look.x * 2.8 * dt + drag.x * DRAG_YAW
+		pitch = clampf(pitch - look.y * 1.7 * dt - drag.y * DRAG_PITCH, -1.1, 0.35)
 		idle_look = 0.0
 	else:
 		idle_look += dt
-	# moving and not steering the camera: ease round behind them
+	# moving and left alone a while: ease round behind them (gently: it doesn't fight you)
 	var flat := Vector2(target.velocity.x, target.velocity.z)
-	if idle_look > 0.8 and flat.length() > 2.0:
+	if idle_look > RECENTER_AFTER and flat.length() > 2.0:
 		var behind := atan2(-target.facing.x, -target.facing.z)
-		yaw = lerp_angle(yaw, behind, minf(1.0, 1.4 * dt))
+		yaw = lerp_angle(yaw, behind, minf(1.0, 0.9 * dt))
 	var want := target.global_position + Vector3(0, pivot_h, 0)
 	if VIEWS[view][0] == "Adventure":                                    # looking a little ahead of where they're going
 		ahead = ahead.lerp(Vector3(flat.x, 0, flat.y) * AHEAD, minf(1.0, 2.0 * dt))
@@ -287,3 +293,11 @@ func _apply() -> void:
 	else:
 		cam.h_offset = side + frame_offset.x
 		cam.v_offset = frame_offset.y
+
+
+## The mouse (the keyboard player, P1): hold the right button and move to look round.
+func _unhandled_input(e: InputEvent) -> void:
+	if prefix != "p1_" or not active:
+		return
+	if e is InputEventMouseMotion and (e.button_mask & MOUSE_BUTTON_MASK_RIGHT) != 0:
+		pending_drag += (e as InputEventMouseMotion).relative

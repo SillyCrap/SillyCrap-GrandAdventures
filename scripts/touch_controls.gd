@@ -13,6 +13,7 @@ var stick_now := Vector2.ZERO
 var look_id := -1
 var look_last := Vector2.ZERO
 var look_vel := Vector2.ZERO
+const TOUCH_LOOK := 1.25            # (a finger drag, in screen pixels, turns a little more than a mouse would)
 var held := {}                     # touch index -> action name
 var root: Control
 var buttons := {}                  # action -> [centre, radius, label]
@@ -75,11 +76,6 @@ func _process(dt: float) -> void:
 			v = v.normalized()
 	_axis("left", maxf(0.0, -v.x)); _axis("right", maxf(0.0, v.x))
 	_axis("up", maxf(0.0, -v.y)); _axis("down", maxf(0.0, v.y))
-	# camera: the drag's speed, fading out when you stop
-	var lv := look_vel * 0.02
-	_axis("look_left", clampf(-lv.x, 0.0, 1.0)); _axis("look_right", clampf(lv.x, 0.0, 1.0))
-	_axis("look_up", clampf(-lv.y, 0.0, 1.0)); _axis("look_down", clampf(lv.y, 0.0, 1.0))
-	look_vel = look_vel.lerp(Vector2.ZERO, minf(1.0, dt * 12.0))
 	root.queue_redraw()
 
 
@@ -101,8 +97,11 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventScreenDrag:
 		if e.index == stick_id:
 			stick_now = e.position
-		elif e.index == look_id:
-			look_vel = look_vel.lerp(e.relative / maxf(get_process_delta_time(), 0.001) * 0.016, 0.6)
+		elif e.index == look_id:                                     # the camera turns with your finger, one to one
+			var scale := 1280.0 / maxf(root.get_viewport_rect().size.x, 1.0)       # (the same turn for the same swipe on any screen)
+			var pl = main.player(1) if main else null
+			if pl and pl.cam:
+				pl.cam.pending_drag += e.relative * TOUCH_LOOK * scale
 			look_last = e.position
 
 

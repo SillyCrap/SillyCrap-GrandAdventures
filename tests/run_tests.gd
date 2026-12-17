@@ -2294,6 +2294,25 @@ func test_touch_controls_on_a_phone() -> void:
 	check(Input.is_action_pressed("p1_right") and s.global_position.distance_to(p0) > 1.0, "the thumbstick walks him")
 	_tap(1, start, false); await frames(3)
 	check(not Input.is_action_pressed("p1_right"), "let go: he stops")
+	var cam = main.player(1).cam                                      # drag on the right: the camera turns with your finger
+	var sz: Vector2 = t.root.get_viewport_rect().size
+	var look_at := Vector2(sz.x * 0.7, sz.y * 0.3)
+	_tap(3, look_at, true)
+	var y0: float = cam.yaw
+	for k in 6:
+		var dl := InputEventScreenDrag.new(); dl.index = 3; dl.position = look_at + Vector2(-20 * (k + 1), 0); dl.relative = Vector2(-20, 0)
+		main.touch._input(dl)
+		await process_frame
+	var turned: float = absf(angle_difference(y0, cam.yaw))
+	check(turned > 0.3 and turned < 2.0, "dragging on the right turns the camera, with the finger (%.2f rad)" % turned)
+	var y1: float = cam.yaw
+	_tap(3, look_at, false)
+	await frames(60)
+	check(absf(angle_difference(y1, cam.yaw)) < 0.05, "and it stays where you put it")
+	var mm := InputEventMouseMotion.new(); mm.relative = Vector2(120, 0); mm.button_mask = MOUSE_BUTTON_MASK_RIGHT
+	cam._unhandled_input(mm)                                          # on a PC: hold the right mouse button and move
+	await frames(2)
+	check(absf(angle_difference(y1, cam.yaw)) > 0.4, "the mouse turns it too (right button held)")
 	_tap(2, t.buttons.pause[0], true); await process_frame
 	_tap(2, t.buttons.pause[0], false)
 	check(main.pause.is_open(), "the pause button opens the menu")
