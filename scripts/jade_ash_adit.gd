@@ -5,7 +5,7 @@ class_name JadeAshAdit
 const ORIGIN := Vector3(-40.0,-195.0,-197.0)
 const LIGHT_LAYER := 2
 const MARKS := [
-	# x, y, z, half floor width, arch height. First five metres stay level.
+	# x, y, z, half floor width; heights are in ROOFS. First five metres stay level.
 	Vector4(0.0,0.0,0.0,6.2), Vector4(0.0,0.0,-5.5,6.2),
 	Vector4(0.65,0.80,-10.5,7.55), Vector4(1.02,1.67,-16.0,8.45),
 	Vector4(0.0,2.72,-21.8,8.1), Vector4(-1.72,3.77,-27.6,7.10),
@@ -91,7 +91,7 @@ func build(origin := ORIGIN) -> JadeAshAdit:
 	# An end cap after the safe transfer threshold stops a walker who misses
 	# the portal, but does not close the station handoff or the dry lane.
 	for j in range(1,RING_STEPS-1):
-		arch_faces.append_array(PackedVector3Array([last[0],last[j],last[j+1]]))
+		arch_faces.append_array(PackedVector3Array([last[0],last[j+1],last[j]]))
 	var skin := Shader.new()
 	skin.code = BASALT
 	var rock := ShaderMaterial.new()
@@ -153,7 +153,7 @@ static func _arch(station: Vector4, step: int) -> PackedVector3Array:
 
 
 static func _quad(out: PackedVector3Array, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
-	out.append_array(PackedVector3Array([a,b,c,b,d,c]))
+	out.append_array(PackedVector3Array([a,c,b,c,d,b]))
 
 
 func _world_shell(title: String, faces: PackedVector3Array, surface: Material) -> void:
