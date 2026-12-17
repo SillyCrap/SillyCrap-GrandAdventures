@@ -487,7 +487,7 @@ func _ore_works(c: Vector3) -> void:
 			var x := s * (3.0 + k * 4.2)
 			_work_bar("hewn", c + Vector3(x, 5.5, -21.3), c + Vector3(x, 8.5, -16.86), 0.28, 0.32)
 	# Heavy entry timbers frame the open hall, without changing the original opening or ceiling.
-	for z in [19.0, 15.5]:
+	for z in [21.0, 18.0]:
 		var rz: float = z
 		for side in [-1.0, 1.0]:
 			var s: float = side
