@@ -71,7 +71,13 @@ void fragment() {
 	float broken = bed(vec2(wp.x*1.29-wp.z*0.88,wp.z*1.47+wp.y*0.93));
 	float shelf = pow(abs(sin(wp.x*0.67+wp.z*1.1+shape*3.9+reef*1.54)),2.1);
 	float flake = ceiling*mix(reef,broken,0.33);
-	ALBEDO *= 1.0 + (flake-0.5*ceiling)*0.38;
+	// Preserve the painted atlas at the walls and lower patchwork, but let
+	// darker fissures and worn bedding interrupt its regular polygon cells overhead.
+	vec3 weathered = colors * (0.68 + 0.45*reef + 0.19*rock_bands
+		+ 0.15*broken + shelf*0.11);
+	weathered = mix(weathered,weathered*vec3(1.12,1.02,0.89),smoothstep(0.44,0.86,reef)*0.52);
+	ALBEDO = mix(ALBEDO,weathered,ceiling*0.62);
+	ALBEDO *= 1.0 + (flake-0.5*ceiling)*0.34;
 	ALBEDO += vec3(0.080,0.061,0.037)*flake*smoothstep(0.09,0.66,shelf);
 	float height_relief = (rock_bands - fissure * 0.33) * 0.092
 		+ ceiling*(reef*0.101 + broken*0.035 + shelf*0.037);
