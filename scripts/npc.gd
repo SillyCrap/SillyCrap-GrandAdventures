@@ -1258,6 +1258,7 @@ func _farm_cat() -> Vector3:
 			return _wander(0.62)
 		extra["farm_phase"] = "sneak"
 		extra["farm_until"] = clock + 10.0
+		extra["farm_can_shoo"] = clock + 0.5
 		say(Folk.pick(["Bet he won’t see me.", "One little row. Nobody notices.", "*sniff sniff*"]))
 		phase_now = "sneak"
 	if phase_now == "sneak":
@@ -1265,7 +1266,7 @@ func _farm_cat() -> Vector3:
 		var to := destination - global_position
 		to.y = 0.0
 		var guard = extra.get("farm_guard")
-		var shoo: bool = is_instance_valid(guard) and guard.global_position.distance_squared_to(global_position) < 5.8
+		var shoo: bool = clock >= float(extra.get("farm_can_shoo", 0.0)) and is_instance_valid(guard) and guard.global_position.distance_squared_to(global_position) < 5.8
 		if to.length() < 0.68 or clock > extra["farm_until"] or shoo:
 			extra["farm_phase"] = "retreat"
 			phase_now = "retreat"
