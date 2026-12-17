@@ -8,7 +8,7 @@ class_name WaterFx
 ##    and a tiny crown of droplets (and a little sound, if you're close).
 ## Everything here is a CPUParticles3D or a shader on a quad: cheap enough to scatter about.
 
-const WATER := {"drop": Color(0.82, 0.93, 1.0, 0.85), "ring": Color(0.95, 0.98, 1.0), "speed": 1.0}
+const WATER := {"drop": Color(0.73, 0.87, 0.97, 0.74), "ring": Color(0.89, 0.95, 0.99), "speed": 1.0}
 const HONEY := {"drop": Color(1.0, 0.68, 0.12, 1.0), "ring": Color(1.0, 0.82, 0.35), "speed": 0.35}
 
 var kind := "water"
@@ -193,7 +193,8 @@ func _drop_material() -> Material:
 		var m := StandardMaterial3D.new()
 		var c: Color = (HONEY if kind == "honey" else WATER)["drop"]
 		m.albedo_color = c
-		m.roughness = 0.05; m.metallic_specular = 1.0
+		m.roughness = 0.05 if kind == "honey" else 0.15
+		m.metallic_specular = 1.0 if kind == "honey" else 0.6
 		if kind == "honey":
 			m.emission_enabled = true; m.emission = Color(0.8, 0.45, 0.05); m.emission_energy_multiplier = 0.4
 		else:
@@ -214,6 +215,7 @@ uniform vec3 tint = vec3(1.0);
 uniform float speed = 1.0;
 uniform float offset = 0.0;
 uniform float thick = 0.06;
+uniform bool water_foam = false;
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
@@ -225,14 +227,21 @@ void fragment() {
 	float broken = smoothstep(0.25, 0.65, vn(vec2(atan(p.y, p.x) * 3.0, r * 6.0 - TIME * speed)));
 	float churn = (1.0 - smoothstep(0.0, 0.35, r)) * (0.5 + 0.5 * vn(p * 7.0 + TIME * speed * 2.0));   // white water right under it
 	ALBEDO = tint;
-	ALPHA = clamp(ring * (1.0 - k) * mix(0.5, 1.0, broken) + churn * 0.75, 0.0, 1.0) * smoothstep(1.0, 0.85, r);
+	float rim = ring * (1.0 - k) * mix(0.5, 1.0, broken);
+	if (water_foam) {
+		// Break up the ring and feather its outside; honey keeps its dense ring.
+		rim *= mix(0.20, 0.86, broken);
+		churn *= mix(0.40, 0.78, broken);
+	}
+	ALPHA = clamp(rim + churn * 0.75, 0.0, 1.0) * (1.0 - smoothstep(0.85, 1.0, r));
 }
 """
 		var m := ShaderMaterial.new(); m.shader = sh
 		var t: Dictionary = HONEY if kind == "honey" else WATER
 		m.set_shader_parameter("tint", Vector3(t.ring.r, t.ring.g, t.ring.b))
 		m.set_shader_parameter("speed", t.speed)
-		m.set_shader_parameter("thick", 0.1 if kind == "honey" else 0.05)
+		m.set_shader_parameter("thick", 0.1 if kind == "honey" else 0.043)
+		m.set_shader_parameter("water_foam", kind == "water")
 		_mats[key] = m
 	return _mats[key]
 
