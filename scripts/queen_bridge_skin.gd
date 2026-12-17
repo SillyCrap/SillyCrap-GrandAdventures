@@ -62,7 +62,9 @@ static func build(parent: Node3D, route: PackedVector3Array, half: float) -> voi
 			var beam_at := a - Vector3.UP * 0.24
 			_bar(boards, beam_at - start_side * (half + _range(i,0.09,0.26)), beam_at + start_side * (half + _range(i+5,0.17,0.34)),
 				0.18, 0.17, TIMBER)
-		if i % 5 == 2:
+		# The last span is a short gangway above the shell. It bears on
+		# the landing and the outer trestle, not on posts through the turtle.
+		if i % 6 == 2 and (a.x > 6.8 or a.z > 9.0):
 			var deck := a - Vector3.UP * 0.36
 			var ground := Vector3(a.x + start_side.x * 0.48, -0.32, a.z + start_side.z * 0.48)
 			_bar(boards, ground, deck + start_side * (half - 0.24), 0.19, 0.22, SOAKED)
@@ -72,7 +74,10 @@ static func build(parent: Node3D, route: PackedVector3Array, half: float) -> voi
 	for i in posts.size() - 1:
 		var a := posts[i]
 		var b := posts[i + 1]
-		var sag := _range(i * 79 + 6, 0.065, 0.20)
+		var mid := (a+b)*0.5
+		if mid.z < -9.4 and mid.x > 2.1 and mid.x < 5.8:
+			continue # opening onto the rear lookout spur
+		var sag := _range(i * 79 + 6, 0.09, 0.25)
 		var previous := a
 		for j in range(1, 7):
 			var t := float(j) / 6.0
