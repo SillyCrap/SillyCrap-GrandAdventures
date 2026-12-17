@@ -14,9 +14,10 @@ const TRAIL := [
 	Vector3(81.0, 34.2, -57.0),
 	Vector3(87.0, 35.1, -57.5),
 	Vector3(92.5, 35.8, -55.2),
-	Vector3(95.0, 36.82, -54.1),
-	Vector3(97.5, 37.12, -54.0),
-	Vector3(100.0, 36.18, -54.0),
+	Vector3(95.0, 37.23, -54.1),
+	Vector3(97.5, 37.36, -54.0),
+	Vector3(100.0, 36.22, -54.0),
+	Vector3(102.5, 36.17, -54.0),
 ]
 
 var mesh_faces := PackedVector3Array()   # (world space, for finding the floor)
@@ -65,13 +66,13 @@ static func shape_land(x: float, z: float, h: float) -> float:
 	h = lerpf(h, minf(h, BASE_Y - 26.0), rim * drop)
 	var trail := trail_at(p)
 	# Blend the last couple of metres into the model's surveyed front courtyard strip.
-	var end_fade := 1.0 - smoothstep(100.12, 103.0, x)
+	var end_fade := 1.0 - smoothstep(102.52, 105.5, x)
 	return lerpf(h, trail.y, (1.0 - smoothstep(2.8, 6.0, trail.x)) * end_fade)
 
 
 ## [distance from the path, centreline height]. Leave nothing signposted; the worn snow gives it away.
 static func trail_at(p: Vector2) -> Vector2:
-	if p.x < 59.0 or p.x > 105.0 or p.y < -65.0 or p.y > -44.0:
+	if p.x < 59.0 or p.x > 108.0 or p.y < -65.0 or p.y > -44.0:
 		return Vector2(INF, BASE_Y)
 	var best := INF
 	var y := BASE_Y
