@@ -95,7 +95,7 @@ func _run() -> void:
 		"test_the_townsfolk_are_rigged_and_walk_properly",
 		"test_casey_sits_or_staggers_never_straight",
 		"test_casey_flips_his_bottle_and_drinks",
-		"test_the_jadeite_mine_and_its_stinky_bees", "test_the_rockfall_and_stiffles_secret_shrine", "test_lantern_pass_and_the_monastery", "test_the_paths_are_worn_into_the_land", "test_medusa_lives_in_her_own_hidden_hollow", "test_gold_nuggets_and_medusa_sells_the_weather",
+		"test_the_jadeite_mine_and_its_stinky_bees", "test_the_rockfall_and_stiffles_secret_shrine", "test_odd_jobs_for_gold", "test_lantern_pass_and_the_monastery", "test_the_paths_are_worn_into_the_land", "test_medusa_lives_in_her_own_hidden_hollow", "test_gold_nuggets_and_medusa_sells_the_weather",
 		"test_round_the_mountain_the_snow_clears_to_sunshine",
 		"test_the_anime_look",
 		"test_hitting_townsfolk_gets_a_reaction",
@@ -150,7 +150,7 @@ func _run() -> void:
 
 var current := ""
 const POWER_TESTS := ["test_a_power_up_gives_the_anime_cut_in", "test_townsfolk_grab_power_ups_and_start_fights"]
-const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_the_rockfall_and_stiffles_secret_shrine", "test_lantern_pass_and_the_monastery", "test_the_honey_bog_its_boardwalks_and_frogs", "test_townsfolk_moves_drink_swarm_music_flip_and_weed", "test_lookalikes_differ_and_townsfolk_chat", "test_the_honey_patrol_brock_moo_shu_and_the_wagon", "test_carl_only_has_eyes_for_stiffles_and_larry",
+const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_odd_jobs_for_gold", "test_the_rockfall_and_stiffles_secret_shrine", "test_lantern_pass_and_the_monastery", "test_the_honey_bog_its_boardwalks_and_frogs", "test_townsfolk_moves_drink_swarm_music_flip_and_weed", "test_lookalikes_differ_and_townsfolk_chat", "test_the_honey_patrol_brock_moo_shu_and_the_wagon", "test_carl_only_has_eyes_for_stiffles_and_larry",
 	"test_cheeks_sends_the_chicks_and_belton_punches_them", "test_alfs_guitar_stops_everyone_to_listen",
 	"test_big_animals_thud_and_you_feel_it", "test_the_rat_kids_skip_and_the_rats_work", "test_the_jump_rope_stays_in_the_turners_hands", "test_the_ram_s_chime_rings_in_the_wind",
 	"test_playing_carl_moves_the_wandering_carl_aside", "test_ralph_flips_you_off_and_laughs", "test_everyone_picks_who_they_play", "test_walter_tries_to_fly_and_belly_flops", "test_townsfolk_leave_tracks_in_the_snow",
@@ -2136,6 +2136,32 @@ func test_the_rockfall_and_stiffles_secret_shrine() -> void:
 	check(goats.size() >= 12, "goats everywhere (%d)" % goats.size())
 	var faithful: Array = goats.filter(func(n): return n.global_position.distance_to(gs.statue.global_position) < 6.0)
 	check(faithful.size() >= 5, "kneeling round the statue (%d)" % faithful.size())
+
+
+func test_odd_jobs_for_gold() -> void:
+	var q = main.quests
+	var g = game()
+	var bo = main.folk.by_name["Innkeeper Bo"]
+	var abbot = main.folk.by_name["Abbot Gyal"]
+	park(l)
+	bo.set_played(true); abbot.set_played(true)                          # (stand still for the test)
+	var g0: int = g.gold
+	put(s, bo.global_position + Vector3(1.4, 0.3, 0)); await frames(10)
+	s.forced = {"interact": true}; await frames(4); s.forced = {}; await frames(4)
+	check(q.state["delivery"] == "on" and s.model_root.has_node("QuestCrate"), "Bo gives Stiffles a crate of honey to carry")
+	put(s, abbot.global_position + Vector3(1.4, 0.3, 0)); await frames(10)
+	s.forced = {"interact": true}; await frames(4); s.forced = {}; await frames(4)
+	check(q.state["delivery"] == "done" and g.gold == g0 + 6, "carried up to the Abbot: paid (%d gold)" % g.gold)
+	var wen = main.folk.by_name["Old Wen"]
+	wen.set_played(true)
+	put(s, wen.global_position + Vector3(1.4, 0.3, 0)); await frames(10)
+	s.forced = {"interact": true}; await frames(4); s.forced = {}; await frames(4)
+	check(q.state["hat"] == "on" and q.props["hat"].visible, "Old Wen's lost his hat at the Spires")
+	put(s, q.props["hat"].global_position + Vector3(0, 0.5, 0)); await frames(10)
+	check(s.has_meta("has_hat"), "found it")
+	put(s, wen.global_position + Vector3(1.4, 0.3, 0)); await frames(10)
+	s.forced = {"interact": true}; await frames(4); s.forced = {}; await frames(4)
+	check(q.state["hat"] == "done" and g.gold == g0 + 10, "and back to Wen: paid again (%d gold)" % g.gold)
 
 
 func test_lantern_pass_and_the_monastery() -> void:

@@ -88,6 +88,7 @@ var gold_label: Label
 const GOLD_SPOTS := [Vector3(-12, 0, 6), Vector3(12, 0, -1), Vector3(-4, 0, -9), Vector3(3, 0, 12), Vector3(-15, 0, -3),
 	Vector3(15, 0, 9), Vector3(-6, 2.4, -34), Vector3(6, 2.4, -40), Vector3(0, 8.4, -55), Vector3(-9, 8.4, -64)]
 var pause: PauseMenu
+var quests: Quests
 var touch: TouchControls
 var cast: Cast                     # a player's view on their own phone / Steam Deck (SillyPad second screen)
 var force_touch := false           # (tests: show the touch controls without a touchscreen)
@@ -125,6 +126,8 @@ func _ready() -> void:
 		p.event.connect(narrator.on_event.bind(p))
 	folk = Folk.new().setup(self)                                    # everybody else on the mountain
 	add_child(folk)
+	quests = Quests.new().setup(self)                                # odd jobs for gold (scripts/quests.gd)
+	add_child(quests)
 	story = Story.new().setup(self)                                  # the map, the cave, the bear
 	add_child(story)
 	story.build()

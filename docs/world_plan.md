@@ -189,6 +189,8 @@ Single models are best (or kit sheets laid out with gaps between pieces, like th
       motion-matching or learned-locomotion controller (a small neural net picks the pose each frame from a
       library of motion), trained offline on our own clips, run in-game. To be tested character by character.
 
+- [~] Odd jobs (scripts/quests.gd): Honey for the monks (Innkeeper Bo -> Abbot Gyal, carried on your back, 6 gold),
+      Old Wen's hat (lost at the Spires, 4 gold). More to come.
 - **Side quests and silly stories** (to fill the climb's 25-30 minutes): proper little quests with a beginning,
   a middle and a payoff, told in the game's voice (the narrator chiming in). Characters smoking that sweet honey
   (Alf's patch, a honey-smoke den in Lantern Pass, the monks "meditating"). And real ways to **earn gold** that

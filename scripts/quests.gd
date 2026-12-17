@@ -1,0 +1,128 @@
+extends Node
+class_name Quests
+## Odd jobs: little stories with a beginning, a middle and a payoff, and real ways to earn gold that aren't
+## beating up the thief cats. Walk up to whoever's asking and press B (interact) to take the job; do it; come
+## back (or go on) and press B again to be paid.
+##  - Honey for the monks: Innkeeper Bo (Lantern Pass) needs a crate of honey carried up to Abbot Gyal at the
+##    monastery. You carry it on your back the whole way.
+##  - Old Wen's hat: he's lost it at the Spires (the wind took it). Find it, bring it back.
+
+const REACH := 3.0
+const JOBS := {
+	"delivery": {"giver": "Innkeeper Bo", "to": "Abbot Gyal", "pay": 6,
+		"ask": "The monks are out of honey again. Carry a crate up to the Abbot? Six gold, and don't eat it.",
+		"carry": "crate", "done": "Honey! The Abbot thanks you. The Abbot also counts it. ...All there. Here.",
+		"wait": "The monastery's up past the Spires. Mind the crate."},
+	"hat": {"giver": "Old Wen", "to": "Old Wen", "pay": 4,
+		"ask": "Wind took my hat. Last I saw, it was going over the Spires. Find it? Four gold.",
+		"find": true, "done": "My hat! Smells of gorge. Lovely. Four gold, as promised.",
+		"wait": "Over the Spires, it went. Up past the rope bridges."},
+}
+
+var main
+var state := {}                      # job -> "" (not taken), "on", "done"
+var carrier := {}                    # job -> the pet doing it
+var props := {}                      # job -> what's on their back / the thing to find
+var done_count := 0                  # (tests)
+var _seen := {}                      # pet -> the last interact press we answered
+
+
+func setup(main_) -> Quests:
+	main = main_
+	name = "Quests"
+	for k in JOBS:
+		state[k] = ""
+	_place_hat.call_deferred()
+	return self
+
+
+func _place_hat() -> void:
+	var tw = main.level.high.towns if main.level and main.level.high else null
+	if tw == null:
+		return
+	var at: Vector3 = tw._pad("spire_c")[0] + Vector3(2.5, 0.35, 1.5)    # the far spire, by the edge
+	var hat := Node3D.new(); hat.name = "WensHat"; hat.position = at
+	var brim := MeshInstance3D.new(); var bm := CylinderMesh.new(); bm.top_radius = 0.42; bm.bottom_radius = 0.42; bm.height = 0.04
+	var straw := StandardMaterial3D.new(); straw.albedo_color = Color(0.82, 0.68, 0.38); bm.material = straw
+	brim.mesh = bm; hat.add_child(brim)
+	var top := MeshInstance3D.new(); var tm := CylinderMesh.new(); tm.top_radius = 0.0; tm.bottom_radius = 0.26; tm.height = 0.3
+	tm.material = straw; top.mesh = tm; top.position.y = 0.16; hat.add_child(top)
+	hat.visible = false                                               # (only there once you've been asked)
+	main.level.add_child(hat)
+	props["hat"] = hat
+
+
+func _process(dt: float) -> void:
+	if main == null or main.folk == null or not main.is_playing():
+		return
+	for p in main.all_pets():
+		if not is_instance_valid(p):
+			continue
+		var pressed: bool = p.power_t - p.last_interact_t < 0.2 and _seen.get(p, -1.0) != p.last_interact_t
+		for k in JOBS:
+			var j: Dictionary = JOBS[k]
+			var giver = main.folk.by_name.get(j.giver)
+			var to = main.folk.by_name.get(j.to)
+			if state[k] == "" and pressed and giver and p.global_position.distance_to(giver.global_position) < REACH:
+				_seen[p] = p.last_interact_t
+				_take(k, p, giver)
+			elif state[k] == "on":
+				if j.get("find", false) and carrier.get(k) == p and props.has(k) and props[k].visible \
+						and p.global_position.distance_to(props[k].global_position) < 1.6:
+					_pick_up_hat(k, p)
+				elif pressed and to and p.global_position.distance_to(to.global_position) < REACH:
+					_seen[p] = p.last_interact_t
+					if carrier.get(k) == p and (not j.get("find", false) or p.has_meta("has_hat")):
+						_finish(k, p, to)
+					elif giver and to == giver:
+						giver.say(j.wait)
+
+
+func _take(k: String, p, giver) -> void:
+	var j: Dictionary = JOBS[k]
+	state[k] = "on"
+	carrier[k] = p
+	giver.say(j.ask)
+	if j.get("carry", "") == "crate":
+		var crate := MeshInstance3D.new(); crate.name = "QuestCrate"; var bm := BoxMesh.new(); bm.size = Vector3(0.5, 0.4, 0.5)
+		bm.material = Mats.wood(); crate.mesh = bm
+		crate.position = Vector3(0, p.body_h + 0.2, 0)
+		p.model_root.add_child(crate)
+		var jar := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.12; cm.bottom_radius = 0.14; cm.height = 0.2
+		var honey := StandardMaterial3D.new(); honey.albedo_color = Color(1.0, 0.7, 0.15); honey.emission_enabled = true
+		honey.emission = Color(0.8, 0.45, 0.05); honey.emission_energy_multiplier = 0.4; cm.material = honey
+		jar.mesh = cm; jar.position = Vector3(0, 0.28, 0); crate.add_child(jar)
+		props[k] = crate
+	if props.has(k) and j.get("find", false):
+		props[k].visible = true
+	_note("New job: " + ("carry the honey to Abbot Gyal (%d gold)" if k == "delivery" else "find Old Wen's hat at the Spires (%d gold)") % j.pay, p)
+
+
+func _pick_up_hat(k: String, p) -> void:
+	props[k].visible = false
+	p.set_meta("has_hat", true)
+	if p.speech:
+		p.speech.say("Found it! ...It's a bit chewed.")
+	_note("You found Old Wen's hat: take it back to Lantern Pass", p)
+
+
+func _finish(k: String, p, to) -> void:
+	var j: Dictionary = JOBS[k]
+	state[k] = "done"
+	done_count += 1
+	to.say(j.done)
+	if k == "delivery" and props.has(k) and is_instance_valid(props[k]):
+		props[k].queue_free()
+	p.remove_meta("has_hat")
+	var g = get_node_or_null("/root/Game")
+	if g:
+		g.add_gold(j.pay)
+	_note("Job done: +%d gold" % j.pay, p)
+	var s = get_node_or_null("/root/Sfx")
+	if s:
+		s.play("bell", p.global_position, -4.0, 1.6, 0.0)
+
+
+func _note(text: String, p) -> void:
+	if main.has_method("folk_note"):
+		main.folk_note(text, p.global_position)
