@@ -153,7 +153,7 @@ static func shape(x: float, z: float, h: float) -> float:
 			best = dd2; ty = lerpf(TRAIL[i].z, TRAIL[i + 1].z, t2)
 	if best < TRAIL_W * 3.2:
 		h = lerpf(h, ty, 1.0 - smoothstep(TRAIL_W, TRAIL_W * 3.2, best))
-	return h
+	return MountGloomWharf.gorge_height(x, z, h)
 
 
 ## The stretch of trail from point [i] that the rope bridges carry (not carved: it's over the gorges).
