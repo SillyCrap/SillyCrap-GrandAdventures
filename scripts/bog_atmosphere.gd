@@ -91,6 +91,48 @@ void fragment() {
 }
 """
 
+
+# A small horizontal ground veil over the actual pouched honey surface. This
+# is distinct from reflections and cards: from high up it still reads as
+# drifting vapor; on foot it catches light in shallow oblique bands.
+const HONEY_FILM_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, blend_mix;
+instance uniform float seed = 0.0;
+varying vec2 world_p;
+float hash(vec2 p) {
+	return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);
+}
+float noise(vec2 p) {
+	vec2 i=floor(p); vec2 f=fract(p);
+	f=f*f*(3.0-2.0*f);
+	return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1)),f.x),f.y);
+}
+void vertex() {
+	world_p=(MODEL_MATRIX*vec4(VERTEX,1.0)).xz;
+	VERTEX.y+=0.058*sin(world_p.x*0.66+world_p.y*0.33+TIME*0.26+seed);
+}
+void fragment() {
+	vec2 uv=(UV-vec2(0.5))*2.0;
+	float angle=atan(uv.y,uv.x);
+	float edge=length(uv)*(1.0+sin(angle*3.0+seed)*0.065+cos(angle*5.0+seed)*0.036);
+	float feather=1.0-smoothstep(0.43,0.96,edge);
+	vec2 p=mat2(vec2(0.902,0.431),vec2(-0.431,0.902))*world_p;
+	float drift=TIME*0.110;
+	float field=noise(p*vec2(0.30,0.65)+vec2(seed,0.0)+vec2(-drift,drift*0.21));
+	float threads=noise(p*vec2(0.47,1.85)+vec2(seed*2.1,seed*0.5)+vec2(-drift*0.82,0.17*drift));
+	float cloud=smoothstep(0.23,0.78,field*0.69+threads*0.31);
+	float clear_slots=smoothstep(0.43,0.68,field*0.59+threads*0.41);
+	float dist=-VERTEX.z;
+	float distance_fade=smoothstep(1.3,3.6,dist)*(1.0-smoothstep(66.0,120.0,dist));
+	float seat=clamp(abs(dot(normalize(NORMAL),normalize(VIEW))),0.0,1.0);
+	float look=mix(1.03,0.81,seat);
+	ALBEDO=mix(vec3(0.89,0.57,0.22),vec3(1.00,0.84,0.50),clear_slots);
+	ALPHA=feather*distance_fade*look*(0.075+0.30*cloud+0.13*clear_slots);
+}
+"""
+
+static var _film_finish: ShaderMaterial
 static var _pool_finish: ShaderMaterial
 static var _mist_finish: ShaderMaterial
 
@@ -104,6 +146,7 @@ static func pool_material() -> ShaderMaterial:
 static func add_bank_mist(parent: Node3D, origin: Vector2, radius: float, y: float, key: int) -> void:
 	if _mist_finish == null:
 		_mist_finish = _material(BANK_MIST_SHADER)
+	_add_pool_film(parent, origin, radius, y, key)
 	# Three separated thin banks per basin, below the eye line even at deck crossings.
 	# Mesh extent changes per bank; there are no collision nodes or additional lights.
 	for i in 3:
@@ -121,6 +164,24 @@ static func add_bank_mist(parent: Node3D, origin: Vector2, radius: float, y: flo
 		plume.set_instance_shader_parameter("seed", float(key) * 1.92 + i * 2.8)
 		plume.set_instance_shader_parameter("density", 0.31 + 0.039 * i)
 		parent.add_child(plume)
+
+
+static func _add_pool_film(parent: Node3D, origin: Vector2, radius: float, water: float, key: int) -> void:
+	if _film_finish == null:
+		_film_finish = _material(HONEY_FILM_SHADER)
+	var haze := MeshInstance3D.new()
+	haze.name = "HoneyVaporFilm_%d" % key
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(radius * 1.89, radius * 1.75)
+	plane.subdivide_width = 6
+	plane.subdivide_depth = 6
+	haze.mesh = plane
+	haze.material_override = _film_finish
+	haze.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	haze.position = Vector3(origin.x, water + 0.23 + float(key % 3) * 0.041, origin.y)
+	haze.rotation.y = float(key) * 1.48
+	haze.set_instance_shader_parameter("seed", float(key) * 3.67)
+	parent.add_child(haze)
 
 
 static func _material(code: String) -> ShaderMaterial:
