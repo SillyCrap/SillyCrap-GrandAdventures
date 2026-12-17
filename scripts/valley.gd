@@ -157,7 +157,10 @@ static func _sculpt_bog_wings(x: float, z: float, h: float) -> float:
 		var phase := bedding - floorf(bedding)
 		var fold := (smoothstep(0.19, 0.62, phase) - phase) * 12.2
 		var crack := chine_a * 8.0 + chine_b * 10.4 + chine_c * 11.6
-		var tilt := fold * (0.80 + sin(z * 0.16) * 0.19) - crack
+		var rib_a := 1.0 - smoothstep(2.3, 9.7, absf(z + 114.0 - (x + 213.0) * 0.87))
+		var rib_b := 1.0 - smoothstep(2.0, 10.9, absf(z + 132.0 + (x + 213.0) * 0.70))
+		var ribs := maxf(rib_a, rib_b) * smoothstep(-5.5, 11.0, h) * (1.0 - smoothstep(35.0, 65.0, h))
+		var tilt := fold * (1.05 + sin(z * 0.16) * 0.24) - crack * 1.34 + ribs * 13.6
 		return h + tilt * west * above_pool * smoothstep(-19.0, -3.5, h)
 	if x <= -109.0 or x >= -55.0 or z >= -160.0 or z <= -236.0 or h < -13.0:
 		return h
