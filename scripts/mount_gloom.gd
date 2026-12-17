@@ -62,6 +62,7 @@ func build(level, arrival_saddle := HighMountain.PEAK + Vector3(0, 18.0, 6.0),
 	add_child(wharf)
 	ferry = DolphinFerry.new().build(null, berth, top, c + to_peak * 26.0 + Vector3.UP * 0.84, arrival_land)
 	ferry.beat_name = "gloom_ride"; ferry.cutscene = 9.0
+	ferry.boarding_reach = 3.35         # the raised gangway slightly overlaps the saddle
 	add_child(ferry)
 	return self
 

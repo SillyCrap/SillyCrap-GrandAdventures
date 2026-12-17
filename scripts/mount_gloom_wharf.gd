@@ -55,7 +55,7 @@ func build(center: Vector3, destination: Vector3, lava: ShaderMaterial) -> Vecto
 	# An actual walking surface above the existing hot river; no changes to lava damage.
 	_deck(station, 0, 4.25, -7.93, 11.0)
 	_span(station, Vector3(0, -0.08, -11.5), Vector3(0, DECK_Y + 0.16, -7.88), 4.25, false)
-	_span(station, Vector3(0, DECK_Y + 0.14, 10.93), Vector3(0, -0.08, 14.3), 4.25, false)
+	_span(station, Vector3(0, DECK_Y - 0.03, 10.50), Vector3(0, -0.08, 14.3), 4.25, false)
 	for x in [-2.02, 2.02]:
 		_guard(station, Vector3(x, DECK_Y, -7.90), Vector3(x, DECK_Y, 9.8))
 	# The entire approach is walkable; the freight operations only occupy the left apron.
@@ -82,9 +82,9 @@ func build(center: Vector3, destination: Vector3, lava: ShaderMaterial) -> Vecto
 	var flight := destination - berth
 	var yaw := atan2(flight.x, flight.z)
 	var open_side := Vector3(cos(yaw), 0, -sin(yaw))
-	var tip := berth - open_side * 2.84
-	tip.y = center.y + DECK_Y + 0.59
-	var top := tip - open_side * 4.02
+	var tip := berth - open_side * 2.18
+	tip.y = center.y + DECK_Y + 0.405
+	var top := berth - open_side * 6.86
 	top.y = center.y + DECK_Y + 0.02
 	_span(station, basis.inverse() * (top - center), basis.inverse() * (tip - center), 2.2, true)
 	return berth

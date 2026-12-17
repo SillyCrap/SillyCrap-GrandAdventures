@@ -18,6 +18,7 @@ var body: Node3D
 var anim: AnimationPlayer
 var rides := 0                       # (tests)
 var cooldown := 0.0
+var boarding_reach := BOARD          # wharves with a gangway may board from its overlap
 var beat_name := "dolphin_ride"      # what the narrator says as it takes off
 var cutscene := 0.0                  # > 0: letterbox bars and a big moment, this long (Mount Gloom's)
 var main
@@ -98,7 +99,7 @@ func _physics_process(dt: float) -> void:
 			for p in main.all_pets():
 				if is_instance_valid(p) and not p.puppet and not p.fainted:
 					var d: Vector3 = p.global_position - global_position
-					if Vector2(d.x, d.z).length() < BOARD and d.y > -0.6 and d.y < 2.5:
+					if Vector2(d.x, d.z).length() < boarding_reach and d.y > -0.6 and d.y < 2.5:
 						aboard.append(p)
 			if not aboard.is_empty():
 				_take_off(aboard)
