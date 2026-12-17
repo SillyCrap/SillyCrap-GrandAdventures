@@ -1,0 +1,342 @@
+extends Node3D
+class_name CloudDock
+## Timber terminal at the end of Ridge. The central boarding path and the east shrine exit stay open.
+
+const MAIN_Y := 32.0
+const LOWER_Y := 29.65
+const LOOKOUT_Y := 34.62
+const LOWER_START := Vector3(49.55, MAIN_Y, -69.7)
+const LOWER_END := Vector3(49.55, LOWER_Y, -74.25)
+const LOOKOUT_START := Vector3(47.7, MAIN_Y, -56.75)
+const LOOKOUT_END := Vector3(47.7, LOOKOUT_Y, -61.45)
+var dock: StaticBody3D
+var tower: StaticBody3D
+var crane: StaticBody3D
+var gangway_in: Vector3
+var gangway_end: Vector3
+var pendulums: Array[Node3D] = []
+var _iron: StandardMaterial3D
+var _rope: StandardMaterial3D
+var _trim: StandardMaterial3D
+
+
+func build(berth: Vector3, next_stop: Vector3) -> CloudDock:
+	name = "CloudDockTerminal"
+	_iron = _mat(Color(0.17, 0.20, 0.21), 0.53, 0.6)
+	_rope = _mat(Color(0.43, 0.28, 0.15), 0.96, 0.0)
+	_trim = _mat(Color(0.83, 0.51, 0.14), 0.49, 0.56)
+	dock = _deck("MainWharf", Vector3(58.15, MAIN_Y, -71.72), Vector2(12.1, 9.05))
+	_supports(dock, 5.73, 4.19, 8.6)
+	_rail(dock, Vector3(-5.83, 0, -4.42), Vector3(-5.83, 0, -1.45))
+	_rail(dock, Vector3(5.83, 0, -4.42), Vector3(5.83, 0, 2.49))
+	# Leave the narrow north-west opening for the gangway and the rest of the front protected.
+	_rail(dock, Vector3(-2.05, 0, -4.43), Vector3(5.83, 0, -4.43))
+	var lower := _deck("LowerLoadingApron", Vector3(49.65, LOWER_Y, -76.92), Vector2(8.8, 6.0))
+	_supports(lower, 4.09, 2.64, 7.6)
+	_rail(lower, Vector3(-4.17, 0, 2.86), Vector3(-4.17, 0, -2.80))
+	_rail(lower, Vector3(-4.17, 0, -2.80), Vector3(4.17, 0, -2.80))
+	_rail(lower, Vector3(4.17, 0, -2.80), Vector3(4.17, 0, 2.84))
+	_rail(lower, Vector3(-4.17, 0, 2.84), Vector3(-1.60, 0, 2.84))
+	_rail(lower, Vector3(1.35, 0, 2.84), Vector3(4.17, 0, 2.84))
+	_stair("LowerApronStair", LOWER_START, LOWER_END, 2.45)
+	tower = _deck("LookoutPlatform", Vector3(47.05, LOOKOUT_Y, -65.02), Vector2(5.75, 8.2))
+	_supports(tower, 2.55, 3.77, 3.3)
+	_rail(tower, Vector3(-2.69, 0, -3.95), Vector3(-2.69, 0, 3.75))
+	_rail(tower, Vector3(-2.69, 0, -3.95), Vector3(2.69, 0, -3.95))
+	_rail(tower, Vector3(2.69, 0, -3.95), Vector3(2.69, 0, 3.75))
+	_stair("LookoutStair", LOOKOUT_START, LOOKOUT_END, 2.35)
+	_pavilion(Vector3(46.95, LOOKOUT_Y, -65.8))
+	_entry_gate(Vector3(52.52, MAIN_Y, -52.1))
+	_freight_shelter(Vector3(61.55, MAIN_Y, -63.5))
+	crane = _crane_at(Vector3(62.35, MAIN_Y, -72.0), 1.0, -0.68)
+	_crane_at(Vector3(46.85, LOWER_Y, -77.15), 0.72, 0.58)
+	_gangway(berth, next_stop)
+	for p in [Vector3(54.0, MAIN_Y, -73.4), Vector3(59.4, MAIN_Y, -72.5), Vector3(62.1, MAIN_Y, -74.65), Vector3(45.9, LOWER_Y, -74.9),
+			Vector3(52.15, LOWER_Y, -78.4), Vector3(55.1, MAIN_Y, -65.35)]:
+		_crate(p)
+		_barrel(p + Vector3(0.71, 0, -0.4))
+	for p in [Vector3(52.6, MAIN_Y, -75.2), Vector3(56.5, MAIN_Y, -75.1), Vector3(63.5, MAIN_Y, -68.15), Vector3(52.9, LOWER_Y, -77.6)]:
+		_lantern_post(p)
+	return self
+
+
+func _mat(color: Color, rough: float, metal: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = rough
+	m.metallic = metal
+	return m
+
+
+func _static(label: String, at: Vector3) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = label
+	body.position = at
+	add_child(body)
+	return body
+
+
+func _deck(label: String, at: Vector3, size: Vector2) -> StaticBody3D:
+	var body := _static(label, at)
+	_collider(body, Vector3(size.x, 0.38, size.y), Vector3(0, -0.19, 0))
+	var n := ceili(size.y / 0.34)
+	var run := size.y / n
+	for i in n:
+		var z := float(i) * run - size.y * 0.5 + run * 0.5
+		_box(body, Vector3(size.x, 0.11, run - 0.012), Vector3(0, -0.055, z), Mats.dark_wood() if i % 8 == 1 else Mats.wood())
+	for z in [-1.0, 1.0]:
+		_box(body, Vector3(size.x + 0.12, 0.26, 0.23), Vector3(0, -0.22, z * size.y * 0.5), Mats.dark_wood())
+	for x in [-1.0, 1.0]:
+		_box(body, Vector3(0.20, 0.28, size.y), Vector3(x * (size.x * 0.5 - 0.03), -0.21, 0), Mats.dark_wood())
+	return body
+
+
+func _supports(body: Node3D, half_x: float, half_z: float, drop: float) -> void:
+	var wood := Mats.dark_wood()
+	for z in [-half_z, 0.0, half_z]:
+		_beam(body, Vector3(-half_x, -0.47, z), Vector3(half_x, -0.47, z), Vector2(0.30, 0.44), wood)
+		_beam(body, Vector3(-half_x, -drop * 0.56, z), Vector3(half_x, -drop * 0.56, z), Vector2(0.23, 0.23), wood)
+		for px in [-half_x, -half_x * 0.32, half_x * 0.32, half_x]:
+			_box(body, Vector3(0.36, drop, 0.37), Vector3(px, -drop * 0.5 - 0.11, z), wood)
+			_box(body, Vector3(0.45, 0.19, 0.44), Vector3(px, -0.60, z), _iron)
+			_box(body, Vector3(0.65, 0.44, 0.62), Vector3(px, -drop, z), Mats.stone())
+		for wing in [-1.0, 1.0]:
+			_beam(body, Vector3(wing * half_x * 0.32, -drop * 0.56, z), Vector3(wing * half_x, -0.64, z), Vector2(0.24, 0.29), wood)
+			_beam(body, Vector3(wing * half_x, -drop * 0.56, z), Vector3(wing * half_x * 0.32, -0.64, z), Vector2(0.21, 0.23), wood)
+	for x in [-half_x, half_x]:
+		_beam(body, Vector3(x, -0.72, -half_z), Vector3(x, -0.72, half_z), Vector2(0.23, 0.31), wood)
+		_beam(body, Vector3(x, -drop * 0.62, -half_z), Vector3(x, -0.65, 0), Vector2(0.24, 0.30), wood)
+		_beam(body, Vector3(x, -drop * 0.62, half_z), Vector3(x, -0.65, 0), Vector2(0.24, 0.30), wood)
+
+
+func _stair(label: String, a: Vector3, b: Vector3, width: float) -> void:
+	_planked_link(label, a, b, width, true)
+
+
+func _gangway(berth: Vector3, next_stop: Vector3) -> void:
+	var cruise := next_stop - berth
+	var yaw := atan2(cruise.x, cruise.z)
+	# The saddle has ropes on local +/-Z but is open across +/-X. Approach the plateau-facing X side.
+	var out := Vector3(cos(yaw), 0, -sin(yaw))
+	gangway_end = berth + out * 2.85
+	gangway_end.y = MAIN_Y + 0.015
+	gangway_in = gangway_end + out * 2.90
+	_planked_link("FerryGangway", gangway_in, gangway_end, 1.84, true)
+
+
+func _planked_link(label: String, a: Vector3, b: Vector3, width: float, guarded: bool) -> void:
+	var body := _static(label, a)
+	var dv := b - a
+	var walk := Vector3(dv.x, 0, dv.z).normalized()
+	var cross := Vector3(walk.z, 0, -walk.x)
+	var rot := Basis.looking_at(dv.normalized(), Vector3.UP)
+	_collider(body, Vector3(width, 0.20, dv.length() + 0.05), dv * 0.5 - rot.y * 0.10, rot)
+	var horizontal := Vector2(dv.x, dv.z).length()
+	var n := ceili(horizontal / 0.28)
+	for i in n:
+		var mid := (float(i) + 0.5) / n
+		var plank := _box(body, Vector3(width, 0.16, horizontal / n - 0.013), dv * mid - Vector3.UP * 0.08, Mats.wood())
+		plank.basis = Basis.looking_at(walk, Vector3.UP)
+	for i in [-1.0, 1.0]:
+		var offset := cross * (width * 0.5 - 0.055) * i
+		_beam(body, offset - Vector3.UP * 0.22, dv + offset - Vector3.UP * 0.22, Vector2(0.19, 0.3), Mats.dark_wood())
+		if guarded:
+			_rail(body, offset, dv + offset)
+
+
+func _rail(root: Node3D, a: Vector3, b: Vector3) -> void:
+	var n := maxi(1, ceili(a.distance_to(b) / 1.55))
+	for i in n + 1:
+		var p := a.lerp(b, float(i) / n)
+		_round(root, p + Vector3.UP * 0.47, 0.115, 0.98, Mats.dark_wood(), 8)
+		_round(root, p + Vector3.UP * 0.13, 0.134, 0.13, _iron, 10)
+		_round(root, p + Vector3.UP * 0.94, 0.127, 0.10, Mats.wood(), 8)
+		if i == n:
+			continue
+		var q := a.lerp(b, float(i + 1) / n)
+		for y in [0.46, 0.80]:
+			var start := p + Vector3.UP * float(y)
+			var end := q + Vector3.UP * float(y)
+			var mid := start.lerp(end, 0.5) - Vector3.UP * 0.07
+			_beam(root, start, mid, Vector2(0.037, 0.043), _rope)
+			_beam(root, mid, end, Vector2(0.037, 0.043), _rope)
+	var v := b - a
+	var rot := Basis.looking_at(v.normalized(), Vector3.UP)
+	_collider(root, Vector3(0.14, 0.80, v.length()), (a + b) * 0.5 + Vector3.UP * 0.42, rot)
+
+
+func _pavilion(at: Vector3) -> void:
+	var body := _static("GoldenLookout", at)
+	for x in [-1.8, 1.8]:
+		for z in [-1.56, 1.56]:
+			_box(body, Vector3(0.42, 0.20, 0.42), Vector3(x, 0.10, z), Mats.stone())
+			_box(body, Vector3(0.23, 3.2, 0.23), Vector3(x, 1.65, z), Mats.lacquer(), true)
+			_hang(body, Vector3(x * 1.15, 2.95, z * 1.16), 0.22, false)
+	for z in [-1.58, 1.58]:
+		_box(body, Vector3(4.16, 0.26, 0.25), Vector3(0, 2.85, z), Mats.lacquer())
+		_box(body, Vector3(4.22, 0.08, 0.28), Vector3(0, 3.04, z), _trim)
+	var low := Architecture.roof(4.0, 3.6, 0.81, 0.68, 0.34, Mats.roof("red"))
+	low.position.y = 3.16
+	body.add_child(low)
+	for x in [-1.0, 1.0]:
+		_box(body, Vector3(0.28, 0.75, 0.28), Vector3(x, 4.05, 0), Mats.lacquer())
+	var high := Architecture.roof(2.56, 2.15, 1.04, 0.49, 0.34, Mats.roof("gold"))
+	high.position.y = 4.30
+	body.add_child(high)
+	_box(body, Vector3(2.17, 0.11, 0.20), Vector3(0, 5.46, 0), _trim)
+
+
+func _entry_gate(at: Vector3) -> void:
+	var body := _static("CloudDockPaifang", at)
+	for x in [-2.32, 2.32]:
+		_box(body, Vector3(0.46, 3.64, 0.50), Vector3(x, 1.82, 0), Mats.lacquer(), true)
+		_box(body, Vector3(0.68, 0.30, 0.68), Vector3(x, 0.15, 0), Mats.stone(), true)
+		_box(body, Vector3(0.28, 1.24, 0.03), Vector3(x * 1.08, 2.24, 0.29), Mats.lacquer())
+		_hang(body, Vector3(x * 1.16, 3.46, 0.3), 0.37, false)
+	_box(body, Vector3(5.35, 0.36, 0.46), Vector3(0, 3.45, 0), Mats.dark_wood())
+	var cap := Architecture.roof(5.15, 1.2, 1.01, 0.6, 0.36, Mats.roof("red"))
+	cap.position.y = 3.78
+	body.add_child(cap)
+	_box(body, Vector3(2.25, 0.56, 0.16), Vector3(0, 3.15, 0.34), Mats.dark_wood())
+	var sign := Label3D.new()
+	sign.text = "CLOUD DOCK"
+	sign.font_size = 88
+	sign.pixel_size = 0.0051
+	sign.modulate = Color(1.0, 0.76, 0.3)
+	sign.outline_size = 5
+	sign.position = Vector3(0, 3.16, 0.435)
+	body.add_child(sign)
+
+
+func _freight_shelter(at: Vector3) -> void:
+	var body := _static("FreightShelter", at)
+	for x in [-1.58, 1.58]:
+		for z in [-1.22, 1.22]:
+			_box(body, Vector3(0.29, 2.45, 0.29), Vector3(x, 1.23, z), Mats.dark_wood(), true)
+			_beam(body, Vector3(x, 1.50, z), Vector3(x * 0.66, 2.32, z), Vector2(0.16, 0.17), Mats.dark_wood())
+	for z in [-1.22, 1.22]:
+		_box(body, Vector3(3.58, 0.23, 0.25), Vector3(0, 2.36, z), Mats.lacquer())
+	var roof := Architecture.roof(3.45, 2.72, 1.21, 0.51, 0.33, Mats.roof("grey"))
+	roof.position.y = 2.53
+	body.add_child(roof)
+	_hang(body, Vector3(-1.78, 2.37, 1.50), 0.32, false)
+
+
+func _crane_at(at: Vector3, s: float, yaw: float) -> StaticBody3D:
+	var body := _static("TimberCargoCrane", at)
+	body.rotation.y = yaw
+	var w := Mats.dark_wood()
+	_box(body, Vector3(1.75, 0.18, 1.22) * s, Vector3(0, 0.09, 0) * s, Mats.stone(), true)
+	for x in [-0.38, 0.38]:
+		_beam(body, Vector3(x, 0.18, 0) * s, Vector3(x, 4.58, 0) * s, Vector2(0.29, 0.32) * s, w)
+		_beam(body, Vector3(x * 1.8, 0.19, 0.52) * s, Vector3(x, 1.72, 0) * s, Vector2(0.24, 0.25) * s, w)
+		_beam(body, Vector3(x, 1.55, 0.30) * s, Vector3(x, 5.68, -5.45) * s, Vector2(0.23, 0.46) * s, Mats.wood())
+		for n in range(1, 5):
+			var u := float(n) / 5.0
+			var q := Vector3(x, 1.55, 0.30).lerp(Vector3(x, 5.68, -5.45), u) * s
+			_box(body, Vector3(0.74, 0.12, 0.22) * s, q, _iron)
+		_beam(body, Vector3(x, 4.36, 0.13) * s, Vector3(x, 5.68, -5.45) * s, Vector2(0.045, 0.054) * s, _rope)
+	for y in [1.24, 3.72, 4.44]:
+		_box(body, Vector3(1.06, 0.22, 0.51) * s, Vector3(0, y, 0) * s, _iron)
+	_wheel(body, Vector3(0.63, 1.63, 0.27) * s, 0.43 * s)
+	_wheel(body, Vector3(0.0, 5.73, -5.44) * s, 0.23 * s)
+	var swing := Node3D.new()
+	swing.name = "CargoSling"
+	swing.position = Vector3(0, 5.68, -5.48) * s
+	body.add_child(swing)
+	pendulums.append(swing)
+	for x in [-0.49, 0.49]:
+		for z in [-0.43, 0.43]:
+			_beam(swing, Vector3.ZERO, Vector3(x, -3.26, z) * s, Vector2(0.042, 0.045) * s, _rope)
+	_box(swing, Vector3(1.14, 0.92, 1.01) * s, Vector3(0, -3.08, 0) * s, Mats.wood())
+	for x in [-0.35, 0.35]:
+		_box(swing, Vector3(0.075, 1.01, 1.05) * s, Vector3(x, -3.08, 0) * s, _rope)
+	return body
+
+
+func _wheel(parent: Node3D, at: Vector3, r: float) -> void:
+	var wheel := _round(parent, at, r, 0.16, _trim, 14)
+	wheel.rotation.z = PI * 0.5
+	var hub := _round(parent, at + Vector3.RIGHT * 0.1, r * 0.46, 0.20, _iron, 10)
+	hub.rotation.z = PI * 0.5
+
+
+func _crate(at: Vector3) -> void:
+	var body := _static("FreightCrate", at)
+	_box(body, Vector3(0.84, 0.76, 0.80), Vector3(0, 0.38, 0), Mats.wood(), true)
+	for x in [-0.36, 0.36]:
+		_box(body, Vector3(0.092, 0.84, 0.86), Vector3(x, 0.39, 0), Mats.dark_wood())
+	for side in [-1.0, 1.0]:
+		_beam(body, Vector3(-0.32, 0.12, side * 0.411), Vector3(0.32, 0.68, side * 0.411), Vector2(0.085, 0.07), Mats.dark_wood())
+
+
+func _barrel(at: Vector3) -> void:
+	var b := Node3D.new()
+	b.position = at
+	add_child(b)
+	_round(b, Vector3(0, 0.31, 0), 0.28, 0.62, Mats.wood(), 12)
+	for y in [0.12, 0.52]:
+		_round(b, Vector3(0, y, 0), 0.295, 0.071, _iron, 12)
+
+
+func _lantern_post(at: Vector3) -> void:
+	var p := Node3D.new()
+	p.position = at
+	add_child(p)
+	_round(p, Vector3(0, 1.32, 0), 0.105, 2.64, Mats.dark_wood(), 9)
+	_beam(p, Vector3(0, 2.48, 0), Vector3(0.57, 2.48, 0), Vector2(0.11, 0.13), Mats.dark_wood())
+	_hang(p, Vector3(0.53, 2.43, 0), 0.22, false)
+
+
+func _hang(parent: Node3D, at: Vector3, cord: float, light: bool) -> void:
+	parent.add_child(HangingLantern.new().build(at, cord, light))
+
+
+func _round(parent: Node3D, at: Vector3, radius: float, height: float, mat: Material, sides: int) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh.radial_segments = sides
+	mesh.material = mat
+	m.mesh = mesh
+	m.position = at
+	parent.add_child(m)
+	return m
+
+
+func _box(parent: Node3D, size: Vector3, at: Vector3, mat: Material, solid := false) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh.material = mat
+	node.mesh = mesh
+	node.position = at
+	parent.add_child(node)
+	if solid:
+		_collider(parent, size, at)
+	return node
+
+
+func _beam(parent: Node3D, a: Vector3, b: Vector3, size: Vector2, mat: Material) -> void:
+	var d := b - a
+	var beam := _box(parent, Vector3(size.x, size.y, d.length()), (a + b) * 0.5, mat)
+	var f := d.normalized()
+	beam.basis = Basis.looking_at(f, Vector3.RIGHT if absf(f.y) > 0.99 else Vector3.UP)
+
+
+func _collider(parent: Node3D, size: Vector3, at: Vector3, basis := Basis.IDENTITY) -> void:
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	cs.shape = shape
+	cs.transform = Transform3D(basis, at)
+	parent.add_child(cs)
+
+
+func _process(_dt: float) -> void:
+	var t := Time.get_ticks_msec() * 0.001
+	for i in pendulums.size():
+		pendulums[i].rotation.x = sin(t * 1.1 + i * 0.7) * 0.041
+		pendulums[i].rotation.z = cos(t * 0.87 + i * 0.9) * 0.035
