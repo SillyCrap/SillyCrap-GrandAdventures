@@ -521,7 +521,7 @@ func _process(dt: float) -> void:
 				if pl.leaving:
 					continue
 				if Input.is_action_just_pressed("p%d_start" % pl.slot):
-					pause.open(pl.slot)                                # Start: pause (that player's menu)
+					open_menu(pl.slot)                                 # Start: pause (that player's menu)
 					break
 				if Input.is_action_just_released("p%d_leave" % pl.slot) and pl.hold > 0.0 and pl.hold < 0.3:
 					pl.hold = 0.0
@@ -1159,6 +1159,33 @@ func pass_through(p: Pet, to: Vector3, look := Vector3.ZERO) -> void:
 		p.forced = {}
 		p.remove_meta("passing")
 	)
+
+
+## Each player's own pause menu, in their own screen: player [slot]'s (the first one opened is [pause]; anyone
+## else pressing Start while it's up gets one of their own too, and the world waits until every menu's closed).
+var menus := {}
+func open_menu(slot: int) -> void:
+	if not pause.is_open():
+		pause.open(slot)
+		return
+	if pause.by_slot == slot:
+		return
+	var m = menus.get(slot)
+	if m == null:
+		m = PauseMenu.new().setup(self)
+		m.name = "PauseMenu%d" % slot
+		add_child(m)
+		menus[slot] = m
+	m.open(slot)
+
+
+func any_menu_open() -> bool:
+	if pause and pause.is_open():
+		return true
+	for m in menus.values():
+		if is_instance_valid(m) and m.is_open():
+			return true
+	return false
 
 
 ## A cut scene: black bars slide in top and bottom on every screen for [secs] (the narrator does the talking).

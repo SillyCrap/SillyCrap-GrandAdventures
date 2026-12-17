@@ -46,7 +46,7 @@ func build(floors_: Array) -> Terrain:
 	heights = c[1]; w = c[2]; d = c[3]
 	var mi := MeshInstance3D.new()
 	mi.mesh = c[0]
-	mi.material_override = material()
+	mi.material_override = land_material()
 	add_child(mi)
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
@@ -405,6 +405,15 @@ static func _blob(st: SurfaceTool, c: Vector3, r: float, col: Color, squash := 0
 static var _mat: ShaderMaterial
 
 ## Snow wherever it can lie; dark rock (with strata) on the steep faces; haze into the distance.
+static var _land_mat: ShaderMaterial
+## The land's own: the same look, reading the paths, ash and the bog's green from its vertex colours.
+static func land_material() -> ShaderMaterial:
+	if _land_mat == null:
+		_land_mat = material().duplicate() as ShaderMaterial
+		_land_mat.set_shader_parameter("marks", true)
+	return _land_mat
+
+
 static func material() -> ShaderMaterial:
 	if _mat == null:
 		var sh := Shader.new()
@@ -418,6 +427,7 @@ uniform vec3 shade : source_color = vec3(0.72, 0.76, 0.92);
 uniform sampler2D rock_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D snow_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool painted = false;
+uniform bool marks = false;          // (the land itself: its vertex colours carry the paths, the ash, the bog's green)
 varying vec3 wpos;
 varying vec3 wnorm;
 varying float worn;
@@ -429,9 +439,9 @@ float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	worn = COLOR.r;
-	burnt = COLOR.g;
-	green = COLOR.b;
+	worn = marks ? COLOR.r : 0.0;
+	burnt = marks ? COLOR.g : 0.0;
+	green = marks ? COLOR.b : 0.0;
 }
 void fragment() {
 	float n = vn(wpos.xz * 0.08) * 0.6 + vn(wpos.xz * 0.4) * 0.4;

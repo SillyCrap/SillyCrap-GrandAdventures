@@ -1899,6 +1899,17 @@ func test_each_player_pauses_in_their_own_screen_with_their_own_camera() -> void
 	main.pause._camera_pick(float((before + 2) % 5), Label.new())
 	check(p3.cam.view == (before + 2) % 5 and main.player(1).cam.view == before, "picking a camera changes only theirs")
 	main.pause.close()
+	main.pause.open(2)                                                # two at once: each in their own screen
+	main.open_menu(3)
+	await frames(2)
+	var m3 = main.menus.get(3)
+	check(m3 != null and m3.is_open() and main.pause.is_open(), "player 2 and player 3 each have their own menu open")
+	var r3 := Rect2(m3.root_box.position, m3.root_box.size * m3.root_box.scale)
+	check(r3.position.distance_to(main.player(3).view.position) < 2.0, "player 3's in player 3's screen")
+	main.pause.close()
+	check(root.get_tree().paused, "the world waits while anyone's still in a menu")
+	m3.close()
+	check(not root.get_tree().paused, "and carries on when the last one closes")
 	_reset_cameras()
 	var sp = main.player(1).pet.speech
 	sp.say("hello there")

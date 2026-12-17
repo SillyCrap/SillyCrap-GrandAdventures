@@ -55,7 +55,7 @@ The bear's-head crag stands right behind the peak, visible from town all game.
 
 Still to do for the time target: a town or distraction at each stop (shops, side quests, secrets), the ferry as a
 mid-way shortcut (Cloud Dock -> Lantern Pass), shortcuts down unlocked once you've climbed, narrator beats for
-each stop, and the bear-head crag built properly (the backdrop is still a cone and two balls).
+each stop, and the bear-head crag: built (scripts/bear_crag.gd: ears, brow, muzzle and nose, glinting eyes, an open mouth with icicle fangs).
 
 **Jade Valley** (the city at the foot of the west pass) is built but modest: to grow into the giant, bustling
 city of the concept art (more pagodas, canals, crowds).
@@ -139,7 +139,7 @@ Single models are best (or kit sheets laid out with gaps between pieces, like th
 - [x] Cave: an easy-to-find exit; going in or out is a walk forward and a fade, not a pop
 - [x] Larry fades when he's between the camera and you (solo); keeps a little further off
 - [x] Idle too long: your character farts; your partner nearby sniffs it and passes out for a moment
-- [x] Pause menu: per player (opens in their own screen, only their controller drives it), scrollable
+- [x] Pause menu: per player (opens in their own screen, only their controller drives it); several open at once (the world waits for the last)
 - [ ] Pause menu: a visual overhaul (with the icons and menus item)
 - [x] Camera view choice per player; speech bubbles scale with the view (and with distance)
 - [x] Paths easier to see (less snow over them, buildings clear of them): the trails are worn into the land

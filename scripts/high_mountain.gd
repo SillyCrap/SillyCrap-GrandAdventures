@@ -59,7 +59,7 @@ func build(level) -> HighMountain:
 			heights[j * w + i] = height_at(X0 + i * STEP, Z0 + j * STEP)
 	var mi := MeshInstance3D.new(); mi.name = "Land"
 	mi.mesh = _mesh()
-	mi.material_override = Terrain.material()
+	mi.material_override = Terrain.land_material()
 	add_child(mi)
 	var body := StaticBody3D.new(); body.name = "Ground"
 	var cs := CollisionShape3D.new(); var hm := HeightMapShape3D.new()

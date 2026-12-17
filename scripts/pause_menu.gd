@@ -76,7 +76,8 @@ func close() -> void:
 	if not visible:
 		return
 	visible = false
-	get_tree().paused = false
+	if not main.any_menu_open():                                     # (the world waits while anyone's still in a menu)
+		get_tree().paused = false
 	closed.emit()
 
 
@@ -172,6 +173,12 @@ func _ui_sound(name_: String, db := -10.0, pitch := 1.0) -> void:
 func _input(e: InputEvent) -> void:
 	if not visible or not (e is InputEventJoypadButton or e is InputEventJoypadMotion):
 		return
+	if e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_START:   # someone else's Start: their own menu,
+		for o in main.players:                                                            # in their own screen, alongside this one
+			if o.device == e.device and o.slot != by_slot:
+				main.open_menu(o.slot)
+				get_viewport().set_input_as_handled()
+				return
 	var pl = main.player(by_slot)
 	if pl and pl.device >= 0 and e.device != pl.device:
 		get_viewport().set_input_as_handled()
