@@ -80,6 +80,8 @@ void fragment() {
 	float grit = grain(bend*5.3+vec2(2.6,0.81));
 	float grains = grain(bend*13.2+vec2(5.46,4.37));
 	float fleck = grit*0.69+grains*0.31;
+	float chips = smoothstep(0.52,0.74,grains) * smoothstep(0.39,0.68,grit);
+	float pocks = (1.0-smoothstep(0.05,0.24,grains)) * (1.0-smoothstep(0.16,0.38,grit));
 	float sediment = smoothstep(0.23,0.68,break_up*0.57+wet_field*0.43);
 	float damp = smoothstep(0.39,0.83,wet_field+west*0.26+east*0.12-entrance*0.39);
 	damp *= 0.37+0.63*sediment;
@@ -100,7 +102,10 @@ void fragment() {
 	tread *= smoothstep(0.17,0.51,break_up+fleck*0.19);
 	vec3 silt = stone * vec3(1.27,1.16,0.96) + vec3(0.028,0.014,0.008);
 	stone = mix(stone,silt,tread*0.77);
-	ALBEDO = stone * (1.0 - eroded_cut * mix(0.33,0.10,tread));
+	// Broken mineral fragments punch through the dust locally instead of
+	// sharpening the entire floor under its broadest light shafts.
+	stone += (vec3(0.063,0.050,0.036)*chips - 0.020*pocks) * mix(1.0,0.58,tread);
+	ALBEDO = stone * (1.0 - eroded_cut * mix(0.49,0.14,tread));
 	ROUGHNESS = mix(mix(0.96,0.68,damp),0.94,tread);
 	SPECULAR = mix(mix(0.15,0.27,damp),0.17,tread);
 
@@ -109,7 +114,7 @@ void fragment() {
 	vec2 nuv = bend + vec2(break_up,shale)*0.34;
 	vec2 slab = texture(slab_normal,nuv*0.32 + vec2(0.37,0.79)).rg*vec2(2.0,-2.0)+vec2(-1.0,1.0);
 	vec2 grit_n = texture(chip_normal,nuv*0.98+vec2(0.61,0.23)).rg*vec2(2.0,-2.0)+vec2(-1.0,1.0);
-	vec2 combined = slab * (0.59+exposure*0.29) + grit_n * (0.43+east*0.18+sediment*0.11);
+	vec2 combined = slab * (0.59+exposure*0.29) + grit_n * (0.58+east*0.20+sediment*0.11);
 	combined *= mix(1.0,0.62,tread) * (1.0-damp*0.19);
 	vec3 bump = vec3(0.86,0.0,0.51)*combined.x
 		+ mix(vec3(-0.51,0.0,0.86),vec3(0.03,1.0,0.05),wall)*combined.y;
