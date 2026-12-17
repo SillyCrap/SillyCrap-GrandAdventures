@@ -2,12 +2,40 @@ extends RefCounted
 ## Clean architectural meshes on the existing shrine rock. Model-scale units, +Z is the court.
 ## The original rock mesh still supplies the courtyard, steps and collision. All pieces here are visual only.
 
+const PATINA := """
+shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float uv_scale = 29.0;
+uniform float weathering = 0.7;
+uniform float surface_roughness = 0.85;
+uniform bool long_grain = false;
+varying vec3 p_local;
+varying vec3 n_local;
+void vertex() {
+	p_local = VERTEX;
+	n_local = NORMAL;
+}
+void fragment() {
+	vec3 blend = pow(abs(normalize(n_local)), vec3(4.0));
+	blend /= max(dot(blend, vec3(1.0)), 0.001);
+	vec3 q = p_local * uv_scale;
+	vec2 side_x = long_grain ? q.yz * vec2(0.36, 1.4) : q.yz;
+	vec2 side_z = long_grain ? q.yx * vec2(0.36, 1.4) : q.xy;
+	vec3 texel = texture(grain, side_x).rgb * blend.x + texture(grain, q.xz).rgb * blend.y + texture(grain, side_z).rgb * blend.z;
+	float tone = clamp(dot(texel, vec3(0.21, 0.72, 0.07)) * 1.6 + 0.57, 0.52, 1.17);
+	float wear = 0.93 + 0.065 * sin(q.x * 0.41 + q.y * 1.41) * sin(q.z * 0.96 - q.y * 0.37);
+	ALBEDO = COLOR.rgb * mix(1.0, tone * wear, weathering);
+	ROUGHNESS = clamp(surface_roughness + (0.23 - tone * 0.22), 0.32, 0.98);
+}
+"""
+
 var _batches: Dictionary = {}
 var _colors := {
-	"wood": Color(0.23, 0.11, 0.07), "red": Color(0.48, 0.105, 0.071),
-	"gold": Color(0.65, 0.36, 0.10), "stone": Color(0.33, 0.36, 0.32),
+	"wood": Color(0.25, 0.134, 0.083), "red": Color(0.43, 0.128, 0.090),
+	"gold": Color(0.58, 0.365, 0.127), "stone": Color(0.38, 0.40, 0.36),
 	"shadow": Color(0.105, 0.062, 0.047), "panel": Color(0.57, 0.48, 0.32),
-	"roof": Color(0.19, 0.29, 0.25), "flag": Color(0.52, 0.14, 0.083),
+	"roof": Color(0.19, 0.29, 0.25), "flag": Color(0.50, 0.17, 0.116),
 	"paper": Color(0.89, 0.43, 0.16),
 }
 
@@ -56,20 +84,7 @@ func build() -> MeshInstance3D:
 	var out := ArrayMesh.new()
 	for material: String in _batches:
 		var st: SurfaceTool = _batches[material]
-		var mat := StandardMaterial3D.new()
-		mat.vertex_color_use_as_albedo = true
-		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		mat.roughness = 0.82
-		if material == "gold":
-			mat.metallic = 0.55
-			mat.roughness = 0.54
-		elif material == "paper":
-			mat.emission_enabled = true
-			mat.emission = Color(0.97, 0.31, 0.10)
-			mat.emission_energy_multiplier = 0.65
-		elif material == "roof":
-			mat.roughness = 0.74
-		st.set_material(mat)
+		st.set_material(_material(material))
 		st.generate_normals()
 		st.commit(out)
 	var mi := MeshInstance3D.new()
@@ -78,11 +93,68 @@ func build() -> MeshInstance3D:
 	return mi
 
 
+func _material(material: String) -> Material:
+	if material in ["wood", "red", "stone", "roof", "panel", "flag"]:
+		return _weathered(material)
+	return _plain(material)
+
+func _weathered(material: String) -> ShaderMaterial:
+	var shader := Shader.new()
+	shader.code = PATINA
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	match material:
+		"wood", "red":
+			mat.set_shader_parameter("grain", Mats.wood_texture())
+			mat.set_shader_parameter("long_grain", true)
+			mat.set_shader_parameter("weathering", 0.81)
+		"stone":
+			mat.set_shader_parameter("grain", Mats.stone_texture())
+			mat.set_shader_parameter("uv_scale", 28.0)
+			mat.set_shader_parameter("weathering", 0.91)
+		"roof":
+			var slate := Mats.painted("tiles")
+			if slate == null:
+				slate = Mats.tile_texture(Color(0.32, 0.38, 0.31))
+			mat.set_shader_parameter("grain", slate)
+			mat.set_shader_parameter("uv_scale", 31.0)
+			mat.set_shader_parameter("surface_roughness", 0.70)
+		"panel", "flag":
+			mat.set_shader_parameter("grain", Mats.plaster_texture())
+			mat.set_shader_parameter("uv_scale", 32.0)
+			mat.set_shader_parameter("weathering", 0.52)
+	return mat
+
+
+func _plain(material: String) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.roughness = 0.82
+	if material == "gold":
+		mat.metallic = 0.55
+		mat.roughness = 0.54
+	elif material == "paper":
+		mat.emission_enabled = true
+		mat.emission = Color(0.97, 0.31, 0.10)
+		mat.emission_energy_multiplier = 0.65
+	return mat
+
+
 func _hall(base: Vector3, half: Vector2, wall_h: float, tall: bool) -> void:
 	var hx := half.x
 	var hz := half.y
 	_box(base - Vector3(0.0, 0.012, 0.0), Vector3(hx + 0.014, 0.014, hz + 0.018), "stone")
 	_box(base + Vector3(0.0, 0.004, 0.0), Vector3(hx + 0.019, 0.006, hz + 0.025), "wood")
+	# Broad plinth feet continue down into the source rock so the new front is not perched in mid-air.
+	for side in [-1.0, 1.0]:
+		var s: float = side
+		for depth in [-0.63, 0.73]:
+			var x := base.x + s * hx * 0.78
+			var z: float = base.z + hz * depth
+			_box(Vector3(x, base.y - 0.073, z), Vector3(0.041, 0.057, 0.038), "stone")
+			_box(Vector3(x, base.y - 0.029, z), Vector3(0.047, 0.011, 0.043), "stone")
+			_box(Vector3(x, base.y - 0.090, z), Vector3(0.043, 0.004, 0.040), "shadow")
 	var y := base.y + wall_h
 	for side in [-1.0, 1.0]:
 		var s: float = side
@@ -127,6 +199,12 @@ func _hall(base: Vector3, half: Vector2, wall_h: float, tall: bool) -> void:
 			_banner(Vector3(base.x + s * hx * 0.40, y - 0.017, base.z + hz + 0.027), Vector2(0.072, 0.156), s)
 		_box(Vector3(base.x, y - 0.056, base.z + hz * 1.05), Vector3(0.059, 0.027, 0.006), "wood")
 		_box(Vector3(base.x, y - 0.056, base.z + hz * 1.09), Vector3(0.049, 0.018, 0.0028), "gold")
+		_box(Vector3(base.x, y - 0.056, base.z + hz * 1.11), Vector3(0.043, 0.013, 0.0028), "red")
+		for side in [-1.0, 1.0]:
+			var s: float = side
+			var center := Vector3(base.x + s * 0.019, y - 0.056, base.z + hz * 1.135)
+			_box(center, Vector3(0.0098, 0.0027, 0.0027), "gold", Basis(Vector3.BACK, s * 0.47))
+			_box(center + Vector3(0.0, -0.007, 0.0), Vector3(0.006, 0.002, 0.0027), "gold")
 
 
 func _beams(mid: Vector3, half: Vector2, size: float) -> void:
@@ -214,7 +292,7 @@ func _flags() -> void:
 		_segment(a, b, 0.0017, "wood")
 		var p := a.lerp(b, 0.27)
 		var q := a.lerp(b, 0.82)
-		var hue := Color(0.66, 0.125, 0.075) if i % 3 == 0 else (Color(0.78, 0.49, 0.11) if i % 3 == 1 else Color(0.25, 0.42, 0.32))
+		var hue := Color(0.54, 0.16, 0.10) if i % 3 == 0 else (Color(0.64, 0.44, 0.14) if i % 3 == 1 else Color(0.25, 0.42, 0.32))
 		_tri("flag", p, q, (p + q) * 0.5 + Vector3(0.005, -0.053, 0.007), hue)
 
 
