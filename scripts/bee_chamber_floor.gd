@@ -12,6 +12,11 @@ const GROUPS := [
 	[Vector2(-4.5, -24.0), 2.72, 1.05, -0.62, 4],
 	[Vector2(5.8, -23.8), 4.85, 1.30, 0.48, 4],
 ]
+# Only on dry side aprons, outside the entrance and marsh pockets.
+const PLATE_PATCHES := [
+	Vector4(-14.9, 13.0, 0.84, 0.33), Vector4(15.6, 12.2, 0.75, 0.26),
+	Vector4(-18.8, -14.4, 0.91, 0.40), Vector4(19.8, -14.7, 0.79, 0.35),
+]
 const RINGS := [0.0, 0.13, 0.32, 0.60, 0.80, 0.96]
 const PROFILE := [1.0, 0.82, 0.59, 0.48, 0.30, 0.15]
 
@@ -22,6 +27,9 @@ uniform vec3 charcoal : source_color = vec3(0.24, 0.25, 0.27);
 uniform vec3 slate : source_color = vec3(0.43, 0.40, 0.37);
 varying vec3 rock_p;
 varying vec3 rock_n;
+varying vec2 cave_local;
+uniform sampler2D slab_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D chip_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 
 float rand2(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -38,6 +46,7 @@ float grain(vec2 p) {
 void vertex() {
 	rock_p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	rock_n = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+	cave_local = rock_p.xz - MODEL_MATRIX[3].xz;
 }
 void fragment() {
 	vec3 n = normalize(rock_n);
@@ -45,10 +54,19 @@ void fragment() {
 	// Jittered rock slabs, sheared and stretched along the mineral bedding.
 	vec2 p = vec2(rock_p.x * 0.86 + rock_p.z * 0.51, rock_p.z * 0.86 - rock_p.x * 0.51);
 	vec2 bed_p = mix(p, vec2(p.x + p.y * 0.4, rock_p.y * 1.85 + p.y * 0.22), wall);
-	float wet_field = grain(bed_p * 0.41 + vec2(9.42, -1.29));
+	// The compressed entrance, west damp shelves, east sharp chips and rear
+	// cutstone are separate landforms, each easing into the next.
+	float entrance = smoothstep(7.5, 17.0, cave_local.y) * (1.0 - smoothstep(4.3, 12.0, abs(cave_local.x)));
+	float west = smoothstep(6.0, 16.0, -cave_local.x) *
+		(1.0 - smoothstep(8.0, 21.0, abs(cave_local.y - 1.7)));
+	float east = smoothstep(7.0, 17.5, cave_local.x) *
+		(1.0 - smoothstep(10.0, 23.0, abs(cave_local.y + 3.0)));
+	float rear = smoothstep(9.5, 24.0, -cave_local.y);
+	float wet_field = grain(bed_p * 0.34 + vec2(9.42, -1.29));
 	float break_up = grain(bed_p * 1.45 + vec2(11.7));
 	vec2 bend = bed_p + vec2(wet_field, grain(bed_p * 0.56 + 14.4)) * vec2(0.78, 0.65);
-	vec2 plate = bend * vec2(0.65, 0.90);
+	vec2 plate = bend * vec2(0.67, 0.89);
+	plate *= 1.0 + entrance * 0.18 + east * 0.10 - west * 0.20 - rear * 0.12;
 	vec2 cell = floor(plate);
 	vec2 f = fract(plate);
 	float near_d = 9.0;
@@ -77,25 +95,49 @@ void fragment() {
 	}
 	vec2 separation = second - nearest;
 	float margin = (next_d - near_d) / max(0.14, length(separation));
-	float crack = (1.0 - smoothstep(0.014, 0.100, margin)) * smoothstep(0.18, 0.71, break_up);
+	float seam_width = mix(0.092, 0.155, east + rear * 0.35);
+	float crack = (1.0 - smoothstep(0.019, seam_width, margin)) * smoothstep(0.16, 0.71, break_up);
+	float plate_lip = smoothstep(0.06, 0.22, margin) * (1.0 - smoothstep(0.27, 0.58, margin));
 	float layer_y = fract(bend.y * 1.16 + wet_field * 0.3);
 	float seam = (1.0 - smoothstep(0.018, 0.122, min(layer_y, 1.0 - layer_y))) * break_up;
 	float fracture = mix(crack, seam, wall * 0.85);
 	float fleck = grain(bed_p * 4.4 + 6.2) * 0.72 + grain(bed_p * 9.1 - 3.2) * 0.28;
-	float wet = smoothstep(0.48, 0.86, wet_field) * (0.41 + 0.59 * break_up);
-	vec3 stone = mix(charcoal, slate, clamp(0.22 + 0.39 * bed_tint + 0.19 * break_up, 0.0, 1.0));
-	stone *= 0.79 + 0.40 * fleck;
-	stone = mix(stone, stone * vec3(0.54, 0.63, 0.72), wet * 0.46);
-	ALBEDO = stone * (1.0 - fracture * 0.49);
-	ROUGHNESS = mix(0.88, 0.45, wet);
-	SPECULAR = mix(0.23, 0.48, wet);
-	// Slight analytical kicks across the seams; geometry itself stays at floor level.
-	vec2 edge = mix(separation / max(0.14, length(separation)) * crack,
-		vec2(0.0, seam * (1.0 - 2.0 * step(0.5, layer_y))), wall * 0.85);
-	vec3 bump = (vec3(0.86, 0.0, 0.51) * edge.x
-		+ mix(vec3(-0.51, 0.0, 0.86), vec3(0.03, 1.0, 0.05), wall) * edge.y) * 0.20;
+	float wet = smoothstep(0.35, 0.83, wet_field + west * 0.30 + east * 0.13 - entrance * 0.44);
+	wet *= 0.38 + 0.62 * smoothstep(0.20, 0.76, break_up);
+	vec3 stone = mix(charcoal, slate, clamp(0.26 + 0.49 * bed_tint + 0.19 * break_up, 0.0, 1.0));
+	stone = mix(stone, stone * vec3(1.13,1.10,1.02), entrance * 0.47);
+	stone = mix(stone, stone * vec3(0.79,0.98,0.90), west * 0.46);
+	stone = mix(stone, stone * vec3(1.10,0.93,0.81), east * 0.41);
+	stone *= 0.70 + 0.43 * fleck + plate_lip * 0.13;
+	stone = mix(stone, stone * vec3(0.45, 0.54, 0.66), wet * 0.54);
+	ALBEDO = stone * (1.0 - fracture * mix(0.42, 0.63, 1.0 - entrance));
+	ROUGHNESS = mix(mix(0.86, 0.96, entrance), 0.37, wet);
+	SPECULAR = mix(0.22, 0.48, wet);
+
+	// True normal textures for chips/grains. Their slopes are laid in the same
+	// bedding coordinates as the larger plates, with offset scales and no UV seams.
+	vec2 slab_rg = texture(slab_normal, bed_p * 0.27).rg * vec2(2.0,-2.0) + vec2(-1.0,1.0);
+	vec2 chip_rg = texture(chip_normal, bed_p * 0.89 + vec2(0.37,0.63)).rg * vec2(2.0,-2.0) + vec2(-1.0,1.0);
+	vec2 map_relief = (slab_rg * (0.86 + west * 0.22 + rear * 0.26) +
+		chip_rg * (0.55 + east * 0.64)) * mix(1.0, 0.43, entrance);
+	map_relief *= 1.0 - wet * 0.20;
+
+	// Height gradients: lip stands proud of fissures, with broad raised/broken
+	// rock surface. This only changes shading; no bumps on the playable collider.
+	float height_shape = (plate_lip * 0.066 + bed_tint * 0.034 - crack * 0.087) * (1.0 - wall);
+	height_shape *= mix(1.0 + 0.49 * east + 0.29 * rear, 0.40, entrance);
+	height_shape += fleck * 0.008 - seam * wall * 0.041;
+	vec3 px = dFdx(rock_p);
+	vec3 py = dFdy(rock_p);
+	vec3 rx = cross(py, n);
+	vec3 ry = cross(n, px);
+	float det = dot(px, rx);
+	vec3 raised = (rx * dFdx(height_shape) + ry * dFdy(height_shape)) * sign(det) / max(abs(det), 0.000001);
+	raised *= min(1.0, 1.40 / max(length(raised), 0.001));
+	vec3 bump = vec3(0.86,0.0,0.51) * map_relief.x
+		+ mix(vec3(-0.51,0.0,0.86), vec3(0.03,1.0,0.05), wall) * map_relief.y;
 	bump -= n * dot(n, bump);
-	NORMAL = normalize((VIEW_MATRIX * vec4(n + bump, 0.0)).xyz);
+	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(n + bump - raised), 0.0)).xyz);
 }
 """
 
@@ -108,6 +150,8 @@ static func material() -> Material:
 		sh.code = CAVE_STONE
 		_stone = ShaderMaterial.new()
 		_stone.shader = sh
+		_stone.set_shader_parameter("slab_normal", _mineral_normal(false))
+		_stone.set_shader_parameter("chip_normal", _mineral_normal(true))
 	return _stone
 
 
@@ -117,6 +161,8 @@ static func dress(parent: Node3D, center: Vector3) -> void:
 	st.set_smooth_group(-1)
 	for i in range(GROUPS.size()):
 		_build_cluster(st, i)
+	for i in range(PLATE_PATCHES.size()):
+		_plate_apron(st, PLATE_PATCHES[i], i)
 	st.generate_normals()
 	var columns := MeshInstance3D.new()
 	columns.name = "BeddedStalagmiteGroups"
@@ -125,6 +171,38 @@ static func dress(parent: Node3D, center: Vector3) -> void:
 	columns.position = center
 	# This is one batched visual mesh, not a second floor collider.
 	parent.add_child(columns)
+
+
+## Build two real, seamless +Y mipmapped normals from periodic rock height.
+static func _mineral_normal(chips: bool) -> Texture2D:
+	const SIZE := 128
+	var img := Image.create_empty(SIZE, SIZE, false, Image.FORMAT_RGB8)
+	for y in range(SIZE):
+		for x in range(SIZE):
+			var p := Vector2(x, y) * TAU / float(SIZE)
+			var u := sin(p.x * 3.0 + p.y * 5.0 + sin(p.x * 2.0-p.y * 2.0) * 0.74)
+			var v := cos(p.x * 5.0 - p.y * 3.0 + cos(p.x+p.y * 2.0) * 1.21)
+			var w := sin(p.x * 11.0 + p.y * 9.0 + sin(p.x * 2.0-p.y * 3.0))
+			var grain := cos(p.x * 18.0 - p.y * 23.0) * sin(p.x * 7.0 + p.y * 16.0)
+			var h := 0.5 + 0.17 * u + 0.15 * v + 0.047 * w + 0.021 * grain
+			if chips:
+				h = 0.45 + 0.16 * absf(u+v) - 0.10 * absf(w) + grain * 0.072
+			img.set_pixel(x, y, Color(h,h,h))
+	img.bump_map_to_normal_map(3.4 if chips else 4.9)
+	img.generate_mipmaps(true)
+	return ImageTexture.create_from_image(img)
+
+
+static func _plate_apron(st: SurfaceTool, patch: Vector4, key: int) -> void:
+	# Asymmetric overlapping plates in four dry pockets. Art only, peeking up
+	# beside the route rather than adding hazards to the flat chamber collider.
+	for i in range(4 + (key % 2)):
+		var j := float(i)
+		var a := float(key) * 1.89 + j * 2.421
+		var p := Vector3(patch.x + cos(a)*j*0.33,-0.085,patch.y+sin(a)*j*0.39)
+		var r := patch.z * (0.89 + 0.35 * cos(j * 2.12 + key))
+		var h := patch.w * (0.69 + 0.35*sin(j * 1.74 + key))
+		_spire(st, p, r, h, a, Vector2(cos(a+0.39),sin(a+0.39)) * r * 0.48, key*11+i, 6)
 
 
 static func _build_cluster(st: SurfaceTool, key: int) -> void:
