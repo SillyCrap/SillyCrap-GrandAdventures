@@ -42,6 +42,7 @@ var net_anim := ""
 var view_yaw := 0.0
 
 var speed := 6.5
+const WALK := 0.42                  # walking pace, as a share of a full run (hold sprint to run)
 var jump_v := 11.5
 var double_v := 9.5
 var can_double := true
@@ -343,8 +344,11 @@ func _read_input() -> Dictionary:
 	var v := Input.get_vector(prefix + "left", prefix + "right", prefix + "up", prefix + "down")
 	var fwd := Vector3(-sin(view_yaw), 0, -cos(view_yaw))
 	var right := Vector3(cos(view_yaw), 0, -sin(view_yaw))
+	# they walk; holding sprint (RT, the left stick clicked in, Shift) runs (on a touch screen the stick alone sets
+	# the pace: a little push walks, all the way runs)
+	var pace := 1.0 if Input.is_action_pressed(prefix + "sprint") or TouchControls.active else WALK
 	return {
-		"move": right * v.x - fwd * v.y,
+		"move": (right * v.x - fwd * v.y) * pace,
 		"jump": Input.is_action_just_pressed(prefix + "jump"),
 		"hold": Input.is_action_pressed(prefix + "jump"),
 		"action": Input.is_action_just_pressed(prefix + "action"),

@@ -19,6 +19,7 @@ var buttons := {}                  # action -> [centre, radius, label]
 var stick_base: Control
 var stick_knob: Control
 var shown := true
+static var active := false              # (on screen: the stick sets the pace, since there's no sprint button)
 var taps := 0
 
 
@@ -56,6 +57,7 @@ func _layout() -> void:
 
 func _process(dt: float) -> void:
 	var want: bool = wanted() or main.get("force_touch") == true
+	active = want
 	if want != shown:
 		shown = want
 		root.visible = want

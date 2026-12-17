@@ -5,7 +5,7 @@ extends Node
 ## Pads: the first controller is P1. Any other controller joins by pressing A and gets the next free player
 ## (up to 5); [bind_pad] moves that player's actions to it. Hold Back / Select (Esc, Backspace) to leave.
 
-const ACTIONS := ["left", "right", "up", "down", "jump", "action", "interact", "swap", "start", "leave", "look_left", "look_right", "look_up", "look_down"]
+const ACTIONS := ["left", "right", "up", "down", "jump", "action", "interact", "sprint", "swap", "start", "leave", "look_left", "look_right", "look_up", "look_down"]
 
 var two_player := true
 var honey := 0
@@ -57,6 +57,7 @@ func setup_input() -> void:
 	_key("p1_jump", KEY_SPACE); _key("p1_action", KEY_F); _key("p1_action", KEY_E)
 	_key("p1_swap", KEY_TAB); _key("p1_start", KEY_ENTER)
 	_key("p1_interact", KEY_G)                                       # talk, buy, pay (not the same as a head-butt)
+	_key("p1_sprint", KEY_SHIFT); _key("p2_sprint", KEY_KP_3); _key("p2_sprint", KEY_SEMICOLON)   # hold to run
 	_key("p2_interact", KEY_COMMA); _key("p2_interact", KEY_KP_2)
 	_key("p2_left", KEY_LEFT); _key("p2_right", KEY_RIGHT); _key("p2_up", KEY_UP); _key("p2_down", KEY_DOWN)
 	_key("p2_jump", KEY_PERIOD); _key("p2_jump", KEY_KP_0); _key("p2_action", KEY_SLASH); _key("p2_action", KEY_KP_1)
@@ -92,6 +93,8 @@ func bind_pad(slot: int, device: int) -> void:
 	_btn(p + "jump", device, JOY_BUTTON_A)
 	_btn(p + "action", device, JOY_BUTTON_X)                          # X: your move (head-butt, charge, glide, scoot)
 	_btn(p + "interact", device, JOY_BUTTON_B)                       # B: talk, buy, pay
+	_axis(p + "sprint", device, JOY_AXIS_TRIGGER_RIGHT, 1.0)          # hold RT (or click the left stick) to run
+	_btn(p + "sprint", device, JOY_BUTTON_LEFT_STICK)
 	_btn(p + "swap", device, JOY_BUTTON_Y); _btn(p + "start", device, JOY_BUTTON_START)
 	_btn(p + "leave", device, JOY_BUTTON_BACK)
 	_axis(p + "look_left", device, JOY_AXIS_RIGHT_X, -1.0); _axis(p + "look_right", device, JOY_AXIS_RIGHT_X, 1.0)

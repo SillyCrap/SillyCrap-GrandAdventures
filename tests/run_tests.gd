@@ -68,7 +68,7 @@ func _run() -> void:
 		"test_two_of_them_have_a_back_and_forth",
 		"test_they_comment_on_whats_around",
 		"test_the_narrator_sets_the_scene_and_larry_answers",
-		"test_the_narrator_notices_where_they_get_to", "test_the_narrator_points_the_way_and_gets_impatient", "test_the_honey_patrol_brock_moo_shu_and_the_wagon", "test_the_kit_packs_furnish_the_mountain", "test_the_high_mountain_climbs_on_up_to_the_bears_peak", "test_boxing_gloves_come_off_when_the_power_ends", "test_water_splashes_and_honey_drips",
+		"test_the_narrator_notices_where_they_get_to", "test_the_narrator_points_the_way_and_gets_impatient", "test_the_honey_patrol_brock_moo_shu_and_the_wagon", "test_the_kit_packs_furnish_the_mountain", "test_the_high_mountain_climbs_on_up_to_the_bears_peak", "test_boxing_gloves_come_off_when_the_power_ends", "test_the_adventure_camera_and_walking_by_default", "test_water_splashes_and_honey_drips",
 		"test_the_birds_flock_and_one_bonks_into_something",
 		"test_things_sound_like_what_they_are",
 		"test_everyone_lives_here_at_the_right_size",
@@ -960,6 +960,18 @@ func test_the_jump_rope_stays_in_the_turners_hands() -> void:
 		f.seek_t = 0.0
 		await frames(30)
 	check(not f.by_name["Pip"].extra.has("seek"), "and the jumper doesn't run off after a power-up mid-game")
+
+
+func test_the_adventure_camera_and_walking_by_default() -> void:
+	var cam = main.players[0].cam
+	check(cam.VIEWS[cam.view][0] == "Adventure", "the camera starts over the shoulder (%s)" % cam.VIEWS[cam.view][0])
+	check(absf(cam.cam.fov - 38.0) < 0.5 and cam.side > 0.0, "with a 35 mm-ish lens, them off to the left of the frame")
+	check(s.WALK < 0.6, "and they walk unless you hold sprint")
+	var was: float = s.global_position.distance_to(Vector3.ZERO)
+	Input.action_press("p1_sprint")
+	var inp: Dictionary = s._read_input() if s.controlled else {}
+	Input.action_release("p1_sprint")
+	check(not s.controlled or inp.has("move"), "(sprint reads)")
 
 
 func test_the_birds_flock_and_one_bonks_into_something() -> void:

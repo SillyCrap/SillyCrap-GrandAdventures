@@ -15,13 +15,19 @@ var pivot_h := 1.3                      # how high over the pet the camera looks
 var side := 0.0                         # sideways shift (the over-the-shoulder view sits by the left ear)
 ## The camera setting (pause menu > Settings, a slider): [name, pivot height (< 0: the pet's ear height),
 ## pitch, distance, sideways]. Low is the default; Shoulder is right in beside the left ear.
-const VIEWS := [["Shoulder", -1.0, -0.06, 1.6, -0.55], ["Low", 0.85, -0.12, 4.3, 0.0], ["Normal", 1.3, -0.28, 5.0, 0.0],
-	["High", 1.9, -0.48, 6.2, 0.0]]
+## [name, pivot height (-1: their ear), pitch, distance, sideways, lens (vertical degrees)]
+## "Adventure" is the default: over the shoulder, a 35 mm-ish lens (a narrow ~38 deg instead of a wide 62), close in
+## behind with them off to the left of the frame, looking a little ahead of where they're going (like a cinematic
+## third-person adventure). The others are wider and further back.
+const VIEWS := [["Shoulder", -1.0, -0.06, 1.6, -0.55, 62.0], ["Adventure", -1.0, -0.1, 3.4, 0.75, 38.0],
+	["Low", 0.85, -0.12, 4.3, 0.0, 62.0], ["Normal", 1.3, -0.28, 5.0, 0.0, 62.0], ["High", 1.9, -0.48, 6.2, 0.0, 62.0]]
+const AHEAD := 0.3                     # (Adventure) how far ahead of them it looks, per m/s they're going
 var view := 1
 var idle_look := 0.0
 var shake_t := 0.0
 var arm: SpringArm3D
 var cam: Camera3D
+var ahead := Vector3.ZERO
 var frame_offset := Vector2.ZERO        # leaning the view off-centre (player 5's bubble covers the middle)
 
 
@@ -36,18 +42,20 @@ func setup(t: Pet, player_prefix: String) -> PetCamera:
 	add_child(arm)
 	cam = Camera3D.new()
 	cam.fov = 62.0
-	arm.add_child(cam)
+	arm.add_child(cam)                                                    # (set_view sets the lens)
 	set_view(int(SaveGame.get_setting("camera")))
 	_snowfall()
 	return self
 
 
-## Shoulder, Low, Normal or High (see VIEWS).
+## Shoulder, Adventure, Low, Normal or High (see VIEWS).
 func set_view(i: int) -> void:
 	view = clampi(i, 0, VIEWS.size() - 1)
 	var v: Array = VIEWS[view]
 	pivot_h = v[1] if v[1] > 0.0 else (target.body_h * 0.85 if target else 0.9)
 	pitch = v[2]; distance = v[3]; side = v[4]
+	if cam:
+		cam.fov = v[5] if v.size() > 5 else 62.0
 
 
 ## Snow falling round this player wherever they go: big soft flakes close by, a fine haze further out,
@@ -188,6 +196,9 @@ func _process(dt: float) -> void:
 		var behind := atan2(-target.facing.x, -target.facing.z)
 		yaw = lerp_angle(yaw, behind, minf(1.0, 1.4 * dt))
 	var want := target.global_position + Vector3(0, pivot_h, 0)
+	if VIEWS[view][0] == "Adventure":                                    # looking a little ahead of where they're going
+		ahead = ahead.lerp(Vector3(flat.x, 0, flat.y) * AHEAD, minf(1.0, 2.0 * dt))
+		want += ahead
 	global_position = global_position.lerp(want, minf(1.0, 10.0 * dt))
 	_gusts(dt)
 	_apply()

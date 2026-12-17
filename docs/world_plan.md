@@ -130,7 +130,13 @@ Single models are best (or kit sheets laid out with gaps between pieces, like th
 
 ## Checklist (outside the world)
 
-- **Camera: closer, without the goat in the way** (to play with). It feels far away. Ideas to try, as options to
+- **Updates for everything, privately: the PC Bridge as the update hub.** The Bridge signs in to GitHub once
+  (your login stays on that PC), pulls new builds of the game, SillyPad and the handheld app from the private
+  repos, and the phone, the handhelds and the game ask the Bridge over Wi-Fi for anything newer (tap to update).
+  Nothing public, nothing on Google Drive. Replaces the on-hold in-game update button.
+- **Camera: closer, without the goat in the way** (to play with). First go: the "Adventure" view (default now):
+  over the shoulder, a 35 mm-ish lens, them off to the left, looking ahead of where they go; walk by default,
+  hold sprint (RT / left stick click / Shift) to run. It feels far away. Ideas to try, as options to
   compare in the pause menu:
   - a narrower lens (62 deg -> ~48-50 deg): everything looks closer without moving the camera at all;
   - frame the goat low and off to one side (rule of thirds) and aim past it, at a point a few metres ahead of
