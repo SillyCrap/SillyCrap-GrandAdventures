@@ -105,12 +105,17 @@ func setup(def: Dictionary, folk_) -> Npc:
 	model_root = Node3D.new()
 	add_child(model_root)
 	var path := "res://assets/models/folk/%s.glb" % def.model
+	if def.model == "goat":
+		path = "res://assets/models/stiffles.glb"                     # (goats: Stiffles' kin, each a little different)
 	if ResourceLoader.exists(path):
 		model = (load(path) as PackedScene).instantiate()
 	else:
 		model = _stand_in(def.get("color", Color(0.7, 0.6, 0.5)))
 	_variety(def)
 	model.scale = Vector3.ONE * height                 # the models are made 1 m tall; this is their size
+	if def.model == "goat":                            # (Stiffles' model: 1.05 m tall, sitting on its middle)
+		model.scale = Vector3.ONE * height / 1.05
+		model.position.y = 0.5 * height                  # (stand it on its hooves)
 	Anime.toonify(model)
 	_tint(def)
 	model.rotation.y = def.get("turn", 0.0)
@@ -320,6 +325,7 @@ func _physics_process(dt: float) -> void:
 		velocity.y -= g * dt
 	var was_air := not is_on_floor()
 	move_and_slide()
+	_unstuck()
 	_tracks()
 	if was_air and is_on_floor() and velocity.y <= 0.0:
 		squash = 0.25
@@ -354,6 +360,7 @@ func _think(dt: float) -> Vector3:
 		"queenbee": return _wander(0.6)
 		"local": return _wander(0.45)
 		"frog": return _wander(0.5)
+		"goat": return _wander(0.4)
 		"pass": return _wander(0.45)
 		"monk": return _wander(0.25)
 		"cop": return _cop()
@@ -2045,3 +2052,21 @@ func set_played(on: bool) -> void:
 	visible = not on
 	process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
 	col.set_deferred("disabled", on)
+
+
+## Ground contact: every so often, check they're not stood under a floor they got squeezed beneath (a crowd at
+## the start, a shove into a wall). If there's floor just above their feet, up they pop onto it.
+var _next_unstuck := 0.0
+func _unstuck() -> void:
+	if clock < _next_unstuck or gait == "hover" or not is_inside_tree():
+		return
+	_next_unstuck = clock + 0.75 + randf() * 0.5
+	var sp := get_world_3d().direct_space_state
+	var p := global_position
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 1.4, 0), p + Vector3(0, 0.02, 0))
+	q.exclude = [get_rid()]
+	q.collide_with_areas = false
+	var hit := sp.intersect_ray(q)
+	if not hit.is_empty() and hit.normal.y > 0.7 and hit.position.y > p.y + 0.1:
+		global_position.y = hit.position.y + 0.05
+		velocity.y = 0.0

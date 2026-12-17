@@ -47,6 +47,14 @@ const LINES := {
 	"cloud_dock": ["Cloud Dock. Where the cargo flies, the cranes creak, and the dolphins take no tips.", "Stiffles", "Can we ride one? CAN WE?"],
 	"jade_valley": ["Down, down, down the mountain, to Jade Valley. Lanterns, noodles, and absolutely no bears.", "Larry", "Finally, somewhere civilised."],
 	"patrol": ["The Honey Patrol. Law, order, and two scoops of rocky road. Mostly the rocky road.", "Larry", "Is he... going to arrest anyone?"],
+	"honey_bog": ["The honey bog. Warm, golden, sticky, and absolutely full of frogs. Nobody knew why. The frogs weren't telling.", "Larry", "My hooves are stuck. Again."],
+	"lantern_pass": ["Lantern Pass, where every lantern is a wish. And every wish, it turned out, was for more lanterns.", "Stiffles", "Can I make a wish?"],
+	"monastery": ["Frostbite Monastery. The monks had taken a vow of silence. The bell, unfortunately, had not.", "Larry", "Don't ring it. Don't you dare."],
+	"goat_shrine": ["At the top of the pillar, the goats had built a shrine. To Stiffles. Nobody, least of all Stiffles, could explain why.", "Stiffles", "Finally. Recognition."],
+	"rockfall": ["A rockfall. The path was gone. But beside it, an old mine. Dark. Deep. And smelling faintly of something nobody wanted to name.", "Larry", "Oh no. Oh no no no."],
+	"mine": ["The jadeite mine. Where stinky bees dig for the honey inside the rock, and nobody, under any circumstances, lights a match.", "Stiffles", "What is that SMELL?"],
+	"gloom": ["Mount Gloom. Smoke. Fire. A great flaming eye. One does not simply walk to the Bear.", "Larry", "So we're... not walking?"],
+	"gloom_ride": ["And when all hope seemed lost... out of the ash and the fire came a dolphin. A flying dolphin. Wearing a saddle. Somewhere above, the Eye of Honey blinked twice, in disbelief.", "Stiffles", "WHEEEEEEE!"],
 	# the guide: what's next, when they've lost the thread (and the narrator's patience, bit by bit)
 	"hint_map0": ["Somewhere up the mountain path behind the terraces, a scrap of map was flapping in the wind. Waiting.", "Stiffles", "Up we go!"],
 	"hint_map1": ["Up on the high shelf, a pocket of boulders guarded a scrap of map. If only someone had a thick enough skull.", "Stiffles", "Ooh! Me! Pick me!"],
@@ -62,7 +70,7 @@ const AGAIN := {"fall": 45.0, "bonk": 40.0, "idle": 90.0, "knocked": 50.0,
 	"hint_map0": 1.0, "hint_map1": 1.0, "hint_map2": 1.0, "hint_summit": 1.0, "hint_far": 1.0,     # (the guide
 	"hint_nudge": 1.0, "hint_sigh": 1.0, "hint_sulk": 1.0}                                          # paces these)
 const AREAS := ["terrace", "cliff", "ice", "chasm", "summit_way", "terraces_top", "shrine", "cloud_dock", "jade_valley",
-	"bee_cave", "patch"]
+	"bee_cave", "patch", "honey_bog", "lantern_pass", "monastery", "goat_shrine", "rockfall", "mine", "gloom"]
 const HINT_AFTER := 150.0            # this long with nothing new happening, and the narrator points the way
 const HINT_FAR := 70.0               # (sooner when they've wandered right off)
 const HINT_GAP := 75.0               # and again, crosser each time, while still nothing happens   # these can come round again, after a while
@@ -149,7 +157,7 @@ func beat(beat_: String, about = null, fill := "") -> bool:
 	if queue.size() >= 3:
 		queue.pop_front()                                       # don't pile up: the newest matters most
 	said[beat_] = clock
-	if beat_ in AREAS or beat_ in ["map1", "map3", "bear", "dolphin_ride"]:
+	if beat_ in AREAS or beat_ in ["map1", "map3", "bear", "dolphin_ride", "gloom_ride"]:
 		progress()                                               # somewhere new, or the story moved on
 	var l: Array = LINES[beat_]
 	var text: String = l[0] % fill if "%s" in l[0] else l[0]
@@ -217,6 +225,13 @@ func _watch(dt: float) -> void:
 		if at.y > Ridge.PEAK[4] - 1.0 and at.x > Ridge.PEAK[0] and at.x < Ridge.PEAK[2] and at.z > Ridge.PEAK[1] \
 				and at.z < Ridge.PEAK[3]: beat("cloud_dock", p)
 		if at.y < Valley.Y + 6.0 and at.y > Valley.Y - 30.0 and at.x < -60.0: beat("jade_valley", p)
+		if at.y < Valley.Y + 2.0 and at.y > Valley.Y - 3.0 and Valley.BOG.has_point(Vector2(at.x, at.z)): beat("honey_bog", p)
+		for pk in [["lantern_pass", "lantern_pass"], ["monastery", "monastery"], ["gloom", "gloom"]]:
+			var pd: Array = HighMountain.PADS[pk[0]]
+			if absf(at.y - pd[2]) < 6.0 and Vector2(at.x - pd[0], at.z - pd[1]).length() < pd[3] * 0.8: beat(pk[1], p)
+		if absf(at.y - GoatShrine.TOP.y) < 3.0 and Vector2(at.x - GoatShrine.TOP.x, at.z - GoatShrine.TOP.z).length() < GoatShrine.R: beat("goat_shrine", p)
+		if Vector2(at.x - JadeMine.MOUTH.x, at.z - JadeMine.MOUTH.z).length() < 16.0 and absf(at.y - JadeMine.MOUTH.y) < 6.0: beat("rockfall", p)
+		if at.y < JadeMine.INSIDE.y + 20.0 and at.y > JadeMine.INSIDE.y - 5.0 and absf(at.x - JadeMine.INSIDE.x) < 30.0: beat("mine", p)
 	var pt = main.folk.patrol if main.folk and "patrol" in main.folk else null
 	if pt and pt.cop and not said.has("patrol"):
 		for pl in main.players:

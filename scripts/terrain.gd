@@ -421,6 +421,7 @@ uniform bool painted = false;
 varying vec3 wpos;
 varying vec3 wnorm;
 varying float worn;
+varying float burnt;
 float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
@@ -428,6 +429,7 @@ void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	worn = COLOR.r;
+	burnt = COLOR.g;
 }
 void fragment() {
 	float n = vn(wpos.xz * 0.08) * 0.6 + vn(wpos.xz * 0.4) * 0.4;
@@ -449,6 +451,32 @@ void fragment() {
 		r = mix(r, pr * vec3(1.0, 0.98, 0.96), 0.75) * (0.85 + 0.3 * band);
 		s *= mix(texture(snow_tex, wpos.xz * 0.12).rgb, texture(snow_tex, wpos.zx * 0.043).rgb, k) * 1.05;
 	}
+	// imperfections: nothing out here is clean
+	// - on the rock: lichen and grime blotches, dark wet streaks down the faces, little cracks
+	float lich = smoothstep(0.62, 0.8, vn(wpos.xz * 0.9 + wpos.y * 0.3)) * (1.0 - steep * 0.5);
+	r = mix(r, r * vec3(0.78, 0.86, 0.62), lich * 0.6);
+	r *= 1.0 - smoothstep(0.7, 0.9, vn(vec2(side.x * 0.35, wpos.y * 0.04))) * 0.3 * steep;
+	r *= 0.9 + vn(side * 1.4) * 0.15;                                                        // (blotchy, not lined)
+	// - on the snow: wind ripples (light and shade), soft mottling, grubby patches, thin spots showing earth and
+	//   dry grass, pebbles and twigs poking through, and footprint-ish dimples
+	vec2 wdir = normalize(vec2(0.8, 0.6));
+	float along = dot(wpos.xz, wdir) * 1.7 + vn(wpos.xz * 0.12) * 6.0;
+	float ripple = sin(along) * 0.5 + 0.5;
+	float rip_k = lie * (1.0 - steep) * smoothstep(0.3, 0.7, vn(wpos.xz * 0.05));
+	vec3 nrip = normalize(vec3(wdir.x * cos(along) * 0.12 * rip_k, 1.0, wdir.y * cos(along) * 0.12 * rip_k));
+	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(nrip, 0.0)).xyz, rip_k * 0.6));
+	s *= 0.95 + ripple * 0.06 * rip_k;
+	s *= 0.93 + vn(wpos.xz * 0.03) * 0.1;                                                         // big soft mottling
+	s = mix(s, s * vec3(0.9, 0.88, 0.86), smoothstep(0.6, 0.85, vn(wpos.xz * 0.21 + 3.0)) * 0.7);   // grubby patches
+	float thin = smoothstep(0.74, 0.86, vn(wpos.xz * 0.11 + 7.0) * 0.75 + vn(wpos.xz * 0.9) * 0.25) * (1.0 - steep) * step(wpos.y, 120.0);
+	vec3 bare = mix(vec3(0.36, 0.31, 0.24), vec3(0.5, 0.48, 0.3), vn(wpos.xz * 2.5));         // earth and dry grass
+	s = mix(s, bare, thin * 0.85);
+	float stones = smoothstep(0.88, 0.93, vn(wpos.xz * 3.7 + 11.0));
+	s = mix(s, vec3(0.34, 0.33, 0.35), stones * 0.75 * lie);                                    // pebbles
+	float twig = smoothstep(0.035, 0.0, abs(vn(vec2(wpos.x * 7.0, wpos.z * 0.9)) - 0.5)) * step(0.83, vn(wpos.xz * 0.6 + 5.0));
+	s = mix(s, vec3(0.3, 0.22, 0.15), twig * 0.8 * lie);                                        // twigs
+	float dimple = smoothstep(0.7, 0.95, vn(wpos.xz * 5.5)) * smoothstep(0.55, 0.75, vn(wpos.xz * 0.3 + 2.0));
+	s *= 1.0 - dimple * 0.08;
 	ALBEDO = mix(r, s, lie);
 	// a worn path: snow packed down to earth and pebbles, ragged at the edges, a little bank of snow either side
 	float ragged = worn + (vn(wpos.xz * 0.7) - 0.5) * 0.35 + (vn(wpos.xz * 3.1) - 0.5) * 0.12;
@@ -461,6 +489,10 @@ void fragment() {
 	float bank = smoothstep(0.18, 0.36, ragged) * (1.0 - smoothstep(0.36, 0.5, ragged)) * (1.0 - steep);
 	ALBEDO = mix(ALBEDO, pathc, pk * 0.9);
 	ALBEDO += vec3(0.06, 0.06, 0.07) * bank;
+	// scorched: black ash and cinders (round Mount Gloom)
+	float ash = smoothstep(0.1, 0.6, burnt + (vn(wpos.xz * 0.5) - 0.5) * 0.4);
+	vec3 cinder = mix(vec3(0.07, 0.06, 0.06), vec3(0.2, 0.17, 0.16), vn(wpos.xz * 1.9)) + vec3(0.25, 0.06, 0.0) * smoothstep(0.86, 0.9, vn(wpos.xz * 4.0)) * burnt;
+	ALBEDO = mix(ALBEDO, cinder, ash);
 	ROUGHNESS = 0.92;
 	SPECULAR = 0.25;
 }

@@ -18,6 +18,8 @@ var body: Node3D
 var anim: AnimationPlayer
 var rides := 0                       # (tests)
 var cooldown := 0.0
+var beat_name := "dolphin_ride"      # what the narrator says as it takes off
+var cutscene := 0.0                  # > 0: letterbox bars and a big moment, this long (Mount Gloom's)
 var main
 
 
@@ -141,7 +143,9 @@ func _take_off(aboard: Array) -> void:
 	if s:
 		s.play("whoosh", global_position, 0.0, 0.7)
 	if main and main.narrator:
-		main.narrator.beat("dolphin_ride", aboard[0])
+		main.narrator.beat(beat_name, aboard[0])
+	if main and cutscene > 0.0 and main.has_method("cutscene"):
+		main.cutscene(cutscene)
 
 
 func _land() -> void:

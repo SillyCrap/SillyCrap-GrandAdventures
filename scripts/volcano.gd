@@ -9,9 +9,15 @@ const BASE_R := 270.0
 const TOP_R := 34.0
 
 
-func build() -> Volcano:
+var height := HEIGHT
+var base_r := BASE_R
+var top_r := TOP_R
+
+
+func build(at := AT, h := HEIGHT, base := BASE_R, top := TOP_R) -> Volcano:
 	name = "Volcano"
-	position = AT
+	position = at
+	height = h; base_r = base; top_r = top
 	var cone := MeshInstance3D.new()
 	cone.mesh = _cone()
 	var rock := StandardMaterial3D.new(); rock.albedo_color = Color(0.3, 0.26, 0.25); rock.roughness = 0.95
@@ -24,8 +30,8 @@ func build() -> Volcano:
 	lava.emission = Color(1.0, 0.32, 0.04); lava.emission_energy_multiplier = 3.0
 	lava.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var crater := MeshInstance3D.new(); var cm := CylinderMesh.new()
-	cm.top_radius = TOP_R * 0.8; cm.bottom_radius = TOP_R * 0.8; cm.height = 2.0; cm.material = lava
-	crater.mesh = cm; crater.position.y = HEIGHT - 6.0
+	cm.top_radius = top_r * 0.8; cm.bottom_radius = top_r * 0.8; cm.height = 2.0; cm.material = lava
+	crater.mesh = cm; crater.position.y = height - 6.0
 	add_child(crater)
 	var rng := RandomNumberGenerator.new(); rng.seed = 77
 	for i in 7:                                                         # lava runs, down the side facing the valley
@@ -47,8 +53,8 @@ func _cone() -> ArrayMesh:
 		var row := []
 		for i in seg + 1:
 			var a := TAU * i / seg
-			var r := lerpf(BASE_R, TOP_R, pow(t, 0.8)) * (1.0 + noise.get_noise_2d(cos(a) * 3.0, t * 6.0 + sin(a) * 3.0) * 0.14 * (1.0 - t * 0.6))
-			var y := HEIGHT * (1.0 - pow(1.0 - t, 1.6)) if t < 1.0 else HEIGHT
+			var r := lerpf(base_r, top_r, pow(t, 0.8)) * (1.0 + noise.get_noise_2d(cos(a) * 3.0, t * 6.0 + sin(a) * 3.0) * 0.14 * (1.0 - t * 0.6))
+			var y := height * (1.0 - pow(1.0 - t, 1.6)) if t < 1.0 else height
 			row.append(Vector3(cos(a) * r, y, sin(a) * r))
 		pts.append(row)
 	for j in rings:
@@ -71,8 +77,8 @@ func _run(a: float, reach: float, w: float, mat: Material) -> void:
 	var prev_l := Vector3.ZERO; var prev_r := Vector3.ZERO
 	for k in steps + 1:
 		var t := 1.0 - reach * k / float(steps)
-		var r := lerpf(BASE_R, TOP_R, pow(t, 0.8)) + 1.5
-		var y := HEIGHT * (1.0 - pow(1.0 - t, 1.6)) + 0.8
+		var r := lerpf(base_r, top_r, pow(t, 0.8)) + 1.5
+		var y := height * (1.0 - pow(1.0 - t, 1.6)) + 0.8
 		var wig := sin(k * 1.3 + a * 5.0) * 6.0
 		var c := dir * r + side * wig + Vector3(0, y, 0)
 		var ww := w * (1.0 - k / float(steps) * 0.6)
@@ -91,7 +97,7 @@ func _run(a: float, reach: float, w: float, mat: Material) -> void:
 func _smoke() -> GPUParticles3D:
 	var p := GPUParticles3D.new(); p.name = "Smoke"
 	p.amount = 40; p.lifetime = 26.0; p.preprocess = 26.0
-	p.position.y = HEIGHT + 5.0
+	p.position.y = height + 5.0
 	p.visibility_aabb = AABB(Vector3(-400, -20, -400), Vector3(800, 700, 800))
 	var pm := ParticleProcessMaterial.new()
 	pm.direction = Vector3(0.35, 1, 0.1); pm.spread = 12.0

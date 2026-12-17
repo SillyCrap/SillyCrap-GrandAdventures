@@ -66,6 +66,8 @@ const LINES := {
 		"Every lantern's a wish. Mine's for a bigger house.", "*puffs on a honey pipe*", "Warm Mug's got soup. And honey. Mostly honey."],
 	"monk": ["Om... om... is that a goat?", "The bell is not a toy. ...Ring it again.", "Stillness. STILLNESS.", "I have meditated for forty winters. I am still cold.",
 		"Spin the wheels as you pass, friend.", "The bear above sleeps. Let us keep it so."],
+	"goat": ["Ommm... Stiffles...", "Baaa.", "She sees all. She eats all.", "Have you brought an offering? Honey. She likes honey.",
+		"*chews a hat*", "Blessed be the hoof.", "Baaaa-men.", "I came for the view. I stayed for the goat."],
 	"walker": ["...so I says to him, I says...", "Lovely day for it.", "Did you hear about Ralph?", "Cheese prices, I tell ya."],
 	"camper": ["Pull up a log. Mind the pot.", "Been walking this pass forty years. Still lost.", "Beans again. Always beans.", "Jade Valley's that way. Probably."],
 	"referee": ["Ding ding! ...nobody? Fine.", "Clean fight, gentlemen. CLEAN.", "In this corner... a very large bear.", "No biting. No honey below the belt."],
@@ -268,7 +270,7 @@ func _ready() -> void:
 	# the honey-thief cats: two chefs who'd rather not pay for their honey
 	for k in 2:
 		var cat := _add({"name": ["Chef Whiskers", "Chef Purrcy"][k], "role": "cat", "model": "cat_frantic", "height": 0.95,
-			"at": [Vector3(-6.8, 0, 57.0), Vector3(6.0, 0, 12.0)][k], "voice": "rat", "pitch": [1.25, 1.4][k], "speed": 2.4, "roam": 3.0})
+			"at": [Vector3(-6.8, 0, 57.0), Vector3(6.0, 0, 9.4)][k], "voice": "rat", "pitch": [1.25, 1.4][k], "speed": 2.4, "roam": 3.0})
 		cat.extra["den"] = cat.home
 		cat.extra["next_steal"] = randf_range(25.0, 45.0)
 		cat.alt_model("cat_honey")
@@ -289,6 +291,26 @@ func _ready() -> void:
 				["Porter Tam", "ratkid", 0.6, Vector2(50.0, -54.0), "rat", 1.4], ["Lookout Lu", "gomez", 1.2, Vector2(47.0, -63.0), "gomez", 1.1]]:
 			_add({"name": d[0], "role": "local", "model": d[1], "height": d[2], "at": Vector3(d[3].x, py, d[3].y),
 				"voice": d[4], "pitch": d[5], "roam": 3.5, "speed": 0.9})
+	# goats: the faithful, kneeling round Stiffles' secret shrine; and mountain goats out all over the climb
+	var gs = main.level.get("goat_shrine") if main and main.level else null
+	var tints := [0.85, 1.0, 1.15, 0.9, 1.1, 0.95]
+	if gs:
+		var faithful := ["Brother Bleat", "Sister Nanny", "Kid Kidd", "Old Horns", "Billy", "Sister Grazey"]
+		for i in faithful.size():
+			var a := PI * 0.2 + i * PI * 0.6 / (faithful.size() - 1)
+			var at: Vector3 = gs.statue.position + Vector3(cos(a) * 3.6, 0.3, sin(a) * 3.6)
+			var n := _add({"name": faithful[i], "role": "goat", "model": "goat", "height": 0.8 * tints[i], "at": at, "voice": "ram",
+				"pitch": 1.3 * tints[i], "roam": 0.6, "speed": 0.5, "state": "sit"})
+			var to: Vector3 = gs.statue.position - at
+			n.rotation.y = atan2(to.x, to.z)                             # (facing her)
+			n.extra["faces"] = gs.statue.position
+	var hm: Array = HighMountain.TRAIL
+	var herd := [["Craggy", 3], ["Nimble Nell", 6], ["Butters", 9], ["Ledge", 12], ["Scree", 16], ["Pebble", 19], ["Gruff", 24]]
+	for i in herd.size():
+		var tp: Vector3 = hm[herd[i][1]]
+		var at := Vector3(tp.x + 6.0, tp.z + 0.6, tp.y + 4.0)
+		_add({"name": herd[i][0], "role": "goat", "model": "goat", "height": 0.85 * tints[i % tints.size()], "at": at, "voice": "ram",
+			"pitch": 1.25 * tints[i % tints.size()], "roam": 7.0, "speed": 1.2})
 	# up the grand climb: the folk of Lantern Pass, and the monks of Frostbite Monastery
 	for e in [["lantern_pass", "pass", [["Innkeeper Bo", "ram", 1.1, "ram", 0.9], ["Lantern Seller Mei", "rat", 0.95, "rat", 1.1],
 			["Old Wen", "gomez", 1.15, "gomez", 0.75], ["Ping Ping", "ratkid", 0.58, "rat", 1.5], ["Peddler Tso", "belton", 1.3, "belton", 0.9],

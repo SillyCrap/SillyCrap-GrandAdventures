@@ -33,6 +33,8 @@ var nest := Vector3.ZERO             # where the Queen Bee sits, on the turtle
 var cave_entry := Vector3.ZERO
 var mouth_area: Area3D
 var exit_area: Area3D
+var mouth_end := Vector3.ZERO        # the black far end of the tunnel in (outside)
+var inner_end := Vector3.ZERO        # and of the tunnel out (inside the cave)
 var visits := 0                      # (tests)
 
 
@@ -58,12 +60,12 @@ static func shape(x: float, z: float, h: float) -> float:
 	var cd := p.distance_to(Vector2(CAMP.x, CAMP.z))                 # the campsite's clearing
 	if cd < CAMP_R * 1.8:
 		h = lerpf(h, CAMP.y, 1.0 - smoothstep(CAMP_R, CAMP_R * 1.8, cd))
-	return HoneyBog.shape(x, z, MedusaHollow.shape(x, z, h))
+	return HoneyBog.shape(x, z, GoatShrine.shape(x, z, MedusaHollow.shape(x, z, h)))
 
 
 ## Inside the trail or the valley (no trees in the way).
 static func clear(x: float, z: float) -> bool:
-	if MedusaHollow.clear(x, z):
+	if MedusaHollow.clear(x, z) or GoatShrine.clear(x, z):
 		return true
 	if x > FLOOR[0] - 2.0 and x < FLOOR[2] + 2.0 and z > FLOOR[1] - 2.0 and z < FLOOR[3] + 2.0:
 		return true
@@ -254,10 +256,7 @@ func _forest(terrain) -> void:
 func _mouth() -> void:
 	for p in [[Vector3(-5.2, 0, 0.5), "rocks_b", 7.0], [Vector3(5.2, 0, 0.5), "rocks_c", 7.0], [Vector3(0, 5.6, 1.2), "rocks_a", 10.0]]:
 		Kit.place(self, p[1], MOUTH + p[0], 0.0, p[2], "box")
-	var dark := MeshInstance3D.new(); var qm := QuadMesh.new(); qm.size = Vector2(5.0, 5.4)
-	var dm := StandardMaterial3D.new(); dm.albedo_color = Color(0.12, 0.07, 0.03); dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	qm.material = dm; dark.mesh = qm; dark.position = MOUTH + Vector3(0, 2.7, -0.6)
-	add_child(dark)
+	mouth_end = Passage.tunnel(self, MOUTH + Vector3(0, 0, -0.4), Vector3(0, 0, -1), 11.0, 4.6, 5.0)   # in under the rock, darker and darker
 	var glow := OmniLight3D.new(); glow.light_color = Color(1.0, 0.7, 0.25); glow.light_energy = 2.4; glow.omni_range = 9.0
 	glow.position = MOUTH + Vector3(0, 2.2, 1.0); add_child(glow)
 	var sign := Label3D.new(); sign.text = "~ BEE CAVE ~"; sign.font_size = 56; sign.pixel_size = 0.008
@@ -265,7 +264,7 @@ func _mouth() -> void:
 	add_child(sign)
 	mouth_area = Area3D.new()
 	var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = Vector3(4.6, 4.0, 1.6); cs.shape = bs
-	mouth_area.add_child(cs); mouth_area.position = MOUTH + Vector3(0, 2.0, 0.2)
+	mouth_area.add_child(cs); mouth_area.position = mouth_end + Vector3(0, 2.0, 0)
 	mouth_area.body_entered.connect(func(b): if b is Pet and not b.puppet: _into_cave(b))
 	add_child(mouth_area)
 
@@ -281,7 +280,7 @@ func _into_cave(p) -> void:
 func _out_of_cave(p) -> void:
 	if p.has_meta("passing"):
 		return
-	_through(p, MOUTH + Vector3(randf_range(-1, 1), 0.6, 4.5), Vector3(0, 0, 1))
+	_through(p, mouth_end + Vector3(randf_range(-0.8, 0.8), 0.6, 2.6), Vector3(0, 0, 1))   # (the tunnel's dark end: walk on out)
 
 
 ## Walk them through with a fade (main.pass_through); the friend who isn't being played comes along too.
@@ -381,21 +380,22 @@ func _cavern() -> void:
 	var cmat := StandardMaterial3D.new(); cmat.albedo_color = Color(0.95, 0.68, 0.15); cmat.emission_enabled = true
 	cmat.emission = Color(1.0, 0.6, 0.1); cmat.emission_energy_multiplier = 0.6; cm.material = cmat
 	comb.mesh = cm; comb.position = nest + Vector3(0, -0.8, 0); add_child(comb)
-	cave_entry = c + Vector3(0, 0, CAVE_R - 4.0)
+	inner_end = Passage.tunnel(self, c + Vector3(0, 0, CAVE_R - 13.0), Vector3(0, 0, 1), 10.0, 4.6, 5.0)   # the way out: a tunnel, black at the end
+	cave_entry = inner_end + Vector3(0, 0, -2.6)                        # (you come to in its dark end, and walk out into the cave)
 	exit_area = Area3D.new()                                             # back out the way you came
-	var ecs := CollisionShape3D.new(); var ebs := BoxShape3D.new(); ebs.size = Vector3(5.0, 4.0, 1.5); ecs.shape = ebs
-	exit_area.add_child(ecs); exit_area.position = c + Vector3(0, 2.0, CAVE_R - 1.2)
+	var ecs := CollisionShape3D.new(); var ebs := BoxShape3D.new(); ebs.size = Vector3(4.4, 4.0, 1.2); ecs.shape = ebs
+	exit_area.add_child(ecs); exit_area.position = inner_end + Vector3(0, 2.0, 0)
 	exit_area.body_entered.connect(func(b): if b is Pet and not b.puppet: _out_of_cave(b))
 	add_child(exit_area)
-	var arch := Kit.place(self, "dock_gate", c + Vector3(0, 0, CAVE_R - 1.6), PI, 5.5, "")   # the way out: a lit gateway
+	var arch := Kit.place(self, "dock_gate", c + Vector3(0, 0, CAVE_R - 13.6), PI, 5.5, "")   # the way out: a lit gateway
 	if arch == null:
-		arch = Kit.place(self, "cliff_gate", c + Vector3(0, 0, CAVE_R - 1.6), PI, 5.5, "")
+		arch = Kit.place(self, "cliff_gate", c + Vector3(0, 0, CAVE_R - 13.6), PI, 5.5, "")
 	var way := Label3D.new(); way.text = "WAY OUT"; way.font_size = 96; way.pixel_size = 0.01
 	way.modulate = Color(1.0, 0.95, 0.75); way.outline_size = 18; way.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-	way.position = c + Vector3(0, 5.2, CAVE_R - 2.2)
+	way.position = c + Vector3(0, 5.8, CAVE_R - 14.2)
 	add_child(way)
 	var light_out := OmniLight3D.new(); light_out.light_color = Color(0.85, 0.92, 1.0); light_out.light_energy = 2.0
-	light_out.omni_range = 14.0; light_out.light_energy = 3.5; light_out.position = c + Vector3(0, 3.0, CAVE_R - 1.5); add_child(light_out)
+	light_out.omni_range = 14.0; light_out.light_energy = 3.5; light_out.position = c + Vector3(0, 3.0, CAVE_R - 15.0); add_child(light_out)
 	_cave_mood(c)
 
 

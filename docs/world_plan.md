@@ -166,8 +166,22 @@ Single models are best (or kit sheets laid out with gaps between pieces, like th
       pools (wade in: sticky, slow), boardwalks with rope rails, pavilions, red houses, a pagoda, lily pads, reeds,
       bamboo, stone lanterns; six frogs (Old Croaker, Lily, Hopsworth, Sir Ribbington, Gloop, Bogdan)
 - [~] More fun towns, each looking different (done: Lantern Pass, Frostbite Monastery; to come: the Spires lookout, Bear's Peak camp, the frog bog village grown out, the jadeite mine)
-- [ ] **The jadeite mine** (concepts uploaded to Drive): smelly bees mining jadeite to get at the honey inside it;
-      they fart. A lot. To build later.
+- [x] **The jadeite mine** (the Jadeite Mineshaft concepts, the Stinky Mine Bee model): past the monastery a rockfall
+      blocks the trail; the old mine beside it is the way on. A timbered shaft into a great chamber: glowing jade out
+      of every wall, split jade boulders oozing honey, rails and carts heaped with jade, scaffolds and ladders, red
+      lanterns strung across, honey vats and MINE HONEY BOOZE. Seven Stinky Mine Bees chip at the jade, mutter, and
+      fart (stand close and you'll keel over). Out the far end:
+- [x] **Mount Gloom** (a Mount Doom nod): black, scorched, cracked and glowing; lava you'll bounce out of (HOT HOT HOT);
+      a smoking volcano behind; a dark tower with the flaming Eye of Honey that turns to watch you; "one does not
+      simply walk to the Bear". A sky dolphin waits at the edge to fly you up to the Bear's Peak.
+- [x] **Stiffles' secret shrine** ("Our Lady of the Hoof") on a rock pillar in the hills west of town, reached by an
+      old rope lift hidden behind the pines; a gold-roofed shrine over her statue, candles, honey offerings, incense,
+      prayer flags, six goats kneeling round her. And goats out all over the climb (Stiffles' kin, each a bit different).
+- [x] **No jump cuts in or out of places underground**: every way in is a real tunnel that darkens as you go; by the
+      far end your screen's black, and that's where you're carried through; you come to in another tunnel's dark end
+      and walk out into the light (the bee cave both ways, the mine at both ends).
+- [x] **The ground's imperfections**: wind ripples, mottling and grubby patches in the snow, thin spots showing earth
+      and dry grass, pebbles and twigs, dimples; lichen and blotches on the rock; scorched ash round Mount Gloom.
 - [ ] **AI movement (procedural animation):** a system that moves each character's limbs to fit what's under
       them and what they're doing, instead of only playing canned clips. A first step that works in Godot today:
       foot IK (feet plant on slopes, stairs and the rope bridge's planks; hips drop to match), look-at for heads,

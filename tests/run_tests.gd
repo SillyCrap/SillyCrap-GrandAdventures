@@ -95,7 +95,7 @@ func _run() -> void:
 		"test_the_townsfolk_are_rigged_and_walk_properly",
 		"test_casey_sits_or_staggers_never_straight",
 		"test_casey_flips_his_bottle_and_drinks",
-		"test_lantern_pass_and_the_monastery", "test_the_paths_are_worn_into_the_land", "test_medusa_lives_in_her_own_hidden_hollow", "test_gold_nuggets_and_medusa_sells_the_weather",
+		"test_the_jadeite_mine_and_its_stinky_bees", "test_the_rockfall_and_stiffles_secret_shrine", "test_lantern_pass_and_the_monastery", "test_the_paths_are_worn_into_the_land", "test_medusa_lives_in_her_own_hidden_hollow", "test_gold_nuggets_and_medusa_sells_the_weather",
 		"test_round_the_mountain_the_snow_clears_to_sunshine",
 		"test_the_anime_look",
 		"test_hitting_townsfolk_gets_a_reaction",
@@ -150,7 +150,7 @@ func _run() -> void:
 
 var current := ""
 const POWER_TESTS := ["test_a_power_up_gives_the_anime_cut_in", "test_townsfolk_grab_power_ups_and_start_fights"]
-const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_lantern_pass_and_the_monastery", "test_the_honey_bog_its_boardwalks_and_frogs", "test_townsfolk_moves_drink_swarm_music_flip_and_weed", "test_lookalikes_differ_and_townsfolk_chat", "test_the_honey_patrol_brock_moo_shu_and_the_wagon", "test_carl_only_has_eyes_for_stiffles_and_larry",
+const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_the_rockfall_and_stiffles_secret_shrine", "test_lantern_pass_and_the_monastery", "test_the_honey_bog_its_boardwalks_and_frogs", "test_townsfolk_moves_drink_swarm_music_flip_and_weed", "test_lookalikes_differ_and_townsfolk_chat", "test_the_honey_patrol_brock_moo_shu_and_the_wagon", "test_carl_only_has_eyes_for_stiffles_and_larry",
 	"test_cheeks_sends_the_chicks_and_belton_punches_them", "test_alfs_guitar_stops_everyone_to_listen",
 	"test_big_animals_thud_and_you_feel_it", "test_the_rat_kids_skip_and_the_rats_work", "test_the_jump_rope_stays_in_the_turners_hands", "test_the_ram_s_chime_rings_in_the_wind",
 	"test_playing_carl_moves_the_wandering_carl_aside", "test_ralph_flips_you_off_and_laughs", "test_everyone_picks_who_they_play", "test_walter_tries_to_fly_and_belly_flops", "test_townsfolk_leave_tracks_in_the_snow",
@@ -2062,6 +2062,63 @@ func test_round_the_mountain_the_snow_clears_to_sunshine() -> void:
 	w.set_kind("snow")
 
 
+func test_the_jadeite_mine_and_its_stinky_bees() -> void:
+	var mine = lv.mine
+	check(mine != null and mine.crystals > 80, "a jadeite mine full of glowing jade (%d crystals)" % (mine.crystals if mine else 0))
+	check(mine.bees.size() >= 6, "Stinky Mine Bees at work (%d)" % mine.bees.size())
+	park(l)
+	put(s, mine.MOUTH + Vector3(4.0, 0.8, 0)); await frames(10)
+	s.forced = {"move": Vector3(-1, 0, 0)}
+	for i in 120:
+		await physics_frame
+		if mine.visits > 0:
+			break
+	await frames(75)
+	s.forced = {}
+	check(mine.visits > 0 and s.global_position.y < -190.0, "walk into the mine mouth and you're down the mine (y %.0f)" % s.global_position.y)
+	var bee = mine.bees[0]
+	put(l, bee.global_position + Vector3(1.0, -1.0, 0)); await frames(10)
+	var w0: int = l.whiffs
+	bee.fart()
+	await frames(5)
+	check(bee.farts >= 1 and l.whiffs > w0, "a bee lets rip and Larry gets a whiff")
+	park(l)
+	put(s, mine.far_area.global_position + Vector3(0, -1.2, 3.0)); await frames(10)
+	s.forced = {"move": Vector3(0, 0, -1)}; await frames(150); s.forced = {}
+	var g = lv.gloom
+	check(s.global_position.distance_to(g.arrive) < 8.0, "out the far end: Mount Gloom (%.1f m off)" % s.global_position.distance_to(g.arrive))
+	check(g.ferry != null and g.eye != null, "with the Eye of Honey, and a dolphin to the Bear")
+	check(g.ferry.beat_name == "gloom_ride" and g.ferry.cutscene > 0.0, "whose take-off is a cut scene, the narrator at full drama")
+	var N = load("res://scripts/narrator.gd")
+	for k in ["honey_bog", "lantern_pass", "monastery", "goat_shrine", "rockfall", "mine", "gloom", "gloom_ride"]:
+		check(N.LINES.has(k) and ResourceLoader.exists("res://assets/narrator/%s.ogg" % k), "the narrator has a line, in his own voice, for %s" % k)
+	main.cutscene(0.5)
+	await frames(10)
+	check(main.in_cutscene, "black bars slide in for a cut scene")
+	await frames(50)
+	check(not main.in_cutscene, "and away again")
+	var pool: Array = g.lava_pools[0]
+	var before: int = g.scorched
+	put(s, pool[0] + Vector3(0, 0.6, 0)); await frames(20)
+	check(g.scorched > before and s.velocity.y > -5.0, "step in the lava: HOT HOT HOT")
+
+
+func test_the_rockfall_and_stiffles_secret_shrine() -> void:
+	var t: Array = lv.high.TRAIL
+	var rf := lv.find_child("Rockfall", false, false) as StaticBody3D
+	check(rf != null, "a rockfall across the trail past the monastery")
+	var gs = lv.goat_shrine
+	check(gs != null and gs.offerings.size() == 3, "Stiffles' secret shrine, with honey offerings")
+	check(absf(lv.terrain.ground_y(gs.TOP.x, gs.TOP.z) - gs.TOP.y) < 0.6, "on top of its rock pillar (%.1f)" % lv.terrain.ground_y(gs.TOP.x, gs.TOP.z))
+	var y0: float = gs.lift.position.y
+	await frames(60 * 8)
+	check(gs.lift.position.y > y0 + 3.0, "the lift goes up on its own (%.1f -> %.1f)" % [y0, gs.lift.position.y])
+	var goats: Array = main.folk.all.filter(func(n): return n.role == "goat")
+	check(goats.size() >= 12, "goats everywhere (%d)" % goats.size())
+	var faithful: Array = goats.filter(func(n): return n.global_position.distance_to(gs.statue.global_position) < 6.0)
+	check(faithful.size() >= 5, "kneeling round the statue (%d)" % faithful.size())
+
+
 func test_lantern_pass_and_the_monastery() -> void:
 	var tw = lv.high.towns
 	check(tw != null and tw.houses.size() >= 10, "towns up the climb (%d buildings)" % (tw.houses.size() if tw else 0))
@@ -2638,10 +2695,14 @@ func test_down_the_west_pass_to_jade_valley_and_the_bee_cave() -> void:
 	park(l)
 	put(s, v.MOUTH + Vector3(0, 0.8, 3.5)); await frames(5)
 	s.forced = {"move": Vector3(0, 0, -1)}
-	for i in 120:
+	var darkest := 0.0
+	var pl1 = main.player(1)
+	for i in 360:
 		await physics_frame
+		darkest = maxf(darkest, pl1.dark.color.a)                       # (in under the rock it gets darker and darker)
 		if v.visits > 0:
 			break
-	await frames(75)                                                  # (a step forward and a fade: then you're through)
+	await frames(75)
+	check(darkest > 0.85, "the tunnel in goes dark before you're through (%.2f): no jump cut" % darkest)
 	check(v.visits > 0 and s.global_position.y < -150.0, "walk into the cave mouth and you're in the cavern")
 	check(s.global_position.y > v.CAVE.y - 2.0, "standing on its floor (y %.1f)" % s.global_position.y)

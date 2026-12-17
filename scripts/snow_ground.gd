@@ -84,6 +84,12 @@ void fragment() {
 	float streak = vnoise(vec2((rel.x - TIME * 2.6) * 0.3, rel.y * 1.8)) * vnoise(vec2((rel.x - TIME * 4.2) * 0.8, rel.y * 4.5));
 	float blow = smoothstep(0.22, 0.55, streak) * clamp((ws - 1.0) / 6.0, 0.0, 1.0);
 	snow_col += vec3(0.13, 0.13, 0.12) * blow;
+	// bits in the snow: grit, pebbles and twigs, a few dirty patches (nothing in town is spotless)
+	float peb = smoothstep(0.9, 0.95, vnoise(xz * 4.1 + 11.0)) * (1.0 - t.r);
+	snow_col = mix(snow_col, vec3(0.36, 0.35, 0.37), peb * 0.7);
+	float twig = smoothstep(0.03, 0.0, abs(vnoise(vec2(xz.x * 7.0, xz.y * 0.9)) - 0.5)) * step(0.86, vnoise(xz * 0.6 + 5.0));
+	snow_col = mix(snow_col, vec3(0.32, 0.24, 0.17), twig * 0.75);
+	snow_col *= 1.0 - smoothstep(0.65, 0.9, vnoise(xz * 0.17 + 9.0)) * 0.1;
 	dust = max(dust, blow * 0.75 * t.b);                            // and blowing over the swept paths
 	ALBEDO = mix(flag, snow_col, dust);
 	ROUGHNESS = mix(mix(0.95, 0.55, t.r), 0.7, (1.0 - dust));

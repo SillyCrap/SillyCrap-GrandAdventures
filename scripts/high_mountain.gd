@@ -32,6 +32,8 @@ const PADS := {
 	"spire_c": [118.0, -612.0, 106.0, 9.0],
 	"monastery": [-75.0, -762.0, 148.0, 22.0],
 	"bear_peak": [0.0, -925.0, 192.0, 26.0],
+	"mine_gate": [-178.0, -800.0, 160.0, 9.0],                       # the jadeite mine's mouth, by the rockfall
+	"gloom": [-205.0, -905.0, 172.0, 28.0],                          # Mount Gloom, where the mine comes out
 }
 ## the gorges between the spires (the trail jumps them by rope bridge): [from pad, to pad]
 const GORGES := [["spire_a", "spire_b"], ["spire_b", "spire_c"]]
@@ -199,7 +201,7 @@ func _mesh() -> ArrayMesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for j in d:
 		for i in w:
-			st.set_color(Color(Paths.weight(X0 + i * STEP, Z0 + j * STEP), 0, 0))
+			st.set_color(Color(Paths.weight(X0 + i * STEP, Z0 + j * STEP), Paths.scorch(X0 + i * STEP, Z0 + j * STEP), 0))
 			st.add_vertex(Vector3(X0 + i * STEP, heights[j * w + i], Z0 + j * STEP))
 	for j in d - 1:
 		for i in w - 1:

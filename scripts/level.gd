@@ -33,6 +33,9 @@ var terraces: Terraces
 var ridge: Ridge
 var valley: Valley
 var hollow: MedusaHollow
+var goat_shrine: GoatShrine
+var mine: JadeMine
+var gloom: MountGloom
 var high: HighMountain
 var floors: Array = []              # every ground() laid: [x0, z0, x1, z1, top] (the terrain fits round them)
 ## The fallen log's gap: Larry scooting (0.62 m) fits under, nobody standing does.
@@ -61,8 +64,10 @@ const WALL_TOP := 32.0
 
 
 func build() -> MountainLevel:
+	Passage.zones.clear()
 	_materials()
-	Crag.clear = [AABB(Vector3(-15.0, TERRACE_TOP - 1.0, CLIFF_Z - 0.5), Vector3(30.0, SHELF_TOP - TERRACE_TOP + 3.0, 4.0))]   # (the rock path)
+	Crag.clear = [AABB(Vector3(-15.0, TERRACE_TOP - 1.0, CLIFF_Z - 0.5), Vector3(30.0, SHELF_TOP - TERRACE_TOP + 3.0, 4.0)),   # (the rock path)
+		AABB(Vector3(GoatShrine.LIFT.x - 2.2, -2.0, GoatShrine.LIFT.z - 2.2), Vector3(4.4, GoatShrine.TOP.y + 6.0, 4.4))]     # (the goats' lift)
 	snow_ground = SnowGround.new()
 	add_child(snow_ground)
 	# A: the town plaza and the steps up
@@ -145,8 +150,16 @@ func build() -> MountainLevel:
 	add_child(valley)
 	hollow = MedusaHollow.new().build(terrain)                          # Medusa's own nook, off the pass
 	add_child(hollow)
+	goat_shrine = GoatShrine.new().build(self)                          # Stiffles' secret shrine, up its pillar
+	add_child(goat_shrine)
 	high = HighMountain.new().build(self)                                # the real mountain, on up from Summit Camp
 	add_child(high)
+	mine = JadeMine.new().build(self)                                   # the rockfall, and the way on: the jadeite mine
+	add_child(mine)
+	gloom = MountGloom.new().build(self)                                # and out the other side, Mount Gloom
+	add_child(gloom)
+	_rockfall()
+	Valley.cave_layers.call_deferred(mine)                              # (no sunshine down the mine)
 	_guru(Vector3(10.6, TERRACE_TOP, -32.0))                            # Stiffles, meditating, where she used to be
 	for b in [[Vector3(-235, -60, -250), Vector3(-218, 300, 120)], [Vector3(155, -60, -250), Vector3(170, 300, 120)],
 			[Vector3(-235, -60, -250), Vector3(170, 300, -235)], [Vector3(-235, -60, 105), Vector3(170, 300, 120)]]:
@@ -466,6 +479,28 @@ func _pillar() -> void:
 	add_child(HoneyPot.new().build(Vector3(PILLAR.x - 0.6, SHELF_TOP + 0.6, PILLAR.z)))
 	pillar_treat = GoldNugget.new().build(Vector3(PILLAR.x + 0.7, SHELF_TOP + 0.5, PILLAR.z + 0.4))
 	add_child(pillar_treat)
+
+
+## A rockfall across the trail past the monastery: no way on but the jadeite mine beside it.
+func _rockfall() -> void:
+	var t: Array = HighMountain.TRAIL
+	var a := Vector3(t[21].x, t[21].z, t[21].y); var b := Vector3(t[22].x, t[22].z, t[22].y)
+	var at := a.lerp(b, 0.3)
+	var dir := (b - a); dir.y = 0; dir = dir.normalized()
+	var across := Vector3(-dir.z, 0, dir.x)
+	at.y = high.ground_y(at.x, at.z)
+	var wall := StaticBody3D.new(); wall.name = "Rockfall"; wall.position = at
+	wall.rotation.y = atan2(dir.x, dir.z)
+	var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = Vector3(HighMountain.TRAIL_W * 2.0 + 6.0, 8.0, 3.0); cs.shape = bs; cs.position.y = 3.0
+	wall.add_child(cs)
+	add_child(wall)
+	for k in 7:
+		var off := across * (k - 3) * 1.6 + dir * (randf_range(-1.0, 1.0))
+		Kit.place(self, ["boulders", "rocks_a", "rocks_b", "rocks_c"][k % 4], at + off, k * 0.9, 3.0 + (k % 3), "")
+	var sign := Label3D.new(); sign.text = "ROCKFALL!\n<- try the old mine"; sign.font_size = 52; sign.pixel_size = 0.009
+	sign.modulate = Color(1.0, 0.85, 0.5); sign.outline_size = 10; sign.position = at - dir * 3.0 + Vector3(0, 3.2, 0)
+	sign.rotation.y = atan2(-dir.x, -dir.z)
+	add_child(sign)
 
 
 ## Two pockets in the plateau's back corners, each with a treat: one sealed by a cracked boulder

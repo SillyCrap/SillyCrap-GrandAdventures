@@ -6,6 +6,8 @@ var a := Vector3.ZERO
 var b := Vector3.ZERO
 var loop := false
 var running := false
+var ride := 2.6                     # seconds from one end to the other (looping lifts)
+var wait := 1.2                     # and how long it waits at each end
 
 
 func build(at: Vector3, size: Vector3, to: Vector3, looping: bool, color: Color) -> Mover:
@@ -37,9 +39,9 @@ func start() -> void:
 	tw.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	if loop:
 		tw.set_loops()
-		tw.tween_interval(1.2)
-		tw.tween_property(self, "position", b, 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		tw.tween_interval(1.2)
-		tw.tween_property(self, "position", a, 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_interval(wait)
+		tw.tween_property(self, "position", b, ride).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_interval(wait)
+		tw.tween_property(self, "position", a, ride).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	else:
 		tw.tween_property(self, "position", b, 1.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

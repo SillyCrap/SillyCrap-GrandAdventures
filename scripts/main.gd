@@ -44,6 +44,7 @@ class Player:
 	var tag: Label
 	var note: Label
 	var flash: ColorRect
+	var dark: ColorRect             # how dark it is where they are (deep in a tunnel: black), see Passage
 	var lines: ColorRect            # anime speed lines when they're going fast
 	var impact: ColorRect           # the black-and-white impact frame
 	var device := -1                # the pad they use (-1: keyboard only)
@@ -131,6 +132,8 @@ func _ready() -> void:
 	dressing.lay()
 	weather = Weather.new().setup(self)                             # Medusa changes it, for gold
 	add_child(weather)
+	if level.get("gloom") and level.gloom.ferry:
+		level.gloom.ferry.main = self                               # (Mount Gloom's dolphin, up to the Bear)
 	if level.ridge and level.ridge.ferry:
 		level.ridge.ferry.main = self                               # (the dolphin ferry needs to know who's riding)
 	updater = Updater.new()                                         # new builds from your own PC's SillyPad Bridge
@@ -503,6 +506,10 @@ func _process(dt: float) -> void:
 				start(0, 0)
 				stiffles.play_sound("hello")
 		State.PLAYING:
+			for pl in players:                                    # deep in a tunnel it goes dark (Passage)
+				if pl.dark and pl.pet:
+					var want := Passage.darkness(pl.pet.global_position)
+					pl.dark.color.a = lerpf(pl.dark.color.a, want, minf(1.0, dt * 10.0))
 			if players.size() == 1 and not players[0].leaving and Input.is_action_just_pressed("p%d_swap" % players[0].slot) \
 					and (players[0].pet == stiffles or players[0].pet == larry):
 				_drive(larry if players[0].pet == stiffles else stiffles)
@@ -651,6 +658,11 @@ func _make_view(pl: Player, def: Dictionary) -> void:
 	pl.impact.material = im
 	pl.impact.visible = false
 	pl.view.add_child(pl.impact)
+	pl.dark = ColorRect.new()
+	pl.dark.color = Color(0, 0, 0, 0)
+	pl.dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pl.dark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pl.view.add_child(pl.dark)
 	pl.flash = ColorRect.new()
 	pl.flash.color = Color(1, 1, 1, 0)
 	pl.flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1107,12 +1119,12 @@ func pass_through(p: Pet, to: Vector3, look := Vector3.ZERO) -> void:
 			pl = x
 	var fwd := p.facing; fwd.y = 0.0
 	p.forced = {"move": fwd.normalized() * 0.6}
-	var tw := create_tween()
+	var tw := create_tween()                                 # (it's already all but black down there: this just makes sure)
 	if pl and pl.flash:
-		pl.flash.color = Color(0, 0, 0, 0)
-		tw.tween_property(pl.flash, "color", Color(0, 0, 0, 1), 0.45)
+		pl.flash.color = Color(0, 0, 0, pl.dark.color.a if pl.dark else 0.0)
+		tw.tween_property(pl.flash, "color", Color(0, 0, 0, 1), 0.2)
 	else:
-		tw.tween_interval(0.45)
+		tw.tween_interval(0.2)
 	tw.tween_callback(func():
 		p.global_position = to
 		p.velocity = Vector3.ZERO
@@ -1122,15 +1134,52 @@ func pass_through(p: Pet, to: Vector3, look := Vector3.ZERO) -> void:
 		if pl and pl.cam:
 			pl.cam.yaw = atan2(-p.facing.x, -p.facing.z)
 			pl.cam.snap()
+		if pl and pl.dark:
+			pl.dark.color.a = Passage.darkness(to)                 # (the other tunnel's black end)
 	)
 	if pl and pl.flash:
-		tw.tween_property(pl.flash, "color", Color(0, 0, 0, 0), 0.55)
+		tw.tween_property(pl.flash, "color", Color(0, 0, 0, 0), 0.35)
 	else:
-		tw.tween_interval(0.55)
+		tw.tween_interval(0.35)
 	tw.tween_callback(func():
 		p.forced = {}
 		p.remove_meta("passing")
 	)
+
+
+## A cut scene: black bars slide in top and bottom on every screen for [secs] (the narrator does the talking).
+var in_cutscene := false
+func cutscene(secs: float) -> void:
+	in_cutscene = true
+	var bars: Array = []
+	for pl in players:
+		if pl.view == null:
+			continue
+		for top in [true, false]:
+			var b := ColorRect.new(); b.color = Color(0, 0, 0, 1); b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.anchor_left = 0.0; b.anchor_right = 1.0
+			b.anchor_top = 0.0 if top else 1.0; b.anchor_bottom = 0.0 if top else 1.0
+			var h: float = pl.view.size.y * 0.13
+			b.offset_top = -h if top else 0.0; b.offset_bottom = 0.0 if top else h
+			pl.view.add_child(b)
+			var tw := b.create_tween()
+			tw.tween_property(b, "offset_top" if not top else "offset_bottom", -h if not top else h, 0.6).set_trans(Tween.TRANS_SINE)
+			if top:
+				tw.parallel().tween_property(b, "offset_top", 0.0, 0.6).set_trans(Tween.TRANS_SINE)
+			else:
+				tw.parallel().tween_property(b, "offset_bottom", 0.0, 0.6).set_trans(Tween.TRANS_SINE)
+			bars.append(b)
+	var t := get_tree().create_timer(secs, false)
+	t.timeout.connect(_end_cutscene.bind(bars))
+
+
+func _end_cutscene(bars: Array) -> void:
+	in_cutscene = false
+	for b in bars:
+		if is_instance_valid(b):
+			var tw: Tween = b.create_tween()
+			tw.tween_property(b, "modulate:a", 0.0, 0.6)
+			tw.tween_callback(b.queue_free)
 
 
 ## A note about something happening in town; with [at], only if a player's near enough to see or hear it.

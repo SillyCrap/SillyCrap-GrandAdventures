@@ -57,3 +57,10 @@ static func cairn(parent: Node3D, at: Vector3, seed_: int) -> Node3D:
 	root.add_child(stick)
 	parent.add_child(root)
 	return root
+
+
+## How scorched the land is at (x, z): black ash round Mount Gloom, fading out into the snow.
+static func scorch(x: float, z: float) -> float:
+	var pd: Array = HighMountain.PADS["gloom"]
+	var d := Vector2(x - pd[0], z - pd[1]).length()
+	return 1.0 - smoothstep(pd[3] * 0.9, pd[3] * 2.4, d)
