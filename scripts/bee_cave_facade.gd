@@ -10,7 +10,7 @@ static func add_to(parent: Node3D, terrain: Terrain, mouth: Vector3) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_smooth_group(0)
-	const COLS := 47
+	const COLS := 73
 	var levels := PackedFloat32Array([-0.82, -0.05, 0.66, 1.22, 1.94, 2.49, 3.08, 3.63,
 		4.13, 4.58, 5.05, 5.64, 6.31, 7.09, 7.88, 9.12, 10.6, 12.55, 15.62, 19.4, 24.1, 29.7])
 	var face_grid := PackedVector3Array()
@@ -22,18 +22,23 @@ static func add_to(parent: Node3D, terrain: Terrain, mouth: Vector3) -> void:
 			var y: float = mouth.y + h
 			var z := _face_depth(terrain, mouth, x, h)
 			face_grid[row * COLS + col] = Vector3(mouth.x + x, y, z)
-	# A short relaxation pass irons out the sampling grid at the join, but not
-	# the authored seams or bearing ledges around the mouth.
-	var settled := face_grid.duplicate()
-	for row in range(1, levels.size() - 1):
-		for col in range(1, COLS - 1):
-			var i := row * COLS + col
-			var at := face_grid[i]
-			var support := (face_grid[i - COLS].z + face_grid[i + COLS].z + face_grid[i - 1].z + face_grid[i + 1].z) * 0.25
-			var blend := 0.53 * smoothstep(4.1, 10.8, absf(at.x - mouth.x) + maxf(0.0, at.y - mouth.y - 5.0) * 0.74)
-			at.z = lerpf(at.z, support, blend)
-			settled[i] = at
-	face_grid = settled
+	# Local rock ridges are authored in _face_depth; calm the outer terrain
+	# join wherever the first intersection jumps between independent cliff ledges.
+	for pass_index in 3:
+		var settled := face_grid.duplicate()
+		for row in range(1, levels.size() - 1):
+			for col in range(1, COLS - 1):
+				var i := row * COLS + col
+				var at := face_grid[i]
+				var sides := (face_grid[i - 1].z + face_grid[i + 1].z) * 0.5
+				var below := face_grid[i - COLS]
+				var above := face_grid[i + COLS]
+				var mid := lerpf(below.z, above.z, inverse_lerp(below.y, above.y, at.y))
+				var weight := smoothstep(3.9, 11.8, absf(at.x - mouth.x) + maxf(0.0, at.y - mouth.y - 5.3))
+				at.z = lerpf(at.z, lerpf(sides, mid, 0.38), weight * (0.69 - pass_index * 0.08))
+				settled[i] = at
+		face_grid = settled
+
 	for row in levels.size() - 1:
 		for col in COLS - 1:
 			var i := row * COLS + col
@@ -44,6 +49,7 @@ static func add_to(parent: Node3D, terrain: Terrain, mouth: Vector3) -> void:
 	headwall.mesh = st.commit()
 	var exterior := stone_material()
 	exterior.set_shader_parameter("cliff_side", 1.0)
+	exterior.set_shader_parameter("honey_mouth", Vector4(mouth.x, mouth.y, mouth.z, 1.0))
 	headwall.material_override = exterior
 	headwall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	root.add_child(headwall)
@@ -57,41 +63,70 @@ static func add_to(parent: Node3D, terrain: Terrain, mouth: Vector3) -> void:
 			Kit.place(root, "rocks_b" if j % 2 == 0 else "rocks_c", Vector3(x, y, z),
 				0.57 + j * 1.23, 2.12 + 0.39 * j, "", 0.51 + float(j % 2) * 0.19, exterior)
 
-	# Uneven comb pockets in the wall beside the doorway: keep the silhouette unblocked.
-	var wax := StandardMaterial3D.new()
-	wax.albedo_color = Color(0.63, 0.30, 0.08)
-	wax.roughness = 0.58
-	var inset := StandardMaterial3D.new()
-	inset.albedo_color = Color(0.21, 0.085, 0.025)
-	inset.roughness = 0.93
-	for j in 10:
-		var wing := -1.0 if j < 6 else 1.0
-		var column := j if j < 6 else j - 6
-		var rx := wing * (3.6 + (column % 3) * 0.50)
-		var h := 1.19 + float(column / 3) * 0.50 + (column % 2) * 0.23
-		var z := _face_depth(terrain, mouth, rx, h) + 0.30
-		var at := Vector3(mouth.x + rx, mouth.y + h, z)
-		_cell(root, at, 0.30 + 0.045 * sin(j * 1.43), wax, inset)
+	# The stone carries most of the amber stain. Only a few of the thickest
+	# trails stand proud of the rock, with tapered ends rather than straight tubes.
+	var honey := StandardMaterial3D.new()
+	honey.albedo_color = Color(0.83, 0.41, 0.055)
+	honey.roughness = 0.26
+	honey.emission_enabled = true
+	honey.emission = Color(0.60, 0.20, 0.026)
+	honey.emission_energy_multiplier = 0.22
+	honey.clearcoat_enabled = true
+	honey.clearcoat = 0.46
+	honey.clearcoat_roughness = 0.29
+	honey.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var trail := SurfaceTool.new()
+	trail.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for lip: Vector3 in [
+		Vector3(-3.78, 4.74, 2.01), Vector3(-4.42, 3.42, 2.39),
+		Vector3(-5.46, 2.15, 1.31), Vector3(-7.06, 0.74, 0.94),
+		Vector3(3.95, 4.48, 1.64), Vector3(4.87, 3.65, 2.34),
+		Vector3(6.23, 1.75, 1.43), Vector3(8.02, 0.93, 0.95),
+		Vector3(-1.12, 6.03, 0.64), Vector3(1.86, 5.78, 0.60)]:
+		_add_honey_trail(trail, terrain, mouth, lip)
+	trail.generate_normals()
+	var runoff := MeshInstance3D.new()
+	runoff.name = "Honey in the Fractures"
+	runoff.mesh = trail.commit()
+	runoff.material_override = honey
+	runoff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(runoff)
+
+	# Small bounced pools of amber on the stone toes only. The aperture keeps
+	# its dark center and the existing interior light remains independent.
 	for wing: float in [-1.0, 1.0]:
-		for j in 3:
-			var x := wing * (3.38 + j * 0.54)
-			var h := 4.22 + 0.38 * sin(j + wing)
-			var at := Vector3(mouth.x + x, mouth.y + h, _face_depth(terrain, mouth, x, h) + 0.34)
-			var length := 0.88 + float(j % 2) * 0.44
-			var wax_fall := CylinderMesh.new()
-			wax_fall.top_radius = 0.21 - float(j) * 0.026
-			wax_fall.bottom_radius = 0.08
-			wax_fall.height = length
-			wax_fall.radial_segments = 8
-			wax_fall.rings = 8
-			var drip := MeshInstance3D.new()
-			drip.mesh = wax_fall
-			drip.position = at - Vector3.UP * length * 0.49
-			drip.material_override = Valley.goop_material()
-			drip.set_instance_shader_parameter("len", length)
-			drip.set_instance_shader_parameter("shift", float(j + 1) * 1.61 * wing)
-			drip.set_instance_shader_parameter("lands", 0.0)
-			root.add_child(drip)
+		var bounced_light := OmniLight3D.new()
+		bounced_light.omni_range = 5.9
+		bounced_light.omni_attenuation = 1.75
+		bounced_light.light_color = Color(1.0, 0.52, 0.18)
+		bounced_light.light_energy = 0.78
+		bounced_light.position = mouth + Vector3(wing * 4.2, 1.05, 2.18)
+		root.add_child(bounced_light)
+
+
+static func _add_honey_trail(st: SurfaceTool, terrain: Terrain, mouth: Vector3, lip: Vector3) -> void:
+	const RINGS := 15
+	const SIDES := 6
+	var rows := PackedVector3Array()
+	for row in RINGS:
+		var t := float(row) / (RINGS - 1)
+		var width := (0.12 + 0.08 * sin(lip.x * 2.91)) * (0.13 + 0.87 * sin(pow(t, 0.42) * PI))
+		var x := lip.x + signf(lip.x) * t * 0.23 + sin(t * 5.0 + lip.x) * 0.10
+		var h := lip.y - lip.z * t
+		# Reach back to the rock, but never carve into/reduce the envelope of the portal.
+		if _portal_edge(Vector3(x, h, 0.0)) < width + 0.11:
+			return
+		var z := _face_depth(terrain, mouth, x, h) + 0.06
+		for col in SIDES:
+			var az := TAU * float(col) / SIDES
+			rows.append(mouth + Vector3(x + width * cos(az), h, z - mouth.z + width * 0.52 * sin(az)))
+	for row in RINGS - 1:
+		for col in SIDES:
+			var a := row * SIDES + col
+			var b := row * SIDES + (col + 1) % SIDES
+			for i: int in [a, b, a+SIDES, b, b+SIDES, a+SIDES]:
+				st.set_uv(Vector2(float(i % SIDES) / SIDES, float(i / SIDES) / (RINGS - 1)))
+				st.add_vertex(rows[i])
 
 
 static func _face_triangle(st: SurfaceTool, mouth: Vector3, a: Vector3, b: Vector3, c: Vector3) -> void:
@@ -130,7 +165,7 @@ static func _face_triangle(st: SurfaceTool, mouth: Vector3, a: Vector3, b: Vecto
 static func _outcrop_edge(p: Vector3) -> float:
 	var wing := absf(p.x + 0.65)
 	var shoulder := 1.0 - smoothstep(4.0,18.0,wing)
-	var cap := 2.5 + 10.3*shoulder + sin(p.x*0.63+0.21)*1.24 + sin(p.x*1.19)*0.45
+	var cap := 2.5 + 12.9 * shoulder + sin(p.x * 0.63 + 0.21) * 1.84 + sin(p.x * 1.19) * 0.61
 	return cap - p.y
 
 
@@ -163,24 +198,17 @@ static func _face_depth(terrain: Terrain, mouth: Vector3, x: float, h: float) ->
 	var bands := sin(h * 1.77 + x * 0.24) * 0.40 + sin(h * 0.68 + 0.55) * 0.36
 	var asymmetric := 1.0 - smoothstep(4.35, 14.4, absf(x + h * 0.12))
 	var fade := 1.0 - smoothstep(5.25, 13.4, h)
-	var stone_front := mouth.z + 0.22 - maxf(h, 0.0) * 0.19 + seam_shift + bands
+	# Thick uneven fins draw the shoulders into the same inclined strata as the
+	# mountain. Keep the deepest recesses in between, not along a straight rim.
+	var west := exp(-pow((x + 4.9 + h * 0.30) / 2.1, 2.0)) * exp(-pow((h - 2.3) / 4.7, 2.0))
+	var east := exp(-pow((x - 4.8 - h * 0.26) / 2.3, 2.0)) * exp(-pow((h - 2.6) / 4.4, 2.0))
+	var toe := exp(-pow((x + 8.6 + h * 0.3) / 3.2, 2.0)) * exp(-pow(h / 2.1, 2.0))
+	var crack := pow(absf(sin(x * 0.86 + h * 0.31)), 4.0)
+	var relief := (west * 2.12 + east * 1.65 + toe * 1.38) * (0.71 + crack * 0.48)
+	var crown := exp(-pow((h - 6.6 - x * 0.16) / 1.15, 2.0)) * exp(-pow(x / 6.2, 2.0))
+	var teeth := (0.46 + 0.54 * absf(sin(x * 1.31 + 0.34))) * crown * 1.02
+	var stone_front := mouth.z + 0.22 - maxf(h, 0.0) * 0.19 + seam_shift + bands + relief + teeth
 	return lerpf(behind - 1.55, stone_front, asymmetric * fade)
-
-
-static func _cell(root: Node3D, at: Vector3, size: float, wax: Material, inset: Material) -> void:
-	for j in 2:
-		var n := MeshInstance3D.new()
-		var m := CylinderMesh.new()
-		m.top_radius = size * (1.0 if j == 0 else 0.76)
-		m.bottom_radius = m.top_radius
-		m.radial_segments = 6
-		m.rings = 1
-		m.height = 0.13 if j == 0 else 0.018
-		m.material = wax if j == 0 else inset
-		n.mesh = m
-		n.rotation.x = PI * 0.5
-		n.position = at + Vector3(0, 0, 0.076 if j == 1 else 0.0)
-		root.add_child(n)
 
 
 static func stone_material() -> ShaderMaterial:
@@ -189,6 +217,7 @@ static func stone_material() -> ShaderMaterial:
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
 uniform float cliff_side = 0.0;
+uniform vec4 honey_mouth = vec4(0.0);
 varying vec3 stone_at;
 void vertex() { stone_at = VERTEX; }
 float grain3(vec3 p) {
@@ -214,6 +243,27 @@ void fragment() {
 	float lichen = smoothstep(0.65, 0.83, grain3(p * 0.54)) * 0.32;
 	ALBEDO = mix(shale, vec3(0.32, 0.28, 0.21), lichen);
 	ROUGHNESS = mix(0.97, 0.76, grain);
+	if (honey_mouth.w > 0.5) {
+		vec3 q = p - honey_mouth.xyz;
+		float x = q.x;
+		float y = q.y;
+		float u = abs(x) / 3.55;
+		float cap = 2.93 + sqrt(max(0.0, 1.0 - u*u)) * 2.37;
+		float d = min(max(u-1.0,0.0) * 3.55 + abs(y - cap), abs(abs(x)-3.55) + max(y-3.1,0.0));
+		float smear_noise = grain3(q * vec3(1.33,0.42,1.56));
+		float smudge = grain3(q* vec3(0.62,0.27,0.98));
+		float lick = sin(x * 3.42 + y * 0.60 + smudge * 2.6);
+		float film = (1.0 - smoothstep(0.1, 2.62 + 1.27 * smudge, d))
+			* smoothstep(0.38, 0.71, smear_noise * 0.68 + smudge * 0.31 + lick * 0.13);
+		float spray = (1.0 - smoothstep(3.55, 10.5, abs(x))) * (1.0 - smoothstep(0.25, 2.15, y))
+			* smoothstep(0.59, 0.78, grain3(q * 1.3) * 0.53 + smear_noise * 0.47);
+		float amber = clamp(max(film * 1.16, spray * 0.86), 0.0, 1.0);
+		vec3 nectar = mix(vec3(0.40, 0.15, 0.022), vec3(0.93, 0.54, 0.115), smear_noise);
+		ALBEDO = mix(ALBEDO, nectar, amber);
+		ROUGHNESS = mix(ROUGHNESS, 0.23 + smudge * 0.22, amber);
+		SPECULAR = mix(0.38, 0.61, amber);
+		EMISSION = vec3(0.68, 0.21, 0.024) * amber * (0.12 + smear_noise * 0.19);
+	}
 }
 
 """
