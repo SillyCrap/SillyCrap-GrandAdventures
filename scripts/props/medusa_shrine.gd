@@ -3,6 +3,8 @@ class_name MedusaShrine
 ## The abandoned temple sits on a secluded spur above the eastern ravine, reached by an unmarked path
 ## behind Cloud Dock. Medusa herself still lives in her separate hollow off the Jade Valley pass.
 
+const ShrineArchitecture := preload("res://scripts/props/medusa_shrine_architecture.gd")
+
 const SPOT := Vector2(104.0, -57.0)
 const BASE_Y := 32.0
 const SIZE := 20.0
@@ -48,6 +50,11 @@ func build() -> MedusaShrine:
 		var xf := transform * _xf_to(mi, self)
 		for f in faces:
 			mesh_faces.append(xf * f)
+		# Do not touch the original physics or floor query: replace only the visible triangles.
+		(mi as MeshInstance3D).mesh = ShrineArchitecture.trim_old((mi as MeshInstance3D).mesh)
+	var architecture := ShrineArchitecture.new().build()
+	architecture.scale = Vector3.ONE * SIZE
+	add_child(architecture)
 	courtyard = floor_at(Vector3(0.3, 0, 0.18) * SIZE)                   # (before the temple, on the right)
 	return self
 
