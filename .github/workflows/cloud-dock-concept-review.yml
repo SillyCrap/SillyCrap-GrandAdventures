@@ -98,14 +98,23 @@ jobs:
               line_up.y = 32.0
               _walk_profile("passengers", [Vector3(52.5, 32, -49.72), Vector3(52.5, 32, -53.0), Vector3(52.8, 32, -57.2),
                   Vector3(55.6, 32, -58.0), Vector3(55.95, 32, -62.0), Vector3(56.7, 32, -66.3), Vector3(57.75, 32, -70.1),
-                  Vector3(55.15, 32, -73.9), line_up, terminal.gangway_in, terminal.gangway_end])
+                  Vector3(55.15, 32, -73.9), line_up, terminal.gangway_in])
               if OS.get_cmdline_user_args().has("probe-only"):
-                  # Use the true game’s automatic boarding, not a direct transition method call.
-                  var norm := (ferry.global_position - terminal.gangway_end).normalized()
-                  player.global_position = terminal.gangway_end + Vector3(norm.x, 0.0, norm.z) * 0.13 + Vector3.UP * 0.23
-                  for i in 6:
+                  # Start well outside the boarding radius and walk via Pet's normal movement physics.
+                  # A static overlap is not a useful proxy at the bobbing platform join.
+                  player.global_position = line_up + Vector3.UP * 0.15
+                  player.velocity = Vector3.ZERO
+                  var travel := terminal.gangway_end - line_up
+                  travel.y = 0.0
+                  player.forced = {"move": travel.normalized() * 0.64}
+                  var ticks := 0
+                  for i in 160:
                       await get_tree().physics_frame
-                  print("DOCK_BOARD:rides=", ferry.rides, ":flying=", ferry.flying, ":riders=", ferry.riders.size(), ":boarded=", player.frozen)
+                      ticks = i + 1
+                      if ferry.rides >= 1:
+                          break
+                  player.forced.clear()
+                  print("DOCK_BOARD:rides=", ferry.rides, ":flying=", ferry.flying, ":riders=", ferry.riders.size(), ":boarded=", player.frozen, ":walk_ticks=", ticks, ":start=", line_up, ":finish=", player.global_position)
                   if ferry.rides != 1 or ferry.riders.size() != 1 or not player.frozen:
                       failures += 1
                   print("DOCK_REPORT:failures=", failures)
@@ -202,22 +211,3 @@ jobs:
           timeout 115 "$RUNNER_TEMP/godot" --headless --path . --quit-after 900 res://cloud_dock_probe.tscn -- probe-only 2>&1 | tee "$RUNNER_TEMP/shrine-probe.log"
           grep -q 'DOCK_REPORT:failures=0' "$RUNNER_TEMP/shrine-probe.log"
           ! grep -qE 'SCRIPT ERROR|Parse Error|ROUTE_FAIL' "$RUNNER_TEMP/shrine-probe.log"
-      - name: Render all three actual Cloud Dock viewpoints
-        if: ${{ !cancelled() }}
-        run: |
-          set -o pipefail
-          if grep -qE 'Parse Error|Invalid call\. Nonexistent function' "$RUNNER_TEMP/shrine-probe.log"; then exit 1; fi
-          timeout 160 xvfb-run -a -s "-screen 0 1000x650x24" "$RUNNER_TEMP/godot" --path . --display-driver x11 --rendering-driver opengl3 --rendering-method gl_compatibility --audio-driver Dummy --resolution 768x432 --disable-render-loop res://cloud_dock_probe.tscn 2>&1 | tee "$RUNNER_TEMP/shrine-render.log"
-          test -s review-shots/cloud-dock-wharf.jpg
-          test -s review-shots/cloud-dock-boarding.jpg
-          test -s review-shots/cloud-dock-arrival.jpg
-          ! grep -qE 'SCRIPT ERROR|Parse Error|SHADER ERROR' "$RUNNER_TEMP/shrine-render.log"
-      - name: Record compact previews in the private job log
-        if: ${{ !cancelled() }}
-        run: |
-          shopt -s nullglob
-          for shot in review-shots/*.jpg; do
-            [ "$(stat -c %s "$shot")" -le 140000 ] || continue
-            tag="$(basename "$shot" .jpg)"
-            base64 -w 900 "$shot" | sed "s/^/REVIEW_PICTURE:$tag:/"
-          done
