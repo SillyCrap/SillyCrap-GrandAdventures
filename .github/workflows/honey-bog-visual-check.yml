@@ -1,0 +1,223 @@
+name: Honey Bog concept visual and collision check
+on:
+  push:
+    branches: [dot/honey-bog-visual-check]
+    paths:
+      - .github/workflows/honey-bog-visual-check.yml
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    env:
+      GODOT_RELEASE: 4.8-stable
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 39a2c8ccd093429f5822645a8a2a85a1c3961382
+          persist-credentials: false
+      - name: Install software Vulkan and virtual display
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth mesa-vulkan-drivers vulkan-tools
+          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -name 'lvp_icd*.json' -print -quit)"
+          test -n "$icd"
+          echo "VK_DRIVER_FILES=$icd" >> "$GITHUB_ENV"
+      - name: Get the project's Godot release
+        run: |
+          curl --fail --silent --show-error --location --retry 2 -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot/releases/download/$GODOT_RELEASE/Godot_v${GODOT_RELEASE}_linux.x86_64.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/Godot_v${GODOT_RELEASE}_linux.x86_64" "$RUNNER_TEMP/godot"
+      - uses: actions/checkout@v4
+        with:
+          ref: 987a556669f48edb61e4402057b39caf6541b2a1
+          path: before-source
+          sparse-checkout: |
+            scripts/honey_bog.gd
+            scripts/valley.gd
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Write scoped before-and-after test scene
+        run: |
+          mkdir -p review-shots
+          sed -e '/^class_name HoneyBog$/d' -e 's/ -> HoneyBog:/ -> Node3D:/' before-source/scripts/honey_bog.gd > bog_before.gd
+          sed '/^class_name Valley$/d' before-source/scripts/valley.gd > bog_valley_before.gd
+          rm -rf before-source
+          cat > bog_review.gd <<'GDSCRIPT'
+          extends Node3D
+          
+          const OLD := preload("res://bog_before.gd")
+          const OLD_VALLEY := preload("res://bog_valley_before.gd")
+          const PICTURES := [
+              [Vector3(-136, -5, -55), Vector3(-175, -26.7, -89), 54.0, "lookout"],
+              [Vector3(-151, -23, -98), Vector3(-174, -29, -84), 60.0, "boardwalk"],
+              [Vector3(-112, -27, -116), Vector3(-120, -28.4, -134), 52.0, "bee-cave"],
+          ]
+          
+          func _shapes(node: Node3D) -> PackedStringArray:
+              var out := PackedStringArray()
+              for t in node.find_children("*", "CollisionShape3D", true, false):
+                  var c := t as CollisionShape3D
+                  var details := ""
+                  if c.shape is BoxShape3D:
+                      details = str((c.shape as BoxShape3D).size)
+                  elif c.shape is ConcavePolygonShape3D:
+                      details = str((c.shape as ConcavePolygonShape3D).get_faces().size())
+                  out.append(str(c.global_transform) + ":" + details)
+              out.sort()
+              return out
+          
+          func _checks(bog_old: Node3D, bog_new: Node3D, valley_old: Node3D, valley_new: Node3D) -> bool:
+              var existing := _shapes(bog_old)
+              if existing.size() < 10 or existing != _shapes(bog_new):
+                  printerr("different Bog collision: ", existing.size(), " / ", _shapes(bog_new).size())
+                  return false
+              if _shapes(valley_old) != _shapes(valley_new) or not (valley_old.get("mouth_end") as Vector3).is_equal_approx(valley_new.get("mouth_end")):
+                  printerr("different cave entry")
+                  return false
+              var checked := 0
+              for x in range(-198, -149):
+                  for z in range(-133, -39):
+                      if not is_equal_approx(OLD.shape(x, z, Valley.Y), HoneyBog.shape(x, z, Valley.Y)):
+                          return false
+                      for h: float in [-0.15, -0.9, -2.9, 0.2]:
+                          var p := Vector3(x, Valley.Y + h, z)
+                          if OLD.sticky(p) != HoneyBog.sticky(p):
+                              return false
+                          checked += 1
+              print("BOG_CLEARANCE_MATCH ", existing.size(), " unchanged bog shapes; ", checked, " sticky/bowl samples; Bee Cave trigger unchanged")
+              return true
+          
+          func _ground() -> void:
+              var st := SurfaceTool.new()
+              st.begin(Mesh.PRIMITIVE_TRIANGLES)
+              const W := 91
+              const D := 101
+              for z in D:
+                  for x in W:
+                      var px := -216.0 + float(x) * 1.55
+                      var pz := -166.0 + float(z) * 1.41
+                      var ridge := smoothstep(-133.0, -163.0, pz) * (27.0 + 6.0 * sin(px * 0.16)) if pz < -133.0 else 0.0
+                      var outer := 1.2 + ridge + 2.2 * sin(px * 0.071) * sin(pz * 0.055)
+                      st.add_vertex(Vector3(px, Valley.shape(px, pz, Valley.Y + outer), pz))
+              for z in D - 1:
+                  for x in W - 1:
+                      var a := z * W + x
+                      st.add_index(a)
+                      st.add_index(a + 1)
+                      st.add_index(a + W)
+                      st.add_index(a + 1)
+                      st.add_index(a + W + 1)
+                      st.add_index(a + W)
+              st.generate_normals()
+              var mesh := MeshInstance3D.new()
+              mesh.mesh = st.commit()
+              mesh.material_override = Terrain.material()
+              add_child(mesh)
+          
+          func _light() -> void:
+              var sky := Sky.new()
+              var colors := ProceduralSkyMaterial.new()
+              colors.sky_top_color = Color(0.29, 0.42, 0.56)
+              colors.sky_horizon_color = Color(0.76, 0.75, 0.67)
+              colors.ground_horizon_color = Color(0.63, 0.64, 0.52)
+              colors.ground_bottom_color = Color(0.42, 0.44, 0.32)
+              sky.sky_material = colors
+              var env := Environment.new()
+              env.background_mode = Environment.BG_SKY
+              env.sky = sky
+              env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+              env.ambient_light_color = Color(0.74, 0.78, 0.64)
+              env.ambient_light_energy = 0.75
+              env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+              env.tonemap_exposure = 0.99
+              env.fog_enabled = true
+              env.fog_light_color = Color(0.62, 0.64, 0.52)
+              env.fog_density = 0.0022
+              var world := WorldEnvironment.new()
+              world.environment = env
+              add_child(world)
+              var sun := DirectionalLight3D.new()
+              sun.rotation_degrees = Vector3(-44, -50, 0)
+              sun.light_color = Color(1.0, 0.85, 0.59)
+              sun.light_energy = 1.37
+              sun.shadow_enabled = true
+              sun.directional_shadow_max_distance = 130.0
+              add_child(sun)
+          
+          func _ready() -> void:
+              _run.call_deferred()
+          
+          func _run() -> void:
+              var old_bog := OLD.new().build(null) as Node3D
+              var new_bog := HoneyBog.new().build(null)
+              var old_cave := OLD_VALLEY.new() as Node3D
+              var new_cave := Valley.new()
+              for node in [old_bog, new_bog, old_cave, new_cave]:
+                  add_child(node)
+              old_cave.call("_mouth")
+              new_cave._mouth()
+              if not _checks(old_bog, new_bog, old_cave, new_cave):
+                  get_tree().quit(2)
+                  return
+              if OS.get_cmdline_user_args().has("check"):
+                  get_tree().quit()
+                  return
+              _light()
+              _ground()
+              var cam := Camera3D.new()
+              cam.far = 330.0
+              add_child(cam)
+              cam.make_current()
+              for view: Array in PICTURES:
+                  cam.position = view[0]
+                  cam.look_at(view[1])
+                  cam.fov = view[2]
+                  for version in ["before", "after"]:
+                      old_bog.visible = version == "before"
+                      old_cave.visible = old_bog.visible
+                      new_bog.visible = not old_bog.visible
+                      new_cave.visible = new_bog.visible
+                      for i in 3:
+                          await get_tree().process_frame
+                          RenderingServer.force_draw(true)
+                      await get_tree().process_frame
+                      RenderingServer.force_sync()
+                      var img := get_viewport().get_texture().get_image()
+                      if img == null or img.is_empty() or img.save_jpg("review-shots/bog-%s-%s.jpg" % [view[3], version], 0.80) != OK:
+                          get_tree().quit(3)
+                          return
+              get_tree().quit()
+          
+          GDSCRIPT
+          cat > bog_review.tscn <<'TSCN'
+          [gd_scene load_steps=2 format=3]
+          [ext_resource type="Script" path="res://bog_review.gd" id="1"]
+          [node name="HoneyBogReview" type="Node3D"]
+          script = ExtResource("1")
+          TSCN
+      - name: Import Godot and check walkways, honey behavior and cave route
+        run: |
+          set -o pipefail
+          "$RUNNER_TEMP/godot" --headless --path . --import 2>&1 | tee "$RUNNER_TEMP/bog-import.log"
+          "$RUNNER_TEMP/godot" --headless --path . --check-only --script res://bog_review.gd
+          timeout 55 "$RUNNER_TEMP/godot" --headless --path . res://bog_review.tscn -- check 2>&1 | tee "$RUNNER_TEMP/bog-check.log"
+          grep -q BOG_CLEARANCE_MATCH "$RUNNER_TEMP/bog-check.log"
+          ! grep -qE 'SCRIPT ERROR|Parse Error|SHADER ERROR' "$RUNNER_TEMP/bog-import.log" "$RUNNER_TEMP/bog-check.log"
+      - name: Render matched Honey Bog and Bee Cave views
+        run: |
+          set -o pipefail
+          sed -i 's/anti_aliasing\/quality\/msaa_3d=2/anti_aliasing\/quality\/msaa_3d=0/' project.godot
+          timeout 210 xvfb-run -a -s "-screen 0 1000x650x24" "$RUNNER_TEMP/godot" --path . --display-driver x11 --rendering-driver vulkan --rendering-method forward_plus --audio-driver Dummy --resolution 840x472 --disable-render-loop res://bog_review.tscn 2>&1 | tee "$RUNNER_TEMP/bog-render.log"
+          for s in lookout-before lookout-after boardwalk-before boardwalk-after bee-cave-before bee-cave-after; do test -s "review-shots/bog-$s.jpg"; done
+          ! grep -qE 'SCRIPT ERROR|Parse Error|SHADER ERROR' "$RUNNER_TEMP/bog-render.log"
+      - name: Record compact previews in the private job log
+        if: ${{ !cancelled() }}
+        run: |
+          shopt -s nullglob
+          for shot in review-shots/*.jpg; do
+            [ "$(stat -c %s "$shot")" -le 140000 ] || continue
+            tag="$(basename "$shot" .jpg)"
+            base64 -w 900 "$shot" | sed "s/^/REVIEW_PICTURE:$tag:/"
+          done
