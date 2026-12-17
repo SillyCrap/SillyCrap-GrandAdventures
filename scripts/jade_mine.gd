@@ -15,6 +15,41 @@ const SHAFT := 40.0                                 # the shaft's length (along 
 const HALL := 22.0                                  # the chamber's half size
 const BEES := 7
 
+const ORE_SURFACE := """
+shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D grit : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec4 base_tint : source_color = vec4(0.40, 0.32, 0.26, 1.0);
+uniform float tex_scale = 0.37;
+uniform float bounce = 0.18;
+uniform float rough_base = 0.89;
+uniform bool from_vertex = false;
+uniform bool wood_grain = false;
+varying vec3 world_p;
+varying vec3 world_n;
+void vertex() {
+	world_p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world_n = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+}
+void fragment() {
+	vec3 w = pow(abs(normalize(world_n)), vec3(4.0));
+	w /= max(w.x + w.y + w.z, 0.00001);
+	vec3 at = world_p * tex_scale;
+	vec2 x_proj = wood_grain ? at.yz * vec2(0.56, 1.25) : at.yz;
+	vec2 z_proj = wood_grain ? at.yx * vec2(0.56, 1.25) : at.xy;
+	vec3 texel = texture(grit, x_proj).rgb * w.x + texture(grit, at.xz).rgb * w.y + texture(grit, z_proj).rgb * w.z;
+	float grit_value = dot(texel, vec3(0.21, 0.72, 0.07));
+	vec3 tint = from_vertex ? COLOR.rgb : base_tint.rgb;
+	float strata = sin(world_p.y * 1.1 + 0.22 * world_p.x + 0.28 * sin(world_p.z * 0.73));
+	float patches = sin(world_p.x * 0.38 + world_p.z * 0.56) * sin(world_p.z * 0.74 - world_p.x * 0.19);
+	float weather = wood_grain ? 0.92 + 0.11 * patches : 0.94 + 0.105 * strata + 0.13 * patches;
+	vec3 layer = tint * (0.58 + texel * 1.12) * weather;
+	ALBEDO = layer;
+	EMISSION = layer * bounce * vec3(1.0, 0.92, 0.78);
+	ROUGHNESS = clamp(rough_base + 0.13 * (0.37 - grit_value) + 0.065 * patches, 0.46, 0.97);
+}
+"""
+
 var entry := Vector3.ZERO           # where you arrive inside
 var mouth_area: Area3D
 var exit_area: Area3D
@@ -26,9 +61,9 @@ var bees: Array = []
 var crystals := 0
 var visits := 0                     # (tests)
 var _jade: StandardMaterial3D
-var _dirt: StandardMaterial3D
+var _dirt: Material
 var _rock: Material
-var _wash: ShaderMaterial              # (darkens the rock: the sky's light doesn't reach down here)
+var _ore_surface_shader: Shader
 var _work_bays: Dictionary = {}
 var _strata: SurfaceTool
 var _veins: SurfaceTool
@@ -36,12 +71,14 @@ var _veins: SurfaceTool
 
 func build(level) -> JadeMine:
 	name = "JadeMine"
-	_jade = Mats.jadeite()
-	_dirt = StandardMaterial3D.new(); _dirt.albedo_color = Color(0.32, 0.26, 0.2); _dirt.roughness = 0.95
-	_rock = Terrain.material()
-	_wash = ShaderMaterial.new(); var wsh := Shader.new()
-	wsh.code = "shader_type spatial;\nrender_mode unshaded, blend_mul, depth_draw_never, cull_disabled;\nvoid fragment() { ALBEDO = vec3(0.62, 0.56, 0.5); }"
-	_wash.shader = wsh
+	_jade = Mats.jadeite().duplicate() as StandardMaterial3D
+	_jade.emission_energy_multiplier = 0.48
+	_jade.rim = 0.32
+	var stone := Mats.painted("rock")
+	if stone == null:
+		stone = Mats.stone_texture()
+	_dirt = _ore_surface(stone, Color(0.44, 0.35, 0.26), 0.46, 0.39, 0.84)
+	_rock = _ore_surface(stone, Color(0.36, 0.33, 0.28), 0.29, 0.24, 0.87)
 	_mouth(level)
 	_shaft()
 	_chamber()
@@ -276,7 +313,7 @@ func _bees() -> void:
 func _floor(at: Vector3, size: Vector2) -> void:
 	var b := StaticBody3D.new(); b.position = at + Vector3(0, -0.5, 0)
 	var m := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(size.x, 1.0, size.y); bm.material = _dirt
-	m.mesh = bm; m.material_overlay = _wash; b.add_child(m)
+	m.mesh = bm; b.add_child(m)
 	var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = bm.size; cs.shape = bs; b.add_child(cs)
 	add_child(b)
 
@@ -285,7 +322,7 @@ func _wall(at: Vector3, size: Vector3) -> void:
 	var b := StaticBody3D.new(); b.position = at
 	var m := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = size
 	bm.subdivide_width = clampi(int(size.x / 1.5), 1, 30); bm.subdivide_height = clampi(int(size.y / 1.5), 1, 30); bm.subdivide_depth = clampi(int(size.z / 1.5), 1, 30)
-	m.mesh = bm; m.material_override = _rock; m.material_overlay = _wash; b.add_child(m)
+	m.mesh = bm; m.material_override = _rock; b.add_child(m)
 	var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = size; cs.shape = bs; b.add_child(cs)
 	add_child(b)
 
@@ -547,6 +584,22 @@ func _work_light(at: Vector3, color: Color, energy: float, radius: float) -> voi
 	add_child(light)
 
 
+func _ore_surface(tex: Texture2D, tint: Color, uv: float, bounce: float, roughness: float, vertex := false, timber := false) -> ShaderMaterial:
+	if _ore_surface_shader == null:
+		_ore_surface_shader = Shader.new()
+		_ore_surface_shader.code = ORE_SURFACE
+	var material := ShaderMaterial.new()
+	material.shader = _ore_surface_shader
+	material.set_shader_parameter("grit", tex)
+	material.set_shader_parameter("base_tint", tint)
+	material.set_shader_parameter("tex_scale", uv)
+	material.set_shader_parameter("bounce", bounce)
+	material.set_shader_parameter("rough_base", roughness)
+	material.set_shader_parameter("from_vertex", vertex)
+	material.set_shader_parameter("wood_grain", timber)
+	return material
+
+
 func _flush_works(center: Vector3) -> void:
 	var ore_works := Node3D.new()
 	ore_works.name = "OreWorks"
@@ -558,8 +611,8 @@ func _flush_works(center: Vector3) -> void:
 	var black := StandardMaterial3D.new()
 	black.albedo_color = Color(0.061, 0.066, 0.056)
 	black.roughness = 0.96
-	var surfaces := {"hewn":Mats.snowy(timber, 1.15, 0.0, Color(0.85, 0.69, 0.53), false, 0.91, 0.72),
-		"unplaned":Mats.snowy(Mats.wood_texture(), 1.25, 0.0, Color(0.88, 0.79, 0.63), false, 0.91, 0.60),
+	var surfaces := {"hewn":_ore_surface(timber, Color(0.39, 0.25, 0.15), 0.91, 0.32, 0.88, false, true),
+		"unplaned":_ore_surface(Mats.wood_texture(), Color(0.53, 0.38, 0.23), 0.88, 0.31, 0.86, false, true),
 		"iron":_steel(), "cable":black}
 	for key: String in _work_bays:
 		var batch: Array = _work_bays[key]
@@ -592,10 +645,10 @@ func _ore_geology(c: Vector3) -> void:
 		var x := (-1.0 if k < 2 else 1.0) * (6.5 + (k % 2) * 8.0)
 		_stratum(Vector3(x, 1.06, -21.83), Vector3.BACK, Vector3.RIGHT,
 			3.05 + (k % 2) * 1.09, 12.40, k * 1.33)
-	var strata := StandardMaterial3D.new()
-	strata.vertex_color_use_as_albedo = true
-	strata.cull_mode = BaseMaterial3D.CULL_DISABLED
-	strata.roughness = 0.93
+	var source := Mats.painted("rock")
+	if source == null:
+		source = Mats.stone_texture()
+	var strata := _ore_surface(source, Color.WHITE, 0.53, 0.30, 0.88, true)
 	var jade := StandardMaterial3D.new()
 	jade.vertex_color_use_as_albedo = true
 	jade.cull_mode = BaseMaterial3D.CULL_DISABLED
