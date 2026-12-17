@@ -10,7 +10,7 @@ func _run() -> void:
 	var cam = main.players[0].cam
 	cam.set_view(4)
 	var views := [[Vector3(-36, 0, -4), Vector3(-66, 0, -30), -0.3, "path1_pass"], [Vector3(14, 0, -232), Vector3(70, 0, -262), -0.3, "path2_high"],
-		[Vector3(-4, 0, 15), Vector3(-6, 0, 9), -0.1, "path3_sign"]]
+		[Vector3(0, 0, 6), Vector3(-4, 0, 1), -0.1, "path3_sign"]]
 	for vw in views:
 		var at: Vector3 = vw[0]
 		at.y = main.level.terrain.ground_y(at.x, at.z) + 0.8 if at.z > -238 else main.level.high.ground_y(at.x, at.z) + 0.8
