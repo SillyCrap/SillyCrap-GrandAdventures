@@ -1,7 +1,7 @@
 extends CPUParticles3D
 class_name Smoke
 ## Soft smoke (chimneys, incense, campfires) that rises and leans over with the wind.
-## kind: "chimney" (grey, slow, big), "incense" (thin, curling), "campfire" (wood smoke), "embers" (orange sparks).
+## Smoke and warm embers; campfires use a lighter, staggered spark layer.
 
 var kind := "chimney"
 var lift := 1.0
@@ -53,6 +53,19 @@ func build(at: Vector3, k := "chimney") -> Smoke:
 			ramp.set_color(0, Color(0.85, 0.85, 0.9, 0.0)); ramp.add_point(0.15, Color(0.85, 0.85, 0.9, 0.5)); ramp.set_color(ramp.get_point_count() - 1, Color(0.9, 0.9, 0.95, 0.0))
 			grow.add_point(Vector2(0, 0.5)); grow.add_point(Vector2(1, 3.0))
 			angular_velocity_min = -60; angular_velocity_max = 60
+		"campfire_sparks":
+			amount = 17; lifetime = 1.18; q.size = Vector2(0.027, 0.067)
+			lifetime_randomness = 0.51
+			emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+			emission_box_extents = Vector3(0.30, 0.05, 0.22)
+			initial_velocity_min = 1.12; initial_velocity_max = 2.35; lift = 0.38
+			angle_min = -25.0; angle_max = 25.0
+			angular_velocity_min = -18; angular_velocity_max = 18
+			mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+			ramp.offsets = PackedFloat32Array([0.0, 0.11, 0.38, 0.66, 1.0])
+			ramp.colors = PackedColorArray([Color(1.0, 0.76, 0.31, 0), Color(1.0, 0.83, 0.47, 0.95), Color(1.0, 0.52, 0.14, 0.68), Color(0.97, 0.23, 0.055, 0.49), Color(0.65, 0.09, 0.01, 0)])
+			grow.add_point(Vector2(0, 0.87)); grow.add_point(Vector2(0.43, 0.69)); grow.add_point(Vector2(1, 0.13))
+			spread = 28
 		"embers":
 			amount = 24; lifetime = 1.8; q.size = Vector2(0.05, 0.05)
 			initial_velocity_min = 1.2; initial_velocity_max = 2.6; lift = 1.4
@@ -65,7 +78,7 @@ func build(at: Vector3, k := "chimney") -> Smoke:
 	color_ramp = ramp
 	scale_amount_curve = grow
 	direction = Vector3.UP
-	if kind != "embers":
+	if kind != "embers" and kind != "campfire_sparks":
 		spread = 12
 	return self
 
@@ -75,4 +88,4 @@ func _process(_dt: float) -> void:
 	var w: Vector3 = wind.at(global_position) if wind else Vector3.ZERO
 	var t := Time.get_ticks_msec() / 1000.0
 	var curl := Vector3(sin(t * 1.7), 0, cos(t * 1.3)) * (0.4 if kind == "incense" else (0.27 if kind == "campfire" else 0.1))
-	gravity = Vector3(0, lift, 0) + w * (0.35 if kind != "embers" else 0.5) + curl
+	gravity = Vector3(0, lift, 0) + w * (0.52 if kind in ["embers", "campfire_sparks"] else 0.35) + curl
