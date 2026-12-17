@@ -70,26 +70,41 @@ func now() -> Array:
 	return out
 
 
-## Underground (the bee cave) there's no snow, haze or wind: each player's own falling snow goes away down
-## there, and when everyone's underground the wind's sound does too.
+## Keep the old far-below-world rooms independent of the walk-in cave's latitude.
 static func underground(at: Vector3) -> bool:
-	return at.y < Valley.CAVE.y + 60.0
+	return at.y < -150.0
+
+
+func cover_at(at: Vector3) -> float:
+	if underground(at):
+		return 1.0
+	var wind = get_node_or_null("/root/Wind")
+	return wind.shelter_at(at) if wind else 0.0
+
+
 var sheltered := false
+
+
 func _shelter() -> void:
 	if main == null:
 		return
-	var all_under: bool = not main.players.is_empty()
+	# Same physical speakers in co-op: leave the outside wind audible if any
+	# player is still out there. Each view has its own snow and light sample.
+	var cover := 0.0 if main.players.is_empty() else 1.0
 	for pl in main.players:
-		var under := underground(pl.pet.global_position)
-		all_under = all_under and under
-		var cam = pl.cam
-		for pp in [cam.flakes, cam.haze, cam.glints]:
-			if pp:
-				pp.visible = not under
-	sheltered = all_under
+		cover = minf(cover, cover_at(pl.pet.global_position))
+	sheltered = cover > 0.97
 	var s = get_node_or_null("/root/Sfx")
-	if s and "sheltered" in s:
-		s.sheltered = all_under
+	if s:
+		s.sheltered = sheltered
+		s.wind_shelter = cover
+
+
+func _exit_tree() -> void:
+	var s = get_node_or_null("/root/Sfx")
+	if s:
+		s.sheltered = false
+		s.wind_shelter = 0.0
 
 
 func _process(dt: float) -> void:
@@ -98,9 +113,14 @@ func _process(dt: float) -> void:
 	var was := sunny
 	if main and not main.players.is_empty():
 		var tgt := 0.0
+		var weight := 0.0
 		for pl in main.players:
-			tgt += sunniness(pl.pet.global_position)
-		sunny = move_toward(sunny, tgt / main.players.size(), dt * 0.12)   # it clears over the walk round
+			var at: Vector3 = pl.pet.global_position
+			var outside := 1.0 - cover_at(at)
+			tgt += sunniness(at) * outside
+			weight += outside
+		if weight > 0.05:
+			sunny = move_toward(sunny, tgt / weight, dt * 0.12) # only outdoor players steer outside conditions
 	if mix >= 1.0:
 		if absf(sunny - was) > 0.00001:
 			apply(1.0)
@@ -151,14 +171,12 @@ func apply(k := 1.0) -> void:
 	var snow_a: float = v[2] + (0.6 if flurry > 0.0 else 0.0) * (1.0 - sunny)
 	for pl in main.players:
 		var cam = pl.cam
+		cam.weather_snow_alpha = lerpf(cam.weather_snow_alpha, clampf(0.85 * snow_a, 0.0, 1.0), k)
 		for pp in [cam.flakes, cam.haze]:
 			if pp:
-				var m := pp.mesh.surface_get_material(0) as StandardMaterial3D
-				m.albedo_color.a = lerpf(m.albedo_color.a, clampf(0.85 * snow_a, 0.0, 1.0), k)
 				pp.speed_scale = lerpf(pp.speed_scale, 1.0 + maxf(0.0, snow_a - 1.0), k)
 		if cam.glints:                                               # diamond dust: the sparkles fill the air
-			var gm := cam.glints.mesh.surface_get_material(0) as StandardMaterial3D
-			gm.albedo_color = gm.albedo_color.lerp(Color(1.6, 1.6, 1.8, 1.0) if kind == "diamond" else Color(1, 1, 1, 1), k)
+			cam.weather_glint_color = cam.weather_glint_color.lerp(Color(1.6, 1.6, 1.8, 1.0) if kind == "diamond" else Color(1, 1, 1, 1), k)
 			cam.glints.speed_scale = lerpf(cam.glints.speed_scale, 0.5 if kind == "diamond" else 1.0, k)
 	if main.snow:
 		main.snow.visible = snow_a > 0.05
