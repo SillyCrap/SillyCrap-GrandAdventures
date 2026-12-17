@@ -52,7 +52,7 @@ void fragment() {
 	vec3 n = normalize(rock_n);
 	float wall = 1.0 - smoothstep(0.32, 0.88, abs(n.y));
 	// Jittered rock slabs, sheared and stretched along the mineral bedding.
-	vec2 p = vec2(rock_p.x * 0.86 + rock_p.z * 0.51, rock_p.z * 0.86 - rock_p.x * 0.51);
+	vec2 p = vec2(cave_local.x * 0.86 + cave_local.y * 0.51, cave_local.y * 0.86 - cave_local.x * 0.51) + vec2(0.94, 1.78);
 	vec2 bed_p = mix(p, vec2(p.x + p.y * 0.4, rock_p.y * 1.85 + p.y * 0.22), wall);
 	// The compressed entrance, west damp shelves, east sharp chips and rear
 	// cutstone are separate landforms, each easing into the next.
@@ -66,7 +66,6 @@ void fragment() {
 	float break_up = grain(bed_p * 1.45 + vec2(11.7));
 	vec2 bend = bed_p + vec2(wet_field, grain(bed_p * 0.56 + 14.4)) * vec2(0.78, 0.65);
 	vec2 plate = bend * vec2(0.67, 0.89);
-	plate *= 1.0 + entrance * 0.18 + east * 0.10 - west * 0.20 - rear * 0.12;
 	vec2 cell = floor(plate);
 	vec2 f = fract(plate);
 	float near_d = 9.0;
@@ -109,31 +108,32 @@ void fragment() {
 	stone = mix(stone, stone * vec3(0.79,0.98,0.90), west * 0.46);
 	stone = mix(stone, stone * vec3(1.10,0.93,0.81), east * 0.41);
 	stone *= 0.70 + 0.43 * fleck + plate_lip * 0.13;
-	stone = mix(stone, stone * vec3(0.45, 0.54, 0.66), wet * 0.54);
-	ALBEDO = stone * (1.0 - fracture * mix(0.42, 0.63, 1.0 - entrance));
+	stone = mix(stone, stone * vec3(0.45, 0.54, 0.66), wet * 0.42);
+	ALBEDO = stone * (1.0 - fracture * mix(0.35, 0.59, 1.0 - entrance));
 	ROUGHNESS = mix(mix(0.86, 0.96, entrance), 0.37, wet);
 	SPECULAR = mix(0.22, 0.48, wet);
 
 	// True normal textures for chips/grains. Their slopes are laid in the same
 	// bedding coordinates as the larger plates, with offset scales and no UV seams.
-	vec2 slab_rg = texture(slab_normal, bed_p * 0.27).rg * vec2(2.0,-2.0) + vec2(-1.0,1.0);
-	vec2 chip_rg = texture(chip_normal, bed_p * 0.89 + vec2(0.37,0.63)).rg * vec2(2.0,-2.0) + vec2(-1.0,1.0);
-	vec2 map_relief = (slab_rg * (0.86 + west * 0.22 + rear * 0.26) +
-		chip_rg * (0.55 + east * 0.64)) * mix(1.0, 0.43, entrance);
+	vec2 normal_uv = bed_p + vec2(wet_field, break_up) * 0.31;
+	vec2 slab_rg = texture(slab_normal, normal_uv * 0.27).rg * vec2(2.0,-2.0) + vec2(-1.0,1.0);
+	vec2 chip_rg = texture(chip_normal, normal_uv * 0.89 + vec2(0.37,0.63)).rg * vec2(2.0,-2.0) + vec2(-1.0,1.0);
+	vec2 map_relief = (slab_rg * (0.73 + west * 0.20 + rear * 0.24) +
+		chip_rg * (0.49 + east * 0.58)) * mix(1.0, 0.43, entrance);
 	map_relief *= 1.0 - wet * 0.20;
 
 	// Height gradients: lip stands proud of fissures, with broad raised/broken
 	// rock surface. This only changes shading; no bumps on the playable collider.
-	float height_shape = (plate_lip * 0.066 + bed_tint * 0.034 - crack * 0.087) * (1.0 - wall);
+	float height_shape = (plate_lip * 0.064 - crack * 0.043) * (1.0 - wall);
 	height_shape *= mix(1.0 + 0.49 * east + 0.29 * rear, 0.40, entrance);
-	height_shape += fleck * 0.008 - seam * wall * 0.041;
+	height_shape += fleck * 0.005 - seam * wall * 0.033;
 	vec3 px = dFdx(rock_p);
 	vec3 py = dFdy(rock_p);
 	vec3 rx = cross(py, n);
 	vec3 ry = cross(n, px);
 	float det = dot(px, rx);
 	vec3 raised = (rx * dFdx(height_shape) + ry * dFdy(height_shape)) * sign(det) / max(abs(det), 0.000001);
-	raised *= min(1.0, 1.40 / max(length(raised), 0.001));
+	raised *= min(1.0, 0.92 / max(length(raised), 0.001));
 	vec3 bump = vec3(0.86,0.0,0.51) * map_relief.x
 		+ mix(vec3(-0.51,0.0,0.86), vec3(0.03,1.0,0.05), wall) * map_relief.y;
 	bump -= n * dot(n, bump);
