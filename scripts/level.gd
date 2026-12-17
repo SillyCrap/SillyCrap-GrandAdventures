@@ -142,7 +142,7 @@ func build() -> MountainLevel:
 	add_child(river)
 	terraces = Terraces.new().build(self)
 	add_child(terraces)
-	shrine = MedusaShrine.new().build(terrain)                          # Medusa's hidden shrine, up in the hills
+	shrine = MedusaShrine.new().build()                                 # the abandoned shrine on the hidden ravine spur
 	add_child(shrine)
 	ridge = Ridge.new().build(self)
 	add_child(ridge)
