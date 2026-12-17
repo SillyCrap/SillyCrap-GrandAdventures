@@ -118,12 +118,6 @@ func _supports(body: Node3D, half_x: float, half_z: float, drop: float) -> void:
 			var thickness := clampf(0.35 + (head.y - foot.y) * 0.014, 0.35, 0.61)
 			_beam(structure, head, foot, Vector2(thickness, thickness * 1.04), wood)
 			_box(structure, Vector3(thickness + 0.13, 0.22, thickness + 0.12), head - Vector3.UP * 0.22, _iron)
-			if _rock_surface != null:
-				var w := body.position + foot
-				var bed := minf(_rock_surface.visual_surface_y(w.x, w.z, _rock_mesh_vertices), body.position.y - 1.12)
-				var socket := _box(structure, Vector3(thickness + 0.52, 1.40, thickness + 0.56),
-					Vector3(foot.x, bed - body.position.y - 0.40, foot.z), Mats.stone())
-				socket.name = "StoneSocket"
 			bent.append(foot)
 			heads.append(head)
 		_brace_bent(structure, heads, bent, wood)
