@@ -126,3 +126,131 @@ static func _material(code: String) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
 	return mat
+
+const APPROACH_SHADER := """
+shader_type spatial;
+render_mode cull_disabled, depth_draw_never, shadows_disabled, blend_mix;
+varying vec2 terrain_xz;
+void vertex() {
+	terrain_xz = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+}
+void fragment() {
+	vec2 p = terrain_xz;
+	float flecks = sin(p.x * 21.0 + p.y * 16.7) * cos(p.y * 23.9 - p.x * 14.1);
+	float broad = sin(p.x * 0.91 + sin(p.y * 0.66) * 2.43) * sin(p.y * 0.44 + p.x * 0.86);
+	vec3 loam = mix(vec3(0.195, 0.125, 0.077), vec3(0.293, 0.219, 0.095), COLOR.r);
+	vec3 moss = vec3(0.20, 0.245, 0.094);
+	ALBEDO = mix(loam, moss, smoothstep(-0.03, 0.87, broad) * 0.48)
+		* (0.93 + flecks * 0.075 + broad * 0.12);
+	ROUGHNESS = 0.94;
+	SPECULAR = 0.19;
+	ALPHA = COLOR.a * (0.68 + broad * 0.20 + flecks * 0.07);
+}
+"""
+
+
+## Only mesh dressing: caller supplies the current dry centerlines and actual terrain.
+## Nothing about the entrance staging relies on a rectangular bounds or changes a trigger.
+static func dress_dry_approach(parent: Node3D, terrain, line: Array, widths: Array, cave: bool) -> void:
+	if line.size() < 2 or widths.size() != line.size():
+		return
+	var staging := Node3D.new()
+	staging.name = "BeeCaveDryApproachArt" if cave else "JadeBogApproachArt"
+	parent.add_child(staging)
+	_ground_ribbon(staging, terrain, line, widths, cave)
+	var random := RandomNumberGenerator.new()
+	random.seed = 539627 if cave else 83647
+	for i in line.size() - 1:
+		var from: Vector3 = line[i]
+		var to: Vector3 = line[i + 1]
+		var delta := Vector2(to.x - from.x, to.z - from.z)
+		var across := Vector2(-delta.y, delta.x).normalized()
+		for side: float in [-1.0, 1.0]:
+			# Stagger banks and leave broad sightline windows; no mirror-lined avenue.
+			if (i * 3 + (1 if side > 0.0 else 0)) % 5 == (3 if cave else 1):
+				continue
+			var t := random.randf_range(0.28, 0.87)
+			var phase := (float(i) + t) / float(line.size() - 1)
+			var ctr := Vector2(from.x, from.z).lerp(Vector2(to.x, to.z), t)
+			var outer := float(widths[i]) + random.randf_range(1.86, 3.6)
+			var at := ctr + across * outer * side
+			var height: float = terrain.ground_y(at.x, at.y)
+			if HoneyBog.sticky(Vector3(at.x, Valley.Y - 0.1, at.y)):
+				continue
+			var lush := 1.0 - phase * 0.52 if cave else lerpf(0.22, 1.0, phase)
+			# The last cave spur is drier: scale down reeds and expose natural stone.
+			if not cave or phase < 0.70:
+				Kit.place(staging, "bamboo", Vector3(at.x, height - 0.13, at.y), side * 0.72 + i,
+					1.18 + lush * random.randf_range(1.50, 2.20), "", 0.77 + lush * 0.26)
+				if lush > 0.62 and i % 2 == 1:
+					var shift := at + across * side * 2.0 + delta.normalized() * 1.95
+					var second: float = terrain.ground_y(shift.x, shift.y)
+					Kit.place(staging, "bamboo", Vector3(shift.x, second - 0.15, shift.y), i * 1.78, 1.85, "", 0.84)
+			var stone := ctr + across * side * (float(widths[i]) + 0.88)
+			var ground_y: float = terrain.ground_y(stone.x, stone.y)
+			Kit.place(staging, "rocks_b" if (i % 2 == 0) == cave else "rocks_c",
+				Vector3(stone.x, ground_y - 0.15, stone.y), i * 0.77 * side, 0.78 + (phase if cave else 0.42), "", 0.48)
+			# The cave's amber glow recedes into the passage. Keep the doorstep
+			# genuinely dry and reserve mist for the wetward flanks.
+			if (not cave and phase > 0.61) or (cave and phase < 0.46 and i % 2 == 0):
+				_threshold_mist(staging, Vector3(at.x, height + 0.47, at.y), i * 3.7 + side, lush)
+
+
+static func _threshold_mist(parent: Node3D, at: Vector3, seed: float, strength: float) -> void:
+	if _mist_finish == null:
+		_mist_finish = _material(BANK_MIST_SHADER)
+	var wisp := MeshInstance3D.new()
+	wisp.name = "ThresholdWisp"
+	var quad := QuadMesh.new()
+	quad.size = Vector2(7.5 + strength * 2.4, 0.87)
+	wisp.mesh = quad
+	wisp.material_override = _mist_finish
+	wisp.position = at
+	wisp.extra_cull_margin = 4.0
+	wisp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	wisp.set_instance_shader_parameter("seed", seed)
+	wisp.set_instance_shader_parameter("density", 0.045 + strength * 0.035)
+	parent.add_child(wisp)
+
+
+static func _ground_ribbon(parent: Node3D, terrain, line: Array, widths: Array, cave: bool) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const COLS := 13
+	var rows := 0
+	for i in line.size() - 1:
+		var a: Vector3 = line[i]
+		var b: Vector3 = line[i + 1]
+		var before: Vector3 = line[maxi(0, i - 1)]
+		var after: Vector3 = line[mini(line.size() - 1, i + 2)]
+		var axis_a := Vector2(b.x - before.x, b.z - before.z).normalized()
+		var axis_b := Vector2(after.x - a.x, after.z - a.z).normalized()
+		var slices := maxi(3, ceili(Vector2(a.x - b.x, a.z - b.z).length() / 0.62))
+		for row in range(slices + (1 if i == line.size() - 2 else 0)):
+			var t := float(row) / float(slices)
+			var phase := (float(i) + t) / float(line.size() - 1)
+			var axis := axis_a.lerp(axis_b, t).normalized()
+			var across := Vector2(-axis.y, axis.x)
+			var center := Vector2(a.x, a.z).lerp(Vector2(b.x, b.z), t)
+			var span := lerpf(float(widths[i]), float(widths[i + 1]), t) * (0.93 + 0.12 * sin(phase * 18.5))
+			var entry := smoothstep(0.0, 0.26, phase) * (1.0 - smoothstep(0.69, 1.0, phase))
+			for col in COLS:
+				var u := 2.0 * float(col) / float(COLS - 1) - 1.0
+				var p := center + across * u * span
+				var coverage := entry * (1.0 - smoothstep(0.38, 1.0, absf(u + 0.11 * sin(phase * 19.5))))
+				var grade: float = terrain.ground_y(p.x, p.y)
+				st.set_color(Color((1.0 - phase if cave else phase), 0.0, 0.0, coverage * 0.77))
+				st.add_vertex(Vector3(p.x, grade + 0.051, p.y))
+			rows += 1
+	for row in rows - 1:
+		for col in COLS - 1:
+			var n := row * COLS + col
+			for ix: int in [n, n + COLS, n + 1, n + 1, n + COLS, n + COLS + 1]:
+				st.add_index(ix)
+	st.generate_normals()
+	var ribbon := MeshInstance3D.new()
+	ribbon.name = "FeatheredDryLoam"
+	ribbon.mesh = st.commit()
+	ribbon.material_override = _material(APPROACH_SHADER)
+	ribbon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(ribbon)
