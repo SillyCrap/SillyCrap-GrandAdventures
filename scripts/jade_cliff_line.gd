@@ -54,9 +54,11 @@ var middle_board_out: Vector3
 var middle_in: Vector3
 var middle_out: Vector3
 var upper_board: Vector3
+var lower_portal: Vector3
 var middle_portal: Vector3
 var upper_portal: Vector3
 var lower_foot: Vector3
+var lower_footway := PackedVector3Array()
 var lower_to_middle := PackedVector3Array()
 var middle_to_upper := PackedVector3Array()
 var route := PackedVector3Array()
@@ -76,7 +78,7 @@ func build(high: HighMountain) -> Node3D:
 	_railway()
 	_buildings.name = "CliffworksDaylightStops"
 	add_child(_buildings)
-	_station(0,lower_board,"OLD MINE • CLIFFWORKS",false)
+	_station(0,lower_portal,"OLD MINE • GREAT HALL",true)
 	_station(_mid,middle_portal,"CLIFFWORKS • GREAT HALL",true)
 	_station(route.size()-1,upper_portal,"ASH ADIT • SHORTCUT",true)
 	return self
@@ -105,7 +107,7 @@ func _trace() -> void:
 		var delta := after-before
 		outer.append(Vector3(delta.z,0,-delta.x).normalized())
 	for i in route.size():
-		var yard := minf(absf(_line[i]-_line[_mid]),absf(_line[i]-_line[-1]))
+		var yard := minf(_line[i],minf(absf(_line[i]-_line[_mid]),absf(_line[i]-_line[-1])))
 		# Flare the outward platform only at the two exits; the inside track
 		# edge remains fixed, so the hill never needs unseen collision shaving.
 		width.append(HALF+1.72*(1.0-smoothstep(2.1,7.8,yard)))
@@ -138,6 +140,7 @@ func _trace() -> void:
 	lower_board = lower+outer[0]*WALK_LANE
 	middle_board = middle+outer[_mid]*WALK_LANE
 	upper_board = upper+outer[-1]*WALK_LANE
+	lower_portal = lower+outer[0]*3.83
 	middle_portal = middle+outer[_mid]*3.83
 	upper_portal = upper+outer[-1]*3.83
 	var terminal_in := _mid
@@ -243,7 +246,7 @@ func _mouth_footway(wood: SurfaceTool,iron: SurfaceTool,collision: PackedVector3
 	# The old entry is south of this foot ramp; the end merges into native
 	# ground rather than asking players to jump to the raised station.
 	var from := lower+outer[0]*1.45
-	var foot := Vector3(-164.7,0.0,-787.0)
+	var foot := Vector3(-165.7,0.0,-797.0)
 	var forward := (foot-from)*Vector3(1,0,1)
 	forward = forward.normalized()
 	var across := forward.cross(Vector3.UP).normalized()
@@ -256,6 +259,12 @@ func _mouth_footway(wood: SurfaceTool,iron: SurfaceTool,collision: PackedVector3
 			ground=maxf(ground,_visible_ground(v.x,v.z))
 		p.y = maxf(ground+0.025,lerpf(from.y,ground+0.018,float(j)/12.0))
 		centers.append(p)
+	var floors := centers.duplicate()
+	var spacing := Vector2(foot.x-from.x,foot.z-from.z).length()/12.0
+	for j in centers.size():
+		for k in floors.size():
+			centers[j].y=maxf(centers[j].y,floors[k].y-RISE*spacing*absi(k-j))
+	lower_footway=centers
 	for j in centers.size()-1:
 		var p:=centers[j]
 		var q:=centers[j+1]
