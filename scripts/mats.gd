@@ -424,7 +424,7 @@ static func lantern_paper() -> StandardMaterial3D:
 		var m := StandardMaterial3D.new()
 		m.albedo_color = Color(0.95, 0.16, 0.08, 0.78)
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.emission_enabled = true; m.emission = Color(1.0, 0.3, 0.12); m.emission_energy_multiplier = 2.2
+		m.emission_enabled = true; m.emission = Color(1.0, 0.27, 0.09); m.emission_energy_multiplier = 1.43
 		m.rim_enabled = true; m.rim = 0.5; m.rim_tint = 0.8
 		m.backlight_enabled = true; m.backlight = Color(1.0, 0.4, 0.2)
 		m.normal_texture = _lantern_pleats()
