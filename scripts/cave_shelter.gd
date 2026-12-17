@@ -10,6 +10,7 @@ var _radius := 3.2
 var _full := 17.0
 var _chamber := 0.0
 var _inward := Vector2.ZERO
+var _bounds := AABB()
 
 
 func setup(points: PackedVector3Array, radius: float, full_depth: float, chamber_radius := 0.0) -> CaveShelter:
@@ -33,11 +34,17 @@ func setup(points: PackedVector3Array, radius: float, full_depth: float, chamber
 	if _points.size() >= 2:
 		var start := _points[1] - _points[0]
 		_inward = Vector2(start.x, start.z).normalized()
+		var limits := AABB(_points[0], Vector3.ZERO)
+		for p in _points:
+			limits = limits.expand(p)
+		var wide := maxf(_radius, _chamber)
+		_bounds = AABB(limits.position - Vector3(wide, 1.5, wide),
+			limits.size + Vector3(wide * 2.0, 8.5, wide * 2.0))
 	return self
 
 
 func amount(at: Vector3) -> float:
-	if _points.size() < 2 or not at.is_finite():
+	if _points.size() < 2 or not at.is_finite() or not _bounds.has_point(at):
 		return 0.0
 	# Reject positions in front of the portal; the radius never protrudes
 	# into the open bog even when the first centerline point is at the lip.
