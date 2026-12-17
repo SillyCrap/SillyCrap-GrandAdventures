@@ -33,6 +33,8 @@ static func shape_landing(x: float, z: float, h: float) -> float:
 	var near_end := 1.0 - smoothstep(7.55, 10.7, z)
 	var far_end := smoothstep(-14.0, -12.5, z)
 	var grade := lerpf(17.35, FIRST_STAIR.y - 0.03, clampf((z + 13.3) / 4.8, 0.0, 1.0))
+	# Keep the last suspended deck spans above the shore until they meet the trail.
+	grade -= clampf((z - 6.05) * 0.36, 0.0, 1.45)
 	return lerpf(h, grade, width * near_end * far_end)
 
 
