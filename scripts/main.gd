@@ -1094,9 +1094,52 @@ func react(who: Node3D, word: String, col := Color(0.95, 0.3, 0.3), big := false
 
 
 ## Something happening among the folk worth a word on screen.
-func folk_note(text: String) -> void:
-	if is_playing():
-		_flash(text)
+## Through a doorway (into the bee cave, out again): they walk on a step as their view fades to black, and
+## they're through when it fades back in. Not a pop.
+func pass_through(p: Pet, to: Vector3, look := Vector3.ZERO) -> void:
+	if p.has_meta("passing"):
+		return
+	p.set_meta("passing", true)
+	var pl = null
+	for x in players:
+		if x.pet == p:
+			pl = x
+	var fwd := p.facing; fwd.y = 0.0
+	p.forced = {"move": fwd.normalized() * 0.6}
+	var tw := create_tween()
+	if pl and pl.flash:
+		pl.flash.color = Color(0, 0, 0, 0)
+		tw.tween_property(pl.flash, "color", Color(0, 0, 0, 1), 0.45)
+	else:
+		tw.tween_interval(0.45)
+	tw.tween_callback(func():
+		p.global_position = to
+		p.velocity = Vector3.ZERO
+		if look != Vector3.ZERO:
+			p.facing = look.normalized()
+		p.forced = {"move": (look.normalized() if look != Vector3.ZERO else p.facing) * 0.6}
+		if pl and pl.cam:
+			pl.cam.yaw = atan2(-p.facing.x, -p.facing.z)
+			pl.cam.snap()
+	)
+	if pl and pl.flash:
+		tw.tween_property(pl.flash, "color", Color(0, 0, 0, 0), 0.55)
+	else:
+		tw.tween_interval(0.55)
+	tw.tween_callback(func():
+		p.forced = {}
+		p.remove_meta("passing")
+	)
+
+
+## A note about something happening in town; with [at], only if a player's near enough to see or hear it.
+const NOTE_REACH := 30.0
+func folk_note(text: String, at = null) -> void:
+	if not is_playing():
+		return
+	if at != null and not all_pets().any(func(p): return p.global_position.distance_to(at) < NOTE_REACH):
+		return
+	_flash(text)
 
 
 ## Someone's hosting on the network: a little card pops up, top right, to join with one tap.
@@ -1155,7 +1198,9 @@ func start_over() -> void:
 	heist.start(self)
 
 
+var last_flash := ""                 # (tests)
 func _flash(text: String) -> void:
+	last_flash = text
 	banner.text = text
 	var tw := create_tween()
 	tw.tween_property(banner, "modulate:a", 1.0, 0.2)

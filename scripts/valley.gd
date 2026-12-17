@@ -264,15 +264,30 @@ func _mouth() -> void:
 
 
 func _into_cave(p) -> void:
+	if p.has_meta("passing"):
+		return
 	visits += 1
-	p.global_position = cave_entry + Vector3(randf_range(-1, 1), 0.6, 0)
-	p.velocity = Vector3.ZERO
+	_through(p, cave_entry + Vector3(randf_range(-1, 1), 0.6, 0), Vector3(0, 0, -1))
 	Narrator.tell(self, "bee_cave", p)
 
 
 func _out_of_cave(p) -> void:
-	p.global_position = MOUTH + Vector3(randf_range(-1, 1), 0.6, 4.5)
-	p.velocity = Vector3.ZERO
+	if p.has_meta("passing"):
+		return
+	_through(p, MOUTH + Vector3(randf_range(-1, 1), 0.6, 4.5), Vector3(0, 0, 1))
+
+
+## Walk them through with a fade (main.pass_through); the friend who isn't being played comes along too.
+func _through(p, to: Vector3, look: Vector3) -> void:
+	var m = get_tree().root.get_node_or_null("Main")
+	if m and m.has_method("pass_through"):
+		m.pass_through(p, to, look)
+		var f = p.get("friend")
+		if f and is_instance_valid(f) and not f.controlled and not f.has_meta("passing"):
+			m.pass_through(f, to + Vector3(1.5, 0, 0.5), look)
+	else:
+		p.global_position = to
+		p.velocity = Vector3.ZERO
 
 
 func _cavern() -> void:
@@ -335,11 +350,26 @@ func _cavern() -> void:
 		turtle.rotation.y = PI * 0.25
 		Anime.toonify(turtle, 0.0)
 		add_child(turtle)
-		var tb := StaticBody3D.new(); tb.position = c                     # (its shell: solid, climbable-ish)
-		var tcs := CollisionShape3D.new(); var tcy := CylinderShape3D.new(); tcy.radius = 6.0; tcy.height = 6.0
-		tcs.shape = tcy; tcs.position.y = 3.0; tb.add_child(tcs)
+		var tb := StaticBody3D.new(); tb.position = c                     # (its belly: solid, flat on top)
+		var tcs := CollisionShape3D.new(); var tcy := CylinderShape3D.new(); tcy.radius = 6.0; tcy.height = 6.6
+		tcs.shape = tcy; tcs.position.y = 3.3; tb.add_child(tcs)
 		add_child(tb)
-	nest = c + Vector3(0, 9.6, 0)
+		# a rickety wooden stair spiralling up its side, from the end of the rope bridge to the top
+		var wood := StandardMaterial3D.new(); wood.albedo_color = Color(0.55, 0.38, 0.22); wood.roughness = 0.9
+		var stairs := StaticBody3D.new(); stairs.name = "TurtleStairs"
+		for k in 16:
+			var a := PI * 0.5 - k * 0.3                                   # (starting at the bridge's side, +z)
+			var step := Vector3(cos(a) * 7.4, 0.3 + k * 0.42, sin(a) * 7.4)
+			var box := BoxShape3D.new(); box.size = Vector3(2.4, 0.3, 1.3)
+			var cs := CollisionShape3D.new(); cs.shape = box; cs.position = step
+			cs.rotation.y = -a
+			stairs.add_child(cs)
+			var mi := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = box.size; bm.material = wood
+			mi.mesh = bm; mi.position = step; mi.rotation.y = -a
+			stairs.add_child(mi)
+		stairs.position = c
+		add_child(stairs)
+	nest = c + Vector3(0, 7.0, 0)                                        # (on top of the belly: walk right up to her)
 	var comb := MeshInstance3D.new(); comb.name = "Comb"; var cm := SphereMesh.new(); cm.radius = 1.6; cm.height = 1.4
 	var cmat := StandardMaterial3D.new(); cmat.albedo_color = Color(0.95, 0.68, 0.15); cmat.emission_enabled = true
 	cmat.emission = Color(1.0, 0.6, 0.1); cmat.emission_energy_multiplier = 0.6; cm.material = cmat
@@ -350,8 +380,15 @@ func _cavern() -> void:
 	exit_area.add_child(ecs); exit_area.position = c + Vector3(0, 2.0, CAVE_R - 1.2)
 	exit_area.body_entered.connect(func(b): if b is Pet and not b.puppet: _out_of_cave(b))
 	add_child(exit_area)
+	var arch := Kit.place(self, "dock_gate", c + Vector3(0, 0, CAVE_R - 1.6), PI, 5.5, "")   # the way out: a lit gateway
+	if arch == null:
+		arch = Kit.place(self, "cliff_gate", c + Vector3(0, 0, CAVE_R - 1.6), PI, 5.5, "")
+	var way := Label3D.new(); way.text = "WAY OUT"; way.font_size = 96; way.pixel_size = 0.01
+	way.modulate = Color(1.0, 0.95, 0.75); way.outline_size = 18; way.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	way.position = c + Vector3(0, 5.2, CAVE_R - 2.2)
+	add_child(way)
 	var light_out := OmniLight3D.new(); light_out.light_color = Color(0.85, 0.92, 1.0); light_out.light_energy = 2.0
-	light_out.omni_range = 7.0; light_out.position = c + Vector3(0, 3.0, CAVE_R - 1.5); add_child(light_out)
+	light_out.omni_range = 14.0; light_out.light_energy = 3.5; light_out.position = c + Vector3(0, 3.0, CAVE_R - 1.5); add_child(light_out)
 	_cave_mood(c)
 
 
@@ -359,6 +396,17 @@ func _cavern() -> void:
 ## which the sun leaves alone), a warm golden fill, shafts of daylight falling from cracks in the roof with dust
 ## turning in them, and a low golden haze over the floor. The honey glows on its own.
 const CAVE_LAYER := 2
+## The turtle's alive (just very relaxed): a slow breath, a gentle rock on its shell.
+func _process(_dt: float) -> void:
+	if turtle == null:
+		return
+	var t := Time.get_ticks_msec() / 1000.0
+	var breath := sin(t * 0.7)
+	turtle.scale = Vector3(9.0 + breath * 0.08, 9.0 + breath * 0.16, 9.0 + breath * 0.08)
+	turtle.rotation.z = sin(t * 0.33) * 0.025
+	turtle.rotation.x = sin(t * 0.27 + 1.0) * 0.018
+
+
 func _cave_mood(c: Vector3) -> void:
 	# the rock: a warm, dark brown wash over the cave's walls and floor (the sky's cool light reaches down here)
 	var wash := ShaderMaterial.new(); var wsh := Shader.new()

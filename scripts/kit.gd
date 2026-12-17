@@ -24,6 +24,13 @@ static func place(parent: Node, name: String, at: Vector3, yaw := 0.0, size := 2
 	var s := size / maxf(longest, 0.001)
 	m.scale = Vector3(s, s * squash, s)
 	Anime.toonify(m, 0.008 / maxf(s, 0.01) * 1.5)
+	for mi in m.find_children("*", "MeshInstance3D", true, false):       # (both sides: thin cloth from inside showed through)
+		var mm := mi as MeshInstance3D
+		if mm.mesh:
+			for i in mm.mesh.get_surface_count():
+				var sm := mm.get_active_material(i)
+				if sm is BaseMaterial3D:
+					(sm as BaseMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
 	if mat:
 		for mi in m.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).material_override = mat

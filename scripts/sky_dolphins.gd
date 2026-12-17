@@ -8,7 +8,8 @@ class_name SkyDolphins
 const MODELS := ["res://assets/models/sky/dolphin_seraphic.glb", "res://assets/models/sky/dolphin_angelwing.glb"]
 const SCALE := 20.0                 # the models are 1 m tall, ~1.4 m long: this makes them ~28 m long
 const HIGH := 110.0                 # cruising height above the town
-const LOW := 22.0                   # a low pass, this far over the ground
+const LOW := 34.0                   # a low pass, this far over the ground (over the pagoda tops)
+const CLEAR := 40.0                 # (and never closer than this to the land below: the high mountain's in the way)
 const SPEED := 6.0                  # m/s: slow and heavy
 
 var whales: Array = []              # {node, anim, steam, rain, shadow, centre, radius, a, dir, alt, pass_t, low}
@@ -87,10 +88,28 @@ func _far_step(dt: float) -> void:
 		var w: Node3D = e.node
 		var r: float = e.radius + e.side
 		var p := (e.centre as Vector3) + Vector3(cos(e.a) * r, e.alt + sin(t * 0.25 + e.bob) * 6.0, sin(e.a) * r)
+		e["lift"] = lerpf(e.get("lift", 0.0), maxf(0.0, _land(p) + CLEAR - p.y), minf(1.0, dt * 0.6))
+		p.y += e.lift
 		var ahead := (e.centre as Vector3) + Vector3(cos(e.a + signf(e.speed) * 0.02) * r, e.alt, sin(e.a + signf(e.speed) * 0.02) * r)
 		w.position = p
 		var d := ahead - p
 		w.rotation = Vector3(cos(t * 0.25 + e.bob) * 0.08, atan2(d.x, d.z), 0.0)
+
+
+## How high the land is under [p] (the town's terrain, or the high mountain behind it), for keeping clear.
+func _land(p: Vector3) -> float:
+	var m = get_tree().root.get_node_or_null("Main") if is_inside_tree() else null
+	if m == null or m.level == null:
+		return 0.0
+	var lv = m.level
+	var h := 0.0
+	if lv.high and p.z < lv.high.Z1 and absf(p.x) < 260.0 and p.z > lv.high.Z0:
+		h = lv.high.ground_y(p.x, p.z)
+	elif lv.terrain:
+		h = lv.terrain.ground_y(p.x, p.z)
+	if p.z < -950.0 and absf(p.x) < 150.0:
+		h = maxf(h, 240.0)                                             # (the bear's head, behind the peak)
+	return h
 
 
 func _ready() -> void:
@@ -133,6 +152,8 @@ func _step(dt: float) -> void:
 		var centre: Vector3 = e.centre.lerp(Vector3(0, 0, 10), lowness)
 		var alt: float = lerpf(e.alt, LOW, lowness)
 		var at := centre + Vector3(cos(e.a) * r.x, alt + sin(t * 0.21 + i) * 3.0, sin(e.a) * r.y)
+		e["lift"] = lerpf(e.get("lift", 0.0), maxf(0.0, _land(at) + LOW - at.y), minf(1.0, dt * 0.6))
+		at.y += e.lift
 		var ahead := centre + Vector3(cos(e.a + e.dir * 0.02) * r.x, alt, sin(e.a + e.dir * 0.02) * r.y)
 		var prev := w.global_position if w.is_inside_tree() else at
 		w.position = at

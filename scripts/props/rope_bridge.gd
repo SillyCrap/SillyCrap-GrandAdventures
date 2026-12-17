@@ -111,6 +111,9 @@ static func _rope_mat() -> StandardMaterial3D:
 
 
 ## The bounce: anyone on it pushes the planks down where they stand, rippling out either side.
+var sway := 0.0                       # how far the middle's swinging in the wind (m)
+
+
 func _process(dt: float) -> void:
 	var feet: Array = []
 	for p in get_tree().get_nodes_in_group("pet"):
@@ -128,9 +131,19 @@ func _process(dt: float) -> void:
 		if absf(fp.y - dp.y) < 1.2 and Vector2(fp.x - dp.x, fp.z - dp.z).length() < WIDTH:
 			on.append(t)
 	var tt := Time.get_ticks_msec() / 1000.0
+	# the wind: the bridge swings a little sideways in it, most in the middle, more in a gust
+	var wind = get_node_or_null("/root/Wind")
+	var across := Vector3(-(b.z - a.z), 0, b.x - a.x).normalized()
+	var blow := 0.0
+	if wind:
+		var wv: Vector3 = wind.at((a + b) * 0.5)
+		blow = clampf(absf(wv.dot(across)) * 0.03 + wind.gust * 0.12, 0.0, 0.3) * signf(wv.dot(across) + 0.001)
+	sway = lerpf(sway, blow, minf(1.0, dt * 0.8))
 	for pl in planks:
 		var dip := 0.0
 		for t in on:
 			dip += 0.22 * exp(-pow((pl[2] - t) * 14.0, 2.0)) + 0.06 * sin(tt * 9.0 - absf(pl[2] - t) * 30.0) * exp(-absf(pl[2] - t) * 8.0)
 		bounce += absf(dip) * dt
-		(pl[0] as Node3D).position = (pl[1] as Vector3) + Vector3.DOWN * dip + Vector3.UP * sin(tt * 1.3 + pl[2] * 6.0) * 0.015
+		var swing: float = sin(PI * pl[2]) * (sway + sin(tt * 0.9) * absf(sway) * 0.4)
+		(pl[0] as Node3D).position = (pl[1] as Vector3) + Vector3.DOWN * dip + Vector3.UP * sin(tt * 1.3 + pl[2] * 6.0) * 0.015 \
+			+ across * swing

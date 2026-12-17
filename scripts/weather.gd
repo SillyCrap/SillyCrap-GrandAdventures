@@ -70,8 +70,31 @@ func now() -> Array:
 	return out
 
 
+## Underground (the bee cave) there's no snow, haze or wind: each player's own falling snow goes away down
+## there, and when everyone's underground the wind's sound does too.
+static func underground(at: Vector3) -> bool:
+	return at.y < Valley.CAVE.y + 60.0
+var sheltered := false
+func _shelter() -> void:
+	if main == null:
+		return
+	var all_under: bool = not main.players.is_empty()
+	for pl in main.players:
+		var under := underground(pl.pet.global_position)
+		all_under = all_under and under
+		var cam = pl.cam
+		for pp in [cam.flakes, cam.haze, cam.glints]:
+			if pp:
+				pp.visible = not under
+	sheltered = all_under
+	var s = get_node_or_null("/root/Sfx")
+	if s and "sheltered" in s:
+		s.sheltered = all_under
+
+
 func _process(dt: float) -> void:
 	_flurries(dt)
+	_shelter()
 	var was := sunny
 	if main and not main.players.is_empty():
 		var tgt := 0.0

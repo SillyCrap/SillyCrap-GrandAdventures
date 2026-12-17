@@ -131,14 +131,15 @@ Single models are best (or kit sheets laid out with gaps between pieces, like th
 ## Checklist (outside the world)
 
 ### Feedback round (Dec 17): bugs and asks, in rough order
-- [ ] Texture glitch at the west-pass camp (the tent renders as flat, inside-out panels)
-- [ ] Weather by place: no wind or snow inside caves; the wind sways rope bridges as you cross
-- [ ] Notifications (Alf playing etc.) only for players near enough to see or hear it
-- [ ] Dolphins fly through buildings: keep them clear
-- [ ] The turtle: give it life (breathing, legs paddling slowly); a way up onto it to talk to the Queen Bee
-- [ ] Cave: an easy-to-find exit; going in or out is a walk forward and a fade, not a pop
-- [ ] Larry fades when he's between the camera and you (solo); keeps a little further off
-- [ ] Idle too long: your character farts; your partner nearby sniffs it and passes out for a moment
+- [x] Texture glitch at the west-pass camp (the tent renders as flat, inside-out panels)
+- [x] Weather by place: no wind or snow inside caves; the wind sways rope bridges as you cross
+- [x] Notifications (Alf playing etc.) only for players near enough to see or hear it
+- [x] Dolphins fly through buildings: keep them clear
+- [x] The turtle: give it life (breathing, legs paddling slowly); a way up onto it to talk to the Queen Bee
+- [x] Cave: an easy-to-find exit; going in or out is a walk forward and a fade, not a pop
+- [x] Larry fades when he's between the camera and you (solo); keeps a little further off
+- [x] Idle too long: your character farts; your partner nearby sniffs it and passes out for a moment
+- [~] Pause menu: scrollable now (everything reachable); still to do: per player (in their own screen), overhaul
 - [ ] Pause menu: per player (in their own screen), scrollable so everything's reachable; an overhaul
 - [ ] Camera view choice per player; speech bubbles scale with the view
 - [ ] Paths easier to see (less snow over them, buildings clear of them)
@@ -149,10 +150,10 @@ Single models are best (or kit sheets laid out with gaps between pieces, like th
       moves the opposite way to what they mean to)
 - [ ] The intro climb: a rock path up the cliff instead of the lift and tower; the ice wall anyone can crack;
       a rope bridge over the chasm, Larry's glide a shortcut to a reward
-- [ ] The world laid out like the "map" image on the Drive: spawn/hub on the far (left) side, paths opening out
+- [ ] The world laid out like docs/refs/world_map.jpg (the "map" image): spawn/hub on the far (left) side, paths opening out
       into the rest; groundwork first, then fill in
 - [ ] Jade Valley (city and bee cave) much lower down than the spawn, and more open
-- [ ] A honey bog at the foot of the mountain near the Queen Bee, all frogs (reference image on the Drive)
+- [ ] A honey bog at the foot of the mountain near the Queen Bee, all frogs (docs/refs/honey_bog.jpg)
 - [ ] More fun towns, each looking different
 
 - **Side quests and silly stories** (to fill the climb's 25-30 minutes): proper little quests with a beginning,

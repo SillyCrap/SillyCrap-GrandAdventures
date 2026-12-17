@@ -262,7 +262,21 @@ void fragment() {
 	return _lines
 
 
+## Anyone else (Larry, mostly) standing right in front of this camera fades out so you can see past them.
+func _see_past() -> void:
+	if cam == null or not cam.is_inside_tree():
+		return
+	var eye := cam.global_position
+	for p in get_tree().get_nodes_in_group("pet"):
+		if p == target or not is_instance_valid(p) or not p.has_method("fade") or p.controlled:
+			continue                                                     # (only the one nobody's playing: solo)
+		var d: float = eye.distance_to(p.global_position + Vector3.UP * 0.5)
+		var ahead: bool = (p.global_position - eye).dot(-cam.global_basis.z) > 0.0
+		p.fade(clampf((3.2 - d) / 1.6, 0.0, 0.75) if ahead else 0.0)
+
+
 func _apply() -> void:
+	_see_past()
 	rotation = Vector3(pitch, yaw, 0)
 	arm.spring_length = distance                 # the arm holds the camera back along +Z (closer if rock's in the way)
 	if shake_t > 0.0:

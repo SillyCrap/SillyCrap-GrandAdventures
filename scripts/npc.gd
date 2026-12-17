@@ -1346,7 +1346,7 @@ func cast() -> void:
 	if main_ and main_.weather:
 		k = main_.weather.next()
 		if main_.has_method("folk_note"):
-			main_.folk_note("Medusa changes the weather: %s!" % Weather.TITLE[k])
+			main_.folk_note("Medusa changes the weather: %s!" % Weather.TITLE[k], global_position)
 	say(Folk.pick(["Sky, CHANGE!", "Hsssss... there.", "Enjoy, darling.", "Weather, as ordered."]))
 	Sfx.play("boom", global_position, -6.0, 0.6, 0.5)
 	Sfx.play("bell", global_position, -4.0, 0.5)

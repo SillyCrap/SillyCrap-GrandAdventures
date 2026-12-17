@@ -377,7 +377,7 @@ func _follow() -> Dictionary:
 	_drop_crumbs()
 	var to_friend := friend.global_position - global_position
 	var flat_friend := Vector2(to_friend.x, to_friend.z).length()
-	if flat_friend < 2.4 and absf(to_friend.y) < 1.2:
+	if flat_friend < 3.2 and absf(to_friend.y) < 1.2:                # (a little way off: not right under your camera)
 		crumbs.clear(); stuck_t = 0.0; last_gap = INF
 		return out                                          # right there with them
 	while not crumbs.is_empty():                              # crumbs we've already passed
@@ -816,6 +816,55 @@ func _snow_trail(dt: float) -> void:
 
 
 ## Knocked over (head-butted): limp, sent flying the way the hit went.
+## Left standing about too long: they fart (a green cloud). The other one, if they're close, has a sniff,
+## then keels over for a moment.
+var next_idle_fart := 28.0
+var still_t := 0.0                      # how long they've stood still (the fidgets don't reset this)
+var idle_farts := 0                     # (tests)
+func _idle_fart() -> void:
+	idle_farts += 1
+	next_idle_fart = still_t + randf_range(30.0, 45.0)
+	play_sound("fart", randf_range(0.8, 1.0))
+	for k in 8:
+		_puff(Color(0.62, 0.85, 0.35, 0.9), 0.9)
+	event.emit("idle_fart")
+	var f := friend
+	if f and is_instance_valid(f) and not f.fainted and f.global_position.distance_to(global_position) < 4.5:
+		get_tree().create_timer(0.8, false).timeout.connect(f._whiff.bind(global_position))
+
+
+## Caught a whiff: a sniff... then down they go, out cold for a couple of seconds.
+var whiffs := 0                         # (tests)
+func _whiff(from: Vector3) -> void:
+	whiffs += 1
+	var d := from - global_position; d.y = 0.0
+	if d.length() > 0.1:
+		facing = d.normalized()
+	if speech:
+		speech.say(["*sniff sniff*... oh no.", "What IS that?!", "*gag*"][randi() % 3])
+	get_tree().create_timer(0.9, false).timeout.connect(_keel_over)
+
+
+func _keel_over() -> void:
+	if rig:
+		rig.ragdoll(-facing * 1.2 + Vector3.UP * 1.5, Vector3(facing.z, 0, -facing.x) * 2.0, 2.5)
+	Anime.emote(self, "dizzy", 2.0)
+
+
+## See-through (0 solid .. 1 gone), when they're between a camera and the one it follows.
+var _meshes: Array = []
+var see_through := 0.0
+func fade(k: float) -> void:
+	if absf(k - see_through) < 0.02:
+		return
+	see_through = k
+	if _meshes.is_empty():
+		_meshes = model_root.find_children("*", "GeometryInstance3D", true, false)
+	for m in _meshes:
+		if is_instance_valid(m):
+			(m as GeometryInstance3D).transparency = k
+
+
 ## Knocked over along [dir]. Ordinarily that's a topple where they stand; [big] (a power-up: gloves, a giant)
 ## really sends them.
 func knocked(dir: Vector3, big := false) -> void:
@@ -970,6 +1019,9 @@ func _animate(dt: float) -> void:
 		idle_t = 0.0; fidget = ""
 	else:
 		idle_t += dt
+	still_t = 0.0 if moving or celebrating or charging > 0.0 or scooting else still_t + dt
+	if still_t > next_idle_fart and controlled and not fainted:     # stood about far too long: parp
+		_idle_fart()
 	if fidget == "" and idle_t > next_fidget:                    # standing about: a sniff, a scratch, a yawn...
 		var picks := ["sniff", "scratch", "shake", "yawn", "groom", "laugh"] if who == "stiffles" else ["sniff", "shake", "yawn", "groom", "sit", "laugh"]
 		fidget = picks[randi() % picks.size()]

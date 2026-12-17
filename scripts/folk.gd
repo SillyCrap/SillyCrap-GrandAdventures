@@ -640,7 +640,7 @@ func guitar_started(alf: Npc) -> void:
 			if n.role == "cheeks":
 				n.victim = null
 	if main and main.has_method("folk_note"):
-		main.folk_note("Alf's playing... everybody stops to listen.")
+		main.folk_note("Alf's playing... everybody stops to listen.", alf.global_position)
 
 
 func guitar_stopped(alf: Npc) -> void:

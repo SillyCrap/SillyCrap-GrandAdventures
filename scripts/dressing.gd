@@ -261,7 +261,7 @@ func _bee_cave(lv) -> void:
 		var a := TAU * k / 5.0 + 0.9
 		put("cave_mushrooms", c + Vector3(cos(a) * 22.0, 0, sin(a) * 22.0), a, 3.0, "")
 	put("cave_rope_bridge", c + Vector3(0, 0, 17.5), 0.0, 8.0, "mesh")
-	throne = Kit.place(self, "honey_throne", val.nest + Vector3(0, -0.9, 0), PI, 2.4, "")
+	throne = Kit.place(self, "honey_throne", val.nest + Vector3(0, -0.4, 0), PI, 2.4, "")
 	if throne:
 		placed["honey_throne"] = 1
 		var comb = val.get_node_or_null("Comb")

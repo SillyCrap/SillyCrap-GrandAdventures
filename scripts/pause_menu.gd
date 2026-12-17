@@ -83,13 +83,13 @@ func _show(which: String) -> void:
 			if which == "main":
 				_cast_label()
 				_play_as_label()
-			_first_focus(pages[which].get_node("List")).grab_focus.call_deferred()
+			_first_focus(pages[which].find_child("List", true, false)).grab_focus.call_deferred()
 		"posters": _poster(poster_i, 0)
 		"net":
 			if main.net and main.net.mode == NetCoop.Mode.OFF:
 				main.net.look()
 			_net_refresh()
-			_first_focus(pages.net.get_node("List")).grab_focus.call_deferred()
+			_first_focus(pages.net.find_child("List", true, false)).grab_focus.call_deferred()
 		"chars":
 			var pl = main.player(by_slot)
 			var cur: String = pl.pet.char_name if pl else "Stiffles"
@@ -160,13 +160,20 @@ func _is_start(e: InputEvent) -> bool:
 # ------------------------------------------------------------------ pages
 
 func _panel(title: String) -> Control:
-	var page_ := CenterContainer.new()
+	# a scrolling page (on a small screen everything's still reachable; it follows the highlighted button)
+	var page_ := ScrollContainer.new()
 	page_.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	page_.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	page_.follow_focus = true
+	var center := CenterContainer.new(); center.name = "Center"
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	page_.add_child(center)
 	var col := VBoxContainer.new()
 	col.name = "List"
-	col.add_theme_constant_override("separation", 10)
+	col.add_theme_constant_override("separation", 8)
 	col.custom_minimum_size = Vector2(420, 0)
-	page_.add_child(col)
+	center.add_child(col)
 	var t := Label.new()
 	t.text = title
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -181,8 +188,8 @@ func _panel(title: String) -> Control:
 func _button(text: String, into: Control, f: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.add_theme_font_size_override("font_size", 30)
-	b.custom_minimum_size = Vector2(420, 58)
+	b.add_theme_font_size_override("font_size", 26)
+	b.custom_minimum_size = Vector2(420, 48)
 	b.pressed.connect(f)
 	b.focus_entered.connect(func(): if visible: _ui_sound("pop", -18.0, 1.6))
 	into.add_child(b)
@@ -191,7 +198,7 @@ func _button(text: String, into: Control, f: Callable) -> Button:
 
 func _main_page() -> Control:
 	var p := _panel("PAUSED")
-	var col: VBoxContainer = p.get_node("List")
+	var col: VBoxContainer = p.find_child("List", true, false)
 	col.add_child(p.get_meta("title"))
 	_button("Resume", col, close)
 	var pb := _button("Change character", col, func(): _show("chars"))
@@ -273,7 +280,7 @@ func _new_game() -> void:
 
 func _settings_page() -> Control:
 	var p := _panel("SETTINGS")
-	var col: VBoxContainer = p.get_node("List")
+	var col: VBoxContainer = p.find_child("List", true, false)
 	col.add_child(p.get_meta("title"))
 	for e in [["Volume", "master"], ["Sound effects", "effects"], ["Voices", "voices"]]:
 		var row := HBoxContainer.new()
@@ -363,7 +370,7 @@ var net_refresh_t := 0.0
 ## Host a game for others on your network to join, or join one: the games found nearby are listed.
 func _net_page() -> Control:
 	var p := _panel("NETWORK PLAY")
-	var col: VBoxContainer = p.get_node("List")
+	var col: VBoxContainer = p.find_child("List", true, false)
 	col.add_child(p.get_meta("title"))
 	var hb := _button("Host a game on this network", col, func():
 		if main.net and main.net.host():

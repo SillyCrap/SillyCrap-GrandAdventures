@@ -13,6 +13,7 @@ var next := 0
 var sub: AudioStreamPlayer
 var wind: AudioStreamPlayer
 var storm: AudioStreamPlayer
+var sheltered := false          # everyone's somewhere the wind can't get (a cave)
 var played := []                # (tests) the last few names played
 
 
@@ -158,6 +159,10 @@ func _process(_dt: float) -> void:
 	if w == null or wind == null:
 		return
 	var strength: float = w.strength()
+	if sheltered:                                                     # (in a cave: the wind's outside)
+		wind.volume_db = lerpf(wind.volume_db, -60.0, 0.05)
+		storm.volume_db = lerpf(storm.volume_db, -60.0, 0.05)
+		return
 	wind.volume_db = lerpf(wind.volume_db, lerpf(-24.0, -8.0, clampf(strength / 11.0, 0.0, 1.0)), 0.05)
 	wind.pitch_scale = lerpf(wind.pitch_scale, 0.85 + clampf(strength / 11.0, 0.0, 1.0) * 0.35, 0.05)
 	storm.volume_db = lerpf(storm.volume_db, lerpf(-40.0, -10.0, w.gust), 0.04)

@@ -68,7 +68,7 @@ func _run() -> void:
 		"test_two_of_them_have_a_back_and_forth",
 		"test_they_comment_on_whats_around",
 		"test_the_narrator_sets_the_scene_and_larry_answers",
-		"test_the_narrator_notices_where_they_get_to", "test_the_narrator_points_the_way_and_gets_impatient", "test_the_honey_patrol_brock_moo_shu_and_the_wagon", "test_the_kit_packs_furnish_the_mountain", "test_lookalikes_differ_and_townsfolk_chat", "test_the_high_mountain_climbs_on_up_to_the_bears_peak", "test_boxing_gloves_come_off_when_the_power_ends", "test_the_adventure_camera_and_walking_by_default", "test_water_splashes_and_honey_drips",
+		"test_the_narrator_notices_where_they_get_to", "test_the_narrator_points_the_way_and_gets_impatient", "test_the_honey_patrol_brock_moo_shu_and_the_wagon", "test_the_kit_packs_furnish_the_mountain", "test_feedback_fixes_caves_notes_turtle_and_idle_farts", "test_lookalikes_differ_and_townsfolk_chat", "test_the_high_mountain_climbs_on_up_to_the_bears_peak", "test_boxing_gloves_come_off_when_the_power_ends", "test_the_adventure_camera_and_walking_by_default", "test_water_splashes_and_honey_drips",
 		"test_the_birds_flock_and_one_bonks_into_something",
 		"test_things_sound_like_what_they_are",
 		"test_everyone_lives_here_at_the_right_size",
@@ -1016,6 +1016,30 @@ func test_lookalikes_differ_and_townsfolk_chat() -> void:
 		if f.chats > before:
 			break
 	check(f.chats > before, "two townsfolk who meet stop for a chat")
+
+
+func test_feedback_fixes_caves_notes_turtle_and_idle_farts() -> void:
+	# no snow falling in a cave
+	var v = lv.valley
+	put(s, v.CAVE + Vector3(0, 0.8, 20)); await frames(10)
+	check(not main.players[0].cam.flakes.visible, "no snow falling inside the bee cave")
+	# the turtle: a stair up its side, the Queen Bee within reach on top
+	check(v.has_node("TurtleStairs") and v.nest.y - v.CAVE.y < 8.0, "a stair up the turtle, the Queen Bee on top within reach")
+	put(s, v.nest + Vector3(1.5, 0.5, 0)); await frames(30)
+	check(s.global_position.y > v.CAVE.y + 6.0, "and you can stand up there with her (y %.1f)" % (s.global_position.y - v.CAVE.y))
+	# notes about something happening: only for players near it
+	put(s, Vector3(0, 0.8, 30)); await frames(5)
+	main.last_flash = ""
+	main.folk_note("Something far away.", Vector3(500, 0, 500))
+	main.folk_note("Something right here.", s.global_position)
+	check(not main.last_flash.contains("far away") and main.last_flash.contains("right here"), "notes only for players near enough (%s)" % main.last_flash)
+	# stood about too long: a fart, and the friend nearby keels over
+	put(l, s.global_position + Vector3(2.0, 0, 0)); await frames(40)
+	s.still_t = s.next_idle_fart + 0.1
+	await frames(5)
+	check(s.idle_farts > 0, "stand about too long and Stiffles farts")
+	await frames(60 * 2)
+	check(l.whiffs > 0, "and Larry, close by, gets a whiff")
 
 
 func test_the_birds_flock_and_one_bonks_into_something() -> void:
@@ -2454,7 +2478,6 @@ func test_down_the_west_pass_to_jade_valley_and_the_bee_cave() -> void:
 		await physics_frame
 		if v.visits > 0:
 			break
-	s.forced = {}
-	await frames(10)
+	await frames(75)                                                  # (a step forward and a fade: then you're through)
 	check(v.visits > 0 and s.global_position.y < -150.0, "walk into the cave mouth and you're in the cavern")
 	check(s.global_position.y > v.CAVE.y - 2.0, "standing on its floor (y %.1f)" % s.global_position.y)
