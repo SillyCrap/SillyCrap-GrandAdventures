@@ -206,7 +206,7 @@ func _trail(lv) -> void:
 func _valley() -> void:
 	var y: float = Valley.Y
 	var f: Array = Valley.FLOOR
-	var cx: float = (f[0] + f[2]) * 0.5
+	var cx: float = Valley.CITY.get_center().x                            # (the city's middle street)
 	put("stall_veg", Vector3(cx - 8.0, y, -60.0), 0.0, 3.0)
 	put("stall_red", Vector3(cx + 8.0, y, -60.0), PI, 2.6)
 	put("market_goods", Vector3(cx - 4.0, y, -62.0), 0.8, 2.0)
@@ -215,11 +215,11 @@ func _valley() -> void:
 	for z in [-50.0, -80.0, -110.0]:
 		put("lantern_post", Vector3(cx - 3.0, y, z), 0.0, 0.8, "box")
 		put("lantern_post", Vector3(cx + 3.0, y, z + 6.0), PI, 0.8, "box")
-	put("house_sunny", Vector3(f[0] + 9.0, y, -100.0), PI * 0.5, 7.0)
+	put("house_sunny", Vector3(Valley.CITY.position.x + 7.0, y, -100.0), PI * 0.5, 7.0)
 	put("house_sunny_tall", Vector3(f[2] - 9.0, y, -95.0), -PI * 0.5, 7.0)
 	put("cherry_tree", Vector3(cx + 6.0, y, -88.0), 0.0, 4.5)
 	put("cherry_tree", Vector3(cx - 7.0, y, -118.0), 1.0, 4.0)
-	put("bamboo", Vector3(f[0] + 4.0, y, -64.0), 0.0, 2.4)
+	put("bamboo", Vector3(Valley.CITY.position.x + 2.0, y, -64.0), 0.0, 2.4)
 	put("signpost", Vector3(-90.0, y, -40.0), -PI * 0.5, 1.2, "box")
 
 

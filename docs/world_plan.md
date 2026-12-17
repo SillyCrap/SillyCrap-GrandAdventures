@@ -139,21 +139,27 @@ Single models are best (or kit sheets laid out with gaps between pieces, like th
 - [x] Cave: an easy-to-find exit; going in or out is a walk forward and a fade, not a pop
 - [x] Larry fades when he's between the camera and you (solo); keeps a little further off
 - [x] Idle too long: your character farts; your partner nearby sniffs it and passes out for a moment
-- [~] Pause menu: scrollable now (everything reachable); still to do: per player (in their own screen), overhaul
-- [ ] Pause menu: per player (in their own screen), scrollable so everything's reachable; an overhaul
-- [ ] Camera view choice per player; speech bubbles scale with the view
+- [x] Pause menu: per player (opens in their own screen, only their controller drives it), scrollable
+- [ ] Pause menu: a visual overhaul (with the icons and menus item)
+- [x] Camera view choice per player; speech bubbles scale with the view (and with distance)
 - [ ] Paths easier to see (less snow over them, buildings clear of them)
 - [ ] Medusa: her own place on the side of the mountain you wander into by accident; a better hut, not in the way
-- [ ] Ralph (the frog) is hard to spot: bigger, about more
-- [ ] Characters' powers: Casey drinks and everyone near chills out (cancels power-ups); Cheeks calls his gang to
+- [x] Ralph (the frog) is hard to spot: bigger, about more
+- [x] Characters' powers: Casey drinks and everyone near chills out (cancels power-ups); Cheeks calls his gang to
       swarm everyone nearby; Alf plays music; Ralph flips people off and pulls out his honey weed (everyone near
       moves the opposite way to what they mean to)
 - [ ] The intro climb: a rock path up the cliff instead of the lift and tower; the ice wall anyone can crack;
       a rope bridge over the chasm, Larry's glide a shortcut to a reward
-- [ ] The world laid out like docs/refs/world_map.jpg (the "map" image): spawn/hub on the far (left) side, paths opening out
-      into the rest; groundwork first, then fill in
-- [ ] Jade Valley (city and bee cave) much lower down than the spawn, and more open
-- [ ] A honey bog at the foot of the mountain near the Queen Bee, all frogs (docs/refs/honey_bog.jpg)
+- [~] The world laid out like docs/refs/world_map.jpg (the "map" image): spawn/hub on the far (left) side, paths opening out
+      into the rest; groundwork first, then fill in. Read against the map, today's world already runs the same way
+      round: Jade Valley, the bee cave and the bog down to the west (the map's lower left), the bear's peak straight
+      ahead (north), the terraces and Cloud Dock to the east (the map's farms and cranes). Done: the volcano, out west.
+      Still to do: the big walled city climbing the peak's base (Lantern Pass), rice terraces, a lake and falls east.
+- [x] Jade Valley (city and bee cave) much lower down than the spawn (32 m below the plaza now, was 16), and more open
+      (a broad pass down, the valley floor widened west)
+- [x] A honey bog at the foot of the mountain near the Queen Bee, all frogs (docs/refs/honey_bog.jpg): five honey
+      pools (wade in: sticky, slow), boardwalks with rope rails, pavilions, red houses, a pagoda, lily pads, reeds,
+      bamboo, stone lanterns; six frogs (Old Croaker, Lily, Hopsworth, Sir Ribbington, Gloop, Bogdan)
 - [ ] More fun towns, each looking different
 
 - **Side quests and silly stories** (to fill the climb's 25-30 minutes): proper little quests with a beginning,

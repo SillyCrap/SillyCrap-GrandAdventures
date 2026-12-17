@@ -60,6 +60,8 @@ const LINES := {
 	"keeper": ["Step right up!", "Best prices on the mountain!", "No cats! NO CATS."],
 	"local": ["Long way down, isn't it?", "The stairs keep you young, they say.", "Water's coming down fast today.",
 		"Medusa? Up past the falls. Bring gold.", "You're not from round here.", "Mind the icicles, dear."],
+	"frog": ["Rrrribbit.", "Honey's warm today. Get in.", "Don't mind the sticky. You get used to it.", "*slurps a fly out of the honey*",
+		"Ralph? Never heard of him. ...He owes me money.", "The Queen's just up the cliff. Bring her something nice.", "Croak."],
 	"walker": ["...so I says to him, I says...", "Lovely day for it.", "Did you hear about Ralph?", "Cheese prices, I tell ya."],
 	"camper": ["Pull up a log. Mind the pot.", "Been walking this pass forty years. Still lost.", "Beans again. Always beans.", "Jade Valley's that way. Probably."],
 	"referee": ["Ding ding! ...nobody? Fine.", "Clean fight, gentlemen. CLEAN.", "In this corner... a very large bear.", "No biting. No honey below the belt."],
@@ -292,6 +294,11 @@ func _ready() -> void:
 				["Captain Hu", "belton", 1.4, Vector2(-97.0, -44.0), "belton", 0.85], ["Forest Monk Jin", "gomez", 1.15, Vector2(-118.0, -110.0), "gomez", 0.8]]:
 			_add({"name": d[0], "role": "local", "model": d[1], "height": d[2], "at": Vector3(d[3].x, vy, d[3].y),
 				"voice": d[4], "pitch": d[5], "roam": 4.0, "speed": 0.9})
+		for d in [["Old Croaker", 1.05, Vector2(-170.0, -100.0), 0.8], ["Lily", 0.7, Vector2(-160.0, -82.0), 1.3],
+				["Hopsworth", 0.85, Vector2(-178.0, -62.0), 1.1], ["Sir Ribbington", 0.95, Vector2(-186.0, -110.0), 0.9],
+				["Gloop", 0.75, Vector2(-158.0, -50.0), 1.25], ["Bogdan", 1.0, Vector2(-176.0, -78.0), 0.95]]:
+			_add({"name": d[0], "role": "frog", "model": "ralph", "height": d[1], "at": Vector3(d[2].x, vy, d[2].y),
+				"voice": "ralph", "pitch": d[3], "gait": "hop", "roam": 6.0, "speed": 1.1})   # the honey bog's frogs
 		_add({"name": "Stallkeeper Lan", "role": "local", "model": "ram", "height": 1.05, "at": Vector3(-112.0, vy, -58.0),
 			"voice": "ram", "pitch": 1.05, "roam": 2.0, "speed": 0.8})
 		# whoever's camped on the pass, halfway down

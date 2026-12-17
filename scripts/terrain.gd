@@ -12,7 +12,7 @@ class_name Terrain
 
 const STEP := 2.5                    # metres between grid points (the collision's)
 const SUB := 2                      # the mesh you see is finer: this many per step
-const X0 := -160.0
+const X0 := -220.0                  # (out west past Jade Valley: the honey bog)
 const X1 := 160.0
 const Z0 := -240.0
 const Z1 := 110.0

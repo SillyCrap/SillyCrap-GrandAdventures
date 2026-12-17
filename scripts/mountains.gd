@@ -104,6 +104,13 @@ static func mountain_mesh(rng_seed: int, size: float, height: float, ridge := 0.
 	return m
 
 
+## Would a range [size] across at [at] stand in Jade Valley (or the honey bog)?
+static func _over_valley(at: Vector3, size: float) -> bool:
+	var f: Array = Valley.FLOOR
+	var dx := maxf(maxf(f[0] - at.x, at.x - f[2]), 0.0); var dz := maxf(maxf(f[1] - at.z, at.z - f[3]), 0.0)
+	return Vector2(dx, dz).length() < size * 0.5 + Valley.BANK
+
+
 ## Rings of ranges round the level at [center], leaving the south (the valley city) open nearby.
 func build(center: Vector3, base_y: float) -> Mountains:
 	name = "Mountains"
@@ -124,11 +131,14 @@ func build(center: Vector3, base_y: float) -> Mountains:
 			var at := center + Vector3(sin(a) * r, 0, cos(a) * r)
 			if absf(at.x) < 300.0 + size * 0.5 and at.z < -150.0 and at.z > -1150.0:
 				continue                                          # (the high mountain stands there now)
+			while _over_valley(at, size):                         # (Jade Valley and the bog: keep clear, push it back)
+				r += 20.0
+				at = center + Vector3(sin(a) * r, 0, cos(a) * r)
 			var m := MeshInstance3D.new()
 			m.mesh = mountain_mesh(1000 + k, size, h, rng.randf_range(0.0, 0.9), 40 if dist > 400.0 else 56)
 			m.material_override = mat
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			m.position = center + Vector3(sin(a) * r, base_y, cos(a) * r)
+			m.position = Vector3(at.x, base_y, at.z)
 			m.rotation.y = a + PI * 0.5 + rng.randf_range(-0.4, 0.4)       # ridges run roughly round the ring
 			add_child(m)
 			k += 1

@@ -9,16 +9,18 @@ class_name Valley
 
 # The way down isn't built, it's the land: a trail winding down the pass from the plaza, and the valley
 # floor, both shaped into the terrain (see shape()). Trail points: (x, z, height).
-const Y := -16.0
-const TRAIL := [Vector3(-17.0, -5.0, 0.0), Vector3(-30.0, -6.0, -1.5), Vector3(-42.0, -3.5, -3.5), Vector3(-53.0, -8.0, -6.0),
-	Vector3(-61.0, -18.0, -8.8), Vector3(-66.0, -30.0, -11.8), Vector3(-73.0, -40.0, -14.4), Vector3(-86.0, -44.0, -16.0),
-	Vector3(-97.0, -44.0, -16.0)]
+const Y := -32.0                     # well down below the town: you look out over it from the pass
+const TRAIL := [Vector3(-17.0, -5.0, 0.0), Vector3(-30.0, -6.0, -3.0), Vector3(-42.0, -3.5, -7.0), Vector3(-53.0, -8.0, -12.0),
+	Vector3(-61.0, -18.0, -17.6), Vector3(-66.0, -30.0, -23.6), Vector3(-73.0, -40.0, -28.8), Vector3(-86.0, -44.0, -32.0),
+	Vector3(-97.0, -44.0, -32.0)]
 const TRAIL_W := 3.6                 # half its width
-const CAMP := Vector3(-44.0, -4.6, -13.5)  # a flat clearing off the trail, where somebody's camped (x, y, z)
+const OPEN := 30.0                   # how far out the hills ease down to the trail (an open pass)
+const CAMP := Vector3(-44.0, -7.6, -13.5)  # a flat clearing off the trail, where somebody's camped (x, y, z)
 const CAMP_R := 5.0
-const FLOOR := [-148.0, -136.0, -92.0, -36.0, Y]
-const BANK := 14.0                   # how far the valley floor's edges ease up into the hills
+const FLOOR := [-196.0, -140.0, -92.0, -36.0, Y]   # (x0, z0, x1, z1, y): the city, and west of it the honey bog
+const BANK := 26.0                   # how far the valley floor's edges ease up into the hills (wide: it's open)
 const CITY := Rect2(-146.0, -92.0, 52.0, 54.0)       # (x, z, w, d) the walled city
+const BOG := Rect2(-194.0, -132.0, 44.0, 92.0)      # (x, z, w, d) the honey bog, round the foot of the cave's cliff
 const MOUTH := Vector3(-120.0, Y, -134.5)          # the bee cave's mouth
 const CAVE := Vector3(-120.0, -220.0, -60.0)         # the cavern (its own space, deep under everything)
 const CAVE_R := 30.0
@@ -26,6 +28,7 @@ const CAVE_R := 30.0
 var gate: Node3D
 var houses: Array = []
 var turtle: Node3D
+var bog: HoneyBog
 var nest := Vector3.ZERO             # where the Queen Bee sits, on the turtle
 var cave_entry := Vector3.ZERO
 var mouth_area: Area3D
@@ -49,13 +52,13 @@ static func shape(x: float, z: float, h: float) -> float:
 		var dd := p.distance_to(a.lerp(b, t))
 		if dd < best:
 			best = dd; ty = lerpf(TRAIL[i].z, TRAIL[i + 1].z, t)
-	if best < TRAIL_W * 3.0:
-		var k := 1.0 - smoothstep(TRAIL_W, TRAIL_W * 3.0, best)
+	if best < OPEN:
+		var k := 1.0 - smoothstep(TRAIL_W, OPEN, best)                      # (a broad pass, not a slot canyon)
 		h = lerpf(h, ty, k)
 	var cd := p.distance_to(Vector2(CAMP.x, CAMP.z))                 # the campsite's clearing
 	if cd < CAMP_R * 1.8:
 		h = lerpf(h, CAMP.y, 1.0 - smoothstep(CAMP_R, CAMP_R * 1.8, cd))
-	return h
+	return HoneyBog.shape(x, z, h)
 
 
 ## Inside the trail or the valley (no trees in the way).
@@ -90,6 +93,8 @@ func build(level) -> Terraces:
 	_forest(level.terrain)
 	_mouth()
 	_cavern()
+	bog = HoneyBog.new().build(level)
+	add_child(bog)
 	return self
 
 
@@ -216,7 +221,7 @@ func _forest(terrain) -> void:
 	var rng := RandomNumberGenerator.new(); rng.seed = 909
 	var xfs: Array = []
 	for k in 120:
-		var x := rng.randf_range(FLOOR[0] + 2.0, FLOOR[2] - 2.0)
+		var x := rng.randf_range(BOG.end.x + 4.0, FLOOR[2] - 2.0)            # (the bog's to the west: open)
 		var z := rng.randf_range(FLOOR[1] + 3.0, CITY.position.y - 3.0)
 		if absf(x - MOUTH.x) < 3.5:                                       # (a path through, to the cave)
 			continue

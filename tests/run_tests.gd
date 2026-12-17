@@ -129,7 +129,7 @@ func _run() -> void:
 		"test_a_rope_bridge_over_the_gorge_to_medusas_shrine",
 		"test_up_the_ridge_to_cloud_dock",
 		"test_the_dolphin_ferry_flies_you_to_the_summit",
-		"test_down_the_west_pass_to_jade_valley_and_the_bee_cave",
+		"test_down_the_west_pass_to_jade_valley_and_the_bee_cave", "test_the_honey_bog_its_boardwalks_and_frogs",
 		"test_everyone_has_a_job_and_the_land_has_shape",
 		"test_shops_sell_power_ups_for_gold",
 		"test_townsfolk_leave_tracks_in_the_snow",
@@ -150,7 +150,7 @@ func _run() -> void:
 
 var current := ""
 const POWER_TESTS := ["test_a_power_up_gives_the_anime_cut_in", "test_townsfolk_grab_power_ups_and_start_fights"]
-const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_townsfolk_moves_drink_swarm_music_flip_and_weed", "test_lookalikes_differ_and_townsfolk_chat", "test_the_honey_patrol_brock_moo_shu_and_the_wagon", "test_carl_only_has_eyes_for_stiffles_and_larry",
+const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_the_honey_bog_its_boardwalks_and_frogs", "test_townsfolk_moves_drink_swarm_music_flip_and_weed", "test_lookalikes_differ_and_townsfolk_chat", "test_the_honey_patrol_brock_moo_shu_and_the_wagon", "test_carl_only_has_eyes_for_stiffles_and_larry",
 	"test_cheeks_sends_the_chicks_and_belton_punches_them", "test_alfs_guitar_stops_everyone_to_listen",
 	"test_big_animals_thud_and_you_feel_it", "test_the_rat_kids_skip_and_the_rats_work", "test_the_jump_rope_stays_in_the_turners_hands", "test_the_ram_s_chime_rings_in_the_wind",
 	"test_playing_carl_moves_the_wandering_carl_aside", "test_ralph_flips_you_off_and_laughs", "test_everyone_picks_who_they_play", "test_walter_tries_to_fly_and_belly_flops", "test_townsfolk_leave_tracks_in_the_snow",
@@ -832,7 +832,7 @@ func test_the_narrator_points_the_way_and_gets_impatient() -> void:
 	var n = main.narrator; var st = main.story
 	put(s, Vector3(58.0, 32.8, -60.0)); await frames(10)
 	check(n.said.has("cloud_dock"), "Cloud Dock gets a line on arrival")
-	put(s, Vector3(-110.0, -15.2, -60.0)); await frames(10)
+	put(s, Vector3(-110.0, lv.valley.Y + 0.8, -60.0)); await frames(10)
 	check(n.said.has("jade_valley"), "so does Jade Valley")
 	var ask := func(wait: float) -> String:
 		n.queue.clear(); n.clock += 100.0; n.busy_until = 0.0; n.lost_t = wait + 1.0; n.hint_said = ""
@@ -2507,6 +2507,25 @@ func test_the_dolphin_ferry_flies_you_to_the_summit() -> void:
 	check(s.global_position.distance_to(f.lands[1]) < 2.5 and not s.frozen, "and sets Stiffles down at the summit")
 	check(f.at_stop == 1, "where it waits to take you back")
 	check(lv.town_ext.dolphins.far.size() >= 5, "and more dolphins cruise the far sky (%d)" % lv.town_ext.dolphins.far.size())
+
+
+func test_the_honey_bog_its_boardwalks_and_frogs() -> void:
+	var v = lv.valley
+	var t = lv.terrain
+	var HB = load("res://scripts/honey_bog.gd")
+	check(v.bog != null and v.bog.walks.size() == HB.WALKS.size(), "the honey bog's down in Jade Valley, with its boardwalks")
+	var p0: Vector3 = HB.POOLS[0]
+	check(t.ground_y(p0.x, p0.y) < v.Y - 0.6, "its pools sink into the valley floor (%.1f)" % t.ground_y(p0.x, p0.y))
+	check(v.Y < -28.0, "the valley's way down below the town (%.1f)" % v.Y)
+	var frogs: Array = main.folk.all.filter(func(n): return n.role == "frog")
+	check(frogs.size() >= 5, "frogs live in the bog (%d)" % frogs.size())
+	park(l)
+	var w: Vector2 = HB.WALKS[0][0].lerp(HB.WALKS[0][1], 0.5)             # the middle of a boardwalk, over a pool
+	put(s, Vector3(w.x, v.Y + 1.0, w.y)); await frames(40)
+	check(s.global_position.y > v.Y - 0.05, "the boardwalk holds you up over the honey (y %.2f)" % s.global_position.y)
+	put(s, Vector3(p0.x + p0.z * 0.6, v.Y + 0.5, p0.y)); await frames(40)
+	var Sp = load("res://scripts/specials.gd")
+	check(HB.sticky(s.global_position) and Sp.effect(s)[0] < 0.5, "wade in and the honey's sticky: slow going (y %.2f)" % s.global_position.y)
 
 
 func test_down_the_west_pass_to_jade_valley_and_the_bee_cave() -> void:

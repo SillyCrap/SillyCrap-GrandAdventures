@@ -441,7 +441,8 @@ func _top_at(z: float) -> float:
 
 
 func _far_mountains() -> void:
-	add_child(Mountains.new().build(Vector3(0, 0, -90.0), -22.0))   # real ranges all round (scripts/mountains.gd)
+	add_child(Mountains.new().build(Vector3(0, 0, -90.0), -36.0))   # real ranges all round (scripts/mountains.gd)
+	add_child(Volcano.new().build())                                  # and the volcano, smoking away out west
 	# The bear: a great dark crag with two round ears, rising right behind the Bear's Peak: you can see where
 	# you're headed from all the way down in town.
 	var bear := StandardMaterial3D.new(); bear.albedo_color = Color(0.32, 0.33, 0.4); bear.roughness = 1.0
@@ -452,7 +453,7 @@ func _far_mountains() -> void:
 		ear.mesh = em; ear.position = at + Vector3(side * 30.0, 146.0, 0)
 		add_child(ear)
 	var valley := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(900, 900); pm.material = snow_mat
-	valley.mesh = pm; valley.position = Vector3(0, -20.5, -100)
+	valley.mesh = pm; valley.position = Vector3(0, -36.5, -100)
 	add_child(valley)
 
 

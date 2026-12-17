@@ -169,4 +169,6 @@ static func weed(who: Node3D, main) -> void:
 static func effect(o: Node3D) -> Array:
 	var t := now()
 	var k := 0.55 if t < float(o.get_meta("chill_until", 0.0)) else 1.0
+	if HoneyBog.sticky(o.global_position):
+		k *= 0.45                                                         # (wading in honey: sticky)
 	return [k, t < float(o.get_meta("reversed_until", 0.0))]
