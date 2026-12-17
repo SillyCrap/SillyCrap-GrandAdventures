@@ -108,10 +108,30 @@ static func _face_triangle(st: SurfaceTool, mouth: Vector3, a: Vector3, b: Vecto
 			edge.append(v)
 		if (dv < 0.0) != (dn < 0.0):
 			edge.append(v.lerp(next, clampf(dv / (dv - dn), 0.0, 1.0)))
-	for i in range(1, edge.size() - 1):
-		for v: Vector3 in [edge[0], edge[i], edge[i + 1]]:
+	# The previous full-height patch hid against a single tall wall. With
+	# the new foothills exposed, taper this local outcrop instead of leaving
+	# a flat-topped, vertical backdrop floating in front of the rock behind it.
+	var crown_edge: Array[Vector3] = []
+	for i in edge.size():
+		var v := edge[i]
+		var following := edge[(i+1) % edge.size()]
+		var dv := _outcrop_edge(v-mouth)
+		var dn := _outcrop_edge(following-mouth)
+		if dv >= 0.0:
+			crown_edge.append(v)
+		if (dv < 0.0) != (dn < 0.0):
+			crown_edge.append(v.lerp(following,clampf(dv/(dv-dn),0.0,1.0)))
+	for i in range(1, crown_edge.size() - 1):
+		for v: Vector3 in [crown_edge[0], crown_edge[i], crown_edge[i + 1]]:
 			st.set_uv(Vector2(v.x + v.y * 0.28, v.z + v.y * 0.35) * 0.29)
 			st.add_vertex(v)
+
+
+static func _outcrop_edge(p: Vector3) -> float:
+	var wing := absf(p.x + 0.65)
+	var shoulder := 1.0 - smoothstep(4.0,18.0,wing)
+	var cap := 2.5 + 10.3*shoulder + sin(p.x*0.63+0.21)*1.24 + sin(p.x*1.19)*0.45
+	return cap - p.y
 
 
 static func _portal_edge(m: Vector3) -> float:
@@ -142,7 +162,7 @@ static func _face_depth(terrain: Terrain, mouth: Vector3, x: float, h: float) ->
 	var seam_shift := cos(x * 0.52 + h * 0.78) * 0.53 + sin(x * 1.38 - h * 0.91) * 0.23
 	var bands := sin(h * 1.77 + x * 0.24) * 0.40 + sin(h * 0.68 + 0.55) * 0.36
 	var asymmetric := 1.0 - smoothstep(4.35, 14.4, absf(x + h * 0.12))
-	var fade := 1.0 - smoothstep(4.65, 15.5, h)
+	var fade := 1.0 - smoothstep(5.25, 13.4, h)
 	var stone_front := mouth.z + 0.22 - maxf(h, 0.0) * 0.19 + seam_shift + bands
 	return lerpf(behind - 1.55, stone_front, asymmetric * fade)
 
