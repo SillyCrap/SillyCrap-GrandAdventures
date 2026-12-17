@@ -19,12 +19,24 @@ const JOBS := {
 		"wait": "Over the Spires, it went. Up past the rope bridges."},
 }
 
+# The Queen is a conversation, not a new requirement for reaching the summit.
+const QUEEN_LINES := [
+	"Finally! The bear raided my stores. Look what he left me: one sleepy turtle and a very sticky floor.",
+	"If you're following him, piece together the torn map. It opens the way to his den at the summit.",
+	"Bring honey when you find him. A full bear is a sleepy bear. And stay on the boards on your way out!",
+]
+const QUEEN_RETURN := "Still sticky down here, I know. The way out is across the boardwalk, past the lanterns."
+
 var main
 var state := {}                      # job -> "" (not taken), "on", "done"
 var carrier := {}                    # job -> the pet doing it
 var props := {}                      # job -> what's on their back / the thing to find
 var done_count := 0                  # (tests)
 var _seen := {}                      # pet -> the last interact press we answered
+var queen_line := 0
+var queen_turns := 0
+var _queen_press_time := -10.0
+var _queen_clock := 0.0
 
 
 func setup(main_) -> Quests:
@@ -55,6 +67,8 @@ func _place_hat() -> void:
 func _process(dt: float) -> void:
 	if main == null or main.folk == null or not main.is_playing():
 		return
+	_queen_clock += dt
+	_queen_conversation()
 	for p in main.all_pets():
 		if not is_instance_valid(p):
 			continue
@@ -76,6 +90,47 @@ func _process(dt: float) -> void:
 						_finish(k, p, to)
 					elif giver and to == giver:
 						giver.say(j.wait)
+
+
+func _queen_conversation() -> void:
+	var valley: Valley = main.level.valley if main.level else null
+	if valley == null or not is_instance_valid(valley.queen_prompt):
+		return
+	var queen: Npc = main.folk.by_name.get("Queen Bee")
+	var prompt := valley.queen_prompt
+	prompt.hide()
+	if queen == null or queen.hidden_for_player or queen.global_position.distance_to(valley.nest) > 4.6:
+		return
+	var ready := _queen_clock - _queen_press_time > 0.52
+	for pl in main.players:
+		var p: Pet = pl.pet
+		if not is_instance_valid(p) or p.puppet or p.fainted or not p.controlled:
+			continue
+		var delta := p.global_position - queen.global_position
+		var on_court := p.global_position.y >= Valley.CAVE.y + Valley.QUEEN_COURT.COURT_HEIGHT - 0.31
+		if not on_court or Vector2(delta.x,delta.z).length() > 3.25 or absf(delta.y) > 2.1:
+			continue
+		var label_hint := "B" if pl.device >= 0 or DisplayServer.is_touchscreen_available() else "G"
+		if pl.slot != 1 and pl.device < 0 and not DisplayServer.is_touchscreen_available():
+			label_hint = ","
+		if not queen.speech.speaking():
+			prompt.text = "%s   %s" % [label_hint,"Talk to the Queen" if queen_line == 0 else "Continue talking"]
+			prompt.show()
+		if not ready or p.power_t-p.last_interact_t > 0.20 or _seen.get(p,-1.0) == p.last_interact_t:
+			continue
+		_seen[p] = p.last_interact_t
+		_queen_press_time = _queen_clock
+		var line: String
+		if main.story and main.story.beaten:
+			line = "My stores are safe again. The mountain owes you a bowl of its very best honey!"
+		else:
+			line = QUEEN_LINES[queen_line] if queen_line < QUEEN_LINES.size() else QUEEN_RETURN
+			queen_line = mini(QUEEN_LINES.size(),queen_line+1)
+		queen_turns += 1
+		queen.facing = atan2(delta.x,delta.z)
+		queen.say(line)
+		prompt.hide()
+		break
 
 
 func _take(k: String, p, giver) -> void:
