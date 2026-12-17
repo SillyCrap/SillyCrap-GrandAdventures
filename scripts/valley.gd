@@ -64,7 +64,7 @@ static func shape(x: float, z: float, h: float) -> float:
 	var cd := p.distance_to(Vector2(CAMP.x, CAMP.z))                 # the campsite's clearing
 	if cd < CAMP_R * 1.8:
 		h = lerpf(h, CAMP.y, 1.0 - smoothstep(CAMP_R, CAMP_R * 1.8, cd))
-	h = _sculpt_bog_rim(x,z,h)
+	h = _sculpt_bog_east(x, z, _sculpt_bog_rim(x, z, h))
 	h = HoneyBog.shape(x, z, GoatShrine.shape(x, z, MedusaHollow.shape(x, z, CityTiers.shape(x, z, h))))
 	# Keep the portal bore dry and below its own floor. Rock wraps the north face,
 	# but the game still uses the same cave interior and the same dark passage.
@@ -111,6 +111,34 @@ static func _sculpt_bog_rim(x: float, z: float, h: float) -> float:
 		shoulder += sin(z*0.29)*3.5 + sin(z*0.117)*4.0
 		h = lerpf(h,minf(h,shoulder),opening*free_basin)
 	return h
+
+
+## Continue the folds to the east of the Bee Cave. These are above the
+## unwalkable headwall; the bog floor, portal, shaft and bowl routes are out
+## of the affected bounds. Use a broad blend so the folds join the highland.
+static func _sculpt_bog_east(x: float, z: float, h: float) -> float:
+	if x <= -166.0 or x >= -72.0 or z >= -146.0 or z <= -255.0 or h < -30.5:
+		return h
+	var skirt := smoothstep(-166.0, -144.0, x) * (1.0 - smoothstep(-102.0, -72.0, x))
+	skirt *= smoothstep(-255.0, -226.0, z) * (1.0 - smoothstep(-153.0, -146.0, z))
+	# The base recedes eastward instead of reading as a vertical wall around the basin.
+	var east := smoothstep(-153.0, -89.0, x)
+	var foot := -145.5 - east * 19.0 + 4.1 * sin((x + 146.0) * 0.23) + 2.3 * cos(x * 0.105)
+	var d := maxf(0.0, foot - z)
+	# Irregular slanted slots split three heavy beds into smaller snow-catching ledges.
+	var slot_a := 1.0 - smoothstep(2.2, 11.7, absf(x + 138.5 - d * 0.10 + sin(z * 0.21) * 1.35))
+	var slot_b := 1.0 - smoothstep(2.7, 9.5, absf(x + 116.0 - d * 0.08 + sin(z * 0.17) * 1.7))
+	var band := sin(x * 0.36 + z * 0.115) * 2.45 + sin(x * 0.81 - z * 0.091) * 1.10
+	var step_a := smoothstep(0.0, 18.5, d + band * 0.85)
+	var step_b := smoothstep(17.0, 33.0, d - band)
+	var step_c := smoothstep(34.0, 54.5, d + band * 1.40)
+	var step_d := smoothstep(53.0, 81.0, d - band * 1.25)
+	var rock := -31.0 + step_a * 16.0 + step_b * 21.5 + step_c * 29.0 + step_d * 43.0
+	var exposed := smoothstep(3.0, 15.0, d) * (1.0 - smoothstep(50.0, 77.0, d))
+	rock -= (11.6 * slot_a + 9.0 * slot_b) * exposed
+	# Break the longer bands unevenly near each shoulder without noisy stepping.
+	rock += band * smoothstep(5.0, 22.0, d) * (1.0 - smoothstep(62.0, 80.0, d))
+	return lerpf(h, minf(h, rock), skirt)
 
 
 ## Inside the trail or the valley (no trees in the way).
