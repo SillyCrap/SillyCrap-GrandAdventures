@@ -19,6 +19,7 @@ var reset_mode := ""
 var reset_prompt: Label
 var menu_buttons := {}
 var posters_back: Button
+var remembered_focus: Control
 const PAGE_PARENT := {"posters": "journal", "confirm": "game"}
 var poster_i := 0
 var poster_holder: Control
@@ -50,6 +51,7 @@ func setup(main_) -> PauseMenu:
 	pages.net = _net_page()
 	for p in pages.values():
 		root_box.add_child(p)
+		_track_focus(p)
 	toast = Label.new()
 	toast.add_theme_font_size_override("font_size", 26)
 	toast.add_theme_color_override("font_color", Color(1, 0.92, 0.7))
@@ -148,6 +150,7 @@ func _show(which: String, from := "") -> void:
 	if not focus:
 		focus = _first_focus(pages[which].find_child("List", true, false))
 	if focus:
+		remembered_focus = focus
 		focus.grab_focus.call_deferred()
 
 
@@ -224,40 +227,59 @@ func _ui_sound(name_: String, db := -10.0, pitch := 1.0) -> void:
 	ui_audio.play()
 
 
-## Other players' controllers don't drive someone else's menu (keyboard and mouse always can).
+## Godot's GUI focus is viewport-wide. Restore this player's last control before
+## forwarding their pad event to the GUI, and never swallow another open menu's pad.
 func _input(e: InputEvent) -> void:
 	if not visible or not (e is InputEventJoypadButton or e is InputEventJoypadMotion):
 		return
-	if e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_START:   # someone else's Start: their own menu,
-		for o in main.players:                                                            # in their own screen, alongside this one
-			if o.device == e.device and o.slot != by_slot:
-				main.open_menu(o.slot)
-				get_viewport().set_input_as_handled()
-				return
-	var pl = main.player(by_slot)
-	if pl and pl.device >= 0 and e.device != pl.device:
+	var owner_slot := 0
+	for pl in main.players:
+		if pl.device == e.device:
+			owner_slot = pl.slot
+			break
+	if owner_slot != by_slot:
+		var other = main.pause if main.pause.is_open() and main.pause.by_slot == owner_slot else main.menus.get(owner_slot)
+		if is_instance_valid(other) and other.is_open():
+			return
+		if owner_slot > 0 and e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_START:
+			main.open_menu(owner_slot)
+		get_viewport().set_input_as_handled()
+		return
+	var current := get_viewport().gui_get_focus_owner()
+	if current and root_box.is_ancestor_of(current):
+		remembered_focus = current
+	elif is_instance_valid(remembered_focus) and remembered_focus.is_visible_in_tree():
+		remembered_focus.grab_focus()
+	if _menu_navigation(e):
 		get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if not visible:
+	if not visible or e is InputEventJoypadButton or e is InputEventJoypadMotion:
 		return
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus and not root_box.is_ancestor_of(focus):
+		return
+	if _menu_navigation(e):
+		get_viewport().set_input_as_handled()
+
+
+func _menu_navigation(e: InputEvent) -> bool:
 	if e.is_action_pressed("ui_cancel"):
 		_back()
-		get_viewport().set_input_as_handled()
-	elif _is_start(e):
+		return true
+	if _is_start(e):
 		close()
-		get_viewport().set_input_as_handled()
-	elif page == "chars":
-		if e.is_action_pressed("ui_right"):
-			_char(char_i + 1, 1); get_viewport().set_input_as_handled()
-		elif e.is_action_pressed("ui_left"):
-			_char(char_i - 1, -1); get_viewport().set_input_as_handled()
-	elif page == "posters":
-		if e.is_action_pressed("ui_right"):
-			_poster(poster_i + 1, 1); get_viewport().set_input_as_handled()
-		elif e.is_action_pressed("ui_left"):
-			_poster(poster_i - 1, -1); get_viewport().set_input_as_handled()
+		return true
+	if page == "chars" or page == "posters":
+		var dir := int(e.is_action_pressed("ui_right")) - int(e.is_action_pressed("ui_left"))
+		if dir != 0:
+			if page == "chars":
+				_char(char_i + dir, dir)
+			else:
+				_poster(poster_i + dir, dir)
+			return true
+	return false
 
 
 func _is_start(e: InputEvent) -> bool:
@@ -295,13 +317,23 @@ func _panel(title: String) -> Control:
 	return page_
 
 
+func _track_focus(node: Node) -> void:
+	if node is Control and node.focus_mode == Control.FOCUS_ALL:
+		node.focus_entered.connect(func(): remembered_focus = node)
+	for child in node.get_children():
+		_track_focus(child)
+
+
 func _button(text: String, into: Control, f: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.add_theme_font_size_override("font_size", 26)
 	b.custom_minimum_size = Vector2(420, 48)
 	b.pressed.connect(f)
-	b.focus_entered.connect(func(): if visible: _ui_sound("pop", -18.0, 1.6))
+	b.focus_entered.connect(func():
+		remembered_focus = b
+		if visible:
+			_ui_sound("pop", -18.0, 1.6))
 	into.add_child(b)
 	return b
 
