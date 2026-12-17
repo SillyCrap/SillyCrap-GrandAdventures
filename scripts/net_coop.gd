@@ -184,8 +184,12 @@ func _send_snapshot() -> void:
 	var folk: Array = []
 	if main.folk:
 		for n in main.folk.all:
-			folk.append([n.global_position, n.facing, n.cur_anim, n.visible and not n.hidden_for_player,
-				n.speech.text if n.speech and n.speech.until > n.speech.clock else ""])
+			var row: Array = [n.global_position, n.facing, n.cur_anim, n.visible and not n.hidden_for_player,
+				n.speech.text if n.speech and n.speech.until > n.speech.clock else ""]
+			var parcel: Node3D = n.extra.get("dock_parcel")
+			if is_instance_valid(parcel):
+				row.append(parcel.visible)
+			folk.append(row)
 	var g = get_node_or_null("/root/Game")
 	rpc("_snapshot", pets, folk, main.weather.kind if main.weather else "snow", g.gold if g else 0)
 	snapshots += 1
@@ -267,6 +271,9 @@ func _snapshot(pets: Array, folk: Array, weather: String, gold: int) -> void:
 			n.net_pos = e[0]; n.facing = e[1]; n.net_anim = e[2]
 			n.visible = e[3]
 			_speak(n.speech, e[4])
+			var parcel: Node3D = n.extra.get("dock_parcel")
+			if is_instance_valid(parcel):
+				parcel.visible = e.size() > 5 and bool(e[5])
 	if main.weather and main.weather.kind != weather:
 		main.weather.set_kind(weather)
 	var g = get_node_or_null("/root/Game")

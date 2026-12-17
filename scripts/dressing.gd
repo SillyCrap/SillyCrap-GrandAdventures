@@ -176,16 +176,14 @@ func _sunny(_lv) -> void:
 	# (the water wheel is the river's own: in the water, by the bank)
 
 
-## Cloud Dock: a proper gate, the dockmaster's shop, the bell, anchors and moorings, a cliff house.
+## Cloud Dock's vessels, roofs and gangway are in CloudDock. Dress the edges, not the passenger lanes.
 func _cloud_dock() -> void:
 	var y: float = Ridge.PEAK[4]
-	put("dock_gate", Vector3(52.5, y, -51.0), 0.0, 4.0, "mesh")
-	put("dock_shop", Vector3(47.5, y, -58.0), PI * 0.5, 4.0)
-	put("bell_post", Vector3(64.0, y, -66.0), 0.0, 1.2)
-	put("anchor_ropes", Vector3(53.0, y, -67.0), 0.6, 2.2, "")
-	put("mooring_posts", Vector3(62.0, y, -54.0), 0.0, 2.4)
-	put("crane_pulley", Vector3(47.0, y, -66.0), PI * 0.75, 2.6)
-	put("cliff_house", Vector3(62.5, y, -60.0), -PI * 0.5, 5.0)
+	put("dock_shop", Vector3(63.1, y, -57.65), PI * 0.5, 3.6)
+	put("bell_post", Vector3(55.8, y, -54.1), 0.0, 1.45)
+	put("anchor_ropes", Vector3(63.25, y, -68.55), 0.6, 1.75, "")
+	put("mooring_posts", Vector3(60.9, y, -67.6), 0.0, 1.25, "")
+	put("crane_pulley", Vector3(64.25, y, -66.4), PI * 0.75, 1.4, "")
 
 
 ## Halfway down the west pass: somebody's camp, by the trail.
