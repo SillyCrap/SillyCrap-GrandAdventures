@@ -24,7 +24,47 @@ func build(level) -> ClimbTowns:
 	name = "ClimbTowns"
 	_lantern_pass(_pad("lantern_pass"))
 	_monastery(_pad("monastery"))
+	_spires()
 	return self
+
+
+## The Spires: on the middle spire a lookout (a little pavilion, a telescope trained on the Bear's Peak, benches),
+## prayer flags strung spire to spire, and its sign.
+var telescope: Node3D
+func _spires() -> void:
+	var a: Array = _pad("spire_a"); var b: Array = _pad("spire_b"); var c: Array = _pad("spire_c")
+	var mid: Vector3 = b[0]
+	var peak: Vector3 = HighMountain.PEAK
+	var to := Vector3(peak.x - mid.x, 0, peak.z - mid.z).normalized()
+	var side := Vector3(-to.z, 0, to.x)
+	var spot := mid + side * 3.2                                         # (off the trail across the spire)
+	if not off_street(spot, 1.6):
+		spot = mid - side * 3.2
+	for x in [-1.4, 1.4]:                                                # the pavilion
+		for z in [-1.4, 1.4]:
+			var p := MeshInstance3D.new(); var pm := BoxMesh.new(); pm.size = Vector3(0.18, 2.8, 0.18); pm.material = Mats.lacquer()
+			p.mesh = pm; p.position = spot + side * x + to * z + Vector3(0, 1.4, 0)
+			add_child(p)
+	var roof := Architecture.roof(3.6, 3.6, 1.0, 0.6, 0.5, Mats.roof("green"))
+	roof.position = spot + Vector3(0, 2.8, 0); roof.rotation.y = atan2(to.x, to.z)
+	add_child(roof)
+	telescope = Node3D.new(); telescope.name = "Telescope"; telescope.position = spot + to * 1.0
+	add_child(telescope)
+	var leg := MeshInstance3D.new(); var lm := CylinderMesh.new(); lm.top_radius = 0.04; lm.bottom_radius = 0.08; lm.height = 1.1
+	lm.material = Mats.dark_wood(); leg.mesh = lm; leg.position.y = 0.55; telescope.add_child(leg)
+	var tube := MeshInstance3D.new(); var tm := CylinderMesh.new(); tm.top_radius = 0.07; tm.bottom_radius = 0.1; tm.height = 0.9
+	tm.material = Mats.gold(); tube.mesh = tm; tube.position.y = 1.15
+	tube.basis = Basis(Vector3.RIGHT, PI * 0.5 - 0.25)
+	telescope.add_child(tube)
+	telescope.rotation.y = atan2(to.x, to.z)
+	for k in [-1.0, 1.0]:                                                # benches
+		var bench := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(1.4, 0.1, 0.4); bm.material = Mats.wood()
+		bench.mesh = bm; bench.position = spot + side * k * 1.0 - to * 0.9 + Vector3(0, 0.45, 0)
+		bench.rotation.y = atan2(to.x, to.z)
+		add_child(bench)
+	for pair in [[a[0], b[0]], [b[0], c[0]]]:                            # flags spire to spire, over the gorges
+		Decor.flags(self, (pair[0] as Vector3) + Vector3(0, 6.0, 0), (pair[1] as Vector3) + Vector3(0, 6.0, 0))
+	_sign(spot + Vector3(0, 4.4, 0), "THE SPIRES  -  LOOKOUT", Color(0.85, 0.95, 1.0), atan2(-to.x, -to.z))
 
 
 func _pad(key: String) -> Array:

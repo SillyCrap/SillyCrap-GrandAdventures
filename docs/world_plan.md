@@ -49,7 +49,7 @@ The bear's-head crag stands right behind the peak, visible from town all game.
 |---|---|---|
 | Summit Camp | the old summit | trail out the back is open; camp dressing to do |
 | Lantern Pass | a village on a flat pass (pad) | built: houses (red, green, gold, grey roofs), the Warm Mug Inn, stalls, gates, lanterns strung over the street, ~90 floating sky lanterns, prayer flags, six folk |
-| The Spires | three rock spires, two rope bridges | bridges and gorges done; lookout to do |
+| The Spires | three rock spires, two rope bridges | built: bridges, gorges, a lookout on the middle spire (pavilion, telescope on the Bear's Peak, benches), flags spire to spire |
 | Frostbite Monastery | a cliff monastery in blizzard country | built: gold-roofed hall, pagoda, monks' cells, flagstone yard, the great bell (B rings it), prayer wheels that spin as you pass, incense, spindrift, five monks |
 | The Bear's Peak | the top | flag and bear moved up; ring, cave, treasure to move; bear-head crag to sculpt |
 
@@ -165,7 +165,7 @@ Single models are best (or kit sheets laid out with gaps between pieces, like th
 - [x] A honey bog at the foot of the mountain near the Queen Bee, all frogs (docs/refs/honey_bog.jpg): five honey
       pools (wade in: sticky, slow), boardwalks with rope rails, pavilions, red houses, a pagoda, lily pads, reeds,
       bamboo, stone lanterns; six frogs (Old Croaker, Lily, Hopsworth, Sir Ribbington, Gloop, Bogdan)
-- [~] More fun towns, each looking different (done: Lantern Pass, Frostbite Monastery; to come: the Spires lookout, Bear's Peak camp, the frog bog village grown out, the jadeite mine)
+- [~] More fun towns, each looking different (done: Lantern Pass, Frostbite Monastery, the Spires lookout, the honey bog gone green; to come: the Spires lookout, Bear's Peak camp, the frog bog village grown out, the jadeite mine)
 - [x] **The jadeite mine** (the Jadeite Mineshaft concepts, the Stinky Mine Bee model): past the monastery a rockfall
       blocks the trail; the old mine beside it is the way on. A timbered shaft into a great chamber: glowing jade out
       of every wall, split jade boulders oozing honey, rails and carts heaped with jade, scaffolds and ladders, red

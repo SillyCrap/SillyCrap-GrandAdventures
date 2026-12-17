@@ -2136,6 +2136,7 @@ func test_lantern_pass_and_the_monastery() -> void:
 		var p: Vector3 = h.global_position
 		check(lv.high.ground_y(p.x, p.z) > p.y - 1.0, "built on the ground, not hanging (%s)" % p)
 	check(tw.wheels.size() >= 4, "prayer wheels at the monastery (%d)" % tw.wheels.size())
+	check(tw.telescope != null, "a lookout on the Spires, its telescope on the Bear's Peak")
 	var pass_folk: Array = main.folk.all.filter(func(n): return n.role == "pass")
 	var monks: Array = main.folk.all.filter(func(n): return n.role == "monk")
 	check(pass_folk.size() >= 5 and monks.size() >= 4, "folk live up there (%d, %d monks)" % [pass_folk.size(), monks.size()])
