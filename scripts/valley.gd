@@ -513,9 +513,7 @@ func _cavern() -> void:
 		_queen_pools.append(puddle)
 		cave_chamber.add_child(puddle)
 		WaterFx.splash(cave_chamber, foot + Vector3(0, 0.24, 0), 2.4, "honey", Vector3(-cos(a), 0, -sin(a)), k == 0)
-		var glow := OmniLight3D.new(); glow.light_color = Color(1.0, 0.35, 0.12); glow.light_energy = 2.2   # its warm red glow
-		glow.omni_range = 7.0; glow.shadow_enabled = false; glow.position = foot + Vector3(0, 2.0, 0) - Vector3(cos(a), 0, sin(a)) * 1.5
-		cave_chamber.add_child(glow)
+		CHAMBER_HONEY.install_bounce(cave_chamber,foot,a,k)
 	# the turtle, on its back in the middle of the lake, and the nest on its belly
 	var path := "res://assets/models/props/turtle.glb"
 	if ResourceLoader.exists(path):
