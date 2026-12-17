@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 539f8c30ab8ab92e6737f84ff2a8f8918e59cd68
+          ref: f9b654f6b1709d132b096312092e2dbb26ed55ee
           persist-credentials: false
       - name: Install software Vulkan and virtual display
         run: |
@@ -31,119 +31,78 @@ jobs:
           mv "$RUNNER_TEMP/Godot_v${GODOT_RELEASE}_linux.x86_64" "$RUNNER_TEMP/godot"
       - name: Import game
         run: '"$RUNNER_TEMP/godot" --headless --path . --import'
-      - name: Render clumped honey with the new sunlight and campfire lighting
+      - name: Render loose powder, tracks, and shaped drifts
         run: |
           set -o pipefail
           mkdir -p review-shots
           sed -i 's/anti_aliasing\/quality\/msaa_3d=2/anti_aliasing\/quality\/msaa_3d=0/' project.godot
-          cat > pool_lighting_study.gd <<'GDSCRIPT'
+          cat > powder_study.gd <<'GDSCRIPT'
           extends Node3D
           
-          var env: Environment
-          var sun: DirectionalLight3D
+          func _ready() -> void:
+              var stage := Node3D.new()
+              add_child(stage)
+              var snow := SnowGround.new()
+              stage.add_child(snow)
+              stage.add_child(snow.surface(Vector3(-8, 0, -5), Vector3(8, 0, 12)))
+              snow.walkway([Vector3(-6, 0, -0.7), Vector3(-3.1, 0, -0.3), Vector3(0, 0, 0.3), Vector3(4, 0, -0.2), Vector3(7, 0, -1.0)], 1.2)
+              for i in 15:
+                  var step := float(i) * 0.43
+                  snow.stamp(Vector3(-2.3 + float(i % 2) * 0.26 + step * 0.29, 0, 6.2 - step), 0.23, 0.66, 0.27)
+              snow.texture.update(snow.image)
           
-          func _environment() -> void:
-              env = Environment.new()
+              var powder := StandardMaterial3D.new()
+              powder.albedo_color = Color(0.8, 0.84, 0.92)
+              powder.roughness = 0.95
+              powder.rim_enabled = true
+              powder.rim = 0.15
+              var normal := Mats.painted("snow_n")
+              if normal:
+                  powder.uv1_triplanar = true
+                  powder.uv1_scale = Vector3.ONE * 0.35
+                  powder.normal_texture = normal
+                  powder.normal_enabled = true
+                  powder.normal_scale = 0.24
+              Decor.drift(stage, Vector3(-5.0, 0.11, 3.3), 4.5, powder, 0.20)
+              Decor.drift(stage, Vector3(1.85, 0.14, 4.25), 5.15, powder, -0.30)
+              Decor.drift(stage, Vector3(4.4, 0.09, -1.2), 4.0, powder, 0.38)
+              Decor.drift(stage, Vector3(-3.8, 0.10, -2.5), 3.1, powder, 0.24)
+              var stone := Terrain.material()
+              Decor.rock(stage, Vector3(4.9, 0.1, 5.15), 1.45, stone, powder, 1, false)
+              Decor.rock(stage, Vector3(-4.7, 0.11, 1.9), 1.24, stone, powder, 2, false)
+              Decor.rock(stage, Vector3(1.0, 0.15, -2.7), 1.0, stone, powder, 0, false)
+          
+              var world := WorldEnvironment.new()
+              var e := Environment.new()
               var sky := Sky.new()
-              var mat := ProceduralSkyMaterial.new()
-              mat.sky_top_color = Color(0.16, 0.29, 0.53)
-              mat.sky_horizon_color = Color(0.98, 0.75, 0.64)
-              mat.ground_horizon_color = Color(0.76, 0.80, 0.91)
-              mat.ground_bottom_color = Color(0.48, 0.57, 0.77)
-              mat.sun_angle_max = 20.0
-              sky.sky_material = mat
-              env.background_mode = Environment.BG_SKY
-              env.sky = sky
-              env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-              env.ambient_light_energy = 0.44
-              env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-              env.tonemap_exposure = 0.85
-              env.tonemap_white = 6.0
-              env.fog_enabled = true
-              env.fog_light_color = Color(0.64, 0.71, 0.86)
-              env.fog_density = 0.003
-              env.fog_sky_affect = 0.2
-              env.glow_enabled = true
-              env.glow_intensity = 0.19
-              env.glow_hdr_threshold = 1.36
-              env.adjustment_enabled = true                                  # keep cool snow and warm light distinct
-              env.adjustment_saturation = 1.11
-              env.adjustment_contrast = 1.09
-              env.adjustment_brightness = 1.01
-              var we := WorldEnvironment.new()
-              we.environment = env
-              add_child(we)
-              sun = DirectionalLight3D.new()
-              sun.rotation_degrees = Vector3(-27, -40, 0)
-              sun.light_color = Color(1.0, 0.82, 0.66)
-              sun.light_energy = 1.10
+              var sky_mat := ProceduralSkyMaterial.new()
+              sky_mat.sky_top_color = Color(0.20, 0.33, 0.60)
+              sky_mat.sky_horizon_color = Color(0.98, 0.72, 0.62)
+              sky_mat.ground_horizon_color = Color(0.85, 0.82, 0.90)
+              sky_mat.ground_bottom_color = Color(0.55, 0.60, 0.75)
+              sky.sky_material = sky_mat
+              e.sky = sky
+              e.background_mode = Environment.BG_SKY
+              e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+              e.ambient_light_energy = 0.45
+              e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+              e.tonemap_exposure = 0.85
+              world.environment = e
+              add_child(world)
+              var sun := DirectionalLight3D.new()
+              sun.light_color = Color(1.0, 0.87, 0.72)
+              sun.light_energy = 1.1
+              sun.rotation_degrees = Vector3(-27.0, -50.0, 0.0)
               sun.shadow_enabled = true
-              sun.directional_shadow_max_distance = 80.0
               add_child(sun)
           
-          func _ground() -> void:
-              var st := SurfaceTool.new()
-              st.begin(Mesh.PRIMITIVE_TRIANGLES)
-              const X := 48
-              const Z := 46
-              for j in Z:
-                  for i in X:
-                      var x := -8.0 + i * 0.35
-                      var z := -8.0 + j * 0.35
-                      var h := -0.08 + 0.095 * sin(x * 1.1 + z * 0.4) * cos(z * 0.67)
-                      st.add_vertex(Vector3(x, h, z))
-              for j in Z - 1:
-                  for i in X - 1:
-                      var a := j * X + i
-                      st.add_index(a); st.add_index(a + 1); st.add_index(a + X)
-                      st.add_index(a + 1); st.add_index(a + X + 1); st.add_index(a + X)
-              st.generate_normals()
-              var n := MeshInstance3D.new()
-              n.mesh = st.commit()
-              n.material_override = Terrain.material()
-              add_child(n)
-          
-          
-          func _stone(at: Vector3, size: Vector3) -> void:
-              var mesh := SphereMesh.new()
-              mesh.radius = 0.8
-              mesh.height = 1.2
-              mesh.radial_segments = 9
-              mesh.rings = 5
-              var rock := MeshInstance3D.new()
-              rock.mesh = mesh
-              rock.position = at
-              rock.scale = size
-              rock.material_override = Terrain.material()
-              add_child(rock)
-          
-          
-          func _ready() -> void:
-              _environment()
-              _ground()
-              var pool := Valley.honey_pool(2.75, 0.55, 62)
-              pool.position = Vector3(1.32, 0.08, -0.2)
-              add_child(pool)
-              var spill := Valley.honey_pool(0.97, 0.30, 74)
-              spill.position = Vector3(3.26, 0.08, 1.86)
-              add_child(spill)
-              var drip := Valley.honey_pool(0.45, 0.21, 79)
-              drip.position = Vector3(3.93, 0.07, 2.60)
-              add_child(drip)
-              var camp := Campfire.new().build(Vector3(-2.0, 0.07, 0.2))
-              add_child(camp)
-              camp.light.light_energy = 2.2
-              camp.flame.preprocess = 0.7
-              camp.flame.emitting = true
-              for p in [Vector3(-4.2, 0.0, -1.5), Vector3(-1.2, 0.0, -2.5), Vector3(3.8, 0.0, -1.45), Vector3(-2.8, 0.0, 2.9), Vector3(4.6, 0.0, 1.06)]:
-                  _stone(p, Vector3(1.0, 0.52, 0.72))
               var camera := Camera3D.new()
-              camera.position = Vector3(4.9, 4.85, 8.4)
-              camera.fov = 44.0
+              camera.position = Vector3(3.9, 4.3, 9.7)
+              camera.fov = 47.0
               add_child(camera)
-              camera.look_at(Vector3(0.72, 0.18, 0.0))
+              camera.look_at(Vector3(-0.55, 0.1, 1.7))
               camera.make_current()
-              for i in 5:
+              for i in 4:
                   await get_tree().process_frame
                   RenderingServer.force_draw(true)
               await get_tree().process_frame
@@ -152,21 +111,21 @@ jobs:
               if img == null or img.is_empty():
                   get_tree().quit(1)
                   return
-              get_tree().quit(0 if img.save_jpg("review-shots/pools.jpg", 0.84) == OK else 1)
+              get_tree().quit(0 if img.save_jpg("review-shots/powder.jpg", 0.84) == OK else 1)
           GDSCRIPT
-          cat > pool_lighting_study.tscn <<'SCENE'
+          cat > powder_study.tscn <<'SCENE'
           [gd_scene load_steps=2 format=3]
-          [ext_resource type="Script" path="res://pool_lighting_study.gd" id="1"]
-          [node name="HoneyPoolLightingStudy" type="Node3D"]
+          [ext_resource type="Script" path="res://powder_study.gd" id="1"]
+          [node name="SnowPowderStudy" type="Node3D"]
           script = ExtResource("1")
           SCENE
-          timeout 165 xvfb-run -a -s "-screen 0 1000x650x24" "$RUNNER_TEMP/godot" --path . --display-driver x11 --rendering-driver vulkan --rendering-method forward_plus --audio-driver Dummy --resolution 840x472 --disable-render-loop res://pool_lighting_study.tscn 2>&1 | tee "$RUNNER_TEMP/render.log"
-          test -s review-shots/pools.jpg
+          timeout 165 xvfb-run -a -s "-screen 0 1000x650x24" "$RUNNER_TEMP/godot" --path . --display-driver x11 --rendering-driver vulkan --rendering-method forward_plus --audio-driver Dummy --resolution 840x472 --disable-render-loop res://powder_study.tscn 2>&1 | tee "$RUNNER_TEMP/render.log"
+          test -s review-shots/powder.jpg
           ! grep -q 'SHADER ERROR' "$RUNNER_TEMP/render.log"
-      - name: Record the compact honey pool preview in the private job log
+      - name: Record the compact snow preview in the private job log
         if: ${{ !cancelled() }}
         run: |
-          shot=review-shots/pools.jpg
+          shot=review-shots/powder.jpg
           if [[ -s "$shot" ]] && [ "$(stat -c %s "$shot")" -le 140000 ]; then
-            base64 -w 900 "$shot" | sed "s/^/REVIEW_PICTURE:pools:/"
+            base64 -w 900 "$shot" | sed "s/^/REVIEW_PICTURE:powder:/"
           fi
