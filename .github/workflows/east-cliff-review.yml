@@ -1,4 +1,4 @@
-name: East terrace cliffs: route and visual check
+name: "East terrace cliff route and visual check"
 on:
   push:
     branches: [dot/east-cliff-render-check]
