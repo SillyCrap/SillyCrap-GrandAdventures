@@ -1,0 +1,401 @@
+extends Node3D
+## The walkable contour shelf from Jadeite Mine to Ash Adit. The rails run on
+## the mountain side; the outer lane stays wide enough to walk past a cart.
+## All published stations, board spots and track samples are in world metres.
+
+const HALF := 3.55
+const RISE := 0.285
+const WALK_LANE := 2.22
+const ALIGNMENT := [
+	Vector3(-173.9,160.22,-789.1), Vector3(-181.7,160.05,-789.7),
+	Vector3(-188.1,159.45,-796.45), Vector3(-189.8,159.32,-808.5),
+	Vector3(-185.4,159.75,-825.7), Vector3(-182.0,161.35,-840.7),
+	Vector3(-181.2,164.10,-852.8), Vector3(-183.8,166.10,-862.5),
+	Vector3(-189.6,168.30,-871.2), Vector3(-198.1,170.20,-878.4),
+	Vector3(-207.0,171.90,-882.6), Vector3(-215.2,172.30,-888.0),
+	Vector3(-218.6,172.30,-894.4),
+]
+const WORKYARD := 6
+const STONE_BEDS := """
+shader_type spatial;
+render_mode cull_disabled,diffuse_burley;
+varying vec3 seam_at;
+float hash(vec3 p){ p=fract(p*0.31831+vec3(0.23,0.19,0.13))*17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float strata(vec3 p){
+	vec3 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f);
+	return mix(
+		mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+		mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);
+}
+void vertex(){seam_at=VERTEX;}
+void fragment(){
+	vec3 p=seam_at;
+	float flats=strata(p*vec3(0.42,0.83,0.40));
+	float grain=strata(p*6.9);
+	float mineral=strata(p*vec3(2.7,3.4,2.1));
+	float bed=p.y*0.89+p.x*0.19-p.z*0.079+flats*1.16;
+	float crack=(1.0-smoothstep(0.04,max(0.16,fwidth(bed)*1.4),abs(fract(bed)-0.52)))*smoothstep(0.24,0.71,mineral);
+	float shade=0.69+flats*0.38+mineral*0.24+grain*0.14-crack*0.28;
+	vec3 gray=pow(COLOR.rgb,vec3(2.2))*shade*1.38;
+	float moss=smoothstep(0.52,0.82,flats*0.61+mineral*0.39);
+	ALBEDO=mix(gray,vec3(0.115,0.132,0.069),0.31*moss);
+	ROUGHNESS=0.95-grain*0.13;
+	SPECULAR=0.23;
+}
+"""
+
+var lower: Vector3
+var middle: Vector3
+var upper: Vector3
+var lower_board: Vector3
+var middle_board: Vector3
+var middle_board_in: Vector3
+var middle_board_out: Vector3
+var middle_in: Vector3
+var middle_out: Vector3
+var upper_board: Vector3
+var middle_portal: Vector3
+var upper_portal: Vector3
+var lower_foot: Vector3
+var lower_to_middle := PackedVector3Array()
+var middle_to_upper := PackedVector3Array()
+var route := PackedVector3Array()
+var width := PackedFloat32Array()
+var outer := PackedVector3Array()
+
+var _high: HighMountain
+var _line := PackedFloat32Array()
+var _mid := 0
+var _buildings := Node3D.new()
+
+
+func build(high: HighMountain) -> Node3D:
+	name = "JadeCliffLine"
+	_high = high
+	_trace()
+	_railway()
+	_buildings.name = "CliffworksDaylightStops"
+	add_child(_buildings)
+	_station(0,lower_board,"OLD MINE • CLIFFWORKS",false)
+	_station(_mid,middle_portal,"CLIFFWORKS • GREAT HALL",true)
+	_station(route.size()-1,upper_portal,"ASH ADIT • SHORTCUT",true)
+	return self
+
+
+func _trace() -> void:
+	for i in ALIGNMENT.size()-1:
+		var a: Vector3 = ALIGNMENT[i]
+		var b: Vector3 = ALIGNMENT[i+1]
+		var left: Vector3 = ALIGNMENT[maxi(0,i-1)]
+		var right: Vector3 = ALIGNMENT[mini(ALIGNMENT.size()-1,i+2)]
+		var pieces := maxi(4,ceili(a.distance_to(b)/1.35))
+		if i == WORKYARD:
+			_mid = route.size()
+		for k in pieces:
+			var s := float(k)/pieces
+			route.append(a.cubic_interpolate(b,left,right,s))
+	route.append(ALIGNMENT.back())
+	var running := 0.0
+	for i in route.size():
+		if i > 0:
+			running += _xz(route[i]).distance_to(_xz(route[i-1]))
+		_line.append(running)
+		var before := route[maxi(0,i-1)]
+		var after := route[mini(route.size()-1,i+1)]
+		var delta := after-before
+		outer.append(Vector3(delta.z,0,-delta.x).normalized())
+	for i in route.size():
+		var yard := minf(absf(_line[i]-_line[_mid]),absf(_line[i]-_line[-1]))
+		# Flare the outward platform only at the two exits; the inside track
+		# edge remains fixed, so the hill never needs unseen collision shaving.
+		width.append(HALF+1.72*(1.0-smoothstep(2.1,7.8,yard)))
+		var need := route[i].y
+		for j in 19:
+			var side := lerpf(-HALF,width[i],float(j)/18.0)
+			var p := route[i]+outer[i]*side
+			var forward := Vector3(-outer[i].z,0,outer[i].x)
+			for step: float in [-0.68,0.0,0.68]:
+				var test := p+forward*step
+				need = maxf(need,_visible_ground(test.x,test.z)+0.19)
+		route[i].y = need
+	# Raise only where native rock reaches the track. Grade is a Lipschitz
+	# envelope rather than a local smoothing pass that could bury the deck.
+	var floor_y := PackedFloat32Array()
+	for p in route:
+		floor_y.append(p.y)
+	_grade(floor_y)
+	var yard_y := route[_mid].y
+	for i in route.size():
+		if absf(_line[i]-_line[_mid])<=4.45:
+			yard_y = maxf(yard_y,route[i].y)
+	for i in route.size():
+		if absf(_line[i]-_line[_mid])<=4.45:
+			floor_y[i]=yard_y
+	_grade(floor_y)
+	lower = route[0]
+	middle = route[_mid]
+	upper = route[-1]
+	lower_board = lower+outer[0]*WALK_LANE
+	middle_board = middle+outer[_mid]*WALK_LANE
+	upper_board = upper+outer[-1]*WALK_LANE
+	middle_portal = middle+outer[_mid]*3.83
+	upper_portal = upper+outer[-1]*3.83
+	var terminal_in := _mid
+	var terminal_out := _mid
+	while terminal_in>0 and _line[_mid]-_line[terminal_in]<2.25:
+		terminal_in -= 1
+	while terminal_out<route.size()-1 and _line[terminal_out]-_line[_mid]<2.25:
+		terminal_out += 1
+	middle_in=route[terminal_in]
+	middle_out=route[terminal_out]
+	middle_board_in=middle_in+outer[terminal_in]*WALK_LANE
+	middle_board_out=middle_out+outer[terminal_out]*WALK_LANE
+	for i in route.size():
+		if i <= terminal_in:
+			lower_to_middle.append(route[i])
+		if i >= terminal_out:
+			middle_to_upper.append(route[i])
+
+
+func _grade(floor_y: PackedFloat32Array) -> void:
+	for i in route.size():
+		for j in route.size():
+			route[i].y = maxf(route[i].y,floor_y[j]-RISE*absf(_line[i]-_line[j]))
+
+
+## Visible land and Jolt's heightmap each use triangles, not bilinear blends.
+## Check either diagonal so exposed bouldery inclines cannot intrude into the lane.
+func _visible_ground(x: float,z: float) -> float:
+	var fx := (x-HighMountain.X0)/HighMountain.STEP
+	var fz := (z-HighMountain.Z0)/HighMountain.STEP
+	var i := clampi(floori(fx),0,_high.w-2)
+	var j := clampi(floori(fz),0,_high.d-2)
+	var u := clampf(fx-i,0,1)
+	var v := clampf(fz-j,0,1)
+	var k := j*_high.w+i
+	var a := _high.heights[k]
+	var b := _high.heights[k+1]
+	var c := _high.heights[k+_high.w]
+	var d := _high.heights[k+_high.w+1]
+	var primary := a+(b-a)*u+(c-a)*v if u+v<1.0 else d+(c-d)*(1-u)+(b-d)*(1-v)
+	var alt := a+(b-a)*u+(d-b)*v if u>v else a+(d-c)*u+(c-a)*v
+	return maxf(primary,alt)
+
+
+func _railway() -> void:
+	var rock := _surface()
+	var lane := _surface()
+	var wood := _surface()
+	var iron := _surface()
+	var collision := PackedVector3Array()
+	for i in route.size()-1:
+		var a := route[i]
+		var b := route[i+1]
+		var n := outer[i]
+		var m := outer[i+1]
+		var fore := (b-a).normalized()
+		var cur := a+n*width[i]
+		var next := b+m*width[i+1]
+		var ay := a-n*HALF
+		var by := b-m*HALF
+		_q(lane,ay,by,cur,next,Color(0.64,0.60,0.52))
+		_floor(collision,ay,by,cur,next)
+		# Smooth ribbon of frozen grit separates rails from the pedestrian lane.
+		_q(rock,a-n*1.32+Vector3.UP*0.012,b-m*1.32+Vector3.UP*0.012,
+			a+n*1.23+Vector3.UP*0.012,b+m*1.23+Vector3.UP*0.012,Color(0.47,0.43,0.35))
+		_box(wood,a+Vector3.UP*0.025,fore,1.83,0.095,0.22,Color(0.37,0.24,0.14).lightened(float(i%5)*0.043))
+		for side: float in [-1.0,1.0]:
+			var start := a+n*(side*0.56)+Vector3.UP*0.077
+			var finish := b+m*(side*0.56)+Vector3.UP*0.077
+			_beam(iron,start,finish,0.075,0.049,Color(0.38,0.38,0.34))
+		_bedrock(rock,cur,next,n,m,i)
+		_bedrock(rock,ay,by,-n,-m,i+51)
+		# A clear platform face at stations; everywhere else the drop edge is
+		# collidable, including before/after a cart without a route gap.
+		var end_clear := i < 3 or i > route.size()-5
+		if not end_clear:
+			_guard(wood,iron,collision,cur,next,n,m,i)
+		if _high.ground_y(ay.x,ay.z) < ay.y-1.95 and not end_clear:
+			_guard(wood,iron,collision,ay,by,-n,-m,i+41)
+	_mouth_footway(wood,iron,collision)
+	# Physical deck is continuous, with nothing collidable in the track lane.
+	var body := StaticBody3D.new()
+	body.name = "CliffRackWalkableDeck"
+	var cs := CollisionShape3D.new()
+	var floor := ConcavePolygonShape3D.new()
+	floor.backface_collision = true
+	floor.set_faces(collision)
+	cs.shape = floor
+	body.add_child(cs)
+	add_child(body)
+	var foundation := _finish(rock,"LaminatedMountainFoundation",null,0.91)
+	var strata_shader := Shader.new()
+	strata_shader.code = STONE_BEDS
+	var weathered := ShaderMaterial.new()
+	weathered.shader = strata_shader
+	foundation.material_override = weathered
+	_finish(lane,"CompactedSwitchbackLane",Mats.stone_texture(),0.94)
+	_finish(wood,"TrestlesAndSleepers",Mats.wood_texture(),0.93)
+	_finish(iron,"TwinWornRails",null,0.52)
+
+
+func _mouth_footway(wood: SurfaceTool,iron: SurfaceTool,collision: PackedVector3Array) -> void:
+	# The old entry is south of this foot ramp; the end merges into native
+	# ground rather than asking players to jump to the raised station.
+	var from := lower+outer[0]*1.45
+	var foot := Vector3(-164.7,0.0,-787.0)
+	var forward := (foot-from)*Vector3(1,0,1)
+	forward = forward.normalized()
+	var across := forward.cross(Vector3.UP).normalized()
+	var centers := PackedVector3Array()
+	for j in 13:
+		var p := from.lerp(foot,float(j)/12.0)
+		var ground := -INF
+		for s: float in [-1.55,-0.77,0.0,0.77,1.55]:
+			var v := p+across*s
+			ground=maxf(ground,_visible_ground(v.x,v.z))
+		p.y = maxf(ground+0.025,lerpf(from.y,ground+0.018,float(j)/12.0))
+		centers.append(p)
+	for j in centers.size()-1:
+		var p:=centers[j]
+		var q:=centers[j+1]
+		_q(wood,p-across*1.55,q-across*1.55,p+across*1.55,q+across*1.55,Color(0.48,0.35,0.23))
+		_floor(collision,p-across*1.55,q-across*1.55,p+across*1.55,q+across*1.55)
+		if j%2==1:
+			_box(wood,p+Vector3.UP*0.017,forward,3.12,0.045,0.12,Color(0.39,0.27,0.16))
+		for side: float in [-1.0,1.0]:
+			var edge := across*side*1.55
+			var v := p+edge
+			if v.y-_visible_ground(v.x,v.z)>1.50:
+				_guard(wood,iron,collision,v,q+edge,across*side,across*side,j)
+	lower_foot=centers[-1]
+
+
+func _bedrock(st: SurfaceTool, a: Vector3, b: Vector3, n: Vector3, m: Vector3, i: int) -> void:
+	var under_a := a-n*3.15
+	var under_b := b-m*3.15
+	under_a.y = minf(a.y-0.38,_high.ground_y(under_a.x,under_a.z)-0.32)
+	under_b.y = minf(b.y-0.38,_high.ground_y(under_b.x,under_b.z)-0.32)
+	if maxf(a.y-under_a.y,b.y-under_b.y) < 0.77:
+		return
+	var l := a-Vector3.UP*0.13
+	var r := b-Vector3.UP*0.13
+	for row in 4:
+		var t := float(row+1)*0.25
+		var p := a.lerp(under_a,t)
+		var q := b.lerp(under_b,t)
+		var ripple := (0.76 if row%2==0 else -0.18)*sin(t*PI)
+		p += n*ripple*(0.77+0.22*sin(i*1.42))
+		q += m*ripple*(0.77+0.22*sin((i+1)*1.42))
+		_q(st,l,r,p,q,Color(0.32,0.32,0.31).lightened(0.07*(row%2)+0.07*sin(i*0.79+row)))
+		l = p
+		r = q
+
+
+func _guard(wood: SurfaceTool, iron: SurfaceTool, collision: PackedVector3Array,
+		a: Vector3, b: Vector3, n: Vector3, m: Vector3, i: int) -> void:
+	var p := a-n*0.14
+	var q := b-m*0.14
+	_beam(wood,p+Vector3.UP*0.85,q+Vector3.UP*0.85,0.12,0.13,Color(0.36,0.24,0.14))
+	_beam(iron,p+Vector3.UP*0.42,q+Vector3.UP*0.42,0.034,0.034,Color(0.35,0.28,0.20))
+	if i%3==0:
+		_beam(wood,p-Vector3.UP*0.10,p+Vector3.UP*1.02,0.15,0.16,Color(0.40,0.27,0.14))
+	_floor(collision,p,q,p+Vector3.UP*1.04,q+Vector3.UP*1.04)
+
+
+func _station(i: int, at: Vector3, title: String, arch: bool) -> void:
+	var n := outer[i]
+	var along := Vector3(-n.z,0,n.x)
+	var st := _surface()
+	var skin:=Color(0.45,0.27,0.14)
+	var spread := 1.23 if arch else 0.56
+	for side: float in [-1.0,1.0]:
+		var base := at+along*spread*side
+		_beam(st,base-Vector3.UP*0.04,base+Vector3.UP*2.78,0.20,0.22,skin)
+		if arch:
+			_beam(st,base+n*0.68,base+Vector3.UP*1.30,0.15,0.14,skin.darkened(0.14))
+	_beam(st,at-along*(spread+0.24)+Vector3.UP*2.66,
+		at+along*(spread+0.24)+Vector3.UP*2.66,0.25,0.29,skin)
+	_finish(st,title,Mats.wood_texture(),0.86,_buildings)
+	var sign := Label3D.new()
+	sign.text = title
+	sign.font_size = 48
+	sign.pixel_size = 0.0061
+	sign.outline_size = 8
+	sign.modulate = Color(0.83,0.98,0.71)
+	sign.position = at + Vector3.UP*2.71
+	sign.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	_buildings.add_child(sign)
+	# Props are offset behind the landing arch, outside the movement lane.
+	if arch:
+		var cases := _surface()
+		for j in 2:
+			var box := at+n*0.65+along*(1.63+0.50*j)+Vector3.UP*0.24
+			_box(cases,box,n,0.43,0.48,0.60,skin.lightened(0.15))
+			_box(cases,box+Vector3.UP*0.251,n,0.46,0.046,0.64,skin.darkened(0.17))
+		_finish(cases,"CliffworksCargo",Mats.wood_texture(),0.86,_buildings)
+		_buildings.add_child(HangingLantern.new().build(at+along*0.92+Vector3.UP*2.36,0.26,false))
+
+
+static func _surface() -> SurfaceTool:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	return st
+
+
+func _finish(st: SurfaceTool, label: String, tex: Texture2D, rough: float, parent: Node3D = null) -> MeshInstance3D:
+	st.generate_normals()
+	var mesh := st.commit()
+	if not mesh or mesh.get_surface_count()==0:
+		return null
+	var piece := MeshInstance3D.new()
+	piece.name = label
+	piece.mesh = mesh
+	var surface := StandardMaterial3D.new()
+	surface.vertex_color_use_as_albedo = true
+	surface.vertex_color_is_srgb = true
+	surface.albedo_texture = tex
+	surface.roughness = rough
+	surface.cull_mode = BaseMaterial3D.CULL_DISABLED
+	piece.material_override = surface
+	(parent if parent else self).add_child(piece)
+	return piece
+
+
+static func _xz(v: Vector3) -> Vector2:
+	return Vector2(v.x,v.z)
+
+
+static func _q(st: SurfaceTool,a: Vector3,b: Vector3,c: Vector3,d: Vector3,color: Color) -> void:
+	var normal := (b-a).cross(c-a)
+	var orient := 0 if absf(normal.y)>0.44*normal.length() else (1 if absf(normal.x)>absf(normal.z) else 2)
+	for p: Vector3 in [a,b,c,b,d,c]:
+		st.set_color(color)
+		var uv := _xz(p) if orient==0 else (Vector2(p.z,p.y) if orient==1 else Vector2(p.x,p.y))
+		st.set_uv(uv*0.34)
+		st.add_vertex(p)
+
+
+static func _floor(list: PackedVector3Array,a: Vector3,b: Vector3,c: Vector3,d: Vector3) -> void:
+	list.append_array(PackedVector3Array([a,b,c,b,d,c]))
+
+
+static func _box(st: SurfaceTool,p: Vector3,along: Vector3,w: float,h: float,d: float,color: Color) -> void:
+	_beam(st,p-along*d*0.5,p+along*d*0.5,w,h,color)
+
+
+static func _beam(st: SurfaceTool,a: Vector3,b: Vector3,w: float,h: float,color: Color) -> void:
+	var dir := (b-a).normalized()
+	var across := dir.cross(Vector3.UP)
+	if across.length_squared()<0.01:
+		across = Vector3.RIGHT
+	across = across.normalized()*w*0.5
+	var rise := across.cross(dir).normalized()*h*0.5
+	var p := [a-across-rise,a+across-rise,a+across+rise,a-across+rise]
+	var q := [b-across-rise,b+across-rise,b+across+rise,b-across+rise]
+	for i in 4:
+		var j := (i+1)%4
+		_q(st,p[i],q[i],p[j],q[j],color)
+	_q(st,p[0],p[1],p[3],p[2],color.darkened(0.08))
+	_q(st,q[0],q[1],q[3],q[2],color.darkened(0.08))
