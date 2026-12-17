@@ -88,20 +88,7 @@ static func dress(parent: Node3D, center: Vector3) -> void:
 ## Optional tethers in turtle-model units. The scale/animation of the turtle
 ## carries these, not the level's collision. Do not call more than once.
 static func decorate_turtle(turtle: Node3D) -> void:
-	if turtle.has_node("TurtleWornTextileTies"):
-		return
-	var ties := Node3D.new()
-	ties.name = "TurtleWornTextileTies"
-	turtle.add_child(ties)
-	for i in 3:
-		var anchor: Vector3 = [Vector3(-0.592, 0.416, 0.318), Vector3(0.366, 0.433, 0.607),
-			Vector3(-0.292, 0.416, -0.523)][i]
-		var yaw := [-1.16, 0.52, -2.53][i] as float
-		var along := Basis(Vector3.UP,yaw).x
-		var dy := 0.128 + float(i % 2) * 0.047
-		_panel(ties, "TravelerClothTie_%d" % i, anchor, yaw, 0.134 + 0.023 * i, dy,
-			BLUE if i == 1 else RED, 2.0 + i * 5.0, 1.0, 0.0048, 0.037)
-		_rail(ties, anchor - along * 0.080 + Vector3.UP*0.007, anchor + along * 0.080 + Vector3.UP*0.007, 0.005, true)
+	preload("res://scripts/bee_turtle_gear.gd").mount(turtle)
 
 
 static func _standard(parent: Node3D, title: String, at: Vector3, yaw: float, w: float, drop: float, dye: Color, k: float) -> void:

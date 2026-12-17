@@ -105,7 +105,7 @@ static func _lake_outline(lake: MeshInstance3D, center: Vector3) -> PackedFloat3
 	var mesh := lake.mesh as ArrayMesh
 	var vertices: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	for p in vertices:
-		var rel := lake.global_transform * p - center
+		var rel := lake.transform * p - center # Both lake and center are chamber-local, before tree entry.
 		var pos := Vector2(rel.x,rel.z)
 		var spoke := posmod(roundi(atan2(pos.y,pos.x)*float(SPOKES)/TAU),SPOKES)
 		radii[spoke] = maxf(radii[spoke],pos.length())
