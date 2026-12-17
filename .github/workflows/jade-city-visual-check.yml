@@ -39,7 +39,7 @@ jobs:
       - name: Stage matched comparison and clearance checks
         run: |
           mkdir -p review-shots
-          sed '/^class_name CityTiers$/d' preceding/scripts/city_tiers.gd > jade_before.gd
+          sed -e '/^class_name CityTiers$/d' -e 's/ -> CityTiers:/ -> Node3D:/' preceding/scripts/city_tiers.gd > jade_before.gd
           rm -rf preceding
           cat > jade_city_review.gd <<'GDSCRIPT'
           extends Node3D
@@ -184,7 +184,8 @@ jobs:
         run: |
           set -o pipefail
           "$RUNNER_TEMP/godot" --headless --path . --import 2>&1 | tee "$RUNNER_TEMP/jade-import.log"
-          timeout 140 "$RUNNER_TEMP/godot" --headless --path . res://jade_city_review.tscn -- check 2>&1 | tee "$RUNNER_TEMP/jade-check.log"
+          "$RUNNER_TEMP/godot" --headless --path . --check-only --script res://jade_city_review.gd
+          timeout 60 "$RUNNER_TEMP/godot" --headless --path . res://jade_city_review.tscn -- check 2>&1 | tee "$RUNNER_TEMP/jade-check.log"
           grep -q JADE_CLEARANCE_MATCH "$RUNNER_TEMP/jade-check.log"
           ! grep -qE 'SCRIPT ERROR|Parse Error|SHADER ERROR' "$RUNNER_TEMP/jade-import.log" "$RUNNER_TEMP/jade-check.log"
       - name: Render matched real Godot city and staircase views
