@@ -13,6 +13,7 @@ const RING_OUTLINE := [
 	Vector2(1.0,0.64), Vector2(0.72,0.96), Vector2(0.28,1.0), Vector2(0.08,0.57),
 	Vector2(-0.02,0.13),
 ]
+const FRACTURE := preload("res://scripts/bee_chamber_rock.gd")
 const STONE := Color(0.39,0.365,0.32)
 const WOOD := Color(0.27,0.16,0.096)
 const ROPE := Color(0.38,0.26,0.16)
@@ -55,26 +56,7 @@ static func _finish(root: Node3D, st: SurfaceTool, label: String, shelves: bool)
 	piece.name = label
 	piece.mesh = st.commit()
 	if shelves:
-		var shader := Shader.new()
-		shader.code = """
-shader_type spatial;
-render_mode cull_disabled, diffuse_burley;
-varying vec3 world_p;
-float world_grain(vec3 p) {
-	vec3 f = sin(p * vec3(4.1, 5.8, 3.7) + vec3(0.07, 2.9, 4.81));
-	return (f.x * f.y + f.y * f.z + f.z * f.x) * 0.17 + 0.5;
-}
-void vertex() { world_p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
-void fragment() {
-	float crumb = world_grain(world_p * 0.63 + world_grain(world_p * 0.31) * 1.44);
-	ALBEDO = COLOR.rgb * (0.74 + 0.35 * crumb + 0.13 * world_grain(world_p * 2.83));
-	ROUGHNESS = 0.90;
-	SPECULAR = 0.24;
-}
-"""
-		var rock_mat := ShaderMaterial.new()
-		rock_mat.shader = shader
-		piece.material_override = rock_mat
+		piece.material_override = FRACTURE.material()
 	else:
 		var surface := StandardMaterial3D.new()
 		surface.vertex_color_use_as_albedo = true
@@ -119,7 +101,13 @@ static func _shelf(st: SurfaceTool, s: Vector4, id: int) -> void:
 			var j := (i + 1) % faces
 			var color := STONE.lerp(Color(0.55,0.47,0.39), 0.30 + sin(float(i) * 2.89 + id) * 0.20)
 			color = color.darkened(0.36 - float(row) * 0.065)
-			_quad(st, rings[row][i], rings[row][j], rings[row + 1][i], rings[row + 1][j], color)
+			# The back segment is buried in the cavern shell: no filler relief there.
+			if minf(RING_OUTLINE[i].x,RING_OUTLINE[j].x) >= 0.57:
+				_quad(st, rings[row][i], rings[row][j], rings[row+1][i], rings[row+1][j], color)
+				continue
+			var embedded := _polar(s.x,s.y+4.6,0.0,s.z*0.48)
+			FRACTURE.panel(st, rings[row][i], rings[row][j], rings[row + 1][i], rings[row + 1][j],
+				embedded, color, id * 97 + row * 13 + i, 0.74 if row < 3 else 0.23)
 	var cap := _polar(s.x, s.y + 2.2, 0.0, s.z)
 	for i in range(faces):
 		_tri(st, cap, rings[4][i], rings[4][(i + 1) % faces], STONE.lightened(0.13))
