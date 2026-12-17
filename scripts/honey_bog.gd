@@ -60,6 +60,8 @@ const DRY_TRAILS := [
 	CAVE_SPINE,
 	[Vector3(-194.3, 1.36, -87.8), Vector3(-199.3, 2.20, -91.0), Vector3(-204.7, 3.17, -92.8), Vector3(-208.1, 3.56, -94.0)],
 ]
+const SHORE_JOINS := [Vector2(-154, -47), Vector2(-190, -77), Vector2(-166, -78.6),
+	Vector2(-167, -97.5), Vector2(-188, -91), Vector2(-180, -105), Vector2(-171, -108), Vector2(-176, -127)]
 const WALK_W := 2.12
 const HOUSES := [Vector3(-190.0, -84.0, 0.5), Vector3(-155.0, -121.0, -0.4), Vector3(-189.0, -54.0, 1.2), Vector3(-153.0, -70.0, -1.6)]
 const PAGODA := Vector2(-187.0, -119.0)
@@ -123,6 +125,19 @@ static func shape(x: float, z: float, h: float) -> float:
 	var deck := _nearest_deck(q)
 	if deck.x < 3.25:
 		h = lerpf(h, minf(h, vy + deck.y - 0.05), (1.0 - smoothstep(1.18, 3.25, deck.x)) * rim)
+	# Dry fans meet the deck at floor height from every side, even on the coarser collision grid.
+	# Leave the sticky part of each bowl untouched.
+	if rim > 0.0 and x >= -195.0 and x <= -149.0 and z >= -133.0 and z <= -42.0:
+		for shore: Vector2 in SHORE_JOINS:
+			var distance := q.distance_to(shore)
+			if distance < 4.9:
+				var weight := (1.0 - smoothstep(2.55, 4.9, distance)) * rim
+				if shore == Vector2(-176, -127):
+					# The cave-side bank rises, so seat this final deck in a shallow
+					# cut. A raised bank would hit the hooves before they reach the end.
+					h = lerpf(h, vy + float(DECK_Y[shore]) - 0.12, weight)
+				else:
+					h = maxf(h, lerpf(h, vy + float(DECK_Y[shore]) + 0.04, weight))
 	return h
 
 
