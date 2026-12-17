@@ -752,6 +752,26 @@ void fragment() {
 		ROUGHNESS = mix(ROUGHNESS,mix(0.83,0.34,damp),exposed*0.88);
 		SPECULAR = mix(SPECULAR,0.24+damp*0.12,exposed);
 	}
+	// Dark ribs cut across sediment beds on the broad, high backdrop.
+	if (marks && wpos.x < -135.0 && wpos.x > -221.0 && wpos.z < -116.0 && wpos.y > -23.0) {
+		float region = 1.0-smoothstep(-155.0,-135.0,wpos.x);
+		float north = 1.0-smoothstep(-154.0,-139.0,wpos.z);
+		float west = (1.0-smoothstep(-215.0,-203.0,wpos.x)) * smoothstep(-147.0,-128.0,wpos.z);
+		float face = smoothstep(0.20,0.67,steep) * max(north,west) * region;
+		if (face > 0.01) {
+			vec2 p = wpos.xz;
+			float runoff = vn(p * vec2(0.23,0.106) + vec2(wpos.y*0.053,-wpos.y*0.036));
+			float ribs = vn(vec2((p.x+p.y*0.31)*0.39,wpos.y*0.13 + runoff*1.7));
+			float fines = vn(vec2(side.x*1.68,wpos.y*1.27));
+			float strataTone = mix(1.14,0.73,smoothstep(0.29,0.83,ribs));
+			vec3 broken = (r * strataTone + vec3(0.114,0.107,0.092)*runoff) * (0.78 + 0.42*fines);
+			ALBEDO = mix(ALBEDO,broken,face*0.82);
+			float small_rib = vn(vec2((p.x+p.y*0.31)*0.39+0.13,wpos.y*0.13+runoff*1.7))-ribs;
+			vec3 groove = vec3(small_rib*0.37,0.0,-small_rib*0.24);
+			groove -= wnorm * dot(wnorm,groove);
+			NORMAL = normalize(NORMAL+(VIEW_MATRIX*vec4(groove*face,0.0)).xyz);
+		}
+	}
 	// In the bog, rock grit packs into a dry trail and wet silty moss sits beside it.
 	// Branch out early for all other regions and for materials without landscape marks.
 	if (marks && wpos.x > -215.0 && wpos.x < -147.0 && wpos.z > -172.0 && wpos.z < -104.0) {

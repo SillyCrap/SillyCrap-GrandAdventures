@@ -64,12 +64,46 @@ static func shape(x: float, z: float, h: float) -> float:
 	var cd := p.distance_to(Vector2(CAMP.x, CAMP.z))                 # the campsite's clearing
 	if cd < CAMP_R * 1.8:
 		h = lerpf(h, CAMP.y, 1.0 - smoothstep(CAMP_R, CAMP_R * 1.8, cd))
+	h = _sculpt_bog_rim(x,z,h)
 	h = HoneyBog.shape(x, z, GoatShrine.shape(x, z, MedusaHollow.shape(x, z, CityTiers.shape(x, z, h))))
 	# Keep the portal bore dry and below its own floor. Rock wraps the north face,
 	# but the game still uses the same cave interior and the same dark passage.
 	var across := absf(x - MOUTH.x)
 	var bore := (1.0 - smoothstep(2.39, 3.30, across)) * smoothstep(MOUTH.z - 12.7, MOUTH.z - 11.1, z) * (1.0 - smoothstep(MOUTH.z - 0.65, MOUTH.z + 0.12, z))
 	return lerpf(h, minf(h, MOUTH.y - 0.30), bore)
+
+
+## Broaden the foothills where the old rectangular valley met the high plateau.
+## Floor levels are not touched. The cave mouth, shaft and their rock pillow
+## remain independent of the two deep folds around the headland.
+static func _sculpt_bog_rim(x: float, z: float, h: float) -> float:
+	if x > -126.0 or z > -65.0 or h < -30.5:
+		return h
+	if z < -142.0 and z > -236.0:
+		var flank := 1.0-smoothstep(-154.0,-126.0,x)
+		flank *= smoothstep(-220.0,-208.0,x)*smoothstep(-236.0,-211.0,z)*(1.0-smoothstep(-148.0,-142.0,z))
+		var protected := (1.0-smoothstep(5.8,12.9,absf(x+181.0))) * smoothstep(-162.0,-153.5,z)
+		flank *= 1.0-protected
+		var foot := -143.5 + sin((x+185.0)*0.21)*2.8 + sin((x+185.0)*0.083)*3.7
+		var d := maxf(0.0,foot-z)
+		var side_gully := (1.0-smoothstep(1.6,13.1,absf(x-(-203.0+sin((z+154.0)*0.085)*5.0))))
+		var east_break := 1.0-smoothstep(2.6,11.5,absf(x+159.0+sin(z*0.091)*3.9))
+		var terraces := -31.0 + 12.0*smoothstep(1.0,18.0,d) + 20.0*smoothstep(17.0,35.0,d) \
+			+ 28.0*smoothstep(35.0,53.0,d) + 45.0*smoothstep(53.0,86.0,d)
+		var pockets := smoothstep(6.0,22.0,d)*(1.0-smoothstep(57.0,76.0,d))
+		terraces -= (side_gully*11.7+east_break*10.25)*pockets
+		terraces += sin(x*0.597+sin(z*0.22)*0.97)*2.4*smoothstep(13.0,31.0,d)
+		h = lerpf(h,minf(h,terraces),flank)
+	if x < -210.0 and z > -144.0:
+		# The west rim falls into a modest saddle toward the far north-west. The
+		# actual world boundary stays raised and fixed, and the pools sit in front.
+		var opening := 1.0-smoothstep(6.0,27.0,absf(z+115.0))
+		var free_basin := 1.0-smoothstep(-215.0,-211.0,x)
+		var outer := (x+220.0)/10.0
+		var shoulder := 22.0 - 46.0*smoothstep(0.10,1.08,outer)
+		shoulder += sin(z*0.29)*3.5 + sin(z*0.117)*4.0
+		h = lerpf(h,minf(h,shoulder),opening*free_basin)
+	return h
 
 
 ## Inside the trail or the valley (no trees in the way).
