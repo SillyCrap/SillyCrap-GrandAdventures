@@ -1,0 +1,204 @@
+name: Verify the Cloud Dock concept pass
+on:
+  push:
+    branches: [dot/cloud-dock-concept-check]
+    paths:
+      - .github/workflows/cloud-dock-concept-review.yml
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    env:
+      GODOT_RELEASE: 4.8-stable
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d2fe85a179586f3adbc6be0da7cec49344ad2b73
+          persist-credentials: false
+      - name: Install software Vulkan and virtual display
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth mesa-vulkan-drivers vulkan-tools
+          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -name 'lvp_icd*.json' -print -quit)"
+          test -n "$icd"
+          echo "VK_DRIVER_FILES=$icd" >> "$GITHUB_ENV"
+      - name: Get the project's Godot release
+        run: |
+          curl --fail --silent --show-error --location --retry 2 -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot/releases/download/$GODOT_RELEASE/Godot_v${GODOT_RELEASE}_linux.x86_64.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/Godot_v${GODOT_RELEASE}_linux.x86_64" "$RUNNER_TEMP/godot"
+      - name: Import game
+        run: '"$RUNNER_TEMP/godot" --headless --path . --import'
+      - name: Install the temporary actual-game route probe
+        run: |
+          mkdir -p review-shots
+          sed -i 's/anti_aliasing\/quality\/msaa_3d=2/anti_aliasing\/quality\/msaa_3d=0/' project.godot
+          cat > cloud_dock_probe.gd <<'GDSCRIPT'
+          extends Node3D
+          
+          var main: Node
+          var space: PhysicsDirectSpaceState3D
+          var shape: BoxShape3D
+          var exclusions: Array[RID] = []
+          var bridge: RopeBridge
+          var shrine: MedusaShrine
+          var failures: int = 0
+          
+          func _ready() -> void:
+              _run.call_deferred()
+          
+          func _run() -> void:
+              main = load("res://scenes/main.tscn").instantiate()
+              add_child(main)
+              main.start(false)
+              main.hud.visible = false
+              var level := main.level as MountainLevel
+              bridge = level.terraces.bridge
+              shrine = level.shrine
+              var terminal := level.ridge.terminal
+              var ferry := level.ridge.ferry
+              var player := main.stiffles as Pet
+              shape = player.col.shape as BoxShape3D
+              exclusions.append(player.get_rid())
+              for i in 6:
+                  await get_tree().physics_frame
+              space = get_world_3d().direct_space_state
+              var main_points: Array = [bridge.point(0.70), bridge.point(0.82), bridge.point(0.92), bridge.b,
+                  Vector3(54.7, 16.2, 2.0), Vector3(54.4, 16.2, -3.0), Ridge.FIRST_STAIR, Vector3(54.5, 17.5, -13.3), Vector3(54.5, 17.5, -15.0)]
+              _walk_profile("ridge", main_points)
+              var secret_points: Array = [Vector3(63.4, 32.0, -50.5)]
+              for pt in MedusaShrine.TRAIL:
+                  if pt.x <= 100.0:
+                      secret_points.append(pt)
+              secret_points.append(Vector3(100.9, 36.2, -54.0))
+              _walk_profile("shrine", secret_points)
+              _walk_profile("lookout", [
+                  Vector3(47.7, 32.0, -55.4), CloudDock.LOOKOUT_START, CloudDock.LOOKOUT_END, Vector3(47.7, CloudDock.LOOKOUT_Y, -64.4)])
+              _walk_profile("loading_apron", [
+                  Vector3(49.55, 32.0, -68.6), CloudDock.LOWER_START, CloudDock.LOWER_END, Vector3(49.55, CloudDock.LOWER_Y, -77.2)])
+              _walk_profile("passengers", [Vector3(52.5, 32, -49.72), Vector3(52.5, 32, -53.0), Vector3(52.8, 32, -57.2),
+                  Vector3(54.7, 32, -61.7), Vector3(56.7, 32, -66.3), Vector3(57.75, 32, -70.1),
+                  Vector3(55.15, 32, -73.9), terminal.gangway_in, terminal.gangway_end])
+              if OS.get_cmdline_user_args().has("probe-only"):
+                  # Use the true game’s automatic boarding, not a direct transition method call.
+                  var norm := (ferry.global_position - terminal.gangway_end).normalized()
+                  player.global_position = terminal.gangway_end + Vector3(norm.x, 0.0, norm.z) * 0.13 + Vector3.UP * 0.23
+                  for i in 6:
+                      await get_tree().physics_frame
+                  print("DOCK_BOARD:rides=", ferry.rides, ":flying=", ferry.flying, ":riders=", ferry.riders.size(), ":boarded=", player.frozen)
+                  if ferry.rides != 1 or ferry.riders.size() != 1 or not player.frozen:
+                      failures += 1
+                  print("DOCK_REPORT:failures=", failures)
+                  get_tree().quit(1 if failures > 0 else 0)
+                  return
+              var view := main.players[0].vp as SubViewport
+              view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+              var cam := Camera3D.new()
+              view.add_child(cam)
+              cam.fov = 58.0
+              cam.far = 190.0
+              cam.global_position = Vector3(30.0, 42.5, -92.0)
+              cam.look_at(Vector3(52.0, 32.0, -71.0))
+              cam.make_current()
+              if not await _save(view, "cloud-dock-wharf"):
+                  get_tree().quit(1)
+                  return
+              cam.global_position = Vector3(53.1, 34.8, -73.2)
+              cam.look_at(Vector3(57.9, 31.0, -78.9))
+              if not await _save(view, "cloud-dock-boarding"):
+                  get_tree().quit(1)
+                  return
+              cam.global_position = Vector3(52.5, 33.62, -49.76)
+              cam.look_at(Vector3(52.6, 34.0, -60.1))
+              get_tree().quit(0 if await _save(view, "cloud-dock-arrival") else 1)
+          
+          func _floor(at: Vector3) -> Dictionary:
+              var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 1.4, at - Vector3.UP * 1.2, 1, exclusions)
+              return space.intersect_ray(ray)
+          
+          func _walk_profile(label: String, route: Array) -> void:
+              var previous := INF
+              for seg in route.size() - 1:
+                  var a: Vector3 = route[seg]
+                  var b: Vector3 = route[seg + 1]
+                  var samples := maxi(1, int(ceil(a.distance_to(b) / 0.35)))
+                  for i in samples + 1:
+                      if seg > 0 and i == 0:
+                          continue
+                      var at := a.lerp(b, float(i) / float(samples))
+                      var floor_hit := _floor(at)
+                      if floor_hit.is_empty():
+                          print("ROUTE_FAIL:", label, ":floor_missing:", at)
+                          failures += 1
+                          previous = INF
+                          continue
+                      var base: Vector3 = floor_hit.position
+                      var hit_name := "shrine" if shrine.is_ancestor_of(floor_hit.collider) else ("bridge" if floor_hit.collider == bridge.body else str(floor_hit.collider.get_parent().name))
+                      if absf(base.y - at.y) > 0.6 or floor_hit.normal.y < 0.6428 or (previous < INF and absf(previous - base.y) > 0.30):
+                          print("ROUTE_FAIL:", label, ":floor_grade:", at, ":", base.y, ":", floor_hit.normal.y, ":", previous, ":", hit_name)
+                          failures += 1
+                      previous = base.y
+                      # Stand at the highest support under the footprint so uphill contact isn't counted as a wall.
+                      var support := base.y
+                      for ofs in [Vector3(-shape.size.x * 0.42, 0.0, -shape.size.z * 0.42), Vector3(shape.size.x * 0.42, 0.0, -shape.size.z * 0.42),
+                              Vector3(-shape.size.x * 0.42, 0.0, shape.size.z * 0.42), Vector3(shape.size.x * 0.42, 0.0, shape.size.z * 0.42)]:
+                          var foot := _floor(at + ofs)
+                          if not foot.is_empty() and foot.normal.y >= 0.6428 and foot.position.y < base.y + 0.44:
+                              support = maxf(support, foot.position.y)
+                      var probe := PhysicsShapeQueryParameters3D.new()
+                      probe.shape = shape
+                      probe.collision_mask = 1
+                      probe.exclude = exclusions
+                      probe.transform = Transform3D(Basis.IDENTITY, Vector3(base.x, support + 0.07 + shape.size.y * 0.5, base.z))
+                      var hits := space.intersect_shape(probe, 16)
+                      if not hits.is_empty():
+                          for hit in hits:
+                              print("ROUTE_FAIL:", label, ":body_block:", at, ":", hit.collider.get_path())
+                          failures += 1
+                      if i == samples:
+                          print("ROUTE_WAYPOINT:", label, ":", base, ":", hit_name, ":body_clear=", hits.is_empty())
+          
+          func _save(view: SubViewport, tag: String) -> bool:
+              for i in 1:
+                  await get_tree().process_frame
+                  RenderingServer.force_draw(true)
+              await get_tree().process_frame
+              RenderingServer.force_sync()
+              var img := view.get_texture().get_image()
+              if img == null or img.is_empty():
+                  return false
+              img.resize(840, 472, Image.INTERPOLATE_LANCZOS)
+              return img.save_jpg("review-shots/%s.jpg" % tag, 0.79) == OK
+          GDSCRIPT
+          cat > cloud_dock_probe.tscn <<'SCENE'
+          [gd_scene load_steps=2 format=3]
+          [ext_resource type="Script" path="res://cloud_dock_probe.gd" id="1"]
+          [node name="ShrineRelocationProbe" type="Node3D"]
+          script = ExtResource("1")
+          SCENE
+      - name: Verify the ridge, all docks, shrine path and true dolphin boarding
+        run: |
+          set -o pipefail
+          timeout 115 "$RUNNER_TEMP/godot" --headless --path . res://cloud_dock_probe.tscn -- probe-only 2>&1 | tee "$RUNNER_TEMP/shrine-probe.log"
+          grep -q 'DOCK_REPORT:failures=0' "$RUNNER_TEMP/shrine-probe.log"
+          ! grep -qE 'SCRIPT ERROR|Parse Error|ROUTE_FAIL' "$RUNNER_TEMP/shrine-probe.log"
+      - name: Render all three actual Cloud Dock viewpoints
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          timeout 160 xvfb-run -a -s "-screen 0 1000x650x24" "$RUNNER_TEMP/godot" --path . --display-driver x11 --rendering-driver opengl3 --rendering-method gl_compatibility --audio-driver Dummy --resolution 768x432 --disable-render-loop res://cloud_dock_probe.tscn 2>&1 | tee "$RUNNER_TEMP/shrine-render.log"
+          test -s review-shots/cloud-dock-wharf.jpg
+          test -s review-shots/cloud-dock-boarding.jpg
+          test -s review-shots/cloud-dock-arrival.jpg
+          ! grep -qE 'SCRIPT ERROR|Parse Error|SHADER ERROR' "$RUNNER_TEMP/shrine-render.log"
+      - name: Record compact previews in the private job log
+        if: ${{ !cancelled() }}
+        run: |
+          shopt -s nullglob
+          for shot in review-shots/*.jpg; do
+            [ "$(stat -c %s "$shot")" -le 140000 ] || continue
+            tag="$(basename "$shot" .jpg)"
+            base64 -w 900 "$shot" | sed "s/^/REVIEW_PICTURE:$tag:/"
+          done
