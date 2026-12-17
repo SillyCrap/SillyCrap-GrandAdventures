@@ -160,18 +160,30 @@ func _water_material() -> ShaderMaterial:
 shader_type spatial;
 render_mode cull_disabled, blend_mix, depth_draw_always;
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+// Return value and analytic XY slopes from the same four noise samples.
+vec3 flow_field(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	vec2 du = 6.0 * f * (1.0 - f);
+	float a = h(i), b = h(i + vec2(1.0, 0.0));
+	float c = h(i + vec2(0.0, 1.0)), d = h(i + vec2(1.0, 1.0));
+	float low = mix(a, b, u.x), high = mix(c, d, u.x);
+	return vec3(mix(low, high, u.y), mix(b - a, d - c, u.y) * du.x, (high - low) * du.y);
+}
+float vn(vec2 p) { return flow_field(p).x; }
 void vertex() {
-	// a little chop on the surface, running downstream
-	VERTEX.y += (sin(UV.y * 2.3 - TIME * 3.1 + UV.x * 4.0) * 0.5 + sin(UV.y * 5.1 - TIME * 4.3 - UV.x * 7.0) * 0.5) * 0.035;
+	// Long, irregular swells instead of synchronized ripples across the ribbon.
+	vec2 drift = vec2(UV.x * 3.1, UV.y * 0.68 - TIME * 1.3);
+	VERTEX.y += (vn(drift) - 0.5) * 0.045;
 }
 void fragment() {
 	vec2 uv = UV;
 	float time = TIME;
 	float distance_to_bank = min(uv.x, 1.0 - uv.x);
-	float broad = vn(vec2(uv.x * 5.0, uv.y * 0.78 - time * 1.4));
-	float fine = vn(vec2(uv.x * 12.0, uv.y * 2.1 - time * 2.6));
+	vec3 broad_flow = flow_field(vec2(uv.x * 5.0 + uv.y * 0.11, uv.y * 0.78 - time * 1.4));
+	vec3 fine_flow = flow_field(vec2(uv.x * 12.0 - uv.y * 0.24 + broad_flow.x * 0.67, uv.y * 2.1 - time * 2.6));
+	float broad = broad_flow.x;
+	float fine = fine_flow.x;
 	float floe = smoothstep(0.74, 0.83, vn(vec2(uv.x * 4.2 + 7.0, uv.y * 0.39 - time * 0.43)));
 	float shallows = 1.0 - smoothstep(0.14, 0.40, distance_to_bank);
 	float edge_fade = smoothstep(0.025, 0.12, distance_to_bank);
@@ -185,11 +197,11 @@ void fragment() {
 	float current_threads = smoothstep(0.74, 0.92, fine + (broad - 0.5) * 0.17);
 	float foam = max(bank_foam * 0.76, current_threads * 0.23) * (1.0 - floe);
 
-	// Two moving slopes distort the existing sky/light highlights. No
-	// screen-texture copy, so split-screen and mobile keep their usual path.
-	float a = cos(uv.y * 3.6 - time * 4.5 + uv.x * 14.0);
-	float b = cos(uv.y * 5.7 - time * 6.9 - uv.x * 25.0);
-	vec2 slope = a * vec2(0.090, 0.145) + b * vec2(-0.060, 0.105);
+	// Irregular slopes carry sky highlights downstream without stripes.
+	// Fade the fast detail once it becomes subpixel, without a screen copy.
+	float fine_visibility = 1.0 - smoothstep(0.25, 0.92, max(fwidth(uv.x * 12.0), fwidth(uv.y * 2.1)));
+	vec2 slope = broad_flow.yz * vec2(0.105, 0.137)
+		+ fine_flow.yz * vec2(0.070, 0.088) * fine_visibility;
 	float chop = mix(1.0, 0.47, max(floe, bank_foam * 0.65));
 	vec3 ripple_normal = normalize(vec3(-slope.x * chop, slope.y * chop, 1.0));
 	NORMAL_MAP = ripple_normal * 0.5 + 0.5;
