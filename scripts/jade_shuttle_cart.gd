@@ -131,7 +131,7 @@ func _occupants() -> Array[CharacterBody3D]:
 		if p.get("puppet") == true or p.get("fainted") == true or p.get("frozen") == true:
 			continue
 		var seat := _cart.to_local(p.global_position)
-		if absf(seat.x) > 0.61 or absf(seat.z) > 1.01 or absf(seat.y - SEAT_Y) > 0.18:
+		if absf(seat.x) > 0.61 or absf(seat.z) > 1.19 or absf(seat.y - SEAT_Y) > 0.18:
 			continue
 		# A running player beside the cart and someone jumping OVER it are not
 		# passengers. A physically settled floor contact is what arms departure.
@@ -173,13 +173,13 @@ func _wagon() -> void:
 	var iron := _surface_material(Color(0.16,0.21,0.22),0.67,0.48)
 	var gilt := _surface_material(Color(0.66,0.36,0.12),0.54,0.59)
 	# Collision is the open basin only; axles/struts/wheels cannot snag a runner.
-	_plate(_cart, Vector3(0, SEAT_Y-0.09,0), Vector3(1.48,0.18,2.22), trim, true)
+	_plate(_cart, Vector3(0, SEAT_Y-0.09,0), Vector3(1.48,0.18,2.70), trim, true)
 	for side in [-1.0,1.0]:
 		var s := float(side)
-		_plate(_cart,Vector3(s*0.73,0.84,0),Vector3(0.125,0.34,2.23),wood,true)
-		_plate(_cart,Vector3(0,0.85,s*1.09),Vector3(1.43,0.37,0.13),wood,true)
-		_plate(_cart,Vector3(s*0.73,1.02,0),Vector3(0.164,0.085,2.31),iron)
-		_plate(_cart,Vector3(0,1.04,s*1.09),Vector3(1.52,0.073,0.16),iron)
+		_plate(_cart,Vector3(s*0.73,0.84,0),Vector3(0.125,0.34,2.71),wood,true)
+		_plate(_cart,Vector3(0,0.85,s*1.33),Vector3(1.43,0.37,0.13),wood,true)
+		_plate(_cart,Vector3(s*0.73,1.02,0),Vector3(0.164,0.085,2.79),iron)
+		_plate(_cart,Vector3(0,1.04,s*1.33),Vector3(1.52,0.073,0.16),iron)
 		for z in [-0.73,0.0,0.73]:
 			_plate(_cart,Vector3(s*0.797,0.81,float(z)),Vector3(0.047,0.43,0.105),iron)
 			_plate(_cart,Vector3(s*0.826,0.90,float(z)),Vector3(0.019,0.054,0.074),gilt)
@@ -196,10 +196,10 @@ func _wagon() -> void:
 			cap.rotation.z = PI * 0.5
 			for spoke in 3:
 				_plate(wheel,Vector3(s*0.117,0,0),Vector3(0.036,0.416,0.044),iron).rotation.x = PI * float(spoke)/3.0
-	_plate(_cart,Vector3(0,0.53,0),Vector3(1.10,0.145,2.38),iron)
-	for i in 6:
-		var z := (float(i)-2.5)*0.34
-		_plate(_cart,Vector3(0,SEAT_Y-0.012,z),Vector3(1.28,0.027,0.326),wood)
+	_plate(_cart,Vector3(0,0.53,0),Vector3(1.10,0.145,2.86),iron)
+	for i in 7:
+		var z := (float(i)-3.0)*0.36
+		_plate(_cart,Vector3(0,SEAT_Y-0.012,z),Vector3(1.28,0.027,0.346),wood)
 	_boarding = Area3D.new()
 	_boarding.name = "SettleInsideOreBasin"
 	_boarding.monitoring = true
@@ -208,7 +208,7 @@ func _wagon() -> void:
 	_boarding.collision_mask = 0xFFFFFFFF
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(1.22,0.52,2.0)
+	box.size = Vector3(1.22,0.52,2.36)
 	cs.shape = box
 	cs.position.y = SEAT_Y+0.24
 	_boarding.add_child(cs)
