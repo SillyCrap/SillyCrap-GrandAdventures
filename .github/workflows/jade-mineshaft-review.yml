@@ -1,0 +1,194 @@
+name: Check and render Jadeite Mineshaft
+on:
+  push:
+    branches: [dot/jade-mineshaft-visual-check]
+    paths: [.github/workflows/jade-mineshaft-review.yml]
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GODOT_VERSION: 4.8-stable
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 7a7730e9c2c91691582aeb22871976d94660adcd
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 781829048c853e9ffcb2bdc5d7eafeab696b6213
+          path: prior
+          persist-credentials: false
+          sparse-checkout: scripts/jade_mine.gd
+          sparse-checkout-cone-mode: false
+      - name: Prepare virtual display, Godot, and baseline
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth
+          cp prior/scripts/jade_mine.gd "$RUNNER_TEMP/mine-before.gd"
+          rm -rf prior
+          url="https://github.com/godotengine/godot/releases/download/$GODOT_VERSION"
+          curl -fLsS --retry 2 "$url/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -o "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/Godot_v${GODOT_VERSION}_linux.x86_64" "$RUNNER_TEMP/godot"
+          mkdir -p review-shots
+          sed -i 's/anti_aliasing\/quality\/msaa_3d=2/anti_aliasing\/quality\/msaa_3d=0/' project.godot
+      - name: Install actual level route/structural fixture
+        run: |
+          cat > jade_review.gd <<'GDSCRIPT'
+          extends Node3D
+
+          func _ready() -> void:
+              _run.call_deferred()
+
+          func _run() -> void:
+              var args := OS.get_cmdline_user_args()
+              var probe := args.has("probe")
+              var before := args.has("before")
+              seed(422801)
+              var main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+              add_child(main)
+              main.start(false)
+              main.hud.visible = false
+              var level := main.level as MountainLevel
+              var mine := level.mine
+              var hero := main.stiffles as Pet
+              if mine == null or not is_instance_valid(level.gloom) or mine.bees.size() != JadeMine.BEES:
+                  printerr("Missing mine, its narrative exit, or bees")
+                  get_tree().quit(2)
+                  return
+              if not mine.mouth_area.body_entered.is_connected(Callable(mine, "_on_mouth")) or not mine.exit_area.body_entered.is_connected(Callable(mine, "_on_exit")) or not mine.far_area.body_entered.is_connected(Callable(mine, "_on_far")):
+                  printerr("Changed mine passage signal")
+                  get_tree().quit(3)
+                  return
+              if not before:
+                  var ore_works := mine.get_node_or_null("OreWorks") as Node3D
+                  if ore_works == null or ore_works.get_child_count() != 4 or mine.get_node_or_null("JadeSeams") == null:
+                      printerr("Missing authored mine visuals")
+                      get_tree().quit(4)
+                      return
+              for i in 6:
+                  await get_tree().physics_frame
+              print("MINE_PHYSICS:", _physics_digest(mine))
+              var path := [Vector3(2.35, 0, 1.10), Vector3(2.35, 0, -38.85), Vector3(1.25, 0, -44.2),
+                  Vector3(1.25, 0, -62.0), Vector3(1.25, 0, -83.2), Vector3(0.0, 0, -88.8)]
+              var body_shape := hero.col.shape as BoxShape3D
+              var exclusions: Array[RID] = [hero.get_rid()]
+              for item in mine.bees:
+                  for n in (item as Node).find_children("*", "PhysicsBody3D", true, false):
+                      exclusions.append((n as PhysicsBody3D).get_rid())
+                  if item is PhysicsBody3D:
+                      exclusions.append((item as PhysicsBody3D).get_rid())
+              var count := 0
+              var failures := 0
+              var space := get_world_3d().direct_space_state
+              for i in path.size() - 1:
+                  var a: Vector3 = path[i]
+                  var b: Vector3 = path[i + 1]
+                  var steps := int(ceil(a.distance_to(b) / 0.38))
+                  for j in range(steps + 1):
+                      var p := JadeMine.INSIDE + a.lerp(b, float(j) / steps)
+                      var ray := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.65, p - Vector3.UP * 0.48, 1, exclusions)
+                      var floor_hit := space.intersect_ray(ray)
+                      if floor_hit.is_empty() or floor_hit.normal.y < 0.85:
+                          failures += 1
+                          print("MINE_ROUTE_FAIL:floor:", p)
+                          continue
+                      var hitbox := PhysicsShapeQueryParameters3D.new()
+                      hitbox.shape = body_shape
+                      hitbox.collision_mask = 1
+                      hitbox.exclude = exclusions
+                      hitbox.transform = Transform3D(Basis.IDENTITY, floor_hit.position + Vector3.UP * (body_shape.size.y * 0.5 + 0.065))
+                      var hits := space.intersect_shape(hitbox, 8)
+                      if not hits.is_empty():
+                          failures += 1
+                          print("MINE_ROUTE_FAIL:standing_box:", p, ":", hits[0].collider.get_path())
+                      count += 1
+              print("MINE_ROUTE_SAMPLES:", count, ":FAILURES:", failures)
+              if failures != 0 or count < 210:
+                  get_tree().quit(5)
+                  return
+              if probe:
+                  get_tree().quit()
+                  return
+              var chamber := JadeMine.INSIDE + Vector3(0.0, 0.0, -JadeMine.SHAFT - JadeMine.HALL)
+              hero.global_position = chamber + Vector3(4.2, 0.8, 18.0)
+              hero.velocity = Vector3.ZERO
+              var view := main.players[0].vp as SubViewport
+              view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+              var cam := Camera3D.new()
+              view.add_child(cam)
+              cam.fov = 66.0
+              cam.far = 105.0
+              cam.global_position = chamber + Vector3(6.2, 3.0, 18.8)
+              cam.look_at(chamber + Vector3(-3.15, 5.7, -12.2))
+              cam.make_current()
+              for i in 3:
+                  await get_tree().process_frame
+                  RenderingServer.force_draw(true)
+              await get_tree().process_frame
+              RenderingServer.force_sync()
+              var image := view.get_texture().get_image()
+              if image == null or image.is_empty():
+                  get_tree().quit(6)
+                  return
+              image.resize(840, 472, Image.INTERPOLATE_LANCZOS)
+              get_tree().quit(0 if image.save_jpg("review-shots/mine-chamber-" + ("before" if before else "after") + ".jpg", 0.82) == OK else 7)
+
+          func _physics_digest(mine: JadeMine) -> String:
+              var items := PackedStringArray()
+              for child in mine.find_children("*", "CollisionShape3D", true, false):
+                  var node := child as CollisionShape3D
+                  var shape := node.shape
+                  if shape == null:
+                      continue
+                  var details := shape.get_class()
+                  if shape is BoxShape3D:
+                      details += str((shape as BoxShape3D).size)
+                  elif shape is SphereShape3D:
+                      details += str((shape as SphereShape3D).radius)
+                  elif shape is CapsuleShape3D:
+                      details += str((shape as CapsuleShape3D).radius) + ":" + str((shape as CapsuleShape3D).height)
+                  elif shape is CylinderShape3D:
+                      details += str((shape as CylinderShape3D).radius) + ":" + str((shape as CylinderShape3D).height)
+                  elif shape is ConcavePolygonShape3D:
+                      details += str((shape as ConcavePolygonShape3D).get_faces().size())
+                  items.append(str(node.global_transform) + ":" + details)
+              items.sort()
+              return str(items.size()) + ":" + ";".join(items).sha256_text()
+          GDSCRIPT
+          cat > jade_review.tscn <<'SCENE'
+          [gd_scene load_steps=2 format=3]
+          [ext_resource type="Script" path="res://jade_review.gd" id="1"]
+          [node name="JadeMineArtReview" type="Node3D"]
+          script = ExtResource("1")
+          SCENE
+      - name: Import exact candidate and prove the standing route
+        run: |
+          set -o pipefail
+          "$RUNNER_TEMP/godot" --headless --path . --import 2>&1 | tee "$RUNNER_TEMP/import.log"
+          ! grep -qE 'SCRIPT ERROR|Parse Error|SHADER ERROR' "$RUNNER_TEMP/import.log"
+          timeout 115 "$RUNNER_TEMP/godot" --headless --path . res://jade_review.tscn -- probe 2>&1 | tee "$RUNNER_TEMP/new-probe.log"
+          grep -qE 'MINE_ROUTE_SAMPLES:[0-9]+:FAILURES:0' "$RUNNER_TEMP/new-probe.log"
+      - name: Capture matching real game cameras and compare structural digest
+        run: |
+          set -o pipefail
+          render() { timeout 125 xvfb-run -a -s "-screen 0 1000x650x24" "$RUNNER_TEMP/godot" --path . --display-driver x11 --rendering-driver opengl3 --rendering-method gl_compatibility --audio-driver Dummy --resolution 768x432 --disable-render-loop res://jade_review.tscn -- "$1" 2>&1 | tee "$RUNNER_TEMP/$1.log"; }
+          render after
+          cp "$RUNNER_TEMP/mine-before.gd" scripts/jade_mine.gd
+          render before
+          test -s review-shots/mine-chamber-before.jpg
+          test -s review-shots/mine-chamber-after.jpg
+          ! grep -qE 'SCRIPT ERROR|SHADER ERROR|MINE_ROUTE_FAIL' "$RUNNER_TEMP/before.log" "$RUNNER_TEMP/after.log"
+          diff <(grep '^MINE_PHYSICS:' "$RUNNER_TEMP/before.log") <(grep '^MINE_PHYSICS:' "$RUNNER_TEMP/after.log")
+      - name: Keep compact images in the private log
+        if: ${{ !cancelled() }}
+        run: |
+          shopt -s nullglob
+          for shot in review-shots/*.jpg; do
+            [ "$(stat -c %s "$shot")" -le 140000 ] || continue
+            tag="$(basename "$shot" .jpg)"
+            base64 -w 900 "$shot" | sed "s/^/REVIEW_PICTURE:$tag:/"
+          done
