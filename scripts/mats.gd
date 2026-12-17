@@ -162,6 +162,8 @@ uniform float bump = 0.6;               // how much relief the texture gives (pl
 uniform float displace = 0.0;           // real displacement (metres): rock pushed in and out along its normal
 uniform sampler2D hmap : filter_linear_mipmap, repeat_enable;     // a painted height map (else: brightness)
 uniform bool has_hmap = false;
+uniform sampler2D detail_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool has_normal_map = false;
 uniform bool organic = false;                // rock and the like: the second lookup can turn as well
 uniform sampler2D snow_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool has_snow_tex = false;
@@ -235,6 +237,35 @@ float h_at(vec3 p, vec3 n) {
 	vec3 w = pow(abs(n), vec3(4.0)); w /= (w.x + w.y + w.z);
 	return untiled(hmap, p.zy * scale).r * w.x + untiled(hmap, p.xz * scale).r * w.y + untiled(hmap, p.xy * scale).r * w.z;
 }
+// Decode linear OpenGL +Y normals as gradients in increasing texture U/V.
+vec2 normal_slope(sampler2D map, vec2 uv) {
+	vec2 rg = texture(map, uv).rg * 2.0 - 1.0;
+	return rg * vec2(1.0, -1.0) / sqrt(max(1.0 - dot(rg, rg), 0.09));
+}
+vec2 untilted_slope(vec2 uv) {
+	float k = smoothstep(0.3, 0.7, vn_s(uv * 0.23));
+	vec2 first = normal_slope(detail_normal, uv);
+	if (organic) {
+		mat2 turn = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
+		vec2 other = normal_slope(detail_normal, turn * uv * 0.71 + vec2(0.37, 0.71));
+		return mix(first, transpose(turn) * other * 0.71, k);
+	}
+	return mix(first, normal_slope(detail_normal, uv + vec2(0.5, 0.37)), k);
+}
+vec3 projected_slope(vec3 p, vec3 n) {
+	if (along_slope) {
+		vec3 down = normalize(vec3(n.x, 0.0, n.z) + vec3(0.0001));
+		vec3 across = normalize(cross(vec3(0.0, 1.0, 0.0), down));
+		vec2 g = normal_slope(detail_normal, vec2(dot(p, across), dot(p, down) + p.y) * scale);
+		return across * g.x + (down + vec3(0.0, 1.0, 0.0)) * g.y;
+	}
+	vec3 w = pow(abs(n), vec3(4.0));
+	w /= (w.x + w.y + w.z);
+	vec2 a = untilted_slope(p.zy * scale);
+	vec2 b = untilted_slope(p.xz * scale);
+	vec2 c = untilted_slope(p.xy * scale);
+	return vec3(0.0, a.y, a.x) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(c.x, c.y, 0.0) * w.z;
+}
 void fragment() {
 	vec3 nrm = wnorm;
 	if (displace > 0.0) {                    // the real (displaced) surface's own normal: faceted, chunky rock
@@ -249,13 +280,20 @@ void fragment() {
 		sp = wpos - v * (1.0 - h0) * parallax / max(dot(v, nrm), 0.3);
 	}
 	vec3 col = col_at(sp, nrm);
-	// Use the painted height map when present; otherwise estimate relief from the color texture.
-	vec3 t1 = normalize(cross(nrm, abs(nrm.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
-	vec3 t2 = cross(nrm, t1);
-	float e = 0.012 / max(scale, 0.05);
-	float d1 = h_at(sp + t1 * e, nrm) - h_at(sp - t1 * e, nrm);
-	float d2 = h_at(sp + t2 * e, nrm) - h_at(sp - t2 * e, nrm);
-	vec3 bumped = normalize(nrm - (t1 * d1 + t2 * d2) * bump * 4.0);
+	vec3 slope;
+	if (has_normal_map) {
+		slope = projected_slope(sp, nrm) * 1.8;
+		slope -= nrm * dot(nrm, slope);
+	} else {
+		// Preserve the existing height-based relief for procedural/fallback textures.
+		vec3 t1 = normalize(cross(nrm, abs(nrm.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+		vec3 t2 = cross(nrm, t1);
+		float e = 0.012 / max(scale, 0.05);
+		float d1 = h_at(sp + t1 * e, nrm) - h_at(sp - t1 * e, nrm);
+		float d2 = h_at(sp + t2 * e, nrm) - h_at(sp - t2 * e, nrm);
+		slope = -(t1 * d1 + t2 * d2) * 4.0;
+	}
+	vec3 bumped = normalize(nrm + slope * bump);
 	col *= tint;
 	float up = nrm.y;
 	float drift = vnoise(wpos.xz * 1.7) * 0.35 + vnoise(wpos.xz * 6.0) * 0.15;
@@ -263,8 +301,7 @@ void fragment() {
 	vec3 snow_col = has_snow_tex ? untiled(snow_tex, wpos.xz * 0.35).rgb * 0.93 : vec3(0.86, 0.89, 0.96);
 	ALBEDO = mix(col, snow_col, cover);
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(mix(bumped, nrm, cover * 0.8)), 0.0)).xyz);
-	// Use the existing height slope and drift samples instead of adding texture reads.
-	float relief = clamp(length(vec2(d1, d2)) * 2.5, 0.0, 1.0);
+	float relief = clamp(length(slope) * 0.625, 0.0, 1.0);
 	float bare_roughness = clamp(roughness + (drift - 0.25) * 0.28 + relief * 0.14, 0.12, 0.98);
 	float snow_roughness = clamp(0.91 + (drift - 0.25) * 0.18, 0.83, 0.97);
 	ROUGHNESS = mix(bare_roughness, snow_roughness, cover);
@@ -294,6 +331,10 @@ static func snowy(tex: Texture2D, scale: float, snow_amount := 0.6, tint := Colo
 		if tex.resource_path != "" and ResourceLoader.exists(hp):          # a painted one: its own height map
 			m.set_shader_parameter("hmap", load(hp))
 			m.set_shader_parameter("has_hmap", true)
+		var np := String(tex.resource_path).get_basename() + "_n.png"
+		if tex.resource_path.get_extension() == "png" and ResourceLoader.exists(np):
+			m.set_shader_parameter("detail_normal", load(np))
+			m.set_shader_parameter("has_normal_map", true)
 		if ResourceLoader.exists(PAINTED + "snow.png"):
 			m.set_shader_parameter("snow_tex", load(PAINTED + "snow.png"))
 			m.set_shader_parameter("has_snow_tex", true)
