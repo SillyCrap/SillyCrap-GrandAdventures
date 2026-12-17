@@ -95,7 +95,7 @@ func _run() -> void:
 		"test_the_townsfolk_are_rigged_and_walk_properly",
 		"test_casey_sits_or_staggers_never_straight",
 		"test_casey_flips_his_bottle_and_drinks",
-		"test_gold_nuggets_and_medusa_sells_the_weather",
+		"test_medusa_lives_in_her_own_hidden_hollow", "test_gold_nuggets_and_medusa_sells_the_weather",
 		"test_round_the_mountain_the_snow_clears_to_sunshine",
 		"test_the_anime_look",
 		"test_hitting_townsfolk_gets_a_reaction",
@@ -2060,6 +2060,29 @@ func test_round_the_mountain_the_snow_clears_to_sunshine() -> void:
 	w.set_kind("blizzard"); await frames(60 * 4)
 	check(w.now()[2] == w.SET["blizzard"][2], "but a blizzard Medusa sold you blows full strength, even here")
 	w.set_kind("snow")
+
+
+func test_medusa_lives_in_her_own_hidden_hollow() -> void:
+	var h = lv.hollow
+	var t = lv.terrain
+	var m = main.folk.by_name["Medusa"]
+	check(h != null and m.home.distance_to(h.home) < 0.5, "Medusa lives in her own hollow")
+	var c: Vector3 = h.CENTER
+	check(absf(t.ground_y(c.x, c.z) - c.y) < 0.6, "a flat nook in the mountainside (%.1f)" % t.ground_y(c.x, c.z))
+	var off := INF
+	for p in lv.valley.TRAIL:
+		off = minf(off, Vector2(p.x, p.y).distance_to(Vector2(c.x, c.z)))
+	check(off > 14.0, "off the trail: you'd only find it wandering (%.1f m)" % off)
+	check(h.statues.size() >= 3, "folk who looked her in the eye")
+	var worst := 0.0                                                      # a walkable path up to it
+	var pts: Array = h.PATH + [Vector3(c.x, c.y, c.z + h.R * 0.6)]
+	for i in 40:
+		var k := i / 39.0
+		var seg := mini(int(k * (pts.size() - 1)), pts.size() - 2)
+		var f: float = k * (pts.size() - 1) - seg
+		var p := Vector2(pts[seg].x, pts[seg].z).lerp(Vector2(pts[seg + 1].x, pts[seg + 1].z), f)
+		worst = maxf(worst, absf(t.ground_y(p.x, p.y + 0.5) - t.ground_y(p.x, p.y - 0.5)) + absf(t.ground_y(p.x + 0.5, p.y) - t.ground_y(p.x - 0.5, p.y)))
+	check(worst < 1.2, "the path up is a slope, not a climb (worst %.2f per metre)" % worst)
 
 
 func test_gold_nuggets_and_medusa_sells_the_weather() -> void:

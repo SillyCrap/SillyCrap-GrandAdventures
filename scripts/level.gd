@@ -32,6 +32,7 @@ var river: River
 var terraces: Terraces
 var ridge: Ridge
 var valley: Valley
+var hollow: MedusaHollow
 var high: HighMountain
 var floors: Array = []              # every ground() laid: [x0, z0, x1, z1, top] (the terrain fits round them)
 ## The fallen log's gap: Larry scooting (0.62 m) fits under, nobody standing does.
@@ -142,6 +143,8 @@ func build() -> MountainLevel:
 	add_child(ridge)
 	valley = Valley.new().build(self)
 	add_child(valley)
+	hollow = MedusaHollow.new().build(terrain)                          # Medusa's own nook, off the pass
+	add_child(hollow)
 	high = HighMountain.new().build(self)                                # the real mountain, on up from Summit Camp
 	add_child(high)
 	_guru(Vector3(10.6, TERRACE_TOP, -32.0))                            # Stiffles, meditating, where she used to be

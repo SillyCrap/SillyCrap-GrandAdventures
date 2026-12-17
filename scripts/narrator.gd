@@ -213,7 +213,7 @@ func _watch(dt: float) -> void:
 		if at.z < lv.CHASM_Z0 + 7.0 and at.z > lv.CHASM_Z0: beat("chasm", p)
 		if at.z < -152.0: beat("summit_way", p)
 		if at.y > 16.0 and at.x > 68.0 and at.z > 18.0 and at.z < 48.0: beat("terraces_top", p)
-		if Vector2(at.x - MedusaShrine.SPOT.x, at.z - MedusaShrine.SPOT.y).length() < 9.0 and at.y > 12.0: beat("shrine", p)
+		if Vector2(at.x - MedusaHollow.CENTER.x, at.z - MedusaHollow.CENTER.z).length() < 9.0 and absf(at.y - MedusaHollow.CENTER.y) < 4.0: beat("shrine", p)
 		if at.y > Ridge.PEAK[4] - 1.0 and at.x > Ridge.PEAK[0] and at.x < Ridge.PEAK[2] and at.z > Ridge.PEAK[1] \
 				and at.z < Ridge.PEAK[3]: beat("cloud_dock", p)
 		if at.y < Valley.Y + 6.0 and at.y > Valley.Y - 30.0 and at.x < -60.0: beat("jade_valley", p)

@@ -58,11 +58,13 @@ static func shape(x: float, z: float, h: float) -> float:
 	var cd := p.distance_to(Vector2(CAMP.x, CAMP.z))                 # the campsite's clearing
 	if cd < CAMP_R * 1.8:
 		h = lerpf(h, CAMP.y, 1.0 - smoothstep(CAMP_R, CAMP_R * 1.8, cd))
-	return HoneyBog.shape(x, z, h)
+	return HoneyBog.shape(x, z, MedusaHollow.shape(x, z, h))
 
 
 ## Inside the trail or the valley (no trees in the way).
 static func clear(x: float, z: float) -> bool:
+	if MedusaHollow.clear(x, z):
+		return true
 	if x > FLOOR[0] - 2.0 and x < FLOOR[2] + 2.0 and z > FLOOR[1] - 2.0 and z < FLOOR[3] + 2.0:
 		return true
 	var p := Vector2(x, z)

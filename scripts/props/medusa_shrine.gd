@@ -1,7 +1,8 @@
 extends Node3D
 class_name MedusaShrine
-## Medusa's hut and shrine: tucked away up in the hills above the east side of town, a little temple and
-## hut on a rock with a waterfall and a bridge. You have to go looking for it. She sells the weather there.
+## The old shrine: up in the hills above the east side of town, a little temple and hut on a rock with a
+## waterfall and a bridge, on the way up the ridge to Cloud Dock. (Medusa used to keep shop here; she has her
+## own hollow now, off the Jade Valley pass: medusa_hollow.gd.)
 
 const SPOT := Vector2(52.0, 4.0)     # where it stands (x, z)
 const SIZE := 20.0                  # the model's 1 m tall; this is how big it really is

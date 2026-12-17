@@ -59,7 +59,7 @@ const LINES := {
 	"penguin": ["*waddle waddle*", "Are we there yet, Walter?", "Follow the leader!", "My feet are cold."],
 	"keeper": ["Step right up!", "Best prices on the mountain!", "No cats! NO CATS."],
 	"local": ["Long way down, isn't it?", "The stairs keep you young, they say.", "Water's coming down fast today.",
-		"Medusa? Up past the falls. Bring gold.", "You're not from round here.", "Mind the icicles, dear."],
+		"Medusa? Somewhere off the Jade Valley path. Bring gold.", "You're not from round here.", "Mind the icicles, dear."],
 	"frog": ["Rrrribbit.", "Honey's warm today. Get in.", "Don't mind the sticky. You get used to it.", "*slurps a fly out of the honey*",
 		"Ralph? Never heard of him. ...He owes me money.", "The Queen's just up the cliff. Bring her something nice.", "Croak."],
 	"walker": ["...so I says to him, I says...", "Lovely day for it.", "Did you hear about Ralph?", "Cheese prices, I tell ya."],
@@ -321,7 +321,11 @@ func _ready() -> void:
 	add_child(booze)
 	# Medusa's weather shrine on the terrace (she stays indoors)
 	var med: Npc = by_name["Medusa"]
-	if main and main.level and main.level.shrine:                      # she lives up at her hidden shrine now
+	if main and main.level and main.level.get("hollow"):                # she lives in her own hidden nook now
+		med.home = main.level.hollow.home
+		med.target = med.home
+		med.position = med.home
+	elif main and main.level and main.level.shrine:
 		med.home = main.level.shrine.courtyard
 		med.target = med.home
 		med.position = med.home + Vector3(0, 0.3, 0)
