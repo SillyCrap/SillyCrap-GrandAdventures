@@ -8,7 +8,7 @@ const JOINTS := [
 	[-0.72, 0.46, 0.64], [0.08, 0.40, 0.48], [0.66, 0.25, 0.43],
 	[2.48, 0.34, 0.51], [2.94, 0.19, 0.29],
 ]
-const LIP_SAMPLES := 8
+const LIP_SAMPLES := 7
 
 
 static func add_to(parent: Node3D, center: Vector3, radius: float, light_layers: int,
@@ -73,7 +73,7 @@ static func _at(center: Vector3, radius: float, wall_at: Callable,
 		angle: float, height: float) -> Vector3:
 	if wall_at.is_valid():
 		return wall_at.call(angle, clampf(height, 0.0, 1.0))
-	return center + _radial(angle) * radius + Vector3.UP * 12.0 * height
+	return center + _radial(angle) * radius + Vector3.UP * 6.4 * height
 
 
 static func _add_seam(st: SurfaceTool, center: Vector3, radius: float, wall_at: Callable,
