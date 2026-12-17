@@ -173,7 +173,7 @@ static func _panel(parent: Node3D, title: String, at: Vector3, yaw: float, width
 	textile.name = title
 	textile.mesh = st.commit()
 	textile.material_override = _fabric
-	textile.light_mask = CAVE_LAYER
+	textile.layers = CAVE_LAYER
 	textile.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	textile.position = at
 	textile.rotation.y = yaw
@@ -208,6 +208,6 @@ static func _rail(parent: Node3D, a: Vector3, b: Vector3, thick: float, cord: bo
 	mesh.material_override = _cord_mat if cord else _rack_mat
 	mesh.position = (a+b)*0.5
 	mesh.basis = Basis(Quaternion(Vector3.UP,(b-a).normalized()))
-	mesh.light_mask = CAVE_LAYER
+	mesh.layers = CAVE_LAYER
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mesh)
