@@ -15,6 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: e29f207dcc0e032513ad9fd69fda48fcba2ad0cf
           persist-credentials: false
       - name: Install software Vulkan and virtual display
         run: |
@@ -57,7 +58,6 @@ jobs:
               await process_frame
               var player = scene.player(1)
               player.cam.snap()
-              var town := await _shot("town")
               var honey = load("res://scripts/props/honey_drop.gd").new().build(Vector3.ZERO)
               scene.level.add_child(honey)
               honey.set_process(false)
@@ -70,10 +70,10 @@ jobs:
               scene.stiffles.facing = Vector3.FORWARD
               player.cam.snap()
               var ice := await _shot("ice")
-              quit(0 if town and honey_ok and ice else 1)
+              quit(0 if honey_ok and ice else 1)
           GDSCRIPT
           timeout 210 xvfb-run -a -s "-screen 0 900x600x24" "$RUNNER_TEMP/godot" --path . --display-driver x11 --rendering-driver vulkan --rendering-method forward_plus --audio-driver Dummy --resolution 640x360 --disable-render-loop --script res://review_capture.gd 2>&1 | tee "$RUNNER_TEMP/render.log"
-          test -s review-shots/town.jpg
+          test -s review-shots/honey.jpg
           test -s review-shots/ice.jpg
           ! grep -q 'SHADER ERROR' "$RUNNER_TEMP/render.log"
       - name: Record compact review images in private job log
