@@ -318,9 +318,8 @@ func _cavern() -> void:
 	sm.flip_faces = true; sm.radial_segments = 32; sm.rings = 16
 	dome.mesh = sm; dome.material_override = rock; dome.position = c + Vector3(0, 6.0, 0)
 	add_child(dome)
-	var lake := MeshInstance3D.new(); var lm := CylinderMesh.new(); lm.top_radius = 13.0; lm.bottom_radius = 13.0; lm.height = 0.12
-	lake.mesh = lm; lake.material_override = goop_material(); lake.position = c + Vector3(0, 0.08, 0)
-	lake.set_instance_shader_parameter("len", 0.0)
+	var lake := honey_pool(13.0, 0.46, 42)
+	lake.position = c + Vector3(0, 0.055, 0)
 	add_child(lake)
 	for k in 5:                                                          # honey running down the walls
 		var a := TAU * (k + 0.3) / 5.0
@@ -328,12 +327,10 @@ func _cavern() -> void:
 		var f := _honey_fall(at, 18.0, 3.2, a)
 		add_child(f)
 		var foot := c + Vector3(cos(a) * (CAVE_R - 2.4), 0.05, sin(a) * (CAVE_R - 2.4))
-		var puddle := MeshInstance3D.new(); var pm := SphereMesh.new(); pm.radius = 2.4; pm.height = 1.0   # a rounded mound of it
-		puddle.mesh = pm; puddle.material_override = goop_material(); puddle.position = foot - Vector3(0, 0.25, 0)
-		puddle.scale = Vector3(1.0, 0.7, 1.0)
-		puddle.set_instance_shader_parameter("len", 0.0)
+		var puddle := honey_pool(2.4, 0.36, 71 + k)
+		puddle.position = foot - Vector3(0, 0.025, 0)
 		add_child(puddle)
-		WaterFx.splash(self, foot + Vector3(0, 0.06, 0), 2.4, "honey", Vector3(-cos(a), 0, -sin(a)), k == 0)
+		WaterFx.splash(self, foot + Vector3(0, 0.24, 0), 2.4, "honey", Vector3(-cos(a), 0, -sin(a)), k == 0)
 		var glow := OmniLight3D.new(); glow.light_color = Color(1.0, 0.35, 0.12); glow.light_energy = 2.2   # its warm red glow
 		glow.omni_range = 7.0; glow.shadow_enabled = false; glow.position = foot + Vector3(0, 2.0, 0) - Vector3(cos(a), 0, sin(a)) * 1.5
 		add_child(glow)
@@ -520,6 +517,61 @@ func _honey_fall(at: Vector3, h: float, w: float, a: float) -> Node3D:
 	return root
 
 
+## Render-only, rounded pools. Connected mounds collect into one irregular
+## footprint instead of overlapping flat disks. No collision or pickup changes.
+static func honey_pool(radius: float, depth: float, seed_: int) -> MeshInstance3D:
+	const RINGS := 18
+	const SPOKES := 64
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_
+	var phase := rng.randf_range(0.0, TAU)
+	var clumps: Array[Vector4] = [Vector4(0.0, 0.0, 0.21, 0.56)]
+	for k in 5:
+		var a := rng.randf_range(0.0, TAU)
+		var dist := rng.randf_range(0.22, 0.70)
+		clumps.append(Vector4(cos(a) * dist, sin(a) * dist, rng.randf_range(0.15, 0.26), rng.randf_range(0.42, 0.85)))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_honey_pool_vertex(st, Vector2.ZERO, 0.0, radius, depth, clumps)
+	for ring in range(1, RINGS + 1):
+		var t := float(ring) / RINGS
+		for spoke in SPOKES:
+			var a := TAU * float(spoke) / SPOKES
+			var edge := 0.91 + 0.07 * sin(3.0 * a + phase) + 0.035 * sin(7.0 * a - phase)
+			var p := Vector2(cos(a), sin(a)) * t * edge
+			_honey_pool_vertex(st, p, t, radius, depth, clumps)
+	for spoke in SPOKES:
+		var next := (spoke + 1) % SPOKES
+		st.add_index(0); st.add_index(1 + spoke); st.add_index(1 + next)
+	for ring in range(1, RINGS):
+		var inner := 1 + (ring - 1) * SPOKES
+		var outer := inner + SPOKES
+		for spoke in SPOKES:
+			var next := (spoke + 1) % SPOKES
+			st.add_index(inner + spoke); st.add_index(outer + spoke); st.add_index(outer + next)
+			st.add_index(inner + spoke); st.add_index(outer + next); st.add_index(inner + next)
+	st.generate_normals()
+	var m := MeshInstance3D.new()
+	m.mesh = st.commit()
+	m.material_override = goop_material()
+	m.set_instance_shader_parameter("is_pool", 1.0)
+	m.set_instance_shader_parameter("pool_depth", depth)
+	m.extra_cull_margin = 0.08
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return m
+
+
+static func _honey_pool_vertex(st: SurfaceTool, p: Vector2, t: float, radius: float, depth: float, clumps: Array[Vector4]) -> void:
+	var bulk := 0.14 + 0.10 * (1.0 - t)
+	for c in clumps:
+		var q := (p - Vector2(c.x, c.y)) / c.z
+		bulk += exp(-q.length_squared() * 1.5) * c.w
+	var lip := (1.0 - smoothstep(0.74, 1.0, t))
+	var thickness := clampf(bulk, 0.0, 1.12) * lip
+	st.set_color(Color(minf(thickness, 1.0), t, 0.0))
+	st.add_vertex(Vector3(p.x * radius, thickness * depth, p.y * radius))
+
+
 ## Honey as goop: round, glossy and sticky. On a strand (len > 0) fat globs slide down it, swelling the rope
 ## as they pass, and it piles out wider where it lands; lit properly, a wet highlight, a rim, and a warm glow
 ## where it's thin (light coming through it).
@@ -534,13 +586,23 @@ render_mode cull_back;
 instance uniform float shift = 0.0;
 instance uniform float len = 0.0;
 instance uniform float lands = 1.0;                 // 1: it reaches the floor and piles out; 0: it hangs, ending in a drop
+instance uniform float is_pool = 0.0;
+instance uniform float pool_depth = 0.0;
 varying float glob;
+varying float body;
+varying vec2 pool_pos;
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
 void vertex() {
 	glob = 0.0;
-	if (len > 0.0) {
+	body = COLOR.r;
+	pool_pos = VERTEX.xz;
+	if (is_pool > 0.5) {
+		float creep = vn(VERTEX.xz * 0.95 + vec2(TIME * 0.11, -TIME * 0.07)) - 0.5;
+		VERTEX.y += creep * min(0.046, pool_depth * 0.12) * (1.0 - smoothstep(0.72, 1.0, COLOR.g));
+		glob = creep + 0.5;
+	} else if (len > 0.0) {
 		float down = clamp(0.5 - VERTEX.y / len, 0.0, 1.0);                 // 0 at the top .. 1 at the bottom
 		float d = down * len;
 		float n1 = vn(vec2(shift, d * 0.35 - TIME * 0.7));
@@ -567,6 +629,20 @@ void vertex() {
 }
 void fragment() {
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
+	if (is_pool > 0.5) {
+		float drift = vn(pool_pos * 0.65 + vec2(TIME * 0.08, -TIME * 0.045));
+		float mound = smoothstep(0.12, 0.85, body);
+		vec3 thin_amber = vec3(0.64, 0.29, 0.054);
+		vec3 deep_amber = vec3(0.32, 0.105, 0.019);
+		ALBEDO = mix(thin_amber, deep_amber, mound) * (0.91 + drift * 0.18);
+		EMISSION = vec3(0.74, 0.26, 0.041) * (0.055 + fres * 0.045);
+		ROUGHNESS = mix(0.21, 0.34, mound) + drift * 0.028;
+		SPECULAR = 0.51;
+		CLEARCOAT = mix(0.58, 0.26, mound);
+		CLEARCOAT_ROUGHNESS = mix(0.14, 0.29, mound);
+		RIM = 0.42;
+		RIM_TINT = 0.34;
+	} else {
 	vec3 deep = vec3(0.6, 0.22, 0.0), light = vec3(1.0, 0.62, 0.08);
 	vec3 col = mix(light, deep, clamp(glob * 0.6 + fres * 0.5, 0.0, 1.0));
 	float redk = len > 0.0 ? 1.0 : 0.15;                                          // (the lake: only a touch)
@@ -585,6 +661,7 @@ void fragment() {
 	SPECULAR = 0.59;
 	CLEARCOAT = 0.60; CLEARCOAT_ROUGHNESS = 0.17;
 	RIM = 0.6; RIM_TINT = 0.4;
+	}
 }
 """
 	_goop = ShaderMaterial.new(); _goop.shader = sh
