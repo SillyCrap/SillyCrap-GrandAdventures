@@ -71,10 +71,12 @@ static func sticky(at: Vector3) -> bool:
 func build(_level) -> HoneyBog:
 	name = "HoneyBog"
 	y = Valley.Y
-	var goop := Valley.goop_material()
+	var goop := BogAtmosphere.pool_material()
 	for i in POOLS.size():
 		_amber_basin(POOLS[i], i, goop)
 		_marsh_shore(POOLS[i], i)
+		var pool: Vector3 = POOLS[i]
+		BogAtmosphere.add_bank_mist(self, Vector2(pool.x, pool.y), pool.z, y - SURFACE, i)
 	for w in WALKS:
 		_boardwalk(w[0], w[1])
 	_pavilion(Vector3(-166.0, y, -88.0), 0.0)
@@ -273,8 +275,7 @@ func _amber_basin(pool: Vector3, key: int, tex: ShaderMaterial) -> void:
 	m.position = Vector3(pool.x, y - SURFACE + 0.051, pool.y)
 	m.material_override = tex
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	m.set_instance_shader_parameter("is_pool", 1.0)
-	m.set_instance_shader_parameter("pool_depth", DEEP)
+	m.set_instance_shader_parameter("seed", float(key) * 3.1)
 	add_child(m)
 
 
