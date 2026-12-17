@@ -268,6 +268,7 @@ func _mouth() -> void:
 	for p in [[Vector3(-5.2, 0, 0.5), "rocks_b", 7.0], [Vector3(5.2, 0, 0.5), "rocks_c", 7.0], [Vector3(0, 5.6, 1.2), "rocks_a", 10.0]]:
 		Kit.place(self, p[1], MOUTH + p[0], 0.0, p[2], "box")
 	mouth_end = Passage.tunnel(self, MOUTH + Vector3(0, 0, -0.4), Vector3(0, 0, -1), 11.0, 4.6, 5.0)   # in under the rock, darker and darker
+	HoneyBog.dress_cave_flanks(self, MOUTH)
 	var glow := OmniLight3D.new(); glow.light_color = Color(1.0, 0.7, 0.25); glow.light_energy = 2.4; glow.omni_range = 9.0
 	glow.position = MOUTH + Vector3(0, 2.2, 1.0); add_child(glow)
 	var sign := Label3D.new(); sign.text = "~ BEE CAVE ~"; sign.font_size = 56; sign.pixel_size = 0.008
