@@ -201,23 +201,36 @@ func _railway() -> void:
 		var next := b+m*width[i+1]
 		var ay := a-n*HALF
 		var by := b-m*HALF
-		_q(lane,ay,by,cur,next,Color(0.64,0.60,0.52))
+		var timber := _timber_span((a.z+b.z)*0.5)
+		if timber:
+			_deck_boards(wood,a,b,n,m,width[i],width[i+1],i)
+			_beam(wood,cur-n*0.34-Vector3.UP*0.18,next-m*0.34-Vector3.UP*0.18,
+				0.31,0.33,Color(0.27,0.18,0.10))
+			_beam(wood,a-n*0.58-Vector3.UP*0.18,b-m*0.58-Vector3.UP*0.18,
+				0.26,0.31,Color(0.29,0.18,0.09))
+			if i%3==0 or (i>0 and not _timber_span((route[i-1].z+a.z)*0.5)):
+				_gallows(wood,iron,a,n,fore,width[i],i)
+		else:
+			_q(lane,ay,by,cur,next,Color(0.64,0.60,0.52))
+			# Short natural benches carry ballasted track between viaduct runs.
+			_q(rock,a-n*1.32+Vector3.UP*0.012,b-m*1.32+Vector3.UP*0.012,
+				a+n*1.23+Vector3.UP*0.012,b+m*1.23+Vector3.UP*0.012,Color(0.47,0.43,0.35))
 		_floor(collision,ay,by,cur,next)
-		# Smooth ribbon of frozen grit separates rails from the pedestrian lane.
-		_q(rock,a-n*1.32+Vector3.UP*0.012,b-m*1.32+Vector3.UP*0.012,
-			a+n*1.23+Vector3.UP*0.012,b+m*1.23+Vector3.UP*0.012,Color(0.47,0.43,0.35))
 		_box(wood,a+Vector3.UP*0.025,fore,1.83,0.095,0.22,Color(0.37,0.24,0.14).lightened(float(i%5)*0.043))
 		for side: float in [-1.0,1.0]:
 			var start := a+n*(side*0.56)+Vector3.UP*0.077
 			var finish := b+m*(side*0.56)+Vector3.UP*0.077
 			_beam(iron,start,finish,0.075,0.049,Color(0.38,0.38,0.34))
-		_bedrock(rock,cur,next,n,m,i)
+		if not timber:
+			_bedrock(rock,cur,next,n,m,i)
+		# The inside ledge suggests the original cut without making the new
+		# outboard walkway look like a broad uninterrupted retaining wall.
 		_bedrock(rock,ay,by,-n,-m,i+51)
 		# A clear platform face at stations; everywhere else the drop edge is
 		# collidable, including before/after a cart without a route gap.
 		var end_clear := i < 3 or i > route.size()-5
 		if not end_clear:
-			_guard(wood,iron,collision,cur,next,n,m,i)
+			_guard(wood,iron,collision,cur,next,n,m,i,timber)
 		if _high.ground_y(ay.x,ay.z) < ay.y-1.95 and not end_clear:
 			_guard(wood,iron,collision,ay,by,-n,-m,i+41)
 	_mouth_footway(wood,iron,collision)
@@ -238,8 +251,57 @@ func _railway() -> void:
 	weathered.shader = strata_shader
 	foundation.material_override = weathered
 	_finish(lane,"CompactedSwitchbackLane",Mats.stone_texture(),0.94)
-	_finish(wood,"TrestlesAndSleepers",Mats.wood_texture(),0.93)
+	_finish(wood,"OldTimberDeckTrestlesAndRope",Mats.wood_texture(),0.93)
 	_finish(iron,"TwinWornRails",null,0.52)
+
+
+static func _timber_span(z: float) -> bool:
+	# Leave short scraped benches at exposed bends and all three stops.
+	return (z < -797.8 and z > -829.1) or (z < -832.5 and z > -846.4) or (z < -858.2 and z > -882.1)
+
+
+func _deck_boards(st: SurfaceTool,a: Vector3,b: Vector3,n: Vector3,m: Vector3,wa: float,wb: float,i: int) -> void:
+	for k in 4:
+		var t := (float(k)+0.5)/4.0
+		var at := a.lerp(b,t)
+		var edge := n.lerp(m,t).normalized()
+		var ahead := (b-a).normalized()
+		var rim := lerpf(wa,wb,t)
+		var wave := sin(float(i*13+k)*1.78)
+		var old := Color(0.38,0.25,0.15).lerp(Color(0.57,0.44,0.33),0.45+wave*0.31)
+		var repair := (i+3*k)%19==4 or (i+6*k)%23==8
+		if repair:
+			old = old.lerp(Color(0.62,0.49,0.31),0.43)
+		var ends := 0.12*wave+0.10*sin(k+float(i)*0.71)
+		var board := at+edge*((rim-HALF)*0.5+ends*0.5)-Vector3.UP*(0.055+wave*0.009)
+		var run := a.distance_to(b)*0.25
+		var gap := minf(0.022,run*0.15)
+		_box(st,board,ahead,rim+HALF+ends,0.125,run-gap,old)
+		if repair:
+			# Short reclaimed outer tread over a split: raised only visually.
+			_box(st,at+edge*(rim-0.54)+Vector3.UP*0.027,ahead,1.10,0.043,run*0.88,
+				Color(0.52,0.40,0.27))
+
+
+func _gallows(timber: SurfaceTool,iron: SurfaceTool,at: Vector3,n: Vector3,along: Vector3,w: float,i: int) -> void:
+	var dark := Color(0.30,0.19,0.10)
+	var old := Color(0.46,0.32,0.21)
+	var outer_beam := at+n*(w-0.38)-Vector3.UP*0.32
+	var crown := at-n*2.5-Vector3.UP*0.32
+	var anchor := at-n*3.58+along*sin(i*0.69)*0.54
+	anchor.y = minf(at.y-2.22,_high.ground_y(anchor.x,anchor.z)-0.26)
+	_beam(timber,crown,outer_beam,0.33,0.34,old)
+	_beam(timber,outer_beam-Vector3.UP*0.18,anchor,0.30,0.34,dark)
+	var brace_t := outer_beam.lerp(crown,0.54)
+	_beam(timber,brace_t,anchor+along*(0.62+sin(i)*0.27),0.21,0.22,old.darkened(0.15))
+	if outer_beam.y-_high.ground_y(outer_beam.x,outer_beam.z)>3.20:
+		var long_foot := outer_beam-n*1.98+along*0.71
+		long_foot.y = minf(anchor.y-1.11,_high.ground_y(long_foot.x,long_foot.z)-0.48)
+		_beam(timber,outer_beam,long_foot,0.27,0.27,dark)
+		_beam(timber,outer_beam+along*1.25-Vector3.UP*0.05,long_foot.lerp(outer_beam,0.45),
+			0.19,0.21,old.darkened(0.17))
+	var bolt := outer_beam-Vector3.UP*0.19
+	_beam(iron,bolt-n*0.46,bolt+n*0.12,0.39,0.062,Color(0.34,0.32,0.28))
 
 
 func _mouth_footway(wood: SurfaceTool,iron: SurfaceTool,collision: PackedVector3Array) -> void:
@@ -302,13 +364,27 @@ func _bedrock(st: SurfaceTool, a: Vector3, b: Vector3, n: Vector3, m: Vector3, i
 
 
 func _guard(wood: SurfaceTool, iron: SurfaceTool, collision: PackedVector3Array,
-		a: Vector3, b: Vector3, n: Vector3, m: Vector3, i: int) -> void:
+		a: Vector3, b: Vector3, n: Vector3, m: Vector3, i: int, rope := false) -> void:
 	var p := a-n*0.14
 	var q := b-m*0.14
-	_beam(wood,p+Vector3.UP*0.85,q+Vector3.UP*0.85,0.12,0.13,Color(0.36,0.24,0.14))
-	_beam(iron,p+Vector3.UP*0.42,q+Vector3.UP*0.42,0.034,0.034,Color(0.35,0.28,0.20))
-	if i%3==0:
-		_beam(wood,p-Vector3.UP*0.10,p+Vector3.UP*1.02,0.15,0.16,Color(0.40,0.27,0.14))
+	if rope:
+		var r := Color(0.39,0.30,0.19)
+		for level: float in [0.49,0.87]:
+			var tip := p+Vector3.UP*level
+			for j in range(1,5):
+				var t := float(j)/4.0
+				var next := p.lerp(q,t)+Vector3.UP*(level-sin(t*PI)*(0.10+(i%4)*0.018))
+				_beam(wood,tip,next,0.044,0.043,r)
+				tip = next
+		_beam(wood,p-Vector3.UP*0.12,p+Vector3.UP*(1.01+sin(i*1.99)*0.067)+n*sin(i*0.79)*0.075,
+			0.13,0.14,Color(0.39,0.25,0.14))
+		if i%4==2:
+			_beam(wood,p-n*0.34-Vector3.UP*0.10,p+Vector3.UP*0.48,0.11,0.12,Color(0.28,0.17,0.10))
+	else:
+		_beam(wood,p+Vector3.UP*0.85,q+Vector3.UP*0.85,0.12,0.13,Color(0.36,0.24,0.14))
+		_beam(iron,p+Vector3.UP*0.42,q+Vector3.UP*0.42,0.034,0.034,Color(0.35,0.28,0.20))
+		if i%3==0:
+			_beam(wood,p-Vector3.UP*0.10,p+Vector3.UP*1.02,0.15,0.16,Color(0.40,0.27,0.14))
 	_floor(collision,p,q,p+Vector3.UP*1.04,q+Vector3.UP*1.04)
 
 
