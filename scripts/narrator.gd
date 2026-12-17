@@ -47,6 +47,10 @@ const LINES := {
 	"cloud_dock": ["Cloud Dock. Where the cargo flies, the cranes creak, and the dolphins take no tips.", "Stiffles", "Can we ride one? CAN WE?"],
 	"jade_valley": ["Down, down, down the mountain, to Jade Valley. Lanterns, noodles, and absolutely no bears.", "Larry", "Finally, somewhere civilised."],
 	"patrol": ["The Honey Patrol. Law, order, and two scoops of rocky road. Mostly the rocky road.", "Larry", "Is he... going to arrest anyone?"],
+	"blob1": ["Player one has opened a menu. Directly on top of player five. Player five would like a word.", "", "HELLO? I'm IN here!"],
+	"blob2": ["Player two's menu is now sitting squarely on player five's face. Player five is thrilled. Truly.", "", "Can't see a THING."],
+	"blob3": ["Player three, in their wisdom, has parked a menu right over player five. Player five has filed a complaint.", "", "Excuse me. EXCUSE me."],
+	"blob4": ["Player four's menu has swallowed player five whole. Player five sends their regards. From underneath.", "", "...is it over yet?"],
 	"honey_bog": ["The honey bog. Warm, golden, sticky, and absolutely full of frogs. Nobody knew why. The frogs weren't telling.", "Larry", "My hooves are stuck. Again."],
 	"lantern_pass": ["Lantern Pass, where every lantern is a wish. And every wish, it turned out, was for more lanterns.", "Stiffles", "Can I make a wish?"],
 	"monastery": ["Frostbite Monastery. The monks had taken a vow of silence. The bell, unfortunately, had not.", "Larry", "Don't ring it. Don't you dare."],
@@ -66,7 +70,7 @@ const LINES := {
 	"hint_sulk": ["Fine. Take your time. It's not as if the narrator has other books to read.", "Stiffles", "Is he... sulking?"],
 	"dolphin": ["High above, a dolphin the size of a church drifted by, sweating gently. This was, apparently, normal.", "Larry", "Is it... raining?"],
 }
-const AGAIN := {"fall": 45.0, "bonk": 40.0, "idle": 90.0, "knocked": 50.0,
+const AGAIN := {"blob1": 120.0, "blob2": 120.0, "blob3": 120.0, "blob4": 120.0, "fall": 45.0, "bonk": 40.0, "idle": 90.0, "knocked": 50.0,
 	"hint_map0": 1.0, "hint_map1": 1.0, "hint_map2": 1.0, "hint_summit": 1.0, "hint_far": 1.0,     # (the guide
 	"hint_nudge": 1.0, "hint_sigh": 1.0, "hint_sulk": 1.0}                                          # paces these)
 const AREAS := ["terrace", "cliff", "ice", "chasm", "summit_way", "terraces_top", "shrine", "cloud_dock", "jade_valley",

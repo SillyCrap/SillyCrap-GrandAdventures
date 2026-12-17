@@ -23,10 +23,11 @@ func setup(main_) -> PauseMenu:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	name = "PauseMenu"
 	root_box = Control.new()
+	root_box.theme = UiTheme.make()                                  # (the game's one look: see ui_theme.gd)
 	root_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(root_box)
 	var dim := ColorRect.new()
-	dim.color = Color(0.05, 0.04, 0.09, 0.82)
+	dim.color = Color(0.04, 0.05, 0.07, 0.72)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root_box.add_child(dim)
 	pages.main = _main_page()
@@ -52,6 +53,7 @@ func is_open() -> bool:
 	return visible
 
 
+var fit_rect := Rect2()
 var by_slot := 1                    # the player who opened it (their view is the one "Send my view" moves)
 
 func open(slot := 1) -> void:
@@ -62,6 +64,9 @@ func open(slot := 1) -> void:
 	visible = true
 	_fit_to_player()
 	get_tree().paused = true
+	var five = main.player(5)
+	if slot != 5 and five and main.players.size() > 1 and main.narrator:      # (player 5's bubble sits in the middle: covered)
+		main.narrator.beat("blob%d" % clampi(slot, 1, 4), five.pet)
 	toast.text = ""
 	_show("main")
 	_ui_sound("pop", -8.0, 0.8)
@@ -77,6 +82,8 @@ func close() -> void:
 
 func _show(which: String) -> void:
 	page = which
+	if visible:
+		_fit_to_player()                                              # (each page fits the screen in full)
 	for k in pages:
 		pages[k].visible = k == which
 	match which:
@@ -118,7 +125,12 @@ func _fit_to_player() -> void:
 	var r := Rect2(Vector2.ZERO, full)
 	if pl and pl.view and main.players.size() > 1 and not pl.remote:
 		r = Rect2(pl.view.position, pl.view.size)
+	fit_rect = r
 	var k := clampf(minf(r.size.x / 1280.0, r.size.y / 720.0) * 1.35, 0.5, 1.0)   # (small views: the whole menu shrinks, still readable)
+	var list := pages[page].find_child("List", true, false) as Control if page != "" and pages.has(page) else null
+	if list:                                                          # and shrinks to fit everything on this page: no scrolling
+		var need := list.get_combined_minimum_size().y + 60.0
+		k = clampf(minf(k, r.size.y / need), 0.42, 1.0)
 	root_box.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	root_box.position = r.position
 	root_box.scale = Vector2(k, k)
@@ -216,8 +228,8 @@ func _panel(title: String) -> Control:
 	t.text = title
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	t.add_theme_font_size_override("font_size", 56)
-	t.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
-	t.add_theme_color_override("font_outline_color", Color(0.25, 0.08, 0.05))
+	t.add_theme_color_override("font_color", UiTheme.TEXT)
+	t.add_theme_color_override("font_outline_color", Color("#0B1020"))
 	t.add_theme_constant_override("outline_size", 10)
 	page_.set_meta("title", t)
 	return page_

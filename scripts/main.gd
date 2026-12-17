@@ -98,6 +98,7 @@ const POWER_SPOTS := [Vector3(-7, 0, 1), Vector3(7, 0, 5), Vector3(2, 0, -9), Ve
 
 
 func _ready() -> void:
+	get_tree().root.theme = UiTheme.make()                              # one look for every menu and panel
 	Game.reset()
 	_environment()
 	add_child(SnowFx.new())                                        # footprints, puffs, breath
@@ -116,6 +117,7 @@ func _ready() -> void:
 	_snow()
 	_hud()
 	narrator = Narrator.new().setup(self, hud)                      # the big storybook voice
+	narrator.process_mode = Node.PROCESS_MODE_ALWAYS                 # (he talks over the pause menu too)
 	add_child(narrator)
 	day = DayCycle.new().setup(self, hud)                           # the midnight sun: it never quite sets
 	add_child(day)

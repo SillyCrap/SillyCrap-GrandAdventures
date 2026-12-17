@@ -1922,6 +1922,14 @@ func test_start_pauses_the_game() -> void:
 	await process_frame; await process_frame; await process_frame
 	check(s.global_position.distance_to(p0) < 0.01, "nobody moves while paused")
 	check(main.pause.page == "main", "on the main page")
+	for pg in ["main", "settings", "net"]:                              # every option on every page fits on the screen
+		main.pause._show(pg)
+		await process_frame; await process_frame
+		var list: Control = main.pause.pages[pg].find_child("List", true, false)
+		var r: Rect2 = list.get_global_rect()
+		var h: float = list.get_viewport_rect().size.y
+		check(r.end.y <= h + 2.0 and r.position.y >= -2.0, "the %s page fits on the screen (%.0f-%.0f of %.0f)" % [pg, r.position.y, r.end.y, h])
+	main.pause._show("main")
 	main.pause.close()
 	s.forced = {}
 	check(not root.get_tree().paused, "and Resume carries on")
