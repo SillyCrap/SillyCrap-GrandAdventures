@@ -149,6 +149,7 @@ func build() -> MountainLevel:
 	add_child(ridge)
 	valley = Valley.new().build(self)
 	add_child(valley)
+	add_child(JadeValleyCliff.new().build(terrain))
 	hollow = MedusaHollow.new().build(terrain)                          # Medusa's own nook, off the pass
 	add_child(hollow)
 	goat_shrine = GoatShrine.new().build(self)                          # Stiffles' secret shrine, up its pillar
