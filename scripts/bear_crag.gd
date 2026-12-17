@@ -10,25 +10,28 @@ var _frost: StandardMaterial3D
 var _cavity: StandardMaterial3D
 var _ice: StandardMaterial3D
 var _shade: StandardMaterial3D
+static var _summit_material: ShaderMaterial
 
 
 func build(at: Vector3) -> BearCrag:
 	name = "BearCrag"
 	position = at
-	_rock = Terrain.material()
+	_rock = _summit_stone()
 	_frost = _finish(Color(0.75, 0.81, 0.86), 0.89)
 	_ice = _finish(Color(0.50, 0.65, 0.76), 0.63)
-	_shade = _finish(Color(0.15, 0.20, 0.25), 0.86)
+	_shade = _finish(Color(0.22, 0.25, 0.29), 0.96)
 	_cavity = _finish(Color(0.035, 0.074, 0.10), 0.91)
 	_cavity.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
 	# Large connected cliff shoulders with a sharp central alpine summit, not separate boulders.
-	_ridge(Vector3(0, 22, -35), 267.0, 96.0, 73.0, 1.2, _rock)
-	_ridge(Vector3(-50, 25, -17), 194.0, 57.0, 61.0, 2.6, _rock)
-	_ridge(Vector3(55, 36, -37), 208.0, 57.0, 63.0, 4.9, _rock)
+	_ridge(Vector3(-7, 22, -44), 325.0, 103.0, 86.0, 1.2, _rock)
+	_ridge(Vector3(-42, 25, -16), 209.0, 61.0, 62.0, 2.6, _rock)
+	_ridge(Vector3(56, 29, -42), 246.0, 65.0, 69.0, 4.9, _rock)
 	_ridge(Vector3(-39, 103, -65), 138.0, 40.0, 42.0, 1.9, _rock)
 	_ridge(Vector3(36, 112, -69), 119.0, 44.0, 37.0, 1.0, _rock)
-	head = Vector3(0.0, 180.0, 19.0)
+	_ridge(Vector3(-42, 96, -7), 107.0, 23.0, 32.0, 4.5, _rock)
+	_ridge(Vector3(38, 91, -2), 127.0, 29.0, 31.0, 6.2, _rock)
+	head = Vector3(0.0, 177.0, 18.0)
 
 	# The facial planes share one triangulated surface, with an opening cut into it.
 	var mouth := head + Vector3(0, -29, 0)
@@ -36,16 +39,15 @@ func build(at: Vector3) -> BearCrag:
 	_mouth_shell(mouth, rim)
 	for side in [-1.0, 1.0]:
 		var s: float = side
-		var ear := _rib(head + Vector3(33 * s, 33 - s * 2, 9), Vector3(15, 13, 15), s * 2.6, _rock)
+		var ear := _rib(head + Vector3(31 * s, 31 - s * 3, 5), Vector3(14, 12, 15), s * 2.6, _rock)
 		ear.rotation.z = -s * 0.36
-		var inset := _rib(head + Vector3(33 * s, 35.0 - s * 2, 19), Vector3(7.5, 6.1, 2.4), s, _shade)
+		var inset := _rib(head + Vector3(33 * s, 34.0 - s * 3, 14), Vector3(6.1, 5.1, 2.2), s, _shade)
 		inset.rotation.z = -s * 0.36
 		var eye_x := 17.1 * s
 		var eye_y := 11.7 + s * 0.9
 		var eye := _rib(head + Vector3(eye_x, eye_y, _face_depth(eye_x, eye_y) + 0.5),
-			Vector3(5.6, 2.45, 1.7), s * 1.7, _shade)
+			Vector3(5.6, 1.56, 1.7), s * 1.7, _shade)
 		eye.rotation.z = s * 0.17
-		_rib(eye.position + Vector3(-s, -0.12, 1.29), Vector3(1.52, 1.08, 0.55), s * 1.3, _ice)
 	var nose := head + Vector3(0, 0.1, _face_depth(0.0, 0.1) + 0.95)
 	_rib(nose, Vector3(9.8, 5.0, 4.6), 1.7, _shade)
 	_rib(nose + Vector3(-4.0, -0.6, 4.06), Vector3(2.7, 1.42, 0.78), 1.5, _cavity)
@@ -53,17 +55,17 @@ func build(at: Vector3) -> BearCrag:
 
 	# Irregular teeth kept mainly toward the sides, leaving a readable dark throat.
 	for i in 9:
-		var x := -18.0 + i * 4.5
-		var curve := sqrt(maxf(0.0, 1.0 - pow(x / 21.5, 2.0)))
+		var x := -16.0 + i * 4.0
+		var curve := sqrt(maxf(0.0, 1.0 - pow(x / 18.0, 2.0)))
 		var length := 3.6 + 4.2 * cos(i * 2.15) * cos(i * 2.15)
 		if i == 1 or i == 7:
 			length += 5.8
-		var y := 20.4 * curve - 2.1
+		var y := 16.2 * curve - 1.35
 		_icicle(mouth + Vector3(x, y, _face_depth(x, y - 29.0) - 0.43), length * 1.08, 0.75 + length * 0.075, float(i))
 	for i in 7:
-		var x := -15.0 + i * 5.0
+		var x := -13.8 + i * 4.6
 		var length := 3.2 + (1.0 + sin(i * 1.6)) * 2.3
-		var y := -28.0 + absf(x) * 0.42
+		var y := -24.8 + absf(x) * 0.35
 		_icicle(mouth + Vector3(x, y, _face_depth(x, y - 29.0) - 0.16), -length, 0.78, float(i) + 0.6)
 	_glacier(mouth)
 	return self
@@ -75,7 +77,9 @@ static func _face_depth(x: float, y: float) -> float:
 	var lip := 21.0 * exp(-pow((absf(x) - 8.2) / 18.0, 2.0) - pow((y + 14.0) / 12.9, 2.0))
 	var brow := 6.1 * exp(-pow((absf(x) - 17.0) / 12.5, 2.0) - pow((y - 17.0) / 5.0, 2.0))
 	var eye := 7.5 * exp(-pow((absf(x) - 16.5) / 7.3, 2.0) - pow((y - 11.5) / 4.7, 2.0))
-	var rock := (sin(x * 0.20 + y * 0.31) * 0.8 + sin(x * 0.53 - y * 0.16) * 0.48)
+	var broad_cut := sin(x * 0.194 + y * 0.295 + sin(x * 0.075) * 2.1)
+	var chips := sin(x * 0.67 - y * 0.31) * cos(y * 0.398 + x * 0.15)
+	var rock := (smoothstep(-0.43, 0.43, broad_cut) - 0.50) * 4.4 + chips * 1.0
 	return 21.0 + cheek + bridge + lip + brow - eye + rock - 0.0033 * x * x
 
 
@@ -90,11 +94,11 @@ func _face(mouth: Vector3) -> PackedVector3Array:
 			var sy := sin(a)
 			var sx := cos(a)
 			var rough := sin(5.0 * a + t * 6.0) * 0.75 + cos(11.0 * a - 3.1 * t) * 0.56
-			var x := sx * (lerpf(21.9, 46.1, t) + rough)
-			var top := lerpf(22.0, 48.0, t)
-			var bottom := lerpf(29.0, 47.5, t)
+			var x := sx * (lerpf(18.7, 48.0, t) + rough)
+			var top := lerpf(18.6, 49.0, t)
+			var bottom := lerpf(25.3, 48.4, t)
 			var y := sy * ((top if sy >= 0.0 else bottom) + rough) + 29.0 * t
-			var z := _face_depth(x, y - 29.0) + rough * 0.34 - 17.8 * pow(t, 3.3)
+			var z := _face_depth(x, y - 29.0) + rough * 0.63 - 13.6 * pow(t, 2.6)
 			layer.append(mouth + Vector3(x, y, z))
 		rings.append(layer)
 	var st := SurfaceTool.new()
@@ -139,7 +143,7 @@ func _glacier(mouth: Vector3) -> void:
 	# Narrow, irregular ice sheets follow the cliff below the mouth instead of a row of bubbles.
 	for i in 15:
 		var x := -31.0 + i * 4.5
-		var lip_y := -30.0 + absf(x) * 0.30
+		var lip_y := -27.0 + absf(x) * 0.25
 		var depth := _face_depth(x, lip_y - 29.0) + 1.0
 		var strand := 11.0 + 23.0 * pow(0.5 + 0.5 * sin(i * 2.07 + 0.4), 1.4)
 		var ridge := _ridge(mouth + Vector3(x * 1.13, lip_y - strand, depth - 0.4), strand + 3.0,
@@ -149,7 +153,7 @@ func _glacier(mouth: Vector3) -> void:
 			_icicle(mouth + Vector3(x, lip_y - 1.2, depth + 2.8), strand * 0.95, 1.9, i * 0.61)
 	for i in 5:
 		var x := -27.0 + i * 13.5
-		var y := -31.0 + absf(x) * 0.32
+		var y := -28.0 + absf(x) * 0.29
 		_rib(mouth + Vector3(x, y, _face_depth(x, y - 29.0) + 2.0), Vector3(6, 2, 3),
 			i * 0.83, _frost)
 
@@ -166,8 +170,9 @@ func _ridge(at: Vector3, height: float, width: float, depth: float, seed: float,
 		var taper := pow(1.0 - u, 0.69) * (0.96 + 0.12 * sin(5.1 * u + seed))
 		for i in N:
 			var a := TAU * i / N
-			var edge := 1.0 + 0.23 * sin(a * 5.0 + seed) + 0.098 * cos(a * 7.0 + seed + u * 4.4)
-			var fracture := sin((i + 1.0) * 1.91 + seed) * 0.062 * sin(u * 8.2)
+			var cracked := sin(a * 4.0 + seed + 1.8 * sin(u * 2.7))
+			var edge := 1.0 + 0.29 * cracked + 0.135 * cos(a * 7.0 + seed + u * 6.9)
+			var fracture := sin((i + 1.0) * 1.91 + seed) * 0.095 * sin(u * 10.3)
 			layer.append(Vector3((cos(a) * taper * edge + 0.18 * u * sin(seed + u * 2.1)) * width,
 				(u + fracture * sin(PI * u)) * height, (sin(a) * taper * edge - 0.30 * u) * depth))
 		rings.append(layer)
@@ -256,3 +261,57 @@ static func _finish(color: Color, roughness: float) -> StandardMaterial3D:
 	mat.roughness = roughness
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return mat
+
+
+static func _summit_stone() -> ShaderMaterial:
+	if _summit_material != null:
+		return _summit_material
+	var shader := Shader.new()
+	shader.code = """
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+uniform sampler2D stone_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D snow_tex : source_color, filter_linear_mipmap, repeat_enable;
+varying vec3 wp;
+varying vec3 wn;
+void vertex() {
+	wp = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz;
+	wn = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+}
+float hash2(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float value2(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f=f*f*(3.0-2.0*f);
+	return mix(mix(hash2(i),hash2(i+vec2(1,0)),f.x),
+	mix(hash2(i+vec2(0,1)),hash2(i+vec2(1,1)),f.x),f.y);
+}
+vec3 stone(vec3 p, vec3 w) {
+	return texture(stone_tex,p.zy).rgb*w.x + texture(stone_tex,p.xz).rgb*w.y + texture(stone_tex,p.xy).rgb*w.z;
+}
+void fragment() {
+	vec3 n=normalize(wn);
+	vec3 w=pow(abs(n), vec3(5.0));
+	w/=max(0.001,w.x+w.y+w.z);
+	vec2 seam=vec2(wp.x-wp.z*0.46,wp.y+wp.x*0.17);
+	float erode=value2(seam*0.052)*0.66+value2(seam*0.168)*0.34;
+	float ash=value2(wp.xz*0.034+wp.y*0.072);
+	float packed=smoothstep(0.58,0.82,n.y + (ash-0.48)*0.40);
+	float frost=smoothstep(0.84,0.97,erode + max(n.y,0.0)*0.2) * 0.28;
+	float fissure=1.0-smoothstep(0.025,0.102,abs(fract(seam.y*0.18+value2(seam*0.11)*1.7)-0.43));
+	vec3 albedo=stone(wp*0.21,w);
+	float luma = dot(albedo,vec3(0.2126,0.7152,0.0722));
+	vec3 slate=mix(vec3(0.24,0.29,0.33), vec3(0.57,0.63,0.67), erode);
+	slate *= mix(0.77,1.19,luma);
+	slate *= 1.0-fissure*0.35;
+	vec3 snow=vec3(0.85,0.90,0.96) * mix(0.90,1.08,texture(snow_tex,wp.xz*0.11).r);
+	ALBEDO=mix(slate,snow,max(packed,frost));
+	ROUGHNESS=mix(0.84,0.98,packed);
+	SPECULAR=0.23;
+}
+"""
+	_summit_material = ShaderMaterial.new()
+	_summit_material.shader = shader
+	_summit_material.set_shader_parameter("stone_tex", Mats.painted("rock"))
+	_summit_material.set_shader_parameter("snow_tex", Mats.painted("snow"))
+	return _summit_material
