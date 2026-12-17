@@ -42,35 +42,56 @@ void vertex() {
 void fragment() {
 	vec3 n = normalize(rock_n);
 	float wall = 1.0 - smoothstep(0.32, 0.88, abs(n.y));
-	// Split floor plates cut diagonally along a shifting bedding plane.
+	// Jittered rock slabs, sheared and stretched along the mineral bedding.
 	vec2 p = vec2(rock_p.x * 0.86 + rock_p.z * 0.51, rock_p.z * 0.86 - rock_p.x * 0.51);
 	vec2 bed_p = mix(p, vec2(p.x + p.y * 0.4, rock_p.y * 1.85 + p.y * 0.22), wall);
 	float wet_field = grain(bed_p * 0.41 + vec2(9.42, -1.29));
-	vec2 bend = bed_p + vec2(wet_field, grain(bed_p * 0.56 + 14.4)) * vec2(0.54, 0.47);
-	vec2 plate = bend * vec2(0.81, 1.17);
-	float row = floor(plate.y);
-	plate.x += rand2(vec2(row, 3.1)) * 0.83;
-	// A little irregular relief on the bed faces without a uniformly cracked tile look.
+	float break_up = grain(bed_p * 1.45 + vec2(11.7));
+	vec2 bend = bed_p + vec2(wet_field, grain(bed_p * 0.56 + 14.4)) * vec2(0.78, 0.65);
+	vec2 plate = bend * vec2(0.65, 0.90);
+	vec2 cell = floor(plate);
 	vec2 f = fract(plate);
-	vec2 s = min(f, 1.0 - f);
-	float break_up = grain(bed_p * 2.23 + vec2(11.7));
-	float crack_u = 1.0 - smoothstep(0.018, 0.089, s.x);
-	float crack_v = 1.0 - smoothstep(0.014, 0.083, s.y);
-	crack_u *= smoothstep(0.3, 0.62, break_up) * mix(1.0, 0.27, wall);
-	crack_v *= 0.32 + 0.61 * break_up;
-	float fracture = max(crack_u, crack_v);
-	float bed_tint = rand2(floor(plate));
-	float fleck = grain(bed_p * 4.4 + 6.2);
+	float near_d = 9.0;
+	float next_d = 9.0;
+	float bed_tint = 0.4;
+	vec2 nearest = vec2(0.0);
+	vec2 second = vec2(0.0);
+	for (int j = -1; j <= 1; j++) {
+		for (int k = -1; k <= 1; k++) {
+			vec2 tile = vec2(float(k), float(j));
+			vec2 key = cell + tile;
+			float pick = rand2(key);
+			vec2 to_site = tile + vec2(pick, rand2(key + 19.73)) * 0.70 + 0.15 - f;
+			float d = dot(to_site, to_site);
+			if (d < near_d) {
+				next_d = near_d;
+				second = nearest;
+				near_d = d;
+				nearest = to_site;
+				bed_tint = pick;
+			} else if (d < next_d) {
+				next_d = d;
+				second = to_site;
+			}
+		}
+	}
+	vec2 separation = second - nearest;
+	float margin = (next_d - near_d) / max(0.14, length(separation));
+	float crack = (1.0 - smoothstep(0.014, 0.100, margin)) * smoothstep(0.18, 0.71, break_up);
+	float layer_y = fract(bend.y * 1.16 + wet_field * 0.3);
+	float seam = (1.0 - smoothstep(0.018, 0.122, min(layer_y, 1.0 - layer_y))) * break_up;
+	float fracture = mix(crack, seam, wall * 0.85);
+	float fleck = grain(bed_p * 4.4 + 6.2) * 0.72 + grain(bed_p * 9.1 - 3.2) * 0.28;
 	float wet = smoothstep(0.48, 0.86, wet_field) * (0.41 + 0.59 * break_up);
 	vec3 stone = mix(charcoal, slate, clamp(0.22 + 0.39 * bed_tint + 0.19 * break_up, 0.0, 1.0));
 	stone *= 0.79 + 0.40 * fleck;
 	stone = mix(stone, stone * vec3(0.54, 0.63, 0.72), wet * 0.46);
-	ALBEDO = stone * (1.0 - fracture * 0.63);
+	ALBEDO = stone * (1.0 - fracture * 0.49);
 	ROUGHNESS = mix(0.88, 0.45, wet);
 	SPECULAR = mix(0.23, 0.48, wet);
 	// Slight analytical kicks across the seams; geometry itself stays at floor level.
-	vec2 edge = vec2(crack_u * (1.0 - 2.0 * step(0.5, f.x)),
-		crack_v * (1.0 - 2.0 * step(0.5, f.y)));
+	vec2 edge = mix(separation / max(0.14, length(separation)) * crack,
+		vec2(0.0, seam * (1.0 - 2.0 * step(0.5, layer_y))), wall * 0.85);
 	vec3 bump = (vec3(0.86, 0.0, 0.51) * edge.x
 		+ mix(vec3(-0.51, 0.0, 0.86), vec3(0.03, 1.0, 0.05), wall) * edge.y) * 0.20;
 	bump -= n * dot(n, bump);
