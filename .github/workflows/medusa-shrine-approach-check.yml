@@ -61,14 +61,14 @@ jobs:
               for lateral in [-0.45, 0.0, 0.45]:
                   for step in range(-8, 19):
                       var dist := float(step) * 0.25
-                      var at := bridge.b + run * dist + across * lateral
+                      var at: Vector3 = bridge.b + run * dist + across * float(lateral)
                       var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 1.7, at - Vector3.UP * 3.0, 1, exclusions)
                       var floor_hit := space.intersect_ray(ray)
                       var probe := PhysicsShapeQueryParameters3D.new()
                       probe.shape = player_box
                       probe.collision_mask = 1
                       probe.exclude = exclusions
-                      var y := at.y + 0.04
+                      var y: float = at.y + 0.04
                       if not floor_hit.is_empty() and floor_hit.normal.y >= 0.6428 and absf(floor_hit.position.y - at.y) < 0.6:
                           y = floor_hit.position.y + 0.04
                       probe.transform = Transform3D(Basis.IDENTITY, Vector3(at.x, y + player_box.size.y * 0.5, at.z))
