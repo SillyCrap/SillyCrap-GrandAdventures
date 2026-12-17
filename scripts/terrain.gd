@@ -485,7 +485,7 @@ void fragment() {
 	s = mix(s, bare, thin * 0.85);
 	float stones = smoothstep(0.88, 0.93, vn(wpos.xz * 3.7 + 11.0));
 	s = mix(s, vec3(0.34, 0.33, 0.35), stones * 0.75 * lie);                                    // pebbles
-	float twig = smoothstep(0.035, 0.0, abs(vn(vec2(wpos.x * 7.0, wpos.z * 0.9)) - 0.5)) * step(0.83, vn(wpos.xz * 0.6 + 5.0));
+	float twig = smoothstep(0.03, 0.0, abs(vn(vec2(wpos.x * 9.0, wpos.z * 2.2)) - 0.5)) * step(0.9, vn(wpos.xz * 2.4 + 5.0));
 	s = mix(s, vec3(0.3, 0.22, 0.15), twig * 0.8 * lie);                                        // twigs
 	float dimple = smoothstep(0.7, 0.95, vn(wpos.xz * 5.5)) * smoothstep(0.55, 0.75, vn(wpos.xz * 0.3 + 2.0));
 	s *= 1.0 - dimple * 0.08;
