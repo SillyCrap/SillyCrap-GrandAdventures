@@ -318,6 +318,23 @@ func _outcrop(at: Vector3, direction: Vector3, size: float, key: int) -> void:
 
 
 func _amber_wick(a: Vector3,b: Vector3) -> void:
+	# Banked stone ribs carry the seam out from the wall, so the wax column
+	# has a visible beginning high in the rock rather than floating in air.
+	var shoulder := _surface()
+	var from := Vector3(a.x+0.74,a.y+1.16,-_section(-a.x).x*0.98)
+	var along := (a-from).normalized()
+	var edge := along.cross(Vector3.UP).normalized()
+	var height := edge.cross(along)
+	var tip := a+Vector3.UP*0.21
+	for i in range(8):
+		var phi := TAU*float(i)/8.0
+		var psi := TAU*float(i+1)/8.0
+		var r := edge*cos(phi)+height*sin(phi)*0.70
+		var s := edge*cos(psi)+height*sin(psi)*0.70
+		_quad(shoulder,from+r*1.78,from+s*1.78,tip+r*0.48,tip+s*0.48)
+		_tri(shoulder,tip+r*0.48,tip+s*0.48,tip-Vector3.UP*0.09)
+	_attach(shoulder,"SplitOreShoulder",_stone,false)
+	_outcrop(from.lerp(tip,0.74),Vector3(0.20,-0.54,0.75).normalized(),0.65,int(-a.x))
 	var trace := MeshInstance3D.new()
 	trace.name = "AmberDripFromOre"
 	var rod := CylinderMesh.new()
