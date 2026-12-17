@@ -76,9 +76,11 @@ void fragment() {
 	vec3 weathered = colors * (0.68 + 0.45*reef + 0.19*rock_bands
 		+ 0.15*broken + shelf*0.11);
 	weathered = mix(weathered,weathered*vec3(1.12,1.02,0.89),smoothstep(0.44,0.86,reef)*0.52);
-	ALBEDO = mix(ALBEDO,weathered,ceiling*0.62);
+	float scurf = bed(vec2(wp.x*2.83+wp.z*1.46,wp.y*2.24-wp.z*0.67));
+	ALBEDO = mix(ALBEDO,weathered,0.44+ceiling*0.22);
+	ALBEDO *= 0.88+scurf*0.22;
 	ALBEDO *= 1.0 + (flake-0.5*ceiling)*0.34;
-	ALBEDO += vec3(0.080,0.061,0.037)*flake*smoothstep(0.09,0.66,shelf);
+	ALBEDO += vec3(0.044,0.036,0.026)*flake*smoothstep(0.09,0.66,shelf);
 	float height_relief = (rock_bands - fissure * 0.33) * 0.092
 		+ ceiling*(reef*0.101 + broken*0.035 + shelf*0.037);
 	vec3 rx = cross(dFdy(wp), nw);
@@ -89,13 +91,13 @@ void fragment() {
 	vec3 bump = vec3(0.0);
 	if(real_normal){
 		vec3 p = wp + vec3(rock_bands,fissure,shape)*0.29;
-		bump = (normal_bump(p*0.45,w)*0.51+normal_bump(p*1.27+vec3(0.57,0.39,0.22),w)*0.24)
+		bump = (normal_bump(p*0.38,w)*0.59+normal_bump(p*1.48+vec3(0.57,0.39,0.22),w)*0.32)
 			* mix(1.0,0.70,damp);
 		bump-=nw*dot(bump,nw);
 	}
 	NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(bump-grade,0.0)).xyz);
-	ROUGHNESS=clamp(mix(0.97,0.51,damp)+flake*0.08 - shelf*ceiling*0.08,0.49,0.99);
-	SPECULAR=mix(0.21,0.38,damp);
+	ROUGHNESS=clamp(mix(0.97,0.73,damp)+flake*0.08 - shelf*ceiling*0.06,0.69,0.99);
+	SPECULAR=mix(0.16,0.25,damp);
 }
 """
 

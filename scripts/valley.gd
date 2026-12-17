@@ -628,26 +628,53 @@ func _update_cave_honey_wakes(dt: float) -> void:
 
 
 func _cave_mood(c: Vector3) -> void:
-	# The daylight is at the real upper fissure; the cavern glows from honey and mushrooms.
+	# Leave the spaces between the practical pools dark. This fill is only
+	# a tiny bounce off the lake, not a light illuminating the entire cavern.
 	var fill := OmniLight3D.new()
+	fill.name = "SoftBasinBounce"
 	fill.light_color = Color(1.0, 0.69, 0.36)
-	fill.light_energy = 0.29
-	fill.omni_range = 24.0
-	fill.omni_attenuation = 0.83
-	fill.position = c + Vector3(0, 11.5, 0)
+	fill.light_energy = 0.16
+	fill.omni_range = 19.0
+	fill.omni_attenuation = 1.05
+	fill.position = c + Vector3(0, 8.5, 0)
 	cave_chamber.add_child(fill)
-	var haze := CPUParticles3D.new(); haze.amount = 24; haze.lifetime = 10.0          # low golden haze
-	haze.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING; haze.emission_ring_radius = 18.0; haze.emission_ring_inner_radius = 6.0
-	haze.emission_ring_height = 0.5; haze.emission_ring_axis = Vector3.UP
-	haze.gravity = Vector3.ZERO; haze.initial_velocity_min = 0.05; haze.initial_velocity_max = 0.2
-	haze.scale_amount_min = 3.0; haze.scale_amount_max = 6.0
-	var hq := QuadMesh.new(); hq.size = Vector2(1.5, 1.0)
-	var hm := StandardMaterial3D.new(); hm.albedo_color = Color(1.0, 0.75, 0.4, 0.07); hm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	hm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; hm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; hm.albedo_texture = WaterFx._soft_dot()
-	hq.material = hm; haze.mesh = hq
-	haze.position = c + Vector3(0, 0.8, 0)
+	var haze := CPUParticles3D.new()
+	haze.name = "LowTransparentAmberHaze"
+	haze.amount = 24
+	haze.lifetime = 10.0
+	haze.preprocess = 7.0
+	haze.randomness = 0.38
+	haze.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	haze.emission_ring_radius = 19.0
+	haze.emission_ring_inner_radius = 6.0
+	haze.emission_ring_height = 0.34
+	haze.emission_ring_axis = Vector3.UP
+	haze.direction = Vector3(0.86,0.06,-0.48)
+	haze.spread = 21.0
+	haze.gravity = Vector3(0.012,0.001,-0.006)
+	haze.initial_velocity_min = 0.045
+	haze.initial_velocity_max = 0.16
+	haze.scale_amount_min = 1.7
+	haze.scale_amount_max = 3.5
+	var ramp := Gradient.new()
+	ramp.set_color(0,Color(0.76,0.60,0.40,0.0))
+	ramp.add_point(0.28,Color(0.81,0.64,0.44,0.105))
+	ramp.add_point(0.67,Color(0.68,0.53,0.37,0.058))
+	ramp.set_color(3,Color(0.68,0.53,0.37,0.0))
+	haze.color_ramp = ramp
+	var q := QuadMesh.new()
+	q.size = Vector2(2.65,0.66)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.albedo_texture = WaterFx._soft_dot()
+	mat.vertex_color_use_as_albedo = true
+	q.material = mat
+	haze.mesh = q
+	haze.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	haze.position = c + Vector3(0, 0.77, 0)
 	cave_chamber.add_child(haze)
-
 
 ## Put everything of the cave's (all of [node]'s pictures down at cave depth) on the cave's light layer.
 static func cave_layers(node: Node) -> void:

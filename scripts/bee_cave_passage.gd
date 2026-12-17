@@ -68,6 +68,7 @@ func build(terrain: Terrain, light_layers: int) -> BeeCavePassage:
 	name = "ContinuousBeeCaveTunnel"
 	var floor_mat := Mats.snowy(Mats.stone_texture(), 0.28, 0.0, Color(0.46, 0.34, 0.22), false, 0.98, 0.80)
 	var rock := Terrain.material()
+	var cavern_rock := preload("res://scripts/bee_chamber_forms.gd").material()
 	var floor_faces: Array[Vector3] = []
 	var near_floor_faces: Array[Vector3] = []
 	var wall_faces: Array[Vector3] = []
@@ -93,7 +94,11 @@ func build(terrain: Terrain, light_layers: int) -> BeeCavePassage:
 	_surface("MouthFloor", near_floor_faces, floor_mat, 1 | light_layers, false)
 	_surface("MouthRock", near_wall_faces, rock, 1 | light_layers)
 	_surface("TunnelFloor", floor_faces, floor_mat, light_layers, false)
-	_surface("TunnelRock", wall_faces, rock, light_layers)
+	# The last tunnel protrudes into the chamber so the outdoor cliff
+	# surface can be seen from behind. Give it the cave’s own triplanar
+	# stone and fit fractured visual footing along both outer cheeks.
+	_surface("TunnelRock", wall_faces, cavern_rock, light_layers)
+	_terminal_bedding(stations,rims,cavern_rock,light_layers)
 	var walkable: Array[Vector3] = near_floor_faces.duplicate()
 	walkable.append_array(floor_faces)
 	_add_collision(self, "ContinuousRampFloor", walkable, false)
@@ -116,6 +121,51 @@ func build(terrain: Terrain, light_layers: int) -> BeeCavePassage:
 		glow.omni_range = 9.3
 		add_child(glow)
 	return self
+
+
+func _terminal_bedding(stations: Array[Vector3], rims: Array[PackedVector3Array], rock: Material, mask: int) -> void:
+	var bedding: Array[Vector3] = []
+	for sign_side in [-1.0,1.0]:
+		var right: bool = float(sign_side) > 0.0
+		var lane: Array[PackedVector3Array] = []
+		for i in stations.size():
+			var at := stations[i]
+			if at.z > -183.95:
+				continue
+			var rim := rims[i]
+			var floor_point := rim[-1] if right else rim[0]
+			var shoulder := rim[-2] if right else rim[1]
+			var upper := rim[-3] if right else rim[2]
+			var rise := smoothstep(0.0,2.2,-183.9-at.z)
+			var end := smoothstep(0.05,1.7,at.z-ROUTE[-1].z)
+			var weight := rise*lerpf(0.20,1.0,end)
+			var j := float(i) + (13.0 if right else 0.0)
+			var split := 0.74+0.26*sin(j*0.78)+0.17*cos(j*1.88)
+			var out := Vector3(float(sign_side),0,0)
+			var bottom := floor_point + out * (0.045+(1.15+split*0.78)*weight) - Vector3.UP*0.22
+			var foot := floor_point + Vector3.UP*(0.10+0.12*weight) + out*(0.062+(0.91+split*0.56)*weight)
+			var step := floor_point.lerp(shoulder,0.59+0.18*sin(j*0.52)) + out*(0.071+(0.61+split*0.40)*weight)
+			var shelf := shoulder.lerp(upper,0.19+0.34*maxf(0.0,cos(j*0.80))) + out*(0.046+(0.23+split*0.32)*weight)
+			var top := upper + out*(0.014+0.042*weight) + Vector3.UP*(0.14+0.10*sin(j*0.96))*weight
+			lane.append(PackedVector3Array([bottom,foot,step,shelf,top]))
+		for i in lane.size()-1:
+			var a := lane[i]
+			var b := lane[i+1]
+			for k in a.size()-1:
+				if right:
+					_quad(bedding,a[k+1],b[k+1],a[k],b[k])
+				else:
+					_quad(bedding,a[k],b[k],a[k+1],b[k+1])
+		if not lane.is_empty():
+			var back := lane[-1]
+			var origin := rims[-1]
+			for k in back.size()-1:
+				var y0 := back[k].y-stations[-1].y
+				var y1 := back[k+1].y-stations[-1].y
+				var seam0 := Vector3(origin[-1 if right else 0].x,stations[-1].y+y0,stations[-1].z)
+				var seam1 := Vector3(seam0.x,stations[-1].y+y1,seam0.z)
+				_quad(bedding,seam0,back[k],seam1,back[k+1])
+	_surface("CavernTunnelRockBedding",bedding,rock,mask,false)
 
 
 func _stations() -> Array[Vector3]:
