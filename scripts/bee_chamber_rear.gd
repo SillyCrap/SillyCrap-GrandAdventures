@@ -1,0 +1,210 @@
+extends RefCounted
+## An optional high route to the old bee-keepers' shelves. Keeps the Queen's
+## walking ribbon and turtle completely separate.
+
+const GEO := preload("res://scripts/bee_chamber_terraces.gd")
+const FIRST := Vector3(1.0, 7.92, -15.66)
+const BACK := Vector3(-8.95, 8.34, -20.67)
+const FIRST_STEP := Vector3(1.85, 7.92, -14.61)
+const FAR_START := Vector3(-1.04, 7.92, -16.42)
+const FAR_STEP := Vector3(-7.50, 8.34, -19.96)
+const WIDTH := 1.96
+const SHAPE := [
+	Vector2(0.98,0.05), Vector2(0.85,0.55), Vector2(0.44,0.92), Vector2(-0.13,1.02),
+	Vector2(-0.68,0.77),Vector2(-1.02,0.34),Vector2(-1.05,-0.22),Vector2(-0.63,-0.77),
+	Vector2(-0.12,-0.98),Vector2(0.44,-0.85),Vector2(0.89,-0.53),
+]
+const BASALT := Color(0.40, 0.37, 0.32)
+const GRAIN := Color(0.44, 0.29, 0.16)
+const HEMP := Color(0.54, 0.40, 0.24)
+
+
+static func dress(parent: Node3D, center: Vector3, junction: Vector3) -> void:
+	var root := StaticBody3D.new()
+	root.name = "RearBeeKeeperWalk"
+	root.position = center
+	parent.add_child(root)
+	var rock := GEO._surface()
+	var timber := GEO._surface()
+	var floor := PackedVector3Array()
+	_shelf(rock, floor, FIRST, Vector2(3.17, 2.72), 2)
+	_shelf(rock, floor, BACK, Vector2(4.10, 2.95), 9)
+	var start := junction - Vector3.UP * 0.031
+	_span(root, timber, floor, start, FIRST_STEP, 0.18, 4)
+	_span(root, timber, floor, FAR_START, FAR_STEP, 0.26, 15)
+	# Behind the lookout, irregular buttresses make it feel cut out of a ledge instead
+	# of floating as a room on a bridge. Keep the fronts open to the lake and turtle.
+	_outcrop(rock, BACK + Vector3(-2.76, -0.23, -1.23), Vector3(0.91, 4.45, 0.74), 5)
+	_outcrop(rock, BACK + Vector3(0.18, -0.42, -2.25), Vector3(1.27, 4.12, 1.05), 22)
+	_outcrop(rock, BACK + Vector3(2.04, -0.48, -1.94), Vector3(0.92, 4.60, 0.81), 31)
+	_outcrop(rock, FIRST + Vector3(0.51, -0.55, -1.30), Vector3(1.24, 2.56, 0.90), 17)
+	for p in [FIRST + Vector3(-0.4, 0.02, 1.4), FIRST + Vector3(1.91,0.02,-0.72),
+			BACK + Vector3(-2.23,0.02,0.93), BACK + Vector3(-2.51,0.02,-0.78),
+			BACK + Vector3(1.66,0.02,0.85), BACK + Vector3(-0.6,0.02,-1.28)]:
+		_fungi(rock, p, int(absf(p.x * 25.0)))
+	var shape := ConcavePolygonShape3D.new()
+	shape.backface_collision = false
+	shape.set_faces(floor)
+	var walk := CollisionShape3D.new()
+	walk.name = "ContinuousRearWalk"
+	walk.shape = shape
+	root.add_child(walk)
+	GEO._finish(root, rock, "MossShelvesAndCaveRecess", true)
+	GEO._finish(root, timber, "HempBridges", false)
+	_station(root, junction + Vector3(1.17, 0.0, -0.75), "LOOKOUT", 0.19, false)
+	_station(root, FIRST + Vector3(1.92, 0.01, -0.59), "", 0.5, true)
+	_station(root, BACK + Vector3(-2.34, 0.04, -0.68), "OLD HIVE", -0.34, true)
+
+
+static func _shelf(geo: SurfaceTool, floor: PackedVector3Array, at: Vector3, radius: Vector2, key: int) -> void:
+	var rings: Array[PackedVector3Array] = []
+	for layer in 5:
+		var ring := PackedVector3Array()
+		var width: float = [0.63, 0.73, 0.84, 0.96, 1.0][layer]
+		var dy: float = [-at.y + 0.12, -at.y * 0.71, -at.y * 0.32, -0.47, 0.0][layer]
+		for j in SHAPE.size():
+			var rim: Vector2 = SHAPE[j]
+			# Cut back the landing faces toward each uphill bridge. The
+			# next shelf must not stick up through the lower plank run.
+			if key == 2 and rim.y > 0.0:
+				rim.y *= 0.62
+			if key == 9 and rim.x > 0.0:
+				rim.x *= 0.55
+				if rim.y > 0.0:
+					rim.y *= 0.82
+			var wobble := sin(float(key + j * 5 + layer * 3) * 1.63)
+			var uneven := 0.0 if layer == 4 else 0.22 + wobble * 0.29
+			ring.append(at + Vector3(rim.x * radius.x * width + wobble * 0.16, dy - uneven * 0.52,
+				rim.y * radius.y * width - wobble * 0.13))
+		rings.append(ring)
+	for layer in 4:
+		for i in SHAPE.size():
+			var j := (i+1) % SHAPE.size()
+			var stone := BASALT.darkened(0.36 - float(layer) * 0.067)
+			GEO._quad(geo, rings[layer][j], rings[layer][i], rings[layer+1][j], rings[layer+1][i],
+				stone.lerp(Color(0.53,0.44,0.32), 0.18 + 0.15 * sin(float(i) * 5.3 + key)))
+	for i in SHAPE.size():
+		var j := (i + 1) % SHAPE.size()
+		var a: Vector3 = rings[4][i]
+		var b: Vector3 = rings[4][j]
+		GEO._tri(geo, at, a, b, BASALT.lerp(Color(0.32,0.39,0.18),0.30 + 0.16 * sin(i*2.1)))
+		_floor_tri(floor, at, a, b)
+		var edge := at.lerp((a+b)*0.5,0.81)
+		edge.y = at.y + 0.008
+		if i % 2 == 0:
+			GEO._moss(geo, edge, 0.31 + 0.22 * absf(sin(float(i + key))), Color(0.29,0.36,0.17), key + i)
+
+
+static func _outcrop(geo: SurfaceTool, at: Vector3, size: Vector3, key: int) -> void:
+	var ring_a := PackedVector3Array()
+	var ring_b := PackedVector3Array()
+	for i in 6:
+		var a := float(i) * TAU / 6.0
+		var v := Vector3(cos(a) * size.x, 0.0, sin(a) * size.z)
+		ring_a.append(at + v + Vector3.UP * (0.14*sin(i*3.3+key)))
+		ring_b.append(at + v * (0.63 + sin(i*1.83+key)*0.17)
+			+ Vector3(sin(key+0.2)*0.36, size.y*(0.77+sin(i*2.25+key)*0.15), cos(key+0.2)*0.39))
+	for i in 6:
+		var j := (i+1)%6
+		var shade := BASALT.darkened(0.14 + 0.25 * absf(sin(i * 2.82 + key)))
+		GEO._quad(geo,ring_a[i],ring_a[j],ring_b[i],ring_b[j],shade)
+		GEO._tri(geo,at+Vector3.UP*(size.y*0.94),ring_b[i],ring_b[j],shade.lightened(0.11))
+
+
+static func _floor_tri(floor: PackedVector3Array, a: Vector3, b: Vector3, c: Vector3) -> void:
+	if (c-a).cross(b-a).y >= 0.0:
+		floor.append_array(PackedVector3Array([a,b,c]))
+	else:
+		floor.append_array(PackedVector3Array([a,c,b]))
+
+
+static func _span(body: StaticBody3D, timber: SurfaceTool, floor: PackedVector3Array, a: Vector3, b: Vector3, sag: float, seed_: int) -> void:
+	var run := Vector3(b.x-a.x,0,b.z-a.z).normalized()
+	var wing := run.cross(Vector3.UP)
+	var steps := maxi(11,ceili(a.distance_to(b)/0.34))
+	var centers := PackedVector3Array()
+	for k in steps + 1:
+		var t := float(k) / steps
+		var dip := sin(PI * t)
+		var at := a.lerp(b,t) - Vector3.UP * (sag * dip * dip)
+		# The last boards and stone shelf share a flat elevation through
+		# their overlap, so neither direction has an invisible step.
+		at.y = lerpf(at.y,b.y,smoothstep(0.64,0.86,t))
+		if seed_ != 4:
+			at.y = lerpf(a.y,at.y,smoothstep(0.18,0.38,t))
+		centers.append(at)
+	for k in steps:
+		var near := centers[k]
+		var far := centers[k+1]
+		var along := (far-near).normalized()
+		var frame := Basis(wing, wing.cross(along), -along)
+		var pt := (near+far)*0.5
+		var wig := sin(float(k * 7 + seed_) * 1.48)
+		var wt := WIDTH + wig * 0.10
+		GEO._box(timber, pt - Vector3.UP * 0.061 + wing * (wig * 0.042),
+			Vector3(wt, 0.12, near.distance_to(far) - 0.016), frame,
+			GRAIN.lerp(Color(0.58,0.38,0.22),0.42 + wig * 0.26))
+		var lo := wing * WIDTH * 0.50
+		_floor_tri(floor,near-lo,far-lo,near+lo)
+		_floor_tri(floor,near+lo,far-lo,far+lo)
+		for s in [-1.0,1.0]:
+			var offset := lo * float(s)
+			GEO._tube(timber,near+offset-Vector3.UP*0.13,far+offset-Vector3.UP*0.13,0.036,HEMP.darkened(0.16),5)
+			var top := 0.77 + 0.06 * sin(float(k) * 0.34)
+			var next_top := 0.77 + 0.06 * sin(float(k+1) * 0.34)
+			GEO._tube(timber,near+offset+Vector3.UP*top,far+offset+Vector3.UP*next_top,0.034,HEMP,6)
+			if k % 3 == 1:
+				GEO._tube(timber,near+offset-Vector3.UP*0.13,near+offset+Vector3.UP*top,0.018,HEMP.darkened(0.13),5)
+			# Solid player guards only on the actual rope edges, never across the branch.
+			if k == 0 or k == steps - 1 or k % 3 == 2:
+				GEO._tube(timber,near+offset-Vector3.UP*0.27,near+offset+Vector3.UP*(top+0.16),0.081 if k == 0 or k==steps-1 else 0.052,GRAIN,6)
+			if seed_ != 4 or k >= 5: # Keep the junction clear of even the side guards.
+				_edge_guard(body, near+offset, far+offset)
+
+
+static func _edge_guard(body: StaticBody3D, a: Vector3, b: Vector3) -> void:
+	var shape := BoxShape3D.new()
+	var d := b-a
+	shape.size = Vector3(0.115,0.78,d.length()+0.018)
+	var col := CollisionShape3D.new()
+	col.shape = shape
+	col.basis = Basis.looking_at(d,Vector3.UP)
+	col.position = (a+b)*0.5 + Vector3.UP*0.40
+	body.add_child(col)
+
+
+static func _fungi(geo: SurfaceTool, at: Vector3, id: int) -> void:
+	GEO._moss(geo, at, 0.61, Color(0.33,0.40,0.17), id)
+	for i in 4:
+		var a := float(i)*2.4
+		var p := at + Vector3(cos(a)*0.30,0.06,sin(a)*0.32)
+		GEO._mushroom(geo, p, 0.17 + float((id+i)%3)*0.087)
+
+
+static func _station(root: Node3D, at: Vector3, text: String, yaw: float, lit: bool) -> void:
+	var stand := Node3D.new()
+	stand.position = at
+	stand.rotation.y = yaw
+	root.add_child(stand)
+	Architecture._box(stand,Vector3(0.17,1.92,0.18),Vector3.UP*0.96,Mats.dark_wood())
+	if lit:
+		Architecture._box(stand,Vector3(0.62,0.13,0.14),Vector3(0.26,1.84,0),Mats.dark_wood())
+		stand.add_child(HangingLantern.new().build(Vector3(0.53,1.79,0),0.24,false))
+		var light := OmniLight3D.new()
+		light.position = Vector3(0.55, 1.58, 0.17)
+		light.light_color = Color(1.0,0.63,0.32)
+		light.light_energy = 1.12
+		light.omni_range = 6.3
+		light.shadow_enabled = false
+		stand.add_child(light)
+	if not text.is_empty():
+		Architecture._box(stand,Vector3(1.02,0.27,0.105),Vector3(0,1.48,0.09),Mats.dark_wood())
+		var sign := Label3D.new()
+		sign.text = text
+		sign.font_size = 38
+		sign.pixel_size = 0.0028
+		sign.outline_size = 6
+		sign.modulate = Color(1.0,0.88,0.59)
+		sign.position = Vector3(0,1.48,0.15)
+		sign.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		stand.add_child(sign)

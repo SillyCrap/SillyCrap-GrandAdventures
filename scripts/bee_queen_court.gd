@@ -16,22 +16,36 @@ const COURT_HEIGHT := 7.04
 static var _phases: Dictionary = {}
 
 
+# The salvaged walk goes around the head and the raised forelimb, then
+# joins the belly deck from the back where the shell is below the landing.
+# Y is the real walking grade: two shallow sags between taller trestles.
+const REAR_FORK := Vector3(4.42,7.33,-8.75)
+const WALK_KNOTS := [
+	Vector3(0.0,0.012,15.8), Vector3(0.0,0.080,13.95), Vector3(0.10,0.24,11.38),
+	Vector3(1.1,0.56,10.12), Vector3(3.45,0.95,10.02), Vector3(5.85,1.22,10.06),
+	Vector3(7.94,0.95,9.93), Vector3(9.43,1.44,9.16),
+	Vector3(10.66,2.40,7.06), Vector3(10.92,3.37,4.31), Vector3(11.36,4.06,1.58),
+	Vector3(11.68,3.80,-0.78), Vector3(11.42,4.36,-3.0), Vector3(10.0,5.41,-5.77),
+	Vector3(7.3,6.62,-7.84), REAR_FORK, Vector3(2.25,7.42,-8.15),
+	Vector3(0.69,7.25,-6.65), Vector3(0.17,COURT_HEIGHT+0.06,-5.23),
+	Vector3(0.04,COURT_HEIGHT+0.01,-4.24)
+]
+static var _walk: PackedVector3Array
+
+
 static func spiral() -> PackedVector3Array:
-	var route := PackedVector3Array([Vector3(0.0,0.012,15.8),Vector3(0.0,0.050,14.6),
-		Vector3(0.08,0.14,12.95),Vector3(0.39,0.23,11.17),Vector3(0.99,0.36,9.56),
-		Vector3(1.78,0.50,8.22),Vector3(2.76,0.68,7.14),Vector3(3.71,0.89,6.39)])
-	for i in range(1,25):
-		var t := float(i) / 24.0
-		var a := 1.044 - t * 2.26
-		var r := 7.40 + 0.10*sin(t*PI) - 1.22*smoothstep(0.86,1.0,t)
-		var dy := minf(1.0,t/0.87)
-		var rise := lerpf(dy,smoothstep(0.0,1.0,dy),0.24)
-		route.append(Vector3(cos(a) * r, lerpf(0.91,COURT_HEIGHT+0.06,rise),sin(a) * r))
-	var end: Vector3 = route[-1]
-	route.append(Vector3(end.x-0.37,COURT_HEIGHT+0.06,-5.25))
-	route.append(Vector3(end.x-0.91,COURT_HEIGHT+0.035,-4.65))
-	route.append(Vector3(end.x-1.40,COURT_HEIGHT+0.01,-4.15))
-	return route
+	if not _walk.is_empty():
+		return _walk
+	for i in range(WALK_KNOTS.size()-1):
+		var a: Vector3 = WALK_KNOTS[i]
+		var b: Vector3 = WALK_KNOTS[i+1]
+		var prev: Vector3 = WALK_KNOTS[i-1] if i>0 else a+(a-b)
+		var next: Vector3 = WALK_KNOTS[i+2] if i+2<WALK_KNOTS.size() else b+(b-a)
+		var pieces := maxi(2,ceili(a.distance_to(b)/0.93))
+		for j in pieces:
+			_walk.append(a.cubic_interpolate(b,prev,next,float(j)/pieces))
+	_walk.append(WALK_KNOTS[-1])
+	return _walk
 
 
 static func spill_at(index: int) -> Vector2:
@@ -46,15 +60,17 @@ static func mud_factor(world: Vector3, center: Vector3) -> float:
 		return 0.0
 	# The low approaches are dry from the plank surface up. The lake below
 	# the same coordinates still counts when a player wades underneath.
-	for seg: Vector4 in [Vector4(0.0,15.8,0.39,11.17), Vector4(0.39,11.17,0.99,9.56),
-			Vector4(0.99,9.56,2.76,7.14)]:
-		var a := Vector2(seg.x,seg.y)
-		var b := Vector2(seg.z,seg.w)
-		var d := b-a
-		var t := clampf((Vector2(p.x,p.z)-a).dot(d)/d.length_squared(),0.0,1.0)
-		var near := a+d*t
-		var top := 0.012+(15.8-near.y)*0.063
-		if near.distance_to(Vector2(p.x,p.z)) < 1.37 and p.y > top - 0.10:
+	var route := spiral()
+	for i in route.size()-1:
+		var a := route[i]
+		var b := route[i+1]
+		if minf(a.y,b.y) > 0.78:
+			continue
+		var from := Vector2(a.x,a.z)
+		var span := Vector2(b.x,b.z)-from
+		var off := Vector2(p.x,p.z)-from
+		var t := clampf(off.dot(span)/span.length_squared(),0.0,1.0)
+		if off.distance_squared_to(span*t) <= (HALF_DECK+0.04)**2 and p.y >= lerpf(a.y,b.y,t)-0.095:
 			return 0.0
 	var flat := Vector2(p.x,p.z)
 	var factor := _honey_depth(flat,RADIUS,LAKE_SEED)
@@ -94,8 +110,20 @@ static func build_ramp(parent: Node3D, center: Vector3) -> void:
 		var bx := _side(path,i+1)
 		var al := a-ax*HALF_DECK; var ar := a+ax*HALF_DECK
 		var bl := b-bx*HALF_DECK; var br := b+bx*HALF_DECK
-		verts.append_array(PackedVector3Array([al,bl,ar,ar,bl,br]))
-		if i%5==2:
+		# Match the curvature across several narrow strips so Jolt never has
+		# a single two-and-a-half meter diagonal under a hoof at a grade change.
+		for col in 6:
+			var u := float(col)/6.0
+			var v := float(col+1)/6.0
+			var ll := al.lerp(ar,u)
+			var lr := al.lerp(ar,v)
+			var hl := bl.lerp(br,u)
+			var hr := bl.lerp(br,v)
+			if (i+col)%2==0:
+				verts.append_array(PackedVector3Array([ll,hl,lr,lr,hl,hr]))
+			else:
+				verts.append_array(PackedVector3Array([ll,hl,hr,ll,hr,lr]))
+		if i%7==2:
 			_lantern(body,a+ax*1.46+Vector3.UP*1.54,0.72,3.8)
 	var cs := CollisionShape3D.new()
 	var ss := ConcavePolygonShape3D.new()

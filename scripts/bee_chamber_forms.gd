@@ -35,10 +35,14 @@ vec3 rock_noise(vec3 p,vec3 w) {
 	return texture(rock_color,p.zy).rgb*w.x+texture(rock_color,p.xz).rgb*w.y+
 		texture(rock_color,p.xy).rgb*w.z;
 }
+vec2 rock_slope(vec2 uv) {
+	vec2 rg = texture(rock_normal,uv).rg*2.0-1.0;
+	return rg*vec2(1.0,-1.0)/sqrt(max(0.21,1.0-dot(rg,rg)));
+}
 vec3 normal_bump(vec3 p,vec3 w) {
-	vec2 a=texture(rock_normal,p.zy).rg*2.0-1.0;
-	vec2 b=texture(rock_normal,p.xz).rg*2.0-1.0;
-	vec2 c=texture(rock_normal,p.xy).rg*2.0-1.0;
+	vec2 a=rock_slope(p.zy);
+	vec2 b=rock_slope(p.xz);
+	vec2 c=rock_slope(p.xy);
 	return vec3(0.0,a.y,a.x)*w.x+vec3(b.x,0.0,b.y)*w.y+vec3(c.x,c.y,0.0)*w.z;
 }
 void fragment() {
@@ -57,11 +61,21 @@ void fragment() {
 	vec3 texture_grit=rock_noise(wp*1.31+vec3(0.0,0.29,0.41),w);
 	ALBEDO=colors*(0.77+rock_bands*0.39)*mix(vec3(0.62),texture_base*1.64,0.83)
 		*(0.84+0.31*texture_grit);
+	// Real triplanar normals ride the broader relief of bedding and fissures.
+	float height_relief = (rock_bands - fissure * 0.33) * 0.092;
+	vec3 rx = cross(dFdy(wp), nw);
+	vec3 ry = cross(nw, dFdx(wp));
+	float det = dot(dFdx(wp), rx);
+	vec3 grade = sign(det)*(rx*dFdx(height_relief)+ry*dFdy(height_relief))/max(abs(det),0.000001);
+	grade *= min(1.0,0.36/max(length(grade),0.001));
+	vec3 bump = vec3(0.0);
 	if(real_normal){
-		vec3 bump=normal_bump(wp*0.52,w)*0.46+normal_bump(wp*1.51,w)*0.22;
+		vec3 p = wp + vec3(rock_bands,fissure,shape)*0.29;
+		bump = (normal_bump(p*0.45,w)*0.51+normal_bump(p*1.27+vec3(0.57,0.39,0.22),w)*0.24)
+			* mix(1.0,0.70,damp);
 		bump-=nw*dot(bump,nw);
-		NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(bump,0.0)).xyz);
 	}
+	NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(bump-grade,0.0)).xyz);
 	ROUGHNESS=mix(0.97,0.51,damp);
 	SPECULAR=mix(0.21,0.38,damp);
 }
@@ -78,10 +92,29 @@ static func material() -> ShaderMaterial:
 	var color := Mats.painted("rock")
 	_finish.set_shader_parameter("rock_color",color if color else Mats.stone_texture())
 	var normal := Mats.painted("rock_n")
-	if normal:
-		_finish.set_shader_parameter("rock_normal",normal)
-		_finish.set_shader_parameter("real_normal",true)
+	_finish.set_shader_parameter("rock_normal",normal if normal else _fallback_normal())
+	_finish.set_shader_parameter("real_normal",true)
 	return _finish
+
+
+## The preview and some exports have no painted atlas. Make a true,
+## seamless mipmapped normal from an irregular periodic stone height.
+static func _fallback_normal() -> Texture2D:
+	const SIZE := 128
+	var img := Image.create_empty(SIZE,SIZE,false,Image.FORMAT_RGB8)
+	for y in SIZE:
+		for x in SIZE:
+			var p := Vector2(x,y) * TAU / float(SIZE)
+			var curl := 0.81 * sin(p.x * 2.0 - p.y * 3.0)
+			var seam := sin(p.x * 5.0 + p.y * 6.0 + curl)
+			var ridge := cos(p.x * 7.0 - p.y * 4.0 + sin(p.x+p.y * 2.0))
+			var coarse := 0.16*seam + 0.16*ridge
+			var grain := 0.055*sin(p.x * 17.0 + p.y * 13.0) * cos(p.x * 19.0-p.y * 16.0)
+			var h := 0.52+coarse+grain
+			img.set_pixel(x,y,Color(h,h,h))
+	img.bump_map_to_normal_map(4.50)
+	img.generate_mipmaps(true)
+	return ImageTexture.create_from_image(img)
 
 
 ## Patches of ceiling bow down in the dark rear, and buckle up by the east

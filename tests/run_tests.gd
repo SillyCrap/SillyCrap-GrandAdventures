@@ -1080,7 +1080,22 @@ func test_the_queen_court_walk_conversation_and_honey() -> void:
 	s.forced = {"interact": true}
 	await frames(12)
 	check(main.quests.queen_turns == 0, "cannot start the Queen's conversation from the lower bank")
-	var aboard := await walk_bee_tunnel(s, points)
+	# Fork off the main deck, cross both back spans and return without jumps.
+	var lookout: Array = []
+	for at: Vector3 in [Vector3(4.42,7.33,-8.75), Vector3(3.22,7.31,-11.305),
+			Vector3(2.02,7.92,-13.86), Vector3(1.0,7.92,-15.66),
+			Vector3(-1.04,7.95,-16.42), Vector3(-3.76,7.665,-17.925),
+			Vector3(-6.48,8.34,-19.43), Vector3(-8.95,8.34,-20.67)]:
+		lookout.append(center + at)
+	var fork := points.find(lookout[0])
+	check(fork >= 0, "walkway includes the rear lookout turn")
+	if fork >= 0:
+		check(await walk_bee_tunnel(s, points.slice(0,fork+1)), "walk to the split behind the turtle")
+		check(await walk_bee_tunnel(s,lookout),"cross both rear spans to the old hive lookout")
+		lookout.reverse()
+		check(await walk_bee_tunnel(s,lookout),"return from the lookout to the Queen's walk")
+		# Continue from the fork. Keep the full original points for departure.
+	var aboard := await walk_bee_tunnel(s,points.slice(fork+1) if fork >= 0 else points)
 	check(aboard, "walk the entire continuous ramp, no jumps or teleport")
 	if not aboard:
 		return
@@ -2890,11 +2905,12 @@ func test_down_the_west_pass_to_jade_valley_and_the_bee_cave() -> void:
 	if is_instance_valid(v.turtle):
 		var before: Vector3 = v.turtle.position
 		var movement := 0.0
-		for i in 170:
+		# Sample long enough to catch a slow breath even near its crest.
+		for i in 330:
 			await physics_frame
 			movement = maxf(movement, v.turtle.position.distance_to(before))
-		check(movement > 0.015 and v._turtle_ripple != null,
-			"the turtle breathes slowly and the honey has a wake")
+		check(movement > 0.015 and movement <= 0.23 and v._turtle_ripple != null,
+			"the turtle breathes slowly within its original clearance and the honey has a wake")
 	path.reverse()
 	path.append(open_air)
 	check(await walk_bee_tunnel(s, path), "walk back out the same tunnel without a jump or fade")

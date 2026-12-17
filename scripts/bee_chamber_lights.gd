@@ -1,7 +1,7 @@
 extends RefCounted
 ## A pair of real openings in the carved chamber roof defines the light
-## shafts. Additive dust provides a subtle visible cone on Compatibility;
-## actual shadowed spotlights, not the cone shader, illuminate surfaces.
+## shafts. Forward+ scatters those lights in two shaped local volumes; the
+## same silhouette and drifting dust are drawn with soft ray cards on mobile/GL.
 
 const SLOTS := [Vector3(-8.8,-4.3,2.04),Vector3(13.7,7.55,1.76)]
 const LANDINGS := [Vector3(0.2,7.44,-1.52),Vector3(9.1,0.12,12.05)]
@@ -74,13 +74,76 @@ void fragment() {
 	float t=UV.y;
 	float core=exp(-3.7*x*x)*(1.0-smoothstep(0.64,0.985,x));
 	float ends=smoothstep(0.0,0.075,t)*(1.0-smoothstep(0.82,0.985,t));
-	float drift=grain(vec2(UV.x*8.0+seed+TIME*0.057,t*10.0-TIME*0.18));
-	float ribbons=0.84+sin(UV.x*28.0+t*3.1+seed+TIME*0.07)*0.095;
+	float depth_drift=grain(vec2(UV.x*4.4+seed+TIME*0.036,t*8.0-TIME*0.14));
+	float shear=sin(t*5.0+seed)*0.16 + depth_drift*0.19;
+	float pulse=grain(vec2((UV.x+shear)*8.7+seed,t*3.9-TIME*0.075));
+	float ribbons=mix(0.69,0.99,pulse);
+	float upper_slices=0.79+0.21*grain(vec2(UV.x*13.0+seed,t*1.4+TIME*0.08));
 	float close=smoothstep(0.45,2.75,camera_depth);
 	ALBEDO=tint;
-	ALPHA=intensity*core*ends*close*mix(1.0,0.32,t)*(0.68+drift*0.32)*ribbons;
+	ALPHA=intensity*core*ends*close*mix(1.0,0.32,t)*(0.68+depth_drift*0.32)*ribbons*upper_slices;
 }
 """
+
+
+const SHAFT_FOG_SHADER := """
+shader_type fog;
+uniform vec3 axis = vec3(0.0,-1.0,0.0);
+uniform vec3 light_tint : source_color = vec3(1.0,0.94,0.80);
+uniform float span = 12.0;
+uniform float radius0 = 1.15;
+uniform float radius1 = 3.4;
+uniform float density = 0.038;
+uniform float phase = 0.0;
+void fog() {
+	vec3 relative = WORLD_POSITION - OBJECT_POSITION;
+	float across_axis = dot(relative, axis);
+	float t = clamp(across_axis / span + 0.5, 0.0, 1.0);
+	vec3 offset = relative - axis * across_axis;
+	float rad = length(offset) / mix(radius0, radius1, t);
+	float rim = 1.0 - smoothstep(0.27, 0.98, rad);
+	float ends = smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(0.72, 1.0, t));
+	// A couple of broad moving density folds, not full-screen turbulence.
+	float strata = sin(WORLD_POSITION.x * 0.92 + WORLD_POSITION.z * 0.66 + phase + TIME * 0.075);
+	strata *= sin(WORLD_POSITION.y * 1.12 - WORLD_POSITION.z * 0.41 + TIME * 0.064);
+	DENSITY = density * rim * ends * mix(1.0, 0.46, t) * (0.83 + 0.17 * strata);
+	ALBEDO = light_tint;
+	EMISSION = light_tint * 0.006 * rim * ends;
+}
+"""
+
+
+static func _forward_fog() -> bool:
+	return RenderingServer.get_current_rendering_method() == &"forward_plus"
+
+
+## Use the individual player's duplicated camera environment, never the world
+## environment: the other split-screen player may be outside or in the Bog.
+static func apply_camera_fog(env: Environment, observer: Vector3, cave_blend: float) -> void:
+	var rel := observer - Valley.CAVE
+	_configure_camera_fog(env, rel, cave_blend, _forward_fog())
+
+
+static func _configure_camera_fog(env: Environment, rel: Vector3, cave_blend: float,
+		supported: bool) -> void:
+	if not supported:
+		return
+	var in_court := cave_blend > 0.42 and rel.y > -2.5 and rel.y < 20.0 \
+		and Vector2(rel.x,rel.z).length_squared() < 30.0 * 30.0
+	# A detached camera's resource may be reused when it returns to the bog.
+	if env.volumetric_fog_enabled == in_court:
+		return
+	if in_court:
+		env.volumetric_fog_density = 0.0
+		env.volumetric_fog_length = 47.0
+		env.volumetric_fog_detail_spread = 1.75
+		env.volumetric_fog_anisotropy = 0.36
+		env.volumetric_fog_ambient_inject = 0.0
+		env.volumetric_fog_gi_inject = 0.0
+		env.volumetric_fog_sky_affect = 0.0
+		env.volumetric_fog_temporal_reprojection_enabled = true
+		env.volumetric_fog_temporal_reprojection_amount = 0.86
+	env.volumetric_fog_enabled = in_court
 
 
 ## Split every small roof triangle against the authored circle. Exact
@@ -121,6 +184,11 @@ static func install(chamber: Node3D, center: Vector3) -> void:
 	chamber.add_child(rig)
 	var material := Shader.new()
 	material.code=SHAFT_SHADER
+	var volumetric := _forward_fog()
+	var fog_shader: Shader
+	if volumetric:
+		fog_shader = Shader.new()
+		fog_shader.code = SHAFT_FOG_SHADER
 	for i in SLOTS.size():
 		var slot: Vector3 = SLOTS[i]
 		var local := Vector2(slot.x,slot.y)
@@ -131,7 +199,12 @@ static func install(chamber: Node3D, center: Vector3) -> void:
 		var tint: Color = TINTS[i]
 		_sleeve(rig,world_slot,slot.z,i,tint)
 		_spot(rig,ceiling,land,tint,6.8 if i==0 else 5.6,17.0 if i==0 else 15.0,"RoofFissureSpot_%d"%i,true)
-		_shaft(rig,material,ceiling+Vector3.UP*0.22,land,slot.z*0.85,4.9 if i==0 else 4.05,tint,i)
+		var near := slot.z * 0.85
+		var far := 4.9 if i == 0 else 4.05
+		var ray_start := ceiling + Vector3.UP * 0.22
+		if volumetric:
+			_fog_volume(rig,fog_shader,ray_start,land,near,far,tint,i)
+		_shaft(rig,material,ray_start,land,near,far,tint,i,volumetric)
 		_dust(rig,ceiling.lerp(land,0.38),tint,i)
 		_roof_mist(rig,ceiling-Vector3.UP*0.57,tint,slot.z,i)
 	# Very local edge spill from wax lanterns keeps the path readable, with
@@ -205,13 +278,38 @@ static func _spot(rig: Node3D, from: Vector3, to: Vector3, tint: Color, energy: 
 	light.spot_angle=aperture
 	light.spot_angle_attenuation=0.73
 	light.spot_attenuation=0.56
+	light.light_volumetric_fog_energy = 1.12 if shadows else 0.0
 	light.shadow_enabled=shadows
 	light.shadow_bias=0.10
 	rig.add_child(light)
 
 
-static func _shaft(rig: Node3D, shader: Shader, from: Vector3, to: Vector3,
+static func _fog_volume(rig: Node3D, shader: Shader, from: Vector3, to: Vector3,
 		near: float, far: float, tint: Color, i: int) -> void:
+	var delta := to - from
+	var depth := delta.length()
+	var direction := delta / depth
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	material.set_shader_parameter("axis", direction)
+	material.set_shader_parameter("span", depth)
+	material.set_shader_parameter("radius0", near)
+	material.set_shader_parameter("radius1", far * 0.81)
+	material.set_shader_parameter("light_tint", tint)
+	material.set_shader_parameter("density", 0.040 if i == 0 else 0.032)
+	material.set_shader_parameter("phase", float(i) * 4.77)
+	var fog := FogVolume.new()
+	fog.name = "LocalizedFissureFog_%d" % i
+	fog.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX
+	fog.size = Vector3(far * 1.74, far * 1.74, depth)
+	var up := Vector3.UP if absf(direction.dot(Vector3.UP)) < 0.94 else Vector3.RIGHT
+	fog.transform = Transform3D(Basis.looking_at(direction, up), (from + to) * 0.5)
+	fog.material = material
+	rig.add_child(fog)
+
+
+static func _shaft(rig: Node3D, shader: Shader, from: Vector3, to: Vector3,
+		near: float, far: float, tint: Color, i: int, volumetric: bool) -> void:
 	var quad := QuadMesh.new()
 	quad.size=Vector2(2.0,2.0)
 	var finish := ShaderMaterial.new()
@@ -221,7 +319,8 @@ static func _shaft(rig: Node3D, shader: Shader, from: Vector3, to: Vector3,
 	finish.set_shader_parameter("radius_start",near)
 	finish.set_shader_parameter("radius_end",far)
 	finish.set_shader_parameter("tint",tint)
-	finish.set_shader_parameter("intensity",0.55 if i==0 else 0.35)
+	var strength := 0.53 if i == 0 else 0.36
+	finish.set_shader_parameter("intensity", strength * (0.43 if volumetric else 1.0))
 	finish.set_shader_parameter("seed",float(i)*5.13)
 	var wi := MeshInstance3D.new()
 	wi.name="VisibleFissureRays_%d"%i

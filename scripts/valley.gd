@@ -523,7 +523,7 @@ func _cavern() -> void:
 		turtle.scale = Vector3(9.0, 7.50, 9.0)
 		turtle.position = c + Vector3(0, -0.75, 0)
 		turtle.rotation.y = PI * 0.25
-		Anime.toonify(turtle, 0.0)
+		preload("res://scripts/bee_colossus_turtle.gd").apply_to(turtle)
 		cave_chamber.add_child(turtle)
 		QUEEN_COURT.decorate_turtle(turtle)
 		CHAMBER_TEXTILES.decorate_turtle(turtle)
@@ -559,6 +559,7 @@ func _cavern() -> void:
 	CHAMBER_TERRACES.dress(cave_chamber,c)
 	CHAMBER_FORMS.dress(cave_chamber,c)
 	CHAMBER_TEXTILES.dress(cave_chamber,c)
+	preload("res://scripts/bee_chamber_rear.gd").dress(cave_chamber,c,QUEEN_COURT.REAR_FORK)
 	_mark_bee_cave_lighting(cave_chamber)
 
 
@@ -572,13 +573,13 @@ func _process(dt: float) -> void:
 	if turtle == null:
 		return
 	_turtle_clock = fposmod(_turtle_clock + dt, 900.0)
-	# The enormous sleeper breathes roughly every thirteen seconds. Only the
+	# The enormous sleeper breathes roughly every twenty seconds. Only the
 	# artwork moves; the walkable belly, stairs and throne remain stable.
-	var breathe := sin(_turtle_clock * 0.47)
+	var breathe := sin(_turtle_clock * 0.31)
 	turtle.scale = Vector3(9.0 + breathe * 0.15, 7.50 + breathe * 0.16, 9.0 + breathe * 0.12)
 	turtle.position.y = CAVE.y - 0.75 + breathe * 0.11
-	turtle.rotation.z = sin(_turtle_clock * 0.31) * 0.038
-	turtle.rotation.x = sin(_turtle_clock * 0.23) * 0.029
+	turtle.rotation.z = sin(_turtle_clock * 0.18) * 0.038
+	turtle.rotation.x = sin(_turtle_clock * 0.14) * 0.029
 	if _turtle_ripple:
 		_turtle_ripple.set_shader_parameter("turtle_time", _turtle_clock)
 
@@ -640,7 +641,7 @@ void fragment() {
 	float boundary = smoothstep(5.1, 6.1, radius) * (1.0 - smoothstep(9.1, 11.3, radius));
 	float swell = (1.0 - smoothstep(0.0, 0.26, abs(sin(radius * 2.1 - turtle_time * 0.88 + sin(turn * 3.0) * 0.24))));
 	ALBEDO = vec3(1.0, 0.64, 0.22);
-	ALPHA = boundary * patches * swell * 0.065 * (0.65 + sin(turtle_time * 0.47) * 0.28);
+	ALPHA = boundary * patches * swell * 0.065 * (0.65 + sin(turtle_time * 0.31) * 0.28);
 }
 """
 	_turtle_ripple = ShaderMaterial.new()
