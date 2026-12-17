@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 0aee40c1196d69258298b9b327dc575af8fff224
+          ref: 7bd5da633ec8b141b17350cfebe75c0fbc7c56b8
           persist-credentials: false
       - name: Install software Vulkan and virtual display
         run: |
@@ -31,102 +31,86 @@ jobs:
           mv "$RUNNER_TEMP/Godot_v${GODOT_RELEASE}_linux.x86_64" "$RUNNER_TEMP/godot"
       - name: Import game
         run: '"$RUNNER_TEMP/godot" --headless --path . --import'
-      - name: Render the irregular river flow and Medusa’s hut in Godot
+      - name: Render lantern and prop materials in Godot
         run: |
           set -o pipefail
           mkdir -p review-shots
           sed -i 's/anti_aliasing\/quality\/msaa_3d=2/anti_aliasing\/quality\/msaa_3d=0/' project.godot
-          cat > river_hut_study.gd <<'GDSCRIPT'
+          cat > prop_study.gd <<'GDSCRIPT'
           extends Node3D
           
-          var ground_noise := FastNoiseLite.new()
+          func _bounds(node: Node3D, outer: AABB) -> AABB:
+              var bounds := outer
+              if node is MeshInstance3D:
+                  var mesh_node := node as MeshInstance3D
+                  if mesh_node.mesh != null:
+                      var box: AABB = mesh_node.global_transform * mesh_node.get_aabb()
+                      bounds = box if not bounds.has_volume() else bounds.merge(box)
+              for child in node.get_children():
+                  if child is Node3D:
+                      bounds = _bounds(child as Node3D, bounds)
+              return bounds
           
-          func _height(x: float, z: float) -> float:
-              return River.carve(x, z, 2.0 + ground_noise.get_noise_2d(x, z) * 1.55)
+          func _prop(path: String, at: Vector3, span: float, turn: float) -> void:
+              var pivot := Node3D.new()
+              add_child(pivot)
+              var model := (load(path) as PackedScene).instantiate() as Node3D
+              pivot.add_child(model)
+              model.rotation.y = turn
+              var box := _bounds(model, AABB())
+              assert(box.has_volume())
+              var center := box.get_center()
+              model.position -= Vector3(center.x, box.position.y, center.z)
+              pivot.scale *= span / maxf(box.size.x, maxf(box.size.y, box.size.z))
+              pivot.position = at
           
-          func _bank_mesh() -> void:
-              const NX := 67
-              const NZ := 72
-              const STEP := 0.63
-              var st := SurfaceTool.new()
-              st.begin(Mesh.PRIMITIVE_TRIANGLES)
-              for j in NZ:
-                  for i in NX:
-                      var x := 18.0 + i * STEP
-                      var z := -2.0 + j * STEP
-                      st.add_vertex(Vector3(x, _height(x, z), z))
-              for j in NZ - 1:
-                  for i in NX - 1:
-                      var a := j * NX + i
-                      st.add_index(a); st.add_index(a + 1); st.add_index(a + NX)
-                      st.add_index(a + 1); st.add_index(a + NX + 1); st.add_index(a + NX)
-              st.generate_normals()
-              var banks := MeshInstance3D.new()
-              banks.mesh = st.commit()
-              banks.material_override = Terrain.material()
-              add_child(banks)
-          
-          func _rock(at: Vector2, size: float, turn: float) -> void:
-              var n := MeshInstance3D.new()
-              var mesh := SphereMesh.new()
-              mesh.radius = size
-              mesh.height = size * 1.45
-              mesh.radial_segments = 9
-              mesh.rings = 5
-              n.mesh = mesh
-              n.material_override = Terrain.material()
-              n.position = Vector3(at.x, _height(at.x, at.y), at.y)
-              n.scale = Vector3(1.36, 0.66, 0.86)
-              n.rotation = Vector3(0.22, turn, -0.18)
-              add_child(n)
+          func _light(color: Color, energy: float, at: Vector3, target: Vector3) -> void:
+              var light := SpotLight3D.new()
+              light.light_color = color
+              light.light_energy = energy
+              light.spot_range = 13.0
+              light.spot_angle = 52.0
+              light.shadow_enabled = true
+              light.position = at
+              add_child(light)
+              light.look_at(target)
           
           func _ready() -> void:
-              ground_noise.seed = 31
-              ground_noise.frequency = 0.095
-              River.levels(func(_x: float, _z: float) -> float: return 2.0)
-              _bank_mesh()
-              var river := River.new()
-              add_child(river)
-              var water := MeshInstance3D.new()
-              water.mesh = river._water_mesh()
-              water.material_override = river._water_material()
-              water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-              river.add_child(water)
-              for p in [
-                      Vector3(44.5, 9.5, 0.85), Vector3(35.0, 13.0, 0.65), Vector3(41.5, 19.0, 0.9),
-                      Vector3(33.0, 22.5, 0.72), Vector3(39.7, 28.0, 1.10), Vector3(30.8, 31.5, 1.06),
-                      Vector3(38.0, 34.5, 0.78), Vector3(26.5, 27.0, 1.44)]:
-                  _rock(Vector2(p.x, p.y), p.z, p.y * 0.41)
               var env := Environment.new()
-              var sky := Sky.new()
-              var sm := ProceduralSkyMaterial.new()
-              sm.sky_top_color = Color(0.20, 0.33, 0.60)
-              sm.sky_horizon_color = Color(0.98, 0.72, 0.62)
-              sm.ground_horizon_color = Color(0.85, 0.82, 0.90)
-              sm.ground_bottom_color = Color(0.55, 0.60, 0.75)
-              sky.sky_material = sm
-              env.sky = sky
-              env.background_mode = Environment.BG_SKY
-              env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+              env.background_mode = Environment.BG_COLOR
+              env.background_color = Color(0.12, 0.16, 0.23)
+              env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+              env.ambient_light_color = Color(0.70, 0.77, 1.0)
               env.ambient_light_energy = 0.42
               env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-              env.tonemap_exposure = 0.85
               var world := WorldEnvironment.new()
               world.environment = env
               add_child(world)
-              var sun := DirectionalLight3D.new()
-              sun.light_color = Color(1.0, 0.78, 0.61)
-              sun.light_energy = 1.5
-              sun.rotation_degrees = Vector3(-48.0, -32.0, 0.0)
-              sun.shadow_enabled = true
-              add_child(sun)
-              var camera := Camera3D.new()
-              camera.position = Vector3(48.4, 8.6, 13.0)
-              camera.fov = 48.0
-              add_child(camera)
-              camera.look_at(Vector3(36.9, 0.43, 23.4))
-              camera.make_current()
-              for i in 4:
+              var floor := MeshInstance3D.new()
+              var platform := PlaneMesh.new()
+              platform.size = Vector2(160.0, 160.0)
+              var mat := StandardMaterial3D.new()
+              mat.albedo_color = Color(0.24, 0.23, 0.21)
+              mat.roughness = 0.87
+              platform.material = mat
+              floor.mesh = platform
+              add_child(floor)
+              var lantern := HangingLantern.new()
+              lantern.build(Vector3(0.0, 2.04, -0.10), 0.52, false)
+              add_child(lantern)
+              _prop("res://assets/models/kit/cook_pot.glb", Vector3(-1.12, 0.0, 0.55), 0.91, -0.24)
+              _prop("res://assets/models/props/honey_jar.glb", Vector3(1.00, 0.0, 0.45), 0.73, 0.27)
+              _prop("res://assets/models/kit/rocks_a.glb", Vector3(-1.83, 0.0, -0.72), 1.18, 0.40)
+              _prop("res://assets/models/kit/water_wheel.glb", Vector3(1.58, 0.0, -1.22), 1.20, -0.55)
+              _light(Color(1.0, 0.76, 0.54), 5.0, Vector3(-3.2, 4.2, 2.4), Vector3.ZERO)
+              _light(Color(0.59, 0.73, 1.0), 3.0, Vector3(3.2, 3.4, -3.8), Vector3.ZERO)
+              var cam := Camera3D.new()
+              cam.position = Vector3(0.35, 1.48, 4.9)
+              cam.fov = 38.0
+              add_child(cam)
+              cam.look_at(Vector3(0.0, 0.82, 0.0))
+              cam.make_current()
+              for i in 8:
                   await get_tree().process_frame
                   RenderingServer.force_draw(true)
               await get_tree().process_frame
@@ -135,47 +119,16 @@ jobs:
               if img == null or img.is_empty():
                   get_tree().quit(1)
                   return
-              if img.save_jpg("review-shots/river.jpg", 0.82) != OK:
-                  get_tree().quit(1)
-                  return
-              await _hut_view(camera)
-          
-          
-          func _hut_view(camera: Camera3D) -> void:
-              var hollow := MedusaHollow.new().build(null)
-              add_child(hollow)
-              var ground := MeshInstance3D.new()
-              var plane := PlaneMesh.new()
-              plane.size = Vector2(21.0, 17.0)
-              plane.subdivide_width = 10
-              plane.subdivide_depth = 8
-              plane.material = Terrain.material()
-              ground.mesh = plane
-              ground.position = MedusaHollow.CENTER - Vector3(0.0, 0.04, 1.1)
-              add_child(ground)
-              camera.global_position = MedusaHollow.CENTER + Vector3(5.0, 3.6, 8.4)
-              camera.fov = 47.0
-              camera.look_at(MedusaHollow.CENTER + Vector3(-0.6, 1.45, -2.1))
-              for i in 4:
-                  await get_tree().process_frame
-                  RenderingServer.force_draw(true)
-              await get_tree().process_frame
-              RenderingServer.force_sync()
-              var img := get_viewport().get_texture().get_image()
-              if img == null or img.is_empty():
-                  get_tree().quit(1)
-                  return
-              get_tree().quit(0 if img.save_jpg("review-shots/hut.jpg", 0.82) == OK else 1)
+              get_tree().quit(0 if img.save_jpg("review-shots/lantern-and-props.jpg", 0.83) == OK else 1)
           GDSCRIPT
-          cat > river_hut_study.tscn <<'SCENE'
+          cat > prop_study.tscn <<'SCENE'
           [gd_scene load_steps=2 format=3]
-          [ext_resource type="Script" path="res://river_hut_study.gd" id="1"]
-          [node name="RiverAndHutStudy" type="Node3D"]
+          [ext_resource type="Script" path="res://prop_study.gd" id="1"]
+          [node name="PropStudy" type="Node3D"]
           script = ExtResource("1")
           SCENE
-          timeout 210 xvfb-run -a -s "-screen 0 1000x650x24" "$RUNNER_TEMP/godot" --path . --display-driver x11 --rendering-driver vulkan --rendering-method forward_plus --audio-driver Dummy --resolution 840x472 --disable-render-loop res://river_hut_study.tscn 2>&1 | tee "$RUNNER_TEMP/render.log"
-          test -s review-shots/river.jpg
-          test -s review-shots/hut.jpg
+          timeout 160 xvfb-run -a -s "-screen 0 1000x650x24" "$RUNNER_TEMP/godot" --path . --display-driver x11 --rendering-driver vulkan --rendering-method forward_plus --audio-driver Dummy --resolution 840x472 --disable-render-loop res://prop_study.tscn 2>&1 | tee "$RUNNER_TEMP/render.log"
+          test -s review-shots/lantern-and-props.jpg
           ! grep -q 'SHADER ERROR' "$RUNNER_TEMP/render.log"
       - name: Record compact previews in the private job log
         if: ${{ !cancelled() }}
