@@ -15,7 +15,7 @@ static func add_to(parent: Node3D, terrain: Terrain, mouth: Vector3) -> void:
 		var row := PackedVector3Array()
 		for i in N + 1:
 			var a := PI * float(i) / N
-			var asymmetric := sin(a * 3.0 + 0.73) * 0.21 + sin(a * 9.0 - 0.62) * 0.12
+			var asymmetric := sin(a * 3.0 + 0.73) * 0.30 + sin(a * 9.0 - 0.62) * 0.19 + sin(a * 15.0 + ring * 3.0) * 0.078
 			var x := cos(a) * (3.29 + float(ring) * 3.12 + asymmetric * (1.0 + ring * 0.8))
 			x += (1.0 - sin(a)) * (0.09 + ring * 0.22)
 			var z := -0.24 - float(ring) * float(ring) * 1.42 + asymmetric * (1.10 + ring * 0.95)
@@ -33,7 +33,7 @@ static func add_to(parent: Node3D, terrain: Terrain, mouth: Vector3) -> void:
 			var b := contours[i][j + 1]
 			var c := contours[i + 1][j]
 			var d := contours[i + 1][j + 1]
-			for v in [a, c, b, b, c, d]:
+			for v in [a, b, c, b, d, c]:
 				st.set_smooth_group(-1)
 				st.set_uv(Vector2(v.x + v.y * 0.33, v.z + v.y * 0.38) * 0.22)
 				st.add_vertex(v)
@@ -43,6 +43,14 @@ static func add_to(parent: Node3D, terrain: Terrain, mouth: Vector3) -> void:
 	headwall.material_override = stone_material()
 	headwall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	root.add_child(headwall)
+	# Smaller footing boulders interrupt the face's edge without covering the opening.
+	for wing: float in [-1.0, 1.0]:
+		for j in 4:
+			var x := mouth.x + wing * (5.18 + float(j) * 1.61)
+			var z := mouth.z + 0.38 - float(j) * 1.02 + sin(j * 1.80 + wing)
+			var y := terrain.ground_y(x, z) - 0.57
+			Kit.place(root, "rocks_b" if j % 2 == 0 else "rocks_c", Vector3(x, y, z),
+				0.52 + j * 1.26, 2.22 + 0.46 * j, "", 0.69 + float(j % 2) * 0.23, stone_material())
 
 	# Uneven comb pockets in the wall beside the doorway: keep the silhouette unblocked.
 	var wax := StandardMaterial3D.new()
@@ -99,17 +107,31 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
 varying vec3 stone_at;
 void vertex() { stone_at = VERTEX; }
+float grain3(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	vec4 taps = vec4(dot(i, vec3(127.1, 311.7, 73.6)));
+	taps += vec4(0.0, 127.1, 311.7, 438.8);
+	vec4 lo = fract(sin(taps) * 43758.5453);
+	vec4 hi = fract(sin(taps + 73.6) * 43758.5453);
+	vec4 v = mix(lo, hi, f.z);
+	return mix(mix(v.x, v.y, f.x), mix(v.z, v.w, f.x), f.y);
+}
 void fragment() {
 	vec3 p = stone_at;
-	float strata = sin(p.y * 2.9 + sin(p.x * 0.56 + p.z * 0.25) * 0.63 + p.x * 0.24);
-	float rockgrain = sin(p.x * 15.4 + p.z * 12.8) * sin(p.y * 14.2 - p.x * 4.0) * 0.08;
-	float longgrain = sin(p.z * 1.85 - p.y * 1.19 + sin(p.x * 0.81) * 1.21) * 0.15;
-	float grain = 0.5 + strata * 0.18 + rockgrain + longgrain;
-	vec3 shale = mix(vec3(0.155, 0.145, 0.134), vec3(0.43, 0.36, 0.25), clamp(grain, 0.0, 1.0));
-	float lichen = smoothstep(0.58, 0.84, sin(p.x * 0.72) * sin(p.y * 0.47 + p.z * 0.98));
-	ALBEDO = mix(shale, vec3(0.27, 0.29, 0.15), lichen * 0.44);
-	ROUGHNESS = mix(0.92, 0.78, smoothstep(0.22, 0.71, grain));
+	float rockgrain = grain3(p * 2.8) * 0.22 + grain3(p * 7.2) * 0.13 + grain3(p * 0.46) * 0.33;
+	float height_bands = p.y * 0.72 + p.x * 0.16 + (grain3(p * 0.30) - 0.5) * 1.24;
+	float seamline = pow(1.0 - abs(sin(height_bands * 3.14)), 3.4) * 0.28;
+	float grain = clamp(0.32 + rockgrain - seamline, 0.0, 1.0);
+	vec3 slate = vec3(0.185, 0.165, 0.149);
+	vec3 warm_shelf = vec3(0.56, 0.49, 0.39);
+	vec3 shale = mix(slate, warm_shelf, grain);
+	float lichen = smoothstep(0.65, 0.83, grain3(p * 0.54)) * 0.32;
+	ALBEDO = mix(shale, vec3(0.32, 0.28, 0.21), lichen);
+	ROUGHNESS = mix(0.97, 0.76, grain);
 }
+
 """
 	var mat := ShaderMaterial.new()
 	mat.shader = sh
