@@ -85,7 +85,7 @@ func _band(label: String, edges: Array, space: PhysicsDirectSpaceState3D, col: B
 
 
 func _run() -> void:
-	var root_game: Node = LOAD.instantiate()
+	var root_game = LOAD.instantiate()
 	root.add_child(root_game)
 	root_game.start(false)
 	for i in 5:
