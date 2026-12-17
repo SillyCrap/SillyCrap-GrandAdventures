@@ -12,6 +12,7 @@ var main
 var placed := {}                    # kit name -> how many went down (tests)
 var skipped: Array = []             # [name, where] that found no room (tests, tuning)
 var throne: Node3D
+var drips: WaterFx                  # honey dripping off the stalactites (tests)
 
 
 func build(main_) -> Dressing:
@@ -23,6 +24,8 @@ func build(main_) -> Dressing:
 ## Lay everything out (once the level's in the tree, so the free-space checks see it).
 func lay() -> void:
 	var lv = main.level
+	if main.sun:
+		main.sun.light_cull_mask &= ~(1 << (Valley.CAVE_LAYER - 1))      # (no sunshine in the bee cave)
 	_town(lv)
 	_sunny(lv)
 	_cloud_dock()
@@ -30,6 +33,9 @@ func lay() -> void:
 	_valley()
 	_summit()
 	_bee_cave(lv)
+	if lv.valley:
+		Valley.cave_layers(lv.valley)
+	Valley.cave_layers(self)
 
 
 # ------------------------------------------------------------------ placing
@@ -135,10 +141,20 @@ func _town(_lv) -> void:
 	put("stall_red", Vector3(7.5, 0, 37.0), -PI * 0.5, 2.6)
 	put("market_goods", Vector3(-7.5, 0, 30.0), 0.4, 2.0)
 	put("hand_cart", Vector3(7.0, 0, 44.0), 1.2, 2.6)
-	put("well", Vector3(-6.5, 0, 46.0), 0.3, 2.2)
+	put("well", Vector3(6.8, 0, 51.0), 0.3, 2.2)                        # (clear of where the rat kids play)
 	put("wash_tub", Vector3(6.8, 0, 28.0), 0.0, 0.9)
 	put("signpost", Vector3(-15.5, 0, 2.5), PI * 0.25, 1.2, "box")          # (the way down to Jade Valley)
 	put("signpost", Vector3(14.0, 0, 20.0), -PI * 0.3, 1.2, "box")           # (out to the river and the terraces)
+
+
+func _by_a_fall(lv, at: Vector3) -> bool:
+	if lv == null or not ("terraces" in lv) or lv.terraces == null:
+		return false
+	for f in lv.terraces.falls:
+		var base: Vector3 = f.global_position + Vector3(-2.4, 0, 0)
+		if Vector2(at.x - base.x, at.z - base.z).length() < 5.5:
+			return true
+	return false
 
 
 ## The terraces, round on the sunny side: blossom, bamboo, flowers; a pavilion up top; washing out to dry.
@@ -149,16 +165,15 @@ func _sunny(_lv) -> void:
 		for k in 4:
 			var pl: Array = plants[rng.randi() % plants.size()]
 			var at := Vector3(rng.randf_range(t[0] + 2.0, t[2] - 2.0), t[4], rng.randf_range(t[1] + 2.0, t[3] - 2.0))
+			if _by_a_fall(_lv, at):
+				continue                                                      # (not in a waterfall's pool)
 			put(pl[0], at, rng.randf() * TAU, pl[1], "" if pl[0].ends_with("patch") else "box")
 	var top: Array = Terraces.TIERS[Terraces.TIERS.size() - 1]
 	put("pavilion", Vector3((top[0] + top[2]) * 0.5, top[4], (top[1] + top[3]) * 0.5), PI * 0.5, 5.0, "mesh")
 	var t2: Array = Terraces.TIERS[1]
 	put("laundry_line", Vector3((t2[0] + t2[2]) * 0.5, t2[4], t2[3] - 3.0), 0.0, 4.0, "box")
 	put("garden_fence", Vector3(t2[0] + 4.0, t2[4], t2[1] + 3.0), 0.0, 3.5, "mesh")
-	for w in [Vector3(37.5, 0, 31.0), Vector3(37.8, 0, 24.0), Vector3(30.5, 0, 46.0), Vector3(21.5, 0, 66.0)]:
-		if put("water_wheel", w, PI * 0.5, 3.0, "box"):                  # (by the river, under the terraces)
-			skipped.pop_back() if not skipped.is_empty() and skipped[-1][0] == "water_wheel" else null
-			break
+	# (the water wheel is the river's own: in the water, by the bank)
 
 
 ## Cloud Dock: a proper gate, the dockmaster's shop, the bell, anchors and moorings, a cliff house.
@@ -230,6 +245,7 @@ func _bee_cave(lv) -> void:
 	if val == null:
 		return
 	var c: Vector3 = Valley.CAVE
+	drips = WaterFx.dripper(self, "honey")
 	for k in 6:
 		var a := TAU * k / 6.0 + 0.3; var r := 17.0 if k % 2 else 11.0
 		var st := Kit.place(self, "honey_stalactites", Vector3.ZERO, a, 6.0, "")
@@ -238,6 +254,9 @@ func _bee_cave(lv) -> void:
 			var ceiling := 6.0 + (Valley.CAVE_R + 1.5) * 0.65 * sqrt(maxf(0.0, 1.0 - pow(r / (Valley.CAVE_R + 1.5), 2.0)))
 			st.position = c + Vector3(cos(a) * r, ceiling - bb.size.y + 0.5, sin(a) * r)
 			placed["honey_stalactites"] = placed.get("honey_stalactites", 0) + 1
+			for j in 3:                                                  # honey gathering at the tips, dropping
+				var tip: Vector3 = st.position + Vector3(randf_range(-1.2, 1.2), 0.25, randf_range(-1.2, 1.2))
+				drips.add_drip(tip, c.y + (0.14 if Vector2(tip.x - c.x, tip.z - c.z).length() < 13.0 else 0.02), randf_range(2.5, 5.0))
 	for k in 5:
 		var a := TAU * k / 5.0 + 0.9
 		put("cave_mushrooms", c + Vector3(cos(a) * 22.0, 0, sin(a) * 22.0), a, 3.0, "")

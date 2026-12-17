@@ -108,7 +108,10 @@ func loop_at(name_: String, parent: Node3D, db := -6.0) -> AudioStreamPlayer3D:
 	p.stream = s
 	parent.add_child(p)
 	if s:
-		p.play()
+		if p.is_inside_tree():
+			p.play()
+		else:
+			p.autoplay = true                                          # (starts once it's in the world)
 	return p
 
 

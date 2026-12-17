@@ -132,19 +132,7 @@ func _fall(lip: Vector3, bottom: float, w: float) -> void:
 	pool.material_override = _fall_material(true)
 	pool.position = Vector3(-2.4, -h + 0.06, 0)
 	root.add_child(pool)
-	var mist := CPUParticles3D.new()                                      # and the mist
-	mist.amount = 26; mist.lifetime = 2.2
-	mist.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; mist.emission_box_extents = Vector3(0.8, 0.1, w * 0.5)
-	mist.direction = Vector3(-0.4, 1, 0); mist.spread = 40.0; mist.gravity = Vector3(0, 0.3, 0)
-	mist.initial_velocity_min = 0.6; mist.initial_velocity_max = 1.6
-	mist.scale_amount_min = 0.8; mist.scale_amount_max = 1.8
-	var q := QuadMesh.new(); q.size = Vector2(0.9, 0.9)
-	var qm := StandardMaterial3D.new(); qm.albedo_color = Color(0.92, 0.96, 1.0, 0.3)
-	qm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; qm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	qm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	q.material = qm; mist.mesh = q
-	mist.position = Vector3(-2.2, -h + 0.3, 0)
-	root.add_child(mist)
+	WaterFx.splash(root, Vector3(-2.4, -h + 0.08, 0), w, "water", Vector3(-1, 0, 0))   # where it lands: spray, foam, mist
 	add_child(root)
 	falls.append(root)
 
@@ -166,9 +154,12 @@ void fragment() {
 	float speed = still ? 0.15 : 2.4;
 	float streak = vn(vec2(uv.x * 18.0, uv.y * 2.0 - TIME * speed)) * 0.6 + vn(vec2(uv.x * 40.0, uv.y * 5.0 - TIME * speed * 1.4)) * 0.4;
 	float edge = still ? 1.0 : smoothstep(0.0, 0.15, uv.x) * smoothstep(1.0, 0.85, uv.x);
-	vec3 col = mix(vec3(0.55, 0.8, 0.92), vec3(0.97, 0.99, 1.0), smoothstep(0.35, 0.8, streak));
-	ALBEDO = col;
-	ALPHA = (still ? 0.85 : (0.78 + streak * 0.22)) * edge;
+	vec3 col = mix(vec3(0.42, 0.72, 0.88), vec3(0.97, 0.99, 1.0), smoothstep(0.35, 0.8, streak));
+	float churn = still ? 0.0 : smoothstep(0.55, 1.0, vn(vec2(uv.x * 9.0, uv.y * 4.0 - TIME * 3.0)));
+	col = mix(col, vec3(1.0), churn * 0.5);
+	float pool_foam = still ? smoothstep(0.55, 0.9, vn(uv * 10.0 + TIME * 0.4)) * 0.6 : 0.0;
+	ALBEDO = mix(col, vec3(1.0), pool_foam);
+	ALPHA = (still ? 0.85 : (0.72 + streak * 0.28)) * edge;
 }
 """
 	var m := ShaderMaterial.new(); m.shader = sh

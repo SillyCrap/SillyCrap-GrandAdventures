@@ -68,7 +68,7 @@ func _run() -> void:
 		"test_two_of_them_have_a_back_and_forth",
 		"test_they_comment_on_whats_around",
 		"test_the_narrator_sets_the_scene_and_larry_answers",
-		"test_the_narrator_notices_where_they_get_to", "test_the_narrator_points_the_way_and_gets_impatient", "test_the_honey_patrol_brock_moo_shu_and_the_wagon", "test_the_kit_packs_furnish_the_mountain",
+		"test_the_narrator_notices_where_they_get_to", "test_the_narrator_points_the_way_and_gets_impatient", "test_the_honey_patrol_brock_moo_shu_and_the_wagon", "test_the_kit_packs_furnish_the_mountain", "test_water_splashes_and_honey_drips",
 		"test_the_birds_flock_and_one_bonks_into_something",
 		"test_things_sound_like_what_they_are",
 		"test_everyone_lives_here_at_the_right_size",
@@ -895,6 +895,26 @@ func test_the_kit_packs_furnish_the_mountain() -> void:
 	var bridges: Array = lv.river.bridges
 	check(not bridges.is_empty() and bridges[0].name.contains("footbridge"), "the river's crossed by arched timber footbridges")
 	check(main.folk.patrol.blocked().is_empty(), "and none of it is in the Honey Patrol's way")
+
+
+func test_water_splashes_and_honey_drips() -> void:
+	var fall = lv.terraces.falls[0]
+	var sp = fall.find_children("Splash*", "", true, false)
+	check(not sp.is_empty() and sp[0].has_node("Droplets") and sp[0].has_node("Mist"), "each waterfall lands in a splash: spray, foam, mist")
+	check(lv.river.rapids > 0, "the river runs white where it drops fast (%d)" % lv.river.rapids)
+	var cave_splashes: Array = lv.valley.find_children("*", "Node3D", true, false).filter(func(n): return n.has_node("Droplets") and "kind" in n and n.kind == "honey")
+	check(cave_splashes.size() >= 5, "the honey falls land in slow honey splashes (%d)" % cave_splashes.size())
+	var d = main.dressing.drips
+	check(d != null and d.drips.size() >= 10, "honey gathers on the stalactites")
+	var before: int = d.plops + lv.valley.honey_drips.plops
+	await frames(60 * 6)
+	check(d.plops + lv.valley.honey_drips.plops > before, "and drips off, plopping into the honey below")
+	check(main.sun.light_cull_mask & (1 << (lv.valley.CAVE_LAYER - 1)) == 0, "no sunshine in the bee cave: its own warm light")
+	var p := 0
+	for k in lv.terrain.extras:
+		p += lv.terrain.extras[k].multimesh.instance_count
+	check(lv.terrain.extras.has("cherry_tree") and lv.terrain.extras.has("rocks_a") and p > 300,
+		"the land's filled out: blossom and bamboo round the sunny side, rocks and stones everywhere (%d)" % p)
 
 
 func test_the_birds_flock_and_one_bonks_into_something() -> void:

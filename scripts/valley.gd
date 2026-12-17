@@ -295,13 +295,24 @@ func _cavern() -> void:
 	dome.mesh = sm; dome.material_override = rock; dome.position = c + Vector3(0, 6.0, 0)
 	add_child(dome)
 	var lake := MeshInstance3D.new(); var lm := CylinderMesh.new(); lm.top_radius = 13.0; lm.bottom_radius = 13.0; lm.height = 0.12
-	lake.mesh = lm; lake.material_override = _honey_material(); lake.position = c + Vector3(0, 0.08, 0)
+	lake.mesh = lm; lake.material_override = goop_material(); lake.position = c + Vector3(0, 0.08, 0)
+	lake.set_instance_shader_parameter("len", 0.0)
 	add_child(lake)
 	for k in 5:                                                          # honey running down the walls
 		var a := TAU * (k + 0.3) / 5.0
 		var at := c + Vector3(cos(a) * (CAVE_R - 1.0), 18.0, sin(a) * (CAVE_R - 1.0))
-		var f := _honey_fall(at, 18.0, 2.4, a)
+		var f := _honey_fall(at, 18.0, 3.2, a)
 		add_child(f)
+		var foot := c + Vector3(cos(a) * (CAVE_R - 2.4), 0.05, sin(a) * (CAVE_R - 2.4))
+		var puddle := MeshInstance3D.new(); var pm := SphereMesh.new(); pm.radius = 2.4; pm.height = 1.0   # a rounded mound of it
+		puddle.mesh = pm; puddle.material_override = goop_material(); puddle.position = foot - Vector3(0, 0.25, 0)
+		puddle.scale = Vector3(1.0, 0.7, 1.0)
+		puddle.set_instance_shader_parameter("len", 0.0)
+		add_child(puddle)
+		WaterFx.splash(self, foot + Vector3(0, 0.06, 0), 2.4, "honey", Vector3(-cos(a), 0, -sin(a)), k == 0)
+		var glow := OmniLight3D.new(); glow.light_color = Color(1.0, 0.35, 0.12); glow.light_energy = 2.2   # its warm red glow
+		glow.omni_range = 7.0; glow.shadow_enabled = false; glow.position = foot + Vector3(0, 2.0, 0) - Vector3(cos(a), 0, sin(a)) * 1.5
+		add_child(glow)
 	var rng := RandomNumberGenerator.new(); rng.seed = 4
 	for k in 26:                                                         # glowing mushrooms
 		var a := rng.randf() * TAU; var r := rng.randf_range(15.5, CAVE_R - 2.0)
@@ -341,14 +352,184 @@ func _cavern() -> void:
 	add_child(exit_area)
 	var light_out := OmniLight3D.new(); light_out.light_color = Color(0.85, 0.92, 1.0); light_out.light_energy = 2.0
 	light_out.omni_range = 7.0; light_out.position = c + Vector3(0, 3.0, CAVE_R - 1.5); add_child(light_out)
+	_cave_mood(c)
 
 
+## The cave's own light, like the concept: no sun down here (the cave is on its own light layer, CAVE_LAYER,
+## which the sun leaves alone), a warm golden fill, shafts of daylight falling from cracks in the roof with dust
+## turning in them, and a low golden haze over the floor. The honey glows on its own.
+const CAVE_LAYER := 2
+func _cave_mood(c: Vector3) -> void:
+	# the rock: a warm, dark brown wash over the cave's walls and floor (the sky's cool light reaches down here)
+	var wash := ShaderMaterial.new(); var wsh := Shader.new()
+	wsh.code = "shader_type spatial;\nrender_mode unshaded, blend_mul, depth_draw_never, cull_disabled;\nvoid fragment() { ALBEDO = vec3(0.62, 0.42, 0.27); }"
+	wash.shader = wsh
+	for n in get_children():
+		if n is MeshInstance3D and (n as MeshInstance3D).position.y < CAVE.y + 30.0 and ((n as MeshInstance3D).mesh is SphereMesh) \
+				and ((n as MeshInstance3D).mesh as SphereMesh).radius > 20.0:
+			(n as MeshInstance3D).material_overlay = wash
+	var cf = get_node_or_null("CaveFloor")
+	if cf:
+		for m in cf.find_children("*", "MeshInstance3D", true, false):
+			(m as MeshInstance3D).material_overlay = wash
+	var fill := OmniLight3D.new(); fill.light_color = Color(1.0, 0.7, 0.35); fill.light_energy = 1.1
+	fill.omni_range = 38.0; fill.omni_attenuation = 0.8; fill.position = c + Vector3(0, 14.0, 0); fill.shadow_enabled = false
+	add_child(fill)
+	for s in [[Vector3(-6.0, 0, 4.0), 0.18], [Vector3(9.0, 0, -7.0), -0.12], [Vector3(-2.0, 0, -12.0), 0.08]]:
+		var foot: Vector3 = c + s[0]
+		var top := foot + Vector3(s[1] * 20.0, 24.0, 0.0)
+		var spot := SpotLight3D.new(); spot.light_color = Color(1.0, 0.8, 0.5); spot.light_energy = 6.0
+		spot.spot_range = 32.0; spot.spot_angle = 9.0; spot.shadow_enabled = false
+		spot.transform = Transform3D(Basis.looking_at(foot - top, Vector3.FORWARD), top)
+		add_child(spot)
+		var beam := MeshInstance3D.new(); var cm := CylinderMesh.new()       # the shaft itself, in the dusty air
+		var length := top.distance_to(foot)
+		cm.top_radius = 0.6; cm.bottom_radius = 2.6; cm.height = length; cm.cap_top = false; cm.cap_bottom = false
+		beam.mesh = cm; beam.material_override = _beam_material()
+		beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		beam.transform = Transform3D(Basis(Quaternion(Vector3.UP, (top - foot).normalized())), (top + foot) * 0.5)
+		add_child(beam)
+		var dust := CPUParticles3D.new(); dust.amount = 40; dust.lifetime = 8.0     # motes turning in the light
+		dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; dust.emission_box_extents = Vector3(1.8, length * 0.45, 1.8)
+		dust.gravity = Vector3(0, -0.02, 0); dust.initial_velocity_min = 0.02; dust.initial_velocity_max = 0.12; dust.spread = 180.0
+		var q := QuadMesh.new(); q.size = Vector2(0.05, 0.05)
+		var qm := StandardMaterial3D.new(); qm.albedo_color = Color(1.0, 0.92, 0.7, 0.8); qm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		qm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; qm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		q.material = qm; dust.mesh = q
+		dust.position = (top + foot) * 0.5
+		add_child(dust)
+	var haze := CPUParticles3D.new(); haze.amount = 24; haze.lifetime = 10.0          # low golden haze
+	haze.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING; haze.emission_ring_radius = 18.0; haze.emission_ring_inner_radius = 6.0
+	haze.emission_ring_height = 0.5; haze.emission_ring_axis = Vector3.UP
+	haze.gravity = Vector3.ZERO; haze.initial_velocity_min = 0.05; haze.initial_velocity_max = 0.2
+	haze.scale_amount_min = 3.0; haze.scale_amount_max = 6.0
+	var hq := QuadMesh.new(); hq.size = Vector2(1.5, 1.0)
+	var hm := StandardMaterial3D.new(); hm.albedo_color = Color(1.0, 0.75, 0.4, 0.07); hm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	hm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; hm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; hm.albedo_texture = WaterFx._soft_dot()
+	hq.material = hm; haze.mesh = hq
+	haze.position = c + Vector3(0, 0.8, 0)
+	add_child(haze)
+
+
+## Put everything of the cave's (all of [node]'s pictures down at cave depth) on the cave's light layer.
+static func cave_layers(node: Node) -> void:
+	for v in node.find_children("*", "VisualInstance3D", true, false):
+		var vi := v as VisualInstance3D
+		if vi.global_position.y < CAVE.y + 60.0 and not (vi is Light3D):
+			vi.layers = 1 << (CAVE_LAYER - 1)
+
+
+static var _beam: ShaderMaterial
+static func _beam_material() -> ShaderMaterial:
+	if _beam:
+		return _beam
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
+void fragment() {
+	float edge = pow(clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 3.0);  // brightest down the middle, soft at the sides
+	float along = smoothstep(0.0, 0.35, UV.y) * smoothstep(1.0, 0.55, UV.y);
+	ALBEDO = vec3(1.0, 0.72, 0.32) * edge * along * 0.045;
+}
+"""
+	_beam = ShaderMaterial.new(); _beam.shader = sh
+	return _beam
+
+
+## Honey running down the cave wall: a broad sheet and a few thinner strands either side, each sliding at its
+## own pace (their own time offset), drippy at the edges; and drops letting go off the lip, plopping below.
+var honey_drips: WaterFx
 func _honey_fall(at: Vector3, h: float, w: float, a: float) -> Node3D:
 	var root := Node3D.new(); root.position = at; root.rotation.y = atan2(-cos(a), -sin(a))   # (facing the middle)
-	var q := MeshInstance3D.new(); var qm := QuadMesh.new(); qm.size = Vector2(w, h)
-	q.mesh = qm; q.material_override = _honey_material(true); q.position = Vector3(0, -h * 0.5, 0.2)
-	root.add_child(q)
+	var rng := RandomNumberGenerator.new(); rng.seed = int(a * 1000.0)
+	for strand in [[w * 0.32, 0.0, 1.0, 0.5], [w * 0.16, -w * 0.55, 0.85, 0.45], [w * 0.13, w * 0.5, 0.72, 0.4], [w * 0.08, w * 0.95, 0.55, 0.35]]:
+		var tube := MeshInstance3D.new(); var cm := CylinderMesh.new()       # a round rope of honey
+		var len: float = h * strand[2]
+		cm.height = len; cm.top_radius = strand[0]; cm.bottom_radius = strand[0]
+		cm.radial_segments = 14; cm.rings = 48; cm.cap_top = false
+		tube.mesh = cm; tube.material_override = goop_material()
+		tube.set_instance_shader_parameter("shift", rng.randf() * 10.0)
+		tube.set_instance_shader_parameter("len", len)
+		tube.set_instance_shader_parameter("lands", 1.0 if strand[2] >= 1.0 else 0.0)
+		tube.position = Vector3(strand[1], -len * 0.5, strand[3])
+		root.add_child(tube)
+	if honey_drips == null:
+		honey_drips = WaterFx.dripper(self, "honey")
+	for k in 3:                                                          # drops off the lip, down onto the floor
+		var lip: Vector3 = at + root.basis * Vector3(rng.randf_range(-w, w), -0.2, 0.6)
+		honey_drips.add_drip(lip, at.y - h + 0.06, rng.randf_range(1.5, 3.5))
 	return root
+
+
+## Honey as goop: round, glossy and sticky. On a strand (len > 0) fat globs slide down it, swelling the rope
+## as they pass, and it piles out wider where it lands; lit properly, a wet highlight, a rim, and a warm glow
+## where it's thin (light coming through it).
+static var _goop: ShaderMaterial
+static func goop_material() -> ShaderMaterial:
+	if _goop:
+		return _goop
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode cull_back;
+instance uniform float shift = 0.0;
+instance uniform float len = 0.0;
+instance uniform float lands = 1.0;                 // 1: it reaches the floor and piles out; 0: it hangs, ending in a drop
+varying float glob;
+float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+void vertex() {
+	glob = 0.0;
+	if (len > 0.0) {
+		float down = clamp(0.5 - VERTEX.y / len, 0.0, 1.0);                 // 0 at the top .. 1 at the bottom
+		float d = down * len;
+		float n1 = vn(vec2(shift, d * 0.35 - TIME * 0.7));
+		float n2 = vn(vec2(shift + 5.0, d * 0.8 - TIME * 1.0));
+		float g = smoothstep(0.35, 0.95, n1) * 0.7 + smoothstep(0.5, 1.0, n2) * 0.3;   // soft fat globs sliding down
+		float thin = 0.8 + 0.1 * sin(d * 0.6 + shift * 3.0);
+		float k = thin + g;
+		if (lands > 0.5) {
+			k += smoothstep(0.8, 1.0, down) * smoothstep(0.8, 1.0, down) * 2.2;     // spreading out where it lands
+		} else {
+			float e = smoothstep(0.78, 0.9, down);                              // narrowing to a neck...
+			float drop = exp(-pow((down - 0.95) / 0.035, 2.0)) * 1.1;          // ...then a fat hanging drop
+			k = mix(k, 0.25, e) + drop;
+			k *= 1.0 - smoothstep(0.985, 1.0, down);                            // closed off at the very end
+		}
+		VERTEX.xz *= k;
+		VERTEX.x += sin(d * 0.35 + TIME * 0.6 + shift) * 0.06 * down;       // a slow sway
+		glob = g;
+	} else {
+		float wob = vn(VERTEX.xz * 1.2 + TIME * 0.2);                        // the mound: slowly heaving
+		VERTEX.y += (wob - 0.5) * 0.18 * smoothstep(0.0, 1.0, VERTEX.y + 0.5);
+		glob = wob;
+	}
+}
+void fragment() {
+	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
+	vec3 deep = vec3(0.6, 0.22, 0.0), light = vec3(1.0, 0.62, 0.08);
+	vec3 col = mix(light, deep, clamp(glob * 0.6 + fres * 0.5, 0.0, 1.0));
+	float redk = len > 0.0 ? 1.0 : 0.15;                                          // (the lake: only a touch)
+	col = mix(col, vec3(0.75, 0.12, 0.02), smoothstep(0.25, 0.9, fres) * 0.6 * redk);     // deep red round the edges
+	// the shine: a crisp wet streak down each rope (where it faces back at you a little off-centre), and glints
+	// riding on the globs
+	float streak = smoothstep(0.82, 0.97, 1.0 - abs(NORMAL.x - 0.35) * 2.2) * smoothstep(-0.2, 0.4, NORMAL.z);
+	float glint = smoothstep(0.75, 0.95, glob) * smoothstep(0.88, 0.98, 1.0 - abs(NORMAL.x + 0.25) * 2.0);
+	ALBEDO = col + vec3(1.0, 0.95, 0.8) * (streak * 0.55 + glint * 0.4);
+	// the glow: warm from inside, running to a deep red at the edges, where light comes through it
+	vec3 red = vec3(1.0, 0.22, 0.04);
+	EMISSION = mix(vec3(1.0, 0.55, 0.1), red, clamp((fres * 1.3 + glob * 0.3) * redk, 0.0, 1.0)) * (0.85 + fres * 0.6)
+		+ vec3(1.0, 0.95, 0.85) * streak * 0.35;
+	ROUGHNESS = 0.03;
+	SPECULAR = 1.0;
+	CLEARCOAT = 1.0; CLEARCOAT_ROUGHNESS = 0.05;
+	RIM = 0.6; RIM_TINT = 0.4;
+}
+"""
+	_goop = ShaderMaterial.new(); _goop.shader = sh
+	return _goop
 
 
 static var _honey := {}
@@ -360,18 +541,35 @@ func _honey_material(falling := false) -> ShaderMaterial:
 shader_type spatial;
 render_mode cull_disabled;
 uniform bool falling = false;
+instance uniform float shift = 0.0;
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
 void fragment() {
 	vec2 uv = UV;
-	float t = falling ? TIME * 0.6 : TIME * 0.05;
-	float n = vn(vec2(uv.x * (falling ? 8.0 : 5.0), uv.y * (falling ? 2.0 : 5.0) - t)) * 0.6 + vn(uv * 13.0 + t) * 0.4;
+	float t = falling ? TIME * 0.45 + shift : TIME * 0.05;
+	float n;
+	if (falling) {
+		// thick runs sliding down at their own pace, bulging; the edges drip and wander
+		float run = vn(vec2(uv.x * 6.0, uv.y * 1.5 - t));
+		float bead = pow(vn(vec2(uv.x * 10.0, uv.y * 3.0 - t * 1.6)), 3.0);
+		n = run * 0.6 + bead * 0.8;
+		float wob = vn(vec2(uv.y * 2.5 - t * 1.2, 3.0));
+		ALPHA = smoothstep(0.0, 0.06, uv.x - wob * 0.18) * smoothstep(1.0, 0.94, uv.x + (1.0 - wob) * 0.18)
+			* (1.0 - smoothstep(0.93, 1.0, uv.y) * (1.0 - step(0.6, vn(vec2(uv.x * 14.0, 1.0)))));
+		ALPHA_SCISSOR_THRESHOLD = 0.5;
+	} else {
+		// the lake: a slow swirl, the odd glossy bulge
+		vec2 p = uv * 2.0 - 1.0;
+		float a = atan(p.y, p.x) + length(p) * 2.5 - TIME * 0.08;
+		n = vn(vec2(a * 3.0, length(p) * 8.0 - TIME * 0.1)) * 0.6 + vn(uv * 13.0 + t) * 0.4;
+	}
 	vec3 col = mix(vec3(0.85, 0.48, 0.05), vec3(1.0, 0.82, 0.3), n);
 	ALBEDO = col;
 	EMISSION = col * 0.35;
-	ROUGHNESS = 0.12;
-	SPECULAR = 0.9;
+	ROUGHNESS = mix(0.18, 0.04, n);
+	SPECULAR = 0.95;
+	RIM = 0.4; RIM_TINT = 0.6;
 }
 """
 	var m := ShaderMaterial.new(); m.shader = sh; m.set_shader_parameter("falling", falling)

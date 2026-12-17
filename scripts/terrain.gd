@@ -201,31 +201,61 @@ func _slope_up(x: float, z: float) -> float:
 
 # ------------------------------------------------------------------ what grows on it
 
+## Trees, bushes, rocks and flowers over the land: by the side of the mountain. The snowy side gets snowy pines,
+## snowy bushes, boulders and rocks; round on the sunny side it's blossom, bamboo, flowering bushes and grass
+## and flower patches among the pines; and along the edges of the paths, stones. Kept off the paths and streets,
+## the river, the gorges, the patch, the shrine and the valley's clearings. One MultiMesh per kind.
+var extras := {}                   # kit name -> MultiMeshInstance3D (everything besides trees, bushes, rocks)
 func _plant() -> void:
 	var rng := RandomNumberGenerator.new(); rng.seed = 33
 	var pine_xf: Array = []; var bush_xf: Array = []; var rock_xf: Array = []
-	for k in 2600:
+	var more := {}                                                          # kit name -> [Transform3D] (by height in metres)
+	var add := func(kit: String, h: float, x: float, y: float, z: float, turn: Basis, sink := 0.0) -> void:
+		if not more.has(kit):
+			more[kit] = []
+		more[kit].append([turn, h, Vector3(x, y - h * sink, z)])
+	var stones := ["rocks_a", "rocks_b", "rocks_c", "rocks_d"]
+	for k in 4600:
 		var x := rng.randf_range(X0 + 5, X1 - 5)
 		var z := rng.randf_range(Z0 + 5, Z1 - 5)
 		var nf := _nearest(x, z)
-		if nf[0] < 3.5 or PATCH.grow(1.5).has_point(Vector2(x, z)) or MedusaShrine.AREA.has_point(Vector2(x, z)) \
+		if PATCH.grow(1.5).has_point(Vector2(x, z)) or MedusaShrine.AREA.has_point(Vector2(x, z)) \
 				or River.nearest(x, z)[0] < River.WIDTH * 2.4 or _gorges(x, z, 999.0) < 900.0 or Valley.clear(x, z):
-			continue                                                           # (not on the paths and streets, nor in the patch)
+			continue                                                           # (not in the patch, the river, the gorges...)
 		var y := ground_y(x, z)
 		var up := _slope_up(x, z)
 		if up < 0.72 or y > 70.0:
 			continue
-		var r := rng.randf()
 		var turn := Basis(Vector3.UP, rng.randf() * TAU)
-		if r < 0.55:
-			var s := rng.randf_range(3.5, 7.5)
-			pine_xf.append(Transform3D(turn.scaled(Vector3(s * rng.randf_range(0.8, 1.0), s, s * rng.randf_range(0.8, 1.0))), Vector3(x, y - 0.2, z)))
-		elif r < 0.85:
-			var s2 := rng.randf_range(0.7, 1.6)
-			bush_xf.append(Transform3D(turn.scaled(Vector3.ONE * s2), Vector3(x, y - 0.1, z)))
+		if nf[0] < 3.5:
+			continue                                                           # (not on the paths and streets)
+		if nf[0] < 6.5:                                                        # the edges of the paths: stones
+			if rng.randf() < 0.3:
+				add.call(stones[rng.randi() % stones.size()], rng.randf_range(0.25, 0.6), x, y, z, turn, 0.2)
+			continue
+		var sunny := Weather.sunniness(Vector3(x, y, z)) > 0.45
+		var r := rng.randf()
+		if sunny:
+			if r < 0.3:
+				var s := rng.randf_range(3.5, 7.0)
+				pine_xf.append(Transform3D(turn.scaled(Vector3(s, s, s)), Vector3(x, y - 0.2, z)))
+			elif r < 0.42: add.call("cherry_tree", rng.randf_range(3.2, 5.0), x, y, z, turn, 0.03)
+			elif r < 0.56: add.call("bamboo", rng.randf_range(2.0, 3.6), x, y, z, turn, 0.03)
+			elif r < 0.7: add.call("flower_bush", rng.randf_range(0.9, 1.7), x, y, z, turn, 0.05)
+			elif r < 0.9: add.call("grass_patch" if r < 0.8 else "flower_patch", rng.randf_range(0.35, 0.6), x, y, z, turn, 0.1)
+			else: add.call(stones[rng.randi() % stones.size()], rng.randf_range(0.6, 1.6), x, y, z, turn, 0.2)
 		else:
-			var s3 := rng.randf_range(0.6, 2.2)
-			rock_xf.append(Transform3D(turn.scaled(Vector3(s3, s3 * rng.randf_range(0.5, 0.9), s3 * rng.randf_range(0.8, 1.3))), Vector3(x, y - s3 * 0.2, z)))
+			if r < 0.5:
+				var s := rng.randf_range(3.5, 7.5)
+				pine_xf.append(Transform3D(turn.scaled(Vector3(s * rng.randf_range(0.8, 1.0), s, s * rng.randf_range(0.8, 1.0))), Vector3(x, y - 0.2, z)))
+			elif r < 0.74:
+				var s2 := rng.randf_range(0.7, 1.6)
+				bush_xf.append(Transform3D(turn.scaled(Vector3.ONE * s2), Vector3(x, y - 0.1, z)))
+			elif r < 0.86:
+				var s3 := rng.randf_range(0.6, 2.2)
+				rock_xf.append(Transform3D(turn.scaled(Vector3(s3, s3 * rng.randf_range(0.5, 0.9), s3 * rng.randf_range(0.8, 1.3))), Vector3(x, y - s3 * 0.2, z)))
+			else:
+				add.call(stones[rng.randi() % stones.size()], rng.randf_range(0.5, 1.8), x, y, z, turn, 0.2)
 	var kit_pine := pine_kit()                                               # (the pack's snowy pine cluster, if it's there)
 	if not kit_pine.is_empty():
 		var k: float = kit_pine[1]
@@ -253,7 +283,17 @@ func _plant() -> void:
 		rocks = _instances(kr[0], rock_xf, false)
 	else:
 		rocks = _instances(_rock_mesh(), rock_xf)
-	plants = pine_xf.size() + bush_xf.size() + rock_xf.size()
+	var extra_n := 0
+	for kit in more:                                                         # everything else, by kind
+		var km := kit_mesh(kit)
+		if km.is_empty():
+			continue
+		var xfs: Array = []
+		for e in more[kit]:
+			xfs.append(Transform3D((e[0] as Basis).scaled(Vector3.ONE * (km[1] as float) * e[1]), e[2]))
+		extras[kit] = _instances(km[0], xfs, false)
+		extra_n += xfs.size()
+	plants = pine_xf.size() + bush_xf.size() + rock_xf.size() + extra_n
 
 
 ## A kit piece's mesh, for planting by the hundred: [mesh, scale for 1 m tall], or [] if it isn't there.

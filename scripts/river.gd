@@ -60,6 +60,10 @@ static func carve(x: float, z: float, h: float) -> float:
 	return lerpf(h, minf(h, bank), 1.0 - smoothstep(WIDTH * 1.3, WIDTH * 2.6, d))
 
 
+var rapids := 0                     # (tests) stretches of white water
+var wheel: Node3D
+
+
 func build(terrain: Terrain) -> River:
 	name = "River"
 	water = MeshInstance3D.new()
@@ -74,10 +78,33 @@ func build(terrain: Terrain) -> River:
 		var dir := (b - a).normalized()
 		var across := Vector2(-dir.y, dir.x)
 		var l := c + across * WIDTH * 1.9; var r := c - across * WIDTH * 1.9
-		var y := maxf(terrain.ground_y(l.x, l.y), terrain.ground_y(r.x, r.y)) - 0.15
-		var br := Kit.place(self, "footbridge", Vector3(c.x, y, c.y), atan2(across.x, across.y), WIDTH * 3.6, "mesh")   # (an arched timber footbridge)
+		var y := minf(terrain.ground_y(l.x, l.y), terrain.ground_y(r.x, r.y)) + 0.05   # (seated on the lower bank: no end left hanging)
+		# an arched timber footbridge: its long side (the model's x) runs across, bank to bank
+		var br := Kit.place(self, "footbridge", Vector3(c.x, y, c.y), atan2(-across.y, across.x), WIDTH * 3.6, "mesh")
 		if br:
 			bridges.append(br)
+	# a water wheel in the river by the bank, halfway between the bridges, its paddles down in the current
+	var wf: float = (BRIDGES[0] + BRIDGES[1]) * 0.5
+	var wi := int(wf); var wt: float = wf - wi
+	var wa: Vector2 = POINTS[wi]; var wb: Vector2 = POINTS[wi + 1]
+	var wd := (wb - wa).normalized(); var wacross := Vector2(-wd.y, wd.x)
+	var wc := wa.lerp(wb, wt) + wacross * WIDTH * 0.95
+	var wy: float = lerpf(_levels[wi], _levels[wi + 1], wt)
+	wheel = Kit.place(self, "water_wheel", Vector3(wc.x, wy - 0.9, wc.y), atan2(-wd.y, wd.x), 3.2, "box")
+	# white water where it drops fast, and the river's babble along its length
+	for i in POINTS.size() - 1:
+		var a: Vector2 = POINTS[i]; var b: Vector2 = POINTS[i + 1]
+		var drop: float = _levels[i] - _levels[i + 1]
+		if drop / maxf(1.0, a.distance_to(b)) > 0.06:
+			var m := a.lerp(b, 0.5); var d := (b - a).normalized()
+			WaterFx.splash(self, Vector3(m.x, lerpf(_levels[i], _levels[i + 1], 0.5) + 0.05, m.y), WIDTH * 1.4, "water",
+				Vector3(d.x, 0, d.y), false)
+			rapids += 1
+		if i % 2 == 0:
+			var spot := Node3D.new(); spot.position = Vector3(a.x, _levels[i], a.y); add_child(spot)
+			var sfx = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Sfx")
+			if sfx:
+				sfx.loop_at("stream_loop", spot, -16.0)
 	var rng := RandomNumberGenerator.new(); rng.seed = 77                   # snowy rocks along the banks
 	var rocks := ["rocks_a", "rocks_b", "rocks_c", "rocks_d", "boulders"]
 	for i in POINTS.size() - 1:
@@ -134,18 +161,28 @@ render_mode cull_disabled, blend_mix, depth_draw_always;
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+void vertex() {
+	// a little chop on the surface, running downstream
+	VERTEX.y += (sin(UV.y * 2.3 - TIME * 3.1 + UV.x * 4.0) * 0.5 + sin(UV.y * 5.1 - TIME * 4.3 - UV.x * 7.0) * 0.5) * 0.035;
+}
 void fragment() {
 	vec2 uv = UV;
 	float flow = TIME * 1.6;
 	float ripple = vn(vec2(uv.x * 6.0, uv.y * 0.9 - flow)) * 0.6 + vn(vec2(uv.x * 14.0, uv.y * 2.3 - flow * 1.7)) * 0.4;
 	float edge = 1.0 - smoothstep(0.0, 0.22, min(uv.x, 1.0 - uv.x));          // foam at the banks
 	float floe = smoothstep(0.72, 0.8, vn(vec2(uv.x * 3.0 + 7.0, uv.y * 0.35 - flow * 0.35)));   // drifting ice
-	vec3 deep = vec3(0.12, 0.38, 0.5), shallow = vec3(0.45, 0.78, 0.86);
+	vec3 deep = vec3(0.05, 0.36, 0.42), shallow = vec3(0.36, 0.82, 0.8);          // icy turquoise, like the concepts
 	vec3 col = mix(deep, shallow, ripple * 0.6 + edge * 0.3);
 	col = mix(col, vec3(0.9, 0.96, 1.0), max(floe * 0.9, edge * smoothstep(0.45, 0.7, ripple)));
+	float lines = smoothstep(0.82, 0.95, vn(vec2(uv.x * 22.0, uv.y * 0.6 - flow * 1.3)));    // streaks of flow
+	col = mix(col, vec3(0.86, 0.95, 1.0), lines * 0.35);
+	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);                    // the sky in it, at a glance
+	col = mix(col, vec3(0.78, 0.88, 0.98), fres * 0.55);
+	float glint = smoothstep(0.93, 0.99, vn(vec2(uv.x * 30.0 + TIME, uv.y * 4.0 - flow * 2.0)));
 	ALBEDO = col;
-	ROUGHNESS = mix(0.08, 0.7, max(floe, edge * 0.6));
-	SPECULAR = 0.8;
+	EMISSION = vec3(1.0) * glint * 0.6;
+	ROUGHNESS = mix(0.04, 0.7, max(floe, edge * 0.6));
+	SPECULAR = 0.9;
 	NORMAL_MAP = normalize(vec3((ripple - 0.5) * 0.6, (vn(vec2(uv.x * 9.0, uv.y * 1.4 - flow)) - 0.5) * 0.6, 1.0)) * 0.5 + 0.5;
 	ALPHA = mix(0.82, 1.0, max(floe, edge * 0.5));
 }
