@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: e29f207dcc0e032513ad9fd69fda48fcba2ad0cf
+          ref: 1ed3286229148c2f1859fd03b43daebb52c84bfd
           persist-credentials: false
       - name: Install software Vulkan and virtual display
         run: |
@@ -31,57 +31,129 @@ jobs:
           mv "$RUNNER_TEMP/Godot_v${GODOT_RELEASE}_linux.x86_64" "$RUNNER_TEMP/godot"
       - name: Import game
         run: '"$RUNNER_TEMP/godot" --headless --path . --import'
-      - name: Render targeted gameplay views
+      - name: Render a side-by-side Godot material study
         run: |
           set -o pipefail
           mkdir -p review-shots
           sed -i 's/anti_aliasing\/quality\/msaa_3d=2/anti_aliasing\/quality\/msaa_3d=0/' project.godot
-          cat > review_capture.gd <<'GDSCRIPT'
+          cat > material_study.gd <<'GDSCRIPT'
           extends SceneTree
+          
           func _initialize() -> void:
               call_deferred("_run")
-          func _shot(label: String) -> bool:
-              await process_frame
-              for i in 2:
-                  RenderingServer.force_draw(true)
+          
+          func _block(parent: Node3D, at: Vector3, size: Vector3, mat: Material) -> void:
+              var part := MeshInstance3D.new()
+              var mesh := BoxMesh.new()
+              mesh.size = size
+              mesh.material = mat
+              part.mesh = mesh
+              part.position = at
+              parent.add_child(part)
+          
+          func _label(parent: Node3D, title: String, x: float) -> void:
+              var label := Label3D.new()
+              label.text = title
+              label.font_size = 45
+              label.outline_size = 10
+              label.modulate = Color(0.95, 0.86, 0.70)
+              label.outline_modulate = Color(0.08, 0.09, 0.14)
+              label.pixel_size = 0.005
+              label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+              label.position = Vector3(x, 0.26, 0.82)
+              parent.add_child(label)
+          
+          func _run() -> void:
+              var scene := Node3D.new()
+              root.add_child(scene)
+              var world := WorldEnvironment.new()
+              var env := Environment.new()
+              var sky := Sky.new()
+              var skymat := ProceduralSkyMaterial.new()
+              skymat.sky_top_color = Color(0.20, 0.33, 0.60)
+              skymat.sky_horizon_color = Color(0.98, 0.72, 0.62)
+              skymat.ground_horizon_color = Color(0.85, 0.82, 0.90)
+              skymat.ground_bottom_color = Color(0.55, 0.60, 0.75)
+              sky.sky_material = skymat
+              env.sky = sky
+              env.background_mode = Environment.BG_SKY
+              env.background_color = Color(0.12, 0.15, 0.22)
+              env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+              env.ambient_light_energy = 0.44
+              env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+              env.tonemap_exposure = 0.85
+              world.environment = env
+              scene.add_child(world)
+          
+              var sun := DirectionalLight3D.new()
+              sun.light_color = Color(1.0, 0.76, 0.54)
+              sun.light_energy = 1.65
+              sun.rotation_degrees = Vector3(-48.0, -34.0, 0.0)
+              sun.shadow_enabled = true
+              scene.add_child(sun)
+              var fill := DirectionalLight3D.new()
+              fill.light_color = Color(0.56, 0.68, 0.95)
+              fill.light_energy = 0.38
+              fill.rotation_degrees = Vector3(-34.0, 134.0, 0.0)
+              scene.add_child(fill)
+          
+              _block(scene, Vector3(0.0, -0.32, 0.0), Vector3(18.0, 0.4, 7.0), Terrain.material())
+              for x in [-2.7, -0.9, 0.9, 2.7]:
+                  _block(scene, Vector3(x, 0.035, 0.0), Vector3(1.53, 0.24, 1.36), Mats.stone())
+          
+              var mine := JadeMine.new()
+              mine._jade = Mats.jadeite()
+              scene.add_child(mine)
+              mine._crystal(Vector3(-2.7, 0.17, 0.0), Vector3(0.06, 1.0, 0.0).normalized(), 0.82)
+              mine._crystal(Vector3(-2.97, 0.19, -0.09), Vector3(-0.38, 1.0, 0.14).normalized(), 0.54)
+              mine._crystal(Vector3(-2.43, 0.18, 0.08), Vector3(0.43, 1.0, -0.05).normalized(), 0.60)
+              var lantern := Node3D.new()
+              lantern.position = Vector3(-0.9, 0.98, 0.0)
+              scene.add_child(lantern)
+              HangingLantern.make_lantern_mesh(lantern, 1.24)
+          
+              _block(scene, Vector3(0.9, 1.46, 0.0), Vector3(1.18, 0.25, 0.65), Terrain.material())
+              var rng := RandomNumberGenerator.new()
+              rng.seed = 63
+              Decor.icicles(scene, Vector3(0.34, 1.33, 0.30), Vector3(1.46, 1.33, 0.30), Mats.icicle(), rng)
+          
+              var honey := MeshInstance3D.new()
+              var blob := SphereMesh.new()
+              blob.radius = 0.35
+              blob.height = 0.59
+              blob.material = Mats.honey()
+              honey.mesh = blob
+              honey.position = Vector3(2.7, 0.86, 0.0)
+              scene.add_child(honey)
+              _label(scene, "Jadeite", -2.7)
+              _label(scene, "Lantern", -0.9)
+              _label(scene, "Frosted ice", 0.9)
+              _label(scene, "Amber honey", 2.7)
+          
+              var cam := Camera3D.new()
+              cam.position = Vector3(0.0, 2.85, 7.4)
+              cam.fov = 34.0
+              scene.add_child(cam)
+              cam.look_at(Vector3(0.0, 0.71, 0.0))
+              cam.make_current()
+              for i in 4:
                   await process_frame
+                  RenderingServer.force_draw(true)
+              await process_frame
               RenderingServer.force_sync()
               var img := root.get_texture().get_image()
               if img == null or img.is_empty():
-                  return false
-              return img.save_jpg("review-shots/" + label + ".jpg", 0.76) == OK
-          func _run() -> void:
-              var scene = load("res://scenes/main.tscn").instantiate()
-              root.add_child(scene)
-              await process_frame
-              scene.start(0)
-              await process_frame
-              var player = scene.player(1)
-              player.cam.snap()
-              var honey = load("res://scripts/props/honey_drop.gd").new().build(Vector3.ZERO)
-              scene.level.add_child(honey)
-              honey.set_process(false)
-              var cam: Camera3D = player.cam.cam
-              honey.global_position = cam.global_position - cam.global_basis.z * 1.8 + cam.global_basis.x * 0.22
-              var honey_ok := await _shot("honey")
-              honey.queue_free()
-              scene.stiffles.global_position = Vector3(0.0, 8.8, scene.level.ICE_Z + 5.0)
-              scene.stiffles.velocity = Vector3.ZERO
-              scene.stiffles.facing = Vector3.FORWARD
-              player.cam.snap()
-              var ice := await _shot("ice")
-              quit(0 if honey_ok and ice else 1)
+                  quit(1)
+                  return
+              quit(0 if img.save_jpg("review-shots/study.jpg", 0.82) == OK else 1)
           GDSCRIPT
-          timeout 210 xvfb-run -a -s "-screen 0 900x600x24" "$RUNNER_TEMP/godot" --path . --display-driver x11 --rendering-driver vulkan --rendering-method forward_plus --audio-driver Dummy --resolution 640x360 --disable-render-loop --script res://review_capture.gd 2>&1 | tee "$RUNNER_TEMP/render.log"
-          test -s review-shots/honey.jpg
-          test -s review-shots/ice.jpg
+          timeout 165 xvfb-run -a -s "-screen 0 1000x650x24" "$RUNNER_TEMP/godot" --path . --display-driver x11 --rendering-driver vulkan --rendering-method forward_plus --audio-driver Dummy --resolution 840x472 --disable-render-loop --script res://material_study.gd 2>&1 | tee "$RUNNER_TEMP/render.log"
+          test -s review-shots/study.jpg
           ! grep -q 'SHADER ERROR' "$RUNNER_TEMP/render.log"
-      - name: Record compact review images in private job log
+      - name: Record the compact material study in the private job log
         if: ${{ !cancelled() }}
         run: |
-          shopt -s nullglob
-          for shot in review-shots/*.jpg; do
-            [ "$(stat -c %s "$shot")" -le 120000 ] || continue
-            tag="$(basename "$shot" .jpg)"
-            base64 -w 900 "$shot" | sed "s/^/REVIEW_PICTURE:$tag:/"
-          done
+          shot=review-shots/study.jpg
+          if [[ -s "$shot" ]] && [ "$(stat -c %s "$shot")" -le 140000 ]; then
+            base64 -w 900 "$shot" | sed "s/^/REVIEW_PICTURE:study:/"
+          fi
