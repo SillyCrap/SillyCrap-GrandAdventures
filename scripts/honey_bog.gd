@@ -938,6 +938,24 @@ static func _willow_branchlets() -> ArrayMesh:
 		var az := stem * 2.36
 		var radial := Vector3(cos(az), 0.0, sin(az))
 		var len := rng.randf_range(0.94, 1.34)
+		var tint_wood := Color(0.23,0.16,0.070)
+		# Two narrow, tapered ribbons join each hanging branchlet to the crown.
+		# They use the same deformation as each attached blade at that height.
+		for segment in 5:
+			var lo := float(segment) / 5.0
+			var hi := float(segment+1) / 5.0
+			var first := radial * (0.08 + 0.22 * lo) + Vector3.DOWN * lo * len
+			var next := radial * (0.08 + 0.22 * hi) + Vector3.DOWN * hi * len
+			for side: Vector3 in [radial, Vector3.UP.cross(radial)]:
+				var a0 := side * lerpf(0.016,0.003,lo)
+				var a1 := side * lerpf(0.016,0.003,hi)
+				var strip := [first-a0, first+a0, next+a1, first-a0, next+a1, next-a1]
+				var uv_strip := [Vector2(0,lo),Vector2(1,lo),Vector2(1,hi),Vector2(0,lo),Vector2(1,hi),Vector2(0,hi)]
+				for v in strip.size():
+					st.set_smooth_group(-1)
+					st.set_uv(uv_strip[v])
+					st.set_color(tint_wood)
+					st.add_vertex(strip[v])
 		for leaf in 13:
 			var t := (leaf + 0.4) / 13.0
 			var tip_at := radial * (0.08 + 0.22 * t) + Vector3.DOWN * t * len
@@ -1018,7 +1036,7 @@ func _willow(p: Vector2, tall: float, seed_value: int, terrain) -> void:
 		root.add_child(branch)
 		for j in 2:
 			var rootward := end.lerp(start, float(j) * 0.28)
-			var pad := Vector3(rand.randf_range(1.00,1.46),rand.randf_range(0.68,1.04),rand.randf_range(0.85,1.28))
+			var pad := Vector3(rand.randf_range(0.67,1.04),rand.randf_range(0.45,0.72),rand.randf_range(0.61,0.95))
 			var heading := Basis(Vector3.UP, a).rotated(Vector3.FORWARD, rand.randf_range(-0.20,0.22))
 			shapes.set_instance_transform(i * 2 + j, Transform3D(heading * Basis.from_scale(pad), rootward))
 			shapes.set_instance_color(i * 2 + j, Color(0.53,0.61,0.32).lerp(Color(0.84,0.91,0.59),rand.randf()))
