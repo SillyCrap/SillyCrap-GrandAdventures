@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 2b04e06e6d7e8c05c81cd3a08e41ff8a209d14d6
+          ref: 2d75c2cbb54adeb9a42c5aee8a5eae18368068c9
           persist-credentials: false
       - name: Install software Vulkan and virtual display
         run: |
@@ -116,13 +116,13 @@ jobs:
               add_child(cam)
               cam.look_at(Vector3(0.0, 241.0, -965.0))
               cam.make_current()
-              if not await _capture("bears-peak-rockface"):
+              if not await _capture("bears-peak-slate-approach"):
                   get_tree().quit(2)
                   return
               cam.global_position = Vector3(66.0, 227.0, -760.0)
               cam.fov = 50.0
               cam.look_at(Vector3(0.0, 239.0, -982.0))
-              get_tree().quit(0 if await _capture("bears-peak-alpine-silhouette") else 3)
+              get_tree().quit(0 if await _capture("bears-peak-slate-silhouette") else 3)
           GDSCRIPT
           cat > peak_study.tscn <<'SCENE'
           [gd_scene load_steps=2 format=3]
@@ -131,8 +131,8 @@ jobs:
           script = ExtResource("1")
           SCENE
           timeout 160 xvfb-run -a -s "-screen 0 1000x650x24" "$RUNNER_TEMP/godot" --path . --display-driver x11 --rendering-driver vulkan --rendering-method forward_plus --audio-driver Dummy --resolution 840x472 --disable-render-loop res://peak_study.tscn 2>&1 | tee "$RUNNER_TEMP/peak-render.log"
-          test -s review-shots/bears-peak-rockface.jpg
-          test -s review-shots/bears-peak-alpine-silhouette.jpg
+          test -s review-shots/bears-peak-slate-approach.jpg
+          test -s review-shots/bears-peak-slate-silhouette.jpg
           ! grep -qE 'SCRIPT ERROR|SHADER ERROR' "$RUNNER_TEMP/peak-render.log"
       - name: Record compact previews in the private job log
         if: ${{ !cancelled() }}
