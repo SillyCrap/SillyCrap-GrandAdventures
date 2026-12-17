@@ -198,7 +198,7 @@ static func install(chamber: Node3D, center: Vector3) -> void:
 		var ceiling := world_slot-Vector3.UP*0.78
 		var tint: Color = TINTS[i]
 		_sleeve(rig,world_slot,slot.z,i,tint)
-		_spot(rig,ceiling,land,tint,6.8 if i==0 else 5.6,17.0 if i==0 else 15.0,"RoofFissureSpot_%d"%i,true)
+		_spot(rig,ceiling,land,tint,5.20 if i==0 else 4.35,17.0 if i==0 else 15.0,"RoofFissureSpot_%d"%i,true)
 		var near := slot.z * 0.85
 		var far := 4.9 if i == 0 else 4.05
 		var ray_start := ceiling + Vector3.UP * 0.22
@@ -209,10 +209,10 @@ static func install(chamber: Node3D, center: Vector3) -> void:
 		_roof_mist(rig,ceiling-Vector3.UP*0.57,tint,slot.z,i)
 	# Very local edge spill from wax lanterns keeps the path readable, with
 	# unlit rock between it and the colder spot on the eastern shore.
-	_spot(rig,center+Vector3(-3.7,6.7,15.3),center+Vector3(0.0,0.3,13.0),
-		Color(1.0,0.57,0.27),2.7,32.0,"NearBoardwalkLamp",false)
-	_spot(rig,center+Vector3(6.9,9.05,-5.45),center+Vector3(4.9,5.37,-5.65),
-		Color(1.0,0.60,0.30),2.25,27.0,"SpiralLandingLamp",false)
+	_spot(rig,center+Vector3(1.8,4.0,12.6),center+Vector3(0.65,0.24,11.15),
+		Color(1.0,0.57,0.27),2.25,24.0,"NearBoardwalkLamp",false)
+	_spot(rig,center+Vector3(7.3,11.3,-8.90),center+Vector3(5.1,7.37,-8.75),
+		Color(1.0,0.60,0.30),1.85,21.0,"SpiralLandingLamp",false)
 
 
 static func install_honey_origin(parent: Node3D, center: Vector3, outlet: Vector3, seed: int) -> void:
@@ -300,7 +300,7 @@ static func _fog_volume(rig: Node3D, shader: Shader, from: Vector3, to: Vector3,
 	material.set_shader_parameter("radius0", near)
 	material.set_shader_parameter("radius1", far * 0.81)
 	material.set_shader_parameter("light_tint", tint)
-	material.set_shader_parameter("density", 0.040 if i == 0 else 0.032)
+	material.set_shader_parameter("density", 0.033 if i == 0 else 0.026)
 	material.set_shader_parameter("phase", float(i) * 4.77)
 	var fog := FogVolume.new()
 	fog.name = "LocalizedFissureFog_%d" % i
@@ -323,7 +323,7 @@ static func _shaft(rig: Node3D, shader: Shader, from: Vector3, to: Vector3,
 	finish.set_shader_parameter("radius_start",near)
 	finish.set_shader_parameter("radius_end",far)
 	finish.set_shader_parameter("tint",tint)
-	var strength := 0.53 if i == 0 else 0.36
+	var strength := 0.44 if i == 0 else 0.30
 	finish.set_shader_parameter("intensity", strength * (0.43 if volumetric else 1.0))
 	finish.set_shader_parameter("seed",float(i)*5.13)
 	var wi := MeshInstance3D.new()
@@ -384,7 +384,7 @@ static func _dust(rig: Node3D, origin: Vector3, tint: Color, i: int) -> void:
 	var particle := CPUParticles3D.new()
 	particle.name="FissureDust_%d"%i
 	particle.position=origin
-	particle.amount=24; particle.lifetime=9.4; particle.preprocess=7.0
+	particle.amount=15; particle.lifetime=9.4; particle.preprocess=7.0
 	particle.randomness=0.5
 	particle.emission_shape=CPUParticles3D.EMISSION_SHAPE_BOX
 	particle.emission_box_extents=Vector3(1.13,3.35,1.1)
@@ -392,9 +392,9 @@ static func _dust(rig: Node3D, origin: Vector3, tint: Color, i: int) -> void:
 	particle.spread=37.0; particle.gravity=Vector3(0.002,-0.009,0.001)
 	particle.initial_velocity_min=0.04; particle.initial_velocity_max=0.18
 	particle.scale_amount_min=0.46; particle.scale_amount_max=1.31
-	var q := QuadMesh.new(); q.size=Vector2(0.042,0.042)
+	var q := QuadMesh.new(); q.size=Vector2(0.034,0.034)
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color=Color(tint.r,tint.g,tint.b,0.61)
+	mat.albedo_color=Color(tint.r,tint.g,tint.b,0.34)
 	mat.albedo_texture=WindFx.puff_texture()
 	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -440,8 +440,8 @@ static func _roof_mist(parent: Node3D, at: Vector3, tint: Color, radius: float, 
 	var g:=Gradient.new()
 	var airy:=tint.lightened(0.20)
 	g.set_color(0,Color(airy.r,airy.g,airy.b,0.0))
-	g.add_point(0.25,Color(airy.r,airy.g,airy.b,0.24 if seed < 3 else 0.17))
-	g.add_point(0.53,Color(airy.r,airy.g,airy.b,0.15 if seed < 3 else 0.11))
+	g.add_point(0.25,Color(airy.r,airy.g,airy.b,0.18 if seed < 3 else 0.126))
+	g.add_point(0.53,Color(airy.r,airy.g,airy.b,0.11 if seed < 3 else 0.084))
 	g.set_color(g.get_point_count()-1,Color(airy.r,airy.g,airy.b,0.0))
 	p.color_ramp=g
 	p.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

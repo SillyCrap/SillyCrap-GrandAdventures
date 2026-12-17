@@ -69,51 +69,27 @@ void fragment() {
 	float rear = smoothstep(9.5, 24.0, -cave_local.y);
 	float wet_field = grain(bed_p * 0.34 + vec2(9.42, -1.29));
 	float break_up = grain(bed_p * 1.45 + vec2(11.7));
-	vec2 bend = bed_p + vec2(wet_field, grain(bed_p * 0.56 + 14.4)) * vec2(0.78, 0.65);
-	vec2 plate = bend * vec2(0.67, 0.89);
-	vec2 cell = floor(plate);
-	vec2 f = fract(plate);
-	float near_d = 9.0;
-	float next_d = 9.0;
-	float bed_tint = 0.4;
-	vec2 nearest = vec2(0.0);
-	vec2 second = vec2(0.0);
-	for (int j = -1; j <= 1; j++) {
-		for (int k = -1; k <= 1; k++) {
-			vec2 tile = vec2(float(k), float(j));
-			vec2 key = cell + tile;
-			float pick = rand2(key);
-			vec2 to_site = tile + vec2(pick, rand2(key + 19.73)) * 0.70 + 0.15 - f;
-			float d = dot(to_site, to_site);
-			if (d < near_d) {
-				next_d = near_d;
-				second = nearest;
-				near_d = d;
-				nearest = to_site;
-				bed_tint = pick;
-			} else if (d < next_d) {
-				next_d = d;
-				second = to_site;
-			}
-		}
-	}
-	vec2 separation = second - nearest;
-	float margin = (next_d - near_d) / max(0.14, length(separation));
-	float seam_width = mix(0.092, 0.155, east + rear * 0.35);
-	float crack = (1.0 - smoothstep(0.019, seam_width, margin)) * smoothstep(0.16, 0.71, break_up);
-	float plate_lip = smoothstep(0.06, 0.22, margin) * (1.0 - smoothstep(0.27, 0.58, margin));
-	float layer_y = fract(bend.y * 1.16 + wet_field * 0.3);
-	float seam = (1.0 - smoothstep(0.018, 0.122, min(layer_y, 1.0 - layer_y))) * break_up;
-	float fracture = mix(crack, seam, wall * 0.85);
-	float fleck = grain(bed_p * 4.4 + 6.2) * 0.72 + grain(bed_p * 9.1 - 3.2) * 0.28;
-	float wet = smoothstep(0.35, 0.83, wet_field + west * 0.30 + east * 0.13 - entrance * 0.44);
-	wet *= 0.38 + 0.62 * smoothstep(0.20, 0.76, break_up);
-	vec3 stone = mix(charcoal, slate, clamp(0.26 + 0.49 * bed_tint + 0.19 * break_up, 0.0, 1.0));
-	stone = mix(stone, stone * vec3(1.13,1.10,1.02), entrance * 0.47);
-	stone = mix(stone, stone * vec3(0.79,0.98,0.90), west * 0.46);
-	stone = mix(stone, stone * vec3(1.10,0.93,0.81), east * 0.41);
-	stone *= 0.70 + 0.43 * fleck + plate_lip * 0.13;
-	stone = mix(stone, stone * vec3(0.45, 0.54, 0.66), wet * 0.42);
+	// Local breaks interrupt rather than outlining every slab. Fine sediment
+	// collects differently on the west shore and alongside the boot-worn track.
+	vec2 bend = bed_p + vec2(wet_field, grain(bed_p * 0.59 + 14.4)) * vec2(0.89,0.75);
+	float shale = grain(vec2(bend.x*0.72+bend.y*0.23,bend.y*1.69));
+	float cut = grain(vec2(bend.x*1.52-bend.y*0.34,bend.y*2.43+shale));
+	float exposure = smoothstep(0.29,0.68, grain(bend*0.39+vec2(9.13,0.76)) + east*0.14 + rear*0.10);
+	float eroded_cut = (1.0-smoothstep(0.065,0.205,abs(cut-0.43)))
+		* smoothstep(0.55,0.83,shale) * exposure * smoothstep(0.26,0.68,break_up);
+	float grit = grain(bend*5.3+vec2(2.6,0.81));
+	float grains = grain(bend*13.2+vec2(5.46,4.37));
+	float fleck = grit*0.69+grains*0.31;
+	float chips = smoothstep(0.52,0.74,grains) * smoothstep(0.39,0.68,grit);
+	float pocks = (1.0-smoothstep(0.05,0.24,grains)) * (1.0-smoothstep(0.16,0.38,grit));
+	float sediment = smoothstep(0.23,0.68,break_up*0.57+wet_field*0.43);
+	float damp = smoothstep(0.39,0.83,wet_field+west*0.26+east*0.12-entrance*0.39);
+	damp *= 0.37+0.63*sediment;
+	vec3 stone = mix(charcoal,slate,0.15+exposure*0.36+shale*0.16);
+	stone *= 0.72+grit*0.31+grains*0.15;
+	vec3 silty = mix(vec3(0.18,0.14,0.105),vec3(0.28,0.245,0.18),fleck);
+	stone = mix(stone,silty,sediment*(0.30+entrance*0.25+west*0.12));
+	stone = mix(stone,stone*vec3(0.61,0.66,0.69),damp*0.31);
 	// Wind-polished silt where hooves turn off the boards, rather than a
 	// paved stripe. Uneven scuff edges fork east toward dry rock above the
 	// pool and fade into the larger natural floor.
@@ -126,36 +102,25 @@ void fragment() {
 	tread *= smoothstep(0.17,0.51,break_up+fleck*0.19);
 	vec3 silt = stone * vec3(1.27,1.16,0.96) + vec3(0.028,0.014,0.008);
 	stone = mix(stone,silt,tread*0.77);
-	float seam_gain = mix(mix(0.35, 0.59, 1.0-entrance),0.20,tread);
-	ALBEDO = stone * (1.0 - fracture * seam_gain);
-	ROUGHNESS = mix(mix(mix(0.86, 0.96, entrance), 0.37, wet),0.88,tread);
-	SPECULAR = mix(mix(0.22, 0.48, wet),0.29,tread);
+	// Broken mineral fragments punch through the dust locally instead of
+	// sharpening the entire floor under its broadest light shafts.
+	stone += (vec3(0.063,0.050,0.036)*chips - 0.020*pocks) * mix(1.0,0.58,tread);
+	ALBEDO = stone * (1.0 - eroded_cut * mix(0.49,0.14,tread));
+	ROUGHNESS = mix(mix(0.96,0.68,damp),0.94,tread);
+	SPECULAR = mix(mix(0.15,0.27,damp),0.17,tread);
 
-	// True normal textures for chips/grains. Their slopes are laid in the same
-	// bedding coordinates as the larger plates, with offset scales and no UV seams.
-	vec2 normal_uv = bed_p + vec2(wet_field, break_up) * 0.31;
-	vec2 slab_rg = texture(slab_normal, normal_uv * 0.27).rg * vec2(2.0,-2.0) + vec2(-1.0,1.0);
-	vec2 chip_rg = texture(chip_normal, normal_uv * 0.89 + vec2(0.37,0.63)).rg * vec2(2.0,-2.0) + vec2(-1.0,1.0);
-	vec2 map_relief = (slab_rg * (0.73 + west * 0.20 + rear * 0.24) +
-		chip_rg * (0.49 + east * 0.58)) * mix(1.0, 0.43, entrance);
-	map_relief *= (1.0 - wet * 0.20) * mix(1.0,0.71,tread);
-
-	// Height gradients: lip stands proud of fissures, with broad raised/broken
-	// rock surface. This only changes shading; no bumps on the playable collider.
-	float height_shape = (plate_lip * 0.064 - crack * 0.043) * (1.0 - wall);
-	height_shape *= mix(1.0 + 0.49 * east + 0.29 * rear, 0.40, entrance);
-	height_shape += fleck * 0.005 - seam * wall * 0.033;
-	vec3 px = dFdx(rock_p);
-	vec3 py = dFdy(rock_p);
-	vec3 rx = cross(py, n);
-	vec3 ry = cross(n, px);
-	float det = dot(px, rx);
-	vec3 raised = (rx * dFdx(height_shape) + ry * dFdy(height_shape)) * sign(det) / max(abs(det), 0.000001);
-	raised *= min(1.0, 0.92 / max(length(raised), 0.001));
-	vec3 bump = vec3(0.86,0.0,0.51) * map_relief.x
-		+ mix(vec3(-0.51,0.0,0.86), vec3(0.03,1.0,0.05), wall) * map_relief.y;
-	bump -= n * dot(n, bump);
-	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(n + bump - raised), 0.0)).xyz);
+	// Independent mipmapped height-derived normals. Broad split shale stays
+	// legible at hoof height; mineral chips disappear gently in the distance.
+	vec2 nuv = bend + vec2(break_up,shale)*0.34;
+	vec2 slab = texture(slab_normal,nuv*0.32 + vec2(0.37,0.79)).rg*vec2(2.0,-2.0)+vec2(-1.0,1.0);
+	vec2 grit_n = texture(chip_normal,nuv*0.98+vec2(0.61,0.23)).rg*vec2(2.0,-2.0)+vec2(-1.0,1.0);
+	vec2 combined = slab * (0.59+exposure*0.29) + grit_n * (0.58+east*0.20+sediment*0.11);
+	combined *= mix(1.0,0.62,tread) * (1.0-damp*0.19);
+	vec3 bump = vec3(0.86,0.0,0.51)*combined.x
+		+ mix(vec3(-0.51,0.0,0.86),vec3(0.03,1.0,0.05),wall)*combined.y;
+	bump -= n*dot(n,bump);
+	bump *= min(1.0,0.53/max(length(bump),0.001));
+	NORMAL = normalize((VIEW_MATRIX*vec4(normalize(n+bump),0.0)).xyz);
 }
 """
 
@@ -194,21 +159,34 @@ static func dress(parent: Node3D, center: Vector3) -> void:
 ## Build two real, seamless +Y mipmapped normals from periodic rock height.
 static func _mineral_normal(chips: bool) -> Texture2D:
 	const SIZE := 128
-	var img := Image.create_empty(SIZE, SIZE, false, Image.FORMAT_RGB8)
+	var img := Image.create_empty(SIZE,SIZE,false,Image.FORMAT_RGB8)
+	var rock := FastNoiseLite.new()
+	rock.seed = 26263 if chips else 37719
+	rock.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	rock.fractal_octaves = 4
+	rock.frequency = 0.125 if chips else 0.053
 	for y in range(SIZE):
 		for x in range(SIZE):
-			var p := Vector2(x, y) * TAU / float(SIZE)
-			var u := sin(p.x * 3.0 + p.y * 5.0 + sin(p.x * 2.0-p.y * 2.0) * 0.74)
-			var v := cos(p.x * 5.0 - p.y * 3.0 + cos(p.x+p.y * 2.0) * 1.21)
-			var w := sin(p.x * 11.0 + p.y * 9.0 + sin(p.x * 2.0-p.y * 3.0))
-			var grain := cos(p.x * 18.0 - p.y * 23.0) * sin(p.x * 7.0 + p.y * 16.0)
-			var h := 0.5 + 0.17 * u + 0.15 * v + 0.047 * w + 0.021 * grain
+			var p := Vector2(x,y)
+			var h := _tile_height(rock,p)
+			var shard := _tile_height(rock,p+Vector2(47.0,72.0))
+			var relief := 0.51 + h*0.47 + shard*0.13
 			if chips:
-				h = 0.45 + 0.16 * absf(u+v) - 0.10 * absf(w) + grain * 0.072
-			img.set_pixel(x, y, Color(h,h,h))
-	img.bump_map_to_normal_map(3.4 if chips else 4.9)
+				relief = 0.56 + h*0.31 - absf(shard)*0.29
+			img.set_pixel(x,y,Color(relief,relief,relief))
+	img.bump_map_to_normal_map(3.45 if chips else 4.20)
 	img.generate_mipmaps(true)
 	return ImageTexture.create_from_image(img)
+
+
+static func _tile_height(noise: FastNoiseLite, p: Vector2) -> float:
+	const SIDE := 128.0
+	var q := Vector2(fposmod(p.x,SIDE),fposmod(p.y,SIDE))
+	var u := smoothstep(0.0,SIDE,q.x)
+	var v := smoothstep(0.0,SIDE,q.y)
+	var lo := lerpf(noise.get_noise_2d(q.x,q.y),noise.get_noise_2d(q.x-SIDE,q.y),u)
+	var hi := lerpf(noise.get_noise_2d(q.x,q.y-SIDE),noise.get_noise_2d(q.x-SIDE,q.y-SIDE),u)
+	return lerpf(lo,hi,v)
 
 
 static func _plate_apron(st: SurfaceTool, patch: Vector4, key: int) -> void:

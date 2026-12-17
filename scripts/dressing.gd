@@ -253,8 +253,9 @@ func _bee_cave(lv) -> void:
 		var st := Kit.place(bee_decoration, "honey_stalactites", Vector3.ZERO, a, 6.0, "")
 		if st:
 			var bb := _box(st)
-			var ceiling := Valley.chamber_roof_height(r)
-			st.position = c + Vector3(cos(a) * r, ceiling - bb.size.y + 0.5, sin(a) * r)
+			var anchor := Vector2(cos(a),sin(a))*r
+			var ceiling := Valley.CHAMBER_FORMS.roof_surface(anchor)
+			st.position = c + Vector3(anchor.x, ceiling - bb.size.y + 0.5, anchor.y)
 			placed["honey_stalactites"] = placed.get("honey_stalactites", 0) + 1
 			for j in 3:                                                  # honey gathering at the tips, dropping
 				var tip: Vector3 = st.position + Vector3(randf_range(-1.2, 1.2), 0.25, randf_range(-1.2, 1.2))
