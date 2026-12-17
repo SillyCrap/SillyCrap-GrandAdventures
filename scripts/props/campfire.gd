@@ -5,10 +5,58 @@ class_name Campfire
 var lit := false
 var flame: CPUParticles3D
 var light: OmniLight3D
-var tongues: CPUParticles3D
+var core: MeshInstance3D
+var sparks: Smoke
+var _ash: Smoke
 var _burn_in := 0.0
 var _phase := 0.0
 static var _flame_texture: Texture2D
+static var _core_material: ShaderMaterial
+
+const CORE_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled, blend_mix, depth_draw_never, fog_disabled;
+
+instance uniform float burn = 0.0;
+instance uniform float seed = 0.0;
+instance uniform float drift = 0.0;
+
+void vertex() {
+	// Stay upright as the camera orbits instead of tilting the base out of the logs.
+	vec3 right = normalize(vec3(INV_VIEW_MATRIX[0].x, 0.0, INV_VIEW_MATRIX[0].z));
+	vec3 front = cross(right, vec3(0.0, 1.0, 0.0));
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(vec4(right, 0.0), vec4(0.0, 1.0, 0.0, 0.0),
+		vec4(front, 0.0), MODEL_MATRIX[3]);
+}
+
+float tongue(float x, float y, float center, float width, float height, float t, float sway) {
+	float h = clamp(y / height, 0.0, 1.0);
+	float curl = h * h * (0.20 * sin(t - h * 4.8) + sway);
+	float lobe_width = width * (0.92 + 0.21 * sin(3.14 * h)) * pow(max(0.01, 1.0 - h), 0.72);
+	float distance = abs(x - center - curl) / max(lobe_width, 0.002);
+	float contour = 1.0 - smoothstep(0.65, 1.06, distance);
+	return contour * (1.0 - smoothstep(0.88, 1.0, h));
+}
+
+void fragment() {
+	float t = TIME * 5.8 + seed;
+	float y = 1.0 - UV.y;
+	float x = UV.x * 2.0 - 1.0;
+	float sway = clamp(drift, -0.45, 0.45);
+	float base = tongue(x, y, 0.0, 0.67, 0.48 + 0.07 * sin(t), t, sway);
+	float center = tongue(x, y, 0.06, 0.35, 0.90 + 0.07 * sin(t * 1.19), t * 1.15, sway);
+	float left = tongue(x, y, -0.39, 0.26, 0.67 + 0.12 * cos(t * 1.32), t * 1.37 + 1.2, sway);
+	float right = tongue(x, y, 0.37, 0.33, 0.75 + 0.10 * sin(t * 1.53 + 1.6), t * 1.32 - 0.8, sway);
+	float shape = max(max(base, center), max(left, right));
+	float hot = smoothstep(0.05, 0.58, shape) * (1.0 - smoothstep(0.15, 0.86, y));
+	float wave = 0.91 + 0.09 * sin(7.0 * x - 8.5 * y + t);
+	vec3 edge = mix(vec3(1.0, 0.31, 0.048), vec3(0.81, 0.045, 0.012), smoothstep(0.45, 1.0, y));
+	vec3 body = mix(edge, vec3(1.0, 0.72, 0.20), clamp(hot * 1.25, 0.0, 1.0));
+	ALBEDO = mix(body, vec3(1.0, 0.91, 0.48), (1.0 - smoothstep(0.01, 0.34, y)) * hot * 0.70) * wave;
+	ALPHA = shape * smoothstep(0.005, 0.14, y) * burn;
+}
+"""
+
 
 
 func build(at: Vector3) -> Campfire:
@@ -23,10 +71,10 @@ func build(at: Vector3) -> Campfire:
 		m.material = Mats.fiber_finish(false)
 		l.mesh = m; l.rotation = Vector3(deg_to_rad(80), k * PI / 4.0, 0); l.position.y = 0.1
 		add_child(l)
-	flame = _flame_layer(true)
+	core = _make_core()
+	add_child(core)
+	flame = _flame_tips()
 	add_child(flame)
-	tongues = _flame_layer(false)
-	add_child(tongues)
 	light = OmniLight3D.new()
 	light.light_color = Color(1.0, 0.60, 0.27)
 	light.omni_range = 5.5
@@ -36,6 +84,26 @@ func build(at: Vector3) -> Campfire:
 	add_child(light)
 	body_entered.connect(_on_body)
 	return self
+
+
+func _make_core() -> MeshInstance3D:
+	if _core_material == null:
+		var shader := Shader.new()
+		shader.code = CORE_SHADER
+		_core_material = ShaderMaterial.new()
+		_core_material.shader = shader
+	var plane := QuadMesh.new()
+	plane.size = Vector2(1.28, 1.45)
+	plane.material = _core_material
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = plane
+	mesh.position.y = 0.82
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mesh.extra_cull_margin = 1.5
+	mesh.sorting_offset = -0.12
+	mesh.set_instance_shader_parameter("seed", _phase * 2.0)
+	mesh.hide()
+	return mesh
 
 
 static func _flame_sprite() -> Texture2D:
@@ -56,33 +124,34 @@ static func _flame_sprite() -> Texture2D:
 	return _flame_texture
 
 
-static func _flame_layer(core: bool) -> CPUParticles3D:
+static func _flame_tips() -> CPUParticles3D:
 	var p := CPUParticles3D.new()
-	p.amount = 26 if core else 24
-	p.lifetime = 0.62 if core else 0.92
-	p.lifetime_randomness = 0.28
+	p.amount = 14
+	p.lifetime = 0.58
+	p.lifetime_randomness = 0.38
 	p.emitting = false
+	p.local_coords = false
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	p.emission_box_extents = Vector3(0.14, 0.045, 0.14) if core else Vector3(0.23, 0.06, 0.23)
+	p.emission_box_extents = Vector3(0.19, 0.09, 0.15)
 	p.direction = Vector3.UP
-	p.spread = 12.0 if core else 21.0
-	p.initial_velocity_min = 0.49 if core else 0.72
-	p.initial_velocity_max = 0.88 if core else 1.27
-	p.gravity = Vector3(0, 0.75, 0)
-	p.angle_min = -21.0
-	p.angle_max = 16.0
-	p.angular_velocity_min = -27.0
-	p.angular_velocity_max = 25.0
-	p.scale_amount_min = 0.72
-	p.scale_amount_max = 1.16
+	p.spread = 16.0
+	p.initial_velocity_min = 0.46
+	p.initial_velocity_max = 0.85
+	p.gravity = Vector3(0, 0.62, 0)
+	p.angle_min = -30.0
+	p.angle_max = 28.0
+	p.angular_velocity_min = -43.0
+	p.angular_velocity_max = 45.0
+	p.scale_amount_min = 0.58
+	p.scale_amount_max = 1.10
 	var shape := Curve.new()
-	shape.add_point(Vector2(0, 0.56))
-	shape.add_point(Vector2(0.24, 0.98))
-	shape.add_point(Vector2(0.70, 0.72))
-	shape.add_point(Vector2(1, 0.08))
+	shape.add_point(Vector2(0, 0.67))
+	shape.add_point(Vector2(0.22, 0.91))
+	shape.add_point(Vector2(0.83, 0.41))
+	shape.add_point(Vector2(1, 0.06))
 	p.scale_amount_curve = shape
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.65, 0.72) if core else Vector2(0.80, 0.98)
+	quad.size = Vector2(0.47, 0.66)
 	var finish := StandardMaterial3D.new()
 	finish.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	finish.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -93,14 +162,11 @@ static func _flame_layer(core: bool) -> CPUParticles3D:
 	quad.material = finish
 	p.mesh = quad
 	var ramp := Gradient.new()
-	ramp.offsets = PackedFloat32Array([0.0, 0.12, 0.43, 0.76, 1.0])
-	if core:
-		ramp.colors = PackedColorArray([Color(1, 0.77, 0.36, 0), Color(1, 0.91, 0.55, 0.82), Color(1, 0.67, 0.25, 0.72), Color(1, 0.30, 0.09, 0.41), Color(0.61, 0.12, 0.025, 0)])
-	else:
-		ramp.colors = PackedColorArray([Color(1, 0.46, 0.14, 0), Color(1, 0.54, 0.14, 0.68), Color(1, 0.31, 0.07, 0.61), Color(0.90, 0.15, 0.025, 0.28), Color(0.57, 0.07, 0.017, 0)])
+	ramp.offsets = PackedFloat32Array([0.0, 0.18, 0.51, 0.83, 1.0])
+	ramp.colors = PackedColorArray([Color(1, 0.58, 0.17, 0), Color(1, 0.53, 0.16, 0.50), Color(1, 0.27, 0.075, 0.42), Color(0.72, 0.13, 0.026, 0.12), Color(0.46, 0.055, 0.012, 0)])
 	p.color_ramp = ramp
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	p.position.y = 0.24 if core else 0.28
+	p.position.y = 0.74
 	return p
 
 
@@ -108,7 +174,17 @@ func _process(delta: float) -> void:
 	_burn_in = minf(_burn_in + delta / 0.55, 1.0)
 	_phase += delta
 	var pulse := sin(_phase * 7.3) * 0.16 + sin(_phase * 15.1 + 0.9) * 0.085
-	light.light_energy = smoothstep(0.0, 1.0, _burn_in) * (1.93 + pulse)
+	var ignition := smoothstep(0.0, 1.0, _burn_in)
+	light.light_energy = ignition * (1.93 + pulse)
+	var wind = get_node_or_null("/root/Wind")
+	var breeze: Vector3 = wind.at(global_position) if wind else Vector3.ZERO
+	breeze.y = 0.0
+	breeze = breeze.limit_length(3.0)
+	flame.gravity = Vector3(0.0, 0.66, 0.0) + breeze * 0.48
+	core.set_instance_shader_parameter("burn", ignition)
+	var camera := get_viewport().get_camera_3d()
+	var crosswind := breeze.dot(camera.global_transform.basis.x) if camera else breeze.x
+	core.set_instance_shader_parameter("drift", crosswind * 0.12)
 
 
 func light_up() -> void:
@@ -118,10 +194,12 @@ func light_up() -> void:
 	var s = get_node_or_null("/root/Sfx")
 	if s:
 		s.loop_at("fire_loop", self, -4.0)                         # crackling
+	core.show()
 	flame.emitting = true
-	tongues.emitting = true
-	add_child(Smoke.new().build(Vector3(0, 0.39, 0), "embers"))
-	add_child(Smoke.new().build(Vector3(0, 1.02, 0), "campfire"))
+	sparks = Smoke.new().build(Vector3(0, 0.43, 0), "campfire_sparks")
+	add_child(sparks)
+	_ash = Smoke.new().build(Vector3(0, 1.08, 0), "campfire")
+	add_child(_ash)
 	set_process(true)
 	Game.set_checkpoint(global_position + Vector3(0, 0.5, 0))
 
