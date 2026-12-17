@@ -335,6 +335,7 @@ func _cavern() -> void:
 	BeeCaveRockDetails.add_to(cave_chamber, c, CAVE_R + 0.7, CAVE_LAYER, _cave_wall_detail_point)
 	var lake := honey_pool(13.0, 0.46, 42)
 	lake.position = c + Vector3(0, 0.055, 0)
+	lake.material_override = _chamber_honey_lake()
 	cave_chamber.add_child(lake)
 	for k in 5:                                                          # honey running down the walls
 		var a := TAU * (k + 0.3) / 5.0
@@ -382,6 +383,7 @@ func _cavern() -> void:
 		Anime.toonify(turtle, 0.0)
 		cave_chamber.add_child(turtle)
 		_turtle_wake(c)
+		_turtle_boardwalk(c)
 		var tb := StaticBody3D.new(); tb.name = "TurtleStandingSurface"; tb.position = c                     # (its belly: solid, flat on top)
 		var tcs := CollisionShape3D.new(); var tcy := CylinderShape3D.new(); tcy.radius = 6.0; tcy.height = 6.6
 		tcs.shape = tcy; tcs.position.y = 3.3; tb.add_child(tcs)
@@ -440,6 +442,73 @@ func _process(dt: float) -> void:
 	turtle.rotation.x = sin(_turtle_clock * 0.23) * 0.029
 	if _turtle_ripple:
 		_turtle_ripple.set_shader_parameter("turtle_time", _turtle_clock)
+
+
+## Locate the small bridge from the dry bank, rather than snapping it to the roof above.
+func _turtle_boardwalk(center: Vector3) -> void:
+	var shore := center + Vector3(0, -0.025, 15.24)
+	var toe := center + Vector3(0, 0.43, 7.12)
+	var dir := (shore - toe).normalized()
+	var across := Vector3.RIGHT
+	var span := toe.distance_to(shore)
+	var boards := StaticBody3D.new()
+	boards.name = "TurtleLakeBoardwalk"
+	boards.position = (shore + toe) * 0.5
+	boards.basis = Basis(across, dir.cross(across), dir)
+	var wood := Mats.wood()
+	var dark := Mats.dark_wood()
+	var steps := ceili(span / 0.32)
+	var run := span / steps
+	for i in steps:
+		var local_z := (float(i) + 0.5) * run - span * 0.5
+		Architecture._box(boards, Vector3(2.55, 0.14, run - 0.014),
+			Vector3(0.02 * sin(float(i) * 2.1), -0.07, local_z), dark if i % 5 == 0 else wood)
+	var solid := BoxShape3D.new()
+	solid.size = Vector3(2.55, 0.16, span)
+	var deck := CollisionShape3D.new()
+	deck.shape = solid
+	deck.position.y = -0.08
+	boards.add_child(deck)
+	for side: float in [-1.0, 1.0]:
+		var x := side * 1.20
+		for z: float in [-span * 0.34, 0.0, span * 0.34]:
+			Architecture._box(boards, Vector3(0.16, 0.93, 0.19), Vector3(x, 0.42, z), dark)
+		Architecture._box(boards, Vector3(0.09, 0.09, span * 0.68), Vector3(x, 0.73, 0), dark)
+	cave_chamber.add_child(boards)
+
+
+static func _chamber_honey_lake() -> ShaderMaterial:
+	var shader := Shader.new()
+	shader.code = """
+shader_type spatial;
+render_mode cull_back, diffuse_burley;
+varying vec2 plan;
+varying float deep;
+varying float edge;
+void vertex() {
+	plan = VERTEX.xz;
+	deep = COLOR.r;
+	edge = COLOR.g;
+	VERTEX.y += sin(plan.x * 0.74 + plan.y * 0.48 - TIME * 0.76) * 0.013 * (1.0 - smoothstep(0.68, 0.99, edge));
+}
+void fragment() {
+	float edgefade = smoothstep(0.80, 1.0, edge);
+	float warp = sin(plan.x * 0.72 + plan.y * 0.69 - TIME * 0.31) * 0.33;
+	float flow = 0.5 + 0.5 * sin(plan.y * 1.76 + plan.x * 0.47 + warp - TIME * 0.50);
+	float fleck = sin(plan.x * 1.80 - plan.y * 1.22 + TIME * 0.48) * sin(plan.y * 2.86) * 0.05;
+	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
+	vec3 amber = mix(vec3(0.77, 0.383, 0.049), vec3(0.41, 0.174, 0.013), clamp(deep, 0.0, 1.0) * 0.82);
+	ALBEDO = mix(amber * (0.88 + flow * 0.19 + fleck), vec3(0.35, 0.19, 0.032), edgefade * 0.53);
+	EMISSION = vec3(0.73, 0.36, 0.06) * (0.026 + fres * 0.065 + smoothstep(0.78, 0.98, flow) * 0.027);
+	ROUGHNESS = mix(0.26, 0.46, edgefade) + flow * 0.054;
+	SPECULAR = 0.55;
+	CLEARCOAT = 0.44;
+	CLEARCOAT_ROUGHNESS = 0.22;
+}
+"""
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	return mat
 
 
 func _turtle_wake(center: Vector3) -> void:

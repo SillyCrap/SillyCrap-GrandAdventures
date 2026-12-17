@@ -264,9 +264,6 @@ func _bee_cave(lv) -> void:
 		var mushroom := put("cave_mushrooms", c + Vector3(cos(a) * 22.0, 0, sin(a) * 22.0), a, 3.0, "")
 		if mushroom:
 			mushroom.reparent(bee_decoration)
-	var bridge := put("cave_rope_bridge", c + Vector3(0, 0, 17.5), 0.0, 8.0, "mesh")
-	if bridge:
-		bridge.reparent(bee_decoration)
 	throne = Kit.place(bee_decoration, "honey_throne", val.nest + Vector3(0, -0.4, 0), PI, 2.4, "")
 	if throne:
 		placed["honey_throne"] = 1
