@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: a28269a58efbd7c1381960b0521664496a6fa514
+          ref: 781829048c853e9ffcb2bdc5d7eafeab696b6213
           persist-credentials: false
       - name: Install software Vulkan and virtual display
         run: |
@@ -91,19 +91,19 @@ jobs:
               cam.global_position = bridge.point(0.53) + Vector3.UP * 1.65
               cam.look_at(Vector3(55.0, 17.1, 0.5))
               cam.make_current()
-              if not await _save(view, "terrace-bridge-deck"):
+              if not await _save(view, "terrace-bridge-cliff-combined"):
                   get_tree().quit(1)
                   return
               var ab: Vector3 = bridge.b - bridge.a
               var side := Vector3(ab.z, 0.0, -ab.x).normalized()
               cam.global_position = bridge.point(0.48) + side * 7.4 + Vector3.UP * 2.25
               cam.look_at(bridge.point(0.57) + Vector3.UP * 0.55)
-              if not await _save(view, "terrace-bridge-side"):
+              if not await _save(view, "terrace-bridge-cliff-side"):
                   get_tree().quit(1)
                   return
               cam.global_position = bridge.point(0.20) + Vector3.UP * 1.63
               cam.look_at(bridge.b + Vector3.UP * 0.94)
-              get_tree().quit(0 if await _save(view, "terrace-bridge-anchors") else 1)
+              get_tree().quit(0 if await _save(view, "terrace-bridge-cliff-approach") else 1)
           
           func _floor(at: Vector3) -> Dictionary:
               var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 1.4, at - Vector3.UP * 1.2, 1, exclusions)
@@ -180,9 +180,9 @@ jobs:
         run: |
           set -o pipefail
           timeout 160 xvfb-run -a -s "-screen 0 1000x650x24" "$RUNNER_TEMP/godot" --path . --display-driver x11 --rendering-driver opengl3 --rendering-method gl_compatibility --audio-driver Dummy --resolution 768x432 --disable-render-loop res://shrine_relocation_probe.tscn 2>&1 | tee "$RUNNER_TEMP/shrine-render.log"
-          test -s review-shots/terrace-bridge-deck.jpg
-          test -s review-shots/terrace-bridge-side.jpg
-          test -s review-shots/terrace-bridge-anchors.jpg
+          test -s review-shots/terrace-bridge-cliff-combined.jpg
+          test -s review-shots/terrace-bridge-cliff-side.jpg
+          test -s review-shots/terrace-bridge-cliff-approach.jpg
           ! grep -qE 'SCRIPT ERROR|Parse Error|SHADER ERROR' "$RUNNER_TEMP/shrine-render.log"
       - name: Record compact previews in the private job log
         if: ${{ !cancelled() }}
