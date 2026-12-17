@@ -238,8 +238,8 @@ func _forest(terrain) -> void:
 	for k in 120:
 		var x := rng.randf_range(BOG.end.x + 4.0, FLOOR[2] - 2.0)            # (the bog's to the west: open)
 		var z := rng.randf_range(FLOOR[1] + 3.0, CITY.position.y - 3.0)
-		if absf(x - MOUTH.x) < 3.5:                                       # (a path through, to the cave)
-			continue
+		if absf(x - MOUTH.x) < 3.5 or HoneyBog.trail_near(Vector2(x, z), 4.0):
+			continue                                                      # both cave approaches stay open
 		var s := rng.randf_range(4.5, 9.0)
 		xfs.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s * 0.9, s, s * 0.9)), Vector3(x, Y - 0.2, z)))
 	var kit := Terrain.pine_kit()
