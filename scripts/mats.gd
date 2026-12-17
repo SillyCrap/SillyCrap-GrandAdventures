@@ -181,7 +181,7 @@ float rockiness(vec3 p) {               // lumpy, blocky rock: a few octaves on 
 }
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	wnorm = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 	if (displace > 0.0) {
 		float d = (rockiness(wpos) - 0.45) * displace * 2.0;
 		VERTEX += NORMAL * d;
@@ -249,7 +249,7 @@ void fragment() {
 		sp = wpos - v * (1.0 - h0) * parallax / max(dot(v, nrm), 0.3);
 	}
 	vec3 col = col_at(sp, nrm);
-	// relief: treat the texture's brightness as height and tilt the surface by its slope
+	// Use the painted height map when present; otherwise estimate relief from the color texture.
 	vec3 t1 = normalize(cross(nrm, abs(nrm.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
 	vec3 t2 = cross(nrm, t1);
 	float e = 0.012 / max(scale, 0.05);
@@ -263,14 +263,18 @@ void fragment() {
 	vec3 snow_col = has_snow_tex ? untiled(snow_tex, wpos.xz * 0.35).rgb * 0.93 : vec3(0.86, 0.89, 0.96);
 	ALBEDO = mix(col, snow_col, cover);
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(mix(bumped, nrm, cover * 0.8)), 0.0)).xyz);
-	ROUGHNESS = mix(roughness, 0.9, cover);
+	// Use the existing height slope and drift samples instead of adding texture reads.
+	float relief = clamp(length(vec2(d1, d2)) * 2.5, 0.0, 1.0);
+	float bare_roughness = clamp(roughness + (drift - 0.25) * 0.28 + relief * 0.14, 0.12, 0.98);
+	float snow_roughness = clamp(0.91 + (drift - 0.25) * 0.18, 0.83, 0.97);
+	ROUGHNESS = mix(bare_roughness, snow_roughness, cover);
 	METALLIC = metal * (1.0 - cover);
 }
 """
 
 
 static func snowy(tex: Texture2D, scale: float, snow_amount := 0.6, tint := Color.WHITE, along_slope := false, rough := 0.85, bump := 0.6, displace := 0.0) -> ShaderMaterial:
-	var key := "m_%s_%s_%s_%s_%s_%s_%s" % [tex.get_rid(), scale, snow_amount, tint.to_html(), along_slope, bump, displace]
+	var key := "m_%s_%s_%s_%s_%s_%s_%s_%s" % [tex.get_rid(), scale, snow_amount, tint.to_html(), along_slope, rough, bump, displace]
 	return _cached(key, func():
 		var m := ShaderMaterial.new()
 		var sh: Shader = _cached("sh_snowy", func():
@@ -322,13 +326,28 @@ static func roof(kind := "grey") -> ShaderMaterial:
 	return snowy(tile_texture(base), 1.4, 0.85, Color.WHITE, true, 0.5, 1.1)
 
 
+## Shared, mipmapped roughness variation for worn metal and lacquer.
+static func _finish_roughness() -> Texture2D:
+	return _cached("t_finish_roughness", func():
+		var ramp := Gradient.new()
+		ramp.set_color(0, Color(0.63, 0.63, 0.63))
+		ramp.set_color(1, Color(0.97, 0.97, 0.97))
+		var tex := NoiseTexture2D.new()
+		tex.width = 128
+		tex.height = 128
+		tex.seamless = true
+		tex.color_ramp = ramp
+		tex.noise = _noise(0.044, 71, 3)
+		return tex)
+
+
 ## Red lacquer (pillars, beams, gates): glossy, a little worn.
 static func lacquer() -> StandardMaterial3D:
 	return _cached("m_lacquer", func():
 		var m := StandardMaterial3D.new()
 		m.albedo_color = Color(0.62, 0.09, 0.07)
-		m.roughness = 0.35
-		m.clearcoat_enabled = true; m.clearcoat = 0.6
+		m.roughness = 0.50; m.roughness_texture = _finish_roughness()
+		m.clearcoat_enabled = true; m.clearcoat = 0.48; m.clearcoat_roughness = 0.24
 		m.albedo_texture = plaster_texture(); m.uv1_triplanar = true; m.uv1_scale = Vector3.ONE * 0.6
 		return m)
 
@@ -336,7 +355,9 @@ static func lacquer() -> StandardMaterial3D:
 static func gold() -> StandardMaterial3D:
 	return _cached("m_gold", func():
 		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(0.85, 0.65, 0.22); m.metallic = 0.9; m.roughness = 0.3
+		m.albedo_color = Color(0.85, 0.65, 0.22); m.metallic = 0.9; m.roughness = 0.48
+		m.roughness_texture = _finish_roughness()
+		m.uv1_triplanar = true; m.uv1_scale = Vector3.ONE * 0.85
 		return m)
 
 
@@ -371,8 +392,19 @@ static func ice() -> StandardMaterial3D:
 		var m := StandardMaterial3D.new()
 		m.albedo_color = Color(0.72, 0.9, 1.0, 0.42)
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.roughness = 0.04; m.metallic_specular = 1.0
-		m.rim_enabled = true; m.rim = 0.9; m.rim_tint = 0.2
-		m.clearcoat_enabled = true; m.clearcoat = 1.0; m.clearcoat_roughness = 0.0
-		m.refraction_enabled = true; m.refraction_scale = 0.05
+		var detail := NoiseTexture2D.new()
+		detail.width = 256
+		detail.height = 256
+		detail.seamless = true
+		detail.as_normal_map = true
+		detail.bump_strength = 7.0
+		detail.noise = _noise(0.023, 83, 3)
+		m.normal_enabled = true
+		m.normal_texture = detail
+		m.normal_scale = 0.30
+		m.uv1_scale = Vector3(1.0, 2.2, 1.0)
+		m.roughness = 0.12; m.metallic_specular = 0.72
+		m.rim_enabled = true; m.rim = 0.72; m.rim_tint = 0.2
+		m.clearcoat_enabled = true; m.clearcoat = 0.55; m.clearcoat_roughness = 0.18
+		m.refraction_enabled = true; m.refraction_scale = 0.02
 		return m)
