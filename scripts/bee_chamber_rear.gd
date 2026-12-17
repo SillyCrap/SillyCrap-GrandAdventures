@@ -3,6 +3,7 @@ extends RefCounted
 ## walking ribbon and turtle completely separate.
 
 const GEO := preload("res://scripts/bee_chamber_terraces.gd")
+const SALVAGE := preload("res://scripts/queen_bridge_skin.gd")
 const FIRST := Vector3(1.0, 7.92, -15.66)
 const BACK := Vector3(-8.95, 8.34, -20.67)
 const FIRST_STEP := Vector3(1.85, 7.92, -14.61)
@@ -26,12 +27,14 @@ static func dress(parent: Node3D, center: Vector3, junction: Vector3) -> void:
 	parent.add_child(root)
 	var rock := GEO._surface()
 	var timber := GEO._surface()
+	var boards := SALVAGE._surface()
+	var ties := SALVAGE._surface()
 	var floor := PackedVector3Array()
 	_shelf(rock, floor, FIRST, Vector2(3.17, 2.72), 2)
 	_shelf(rock, floor, BACK, Vector2(4.10, 2.95), 9)
 	var start := junction - Vector3.UP * 0.031
-	_span(root, timber, floor, start, FIRST_STEP, 0.18, 4)
-	_span(root, timber, floor, FAR_START, FAR_STEP, 0.26, 15)
+	_span(root, timber, floor, start, FIRST_STEP, 0.18, 4, boards, ties)
+	_span(root, timber, floor, FAR_START, FAR_STEP, 0.26, 15, boards, ties)
 	# Behind the lookout, irregular buttresses make it feel cut out of a ledge instead
 	# of floating as a room on a bridge. Keep the fronts open to the lake and turtle.
 	_outcrop(rock, BACK + Vector3(-2.76, -0.23, -1.23), Vector3(0.91, 4.45, 0.74), 5)
@@ -51,6 +54,12 @@ static func dress(parent: Node3D, center: Vector3, junction: Vector3) -> void:
 	root.add_child(walk)
 	GEO._finish(root, rock, "MossShelvesAndCaveRecess", true)
 	GEO._finish(root, timber, "HempBridges", false)
+	SALVAGE._finish(root, boards, SALVAGE._timber_finish(), "ReclaimedRearTreads")
+	var hemp := Mats.fiber_finish(true).duplicate() as StandardMaterial3D
+	hemp.vertex_color_use_as_albedo = true
+	hemp.normal_scale = 0.78
+	SALVAGE._finish(root, ties, hemp, "RetiedRearHandlines")
+	_worn_shelves(root)
 	_station(root, junction + Vector3(1.17, 0.0, -0.75), "LOOKOUT", 0.19, false)
 	_station(root, FIRST + Vector3(1.92, 0.01, -0.59), "", 0.5, true)
 	_station(root, BACK + Vector3(-2.34, 0.04, -0.68), "OLD HIVE", -0.34, true)
@@ -118,7 +127,7 @@ static func _floor_tri(floor: PackedVector3Array, a: Vector3, b: Vector3, c: Vec
 		floor.append_array(PackedVector3Array([a,c,b]))
 
 
-static func _span(body: StaticBody3D, timber: SurfaceTool, floor: PackedVector3Array, a: Vector3, b: Vector3, sag: float, seed_: int) -> void:
+static func _span(body: StaticBody3D, timber: SurfaceTool, floor: PackedVector3Array, a: Vector3, b: Vector3, sag: float, seed_: int, boards: SurfaceTool, ties: SurfaceTool) -> void:
 	var run := Vector3(b.x-a.x,0,b.z-a.z).normalized()
 	var wing := run.cross(Vector3.UP)
 	var steps := maxi(11,ceili(a.distance_to(b)/0.34))
@@ -140,10 +149,13 @@ static func _span(body: StaticBody3D, timber: SurfaceTool, floor: PackedVector3A
 		var frame := Basis(wing, wing.cross(along), -along)
 		var pt := (near+far)*0.5
 		var wig := sin(float(k * 7 + seed_) * 1.48)
-		var wt := WIDTH + wig * 0.10
-		GEO._box(timber, pt - Vector3.UP * 0.061 + wing * (wig * 0.042),
-			Vector3(wt, 0.12, near.distance_to(far) - 0.016), frame,
-			GRAIN.lerp(Color(0.58,0.38,0.22),0.42 + wig * 0.26))
+		var half_plank := WIDTH * 0.50 - 0.025 + wig * 0.034
+		SALVAGE._plank(boards, pt - Vector3.UP * 0.013 + wing * (wig * 0.042), frame,
+			half_plank, near.distance_to(far), seed_ * 103 + k * 19)
+		if k % 8 == 3:
+			var repair := pt + wing * (half_plank - 0.12) * (1.0 if k % 2 == 0 else -1.0)
+			SALVAGE._bar(boards, repair - run * 0.23, repair + run * 0.29, 0.12, 0.035,
+				Color(0.91,0.72,0.49))
 		var lo := wing * WIDTH * 0.50
 		_floor_tri(floor,near-lo,far-lo,near+lo)
 		_floor_tri(floor,near+lo,far-lo,far+lo)
@@ -152,7 +164,11 @@ static func _span(body: StaticBody3D, timber: SurfaceTool, floor: PackedVector3A
 			GEO._tube(timber,near+offset-Vector3.UP*0.13,far+offset-Vector3.UP*0.13,0.036,HEMP.darkened(0.16),5)
 			var top := 0.77 + 0.06 * sin(float(k) * 0.34)
 			var next_top := 0.77 + 0.06 * sin(float(k+1) * 0.34)
-			GEO._tube(timber,near+offset+Vector3.UP*top,far+offset+Vector3.UP*next_top,0.034,HEMP,6)
+			var upper := near+offset+Vector3.UP*top
+			var next_upper := far+offset+Vector3.UP*next_top
+			SALVAGE._stick(ties,upper,next_upper,0.033,6,HEMP.lightened(0.26) if k % 8 in [2,3] else HEMP)
+			if k % 8 == 2 or k == steps-2:
+				SALVAGE._knot(ties, upper, 0.051, k+seed_)
 			if k % 3 == 1:
 				GEO._tube(timber,near+offset-Vector3.UP*0.13,near+offset+Vector3.UP*top,0.018,HEMP.darkened(0.13),5)
 			# Solid player guards only on the actual rope edges, never across the branch.
@@ -160,6 +176,64 @@ static func _span(body: StaticBody3D, timber: SurfaceTool, floor: PackedVector3A
 				GEO._tube(timber,near+offset-Vector3.UP*0.27,near+offset+Vector3.UP*(top+0.16),0.081 if k == 0 or k==steps-1 else 0.052,GRAIN,6)
 			if seed_ != 4 or k >= 5: # Keep the junction clear of even the side guards.
 				_edge_guard(body, near+offset, far+offset)
+
+# Dirt tracked between worn landings. These thin decals sit on the already flat
+# caps and never enter the geometry or collision math of either shelf.
+static func _worn_shelves(root: Node3D) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tracks := [[FIRST_STEP, Vector3(0.85,FIRST.y,-15.42), FAR_START],
+		[FAR_STEP, Vector3(-8.25,BACK.y,-20.38), BACK, Vector3(-10.32,BACK.y,-20.40)]]
+	var row := 0
+	for track: Array in tracks:
+		var start := row
+		for j in track.size()-1:
+			var a: Vector3 = track[j]
+			var b: Vector3 = track[j+1]
+			var axis := (b-a).normalized()
+			var shoulder := axis.cross(Vector3.UP)
+			var count := maxi(3,ceili(a.distance_to(b)*9.0))
+			for i in count+1:
+				var t := float(i)/count
+				var point := a.lerp(b,t) + Vector3.UP*0.015
+				var width := 0.48 + 0.10 * sin(float(row)*0.84) + 0.06*cos(float(row)*0.35)
+				var trail_end := smoothstep(0.0,0.22,t) if j == 0 else 1.0
+				if j == track.size()-2:
+					trail_end *= 1.0-smoothstep(0.76,1.0,t)
+				for lane in [-1.0,-0.63,0.0,0.63,1.0]:
+					st.set_uv(Vector2(lane, float(row)*0.11))
+					st.set_color(Color(1,1,1,trail_end))
+					st.add_vertex(point + shoulder*float(lane)*width + axis*sin(float(row)*0.72)*float(lane)*0.037)
+				row += 1
+		for r in range(start,row-1):
+			for lane in 4:
+				var i := r*5+lane
+				for corner in [i,i+1,i+5,i+1,i+6,i+5]:
+					st.add_index(corner)
+	st.generate_normals()
+	var shader := Shader.new()
+	shader.code = """
+shader_type spatial;
+render_mode cull_disabled, blend_mix, depth_prepass_alpha;
+void fragment() {
+	vec2 p=UV*vec2(31.0,21.0);
+	float fleck=fract(sin(dot(floor(p),vec2(23.140,11.79)))*17361.41);
+	float worn=0.60+0.22*sin(p.y*0.58+p.x*0.14)+0.18*sin(p.y*0.23-p.x*0.62);
+	float edge=1.0-smoothstep(0.41,1.0,abs(UV.x)+0.11*(fleck-0.5));
+	ALBEDO=mix(vec3(0.12,0.074,0.039),vec3(0.29,0.191,0.091),worn*0.68+fleck*0.21);
+	ROUGHNESS=0.97;
+	SPECULAR=0.18;
+	ALPHA=edge*COLOR.a*0.72;
+}
+"""
+	var finish := ShaderMaterial.new()
+	finish.shader = shader
+	var trail := MeshInstance3D.new()
+	trail.name = "BootWornStoneTransitions"
+	trail.mesh = st.commit()
+	trail.material_override = finish
+	trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(trail)
 
 
 static func _edge_guard(body: StaticBody3D, a: Vector3, b: Vector3) -> void:
