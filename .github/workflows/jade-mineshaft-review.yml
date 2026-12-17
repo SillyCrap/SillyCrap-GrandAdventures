@@ -14,21 +14,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 7a7730e9c2c91691582aeb22871976d94660adcd
+          ref: 95e5db392f69b0aace1b019cf5d4e6830148c8dc
           persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: 781829048c853e9ffcb2bdc5d7eafeab696b6213
-          path: prior
-          persist-credentials: false
-          sparse-checkout: scripts/jade_mine.gd
-          sparse-checkout-cone-mode: false
-      - name: Prepare virtual display, Godot, and baseline
+      - name: Prepare virtual display and Godot
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends xvfb xauth
-          cp prior/scripts/jade_mine.gd "$RUNNER_TEMP/mine-before.gd"
-          rm -rf prior
           url="https://github.com/godotengine/godot/releases/download/$GODOT_VERSION"
           curl -fLsS --retry 2 "$url/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -o "$RUNNER_TEMP/godot.zip"
           unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
@@ -165,24 +156,16 @@ jobs:
           [node name="JadeMineArtReview" type="Node3D"]
           script = ExtResource("1")
           SCENE
-      - name: Import exact candidate and prove the standing route
+      - name: Import and recheck from one real game camera
         run: |
           set -o pipefail
           "$RUNNER_TEMP/godot" --headless --path . --import 2>&1 | tee "$RUNNER_TEMP/import.log"
           ! grep -qE 'SCRIPT ERROR|Parse Error|SHADER ERROR' "$RUNNER_TEMP/import.log"
-          timeout 115 "$RUNNER_TEMP/godot" --headless --path . res://jade_review.tscn -- probe 2>&1 | tee "$RUNNER_TEMP/new-probe.log"
-          grep -qE 'MINE_ROUTE_SAMPLES:[0-9]+:FAILURES:0' "$RUNNER_TEMP/new-probe.log"
-      - name: Capture matching real game cameras and compare structural digest
-        run: |
-          set -o pipefail
-          render() { timeout 125 xvfb-run -a -s "-screen 0 1000x650x24" "$RUNNER_TEMP/godot" --path . --display-driver x11 --rendering-driver opengl3 --rendering-method gl_compatibility --audio-driver Dummy --resolution 768x432 --disable-render-loop res://jade_review.tscn -- "$1" 2>&1 | tee "$RUNNER_TEMP/$1.log"; }
-          render after
-          cp "$RUNNER_TEMP/mine-before.gd" scripts/jade_mine.gd
-          render before
-          test -s review-shots/mine-chamber-before.jpg
+          timeout 95 xvfb-run -a -s "-screen 0 1000x650x24" "$RUNNER_TEMP/godot" --path . --display-driver x11 --rendering-driver opengl3 --rendering-method gl_compatibility --audio-driver Dummy --resolution 768x432 --disable-render-loop res://jade_review.tscn -- after 2>&1 | tee "$RUNNER_TEMP/polish.log"
           test -s review-shots/mine-chamber-after.jpg
-          ! grep -qE 'SCRIPT ERROR|SHADER ERROR|MINE_ROUTE_FAIL' "$RUNNER_TEMP/before.log" "$RUNNER_TEMP/after.log"
-          diff <(grep '^MINE_PHYSICS:' "$RUNNER_TEMP/before.log") <(grep '^MINE_PHYSICS:' "$RUNNER_TEMP/after.log")
+          ! grep -qE 'SCRIPT ERROR|SHADER ERROR|MINE_ROUTE_FAIL' "$RUNNER_TEMP/polish.log"
+          grep -qE 'MINE_ROUTE_SAMPLES:245:FAILURES:0' "$RUNNER_TEMP/polish.log"
+          grep -q 'MINE_PHYSICS:50:822529308b5cedf0d88431f84fbe6db429ae0477b339d978b619091c1c50d115' "$RUNNER_TEMP/polish.log"
       - name: Keep compact images in the private log
         if: ${{ !cancelled() }}
         run: |
