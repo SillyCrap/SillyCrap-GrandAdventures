@@ -32,11 +32,12 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2D trail : filter_linear, repeat_disable;
 uniform sampler2D stone : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D powder_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool has_powder_normal = false;
 uniform vec4 bounds;            // x from, z from, width, depth
 uniform float depth = 0.14;
 uniform vec3 fresh : source_color = vec3(0.84, 0.87, 0.95);
 uniform vec3 packed_col : source_color = vec3(0.55, 0.62, 0.8);
-uniform float texel = 0.125;
 global uniform vec3 wind;
 varying vec3 world_pos;
 
@@ -50,28 +51,46 @@ float vnoise(vec2 p) {
 float leftover(vec2 xz) {
 	return smoothstep(0.42, 0.68, vnoise(xz * 0.9) * 0.7 + vnoise(xz * 3.1) * 0.3);
 }
-float height_at(vec2 xz) {
-	vec3 t = texture(trail, uv_at(xz)).rgb;
-	float open_ = mix(1.0, 0.05 + 0.6 * leftover(xz), t.b);           // swept, but only half of it
-	float lumps = vnoise(xz * 0.55) * 0.16 + vnoise(xz * 1.9) * 0.06 + vnoise(xz * 6.0) * 0.015;   // drifts and lumps
-	return (depth * (1.0 - t.r) + t.g * 0.09 + lumps * (1.0 - t.r * 0.7)) * open_ + 0.004;
+float height_at(vec2 xz, vec3 t) {
+	float open_ = mix(1.0, 0.05 + 0.6 * leftover(xz), t.b);
+	// Broad wind-laid shoulders with narrower pillows in the hollows.
+	// Fixed world direction keeps the drifts from changing shape during gusts.
+	vec2 drift_uv = vec2(dot(xz, vec2(0.86, 0.5)), dot(xz, vec2(-0.5, 0.86)));
+	float broad = smoothstep(0.20, 0.84, vnoise(drift_uv * vec2(0.31, 0.90))) * 0.15;
+	float pillows = smoothstep(0.28, 0.83, vnoise(drift_uv * vec2(1.2, 2.7))) * 0.064;
+	float lumps = broad + pillows + vnoise(xz * 5.8) * 0.013;
+	float fresh_lift = 1.0 - smoothstep(0.06, 0.98, t.r) * 0.73;
+	return (depth * (1.0 - t.r) + t.g * 0.09 + lumps * fresh_lift) * open_ + 0.004;
 }
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	VERTEX.y += height_at(world_pos.xz);
+	VERTEX.y += height_at(world_pos.xz, texture(trail, uv_at(world_pos.xz)).rgb);
 }
 void fragment() {
 	vec2 xz = world_pos.xz;
 	vec3 t = texture(trail, uv_at(xz)).rgb;
-	float e = texel;
-	vec3 n = normalize(vec3(height_at(xz - vec2(e, 0.0)) - height_at(xz + vec2(e, 0.0)), 2.0 * e,
-		height_at(xz - vec2(0.0, e)) - height_at(xz + vec2(0.0, e))));
+	// Differentiate one continuous height sample instead of resampling four
+	// adjacent trail texels. Add fine powder only on loose, unswept snow.
+	vec3 top = vec3(xz.x, height_at(xz, t), xz.y);
+	vec3 up = cross(dFdx(top), dFdy(top));
+	vec3 macro_n = dot(up, up) > 1e-12 ? normalize(up) : vec3(0.0, 1.0, 0.0);
+	if (macro_n.y < 0.0) { macro_n = -macro_n; }
+	float loose = (1.0 - smoothstep(0.10, 0.85, t.r)) * (1.0 - t.b * 0.70);
+	vec3 n = macro_n;
+	if (has_powder_normal) {
+		vec2 rg = texture(powder_normal, xz * 1.15).rg * 2.0 - 1.0;
+		vec3 grain = vec3(rg.x, 0.0, -rg.y);
+		grain -= macro_n * dot(macro_n, grain);
+		n = normalize(macro_n + grain * loose * 0.49);
+	}
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
-	// fresh powder: a faint glitter; packed: smoother, bluer, a touch shinier
-	float glint = step(0.997, fract(sin(dot(floor(xz * 40.0), vec2(12.9898, 78.233))) * 43758.5453));
-	float wall = clamp((1.0 - n.y) * 6.0, 0.0, 0.45);              // the sides of a path sit in shade
+	// Fade tiny crystals once they're subpixel instead of turning them into sparkly noise.
+	float grain_px = max(fwidth(xz.x), fwidth(xz.y)) * 30.0;
+	float crystal = smoothstep(0.989, 0.998, hash(floor(xz * 30.0)));
+	float glint = crystal * (1.0 - smoothstep(0.28, 0.78, grain_px)) * loose;
+	float wall = clamp((1.0 - macro_n.y) * 3.8, 0.0, 0.34);
 	vec3 grime = mix(vec3(1.0), vec3(0.9, 0.88, 0.86), smoothstep(0.55, 0.9, vnoise(xz * 0.35)) * (0.4 + t.r * 0.6));   // not perfectly white
-	vec3 snow_col = (mix(fresh, packed_col, t.r * 0.9) * grime + vec3(glint * (1.0 - t.r) * 0.6)) * (1.0 - wall)
+	vec3 snow_col = (mix(fresh, packed_col, t.r * 0.9) * grime + vec3(glint * 0.15)) * (1.0 - wall)
 		+ vec3(0.06) * t.g;                                         // heaped snow catches the light
 	// a cleared walkway: flagstones, with snow lying in the joints and drifting in at the edges
 	vec3 flag = texture(stone, xz * 0.45).rgb * 1.05;
@@ -92,8 +111,10 @@ void fragment() {
 	snow_col *= 1.0 - smoothstep(0.65, 0.9, vnoise(xz * 0.17 + 9.0)) * 0.1;
 	dust = max(dust, blow * 0.75 * t.b);                            // and blowing over the swept paths
 	ALBEDO = mix(flag, snow_col, dust);
-	ROUGHNESS = mix(mix(0.95, 0.55, t.r), 0.7, (1.0 - dust));
-	SPECULAR = 0.3 + 0.2 * t.r;
+	ROUGHNESS = mix(0.73, mix(0.65, 0.975, loose), dust);
+	SPECULAR = mix(0.32, mix(0.37, 0.20, loose), dust);
+	RIM = loose * dust * 0.16;
+	RIM_TINT = 0.26;
 }
 """
 
@@ -110,8 +131,11 @@ func _init() -> void:
 	material.set_shader_parameter("trail", texture)
 	material.set_shader_parameter("bounds", Vector4(bounds.position.x, bounds.position.y, bounds.size.x, bounds.size.y))
 	material.set_shader_parameter("depth", DEPTH)
-	material.set_shader_parameter("texel", 1.0 / PX_PER_M)
 	material.set_shader_parameter("stone", Mats.stone_texture())
+	var grain := Mats.painted("snow_n")
+	if grain:
+		material.set_shader_parameter("powder_normal", grain)
+		material.set_shader_parameter("has_powder_normal", true)
 
 
 func _ready() -> void:
