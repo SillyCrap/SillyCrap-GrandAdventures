@@ -843,7 +843,7 @@ func _willow(p: Vector2, tall: float, seed_value: int, terrain) -> void:
 	rand.seed = seed_value
 	var origin := Vector3(p.x, terrain.ground_y(p.x, p.y) - 0.18, p.y)
 	var root := Node3D.new()
-	root.name = "MarshWillow"
+	root.name = "MarshWillow_%d" % seed_value
 	root.position = origin
 	add_child(root)
 	var bark := Mats.fiber_finish(false)
