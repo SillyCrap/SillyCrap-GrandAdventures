@@ -502,9 +502,15 @@ func _replacements(dt: float) -> void:
 	replace_t = 1.0
 	var weed = main.level.weed if main and main.level else null
 	var alf: Npc = by_name.get("Alf")
-	if weed and alf and weed.needs_tending() and not alf.extra.has("tend") and not alf.extra.has("replace") \
-			and not alf.mischief() and alf.clock > alf.extra.get("next_tend", 0.0):
-		alf.extra["tend"] = weed                                          # his patch got trampled
+	if weed and alf:
+		# The high farm is not one of Alf's town stops. Only assign the local whistle
+		# job when both are on the same ledge; otherwise the plot rests on its own.
+		var nearby: bool = not alf.hidden_for_player and absf(alf.global_position.y - weed.centre.y) < 4.0 \
+			and alf.global_position.distance_to(weed.centre) <= 27.0
+		weed.remote_recovery = not nearby
+		if nearby and weed.needs_tending() and not alf.extra.has("tend") and not alf.extra.has("replace") \
+				and not alf.mischief() and alf.clock > alf.extra.get("next_tend", 0.0):
+			alf.extra["tend"] = weed
 	for pot in get_tree().get_nodes_in_group("smashable"):
 		if not pot.wants_replacing():
 			continue
