@@ -30,19 +30,58 @@ jobs:
           mv "$RUNNER_TEMP/Godot_v${GODOT_RELEASE}_linux.x86_64" "$RUNNER_TEMP/godot"
       - name: Import game
         run: '"$RUNNER_TEMP/godot" --headless --path . --import'
-      - name: Render actual gameplay views
+      - name: Render targeted gameplay views
         run: |
           set -o pipefail
           mkdir -p review-shots
-          timeout 240 xvfb-run -a -s "-screen 0 1280x720x24" "$RUNNER_TEMP/godot" --path . --display-driver x11 --rendering-driver vulkan --rendering-method forward_plus --audio-driver Dummy --resolution 960x540 --disable-vsync --script tools/shot.gd -- review-shots 2>&1 | tee "$RUNNER_TEMP/render.log"
-          test -s review-shots/1_split_town.png
-          test -s review-shots/4_ice_canyon.png
+          sed -i 's/anti_aliasing\/quality\/msaa_3d=2/anti_aliasing\/quality\/msaa_3d=0/' project.godot
+          cat > review_capture.gd <<'GDSCRIPT'
+          extends SceneTree
+          func _initialize() -> void:
+              call_deferred("_run")
+          func _shot(label: String) -> bool:
+              await process_frame
+              for i in 2:
+                  RenderingServer.force_draw(true)
+                  await process_frame
+              RenderingServer.force_sync()
+              var img := root.get_texture().get_image()
+              if img == null or img.is_empty():
+                  return false
+              return img.save_jpg("review-shots/" + label + ".jpg", 0.76) == OK
+          func _run() -> void:
+              var scene = load("res://scenes/main.tscn").instantiate()
+              root.add_child(scene)
+              await process_frame
+              scene.start(0)
+              await process_frame
+              var player = scene.player(1)
+              player.cam.snap()
+              var town := await _shot("town")
+              var honey = load("res://scripts/props/honey_drop.gd").new().build(Vector3.ZERO)
+              scene.level.add_child(honey)
+              honey.set_process(false)
+              var cam: Camera3D = player.cam
+              honey.global_position = cam.global_position - cam.global_basis.z * 1.8 + cam.global_basis.x * 0.22
+              var honey_ok := await _shot("honey")
+              honey.queue_free()
+              scene.stiffles.global_position = Vector3(0.0, 8.8, scene.level.ICE_Z + 5.0)
+              scene.stiffles.velocity = Vector3.ZERO
+              scene.stiffles.facing = Vector3.FORWARD
+              player.cam.snap()
+              var ice := await _shot("ice")
+              quit(0 if town and honey_ok and ice else 1)
+          GDSCRIPT
+          timeout 210 xvfb-run -a -s "-screen 0 900x600x24" "$RUNNER_TEMP/godot" --path . --display-driver x11 --rendering-driver vulkan --rendering-method forward_plus --audio-driver Dummy --resolution 640x360 --disable-render-loop --script res://review_capture.gd 2>&1 | tee "$RUNNER_TEMP/render.log"
+          test -s review-shots/town.jpg
+          test -s review-shots/ice.jpg
           ! grep -q 'SHADER ERROR' "$RUNNER_TEMP/render.log"
-      - name: Keep captured PNGs
+      - name: Record compact review images in private job log
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: material-review-screenshots
-          path: review-shots/*.png
-          if-no-files-found: warn
-          retention-days: 5
+        run: |
+          shopt -s nullglob
+          for shot in review-shots/*.jpg; do
+            [ "$(stat -c %s "$shot")" -le 120000 ] || continue
+            tag="$(basename "$shot" .jpg)"
+            base64 -w 900 "$shot" | sed "s/^/REVIEW_PICTURE:$tag:/"
+          done
