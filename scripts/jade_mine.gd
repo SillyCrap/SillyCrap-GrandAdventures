@@ -33,10 +33,7 @@ var _wash: ShaderMaterial              # (darkens the rock: the sky's light does
 
 func build(level) -> JadeMine:
 	name = "JadeMine"
-	_jade = StandardMaterial3D.new()
-	_jade.albedo_color = Color(0.25, 0.85, 0.45, 0.92); _jade.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_jade.emission_enabled = true; _jade.emission = Color(0.15, 0.8, 0.35); _jade.emission_energy_multiplier = 1.6
-	_jade.roughness = 0.15; _jade.metallic_specular = 0.9; _jade.rim_enabled = true; _jade.rim = 0.6
+	_jade = Mats.jadeite()
 	_dirt = StandardMaterial3D.new(); _dirt.albedo_color = Color(0.32, 0.26, 0.2); _dirt.roughness = 0.95
 	_rock = Terrain.material()
 	_wash = ShaderMaterial.new(); var wsh := Shader.new()
@@ -359,8 +356,7 @@ func _vat(at: Vector3) -> void:
 
 func _bottle(at: Vector3) -> void:
 	var m := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.06; cm.bottom_radius = 0.12; cm.height = 0.38
-	var g := StandardMaterial3D.new(); g.albedo_color = Color(0.85, 0.55, 0.15, 0.8); g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; g.roughness = 0.1
-	cm.material = g; m.mesh = cm; m.position = at + Vector3(0, 0.19, 0)
+	cm.material = Mats.honey(); m.mesh = cm; m.position = at + Vector3(0, 0.19, 0)
 	add_child(m)
 
 

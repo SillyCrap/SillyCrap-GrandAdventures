@@ -575,14 +575,15 @@ void fragment() {
 	// riding on the globs
 	float streak = smoothstep(0.82, 0.97, 1.0 - abs(NORMAL.x - 0.35) * 2.2) * smoothstep(-0.2, 0.4, NORMAL.z);
 	float glint = smoothstep(0.75, 0.95, glob) * smoothstep(0.88, 0.98, 1.0 - abs(NORMAL.x + 0.25) * 2.0);
-	ALBEDO = col + vec3(1.0, 0.95, 0.8) * (streak * 0.55 + glint * 0.4);
+	ALBEDO = col + vec3(0.96, 0.82, 0.61) * (streak * 0.27 + glint * 0.19);
 	// the glow: warm from inside, running to a deep red at the edges, where light comes through it
 	vec3 red = vec3(1.0, 0.22, 0.04);
-	EMISSION = mix(vec3(1.0, 0.55, 0.1), red, clamp((fres * 1.3 + glob * 0.3) * redk, 0.0, 1.0)) * (0.85 + fres * 0.6)
-		+ vec3(1.0, 0.95, 0.85) * streak * 0.35;
-	ROUGHNESS = 0.03;
-	SPECULAR = 1.0;
-	CLEARCOAT = 1.0; CLEARCOAT_ROUGHNESS = 0.05;
+	EMISSION = mix(vec3(1.0, 0.55, 0.1), red, clamp((fres * 1.3 + glob * 0.3) * redk, 0.0, 1.0)) * (0.42 + fres * 0.36)
+		+ vec3(0.98, 0.83, 0.64) * streak * 0.14;
+	// Gloss follows the larger globs rather than making the whole honey surface a mirror.
+	ROUGHNESS = mix(0.13, 0.23, smoothstep(0.24, 0.82, glob));
+	SPECULAR = 0.59;
+	CLEARCOAT = 0.60; CLEARCOAT_ROUGHNESS = 0.17;
 	RIM = 0.6; RIM_TINT = 0.4;
 }
 """

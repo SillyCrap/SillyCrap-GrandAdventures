@@ -395,8 +395,7 @@ func _trees() -> void:
 ## The little things: rock outcrops on the walls, drifts at their feet, icicles, fences, prayer flags.
 func _details() -> void:
 	var rng := RandomNumberGenerator.new(); rng.seed = 11
-	var ice_mat := StandardMaterial3D.new(); ice_mat.albedo_color = Color(0.75, 0.9, 1.0, 0.8)
-	ice_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; ice_mat.roughness = 0.1; ice_mat.metallic_specular = 0.9
+	var ice_mat := Mats.icicle()
 	# rocks stuck out of the walls, so they're not flat boxes, and drifts piled at their feet
 	var stretches := [[-26.0, CLIFF_Z, 14.0, TERRACE_TOP], [CLIFF_Z, CANYON_Z0, 14.0, SHELF_TOP],
 		[CANYON_Z1, CHASM_Z0, 12.0, SHELF_TOP], [CHASM_Z1, -150.0, 12.0, SHELF_TOP], [-150.0, -190.0, 12.0, SUMMIT.y]]
