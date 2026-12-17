@@ -130,6 +130,13 @@ Single models are best (or kit sheets laid out with gaps between pieces, like th
 
 ## Checklist (outside the world)
 
+- **Side quests and silly stories** (to fill the climb's 25-30 minutes): proper little quests with a beginning,
+  a middle and a payoff, told in the game's voice (the narrator chiming in). Characters smoking that sweet honey
+  (Alf's patch, a honey-smoke den in Lantern Pass, the monks "meditating"). And real ways to **earn gold** that
+  aren't beating up the thief cats: odd jobs (deliveries up the mountain, herding the jui jui, helping the
+  porters at Cloud Dock), finding lost things, winning small contests (snowball fights, races, a honey-eating
+  contest), busking with Alf, selling what you find.
+
 - **Updates for everything, privately: the PC Bridge as the update hub.** The Bridge signs in to GitHub once
   (your login stays on that PC), pulls new builds of the game, SillyPad and the handheld app from the private
   repos, and the phone, the handhelds and the game ask the Bridge over Wi-Fi for anything newer (tap to update).
