@@ -539,7 +539,12 @@ void fragment() {
 			vec2 near_snow = normal_slope(snow_normal, wpos.xz * 0.12);
 			vec2 far_snow = normal_slope(snow_normal, wpos.zx * 0.043).yx;
 			vec2 g = mix(near_snow, far_snow * 0.36, k);
+			// The broad map shapes the drift; a mipmapped close layer gives the
+			// fresh surface softness without hard, bright speckles at distance.
+			vec2 powder = normal_slope(snow_normal, wpos.xz * 0.86);
 			micro_slope += vec3(g.x, 0.0, g.y) * lie * 0.55;
+			float unpacked = 1.0 - smoothstep(0.3, 0.8, worn);
+			micro_slope += vec3(powder.x, 0.0, powder.y) * lie * unpacked * 0.28;
 		}
 	}
 	// imperfections: nothing out here is clean
@@ -592,8 +597,11 @@ void fragment() {
 	float ash = smoothstep(0.1, 0.6, burnt + (vn(wpos.xz * 0.5) - 0.5) * 0.4);
 	vec3 cinder = mix(vec3(0.07, 0.06, 0.06), vec3(0.2, 0.17, 0.16), vn(wpos.xz * 1.9)) + vec3(0.25, 0.06, 0.0) * smoothstep(0.86, 0.9, vn(wpos.xz * 4.0)) * burnt;
 	ALBEDO = mix(ALBEDO, cinder, ash);
-	ROUGHNESS = 0.92;
-	SPECULAR = 0.25;
+	float fresh_cover = lie * (1.0 - pk * 0.83) * (1.0 - ash);
+	ROUGHNESS = mix(mix(0.92, 0.72, pk * lie), 0.973, fresh_cover);
+	SPECULAR = mix(0.27, 0.19, fresh_cover);
+	RIM = fresh_cover * 0.12;
+	RIM_TINT = 0.23;
 }
 """
 		_mat = ShaderMaterial.new()
