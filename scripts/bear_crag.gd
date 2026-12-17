@@ -147,9 +147,9 @@ func _rib(at: Vector3, radii: Vector3, seed: float, mat: Material) -> MeshInstan
 			var c := _point(j + 1, i + 1, RINGS, SIDES, seed) * radii
 			var d := _point(j, i + 1, RINGS, SIDES, seed) * radii
 			if j < RINGS - 1:
-				_tri(surf, a, b, c)
+				_tri(surf, a, c, b)
 			if j > 0:
-				_tri(surf, a, c, d)
+				_tri(surf, a, d, c)
 	var instance := _surface(surf, mat)
 	instance.position = at
 	return instance
