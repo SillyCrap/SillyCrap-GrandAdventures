@@ -80,7 +80,8 @@ func height_at(x: float, z: float) -> float:
 	var h := _raw_height(x, z)
 	if _nearest(x, z)[0] <= 0.0:
 		return h                                                              # (never under a floor)
-	return HighMountain.shape(x, z, Valley.shape(x, z, _gorges(x, z, River.carve(x, z, h))))   # (the trail up the mountain, too)
+	h = HighMountain.shape(x, z, Valley.shape(x, z, _gorges(x, z, River.carve(x, z, h))))
+	return MedusaShrine.shape_land(x, z, Ridge.shape_landing(x, z, h))
 
 
 ## Gorges: deep cuts between peaks (the rope bridges cross them). [from, to, half-width, floor height]
@@ -220,7 +221,7 @@ func _plant() -> void:
 		var x := rng.randf_range(X0 + 5, X1 - 5)
 		var z := rng.randf_range(Z0 + 5, Z1 - 5)
 		var nf := _nearest(x, z)
-		if PATCH.grow(1.5).has_point(Vector2(x, z)) or MedusaShrine.AREA.has_point(Vector2(x, z)) \
+		if PATCH.grow(1.5).has_point(Vector2(x, z)) or Ridge.BRIDGE_CLEAR.has_point(Vector2(x, z)) \
 				or River.nearest(x, z)[0] < River.WIDTH * 2.4 or _gorges(x, z, 999.0) < 900.0 or Valley.clear(x, z) \
 				or (z < -186.0 and HighMountain.clear(x, z)):
 			continue                                                           # (not in the patch, the river, the gorges...)
@@ -258,6 +259,15 @@ func _plant() -> void:
 				rock_xf.append(Transform3D(turn.scaled(Vector3(s3, s3 * rng.randf_range(0.5, 0.9), s3 * rng.randf_range(0.8, 1.3))), Vector3(x, y - s3 * 0.2, z)))
 			else:
 				add.call(stones[rng.randi() % stones.size()], rng.randf_range(0.5, 1.8), x, y, z, turn, 0.2)
+	# Filter after sampling to keep all unrelated placements on the same RNG stream.
+	var keep := func(at: Vector3) -> bool:
+		var p := Vector2(at.x, at.z)
+		return not MedusaShrine.AREA.has_point(p) and MedusaShrine.trail_at(p).x >= 3.4
+	pine_xf = pine_xf.filter(func(xf: Transform3D) -> bool: return keep.call(xf.origin))
+	bush_xf = bush_xf.filter(func(xf: Transform3D) -> bool: return keep.call(xf.origin))
+	rock_xf = rock_xf.filter(func(xf: Transform3D) -> bool: return keep.call(xf.origin))
+	for key in more:
+		more[key] = more[key].filter(func(entry: Array) -> bool: return keep.call(entry[2]))
 	var kit_pine := pine_kit()
 	if not kit_pine.is_empty():
 		_plant_pine_groups(kit_pine, pine_xf)
