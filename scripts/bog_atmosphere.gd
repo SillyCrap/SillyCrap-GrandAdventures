@@ -74,17 +74,20 @@ void fragment() {
 	float y = 1.0 - uv.y;
 	vec2 p = (uv - vec2(0.5,0.43))*vec2(2.0,2.05);
 	// A fully feathered footprint so the card never appears as a rectangle.
-	float edge = (1.0-smoothstep(0.23,0.987,length(p))) * smoothstep(0.0,0.21,y)
-		* (1.0-smoothstep(0.37,1.0,y));
+	float edge = (1.0-smoothstep(0.29,0.994,length(p))) * smoothstep(0.0,0.16,y)
+		* (1.0-smoothstep(0.34,0.98,y));
 	float t=TIME*0.054;
 	vec2 n=uv*vec2(5.7,3.25)+vec2(seed-t,t*0.31);
 	float n1=billow(n);
 	float n2=billow(n*1.91+vec2(9.2,5.7)-vec2(0.03,0.014)*TIME);
-	float ribbons=smoothstep(0.28,0.90,n1*0.72+n2*0.28);
+	float ribbons=smoothstep(0.28,0.82,n1*0.69+n2*0.31);
+	float fine=billow(uv*vec2(9.2,4.1)+vec2(21.0+seed-t*0.42,-8.7+t*0.25));
 	float dist=-VERTEX.z;
-	float fade=smoothstep(2.4,6.0,dist)*(1.0-smoothstep(57.0,106.0,dist));
-	ALBEDO=mix(vec3(0.63,0.70,0.63),vec3(0.84,0.85,0.73),ribbons);
-	ALPHA=edge*fade*density*(0.25+ribbons*0.75);
+	float fade=smoothstep(2.0,5.8,dist)*(1.0-smoothstep(55.0,98.0,dist));
+	// Pale honey above the darker liquid, transparent between ribbons. Triple
+	// depth along a pool shore reads as vapor, never as a flat orange wall.
+	ALBEDO=mix(vec3(0.78,0.52,0.22),vec3(0.95,0.78,0.43),ribbons * 0.69 + fine * 0.21);
+	ALPHA=edge*fade*density*(0.30+ribbons*0.68)*(0.76+fine*0.24);
 }
 """
 
@@ -105,18 +108,18 @@ static func add_bank_mist(parent: Node3D, origin: Vector2, radius: float, y: flo
 	# Mesh extent changes per bank; there are no collision nodes or additional lights.
 	for i in 3:
 		var angle := key * 1.37 + float(i) * 2.094
-		var at := origin + Vector2(cos(angle), sin(angle)) * radius * (0.62 + i * 0.065)
+		var at := origin + Vector2(cos(angle), sin(angle)) * radius * (0.38 + i * 0.118)
 		var plume := MeshInstance3D.new()
 		plume.name = "LowBogMist_%d_%d" % [key, i]
 		var sheet := QuadMesh.new()
-		sheet.size = Vector2(radius * (1.07 + i * 0.14), 1.22 + i * 0.17)
+		sheet.size = Vector2(radius * (1.17 + i * 0.13), 1.68 - i * 0.16)
 		plume.mesh = sheet
 		plume.material_override = _mist_finish
-		plume.position = Vector3(at.x, y + 0.35 + i * 0.13, at.y)
+		plume.position = Vector3(at.x, y + 0.63 + i * 0.135, at.y)
 		plume.extra_cull_margin = radius + 0.75
 		plume.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		plume.set_instance_shader_parameter("seed", float(key) * 1.92 + i * 2.8)
-		plume.set_instance_shader_parameter("density", 0.14 + 0.019 * i)
+		plume.set_instance_shader_parameter("density", 0.31 + 0.039 * i)
 		parent.add_child(plume)
 
 
