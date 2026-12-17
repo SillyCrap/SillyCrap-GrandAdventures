@@ -29,21 +29,19 @@ var visits := 0                     # (tests)
 var _jade: StandardMaterial3D
 var _dirt: StandardMaterial3D
 var _rock: Material
-var _wash: ShaderMaterial              # (darkens the rock: the sky's light doesn't reach down here)
 
 
 func build(level) -> JadeMine:
 	name = "JadeMine"
-	_jade = Mats.jadeite()
+	_jade = Mats.jadeite().duplicate() as StandardMaterial3D
+	_jade.emission_energy_multiplier *= 0.70
 	_dirt = StandardMaterial3D.new(); _dirt.albedo_color = Color(0.32, 0.26, 0.2); _dirt.roughness = 0.95
-	_rock = Terrain.material()
-	_wash = ShaderMaterial.new(); var wsh := Shader.new()
-	wsh.code = "shader_type spatial;\nrender_mode unshaded, blend_mul, depth_draw_never, cull_disabled;\nvoid fragment() { ALBEDO = vec3(0.62, 0.56, 0.5); }"
-	_wash.shader = wsh
+	line_hub=preload("res://scripts/jade_mine_hub.gd").new()
+	_rock = line_hub.hall_material()
 	_mouth(level)
 	_shaft()
 	_chamber()
-	line_hub = preload("res://scripts/jade_mine_hub.gd").new().build(self,level.high)
+	line_hub.build(self,level.high)
 	add_child(line_hub)
 	far_area = line_hub.ash_exit
 	far_inside = line_hub.ash.exit + Vector3(0.0,0.10,2.6)
@@ -277,7 +275,7 @@ func _bees() -> void:
 func _floor(at: Vector3, size: Vector2) -> void:
 	var b := StaticBody3D.new(); b.position = at + Vector3(0, -0.5, 0)
 	var m := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(size.x, 1.0, size.y); bm.material = _dirt
-	m.mesh = bm; m.material_overlay = _wash; b.add_child(m)
+	m.mesh = bm; b.add_child(m)
 	var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = bm.size; cs.shape = bs; b.add_child(cs)
 	add_child(b)
 
@@ -286,7 +284,7 @@ func _wall(at: Vector3, size: Vector3) -> void:
 	var b := StaticBody3D.new(); b.position = at
 	var m := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = size
 	bm.subdivide_width = clampi(int(size.x / 1.5), 1, 30); bm.subdivide_height = clampi(int(size.y / 1.5), 1, 30); bm.subdivide_depth = clampi(int(size.z / 1.5), 1, 30)
-	m.mesh = bm; m.material_override = _rock; m.material_overlay = _wash; b.add_child(m)
+	m.mesh = bm; m.material_override = _rock; b.add_child(m)
 	var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = size; cs.shape = bs; b.add_child(cs)
 	add_child(b)
 

@@ -47,6 +47,7 @@ func build(owner, high: HighMountain) -> Node3D:
 		Vector3(-39.3,-202.7,-162.0),Vector3(-36.4,-198.92,-177.1),Vector3(-39.10,-195.54,-189.0),Vector3(-40.0,-195.0,-193.9),ash_finish-Vector3.UP*0.060])
 	routes.assign([west,east,north])
 	_exchange_hall()
+	_frame_junctions()
 	var names := ["1  HONEYVEIN LOWER WORKS","2  CLIFFWORKS","3  ASH ADIT / MOUNT GLOOM"]
 	var colors := [Color(0.29,0.83,0.55),Color(0.54,0.76,0.95),Color(1.0,0.55,0.31)]
 	for i in routes.size():
@@ -118,6 +119,50 @@ func _exchange_hall() -> void:
 					at+p1*next*ledge+hump+Vector3.UP*t1*height,
 					Color(0.31,0.38,0.32).lightened(0.14+0.08*sin(i+j+k)))
 	_mesh(shell,_cave_stone(),"MineExchangeMineralButtresses")
+
+
+func hall_material() -> Material:
+	var ground_rock := _cave_stone().duplicate() as ShaderMaterial
+	ground_rock.set_shader_parameter("finish_bias",Color(0.42,0.35,0.28))
+	return ground_rock
+
+
+func _frame_junctions() -> void:
+	var seals := SurfaceTool.new()
+	seals.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var wood := SurfaceTool.new()
+	wood.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var collars := [
+		[Vector3(-61.95,-205,-123),Vector3.FORWARD,4.18,4.59],
+		[Vector3(-18.05,-205,-107),Vector3.BACK,4.18,4.59],
+		[Vector3(-40,-205,-143.95),Vector3.RIGHT,3.63,4.20],
+	]
+	for i in collars.size():
+		var c:Vector3=collars[i][0]
+		var side:Vector3=collars[i][1]
+		var radius:float=collars[i][2]
+		var limit:float=collars[i][3]
+		var ring:=_ring(c,side,radius,16+i*3,i)
+		var color:=Color(0.36,0.37,0.30)
+		# Close the exposed box-wall corners against the irregular arch.
+		# The old wall lintel and the new tunnel no longer silhouette against
+		# an underground view of the sky. This frame is render-only.
+		for k in ring.size()-1:
+			var lo:=ring[k]
+			var hi:=ring[k+1]
+			var ridge_lo:=Vector3(lo.x,c.y+7.36,lo.z)
+			var ridge_hi:=Vector3(hi.x,c.y+7.36,hi.z)
+			_quad(seals,lo,hi,ridge_lo,ridge_hi,color.lightened(0.10+0.08*sin(k*1.84+i)))
+		for d in [-1.0,1.0]:
+			var signed_side:=side*float(d)
+			var post:=c+signed_side*(radius-0.06)
+			_detail_bar(wood,post-Vector3.UP*0.03,post+Vector3.UP*4.98,0.40,0.36,Color(0.66,0.41,0.23))
+			var skirt:=c+signed_side*limit
+			_quad(seals,post,post+Vector3.UP*7.35,skirt,skirt+Vector3.UP*7.35,color)
+		_detail_bar(wood,c-side*(radius+0.17)+Vector3.UP*4.75,c+side*(radius+0.18)+Vector3.UP*4.86,
+			0.44,0.38,Color(0.75,0.51,0.26))
+	_mesh(seals,_cave_stone(),"RockJoinedDoorwayCollars")
+	_mesh(wood,_tread(),"TimberedMinePortals")
 
 
 func _connect(lead: PackedVector3Array, branch: PackedVector3Array, buffer: float, shoulder_y: float) -> PackedVector3Array:
@@ -443,6 +488,7 @@ render_mode cull_disabled;
 varying vec3 p;
 varying vec3 n;
 uniform sampler2D shale : source_color, repeat_enable, filter_linear_mipmap;
+uniform vec3 finish_bias:source_color=vec3(1.0);
 uniform sampler2D grain : hint_normal, repeat_enable, filter_linear_mipmap;
 void vertex(){p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;n=normalize(MODEL_NORMAL_MATRIX*NORMAL);}
 void fragment(){
@@ -452,7 +498,7 @@ void fragment(){
 	vec3 bed=texture(shale,p.zy*.42).rgb*w.x+texture(shale,p.xz*.48).rgb*w.y+texture(shale,p.xy*.43).rgb*w.z;
 	float chips=cos(p.x*10.3+sin(p.z*3.3))*sin(p.y*17.3+p.z*9.5);
 	float seam=pow(clamp(abs(sin(p.y*7.1 + sin(p.z*.39)*1.2 + sin(p.x*.40)))-.36,0.,1.)*1.6,4.0);
-	ALBEDO=mix(COLOR.rgb,bed*vec3(.47,.41,.31),.54)*(.97+.052*chips-.10*seam);
+	ALBEDO=mix(COLOR.rgb*finish_bias,bed*vec3(.47,.41,.31),.54)*(.97+.052*chips-.10*seam);
 	vec3 m=texture(grain,p.zy*.69).rgb*w.x+texture(grain,p.xz*.73).rgb*w.y+texture(grain,p.xy*.70).rgb*w.z;
 	NORMAL_MAP=m;
 	NORMAL_MAP_DEPTH=.61;
