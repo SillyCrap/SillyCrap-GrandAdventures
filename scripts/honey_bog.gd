@@ -296,6 +296,8 @@ func build(level) -> HoneyBog:
 	if level != null and level.terrain != null:
 		BogAtmosphere.dress_dry_approach(self, level.terrain, CAVE_SPINE, [2.0, 2.1, 2.25, 2.4], true)
 	_feeder_seep(level)
+	if level != null and level.terrain != null:
+		preload("res://scripts/cave_honey_outflow.gd").add_to(self, level.terrain, BeeCavePassage.MOUTH, y - SURFACE + 0.051)
 	_wetland_groves(level.terrain)
 	_lily_pads()
 	_reeds(level.terrain, wet_lines)
