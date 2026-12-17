@@ -20,7 +20,8 @@ const SITES := [
 	{"id": "frost_spires", "title": "The Spires", "kind": "peak", "at": Vector3(55, 105, -594), "r": 69.0, "h": 16.0, "uv": Vector2(0.65, 0.35), "links": ["monastery"]},
 	{"id": "monastery", "title": "Frostbite Monastery", "kind": "town", "at": Vector3(-75, 148, -762), "r": 34.0, "h": 15.0, "uv": Vector2(0.46, 0.26), "links": ["jade_mine", "bears_peak"]},
 	{"id": "jade_mine", "title": "Jadeite Mine", "kind": "cave", "at": Vector3(-174, 160, -800), "r": 14.0, "h": 8.0, "uv": Vector2(0.27, 0.23), "links": ["mount_gloom"]},
-	{"id": "mount_gloom", "title": "Mount Gloom", "kind": "volcano", "at": Vector3(-205, 172, -905), "r": 34.0, "h": 14.0, "uv": Vector2(0.15, 0.12), "links": ["bears_peak"]},
+	{"id": "mount_gloom", "title": "Mount Gloom", "kind": "volcano", "at": Vector3(-205, 172, -905), "r": 34.0, "h": 14.0, "uv": Vector2(0.15, 0.12), "links": ["gloom_wharf"]},
+	{"id": "gloom_wharf", "title": "Mount Gloom Wharf", "kind": "dock", "at": Vector3(-168.5, 172.84, -908.6), "r": 11.5, "h": 4.0, "uv": Vector2(0.285, 0.158), "links": ["bears_peak"]},
 	{"id": "bears_peak", "title": "Bear’s Peak", "kind": "peak", "at": Vector3(0, 192, -925), "r": 36.0, "h": 12.0, "uv": Vector2(0.55, 0.11), "links": []},
 ]
 const START_ID := "lantern_town"

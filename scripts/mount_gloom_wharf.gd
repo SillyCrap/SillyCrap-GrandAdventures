@@ -1,0 +1,298 @@
+extends Node3D
+class_name MountGloomWharf
+## An ore transfer station, not a second Cloud Dock: a narrow basalt crossing feeds a
+## timber trestle with a tiered weighhouse and a side berth over the north edge.
+
+const VOLCANO_CENTER := Vector2(-205.0, -905.0)
+const OUT := Vector2(205.0, -20.0)
+const DECK_Y := 0.84
+
+var _wood: Material
+var _seared: Material
+var _iron: StandardMaterial3D
+var _stone: StandardMaterial3D
+var _gold: StandardMaterial3D
+var _fireglass: StandardMaterial3D
+var _rope: StandardMaterial3D
+var _hoist_line: MeshInstance3D
+var _ore: Node3D
+var _handwheel: Node3D
+
+
+static func gorge_height(x: float, z: float, original: float) -> float:
+	var rel := Vector2(x, z) - VOLCANO_CENTER
+	var axis := OUT.normalized()
+	var along := rel.dot(axis)
+	if along < 24.0 or along > 72.0:
+		return original
+	var across := rel.dot(Vector2(axis.y, -axis.x))
+	var width := 1.0 - smoothstep(14.0, 29.0, absf(across + 1.5))
+	var lip := smoothstep(24.0, 36.0, along)
+	var far_side := 1.0 - smoothstep(56.0, 72.0, along)
+	return lerpf(original, minf(original, 134.0), width * lip * far_side)
+
+
+func build(center: Vector3, destination: Vector3, lava: ShaderMaterial) -> Vector3:
+	name = "MountGloomWharf"
+	position = center
+	var axis := OUT.normalized()
+	var forward := Vector3(axis.x, 0, axis.y)
+	var side := Vector3(axis.y, 0, -axis.x)
+	basis = Basis(side, Vector3.UP, forward)
+	_wood = Mats.wood()
+	_seared = Mats.dark_wood()
+	_iron = _finish(Color(0.21, 0.17, 0.16), 0.62, 0.64)
+	_stone = _finish(Color(0.13, 0.10, 0.11), 0.96, 0.0)
+	_gold = _finish(Color(0.61, 0.27, 0.09), 0.49, 0.52)
+	_rope = _finish(Color(0.39, 0.23, 0.13), 1.0, 0.0)
+	_fireglass = _finish(Color(1.0, 0.47, 0.14), 0.75, 0.0)
+	_fireglass.emission_enabled = true
+	_fireglass.emission = Color(1.0, 0.29, 0.05)
+	_fireglass.emission_energy_multiplier = 1.3
+	var station := StaticBody3D.new()
+	station.name = "OreTransferTrestle"
+	add_child(station)
+	# An actual walking surface above the existing hot river; no changes to lava damage.
+	_deck(station, 0, 4.25, -7.93, 11.0)
+	_span(station, Vector3(0, -0.08, -11.5), Vector3(0, DECK_Y + 0.16, -7.88), 4.25, false)
+	_span(station, Vector3(0, DECK_Y - 0.03, 10.50), Vector3(0, -0.08, 14.3), 4.25, false)
+	for x in [-2.02, 2.02]:
+		_guard(station, Vector3(x, DECK_Y, -7.90), Vector3(x, DECK_Y, 9.8))
+	# The entire approach is walkable; the freight operations only occupy the left apron.
+	_span(station, Vector3(0, -0.08, 20.5), Vector3(0, DECK_Y + 0.17, 23.94), 4.8, false)
+	_deck(station, 0, 4.8, 23.8, 31.15)
+	_deck(station, -1.90, 13.1, 31.10, 43.5)
+	_guard(station, Vector3(-2.32, DECK_Y, 24.0), Vector3(-2.32, DECK_Y, 31.1))
+	_guard(station, Vector3(2.32, DECK_Y, 24.0), Vector3(2.32, DECK_Y, 31.1))
+	_guard(station, Vector3(-8.35, DECK_Y, 31.2), Vector3(-2.32, DECK_Y, 31.2))
+	_guard(station, Vector3(4.55, DECK_Y, 31.2), Vector3(2.32, DECK_Y, 31.2))
+	_guard(station, Vector3(-8.35, DECK_Y, 31.2), Vector3(-8.35, DECK_Y, 43.4))
+	_guard(station, Vector3(-8.35, DECK_Y, 43.4), Vector3(4.55, DECK_Y, 43.4))
+	_guard(station, Vector3(4.55, DECK_Y, 31.2), Vector3(4.55, DECK_Y, 34.1))
+	_guard(station, Vector3(4.55, DECK_Y, 40.1), Vector3(4.55, DECK_Y, 43.4))
+	_trestle(station)
+	_weighhouse(station)
+	_crane(station)
+	_lamps(station)
+	_lava_gorge(lava)
+
+	# Ferry yaw comes from the actual two stops. Walk through its open local -X side,
+	# not into either of the local +/-Z saddle rails, even if the arrival point moves.
+	var berth := center + basis * Vector3(10.9, DECK_Y + 0.15, 37.1)
+	var flight := destination - berth
+	var yaw := atan2(flight.x, flight.z)
+	var open_side := Vector3(cos(yaw), 0, -sin(yaw))
+	var tip := berth - open_side * 2.18
+	tip.y = center.y + DECK_Y + 0.405
+	var top := berth - open_side * 6.86
+	top.y = center.y + DECK_Y + 0.02
+	_span(station, basis.inverse() * (top - center), basis.inverse() * (tip - center), 2.2, true)
+	return berth
+
+
+func _finish(c: Color, rough: float, metal: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = rough
+	m.metallic = metal
+	return m
+
+
+func _block(parent: Node3D, at: Vector3, size: Vector3, mat: Material) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh.material = mat
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.position = at
+	parent.add_child(mi)
+	return mi
+
+
+func _collision(parent: StaticBody3D, at: Vector3, size: Vector3, axes := Basis.IDENTITY) -> void:
+	var shape := BoxShape3D.new()
+	shape.size = size
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	cs.transform = Transform3D(axes, at)
+	parent.add_child(cs)
+
+
+func _strut(root: Node3D, a: Vector3, b: Vector3, size: Vector2, mat: Material) -> void:
+	var d := b - a
+	var up := Vector3.RIGHT if absf(d.normalized().y) > 0.985 else Vector3.UP
+	_block(root, (a + b) * 0.5, Vector3(size.x, size.y, d.length()), mat).basis = Basis.looking_at(d, up)
+
+
+func _deck(body: StaticBody3D, x: float, width: float, start: float, end: float) -> void:
+	var length := end - start
+	_collision(body, Vector3(x, DECK_Y - 0.16, (start + end) * 0.5), Vector3(width, 0.32, length))
+	var count := ceili(length / 0.43)
+	var run := length / count
+	for i in count:
+		_block(body, Vector3(x, DECK_Y - 0.08, start + (float(i) + 0.5) * run),
+			Vector3(width, 0.16, run - 0.013), _seared if i % 7 == 0 else _wood)
+	for s in [-1.0, 1.0]:
+		_block(body, Vector3(x + float(s) * (width * 0.5 - 0.12), DECK_Y - 0.30, (start + end) * 0.5),
+			Vector3(0.24, 0.37, length), _seared)
+
+
+func _span(body: StaticBody3D, a: Vector3, b: Vector3, width: float, guard: bool) -> void:
+	var d := b - a
+	var axes := Basis.looking_at(d, Vector3.UP)
+	var count := ceili(d.length() / 0.40)
+	var run := d.length() / count
+	_collision(body, a.lerp(b, 0.5) - axes.y * 0.11, Vector3(width, 0.22, d.length() + 0.08), axes)
+	for i in count:
+		var mid := (float(i) + 0.5) / count
+		_block(body, a.lerp(b, mid) - axes.y * 0.10, Vector3(width, 0.20, run - 0.012), _wood).basis = axes
+	for s in [-1.0, 1.0]:
+		var side := axes.x * (width * 0.5 - 0.08) * float(s)
+		_strut(body, a + side - axes.y * 0.19, b + side - axes.y * 0.19, Vector2(0.17, 0.24), _seared)
+		if guard:
+			# Leave the last reach aboard unobstructed.
+			_guard(body, a + side, a.lerp(b, 0.69) + side)
+
+
+func _guard(body: StaticBody3D, a: Vector3, b: Vector3) -> void:
+	var n := maxi(1, ceili(a.distance_to(b) / 1.8))
+	for i in n + 1:
+		var p := a.lerp(b, float(i) / n)
+		_block(body, p + Vector3.UP * 0.53, Vector3(0.16, 1.06, 0.16), _seared)
+	_strut(body, a + Vector3.UP * 0.91, b + Vector3.UP * 0.91, Vector2(0.15, 0.14), _seared)
+	_strut(body, a + Vector3.UP * 0.51, b + Vector3.UP * 0.51, Vector2(0.056, 0.056), _rope)
+	_collision(body, (a + b) * 0.5 + Vector3.UP * 0.49, Vector3(0.16, 1.0, a.distance_to(b)), Basis.looking_at(b - a, Vector3.UP))
+
+
+func _trestle(body: StaticBody3D) -> void:
+	for ix in 4:
+		var z := 28.0 + float(ix) * 4.28
+		var w := 2.20 if ix == 0 else 4.18
+		var x := 0.0 if ix == 0 else -1.7
+		var foot := -7.0 - float(ix) * 9.5
+		_strut(body, Vector3(x - w - 0.6, 0.44, z), Vector3(x + w + 0.6, 0.44, z), Vector2(0.42, 0.57), _seared)
+		for s in [-1.0, 1.0]:
+			var p := Vector3(x + float(s) * w, 0.22, z)
+			var base := Vector3(x + float(s) * (w - 0.65), foot, z - 1.5)
+			_strut(body, p, base, Vector2(0.64, 0.70), _seared)
+			_block(body, p - Vector3.UP * 0.55, Vector3(0.78, 0.25, 0.84), _iron)
+			_strut(body, base.lerp(p, 0.48), Vector3(x - s * w, 0.19, z), Vector2(0.32, 0.44), _wood)
+			if ix > 0:
+				_strut(body, p, base + Vector3(0, 6.8, -4.4), Vector2(0.36, 0.39), _seared)
+
+
+func _weighhouse(body: StaticBody3D) -> void:
+	# Stone-footed forge/warehouse, taller on the inland side. No blocking walls on the lane.
+	var o := Vector3(-5.25, DECK_Y, 36.15)
+	_block(body, o + Vector3(0, 0.24, 0), Vector3(5.25, 0.48, 4.55), _stone)
+	for x in [-2.12, 2.12]:
+		for z in [-1.86, 1.86]:
+			_block(body, o + Vector3(x, 1.62, z), Vector3(0.28, 3.23, 0.28), Mats.lacquer())
+			_collision(body, o + Vector3(x, 1.62, z), Vector3(0.34, 3.23, 0.34))
+	for z in [-1.77, 1.77]:
+		_block(body, o + Vector3(0, 1.28, z), Vector3(4.04, 2.07, 0.16), _seared)
+		for x in [-1.32, -0.4, 0.52, 1.44]:
+			_block(body, o + Vector3(x, 1.55, z * 1.064), Vector3(0.48, 0.90, 0.10), _fireglass)
+			_block(body, o + Vector3(x, 1.55, z * 1.10), Vector3(0.07, 0.90, 0.07), _seared)
+	_block(body, o + Vector3(0, 3.04, 0), Vector3(4.8, 0.30, 3.92), Mats.lacquer())
+	var low := Architecture.roof(4.7, 3.70, 0.97, 0.66, 0.38, Mats.roof("red"))
+	low.position = o + Vector3.UP * 3.15
+	body.add_child(low)
+	var cap := Architecture.roof(2.55, 2.0, 0.73, 0.40, 0.29, Mats.roof("gold"))
+	cap.position = o + Vector3(-0.48, 4.45, -0.30)
+	body.add_child(cap)
+	_block(body, o + Vector3(-0.48, 4.35, -0.30), Vector3(2.23, 0.78, 1.76), _seared)
+	_block(body, o + Vector3(-1.65, 4.7, 1.35), Vector3(0.52, 2.35, 0.57), _stone)
+	_block(body, o + Vector3(-1.65, 5.84, 1.35), Vector3(0.73, 0.28, 0.77), _iron)
+
+
+func _crane(body: StaticBody3D) -> void:
+	# Jib reaches over the back lip, away from the dolphin's takeoff arc.
+	var p := Vector3(-5.7, DECK_Y, 40.95)
+	var tip := p + Vector3(-3.15, 5.25, 4.5)
+	_block(body, p + Vector3.UP * 0.16, Vector3(1.98, 0.32, 1.7), _stone)
+	_collision(body, p + Vector3.UP * 0.58, Vector3(1.25, 1.16, 1.10))
+	_strut(body, p, p + Vector3.UP * 4.7, Vector2(0.39, 0.39), _seared)
+	_strut(body, p + Vector3(0, 1.25, 0), tip, Vector2(0.28, 0.44), _wood)
+	_strut(body, p + Vector3.UP * 4.7, tip, Vector2(0.051, 0.051), _rope)
+	for side in [-1.0, 1.0]:
+		_strut(body, p + Vector3(side * 0.77, 0.18, 0), p + Vector3.UP * 2.2, Vector2(0.23, 0.24), _seared)
+	_handwheel = Node3D.new()
+	_handwheel.position = p + Vector3(0.0, 1.36, -0.31)
+	body.add_child(_handwheel)
+	for i in 4:
+		_block(_handwheel, Vector3.ZERO, Vector3(0.80, 0.10, 0.13), _gold).rotation.z = float(i) * PI * 0.25
+	_hoist_line = _block(body, tip, Vector3(0.057, 1.0, 0.057), _rope)
+	_ore = Node3D.new()
+	_ore.position = tip
+	body.add_child(_ore)
+	_block(_ore, Vector3.ZERO, Vector3(0.79, 0.57, 0.68), _seared)
+	for x in [-0.31, 0.31]:
+		_block(_ore, Vector3(x, 0, 0), Vector3(0.078, 0.64, 0.75), _iron)
+	for z in [-0.15, 0.17]:
+		var ox := _block(_ore, Vector3(0.10, 0.30, z), Vector3(0.34, 0.18, 0.25), _gold)
+		ox.rotation.y = z * 3.8
+	# The sling actually lands on a lower loading stage, not in mid-air.
+	var shelf := tip - Vector3.UP * 8.92
+	for i in 6:
+		_block(body, shelf + Vector3(0, -0.095, (float(i) - 2.5) * 0.42), Vector3(2.60, 0.19, 0.41), _wood)
+	for x in [-1.14, 1.14]:
+		var edge := shelf + Vector3(float(x), -0.22, 0.89)
+		_strut(body, edge, Vector3(-7.2 + float(x) * 0.62, DECK_Y - 0.68, 41.5), Vector2(0.24, 0.30), _seared)
+		_strut(body, edge, Vector3(-7.2 + float(x) * 0.62, DECK_Y - 6.3, 41.5), Vector2(0.23, 0.26), _seared)
+	_ore.set_meta("cable_origin", tip)
+	_update_hoist(0.0)
+	for v in [Vector3(-2.9, DECK_Y + 0.32, 39.6), Vector3(-3.43, DECK_Y + 0.30, 41.6), Vector3(-7.82, DECK_Y + 0.25, 39.65)]:
+		_block(body, v, Vector3(0.74, 0.60, 0.63), _wood)
+		_block(body, v + Vector3.UP * 0.04, Vector3(0.80, 0.09, 0.69), _iron)
+
+
+func _lamps(body: StaticBody3D) -> void:
+	for p in [Vector3(-2.27, DECK_Y, 25.5), Vector3(2.27, DECK_Y, 29.6),
+			Vector3(4.44, DECK_Y, 33.55), Vector3(4.44, DECK_Y, 40.62), Vector3(-2.58, DECK_Y, 33.15)]:
+		_block(body, p + Vector3.UP * 1.03, Vector3(0.16, 2.08, 0.16), _seared)
+		body.add_child(HangingLantern.new().build(p + Vector3(0, 2.25, 0.24), 0.23, false))
+		_block(body, p + Vector3(0, 2.25, 0.13), Vector3(0.13, 0.13, 0.42), _seared)
+	var sign := Label3D.new()
+	sign.text = "GLOOM WHARF\nFerry to Bear’s Peak"
+	sign.font_size = 64
+	sign.pixel_size = 0.005
+	sign.outline_size = 8
+	sign.modulate = Color(1, 0.66, 0.30)
+	sign.position = Vector3(-2.36, 3.8, 26.1)
+	sign.rotation.y = PI
+	body.add_child(sign)
+
+
+func _lava_gorge(lava: ShaderMaterial) -> void:
+	# Deep, non-navigable flows: no extra particles or dynamic lights on Android.
+	var basalt := _stone
+	for p in [Vector3(-11.0, -23.5, 35.4), Vector3(12.2, -25.0, 40.1), Vector3(-14.4, -26.0, 43.9)]:
+		var ribs := _block(self, p, Vector3(4.3, 24.0, 6.7), basalt)
+		ribs.rotation.z = p.x * 0.02
+	var start := Vector3(-13, -35.8, 41.5)
+	for coord in [Vector3(-8.8, -36.1, 44.1), Vector3(-1.3, -36.3, 46.8),
+			Vector3(5.0, -36.8, 49.3), Vector3(10.4, -37.0, 48.7), Vector3(15.1, -37.3, 51.0)]:
+		var finish: Vector3 = coord
+		var center := start.lerp(finish, 0.5)
+		var d := finish - start
+		_block(self, center, Vector3(2.2, 0.14, d.length() + 0.25), lava).basis = Basis.looking_at(d, Vector3.UP)
+		start = finish
+
+
+func _update_hoist(t: float) -> void:
+	var at: Vector3 = _ore.get_meta("cable_origin")
+	var loop := fposmod(t, 18.0)
+	var lower := smoothstep(2.0, 6.5, loop) - smoothstep(9.2, 14.5, loop)
+	var len := lerpf(1.53, 8.3, lower)
+	_hoist_line.position = at - Vector3.UP * (len * 0.5)
+	_hoist_line.scale.y = len
+	_ore.position = at - Vector3.UP * (len + 0.26)
+	_ore.rotation.y = sin(t * 1.12) * 0.13
+	_handwheel.rotation.z = len * 2.0
+
+
+func _process(_dt: float) -> void:
+	var camera := get_viewport().get_camera_3d()
+	if _ore and (not camera or camera.global_position.distance_squared_to(global_position) < 110.0 * 110.0):
+		_update_hoist(Time.get_ticks_msec() * 0.001)

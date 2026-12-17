@@ -21,7 +21,8 @@ var scorched := 0                    # (tests)
 var _ow := {}                        # pet -> when it last got burned
 
 
-func build(level) -> MountGloom:
+func build(level, arrival_saddle := HighMountain.PEAK + Vector3(0, 18.0, 6.0),
+		arrival_land := HighMountain.PEAK + Vector3(4.0, 0, 4.0)) -> MountGloom:
 	name = "MountGloom"
 	var pd: Array = HighMountain.PADS[PAD]
 	c = Vector3(pd[0], pd[2], pd[1]); r = pd[3]
@@ -54,16 +55,15 @@ func build(level) -> MountGloom:
 	sign.modulate = Color(1.0, 0.55, 0.3); sign.outline_size = 12; sign.outline_modulate = Color(0.1, 0.02, 0.0)
 	sign.position = arrive + to_peak * 6.0 + Vector3(0, 3.2, 0); sign.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y; sign.pixel_size = 0.007
 	add_child(sign)
-	# the sky dolphin, waiting at the edge nearest the peak, to fly you up to the Bear
-	var edge := c + to_peak * (r - 3.0)
-	var top := peak + Vector3(0, 18.0, 6.0)
-	ferry = DolphinFerry.new().build(null, edge + Vector3(0, 0.15, 0), top, edge - to_peak * 3.0, peak + Vector3(4.0, 0, 4.0))
+	# The wharf extends over the east gorge. Start the same trip from the open side of the saddle.
+	var top: Vector3 = arrival_saddle
+	var wharf := MountGloomWharf.new()
+	var berth := wharf.build(c, top, lava_material())
+	add_child(wharf)
+	ferry = DolphinFerry.new().build(null, berth, top, c + to_peak * 26.0 + Vector3.UP * 0.84, arrival_land)
 	ferry.beat_name = "gloom_ride"; ferry.cutscene = 9.0
+	ferry.boarding_reach = 3.35         # the raised gangway slightly overlaps the saddle
 	add_child(ferry)
-	var ride := Label3D.new(); ride.text = "TO THE BEAR  (hop on)"; ride.font_size = 48; ride.pixel_size = 0.009
-	ride.modulate = Color(0.75, 0.9, 1.0); ride.outline_size = 10; ride.position = edge - to_peak * 4.0 + Vector3(0, 3.6, 0)
-	ride.rotation.y = atan2(-to_peak.x, -to_peak.z)
-	add_child(ride)
 	return self
 
 
