@@ -142,7 +142,9 @@ static func _spire(st: SurfaceTool, base: Vector3, radius: float, height: float,
 	var points := PackedVector3Array()
 	var dir := Vector2(cos(strike), sin(strike))
 	var perpendicular := Vector2(-dir.y, dir.x)
-	for ring in range(RINGS.size()):
+	var ring_count := 3 if height < 0.71 else RINGS.size()
+	for row in range(ring_count):
+		var ring := roundi(float(row) * float(RINGS.size() - 1) / float(ring_count - 1))
 		var t: float = RINGS[ring]
 		var r: float = PROFILE[ring]
 		for j in range(sides):
@@ -153,14 +155,14 @@ static func _spire(st: SurfaceTool, base: Vector3, radius: float, height: float,
 			ring_offset += lean * t * t
 			var y := t * height + sin(a * 2.0 + key * 0.7 + ring) * minf(height * 0.076, 0.24) * sin(PI * t)
 			points.append(base + Vector3(ring_offset.x, y, ring_offset.y))
-	for ring in range(RINGS.size() - 1):
+	for ring in range(ring_count - 1):
 		for j in range(sides):
 			var a := ring * sides + j
 			var b := ring * sides + ((j + 1) % sides)
 			_tri(st, points[a], points[b], points[a + sides])
 			_tri(st, points[b], points[b + sides], points[a + sides])
 	var top := base + Vector3(lean.x, height, lean.y)
-	var top_ring := (RINGS.size() - 1) * sides
+	var top_ring := (ring_count - 1) * sides
 	for j in range(sides):
 		_tri(st, points[top_ring + j], points[top_ring + ((j + 1) % sides)], top)
 
