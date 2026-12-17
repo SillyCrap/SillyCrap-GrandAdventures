@@ -1,0 +1,304 @@
+extends RefCounted
+## The Queen's court is real geometry at cave floor level. The walkable route
+## does not follow the turtle animation, so two players can pass each other.
+
+const RADIUS := 13.0
+const LAKE_SEED := 42
+const SPILL_RADIUS := 2.4
+const SPILLS := 5
+const WATER_SPEED := 0.45
+const HALF_DECK := 1.33
+const COURT_HEIGHT := 7.04
+
+static var _phases: Dictionary = {}
+
+
+static func spiral() -> PackedVector3Array:
+	var route := PackedVector3Array([Vector3(0.0,0.012,15.8),Vector3(0.0,0.050,14.6),
+		Vector3(0.08,0.14,12.95),Vector3(0.39,0.23,11.17),Vector3(0.99,0.36,9.56),
+		Vector3(1.78,0.50,8.22),Vector3(2.76,0.68,7.14),Vector3(3.71,0.89,6.39)])
+	for i in range(1,25):
+		var t := float(i) / 24.0
+		var a := 1.044 - t * 2.26
+		var r := 7.40 + 0.10*sin(t*PI) - 1.22*smoothstep(0.86,1.0,t)
+		var dy := minf(1.0,t/0.87)
+		var rise := lerpf(dy,smoothstep(0.0,1.0,dy),0.24)
+		route.append(Vector3(cos(a) * r, lerpf(0.91,COURT_HEIGHT+0.06,rise),sin(a) * r))
+	var end: Vector3 = route[-1]
+	route.append(Vector3(end.x-0.37,COURT_HEIGHT+0.06,-5.25))
+	route.append(Vector3(end.x-0.91,COURT_HEIGHT+0.035,-4.65))
+	route.append(Vector3(end.x-1.40,COURT_HEIGHT+0.01,-4.15))
+	return route
+
+
+static func spill_at(index: int) -> Vector2:
+	var a := TAU * (index + 0.3) / SPILLS
+	return Vector2(cos(a),sin(a)) * (Valley.CAVE_R - 2.4)
+
+
+static func mud_factor(world: Vector3, center: Vector3) -> float:
+	var p := world-center
+	if p.y < -0.20 or p.y > 0.67 or absf(p.x) > Valley.CAVE_R or absf(p.z) > Valley.CAVE_R:
+		return 0.0
+	# The low approaches are dry from the plank surface up. The lake below
+	# the same coordinates still counts when a player wades underneath.
+	for seg: Vector4 in [Vector4(0.0,15.8,0.39,11.17), Vector4(0.39,11.17,0.99,9.56),
+			Vector4(0.99,9.56,2.76,7.14)]:
+		var a := Vector2(seg.x,seg.y)
+		var b := Vector2(seg.z,seg.w)
+		var d := b-a
+		var t := clampf((Vector2(p.x,p.z)-a).dot(d)/d.length_squared(),0.0,1.0)
+		var near := a+d*t
+		var top := 0.012+(15.8-near.y)*0.063
+		if near.distance_to(Vector2(p.x,p.z)) < 1.37 and p.y > top - 0.10:
+			return 0.0
+	var flat := Vector2(p.x,p.z)
+	var factor := _honey_depth(flat,RADIUS,LAKE_SEED)
+	for i in SPILLS:
+		factor = maxf(factor,_honey_depth(flat-spill_at(i),SPILL_RADIUS,71+i)*0.82)
+	return factor * (1.0-smoothstep(0.31,0.67,p.y))
+
+
+# Same perimeter function as the artwork, with a feathered speed transition.
+static func _honey_depth(p: Vector2, radius: float, k: int) -> float:
+	if p.length_squared() > radius*radius*1.05:
+		return 0.0
+	if not _phases.has(k):
+		var rng := RandomNumberGenerator.new(); rng.seed = k
+		_phases[k] = rng.randf_range(0.0,TAU)
+	var phase: float = _phases[k]
+	var a := p.angle()
+	var outer := radius * (0.91 + 0.07*sin(3.0*a+phase) + 0.035*sin(7.0*a-phase))
+	return 1.0-smoothstep(outer-0.80,outer-0.085,p.length())
+
+
+static func build_ramp(parent: Node3D, center: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.name = "QueenCourtSpiral"
+	body.position = center
+	parent.add_child(body)
+	var path := spiral()
+	var verts := PackedVector3Array()
+	var wood := Mats.wood()
+	var trim := Mats.dark_wood()
+	for i in path.size()-1:
+		var a: Vector3 = path[i]
+		var b: Vector3 = path[i+1]
+		var front := (b-a).normalized()
+		var ax := _side(path,maxi(0,i))
+		var bx := _side(path,i+1)
+		var al := a-ax*HALF_DECK; var ar := a+ax*HALF_DECK
+		var bl := b-bx*HALF_DECK; var br := b+bx*HALF_DECK
+		verts.append_array(PackedVector3Array([al,bl,ar,ar,bl,br]))
+		var width_axis := -(ax+bx).normalized()
+		var pieces := maxi(1,ceili(a.distance_to(b)/0.36))
+		for j in pieces:
+			var middle := a.lerp(b,(j+0.5)/pieces)
+			var slat := Architecture._box(body,Vector3(2.68,0.14,a.distance_to(b)/pieces-0.009),
+				middle-Vector3.UP*0.063,wood if j%3 else trim)
+			slat.basis = Basis(width_axis,front.cross(width_axis).normalized(),front).orthonormalized()
+		# Open inner side; the outer handrail marks the bend without blocking
+		# co-op partners and keeps the deck's visible edge easy to read.
+		var outside_a := a + ax*HALF_DECK + Vector3.UP*0.83
+		var outside_b := b + bx*HALF_DECK + Vector3.UP*0.83
+		_beam(body,outside_a,outside_b,0.11,trim)
+		if i%2==0:
+			_beam(body,outside_a-Vector3.UP*0.91,outside_a,0.17,trim)
+		if i%5==2:
+			_beam(body,a+ax*0.65+Vector3.DOWN*0.12,Vector3(a.x+ax.x*0.50,-0.33,a.z+ax.z*0.50),0.20,trim)
+			_lantern(body,a+ax*1.46+Vector3.UP*1.54,0.72,3.8)
+	var cs := CollisionShape3D.new()
+	var ss := ConcavePolygonShape3D.new()
+	ss.backface_collision = false
+	ss.set_faces(verts)
+	cs.shape = ss
+	body.add_child(cs)
+
+
+static func _side(path: PackedVector3Array, idx: int) -> Vector3:
+	var d := path[mini(path.size()-1,idx+1)]-path[maxi(0,idx-1)]
+	d.y = 0.0
+	return d.normalized().cross(Vector3.UP)
+
+
+static func _beam(parent: Node3D, a: Vector3, b: Vector3, thick: float, mat: Material) -> void:
+	var d := b-a
+	if d.length() < 0.029:
+		return
+	var n := Architecture._box(parent,Vector3(thick,d.length()+0.02,thick),(a+b)*0.5,mat)
+	n.basis = Basis(Quaternion(Vector3.UP,d.normalized()))
+
+
+static func dress(parent: Node3D, center: Vector3, nest: Vector3) -> Label3D:
+	var root := Node3D.new()
+	root.name = "QueenBeeCourtDetail"
+	root.position = center
+	parent.add_child(root)
+	var bronze := Mats.gold()
+	var wax := _wax(Color(0.88,0.53,0.13),0.41)
+	var dark_wax := _wax(Color(0.25,0.085,0.025),0.17)
+	var lit_wax := _wax(Color(0.91,0.43,0.075),0.95)
+	# The final stretch is visible floor, not invisible collision inside the
+	# turtle. Keep most of the shell and the moving limbs visible around it.
+	for i in 19:
+		var z := -4.56+float(i)*0.32
+		var width := lerpf(2.85,4.12,smoothstep(0.0,5.2,z+4.56))
+		Architecture._box(root,Vector3(width,0.13,0.308),
+			Vector3(0.035*sin(i*2.6),COURT_HEIGHT-0.063,z),Mats.dark_wood() if i%4==0 else Mats.wood())
+	for side in [-1.0,1.0]:
+		_beam(root,Vector3(side*1.46,COURT_HEIGHT-0.05,-4.6),
+			Vector3(side*2.06,COURT_HEIGHT-0.05,1.35),0.16,Mats.dark_wood())
+	# Fan of chambers in the nest and pockets recessed between wax dividers.
+	# Facing down the landing side so the Queen's silhouette isn't hidden.
+	var throne := Node3D.new()
+	throne.name = "HoneycombCourt"
+	throne.position = nest-center+Vector3(0.0,-0.39,1.41)
+	root.add_child(throne)
+	for row in 5:
+		for j in range(-3,4):
+			if absf(j)+float(row)*0.54 > 3.65:
+				continue
+			var sp := Vector3((j+float(row%2)*0.5)*0.91, row*0.76,0.13+cos(j*0.84+row*0.6)*0.11)
+			_hex_cell(throne,sp,0.56-0.02*row,wax,dark_wax if (row+j)%3 else lit_wax)
+	var foot := nest-center-Vector3.UP*0.36
+	for side in [-1.0,1.0]:
+		_lantern(root,foot+Vector3(3.05*side,2.09,0.40),0.75,4.4)
+		_beam(root,foot+Vector3(2.91*side,-0.05,0.40),foot+Vector3(2.91*side,2.05,0.40),0.17,Mats.dark_wood())
+		_beam(root,foot+Vector3(2.85*side,1.96,0.40),foot+Vector3(3.33*side,1.96,0.4),0.11,Mats.dark_wood())
+	for i in 8:
+		var a := (i-3.5)*0.22
+		var p := Vector3(sin(a)*5.60,COURT_HEIGHT+0.019,-cos(a)*5.0)
+		var plate := CylinderMesh.new(); plate.top_radius=0.27; plate.bottom_radius=0.30; plate.height=0.10; plate.radial_segments=6
+		var tile := MeshInstance3D.new()
+		tile.mesh = plate; tile.material_override = bronze if i%3==1 else wax
+		tile.position = p
+		root.add_child(tile)
+	for side in [-1.0,1.0]:
+		_lantern(root,Vector3(side*2.4,2.65,14.9),0.78,5.7)
+		_beam(root,Vector3(side*2.2,0,14.9),Vector3(side*2.2,2.7,14.9),0.22,Mats.dark_wood())
+		_beam(root,Vector3(side*2.2,2.61,14.9),Vector3(side*2.7,2.61,14.9),0.12,Mats.dark_wood())
+	# Blue edge fungi contrast with amber and are never placed across the pathway.
+	var rng := RandomNumberGenerator.new(); rng.seed=31409
+	var caps := _wax(Color(0.19,0.53,0.64),0.74)
+	var caps2 := _wax(Color(0.49,0.32,0.62),0.53)
+	var stalk := _wax(Color(0.25,0.28,0.22),0.04)
+	var stone := BeeCaveFacade.stone_material()
+	for group in 13:
+		var a := TAU*float(group)/13.0 + 0.19
+		var r := rng.randf_range(15.1,26.3)
+		var anchor := Vector3(cos(a)*r,0.0,sin(a)*r)
+		if anchor.z > 11.0 and absf(anchor.x) < 3.8:
+			continue
+		for j in range(4,9):
+			var at := anchor+Vector3(rng.randf_range(-1.55,1.55),0,rng.randf_range(-1.35,1.35))
+			if Vector2(at.x,at.z).length() > 28.3:
+				continue
+			_fungus(root,at,rng.randf_range(0.30,1.14),stalk,caps2 if group%3==0 else caps)
+		_rock_cluster(root,anchor,rng,stone)
+	for i in 8:
+		var a := (i+0.5)*TAU/8
+		var r := 23.2 + sin(i*1.81)*3.2
+		var ceiling_y := Valley.chamber_roof_height(r)-0.05
+		var base := Vector3(cos(a)*r,ceiling_y,sin(a)*r)
+		for j in 3:
+			var len := 1.2+float((i+j*3)%5)*0.52
+			var at := base + Vector3(sin(i+j*1.7)*0.55,-0.25*j,cos(j*1.87)*0.75)
+			_pendant(root,at,len,0.27+0.08*j,wax if j>0 else lit_wax)
+	var royal := OmniLight3D.new()
+	royal.name = "CourtWarmFocus"
+	royal.position = nest-center+Vector3(-2.1,2.75,-2.5)
+	royal.light_color = Color(1.0,0.62,0.26); royal.light_energy = 2.15; royal.omni_range = 12.0
+	root.add_child(royal)
+	var prompt := Label3D.new()
+	prompt.name = "QueenConversationPrompt"
+	prompt.position = nest-center+Vector3(0.0,2.34,-0.13)
+	prompt.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	prompt.font_size=59
+	prompt.outline_size=15
+	prompt.pixel_size=0.006
+	prompt.modulate=Color(1.0,0.88,0.63)
+	prompt.text="Talk to the Queen"
+	prompt.hide()
+	root.add_child(prompt)
+	return prompt
+
+
+static func _wax(tint: Color, glow: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color=tint
+	m.cull_mode=BaseMaterial3D.CULL_DISABLED
+	m.roughness=0.49
+	m.emission_enabled=glow>0.0
+	m.emission=tint
+	m.emission_energy_multiplier=glow
+	return m
+
+
+static func _hex_cell(parent: Node3D, at: Vector3, r: float, rim: Material, fill: Material) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 6:
+		var a := TAU*i/6.0; var b := TAU*(i+1)/6.0
+		var d := Vector3(cos(a),sin(a),0); var e := Vector3(cos(b),sin(b),0)
+		var outside1 := d*r; var outside2 := e*r
+		var cup1 := d*r*0.76-Vector3.FORWARD*0.035
+		var cup2 := e*r*0.76-Vector3.FORWARD*0.035
+		var boot1 := d*r*0.64-Vector3.FORWARD*0.135
+		var boot2 := e*r*0.64-Vector3.FORWARD*0.135
+		for v: Vector3 in [outside1,cup1,outside2,outside2,cup1,cup2,cup1,boot1,cup2,cup2,boot1,boot2]:
+			st.add_vertex(v)
+	st.generate_normals()
+	var face := MeshInstance3D.new(); face.mesh=st.commit()
+	face.position=at; face.material_override=rim
+	parent.add_child(face)
+	var center := CylinderMesh.new()
+	center.top_radius=r*0.65; center.bottom_radius=r*0.65; center.height=0.065; center.radial_segments=6; center.rings=1
+	var well := MeshInstance3D.new(); well.mesh=center; well.rotation.x=-PI*0.5
+	well.position=at+Vector3(0,0,0.144); well.material_override=fill
+	parent.add_child(well)
+
+
+static func _light(parent: Node3D, at: Vector3, range_: float) -> void:
+	var glow := OmniLight3D.new()
+	glow.position=at; glow.omni_range=range_; glow.light_color=Color(1.0,0.58,0.26); glow.light_energy=1.08
+	parent.add_child(glow)
+
+
+static func _lantern(parent: Node3D, at: Vector3, size: float, range_: float) -> void:
+	var l := Node3D.new(); l.position=at
+	parent.add_child(l)
+	HangingLantern.make_lantern_mesh(l,size)
+	_light(parent,at,range_)
+
+
+static func _fungus(parent: Node3D, base: Vector3, h: float, stem: Material, cap: Material) -> void:
+	var stalk := CylinderMesh.new()
+	stalk.top_radius=h*0.064; stalk.bottom_radius=h*0.105; stalk.height=h*0.77; stalk.radial_segments=6
+	var shaft := MeshInstance3D.new(); shaft.mesh=stalk
+	shaft.position=base+Vector3.UP*h*0.38; shaft.material_override=stem
+	parent.add_child(shaft)
+	var crown := SphereMesh.new()
+	crown.radius=h*0.33; crown.height=h*0.30; crown.rings=4; crown.radial_segments=9
+	var head := MeshInstance3D.new(); head.mesh=crown
+	head.position=base+Vector3.UP*h*0.78; head.material_override=cap
+	parent.add_child(head)
+
+
+static func _rock_cluster(parent: Node3D, at: Vector3, rng: RandomNumberGenerator, mat: Material) -> void:
+	var rock := SphereMesh.new()
+	rock.radius=0.52; rock.height=0.78; rock.radial_segments=7; rock.rings=3
+	for i in 3:
+		var n := MeshInstance3D.new(); n.mesh=rock
+		n.position=at+Vector3(rng.randf_range(-1.10,1.10),0.014,rng.randf_range(-1.1,1.1))
+		n.scale=Vector3(rng.randf_range(0.42,1.88),rng.randf_range(0.25,0.57),rng.randf_range(0.64,1.43))
+		n.rotation.y=rng.randf_range(0.0,TAU); n.material_override=mat
+		parent.add_child(n)
+
+
+static func _pendant(parent: Node3D, roof: Vector3, length: float, width: float, mat: Material) -> void:
+	var remnant := CylinderMesh.new()
+	remnant.top_radius=width*1.42; remnant.bottom_radius=0.038; remnant.height=length
+	remnant.radial_segments=7; remnant.rings=4
+	var fall := MeshInstance3D.new(); fall.mesh=remnant
+	fall.material_override=mat; fall.position=roof-Vector3.UP*length*0.5
+	parent.add_child(fall)
