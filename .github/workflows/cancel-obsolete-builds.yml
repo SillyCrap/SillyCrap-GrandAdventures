@@ -1,0 +1,41 @@
+name: Cancel superseded automatic builds
+on:
+  push:
+    branches: [dot/actions-queue-cleanup]
+    paths: [.github/workflows/cancel-obsolete-builds.yml]
+permissions:
+  actions: write
+jobs:
+  cleanup:
+    if: github.repository == 'SillyCrap/SillyCrap-GrandAdventures' && github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Cancel only the audited obsolete automatic runs
+        shell: bash
+        run: |
+          set -euo pipefail
+          ids=(50146125564 50145646085 50145450512 50145051597 50145019738 50144906995 50144635018 50144158402 50144061489 50143852311 50142936328)
+          for run in "${ids[@]}"; do
+            endpoint="repos/$GITHUB_REPOSITORY/actions/runs/$run"
+            data="$(gh api "$endpoint")"
+            name="$(jq -r .name <<< "$data")"
+            path="$(jq -r .path <<< "$data")"
+            event="$(jq -r .event <<< "$data")"
+            state="$(jq -r .status <<< "$data")"
+            if [[ "$name" != build || "$path" != .github/workflows/build.yml* || ! "$event" =~ ^(push|pull_request)$ ]]; then
+              echo "UNCHANGED_UNEXPECTED $run $name $path $event"
+              continue
+            fi
+            if [[ "$state" != in_progress && "$state" != queued && "$state" != waiting && "$state" != pending ]]; then
+              echo "UNCHANGED_FINISHED $run $state"
+              continue
+            fi
+            if gh api --method POST --silent "$endpoint/cancel"; then
+              echo "CANCEL_REQUEST_ACCEPTED $run"
+            else
+              echo "CANCEL_FAILED_OR_FINISHED $run"
+            fi
+          done
