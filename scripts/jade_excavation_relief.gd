@@ -307,7 +307,16 @@ func _add_surface(title: String, faces: PackedVector3Array, material: Material, 
 		var hit:=CollisionShape3D.new()
 		var shape:=ConcavePolygonShape3D.new()
 		shape.backface_collision=true
-		shape.set_faces(faces)
+		var geometry:=faces
+		if material==_floor_mat:
+			# Keep the original flat collision on the lanes and any surfaces
+			# that only need a thin textured skin. Only actual relief is solid.
+			geometry=PackedVector3Array()
+			for i in range(0,faces.size(),3):
+				if maxf(faces[i].y,maxf(faces[i+1].y,faces[i+2].y))<0.028:
+					continue
+				geometry.append_array(PackedVector3Array([faces[i],faces[i+1],faces[i+2]]))
+		shape.set_faces(geometry)
 		hit.shape=shape
 		body.add_child(hit)
 	add_child(body)
