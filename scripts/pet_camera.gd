@@ -42,6 +42,7 @@ func setup(t: Pet, player_prefix: String) -> PetCamera:
 	add_child(arm)
 	cam = Camera3D.new()
 	cam.fov = 62.0
+	cam.add_to_group("player_cam")                                         # (speech bubbles size themselves to these)
 	arm.add_child(cam)                                                    # (set_view sets the lens)
 	set_view(int(SaveGame.get_setting("camera")))
 	_snowfall()

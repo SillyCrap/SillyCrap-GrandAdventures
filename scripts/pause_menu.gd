@@ -60,6 +60,7 @@ func open(slot := 1) -> void:
 	by_slot = slot
 	opened += 1
 	visible = true
+	_fit_to_player()
 	get_tree().paused = true
 	toast.text = ""
 	_show("main")
@@ -100,6 +101,34 @@ func _show(which: String) -> void:
 			pick_button.grab_focus.call_deferred()
 
 
+## The camera choice is the player's own (whoever opened the menu): saved for their slot.
+func _camera_pick(v: float, cname: Label) -> void:
+	var i := int(v)
+	cname.text = PetCamera.VIEWS[i][0]
+	SaveGame.set_setting("camera_p%d" % by_slot, i)
+	var pl = main.player(by_slot)
+	if pl and pl.cam:
+		pl.cam.set_view(i)
+
+
+## Sit the menu inside the screen of the player who opened it (shrunk to fit a small split).
+func _fit_to_player() -> void:
+	var pl = main.player(by_slot)
+	var full: Vector2 = root_box.get_viewport_rect().size if root_box.is_inside_tree() else Vector2(1280, 720)
+	var r := Rect2(Vector2.ZERO, full)
+	if pl and pl.view and main.players.size() > 1 and not pl.remote:
+		r = Rect2(pl.view.position, pl.view.size)
+	var k := clampf(minf(r.size.x / 1280.0, r.size.y / 720.0) * 1.35, 0.5, 1.0)   # (small views: the whole menu shrinks, still readable)
+	root_box.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	root_box.position = r.position
+	root_box.scale = Vector2(k, k)
+	root_box.size = r.size / k
+	var cs := pages.settings.find_child("CameraPick", true, false) as HSlider
+	if cs and pl and pl.cam:
+		cs.set_value_no_signal(pl.cam.view)
+		(cs.get_parent().get_child(2) as Label).text = PetCamera.VIEWS[pl.cam.view][0]
+
+
 func _first_focus(n: Node) -> Control:
 	for c in n.get_children():
 		if c is Control and (c as Control).focus_mode == Control.FOCUS_ALL:
@@ -124,6 +153,15 @@ func _ui_sound(name_: String, db := -10.0, pitch := 1.0) -> void:
 	ui_audio.volume_db = db
 	ui_audio.pitch_scale = pitch
 	ui_audio.play()
+
+
+## Other players' controllers don't drive someone else's menu (keyboard and mouse always can).
+func _input(e: InputEvent) -> void:
+	if not visible or not (e is InputEventJoypadButton or e is InputEventJoypadMotion):
+		return
+	var pl = main.player(by_slot)
+	if pl and pl.device >= 0 and e.device != pl.device:
+		get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -306,13 +344,8 @@ func _settings_page() -> Control:
 	cs.value = int(SaveGame.get_setting("camera"))
 	var cname := Label.new(); cname.add_theme_font_size_override("font_size", 22)
 	cname.text = PetCamera.VIEWS[int(cs.value)][0]
-	cs.value_changed.connect(func(v):
-		var i := int(v)
-		cname.text = PetCamera.VIEWS[i][0]
-		SaveGame.set_setting("camera", i)
-		for pl in main.players:
-			if pl.cam:
-				pl.cam.set_view(i))
+	cs.name = "CameraPick"
+	cs.value_changed.connect(_camera_pick.bind(cname))
 	crow.add_child(cs)
 	crow.add_child(cname)
 	col.add_child(crow)

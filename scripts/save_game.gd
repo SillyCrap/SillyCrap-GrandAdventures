@@ -6,7 +6,8 @@ class_name SaveGame
 
 const SAVE := "user://save.json"
 const SETTINGS := "user://settings.cfg"
-const DEFAULTS := {"master": 1.0, "effects": 1.0, "voices": 1.0, "narrator": true, "rumble": true, "fullscreen": false, "camera": 1}
+const DEFAULTS := {"master": 1.0, "effects": 1.0, "voices": 1.0, "narrator": true, "rumble": true, "fullscreen": false, "camera": 1,
+	"camera_p1": -1, "camera_p2": -1, "camera_p3": -1, "camera_p4": -1, "camera_p5": -1}   # (each player's own view; -1: the shared one)
 
 static var settings := {}
 

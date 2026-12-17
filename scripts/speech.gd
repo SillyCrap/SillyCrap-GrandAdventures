@@ -16,6 +16,12 @@ var whole := false                  # play the voice once per line (a real anima
 var streams: Array = []             # (whole) a few different calls to pick from, line to line
 var pace := 1.0                     # how they talk: Larry 1.4 (quick: pops up fast, gone fast), Stiffles 0.7 (slooow)
 var clock := 0.0                    # game time
+var pop := 1.0                      # the pop-up bounce
+var base_y := 0.0
+var reach := 1.0                    # bigger far off and in small split screens, so it stays readable
+
+const NEAR := 6.0                   # closer than this, the bubble is its own size
+const MOST := 3.2                   # (never more than this many times bigger)
 
 static var _tex: Texture2D
 
@@ -40,6 +46,7 @@ static func bubble_texture() -> Texture2D:
 
 func setup(height: float, voice_stream: AudioStream, voice_pitch: float) -> Speech:
 	position.y = height + 0.45
+	base_y = position.y
 	stream = voice_stream
 	pitch = voice_pitch
 	bubble = MeshInstance3D.new()
@@ -92,10 +99,11 @@ func say(what: String) -> void:
 	bubble.scale = Vector3(w + 0.3, (h + 0.2) / 0.8, 1)          # (the texture's bottom fifth is the tail)
 	bubble.position = Vector3(0, label.position.y - 0.08 * bubble.scale.y, -0.01)
 	visible = true
-	scale = Vector3.ONE * 0.2
+	pop = 0.2
+	_size_up()
 	var tw := create_tween()
-	tw.tween_property(self, "scale", Vector3.ONE * 1.12, 0.12 / pace).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(self, "scale", Vector3.ONE, 0.08 / pace)
+	tw.tween_property(self, "pop", 1.12, 0.12 / pace).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "pop", 1.0, 0.08 / pace)
 	syllables = clampi(int(what.length() / 3.0), 2, 14)
 	next_syl = now
 	if whole:
@@ -115,6 +123,7 @@ func _process(dt: float) -> void:
 	clock += dt
 	if not visible:
 		return
+	_size_up()
 	var now := clock
 	if syllables > 0 and now >= next_syl and stream:              # babble
 		voice.stream = stream
@@ -124,3 +133,24 @@ func _process(dt: float) -> void:
 		next_syl = now + randf_range(0.07, 0.12)
 	if now > until:
 		visible = false
+
+
+## How big to be: as seen by the nearest player's camera, far away or in a small split screen it grows
+## (so a line stays readable), up close it's its own size.
+func _size_up() -> void:
+	reach = 1.0
+	if is_inside_tree():
+		var best := INF
+		for c in get_tree().get_nodes_in_group("player_cam"):
+			var cam := c as Camera3D
+			if cam == null or not cam.is_inside_tree():
+				continue
+			var d := cam.global_position.distance_to(global_position)
+			var vh := float(cam.get_viewport().get_visible_rect().size.y)
+			var small := clampf(720.0 / maxf(vh, 1.0), 1.0, 2.0)               # a quarter screen: twice the size
+			var k := maxf(1.0, d / NEAR) * small
+			if d < best:
+				best = d
+				reach = minf(k, MOST)
+	scale = Vector3.ONE * pop * reach
+	position.y = base_y + (reach - 1.0) * 0.25

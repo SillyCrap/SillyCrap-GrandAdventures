@@ -632,6 +632,9 @@ func _make_view(pl: Player, def: Dictionary) -> void:
 	pl.vp.audio_listener_enable_3d = false                          # (see _listen: one view hears the world)
 	pl.view.add_child(pl.vp)
 	pl.cam = PetCamera.new().setup(pl.pet, "p%d_" % pl.slot)
+	var own_view: int = int(SaveGame.get_setting("camera_p%d" % pl.slot))
+	if own_view >= 0:
+		pl.cam.set_view(own_view)                                        # (each player picks their own camera)
 	pl.vp.add_child(pl.cam)
 	pl.cam.cam.current = true
 	for p in all_pets():

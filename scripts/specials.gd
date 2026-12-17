@@ -105,9 +105,9 @@ static func swarm(who: Node3D, main) -> void:
 	who.get_tree().create_timer(9.0, false).timeout.connect(Specials._recall.bind(boss))
 
 
-static func _recall(boss: Npc) -> void:
+static func _recall(boss) -> void:
 	if is_instance_valid(boss):
-		boss.victim = null
+		boss.set("victim", null)
 		if boss.state == "harass":
 			boss.state = "idle"
 

@@ -88,7 +88,7 @@ func _run() -> void:
 		"test_a_honey_rush_makes_the_controls_drift",
 		"test_giant_mode_grows_and_stomps",
 		"test_townsfolk_grab_power_ups_and_start_fights",
-		"test_start_pauses_the_game",
+		"test_each_player_pauses_in_their_own_screen_with_their_own_camera", "test_start_pauses_the_game",
 		"test_every_wanted_poster_puts_up",
 		"test_saving_and_picking_up_where_you_left_off",
 		"test_settings_change_the_sound",
@@ -1477,6 +1477,8 @@ func test_honey_thief_cats() -> void:
 	await frames(60 * 3)                                  # (back on its feet after that head-butt)
 	cat.extra.erase("mark"); cat.extra["carrying"] = false
 	cat.extra["mark"] = s; cat.extra["mark_until"] = cat.clock + 10.0
+	for o in [cat, s]:                                     # (nobody's had one of Casey's drinks or Ralph's smoke)
+		o.remove_meta("chill_until"); o.remove_meta("reversed_until")
 	put(s, cat.global_position + Vector3(2, 0.3, 0)); await frames(5)
 	for i in 60 * 6:
 		await physics_frame
@@ -1855,6 +1857,35 @@ func test_townsfolk_grab_power_ups_and_start_fights() -> void:
 
 
 # ------------------------------------------------------------------ the pause menu
+func test_each_player_pauses_in_their_own_screen_with_their_own_camera() -> void:
+	await _fresh(false)
+	for i in 3:
+		main.join(main.free_slot(), 200 + i)
+	await frames(40)
+	var p3 = main.player(3)
+	main.pause.open(3)
+	await process_frame
+	var rb: Control = main.pause.root_box
+	var shown := Rect2(rb.position, rb.size * rb.scale)
+	check(shown.position.distance_to(p3.view.position) < 2.0 and absf(shown.size.x - p3.view.size.x) < 2.0, "player 3's menu sits in player 3's screen (%s vs %s)" % [shown, Rect2(p3.view.position, p3.view.size)])
+	var before: int = main.player(1).cam.view
+	main.pause._camera_pick(float((before + 2) % 5), Label.new())
+	check(p3.cam.view == (before + 2) % 5 and main.player(1).cam.view == before, "picking a camera changes only theirs")
+	main.pause.close()
+	_reset_cameras()
+	var sp = main.player(1).pet.speech
+	sp.say("hello there")
+	await frames(2)
+	var r_near: float = sp.reach
+	check(r_near >= 1.0 and r_near <= 3.2, "speech bubbles size up for small screens, within reason (%.2f)" % r_near)
+
+
+func _reset_cameras() -> void:
+	var SG = load("res://scripts/save_game.gd")
+	for k in 5:
+		SG.set_setting("camera_p%d" % (k + 1), -1)
+
+
 func test_start_pauses_the_game() -> void:
 	put(s, Vector3(0, 0.1, 4)); await frames(10)
 	main.pause.open()
