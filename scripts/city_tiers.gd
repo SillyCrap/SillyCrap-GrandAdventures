@@ -38,42 +38,128 @@ static func clear(x: float, z: float) -> bool:
 	return x > TIERS[0][0] - 1.0 and x < TIERS[-1][1] + 2.0 and z > Z0 - 1.0 and z < Z1 + 1.0
 
 
-func build(level) -> CityTiers:
+func build(_level) -> CityTiers:
 	name = "CityTiers"
-	var stone := Mats.stone()
-	var tiles := ["red", "green", "gold", "red", "grey"]
+	var masonry := Mats.snowy(Mats.stone_texture(), 0.36, 0.24, Color(0.79, 0.77, 0.73), false, 0.93, 1.0)
+	var coping := Mats.snowy(Mats.stone_texture(), 0.66, 0.36, Color(0.96, 0.90, 0.82), false, 0.92, 0.72)
+	# Low slate shops, green guild halls, and dark red halls beneath a gold crown.
+	const DISTRICTS := [["grey", "grey", "green", "grey"],
+		["green", "green", "green", "grey"], ["red", "red", "grey", "red"]]
 	var k := 0
+	var lamps: Array[Transform3D] = []
 	for i in TIERS.size():
 		var t: Array = TIERS[i]
 		var y: float = Valley.Y + t[2]
 		var below: float = Valley.Y + (t[2] - 4.5)
-		for seg in [[Z0, STAIR_Z - STAIR_W], [STAIR_Z + STAIR_W, Z1]]:      # the retaining wall (with a gap for the stairs)
-			var len_: float = seg[1] - seg[0]
-			var w := StaticBody3D.new(); w.position = Vector3(t[0] - 0.4, (y + below) * 0.5 + 0.3, (seg[0] + seg[1]) * 0.5)
-			var m := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.9, y - below + 1.4, len_); bm.material = stone
-			m.mesh = bm; w.add_child(m)
-			var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = bm.size; cs.shape = bs; w.add_child(cs)
-			add_child(w)
-		for z in range(int(Z0) + 5, int(Z1) - 2, 8):                     # a street of houses along the back of the terrace
+		for seg in [[Z0, STAIR_Z - STAIR_W], [STAIR_Z + STAIR_W, Z1]]:
+			_retaining(t[0], y, below, seg[0], seg[1], masonry, coping)
+		var house_index := 0
+		for z in range(int(Z0) + 5, int(Z1) - 2, 8):
 			if absf(z - STAIR_Z) < STAIR_W + 3.0:
 				continue
-			var h := Architecture.house(5.0, 4.6, 2 if (k % 3) != 1 else 1, tiles[k % tiles.size()])
+			var stores := 2 if (k % 3) != 1 else 1
+			var h := Architecture.house(5.0, 4.6, stores, DISTRICTS[i][house_index])
 			h.position = Vector3(t[1] - 3.6, y, z)
-			h.rotation.y = -PI * 0.5                                    # (facing out over the valley)
+			h.rotation.y = -PI * 0.5
 			add_child(h)
 			houses.append(h)
+			for storey in stores:
+				var q := 1.0 - 0.22 * storey
+				for off: float in [-1.7, -0.83, 0.83, 1.7]:
+					var loc := h.position + Vector3(-2.3 * q - 0.22, 2.96 + 3.0 * storey, off * q)
+					var span := Vector3(0.21, 0.25 if storey == 0 else 0.19, 0.16)
+					lamps.append(Transform3D(Basis.from_scale(span), loc))
+			house_index += 1
 			k += 1
-		for z in range(int(Z0) + 2, int(Z1), 6):                         # lanterns along the wall's top
+		for z in range(int(Z0) + 2, int(Z1), 6):
 			if absf(z - STAIR_Z) < STAIR_W + 1.0:
 				continue
 			add_child(HangingLantern.new().build(Vector3(t[0] + 0.6, y + 2.4, z), 0.35, z % 18 == 0))
-			var post := MeshInstance3D.new(); var pm := BoxMesh.new(); pm.size = Vector3(0.12, 2.6, 0.12); pm.material = Mats.dark_wood()
-			post.mesh = pm; post.position = Vector3(t[0] + 0.25, y + 1.3, z); add_child(post)
-		var gate := Architecture.paifang(STAIR_W * 2.6, 4.8)               # a gate at the top of each flight of stairs
-		gate.position = Vector3(t[0] + 2.0, y, STAIR_Z); gate.rotation.y = PI * 0.5
+			Architecture._box(self, Vector3(0.12, 2.6, 0.12), Vector3(t[0] + 0.25, y + 1.3, z), Mats.dark_wood())
+		var gate := Architecture.paifang(STAIR_W * 2.6, 4.8)
+		gate.position = Vector3(t[0] + 2.0, y, STAIR_Z)
+		gate.rotation.y = PI * 0.5
 		add_child(gate)
 	var top: Array = TIERS[-1]
-	pagoda = Architecture.pagoda(6.0, 7)                                 # crowning the top terrace
+	pagoda = _gold_crown()
 	pagoda.position = Vector3((top[0] + top[1]) * 0.5 + 1.0, Valley.Y + top[2], STAIR_Z - 12.0)
 	add_child(pagoda)
+	_eave_lamps(lamps)
 	return self
+
+
+func _retaining(x: float, y: float, below: float, z0: float, z1: float, masonry: Material, trim: Material) -> void:
+	var span := z1 - z0
+	var mid := (z0 + z1) * 0.5
+	# Preserve each original wall collider and the original stair opening exactly.
+	var w := StaticBody3D.new()
+	w.position = Vector3(x - 0.4, (y + below) * 0.5 + 0.3, mid)
+	var size := Vector3(0.9, y - below + 1.4, span)
+	Architecture._box(w, size, Vector3.ZERO, masonry)
+	var hit := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	hit.shape = box
+	w.add_child(hit)
+	add_child(w)
+	# Visual wall cap and base courses bind the district together from the valley lookout.
+	var face := x - 0.87
+	Architecture._box(self, Vector3(0.32, 0.30, span), Vector3(face, y + 0.72, mid), trim)
+	Architecture._box(self, Vector3(0.42, 0.44, span), Vector3(face, below + 0.47, mid), trim)
+	for j in 3:
+		var z := lerpf(z0, z1, (j + 0.5) / 3.0)
+		var foot := Architecture._box(self, Vector3(0.52, 2.71, 0.96), Vector3(face - 0.12, below + 1.43, z), masonry)
+		foot.rotation.z = 0.075
+		Architecture._box(self, Vector3(0.28, 1.48, 0.66), Vector3(face, y - 0.81, z), masonry)
+		Architecture._box(self, Vector3(0.38, 0.19, 0.87), Vector3(face, y - 0.01, z), trim)
+
+
+func _gold_crown() -> Node3D:
+	var crown := Architecture.pagoda(6.0, 7)
+	var glazed := Mats.snowy(Mats.painted("tiles") if Mats.painted("tiles") else Mats.tile_texture(Color(0.68, 0.44, 0.15)),
+		0.63, 0.33, Color(1.32, 0.90, 0.53), true, 0.56, 0.94)
+	# Stretch only visual storeys, not the footing collider. The deep eaves and finial remain.
+	var roof_index := 0
+	for child in crown.get_children():
+		if child is StaticBody3D:
+			continue
+		var visual := child as Node3D
+		visual.position.y *= 1.20
+		visual.scale.y *= 1.20
+		if visual.get_child_count() < 1:
+			continue
+		var roof_mesh := visual.get_child(0) as MeshInstance3D
+		if roof_mesh == null or roof_mesh.material_override == null:
+			continue
+		if roof_mesh.material_override == Mats.roof("grey") or roof_mesh.material_override == Mats.roof("green"):
+			if roof_index != 2 and roof_index != 4:
+				roof_mesh.material_override = glazed
+			roof_index += 1
+	return crown
+
+
+func _eave_lamps(transforms: Array[Transform3D]) -> void:
+	# Single unshadowed instance batch. No extra local lights across the skyline.
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.81, 0.29, 0.11)
+	m.emission_enabled = true
+	m.emission = Color(0.86, 0.25, 0.07)
+	m.emission_energy_multiplier = 0.55
+	m.roughness = 0.82
+	var shade := SphereMesh.new()
+	shade.radius = 0.5
+	shade.height = 1.0
+	shade.radial_segments = 6
+	shade.rings = 3
+	shade.material = m
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = shade
+	mm.instance_count = transforms.size()
+	for i in transforms.size():
+		mm.set_instance_transform(i, transforms[i])
+	var lights := MultiMeshInstance3D.new()
+	lights.name = "DistrictEaves"
+	lights.multimesh = mm
+	lights.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(lights)
