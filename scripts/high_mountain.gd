@@ -75,11 +75,14 @@ func build(level) -> HighMountain:
 		bridges.append(rb)
 	_plant()
 	_cairns()
+	towns = ClimbTowns.new().build(level)                                      # Lantern Pass, the monastery
+	add_child(towns)
 	return self
 
 
 ## Stone cairns at the trail's bends, on the outside: you can see the next one from the last.
 var cairns: Array = []
+var towns: ClimbTowns
 func _cairns() -> void:
 	for i in range(1, TRAIL.size() - 1):
 		var p: Vector3 = TRAIL[i]

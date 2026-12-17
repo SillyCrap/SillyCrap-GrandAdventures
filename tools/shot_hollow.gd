@@ -9,7 +9,7 @@ func _run() -> void:
 	main.hud.visible = false
 	var cam = main.players[0].cam
 	cam.set_view(1)
-	var c: Vector3 = MedusaHollow.CENTER
+	var c: Vector3 = load("res://scripts/medusa_hollow.gd").CENTER
 	var views := [[c + Vector3(0.5, 0, 5.0), c + Vector3(0, 0, -4), -0.2, "hollow1"], [Vector3(-66, 0, -10), Vector3(-54, 0, -26), -0.15, "hollow2_trail"]]
 	for vw in views:
 		var at: Vector3 = vw[0]

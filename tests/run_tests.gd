@@ -95,7 +95,7 @@ func _run() -> void:
 		"test_the_townsfolk_are_rigged_and_walk_properly",
 		"test_casey_sits_or_staggers_never_straight",
 		"test_casey_flips_his_bottle_and_drinks",
-		"test_the_paths_are_worn_into_the_land", "test_medusa_lives_in_her_own_hidden_hollow", "test_gold_nuggets_and_medusa_sells_the_weather",
+		"test_lantern_pass_and_the_monastery", "test_the_paths_are_worn_into_the_land", "test_medusa_lives_in_her_own_hidden_hollow", "test_gold_nuggets_and_medusa_sells_the_weather",
 		"test_round_the_mountain_the_snow_clears_to_sunshine",
 		"test_the_anime_look",
 		"test_hitting_townsfolk_gets_a_reaction",
@@ -150,7 +150,7 @@ func _run() -> void:
 
 var current := ""
 const POWER_TESTS := ["test_a_power_up_gives_the_anime_cut_in", "test_townsfolk_grab_power_ups_and_start_fights"]
-const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_the_honey_bog_its_boardwalks_and_frogs", "test_townsfolk_moves_drink_swarm_music_flip_and_weed", "test_lookalikes_differ_and_townsfolk_chat", "test_the_honey_patrol_brock_moo_shu_and_the_wagon", "test_carl_only_has_eyes_for_stiffles_and_larry",
+const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_lantern_pass_and_the_monastery", "test_the_honey_bog_its_boardwalks_and_frogs", "test_townsfolk_moves_drink_swarm_music_flip_and_weed", "test_lookalikes_differ_and_townsfolk_chat", "test_the_honey_patrol_brock_moo_shu_and_the_wagon", "test_carl_only_has_eyes_for_stiffles_and_larry",
 	"test_cheeks_sends_the_chicks_and_belton_punches_them", "test_alfs_guitar_stops_everyone_to_listen",
 	"test_big_animals_thud_and_you_feel_it", "test_the_rat_kids_skip_and_the_rats_work", "test_the_jump_rope_stays_in_the_turners_hands", "test_the_ram_s_chime_rings_in_the_wind",
 	"test_playing_carl_moves_the_wandering_carl_aside", "test_ralph_flips_you_off_and_laughs", "test_everyone_picks_who_they_play", "test_walter_tries_to_fly_and_belly_flops", "test_townsfolk_leave_tracks_in_the_snow",
@@ -2060,6 +2060,29 @@ func test_round_the_mountain_the_snow_clears_to_sunshine() -> void:
 	w.set_kind("blizzard"); await frames(60 * 4)
 	check(w.now()[2] == w.SET["blizzard"][2], "but a blizzard Medusa sold you blows full strength, even here")
 	w.set_kind("snow")
+
+
+func test_lantern_pass_and_the_monastery() -> void:
+	var tw = lv.high.towns
+	check(tw != null and tw.houses.size() >= 10, "towns up the climb (%d buildings)" % (tw.houses.size() if tw else 0))
+	check(tw.sky.lanterns.size() >= 60 and tw.rising.lanterns.size() >= 20, "Lantern Pass: lanterns floating everywhere")
+	check(tw.stalls.size() >= 2, "market stalls on its street (%d)" % tw.stalls.size())
+	for h in tw.houses:
+		var p: Vector3 = h.global_position
+		check(lv.high.ground_y(p.x, p.z) > p.y - 1.0, "built on the ground, not hanging (%s)" % p)
+	check(tw.wheels.size() >= 4, "prayer wheels at the monastery (%d)" % tw.wheels.size())
+	var pass_folk: Array = main.folk.all.filter(func(n): return n.role == "pass")
+	var monks: Array = main.folk.all.filter(func(n): return n.role == "monk")
+	check(pass_folk.size() >= 5 and monks.size() >= 4, "folk live up there (%d, %d monks)" % [pass_folk.size(), monks.size()])
+	park(l)
+	put(s, tw.bell.global_position + Vector3(2.2, 0.6, 0)); await frames(20)
+	var before: int = tw.bell_rings
+	s.forced = {"interact": true}; await frames(6); s.forced = {}; await frames(6)
+	check(tw.bell_rings == before + 1, "B by the bell: BONG")
+	var w: Node3D = tw.wheels[0]
+	put(s, w.global_position + Vector3(2.5, 0.6, 0)); await frames(10)
+	s.forced = {"move": Vector3(-1, 0, 0)}; await frames(40); s.forced = {}
+	check(w.get_meta("spin") > 0.1 or (w.get_node("Drum") as Node3D).rotation.y != 0.0, "walk past a prayer wheel and it spins")
 
 
 func test_the_paths_are_worn_into_the_land() -> void:

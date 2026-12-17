@@ -48,9 +48,9 @@ The bear's-head crag stands right behind the peak, visible from town all game.
 | Stop | Where | Status |
 |---|---|---|
 | Summit Camp | the old summit | trail out the back is open; camp dressing to do |
-| Lantern Pass | a village on a flat pass (pad) | pad only: houses, inn, market, folk to do |
+| Lantern Pass | a village on a flat pass (pad) | built: houses (red, green, gold, grey roofs), the Warm Mug Inn, stalls, gates, lanterns strung over the street, ~90 floating sky lanterns, prayer flags, six folk |
 | The Spires | three rock spires, two rope bridges | bridges and gorges done; lookout to do |
-| Frostbite Monastery | a cliff monastery in blizzard country | pad only: temple, monks, bell to do |
+| Frostbite Monastery | a cliff monastery in blizzard country | built: gold-roofed hall, pagoda, monks' cells, flagstone yard, the great bell (B rings it), prayer wheels that spin as you pass, incense, spindrift, five monks |
 | The Bear's Peak | the top | flag and bear moved up; ring, cave, treasure to move; bear-head crag to sculpt |
 
 Still to do for the time target: a town or distraction at each stop (shops, side quests, secrets), the ferry as a
@@ -165,7 +165,7 @@ Single models are best (or kit sheets laid out with gaps between pieces, like th
 - [x] A honey bog at the foot of the mountain near the Queen Bee, all frogs (docs/refs/honey_bog.jpg): five honey
       pools (wade in: sticky, slow), boardwalks with rope rails, pavilions, red houses, a pagoda, lily pads, reeds,
       bamboo, stone lanterns; six frogs (Old Croaker, Lily, Hopsworth, Sir Ribbington, Gloop, Bogdan)
-- [ ] More fun towns, each looking different
+- [~] More fun towns, each looking different (done: Lantern Pass, Frostbite Monastery; to come: the Spires lookout, Bear's Peak camp, the frog bog village grown out, the jadeite mine)
 - [ ] **The jadeite mine** (concepts uploaded to Drive): smelly bees mining jadeite to get at the honey inside it;
       they fart. A lot. To build later.
 - [ ] **AI movement (procedural animation):** a system that moves each character's limbs to fit what's under

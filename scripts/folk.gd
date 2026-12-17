@@ -62,6 +62,10 @@ const LINES := {
 		"Medusa? Somewhere off the Jade Valley path. Bring gold.", "You're not from round here.", "Mind the icicles, dear."],
 	"frog": ["Rrrribbit.", "Honey's warm today. Get in.", "Don't mind the sticky. You get used to it.", "*slurps a fly out of the honey*",
 		"Ralph? Never heard of him. ...He owes me money.", "The Queen's just up the cliff. Bring her something nice.", "Croak."],
+	"pass": ["Lanterns! Get your lanterns!", "Long way up still. Have a bun first.", "The monks? Up past the blizzard. Bring a scarf.",
+		"Every lantern's a wish. Mine's for a bigger house.", "*puffs on a honey pipe*", "Warm Mug's got soup. And honey. Mostly honey."],
+	"monk": ["Om... om... is that a goat?", "The bell is not a toy. ...Ring it again.", "Stillness. STILLNESS.", "I have meditated for forty winters. I am still cold.",
+		"Spin the wheels as you pass, friend.", "The bear above sleeps. Let us keep it so."],
 	"walker": ["...so I says to him, I says...", "Lovely day for it.", "Did you hear about Ralph?", "Cheese prices, I tell ya."],
 	"camper": ["Pull up a log. Mind the pot.", "Been walking this pass forty years. Still lost.", "Beans again. Always beans.", "Jade Valley's that way. Probably."],
 	"referee": ["Ding ding! ...nobody? Fine.", "Clean fight, gentlemen. CLEAN.", "In this corner... a very large bear.", "No biting. No honey below the belt."],
@@ -285,6 +289,20 @@ func _ready() -> void:
 				["Porter Tam", "ratkid", 0.6, Vector2(50.0, -54.0), "rat", 1.4], ["Lookout Lu", "gomez", 1.2, Vector2(47.0, -63.0), "gomez", 1.1]]:
 			_add({"name": d[0], "role": "local", "model": d[1], "height": d[2], "at": Vector3(d[3].x, py, d[3].y),
 				"voice": d[4], "pitch": d[5], "roam": 3.5, "speed": 0.9})
+	# up the grand climb: the folk of Lantern Pass, and the monks of Frostbite Monastery
+	for e in [["lantern_pass", "pass", [["Innkeeper Bo", "ram", 1.1, "ram", 0.9], ["Lantern Seller Mei", "rat", 0.95, "rat", 1.1],
+			["Old Wen", "gomez", 1.15, "gomez", 0.75], ["Ping Ping", "ratkid", 0.58, "rat", 1.5], ["Peddler Tso", "belton", 1.3, "belton", 0.9],
+			["Auntie Lu", "ram", 1.0, "ram", 1.2]]],
+			["monastery", "monk", [["Brother Tenzo", "ram", 1.1, "ram", 0.7], ["Brother Yak", "gomez", 1.2, "gomez", 0.65],
+			["Sister Dawa", "ram", 1.0, "ram", 1.0], ["Little Brother Pema", "ratkid", 0.6, "rat", 1.3], ["Abbot Gyal", "belton", 1.35, "belton", 0.6]]]]:
+		var pd: Array = HighMountain.PADS[e[0]]
+		var people: Array = e[2]
+		for i in people.size():
+			var d: Array = people[i]
+			var a := TAU * i / people.size() + 0.4
+			var at := Vector3(pd[0] + cos(a) * pd[3] * 0.32, pd[2] + 0.3, pd[1] + sin(a) * pd[3] * 0.32)
+			_add({"name": d[0], "role": e[1], "model": d[1], "height": d[2], "at": at, "voice": d[3], "pitch": d[4],
+				"roam": 5.0 if e[1] == "pass" else 3.0, "speed": 0.9 if e[1] == "pass" else 0.6})
 	# Jade Valley, round the other side and down: its people; and the Queen Bee, at home in the bee cave
 	var val = main.level.valley if main and main.level and "valley" in main.level else null
 	if val:
