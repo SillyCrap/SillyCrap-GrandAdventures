@@ -187,9 +187,27 @@ func _materials() -> void:
 	snow_mat.albedo_color = Color(0.8, 0.84, 0.92)
 	snow_mat.roughness = 0.95
 	snow_mat.rim_enabled = true; snow_mat.rim = 0.15
+	var powder_detail := Mats.painted("snow_n")
+	if powder_detail:
+		snow_mat.uv1_triplanar = true
+		snow_mat.uv1_scale = Vector3.ONE * 0.35
+		snow_mat.normal_enabled = true
+		snow_mat.normal_texture = powder_detail
+		snow_mat.normal_scale = 0.24
 	wood_mat = StandardMaterial3D.new()
 	wood_mat.albedo_color = Color(0.42, 0.26, 0.16)
-	wood_mat.roughness = 0.9
+	wood_mat.roughness = 0.88
+	var trail_planks := Mats.painted("planks")
+	if trail_planks:
+		wood_mat.albedo_color = Color(0.83, 0.74, 0.62)
+		wood_mat.albedo_texture = trail_planks
+		wood_mat.uv1_triplanar = true
+		wood_mat.uv1_scale = Vector3.ONE * 0.72
+		var timber_detail := Mats.painted("planks_n")
+		if timber_detail:
+			wood_mat.normal_texture = timber_detail
+			wood_mat.normal_enabled = true
+			wood_mat.normal_scale = 0.5
 
 
 ## Snowy ground: solid rock from deep down up to [a].y, over the rectangle a.xz .. b.xz.
