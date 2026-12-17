@@ -14,7 +14,7 @@ func build(at: Vector3) -> Campfire:
 	add_child(col)
 	for k in 4:                                                  # logs
 		var l := MeshInstance3D.new(); var m := CylinderMesh.new(); m.top_radius = 0.09; m.bottom_radius = 0.09; m.height = 1.0
-		var mat := StandardMaterial3D.new(); mat.albedo_color = Color(0.35, 0.22, 0.12); m.material = mat
+		m.material = Mats.fiber_finish(false)
 		l.mesh = m; l.rotation = Vector3(deg_to_rad(80), k * PI / 4.0, 0); l.position.y = 0.1
 		add_child(l)
 	flame = CPUParticles3D.new()
