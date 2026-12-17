@@ -179,7 +179,54 @@ func _floor() -> void:
 		for i in range(SPAN):
 			var a := j*(SPAN+1)+i
 			_quad(st,grid[a],grid[a+1],grid[a+SPAN+1],grid[a+SPAN+2])
-	_attach(st,"ContinuousDryCircuitAndSplitBed",_stone,true)
+	_attach(st,"ContinuousDryCircuitAndSplitBed",_stone,false)
+	_floor_collision()
+
+
+func _floor_collision() -> void:
+	# A pet has a broad BoxShape, not a floor ray. Keeping the dry routes on
+	# box planes avoids internal triangle contacts catching its leading edge.
+	# Supports overlap the corridor and the lane turn, but never the visible
+	# amber split. The rest of the bed is a slightly lower height field, not
+	# a second coplanar surface fighting the walking supports.
+	var body := StaticBody3D.new()
+	body.name = "ContinuousDryCircuitAndSplitBedCollision"
+	add_child(body)
+	_support_box(body, "EastThroatBox", Vector2(-17.90,0.08), Vector2(-3.81,6.8))
+	_support_box(body, "RailAndBoardingLaneBox", Vector2(-54.65,-13.0), Vector2(4.0,16.30))
+	_support_box(body, "AssayBankBox", Vector2(-51.1,-16.6), Vector2(-16.30,-9.13))
+	const STEP := 0.5
+	const NX := 120
+	const NZ := 67
+	var samples := PackedFloat32Array()
+	samples.resize(NX*NZ)
+	for j in range(NZ):
+		var z := (float(j) - float(NZ-1)*0.5)*STEP
+		for i in range(NX):
+			var x := float(i-NX+1)*STEP
+			var extent := _section(-x).x
+			var d := absf(z)-extent
+			samples[j*NX+i] = _ground_y(x,z)-0.045 if d <= 0.48 and extent > 0.0 else NAN
+	var hmap := HeightMapShape3D.new()
+	hmap.map_width = NX
+	hmap.map_depth = NZ
+	hmap.map_data = samples
+	var height_field := CollisionShape3D.new()
+	height_field.name = "RecessedShoreField"
+	height_field.shape = hmap
+	height_field.position.x = -float(NX-1)*STEP*0.5
+	height_field.scale = Vector3(STEP,1.0,STEP)
+	body.add_child(height_field)
+
+
+func _support_box(body: StaticBody3D, label: String, xs: Vector2, zs: Vector2) -> void:
+	var block := BoxShape3D.new()
+	block.size = Vector3(xs.y-xs.x,0.50,zs.y-zs.x)
+	var col := CollisionShape3D.new()
+	col.name = label
+	col.position = Vector3((xs.x+xs.y)*0.5,-0.25,(zs.x+zs.y)*0.5)
+	col.shape = block
+	body.add_child(col)
 
 
 func _liquid() -> void:
@@ -236,7 +283,8 @@ func _platform() -> void:
 		var b := path[i+1]
 		_quad(deck,a+Vector3(0,0,-1.52),a+Vector3(0,0,1.54),
 			b+Vector3(0,0,-1.52),b+Vector3(0,0,1.54))
-	_attach(deck,"WalkableBoardingDeck",_timber,true)
+	_attach(deck,"WalkableBoardingDeck",_timber,false)
+	_boarding_prism(path)
 	for x in [-31.0,-34.2,-37.4,-40.7,-44.0]:
 		for z in [6.82,9.54]:
 			_box(Vector3(x,0.14,z),Vector3(0.29,0.30,0.33),_timber)
@@ -244,6 +292,29 @@ func _platform() -> void:
 	for j in range(23):
 		_box(Vector3(-30.7-j*0.61,0.364,8.2),Vector3(0.58,0.075,3.02),_wood)
 	_sign(Vector3(-38.5,2.41,9.55),"LOADING DECK",Color(1.0,0.80,0.44),PI*0.5)
+
+
+func _boarding_prism(path: PackedVector3Array) -> void:
+	# One convex hull covers both ramps and the deck: no face edges to catch
+	# the pet box at the plank joins. Ramp toes lie below the walking support.
+	var pts := PackedVector3Array()
+	for i in range(path.size()):
+		var p := path[i]
+		var end := i == 0 or i == path.size()-1
+		var top := -0.105 if end else p.y
+		for offset: float in [-1.52,1.54]:
+			pts.append(Vector3(p.x,top,p.z+offset))
+			if end:
+				pts.append(Vector3(p.x,-0.37,p.z+offset))
+	var deck := ConvexPolygonShape3D.new()
+	deck.points = pts
+	var body := StaticBody3D.new()
+	body.name = "WalkableBoardingDeckCollision"
+	var col := CollisionShape3D.new()
+	col.name = "FusedBoardingRamp"
+	col.shape = deck
+	body.add_child(col)
+	add_child(body)
 
 
 func _props() -> void:
