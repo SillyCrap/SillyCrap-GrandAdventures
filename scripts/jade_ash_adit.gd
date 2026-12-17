@@ -215,6 +215,8 @@ func _lamps_and_minerals(stations: Array[Vector4]) -> void:
 	var amber := _standard(Color(0.94,0.40,0.08),0.47,0.12,Color(0.95,0.39,0.09),1.05)
 	var jade := _standard(Color(0.119,0.32,0.202),0.40,0.12,Color(0.10,0.49,0.26),0.41)
 	var wax := _standard(Color(0.57,0.23,0.057),0.37,0.0,Color(0.76,0.28,0.07),0.37)
+	jade.cull_mode=BaseMaterial3D.CULL_DISABLED
+	wax.cull_mode=BaseMaterial3D.CULL_DISABLED
 	for index: int in [1,3,4,6,8,9]:
 		var p: Vector4 = MARKS[index]
 		var at := Vector3(p.x,p.y,p.z)
@@ -244,7 +246,7 @@ func _lamps_and_minerals(stations: Array[Vector4]) -> void:
 			var station := _nearest_station(z)
 			var y := station.y+1.07+float(j)*0.25+absf(sin(n))*0.67
 			var x := _wall_x(stations,z,y,seam.y)
-			var a := Vector3(x-seam.y*0.025,y,z)
+			var a := Vector3(x-seam.y*0.095,y,z)
 			var size := seam.z*(0.20+absf(cos(n*1.03))*0.44)
 			_vein_piece(shard,a,Vector3(size*0.84,size*1.40,size*0.66),jade,n)
 			if j==2 or j==5:
