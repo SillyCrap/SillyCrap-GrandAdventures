@@ -24,24 +24,27 @@ var gate: Node3D
 var mouth_end := Vector3.ZERO
 var bees: Array = []
 var crystals := 0
+var line_hub: Node3D
 var visits := 0                     # (tests)
 var _jade: StandardMaterial3D
 var _dirt: StandardMaterial3D
 var _rock: Material
-var _wash: ShaderMaterial              # (darkens the rock: the sky's light doesn't reach down here)
 
 
 func build(level) -> JadeMine:
 	name = "JadeMine"
-	_jade = Mats.jadeite()
+	_jade = Mats.jadeite().duplicate() as StandardMaterial3D
+	_jade.emission_energy_multiplier *= 0.70
 	_dirt = StandardMaterial3D.new(); _dirt.albedo_color = Color(0.32, 0.26, 0.2); _dirt.roughness = 0.95
-	_rock = Terrain.material()
-	_wash = ShaderMaterial.new(); var wsh := Shader.new()
-	wsh.code = "shader_type spatial;\nrender_mode unshaded, blend_mul, depth_draw_never, cull_disabled;\nvoid fragment() { ALBEDO = vec3(0.62, 0.56, 0.5); }"
-	_wash.shader = wsh
+	line_hub=preload("res://scripts/jade_mine_hub.gd").new()
+	_rock = line_hub.hall_material()
 	_mouth(level)
 	_shaft()
 	_chamber()
+	line_hub.build(self,level.high)
+	add_child(line_hub)
+	far_area = line_hub.ash_exit
+	far_inside = line_hub.ash.exit + Vector3(0.0,0.10,2.6)
 	_bees()
 	return self
 
@@ -105,7 +108,7 @@ func _on_exit(b) -> void:
 		_through(b, mouth_end + Vector3(2.6, 0.6, randf_range(-0.8, 0.8)), Vector3(1, 0, 0))
 
 
-func _on_far(b) -> void:
+func _on_gloom_from_hub(b) -> void:
 	if b is Pet and not b.puppet and not b.has_meta("passing"):
 		var g = get_parent().get("gloom") if get_parent() else null
 		var to: Vector3 = g.arrive if g else MOUTH + Vector3(4.0, 0.6, 0)
@@ -148,13 +151,13 @@ func _shaft() -> void:
 			_beam(c + Vector3(x, 3.0, z), Vector3(0.4, 6.0, 0.4), wood)
 		_beam(c + Vector3(0, 6.1, z), Vector3(8.4, 0.45, 0.45), wood)
 		add_child(HangingLantern.new().build(c + Vector3(-3.2 if k % 2 else 3.2, 5.4, z + 0.3), 0.35, k % 2 == 0))
-	_rails(c + Vector3(0, 0, 0), c + Vector3(0, 0, -SHAFT - HALL * 0.6))
+	_rails(c + Vector3(0, 0, 0), c + Vector3(0, 0, -SHAFT - 10.5))
 	for k in 14:                                                       # jade growing out of the walls
 		var side := -1.0 if k % 2 else 1.0
 		var at := c + Vector3(side * 4.4, randf_range(0.8, 5.2), -3.0 - k * 2.7)
 		_cluster(at, Vector3(-side, randf_range(-0.2, 0.4), 0).normalized(), randf_range(0.5, 1.0))
 	for k in 4:
-		_cart(c + Vector3(0, 0, -8.0 - k * 8.0), 0.0)
+		_cart(c + Vector3(-2.65 if k%2 else 2.65,0,-8.0-k*8.0),0.0)
 	for k in 6:                                                        # barrels and crates along the sides
 		var side := -1.0 if k % 2 else 1.0
 		_barrel(c + Vector3(side * 3.1, 0, -5.5 - k * 6.0))
@@ -175,28 +178,15 @@ func _shaft() -> void:
 func _chamber() -> void:
 	var c := INSIDE + Vector3(0, 0, -SHAFT - HALL)
 	_floor(c, Vector2(HALL * 2.0, HALL * 2.0))
-	for side in [-1.0, 1.0]:
-		_wall(c + Vector3(side * (HALL + 1.0), 7.0, 0), Vector3(2.0, 16.0, HALL * 2.0 + 2.0))
+	_hub_side_wall(c,-1.0,-123.0)
+	_hub_side_wall(c,1.0,-107.0)
 	_wall(c + Vector3(-HALL * 0.5 - 4.0, 7.0, HALL + 1.0), Vector3(HALL - 4.0, 16.0, 2.0))     # the front (the shaft comes in between)
 	_wall(c + Vector3(HALL * 0.5 + 4.0, 7.0, HALL + 1.0), Vector3(HALL - 4.0, 16.0, 2.0))
 	_wall(c + Vector3(0, 11.0, HALL + 1.0), Vector3(10.0, 8.0, 2.0))
 	_wall(c + Vector3(-HALL * 0.5 - 3.0, 7.0, -HALL - 1.0), Vector3(HALL - 2.0, 16.0, 2.0))   # the back, with a way on through
 	_wall(c + Vector3(HALL * 0.5 + 3.0, 7.0, -HALL - 1.0), Vector3(HALL - 2.0, 16.0, 2.0))
 	_wall(c + Vector3(0, 10.5, -HALL - 1.0), Vector3(8.0, 9.0, 2.0))
-	_floor(c + Vector3(0, 0, -HALL - 4.0), Vector2(8.0, 8.0))
-	_wall(c + Vector3(0, 3.0, -HALL - 8.5), Vector3(8.0, 6.0, 1.0))
-	far_inside = c + Vector3(0, 0, -HALL - 5.4)                         # (the far tunnel's black end)
-	Passage.zone(c + Vector3(0, 0, -HALL + 1.0), c + Vector3(0, 0, -HALL - 7.0), 4.0)
-	far_area = Area3D.new()
-	var fcs := CollisionShape3D.new(); var fbs := BoxShape3D.new(); fbs.size = Vector3(6.0, 4.0, 1.2); fcs.shape = fbs
-	far_area.add_child(fcs); far_area.position = c + Vector3(0, 2.0, -HALL - 7.4)
-	far_area.body_entered.connect(_on_far)
-	add_child(far_area)
-	var daylight := OmniLight3D.new(); daylight.light_color = Color(1.0, 0.45, 0.2); daylight.light_energy = 3.0; daylight.omni_range = 10.0
-	daylight.position = c + Vector3(0, 3.0, -HALL - 5.0); add_child(daylight)   # (a red glow from the far end: Mount Gloom)
-	var on := Label3D.new(); on.text = "THIS WAY: OUT THE OTHER SIDE"; on.font_size = 44; on.pixel_size = 0.008
-	on.modulate = Color(1.0, 0.6, 0.35); on.outline_size = 10; on.position = c + Vector3(0, 6.0, -HALL + 0.1)
-	add_child(on)
+	_floor(c + Vector3(0, 0, -HALL - 2.25),Vector2(8.0,4.50))
 	_wall(c + Vector3(0, 15.0, 0), Vector3(HALL * 2.0 + 2.0, 2.0, HALL * 2.0 + 2.0))
 	# the great jade boulders in the middle, split open and running with honey
 	var goop := Valley.goop_material()
@@ -228,10 +218,10 @@ func _chamber() -> void:
 		_scaffold(t)
 	for i in towers.size():
 		_lantern_string(towers[i] + Vector3(0, 8.2, 0), towers[(i + 1) % towers.size()] + Vector3(0, 8.2, 0))
-	_rails(c + Vector3(0, 0, HALL), c + Vector3(-12.0, 0, -12.0))
-	_rails(c + Vector3(0, 0, HALL - 6.0), c + Vector3(12.0, 0, -10.0))
-	for k in 3:
-		_cart(c + Vector3(-4.0 - k * 2.6, 0, -2.0 - k * 3.0), -0.78)
+	# Former proposed side rails did not connect to anything. The three
+	# scheduled lines now have separate bays just around this central seam.
+	_rails(c + Vector3(-0.65,0,HALL-10.5),c + Vector3(-4.1,0,HALL-15.0))
+	_cart(c + Vector3(-6.6,0,5.8),-0.42) # broken load cart off the active way
 	# honey vats and a booze table
 	for k in 4:
 		_vat(c + Vector3(10.0 + (k % 2) * 2.6, 0, -6.0 - (k / 2) * 2.6))
@@ -254,12 +244,25 @@ func _chamber() -> void:
 	add_child(_dust(c))
 
 
+func _hub_side_wall(c: Vector3, side: float, gate_z: float) -> void:
+	var x := c.x+side*(HALL+1.0)
+	var low := c.z-HALL-1.0
+	var high := c.z+HALL+1.0
+	var half := 4.56
+	for span: Vector2 in [Vector2(low,gate_z-half),Vector2(gate_z+half,high)]:
+		if span.y-span.x > 0.05:
+			_wall(Vector3(x,c.y+7.0,(span.x+span.y)*0.5),Vector3(2.0,16.0,span.y-span.x))
+	_wall(Vector3(x,c.y+11.0,gate_z),Vector3(2.0,8.0,half*2.0))
+
+
 # ------------------------------------------------------------------ the bees
 
 func _bees() -> void:
 	var c := INSIDE + Vector3(0, 0, -SHAFT - HALL)
-	var spots := [c + Vector3(-4.0, 0, -3.0), c + Vector3(6.0, 0, 4.0), c + Vector3(-9.0, 0, 8.0), c + Vector3(HALL - 3.0, 0, -6.0),
-		c + Vector3(-HALL + 3.0, 0, -8.0), INSIDE + Vector3(3.0, 0, -18.0), INSIDE + Vector3(-3.0, 0, -30.0)]
+	var spots := [c+Vector3(-4,0,-3),c+Vector3(6,0,4),c+Vector3(-9,0,8),
+		c+Vector3(HALL-4.0,0,-6.0),INSIDE+Vector3(3.0,0,-20.0),
+		Vector3(-129.0,-215.0,-134.1),
+		line_hub.ash.entry+Vector3(0.0,0.0,-5.40)]
 	var names := ["Buzzwell", "Old Stinger", "Pip", "Gassy Gus", "Nectarine", "Big Mo", "Whiffy"]
 	for i in BEES:
 		var b := MineBee.new().build(spots[i % spots.size()], names[i], i)
@@ -272,7 +275,7 @@ func _bees() -> void:
 func _floor(at: Vector3, size: Vector2) -> void:
 	var b := StaticBody3D.new(); b.position = at + Vector3(0, -0.5, 0)
 	var m := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(size.x, 1.0, size.y); bm.material = _dirt
-	m.mesh = bm; m.material_overlay = _wash; b.add_child(m)
+	m.mesh = bm; b.add_child(m)
 	var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = bm.size; cs.shape = bs; b.add_child(cs)
 	add_child(b)
 
@@ -281,7 +284,7 @@ func _wall(at: Vector3, size: Vector3) -> void:
 	var b := StaticBody3D.new(); b.position = at
 	var m := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = size
 	bm.subdivide_width = clampi(int(size.x / 1.5), 1, 30); bm.subdivide_height = clampi(int(size.y / 1.5), 1, 30); bm.subdivide_depth = clampi(int(size.z / 1.5), 1, 30)
-	m.mesh = bm; m.material_override = _rock; m.material_overlay = _wash; b.add_child(m)
+	m.mesh = bm; m.material_override = _rock; b.add_child(m)
 	var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = size; cs.shape = bs; b.add_child(cs)
 	add_child(b)
 
