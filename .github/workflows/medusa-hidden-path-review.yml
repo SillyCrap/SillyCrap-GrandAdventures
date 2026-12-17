@@ -1,0 +1,188 @@
+name: Recheck Medusa shrine relocation
+on:
+  push:
+    branches: [dot/medusa-shrine-approach-check]
+    paths:
+      - .github/workflows/medusa-hidden-path-review.yml
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    env:
+      GODOT_RELEASE: 4.8-stable
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a9fac7c1160f364b011e66f4c987d62c124ec83d
+          persist-credentials: false
+      - name: Install software Vulkan and virtual display
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth mesa-vulkan-drivers vulkan-tools
+          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -name 'lvp_icd*.json' -print -quit)"
+          test -n "$icd"
+          echo "VK_DRIVER_FILES=$icd" >> "$GITHUB_ENV"
+      - name: Get the project's Godot release
+        run: |
+          curl --fail --silent --show-error --location --retry 2 -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot/releases/download/$GODOT_RELEASE/Godot_v${GODOT_RELEASE}_linux.x86_64.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/Godot_v${GODOT_RELEASE}_linux.x86_64" "$RUNNER_TEMP/godot"
+      - name: Import game
+        run: '"$RUNNER_TEMP/godot" --headless --path . --import'
+      - name: Install the temporary actual-game route probe
+        run: |
+          mkdir -p review-shots
+          sed -i 's/anti_aliasing\/quality\/msaa_3d=2/anti_aliasing\/quality\/msaa_3d=0/' project.godot
+          cat > shrine_relocation_probe.gd <<'GDSCRIPT'
+          extends Node3D
+          
+          var main: Node
+          var space: PhysicsDirectSpaceState3D
+          var shape: BoxShape3D
+          var exclusions: Array[RID] = []
+          var bridge: RopeBridge
+          var shrine: MedusaShrine
+          var failures: int = 0
+          
+          func _ready() -> void:
+              _run.call_deferred()
+          
+          func _run() -> void:
+              main = load("res://scenes/main.tscn").instantiate()
+              add_child(main)
+              main.start(false)
+              main.hud.visible = false
+              var level := main.level as MountainLevel
+              bridge = level.terraces.bridge
+              shrine = level.shrine
+              var player := main.stiffles as Pet
+              shape = player.col.shape as BoxShape3D
+              exclusions.append(player.get_rid())
+              var medusa = main.folk.by_name["Medusa"]
+              print("RELOCATION_NODES:shrine=", shrine.global_position, ":bridge=", bridge.b, ":npc_home=", medusa.home, ":hollow_home=", level.hollow.home)
+              if medusa.home.distance_to(level.hollow.home) > 0.01:
+                  failures += 1
+              for i in 6:
+                  await get_tree().physics_frame
+              space = get_world_3d().direct_space_state
+              var main_points: Array = [bridge.point(0.70), bridge.point(0.82), bridge.point(0.92), bridge.b,
+                  Vector3(54.7, 16.2, 2.0), Vector3(54.4, 16.2, -3.0), Ridge.FIRST_STAIR, Vector3(54.5, 17.5, -13.3), Vector3(54.5, 17.5, -15.0)]
+              var secret_points: Array = []
+              for pt in MedusaShrine.TRAIL:
+                  secret_points.append(pt)
+              # Verify past the path's last control point, including the courtyard face of the model.
+              secret_points.append(Vector3(99.0, 36.12, -54.0))
+              secret_points.append(Vector3(100.0, 36.10, -54.0))
+              _walk_profile("ridge", main_points)
+              _walk_profile("hidden", secret_points)
+              var court := shrine.floor_at(Vector3(0.15, 0.0, 0.24) * MedusaShrine.SIZE)
+              print("RELOCATION_COURT:", court, ":FAILURES:", failures)
+              if OS.get_cmdline_user_args().has("probe-only"):
+                  get_tree().quit(1 if failures > 0 else 0)
+                  return
+              var cam := Camera3D.new()
+              add_child(cam)
+              cam.fov = 59.0
+              cam.far = 1100.0
+              cam.global_position = bridge.point(0.53) + Vector3.UP * 1.65
+              cam.look_at(Vector3(55.0, 17.1, 0.5))
+              cam.make_current()
+              if not await _save("open-terrace-bridge"):
+                  get_tree().quit(1)
+                  return
+              cam.global_position = Vector3(83.0, 37.1, -57.8)
+              cam.look_at(Vector3(96.0, 37.2, -54.8))
+              if not await _save("hidden-shrine-trail"):
+                  get_tree().quit(1)
+                  return
+              cam.global_position = Vector3(89.5, 40.5, -51.0)
+              cam.look_at(Vector3(104.0, 40.4, -57.0))
+              get_tree().quit(0 if await _save("relocated-medusa-shrine") else 1)
+          
+          func _floor(at: Vector3) -> Dictionary:
+              var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 1.4, at - Vector3.UP * 1.2, 1, exclusions)
+              return space.intersect_ray(ray)
+          
+          func _walk_profile(label: String, route: Array) -> void:
+              var previous := INF
+              for seg in route.size() - 1:
+                  var a: Vector3 = route[seg]
+                  var b: Vector3 = route[seg + 1]
+                  var samples := maxi(1, int(ceil(a.distance_to(b) / 0.35)))
+                  for i in samples + 1:
+                      if seg > 0 and i == 0:
+                          continue
+                      var at := a.lerp(b, float(i) / float(samples))
+                      var floor_hit := _floor(at)
+                      if floor_hit.is_empty():
+                          print("ROUTE_FAIL:", label, ":floor_missing:", at)
+                          failures += 1
+                          previous = INF
+                          continue
+                      var base: Vector3 = floor_hit.position
+                      var hit_name := "shrine" if shrine.is_ancestor_of(floor_hit.collider) else ("bridge" if floor_hit.collider == bridge.body else str(floor_hit.collider.get_parent().name))
+                      if absf(base.y - at.y) > 0.6 or floor_hit.normal.y < 0.6428 or (previous < INF and absf(previous - base.y) > 0.30):
+                          print("ROUTE_FAIL:", label, ":floor_grade:", at, ":", base.y, ":", floor_hit.normal.y, ":", previous, ":", hit_name)
+                          failures += 1
+                      previous = base.y
+                      # Stand at the highest support under the footprint so uphill contact isn't counted as a wall.
+                      var support := base.y
+                      for ofs in [Vector3(-shape.size.x * 0.42, 0.0, -shape.size.z * 0.42), Vector3(shape.size.x * 0.42, 0.0, -shape.size.z * 0.42),
+                              Vector3(-shape.size.x * 0.42, 0.0, shape.size.z * 0.42), Vector3(shape.size.x * 0.42, 0.0, shape.size.z * 0.42)]:
+                          var foot := _floor(at + ofs)
+                          if not foot.is_empty() and foot.normal.y >= 0.6428 and foot.position.y < base.y + 0.44:
+                              support = maxf(support, foot.position.y)
+                      var probe := PhysicsShapeQueryParameters3D.new()
+                      probe.shape = shape
+                      probe.collision_mask = 1
+                      probe.exclude = exclusions
+                      probe.transform = Transform3D(Basis.IDENTITY, Vector3(base.x, support + 0.07 + shape.size.y * 0.5, base.z))
+                      var hits := space.intersect_shape(probe, 16)
+                      if not hits.is_empty():
+                          for hit in hits:
+                              print("ROUTE_FAIL:", label, ":body_block:", at, ":", hit.collider.get_path())
+                          failures += 1
+                      if i == samples:
+                          print("ROUTE_WAYPOINT:", label, ":", base, ":", hit_name, ":body_clear=", hits.is_empty())
+          
+          func _save(tag: String) -> bool:
+              for i in 5:
+                  await get_tree().process_frame
+                  RenderingServer.force_draw(true)
+              await get_tree().process_frame
+              RenderingServer.force_sync()
+              var img := get_viewport().get_texture().get_image()
+              return img != null and not img.is_empty() and img.save_jpg("review-shots/%s.jpg" % tag, 0.81) == OK
+          GDSCRIPT
+          cat > shrine_relocation_probe.tscn <<'SCENE'
+          [gd_scene load_steps=2 format=3]
+          [ext_resource type="Script" path="res://shrine_relocation_probe.gd" id="1"]
+          [node name="ShrineRelocationProbe" type="Node3D"]
+          script = ExtResource("1")
+          SCENE
+      - name: Verify the old main route and the new hidden path for the actual hero
+        run: |
+          set -o pipefail
+          timeout 115 "$RUNNER_TEMP/godot" --headless --path . res://shrine_relocation_probe.tscn -- probe-only 2>&1 | tee "$RUNNER_TEMP/shrine-probe.log"
+          grep -q 'RELOCATION_COURT:' "$RUNNER_TEMP/shrine-probe.log"
+          ! grep -qE 'SCRIPT ERROR|Parse Error|ROUTE_FAIL' "$RUNNER_TEMP/shrine-probe.log"
+      - name: Render the open bridge and the new shrine path in Forward+
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          timeout 160 xvfb-run -a -s "-screen 0 1000x650x24" "$RUNNER_TEMP/godot" --path . --display-driver x11 --rendering-driver vulkan --rendering-method forward_plus --audio-driver Dummy --resolution 840x472 --disable-render-loop res://shrine_relocation_probe.tscn 2>&1 | tee "$RUNNER_TEMP/shrine-render.log"
+          test -s review-shots/open-terrace-bridge.jpg
+          test -s review-shots/hidden-shrine-trail.jpg
+          test -s review-shots/relocated-medusa-shrine.jpg
+          ! grep -qE 'SCRIPT ERROR|Parse Error|SHADER ERROR' "$RUNNER_TEMP/shrine-render.log"
+      - name: Record compact previews in the private job log
+        if: ${{ !cancelled() }}
+        run: |
+          shopt -s nullglob
+          for shot in review-shots/*.jpg; do
+            [ "$(stat -c %s "$shot")" -le 140000 ] || continue
+            tag="$(basename "$shot" .jpg)"
+            base64 -w 900 "$shot" | sed "s/^/REVIEW_PICTURE:$tag:/"
+          done
