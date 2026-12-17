@@ -79,6 +79,7 @@ var starting := false
 var folk: Folk
 var weather: Weather
 var dressing: Dressing
+var updater: Updater
 var env: Environment
 var sun: DirectionalLight3D
 var day: DayCycle
@@ -132,6 +133,9 @@ func _ready() -> void:
 	add_child(weather)
 	if level.ridge and level.ridge.ferry:
 		level.ridge.ferry.main = self                               # (the dolphin ferry needs to know who's riding)
+	updater = Updater.new()                                         # new builds from your own PC's SillyPad Bridge
+	add_child(updater)
+	updater.check()
 	net = NetCoop.new().setup(self)                                 # playing together over the network
 	net.host_found.connect(_invite)
 	add_child(net)

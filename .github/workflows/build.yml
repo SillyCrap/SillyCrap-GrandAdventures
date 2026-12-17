@@ -29,6 +29,12 @@ jobs:
         run: ./godot --headless --path . --fixed-fps 60 --script tests/run_tests.gd
       - name: Network co-op test (host + guest over localhost)
         run: tests/net_test.sh ./godot
+      - name: Stamp the version from the tag (so an updated game knows it's up to date)
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          sed -i "s/^config\/version=.*/config\/version=\"$V\"/" project.godot
+          grep -n "config/version" project.godot
       - name: Export Windows and Linux / Steam Deck
         run: |
           mkdir -p build/windows build/linux
@@ -73,3 +79,29 @@ jobs:
         with:
           name: GrandAdventures-Android
           path: build/android/GrandAdventures.apk
+
+  # A version tag (v0.2.0, ...) publishes the builds as a release of this (private) repo, for the SillyPad
+  # Bridge's update hub to fetch with your token and hand to your own devices. Nothing here is public.
+  release:
+    needs: game
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dl
+      - name: The release's files
+        run: |
+          mkdir -p out
+          cp dl/GrandAdventures-Windows/GrandAdventures.exe out/
+          cp dl/GrandAdventures-Linux-SteamDeck/GrandAdventures.x86_64 out/
+          cp dl/GrandAdventures-Android/GrandAdventures.apk out/
+          ls -la out
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            out/GrandAdventures.exe
+            out/GrandAdventures.x86_64
+            out/GrandAdventures.apk

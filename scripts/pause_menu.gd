@@ -210,6 +210,21 @@ func _main_page() -> Control:
 		else:
 			rb.set_meta("sure", true)
 			rb.text = "Really? The cats will take it ALL. (press again)")
+	var ub := _button("Check for updates", col, func():                # from your own PC's SillyPad Bridge
+		var u = main.updater
+		if u and u.state == "available":
+			u.update()
+		elif u:
+			u.check())
+	ub.name = "UpdateButton"
+	if main.updater:
+		var show_it := func():
+			var u = main.updater
+			ub.text = {"available": "Update to v%s!" % u.offer.get("version", "?"), "checking": "Looking for updates…",
+				"downloading": "Downloading the update…", "ready": "Restarting…"}.get(u.state, "Check for updates")
+			ub.tooltip_text = u.note
+		main.updater.changed.connect(show_it)
+		show_it.call()
 	var cb := _button("Send my view to my phone / Deck", col, _cast_toggle)
 	cb.name = "CastButton"
 	_button("Save Game", col, _save)
