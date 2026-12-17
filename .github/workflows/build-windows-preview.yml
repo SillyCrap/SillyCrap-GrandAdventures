@@ -1,0 +1,91 @@
+name: Build Windows Preview
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    permissions:
+      contents: write
+    env:
+      GODOT_VERSION: 4.8-stable
+      SOURCE_SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install the Windows export template
+        shell: bash
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/$GODOT_VERSION"
+          curl -fsSL --retry 2 "$base/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -o "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/Godot_v${GODOT_VERSION}_linux.x86_64" "$RUNNER_TEMP/godot"
+          curl -fsSL --retry 2 "$base/Godot_v${GODOT_VERSION}_export_templates.tpz" -o "$RUNNER_TEMP/templates.tpz"
+          ver="${GODOT_VERSION/-/.}"
+          dir="$HOME/.local/share/godot/export_templates/$ver"
+          mkdir -p "$dir"
+          unzip -jq "$RUNNER_TEMP/templates.tpz" templates/windows_release_x86_64.exe templates/version.txt -d "$dir"
+      - name: Export and package the Windows x64 preview
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/windows-preview"
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          preset = Path("export_presets.cfg").read_text()
+          win = re.search(r'(?ms)^\[preset\.(\d+)\]\s*\n\s*name="Windows"\s*$', preset)
+          if not win:
+              raise SystemExit("Windows export preset missing")
+          options = re.search(r'(?ms)^\[preset\.' + win[1] + r'\.options\]\s*\n(.*?)(?=\n\[|\Z)', preset)
+          if not options or not re.search(r'(?m)^binary_format/embed_pck=true\s*$', options[1]):
+              raise SystemExit("Windows preview must have an embedded game pack")
+          project = Path("project.godot")
+          config = project.read_text()
+          split = re.split(r'(?m)^(\[application\]\s*\n)', config, maxsplit=1)
+          if len(split) != 3:
+              raise SystemExit("Missing project application settings")
+          body = re.split(r'(?m)(?=^\[)', split[2], maxsplit=1)
+          preview = re.sub(r'(?m)^config/(use_custom_user_dir|custom_user_dir_name)=.*\n?', '', body[0]).rstrip()
+          preview += '\nconfig/use_custom_user_dir=true\nconfig/custom_user_dir_name="GrandAdventures-Windows-Preview"\n\n'
+          project.write_text(split[0] + split[1] + preview + ''.join(body[1:]))
+          PY
+          "$RUNNER_TEMP/godot" --headless --path . --import
+          exe="$RUNNER_TEMP/windows-preview/GrandAdventures-Preview.exe"
+          "$RUNNER_TEMP/godot" --headless --path . --export-release "Windows" "$exe"
+          python3 - "$exe" <<'PY'
+          from pathlib import Path
+          import struct, sys
+          path = Path(sys.argv[1])
+          with path.open("rb") as f:
+              dos = f.read(64)
+              if len(dos) != 64 or dos[:2] != b"MZ":
+                  raise SystemExit("Missing Windows executable signature")
+              f.seek(struct.unpack_from("<I", dos, 60)[0])
+              header = f.read(26)
+              if len(header) != 26 or header[:4] != b"PE\0\0" or struct.unpack_from("<H", header, 4)[0] != 0x8664 or struct.unpack_from("<H", header, 24)[0] != 0x20b:
+                  raise SystemExit("Expected a Windows x64 executable")
+              if path.stat().st_size < 1024 * 1024:
+                  raise SystemExit("Unexpectedly small Windows export")
+          print(f"Verified Windows x64 executable, {path.stat().st_size} bytes")
+          PY
+          zip_name="GrandAdventures-Windows-x64-${SOURCE_SHA:0:7}.zip"
+          zip -q -j "$RUNNER_TEMP/windows-preview/$zip_name" "$exe"
+          unzip -tq "$RUNNER_TEMP/windows-preview/$zip_name"
+          echo "ZIP_NAME=$zip_name" >> "$GITHUB_ENV"
+          echo "DRAFT_TAG=windows-preview-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_ENV"
+      - name: Attach the ZIP to an unpublished private draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          visibility="$(gh repo view "$GITHUB_REPOSITORY" --json visibility --jq .visibility)"
+          test "$visibility" = PRIVATE
+          gh release create "$DRAFT_TAG" "$RUNNER_TEMP/windows-preview/$ZIP_NAME" -R "$GITHUB_REPOSITORY" --target "$SOURCE_SHA" --draft --title "GrandAdventures Windows preview (${SOURCE_SHA:0:7})" --notes "Unpublished Windows x64 preview from $SOURCE_SHA. Unzip and open GrandAdventures-Preview.exe. Preview saves are kept separate from regular game saves."
+          meta="$(gh release view "$DRAFT_TAG" -R "$GITHUB_REPOSITORY" --json isDraft,url,assets)"
+          printf '%s\n' "$meta" | jq -e --arg zip "$ZIP_NAME" '.isDraft and any(.assets[]; .name == $zip and .size > 0)'
+          url="$(printf '%s\n' "$meta" | jq -er .url)"
+          printf '### Windows preview ready\n\n[Download %s from the private draft](%s)\n\nUnzip, then open GrandAdventures-Preview.exe.\n' "$ZIP_NAME" "$url" >> "$GITHUB_STEP_SUMMARY"
