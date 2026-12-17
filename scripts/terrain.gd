@@ -174,6 +174,12 @@ func _make() -> Array:
 				var push := clampf(lump * 1.3 + ledge * 1.4 - gully * 1.6, -1.6, 1.2) * steep
 				p += Vector3(out.x, 0, out.y) * push
 				p.y += (ledge - 0.5) * 0.6 * steep
+			# Rock profile only: keep the walkable collider and both cave holes intact.
+			if x > -212.0 and x < -152.0 and z > -179.0 and z < -120.0:
+				var relief := _bee_headwall_relief(Vector3(x, y, z), g, cn)
+				var drift := Vector2(p.x - x, p.z - z) + Vector2(relief.x, relief.z)
+				drift = drift.limit_length(1.6)
+				p = Vector3(x + drift.x, p.y + relief.y, z + drift.y)
 			verts[j * rw + i] = p
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -192,6 +198,27 @@ func _make() -> Array:
 	st.generate_normals()
 	var m := st.commit()
 	return [m, hs, w, d]
+
+
+## Distinct broken beds wrap the low headwall. Do not alter the land collider.
+static func _bee_headwall_relief(p: Vector3, slope: Vector2, cn: FastNoiseLite) -> Vector3:
+	var strength := smoothstep(-212.0, -201.0, p.x) * (1.0 - smoothstep(-163.0, -152.0, p.x))
+	strength *= smoothstep(-179.0, -157.0, p.z) * (1.0 - smoothstep(-129.0, -120.0, p.z))
+	strength *= smoothstep(-30.0, -22.0, p.y) * (1.0 - smoothstep(41.0, 73.0, p.y))
+	strength *= smoothstep(1.0, 1.9, slope.length())
+	# Keep x=-181 facade/route and skylight unobstructed over their full span.
+	strength *= smoothstep(5.8, 11.2, absf(p.x + 181.0))
+	if strength < 0.001:
+		return Vector3.ZERO
+	var ramp := p.y * 0.22 + p.x * 0.043 - p.z * 0.025
+	ramp += cn.get_noise_3d(p.x * 0.36, p.y * 0.33, p.z * 0.28) * 1.25
+	var bed := fposmod(ramp, 1.0)
+	var shelf := smoothstep(0.22, 0.51, bed) * (1.0 - smoothstep(0.67, 0.94, bed))
+	var seam := smoothstep(0.32, 0.75, absf(cn.get_noise_3d(p.x * 0.62, p.y * 0.08, p.z * 0.54)))
+	var fracture := cn.get_noise_3d(p.x * 0.91, p.y * 0.47, p.z * 0.85)
+	var push := (shelf * 1.54 - seam * 1.05 + fracture * 1.01 - 0.46) * strength
+	var downhill := -slope.normalized()
+	return Vector3(downhill.x * push, (shelf - seam * 0.7 - 0.2) * 0.33 * strength, downhill.y * push)
 
 
 ## Bilinear height from a height grid [hs] (while it's being made).
@@ -580,6 +607,11 @@ vec3 rock_slope(vec3 p, vec3 w) {
 	vec2 c = normal_slope(rock_normal, p.xy);
 	return vec3(0.0, a.y, a.x) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(c.x, c.y, 0.0) * w.z;
 }
+// Distances to the dry bridge-to-mouth spine in HoneyBog.CAVE_SPINE, in world metres.
+float local_track(vec2 p, vec2 a, vec2 b) {
+	vec2 ab = b - a;
+	return length(p - a - ab * clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0));
+}
 void fragment() {
 	float n = vn(wpos.xz * 0.08) * 0.6 + vn(wpos.xz * 0.4) * 0.4;
 	float steep = 1.0 - abs(wnorm.y);
@@ -671,6 +703,44 @@ void fragment() {
 	ROUGHNESS = mix(mix(0.92, 0.72, pk * lie), 0.973, fresh_cover);
 	SPECULAR = mix(0.27, 0.19, fresh_cover);
 	RIM = fresh_cover * 0.12;
+	// In the bog, rock grit packs into a dry trail and wet silty moss sits beside it.
+	// Branch out early for all other regions and for materials without landscape marks.
+	if (marks && wpos.x > -215.0 && wpos.x < -147.0 && wpos.z > -172.0 && wpos.z < -104.0) {
+		vec2 p = wpos.xz;
+		float area = smoothstep(-215.0, -195.0, p.x) * (1.0 - smoothstep(-164.0, -147.0, p.x));
+		area *= smoothstep(-172.0, -145.0, p.y) * (1.0 - smoothstep(-118.0, -104.0, p.y));
+		float floor_band = 1.0 - smoothstep(-26.0, -19.0, wpos.y);
+		float track = min(local_track(p, vec2(-176.0, -127.0), vec2(-178.7, -131.0)),
+			local_track(p, vec2(-178.7, -131.0), vec2(-181.0, -135.65)));
+		float shoulder = vn(p * 0.66 + 2.8);
+		float gritfield = vn(p * 5.0);
+		float chip = smoothstep(0.66, 0.88, gritfield);
+		float dirt = (1.0 - smoothstep(1.12, 2.52, track + (shoulder - 0.5) * 0.8))
+			* smoothstep(-136.1, -135.3, p.y) * (1.0 - smoothstep(-127.2, -125.6, p.y));
+		float cliff = smoothstep(0.28, 0.65, steep);
+		float damp = smoothstep(0.36, 0.73, shoulder) * (1.0 - dirt);
+		vec3 gravel = mix(vec3(0.24, 0.22, 0.178), vec3(0.43, 0.405, 0.34), vn(p * 1.14));
+		gravel = mix(gravel, vec3(0.53, 0.50, 0.43), chip * 0.52);
+		vec3 sponge = mix(vec3(0.19, 0.21, 0.125), vec3(0.35, 0.42, 0.213), shoulder);
+		sponge = mix(sponge, vec3(0.18, 0.191, 0.153), damp * 0.4);
+		sponge *= 0.83 + 0.33 * gritfield;
+		float cover = area * floor_band * mix(0.88, 1.0, dirt) * (1.0 - cliff);
+		ALBEDO = mix(ALBEDO, mix(sponge, gravel, dirt), cover);
+		float strata = band * 0.66 + 0.34 * vn(vec2(side.x * 0.25, wpos.y * 2.2));
+		float seams = smoothstep(0.16, 0.28, strata) * (1.0 - smoothstep(0.36, 0.48, strata));
+		vec3 slate = r * mix(vec3(0.78, 0.90, 0.96), vec3(1.10, 1.07, 0.96), strata);
+		slate *= 1.0 - seams * 0.3;
+		ALBEDO = mix(ALBEDO, slate, area * cliff * 0.75);
+		vec2 grad = vec2(vn(p * 5.0 + vec2(0.17, 0.0)), vn(p * 5.0 + vec2(0.0, 0.17))) - gritfield;
+		vec3 ground_lit = vec3(grad.x, 0.0, grad.y) * mix(0.43, 0.70, dirt) * cover;
+		vec3 cliff_lit = micro_slope * seams * area * cliff * 0.44;
+		vec3 local_slope = ground_lit + cliff_lit;
+		local_slope -= wnorm * dot(wnorm, local_slope);
+		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(local_slope, 0.0)).xyz);
+		ROUGHNESS = mix(ROUGHNESS, mix(0.90, 0.54, damp * 0.89), cover);
+		SPECULAR = mix(SPECULAR, mix(0.21, 0.39, damp), cover);
+		RIM *= 1.0 - cover;
+	}
 	RIM_TINT = 0.23;
 }
 """
