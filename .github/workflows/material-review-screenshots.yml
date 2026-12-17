@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: f76a623fd8e1392411fc0f215e0d3f96d08fa256
+          ref: d40610ee9c611073a96d8a9fe2c2181c5810f38d
           persist-credentials: false
       - name: Install software Vulkan and virtual display
         run: |
@@ -31,6 +31,11 @@ jobs:
           mv "$RUNNER_TEMP/Godot_v${GODOT_RELEASE}_linux.x86_64" "$RUNNER_TEMP/godot"
       - name: Import game
         run: '"$RUNNER_TEMP/godot" --headless --path . --import'
+      - name: Smoke-test integrated game scene
+        run: |
+          set -o pipefail
+          timeout 150 "$RUNNER_TEMP/godot" --headless --path . --quit-after 180 res://scenes/main.tscn 2>&1 | tee "$RUNNER_TEMP/game-smoke.log"
+          ! grep -qE 'SCRIPT ERROR|Parse Error|SHADER ERROR' "$RUNNER_TEMP/game-smoke.log"
       - name: Render the updated campfire and pine groups in Godot
         run: |
           set -o pipefail
