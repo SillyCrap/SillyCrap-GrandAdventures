@@ -132,16 +132,18 @@ static func _quad(st: SurfaceTool, p: PackedVector3Array, uv: PackedVector2Array
 
 
 static func _plank(st: SurfaceTool, mid: Vector3, axes: Basis, half: float, spacing: float, key: int) -> void:
+	var bow := _range(key + 101, -0.034, 0.036)
 	var z0 := -spacing * 0.5 + _range(key+2, 0.009, 0.024)
 	var z1 := spacing * 0.5 - _range(key+3, 0.006, 0.023)
 	var left := -half - _range(key,0.007,0.16)
 	var right := half + _range(key+37,0.007,0.16)
 	var depth := _range(key + 2, 0.095, 0.17)
-	var split := _range(key + 6, 0.044, 0.11)
+	var split := _range(key + 6, 0.035, 0.19)
+	var splinter := _range(key * 3 + 19, 0.018, 0.081)
 	var tone := SOAKED if key % 9 <= 1 else REPAIR if key % 7 <= 1 else TIMBER
 	tone = tone.lerp(Color(0.68,0.59,0.47), _range(key+73,0.0,0.27))
-	var edges: Array[Vector2] = [Vector2(left,split), Vector2(left+split,0.0),
-		Vector2(-half * 0.43,0.0),Vector2(half * 0.31,0.0),Vector2(right-split,0.0),Vector2(right,split*0.88)]
+	var edges: Array[Vector2] = [Vector2(left,split), Vector2(left+split,0.009),
+		Vector2(-half * 0.43,0.0),Vector2(half * 0.31,0.0),Vector2(right-split,splinter),Vector2(right,split*0.88)]
 	var front := PackedVector3Array()
 	var back := PackedVector3Array()
 	var fp := PackedVector2Array()
@@ -150,17 +152,19 @@ static func _plank(st: SurfaceTool, mid: Vector3, axes: Basis, half: float, spac
 	for i in edges.size():
 		var profile := edges[i]
 		var cut := minf(profile.y, spacing * 0.32)
-		var v := _range(i+key+29,-0.026,0.017)
+		var v := _range(i+key+29,-0.026,0.017) + bow * sin(float(i)*0.65)
 		var end_dip := -0.019 if i == 0 or i == edges.size()-1 else 0.0
 		var how := _range(i * 3 + key + 16,-0.013,0.013)
 		front.append(mid + axes * Vector3(profile.x, v + end_dip, z0 + cut + how))
 		back.append(mid + axes * Vector3(profile.x, v + end_dip * 0.8, z1 - cut + how))
-		fp.append(Vector2(grain + (z0 + cut + how) * 1.3, profile.x * 0.42 + grain * 1.7))
-		bp.append(Vector2(grain + (z1 - cut + how) * 1.3, profile.x * 0.42 + grain * 1.7))
+		fp.append(Vector2(grain + (z0 + cut + how) * 0.91, profile.x * 0.34 + grain * 1.7))
+		bp.append(Vector2(grain + (z1 - cut + how) * 0.91, profile.x * 0.34 + grain * 1.7))
 	var drop := Vector3.UP * depth
 	for i in edges.size() - 1:
 		var j := i+1
-		_quad(st, PackedVector3Array([front[i],front[j],back[j],back[i]]), PackedVector2Array([fp[i],fp[j],bp[j],bp[i]]), tone)
+		var dark_ends := 0.16 if i == 0 or j == edges.size()-1 else 0.0
+		var damp_tread := 0.14 * _range(key + i * 5, 0.20, 1.0) if i in [1,2,3] else 0.0
+		_quad(st, PackedVector3Array([front[i],front[j],back[j],back[i]]), PackedVector2Array([fp[i],fp[j],bp[j],bp[i]]), tone.darkened(dark_ends + damp_tread))
 		var uv0 := Vector2(0.0, fp[i].y); var uv1 := Vector2(0.0,fp[j].y)
 		var uv2 := uv1 + Vector2(depth * 1.3, 0); var uv3 := uv0 + Vector2(depth * 1.3,0)
 		_quad(st, PackedVector3Array([front[j],front[i],front[i]-drop,front[j]-drop]), PackedVector2Array([uv1,uv0,uv3,uv2]), tone.darkened(0.12))
@@ -222,20 +226,25 @@ static func _timber_finish() -> StandardMaterial3D:
 	const H := 144
 	var height := Image.create(W,H,false,Image.FORMAT_RGBA8)
 	var pigment := Image.create(W,H,false,Image.FORMAT_RGB8)
+	var fiber := FastNoiseLite.new()
+	fiber.seed = 219
+	fiber.frequency = 0.59
+	fiber.fractal_type = FastNoiseLite.FRACTAL_FBM
+	fiber.fractal_octaves = 3
 	for j in H:
 		var v := float(j) / H * TAU
 		for i in W:
 			var u := float(i) / W * TAU
-			var bend := 0.060*sin(v*3.0+u*2.0)+0.036*sin(v*7.0+u)
-			var grain := u + bend
-			var groove := pow(0.5 + 0.5*sin(grain*13.0+0.19*sin(v*2.0)), 3.1)
-			var ridge := 0.5 + 0.5*sin(grain*31.0+0.31*sin(v*7.0))
-			var split := pow(maxf(0.0,cos(grain*5.0)),23.0)*smoothstep(0.05,0.76,sin(v*3.0+u*4.0))
-			var relief := 0.61-0.37*groove+0.13*ridge-0.26*split
+			var wobble := fiber.get_noise_3d(cos(v)*1.65, sin(v)*1.65, cos(u)*2.7) * 0.21
+			var gouge := fiber.get_noise_3d(cos(u+wobble)*20.0, sin(u+wobble)*20.0, sin(v)*1.9)
+			var grain := fiber.get_noise_3d(cos(u+wobble)*55.0, sin(u+wobble)*55.0, cos(v)*2.6)
+			var stain := fiber.get_noise_3d(cos(u)*4.6, sin(u)*4.6, sin(v)*5.3)
+			var crack := smoothstep(0.37, 0.74, gouge + grain * 0.17)
+			var relief := clampf(0.57 - 0.39*crack + 0.12*grain + 0.08*gouge, 0.0, 1.0)
 			height.set_pixel(i,j,Color(relief,relief,relief))
-			var color := Color(0.67,0.57,0.42).lerp(Color(0.90,0.81,0.66), relief)
-			pigment.set_pixel(i,j,color.darkened(split*0.42))
-	height.bump_map_to_normal_map(4.8)
+			var color := Color(0.59,0.48,0.38).lerp(Color(0.85,0.75,0.58),0.54 + 0.45*stain + grain*0.11)
+			pigment.set_pixel(i,j,color.darkened(clampf(crack*0.29+maxf(0.0,-stain)*0.19,0.0,0.53)))
+	height.bump_map_to_normal_map(5.3)
 	height.generate_mipmaps(true)
 	pigment.generate_mipmaps()
 	_board_finish = StandardMaterial3D.new()
@@ -244,7 +253,7 @@ static func _timber_finish() -> StandardMaterial3D:
 	_board_finish.vertex_color_is_srgb = true
 	_board_finish.normal_enabled = true
 	_board_finish.normal_texture = ImageTexture.create_from_image(height)
-	_board_finish.normal_scale = 0.93
+	_board_finish.normal_scale = 0.83
 	_board_finish.roughness = 0.92
 	_board_finish.metallic_specular = 0.21
 	_board_finish.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC

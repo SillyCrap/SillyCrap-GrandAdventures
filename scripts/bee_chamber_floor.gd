@@ -43,6 +43,11 @@ float grain(vec2 p) {
 	return mix(mix(rand2(i), rand2(i + vec2(1.0, 0.0)), f.x),
 		mix(rand2(i + vec2(0.0, 1.0)), rand2(i + vec2(1.0)), f.x), f.y);
 }
+float worn_section(vec2 q, vec2 a, vec2 b, float width, float feather) {
+	vec2 span = b - a;
+	float t = clamp(dot(q-a,span)/dot(span,span),0.0,1.0);
+	return 1.0 - smoothstep(width,width+feather,length(q-a-span*t));
+}
 void vertex() {
 	rock_p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	rock_n = normalize(MODEL_NORMAL_MATRIX * NORMAL);
@@ -109,9 +114,22 @@ void fragment() {
 	stone = mix(stone, stone * vec3(1.10,0.93,0.81), east * 0.41);
 	stone *= 0.70 + 0.43 * fleck + plate_lip * 0.13;
 	stone = mix(stone, stone * vec3(0.45, 0.54, 0.66), wet * 0.42);
-	ALBEDO = stone * (1.0 - fracture * mix(0.35, 0.59, 1.0 - entrance));
-	ROUGHNESS = mix(mix(0.86, 0.96, entrance), 0.37, wet);
-	SPECULAR = mix(0.22, 0.48, wet);
+	// Wind-polished silt where hooves turn off the boards, rather than a
+	// paved stripe. Uneven scuff edges fork east toward dry rock above the
+	// pool and fade into the larger natural floor.
+	vec2 hoof = cave_local + vec2(break_up - 0.5, wet_field - 0.5)*0.56;
+	float track = worn_section(hoof,vec2(0.2,25.8),vec2(0.08,12.6),1.0,0.90);
+	float bank_track = max(worn_section(hoof,vec2(2.4,13.1),vec2(9.3,15.1),0.80,0.82),
+		worn_section(hoof,vec2(9.3,15.1),vec2(16.5,13.85),0.67,0.82));
+	bank_track *= 0.74;
+	float tread = max(track,bank_track) * (1.0-wall);
+	tread *= smoothstep(0.17,0.51,break_up+fleck*0.19);
+	vec3 silt = stone * vec3(1.27,1.16,0.96) + vec3(0.028,0.014,0.008);
+	stone = mix(stone,silt,tread*0.77);
+	float seam_gain = mix(mix(0.35, 0.59, 1.0-entrance),0.20,tread);
+	ALBEDO = stone * (1.0 - fracture * seam_gain);
+	ROUGHNESS = mix(mix(mix(0.86, 0.96, entrance), 0.37, wet),0.88,tread);
+	SPECULAR = mix(mix(0.22, 0.48, wet),0.29,tread);
 
 	// True normal textures for chips/grains. Their slopes are laid in the same
 	// bedding coordinates as the larger plates, with offset scales and no UV seams.
@@ -120,7 +138,7 @@ void fragment() {
 	vec2 chip_rg = texture(chip_normal, normal_uv * 0.89 + vec2(0.37,0.63)).rg * vec2(2.0,-2.0) + vec2(-1.0,1.0);
 	vec2 map_relief = (slab_rg * (0.73 + west * 0.20 + rear * 0.24) +
 		chip_rg * (0.49 + east * 0.58)) * mix(1.0, 0.43, entrance);
-	map_relief *= 1.0 - wet * 0.20;
+	map_relief *= (1.0 - wet * 0.20) * mix(1.0,0.71,tread);
 
 	// Height gradients: lip stands proud of fissures, with broad raised/broken
 	// rock surface. This only changes shading; no bumps on the playable collider.

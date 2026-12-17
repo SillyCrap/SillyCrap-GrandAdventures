@@ -2,6 +2,8 @@ extends RefCounted
 ## Broad cave forms, not evenly spaced props. Each buttress joins an existing
 ## wall or roof bed; the south entry, lake boardwalk and throne stay open.
 static var _finish: ShaderMaterial
+const ROOF_RINGS := 25
+const ROOF_SIDES := 68
 const MASS := [
 	# x, z, height, footing, maximum crown, strike
 	[Vector2(-19.9,-14.4),14.65,2.35,2.95,1.28],
@@ -62,7 +64,23 @@ void fragment() {
 	ALBEDO=colors*(0.77+rock_bands*0.39)*mix(vec3(0.62),texture_base*1.64,0.83)
 		*(0.84+0.31*texture_grit);
 	// Real triplanar normals ride the broader relief of bedding and fissures.
-	float height_relief = (rock_bands - fissure * 0.33) * 0.092;
+	// The upper geology is the same bedrock as the buttresses, but its flaked
+	// bedding is broad enough to cast relief from the floor of the chamber.
+	float ceiling = smoothstep(7.0,12.5,wp.y)*smoothstep(0.29,0.77,abs(nw.y));
+	float reef = bed(vec2(wp.x*0.69+wp.z*0.35,wp.z*0.80-wp.x*0.25+shape*1.52));
+	float broken = bed(vec2(wp.x*1.29-wp.z*0.88,wp.z*1.47+wp.y*0.93));
+	float shelf = pow(abs(sin(wp.x*0.67+wp.z*1.1+shape*3.9+reef*1.54)),2.1);
+	float flake = ceiling*mix(reef,broken,0.33);
+	// Preserve the painted atlas at the walls and lower patchwork, but let
+	// darker fissures and worn bedding interrupt its regular polygon cells overhead.
+	vec3 weathered = colors * (0.68 + 0.45*reef + 0.19*rock_bands
+		+ 0.15*broken + shelf*0.11);
+	weathered = mix(weathered,weathered*vec3(1.12,1.02,0.89),smoothstep(0.44,0.86,reef)*0.52);
+	ALBEDO = mix(ALBEDO,weathered,ceiling*0.62);
+	ALBEDO *= 1.0 + (flake-0.5*ceiling)*0.34;
+	ALBEDO += vec3(0.080,0.061,0.037)*flake*smoothstep(0.09,0.66,shelf);
+	float height_relief = (rock_bands - fissure * 0.33) * 0.092
+		+ ceiling*(reef*0.101 + broken*0.035 + shelf*0.037);
 	vec3 rx = cross(dFdy(wp), nw);
 	vec3 ry = cross(nw, dFdx(wp));
 	float det = dot(dFdx(wp), rx);
@@ -76,7 +94,7 @@ void fragment() {
 		bump-=nw*dot(bump,nw);
 	}
 	NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(bump-grade,0.0)).xyz);
-	ROUGHNESS=mix(0.97,0.51,damp);
+	ROUGHNESS=clamp(mix(0.97,0.51,damp)+flake*0.08 - shelf*ceiling*0.08,0.49,0.99);
 	SPECULAR=mix(0.21,0.38,damp);
 }
 """
@@ -130,7 +148,16 @@ static func ceiling_delta(pos: Vector2, t: float) -> float:
 	for slot: Vector3 in Valley.CHAMBER_LIGHTS.roof_slots():
 		var d := pos.distance_to(Vector2(slot.x,slot.y))
 		edge *= smoothstep(slot.z+0.84,slot.z+3.45,d)
-	return (drift*1.47+high*0.48-side)*edge
+	var strike := pos.x * 0.47 + pos.y * 0.32
+	var cross_bed := pos.x * 0.36 - pos.y * 0.67
+	# Finite, uneven folds pull the ceiling down in places instead of adding
+	# small noise everywhere. None of the original slot boundaries change.
+	var seam := sin(strike + sin(cross_bed*0.47)*1.39)
+	var ridge := signf(seam)*pow(absf(seam),1.78)
+	var snag := sin(cross_bed*1.31 + sin(strike)*1.19)
+	var broken := sin(pos.x*1.16+pos.y*0.82+snag*0.82)
+	var broad := (0.46+0.54*pow(absf(cos(cross_bed*0.28)),1.31))
+	return (drift*1.47+high*0.48-side+(ridge*0.78+snag*0.31+broken*0.18)*broad)*edge
 
 
 static func dress(parent: Node3D, center: Vector3) -> void:
@@ -169,6 +196,129 @@ static func dress(parent: Node3D, center: Vector3) -> void:
 	# while the much larger old cave shell is still the main shadow caster.
 	wi.material_override=material()
 	node.add_child(wi)
+	_honey_mineral_collars(node)
+
+
+## Sample the same two planar triangles used by Valley._cavern_shell.
+## Not the smooth nominal ellipse: even near the outer bands the root will
+## intersect the shell instead of hanging below it or getting lost above it.
+static func roof_surface(at: Vector2) -> float:
+	var angle := fposmod(atan2(at.y,at.x),TAU)
+	var flank := floori(angle*ROOF_SIDES/TAU)
+	var guess := floori(at.length()*ROOF_RINGS/(Valley.CAVE_R+0.7))
+	for row in range(maxi(0,guess-2),mini(ROOF_RINGS,guess+3)):
+		for step in range(-1,2):
+			var side := posmod(flank+step,ROOF_SIDES)
+			var a := Valley._roof_vertex(Vector3.ZERO,row,side,ROOF_RINGS,ROOF_SIDES)
+			var b := Valley._roof_vertex(Vector3.ZERO,row,side+1,ROOF_RINGS,ROOF_SIDES)
+			var c := Valley._roof_vertex(Vector3.ZERO,row+1,side,ROOF_RINGS,ROOF_SIDES)
+			var d := Valley._roof_vertex(Vector3.ZERO,row+1,side+1,ROOF_RINGS,ROOF_SIDES)
+			var h := _on_triangle(at,a,b,c)
+			if h > -INF:
+				return h
+			h = _on_triangle(at,b,d,c)
+			if h > -INF:
+				return h
+	return Valley.chamber_roof_height(at.length())
+
+
+static func _on_triangle(p: Vector2, a: Vector3, b: Vector3, c: Vector3) -> float:
+	var v := Vector2(b.x-a.x,b.z-a.z)
+	var w := Vector2(c.x-a.x,c.z-a.z)
+	var q := p - Vector2(a.x,a.z)
+	var det := v.cross(w)
+	if absf(det) < 0.00001:
+		return -INF
+	var u := q.cross(w)/det
+	var t := v.cross(q)/det
+	if minf(u,t) < -0.0001 or u+t > 1.0001:
+		return -INF
+	return a.y+(b.y-a.y)*u+(c.y-a.y)*t
+
+
+## parent is already placed at chamber center, like the Queen Court root.
+## An optional wax tip leaves the widest rock root in the same bed as the roof.
+static func add_stalactite(parent: Node3D, at: Vector2, length: float, width: float,
+		seed: int, wax_tip: Material = null) -> void:
+	for slot: Vector3 in Valley.CHAMBER_LIGHTS.roof_slots():
+		if at.distance_to(Vector2(slot.x,slot.y)) < slot.z + width*2.7 + 0.22:
+			return
+	const SIDES := 9
+	const DEPTH := [0.0,0.21,0.53,0.79,1.0]
+	const WIDTH := [2.46,1.11,0.83,0.40,0.06]
+	var root_y := roof_surface(at)
+	# The busy walk begins below the roof line; preserve the original tip
+	# envelope even if the new ceiling cut hangs asymmetrically lower.
+	var nominal := Valley.chamber_roof_height(at.length())
+	var down := maxf(0.65,minf(length,root_y-nominal+length+0.48))
+	var points := PackedVector3Array()
+	for row in DEPTH.size():
+		for j in SIDES:
+			var a := TAU*j/SIDES + float(seed)*0.19
+			var fluted := 0.91 + 0.24*sin(a*3.0+seed) + 0.12*cos(a*5.0-row*1.7)
+			var drift := Vector2(sin(seed+0.91),cos(seed*1.13))*float(DEPTH[row])*width*0.62
+			var xy := at + Vector2(cos(a),sin(a))*width*float(WIDTH[row])*fluted + drift
+			var y := root_y-down*float(DEPTH[row]) + sin(a*3+row+seed)*0.095
+			if row == 0:
+				# Every shoulder vertex goes safely into its own local roof
+				# plane; there is no planar, contrasting cylinder cap.
+				y = roof_surface(xy) + 0.32
+			points.append(Vector3(xy.x,y,xy.y))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	for row in DEPTH.size()-1:
+		if wax_tip and row == DEPTH.size()-2:
+			_emit_rock(parent,st,"FoldedStoneStalactite",material())
+			st = SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			st.set_smooth_group(-1)
+		for j in SIDES:
+			var k := (j+1)%SIDES
+			var lo := row*SIDES
+			var hi := lo+SIDES
+			for q in [lo+j,hi+j,lo+k,lo+k,hi+j,hi+k]:
+				var v := points[int(q)]
+				st.set_uv(Vector2(v.x+v.z*0.21,v.y)*0.26)
+				st.add_vertex(v)
+	_emit_rock(parent,st,"MineralTip" if wax_tip else "FoldedStoneStalactite",wax_tip if wax_tip else material())
+
+
+static func _honey_mineral_collars(parent: Node3D) -> void:
+	# These five annuli tie honey recesses into the real inclined rock. No
+	# vertices enter the cutout. Daylight shafts and existing ray cards are untouched.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	const N := 24
+	for seed in 5:
+		var slot := Valley.CHAMBER_LIGHTS.honey_slot(seed)
+		var opening := Vector2(slot.x,slot.y)
+		var rim := PackedVector3Array()
+		for row in 4:
+			for j in N:
+				var a := TAU*j/N
+				var r: float = slot.z + [0.53,0.25,0.06,0.11][row] 					+ (0.018+float(row%2)*0.012)*sin(a*5.0+seed)
+				var xy := opening+Vector2(cos(a),sin(a))*r
+				var y: float = roof_surface(xy) + [0.16,-0.14,0.10,1.06][row]
+				y += 0.045*float(row)*sin(a*3.0+seed*2.12)
+				rim.append(Vector3(xy.x,y,xy.y))
+		for row in 3:
+			for j in N:
+				var k := (j+1)%N
+				for q in [row*N+j,(row+1)*N+j,row*N+k,row*N+k,(row+1)*N+j,(row+1)*N+k]:
+					st.add_vertex(rim[int(q)])
+	_emit_rock(parent,st,"HoneySlotsMineralCollars",material())
+
+
+static func _emit_rock(parent: Node3D, st: SurfaceTool, label: String, mat: Material) -> void:
+	st.generate_normals()
+	var node := MeshInstance3D.new()
+	node.name = label
+	node.mesh = st.commit()
+	node.material_override = mat
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(node)
 
 
 static func _column(st: SurfaceTool, a: Vector2, tall: float, foot: float, top: float, strike: float, seed: int) -> void:
