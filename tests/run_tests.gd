@@ -1567,6 +1567,37 @@ func test_alfs_patch_and_the_honey_blunt() -> void:
 	check(w.trampled() == 0, "and it all springs back up")
 
 
+func test_alf_farm_always_has_local_cast_and_cat_repairs_are_reversible() -> void:
+	var farm = lv.high.alf_farm
+	var folk = main.folk
+	var field = lv.weed
+	check(farm != null and field == farm.weed and farm.route_decks.size() == 3, "three winding spans lead to the real higher field")
+	check(folk.farm_alf != folk.by_name["Alf"] and folk.farm_alf.home.y > 100 and folk.by_name["Alf"].home.y < 10, "local farm Alf leaves market Alf in town")
+	check(folk.farm_cats.size() == 2, "two farm cats, separate from the honey thieves")
+	var cat: Npc = folk.farm_cats[0]
+	var old_honey: int = Game.honey
+	var count: int = field.count
+	var c: Vector2 = field.plot.get_center()
+	put(s, Vector3(c.x, lv.high.ground_y(c.x, c.y) + 0.65, c.y))
+	cat.extra["farm_next"] = 0.0
+	cat.extra["farm_delay"] = 0.0
+	for i in 60 * 7:
+		await physics_frame
+		if cat.extra.get("farm_phase", "") == "sneak" and field.trampled() > 0:
+			break
+	check(field.trampled() > 0 and Game.honey == old_honey and field.count == count, "cat presses down rows without removing honey or plants")
+	cat.extra["farm_phase"] = "sneak"
+	folk.farm_alf.global_position = cat.global_position + Vector3(1.0, 0.0, 0.0)
+	cat._farm_cat()
+	check(cat.extra.get("farm_phase", "") == "retreat", "farm Alf shoos a cat away from the crops")
+	for other in folk.farm_cats:
+		other.extra["farm_phase"] = "wait"
+		other.extra["farm_next"] = INF
+	field.whistle_up(field.centre, false)
+	await frames(60 * 5)
+	check(field.count == count and field.trampled() == 0, "temporary cat damage grows back")
+	
+	
 func test_jui_jui_the_herder_and_the_cats() -> void:
 	var g = lv.jui
 	check(g != null and g.bushes.size() >= 6, "jui jui bushes about the land")
