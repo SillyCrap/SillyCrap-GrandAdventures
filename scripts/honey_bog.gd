@@ -19,6 +19,33 @@ const PAGODA := Vector2(-187.0, -119.0)
 var walks: Array = []                # the boardwalk bodies (tests)
 var y := 0.0
 
+const SHORE := """
+shader_type spatial;
+render_mode cull_back, blend_mix;
+varying vec3 local_pos;
+void vertex() {
+	local_pos = VERTEX;
+}
+float fn(vec2 p) {
+	vec2 f = fract(p);
+	vec2 k = floor(p);
+	f = f * f * (3.0 - 2.0 * f);
+	vec4 s = fract(sin(vec4(dot(k,vec2(123.1,39.3)), dot(k+vec2(1.0,0.0),vec2(123.1,39.3)), dot(k+vec2(0.0,1.0),vec2(123.1,39.3)), dot(k+vec2(1.0,1.0),vec2(123.1,39.3)))) * 17485.19);
+	return mix(mix(s.x,s.y,f.x),mix(s.z,s.w,f.x),f.y);
+}
+void fragment() {
+	float grain = fn(local_pos.xz * 6.0) * 0.26 + fn(local_pos.xz * 1.7) * 0.43 + fn(local_pos.xz * 0.47) * 0.31;
+	vec3 mud = vec3(0.19, 0.11, 0.050);
+	vec3 moss = vec3(0.19, 0.23, 0.068);
+	ALBEDO = mix(mud, moss, smoothstep(0.20,0.75,grain)) * (0.76 + grain * 0.55);
+	ROUGHNESS = mix(0.67, 0.92, COLOR.g);
+	ALPHA = COLOR.r * smoothstep(0.03, 0.31, grain);
+}
+"""
+static var _shore_finish: ShaderMaterial
+
+
+
 
 ## The land: each pool a bowl sunk into the valley floor.
 static func shape(x: float, z: float, h: float) -> float:
@@ -47,6 +74,7 @@ func build(_level) -> HoneyBog:
 	var goop := Valley.goop_material()
 	for i in POOLS.size():
 		_amber_basin(POOLS[i], i, goop)
+		_marsh_shore(POOLS[i], i)
 	for w in WALKS:
 		_boardwalk(w[0], w[1])
 	_pavilion(Vector3(-166.0, y, -88.0), 0.0)
@@ -250,6 +278,50 @@ func _amber_basin(pool: Vector3, key: int, tex: ShaderMaterial) -> void:
 	add_child(m)
 
 
+func _marsh_shore(pool: Vector3, key: int) -> void:
+	if _shore_finish == null:
+		var sh := Shader.new()
+		sh.code = SHORE
+		_shore_finish = ShaderMaterial.new()
+		_shore_finish.shader = sh
+	const SIDES := 48
+	const RINGS := 8
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for ring in RINGS + 1:
+		var t := float(ring) / RINGS
+		for j in SIDES:
+			var a := TAU * j / SIDES
+			var wav := 0.08 * sin(a * 3.0 + key * 2.13) + 0.065 * cos(a * 5.0 - key * 1.46)
+			var r := lerpf(0.74, 1.38 + wav, t)
+			var off := Vector2(cos(a), sin(a)) * pool.z * r
+			var h := HoneyBog.shape(pool.x + off.x, pool.y + off.y, y)
+			var fade := smoothstep(0.03, 0.25, t) * (1.0 - smoothstep(0.61, 1.0, t))
+			st.set_color(Color(fade * 0.94, t, 0))
+			st.add_vertex(Vector3(off.x, h - y + 0.055, off.y))
+	for ring in RINGS:
+		for j in SIDES:
+			var n := (j + 1) % SIDES
+			var a := ring * SIDES + j
+			var b := (ring + 1) * SIDES + j
+			var c := (ring + 1) * SIDES + n
+			var d := ring * SIDES + n
+			st.add_index(a)
+			st.add_index(b)
+			st.add_index(c)
+			st.add_index(a)
+			st.add_index(c)
+			st.add_index(d)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "MarshShore" + str(key + 1)
+	mi.mesh = st.commit()
+	mi.material_override = _shore_finish
+	mi.position = Vector3(pool.x, y, pool.y)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
 func _bank_groves() -> void:
 	# A few clustered banks and rocky bamboo fingers interrupt the long flat shores.
 	for patch in [[Vector2(-181, -111), 2.8], [Vector2(-169, -100), 3.1], [Vector2(-175, -80), 2.2],
@@ -261,6 +333,21 @@ func _bank_groves() -> void:
 
 static func dress_cave_flanks(parent: Node3D, at: Vector3) -> void:
 	# Frame the existing tunnel in warm wax without changing the trigger or playable bounds.
+	var cliff := Terrain.material()
+	for i in 9:
+		var a := PI * float(i) / 8.0
+		var piece := MeshInstance3D.new()
+		var rock := SphereMesh.new()
+		rock.radius = 1.0
+		rock.height = 2.0
+		rock.radial_segments = 9
+		rock.rings = 6
+		rock.material = cliff
+		piece.mesh = rock
+		piece.position = at + Vector3(cos(a) * 3.06, 1.23 + sin(a) * 3.62, 2.52 + 0.29 * sin(i * 1.71))
+		piece.scale = Vector3(0.75 + 0.19 * cos(i * 1.31), 1.03 + 0.24 * sin(i * 1.75), 0.68)
+		piece.rotation.z = (PI * 0.5 - a) * 0.40
+		parent.add_child(piece)
 	for side: float in [-1.0, 1.0]:
 		var flank := Node3D.new()
 		flank.position = at + Vector3(side * 3.95, 0.0, 2.32)
@@ -271,8 +358,8 @@ static func dress_cave_flanks(parent: Node3D, at: Vector3) -> void:
 		flank.add_child(HangingLantern.new().build(Vector3(-side * 0.65, 3.12, 0.13), 0.34, false))
 	for j in 7:
 		var side := -1.0 if j < 3 else 1.0
-		var x := side * (2.63 + (j % 4) * 0.49)
-		var length := 1.2 + (j % 3) * 0.45
+		var x := side * (2.47 + (j % 4) * 0.37)
+		var length := 1.00 + (j % 3) * 0.33
 		var strand := MeshInstance3D.new()
 		var wax := CylinderMesh.new()
 		wax.top_radius = 0.16 + 0.032 * (j % 3)
@@ -281,7 +368,7 @@ static func dress_cave_flanks(parent: Node3D, at: Vector3) -> void:
 		wax.radial_segments = 9
 		wax.rings = 10
 		strand.mesh = wax
-		strand.position = at + Vector3(x, 4.65 - length * 0.43 + (j % 2) * 0.35, 2.25 - (j % 3) * 0.19)
+		strand.position = at + Vector3(x, 4.20 - length * 0.42 + (j % 2) * 0.14, 3.34 + (j % 3) * 0.11)
 		strand.material_override = Valley.goop_material()
 		strand.set_instance_shader_parameter("len", length)
 		strand.set_instance_shader_parameter("shift", float(j) * 1.31)
