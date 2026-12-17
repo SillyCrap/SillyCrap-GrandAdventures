@@ -138,7 +138,7 @@ func _planked_link(label: String, a: Vector3, b: Vector3, width: float, guarded:
 		var plank := _box(body, Vector3(width, 0.16, horizontal / n - 0.013), dv * mid - Vector3.UP * 0.08, Mats.wood())
 		plank.basis = Basis.looking_at(walk, Vector3.UP)
 	for i in [-1.0, 1.0]:
-		var offset := cross * (width * 0.5 - 0.055) * i
+		var offset: Vector3 = cross * (width * 0.5 - 0.055) * float(i)
 		_beam(body, offset - Vector3.UP * 0.22, dv + offset - Vector3.UP * 0.22, Vector2(0.19, 0.3), Mats.dark_wood())
 		if guarded:
 			_rail(body, offset, dv + offset)
