@@ -1,7 +1,7 @@
 extends CPUParticles3D
 class_name Smoke
 ## Soft smoke (chimneys, incense, campfires) that rises and leans over with the wind.
-## kind: "chimney" (grey, slow, big), "incense" (thin, curling), "embers" (orange sparks).
+## kind: "chimney" (grey, slow, big), "incense" (thin, curling), "campfire" (wood smoke), "embers" (orange sparks).
 
 var kind := "chimney"
 var lift := 1.0
@@ -31,6 +31,15 @@ func build(at: Vector3, k := "chimney") -> Smoke:
 			initial_velocity_min = 0.5; initial_velocity_max = 0.9; lift = 0.6
 			ramp.set_color(0, Color(0.82, 0.82, 0.86, 0.0)); ramp.add_point(0.1, Color(0.85, 0.85, 0.88, 0.35)); ramp.set_color(ramp.get_point_count() - 1, Color(0.95, 0.95, 0.98, 0.0))
 			grow.add_point(Vector2(0, 0.4)); grow.add_point(Vector2(1, 2.6))
+		"campfire":
+			amount = 17; lifetime = 3.25; q.size = Vector2(0.36, 0.36)
+			initial_velocity_min = 0.40; initial_velocity_max = 0.69; lift = 0.23
+			lifetime_randomness = 0.23
+			ramp.offsets = PackedFloat32Array([0.0, 0.14, 0.48, 1.0])
+			ramp.colors = PackedColorArray([Color(0.40, 0.30, 0.24, 0), Color(0.48, 0.42, 0.39, 0.28), Color(0.57, 0.58, 0.62, 0.18), Color(0.69, 0.70, 0.76, 0)])
+			grow.max_value = 3.0
+			grow.add_point(Vector2(0, 0.45)); grow.add_point(Vector2(0.63, 1.9)); grow.add_point(Vector2(1, 2.8))
+			angular_velocity_min = -25; angular_velocity_max = 26
 		"incense":
 			amount = 30; lifetime = 4.0; q.size = Vector2(0.18, 0.18)
 			initial_velocity_min = 0.3; initial_velocity_max = 0.5; lift = 0.25
@@ -58,5 +67,5 @@ func _process(_dt: float) -> void:
 	var wind = get_node_or_null("/root/Wind")
 	var w: Vector3 = wind.at(global_position) if wind else Vector3.ZERO
 	var t := Time.get_ticks_msec() / 1000.0
-	var curl := Vector3(sin(t * 1.7), 0, cos(t * 1.3)) * (0.4 if kind == "incense" else 0.1)
+	var curl := Vector3(sin(t * 1.7), 0, cos(t * 1.3)) * (0.4 if kind == "incense" else (0.27 if kind == "campfire" else 0.1))
 	gravity = Vector3(0, lift, 0) + w * (0.35 if kind != "embers" else 0.5) + curl
