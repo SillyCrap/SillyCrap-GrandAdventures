@@ -1,7 +1,7 @@
-name: Recheck Medusa shrine relocation
+name: Upper terrace bridge geometry check
 on:
   push:
-    branches: [dot/medusa-shrine-approach-check]
+    branches: [dot/upper-bridge-render-check]
     paths:
       - .github/workflows/medusa-hidden-path-review.yml
 permissions:
@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: bbcef5739ea61dd3c238da4b7fb8ae8298cd69c1
+          ref: a28269a58efbd7c1381960b0521664496a6fa514
           persist-credentials: false
       - name: Install software Vulkan and virtual display
         run: |
@@ -91,17 +91,19 @@ jobs:
               cam.global_position = bridge.point(0.53) + Vector3.UP * 1.65
               cam.look_at(Vector3(55.0, 17.1, 0.5))
               cam.make_current()
-              if not await _save(view, "open-terrace-bridge"):
+              if not await _save(view, "terrace-bridge-deck"):
                   get_tree().quit(1)
                   return
-              cam.global_position = Vector3(83.0, 37.1, -57.8)
-              cam.look_at(Vector3(96.0, 37.2, -54.8))
-              if not await _save(view, "hidden-shrine-trail"):
+              var ab: Vector3 = bridge.b - bridge.a
+              var side := Vector3(ab.z, 0.0, -ab.x).normalized()
+              cam.global_position = bridge.point(0.48) + side * 7.4 + Vector3.UP * 2.25
+              cam.look_at(bridge.point(0.57) + Vector3.UP * 0.55)
+              if not await _save(view, "terrace-bridge-side"):
                   get_tree().quit(1)
                   return
-              cam.global_position = Vector3(89.5, 40.5, -51.0)
-              cam.look_at(Vector3(104.0, 40.4, -57.0))
-              get_tree().quit(0 if await _save(view, "relocated-medusa-shrine") else 1)
+              cam.global_position = bridge.point(0.20) + Vector3.UP * 1.63
+              cam.look_at(bridge.b + Vector3.UP * 0.94)
+              get_tree().quit(0 if await _save(view, "terrace-bridge-anchors") else 1)
           
           func _floor(at: Vector3) -> Dictionary:
               var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 1.4, at - Vector3.UP * 1.2, 1, exclusions)
@@ -173,14 +175,14 @@ jobs:
           timeout 115 "$RUNNER_TEMP/godot" --headless --path . res://shrine_relocation_probe.tscn -- probe-only 2>&1 | tee "$RUNNER_TEMP/shrine-probe.log"
           grep -q 'RELOCATION_COURT:' "$RUNNER_TEMP/shrine-probe.log"
           ! grep -qE 'SCRIPT ERROR|Parse Error|ROUTE_FAIL' "$RUNNER_TEMP/shrine-probe.log"
-      - name: Render the open bridge and the new shrine path with the compatibility renderer
+      - name: Render the dressed upper terrace bridge on the real player viewport
         if: ${{ !cancelled() }}
         run: |
           set -o pipefail
           timeout 160 xvfb-run -a -s "-screen 0 1000x650x24" "$RUNNER_TEMP/godot" --path . --display-driver x11 --rendering-driver opengl3 --rendering-method gl_compatibility --audio-driver Dummy --resolution 768x432 --disable-render-loop res://shrine_relocation_probe.tscn 2>&1 | tee "$RUNNER_TEMP/shrine-render.log"
-          test -s review-shots/open-terrace-bridge.jpg
-          test -s review-shots/hidden-shrine-trail.jpg
-          test -s review-shots/relocated-medusa-shrine.jpg
+          test -s review-shots/terrace-bridge-deck.jpg
+          test -s review-shots/terrace-bridge-side.jpg
+          test -s review-shots/terrace-bridge-anchors.jpg
           ! grep -qE 'SCRIPT ERROR|Parse Error|SHADER ERROR' "$RUNNER_TEMP/shrine-render.log"
       - name: Record compact previews in the private job log
         if: ${{ !cancelled() }}
