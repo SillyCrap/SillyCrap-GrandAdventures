@@ -1,7 +1,7 @@
 extends CanvasLayer
 class_name PauseMenu
 ## The pause menu (Start on a controller; Enter or a quick tap of Esc on the keyboard). The world stops
-## while it's up. Resume, the wanted posters, settings, save, new game, back to the title, quit.
+## while it's up. Explore the map, browse the journal, or manage your game.
 ## Works with a controller (d-pad/stick + A/B), the keyboard (arrows, Enter, Esc) or the mouse.
 
 signal closed
@@ -11,6 +11,15 @@ var root_box: Control
 var pages := {}
 var page := ""
 var poster: WantedPoster
+var outgoing_poster: WantedPoster
+var map_ink: TreasureMapInk
+var map_count: Label
+var map_back: Button
+var reset_mode := ""
+var reset_prompt: Label
+var menu_buttons := {}
+var posters_back: Button
+const PAGE_PARENT := {"posters": "journal", "confirm": "game"}
 var poster_i := 0
 var poster_holder: Control
 var toast: Label
@@ -31,6 +40,10 @@ func setup(main_) -> PauseMenu:
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root_box.add_child(dim)
 	pages.main = _main_page()
+	pages.map = _map_page()
+	pages.journal = _journal_page()
+	pages.game = _game_page()
+	pages.confirm = _confirm_page()
 	pages.settings = _settings_page()
 	pages.posters = _posters_page()
 	pages.chars = _chars_page()
@@ -75,31 +88,51 @@ func open(slot := 1) -> void:
 func close() -> void:
 	if not visible:
 		return
+	_leave_page()
 	visible = false
 	if not main.any_menu_open():                                     # (the world waits while anyone's still in a menu)
 		get_tree().paused = false
 	closed.emit()
 
 
-func _show(which: String) -> void:
+func _leave_page() -> void:
+	if page == "posters":
+		_clear_posters()
+	elif page == "net" and main.net:
+		main.net.stop_looking()
+
+
+func _back() -> void:
+	if page == "main":
+		close()
+	else:
+		_show(PAGE_PARENT.get(page, "main"), page)
+
+
+func _show(which: String, from := "") -> void:
+	if page != which:
+		_leave_page()
 	page = which
-	if visible:
-		_fit_to_player()                                              # (each page fits the screen in full)
 	for k in pages:
 		pages[k].visible = k == which
+	if visible:
+		_fit_to_player()
+	var focus: Control
 	match which:
-		"main", "settings":
-			if which == "main":
-				_show_me()
-				_cast_label()
-				_play_as_label()
-			_first_focus(pages[which].find_child("List", true, false)).grab_focus.call_deferred()
-		"posters": _poster(poster_i, 0)
+		"main":
+			_show_me()
+			_play_as_label()
+		"map":
+			_refresh_map()
+			focus = map_back
+		"posters":
+			_poster(poster_i, 0)
+			focus = posters_back
 		"net":
 			if main.net and main.net.mode == NetCoop.Mode.OFF:
 				main.net.look()
+			_cast_label()
 			_net_refresh()
-			_first_focus(pages.net.find_child("List", true, false)).grab_focus.call_deferred()
 		"chars":
 			var pl = main.player(by_slot)
 			var cur: String = pl.pet.char_name if pl else "Stiffles"
@@ -107,7 +140,15 @@ func _show(which: String) -> void:
 				if Characters.ALL[k].name == cur:
 					char_i = k
 			_char(char_i, 0)
-			pick_button.grab_focus.call_deferred()
+			focus = pick_button
+	if not from.is_empty() and menu_buttons.has(from):
+		var returning := menu_buttons[from] as Control
+		if returning.is_visible_in_tree():
+			focus = returning
+	if not focus:
+		focus = _first_focus(pages[which].find_child("List", true, false))
+	if focus:
+		focus.grab_focus.call_deferred()
 
 
 ## The camera choice is the player's own (whoever opened the menu): saved for their slot.
@@ -121,18 +162,30 @@ func _camera_pick(v: float, cname: Label) -> void:
 
 
 ## Sit the menu inside the screen of the player who opened it (shrunk to fit a small split).
-func _fit_to_player() -> void:
+func _player_rect() -> Rect2:
 	var pl = main.player(by_slot)
 	var full: Vector2 = root_box.get_viewport_rect().size if root_box.is_inside_tree() else Vector2(1280, 720)
 	var r := Rect2(Vector2.ZERO, full)
 	if pl and pl.view and main.players.size() > 1 and not pl.remote:
 		r = Rect2(pl.view.position, pl.view.size)
+	return r
+
+
+func _fit_to_player() -> void:
+	var pl = main.player(by_slot)
+	var r := _player_rect()
 	fit_rect = r
 	var k := clampf(minf(r.size.x / 1280.0, r.size.y / 720.0) * 1.35, 0.5, 1.0)   # (small views: the whole menu shrinks, still readable)
 	var list := pages[page].find_child("List", true, false) as Control if page != "" and pages.has(page) else null
 	if list:                                                          # and shrinks to fit everything on this page: no scrolling
 		var need := list.get_combined_minimum_size().y + 60.0
 		k = clampf(minf(k, r.size.y / need), 0.42, 1.0)
+		k = minf(k, r.size.x / (list.get_combined_minimum_size().x + 24.0))
+	if page == "chars":
+		var row := pages.chars.get_child(0) as Control
+		k = minf(k, r.size.x / (row.get_combined_minimum_size().x + 24.0))
+	elif page == "posters":
+		k = minf(k, minf(r.size.x / 620.0, r.size.y / 730.0))
 	root_box.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	root_box.position = r.position
 	root_box.scale = Vector2(k, k)
@@ -144,6 +197,8 @@ func _fit_to_player() -> void:
 
 
 func _first_focus(n: Node) -> Control:
+	if n == null:
+		return null
 	for c in n.get_children():
 		if c is Control and (c as Control).focus_mode == Control.FOCUS_ALL:
 			return c
@@ -188,10 +243,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if not visible:
 		return
 	if e.is_action_pressed("ui_cancel"):
-		if page == "main":
-			close()
-		else:
-			_show("main")
+		_back()
 		get_viewport().set_input_as_handled()
 	elif _is_start(e):
 		close()
@@ -254,29 +306,81 @@ func _button(text: String, into: Control, f: Callable) -> Button:
 	return b
 
 
+func _page_button(text: String, into: Control, target: String) -> Button:
+	var b := _button(text, into, func(): _show(target))
+	menu_buttons[target] = b
+	return b
+
+
 func _main_page() -> Control:
 	var p := _panel("PAUSED")
 	var col: VBoxContainer = p.find_child("List", true, false)
-	col.add_child(_me_box())                                         # who's paused: their character, wiggling
+	col.add_child(_me_box())
 	col.add_child(p.get_meta("title"))
 	_button("Resume", col, close)
-	var pb := _button("Change character", col, func(): _show("chars"))
-	pb.name = "PlayAsButton"
-	_button("Network play", col, func(): _show("net"))
-	_button("Wanted Posters", col, func(): _show("posters"))
-	_button("Settings", col, func(): _show("settings"))
-	var rb := _button("Start over (lose everything!)", col, func(): pass)
-	rb.name = "StartOver"
-	rb.pressed.connect(func():                                       # (press twice: are you sure?)
-		if rb.has_meta("sure"):
-			rb.remove_meta("sure")
-			rb.text = "Start over (lose everything!)"
-			close()
-			main.start_over()
-		else:
-			rb.set_meta("sure", true)
-			rb.text = "Really? The cats will take it ALL. (press again)")
-	var ub := _button("Check for updates", col, func():                # from your own PC's SillyPad Bridge
+	_page_button("World Map", col, "map")
+	_page_button("Journal / Wanted", col, "journal")
+	_page_button("Character", col, "chars").name = "PlayAsButton"
+	_page_button("Multiplayer", col, "net")
+	_page_button("Settings", col, "settings")
+	_page_button("Game / Save & Quit", col, "game")
+	return p
+
+
+func _map_page() -> Control:
+	var p := MarginContainer.new()
+	p.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for edge in ["left", "top", "right", "bottom"]:
+		p.add_theme_constant_override("margin_" + edge, 16)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 8)
+	p.add_child(col)
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 12)
+	col.add_child(bar)
+	map_back = _button("Back", bar, _back)
+	map_back.custom_minimum_size = Vector2(100, 42)
+	var heading := Label.new()
+	heading.text = "World Map"
+	heading.add_theme_font_size_override("font_size", 28)
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(heading)
+	map_count = Label.new()
+	map_count.add_theme_font_size_override("font_size", 20)
+	bar.add_child(map_count)
+	map_ink = TreasureMapInk.new()
+	map_ink.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	map_ink.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(map_ink)
+	return p
+
+
+func _refresh_map() -> void:
+	var snap: Dictionary = main.exploration_map.snapshot(by_slot) if main.exploration_map else {}
+	var entries: Array = snap.get("entries", [])
+	var visited: Dictionary = snap.get("visited", {})
+	map_ink.set_map(entries, visited, snap.get("marker_id", ""))
+	map_count.text = "%d/%d discovered" % [visited.size(), entries.size()]
+
+
+func _journal_page() -> Control:
+	var p := _panel("JOURNAL")
+	var col: VBoxContainer = p.find_child("List", true, false)
+	col.add_child(p.get_meta("title"))
+	_page_button("Wanted Posters", col, "posters")
+	_button("Back", col, _back)
+	return p
+
+
+func _game_page() -> Control:
+	var p := _panel("GAME")
+	var col: VBoxContainer = p.find_child("List", true, false)
+	col.add_child(p.get_meta("title"))
+	_button("Save Game", col, _save)
+	_button("Back to Title", col, func(): close(); main.get_tree().reload_current_scene())
+	if not OS.has_feature("web"):
+		_button("Quit Game", col, func(): main.get_tree().quit())
+	var ub := _button("Check for updates", col, func():
 		var u = main.updater
 		if u and u.state == "available":
 			u.update()
@@ -291,14 +395,37 @@ func _main_page() -> Control:
 			ub.tooltip_text = u.note
 		main.updater.changed.connect(show_it)
 		show_it.call()
-	var cb := _button("Send my view to my phone / Deck", col, _cast_toggle)
-	cb.name = "CastButton"
-	_button("Save Game", col, _save)
-	_button("New Game", col, _new_game)
-	_button("Back to Title", col, func(): close(); main.get_tree().reload_current_scene())
-	if not OS.has_feature("web"):
-		_button("Quit Game", col, func(): main.get_tree().quit())
+	_button("New Game…", col, func(): _ask_reset("new"))
+	_button("Start Over…", col, func(): _ask_reset("start"))
+	_button("Back", col, _back)
 	return p
+
+
+func _confirm_page() -> Control:
+	var p := _panel("ERASE PROGRESS?")
+	var col: VBoxContainer = p.find_child("List", true, false)
+	col.add_child(p.get_meta("title"))
+	reset_prompt = Label.new()
+	reset_prompt.custom_minimum_size.x = 420
+	reset_prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	reset_prompt.add_theme_font_size_override("font_size", 24)
+	col.add_child(reset_prompt)
+	_button("Keep my progress", col, _back)
+	_button("Erase my progress", col, func():
+		var mode := reset_mode
+		reset_mode = ""
+		if mode == "start":
+			close()
+			main.start_over()
+		elif mode == "new":
+			_new_game())
+	return p
+
+
+func _ask_reset(mode: String) -> void:
+	reset_mode = mode
+	reset_prompt.text = ("Start Over" if mode == "start" else "New Game") + " erases your saved adventure. This cannot be undone."
+	_show("confirm")
 
 
 func _cast_toggle() -> void:
@@ -317,11 +444,11 @@ func _play_as_label() -> void:
 	var b := pages.main.find_child("PlayAsButton", true, false) as Button
 	var pl = main.player(by_slot)
 	if b and pl:
-		b.text = "Change character  (P%d: %s)" % [by_slot, pl.pet.char_name]
+		b.text = "Character  (P%d: %s)" % [by_slot, pl.pet.char_name]
 
 
 func _cast_label() -> void:
-	var b := pages.main.find_child("CastButton", true, false) as Button
+	var b := pages.net.find_child("CastButton", true, false) as Button
 	if b and main.cast:
 		b.text = ("Bring P%d's view back to the big screen" if main.cast.is_cast(by_slot) else "Send P%d's view to their phone / Deck") % by_slot
 
@@ -381,7 +508,7 @@ func _settings_page() -> Control:
 			if key2 == "narrator" and main.narrator:
 				main.narrator.speak = on)
 		col.add_child(c)
-	_button("Back", col, func(): _show("main"))
+	_button("Back", col, _back)
 	return p
 
 
@@ -391,15 +518,13 @@ func _posters_page() -> Control:
 	poster_holder = Control.new()
 	poster_holder.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	p.add_child(poster_holder)
-	var hint := Label.new()
-	hint.text = "<  Left / Right: flip through the posters  >        B / Esc: back"
-	hint.add_theme_font_size_override("font_size", 22)
-	hint.add_theme_color_override("font_color", Color(1, 0.92, 0.75))
-	hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	hint.offset_top = -44
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	p.add_child(hint)
+	posters_back = _button("Back to Journal", p, _back)
+	posters_back.custom_minimum_size = Vector2(230, 46)
+	posters_back.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	posters_back.offset_left = -115
+	posters_back.offset_right = 115
+	posters_back.offset_top = -57
+	posters_back.offset_bottom = -11
 	for side in [-1, 1]:                                              # big arrows (for the mouse / touch)
 		var b := Button.new()
 		b.text = "<" if side < 0 else ">"
@@ -457,10 +582,8 @@ func _net_page() -> Control:
 		if main.net:
 			main.net.stop()
 		_net_refresh())
-	_button("Back", col, func():
-		if main.net:
-			main.net.stop_looking()
-		_show("main"))
+	_button("Send my view to my phone / Deck", col, _cast_toggle).name = "CastButton"
+	_button("Back", col, _back)
 	return p
 
 
@@ -583,7 +706,7 @@ func _chars_page() -> Control:
 	col.add_child(char_taken)
 	pick_button = _button("Play as Stiffles", col, _pick)
 	pick_button.name = "PickButton"
-	_button("Back", col, func(): _show("main"))
+	_button("Back", col, _back)
 	var hint := Label.new()
 	hint.text = "<  Left / Right: browse  >     A: pick     B: back"
 	hint.add_theme_font_size_override("font_size", 20)
@@ -742,6 +865,8 @@ func _show_me() -> void:
 
 
 func _process(dt: float) -> void:
+	if visible and _player_rect() != fit_rect:
+		_fit_to_player()
 	if visible and page == "main" and me_holder:                       # the little model: bob, sway, a squash
 		me_t += dt
 		me_holder.rotation.y = sin(me_t * 1.3) * 0.7
@@ -757,19 +882,34 @@ func _process(dt: float) -> void:
 		turntable.rotation.y += dt * 0.9
 
 
-## Show poster [i] (sliding in from [dir]).
+func _remove_outgoing() -> void:
+	if is_instance_valid(outgoing_poster):
+		outgoing_poster.hide()
+		outgoing_poster.queue_free()
+	outgoing_poster = null
+
+
+func _clear_posters() -> void:
+	_remove_outgoing()
+	if is_instance_valid(poster):
+		poster.hide()
+		poster.queue_free()
+	poster = null
+
+
+## Show poster [i], letting the pinned paper peel and settle.
 func _poster(i: int, dir: int) -> void:
 	poster_i = posmod(i, WantedPoster.CAST.size())
-	if poster:
-		var old := poster
-		var tw := old.create_tween()
-		tw.tween_property(old, "position:x", old.position.x - dir * 900.0, 0.22)
-		tw.tween_callback(old.queue_free)
+	_remove_outgoing()
+	if is_instance_valid(poster):
+		if dir == 0:
+			poster.hide()
+			poster.queue_free()
+		else:
+			outgoing_poster = poster
+			outgoing_poster.animate_out(dir)
 	poster = WantedPoster.new().build(poster_i)
 	poster_holder.add_child(poster)
-	poster.position = Vector2(-220 + dir * 900.0, -320)
-	var tw2 := poster.create_tween()
-	tw2.tween_property(poster, "position:x", -220.0, 0.25 if dir != 0 else 0.0).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	poster.show_up()
+	poster.animate_in(dir, Vector2(-220, -320))
 	if dir != 0:
 		_ui_sound("whoosh", -10.0, 1.4)
