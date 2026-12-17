@@ -72,6 +72,11 @@ var gust_t := 0.0
 
 var wind_fx: WindFx
 var glints: CPUParticles3D
+var weather_snow_alpha := 0.85
+var weather_glint_color := Color(1.0, 1.0, 1.0, 0.85)
+var _cave_blend := 0.0
+var _cave_environment: Environment
+var _cave_source: Environment
 
 
 func _snowfall() -> void:
@@ -150,14 +155,56 @@ func _sparkle_texture() -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
-func _gusts(_dt: float) -> void:
+func _gusts(dt: float) -> void:
 	var wind = get_node_or_null("/root/Wind")
 	if wind == null or flakes == null:
 		return
-	var w: Vector3 = wind.at(global_position)
+	var feet_cover: float = 1.0 if Weather.underground(target.global_position) else wind.shelter_at(target.global_position)
+	var eye_cover: float = 1.0 if Weather.underground(cam.global_position) else wind.shelter_at(cam.global_position)
+	_cave_blend = lerpf(_cave_blend, feet_cover * 0.72 + eye_cover * 0.28, 1.0 - exp(-dt * 5.0))
+	_cave_view(smoothstep(0.14, 0.94, _cave_blend))
+	var air := 1.0 - smoothstep(0.02, 0.64, _cave_blend)
+	for particle: CPUParticles3D in [flakes, haze, glints]:
+		particle.emitting = air > 0.025
+		var material := particle.mesh.surface_get_material(0) as StandardMaterial3D
+		if particle == glints:
+			var color := weather_glint_color
+			color.a *= air
+			material.albedo_color = color
+		else:
+			material.albedo_color.a = weather_snow_alpha * air
+	var w: Vector3 = wind.at(target.global_position)
 	flakes.gravity = w * 0.35 + Vector3(0, -0.4, 0)                    # flakes ride the wind
 	haze.gravity = w * 0.45 + Vector3(0, -0.3, 0)
 	glints.gravity = w * 0.12 + Vector3(0, -0.02, 0)                  # sparkles drift, slowly
+
+
+# A private Camera3D override, never the WorldEnvironment nor the directional sun.
+# Existing cave lamps and a daylight slit keep their true intensity. Only the ambient
+# sky contribution, cool distance fog, and modest exposure compensation recede.
+func _cave_view(blend: float) -> void:
+	if blend <= 0.001:
+		cam.environment = null
+		return
+	var world := cam.get_world_3d()
+	if world == null or world.environment == null:
+		return
+	var outside := world.environment
+	if _cave_environment == null or outside != _cave_source:
+		_cave_source = outside
+		_cave_environment = outside.duplicate() as Environment
+		cam.environment = _cave_environment
+	elif cam.environment == null:
+		cam.environment = _cave_environment
+	_cave_environment.ambient_light_energy = outside.ambient_light_energy * lerpf(1.0, 0.46, blend)
+	_cave_environment.tonemap_exposure = outside.tonemap_exposure * lerpf(1.0, 0.92, blend)
+	_cave_environment.fog_enabled = outside.fog_enabled
+	_cave_environment.fog_density = outside.fog_density * lerpf(1.0, 0.25, blend)
+	_cave_environment.fog_light_color = outside.fog_light_color.lerp(Color(0.67, 0.45, 0.27), blend * 0.48)
+	_cave_environment.fog_sky_affect = outside.fog_sky_affect
+	_cave_environment.adjustment_brightness = outside.adjustment_brightness
+	_cave_environment.adjustment_saturation = outside.adjustment_saturation
+	_cave_environment.adjustment_contrast = outside.adjustment_contrast
 
 
 ## Point at another pet (solo play, switching).

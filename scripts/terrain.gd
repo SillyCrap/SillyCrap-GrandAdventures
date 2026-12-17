@@ -51,7 +51,13 @@ func build(floors_: Array) -> Terrain:
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	var hm := HeightMapShape3D.new()
-	hm.map_width = w; hm.map_depth = d; hm.map_data = heights
+	hm.map_width = w; hm.map_depth = d; var collision_heights := heights.duplicate()
+	# Keep the sampled landscape intact; only the collision mesh has the portal opening.
+	for j in range(maxi(0, floori((-154.0 - Z0) / STEP)), mini(d, ceili((-135.0 - Z0) / STEP) + 1)):
+		for i in range(maxi(0, floori((-190.0 - X0) / STEP)), mini(w, ceili((-172.0 - X0) / STEP) + 1)):
+			if BeeCavePassage.terrain_opening(X0 + i * STEP, Z0 + j * STEP):
+				collision_heights[j * w + i] = NAN
+	hm.map_data = collision_heights
 	cs.shape = hm
 	cs.scale = Vector3(STEP, 1, STEP)
 	body.position = Vector3((X0 + X1) * 0.5, 0, (Z0 + Z1) * 0.5)
@@ -177,6 +183,10 @@ func _make() -> Array:
 	for j in rd - 1:
 		for i in rw - 1:
 			var a := j * rw + i
+			var x := X0 + (float(i) + 0.5) * rs
+			var z := Z0 + (float(j) + 0.5) * rs
+			if x > -187.0 and x < -175.0 and z > -152.0 and z < -138.0 and BeeCavePassage.terrain_opening(x, z):
+				continue
 			st.add_index(a); st.add_index(a + 1); st.add_index(a + rw)
 			st.add_index(a + 1); st.add_index(a + rw + 1); st.add_index(a + rw)
 	st.generate_normals()
