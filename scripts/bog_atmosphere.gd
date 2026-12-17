@@ -151,7 +151,7 @@ void fragment() {
 
 ## Only mesh dressing: caller supplies the current dry centerlines and actual terrain.
 ## Nothing about the entrance staging relies on a rectangular bounds or changes a trigger.
-static func dress_dry_approach(parent: Node3D, terrain, line: Array, widths: Array, cave: bool) -> void:
+static func dress_dry_approach(parent: Node3D, terrain, line: Array, widths: Array, cave: bool, water_y := -32.0) -> void:
 	if line.size() < 2 or widths.size() != line.size():
 		return
 	var staging := Node3D.new()
@@ -175,7 +175,7 @@ static func dress_dry_approach(parent: Node3D, terrain, line: Array, widths: Arr
 			var outer := float(widths[i]) + random.randf_range(1.86, 3.6)
 			var at := ctr + across * outer * side
 			var height: float = terrain.ground_y(at.x, at.y)
-			if HoneyBog.sticky(Vector3(at.x, Valley.Y - 0.1, at.y)):
+			if height < water_y - 0.05:
 				continue
 			var lush := 1.0 - phase * 0.52 if cave else lerpf(0.22, 1.0, phase)
 			# The last cave spur is drier: scale down reeds and expose natural stone.
