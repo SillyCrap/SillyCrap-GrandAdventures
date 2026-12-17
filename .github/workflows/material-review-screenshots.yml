@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 7bd5da633ec8b141b17350cfebe75c0fbc7c56b8
+          ref: f76a623fd8e1392411fc0f215e0d3f96d08fa256
           persist-credentials: false
       - name: Install software Vulkan and virtual display
         run: |
@@ -31,105 +31,118 @@ jobs:
           mv "$RUNNER_TEMP/Godot_v${GODOT_RELEASE}_linux.x86_64" "$RUNNER_TEMP/godot"
       - name: Import game
         run: '"$RUNNER_TEMP/godot" --headless --path . --import'
-      - name: Render lantern and prop materials in Godot
+      - name: Render the updated campfire and pine groups in Godot
         run: |
           set -o pipefail
           mkdir -p review-shots
           sed -i 's/anti_aliasing\/quality\/msaa_3d=2/anti_aliasing\/quality\/msaa_3d=0/' project.godot
-          cat > prop_study.gd <<'GDSCRIPT'
+          cat > fire_tree_study.gd <<'GDSCRIPT'
           extends Node3D
           
-          func _bounds(node: Node3D, outer: AABB) -> AABB:
-              var bounds := outer
-              if node is MeshInstance3D:
-                  var mesh_node := node as MeshInstance3D
-                  if mesh_node.mesh != null:
-                      var box: AABB = mesh_node.global_transform * mesh_node.get_aabb()
-                      bounds = box if not bounds.has_volume() else bounds.merge(box)
-              for child in node.get_children():
-                  if child is Node3D:
-                      bounds = _bounds(child as Node3D, bounds)
-              return bounds
-          
-          func _prop(path: String, at: Vector3, span: float, turn: float) -> void:
-              var pivot := Node3D.new()
-              add_child(pivot)
-              var model := (load(path) as PackedScene).instantiate() as Node3D
-              pivot.add_child(model)
-              model.rotation.y = turn
-              var box := _bounds(model, AABB())
-              assert(box.has_volume())
-              var center := box.get_center()
-              model.position -= Vector3(center.x, box.position.y, center.z)
-              pivot.scale *= span / maxf(box.size.x, maxf(box.size.y, box.size.z))
-              pivot.position = at
-          
-          func _light(color: Color, energy: float, at: Vector3, target: Vector3) -> void:
-              var light := SpotLight3D.new()
-              light.light_color = color
-              light.light_energy = energy
-              light.spot_range = 13.0
-              light.spot_angle = 52.0
-              light.shadow_enabled = true
-              light.position = at
-              add_child(light)
-              light.look_at(target)
-          
-          func _ready() -> void:
-              var env := Environment.new()
-              env.background_mode = Environment.BG_COLOR
-              env.background_color = Color(0.12, 0.16, 0.23)
-              env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-              env.ambient_light_color = Color(0.70, 0.77, 1.0)
-              env.ambient_light_energy = 0.42
-              env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-              var world := WorldEnvironment.new()
-              world.environment = env
-              add_child(world)
+          func _floor(at: Vector3, size: Vector2, col: Color) -> void:
               var floor := MeshInstance3D.new()
-              var platform := PlaneMesh.new()
-              platform.size = Vector2(160.0, 160.0)
+              var plane := PlaneMesh.new()
+              plane.size = size
               var mat := StandardMaterial3D.new()
-              mat.albedo_color = Color(0.24, 0.23, 0.21)
-              mat.roughness = 0.87
-              platform.material = mat
-              floor.mesh = platform
+              mat.albedo_color = col
+              mat.roughness = 0.90
+              plane.material = mat
+              floor.mesh = plane
+              floor.position = at
               add_child(floor)
-              var lantern := HangingLantern.new()
-              lantern.build(Vector3(0.0, 2.04, -0.10), 0.52, false)
-              add_child(lantern)
-              _prop("res://assets/models/kit/cook_pot.glb", Vector3(-1.12, 0.0, 0.55), 0.91, -0.24)
-              _prop("res://assets/models/props/honey_jar.glb", Vector3(1.00, 0.0, 0.45), 0.73, 0.27)
-              _prop("res://assets/models/kit/rocks_a.glb", Vector3(-1.83, 0.0, -0.72), 1.18, 0.40)
-              _prop("res://assets/models/kit/water_wheel.glb", Vector3(1.58, 0.0, -1.22), 1.20, -0.55)
-              _light(Color(1.0, 0.76, 0.54), 5.0, Vector3(-3.2, 4.2, 2.4), Vector3.ZERO)
-              _light(Color(0.59, 0.73, 1.0), 3.0, Vector3(3.2, 3.4, -3.8), Vector3.ZERO)
-              var cam := Camera3D.new()
-              cam.position = Vector3(0.35, 1.48, 4.9)
-              cam.fov = 38.0
-              add_child(cam)
-              cam.look_at(Vector3(0.0, 0.82, 0.0))
-              cam.make_current()
-              for i in 8:
+          
+          func _capture(name: String) -> bool:
+              for i in 6:
                   await get_tree().process_frame
                   RenderingServer.force_draw(true)
               await get_tree().process_frame
               RenderingServer.force_sync()
               var img := get_viewport().get_texture().get_image()
-              if img == null or img.is_empty():
-                  get_tree().quit(1)
+              return img != null and not img.is_empty() and img.save_jpg("review-shots/" + name + ".jpg", 0.85) == OK
+          
+          func _ready() -> void:
+              var world := WorldEnvironment.new()
+              var env := Environment.new()
+              env.background_mode = Environment.BG_COLOR
+              env.background_color = Color(0.13, 0.17, 0.26)
+              env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+              env.ambient_light_color = Color(0.63, 0.75, 1.0)
+              env.ambient_light_energy = 0.31
+              env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+              world.environment = env
+              add_child(world)
+              _floor(Vector3.ZERO, Vector2(80, 80), Color(0.54, 0.59, 0.66))
+              _floor(Vector3(62, 0, 0), Vector2(43, 53), Color(0.44, 0.49, 0.40))
+              var sun := DirectionalLight3D.new()
+              sun.light_color = Color(0.68, 0.79, 1.0)
+              sun.light_energy = 0.34
+              sun.shadow_enabled = true
+              sun.rotation_degrees = Vector3(-35, -45, 0)
+              add_child(sun)
+              var cam := Camera3D.new()
+              cam.position = Vector3(1.6, 1.03, 3.10)
+              cam.fov = 39.0
+              add_child(cam)
+              cam.look_at(Vector3(0.0, 0.64, 0))
+              cam.make_current()
+              var fire := Campfire.new().build(Vector3.ZERO)
+              add_child(fire)
+              fire.light_up()
+              var child_count := fire.get_child_count()
+              fire.light_up()
+              assert(fire.get_child_count() == child_count)
+              await get_tree().create_timer(1.75).timeout
+              if not fire.flame.emitting or not fire.tongues.emitting or fire.light.light_energy < 1.0:
+                  get_tree().quit(2)
                   return
-              get_tree().quit(0 if img.save_jpg("review-shots/lantern-and-props.jpg", 0.83) == OK else 1)
+              if not await _capture("campfire"):
+                  get_tree().quit(3)
+                  return
+              sun.light_energy = 1.15
+              sun.light_color = Color(1.0, 0.84, 0.66)
+              env.ambient_light_energy = 0.52
+              env.background_color = Color(0.31, 0.40, 0.56)
+              var terrain := Terrain.new()
+              add_child(terrain)
+              var roots: Array = []
+              for i in 28:
+                  var at := Vector3(float(i % 5) * 2.15 - 4.1, 0.16, -float(floori(i / 5.0) % 4) * 2.55)
+                  if i % 2 == 1:
+                      at.x += 62.0
+                  roots.append(Transform3D(Basis(Vector3.UP, float(i) * 1.48).scaled(Vector3.ONE * (1.42 + 0.67 * sin(i * 2.1))), at))
+              var kit := Terrain.pine_kit()
+              if kit.is_empty():
+                  get_tree().quit(4)
+                  return
+              terrain._plant_pine_groups(kit, roots)
+              var total := 0
+              for n in terrain.get_children():
+                  if n is MultiMeshInstance3D:
+                      total += (n as MultiMeshInstance3D).multimesh.instance_count
+              if total != int(roots.size() * 0.7) or not terrain.has_node("SunnyPines") or not terrain.has_node("SnowyPineClumps"):
+                  get_tree().quit(5)
+                  return
+              cam.global_position = Vector3(4.9, 4.2, 9.7)
+              cam.fov = 50.0
+              cam.look_at(Vector3(0, 1.4, -2.75))
+              if not await _capture("snowy-pines"):
+                  get_tree().quit(6)
+                  return
+              cam.global_position += Vector3(62.0, 0, 0)
+              cam.look_at(Vector3(62, 1.4, -2.75))
+              get_tree().quit(0 if await _capture("sunny-pines") else 7)
           GDSCRIPT
-          cat > prop_study.tscn <<'SCENE'
+          cat > fire_tree_study.tscn <<'SCENE'
           [gd_scene load_steps=2 format=3]
-          [ext_resource type="Script" path="res://prop_study.gd" id="1"]
-          [node name="PropStudy" type="Node3D"]
+          [ext_resource type="Script" path="res://fire_tree_study.gd" id="1"]
+          [node name="FireTreeStudy" type="Node3D"]
           script = ExtResource("1")
           SCENE
-          timeout 160 xvfb-run -a -s "-screen 0 1000x650x24" "$RUNNER_TEMP/godot" --path . --display-driver x11 --rendering-driver vulkan --rendering-method forward_plus --audio-driver Dummy --resolution 840x472 --disable-render-loop res://prop_study.tscn 2>&1 | tee "$RUNNER_TEMP/render.log"
-          test -s review-shots/lantern-and-props.jpg
-          ! grep -q 'SHADER ERROR' "$RUNNER_TEMP/render.log"
+          timeout 145 xvfb-run -a -s "-screen 0 1000x650x24" "$RUNNER_TEMP/godot" --path . --display-driver x11 --rendering-driver vulkan --rendering-method forward_plus --audio-driver Dummy --resolution 840x472 --disable-render-loop res://fire_tree_study.tscn 2>&1 | tee "$RUNNER_TEMP/render.log"
+          test -s review-shots/campfire.jpg
+          test -s review-shots/snowy-pines.jpg
+          test -s review-shots/sunny-pines.jpg
+          ! grep -qE 'SCRIPT ERROR|SHADER ERROR' "$RUNNER_TEMP/render.log"
       - name: Record compact previews in the private job log
         if: ${{ !cancelled() }}
         run: |
