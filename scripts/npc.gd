@@ -1501,6 +1501,9 @@ func get_hit(dir: Vector3, force: float, by: Node3D = null) -> void:
 	var heavy := clampf(1.6 / maxf(height, 0.5), 0.5, 2.5)              # the bear barely budges; a chick goes far
 	if role in ["bear"]:
 		force *= 0.25
+	# Only a power-up (gloves, giant, honey rush) or something wild (a penguin out of the sky) sends anyone
+	# flying. An ordinary head-butt or charge is a shove, or at most knocks them over where they stand.
+	var wild: bool = by == null or ("power" in by and by.power != "")
 	_yelp(force)
 	if force < 0.7:
 		flinch = 1.0
@@ -1509,6 +1512,12 @@ func get_hit(dir: Vector3, force: float, by: Node3D = null) -> void:
 		Anime.emote(self, "sweat" if randf() < 0.5 else "anger", 1.0)
 		if not speech.speaking():
 			say(Folk.pick(Folk.OUCH_SMALL))
+	elif not wild:                                                    # knocked over, about where they stood
+		velocity = dir * 2.2 * minf(heavy, 1.3) + Vector3.UP * 2.4
+		state = "flung"; state_until = clock + 0.25
+		extra["knock_down"] = true
+		Anime.emote(self, "anger", 1.0)
+		say(Folk.pick(Folk.OUCH_SMALL if force < 1.2 else Folk.OUCH_BIG))
 	else:
 		velocity = dir * 6.0 * force * heavy + Vector3.UP * (4.0 + 2.0 * force) * minf(heavy, 1.4)
 		state = "flung"; state_until = clock + 0.35

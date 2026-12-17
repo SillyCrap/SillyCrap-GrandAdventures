@@ -2026,6 +2026,7 @@ func test_hitting_townsfolk_gets_a_reaction() -> void:
 		flinched = flinched or gus.flinch > 0.3 or gus.state == "flung"
 	s.forced = {}
 	check(gus.hits > 0 and flinched, "a head-butt: Gus flinches (or goes flying)")
+	gus.global_position += Vector3(6, 0, 0)                           # (a head-butt only topples him now: out of the way)
 	var walter = f.by_name["Walter"]
 	walter.global_position = s.global_position + Vector3(0, 0, -2.0)
 	walter.velocity = Vector3.ZERO

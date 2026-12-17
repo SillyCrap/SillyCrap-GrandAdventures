@@ -161,7 +161,7 @@ static func punch(who: Node3D, dir: Vector3) -> Node3D:
 ## Send [o] flying along [dir] ([force] 1 = a good punch). [by] might get what's coming to them.
 static func knock(o: Node3D, dir: Vector3, force: float, by: Node3D = null) -> void:
 	if o is Pet:
-		(o as Pet).knocked(dir * force)
+		(o as Pet).knocked(dir * force, by != null and "power" in by and by.power != "")
 	elif o.has_method("get_hit"):
 		o.get_hit(dir, force * 1.2, by)                              # flinch or flat on their back, then they react
 	var main = o.get_tree().root.get_node_or_null("Main") if o.is_inside_tree() else null

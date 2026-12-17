@@ -816,9 +816,15 @@ func _snow_trail(dt: float) -> void:
 
 
 ## Knocked over (head-butted): limp, sent flying the way the hit went.
-func knocked(dir: Vector3) -> void:
+## Knocked over along [dir]. Ordinarily that's a topple where they stand; [big] (a power-up: gloves, a giant)
+## really sends them.
+func knocked(dir: Vector3, big := false) -> void:
 	if rig:
-		rig.ragdoll(dir * 8.0 + Vector3.UP * 4.5, Vector3(dir.z, 0, -dir.x) * 7.0)
+		if big:
+			rig.ragdoll(dir * 8.0 + Vector3.UP * 4.5, Vector3(dir.z, 0, -dir.x) * 7.0)
+		else:
+			var d := dir.normalized() if dir.length() > 0.01 else Vector3.FORWARD
+			rig.ragdoll(d * 2.4 + Vector3.UP * 2.0, Vector3(d.z, 0, -d.x) * 3.0)
 	squash = 0.3
 	play_sound("hey", 0.85)
 	squished.emit()
