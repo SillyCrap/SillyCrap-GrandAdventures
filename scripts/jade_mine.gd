@@ -231,7 +231,7 @@ func _chamber() -> void:
 		_scaffold(t)
 	_ore_works(c)
 	_ore_geology(c)
-	_flush_works()
+	_flush_works(c)
 	_rails(c + Vector3(0, 0, HALL), c + Vector3(-12.0, 0, -12.0))
 	_rails(c + Vector3(0, 0, HALL - 6.0), c + Vector3(12.0, 0, -10.0))
 	for k in 3:
@@ -547,9 +547,10 @@ func _work_light(at: Vector3, color: Color, energy: float, radius: float) -> voi
 	add_child(light)
 
 
-func _flush_works() -> void:
+func _flush_works(center: Vector3) -> void:
 	var ore_works := Node3D.new()
 	ore_works.name = "OreWorks"
+	ore_works.position = center
 	add_child(ore_works)
 	var timber := Mats.painted("timber")
 	if timber == null:
@@ -566,7 +567,9 @@ func _flush_works() -> void:
 		var piece := BoxMesh.new(); piece.size = Vector3.ONE; piece.material = surfaces[key]
 		mm.mesh = piece; mm.instance_count = batch.size()
 		for i in batch.size():
-			mm.set_instance_transform(i, batch[i])
+			var pose: Transform3D = batch[i]
+			pose.origin -= center
+			mm.set_instance_transform(i, pose)
 		var inst := MultiMeshInstance3D.new(); inst.multimesh = mm; inst.name = key.capitalize()
 		ore_works.add_child(inst)
 	_work_bays.clear()
@@ -583,11 +586,11 @@ func _ore_geology(c: Vector3) -> void:
 		var s: float = side
 		for k in 6:
 			var z := -19.0 + k * 6.3 + 1.4 * sin(k * 1.6 + s)
-			_stratum(c + Vector3(s * 21.90, 0.48, z), Vector3(-s, 0.0, 0.0),
+			_stratum(Vector3(s * 21.90, 0.48, z), Vector3(-s, 0.0, 0.0),
 				Vector3.BACK, 2.2 + 1.05 * (1.0 + sin(k * 2.1)), 12.75, k * 1.43 + s)
 	for k in 4:
 		var x := (-1.0 if k < 2 else 1.0) * (6.5 + (k % 2) * 8.0)
-		_stratum(c + Vector3(x, 1.06, -21.83), Vector3.BACK, Vector3.RIGHT,
+		_stratum(Vector3(x, 1.06, -21.83), Vector3.BACK, Vector3.RIGHT,
 			3.05 + (k % 2) * 1.09, 12.40, k * 1.33)
 	var strata := StandardMaterial3D.new()
 	strata.vertex_color_use_as_albedo = true
@@ -607,6 +610,7 @@ func _ore_geology(c: Vector3) -> void:
 		surface.set_material(data[2])
 		var geometry := MeshInstance3D.new(); geometry.mesh = surface.commit()
 		geometry.name = data[0]
+		geometry.position = c
 		geometry.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(geometry)
 
