@@ -9,13 +9,18 @@ const FLIGHT_RADIUS := Vector2(35.0,38.0)
 const FLIGHT_RATE := 0.19
 const GLOOM_VOLCANO_H := 90.0
 const GLOOM_OFFSET := 40.0
+const POD_ORBIT := Vector2(25.0,19.0)
 
 var ash_source: Vector3
 var bird_positions := PackedVector3Array()
 var ash_positions := PackedVector3Array()
+var dolphin_positions := PackedVector3Array()
 
 var _gliders: MultiMeshInstance3D
 var _ash: Array[MeshInstance3D] = []
+var _dolphins: Array[Node3D] = []
+var _fallback_wings: Array[Array] = []
+var _dolphin_air := Vector3.ZERO
 var _clock := 0.0
 var _start := 0.58
 
@@ -34,8 +39,10 @@ func build(cliff: Node3D, actual_volcano: Volcano = null) -> Node3D:
 	if is_instance_valid(actual_volcano):
 		cone_at=actual_volcano.global_position if actual_volcano.is_inside_tree() else actual_volcano.position
 		ash_source=cone_at+Vector3.UP*(actual_volcano.height+1.2)
+	_dolphin_air = gloom+Vector3(-11.0,90.0,-34.0)
 	_install_gliders()
 	_install_ash()
+	_install_dolphins()
 	_update_vista()
 	return self
 
@@ -80,6 +87,158 @@ func _install_ash() -> void:
 		_ash.append(sheet)
 	ash_positions.resize(ASH_PUFFS)
 
+ 
+func _install_dolphins() -> void:
+	var group := Node3D.new()
+	group.name = "MountGloomHighDolphinPair"
+	add_child(group)
+	dolphin_positions.resize(2)
+	for i in 2:
+		var bank := Node3D.new()
+		bank.name = "HighDolphin%d" % (i+1)
+		group.add_child(bank)
+		_dolphins.append(bank)
+		var path: String = SkyDolphins.MODELS[i]
+		if not ResourceLoader.exists(path):
+			path = SkyDolphins.MODELS[0]
+		var wings: Array = []
+		if ResourceLoader.exists(path):
+			var body := (load(path) as PackedScene).instantiate() as Node3D
+			body.scale = Vector3.ONE * (7.4 if i==0 else 6.5)
+			body.rotation.y = PI
+			_decor_only(body)
+			bank.add_child(body)
+			var anim := _find_fly(body)
+			if anim and anim.has_animation("fly"):
+				# Don't write loop flags to a resource shared with the ferry.
+				anim.animation_finished.connect(func(anim_name: StringName):
+					if anim_name==&"fly":
+						anim.play("fly"))
+				anim.play("fly")
+				anim.speed_scale=0.53
+		else:
+			wings = _far_dolphin_mesh(bank,7.4 if i==0 else 6.5)
+		_fallback_wings.append(wings)
+
+
+static func _decor_only(node: Node) -> void:
+	if node is CollisionObject3D:
+		node.collision_layer = 0
+		node.collision_mask = 0
+	if node is Area3D:
+		node.monitoring = false
+		node.monitorable = false
+	if node is GeometryInstance3D:
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for child in node.get_children():
+		_decor_only(child)
+
+
+static func _find_fly(node: Node) -> AnimationPlayer:
+	if node is AnimationPlayer:
+		return node
+	for child in node.get_children():
+		var found := _find_fly(child)
+		if found and found.has_animation("fly"):
+			return found
+	return null
+
+
+func _dolphin_loop(angle: float) -> Vector3:
+	return _dolphin_air+Vector3(cos(angle)*POD_ORBIT.x,4.1*sin(angle*2.0+0.31),sin(angle)*POD_ORBIT.y)
+
+
+func _step_dolphins() -> void:
+	for i in _dolphins.size():
+		# This loop is above and north-west of the dock, not the ferry's
+		# east-bound arc; it is entirely scenery.
+		var a := fposmod(2.76+_clock*0.106-float(i)*0.49,TAU)
+		var lead := _dolphin_loop(a)
+		var dir := (_dolphin_loop(a+0.029)-lead).normalized()
+		var cross := dir.cross(Vector3.UP).normalized()
+		var p := lead+cross*float(i)*7.2+Vector3.UP*(i*6.2+sin(_clock*0.56+i)*1.8)
+		var bank := _dolphins[i]
+		bank.position=p
+		bank.basis=Basis.looking_at(dir,Vector3.UP).rotated(dir,-0.20+sin(a)*0.12)
+		dolphin_positions[i]=p
+		var wings: Array = _fallback_wings[i]
+		for j in wings.size():
+			wings[j].rotation.z=sin(_clock*1.09+i*0.81)*(0.19 if j==0 else -0.19)
+
+
+## Low-LOD mobile/export fallback for builds that do not carry the GLBs.
+## Repeats the blue/white winged silhouette without saddle, hitbox or particles.
+func _far_dolphin_mesh(parent: Node3D, factor: float) -> Array:
+	var colors := StandardMaterial3D.new()
+	colors.vertex_color_use_as_albedo = true
+	colors.vertex_color_is_srgb = true
+	colors.cull_mode = BaseMaterial3D.CULL_DISABLED
+	colors.roughness = 0.81
+	var blue := Color(0.30,0.51,0.62)
+	var belly := Color(0.69,0.80,0.82)
+	var st := _dolphin_surface()
+	var profile := [
+		Vector3(-0.98,-0.09,0.050),Vector3(-0.79,-0.08,0.084),
+		Vector3(-0.63,-0.01,0.195),Vector3(-0.33,0.00,0.223),
+		Vector3(0.13,0.01,0.194),Vector3(0.48,0.01,0.122),Vector3(0.80,0.075,0.043)]
+	for row in profile.size()-1:
+		for j in 10:
+			var q: Vector3 = profile[row]
+			var r: Vector3 = profile[row+1]
+			var a := TAU*j/10.0
+			var b := TAU*(j+1)/10.0
+			var tone := belly if (cos(a)+cos(b))< -0.34 else blue
+			var v := Vector3(sin(a)*q.z,q.y+cos(a)*q.z*0.84,q.x)
+			var w := Vector3(sin(b)*q.z,q.y+cos(b)*q.z*0.84,q.x)
+			var x := Vector3(sin(a)*r.z,r.y+cos(a)*r.z*0.84,r.x)
+			var y := Vector3(sin(b)*r.z,r.y+cos(b)*r.z*0.84,r.x)
+			_dolphin_tri(st,v,x,w,tone)
+			_dolphin_tri(st,w,x,y,tone)
+	_dolphin_tri(st,Vector3(0,0.155,0.05),Vector3(0,0.43,0.19),Vector3(0,0.15,0.37),blue.darkened(0.19))
+	for side: float in [-1.0,1.0]:
+		_dolphin_tri(st,Vector3(0,0.06,0.63),Vector3(side*0.45,0.085,0.89),Vector3(side*0.17,0.06,0.96),blue)
+		_dolphin_tri(st,Vector3(0,0.06,0.63),Vector3(side*0.17,0.06,0.96),Vector3(0,0.08,0.79),blue.lightened(0.12))
+	_dolphin_finish(st,parent,colors,factor)
+	var wings: Array = []
+	for side: float in [-1.0,1.0]:
+		var wing_pivot := Node3D.new()
+		wing_pivot.position=Vector3(side*0.135,0.05,-0.30)*factor
+		parent.add_child(wing_pivot)
+		st=_dolphin_surface()
+		var wrist:=Vector3(side*0.39,0.08,0.13)
+		var shoulder:=Vector3.ZERO
+		var tip:=Vector3(side*0.88,0.10,0.53)
+		var hem:=Vector3(side*0.20,-0.026,0.45)
+		_dolphin_tri(st,shoulder,wrist,hem,blue.lightened(0.08))
+		_dolphin_tri(st,wrist,tip,hem,blue.darkened(0.16))
+		_dolphin_tri(st,hem,tip,Vector3(side*0.49,0.035,0.58),blue.lightened(0.20))
+		_dolphin_finish(st,wing_pivot,colors,factor)
+		wings.append(wing_pivot)
+	return wings
+
+
+static func _dolphin_surface() -> SurfaceTool:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(0)
+	return st
+
+
+static func _dolphin_tri(st: SurfaceTool,a: Vector3,b: Vector3,c: Vector3,tint: Color) -> void:
+	for p: Vector3 in [a,b,c]:
+		st.set_color(tint)
+		st.add_vertex(p)
+
+
+static func _dolphin_finish(st: SurfaceTool,parent: Node3D,mat: Material,factor: float) -> void:
+	st.generate_normals()
+	var mi:=MeshInstance3D.new()
+	mi.mesh=st.commit()
+	mi.material_override=mat
+	mi.scale=Vector3.ONE*factor
+	mi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+
 
 func _process(delta: float) -> void:
 	_clock += delta
@@ -92,6 +251,7 @@ func _flight(a: float) -> Vector3:
 
 
 func _update_vista() -> void:
+	_step_dolphins()
 	var a := fposmod(_start+_clock*FLIGHT_RATE,TAU)
 	for i in BIRDS:
 		# Nearest gliders lead a loose echelon, with a bank and small height split.
