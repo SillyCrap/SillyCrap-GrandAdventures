@@ -121,13 +121,13 @@ func _gangway(berth: Vector3, next_stop: Vector3) -> void:
 	var out := Vector3(cos(yaw), 0, -sin(yaw))
 	gangway_end = berth + out * 2.85
 	# Rise gently above the saddle’s highest bob so the passenger does not hit its deck lip.
-	gangway_end.y = MAIN_Y + 0.43
+	gangway_end.y = MAIN_Y + 0.59
 	gangway_in = gangway_end + out * 1.85
 	gangway_in.y = MAIN_Y + 0.02
-	_planked_link("FerryGangway", gangway_in, gangway_end, 1.84, true)
+	_planked_link("FerryGangway", gangway_in, gangway_end, 1.84, true, 0.34)
 
 
-func _planked_link(label: String, a: Vector3, b: Vector3, width: float, guarded: bool) -> void:
+func _planked_link(label: String, a: Vector3, b: Vector3, width: float, guarded: bool, rail_start := 0.0) -> void:
 	var body := _static(label, a)
 	var dv := b - a
 	var walk := Vector3(dv.x, 0, dv.z).normalized()
@@ -144,7 +144,7 @@ func _planked_link(label: String, a: Vector3, b: Vector3, width: float, guarded:
 		var offset: Vector3 = cross * (width * 0.5 - 0.055) * float(i)
 		_beam(body, offset - Vector3.UP * 0.22, dv + offset - Vector3.UP * 0.22, Vector2(0.19, 0.3), Mats.dark_wood())
 		if guarded:
-			_rail(body, offset, dv + offset)
+			_rail(body, offset + dv * rail_start, dv + offset)
 
 
 func _rail(root: Node3D, a: Vector3, b: Vector3) -> void:
