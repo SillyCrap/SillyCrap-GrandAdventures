@@ -1,0 +1,92 @@
+name: Bake and verify prop texture relief
+on:
+  push:
+    branches: [dot/prop-relief-bake-runner]
+    paths:
+      - .github/workflows/bake-prop-relief.yml
+permissions:
+  contents: read
+jobs:
+  bake:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 11
+    permissions:
+      contents: write
+    env:
+      SOURCE: 4593a3ccd5a8433f117a95972f21b0f6378a8f33
+      TARGET: dot/prop-and-scenery-relief
+      GODOT_VERSION: 4.8-stable
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4593a3ccd5a8433f117a95972f21b0f6378a8f33
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Bake material-specific normal and roughness maps
+        run: |
+          python -m pip install --disable-pip-version-check numpy==2.2.6 Pillow==11.3.0 scipy==1.15.3
+          python tools/bake_prop_relief.py --write
+          python - <<'PY'
+          import importlib.util, pathlib, subprocess
+          spec = importlib.util.spec_from_file_location("bake", "tools/bake_prop_relief.py")
+          bake = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(bake)
+          changed = set(subprocess.check_output(["git", "diff", "--name-only"], text=True).splitlines())
+          expected = {"assets/models/" + name + ".glb" for name in bake.PROFILES}
+          if changed != expected:
+              raise SystemExit(f"Unexpected asset changes: {changed ^ expected}")
+          pathlib.Path("prop_map_targets.txt").write_text("\n".join(sorted(expected)) + "\n")
+          PY
+      - name: Verify actual imported Godot materials and tangent bases
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/$GODOT_VERSION"
+          curl -fsSL --retry 2 "$base/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -o "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/Godot_v${GODOT_VERSION}_linux.x86_64" "$RUNNER_TEMP/godot"
+          cat > verify_prop_maps.gd <<'GDSCRIPT'
+          extends SceneTree
+          func _initialize() -> void:
+              call_deferred("_run")
+          func _run() -> void:
+              var bad := 0
+              for path in FileAccess.get_file_as_string("res://prop_map_targets.txt").split("\n", false):
+                  var scene := load("res://" + path) as PackedScene
+                  if scene == null:
+                      printerr("Could not import ", path)
+                      bad += 1
+                      continue
+                  var asset := scene.instantiate()
+                  root.add_child(asset)
+                  var mapped := 0
+                  for n in asset.find_children("*", "MeshInstance3D", true, false):
+                      var mi := n as MeshInstance3D
+                      for j in range(mi.mesh.get_surface_count()):
+                          var mat := mi.get_active_material(j) as StandardMaterial3D
+                          if mat == null or not mat.normal_enabled or mat.normal_texture == null or mat.roughness_texture == null:
+                              continue
+                          var a := mi.mesh.surface_get_arrays(j)
+                          if a[Mesh.ARRAY_TANGENT] == null or a[Mesh.ARRAY_TANGENT].size() != a[Mesh.ARRAY_VERTEX].size() * 4:
+                              printerr("Missing prop tangent basis ", path)
+                              bad += 1
+                          mapped += 1
+                  asset.free()
+                  if mapped == 0:
+                      printerr("No mapped surfaces ", path)
+                      bad += 1
+                  else:
+                      print("VALIDATED_PROP ", path, " ", mapped)
+              quit(1 if bad else 0)
+          GDSCRIPT
+          "$RUNNER_TEMP/godot" --headless --path . --import
+          "$RUNNER_TEMP/godot" --headless --path . --script res://verify_prop_maps.gd
+      - name: Commit only the verified models to the asset review branch
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          while IFS= read -r asset; do git add -- "$asset"; done < prop_map_targets.txt
+          git diff --cached --quiet && exit 1
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Add relief maps to eight imported props and scenery meshes"
+          git push origin "HEAD:refs/heads/$TARGET"
+          echo "VERIFIED_PROP_COMMIT $(git rev-parse HEAD)"
