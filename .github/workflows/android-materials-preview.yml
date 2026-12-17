@@ -63,9 +63,16 @@ jobs:
           "$RUNNER_TEMP/godot" --headless --path . --export-debug "Android" "$apk"
           test -s "$apk"
           "$PREVIEW_SDK/build-tools/36.1.0/apksigner" verify "$apk"
-          "$PREVIEW_SDK/build-tools/36.1.0/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
-          grep -F "package: name='io.github.sillycrap.grandadventures.preview.p5b6d9fd'" "$RUNNER_TEMP/badging.txt"
-          grep -F "native-code: 'arm64-v8a'" "$RUNNER_TEMP/badging.txt"
+          expected="io.github.sillycrap.grandadventures.preview.p5b6d9fd"
+          analyzer="$(find "$PREVIEW_SDK/cmdline-tools" -path '*/bin/apkanalyzer' -type f -print -quit)"
+          if [[ -n "$analyzer" ]] && actual="$("$analyzer" manifest application-id "$apk")" && [[ "$actual" == "$expected" ]]; then
+            printf 'APK package: %s\n' "$actual"
+          else
+            "$PREVIEW_SDK/build-tools/36.1.0/aapt2" dump xmltree "$apk" --file AndroidManifest.xml > "$RUNNER_TEMP/manifest.txt"
+            grep -F 'A: package="'$expected'"' "$RUNNER_TEMP/manifest.txt"
+          fi
+          unzip -Z1 "$apk" > "$RUNNER_TEMP/apk-entries.txt"
+          grep -Fx "lib/arm64-v8a/libgodot_android.so" "$RUNNER_TEMP/apk-entries.txt"
           sha256sum "$apk"
           ls -lh "$apk"
       - name: Attach the APK to an unpublished private draft
