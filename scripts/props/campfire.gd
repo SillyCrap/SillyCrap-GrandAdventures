@@ -6,12 +6,15 @@ var lit := false
 var flame: CPUParticles3D
 var light: OmniLight3D
 var core: MeshInstance3D
+var coals: MultiMeshInstance3D
 var sparks: Smoke
 var _ash: Smoke
 var _burn_in := 0.0
 var _phase := 0.0
 static var _flame_texture: Texture2D
 static var _core_material: ShaderMaterial
+static var _coal_mesh: SphereMesh
+static var _hot_coal_mesh: SphereMesh
 
 const CORE_SHADER := """
 shader_type spatial;
@@ -71,6 +74,10 @@ func build(at: Vector3) -> Campfire:
 		m.material = Mats.fiber_finish(false)
 		l.mesh = m; l.rotation = Vector3(deg_to_rad(80), k * PI / 4.0, 0); l.position.y = 0.1
 		add_child(l)
+	add_child(_coal_layer(false))
+	coals = _coal_layer(true)
+	coals.hide()
+	add_child(coals)
 	core = _make_core()
 	add_child(core)
 	flame = _flame_tips()
@@ -84,6 +91,50 @@ func build(at: Vector3) -> Campfire:
 	add_child(light)
 	body_entered.connect(_on_body)
 	return self
+
+
+func _coal_layer(hot: bool) -> MultiMeshInstance3D:
+	# Low irregular chunks under the existing logs. Two instanced draws per fire,
+	# no extra point lights or particle emitters.
+	var mesh: SphereMesh = _hot_coal_mesh if hot else _coal_mesh
+	if mesh == null:
+		mesh = SphereMesh.new()
+		mesh.radius = 1.0
+		mesh.height = 2.0
+		mesh.radial_segments = 7
+		mesh.rings = 3
+		var mat := StandardMaterial3D.new()
+		mat.vertex_color_use_as_albedo = true
+		mat.roughness = 0.96
+		if hot:
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mesh.material = mat
+		if hot:
+			_hot_coal_mesh = mesh
+		else:
+			_coal_mesh = mesh
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.use_colors = true
+	batch.mesh = mesh
+	batch.instance_count = 12 if hot else 25
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(_phase * 97.0) + (2063 if hot else 4017)
+	for i in batch.instance_count:
+		var bearing := i * 2.39996 + rng.randf_range(-0.17, 0.17)
+		var spread := sqrt((float(i) + 0.6) / float(batch.instance_count))
+		var xz := Vector2(cos(bearing) * 0.53, sin(bearing) * 0.39) * spread
+		var dims := Vector3(rng.randf_range(0.019, 0.052), rng.randf_range(0.008, 0.015), rng.randf_range(0.015, 0.037)) if hot else Vector3(rng.randf_range(0.046, 0.108), rng.randf_range(0.019, 0.042), rng.randf_range(0.050, 0.098))
+		var pivot := Vector3(xz.x, (0.076 if hot else 0.035) + rng.randf_range(-0.008, 0.018), xz.y)
+		var variation := rng.randf()
+		var tint := Color(0.37, 0.035, 0.018).lerp(Color(1.0, 0.27, 0.045), pow(variation, 1.5)) if hot else Color(0.054, 0.044, 0.039).lerp(Color(0.18, 0.12, 0.086), variation)
+		batch.set_instance_transform(i, Transform3D(Basis(Vector3.UP, bearing) * Basis.from_scale(dims), pivot))
+		batch.set_instance_color(i, tint)
+	var instanced := MultiMeshInstance3D.new()
+	instanced.name = "CoalGlow" if hot else "CharcoalBed"
+	instanced.multimesh = batch
+	instanced.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return instanced
 
 
 func _make_core() -> MeshInstance3D:
@@ -195,6 +246,7 @@ func light_up() -> void:
 	if s:
 		s.loop_at("fire_loop", self, -4.0)                         # crackling
 	core.show()
+	coals.show()
 	flame.emitting = true
 	sparks = Smoke.new().build(Vector3(0, 0.43, 0), "campfire_sparks")
 	add_child(sparks)
