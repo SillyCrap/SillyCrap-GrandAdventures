@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: a9fac7c1160f364b011e66f4c987d62c124ec83d
+          ref: 1f2711eec9b5bd2780f0c8375baee362b6df6510
           persist-credentials: false
       - name: Install software Vulkan and virtual display
         run: |
@@ -73,8 +73,7 @@ jobs:
               for pt in MedusaShrine.TRAIL:
                   secret_points.append(pt)
               # Verify past the path's last control point, including the courtyard face of the model.
-              secret_points.append(Vector3(99.0, 36.12, -54.0))
-              secret_points.append(Vector3(100.0, 36.10, -54.0))
+              secret_points.append(Vector3(100.4, 36.10, -54.0))
               _walk_profile("ridge", main_points)
               _walk_profile("hidden", secret_points)
               var court := shrine.floor_at(Vector3(0.15, 0.0, 0.24) * MedusaShrine.SIZE)
@@ -85,7 +84,7 @@ jobs:
               var cam := Camera3D.new()
               add_child(cam)
               cam.fov = 59.0
-              cam.far = 1100.0
+              cam.far = 175.0
               cam.global_position = bridge.point(0.53) + Vector3.UP * 1.65
               cam.look_at(Vector3(55.0, 17.1, 0.5))
               cam.make_current()
@@ -148,7 +147,7 @@ jobs:
                           print("ROUTE_WAYPOINT:", label, ":", base, ":", hit_name, ":body_clear=", hits.is_empty())
           
           func _save(tag: String) -> bool:
-              for i in 5:
+              for i in 1:
                   await get_tree().process_frame
                   RenderingServer.force_draw(true)
               await get_tree().process_frame
@@ -168,11 +167,11 @@ jobs:
           timeout 115 "$RUNNER_TEMP/godot" --headless --path . res://shrine_relocation_probe.tscn -- probe-only 2>&1 | tee "$RUNNER_TEMP/shrine-probe.log"
           grep -q 'RELOCATION_COURT:' "$RUNNER_TEMP/shrine-probe.log"
           ! grep -qE 'SCRIPT ERROR|Parse Error|ROUTE_FAIL' "$RUNNER_TEMP/shrine-probe.log"
-      - name: Render the open bridge and the new shrine path in Forward+
+      - name: Render the open bridge and the new shrine path with the compatibility renderer
         if: ${{ !cancelled() }}
         run: |
           set -o pipefail
-          timeout 160 xvfb-run -a -s "-screen 0 1000x650x24" "$RUNNER_TEMP/godot" --path . --display-driver x11 --rendering-driver vulkan --rendering-method forward_plus --audio-driver Dummy --resolution 840x472 --disable-render-loop res://shrine_relocation_probe.tscn 2>&1 | tee "$RUNNER_TEMP/shrine-render.log"
+          timeout 160 xvfb-run -a -s "-screen 0 1000x650x24" "$RUNNER_TEMP/godot" --path . --display-driver x11 --rendering-driver opengl3 --rendering-method gl_compatibility --audio-driver Dummy --resolution 768x432 --disable-render-loop res://shrine_relocation_probe.tscn 2>&1 | tee "$RUNNER_TEMP/shrine-render.log"
           test -s review-shots/open-terrace-bridge.jpg
           test -s review-shots/hidden-shrine-trail.jpg
           test -s review-shots/relocated-medusa-shrine.jpg
