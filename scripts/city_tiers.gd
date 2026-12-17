@@ -58,7 +58,12 @@ func build(_level) -> CityTiers:
 			if absf(z - STAIR_Z) < STAIR_W + 3.0:
 				continue
 			var stores := 2 if (k % 3) != 1 else 1
-			var h := Architecture.house(5.0, 4.6, stores, DISTRICTS[i][house_index])
+			var roof_kind: String = DISTRICTS[i][house_index]
+			var h := Architecture.house(5.0, 4.6, stores, roof_kind)
+			_remap_roofs(h, roof_kind, _district_tiles(roof_kind))
+			if i == 2 and stores == 2 and house_index == 3:
+				# Upper district hall rises above the standard shop roof tier.
+				_tier_hall(h)
 			h.position = Vector3(t[1] - 3.6, y, z)
 			h.rotation.y = -PI * 0.5
 			add_child(h)
@@ -114,10 +119,40 @@ func _retaining(x: float, y: float, below: float, z0: float, z1: float, masonry:
 		Architecture._box(self, Vector3(0.38, 0.19, 0.87), Vector3(face, y - 0.01, z), trim)
 
 
+static func _district_tiles(kind: String) -> ShaderMaterial:
+	var base: Color = {
+		"grey": Color(0.28, 0.35, 0.43),
+		"green": Color(0.19, 0.44, 0.35),
+		"red": Color(0.61, 0.225, 0.115),
+		"gold": Color(0.86, 0.57, 0.20),
+	}[kind]
+	var snow := 0.49 if kind in ["gold", "red"] else 0.565
+	var painted := Mats.painted("tiles")
+	if painted != null:
+		return Mats.snowy(painted, 0.68, snow, Color(base.r / 0.55, base.g / 0.55, base.b / 0.55), true, 0.56, 0.95)
+	return Mats.snowy(Mats.tile_texture(base), 1.40, snow, Color.WHITE, true, 0.58, 0.87)
+
+
+static func _remap_roofs(house: Node3D, kind: String, new_finish: Material) -> void:
+	var original := Mats.roof(kind)
+	for n in house.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.material_override == original:
+			mi.material_override = new_finish
+
+
+static func _tier_hall(house: Node3D) -> void:
+	# A visible lantern hall over an existing building footprint, not a new ground obstacle.
+	Architecture._box(house, Vector3(2.25, 1.44, 2.1), Vector3(0.0, 7.45, 0.0), Mats.lacquer())
+	Architecture._window(house, Vector3(0.0, 7.43, 1.07), 0.86, 0.61, 1.13)
+	var r := Architecture.roof(2.45, 2.34, 0.79, 0.72, 0.44, _district_tiles("gold"))
+	r.position.y = 8.17
+	house.add_child(r)
+
+
 func _gold_crown() -> Node3D:
 	var crown := Architecture.pagoda(6.0, 7)
-	var glazed := Mats.snowy(Mats.painted("tiles") if Mats.painted("tiles") else Mats.tile_texture(Color(0.68, 0.44, 0.15)),
-		0.63, 0.33, Color(1.32, 0.90, 0.53), true, 0.56, 0.94)
+	var glazed := _district_tiles("gold")
 	# Stretch only visual storeys, not the footing collider. The deep eaves and finial remain.
 	var roof_index := 0
 	for child in crown.get_children():
@@ -132,8 +167,7 @@ func _gold_crown() -> Node3D:
 		if roof_mesh == null or roof_mesh.material_override == null:
 			continue
 		if roof_mesh.material_override == Mats.roof("grey") or roof_mesh.material_override == Mats.roof("green"):
-			if roof_index != 2 and roof_index != 4:
-				roof_mesh.material_override = glazed
+			roof_mesh.material_override = _district_tiles("red") if roof_index in [2, 4] else glazed
 			roof_index += 1
 	return crown
 
