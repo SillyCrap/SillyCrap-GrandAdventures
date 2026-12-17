@@ -122,7 +122,7 @@ func _deck(a: Vector3, b: Vector3, ground, index: int) -> void:
 	_solid(deck, "FarmRail", Vector3(0.0, 0.91, -1.27), Vector3(rail_len, 0.84, 0.15), null)
 	var rail := Architecture._box(deck, Vector3(rail_len, 0.14, 0.15), Vector3(0.0, 0.99, -1.27), oak)
 	rail.rotation.z = 0.012 if index % 2 == 0 else -0.011
-	for u in [0.23, 0.53, 0.76]:
+	for u: float in [0.23, 0.53, 0.76]:
 		var x := (u - 0.5) * span
 		Architecture._box(deck, Vector3(0.17, 1.43, 0.18), Vector3(x, 0.63, -1.29), oak)
 		var world := a.lerp(b, u)
