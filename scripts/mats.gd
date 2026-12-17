@@ -326,28 +326,13 @@ static func roof(kind := "grey") -> ShaderMaterial:
 	return snowy(tile_texture(base), 1.4, 0.85, Color.WHITE, true, 0.5, 1.1)
 
 
-## Shared, mipmapped roughness variation for worn metal and lacquer.
-static func _finish_roughness() -> Texture2D:
-	return _cached("t_finish_roughness", func():
-		var ramp := Gradient.new()
-		ramp.set_color(0, Color(0.63, 0.63, 0.63))
-		ramp.set_color(1, Color(0.97, 0.97, 0.97))
-		var tex := NoiseTexture2D.new()
-		tex.width = 128
-		tex.height = 128
-		tex.seamless = true
-		tex.color_ramp = ramp
-		tex.noise = _noise(0.044, 71, 3)
-		return tex)
-
-
 ## Red lacquer (pillars, beams, gates): glossy, a little worn.
 static func lacquer() -> StandardMaterial3D:
 	return _cached("m_lacquer", func():
 		var m := StandardMaterial3D.new()
 		m.albedo_color = Color(0.62, 0.09, 0.07)
-		m.roughness = 0.50; m.roughness_texture = _finish_roughness()
-		m.clearcoat_enabled = true; m.clearcoat = 0.48; m.clearcoat_roughness = 0.24
+		m.roughness = 0.35
+		m.clearcoat_enabled = true; m.clearcoat = 0.6
 		m.albedo_texture = plaster_texture(); m.uv1_triplanar = true; m.uv1_scale = Vector3.ONE * 0.6
 		return m)
 
@@ -355,9 +340,7 @@ static func lacquer() -> StandardMaterial3D:
 static func gold() -> StandardMaterial3D:
 	return _cached("m_gold", func():
 		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(0.85, 0.65, 0.22); m.metallic = 0.9; m.roughness = 0.48
-		m.roughness_texture = _finish_roughness()
-		m.uv1_triplanar = true; m.uv1_scale = Vector3.ONE * 0.85
+		m.albedo_color = Color(0.85, 0.65, 0.22); m.metallic = 0.9; m.roughness = 0.3
 		return m)
 
 
@@ -383,6 +366,22 @@ static func lantern_paper() -> StandardMaterial3D:
 		m.emission_enabled = true; m.emission = Color(1.0, 0.3, 0.12); m.emission_energy_multiplier = 2.2
 		m.rim_enabled = true; m.rim = 0.5; m.rim_tint = 0.8
 		m.backlight_enabled = true; m.backlight = Color(1.0, 0.4, 0.2)
+		return m)
+
+
+## Honey reads as amber liquid, not gold metal: a warm body, reddish transmitted
+## light, and a broad wet highlight. The pickup supplies its own visibility light.
+static func honey() -> StandardMaterial3D:
+	return _cached("m_honey", func():
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.96, 0.49, 0.065, 0.88)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.roughness = 0.16; m.metallic_specular = 0.55
+		m.clearcoat_enabled = true; m.clearcoat = 0.55; m.clearcoat_roughness = 0.14
+		m.backlight_enabled = true; m.backlight = Color(0.8, 0.17, 0.025)
+		m.rim_enabled = true; m.rim = 0.42; m.rim_tint = 0.3
+		m.emission_enabled = true; m.emission = Color(1.0, 0.36, 0.045); m.emission_energy_multiplier = 0.34
+		m.refraction_enabled = true; m.refraction_scale = 0.012
 		return m)
 
 
