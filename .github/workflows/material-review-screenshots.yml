@@ -1,0 +1,48 @@
+name: Material review screenshots
+on:
+  push:
+    branches: [dot/material-screenshot-check]
+    paths:
+      - .github/workflows/material-review-screenshots.yml
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    env:
+      GODOT_RELEASE: 4.8-stable
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install software Vulkan and virtual display
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth mesa-vulkan-drivers vulkan-tools
+          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -name 'lvp_icd*.json' -print -quit)"
+          test -n "$icd"
+          echo "VK_DRIVER_FILES=$icd" >> "$GITHUB_ENV"
+      - name: Get the project's Godot release
+        run: |
+          curl --fail --silent --show-error --location --retry 2 -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot/releases/download/$GODOT_RELEASE/Godot_v${GODOT_RELEASE}_linux.x86_64.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/Godot_v${GODOT_RELEASE}_linux.x86_64" "$RUNNER_TEMP/godot"
+      - name: Import game
+        run: '"$RUNNER_TEMP/godot" --headless --path . --import'
+      - name: Render actual gameplay views
+        run: |
+          set -o pipefail
+          mkdir -p review-shots
+          timeout 240 xvfb-run -a -s "-screen 0 1280x720x24" "$RUNNER_TEMP/godot" --path . --display-driver x11 --rendering-driver vulkan --rendering-method forward_plus --audio-driver Dummy --resolution 960x540 --disable-vsync --script tools/shot.gd -- review-shots 2>&1 | tee "$RUNNER_TEMP/render.log"
+          test -s review-shots/1_split_town.png
+          test -s review-shots/4_ice_canyon.png
+          ! grep -q 'SHADER ERROR' "$RUNNER_TEMP/render.log"
+      - name: Keep captured PNGs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: material-review-screenshots
+          path: review-shots/*.png
+          if-no-files-found: warn
+          retention-days: 5
