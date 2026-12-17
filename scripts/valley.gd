@@ -30,6 +30,8 @@ var houses: Array = []
 var turtle: Node3D
 var _turtle_ripple: ShaderMaterial
 var _turtle_clock := 0.0
+var _honey_wake_timer := 0.0
+var _queen_pools: Array[MeshInstance3D] = []
 var bog: HoneyBog
 var tiers: CityTiers
 var nest := Vector3.ZERO             # where the Queen Bee sits, on the turtle
@@ -37,6 +39,9 @@ var queen_prompt: Label3D
 const QUEEN_COURT := preload("res://scripts/bee_queen_court.gd")
 const CHAMBER_LIGHTS := preload("res://scripts/bee_chamber_lights.gd")
 const CHAMBER_FLOOR := preload("res://scripts/bee_chamber_floor.gd")
+const CHAMBER_HONEY := preload("res://scripts/bee_chamber_honey.gd")
+const CHAMBER_FORMS := preload("res://scripts/bee_chamber_forms.gd")
+const CHAMBER_TEXTILES := preload("res://scripts/bee_chamber_textiles.gd")
 const CHAMBER_TERRACES := preload("res://scripts/bee_chamber_terraces.gd")
 var cave_entry := Vector3.ZERO
 var mouth_area: Area3D
@@ -143,6 +148,7 @@ static func _sculpt_bog_east(x: float, z: float, h: float) -> float:
 	rock += band * smoothstep(5.0, 22.0, d) * (1.0 - smoothstep(62.0, 80.0, d))
 	return lerpf(h, minf(h, rock), skirt)
 
+
 ## Break the two shoulders framing the Bog look-back. The west world boundary
 ## stays full-height, and the neighboring basin and cave keep their shape.
 static func _sculpt_bog_wings(x: float, z: float, h: float) -> float:
@@ -182,7 +188,6 @@ static func _sculpt_bog_wings(x: float, z: float, h: float) -> float:
 	var split := smoothstep(4.0, 12.0, d) * (1.0 - smoothstep(34.0, 52.0, d))
 	shoulder = maxf(-11.8, shoulder - (notch_a * 8.2 + notch_b * 9.9) * split + curl * split * 0.7)
 	return lerpf(h, minf(h, shoulder), east)
-
 
 ## Inside the trail or the valley (no trees in the way).
 static func clear(x: float, z: float) -> bool:
@@ -452,7 +457,8 @@ func _cavern() -> void:
 	BeeCaveRockDetails.add_to(cave_chamber, c, CAVE_R + 0.7, CAVE_LAYER, _cave_wall_detail_point)
 	var lake := honey_pool(QUEEN_COURT.RADIUS, 0.46, QUEEN_COURT.LAKE_SEED)
 	lake.position = c + Vector3(0, 0.055, 0)
-	lake.material_override = _chamber_honey_lake()
+	CHAMBER_HONEY.set_pool(lake,0,QUEEN_COURT.LAKE_SEED)
+	_queen_pools.append(lake)
 	cave_chamber.add_child(lake)
 	# Reflective side basins carry the scene's honey out to the rock shelves.
 	for key in QUEEN_COURT.SIDE_POOLS.size():
@@ -460,7 +466,8 @@ func _cavern() -> void:
 		var pond := honey_pool(side.z,0.235,QUEEN_COURT.SIDE_SEED+key)
 		pond.name="CaveSideHoney_%d"%key
 		pond.position = c + Vector3(side.x,0.035,side.y)
-		pond.material_override = _chamber_honey_lake()
+		CHAMBER_HONEY.set_pool(pond,1,QUEEN_COURT.SIDE_SEED+key)
+		_queen_pools.append(pond)
 		cave_chamber.add_child(pond)
 	for k in QUEEN_COURT.SPILLS:
 		var a := CHAMBER_LIGHTS.honey_angle(k)
@@ -487,10 +494,12 @@ func _cavern() -> void:
 		var lip := honey_pool(1.54,0.16,53+k)
 		lip.position=ledge_top+Vector3.UP*0.075+Vector3(orient.x*0.28,0,orient.y*0.28)
 		lip.scale=Vector3(0.75,1.0,0.75)
+		CHAMBER_HONEY.set_pool(lip,3,53+k)
 		cave_chamber.add_child(lip)
 		for step in 3:
 			var streak := honey_pool(0.49+float(step)*0.08,0.12,104+k*3+step)
 			streak.position=ledge_top+Vector3(orient.x,0.18,orient.y)*(1.07-float(step)*0.41)
+			CHAMBER_HONEY.set_pool(streak,3,104+k*3+step)
 			cave_chamber.add_child(streak)
 		var drip_top := ledge_top-Vector3(orient.x,0.12,orient.y)*0.84
 		var f := _honey_fall(drip_top,outlet_y-0.09,0.91+float(k%3)*0.18,a)
@@ -500,6 +509,8 @@ func _cavern() -> void:
 		var foot := c + Vector3(puddle_at.x, 0.05, puddle_at.y)
 		var puddle := honey_pool(QUEEN_COURT.SPILL_RADIUS, 0.36, 71 + k)
 		puddle.position = foot - Vector3(0, 0.025, 0)
+		CHAMBER_HONEY.set_pool(puddle,2,71+k)
+		_queen_pools.append(puddle)
 		cave_chamber.add_child(puddle)
 		WaterFx.splash(cave_chamber, foot + Vector3(0, 0.24, 0), 2.4, "honey", Vector3(-cos(a), 0, -sin(a)), k == 0)
 		var glow := OmniLight3D.new(); glow.light_color = Color(1.0, 0.35, 0.12); glow.light_energy = 2.2   # its warm red glow
@@ -515,6 +526,7 @@ func _cavern() -> void:
 		Anime.toonify(turtle, 0.0)
 		cave_chamber.add_child(turtle)
 		QUEEN_COURT.decorate_turtle(turtle)
+		CHAMBER_TEXTILES.decorate_turtle(turtle)
 		_turtle_wake(c)
 	# The route and standing platform work even if a model has not imported.
 	var tb := StaticBody3D.new(); tb.name = "TurtleStandingSurface"; tb.position = c
@@ -545,6 +557,8 @@ func _cavern() -> void:
 	CHAMBER_LIGHTS.install(cave_chamber,c)
 	CHAMBER_FLOOR.dress(cave_chamber,c)
 	CHAMBER_TERRACES.dress(cave_chamber,c)
+	CHAMBER_FORMS.dress(cave_chamber,c)
+	CHAMBER_TEXTILES.dress(cave_chamber,c)
 	_mark_bee_cave_lighting(cave_chamber)
 
 
@@ -554,6 +568,7 @@ func _cavern() -> void:
 const CAVE_LAYER := 2
 ## The turtle's alive (just very relaxed): a slow breath, a gentle rock on its shell.
 func _process(dt: float) -> void:
+	_update_cave_honey_wakes(dt)
 	if turtle == null:
 		return
 	_turtle_clock = fposmod(_turtle_clock + dt, 900.0)
@@ -572,38 +587,36 @@ static func cave_honey(at: Vector3) -> float:
 	return QUEEN_COURT.mud_factor(at,CAVE)
 
 
-static func _chamber_honey_lake() -> ShaderMaterial:
-	var shader := Shader.new()
-	shader.code = """
-shader_type spatial;
-render_mode cull_back, diffuse_burley;
-varying vec2 plan;
-varying float deep;
-varying float edge;
-void vertex() {
-	plan = VERTEX.xz;
-	deep = COLOR.r;
-	edge = COLOR.g;
-	VERTEX.y += sin(plan.x * 0.74 + plan.y * 0.48 - TIME * 0.76) * 0.013 * (1.0 - smoothstep(0.68, 0.99, edge));
-}
-void fragment() {
-	float edgefade = smoothstep(0.80, 1.0, edge);
-	float warp = sin(plan.x * 0.72 + plan.y * 0.69 - TIME * 0.31) * 0.33;
-	float flow = 0.5 + 0.5 * sin(plan.y * 1.76 + plan.x * 0.47 + warp - TIME * 0.50);
-	float fleck = sin(plan.x * 1.80 - plan.y * 1.22 + TIME * 0.48) * sin(plan.y * 2.86) * 0.05;
-	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
-	vec3 amber = mix(vec3(0.78, 0.455, 0.052), vec3(0.45, 0.196, 0.011), clamp(deep, 0.0, 1.0) * 0.82);
-	ALBEDO = mix(amber * (0.88 + flow * 0.19 + fleck), vec3(0.35, 0.19, 0.032), edgefade * 0.53);
-	EMISSION = vec3(0.92, 0.49, 0.052) * (0.083 + fres * 0.066 + smoothstep(0.78, 0.98, flow) * 0.035);
-	ROUGHNESS = mix(0.20, 0.44, edgefade) + flow * 0.054;
-	SPECULAR = 0.43;
-	CLEARCOAT = 0.44;
-	CLEARCOAT_ROUGHNESS = 0.22;
-}
-"""
-	var mat := ShaderMaterial.new()
-	mat.shader = shader
-	return mat
+# Use the same sticky-volume checks as movement so the boards never make
+# phantom wake rings. Refresh slowly; the material animates the rings itself.
+func _update_cave_honey_wakes(dt: float) -> void:
+	if _queen_pools.is_empty():
+		return
+	_honey_wake_timer -= dt
+	if _honey_wake_timer > 0.0:
+		return
+	_honey_wake_timer = 0.11
+	var game := get_tree().root.get_node_or_null("Main")
+	if game == null or not game.is_playing():
+		return
+	var swimmers: Array[Vector4] = []
+	for p: Pet in game.all_pets():
+		if p.puppet or p.fainted or p.global_position.y > CAVE.y+0.73:
+			continue
+		var wet := cave_honey(p.global_position)
+		if wet > 0.10:
+			var speed := Vector2(p.velocity.x,p.velocity.z).length()
+			var strength := wet*clampf(speed*0.29,0.08,1.0)
+			swimmers.append(Vector4(p.global_position.x,p.global_position.z,strength,0.0))
+	for pool: MeshInstance3D in _queen_pools:
+		var best := Vector4.ZERO
+		var best_distance := INF
+		for w: Vector4 in swimmers:
+			var d := Vector2(pool.position.x-w.x,pool.position.z-w.y).length_squared()
+			if d < best_distance:
+				best=w
+				best_distance=d
+		pool.set_instance_shader_parameter("wade",best if best_distance < 182.0 else Vector4.ZERO)
 
 
 func _turtle_wake(center: Vector3) -> void:
@@ -708,7 +721,7 @@ func _cavern_shell(center: Vector3) -> void:
 	var shell := MeshInstance3D.new()
 	shell.name = "CarvedCavernShell"
 	shell.mesh = st.commit()
-	shell.material_override = BeeCaveFacade.stone_material()
+	shell.material_override = CHAMBER_FORMS.material()
 	shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	cave_chamber.add_child(shell)
 
@@ -751,7 +764,8 @@ static func _roof_vertex(c: Vector3, ring: int, side: int, rings: int, sides: in
 	var rough := sin(a * 7.0 + t * 8.3) * 0.54 + cos(a * 13.0 - t * 4.0) * 0.31
 	var r := (CAVE_R + 0.7 + rough * t) * t
 	var h := 6.4 + sqrt(maxf(0.0, 1.0 - t * t)) * 14.6 + rough * (0.32 + t * 0.94)
-	return c + Vector3(cos(a) * r, h, sin(a) * r)
+	var flat := Vector2(cos(a)*r,sin(a)*r)
+	return c+Vector3(flat.x,h+CHAMBER_FORMS.ceiling_delta(flat,t),flat.y)
 
 
 static func _cave_wall_detail_point(a: float, lift: float) -> Vector3:
@@ -788,15 +802,19 @@ var honey_drips: WaterFx
 func _honey_fall(at: Vector3, h: float, w: float, a: float) -> Node3D:
 	var root := Node3D.new(); root.position = at; root.rotation.y = atan2(-cos(a), -sin(a))   # (facing the middle)
 	var rng := RandomNumberGenerator.new(); rng.seed = int(a * 1000.0)
-	for strand in [[w * 0.32, 0.0, 1.0, 0.5], [w * 0.16, -w * 0.55, 0.85, 0.45], [w * 0.13, w * 0.5, 0.72, 0.4], [w * 0.08, w * 0.95, 0.55, 0.35]]:
+	var strands := [[w*0.32,0.0,1.0,0.41]]
+	var tails := rng.randi_range(1,4)
+	for j in tails:
+		var sgn := -1.0 if j%2==0 else 1.0
+		strands.append([w*rng.randf_range(0.075,0.18),sgn*w*rng.randf_range(0.31,0.83),
+			rng.randf_range(0.37,0.92),rng.randf_range(0.25,0.54)])
+	for strand in strands:
 		var tube := MeshInstance3D.new(); var cm := CylinderMesh.new()       # a round rope of honey
 		var len: float = h * strand[2]
 		cm.height = len; cm.top_radius = strand[0]; cm.bottom_radius = strand[0]
 		cm.radial_segments = 14; cm.rings = 48; cm.cap_top = false
-		tube.mesh = cm; tube.material_override = goop_material()
-		tube.set_instance_shader_parameter("shift", rng.randf() * 10.0)
-		tube.set_instance_shader_parameter("len", len)
-		tube.set_instance_shader_parameter("lands", 1.0 if strand[2] >= 1.0 else 0.0)
+		tube.mesh = cm
+		CHAMBER_HONEY.set_stream(tube,len,rng.randf()*12.0,strand[2] < 1.0)
 		tube.position = Vector3(strand[1], -len * 0.5, strand[3])
 		root.add_child(tube)
 	if honey_drips == null:

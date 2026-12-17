@@ -133,6 +133,7 @@ static func install(chamber: Node3D, center: Vector3) -> void:
 		_spot(rig,ceiling,land,tint,6.8 if i==0 else 5.6,17.0 if i==0 else 15.0,"RoofFissureSpot_%d"%i,true)
 		_shaft(rig,material,ceiling+Vector3.UP*0.22,land,slot.z*0.85,4.9 if i==0 else 4.05,tint,i)
 		_dust(rig,ceiling.lerp(land,0.38),tint,i)
+		_roof_mist(rig,ceiling-Vector3.UP*0.57,tint,slot.z,i)
 	# Very local edge spill from wax lanterns keeps the path readable, with
 	# unlit rock between it and the colder spot on the eastern shore.
 	_spot(rig,center+Vector3(-3.7,6.7,15.3),center+Vector3(0.0,0.3,13.0),
@@ -167,6 +168,8 @@ static func install_honey_origin(parent: Node3D, center: Vector3, outlet: Vector
 	liner.material_override=rock
 	liner.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(liner)
+	if seed in [0,2,4]:
+		_roof_mist(parent,mouth-Vector3.UP*1.01,Color(0.91,0.73,0.50),s.z,seed+7)
 	# Each strand starts inside the recess. Stop at the irregular shelf, then
 	# the separate lower sheet takes over at the waxed lip.
 	for j in (2 if seed%2==0 else 3):
@@ -181,12 +184,10 @@ static func install_honey_origin(parent: Node3D, center: Vector3, outlet: Vector
 		cylinder.radial_segments=10; cylinder.rings=26; cylinder.cap_top=false
 		var honey := MeshInstance3D.new()
 		honey.name="RecessedHoneyFeeder_%d_%d" % [seed,j]
-		honey.mesh=cylinder; honey.material_override=Valley.goop_material()
+		honey.mesh=cylinder
+		Valley.CHAMBER_HONEY.set_stream(honey,length,float(seed*3+j)*1.83)
 		honey.position=(top+foot)*0.5
 		honey.basis=Basis(Quaternion(Vector3.UP,d.normalized()))
-		honey.set_instance_shader_parameter("len",length)
-		honey.set_instance_shader_parameter("shift",float(seed*3+j)*1.83)
-		honey.set_instance_shader_parameter("lands",0.0)
 		parent.add_child(honey)
 
 
@@ -297,3 +298,48 @@ static func _dust(rig: Node3D, origin: Vector3, tint: Color, i: int) -> void:
 	mat.billboard_mode=BaseMaterial3D.BILLBOARD_PARTICLES
 	q.material=mat; particle.mesh=q
 	rig.add_child(particle)
+
+static var _high_vapor_material: StandardMaterial3D
+
+
+## Sparse high vapor uses a fully soft footprint (never a square plane or a
+## global fog bank). The real beam remains readable below the emitter.
+static func _roof_mist(parent: Node3D, at: Vector3, tint: Color, radius: float, seed: int) -> void:
+	var p:=CPUParticles3D.new()
+	p.name="SoftRoofVapor_%d"%seed
+	p.position=at
+	p.amount=11 if seed < 3 else 7
+	p.lifetime=6.8
+	p.preprocess=3.4
+	p.randomness=0.39
+	p.emission_shape=CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents=Vector3(radius*0.78,0.36,radius*0.67)
+	p.direction=Vector3(0.54,-0.36,0.21) if seed%2==0 else Vector3(-0.26,-0.31,0.45)
+	p.spread=33.0
+	p.initial_velocity_min=0.055
+	p.initial_velocity_max=0.23
+	p.gravity=Vector3(0.010,-0.014,0.003)
+	p.scale_amount_min=0.58
+	p.scale_amount_max=1.62
+	var q:=QuadMesh.new()
+	q.size=Vector2(radius*1.75,radius*0.76)
+	if _high_vapor_material==null:
+		var mat:=StandardMaterial3D.new()
+		mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+		mat.billboard_mode=BaseMaterial3D.BILLBOARD_PARTICLES
+		mat.vertex_color_use_as_albedo=true
+		mat.albedo_texture=WindFx.puff_texture()
+		_high_vapor_material=mat
+	q.material=_high_vapor_material
+	p.mesh=q
+	var g:=Gradient.new()
+	var airy:=tint.lightened(0.20)
+	g.set_color(0,Color(airy.r,airy.g,airy.b,0.0))
+	g.add_point(0.25,Color(airy.r,airy.g,airy.b,0.24 if seed < 3 else 0.17))
+	g.add_point(0.53,Color(airy.r,airy.g,airy.b,0.15 if seed < 3 else 0.11))
+	g.set_color(g.get_point_count()-1,Color(airy.r,airy.g,airy.b,0.0))
+	p.color_ramp=g
+	p.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(p)

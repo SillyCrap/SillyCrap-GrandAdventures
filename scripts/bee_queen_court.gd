@@ -86,33 +86,16 @@ static func build_ramp(parent: Node3D, center: Vector3) -> void:
 	parent.add_child(body)
 	var path := spiral()
 	var verts := PackedVector3Array()
-	var wood := Mats.wood()
-	var trim := Mats.dark_wood()
+	preload("res://scripts/queen_bridge_skin.gd").build(body, path, HALF_DECK)
 	for i in path.size()-1:
 		var a: Vector3 = path[i]
 		var b: Vector3 = path[i+1]
-		var front := (b-a).normalized()
 		var ax := _side(path,maxi(0,i))
 		var bx := _side(path,i+1)
 		var al := a-ax*HALF_DECK; var ar := a+ax*HALF_DECK
 		var bl := b-bx*HALF_DECK; var br := b+bx*HALF_DECK
 		verts.append_array(PackedVector3Array([al,bl,ar,ar,bl,br]))
-		var width_axis := -(ax+bx).normalized()
-		var pieces := maxi(1,ceili(a.distance_to(b)/0.36))
-		for j in pieces:
-			var middle := a.lerp(b,(j+0.5)/pieces)
-			var slat := Architecture._box(body,Vector3(2.68,0.14,a.distance_to(b)/pieces-0.009),
-				middle-Vector3.UP*0.063,wood if j%3 else trim)
-			slat.basis = Basis(width_axis,front.cross(width_axis).normalized(),front).orthonormalized()
-		# Open inner side; the outer handrail marks the bend without blocking
-		# co-op partners and keeps the deck's visible edge easy to read.
-		var outside_a := a + ax*HALF_DECK + Vector3.UP*0.83
-		var outside_b := b + bx*HALF_DECK + Vector3.UP*0.83
-		_beam(body,outside_a,outside_b,0.11,trim)
-		if i%2==0:
-			_beam(body,outside_a-Vector3.UP*0.91,outside_a,0.17,trim)
 		if i%5==2:
-			_beam(body,a+ax*0.65+Vector3.DOWN*0.12,Vector3(a.x+ax.x*0.50,-0.33,a.z+ax.z*0.50),0.20,trim)
 			_lantern(body,a+ax*1.46+Vector3.UP*1.54,0.72,3.8)
 	var cs := CollisionShape3D.new()
 	var ss := ConcavePolygonShape3D.new()
