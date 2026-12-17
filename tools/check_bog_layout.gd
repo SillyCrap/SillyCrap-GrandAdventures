@@ -69,7 +69,11 @@ func _band(label: String, edges: Array, space: PhysicsDirectSpaceState3D, col: B
 			var overlaps := space.intersect_shape(sq, 3)
 			var owners := []
 			for o in overlaps:
-				owners.append(str(o.collider.name))
+				var owner := o.collider as Node
+				if owner != null and owner.get_parent() is Terrain:
+					owners.append("Ground")
+				elif owner != null:
+					owners.append(str(owner.name))
 			# Terrain triangles next to a perfectly legal ramp can intersect a low square toe.
 			# Reject hard obstacles; independently require floor grade and step tolerances everywhere.
 			var wall := false
