@@ -45,24 +45,28 @@ func build(_level) -> HoneyBog:
 	name = "HoneyBog"
 	y = Valley.Y
 	var goop := Valley.goop_material()
-	for p in POOLS:
-		var disc := MeshInstance3D.new(); var cm := CylinderMesh.new()
-		cm.top_radius = p.z * 0.92; cm.bottom_radius = p.z * 0.92; cm.height = 0.1; cm.radial_segments = 40
-		disc.mesh = cm; disc.material_override = goop
-		disc.set_instance_shader_parameter("len", 0.0)
-		disc.position = Vector3(p.x, y - SURFACE, p.y)
-		add_child(disc)
+	for i in POOLS.size():
+		_amber_basin(POOLS[i], i, goop)
 	for w in WALKS:
 		_boardwalk(w[0], w[1])
 	_pavilion(Vector3(-166.0, y, -88.0), 0.0)
 	_pavilion(Vector3(-180.0, y, -70.0), PI * 0.5)
-	for h in HOUSES:
+	for i in HOUSES.size():
+		var h: Vector3 = HOUSES[i]
 		var house := Architecture.house(4.2, 3.6, 1, "grey")
-		house.position = Vector3(h.x, y - 0.1, h.y); house.rotation.y = h.z
+		house.position = Vector3(h.x, y - 0.1, h.y)
+		house.rotation.y = h.z
 		add_child(house)
-	var pg := Architecture.pagoda(4.0, 3)
+		_remap_roofs(house, "grey", _bog_tiles(false))
+		if i == 0 or i == 3:
+			_lantern_loft(house, i == 0)
+	var pg := Architecture.pagoda(4.0, 5)
 	pg.position = Vector3(PAGODA.x, y, PAGODA.y)
 	add_child(pg)
+	_remap_roofs(pg, "grey", _bog_tiles(false))
+	_remap_roofs(pg, "green", _bog_tiles(true))
+	Architecture._box(pg, Vector3(4.95, 0.34, 4.95), Vector3(0.0, 0.71, 0.0), Mats.dark_wood())
+	_bank_groves()
 	_lily_pads()
 	_reeds()
 	for i in 14:                                                       # bamboo round the edge, and a few cherry trees
@@ -88,8 +92,9 @@ func _boardwalk(a: Vector2, b: Vector2) -> void:
 	var body := StaticBody3D.new()
 	body.position = Vector3(mid.x, y, mid.y); body.rotation.y = yaw
 	var deck := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(span, 0.12, WALK_W); bm.material = Mats.wood()
-	deck.mesh = bm; deck.position.y = 0.1
+	deck.mesh = bm; deck.position.y = 0.086
 	body.add_child(deck)
+	_walk_details(body, span)
 	var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = Vector3(span, 0.3, WALK_W)
 	cs.shape = bs; cs.position.y = 0.01
 	body.add_child(cs)
@@ -100,7 +105,7 @@ func _boardwalk(a: Vector2, b: Vector2) -> void:
 		for side in [-1.0, 1.0]:
 			var post := MeshInstance3D.new(); var pm := CylinderMesh.new(); pm.top_radius = 0.07; pm.bottom_radius = 0.09
 			pm.height = 1.9; pm.material = dark
-			post.mesh = pm; post.position = Vector3(x, -0.2, side * (WALK_W * 0.5 + 0.05))
+			post.mesh = pm; post.position = Vector3(x, -0.18, side * (WALK_W * 0.5 + 0.05))
 			body.add_child(post)
 	var rope := StandardMaterial3D.new(); rope.albedo_color = Color(0.55, 0.45, 0.3); rope.roughness = 0.9
 	for side in [-1.0, 1.0]:
@@ -124,17 +129,164 @@ func _pavilion(at: Vector3, yaw: float) -> void:
 	var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = Vector3(5.0, 0.3, 5.0); cs.shape = bs; cs.position.y = 0.01
 	body.add_child(cs)
 	add_child(body)
-	if Kit.place(self, "pavilion", at + Vector3(0, 0.16, 0), yaw, 4.8) == null:
-		for px in [-2.1, 2.1]:
-			for pz in [-2.1, 2.1]:
-				var post := MeshInstance3D.new(); var pm := BoxMesh.new(); pm.size = Vector3(0.18, 2.6, 0.18); pm.material = Mats.lacquer()
-				post.mesh = pm; post.position = at + Vector3(px, 1.4, pz).rotated(Vector3.UP, yaw)
-				add_child(post)
-		var roof := Architecture.roof(5.0, 5.0, 1.2)
-		roof.position = at + Vector3(0, 2.7, 0); roof.rotation.y = yaw
-		add_child(roof)
+	var shelter := Node3D.new()
+	shelter.position = at
+	shelter.rotation.y = yaw
+	add_child(shelter)
+	# An open crossing bay. All decorative posts still sit by the platform corners.
+	var timber := Mats.snowy(Mats.wood_texture(), 0.84, 0.12, Color(0.76, 0.35, 0.22), false, 0.85, 0.60)
+	for px in [-2.05, 2.05]:
+		for pz in [-2.05, 2.05]:
+			Architecture._pillar(shelter, Vector3(px, 0.12, pz), 3.05, 0.13, timber)
+			Architecture._box(shelter, Vector3(0.45, 0.25, 0.42), Vector3(px, 2.84, pz), Mats.dark_wood())
+	for d in [-2.05, 2.05]:
+		Architecture._box(shelter, Vector3(4.75, 0.26, 0.23), Vector3(0, 3.10, d), timber)
+		Architecture._box(shelter, Vector3(0.23, 0.26, 4.75), Vector3(d, 3.10, 0), timber)
+	var roof := Architecture.roof(4.95, 4.80, 1.16, 0.82, 0.65, _bog_tiles(false))
+	roof.position.y = 3.24
+	shelter.add_child(roof)
+	var crown := Architecture.roof(1.96, 1.72, 0.54, 0.48, 0.33, _bog_tiles(true))
+	crown.position.y = 4.55
+	shelter.add_child(crown)
+	Architecture._box(shelter, Vector3(0.13, 0.73, 0.13), Vector3(0, 5.19, 0), Mats.gold())
 	for c in [Vector3(1.9, 2.3, 1.9), Vector3(-1.9, 2.3, -1.9)]:
 		add_child(HangingLantern.new().build(at + c.rotated(Vector3.UP, yaw), 0.35, false))
+
+
+static func _bog_tiles(gold: bool) -> Material:
+	var tint := Color(0.81, 0.54, 0.21) if gold else Color(0.21, 0.33, 0.32)
+	var painted := Mats.painted("tiles")
+	if painted:
+		return Mats.snowy(painted, 0.68, 0.17, Color(tint.r / 0.55, tint.g / 0.55, tint.b / 0.55), true, 0.55, 0.85)
+	return Mats.snowy(Mats.tile_texture(tint), 1.33, 0.22, Color.WHITE, true, 0.57, 0.82)
+
+
+static func _remap_roofs(root: Node3D, key: String, finish: Material) -> void:
+	var original := Mats.roof(key)
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		var m := n as MeshInstance3D
+		if m.material_override == original:
+			m.material_override = finish
+
+
+func _lantern_loft(house: Node3D, crown: bool) -> void:
+	Architecture._box(house, Vector3(2.24, 1.74, 2.04), Vector3(0, 4.80, 0), Mats.lacquer())
+	for d in [-0.65, 0.65]:
+		Architecture._window(house, Vector3(d, 4.87, 1.04), 0.50, 0.70, 1.21)
+	var rr := Architecture.roof(2.48, 2.26, 0.75, 0.70, 0.48, _bog_tiles(crown))
+	rr.position.y = 5.73
+	house.add_child(rr)
+
+
+func _walk_details(body: Node3D, span: float) -> void:
+	# Seams, cross beams and braced trestles are visual; the walk keeps its single smooth collider.
+	var board := BoxMesh.new()
+	board.size = Vector3.ONE
+	board.material = Mats.snowy(Mats.wood_texture(), 1.08, 0.12, Color(0.87, 0.72, 0.47), false, 0.87, 0.73)
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.use_colors = true
+	batch.mesh = board
+	batch.instance_count = int(ceil(span / 0.36))
+	var step := span / batch.instance_count
+	for i in batch.instance_count:
+		var z := 0.025 * sin(i * 2.151)
+		var x := -span * 0.5 + (i + 0.5) * step
+		var sx := Basis.from_scale(Vector3(step - 0.035, 0.046, WALK_W - 0.028 + absf(z)))
+		batch.set_instance_transform(i, Transform3D(sx, Vector3(x, 0.137 + 0.006 * cos(i * 1.52), z)))
+		batch.set_instance_color(i, Color.WHITE.lerp(Color(0.57, 0.43, 0.30), 0.30 + 0.24 * sin(i * 2.32)))
+	var beam := MultiMeshInstance3D.new()
+	beam.multimesh = batch
+	body.add_child(beam)
+	var dark := Mats.dark_wood()
+	var legs := maxi(2, int(span / 4.6))
+	for i in legs:
+		var x := -span * 0.43 + (span * 0.86) * i / float(legs - 1)
+		Architecture._box(body, Vector3(0.29, 0.18, WALK_W + 0.34), Vector3(x, -0.15, 0.0), dark)
+		for side in [-1.0, 1.0]:
+			Architecture._box(body, Vector3(0.19, 0.95, 0.19), Vector3(x, -0.49, side * 0.66), dark)
+			var brace := Architecture._box(body, Vector3(0.13, 0.82, 0.14), Vector3(x, -0.42, side * 0.40), dark)
+			brace.rotation.x = -side * 0.73
+
+
+func _amber_basin(pool: Vector3, key: int, tex: ShaderMaterial) -> void:
+	const RINGS := 7
+	const SIDES := 42
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for ring in RINGS + 1:
+		var radius := float(ring) / RINGS
+		for j in SIDES:
+			var a := float(j) / SIDES * TAU
+			var wav := 0.846 + 0.055 * sin(a * 3.0 + key * 2.24) + 0.029 * cos(a * 5.0 - key * 1.55)
+			var xz := Vector2(cos(a), sin(a)) * pool.z * wav * radius
+			var body := clampf(1.0 - radius + sin(xz.x * 0.67 + xz.y * 0.31) * 0.12, 0.0, 1.0)
+			var edge := smoothstep(0.80, 1.0, radius) * 0.087
+			st.set_color(Color(body, radius, 0))
+			st.add_vertex(Vector3(xz.x, -edge, xz.y))
+	for ring in RINGS:
+		for j in SIDES:
+			var n := (j + 1) % SIDES
+			var a := ring * SIDES + j
+			var b := (ring + 1) * SIDES + j
+			var c := (ring + 1) * SIDES + n
+			var d := ring * SIDES + n
+			st.add_index(a)
+			st.add_index(b)
+			st.add_index(c)
+			if ring > 0:
+				st.add_index(a)
+				st.add_index(c)
+				st.add_index(d)
+	st.generate_normals()
+	var m := MeshInstance3D.new()
+	m.name = "AmberBasin" + str(key + 1)
+	m.mesh = st.commit()
+	m.position = Vector3(pool.x, y - SURFACE + 0.051, pool.y)
+	m.material_override = tex
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.set_instance_shader_parameter("is_pool", 1.0)
+	m.set_instance_shader_parameter("pool_depth", DEEP)
+	add_child(m)
+
+
+func _bank_groves() -> void:
+	# A few clustered banks and rocky bamboo fingers interrupt the long flat shores.
+	for patch in [[Vector2(-181, -111), 2.8], [Vector2(-169, -100), 3.1], [Vector2(-175, -80), 2.2],
+			[Vector2(-190, -60), 2.65], [Vector2(-157, -62), 2.30], [Vector2(-175, -128), 2.05]]:
+		var p: Vector2 = patch[0]
+		Kit.place(self, "rocks_a", Vector3(p.x, y - 0.24, p.y), p.x * 0.17, patch[1])
+		Kit.place(self, "bamboo", Vector3(p.x - 0.54, y - 0.10, p.y + 0.36), p.y * 0.19, patch[1] + 0.38)
+
+
+static func dress_cave_flanks(parent: Node3D, at: Vector3) -> void:
+	# Frame the existing tunnel in warm wax without changing the trigger or playable bounds.
+	for side: float in [-1.0, 1.0]:
+		var flank := Node3D.new()
+		flank.position = at + Vector3(side * 3.95, 0.0, 2.32)
+		parent.add_child(flank)
+		Architecture._box(flank, Vector3(0.82, 0.24, 0.76), Vector3(0.0, 0.12, 0.0), Mats.stone())
+		Architecture._pillar(flank, Vector3(0, 0.24, 0), 2.94, 0.13, Mats.dark_wood())
+		Architecture._box(flank, Vector3(0.79, 0.17, 0.16), Vector3(-side * 0.26, 3.12, 0.0), Mats.dark_wood())
+		flank.add_child(HangingLantern.new().build(Vector3(-side * 0.65, 3.12, 0.13), 0.34, false))
+	for j in 7:
+		var side := -1.0 if j < 3 else 1.0
+		var x := side * (2.63 + (j % 4) * 0.49)
+		var length := 1.2 + (j % 3) * 0.45
+		var strand := MeshInstance3D.new()
+		var wax := CylinderMesh.new()
+		wax.top_radius = 0.16 + 0.032 * (j % 3)
+		wax.bottom_radius = 0.11
+		wax.height = length
+		wax.radial_segments = 9
+		wax.rings = 10
+		strand.mesh = wax
+		strand.position = at + Vector3(x, 4.65 - length * 0.43 + (j % 2) * 0.35, 2.25 - (j % 3) * 0.19)
+		strand.material_override = Valley.goop_material()
+		strand.set_instance_shader_parameter("len", length)
+		strand.set_instance_shader_parameter("shift", float(j) * 1.31)
+		strand.set_instance_shader_parameter("lands", 0.0)
+		parent.add_child(strand)
 
 
 func _stone_lantern(at: Vector3) -> void:
