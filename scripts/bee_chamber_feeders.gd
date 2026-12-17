@@ -5,15 +5,16 @@ class_name BeeChamberFeeders
 
 const WEST := [
 	Vector2(-21.28,5.52), Vector2(-19.8,5.34), Vector2(-17.20,4.42),
-	Vector2(-15.06,3.92), Vector2(-13.46,2.81), Vector2(-10.78,1.80),
+	Vector2(-15.06,3.92), Vector2(-13.46,2.81), Vector2(-10.78,1.80), Vector2(-8.72,1.46),
 ]
 const REAR_EAST := [
 	Vector2(14.37,-17.36), Vector2(14.62,-16.16), Vector2(13.53,-14.71),
 	Vector2(12.12,-13.94), Vector2(11.91,-12.65), Vector2(10.21,-11.23),
-	Vector2(7.76,-7.92),
+	Vector2(7.76,-7.92), Vector2(6.20,-6.32),
 ]
 const TAPS := [7, 9]
 const U_BANDS := 6
+const SPOKES := 64
 const LIQUID := """
 shader_type spatial;
 render_mode blend_mix, cull_disabled, depth_draw_never, diffuse_burley, specular_schlick_ggx;
@@ -72,13 +73,14 @@ static var _liquid: ShaderMaterial
 static var _transition: ShaderMaterial
 
 
-static func dress(chamber: Node3D, center: Vector3) -> void:
+static func dress(chamber: Node3D, center: Vector3, lake: MeshInstance3D = null) -> void:
 	var root := Node3D.new()
 	root.name = "HoneyLakeFeederRuns"
 	root.position = center
 	chamber.add_child(root)
-	_run(root, WEST, 0)
-	_run(root, REAR_EAST, 1)
+	var edge := _lake_outline(lake, center)
+	_run(root, WEST, 0, edge)
+	_run(root, REAR_EAST, 1, edge)
 
 
 static func _strand_material() -> ShaderMaterial:
@@ -91,7 +93,37 @@ static func _strand_material() -> ShaderMaterial:
 	return _liquid
 
 
-static func _run(root: Node3D, route: Array, kind: int) -> void:
+## The lake is supplied by Valley. Read its rendered perimeter instead of
+## assuming its playable/historical radius, so both channels connect across edits.
+static func _lake_outline(lake: MeshInstance3D, center: Vector3) -> PackedFloat32Array:
+	var radii := PackedFloat32Array()
+	radii.resize(SPOKES)
+	if lake == null or not lake.mesh is ArrayMesh:
+		radii.fill(10.5)
+		return radii
+	var mesh := lake.mesh as ArrayMesh
+	var vertices: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	for p in vertices:
+		var rel := lake.global_transform * p - center
+		var pos := Vector2(rel.x,rel.z)
+		var spoke := posmod(roundi(atan2(pos.y,pos.x)*float(SPOKES)/TAU),SPOKES)
+		radii[spoke] = maxf(radii[spoke],pos.length())
+	for i in range(SPOKES):
+		if radii[i] < 1.0:
+			var max_r := 0.0
+			for off in [-3,-2,-1,1,2,3]:
+				max_r = maxf(max_r,radii[posmod(i+off,SPOKES)])
+			radii[i] = max_r if max_r > 1.0 else 10.5
+	return radii
+
+
+static func _edge_at(p: Vector2, edge: PackedFloat32Array) -> float:
+	var t := fposmod(atan2(p.y,p.x)*float(SPOKES)/TAU,float(SPOKES))
+	var i := floori(t)
+	return lerpf(edge[i],edge[(i+1)%SPOKES],t-float(i))
+
+
+static func _run(root: Node3D, route: Array, kind: int, edge: PackedFloat32Array) -> void:
 	var pts := _sample_curve(route, TAPS[kind])
 	var run := _make_surface()
 	var rocks := _make_surface()
@@ -112,19 +144,19 @@ static func _run(root: Node3D, route: Array, kind: int) -> void:
 		var t := float(i)/float(pts.size()-1)
 		if i > 0:
 			uv_v += p.distance_to(before)
-		var lake := p.length()
-		var lake_blend := smoothstep(10.8,12.66,lake)
+		var outside_lake := p.length() - _edge_at(p,edge)
+		var lake_blend := smoothstep(-0.45,0.47,outside_lake)
 		var skim_pool := _side_pool_mask(p,kind)
 		var open := 0.7 + 0.24 * sin(uv_v*0.71+kind) + 0.127 * cos(uv_v*2.62)
-		var delta := smoothstep(14.9,12.2,lake)
+		var delta := 1.0 - smoothstep(0.0,2.6,outside_lake)
 		var width := base_width * (0.92 + open * 0.37 + delta * 0.65)
 		# The visually eroded bed stays just above the unchanged flat collider.
 		# Where a basin already has honey, dip beneath it rather than stack two faces.
 		var water_y := lerpf(0.044,0.117,1.0-t) + 0.015*sin(uv_v*1.62+float(kind))
 		water_y = lerpf(0.036,water_y,lake_blend)
 		water_y = lerpf(0.026,water_y,skim_pool)
-		var fringe := smoothstep(0.0,0.15,t) * (0.32 + 0.68 * lake_blend)
-		if not done and lake <= 12.90:
+		var fringe := smoothstep(0.0,0.15,t) * smoothstep(-1.11,-0.34,outside_lake)
+		if not done and outside_lake < -0.19:
 			impact = p
 			impact -= tangent * 0.06
 			done = true
@@ -148,12 +180,12 @@ static func _run(root: Node3D, route: Array, kind: int) -> void:
 	for i in range(pts.size()-1):
 		for j in range(U_BANDS):
 			var a := i * (U_BANDS+1) + j
-			for idx in [a,a+1,a+U_BANDS+1,a+1,a+U_BANDS+2,a+U_BANDS+1]:
+			for idx in [a,a+U_BANDS+1,a+1,a+1,a+U_BANDS+1,a+U_BANDS+2]:
 				run.add_index(idx)
 		# Intermittent split slate at the sides, not two straight rails.
 		if i % 2 == 0 and i+2 < pts.size():
 			for side in [-1.0,1.0]:
-				_bank(rocks,outline_a,outline_b,i,side,kind)
+				_bank(rocks,outline_a,outline_b,i,side,kind,edge)
 	_finish(root,run,"SeepingWestHoneyRun" if kind==0 else "NarrowRearHoneyRun",_strand_material())
 	var shale := StandardMaterial3D.new()
 	shale.vertex_color_use_as_albedo = true
@@ -191,11 +223,12 @@ static func _make_surface() -> SurfaceTool:
 
 
 static func _bank(st: SurfaceTool, bed: PackedVector3Array, widths: PackedVector3Array,
-		i: int, side: float, kind: int) -> void:
+		i: int, side: float, kind: int, edge: PackedFloat32Array) -> void:
 	var p0 := bed[i]
 	var p2 := bed[i+2]
 	var mid := (p0+p2)*0.5
-	if Vector2(mid.x,mid.z).length() < 13.35 or i < 4:
+	var mid_xz := Vector2(mid.x,mid.z)
+	if mid_xz.length() < _edge_at(mid_xz,edge)+0.46 or i < 4:
 		return
 	if _side_pool_mask(Vector2(mid.x,mid.z),kind) < 0.44 or int((i+kind*3)*1.5+side*0.13) % 4 == 0:
 		return
