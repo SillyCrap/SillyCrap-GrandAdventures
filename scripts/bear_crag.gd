@@ -3,114 +3,188 @@ class_name BearCrag
 ## A weather-carved bear and a hanging glacier. This distant landmark is visual only;
 ## HighMountain owns the playable summit, cave trigger and encounter.
 
-const SIDE_COUNT := 32
+const SIDE_COUNT := 48
 var head := Vector3.ZERO
 var _rock: Material
 var _frost: StandardMaterial3D
 var _cavity: StandardMaterial3D
 var _ice: StandardMaterial3D
 var _shade: StandardMaterial3D
+static var _summit_material: ShaderMaterial
 
 
 func build(at: Vector3) -> BearCrag:
 	name = "BearCrag"
 	position = at
-	_rock = Terrain.material()
+	_rock = _summit_stone()
 	_frost = _finish(Color(0.75, 0.81, 0.86), 0.89)
-	_ice = _finish(Color(0.42, 0.65, 0.76), 0.39)
-	_shade = _finish(Color(0.18, 0.24, 0.28), 0.92)
+	_ice = _finish(Color(0.50, 0.65, 0.76), 0.63)
+	_shade = _finish(Color(0.22, 0.25, 0.29), 0.96)
 	_cavity = _finish(Color(0.035, 0.074, 0.10), 0.91)
 	_cavity.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
-	# Uneven ribs rise behind the carving so the mountain and head share one silhouette.
-	_rib(Vector3(-34, 70, -18), Vector3(77, 101, 64), 0.4, _rock)
-	_rib(Vector3(38, 90, -33), Vector3(72, 113, 65), 2.2, _rock)
-	_rib(Vector3(-17, 151, -47), Vector3(56, 113, 57), 1.6, _rock)
-	_rib(Vector3(15, 203, -54), Vector3(36, 93, 45), 2.9, _rock)
-	_rib(Vector3(-9, 197, -29), Vector3(42, 51, 41), 3.1, _rock)
-	head = Vector3(0.0, 180.0, 11.0)
+	# Large connected cliff shoulders with a sharp central alpine summit, not separate boulders.
+	_ridge(Vector3(-7, 22, -44), 325.0, 103.0, 86.0, 1.2, _rock)
+	_ridge(Vector3(-42, 25, -16), 209.0, 61.0, 62.0, 2.6, _rock)
+	_ridge(Vector3(56, 29, -42), 246.0, 65.0, 69.0, 4.9, _rock)
+	_ridge(Vector3(-39, 103, -65), 138.0, 40.0, 42.0, 1.9, _rock)
+	_ridge(Vector3(36, 112, -69), 119.0, 44.0, 37.0, 1.0, _rock)
+	_ridge(Vector3(-42, 96, -7), 107.0, 23.0, 32.0, 4.5, _rock)
+	_ridge(Vector3(38, 91, -2), 127.0, 29.0, 31.0, 6.2, _rock)
+	head = Vector3(0.0, 177.0, 18.0)
 
-	# The portal is modeled as banks and a recessed tunnel, not a black lump on the face.
-	var mouth := head + Vector3(0, -29, 43)
-	_mouth_shell(mouth)
+	# The facial planes share one triangulated surface, with an opening cut into it.
+	var mouth := head + Vector3(0, -29, 0)
+	var rim := _face(mouth)
+	_mouth_shell(mouth, rim)
 	for side in [-1.0, 1.0]:
 		var s: float = side
-		var ear := _rib(head + Vector3(32 * s, 31, -4), Vector3(15, 17, 13), s * 2.6, _rock)
-		ear.rotation.z = -s * 0.22
-		var inset := _rib(head + Vector3(32 * s, 31, 6), Vector3(7.8, 9.0, 3.0), s, _shade)
-		inset.rotation.z = -s * 0.23
-		var cheek := _rib(head + Vector3(29 * s, -10, 25), Vector3(16, 27, 20), s * 4.4, _rock)
-		cheek.rotation.z = s * 0.23
-		var brow := _rib(head + Vector3(15 * s, 9.5, 32), Vector3(16, 7, 9), s * 2.9, _rock)
-		brow.rotation.z = s * 0.14
-		_rib(head + Vector3(16 * s, 4, 36), Vector3(6, 2.4, 3.5), s * 1.7, _shade)
-		_rib(head + Vector3(7.7 * s, -8, 46), Vector3(14, 9.9 + s * 0.7, 15.5), s * 1.7, _rock)
-	_rib(head + Vector3(0, 14, 14), Vector3(31, 26, 25), 2.0, _rock)
-	_rib(head + Vector3(0, -1.5, 54), Vector3(11, 6.0, 6.6), 1.7, _shade)
-	_rib(head + Vector3(-4.2, -1.2, 59), Vector3(3.1, 1.5, 1.2), 1.5, _cavity)
-	_rib(head + Vector3(4.2, -1.2, 59), Vector3(3.1, 1.5, 1.2), 2.2, _cavity)
+		var ear := _rib(head + Vector3(31 * s, 31 - s * 3, 5), Vector3(14, 12, 15), s * 2.6, _rock)
+		ear.rotation.z = -s * 0.36
+		var inset := _rib(head + Vector3(33 * s, 34.0 - s * 3, 14), Vector3(6.1, 5.1, 2.2), s, _shade)
+		inset.rotation.z = -s * 0.36
+		var eye_x := 17.1 * s
+		var eye_y := 11.7 + s * 0.9
+		var eye := _rib(head + Vector3(eye_x, eye_y, _face_depth(eye_x, eye_y) + 0.5),
+			Vector3(5.6, 1.56, 1.7), s * 1.7, _shade)
+		eye.rotation.z = s * 0.17
+	var nose := head + Vector3(0, 0.1, _face_depth(0.0, 0.1) + 0.95)
+	_rib(nose, Vector3(9.8, 5.0, 4.6), 1.7, _shade)
+	_rib(nose + Vector3(-4.0, -0.6, 4.06), Vector3(2.7, 1.42, 0.78), 1.5, _cavity)
+	_rib(nose + Vector3(4.0, -0.6, 4.06), Vector3(2.7, 1.42, 0.78), 2.2, _cavity)
 
 	# Irregular teeth kept mainly toward the sides, leaving a readable dark throat.
 	for i in 9:
-		var x := -16.8 + i * 4.2
-		var curve := sqrt(maxf(0.0, 1.0 - pow(x / 20.0, 2.0)))
+		var x := -16.0 + i * 4.0
+		var curve := sqrt(maxf(0.0, 1.0 - pow(x / 18.0, 2.0)))
 		var length := 3.6 + 4.2 * cos(i * 2.15) * cos(i * 2.15)
 		if i == 1 or i == 7:
 			length += 5.8
-		_icicle(mouth + Vector3(x, 17.3 * curve - 1.2, 10.5 * curve + 1.0), length, 0.92 + length * 0.09, float(i))
+		var y := 16.2 * curve - 1.35
+		_icicle(mouth + Vector3(x, y, _face_depth(x, y - 29.0) - 0.43), length * 1.08, 0.75 + length * 0.075, float(i))
 	for i in 7:
-		var x := -15.0 + i * 5.0
+		var x := -13.8 + i * 4.6
 		var length := 3.2 + (1.0 + sin(i * 1.6)) * 2.3
-		_icicle(mouth + Vector3(x, -20.0 + absf(x) * 0.30, 12.0 - absf(x) * 0.29), -length, 0.8, float(i) + 0.6)
+		var y := -24.8 + absf(x) * 0.35
+		_icicle(mouth + Vector3(x, y, _face_depth(x, y - 29.0) - 0.16), -length, 0.78, float(i) + 0.6)
 	_glacier(mouth)
 	return self
 
 
-func _mouth_shell(center: Vector3) -> void:
+static func _face_depth(x: float, y: float) -> float:
+	var cheek := 8.0 * exp(-pow((absf(x) - 26.0) / 11.0, 2.0) - pow((y + 7.0) / 23.0, 2.0))
+	var bridge := 16.6 * exp(-pow(x / 16.8, 2.0) - pow((y + 1.5) / 14.8, 2.0))
+	var lip := 21.0 * exp(-pow((absf(x) - 8.2) / 18.0, 2.0) - pow((y + 14.0) / 12.9, 2.0))
+	var brow := 6.1 * exp(-pow((absf(x) - 17.0) / 12.5, 2.0) - pow((y - 17.0) / 5.0, 2.0))
+	var eye := 7.5 * exp(-pow((absf(x) - 16.5) / 7.3, 2.0) - pow((y - 11.5) / 4.7, 2.0))
+	var broad_cut := sin(x * 0.194 + y * 0.295 + sin(x * 0.075) * 2.1)
+	var chips := sin(x * 0.67 - y * 0.31) * cos(y * 0.398 + x * 0.15)
+	var rock := (smoothstep(-0.43, 0.43, broad_cut) - 0.50) * 4.4 + chips * 1.0
+	return 21.0 + cheek + bridge + lip + brow - eye + rock - 0.0033 * x * x
+
+
+func _face(mouth: Vector3) -> PackedVector3Array:
 	var rings: Array[PackedVector3Array] = []
-	var dims := [Vector3(32, 31, -2), Vector3(25, 25, 9), Vector3(20, 22, 13),
-		Vector3(18, 20, 7), Vector3(16, 18, 0), Vector3(15, 17, -5)]
-	for ring in dims.size():
-		var points := PackedVector3Array()
-		var dims_r: Vector3 = dims[ring]
+	const STEPS := 18
+	for band in STEPS + 1:
+		var t := float(band) / STEPS
+		var layer := PackedVector3Array()
 		for i in SIDE_COUNT:
 			var a := TAU * float(i) / SIDE_COUNT
-			var jag := 1.0 + 0.047 * sin(5.0 * a + 0.21 * ring) + 0.033 * cos(9.0 * a - 0.3 * ring)
-			var px := cos(a) * dims_r.x * jag
-			var py := sin(a) * dims_r.y * (1.10 if sin(a) < 0.0 else 0.85) * jag
-			var depth := dims_r.z + 2.5 * cos(3.0 * a) + 1.2 * sin(a * 6.0)
-			points.append(center + Vector3(px, py, depth))
-		rings.append(points)
-	for i in range(rings.size() - 1):
-		var surf := SurfaceTool.new()
-		surf.begin(Mesh.PRIMITIVE_TRIANGLES)
+			var sy := sin(a)
+			var sx := cos(a)
+			var rough := sin(5.0 * a + t * 6.0) * 0.75 + cos(11.0 * a - 3.1 * t) * 0.56
+			var x := sx * (lerpf(18.7, 48.0, t) + rough)
+			var top := lerpf(18.6, 49.0, t)
+			var bottom := lerpf(25.3, 48.4, t)
+			var y := sy * ((top if sy >= 0.0 else bottom) + rough) + 29.0 * t
+			var z := _face_depth(x, y - 29.0) + rough * 0.63 - 13.6 * pow(t, 2.6)
+			layer.append(mouth + Vector3(x, y, z))
+		rings.append(layer)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in STEPS:
 		for j in SIDE_COUNT:
 			var n := (j + 1) % SIDE_COUNT
-			_tri(surf, rings[i][j], rings[i + 1][j], rings[i + 1][n])
-			_tri(surf, rings[i][j], rings[i + 1][n], rings[i][n])
-		var mat: Material = [_rock, _rock, _ice, _shade, _cavity][i]
-		_surface(surf, mat)
+			_tri(st, rings[i + 1][j], rings[i][j], rings[i][n])
+			_tri(st, rings[i + 1][j], rings[i][n], rings[i + 1][n])
+	_surface(st, _rock)
+	return rings[0]
+
+
+func _mouth_shell(mouth: Vector3, rim: PackedVector3Array) -> void:
+	var rings: Array[PackedVector3Array] = [rim]
+	for band in range(1, 4):
+		var layer := PackedVector3Array()
+		for i in SIDE_COUNT:
+			var rel := rim[i] - mouth
+			var t := float(band) / 3.0
+			var a := TAU * float(i) / SIDE_COUNT
+			layer.append(mouth + Vector3(rel.x * (1.0 - t * 0.10), rel.y * (1.0 - t * 0.13),
+				lerpf(rel.z - 0.2, 16.0 + 1.3 * sin(a * 3.0), t)))
+		rings.append(layer)
+	for i in rings.size() - 1:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for j in SIDE_COUNT:
+			var n := (j + 1) % SIDE_COUNT
+			_tri(st, rings[i][j], rings[i + 1][j], rings[i + 1][n])
+			_tri(st, rings[i][j], rings[i + 1][n], rings[i][n])
+		_surface(st, _ice if i == 0 else (_shade if i == 1 else _cavity))
 	var cap := SurfaceTool.new()
 	cap.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var back := rings.back() as PackedVector3Array
+	var back: PackedVector3Array = rings.back()
 	for i in SIDE_COUNT:
-		_tri(cap, back[i], center + Vector3(0, 0, -8), back[(i + 1) % SIDE_COUNT])
+		_tri(cap, back[i], mouth + Vector3(0, 0, 13.0), back[(i + 1) % SIDE_COUNT])
 	_surface(cap, _cavity)
 
 
 func _glacier(mouth: Vector3) -> void:
-	# Glacial spill down the jaw: thin overlapping blue ribs, with a broken snow cap.
-	for i in 12:
-		var x := -31.0 + i * 5.5
-		var drop := 11.0 + 25.0 * (0.5 + 0.5 * sin(i * 1.89)) * (1.0 - absf(x) / 42.0)
-		var tip := mouth + Vector3(x, -18.0 - drop * 0.42 + absf(x) * 0.11, 17.0 - absf(x) * 0.23)
-		_rib(tip, Vector3(4.6 + float(i % 3), drop * 0.61, 4.1), i * 0.91, _ice if i % 4 != 2 else _rock)
-		if i % 3 != 1:
-			_icicle(tip + Vector3(1.2, -drop * 0.36, 2.2), drop * 0.58, 1.8 + float(i % 3) * 0.61, float(i) + 0.8)
-	for i in 7:
-		var x := -22.5 + i * 7.5
-		_rib(mouth + Vector3(x, -23.3 + absf(x) * 0.18, 17.3 - absf(x) * 0.31),
-			Vector3(6.0, 4.4, 5.8), i * 0.81, _frost if i != 4 else _rock)
+	# Narrow, irregular ice sheets follow the cliff below the mouth instead of a row of bubbles.
+	for i in 15:
+		var x := -31.0 + i * 4.5
+		var lip_y := -27.0 + absf(x) * 0.25
+		var depth := _face_depth(x, lip_y - 29.0) + 1.0
+		var strand := 11.0 + 23.0 * pow(0.5 + 0.5 * sin(i * 2.07 + 0.4), 1.4)
+		var ridge := _ridge(mouth + Vector3(x * 1.13, lip_y - strand, depth - 0.4), strand + 3.0,
+			3.2 + float(i % 3) * 0.75, 3.9, i * 1.51, _ice if i % 4 != 2 else _rock)
+		ridge.rotation.z = sin(i * 1.37) * 0.15
+		if i % 3 == 1:
+			_icicle(mouth + Vector3(x, lip_y - 1.2, depth + 2.8), strand * 0.95, 1.9, i * 0.61)
+	for i in 5:
+		var x := -27.0 + i * 13.5
+		var y := -28.0 + absf(x) * 0.29
+		_rib(mouth + Vector3(x, y, _face_depth(x, y - 29.0) + 2.0), Vector3(6, 2, 3),
+			i * 0.83, _frost)
+
+
+func _ridge(at: Vector3, height: float, width: float, depth: float, seed: float, material: Material) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const N := 15
+	const R := 12
+	var rings: Array[PackedVector3Array] = []
+	for j in R + 1:
+		var u := float(j) / R
+		var layer := PackedVector3Array()
+		var taper := pow(1.0 - u, 0.69) * (0.96 + 0.12 * sin(5.1 * u + seed))
+		for i in N:
+			var a := TAU * i / N
+			var cracked := sin(a * 4.0 + seed + 1.8 * sin(u * 2.7))
+			var edge := 1.0 + 0.29 * cracked + 0.135 * cos(a * 7.0 + seed + u * 6.9)
+			var fracture := sin((i + 1.0) * 1.91 + seed) * 0.095 * sin(u * 10.3)
+			layer.append(Vector3((cos(a) * taper * edge + 0.18 * u * sin(seed + u * 2.1)) * width,
+				(u + fracture * sin(PI * u)) * height, (sin(a) * taper * edge - 0.30 * u) * depth))
+		rings.append(layer)
+	for j in R:
+		for i in N:
+			var n := (i + 1) % N
+			_tri(st, rings[j][i], rings[j + 1][n], rings[j + 1][i])
+			if j < R - 1:
+				_tri(st, rings[j][i], rings[j][n], rings[j + 1][n])
+	var instance := _surface(st, material)
+	instance.position = at
+	return instance
 
 
 func _icicle(at: Vector3, length: float, radius: float, seed: float) -> void:
@@ -187,3 +261,57 @@ static func _finish(color: Color, roughness: float) -> StandardMaterial3D:
 	mat.roughness = roughness
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return mat
+
+
+static func _summit_stone() -> ShaderMaterial:
+	if _summit_material != null:
+		return _summit_material
+	var shader := Shader.new()
+	shader.code = """
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+uniform sampler2D stone_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D snow_tex : source_color, filter_linear_mipmap, repeat_enable;
+varying vec3 wp;
+varying vec3 wn;
+void vertex() {
+	wp = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz;
+	wn = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+}
+float hash2(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float value2(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f=f*f*(3.0-2.0*f);
+	return mix(mix(hash2(i),hash2(i+vec2(1,0)),f.x),
+	mix(hash2(i+vec2(0,1)),hash2(i+vec2(1,1)),f.x),f.y);
+}
+vec3 stone(vec3 p, vec3 w) {
+	return texture(stone_tex,p.zy).rgb*w.x + texture(stone_tex,p.xz).rgb*w.y + texture(stone_tex,p.xy).rgb*w.z;
+}
+void fragment() {
+	vec3 n=normalize(wn);
+	vec3 w=pow(abs(n), vec3(5.0));
+	w/=max(0.001,w.x+w.y+w.z);
+	vec2 seam=vec2(wp.x-wp.z*0.46,wp.y+wp.x*0.17);
+	float erode=value2(seam*0.052)*0.66+value2(seam*0.168)*0.34;
+	float ash=value2(wp.xz*0.034+wp.y*0.072);
+	float packed=smoothstep(0.58,0.82,n.y + (ash-0.48)*0.40);
+	float frost=smoothstep(0.84,0.97,erode + max(n.y,0.0)*0.2) * 0.28;
+	float fissure=1.0-smoothstep(0.025,0.102,abs(fract(seam.y*0.18+value2(seam*0.11)*1.7)-0.43));
+	vec3 albedo=stone(wp*0.21,w);
+	float luma = dot(albedo,vec3(0.2126,0.7152,0.0722));
+	vec3 slate=mix(vec3(0.24,0.29,0.33), vec3(0.57,0.63,0.67), erode);
+	slate *= mix(0.77,1.19,luma);
+	slate *= 1.0-fissure*0.35;
+	vec3 snow=vec3(0.85,0.90,0.96) * mix(0.90,1.08,texture(snow_tex,wp.xz*0.11).r);
+	ALBEDO=mix(slate,snow,max(packed,frost));
+	ROUGHNESS=mix(0.84,0.98,packed);
+	SPECULAR=0.23;
+}
+"""
+	_summit_material = ShaderMaterial.new()
+	_summit_material.shader = shader
+	_summit_material.set_shader_parameter("stone_tex", Mats.painted("rock"))
+	_summit_material.set_shader_parameter("snow_tex", Mats.painted("snow"))
+	return _summit_material
