@@ -11,6 +11,43 @@ var lamp: OmniLight3D
 var phase := 0.0
 
 
+static var _finishes := {}
+static var _metal_normal: NoiseTexture2D
+
+
+## Shared finishes keep paper, worn brass and dyed cord distinct.
+static func _finish(key: String) -> StandardMaterial3D:
+	if _finishes.has(key):
+		return _finishes[key] as StandardMaterial3D
+	var m := StandardMaterial3D.new()
+	if key == "cap" or key == "rib":
+		if _metal_normal == null:
+			var grain := FastNoiseLite.new()
+			grain.seed = 127
+			grain.frequency = 0.095
+			grain.fractal_octaves = 2
+			_metal_normal = NoiseTexture2D.new()
+			_metal_normal.width = 64
+			_metal_normal.height = 64
+			_metal_normal.seamless = true
+			_metal_normal.as_normal_map = true
+			_metal_normal.bump_strength = 4.0
+			_metal_normal.noise = grain
+		m.albedo_color = Color(0.69, 0.49, 0.23) if key == "cap" else Color(0.33, 0.12, 0.07)
+		m.metallic = 0.67 if key == "cap" else 0.20
+		m.roughness = 0.46 if key == "cap" else 0.64
+		m.normal_texture = _metal_normal
+		m.normal_scale = 0.22 if key == "cap" else 0.29
+	else:
+		m.albedo_color = Color(0.65, 0.09, 0.055) if key == "tassel" else Color(0.23, 0.17, 0.12)
+		m.roughness = 0.92
+		m.normal_texture = Mats.fiber_finish(true).normal_texture
+		m.normal_scale = 0.39 if key == "tassel" else 0.28
+	m.normal_enabled = true
+	_finishes[key] = m
+	return m
+
+
 static func make_lantern_mesh(parent: Node3D, size := 1.0) -> void:
 	var paper := MeshInstance3D.new(); var sm := SphereMesh.new()
 	sm.radius = 0.32 * size; sm.height = 0.62 * size; sm.radial_segments = 14; sm.rings = 8
@@ -20,20 +57,18 @@ static func make_lantern_mesh(parent: Node3D, size := 1.0) -> void:
 	parent.add_child(paper)
 	for s in [-1.0, 1.0]:                                          # gold caps top and bottom
 		var cap := MeshInstance3D.new(); var cm := CylinderMesh.new()
-		cm.top_radius = 0.13 * size; cm.bottom_radius = 0.15 * size; cm.height = 0.07 * size; cm.material = Mats.gold()
+		cm.top_radius = 0.13 * size; cm.bottom_radius = 0.15 * size; cm.height = 0.07 * size; cm.material = _finish("cap")
 		cap.mesh = cm; cap.position.y = s * 0.27 * size
 		parent.add_child(cap)
 	for k in 6:                                                    # ribs
 		var rib := MeshInstance3D.new(); var tm := TorusMesh.new()
 		tm.inner_radius = 0.3 * size; tm.outer_radius = 0.315 * size; tm.rings = 16; tm.ring_segments = 4
-		var dark := StandardMaterial3D.new(); dark.albedo_color = Color(0.35, 0.05, 0.03)
-		tm.material = dark
+		tm.material = _finish("rib")
 		rib.mesh = tm; rib.rotation = Vector3(PI * 0.5, k * PI / 6.0, 0); rib.scale = Vector3(1, 1, 0.85)
 		parent.add_child(rib)
 	var tassel := MeshInstance3D.new(); var ts := CylinderMesh.new()   # a red tassel
 	ts.top_radius = 0.02 * size; ts.bottom_radius = 0.06 * size; ts.height = 0.3 * size
-	var tmat := StandardMaterial3D.new(); tmat.albedo_color = Color(0.8, 0.1, 0.05)
-	ts.material = tmat
+	ts.material = _finish("tassel")
 	tassel.mesh = ts; tassel.position.y = -0.45 * size
 	parent.add_child(tassel)
 
@@ -44,8 +79,7 @@ func build(at: Vector3, cord_len := 0.6, light := false) -> HangingLantern:
 	phase = at.x * 0.7 + at.z * 0.3
 	var string := MeshInstance3D.new(); var cm := CylinderMesh.new()
 	cm.top_radius = 0.01; cm.bottom_radius = 0.01; cm.height = cord
-	var smat := StandardMaterial3D.new(); smat.albedo_color = Color(0.15, 0.12, 0.1)
-	cm.material = smat
+	cm.material = _finish("cord")
 	string.mesh = cm
 	body = Node3D.new()
 	add_child(body)
@@ -55,7 +89,7 @@ func build(at: Vector3, cord_len := 0.6, light := false) -> HangingLantern:
 	body.add_child(lantern)
 	make_lantern_mesh(lantern)
 	if light:
-		lamp = OmniLight3D.new(); lamp.light_color = Color(1.0, 0.45, 0.2); lamp.light_energy = 1.2; lamp.omni_range = 5.0
+		lamp = OmniLight3D.new(); lamp.light_color = Color(1.0, 0.50, 0.25); lamp.light_energy = 0.96; lamp.omni_range = 4.6
 		lantern.add_child(lamp)
 	return self
 
@@ -70,4 +104,4 @@ func _process(dt: float) -> void:
 	swing += swing_v * dt
 	body.rotation = Vector3(swing.y, 0, -swing.x)
 	if lamp:
-		lamp.light_energy = 1.1 + 0.15 * sin(t * 13.0 + phase) + 0.1 * sin(t * 7.3)
+		lamp.light_energy = 0.94 + 0.10 * sin(t * 13.0 + phase) + 0.06 * sin(t * 7.3)
