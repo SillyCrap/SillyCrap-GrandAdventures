@@ -25,12 +25,12 @@ func build(berth: Vector3, next_stop: Vector3) -> CloudDock:
 	_iron = _mat(Color(0.17, 0.20, 0.21), 0.53, 0.6)
 	_rope = _mat(Color(0.43, 0.28, 0.15), 0.96, 0.0)
 	_trim = _mat(Color(0.83, 0.51, 0.14), 0.49, 0.56)
-	dock = _deck("MainWharf", Vector3(58.15, MAIN_Y, -71.72), Vector2(12.1, 9.05))
-	_supports(dock, 5.73, 4.19, 8.6)
-	_rail(dock, Vector3(-5.83, 0, -4.42), Vector3(-5.83, 0, -1.45))
-	_rail(dock, Vector3(5.83, 0, -4.42), Vector3(5.83, 0, 2.49))
+	dock = _deck("MainWharf", Vector3(58.15, MAIN_Y, -71.98), Vector2(12.1, 9.57))
+	_supports(dock, 5.73, 4.45, 8.6)
+	_rail(dock, Vector3(-5.83, 0, -4.68), Vector3(-5.83, 0, -1.45))
+	_rail(dock, Vector3(5.83, 0, -4.68), Vector3(5.83, 0, 2.49))
 	# Leave the narrow north-west opening for the gangway and the rest of the front protected.
-	_rail(dock, Vector3(-2.05, 0, -4.43), Vector3(5.83, 0, -4.43))
+	_rail(dock, Vector3(-2.05, 0, -4.69), Vector3(5.83, 0, -4.69))
 	var lower := _deck("LowerLoadingApron", Vector3(49.65, LOWER_Y, -76.92), Vector2(8.8, 6.0))
 	_supports(lower, 4.09, 2.64, 7.6)
 	_rail(lower, Vector3(-4.17, 0, 2.86), Vector3(-4.17, 0, -2.80))
@@ -39,6 +39,7 @@ func build(berth: Vector3, next_stop: Vector3) -> CloudDock:
 	_rail(lower, Vector3(-4.17, 0, 2.84), Vector3(-1.60, 0, 2.84))
 	_rail(lower, Vector3(1.35, 0, 2.84), Vector3(4.17, 0, 2.84))
 	_stair("LowerApronStair", LOWER_START, LOWER_END, 2.45)
+	_deck("LowerStairSill", Vector3(49.55, 32.04, -69.97), Vector2(2.46, 0.57))
 	tower = _deck("LookoutPlatform", Vector3(47.05, LOOKOUT_Y, -65.02), Vector2(5.75, 8.2))
 	_supports(tower, 2.55, 3.77, 3.3)
 	_rail(tower, Vector3(-2.69, 0, -3.95), Vector3(-2.69, 0, 3.75))
@@ -119,8 +120,10 @@ func _gangway(berth: Vector3, next_stop: Vector3) -> void:
 	# The saddle has ropes on local +/-Z but is open across +/-X. Approach the plateau-facing X side.
 	var out := Vector3(cos(yaw), 0, -sin(yaw))
 	gangway_end = berth + out * 2.85
-	gangway_end.y = MAIN_Y + 0.015
-	gangway_in = gangway_end + out * 2.90
+	# Rise gently above the saddle’s highest bob so the passenger does not hit its deck lip.
+	gangway_end.y = MAIN_Y + 0.43
+	gangway_in = gangway_end + out * 1.85
+	gangway_in.y = MAIN_Y + 0.02
 	_planked_link("FerryGangway", gangway_in, gangway_end, 1.84, true)
 
 
@@ -165,6 +168,13 @@ func _rail(root: Node3D, a: Vector3, b: Vector3) -> void:
 	_collider(root, Vector3(0.14, 0.80, v.length()), (a + b) * 0.5 + Vector3.UP * 0.42, rot)
 
 
+func _roof_finish(kind: String, snow_amount: float) -> ShaderMaterial:
+	# Preserve the shared roof shader; only these dock eaves use wind-scoured tile caps.
+	var material := Mats.roof(kind).duplicate() as ShaderMaterial
+	material.set_shader_parameter("snow", snow_amount)
+	return material
+
+
 func _pavilion(at: Vector3) -> void:
 	var body := _static("GoldenLookout", at)
 	for x in [-1.8, 1.8]:
@@ -175,12 +185,12 @@ func _pavilion(at: Vector3) -> void:
 	for z in [-1.58, 1.58]:
 		_box(body, Vector3(4.16, 0.26, 0.25), Vector3(0, 2.85, z), Mats.lacquer())
 		_box(body, Vector3(4.22, 0.08, 0.28), Vector3(0, 3.04, z), _trim)
-	var low := Architecture.roof(4.0, 3.6, 0.81, 0.68, 0.34, Mats.roof("red"))
+	var low := Architecture.roof(4.0, 3.6, 0.81, 0.68, 0.34, _roof_finish("red", 0.31))
 	low.position.y = 3.16
 	body.add_child(low)
 	for x in [-1.0, 1.0]:
 		_box(body, Vector3(0.28, 0.75, 0.28), Vector3(x, 4.05, 0), Mats.lacquer())
-	var high := Architecture.roof(2.56, 2.15, 1.04, 0.49, 0.34, Mats.roof("gold"))
+	var high := Architecture.roof(2.56, 2.15, 1.04, 0.49, 0.34, _roof_finish("gold", 0.22))
 	high.position.y = 4.30
 	body.add_child(high)
 	_box(body, Vector3(2.17, 0.11, 0.20), Vector3(0, 5.46, 0), _trim)
@@ -194,7 +204,7 @@ func _entry_gate(at: Vector3) -> void:
 		_box(body, Vector3(0.28, 1.24, 0.03), Vector3(x * 1.08, 2.24, 0.29), Mats.lacquer())
 		_hang(body, Vector3(x * 1.16, 3.46, 0.3), 0.37, false)
 	_box(body, Vector3(5.35, 0.36, 0.46), Vector3(0, 3.45, 0), Mats.dark_wood())
-	var cap := Architecture.roof(5.15, 1.2, 1.01, 0.6, 0.36, Mats.roof("red"))
+	var cap := Architecture.roof(5.15, 1.2, 1.01, 0.6, 0.36, _roof_finish("red", 0.31))
 	cap.position.y = 3.78
 	body.add_child(cap)
 	_box(body, Vector3(2.25, 0.56, 0.16), Vector3(0, 3.15, 0.34), Mats.dark_wood())
@@ -216,7 +226,7 @@ func _freight_shelter(at: Vector3) -> void:
 			_beam(body, Vector3(x, 1.50, z), Vector3(x * 0.66, 2.32, z), Vector2(0.16, 0.17), Mats.dark_wood())
 	for z in [-1.22, 1.22]:
 		_box(body, Vector3(3.58, 0.23, 0.25), Vector3(0, 2.36, z), Mats.lacquer())
-	var roof := Architecture.roof(3.45, 2.72, 1.21, 0.51, 0.33, Mats.roof("grey"))
+	var roof := Architecture.roof(3.45, 2.72, 1.21, 0.51, 0.33, _roof_finish("grey", 0.53))
 	roof.position.y = 2.53
 	body.add_child(roof)
 	_hang(body, Vector3(-1.78, 2.37, 1.50), 0.32, false)
