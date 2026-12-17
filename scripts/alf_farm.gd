@@ -74,7 +74,8 @@ func build(ground) -> AlfFarm:
 		_deck(ROUTE[i], ROUTE[i + 1], ground, i)
 	for i in range(FIRST_DECK, LAST_DECK + 2):
 		var p: Vector3 = ROUTE[i]
-		_solid(self, "FarmTurn", p - Vector3.UP * 0.235, Vector3(3.0, 0.23, 3.0), Mats.wood())
+		Architecture._box(self, Vector3(3.0, 0.23, 3.0), p - Vector3.UP * 0.285, Mats.wood())
+	_route_collision(ground)
 	weed = WeedField.new().build(ground, FIELD)
 	add_child(weed)
 	_landings(ground)
@@ -105,6 +106,7 @@ func _deck(a: Vector3, b: Vector3, ground, index: int) -> void:
 	var up := z.cross(along).normalized()
 	var deck := _solid(self, "FarmBoardwalk", (a + b) * 0.5 - up * 0.13, Vector3(span + 0.07, 0.26, DECK_W), null)
 	deck.basis = Basis(along, up, z)
+	deck.get_child(0).disabled = true # Decorative spans; only the shared strip supports feet.
 	route_decks.append(deck)
 	var wood := Mats.snowy(Mats.wood_texture(), 1.05, 0.21, Color(0.84, 0.59, 0.34), false, 0.87, 0.76)
 	var oak := Mats.dark_wood()
@@ -136,6 +138,49 @@ func _deck(a: Vector3, b: Vector3, ground, index: int) -> void:
 		Architecture._box(deck, Vector3(0.30, 0.22, DECK_W + 0.49), Vector3(x, -0.23, 0.0), oak)
 
 
+# One shared upward-facing strip leaves no square risers at bends. The waiting
+# board art and trestles use their bespoke angles but do not add fighting floors.
+func _route_collision(ground) -> void:
+	var line: Array[Vector3] = []
+	for i in range(FIRST_DECK, LAST_DECK + 2):
+		line.append(ROUTE[i])
+	for i: int in [FIRST_DECK, LAST_DECK + 1]:
+		var a: Vector3 = ROUTE[i]
+		var b: Vector3 = ROUTE[i - 1 if i == FIRST_DECK else i + 1]
+		var ray := Vector2(b.x - a.x, b.z - a.z).normalized() * 4.6
+		var xz := Vector2(a.x, a.z) + ray
+		var yp: float = ground.ground_y(xz.x, xz.y)
+		# Ends enter the terrain below its top, not above it. Walkers
+		# glide onto the apron from either side with no end-cap to catch.
+		var end := Vector3(xz.x, yp - 0.075, xz.y)
+		if i == FIRST_DECK:
+			line.push_front(end)
+		else:
+			line.push_back(end)
+	var left: Array[Vector3] = []
+	var right: Array[Vector3] = []
+	for i in line.size():
+		var prior := line[maxi(i - 1, 0)]
+		var point := line[i]
+		var next := line[mini(i + 1, line.size() - 1)]
+		var along := Vector3(next.x - prior.x, 0.0, next.z - prior.z).normalized()
+		var side := along.cross(Vector3.UP) * (DECK_W * 0.5 + 0.05)
+		left.append(point - side)
+		right.append(point + side)
+	var faces := PackedVector3Array()
+	for i in line.size() - 1:
+		faces.append_array(PackedVector3Array([left[i], left[i + 1], right[i], right[i], left[i + 1], right[i + 1]]))
+	var body := StaticBody3D.new()
+	body.name = "FarmContinuousBoardwalk"
+	var collider := CollisionShape3D.new()
+	var geometry := ConcavePolygonShape3D.new()
+	geometry.backface_collision = true
+	geometry.set_faces(faces)
+	collider.shape = geometry
+	body.add_child(collider)
+	add_child(body)
+
+
 func _landings(ground) -> void:
 	for i in [FIRST_DECK, LAST_DECK + 1]:
 		var a: Vector3 = ROUTE[i]
@@ -150,6 +195,7 @@ func _landings(ground) -> void:
 		var ramp := _solid(self, "FarmStoneTransition", (land + a) * 0.5 - up * 0.12,
 			Vector3(a.distance_to(land) + 0.66, 0.24, 2.81), Mats.stone())
 		ramp.basis = Basis(along, up, z)
+		ramp.get_child(0).disabled = true
 
 
 func _farm_ground(ground) -> void:
