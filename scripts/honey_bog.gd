@@ -197,7 +197,7 @@ static func sticky(at: Vector3) -> bool:
 	return false
 
 
-func build(_level) -> HoneyBog:
+func build(level) -> HoneyBog:
 	name = "HoneyBog"
 	y = Valley.Y
 	var goop := BogAtmosphere.pool_material()
@@ -211,6 +211,7 @@ func build(_level) -> HoneyBog:
 	_pavilion(Vector3(-166.0, _deck_y(Vector2(-166, -88)) - 0.16, -88.0), 0.0)
 	_pavilion(Vector3(-180.0, _deck_y(Vector2(-180, -70)) - 0.16, -70.0), PI * 0.5)
 	_deck_landings()
+	_bank_ramps(level)
 	_wayfinding()
 	for i in HOUSES.size():
 		var h: Vector3 = HOUSES[i]
@@ -333,6 +334,47 @@ func _deck_landings() -> void:
 		for d: float in [-1.0, 1.0]:
 			Architecture._box(landing, Vector3(0.25, 0.28, size + 0.06), Vector3(d * (size * 0.5 - 0.19), -0.10, 0), Mats.dark_wood())
 		add_child(landing)
+
+
+## A short stone ramp joins each deck end to the actual sampled land, removing grid seam lips.
+func _bank_ramps(level) -> void:
+	var degree := {}
+	for walk in WALKS:
+		for p in walk:
+			degree[p] = int(degree.get(p, 0)) + 1
+	for route in DRY_TRAILS:
+		for i in route.size():
+			var a: Vector3 = route[i]
+			var at := Vector2(a.x, a.z)
+			if int(degree.get(at, 0)) != 1:
+				continue
+			for n in [i - 1, i + 1]:
+				if n < 0 or n >= route.size():
+					continue
+				var b: Vector3 = route[n]
+				var ray := Vector2(b.x, b.z) - at
+				var dist := minf(3.25, ray.length() * 0.62)
+				var near := at + ray.normalized() * dist
+				var yy := shape(near.x, near.y, y)
+				if level != null and level.terrain != null:
+					yy = level.terrain.ground_y(near.x, near.y)
+				var low := Vector3(near.x, yy + 0.018, near.y)
+				var high := Vector3(at.x, _deck_y(at) - 0.025, at.y)
+				var length := low.distance_to(high)
+				var along := (low - high) / length
+				var across := along.cross(Vector3.UP).normalized()
+				var up := across.cross(along).normalized()
+				var ramp := StaticBody3D.new()
+				ramp.name = "BogBankRamp"
+				ramp.basis = Basis(along, up, across)
+				ramp.position = (high + low) * 0.5 - up * 0.11
+				var hit := CollisionShape3D.new()
+				var box := BoxShape3D.new()
+				box.size = Vector3(length + 0.12, 0.22, WALK_W)
+				hit.shape = box
+				ramp.add_child(hit)
+				Architecture._box(ramp, box.size, Vector3.ZERO, Mats.stone())
+				add_child(ramp)
 
 
 func _wayfinding() -> void:
