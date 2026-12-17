@@ -15,8 +15,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 5ac7ffb65bf81d827be2fb26bee764ad470cf0aa
+          ref: 781829048c853e9ffcb2bdc5d7eafeab696b6213
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 1760031bc92bb634240e9c4136b2c432500394f3
+          path: _terminal_review_overlay
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/cloud_dock.gd
+            /scripts/ridge.gd
+            /scripts/dressing.gd
+      - name: Apply the exact terminal review files to current main
+        run: |
+          cp _terminal_review_overlay/scripts/{cloud_dock,ridge,dressing}.gd scripts/
+          mv _terminal_review_overlay "$RUNNER_TEMP/terminal-overlay"
       - name: Install software Vulkan and virtual display
         run: |
           sudo apt-get update -qq
