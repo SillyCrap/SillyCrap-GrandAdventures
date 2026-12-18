@@ -7,9 +7,55 @@ const HOST_GROUP := &"stiffles_graphics_host"
 const OPTIONS := {
 	"render_scale": [50, 65, 75, 85, 100],
 	"material_quality": [0, 1, 2],
+	"texture_detail": [0, 1, 2],
 	"shadow_quality": [0, 1, 2],
 	"reflections": [0, 1],
 }
+
+# Track only material lifetimes. High textures are referenced solely by the
+# live shader parameters, so switching back to Standard frees them.
+static var _detail_materials: Array[WeakRef] = []
+
+
+static func register_texture_detail(material: ShaderMaterial, parameter: StringName, standard: Texture2D, higher_paths: PackedStringArray, quality: int) -> void:
+	material.set_meta(&"texture_detail_base", standard)
+	material.set_meta(&"texture_detail_parameter", parameter)
+	material.set_meta(&"texture_detail_higher", higher_paths)
+	_prune_texture_detail()
+	_detail_materials.append(weakref(material))
+	_update_texture_detail(material, quality, {})
+
+
+static func _prune_texture_detail() -> void:
+	for i in range(_detail_materials.size() - 1, -1, -1):
+		if _detail_materials[i].get_ref() == null:
+			_detail_materials.remove_at(i)
+
+
+static func apply_texture_detail(quality: int) -> void:
+	_prune_texture_detail()
+	var loaded := {}
+	for entry in _detail_materials:
+		var material := entry.get_ref() as ShaderMaterial
+		if material:
+			_update_texture_detail(material, quality, loaded)
+
+
+static func _update_texture_detail(material: ShaderMaterial, quality: int, loaded: Dictionary) -> void:
+	var chosen := material.get_meta(&"texture_detail_base") as Texture2D
+	if quality > 0:
+		var paths: PackedStringArray = material.get_meta(&"texture_detail_higher")
+		# Walk toward Standard if an asset lacks an Ultra or High variant.
+		for tier in range(mini(quality, paths.size()) - 1, -1, -1):
+			var path := paths[tier]
+			if not loaded.has(path):
+				loaded[path] = ResourceLoader.load(path, "Texture2D") as Texture2D if ResourceLoader.exists(path, "Texture2D") else null
+			var detail := loaded[path] as Texture2D
+			if detail:
+				chosen = detail
+				break
+	material.set_shader_parameter(material.get_meta(&"texture_detail_parameter"), chosen)
+
 
 static func default_value(key: String) -> int:
 	match key:
