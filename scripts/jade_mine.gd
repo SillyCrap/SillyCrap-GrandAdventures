@@ -44,7 +44,11 @@ var _rock: Material
 func build(level) -> JadeMine:
 	name = "JadeMine"
 	_jade = Mats.jadeite().duplicate() as StandardMaterial3D
-	_jade.emission_energy_multiplier *= 0.70
+	# Use an ore-local projection on both cut geometry and native crystal meshes.
+	_jade.uv1_triplanar = true
+	_jade.uv1_scale = Vector3.ONE*0.68
+	_jade.emission_energy_multiplier *= 0.56
+	_jade.rim = 0.36
 	_dirt = StandardMaterial3D.new(); _dirt.albedo_color = Color(0.32, 0.26, 0.2); _dirt.roughness = 0.95
 	line_hub=preload("res://scripts/jade_mine_hub.gd").new()
 	_rock = line_hub.hall_material()

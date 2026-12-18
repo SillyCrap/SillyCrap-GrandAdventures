@@ -62,6 +62,7 @@ void fragment(){
 	stone=mix(stone,vec3(.335,.221,.098),wicked*bed*.42);
 	stone=mix(stone,stone*vec3(0.50,0.65,0.63),damp*0.37);
 	ALBEDO=stone;
+	EMISSION=stone*(.035+.050*damp);
 	ROUGHNESS=mix(0.95,0.43,damp);
 	SPECULAR=mix(0.18,0.31,damp);
 	float raised=(bed*0.071+fine*0.025+bedding*.047+flakes*.038)*mix(1.10,0.62,floor_mask)*(1.-damp*.32);
@@ -111,6 +112,8 @@ func build() -> JadeHoneyveinLower:
 	_steel = _mat(Color(0.27,0.29,0.26),0.52,0.58)
 	_jade = Mats.jadeite().duplicate() as StandardMaterial3D
 	_jade.albedo_color = Color(0.69,0.96,0.78)
+	_jade.uv1_triplanar=true
+	_jade.uv1_scale=Vector3.ONE*0.82
 	_jade.emission_energy_multiplier = 0.20
 	_jade_edge = _jade.duplicate() as StandardMaterial3D
 	_jade_edge.albedo_color = Color(0.83,1.0,0.72)
@@ -364,8 +367,8 @@ func _props() -> void:
 	_amber_wick(Vector3(-42.14,3.85,-5.98),Vector3(-41.9,-0.44,-5.40))
 	_hanging(Vector3(-36.4,4.67,9.18),1.17,6.2)
 	_light(Vector3(-29.8,3.6,-11.5),Color(0.38,0.91,0.62),1.1,8.7)
-	_light(Vector3(-30.6,0.48,-4.42),Color(1.0,0.59,0.21),1.25,8.1)
-	_light(Vector3(-41.9,0.53,-5.65),Color(1.0,0.62,0.24),0.84,6.4)
+	_light(Vector3(-30.6,0.78,-4.42),Color(1.0,0.59,0.21),1.50,8.7)
+	_light(Vector3(-41.9,0.77,-5.65),Color(1.0,0.62,0.24),1.05,7.4)
 
 
 func _hanging(at: Vector3, power: float, radius: float) -> void:
