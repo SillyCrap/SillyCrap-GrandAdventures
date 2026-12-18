@@ -30,12 +30,14 @@ var _boarding: Area3D
 var _wheels: Array[Node3D] = []
 var _path_ix := 0
 var _frame := Basis.IDENTITY
+var _level_deck := false
 
 
-func build(route: PackedVector3Array, station_a: Vector3 = Vector3.INF, station_b: Vector3 = Vector3.INF) -> Node3D:
+func build(route: PackedVector3Array, station_a: Vector3 = Vector3.INF, station_b: Vector3 = Vector3.INF, level_deck: bool = false) -> Node3D:
 	name = "JadeShuttleCart"
 	top_level = true
 	process_physics_priority = -45
+	_level_deck = level_deck
 	for p: Vector3 in route:
 		if not p.is_finite() or (not _path.is_empty() and p.distance_squared_to(_path[-1]) < 0.0004):
 			continue
@@ -51,7 +53,8 @@ func build(route: PackedVector3Array, station_a: Vector3 = Vector3.INF, station_
 	_cart.name = "RollingOreWagon"
 	# Set by the shuttle on the physics tick before Pet. Moving platform velocity
 	# is supplied by AnimatableBody3D; riders are never frozen or repositioned.
-	_cart.sync_to_physics = false
+	# Deck transforms are synchronized for reliable Jolt moving-platform contact.
+	_cart.sync_to_physics = _level_deck
 	add_child(_cart)
 	_wagon()
 	_station_sign(station_a, 0)
@@ -159,11 +162,17 @@ func _pose(wheel_delta: float) -> void:
 	var facing := (ahead-behind).normalized()
 	# Stay oriented along the track and reverse as a real rail wagon would.
 	if facing.length_squared() > 0.01 and absf(facing.y) < 0.96:
-		_frame = Basis.looking_at(facing,Vector3.UP,true).orthonormalized()
+		# Keep the exposed track wagon floor level over uneven grades. Pitching
+		# the collision floor here can lift a rider off the moving platform.
+		var deck_forward := Vector3(facing.x,0.0,facing.z).normalized() if _level_deck else facing
+		_frame = Basis.looking_at(deck_forward,Vector3.UP,true).orthonormalized()
 	_cart.transform = Transform3D(_frame,at)
 	if _cart.is_inside_tree():
 		_cart.force_update_transform()
 	for wheel in _wheels:
+		# Axle heights follow the rails without tilting the standing deck.
+		if _level_deck:
+			wheel.position.y = 0.31 + wheel.position.z * facing.y
 		wheel.rotate_x(wheel_delta / 0.30)
 
 
@@ -175,17 +184,18 @@ func _wagon() -> void:
 	var iron := _surface_material(Color(0.16,0.21,0.22),0.67,0.48)
 	FINISH.rail(iron)
 	var gilt := _surface_material(Color(0.66,0.36,0.12),0.54,0.59)
-	# Collision is the open basin only; axles/struts/wheels cannot snag a runner.
-	_plate(_cart, Vector3(0, SEAT_Y-0.09,0), Vector3(1.48,0.18,2.70), trim, true)
+	# The basin clears two 1.1 m actor hulls even on diagonal track; trim
+	# and axles/struts/wheels cannot snag a runner.
+	_plate(_cart, Vector3(0, SEAT_Y-0.09,0), Vector3(1.79,0.18,3.40), trim, true)
 	for side in [-1.0,1.0]:
 		var s := float(side)
-		_plate(_cart,Vector3(s*0.73,0.84,0),Vector3(0.125,0.34,2.71),wood,true)
-		_plate(_cart,Vector3(0,0.85,s*1.33),Vector3(1.43,0.37,0.13),wood,true)
-		_plate(_cart,Vector3(s*0.73,1.02,0),Vector3(0.164,0.085,2.79),iron)
-		_plate(_cart,Vector3(0,1.04,s*1.33),Vector3(1.52,0.073,0.16),iron)
+		_plate(_cart,Vector3(s*0.875,0.84,0),Vector3(0.125,0.34,3.41),wood,true)
+		_plate(_cart,Vector3(0,0.85,s*1.67),Vector3(1.71,0.37,0.13),wood,true)
+		_plate(_cart,Vector3(s*0.875,1.02,0),Vector3(0.164,0.085,3.46),iron)
+		_plate(_cart,Vector3(0,1.04,s*1.67),Vector3(1.80,0.073,0.16),iron)
 		for z in [-0.73,0.0,0.73]:
-			_plate(_cart,Vector3(s*0.797,0.81,float(z)),Vector3(0.047,0.43,0.105),iron)
-			_plate(_cart,Vector3(s*0.826,0.90,float(z)),Vector3(0.019,0.054,0.074),gilt)
+			_plate(_cart,Vector3(s*0.939,0.81,float(z)),Vector3(0.047,0.43,0.105),iron)
+			_plate(_cart,Vector3(s*0.969,0.90,float(z)),Vector3(0.019,0.054,0.074),gilt)
 		for z in [-0.68,0.68]:
 			var wheel := Node3D.new()
 			wheel.position = Vector3(s*0.72,0.31,z)
@@ -199,10 +209,10 @@ func _wagon() -> void:
 			cap.rotation.z = PI * 0.5
 			for spoke in 3:
 				_plate(wheel,Vector3(s*0.117,0,0),Vector3(0.036,0.416,0.044),iron).rotation.x = PI * float(spoke)/3.0
-	_plate(_cart,Vector3(0,0.53,0),Vector3(1.10,0.145,2.86),iron)
-	for i in 7:
-		var z := (float(i)-3.0)*0.36
-		_plate(_cart,Vector3(0,SEAT_Y-0.012,z),Vector3(1.28,0.027,0.346),wood)
+	_plate(_cart,Vector3(0,0.53,0),Vector3(1.29,0.145,3.49),iron)
+	for i in 8:
+		var z := (float(i)-3.5)*0.38
+		_plate(_cart,Vector3(0,SEAT_Y-0.012,z),Vector3(1.59,0.027,0.365),wood)
 	_boarding = Area3D.new()
 	_boarding.name = "SettleInsideOreBasin"
 	_boarding.monitoring = true

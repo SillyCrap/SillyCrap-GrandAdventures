@@ -43,11 +43,11 @@ func build(at: Vector3) -> BearCrag:
 		brow.rotation.z = s * 0.14
 		# Low beveled slit, not a deep skull socket. Its bed overlaps
 		# the cheek and snout so it reads as cut into the stone.
-		var socket := _rib(head + Vector3(17.4 * s, 5.2, 41.9), Vector3(5.25, 1.86, 2.55), s * 1.7, _shade)
+		var socket := _rib(head + Vector3(17.9 * s, 6.2, 45.1), Vector3(5.88, 2.18, 2.58), s * 1.7, _shade)
 		socket.rotation.z = -s*0.16
-		var eye := _rib(head + Vector3(16.95 * s, 5.41,44.04),Vector3(2.21,0.91,1.36),s*0.71,_cavity)
+		var eye := _rib(head + Vector3(17.65 * s, 6.21,47.23),Vector3(2.42,0.99,1.41),s*0.71,_cavity)
 		eye.rotation.z = -s*0.13
-		var lower_lid := _rib(head + Vector3(17.9 * s,2.43,41.22),Vector3(6.72,2.9,3.51),s*3.81,_rock)
+		var lower_lid := _rib(head + Vector3(17.9 * s,3.14,44.3),Vector3(7.52,2.38,3.02),s*3.81,_rock)
 		lower_lid.rotation.z = -s*0.14
 		_rib(head + Vector3(7.7 * s, -8, 45), Vector3(12.8, 9.5 + s * 0.7, 14.7), s * 1.7, _rock)
 		# The snow-fed cheeks break into the same long rock spurs as the mountain.
@@ -61,9 +61,9 @@ func build(at: Vector3) -> BearCrag:
 		var crest := _rib(head+Vector3(s*30.8,21.2,-7.68),Vector3(16.0,23.4,20.4),s*1.82,_rock)
 		crest.rotation.z = -s*0.21
 	_rib(head + Vector3(0, -1.0, 53), Vector3(11, 5.6, 7.1), 1.7, _shade)
-	var left := _rib(head + Vector3(-4.6,-1.2,58.7),Vector3(2.42,1.12,0.68),1.5,_cavity)
+	var left := _rib(head + Vector3(-4.4,-0.7,60.15),Vector3(2.64,1.47,0.78),1.5,_cavity)
 	left.rotation.z = -0.27
-	var right := _rib(head + Vector3(4.6,-1.1,58.65),Vector3(2.40,1.02,0.71),2.2,_cavity)
+	var right := _rib(head + Vector3(4.4,-0.7,60.12),Vector3(2.57,1.35,0.83),2.2,_cavity)
 	right.rotation.z = 0.23
 
 	# Irregular teeth kept mainly toward the sides, leaving a readable dark throat.
@@ -131,9 +131,11 @@ func _glacier(mouth: Vector3) -> void:
 			var tongue := 5.4*lobe+2.7*sin(u*18.4+t*2.6)+1.7*cos(u*33.1-t*1.19)
 			var split := _crevasse(u,t)
 			var cutoff := 1.0-pow(side,2.2)
-			var toe := -25.1+side*9.8-t*(35.4*cutoff+14.1+0.87*tongue)+sin(u*3.4)*1.5
+			var broken_heel := 7.2*sin(u*12.7+0.52)+3.8*sin(u*24.9)
+			var toe := -26.1+side*5.8-t*(37.4*cutoff+12.1+1.12*tongue)+sin(u*3.4)*1.5
+			toe += broken_heel*pow(t,2.5)
 			var x := (29.6+7.25*t)*u+sin(t*7.1+u*11.6)*0.64
-			var z := 15.2-side*7.2-t*(12.8+3.23*sin(u*2.3))+tongue*(0.18+0.62*t)
+			var z := 15.1-side*10.2-t*(18.5+4.13*sin(u*2.3))+tongue*(0.18+0.87*t)
 			z -= split*(1.02+2.42*t)
 			sheet.append(mouth+Vector3(x,toe,z))
 			crevasses.append(split)
@@ -151,7 +153,10 @@ func _glacier(mouth: Vector3) -> void:
 			_tri(foundation,a+behind,c+behind,b+behind)
 			_tri(foundation,b+behind,c+behind,d+behind)
 			var seam := maxf(crevasses[k],crevasses[k+1])
-			if seam > 0.92 and j > 4 and j < ROWS-2:
+			var u := float(i)/(COLS-1)*2.0-1.0
+			var t := float(j)/ROWS
+			var shelf_break := absf(u)+0.08*sin(t*14.0+u*33.1) > 0.99-0.12*t
+			if (seam > 0.85 and j > 3) or (shelf_break and j > 2):
 				continue
 			_tri(surface,a,c,b);_tri(surface,b,c,d)
 	_surface(foundation,_rock).name = "GlacierSchistBed"

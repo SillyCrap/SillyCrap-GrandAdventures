@@ -202,7 +202,7 @@ func _shuttle(floor_points: PackedVector3Array, i: int) -> void:
 	var rail_points := floor_points.duplicate()
 	for j in rail_points.size():
 		rail_points[j].y += 0.065 if i < 3 else 0.0
-	var cart := CART.new().build(rail_points)
+	var cart := CART.new().build(rail_points,Vector3.INF,Vector3.INF,true)
 	cart.name="JadeLineCart%d"%i
 	add_child(cart)
 	shuttles.append(cart)

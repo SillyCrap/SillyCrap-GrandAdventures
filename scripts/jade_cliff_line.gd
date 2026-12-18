@@ -241,7 +241,7 @@ func _railway() -> void:
 		_bedrock(rock,ay,by,-n,-m,i+51)
 		# A clear platform face at stations; everywhere else the drop edge is
 		# collidable, including before/after a cart without a route gap.
-		var end_clear := i < 3 or i > route.size()-5
+		var end_clear := i < 6 or i > route.size()-5
 		if not end_clear:
 			_guard(wood,iron,collision,cur,next,n,m,i,timber)
 		if _high.ground_y(ay.x,ay.z) < ay.y-1.95 and not end_clear:
@@ -320,38 +320,51 @@ func _gallows(timber: SurfaceTool,iron: SurfaceTool,at: Vector3,n: Vector3,along
 func _mouth_footway(wood: SurfaceTool,iron: SurfaceTool,collision: PackedVector3Array) -> void:
 	# The old entry is south of this foot ramp; the end merges into native
 	# ground rather than asking players to jump to the raised station.
-	var from := lower+outer[0]*1.45
+	# Meet the outside shoulder; the flare must not overhang the parked cart.
+	var from := route[4]+outer[4]*3.38
 	var foot := Vector3(-165.7,0.0,-797.0)
-	var forward := (foot-from)*Vector3(1,0,1)
-	forward = forward.normalized()
-	var across := forward.cross(Vector3.UP).normalized()
+	var curve_a := Vector3(-174.0,from.y,-780.5)
+	var curve_b := Vector3(-167.0,from.y,-783.1)
+	var acrosses := PackedVector3Array()
+	var run := PackedFloat32Array()
+	var along := 0.0
+	var pieces := 19
 	var centers := PackedVector3Array()
-	for j in 13:
-		var p := from.lerp(foot,float(j)/12.0)
+	for j in pieces+1:
+		var t := float(j)/pieces
+		var p := from.bezier_interpolate(curve_a,curve_b,foot,t)
+		var forward := from.bezier_derivative(curve_a,curve_b,foot,t)*Vector3(1,0,1)
+		var across := forward.normalized().cross(Vector3.UP)
+		if not centers.is_empty():
+			var prev := centers[-1]
+			along += Vector2(p.x-prev.x,p.z-prev.z).length()
+		run.append(along)
+		acrosses.append(across)
 		var ground := -INF
 		for s: float in [-1.55,-0.77,0.0,0.77,1.55]:
 			var v := p+across*s
 			ground=maxf(ground,_visible_ground(v.x,v.z))
-		p.y = maxf(ground+0.025,lerpf(from.y,ground+0.018,float(j)/12.0))
+		p.y = maxf(ground+0.025,lerpf(from.y,ground+0.018,t))
 		centers.append(p)
 	var floors := centers.duplicate()
-	var spacing := Vector2(foot.x-from.x,foot.z-from.z).length()/12.0
 	for j in centers.size():
 		for k in floors.size():
-			centers[j].y=maxf(centers[j].y,floors[k].y-RISE*spacing*absi(k-j))
+			centers[j].y=maxf(centers[j].y,floors[k].y-RISE*absf(run[k]-run[j]))
 	lower_footway=centers
 	for j in centers.size()-1:
 		var p:=centers[j]
 		var q:=centers[j+1]
-		_q(wood,p-across*1.55,q-across*1.55,p+across*1.55,q+across*1.55,Color(0.48,0.35,0.23))
-		_floor(collision,p-across*1.55,q-across*1.55,p+across*1.55,q+across*1.55)
+		var a := acrosses[j]
+		var b := acrosses[j+1]
+		var forward := (q-p).normalized()
+		_q(wood,p-a*1.55,q-b*1.55,p+a*1.55,q+b*1.55,Color(0.48,0.35,0.23))
+		_floor(collision,p-a*1.55,q-b*1.55,p+a*1.55,q+b*1.55)
 		if j%2==1:
 			_box(wood,p+Vector3.UP*0.017,forward,3.12,0.045,0.12,Color(0.39,0.27,0.16))
 		for side: float in [-1.0,1.0]:
-			var edge := across*side*1.55
-			var v := p+edge
-			if v.y-_visible_ground(v.x,v.z)>1.50:
-				_guard(wood,iron,collision,v,q+edge,across*side,across*side,j)
+			var v := p+a*side*1.55
+			if j>1 and v.y-_visible_ground(v.x,v.z)>1.50:
+				_guard(wood,iron,collision,v,q+b*side*1.55,a*side,b*side,j)
 	lower_foot=centers[-1]
 
 
