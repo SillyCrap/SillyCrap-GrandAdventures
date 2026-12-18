@@ -14,6 +14,16 @@ const INSIDE := Vector3(-40.0, -205.0, -60.0)       # the mine itself (its own s
 const SHAFT := 40.0                                 # the shaft's length (along -z), then the chamber
 const HALL := 22.0                                  # the chamber's half size
 const BEES := 7
+const ORE_ART := preload("res://scripts/jade_split_ore.gd")
+const WORK_ROWS := [
+	[Vector3(-50,-203,-129),Vector3(-48,-202.9,-132),Vector3(-44,-202.8,-132),Vector3(-43,-202.9,-130)],
+	[Vector3(-36,-202.9,-113),Vector3(-32,-202.7,-114),Vector3(-30.2,-203,-116.1),Vector3(-31.5,-203.1,-114)],
+	[Vector3(-52.7,-203,-111),Vector3(-55.5,-202.8,-111.3),Vector3(-54.3,-202.8,-115.8),Vector3(-52.8,-203,-116.4)],
+	[Vector3(-33.7,-202.8,-129.4),Vector3(-32.8,-202.7,-133.5),Vector3(-29.3,-202.7,-133.7),Vector3(-30.2,-202.9,-131)],
+	[Vector3(-37.2,-203,-76.3),Vector3(-37.1,-202.6,-81.2),Vector3(-37.2,-202.5,-87.3),Vector3(-37.25,-203,-84.1)],
+	[Vector3(-127.7,-212.9,-132.8),Vector3(-130.5,-212.7,-135.4),Vector3(-135.6,-212.8,-135.4),Vector3(-134,-212.7,-133.7)],
+	[Vector3(-43.35,-192.7,-207),Vector3(-44.55,-192,-210.1),Vector3(-44.7,-191.2,-215.8),Vector3(-42.9,-191.7,-213.1)]
+]
 
 var entry := Vector3.ZERO           # where you arrive inside
 var mouth_area: Area3D
@@ -43,6 +53,7 @@ func build(level) -> JadeMine:
 	_chamber()
 	line_hub.build(self,level.high)
 	add_child(line_hub)
+	preload("res://scripts/jade_excavation_relief.gd").dress(self,line_hub.routes)
 	far_area = line_hub.ash_exit
 	far_inside = line_hub.ash.exit + Vector3(0.0,0.10,2.6)
 	_bees()
@@ -188,20 +199,16 @@ func _chamber() -> void:
 	_wall(c + Vector3(0, 10.5, -HALL - 1.0), Vector3(8.0, 9.0, 2.0))
 	_floor(c + Vector3(0, 0, -HALL - 2.25),Vector2(8.0,4.50))
 	_wall(c + Vector3(0, 15.0, 0), Vector3(HALL * 2.0 + 2.0, 2.0, HALL * 2.0 + 2.0))
-	# the great jade boulders in the middle, split open and running with honey
-	var goop := Valley.goop_material()
+	# Work faces, not loose emerald props: separate host rock and exposed
+	# jade seams near the largest deposits.
+	var ore_key := 0
 	for b in [[Vector3(-4.0, 0, -3.0), 3.4], [Vector3(6.0, 0, 4.0), 2.6], [Vector3(-9.0, 0, 8.0), 2.0]]:
 		var at: Vector3 = c + b[0]
-		_boulder(at, b[1])
+		_boulder(at,b[1],ore_key)
+		ore_key += 1
 		var pool := Valley.honey_pool(float(b[1]) * 1.2, 0.37, 110 + int(float(b[1]) * 10.0))
 		pool.position = at + Vector3(b[1] * 0.4, 0.04, b[1] * 0.5)
 		add_child(pool)
-		for k in 4:                                                    # honey oozing out of the cracks, down its sides
-			var a := TAU * k / 4.0 + 0.4
-			var blob := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = b[1] * 0.07; sm.height = b[1] * 0.8
-			blob.mesh = sm; blob.material_override = goop
-			blob.position = at + Vector3(cos(a) * b[1] * 0.78, b[1] * 0.45, sin(a) * b[1] * 0.78)
-			add_child(blob)
 	for k in 28:                                                       # jade out of every wall and the roof
 		var side := k % 4
 		var along := randf_range(-HALL + 2.0, HALL - 2.0)
@@ -258,16 +265,13 @@ func _hub_side_wall(c: Vector3, side: float, gate_z: float) -> void:
 # ------------------------------------------------------------------ the bees
 
 func _bees() -> void:
-	var c := INSIDE + Vector3(0, 0, -SHAFT - HALL)
-	var spots := [c+Vector3(-4,0,-3),c+Vector3(6,0,4),c+Vector3(-9,0,8),
-		c+Vector3(HALL-4.0,0,-6.0),INSIDE+Vector3(3.0,0,-20.0),
-		Vector3(-129.0,-215.0,-134.1),
-		line_hub.ash.entry+Vector3(0.0,0.0,-5.40)]
 	var names := ["Buzzwell", "Old Stinger", "Pip", "Gassy Gus", "Nectarine", "Big Mo", "Whiffy"]
 	for i in BEES:
-		var b := MineBee.new().build(spots[i % spots.size()], names[i], i)
-		add_child(b)
-		bees.append(b)
+		var steps := PackedVector3Array(WORK_ROWS[i])
+		var bee := MineBee.new().build(steps[0]-Vector3.UP*1.6,names[i],i)
+		bee.set_work_route(steps)
+		add_child(bee)
+		bees.append(bee)
 
 
 # ------------------------------------------------------------------ pieces
@@ -383,18 +387,16 @@ func _cluster(at: Vector3, out: Vector3, size: float) -> void:
 
 
 ## A great split boulder of jade.
-func _boulder(at: Vector3, r: float) -> void:
+func _boulder(at: Vector3,r:float,key:int) -> void:
 	var b := StaticBody3D.new(); b.position = at
 	var cs := CollisionShape3D.new(); var sp := SphereShape3D.new(); sp.radius = r * 0.85; cs.shape = sp; cs.position.y = r * 0.6
 	b.add_child(cs)
 	add_child(b)
-	for k in 7:
-		var a := TAU * k / 7.0
-		var d := Vector3(cos(a) * 0.5, 1.0, sin(a) * 0.5).normalized()
-		_crystal(at + Vector3(cos(a) * r * 0.35, 0, sin(a) * r * 0.35), d, r * randf_range(0.75, 1.05))
-	var core := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = r * 0.8; sm.height = r * 1.3; sm.radial_segments = 7; sm.rings = 4
-	sm.material = _jade; core.mesh = sm; core.position = at + Vector3(0, r * 0.55, 0)
-	add_child(core)
+	for k in 3:
+		var a := TAU * k / 3.0 + key*0.76
+		var d := Vector3(cos(a)*0.60,1.0,sin(a)*0.60).normalized()
+		_crystal(at + Vector3(cos(a)*r*0.48,1.25*r,sin(a)*r*0.48),d,r*(0.28+0.09*sin(k*2.9+key)))
+	ORE_ART.dress(self,at,r,key,_rock,_jade)
 
 
 func _scaffold(at: Vector3) -> void:

@@ -23,6 +23,20 @@ var farts := 0                      # (tests)
 var chip_t := 0.0
 var fart_sound: AudioStream
 var voice: AudioStreamPlayer3D
+var work_stops := 0
+var loops_completed := 0
+var _route := PackedVector3Array()
+var _seams := PackedVector3Array()
+var _leg := 0
+var _holding := false
+var _leave_at := 0.0
+var _strikes := 0
+var _ground_timer := 0.0
+var _clearance_y := -INF
+var _flight_y := 0.0
+var _speed := 0.0
+var _facing := 0.0
+var _worker_rng := RandomNumberGenerator.new()
 
 
 func build(at: Vector3, name_: String, seed_: int) -> MineBee:
@@ -31,6 +45,8 @@ func build(at: Vector3, name_: String, seed_: int) -> MineBee:
 	position = at + Vector3(0, 1.6, 0)
 	goal = position
 	phase = seed_ * 1.7
+	_worker_rng.seed = 84017 + seed_ * 2137
+	_flight_y = position.y
 	var path := "res://assets/models/props/mine_bee.glb"
 	if ResourceLoader.exists(path):
 		model = (load(path) as PackedScene).instantiate()
@@ -56,27 +72,133 @@ func build(at: Vector3, name_: String, seed_: int) -> MineBee:
 	return self
 
 
-func _process(dt: float) -> void:
-	clock += dt
-	speech.clock = clock
-	if clock > next_goal:                                                # pick a new spot by the rock to work at
+## Authored world hover centers. A finite seam point gives a deliberate work stop
+## at the corresponding index; INF marks turns in an aisle without fake chipping.
+func set_work_route(centers: PackedVector3Array, seams: PackedVector3Array = PackedVector3Array()) -> MineBee:
+	_route = centers.duplicate()
+	_seams = seams.duplicate()
+	_leg = 0
+	_holding = false
+	_strikes = 0
+	_clearance_y = -INF
+	return self
+
+
+func _physics_process(dt: float) -> void:
+	if _route.size() < 2:
+		return
+	_ground_timer -= dt
+	if _ground_timer > 0.0:
+		return
+	_ground_timer = 0.28
+	var p := global_position
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.25, p - Vector3.UP * 3.45)
+	q.collide_with_areas = false
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	# Following the mined floor is a small lift, not snapping onto ore piles,
+	# rail cars, or across a portal. The authored Y remains the lower bound.
+	_clearance_y = float(hit.position.y) + 1.28 if not hit.is_empty() and hit.normal.y > 0.55 else -INF
+
+
+func _work_route(dt: float) -> void:
+	goal = _route[_leg]
+	var p := global_position
+	var delta := goal - p
+	var steer := Vector3(delta.x,0.0,delta.z)
+	var look := steer
+	if _holding:
+		look = _seam_target() - p
+		look.y = 0.0
+		_speed = move_toward(_speed,0.0,dt*5.1)
+		if clock >= _leave_at:
+			_hold_finished()
+		elif _strikes > 0 and clock >= next_chip:
+			_strikes -= 1
+			_chip()
+			next_chip = clock + _worker_rng.randf_range(0.30,0.58)
+	else:
+		var distance := steer.length()
+		if distance < 0.17 and absf(delta.y) < 1.13:
+			var seam := _seam_target()
+			if seam.is_finite():
+				_holding = true
+				_leave_at = clock + _worker_rng.randf_range(1.7,2.9)
+				_strikes = 2 + _worker_rng.randi_range(0,1)
+				next_chip = clock + 0.24
+				work_stops += 1
+				look = seam - p
+				look.y = 0.0
+			else:
+				_hold_finished()
+				var turn := _route[_leg] - p
+				look = Vector3(turn.x,0.0,turn.z)
+			_speed = 0.0
+		else:
+			var cruise := minf(2.05,sqrt(distance*5.2))
+			_speed = move_toward(_speed,cruise,dt*3.3)
+			if distance > 0.025:
+				p += steer * (minf(distance,_speed*dt)/distance)
+	var wanted_y := goal.y
+	if is_finite(_clearance_y):
+		wanted_y = clampf(_clearance_y,goal.y,goal.y+0.70)
+	_flight_y = move_toward(_flight_y,wanted_y,dt*2.15)
+	p.y = _flight_y + sin(clock*5.4 + phase)*0.093 + cos(clock*2.1 + phase)*0.033
+	global_position = p
+	if look.length_squared() > 0.018:
+		_facing = lerp_angle(_facing,atan2(look.x,look.z),minf(1.0,dt*5.2))
+		global_rotation.y = _facing
+
+
+func _seam_target() -> Vector3:
+	if _leg < _seams.size():
+		return _seams[_leg]
+	if _leg % 2:
+		return Vector3.INF
+	var before := _route[posmod(_leg-1,_route.size())]
+	var after := _route[(_leg+1)%_route.size()]
+	var outside := _route[_leg] - before.lerp(after,0.5)
+	outside.y = 0.0
+	return _route[_leg] + outside.normalized()*1.6
+
+
+func _hold_finished() -> void:
+	_holding = false
+	_leg = (_leg+1)%_route.size()
+	if _leg == 0:
+		loops_completed += 1
+
+
+func _chip() -> void:
+	chip_t = 0.35
+	var speaker = get_node_or_null("/root/Sfx")
+	if speaker:
+		speaker.play("punch",global_position,-22.0,randf_range(1.8,2.2),0.0)
+
+
+func _local_wander(dt: float) -> void:
+	if clock > next_goal:
 		next_goal = clock + randf_range(3.0, 7.0)
 		var a := randf() * TAU
 		goal = home + Vector3(cos(a) * randf_range(1.5, 4.0), randf_range(1.0, 2.6), sin(a) * randf_range(1.5, 4.0))
 	var to := goal - position
-	var step := to.limit_length(1.2 * dt)
-	position += step + Vector3(0, sin(clock * 6.0 + phase) * 0.25 * dt, 0)   # (bobbing on its wings)
-	var look := Vector3(home.x - position.x, 0, home.z - position.z)
+	position += to.limit_length(1.2*dt) + Vector3(0,sin(clock*6.0 + phase)*0.25*dt,0)
+	var look := Vector3(home.x-position.x,0,home.z-position.z)
 	if look.length() > 0.1:
-		rotation.y = lerp_angle(rotation.y, atan2(look.x, look.z), minf(1.0, dt * 3.0))
-	if clock > next_chip:                                                # lean in, clink
-		next_chip = clock + randf_range(1.2, 3.0)
-		chip_t = 0.35
-		var s = get_node_or_null("/root/Sfx")
-		if s:
-			s.play("punch", global_position, -22.0, randf_range(1.8, 2.2), 0.0)
+		rotation.y = lerp_angle(rotation.y,atan2(look.x,look.z),minf(1.0,dt*3.0))
+	if clock > next_chip:
+		next_chip = clock + randf_range(1.2,3.0)
+		_chip()
+
+
+func _process(dt: float) -> void:
+	clock += dt
+	speech.clock = clock
+	if _route.size() >= 2:
+		_work_route(dt)
+	else:
+		_local_wander(dt)
 	chip_t = maxf(0.0, chip_t - dt)
-	model.rotation.x = sin(chip_t / 0.35 * PI) * 0.45 + sin(clock * 9.0 + phase) * 0.04
+	model.rotation.x = sin(chip_t / 0.35 * PI) * 0.45 + sin(clock * 9.0 + phase) * 0.04 + _speed*0.052
 	model.rotation.z = sin(clock * 2.0 + phase) * 0.08
 	if clock > next_line:
 		next_line = clock + randf_range(9.0, 18.0)
