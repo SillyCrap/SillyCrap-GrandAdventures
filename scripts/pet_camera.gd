@@ -30,6 +30,7 @@ const VIEWS := [["Shoulder", -1.0, -0.06, 1.6, -0.55, 62.0], ["Adventure", -1.0,
 const AHEAD := 0.3                     # (Adventure) how far ahead of them it looks, per m/s they're going
 var view := 1
 var idle_look := 0.0
+var touch_look_held := false          # keep aim while a stationary finger is still on the look surface
 var pending_drag := Vector2.ZERO       # a drag to turn by (touch: your finger; mouse: right button held), in pixels
 const DRAG_YAW := 0.0065               # (radians per pixel dragged)
 const DRAG_PITCH := 0.0045
@@ -348,6 +349,9 @@ func _process(dt: float) -> void:
 	if look.length() > 0.1 or drag != Vector2.ZERO:
 		yaw -= look.x * 2.8 * dt + drag.x * DRAG_YAW
 		pitch = clampf(pitch - look.y * 1.7 * dt - drag.y * DRAG_PITCH, -1.1, 0.35)
+		idle_look = 0.0
+	elif touch_look_held or (prefix == "p1_" and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)):
+		# A pause mid-gesture is still manual aim, not a request to turn back.
 		idle_look = 0.0
 	else:
 		idle_look += dt

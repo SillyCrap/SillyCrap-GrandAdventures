@@ -11,8 +11,7 @@ var stick_id := -1
 var stick_origin := Vector2.ZERO
 var stick_now := Vector2.ZERO
 var look_id := -1
-var look_last := Vector2.ZERO
-var look_vel := Vector2.ZERO
+var look_camera: PetCamera
 const TOUCH_LOOK := 1.25            # (a finger drag, in screen pixels, turns a little more than a mouse would)
 var held := {}                     # touch index -> action name
 var root: Control
@@ -93,16 +92,14 @@ func _input(e: InputEvent) -> void:
 	if not shown or buttons.is_empty():
 		return
 	if e is InputEventScreenTouch:
-		_touch(e.index, e.position, e.pressed)
+		_touch(e.index, e.position, e.pressed and not e.canceled)
 	elif e is InputEventScreenDrag:
 		if e.index == stick_id:
 			stick_now = e.position
 		elif e.index == look_id:                                     # the camera turns with your finger, one to one
 			var scale := 1280.0 / maxf(root.get_viewport_rect().size.x, 1.0)       # (the same turn for the same swipe on any screen)
-			var pl = main.player(1) if main else null
-			if pl and pl.cam:
-				pl.cam.pending_drag += e.relative * TOUCH_LOOK * scale
-			look_last = e.position
+			if is_instance_valid(look_camera):
+				look_camera.pending_drag += e.relative * TOUCH_LOOK * scale
 
 
 func _touch(i: int, pos: Vector2, down: bool) -> void:
@@ -126,7 +123,11 @@ func _touch(i: int, pos: Vector2, down: bool) -> void:
 		if pos.x < sz.x * 0.45 and stick_id < 0:
 			stick_id = i; stick_origin = pos; stick_now = pos
 		elif look_id < 0:
-			look_id = i; look_last = pos; look_vel = Vector2.ZERO
+			var pl = main.player(1) if main else null
+			if pl and is_instance_valid(pl.cam):
+				look_id = i
+				look_camera = pl.cam
+				look_camera.touch_look_held = true
 	else:
 		if held.has(i):
 			Input.action_release(PREFIX + held[i])
@@ -134,14 +135,27 @@ func _touch(i: int, pos: Vector2, down: bool) -> void:
 		if i == stick_id:
 			stick_id = -1
 		if i == look_id:
-			look_id = -1
+			_release_look()
+
+
+func _release_look() -> void:
+	if is_instance_valid(look_camera):
+		look_camera.touch_look_held = false
+	look_camera = null
+	look_id = -1
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_release_look()
 
 
 func _release_all() -> void:
 	for a in ["left", "right", "up", "down", "jump", "action", "interact", "swap", "look_left", "look_right", "look_up", "look_down"]:
 		if InputMap.has_action(PREFIX + a):
 			Input.action_release(PREFIX + a)
-	held.clear(); stick_id = -1; look_id = -1
+	held.clear(); stick_id = -1
+	_release_look()
 
 
 func _draw_controls() -> void:

@@ -96,6 +96,8 @@ var prev_yaw := 0.0
 var prev_speed := 0.0
 var lean := 0.0
 var tilt := 0.0
+var gait_rate := 1.0
+var gait_phase := 0.0
 var was_recovering := false
 # power-ups (see Powers)
 var power := ""
@@ -159,6 +161,12 @@ func setup(kind, player_prefix: String) -> void:
 		for a in ["idle", "walk", "run", "sit"]:
 			if anim.has_animation(a):
 				anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+	elif anim and who in ["stiffles", "larry"]:
+		# Authored walk/run endpoints match. Some GLB imports (notably Larry's
+		# run) otherwise stop at their last frame while the body still slides.
+		for gait in ["walk", "run"]:
+			if anim.has_animation(gait):
+				anim.get_animation(gait).loop_mode = Animation.LOOP_LINEAR
 	sfx = AudioStreamPlayer.new()
 	sfx.bus = "Master"
 	add_child(sfx)
@@ -564,6 +572,19 @@ func _physics_process(dt: float) -> void:
 	# run (in any direction, along the ground)
 	var target := mv * speed
 	var accel := 45.0 if on_floor else 24.0
+	# Small ground handling pass only; no top-speed or jump changes. Give a
+	# reversal its own bite without making all ordinary turns abrupt.
+	if on_floor and controlled and who in ["stiffles", "larry"] and not winding and charging <= 0.0 \
+			and not scooting and butt <= 0.0 and glide <= 0.0 and squish_t <= 0.0:
+		var vxz := Vector3(velocity.x,0.0,velocity.z)
+		var intent := mv.length_squared()
+		var larry := who == "larry"
+		accel = 44.0 if larry else 48.0
+		if intent < 0.02:
+			accel = 49.0 if larry else 54.0
+		elif vxz.length_squared() > 2.25 and vxz.normalized().dot(mv.normalized()) < -0.38:
+			accel = 56.0 if larry else 61.0
+
 	if glide > 0.0 and mv.dot(facing) < -0.5:
 		glide = 0.0                                          # pulled back: stop gliding, drop (to land somewhere small)
 	if glide > 0.0:
@@ -1074,21 +1095,48 @@ const ANIM_STANDIN := {"air": ["run"], "leap": ["special", "act"], "headbutt": [
 
 
 func _animate(dt: float) -> void:
-	# face the way they're going (the model looks down +Z)
-	var yaw := atan2(facing.x, facing.z)
-	model_root.rotation.y = lerp_angle(model_root.rotation.y, yaw, minf(1.0, 12.0 * dt))
-	# lean into turns, and forward / back as they speed up / slow down
+	# Pure presentation: facing, steering, grounding and movement stay authoritative.
+	var hero := who in ["stiffles", "larry"]
+	var llama := who == "larry"
 	var flat_speed := Vector2(velocity.x, velocity.z).length()
+	var on_ground := is_on_floor()
+	var normal_gait := hero and on_ground and not frozen and not fainted and not celebrating \
+		and butt <= 0.0 and glide <= 0.0 and squish_t <= 0.0 and not winding and charging <= 0.0 \
+		and not scooting and not (rig and rig.ragdolling)
+	var yaw := atan2(facing.x, facing.z)
+	var turn_rate := 12.0
+	if normal_gait:
+		# During a reversal, let the visible chest follow the travel arc until
+		# the feet cross underneath it. Never change the direction of input.
+		var travel_yaw := atan2(velocity.x, velocity.z) if flat_speed > 0.35 else yaw
+		var arc := smoothstep(0.9, 3.5, flat_speed)
+		var lead := clampf(wrapf(travel_yaw-yaw,-PI,PI),-0.97,0.97)
+		yaw += lead*arc*(0.70 if llama else 0.48)
+		turn_rate = lerpf(11.0 if llama else 15.0, 8.5 if llama else 12.0, arc)
+	var turn_weight := 1.0-exp(-turn_rate*dt) if normal_gait else minf(1.0, turn_rate*dt)
+	model_root.rotation.y = lerp_angle(model_root.rotation.y, yaw, turn_weight)
 	var yaw_rate := wrapf(model_root.rotation.y - prev_yaw, -PI, PI) / maxf(dt, 0.001)
 	prev_yaw = model_root.rotation.y
 	var accel := (flat_speed - prev_speed) / maxf(dt, 0.001)
 	prev_speed = flat_speed
-	var on_ground := is_on_floor()
-	lean = lerpf(lean, clampf(-yaw_rate * flat_speed * 0.018, -0.32, 0.32) if on_ground else 0.0, minf(1.0, 8.0 * dt))
+	var roll_goal := clampf(-yaw_rate * flat_speed * 0.018, -0.32, 0.32) if on_ground else 0.0
 	var tilt_want := clampf(accel * 0.008, -0.14, 0.14) if on_ground else 0.0
+	var roll_response := 8.0
+	var pitch_response := 6.0
+	if normal_gait:
+		var roll_gain := 0.013 if llama else 0.016
+		roll_goal = clampf(-yaw_rate * flat_speed * roll_gain,-0.23,0.23)
+		roll_response = 6.4 if llama else 10.5
+		pitch_response = 6.0 if llama else 11.5
+		# Nose into a start, rock back briefly on braking; do not lift the
+		# root, change footing, or touch scarf and eyelid tracks.
+		tilt_want = clampf(accel*(0.0064 if llama else 0.0073),-0.13,0.14)
+		if land_t > 0.0:
+			tilt_want += (0.10 if llama else 0.055)*smoothstep(0.0,0.16,land_t)
 	if charging > 0.0:
-		tilt_want = 0.25                                         # head down, horns first
-	tilt = lerpf(tilt, tilt_want, minf(1.0, 6.0 * dt))
+		tilt_want = 0.25
+	lean = lerpf(lean, roll_goal, minf(1.0, roll_response*dt))
+	tilt = lerpf(tilt, tilt_want, minf(1.0, pitch_response*dt))
 	model_root.rotation.z = lean
 	model_root.rotation.x = tilt
 	land_t = maxf(0.0, land_t - dt)
@@ -1149,6 +1197,10 @@ func _animate(dt: float) -> void:
 		want = "run"; spd = clampf(Vector2(velocity.x, velocity.z).length() / (speed * 0.55), 0.8, 2.2)
 	elif Vector2(velocity.x, velocity.z).length() > 0.4:
 		want = "walk"; spd = clampf(Vector2(velocity.x, velocity.z).length() / 1.6, 0.8, 2.5)
+	elif normal_gait and cur_anim in ["walk", "run"] and absf(wrapf(yaw-model_root.rotation.y,-PI,PI)) > 0.38:
+		# One planted recovery step through the very slow part of a pivot
+		# rather than snapping through a flash of idle between two gaits.
+		want = "walk"; spd = 0.75
 	elif fidget != "":
 		want = fidget
 	if not anim.has_animation(want):
@@ -1158,10 +1210,40 @@ func _animate(dt: float) -> void:
 				stand = alt
 				break
 		want = stand
+	var stride := want == "walk" or want == "run"
+	var was_stride := cur_anim == "walk" or cur_anim == "run"
+	if normal_gait and stride:
+		# Ease cadence toward existing speed targets rather than snapping from a
+		# held pose at the walk/run threshold. Larry's stride takes a beat longer.
+		spd = clampf(spd * (0.90 if llama else 1.02), 0.68, 2.2)
+		gait_rate = lerpf(gait_rate, spd, 1.0-exp(-(9.0 if llama else 15.0)*dt))
+		spd = gait_rate
+	else:
+		gait_rate = lerpf(gait_rate, 1.0, minf(1.0, 12.0*dt))
 	if want != cur_anim:
 		var quick := want in ["air", "leap", "headbutt", "crouch", "held"] or cur_anim in ["air", "crouch"]
+		var blend := 0.08 if quick else 0.25
+		var recover_stride := normal_gait and stride and cur_anim == "crouch"
+		if normal_gait:
+			if stride and was_stride:
+				gait_phase = fposmod(anim.current_animation_position / maxf(0.01,anim.current_animation_length),1.0)
+				blend = 0.14 if llama else 0.11
+			elif recover_stride:
+				blend = 0.16 if llama else 0.105
+			elif want == "crouch":
+				blend = 0.07 if llama else 0.047
+			elif stride:
+				blend = 0.18 if llama else 0.12
+			elif was_stride and want == "idle":
+				blend = 0.23 if llama else 0.14
 		cur_anim = want
-		anim.play(want, 0.08 if quick else 0.25)
+		anim.play(want, blend)
+		if normal_gait and stride and (was_stride or recover_stride):
+			# Continue roughly where the hoof cycle left off rather than
+			# restarting every threshold crossing. Blend keeps the pose continuous.
+			anim.seek(gait_phase * anim.get_animation(want).length, false)
+	if normal_gait and stride:
+		gait_phase = fposmod(anim.current_animation_position / maxf(0.01,anim.current_animation_length),1.0)
 	anim.speed_scale = spd
 	if want == "air" or want == "leap" or (want == "special" and glide > 0.0):   # held at the pose for where they are in the jump
 		var length := anim.current_animation_length
