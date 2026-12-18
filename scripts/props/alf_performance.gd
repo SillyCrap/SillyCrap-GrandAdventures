@@ -7,40 +7,73 @@ const Tune := preload("res://scripts/props/alf_tune.gd")
 const BODY := "res://animations/alf_noguitar.res"
 const FRONT_LEFT := Vector3(0.0378, 0.2144, -0.0509)
 const FRONT_RIGHT := Vector3(-0.0077, 0.2080, 0.0092)
+const BACK_LEFT := Vector3(0.0085, 0.200, -0.078)
+const BACK_RIGHT := Vector3(-0.0085, 0.200, 0.058)
+const REAR_PIVOT := Vector3(0.0, 0.012, -0.213)
+const BALANCE_SHIFT := Vector3(0.0,-0.014,0.069)
 
 class PlayingPose extends SkeletonModifier3D:
 	var amount := 0.0
 	var clock := 0.0
 	var beat := 0.0
+	var fret_slide := 0.0
+	var rear := 0.0
+	var rig_pitch := 0.0
 	var instrument: Node3D
 	var upper: PackedInt32Array
 	var lower: PackedInt32Array
+	var root_bone := -1
+	var neck_bone := -1
+	var head_bone := -1
 
 	func _process_modification_with_delta(_dt: float) -> void:
-		if amount <= 0.0 or not is_instance_valid(instrument):
+		if not is_instance_valid(instrument):
 			return
 		var sk := get_skeleton()
-		# Socket positions on the instrument face. Lowered neck goes in
-		# Alf's left hoof, with the other hoof brushing across the strings.
-		var sweep := 0.025 * sin(clock * 12.0) + 0.030 * sin(beat * PI)
-		var left := sk.to_local(instrument.to_global(Vector3(.202, -.009, .051)))
+		if rear > 0.0 and root_bone >= 0:
+			# Pivot his weight over both hind hooves before his front paws
+			# reach for the guitar. This is pose-only; the actor root,
+			# floor/contact queries, and movement controller do not move.
+			var left_plant := sk.get_bone_global_pose(lower[2]) * BACK_LEFT
+			var right_plant := sk.get_bone_global_pose(lower[3]) * BACK_RIGHT
+			var original := sk.get_bone_global_pose(root_bone)
+			var tilt := Basis(Vector3.RIGHT, rig_pitch)
+			var posture := Transform3D(tilt, REAR_PIVOT-tilt*REAR_PIVOT+BALANCE_SHIFT*rear)
+			sk.set_bone_global_pose(root_bone,posture*original)
+			_reach(sk, 2, left_plant, BACK_LEFT, rear, Vector3(0,0.1,1))
+			_reach(sk, 3, right_plant, BACK_RIGHT, rear, Vector3(0,0.1,1))
+			# Look ahead over his glasses instead of staring up the cliff.
+			_bend(sk, neck_bone, .31*rear)
+			_bend(sk, head_bone, .37*rear)
+		if amount <= 0.0:
+			return
+		# One paw fingers the fretboard, the other brushes across the
+		# strings. Both targets follow the actual flipped prop.
+		var sweep := .026 * sin(clock * 12.0) + .037 * sin(beat * PI)
+		var left := sk.to_local(instrument.to_global(Vector3(.202+fret_slide, -.009, .051)))
 		var right := sk.to_local(instrument.to_global(Vector3(-.034, sweep, .064)))
-		_reach(sk, 0, left, FRONT_LEFT)
-		_reach(sk, 1, right, FRONT_RIGHT)
+		_reach(sk, 0, left, FRONT_LEFT, amount, Vector3(0,-.86,-.50))
+		_reach(sk, 1, right, FRONT_RIGHT, amount, Vector3(0,-.86,-.50))
 
-	func _reach(sk: Skeleton3D, i: int, socket: Vector3, local_hoof: Vector3) -> void:
+	func _bend(sk: Skeleton3D, bone: int, angle: float) -> void:
+		if bone < 0:
+			return
+		var local_axis := sk.get_bone_global_pose(bone).basis.orthonormalized().transposed() * Vector3.RIGHT
+		sk.set_bone_pose_rotation(bone,sk.get_bone_pose_rotation(bone)*Quaternion(local_axis.normalized(),angle))
+
+	func _reach(sk: Skeleton3D, i: int, socket: Vector3, local_hoof: Vector3, weight: float, pole: Vector3) -> void:
 		var a := sk.get_bone_global_pose(upper[i])
 		var b := sk.get_bone_global_pose(lower[i])
 		var hoof := b * local_hoof
-		var target := hoof.lerp(socket, amount)
+		var target := hoof.lerp(socket, weight)
 		var l1 := a.origin.distance_to(b.origin)
 		var l2 := b.origin.distance_to(hoof)
 		var axis := a.origin.direction_to(target)
 		if axis.length_squared() < 0.99 or l1 < 0.001 or l2 < 0.001:
 			return
 		var rest_bend := (b.origin-a.origin).slide(axis)
-		var play_bend := Vector3(0, -0.86, -0.50).slide(axis)
-		var bend := rest_bend.normalized().lerp(play_bend.normalized(), amount).normalized()
+		var play_bend := pole.slide(axis)
+		var bend := rest_bend.normalized().lerp(play_bend.normalized(), weight).normalized()
 		if bend.length_squared() < 0.99:
 			return
 		var distance := clampf(a.origin.distance_to(target), absf(l1-l2)+.002, l1+l2-.008)
@@ -57,6 +90,8 @@ class PlayingPose extends SkeletonModifier3D:
 var play_weight := 0.0
 var time := 0.0
 var beat_left := 0.0
+var fret_step := 0
+var fret_slide := 0.0
 var prop: MeshInstance3D
 var pose: PlayingPose
 var body: MeshInstance3D
@@ -88,14 +123,18 @@ func mount(actor_model: Node3D, clean_body: Mesh) -> bool:
 	if original == null or repaired.get_surface_count() != original.get_surface_count():
 		return false
 	pose = PlayingPose.new()
-	for side in ["L", "R"]:
-		var upper_bone := sk.find_bone("frontupper." + side)
-		var lower_bone := sk.find_bone("frontlower." + side)
-		if upper_bone < 0 or lower_bone < 0:
-			pose.free()
-			return false
-		pose.upper.append(upper_bone)
-		pose.lower.append(lower_bone)
+	pose.root_bone = sk.find_bone("root")
+	pose.neck_bone = sk.find_bone("neck")
+	pose.head_bone = sk.find_bone("head")
+	for leg in ["front", "back"]:
+		for side in ["L","R"]:
+			var upper_bone := sk.find_bone(leg + "upper." + side)
+			var lower_bone := sk.find_bone(leg + "lower." + side)
+			if upper_bone < 0 or lower_bone < 0:
+				pose.free()
+				return false
+			pose.upper.append(upper_bone)
+			pose.lower.append(lower_bone)
 	prop = Guitar.new()
 	prop.hide()
 	actor_model.add_child(prop)
@@ -107,6 +146,7 @@ func mount(actor_model: Node3D, clean_body: Mesh) -> bool:
 
 func tap_note() -> void:
 	beat_left = 0.28
+	fret_step = (fret_step + 1) % 5
 
 
 func tick(playing: bool, dt: float) -> void:
@@ -114,6 +154,7 @@ func tick(playing: bool, dt: float) -> void:
 		return
 	play_weight = move_toward(play_weight, 1.0 if playing else 0.0, dt*(1.8 if playing else 2.25))
 	beat_left = maxf(0.0, beat_left - dt)
+	fret_slide = move_toward(fret_slide, float([0.0,.014,.025,.010,-.012][fret_step]),dt*.22)
 	if play_weight <= 0.0:
 		if patched:
 			_swap_geometry(false)
@@ -125,6 +166,9 @@ func tick(playing: bool, dt: float) -> void:
 	var draw := smoothstep(0.0, 0.62, play_weight)
 	var flip := smoothstep(0.29, 0.91, play_weight)
 	var breath := sin(time * 3.8)
+	pose.rear = smoothstep(.13,.85,play_weight)
+	pose.rig_pitch = pose.rear * (-.89 + .023*breath)
+	var across_hips := Basis(Vector3.RIGHT,pose.rig_pitch)
 	prop.position = Vector3(-.075,.612,.071).lerp(Vector3(.018,.419,.247), draw)
 	prop.position.z += .115 * sin(flip*PI)
 	prop.position.y += .013 * breath * flip + .07 * sin(flip*PI)
@@ -132,11 +176,16 @@ func tick(playing: bool, dt: float) -> void:
 	# instead of sweeping it across Alf's glasses. Reverse on the put-away.
 	prop.rotation = Vector3(-.54,-.04,.38).lerp(Vector3(.09,-.135,.22), draw)
 	prop.rotation.z += flip * (-PI+.16+.022*breath)
-	prop.scale = Vector3.ONE * .80
+	var pos := REAR_PIVOT + across_hips*(prop.position-REAR_PIVOT)
+	var orient := Basis.from_euler(prop.rotation)
+	# Keep the soundboard facing the audience as his shoulders rear.
+	orient = Basis(Vector3.RIGHT,pose.rig_pitch*.35)*orient
+	prop.transform = Transform3D(orient.scaled(Vector3.ONE*.80),pos+(BALANCE_SHIFT+Vector3.BACK*.022)*pose.rear)
 	pose.amount = smoothstep(.20,.85,play_weight)
 	pose.clock = time
 	pose.beat = beat_left / .28
-	pose.active = pose.amount > 0.0
+	pose.fret_slide = fret_slide
+	pose.active = pose.amount > 0.0 or pose.rear > 0.0
 
 
 func _swap_geometry(on: bool) -> void:
