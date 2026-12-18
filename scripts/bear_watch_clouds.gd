@@ -195,9 +195,10 @@ void fragment(){
 	float mass = billow(q+vec2(n(q*.84+4.5),n(q*.73-3.6))*.91);
 	float lit = billow(q+vec2(.24,.17))-mass;
 	float puff = smoothstep(.23,.69,mass);
-	vec3 shade = vec3(.52,.61,.73);
-	vec3 silver = vec3(.90,.94,.98);
-	ALBEDO=mix(shade,silver,clamp(.44+lit*1.76+puff*.43,0.,1.));
+	vec3 shade = vec3(.67,.73,.83);
+	vec3 silver = vec3(1.00,.985,.965);
+	float sunlit=smoothstep(.04,.97,clamp(.58+lit*2.12+puff*.37,0.,1.));
+	ALBEDO=mix(shade,silver,sunlit);
 	ALPHA = border * mix(.97, .63+.34*puff,tier);
 }
 """
@@ -240,9 +241,10 @@ void fragment(){
 	float facing=clamp(dot(normalize(NORMAL),VIEW),0.,1.);
 	float feather=smoothstep(.055,.63,facing+(rib-.52)*.39);
 	float top=smoothstep(-.32,.62,turn+(rib-.56)*.55);
-	vec3 shadow=vec3(.62,.70,.79);
-	vec3 lit=vec3(.93,.96,.99);
-	ALBEDO=mix(shadow,lit,clamp(top*.65+.3*soft+.10,0.,1.));
+	vec3 shadow=vec3(.67,.73,.84);
+	vec3 lit=vec3(1.00,.992,.978);
+	float white=smoothstep(.02,.98,clamp(top*.74+.3*soft+.17,0.,1.));
+	ALBEDO=mix(shadow,lit,white);
 	ALPHA=lookout*edge*feather*(.90+.09*soft);
 }
 """
