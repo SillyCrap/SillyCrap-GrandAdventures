@@ -284,6 +284,9 @@ func side_walls(x_left: float, x_right: float, z0: float, z1: float, inner: floa
 ## Solid but unseen, corner [a] to corner [b].
 func wall(a: Vector3, b: Vector3) -> void:
 	var sb := StaticBody3D.new()
+	# Traversal-only wall: keep player collision, but don't treat it like
+	# visible rock in the ferry's aerial camera clearance checks.
+	sb.add_to_group("invisible_traversal_wall")
 	sb.position = (a + b) * 0.5
 	var cs := CollisionShape3D.new(); var box := BoxShape3D.new(); box.size = b - a
 	cs.shape = box

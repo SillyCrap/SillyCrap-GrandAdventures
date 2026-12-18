@@ -43,6 +43,15 @@ const BANTER := preload("res://scripts/companion_banter.gd")
 var _banter: CanvasLayer
 var _banter_check := 0.0
 var _banter_seen := {}
+var _ride: Node3D
+var _ride_mix := 0.0
+var _ride_manual := false
+var _ride_pitch_before := -0.28
+var _ride_restore_pitch := false
+var _ride_sweeping := false
+var _ride_query := PhysicsShapeQueryParameters3D.new()
+var _ride_probe := SphereShape3D.new()
+var _ride_safe_eye := Vector3.INF
 var frame_offset := Vector2.ZERO        # leaning the view off-centre (player 5's bubble covers the middle)
 
 
@@ -55,6 +64,8 @@ func setup(t: Pet, player_prefix: String) -> PetCamera:
 	arm.margin = 0.3
 	var probe := SphereShape3D.new(); probe.radius = 0.3
 	arm.shape = probe
+	_ride_probe.radius = .64
+	_ride_query.shape = _ride_probe
 	add_child(arm)
 	cam = Camera3D.new()
 	cam.fov = 62.0
@@ -292,6 +303,7 @@ func _local_view(blend: float, bog: float, cliff := 0.0, gloomy := 0.0) -> void:
 ## Point at another pet (solo play, switching).
 func follow(t: Pet) -> void:
 	target = t
+	_ride = null; _ride_mix = 0.0; _ride_restore_pitch = false
 	_reset_target_sample(t.global_position)
 	if VIEWS[view][1] < 0.0:
 		pivot_h = t.body_h * 0.85                                       # (the new pet's ear height)
@@ -346,28 +358,69 @@ func _process(dt: float) -> void:
 	var look := Input.get_vector(prefix + "look_left", prefix + "look_right", prefix + "look_up", prefix + "look_down")
 	var drag := pending_drag                                              # a finger or the mouse: turn with it, one to one
 	pending_drag = Vector2.ZERO
-	if look.length() > 0.1 or drag != Vector2.ZERO:
-		yaw -= look.x * 2.8 * dt + drag.x * DRAG_YAW
-		pitch = clampf(pitch - look.y * 1.7 * dt - drag.y * DRAG_PITCH, -1.1, 0.35)
-		idle_look = 0.0
-	elif touch_look_held or (prefix == "p1_" and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)):
-		# A pause mid-gesture is still manual aim, not a request to turn back.
+	var aimed := look.length() > 0.1 or drag != Vector2.ZERO
+	var has_grip := touch_look_held or (prefix == "p1_" and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT))
+	var ferry := target.get_meta("dolphin_ride",null) as Node3D if target.has_meta("dolphin_ride") else null
+	var handed_off := false
+	if is_instance_valid(ferry) and ferry != _ride:
+		_ride = ferry
+		_ride_pitch_before = pitch
+		_ride_restore_pitch = false
+		_ride_manual = false
+	elif not is_instance_valid(ferry) and is_instance_valid(_ride):
+		_ride_restore_pitch = not _ride_manual
+		_ride = null
+		handed_off = true
+	var ferry_progress := clampf(float(_ride.get("flying")),0.,1.) if is_instance_valid(_ride) else 0.0
+	var panoramic := smoothstep(.015,.24,ferry_progress)*(1.-smoothstep(.73,.98,ferry_progress))
+	_ride_mix = lerpf(_ride_mix,panoramic,1.-exp(-dt*5.0))
+	if aimed or has_grip:
+		if is_instance_valid(_ride):
+			_ride_manual = true
+		_ride_restore_pitch = false
+		if aimed:
+			yaw -= look.x * 2.8 * dt + drag.x * DRAG_YAW
+			pitch = clampf(pitch - look.y * 1.7 * dt - drag.y * DRAG_PITCH, -1.1, 0.35)
+		# A stationary touch still holds the shot rather than steering back.
 		idle_look = 0.0
 	else:
 		idle_look += dt
-	# moving and left alone a while: ease round behind them (gently: it doesn't fight you)
+		if is_instance_valid(_ride) and not _ride_manual:
+			var dir := _ride.global_basis.z
+			var from_behind := atan2(-dir.x,-dir.z)
+			# One measured sweep: behind the vessel on departure, out
+			# over the valley mid-flight, back in behind it at the berth.
+			var side_of_trip := -1.0 if int(_ride.get("at_stop"))==0 else 1.0
+			var arc := side_of_trip * lerpf(.25,1.17,smoothstep(.11,.62,ferry_progress))*panoramic
+			yaw = lerp_angle(yaw,from_behind+arc,1.-exp(-dt*2.7))
+			pitch = lerpf(pitch,lerpf(_ride_pitch_before,-.30,panoramic),1.-exp(-dt*3.1))
+		elif _ride_restore_pitch:
+			pitch = lerpf(pitch,_ride_pitch_before,1.-exp(-dt*6.0))
+			if absf(pitch-_ride_pitch_before)<.002:
+				pitch = _ride_pitch_before
+				_ride_restore_pitch = false
+	# Moving and left alone a while: ease round behind them, except on a ride.
 	var flat := Vector2(target.velocity.x, target.velocity.z)
-	if idle_look > RECENTER_AFTER and flat.length() > 2.0:
+	if not is_instance_valid(_ride) and idle_look > RECENTER_AFTER and flat.length() > 2.0:
 		var behind := atan2(-target.facing.x, -target.facing.z)
 		yaw = lerp_angle(yaw, behind, minf(1.0, 0.9 * dt))
-	var want := _target_for_render() + Vector3(0, pivot_h, 0)
+	var want := _target_for_render() + Vector3(0, pivot_h + _ride_mix*2.8, 0)
 	if VIEWS[view][0] == "Adventure":                                    # looking a little ahead of where they're going
 		ahead = ahead.lerp(Vector3(flat.x, 0, flat.y) * AHEAD, minf(1.0, 2.0 * dt))
 		want += ahead
 		_speed_feel(dt, flat.length())
-	global_position = global_position.lerp(want, minf(1.0, 10.0 * dt))
+	else:
+		cam.fov = VIEWS[view][5]
+	cam.fov = lerpf(cam.fov,65.0,_ride_mix)
+	# The landing moves the pet from saddle to platform. Rebase the
+	# spring-arm origin there rather than dragging it through the dock wall.
+	if handed_off:
+		global_position = want
+	else:
+		global_position = global_position.lerp(want, minf(1.0, (22.0 if is_instance_valid(_ride) else 10.0) * dt))
 	_gusts(dt)
 	_apply()
+	_ferry_camera_clearance()
 	target.view_yaw = yaw
 	_show_peripheral_banter(dt)
 
@@ -478,14 +531,63 @@ func _see_past() -> void:
 func _apply() -> void:
 	_see_past()
 	rotation = Vector3(pitch, yaw, 0)
-	arm.spring_length = distance                 # the arm holds the camera back along +Z (closer if rock's in the way)
+	arm.spring_length = distance + _ride_mix * 18.0  # same collision-aware arm, wider only for this rider
+	var lens_shift := 1.0 - _ride_mix
 	if shake_t > 0.0:
 		shake_t = maxf(0.0, shake_t - get_process_delta_time())
-		cam.h_offset = side + frame_offset.x + randf_range(-0.25, 0.25) * shake_t
-		cam.v_offset = frame_offset.y + randf_range(-0.25, 0.25) * shake_t
+		cam.h_offset = (side + frame_offset.x)*lens_shift + randf_range(-0.25, 0.25) * shake_t
+		cam.v_offset = frame_offset.y*lens_shift + randf_range(-0.25, 0.25) * shake_t
 	else:
-		cam.h_offset = side + frame_offset.x
-		cam.v_offset = frame_offset.y
+		cam.h_offset = (side + frame_offset.x)*lens_shift
+		cam.v_offset = frame_offset.y*lens_shift
+
+
+## The normal spring camera remains unchanged on foot. During the
+## wider view, use a sphere sweep from the current rider pivot instead
+## of waiting one physics tick for a long spring-arm change to catch up.
+func _ferry_camera_clearance() -> void:
+	var sweeping := is_instance_valid(_ride) or _ride_mix > .012
+	if sweeping != _ride_sweeping:
+		_ride_sweeping = sweeping
+		arm.set_physics_process_internal(not sweeping)
+		if sweeping:
+			_ride_safe_eye = cam.global_position
+			var exclusions: Array[RID] = [target.get_rid()]
+			for wall in get_tree().get_nodes_in_group("invisible_traversal_wall"):
+				if wall is CollisionObject3D:
+					exclusions.append(wall.get_rid())
+			_ride_query.exclude = exclusions
+	if not sweeping:
+		return
+	var world := get_world_3d()
+	if world == null:
+		return
+	var space := world.direct_space_state
+	var from := arm.global_position
+	var back := global_basis.z.normalized()
+	var reach := distance + _ride_mix*18.0
+	_ride_query.collision_mask = arm.collision_mask
+	_ride_query.motion = Vector3.ZERO
+	# cast_motion does not report an obstacle already overlapping the
+	# starting sphere. Move the pivot up clear before doing the sweep.
+	var found := false
+	for lift in 6:
+		_ride_query.transform = Transform3D(Basis.IDENTITY,from)
+		if space.intersect_shape(_ride_query,1).is_empty():
+			found = true
+			break
+		from.y += .65
+	if not found:
+		if _ride_safe_eye.is_finite():
+			cam.global_position = _ride_safe_eye
+		return
+	_ride_query.motion = back * reach
+	var safe := space.cast_motion(_ride_query)
+	var available := reach
+	if safe.size() >= 2 and safe[0] < 1.0:
+		available = maxf(0.0,reach*safe[0]-.15)
+	cam.global_position = from + back*available
+	_ride_safe_eye = cam.global_position
 
 
 ## The mouse (the keyboard player, P1): hold the right button and move to look round.
