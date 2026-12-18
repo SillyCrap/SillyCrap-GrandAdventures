@@ -36,9 +36,10 @@ static func apply(model: Node3D, key: String) -> void:
 ## Register the coat after tinting, so a second player's private colors keep
 ## their own material and still switch detail live with the other view.
 static func attach_coat_detail(model: Node3D, key: String) -> void:
-	if key != "stiffles":
+	if key != "stiffles" and key != "larry":
 		return
-	var tiers := PackedStringArray(["", "res://assets/textures/quality/stiffles_directional_coat_normal.png"])
+	var path := "res://assets/textures/quality/%s_directional_coat_normal.png" % key
+	var tiers := PackedStringArray(["", path])
 	var quality: int = SaveGame.get_setting("texture_detail")
 	for node: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		if node.skin == null or node.mesh == null:

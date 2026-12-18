@@ -9,6 +9,8 @@ class_name Npc
 ## wind chime, Gomez warms his paws, Walter waddles, the bear snores and the little queen bee frets.
 
 const FARM_CAPER := preload("res://scripts/farm_cat_caper.gd")
+const QUEEN_ULTRA_COLOR := "res://assets/models/folk/queenbee_ultra_albedo.png"
+const QUEEN_ULTRA_FINISH := "res://assets/models/folk/queenbee_ultra_roughness.png"
 
 signal said(line: String)
 
@@ -82,6 +84,23 @@ func _tint(def: Dictionary) -> void:
 	WARDROBE.apply(model,def)
 
 
+## Keep the imported Standard and High paths, including the existing lighting,
+## coated pieces, and UVs. Ultra loads only the two optional authored maps.
+func _queen_finish() -> void:
+	var quality: int = SaveGame.get_setting("texture_detail")
+	for node: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if node.mesh == null:
+			continue
+		for surface in node.mesh.get_surface_count():
+			var base := node.get_active_material(surface) as BaseMaterial3D
+			if base == null or base.albedo_texture == null or base.roughness_texture == null:
+				continue
+			var finish := base.duplicate() as BaseMaterial3D
+			GameGraphics.register_texture_detail(finish, &"albedo_texture", base.albedo_texture, PackedStringArray(["", QUEEN_ULTRA_COLOR]), quality)
+			GameGraphics.register_texture_detail(finish, &"roughness_texture", base.roughness_texture, PackedStringArray(["", QUEEN_ULTRA_FINISH]), quality)
+			node.set_surface_override_material(surface, finish)
+
+
 func setup(def: Dictionary, folk_) -> Npc:
 	folk = folk_
 	role = def.role
@@ -111,6 +130,8 @@ func setup(def: Dictionary, folk_) -> Npc:
 		model.position.y = 0.5 * height                  # (stand it on its hooves)
 	Anime.toonify(model)
 	_tint(def)
+	if def.model == "queenbee":
+		_queen_finish()
 	model.rotation.y = def.get("turn", 0.0)
 	model_root.add_child(model)
 	anim = _find_anim(model)
