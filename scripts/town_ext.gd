@@ -75,7 +75,9 @@ func _street() -> void:
 func _shophouse(at: Vector3, yaw: float, w: float, rng: RandomNumberGenerator) -> Node3D:
 	var root := Node3D.new()
 	root.position = at; root.rotation.y = yaw
-	var house := Architecture.house(w, 4.5, 2, "grey" if rng.randf() < 0.75 else "red")
+	# The plaza already uses axially simplified straight-taper posts on Android.
+	# Keep the same stone drums, full round edge, paint and shadows here too.
+	var house := Architecture.house(w, 4.5, 2, "grey" if rng.randf() < 0.75 else "red", true, false, OS.has_feature("android"))
 	root.add_child(house)
 	var wood := Mats.dark_wood()
 	Architecture._box(root, Vector3(w * 0.86, 0.18, 1.0), Vector3(0, 3.35, 2.55), wood)            # balcony floor

@@ -71,6 +71,8 @@ static func _update_texture_channel(material: Material, channel: StringName, set
 			material.set_shader_parameter(settings.presence, chosen != null)
 	elif material is BaseMaterial3D:
 		material.set(channel, chosen)
+		if settings.presence != &"":
+			material.set(settings.presence, chosen != null)
 
 
 static func default_value(key: String) -> int:

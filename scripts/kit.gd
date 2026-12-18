@@ -4,6 +4,7 @@ class_name Kit
 ## gates...; tools/blender/split_kit.py), in assets/models/kit/<name>.glb. Each sits on its base, centred.
 
 static var _scenes := {}
+const WAGON_ULTRA_NORMAL := "res://assets/textures/quality/honey_wagon_timber_normal.png"
 
 
 ## A kit piece, its longest side [size] metres (keeping its proportions), at [at] turned [yaw].
@@ -31,6 +32,14 @@ static func place(parent: Node, name: String, at: Vector3, yaw := 0.0, size := 2
 				var sm := mm.get_active_material(i)
 				if sm is BaseMaterial3D:
 					(sm as BaseMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
+				if name == "honey_wagon" and mat == null and sm is StandardMaterial3D:
+					var original := sm as StandardMaterial3D
+					if original.normal_enabled or original.normal_texture != null:
+						continue
+					var finish := original.duplicate() as StandardMaterial3D
+					GameGraphics.register_texture_detail(finish, &"normal_texture", null,
+						PackedStringArray(["", WAGON_ULTRA_NORMAL]), SaveGame.get_setting("texture_detail"), &"normal_enabled")
+					mm.set_surface_override_material(i, finish)
 	if mat:
 		for mi in m.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).material_override = mat
