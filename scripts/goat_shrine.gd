@@ -53,7 +53,11 @@ func build(level) -> GoatShrine:
 	wm.material = wood; wheel.mesh = wm; wheel.position = beam.position + Vector3(0, -0.5, 0); wheel.rotation.z = PI * 0.5
 	add_child(wheel)
 	for k in 3:                                                         # pines screening the foot from town
-		Kit.place(self, "pine_clump", BASE + Vector3(-4.5 + k * 4.5, -0.3, 5.5 + (k % 2) * 1.5), k * 1.7, 5.0 + k)
+		var at := BASE + Vector3(-4.5 + k * 4.5, 0, 5.5 + (k % 2) * 1.5)
+		# This verge slopes well below the lift pad. Use the same grove without its
+		# broad molded snow bed, and bury the roots in the real terrain.
+		at.y = level.terrain.ground_y(at.x, at.z) - 0.24
+		Kit.place(self, "pines", at, k * 1.7, 5.0 + k)
 	# the shrine on top
 	statue = Node3D.new(); statue.name = "Statue"; statue.position = t + Vector3(0, 0, -1.6)
 	add_child(statue)
