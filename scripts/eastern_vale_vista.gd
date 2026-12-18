@@ -6,7 +6,9 @@ extends Node3D
 const VIEW_ORIGIN := Vector2(194.0,-634.0)
 const EASTWARD := Vector2(0.724,0.690)
 const CROSS := Vector2(0.690,-0.724)
-const CITY_SITES := [Vector2(-32,224),Vector2(114,287)]
+const GRID_STEP := 8.65
+const GRID_BACK := 128.0
+const CITY_SITES := [Vector2(-32,246),Vector2(109,309)]
 const VIEW_SHADE := """
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
@@ -124,7 +126,7 @@ func _elevation(u: float, v: float) -> float:
 		var sdist := Vector2((u-s.x)/1.28,v-s.y).length()
 		var shelf := 51.0 if i==0 else 68.0
 		var grade := shelf + (u-s.x)*.046+(v-s.y)*.13
-		backdrop = lerpf(backdrop,grade,1.0-smoothstep(18.0,45.0,sdist))
+		backdrop = lerpf(backdrop,grade,1.0-smoothstep(27.0,55.0,sdist))
 	# No landscape intrudes into the playable eastern bounds or covers the
 	# cliff fall at the end of the farm. The silhouette has a buried skirt.
 	return lerpf(-70.0,backdrop,smoothstep(278.0,327.0,p.x)*smoothstep(128.0,181.0,v))
@@ -135,6 +137,22 @@ func _point(u: float, v: float) -> Vector3:
 	return Vector3(p.x,_elevation(u,v),p.y)
 
 
+# Match the same triangles used by the built mesh: small roofs and walls
+# cannot hover over a low-poly interpolation of the analytic heightfield.
+func _surface_at(u: float,v: float) -> Vector3:
+	var ux := floorf(u/GRID_STEP)*GRID_STEP
+	var vz := floorf((v-GRID_BACK)/GRID_STEP)*GRID_STEP+GRID_BACK
+	var a := (u-ux)/GRID_STEP
+	var b := (v-vz)/GRID_STEP
+	var y: float
+	if a+b<=1.0:
+		y=_elevation(ux,vz)*(1.-a-b)+_elevation(ux+GRID_STEP,vz)*a+_elevation(ux,vz+GRID_STEP)*b
+	else:
+		y=_elevation(ux+GRID_STEP,vz+GRID_STEP)*(a+b-1.)+_elevation(ux+GRID_STEP,vz)*(1.-b)+_elevation(ux,vz+GRID_STEP)*(1.-a)
+	var p := _xz(u,v)
+	return Vector3(p.x,y,p.y)
+
+
 func _terrain(mat: Material) -> void:
 	const WIDTH := 107
 	const DEPTH := 72
@@ -142,8 +160,8 @@ func _terrain(mat: Material) -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for j in DEPTH:
 		for i in WIDTH:
-			var u := float(i-53)*8.65
-			var v := 128.0+float(j)*8.65
+			var u := float(i-53)*GRID_STEP
+			var v := GRID_BACK+float(j)*GRID_STEP
 			var p := _point(u,v)
 			p.y = lerpf(-76.0,p.y,1.0-smoothstep(349.0,435.0,absf(u)))
 			st.add_vertex(p)
@@ -169,17 +187,27 @@ func _settlement(site: Vector2, key: int, mat: Material) -> void:
 		for col in (7 if key==0 else 6):
 			if (row+col+key*2)%7==0:
 				continue
-			var u := site.x+(float(col)-3.0)*7.1+float(row)*1.73+rng.randf_range(-1.7,1.5)
-			var p := _point(u,v+rng.randf_range(-1.2,1.3))
+			var u := site.x+(float(col)-3.0)*6.3+float(row)*1.19+rng.randf_range(-1.7,1.5)
+			var p := _surface_at(u,v+rng.randf_range(-1.2,1.3))
 			var w := rng.randf_range(3.1,5.9)
 			var d := rng.randf_range(3.4,6.2)
 			var h := rng.randf_range(3.5,7.4)
 			_house(st,p,Vector3(w,h,d),walls[(row+col)%walls.size()],tiles[rng.randi_range(0,tiles.size()-1)],(row+col)%3==0)
-	var plaza := _point(site.x+4.0,site.y+12.0)
+	var plaza := _surface_at(site.x+4.0,site.y+12.0)
 	_pagoda(st,plaza,3 if key==0 else 4)
-	var boundary := _point(site.x-2.0,site.y-13.7)
-	_box(st,boundary+Vector3(0,1.02,0),Vector3(47.0,3.4,1.35),Color(.43,.42,.35))
-	var gate := boundary+Vector3(3.7,0,-1.8)
+	for i in 8:
+		var boundary := _surface_at(site.x-27.0+float(i)*7.0,site.y-15.8)
+		_box(st,boundary+Vector3(0,-.88,0),Vector3(6.7,7.06,4.6),Color(.37,.37,.32))
+	var gate := _surface_at(site.x+3.7,site.y-16.8)
+	for i in 16:
+		var v0 := site.y-20.0-float(i)*3.4
+		var p := site.x+5.5+sin(float(i)*.21)*11.0
+		var e := site.x+5.5+sin(float(i+1)*.21)*11.0
+		var a := _surface_at(p-1.15,v0)+Vector3.UP*.13
+		var b := _surface_at(p+1.15,v0)+Vector3.UP*.13
+		var c := _surface_at(e+1.15,v0-3.4)+Vector3.UP*.13
+		var d := _surface_at(e-1.15,v0-3.4)+Vector3.UP*.13
+		_quad(st,a,b,c,d,Color(.35,.34,.26))
 	_house(st,gate,Vector3(8.4,7.0,5.1),Color(.50,.43,.34),Color(.37,.25,.19),false)
 	_finish(st,mat,"HearthgateSilhouette" if key==0 else "FarfoldSilhouette")
 
@@ -187,6 +215,7 @@ func _settlement(site: Vector2, key: int, mat: Material) -> void:
 static func _house(st: SurfaceTool, p: Vector3, size: Vector3, wall: Color, tile: Color, rotate: bool) -> void:
 	var w := size.x if not rotate else size.z
 	var d := size.z if not rotate else size.x
+	_box(st,p-Vector3.UP*2.25,Vector3(w*1.04,5.7,d*1.04),wall.darkened(.36))
 	_box(st,p+Vector3(0,size.y*.48-.48,0),Vector3(w,size.y+1.18,d),wall)
 	var lip := p+Vector3(0,size.y+.03,0)
 	_roof(st,lip,Vector2(w+1.13,d+1.09),1.08+w*.17,tile)
