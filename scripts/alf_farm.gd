@@ -82,6 +82,7 @@ func build(ground) -> AlfFarm:
 	_landings(ground)
 	_landmark(ground)
 	WORKS.dress(self, ground)
+	add_child(preload("res://scripts/alf_farm_frost.gd").new().build(ground))
 	return self
 
 
