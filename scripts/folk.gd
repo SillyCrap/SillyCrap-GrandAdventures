@@ -961,13 +961,7 @@ func _shrine(at: Vector3) -> void:
 
 func _cave(at: Vector3) -> void:
 	var b := StaticBody3D.new(); b.position = at
-	var rock := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 4.0; sm.height = 6.0
-	sm.material = Mats.stone(); rock.mesh = sm; rock.position = Vector3(0, 1.5, -2.5)
-	b.add_child(rock)
-	var mouth := MeshInstance3D.new(); var mm := SphereMesh.new(); mm.radius = 1.6; mm.height = 3.4
-	var dark := StandardMaterial3D.new(); dark.albedo_color = Color(0.03, 0.02, 0.03); mm.material = dark
-	mouth.mesh = mm; mouth.position = Vector3(0, 1.0, 1.1); mouth.scale = Vector3(1, 1, 0.3)
-	b.add_child(mouth)
+	b.add_child(BearCrag.new().build_portal())
 	var cs := CollisionShape3D.new(); var sh := SphereShape3D.new(); sh.radius = 3.6
 	cs.shape = sh; cs.position = Vector3(0, 1.0, -2.6)
 	b.add_child(cs)
