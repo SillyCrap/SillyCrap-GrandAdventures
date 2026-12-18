@@ -25,20 +25,20 @@ shader_type spatial;
 render_mode diffuse_burley;
 uniform vec3 charcoal : source_color = vec3(0.24, 0.25, 0.27);
 uniform vec3 slate : source_color = vec3(0.43, 0.40, 0.37);
-varying vec3 rock_p;
+varying highp vec3 rock_p;
 varying vec3 rock_n;
-varying vec2 cave_local;
+varying highp vec2 cave_local;
 uniform sampler2D slab_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D chip_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 
-float rand2(vec2 p) {
-	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+float rand2(highp vec2 p) {
+	highp vec3 p3 = fract(vec3(p.xyx) * 0.1031);
 	p3 += dot(p3, p3.yzx + 33.33);
 	return fract((p3.x + p3.y) * p3.z);
 }
-float grain(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
+float grain(highp vec2 p) {
+	highp vec2 i = floor(p);
+	highp vec2 f = fract(p);
 	f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(rand2(i), rand2(i + vec2(1.0, 0.0)), f.x),
 		mix(rand2(i + vec2(0.0, 1.0)), rand2(i + vec2(1.0)), f.x), f.y);
@@ -58,7 +58,7 @@ void fragment() {
 	float wall = 1.0 - smoothstep(0.32, 0.88, abs(n.y));
 	// Jittered rock slabs, sheared and stretched along the mineral bedding.
 	vec2 p = vec2(cave_local.x * 0.86 + cave_local.y * 0.51, cave_local.y * 0.86 - cave_local.x * 0.51) + vec2(0.94, 1.78);
-	vec2 bed_p = mix(p, vec2(p.x + p.y * 0.4, rock_p.y * 1.85 + p.y * 0.22), wall);
+	highp vec2 bed_p = mix(p, vec2(p.x + p.y * 0.4, rock_p.y * 1.85 + p.y * 0.22), wall);
 	// The compressed entrance, west damp shelves, east sharp chips and rear
 	// cutstone are separate landforms, each easing into the next.
 	float entrance = smoothstep(7.5, 17.0, cave_local.y) * (1.0 - smoothstep(4.3, 12.0, abs(cave_local.x)));
@@ -71,14 +71,15 @@ void fragment() {
 	float break_up = grain(bed_p * 1.45 + vec2(11.7));
 	// Local breaks interrupt rather than outlining every slab. Fine sediment
 	// collects differently on the west shore and alongside the boot-worn track.
-	vec2 bend = bed_p + vec2(wet_field, grain(bed_p * 0.59 + 14.4)) * vec2(0.89,0.75);
+	highp vec2 bend = bed_p + vec2(wet_field, grain(bed_p * 0.59 + 14.4)) * vec2(0.89,0.75);
 	float shale = grain(vec2(bend.x*0.72+bend.y*0.23,bend.y*1.69));
 	float cut = grain(vec2(bend.x*1.52-bend.y*0.34,bend.y*2.43+shale));
 	float exposure = smoothstep(0.29,0.68, grain(bend*0.39+vec2(9.13,0.76)) + east*0.14 + rear*0.10);
 	float eroded_cut = (1.0-smoothstep(0.065,0.205,abs(cut-0.43)))
 		* smoothstep(0.55,0.83,shale) * exposure * smoothstep(0.26,0.68,break_up);
-	float grit = grain(bend*5.3+vec2(2.6,0.81));
-	float grains = grain(bend*13.2+vec2(5.46,4.37));
+	highp float meters_per_pixel = max(length(dFdx(bend)),length(dFdy(bend)));
+	float grit = mix(0.5,grain(bend*5.3+vec2(2.6,0.81)),1.0-smoothstep(0.065,0.20,meters_per_pixel));
+	float grains = mix(0.5,grain(bend*13.2+vec2(5.46,4.37)),1.0-smoothstep(0.026,0.085,meters_per_pixel));
 	float fleck = grit*0.69+grains*0.31;
 	float chips = smoothstep(0.52,0.74,grains) * smoothstep(0.39,0.68,grit);
 	float pocks = (1.0-smoothstep(0.05,0.24,grains)) * (1.0-smoothstep(0.16,0.38,grit));
@@ -111,7 +112,7 @@ void fragment() {
 
 	// Independent mipmapped height-derived normals. Broad split shale stays
 	// legible at hoof height; mineral chips disappear gently in the distance.
-	vec2 nuv = bend + vec2(break_up,shale)*0.34;
+	highp vec2 nuv = bend + vec2(break_up,shale)*0.34;
 	vec2 slab = texture(slab_normal,nuv*0.32 + vec2(0.37,0.79)).rg*vec2(2.0,-2.0)+vec2(-1.0,1.0);
 	vec2 grit_n = texture(chip_normal,nuv*0.98+vec2(0.61,0.23)).rg*vec2(2.0,-2.0)+vec2(-1.0,1.0);
 	vec2 combined = slab * (0.59+exposure*0.29) + grit_n * (0.58+east*0.20+sediment*0.11);

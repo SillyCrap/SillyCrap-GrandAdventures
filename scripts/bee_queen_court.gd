@@ -19,11 +19,11 @@ static var _phases: Dictionary = {}
 
 # The salvaged walk goes around the head and the raised forelimb, then
 # joins the belly deck from the back where the shell is below the landing.
+# Start on the chamber floor beyond the cave tunnel, not across the tunnel exit.
 # Y is the real walking grade: two shallow sags between taller trestles.
 const REAR_FORK := Vector3(4.42,7.33,-8.75)
 const WALK_KNOTS := [
-	Vector3(0.0,0.012,15.8), Vector3(0.0,0.080,13.95), Vector3(0.10,0.24,11.38),
-	Vector3(1.1,0.56,10.12), Vector3(3.45,0.95,10.02), Vector3(5.85,1.22,10.06),
+	Vector3(0.10,-0.035,11.1), Vector3(1.1,0.085,10.12), Vector3(3.45,0.89,10.02), Vector3(5.85,1.22,10.06),
 	Vector3(7.94,0.95,9.93), Vector3(9.43,1.44,9.16),
 	Vector3(10.66,2.40,7.06), Vector3(10.92,3.37,4.31), Vector3(11.36,4.06,1.58),
 	Vector3(11.68,3.80,-0.78), Vector3(11.42,4.36,-3.0), Vector3(10.0,5.41,-5.77),
@@ -195,9 +195,9 @@ static func dress(parent: Node3D, center: Vector3, nest: Vector3) -> Label3D:
 		tile.position = p
 		root.add_child(tile)
 	for side in [-1.0,1.0]:
-		_lantern(root,Vector3(side*2.4,2.65,14.9),0.78,5.7)
-		_beam(root,Vector3(side*2.2,0,14.9),Vector3(side*2.2,2.7,14.9),0.22,Mats.dark_wood())
-		_beam(root,Vector3(side*2.2,2.61,14.9),Vector3(side*2.7,2.61,14.9),0.12,Mats.dark_wood())
+		_lantern(root,Vector3(side*3.72,2.65,10.95),0.78,5.7)
+		_beam(root,Vector3(side*3.59,0,10.95),Vector3(side*3.59,2.7,10.95),0.22,Mats.dark_wood())
+		_beam(root,Vector3(side*3.59,2.61,10.95),Vector3(side*4.0,2.61,10.95),0.12,Mats.dark_wood())
 	# Blue edge fungi contrast with amber and are never placed across the pathway.
 	var rng := RandomNumberGenerator.new(); rng.seed=31409
 	var caps := _wax(Color(0.19,0.53,0.64),0.74)

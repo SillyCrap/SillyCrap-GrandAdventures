@@ -214,7 +214,8 @@ func _valley() -> void:
 	for z in [-50.0, -80.0, -110.0]:
 		put("lantern_post", Vector3(cx - 3.0, y, z), 0.0, 0.8, "box")
 		put("lantern_post", Vector3(cx + 3.0, y, z + 6.0), PI, 0.8, "box")
-	put("house_sunny", Vector3(Valley.CITY.position.x + 7.0, y, -100.0), PI * 0.5, 7.0)
+	# Keep the westbound forest-to-bog trail clear of the cottage and its collider.
+	put("house_sunny", Vector3(Valley.CITY.position.x + 7.0, y, -111.0), PI * 0.5, 7.0)
 	put("house_sunny_tall", Vector3(f[2] - 9.0, y, -95.0), -PI * 0.5, 7.0)
 	put("cherry_tree", Vector3(cx + 6.0, y, -88.0), 0.0, 4.5)
 	put("cherry_tree", Vector3(cx - 7.0, y, -118.0), 1.0, 4.0)

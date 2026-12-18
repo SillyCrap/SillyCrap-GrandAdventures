@@ -63,8 +63,48 @@ func build(floors_: Array) -> Terrain:
 	body.position = Vector3((X0 + X1) * 0.5, 0, (Z0 + Z1) * 0.5)
 	body.add_child(cs)
 	add_child(body)
+	_fill_bee_portal_fringe(collision_heights)
 	_plant()
 	return self
+
+
+## HeightMap holes discard whole 2.5 m triangles when one vertex is NaN.
+## Put back the unaffected part of those triangles at the visual mesh's
+## 1.25 m spacing. The tunnel and skylight cuts stay open, but the solid
+## shoulders no longer have invisible gutters beside their rock.
+func _fill_bee_portal_fringe(cut: PackedFloat32Array) -> void:
+	var faces := PackedVector3Array()
+	for j in range(floori((-154.0 - Z0) / STEP), ceili((-135.0 - Z0) / STEP)):
+		for i in range(floori((-190.0 - X0) / STEP), ceili((-172.0 - X0) / STEP)):
+			var k := j * w + i
+			var a := Vector3(X0 + i * STEP, heights[k], Z0 + j * STEP)
+			var b := Vector3(a.x + STEP, heights[k + 1], a.z)
+			var c := Vector3(a.x, heights[k + w], a.z + STEP)
+			var d := Vector3(b.x, heights[k + w + 1], c.z)
+			if is_nan(cut[k]) or is_nan(cut[k + 1]) or is_nan(cut[k + w]):
+				_bee_portal_small_faces(faces, a, b, c)
+			if is_nan(cut[k + 1]) or is_nan(cut[k + w]) or is_nan(cut[k + w + 1]):
+				_bee_portal_small_faces(faces, b, d, c)
+	if faces.is_empty():
+		return
+	var body := StaticBody3D.new()
+	body.name = "BeePortalTerrainFringe"
+	var hit := CollisionShape3D.new()
+	var mesh := ConcavePolygonShape3D.new()
+	mesh.set_faces(faces)
+	hit.shape = mesh
+	body.add_child(hit)
+	add_child(body)
+
+
+static func _bee_portal_small_faces(faces: PackedVector3Array, a: Vector3, b: Vector3, c: Vector3) -> void:
+	var ab := a.lerp(b, 0.5)
+	var bc := b.lerp(c, 0.5)
+	var ac := a.lerp(c, 0.5)
+	for tri: Array in [[a, ab, ac], [ab, b, bc], [ac, bc, c], [ab, bc, ac]]:
+		var center: Vector3 = (tri[0] + tri[1] + tri[2]) / 3.0
+		if not BeeCavePassage.terrain_opening(center.x, center.z):
+			faces.append_array(PackedVector3Array(tri))
 
 
 # ------------------------------------------------------------------ the shape of the land
