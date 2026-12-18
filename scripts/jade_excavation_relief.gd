@@ -137,7 +137,7 @@ static func _gate_gap(side: int, along: float) -> float:
 func _height(x: float, z: float) -> float:
 	var at := Vector2(x,z)
 	var bed := 0.0
-	for s in SHELVES:
+	for s: Vector4 in SHELVES:
 		var q := at-Vector2(s.x,s.y)
 		var dist := Vector2(q.x*0.92+q.y*0.22,q.y*1.07-q.x*0.26).length()/s.z
 		var split := sin(x*0.49-z*0.61)*0.050+sin(x*1.21+z*0.43)*0.043
@@ -145,7 +145,7 @@ func _height(x: float, z: float) -> float:
 		bed=maxf(bed,ridge)
 	var grain := 0.049+0.041*sin(x*0.88+z*0.91)+0.030*cos(z*1.84-x*1.15)
 	var rim := smoothstep(3.95,6.65,_lane_distance(at))
-	for s in KEEP_Y:
+	for s: Vector4 in KEEP_Y:
 		rim *= smoothstep(s.z,s.z+1.33,at.distance_to(Vector2(s.x,s.y)))
 	# Room edges and adjoining branches retain their exact flat threshold.
 	var edge_x:=smoothstep(18.5,21.89,absf(x))
