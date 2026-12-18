@@ -39,6 +39,8 @@ func build(berth: Vector3, next_stop: Vector3, rock_surface: Terrain = null) -> 
 	_rail(dock, Vector3(5.83, 0, -4.68), Vector3(5.83, 0, -3.29))
 	_rail(dock, Vector3(5.83, 0, 0.02), Vector3(5.83, 0, 2.49))
 	_east_cargo_spur()
+	preload("res://scripts/cloud_long_quay.gd").build(self)
+	preload("res://scripts/cloud_quay_vapor.gd").attach(self,_rock_surface)
 	# Leave the narrow north-west opening for the gangway and the rest of the front protected.
 	_rail(dock, Vector3(-1.30, 0, -4.69), Vector3(5.83, 0, -4.69))
 	var lower := _deck("LowerLoadingApron", Vector3(49.65, LOWER_Y, -76.92), Vector2(8.8, 6.0))
@@ -468,7 +470,7 @@ func _passenger_markers() -> void:
 	var paint := _mat(Color(0.64,0.38,0.14),0.87,0.0)
 	var rows := [
 		[Vector3(56.58,MAIN_Y,-58.27),-0.23, "FERRY   ↖"],
-		[Vector3(56.94,MAIN_Y,-67.20),-0.08, "BOARDING   ↖"],
+		[Vector3(56.94,MAIN_Y,-67.20),-0.08, "01 · FERRY   ↖"],
 		[Vector3(64.40,MAIN_Y,-60.63),0.16, "EAST FREIGHT   →"],
 	]
 	for row: Array in rows:
@@ -619,6 +621,9 @@ func _east_cargo_spur() -> void:
 			structure.strut(a[side]-Vector3.UP*0.17,b[side]-Vector3.UP*0.17,Vector2(.22,.28),wood)
 			# On the final low threshold the rail gives way to a wheel curb,
 			# so a broad character can turn onto the dispatch yard.
+			if i==4 and side==1:
+				# Landside seam into the long, guarded quay.
+				continue
 			if i<sides.size()-2:
 				_east_rail(work,structure,a[side],b[side])
 			else:
@@ -713,9 +718,11 @@ func _east_mesh(parent:Node3D,st:SurfaceTool,material:Material,label:String)->vo
 
 
 func _breakbulk_lip()->void:
-	var at:=Vector3(75.52,33.332,-69.06)
+	# The gangway to the long quay needs the old shelter footprint.
+	# Shift the handcart stop to the wider bayside shoulder.
+	var at:=Vector3(92.0,33.332,-70.56)
 	var body:=_static("CliffsideTransferShelter",at)
-	body.rotation.y=-0.34
+	body.rotation.y=-PI*.5
 	var beam:=_cedar(true)
 	var art:=HARBOR_ART.new();body.add_child(art)
 	for z:float in [-1.52,1.52]:
@@ -742,7 +749,7 @@ func _breakbulk_lip()->void:
 	_route_text(placard,"EAST FREIGHT",Vector3(0,0,.055),.0030,Color("#ebc47e"))
 	_hang(body,Vector3(-.64,2.59,-1.56),.25,false)
 	# Cargo cart parked on the widened shoulder, not the new tread.
-	Kit.place(self,"hand_cart",Vector3(74.18,33.335,-67.85),-0.49,1.44,"")
+	Kit.place(self,"hand_cart",Vector3(90.82,33.335,-70.0),1.42,1.44,"")
 
 
 func _west_freight_quay() -> void:

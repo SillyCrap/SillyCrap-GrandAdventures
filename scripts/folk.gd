@@ -344,6 +344,20 @@ func _ready() -> void:
 			[run[8], "walk", 0.08, 0.0],
 			[run[10], "walk", 0.08, 0.0],
 		])
+		# Ordinary rat townsfolk, not extra baggage actors on the passenger
+		# gangway. Short errands with pauses keep the long quay lived in.
+		_dockhand("Nim", "rat", .91, "rat", 1.02, [
+			[Vector3(85.8,33.333,-70.85), "idle", 5.0, PI],
+			[Vector3(90.6,33.333,-71.27), "walk", 0.09, 0.0],
+			[Vector3(96.7,33.333,-72.22), "idle", 9.0, PI],
+			[Vector3(89.7,33.333,-71.06), "idle", 3.0, -PI*.5],
+		])
+		_dockhand("Ming", "rat", 1.0, "rat", .89, [
+			[Vector3(124.1,33.333,-73.11), "idle", 8.0, -PI*.5],
+			[Vector3(131.2,33.333,-72.75), "idle", 3.5, PI*.5],
+			[Vector3(138.4,33.333,-72.85), "idle", 7.0, PI],
+			[Vector3(130.6,33.333,-74.07), "walk", 0.09, 0.0],
+		])
 		_dockhand("Lookout Lu", "gomez", 1.2, "gomez", 1.1, [
 			[Vector3(46.9, lookout, -64.65), "idle", 6.5, PI],
 			[Vector3(47.05, lookout, -67.55), "idle", 4.0, PI],

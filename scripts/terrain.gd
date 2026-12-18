@@ -56,7 +56,6 @@ func build(floors_: Array) -> Terrain:
 		var mesh := data[0] as ArrayMesh
 		var cells := _split_render_surface(mesh)
 		if not cells.is_empty():
-			data.append(mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
 			data.append(cells)
 			data[0] = null
 		_cache[key] = data
@@ -216,7 +215,7 @@ func height_at(x: float, z: float) -> float:
 
 ## Gorges: deep cuts between peaks (the rope bridges cross them). [from, to, half-width, floor height]
 const GORGES := [[Vector2(70.5, 23.8), Vector2(57.5, 9.0), 6.0, 3.0],
-	[Vector2(40.0, -86.0), Vector2(84.0, -86.0), 14.0, -6.0]]   # (the ravine north of Cloud Dock: the dolphin ferry's berth)
+	[Vector2(40.0, -86.0), Vector2(149.5, -86.0), 14.0, -6.0]]   # (the ravine north of Cloud Dock: the dolphin ferry's berth)
 
 func _gorges(x: float, z: float, h: float) -> float:
 	for g in GORGES:
@@ -228,6 +227,17 @@ func _gorges(x: float, z: float, h: float) -> float:
 		if d < w * 1.6:
 			var cut: float = g[3] + maxf(0.0, d - w * 0.5) * 2.2              # (steep walls up from the floor)
 			h = lerpf(h, minf(h, cut), 1.0 - smoothstep(w * 1.1, w * 1.6, d))
+	# Only the east extension gets a wider flight pocket. Preserve the
+	# original near berth, paths and all southern streams; cut a true cliff
+	# under the new two hulls rather than sinking them into snowy rock.
+	if x>69.0 and x<159.5 and z<-66.5 and z>-120.0:
+		# The north throat widens gradually; leave the west timber ferry
+		# basin unchanged near its edge instead of cutting a fin in the rim.
+		var east_shelf:=lerpf(83.8,69.0,smoothstep(96.0,109.0,-z))
+		var side:=smoothstep(east_shelf,85.0,x)*(1.0-smoothstep(154.0,159.5,x))
+		var distance:=absf(z+93.0)
+		var harbor:float=-7.8+maxf(0.0,distance-12.0)*2.18
+		h=lerpf(h,minf(h,harbor),side*(1.0-smoothstep(22.0,26.5,distance)))
 	return h
 
 
@@ -323,7 +333,10 @@ func _make() -> Array:
 			st.add_index(a + 1); st.add_index(a + rw + 1); st.add_index(a + rw)
 	st.generate_normals()
 	var m := st.commit()
-	return [m, hs, w, d]
+	# Preserve the original row-major grid for visual cliff probes.
+	# SurfaceTool normal generation can reorder committed render vertices
+	# around omitted cave faces; it is not a heightfield lookup table.
+	return [m, hs, w, d, verts]
 
 
 ## Distinct broken beds wrap the low headwall. Do not alter the land collider.
@@ -388,7 +401,7 @@ func visual_surface_vertices() -> PackedVector3Array:
 	var c: Array = _cache.get(str(floors.hash()), [])
 	if c.is_empty():
 		return PackedVector3Array()
-	if c.size() >= 6:
+	if c.size() >= 5:
 		return c[4]
 	var mesh := c[0] as ArrayMesh
 	return mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
