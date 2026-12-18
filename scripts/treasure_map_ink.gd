@@ -61,7 +61,7 @@ func _draw() -> void:
 		return
 	_font = ThemeDB.fallback_font
 	_pen = clampf(minf(size.x, size.y) / 255.0, 0.63, 1.65)
-	_type_size = clampi(roundi(minf(size.x * 0.045, size.y * 0.048)), 11, 20)
+	_type_size = clampi(roundi(minf(size.x * 0.033, size.y * 0.048)), 11, 20)
 	_page = Rect2(Vector2(5, 4), size - Vector2(11, 10))
 	_paper()
 	var top := float(_type_size) + 16.0

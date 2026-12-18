@@ -95,7 +95,7 @@ func _mouth(level) -> void:
 	gate.add_child(Smoke.new().build(m + Vector3(-0.6, 3.6, 0), "chimney"))  # (the smell, wafting out)
 	mouth_area = Area3D.new()
 	var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = Vector3(1.6, 4.0, 4.2); cs.shape = bs
-	mouth_end = Passage.tunnel(self, MOUTH + Vector3(-0.3, 0, 0), Vector3(-1, 0, 0), 11.0, 4.4, 4.4)   # in under the rock, darker and darker
+	mouth_end = Passage.tunnel(self, MOUTH + Vector3(-0.3, 0, 0), Vector3(-1, 0, 0), 11.0, 4.4, 4.4, true)   # in under the rock, darker and darker
 	mouth_area.add_child(cs); mouth_area.position = mouth_end + Vector3(0, 2.0, 0)
 	mouth_area.body_entered.connect(_on_mouth)
 	add_child(mouth_area)
