@@ -13,6 +13,10 @@ const STRIP_ROWS := 128 # Plus one shared texel at each edge for bilinear filter
 ## The part of the world it covers: x from, z from, width, depth (metres).
 # Standard town atlas; isolated patches can allocate much smaller atlases.
 const TOWN_BOUNDS := Rect2(-24.0, -198.0, 48.0, 266.0)
+# Local deep-powder pilot on the west cross-road's unswept south shoulder.
+# Keep it off the swept flagstones, doors, and the walkable collision.
+const DEEP_SNOW_TRIAL := Rect2(-10.25, 6.3, 7.0, 5.0)
+const DEEP_SNOW_DEPTH := 0.105
 var bounds := TOWN_BOUNDS          # (to z 68: the lower street too)
 
 var image: Image
@@ -46,6 +50,8 @@ uniform bool has_powder_normal = false;
 uniform bool smooth_compat_tracks = false;
 uniform vec4 bounds;            // x from, z from, width, depth
 uniform float depth = 0.14;
+uniform vec4 deep_snow_rect; // xmin, zmin, xmax, zmax
+uniform float deep_snow_depth = 0.0;
 uniform vec3 fresh : source_color = vec3(0.84, 0.87, 0.95);
 uniform vec3 packed_col : source_color = vec3(0.55, 0.62, 0.8);
 global uniform vec3 wind;
@@ -77,6 +83,10 @@ float vnoise(highp vec2 p) {
 float leftover(vec2 xz) {
 	return smoothstep(0.42, 0.68, vnoise(xz * 0.9) * 0.7 + vnoise(xz * 3.1) * 0.3);
 }
+float extra_powder(vec2 xz) {
+	vec2 inset = min(xz - deep_snow_rect.xy, deep_snow_rect.zw - xz);
+	return deep_snow_depth * smoothstep(0.0, 0.85, min(inset.x, inset.y));
+}
 float height_at(vec2 xz, vec3 t) {
 	float open_ = mix(1.0, 0.05 + 0.6 * leftover(xz), t.b);
 	// Broad wind-laid shoulders with narrower pillows in the hollows.
@@ -86,13 +96,20 @@ float height_at(vec2 xz, vec3 t) {
 	float pillows = smoothstep(0.28, 0.83, vnoise(drift_uv * vec2(1.2, 2.7))) * 0.064;
 	float lumps = broad + pillows + vnoise(xz * 5.8) * 0.013;
 	float fresh_lift = 1.0 - smoothstep(0.06, 0.98, t.r) * 0.73;
-	return (depth * (1.0 - t.r) + t.g * 0.09 + lumps * fresh_lift) * open_ + 0.004;
+	float bank = extra_powder(xz);
+	if (bank > 0.0) {
+		fresh_lift += bank * 2.25 * (1.0 - smoothstep(0.10, 0.88, t.r));
+	}
+	float deep_relief = bank * (1.0 - smoothstep(0.08, 0.93, t.r) + t.g * (1.0 - t.r) * 0.23);
+	return (depth * (1.0 - t.r) + t.g * 0.09 + lumps * fresh_lift + deep_relief) * open_ + 0.004;
 }
 float press_relief(vec2 xz) {
 	vec3 trail_data = trail_at(xz);
 	// Powder details remain separate. This is just the broad relief stamped
 	// into the track, sampled over more than one atlas texel.
-	return (-depth * trail_data.r + 0.09 * trail_data.g) * (1.0 - 0.62 * trail_data.b);
+	float extra_shift = extra_powder(xz) * (-smoothstep(0.08, 0.93, trail_data.r)
+		+ trail_data.g * (1.0 - trail_data.r) * 0.23);
+	return (-depth * trail_data.r + 0.09 * trail_data.g + extra_shift) * (1.0 - 0.62 * trail_data.b);
 }
 
 void vertex() {
@@ -225,6 +242,10 @@ func _init(region := TOWN_BOUNDS, regional := false) -> void:
 		material.set_shader_parameter("trail", texture)
 	material.set_shader_parameter("bounds", Vector4(bounds.position.x, bounds.position.y, bounds.size.x, bounds.size.y))
 	material.set_shader_parameter("depth", DEPTH)
+	if not regional and bounds == TOWN_BOUNDS:
+		material.set_shader_parameter("deep_snow_rect", Vector4(DEEP_SNOW_TRIAL.position.x,
+			DEEP_SNOW_TRIAL.position.y, DEEP_SNOW_TRIAL.end.x, DEEP_SNOW_TRIAL.end.y))
+		material.set_shader_parameter("deep_snow_depth", DEEP_SNOW_DEPTH)
 	material.set_shader_parameter("smooth_compat_tracks", RenderingServer.get_current_rendering_method() == "gl_compatibility")
 	material.set_shader_parameter("stone", Mats.stone_texture())
 	var grain := Mats.painted("snow_n")
@@ -292,10 +313,98 @@ func surface(a: Vector3, b: Vector3) -> MeshInstance3D:
 	pm.subdivide_width = int(pm.size.x * 2.0)
 	pm.subdivide_depth = int(pm.size.y * 2.0)
 	pm.material = material
-	mi.mesh = pm
 	mi.position = Vector3((a.x + b.x) * 0.5, a.y, (a.z + b.z) * 0.5)
-	mi.extra_cull_margin = DEPTH + 0.2
+	var surface_bounds := Rect2(Vector2(a.x, a.z), pm.size)
+	var pilot := not _regional and bounds == TOWN_BOUNDS and absf(a.y) < 0.01 and surface_bounds.encloses(DEEP_SNOW_TRIAL)
+	mi.mesh = _refine_trial(pm, Vector2(mi.position.x, mi.position.z)) if pilot else pm
+	mi.extra_cull_margin = DEPTH + 0.2 + (DEEP_SNOW_DEPTH * 1.3 if pilot else 0.0)
 	return mi
+
+
+## Split only the original plaza triangles inside the test patch. The next
+## ring receives the same shared midpoint indices, so there are no T-junctions.
+## The rest of the original surface keeps its exact triangles and attributes.
+static func _refine_trial(plane: PlaneMesh, origin: Vector2) -> ArrayMesh:
+	var arrays := plane.get_mesh_arrays()
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var tangents: PackedFloat32Array = arrays[Mesh.ARRAY_TANGENT]
+	var old_indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var out := PackedInt32Array()
+	var edge_points := {}
+	var refine_bounds := DEEP_SNOW_TRIAL.grow(0.22)
+	for i in range(0, old_indices.size(), 3):
+		var a := old_indices[i]
+		var b := old_indices[i + 1]
+		var c := old_indices[i + 2]
+		var center := (vertices[a] + vertices[b] + vertices[c]) / 3.0
+		if not refine_bounds.has_point(Vector2(center.x, center.z) + origin):
+			continue
+		for edge in [Vector2i(a, b), Vector2i(b, c), Vector2i(c, a)]:
+			var key := _trial_edge(edge.x, edge.y)
+			if edge_points.has(key):
+				continue
+			edge_points[key] = vertices.size()
+			vertices.append((vertices[edge.x] + vertices[edge.y]) * 0.5)
+			normals.append(Vector3.UP)
+			uv.append((uv[edge.x] + uv[edge.y]) * 0.5)
+			for axis in 4:
+				tangents.append(tangents[edge.x * 4 + axis])
+	for i in range(0, old_indices.size(), 3):
+		var a := old_indices[i]
+		var b := old_indices[i + 1]
+		var c := old_indices[i + 2]
+		var ab: int = edge_points.get(_trial_edge(a, b), -1)
+		var bc: int = edge_points.get(_trial_edge(b, c), -1)
+		var ca: int = edge_points.get(_trial_edge(c, a), -1)
+		if ab >= 0 and bc >= 0 and ca >= 0:
+			out.append_array(PackedInt32Array([a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca]))
+		elif ab < 0 and bc < 0 and ca < 0:
+			out.append_array(PackedInt32Array([a, b, c]))
+		else:
+			# For the thin transition ring, fan the stitched perimeter around
+			# an interior point, retaining the base triangle winding.
+			var perimeter := PackedInt32Array([a])
+			if ab >= 0: perimeter.append(ab)
+			perimeter.append(b)
+			if bc >= 0: perimeter.append(bc)
+			perimeter.append(c)
+			if ca >= 0: perimeter.append(ca)
+			var center := vertices.size()
+			vertices.append((vertices[a] + vertices[b] + vertices[c]) / 3.0)
+			normals.append(Vector3.UP)
+			uv.append((uv[a] + uv[b] + uv[c]) / 3.0)
+			for axis in 4:
+				tangents.append(tangents[a * 4 + axis])
+			for k in perimeter.size():
+				out.append_array(PackedInt32Array([center, perimeter[k], perimeter[(k + 1) % perimeter.size()]]))
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	arrays[Mesh.ARRAY_TANGENT] = tangents
+	arrays[Mesh.ARRAY_INDEX] = out
+	var result := ArrayMesh.new()
+	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	result.surface_set_material(0, plane.material)
+	return result
+
+
+static func _trial_edge(a: int, b: int) -> Vector2i:
+	return Vector2i(mini(a, b), maxi(a, b))
+
+
+func hoofprint(at: Vector3, facing: Vector3) -> void:
+	var p := Vector2(at.x, at.z)
+	if _regional or bounds != TOWN_BOUNDS or absf(at.y) > 0.35 or not DEEP_SNOW_TRIAL.has_point(p):
+		stamp(at, 0.13, 0.5, 0.2)
+		return
+	var edge := minf(minf(p.x - DEEP_SNOW_TRIAL.position.x, DEEP_SNOW_TRIAL.end.x - p.x),
+		minf(p.y - DEEP_SNOW_TRIAL.position.y, DEEP_SNOW_TRIAL.end.y - p.y))
+	var influence := smoothstep(0.0, 0.85, edge)
+	var along := Vector2(facing.x, facing.z).normalized()
+	stamp(at, lerpf(0.13, 0.147, influence), lerpf(0.5, 0.72, influence),
+		lerpf(0.2, 0.37, influence), along, influence)
 
 
 func _px(p: Vector3) -> Vector2:
@@ -304,7 +413,7 @@ func _px(p: Vector3) -> Vector2:
 
 ## Press the snow down in a circle [radius] m round [at] ([strength] 0..1 per press), heaping the snow it
 ## pushes out round the edge. Paths build up as the presses overlap.
-func stamp(at: Vector3, radius: float, strength := 0.6, heap := 0.35) -> void:
+func stamp(at: Vector3, radius: float, strength := 0.6, heap := 0.35, along := Vector2.ZERO, contact := 0.0) -> void:
 	if not _regional and not bounds.grow(radius*1.7).has_point(Vector2(at.x,at.z)):
 		if is_inside_tree():
 			for patch in get_tree().get_nodes_in_group("regional_powder_patches"):
@@ -313,13 +422,19 @@ func stamp(at: Vector3, radius: float, strength := 0.6, heap := 0.35) -> void:
 	var c := _px(at)
 	var r := radius * PX_PER_M
 	var r2 := r * 1.7
-	var x0 := maxi(0, int(c.x - r2)); var x1 := mini(image.get_width() - 1, int(c.x + r2))
-	var y0 := maxi(0, int(c.y - r2)); var y1 := mini(image.get_height() - 1, int(c.y + r2))
+	var footprint := r2 * (1.0 + 0.40 * contact)
+	var side := Vector2(along.y, -along.x)
+	var x0 := maxi(0, int(c.x - footprint)); var x1 := mini(image.get_width() - 1, int(c.x + footprint))
+	var y0 := maxi(0, int(c.y - footprint)); var y1 := mini(image.get_height() - 1, int(c.y + footprint))
 	if x0 > x1 or y0 > y1:
 		return
 	for y in range(y0, y1 + 1):
 		for x in range(x0, x1 + 1):
-			var d := Vector2(x, y).distance_to(c)
+			var offset := Vector2(x, y) - c
+			var d := offset.length()
+			if contact > 0.0 and along != Vector2.ZERO:
+				d = Vector2(offset.dot(along) / (1.0 + contact * 0.40),
+					offset.dot(side) / (1.0 - contact * 0.15)).length()
 			if d > r2:
 				continue
 			var px := image.get_pixel(x, y)

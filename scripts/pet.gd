@@ -891,7 +891,9 @@ func _snow_trail(dt: float) -> void:
 			step_left = not step_left
 			var side := Vector3(facing.z, 0, -facing.x) * (0.14 if step_left else -0.14)
 			_snow().footprint(global_position + side, facing)
-			_press(global_position + side, 0.13, 0.5, 0.2)          # each hoof sinks in
+			var snow_contact := _ground()
+			if snow_contact:
+				snow_contact.hoofprint(global_position + side, facing) # each hoof sinks in
 			_fx("snow_step", -14.0 if flat < speed * 0.7 else -8.0, 1.15 if kit == "goat" else 0.95)
 			if flat > speed * 0.7:
 				_snow().puff(global_position - facing * 0.3, 0.35, -facing)
