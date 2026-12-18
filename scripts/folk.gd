@@ -405,6 +405,7 @@ func _ready() -> void:
 	# the bear's cave mouth (closed until the map is found) and the bee queen's hive
 	_cave(by_name["The Bear"].home + Vector3(0, 0, -2.5))
 	_farm_scene()
+	MountainLocals.build(self)
 
 
 func _farm_scene() -> void:
