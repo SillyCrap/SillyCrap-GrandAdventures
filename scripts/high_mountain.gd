@@ -218,6 +218,18 @@ func ground_y(x: float, z: float) -> float:
 	return lerpf(lerpf(heights[j * w + i], heights[j * w + i + 1], u), lerpf(heights[(j + 1) * w + i], heights[(j + 1) * w + i + 1], u), v)
 
 
+## Exact piecewise triangular surface drawn by _mesh, for wide timber decks
+## and materials laid a few centimeters above the real ground.
+func land_face_y(x:float,z:float)->float:
+	var fx:=clampf((x-X0)/STEP,0.0,w-1.001)
+	var fz:=clampf((z-Z0)/STEP,0.0,d-1.001)
+	var i:=int(fx); var j:=int(fz); var u:=fx-i; var v:=fz-j
+	var a:=j*w+i
+	if u+v<=1.0:
+		return heights[a]+(heights[a+1]-heights[a])*u+(heights[a+w]-heights[a])*v
+	return heights[a+1+w]+(heights[a+w]-heights[a+1+w])*(1.0-u)+(heights[a+1]-heights[a+1+w])*(1.0-v)
+
+
 ## Where a pad is (on its ground).
 static func pad(key: String) -> Vector3:
 	var pd: Array = PADS[key]
