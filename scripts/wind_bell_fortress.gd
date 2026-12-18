@@ -5,10 +5,14 @@ const CENTER := Vector3(-72.0, 79.0, -486.0)
 const TRAIL := [Vector3(-108.0, -430.24, 71.52), Vector3(-98, -436, 72.4),
 	Vector3(-93, -449, 74.9), Vector3(-85, -461, 77.7), Vector3(-76, -470, 79.0),
 	Vector3(-72, -476, 79.0), Vector3(-72, -483, 79.0)]
+const EAST_LANE := [Vector2(4.7,1.9), Vector2(11.5,1.7), Vector2(17.3,1.55), Vector2(23.0,1.4), Vector2(29.4,1.3), Vector2(34.0,1.1)]
+const UPPER_LANE := [Vector2(18.4,1.52),Vector2(19.8,-3.8),Vector2(22.0,-6.4),Vector2(26.5,-7.5),Vector2(32.0,-7.2)]
+const LOWER_LANE := [Vector2(23.1,1.4),Vector2(24.4,5.4),Vector2(27.8,8.35),Vector2(34.2,8.4)]
 const RESIDENTS := [
-	["Bellkeeper Baozi", Vector3(-5.7, 0, 4.0), 1.70, Color("#c6a87a"), "We ring the big bell for fog. The little ones are just for gossip."],
-	["Auntie Buttercup", Vector3(5.2, 0, 3.5), 1.55, Color("#e4c3a0"), "Wide ramps, warm hay, and no stairs before breakfast."],
-	["Moss Hoof", Vector3(-1.2, 0, -4.8), 1.82, Color("#8e7863"), "I sent the first batch of cloud butter down to Lantern Town."]
+	["Bellkeeper Baozi", Vector3(4.9, 0, 0.2), 1.70, Color("#c6a87a"), "We ring the big bell for fog. The little ones are just for gossip."],
+	["Auntie Buttercup", Vector3(28.3, 0, 7.8), 1.55, Color("#e4c3a0"), "Wide ramps, warm hay, and no stairs before breakfast."],
+	["Moss Hoof", Vector3(26.1, 0, -6.9), 1.82, Color("#8e7863"), "I sent the first batch of cloud butter down to Lantern Town."],
+	["Copper Nose", Vector3(34.0,0,1.8), 1.58, Color("#a47f57"), "The little path is steep, but at least it isn’t stairs."]
 ]
 
 var casts: Array[Npc] = []
@@ -44,26 +48,51 @@ static func route_sample(x: float, z: float) -> Vector2:
 			y = lerpf(u.z,v.z,t)
 	return Vector2(best,y)
 
+static func _lane_offset(p: Vector2, path: Array) -> float:
+	var best:=INF
+	for i in path.size()-1:
+		best=minf(best,p.distance_to(Geometry2D.get_closest_point_to_segment(p,path[i],path[i+1])))
+	return best
+
+static func _shelf(x:float,z:float,p:Vector2,rx:float,rz:float,soft:float)->float:
+	return 1.0-smoothstep(1.0,1.0+soft,Vector2((x-p.x)/rx,(z-p.y)/rz).length())
+
 static func grade(x: float, z: float, h: float) -> float:
-	if x < -124.0 or x > -43.0 or z < -513.0 or z > -421.0:
+	if x < -124.0 or x > -22.0 or z < -513.0 or z > -421.0:
 		return h
-	var dx := (x-CENTER.x)/1.05
-	var dz := (z-CENTER.z)/1.08
+	var q := Vector2(x-CENTER.x,z-CENTER.z)
+	var dx := q.x/1.05
+	var dz := q.y/1.08
 	var r := Vector2(dx,dz).length()
-	h = lerpf(h,CENTER.y,1.0-smoothstep(17.0,24.0,r))
+	# Keep the gate and courtyard floor, but step the rear hall, the upper
+	# homes and the lower barn around it rather than flattening the entire spur.
+	h = lerpf(h,CENTER.y,1.0-smoothstep(16.0,23.0,r))
+	h = lerpf(h,80.9,_shelf(q.x,q.y,Vector2(-6.1,-7.1),5.5,5.2,0.40))
+	h = lerpf(h,81.8,_shelf(q.x,q.y,Vector2(26.4,-8.0),13.6,6.0,0.35))
+	h = lerpf(h,73.9,_shelf(q.x,q.y,Vector2(27.4,10.1),13.3,7.5,0.38))
+	h = lerpf(h,79.0-3.8*smoothstep(10.5,35.0,q.x),_shelf(q.x,q.y,Vector2(24.0,1.85),16.5,3.0,0.28))
+	var east:=minf(_lane_offset(q,EAST_LANE), q.distance_to(Geometry2D.get_closest_point_to_segment(q,Vector2(30.0,1.3),Vector2(39.0,1.1))))
+	var upper:=_lane_offset(q,UPPER_LANE)
+	var lower:=_lane_offset(q,LOWER_LANE)
+	h=lerpf(h,79.0-3.8*smoothstep(10.5,35.0,q.x),1.0-smoothstep(3.1,5.6,east))
+	h=lerpf(h,78.7+3.1*(1.0-smoothstep(-7.4,1.6,q.y)),1.0-smoothstep(2.1,4.0,upper))
+	h=lerpf(h,77.5-3.55*smoothstep(1.4,8.5,q.y),1.0-smoothstep(2.15,4.1,lower))
 	var tr := route_sample(x,z)
 	return lerpf(h,tr.y,1.0-smoothstep(3.7,9.5,tr.x))
 
 static func clear(x: float,z: float) -> bool:
-	if x < -119 or x > -50 or z > -424 or z < -507:
+	if x < -119 or x > -25 or z > -424 or z < -507:
 		return false
-	return Vector2(x-CENTER.x,z-CENTER.z).length()<19 or route_sample(x,z).x<3.7
+	var q:=Vector2(x-CENTER.x,z-CENTER.z)
+	return q.length()<19.0 or (q.x>11.0 and q.x<42.0 and absf(q.y)<16.0) or route_sample(x,z).x<3.7
 
 static func path_ink(x: float,z: float) -> float:
-	if x < -117 or x > -53 or z > -425 or z < -503:
+	if x < -117 or x > -32 or z > -425 or z < -503:
 		return 0.0
-	return maxf(0.70*(1.0-smoothstep(1.95,3.3,route_sample(x,z).x)),
-		0.47*(1.0-smoothstep(8.0,13.0,Vector2(x-CENTER.x,z-CENTER.z).length())))
+	var q:=Vector2(x-CENTER.x,z-CENTER.z)
+	var lanes:=minf(_lane_offset(q,EAST_LANE),minf(_lane_offset(q,UPPER_LANE),_lane_offset(q,LOWER_LANE)))
+	return maxf(0.70*(1.0-smoothstep(1.85,3.2,minf(lanes,route_sample(x,z).x))),
+		0.44*(1.0-smoothstep(8.0,13.0,q.length())))
 
 func build(high: Node3D) -> Node3D:
 	name = "WindBellFortress"
@@ -78,7 +107,8 @@ func build(high: Node3D) -> Node3D:
 	# Low masonry keeps the courtyard and wide gate usable by the herd.
 	_wall(Vector3(-12,0,-10),Vector3(12,0,-10),3.2)
 	_wall(Vector3(-12,0,-10),Vector3(-12,0,8.4),3.0)
-	_wall(Vector3(12,0,-10),Vector3(12,0,8.4),3.0)
+	_wall(Vector3(12,0,-10),Vector3(12,0,-1.9),3.0)
+	_wall(Vector3(12,0,5.5),Vector3(12,0,8.4),3.0)
 	_wall(Vector3(-12,0,8.4),Vector3(-3.4,0,8.4),2.9)
 	_wall(Vector3(3.4,0,8.4),Vector3(12,0,8.4),2.9)
 	for x in [-12.0,12.0]:
@@ -91,11 +121,12 @@ func build(high: Node3D) -> Node3D:
 	_sign(Vector3(3.35,1.13,12.9),"CAUTION: LOUD BELLS",2.9,0.56)
 	# A broad sheltered barn and loft behind the courtyard, with stock and milk churns outside.
 	var home := Architecture.house(8.4,6.2,3,"grey",true,false,true)
-	home.name = "GustwatchHall"; home.position = Vector3(5.0,0,-5.7); add_child(home)
+	home.name = "GustwatchHall"; home.position = Vector3(-6.0,1.35,-6.7); add_child(home)
 	for i in 5:
-		_bell_mesh(self,Vector3(1.85+1.55*i,2.65,-2.3),0.19)
-	_tower(Vector3(-6.9,0,-3.7))
-	for at: Vector3 in [Vector3(-8.8,0,4.1),Vector3(7.9,0,4.45)]:
+		_bell_mesh(self,Vector3(-9.15+1.55*i,3.99,-3.4),0.19)
+	_tower(Vector3(5.55,0,-4.16))
+	_hamlet(high)
+	for at: Vector3 in [Vector3(-8.8,0,4.1),Vector3(8.4,0,5.45)]:
 		_box(self,at+Vector3(0,0.25,0),Vector3(2.7,0.49,1.13),_wood,true)
 		_box(self,at+Vector3(0,0.54,0),Vector3(2.44,0.24,0.86),_hay)
 		for i in 3:
@@ -108,6 +139,92 @@ func build(high: Node3D) -> Node3D:
 	if is_instance_valid(high):
 		_populate.call_deferred()
 	return self
+
+
+func _hamlet(high:Node3D) -> void:
+	# Upper row of homes, summer feed terrace and a large low windbreak barn.
+	for spec in [[Vector2(17.6,-7.9),4.5,4.0,2,"grey"],[Vector2(25.4,-11.2),5.6,4.4,2,"green"],
+			[Vector2(34.1,-12.1),5.0,4.6,1,"grey"],[Vector2(33.5,12.1),7.7,5.0,2,"grey"],[Vector2(21.1,12.2),5.4,4.2,1,"red"]]:
+		var q:Vector2=spec[0]
+		var here:=Vector3(q.x,high.ground_y(CENTER.x+q.x,CENTER.z+q.y)-CENTER.y-0.12,q.y)
+		var house:=Architecture.house(spec[1],spec[2],spec[3],spec[4],true,false,true)
+		house.position=here
+		house.rotation.y=PI if q.y>0.0 else 0.0
+		add_child(house)
+		# Tuck the face into the slope instead of letting flat-bottom houses float.
+		_box(self,here-Vector3.UP*0.61,Vector3(float(spec[1])+0.46,1.21,float(spec[2])+0.44),_stone,true)
+	for at: Vector2 in [Vector2(19.3,7.3),Vector2(26.6,13.6),Vector2(28.2,13.1),Vector2(38.4,6.2)]:
+		var y:float=high.ground_y(CENTER.x+at.x,CENTER.z+at.y)-CENTER.y
+		_box(self,Vector3(at.x,y+0.22,at.y),Vector3(1.25,0.43,1.01),_hay,true)
+	# Protect the exposed end and distinguish boards from the stone retaining piers.
+	for i in range(9):
+		var q:=Vector2(38.0+i*0.38,-6.7+i*1.72)
+		var y:float=high.ground_y(CENTER.x+q.x,CENTER.z+q.y)-CENTER.y
+		_box(self,Vector3(q.x,y+0.34,q.y),Vector3(0.45,0.68,0.40),_stone)
+	for at: Vector2 in [Vector2(14.5,3.6),Vector2(23.0,-4.9),Vector2(29.0,5.0)]:
+		var y:float=high.ground_y(CENTER.x+at.x,CENTER.z+at.y)-CENTER.y
+		Kit.place(self,"bell_post",Vector3(at.x,y,at.y),0.3,2.15,"")
+	for path in [EAST_LANE,UPPER_LANE,LOWER_LANE]:
+		_paint_lane(high,path)
+
+func _walk_point(high:Node3D, q:Vector2, lift:float) -> Vector3:
+	var x := CENTER.x+q.x; var z := CENTER.z+q.y
+	var h:float=maxf(high.ground_y(x,z),high.land_face_y(x,z))
+	return Vector3(q.x,h-CENTER.y+lift,q.y)
+
+func _paint_lane(high:Node3D, path:Array) -> void:
+	# Tight samples across each board keep the deck above the real rock
+	# triangles. A second continuous surface provides actual boardwalk footing
+	# while the tight dark seams between boards remain purely visual.
+	var st:=SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var collider:=SurfaceTool.new(); collider.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in path.size()-1:
+		var a:Vector2=path[j]; var b:Vector2=path[j+1]
+		var axis:Vector2=(b-a).normalized()
+		var side:=Vector2(-axis.y,axis.x)
+		var n:=ceili(a.distance_to(b)/0.49)
+		var depth:=a.distance_to(b)/n
+		for k in n:
+			var t:=float(k)/n
+			var p:=a.lerp(b,t)
+			var w:=1.63+0.11*sin(float(k)*1.37+float(j)*2.8)
+			for kx in 8:
+				for ix in [0,2,1,1,2,3]:
+					var v:=float(floori(float(ix)*0.5))
+					var offset:=v*(depth-0.016)+0.008
+					var flank:=float(kx+ix%2)/4.0-1.0
+					var q:=p+axis*offset+side*w*flank
+					st.set_uv(Vector2((flank+1.0)*0.48,v*0.66+float(k%7)*0.16))
+					st.add_vertex(_walk_point(high,q,0.19))
+					var cq:=p+axis*(v*depth)+side*w*flank
+					collider.add_vertex(_walk_point(high,cq,0.19))
+
+		# Dark stringers follow either side below the deck. Perimeter segments
+		# have rail posts, but branches keep their crossings wide and open.
+		for sign_ in [-1.0,1.0]:
+			var q0:=_walk_point(high,a+side*float(sign_)*1.57,-0.015)
+			var q1:=_walk_point(high,b+side*float(sign_)*1.57,-0.015)
+			_beam(self,q0,q1,0.17,_wood)
+		if j>=1:
+			var q0:=a+side*1.76
+			var q1:=b+side*1.76
+			for k in ceili(q0.distance_to(q1)/2.7):
+				var pos:=q0.lerp(q1,float(k)/ceili(q0.distance_to(q1)/2.7))
+				_box(self,_walk_point(high,pos,0.43),Vector3(0.13,0.95,0.13),_wood)
+			_beam(self,_walk_point(high,q0,0.88),_walk_point(high,q1,0.88),0.10,_red)
+	st.generate_normals()
+	var lane:=MeshInstance3D.new()
+	lane.name="RaisedTimberWalk"
+	lane.mesh=st.commit(); lane.material_override=Mats.wood()
+	lane.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(lane)
+	var body:=StaticBody3D.new(); body.name="TimberDeckFooting"
+	var shape:=CollisionShape3D.new(); shape.shape=collider.commit().create_trimesh_shape()
+	body.add_child(shape); add_child(body)
+
+static func _beam(parent:Node3D,a:Vector3,b:Vector3,w:float,material_:Material)->void:
+	var beam:=_box(parent,(a+b)*0.5,Vector3(w,w,a.distance_to(b)),material_)
+	beam.basis=Basis.looking_at((b-a).normalized(),Vector3.UP)
 
 func _route_mark(high: Node3D) -> void:
 	var route := SurfaceTool.new(); route.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -146,8 +263,10 @@ func _populate() -> void:
 	if not main or not is_instance_valid(main.folk):
 		return
 	for entry in RESIDENTS:
+		var home:Vector3 = CENTER+entry[1]
+		home.y=get_parent().ground_y(home.x,home.z)
 		var n: Npc = main.folk._add({"name":entry[0],"role":"local","model":"yak","height":entry[2],
-			"at":CENTER+entry[1],"voice":"ram","pitch":0.56,"speed":0.68,"roam":1.65,
+			"at":home,"voice":"ram","pitch":0.56,"speed":0.68,"roam":1.65,
 			"color":entry[3],"vary":false})
 		n.next_line=INF
 		casts.append(n)
@@ -228,7 +347,7 @@ func _process(dt:float) -> void:
 		for pet in get_tree().get_nodes_in_group("pet"):
 			if pet.global_position.distance_squared_to(CENTER)<42.0*42.0:
 				if _ring==null: _ring=_make_ring()
-				Sfx.play_stream(_ring,CENTER+Vector3(-6.9,4.8,-3.7),-14.0,1.0)
+				Sfx.play_stream(_ring,CENTER+Vector3(5.55,4.8,-4.16),-14.0,1.0)
 				_sound_clock=14.0
 				break
 
