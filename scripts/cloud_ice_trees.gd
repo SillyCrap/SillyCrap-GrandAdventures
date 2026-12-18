@@ -5,9 +5,9 @@ extends RefCounted
 # x, z, height, crown width multiplier, yaw, downwind shear per metre.
 # Keep the upper sentinel west of the Medusa site and leave the quay apron clear.
 const SHELTER := [
-	[78.7, -59.2, 3.35, 0.86, 0.92, 0.16],
-	[83.9, -62.0, 2.55, 0.81, -1.13, 0.22],
-	[88.25, -57.95, 3.80, 0.83, 1.91, 0.14],
+	[76.0, -51.0, 3.35, 0.86, 0.92, 0.16],
+	[81.0, -49.0, 2.55, 0.81, -1.13, 0.22],
+	[85.0, -46.0, 3.80, 0.83, 1.91, 0.14],
 ]
 const SLOPE_LIMIT := 0.64
 const EMBED := 0.19

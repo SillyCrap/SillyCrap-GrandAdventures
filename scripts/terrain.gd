@@ -227,9 +227,9 @@ static func _cloud_dock_escarpment(x: float, z: float) -> float:
 	var front := smoothstep(north_edge,shoulder_lip,z)
 	var back := 1.0-smoothstep(-53.2+.93*cos(x*.17),-47.0,z)
 	var sides := smoothstep(77.0,87.6,x)*(1.0-smoothstep(129.0,146.0,x))
-	var collar := 7.5 + 12.8*(1.0-smoothstep(3.5,13.5,absf(x-89.6)))
+	var collar := 7.5 + 15.8*(1.0-smoothstep(3.5,13.5,absf(x-89.6)))
 	collar += 16.9*(1.0-smoothstep(4.8,15.3,absf(x-108.2)))
-	collar += 7.8*(1.0-smoothstep(2.1,11.0,absf(x-125.2)))
+	collar += 16.5*(1.0-smoothstep(3.4,14.5,absf(x-127.5)))
 	# Erosion follows the fall line. Gully size stays small relative to
 	# the shoulder; the main silhouette doesn't inherit the fine pattern.
 	var fall := x - z*.34 + 1.1*sin(z*.42)
@@ -252,7 +252,16 @@ static func _cloud_dock_escarpment(x: float, z: float) -> float:
 	var peg := x-87.1+(z+62.7)*.46
 	var outcrop := 3.0*(1.0-smoothstep(3.0,8.0,absf(peg)))
 	outcrop *= smoothstep(-66.0,-62.8,z)*(1.0-smoothstep(-60.7,-53.8,z))
-	return rock + outcrop
+	# The old shrine path and temple platform must cut through the rock,
+	# not intersect it. Full protection extends past the rendered/collision
+	# sampling offsets at their shoulders.
+	var p := Vector2(x,z)
+	var trail_gap := MedusaShrine.trail_at(p).x
+	var route_mask := smoothstep(3.5,6.9,trail_gap)
+	var area := MedusaShrine.AREA
+	var temple_gap := p.distance_to(p.clamp(area.position,area.end))
+	var temple_mask := smoothstep(1.25,4.35,temple_gap)
+	return (rock + outcrop)*route_mask*temple_mask
 
 
 
