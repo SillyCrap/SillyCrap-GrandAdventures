@@ -31,3 +31,22 @@ static func apply(model: Node3D, key: String) -> void:
 				m.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 				_finishes[base]=m
 			node.set_surface_override_material(surface,_finishes[base])
+
+
+## Register the coat after tinting, so a second player's private colors keep
+## their own material and still switch detail live with the other view.
+static func attach_coat_detail(model: Node3D, key: String) -> void:
+	if key != "stiffles":
+		return
+	var tiers := PackedStringArray(["", "res://assets/textures/quality/stiffles_directional_coat_normal.png"])
+	var quality: int = SaveGame.get_setting("texture_detail")
+	for node: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if node.skin == null or node.mesh == null:
+			continue
+		for surface in node.mesh.get_surface_count():
+			var base := node.get_active_material(surface) as BaseMaterial3D
+			if base == null or not base.normal_enabled or base.normal_texture == null:
+				continue
+			var finish := base.duplicate() as BaseMaterial3D
+			GameGraphics.register_texture_detail(finish, &"normal_texture", base.normal_texture, tiers, quality)
+			node.set_surface_override_material(surface, finish)
