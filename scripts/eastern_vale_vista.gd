@@ -1,0 +1,223 @@
+extends Node3D
+## Scenery only, beyond the east edge of HighMountain's playable heightfield.
+## Layered ranges and two silhouettes suggest a world beyond the farm without
+## adding map destinations, collision, or loading full playable town assets.
+
+const VIEW_ORIGIN := Vector2(194.0,-634.0)
+const EASTWARD := Vector2(0.724,0.690)
+const CROSS := Vector2(0.690,-0.724)
+const CITY_SITES := [Vector2(-32,224),Vector2(114,287)]
+const VIEW_SHADE := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled;
+uniform bool rooftops = false;
+varying vec3 world_at;
+varying vec3 world_n;
+float random_at(vec2 p) {
+	p=fract(p*vec2(.1031,.11369)); p+=dot(p,p.yx+33.33);
+	return fract((p.x+p.y)*p.x);
+}
+float field(vec2 p){
+	vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+	return mix(mix(random_at(i),random_at(i+vec2(1.,0.)),f.x),mix(random_at(i+vec2(0.,1.)),random_at(i+1.),f.x),f.y);
+}
+void vertex(){
+	world_at=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	world_n=normalize(MODEL_NORMAL_MATRIX*NORMAL);
+}
+void fragment(){
+	vec3 n=normalize(world_n);
+	if(n.y<0. && !rooftops){ n=-n; }
+	float distance_to_eye=distance(world_at,CAMERA_POSITION_WORLD);
+	float lower=1.-smoothstep(38.,106.,world_at.y);
+	float distance_haze=smoothstep(105.,610.,distance_to_eye)*.39+lower*.22;
+	vec3 air=vec3(.485,.549,.634);
+	float sun=.73+.27*max(dot(n,normalize(vec3(-.53,.72,-.44))),0.);
+	vec3 ink=COLOR.rgb;
+	if(!rooftops){
+		float fleck=field(world_at.xz*.025)*.62+field(world_at.xz*.084+world_at.y*.073)*.38;
+		vec3 ledge=mix(vec3(.19,.23,.25),vec3(.35,.39,.42),fleck);
+		float pine=(1.-smoothstep(49.,104.,world_at.y))*smoothstep(.42,.85,n.y);
+		float snow=smoothstep(114.,192.,world_at.y+vec3(16.,0.,0.).x*(fleck-.5))*smoothstep(.45,.84,n.y+fleck*.11);
+		ink=mix(ledge,vec3(.19,.285,.23),pine*.79);
+		ink=mix(ink,vec3(.67,.70,.75),snow*.88);
+	}
+	ALBEDO=mix(ink*sun,air,clamp(distance_haze,0.,.72));
+}
+"""
+
+var _ridge := FastNoiseLite.new()
+var _gullies := FastNoiseLite.new()
+
+
+func build() -> Node3D:
+	name = "EasternValeVista"
+	_ridge.seed = 5873
+	_ridge.frequency = .0092
+	_ridge.fractal_octaves = 3
+	_gullies.seed = 18731
+	_gullies.frequency = .034
+	_gullies.fractal_octaves = 2
+	var shader := Shader.new()
+	shader.code = VIEW_SHADE
+	var hills := ShaderMaterial.new()
+	hills.shader = shader
+	var houses := ShaderMaterial.new()
+	houses.shader = shader
+	houses.set_shader_parameter("rooftops",true)
+	_terrain(hills)
+	for i in CITY_SITES.size():
+		_settlement(CITY_SITES[i],i,houses)
+	return self
+
+
+static func _xz(u: float, v: float) -> Vector2:
+	return VIEW_ORIGIN+CROSS*u+EASTWARD*v
+
+
+func _elevation(u: float, v: float) -> float:
+	var p := _xz(u,v)
+	var foothill := exp(-pow((v-218.0-sin(u*.012)*20.0)/73.0,2.0))
+	var rear := exp(-pow((v-378.0+sin(u*.014)*42.0+cos(u*.028)*14.0)/64.0,2.0))
+	var high := exp(-pow((v-536.0+cos(u*.008)*55.0)/104.0,2.0))
+	var form := _ridge.get_noise_2d(u,v)
+	var ribs := _gullies.get_noise_2d(u*.95,v*1.40)
+	var crests := .68+.34*pow(maxf(0.0,.5+.5*_ridge.get_noise_2d(u*.91,455.0)),1.72)
+	var backdrop := -53.0+foothill*(77.0+31.0*form)+rear*(188.0+67.0*form)*crests+high*(166.0+88.0*form)
+	backdrop += ribs*(7.0+23.0*maxf(high,rear))
+	for i in CITY_SITES.size():
+		var s: Vector2 = CITY_SITES[i]
+		var sdist := Vector2((u-s.x)/1.28,v-s.y).length()
+		var shelf := 51.0 if i==0 else 68.0
+		var grade := shelf + (u-s.x)*.046+(v-s.y)*.13
+		backdrop = lerpf(backdrop,grade,1.0-smoothstep(18.0,45.0,sdist))
+	# No landscape intrudes into the playable eastern bounds or covers the
+	# cliff fall at the end of the farm. The silhouette has a buried skirt.
+	return lerpf(-70.0,backdrop,smoothstep(278.0,327.0,p.x)*smoothstep(128.0,181.0,v))
+
+
+func _point(u: float, v: float) -> Vector3:
+	var p := _xz(u,v)
+	return Vector3(p.x,_elevation(u,v),p.y)
+
+
+func _terrain(mat: Material) -> void:
+	const WIDTH := 107
+	const DEPTH := 72
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in DEPTH:
+		for i in WIDTH:
+			var u := float(i-53)*8.65
+			var v := 128.0+float(j)*8.65
+			var p := _point(u,v)
+			p.y = lerpf(-76.0,p.y,smoothstep(349.0,435.0,435.0-absf(u)+349.0))
+			st.add_vertex(p)
+	for j in DEPTH-1:
+		for i in WIDTH-1:
+			var a := j*WIDTH+i
+			for k in [a,a+WIDTH,a+1,a+1,a+WIDTH,a+WIDTH+1]:
+				st.add_index(k)
+	st.generate_normals()
+	_finish(st,mat,"LayeredEasternRanges")
+
+
+func _settlement(site: Vector2, key: int, mat: Material) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6709+key*341
+	var walls := [Color(.55,.46,.36),Color(.48,.43,.39),Color(.57,.53,.46)]
+	var tiles := [Color(.43,.26,.21),Color(.31,.32,.34),Color(.38,.27,.22),Color(.37,.35,.29)]
+	for row in 4:
+		var v := site.y-12.1+float(row)*8.6
+		for col in (7 if key==0 else 6):
+			if (row+col+key*2)%7==0:
+				continue
+			var u := site.x+(float(col)-3.0)*7.1+float(row)*1.73+rng.randf_range(-1.7,1.5)
+			var p := _point(u,v+rng.randf_range(-1.2,1.3))
+			var w := rng.randf_range(3.1,5.9)
+			var d := rng.randf_range(3.4,6.2)
+			var h := rng.randf_range(3.5,7.4)
+			_house(st,p,Vector3(w,h,d),walls[(row+col)%walls.size()],tiles[rng.randi_range(0,tiles.size()-1)],(row+col)%3==0)
+	var plaza := _point(site.x+4.0,site.y+12.0)
+	_pagoda(st,plaza,3 if key==0 else 4)
+	var boundary := _point(site.x-2.0,site.y-13.7)
+	_box(st,boundary+Vector3(0,1.02,0),Vector3(47.0,3.4,1.35),Color(.43,.42,.35))
+	var gate := boundary+Vector3(3.7,0,-1.8)
+	_house(st,gate,Vector3(8.4,7.0,5.1),Color(.50,.43,.34),Color(.37,.25,.19),false)
+	_finish(st,mat,"HearthgateSilhouette" if key==0 else "FarfoldSilhouette")
+
+
+static func _house(st: SurfaceTool, p: Vector3, size: Vector3, wall: Color, tile: Color, rotate: bool) -> void:
+	var w := size.x if not rotate else size.z
+	var d := size.z if not rotate else size.x
+	_box(st,p+Vector3(0,size.y*.48-.48,0),Vector3(w,size.y+1.18,d),wall)
+	var lip := p+Vector3(0,size.y+.03,0)
+	_roof(st,lip,Vector2(w+1.13,d+1.09),1.08+w*.17,tile)
+	# Tiny dark window openings with sparse warm silk-paper catches.
+	var slot := Color(.24,.22,.19)
+	var lamps := Color(.74,.55,.29)
+	for k in 2:
+		var y := size.y*(.43+float(k)*.29)
+		_box(st,p+Vector3(-w*.21,y,-d*.5-.058),Vector3(.60,.57,.11),slot if k==0 else lamps)
+		_box(st,p+Vector3(-w*.5-.052,y,d*.18),Vector3(.115,.53,.63),slot)
+
+
+static func _pagoda(st: SurfaceTool, base: Vector3, layers: int) -> void:
+	var size := 8.1
+	var at := base
+	for i in layers:
+		_box(st,at+Vector3.UP*1.8,Vector3(size*.73,4.7,size*.73),Color(.50,.37,.28))
+		_roof(st,at+Vector3.UP*3.8,Vector2.ONE*size,2.1,Color(.36,.26,.21))
+		at.y+=4.38
+		size*=.80
+	_box(st,at+Vector3.UP*.50,Vector3(.48,3.0,.48),Color(.54,.42,.26))
+
+
+static func _roof(st: SurfaceTool,p: Vector3,w: Vector2,h: float,col: Color) -> void:
+	var a := p+Vector3(-w.x*.5,.11,-w.y*.5)
+	var b := p+Vector3(w.x*.5,.11,-w.y*.5)
+	var c := p+Vector3(w.x*.5,.11,w.y*.5)
+	var d := p+Vector3(-w.x*.5,.11,w.y*.5)
+	var tip_a := p+Vector3(-w.x*.24,h,0)
+	var tip_b := p+Vector3(w.x*.24,h,0)
+	_quad(st,a,b,tip_b,tip_a,col)
+	_quad(st,d,tip_a,tip_b,c,col.lightened(.075))
+	_tri(st,a,tip_a,d,col.darkened(.10))
+	_tri(st,b,c,tip_b,col.darkened(.10))
+
+
+static func _box(st: SurfaceTool,p: Vector3,size: Vector3,tint: Color) -> void:
+	var s := size*.5
+	var a := p+Vector3(-s.x,-s.y,-s.z)
+	var b := p+Vector3(s.x,-s.y,-s.z)
+	var c := p+Vector3(s.x,-s.y,s.z)
+	var d := p+Vector3(-s.x,-s.y,s.z)
+	var up := Vector3.UP*size.y
+	_quad(st,a,a+up,b+up,b,tint)
+	_quad(st,b,b+up,c+up,c,tint.darkened(.09))
+	_quad(st,c,c+up,d+up,d,tint)
+	_quad(st,d,d+up,a+up,a,tint.lightened(.04))
+	_quad(st,a+up,d+up,c+up,b+up,tint.lightened(.07))
+
+
+static func _quad(st: SurfaceTool,a: Vector3,b: Vector3,c: Vector3,d: Vector3,col: Color) -> void:
+	_tri(st,a,b,c,col)
+	_tri(st,a,c,d,col)
+
+
+static func _tri(st: SurfaceTool,a: Vector3,b: Vector3,c: Vector3,col: Color) -> void:
+	for v in [a,b,c]:
+		st.set_color(col)
+		st.add_vertex(v)
+
+
+func _finish(st: SurfaceTool,mat: Material,label: String) -> void:
+	var m := MeshInstance3D.new()
+	m.name = label
+	m.mesh = st.commit()
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(m)
