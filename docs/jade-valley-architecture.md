@@ -72,3 +72,15 @@ of at the same plane. Use two irregular courses of chipped foundation
 blocks with short bevels, staggered widths and visibly different offsets.
 Batch the cuts by material and keep sculpted stones off the collision
 surface; let the light and silhouette do the work that a normal map cannot.
+
+### Look at how the real buildings are assembled
+
+The Xidi/Hongcun nomination's [vernacular construction survey](https://whc.unesco.org/uploads/nominations/1002.pdf#page=18)
+and [carving and doorway notes](https://whc.unesco.org/uploads/nominations/1002.pdf#page=22)
+guide the river guildhouse's small granite side lights and sheltered
+brick doorway. Keep the commercial front brighter and more open than a
+historic private residence for the fantasy town. The screened side toward
+the alley is quieter and less exposed. Carved detail is concentrated at
+the entrance, not sprayed over the plaster. Timber roof tails run back
+under their eaves and have small end-grain faces; the wall is not just
+capped with a flat decorative slab.

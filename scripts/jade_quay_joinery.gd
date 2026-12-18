@@ -119,8 +119,11 @@ static func house(w:float, d:float, levels:int, kind:int, bank_lift:float) -> No
 			# Narrow side framing and divided casements keep rear sides
 			# believable from the water and avoid a frontage-only mask.
 			var turn:=Basis(Vector3.UP,float(side)*PI*0.5)
-			_frame(groups,timber,rubbed,paper,plaster_window_center(turn,depth,width,y,h),
-				minf(depth*0.32,1.25),0.69 if level>0 else 0.78,kind,turn)
+			var side_at:=plaster_window_center(turn,depth,width,y,h)
+			if kind==0:
+				_granite_light(groups,side_at,turn,level)
+			else:
+				_frame(groups,timber,rubbed,paper,side_at,minf(depth*0.32,1.25),0.69 if level>0 else 0.78,kind,turn)
 			var rear:=Vector3(px,y+h*0.5,-depth*0.5+0.12)
 			_beveled(groups,timber,rubbed,Vector3(0.21,h,0.23),rear)
 		_box(groups,timber,Vector3(width+0.07,0.24,0.21),Vector3(0,y+h-0.13,front-0.057),true)
@@ -131,6 +134,7 @@ static func house(w:float, d:float, levels:int, kind:int, bank_lift:float) -> No
 			_carved_lintel(groups,kind,width,Vector3(0,y+h-.13,front+.055),timber,rubbed,paint)
 		if level==0 and kind==0:
 			_deep_door(groups,timber,paint,rubbed,Vector3(0,y+0.055,front),1.07,1.89)
+			_brick_door_cover(groups,Vector3(0,y+0.055,front),1.07,1.89,slate)
 			for side in [-1.0,1.0]:
 				_frame(groups,timber,rubbed,paper,Vector3(float(side)*width*0.27,y+1.53,front-0.016),0.71,0.85,kind)
 		elif level==0 and kind==1:
@@ -161,7 +165,7 @@ static func house(w:float, d:float, levels:int, kind:int, bank_lift:float) -> No
 	var top_width:=w if levels==1 else w*0.87
 	var top_depth:=d if levels==1 else d*0.86
 	var roof_rise:=1.02 if kind==1 else (1.58 if kind==2 else 1.25)
-	var roof:=_gable_roof(top_width+0.60,top_depth+0.74,roof_rise,slate)
+	var roof:=_gable_roof(top_width+0.60,top_depth+0.74,roof_rise,slate,timber,rubbed)
 	roof.position.y=y; root.add_child(roof)
 	if kind==0:
 		preload("res://scripts/jade_heritage.gd").fire_gables(root,top_width,top_depth,y,roof_rise,pale,slate)
@@ -261,6 +265,62 @@ static func _beveled(groups:Dictionary,mat:Material,edge:Material,sz:Vector3,at:
 		var j:=(k+1)%8
 		var a:Vector3=r[j]; var b:Vector3=r[k]
 		_quad(_stream(groups,edge if k%2==1 else mat),[a,b,a+Vector3.UP*sz.y,b+Vector3.UP*sz.y],at,Basis.IDENTITY,false)
+# Xidi/Hongcun's nomination drawings show small carved granite outside
+# openings and brickwork above entrances. Adapt the forms to the guild
+# house rather than putting ornate hall detailing on the ordinary shops.
+static func _craft_finish(which:String)->Material:
+	if _materials.has(which):return _materials[which]
+	var m:=StandardMaterial3D.new()
+	m.roughness=.94
+	m.albedo_color={ "cut_granite":Color("#a8aaa1"), "brick_head":Color("#64656a"),
+		"cut_shadow":Color("#23272a"), "brick_edge":Color("#85827b") }[which]
+	_materials[which]=m
+	return m
+
+static func _granite_light(groups:Dictionary,at:Vector3,turn:Basis,level:int)->void:
+	var stone:=_craft_finish("cut_granite")
+	var dark:=_craft_finish("cut_shadow")
+	var h:=.51 if level==0 else .39
+	var w:=.57 if level==0 else .46
+	_box(groups,dark,Vector3(w,h,.032),at+turn*Vector3(0,0,.014),false,turn)
+	for side:float in [-1.,1.]:
+		_box(groups,stone,Vector3(.082,h+.14,.145),at+turn*Vector3(side*(w*.5+.025),0,.043),false,turn)
+		_box(groups,stone,Vector3(w+.19,.077,.156),at+turn*Vector3(0,side*(h*.5+.038),.046),true,turn)
+	var st:=_stream(groups,stone)
+	var verts:Array[Vector3]=[]
+	for j in 4:
+		var a:=float(j)*PI*.5
+		verts.append(Vector3(cos(a)*w*.5,sin(a)*h*.5,.116))
+	for j in 4:
+		var a:=verts[j];var b:=verts[(j+1)%4]
+		var aa:=a*.75;var bb:=b*.75
+		aa.z=.088;bb.z=.088
+		for q:Vector3 in [a,aa,b,b,aa,bb]:
+			st.set_uv(Vector2(q.x,q.y));st.add_vertex(at+turn*q)
+	_box(groups,stone,Vector3(.052,h*.66,.069),at+turn*Vector3(0,0,.081),false,turn)
+
+static func _brick_door_cover(groups:Dictionary,at:Vector3,w:float,h:float,tiles:Material)->void:
+	var brick:=_craft_finish("brick_head")
+	var edge:=_craft_finish("brick_edge")
+	for side:float in [-1.,1.]:
+		var x:=side*(w*.5+.127)
+		_box(groups,brick,Vector3(.124,h+.062,.215),at+Vector3(x,h*.5,.036))
+		_box(groups,edge,Vector3(.173,.106,.238),at+Vector3(x,.069,.049))
+		_box(groups,edge,Vector3(.151,.052,.232),at+Vector3(x,h-.047,.053))
+	_box(groups,brick,Vector3(w+.37,.178,.262),at+Vector3(0,h+.096,.060),true)
+	for i in 3:
+		var u:=float(i)
+		_box(groups,edge if i==1 else brick,Vector3(w+.48+u*.069,.052,.265+u*.036),
+			at+Vector3(0,h+.188+u*.049,.069+u*.012),true)
+	# Sloped protective cover; runoff clears the doorway rather than
+	# stopping on top of the carved frieze.
+	_box(groups,tiles,Vector3(w+.73,.101,.40),at+Vector3(0,h+.357,.118),true,Basis(Vector3.RIGHT,.24))
+	var st:=_stream(groups,edge)
+	for j in range(-2,3):
+		var d:=float(j)
+		var q:=at+Vector3(d*w*.167,h+.100,.202)
+		_lintel_chip(st,q,.056+(.019 if j==0 else 0.0),.048-absf(d)*.004)
+
 
 static func _carved_lintel(groups:Dictionary,kind:int,width:float,at:Vector3,wood:Material,edge:Material,paint:Material)->void:
 	var span:=minf(1.58,width*.37)
@@ -424,7 +484,7 @@ static func _pitch(w:float,d:float,rise:float,side:float,t:float,u:float)->Vecto
 	var lip:=0.33*pow(absf(2.0*u-1.0),5.0)*(1.0-0.85*t)
 	return Vector3(w*(u-0.5),rise*pow(t,1.70)+lip,d*0.5*(1.0-t)*side)
 
-static func _gable_roof(w:float,d:float,rise:float,tiles:Material)->Node3D:
+static func _gable_roof(w:float,d:float,rise:float,tiles:Material,timber:Material,rubbed:Material)->Node3D:
 	var root:=Node3D.new()
 	var st:=SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for k in 2:
@@ -443,6 +503,19 @@ static func _gable_roof(w:float,d:float,rise:float,tiles:Material)->Node3D:
 	var m:=MeshInstance3D.new();m.mesh=st.commit();m.material_override=tiles;root.add_child(m)
 	var skirt:=Architecture._box(root,Vector3(w+0.10,0.13,d+0.04),Vector3(0,0.04,0),Mats.dark_wood())
 	skirt.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Rafter tails actually run back beneath the roof rather than
+	# hanging by the ends. Model the joints once per eave, batching grain.
+	var framing:Dictionary={}
+	var n:=clampi(roundi(w/.44),7,13)
+	for south:float in [-1.0,1.0]:
+		for i in n:
+			var t:=(float(i)+.5)/float(n)
+			var lip:=_pitch(w,d,rise,south,0.0,t)
+			var pitch:=Basis(Vector3.RIGHT,south*.13)
+			var beam:=Vector3(lip.x,lip.y-.150,(d*.5-.305)*south)
+			_box(framing,timber,Vector3(.117,.105,.57),beam,false,pitch)
+			_box(framing,rubbed,Vector3(.101,.083,.022),beam+pitch*Vector3(0,-.006,south*.289),true)
+	_flush_joinery(root,framing)
 	Architecture._box(root,Vector3(w+0.08,0.18,0.22),Vector3(0,rise+0.02,0),tiles)
 	for side in [-1.0,1.0]:
 		var wall:=SurfaceTool.new();wall.begin(Mesh.PRIMITIVE_TRIANGLES)
