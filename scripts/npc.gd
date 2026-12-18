@@ -9,6 +9,7 @@ class_name Npc
 ## wind chime, Gomez warms his paws, Walter waddles, the bear snores and the little queen bee frets.
 
 const FARM_CAPER := preload("res://scripts/farm_cat_caper.gd")
+const TOWN_WALK := preload("res://scripts/town_walk_style.gd")
 const QUEEN_ULTRA_COLOR := "res://assets/models/folk/queenbee_ultra_albedo.png"
 const QUEEN_ULTRA_FINISH := "res://assets/models/folk/queenbee_ultra_roughness.png"
 
@@ -62,7 +63,8 @@ var col: CollisionShape3D
 var anim: AnimationPlayer           # the rig's cycles: idle, walk, run, act
 var cur_anim := ""
 var act_until := 0.0                     # role odds and ends
-var walk_cadence := 1.0
+var walk_style := Vector4(1.0, 0.0, 0.0, 0.0)
+var has_walk_style := false
 
 
 ## Preserve the existing seeded height for repeated actors; wardrobe art does
@@ -110,12 +112,7 @@ func setup(def: Dictionary, folk_) -> Npc:
 	speed = def.get("speed", 1.4)
 	roam = def.get("roam", 5.0)
 	gait = def.get("gait", "walk")
-	# Short authored steps otherwise lag behind these roaming speeds.
-	# Keep the correction modest so the original performance still reads.
-	match def.model:
-		"alf": walk_cadence = 1.22
-		"cheeks": walk_cadence = 1.28
-		"walter": walk_cadence = 1.13
+
 	home = def.at
 	position = def.at + Vector3(0, 0.3, 0)
 	target = def.at
@@ -142,7 +139,11 @@ func setup(def: Dictionary, folk_) -> Npc:
 	model.rotation.y = def.get("turn", 0.0)
 	model_root.add_child(model)
 	anim = _find_anim(model)
-	preload("res://scripts/character_walk.gd").apply(anim, path.get_file().get_basename())
+	var model_key := path.get_file().get_basename()
+	has_walk_style = TOWN_WALK.STYLES.has(model_key)
+	if has_walk_style:
+		walk_style = TOWN_WALK.STYLES[model_key]
+	preload("res://scripts/character_walk.gd").apply(anim, model_key)
 	if anim:
 		for a in ["idle", "walk", "run", "sit"]:
 			if anim.has_animation(a):
@@ -246,7 +247,7 @@ func _drive_anim(flat: float, dt: float) -> void:
 		anim.play(want, 0.2)
 		cur_anim = want
 	if want in ["walk", "run"]:
-		var rate := clampf(flat / stride * walk_cadence, 0.4, 2.2) if want == "walk" else clampf(flat / (stride * 1.6), 0.6, 2.5)
+		var rate := clampf(flat / stride * walk_style.x, 0.4, 2.2) if want == "walk" else clampf(flat / (stride * 1.6), 0.6, 2.5)
 		# Ease in and out of steps when roaming speeds fluctuate. Leave
 		# one-off gestures at their original playback timing.
 		anim.speed_scale = lerpf(anim.speed_scale, rate, 1.0 - exp(-9.0 * dt))
@@ -1302,6 +1303,7 @@ func alt_model(model_name: String) -> void:
 	alt.visible = false
 	model_root.add_child(alt)
 	alt_anim = _find_anim(alt)
+	preload("res://scripts/character_walk.gd").apply(alt_anim, model_name)
 	main_anim = anim
 	if alt_anim:
 		for a in ["idle", "walk", "run", "sit"]:
@@ -2154,6 +2156,15 @@ func _animate(dt: float) -> void:
 			roll += sin(clock * 13.0) * 0.12
 	if anim:                                                          # the rig walks; keep just a hint of bounce and sway
 		bob *= 0.3; roll *= 0.45
+	if has_walk_style and anim and cur_anim == "walk" and moving and is_on_floor() and power == "" 			and riding == null and state in ["idle", "walk", "follow"] and fall <= 0.0 and flinch <= 0.0 			and clock >= extra.get("laugh_until", 0.0):
+		# Sync the secondary weight shift to the actual steps, not the
+		# separate velocity clock. Blend it away near zero speed so actors
+		# don't sway in place when the path AI stops.
+		var cycle := TAU * (anim.current_animation_position / maxf(anim.current_animation_length, 0.01) + walk_style.w)
+		var amount := smoothstep(0.15, maxf(0.53, speed * 0.75), flat)
+		var sway := sin(cycle)
+		bob = lerpf(bob, (1.0 - absf(sway)) * height * walk_style.z, amount)
+		roll = lerpf(roll, sway * walk_style.y, amount * (0.34 if gait == "stagger" else 1.0))
 	model_root.rotation = Vector3(pitch, facing + yaw_wig, roll)
 	if state == "flung" or power == "honey":
 		model_root.rotation.x += spin if state == "flung" else 0.0
