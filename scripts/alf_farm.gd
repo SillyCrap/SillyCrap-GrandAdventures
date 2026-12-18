@@ -204,18 +204,12 @@ func _farm_ground(ground) -> void:
 	# Local visually green soil obeys the runtime sampled plateau height. No global snow changes.
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	const W := 23
-	const H := 21
+	const W := 34
+	const H := 27
 	for j in H:
 		for i in W:
-			var x := 182.0 + i * 1.38
-			var z := -646.5 + j * 1.60
-			var p := Vector2(x, z)
-			var r := ((p - CENTRE) / Vector2(17.1, 16.2)).length()
-			var edge := 1.0 - smoothstep(0.64, 1.00, r)
-			var row := 0.5 + 0.5 * sin((x - 194.8) * 3.04)
-			var in_plot := 1.0 if FIELD.has_point(p) else 0.0
-			st.set_color(Color(edge, row, in_plot))
+			var x := 176.48 + i * 1.38
+			var z := -651.30 + j * 1.60
 			st.add_vertex(Vector3(x, ground.ground_y(x, z) + 0.099, z))
 	for j in H - 1:
 		for i in W - 1:
@@ -227,34 +221,10 @@ func _farm_ground(ground) -> void:
 			st.add_index(a + W + 1)
 			st.add_index(a + W)
 	st.generate_normals()
-	var soil := ShaderMaterial.new()
-	var shader := Shader.new()
-	shader.code = """
-shader_type spatial;
-render_mode cull_back, blend_mix;
-varying vec2 ground_xy;
-void vertex() { ground_xy = VERTEX.xz; }
-void fragment() {
-	float veins = sin(ground_xy.x * 0.82 + sin(ground_xy.y * 0.62)) * 0.15 + sin(ground_xy.y * 1.71 + ground_xy.x * 0.36) * 0.12;
-	float paths = COLOR.b;
-	vec2 p=ground_xy;
-	float alias_guard = 1. - smoothstep(.032,.115,max(length(dFdx(p)),length(dFdy(p))));
-	float grains=.5+sin(p.x*18.+sin(p.y*27.))*sin(p.y*19.7+p.x*7.2)*.5*alias_guard;
-	float gravel=smoothstep(.73,.99,grains)*(0.5+0.5*sin(p.y*4.61+p.x*5.2));
-	float furrow = COLOR.g;
-	float passage = 1.0 - smoothstep(1.05, 2.2, abs(p.x - (190.8 + (p.y + 629.6) * -0.24)));
-	vec3 grass = vec3(0.28, 0.38, 0.115) * (1.0 + veins);
-	vec3 exposed = vec3(0.31, 0.22, 0.094) * (1.0 + veins);
-	ALBEDO = mix(grass, exposed, max(paths * (0.31 + furrow * 0.31), passage * 0.86));
-	ALBEDO *= 0.84 + 0.25 * grains + 0.31 * gravel;
-	ROUGHNESS = 0.97 - gravel * 0.09;
-	ALPHA = COLOR.r * 0.95;
-}
-"""
-	soil.shader = shader
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = st.commit()
-	mesh.material_override = soil
+	mesh.name = "BrokenEdgeFarmGround"
+	mesh.material_override = WORKS.soil_finish(0)
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mesh)
 
@@ -291,14 +261,10 @@ func _furrow_beds(ground) -> void:
 		row += 1
 		base += 1.60
 	st.generate_normals()
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.88, 0.81, 0.69)
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 0.95
 	var mesh := MeshInstance3D.new()
 	mesh.name = "CurvedHoneyweedBeds"
 	mesh.mesh = st.commit()
-	mesh.material_override = mat
+	mesh.material_override = WORKS.soil_finish(1)
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mesh)
 
