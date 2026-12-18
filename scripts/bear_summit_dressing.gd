@@ -1,7 +1,7 @@
 extends RefCounted
 ## Bear's close-up summit relief, based on the private gym and summit prop sheets.
 ## The giant silhouette in BearCrag is a separate landmark; none of this moves
-## the real cave's collider, the ring, the Bear or the summit trigger.
+## the ring, the Bear or the summit trigger.
 
 static var _slate: ShaderMaterial
 static var _ice: ShaderMaterial
@@ -14,6 +14,7 @@ static var _snow: StandardMaterial3D
 static var _upholstery: Shader
 static var _ring_finish: ShaderMaterial
 static var _belt_finish: ShaderMaterial
+static var _gate_oak: ShaderMaterial
 
 
 ## Keep the exported UV art and normal, mesh, rope geometry and Kit transforms.
@@ -74,7 +75,7 @@ static func cave(parent: Node3D) -> Node3D:
 	parent.add_child(shell)
 	_rear_crag(shell)
 	_vault(shell)
-	# Deeply recessed fittings and stock stay behind the original cave blocking plane.
+	# Keep the centre aisle free; stock sits behind or to the sides of the door.
 	_lantern(shell,Vector3(-1.66,3.07,-2.63),1.0)
 	_lantern(shell,Vector3(1.72,2.58,-4.13),0.86)
 	Kit.place(shell,"treasure_pile",Vector3(2.20,0.07,-5.26),-0.14,3.6)
@@ -261,6 +262,7 @@ static func _vault(parent: Node3D) -> void:
 		for x in 15:
 			var a := _rear(x,y);var b := _rear(x+1,y);var c := _rear(x,y+1);var d := _rear(x+1,y+1)
 			_coated_tri(st,a,b,c,0,0,0);_coated_tri(st,b,d,c,0,0,0)
+	var shape := st.commit().create_trimesh_shape()
 	st.set_smooth_group(5)
 	var edge := [Vector2(4.25,0.50),Vector2(4.05,-1.82),Vector2(3.56,-4.9),Vector2(3.38,-7.99)]
 	for j in edge.size()-1:
@@ -269,17 +271,73 @@ static func _vault(parent: Node3D) -> void:
 			var u := float(i)/5.0-1.0; var v := float(i+1)/5.0-1.0
 			_coated_tri(st,_ground(a,u),_ground(b,u),_ground(a,v),0,0,0)
 			_coated_tri(st,_ground(a,v),_ground(b,u),_ground(b,v),0,0,0)
-	_surface(parent,st,_slate,"ContinuousFracturedVault")
+	st.generate_normals()
+	var vault := st.commit()
+	var shell := MeshInstance3D.new()
+	shell.name = "ContinuousFracturedVault"
+	shell.mesh = vault
+	shell.material_override = _slate
+	shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	parent.add_child(shell)
+	# Use the rendered sides and back for the playable vault, rather than
+	# approximating an arch with boxes that block the centre aisle.
+	shape.backface_collision = true
+	var collision := CollisionShape3D.new()
+	collision.shape = shape
+	var boundary := StaticBody3D.new()
+	boundary.name = "VaultRockCollision"
+	boundary.add_child(collision)
+	parent.add_child(boundary)
 	var ice := SurfaceTool.new()
 	ice.begin(Mesh.PRIMITIVE_TRIANGLES)
 	ice.set_smooth_group(-1)
-	for i in range(3,34,2):
-		var p := lip[i] + Vector3(0,0.105,0.03)
+	for i in range(7,30,2):
+		var p := lip[i] + Vector3(0,0.15,-0.088)
 		var l := 0.34 + 0.61 * pow(absf(sin(i*1.61)),2.8)
-		if i in [7,13,25,29]:
-			l += 0.54
+		if i in [11,15,23,27]:
+			l += 0.43
 		_spike(ice,p,p+Vector3(0.07*sin(i*7.1),-l,0.09),0.048+l*0.068)
 	_surface(parent,ice,_ice,"EntranceIcicles")
+
+
+## Weathered slatted oak gate, tucked back under the icicles. Fit the visible
+## parts to the arch; one separate, thin obstacle blocks the passage itself.
+static func gate(parent: Node3D) -> StaticBody3D:
+	var b := StaticBody3D.new()
+	b.name = "BearGymGate"
+	b.position.z = -1.65
+	parent.add_child(b)
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(7.6,4.1,0.26)
+	var collider := CollisionShape3D.new()
+	collider.name = "ClosedPassage"
+	collider.shape = shape
+	collider.position.y = 1.90
+	b.add_child(collider)
+	var panels := Node3D.new()
+	panels.name = "OakGate"
+	b.add_child(panels)
+	for side: float in [-1.0,1.0]:
+		for i in 8:
+			var x := (0.23+0.44*i)*side
+			var h := pow(maxf(1.0-pow(absf(x)/3.57,2.0),0.026),0.345)*3.77-0.04
+			_box(panels,Vector3(0.425,h,0.17),Vector3(x,0.5*h,0),Mats.dark_wood() if i%3==2 else Mats.wood())
+		for brace: Vector2 in [Vector2(1.76,0.49),Vector2(1.58,1.63)]:
+			_box(panels,Vector3(brace.x*2.0,0.18,0.08),Vector3(side*brace.x,brace.y,0.108),_metal)
+		for k in 5:
+			for level in [0.49,1.63]:
+				_box(panels,Vector3(0.063,0.067,0.037),Vector3(side*(0.32+0.57*k),level,0.158),Mats.gold())
+	_box(panels,Vector3(0.42,0.42,0.12),Vector3(0,1.51,0.18),Mats.gold()).rotation.z = PI/4.0
+	_box(panels,Vector3(0.10,0.20,0.05),Vector3(0,1.48,0.247),_metal)
+	_batch_basic(panels)
+	if _gate_oak == null:
+		_gate_oak = BearCrag._shader(GATE_OAK)
+		_gate_oak.set_shader_parameter("grain_tex",Mats.wood_texture())
+	for child: MeshInstance3D in panels.get_children():
+		var original := child.get_active_material(0)
+		if original == Mats.wood() or original == Mats.dark_wood():
+			child.material_override = _gate_oak
+	return b
 
 
 static func _ridge_phase(e: float) -> float:
@@ -351,7 +409,7 @@ static func _pine_and_bag(parent: Node3D) -> void:
 	bag.mesh = shape
 	bag.position = bag_at
 	parent.add_child(bag)
-	for side in [-1.0,1.0]:
+	for side: float in [-1.0,1.0]:
 		_bough(parent,hold_at+Vector3(0,-0.59,0),bag_at+Vector3(0.22*side,0.50,0.0),0.027)
 
 
@@ -525,6 +583,26 @@ static func _surface(root: Node3D, st: SurfaceTool, mat: Material, label: String
 	root.add_child(inst)
 
 
+const GATE_OAK := """
+shader_type spatial;
+render_mode diffuse_burley;
+uniform sampler2D grain_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+varying vec3 p3;
+void vertex(){p3=VERTEX;}
+void fragment(){
+	float strip=floor((p3.x+0.004)/0.44);
+	float stain=fract(sin(strip*19.18+10.3)*918.1);
+	float warp=sin(p3.y*7.4+p3.x*6.2+strip)*0.018;
+	vec3 grain=texture(grain_tex,vec2(p3.y*0.32+stain, (p3.x+warp)*2.83+stain)).rgb;
+	float endgrain=smoothstep(0.1,0.92,abs(sin(p3.y*4.1+p3.x*0.7+strip)));
+	vec3 oak=mix(vec3(0.17,0.088,0.041),vec3(0.43,0.246,0.128),0.31+0.43*stain);
+	ALBEDO=mix(oak,grain*vec3(0.87,0.79,0.66),0.55)*(0.88+0.14*endgrain);
+	ROUGHNESS=0.92;
+	SPECULAR=0.16;
+}
+"""
+
+
 const STONE := """
 shader_type spatial;
 render_mode cull_disabled,diffuse_burley;
@@ -554,7 +632,7 @@ void fragment() {
 	float coarse=noise3(p*0.70);
 	float shingle = noise3(p*vec3(2.7,0.47,2.45));
 	float strike = p.x*0.52+p.z*0.41;
-	float bed = p.y*3.4 + strike*1.17 + strata*1.44 + shingle*0.71;
+	float bed = p.y*2.0 + strike*1.08 + strata*1.14 + shingle*0.71;
 	float seam=(1.0-smoothstep(0.043,max(0.12,fwidth(bed)*1.24),abs(fract(bed)-0.51)))*smoothstep(0.26,0.78,coarse);
 	float rind=smoothstep(0.4,0.78,shingle)*(0.43+coarse*0.57);
 	float outer=clamp(COLOR.r*1.95,0.0,1.0);
@@ -571,7 +649,7 @@ void fragment() {
 	vec3 slate=mix(vec3(0.165,0.201,0.237),vec3(0.445,0.443,0.425),strata*0.52+coarse*0.38+rind*0.13);
 	vec3 inner=mix(vec3(0.11,0.077,0.057),vec3(0.34,0.265,0.211),strata*0.72+coarse*0.22);
 	vec3 patina=mix(vec3(0.97,1.03,1.10),vec3(1.10,1.02,0.88),rind);
-	vec3 layered=mix(inner,slate*patina,outer)*(0.81+strata*0.22-seam*0.27)
+	vec3 layered=mix(inner,slate*patina,outer)*(0.82+strata*0.23-seam*0.18)
 		*mix(vec3(0.69),grain*1.46,0.75)*(1.0-melt*0.16);
 	vec3 snow_grain=texture(snow_tex,p.xz*0.80).rgb;
 	vec3 frost=mix(vec3(0.62,0.72,0.78),vec3(0.84,0.88,0.90),wind_shadow);
@@ -581,7 +659,7 @@ void fragment() {
 		vec3 signs=sign(up_normal);
 		vec3 bend=vec3(0,x.y,x.x*signs.x)*weights.x + vec3(y.x,0,y.y*signs.y)*weights.y + vec3(z.x*signs.z,z.y,0)*weights.z;
 		bend-=up_normal*dot(up_normal,bend);
-		NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(bend*(0.71-snow*0.39),0)).xyz);
+		NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(bend*(0.46+0.13*outer-snow*0.30),0)).xyz);
 	}
 	ROUGHNESS=clamp(0.90+snow*0.05-melt*0.26,0.60,0.96);
 	SPECULAR=0.17+melt*0.11;

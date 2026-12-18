@@ -17,6 +17,7 @@ signal map_changed(n: int)
 var main
 var pieces: Array = []              # the map pieces still out there
 var found := 0
+var _scraps := 0                     # bitmask; preserves exactly which landmarks were collected
 var fight := false
 var beaten := false
 var hunger := BEAR_HUNGER
@@ -32,7 +33,13 @@ var charges := 0
 func setup(main_) -> Story:
 	main = main_
 	name = "Story"
+	map_changed.connect(_update_bear_gate)
 	return self
+
+
+func _update_bear_gate(count: int) -> void:
+	if main and main.folk:
+		main.folk.set_bear_gate(count >= PIECES)
 
 
 func build() -> void:
@@ -41,7 +48,8 @@ func build() -> void:
 	var y: float = lv.SHELF_TOP
 	for at in [Vector3(-11.9, t + 9.9, -27.6), Vector3(12.0, y + 0.9, -76.0), Vector3(-12.0, y + 0.7, -76.0)]:
 		var p := _piece(at)
-		p.set_meta("hint", "hint_map%d" % pieces.size())          # (what the narrator says to point at it)
+		p.set_meta("hint", "hint_map%d" % pieces.size())
+		p.set_meta("map_index", pieces.size())          # (what the narrator says to point at it)
 		lv.add_child(p)
 		pieces.append(p)
 	if main.folk:
@@ -86,8 +94,26 @@ func reset() -> void:
 			p.queue_free()
 	pieces.clear()
 	found = 0
+	_scraps = 0
 	build()
 	map_changed.emit(0)
+
+
+func save_map() -> int:
+	return _scraps
+
+
+func restore_map(mask: int) -> void:
+	# Called once on a freshly built Story. Old saves have no field.
+	_scraps = mask & ((1 << PIECES) - 1)
+	found = 0
+	for i in range(pieces.size()-1,-1,-1):
+		var p: Area3D = pieces[i]
+		if _scraps & (1 << int(p.get_meta("map_index"))):
+			pieces.remove_at(i)
+			p.queue_free()
+			found += 1
+	map_changed.emit(found)
 
 
 ## The pieces flutter where they caught: drifting in little loops, flipping over, dipping and lifting.
@@ -158,6 +184,7 @@ func _take(a: Area3D, who: Pet) -> void:
 	if not is_instance_valid(a) or a.is_queued_for_deletion():
 		return
 	pieces.erase(a)
+	_scraps |= 1 << int(a.get_meta("map_index"))
 	found += 1
 	if main.narrator:
 		main.narrator.progress()
@@ -170,7 +197,10 @@ func _take(a: Area3D, who: Pet) -> void:
 		s.play("bell", who.global_position, -2.0, 1.3)
 	map_changed.emit(found)
 	if found >= PIECES:
-		main._flash("The map's complete! The bear's cave at the summit is open...")
+		if main.folk and main.folk.bear_gym_available():
+			main._flash("The map's complete! The bear's cave at the summit is open...")
+		else:
+			main._flash("The map's complete! The bear is waiting at the summit...")
 		if main.narrator:
 			main.narrator.beat("map3", who)
 	else:

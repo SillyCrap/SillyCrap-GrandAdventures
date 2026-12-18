@@ -10,6 +10,13 @@ var main
 var all: Array = []                 # every Npc
 var by_name := {}
 var guitar_player: Npc = null
+var bear_gate: StaticBody3D
+var _bear_gate_requested := false
+var _bear_gate_map_complete := false
+var _bear_gate_local_game := true
+var _bear_gate_open := false
+var _bear_gate_slide: Tween
+var _bear_gate_claim: SceneTreeTimer
 var pecks := 0
 var tagged := 0
 ## Loops round town that groups walk together.
@@ -412,7 +419,7 @@ func _ready() -> void:
 	# Gomez's barrel fire
 	_barrel_fire(by_name["Gomez"].home + Vector3(0.9, 0, 0.5))
 	# the bear's cave mouth (closed until the map is found) and the bee queen's hive
-	_cave(by_name["The Bear"].home + Vector3(0, 0, -2.5))
+	_cave(CaveShelter.BEAR_GYM)
 	_farm_scene()
 	MountainLocals.build(self)
 
@@ -590,6 +597,13 @@ var seek_t := 0.0
 var patrol: HoneyPatrol
 ## Now and then someone spots a power-up lying about and goes for it.
 func _process(dt: float) -> void:
+	# No new network state: only the local game (including split-screen) can
+	# unlock the gym. Track mode changes so an already-open gate doesn't
+	# disagree with the unmodified remote client's closed gate.
+	var local := bear_gym_available()
+	if local != _bear_gate_local_game:
+		_bear_gate_local_game = local
+		_request_bear_gate(_bear_gate_map_complete and local)
 	if main and main.guest:
 		return                                                          # (the host's townsfolk do the thinking)
 	_mischief(dt)
@@ -978,12 +992,63 @@ func _shrine(at: Vector3) -> void:
 
 
 func _cave(at: Vector3) -> void:
-	var b := StaticBody3D.new(); b.position = at
-	preload("res://scripts/bear_summit_dressing.gd").cave(b)
-	var cs := CollisionShape3D.new(); var sh := SphereShape3D.new(); sh.radius = 3.6
-	cs.shape = sh; cs.position = Vector3(0, 1.0, -2.6)
-	b.add_child(cs)
-	add_child(b)
+	var root := Node3D.new()
+	root.name = "BearSummitCave"
+	root.position = at
+	add_child(root)
+	const DRESS := preload("res://scripts/bear_summit_dressing.gd")
+	var room := DRESS.cave(root)
+	bear_gate = DRESS.gate(room)
+
+
+func bear_gym_available() -> bool:
+	var peer := multiplayer.multiplayer_peer
+	return peer == null or peer is OfflineMultiplayerPeer
+
+
+func set_bear_gate(map_complete: bool) -> void:
+	_bear_gate_map_complete = map_complete
+	_bear_gate_local_game = bear_gym_available()
+	_request_bear_gate(map_complete and _bear_gate_local_game)
+
+
+func _request_bear_gate(open: bool) -> void:
+	if not is_instance_valid(bear_gate) or _bear_gate_requested == open:
+		return
+	_bear_gate_requested = open
+	_refresh_bear_gate()
+
+
+func bear_gate_is_open() -> bool:
+	return _bear_gate_open
+
+
+func _refresh_bear_gate() -> void:
+	if _bear_gate_requested == _bear_gate_open or not is_instance_valid(bear_gate):
+		return
+	if not _bear_gate_requested and main:
+		# A map reset (or starting a network session) must not trap a player
+		# already inside. Wait for the vault and threshold to clear.
+		for p: Pet in main.all_pets():
+			if is_instance_valid(p) and p.visible:
+				var at := bear_gate.to_local(p.global_position)
+				if absf(at.x) < 4.4 and at.y < 4.5 and at.y >= -0.5 and at.z > -7.2 and at.z < 0.90:
+					if _bear_gate_claim == null:
+						_bear_gate_claim = get_tree().create_timer(0.4,false)
+						_bear_gate_claim.timeout.connect(func():
+							_bear_gate_claim = null
+							_refresh_bear_gate())
+					return
+	_bear_gate_open = _bear_gate_requested
+	bear_gate.get_node("ClosedPassage").set_deferred("disabled",_bear_gate_open)
+	var panels := bear_gate.get_node("OakGate") as Node3D
+	if _bear_gate_slide and _bear_gate_slide.is_valid():
+		_bear_gate_slide.kill()
+	panels.visible = true
+	_bear_gate_slide = create_tween().set_trans(Tween.TRANS_SINE)
+	_bear_gate_slide.tween_property(panels,"position:y",-4.15 if _bear_gate_open else 0.0,0.53)
+	if _bear_gate_open:
+		_bear_gate_slide.tween_callback(panels.hide)
 
 
 static var _bird: Texture2D
