@@ -29,6 +29,8 @@ const CAVE := BeeCavePassage.CHAMBER      # physically beneath the same ridge as
 const CAVE_R := BeeCavePassage.CHAMBER_R
 
 const QUAY_JOINERY := preload("res://scripts/jade_quay_joinery.gd")
+const HERITAGE := preload("res://scripts/jade_heritage.gd")
+const CONTACT_SNOW := preload("res://scripts/contact_snow.gd")
 
 var gate: Node3D
 var houses: Array = []
@@ -261,7 +263,7 @@ func build(level) -> Terraces:
 	name = "Valley"
 	_trail_dressing(level.terrain)
 	preload("res://scripts/jade_survey_perch.gd").attach(self, level.terrain)
-	_city()
+	_city(level.terrain)
 	add_child(RIVER_MARKET.new().build(level.terrain))
 	_forest(level.terrain)
 	add_child(preload("res://scripts/bog_cliff_shelves.gd").new().build(level.terrain))
@@ -276,6 +278,7 @@ func build(level) -> Terraces:
 
 ## Along the trail down: lantern posts at the bends, a few rocks and pines from the kit, a signpost.
 func _trail_dressing(terrain) -> void:
+	var buildup := CONTACT_SNOW.new().start(terrain)
 	for i in range(1, TRAIL.size() - 1, 2):
 		var p: Vector3 = TRAIL[i]
 		_lantern(Vector3(p.x + TRAIL_W + 0.6, terrain.ground_y(p.x + TRAIL_W + 0.6, p.y), p.y))
@@ -287,12 +290,17 @@ func _trail_dressing(terrain) -> void:
 		var next: Vector3 = TRAIL[i + 1]
 		var along := Vector2(next.x - prev.x, next.y - prev.y).normalized()
 		var edge := Vector2(p.x, p.y) + Vector2(along.y, -along.x) * (TRAIL_W + 4.15)
-		Kit.place(self, "rocks_c", Vector3(edge.x, terrain.ground_y(edge.x, edge.y) - 0.30, edge.y), i * 0.9, 3.0, "box")
+		var foot:=Vector3(edge.x, terrain.ground_y(edge.x, edge.y) - 0.30, edge.y)
+		Kit.place(self,"rocks_c",foot,i*.9,3.0,"box")
+		if i < 7:
+			buildup.against_rock(foot,2.6,i)
+	buildup.install(self,"SnowGatheredAtPassBoulders")
 
 
 # ------------------------------------------------------------------ the city
 
-func _city() -> void:
+func _city(field: Terrain = null) -> void:
+	var buildup := CONTACT_SNOW.new().start(field) if field else null
 	var stone := Mats.stone()
 	var x0 := CITY.position.x; var z0 := CITY.position.y; var x1 := CITY.end.x; var z1 := CITY.end.y
 	# Keep all four public gates; break the old rectangular outline at the
@@ -308,10 +316,10 @@ func _city() -> void:
 	# The south quay is public waterfront, not a defensive wall. Just the
 	# short return where the high southwest bank actually needs a footing.
 	_old_rampart(Vector2(x0 - 0.55, -55.7), Vector2(x0 + 2.7, -47.5), stone, 1.08)
-	gate = Architecture.paifang(7.0, 6.0)
+	gate = HERITAGE.gateway(7.0,6.0,"JADE VALLEY")
 	gate.position = Vector3(x1 + 0.3, Y, -43.0); gate.rotation.y = PI * 0.5
 	add_child(gate)
-	var north_gate := Architecture.paifang(6.0, 5.0)
+	var north_gate := HERITAGE.gateway(6.0,5.0,"NORTH GATE")
 	north_gate.position = Vector3(-119.0, Y, z0 - 0.3)
 	add_child(north_gate)
 	# Courtyards and little pockets rather than four interchangeable rows.
@@ -359,6 +367,8 @@ func _city() -> void:
 				brace.rotation.x = -0.69
 		add_child(h)
 		houses.append(h)
+		if buildup: buildup.against_house(h.transform,w,d,i)
+	if buildup: buildup.install(self,"SnowGatheredAtJadeFoundations")
 	for p in [[Vector3(-138.0, Y, -64.0), 5], [Vector3(-108.0, Y, -68.3), 4]]:   # two tall pagodas
 		var pg := Architecture.pagoda(4.5, p[1])
 		pg.position = p[0]
@@ -375,10 +385,7 @@ func _city() -> void:
 	_city_laundry(-129.4,-51.8,-48.5)
 	QUAY_JOINERY.hang(self)
 	add_child(SkyLanterns.new().build(Vector3(-119.0, Y, -64.0)))
-	var sign := Label3D.new(); sign.text = "JADE VALLEY"; sign.font_size = 72; sign.pixel_size = 0.01
-	sign.modulate = Color(0.75, 1.0, 0.8); sign.outline_size = 14; sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	sign.position = gate.position + Vector3(0.5, 7.2, 0)
-	add_child(sign)
+
 
 
 ## Short straight masonry bays meeting at angles, with a continuous collision line.

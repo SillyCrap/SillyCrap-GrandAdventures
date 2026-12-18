@@ -169,7 +169,8 @@ uniform bool has_normal_map = false;
 uniform bool organic = false;
 uniform bool masonry_surface = false;
 uniform bool wood_surface = false;
-uniform bool roof_surface = false;                // rock and the like: the second lookup can turn as well
+uniform bool roof_surface = false;
+uniform bool snow_feather = false;                // rock and the like: the second lookup can turn as well
 uniform sampler2D snow_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool has_snow_tex = false;
 // Handheld path keeps the same painted color and real normal textures
@@ -345,7 +346,18 @@ void fragment() {
 	}
 	float up = nrm.y;
 	float drift = vnoise(wpos.xz * 1.7) * 0.35 + vnoise(wpos.xz * 6.0) * 0.15;
-	float cover = smoothstep(0.35, 0.65, up * snow + drift * snow - 0.15) ;
+	float cover = smoothstep(0.35, 0.65, up * snow + drift * snow - 0.15);
+	if (snow_feather) {
+		// Red vertex channel is distance to the actual path shoulder,
+		// not a checker mask. Break the thaw line without extra draw calls.
+		float edge = COLOR.r;
+		float bank = vn_s(wpos.xz*.63+vec2(3.7,8.1));
+		float crumbs = vn_s(wpos.xz*2.43+vec2(11.4,-3.7));
+		float slush=smoothstep(.30,.86,edge+(bank-.5)*.36+(crumbs-.50)*.14);
+		float seam=max(slush*.85,smoothstep(.76,.995,edge));
+		col *= mix(1.0,.83,slush*(1.0-seam)*1.7);
+		cover=max(cover,seam);
+	}
 	vec3 snow_col = has_snow_tex ? untiled(snow_tex, wpos.xz * 0.35).rgb * 0.93 : vec3(0.86, 0.89, 0.96);
 	if (organic && !handheld_materials) {
 		vec4 blocks = wr_relief(wpos*1.42,true);
@@ -425,6 +437,21 @@ static func snowy(tex: Texture2D, scale: float, snow_amount := 0.6, tint := Colo
 			m.set_shader_parameter("snow_tex", load(PAINTED + "snow.png"))
 			m.set_shader_parameter("has_snow_tex", true)
 		return m)
+
+
+## Meshes opt in explicitly: COLOR.r = 0 for worn treads, 1 on the
+## outside edge. Reuses the finish and still follows handheld quality.
+static func snow_feathered(base: Material) -> Material:
+	if not base is ShaderMaterial or not base.has_method("get_shader_parameter"):
+		return base
+	var original := base as ShaderMaterial
+	if original.shader != _cache.get("sh_snowy"):
+		return base
+	return _cached("snow_feathered_"+str(original.get_instance_id()),func():
+		var copy := original.duplicate() as ShaderMaterial
+		copy.set_shader_parameter("snow_feather",true)
+		copy.set_shader_parameter("handheld_materials",handheld_materials_enabled())
+		return copy)
 
 
 # ------------------------------------------------------------------ the set

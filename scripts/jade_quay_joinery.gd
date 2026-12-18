@@ -152,16 +152,7 @@ static func house(w:float, d:float, levels:int, kind:int, bank_lift:float) -> No
 	var roof:=_gable_roof(top_width+0.60,top_depth+0.74,roof_rise,slate)
 	roof.position.y=y; root.add_child(roof)
 	if kind==0:
-		# Stepped horse-head end walls carry their own slate caps above the
-		# ridgeline; the profile reads clearly against the river and gorge.
-		for side in [-1.0,1.0]:
-			var sx:float=side*(top_width*0.5+0.19)
-			for seg in 5:
-				var top:float=[0.46,0.86,1.43,0.86,0.46][seg]
-				var span:=top_depth/5.0+0.09
-				var at_z:float=(seg-2)*top_depth/5.0
-				Architecture._box(root,Vector3(0.28,top+0.23,span),Vector3(sx,y+top*0.5-0.115,at_z),pale)
-				Architecture._box(root,Vector3(0.40,0.13,span+0.09),Vector3(sx,y+top,at_z),slate)
+		preload("res://scripts/jade_heritage.gd").fire_gables(root,top_width,top_depth,y,roof_rise,pale,slate)
 	return root
 
 

@@ -159,30 +159,12 @@ static func shelves_clear(x:float,z:float)->bool:
 
 ## The new lane begins and ends on the old climb, so the market never blocks it.
 ## Its whole length sits on the same leveled, collidable town shelf.
-func _market_lane(y: float) -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in MARKET_ROUTE.size():
-		var prev: Vector2 = MARKET_ROUTE[maxi(0, i-1)]
-		var next: Vector2 = MARKET_ROUTE[mini(i+1, MARKET_ROUTE.size()-1)]
-		var at: Vector2 = MARKET_ROUTE[i]
-		var stride: Vector2 = (next - prev).normalized()
-		var across := Vector2(-stride.y, stride.x)
-		var half := 1.55 if i == 0 or i == MARKET_ROUTE.size()-1 else 1.90
-		for k in [-1.0, 1.0]:
-			var p: Vector2 = at + across * half * k
-			st.add_vertex(Vector3(p.x, y + 0.035, p.y))
-	for i in MARKET_ROUTE.size()-1:
-		var j := i*2
-		st.add_index(j); st.add_index(j+2); st.add_index(j+1)
-		st.add_index(j+1); st.add_index(j+2); st.add_index(j+3)
-	st.generate_normals()
-	var paving := MeshInstance3D.new()
-	paving.name = "LanternMarketFlagstones"
-	paving.mesh = st.commit()
-	paving.material_override = Mats.stone()
-	paving.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(paving)
+func _market_lane(y:float,mountain:HighMountain=null)->void:
+	var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var route:Array[Vector2]=[]
+	route.assign(MARKET_ROUTE)
+	_paving_strip(st,route,2.03,y,mountain,0.63)
+	_paving_mesh(st,"LanternMarketFlagstones")
 
 	var inn := Architecture.house(7.0, 4.2, 2, "gold")
 	inn.name = "WarmMugInn"
@@ -248,9 +230,10 @@ func _market_sign(at: Vector3, wording: String, yaw: float, posted: bool) -> voi
 
 func _lantern_pass(pad: Array, mountain: HighMountain = null) -> void:
 	var c: Vector3 = pad[0]; var r: float = pad[1]
-	_market_lane(c.y)
+	_market_lane(c.y,mountain)
 	for row in PASS_SHELVES:
 		_shelf_house(row,c.y,mountain,false)
+	_town_toe_drifts(mountain,c.y,false)
 	var st := street(c, r - 2.0, 6.0)
 	for j in st.size():                                                  # lanterns strung across the street
 		var p: Vector3 = st[j][0]; var dir: Vector3 = st[j][1]
@@ -309,6 +292,7 @@ func _monastery(pad: Array, mountain: HighMountain = null) -> void:
 	_court_paving(c.y,mountain)
 	for row in CLOISTER_SHELVES:
 		_shelf_house(row,c.y,mountain,true)
+	_town_toe_drifts(mountain,c.y,true)
 	_sign(Vector3(-82.6,c.y+14.7,-777.2), "FROSTBITE MONASTERY", Color(0.85, 0.92, 1.0), 0.0)
 	var bat := Vector3(CLOISTER_BELL.x, c.y, CLOISTER_BELL.y)
 	_bell(bat)
@@ -689,22 +673,188 @@ func _shelf_stair(root:Node3D,a:Vector3,b:Vector3,mat:Material)->void:
 	body.add_child(cs); root.add_child(body)
 
 
+static var _toe_snow:ShaderMaterial
+
+
+func _town_toe_drifts(high:HighMountain,y:float,holy:bool)->void:
+	var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n:=0
+	for idx in (CLOISTER_SHELVES.size() if holy else PASS_SHELVES.size()):
+		var row:Array=CLOISTER_SHELVES[idx] if holy else PASS_SHELVES[idx]
+		var half:float=row[2]*0.5
+		var depth:float=row[3]*0.5
+		var yaw:=deg_to_rad(float(row[6]))
+		var at:=Vector2(row[0],row[1])
+		var windward:float=-1.0 if (idx+int(holy))%3==0 else 1.0
+		# One sweep accumulates against the side masonry and one shorter
+		# sweep runs into the back toe. Landings and doors remain open.
+		var along:=Vector2(0,1).rotated(-yaw)
+		var side:=Vector2(windward,0).rotated(-yaw)
+		_drift_lip(st,at+side*(half+0.59)-along*0.18,along,side,depth*0.89+0.43,
+			1.38 if holy else 1.10,0.44 if holy else 0.35,y,high,idx,n)
+		n+=45
+		var rear:=(-along)
+		_drift_lip(st,at+rear*(depth+0.56)+side*0.32,side,rear,half*0.67,
+			0.96,0.31,y,high,idx+12,n)
+		n+=45
+	st.generate_normals()
+	var snow:=MeshInstance3D.new();snow.name="CloisterStoneFootDrifts" if holy else "MarketWallFootDrifts"
+	snow.mesh=st.commit();snow.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not _toe_snow:
+		var sh:=Shader.new()
+		sh.code="""
+shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D powder : source_color,repeat_enable,filter_linear_mipmap_anisotropic;
+float h(vec2 p){return fract(sin(dot(p,vec2(46.79,123.37)))*18342.7);}
+float coarse(vec2 p){
+	vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+	return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);
+}
+void fragment(){
+	float noise=coarse(UV*6.5);
+	if(COLOR.r<.94 && COLOR.r<.10+.38*noise) discard;
+	vec3 winter = texture(powder,UV*.42).rgb;
+	ALBEDO=mix(vec3(.76,.80,.92),winter*vec3(.90,.94,1.0),.35)*(.93+.09*noise);
+	ROUGHNESS=.99;
+}
+"""
+		_toe_snow=ShaderMaterial.new();_toe_snow.shader=sh
+		var snow_tex:=Mats.painted("snow")
+		_toe_snow.set_shader_parameter("powder",snow_tex if snow_tex else Mats.plaster_texture())
+	snow.material_override=_toe_snow
+	add_child(snow)
+
+
+func _drift_lip(st:SurfaceTool,a:Vector2,tangent:Vector2,outer:Vector2,half:float,depth:float,height:float,y:float,
+		high:HighMountain,seed_:int,base:int)->void:
+	for j in 9:
+		var t:=float(j)/8.0
+		var end_fade:=pow(sin(t*PI),0.65)
+		var width:=depth*(0.74+0.24*sin(t*PI)+0.10*sin(float(seed_)+t*9.5))
+		for i in 5:
+			var u:=float(i)/4.0
+			var q:=a+tangent*(half*(t*2.0-1.0))+outer*u*width
+			var lift:=height*end_fade*pow(1.0-u,1.68)*(0.85+0.17*sin(float(seed_)+t*10.3))
+			var v:=_path_point(q,y,high,lift-.01)
+			st.set_color(Color(end_fade*(1.0-smoothstep(.72,1.0,u)),0,0,1))
+			st.set_uv(q*.77)
+			st.add_vertex(v)
+	var flip:=tangent.cross(outer)<0.0
+	for j in 8:
+		for i in 4:
+			var k:=base+j*5+i;var l:=k+5
+			for n in ([k,k+1,l,k+1,l+1,l] if flip else [k,l,k+1,k+1,l,l+1]):
+				st.add_index(n)
+
+
+static var _edge_paving:ShaderMaterial
+
+
+static func _path_point(q:Vector2,y:float,mountain:HighMountain,bias:float)->Vector3:
+	var h:=mountain.land_face_y(q.x,q.y) if mountain else y
+	return Vector3(q.x,h+bias,q.y)
+
+
+func _paint_vertex(st:SurfaceTool,q:Vector2,y:float,mountain:HighMountain,keep:float,stone:float,bias:float)->void:
+	st.set_color(Color(keep,stone,0.0,1.0))
+	st.set_uv(q*.54)
+	st.add_vertex(_path_point(q,y,mountain,bias))
+
+
+func _paving_strip(st:SurfaceTool,path:Array[Vector2],half:float,y:float,mountain:HighMountain,stone:float,bias:=0.067,base:=0)->int:
+	var axis:=PackedVector2Array()
+	var normals:=PackedVector2Array()
+	for p in path.size()-1:
+		var a:=path[p];var b:=path[p+1]
+		var n:=ceili(a.distance_to(b)/0.92)
+		var ab:=(b-a).normalized()
+		for k in n:
+			var v:=float(k)/n
+			var tangent:Vector2=ab
+			if p>0 and k==0: tangent=(ab+(a-path[p-1]).normalized()).normalized()
+			axis.append(a.lerp(b,v))
+			normals.append(Vector2(-tangent.y,tangent.x))
+	var last:Vector2=(path[-1]-path[-2]).normalized()
+	axis.append(path[-1]);normals.append(Vector2(-last.y,last.x))
+	for j in axis.size():
+		var q:=axis[j]; var n:=normals[j]
+		var goal:=minf(1.0,minf(float(j),float(axis.size()-1-j))/2.0)
+		for k in 7:
+			var t:float=[-1.30,-1.05,-0.74,0.0,0.74,1.05,1.30][k]
+			var cov:float=[0.0,0.36,0.94,1.0,0.94,0.36,0.0][k]
+			var wiggle:=sin(q.x*2.05+q.y*1.74)*0.095+0.084*sin(q.x*4.22-q.y*0.73)
+			_paint_vertex(st,q+n*(half*t + wiggle*absf(t)),y,mountain,cov*goal,stone,bias)
+	for j in axis.size()-1:
+		for k in 6:
+			var a:=base+j*7+k;var b:=a+7
+			for vi in [a,b,a+1,a+1,b,b+1]: st.add_index(vi)
+	return base+axis.size()*7
+
+
 func _court_paving(y:float,mountain:HighMountain)->void:
-	var st:=SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var outline:=[Vector2(-88.6,-766.2),Vector2(-85.6,-770.7),Vector2(-81.6,-771.95),
+	var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var outline:Array[Vector2]=[Vector2(-88.6,-766.2),Vector2(-85.6,-770.7),Vector2(-81.6,-771.95),
 		Vector2(-75.6,-772.7),Vector2(-72.1,-769.2),Vector2(-72.5,-765.0),
 		Vector2(-77.4,-763.9),Vector2(-84.0,-764.15)]
 	var c:=Vector2(-79.7,-767.4)
+	var edge:=PackedVector2Array()
 	for i in outline.size():
-		for p:Vector2 in [c,outline[i],outline[(i+1)%outline.size()]]:
-			var height:=mountain.land_face_y(p.x,p.y) if mountain else y
-			st.set_uv(p*0.29)
-			st.add_vertex(Vector3(p.x,height+0.065,p.y))
+		var a:=outline[i];var b:=outline[(i+1)%outline.size()]
+		var n:=ceili(a.distance_to(b)/0.89)
+		for j in n:
+			var q:=a.lerp(b,float(j)/n)
+			edge.append(q+(q-c).normalized()*(0.27*sin(q.x*1.97+q.y*3.45)))
+	var rings:=[0.14,0.38,0.61,0.78,0.90,1.0,1.12]
+	for j in rings.size():
+		var rad:float=rings[j]
+		var keep:float=[1.0,1.0,1.0,0.94,0.62,0.29,0.0][j]
+		for q in edge:
+			_paint_vertex(st,c.lerp(q,rad),y,mountain,keep,0.91,0.079)
+	for j in rings.size()-1:
+		for k in edge.size():
+			var a:=j*edge.size()+k;var b:=j*edge.size()+(k+1)%edge.size()
+			for vi in [a,b+edge.size(),b,a,a+edge.size(),b+edge.size()]: st.add_index(vi)
+	var center:=rings.size()*edge.size()
+	_paint_vertex(st,c,y,mountain,1.0,0.91,0.079)
+	for k in edge.size():
+		for vi in [center,k,(k+1)%edge.size()]: st.add_index(vi)
+	_paving_mesh(st,"BentCloisterCourt")
+
+
+func _paving_mesh(st:SurfaceTool,label:String)->void:
 	st.generate_normals()
-	var slab:=MeshInstance3D.new(); slab.name="BentCloisterCourt"; slab.mesh=st.commit()
-	slab.material_override=Mats.snowy(Mats.stone_texture(),0.48,0.29,Color("#9ba4a4"),false,0.95,0.52)
-	slab.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(slab)
+	var m:=MeshInstance3D.new();m.name=label;m.mesh=st.commit()
+	if not _edge_paving:
+		var sh:=Shader.new()
+		sh.code="""
+shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D stone_tex : source_color,repeat_enable,filter_linear_mipmap_anisotropic;
+float hash21(vec2 p){ vec3 h=fract(vec3(p.xyx)*.1031); h+=dot(h,h.yzx+19.19); return fract((h.x+h.y)*h.z);}
+float noise2(vec2 p){
+	vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+	return mix(mix(hash21(i),hash21(i+vec2(1,0)),f.x),mix(hash21(i+vec2(0,1)),hash21(i+vec2(1,1)),f.x),f.y);
+}
+void fragment(){
+	float noise_w = noise2(UV*5.8);
+	float cover = COLOR.r;
+	if(cover<.98 && cover < .16+noise_w*.64) discard;
+	vec3 src = texture(stone_tex,UV).rgb;
+	vec3 walk = mix(vec3(.36,.29,.22),src,.31);
+	vec3 paving = mix(vec3(.40,.37,.31),src,.67);
+	vec3 base = mix(walk,paving,COLOR.g);
+	float powder = (1.-smoothstep(.34,.90,cover))*(.69+noise_w*.22);
+	ALBEDO = mix(base,vec3(.74,.80,.92),powder);
+	ROUGHNESS = .96;
+}
+"""
+		_edge_paving=ShaderMaterial.new();_edge_paving.shader=sh
+		_edge_paving.set_shader_parameter("stone_tex",Mats.stone_texture())
+	m.material_override=_edge_paving
+	m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(m)
+
 
 func _bell(at: Vector3) -> void:
 	bell = Node3D.new(); bell.name = "TempleBell"; bell.position = at

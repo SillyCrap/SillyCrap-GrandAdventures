@@ -228,16 +228,19 @@ func _ridge_arrival_lane() -> void:
 	var tones := []
 	for tint: Color in [Color(0.82,0.85,0.89),Color(0.68,0.72,0.79),Color(0.74,0.76,0.77)]:
 		tones.append(Mats.snowy(Mats.stone_texture(),1.48,0.23,tint,false,0.97,0.64))
+	var shoulders := []
+	for tint: Color in [Color(.88,.92,.96),Color(.79,.84,.91),Color(.89,.91,.95)]:
+		shoulders.append(Mats.snowy(Mats.stone_texture(),1.48,.68,tint,false,.97,.52))
 	var centers := [Vector2(52.52,-49.54),Vector2(52.52,-52.72),Vector2(53.05,-56.25),
 		Vector2(53.69,-61.22),Vector2(54.6,-65.5),Vector2(55.54,-68.56)]
-	_lane_stones(lane,centers,tones,2.36,7105)
-	_lane_stones(lane,[Vector2(52.22,-56.18),Vector2(50.70,-54.86),Vector2(47.82,-54.66),Vector2(47.70,-56.05)],tones,1.17,3928)
-	_lane_stones(lane,[Vector2(54.65,-65.76),Vector2(51.89,-67.55),Vector2(49.55,-69.58)],tones,1.29,9922)
-	_lane_stones(lane,[Vector2(65.26,-61.40),Vector2(65.39,-59.74),Vector2(64.60,-57.85),Vector2(62.63,-56.59)],tones,1.48,6094)
+	_lane_stones(lane,centers,tones,2.36,7105,shoulders)
+	_lane_stones(lane,[Vector2(52.22,-56.18),Vector2(50.70,-54.86),Vector2(47.82,-54.66),Vector2(47.70,-56.05)],tones,1.17,3928,shoulders)
+	_lane_stones(lane,[Vector2(54.65,-65.76),Vector2(51.89,-67.55),Vector2(49.55,-69.58)],tones,1.29,9922,shoulders)
+	_lane_stones(lane,[Vector2(65.26,-61.40),Vector2(65.39,-59.74),Vector2(64.60,-57.85),Vector2(62.63,-56.59)],tones,1.48,6094,shoulders)
 	lane.flush("RidgeSlatePaths")
 
 
-func _lane_stones(lane, points: Array, materials: Array, width: float, salt: int) -> void:
+func _lane_stones(lane, points: Array, materials: Array, width: float, salt: int, shoulders: Array) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = salt
 	for i in points.size() - 1:
@@ -258,8 +261,12 @@ func _lane_stones(lane, points: Array, materials: Array, width: float, salt: int
 				var spot := a.lerp(b,t)+side*drift
 				var yaw := atan2(heading.x,heading.y)+rng.randf_range(-0.14,0.14)
 				var h := rng.randf_range(0.058,0.087)
+				var choose := rng.randi_range(0,materials.size()-1)
+				# Outer courses catch the powder off the wind-scoured tread.
+				# Brick transforms and the established travel lane stay intact.
+				var finish: Material = shoulders[choose] if row!=1 and (n+i*3+row)%5!=0 else materials[choose]
 				lane.box(Vector3(spot.x,0.052,spot.y),Vector3(width/3.0-offset-0.044,h,step-0.041),
-					materials[rng.randi_range(0,materials.size()-1)], Basis(Vector3.UP,yaw))
+					finish,Basis(Vector3.UP,yaw))
 
 
 func _rock_height_for_pile(x: float, z: float) -> float:

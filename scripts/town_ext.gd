@@ -121,8 +121,12 @@ func _lane_paving() -> void:
 		if i == 0 or i == LOWER_LANE.size()-1:
 			width = 1.25
 			crown = .018
+		var edge := 0
 		for pair in [Vector2(-width-.74,0.005),Vector2(-width,crown),Vector2(width,crown),Vector2(width+.74,0.005)]:
+			var snow_cover := 1.0 if edge == 0 or edge == 3 else (0.26 if i == 0 or i == LOWER_LANE.size()-1 else .06)
+			st.set_color(Color(snow_cover,0,0,1))
 			st.add_vertex(p + Vector3(pair.x,pair.y,0))
+			edge += 1
 	for i in LOWER_LANE.size()-1:
 		for k in 3:
 			var j := i*4+k
@@ -134,7 +138,7 @@ func _lane_paving() -> void:
 	base.name = "LowerTownContourLane"
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = surface
-	mesh.material_override = Mats.stone()
+	mesh.material_override = Mats.snow_feathered(Mats.stone())
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	base.add_child(mesh)
 	var collider:=CollisionShape3D.new()

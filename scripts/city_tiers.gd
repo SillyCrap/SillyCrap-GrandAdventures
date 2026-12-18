@@ -499,12 +499,14 @@ func _middle_market_landing(terrain: Terrain, masonry: Material, trim: Material,
 		for k in 4:
 			var a := i*5+k
 			for j in [a,a+5,a+1,a+1,a+5,a+6]:
+				var edge:float = [1.0,.18,.02,.15,1.0][j%5]
+				stairs.set_color(Color(edge,0,0,1))
 				stairs.add_vertex(profile[j])
 	stairs.generate_normals()
 	var facing := MeshInstance3D.new()
 	facing.name = "MiddleClimbFlagstones"
 	facing.mesh = stairs.commit()
-	facing.material_override = masonry
+	facing.material_override = Mats.snow_feathered(masonry)
 	facing.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	terrace.add_child(facing)
 	var stone_nose := SurfaceTool.new()
@@ -518,12 +520,14 @@ func _middle_market_landing(terrain: Terrain, masonry: Material, trim: Material,
 			points.append(profile[a+j] + Vector3(-0.050,0.044,0))
 		for j in 4:
 			for ix in [j,j+1,j+5,j+1,j+6,j+5]:
+				var edge:float = [1.0,.21,.06,.19,1.0][ix%5]
+				stone_nose.set_color(Color(edge,0,0,1))
 				stone_nose.add_vertex(points[ix])
 	stone_nose.generate_normals()
 	var nose := MeshInstance3D.new()
 	nose.name = "StoneTreadNoses"
 	nose.mesh = stone_nose.commit()
-	nose.material_override = trim
+	nose.material_override = Mats.snow_feathered(trim)
 	nose.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	terrace.add_child(nose)
 	# The ramp must crest before turning south. Carry the flags around this

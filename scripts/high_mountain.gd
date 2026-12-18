@@ -246,6 +246,17 @@ static func trail_length() -> float:
 	return l
 
 
+## Only the upper hiking path's visual ink is broken up. Keep painted
+## fortress/yards and all trail grade, collision, and planting rules.
+static func _trail_wear(x:float,z:float)->float:
+	var old:=Paths.weight(x,z)
+	var worn:=old
+	if old>0.0 and old<1.0:
+		var scuff:=sin(x*.17+z*.49)*.52+sin(x*.55-z*.23)*.34+sin(x*1.73+z*.88)*.14
+		worn=clampf(old-.11*sin(old*PI)+scuff*.19*sin(old*PI),0.0,1.0)
+	return maxf(worn,FORTRESS.path_ink(x,z))
+
+
 func _mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -253,7 +264,7 @@ func _mesh() -> ArrayMesh:
 		for i in w:
 			# Alpha is Terrain's geothermal channel, not opacity. The
 			# upper mountain is cold; Gloom's soot is independent.
-			st.set_color(Color(maxf(Paths.weight(X0 + i * STEP, Z0 + j * STEP), FORTRESS.path_ink(X0 + i * STEP, Z0 + j * STEP)),
+			st.set_color(Color(_trail_wear(X0 + i * STEP, Z0 + j * STEP),
 				Paths.scorch(X0 + i * STEP, Z0 + j * STEP), 0.0, 0.0))
 			st.add_vertex(Vector3(X0 + i * STEP, heights[j * w + i], Z0 + j * STEP))
 	for j in d - 1:

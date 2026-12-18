@@ -28,6 +28,7 @@ const DOCK_Z1 := -34.75
 var stone:Material
 var trim:Material
 var wood:Material
+var _lane_material: ShaderMaterial
 
 static func stream_z(x:float)->float:
 	return -33.55 + 0.56*sin((x+119.0)*0.12) - 0.28*sin((x+119.0)*0.23)
@@ -63,6 +64,7 @@ func build(terrain:Terrain)->Node3D:
 	wood=Mats.dark_wood()
 	_runnel()
 	_bank_relief(terrain)
+	_dressed_water_edge(terrain)
 	_bridge()
 	_landing(terrain)
 	var inner:Array[Vector2]=[]
@@ -72,7 +74,7 @@ func build(terrain:Terrain)->Node3D:
 	_flagstones(terrain,COURT_LANE,0.93,"OldTownCourtLane")
 	_flagstones(terrain,QUAY_LANE,1.18,"WestQuayLane")
 	_flagstones(terrain,BOG_LANE,1.22,"WestBogLane")
-	_flagstones(terrain,[Vector2(-119,-62),Vector2(-119,-54),Vector2(-119,-45),Vector2(-119,-38.15)],1.75,"SouthGateMarketStreet")
+	_flagstones(terrain,[Vector2(-119,-64),Vector2(-119,-54),Vector2(-119,-45),Vector2(-119,-38.15)],1.75,"SouthGateMarketStreet")
 	_flagstones(terrain,[Vector2(-138,-28.0),Vector2(-131,-28.0),Vector2(-123,-27.95),Vector2(-119,-28.0),
 		Vector2(-114,-28.0),Vector2(-105,-28.0),Vector2(-100,-28.0)],1.0,"RiversideMarketWalk")
 	_gate(Vector3(-119,-32,-38.25),"WATER GATE","")
@@ -93,6 +95,30 @@ func build(terrain:Terrain)->Node3D:
 		add_child(HangingLantern.new().build(p+Vector3.UP*2.12,0.28,false))
 	return self
 
+## A short hand-set coping line at the town-side meltwater channel.
+## It marks the real drop to the water, not the whole street perimeter.
+## Snow collects behind it; the wider bank/bridge remain as authored.
+func _dressed_water_edge(terrain: Terrain) -> void:
+	var art := preload("res://scripts/dock_harbor_art.gd").new()
+	art.name = "DressedSlateAtMarketRunnel"
+	add_child(art)
+	art.set_process(false)
+	var samples := terrain.visual_surface_vertices()
+	var slate := Mats.snowy(Mats.stone_texture(),.81,.58,Color("#777d7b"),false,.90,.50)
+	var installed := 0
+	for i in 11:
+		if i == 4 or i == 8:continue
+		var x := -116.54+float(i)*.48
+		var z := stream_z(x)-3.07+.073*sin(i*1.49)
+		var y:=terrain.visual_surface_y(x,z,samples)
+		if y < stream_y(x)+.11:continue
+		var slope := terrain.visual_surface_y(x+.20,z,samples)-terrain.visual_surface_y(x-.20,z,samples)
+		var axes := Basis(Vector3.UP,.12*sin(i*.70))*Basis(Vector3.BACK,clampf(slope/.4,-.40,.40))
+		art.box(Vector3(x,y+.031,z),Vector3(.438,.134+(i%3)*.023,.31+.04*sin(i*1.95)),slate,axes)
+		installed+=1
+	art.set_meta("dressed_banks",installed)
+	art.flush("NineShortWeatheredCopingSetts")
+
 func _gate(at:Vector3,label:String,turn:String)->void:
 	var gate:=Architecture.paifang(10.8,5.15)
 	gate.position=at
@@ -104,34 +130,158 @@ func _gate(at:Vector3,label:String,turn:String)->void:
 	sign.position=Vector3(0,4.11,0.36)
 	gate.add_child(sign)
 
+## All road surfacing sits on the existing walkable terrain. Wider thin
+## shoulders feather into the actual snow/dirt instead of drawing a raised
+## rectangle over it. Intersecting strips share world-space flags and grade.
 func _flagstones(terrain:Terrain,path:Array,half:float,label:String)->void:
 	var verts:=terrain.visual_surface_vertices()
-	var st:=SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const CROSS := 5
 	var n:=0
+	var walked:=0.0
+	var length:=0.0
 	for j in path.size()-1:
-		var a:Vector2=path[j]; var b:Vector2=path[j+1]
+		length+=(path[j] as Vector2).distance_to(path[j+1])
+	for j in path.size()-1:
+		var a:Vector2=path[j]
+		var b:Vector2=path[j+1]
 		var d:Vector2=(b-a).normalized()
 		var side:=Vector2(-d.y,d.x)
-		var steps:=ceili(a.distance_to(b)/1.08)
+		var run:=a.distance_to(b)
+		var steps:=ceili(run/.78)
 		for i in range(0 if j==0 else 1,steps+1):
 			var angle:Vector2=side
 			if i==steps and j<path.size()-2:
-				var f:Vector2=(path[j+2]-b).normalized()
-				angle=(side+Vector2(-f.y,f.x)).normalized()
-			for k in [-1.0,0.0,1.0]:
-				var q:Vector2=a.lerp(b,float(i)/steps)+angle*(half*float(k))
-				var y:float=terrain.visual_surface_y(q.x,q.y,verts)
-				st.set_uv(q*0.24)
-				st.add_vertex(Vector3(q.x,y+0.085,q.y))
+				var forward:Vector2=(path[j+2]-b).normalized()
+				angle=(side+Vector2(-forward.y,forward.x)).normalized()
+			var t:=float(i)/float(steps)
+			var along:=walked+t*run
+			var at:=a.lerp(b,t)
+			for k in CROSS:
+				var flank:=float(k-2)*.5
+				var irregular:=.13*sin(along*.63+float(j)*.77)+.065*sin(along*2.04+flank*1.71)
+				var q:=at+angle*(flank*(half+.66+irregular))
+				var h:=terrain.visual_surface_y(q.x,q.y,verts)
+				st.set_uv(Vector2(flank,along))
+				st.set_color(Color(smoothstep(0.,.62,minf(along,length-along)),0.,0.,1.))
+				# Barely above the actual terrain: pennants and posts do not
+				# gain a step or movement restriction from this art.
+				st.add_vertex(Vector3(q.x,h+lerpf(.082,.052,absf(flank)),q.y))
 			n+=1
+		walked+=run
 	for i in n-1:
-		for k in 2:
-			var a:=i*3+k; var b:=a+3
-			for v in [a,b,a+1,a+1,b,b+1]: st.add_index(v)
+		for k in CROSS-1:
+			var a:=i*CROSS+k
+			var b:=a+CROSS
+			for index in [a,b,a+1,a+1,b,b+1]:
+				st.add_index(index)
 	st.generate_normals()
-	var m:=MeshInstance3D.new(); m.name=label; m.mesh=st.commit(); m.material_override=trim
-	m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(m)
+	if _lane_material==null:
+		_lane_material=ShaderMaterial.new()
+		var shader:=Shader.new()
+		shader.code=MARKET_LANES
+		_lane_material.shader=shader
+		var painted:=Mats.painted("rock")
+		if painted==null: painted=Mats.stone_texture()
+		_lane_material.set_shader_parameter("painted_stone",painted)
+	var mesh:=MeshInstance3D.new()
+	mesh.name=label
+	mesh.mesh=st.commit()
+	mesh.material_override=_lane_material
+	mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mesh)
+
+const MARKET_LANES := """
+shader_type spatial;
+render_mode blend_mix,depth_draw_never,diffuse_burley;
+uniform sampler2D painted_stone : source_color,filter_linear_mipmap,repeat_enable;
+varying highp vec2 place;
+varying float pavement_tip;
+float chip_hash(vec2 p) {
+	vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
+	q+=dot(q,q.yzx+33.33);
+	return fract((q.x+q.y)*q.z);
+}
+float soft_grit(vec2 p) {
+	vec2 i=floor(p);
+	vec2 f=fract(p);
+	f=f*f*(3.0-2.0*f);
+	return mix(mix(chip_hash(i),chip_hash(i+vec2(1,0)),f.x),
+		mix(chip_hash(i+vec2(0,1)),chip_hash(i+1.0),f.x),f.y);
+}
+void vertex() {
+	place=(MODEL_MATRIX*vec4(VERTEX,1.0)).xz;
+	pavement_tip=COLOR.r;
+}
+void fragment() {
+	vec2 p=place;
+	float pixel=max(length(dFdx(p)),length(dFdy(p)));
+	float melt=soft_grit(p*vec2(.68,.91));
+	float patch=soft_grit(p*.23+vec2(5.7,-2.6));
+	// The same uneven slate stays continuous across branch intersections.
+	// Two staggered rows of three nearby centers, only while readable:
+	// enough to break the lattice without a looping world texture.
+	vec2 grain=vec2(dot(p,vec2(.87,.493)),dot(p,vec2(-.493,.87)));
+	grain*=vec2(1.89,2.29);
+	grain+=vec2(melt-.5,patch-.5)*.48;
+	float near_detail=1.0-smoothstep(.11,.30,pixel);
+	float chipped=melt*.64+patch*.36;
+	float contact=.86;
+	float inner=.89;
+	if (near_detail>.008) {
+		vec2 cell=floor(grain);
+		float neighbor=fract(grain.y)<.50?-1.0:1.0;
+		float nearest=9.0;
+		float second=9.0;
+		vec2 n1=vec2(0.0);
+		vec2 n2=vec2(1.0);
+		for (int j=0; j<2; j++) {
+			float row=float(j)*neighbor;
+			float stagger=(mod(cell.y+row,2.0)-.5)*.54;
+			for (int i=-1; i<=1; i++) {
+				vec2 id=cell+vec2(float(i),row);
+				float r=chip_hash(id+vec2(2.6,5.9));
+				// Differently sized and shifted flat stones; chips are in
+				// the mortar, not repeated dark stains across their tops.
+				vec2 o=id+vec2(.5+stagger+(r-.5)*.49,
+					.50+(chip_hash(id+vec2(7.1,11.4))-.5)*.65)-grain;
+				float dd=dot(o,o);
+				if (dd<nearest) {
+					second=nearest; n2=n1; nearest=dd; n1=o;
+					chipped=r;
+				} else if (dd<second) {
+					second=dd; n2=o;
+				}
+			}
+		}
+		float outline=(second-nearest)/max(.12,2.0*length(n2-n1));
+		contact=mix(.86,smoothstep(.008,.058+pixel*.46,outline),near_detail);
+		inner=mix(.89,smoothstep(.030,.120+pixel*.31,outline),near_detail);
+		chipped=mix(melt*.64+patch*.36,chipped,near_detail);
+	}
+	vec3 stone=mix(vec3(.40,.382,.329),vec3(.595,.565,.492),chipped*.69+patch*.31);
+	vec3 brush=texture(painted_stone,p*.36+vec2(melt*.13,patch*.17)).rgb;
+	stone=mix(stone,brush*vec3(.92,.87,.79),.24);
+	stone*=.88+.12*inner;
+	vec3 fines=mix(vec3(.322,.302,.27),vec3(.402,.378,.331),melt);
+	vec3 surface=mix(fines,stone,contact);
+	// Scalloped melt crests locally hide and reveal the last flags. Let
+	// the real terrain below show through: it retains the actual world snow.
+	float edge_noise=(melt-.51)*.39+(patch-.5)*.34;
+	float tread=abs(UV.x)+edge_noise;
+	float cover=(1.0-smoothstep(.51,1.0,tread))*(1.0-smoothstep(.89,1.0,abs(UV.x)));
+	float powder=smoothstep(.40,.74,tread)*smoothstep(.39,.68,patch);
+	cover*=1.0-.53*powder;
+	// A little melting crust softens the last cut flags. The original
+	// terrain carries the rest of the drift up to neighboring foundations.
+	surface=mix(surface,vec3(.65,.665,.67),powder*.44);
+	ALBEDO=surface;
+	ROUGHNESS=mix(.91,.79,contact*(1.0-powder));
+	SPECULAR=.16;
+	ALPHA=clamp(cover*pavement_tip,0.0,1.0);
+}
+"""
 
 func _runnel()->void:
 	var st:=SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
