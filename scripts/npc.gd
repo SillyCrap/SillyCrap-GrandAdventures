@@ -1,8 +1,8 @@
 extends CharacterBody3D
 class_name Npc
 ## Somebody who lives on the mountain: walks about, talks, and gets on with their own business.
-## Their bodies are single meshes (no skeleton), so they're brought to life by hand: a bob in the step,
-## a waddle from side to side, a lean into the walk, a squash when they land, a sway when they listen.
+## Authored clips drive rigged folk. Sculpted stand-ins use body motion:
+## a bob in the step, a waddle, a lean into the walk, and a sway when listening.
 ## What they do is down to [role] (see _think): Carl swoons after Stiffles and Larry, Belton punches
 ## chicks, Alf whistles (and now and then plays his guitar, which stops everyone nearby to listen),
 ## Casey staggers, Cheeks sends his chicks to peck you, the rats work and play, the old ram listens to her
@@ -139,8 +139,10 @@ func setup(def: Dictionary, folk_) -> Npc:
 		for a in ["idle", "walk", "run", "sit"]:
 			if anim.has_animation(a):
 				anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
-		anim.play("idle")
-		anim.seek(randf() * 1.5, true)                                 # (not everyone breathing in step)
+		if anim.has_animation("idle"):
+			anim.play("idle")
+			cur_anim = "idle"
+			anim.seek(randf() * anim.get_animation("idle").length, true)                                 # (not everyone breathing in step)
 	col = CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = clampf(height * 0.28, 0.12, 1.0)
@@ -182,6 +184,7 @@ func _find_anim(n: Node) -> AnimationPlayer:
 func play_act() -> void:
 	if anim and anim.has_animation("act"):
 		anim.play("act", 0.08)
+		anim.speed_scale = 1.0
 		cur_anim = "act"
 		act_until = clock + anim.get_animation("act").length
 
@@ -199,7 +202,7 @@ var next_fidget := 0.0
 var fidgets := 0                    # (tests)
 
 ## The rig's cycle for how they're moving (the walk speeds up and slows with them).
-func _drive_anim(flat: float) -> void:
+func _drive_anim(flat: float, dt: float) -> void:
 	if anim == null:
 		return
 	if clock < act_until and state != "flung":                       # a one-off move playing out
@@ -216,6 +219,12 @@ func _drive_anim(flat: float) -> void:
 		want = "run" if flat > speed * (1.35 if cur_anim == "run" else 1.6) else "walk"   # (no flicker at the edge)
 	if state == "play" and anim.has_animation("act"):                   # Alf strumming away
 		want = "act"
+	if not anim.has_animation(want):
+		# Some imported animals only have a walk. Never repeatedly request
+		# a missing clip or fall back to a rigid T pose mid-chase.
+		want = "walk" if want == "run" and anim.has_animation("walk") else "idle"
+		if not anim.has_animation(want):
+			return
 	if want == "idle" and state == "idle" and anim.has_animation("fidget") and clock > next_fidget:   # their own little thing
 		next_fidget = clock + randf_range(9.0, 20.0)
 		if next_fidget > 0.0 and clock > 3.0:
@@ -228,10 +237,11 @@ func _drive_anim(flat: float) -> void:
 	if want != cur_anim or not anim.is_playing():
 		anim.play(want, 0.2)
 		cur_anim = want
-	if want == "walk":
-		anim.speed_scale = clampf(flat / (stride), 0.4, 2.2)
-	elif want == "run":
-		anim.speed_scale = clampf(flat / (stride * 1.6), 0.6, 2.5)
+	if want in ["walk", "run"]:
+		var rate := clampf(flat / stride, 0.4, 2.2) if want == "walk" else clampf(flat / (stride * 1.6), 0.6, 2.5)
+		# Ease in and out of steps when roaming speeds fluctuate. Leave
+		# one-off gestures at their original playback timing.
+		anim.speed_scale = lerpf(anim.speed_scale, rate, 1.0 - exp(-9.0 * dt))
 	else:
 		anim.speed_scale = 1.0 if want != "act" else 0.8
 
@@ -2074,7 +2084,7 @@ func _animate(dt: float) -> void:
 	if moving and height >= 1.3 and gait != "hover" and floori(before / PI) != floori(phase / PI) and folk:
 		folk.footstep(self)                                          # a big animal's foot coming down
 	squash = lerpf(squash, 0.0, minf(1.0, dt * 8.0))
-	_drive_anim(flat)
+	_drive_anim(flat, dt)
 	var bob := 0.0; var roll := 0.0; var pitch := 0.0; var yaw_wig := 0.0
 	match gait:
 		"waddle":

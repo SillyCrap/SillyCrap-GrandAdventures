@@ -96,6 +96,7 @@ var prev_yaw := 0.0
 var prev_speed := 0.0
 var lean := 0.0
 var tilt := 0.0
+static var _stiffles_gait_library: AnimationLibrary
 var gait_rate := 1.0
 var gait_phase := 0.0
 var was_recovering := false
@@ -167,12 +168,27 @@ func setup(kind, player_prefix: String) -> void:
 		for gait in ["walk", "run"]:
 			if anim.has_animation(gait):
 				anim.get_animation(gait).loop_mode = Animation.LOOP_LINEAR
+	if anim and who == "stiffles":
+		_install_stiffles_run()
 	sfx = AudioStreamPlayer.new()
 	sfx.bus = "Master"
 	add_child(sfx)
 	collision_mask |= 8                                         # (stall counters: see Folk.STALL_LAYER)
 	floor_snap_length = 0.6                                       # (keeps them on the ground running downhill)
 	floor_max_angle = deg_to_rad(50)
+
+
+## A longer, weightier push-off for the playable goat. Keep the imported clip
+## unchanged for town goats, and reuse the replacement across player swaps.
+func _install_stiffles_run() -> void:
+	if not anim.has_animation_library(&"") or not anim.has_animation(&"run"):
+		return
+	if _stiffles_gait_library == null:
+		_stiffles_gait_library = anim.get_animation_library(&"").duplicate() as AnimationLibrary
+		_stiffles_gait_library.remove_animation(&"run")
+		_stiffles_gait_library.add_animation(&"run", preload("res://animations/stiffles_run.tres"))
+	anim.remove_animation_library(&"")
+	anim.add_animation_library(&"", _stiffles_gait_library)
 
 
 func _fit_model() -> void:
@@ -579,11 +595,11 @@ func _physics_process(dt: float) -> void:
 		var vxz := Vector3(velocity.x,0.0,velocity.z)
 		var intent := mv.length_squared()
 		var larry := who == "larry"
-		accel = 44.0 if larry else 48.0
+		accel = 54.0 if larry else 44.0
 		if intent < 0.02:
-			accel = 49.0 if larry else 54.0
+			accel = 58.0 if larry else 50.0
 		elif vxz.length_squared() > 2.25 and vxz.normalized().dot(mv.normalized()) < -0.38:
-			accel = 56.0 if larry else 61.0
+			accel = 66.0 if larry else 55.0
 
 	if glide > 0.0 and mv.dot(facing) < -0.5:
 		glide = 0.0                                          # pulled back: stop gliding, drop (to land somewhere small)
@@ -1111,8 +1127,8 @@ func _animate(dt: float) -> void:
 		var travel_yaw := atan2(velocity.x, velocity.z) if flat_speed > 0.35 else yaw
 		var arc := smoothstep(0.9, 3.5, flat_speed)
 		var lead := clampf(wrapf(travel_yaw-yaw,-PI,PI),-0.97,0.97)
-		yaw += lead*arc*(0.70 if llama else 0.48)
-		turn_rate = lerpf(11.0 if llama else 15.0, 8.5 if llama else 12.0, arc)
+		yaw += lead*arc*(0.42 if llama else 0.64)
+		turn_rate = lerpf(15.5 if llama else 11.5, 12.5 if llama else 9.0, arc)
 	var turn_weight := 1.0-exp(-turn_rate*dt) if normal_gait else minf(1.0, turn_rate*dt)
 	model_root.rotation.y = lerp_angle(model_root.rotation.y, yaw, turn_weight)
 	var yaw_rate := wrapf(model_root.rotation.y - prev_yaw, -PI, PI) / maxf(dt, 0.001)
@@ -1126,11 +1142,11 @@ func _animate(dt: float) -> void:
 	if normal_gait:
 		var roll_gain := 0.013 if llama else 0.016
 		roll_goal = clampf(-yaw_rate * flat_speed * roll_gain,-0.23,0.23)
-		roll_response = 6.4 if llama else 10.5
-		pitch_response = 6.0 if llama else 11.5
+		roll_response = 10.5 if llama else 7.4
+		pitch_response = 11.0 if llama else 7.2
 		# Nose into a start, rock back briefly on braking; do not lift the
 		# root, change footing, or touch scarf and eyelid tracks.
-		tilt_want = clampf(accel*(0.0064 if llama else 0.0073),-0.13,0.14)
+		tilt_want = clampf(accel*(0.0064 if llama else 0.0082),-0.13,0.14)
 		if land_t > 0.0:
 			tilt_want += (0.10 if llama else 0.055)*smoothstep(0.0,0.16,land_t)
 	if charging > 0.0:
@@ -1214,9 +1230,9 @@ func _animate(dt: float) -> void:
 	var was_stride := cur_anim == "walk" or cur_anim == "run"
 	if normal_gait and stride:
 		# Ease cadence toward existing speed targets rather than snapping from a
-		# held pose at the walk/run threshold. Larry's stride takes a beat longer.
-		spd = clampf(spd * (0.90 if llama else 1.02), 0.68, 2.2)
-		gait_rate = lerpf(gait_rate, spd, 1.0-exp(-(9.0 if llama else 15.0)*dt))
+		# held pose at the walk/run threshold. The goat takes a longer, heavier stride.
+		spd = clampf(spd * (1.08 if llama else 0.94), 0.68, 2.2)
+		gait_rate = lerpf(gait_rate, spd, 1.0-exp(-(15.0 if llama else 10.0)*dt))
 		spd = gait_rate
 	else:
 		gait_rate = lerpf(gait_rate, 1.0, minf(1.0, 12.0*dt))
@@ -1227,15 +1243,15 @@ func _animate(dt: float) -> void:
 		if normal_gait:
 			if stride and was_stride:
 				gait_phase = fposmod(anim.current_animation_position / maxf(0.01,anim.current_animation_length),1.0)
-				blend = 0.14 if llama else 0.11
+				blend = 0.10 if llama else 0.15
 			elif recover_stride:
-				blend = 0.16 if llama else 0.105
+				blend = 0.11 if llama else 0.15
 			elif want == "crouch":
 				blend = 0.07 if llama else 0.047
 			elif stride:
-				blend = 0.18 if llama else 0.12
+				blend = 0.11 if llama else 0.16
 			elif was_stride and want == "idle":
-				blend = 0.23 if llama else 0.14
+				blend = 0.14 if llama else 0.21
 		cur_anim = want
 		anim.play(want, blend)
 		if normal_gait and stride and (was_stride or recover_stride):
