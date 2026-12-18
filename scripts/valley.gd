@@ -18,6 +18,7 @@ const OPEN := 30.0                   # how far out the hills ease down to the tr
 const CAMP := Vector3(-44.0, -7.6, -13.5)  # a flat clearing off the trail, where somebody's camped (x, y, z)
 const CAMP_R := 5.0
 const FLOOR := [-196.0, -140.0, -92.0, -36.0, Y]   # (x0, z0, x1, z1, y): the city, and west of it the honey bog
+const NORTH_FOOTHILLS := Rect2(-220.0, -194.0, 148.0, 45.0) # overlaps the basin by 1 m
 const BANK := 26.0                   # how far the valley floor's edges ease up into the hills (wide: it's open)
 const CITY := Rect2(-146.0, -92.0, 52.0, 54.0)       # (x, z, w, d) the walled city
 const BOG := Rect2(-213.0, -136.0, 64.0, 96.0)      # (x, z, w, d) the honey bog, round the foot of the cave's cliff
@@ -214,6 +215,10 @@ static func fall_limit(at: Vector3) -> float:
 	if at.y < -150.0:                                                   # independent underground spaces, e.g. Jadeite Mine
 		return -230.0
 	if at.x < -20.0 and at.z > -150.0 and at.z < 10.0:
+		return Y - 12.0
+	# The forest meets the low northern foothills before they rise to the ridge.
+	# The old z=-150 cutoff cuts through solid ground; keep real falls below the basin.
+	if NORTH_FOOTHILLS.has_point(Vector2(at.x, at.z)):
 		return Y - 12.0
 	return -14.0
 

@@ -246,6 +246,7 @@ func _ready() -> void:
 	var voice_path := "res://assets/sounds/%s_tap.wav" % who
 	var tap: AudioStream = load(voice_path) if ResourceLoader.exists(voice_path) else _folk_take()
 	speech = Speech.new().setup(body_h, tap, voice_pitch)
+	speech.peripheral = true                                   # phone banter uses the local view, not the action lane
 	speech.whole = true                                         # a real bleat / hum per line, not babble
 	speech.pace = 1.4 if who == "larry" else 0.7                # Larry's quick about it; Stiffles can't be bothered
 	for n in ["hey", "happy", "hello"]:
@@ -369,6 +370,8 @@ var catch_ups := 0                  # (tests) times it popped back in behind
 const CRUMB_STEP := 0.9
 const CATCH_UP := 28.0              # this far behind (or stuck this long): pop back in
 const STUCK_AFTER := 4.0
+var _park_goal := Vector3.INF
+var _park_probe_in := 0.0
 
 func _follow() -> Dictionary:
 	var out := {"move": Vector3.ZERO, "jump": false, "hold": false, "action": false, "action_held": false}
@@ -379,6 +382,7 @@ func _follow() -> Dictionary:
 	var flat_friend := Vector2(to_friend.x, to_friend.z).length()
 	if flat_friend < 3.2 and absf(to_friend.y) < 1.2:                # (a little way off: not right under your camera)
 		crumbs.clear(); stuck_t = 0.0; last_gap = INF
+		out.move = _park_outside_camera_lane()
 		return out                                          # right there with them
 	while not crumbs.is_empty():                              # crumbs we've already passed
 		var c: Vector3 = crumbs[0].at
@@ -408,6 +412,78 @@ func _follow() -> Dictionary:
 	if stuck_t > STUCK_AFTER or flat_friend > CATCH_UP or to_friend.y > 12.0:
 		_catch_up()
 	return out
+
+
+## Only a nearby unowned solo companion takes this gentle ground-only sidestep.
+## Breadcrumbs, catch-up, stage triggers, barriers and platform riding keep their old behavior.
+func _park_outside_camera_lane() -> Vector3:
+	if controlled or puppet or fainted or not friend.controlled or friend.puppet or friend.fainted or friend.frozen:
+		_park_goal = Vector3.INF
+		return Vector3.ZERO
+	if not is_on_floor() or not friend.is_on_floor() or friend.velocity.length_squared() > 7.2:
+		_park_goal = Vector3.INF
+		return Vector3.ZERO
+	if has_meta("passing") or friend.has_meta("passing") or power_t-last_interact_t < 0.55 or friend.power_t-friend.last_interact_t < 0.55:
+		_park_goal = Vector3.INF
+		return Vector3.ZERO
+	if _on_ride_surface(self) or _on_ride_surface(friend):
+		_park_goal = Vector3.INF
+		return Vector3.ZERO
+	var game := get_tree().root.get_node_or_null("Main")
+	if is_instance_valid(game) and "players" in game and game.players.size() != 1:
+		return Vector3.ZERO
+	var forward := Vector3.FORWARD.rotated(Vector3.UP,friend.view_yaw)
+	var right := Vector3.RIGHT.rotated(Vector3.UP,friend.view_yaw)
+	var relative := global_position-friend.global_position
+	if relative.dot(forward) > 1.02 or absf(relative.dot(right)) > 1.94:
+		_park_goal = Vector3.INF
+		return Vector3.ZERO
+	_park_probe_in -= get_physics_process_delta_time()
+	if _park_probe_in <= 0.0:
+		_park_probe_in = 0.19
+		_park_goal = Vector3.INF
+		var preferred := 1.0 if relative.dot(right) >= 0.0 else -1.0
+		for sign_: float in [preferred,-preferred]:
+			# Aim near the same depth initially, rather than walking through the player's body.
+			var behind := clampf(relative.dot(forward),-1.62,0.22)
+			var spot := friend.global_position + right * sign_ * 2.41 + forward * behind
+			if _clear_parking_walk(spot):
+				_park_goal = spot
+				break
+	if not _park_goal.is_finite():
+		return Vector3.ZERO
+	var move := _park_goal-global_position
+	move.y = 0.0
+	if move.length_squared() < 0.13:
+		return Vector3.ZERO
+	return move.normalized()*0.37
+
+
+static func _on_ride_surface(p: Pet) -> bool:
+	if p.get_platform_velocity().length_squared() > 0.035:
+		return true
+	for i in p.get_slide_collision_count():
+		var shape := p.get_slide_collision(i)
+		if shape.get_normal().y > 0.4 and shape.get_collider() is AnimatableBody3D:
+			return true
+	return false
+
+
+func _clear_parking_walk(spot: Vector3) -> bool:
+	var space := get_world_3d().direct_space_state
+	var from := global_position
+	spot.y = from.y
+	var delta := spot-from
+	if delta.length_squared() < 0.28 or test_move(global_transform,delta):
+		return false
+	for fraction: float in [0.34,0.67,1.0]:
+		var at := from.lerp(spot,fraction)
+		var ray := PhysicsRayQueryParameters3D.create(at+Vector3.UP*0.59,at-Vector3.UP*0.70,collision_mask)
+		ray.exclude = [get_rid(),friend.get_rid()]
+		var hit := space.intersect_ray(ray)
+		if hit.is_empty() or hit.normal.y < 0.72 or absf(float(hit.position.y)-from.y) > 0.48 or hit.collider is AnimatableBody3D:
+			return false
+	return true
 
 
 ## Drop a crumb wherever the friend has got to (and whether they jumped there).
