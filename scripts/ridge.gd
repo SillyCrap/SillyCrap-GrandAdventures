@@ -10,7 +10,10 @@ const LEDGES := [[51.0, -19.0, 58.0, -12.5, 17.5], [55.0, -27.0, 62.0, -20.0, 20
 const PEAK := [44.0, -70.0, 66.0, -48.5, 32.0]
 const BRIDGE_CLEAR := Rect2(36.0, -12.0, 32.0, 32.0) # preserve the existing clear bridge approach
 const FIRST_STAIR := Vector3(54.0, 16.2, -8.5)
-const LEDGE_FALL := [62.0, -24.0, 1, 1.8]     # a thin fall off one ledge, for the look of it
+# The old waterfall pointed across the ledge it was supposed to drain.
+# Keep the runoff on the exposed mountain flank, east of the stair rail.
+const SPRING_HEAD := Vector2(69.20,-32.30)
+const SPRING_DRAIN := Vector2(62.30,-22.55)
 
 var tower: Node3D
 var dock: Node3D
@@ -50,7 +53,7 @@ func build(level) -> Terraces:
 		_stairs(Vector3(ax, a[4], a[1] + 0.9), Vector3(bx, b[4], b[3] - 0.8), 2.2)
 	var last: Array = LEDGES[-1]
 	_stairs(Vector3(52.5, last[4], last[1] + 0.9), Vector3(52.5, PEAK[4], PEAK[3] - 0.8), 2.6)
-	_fall(Vector3(LEDGE_FALL[0], LEDGES[LEDGE_FALL[2]][4], LEDGE_FALL[1]), LEDGES[0][4] - 3.0, LEDGE_FALL[3])
+	_ledge_spring(level.terrain)
 	for t in LEDGES:                                                       # a lantern on each ledge
 		_lantern(Vector3(t[0] + 0.8, t[4], (t[1] + t[3]) * 0.5))
 	var y: float = PEAK[4]
@@ -65,6 +68,39 @@ func build(level) -> Terraces:
 		Vector3(58.0, y, PEAK[1] + 1.5), Vector3(4.0, MountainLevel.SUMMIT.y, -171.0))
 	add_child(ferry)
 	return self
+
+
+## The stream hugs the visible rock all the way down the snow gully, then
+## enters a small covered stone drain on the cliff side of the back ledge.
+## It has no collision or impact on the stairs/embarkation.
+func _ledge_spring(terrain: Terrain) -> void:
+	var water: Node3D = load("res://scripts/glacier_tarn.gd").new()
+	water.name = "RidgeSnowmeltGully"
+	add_child(water)
+	var floor := terrain.visual_surface_vertices()
+	var anchors := []
+	var across := (SPRING_DRAIN-SPRING_HEAD).orthogonal().normalized()
+	var last := INF
+	for i in 22:
+		var t := float(i)/21.0
+		var p := SPRING_HEAD.lerp(SPRING_DRAIN,t)
+		p += across*sin(t*PI)*sin(t*8.5)*0.36
+		var h := terrain.visual_surface_y(p.x,p.y,floor)
+		var surface := minf(last-.018,h+.27)
+		anchors.append(Vector3(p.x,surface,p.y))
+		last=surface
+	var lip: Vector3 = anchors[-2]
+	var out := Vector3((SPRING_HEAD-SPRING_DRAIN).x,0,(SPRING_HEAD-SPRING_DRAIN).y).normalized()
+	River.CULVERT.place(water, lip, out, .62, "SnowmeltRailDrain")
+	var source: Vector3=anchors[0]
+	Kit.place(water, "rocks_b", source + out * .79 -Vector3.UP*.20, .68, 2.65)
+	Kit.place(water, "rocks_d", lip + Vector3(across.x,-.24,across.y)*1.22, 1.89, 1.40)
+	Kit.place(water, "rocks_c", lip - Vector3(across.x,.2,across.y)*1.19, .4, 1.23)
+	water._run(anchors,.54,"RidgeMeltwaterStream",terrain,floor)
+	var foam := WaterFx.current_spray(water,lip+out*.55,0.74,-out,1.02)
+	foam.amount=8
+	water.set_meta("stream_head",source)
+	water.set_meta("covered_sink",lip)
 
 
 func _lantern(p: Vector3) -> void:
