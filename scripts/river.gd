@@ -60,6 +60,11 @@ static func carve(x: float, z: float, h: float) -> float:
 	return lerpf(h, minf(h, bank), 1.0 - smoothstep(WIDTH * 1.3, WIDTH * 2.6, d))
 
 
+# A display scale, not a claim of measured discharge in the stylized game channel.
+const DISPLAY_SPEED_SCALE := 0.55
+const CHANNEL_N := 0.037
+const BANK_N := 0.052
+var _spray_speed := PackedFloat32Array()
 var rapids := 0                     # (tests) stretches of white water
 var wheel: Node3D
 
@@ -98,7 +103,7 @@ func build(terrain: Terrain) -> River:
 		if drop / maxf(1.0, a.distance_to(b)) > 0.06:
 			var m := a.lerp(b, 0.5); var d := (b - a).normalized()
 			WaterFx.current_spray(self, Vector3(m.x, lerpf(_levels[i], _levels[i + 1], 0.5) + 0.04, m.y),
-				WIDTH * 1.1, Vector3(d.x, 0, d.y), _segment_speed(i))
+				WIDTH * 1.1, Vector3(d.x, 0, d.y), _spray_speed[i])
 			rapids += 1
 		if i % 2 == 0:
 			var spot := Node3D.new(); spot.position = Vector3(a.x, _levels[i], a.y); add_child(spot)
@@ -121,44 +126,72 @@ func build(terrain: Terrain) -> River:
 	return self
 
 
-# Derive display velocity from the actual slope; it changes neither water
-# levels nor gameplay. The integrated travel time keeps crests continuous
-# at bends and makes them speed up on the same grades as the real river.
-func _segment_speed(i: int) -> float:
-	var a: Vector2 = POINTS[i]; var b: Vector2 = POINTS[i + 1]
-	var grade: float = (_levels[i] - _levels[i + 1]) / a.distance_to(b)
-	return lerpf(0.95, 2.95, smoothstep(0.015, 0.34, grade))
+# USDA NRCS NEH 654 ch. 6 (channel hydraulics), USGS WSP 2339 (natural channel roughness).
+# Fit local water-surface grade as a friction-slope proxy and cross-section R = area / wetted
+# perimeter. Manning is a reach-mean steady-flow approximation, not a dynamic fluid solver.
+static func _manning(radius: float, grade: float, roughness: float) -> float:
+	return DISPLAY_SPEED_SCALE * pow(maxf(radius, 0.0), 2.0 / 3.0) * sqrt(maxf(grade, 0.0)) / roughness
 
 
-func _course_speed(i: int, t: float) -> float:
-	var speed := _segment_speed(i)
-	if t < 0.25 and i > 0:
-		return lerpf((_segment_speed(i - 1) + speed) * 0.5, speed, smoothstep(0.0, 0.25, t))
-	if t > 0.75 and i < POINTS.size() - 2:
-		return lerpf(speed, (speed + _segment_speed(i + 1)) * 0.5, smoothstep(0.75, 1.0, t))
-	return speed
-
-
-# Find a soft wet edge on the actual carved bank, not at a fixed ribbon UV.
-# Keep the ribbon itself in place; the shoreline mask is visual-only.
-func _wet_width(terrain: Terrain, at: Vector2, across: Vector2, y: float, width: float) -> float:
-	var last := 0.0
+# Integrate one half-section using the same eight ground probes as the previous shore mask.
+# Return wetted display width, water area, wetted bed length and the outer shelf's mean depth.
+func _half_section(terrain: Terrain, at: Vector2, across: Vector2, y: float, width: float, center: float) -> Vector4:
+	var previous := maxf(center, 0.0)
+	var previous_d := 0.0
+	var wet := width
+	var area := 0.0
+	var perimeter := 0.0
+	var positions := PackedFloat32Array([0.0])
+	var depths := PackedFloat32Array([previous])
 	for j in range(1, 9):
 		var d := width * float(j) / 8.0
 		var q := at + across * d
-		if terrain.ground_y(q.x, q.y) > y + 0.025:
-			var lo := last
+		var depth := y - terrain.ground_y(q.x, q.y)
+		if depth < 0.0:
+			var lo := previous_d
 			var hi := d
 			for _k in 4:
 				var mid := (lo + hi) * 0.5
-				var p := at + across * mid
-				if terrain.ground_y(p.x, p.y) > y + 0.025:
+				var r := at + across * mid
+				if terrain.ground_y(r.x, r.y) > y:
 					hi = mid
 				else:
 					lo = mid
-			return clampf((lo + hi) / (2.0 * width), 0.18, 1.0)
-		last = d
-	return 1.0
+			wet = (lo + hi) * 0.5
+			d = wet
+			depth = 0.0
+		var dx := d - previous_d
+		area += 0.5 * (depth + previous) * dx
+		perimeter += Vector2(dx, depth - previous).length()
+		positions.append(d)
+		depths.append(depth)
+		if depth <= 0.0:
+			break
+		previous = depth
+		previous_d = d
+	# Clipped trapezoids on the outer third: the slower shader phase hugs these shelves.
+	var shelf := wet * 0.66
+	var outer_area := 0.0
+	for i in positions.size() - 1:
+		var a := positions[i]
+		var b := positions[i + 1]
+		if b <= shelf:
+			continue
+		var low := maxf(a, shelf)
+		var h := lerpf(depths[i], depths[i + 1], (low - a) / maxf(b - a, 0.0001))
+		outer_area += 0.5 * (h + depths[i + 1]) * (b - low)
+	return Vector4(clampf(wet / width, 0.18, 1.0), area, perimeter, outer_area / maxf(wet - shelf, 0.001))
+
+
+static func _display_rates(radius: float, shelf_depth: float, grade: float) -> Vector2:
+	# A soft speed shoulder keeps exaggerated terrain readable without clamping different rapids to one speed. The 0.35 floor is
+	# a display guard in a river fed from uphill, not Manning's solution on a flat reach.
+	var raw := _manning(radius, grade, CHANNEL_N)
+	var excess := maxf(raw - 2.2, 0.0)
+	var core := clampf(raw, 0.35, 2.2) + 2.4 * excess / (excess + 1.8)
+	var bank_ratio := pow(maxf(shelf_depth / maxf(radius, 0.001), 0.0), 2.0 / 3.0) * CHANNEL_N / BANK_N
+	var shelf := core * clampf(bank_ratio, 0.20, 0.70)
+	return Vector2(core, shelf)
 
 
 ## The water's surface: a ribbon down the channel, a little wider than the water so its edges tuck into
@@ -167,30 +200,60 @@ func _water_mesh(terrain: Terrain) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var pts: Array = []                                                   # resampled every metre or so
+	var spray_rows := PackedInt32Array()
 	for i in POINTS.size() - 1:
 		var a: Vector2 = POINTS[i]; var b: Vector2 = POINTS[i + 1]
 		var n := int(ceil(a.distance_to(b) / 1.2))
+		spray_rows.append(pts.size() + n / 2)
 		for k in n:
 			var t := float(k) / n
-			pts.append([a.lerp(b, t), lerpf(_levels[i], _levels[i + 1], t), _course_speed(i, t)])
-	pts.append([POINTS[-1], _levels[-1], _segment_speed(POINTS.size() - 2)])
-	var along := 0.0
-	var travel := 0.0
-	var rows: Array = []
+			pts.append([a.lerp(b, t), lerpf(_levels[i], _levels[i + 1], t)])
+	pts.append([POINTS[-1], _levels[-1]])
+	var samples: Array = []
+	var w := WIDTH * 1.2
 	for k in pts.size():
 		var c: Vector2 = pts[k][0]
+		var y: float = pts[k][1]
 		var nxt: Vector2 = pts[mini(k + 1, pts.size() - 1)][0]; var prv: Vector2 = pts[maxi(k - 1, 0)][0]
 		var dir := (nxt - prv).normalized(); var across := Vector2(-dir.y, dir.x)
-		var rate: float = pts[k][2]
+		# Measure grade over several rows to suppress sharp velocity jumps at polyline joints.
+		var u: Array = pts[maxi(0, k - 3)]; var d: Array = pts[mini(pts.size() - 1, k + 3)]
+		var grade := maxf((float(u[1]) - float(d[1])) / maxf(Vector2(u[0]).distance_to(d[0]), 0.1), 0.0)
+		var bend := 0.0
+		if k > 0 and k < pts.size() - 1:
+			bend = clampf((c - Vector2(u[0])).normalized().cross((Vector2(d[0]) - c).normalized()) * 3.0, -1.0, 1.0)
+		var center_depth := maxf(y - terrain.ground_y(c.x, c.y), 0.0)
+		var l := _half_section(terrain, c, across, y, w, center_depth)
+		var r := _half_section(terrain, c, -across, y, w, center_depth)
+		var radius := (l.y + r.y) / maxf(l.z + r.z, 0.001)
+		var shelf := (l.w * l.x + r.w * r.x) / maxf(l.x + r.x, 0.001)
+		samples.append([_display_rates(radius, shelf, grade), across, l.x, r.x, grade, bend])
+	var along := 0.0
+	var travel := Vector2.ZERO
+	var before := Vector2.ZERO
+	var rows: Array = []
+	var rates := PackedFloat32Array()
+	for k in pts.size():
+		var c: Vector2 = pts[k][0]
+		var sample_: Array = samples[k]
+		var across: Vector2 = sample_[1]
+		var rate: Vector2 = sample_[0]
+		# Gentle filter suppresses one-probe notches without flattening separate reaches.
+		rate = rate * 0.5 + Vector2(samples[maxi(k - 1, 0)][0]) * 0.25 + Vector2(samples[mini(k + 1, samples.size() - 1)][0]) * 0.25
+		rates.append(rate.x)
 		if k > 0:
 			var length := c.distance_to(pts[k - 1][0])
 			along += length
-			travel += length * (1.0 / rate + 1.0 / float(pts[k - 1][2])) * 0.5
-		var w := WIDTH * 1.2
+			travel += length * (Vector2.ONE / rate + Vector2.ONE / before) * 0.5
+		before = rate
+		var rapid := smoothstep(0.04, 0.23, float(sample_[4])) * smoothstep(0.9, 3.5, rate.x)
+		var shore := Color(sample_[2], sample_[3], rapid, 0.5 + float(sample_[5]) * 0.5)
 		var y: float = pts[k][1]
-		var shore := Color(_wet_width(terrain, c, across, y, w), _wet_width(terrain, c, -across, y, w), 0.0, 1.0)
 		rows.append([Vector3(c.x + across.x * w, y, c.y + across.y * w), Vector3(c.x - across.x * w, y, c.y - across.y * w),
-			along, Vector2(travel, inverse_lerp(0.95, 2.95, rate)), shore])
+			along, travel, shore])
+	_spray_speed.resize(spray_rows.size())
+	for i in spray_rows.size():
+		_spray_speed[i] = rates[spray_rows[i]]
 	for k in rows.size() - 1:
 		var r0: Array = rows[k]; var r1: Array = rows[k + 1]
 		for entry in [[r0, 0], [r1, 0], [r1, 1], [r0, 0], [r1, 1], [r0, 1]]:
@@ -242,11 +305,13 @@ void fragment() {
 	// Blend separate center and bank fields instead of shearing one phase
 	// across the entire ribbon. The banks stay slower however long you play.
 	highp float phase = UV2.x - TIME;
-	highp float bank_phase = UV2.x - TIME * 0.37;
-	float eddy = sin(UV.y * 0.57 + sign(lateral) * 1.8 - TIME * 0.62) * bank_mix;
+	highp float bank_phase = UV2.y - TIME;
+	float inside_bend = max(0.0, -sign(lateral) * (COLOR.a * 2.0 - 1.0));
+	// A slow, localized recirculation cue on the inner shelf; the reach keeps moving downstream.
+	float eddy = sin(UV.y * 0.57 + sign(lateral) * 1.8 - TIME * 0.49) * bank_mix * (0.21 + inside_bend * 0.79);
 	vec3 broad = flow_field(vec2(UV.x * 4.5 + sin(UV.y * 0.19) * 0.42, phase * 0.94));
 	vec3 fine = flow_field(vec2(UV.x * 16.0 + broad.x * 0.73, phase * 1.08));
-	vec3 bank = flow_field(vec2(lateral * 3.8 + eddy * 0.25, bank_phase * 0.96));
+	vec3 bank = flow_field(vec2(lateral * 3.8 + eddy * 0.25, bank_phase * 0.43));
 	float calm = smoothstep(0.12, 0.75, bank_mix);
 	float shallow = 1.0 - smoothstep(0.02, 0.46, wet_distance);
 	float ragged = sin(UV.y * 0.89 + sign(lateral) * 2.6) * 0.020;
@@ -256,7 +321,7 @@ void fragment() {
 	// Thin separated tongues crest on steeper water. Only a few catch at
 	// the contact ledge; no continuous edge outline or expanding target rings.
 	float crest = smoothstep(0.59, 0.86, fine.x + (broad.x - 0.5) * 0.26);
-	float rapid = smoothstep(0.34, 0.88, UV2.y);
+	float rapid = COLOR.b;
 	float seam = smoothstep(0.012, 0.073, wet_distance) * (1.0 - smoothstep(0.100, 0.24, wet_distance));
 	float bank_foam = seam * smoothstep(0.54, 0.77, bank.x + eddy * 0.09) * 0.50;
 	float foam = max(bank_foam, crest * detail * (0.22 + rapid * 0.49) * (1.0 - calm * 0.94)) * edge;

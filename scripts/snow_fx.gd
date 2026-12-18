@@ -10,7 +10,7 @@ const MAX_PUFFS := 24
 const PRINT_LIFE := 14.0
 const MAX_BREATH := 8
 const MAX_CHIPS := 32
-const CHIP_REST := 0.36
+const CHIP_MAX_REST := 0.44
 const CHIP_MAX_AIR := 0.72
 
 class Chip:
@@ -25,6 +25,9 @@ class Chip:
 	var floor_y := 0.0
 	var air_limit := CHIP_MAX_AIR
 	var canopy := false
+	var bond := 0.0
+	var rest_time := 0.36
+	var skipped := false
 
 
 var print_mesh: QuadMesh
@@ -39,6 +42,7 @@ var next_breath := 0
 var chips: Array[Chip] = []
 var chip_batch: MultiMeshInstance3D
 var chip_rng := RandomNumberGenerator.new()
+var ground: SnowGround
 
 
 
@@ -176,23 +180,29 @@ func _make_chip_batch() -> void:
 	add_child(chip_batch)
 
 
-func _throw_chips(at: Vector3, amount: float, flat: Vector3, ring: bool, canopy: bool) -> void:
-	var count := 4 if canopy else clampi(roundi(3.0 + amount * 2.0), 3, 7)
+func _throw_chips(at: Vector3, amount: float, flat: Vector3, ring: bool, canopy: bool, bond: float, cover: float) -> void:
+	var loose_count := 3.0 + amount * 2.0
+	var count := 4 if canopy else clampi(roundi((loose_count - bond * 1.35) * cover), 1, 7)
+	var impulse := sqrt(amount)
 	for i in count:
 		if chips.size() >= MAX_CHIPS:
 			chips.remove_at(0)
 		var c := Chip.new()
-		var angle := chip_rng.randf_range(-0.53, 0.53) if not ring else chip_rng.randf_range(-PI, PI)
+		c.bond = bond
+		c.rest_time = lerpf(0.26, CHIP_MAX_REST, bond) if not canopy else 0.36
+		var fan := lerpf(0.63, 0.30, bond)
+		var angle := chip_rng.randf_range(-fan, fan) if not ring else chip_rng.randf_range(-PI, PI)
 		var across := (Vector3.FORWARD if ring else flat).rotated(Vector3.UP, angle)
-		c.radius = chip_rng.randf_range(0.035, 0.079) * clampf(amount + 0.49, 0.75, 1.32)
+		c.radius = chip_rng.randf_range(0.035, 0.079) * clampf(amount + 0.49, 0.75, 1.32) * lerpf(0.82, 1.60, bond)
 		c.pos = at + across * chip_rng.randf_range(0.035, 0.15) + Vector3.UP * (c.radius + 0.02)
-		c.vel = across * chip_rng.randf_range(0.80, 2.35) * sqrt(amount) + Vector3.UP * chip_rng.randf_range(1.20, 2.02)
+		c.vel = across * chip_rng.randf_range(0.84, 2.40) * impulse * lerpf(1.0, 0.76, bond)
+		c.vel.y = chip_rng.randf_range(1.26, 2.11) * lerpf(1.0, 0.72, bond)
 		if canopy:
 			c.canopy = true
 			c.air_limit = 1.25
 			c.vel = across * chip_rng.randf_range(0.14, 0.70) + Vector3.DOWN * chip_rng.randf_range(0.74, 1.48)
 		c.rot = Vector3.ONE * chip_rng.randf_range(0.0, TAU)
-		c.spin = Vector3(chip_rng.randf_range(-12, 12), chip_rng.randf_range(-6, 6), chip_rng.randf_range(-10, 10))
+		c.spin = Vector3(chip_rng.randf_range(-12, 12), chip_rng.randf_range(-6, 6), chip_rng.randf_range(-10, 10)) * lerpf(1.0, 0.67, bond)
 		chips.append(c)
 	set_physics_process(true)
 
@@ -207,7 +217,7 @@ func _physics_process(dt: float) -> void:
 	while i < chips.size():
 		var c := chips[i]
 		c.age += dt
-		if (c.settle >= 0.0 and c.age - c.settle >= CHIP_REST) or (c.settle < 0.0 and c.age >= c.air_limit) or c.age >= c.air_limit + CHIP_REST:
+		if (c.settle >= 0.0 and c.age - c.settle >= c.rest_time) or (c.settle < 0.0 and c.age >= c.air_limit) or c.age >= c.air_limit + c.rest_time:
 			chips.remove_at(i)
 			continue
 		if c.settle < 0.0:
@@ -224,16 +234,28 @@ func _physics_process(dt: float) -> void:
 				c.floor_y = (hit.position as Vector3).y + 0.012 if hit.get("collider") is StaticBody3D else -INF
 			if c.has_floor and c.pos.y <= c.floor_y + c.radius * 0.38:
 				c.pos.y = c.floor_y + c.radius * 0.38
-				c.vel *= Vector3(0.24, 0.0, 0.24)
-				c.settle = c.age
-		var shrink := 1.0 - smoothstep(c.air_limit - 0.18, c.air_limit, c.age) if c.settle < 0.0 else 1.0 - smoothstep(0.06, CHIP_REST, c.age - c.settle)
+				# Loose grains retain enough energy for one tiny skip. The
+				# broader bonded crumbs hit dead, then slump flatter in place.
+				if c.bond < 0.28 and not c.canopy and not c.skipped and c.vel.y < -1.1:
+					c.skipped = true
+					c.vel *= Vector3(0.40, -0.25, 0.40)
+				else:
+					var slide := lerpf(0.26, 0.10, c.bond)
+					c.vel *= Vector3(slide, 0.0, slide)
+					c.settle = c.age
+		var shrink := 1.0 - smoothstep(c.air_limit - 0.18, c.air_limit, c.age) if c.settle < 0.0 else 1.0 - smoothstep(lerpf(0.0, 0.12, c.bond), c.rest_time, c.age - c.settle)
 		if c.settle >= 0.0:
 			c.pos += c.vel * dt
 			c.vel *= maxf(1.0 - dt * 11.0, 0.0)
 			c.rot += c.spin * dt * (0.26 * shrink)
 		if shrink > 0.025:
 			var scale_ := c.radius * 2.0 * shrink
-			var basis_ := Basis.from_euler(c.rot).scaled(Vector3(1.15, 0.84, 1.0) * scale_)
+			var slump := smoothstep(0.0, 0.11, c.age - c.settle) * c.bond if c.settle >= 0.0 else 0.0
+			var foot := Vector3(1.15 + slump * 0.28, 0.84 - slump * 0.33, 1.0 + slump * 0.24)
+			var pose := c.rot
+			pose.x = lerp_angle(pose.x, 0.0, slump)
+			pose.z = lerp_angle(pose.z, 0.0, slump)
+			var basis_ := Basis.from_euler(pose).scaled(foot * scale_)
 			# Sink the last millimeters as the crumb settles/dissolves.
 			var sink := c.radius * (1.0 - shrink) * 0.36 if c.settle >= 0.0 else 0.0
 			mm.set_instance_transform(shown, Transform3D(basis_, to_local(c.pos - Vector3.UP * sink)))
@@ -275,24 +297,40 @@ func _mark(at: Vector3, facing: Vector3, mesh: Mesh, scale_: float) -> void:
 
 ## Snow kicked up: [amount] 0..2 (a step is ~0.4, a landing ~1, a charge ~1.5), thrown towards [dir].
 func puff(at: Vector3, amount := 1.0, dir := Vector3.UP) -> void:
+	var flat := Vector3(dir.x, 0.0, dir.z).normalized()
+	var ring := flat.length_squared() < 0.01
+	var canopy := dir.y < -0.7
+	var cover := 1.0
+	var bond := 0.0
+	# Sample real marked depth/cleared state once per directional ground kick,
+	# not aerial or generic effect callers (weather, breakables, story, land).
+	if not canopy and not ring and absf(dir.y) < 0.25:
+		if not is_instance_valid(ground):
+			ground = get_tree().get_first_node_in_group("snowground") as SnowGround
+		if ground:
+			var state := ground.contact_state_at(at)
+			cover = 1.0 - state.y
+			# A strong impact fractures the packed surface back into more fines.
+			bond = smoothstep(0.18, 0.88, state.x) * (1.0 - smoothstep(0.65, 2.0, amount) * 0.62)
+	if cover <= 0.055:
+		return
+
 	var p := puffs[next_puff]
 	next_puff = (next_puff + 1) % MAX_PUFFS
 	p.global_position = at + Vector3.UP * 0.042
-	var amount_ := clampi(roundi(8.0 + amount * 15.0), 10, 34)
+	var amount_ := clampi(roundi((8.0 + amount * 15.0) * cover * lerpf(1.0, 0.45, bond)), 1, 34)
 	if p.amount != amount_:
 		p.amount = amount_
-	var canopy := dir.y < -0.7
-	p.lifetime = 1.23 if canopy else 0.73
-	var flat := Vector3(dir.x, 0.0, dir.z).normalized()
-	var ring := flat.length_squared() < 0.01
-	p.spread = 72.0 if ring else 29.0
-	p.direction = (dir.normalized() + Vector3.UP * (0.23 if dir.y < -0.2 else 0.53)).normalized()
-	p.initial_velocity_max = 0.95 + amount * 2.3
-	p.gravity = _wind_at(at) * 0.48 + Vector3.DOWN * 1.75
+	p.lifetime = 1.23 if canopy else lerpf(0.73, 0.39, bond)
+	p.spread = 72.0 if ring else lerpf(36.0, 19.0, bond)
+	var launch_lift := 0.23 if dir.y < -0.2 else lerpf(0.58, 0.36, bond)
+	p.direction = (dir.normalized() + Vector3.UP * launch_lift).normalized()
+	p.initial_velocity_max = (0.95 + amount * 2.3) * lerpf(1.0, 0.78, bond)
+	p.gravity = _wind_at(at) * lerpf(0.52, 0.28, bond) + Vector3.DOWN * lerpf(1.55, 2.1, bond)
 	p.restart()
 	p.emitting = true
-	if amount >= 0.34 and (dir.y >= -0.2 or canopy):
-		_throw_chips(at, amount, flat, ring, canopy)
+	if amount >= 0.34 and cover >= 0.22 and (dir.y >= -0.2 or canopy):
+		_throw_chips(at, amount, flat, ring, canopy, bond, cover)
 
 
 func _wind_at(at: Vector3) -> Vector3:

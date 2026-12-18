@@ -407,6 +407,16 @@ func packed_at(at: Vector3) -> float:
 	return image.get_pixel(int(c.x), int(c.y)).r
 
 
+## One CPU atlas texel for short contact FX: compression and amount brushed off.
+## Sampling does not dirty the atlas, read back from GPU, or change ground height.
+func contact_state_at(at: Vector3) -> Vector2:
+	var c := _px(at)
+	if at.y < -0.25 or at.y > 0.55 or c.x < 0.0 or c.y < 0.0 or c.x >= image.get_width() or c.y >= image.get_height():
+		return Vector2.ZERO
+	var px := image.get_pixel(int(c.x), int(c.y))
+	return Vector2(px.r, px.b)
+
+
 func _process(dt: float) -> void:
 	clock += dt
 	snowed += fill * dt
