@@ -97,6 +97,8 @@ static func set_setting(key: String, value) -> void:
 		settings[key] = GameGraphics.clean_value(key, value)
 		if key == "texture_detail":
 			GameGraphics.apply_texture_detail(settings[key])
+		elif key == "fluid_refraction":
+			preload("res://scripts/surface_optics.gd").apply(int(settings[key]) == 1)
 		else:
 			GameGraphics.apply_current()
 	else:

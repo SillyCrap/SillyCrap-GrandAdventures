@@ -232,6 +232,7 @@ func _lamps_and_minerals(stations: Array[Vector4]) -> void:
 	var wax := Mats.honey().duplicate() as StandardMaterial3D
 	wax.albedo_color=Color(0.62,0.30,0.11)
 	wax.emission_energy_multiplier=0.48
+	wax.refraction_enabled=false # Opaque-looking wall wax does not need a screen capture.
 	jade.uv1_triplanar=true
 	jade.uv1_scale=Vector3.ONE*1.4
 	jade.cull_mode=BaseMaterial3D.CULL_DISABLED

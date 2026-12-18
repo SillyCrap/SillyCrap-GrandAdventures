@@ -355,6 +355,7 @@ func _water_material() -> ShaderMaterial:
 	sh.code = """
 shader_type spatial;
 render_mode cull_disabled, blend_mix, depth_draw_always;
+// OPTICS_UNIFORM
 uniform float wheel_m = -10.0;
 uniform vec4 rock_wakes = vec4(-10.0, 0.0, -10.0, 0.0);
 // Low-cost procedural signal: the same four samples provide the wave and
@@ -449,15 +450,22 @@ void fragment() {
 	vec3 glacier_shelf = vec3(0.115, 0.455, 0.451);
 	vec3 color = mix(core, glacier_shelf, shelf * 0.81);
 	color *= 0.95 + 0.10 * mix(broad.x, bank.x, calm);
-	color = mix(color, vec3(0.41, 0.64, 0.76), reflection * (0.28 + glint * 0.46));
+	// Cool sky tint at grazing angles; the bank stays visibly green-blue.
+	float surface_sheen = reflection * mix(0.37, 0.67, glint) * (1.0 - foam);
+	color = mix(color, vec3(0.36, 0.59, 0.73), surface_sheen);
+	float bedlight = pow(max(0.0, sin(lateral*31.0 + broad.x*5.9 + phase*.76)
+		* cos(bank_phase*4.3 + bank.x*5.3)), 4.0);
+	color += vec3(0.048,0.092,0.071) * bedlight * shelf * edge * detail * (1.0-foam);
 	ALBEDO = mix(color, vec3(0.78, 0.92, 0.95), foam);
 	EMISSION = vec3(0.53, 0.72, 0.80) * foam * 0.045;
-	ROUGHNESS = mix(mix(0.157, 0.065, glint) + rapid * 0.031, 0.61, foam);
+	ROUGHNESS = mix(mix(0.167, 0.084, glint) + rapid * 0.040, 0.61, foam);
 	SPECULAR = mix(0.49, 0.23, foam);
 	float body_alpha = mix(0.88, 0.38, shelf) + reflection * mix(0.07, 0.28, shelf);
 	ALPHA = mix(body_alpha, 0.94, foam) * edge;
+	// OPTICS_LAYER
 }
 """
 	var m := ShaderMaterial.new()
 	m.shader = sh
+	preload("res://scripts/surface_optics.gd").track_river(m, int(SaveGame.get_setting("fluid_refraction")) == 1)
 	return m

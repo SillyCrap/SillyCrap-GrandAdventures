@@ -26,7 +26,8 @@ const GRAPHICS_CHOICES := {
 	"material_quality": ["Materials", [0, 1, 2], ["Auto", "Lightweight", "Full"]],
 	"texture_detail": ["Texture Detail", [0, 1, 2], ["Standard", "High", "Ultra"]],
 	"shadow_quality": ["Shadows", [0, 1, 2], ["Off", "Low", "High"]],
-	"reflections": ["Reflections", [0, 1], ["Off", "Screen Space"]],
+	"reflections": ["Screen Reflections", [0, 1], ["Off", "On"]],
+	"fluid_refraction": ["Fluid Refraction", [0, 1], ["Off", "Subtle"]],
 }
 var graphics_buttons := {}
 var graphics_help: Label
@@ -601,7 +602,7 @@ func _refresh_graphics() -> void:
 		b.text = "%s: %s" % [options[0], setting]
 	graphics_help.text = "%s renderer · Render Scale changes 3D resolution only. High and Ultra sharpen select textures. Only High shadows include dynamic snow." % GameGraphics.renderer_label()
 	if not ssr_supported:
-		graphics_help.text += " Screen-space reflections require Forward+."
+		graphics_help.text += " Screen Reflections require Forward+; Fluid Refraction is separate."
 
 
 func _run_frame_test() -> void:

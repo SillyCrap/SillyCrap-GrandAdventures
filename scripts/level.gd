@@ -427,7 +427,7 @@ func _details() -> void:
 	for h in houses:
 		var a: Vector3 = h.transform * Vector3(-3.5, 3.35, 3.05)
 		var b: Vector3 = h.transform * Vector3(3.5, 3.35, 3.05)
-		Decor.icicles(self, a, b, Mats.ice(), rng)
+		Decor.icicles(self, a, b, ice_mat, rng)
 	# fences along the chasm's lip (the middle left open for the bridge and the glide)
 	Decor.fence(self, Vector3(-11.5, SHELF_TOP, CHASM_Z0 + 0.4), Vector3(BRIDGE_X - 2.0, SHELF_TOP, CHASM_Z0 + 0.4), wood_mat)
 	Decor.fence(self, Vector3(BRIDGE_X + 2.0, SHELF_TOP, CHASM_Z0 + 0.4), Vector3(-3.0, SHELF_TOP, CHASM_Z0 + 0.4), wood_mat)

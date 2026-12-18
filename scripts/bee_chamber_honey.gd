@@ -91,10 +91,14 @@ void fragment() {
 	vec3 spread=normal_w-half_dir;
 	float lit=exp(-length((world_p-cave_anchor-vec3(2.7,0.0,0.8)).xz)*0.042);
 	float shine=pow(max(0.0,1.0-dot(spread*spread,vec3(2.3,0.92,0.60))),20.0)*lit;
-	ALBEDO=amber*(0.92+folds*0.095)+vec3(0.21,0.085,0.013)*lip;
+	// Broad copper reflections from the lit room stay distinct from the
+	// deeper amber body; nothing here copies the screen on mobile.
+	float copper = film * fres * lit * (0.18 + folds * 0.21);
+	ALBEDO=mix(amber*(0.92+folds*0.095),vec3(0.39,0.19,0.066),copper)
+		+vec3(0.21,0.085,0.013)*lip;
 	EMISSION=vec3(0.79,0.387,0.057)*(0.047+0.035*shallow+0.023*lip)
 		+vec3(0.96,0.76,0.43)*shine*(0.105+0.075*fres)*film;
-	ROUGHNESS=mix(0.258,0.425,shallow)+depth*0.053;
+	ROUGHNESS=mix(0.242,0.435,shallow)+depth*0.056;
 	SPECULAR=0.52+fres*0.17;
 	CLEARCOAT=mix(0.33,0.11,shallow);
 	CLEARCOAT_ROUGHNESS=0.22;
