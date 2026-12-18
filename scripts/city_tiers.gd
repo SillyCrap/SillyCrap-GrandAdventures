@@ -66,6 +66,12 @@ func build(_level) -> CityTiers:
 				# Upper district hall rises above the standard shop roof tier.
 				_tier_hall(h)
 			h.position = Vector3(t[1] - 3.6, y, z)
+			# Pull the nearest middle-tier shops back from the public steps.
+			# The resulting frontage has a place to stop as well as pass through.
+			if i == 1 and z == -65:
+				h.position += Vector3(0.62, 0.0, 0.76)
+			if i == 1 and z == -57:
+				h.position += Vector3(0.30, 0.0, 0.32)
 			h.rotation.y = -PI * 0.5
 			add_child(h)
 			houses.append(h)
@@ -98,9 +104,137 @@ func build(_level) -> CityTiers:
 	add_child(pagoda)
 	if _level != null and _level.terrain is Terrain:
 		_north_cliff_annexes(_level.terrain,lamps)
+		_middle_market_landing(_level.terrain, masonry, coping, lamps)
 	_flush_gallery_blocks()
 	_eave_lamps(lamps)
 	return self
+
+
+## Turn the east approach into a recognizable stair street, then let its
+## landing open south onto the middle-tier tea terrace. No river, floor or
+## main circulation geometry is changed; the broad stone facing follows
+## the existing terrain and its uphill junction.
+func _middle_market_landing(terrain: Terrain, masonry: Material, trim: Material,
+		lamps: Array[Transform3D]) -> void:
+	var surface := terrain.visual_surface_vertices()
+	if surface.is_empty():
+		return
+	var terrace := Node3D.new()
+	terrace.name = "JadeTeaLanding"
+	add_child(terrace)
+	var stairs := SurfaceTool.new()
+	stairs.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const X0 := -80.3
+	const X1 := -71.9
+	const CENTER := STAIR_Z
+	var profile := PackedVector3Array()
+	for i in 29:
+		var x := lerpf(X0, X1, float(i) / 28.0)
+		for z in [CENTER-1.83, CENTER-0.915, CENTER, CENTER+0.915, CENTER+1.83]:
+			profile.append(Vector3(x,terrain.visual_surface_y(x,z,surface)+0.075,z))
+	for i in 28:
+		for k in 4:
+			var a := i*5+k
+			for j in [a,a+5,a+1,a+1,a+5,a+6]:
+				stairs.add_vertex(profile[j])
+	stairs.generate_normals()
+	var facing := MeshInstance3D.new()
+	facing.name = "MiddleClimbFlagstones"
+	facing.mesh = stairs.commit()
+	facing.material_override = masonry
+	facing.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	terrace.add_child(facing)
+	var stone_nose := SurfaceTool.new()
+	stone_nose.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(1,28,2):
+		var a := i*5
+		var points := PackedVector3Array()
+		for j in 5:
+			points.append(profile[a+j] + Vector3(0.045,0.044,0))
+		for j in 5:
+			points.append(profile[a+j] + Vector3(-0.050,0.044,0))
+		for j in 4:
+			for ix in [j,j+1,j+5,j+1,j+6,j+5]:
+				stone_nose.add_vertex(points[ix])
+	stone_nose.generate_normals()
+	var nose := MeshInstance3D.new()
+	nose.name = "StoneTreadNoses"
+	nose.mesh = stone_nose.commit()
+	nose.material_override = trim
+	nose.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	terrace.add_child(nose)
+	# The ramp must crest before turning south. Carry the flags around this
+	# existing level corner instead of marking a turn across the steep bank.
+	var corner := SurfaceTool.new()
+	corner.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for r in range(10):
+		var x0 := lerpf(-76.9,-71.9,float(r)/10.0)
+		var x1 := lerpf(-76.9,-71.9,float(r+1)/10.0)
+		for v: Vector2 in [Vector2(x0,-70.8),Vector2(x1,-70.8),Vector2(x0,-69.35),
+			Vector2(x0,-69.35),Vector2(x1,-70.8),Vector2(x1,-69.35)]:
+			corner.add_vertex(Vector3(v.x,terrain.visual_surface_y(v.x,v.y,surface)+0.083,v.y))
+	corner.generate_normals()
+	var upper_link := MeshInstance3D.new()
+	upper_link.name = "FlagstoneTurnToTeaLanding"
+	upper_link.mesh = corner.commit()
+	upper_link.material_override = masonry
+	upper_link.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	terrace.add_child(upper_link)
+
+	var y := Valley.Y + 9.0
+	var carpet := Architecture._box(terrace, Vector3(3.15,0.13,7.7),Vector3(-76.65,y+0.025,-67.0),masonry)
+	carpet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for i in 7:
+		for j in 2:
+			_gallery_box(terrace,Vector3(1.15,0.049,0.94),
+				Vector3(-77.32+j*1.26,y+0.098,-70.12+i*1.02),trim if (i+j)%3==0 else masonry)
+	# A low serving counter beneath green tile and a sheltered stone bench.
+	# Keep the street through the eaves unobstructed.
+	var shelter := Node3D.new()
+	shelter.name = "JasmineTeaShelter"
+	shelter.position = Vector3(-75.05,y,-67.9)
+	terrace.add_child(shelter)
+	var cedar := Mats.dark_wood()
+	var lacquer := Mats.lacquer()
+	for side: float in [-1.0,1.0]:
+		_gallery_box(shelter,Vector3(0.13,2.13,0.13),Vector3(-0.45,1.06,side*1.06),lacquer)
+		_gallery_box(shelter,Vector3(0.14,2.17,0.14),Vector3(0.47,1.06,side*1.06),cedar)
+		_gallery_box(shelter,Vector3(1.15,0.14,0.14),Vector3(0,2.0,side*1.09),cedar)
+	var eave := Architecture.roof(2.36,0.92,0.58,0.38,0.38,_district_tiles("green"))
+	eave.position.y = 2.15
+	eave.rotation.y = PI*0.5
+	shelter.add_child(eave)
+	_gallery_box(shelter,Vector3(0.62,0.16,1.62),Vector3(0.18,0.79,0),cedar)
+	_gallery_box(shelter,Vector3(0.54,0.79,1.49),Vector3(0.18,0.4,0),lacquer)
+	_tea_prop_collision(shelter, Vector3(0.18,0.40,0), Vector3(0.60,0.80,1.56))
+	var plaque := Label3D.new()
+	plaque.text = "JASMINE TEA"
+	plaque.font_size = 32
+	plaque.pixel_size = 0.0043
+	plaque.outline_size = 3
+	plaque.modulate = Color("#ffdfa2")
+	plaque.position = Vector3(-0.52,1.92,0)
+	plaque.rotation.y = -PI*0.5
+	shelter.add_child(plaque)
+	for iz in 5:
+		var loc := shelter.position+Vector3(-0.62,1.84,(float(iz)-2)*0.39)
+		lamps.append(Transform3D(Basis.from_scale(Vector3(0.14,0.22,0.14)),loc))
+	for dx: float in [-0.53,0.53]:
+		_gallery_box(terrace,Vector3(0.27,0.38,0.43),
+			Vector3(-76.73+dx,y+0.19,-63.63),masonry)
+	_gallery_box(terrace,Vector3(1.50,0.14,0.51),Vector3(-76.73,y+0.45,-63.63),cedar)
+	_tea_prop_collision(terrace,Vector3(-76.73,y+0.25,-63.63),Vector3(1.52,0.50,0.53))
+
+
+func _tea_prop_collision(host: Node3D, at: Vector3, size: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.position = at
+	var hit := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	hit.shape = box
+	body.add_child(hit)
+	host.add_child(body)
 
 
 ## High enclosed gallery across a narrow side alley. It joins the sides

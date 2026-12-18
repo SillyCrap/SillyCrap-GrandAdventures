@@ -1,0 +1,533 @@
+extends Node3D
+
+const CENTER := Vector3(-72.0, 79.0, -486.0)
+# x, z, y altitude. This is a turn off the existing climb, not a replacement.
+const TRAIL := [Vector3(-108.0, -430.24, 71.52), Vector3(-98, -436, 72.4),
+	Vector3(-93, -449, 74.9), Vector3(-85, -461, 77.7), Vector3(-76, -470, 79.0),
+	Vector3(-72, -476, 79.0), Vector3(-72, -483, 79.0)]
+const EAST_LANE := [Vector2(4.7,1.9), Vector2(11.5,1.7), Vector2(17.3,1.55), Vector2(23.0,1.4), Vector2(29.4,1.3), Vector2(34.0,1.1)]
+const UPPER_LANE := [Vector2(18.4,1.52),Vector2(19.8,-3.8),Vector2(22.0,-6.4),Vector2(26.5,-7.5),Vector2(32.0,-7.2)]
+const LOWER_LANE := [Vector2(23.1,1.4),Vector2(24.4,5.4),Vector2(27.8,8.35),Vector2(34.2,8.4)]
+const RESIDENTS := [
+	["Bellkeeper Baozi", Vector3(4.9, 0, 0.2), 1.70, Color("#c6a87a"), "We ring the big bell for fog. The little ones are just for gossip."],
+	["Auntie Buttercup", Vector3(28.3, 0, 7.8), 1.55, Color("#e4c3a0"), "Wide ramps, warm hay, and no stairs before breakfast."],
+	["Moss Hoof", Vector3(26.1, 0, -6.9), 1.82, Color("#8e7863"), "I sent the first batch of cloud butter down to Lantern Town."],
+	["Copper Nose", Vector3(34.0,0,1.8), 1.58, Color("#a47f57"), "The little path is steep, but at least it isn’t stairs."]
+]
+
+var casts: Array[Npc] = []
+var _wheel: Node3D
+var _bell: Node3D
+var _chimes: Array[Node3D] = []
+var _clock := 0.0
+var _wind_clock := 0.0
+var _sound_clock := 8.0
+var _resident_clock := 3.0
+var _next_line := 0
+var _mild_wind := 0.0
+var _ring: AudioStreamWAV
+var _stone: Material
+var _wood: Material
+var _red: Material
+var _gold: Material
+var _snow: Material
+var _cloth: Material
+var _hay: Material
+var _masonry: Material
+var _bronze: Material
+var _rope: Material
+var _stone_blocks:Array[Transform3D]
+
+static func route_sample(x: float, z: float) -> Vector2:
+	var p := Vector2(x,z)
+	var best := INF
+	var y := 0.0
+	for i in TRAIL.size()-1:
+		var u: Vector3 = TRAIL[i]; var v: Vector3 = TRAIL[i+1]
+		var a := Vector2(u.x,u.y); var b := Vector2(v.x,v.y)
+		var t := clampf((p-a).dot(b-a) / (b-a).length_squared(),0.0,1.0)
+		var d := p.distance_to(a.lerp(b,t))
+		if d < best:
+			best = d
+			y = lerpf(u.z,v.z,t)
+	return Vector2(best,y)
+
+static func _lane_offset(p: Vector2, path: Array) -> float:
+	var best:=INF
+	for i in path.size()-1:
+		best=minf(best,p.distance_to(Geometry2D.get_closest_point_to_segment(p,path[i],path[i+1])))
+	return best
+
+static func _shelf(x:float,z:float,p:Vector2,rx:float,rz:float,soft:float)->float:
+	return 1.0-smoothstep(1.0,1.0+soft,Vector2((x-p.x)/rx,(z-p.y)/rz).length())
+
+static func grade(x: float, z: float, h: float) -> float:
+	if x < -124.0 or x > -22.0 or z < -513.0 or z > -421.0:
+		return h
+	var q := Vector2(x-CENTER.x,z-CENTER.z)
+	var dx := q.x/1.05
+	var dz := q.y/1.08
+	var r := Vector2(dx,dz).length()
+	# Keep the gate and courtyard floor, but step the rear hall, the upper
+	# homes and the lower barn around it rather than flattening the entire spur.
+	h = lerpf(h,CENTER.y,1.0-smoothstep(16.0,23.0,r))
+	h = lerpf(h,80.9,_shelf(q.x,q.y,Vector2(-6.1,-7.1),5.5,5.2,0.40))
+	h = lerpf(h,81.8,_shelf(q.x,q.y,Vector2(26.4,-8.0),13.6,6.0,0.35))
+	h = lerpf(h,73.9,_shelf(q.x,q.y,Vector2(27.4,10.1),13.3,7.5,0.38))
+	h = lerpf(h,79.0-3.8*smoothstep(10.5,35.0,q.x),_shelf(q.x,q.y,Vector2(24.0,1.85),16.5,3.0,0.28))
+	var east:=minf(_lane_offset(q,EAST_LANE), q.distance_to(Geometry2D.get_closest_point_to_segment(q,Vector2(30.0,1.3),Vector2(39.0,1.1))))
+	var upper:=_lane_offset(q,UPPER_LANE)
+	var lower:=_lane_offset(q,LOWER_LANE)
+	h=lerpf(h,79.0-3.8*smoothstep(10.5,35.0,q.x),1.0-smoothstep(3.1,5.6,east))
+	h=lerpf(h,78.7+3.1*(1.0-smoothstep(-7.4,1.6,q.y)),1.0-smoothstep(2.1,4.0,upper))
+	h=lerpf(h,77.5-3.55*smoothstep(1.4,8.5,q.y),1.0-smoothstep(2.15,4.1,lower))
+	var tr := route_sample(x,z)
+	return lerpf(h,tr.y,1.0-smoothstep(3.7,9.5,tr.x))
+
+static func clear(x: float,z: float) -> bool:
+	if x < -119 or x > -25 or z > -424 or z < -507:
+		return false
+	var q:=Vector2(x-CENTER.x,z-CENTER.z)
+	return q.length()<19.0 or (q.x>11.0 and q.x<42.0 and absf(q.y)<16.0) or route_sample(x,z).x<3.7
+
+static func path_ink(x: float,z: float) -> float:
+	if x < -117 or x > -32 or z > -425 or z < -503:
+		return 0.0
+	var q:=Vector2(x-CENTER.x,z-CENTER.z)
+	var lanes:=minf(_lane_offset(q,EAST_LANE),minf(_lane_offset(q,UPPER_LANE),_lane_offset(q,LOWER_LANE)))
+	return maxf(0.70*(1.0-smoothstep(1.85,3.2,minf(lanes,route_sample(x,z).x))),
+		0.44*(1.0-smoothstep(8.0,13.0,q.length())))
+
+func build(high: Node3D) -> Node3D:
+	name = "WindBellFortress"
+	position = CENTER
+	_stone = Mats.stone()
+	_wood = Mats.dark_wood()
+	_gold = Mats.gold()
+	_red = Mats.lacquer()
+	_snow = _finish(Color("#d4e2ec"),0.96)
+	_cloth = _finish(Color("#ae9873"),0.94)
+	_hay = _finish(Color("#94703d"),0.95)
+	_masonry=_finish(Color("#82786a"),0.93)
+	var cast_bronze:=StandardMaterial3D.new()
+	cast_bronze.albedo_color=Color("#a87f44"); cast_bronze.metallic=0.61; cast_bronze.roughness=0.42
+	_bronze=cast_bronze
+	_rope=_finish(Color("#ad8b62"),0.93)
+	# Low masonry keeps the courtyard and wide gate usable by the herd.
+	_wall(Vector3(-12,0,-10),Vector3(12,0,-10),3.2)
+	_wall(Vector3(-12,0,-10),Vector3(-12,0,8.4),3.0)
+	_wall(Vector3(12,0,-10),Vector3(12,0,-1.9),3.0)
+	_wall(Vector3(12,0,5.5),Vector3(12,0,8.4),3.0)
+	_wall(Vector3(-12,0,8.4),Vector3(-3.4,0,8.4),2.9)
+	_wall(Vector3(3.4,0,8.4),Vector3(12,0,8.4),2.9)
+	for x in [-12.0,12.0]:
+		for z in [-9.8,8.1]:
+			_box(self,Vector3(x,1.87,z),Vector3(2.95,3.8,2.95),_masonry,true)
+			_box(self,Vector3(x,3.72,z),Vector3(3.41,0.35,3.41),_stone)
+			for dx in [-1.34,0,1.34]:
+				for dz in [-1.34,0,1.34]:
+					if dx==0 and dz==0: continue
+					_box(self,Vector3(x+dx,4.13,z+dz),Vector3(0.60,0.59,0.59),_masonry)
+					_box(self,Vector3(x+dx,4.46,z+dz),Vector3(0.65,0.10,0.63),_snow)
+			for i in 5:
+				var run:=2.55-0.11*i
+				_box(self,Vector3(x,0.57+i*0.64,z+1.515),Vector3(run,0.055,0.04),_stone)
+	var gate := Architecture.paifang(12.0,4.4)
+	gate.name = "OpenHoofGate"; gate.position = Vector3(0,0.025,8.5); add_child(gate)
+	_sign(Vector3(0,3.53,9.01),"WIND-BELL FORTRESS",4.5,0.63)
+	_sign(Vector3(3.35,1.13,12.9),"CAUTION: LOUD BELLS",2.9,0.56)
+	# A broad sheltered barn and loft behind the courtyard, with stock and milk churns outside.
+	var home := Architecture.house(9.15,6.6,3,"grey",true,false,true)
+	home.name = "GustwatchHall"; home.position = Vector3(-6.0,1.35,-6.7); add_child(home)
+	_watch_cupola(Vector3(-6.0,11.71,-6.7))
+	for tier in 3:
+		var widening:=1.0-float(tier)*0.19
+		for i in 7:
+			var q:=Vector3(-6.0+(-3.76+1.25*i)*widening,3.99+tier*3.46,-6.70+3.66*widening)
+			_bell_mesh(self,q,0.22-0.025*tier)
+	_tower(Vector3(5.55,0,-4.16))
+	_walk_to_belfry(high)
+	_flush_ashlar()
+	_hamlet(high)
+	for at: Vector3 in [Vector3(-8.8,0,4.1),Vector3(8.4,0,5.45)]:
+		_box(self,at+Vector3(0,0.25,0),Vector3(2.7,0.49,1.13),_wood,true)
+		_box(self,at+Vector3(0,0.54,0),Vector3(2.44,0.24,0.86),_hay)
+		for i in 3:
+			var jar := CylinderMesh.new(); jar.top_radius=0.20; jar.bottom_radius=0.25
+			jar.height=0.56; jar.radial_segments=8; jar.material=_gold
+			var item := MeshInstance3D.new(); item.mesh=jar; item.position=at+Vector3(i*0.50-0.50,0.28,0.92)
+			add_child(item)
+	# Same ground samples as the walking path; this never adds a second collider.
+	_route_mark(high)
+	if is_instance_valid(high):
+		_populate.call_deferred()
+	return self
+
+
+func _hamlet(high:Node3D) -> void:
+	# Upper row of homes, summer feed terrace and a large low windbreak barn.
+	for spec in [[Vector2(17.6,-7.9),4.5,4.0,2,"grey"],[Vector2(25.4,-11.2),5.6,4.4,2,"green"],
+			[Vector2(34.1,-12.1),5.0,4.6,1,"grey"],[Vector2(33.5,12.1),7.7,5.0,2,"grey"],[Vector2(21.1,12.2),5.4,4.2,1,"red"]]:
+		var q:Vector2=spec[0]
+		var here:=Vector3(q.x,high.ground_y(CENTER.x+q.x,CENTER.z+q.y)-CENTER.y-0.12,q.y)
+		var house:=Architecture.house(spec[1],spec[2],spec[3],spec[4],true,false,true)
+		house.position=here
+		house.rotation.y=PI if q.y>0.0 else 0.0
+		add_child(house)
+		# Tuck the face into the slope instead of letting flat-bottom houses float.
+		_box(self,here-Vector3.UP*0.61,Vector3(float(spec[1])+0.46,1.21,float(spec[2])+0.44),_stone,true)
+	for at: Vector2 in [Vector2(19.3,7.3),Vector2(26.6,13.6),Vector2(28.2,13.1),Vector2(38.4,6.2)]:
+		var y:float=high.ground_y(CENTER.x+at.x,CENTER.z+at.y)-CENTER.y
+		_box(self,Vector3(at.x,y+0.22,at.y),Vector3(1.25,0.43,1.01),_hay,true)
+	# Protect the exposed end and distinguish boards from the stone retaining piers.
+	for i in range(9):
+		var q:=Vector2(38.0+i*0.38,-6.7+i*1.72)
+		var y:float=high.ground_y(CENTER.x+q.x,CENTER.z+q.y)-CENTER.y
+		_box(self,Vector3(q.x,y+0.34,q.y),Vector3(0.45,0.68,0.40),_stone)
+	for at: Vector2 in [Vector2(14.5,3.6),Vector2(23.0,-4.9),Vector2(29.0,5.0)]:
+		var y:float=high.ground_y(CENTER.x+at.x,CENTER.z+at.y)-CENTER.y
+		Kit.place(self,"bell_post",Vector3(at.x,y,at.y),0.3,2.15,"")
+	for path in [EAST_LANE,UPPER_LANE,LOWER_LANE]:
+		_paint_lane(high,path)
+
+func _walk_point(high:Node3D, q:Vector2, lift:float) -> Vector3:
+	var x := CENTER.x+q.x; var z := CENTER.z+q.y
+	var h:float=maxf(high.ground_y(x,z),high.land_face_y(x,z))
+	return Vector3(q.x,h-CENTER.y+lift,q.y)
+
+func _paint_lane(high:Node3D, path:Array) -> void:
+	# Tight samples across each board keep the deck above the real rock
+	# triangles. A second continuous surface provides actual boardwalk footing
+	# while the tight dark seams between boards remain purely visual.
+	var st:=SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var collider:=SurfaceTool.new(); collider.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in path.size()-1:
+		var a:Vector2=path[j]; var b:Vector2=path[j+1]
+		var axis:Vector2=(b-a).normalized()
+		var side:=Vector2(-axis.y,axis.x)
+		var n:=ceili(a.distance_to(b)/0.49)
+		var depth:=a.distance_to(b)/n
+		for k in n:
+			var t:=float(k)/n
+			var p:=a.lerp(b,t)
+			var w:=1.63+0.11*sin(float(k)*1.37+float(j)*2.8)
+			for kx in 8:
+				for ix in [0,2,1,1,2,3]:
+					var v:=float(floori(float(ix)*0.5))
+					var offset:=v*(depth-0.016)+0.008
+					var flank:=float(kx+ix%2)/4.0-1.0
+					var q:=p+axis*offset+side*w*flank
+					st.set_uv(Vector2((flank+1.0)*0.48,v*0.66+float(k%7)*0.16))
+					st.add_vertex(_walk_point(high,q,0.19))
+					var cq:=p+axis*(v*depth)+side*w*flank
+					collider.add_vertex(_walk_point(high,cq,0.19))
+
+		# Dark stringers follow either side below the deck. Perimeter segments
+		# have rail posts, but branches keep their crossings wide and open.
+		for sign_ in [-1.0,1.0]:
+			var q0:=_walk_point(high,a+side*float(sign_)*1.57,-0.015)
+			var q1:=_walk_point(high,b+side*float(sign_)*1.57,-0.015)
+			_beam(self,q0,q1,0.17,_wood)
+		if j>=1:
+			var q0:=a+side*1.76
+			var q1:=b+side*1.76
+			for k in ceili(q0.distance_to(q1)/2.7):
+				var pos:=q0.lerp(q1,float(k)/ceili(q0.distance_to(q1)/2.7))
+				_box(self,_walk_point(high,pos,0.43),Vector3(0.13,0.95,0.13),_wood)
+			_beam(self,_walk_point(high,q0,0.88),_walk_point(high,q1,0.88),0.10,_red)
+	st.generate_normals()
+	var lane:=MeshInstance3D.new()
+	lane.name="RaisedTimberWalk"
+	lane.mesh=st.commit(); lane.material_override=Mats.wood()
+	lane.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(lane)
+	var body:=StaticBody3D.new(); body.name="TimberDeckFooting"
+	var shape:=CollisionShape3D.new(); shape.shape=collider.commit().create_trimesh_shape()
+	body.add_child(shape); add_child(body)
+
+static func _beam(parent:Node3D,a:Vector3,b:Vector3,w:float,material_:Material)->void:
+	var beam:=_box(parent,(a+b)*0.5,Vector3(w,w,a.distance_to(b)),material_)
+	beam.basis=Basis.looking_at((b-a).normalized(),Vector3.UP)
+
+func _route_mark(high: Node3D) -> void:
+	var route := SurfaceTool.new(); route.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var count := 0
+	for j in TRAIL.size()-1:
+		var a: Vector3=TRAIL[j]; var b: Vector3=TRAIL[j+1]
+		var axis := Vector2(b.x-a.x,b.y-a.y).normalized()
+		var side := Vector2(-axis.y,axis.x)
+		var n := ceili(Vector2(b.x-a.x,b.y-a.y).length()/1.45)
+		for step in range(0 if j==0 else 1,n+1):
+			var p := a.lerp(b,float(step)/n)
+			var width := 1.78-0.31*absf(sin(float(count)*0.9))
+			for direction in [-1.0,1.0]:
+				var q: Vector2 = Vector2(p.x,p.y)+side*width*float(direction)
+				route.set_uv(q*0.35)
+				route.add_vertex(Vector3(q.x,high.ground_y(q.x,q.y)+0.105,q.y)-CENTER)
+			count+=1
+	for j in count-1:
+		var i:=j*2
+		route.add_index(i); route.add_index(i+2); route.add_index(i+1)
+		route.add_index(i+1); route.add_index(i+2); route.add_index(i+3)
+	route.generate_normals()
+	var lane := MeshInstance3D.new()
+	lane.name = "HoofwayFlagstones"; lane.mesh=route.commit(); lane.material_override=_stone
+	lane.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(lane)
+	var first: Vector3=TRAIL[1]
+	var p:=Vector3(first.x-2.4,high.ground_y(first.x-2.4,first.y),first.y)-CENTER
+	_box(self,p+Vector3(0,0.8,0),Vector3(0.18,1.6,0.18),_wood)
+	_sign(p+Vector3(0,1.64,0.11),"WIND-BELL FORTRESS →",3.2,0.51)
+
+func _populate() -> void:
+	# Run after Folk's existing cast is ready, leaving all original residents
+	# (including Moo Shu at the mixed hub) and their spawn order unchanged.
+	var main := get_tree().get_first_node_in_group(GameGraphics.HOST_GROUP)
+	if not main or not is_instance_valid(main.folk):
+		return
+	for entry in RESIDENTS:
+		var home:Vector3 = CENTER+entry[1]
+		home.y=get_parent().ground_y(home.x,home.z)
+		var n: Npc = main.folk._add({"name":entry[0],"role":"local","model":"yak","height":entry[2],
+			"at":home,"voice":"ram","pitch":0.56,"speed":0.68,"roam":1.65,
+			"color":entry[3],"vary":false})
+		n.next_line=INF
+		casts.append(n)
+
+func _wall(a:Vector3,b:Vector3,h:float) -> void:
+	var run:=b-a
+	var wall:=_box(self,(a+b)*0.5+Vector3.UP*h*0.5,Vector3(run.length()+0.1,h,0.76),_masonry,true)
+	wall.rotation.y=-atan2(run.z,run.x)
+	var t:=run.normalized()
+	var side:=Vector3(-t.z,0,t.x)
+	for row in 5:
+		var k:=0
+		while true:
+			var off:=0.45+k*0.92+float(row%2)*0.39
+			if off>run.length()-0.4: break
+			var c:=a+t*off+Vector3.UP*(0.33+row*0.54)
+			var v:=Basis(Vector3.UP,-atan2(run.z,run.x)).scaled(Vector3(0.84,0.46,0.10))
+			_stone_blocks.append(Transform3D(v,c+side*0.40))
+			_stone_blocks.append(Transform3D(v,c-side*0.40))
+			k+=1
+	for i in ceili(run.length()/1.24):
+		var d:=0.65+1.24*i
+		if d>run.length()-0.26: break
+		var p:=a+t*d
+		var b1:=_box(self,p+Vector3.UP*(h+0.28),Vector3(0.58,0.58,0.87),_stone)
+		b1.rotation.y=wall.rotation.y
+		var b2:=_box(self,p+Vector3.UP*(h+0.59),Vector3(0.66,0.12,0.95),_snow)
+		b2.rotation.y=wall.rotation.y
+
+func _flush_ashlar() -> void:
+	var mm:=MultiMesh.new()
+	mm.transform_format=MultiMesh.TRANSFORM_3D
+	mm.use_colors=true
+	var cube:=BoxMesh.new(); cube.size=Vector3.ONE
+	var mat:=StandardMaterial3D.new(); mat.vertex_color_use_as_albedo=true; mat.roughness=0.91; cube.material=mat
+	mm.mesh=cube
+	mm.instance_count=_stone_blocks.size()
+	for i in _stone_blocks.size():
+		mm.set_instance_transform(i,_stone_blocks[i])
+		var l:=0.59+fposmod(sin(float(i)*51.43)*11.65,0.19)
+		mm.set_instance_color(i,Color(l,l*0.94,l*0.84))
+	var inst:=MultiMeshInstance3D.new(); inst.name="HandLaidMasonry"; inst.multimesh=mm
+	add_child(inst)
+
+func _watch_cupola(at:Vector3) -> void:
+	_box(self,at,Vector3(2.16,0.21,1.96),_red)
+	for x in [-0.82,0.82]:
+		for z in [-0.66,0.66]:
+			_box(self,at+Vector3(x,0.91,z),Vector3(0.14,1.82,0.14),_red)
+	var cap:=Architecture.roof(1.98,1.83,0.60,0.46,0.41,Mats.roof("grey"))
+	cap.position=at+Vector3.UP*1.81; add_child(cap)
+	_bell_mesh(self,at+Vector3(0,1.24,0),0.28)
+	var mastpos:=at+Vector3(0,2.25,0)
+	_box(self,mastpos+Vector3.UP*0.56,Vector3(0.07,1.19,0.07),_wood)
+	for i in 5:
+		_box(self,mastpos+Vector3(0.13+i*0.20,1.07-i*0.055,0),Vector3(0.20,0.31-i*0.036,0.11),_red if i%2==0 else _cloth)
+
+func _belfry_rail(a:Vector3,b:Vector3)->void:
+	for y in [0.31,0.85]:
+		_beam(self,a+Vector3.UP*y,b+Vector3.UP*y,0.12,_red)
+	var n:=maxi(1,ceili(a.distance_to(b)/0.81))
+	for i in n+1:
+		var p:=a.lerp(b,float(i)/n)
+		_box(self,p+Vector3.UP*0.46,Vector3(0.115,0.94,0.115),_red)
+
+func _tower(at:Vector3) -> void:
+	_box(self,at+Vector3.UP*1.75,Vector3(5.0,3.5,4.35),_masonry,true)
+	_box(self,at+Vector3.UP*0.52,Vector3(5.27,1.05,4.60),_stone)
+	_box(self,at+Vector3.UP*3.58,Vector3(5.22,0.28,4.54),_stone)
+	_box(self,at+Vector3.UP*3.72,Vector3(6.56,0.24,5.72),_wood,true)
+	for j in 5:
+		for k in 5:
+			var dx:float=-1.97+k*0.86+0.33*float(j%2)
+			if absf(dx)>2.25: continue
+			var h:float=0.51+j*0.61
+			_stone_blocks.append(Transform3D(Basis.from_scale(Vector3(0.81,0.51,0.10)),at+Vector3(dx,h,2.205)))
+			_stone_blocks.append(Transform3D(Basis.from_scale(Vector3(0.10,0.51,0.81)),at+Vector3(-2.53,h,dx*0.85)))
+	_box(self,at+Vector3(0.39,1.16,2.30),Vector3(1.28,2.05,0.14),_wood)
+	_box(self,at+Vector3(0.39,2.22,2.36),Vector3(1.47,0.17,0.20),_red)
+	_box(self,at+Vector3(0.65,1.09,2.395),Vector3(0.15,0.14,0.08),_bronze)
+	for x in [-2.29,2.29]:
+		for z in [-1.92,1.92]:
+			_box(self,at+Vector3(x,7.15,z),Vector3(0.44,6.64,0.44),_wood)
+			for o in [-1.0,1.0]:
+				_beam(self,at+Vector3(x,5.30,z),at+Vector3(x+o*0.74,4.01,z),0.22,_wood)
+	for z in [-1.92,1.92]:
+		_box(self,at+Vector3(0,10.49,z),Vector3(5.64,0.51,0.53),_wood)
+	_box(self,at+Vector3(0,10.54,0),Vector3(5.90,0.67,0.65),_wood)
+	for x in [-1.79,0.0,1.79]:
+		for i in 4:
+			_box(self,at+Vector3(x+0.095*float(i-2),10.54,0.33),Vector3(0.05,0.70,0.051),_rope)
+	_belfry_rail(at+Vector3(-3.06,3.85,-2.69),at+Vector3(3.06,3.85,-2.69))
+	_belfry_rail(at+Vector3(3.09,3.85,-2.69),at+Vector3(3.09,3.85,2.62))
+	_belfry_rail(at+Vector3(3.06,3.85,2.64),at+Vector3(0.38,3.85,2.64))
+	_belfry_rail(at+Vector3(-0.35,3.85,2.64),at+Vector3(-3.06,3.85,2.64))
+	_bell = Node3D.new(); _bell.name="GreatWindBell"; _bell.position=at+Vector3(0,10.21,0); add_child(_bell)
+	_hero_bell(_bell)
+	for i in 7:
+		var q:=Node3D.new()
+		q.position=at+Vector3(-2.62+i*0.865,3.61,2.76); add_child(q)
+		_bell_mesh(q,Vector3(0,-0.36,0),0.25+0.025*absf(3-i))
+		_chimes.append(q)
+	_wheel = Node3D.new(); _wheel.name="WindWheel"
+	_wheel.position=at+Vector3(-2.42,10.24,-2.32); add_child(_wheel)
+	_box(_wheel,Vector3.ZERO,Vector3(0.75,0.75,0.62),_bronze)
+	for i in 7:
+		var arm:=Node3D.new(); arm.rotation.z=float(i)*TAU/7.0; _wheel.add_child(arm)
+		_beam(arm,Vector3.ZERO,Vector3(0.05,5.45,0),0.17,_wood)
+		var cloth_points:=[Vector3(0.09,1.57,0),Vector3(0.72,1.77,0.14),Vector3(1.91,4.79,0.12),Vector3(0.20,5.02,0)]
+		var panel:=SurfaceTool.new(); panel.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for ix in [0,1,2,0,2,3,2,1,0,3,2,0]:
+			panel.add_vertex(cloth_points[ix])
+		panel.generate_normals()
+		var sail:=MeshInstance3D.new(); sail.mesh=panel.commit(); sail.material_override=_cloth; arm.add_child(sail)
+		for k in 4:
+			_beam(arm,cloth_points[k],cloth_points[(k+1)%4],0.062,_wood)
+		_beam(arm,Vector3(0.12,3.05,0),Vector3(1.25,3.16,0.095),0.07,_wood)
+		_beam(arm,Vector3(0,5.20,0),Vector3(-2.28,4.67,0),0.09,_rope)
+
+func _hero_bell(root:Node3D)->void:
+	# Revolved hollow bronze shell so the bell lip and clapper read from beneath.
+	var rings:=[Vector2(0.18,-0.02),Vector2(0.39,-0.38),Vector2(0.67,-0.50),Vector2(0.94,-0.69),
+		Vector2(1.17,-0.99),Vector2(1.31,-1.51),Vector2(1.46,-2.07),Vector2(1.65,-2.43),
+		Vector2(1.91,-2.67),Vector2(2.0,-2.83),Vector2(1.97,-2.98),Vector2(1.78,-3.01),
+		Vector2(1.64,-2.73),Vector2(1.40,-2.45),Vector2(1.17,-1.59),Vector2(1.04,-0.99),
+		Vector2(0.62,-0.63)]
+	var st:=SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in rings.size()-1:
+		for j in 40:
+			for pair in [Vector2i(i,j),Vector2i(i+1,j),Vector2i(i,j+1),Vector2i(i+1,j),Vector2i(i+1,j+1),Vector2i(i,j+1)]:
+				var r:Vector2=rings[pair.x]
+				var a:=float(pair.y)*TAU/40.0
+				st.add_vertex(Vector3(cos(a)*r.x,r.y,sin(a)*r.x))
+	st.generate_normals()
+	var bell:=MeshInstance3D.new(); bell.mesh=st.commit()
+	var bronze:StandardMaterial3D=_bronze.duplicate(); bronze.cull_mode=BaseMaterial3D.CULL_DISABLED
+	bell.material_override=bronze; root.add_child(bell)
+	_box(root,Vector3(0,-1.83,0),Vector3(0.16,3.05,0.16),_wood)
+	var ball:=SphereMesh.new(); ball.radius=0.29; ball.height=0.55; ball.radial_segments=12; ball.rings=6
+	var clapper:=MeshInstance3D.new(); clapper.mesh=ball; clapper.position.y=-3.28; clapper.material_override=_bronze
+	root.add_child(clapper)
+
+func _walk_to_belfry(high:Node3D)->void:
+	# An open flight beside the tower joins the working platform, not the roof.
+	# It sits north of the courtyard's through-lane and leaves the gateways intact.
+	var ground:float=high.ground_y(CENTER.x+1.65,CENTER.z+5.62)-CENTER.y
+	var a:=Vector3(1.65,ground+0.04,5.62)
+	var b:=Vector3(2.89,3.86,-1.04)
+	var flat:Vector3=(b-a).slide(Vector3.UP)
+	var run:=flat.normalized()
+	var side:=run.cross(Vector3.UP)
+	var n:=23
+	for i in n:
+		var f0:=float(i)/n; var f1:=float(i+1)/n
+		var mid:=a.lerp(b,(f0+f1)*0.5)
+		var tread:=_box(self,Vector3(mid.x,lerpf(a.y,b.y,f1)-0.12,mid.z),Vector3(1.73,0.24,flat.length()/n+0.044),_wood)
+		tread.basis=Basis.looking_at(run,Vector3.UP)
+	var slope:=SurfaceTool.new(); slope.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var foot:=a+Vector3.UP*0.03-run*0.12
+	var summit_deck:=b+run*0.24
+	var ends:=[foot-side*0.83,foot+side*0.83,summit_deck-side*0.83,summit_deck+side*0.83]
+	for i in [0,2,1,1,2,3]:
+		slope.add_vertex(ends[i])
+	var body:=StaticBody3D.new(); body.name="BelfryStairFooting"
+	var c:=CollisionShape3D.new(); var face:=slope.commit().create_trimesh_shape() as ConcavePolygonShape3D
+	face.backface_collision=true
+	c.shape=face; body.add_child(c); add_child(body)
+	for d in [-1.0,1.0]:
+		_belfry_rail(a+side*d*0.92,b+side*d*0.92)
+		_beam(self,a+side*d*0.91-Vector3.UP*0.19,b+side*d*0.91-Vector3.UP*0.19,0.20,_wood)
+
+func _bell_mesh(parent:Node3D,at:Vector3,scale_:float) -> void:
+	# Three low-sided sections, a visible clapper, and a hanging timber peg.
+	var pivot:=Node3D.new(); pivot.position=at; parent.add_child(pivot)
+	for ring in [[0.28,0.57,0.70,0.0],[0.57,0.76,0.22,-0.43],[0.76,0.76,0.10,-0.58]]:
+		var c:=CylinderMesh.new(); c.top_radius=ring[0]*scale_; c.bottom_radius=ring[1]*scale_
+		c.height=ring[2]*scale_; c.radial_segments=16; c.material=_gold
+		var mesh:=MeshInstance3D.new(); mesh.mesh=c; mesh.position.y=ring[3]*scale_; pivot.add_child(mesh)
+	_box(pivot,Vector3(0,-0.74,0)*scale_,Vector3(0.10,0.38,0.10)*scale_,_wood)
+	_box(pivot,Vector3(0,-0.92,0)*scale_,Vector3(0.22,0.20,0.22)*scale_,_gold)
+
+func _process(dt:float) -> void:
+	if not _wheel:
+		return
+	_clock += dt; _wind_clock += dt; _sound_clock -= dt
+	_resident_clock-=dt
+	if _resident_clock<0.0 and not casts.is_empty():
+		_resident_clock=1.5
+		var n:=casts[_next_line]
+		for pet in get_tree().get_nodes_in_group("pet"):
+			if n.is_inside_tree() and pet.global_position.distance_squared_to(n.global_position)<82.0:
+				n.say(RESIDENTS[_next_line][4]); n.next_line=INF
+				_next_line=(_next_line+1)%casts.size()
+				_resident_clock=13.0
+				break
+	if _wind_clock>0.20:
+		_mild_wind=clampf(Wind.at(CENTER+Vector3.UP*8.0).length()*0.08,0.08,0.85)
+		_wind_clock=0.0
+	_wheel.rotate_z(dt*(0.20+_mild_wind*1.38))
+	_bell.rotation.z=sin(_clock*2.66)*_mild_wind*0.16
+	for i in _chimes.size():
+		_chimes[i].rotation.z=sin(_clock*(2.4+i*0.24)+i)*_mild_wind*0.28
+	if _sound_clock<0.0:
+		_sound_clock=4.0
+		if _mild_wind<0.24:
+			return
+		for pet in get_tree().get_nodes_in_group("pet"):
+			if pet.global_position.distance_squared_to(CENTER)<42.0*42.0:
+				if _ring==null: _ring=_make_ring()
+				Sfx.play_stream(_ring,CENTER+Vector3(5.55,4.8,-4.16),-14.0,1.0)
+				_sound_clock=14.0
+				break
+
+static func _make_ring() -> AudioStreamWAV:
+	const RATE := 22050
+	var data:=PackedByteArray(); data.resize(RATE*4)
+	for i in RATE*2:
+		var t:=float(i)/RATE
+		var v:float=(sin(t*TAU*232)*0.55*exp(-t*2.4)+sin(t*TAU*467)*0.25*exp(-t*3.8)+sin(t*TAU*763)*0.20*exp(-t*6.4))*minf(1.0,t*800)
+		data.encode_s16(i*2,roundi(v*24570))
+	var w:=AudioStreamWAV.new(); w.format=AudioStreamWAV.FORMAT_16_BITS; w.mix_rate=RATE; w.data=data
+	return w
+
+func _sign(at:Vector3,text_:String,width:float,h:float) -> void:
+	_box(self,at,Vector3(width,h,0.14),_wood)
+	var l:=Label3D.new(); l.text=text_; l.font_size=47; l.pixel_size=0.008
+	l.modulate=Color("#ffe2a0"); l.outline_size=3
+	l.position=at+Vector3(0,0,0.079); add_child(l)
+
+static func _finish(color:Color,rough:float) -> Material:
+	var m:=StandardMaterial3D.new(); m.albedo_color=color; m.roughness=rough
+	return m
+
+static func _box(parent:Node3D,at:Vector3,size:Vector3,mat:Material,solid:=false) -> Node3D:
+	var root:=Node3D.new(); parent.add_child(root); root.position=at
+	var m:=MeshInstance3D.new(); var mesh:=BoxMesh.new(); mesh.size=size; mesh.material=mat; m.mesh=mesh
+	root.add_child(m)
+	if solid:
+		var b:=StaticBody3D.new(); var c:=CollisionShape3D.new(); var q:=BoxShape3D.new()
+		q.size=size; c.shape=q; b.add_child(c); root.add_child(b)
+	return root
