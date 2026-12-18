@@ -167,7 +167,7 @@ func _market_lane(y: float) -> void:
 	inn.rotation.y = PI
 	add_child(inn)
 	houses.append(inn)
-	_sign(inn.position + Vector3(0, 7.6, 0), "THE WARM MUG INN", Color(1.0, 0.85, 0.5), inn.rotation.y)
+	_market_sign(inn.position + Vector3(0, 2.87, -2.18), "THE WARM MUG", inn.rotation.y, false)
 	for i in MARKET_STALLS.size():
 		var at: Vector2 = MARKET_STALLS[i]
 		var angle: float = [PI, -2.54, 0.68][i]
@@ -178,11 +178,46 @@ func _market_lane(y: float) -> void:
 	for i in [1, 5]:
 		var p: Vector2 = MARKET_ROUTE[i]
 		var target: Vector2 = MARKET_ROUTE[3]
-		var yaw := atan2(target.x-p.x, target.y-p.y) + PI
-		_sign(Vector3(p.x, y + 2.6, p.y), "MARKET LANE", Color(1.0, 0.76, 0.45), yaw)
+		var along := (target-p).normalized()
+		var offset := Vector2(-along.y, along.x) * 2.20
+		var yaw := atan2(-along.x, -along.y)
+		_market_sign(Vector3(p.x + offset.x, y, p.y + offset.y), "MARKET LANE", yaw, true)
 	for at in [Vector3(-74.8, y, -403.6), Vector3(-79.2, y, -406.0),
 			Vector3(-89.0, y, -406.7), Vector3(-96.7, y, -407.4)]:
 		_stone_lantern(at)
+
+
+func _market_sign(at: Vector3, wording: String, yaw: float, posted: bool) -> void:
+	var frame := Node3D.new()
+	frame.name = "CedarMarketPlacard"
+	frame.position = at
+	frame.rotation.y = yaw
+	add_child(frame)
+	var y := 1.34 if posted else 0.0
+	var panel := MeshInstance3D.new()
+	var slab := BoxMesh.new()
+	slab.size = Vector3(2.05, 0.43, 0.12)
+	slab.material = Mats.dark_wood()
+	panel.mesh = slab
+	panel.position.y = y
+	frame.add_child(panel)
+	if posted:
+		var post := MeshInstance3D.new()
+		var stake := BoxMesh.new()
+		stake.size = Vector3(0.16, 1.59, 0.16)
+		stake.material = Mats.wood()
+		post.mesh = stake
+		post.position = Vector3(0, 0.795, -0.12)
+		frame.add_child(post)
+	var lettering := Label3D.new()
+	lettering.text = wording
+	lettering.font_size = 46
+	lettering.pixel_size = 0.0039
+	lettering.outline_size = 4
+	lettering.outline_modulate = Color("#43291c")
+	lettering.modulate = Color("#f2ce8c")
+	lettering.position = Vector3(0, y, 0.064)
+	frame.add_child(lettering)
 
 
 func _lantern_pass(pad: Array) -> void:
