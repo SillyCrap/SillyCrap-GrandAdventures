@@ -5,10 +5,16 @@ extends Node3D
 const ART:=preload("res://scripts/dock_harbor_art.gd")
 const TRAIL:=[Vector2(-17.10,-943.58),Vector2(-14.98,-941.37),Vector2(-15.26,-937.05),
 	Vector2(-12.34,-934.32),Vector2(-8.93,-931.49),Vector2(-6.31,-928.61),Vector2(-3.7,-927.75)]
-const DECK:=[Vector3(-17.24,191.98,-937.00),Vector3(-20.42,192.27,-935.84),
-	Vector3(-23.43,192.52,-935.91),Vector3(-27.81,192.81,-937.19),
-	Vector3(-31.55,193.25,-938.17),Vector3(-34.36,193.25,-938.41)]
-const DECK_HALF:=[1.36,1.62,1.65,1.73,2.24,2.22]
+const DECK:=[Vector3(-17.24,191.98,-937.00),Vector3(-19.50,192.16,-936.04),
+	Vector3(-21.38,192.33,-935.67),Vector3(-23.80,192.55,-936.00),
+	Vector3(-26.56,192.75,-936.75),Vector3(-29.36,192.97,-937.74),
+	Vector3(-31.30,193.17,-938.31),Vector3(-32.83,193.25,-938.50),
+	Vector3(-33.89,193.25,-938.55),Vector3(-34.66,193.25,-938.63),
+	Vector3(-35.03,193.25,-938.74)]
+# The uphill edge hugs the shoulder; the open side widens into a shallow
+# fan before curving around the end. Both outlines drive the mesh and rails.
+const DECK_IN:=[1.36,1.32,1.48,1.22,1.34,1.57,1.91,2.00,1.79,1.27,0.56]
+const DECK_OUT:=[1.36,1.57,1.72,1.65,1.72,2.05,2.37,2.46,2.16,1.52,0.58]
 var high:HighMountain
 var timber:Material
 var stone:Material
@@ -70,50 +76,52 @@ func _watch_terrace()->void:
 	add_child(art)
 	var faces:=PackedVector3Array()
 	var floor_mesh:=SurfaceTool.new();floor_mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var boards:=SurfaceTool.new();boards.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var dark:=SurfaceTool.new();dark.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var guard:=StaticBody3D.new();guard.name="WatchTerraceSafetyRails";add_child(guard)
-	var across:Array[Vector3]=[]
+	var ledge:Array[Vector3]=[]
+	var air:Array[Vector3]=[]
 	for i in DECK.size():
 		var a:Vector3=DECK[maxi(0,i-1)];var b:Vector3=DECK[mini(DECK.size()-1,i+1)]
-		across.append(Vector3.UP.cross((b-a).slide(Vector3.UP).normalized())*float(DECK_HALF[i]))
+		var side:=Vector3.UP.cross((b-a).slide(Vector3.UP).normalized())
+		ledge.append(DECK[i]-side*float(DECK_IN[i]))
+		air.append(DECK[i]+side*float(DECK_OUT[i]))
+	var board_idx:=0
 	for i in DECK.size()-1:
 		var a:Vector3=DECK[i];var b:Vector3=DECK[i+1]
-		var al:=a-across[i];var ar:=a+across[i]
-		var bl:=b-across[i+1];var br:=b+across[i+1]
+		var al:=ledge[i];var ar:=air[i]
+		var bl:=ledge[i+1];var br:=air[i+1]
 		faces.append_array([al,ar,br,al,br,bl])
 		_quad(floor_mesh,al,ar,bl,br)
-		for side in [-1.0,1.0]:
-			var x:Vector3=a+across[i]*side;var y:Vector3=b+across[i+1]*side
-			art.strut(x-Vector3.UP*.22,y-Vector3.UP*.22,Vector2(.23,.31),timber)
-			if i==0:
-				continue
-			_guard_segment(art,guard,x,y,i>1)
-			for s in [0.21,0.78]:
-				var top:Vector3=x.lerp(y,s)-Vector3.UP*.27
-				var foot:Vector3=top-Vector3.UP*.30+Vector3(0.35,0.0,0.16*side)
-				foot.y=minf(high.land_face_y(foot.x,foot.z)-0.42,top.y-0.64)
-				art.strut(top,foot,Vector2(.25,.30),timber)
-				art.strut(top.lerp(y-Vector3.UP*.29,.42),foot,Vector2(.12,.16),timber)
-		# Worn board lines are fitted strips above one unbroken collider.
-		for j in maxi(1,ceili(a.distance_to(b)/0.41)):
-			var t:float=(float(j)+0.5)/ceilf(a.distance_to(b)/0.41)
-			var p:=a.lerp(b,t)-Vector3.UP*.054
-			var btm:=across[i].lerp(across[i+1],t)*.984
-			art.strut(p-btm,p+btm,Vector2(.365,.128),Mats.wood() if j%5!=2 else timber)
-	var far:Vector3=DECK[-1]
-	_guard_segment(art,guard,far-across[-1],far+across[-1],true)
-	# Lookout bench and direction marker sit on the rim, leaving the center open.
-	var across_tip:=across[-1].normalized()
-	var rest:=far+Vector3(0.85,0,0)+across_tip*1.14
-	art.box(rest+Vector3.UP*.48,Vector3(1.52,.12,.50),Mats.wood())
-	for d in [-.61,.61]:art.box(rest+Vector3(d,.23,0),Vector3(.11,.45,.33),timber)
-	# Reuse the shared wind cloth, not the whole dock mast's dense
-	# lantern hardware. Two simple braces hold a wool pennant.
-	var mast:=far+Vector3(.39,0,0)-across_tip*1.69
-	art.strut(mast,mast+Vector3.UP*2.68,Vector2(.13,.15),timber)
-	art.strut(mast+Vector3.UP*2.55,mast+Vector3(-.82,2.55,0),Vector2(.08,.09),timber)
-	art.strut(mast+Vector3.UP*2.10,mast+Vector3(-.53,2.52,0),Vector2(.06,.07),timber)
-	art.cloth_panel(mast+Vector3(-.74,2.51,0),mast+Vector3(-.11,2.51,0),.71,Color("#a14a3b"))
-	art.flush("BattenedCoverAndBracedRails")
+		var steps := ceili(a.distance_to(b)/0.39)
+		for j in steps:
+			var f:=float(j)/steps
+			var g:=float(j+1)/steps
+			var w:=minf((g-f)*0.28,0.021)
+			# The outer planks follow the scallop instead of creating a
+			# straight rectangular lip under a decorative rail.
+			var p0:=al.lerp(bl,f+w).lerp(ar.lerp(br,f+w),0.012)+Vector3.UP*0.006
+			var p1:=ar.lerp(br,f+w).lerp(al.lerp(bl,f+w),0.012)+Vector3.UP*0.006
+			var p2:=al.lerp(bl,g-w).lerp(ar.lerp(br,g-w),0.012)+Vector3.UP*0.006
+			var p3:=ar.lerp(br,g-w).lerp(al.lerp(bl,g-w),0.012)+Vector3.UP*0.006
+			_quad(dark if board_idx%7==3 else boards,p0,p1,p2,p3)
+			board_idx+=1
+		for edge in [Vector2i(0,1),Vector2i(1,0)]:
+			var x:=al if edge.x==0 else ar
+			var y:=bl if edge.x==0 else br
+			art.strut(x-Vector3.UP*.155,y-Vector3.UP*.155,Vector2(.17,.27),timber)
+			if i>0:
+				_guard_segment(art,guard,x,y,i>2 or edge.x==1)
+		if i in [1,3,5,7,8]:
+			_terrace_corbel(art,al.lerp(bl,0.37),ar.lerp(br,0.37),(b-a).slide(Vector3.UP).normalized())
+	_guard_segment(art,guard,ledge[-1],air[-1],true)
+	var bench_y:float=DECK[-4].y
+	var inside := ledge[-4].lerp(DECK[-4],0.16)
+	art.strut(inside+Vector3(-.65,.49,0),inside+Vector3(.60,.49,.21),Vector2(.43,.099),Mats.wood())
+	for i in 2:
+		var foot:=Vector3(inside.x+(-.48+float(i)*.93),bench_y+.23,inside.z+float(i)*.14)
+		art.box(foot,Vector3(.115,.44,.29),timber)
+	art.flush("Cliff-Fitted Rim and Corbels")
 	var body:=StaticBody3D.new()
 	body.name="WatchTerraceContinuousFloor"
 	var collider:=CollisionShape3D.new()
@@ -121,19 +129,42 @@ func _watch_terrace()->void:
 	shape.backface_collision=true;shape.set_faces(faces)
 	collider.shape=shape;body.add_child(collider);add_child(body)
 	var deck:=_mesh(floor_mesh,timber,"UnderlayBetweenPlanks")
-	if deck:deck.position.y=-.021
+	deck.position.y=-.026
+	_mesh(boards,Mats.wood(),"Fan-Cut Terrace Planks")
+	_mesh(dark,timber,"Replaced Weathered Boards")
+	preload("res://scripts/bear_watch_wind.gd").attach(self,ledge[-3].lerp(DECK[-3],0.18)+Vector3.UP*0.012,DECK[-3])
+
+
+func _terrace_corbel(art, ledge:Vector3, rim:Vector3, along:Vector3)->void:
+	var inward:=(ledge-rim).slide(Vector3.UP).normalized()
+	# Seat each cross-timber into the bedrock; the outer end is carried
+	# by a triangular knee to the same rock socket, not a free-hanging post.
+	var ledge_tip:=ledge-Vector3.UP*.20+(rim-ledge)*.09
+	var rock:=ledge+inward*.52
+	rock.y=minf(ledge.y-.66,high.land_face_y(rock.x,rock.z)-.13)
+	var toe:=rock+Vector3.DOWN*.58
+	var nose:=rim+inward*.24-Vector3.UP*.24
+	art.strut(nose,ledge_tip,Vector2(.31,.26),timber)
+	art.strut(nose.lerp(ledge_tip,.12),toe,Vector2(.19,.24),timber)
+	art.strut(nose.lerp(ledge_tip,.52),rock,Vector2(.15,.18),Mats.wood())
+	art.strut(toe,rock+along*.28,Vector2(.38,.40),snow_stone)
+	for at in [nose.lerp(ledge_tip,.12),ledge_tip]:
+		art.strut(at-along*.16,at+along*.16,Vector2(.33,.045),Mats.stone())
 
 
 func _guard_segment(art,body:StaticBody3D,a:Vector3,b:Vector3,solid:bool)->void:
 	var d:=b-a
 	var length_:=d.length()
 	if length_<0.06:return
-	for h in [.45,.91]:
-		art.strut(a+Vector3.UP*h,b+Vector3.UP*h,Vector2(.105,.115),timber)
+	for h: float in [.46,.92]:
+		var mid:=a.lerp(b,.50)+Vector3.UP*(h-.045 if h<.50 else h)
+		for ends in [[a+Vector3.UP*h,mid],[mid,b+Vector3.UP*h]]:
+			art.strut(ends[0],ends[1],Vector2(.094,.090) if h>.50 else Vector2(.071,.079),timber)
 	for i in maxi(1,ceili(length_/1.65)):
 		var p:=a.lerp(b,float(i)/ceilf(length_/1.65))
-		art.box(p+Vector3.UP*.47,Vector3(.17,.99,.17),timber)
-		art.box(p+Vector3.UP*.97,Vector3(.24,.07,.24),stone)
+		var lean:=Vector3(-0.043,0.0,0.034)
+		art.strut(p-Vector3.UP*.06,p+lean+Vector3.UP*.98,Vector2(.137,.153),timber)
+		art.box(p+lean+Vector3.UP*.96,Vector3(.166,.049,.187),snow_stone)
 	if solid:
 		var cs:=CollisionShape3D.new()
 		var bx:=BoxShape3D.new()

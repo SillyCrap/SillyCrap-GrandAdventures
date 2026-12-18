@@ -1,7 +1,10 @@
 extends RefCounted
 ## The Watch Terrace looks beyond the north edge of the playable mountain.
-## Two world-space cloud layers swallow the bases of the far ridges. Nothing
-## here is a collider, a weather volume, or attached to either player's camera.
+## Two deep, stationary cloud layers swallow the bases of the far ridges.
+## Nothing is a collider, a weather volume, or attached to a player's camera.
+## Far art fades into a high-altitude view independently for each camera.
+
+const CLOUD_PUFFS := 16
 
 const PEAKS := [
 	Vector4(-313,-1085,203,72), Vector4(-371,-1097,231,82),
@@ -21,8 +24,8 @@ static func attach(parent: Node3D) -> Node3D:
 	for i in 2:
 		var plane := PlaneMesh.new()
 		plane.size = Vector2(792,480)
-		plane.subdivide_width = 17
-		plane.subdivide_depth = 13
+		plane.subdivide_width = 15
+		plane.subdivide_depth = 11
 		var m := ShaderMaterial.new()
 		m.shader = shader
 		m.render_priority = -4+i
@@ -30,38 +33,57 @@ static func attach(parent: Node3D) -> Node3D:
 		var n := MeshInstance3D.new()
 		n.name = "LowerCloudDeck" if i==0 else "RollingCloudTop"
 		layer.add_child(n)
-		n.global_position = Vector3(-347,136.0+float(i)*22.0,-1249)
+		n.global_position = Vector3(-347,124.0+float(i)*36.0,-1249)
 		n.mesh = plane
 		n.material_override = m
-		n.extra_cull_margin = 12.0
+		n.extra_cull_margin = 11.0
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_bank_billows(layer)
 	return layer
 
 
 static func _bank_billows(layer: Node3D) -> void:
-	# A few broad opaque-looking silhouettes break up the sheet where it
-	# meets the horizon. This is one repeated mesh and no shadow pass.
+	# Two rows of larger scallops across the sea, in one batch. Draw-local
+	# billows are more opaque; no global fog, light, or weather mutation.
 	var mesh := SphereMesh.new()
-	mesh.radial_segments = 9
-	mesh.rings = 3
+	mesh.radial_segments = 11
+	mesh.rings = 5
 	var batch := MultiMesh.new()
 	batch.transform_format = MultiMesh.TRANSFORM_3D
 	batch.mesh = mesh
-	batch.instance_count = 12
-	for i in 12:
-		var center := Vector3(-245.0-i*15.7,151.0+sin(i*1.7)*4.0,-1082.0-i*6.2+cos(i*1.84)*16.0)
-		var scale := Vector3(88.0+11.0*sin(i),27.0+6.0*cos(i*1.7),63.0+12.0*cos(i*1.3))
-		batch.set_instance_transform(i,Transform3D(Basis.from_scale(scale),center-layer.global_position))
+	batch.instance_count = CLOUD_PUFFS
+	for i in CLOUD_PUFFS:
+		var crest := _puff_world(i)
+		crest.origin = layer.to_local(crest.origin)
+		batch.set_instance_transform(i,crest)
 	var puffs := MultiMeshInstance3D.new()
 	puffs.name = "CloudCrests"
 	puffs.multimesh = batch
-	puffs.material_override = SkyClouds._puff_material()
-	puffs.material_override.set_shader_parameter("lit",Color(.85,.90,.95))
-	puffs.material_override.set_shader_parameter("shade",Color(.64,.71,.80))
-	puffs.material_override.set_shader_parameter("opacity",0.72)
+	var shader := Shader.new()
+	shader.code = BILLOW_SHADER
+	var finish := ShaderMaterial.new()
+	finish.shader = shader
+	finish.render_priority = -2
+	puffs.material_override = finish
+	puffs.extra_cull_margin = 6.0
 	puffs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	layer.add_child(puffs)
+
+
+static func _puff_world(i: int) -> Transform3D:
+	var wide := i < 9
+	var k := float(i if wide else i-9)
+	var center: Vector3
+	var scale_: Vector3
+	if wide:
+		center = Vector3(-203.0-k*37.4+sin(k*2.4)*8.7,159.0+sin(k*1.83)*3.4,
+			-1089.0-k*7.9+cos(k*1.52)*16.2)
+		scale_ = Vector3(115.0+11.0*sin(k*2.0),42.0+4.5*cos(k*1.3),78.0+13.0*sin(k*1.25))
+	else:
+		center = Vector3(-217.0-k*58.0,172.2+sin(k*2.13)*2.8,
+			-1173.0-k*15.1+cos(k*1.87)*24.5)
+		scale_ = Vector3(146.0+15.0*sin(k*1.6),22.0+3.3*cos(k*1.9),101.0+11.0*cos(k*1.11))
+	return Transform3D(Basis.from_scale(scale_),center)
 
 
 static func _mesh(parent: Node3D, mesh: Mesh, code: String, label: String) -> MeshInstance3D:
@@ -134,7 +156,12 @@ void fragment(){
 	vec3 rock=mix(vec3(.21,.29,.38),vec3(.46,.53,.63),scree*.75);
 	vec3 white=vec3(.78,.83,.89);
 	vec3 air=vec3(.55,.64,.76);
-	float mist=clamp(distance(CAMERA_POSITION_WORLD,at)*.00086+(.38*(1.-smoothstep(145.,196.,at.y))),.24,.83);
+	// Keep the pre-existing distant peaks below; only their summit view
+	// picks up a little extra silver in the dip toward the cloud sea.
+	float view=smoothstep(166.,185.,CAMERA_POSITION_WORLD.y);
+	float low=mix(.38*(1.-smoothstep(145.,196.,at.y)),
+		.43*(1.-smoothstep(150.,200.,at.y)),view);
+	float mist=clamp(distance(CAMERA_POSITION_WORLD,at)*.00086+low,.24,mix(.83,.86,view));
 	ALBEDO=mix(mix(rock,white,snow)*facet,air,mist);
 }
 """
@@ -155,21 +182,67 @@ float n(vec2 p) {
 float billow(vec2 p) {return n(p)*.59+n(p*2.2+4.63)*.29+n(p*4.74-6.7)*.12;}
 void vertex() {
 	at=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
-	VERTEX.y += (n(at.xz*.026)*.73+n(at.xz*.012)*.27-.50)*(15.+tier*5.);
+	VERTEX.y += (n(at.xz*.026)*.73+n(at.xz*.012)*.27-.50)*(13.+tier*7.);
 	at=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 }
 void fragment(){
+	float lookout=smoothstep(166.,185.,CAMERA_POSITION_WORLD.y);
 	vec2 pos=at.xz-vec2(-347.,-1249.);
-	float border = (1.-smoothstep(.66,1.,length(pos/vec2(396.,240.))))
-		*(1.-smoothstep(-1015.,-1003.,at.z));
+	float border = (1.-smoothstep(.73,1.,length(pos/vec2(396.,240.))))
+		*(1.-smoothstep(-1024.,-1006.,at.z))*lookout;
 	if(border<.003){discard;}
 	vec2 q=pos*vec2(.019,.027)+vec2(.020,.009)*TIME+tier*11.43;
 	float mass = billow(q+vec2(n(q*.84+4.5),n(q*.73-3.6))*.91);
 	float lit = billow(q+vec2(.24,.17))-mass;
 	float puff = smoothstep(.23,.69,mass);
-	vec3 shade = vec3(.50,.59,.70);
-	vec3 silver = vec3(.88,.92,.96);
+	vec3 shade = vec3(.52,.61,.73);
+	vec3 silver = vec3(.90,.94,.98);
 	ALBEDO=mix(shade,silver,clamp(.44+lit*1.76+puff*.43,0.,1.));
-	ALPHA = border * mix(.94, .28+.64*puff,tier);
+	ALPHA = border * mix(.97, .63+.34*puff,tier);
+}
+"""
+
+
+
+const BILLOW_SHADER := """
+shader_type spatial;
+render_mode unshaded,blend_mix,cull_back,depth_draw_never,shadows_disabled,fog_disabled;
+varying vec3 at;
+varying float turn;
+float hash21(vec2 p) {
+	p=fract(p*vec2(.1031,.11369)); p+=dot(p,p.yx+33.33);
+	return fract((p.x+p.y)*p.x);
+}
+float noise21(vec2 p) {
+	vec2 i=floor(p),f=fract(p);
+	f=f*f*(3.-2.*f);
+	return mix(mix(hash21(i),hash21(i+vec2(1.,0.)),f.x),
+		mix(hash21(i+vec2(0.,1.)),hash21(i+1.),f.x),f.y);
+}
+void vertex(){
+	// Small irregularities around the crest, with no CPU update each frame.
+	// The .035 local margin is included in the authored bounds checks.
+	float phase=float(INSTANCE_ID)*1.31;
+	float flutter=sin(VERTEX.x*15.0+VERTEX.z*13.0+phase)*.57
+		+sin(VERTEX.z*26.0-VERTEX.y*19.0+phase)*.43;
+	VERTEX += NORMAL * (.035*flutter);
+	at=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	turn=normalize(MODEL_NORMAL_MATRIX*NORMAL).y;
+}
+void fragment(){
+	float lookout=smoothstep(166.,185.,CAMERA_POSITION_WORLD.y);
+	float edge=1.-smoothstep(-1024.,-1006.,at.z);
+	if(lookout*edge<.003){discard;}
+	vec2 p=vec2(at.x+at.z*.32,at.y-at.z*.18);
+	float soft=noise21(p*.048+vec2(TIME*.024,-TIME*.012));
+	float fleck=noise21(p*.102-vec2(TIME*.013,TIME*.008));
+	float rib=soft*.73+fleck*.27;
+	float facing=clamp(dot(normalize(NORMAL),VIEW),0.,1.);
+	float feather=smoothstep(.055,.63,facing+(rib-.52)*.39);
+	float top=smoothstep(-.32,.62,turn+(rib-.56)*.55);
+	vec3 shadow=vec3(.62,.70,.79);
+	vec3 lit=vec3(.93,.96,.99);
+	ALBEDO=mix(shadow,lit,clamp(top*.65+.3*soft+.10,0.,1.));
+	ALPHA=lookout*edge*feather*(.90+.09*soft);
 }
 """
