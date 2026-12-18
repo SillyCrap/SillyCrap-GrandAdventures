@@ -52,10 +52,11 @@ void fragment(){
 """
 
 const DRIFTS := [
-	Vector4(291,54,-540,1.18),Vector4(307,53,-489,1.36),
-	Vector4(327,46,-436,1.13),Vector4(338,31,-577,1.13),
+	Vector4(294,33,-540,1.29),Vector4(307,35,-489,1.36),
+	Vector4(327,32,-436,1.36),Vector4(338,31,-577,1.13),
+	Vector4(273,48,-454,1.58),Vector4(282,50,-414,1.59),Vector4(294,52,-375,1.53),
 	Vector4(377,34,-517,1.07),Vector4(387,35,-463,1.03),
-	Vector4(424,38,-411,1.11),Vector4(477,38,-400,1.35),
+	Vector4(424,33,-411,1.11),Vector4(477,35,-400,1.35),
 	Vector4(512,42,-363,1.21),Vector4(558,45,-339,1.00)
 ]
 var _mats: Array[ShaderMaterial] = []
@@ -118,7 +119,9 @@ func _make_billows() -> void:
 			mm.set_instance_transform(k,Transform3D(Basis.from_scale(scale),at))
 			k+=1
 	_puff_mat=SkyClouds._puff_material()
-	_puff_mat.set_shader_parameter("opacity",.91)
+	_puff_mat.set_shader_parameter("opacity",.80)
+	_puff_mat.set_shader_parameter("lit",Color(.83,.87,.92))
+	_puff_mat.set_shader_parameter("shade",Color(.58,.63,.73))
 	_puff_mat.set_shader_parameter("gloom",.24)
 	_puff_mat.render_priority=3
 	_billows=MultiMeshInstance3D.new()

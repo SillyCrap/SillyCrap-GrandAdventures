@@ -55,9 +55,9 @@ void fragment(){
 		float fleck=field(world_at.xz*.025)*.62+field(world_at.xz*.084+world_at.y*.073)*.38;
 		float shale=field(vec2(world_at.x*.038+world_at.z*.063,world_at.y*.140+world_at.z*.028));
 		float planes=field(world_at.xz*.031+world_at.y*.112);
-		float fissure=smoothstep(.046,.21,abs(sin(world_at.y*.37+world_at.x*.082-world_at.z*.034+planes*3.82)));
+		float fissure=smoothstep(.046,.21,abs(sin(world_at.y*.29+world_at.x*.061-world_at.z*.043+planes*5.92+shale*1.62)));
 		vec3 ledge=mix(vec3(.138,.164,.198),vec3(.365,.389,.404),fleck);
-		ledge*=.66+.31*shale+.13*fissure;
+		ledge*=.73+.29*shale+.088*fissure;
 		float pine=(1.-smoothstep(49.,104.,world_at.y))*smoothstep(.42,.85,n.y);
 		float alp=smoothstep(111.,202.,world_at.y+34.*(fleck-.5));
 		float snow=alp*smoothstep(.23,.74,n.y+planes*.19);
@@ -119,7 +119,7 @@ func dress_neighbor_ranges(scenery: Node3D) -> void:
 			continue
 		var mountain := node as MeshInstance3D
 		var at:=mountain.position
-		if at.x>335.0 and at.z< -275.0 and at.z> -557.0:
+		if at.x>307.0 and at.z< -205.0 and at.z> -602.0:
 			mountain.material_override=finish
 			mountain.scale*=Vector3(1.15,.94,1.11)
 			mountain.set_meta("eastern_vista_finish",true)
