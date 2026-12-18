@@ -167,8 +167,11 @@ uniform bool has_normal_map = false;
 uniform bool organic = false;                // rock and the like: the second lookup can turn as well
 uniform sampler2D snow_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool has_snow_tex = false;
+// Handheld path keeps the same painted color and real normal textures
+// without offsetting lookups or estimating height four times per pixel.
+uniform bool handheld_materials = false;
 uniform float parallax = 0.035;         // depth: the texture's dark parts sink as you look across it (metres)
-varying vec3 wpos;
+varying highp vec3 wpos;
 varying vec3 wnorm;
 float vh(highp vec2 p) {
 	highp vec3 f = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
@@ -197,13 +200,13 @@ void vertex() {
 // No visible tiling: each lookup is blended with a second one, turned and at another scale, the mix
 // wandering over the surface in slow noise; and the whole thing drifts in tone over metres.
 float vn_s(highp vec2 p) { return vn2(p); }
-vec4 untiled(sampler2D t, vec2 uv) {
+vec4 untiled(sampler2D t, highp vec2 uv) {
 	float k = smoothstep(0.3, 0.7, vn_s(uv * 0.23));
-	vec2 uv2 = organic ? mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * uv * 0.71 + vec2(0.37, 0.71)
+	highp vec2 uv2 = organic ? mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * uv * 0.71 + vec2(0.37, 0.71)
 		: uv + vec2(0.5, 0.37);                                           // (planks and tiles: shifted, never turned)
 	return mix(texture(t, uv), texture(t, uv2), k);
 }
-vec3 tri(vec3 p, vec3 n) {
+vec3 tri(highp vec3 p, vec3 n) {
 	vec3 w = pow(abs(n), vec3(4.0));
 	w /= (w.x + w.y + w.z);
 	vec3 a = untiled(tex, p.zy * scale).rgb;
@@ -212,7 +215,7 @@ vec3 tri(vec3 p, vec3 n) {
 	return (a * w.x + b * w.y + c * w.z) * (0.88 + 0.24 * vn_s(p.xz * 0.09 + p.y * 0.05));
 }
 float vnoise(highp vec2 p) { return vn2(p); }
-vec3 col_at(vec3 p, vec3 n) {
+vec3 col_at(highp vec3 p, vec3 n) {
 	if (along_slope) {
 		vec3 down = normalize(vec3(n.x, 0.0, n.z) + vec3(0.0001));
 		vec3 across = normalize(cross(vec3(0.0, 1.0, 0.0), down));
@@ -220,7 +223,7 @@ vec3 col_at(vec3 p, vec3 n) {
 	}
 	return tri(p, n);
 }
-float h_at(vec3 p, vec3 n) {
+float h_at(highp vec3 p, vec3 n) {
 	if (!has_hmap) { return dot(col_at(p, n), vec3(0.333)); }
 	if (along_slope) {
 		vec3 down = normalize(vec3(n.x, 0.0, n.z) + vec3(0.0001));
@@ -231,11 +234,11 @@ float h_at(vec3 p, vec3 n) {
 	return untiled(hmap, p.zy * scale).r * w.x + untiled(hmap, p.xz * scale).r * w.y + untiled(hmap, p.xy * scale).r * w.z;
 }
 // Decode linear OpenGL +Y normals as gradients in increasing texture U/V.
-vec2 normal_slope(sampler2D map, vec2 uv) {
+vec2 normal_slope(sampler2D map, highp vec2 uv) {
 	vec2 rg = texture(map, uv).rg * 2.0 - 1.0;
 	return rg * vec2(1.0, -1.0) / sqrt(max(1.0 - dot(rg, rg), 0.09));
 }
-vec2 untilted_slope(vec2 uv) {
+vec2 untilted_slope(highp vec2 uv) {
 	float k = smoothstep(0.3, 0.7, vn_s(uv * 0.23));
 	vec2 first = normal_slope(detail_normal, uv);
 	if (organic) {
@@ -245,7 +248,7 @@ vec2 untilted_slope(vec2 uv) {
 	}
 	return mix(first, normal_slope(detail_normal, uv + vec2(0.5, 0.37)), k);
 }
-vec3 projected_slope(vec3 p, vec3 n) {
+vec3 projected_slope(highp vec3 p, vec3 n) {
 	if (along_slope) {
 		vec3 down = normalize(vec3(n.x, 0.0, n.z) + vec3(0.0001));
 		vec3 across = normalize(cross(vec3(0.0, 1.0, 0.0), down));
@@ -254,31 +257,31 @@ vec3 projected_slope(vec3 p, vec3 n) {
 	}
 	vec3 w = pow(abs(n), vec3(4.0));
 	w /= (w.x + w.y + w.z);
-	vec2 a = untilted_slope(p.zy * scale);
-	vec2 b = untilted_slope(p.xz * scale);
-	vec2 c = untilted_slope(p.xy * scale);
+	vec2 a = handheld_materials ? normal_slope(detail_normal, p.zy * scale) : untilted_slope(p.zy * scale);
+	vec2 b = handheld_materials ? normal_slope(detail_normal, p.xz * scale) : untilted_slope(p.xz * scale);
+	vec2 c = handheld_materials ? normal_slope(detail_normal, p.xy * scale) : untilted_slope(p.xy * scale);
 	return vec3(0.0, a.y, a.x) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(c.x, c.y, 0.0) * w.z;
 }
 void fragment() {
-	vec3 nrm = wnorm;
+	vec3 nrm = normalize(wnorm);
 	if (displace > 0.0) {                    // the real (displaced) surface's own normal: faceted, chunky rock
 		highp vec3 cross_plane = cross(dFdy(wpos),dFdx(wpos));
 		vec3 gn = dot(cross_plane,cross_plane)>1e-12 ? normalize(cross_plane) : nrm;
 		if (dot(gn, nrm) < 0.0) { gn = -gn; }
 		nrm = normalize(mix(nrm, gn, 0.85));
 	}
-	vec3 sp = wpos;
-	if (parallax > 0.0) {                    // parallax: sample where the line of sight meets the sunken surface
+	highp vec3 sp = wpos;
+	if (!handheld_materials && parallax > 0.0) {                    // parallax: sample where the line of sight meets the sunken surface
 		vec3 v = normalize(CAMERA_POSITION_WORLD - wpos);
 		float h0 = h_at(wpos, nrm);
 		sp = wpos - v * (1.0 - h0) * parallax / max(dot(v, nrm), 0.3);
 	}
 	vec3 col = col_at(sp, nrm);
-	vec3 slope;
+	vec3 slope = vec3(0.0);
 	if (has_normal_map) {
 		slope = projected_slope(sp, nrm) * 1.8;
 		slope -= nrm * dot(nrm, slope);
-	} else {
+	} else if (!handheld_materials) {
 		// Preserve the existing height-based relief for procedural/fallback textures.
 		vec3 t1 = normalize(cross(nrm, abs(nrm.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
 		vec3 t2 = cross(nrm, t1);
@@ -322,6 +325,7 @@ static func snowy(tex: Texture2D, scale: float, snow_amount := 0.6, tint := Colo
 		m.set_shader_parameter("bump", bump)
 		m.set_shader_parameter("displace", displace)
 		m.set_shader_parameter("parallax", 0.0 if displace > 0.0 else 0.035)
+		m.set_shader_parameter("handheld_materials", OS.has_feature("android"))
 		var hp := String(tex.resource_path).replace(".png", "_h.png")
 		m.set_shader_parameter("organic", String(tex.resource_path).ends_with("rock.png"))
 		if tex.resource_path != "" and ResourceLoader.exists(hp):          # a painted one: its own height map

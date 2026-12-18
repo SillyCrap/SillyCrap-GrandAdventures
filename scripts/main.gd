@@ -93,6 +93,9 @@ var _chart_clock := 0.0
 var quests: Quests
 var touch: TouchControls
 var cast: Cast                     # a player's view on their own phone / Steam Deck (SillyPad second screen)
+const MOBILE_BUDGET := preload("res://scripts/mobile_play_budget.gd")
+var _mobile_budget = MOBILE_BUDGET.new()
+var force_mobile_budget := false   # native QA can exercise shipping Android behavior
 var force_touch := false           # (tests: show the touch controls without a touchscreen)
 var loaded := false
 var powerups: Array = []
@@ -101,6 +104,15 @@ const POWER_SPOTS := [Vector3(-7, 0, 1), Vector3(7, 0, 5), Vector3(2, 0, -9), Ve
 
 
 func _ready() -> void:
+	var boot_cover: CanvasLayer
+	if _mobile_mode() and DisplayServer.get_name() != "headless":
+		# Present an actual loading frame before the existing synchronous world
+		# construction. Play and saves aren't available until the world is ready.
+		set_process(false)
+		set_process_input(false)
+		boot_cover = MOBILE_BUDGET.cover(self)
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
 	get_tree().root.theme = UiTheme.make()                              # one look for every menu and panel
 	Game.reset()
 	_environment()
@@ -185,6 +197,16 @@ func _ready() -> void:
 	add_child(cast)
 	loaded = SaveGame.load_into(self)                               # pick up where you left off
 	_set_frozen(true)
+	if _mobile_mode():
+		_mobile_budget.tick(self,0.0,true)
+	if is_instance_valid(boot_cover):
+		boot_cover.queue_free()
+		set_process(true)
+		set_process_input(true)
+
+
+func _mobile_mode() -> bool:
+	return OS.has_feature("android") or force_mobile_budget
 
 
 ## Android's Back button (and B on many pads, which Android turns into Back): the pause menu, never "quit".
@@ -247,6 +269,9 @@ func start(extra = 0, device := 0) -> void:
 		for p in all_pets():
 			p.global_position = Game.checkpoint + Vector3(randf_range(-1.5, 1.5), 0.5, 0)
 	starting = false
+	if _mobile_mode():
+		_mobile_budget.tick(self,0.0,true)
+		_mobile_title_weather()
 
 
 # ------------------------------------------------------------------ network play (see NetCoop)
@@ -571,7 +596,10 @@ func _process(dt: float) -> void:
 				get_tree().reload_current_scene()
 	_speed_lines(dt)
 	_blob(dt)
-	if snow:
+	if _mobile_mode():
+		_mobile_budget.tick(self,dt)
+		_mobile_title_weather()
+	if snow and snow.visible:
 		var c: Node3D = players[0].cam if not players.is_empty() else title_cam
 		snow.global_position = c.global_position + Vector3(0, 12, 0)
 
@@ -668,6 +696,8 @@ func _make_view(pl: Player, def: Dictionary) -> void:
 	pl.vp.audio_listener_enable_3d = false                          # (see _listen: one view hears the world)
 	pl.view.add_child(pl.vp)
 	pl.cam = PetCamera.new().setup(pl.pet, "p%d_" % pl.slot)
+	if _mobile_mode():
+		MOBILE_BUDGET.trim_camera(pl.cam)
 	var own_view: int = int(SaveGame.get_setting("camera_p%d" % pl.slot))
 	if own_view >= 0:
 		pl.cam.set_view(own_view)                                        # (each player picks their own camera)
@@ -826,11 +856,21 @@ func _environment() -> void:
 	add_child(sun)
 
 
+func _mobile_title_weather() -> void:
+	# The gameplay camera already has its own snowfall and wind streams.
+	# Keep world flakes behind the title, stop duplicating them after Play.
+	if snow:
+		var title := players.is_empty()
+		if snow.visible != title:
+			snow.visible = title
+			snow.emitting = title
+
+
 func _snow() -> void:
 	snow = CPUParticles3D.new()
-	snow.amount = 500
+	snow.amount = 240 if _mobile_mode() else 500
 	snow.lifetime = 6.0
-	snow.preprocess = 6.0
+	snow.preprocess = 3.0 if _mobile_mode() else 6.0
 	snow.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	snow.emission_box_extents = Vector3(30, 1, 14)
 	snow.direction = Vector3(-0.3, -1, 0)

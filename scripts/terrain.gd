@@ -111,20 +111,23 @@ static func _bee_portal_small_faces(faces: PackedVector3Array, a: Vector3, b: Ve
 
 ## The floor nearest [x, z]: [distance outside it (0 inside), its height].
 func _nearest(x: float, z: float) -> Array:
-	var best := INF; var y := 0.0
+	var best_sq := INF; var y := 0.0
 	for f in floors:
 		var dx := maxf(maxf(f[0] - x, x - f[2]), 0.0)
 		var dz := maxf(maxf(f[1] - z, z - f[3]), 0.0)
-		var dd := sqrt(dx * dx + dz * dz)
-		if dd < best:
-			best = dd; y = f[4]
-	return [best, y]
+		var d_sq := dx * dx + dz * dz
+		if d_sq == 0.0: # the first overlapping floor won ties before too
+			return [0.0, f[4]]
+		if d_sq < best_sq:
+			best_sq = d_sq; y = f[4]
+	return [sqrt(best_sq), y]
 
 
 ## The land's height, with the river's channel cut in.
 func height_at(x: float, z: float) -> float:
-	var h := _raw_height(x, z)
-	if _nearest(x, z)[0] <= 0.0:
+	var nearest := _nearest(x, z)
+	var h := _raw_height_near(x, z, nearest)
+	if nearest[0] <= 0.0:
 		# Match the heightfield to the far edge of Cloud Dock underneath the hidden path,
 		# rather than leaving the normal 1.2 m terrain-to-floor drop at the trail mouth.
 		if z > -54.5 and z < -46.5 and x > 63.0 and x <= 66.0:
@@ -153,14 +156,17 @@ func _gorges(x: float, z: float, h: float) -> float:
 
 
 func _raw_height(x: float, z: float) -> float:
-	var nf := _nearest(x, z)
+	return _raw_height_near(x, z, _nearest(x, z))
+
+
+func _raw_height_near(x: float, z: float, nf: Array) -> float:
 	var dist: float = nf[0]
 	var floor_y: float = nf[1]
-	var n := noise.get_noise_2d(x, z)                                        # -1..1
 	if dist <= 0.0:
 		return floor_y - 1.2                                                  # (tucked under the floor)
 	if absf(x) < 12.5 and z < MountainLevel.CHASM_Z0 and z > MountainLevel.CHASM_Z1:
 		return -40.0                                                          # the chasm: a long way down
+	var n := noise.get_noise_2d(x, z)                                        # -1..1
 	var h: float
 	if z > TOWN_Z:
 		# hills round the town: a soft rise, lumpy, then steep mountainsides from ~45 m out
