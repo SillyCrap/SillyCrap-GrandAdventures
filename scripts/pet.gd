@@ -145,6 +145,8 @@ func setup(kind, player_prefix: String) -> void:
 	Anime.toonify(model)                                       # cel shading and an ink outline
 	preload("res://scripts/hero_surface_budget.gd").apply(model,who)
 	model_root.add_child(model)
+	if who == "stiffles" or who == "larry":
+		Powers.prepare_hero_gloves(model_root, model)
 	_fit_model()
 	box.size.y = body_h * 0.9
 	shape.position.y = body_h * 0.45
