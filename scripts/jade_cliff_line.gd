@@ -82,6 +82,9 @@ var outer := PackedVector3Array()
 var _high: HighMountain
 var _line := PackedFloat32Array()
 var _mid := 0
+# Sample indices for two off-line corners, never modifiers of the rail profile.
+var _bays:Array[Vector2i]=[]
+var bay_walk:Array[PackedVector3Array]=[]
 var _buildings := Node3D.new()
 
 
@@ -89,6 +92,7 @@ func build(high: HighMountain) -> Node3D:
 	name = "JadeCliffLine"
 	_high = high
 	_trace()
+	_find_lookouts()
 	_railway()
 	_buildings.name = "CliffworksDaylightStops"
 	add_child(_buildings)
@@ -96,6 +100,7 @@ func build(high: HighMountain) -> Node3D:
 	_station(_mid,middle_portal,"CLIFFWORKS • GREAT HALL",true)
 	_station(route.size()-1,upper_portal,"ASH ADIT • SHORTCUT",true)
 	_railhead_waymark()
+	_foreman_lookouts()
 	return self
 
 
@@ -248,11 +253,12 @@ func _railway() -> void:
 		# A clear platform face at stations; everywhere else the drop edge is
 		# collidable, including before/after a cart without a route gap.
 		var end_clear := i < 6 or i > route.size()-5
-		if not end_clear:
+		if not end_clear and not _bay_front(i):
 			_guard(wood,iron,collision,cur,next,n,m,i,timber)
 		if _high.ground_y(ay.x,ay.z) < ay.y-1.95 and not end_clear:
 			_guard(wood,iron,collision,ay,by,-n,-m,i+41)
 	_mouth_footway(wood,iron,collision)
+	_lookout_decks(wood,iron,collision)
 	# Physical deck is continuous, with nothing collidable in the track lane.
 	var body := StaticBody3D.new()
 	body.name = "CliffRackWalkableDeck"
@@ -273,6 +279,121 @@ func _railway() -> void:
 	_finish(wood,"OldTimberDeckTrestlesAndRope",Mats.wood_texture(),0.93)
 	_finish(iron,"TwinWornRails",null,0.52)
 	_set_rime(rime)
+
+
+func _find_lookouts()->void:
+	# One rests just beyond the workyard; the other reads as a gap lookout
+	# before the ash tunnel. Choose a close local pocket which truly clears rock.
+	for mark in [-862.0,-879.0]:
+		var best:=Vector2i(-1,-1)
+		var score:=INF
+		for pivot in range(_mid+4,route.size()-9):
+			if absf(route[pivot].z-mark)>7.0:
+				continue
+			var lo:=pivot-2
+			var hi:=pivot+2
+			var clear:=true
+			for k in range(lo,hi+1):
+				var start:=route[k]+outer[k]*width[k]
+				for out: float in [0.4,1.0,1.8,2.6,3.36]:
+					var pt:=start+outer[k]*out
+					if _visible_ground(pt.x,pt.z)>pt.y-0.42:
+						clear=false
+			if clear and absf(route[pivot].z-mark)<score:
+				score=absf(route[pivot].z-mark)
+				best=Vector2i(lo,hi)
+		if best.x>=0:
+			_bays.append(best)
+
+
+func _bay_front(i:int)->bool:
+	for bay in _bays:
+		if i>=bay.x and i<bay.y:
+			return true
+	return false
+
+
+func _bay_edge(i:int,bay:Vector2i)->Vector3:
+	var t:=float(i-bay.x)/float(bay.y-bay.x)
+	var spread:float=lerpf(1.25,3.28,pow(sin(t*PI),0.52))
+	var sideways:=outer[i]
+	return route[i]+sideways*(width[i]+spread)
+
+
+func _lookout_decks(wood:SurfaceTool,iron:SurfaceTool,collision:PackedVector3Array)->void:
+	for bay in _bays:
+		var center:=(bay.x+bay.y)>>1
+		var entry:=route[center]+outer[center]*WALK_LANE
+		var lip:=_bay_edge(center,bay)
+		bay_walk.append(PackedVector3Array([entry,route[center]+outer[center]*(width[center]+0.5),lip-outer[center]*0.75]))
+		for k in range(bay.x,bay.y):
+			var a:=route[k]+outer[k]*width[k]
+			var b:=route[k+1]+outer[k+1]*width[k+1]
+			var c:=_bay_edge(k,bay)
+			var d:=_bay_edge(k+1,bay)
+			_floor(collision,a,b,c,d)
+			# Reclaimed short boards follow the branching seam; all planks
+			# and braces join the existing timber render batch.
+			for j in 4:
+				var v:=float(j)/4.0
+				var next:=v+0.248
+				_q(wood,a.lerp(b,v),a.lerp(b,next),c.lerp(d,v),c.lerp(d,next),
+					Color(0.51,0.35,0.22).darkened(0.16+0.105*sin(float(k*4+j)*3.1)))
+			_beam(wood,c-Vector3.UP*0.24,d-Vector3.UP*0.24,0.24,0.34,Color(0.34,0.23,0.13))
+			_guard(wood,iron,collision,c,d,outer[k],outer[k+1],k+21,true)
+			if k%2==0:
+				var tie:=c-Vector3.UP*0.24
+				var below:=route[k]-outer[k]*3.5
+				below.y=minf(below.y-1.48,_visible_ground(below.x,below.z)-0.34)
+				_beam(wood,tie,below,0.25,0.27,Color(0.36,0.22,0.13))
+				_beam(wood,tie.lerp(below,0.4),a-Vector3.UP*0.21,0.18,0.19,Color(0.40,0.26,0.14))
+		for k in [bay.x,bay.y]:
+			var at:=route[k]+outer[k]*width[k]
+			var end:=_bay_edge(k,bay)
+			var inside:float=1.0 if k==bay.x else -1.0
+			var n:=Vector3(outer[k].z,0,-outer[k].x)*inside
+			_guard(wood,iron,collision,at,end,n,n,k+31,false)
+
+
+func _foreman_lookouts()->void:
+	var frames:=_surface()
+	var roof:=_surface()
+	for id in _bays.size():
+		var bay:=_bays[id]
+		var i:=(bay.x+bay.y)>>1
+		var side:=outer[i]
+		var along:=Vector3(-side.z,0,side.x)
+		var anchor:=_bay_edge(i,bay)-side*0.52
+		var shade:=Color(0.39,0.25,0.13)
+		# Only the workyard lay-by has a tool shelter. Its deep canopy
+		# follows the rails, but both posts are outside the walking lane.
+		if id==0:
+			for end: float in [-1.18,1.18]:
+				var at:=anchor+along*end
+				_beam(frames,at,at+Vector3.UP*2.57,0.18,0.19,shade)
+				_beam(frames,at+Vector3.UP*1.93,at+Vector3.UP*2.50+along*end*-0.44,0.115,0.12,shade)
+			_beam(frames,anchor-along*1.42+Vector3.UP*2.54,anchor+along*1.42+Vector3.UP*2.54,
+				0.14,0.16,shade)
+			for row in 5:
+				var a:=float(row)/5.0
+				var b:=float(row+1)/5.0
+				var p:=anchor+side*lerpf(-1.16,0.72,a)+Vector3.UP*(2.36+0.31*a*a)
+				var q:=anchor+side*lerpf(-1.16,0.72,b)+Vector3.UP*(2.36+0.31*b*b)
+				_q(roof,p-along*1.44,q-along*1.44,p+along*1.44,q+along*1.44,
+					Color(0.38,0.40,0.36).lightened(0.042*float(row%2)))
+		var sign:=Label3D.new()
+		sign.text="CLIFFWORKS • TOOL BAY" if id==0 else "ASH CUT • LOOKOUT"
+		sign.font_size=42
+		sign.pixel_size=0.0044
+		sign.outline_size=8
+		sign.modulate=Color("#e4c790")
+		sign.position=anchor-side*0.12+Vector3.UP*(2.32 if id==0 else 0.81)
+		sign.rotation.y=atan2(-side.x,-side.z)
+		_buildings.add_child(sign)
+		if id==1:
+			_box(frames,anchor+Vector3.UP*0.80,side,1.74,0.29,0.10,shade)
+	_finish(frames,"CliffLookoutTimberwork",Mats.wood_texture(),0.89,_buildings)
+	_finish(roof,"CliffworksLeanToTiles",Mats.tile_texture(Color("#536456")),0.84,_buildings)
 
 
 static func _timber_span(z: float) -> bool:

@@ -12,6 +12,7 @@ class_name JadeMine
 const MOUTH := Vector3(-174.0, 160.0, -800.0)       # the way in, beside the trail past the monastery (facing east)
 const INSIDE := Vector3(-40.0, -205.0, -60.0)       # the mine itself (its own space, deep under everything)
 const SHAFT := 40.0                                 # the shaft's length (along -z), then the chamber
+const WORKS := preload("res://scripts/jade_exchange_quarter.gd")
 const HALL := 22.0                                  # the chamber's half size
 const BEES := 7
 const GALLERIES := preload("res://scripts/jade_mine_galleries.gd")
@@ -307,7 +308,13 @@ func _hub_side_wall(c: Vector3, side: float, gate_z: float) -> void:
 	var low := c.z-HALL-1.0
 	var high := c.z+HALL+1.0
 	var half := 4.56
-	for span: Vector2 in [Vector2(low,gate_z-half),Vector2(gate_z+half,high)]:
+	var spans: Array[Vector2] = [Vector2(low,gate_z-half),Vector2(gate_z+half,high)]
+	if side<0.0:
+		var mouth:=WORKS.GATE_Z
+		var apron:=WORKS.GATE_HALF
+		spans.assign([Vector2(low,gate_z-half),Vector2(gate_z+half,mouth-apron),Vector2(mouth+apron,high)])
+		_wall(Vector3(x,c.y+9.94,mouth),Vector3(2.0,10.7,apron*2.0))
+	for span: Vector2 in spans:
 		if span.y-span.x > 0.05:
 			_wall(Vector3(x,c.y+7.0,(span.x+span.y)*0.5),Vector3(2.0,16.0,span.y-span.x))
 	_wall(Vector3(x,c.y+11.0,gate_z),Vector3(2.0,8.0,half*2.0))

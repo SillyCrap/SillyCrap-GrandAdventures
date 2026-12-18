@@ -6,6 +6,7 @@ const GALLERIES := preload("res://scripts/jade_mine_galleries.gd")
 const CART := preload("res://scripts/jade_shuttle_cart.gd")
 const CLIFF := preload("res://scripts/jade_cliff_line.gd")
 const ASH := preload("res://scripts/jade_ash_adit.gd")
+const WORKS := preload("res://scripts/jade_exchange_quarter.gd")
 const VEIN := preload("res://scripts/jade_honeyvein_lower.gd")
 
 const WEST_GATE_Z := -123.0
@@ -54,6 +55,7 @@ func build(owner, high: HighMountain) -> Node3D:
 	_frame_junctions()
 	var names := ["1  HONEYVEIN LOWER WORKS","2  CLIFFWORKS","3  ASH ADIT / MOUNT GLOOM"]
 	var colors := [Color(0.29,0.83,0.55),Color(0.54,0.76,0.95),Color(1.0,0.55,0.31)]
+	add_child(WORKS.new().build(hall_material(),colors))
 	for i in routes.size():
 		var points := routes[i]
 		_drift(points,i)
@@ -88,15 +90,6 @@ func build(owner, high: HighMountain) -> Node3D:
 func _exchange_hall() -> void:
 	# An actual working junction, not three arrows in an empty cube. The
 	# branch ends around the central jade seam remain shared pedestrian space.
-	var post := Label3D.new()
-	post.position = Vector3(-41.0,-196.3,-120.8)
-	post.text = "JADEITE EXCHANGE"
-	post.font_size=61
-	post.outline_size=17
-	post.pixel_size=0.012
-	post.billboard=BaseMaterial3D.BILLBOARD_ENABLED
-	post.modulate=Color(0.95,0.75,0.39)
-	add_child(post)
 	var shell := SurfaceTool.new()
 	shell.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var blocks: Array[Vector3] = [Vector3(-58,-205,-132),Vector3(-57,-205,-112),

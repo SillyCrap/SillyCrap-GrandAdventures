@@ -79,6 +79,7 @@ func build(center: Vector3, destination: Vector3, lava: ShaderMaterial) -> Vecto
 	_weighhouse(station)
 	_crane(station)
 	_lamps(station)
+	_ash_approach(station)
 	_lava_gorge(lava)
 	_survey.free()
 	_survey = null
@@ -396,15 +397,98 @@ func _lamps(body: StaticBody3D) -> void:
 		pool.omni_attenuation=1.45
 		pool.shadow_enabled=false
 		body.add_child(pool)
-	var sign := Label3D.new()
-	sign.text = "GLOOM WHARF\nFerry to Bear’s Peak"
-	sign.font_size = 64
-	sign.pixel_size = 0.005
-	sign.outline_size = 8
-	sign.modulate = Color(1, 0.66, 0.30)
-	sign.position = Vector3(-2.36, 3.8, 26.1)
-	sign.rotation.y = PI
-	body.add_child(sign)
+
+
+## The warm amber route starts outside the green mine portal, crosses the
+## lava at the existing rope rails, then runs to the existing saddle lane.
+## Short land strips follow the surveyed basalt; signs, banners and reflector
+## studs are outside the wheel/hoof lanes. None of these pieces adds collision.
+func _ash_approach(station: StaticBody3D) -> void:
+	var art := HARBOR_ART.new()
+	art.name = "AshTrailWayfinding"
+	station.add_child(art)
+	var basalt := Mats.snowy(Mats.stone_texture(),0.73,0.0,Color(0.30,0.25,0.22),false,0.97,0.60)
+	var lighter := Mats.snowy(Mats.stone_texture(),0.76,0.0,Color(0.49,0.36,0.27),false,0.94,0.49)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for run in [Vector2(-23.2,-11.88),Vector2(14.65,20.25)]:
+		var rows := ceili((run.y-run.x)/0.51)
+		for i in range(rows+1):
+			var f := float(i)/float(rows)
+			var z := lerpf(run.x,run.y,f)
+			for side:float in [-1.0,0.0,1.0]:
+				var spread := 1.10 + 0.15*sin(z*1.19 + side)
+				var q := Vector3(sin(z*0.54)*0.18+side*spread,0,z)
+				q.y = _gorge_rock(q)+0.042
+				st.set_uv(Vector2(q.x,q.z)*0.54)
+				st.add_vertex(q)
+		# Author indices after each row to keep the river's decks separate.
+		# The second strip starts after the first strip's final row.
+		var base := 0 if run.x<0 else (ceili((-11.88+23.2)/0.51)+1)*3
+		for i in rows:
+			for j in 2:
+				var a := base+i*3+j
+				for k in [a,a+1,a+4,a,a+4,a+3]:
+					st.add_index(k)
+	st.generate_normals()
+	var path_skin := MeshInstance3D.new()
+	path_skin.name = "FittedCinderTread"
+	path_skin.mesh = st.commit()
+	path_skin.material_override = basalt
+	path_skin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	station.add_child(path_skin)
+	# Claim the usable route in strong repeated strokes rather than a
+	# continuous row of luminaires: ore-green behind, amber toward the berth.
+	for p in [Vector3(-2.14,0,-20.4),Vector3(2.44,0,-15.9),
+			Vector3(2.46,0,15.26),Vector3(-2.67,0,19.1)]:
+		var y := _gorge_rock(p)
+		var pos := Vector3(p.x,y,p.z)
+		art.round_piece(pos+Vector3.UP*0.20,0.33,0.57,lighter,0.78)
+		art.box(pos+Vector3.UP*0.47,Vector3(0.43,0.09,0.40),_iron)
+		for side:float in [-1.0,1.0]:
+			art.box(pos+Vector3(0,0.37,side*0.25),Vector3(0.28,0.117,0.03),_fireglass)
+	for z:float in [-7.33,-4.58,-1.78,1.03,3.91,6.85,9.35,24.72,27.15,29.86]:
+		for x:float in [-1.58,1.58]:
+			art.box(Vector3(x,DECK_Y+0.016,z),Vector3(0.34,0.03,0.108),_gold)
+	# A steam-blackened ore gate frames the ferry ahead, leaving a 4.4 m
+	# opening over the existing ramp. Its upper beam is above both players
+	# and keeps the view to the volcano and the distant summit.
+	var arch_z := 22.98
+	for x:float in [-2.62,2.62]:
+		var p := Vector3(x,0,arch_z)
+		p.y = _gorge_rock(p)
+		art.box(p+Vector3.UP*0.32,Vector3(0.61,0.66,0.63),lighter)
+		art.box(Vector3(x,(4.05+p.y)*0.50,arch_z),Vector3(0.26,4.15-p.y,0.27),_seared)
+		art.strut(Vector3(x,3.20,arch_z),Vector3(x*0.79,3.90,arch_z),Vector2(0.15,0.19),_wood)
+	art.box(Vector3(0,4.09,arch_z),Vector3(5.68,0.24,0.31),_seared)
+	art.working_roof(Vector3(0,4.21,arch_z),
+		[Vector2(-3.03,0.26),Vector2(-2.42,0.0),Vector2(2.42,0.0),Vector2(3.03,0.26)],
+		0.86,_ash_roof(),_seared,3,false)
+	for side:float in [-1.0,1.0]:
+		var x := side*2.18
+		art.cloth_panel(Vector3(x-0.34,3.84,arch_z-0.20),
+			Vector3(x+0.34,3.84,arch_z-0.20),0.78,Color(0.69,0.17,0.12))
+	art.box(Vector3(0,3.62,arch_z-0.22),Vector3(2.67,0.53,0.18),_stone)
+	_ash_label(art,"BEAR’S PEAK FERRY",Vector3(0,3.63,arch_z-0.32),0.0048,PI)
+	_ash_label(art,"JADEITE MINE",Vector3(0,3.63,arch_z+0.23),0.0043,0.0)
+	var sign := Vector3(-3.36,0,-16.6)
+	sign.y=_gorge_rock(sign)
+	art.box(sign+Vector3.UP*0.89,Vector3(0.16,1.81,0.16),_seared)
+	art.box(sign+Vector3.UP*1.52,Vector3(1.91,0.42,0.18),_seared)
+	_ash_label(art,"ASH CROSSING   ↑",sign+Vector3(0,1.53,-0.104),0.0036,PI)
+	art.flush("AshApproachMaterialBatches")
+
+
+func _ash_label(host:Node3D,caption:String,at:Vector3,pixel:float,yaw:float)->void:
+	var label := Label3D.new()
+	label.text = caption
+	label.position = at
+	label.rotation.y = yaw
+	label.font_size = 55
+	label.pixel_size = pixel
+	label.outline_size = 6
+	label.modulate = Color(1.0,0.76,0.38)
+	host.add_child(label)
 
 
 func _lava_gorge(lava: ShaderMaterial) -> void:

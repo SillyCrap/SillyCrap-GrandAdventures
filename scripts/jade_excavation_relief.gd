@@ -1,6 +1,7 @@
 extends Node3D
 class_name JadeExcavationRelief
 ## Blasted working faces, not new routes: station grades stay exactly as authored.
+const WORKS := preload("res://scripts/jade_exchange_quarter.gd")
 const HALL_CENTER := Vector3(-40.0,-205.0,-122.0)
 const SHAFT_START := Vector3(-40.0,-205.0,-60.0)
 const SIDES := 4
@@ -111,6 +112,10 @@ func _build(routes: Array[PackedVector3Array]) -> void:
 	# Freight trolley spur and main aisle from shaft into the center.
 	_corridors.append(Vector4(0,24,0,10.4))
 	_corridors.append(Vector4(0,10.4,-4.1,7.0))
+	# Turn-off from the entry shaft to the new sorting drift. Retain the
+	# shaped ground outside the worn aisle and its original floor below.
+	_corridors.append_array([Vector4(0,16,-7.7,16.1),Vector4(-7.7,16.1,-13.5,17.2),
+		Vector4(-13.5,17.2,-16.3,16),Vector4(-16.3,16,-21.75,13.1)])
 	var hall_floor := _hall_floor()
 	_add_surface("ExcavatedSideShelves",hall_floor,_floor_mat,HALL_CENTER,true)
 	_add_surface("BrokenRockFaces",_hall_walls(),_face_mat,HALL_CENTER,true)
@@ -137,7 +142,7 @@ static func _gate_gap(side: int, along: float) -> float:
 		return absf(along-15.0)-4.48
 	if side==1:
 		# Left/west branch relative z=-1.
-		return absf(along+1.0)-4.48
+		return minf(absf(along+1.0)-4.48,absf(along-(WORKS.GATE_Z-HALL_CENTER.z))-WORKS.GATE_HALF)
 	if side==2:
 		return absf(along)-4.15 # north
 	return absf(along)-4.65 # incoming shaft south
