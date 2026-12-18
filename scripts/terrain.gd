@@ -341,8 +341,11 @@ func _slope_up(x: float, z: float) -> float:
 ## Trees, bushes, rocks and flowers over the land: by the side of the mountain. The snowy side gets snowy pines,
 ## snowy bushes, boulders and rocks; round on the sunny side it's blossom, bamboo, flowering bushes and grass
 ## and flower patches among the pines; and along the edges of the paths, stones. Kept off the paths and streets,
-## the river, the gorges, the shrine and the valley's clearings. One MultiMesh per kind.
-var extras := {}                   # kit name -> MultiMeshInstance3D (everything besides trees, bushes, rocks)
+## the river, the gorges, the shrine and the valley's clearings.
+# These three dense kit meshes dominate this scatter's triangle workload.
+# Keep the cheap props batched; on Android let each camera cull the costly groves.
+const HEAVY_SCATTER := [&"cherry_tree", &"bamboo", &"flower_bush"]
+var extras := {}                   # kit name -> scenery node (one batch or a group of cells)
 func _plant() -> void:
 	var rng := RandomNumberGenerator.new(); rng.seed = 33
 	var pine_xf: Array = []; var bush_xf: Array = []; var rock_xf: Array = []
@@ -442,7 +445,10 @@ func _plant() -> void:
 		var xfs: Array = []
 		for e in more[kit]:
 			xfs.append(Transform3D((e[0] as Basis).scaled(Vector3.ONE * (km[1] as float) * e[1]), e[2]))
-		extras[kit] = _instances(km[0], xfs, false)
+		if OS.has_feature("android") and StringName(kit) in HEAVY_SCATTER and not xfs.is_empty():
+			extras[kit] = preload("res://scripts/pine_render_chunks.gd").add_to(self, km[0], xfs, kit)
+		else:
+			extras[kit] = _instances(km[0], xfs, false)
 		extra_n += xfs.size()
 	plants = pine_xf.size() + bush_xf.size() + rock_xf.size() + extra_n
 
