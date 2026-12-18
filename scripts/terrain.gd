@@ -210,7 +210,50 @@ func height_at(x: float, z: float) -> float:
 		return h
 	h = HighMountain.shape(x, z, Valley.shape(x, z, _gorges(x, z, River.carve(x, z, h))))
 	var shaped := GLACIER_TARN.shape(x, z, MedusaShrine.shape_land(x, z, Ridge.shape_landing(x, z, h)))
-	return Ridge.meltwater_grade(x,z,GLACIER_TARN.trail_grade(x,z,shaped))
+	shaped = Ridge.meltwater_grade(x,z,GLACIER_TARN.trail_grade(x,z,shaped))
+	return shaped + _cloud_dock_escarpment(x,z)
+
+
+## One connected headwall behind the east quay, sampled by both terrain
+## collision and the visible mesh. Leave the pier, boarding corridor and
+## shrine approach unchanged. The existing rock lip supplies its overhang.
+static func _cloud_dock_escarpment(x: float, z: float) -> float:
+	if x < 77.0 or x > 146.0 or z <= -66.0 or z >= -47.0:
+		return 0.0
+	# Broad, skewed shoulders instead of narrow tips. The front first
+	# rises through broken strata, then runs across a rounded rock crown.
+	var north_edge := -65.65 + .44*sin(x*.38) + .22*cos(x*.81)
+	var shoulder_lip := -59.15 + 1.1*sin((x-85.0)*.15)
+	var front := smoothstep(north_edge,shoulder_lip,z)
+	var back := 1.0-smoothstep(-53.2+.93*cos(x*.17),-47.0,z)
+	var sides := smoothstep(77.0,87.6,x)*(1.0-smoothstep(129.0,146.0,x))
+	var collar := 7.5 + 12.8*(1.0-smoothstep(3.5,13.5,absf(x-89.6)))
+	collar += 16.9*(1.0-smoothstep(4.8,15.3,absf(x-108.2)))
+	collar += 7.8*(1.0-smoothstep(2.1,11.0,absf(x-125.2)))
+	# Erosion follows the fall line. Gully size stays small relative to
+	# the shoulder; the main silhouette doesn't inherit the fine pattern.
+	var fall := x - z*.34 + 1.1*sin(z*.42)
+	var cuts := smoothstep(.76,.98,sin(fall*.66+1.45*cos(fall*.15)))
+	var deep := smoothstep(.04,.42,front)*(1.0-smoothstep(.67,.95,front))
+	# Wide cut-back benches in the actual slope, not props on the face.
+	# Their grade drifts sideways along the bedding rather than stepping
+	# the whole mountain at one common altitude.
+	var bed := front + .10*sin(x*.217) + .064*sin(x*.419+z*.11)
+	var ribs := smoothstep(.14,.28,bed)*.31 + smoothstep(.44,.56,bed)*.33
+	ribs += .36*smoothstep(.69,.84,bed)
+	var stepped := lerpf(front,ribs,.47*deep)
+	var strata := sin((z-north_edge)*2.04+x*.154) + sin(z*.97-x*.29)*.55
+	var benches := .91 + .09*smoothstep(.25,.83,front) + .042*strata*deep
+	var top_wear := 1.06*sin(x*.42+z*.18) + .62*sin(x*.62-z*.19)
+	var rock := maxf(0.0,(collar*benches - cuts*(1.25+2.98*deep) + top_wear)
+		*stepped*back*sides)
+	# The existing cantilever roots into a broad back shoulder. Rise
+	# behind the covered walk, with its solid lip and headroom untouched.
+	var peg := x-87.1+(z+62.7)*.46
+	var outcrop := 3.0*(1.0-smoothstep(3.0,8.0,absf(peg)))
+	outcrop *= smoothstep(-66.0,-62.8,z)*(1.0-smoothstep(-60.7,-53.8,z))
+	return rock + outcrop
+
 
 
 ## Gorges: deep cuts between peaks (the rope bridges cross them). [from, to, half-width, floor height]
@@ -933,6 +976,17 @@ void fragment() {
 			float unpacked = 1.0 - smoothstep(0.3, 0.8, worn);
 			micro_slope += vec3(powder.x, 0.0, powder.y) * lie * unpacked * 0.28;
 		}
+	}
+	// Cloud Dock is cut into broken glacial slate, not the generic
+	// repeating rock face. This mask is isolated from other mountains.
+	if (wpos.x > 76.0 && wpos.x < 159.0 && wpos.z > -83.0 && wpos.z < -45.0) {
+		float region = smoothstep(76.0,84.0,wpos.x) * (1.0-smoothstep(150.0,159.0,wpos.x));
+		region *= smoothstep(-83.0,-76.0,wpos.z) * (1.0-smoothstep(-55.0,-45.0,wpos.z));
+		float shale = smoothstep(0.18,0.82,vn(vec2(wpos.x*.21,wpos.y*.39+wpos.x*.095)));
+		float seam = smoothstep(0.62,0.84,vn(vec2(wpos.x*.64+wpos.y*.15,wpos.y*.048+wpos.z*.13)));
+		vec3 slate = mix(vec3(.24,.28,.33),vec3(.44,.42,.39),shale);
+		r = mix(r, slate*(.98-.28*seam), region*.63);
+		micro_slope *= mix(1.0,.43,region*(1.0-lie));
 	}
 	// imperfections: nothing out here is clean
 	// - on the rock: lichen and grime blotches, dark wet streaks down the faces, little cracks

@@ -239,7 +239,9 @@ void fragment(){
 			+texture(stone_tex,vec2(p.x*.49,p.y*.73)).rgb*w.z;
 	float slant=p.y*.71+p.x*.24+p.z*.19+.15*sin(p.x*.81+p.z*.7)+.08*sin(p.y*4.7-p.z*3.1);
 	float beds=1.-smoothstep(.036,.17,abs(fract(slant)-.47));
-	float bedding=.86+cos(slant*6.283)*.07+sin(p.x*.34+p.z*.28)*.09;
+	float shear=p.y*.33+p.x*.19+p.z*.12;
+	float shale_break=smoothstep(.41,.63,abs(sin(shear*1.84+cos(p.x*.31))));
+	float bedding=.84+cos(slant*6.283)*.062+sin(p.x*.34+p.z*.28)*.09+shale_break*.14;
 	float planes=.51+.26*sin(p.x*.71-p.z*.36+p.y*.14)+.20*cos(p.z*.6+p.y*.82);
 	vec3 mineral=mix(vec3(.27,.30,.34),vec3(.57,.53,.47),clamp(planes,0.,1.));
 	float underside=1.-smoothstep(-.78,-.17,u.y);
