@@ -253,6 +253,7 @@ func _summit() -> void:
 		main.folk._add({"name": "Ringside Rocco", "role": "referee", "model": "rat", "height": 0.95, "at": at,
 			"voice": "rat", "pitch": 1.15, "roam": 2.0, "speed": 0.9})
 	put("treasure_pile", b + Vector3(-5.5, 0, -2.0), 0.3, 3.2, "")
+	preload("res://scripts/bear_summit_dressing.gd").summit(self, b)
 
 
 ## The bee cave: honey stalactites hanging from the roof, glowing mushroom clumps, the rope bridge out over the

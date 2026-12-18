@@ -14,6 +14,7 @@ const INSIDE := Vector3(-40.0, -205.0, -60.0)       # the mine itself (its own s
 const SHAFT := 40.0                                 # the shaft's length (along -z), then the chamber
 const HALL := 22.0                                  # the chamber's half size
 const BEES := 7
+const GALLERIES := preload("res://scripts/jade_mine_galleries.gd")
 const ORE_ART := preload("res://scripts/jade_split_ore.gd")
 const WORK_ROWS := [
 	[Vector3(-50,-203,-129),Vector3(-48,-202.9,-132),Vector3(-44,-202.8,-132),Vector3(-43,-202.9,-130)],
@@ -55,6 +56,7 @@ func build(level) -> JadeMine:
 	_mouth(level)
 	_shaft()
 	_chamber()
+	GALLERIES.new().build_shaft(self, INSIDE)
 	line_hub.build(self,level.high)
 	add_child(line_hub)
 	preload("res://scripts/jade_excavation_relief.gd").dress(self,line_hub.routes)
@@ -69,6 +71,7 @@ func build(level) -> JadeMine:
 func _mouth(level) -> void:
 	gate = Node3D.new(); gate.name = "MineGate"; gate.position = MOUTH; gate.rotation.y = PI   # (opens east, onto the trail)
 	add_child(gate)
+	GALLERIES.new().build_mouth(gate,level.high)
 	var m := Vector3.ZERO
 	for p in [[Vector3(0.5, 0, -4.4), "rocks_b", 6.5], [Vector3(0.5, 0, 4.4), "rocks_c", 6.5], [Vector3(1.5, 5.0, 0), "rocks_a", 10.0]]:
 		Kit.place(gate, p[1], m + p[0], 0.0, p[2], "box")
@@ -166,7 +169,7 @@ func _shaft() -> void:
 			_beam(c + Vector3(x, 3.0, z), Vector3(0.4, 6.0, 0.4), wood)
 		_beam(c + Vector3(0, 6.1, z), Vector3(8.4, 0.45, 0.45), wood)
 		add_child(HangingLantern.new().build(c + Vector3(-3.2 if k % 2 else 3.2, 5.4, z + 0.3), 0.35, k % 2 == 0))
-	_rails(c + Vector3(0, 0, 0), c + Vector3(0, 0, -SHAFT - 10.5))
+	_rails(c + Vector3(0, 0, 0), c + Vector3(0, 0, -SHAFT + 0.22))
 	for k in 14:                                                       # jade growing out of the walls
 		var side := -1.0 if k % 2 else 1.0
 		var at := c + Vector3(side * 4.4, randf_range(0.8, 5.2), -3.0 - k * 2.7)
@@ -224,14 +227,17 @@ func _chamber() -> void:
 	for k in 10:
 		_cluster(c + Vector3(randf_range(-HALL + 3, HALL - 3), 13.9, randf_range(-HALL + 3, HALL - 3)), Vector3.DOWN, randf_range(0.6, 1.2))
 	# scaffolds, with platforms and ladders, and red lanterns strung between them
-	var towers := [c + Vector3(-HALL + 4.0, 0, -HALL + 4.0), c + Vector3(HALL - 4.0, 0, -HALL + 4.0), c + Vector3(HALL - 4.0, 0, 6.0)]
+	var towers: Array[Vector3] = [c + Vector3(-HALL + 4.0, 0, -HALL + 4.0), c + Vector3(HALL - 4.0, 0, -HALL + 4.0), c + Vector3(HALL - 4.0, 0, 6.0)]
 	for t in towers:
 		_scaffold(t)
 	for i in towers.size():
 		_lantern_string(towers[i] + Vector3(0, 8.2, 0), towers[(i + 1) % towers.size()] + Vector3(0, 8.2, 0))
+	var galleries := GALLERIES.new()
+	galleries.build_hall(self,c,towers,_rock)
+	galleries.join_lantern_catenary(self,towers)
 	# Former proposed side rails did not connect to anything. The three
 	# scheduled lines now have separate bays just around this central seam.
-	_rails(c + Vector3(-0.65,0,HALL-10.5),c + Vector3(-4.1,0,HALL-15.0))
+	_freight_siding(c)
 	_cart(c + Vector3(-6.6,0,5.8),-0.42) # broken load cart off the active way
 	# honey vats and a booze table
 	for k in 4:
@@ -325,6 +331,50 @@ func _rails(a: Vector3, b: Vector3) -> void:
 		t.rotation.y = yaw
 
 
+# Smooth historical freight siding; the running public carts still use the
+# three original branch rails. Set the pair continuously and cap at the
+# abandoned loaded cart instead of leaving a floating gap at the bend.
+func _freight_siding(c: Vector3) -> void:
+	var steel := SurfaceTool.new()
+	steel.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var curve := Curve3D.new()
+	curve.bake_interval=0.48
+	curve.add_point(c+Vector3(0,0,22.17),Vector3.ZERO,Vector3(0,0,-4))
+	curve.add_point(c+Vector3(-0.45,0,10.2),Vector3(0.63,0,2.7),Vector3(-0.65,0,-2.7))
+	curve.add_point(c+Vector3(-5.57,0,6.9),Vector3(2.6,0,1.05))
+	var route := curve.get_baked_points()
+	var left := PackedVector3Array()
+	var right := PackedVector3Array()
+	for j in route.size():
+		var a := route[maxi(0,j-1)]
+		var b := route[mini(route.size()-1,j+1)]
+		var along := (b-a).normalized()
+		var side := Vector3(along.z,0,-along.x)
+		left.append(route[j]-side*0.60)
+		right.append(route[j]+side*0.60)
+		if j%2==0:
+			var joint:=_beam(route[j]+Vector3.UP*0.047,Vector3(1.86,0.096,0.27),Mats.dark_wood())
+			joint.rotation.y=atan2(along.x,along.z)
+	for line in [left,right]:
+		for j in range(line.size()-1):
+			var a: Vector3 = line[j]+Vector3.UP*0.156
+			var b: Vector3 = line[j+1]+Vector3.UP*0.156
+			var across:= (b-a).normalized().cross(Vector3.UP)*0.043
+			var refs: Array[Vector3] = [a-across,b-across,a+across,b-across,b+across,a+across]
+			for point in refs:
+				steel.set_normal(Vector3.UP)
+				steel.add_vertex(point)
+	var rails:=MeshInstance3D.new()
+	rails.name="ContinuousFreightSiding"
+	rails.mesh=steel.commit()
+	var finish:=_steel().duplicate() as StandardMaterial3D
+	finish.cull_mode=BaseMaterial3D.CULL_DISABLED
+	finish.albedo_color=Color(0.45,0.37,0.28)
+	finish.roughness=0.54
+	rails.material_override=finish
+	add_child(rails)
+
+
 func _cart(at: Vector3, yaw: float) -> void:
 	var root := StaticBody3D.new(); root.position = at; root.rotation.y = yaw
 	var wood := Mats.wood()
@@ -399,7 +449,7 @@ func _boulder(at: Vector3,r:float,key:int) -> void:
 	for k in 3:
 		var a := TAU * k / 3.0 + key*0.76
 		var d := Vector3(cos(a)*0.60,1.0,sin(a)*0.60).normalized()
-		_crystal(at + Vector3(cos(a)*r*0.48,1.25*r,sin(a)*r*0.48),d,r*(0.28+0.09*sin(k*2.9+key)))
+		_crystal(at + Vector3(cos(a)*r*0.48,0.64*r,sin(a)*r*0.48),d,r*(0.26+0.07*sin(k*2.9+key)))
 	ORE_ART.dress(self,at,r,key,_rock,_jade)
 
 

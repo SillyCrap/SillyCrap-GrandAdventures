@@ -2,6 +2,7 @@ extends Node3D
 ## Three working lines share the actual Jadeite Mine hall. Track centers
 ## are world-space and the stone walk and loading platforms remain usable
 ## with or without the shuttles.
+const GALLERIES := preload("res://scripts/jade_mine_galleries.gd")
 const CART := preload("res://scripts/jade_shuttle_cart.gd")
 const CLIFF := preload("res://scripts/jade_cliff_line.gd")
 const ASH := preload("res://scripts/jade_ash_adit.gd")
@@ -34,6 +35,9 @@ func build(owner, high: HighMountain) -> Node3D:
 	add_child(ash)
 	cliff = CLIFF.new().build(high)
 	add_child(cliff)
+	GALLERIES.new().build_lower(lower)
+	GALLERIES.new().build_ash(ash)
+	GALLERIES.new().build_cliff(cliff,cliff.middle,cliff.outer[cliff._mid],cliff.width[cliff._mid])
 	add_child(preload("res://scripts/jade_cliff_vista.gd").new().build(cliff))
 	add_child(preload("res://scripts/jade_cliff_squalls.gd").new().build(cliff.route,cliff.outer))
 	var west_finish: Vector3 = lower.track[0]
@@ -117,7 +121,7 @@ func _exchange_hall() -> void:
 					at+p1*spread+Vector3.UP*t0*height,
 					at+p0*next+hump+Vector3.UP*t1*height,
 					at+p1*next*ledge+hump+Vector3.UP*t1*height,
-					Color(0.31,0.38,0.32).lightened(0.14+0.08*sin(i+j+k)))
+					Color(0.36,0.31,0.25).lightened(0.052+0.07*sin(i+j+k)))
 	_mesh(shell,_cave_stone(),"MineExchangeMineralButtresses")
 
 
@@ -498,7 +502,10 @@ void fragment(){
 	vec3 bed=texture(shale,p.zy*.42).rgb*w.x+texture(shale,p.xz*.48).rgb*w.y+texture(shale,p.xy*.43).rgb*w.z;
 	float chips=cos(p.x*10.3+sin(p.z*3.3))*sin(p.y*17.3+p.z*9.5);
 	float seam=pow(clamp(abs(sin(p.y*7.1 + sin(p.z*.39)*1.2 + sin(p.x*.40)))-.36,0.,1.)*1.6,4.0);
-	ALBEDO=mix(COLOR.rgb*finish_bias,bed*vec3(.47,.41,.31),.54)*(.97+.052*chips-.10*seam);
+	float oxide=.50+.50*sin(p.y*.51+p.x*.19+sin(p.z*.31)*.92);
+	ALBEDO=mix(COLOR.rgb*finish_bias*vec3(.65,.60,.52),bed*vec3(.61,.51,.38),.69)
+		*(.91+.054*chips-.16*seam+.13*oxide);
+	EMISSION=ALBEDO*.050;
 	vec3 m=texture(grain,p.zy*.69).rgb*w.x+texture(grain,p.xz*.73).rgb*w.y+texture(grain,p.xy*.70).rgb*w.z;
 	NORMAL_MAP=m;
 	NORMAL_MAP_DEPTH=.61;
@@ -507,7 +514,8 @@ void fragment(){
 """
 	_stone=ShaderMaterial.new()
 	_stone.shader=shader
-	_stone.set_shader_parameter("shale",Mats.stone_texture())
+	var stone := Mats.painted("rock")
+	_stone.set_shader_parameter("shale",stone if stone else Mats.stone_texture())
 	var paint:=Mats.painted("rock_n")
 	if paint==null:
 		paint=Mats.fiber_finish(false).normal_texture

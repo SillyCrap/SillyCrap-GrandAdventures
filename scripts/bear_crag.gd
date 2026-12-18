@@ -23,7 +23,10 @@ func build(at: Vector3) -> BearCrag:
 	_rib(Vector3(51,144,-21),Vector3(35,71,48),2.82,_rock)
 	_rib(Vector3(-35,112,7),Vector3(31,59,39),5.18,_rock)
 	_rib(Vector3(39,128,13),Vector3(27,60,37),3.82,_rock)
-	head = Vector3(0.0, 180.0, 11.0)
+	# The first version put the giant *visual* aperture at ringside
+	# height. Recess it up into the headwall so the actual gym is carved
+	# into the foot of the ridge rather than standing inside a giant flat jaw.
+	head = Vector3(0.0, 204.0, 5.0)
 
 	# The portal is modeled as banks and a recessed tunnel, not a black lump on the face.
 	var mouth := head + Vector3(0, -29, 43)
@@ -113,9 +116,10 @@ func _glacier(mouth: Vector3) -> void:
 		for i in COLS:
 			var u := float(i)/(COLS-1)*2.0-1.0
 			var grooves := pow(absf(sin(u*14.4+0.46*sin(t*4.9))),2.87)
+			var buttress := pow(absf(sin(u*23.1+t*3.72+sin(u*6.2)*0.63)),1.95)
 			var x := (31.0+6.7*t)*u + sin(t*9.0+u*4.6)*1.12
 			var y := -25.8+absf(u)*6.7-t*(41.0-13.3*absf(u)+5.8*sin(u*9.0))
-			var z := 18.7-absf(u)*7.7-t*(17.6-3.3*sin(u*2.3))+grooves*(2.36+sin(t*6.1))
+			var z := 18.7-absf(u)*7.7-t*(17.6-3.3*sin(u*2.3))+grooves*(2.36+sin(t*6.1))+buttress*(1.17+1.8*t)
 			sheet.append(mouth+Vector3(x,y,z))
 	for j in ROWS:
 		for i in COLS-1:
@@ -341,8 +345,11 @@ void fragment(){
 	float veins=grains(p*vec3(0.83,0.38,0.73))*0.5+0.5;
 	float ties=grains(p*vec3(2.8,0.27,1.2))*0.5+0.5;
 	float glaze=pow(1.0-clamp(abs(dot(normalize(NORMAL),VIEW)),0.0,1.0),2.0);
-	vec3 slate=mix(vec3(0.15,0.27,0.35),vec3(0.56,0.72,0.77),veins*0.56+ties*0.12+glaze*0.31);
-	ALBEDO=slate;
+	float streak = grains(p*vec3(0.36,0.13,0.73))*0.5+0.5;
+	float fractures = 1.0-smoothstep(0.08,0.21,abs(sin(p.x*0.68+p.z*0.7+streak*2.85)));
+	vec3 slate=mix(vec3(0.17,0.29,0.38),vec3(0.62,0.76,0.80),veins*0.48+ties*0.17+glaze*0.22+streak*0.13);
+	vec3 stressed = slate*vec3(0.58,0.73,0.85);
+	ALBEDO=mix(slate,stressed,fractures*smoothstep(0.19,0.68,streak)*0.43);
 	ROUGHNESS=mix(0.68,0.36,veins);
 	SPECULAR=0.45;
 }

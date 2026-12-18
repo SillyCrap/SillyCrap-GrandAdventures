@@ -979,7 +979,7 @@ func _shrine(at: Vector3) -> void:
 
 func _cave(at: Vector3) -> void:
 	var b := StaticBody3D.new(); b.position = at
-	b.add_child(BearCrag.new().build_portal())
+	preload("res://scripts/bear_summit_dressing.gd").cave(b)
 	var cs := CollisionShape3D.new(); var sh := SphereShape3D.new(); sh.radius = 3.6
 	cs.shape = sh; cs.position = Vector3(0, 1.0, -2.6)
 	b.add_child(cs)

@@ -2,6 +2,7 @@ extends Node3D
 class_name CloudDock
 ## Timber terminal at the end of Ridge. The central boarding path and the east shrine exit stay open.
 
+const HARBOR_ART := preload("res://scripts/dock_harbor_art.gd")
 const MAIN_Y := 32.0
 const LOWER_Y := 29.65
 const LOOKOUT_Y := 34.62
@@ -37,10 +38,14 @@ func build(berth: Vector3, next_stop: Vector3, rock_surface: Terrain = null) -> 
 	_rail(dock, Vector3(-5.83, 0, -4.68), Vector3(-5.83, 0, -1.45))
 	_rail(dock, Vector3(5.83, 0, -4.68), Vector3(5.83, 0, 2.49))
 	# Leave the narrow north-west opening for the gangway and the rest of the front protected.
-	_rail(dock, Vector3(-2.05, 0, -4.69), Vector3(5.83, 0, -4.69))
+	_rail(dock, Vector3(-1.30, 0, -4.69), Vector3(5.83, 0, -4.69))
 	var lower := _deck("LowerLoadingApron", Vector3(49.65, LOWER_Y, -76.92), Vector2(8.8, 6.0))
 	_supports(lower, 4.09, 2.64, 7.6)
-	_rail(lower, Vector3(-4.17, 0, 2.86), Vector3(-4.17, 0, -2.80))
+	# Continue onto a full-width handling apron instead of ending at the crane.
+	# The original stair, ferry opening and both motion envelopes remain unchanged.
+	_rail(lower, Vector3(-4.17, 0, 2.86), Vector3(-4.17, 0, 1.57))
+	_rail(lower, Vector3(-4.17, 0, -1.32), Vector3(-4.17, 0, -2.80))
+	_west_freight_quay()
 	_rail(lower, Vector3(-4.17, 0, -2.80), Vector3(4.17, 0, -2.80))
 	_rail(lower, Vector3(4.17, 0, -2.80), Vector3(4.17, 0, 2.84))
 	_rail(lower, Vector3(-4.17, 0, 2.84), Vector3(-1.60, 0, 2.84))
@@ -57,9 +62,9 @@ func build(berth: Vector3, next_stop: Vector3, rock_surface: Terrain = null) -> 
 	_entry_gate(Vector3(52.52, MAIN_Y, -52.1))
 	_freight_shelter(Vector3(61.55, MAIN_Y, -63.5))
 	crane = _crane_at(Vector3(62.35, MAIN_Y, -72.0), 1.0, -0.68)
-	_crane_at(Vector3(46.85, LOWER_Y, -77.15), 0.72, 0.58)
+	_crane_at(Vector3(44.0, LOWER_Y, -78.03), 0.72, 0.60)
 	_gangway(berth, next_stop)
-	for p in [Vector3(54.0, MAIN_Y, -73.4), Vector3(59.4, MAIN_Y, -72.5), Vector3(62.1, MAIN_Y, -74.65), Vector3(45.9, LOWER_Y, -74.9),
+	for p in [Vector3(55.18, MAIN_Y, -73.4), Vector3(59.4, MAIN_Y, -72.5), Vector3(62.1, MAIN_Y, -74.65), Vector3(45.9, LOWER_Y, -74.9),
 			Vector3(52.15, LOWER_Y, -78.4), Vector3(55.1, MAIN_Y, -65.35)]:
 		_crate(p)
 		_barrel(p + Vector3(0.71, 0, -0.4))
@@ -187,7 +192,7 @@ func _gangway(berth: Vector3, next_stop: Vector3) -> void:
 	gangway_end.y = MAIN_Y + 0.59
 	gangway_in = gangway_end + out * 1.85
 	gangway_in.y = MAIN_Y + 0.02
-	_planked_link("FerryGangway", gangway_in, gangway_end, 1.84, true, 0.34)
+	_planked_link("FerryGangway", gangway_in, gangway_end, 2.42, true, 0.48)
 
 
 func _planked_link(label: String, a: Vector3, b: Vector3, width: float, guarded: bool, rail_start := 0.0) -> void:
@@ -282,17 +287,68 @@ func _entry_gate(at: Vector3) -> void:
 
 
 func _freight_shelter(at: Vector3) -> void:
-	var body := _static("FreightShelter", at)
-	for x in [-1.58, 1.58]:
-		for z in [-1.22, 1.22]:
-			_box(body, Vector3(0.29, 2.45, 0.29), Vector3(x, 1.23, z), Mats.dark_wood(), true)
-			_beam(body, Vector3(x, 1.50, z), Vector3(x * 0.66, 2.32, z), Vector2(0.16, 0.17), Mats.dark_wood())
-	for z in [-1.22, 1.22]:
-		_box(body, Vector3(3.58, 0.23, 0.25), Vector3(0, 2.36, z), Mats.lacquer())
-	var roof := Architecture.roof(3.45, 2.72, 1.21, 0.51, 0.33, _roof_finish("grey", 0.53))
-	roof.position.y = 2.53
+	# Gold-roof dispatch hall and little watch lantern above it, the landmark
+	# in the overview map. Open west face: existing porters and paths remain.
+	at += Vector3(0.28, 0, 0.18)
+	var body := _static("GoldRoofDispatchHall", at)
+	var details := HARBOR_ART.new()
+	body.add_child(details)
+	for x: float in [-2.35, 2.35]:
+		for z: float in [-2.82, 0.0, 2.82]:
+			_box(body, Vector3(0.31, 3.28, 0.31), Vector3(x, 1.65, z), Mats.lacquer(), true)
+			details.box(Vector3(x, 0.12, z), Vector3(0.59,0.24,0.59), Mats.stone())
+			details.box(Vector3(x, 2.96, z), Vector3(0.57,0.24,0.52), Mats.dark_wood())
+			details.strut(Vector3(x, 2.33, z), Vector3(x*0.80, 3.11, z), Vector2(0.16,0.18), Mats.dark_wood())
+	for z: float in [-2.82,0.0,2.82]:
+		details.box(Vector3(0, 3.09, z), Vector3(5.31,0.23,0.28), Mats.dark_wood())
+		details.box(Vector3(0, 3.24, z), Vector3(5.48,0.09,0.31), _trim)
+	for x: float in [-2.35,2.35]:
+		details.box(Vector3(x, 3.09, 0), Vector3(0.29,0.22,6.03), Mats.lacquer())
+	# Latticed freight-office wall on the uphill side, with a low service
+	# counter and two lit windows; no wall crosses the walking aisles.
+	for section: float in [-1.45,1.45]:
+		details.box(Vector3(2.31,1.20,section),Vector3(0.14,2.35,2.45),Mats.dark_wood())
+		details.box(Vector3(2.217,1.79,section),Vector3(0.065,0.91,1.77),Mats.paper(0.58))
+		for step in 5:
+			details.box(Vector3(2.169,1.79,section+(float(step)-2.0)*0.35),Vector3(0.075,0.98,0.045),Mats.lacquer())
+		details.box(Vector3(2.171,1.79,section),Vector3(0.075,0.055,1.81),Mats.lacquer())
+	details.box(Vector3(1.89,1.02,0), Vector3(0.70,0.13,5.47), Mats.wood())
+	var roof := Architecture.roof(5.05, 6.02, 1.41, 0.64, 0.54, _roof_finish("gold", 0.17))
+	roof.position.y = 3.41
 	body.add_child(roof)
-	_hang(body, Vector3(-1.78, 2.37, 1.50), 0.32, false)
+	var tower_ := Node3D.new()
+	tower_.position = Vector3(0.62,4.34,0.8)
+	body.add_child(tower_)
+	var high := Architecture.roof(2.55, 2.52, 0.83, 0.47, 0.38, _roof_finish("gold", 0.22))
+	high.position.y = 1.42
+	tower_.add_child(high)
+	for x: float in [-0.91,0.91]:
+		for z: float in [-0.88,0.88]:
+			details.box(tower_.position+Vector3(x,0.77,z),Vector3(0.21,1.50,0.22),Mats.lacquer())
+	for z: float in [-0.88,0.88]:
+		details.box(tower_.position+Vector3(0,0.76,z),Vector3(1.58,0.84,0.16),Mats.paper(0.38))
+	for z: float in [-2.2,0,2.2]:
+		_hang(body,Vector3(-2.58,3.16,z),0.33,false)
+	for z: float in [-1.85,1.60]:
+		details.crate(Vector3(1.57,0,z),1.15,"honey")
+	details.flush("DispatchHallDetails")
+
+
+func _west_freight_quay() -> void:
+	var extra := _deck("WestFreightQuay", Vector3(42.65, LOWER_Y, -76.92), Vector2(5.36, 6.0))
+	_supports(extra, 2.30, 2.65, 8.8)
+	_rail(extra, Vector3(-2.52, 0, 2.82), Vector3(-2.52, 0, -2.82))
+	_rail(extra, Vector3(-2.52, 0, -2.82), Vector3(2.51, 0, -2.82))
+	_rail(extra, Vector3(-2.52, 0, 2.82), Vector3(2.51, 0, 2.82))
+	var art := HARBOR_ART.new()
+	art.position = extra.position
+	add_child(art)
+	art.mast(Vector3(-1.75,0,-1.95),Color(0.68,0.22,0.13),2.4)
+	art.mooring(Vector3(-1.84,0,1.74))
+	art.mooring(Vector3(1.82,0,-2.24))
+	art.crate(Vector3(-0.15,0,-1.94),1.23,"honey")
+	art.crate(Vector3(-0.93,0,2.02),1.16,"honey")
+	art.flush()
 
 
 func _crane_at(at: Vector3, s: float, yaw: float) -> StaticBody3D:

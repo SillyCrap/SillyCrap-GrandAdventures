@@ -3,6 +3,7 @@ class_name MountGloomWharf
 ## An ore transfer station, not a second Cloud Dock: a narrow basalt crossing feeds a
 ## timber trestle with a tiered weighhouse and a side berth over the north edge.
 
+const HARBOR_ART := preload("res://scripts/dock_harbor_art.gd")
 const VOLCANO_CENTER := Vector2(-205.0, -905.0)
 const OUT := Vector2(205.0, -20.0)
 const DECK_Y := 0.84
@@ -39,8 +40,8 @@ func build(center: Vector3, destination: Vector3, lava: ShaderMaterial) -> Vecto
 	var forward := Vector3(axis.x, 0, axis.y)
 	var side := Vector3(axis.y, 0, -axis.x)
 	basis = Basis(side, Vector3.UP, forward)
-	_wood = Mats.wood()
-	_seared = Mats.dark_wood()
+	_wood = Mats.snowy(Mats.wood_texture(),0.87,0.0,Color(0.61,0.55,0.50),false,0.96,0.76)
+	_seared = Mats.snowy(Mats.wood_texture(),0.90,0.0,Color(0.34,0.29,0.28),false,0.96,0.84)
 	_iron = _finish(Color(0.21, 0.17, 0.16), 0.62, 0.64)
 	_stone = _finish(Color(0.13, 0.10, 0.11), 0.96, 0.0)
 	_gold = _finish(Color(0.61, 0.27, 0.09), 0.49, 0.52)
@@ -66,7 +67,9 @@ func build(center: Vector3, destination: Vector3, lava: ShaderMaterial) -> Vecto
 	_guard(station, Vector3(2.32, DECK_Y, 24.0), Vector3(2.32, DECK_Y, 31.1))
 	_guard(station, Vector3(-8.35, DECK_Y, 31.2), Vector3(-2.32, DECK_Y, 31.2))
 	_guard(station, Vector3(4.55, DECK_Y, 31.2), Vector3(2.32, DECK_Y, 31.2))
-	_guard(station, Vector3(-8.35, DECK_Y, 31.2), Vector3(-8.35, DECK_Y, 43.4))
+	_guard(station, Vector3(-8.35, DECK_Y, 31.2), Vector3(-8.35, DECK_Y, 33.05))
+	_guard(station, Vector3(-8.35, DECK_Y, 36.00), Vector3(-8.35, DECK_Y, 43.4))
+	_ore_yard(station)
 	_guard(station, Vector3(-8.35, DECK_Y, 43.4), Vector3(4.55, DECK_Y, 43.4))
 	_guard(station, Vector3(4.55, DECK_Y, 31.2), Vector3(4.55, DECK_Y, 34.1))
 	_guard(station, Vector3(4.55, DECK_Y, 40.1), Vector3(4.55, DECK_Y, 43.4))
@@ -88,6 +91,51 @@ func build(center: Vector3, destination: Vector3, lava: ShaderMaterial) -> Vecto
 	top.y = center.y + DECK_Y + 0.02
 	_span(station, basis.inverse() * (top - center), basis.inverse() * (tip - center), 2.2, true)
 	return berth
+
+
+# Extra cargo floor feeds the existing weighhouse and freight hoist. Stay
+# inland of the berth opening and use the original bents as the load path.
+func _ore_yard(station: StaticBody3D) -> void:
+	_deck(station,-11.00,5.55,32.84,42.61)
+	for edge: Array in [
+		[Vector3(-13.60,DECK_Y,33.02),Vector3(-13.60,DECK_Y,42.42)],
+		[Vector3(-13.60,DECK_Y,33.02),Vector3(-8.36,DECK_Y,33.02)],
+		[Vector3(-13.60,DECK_Y,42.42),Vector3(-8.36,DECK_Y,42.42)]]:
+		_guard(station,edge[0],edge[1])
+	var art := HARBOR_ART.new()
+	art.position = Vector3(-11.15,DECK_Y,38.0)
+	art.timber = _wood
+	art.dark_timber = _seared
+	station.add_child(art)
+	for z: float in [-4.35,0,4.07]:
+		art.strut(Vector3(-2.28,-0.45,z),Vector3(4.39,-0.47,z),Vector2(0.31,0.40),_seared)
+		art.strut(Vector3(-2.23,-0.28,z),Vector3(3.65,-13.2,z-2.8),Vector2(0.38,0.48),_seared)
+		art.strut(Vector3(-2.23,-0.28,z),Vector3(-0.48,-9.05,z-3.75),Vector2(0.31,0.36),_wood)
+	for x: float in [-1.85,1.88]:
+		for z: float in [-0.53,3.03]:
+			art.box(Vector3(x,1.39,z),Vector3(0.22,2.80,0.25),_seared)
+			art.box(Vector3(x,0.12,z),Vector3(0.42,0.24,0.42),_stone)
+			art.strut(Vector3(x,2.29,z),Vector3(x*0.66,2.66,z),Vector2(0.13,0.18),_seared)
+	for h: float in [0.49,1.14]:
+		art.box(Vector3(0,h,2.61),Vector3(3.43,0.13,0.65),_wood)
+		for x:float in [-0.97,0.85]:
+			art.crate(Vector3(x,h+0.065,2.63),0.78,"jade")
+	art.crate(Vector3(0.99,0,0.35),1.24,"jade")
+	art.crate(Vector3(-1.17,0,0.65),1.29,"jade")
+	art.mooring(Vector3(-1.98,0,-2.85))
+	art.mast(Vector3(-1.88,0,-3.4),Color(0.54,0.25,0.14),0.5)
+	art.flush("OreYardBuildingFittings")
+	var shed := Architecture.roof(3.96,3.63,0.84,0.43,0.38,_ash_roof())
+	shed.position = art.position+Vector3(0,2.80,1.27)
+	station.add_child(shed)
+	station.add_child(HangingLantern.new().build(art.position+Vector3(1.40,2.58,-0.74),0.26,false))
+
+
+func _ash_roof(kind := "grey") -> Material:
+	var base := Mats.roof(kind)
+	var tex: Texture2D = base.get_shader_parameter("tex")
+	var tint: Color = base.get_shader_parameter("tint")
+	return Mats.snowy(tex,float(base.get_shader_parameter("scale")),0.0,tint.darkened(0.14),true,0.74,0.97)
 
 
 func _finish(c: Color, rough: float, metal: float) -> StandardMaterial3D:
@@ -183,7 +231,7 @@ func _trestle(body: StaticBody3D) -> void:
 
 func _weighhouse(body: StaticBody3D) -> void:
 	# Stone-footed forge/warehouse, taller on the inland side. No blocking walls on the lane.
-	var o := Vector3(-5.25, DECK_Y, 36.15)
+	var o := Vector3(-5.25, DECK_Y, 36.80)
 	_block(body, o + Vector3(0, 0.24, 0), Vector3(5.25, 0.48, 4.55), _stone)
 	for x in [-2.12, 2.12]:
 		for z in [-1.86, 1.86]:
@@ -195,10 +243,10 @@ func _weighhouse(body: StaticBody3D) -> void:
 			_block(body, o + Vector3(x, 1.55, z * 1.064), Vector3(0.48, 0.90, 0.10), _fireglass)
 			_block(body, o + Vector3(x, 1.55, z * 1.10), Vector3(0.07, 0.90, 0.07), _seared)
 	_block(body, o + Vector3(0, 3.04, 0), Vector3(4.8, 0.30, 3.92), Mats.lacquer())
-	var low := Architecture.roof(4.7, 3.70, 0.97, 0.66, 0.38, Mats.roof("red"))
+	var low := Architecture.roof(4.7, 3.70, 0.97, 0.66, 0.38, _ash_roof("red"))
 	low.position = o + Vector3.UP * 3.15
 	body.add_child(low)
-	var cap := Architecture.roof(2.55, 2.0, 0.73, 0.40, 0.29, Mats.roof("gold"))
+	var cap := Architecture.roof(2.55, 2.0, 0.73, 0.40, 0.29, _ash_roof("gold"))
 	cap.position = o + Vector3(-0.48, 4.45, -0.30)
 	body.add_child(cap)
 	_block(body, o + Vector3(-0.48, 4.35, -0.30), Vector3(2.23, 0.78, 1.76), _seared)

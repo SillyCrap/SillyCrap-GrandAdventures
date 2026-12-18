@@ -207,7 +207,10 @@ func _mesh() -> ArrayMesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for j in d:
 		for i in w:
-			st.set_color(Color(Paths.weight(X0 + i * STEP, Z0 + j * STEP), Paths.scorch(X0 + i * STEP, Z0 + j * STEP), 0))
+			# Alpha is Terrain's geothermal channel, not opacity. The
+			# upper mountain is cold; Gloom's soot is independent.
+			st.set_color(Color(Paths.weight(X0 + i * STEP, Z0 + j * STEP),
+				Paths.scorch(X0 + i * STEP, Z0 + j * STEP), 0.0, 0.0))
 			st.add_vertex(Vector3(X0 + i * STEP, heights[j * w + i], Z0 + j * STEP))
 	for j in d - 1:
 		for i in w - 1:

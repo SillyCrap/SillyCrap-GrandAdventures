@@ -24,6 +24,7 @@ var riders: Array = []               # pets aboard: [pet, offset from the saddle
 var body: Node3D
 var anim: AnimationPlayer
 var face: SkeletonModifier3D
+var cradle: Node3D
 var rides := 0                       # (tests)
 var cooldown := 0.0
 var boarding_reach := BOARD          # wharves with a gangway may board from its overlap
@@ -78,11 +79,80 @@ func _saddle() -> void:
 	for c in [[Vector3(-2.2, 0.45, -1.6), 0.9], [Vector3(2.1, 0.4, -1.7), 0.8], [Vector3(-2.3, 0.4, 1.7), 0.8], [Vector3(2.4, 0.35, 1.5), 0.7]]:
 		var m := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3.ONE * c[1]; bm.material = wood
 		m.mesh = bm; m.position = c[0]; add_child(m)
-	for z in [-0.6, 0.6]:                                               # the harness ropes round its belly
-		var r := MeshInstance3D.new(); var tm := TorusMesh.new(); tm.inner_radius = SIZE * 0.3; tm.outer_radius = SIZE * 0.32
-		var rm := StandardMaterial3D.new(); rm.albedo_color = Color(0.42, 0.31, 0.19); tm.material = rm
-		r.mesh = tm; r.rotation.z = PI * 0.5; r.position = Vector3(0, -SIZE * 0.32, z * 3.0)
-		add_child(r)
+	_fitted_cradle()
+
+
+# The imported dolphin already has a painted waist harness. Bridge the real
+# 3m gap between its back and the walkable deck with a padded wooden cradle
+# and four webbing ties; don't draw unattached torus rings out by the flippers.
+func _fitted_cradle() -> void:
+	cradle = Node3D.new()
+	cradle.name = "FittedSaddleCradle"
+	add_child(cradle)
+	var padding := StandardMaterial3D.new()
+	padding.albedo_color = Color(0.23,0.115,0.065)
+	padding.roughness = 0.82
+	var bronze := StandardMaterial3D.new()
+	bronze.albedo_color = Color(0.53,0.29,0.093)
+	bronze.metallic = 0.49
+	bronze.roughness = 0.50
+	var webbing := StandardMaterial3D.new()
+	webbing.albedo_color = Color(0.48,0.27,0.11)
+	webbing.roughness = 0.94
+	webbing.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var tops := SurfaceTool.new()
+	tops.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ties := SurfaceTool.new()
+	ties.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for z in [-1.64,1.64]:
+		# Support is narrow at the back, wide at the deck. Deck and brass
+		# sockets are above it; the feet stay tucked under the saddle.
+		for side: float in [-1.0,1.0]:
+			var top := Vector3(side * 2.33,-0.19,z)
+			var foot := Vector3(side * 1.16,-3.42,z)
+			_beam(tops,top,foot,0.27,0.43)
+			_beam(tops,Vector3(side * 0.60,-0.25,z), foot+Vector3(side*.18,.12,0),0.19,.30)
+			Architecture._box(cradle,Vector3(.64,.19,1.10), foot+Vector3(0,-.01,0),padding)
+			Architecture._box(cradle,Vector3(.31,.21,.62),top+Vector3(0,-.22,0),bronze)
+			var order := [top+Vector3(side * .04,-.30,0),
+				Vector3(side*2.72,-2.22,z+.08),
+				Vector3(side*3.30,-4.32,z+.14),
+				Vector3(side*4.12,-6.02,z+.26),
+				Vector3(side*4.67,-7.21,z+.38)]
+			for i in order.size()-1:
+				var a:Vector3=order[i]
+				var b:Vector3=order[i+1]
+				var e:=Vector3(0,0,.20-.022*i)
+				_quad(ties,a-e,a+e,b+e,b-e)
+		_beam(tops,Vector3(-1.25,-3.34,z),Vector3(1.25,-3.34,z),.22,.52)
+	_cradle_mesh(tops,"AnchoredTimberFrame",Mats.dark_wood())
+	_cradle_mesh(ties,"LeatherTieDowns",webbing)
+
+
+static func _quad(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,d:Vector3) -> void:
+	for row: Array in [[a,Vector2(0,0)],[b,Vector2(1,0)],[c,Vector2(1,1)],
+			[a,Vector2(0,0)],[c,Vector2(1,1)],[d,Vector2(0,1)]]:
+		st.set_uv(row[1])
+		st.add_vertex(row[0])
+
+
+static func _beam(st: SurfaceTool, a: Vector3, b: Vector3, w:float, d:float) -> void:
+	var h := (b-a).normalized().cross(Vector3.FORWARD)*w*.5
+	var k := Vector3.FORWARD*d*.5
+	var top := [a-h-k,a+h-k,a+h+k,a-h+k]
+	var bottom := [b-h-k,b+h-k,b+h+k,b-h+k]
+	for i in 4:
+		var next:=(i+1)%4
+		_quad(st,top[i],top[next],bottom[next],bottom[i])
+
+
+func _cradle_mesh(st: SurfaceTool, label: String, material: Material) -> void:
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = label
+	mi.mesh = st.commit()
+	mi.material_override = material
+	cradle.add_child(mi)
 
 
 func _anim_in(n: Node) -> AnimationPlayer:
@@ -109,6 +179,7 @@ func _physics_process(dt: float) -> void:
 		# footprint. Turn only the dolphin artwork to avoid a dockside sweep.
 		if body:
 			body.rotation.y = PI * (1.0 - smoothstep(0.12, DOCK_TURN, _dock_age))
+			cradle.rotation.y = body.rotation.y
 		if anim:
 			anim.speed_scale = lerpf(anim.speed_scale, 0.4, 1.0 - exp(-dt * 3.5))
 		if at_stop == 1:                                                 # (the summit: it doesn't wait up there)
@@ -212,6 +283,7 @@ func _land() -> void:
 	_dock_age = 0.0
 	if body:
 		body.rotation.y = PI   # smooth visual reversal after physics has docked
+		cradle.rotation.y = body.rotation.y
 	for i in riders.size():                                             # off, onto the ground beside it
 		var p = riders[i][0]
 		if is_instance_valid(p):

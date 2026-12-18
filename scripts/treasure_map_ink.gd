@@ -7,6 +7,7 @@ const PAPER := Color("#e9cc92")
 const SEPIA := Color("#482d20")
 const FRAME := Color("#795338")
 const TRACK := Color("#963f30")
+const SKY_ROUTE := Color("#28656a")
 const WASH := Color(0.35, 0.23, 0.14, 0.18)
 const HALO := Color("#f6e1ae")
 
@@ -73,7 +74,10 @@ func _draw() -> void:
 		var current: Dictionary = _known[_here]
 		_caption(current, _at(current["uv"]))
 	for entry in _entries:
-		if str(entry["id"]) != _here:
+		if str(entry["id"]) != _here and str(entry["kind"]) == "dock":
+			_caption(entry, _at(entry["uv"]))
+	for entry in _entries:
+		if str(entry["id"]) != _here and str(entry["kind"]) != "dock":
 			_caption(entry, _at(entry["uv"]))
 	_text("THE MOUNTAIN", _page.position + Vector2(10.0, float(_type_size) + 6.0),
 		_type_size + 1, SEPIA)
@@ -156,30 +160,38 @@ func _routes() -> void:
 	var inked := {}
 	for entry in _entries:
 		var a := str(entry["id"])
-		var links: Variant = entry.get("links", [])
-		if not links is Array:
-			continue
-		for key in links:
-			var b := str(key)
-			if a == b or not _known.has(b):
+		for key in ["links", "ferry_links"]:
+			var links: Variant = entry.get(key, [])
+			if not links is Array:
 				continue
-			var route_key := a + "|" + b if a < b else b + "|" + a
-			if inked.has(route_key):
-				continue
-			inked[route_key] = true
-			var start := _at(entry["uv"])
-			var finish := _at(_known[b]["uv"])
-			var span := start.distance_to(finish)
-			if span < 3.0:
-				continue
-			var normal := (finish - start).orthogonal().normalized()
-			var bow := normal * minf(span * 0.16, 24.0 * _pen)
-			var strokes := maxi(2, ceili(span / (6.6 * _pen)))
-			for k in range(0, strokes, 2):
-				var t0 := float(k) / float(strokes)
-				var t1 := float(k + 1) / float(strokes)
-				draw_line(start.lerp(finish, t0) + bow * sin(PI * t0),
-					start.lerp(finish, t1) + bow * sin(PI * t1), TRACK, 1.35 * _pen, true)
+			var sky: bool = key == "ferry_links"
+			for linked in links:
+				var b := str(linked)
+				if a == b or not _known.has(b):
+					continue
+				var pair := a + "|" + b if a < b else b + "|" + a
+				if inked.has(pair):
+					continue
+				inked[pair] = true
+				_route_line(_at(entry["uv"]), _at(_known[b]["uv"]), sky)
+
+
+func _route_line(start: Vector2, finish: Vector2, sky: bool) -> void:
+	var span := start.distance_to(finish)
+	if span < 3.0:
+		return
+	var normal := (finish - start).orthogonal().normalized()
+	var bow := normal * minf(span * (0.24 if sky else 0.16), (39.0 if sky else 24.0) * _pen)
+	var strokes := maxi(2, ceili(span / (6.6 * _pen)))
+	for k in range(0, strokes, 2):
+		var t0 := float(k) / float(strokes)
+		var t1 := float(k + 1) / float(strokes)
+		var from := start.lerp(finish,t0) + bow * sin(PI*t0)
+		var to := start.lerp(finish,t1) + bow * sin(PI*t1)
+		if sky:
+			draw_circle((from + to) * 0.5, 1.23 * _pen, SKY_ROUTE, true, -1.0, true)
+		else:
+			draw_line(from,to,TRACK,1.35 * _pen,true)
 
 
 func _pin(entry: Dictionary, at: Vector2) -> void:
@@ -192,7 +204,7 @@ func _pin(entry: Dictionary, at: Vector2) -> void:
 		var mountain := PackedVector2Array([at + Vector2(-3.6, 2.6) * _pen,
 			at + Vector2(0, -3.6) * _pen, at + Vector2(3.6, 2.6) * _pen])
 		draw_polyline(mountain, SEPIA, 1.25 * _pen, true)
-	elif k == "dock" or k == "ferry" or k == "bog":
+	elif k == "dock" or k == "ferry" or k == "bog" or k == "lake":
 		for i in range(2):
 			var wave := (float(i) * 3.0 - 1.5) * _pen
 			draw_polyline(PackedVector2Array([at + Vector2(-3.8 * _pen, wave),
@@ -246,11 +258,20 @@ func _footer() -> void:
 	var line := "Explore to chart the mountain" if _entries.is_empty() else "%d places charted" % _entries.size()
 	var y := _page.end.y - 7.0
 	_text(line, Vector2(_page.position.x + 10.0, y), fs, FRAME)
+	var seen_ferry := false
+	for entry in _entries:
+		if not entry.get("ferry_links", []).is_empty():
+			seen_ferry = true
+	var legend_x := _page.position.x + 22.0 + _width(line, fs)
+	var legend := "Sky ferry"
+	if seen_ferry and _page.size.x >= 365.0:
+		draw_circle(Vector2(legend_x,y-3.0),1.9* _pen,SKY_ROUTE,true,-1.0,true)
+		_text(legend, Vector2(legend_x+6.0,y),fs,SKY_ROUTE)
 	if _known.has(_here):
 		var current: Dictionary = _known[_here]
 		var caption := "Here: " + str(current.get("title", ""))
 		var w := _width(caption, fs)
-		if w + _width(line, fs) + 31.0 <= _page.size.x:
+		if w + _width(line, fs) + (46.0 + _width(legend, fs) if seen_ferry else 31.0) <= _page.size.x:
 			_text(caption, Vector2(_page.end.x - 10.0 - w, y), fs, TRACK)
 
 

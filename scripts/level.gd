@@ -134,6 +134,7 @@ func build() -> MountainLevel:
 	Ridge.lay_ridge(self)                                               # and on up the east ridge to Cloud Dock
 	terrain = Terrain.new().build(floors)                          # the land all round: hills, cliffs, forests
 	add_child(terrain)
+	add_child(preload("res://scripts/glacier_tarn.gd").new().build(terrain))
 	jui = JuiGrove.new().build(terrain)                                 # the jui jui bushes, round town
 	add_child(jui)
 	river = River.new().build(terrain)                                  # the glacier river, down past the town

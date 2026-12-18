@@ -1,0 +1,325 @@
+extends Node3D
+## The blue meltwater tarn to the east of the cliff town. Follow the flow:
+## high snow gully -> tarn -> bedrock spillway -> lower chasm catchpool.
+## The walkable ledge, shrine, bridge and dock terrain lie outside its bounds.
+const TARN := Vector3(103.0, 32.35, -19.0)
+const RECEIVER := Vector3(78.0, 19.35, 8.0)
+const FEEDER := [
+	Vector3(113.0, 50.4, -33.4), Vector3(111.3, 49.65, -30.0), Vector3(109.1, 43.9, -28.3),
+	Vector3(107.0, 34.8, -26.4), Vector3(105.1, 32.35, -24.0), Vector3(104.4, 32.30, -21.8)]
+const OVERFLOW := [
+	Vector3(97.0, 32.31, -15.6), Vector3(94.2, 32.35, -14.0), Vector3(91.0, 32.30, -11.6),
+	Vector3(88.0, 31.8, -9.8), Vector3(85.7, 31.25, -7.8), Vector3(84.1, 26.80, -5.4),
+	Vector3(81.6, 21.45, -0.6), Vector3(80.1, 19.35, 4.8), Vector3(79.6, 19.30, 7.6)]
+const UPPER_SIZE := Vector2(12.6, 9.2)
+const LOWER_SIZE := Vector2(5.65, 4.9)
+const LOOKOUT := Vector3(75.6, 25.1, -2.7)
+const VIEW_TRAIL := [
+	Vector3(55.2,16.17,-2.2), Vector3(57.3,16.62,-4.0), Vector3(59.8,17.6,-6.1),
+	Vector3(62.6,19.05,-7.7), Vector3(65.5,20.58,-7.55), Vector3(68.4,21.98,-5.9),
+	Vector3(71.0,23.48,-4.1), Vector3(73.6,24.65,-3.0), LOOKOUT]
+
+
+# In its own small route envelope; the bridge and shrine remain untouched.
+static func trail_sample(x: float, z: float) -> Vector2:
+	if x < 53.6 or x > 82.0 or z > 2.6 or z < -13.2:
+		return Vector2(INF,0)
+	var p := Vector2(x,z)
+	var best := INF
+	var grade := 0.0
+	for i in VIEW_TRAIL.size()-1:
+		var from: Vector3=VIEW_TRAIL[i]
+		var to: Vector3=VIEW_TRAIL[i+1]
+		var a := Vector2(from.x,from.z)
+		var axis := Vector2(to.x,to.z)-a
+		var t := clampf((p-a).dot(axis)/axis.length_squared(),0.0,1.0)
+		var d := p.distance_to(a+axis*t)
+		if d < best:
+			best = d
+			grade = lerpf(from.y,to.y,t)
+	return Vector2(best,grade)
+
+
+static func trail_grade(x: float, z: float, h: float) -> float:
+	var route := trail_sample(x,z)
+	var core := 1.0-smoothstep(1.28,3.4,route.x)
+	core *= smoothstep(54.25,57.4,x)
+	var mouth := smoothstep(54.6,57.5,x)*(1.0-smoothstep(-1.0,0.7,z))
+	return lerpf(h,route.y,maxf(core*mouth,core*0.48*smoothstep(56.0,58.0,x)))
+
+
+static func trail_ink(x: float,z: float) -> float:
+	var d := trail_sample(x,z).x
+	return (1.0-smoothstep(0.87,1.76,d))*smoothstep(55.0,57.5,x)*0.84
+
+
+static func _distance(p: Vector2, center: Vector3, scale_: Vector2) -> float:
+	var v := (p - Vector2(center.x, center.z)) / scale_
+	var angle := atan2(v.y, v.x)
+	return v.length() / (1.0 + sin(angle * 3.0 + 0.62) * 0.105 + cos(angle * 5.0 - 1.1) * 0.043)
+
+
+static func shape(x: float, z: float, base: float) -> float:
+	if x < 70.0 or x > 124.0 or z < -40.5 or z > 16.0:
+		return base
+	var p := Vector2(x,z)
+	var h := base
+	for entry: Array in [[TARN, UPPER_SIZE, 4.8, 3.2], [RECEIVER, LOWER_SIZE, 2.3, 1.75]]:
+		var center: Vector3 = entry[0]
+		var d := _distance(p, center, entry[1])
+		var bank := center.y - float(entry[2]) + smoothstep(0.12, 1.18, d) * (float(entry[2]) + float(entry[3]))
+		h = lerpf(h, bank, 1.0 - smoothstep(0.88, 1.46, d))
+	for run in [FEEDER, OVERFLOW]:
+		for i in run.size() - 1:
+			var from: Vector3 = run[i]
+			var to: Vector3 = run[i+1]
+			var a := Vector2(from.x,from.z)
+			var ray := Vector2(to.x,to.z) - a
+			var t := clampf((p-a).dot(ray) / ray.length_squared(), 0.0, 1.0)
+			var d := p.distance_to(a + ray * t)
+			# Tuck the flowing mesh into an actual channel instead of laying it
+			# across a cliff gap. A steeper cheek hides the artificial trench.
+			var channel := lerpf(from.y, to.y, t) - 0.72 + smoothstep(1.45, 3.45, d) * 2.0
+			h = lerpf(h, minf(h,channel), 1.0-smoothstep(1.55, 5.0,d))
+	return lerpf(base, h, smoothstep(70.0,75.0,x)*(1.0-smoothstep(13.0,16.0,z)))
+
+
+static func bank_cover(x: float, z: float) -> float:
+	if x < 73.0 or x > 119.0 or z < -31.0 or z > 15.0:
+		return 0.0
+	var p := Vector2(x,z)
+	var upper := _distance(p, TARN, UPPER_SIZE)
+	var lower := _distance(p, RECEIVER, LOWER_SIZE)
+	var ring := maxf(
+		smoothstep(0.67,0.90,upper)*(1.0-smoothstep(1.23,1.51,upper)),
+		smoothstep(0.66,0.90,lower)*(1.0-smoothstep(1.14,1.40,lower))*0.67)
+	var c := (p - Vector2(100.0,-12.0))/Vector2(27.0,21.0)
+	var lee := (1.0-smoothstep(0.40,1.0,c.length())) * 0.44
+	return maxf(ring * 0.89, lee) * (0.86 + sin(x*0.57+z*0.81)*cos(z*0.68)*0.14)
+
+
+static func water_clear(x: float, z: float) -> bool:
+	if x < 72.0 or x > 118.0 or z < -36.0 or z > 15.0:
+		return false
+	var p := Vector2(x,z)
+	if _distance(p,TARN,UPPER_SIZE) < 1.04 or _distance(p,RECEIVER,LOWER_SIZE) < 1.0:
+		return true
+	for line in [FEEDER, OVERFLOW]:
+		for i in line.size()-1:
+			var a: Vector3 = line[i]
+			var b: Vector3 = line[i+1]
+			if p.distance_to(Geometry2D.get_closest_point_to_segment(p,Vector2(a.x,a.z),Vector2(b.x,b.z))) < 2.15:
+				return true
+	return false
+
+
+static var _finish: ShaderMaterial
+func build(terrain: Terrain) -> Node3D:
+	name = "EastGlacierTarn"
+	var samples := terrain.visual_surface_vertices()
+	_lake(TARN, UPPER_SIZE, "GlacierTarn", terrain, samples)
+	_lake(RECEIVER, LOWER_SIZE, "ChasmCatchpool", terrain, samples)
+	_run(FEEDER, 1.04, "MeltwaterInlet", terrain, samples)
+	_run(OVERFLOW, 1.47, "TarnOverflow", terrain, samples)
+	# The frozen gully has a physical lip. On the opposite end water
+	# disappears into a shadowed fissure on the far bank, not at a hard edge.
+	var boulder := Kit.place(self,"boulders", FEEDER[0] + Vector3(0.9,-0.25,-0.92), 0.3, 4.3)
+	if boulder:
+		boulder.name = "SnowpackSourceRock"
+	var outlet := Vector3(74.45, RECEIVER.y - 0.015, 10.15)
+	River.CULVERT.place(self, outlet, Vector3(1,0,-0.15), 0.92, "TarnCatchpoolDrain")
+	for k in 3:
+		Kit.place(self,"rocks_b", outlet + Vector3(-0.48 * k,-0.35, -1.15+k*1.14), 0.4 + k * 0.65, 3.3+k*0.17)
+	for row: Array in [[Vector2(100,-31),4.3], [Vector2(92,-25),4.7], [Vector2(97,-30),5.3],
+			[Vector2(92,-17),4.1], [Vector2(115,-14),5.6], [Vector2(112,-10),4.1],
+			[Vector2(106,-8),3.2], [Vector2(86,4),4.6], [Vector2(77,12),3.7]]:
+		var p: Vector2 = row[0]
+		var h := terrain.visual_surface_y(p.x,p.y,samples)
+		if h > (TARN.y if p.y < 0.0 else RECEIVER.y) + 0.42:
+			Kit.place(self,"pines",Vector3(p.x,h-0.84,p.y), p.x * 0.49, row[1])
+	_shore_geology(terrain,samples)
+	_lookout(terrain,samples)
+	WaterFx.splash(self, FEEDER[-2] + Vector3.UP * 0.02, 1.10, "water", Vector3(-1,0,1).normalized(), false)
+	WaterFx.splash(self, OVERFLOW[-2] + Vector3.UP * 0.02, 1.50, "water", Vector3(-1,0,1).normalized(), false)
+	return self
+
+
+func _shore_geology(terrain: Terrain, samples: PackedVector3Array) -> void:
+	# Broken shelves partly buried into the shaped banks. These scale cues
+	# make the tarn read above the valley rather than as a round puddle.
+	var kit := Terrain.kit_mesh("rocks_d")
+	if kit.is_empty():
+		return
+	var xfs: Array[Transform3D] = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 8044
+	for row: Array in [[TARN,UPPER_SIZE,27],[RECEIVER,LOWER_SIZE,12]]:
+		var center:Vector3=row[0]
+		var scale_:Vector2=row[1]
+		for n in int(row[2]):
+			var a:=TAU*float(n)/float(row[2])+rng.randf_range(-0.17,0.17)
+			var drift:=rng.randf_range(.82,1.10)
+			var p:=Vector2(center.x,center.z)+Vector2(cos(a)*scale_.x,sin(a)*scale_.y)*drift
+			if water_clear(p.x,p.y) and absf(a-2.4)<0.48:
+				continue
+			var y:=terrain.visual_surface_y(p.x,p.y,samples)
+			if y<center.y-.36 or y>center.y+2.9:
+				continue
+			var s:=rng.randf_range(.45,1.62)*float(kit[1])
+			var b:=Basis(Vector3.UP,a+.25).rotated(Vector3.FORWARD,rng.randf_range(-.26,.26))
+			xfs.append(Transform3D(b.scaled(Vector3(s*1.28,s*.68,s)),Vector3(p.x,y-.23,p.y)))
+	if xfs.is_empty():
+		return
+	var mm:=MultiMesh.new()
+	mm.transform_format=MultiMesh.TRANSFORM_3D
+	mm.mesh=kit[0]
+	mm.instance_count=xfs.size()
+	for n in xfs.size():
+		mm.set_instance_transform(n,xfs[n])
+	var blocks:=MultiMeshInstance3D.new()
+	blocks.name="BrokenWetShore"
+	blocks.multimesh=mm
+	add_child(blocks)
+
+
+func _lookout(terrain: Terrain, samples: PackedVector3Array) -> void:
+	var deck := Node3D.new()
+	deck.name = "GlacierOverlookRail"
+	add_child(deck)
+	var skirt := []
+	for xy in [Vector2(75.48,-4.62),Vector2(76.81,-3.85),Vector2(77.12,-1.94)]:
+		var p := Vector3(xy.x,terrain.visual_surface_y(xy.x,xy.y,samples),xy.y)
+		skirt.append(p)
+		Architecture._box(deck, Vector3(.17,1.0,.17),p+Vector3.UP*.38,Mats.dark_wood())
+		Architecture._box(deck, Vector3(.28,.21,.28),p+Vector3.UP*.01,Mats.stone())
+	for i in skirt.size()-1:
+		var a:Vector3=skirt[i]+Vector3.UP*.70
+		var b:Vector3=skirt[i+1]+Vector3.UP*.70
+		var beam:=Architecture._box(deck,Vector3(.12,(b-a).length()+.14,.11),(a+b)*.5,Mats.wood())
+		beam.basis = Basis(Quaternion(Vector3.UP,(b-a).normalized()))
+
+
+func _lake(center: Vector3, radii: Vector2, label: String, terrain: Terrain, samples: PackedVector3Array) -> void:
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const SIDES := 56
+	const RINGS := 10
+	for k in range(RINGS+1):
+		for i in SIDES:
+			var a := TAU * float(i) / SIDES
+			var f := float(k)/RINGS
+			var true_r := 1.0 + sin(a*3.0+0.62)*0.105 + cos(a*5.0-1.1)*0.043
+			var at := center + Vector3(cos(a)*radii.x,0,sin(a)*radii.y) * (f * true_r * 1.10)
+			var depth := center.y - terrain.visual_surface_y(at.x,at.z,samples)
+			st.set_uv(Vector2(at.x,at.z))
+			st.set_uv2(Vector2(0.0,0.0))
+			st.set_color(Color(clampf(depth/3.4,0.0,1.0),0.0,0.0,smoothstep(-0.14,0.14,depth)))
+			st.set_normal(Vector3.UP)
+			st.add_vertex(at)
+	for k in RINGS:
+		for i in SIDES:
+			var a := k*SIDES+i
+			var b := k*SIDES+(i+1)%SIDES
+			for q in [a,a+SIDES,b,b,a+SIDES,b+SIDES]:
+				st.add_index(q)
+	_water(st,label)
+
+
+func _run(knots: Array, half: float, label: String, terrain: Terrain, samples: PackedVector3Array) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var points := []
+	for i in knots.size()-1:
+		var a: Vector3 = knots[i]
+		var b: Vector3 = knots[i+1]
+		var rows := maxi(3, ceili(a.distance_to(b)/0.44))
+		for r in rows:
+			points.append(a.lerp(b,float(r)/rows))
+	points.append(knots[-1])
+	var metres := 0.0
+	for i in points.size():
+		var a: Vector3 = points[i]
+		var before: Vector3 = points[maxi(0,i-1)]
+		var after: Vector3 = points[mini(i+1,points.size()-1)]
+		var flow := (after-before).normalized()
+		var side := flow.cross(Vector3.UP).normalized()
+		var steep := smoothstep(0.16,0.80,-flow.y)
+		metres += a.distance_to(before)
+		for c in 5:
+			var u := float(c) * 0.5 - 1.0
+			var p := a + side*u*half*(1.0+sin(metres*1.45)*0.12)
+			# Terrain intersection at the margins, not raised floating borders.
+			var real := terrain.visual_surface_y(p.x,p.z,samples)
+			var width_alpha := 1.0-smoothstep(0.57,1.0,absf(u))
+			var flow_alpha := (1.0-smoothstep(0.89,1.0,float(i)/float(points.size()-1)))
+			var met := smoothstep(0.02,0.27,p.y-real)
+			st.set_uv(Vector2(p.x,p.z))
+			st.set_uv2(Vector2(u,metres))
+			st.set_color(Color(0.22,1.0,steep,width_alpha*flow_alpha*met))
+			st.add_vertex(p)
+	for i in points.size()-1:
+		for c in 4:
+			var n := i*5+c
+			for q in [n,n+5,n+1,n+1,n+5,n+6]:
+				st.add_index(q)
+	st.generate_normals()
+	_water(st,label)
+
+
+func _water(st: SurfaceTool, label: String) -> void:
+	if _finish == null:
+		_finish = ShaderMaterial.new()
+		_finish.shader = Shader.new()
+		_finish.shader.code = WATER
+	var draw := MeshInstance3D.new()
+	draw.name = label
+	draw.mesh = st.commit()
+	draw.material_override = _finish
+	draw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(draw)
+
+
+const WATER := """
+shader_type spatial;
+render_mode cull_disabled, blend_mix, depth_draw_always;
+float hash_flow(highp vec2 p) {
+	highp vec3 q=fract(vec3(p.xyx)*vec3(0.1031,0.0973,0.1099));
+	q+=dot(q,q.yzx+23.33);
+	return fract((q.x+q.y)*q.z);
+}
+float flow_noise(vec2 q) {
+	vec2 c=floor(q);
+	vec2 t=fract(q);
+	t=t*t*(3.0-2.0*t);
+	return mix(mix(hash_flow(c),hash_flow(c+vec2(1.0,0.0)),t.x),
+		mix(hash_flow(c+vec2(0.0,1.0)),hash_flow(c+vec2(1.0,1.0)),t.x),t.y);
+}
+void fragment() {
+	float creek=COLOR.g;
+	float rapid=COLOR.b;
+	float ripple=sin(UV.x*1.7+UV.y*0.88+TIME*1.02+sin(UV.y*0.74-TIME*0.35));
+	float shimmer=sin(UV.y*2.08-UV.x*1.36-TIME*0.81);
+	float across=UV2.x+0.042*sin(UV2.y*0.68);
+	float travel=UV2.y-TIME*(2.35+rapid*2.65);
+	float ribbons=flow_noise(vec2(across*8.55,travel*0.43));
+	float wisps=flow_noise(vec2(across*22.4+4.7,travel*0.81-3.7));
+	float churn=flow_noise(vec2(across*4.2,travel*0.19));
+	float foam=smoothstep(0.42,0.86,mix(ribbons,wisps,0.39)+rapid*0.22+churn*0.11)
+		* creek * (0.44+rapid*0.52);
+	float sheen=pow(1.0-clamp(abs(dot(NORMAL,VIEW)),0.0,1.0),4.0);
+	float inset=1.0-smoothstep(0.02,1.0,COLOR.r);
+	float inlet=length((UV-vec2(105.1,-24.0))*vec2(1.0,0.92));
+	float lower=length((UV-vec2(80.1,4.8))*vec2(1.0,1.0));
+	float rings=sin(min(inlet,lower)*5.0-TIME*3.2+shimmer*0.35)
+		* (1.0-smoothstep(0.2,3.1,min(inlet,lower))) * (1.0-creek);
+	vec3 bed=mix(vec3(0.12,0.43,0.35),vec3(0.034,0.245,0.31),COLOR.r);
+	vec3 water=mix(bed,vec3(0.18,0.40,0.46),sheen*0.58);
+	water=mix(water,vec3(0.29,0.50,0.55),rapid*creek*0.68);
+	ALBEDO=mix(water*(1.0+ripple*0.052+shimmer*0.041),vec3(0.64,0.78,0.83),foam*0.80);
+	EMISSION=vec3(0.027,0.066,0.071)*(1.0-creek)*(0.37+sheen*0.58+inset*0.22+rings*0.19);
+	ALBEDO+=vec3(0.032,0.063,0.070)*rings;
+	ROUGHNESS=mix(0.24,0.63,foam);
+	SPECULAR=0.28;
+	ALPHA=COLOR.a*(0.95+creek*0.02);
+}
+"""

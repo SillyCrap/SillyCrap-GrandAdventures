@@ -21,6 +21,8 @@ const LOOKOUT_Z := 62.0             # south of this the land drops to the valley
 const VALLEY_Y := -21.0
 
 
+const GLACIER_TARN := preload("res://scripts/glacier_tarn.gd")
+
 const RENDER_CELL := 60.0
 # Preserve the full render samples for shoreline fitting and keep terrain
 # collision unchanged. On Android the original GPU mesh is not retained.
@@ -208,7 +210,8 @@ func height_at(x: float, z: float) -> float:
 			return lerpf(h, 31.97, guide)
 		return h
 	h = HighMountain.shape(x, z, Valley.shape(x, z, _gorges(x, z, River.carve(x, z, h))))
-	return MedusaShrine.shape_land(x, z, Ridge.shape_landing(x, z, h))
+	var shaped := GLACIER_TARN.shape(x, z, MedusaShrine.shape_land(x, z, Ridge.shape_landing(x, z, h)))
+	return GLACIER_TARN.trail_grade(x,z,shaped)
 
 
 ## Gorges: deep cuts between peaks (the rope bridges cross them). [from, to, half-width, floor height]
@@ -307,7 +310,7 @@ func _make() -> Array:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for v in verts:
-		st.set_color(Color(Paths.weight(v.x, v.z), 0, Paths.lush(v.x, v.z), Paths.thermal(v)))   # (how worn: the trails; how lush: the bog)
+		st.set_color(Color(maxf(Paths.weight(v.x, v.z), GLACIER_TARN.trail_ink(v.x,v.z)), 0, maxf(Paths.lush(v.x, v.z), GLACIER_TARN.bank_cover(v.x, v.z)), Paths.thermal(v)))   # (how worn: the trails; how lush: the bog)
 		st.add_vertex(v)
 	for j in rd - 1:
 		for i in rw - 1:
@@ -444,6 +447,8 @@ func _plant() -> void:
 		if up < 0.72 or y > 70.0:
 			continue
 		var turn := Basis(Vector3.UP, rng.randf() * TAU)
+		if GLACIER_TARN.water_clear(x,z) or GLACIER_TARN.trail_sample(x,z).x < 2.4:
+			continue
 		if nf[0] < 3.5:
 			continue                                                           # (not on the paths and streets)
 		if nf[0] < 6.5:                                                        # the edges of the paths: stones
@@ -929,6 +934,17 @@ void fragment() {
 		float damp = smoothstep(0.40,0.76,pooling) * wet;
 		ROUGHNESS = mix(ROUGHNESS,mix(0.83,0.34,damp),exposed*0.88);
 		SPECULAR = mix(SPECULAR,0.24+damp*0.12,exposed);
+	}
+	// The sheltered east tarn keeps short alpine grass and wet grey scree,
+	// a separate palette from the warm honey regions high above the snow line.
+	if (green > 0.025 && wpos.x > 72.0 && wpos.x < 127.0 && wpos.z > -34.0 && wpos.z < 17.0) {
+		float patch=vn(wpos.xz*0.42);
+		float heath=smoothstep(0.04,0.57,green+(patch-0.5)*0.23)
+			*(1.0-smoothstep(0.30,0.68,steep))*smoothstep(0.025,0.17,green);
+		vec3 tundra=mix(vec3(0.18,0.23,0.15),vec3(0.36,0.39,0.235),vn(wpos.xz*0.89));
+		tundra=mix(tundra,r*0.72,smoothstep(0.60,0.90,patch)*0.56);
+		ALBEDO=mix(ALBEDO,tundra,heath*0.92);
+		ROUGHNESS=mix(ROUGHNESS,0.83,heath);
 	}
 	// Dark ribs cut across sediment beds on the broad, high backdrop.
 	if (marks && wpos.x < -135.0 && wpos.x > -221.0 && wpos.z < -116.0 && wpos.y > -23.0) {
