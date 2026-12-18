@@ -179,6 +179,10 @@ func _hall_floor() -> PackedVector3Array:
 
 static func _face_point(side: int, along: float, y: float) -> Vector3:
 	var portal := smoothstep(0.12,4.2,_gate_gap(side,along))
+	# Leave the incoming shaft's reveal pockets open at both viewing
+	# shoulders, so the rock can't put a flat backside in close cameras.
+	if side==3:
+		portal*=lerpf(0.075,1.0,smoothstep(3.45,7.25,absf(absf(along)-6.2)))
 	var root := (1.0-smoothstep(0.09,8.0,y))*0.79
 	var bulk := (0.50+0.50*sin(along*0.32+side*1.9+
 		sin(along*0.17+side)*1.25))*(0.88+pow(absf(sin(y*0.60+along*0.20)),3.1)*0.57)
