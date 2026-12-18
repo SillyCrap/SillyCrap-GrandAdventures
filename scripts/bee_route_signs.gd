@@ -19,6 +19,7 @@ const TURNS := [
 	[Vector2(-51.1,-7.1), Vector2(-0.90,-0.38)],
 	[Vector2(-60.0,-16.8), Vector2(-0.57,-0.83)],
 	[Vector2(-67.0,-31.5), Vector2(-0.54,-0.83)],
+	[Vector2(-91.0,-43.0), Vector2(-1.0,0.0)],
 	[Vector2(-123.5,-94.6),Vector2(-1,-0.27)],
 	[Vector2(-140.7,-100.75),Vector2(-1,-0.42)],
 	[Vector2(-154.8,-104.0),Vector2(-1,0.16)],
@@ -35,7 +36,14 @@ static func install(parent: Node3D, terrain: Terrain, descent: Array, forest_rou
 	var loam := []
 	var widths := []
 	for p: Vector3 in descent:
-		loam.append(Vector3(p.x,p.z,p.y))
+		var guide_z := p.y
+		# Match the center opening of the city gate, rather than the nearby
+		# support post at z = -44.17. No terrain or collision is changed.
+		if p.x < -85.0:
+			guide_z = -43.0
+		if p.x > -20.0:
+			guide_z = -4.15
+		loam.append(Vector3(p.x,p.z,guide_z))
 		widths.append(2.75)
 	BogAtmosphere.guide_trail(root, terrain, loam, widths)
 	var forest: Array = forest_route.duplicate()
