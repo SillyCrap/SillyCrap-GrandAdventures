@@ -7,7 +7,8 @@ class_name SaveGame
 const SAVE := "user://save.json"
 const SETTINGS := "user://settings.cfg"
 const DEFAULTS := {"master": 1.0, "effects": 1.0, "voices": 1.0, "narrator": true, "rumble": true, "fullscreen": false, "camera": 1,
-	"camera_p1": -1, "camera_p2": -1, "camera_p3": -1, "camera_p4": -1, "camera_p5": -1}   # (each player's own view; -1: the shared one)
+	"camera_p1": -1, "camera_p2": -1, "camera_p3": -1, "camera_p4": -1, "camera_p5": -1,
+	"render_scale": 100, "material_quality": 0, "shadow_quality": 2, "reflections": 0}   # (each player's own view; -1: the shared one)
 
 static var settings := {}
 
@@ -92,8 +93,12 @@ static func get_setting(key: String):
 static func set_setting(key: String, value) -> void:
 	if settings.is_empty():
 		load_settings()
-	settings[key] = value
-	apply_settings()
+	if key in GameGraphics.OPTIONS:
+		settings[key] = GameGraphics.clean_value(key, value)
+		GameGraphics.apply_current()
+	else:
+		settings[key] = value
+		apply_settings()
 	var cf := ConfigFile.new()
 	for k in settings:
 		cf.set_value("game", k, settings[k])
@@ -102,10 +107,13 @@ static func set_setting(key: String, value) -> void:
 
 static func load_settings() -> void:
 	settings = DEFAULTS.duplicate()
+	for key: String in GameGraphics.OPTIONS:
+		settings[key] = GameGraphics.default_value(key)
 	var cf := ConfigFile.new()
 	if cf.load(SETTINGS) == OK:
 		for k in DEFAULTS:
-			settings[k] = cf.get_value("game", k, DEFAULTS[k])
+			var value = cf.get_value("game", k, settings[k])
+			settings[k] = GameGraphics.clean_value(k, value) if k in GameGraphics.OPTIONS else value
 
 
 static func apply_settings() -> void:
