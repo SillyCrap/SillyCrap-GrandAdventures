@@ -42,7 +42,7 @@ class Resident extends Npc:
 		var delta := nearby.global_position-global_position
 		if absf(delta.y)>1.15:
 			return # no talk across a terrace retaining wall or gorge level
-		var pressed := nearby.controlled and delta.length()<2.78 and nearby.power_t-nearby.last_interact_t<0.28 			and _last_press.get(nearby.get_instance_id(),-INF)!=nearby.last_interact_t
+		var pressed: bool = nearby.controlled and delta.length()<2.78 and nearby.power_t-nearby.last_interact_t<0.28 			and _last_press.get(nearby.get_instance_id(),-INF)!=nearby.last_interact_t
 		if pressed:
 			_last_press[nearby.get_instance_id()]=nearby.last_interact_t
 		var greeting: bool = clock>=_greet_again and bool(extra.get("at_stop",false)) and delta.length()<4.7
@@ -56,7 +56,7 @@ class Resident extends Npc:
 			_talk_until=clock+(2.1 if pressed else 1.35)
 
 
-## Call last inside Folk.setup, after the established roster/farm nodes and
+## Call last inside Folk._ready, after the established roster/farm nodes and
 ## before the return. No active scene tree is needed: baked terrain only.
 static func build(folk: Folk) -> Array[Npc]:
 	var results: Array[Npc] = []
