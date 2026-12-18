@@ -7,6 +7,7 @@ class_name Quests
 ##    monastery. You carry it on your back the whole way.
 ##  - Old Wen's hat: he's lost it at the Spires (the wind took it). Find it, bring it back.
 
+const ROCCO_JOB := preload("res://scripts/rocco_bell_quest.gd")
 const REACH := 3.0
 const JOBS := {
 	"delivery": {"giver": "Innkeeper Bo", "to": "Abbot Gyal", "pay": 6,
@@ -37,6 +38,7 @@ var queen_line := 0
 var queen_turns := 0
 var _queen_press_time := -10.0
 var _queen_clock := 0.0
+var rocco_job: Node
 
 
 func setup(main_) -> Quests:
@@ -45,6 +47,8 @@ func setup(main_) -> Quests:
 	for k in JOBS:
 		state[k] = ""
 	_place_hat.call_deferred()
+	rocco_job=ROCCO_JOB.new().setup(main_)
+	add_child(rocco_job)
 	return self
 
 
@@ -69,6 +73,7 @@ func _process(dt: float) -> void:
 		return
 	_queen_clock += dt
 	_queen_conversation()
+	rocco_job.step(dt,_seen)
 	for p in main.all_pets():
 		if not is_instance_valid(p):
 			continue

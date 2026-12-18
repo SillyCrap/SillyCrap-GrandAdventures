@@ -29,6 +29,7 @@ static func save(main) -> bool:
 		"honey_left": left,
 		"checkpoint": [g.checkpoint.x, g.checkpoint.y, g.checkpoint.z],
 		"explored_places": main.exploration_map.to_save() if main.get("exploration_map") else [],
+		"rocco_bell_quest": main.quests.rocco_job.to_save() if main.quests and main.quests.rocco_job else 0,
 		"ice_smashed": main.level.ice == null or not is_instance_valid(main.level.ice) or main.level.ice.get("broken") == true,
 	}
 	var f := FileAccess.open(SAVE, FileAccess.WRITE)
@@ -49,6 +50,8 @@ static func load_into(main) -> bool:
 	var g = main.get_node("/root/Game")
 	if main.get("exploration_map"):
 		main.exploration_map.restore(data.get("explored_places", []))
+	if main.quests and main.quests.rocco_job:
+		main.quests.rocco_job.restore(int(data.get("rocco_bell_quest",0)))
 	var left: Array = data.get("honey_left", [])
 	for h in main.get_tree().get_nodes_in_group("honey"):          # pots already found are gone
 		var still := false

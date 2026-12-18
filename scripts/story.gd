@@ -200,6 +200,12 @@ func _start_fight() -> void:
 	bear.extra["pose"] = "idle"
 	bear.state = "idle"
 	bear.extra["fight"] = true
+	# The imported bear's big gesture doubles as the first waking roar.
+	# It fits in the existing lead-in; the attack timer is not extended.
+	if bear.anim and bear.anim.has_animation("special"):
+		bear.hold("special",1.02)
+	elif bear.anim and bear.anim.has_animation("act"):
+		bear.hold("act",.9)
 	Anime.emote(bear, "anger", 2.0)
 	bear.say("WHO DARES WAKE ME?!")
 	main.react(bear, "RAAAH!!", Color(0.85, 0.1, 0.1), true)
