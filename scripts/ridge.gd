@@ -14,6 +14,27 @@ const FIRST_STAIR := Vector3(54.0, 16.2, -8.5)
 # Keep the runoff on the exposed mountain flank, east of the stair rail.
 const SPRING_HEAD := Vector2(69.20,-32.30)
 const SPRING_DRAIN := Vector2(62.30,-22.55)
+# Crest and toe of each rock shelf (upstream to downstream). The trough
+# all along the side of the ridge is shaped relative to these water levels.
+const RUN_Y := [34.32,33.76,33.22,32.50,31.17,29.54,27.78,25.91,24.20,23.03,22.28,21.64,20.77]
+
+static func meltwater_grade(x: float,z: float, base: float) -> float:
+	if x < 62.05 or x > 73.0 or z < -36.0 or z > -20.0:
+		return base
+	var p := Vector2(x,z)
+	var a := SPRING_HEAD
+	var axis := SPRING_DRAIN-a
+	var t := clampf((p-a).dot(axis)/axis.length_squared(),0.0,1.0)
+	var d := p.distance_to(a+axis*t)
+	var row := t*12.0
+	var i := mini(floori(row),11)
+	var surface := lerpf(RUN_Y[i],RUN_Y[i+1],row-i)
+	# Bed is lowered under midstream scenery; the wet grade is separate
+	# from the landside footway, which is entirely west of x=62.
+	var bed := surface-.67+smoothstep(1.02,2.95,d)*1.66
+	var lip := (1.0-smoothstep(1.11,3.0,d))*smoothstep(62.05,63.20,x)
+	return lerpf(base,minf(base,bed),lip)
+
 
 var tower: Node3D
 var dock: Node3D
@@ -80,23 +101,19 @@ func _ledge_spring(terrain: Terrain) -> void:
 	var floor := terrain.visual_surface_vertices()
 	var anchors := []
 	var across := (SPRING_DRAIN-SPRING_HEAD).orthogonal().normalized()
-	var last := INF
-	for i in 22:
-		var t := float(i)/21.0
+	for i in RUN_Y.size():
+		var t := float(i)/float(RUN_Y.size()-1)
 		var p := SPRING_HEAD.lerp(SPRING_DRAIN,t)
-		p += across*sin(t*PI)*sin(t*8.5)*0.36
-		var h := terrain.visual_surface_y(p.x,p.y,floor)
-		var surface := minf(last-.018,h+.27)
-		anchors.append(Vector3(p.x,surface,p.y))
-		last=surface
+		p += across*sin(t*PI)*sin(t*8.5)*0.22
+		anchors.append(Vector3(p.x,RUN_Y[i],p.y))
 	var lip: Vector3 = anchors[-2]
 	var out := Vector3((SPRING_HEAD-SPRING_DRAIN).x,0,(SPRING_HEAD-SPRING_DRAIN).y).normalized()
-	River.CULVERT.place(water, lip, out, .62, "SnowmeltRailDrain")
+	River.CULVERT.place(water, lip - out * .25 + Vector3.UP * .037, out, .70, "SnowmeltRailDrain")
 	var source: Vector3=anchors[0]
 	Kit.place(water, "rocks_b", source + out * .79 -Vector3.UP*.20, .68, 2.65)
 	Kit.place(water, "rocks_d", lip + Vector3(across.x,-.24,across.y)*1.22, 1.89, 1.40)
 	Kit.place(water, "rocks_c", lip - Vector3(across.x,.2,across.y)*1.19, .4, 1.23)
-	water._run(anchors,.54,"RidgeMeltwaterStream",terrain,floor)
+	water._run(anchors,.73,"RidgeMeltwaterStream",terrain,floor)
 	var foam := WaterFx.current_spray(water,lip+out*.55,0.74,-out,1.02)
 	foam.amount=8
 	water.set_meta("stream_head",source)

@@ -1,6 +1,6 @@
 extends RefCounted
-## Render-only structure fitted to existing scaffolds and mine lanes. The
-## overhead links support the scene silhouette, not a new traversal route.
+## Timbered mine structure fitted to existing scaffolds and mine lanes.
+## The small signed loading lookout is playable; overhead links are scenery.
 const FINISH := preload("res://scripts/jade_worksite_finishes.gd")
 
 var wood: SurfaceTool
@@ -44,7 +44,84 @@ func build_hall(owner: Node3D, center: Vector3, towers: Array[Vector3], rock: Ma
 	_lighting(setpiece,center+Vector3(8.8,7.1,-15.9),Color(1.0,0.72,0.38),3.0,18.5)
 	_lighting(setpiece,center+Vector3(-3.4,3.80,11.9),Color(0.89,0.69,0.45),2.7,17.5)
 	_lighting(setpiece,center+Vector3(-8.8,7.1,-14.3),Color(0.74,0.91,0.83),2.9,14.7)
+	_loading_lookout(setpiece, towers[0])
 	_flush(setpiece)
+
+# The lookout sits southwest of the Ash line, entirely beyond the
+# Honeyvein switch. Continuous walk collision under slightly uneven boards.
+func _loading_lookout(owner: Node3D, tower: Vector3) -> void:
+	var building := StaticBody3D.new()
+	building.name = "LoadingLookoutCollision"
+	owner.add_child(building)
+	var run := tower + Vector3(12.0, 0.085, 4.48)
+	var top := tower + Vector3(3.32, 3.08, 4.48)
+	var end := tower + Vector3(-0.86, 3.08, 4.48)
+	var half := 1.66
+	var up := Vector3.UP
+	var edge := Vector3.BACK
+	for pair: Array in [[run, top], [top, end]]:
+		var a: Vector3 = pair[0]
+		var b: Vector3 = pair[1]
+		var level := (b-a).normalized()
+		var steps := ceili(a.distance_to(b)/0.38)
+		for n in steps:
+			var at := a.lerp(b,(n+0.5)/steps)
+			var shade := 0.78+0.10*sin(n*1.74)
+			_bar(wood,at-edge*(half+0.04*sin(n*2.0))-up*0.07,
+				at+edge*(half+0.03*cos(n*2.8))-up*0.07,0.40,0.14,Color(shade,shade*0.77,shade*0.57))
+		var section_up := edge.cross(level).normalized()
+		if section_up.y < 0:
+			section_up = -section_up
+		_lookout_box(building,(a+b)*0.5-section_up*0.13,Vector3(a.distance_to(b)+0.05,0.26,half*2),Basis(level,section_up,level.cross(section_up)))
+		for s: float in [-1,1]:
+			var p := a+edge*half*s
+			var q := b+edge*half*s
+			_bar(wood,p-up*0.18,q-up*0.18,0.22,0.30,Color(0.66,0.46,0.31))
+			_lookout_rail(building,p,q)
+	_lookout_rail(building,end-edge*half,end+edge*half)
+	for t: float in [0.36, 0.72, 1.0, 1.45, 2.0]:
+		var at := run.lerp(top,t) if t<=1.0 else top.lerp(end,t-1.0)
+		for side: float in [-1,1]:
+			var p := at+edge*(half-0.15)*side
+			var foot := Vector3(p.x,run.y-0.14,p.z)
+			_bar(wood,foot,p,0.21,0.27,Color(0.72,0.51,0.32))
+			if p.y-foot.y>1.4:
+				_bar(wood,foot,p-edge*side*2.9-up*0.36,0.15,0.18,Color(0.67,0.47,0.29))
+	var sign_point := run + edge*half + up*1.72
+	var sign_label := Label3D.new()
+	sign_label.text = "ORE LOOKOUT"
+	sign_label.font_size = 36
+	sign_label.pixel_size = 0.0068
+	sign_label.outline_size = 8
+	sign_label.modulate = Color(0.98,0.80,0.52)
+	sign_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sign_label.position = sign_point
+	owner.add_child(sign_label)
+	_post_lamp(owner,sign_point+up*0.91,1.12,6.3)
+	_post_lamp(owner,end-edge*half+up*1.50,1.20,6.6)
+	# Spotter's ore sample shelf off to one side; through route stays clear.
+	_crate(end+Vector3(0.30,0,1.06),0.56)
+	_crate(end+Vector3(0.92,0,1.04),0.44)
+
+func _lookout_rail(collision: StaticBody3D, p: Vector3, q: Vector3) -> void:
+	var step := ceili(p.distance_to(q)/1.62)
+	var up := Vector3.UP
+	for n in range(step+1):
+		var at := p.lerp(q,float(n)/step)
+		_bar(wood,at-up*0.11,at+up*1.22,0.16,0.19,Color(0.80,0.59,0.37))
+	_bar(wood,p+up*1.13,q+up*1.13,0.17,0.19,Color(0.77,0.56,0.35))
+	_bar(wood,p+up*0.55,q+up*0.55,0.11,0.13,Color(0.66,0.46,0.28))
+	var along := (q-p).normalized()
+	var side := along.cross(up).normalized()
+	_lookout_box(collision,(p+q)*0.5+up*0.57,Vector3(p.distance_to(q)+0.09,1.17,0.18),Basis(along,side.cross(along),side))
+
+func _lookout_box(owner: StaticBody3D, center: Vector3, size: Vector3, basis: Basis) -> void:
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	cs.shape = box
+	cs.transform = Transform3D(basis,center)
+	owner.add_child(cs)
 
 func _raised_lode(owner: Node3D, base: Vector3, rock: Material) -> void:
 	var ragged := _surface()

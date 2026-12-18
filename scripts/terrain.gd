@@ -211,7 +211,7 @@ func height_at(x: float, z: float) -> float:
 		return h
 	h = HighMountain.shape(x, z, Valley.shape(x, z, _gorges(x, z, River.carve(x, z, h))))
 	var shaped := GLACIER_TARN.shape(x, z, MedusaShrine.shape_land(x, z, Ridge.shape_landing(x, z, h)))
-	return GLACIER_TARN.trail_grade(x,z,shaped)
+	return Ridge.meltwater_grade(x,z,GLACIER_TARN.trail_grade(x,z,shaped))
 
 
 ## Gorges: deep cuts between peaks (the rope bridges cross them). [from, to, half-width, floor height]
