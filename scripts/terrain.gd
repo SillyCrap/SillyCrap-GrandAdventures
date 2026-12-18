@@ -939,10 +939,22 @@ float local_track(vec2 p, vec2 a, vec2 b) {
 	vec2 ab = b - a;
 	return length(p - a - ab * clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0));
 }
+// World-height surface gradient on the already-rendered ground. Keep the
+// height field independent of fwidth, so grazing slopes do not flicker.
+vec3 ground_relief(vec3 view_p, vec3 n, float height, float gain) {
+	vec3 px = dFdx(view_p);
+	vec3 py = dFdy(view_p);
+	vec3 sx = cross(py,n);
+	vec3 sy = cross(n,px);
+	float area = dot(px,sx);
+	vec3 g = sign(area) * (sx*dFdx(height) + sy*dFdy(height)) / max(abs(area),.0000003);
+	return normalize(n - gain*g / max(1.0,length(g)*.70));
+}
 void fragment() {
 	highp float meters_per_pixel = max(length(dFdx(wpos)), length(dFdy(wpos)));
 	float normal_detail = 1.0 - smoothstep(0.62, 3.1, meters_per_pixel);
-	float grains_visible = 1.0 - smoothstep(0.14, 0.37, meters_per_pixel);
+	highp vec2 ground = wpos.xz;
+	float grit_scale = 1.0-smoothstep(.065,.29,meters_per_pixel);
 	float n = vn(wpos.xz * 0.08) * 0.6 + vn(wpos.xz * 0.4) * 0.4;
 	float steep = 1.0 - abs(wnorm.y);
 	vec2 side = vec2(wpos.x + wpos.z, wpos.y);                                              // (on a cliff: across, up)
@@ -965,7 +977,14 @@ void fragment() {
 			pr = mix(pr,broad,k*.82);
 		}
 		r = mix(r,pr*vec3(1.0,.98,.96),.48) * (.94+.12*band);
-		s *= mix(texture(snow_tex, wpos.xz * 0.12).rgb, texture(snow_tex, wpos.zx * 0.043).rgb, k) * 1.05;
+		// The source remains a painted detail layer, not a full repeated field.
+		vec2 snow_uv = vec2(dot(ground,vec2(.81,.585)), dot(ground,vec2(-.585,.81))) * .078;
+		snow_uv += vec2(n-.5,band-.5)*.25;
+		vec3 brush = texture(snow_tex,snow_uv).rgb;
+		if (!handheld_materials) {
+			brush = mix(brush,texture(snow_tex,ground.yx*.041+vec2(.49,.13)).rgb,k*.74);
+		}
+		s *= mix(vec3(.96),brush*1.05,.34);
 		if (has_rock_normal) {
 			vec3 near_rock = rock_slope(q * .095,bw);
 			vec3 far_rock = near_rock;
@@ -975,21 +994,22 @@ void fragment() {
 			micro_slope += mix(near_rock, far_rock * 0.43, k) * (1.0-lie) * 1.04;
 		}
 		if (has_snow_normal) {
-			vec2 near_snow = normal_slope(snow_normal, wpos.xz * 0.12);
+			vec2 near_snow = normal_slope(snow_normal, snow_uv);
+			near_snow = vec2(.81*near_snow.x-.585*near_snow.y,.585*near_snow.x+.81*near_snow.y);
 			vec2 far_snow = near_snow;
 			if (!handheld_materials) {
-				far_snow = normal_slope(snow_normal, wpos.zx * 0.043).yx;
+				far_snow = normal_slope(snow_normal, ground.yx*.041+vec2(.49,.13)).yx;
 			}
 			vec2 g = mix(near_snow, far_snow * 0.36, k);
 			// The broad map shapes the drift; a mipmapped close layer gives the
 			// fresh surface softness without hard, bright speckles at distance.
 			vec2 powder = vec2(0.0);
 			if (!handheld_materials) {
-				powder = normal_slope(snow_normal, wpos.xz * 0.86);
+				powder = normal_slope(snow_normal, ground*.57+vec2(n*.13,band*.22));
 			}
-			micro_slope += vec3(g.x, 0.0, g.y) * lie * 0.55;
+			micro_slope += vec3(g.x, 0.0, g.y) * lie * 0.33;
 			float unpacked = 1.0 - smoothstep(0.3, 0.8, worn);
-			micro_slope += vec3(powder.x, 0.0, powder.y) * lie * unpacked * 0.28;
+			micro_slope += vec3(powder.x, 0.0, powder.y) * lie * unpacked * 0.16;
 		}
 	}
 	// Cloud Dock is cut into broken glacial slate, not the generic
@@ -1009,13 +1029,19 @@ void fragment() {
 	r = mix(r, r * vec3(0.78, 0.86, 0.62), lich * 0.6);
 	r *= 1.0 - smoothstep(0.7, 0.9, vn(vec2(side.x * 0.35, wpos.y * 0.04))) * 0.3 * steep;
 	r *= 0.9 + vn(side * 1.4) * 0.15;                                                        // (blotchy, not lined)
-	// - on the snow: wind ripples (light and shade), soft mottling, grubby patches, thin spots showing earth and
-	//   dry grass, pebbles and twigs poking through, and footprint-ish dimples
-	vec2 wdir = normalize(vec2(0.8, 0.6));
-	float along = dot(wpos.xz, wdir) * 1.7 + vn(wpos.xz * 0.12) * 6.0;
-	float ripple = sin(along) * 0.5 + 0.5;
-	float rip_k = lie * (1.0 - steep) * smoothstep(0.3, 0.7, vn(wpos.xz * 0.05));
-	vec3 nrip = normalize(vec3(wdir.x * cos(along) * 0.12 * rip_k, 1.0, wdir.y * cos(along) * 0.12 * rip_k));
+	// A few uneven broad wind-packed drifts, not a repeated sine ripple.
+	// Connected lee-side banks get a rounded shoulder and warmer thin crests.
+	vec2 dr = vec2(ground.x*.79+ground.y*.61,ground.y*.79-ground.x*.61);
+	float powder_mass = vn(dr*vec2(.17,.33)+vec2(n*1.48,-n*.74));
+	float shelter = vn(dr*vec2(.072,.12)+vec2(7.3,-2.1));
+	float bank_noise = vn(dr*vec2(.46,.93)+vec2(shelter*1.69,n*.91));
+	float drift = smoothstep(.27,.73,powder_mass*.73+bank_noise*.27);
+	float loose = smoothstep(.20,.82,shelter*.63+powder_mass*.37);
+	// Broken powder facets sit in the lee of each drift. These are pale
+	// patches in a joined layer, not an isolated cast of colored stones.
+	float splint = vn(dr*vec2(1.31,3.42)+vec2(bank_noise*1.57,-powder_mass*1.19));
+	float crust = smoothstep(.32,.70,splint*.68+bank_noise*.32);
+	float snow_body = .14*drift+.047*bank_noise+.036*crust;
 	float rock_mask = 1.0-smoothstep(.25,.83,lie);
 	vec4 geology = vec4(0.0,1.0,0.0,0.0);
 	if (!handheld_materials && rock_mask > .025) {
@@ -1031,38 +1057,54 @@ void fragment() {
 		physical_bed = rock_mask * wr_gradient(wpos,wnorm,geology,span,weather_band*.72,weather_chip*.58);
 	}
 	vec3 detailed_normal = normalize(wnorm + micro_slope * normal_detail - physical_bed);
-	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(mix(detailed_normal, nrip, rip_k * 0.6)), 0.0)).xyz);
-	s *= 0.95 + ripple * 0.06 * rip_k;
-	s *= 0.93 + vn(wpos.xz * 0.03) * 0.1;                                                         // big soft mottling
-	s = mix(s, s * vec3(0.9, 0.88, 0.86), smoothstep(0.6, 0.85, vn(wpos.xz * 0.21 + 3.0)) * 0.7);   // grubby patches
-	float thin = smoothstep(0.74, 0.86, vn(wpos.xz * 0.11 + 7.0) * 0.75 + vn(wpos.xz * 0.9) * 0.25) * (1.0 - steep) * step(wpos.y, 120.0);
-	vec3 bare = mix(vec3(0.36, 0.31, 0.24), vec3(0.5, 0.48, 0.3), vn(wpos.xz * 2.5));         // earth and dry grass
-	s = mix(s, bare, thin * 0.85);
-	float stones = smoothstep(0.88, 0.93, vn(wpos.xz * 3.7 + 11.0));
-	s = mix(s, vec3(0.34, 0.33, 0.35), stones * grains_visible * 0.75 * lie);                                    // pebbles
-	float twig = (1.0 - smoothstep(0.0, 0.03, abs(vn(vec2(wpos.x * 9.0, wpos.z * 2.2)) - 0.5))) * step(0.9, vn(wpos.xz * 2.4 + 5.0));
-	s = mix(s, vec3(0.3, 0.22, 0.15), twig * grains_visible * 0.8 * lie);                                        // twigs
-	float dimple = smoothstep(0.7, 0.95, vn(wpos.xz * 5.5)) * smoothstep(0.55, 0.75, vn(wpos.xz * 0.3 + 2.0));
-	s *= 1.0 - dimple * grains_visible * 0.08;
-	// round the honey bog: moss and grass, warm and green, a little snow left in the hollows
-	float moss = smoothstep(0.15, 0.6, green + (vn(wpos.xz * 0.4) - 0.5) * 0.35)
-		* (1.0-smoothstep(-20.0,-8.0,wpos.y)); // keep Bog greenery off high cliff tops
-	vec3 grass = mix(vec3(0.24, 0.36, 0.17), vec3(0.4, 0.48, 0.24), vn(wpos.xz * 1.1));
-	grass = mix(grass, vec3(0.62, 0.52, 0.2), smoothstep(0.7, 0.9, vn(wpos.xz * 0.25 + 4.0)) * 0.6);   // (honey-stained patches)
-	grass *= 0.85 + vn(wpos.xz * 4.0) * 0.25;
-	s = mix(s, grass, moss * (1.0 - smoothstep(0.82, 0.95, vn(wpos.xz * 0.6 + 9.0)) * 0.6));
-	ALBEDO = mix(r, s, lie);
-	// a worn path: snow packed down to earth and pebbles, ragged at the edges, a little bank of snow either side
-	float ragged = worn + (vn(wpos.xz * 0.7) - 0.5) * 0.35 + (vn(wpos.xz * 3.1) - 0.5) * 0.12;
-	float pk = smoothstep(0.38, 0.62, ragged) * (1.0 - smoothstep(0.35, 0.6, steep));
-	vec3 earth = mix(vec3(0.46, 0.40, 0.36), vec3(0.66, 0.62, 0.6), vn(wpos.xz * 1.3));
-	vec3 packed = mix(vec3(0.74, 0.74, 0.78), vec3(0.86, 0.86, 0.9), vn(wpos.xz * 2.2));
-	vec3 pathc = mix(packed, earth, smoothstep(0.55, 0.95, ragged) * 0.7);
-	float peb = smoothstep(0.78, 0.86, vn(wpos.xz * 6.0));
-	pathc = mix(pathc, vec3(0.38, 0.37, 0.38), peb * grains_visible * 0.55 * smoothstep(0.6, 0.9, ragged));
-	float bank = smoothstep(0.18, 0.36, ragged) * (1.0 - smoothstep(0.36, 0.5, ragged)) * (1.0 - steep);
-	ALBEDO = mix(ALBEDO, pathc, pk * 0.9);
-	ALBEDO += vec3(0.06, 0.06, 0.07) * bank;
+	NORMAL = normalize((VIEW_MATRIX * vec4(detailed_normal, 0.0)).xyz);
+	// Subtle cool accumulation in the hollows; exposed shale happens in a
+	// few connected streaks, not isolated oval stones sprinkled on the snow.
+	s *= mix(vec3(.91,.94,.98),vec3(1.03,1.026,1.012),drift);
+	s *= 1.0 + (.17*crust-.074) * (.35+.65*grit_scale);
+	float exposure = smoothstep(.50,.77,(1.0-loose)*.61+(1.0-drift)*.39);
+	exposure *= smoothstep(.26,.70,steep+.24*(1.0-shelter)) * lie * step(wpos.y,120.0);
+	vec3 bare = mix(vec3(.39,.346,.292),vec3(.53,.47,.386),bank_noise);
+	s = mix(s,bare,exposure*.51);
+	// Round the honey bog: broad moss in warm gutters rather than a
+	// uniform flat field. Dedicated mud/water/ash logic below still owns it.
+	float moss = smoothstep(.12,.58,green+(powder_mass-.5)*.28)
+		*(1.0-smoothstep(-20.0,-8.0,wpos.y));
+	vec3 grass = mix(vec3(.236,.327,.146),vec3(.392,.431,.211),shelter*.64+bank_noise*.36);
+	grass = mix(grass,vec3(.533,.447,.20),smoothstep(.64,.86,powder_mass)*.34);
+	s = mix(s,grass,moss*(.88+.12*bank_noise));
+	ALBEDO = mix(r,s,lie);
+	// The path keeps its authored center. Its edges break along local banks,
+	// and shallow packed ruts read under side lighting instead of a smooth
+	// flat stripe outlined by a white halo.
+	float ragged = worn + (powder_mass-.5)*.23 + (bank_noise-.5)*.16+(splint-.5)*.10;
+	float pk = smoothstep(.30,.69,ragged)*(1.0-smoothstep(.35,.66,steep));
+	float tread_core = smoothstep(.43,.91,ragged);
+	float compacted = smoothstep(.28,.76,bank_noise*.54+shelter*.46);
+	float slate_gutter = smoothstep(.28,.75,powder_mass*.49+(1.0-bank_noise)*.51);
+	vec3 damp_earth = vec3(.409,.346,.287);
+	vec3 dry_earth = vec3(.591,.531,.458);
+	vec3 earth = mix(damp_earth,dry_earth,compacted);
+	earth = mix(earth,earth*vec3(.87,.935,1.06),slate_gutter*.36);
+	vec3 packed = mix(vec3(.64,.66,.69),vec3(.805,.799,.776),compacted*.73+drift*.27);
+	vec3 pathc = mix(packed,earth,tread_core*(.64+.22*slate_gutter));
+	float exposed_chalk = smoothstep(.24,.78,splint*.67+slate_gutter*.33);
+	// Tiny light seams in compact ground, not the old dark pebble overlay.
+	pathc *= 1.0 + (.21*exposed_chalk-.090) * (.55+.45*grit_scale);
+	if (pk > .025 && grit_scale > .007 && !handheld_materials) {
+		// Dry shale is a low-contrast fine brush, never dark polka dots.
+		float dry_brush = vn(dr*vec2(4.8,8.2)+vec2(bank_noise,drift));
+		pathc *= .96 + .075*grit_scale*dry_brush;
+	}
+	float shoulder = smoothstep(.13,.35,ragged)*(1.0-smoothstep(.44,.64,ragged))
+		* lie * mix(.18,.76,drift);
+	ALBEDO = mix(ALBEDO,pathc,pk*.94);
+	ALBEDO = mix(ALBEDO,s*vec3(1.018,1.014,1.01),shoulder*.21);
+	float track_height = .077*bank_noise-.079*compacted+.049*exposed_chalk;
+	float snow_weight = lie * (1.0-moss*.72);
+	float top_height = mix(snow_body*snow_weight,track_height,pk);
+	float top_gain = (1.0-smoothstep(.13,.49,meters_per_pixel))*(1.0-smoothstep(.39,.72,steep));
+	NORMAL = ground_relief(VERTEX,NORMAL,top_height,top_gain*(handheld_materials ? .59 : .77));
 	// scorched: black ash and cinders (round Mount Gloom)
 	float ash = smoothstep(0.1, 0.6, burnt + (vn(wpos.xz * 0.5) - 0.5) * 0.4);
 	vec3 cinder = mix(vec3(0.07, 0.06, 0.06), vec3(0.2, 0.17, 0.16), vn(wpos.xz * 1.9)) + vec3(0.25, 0.06, 0.0) * smoothstep(0.86, 0.9, vn(wpos.xz * 4.0)) * burnt;

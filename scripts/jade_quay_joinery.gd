@@ -5,17 +5,69 @@ extends RefCounted
 
 static var _materials: Dictionary = {}
 
-static func _pale() -> Material:
-	if not _materials.has("pale"):
-		var pixels:=Image.create(64,64,false,Image.FORMAT_RGB8)
-		for y in 64:
-			for x in 64:
-				var a:=TAU*float(x)/64.0; var b:=TAU*float(y)/64.0
-				var mottled:=.91+.025*sin(a*2.0+b)*cos(b*3.0)+.018*sin(a*7.0-b*3.0)+.010*sin(a*19.0+b*21.0)
-				pixels.set_pixel(x,y,Color(mottled,mottled,mottled))
-		pixels.generate_mipmaps()
-		_materials.pale = Mats.snowy(ImageTexture.create_from_image(pixels),0.44,0.07,Color("#e8dec5"),false,0.96,0.21)
-	return _materials.pale
+# Shared small baked maps. A post is a single piece of wood: no
+# fence-plank seams crossing its broad face. Texture direction is chosen
+# when the joiner makes each geometric component, not in a per-pixel shader.
+static func _finish(kind:String)->StandardMaterial3D:
+	if _materials.has(kind):
+		return _materials[kind]
+	var plaster:=kind=="lime"
+	var m:=StandardMaterial3D.new()
+	m.roughness=0.94 if plaster else 0.88
+	var color:Color={"lime":Color("#e8dcc2"),"wood":Color("#63412f"),"edge":Color("#9a6c40"),
+		"paint":Color("#617d64"),"red":Color("#97624d")}[kind]
+	m.albedo_color=color
+	var pairs:Dictionary=_maps(plaster)
+	m.albedo_texture=pairs.color
+	m.normal_enabled=true; m.normal_texture=pairs.normal
+	m.normal_scale=0.44 if plaster else 0.62
+	_materials[kind]=m
+	return m
+
+
+static func _maps(plaster:bool)->Dictionary:
+	var key:="lime_maps" if plaster else "wood_maps"
+	if _materials.has(key): return _materials[key]
+	const N:=128
+	var tex:=Image.create(N,N,false,Image.FORMAT_RGB8)
+	var norm:=Image.create(N,N,false,Image.FORMAT_RGB8)
+	var data:=PackedFloat32Array();data.resize(N*N)
+	for j in N:
+		for i in N:
+			var x:=TAU*float(i)/N; var y:=TAU*float(j)/N
+			var shade:=0.0
+			var relief:=0.0
+			if plaster:
+				var large:=sin(x*2.0+y)*cos(y*3.0-x*4.0)
+				var coarse:=sin(x*7.0+y*3.0)*sin(y*8.0+x*3.0)
+				var pit:=sin(float(i)*75.83+float(j)*41.89)*sin(float(j)*27.47+float(i)*19.7)
+				var renewal:=smoothstep(0.72,0.92,sin(x*3.0+y*2.0)*cos(y*4.0))
+				relief=0.028*coarse+0.007*pit
+				shade=0.93+0.04*large+0.025*coarse-0.052*renewal+0.012*pit
+			else:
+				var ripple:=0.76*sin(y*2.0+x*2.0)+0.21*sin(y*3.0-x*4.0)
+				var knot:=sin(x*2.0+y+ripple*0.50)*sin(y*3.0)
+				var split:=pow(0.5+0.5*sin(x*15.0+ripple+0.5*knot),9.0)
+				var grain:=sin(x*29.0+ripple*1.90+0.9*knot)*sin(x*7.0-ripple*0.6)
+				var pitch:=pow(0.5+0.5*sin(x*6.0+0.6*sin(y)),6.0)
+				relief=0.022*grain-0.041*split
+				shade=0.90+0.05*pitch+0.045*grain-0.075*split
+			data[j*N+i]=relief
+			tex.set_pixel(i,j,Color(shade,shade,shade))
+	for j in N:
+		for i in N:
+			var dx:=data[j*N+(i+1)%N]-data[j*N+(i+N-1)%N]
+			var dy:=data[((j+1)%N)*N+i]-data[((j+N-1)%N)*N+i]
+			var n:=Vector3(-dx*2.65,-dy*2.65,1.0).normalized()*0.5+Vector3.ONE*0.5
+			norm.set_pixel(i,j,Color(n.x,n.y,n.z))
+	tex.generate_mipmaps();norm.generate_mipmaps()
+	var map:={"color":ImageTexture.create_from_image(tex),"normal":ImageTexture.create_from_image(norm)}
+	_materials[key]=map
+	return map
+
+
+static func _pale()->Material:
+	return _finish("lime")
 
 static func _slate() -> Material:
 	if not _materials.has("slate"):
@@ -34,51 +86,66 @@ static func house(w:float, d:float, levels:int, kind:int, bank_lift:float) -> No
 	body.add_child(collider); root.add_child(body)
 	var pale := _pale()
 	var slate := _slate()
-	var timber := Mats.dark_wood()
-	var green := Mats.snowy(Mats.wood_texture(),0.80,0.03,Color("#547d67"),false,0.88,0.38)
+	var timber := _finish("wood")
+	var paint := _finish("paint" if kind!=2 else "red")
+	var rubbed := _finish("edge")
+	var paper := Mats.paper(0.78+0.11*float(kind==1))
+	var groups:Dictionary={}
 	var y := 0.42
 	_footing(root,w,d,bank_lift)
 	for level in levels:
 		var h := 2.72 if level == 0 else 2.3
 		var width := w if level == 0 else w*0.87
 		var depth := d if level == 0 else d*0.86
-		var inset := 0.28 if kind==1 and level==0 else 0.04
-		Architecture._box(root,Vector3(width-0.20,h,depth-inset*2.0),Vector3(0,y+h*0.5,-inset*0.58),pale)
-		Architecture._box(root,Vector3(width+0.05,0.18,depth+0.04),Vector3(0,y+0.13,0),timber)
-		var front := depth*0.5+0.045
+		var inset := 0.28 if kind==1 and level==0 else 0.11
+		# The facade sits behind its frame, not a strip of flat decal.
+		_box(groups,pale,Vector3(width-0.20,h,depth-inset*2.0),Vector3(0,y+h*0.5,-inset*0.54))
+		_box(groups,timber,Vector3(width+0.03,0.15,depth+0.015),Vector3(0,y+0.08,0),true)
+		var front:=depth*0.5-0.075
+		var stile:float=width*0.443
 		for side in [-1.0,1.0]:
-			var px:float=side*width*0.42
-			Architecture._box(root,Vector3(0.20,h,0.22),Vector3(px,y+h*0.5,front-0.06),green if kind!=2 else timber)
-			Architecture._box(root,Vector3(0.29,0.17,0.32),Vector3(px,y+h-0.15,front),timber)
-		# Side/rear lattice and diagonal timber returns stop corners reading
-		# like stacked unbroken cubes when seen from the water.
-		for side in [-1.0,1.0]:
-			var wall_face:=Node3D.new()
-			wall_face.rotation.y=side*PI*0.5
-			root.add_child(wall_face)
-			Architecture._window(wall_face,Vector3(depth*0.11,y+h*0.58,width*0.5-0.072),
-				minf(depth*0.35,1.19),0.69 if level>0 else 0.82,0.64)
+			var px:float=side*stile
+			_beveled(groups,paint,rubbed,Vector3(0.26,h+0.045,0.27),Vector3(px,y+h*0.5,front-0.055))
+			_box(groups,timber,Vector3(0.33,0.15,0.33),Vector3(px,y+0.13,front-0.045),true)
+			_bracket(groups,timber,rubbed,Vector3(px,y+h-0.15,front),float(side))
+			# Narrow side framing and divided casements keep rear sides
+			# believable from the water and avoid a frontage-only mask.
+			var turn:=Basis(Vector3.UP,float(side)*PI*0.5)
+			_frame(groups,timber,rubbed,paper,plaster_window_center(turn,depth,width,y,h),
+				minf(depth*0.32,1.25),0.69 if level>0 else 0.78,kind,turn)
+			var rear:=Vector3(px,y+h*0.5,-depth*0.5+0.12)
+			_beveled(groups,timber,rubbed,Vector3(0.21,h,0.23),rear)
+		_box(groups,timber,Vector3(width+0.07,0.24,0.21),Vector3(0,y+h-0.13,front-0.057),true)
+		_box(groups,rubbed,Vector3(width-0.08,0.046,0.23),Vector3(0,y+h-0.26,front-0.051),true)
 		if level==0 and kind==0:
-			Architecture._box(root,Vector3(1.11,2.0,0.12),Vector3(0,y+1.0,front),timber)
+			_deep_door(groups,timber,paint,rubbed,Vector3(0,y+0.055,front),1.07,1.89)
 			for side in [-1.0,1.0]:
-				Architecture._window(root,Vector3(side*width*0.26,y+1.42,front+0.02),0.83,0.91,0.85)
+				_frame(groups,timber,rubbed,paper,Vector3(float(side)*width*0.27,y+1.53,front-0.016),0.71,0.85,kind)
 		elif level==0 and kind==1:
-			Architecture._box(root,Vector3(width*0.80,1.74,0.18),Vector3(0,y+1.21,front-0.18),timber)
+			_box(groups,timber,Vector3(width*0.78,1.43,0.14),Vector3(0,y+1.43,front-0.128),true)
 			for side in [-1.0,1.0]:
-				Architecture._window(root,Vector3(side*width*0.22,y+1.46,front-0.05),1.14,0.69,1.16)
-			Architecture._box(root,Vector3(width*0.85,0.18,0.39),Vector3(0,y+0.84,front+0.11),green)
+				_frame(groups,timber,rubbed,paper,Vector3(float(side)*width*0.21,y+1.51,front-0.062),
+					width*0.32,0.89,kind)
+			_box(groups,paint,Vector3(width*0.82,0.20,0.33),Vector3(0,y+0.84,front+0.013),true)
+			_box(groups,rubbed,Vector3(width*0.84,0.055,0.38),Vector3(0,y+0.953,front+0.035),true)
 		elif level==0:
-			Architecture._box(root,Vector3(width*0.55,1.90,0.12),Vector3(0,y+1.0,front),timber)
+			_deep_door(groups,timber,paint,rubbed,Vector3(0,y+0.055,front),width*0.53,1.89)
 			for side in [-1.0,1.0]:
-				Architecture._box(root,Vector3(0.105,1.86,0.08),Vector3(side*width*0.16,y+1.02,front+0.07),green)
+				_frame(groups,timber,rubbed,paper,Vector3(float(side)*width*0.365,y+1.50,front-0.031),
+					0.37,0.76,kind)
 		else:
-			Architecture._window(root,Vector3(0,y+1.31,front+0.03),width*0.52,0.82,0.99)
+			for side in [-1.0,1.0]:
+				_frame(groups,timber,rubbed,paper,Vector3(float(side)*width*0.185,y+1.39,front-0.021),
+					width*0.29,0.82,kind)
+		if kind==0 or level>0:
+			_board_plinth(groups,timber,rubbed,width,front,y)
 		y+=h
 		if level==0 and levels==2 and kind==1:
 			var canopy:=Architecture.roof(width,depth,0.42,0.49,0.28,slate)
 			canopy.position.y=y
 			root.add_child(canopy)
 		y+=0.18
+	_flush_joinery(root,groups)
 	var top_width:=w if levels==1 else w*0.87
 	var top_depth:=d if levels==1 else d*0.86
 	var roof_rise:=1.02 if kind==1 else (1.58 if kind==2 else 1.25)
@@ -96,6 +163,110 @@ static func house(w:float, d:float, levels:int, kind:int, bank_lift:float) -> No
 				Architecture._box(root,Vector3(0.28,top+0.23,span),Vector3(sx,y+top*0.5-0.115,at_z),pale)
 				Architecture._box(root,Vector3(0.40,0.13,span+0.09),Vector3(sx,y+top,at_z),slate)
 	return root
+
+
+static func plaster_window_center(turn:Basis,depth:float,width:float,y:float,h:float)->Vector3:
+	return turn*Vector3(depth*0.11, y+h*0.58, width*0.5-0.070)
+
+
+static func _stream(groups:Dictionary,mat:Material)->SurfaceTool:
+	if not groups.has(mat):
+		var stream:=SurfaceTool.new(); stream.begin(Mesh.PRIMITIVE_TRIANGLES)
+		stream.set_smooth_group(-1)
+		groups[mat]=stream
+	return groups[mat]
+
+
+static func _box(groups:Dictionary,mat:Material,size:Vector3,at:Vector3,flat_grain:=false,turn:=Basis.IDENTITY)->void:
+	var h:=size*0.5
+	var a:=Vector3(-h.x,-h.y,-h.z);var b:=Vector3(h.x,-h.y,-h.z)
+	var c:=Vector3(h.x,-h.y,h.z);var d:=Vector3(-h.x,-h.y,h.z)
+	var m:=_stream(groups,mat)
+	for face in [[d,c,d+Vector3.UP*size.y,c+Vector3.UP*size.y],[b,a,b+Vector3.UP*size.y,a+Vector3.UP*size.y],
+			  [a,d,a+Vector3.UP*size.y,d+Vector3.UP*size.y],[c,b,c+Vector3.UP*size.y,b+Vector3.UP*size.y],
+			  [a,b,d,c],[d+Vector3.UP*size.y,c+Vector3.UP*size.y,a+Vector3.UP*size.y,b+Vector3.UP*size.y]]:
+		_quad(m,face,at,turn,flat_grain)
+
+
+static func _quad(st:SurfaceTool,face:Array,at:Vector3,turn:Basis,flat_grain:bool)->void:
+	var across:Vector3=face[1]-face[0]
+	var up:Vector3=face[2]-face[0]
+	var tw:=across.length()*0.92;var th:=up.length()*0.48
+	var phase:=fposmod(at.x*0.74+at.y*0.31+at.z*0.53,1.0)
+	for id in [0,2,1,1,2,3]:
+		var u:=float(id%2); var v:=float(id>>1)
+		st.set_uv(Vector2(phase+v*th*1.9,u*tw*0.66) if flat_grain else Vector2(phase+u*tw,v*th))
+		st.add_vertex(at+turn*(face[id] as Vector3))
+
+
+static func _beveled(groups:Dictionary,mat:Material,edge:Material,sz:Vector3,at:Vector3)->void:
+	var hx:=sz.x*0.5;var hz:=sz.z*0.5;var y:=-sz.y*0.5
+	var cut:=minf(hx,hz)*0.29
+	var r:=[Vector3(-hx+cut,y,-hz),Vector3(hx-cut,y,-hz),Vector3(hx,y,-hz+cut),
+		Vector3(hx,y,hz-cut),Vector3(hx-cut,y,hz),Vector3(-hx+cut,y,hz),
+		Vector3(-hx,y,hz-cut),Vector3(-hx,y,-hz+cut)]
+	for k in 8:
+		var j:=(k+1)%8
+		var a:Vector3=r[j]; var b:Vector3=r[k]
+		_quad(_stream(groups,edge if k%2==1 else mat),[a,b,a+Vector3.UP*sz.y,b+Vector3.UP*sz.y],at,Basis.IDENTITY,false)
+
+
+static func _bracket(groups:Dictionary,wood:Material,edge:Material,at:Vector3,side:float)->void:
+	for i in 3:
+		var step:=float(i)
+		_box(groups,wood,Vector3(0.22+step*0.09,0.095,0.18+step*0.11),at+Vector3(0,step*0.085,0.035*step),true)
+	_box(groups,edge,Vector3(0.075,0.075,0.025),at+Vector3(side*0.09,0.10,0.165))
+
+
+static func _frame(groups:Dictionary,wood:Material,edge:Material,paper:Material,at:Vector3,w:float,h:float,kind:int,turn:=Basis.IDENTITY)->void:
+	if w<0.44:
+		_box(groups,paper,Vector3(w-0.11,h-0.14,0.030),at,false,turn)
+		for side in [-1.0,1.0]:
+			_box(groups,wood,Vector3(0.075,h+0.035,0.115),at+turn*Vector3(float(side)*w*0.5,0,0.056),false,turn)
+		return
+	_box(groups,paper,Vector3(w,h,0.032),at,false,turn)
+	for side in [-1.0,1.0]:
+		var f:float=side
+		_box(groups,wood,Vector3(0.092,h+0.19,0.145),at+turn*Vector3(f*(w*0.5+0.037),0,0.048),false,turn)
+		_box(groups,wood,Vector3(w+0.22,0.109,0.15),at+turn*Vector3(0,f*(h*0.5+0.044),0.048),true,turn)
+		_box(groups,edge,Vector3(w+0.27,0.043,0.18),at+turn*Vector3(0,f*(h*0.5+0.095),0.055),true,turn)
+	for k in (4 if kind==1 else 3):
+		var t:=float(k+1)/float(5 if kind==1 else 4)
+		_box(groups,wood,Vector3(0.040,h,0.063),at+turn*Vector3(w*(t-0.5),0,0.041),false,turn)
+	for rail in [-0.28,0.31]:
+		_box(groups,wood,Vector3(w,0.042,0.066),at+turn*Vector3(0,h*float(rail),0.043),true,turn)
+	if kind==1:
+		_box(groups,edge,Vector3(w+0.25,0.10,0.26),at+turn*Vector3(0,-h*0.5-0.092,0.075),true,turn)
+
+
+static func _deep_door(groups:Dictionary,wood:Material,paint:Material,wear:Material,at:Vector3,w:float,h:float)->void:
+	_box(groups,wood,Vector3(w,h,0.06),at+Vector3(0,h*0.5,-0.072))
+	for j in 5:
+		var bw:=w/5.0
+		var center:=at+Vector3((float(j)-2.0)*bw,h*0.5,0)
+		_box(groups,paint,Vector3(bw-0.011,h-0.11,0.046),center)
+		if j==1 or j==3:
+			_box(groups,wear,Vector3(0.055,0.08,0.064),center+Vector3(signf(float(j)-2.0)*0.07,-0.071,0.043))
+	for side in [-1.0,1.0]:
+		_beveled(groups,wood,wear,Vector3(0.14,h+0.07,0.17),at+Vector3(float(side)*(w*0.5+0.04),h*0.5,0.032))
+	for height in [0.18,h-0.22]:
+		_box(groups,wood,Vector3(w+0.16,0.12,0.145),at+Vector3(0,float(height),0.028),true)
+
+
+static func _board_plinth(groups:Dictionary,wood:Material,edge:Material,w:float,z:float,y:float)->void:
+	for px in [-0.39,0.39]:
+		_box(groups,wood,Vector3(w*0.18,0.35,0.11),Vector3(float(px)*w,y+0.18,z-0.06))
+	_box(groups,edge,Vector3(w*0.94,0.055,0.095),Vector3(0,y+0.042,z-0.064),true)
+
+
+static func _flush_joinery(root:Node3D,groups:Dictionary)->void:
+	for mat:Material in groups:
+		var st:SurfaceTool=groups[mat]
+		st.generate_normals()
+		st.generate_tangents()
+		var m:=MeshInstance3D.new();m.mesh=st.commit();m.material_override=mat
+		m.name="QuayJoineryBatch"
+		root.add_child(m)
 
 
 static func _footing(root:Node3D,w:float,d:float,bank_lift:float)->void:

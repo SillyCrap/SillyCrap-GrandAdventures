@@ -166,7 +166,10 @@ uniform sampler2D hmap : filter_linear_mipmap, repeat_enable;     // a painted h
 uniform bool has_hmap = false;
 uniform sampler2D detail_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool has_normal_map = false;
-uniform bool organic = false;                // rock and the like: the second lookup can turn as well
+uniform bool organic = false;
+uniform bool masonry_surface = false;
+uniform bool wood_surface = false;
+uniform bool roof_surface = false;                // rock and the like: the second lookup can turn as well
 uniform sampler2D snow_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool has_snow_tex = false;
 // Handheld path keeps the same painted color and real normal textures
@@ -175,6 +178,8 @@ uniform bool handheld_materials = false;
 uniform float parallax = 0.035;         // depth: the texture's dark parts sink as you look across it (metres)
 varying highp vec3 wpos;
 varying vec3 wnorm;
+varying vec3 roof_x_axis;
+varying vec3 roof_z_axis;
 float vh(highp vec2 p) {
 	highp vec3 f = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
 	f += dot(f, f.yzx + 19.19);
@@ -193,6 +198,8 @@ float rockiness(vec3 p) {               // lumpy, blocky rock: a few octaves on 
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnorm = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+	roof_x_axis=normalize(MODEL_MATRIX[0].xyz);
+	roof_z_axis=normalize(MODEL_MATRIX[2].xyz);
 	if (displace > 0.0) {
 		float d = (rockiness(wpos) - 0.45) * displace * 2.0;
 		VERTEX += NORMAL * d;
@@ -203,6 +210,12 @@ void vertex() {
 // wandering over the surface in slow noise; and the whole thing drifts in tone over metres.
 float vn_s(highp vec2 p) { return vn2(p); }
 vec4 untiled(sampler2D t, highp vec2 uv) {
+	if (masonry_surface) {
+		// Keep mortar joints coherent. Blending two differently phased
+		// cobbles doubles the outline and makes the stone look printed.
+		vec2 age = vec2(vn_s(uv*.37),vn_s(uv*.43+vec2(9.5,3.1)))-.5;
+		return texture(t,uv+age*.24);
+	}
 	float k = smoothstep(0.3, 0.7, vn_s(uv * 0.23));
 	highp vec2 uv2 = organic ? mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * uv * 0.71 + vec2(0.37, 0.71)
 		: uv + vec2(0.5, 0.37);                                           // (planks and tiles: shifted, never turned)
@@ -217,9 +230,17 @@ vec3 tri(highp vec3 p, vec3 n) {
 	return (a * w.x + b * w.y + c * w.z) * (0.88 + 0.24 * vn_s(p.xz * 0.09 + p.y * 0.05));
 }
 float vnoise(highp vec2 p) { return vn2(p); }
+// Use a building's axes for tile courses. Projecting off each smoothed
+// normal bends the whole tile image at a curved eave or a gable crest.
+vec3 roof_down(vec3 n) {
+	vec3 east = normalize(vec3(roof_x_axis.x+.00001,0,roof_x_axis.z));
+	vec3 south = normalize(vec3(roof_z_axis.x,0,roof_z_axis.z+.00001));
+	float e=dot(n,east), s=dot(n,south);
+	return abs(e)>abs(s)+.16 ? east*sign(e) : south*(s<0.0 ? -1.0 : 1.0);
+}
 vec3 col_at(highp vec3 p, vec3 n) {
 	if (along_slope) {
-		vec3 down = normalize(vec3(n.x, 0.0, n.z) + vec3(0.0001));
+		vec3 down = roof_surface ? roof_down(n) : normalize(vec3(n.x,0.,n.z)+vec3(.0001));
 		vec3 across = normalize(cross(vec3(0.0, 1.0, 0.0), down));
 		return texture(tex, vec2(dot(p, across), dot(p, down) + p.y) * scale).rgb;
 	}
@@ -228,7 +249,7 @@ vec3 col_at(highp vec3 p, vec3 n) {
 float h_at(highp vec3 p, vec3 n) {
 	if (!has_hmap) { return dot(col_at(p, n), vec3(0.333)); }
 	if (along_slope) {
-		vec3 down = normalize(vec3(n.x, 0.0, n.z) + vec3(0.0001));
+		vec3 down = roof_surface ? roof_down(n) : normalize(vec3(n.x,0.,n.z)+vec3(.0001));
 		vec3 across = normalize(cross(vec3(0.0, 1.0, 0.0), down));
 		return texture(hmap, vec2(dot(p, across), dot(p, down) + p.y) * scale).r;
 	}
@@ -241,6 +262,10 @@ vec2 normal_slope(sampler2D map, highp vec2 uv) {
 	return rg * vec2(1.0, -1.0) / sqrt(max(1.0 - dot(rg, rg), 0.09));
 }
 vec2 untilted_slope(highp vec2 uv) {
+	if (masonry_surface) {
+		vec2 age=vec2(vn_s(uv*.37),vn_s(uv*.43+vec2(9.5,3.1)))-.5;
+		return normal_slope(detail_normal,uv+age*.24);
+	}
 	float k = smoothstep(0.3, 0.7, vn_s(uv * 0.23));
 	vec2 first = normal_slope(detail_normal, uv);
 	if (organic) {
@@ -252,16 +277,16 @@ vec2 untilted_slope(highp vec2 uv) {
 }
 vec3 projected_slope(highp vec3 p, vec3 n) {
 	if (along_slope) {
-		vec3 down = normalize(vec3(n.x, 0.0, n.z) + vec3(0.0001));
+		vec3 down = roof_surface ? roof_down(n) : normalize(vec3(n.x,0.,n.z)+vec3(.0001));
 		vec3 across = normalize(cross(vec3(0.0, 1.0, 0.0), down));
 		vec2 g = normal_slope(detail_normal, vec2(dot(p, across), dot(p, down) + p.y) * scale);
 		return across * g.x + (down + vec3(0.0, 1.0, 0.0)) * g.y;
 	}
 	vec3 w = pow(abs(n), vec3(4.0));
 	w /= (w.x + w.y + w.z);
-	vec2 a = handheld_materials ? normal_slope(detail_normal, p.zy * scale) : untilted_slope(p.zy * scale);
-	vec2 b = handheld_materials ? normal_slope(detail_normal, p.xz * scale) : untilted_slope(p.xz * scale);
-	vec2 c = handheld_materials ? normal_slope(detail_normal, p.xy * scale) : untilted_slope(p.xy * scale);
+	vec2 a = handheld_materials && !masonry_surface ? normal_slope(detail_normal, p.zy * scale) : untilted_slope(p.zy * scale);
+	vec2 b = handheld_materials && !masonry_surface ? normal_slope(detail_normal, p.xz * scale) : untilted_slope(p.xz * scale);
+	vec2 c = handheld_materials && !masonry_surface ? normal_slope(detail_normal, p.xy * scale) : untilted_slope(p.xy * scale);
 	return vec3(0.0, a.y, a.x) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(c.x, c.y, 0.0) * w.z;
 }
 void fragment() {
@@ -273,7 +298,7 @@ void fragment() {
 		nrm = normalize(mix(nrm, gn, 0.85));
 	}
 	highp vec3 sp = organic ? wr_warp(wpos*.82)/.82 : wpos;
-	if (!organic && !handheld_materials && parallax > 0.0) {                    // parallax: sample where the line of sight meets the sunken surface
+	if (!organic && !roof_surface && !handheld_materials && parallax > 0.0) {                    // parallax: sample where the line of sight meets the sunken surface
 		vec3 v = normalize(CAMERA_POSITION_WORLD - wpos);
 		float h0 = h_at(wpos, nrm);
 		sp = wpos - v * (1.0 - h0) * parallax / max(dot(v, nrm), 0.3);
@@ -281,7 +306,7 @@ void fragment() {
 	vec3 col = col_at(sp, nrm);
 	vec3 slope = vec3(0.0);
 	if (has_normal_map) {
-		slope = projected_slope(sp, nrm) * 1.8;
+		slope = projected_slope(sp,nrm) * (roof_surface ? .72 : (masonry_surface ? 1.08 : (wood_surface ? 1.4 : 1.8)));
 		slope -= nrm * dot(nrm, slope);
 	} else if (!handheld_materials) {
 		// Preserve the existing height-based relief for procedural/fallback textures.
@@ -296,6 +321,28 @@ void fragment() {
 	float detail = 1.0 - smoothstep(0.32, 1.9, meters_per_pixel);
 	vec3 bumped = normalize(nrm + slope * bump * detail);
 	col *= tint;
+	if (masonry_surface) {
+		// Mineral wash is broad and restrained. Keep texture color and
+		// rock joints readable, without a heavy black outline on each slab.
+		float age = vn_s(wpos.xz*.57+wpos.y*vec2(.24,-.20)+4.2);
+		float seam_light = 1.0-smoothstep(.045,.23,dot(col,vec3(.31,.56,.13)));
+		col += tint*seam_light*vec3(.073,.064,.061);
+		col *= mix(.86,1.11,age);
+	}
+	if (roof_surface) {
+		float moss = vn_s(wpos.xz*.39+wpos.y*.27);
+		float glaze_y = dot(col,vec3(.31,.56,.13));
+		float grooves=1.0-smoothstep(.035,.15,glaze_y);
+		col = (col + tint*grooves*vec3(.028,.033,.037))*mix(.88,1.14,moss);
+	}
+	if (wood_surface) {
+		// A little age runs across joined parts, but the underlying grain
+		// keeps its original direction. Avoid coloring every edge black.
+		float age = vn_s(wpos.xz*.34+wpos.y*vec2(.09,.18)+6.2);
+		float wear = smoothstep(.25,.66,age) * smoothstep(-.17,.72,nrm.y+.28);
+		vec3 washed = mix(col,vec3(dot(col,vec3(.27,.58,.15)))*vec3(1.09,1.01,.93),.19);
+		col = mix(col*.91,washed*1.11,wear);
+	}
 	float up = nrm.y;
 	float drift = vnoise(wpos.xz * 1.7) * 0.35 + vnoise(wpos.xz * 6.0) * 0.15;
 	float cover = smoothstep(0.35, 0.65, up * snow + drift * snow - 0.15) ;
@@ -356,7 +403,14 @@ static func snowy(tex: Texture2D, scale: float, snow_amount := 0.6, tint := Colo
 		m.set_shader_parameter("roughness", rough)
 		m.set_shader_parameter("bump", bump)
 		m.set_shader_parameter("displace", displace)
-		m.set_shader_parameter("parallax", 0.0 if displace > 0.0 else 0.035)
+		var file := tex.resource_path.get_file()
+		var stonework := file == "cobbles.png"
+		var woodwork := file == "planks.png" or file == "timber.png"
+		m.set_shader_parameter("masonry_surface",stonework)
+		m.set_shader_parameter("wood_surface",woodwork)
+		m.set_shader_parameter("roof_surface",along_slope and file == "tiles.png")
+		var recess := .011 if stonework else (.016 if woodwork else .035)
+		m.set_shader_parameter("parallax",0.0 if displace>0.0 else recess)
 		m.set_shader_parameter("handheld_materials", handheld_materials_enabled())
 		var hp := String(tex.resource_path).replace(".png", "_h.png")
 		m.set_shader_parameter("organic", String(tex.resource_path).ends_with("rock.png"))

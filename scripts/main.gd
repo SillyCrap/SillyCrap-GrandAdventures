@@ -859,15 +859,15 @@ func _environment() -> void:
 	env.glow_intensity = 0.19
 	env.glow_hdr_threshold = 1.36
 	env.adjustment_enabled = true                                  # keep cool snow and warm light distinct
-	env.adjustment_saturation = 1.11
-	env.adjustment_contrast = 1.09
+	env.adjustment_saturation = 1.04
+	env.adjustment_contrast = 1.055
 	env.adjustment_brightness = 1.01
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-27, -40, 0)
-	sun.light_color = Color(1.0, 0.82, 0.66)
+	sun.light_color = Color(1.0,0.875,0.755)
 	sun.light_energy = 1.10
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 80.0

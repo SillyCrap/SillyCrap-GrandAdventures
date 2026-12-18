@@ -2,6 +2,7 @@ extends RefCounted
 ## Physical signposts tie the map together without adding a new shortcut,
 ## invisible walls, map pins, quest gates, or extra gameplay pickups.
 const ART := preload("res://scripts/dock_harbor_art.gd")
+const CRAFT := preload("res://scripts/route_craft.gd")
 const JADE := Vector2(-26.9,-1.2)
 const BOG := Vector2(-152.9,-107.35)
 const BELL := Vector2(55.35,-50.85)
@@ -62,17 +63,17 @@ static func _beam_label(art, at: Vector3, width: float, value: String, ink: Colo
 static func _trade_cairn(root: Node3D, at: Vector3) -> void:
 	var art := _landmark(root,"JadeTrailSeal",at,Vector2(.96,.28))
 	var wood := Mats.dark_wood()
-	var stone := Mats.stone()
-	var jade := _jade_tint()
-	art.round_piece(Vector3(0,-.11,0),.76,.58,stone,.84,Basis(Vector3.UP,.35))
-	art.round_piece(Vector3(.04,.24,.02),.61,.30,stone,.92,Basis(Vector3.UP,.58))
+	var stone := CRAFT.material("stone")
+	var jade := CRAFT.material("jade")
+	for i in 6:
+		var a:=TAU*i/6.0
+		CRAFT.ore(art,Vector3(cos(a)*.34,-.13,sin(a)*.31),Vector3(.36,.44,.33),float(i)+1.6,stone)
 	art.box(Vector3(-.20,1.11,0),Vector3(.19,2.36,.22),wood,Basis(Vector3.BACK,-.055))
 	art.box(Vector3(-.19,2.29,0),Vector3(.96,.17,.73),wood,Basis(Vector3.BACK,.09))
 	art.strut(Vector3(-.24,1.82,.07),Vector3(.22,2.23,.08),Vector2(.09,.10),wood)
 	for j in 3:
 		var theta := float(j)*2.1
-		art.round_piece(Vector3(cos(theta)*.41,.46+.08*j,sin(theta)*.38),.12,.36-.065*j,jade,.62,
-			Basis(Vector3.BACK,-.24+.21*j)*Basis(Vector3.UP,theta))
+		CRAFT.ore(art,Vector3(cos(theta)*.40,.30,sin(theta)*.33),Vector3(.165,.23-.035*j,.13),float(j)+5.5,jade)
 	_beam_label(art,Vector3(.03,1.77,.125),2.03,"JADE VALLEY",Color("#cdf4cf"),.0058)
 	_label(art,Vector3(.03,1.40,.216),"MARKET ROAD",Color("#e4c796"),.0034)
 	art.box(Vector3(.22,1.392,.10),Vector3(1.36,.24,.13),wood)
@@ -87,22 +88,43 @@ static func _honey_verge(root: Node3D, ground: Terrain, vertices: PackedVector3A
 	var at := _low(ground,vertices,BOG)
 	var art := _landmark(root,"AmberSpillAtBogFork",at,Vector2(.90,.38))
 	var wood := Mats.dark_wood()
-	var pottery := ART._finish(Color("#8e5840"),.79)
-	var lid := ART._finish(Color("#5d3924"),.92)
-	# A tipped honey pot and small drops seat on the verge; the actual
-	# bog route, pools and sticky volumes are untouched.
-	art.round_piece(Vector3(.30,.31,-.05),.41,.72,pottery,.88,
-		Basis(Vector3.FORWARD,-1.03)*Basis(Vector3.UP,.48))
-	art.round_piece(Vector3(.60,.44,-.05),.31,.13,lid,1.16,Basis(Vector3.FORWARD,-1.03))
-	art.round_piece(Vector3(-.42,.36,-.22),.26,.61,pottery,.88,Basis(Vector3.BACK,-.065))
-	art.round_piece(Vector3(-.43,.67,-.23),.29,.10,lid,.93)
-	var amber := Mats.honey()
-	for i in 6:
-		var q := BOG + Vector2(.15+i*.31,-.24+i*.13+sin(i*1.67)*.13)
-		var seat := _low(ground,vertices,q) + Vector3.UP*.022
-		# Use actual terrain heights and transform back into local space.
-		var local: Vector3 = art.transform.affine_inverse()*seat
-		art.round_piece(local,lerpf(.36,.058,float(i)/5.0),.045-i*.003,amber,.84)
+	var pottery := CRAFT.material("clay")
+	var finer := CRAFT.material("slip")
+	var jar := [Vector2(0,0),Vector2(.22,0),Vector2(.30,.18),Vector2(.345,.36),
+		Vector2(.326,.51),Vector2(.255,.64),Vector2(.163,.73),Vector2(.159,.76),
+		Vector2(.194,.775),Vector2(.199,.816),Vector2(.151,.826),Vector2(.132,.791),
+		Vector2(.128,.70),Vector2(.233,.57),Vector2(.277,.36),Vector2(.209,.11),Vector2(0,.085)]
+	# The rolled rim returns into the real bowl, so the hollow interior is
+	# visible. Uneven turned walls and two rings of slip catch light.
+	CRAFT.profile(art,Vector3(.00,.353,-.30),jar,pottery,Basis(Vector3.BACK,-PI*.502),.072)
+	CRAFT.profile(art,Vector3(-.67,.01,-.11),jar,finer,Basis.IDENTITY.scaled(Vector3(.71,.79,.71)),.054)
+	CRAFT.profile(art,Vector3(-.67,.01,-.11),[Vector2(.148,.60),Vector2(.151,.627),
+		Vector2(.211,.643),Vector2(.183,.668),Vector2(.0,.68)],Mats.dark_wood(),Basis.IDENTITY,.045)
+	var amber := Mats.honey().duplicate() as StandardMaterial3D
+	amber.albedo_color = Color(.52,.27,.060,.84)
+	amber.roughness = .18
+	amber.emission_energy_multiplier = .04
+	var spread := SurfaceTool.new()
+	spread.begin(Mesh.PRIMITIVE_TRIANGLES)
+	spread.set_material(amber)
+	var run := PackedVector3Array()
+	# A continuous thin spill runs down the irregular low edge of the
+	# tread and pools near the lip, never a chain of identical round discs.
+	for i in 13:
+		var t:=float(i)/12.0
+		var q := Vector3(lerpf(.787,2.19,t),0,-.30-.18*t+.21*sin(t*3.6))
+		var w := .028+.16*sin(PI*pow(t,.80))+.058*(1.0-t)
+		for side: float in [-1,1]:
+			var mark:Vector3 = art.transform * (q+Vector3(0,0,side*w*(1.0+.23*sin(i*1.37+side))))
+			var seat := _low(ground,vertices,Vector2(mark.x,mark.z))+Vector3.UP*.030
+			seat.y = lerpf(seat.y,art.position.y+.225,1.0-smoothstep(0.0,.235,t))
+			run.append(art.transform.affine_inverse()*seat)
+	for i in 12:
+		var j:=i*2
+		for index:int in [j,j+2,j+1,j+1,j+2,j+3]:
+			spread.add_vertex(run[index])
+	spread.generate_normals()
+	art._batch(spread.commit(),amber,Transform3D.IDENTITY)
 	art.box(Vector3(-.55,.89,-.43),Vector3(.13,1.83,.16),wood)
 	_beam_label(art,Vector3(-.36,1.67,-.31),1.64,"HONEY BOG",Color("#ffd497"),.0056)
 	art.flush("AmberRoadsideTrailFittings")
@@ -111,7 +133,7 @@ static func _honey_verge(root: Node3D, ground: Terrain, vertices: PackedVector3A
 static func _bell_frame(root: Node3D, at: Vector3) -> void:
 	var art := _landmark(root,"CloudDockBellAtFoot",at,Vector2(-.32,.95))
 	var wood := Mats.dark_wood()
-	var brass := ART._finish(Color("#b38a4e"),.57,.35)
+	var brass := CRAFT.material("brass")
 	var rim := ART._finish(Color("#5d4833"),.68,.32)
 	var rope := ART._finish(Color("#917447"),.95)
 	for x: float in [-.56,.56]:
@@ -121,9 +143,13 @@ static func _bell_frame(root: Node3D, at: Vector3) -> void:
 	art.box(Vector3(0,2.53,0),Vector3(1.69,.17,.31),wood,Basis(Vector3.BACK,.042))
 	for z: float in [-.055,.055]:
 		art.strut(Vector3(z,2.52,0),Vector3(z*.68,2.13,.03),Vector2(.038,.038),rope)
-	art.round_piece(Vector3(0,2.04,.03),.18,.27,brass,.59)
-	art.round_piece(Vector3(0,1.89,.03),.25,.11,brass,.73)
-	art.round_piece(Vector3(0,1.846,.03),.248,.06,rim,.93)
+	CRAFT.profile(art,Vector3(0,1.844,.03),[Vector2(.249,0),Vector2(.247,.038),
+		Vector2(.209,.069),Vector2(.160,.151),Vector2(.130,.285),Vector2(.097,.351),
+		Vector2(.054,.369),Vector2(.0,.38),Vector2(.0,.323),Vector2(.051,.307),
+		Vector2(.105,.271),Vector2(.135,.144),Vector2(.181,.061),Vector2(.213,.023),
+		Vector2(.227,0),Vector2(.249,0)],brass,Basis.IDENTITY,.019,20)
+	CRAFT.profile(art,Vector3(0,1.847,.03),[Vector2(.246,0),Vector2(.249,.024),
+		Vector2(.239,.035)],rim,Basis.IDENTITY,.015,20)
 	art.round_piece(Vector3(0,1.75,.03),.064,.155,rim,.78)
 	_beam_label(art,Vector3(0,1.19,.16),1.39,"CLOUD DOCK",Color("#e6d4ab"),.0049)
 	art.flush("CloudDockBellFittings")
@@ -132,7 +158,7 @@ static func _bell_frame(root: Node3D, at: Vector3) -> void:
 static func _ore_turn(root: Node3D, high: HighMountain, at: Vector3) -> void:
 	var art := _landmark(root,"JadeSpillAtMineTurn",at,Vector2(.82,.57))
 	var wood := Mats.dark_wood()
-	var jade := _jade_tint()
+	var jade := CRAFT.material("jade")
 	for x: float in [-.63,.14,.57,1.02]:
 		var foot_world: Vector3 = art.transform * Vector3(x,0,-.40)
 		foot_world.y = high.land_face_y(foot_world.x,foot_world.z)-.14
@@ -150,6 +176,6 @@ static func _ore_turn(root: Node3D, high: HighMountain, at: Vector3) -> void:
 		var on_map: Vector3 = art.transform * Vector3(x,0,z)
 		on_map.y = high.land_face_y(on_map.x,on_map.z)+.08
 		var p: Vector3 = art.transform.affine_inverse()*on_map
-		var axes := Basis(Vector3.UP,.75*i)*Basis(Vector3.FORWARD,.37*cos(i*3.05))
-		art.round_piece(p,.13+ .032*(i%3),.18+.05*(i%3),jade,.65,axes)
+		var r:=.13+.032*(i%3)
+		CRAFT.ore(art,p,Vector3(r,.16+.06*(i%3),r*.84),.98*i+1.2,jade)
 	art.flush("JadeMineOreTurnFittings")
