@@ -206,9 +206,11 @@ func _runnel()->void:
 
 func _bank_relief(terrain:Terrain)->void:
 	var wet:=Mats.snowy(Mats.stone_texture(),0.38,0.04,Color("#687474"),false,0.49,0.74)
+	var dry_scree:=SurfaceTool.new(); dry_scree.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var wet_scree:=SurfaceTool.new(); wet_scree.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in WAKE_ROCKS.size():
 		var p:Vector3=WAKE_ROCKS[i]
-		_scree(Vector3(p.x,stream_y(p.x)-0.16,stream_z(p.x)+p.y),Vector3(p.z*1.15,p.z*0.83,p.z),float(i)*2.43,wet)
+		_scree(Vector3(p.x,stream_y(p.x)-0.16,stream_z(p.x)+p.y),Vector3(p.z*1.15,p.z*0.83,p.z),float(i)*2.43,wet_scree)
 	for i in 22:
 		var x:=lerpf(WEST+1.5,EAST-1.55,float(i)/21.0)
 		if absf(x-BRIDGE_X)<3.5: continue
@@ -216,36 +218,40 @@ func _bank_relief(terrain:Terrain)->void:
 			var z:=stream_z(x)+float(side)*(2.70+0.40*sin(i*0.78))
 			var h:=terrain.ground_y(x,z)
 			var jag:=0.60+absf(sin(i*1.93+float(side)))*0.50
-			_scree(Vector3(x,h-0.12,z),Vector3(jag,0.49+0.71*absf(cos(i*1.67)),0.52+0.38*jag),i*2.25,stone if i%4==0 else wet)
+			_scree(Vector3(x,h-0.12,z),Vector3(jag,0.49+0.71*absf(cos(i*1.67)),0.52+0.38*jag),i*2.25,dry_scree if i%4==0 else wet_scree)
 	# Break the low outer retaining slope into clusters without covering the path.
 	for i in 9:
 		var x:=lerpf(WEST+3.0,EAST-3.0,float(i)/8.0)
 		if absf(x-BRIDGE_X)<4.0: continue
 		var z:= -26.2+sin(float(i)*1.7)*0.42
 		var h:=terrain.ground_y(x,z)
-		_scree(Vector3(x,h-0.22,z),Vector3(1.05+0.35*absf(sin(x)),0.78+0.52*absf(cos(x)),0.72),i*3.51,stone)
+		_scree(Vector3(x,h-0.22,z),Vector3(1.05+0.35*absf(sin(x)),0.78+0.52*absf(cos(x)),0.72),i*3.51,dry_scree)
+	for j in 2:
+		var stream:SurfaceTool=[dry_scree,wet_scree][j]
+		stream.generate_normals()
+		var rock:=MeshInstance3D.new()
+		rock.name="LandBankRock" if j==0 else "WetChannelRock"
+		rock.mesh=stream.commit(); rock.material_override=stone if j==0 else wet
+		rock.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(rock)
 
-func _scree(at:Vector3,size:Vector3,seed_:float,mat:Material)->void:
-	var st:=SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+func _scree(at:Vector3,size:Vector3,seed_:float,st:SurfaceTool)->void:
 	var verts:=PackedVector3Array()
 	for ring in 3:
 		for j in 7:
 			var a:=float(j)*TAU/7.0+seed_
 			var radial:float=[0.69,1.0,0.53][ring]*(1.0+0.26*sin(a*3.0+seed_))
 			var h:float=[-0.44,0.09,0.67][ring]+0.19*sin(a*2.0+ring*0.75+seed_)
-			verts.append(Vector3(cos(a)*radial+0.15*ring,h,sin(a)*radial)*size)
+			verts.append(at+Vector3(cos(a)*radial+0.15*ring,h,sin(a)*radial)*size)
 	for ring in 2:
 		for i in 7:
 			var a:=ring*7+i; var b:=ring*7+(i+1)%7
 			for k in [a,b,a+7,b,b+7,a+7]: st.add_vertex(verts[k])
-	var mid:=Vector3(0.30,0.76,0.0)*size
+	var mid:=at+Vector3(0.30,0.76,0.0)*size
 	for i in 7:
 		for v in [verts[14+i],verts[14+(i+1)%7],mid]: st.add_vertex(v)
-	st.generate_normals()
-	var rock:=MeshInstance3D.new()
-	rock.position=at; rock.mesh=st.commit(); rock.material_override=mat
-	rock.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(rock)
+
 
 static func bridge_height(z:float)->float:
 	var t:=clampf((z+39.1)/11.6,0.0,1.0)
