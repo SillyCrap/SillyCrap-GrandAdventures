@@ -23,9 +23,8 @@ var tagged := 0
 const PATHS := {
 	"plaza": [Vector3(-9, 0, 8), Vector3(-2, 0, 9.5), Vector3(9, 0, 8), Vector3(9.5, 0, 1), Vector3(9, 0, -5), Vector3(0, 0, -7), Vector3(-9, 0, -5), Vector3(-9.5, 0, 1)],
 	"terrace": [Vector3(-10, 2.4, -29), Vector3(-2, 2.4, -28.5), Vector3(5, 2.4, -30), Vector3(5, 2.4, -38), Vector3(-2, 2.4, -42), Vector3(-10, 2.4, -40)],
-	"sweep": [Vector3(-1.0, 0, 18), Vector3(-1.0, 0, 30), Vector3(-1.0, 0, 44), Vector3(-1.0, 0, 56), Vector3(1.0, 0, 56),
-		Vector3(1.0, 0, 44), Vector3(1.0, 0, 30), Vector3(1.0, 0, 18), Vector3(0, 0, 10), Vector3(-9, 0, 8.5), Vector3(-10, 0, -6),
-		Vector3(0, 0, -8), Vector3(10, 0, -6), Vector3(9, 0, 8.5), Vector3(0, 0, 10)],
+	"sweep_plaza": [Vector3(0, 0, 10), Vector3(-9, 0, 8.5), Vector3(-10, 0, -6),
+		Vector3(0, 0, -8), Vector3(10, 0, -6), Vector3(9, 0, 8.5)],
 	"lanes": [Vector3(-11, 0, -6), Vector3(-11.2, 0, 9), Vector3(-3, 0, 11), Vector3(3, 0, 11), Vector3(11.2, 0, 9), Vector3(11, 0, -6), Vector3(0, 0, -9)],
 }
 var heard_guitar := 0
@@ -240,11 +239,22 @@ func _ready() -> void:
 			"at": walter.home - Vector3(0, 0, 0.9 * (k + 1)), "voice": "walter", "pitch": 1.15 + k * 0.1, "gait": "waddle", "speed": 1.0})
 		pg.ahead = last
 		last = pg
-	# two rats with brooms, sweeping the walkways: the street, then round the plaza lanes
+	# Gus tends the plaza; Fern keeps the outer edge of the lower market
+	# lane clear. Use the actual bends so she doesn't cut across the street
+	# or stand across the player lane while sweeping.
+	var market_sweep: Array = []
+	for i in range(1,TownExt.LOWER_LANE.size()-1):
+		var at: Vector3 = TownExt.LOWER_LANE[i]
+		market_sweep.append(at + Vector3(2.15,0,0))
+	var out_count := market_sweep.size()
+	for i in range(out_count-2,0,-1):
+		market_sweep.append(market_sweep[i])
 	for k in 2:
+		var route: Array = PATHS["sweep_plaza"] if k == 0 else market_sweep
+		var index := 0 if k == 0 else floori(float(route.size())*0.5)
 		var w := _add({"name": ["Gus", "Fern"][k], "role": "sweeper", "model": "rat", "height": [0.92, 0.86][k],
-			"at": PATHS["sweep"][k * 4], "voice": "rat", "pitch": [0.9, 1.05][k], "speed": 0.9})
-		w.path = PATHS["sweep"]; w.path_i = k * 4
+			"at": route[index], "voice": "rat", "pitch": [0.9, 1.05][k], "speed": 0.9})
+		w.path = route; w.path_i = (index+1)%route.size()
 	# market stalls with their keepers, and the tavern Casey never leaves
 	_stall(Vector3(-11.2, 0, 5.0), PI * 0.5, "HONEY", Color(1.0, 0.72, 0.15))
 	_stall(Vector3(11.2, 0, -4.5), -PI * 0.5, "NOODLES", Color(0.85, 0.2, 0.2))

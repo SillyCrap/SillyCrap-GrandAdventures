@@ -156,10 +156,10 @@ func _box(n: Node3D) -> AABB:
 ## The town (the snowy side): lantern posts down the main street, the market by the plaza, a well, a cart.
 func _town(_lv) -> void:
 	for z in [24.0, 33.0, 42.0, 51.0]:
-		put("lantern_post", Vector3(-4.6, 0, z), PI * 0.5, 0.8, "box")
+		put("lantern_post", Vector3(-5.7, 0, 32.08) if z == 33.0 else Vector3(-4.6, 0, z), PI * 0.5, 0.8, "box")
 		put("lantern_post", Vector3(4.6, 0, z + 4.5), -PI * 0.5, 0.8, "box")
 	put("stall_veg", Vector3(-7.5, 0, 26.0), PI * 0.5, 3.0)
-	put("stall_red", Vector3(7.5, 0, 37.0), -PI * 0.5, 2.6)
+	put("stall_red", Vector3(10.45, 1.86, 34.3), -PI * 0.5, 2.6)
 	put("market_goods", Vector3(-7.5, 0, 30.0), 0.4, 2.0)
 	put("hand_cart", Vector3(7.0, 0, 44.0), 1.2, 2.6)
 	put("well", Vector3(6.8, 0, 51.0), 0.3, 2.2)                        # (clear of where the rat kids play)
