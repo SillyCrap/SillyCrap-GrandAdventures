@@ -18,6 +18,7 @@ var dolphin_positions := PackedVector3Array()
 
 var _gliders: MultiMeshInstance3D
 var _dolphins: Array[Node3D] = []
+var _dolphin_swims: Array[AnimationPlayer] = []
 var _fallback_wings: Array[Array] = []
 var _dolphin_air := Vector3.ZERO
 var _clock := 0.0
@@ -81,6 +82,7 @@ func _install_dolphins() -> void:
 		if not ResourceLoader.exists(path):
 			path = SkyDolphins.MODELS[0]
 		var wings: Array = []
+		var stroke: AnimationPlayer
 		if ResourceLoader.exists(path):
 			var body := (load(path) as PackedScene).instantiate() as Node3D
 			body.scale = Vector3.ONE * (7.4 if i==0 else 6.5)
@@ -95,9 +97,11 @@ func _install_dolphins() -> void:
 						anim.play("fly"))
 				anim.play("fly")
 				anim.speed_scale=0.53
+				stroke = anim
 		else:
 			wings = _far_dolphin_mesh(bank,7.4 if i==0 else 6.5)
 		_fallback_wings.append(wings)
+		_dolphin_swims.append(stroke)
 
 
 static func _decor_only(node: Node) -> void:
@@ -123,26 +127,38 @@ static func _find_fly(node: Node) -> AnimationPlayer:
 	return null
 
 
-func _dolphin_loop(angle: float) -> Vector3:
-	return _dolphin_air+Vector3(cos(angle)*POD_ORBIT.x,4.1*sin(angle*2.0+0.31),sin(angle)*POD_ORBIT.y)
+func _dolphin_course(a: float, lane: int) -> Vector3:
+	# Leave the high Gloom pair in the established lightning neighborhood.
+	# They draw apart on the high bank and close into an echelon as they dip.
+	var p := a - float(lane) * (.53 + .086*sin(a-.65))
+	var spread := float(lane) * lerpf(2.3,8.6,smoothstep(-.62,.75,sin(a+.5)))
+	var x := cos(p) * (POD_ORBIT.x + spread) + 3.6*sin(2.*p+.42)
+	var z := sin(p) * (POD_ORBIT.y + spread*.62) + 3.1*sin(2.*p-.71)
+	var y := 4.9*sin(2.*p+.31) + 2.3*cos(p-.42) + float(lane)*5.8
+	return _dolphin_air + Vector3(x,y,z)
 
 
 func _step_dolphins() -> void:
+	var a := 2.76 + _clock*.106 + .13*sin(_clock*.132)
 	for i in _dolphins.size():
-		# This loop is above and north-west of the dock, not the ferry's
-		# east-bound arc; it is entirely scenery.
-		var a := fposmod(2.76+_clock*0.106-float(i)*0.49,TAU)
-		var lead := _dolphin_loop(a)
-		var dir := (_dolphin_loop(a+0.029)-lead).normalized()
-		var cross := dir.cross(Vector3.UP).normalized()
-		var p := lead+cross*float(i)*7.2+Vector3.UP*(i*6.2+sin(_clock*0.56+i)*1.8)
+		var p := _dolphin_course(a,i)
+		var dir := (_dolphin_course(a+.018,i)-_dolphin_course(a-.018,i)).normalized()
+		var next_dir := (_dolphin_course(a+.096,i)-_dolphin_course(a+.060,i)).normalized()
+		var bank_roll := clampf(dir.signed_angle_to(next_dir,Vector3.UP)*3.1,-.32,.32)
+		var crest := smoothstep(-.22,.18,dir.y)
+		var swell := .5+.5*sin(a*2.+i*.91)
+		var effort := clampf(.18+crest*.65+swell*.16,0.,1.)
 		var bank := _dolphins[i]
 		bank.position=p
-		bank.basis=Basis.looking_at(dir,Vector3.UP).rotated(dir,-0.20+sin(a)*0.12)
+		bank.basis=Basis.looking_at(dir,Vector3.UP).rotated(dir,bank_roll+.045*sin(a*2.+i*.74))
 		dolphin_positions[i]=p
+		var anim := _dolphin_swims[i]
+		if anim:
+			# Lazy strokes disappear into a longer glide on the descent.
+			anim.speed_scale=lerpf(.21,.72,effort)
 		var wings: Array = _fallback_wings[i]
 		for j in wings.size():
-			wings[j].rotation.z=sin(_clock*1.09+i*0.81)*(0.19 if j==0 else -0.19)
+			wings[j].rotation.z=sin(_clock*1.11+i*.81)*(lerpf(.055,.20,effort) if j==0 else -lerpf(.055,.20,effort))
 
 
 ## Low-LOD mobile/export fallback for builds that do not carry the GLBs.

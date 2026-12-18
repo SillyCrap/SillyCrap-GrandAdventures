@@ -7,13 +7,25 @@ shader_type spatial;
 render_mode unshaded, cull_back, depth_draw_opaque, shadows_disabled, fog_disabled;
 uniform vec3 fog_air : source_color = vec3(.60,.69,.80);
 uniform vec3 sunlight = vec3(-.53,.72,-.44);
+uniform sampler2D cave_normal : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform float normal_strength = .62;
 uniform float bank_y=49.;
 uniform vec3 vista_origin;
 varying vec3 p_world;
 varying vec3 n_world;
+varying vec3 stone_point;
+varying vec3 stone_normal;
+varying vec3 base_x;
+varying vec3 base_y;
+varying vec3 base_z;
 void vertex(){
 	p_world=(MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
 	n_world=normalize(MODEL_NORMAL_MATRIX * NORMAL);
+	stone_point=VERTEX;
+	stone_normal=NORMAL;
+	base_x=normalize(MODEL_MATRIX[0].xyz);
+	base_y=normalize(MODEL_MATRIX[1].xyz);
+	base_z=normalize(MODEL_MATRIX[2].xyz);
 }
 void fragment(){
 	float range=distance(p_world,CAMERA_POSITION_WORLD);
@@ -28,15 +40,34 @@ void fragment(){
 	float mask = view_mask;
 	float noise=fract(52.9829189*fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))));
 	if(mask < max(.01,noise) || p_world.y < bank_y-1.9+fringe*.34){discard;}
-	float direct=.55+.45*max(dot(normalize(n_world),normalize(sunlight)),0.);
+	// Project the cave turtle's real normal atlas onto the distant
+	// sculpt instead of paying for a matching high-poly UV unwrap.
+	vec3 n=normalize(n_world);
+	vec2 uv=stone_point.xz*vec2(.029,.022)+vec2(.31,.66);
+	vec3 u=base_x, v=base_z;
+	if(abs(stone_normal.y)<.53){
+		if(abs(stone_normal.x)>abs(stone_normal.z)){
+			uv=stone_point.zy*.035+vec2(.44,.19);
+			u=base_z; v=base_y;
+		}else{
+			uv=stone_point.xy*.035+vec2(.21,.42);
+			u=base_x; v=base_y;
+		}
+	}
+	vec2 dent=texture(cave_normal,uv).rg*2.-1.;
+	vec3 tangent=normalize(u-n*dot(n,u));
+	vec3 bitangent=normalize(v-n*dot(n,v));
+	n=normalize(n+(tangent*dent.x-bitangent*dent.y)*normal_strength);
+	float direct=.51+.49*max(dot(n,normalize(sunlight)),0.);
 	float mist=clamp(.18+(1.-exp(-range*.00087))*.78+(1.-veil)*.20,0.,.78);
 	ALBEDO=mix(COLOR.rgb*direct,fog_air,mist);
 }
 """
 
-const MOSS := Color(.39,.47,.29)
-const EDGE := Color(.28,.31,.20)
-const PATINA := Color(.53,.55,.35)
+const CAVE_NORMAL := preload("res://assets/models/props/turtle_detail_normal.png")
+const MOSS := Color(.43,.42,.28)
+const EDGE := Color(.32,.28,.18)
+const PATINA := Color(.59,.53,.35)
 const WRAP_RED := Color(.50,.30,.24)
 const WRAP_TAN := Color(.64,.53,.37)
 const WRAP_BLUE := Color(.28,.41,.42)
@@ -63,6 +94,7 @@ func build(center: Vector3, along: Vector3, vista: Vector3, cloud_top: float, si
 	_mat=ShaderMaterial.new()
 	_mat.shader=shader
 	_mat.set_shader_parameter("bank_y",cloud_top)
+	_mat.set_shader_parameter("cave_normal",CAVE_NORMAL)
 	_mat.set_shader_parameter("vista_origin",vista)
 	_body=Node3D.new()
 	_body.name="ShellAndDrapedCloth"
