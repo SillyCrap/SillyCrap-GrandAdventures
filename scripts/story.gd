@@ -246,10 +246,12 @@ func _start_fight() -> void:
 	elif bear.anim and bear.anim.has_animation("act"):
 		bear.hold("act",.9)
 	Anime.emote(bear, "anger", 2.0)
-	bear.say("WHO DARES WAKE ME?!")
+	bear.say("You climbed all that way for my belt? Ring the bell.")
 	main.react(bear, "RAAAH!!", Color(0.85, 0.1, 0.1), true)
 	var s = get_node_or_null("/root/Sfx")
 	if s:
+		# One bell from the timekeeper's post. No camera or control lock.
+		s.play("bell", bear.home + Vector3(7.76,1.78,-0.39), -4.0, 0.79)
 		s.rumble(1.0)
 	main.feel(bear.global_position, 1.0, 30.0)
 	main._flash("THE BEAR! Bonk him while you've honey!")

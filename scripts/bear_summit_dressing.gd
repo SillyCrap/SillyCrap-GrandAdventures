@@ -116,6 +116,7 @@ static func summit(parent: Node3D, bear: Vector3) -> void:
 	_sign(root,Vector3(6.13,0,4.71))
 	_ring_approach(root)
 	_crown_court(root)
+	_champions_corner(root)
 	_weight_rack(root,Vector3(-5.62,0,0.18))
 	_supply_crate(root,Vector3(5.38,0,0.25),0.64)
 	_supply_crate(root,Vector3(5.22,0.67,0.29),0.46)
@@ -526,6 +527,99 @@ static func _crown_roof(court: Node3D,p: Vector3,w: float,d: float,h: float,tile
 
 static func _crown_slope(p: Vector3,t: float,f: float,h: float) -> Vector3:
 	return p*(1.0-0.91*f)+Vector3.UP*(h*pow(f,1.70)+pow(absf(t*2-1),4)*0.27*(1.0-f)*(1.0-f))
+
+
+## The summit sheet shows a tattered striped flag to the left of the ring,
+## with the belt and winnings displayed together rather than loose set dressing.
+static func _champions_corner(root: Node3D) -> void:
+	var corner := Node3D.new()
+	corner.name = "ChampionsCorner"
+	root.add_child(corner)
+	var bronze := BearCrag._finish(Color(0.64,0.43,0.19),0.57)
+	bronze.metallic = 0.63
+	var red := BearCrag._finish(Color(0.27,0.071,0.058),0.89)
+	var timber := Mats.dark_wood()
+	var mast := Vector3(-7.22,0,2.85)
+	_box(corner,Vector3(0.63,0.43,0.67),mast+Vector3.UP*0.21,Mats.stone())
+	_box(corner,Vector3(0.15,3.57,0.16),mast+Vector3.UP*1.78,timber)
+	_cyl(corner,mast+Vector3(0,3.57,0),0.048,0.11,0.25,bronze,8)
+	var wool := ShaderMaterial.new()
+	wool.shader = Shader.new()
+	wool.shader.code = CHAMPION_WOOL
+	var flag := SurfaceTool.new()
+	flag.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 14:
+		for j in 5:
+			var u := float(i)/14
+			var v := float(j)/5
+			var du := 1.0/14.0
+			var dv := 1.0/5.0
+			for uv: Vector2 in [Vector2(u,v),Vector2(u+du,v+dv),Vector2(u+du,v),Vector2(u,v),Vector2(u,v+dv),Vector2(u+du,v+dv)]:
+				flag.set_uv(uv)
+				var h := 1.13*(1.0-uv.x*0.32)
+				var notch := smoothstep(0.79,1.0,uv.x)*0.14*(1.0-absf(uv.y*2.0-1.0))
+				flag.add_vertex(mast+Vector3(0.10+uv.x*2.31-notch,3.44-uv.y*h-0.23*uv.x,-0.08+uv.x*0.36))
+	_surface(corner,flag,wool,"StripedChallengeFlag")
+	var cloth := corner.get_node("StripedChallengeFlag") as MeshInstance3D
+	cloth.extra_cull_margin = 0.42
+	for y in [2.34,3.39]:
+		_box(corner,Vector3(0.25,0.055,0.19),Vector3(mast.x+0.018,y,mast.z-0.075),bronze)
+	# Small timekeeper's bell and honor board beside the original trophy stand.
+	# Feet are off the east side of the flagstone runway.
+	var bell := Vector3(7.76,1.78,2.11)
+	_box(corner,Vector3(0.60,0.34,0.65),bell+Vector3(0,-1.61,-0.16),Mats.stone())
+	_box(corner,Vector3(0.13,1.84,0.17),bell+Vector3(0,-0.72,-0.19),timber)
+	_box(corner,Vector3(0.48,0.13,0.45),bell+Vector3(0,0.24,0),timber)
+	_cyl(corner,bell,0.113,0.205,0.31,bronze,12)
+	_cyl(corner,bell+Vector3(0,-0.16,0),0.205,0.226,0.063,bronze,12)
+	_oval(corner,bell+Vector3(0,-0.235,0),Vector3(0.050,0.068,0.050),bronze,9)
+	var board := bell + Vector3(-0.09,-0.68,0.035)
+	_box(corner,Vector3(0.90,0.38,0.075),board,red)
+	_box(corner,Vector3(0.95,0.033,0.083),board+Vector3(0,0.19,0),bronze)
+	_box(corner,Vector3(0.95,0.033,0.083),board+Vector3(0,-0.19,0),bronze)
+	var crest := Label3D.new()
+	crest.name = "TitlePlaque"
+	crest.text = "SUMMIT\nCHAMPION"
+	crest.pixel_size = 0.0031
+	crest.font_size = 40
+	crest.outline_size = 0
+	crest.modulate = Color("#dbb678")
+	crest.position = board+Vector3(0,0,0.046)
+	corner.add_child(crest)
+	# Honey purse from the summit prop sheet. The roots stay outside
+	# the approach, and these pots are dressing, never duplicate pickups.
+	var glaze := BearCrag._finish(Color(0.43,0.201,0.088),0.72)
+	var amber := BearCrag._finish(Color(0.68,0.32,0.039),0.39)
+	for jar: Vector4 in [Vector4(6.43,0.27,0.08,0.34),Vector4(7.16,0.26,0.34,0.32),Vector4(6.85,0.20,0.69,0.26)]:
+		var center := Vector3(jar.x,jar.y,jar.z)
+		var size := jar.w
+		_oval(corner,center,Vector3(size,jar.y*0.94,size),glaze,12)
+		_cyl(corner,center+Vector3.UP*jar.y*0.81,size*0.62,size*0.54,0.105,glaze,12)
+		_cyl(corner,center+Vector3.UP*(jar.y*0.81+0.048),size*0.57,size*0.51,0.028,amber,12)
+		_oval(corner,center+Vector3(-size*0.19,jar.y*0.49,size*0.88),Vector3(0.038,0.119,0.028),amber,8)
+	_batch_basic(corner)
+
+
+const CHAMPION_WOOL := """
+shader_type spatial;
+render_mode cull_disabled, diffuse_burley;
+void vertex() {
+	float u = UV.x;
+	float travel = TIME * 3.6 - u * 6.4;
+	VERTEX.z += u * (0.19 * sin(travel) + 0.065 * cos(travel*1.78 + UV.y*2.3));
+	VERTEX.y += u * 0.055 * sin(travel*0.79);
+}
+void fragment() {
+	float fold = 0.5 + 0.5 * cos(TIME*3.6 - UV.x*6.4 + UV.y*0.35);
+	float stripe = step(0.50,fract(UV.y*2.5 + 0.035*sin(UV.x*11.1)));
+	float warp = sin(UV.x*463.0)*cos(UV.y*251.0);
+	float fibre = warp * (1.0-smoothstep(0.5,2.2,max(fwidth(UV.x*463.0),fwidth(UV.y*251.0))));
+	float scuff = 0.93 + 0.07*cos(UV.x*23.5 + UV.y*11.4) + 0.055*fibre;
+	ALBEDO = mix(vec3(0.36,0.106,0.080),vec3(0.71,0.62,0.47),stripe) * (0.83+0.18*fold)*scuff;
+	ROUGHNESS = 0.94;
+	SPECULAR = 0.20;
+}
+"""
 
 
 static func _ring_approach(root: Node3D) -> void:
