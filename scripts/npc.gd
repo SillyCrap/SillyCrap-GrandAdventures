@@ -432,7 +432,7 @@ func _think(dt: float) -> Vector3:
 			return _sit_by("Bear")
 		"queenbee": return _wander(0.6)
 		"dockhand": return _dock_work()
-		"local": return _wander(0.45)
+		"local": return _walk_authored_route(0.78) if extra.has("walking_route") else _wander(0.45)
 		"frog": return _bog_frog()
 		"goat": return _wander(0.4)
 		"pass": return _wander(0.45)
@@ -525,6 +525,38 @@ func _in_bog_haze() -> bool:
 		if shore >= 0.15 and shore < 3.9:
 			return true
 	return false
+
+
+## Walk to a turnaround, pause, and retrace the same lane instead of
+## cutting diagonally across a gate or a stream at the end of a route.
+func _walk_authored_route(pace: float) -> Vector3:
+	if clock < float(extra.get("route_wait", 0.0)):
+		state = "idle"
+		_chatter()
+		return Vector3.ZERO
+	var to: Vector3 = path[path_i] - global_position
+	to.y = 0.0
+	var last: Vector3 = extra.get("route_progress", Vector3.INF)
+	if last.distance_squared_to(global_position) > 0.12:
+		extra["route_progress"] = global_position
+		extra["route_progress_at"] = clock
+	var arrived := to.length_squared() < 0.17
+	var stalled := clock - float(extra.get("route_progress_at", clock)) > 4.0
+	if arrived or stalled:
+		var direction: int = extra.get("route_direction", 1)
+		var next := path_i + direction
+		if stalled or next < 0 or next >= path.size():
+			direction = -direction
+			extra["route_direction"] = direction
+			extra["route_wait"] = clock + (randf_range(1.5, 3.5) if arrived else 0.9)
+			extra["route_turns"] = int(extra.get("route_turns", 0)) + 1
+		path_i = clampi(path_i + direction, 0, path.size() - 1)
+		extra["route_progress_at"] = clock
+		state = "idle"
+		return Vector3.ZERO
+	state = "walk"
+	_chatter()
+	return to.normalized() * speed * pace
 
 
 ## Round their path, spot to spot, pausing now and then to look about (or chat).
@@ -1256,6 +1288,13 @@ func _cop() -> Vector3:
 		var pt = extra.get("patrol")
 		if pt:
 			var to: Vector3 = pt.seat.global_position - global_position; to.y = 0
+			# First walk back up the same street instead of trying to board
+			# through the gate jamb or from the other side of the wagon.
+			if extra.has("walking_route") and global_position.z < path[0].z - 0.6:
+				var via: Vector3 = path[0] - global_position
+				via.y = 0.0
+				state = "walk"
+				return via.normalized() * speed * 1.28
 			if to.length() < 1.6:
 				pt.board()
 				return Vector3.ZERO
@@ -1266,7 +1305,7 @@ func _cop() -> Vector3:
 		pu = null
 	if pu == null:
 		extra.erase("confiscate")
-		return _wander(0.5)
+		return _walk_authored_route(0.88) if extra.has("walking_route") else _wander(0.5)
 	var to2: Vector3 = pu.global_position - global_position; to2.y = 0
 	if to2.length() < 0.8:
 		pu.confiscate(self)

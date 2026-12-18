@@ -2,13 +2,15 @@ extends RefCounted
 ## A breadcrumb route from the plaza to the Bee Cave. Signs are off the
 ## footway; inlaid chevrons follow the actual path rather than the camera.
 
+const WALKING_ROUTES := preload("res://scripts/walking_routes.gd")
+
 # Junction, rearward view vector, outgoing vector, destination, subtitle.
 const SIGNS := [
 	[Vector2(-18.9,-5.15), Vector2(1,0.08), Vector2(-1,-0.08), "JADE VALLEY", "HONEY BOG"],
 	[Vector2(-44.4,-4.5), Vector2(1,0.10), Vector2(-1,-0.30), "JADE VALLEY", "PAST THE CAMP"],
 	[Vector2(-74.5,-40.5), Vector2(0.56,0.83), Vector2(-1,-0.23), "JADE VALLEY", "STAY ON THE LOWER TRAIL"],
-	[Vector2(-111,-63), Vector2(0,1), Vector2(-0.27,-1), "JADE FOREST", "HONEY BOG  /  BEE CAVE"],
-	[Vector2(-120.0,-94.5), Vector2(0.16,1), Vector2(-1,-0.29), "HONEY BOG", "BEE CAVE"],
+	[Vector2(-119,-62), Vector2(0,1), Vector2(0,-1), "JADE FOREST", "HONEY BOG  /  BEE CAVE"],
+	[Vector2(-119.7,-96.0), Vector2(0.16,1), Vector2(-1,-0.29), "HONEY BOG", "BEE CAVE"],
 	[Vector2(-158.0,-103.4), Vector2(1,-0.15), Vector2(-1,0.13), "BEE CAVE", "FOLLOW THE AMBER MARKERS"],
 	[Vector2(-168.6,-106.1), Vector2(0.88,0.47), Vector2(-0.25,-1), "BEE CAVE", "ACROSS THE BOARDWALK"],
 	[Vector2(-176.1,-127.0), Vector2(0.52,0.85), Vector2(-0.57,-0.82), "BEE CAVE", "UP THE DRY BANK"],
@@ -46,9 +48,13 @@ static func install(parent: Node3D, terrain: Terrain, descent: Array, forest_rou
 		loam.append(Vector3(p.x,p.z,guide_z))
 		widths.append(2.75)
 	BogAtmosphere.guide_trail(root, terrain, loam, widths)
+	BogAtmosphere.guide_trail(root, terrain, WALKING_ROUTES.lifted(terrain, WALKING_ROUTES.CITY_CROSSING),
+		[1.65, 1.58, 1.52, 1.38, 1.42, 1.42, 1.56, 1.45], 0.19)
+	BogAtmosphere.guide_trail(root, terrain, WALKING_ROUTES.lifted(terrain, WALKING_ROUTES.FOREST),
+		[1.19, 1.22, 1.18, 1.53, 1.42, 0.75], 0.37)
 	var forest: Array = forest_route.duplicate()
 	forest.reverse()
-	BogAtmosphere.guide_trail(root, terrain, forest, [2.0, 2.2, 2.25, 2.4, 2.3, 2.25, 2.0])
+	BogAtmosphere.guide_trail(root, terrain, forest, [2.0, 2.2, 2.25, 2.4, 2.3, 2.25, 2.0], 0.65)
 	var slats := StandardMaterial3D.new()
 	slats.albedo_color = Color(0.92,0.65,0.28)
 	slats.emission_enabled = true

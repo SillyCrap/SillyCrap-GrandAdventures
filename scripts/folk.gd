@@ -3,6 +3,8 @@ class_name Folk
 ## Everybody else on the mountain: who they are, where they live and what they say, plus the things that
 ## happen between them (Alf's guitar stopping everyone nearby, Cheeks' squad, Belton coming to help).
 
+const WALKING_ROUTES := preload("res://scripts/walking_routes.gd")
+
 const GUITAR_REACH := 14.0
 var main
 var all: Array = []                 # every Npc
@@ -217,6 +219,7 @@ func _ready() -> void:
 		add_child(patrol)
 		patrol.build(main, by_name["Officer Brock"], by_name["Moo Shu"])
 		by_name["Officer Brock"].ice_cream(true)
+		WALKING_ROUTES.assign(by_name["Officer Brock"], WALKING_ROUTES.BROCK, main.level.terrain)
 	# Cheeks' crate (his soapbox, now its own prop) where he drills his chicks
 	var box := Kit.place(self, "cheeks_crate", Vector3(-4.0, 0.0, 25.4), 0.3, 0.55, "box")
 	if box:
@@ -356,6 +359,12 @@ func _ready() -> void:
 				["Captain Hu", "belton", 1.4, Vector2(-97.0, -44.0), "belton", 0.85], ["Forest Monk Jin", "gomez", 1.15, Vector2(-118.0, -110.0), "gomez", 0.8]]:
 			_add({"name": d[0], "role": "local", "model": d[1], "height": d[2], "at": Vector3(d[3].x, vy, d[3].y),
 				"voice": d[4], "pitch": d[5], "roam": 4.0, "speed": 0.9})
+		# Give two existing residents routes instead of adding more actors
+		# to the busy plaza/valley. Identity and network spawn order stay put.
+		WALKING_ROUTES.assign(by_name["Captain Hu"], WALKING_ROUTES.GATE, main.level.terrain, true)
+		var forest: Array = WALKING_ROUTES.FOREST.duplicate()
+		forest.reverse()
+		WALKING_ROUTES.assign(by_name["Forest Monk Jin"], forest, main.level.terrain, true)
 		# Same six actors, names and spawn order as before for the network snapshot.
 		# Bank loops split the visible crowd across the entry, the pavilions and the western crescent.
 		for d in [
@@ -614,10 +623,18 @@ func _cop_berries() -> void:
 	var cop: Npc = by_name.get("Officer Brock")
 	if cop == null or cop.riding != null or cop.extra.has("confiscate") or cop.extra.has("board") or cop.hidden_for_player:
 		return
+	if cop.clock < float(cop.extra.get("route_next_confiscation", 0.0)):
+		return
 	for pu in get_tree().get_nodes_in_group("powerup"):
-		if pu.visible and pu.falling < 0.0 and pu.global_position.distance_to(cop.global_position) < 25.0:
+		if not pu.visible or pu.falling >= 0.0 or pu.global_position.distance_to(cop.global_position) >= 6.0:
+			continue
+		var a := cop.global_position + Vector3.UP * 0.52
+		var b: Vector3 = pu.global_position + Vector3.UP * 0.33
+		var check := PhysicsRayQueryParameters3D.create(a, b, 1, [cop.get_rid()])
+		if get_world_3d().direct_space_state.intersect_ray(check).is_empty():
+			cop.extra["route_next_confiscation"] = cop.clock + 22.0
 			cop.extra["confiscate"] = pu
-			cop.extra["confiscate_until"] = cop.clock + 20.0
+			cop.extra["confiscate_until"] = cop.clock + 7.0
 			cop.say(Folk.pick(["Hello hello hello...", "What's this, then?", "Is that a jui jui?"]))
 			return
 

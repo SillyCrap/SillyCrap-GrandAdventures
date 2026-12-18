@@ -7,6 +7,8 @@ class_name River
 
 const POINTS := [Vector2(45, -6), Vector2(40, 8), Vector2(35.5, 20), Vector2(34, 32), Vector2(33, 44),
 	Vector2(30.5, 56), Vector2(25, 68), Vector2(16, 80), Vector2(6, 94), Vector2(-4, 108)]
+const CULVERT := preload("res://scripts/stream_culvert.gd")
+const MELTWATER_LENGTH := 3.3
 const WIDTH := 3.2                  # half the water's width
 const DEPTH := 1.3                  # the bed, below the water
 const BRIDGES := [2.55, 4.45]       # where along it (point index + fraction) the bridges cross
@@ -81,6 +83,7 @@ func build(terrain: Terrain) -> River:
 	water.material_override = _water_material()
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(water)
+	_anchor_ends(terrain)
 	for f in BRIDGES:                                                     # arched stone bridges across it
 		var i := int(f); var t: float = f - i
 		var a: Vector2 = POINTS[i]; var b: Vector2 = POINTS[i + 1]
@@ -157,6 +160,30 @@ func build(terrain: Terrain) -> River:
 		sheltered.z = contacts[1].x; sheltered.w = contacts[1].y
 	(water.material_override as ShaderMaterial).set_shader_parameter("rock_wakes", sheltered)
 	return self
+
+
+## The first sheet narrows under snow-packed rock. At the lower world rim,
+## stonework swallows the last visible row instead of drawing a square cutoff.
+func _anchor_ends(terrain: Terrain) -> void:
+	var a: Vector2 = POINTS[0]
+	var upstream := (a - Vector2(POINTS[1])).normalized()
+	var at := a + upstream * (MELTWATER_LENGTH - 0.4)
+	var y := _levels[0] + 0.083
+	var side := Vector2(-upstream.y, upstream.x)
+	var source := Node3D.new()
+	source.name = "GlacierMeltwaterSource"
+	add_child(source)
+	for entry in [[side * 1.45, 3.0], [-side * 1.65, 3.3], [upstream * 1.28, 3.6]]:
+		var rock: Vector2 = at + Vector2(entry[0])
+		Kit.place(source,"boulders",Vector3(rock.x,terrain.ground_y(rock.x, rock.y)-0.34,rock.y),
+			0.88 + rock.x * 0.14, entry[1])
+	WaterFx.current_spray(source, Vector3(at.x, y, at.y), 0.95,
+		Vector3(-upstream.x,0,-upstream.y), 1.25)
+	var last: Vector2 = POINTS[-1]
+	var downstream := (last - Vector2(POINTS[-2])).normalized()
+	var lip := last - downstream * 0.54
+	CULVERT.place(self, Vector3(lip.x,_levels[-1],lip.y), Vector3(-downstream.x,0,-downstream.y),
+		3.74, "LowerValleyDrain")
 
 
 static func _course_m(reach: int, t: float) -> float:
@@ -283,6 +310,11 @@ func _water_mesh(terrain: Terrain) -> ArrayMesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var pts: Array = []                                                   # resampled every metre or so
 	var spray_rows := PackedInt32Array()
+	var head: Vector2 = POINTS[0]
+	var up := (head - Vector2(POINTS[1])).normalized()
+	for j in range(5, 0, -1):
+		var t := float(j) / 5.0
+		pts.append([head + up * (MELTWATER_LENGTH * t), _levels[0] + 0.088 * t])
 	for i in POINTS.size() - 1:
 		var a: Vector2 = POINTS[i]; var b: Vector2 = POINTS[i + 1]
 		var n := int(ceil(a.distance_to(b) / 1.2))
@@ -310,7 +342,7 @@ func _water_mesh(terrain: Terrain) -> ArrayMesh:
 		var radius := (l.y + r.y) / maxf(l.z + r.z, 0.001)
 		var shelf := (l.w * l.x + r.w * r.x) / maxf(l.x + r.x, 0.001)
 		samples.append([_display_rates(radius, shelf, grade), across, l.x, r.x, grade, bend])
-	var along := 0.0
+	var along := -MELTWATER_LENGTH
 	var travel := Vector2.ZERO
 	var before := Vector2.ZERO
 	var rows: Array = []
@@ -331,7 +363,8 @@ func _water_mesh(terrain: Terrain) -> ArrayMesh:
 		var rapid := smoothstep(0.04, 0.23, float(sample_[4])) * smoothstep(0.9, 3.5, rate.x)
 		var shore := Color(sample_[2], sample_[3], rapid, 0.5 + float(sample_[5]) * 0.5)
 		var y: float = pts[k][1]
-		rows.append([Vector3(c.x + across.x * w, y, c.y + across.y * w), Vector3(c.x - across.x * w, y, c.y - across.y * w),
+		var span := w * lerpf(0.27, 1.0, smoothstep(-MELTWATER_LENGTH, 0.0, along))
+		rows.append([Vector3(c.x + across.x * span, y, c.y + across.y * span), Vector3(c.x - across.x * span, y, c.y - across.y * span),
 			along, travel, shore])
 	_spray_speed.resize(spray_rows.size())
 	for i in spray_rows.size():
