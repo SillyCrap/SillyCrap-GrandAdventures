@@ -10,7 +10,9 @@ class_name SnowGround
 const PX_PER_M := 8.0
 const DEPTH := 0.18
 ## The part of the world it covers: x from, z from, width, depth (metres).
-var bounds := Rect2(-24.0, -198.0, 48.0, 266.0)          # (to z 68: the lower street too)
+# Standard town atlas; isolated patches can allocate much smaller atlases.
+const TOWN_BOUNDS := Rect2(-24.0, -198.0, 48.0, 266.0)
+var bounds := TOWN_BOUNDS          # (to z 68: the lower street too)
 
 var image: Image
 var texture: ImageTexture
@@ -119,7 +121,11 @@ void fragment() {
 """
 
 
-func _init() -> void:
+var _regional := false
+
+func _init(region := TOWN_BOUNDS, regional := false) -> void:
+	bounds = region
+	_regional = regional
 	var w := int(bounds.size.x * PX_PER_M)
 	var h := int(bounds.size.y * PX_PER_M)
 	image = Image.create(w, h, false, Image.FORMAT_RGB8)
@@ -139,7 +145,8 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	add_to_group("snowground")
+	if not _regional:
+		add_to_group("snowground")
 
 
 ## A snowy top from corner [a] to [b] (at height a.y): a fine mesh the shader can press down.
@@ -163,6 +170,11 @@ func _px(p: Vector3) -> Vector2:
 ## Press the snow down in a circle [radius] m round [at] ([strength] 0..1 per press), heaping the snow it
 ## pushes out round the edge. Paths build up as the presses overlap.
 func stamp(at: Vector3, radius: float, strength := 0.6, heap := 0.35) -> void:
+	if not _regional and not bounds.grow(radius*1.7).has_point(Vector2(at.x,at.z)):
+		if is_inside_tree():
+			for patch in get_tree().get_nodes_in_group("regional_powder_patches"):
+				patch.stamp_if_snow(at,radius,strength,heap)
+		return
 	var c := _px(at)
 	var r := radius * PX_PER_M
 	var r2 := r * 1.7
