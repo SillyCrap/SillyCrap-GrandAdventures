@@ -18,6 +18,7 @@ const GRAVITY := 30.0
 const GLIDE_TIME := 1.4
 const GLIDE_SPEED := 11.0
 const BUTT_TIME := 0.3
+const ALF_GUITAR := preload("res://scripts/props/alf_performance.gd")
 
 var who := "stiffles"          # which body (model, voice)
 var def: Dictionary = {}        # their Characters entry
@@ -113,6 +114,10 @@ var model: Node3D
 var anim: AnimationPlayer
 var cur_anim := ""
 var sfx: AudioStreamPlayer
+var guitar_visual: ALF_GUITAR
+var guitar_time := 0.0
+var guitar_note_clock := 0.0
+var guitar_notes := {}
 
 
 ## [kind] is a model ("stiffles" / "larry") or a Characters entry (a Dictionary).
@@ -1048,6 +1053,13 @@ func _action(on_floor: bool) -> void:
 				jug.scripted = true
 				add_child(jug)
 				jug.flip()
+			elif char_name == "Alf":
+				if not guitar_visual:
+					guitar_visual = ALF_GUITAR.make_for(self,model)
+				if guitar_visual:
+					guitar_time = 4.8
+					guitar_note_clock = 0.0
+					guitar_notes.clear()
 			return
 	if kit == "goat":
 		if butt <= 0.0:
@@ -1116,12 +1128,28 @@ const ANIM_STANDIN := {"air": ["run"], "leap": ["special", "act"], "headbutt": [
 	"held": ["idle"]}
 
 
+func _guitar_tick(on_ground: bool, flat_speed: float, dt: float) -> void:
+	if not guitar_visual:
+		return
+	# The listening effect is still the normal Special. Only the
+	# performance stops early when the player runs, jumps, or is knocked.
+	if not on_ground or flat_speed > 1.2 or frozen or fainted or (rig and rig.ragdolling):
+		guitar_time = 0.0
+	if guitar_time > 0.0:
+		guitar_time = maxf(0.0, guitar_time-dt)
+		guitar_note_clock += dt
+		if ALF_GUITAR.Tune.cue(global_position,guitar_notes,guitar_note_clock):
+			guitar_visual.tap_note()
+	guitar_visual.tick(guitar_time>0.0,dt)
+
+
 func _animate(dt: float) -> void:
 	# Pure presentation: facing, steering, grounding and movement stay authoritative.
 	var hero := who in ["stiffles", "larry"]
 	var llama := who == "larry"
 	var flat_speed := Vector2(velocity.x, velocity.z).length()
 	var on_ground := is_on_floor()
+	_guitar_tick(on_ground,flat_speed,dt)
 	var normal_gait := hero and on_ground and not frozen and not fainted and not celebrating \
 		and butt <= 0.0 and glide <= 0.0 and squish_t <= 0.0 and not winding and charging <= 0.0 \
 		and not scooting and not (rig and rig.ragdolling)

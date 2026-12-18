@@ -10,6 +10,7 @@ class_name Npc
 
 const FARM_CAPER := preload("res://scripts/farm_cat_caper.gd")
 const TOWN_WALK := preload("res://scripts/town_walk_style.gd")
+const ALF_GUITAR := preload("res://scripts/props/alf_performance.gd")
 const QUEEN_ULTRA_COLOR := "res://assets/models/folk/queenbee_ultra_albedo.png"
 const QUEEN_ULTRA_FINISH := "res://assets/models/folk/queenbee_ultra_roughness.png"
 
@@ -63,6 +64,7 @@ var col: CollisionShape3D
 var anim: AnimationPlayer           # the rig's cycles: idle, walk, run, act
 var cur_anim := ""
 var act_until := 0.0                     # role odds and ends
+var guitar_visual: ALF_GUITAR
 var walk_style := Vector4(1.0, 0.0, 0.0, 0.0)
 var has_walk_style := false
 
@@ -227,7 +229,7 @@ func _drive_anim(flat: float, dt: float) -> void:
 	elif flat > 0.15:
 		want = "run" if flat > speed * (1.35 if cur_anim == "run" else 1.6) else "walk"   # (no flicker at the edge)
 	if state == "play" and anim.has_animation("act"):                   # Alf strumming away
-		want = "act"
+		want = "idle" if guitar_visual else "act"
 	if not anim.has_animation(want):
 		# Some imported animals only have a walk. Never repeatedly request
 		# a missing clip or fall back to a rigid T pose mid-chase.
@@ -793,40 +795,18 @@ func _alf(_dt: float) -> Vector3:
 	return _routine(0.7)
 
 
-## A real little tune: a pentatonic folk melody, phrase by phrase, with a strummed chord to start each
-## phrase. He loops the song, and the whole town can hear it.
-const TUNE := [   # [scale step, beats]: four phrases
-	[[4, 1], [5, 1], [7, 2], [5, 1], [4, 1], [2, 2], [4, 1], [2, 1], [0, 4]],
-	[[2, 1], [4, 1], [5, 2], [7, 1], [9, 1], [7, 2], [5, 1], [4, 1], [5, 4]],
-	[[7, 1], [9, 1], [10, 2], [9, 1], [7, 1], [5, 2], [4, 1], [5, 1], [7, 4]],
-	[[5, 1], [4, 1], [2, 2], [4, 1], [2, 1], [0, 2], [2, 1], [-1, 1], [0, 4]],
-]
-const BEAT := 0.28
-
 func _play_tune() -> void:
-	if clock < extra.get("next_note", 0.0):
+	if not ALF_GUITAR.Tune.cue(global_position,extra,clock):
 		return
-	var ph: int = extra.get("phrase", 0) % TUNE.size()
-	var i: int = extra.get("note_i", 0)
-	var phrase: Array = TUNE[ph]
-	var root := 196.0
-	var g := Folk.voice("guitar")
-	if i == 0:                                                             # strum the chord
-		for k in [0, 2, 4]:
-			Sfx.play_stream(g, global_position + Vector3.UP, -12.0, Synth.note(root, [0, 3, 1, 3][ph] + k) / 196.0 * 0.5)
-	var n: Array = phrase[i]
-	Sfx.play_stream(g, global_position + Vector3.UP, -5.0, Synth.note(root, n[0]) / 196.0 * 0.8)
-	extra["next_note"] = clock + BEAT * float(n[1])
-	i += 1
-	if i >= phrase.size():
-		i = 0
-		extra["phrase"] = ph + 1
-	extra["note_i"] = i
-	if randf() < 0.08:
+	if guitar_visual:
+		guitar_visual.tap_note()
+	elif randf() < 0.08:
 		play_act()
 
 
 func start_guitar(secs := 10.0) -> void:
+	if role == "alf" and not guitar_visual:
+		guitar_visual = ALF_GUITAR.make_for(self,model)
 	state = "play"
 	state_until = clock + secs
 	extra["note_i"] = 0
@@ -2172,7 +2152,9 @@ func _animate(dt: float) -> void:
 			model_root.rotation.y += spin
 	model_root.position.y = bob
 	var at_stall: bool = role == "alf" and Vector2(global_position.x - 7.4, global_position.z - 40.0).length() < 3.0
-	if role == "alf" and state == "play" and not at_stall:            # Alf plays it UPSIDE DOWN: on his head, strumming away
+	if guitar_visual:
+		guitar_visual.tick(state == "play", dt)
+	elif role == "alf" and state == "play" and not at_stall:            # fallback for an installation without the separate guitar art
 		model_root.rotation.z += PI
 		model_root.position.y = height * 1.02 + sin(clock * 6.0) * 0.03 * height
 		model_root.rotation.x += sin(clock * 2.1) * 0.08                # (wobbling a bit, as you would)
