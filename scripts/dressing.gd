@@ -8,6 +8,8 @@ class_name Dressing
 ## Every piece is only put down where it fits: nothing solid where it would stand, and the ground under its
 ## corners near enough level. If a spot's taken it tries a little way round, then gives up (and says so).
 
+const WALKING_ROUTES := preload("res://scripts/walking_routes.gd")
+
 var main
 var placed := {}                    # kit name -> how many went down (tests)
 var skipped: Array = []             # [name, where] that found no room (tests, tuning)
@@ -74,7 +76,7 @@ func _fits(n: Node3D, p: Vector3) -> bool:
 	var box := _box(n)
 	if box.size == Vector3.ZERO:
 		return true
-	if _in_patrol_lane(box):
+	if _in_patrol_lane(box) or _in_jade_footway(box):
 		return false
 	var space := get_world_3d().direct_space_state
 	var ex := []
@@ -111,6 +113,21 @@ func _in_patrol_lane(box: AABB) -> bool:
 		var t := clampf((c - a).dot(b - a) / maxf(0.001, (b - a).length_squared()), 0.0, 1.0)
 		if c.distance_to(a.lerp(b, t)) < reach:
 			return true
+	return false
+
+
+# Relocate only dressing that intrudes on the lane; the underlying gates,
+# structures and terrain are unmodified. Use a world-space footprint.
+func _in_jade_footway(box: AABB) -> bool:
+	var c := Vector2(box.get_center().x, box.get_center().z)
+	if c.x < -124.0 or c.x > -90.0 or c.y < -121.0 or c.y > -38.0:
+		return false
+	var reach := 1.12 + Vector2(box.size.x, box.size.z).length() * 0.5
+	for path in [WALKING_ROUTES.CITY_CROSSING, WALKING_ROUTES.FOREST]:
+		for i in path.size() - 1:
+			var foot := Geometry2D.get_closest_point_to_segment(c, path[i], path[i + 1])
+			if foot.distance_to(c) < reach:
+				return true
 	return false
 
 
@@ -230,12 +247,16 @@ func _summit() -> void:
 	if ring == null:                                                   # (it's the centrepiece: in it goes)
 		ring = Kit.place(self, "boxing_ring", b + Vector3(0, -0.35, 3.5), 0.0, 9.0, "")
 		placed["boxing_ring"] = 1
-	put("champ_belt", b + Vector3(6.5, 0, -1.0), -0.5, 1.6)
+	var belt := put("champ_belt", b + Vector3(6.5, 0, -1.0), -0.5, 1.6)
+	var finish = preload("res://scripts/bear_summit_dressing.gd")
+	finish.weather_kit(ring, false)
+	finish.weather_kit(belt, true)
 	if main.folk and not main.folk.by_name.has("Ringside Rocco"):          # the referee, ringside
 		var at := b + Vector3(5.5, 0.3, 8.0)
 		main.folk._add({"name": "Ringside Rocco", "role": "referee", "model": "rat", "height": 0.95, "at": at,
 			"voice": "rat", "pitch": 1.15, "roam": 2.0, "speed": 0.9})
 	put("treasure_pile", b + Vector3(-5.5, 0, -2.0), 0.3, 3.2, "")
+	preload("res://scripts/bear_summit_dressing.gd").summit(self, b)
 
 
 ## The bee cave: honey stalactites hanging from the roof, glowing mushroom clumps, the rope bridge out over the

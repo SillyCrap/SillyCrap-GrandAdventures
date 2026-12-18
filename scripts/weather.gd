@@ -171,12 +171,18 @@ func apply(k := 1.0) -> void:
 	var snow_a: float = v[2] + (0.6 if flurry > 0.0 else 0.0) * (1.0 - sunny)
 	for pl in main.players:
 		var cam = pl.cam
-		cam.weather_snow_alpha = lerpf(cam.weather_snow_alpha, clampf(0.85 * snow_a, 0.0, 1.0), k)
+		var local_snow := snow_a
+		if kind == "snow" and is_instance_valid(pl.pet):
+			var local_sun := sunniness(pl.pet.global_position)
+			local_snow = 1.0 - 0.9 * local_sun + (0.6 if flurry > 0.0 else 0.0) * (1.0 - local_sun)
+		cam.weather_snow_alpha = lerpf(cam.weather_snow_alpha, clampf(0.85 * local_snow, 0.0, 1.0), k)
 		for pp in [cam.flakes, cam.haze]:
 			if pp:
-				pp.speed_scale = lerpf(pp.speed_scale, 1.0 + maxf(0.0, snow_a - 1.0), k)
+				pp.speed_scale = lerpf(pp.speed_scale, 1.0 + maxf(0.0, local_snow - 1.0), k)
 		if cam.glints:                                               # diamond dust: the sparkles fill the air
-			cam.weather_glint_color = cam.weather_glint_color.lerp(Color(1.6, 1.6, 1.8, 1.0) if kind == "diamond" else Color(1, 1, 1, 1), k)
+			cam.weather_glint_color = cam.weather_glint_color.lerp(Color(1.6, 1.6, 1.8, 1.0) if kind == "diamond" else Color(1, 1, 1, clampf(local_snow * 0.43, 0.0, 0.66)), k)
 			cam.glints.speed_scale = lerpf(cam.glints.speed_scale, 0.5 if kind == "diamond" else 1.0, k)
 	if main.snow:
-		main.snow.visible = snow_a > 0.05
+		var title_snow: bool = main.players.is_empty()
+		main.snow.visible = title_snow
+		main.snow.emitting = title_snow

@@ -18,6 +18,7 @@ const GRAVITY := 30.0
 const GLIDE_TIME := 1.4
 const GLIDE_SPEED := 11.0
 const BUTT_TIME := 0.3
+const ALF_GUITAR := preload("res://scripts/props/alf_performance.gd")
 
 var who := "stiffles"          # which body (model, voice)
 var def: Dictionary = {}        # their Characters entry
@@ -96,6 +97,9 @@ var prev_yaw := 0.0
 var prev_speed := 0.0
 var lean := 0.0
 var tilt := 0.0
+static var _stiffles_gait_library: AnimationLibrary
+var gait_rate := 1.0
+var gait_phase := 0.0
 var was_recovering := false
 # power-ups (see Powers)
 var power := ""
@@ -107,9 +111,14 @@ var last_interact_t := -10.0    # (in power_t time) when interact (talk / buy / 
 
 var model_root: Node3D
 var model: Node3D
+var face_pose: SkeletonModifier3D
 var anim: AnimationPlayer
 var cur_anim := ""
 var sfx: AudioStreamPlayer
+var guitar_visual: ALF_GUITAR
+var guitar_time := 0.0
+var guitar_note_clock := 0.0
+var guitar_notes := {}
 
 
 ## [kind] is a model ("stiffles" / "larry") or a Characters entry (a Dictionary).
@@ -155,16 +164,38 @@ func setup(kind, player_prefix: String) -> void:
 		_tint(model, def.tint)
 	preload("res://scripts/hero_surface_budget.gd").attach_coat_detail(model, who)
 	anim = _find_anim(model)
+	preload("res://scripts/character_walk.gd").apply(anim, path.get_file().get_basename())
 	if anim and def.get("folk", false):                       # (the townsfolk's cycles loop)
 		for a in ["idle", "walk", "run", "sit"]:
 			if anim.has_animation(a):
 				anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+	elif anim and who in ["stiffles", "larry"]:
+		# Authored walk/run endpoints match. Some GLB imports (notably Larry's
+		# run) otherwise stop at their last frame while the body still slides.
+		for gait in ["walk", "run"]:
+			if anim.has_animation(gait):
+				anim.get_animation(gait).loop_mode = Animation.LOOP_LINEAR
+	if anim and who == "stiffles":
+		_install_stiffles_run()
 	sfx = AudioStreamPlayer.new()
 	sfx.bus = "Master"
 	add_child(sfx)
 	collision_mask |= 8                                         # (stall counters: see Folk.STALL_LAYER)
 	floor_snap_length = 0.6                                       # (keeps them on the ground running downhill)
 	floor_max_angle = deg_to_rad(50)
+
+
+## A longer, weightier push-off for the playable goat. Keep the imported clip
+## unchanged for town goats, and reuse the replacement across player swaps.
+func _install_stiffles_run() -> void:
+	if not anim.has_animation_library(&"") or not anim.has_animation(&"run"):
+		return
+	if _stiffles_gait_library == null:
+		_stiffles_gait_library = anim.get_animation_library(&"").duplicate() as AnimationLibrary
+		_stiffles_gait_library.remove_animation(&"run")
+		_stiffles_gait_library.add_animation(&"run", preload("res://animations/stiffles_run.tres"))
+	anim.remove_animation_library(&"")
+	anim.add_animation_library(&"", _stiffles_gait_library)
 
 
 func _fit_model() -> void:
@@ -247,6 +278,9 @@ func _ready() -> void:
 		rig = PetRig.new().setup(self, sk, who)
 		add_child(rig)
 		rig.got_up.connect(func(): event.emit("got_up"))
+		if who == "larry":
+			preload("res://scripts/props/scarf_cloth.gd").attach(self, model, sk)
+		face_pose = preload("res://scripts/face_pose.gd").on_model(model, float(get_instance_id() % 71) * 0.075, who, self)
 	var voice_path := "res://assets/sounds/%s_tap.wav" % who
 	var tap: AudioStream = load(voice_path) if ResourceLoader.exists(voice_path) else _folk_take()
 	speech = Speech.new().setup(body_h, tap, voice_pitch)
@@ -263,6 +297,14 @@ func _ready() -> void:
 			if ResourceLoader.exists(fp):
 				speech.streams.append(load(fp))
 	add_child(speech)
+	if face_pose:
+		speech.line_started.connect(face_pose.speaking)
+		speech.voice_beat.connect(face_pose.voice_beat)
+
+
+func chew() -> void:
+	if face_pose:
+		face_pose.chew()
 
 
 func _find_skeleton(n: Node) -> Skeleton3D:
@@ -564,6 +606,19 @@ func _physics_process(dt: float) -> void:
 	# run (in any direction, along the ground)
 	var target := mv * speed
 	var accel := 45.0 if on_floor else 24.0
+	# Small ground handling pass only; no top-speed or jump changes. Give a
+	# reversal its own bite without making all ordinary turns abrupt.
+	if on_floor and controlled and who in ["stiffles", "larry"] and not winding and charging <= 0.0 \
+			and not scooting and butt <= 0.0 and glide <= 0.0 and squish_t <= 0.0:
+		var vxz := Vector3(velocity.x,0.0,velocity.z)
+		var intent := mv.length_squared()
+		var larry := who == "larry"
+		accel = 54.0 if larry else 44.0
+		if intent < 0.02:
+			accel = 58.0 if larry else 50.0
+		elif vxz.length_squared() > 2.25 and vxz.normalized().dot(mv.normalized()) < -0.38:
+			accel = 66.0 if larry else 55.0
+
 	if glide > 0.0 and mv.dot(facing) < -0.5:
 		glide = 0.0                                          # pulled back: stop gliding, drop (to land somewhere small)
 	if glide > 0.0:
@@ -640,7 +695,7 @@ func _physics_process(dt: float) -> void:
 			o.smash(true)                                       # stomped on it from a jump
 			velocity.y = jump_v * 0.6
 		elif charging > 0.0 and head_on:
-			_charge_hit(o, flat_before.length())
+			_charge_hit(o, flat_before.length(), c.get_position(), c.get_normal())
 		elif o is Smashable and (power == "giant" or flat_before.length() > 8.0):
 			o.smash(true)                                       # a giant (or anyone going flat out) goes straight through
 		elif scooting and o is Pet and c.get_normal().dot(facing) < -0.3:
@@ -653,12 +708,12 @@ func _physics_process(dt: float) -> void:
 			velocity.x = -facing.x * 3.0
 			velocity.z = -facing.z * 3.0
 		elif o is IceBlock and butt <= 0.0 and head_on and flat_before.length() > 1.2:
-			if (o as IceBlock).crack():                        # a good shove: it cracks (and at last gives way)
+			if (o as IceBlock).crack(c.get_position(),c.get_normal()):                        # a good shove: it cracks (and at last gives way)
 				event.emit("smash")
 			velocity.x = -facing.x * 2.0
 			velocity.z = -facing.z * 2.0
 		elif butt > 0.0 and o != null and o.has_method("smash") and head_on:
-			if not o.smash(false):                              # a boulder: a quick butt just bonks off
+			if not _smash_contact(o, false, c.get_position(), c.get_normal()): # a boulder: a quick butt just bonks off
 				play_sound("hey", 1.3)
 				_fx("punch", -6.0, 1.3, 0.2)
 			butt = 0.0
@@ -811,13 +866,13 @@ func _hit_folk(o: Node, speed_: float) -> void:
 
 
 ## Stiffles' charge meets something.
-func _charge_hit(o: Object, speed_: float) -> void:
+func _charge_hit(o: Object, speed_: float, at := Vector3.INF, normal := Vector3.ZERO) -> void:
 	if o is Pet:
 		(o as Pet).knocked(facing * 1.4)                        # bowled clean over
 		_fx("punch", 0.0, 0.9, 0.6)
 		charging = maxf(0.0, charging - 0.15)
 		return
-	if o != null and o.has_method("smash") and o.smash(true):
+	if o != null and o.has_method("smash") and _smash_contact(o, true, at, normal):
 		event.emit("smash")
 		charging = maxf(0.0, charging - 0.2)                     # straight through it
 		squash = 0.2
@@ -832,6 +887,12 @@ func _charge_hit(o: Object, speed_: float) -> void:
 		_fx("punch", 0.0, 0.8, 0.8)
 		_fx("boom", -14.0, 1.4)
 		_snow().puff(global_position + facing * 0.6 + Vector3.UP * 0.6, 1.2, -facing)
+
+
+func _smash_contact(o: Object, charged: bool, at: Vector3, normal: Vector3) -> bool:
+	if o is IceBlock:
+		return (o as IceBlock).smash(charged, at, normal)
+	return o.smash(charged)
 
 
 func _scoot(on: bool) -> void:
@@ -890,6 +951,9 @@ func _snow_trail(dt: float) -> void:
 			step_dist = 0.0
 			step_left = not step_left
 			var side := Vector3(facing.z, 0, -facing.x) * (0.14 if step_left else -0.14)
+			var river := get_tree().get_first_node_in_group("glacier_river") as River
+			if river and river.hoof_contact(global_position + side, facing):
+				return  # water replaces the snow footprint and puff on this actual hoof step
 			_snow().footprint(global_position + side, facing)
 			_press(global_position + side, 0.13, 0.5, 0.2)          # each hoof sinks in
 			_fx("snow_step", -14.0 if flat < speed * 0.7 else -8.0, 1.15 if kit == "goat" else 0.95)
@@ -1002,6 +1066,18 @@ func _action(on_floor: bool) -> void:
 	if Specials.has(char_name) and on_floor:                         # Casey, Cheeks, Alf, Ralph: their own move
 		var m = get_tree().root.get_node_or_null("Main")
 		if Specials.use(self, m):
+			if char_name == "Casey":
+				var jug := Booze.new().build(self)
+				jug.scripted = true
+				add_child(jug)
+				jug.flip()
+			elif char_name == "Alf":
+				if not guitar_visual:
+					guitar_visual = ALF_GUITAR.make_for(self,model)
+				if guitar_visual:
+					guitar_time = 4.8
+					guitar_note_clock = 0.0
+					guitar_notes.clear()
 			return
 	if kit == "goat":
 		if butt <= 0.0:
@@ -1070,22 +1146,65 @@ const ANIM_STANDIN := {"air": ["run"], "leap": ["special", "act"], "headbutt": [
 	"held": ["idle"]}
 
 
+func _guitar_tick(on_ground: bool, flat_speed: float, dt: float) -> void:
+	if not guitar_visual:
+		return
+	# The listening effect is still the normal Special. Only the
+	# performance stops early when the player runs, jumps, or is knocked.
+	if not on_ground or flat_speed > 1.2 or frozen or fainted or (rig and rig.ragdolling):
+		guitar_time = 0.0
+	if guitar_time > 0.0:
+		guitar_time = maxf(0.0, guitar_time-dt)
+		guitar_note_clock += dt
+		if ALF_GUITAR.Tune.cue(global_position,guitar_notes,guitar_note_clock):
+			guitar_visual.tap_note()
+	guitar_visual.tick(guitar_time>0.0,dt)
+
+
 func _animate(dt: float) -> void:
-	# face the way they're going (the model looks down +Z)
-	var yaw := atan2(facing.x, facing.z)
-	model_root.rotation.y = lerp_angle(model_root.rotation.y, yaw, minf(1.0, 12.0 * dt))
-	# lean into turns, and forward / back as they speed up / slow down
+	# Pure presentation: facing, steering, grounding and movement stay authoritative.
+	var hero := who in ["stiffles", "larry"]
+	var llama := who == "larry"
 	var flat_speed := Vector2(velocity.x, velocity.z).length()
+	var on_ground := is_on_floor()
+	_guitar_tick(on_ground,flat_speed,dt)
+	var normal_gait := hero and on_ground and not frozen and not fainted and not celebrating \
+		and butt <= 0.0 and glide <= 0.0 and squish_t <= 0.0 and not winding and charging <= 0.0 \
+		and not scooting and not (rig and rig.ragdolling)
+	var yaw := atan2(facing.x, facing.z)
+	var turn_rate := 12.0
+	if normal_gait:
+		# During a reversal, let the visible chest follow the travel arc until
+		# the feet cross underneath it. Never change the direction of input.
+		var travel_yaw := atan2(velocity.x, velocity.z) if flat_speed > 0.35 else yaw
+		var arc := smoothstep(0.9, 3.5, flat_speed)
+		var lead := clampf(wrapf(travel_yaw-yaw,-PI,PI),-0.97,0.97)
+		yaw += lead*arc*(0.42 if llama else 0.64)
+		turn_rate = lerpf(15.5 if llama else 11.5, 12.5 if llama else 9.0, arc)
+	var turn_weight := 1.0-exp(-turn_rate*dt) if normal_gait else minf(1.0, turn_rate*dt)
+	model_root.rotation.y = lerp_angle(model_root.rotation.y, yaw, turn_weight)
 	var yaw_rate := wrapf(model_root.rotation.y - prev_yaw, -PI, PI) / maxf(dt, 0.001)
 	prev_yaw = model_root.rotation.y
 	var accel := (flat_speed - prev_speed) / maxf(dt, 0.001)
 	prev_speed = flat_speed
-	var on_ground := is_on_floor()
-	lean = lerpf(lean, clampf(-yaw_rate * flat_speed * 0.018, -0.32, 0.32) if on_ground else 0.0, minf(1.0, 8.0 * dt))
+	var roll_goal := clampf(-yaw_rate * flat_speed * 0.018, -0.32, 0.32) if on_ground else 0.0
 	var tilt_want := clampf(accel * 0.008, -0.14, 0.14) if on_ground else 0.0
+	var roll_response := 8.0
+	var pitch_response := 6.0
+	if normal_gait:
+		var roll_gain := 0.013 if llama else 0.016
+		roll_goal = clampf(-yaw_rate * flat_speed * roll_gain,-0.23,0.23)
+		roll_response = 10.5 if llama else 7.4
+		pitch_response = 11.0 if llama else 7.2
+		# Nose into a start, rock back briefly on braking; do not lift the
+		# root, change footing, or touch scarf and eyelid tracks.
+		tilt_want = clampf(accel*(0.0064 if llama else 0.0082),-0.13,0.14)
+		if land_t > 0.0:
+			tilt_want += (0.10 if llama else 0.055)*smoothstep(0.0,0.16,land_t)
 	if charging > 0.0:
-		tilt_want = 0.25                                         # head down, horns first
-	tilt = lerpf(tilt, tilt_want, minf(1.0, 6.0 * dt))
+		tilt_want = 0.25
+	lean = lerpf(lean, roll_goal, minf(1.0, roll_response*dt))
+	tilt = lerpf(tilt, tilt_want, minf(1.0, pitch_response*dt))
 	model_root.rotation.z = lean
 	model_root.rotation.x = tilt
 	land_t = maxf(0.0, land_t - dt)
@@ -1146,6 +1265,10 @@ func _animate(dt: float) -> void:
 		want = "run"; spd = clampf(Vector2(velocity.x, velocity.z).length() / (speed * 0.55), 0.8, 2.2)
 	elif Vector2(velocity.x, velocity.z).length() > 0.4:
 		want = "walk"; spd = clampf(Vector2(velocity.x, velocity.z).length() / 1.6, 0.8, 2.5)
+	elif normal_gait and cur_anim in ["walk", "run"] and absf(wrapf(yaw-model_root.rotation.y,-PI,PI)) > 0.38:
+		# One planted recovery step through the very slow part of a pivot
+		# rather than snapping through a flash of idle between two gaits.
+		want = "walk"; spd = 0.75
 	elif fidget != "":
 		want = fidget
 	if not anim.has_animation(want):
@@ -1155,10 +1278,40 @@ func _animate(dt: float) -> void:
 				stand = alt
 				break
 		want = stand
+	var stride := want == "walk" or want == "run"
+	var was_stride := cur_anim == "walk" or cur_anim == "run"
+	if normal_gait and stride:
+		# Ease cadence toward existing speed targets rather than snapping from a
+		# held pose at the walk/run threshold. The goat takes a longer, heavier stride.
+		spd = clampf(spd * (1.08 if llama else 0.94), 0.68, 2.2)
+		gait_rate = lerpf(gait_rate, spd, 1.0-exp(-(15.0 if llama else 10.0)*dt))
+		spd = gait_rate
+	else:
+		gait_rate = lerpf(gait_rate, 1.0, minf(1.0, 12.0*dt))
 	if want != cur_anim:
 		var quick := want in ["air", "leap", "headbutt", "crouch", "held"] or cur_anim in ["air", "crouch"]
+		var blend := 0.08 if quick else 0.25
+		var recover_stride := normal_gait and stride and cur_anim == "crouch"
+		if normal_gait:
+			if stride and was_stride:
+				gait_phase = fposmod(anim.current_animation_position / maxf(0.01,anim.current_animation_length),1.0)
+				blend = 0.10 if llama else 0.15
+			elif recover_stride:
+				blend = 0.11 if llama else 0.15
+			elif want == "crouch":
+				blend = 0.07 if llama else 0.047
+			elif stride:
+				blend = 0.11 if llama else 0.16
+			elif was_stride and want == "idle":
+				blend = 0.14 if llama else 0.21
 		cur_anim = want
-		anim.play(want, 0.08 if quick else 0.25)
+		anim.play(want, blend)
+		if normal_gait and stride and (was_stride or recover_stride):
+			# Continue roughly where the hoof cycle left off rather than
+			# restarting every threshold crossing. Blend keeps the pose continuous.
+			anim.seek(gait_phase * anim.get_animation(want).length, false)
+	if normal_gait and stride:
+		gait_phase = fposmod(anim.current_animation_position / maxf(0.01,anim.current_animation_length),1.0)
 	anim.speed_scale = spd
 	if want == "air" or want == "leap" or (want == "special" and glide > 0.0):   # held at the pose for where they are in the jump
 		var length := anim.current_animation_length

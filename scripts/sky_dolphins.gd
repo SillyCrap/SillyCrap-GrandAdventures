@@ -34,13 +34,14 @@ func build() -> SkyDolphins:
 		body.position.y = -SCALE * 0.4
 		Anime.toonify(body)
 		w.add_child(body)
+		var face := preload("res://scripts/props/dolphin_expression.gd").attach(body, 0.8 + i * 2.4)
 		var ap := _anim_in(body)
 		if ap and ap.has_animation("fly"):
 			ap.get_animation("fly").loop_mode = Animation.LOOP_LINEAR
 			ap.play("fly")
 			ap.speed_scale = 0.55
 			ap.seek(i * 1.3, true)
-		var e := {"node": w, "anim": ap, "centre": Vector3(0, 0, 40) + Vector3(rng.randf_range(-40, 40), 0, rng.randf_range(-40, 40)),
+		var e := {"node": w, "anim": ap, "face": face, "centre": Vector3(0, 0, 40) + Vector3(rng.randf_range(-40, 40), 0, rng.randf_range(-40, 40)),
 			"radius": Vector2(210.0 + i * 60.0, 150.0 + i * 40.0), "a": rng.randf() * TAU, "dir": 1.0 if i == 0 else -1.0,
 			"alt": HIGH + i * 25.0, "pass_t": rng.randf_range(90.0, 150.0) + i * 70.0, "low": 0.0}
 		e.steam = _steam()
@@ -54,46 +55,91 @@ func build() -> SkyDolphins:
 	return self
 
 
-## Far off, all round the mountains: more of them, cruising slow wide loops, a couple in pairs; just for
-## the look of the sky (no rain, no steam, never down low).
-var far: Array = []                  # {node, centre, radius, a, speed, alt, bob}
+## Far off, a shared flight clock keeps paired animals together. The pair
+## rides staggered lanes of the same moving air, with no extra props or FX.
+var far: Array = []                  # decorative flyers and their private pose
+var _pods: Array = []                # shared course, angle and rate per pod
+
 func _far_pods() -> void:
-	var pods := [[Vector3(-260, 0, -120), 330.0, 125.0, 1], [Vector3(240, 0, -60), 300.0, 150.0, 2], [Vector3(0, 0, -420), 280.0, 175.0, 1],
-		[Vector3(-120, 0, 260), 340.0, 110.0, 2]]
-	for k in pods.size():
-		var pod: Array = pods[k]
-		for j in pod[3]:
-			var m: String = MODELS[(k + j) % MODELS.size()]
-			if not ResourceLoader.exists(m):
+	var courses := [[Vector3(-260, 0, -120), 330.0, 125.0, 1], [Vector3(240, 0, -60), 300.0, 150.0, 2],
+		[Vector3(0, 0, -420), 280.0, 175.0, 1], [Vector3(-120, 0, 260), 340.0, 110.0, 2]]
+	for k in courses.size():
+		var definition: Array = courses[k]
+		var pod := {"center": definition[0], "radius": definition[1], "alt": definition[2]}
+		for j in definition[3]:
+			var model: String = MODELS[(k + j) % MODELS.size()]
+			if not ResourceLoader.exists(model):
 				continue
-			var w := Node3D.new(); w.name = "FarDolphin%d_%d" % [k, j]
-			add_child(w)
-			var body := (load(m) as PackedScene).instantiate() as Node3D
+			var flyer := Node3D.new()
+			flyer.name = "FarDolphin%d_%d" % [k, j]
+			add_child(flyer)
+			var body := (load(model) as PackedScene).instantiate() as Node3D
 			body.scale = Vector3.ONE * SCALE * rng.randf_range(0.6, 0.8)
-			body.rotation.y = PI
+			body.rotation.y = PI   # imported nose points +Z; our oriented wrapper travels along -Z
 			Anime.toonify(body)
-			w.add_child(body)
+			flyer.add_child(body)
+			preload("res://scripts/props/dolphin_expression.gd").attach(body, 1.4 + k * 1.71 + j * 2.3)
 			var ap := _anim_in(body)
 			if ap and ap.has_animation("fly"):
 				ap.get_animation("fly").loop_mode = Animation.LOOP_LINEAR
-				ap.play("fly"); ap.speed_scale = 0.45; ap.seek(rng.randf() * 2.0, true)
-			far.append({"node": w, "centre": pod[0], "radius": pod[1], "a": rng.randf() * TAU + j * 0.05,
-				"speed": (0.012 + rng.randf() * 0.006) * (1.0 if k % 2 == 0 else -1.0), "alt": pod[2] + j * 14.0,
-				"bob": rng.randf() * TAU, "side": j * 22.0})
+				ap.play("fly")
+				ap.seek(fmod(rng.randf() * 2.0, ap.get_animation("fly").length), true)
+			# Draw the former per-flyer seed values in their old order. This
+			# preserves the RNG sequence for the town swoop scheduler.
+			var angle := rng.randf() * TAU
+			var rate := (0.012 + rng.randf() * 0.006) * (1.0 if k % 2 == 0 else -1.0)
+			var lift_phase := rng.randf() * TAU
+			if not pod.has("angle"):
+				pod["angle"] = angle
+				pod["rate"] = rate
+				pod["lift_phase"] = lift_phase
+				_pods.append(pod)
+			far.append({"node": flyer, "anim": ap, "pod": pod, "slot": j, "lift": 0.0})
+
+
+func _far_course(pod: Dictionary, angle: float) -> Vector3:
+	var r: float = pod.radius
+	var a: float = pod.lift_phase
+	return (pod.center as Vector3) + Vector3(
+		cos(angle) * r + 22.0 * sin(angle * 2.0 + a),
+		float(pod.alt) + 15.0 * sin(angle + a) + 7.0 * sin(angle * 2.0 - a),
+		sin(angle) * r * 0.82 + 15.0 * cos(angle * 2.0 - a))
 
 
 func _far_step(dt: float) -> void:
-	for e in far:
-		e.a += e.speed * dt
-		var w: Node3D = e.node
-		var r: float = e.radius + e.side
-		var p := (e.centre as Vector3) + Vector3(cos(e.a) * r, e.alt + sin(t * 0.25 + e.bob) * 6.0, sin(e.a) * r)
-		e["lift"] = lerpf(e.get("lift", 0.0), maxf(0.0, _land(p) + CLEAR - p.y), minf(1.0, dt * 0.6))
+	for pod: Dictionary in _pods:
+		var phase: float = pod.lift_phase
+		var rate: float = pod.rate
+		pod.angle = fposmod(float(pod.angle) + rate * (1.0 + 0.19 * sin(t * 0.32 + phase)) * dt, TAU)
+	for e: Dictionary in far:
+		var pod: Dictionary = e.pod
+		var follower: float = e.slot
+		var direction := signf(pod.rate)
+		var angle: float = float(pod.angle) - direction * follower * 0.073
+		var p := _far_course(pod, angle)
+		var tangent := (_far_course(pod, angle + 0.017 * direction) - p).normalized()
+		var across := tangent.cross(Vector3.UP).normalized()
+		var rise := sin(t * 0.32 + float(pod.lift_phase) + follower * 0.67)
+		p += across * follower * (19.0 + rise * 3.3) + Vector3.UP * (follower * 10.5 + rise * 4.8)
+		var needed := maxf(0.0, _land(p) + CLEAR - p.y)
+		e.lift = maxf(needed, move_toward(float(e.lift), needed, 6.0 * dt))
 		p.y += e.lift
-		var ahead := (e.centre as Vector3) + Vector3(cos(e.a + signf(e.speed) * 0.02) * r, e.alt, sin(e.a + signf(e.speed) * 0.02) * r)
+		var w: Node3D = e.node
 		w.position = p
-		var d := ahead - p
-		w.rotation = Vector3(cos(t * 0.25 + e.bob) * 0.08, atan2(d.x, d.z), 0.0)
+		# Use the model's nose direction, not the wrapper's reversed +Z.
+		# The pod closes a bow and eases out of it instead of holding a fixed roll.
+		var bank := direction * (0.16 + 0.11 * sin(angle * 2.0 + float(pod.lift_phase))) + rise * 0.036
+		w.basis = Basis.looking_at(tangent, Vector3.UP).rotated(tangent, -bank)
+		var ap: AnimationPlayer = e.anim
+		if ap and ap.has_animation("fly"):
+			ap.speed_scale = _stroke_rate(float(pod.lift_phase) + follower * 2.24)
+
+
+func _stroke_rate(phase: float) -> float:
+	# Blend into an unhurried glide between rhythmic wing strokes, not an
+	# abrupt restart or a whole pod flapping in perfect unison.
+	var beat := 0.5 + 0.5 * cos(t * 0.82 + phase)
+	return lerpf(0.13, 0.77, smoothstep(0.23, 0.78, beat))
 
 
 ## How high the land is under [p] (the town's terrain, or the high mountain behind it), for keeping clear.
@@ -161,6 +207,11 @@ func _step(dt: float) -> void:
 		if fwd.length() > 0.5:
 			var b := Basis.looking_at(fwd, Vector3.UP)
 			w.basis = b.rotated(fwd, -e.dir * 0.12) * Basis(Vector3.RIGHT, -0.05 * sin(t * 0.5 + i))   # banking, a slow roll
+		var ap: AnimationPlayer = e.anim
+		if ap and ap.has_animation("fly"):
+			ap.speed_scale = lerpf(0.30, 0.64, inverse_lerp(0.13, 0.77, _stroke_rate(i * 2.3)))
+		if e.face:
+			e.face.attentive = lowness > 0.28
 		# steam pours off the hot body; sweat rains from the belly when it's low
 		var steam: CPUParticles3D = e.steam
 		steam.global_position = at - fwd * SCALE * 0.65              # off the tail, so it trails behind (you see the whale)

@@ -182,6 +182,7 @@ func confiscate(who: Node3D) -> void:
 		who.confiscated += 1
 		who.play_act()
 		who.say(Folk.pick(Folk.COP_BERRY))
+		who.chew()
 	visible = false
 	set_deferred("monitoring", false)
 	gone_until = t + RESPAWN
@@ -204,6 +205,7 @@ func take(who: Node3D) -> void:
 	gone_until = t + RESPAWN
 	if who is Pet:
 		Sfx.play("pop", global_position, 0.0, 0.8, 0.3)
+		who.chew()
 	if bad():
 		if who is Pet and who.speech:
 			who.speech.say(["Ugh. BAD jui jui...", "That tasted... funny.", "Uh oh. Bad one."][randi() % 3])

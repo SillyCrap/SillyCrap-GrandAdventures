@@ -11,6 +11,7 @@ const OPTIONS := {
 	"texture_detail": [0, 1, 2],
 	"shadow_quality": [0, 1, 2],
 	"reflections": [0, 1],
+	"fluid_refraction": [0, 1],
 }
 
 # Track only material lifetimes. High textures are referenced solely by the
@@ -79,6 +80,7 @@ static func default_value(key: String) -> int:
 	match key:
 		"render_scale": return 85 if OS.has_feature("android") else 100
 		"shadow_quality": return 1 if OS.has_feature("android") else 2
+		"fluid_refraction": return 1 if supports_screen_reflections() and not OS.has_feature("android") else 0
 		_: return 0
 
 static func clean_value(key: String, value) -> int:

@@ -17,6 +17,7 @@ const ALIGNMENT := [
 ]
 const WORKYARD := 6
 const FINISH := preload("res://scripts/jade_worksite_finishes.gd")
+const SQUALL := preload("res://scripts/jade_cliff_squalls.gd")
 const STONE_BEDS := """
 shader_type spatial;
 render_mode cull_disabled,diffuse_burley;
@@ -204,6 +205,7 @@ func _railway() -> void:
 	var wood := _surface()
 	var iron := _surface()
 	var collision := PackedVector3Array()
+	var rime := _surface()
 	for i in route.size()-1:
 		var a := route[i]
 		var b := route[i+1]
@@ -217,6 +219,7 @@ func _railway() -> void:
 		var timber := _timber_span((a.z+b.z)*0.5)
 		if timber:
 			_deck_boards(wood,a,b,n,m,width[i],width[i+1],i)
+			_edge_rime(rime,a,b,n,m,width[i],width[i+1],i)
 			_beam(wood,cur-n*0.34-Vector3.UP*0.18,next-m*0.34-Vector3.UP*0.18,
 				0.31,0.33,Color(0.27,0.18,0.10))
 			_beam(wood,a-n*0.58-Vector3.UP*0.18,b-m*0.58-Vector3.UP*0.18,
@@ -241,7 +244,7 @@ func _railway() -> void:
 		_bedrock(rock,ay,by,-n,-m,i+51)
 		# A clear platform face at stations; everywhere else the drop edge is
 		# collidable, including before/after a cart without a route gap.
-		var end_clear := i < 3 or i > route.size()-5
+		var end_clear := i < 6 or i > route.size()-5
 		if not end_clear:
 			_guard(wood,iron,collision,cur,next,n,m,i,timber)
 		if _high.ground_y(ay.x,ay.z) < ay.y-1.95 and not end_clear:
@@ -266,6 +269,7 @@ func _railway() -> void:
 	_finish(lane,"CompactedSwitchbackLane",Mats.stone_texture(),0.94)
 	_finish(wood,"OldTimberDeckTrestlesAndRope",Mats.wood_texture(),0.93)
 	_finish(iron,"TwinWornRails",null,0.52)
+	_set_rime(rime)
 
 
 static func _timber_span(z: float) -> bool:
@@ -296,6 +300,60 @@ func _deck_boards(st: SurfaceTool,a: Vector3,b: Vector3,n: Vector3,m: Vector3,wa
 				Color(0.52,0.40,0.27))
 
 
+## Powder traces the same windward stretches as the per-player squalls.
+## Only thin, uncollidable caps along the exterior ropes: the rails
+## remain visibly swept clear and the original planks remain in place.
+func _edge_rime(st: SurfaceTool, a: Vector3, b: Vector3, n: Vector3, m: Vector3, wa: float, wb: float, key: int) -> void:
+	var amp:=0.0
+	for zone: Vector2 in SQUALL.ZONES:
+		var z:float=(a.z+b.z)*.5
+		amp=maxf(amp,smoothstep(zone.x-1.0,zone.x+2.4,z)*(1.0-smoothstep(zone.y-2.4,zone.y+1.0,z)))
+	if amp<.07:
+		return
+	var fuzz0:=.23+.34*pow(absf(sin(float(key)*.67)),1.8)
+	var fuzz1:=.23+.34*pow(absf(sin(float(key+1)*.67)),1.8)
+	var near_a:=a+n*maxf(1.60,wa-(.60+1.12*fuzz0)*amp)
+	var near_b:=b+m*maxf(1.60,wb-(.60+1.12*fuzz1)*amp)
+	var far_a:=a+n*(wa-.15)
+	var far_b:=b+m*(wb-.15)
+	for v: Array in [
+		[near_a,0.0],[far_a,amp],[near_b,0.0],[near_b,0.0],[far_a,amp],[far_b,amp]]:
+		var base:Vector3=v[0]
+		var opacity:float=v[1]
+		st.set_color(Color(1,1,1,opacity))
+		st.add_vertex(base+Vector3.UP*(.029+.023*opacity))
+
+
+func _set_rime(st: SurfaceTool) -> void:
+	st.generate_normals()
+	var mesh:=st.commit()
+	if mesh==null or mesh.get_surface_count()==0:
+		return
+	var sh:=Shader.new()
+	sh.code="""shader_type spatial;
+render_mode cull_disabled,blend_mix,depth_draw_never,shadows_disabled;
+varying vec3 p;
+void vertex(){p=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;}
+void fragment(){
+	float ribbons=sin(p.x*16.7+p.z*4.31+sin(p.z*7.0+p.x*1.8))*cos(p.z*18.52-p.x*2.3);
+	float cut=clamp(COLOR.a+(ribbons-.21)*.13,0.,1.);
+	float powder=smoothstep(.14,.64,cut);
+	ALBEDO=mix(vec3(.46,.54,.64),vec3(.83,.88,.93),powder)*(1.+.05*ribbons);
+	ROUGHNESS=.92;
+	SPECULAR=.18;
+	ALPHA=powder*.87;
+}
+"""
+	var mat:=ShaderMaterial.new()
+	mat.shader=sh
+	var cover:=MeshInstance3D.new()
+	cover.name="WindwardSnowInPlankEdges"
+	cover.mesh=mesh
+	cover.material_override=mat
+	cover.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(cover)
+
+
 func _gallows(timber: SurfaceTool,iron: SurfaceTool,at: Vector3,n: Vector3,along: Vector3,w: float,i: int) -> void:
 	var dark := Color(0.30,0.19,0.10)
 	var old := Color(0.46,0.32,0.21)
@@ -320,38 +378,51 @@ func _gallows(timber: SurfaceTool,iron: SurfaceTool,at: Vector3,n: Vector3,along
 func _mouth_footway(wood: SurfaceTool,iron: SurfaceTool,collision: PackedVector3Array) -> void:
 	# The old entry is south of this foot ramp; the end merges into native
 	# ground rather than asking players to jump to the raised station.
-	var from := lower+outer[0]*1.45
+	# Meet the outside shoulder; the flare must not overhang the parked cart.
+	var from := route[4]+outer[4]*3.38
 	var foot := Vector3(-165.7,0.0,-797.0)
-	var forward := (foot-from)*Vector3(1,0,1)
-	forward = forward.normalized()
-	var across := forward.cross(Vector3.UP).normalized()
+	var curve_a := Vector3(-174.0,from.y,-780.5)
+	var curve_b := Vector3(-167.0,from.y,-783.1)
+	var acrosses := PackedVector3Array()
+	var run := PackedFloat32Array()
+	var along := 0.0
+	var pieces := 19
 	var centers := PackedVector3Array()
-	for j in 13:
-		var p := from.lerp(foot,float(j)/12.0)
+	for j in pieces+1:
+		var t := float(j)/pieces
+		var p := from.bezier_interpolate(curve_a,curve_b,foot,t)
+		var forward := from.bezier_derivative(curve_a,curve_b,foot,t)*Vector3(1,0,1)
+		var across := forward.normalized().cross(Vector3.UP)
+		if not centers.is_empty():
+			var prev := centers[-1]
+			along += Vector2(p.x-prev.x,p.z-prev.z).length()
+		run.append(along)
+		acrosses.append(across)
 		var ground := -INF
 		for s: float in [-1.55,-0.77,0.0,0.77,1.55]:
 			var v := p+across*s
 			ground=maxf(ground,_visible_ground(v.x,v.z))
-		p.y = maxf(ground+0.025,lerpf(from.y,ground+0.018,float(j)/12.0))
+		p.y = maxf(ground+0.025,lerpf(from.y,ground+0.018,t))
 		centers.append(p)
 	var floors := centers.duplicate()
-	var spacing := Vector2(foot.x-from.x,foot.z-from.z).length()/12.0
 	for j in centers.size():
 		for k in floors.size():
-			centers[j].y=maxf(centers[j].y,floors[k].y-RISE*spacing*absi(k-j))
+			centers[j].y=maxf(centers[j].y,floors[k].y-RISE*absf(run[k]-run[j]))
 	lower_footway=centers
 	for j in centers.size()-1:
 		var p:=centers[j]
 		var q:=centers[j+1]
-		_q(wood,p-across*1.55,q-across*1.55,p+across*1.55,q+across*1.55,Color(0.48,0.35,0.23))
-		_floor(collision,p-across*1.55,q-across*1.55,p+across*1.55,q+across*1.55)
+		var a := acrosses[j]
+		var b := acrosses[j+1]
+		var forward := (q-p).normalized()
+		_q(wood,p-a*1.55,q-b*1.55,p+a*1.55,q+b*1.55,Color(0.48,0.35,0.23))
+		_floor(collision,p-a*1.55,q-b*1.55,p+a*1.55,q+b*1.55)
 		if j%2==1:
 			_box(wood,p+Vector3.UP*0.017,forward,3.12,0.045,0.12,Color(0.39,0.27,0.16))
 		for side: float in [-1.0,1.0]:
-			var edge := across*side*1.55
-			var v := p+edge
-			if v.y-_visible_ground(v.x,v.z)>1.50:
-				_guard(wood,iron,collision,v,q+edge,across*side,across*side,j)
+			var v := p+a*side*1.55
+			if j>1 and v.y-_visible_ground(v.x,v.z)>1.50:
+				_guard(wood,iron,collision,v,q+b*side*1.55,a*side,b*side,j)
 	lower_foot=centers[-1]
 
 
@@ -415,15 +486,40 @@ func _station(i: int, at: Vector3, title: String, arch: bool) -> void:
 	_beam(st,at-along*(spread+0.24)+Vector3.UP*2.66,
 		at+along*(spread+0.24)+Vector3.UP*2.66,0.25,0.29,skin)
 	_finish(st,title,Mats.wood_texture(),0.86,_buildings)
-	var sign := Label3D.new()
-	sign.text = title
-	sign.font_size = 48
-	sign.pixel_size = 0.0061
-	sign.outline_size = 8
-	sign.modulate = Color(0.83,0.98,0.71)
-	sign.position = at + Vector3.UP*2.71
-	sign.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-	_buildings.add_child(sign)
+	# Paint route names on hung cedar boards rather than floating a
+	# billboard through the lintel. Both sides of the stop are readable.
+	if arch:
+		var plank_root:=Node3D.new()
+		plank_root.name="CliffworksTimberStationSign"
+		plank_root.position=at+Vector3.UP*2.42
+		plank_root.rotation.y=atan2(n.x,n.z)
+		_buildings.add_child(plank_root)
+		var board := Architecture._box(plank_root,Vector3(2.67,.42,.115),Vector3.ZERO,Mats.dark_wood())
+		board.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for side: float in [-1.0,1.0]:
+			for x in [-1.25,1.25]:
+				Architecture._box(plank_root,Vector3(.045,.30,.019),Vector3(x,0,side*.058),Mats.lacquer())
+			for y in [-.159,.159]:
+				Architecture._box(plank_root,Vector3(2.45,.035,.020),Vector3(0,y,side*.058),Mats.lacquer())
+			var sign:=Label3D.new()
+			sign.text="ASH ADIT" if title.begins_with("ASH ADIT") else "GREAT HALL"
+			sign.font_size=41
+			sign.pixel_size=.0041
+			sign.outline_size=5
+			sign.modulate=Color(.91,.82,.58)
+			sign.position=Vector3(0,.005,side*.075)
+			sign.rotation.y=0.0 if side>0.0 else PI
+			plank_root.add_child(sign)
+	else:
+		var sign:=Label3D.new()
+		sign.text=title
+		sign.font_size=46
+		sign.pixel_size=.0057
+		sign.outline_size=8
+		sign.modulate=Color(.83,.98,.71)
+		sign.position=at+Vector3.UP*3.0
+		sign.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y
+		_buildings.add_child(sign)
 	# Props are offset behind the landing arch, outside the movement lane.
 	if arch:
 		var cases := _surface()

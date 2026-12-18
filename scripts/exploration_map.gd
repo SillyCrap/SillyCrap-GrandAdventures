@@ -11,8 +11,9 @@ const SITES := [
 	{"id": "jade_valley", "title": "Jade Valley", "kind": "town", "at": Vector3(-120, -32, -64), "r": 28.0, "h": 8.0, "uv": Vector2(0.22, 0.72), "links": ["honey_bog"]},
 	{"id": "honey_bog", "title": "Honey Bog", "kind": "bog", "at": Vector3(-177, -32, -90), "r": 33.0, "h": 8.0, "uv": Vector2(0.10, 0.65), "links": ["bee_cave"]},
 	{"id": "bee_cave", "title": "Bee Cave", "kind": "cave", "at": Vector3(-181, -30.02, -134.8), "r": 5.2, "h": 5.3, "uv": Vector2(0.09, 0.54), "links": []},
-	{"id": "east_terraces", "title": "East Terraces", "kind": "trail", "at": Vector3(57, 8.5, 32), "r": 26.0, "h": 13.0, "uv": Vector2(0.65, 0.85), "links": ["cloud_dock"]},
-	{"id": "cloud_dock", "title": "Cloud Dock", "kind": "dock", "at": Vector3(55, 32, -58), "r": 19.0, "h": 8.0, "uv": Vector2(0.76, 0.73), "links": ["summit_camp", "medusa_shrine"]},
+	{"id": "east_terraces", "title": "East Terraces", "kind": "trail", "at": Vector3(57, 8.5, 32), "r": 26.0, "h": 13.0, "uv": Vector2(0.63, 0.90), "links": ["glacier_overlook", "cloud_dock"]},
+	{"id": "glacier_overlook", "title": "Glacier Overlook", "kind": "lake", "at": Vector3(75.6, 25.1, -2.7), "r": 7.8, "h": 3.1, "uv": Vector2(0.72, 0.81), "links": []},
+	{"id": "cloud_dock", "title": "Cloud Dock", "kind": "dock", "at": Vector3(55, 32, -58), "r": 19.0, "h": 8.0, "uv": Vector2(0.76, 0.73), "links": ["medusa_shrine"], "ferry_links": ["summit_camp"]},
 	{"id": "medusa_shrine", "title": "Hidden Shrine", "kind": "shrine", "at": Vector3(100.9, 36.2, -54), "r": 5.3, "h": 3.8, "uv": Vector2(0.89, 0.67), "links": []},
 	{"id": "ice_canyon", "title": "Ice Canyon", "kind": "ice", "at": Vector3(0, 8.4, -87), "r": 19.0, "h": 5.0, "uv": Vector2(0.50, 0.72), "links": ["summit_camp"]},
 	{"id": "summit_camp", "title": "Summit Camp", "kind": "camp", "at": Vector3(0, 13, -182), "r": 29.0, "h": 8.0, "uv": Vector2(0.52, 0.57), "links": ["lantern_pass"]},
@@ -22,7 +23,8 @@ const SITES := [
 	{"id": "monastery", "title": "Frostbite Monastery", "kind": "town", "at": Vector3(-75, 148, -762), "r": 34.0, "h": 15.0, "uv": Vector2(0.46, 0.26), "links": ["jade_mine", "bears_peak"]},
 	{"id": "jade_mine", "title": "Jadeite Mine", "kind": "cave", "at": Vector3(-174, 160, -800), "r": 14.0, "h": 8.0, "uv": Vector2(0.27, 0.23), "links": ["mount_gloom"]},
 	{"id": "mount_gloom", "title": "Mount Gloom", "kind": "volcano", "at": Vector3(-205, 172, -905), "r": 34.0, "h": 14.0, "uv": Vector2(0.15, 0.12), "links": ["gloom_wharf"]},
-	{"id": "gloom_wharf", "title": "Mount Gloom Wharf", "kind": "dock", "at": Vector3(-168.5, 172.84, -908.6), "r": 11.5, "h": 4.0, "uv": Vector2(0.285, 0.158), "links": ["bears_peak"]},
+	{"id": "gloom_wharf", "title": "Mount Gloom Wharf", "kind": "dock", "at": Vector3(-168.5, 172.84, -908.6), "r": 11.5, "h": 4.0, "uv": Vector2(0.280, 0.070), "links": [], "ferry_links": ["bear_wharf"]},
+	{"id": "bear_wharf", "title": "Bear Wharf", "kind": "dock", "at": BearWharf.LAND, "r": 9.5, "h": 6.0, "uv": Vector2(0.439, 0.12), "links": ["bears_peak"]},
 	{"id": "bears_peak", "title": "Bear’s Peak", "kind": "peak", "at": Vector3(0, 192, -925), "r": 36.0, "h": 12.0, "uv": Vector2(0.55, 0.11), "links": []},
 ]
 const START_ID := "lantern_town"
@@ -46,7 +48,7 @@ func observe(slot: int, at: Vector3, footing: bool) -> bool:
 		var id: String = entry["id"]
 		# Quest entrances can have a very different underground Y. Interior anchors share the
 		# same chart pin, but the shrine only reveals from its little outdoor landing.
-		var center: Vector3 = _real_anchors.get(id, entry["at"])
+		var center: Vector3 = _mine_center(at) if id == "jade_mine" else _real_anchors.get(id, entry["at"])
 		var limit: float = entry["r"]
 		var dy := absf(at.y - center.y)
 		var dxz := Vector2(at.x - center.x, at.z - center.z).length()
@@ -67,6 +69,13 @@ func observe(slot: int, at: Vector3, footing: bool) -> bool:
 	return false
 
 
+# The shaft is at a separate vertical layer. Show the same mine pin in
+# the exchange hall, rather than losing the player's map marker underground.
+func _mine_center(x: Vector3) -> Vector3:
+	var exchange := JadeMine.INSIDE + Vector3(0,0,-JadeMine.SHAFT)
+	return exchange if x.y < -100.0 else _real_anchors.get("jade_mine", JadeMine.MOUTH)
+
+
 func snapshot(slot: int) -> Dictionary:
 	var paper: Array[Dictionary] = []
 	for site: Dictionary in SITES:
@@ -78,7 +87,12 @@ func snapshot(slot: int) -> Dictionary:
 		for linked: String in site["links"]:
 			if _seen.has(linked):
 				links.append(linked)
-		paper.append({"id": id, "title": site["title"], "uv": site["uv"], "kind": site["kind"], "links": links})
+		var ferries: Array[String] = []
+		for linked: String in site.get("ferry_links", []):
+			if _seen.has(linked):
+				ferries.append(linked)
+		paper.append({"id": id, "title": site["title"], "uv": site["uv"], "kind": site["kind"],
+			"links": links, "ferry_links": ferries})
 	return {"entries": paper, "visited": _seen.duplicate(), "marker_id": String(_markers.get(slot, "")),
 		"discovered": paper.size()}
 

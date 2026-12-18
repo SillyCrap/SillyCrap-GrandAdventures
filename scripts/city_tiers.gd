@@ -13,6 +13,7 @@ const STAIR_W := 3.0
 
 var houses: Array = []
 var pagoda: Node3D
+var _gallery_blocks: Dictionary = {}
 
 
 ## The land: each terrace flat, a sheer step (the retaining wall hides it) between them.
@@ -81,6 +82,12 @@ func build(_level) -> CityTiers:
 				continue
 			add_child(HangingLantern.new().build(Vector3(t[0] + 0.6, y + 2.4, z), 0.35, z % 18 == 0))
 			Architecture._box(self, Vector3(0.12, 2.6, 0.12), Vector3(t[0] + 0.25, y + 1.3, z), Mats.dark_wood())
+		if i > 0:
+			# The upper fronts read as two connected terraced blocks, not
+			# four stand-alone model houses. Nothing crosses the stair or
+			# protrudes into the sidewalk along x = t[0].
+			_covered_gallery(Vector3(t[1] - 4.22, y, -85.0), "green" if i == 1 else "gold", lamps)
+			_covered_gallery(Vector3(t[1] - 4.64, y, -61.0), "grey" if i == 1 else "red", lamps)
 		var gate := Architecture.paifang(STAIR_W * 2.6, 4.8)
 		gate.position = Vector3(t[0] + 2.0, y, STAIR_Z)
 		gate.rotation.y = PI * 0.5
@@ -89,8 +96,228 @@ func build(_level) -> CityTiers:
 	pagoda = _gold_crown()
 	pagoda.position = Vector3((top[0] + top[1]) * 0.5 + 1.0, Valley.Y + top[2], STAIR_Z - 12.0)
 	add_child(pagoda)
+	if _level != null and _level.terrain is Terrain:
+		_north_cliff_annexes(_level.terrain,lamps)
+	_flush_gallery_blocks()
 	_eave_lamps(lamps)
 	return self
+
+
+## High enclosed gallery across a narrow side alley. It joins the sides
+## of neighboring existing roofs, so its open underside needs no pillars.
+## The public approach, shops and original physics are deliberately unchanged.
+func _covered_gallery(at: Vector3, palette: String, lamps: Array[Transform3D]) -> void:
+	var link := Node3D.new()
+	link.name = "LanternGallery_%d_%d" % [absi(roundi(at.x)), absi(roundi(at.z))]
+	link.position = at
+	link.rotation.y = -PI * 0.5
+	add_child(link)
+	var beam := Mats.lacquer()
+	var dark := Mats.dark_wood()
+	var plaster := Mats.plaster()
+	var paper := Mats.paper(1.20)
+	_gallery_box(link, Vector3(3.95,0.25,1.79), Vector3(0,3.77,0), dark)
+	_gallery_box(link, Vector3(3.86,0.22,1.85), Vector3(0,5.81,0), beam)
+	_gallery_box(link, Vector3(3.78,0.62,1.64), Vector3(0,4.10,0), beam)
+	_gallery_box(link, Vector3(3.70,1.03,0.12), Vector3(0,4.96,-0.76),plaster)
+	_gallery_box(link, Vector3(3.54,0.055,0.11), Vector3(0,4.44,0.83), Mats.gold())
+	for post: float in [-1.89,-0.94,0.0,0.94,1.89]:
+		_gallery_box(link, Vector3(0.13,1.54,0.14), Vector3(post,5.12,0.83), beam)
+		_gallery_box(link, Vector3(0.29,0.16,0.19), Vector3(post,5.75,0.84), dark)
+	for window: float in [-1.42,-0.47,0.47,1.42]:
+		_gallery_box(link, Vector3(0.76,0.91,0.07), Vector3(window,5.02,0.77),paper)
+		_gallery_box(link, Vector3(0.044,0.91,0.10), Vector3(window,5.02,0.82),dark)
+		_gallery_box(link, Vector3(0.77,0.050,0.10), Vector3(window,5.03,0.82),dark)
+	var roof := Architecture.roof(3.96,1.90,0.74,0.41,0.45,_district_tiles(palette))
+	roof.position.y = 5.92
+	link.add_child(roof)
+	for s: float in [-1.0,1.0]:
+		var loc := at + Vector3(-1.14,5.45,s*1.55)
+		lamps.append(Transform3D(Basis.from_scale(Vector3(0.27,0.33,0.24)),loc))
+		_gallery_box(link, Vector3(0.05,0.43,0.05), Vector3(s*1.55,5.75,1.14),dark)
+
+
+func _gallery_box(link: Node3D, dimensions: Vector3, at: Vector3, material: Material) -> void:
+	# Batch all vertical joinery by material per link: mobile does not
+	# need a draw for each window mullion, post, or trim strip.
+	if not _gallery_blocks.has(link):
+		_gallery_blocks[link] = {}
+	var group: Dictionary = _gallery_blocks[link]
+	if not group.has(material):
+		group[material] = [] as Array[Transform3D]
+	var stream: Array[Transform3D] = group[material]
+	stream.append(Transform3D(Basis.from_scale(dimensions),at))
+
+
+func _flush_gallery_blocks() -> void:
+	for link: Node3D in _gallery_blocks:
+		var group: Dictionary = _gallery_blocks[link]
+		for material: Material in group:
+			var mesh := BoxMesh.new()
+			mesh.size = Vector3.ONE
+			mesh.material = material
+			var batch := MultiMesh.new()
+			batch.mesh = mesh
+			batch.transform_format = MultiMesh.TRANSFORM_3D
+			var stream: Array[Transform3D] = group[material]
+			batch.instance_count = stream.size()
+			for i in stream.size():
+				batch.set_instance_transform(i,stream[i])
+			var instance := MultiMeshInstance3D.new()
+			instance.multimesh = batch
+			# Shadow-casting roof retained; thin vertical trim doesn't need its own shadow pass.
+			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			link.add_child(instance)
+	_gallery_blocks.clear()
+
+## Two small, non-walkable cedar annexes on the north face. The braced feet
+## descend individually to the *rendered* rock; there is no retaining slab.
+func _north_cliff_annexes(terrain: Terrain, lamps: Array[Transform3D]) -> void:
+	var surface := terrain.visual_surface_vertices()
+	if surface.is_empty():
+		return
+	var district := Node3D.new()
+	district.name = "NorthCedarAnnexes"
+	add_child(district)
+	var low := _cliff_annex(district, terrain, surface, Vector2(-83.80,-100.15), 4.95, 2.10, -0.052, "green", lamps)
+	var high := _cliff_annex(district, terrain, surface, Vector2(-81.65,-106.55), 4.53, 2.17, 0.071, "red", lamps)
+	_cliff_service_access(district, terrain, surface, low, high)
+
+
+func _cliff_annex(parent: Node3D, terrain: Terrain, surface: PackedVector3Array, mark: Vector2,
+		w: float, d: float, skew: float, palette: String, lamps: Array[Transform3D]) -> Node3D:
+	var wing := Node3D.new()
+	wing.name = "TrestledCedarHall_%d" % absi(roundi(mark.y))
+	wing.rotation.y = -PI*0.5+skew
+	var basis_ := wing.basis
+	var datum := -INF
+	# The rear edge is the high edge. Float none of the visible posts and
+	# make the beam deck clear the crest across the entire width.
+	for sample: float in [-0.51, -0.25, 0.0, 0.25, 0.51]:
+		var q := basis_ * Vector3(w*sample,0.0,-d*0.53-0.12)
+		datum = maxf(datum, terrain.visual_surface_y(mark.x+q.x,mark.y+q.z,surface))
+	wing.position = Vector3(mark.x,datum-0.71,mark.y)
+	parent.add_child(wing)
+	var beam := Mats.dark_wood()
+	var cedar := Mats.wood()
+	var wall := Mats.snowy(Mats.plaster_texture(),0.52,0.05,Color(0.84,0.70,0.56),false,0.92,0.67)
+	var footing := Mats.snowy(Mats.stone_texture(),0.56,0.07,Color(0.62,0.57,0.51),false,0.94,0.59)
+	var paper := Mats.paper(0.91)
+	_cliff_bench(wing,w,d)
+	_gallery_box(wing, Vector3(w+0.26,0.23,d+0.29),Vector3(0,0,0),beam)
+	_gallery_box(wing, Vector3(w+0.14,0.12,d+0.91),Vector3(0,0.13,0.32),cedar)
+	_gallery_box(wing, Vector3(w-0.16,1.71,d-0.15),Vector3(0,1.01,0),wall)
+	_gallery_box(wing, Vector3(w+0.08,0.16,d+0.17),Vector3(0,1.91,0),beam)
+	for side: float in [-1.0,1.0]:
+		var sx := side*w*0.42
+		for wall_side: float in [-1.0,1.0]:
+			_gallery_box(wing,Vector3(0.26,1.72,0.23),Vector3(sx,0.95,wall_side*d*0.5),beam)
+		# Find a load-bearing foot UP the cliff. Pull the support back and
+		# inward rather than running outlandishly tall vertical stilts down
+		# the face. The measured toe is buried just under rendered stone.
+		var socket := Vector3(sx,-2.25,-d*0.48)
+		for probe in 18:
+			var z := d*0.14-float(probe)*0.19
+			var candidate := Vector3(sx+side*0.12,0,z)
+			var spot := wing.position+basis_*candidate
+			var dy := terrain.visual_surface_y(spot.x,spot.z,surface)-wing.position.y
+			if dy >= -2.55:
+				socket = candidate
+				socket.y = dy - 0.22
+				break
+		if socket.y > -0.30:
+			socket.y = -0.41
+		var rim := Vector3(sx,-0.12,d*0.5+0.42)
+		_cliff_brace(wing,socket,rim,0.32,beam)
+		_cliff_brace(wing,socket.lerp(rim,0.45),Vector3(sx*0.88,-0.12,-d*0.21),0.19,cedar)
+		_gallery_box(wing,Vector3(0.66,0.48,0.72),socket+Vector3.UP*0.08,footing)
+		_cliff_brace(wing,Vector3(sx,-0.16,-d*0.60),rim,0.24,beam)
+	var sill := d*0.5+0.42
+	_gallery_box(wing,Vector3(w+0.16,0.27,0.24),Vector3(0,-0.16,sill),beam)
+	for index in 3:
+		var xp := (float(index)-1.0)*w*0.262
+		_gallery_box(wing,Vector3(w*0.185,0.81,0.055),Vector3(xp,1.15,d*0.5-0.015),paper)
+		_gallery_box(wing,Vector3(0.044,0.85,0.078),Vector3(xp,1.15,d*0.5+0.02),beam)
+		_gallery_box(wing,Vector3(w*0.19,0.048,0.088),Vector3(xp,1.16,d*0.5+0.02),beam)
+	for i in 5:
+		var xp := (float(i)-2.0)*w*0.223
+		_gallery_box(wing,Vector3(0.085,0.62,0.083),Vector3(xp,0.45,d*0.5+0.56),beam)
+	_gallery_box(wing,Vector3(w+0.09,0.07,0.09),Vector3(0,0.76,d*0.5+0.56),cedar)
+	# A short side landing gives the annex an address without adding an
+	# unreachable collision stair or drawing one onto the playable lane.
+	var stair_side := -1.0 if palette == "green" else 1.0
+	for step in 4:
+		_gallery_box(wing,Vector3(0.22,0.13,0.72),
+			Vector3(stair_side*(w*0.48+step*0.20),0.11-step*0.15,d*0.49+0.29),beam)
+	var ceiling := Architecture.roof(w,d+0.23,0.78,0.48,0.35,_district_tiles(palette))
+	ceiling.position.y = 1.99
+	wing.add_child(ceiling)
+	var glow_at := wing.position + basis_*Vector3(-w*0.34,1.55,d*0.54+0.17)
+	lamps.append(Transform3D(Basis.from_scale(Vector3(0.20,0.25,0.16)),glow_at))
+	return wing
+
+
+func _cliff_bench(wing: Node3D, w: float, d: float) -> void:
+	# A compact natural ledge pocket, with a chipped nose that tapers away
+	# to the uphill rock. It doesn't build a masonry platform across the face.
+	var edge := PackedVector2Array([
+		Vector2(-0.55,-1.04),Vector2(0.61,-1.0),Vector2(0.56,0.19),
+		Vector2(0.43,0.52),Vector2(0.04,0.65),Vector2(-0.32,0.56),Vector2(-0.61,0.28),
+	])
+	var a := PackedVector3Array()
+	var b := PackedVector3Array()
+	for i in edge.size():
+		var uv := edge[i]
+		var top := -0.17+sin(float(i)*1.61)*0.14
+		a.append(Vector3(uv.x*w,top,uv.y*d))
+		b.append(Vector3(uv.x*w*0.81,-1.52+cos(float(i)*1.87)*0.35,(uv.y*0.45-0.44)*d))
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	for i in edge.size():
+		var j := (i+1)%edge.size()
+		for q: Vector3 in [Vector3(0,-0.13,-d*0.32),a[i],a[j],
+			a[i],b[i],a[j],a[j],b[i],b[j]]:
+			st.add_vertex(q)
+	st.generate_normals()
+	var shell := MeshInstance3D.new()
+	shell.name = "BrokenCliffFooting"
+	shell.mesh=st.commit()
+	shell.material_override=Terrain.material()
+	wing.add_child(shell)
+
+
+func _cliff_service_access(owner: Node3D, terrain: Terrain, surface: PackedVector3Array,
+		low: Node3D, high: Node3D) -> void:
+	# A short landing and the steep, narrow upper worker's ladder explain
+	# the access in silhouette. Everything stays outside the district paths.
+	var timber := Mats.dark_wood()
+	var landing := low.position+Vector3(-0.65,0.13,-3.06)
+	var rung_top := high.position+Vector3(-1.06,-0.04,2.22)
+	_gallery_box(owner,Vector3(1.12,0.18,1.32),landing,timber)
+	var p := Vector3(landing.x,landing.y-0.08,landing.z+0.05)
+	var delta := rung_top-p
+	var side := Vector3(delta.z,0.0,-delta.x).normalized()*0.38
+	for off: float in [-1.0,1.0]:
+		_cliff_brace(owner,p+side*off,rung_top+side*off,0.11,timber)
+	var steps:=clampi(ceili(delta.length()/0.42),1,26)
+	for j in steps+1:
+		var at:=p.lerp(rung_top,float(j)/float(steps))
+		_cliff_brace(owner,at-side,at+side,0.095,timber)
+	for t: float in [0.32,0.70]:
+		var a:=p.lerp(rung_top,t)
+		var b:=a+Vector3(1.38,0.0,0.0)
+		b.y=minf(a.y,terrain.visual_surface_y(b.x,b.z,surface)-0.16)
+		_cliff_brace(owner,a,b,0.15,timber)
+
+
+func _cliff_brace(wing: Node3D, a: Vector3, b: Vector3, width: float, material: Material) -> void:
+	var slope := b-a
+	if slope.length() < 0.16:
+		return
+	var work := Architecture._box(wing,Vector3(width,slope.length(),width),(a+b)*0.5,material)
+	work.basis = Basis(Quaternion(Vector3.UP,slope.normalized()))
+	work.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _retaining(x: float, y: float, below: float, z0: float, z1: float, masonry: Material, trim: Material) -> void:
@@ -197,3 +424,4 @@ func _eave_lamps(transforms: Array[Transform3D]) -> void:
 	lights.multimesh = mm
 	lights.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(lights)
+

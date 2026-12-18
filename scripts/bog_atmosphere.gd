@@ -35,16 +35,30 @@ void fragment() {
 	float thick = smoothstep(0.16, 0.88, basin + h * 0.16);
 	float warm_fresnel = pow(1.0 - clamp(dot(VIEW, NORMAL),0.0,1.0), 3.8);
 	// Copper and amber through the body, thin and warmer where it meets the moss.
-	vec3 surface = mix(vec3(0.56, 0.249, 0.022), vec3(0.26, 0.077, 0.005), thick);
+	vec3 surface = mix(vec3(0.49, 0.282, 0.073), vec3(0.206, 0.107, 0.026), thick);
 	surface *= 0.94 + h * 0.1;
 	float silt = 0.5 + 0.5*sin(p.x*2.97 + sin(p.y*3.84)*1.7)*cos(p.y*2.18+p.x*0.71);
-	vec3 ooze = mix(vec3(0.30,0.137,0.036),vec3(0.63,0.305,0.051),silt);
+	vec3 ooze = mix(vec3(0.29,0.16,0.045),vec3(0.54,0.32,0.092),silt);
 	surface = mix(surface, ooze, shallows*0.83);
 	float highlight = pow(max(h - 0.05, 0.0), 3.8) * 0.24 * calm_edge;
-	ALBEDO = surface;
-	EMISSION = vec3(0.79, 0.40, 0.054) * (highlight + warm_fresnel * 0.058);
-	ROUGHNESS = mix(0.34, 0.23, thick) + (1.0 - warm_fresnel) * 0.04 + shallows*0.18;
-	SPECULAR = 0.39;
+	// Broad reflection of the warm sky through fog, softened by viscosity.
+	// No screen texture or extra light on the opaque bulk of the pool.
+	float roll = smoothstep(0.19, 0.83, h*0.33+0.50);
+	float sky_glaze = warm_fresnel * mix(0.29,0.63,roll) * calm_edge;
+	vec3 reflected = reflect(-normalize(mat3(INV_VIEW_MATRIX)*VIEW), normalize(mat3(INV_VIEW_MATRIX)*NORMAL));
+	float sky_band = exp(-pow((reflected.y - 0.40 - h * 0.085)*3.85,2.0));
+	float streak = sin(p.x*1.15 + sin(p.y*0.58 + t*0.16)*0.8 + h*.86);
+	float long_gloss = (0.25 + sky_band * 0.75) * mix(0.25,0.84,smoothstep(-0.43,0.91,streak))
+		* calm_edge * (1.0-shallows*.52);
+	float ribbon_phase = p.x * 1.74 + sin(p.y*.47 - t*.115)*1.18 + h*.47 - t*.095;
+	float seam_gloss = pow(max(0.0,cos(ribbon_phase)),17.0)
+		* smoothstep(-0.41,0.61,sin(p.y*.74 + h*1.32 + t*.08))
+		* calm_edge * (0.24+0.60*sky_band);
+	ALBEDO = mix(surface,vec3(0.73,0.54,0.29),sky_glaze*0.48+long_gloss*0.32+seam_gloss*0.16);
+	EMISSION = vec3(0.81, 0.52, 0.18) * (highlight * 0.61 + sky_glaze*0.050 + long_gloss*0.052)
+		+ vec3(0.91,0.72,0.46) * seam_gloss * 0.16;
+	ROUGHNESS = mix(0.36, 0.215, thick) + (1.0 - warm_fresnel) * 0.05 + shallows*0.21;
+	SPECULAR = 0.39 + sky_glaze * 0.21;
 	CLEARCOAT = mix(0.16, 0.37, thick) * (1.0 - shallows*0.72);
 	CLEARCOAT_ROUGHNESS = 0.26;
 }
@@ -327,6 +341,43 @@ void fragment() {
 """
 
 
+# The navigable road and towpaths need a stronger, less uniform read than
+# the planted approach decoration. This static finish needs no screen copy.
+const ROAD_SHADER := """
+shader_type spatial;
+render_mode cull_disabled, depth_draw_never, shadows_disabled, blend_mix;
+varying vec2 terrain_xz;
+void vertex() {
+	terrain_xz = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+}
+float hash_tile(vec2 p) {
+	vec3 q = fract(vec3(p.xyx) * 0.1031);
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
+}
+void fragment() {
+	vec2 p = terrain_xz;
+	float patch = sin(p.x * 0.79 + sin(p.y * 0.84) * 2.1) * sin(p.y * 0.68 + p.x * 0.59);
+	float grit = sin(p.x * 33.1 + p.y * 27.6) * sin(p.y * 41.0 - p.x * 19.3);
+	float broad = sin(p.x * 0.23 + p.y * 0.19);
+	vec2 cell = vec2(p.x + p.y * 0.34, p.y - p.x * 0.26) * vec2(2.9, 4.2);
+	cell.x += fract(floor(cell.y) * 0.618) * 1.9;
+	float wear = hash_tile(floor(cell));
+	vec2 q = abs(fract(cell) - 0.5);
+	float chip = 1.0 - smoothstep(0.30, 0.46, max(q.x, q.y));
+	chip *= smoothstep(0.42, 0.78, wear) * smoothstep(-0.40, 0.55, patch + broad * 0.27);
+	vec3 loam = mix(vec3(0.22, 0.168, 0.119), vec3(0.26, 0.184, 0.102), COLOR.g);
+	vec3 stone = mix(vec3(0.29, 0.275, 0.237), vec3(0.40, 0.345, 0.242), COLOR.g);
+	ALBEDO = mix(loam, stone * (0.85 + wear * 0.22), chip) * (1.0 + patch * 0.12 + grit * 0.04);
+	ROUGHNESS = 0.92;
+	SPECULAR = 0.18;
+	float edge_break = (patch * 0.17 + grit * 0.08) * (1.0 - COLOR.a);
+	ALPHA = clamp(COLOR.a * (0.95 + edge_break), 0.0, 1.0);
+}
+"""
+static var _road_finish: ShaderMaterial
+
+
 ## Only mesh dressing: caller supplies the current dry centerlines and actual terrain.
 ## Nothing about the entrance staging relies on a rectangular bounds or changes a trigger.
 static func dress_dry_approach(parent: Node3D, terrain, line: Array, widths: Array, cave: bool, water_y := -32.0) -> void:
@@ -392,11 +443,13 @@ static func _threshold_mist(parent: Node3D, at: Vector3, seed: float, strength: 
 
 
 ## Place only the worn path material, without planting or weather emitters.
-static func guide_trail(parent: Node3D, terrain, line: Array, widths: Array) -> void:
-	_ground_ribbon(parent, terrain, line, widths, false)
+static func guide_trail(parent: Node3D, terrain, line: Array, widths: Array, warmth := 0.0) -> void:
+	_ground_ribbon(parent, terrain, line, widths, false, true, warmth)
 
 
-static func _ground_ribbon(parent: Node3D, terrain, line: Array, widths: Array, cave: bool) -> void:
+static func _ground_ribbon(parent: Node3D, terrain, line: Array, widths: Array, cave: bool, road := false, warmth := 0.0) -> void:
+	if line.size() < 2 or widths.size() != line.size():
+		return
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	const COLS := 13
@@ -417,12 +470,18 @@ static func _ground_ribbon(parent: Node3D, terrain, line: Array, widths: Array, 
 			var center := Vector2(a.x, a.z).lerp(Vector2(b.x, b.z), t)
 			var span := lerpf(float(widths[i]), float(widths[i + 1]), t) * (0.93 + 0.12 * sin(phase * 18.5))
 			var entry := smoothstep(0.0, 0.26, phase) * (1.0 - smoothstep(0.69, 1.0, phase))
+			if road:
+				# Don't fade away right before a decision or a bridge apron.
+				entry = smoothstep(0.0, 0.08, phase) * (1.0 - smoothstep(0.92, 1.0, phase))
 			for col in COLS:
 				var u := 2.0 * float(col) / float(COLS - 1) - 1.0
 				var p := center + across * u * span
 				var coverage := entry * (1.0 - smoothstep(0.38, 1.0, absf(u + 0.11 * sin(phase * 19.5))))
 				var grade: float = terrain.ground_y(p.x, p.y)
-				st.set_color(Color((1.0 - phase if cave else phase), 0.0, 0.0, coverage * 0.77))
+				if road:
+					var fray := 0.08 * sin(p.x * 1.31 + p.y * 0.72) + 0.038 * cos(p.y * 3.1)
+					coverage = entry * (1.0 - smoothstep(0.48, 0.98, absf(u) + fray))
+				st.set_color(Color((1.0 - phase if cave else phase), warmth, 0.0, coverage * (0.91 if road else 0.77)))
 				st.add_vertex(Vector3(p.x, grade + 0.051, p.y))
 			rows += 1
 	for row in rows - 1:
@@ -434,6 +493,11 @@ static func _ground_ribbon(parent: Node3D, terrain, line: Array, widths: Array, 
 	var ribbon := MeshInstance3D.new()
 	ribbon.name = "FeatheredDryLoam"
 	ribbon.mesh = st.commit()
-	ribbon.material_override = _material(APPROACH_SHADER)
+	if road:
+		if _road_finish == null:
+			_road_finish = _material(ROAD_SHADER)
+		ribbon.material_override = _road_finish
+	else:
+		ribbon.material_override = _material(APPROACH_SHADER)
 	ribbon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(ribbon)

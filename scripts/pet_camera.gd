@@ -30,6 +30,7 @@ const VIEWS := [["Shoulder", -1.0, -0.06, 1.6, -0.55, 62.0], ["Adventure", -1.0,
 const AHEAD := 0.3                     # (Adventure) how far ahead of them it looks, per m/s they're going
 var view := 1
 var idle_look := 0.0
+var touch_look_held := false          # keep aim while a stationary finger is still on the look surface
 var pending_drag := Vector2.ZERO       # a drag to turn by (touch: your finger; mouse: right button held), in pixels
 const DRAG_YAW := 0.0065               # (radians per pixel dragged)
 const DRAG_PITCH := 0.0045
@@ -38,10 +39,20 @@ var shake_t := 0.0
 var arm: SpringArm3D
 var cam: Camera3D
 var ahead := Vector3.ZERO
+const LANTERN_AIR = preload("res://scripts/props/lantern_air.gd")
 const BANTER := preload("res://scripts/companion_banter.gd")
 var _banter: CanvasLayer
 var _banter_check := 0.0
 var _banter_seen := {}
+var _ride: Node3D
+var _ride_mix := 0.0
+var _ride_manual := false
+var _ride_pitch_before := -0.28
+var _ride_restore_pitch := false
+var _ride_sweeping := false
+var _ride_query := PhysicsShapeQueryParameters3D.new()
+var _ride_probe := SphereShape3D.new()
+var _ride_safe_eye := Vector3.INF
 var frame_offset := Vector2.ZERO        # leaning the view off-centre (player 5's bubble covers the middle)
 
 
@@ -54,6 +65,8 @@ func setup(t: Pet, player_prefix: String) -> PetCamera:
 	arm.margin = 0.3
 	var probe := SphereShape3D.new(); probe.radius = 0.3
 	arm.shape = probe
+	_ride_probe.radius = .64
+	_ride_query.shape = _ride_probe
 	add_child(arm)
 	cam = Camera3D.new()
 	cam.fov = 62.0
@@ -83,6 +96,8 @@ var gust_t := 0.0
 
 var wind_fx: WindFx
 var glints: CPUParticles3D
+var lantern_air: MultiMeshInstance3D
+static var _snow_textures: Dictionary = {}
 var weather_snow_alpha := 0.85
 var weather_glint_color := Color(1.0, 1.0, 1.0, 0.85)
 var _cave_blend := 0.0
@@ -94,13 +109,20 @@ var _gloom_blend := 0.0
 
 
 func _snowfall() -> void:
-	flakes = _flakes(320, Vector3(14, 1, 14), 0.05, 1.4)
-	haze = _flakes(700, Vector3(34, 1, 34), 0.025, 2.0)
+	var layer := LANTERN_AIR.private_layer(prefix)
+	cam.cull_mask = (cam.cull_mask & ~LANTERN_AIR.PRIVATE_MASK) | layer
+	# Tighter staggered depth bands read denser without more active flakes.
+	flakes = _flakes(252, Vector3(11.5, 1.9, 11.5), 0.061, 1.22)
+	flakes.position.y = 6.6
+	haze = _flakes(540, Vector3(29, 2.4, 29), 0.029, 1.94)
+	haze.position.y = 11.3
+	lantern_air = LANTERN_AIR.new().build(layer)
+	add_child(lantern_air)
 	# the wind you can see: powder streaming along the ground, billows in the gusts, tumbling clumps
 	wind_fx = WindFx.new().setup(target)
 	add_child(wind_fx)
 	# sparkles: tiny ice crystals hanging in the air, drifting slowly on the wind and twinkling as they turn
-	glints = _flakes(150, Vector3(10, 3.5, 10), 0.045, 0.15)
+	glints = _flakes(112, Vector3(10, 3.5, 10), 0.045, 0.15)
 	glints.position = Vector3(0, 0.6, 0)
 	glints.lifetime = 5.0
 	glints.preprocess = 5.0
@@ -110,7 +132,7 @@ func _snowfall() -> void:
 	glints.damping_min = 0.4; glints.damping_max = 0.8
 	var gm := glints.mesh.surface_get_material(0) as StandardMaterial3D
 	gm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	gm.albedo_texture = _sparkle_texture()
+	gm.albedo_texture = _snow_tex(&"crystal")
 	var tw := Gradient.new()                                      # a twinkle or two in each crystal's life
 	tw.set_color(0, Color(1, 1, 1, 0))
 	tw.add_point(0.18, Color(1, 1, 1, 0.1)); tw.add_point(0.24, Color(1.0, 1.0, 0.95, 1.0)); tw.add_point(0.3, Color(1, 1, 1, 0.12))
@@ -118,6 +140,8 @@ func _snowfall() -> void:
 	tw.set_color(tw.get_point_count() - 1, Color(1, 1, 1, 0))
 	glints.color_ramp = tw
 	gm.vertex_color_use_as_albedo = true
+	for p in [flakes, haze, glints]:
+		p.layers = layer
 
 
 func _flakes(n: int, box: Vector3, size: float, fall: float) -> CPUParticles3D:
@@ -143,12 +167,7 @@ func _flakes(n: int, box: Vector3, size: float, fall: float) -> CPUParticles3D:
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	mat.albedo_color = Color(1, 1, 1, 0.85)
-	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
-	for y in 16:
-		for x in 16:
-			var d := Vector2(x - 7.5, y - 7.5).length() / 7.5
-			img.set_pixel(x, y, Color(1, 1, 1, clampf(1.0 - d, 0.0, 1.0)))
-	mat.albedo_texture = ImageTexture.create_from_image(img)
+	mat.albedo_texture = _snow_tex(&"soft" if size < 0.04 else &"flake")
 	q.material = mat
 	p.mesh = q
 	p.position = Vector3(0, 9, 0)
@@ -156,18 +175,31 @@ func _flakes(n: int, box: Vector3, size: float, fall: float) -> CPUParticles3D:
 	return p
 
 
-## A four-pointed star: the sparkle of an ice crystal catching the light.
-func _sparkle_texture() -> ImageTexture:
+## One copy of each small look-up texture, shared by all local views.
+func _snow_tex(kind: StringName) -> ImageTexture:
+	if _snow_textures.has(kind):
+		return _snow_textures[kind]
 	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
 	for y in 32:
 		for x in 32:
-			var d := Vector2(x - 15.5, y - 15.5)
-			var core := clampf(1.0 - d.length() / 5.0, 0.0, 1.0)
-			var rays := clampf(1.0 - absf(d.x) / 1.6, 0.0, 1.0) * clampf(1.0 - absf(d.y) / 15.5, 0.0, 1.0)
-			rays = maxf(rays, clampf(1.0 - absf(d.y) / 1.6, 0.0, 1.0) * clampf(1.0 - absf(d.x) / 15.5, 0.0, 1.0))
-			var a := clampf(core + rays * 0.8, 0.0, 1.0)
-			img.set_pixel(x, y, Color(1, 1, 1, a))
-	return ImageTexture.create_from_image(img)
+			var d := (Vector2(x, y) - Vector2(15.5, 15.5)) / 15.5
+			var r := d.length()
+			var alpha := 0.0
+			match kind:
+				&"crystal":
+					var core := 1.0 - smoothstep(0.0, 0.34, r)
+					var u := (1.0 - smoothstep(0.025, 0.11, absf(d.x))) * (1.0 - smoothstep(0.0, 1.0, absf(d.y)))
+					var v := (1.0 - smoothstep(0.025, 0.11, absf(d.y))) * (1.0 - smoothstep(0.0, 1.0, absf(d.x)))
+					alpha = clampf(core + maxf(u, v) * 0.72, 0.0, 1.0)
+				&"flake":
+					var edge := 0.77 + cos(atan2(d.y, d.x) * 6.0) * 0.093
+					alpha = 1.0 - smoothstep(0.13, edge, r)
+				_:
+					alpha = 1.0 - smoothstep(0.0, 0.94, r)
+			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, alpha))
+	var texture := ImageTexture.create_from_image(img)
+	_snow_textures[kind] = texture
+	return texture
 
 
 func _gusts(dt: float) -> void:
@@ -196,7 +228,8 @@ func _gusts(dt: float) -> void:
 	var local_melt := Paths.thermal(target.global_position)
 	var air := (1.0 - smoothstep(0.02, 0.64, _cave_blend)) * (1.0 - maxf(_gloom_blend * 0.97, maxf(_bog_blend * 0.94, local_melt * 0.91)))
 	for particle: CPUParticles3D in [flakes, haze, glints]:
-		particle.emitting = air > 0.025
+		var layer_alpha := (weather_glint_color.a if particle == glints else weather_snow_alpha) * air
+		particle.emitting = layer_alpha > 0.025
 		var material := particle.mesh.surface_get_material(0) as StandardMaterial3D
 		if particle == glints:
 			var color := weather_glint_color
@@ -208,6 +241,8 @@ func _gusts(dt: float) -> void:
 	flakes.gravity = w * 0.35 + Vector3(0, -0.4, 0)                    # flakes ride the wind
 	haze.gravity = w * 0.45 + Vector3(0, -0.3, 0)
 	glints.gravity = w * 0.12 + Vector3(0, -0.02, 0)                  # sparkles drift, slowly
+	if lantern_air:
+		lantern_air.tick(dt, cam.global_position, target.global_position, weather_snow_alpha * air, w)
 
 
 # Each camera has its own atmosphere; one player can be in the Bog while
@@ -291,6 +326,7 @@ func _local_view(blend: float, bog: float, cliff := 0.0, gloomy := 0.0) -> void:
 ## Point at another pet (solo play, switching).
 func follow(t: Pet) -> void:
 	target = t
+	_ride = null; _ride_mix = 0.0; _ride_restore_pitch = false
 	_reset_target_sample(t.global_position)
 	if VIEWS[view][1] < 0.0:
 		pivot_h = t.body_h * 0.85                                       # (the new pet's ear height)
@@ -345,25 +381,69 @@ func _process(dt: float) -> void:
 	var look := Input.get_vector(prefix + "look_left", prefix + "look_right", prefix + "look_up", prefix + "look_down")
 	var drag := pending_drag                                              # a finger or the mouse: turn with it, one to one
 	pending_drag = Vector2.ZERO
-	if look.length() > 0.1 or drag != Vector2.ZERO:
-		yaw -= look.x * 2.8 * dt + drag.x * DRAG_YAW
-		pitch = clampf(pitch - look.y * 1.7 * dt - drag.y * DRAG_PITCH, -1.1, 0.35)
+	var aimed := look.length() > 0.1 or drag != Vector2.ZERO
+	var has_grip := touch_look_held or (prefix == "p1_" and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT))
+	var ferry := target.get_meta("dolphin_ride",null) as Node3D if target.has_meta("dolphin_ride") else null
+	var handed_off := false
+	if is_instance_valid(ferry) and ferry != _ride:
+		_ride = ferry
+		_ride_pitch_before = pitch
+		_ride_restore_pitch = false
+		_ride_manual = false
+	elif not is_instance_valid(ferry) and is_instance_valid(_ride):
+		_ride_restore_pitch = not _ride_manual
+		_ride = null
+		handed_off = true
+	var ferry_progress := clampf(float(_ride.get("flying")),0.,1.) if is_instance_valid(_ride) else 0.0
+	var panoramic := smoothstep(.015,.24,ferry_progress)*(1.-smoothstep(.73,.98,ferry_progress))
+	_ride_mix = lerpf(_ride_mix,panoramic,1.-exp(-dt*5.0))
+	if aimed or has_grip:
+		if is_instance_valid(_ride):
+			_ride_manual = true
+		_ride_restore_pitch = false
+		if aimed:
+			yaw -= look.x * 2.8 * dt + drag.x * DRAG_YAW
+			pitch = clampf(pitch - look.y * 1.7 * dt - drag.y * DRAG_PITCH, -1.1, 0.35)
+		# A stationary touch still holds the shot rather than steering back.
 		idle_look = 0.0
 	else:
 		idle_look += dt
-	# moving and left alone a while: ease round behind them (gently: it doesn't fight you)
+		if is_instance_valid(_ride) and not _ride_manual:
+			var dir := _ride.global_basis.z
+			var from_behind := atan2(-dir.x,-dir.z)
+			# One measured sweep: behind the vessel on departure, out
+			# over the valley mid-flight, back in behind it at the berth.
+			var side_of_trip := -1.0 if int(_ride.get("at_stop"))==0 else 1.0
+			var arc := side_of_trip * lerpf(.25,1.17,smoothstep(.11,.62,ferry_progress))*panoramic
+			yaw = lerp_angle(yaw,from_behind+arc,1.-exp(-dt*2.7))
+			pitch = lerpf(pitch,lerpf(_ride_pitch_before,-.30,panoramic),1.-exp(-dt*3.1))
+		elif _ride_restore_pitch:
+			pitch = lerpf(pitch,_ride_pitch_before,1.-exp(-dt*6.0))
+			if absf(pitch-_ride_pitch_before)<.002:
+				pitch = _ride_pitch_before
+				_ride_restore_pitch = false
+	# Moving and left alone a while: ease round behind them, except on a ride.
 	var flat := Vector2(target.velocity.x, target.velocity.z)
-	if idle_look > RECENTER_AFTER and flat.length() > 2.0:
+	if not is_instance_valid(_ride) and idle_look > RECENTER_AFTER and flat.length() > 2.0:
 		var behind := atan2(-target.facing.x, -target.facing.z)
 		yaw = lerp_angle(yaw, behind, minf(1.0, 0.9 * dt))
-	var want := _target_for_render() + Vector3(0, pivot_h, 0)
+	var want := _target_for_render() + Vector3(0, pivot_h + _ride_mix*2.8, 0)
 	if VIEWS[view][0] == "Adventure":                                    # looking a little ahead of where they're going
 		ahead = ahead.lerp(Vector3(flat.x, 0, flat.y) * AHEAD, minf(1.0, 2.0 * dt))
 		want += ahead
 		_speed_feel(dt, flat.length())
-	global_position = global_position.lerp(want, minf(1.0, 10.0 * dt))
+	else:
+		cam.fov = VIEWS[view][5]
+	cam.fov = lerpf(cam.fov,65.0,_ride_mix)
+	# The landing moves the pet from saddle to platform. Rebase the
+	# spring-arm origin there rather than dragging it through the dock wall.
+	if handed_off:
+		global_position = want
+	else:
+		global_position = global_position.lerp(want, minf(1.0, (22.0 if is_instance_valid(_ride) else 10.0) * dt))
 	_gusts(dt)
 	_apply()
+	_ferry_camera_clearance()
 	target.view_yaw = yaw
 	_show_peripheral_banter(dt)
 
@@ -474,14 +554,63 @@ func _see_past() -> void:
 func _apply() -> void:
 	_see_past()
 	rotation = Vector3(pitch, yaw, 0)
-	arm.spring_length = distance                 # the arm holds the camera back along +Z (closer if rock's in the way)
+	arm.spring_length = distance + _ride_mix * 18.0  # same collision-aware arm, wider only for this rider
+	var lens_shift := 1.0 - _ride_mix
 	if shake_t > 0.0:
 		shake_t = maxf(0.0, shake_t - get_process_delta_time())
-		cam.h_offset = side + frame_offset.x + randf_range(-0.25, 0.25) * shake_t
-		cam.v_offset = frame_offset.y + randf_range(-0.25, 0.25) * shake_t
+		cam.h_offset = (side + frame_offset.x)*lens_shift + randf_range(-0.25, 0.25) * shake_t
+		cam.v_offset = frame_offset.y*lens_shift + randf_range(-0.25, 0.25) * shake_t
 	else:
-		cam.h_offset = side + frame_offset.x
-		cam.v_offset = frame_offset.y
+		cam.h_offset = (side + frame_offset.x)*lens_shift
+		cam.v_offset = frame_offset.y*lens_shift
+
+
+## The normal spring camera remains unchanged on foot. During the
+## wider view, use a sphere sweep from the current rider pivot instead
+## of waiting one physics tick for a long spring-arm change to catch up.
+func _ferry_camera_clearance() -> void:
+	var sweeping := is_instance_valid(_ride) or _ride_mix > .012
+	if sweeping != _ride_sweeping:
+		_ride_sweeping = sweeping
+		arm.set_physics_process_internal(not sweeping)
+		if sweeping:
+			_ride_safe_eye = cam.global_position
+			var exclusions: Array[RID] = [target.get_rid()]
+			for wall in get_tree().get_nodes_in_group("invisible_traversal_wall"):
+				if wall is CollisionObject3D:
+					exclusions.append(wall.get_rid())
+			_ride_query.exclude = exclusions
+	if not sweeping:
+		return
+	var world := get_world_3d()
+	if world == null:
+		return
+	var space := world.direct_space_state
+	var from := arm.global_position
+	var back := global_basis.z.normalized()
+	var reach := distance + _ride_mix*18.0
+	_ride_query.collision_mask = arm.collision_mask
+	_ride_query.motion = Vector3.ZERO
+	# cast_motion does not report an obstacle already overlapping the
+	# starting sphere. Move the pivot up clear before doing the sweep.
+	var found := false
+	for lift in 6:
+		_ride_query.transform = Transform3D(Basis.IDENTITY,from)
+		if space.intersect_shape(_ride_query,1).is_empty():
+			found = true
+			break
+		from.y += .65
+	if not found:
+		if _ride_safe_eye.is_finite():
+			cam.global_position = _ride_safe_eye
+		return
+	_ride_query.motion = back * reach
+	var safe := space.cast_motion(_ride_query)
+	var available := reach
+	if safe.size() >= 2 and safe[0] < 1.0:
+		available = maxf(0.0,reach*safe[0]-.15)
+	cam.global_position = from + back*available
+	_ride_safe_eye = cam.global_position
 
 
 ## The mouse (the keyboard player, P1): hold the right button and move to look round.

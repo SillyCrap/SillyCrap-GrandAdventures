@@ -274,6 +274,14 @@ func build(level) -> HoneyBog:
 	BogAtmosphere.dress_dry_approach(self, level.terrain, DRY_TRAILS[0],
 		[2.35, 2.72, 2.45, 2.12], false)
 	preload("res://scripts/bee_route_signs.gd").install(self, level.terrain, Valley.TRAIL, DRY_TRAILS[6])
+	# Keep the softer wetland finish at the verges, but let the dry
+	# connecting banks read from one bridge landing to the next.
+	for i in [1, 2, 3, 4, 5, 8]:
+		var route: Array = DRY_TRAILS[i]
+		var widths := []
+		for wp in route.size():
+			widths.append(1.35 if wp == 0 or wp == route.size() - 1 else 1.63)
+		BogAtmosphere.guide_trail(self, level.terrain, route, widths, 0.85)
 	_wayfinding()
 	_fog_lanterns(level.terrain)
 	_geothermal_margin(level.terrain)

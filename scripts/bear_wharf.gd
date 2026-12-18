@@ -2,6 +2,7 @@ extends Node3D
 class_name BearWharf
 ## The cold end of the Gloom crossing. The western end is a trestle, the eastern end
 ## bites into the north shoulder of Bear's Peak. Riders arrive here, not in the arena.
+const HARBOR_ART := preload("res://scripts/dock_harbor_art.gd")
 const SADDLE := Vector3(-41.0, 192.82, -950.05)
 const LAND := Vector3(-39.3, 192.67, -943.8)
 const EXIT := Vector3(-17.5, 192.06, -943.8)
@@ -33,19 +34,29 @@ func build(high: HighMountain) -> BearWharf:
 		if i % 7 == 3:
 			for side in [-1, 1]:
 				_box(frame, Vector3(0.40, 0.045, 0.5), Vector3(x, DECK_Y + 0.013, AISLE_Z + side * 2.94), snow)
-	# Two separate rows of angled bents extend down into the surveyed terrain.
+	# Use the surveyed mountain itself for the outer bents. A half-buried
+	# masonry shoe signals where the timber really enters the shelf.
+	var under := HARBOR_ART.new()
+	frame.add_child(under)
 	for i in 4:
 		var x := -41.6 + i * 3.75
-		for side in [-1, 1]:
-			var z: float = AISLE_Z + side * 2.83
-			var bed := high.ground_y(x + (2.1 if side > 0 else -0.54), z)
-			_timber(frame, Vector3(x, DECK_Y - 0.25, z), Vector3(x + (2.1 if side > 0 else -0.54), minf(bed, DECK_Y - 1.8) - 1.5, z), 0.39, beam)
+		for side: float in [-1, 1]:
+			var z := AISLE_Z + side * 2.83
+			var head := Vector3(x,DECK_Y-0.25,z)
+			var foot := _rock_seat(high,head,2.1 if side>0 else -0.54)
+			under.strut(head,foot,Vector2(0.41,0.48),beam)
+			_bear_socket(under,high,head,foot,0.43)
 		if i < 3:
-			var ground := high.ground_y(x + 2.4, AISLE_Z - 2.9)
-			_timber(frame, Vector3(x, DECK_Y - 0.5, AISLE_Z - 2.9), Vector3(x + 2.9, minf(ground, DECK_Y - 2.6), AISLE_Z - 2.9), 0.23, beam)
+			var a := Vector3(x,DECK_Y-0.5,AISLE_Z-2.9)
+			var b := _rock_seat(high,a,3.4)
+			under.strut(a,b,Vector2(0.28,0.32),beam)
+	under.flush("BearRockSeatedOriginalBents")
 	var near_z := AISLE_Z + 3.3
 	var berth_z := AISLE_Z - 3.3
-	_rail(frame, Vector3(-43.12, DECK_Y, near_z), Vector3(-27.0, DECK_Y, near_z))
+	# The lee side is a real staging platform/covered shelter, with a clear
+	# twelve-metre connection into the arrival deck, not a scenery-only block.
+	_rail(frame, Vector3(-32.42, DECK_Y, near_z), Vector3(-27.0, DECK_Y, near_z))
+	_lee_apron(frame, high)
 	_rail(frame, Vector3(-43.12, DECK_Y, near_z), Vector3(-43.12, DECK_Y, berth_z))
 	# Narrow cut in the north rails aligns with the saddle's open end as it arrives.
 	_rail(frame, Vector3(-43.12, DECK_Y, berth_z), Vector3(-42.11, DECK_Y, berth_z))
@@ -54,35 +65,137 @@ func build(high: HighMountain) -> BearWharf:
 	_slab(frame, Vector3(3.34, 0.20, 0.58), Vector3(-40.34, DECK_Y - 0.10, berth_z - 0.30))
 	# The exit ramp is broad enough for co-op.
 	_ramp(frame, Vector3(-27.6, DECK_Y, AISLE_Z), EXIT)
-	_shelter(frame, Vector3(-35.7, DECK_Y, AISLE_Z + 2.20))
+	_shelter(frame, Vector3(-37.0, DECK_Y, -937.85))
 	for i in 4:
 		var at := Vector3(-16.9 + i * 2.05, 0, AISLE_Z + 1.0 + i * 2.1)
-		at.y = high.ground_y(at.x, at.z)
+		at.y = high.ground_y(at.x, at.z) if high else EXIT.y
 		Paths.cairn(self, at, 90 + i)
 	return self
 
 
+func _lee_apron(frame: StaticBody3D, high: HighMountain) -> void:
+	var art := HARBOR_ART.new()
+	art.position = Vector3(-37.88,DECK_Y,-937.68)
+	frame.add_child(art)
+	var size := Vector3(11.42,0.34,5.35)
+	_slab(frame, size, art.position - Vector3.UP*0.17)
+	for i in 24:
+		var x := lerpf(-5.49,5.49,float(i)/23.0)
+		art.box(Vector3(x,-0.048,0),Vector3(0.46,0.095,5.35), wood if i%5!=3 else beam)
+		if i%5==0:
+			art.box(Vector3(x,0.015,2.18),Vector3(0.36,0.027,0.70),snow)
+	for x: float in [-5.38,-2.08,2.12,5.35]:
+		var n := Vector3(art.position.x + x,DECK_Y-0.27,art.position.z+2.31)
+		var z := n.z - 1.85
+		var bed := high.ground_y(n.x + 0.60,z) if high else DECK_Y-11.0
+		var foot := Vector3(n.x+0.60,minf(bed-1.1,DECK_Y-3.34),z)
+		art.strut(n-art.position,foot-art.position,Vector2(0.42,0.46),beam)
+		_bear_socket(art,high,n,foot,0.46)
+		art.strut(n-art.position,Vector3(n.x,DECK_Y-1.27,art.position.z-2.43)-art.position,Vector2(0.27,0.33),beam)
+	art.box(Vector3(0,-0.23,2.5),Vector3(11.46,0.32,0.28),beam)
+	for z: float in [-2.49,2.51]:
+		art.box(Vector3(0,-0.38,z),Vector3(11.43,0.21,0.24),beam)
+	_rail(frame,Vector3(-43.28,DECK_Y,-940.33),Vector3(-43.28,DECK_Y,-935.19))
+	_rail(frame,Vector3(-43.28,DECK_Y,-935.19),Vector3(-32.32,DECK_Y,-935.19))
+	_rail(frame,Vector3(-32.32,DECK_Y,-935.19),Vector3(-32.32,DECK_Y,-940.33))
+	art.mast(Vector3(4.31,0,1.54),Color(0.29,0.57,0.61),4.7)
+	art.mooring(Vector3(-3.95,0,-2.17))
+	art.crate(Vector3(3.63,0,-1.46),1.14,"honey")
+	art.flush()
+	_loading_derrick(frame)
+
+
+func _rock_seat(high: HighMountain, head: Vector3, along_x: float) -> Vector3:
+	var p := head + Vector3(along_x,0,0)
+	var bed := high.ground_y(p.x,p.z) if high else DECK_Y-10.0
+	p.y = minf(bed-1.13, head.y-1.55)
+	return p
+
+
+func _bear_socket(art, high: HighMountain, head: Vector3, foot: Vector3, width: float) -> void:
+	if not high:
+		return
+	for j in range(1,25):
+		var p := head.lerp(foot,float(j)/24.0)
+		if p.y <= high.ground_y(p.x,p.z):
+			if p.y < DECK_Y-1.14:
+				art.foot_socket(p-art.position,(head-foot).normalized(),width)
+			return
+
+
+func _loading_derrick(frame: StaticBody3D) -> void:
+	var art := HARBOR_ART.new()
+	art.position = Vector3(-42.0,DECK_Y,-937.76)
+	frame.add_child(art)
+	var rig := Vector3(-2.6,4.97,0.13)
+	art.box(Vector3(0,0.11,0),Vector3(1.28,0.23,1.72),Mats.stone())
+	_slab(frame,Vector3(1.08,1.65,1.42),art.position+Vector3.UP*0.83)
+	for z:float in [-0.43,0.43]:
+		var head := Vector3(0.16,4.24,z)
+		art.strut(Vector3(0,0.20,z),head,Vector2(0.30,0.30),beam)
+		art.strut(Vector3(0.75,0.23,z),head*0.53,Vector2(0.22,0.27),wood)
+		art.strut(Vector3(0.13,1.88,z),rig+Vector3(0,0,z),Vector2(0.28,0.38),wood)
+		art.strut(head,rig+Vector3(0,0,z),Vector2(0.05,0.046),Mats.dark_wood())
+	art.box(rig,Vector3(0.32,0.27,1.14),Mats.dark_wood())
+	# Gear sling is parked down near the loading ledge, safely off the ferry approach.
+	art.strut(rig,Vector3(rig.x,1.30,rig.z),Vector2(0.062,0.058),beam)
+	art.crate(Vector3(rig.x,0.76,rig.z),0.92,"")
+	for x: float in [-0.33,0.33]:
+		for z: float in [-0.32,0.32]:
+			art.strut(Vector3(rig.x,1.32,rig.z),Vector3(rig.x+x,0.91,rig.z+z),Vector2(0.035,0.035),beam)
+	art.flush("BearWharfDerrick")
+
+
 func _shelter(frame: StaticBody3D, at: Vector3) -> void:
-	for x in [-1.92, 1.92]:
-		for z in [-0.78, 0.78]:
-			_box(frame, Vector3(0.18, 2.7, 0.18), at + Vector3(x, 1.35, z), copper)
-	var roof := Architecture.roof(4.15, 1.95, 0.9, 0.55, 0.42, Mats.roof("green"))
+	var art := HARBOR_ART.new()
+	art.position = at
+	frame.add_child(art)
+	var col := Vector3(0.26,2.84,0.26)
+	for x: float in [-2.41,0.0,2.41]:
+		for z: float in [-1.64,1.64]:
+			if x == 0.0 and z < 0.0:
+				continue
+			art.box(Vector3(x,1.42,z),col,copper)
+			art.box(Vector3(x,0.10,z),Vector3(0.41,0.20,0.42),Mats.stone())
+			_slab(frame,col,at+Vector3(x,1.42,z))
+	for z: float in [-1.64,1.64]:
+		art.box(Vector3(0,2.64,z),Vector3(5.17,0.24,0.28),beam)
+		art.box(Vector3(0,2.80,z),Vector3(5.26,0.09,0.30),copper)
+	for x: float in [-1.68,0,1.68]:
+		art.box(Vector3(x,1.16,1.58),Vector3(1.49,2.18,0.11),beam)
+		art.box(Vector3(x,1.72,1.50),Vector3(1.28,0.85,0.05),Mats.paper(0.56))
+		for i in 4:
+			art.box(Vector3(x+0.36-float(i)*0.24,1.72,1.465),Vector3(0.037,0.9,0.055),copper)
+	for x: float in [-1.62,1.62]:
+		art.box(Vector3(x,0.42,1.08),Vector3(1.28,0.10,0.64),wood)
+		for z: float in [-0.84,0.84]:
+			frame.add_child(HangingLantern.new().build(at+Vector3(x,2.78,z*1.9),0.29,false))
+	art.flush("BearRefugeDetails")
+	var roof := Architecture.roof(5.09,3.49,1.02,0.56,0.47,_roof_finish("green",0.46))
 	frame.add_child(roof)
-	roof.position = at + Vector3(0, 2.6, 0)
-	_box(frame, Vector3(3.65, 0.15, 0.25), at + Vector3(0, 2.32, -0.8), beam)
-	_box(frame, Vector3(0.7, 0.62, 0.65), at + Vector3(1.1, 0.31, 0.40), wood)
-	_box(frame, Vector3(0.82, 0.66, 0.68), at + Vector3(-1.25, 0.33, 0.44), wood)
-	frame.add_child(HangingLantern.new().build(at + Vector3(-1.2, 2.62, -0.77), 0.30, false))
-	frame.add_child(HangingLantern.new().build(at + Vector3(1.2, 2.62, -0.77), 0.30, false))
+	roof.position = at+Vector3.UP*2.88
+	var upper := Architecture.roof(2.71,2.18,0.72,0.41,0.32,_roof_finish("gold",0.31))
+	frame.add_child(upper)
+	upper.position = at+Vector3.UP*4.16
+	_box(frame,Vector3(2.17,0.66,1.79),at+Vector3.UP*3.86,copper)
+	_box(frame,Vector3(1.22,0.29,0.09),at+Vector3(0,3.89,-0.906),Mats.paper(0.65))
+	_box(frame,Vector3(3.73,0.43,0.18),at+Vector3(0,2.20,-1.80),beam)
 	var sign := Label3D.new()
 	sign.text = "BEAR'S PEAK  ›"
 	sign.font_size = 52
 	sign.pixel_size = 0.0065
-	sign.outline_size = 9
-	sign.modulate = Color(1.0, 0.81, 0.54)
-	sign.position = at + Vector3(0, 2.04, -0.96)
+	sign.outline_size = 7
+	sign.modulate = Color(1.0,0.81,0.54)
+	sign.position = at + Vector3(0,2.20,-1.91)
 	sign.rotation.y = PI
 	frame.add_child(sign)
+
+
+func _roof_finish(kind: String, snow_coverage: float) -> ShaderMaterial:
+	var source := Mats.roof(kind)
+	var tex: Texture2D = source.get_shader_parameter("tex")
+	var tint: Color = source.get_shader_parameter("tint")
+	return Mats.snowy(tex,float(source.get_shader_parameter("scale")),snow_coverage,tint,true,0.65,1.02)
 
 
 func _ramp(frame: StaticBody3D, a: Vector3, b: Vector3) -> void:

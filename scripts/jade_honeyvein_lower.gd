@@ -62,7 +62,7 @@ void fragment(){
 	stone=mix(stone,vec3(.335,.221,.098),wicked*bed*.42);
 	stone=mix(stone,stone*vec3(0.50,0.65,0.63),damp*0.37);
 	ALBEDO=stone;
-	EMISSION=stone*(.035+.050*damp);
+	EMISSION=stone*(.081+.055*damp);
 	ROUGHNESS=mix(0.95,0.43,damp);
 	SPECULAR=mix(0.18,0.31,damp);
 	float raised=(bed*0.071+fine*0.025+bedding*.047+flakes*.038)*mix(1.10,0.62,floor_mask)*(1.-damp*.32);
@@ -92,10 +92,11 @@ void fragment(){
 	float grain=sin(local_p.x*3.8+local_p.z*8.1-TIME*.72)*0.5+0.5;
 	float f=pow(1.0-clamp(dot(NORMAL,VIEW),0.0,1.0),3.2);
 	float margin=smoothstep(.32,.98,side+(.5-eddy)*.19);
-	ALBEDO=mix(mix(vec3(.30,.079,.008),vec3(.62,.257,.024),eddy),vec3(.87,.52,.08),margin)*(.84+thread*.21+grain*.08);
+	vec3 golden=mix(vec3(.37,.115,.009),vec3(.74,.343,.031),eddy);
+	ALBEDO=mix(golden,vec3(.91,.57,.106),margin)*(.88+thread*.12+grain*.054);
 	EMISSION=vec3(0.71,0.285,0.026)*(0.17+thread*0.092+f*0.16);
 	NORMAL=normalize(NORMAL+vec3((grain-0.5)*0.11,(thread-0.5)*0.07,0.0));
-	ROUGHNESS=mix(.27,.50,margin)+eddy*.059;
+	ROUGHNESS=mix(.37,.52,margin)+eddy*.036;
 	SPECULAR=0.46;
 }
 """
@@ -340,8 +341,8 @@ func _props() -> void:
 			_box(Vector3(-d,roof*0.50,width*dir),Vector3(0.36,roof,0.37),_timber)
 		_box(Vector3(-d,roof,0.0),Vector3(0.42,0.40,width*2.0+0.46),_timber)
 	_hanging(Vector3(-3.0,4.6,-2.37),1.35,6.1)
-	_hanging(Vector3(-12.0,6.65,3.85),1.78,9.25)
-	_hanging(Vector3(-20.6,8.65,-6.9),1.82,10.6)
+	_hanging(Vector3(-12.0,6.03,3.85),2.16,10.4)
+	_hanging(Vector3(-20.6,7.45,-6.9),2.65,13.8)
 	_hanging(Vector3(-33.0,8.85,8.75),2.06,11.4)
 	_hanging(Vector3(-44.9,7.2,7.5),1.74,9.55)
 	_hanging(Vector3(-52.3,5.8,2.1),1.46,7.6)
@@ -366,6 +367,7 @@ func _props() -> void:
 	_amber_wick(Vector3(-27.85,4.9,-6.4),Vector3(-27.6,-0.42,-5.65))
 	_amber_wick(Vector3(-42.14,3.85,-5.98),Vector3(-41.9,-0.44,-5.40))
 	_hanging(Vector3(-36.4,4.67,9.18),1.17,6.2)
+	_light(Vector3(-16.5,3.32,-3.9),Color(1.0,0.75,0.45),1.6,11.6)
 	_light(Vector3(-29.8,3.6,-11.5),Color(0.38,0.91,0.62),1.1,8.7)
 	_light(Vector3(-30.6,0.78,-4.42),Color(1.0,0.59,0.21),1.50,8.7)
 	_light(Vector3(-41.9,0.77,-5.65),Color(1.0,0.62,0.24),1.05,7.4)

@@ -134,6 +134,7 @@ func build() -> MountainLevel:
 	Ridge.lay_ridge(self)                                               # and on up the east ridge to Cloud Dock
 	terrain = Terrain.new().build(floors)                          # the land all round: hills, cliffs, forests
 	add_child(terrain)
+	add_child(preload("res://scripts/glacier_tarn.gd").new().build(terrain))
 	jui = JuiGrove.new().build(terrain)                                 # the jui jui bushes, round town
 	add_child(jui)
 	river = River.new().build(terrain)                                  # the glacier river, down past the town
@@ -284,6 +285,9 @@ func side_walls(x_left: float, x_right: float, z0: float, z1: float, inner: floa
 ## Solid but unseen, corner [a] to corner [b].
 func wall(a: Vector3, b: Vector3) -> void:
 	var sb := StaticBody3D.new()
+	# Traversal-only wall: keep player collision, but don't treat it like
+	# visible rock in the ferry's aerial camera clearance checks.
+	sb.add_to_group("invisible_traversal_wall")
 	sb.position = (a + b) * 0.5
 	var cs := CollisionShape3D.new(); var box := BoxShape3D.new(); box.size = b - a
 	cs.shape = box
@@ -424,7 +428,7 @@ func _details() -> void:
 	for h in houses:
 		var a: Vector3 = h.transform * Vector3(-3.5, 3.35, 3.05)
 		var b: Vector3 = h.transform * Vector3(3.5, 3.35, 3.05)
-		Decor.icicles(self, a, b, Mats.ice(), rng)
+		Decor.icicles(self, a, b, ice_mat, rng)
 	# fences along the chasm's lip (the middle left open for the bridge and the glide)
 	Decor.fence(self, Vector3(-11.5, SHELF_TOP, CHASM_Z0 + 0.4), Vector3(BRIDGE_X - 2.0, SHELF_TOP, CHASM_Z0 + 0.4), wood_mat)
 	Decor.fence(self, Vector3(BRIDGE_X + 2.0, SHELF_TOP, CHASM_Z0 + 0.4), Vector3(-3.0, SHELF_TOP, CHASM_Z0 + 0.4), wood_mat)

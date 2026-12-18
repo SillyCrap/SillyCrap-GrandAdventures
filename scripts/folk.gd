@@ -3,11 +3,20 @@ class_name Folk
 ## Everybody else on the mountain: who they are, where they live and what they say, plus the things that
 ## happen between them (Alf's guitar stopping everyone nearby, Cheeks' squad, Belton coming to help).
 
+const WALKING_ROUTES := preload("res://scripts/walking_routes.gd")
+
 const GUITAR_REACH := 14.0
 var main
 var all: Array = []                 # every Npc
 var by_name := {}
 var guitar_player: Npc = null
+var bear_gate: StaticBody3D
+var _bear_gate_requested := false
+var _bear_gate_map_complete := false
+var _bear_gate_local_game := true
+var _bear_gate_open := false
+var _bear_gate_slide: Tween
+var _bear_gate_claim: SceneTreeTimer
 var pecks := 0
 var tagged := 0
 ## Loops round town that groups walk together.
@@ -217,6 +226,7 @@ func _ready() -> void:
 		add_child(patrol)
 		patrol.build(main, by_name["Officer Brock"], by_name["Moo Shu"])
 		by_name["Officer Brock"].ice_cream(true)
+		WALKING_ROUTES.assign(by_name["Officer Brock"], WALKING_ROUTES.BROCK, main.level.terrain)
 	# Cheeks' crate (his soapbox, now its own prop) where he drills his chicks
 	var box := Kit.place(self, "cheeks_crate", Vector3(-4.0, 0.0, 25.4), 0.3, 0.55, "box")
 	if box:
@@ -356,6 +366,12 @@ func _ready() -> void:
 				["Captain Hu", "belton", 1.4, Vector2(-97.0, -44.0), "belton", 0.85], ["Forest Monk Jin", "gomez", 1.15, Vector2(-118.0, -110.0), "gomez", 0.8]]:
 			_add({"name": d[0], "role": "local", "model": d[1], "height": d[2], "at": Vector3(d[3].x, vy, d[3].y),
 				"voice": d[4], "pitch": d[5], "roam": 4.0, "speed": 0.9})
+		# Give two existing residents routes instead of adding more actors
+		# to the busy plaza/valley. Identity and network spawn order stay put.
+		WALKING_ROUTES.assign(by_name["Captain Hu"], WALKING_ROUTES.GATE, main.level.terrain, true)
+		var forest: Array = WALKING_ROUTES.FOREST.duplicate()
+		forest.reverse()
+		WALKING_ROUTES.assign(by_name["Forest Monk Jin"], forest, main.level.terrain, true)
 		# Same six actors, names and spawn order as before for the network snapshot.
 		# Bank loops split the visible crowd across the entry, the pavilions and the western crescent.
 		for d in [
@@ -403,7 +419,7 @@ func _ready() -> void:
 	# Gomez's barrel fire
 	_barrel_fire(by_name["Gomez"].home + Vector3(0.9, 0, 0.5))
 	# the bear's cave mouth (closed until the map is found) and the bee queen's hive
-	_cave(by_name["The Bear"].home + Vector3(0, 0, -2.5))
+	_cave(CaveShelter.BEAR_GYM)
 	_farm_scene()
 	MountainLocals.build(self)
 
@@ -581,6 +597,13 @@ var seek_t := 0.0
 var patrol: HoneyPatrol
 ## Now and then someone spots a power-up lying about and goes for it.
 func _process(dt: float) -> void:
+	# No new network state: only the local game (including split-screen) can
+	# unlock the gym. Track mode changes so an already-open gate doesn't
+	# disagree with the unmodified remote client's closed gate.
+	var local := bear_gym_available()
+	if local != _bear_gate_local_game:
+		_bear_gate_local_game = local
+		_request_bear_gate(_bear_gate_map_complete and local)
 	if main and main.guest:
 		return                                                          # (the host's townsfolk do the thinking)
 	_mischief(dt)
@@ -614,10 +637,18 @@ func _cop_berries() -> void:
 	var cop: Npc = by_name.get("Officer Brock")
 	if cop == null or cop.riding != null or cop.extra.has("confiscate") or cop.extra.has("board") or cop.hidden_for_player:
 		return
+	if cop.clock < float(cop.extra.get("route_next_confiscation", 0.0)):
+		return
 	for pu in get_tree().get_nodes_in_group("powerup"):
-		if pu.visible and pu.falling < 0.0 and pu.global_position.distance_to(cop.global_position) < 25.0:
+		if not pu.visible or pu.falling >= 0.0 or pu.global_position.distance_to(cop.global_position) >= 6.0:
+			continue
+		var a := cop.global_position + Vector3.UP * 0.52
+		var b: Vector3 = pu.global_position + Vector3.UP * 0.33
+		var check := PhysicsRayQueryParameters3D.create(a, b, 1, [cop.get_rid()])
+		if get_world_3d().direct_space_state.intersect_ray(check).is_empty():
+			cop.extra["route_next_confiscation"] = cop.clock + 22.0
 			cop.extra["confiscate"] = pu
-			cop.extra["confiscate_until"] = cop.clock + 20.0
+			cop.extra["confiscate_until"] = cop.clock + 7.0
 			cop.say(Folk.pick(["Hello hello hello...", "What's this, then?", "Is that a jui jui?"]))
 			return
 
@@ -961,12 +992,63 @@ func _shrine(at: Vector3) -> void:
 
 
 func _cave(at: Vector3) -> void:
-	var b := StaticBody3D.new(); b.position = at
-	b.add_child(BearCrag.new().build_portal())
-	var cs := CollisionShape3D.new(); var sh := SphereShape3D.new(); sh.radius = 3.6
-	cs.shape = sh; cs.position = Vector3(0, 1.0, -2.6)
-	b.add_child(cs)
-	add_child(b)
+	var root := Node3D.new()
+	root.name = "BearSummitCave"
+	root.position = at
+	add_child(root)
+	const DRESS := preload("res://scripts/bear_summit_dressing.gd")
+	var room := DRESS.cave(root)
+	bear_gate = DRESS.gate(room)
+
+
+func bear_gym_available() -> bool:
+	var peer := multiplayer.multiplayer_peer
+	return peer == null or peer is OfflineMultiplayerPeer
+
+
+func set_bear_gate(map_complete: bool) -> void:
+	_bear_gate_map_complete = map_complete
+	_bear_gate_local_game = bear_gym_available()
+	_request_bear_gate(map_complete and _bear_gate_local_game)
+
+
+func _request_bear_gate(open: bool) -> void:
+	if not is_instance_valid(bear_gate) or _bear_gate_requested == open:
+		return
+	_bear_gate_requested = open
+	_refresh_bear_gate()
+
+
+func bear_gate_is_open() -> bool:
+	return _bear_gate_open
+
+
+func _refresh_bear_gate() -> void:
+	if _bear_gate_requested == _bear_gate_open or not is_instance_valid(bear_gate):
+		return
+	if not _bear_gate_requested and main:
+		# A map reset (or starting a network session) must not trap a player
+		# already inside. Wait for the vault and threshold to clear.
+		for p: Pet in main.all_pets():
+			if is_instance_valid(p) and p.visible:
+				var at := bear_gate.to_local(p.global_position)
+				if absf(at.x) < 4.4 and at.y < 4.5 and at.y >= -0.5 and at.z > -7.2 and at.z < 0.90:
+					if _bear_gate_claim == null:
+						_bear_gate_claim = get_tree().create_timer(0.4,false)
+						_bear_gate_claim.timeout.connect(func():
+							_bear_gate_claim = null
+							_refresh_bear_gate())
+					return
+	_bear_gate_open = _bear_gate_requested
+	bear_gate.get_node("ClosedPassage").set_deferred("disabled",_bear_gate_open)
+	var panels := bear_gate.get_node("OakGate") as Node3D
+	if _bear_gate_slide and _bear_gate_slide.is_valid():
+		_bear_gate_slide.kill()
+	panels.visible = true
+	_bear_gate_slide = create_tween().set_trans(Tween.TRANS_SINE)
+	_bear_gate_slide.tween_property(panels,"position:y",-4.15 if _bear_gate_open else 0.0,0.53)
+	if _bear_gate_open:
+		_bear_gate_slide.tween_callback(panels.hide)
 
 
 static var _bird: Texture2D

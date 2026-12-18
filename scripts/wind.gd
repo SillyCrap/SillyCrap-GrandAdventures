@@ -47,11 +47,12 @@ func at(pos: Vector3) -> Vector3:
 func shelter_at(pos: Vector3) -> float:
 	if not is_inside_tree():
 		return 0.0
+	var gym := CaveShelter.bear_gym_amount(pos)
 	var owner := get_tree().get_first_node_in_group(CaveShelter.OWNER_GROUP)
 	if owner == null:
-		return 0.0
+		return gym
 	var shelter := owner.get("cave_shelter") as CaveShelter
-	return shelter.amount(pos) if shelter != null else 0.0
+	return maxf(gym, shelter.amount(pos)) if shelter != null else gym
 
 
 func strength() -> float:

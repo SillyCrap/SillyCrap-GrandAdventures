@@ -74,7 +74,7 @@ void fragment(){
 	NORMAL=normalize(NORMAL-(VIEW_MATRIX*vec4(slope,0)).xyz);
 	ROUGHNESS=mix(0.92,0.53,polished*(0.42+worn_path*0.25));
 	SPECULAR=0.28+polished*0.13;
-	EMISSION=ALBEDO*0.058;
+	EMISSION=ALBEDO*(0.098+is_floor*0.04);
 }
 """
 
@@ -232,6 +232,7 @@ func _lamps_and_minerals(stations: Array[Vector4]) -> void:
 	var wax := Mats.honey().duplicate() as StandardMaterial3D
 	wax.albedo_color=Color(0.62,0.30,0.11)
 	wax.emission_energy_multiplier=0.48
+	wax.refraction_enabled=false # Opaque-looking wall wax does not need a screen capture.
 	jade.uv1_triplanar=true
 	jade.uv1_scale=Vector3.ONE*1.4
 	jade.cull_mode=BaseMaterial3D.CULL_DISABLED
@@ -250,7 +251,7 @@ func _lamps_and_minerals(stations: Array[Vector4]) -> void:
 		_bar(timber,at+Vector3(-width-0.18,shelf,0),at+Vector3(width+0.18,shelf,0),0.30,0.24)
 		var dir := -1.0 if index%3==0 else 1.0
 		var lamp := at+Vector3(dir*(width-0.76),shelf-0.66,0.05)
-		_light(lamp,Color(1.0,0.79,0.49),2.30 if index<8 else 2.05,13.5)
+		_light(lamp,Color(1.0,0.79,0.49),2.55 if index<8 else 2.12,14.0)
 		_gem(lamp,Vector3(0.17,0.23,0.17),amber)
 		_gem(lamp+Vector3.UP*0.23,Vector3(0.23,0.061,0.23),iron)
 		_gem(lamp-Vector3.UP*0.23,Vector3(0.19,0.057,0.19),iron)

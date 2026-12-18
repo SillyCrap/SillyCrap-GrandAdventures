@@ -1276,16 +1276,18 @@ func any_menu_open() -> bool:
 	return false
 
 
-## A cut scene: black bars slide in top and bottom on every screen for [secs] (the narrator does the talking).
+## Letterbox the current screens (or just the supplied ferry riders).
 var in_cutscene := false
-func cutscene(secs: float) -> void:
+func cutscene(secs: float, riders: Array = []) -> void:
 	in_cutscene = true
 	var bars: Array = []
 	for pl in players:
-		if pl.view == null:
+		if pl.view == null or (not riders.is_empty() and pl.pet not in riders):
 			continue
 		for top in [true, false]:
 			var b := ColorRect.new(); b.color = Color(0, 0, 0, 1); b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			if not riders.is_empty():
+				b.name = "FerryLetterboxTop" if top else "FerryLetterboxBottom"
 			b.anchor_left = 0.0; b.anchor_right = 1.0
 			b.anchor_top = 0.0 if top else 1.0; b.anchor_bottom = 0.0 if top else 1.0
 			var h: float = pl.view.size.y * 0.13

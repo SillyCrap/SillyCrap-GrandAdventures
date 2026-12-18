@@ -35,11 +35,29 @@ func build(level) -> Terraces:
 	for i in TIERS.size() - 1:
 		var z: float = STAIR_Z[i + 1]
 		_stairs(Vector3(TIERS[i][2] - 5.2, TIERS[i][4], z), Vector3(TIERS[i + 1][0] + 0.8, TIERS[i + 1][4], z), 2.4)
-	for f in FALLS:
+	# A spring feeds the upper terrace, each catchpool feeds the next
+	# spillway, and the bottom spillway is carried into the glacier river.
+	var spring := Vector3(77.2, TIERS[4][4] + 0.10, 34.4)
+	Kit.place(self, "rocks_b", spring - Vector3.UP * 0.21, 1.84, 2.8)
+	for i in FALLS.size():
+		var f: Array = FALLS[i]
 		var tier: Array = TIERS[f[2]]
-		var top: float = tier[4]
-		var below: float = TIERS[f[2] - 1][4] if f[2] > 0 else terrain.ground_y(f[0] - 3.0, f[1]) - 0.6
-		_fall(Vector3(f[0], top, f[1]), below, f[3])
+		var lip := Vector3(f[0], tier[4], f[1])
+		var source := spring if i == 0 else falls[-1].get_meta("water_receiver") as Vector3
+		if f[2] > 0:
+			var lower: float = TIERS[f[2] - 1][4]
+			_spillway([source, source.lerp(lip, 0.54) + Vector3(0, 0.009, -0.42), lip + Vector3.UP * 0.05],
+				[0.55, 0.65, float(f[3]) * 0.5])
+			_fall(lip, lower, f[3], true)
+		else:
+			# The neighbouring river is HIGHER here than the terrace floor.
+			# A gravity drain goes under the hillside to the lower bend.
+			var intake := Vector3(lip.x + 0.92, lip.y + 0.049, lip.z)
+			River.CULVERT.place(self, intake, Vector3.RIGHT, 0.92, "TerraceDrainIntake")
+			_spillway([source, source.lerp(intake, 0.56) + Vector3(0,0.003,-0.28),
+				intake + Vector3(-0.54, -0.004, 0)], [0.62, 0.78, 0.89])
+			_river_drain(terrain)
+
 	# from the top tier, a rope bridge over the gorge to the open ridge trail
 	var top: Array = TIERS[4]
 	bridge = RopeBridge.new().build(Vector3(73.0, top[4], top[1] + 0.4), BRIDGE_LANDING, 0.9, true)
@@ -67,7 +85,174 @@ func build(level) -> Terraces:
 	Kit.place(self, "rocks_b", Vector3(61.0, TIERS[2][4], 35.5), 2.0, 2.6, "box")
 	Kit.place(self, "pine_clump", Vector3(69.5, TIERS[3][4], 31.0), 1.1, 2.8)
 	Kit.place(self, "fence", Vector3(44.5, TIERS[0][4], 43.4), 0.0, 3.0)
+	_kitchen_gardens(terrain)
 	return self
+
+
+## Snow still owns the physical terrace. Three small raised work beds occupy
+## surveyed dry pockets, not the stairs, the spillways or the house approach.
+## One static batch per material; no farm simulation, lights or colliders.
+const SLOPE_BEDS := [
+	[Vector3(44.0, 0.0, 46.16), 3.70, 0.98, 0.46],
+	[Vector3(40.65, 0.0, 50.67), 2.13, 0.91, 0.38],
+]
+const KITCHEN_BEDS := [
+	[Vector3(45.1, 3.0, 29.71), 2.54, 1.18, 0.23],
+	[Vector3(53.04, 6.5, 36.45), 2.79, 0.94, -0.27],
+	[Vector3(60.24, 10.0, 30.24), 2.40, 0.75, 0.19],
+]
+
+func _kitchen_gardens(terrain: Terrain) -> void:
+	var gardens := Node3D.new()
+	gardens.name = "TerraceKitchenGardens"
+	var soil := SurfaceTool.new()
+	var leaf := SurfaceTool.new()
+	var edge := SurfaceTool.new()
+	for batch: SurfaceTool in [soil, leaf, edge]:
+		batch.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 21561
+	var surface := terrain.visual_surface_vertices()
+	for bed: Array in KITCHEN_BEDS + SLOPE_BEDS:
+		var incline: bool = bed[0].y == 0.0
+		var at: Vector3 = bed[0]
+		var half_run: float = bed[1]
+		var span: float = bed[2]
+		var bow: float = bed[3]
+		# The bed feathers into snow along its irregular waist and rounded ends.
+		for i in 14:
+			var u0 := float(i)/7.0-1.0
+			var u1 := float(i+1)/7.0-1.0
+			for j in 8:
+				var v0 := float(j)/4.0-1.0
+				var v1 := float(j+1)/4.0-1.0
+				var uv := [Vector2(u0,v0),Vector2(u1,v0),Vector2(u1,v1),Vector2(u0,v1)]
+				var p := PackedVector3Array()
+				var c := PackedColorArray()
+				for q: Vector2 in uv:
+					p.append(_bed_point(at,half_run,span,bow,q,terrain,surface if incline else PackedVector3Array()))
+					var dry_lip := smoothstep(0.45,1.0,maxf(absf(q.y),absf(q.x)*0.96))
+					var variation := 0.52 + cos(q.y*PI*5.2)*0.16 + sin(q.x*7.2 + q.y*3.0)*0.11
+					c.append(Color("#4e3526").lerp(Color("#805d3a"),variation).lerp(Color("#8b8167"),dry_lip*(0.67 if incline else 0.40)))
+				_garden_quad(soil,p,c)
+
+		# Leaf rosettes vary in spread/blade length but follow hand-tended rows.
+		# Keep snow out of the crop silhouette without making bright neon grass.
+		var row_count := 4 if at.y == 3.0 or half_run > 3.0 else 3
+		var row_span := 0.70 if row_count == 4 else 0.49
+		for row in row_count:
+			var row_v := lerpf(-row_span,row_span,float(row)/float(row_count-1))
+			var count := 15 if row > 0 and row < row_count-1 else 13
+			for i in count:
+				var u := lerpf(-0.83,0.83,float(i)/float(count-1))
+				u += rng.randf_range(-0.019,0.019)
+				if rng.randf() < 0.08:
+					continue
+				var p := _bed_point(at,half_run,span,bow,Vector2(u,row_v+rng.randf_range(-0.065,0.065)),terrain,surface if incline else PackedVector3Array())
+				var tone := Color("#57642e").lerp(Color("#879547"),rng.randf())
+				_sprout(leaf,p,rng.randf_range(0.15,0.29),tone,rng.randf()*TAU)
+				if (i+row*2)%5 == 0:
+					_sprout(leaf,p+Vector3(0.07,0,-0.045),0.17,Color("#a3a155"),rng.randf()*TAU)
+
+		# Low dry-stacked lip on the downhill end. Partly buried, broken corners
+		# and warm gray capstones connect the dirt to the local bedrock.
+		for i in (0 if incline else 6):
+			var v := lerpf(-0.88,0.88,float(i)/5.0)
+			var p := _bed_point(at,half_run,span,bow,Vector2(-0.81 - 0.14*cos(v*PI*0.5),v),terrain,PackedVector3Array())
+			p.y = at.y + 0.23
+			_garden_stone(edge,p,Vector3(rng.randf_range(0.24,0.35),rng.randf_range(0.13,0.22),
+				rng.randf_range(0.25,0.31)),rng.randf_range(-0.15,0.15))
+		for i in 8:
+			if i == 4:
+				continue
+			var u := lerpf(-0.77,0.73,float(i)/7.0)
+			var p := _bed_point(at,half_run,span,bow,Vector2(u,-0.93 if incline else 0.93),terrain,surface if incline else PackedVector3Array())
+			p.y = terrain.visual_surface_y(p.x,p.z,surface) + 0.048 if incline else at.y + 0.22
+			_garden_stone(edge,p,Vector3(rng.randf_range(0.33,0.49),rng.randf_range(0.12,0.20),
+				rng.randf_range(0.18,0.27)),rng.randf_range(-0.20,0.20))
+	for pair: Array in [[soil,"Loam"],[leaf,"EarlyGreens"],[edge,"DryStackEdges"]]:
+		var batch: SurfaceTool = pair[0]
+		batch.generate_normals()
+		var mat := StandardMaterial3D.new()
+		mat.vertex_color_use_as_albedo = true
+		mat.vertex_color_is_srgb = true
+		mat.roughness = 0.86
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var mi := MeshInstance3D.new()
+		mi.name=pair[1]
+		mi.mesh=batch.commit()
+		mi.material_override=mat
+		mi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		gardens.add_child(mi)
+	add_child(gardens)
+
+
+func _bed_point(at: Vector3, half_run: float, span: float, bow: float, uv: Vector2,
+		terrain: Terrain, surface: PackedVector3Array) -> Vector3:
+	var u := uv.x
+	var v := uv.y
+	var incline := not surface.is_empty()
+	var rounding := sqrt(maxf(0.048,1.0-0.952*u*u)) if incline else 1.0-0.32*pow(absf(u),4.0)
+	var centre := bow*(1.0-u*u) + 0.038*sin(7.0*u+v*4.0)
+	var bank := 1.0 + (0.045*sin(13.0*u+v*1.9)+0.032*cos(23.0*u))*smoothstep(0.55,1.0,absf(v))
+	var shoulder := smoothstep(0.67,1.0,maxf(absf(u),absf(v)))
+	var rise := lerpf(0.404,0.142,shoulder) + 0.016*cos(v*PI*5.2)*sin((u+1.0)*PI*0.5)
+	var p := at + Vector3(u*half_run,rise,centre + v*span*rounding*bank)
+	if incline:
+		# The two outer seed lines follow the open shoulder's own contour
+		# rather than flattening another walkway into the hillside.
+		p.y = terrain.visual_surface_y(p.x,p.z,surface) + lerpf(0.111,-0.027,shoulder)
+	return p
+
+
+func _garden_quad(batch: SurfaceTool, p: PackedVector3Array, c: PackedColorArray) -> void:
+	for i in [0,1,2,0,2,3]:
+		batch.set_color(c[i])
+		batch.add_vertex(p[i])
+
+
+func _sprout(batch: SurfaceTool, p: Vector3, h: float, tone: Color, yaw: float) -> void:
+	for i in 4:
+		var a := yaw + float(i)*TAU/4.0
+		var d := Vector3(cos(a),0,sin(a))
+		var side := d.cross(Vector3.UP)
+		var root := p-Vector3.UP*0.013
+		var bend := p + d*h*0.35 + Vector3.UP*h*0.70
+		var tip := p + d*h*0.92 + Vector3.UP*h*0.48
+		var q := PackedVector3Array([root,bend-side*h*0.15,tip,bend+side*h*0.15])
+		var c := PackedColorArray([tone.darkened(0.28),tone,tone.lightened(0.13),tone.lightened(0.06)])
+		_garden_quad(batch,q,c)
+
+
+func _garden_stone(batch: SurfaceTool, p: Vector3, size: Vector3, yaw: float) -> void:
+	var points := PackedVector3Array()
+	for band in 2:
+		for i in 6:
+			var a := TAU*float(i)/6.0 + PI*0.16
+			var scale := 0.78 if band == 1 else 1.0
+			var pos := Vector3(cos(a)*size.x*0.5*scale, (float(band)-0.40)*size.y +
+				sin(a*2.0+yaw*5.0)*0.043, sin(a)*size.z*0.5*scale)
+			points.append(p+pos.rotated(Vector3.UP,yaw))
+	var top := p+Vector3.UP*size.y*0.62
+	for i in 6:
+		var j := (i+1)%6
+		var tone := Color("#5d5c56").lerp(Color("#807461"),0.44 + 0.38*sin(i*2.18+yaw*4.0))
+		var cap := tone.lightened(0.10)
+		_garden_quad(batch,PackedVector3Array([points[i],points[j],points[j+6],points[i+6]]),PackedColorArray([tone,tone,cap,cap]))
+		for point: Vector3 in [points[i+6],points[j+6],top]:
+			batch.set_color(cap)
+			batch.add_vertex(point)
+
+
+func _river_drain(terrain: Terrain) -> void:
+	var outlet := Vector3(31.15, terrain.ground_y(31.15, 63.0) + 0.34, 63.0)
+	River.CULVERT.place(self, outlet, Vector3.LEFT, 0.66, "TerraceDrainOutlet")
+	var landing_x := outlet.x - 2.2
+	var water_y: float = River.nearest(landing_x, outlet.z)[1]
+	# The visible curtain lands directly on the wetted bank of the river.
+	# Its spray inherits the same receiver height, not the submerged bed.
+	var receiver := _fall(outlet, water_y - 0.052, 1.13, false)
+	set_meta("drain_receiver", receiver)
 
 
 ## Stone stairs from [a] up to [b] (a ramp underneath to walk up, steps on top to look at), [w] wide.
@@ -108,7 +293,7 @@ func _stairs(a: Vector3, b: Vector3, w: float) -> void:
 
 ## A waterfall off a lip at [lip] (x of the cliff edge, the top, z) down to [bottom], [w] wide, facing west
 ## (towards the river): a curtain of falling water, a pool and a cloud of mist where it lands.
-func _fall(lip: Vector3, bottom: float, w: float) -> void:
+func _fall(lip: Vector3, bottom: float, w: float, catchpool := true) -> Vector3:
 	var root := Node3D.new(); root.name = "Waterfall"
 	root.position = lip
 	var h := lip.y - bottom
@@ -116,7 +301,7 @@ func _fall(lip: Vector3, bottom: float, w: float) -> void:
 	var rows := 10
 	for j in rows:                                                       # a curtain bowing out from the lip
 		var t0 := float(j) / rows; var t1 := float(j + 1) / rows
-		var x0 := -0.6 - sin(t0 * PI * 0.5) * 1.6; var x1 := -0.6 - sin(t1 * PI * 0.5) * 1.6
+		var x0 := -sin(t0 * PI * 0.5) * 2.2; var x1 := -sin(t1 * PI * 0.5) * 2.2
 		var y0 := 0.05 - h * t0 * t0 * 0.15 - h * t0 * 0.85; var y1 := 0.05 - h * t1 * t1 * 0.15 - h * t1 * 0.85
 		var quad := [[Vector3(x0, y0, -w * 0.5), Vector2(0, t0)], [Vector3(x0, y0, w * 0.5), Vector2(1, t0)], [Vector3(x1, y1, w * 0.5), Vector2(1, t1)],
 			[Vector3(x0, y0, -w * 0.5), Vector2(0, t0)], [Vector3(x1, y1, w * 0.5), Vector2(1, t1)], [Vector3(x1, y1, -w * 0.5), Vector2(0, t1)]]
@@ -127,15 +312,56 @@ func _fall(lip: Vector3, bottom: float, w: float) -> void:
 	curtain.material_override = _fall_material()
 	curtain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(curtain)
-	var pool := MeshInstance3D.new(); var pm := CylinderMesh.new()     # the pool it lands in
-	pm.top_radius = w * 0.9 + 0.8; pm.bottom_radius = w * 0.9 + 0.8; pm.height = 0.1
-	pool.mesh = pm
-	pool.material_override = _fall_material(true)
-	pool.position = Vector3(-2.4, -h + 0.06, 0)
-	root.add_child(pool)
-	WaterFx.splash(root, Vector3(-2.4, -h + 0.08, 0), w, "water", Vector3(-1, 0, 0))   # where it lands: spray, foam, mist
+	var receiver := Vector3(-2.2, -h + 0.053, 0)
+	if catchpool:
+		var pool := SurfaceTool.new()
+		pool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in 24:
+			for key in [-1, i, i+1]:
+				var angle := TAU * float(key) / 24.0
+				var rim := 1.0 + sin(angle * 3.0 + lip.x) * 0.19 + cos(angle * 5.0) * 0.10
+				var r := Vector2(cos(angle) * 1.72, sin(angle) * (w * 0.68)) * rim
+				if key == -1:
+					r = Vector2.ZERO
+				pool.set_uv(Vector2(0.5,0.5) + r * 0.23)
+				pool.add_vertex(receiver + Vector3(r.x,0,r.y))
+		_water_mesh(root, "CascadeCatchpool", pool, true)
+	WaterFx.splash(root, receiver + Vector3.UP * 0.03, w, "water", Vector3.LEFT)
 	add_child(root)
 	falls.append(root)
+	root.set_meta("water_receiver", lip + receiver)
+	return lip + receiver
+
+
+func _spillway(points: Array, widths: Array) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rows := []
+	var metres := 0.0
+	for i in points.size():
+		var at: Vector3 = points[i]
+		var previous: Vector3 = points[maxi(0, i - 1)]
+		var following: Vector3 = points[mini(i + 1, points.size() - 1)]
+		var across := (following - previous).slide(Vector3.UP).normalized().cross(Vector3.UP)
+		metres += at.distance_to(previous)
+		rows.append([at + across * float(widths[i]), at - across * float(widths[i]), metres])
+	for i in rows.size() - 1:
+		var a: Array = rows[i]
+		var b: Array = rows[i + 1]
+		for point in [[a,0],[a,1],[b,0],[b,0],[a,1],[b,1]]:
+			var row: Array = point[0]
+			st.set_uv(Vector2(point[1], float(row[2]) * 0.37))
+			st.add_vertex(row[point[1]])
+	_water_mesh(self, "TerraceSpillway", st)
+
+
+func _water_mesh(parent: Node3D, label: String, st: SurfaceTool, still := false) -> void:
+	var mesh := MeshInstance3D.new()
+	mesh.name = label
+	mesh.mesh = st.commit()
+	mesh.material_override = _fall_material(still)
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mesh)
 
 
 static var _fall_mats := {}

@@ -1,14 +1,16 @@
 extends CharacterBody3D
 class_name Npc
 ## Somebody who lives on the mountain: walks about, talks, and gets on with their own business.
-## Their bodies are single meshes (no skeleton), so they're brought to life by hand: a bob in the step,
-## a waddle from side to side, a lean into the walk, a squash when they land, a sway when they listen.
+## Authored clips drive rigged folk. Sculpted stand-ins use body motion:
+## a bob in the step, a waddle, a lean into the walk, and a sway when listening.
 ## What they do is down to [role] (see _think): Carl swoons after Stiffles and Larry, Belton punches
 ## chicks, Alf whistles (and now and then plays his guitar, which stops everyone nearby to listen),
 ## Casey staggers, Cheeks sends his chicks to peck you, the rats work and play, the old ram listens to her
 ## wind chime, Gomez warms his paws, Walter waddles, the bear snores and the little queen bee frets.
 
 const FARM_CAPER := preload("res://scripts/farm_cat_caper.gd")
+const TOWN_WALK := preload("res://scripts/town_walk_style.gd")
+const ALF_GUITAR := preload("res://scripts/props/alf_performance.gd")
 const QUEEN_ULTRA_COLOR := "res://assets/models/folk/queenbee_ultra_albedo.png"
 const QUEEN_ULTRA_FINISH := "res://assets/models/folk/queenbee_ultra_roughness.png"
 
@@ -23,6 +25,8 @@ var roam := 5.0
 var folk                            # the Folk that made us (for the pets, Alf, the squad...)
 var model_root: Node3D
 var model: Node3D
+var face_pose: SkeletonModifier3D
+var alt_face_pose: SkeletonModifier3D
 var speech: Speech
 var voice: AudioStream
 var voice_pitch := 1.0
@@ -62,6 +66,9 @@ var col: CollisionShape3D
 var anim: AnimationPlayer           # the rig's cycles: idle, walk, run, act
 var cur_anim := ""
 var act_until := 0.0                     # role odds and ends
+var guitar_visual: ALF_GUITAR
+var walk_style := Vector4(1.0, 0.0, 0.0, 0.0)
+var has_walk_style := false
 
 
 ## Preserve the existing seeded height for repeated actors; wardrobe art does
@@ -109,6 +116,7 @@ func setup(def: Dictionary, folk_) -> Npc:
 	speed = def.get("speed", 1.4)
 	roam = def.get("roam", 5.0)
 	gait = def.get("gait", "walk")
+
 	home = def.at
 	position = def.at + Vector3(0, 0.3, 0)
 	target = def.at
@@ -135,12 +143,20 @@ func setup(def: Dictionary, folk_) -> Npc:
 	model.rotation.y = def.get("turn", 0.0)
 	model_root.add_child(model)
 	anim = _find_anim(model)
+	var model_key := path.get_file().get_basename()
+	face_pose = preload("res://scripts/face_pose.gd").on_model(model, float(String(char_name).hash() % 157) * 0.04, model_key, self)
+	has_walk_style = TOWN_WALK.STYLES.has(model_key)
+	if has_walk_style:
+		walk_style = TOWN_WALK.STYLES[model_key]
+	preload("res://scripts/character_walk.gd").apply(anim, model_key)
 	if anim:
 		for a in ["idle", "walk", "run", "sit"]:
 			if anim.has_animation(a):
 				anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
-		anim.play("idle")
-		anim.seek(randf() * 1.5, true)                                 # (not everyone breathing in step)
+		if anim.has_animation("idle"):
+			anim.play("idle")
+			cur_anim = "idle"
+			anim.seek(randf() * anim.get_animation("idle").length, true)                                 # (not everyone breathing in step)
 	col = CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = clampf(height * 0.28, 0.12, 1.0)
@@ -155,6 +171,8 @@ func setup(def: Dictionary, folk_) -> Npc:
 	speech = Speech.new().setup(height, voice, voice_pitch)
 	speech.whole = true                                        # one real call per line, not typewriter babble
 	add_child(speech)
+	speech.line_started.connect(_face_speaking)
+	speech.voice_beat.connect(_face_voice)
 	facing = randf() * TAU
 	phase = randf() * TAU
 	next_line = randf_range(5.0, 16.0)
@@ -182,6 +200,7 @@ func _find_anim(n: Node) -> AnimationPlayer:
 func play_act() -> void:
 	if anim and anim.has_animation("act"):
 		anim.play("act", 0.08)
+		anim.speed_scale = 1.0
 		cur_anim = "act"
 		act_until = clock + anim.get_animation("act").length
 
@@ -199,7 +218,7 @@ var next_fidget := 0.0
 var fidgets := 0                    # (tests)
 
 ## The rig's cycle for how they're moving (the walk speeds up and slows with them).
-func _drive_anim(flat: float) -> void:
+func _drive_anim(flat: float, dt: float) -> void:
 	if anim == null:
 		return
 	if clock < act_until and state != "flung":                       # a one-off move playing out
@@ -215,7 +234,13 @@ func _drive_anim(flat: float) -> void:
 	elif flat > 0.15:
 		want = "run" if flat > speed * (1.35 if cur_anim == "run" else 1.6) else "walk"   # (no flicker at the edge)
 	if state == "play" and anim.has_animation("act"):                   # Alf strumming away
-		want = "act"
+		want = "idle" if guitar_visual else "act"
+	if not anim.has_animation(want):
+		# Some imported animals only have a walk. Never repeatedly request
+		# a missing clip or fall back to a rigid T pose mid-chase.
+		want = "walk" if want == "run" and anim.has_animation("walk") else "idle"
+		if not anim.has_animation(want):
+			return
 	if want == "idle" and state == "idle" and anim.has_animation("fidget") and clock > next_fidget:   # their own little thing
 		next_fidget = clock + randf_range(9.0, 20.0)
 		if next_fidget > 0.0 and clock > 3.0:
@@ -228,10 +253,11 @@ func _drive_anim(flat: float) -> void:
 	if want != cur_anim or not anim.is_playing():
 		anim.play(want, 0.2)
 		cur_anim = want
-	if want == "walk":
-		anim.speed_scale = clampf(flat / (stride), 0.4, 2.2)
-	elif want == "run":
-		anim.speed_scale = clampf(flat / (stride * 1.6), 0.6, 2.5)
+	if want in ["walk", "run"]:
+		var rate := clampf(flat / stride * walk_style.x, 0.4, 2.2) if want == "walk" else clampf(flat / (stride * 1.6), 0.6, 2.5)
+		# Ease in and out of steps when roaming speeds fluctuate. Leave
+		# one-off gestures at their original playback timing.
+		anim.speed_scale = lerpf(anim.speed_scale, rate, 1.0 - exp(-9.0 * dt))
 	else:
 		anim.speed_scale = 1.0 if want != "act" else 0.8
 
@@ -253,6 +279,31 @@ func say(line: String) -> void:
 	speech.say(line)
 	said.emit(line)
 	next_line = clock + randf_range(12.0, 26.0)                # (quieter town: they don't chatter non-stop)
+
+
+func _current_face() -> SkeletonModifier3D:
+	return alt_face_pose if is_instance_valid(alt_face_pose) and alt.visible else face_pose
+
+
+func _face_speaking(line: String) -> void:
+	var pose := _current_face()
+	if pose:
+		pose.speaking(line)
+		var lower := line.to_lower()
+		if lower.begins_with("*chews"):
+			pose.chew()
+
+
+func _face_voice(seconds: float, one_line: bool) -> void:
+	var pose := _current_face()
+	if pose:
+		pose.voice_beat(seconds, one_line)
+
+
+func chew() -> void:
+	var pose := _current_face()
+	if pose:
+		pose.chew()
 
 
 ## Footprints: everyone walking about presses the snow down (and the big ones press harder).
@@ -381,7 +432,7 @@ func _think(dt: float) -> Vector3:
 			return _sit_by("Bear")
 		"queenbee": return _wander(0.6)
 		"dockhand": return _dock_work()
-		"local": return _wander(0.45)
+		"local": return _walk_authored_route(0.78) if extra.has("walking_route") else _wander(0.45)
 		"frog": return _bog_frog()
 		"goat": return _wander(0.4)
 		"pass": return _wander(0.45)
@@ -474,6 +525,38 @@ func _in_bog_haze() -> bool:
 		if shore >= 0.15 and shore < 3.9:
 			return true
 	return false
+
+
+## Walk to a turnaround, pause, and retrace the same lane instead of
+## cutting diagonally across a gate or a stream at the end of a route.
+func _walk_authored_route(pace: float) -> Vector3:
+	if clock < float(extra.get("route_wait", 0.0)):
+		state = "idle"
+		_chatter()
+		return Vector3.ZERO
+	var to: Vector3 = path[path_i] - global_position
+	to.y = 0.0
+	var last: Vector3 = extra.get("route_progress", Vector3.INF)
+	if last.distance_squared_to(global_position) > 0.12:
+		extra["route_progress"] = global_position
+		extra["route_progress_at"] = clock
+	var arrived := to.length_squared() < 0.17
+	var stalled := clock - float(extra.get("route_progress_at", clock)) > 4.0
+	if arrived or stalled:
+		var direction: int = extra.get("route_direction", 1)
+		var next := path_i + direction
+		if stalled or next < 0 or next >= path.size():
+			direction = -direction
+			extra["route_direction"] = direction
+			extra["route_wait"] = clock + (randf_range(1.5, 3.5) if arrived else 0.9)
+			extra["route_turns"] = int(extra.get("route_turns", 0)) + 1
+		path_i = clampi(path_i + direction, 0, path.size() - 1)
+		extra["route_progress_at"] = clock
+		state = "idle"
+		return Vector3.ZERO
+	state = "walk"
+	_chatter()
+	return to.normalized() * speed * pace
 
 
 ## Round their path, spot to spot, pausing now and then to look about (or chat).
@@ -607,6 +690,8 @@ func _doing(what: String) -> void:
 			if clock > extra.get("next_act", 0.0):
 				extra["next_act"] = clock + randf_range(1.8, 3.5)
 				play_act()
+				if what == "graze":
+					chew()
 				if what == "train":
 					Sfx.play("punch", global_position + Vector3.UP, -10.0, 0.8, 0.2)
 		_:
@@ -629,11 +714,19 @@ func _finish(what: String) -> void:
 func _blunt(on: bool) -> void:
 	var b: Node3D = _alive(extra.get("blunt"))
 	if on and b == null and ResourceLoader.exists("res://assets/models/props/honey_blunt.glb"):
-		b = (load("res://assets/models/props/honey_blunt.glb") as PackedScene).instantiate()
+		# Alf already has the green prop in his mouth mesh. Use a marker
+		# for the exhale instead of stacking a second joint on top of it.
+		b = Node3D.new() if role == "alf" or role == "farm_alf" else (load("res://assets/models/props/honey_blunt.glb") as PackedScene).instantiate()
 		b.scale = Vector3.ONE * 0.16 * maxf(height, 0.8)
 		b.position = Vector3(height * 0.12, height * 0.74, height * 0.2)
 		b.rotation = Vector3(0.3, 0.4, 1.2)
-		model_root.add_child(b)
+		var lip: Node3D = face_pose.smoke_socket() if face_pose else null
+		if lip:
+			b.scale = Vector3.ONE * 0.16
+			b.position = Vector3(0.01, -0.01, 0.025)
+			lip.add_child(b)
+		else:
+			model_root.add_child(b)
 		extra["blunt"] = b
 	elif not on and b:
 		b.queue_free()
@@ -641,9 +734,21 @@ func _blunt(on: bool) -> void:
 
 
 func _smoking() -> void:
-	if clock < extra.get("next_puff", 0.0):
+	if clock < extra.get("next_puff", 0.0) or (speech and speech.voice.playing):
 		return
 	extra["next_puff"] = clock + randf_range(2.5, 4.5)
+	var pose := _current_face()
+	if pose:
+		pose.puff()
+	get_tree().create_timer(0.78, false).timeout.connect(_exhale_smoke)
+
+
+func _exhale_smoke() -> void:
+	if hidden_for_player or state == "down" or not is_instance_valid(_alive(extra.get("blunt"))):
+		return
+	var jug: Node = extra.get("booze")
+	if is_instance_valid(jug) and jug.get("trick") != "":
+		return
 	extra["puffs"] = extra.get("puffs", 0) + 1
 	var p := CPUParticles3D.new()
 	p.one_shot = true; p.explosiveness = 0.6; p.amount = 10; p.lifetime = 2.4
@@ -657,8 +762,13 @@ func _smoking() -> void:
 	q.material = m; p.mesh = q
 	var ramp := Gradient.new(); ramp.set_color(0, Color(0.85, 0.85, 0.8, 0.5)); ramp.set_color(1, Color(0.85, 0.9, 0.85, 0.0))
 	p.color_ramp = ramp
-	p.position = Vector3(0, height * 0.82, height * 0.28)
+	p.emitting = false
+	var lip: Node3D = face_pose.smoke_socket() if face_pose else null
+	var at := lip.global_position if lip else model_root.to_global(Vector3(0, height * 0.82, height * 0.28))
 	model_root.add_child(p)
+	p.top_level = true
+	p.global_position = at
+	p.direction = (Vector3(sin(facing), 0, cos(facing)) * 0.44 + Vector3.UP * 0.80).normalized()
 	p.emitting = true
 	get_tree().create_timer(3.0, false).timeout.connect(p.queue_free)
 	if randf() < 0.35 and not speech.speaking():
@@ -774,40 +884,18 @@ func _alf(_dt: float) -> Vector3:
 	return _routine(0.7)
 
 
-## A real little tune: a pentatonic folk melody, phrase by phrase, with a strummed chord to start each
-## phrase. He loops the song, and the whole town can hear it.
-const TUNE := [   # [scale step, beats]: four phrases
-	[[4, 1], [5, 1], [7, 2], [5, 1], [4, 1], [2, 2], [4, 1], [2, 1], [0, 4]],
-	[[2, 1], [4, 1], [5, 2], [7, 1], [9, 1], [7, 2], [5, 1], [4, 1], [5, 4]],
-	[[7, 1], [9, 1], [10, 2], [9, 1], [7, 1], [5, 2], [4, 1], [5, 1], [7, 4]],
-	[[5, 1], [4, 1], [2, 2], [4, 1], [2, 1], [0, 2], [2, 1], [-1, 1], [0, 4]],
-]
-const BEAT := 0.28
-
 func _play_tune() -> void:
-	if clock < extra.get("next_note", 0.0):
+	if not ALF_GUITAR.Tune.cue(global_position,extra,clock):
 		return
-	var ph: int = extra.get("phrase", 0) % TUNE.size()
-	var i: int = extra.get("note_i", 0)
-	var phrase: Array = TUNE[ph]
-	var root := 196.0
-	var g := Folk.voice("guitar")
-	if i == 0:                                                             # strum the chord
-		for k in [0, 2, 4]:
-			Sfx.play_stream(g, global_position + Vector3.UP, -12.0, Synth.note(root, [0, 3, 1, 3][ph] + k) / 196.0 * 0.5)
-	var n: Array = phrase[i]
-	Sfx.play_stream(g, global_position + Vector3.UP, -5.0, Synth.note(root, n[0]) / 196.0 * 0.8)
-	extra["next_note"] = clock + BEAT * float(n[1])
-	i += 1
-	if i >= phrase.size():
-		i = 0
-		extra["phrase"] = ph + 1
-	extra["note_i"] = i
-	if randf() < 0.08:
+	if guitar_visual:
+		guitar_visual.tap_note()
+	elif randf() < 0.08:
 		play_act()
 
 
 func start_guitar(secs := 10.0) -> void:
+	if role == "alf" and not guitar_visual:
+		guitar_visual = ALF_GUITAR.make_for(self,model)
 	state = "play"
 	state_until = clock + secs
 	extra["note_i"] = 0
@@ -1145,6 +1233,7 @@ func _berry_games() -> Vector3:
 	if clock > extra.get("run_until", 0.0):                              # the chase is over: whoever has it eats it
 		if extra.has("berry"):
 			say(Folk.pick(["*munch munch*", "Mmm. Worth it.", "*smug chewing*"]))
+			chew()
 		_end_berry_games(other)
 		return Vector3.ZERO
 	if extra.has("chase"):                                               # after the one with the berry
@@ -1199,6 +1288,13 @@ func _cop() -> Vector3:
 		var pt = extra.get("patrol")
 		if pt:
 			var to: Vector3 = pt.seat.global_position - global_position; to.y = 0
+			# First walk back up the same street instead of trying to board
+			# through the gate jamb or from the other side of the wagon.
+			if extra.has("walking_route") and global_position.z < path[0].z - 0.6:
+				var via: Vector3 = path[0] - global_position
+				via.y = 0.0
+				state = "walk"
+				return via.normalized() * speed * 1.28
 			if to.length() < 1.6:
 				pt.board()
 				return Vector3.ZERO
@@ -1209,7 +1305,7 @@ func _cop() -> Vector3:
 		pu = null
 	if pu == null:
 		extra.erase("confiscate")
-		return _wander(0.5)
+		return _walk_authored_route(0.88) if extra.has("walking_route") else _wander(0.5)
 	var to2: Vector3 = pu.global_position - global_position; to2.y = 0
 	if to2.length() < 0.8:
 		pu.confiscate(self)
@@ -1284,6 +1380,8 @@ func alt_model(model_name: String) -> void:
 	alt.visible = false
 	model_root.add_child(alt)
 	alt_anim = _find_anim(alt)
+	alt_face_pose = preload("res://scripts/face_pose.gd").on_model(alt, phase, model_name, self)
+	preload("res://scripts/character_walk.gd").apply(alt_anim, model_name)
 	main_anim = anim
 	if alt_anim:
 		for a in ["idle", "walk", "run", "sit"]:
@@ -1321,6 +1419,7 @@ func _cat() -> Vector3:
 			_swap(false)
 			extra["next_steal"] = clock + randf_range(35.0, 60.0)
 			say(Folk.pick(["Mmm. Stolen honey tastes best.", "*lick lick*", "All mine."]))
+			chew()
 			return Vector3.ZERO
 		state = "walk"
 		return to.normalized() * speed * 1.6
@@ -2074,7 +2173,7 @@ func _animate(dt: float) -> void:
 	if moving and height >= 1.3 and gait != "hover" and floori(before / PI) != floori(phase / PI) and folk:
 		folk.footstep(self)                                          # a big animal's foot coming down
 	squash = lerpf(squash, 0.0, minf(1.0, dt * 8.0))
-	_drive_anim(flat)
+	_drive_anim(flat, dt)
 	var bob := 0.0; var roll := 0.0; var pitch := 0.0; var yaw_wig := 0.0
 	match gait:
 		"waddle":
@@ -2082,8 +2181,8 @@ func _animate(dt: float) -> void:
 			bob = absf(sin(phase)) * 0.05 * height if moving else 0.0
 		"stagger":
 			roll = sin(clock * 1.4) * 0.12 + sin(clock * 3.3) * 0.05
-			pitch = sin(clock * 0.8) * 0.06
-			bob = absf(sin(phase)) * 0.06 * height if moving else 0.0
+			pitch = sin(clock * 0.8) * (0.042 if moving and anim else 0.06)
+			bob = absf(sin(phase)) * (0.035 if anim else 0.06) * height if moving else 0.0
 		"hop":
 			bob = absf(sin(phase * 0.8)) * 0.18 * height if moving else 0.0
 		"hover":
@@ -2136,6 +2235,15 @@ func _animate(dt: float) -> void:
 			roll += sin(clock * 13.0) * 0.12
 	if anim:                                                          # the rig walks; keep just a hint of bounce and sway
 		bob *= 0.3; roll *= 0.45
+	if has_walk_style and anim and cur_anim == "walk" and moving and is_on_floor() and power == "" 			and riding == null and state in ["idle", "walk", "follow"] and fall <= 0.0 and flinch <= 0.0 			and clock >= extra.get("laugh_until", 0.0):
+		# Sync the secondary weight shift to the actual steps, not the
+		# separate velocity clock. Blend it away near zero speed so actors
+		# don't sway in place when the path AI stops.
+		var cycle := TAU * (anim.current_animation_position / maxf(anim.current_animation_length, 0.01) + walk_style.w)
+		var amount := smoothstep(0.15, maxf(0.53, speed * 0.75), flat)
+		var sway := sin(cycle)
+		bob = lerpf(bob, (1.0 - absf(sway)) * height * walk_style.z, amount)
+		roll = lerpf(roll, sway * walk_style.y, amount * (0.34 if gait == "stagger" else 1.0))
 	model_root.rotation = Vector3(pitch, facing + yaw_wig, roll)
 	if state == "flung" or power == "honey":
 		model_root.rotation.x += spin if state == "flung" else 0.0
@@ -2143,7 +2251,9 @@ func _animate(dt: float) -> void:
 			model_root.rotation.y += spin
 	model_root.position.y = bob
 	var at_stall: bool = role == "alf" and Vector2(global_position.x - 7.4, global_position.z - 40.0).length() < 3.0
-	if role == "alf" and state == "play" and not at_stall:            # Alf plays it UPSIDE DOWN: on his head, strumming away
+	if guitar_visual:
+		guitar_visual.tick(state == "play", dt)
+	elif role == "alf" and state == "play" and not at_stall:            # fallback for an installation without the separate guitar art
 		model_root.rotation.z += PI
 		model_root.position.y = height * 1.02 + sin(clock * 6.0) * 0.03 * height
 		model_root.rotation.x += sin(clock * 2.1) * 0.08                # (wobbling a bit, as you would)

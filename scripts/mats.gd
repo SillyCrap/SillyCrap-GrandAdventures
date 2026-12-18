@@ -537,7 +537,8 @@ static func honey() -> StandardMaterial3D:
 		m.backlight_enabled = true; m.backlight = Color(0.33, 0.15, 0.025)
 		m.rim_enabled = true; m.rim = 0.5; m.rim_tint = 0.42
 		m.emission_enabled = true; m.emission = Color(1.0, 0.46, 0.075); m.emission_energy_multiplier = 0.065
-		m.refraction_enabled = true; m.refraction_scale = 0.008
+		m.refraction_scale = 0.009
+		preload("res://scripts/surface_optics.gd").track_glass(m, int(SaveGame.get_setting("fluid_refraction")) == 1)
 		return m)
 
 
@@ -561,7 +562,8 @@ static func ice() -> StandardMaterial3D:
 		m.roughness = 0.12; m.metallic_specular = 0.72
 		m.rim_enabled = true; m.rim = 0.72; m.rim_tint = 0.2
 		m.clearcoat_enabled = true; m.clearcoat = 0.55; m.clearcoat_roughness = 0.18
-		m.refraction_enabled = true; m.refraction_scale = 0.02
+		m.refraction_scale = 0.015
+		preload("res://scripts/surface_optics.gd").track_glass(m, int(SaveGame.get_setting("fluid_refraction")) == 1)
 		return m)
 
 

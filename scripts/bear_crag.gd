@@ -9,6 +9,7 @@ var _rock: ShaderMaterial
 var _frost: StandardMaterial3D
 var _cavity: StandardMaterial3D
 var _ice: ShaderMaterial
+var _ice_and_schist: ShaderMaterial
 var _shade: StandardMaterial3D
 
 
@@ -23,51 +24,67 @@ func build(at: Vector3) -> BearCrag:
 	_rib(Vector3(51,144,-21),Vector3(35,71,48),2.82,_rock)
 	_rib(Vector3(-35,112,7),Vector3(31,59,39),5.18,_rock)
 	_rib(Vector3(39,128,13),Vector3(27,60,37),3.82,_rock)
-	head = Vector3(0.0, 180.0, 11.0)
+	# The first version put the giant *visual* aperture at ringside
+	# height. Recess it up into the headwall so the actual gym is carved
+	# into the foot of the ridge rather than standing inside a giant flat jaw.
+	head = Vector3(0.0, 204.0, 5.0)
 
-	# The portal is modeled as banks and a recessed tunnel, not a black lump on the face.
-	var mouth := head + Vector3(0, -29, 43)
-	_mouth_shell(mouth)
+	# The concept's weather-carved mouth is a low fissure below a broad muzzle,
+	# not a giant open tunnel. The playable gym is still carved into the summit.
+	var mouth := head + Vector3(0, -27, 43)
+	_mouth_shell(mouth,0.31)
+	# Buttress the low jaw into the headwall so its silhouette stays seated
+	# even when it is seen from below on the pass or the ferry.
+	_rib(head+Vector3(-1.2,-47.7,26.8),Vector3(32.2,20.1,27.5),3.91,_rock)
+	var chin := _rib(head+Vector3(-0.8,-38.8,36.7),Vector3(23.5,11.1,20.3),5.92,_rock)
+	chin.rotation.z = 0.064
+	var nose_back := _rib(head+Vector3(0.5,0.3,32.1),Vector3(11.8,16.1,22.3),0.84,_rock)
+	nose_back.rotation.z = -0.072
 	for side in [-1.0, 1.0]:
 		var s: float = side
-		var ear := _rib(head + Vector3(33 * s, 30, -0.6), Vector3(13.4, 15.7, 12.8), s * 2.6, _rock)
-		ear.rotation.z = -s * 0.22
-		var inset := _rib(head + Vector3(33 * s, 30, 8.2), Vector3(6.9, 8.1, 2.0), s, _shade)
+		var ear := _rib(head + Vector3(35.7 * s, 35.4 + s * 1.6, 0.7), Vector3(12.1, 13.9, 11.6), s * 2.6, _rock)
+		ear.rotation.z = -s * 0.30
+		var inset := _rib(head + Vector3(35.7 * s, 35.0 + s * 1.6, 11.9), Vector3(6.5, 6.7, 3.85), s, _shade)
 		inset.rotation.z = -s * 0.23
-		var cheek := _rib(head + Vector3(29 * s, -10, 25), Vector3(16, 27, 20), s * 4.4, _rock)
+		var cheek := _rib(head + Vector3(29 * s, -12, 26), Vector3(17, 26, 19.1), s * 4.4, _rock)
 		cheek.rotation.z = s * 0.23
-		var brow := _rib(head + Vector3(15 * s, 9.5, 32), Vector3(16, 7, 9), s * 2.9, _rock)
+		var brow := _rib(head + Vector3(17.9 * s, 11.1, 33.4), Vector3(13.3, 5.5, 9.9), s * 2.9, _rock)
 		brow.rotation.z = s * 0.14
-		var socket := _rib(head + Vector3(16 * s, 4, 36), Vector3(6, 2.12, 2.65), s * 1.7, _shade)
-		socket.rotation.z = -s*0.25
-		_rib(head + Vector3(7.7 * s, -8, 45), Vector3(12.8, 9.5 + s * 0.7, 14.7), s * 1.7, _rock)
+		# Low beveled slit, not a deep skull socket. Its bed overlaps
+		# the cheek and snout so it reads as cut into the stone.
+		var socket := _rib(head + Vector3(17.9 * s, 6.2, 45.1), Vector3(5.88, 2.18, 2.58), s * 1.7, _shade)
+		socket.rotation.z = -s*0.16
+		var eye := _rib(head + Vector3(17.65 * s, 6.21,46.74),Vector3(2.45,1.12,1.78),s*0.71,_cavity)
+		eye.rotation.z = -s*0.13
+		var lower_lid := _rib(head + Vector3(17.9 * s,3.14,44.3),Vector3(7.52,2.38,3.02),s*3.81,_rock)
+		lower_lid.rotation.z = -s*0.14
+		_rib(head + Vector3(9.7 * s, -12.6, 50.6), Vector3(13.2, 12.1 + s * 0.7, 14.9), s * 1.7, _rock)
 		# The snow-fed cheeks break into the same long rock spurs as the mountain.
 		var shoulder := _rib(head + Vector3(38*s,-19,13),Vector3(13,33,19),3.2+s,_rock)
 		shoulder.rotation.z = -s*0.21
 	_rib(head + Vector3(0, 14, 14), Vector3(31, 26, 25), 2.0, _rock)
-	_rib(head + Vector3(0, -1.0, 53), Vector3(11, 5.6, 7.1), 1.7, _shade)
-	var left := _rib(head + Vector3(-4.6,-1.2,58.7),Vector3(2.42,1.12,0.68),1.5,_cavity)
+	# A supporting crest connects the taller ear cutouts to the main
+	# crown without filling the outline between them.
+	for side in [-1.0,1.0]:
+		var s: float = side
+		var crest := _rib(head+Vector3(s*30.8,21.2,-7.68),Vector3(16.0,23.4,20.4),s*1.82,_rock)
+		crest.rotation.z = -s*0.21
+	_rib(head + Vector3(0, -5.0, 58.5), Vector3(12.1, 6.4, 7.1), 1.7, _shade)
+	var left := _rib(head + Vector3(-4.9,-5.20,65.18),Vector3(2.69,1.80,0.86),1.5,_cavity)
 	left.rotation.z = -0.27
-	var right := _rib(head + Vector3(4.6,-1.1,58.65),Vector3(2.40,1.02,0.71),2.2,_cavity)
+	var right := _rib(head + Vector3(4.8,-5.20,65.16),Vector3(2.66,1.76,0.82),2.2,_cavity)
 	right.rotation.z = 0.23
 
-	# Irregular teeth kept mainly toward the sides, leaving a readable dark throat.
-	for i in 9:
-		var x := -16.8 + i * 4.2
-		var curve := sqrt(maxf(0.0, 1.0 - pow(x / 20.0, 2.0)))
-		var length := 3.6 + 4.2 * cos(i * 2.15) * cos(i * 2.15)
-		if i == 1 or i == 7:
-			length += 5.8
-		_icicle(mouth + Vector3(x, 17.3 * curve - 1.2, 10.5 * curve + 1.0), length, 0.92 + length * 0.09, float(i))
-	for i in 7:
-		var x := -15.0 + i * 5.0
-		var length := 3.2 + (1.0 + sin(i * 1.6)) * 2.3
-		_icicle(mouth + Vector3(x, -20.0 + absf(x) * 0.30, 12.0 - absf(x) * 0.29), -length, 0.8, float(i) + 0.6)
-	_glacier(mouth)
+	# Roof drips terminate below the lip; no upward fangs from the chin.
+	for d: Vector4 in [Vector4(-17.1,-22.8,55.1,4.1),Vector4(-9.1,-24.9,64.4,3.2),
+			Vector4(-4.6,-24.9,65.0,5.0),Vector4(8.3,-24.5,65.6,3.5),
+			Vector4(15.2,-22.9,59.9,4.5),Vector4(20.2,-24.9,50.5,2.6)]:
+		_icicle(head+Vector3(d.x,d.y,d.z),d.w,0.55+d.w*0.09,d.x*0.37)
+	_glacier(mouth+Vector3(0,-3.4,-3.0))
 	return self
 
 
-func _mouth_shell(center: Vector3) -> void:
+func _mouth_shell(center: Vector3, vertical := 1.0) -> void:
 	var rings: Array[PackedVector3Array] = []
 	var dims := [Vector3(32,32,-7),Vector3(25,25,7),Vector3(20,22,12),
 		Vector3(18.4,20,5.7),Vector3(16,18,-2.7),Vector3(14.4,16.8,-15)]
@@ -78,7 +95,7 @@ func _mouth_shell(center: Vector3) -> void:
 			var a := TAU * float(i) / SIDE_COUNT
 			var jag := 1.0 + 0.083*sin(5.0*a + 0.21*ring) + 0.053*cos(9.0*a - 0.3*ring) + 0.023*sin(a*13.0)
 			var px := cos(a) * dims_r.x * jag
-			var py := sin(a) * dims_r.y * (1.10 if sin(a) < 0.0 else 0.85) * jag
+			var py := sin(a) * dims_r.y * (1.10 if sin(a) < 0.0 else 0.85) * jag * vertical
 			var depth := dims_r.z + 2.5 * cos(3.0 * a) + 1.2 * sin(a * 6.0)
 			points.append(center + Vector3(px, py, depth))
 		rings.append(points)
@@ -89,7 +106,7 @@ func _mouth_shell(center: Vector3) -> void:
 			var n := (j + 1) % SIDE_COUNT
 			_tri(surf, rings[i][j], rings[i + 1][j], rings[i + 1][n])
 			_tri(surf, rings[i][j], rings[i + 1][n], rings[i][n])
-		var mat: Material = [_rock, _rock, _ice, _shade, _cavity][i]
+		var mat: Material = [_rock, _rock, _ice if vertical > 0.75 else _shade, _shade, _cavity][i]
 		_surface(surf, mat)
 	var cap := SurfaceTool.new()
 	cap.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -100,43 +117,75 @@ func _mouth_shell(center: Vector3) -> void:
 
 
 func _glacier(mouth: Vector3) -> void:
-	# Contiguous hanging ice has split plates and icicles in its margins.
-	# No reusable blue boulders under the jaw: the flow fans out down the cliff.
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_smooth_group(-1)
-	const COLS := 23
-	const ROWS := 11
+	# Several glacial tongues swell around rock ribs and split along
+	# shear troughs. They expose dark schist in the clefts and have a
+	# staggered toe instead of one rectangular hanging blue curtain.
+	const COLS := 43
+	const ROWS := 23
 	var sheet := PackedVector3Array()
+	var exposure := PackedFloat32Array()
 	for j in ROWS+1:
 		var t := float(j)/ROWS
 		for i in COLS:
 			var u := float(i)/(COLS-1)*2.0-1.0
-			var grooves := pow(absf(sin(u*14.4+0.46*sin(t*4.9))),2.87)
-			var x := (31.0+6.7*t)*u + sin(t*9.0+u*4.6)*1.12
-			var y := -25.8+absf(u)*6.7-t*(41.0-13.3*absf(u)+5.8*sin(u*9.0))
-			var z := 18.7-absf(u)*7.7-t*(17.6-3.3*sin(u*2.3))+grooves*(2.36+sin(t*6.1))
-			sheet.append(mouth+Vector3(x,y,z))
+			var side := absf(u)
+			var lobe := pow(absf(sin(u*11.26+sin(t*5.6+u*4.72)*0.48)),2.01)
+			var tongue := 5.4*lobe+2.7*sin(u*18.4+t*2.6)+1.7*cos(u*33.1-t*1.19)
+			var split := _crevasse(u,t)
+			var cutoff := 1.0-pow(side,2.2)
+			var broken_heel := 7.2*sin(u*12.7+0.52)+3.8*sin(u*24.9)
+			var toe := -26.1+side*5.8-t*(37.4*cutoff+12.1+1.12*tongue)+sin(u*3.4)*1.5
+			toe += broken_heel*pow(t,2.5)
+			var x := (29.6+7.25*t)*u+sin(t*7.1+u*11.6)*0.64
+			var z := 15.1-side*10.2-t*(18.5+4.13*sin(u*2.3))+tongue*(0.18+0.87*t)
+			var recess := pow(split,1.8)*smoothstep(0.02,0.62,t)
+			z -= recess*(1.70+2.42*t)
+			sheet.append(mouth+Vector3(x,toe,z))
+			var edge := 1.0-smoothstep(0.72-0.09*t,0.98-0.10*t,side + 0.065*sin(t*13.0+u*28.1))
+			var gutter := smoothstep(0.52,0.94,split)*smoothstep(0.10,0.66,t)
+			var ribbon := 0.66+0.32*lobe+0.13*sin(u*18.1+t*6.6)
+			exposure.append(clampf(ribbon*(1.0-gutter*0.95)*edge,0.0,1.0))
+	var foundation := SurfaceTool.new()
+	foundation.begin(Mesh.PRIMITIVE_TRIANGLES)
+	foundation.set_smooth_group(0)
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_smooth_group(0)
 	for j in ROWS:
 		for i in COLS-1:
-			var k := j*COLS+i
-			_tri(st,sheet[k],sheet[k+COLS],sheet[k+1])
-			_tri(st,sheet[k+1],sheet[k+COLS],sheet[k+COLS+1])
-	_surface(st,_ice)
-	for i in 12:
-		var u := float(i)/11.0*2.0-1.0
-		var origin := sheet[(4+(i%6))*COLS+i*2]
-		_icicle(origin,4.2+absf(sin(i*1.62))*6.5,(0.84+absf(u)*0.66),i*0.67)
-	for i in 5:
-		var x := -24.0+i*11.9
-		var ledge := _rib(mouth+Vector3(x,-29.5+absf(x)*0.18,18.3-absf(x)*0.39),
-			Vector3(7.3,3.9,5.0),i*1.71,_rock)
-		ledge.rotation.z = sin(i*2.3)*0.24
+			var k:=j*COLS+i
+			var a:=sheet[k]; var b:=sheet[k+1]; var c:=sheet[k+COLS]; var d:=sheet[k+COLS+1]
+			var behind := Vector3.FORWARD*4.44+Vector3.DOWN*0.46
+			_tri(foundation,a+behind,c+behind,b+behind)
+			_tri(foundation,b+behind,c+behind,d+behind)
+			var vtx := [k,k+COLS,k+1,k+1,k+COLS,k+COLS+1]
+			for n: int in vtx:
+				surface.set_color(Color(exposure[n],0,0,1))
+				surface.add_vertex(sheet[n])
+	_surface(foundation,_rock).name = "GlacierSchistBed"
+	_surface(surface,_ice_and_schist).name = "DriftingGlacialTongues"
+	for data: Vector2i in [Vector2i(3,9),Vector2i(10,13),Vector2i(13,18),Vector2i(18,14),
+		Vector2i(22,17),Vector2i(27,19),Vector2i(32,14),Vector2i(37,16),Vector2i(39,9)]:
+		var tip := sheet[data.y*COLS+data.x]+Vector3.BACK*0.28
+		var fac := (1.0+sin(float(data.x)*1.72))*0.5
+		_icicle(tip,4.1+fac*6.2,0.68+fac*0.38,float(data.x)*0.37)
+
+
+static func _crevasse(u: float,t: float) -> float:
+	var v := u+0.045*sin(t*6.5+u*4.5)+0.029*cos(t*11.9-u*8.5)
+	var e := minf(absf(v+0.68),absf(v+0.32))
+	e = minf(e,minf(absf(v-0.23),absf(v-0.65)))
+	return (1.0-smoothstep(0.009,0.056,e))*smoothstep(0.07,0.41,t)
+
 
 
 func _palette() -> void:
 	_rock = _shader(CRAG_STONE)
+	var painted := Mats.painted("rock")
+	_rock.set_shader_parameter("rock_tex",painted if painted else Mats.stone_texture())
 	_ice = _shader(CRAG_ICE)
+	_ice_and_schist = _shader(CRAG_ICE_SCHIST)
+	_ice_and_schist.set_shader_parameter("rock_grain",Mats.painted("rock") if Mats.painted("rock") else Mats.stone_texture())
 	_frost = _finish(Color(0.78,0.85,0.89),0.91)
 	_shade = _finish(Color(0.20,0.26,0.29),0.92)
 	_cavity = _finish(Color(0.026,0.045,0.062),0.94)
@@ -171,8 +220,8 @@ func _massif() -> void:
 	var strata := [
 		Vector3(10,106,79),Vector3(47,100,79),Vector3(91,91,71),
 		Vector3(126,81,65),Vector3(157,72,59),Vector3(188,59,51),
-		Vector3(214,45,43),Vector3(239,34,33),Vector3(258,24,25),
-		Vector3(277,12,14),Vector3(290,2.0,3.0),
+		Vector3(214,45,43),Vector3(246,40,36),Vector3(276,30,28),
+		Vector3(305,17,18),Vector3(326,3.2,4.4),
 	]
 	var skin:=PackedVector3Array()
 	for row in strata.size():
@@ -183,7 +232,7 @@ func _massif() -> void:
 			var snap := _angular(a*7.0+t*2.1+sin(a*3.0)*0.81)
 			var scar := _angular(a*11.0-t*5.2)
 			var ridge := 1.0+snap*0.174+scar*0.084+cos(a*3.0+t*2.6)*0.11
-			var lean := Vector2(-9.0+t*22.0,-37.0-t*32.0)
+			var lean := Vector2(-9.0+t*27.0,-40.0+t*9.0+cos(t*PI*0.5)*5.0)
 			var x := lean.x+cos(a)*dims.y*ridge
 			var z := lean.y+sin(a)*dims.z*(ridge+0.085*sin(a+t*5.1))
 			var y := dims.x + (snap*8.1+scar*6.5+cos(a*2.0)*6.5)*sin(t*PI) + sin(a*3.0)*2.5*t
@@ -197,7 +246,7 @@ func _massif() -> void:
 			var next := row*SECTORS+(i+1)%SECTORS
 			_tri(st,skin[a],skin[a+SECTORS],skin[next])
 			_tri(st,skin[next],skin[a+SECTORS],skin[next+SECTORS])
-	var pin := Vector3(13.0,290.5,-69.0)
+	var pin := Vector3(18.0,327.8,-30.7)
 	var rim := (strata.size()-1)*SECTORS
 	for i in SECTORS:
 		_tri(st,skin[rim+i],pin,skin[rim+(i+1)%SECTORS])
@@ -295,6 +344,7 @@ static func _finish(color: Color, roughness: float) -> StandardMaterial3D:
 const CRAG_STONE := """
 shader_type spatial;
 render_mode cull_disabled,diffuse_burley;
+uniform sampler2D rock_tex : source_color, filter_linear_mipmap, repeat_enable;
 varying vec3 rock_pos;
 varying vec3 slope;
 float h(vec3 p){p=fract(p*0.31831+vec3(0.23,0.19,0.13))*17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -317,9 +367,14 @@ void fragment(){
 	float snowbank=smoothstep(0.39,0.79,face_slope+(weather-0.48)*0.40)
 		*(0.72+0.28*frost_height);
 	float crest=smoothstep(255.0,338.0,p.y+stone*14.0)*smoothstep(0.22,0.66,face_slope);
-	float snow=max(snowbank,crest);
+	float rime=smoothstep(233.0,279.0,p.y+weather*18.5)
+		*smoothstep(0.23,0.76,weather*0.71+stone*0.38)*smoothstep(-0.35,0.60,face_slope);
+	float snow=max(max(snowbank,crest),rime*0.55);
+	vec3 w=pow(abs(slope),vec3(2.85)); w/=max(dot(w,vec3(1.0)),0.001);
+	vec3 grain=texture(rock_tex,p.zy*0.215).rgb*w.x+texture(rock_tex,p.xz*0.215).rgb*w.y
+		+texture(rock_tex,p.xy*0.215).rgb*w.z;
 	vec3 slate=mix(vec3(0.143,0.158,0.178),vec3(0.36,0.366,0.368),clamp(weather*0.57+stone*0.48,0.0,1.0));
-	slate*=0.88+0.21*chips-seam*0.27;
+	slate*=(0.89+0.20*chips-seam*0.27)*mix(vec3(0.81),grain*1.48,0.40);
 	vec3 snow_color=mix(vec3(0.57,0.65,0.73),vec3(0.91,0.93,0.94),0.48+weather*0.40);
 	ALBEDO=mix(slate,snow_color,snow);
 	EMISSION=ALBEDO*0.026;
@@ -341,9 +396,41 @@ void fragment(){
 	float veins=grains(p*vec3(0.83,0.38,0.73))*0.5+0.5;
 	float ties=grains(p*vec3(2.8,0.27,1.2))*0.5+0.5;
 	float glaze=pow(1.0-clamp(abs(dot(normalize(NORMAL),VIEW)),0.0,1.0),2.0);
-	vec3 slate=mix(vec3(0.15,0.27,0.35),vec3(0.56,0.72,0.77),veins*0.56+ties*0.12+glaze*0.31);
-	ALBEDO=slate;
+	float streak = grains(p*vec3(0.36,0.13,0.73))*0.5+0.5;
+	float fractures = 1.0-smoothstep(0.08,0.21,abs(sin(p.x*0.68+p.z*0.7+streak*2.85)));
+	vec3 slate=mix(vec3(0.17,0.29,0.38),vec3(0.62,0.76,0.80),veins*0.48+ties*0.17+glaze*0.22+streak*0.13);
+	vec3 stressed = slate*vec3(0.58,0.73,0.85);
+	ALBEDO=mix(slate,stressed,fractures*smoothstep(0.19,0.68,streak)*0.43);
 	ROUGHNESS=mix(0.68,0.36,veins);
 	SPECULAR=0.45;
+}
+"""
+
+
+# The dark strips are cut into the same sheet. Smoothly varying ice coverage
+# replaces the former rectangular holes between rows of the grid.
+const CRAG_ICE_SCHIST := """
+shader_type spatial;
+render_mode cull_disabled,diffuse_burley;
+uniform sampler2D rock_grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+varying vec3 p3;
+varying vec3 n3;
+void vertex(){p3=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;n3=normalize(MODEL_NORMAL_MATRIX*NORMAL);}
+void fragment(){
+	highp vec3 p=p3;
+	float lamina=0.5+0.5*sin(p.x*1.06+p.z*.13+sin(p.y*.103+p.z*.40)*0.93);
+	float swirls=0.5+0.5*sin(p.x*.34+p.y*.071+p.z*.384+sin(p.x*.151-p.y*.11)*1.53);
+	float fractures=1.0-smoothstep(0.034,0.18,abs(sin(p.x*.39+p.z*.507+swirls*1.61)));
+	float frost=smoothstep(0.19,0.8,abs(n3.y)+lamina*.28+swirls*0.24);
+	vec3 w = pow(abs(n3),vec3(3.0)); w /= max(dot(w,vec3(1.0)),0.0001);
+	vec3 grain=texture(rock_grain,p.zy*.13).rgb*w.x + texture(rock_grain,p.xz*.13).rgb*w.y + texture(rock_grain,p.xy*.13).rgb*w.z;
+	float mineral=smoothstep(.23,.82,lamina*.49+swirls*.39+frost*.28);
+	vec3 shale=mix(vec3(.145,.153,.174),vec3(.39,.377,.352),mineral)*mix(vec3(.76),1.32*grain,.68);
+	vec3 ice=mix(vec3(.28,.39,.47),vec3(.66,.74,.77),lamina*.35+frost*.52+swirls*.13);
+	ice *= (0.91 + grain*0.18) * (1.0-fractures*.20);
+	float mask=smoothstep(.17,.86,COLOR.r + (swirls-.5)*.19+(lamina-.5)*.15);
+	ALBEDO=mix(shale,ice,mask);
+	ROUGHNESS=mix(.92,.57+frost*.20,mask);
+	SPECULAR=mix(.15,.35,mask);
 }
 """

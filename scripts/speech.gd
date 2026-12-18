@@ -3,6 +3,9 @@ class_name Speech
 ## A speech bubble over a pet's head: pops up, sits there long enough to read, pops away. While it's up
 ## they babble (quick little syllables in their own voice, like a cartoon).
 
+signal line_started(line: String)
+signal voice_beat(seconds: float, whole_line: bool)
+
 var label: Label3D
 var bubble: MeshInstance3D
 var voice: AudioStreamPlayer3D
@@ -88,6 +91,7 @@ func setup(height: float, voice_stream: AudioStream, voice_pitch: float) -> Spee
 
 ## Say [what] (it stays up longer the more there is to read).
 func say(what: String) -> void:
+	line_started.emit(what)
 	revision += 1
 	text = what
 	label.text = what
@@ -118,6 +122,7 @@ func say(what: String) -> void:
 			voice.stream = st
 			voice.pitch_scale = pitch * randf_range(0.93, 1.07) * lerpf(1.0, pace, 0.35)   # a quicker / lazier call
 			voice.play()
+			_voice_started(st, true)
 
 
 func speaking() -> bool:
@@ -136,6 +141,7 @@ func _process(dt: float) -> void:
 		voice.stream = stream
 		voice.pitch_scale = pitch * randf_range(0.85, 1.25)
 		voice.play()
+		_voice_started(stream, false)
 		syllables -= 1
 		next_syl = now + randf_range(0.07, 0.12)
 	if now > until:
@@ -174,3 +180,9 @@ func _size_up() -> void:
 				reach = minf(k, MOST)
 	scale = Vector3.ONE * pop * reach
 	position.y = base_y + (reach - 1.0) * 0.25
+
+
+func _voice_started(clip: AudioStream, single: bool) -> void:
+	var length := clip.get_length() / maxf(voice.pitch_scale, 0.1)
+	if length > 0.0:
+		voice_beat.emit(length, single)

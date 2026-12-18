@@ -42,7 +42,7 @@ static func trim_camera(camera: PetCamera) -> void:
 	# No changes to the near snow sparkle, ground powder, streaks or atmosphere.
 	# The little distant haze flakes overlap a lot on smaller mobile displays.
 	if camera.haze:
-		camera.haze.amount = 430
+		camera.haze.amount = 365
 		camera.haze.preprocess = 3.5
 		var quad := camera.haze.mesh as QuadMesh
 		if quad:

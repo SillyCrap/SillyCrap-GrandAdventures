@@ -29,6 +29,7 @@ static func save(main) -> bool:
 		"weather": main.weather.kind if main.weather else "snow",
 		"honey_left": left,
 		"checkpoint": [g.checkpoint.x, g.checkpoint.y, g.checkpoint.z],
+		"story_map_scraps": main.story.save_map() if main.get("story") else 0,
 		"explored_places": main.exploration_map.to_save() if main.get("exploration_map") else [],
 		"rocco_bell_quest": main.quests.rocco_job.to_save() if main.quests and main.quests.rocco_job else 0,
 		"ice_smashed": main.level.ice == null or not is_instance_valid(main.level.ice) or main.level.ice.get("broken") == true,
@@ -51,6 +52,8 @@ static func load_into(main) -> bool:
 	var g = main.get_node("/root/Game")
 	if main.get("exploration_map"):
 		main.exploration_map.restore(data.get("explored_places", []))
+	if main.get("story"):
+		main.story.restore_map(int(data.get("story_map_scraps",0)))
 	if main.quests and main.quests.rocco_job:
 		main.quests.rocco_job.restore(int(data.get("rocco_bell_quest",0)))
 	var left: Array = data.get("honey_left", [])
@@ -97,6 +100,8 @@ static func set_setting(key: String, value) -> void:
 		settings[key] = GameGraphics.clean_value(key, value)
 		if key == "texture_detail":
 			GameGraphics.apply_texture_detail(settings[key])
+		elif key == "fluid_refraction":
+			preload("res://scripts/surface_optics.gd").apply(int(settings[key]) == 1)
 		else:
 			GameGraphics.apply_current()
 	else:

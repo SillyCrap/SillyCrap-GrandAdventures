@@ -68,7 +68,7 @@ void fragment(){
 	albedo=mix(albedo,vec3(.14,.27,.19),seam_green*.63);
 	albedo+=vec3(.054,.045,.031)*smoothstep(.49,.95,chipped)*(1.-seam);
 	ALBEDO=albedo*(1.-wet*.17);
-	EMISSION=ALBEDO*.048;
+	EMISSION=ALBEDO*(.082+.032*floor_finish);
 	float micro=(.095*breakage-.055*seam-.063*split+.032*grit+.041*chipped+.044*cuts);
 	vec3 a=cross(dFdy(p),n);
 	vec3 b=cross(n,dFdx(p));

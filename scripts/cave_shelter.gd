@@ -3,6 +3,24 @@ class_name CaveShelter
 ## Ordered floor-centerline samples from just inside the mouth to the chamber.
 ## World-space and per probe: a co-op partner on the ridge keeps the weather.
 const OWNER_GROUP := &"cave_shelter_owner"
+const BEAR_GYM := Vector3(4.5,192.0,-933.5)
+
+
+## Short, arched summit gym. Do not shelter a player on the shoulder or
+## on the ring in front of it. Used by wind and each player's own camera.
+static func bear_gym_amount(at: Vector3) -> float:
+	var p := at - BEAR_GYM
+	if absf(p.x) >= 3.55 or p.y <= -0.35 or p.y >= 4.0 or p.z >= 0.34 or p.z <= -8.05:
+		return 0.0
+	var x := absf(p.x)
+	var inward := smoothstep(-0.28,2.65,-p.z)
+	var chamber_width := lerpf(3.52,2.85,smoothstep(-2.0,8.0,-p.z))
+	var lateral := 1.0-smoothstep(chamber_width-0.60,chamber_width,x)
+	var cap := lerpf(3.78,2.90,smoothstep(1.45,7.8,-p.z)) * sqrt(maxf(0.0,1.0-pow(x/3.55,2.0)))
+	var floor_limit := smoothstep(-0.30,-0.04,p.y)
+	var roof_limit := 1.0-smoothstep(cap-0.50,cap,p.y)
+	return floor_limit * roof_limit * lateral * inward
+
 
 var _points := PackedVector3Array()
 var _prefix := PackedFloat32Array()
