@@ -32,7 +32,7 @@ static func dress(parent: Node3D, ground) -> void:
 static func _bands(root: Node3D,ground) -> void:
 	const STEPS := 25
 	const CROSS := 5
-	const ANCHOR := Vector3(210.,115.,-636.)
+	const ANCHOR := Vector3(188.,115.,-637.)
 	var soil := SurfaceTool.new()
 	soil.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var greens := MultiMesh.new()
@@ -48,10 +48,10 @@ static func _bands(root: Node3D,ground) -> void:
 	var xfs: Array[Transform3D] = []
 	var masonry: Array[Transform3D] = []
 	var bands := [
-		Vector4(206.6,-647.0,10.9,4.45),
-		Vector4(209.35,-646.0,15.8,3.75),
-		Vector4(212.15,-643.6,16.4,3.25),
-		Vector4(214.45,-641.6,13.8,2.63),
+		Vector4(185.00,-640.5,10.2,1.22),
+		Vector4(187.24,-640.5,10.0,1.34),
+		Vector4(189.43,-640.7,9.5,1.46),
+		Vector4(191.60,-640.4,8.0,1.20),
 	]
 	for row in bands.size():
 		var band: Vector4 = bands[row]
@@ -69,7 +69,7 @@ static func _bands(root: Node3D,ground) -> void:
 			if i%2==1 and i>2 and i<STEPS-1:
 				var p := Vector3(x+.08*cos(i*2.),0,z)
 				p.y=ground.ground_y(p.x,p.z)+.09
-				var s := .55+.32*(.5+.5*sin(i*2.39+row))
+				var s := .51+.25*(.5+.5*sin(i*2.39+row))
 				xfs.append(Transform3D(Basis(Vector3.UP,i*2.39+row).scaled(Vector3.ONE*s),p-ANCHOR))
 			if i>1 and i<STEPS:
 				var bx := x+span+.02*sin(i*1.74)
