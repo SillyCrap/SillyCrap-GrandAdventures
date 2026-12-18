@@ -150,38 +150,38 @@ static func _cube(st: SurfaceTool, a: Vector3, b: Vector3, col: Color) -> void:
 
 
 func _skyline() -> void:
-	var spots: Array = []
+	# TownExt's little colored houses are just a distant lookout backdrop.
+	# The old side-slope scatter put them over the walkable Jade Valley pass,
+	# on guessed elevations rather than real ground. Playable towns build
+	# separately; all of these proxies belong beyond the terrain's south edge.
+	const FAR_FLOOR := -36.5 # backdrop snow plane in MountainLevel._far_mountains()
+	const FIRST_ROW := Terrain.Z1 + 33.0
+	const HOUSE_COUNT := 260
 	var rng := RandomNumberGenerator.new(); rng.seed = 21
-	# down in the valley below the lookout, rows stepping away towards the far end
-	for i in 260:
-		var z := rng.randf_range(STREET_Z1 + 20.0, 260.0)
-		var x := rng.randf_range(-130.0, 130.0) * (0.35 + (z - STREET_Z1) / 260.0)
-		var y := -20.5 + absf(x) * 0.12 + rng.randf_range(-0.5, 0.5)                  # climbing the valley sides
-		spots.append([Vector3(x, y, z), rng.randf_range(5.0, 9.0), rng.randf() * TAU])
-	# up the slopes behind the town walls on both sides
-	for i in 160:
-		var side := -1.0 if i % 2 == 0 else 1.0
-		var x := side * rng.randf_range(30.0, 95.0)
-		var z := rng.randf_range(-120.0, 50.0)
-		var y := -18.0 + (absf(x) - 30.0) * 0.45 + rng.randf_range(-1.0, 1.0)
-		spots.append([Vector3(x, y, z), rng.randf_range(5.0, 8.0), rng.randf() * TAU])
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = far_house_mesh()
-	mm.instance_count = spots.size()
-	for i in spots.size():
-		var s: float = spots[i][1]
-		var xf := Transform3D(Basis(Vector3.UP, spots[i][2]).scaled(Vector3(s, s * rng.randf_range(0.8, 1.3), s)), spots[i][0])
-		mm.set_instance_transform(i, xf)
+	mm.instance_count = HOUSE_COUNT
+	for i in HOUSE_COUNT:
+		var z := rng.randf_range(FIRST_ROW, 260.0)
+		var x := rng.randf_range(-130.0, 130.0) * (0.35 + (z - STREET_Z1) / 260.0)
+		var scale_xz := rng.randf_range(3.7, 6.1)
+		var yaw := rng.randf() * TAU
+		var basis := Basis(Vector3.UP, yaw).scaled(Vector3(scale_xz, scale_xz * rng.randf_range(0.8, 1.3), scale_xz))
+		mm.set_instance_transform(i, Transform3D(basis, Vector3(x, FAR_FLOOR - 0.16, z)))
 	skyline = MultiMeshInstance3D.new()
+	skyline.name = "FarSouthSkyline"
 	skyline.multimesh = mm
 	skyline.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(skyline)
-	# the great pagoda in the middle of the valley city, and a couple of smaller ones
-	for p in [[Vector3(12, -20.5, 175), 2.4, 9], [Vector3(-70, -12, 120), 1.4, 5], [Vector3(80, -10, 90), 1.3, 5]]:
+	# The backdrop landmarks share the same foundation. Leave the real
+	# Jade Valley pagodas and their playable collision entirely unchanged.
+	for p in [[Vector3(12, FAR_FLOOR - 0.12, 175), 2.4, 7], [Vector3(-70, FAR_FLOOR - 0.12, 159), 1.4, 5], [Vector3(80, FAR_FLOOR - 0.12, 151), 1.3, 5]]:
 		var pg := Architecture.pagoda(6.0, p[2])
 		pg.scale = Vector3.ONE * p[1]
 		pg.position = p[0]
+		for body in pg.find_children("*", "StaticBody3D", true, false):
+			body.free()
 		add_child(pg)
 
 
