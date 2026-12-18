@@ -62,6 +62,7 @@ var col: CollisionShape3D
 var anim: AnimationPlayer           # the rig's cycles: idle, walk, run, act
 var cur_anim := ""
 var act_until := 0.0                     # role odds and ends
+var walk_cadence := 1.0
 
 
 ## Preserve the existing seeded height for repeated actors; wardrobe art does
@@ -109,6 +110,12 @@ func setup(def: Dictionary, folk_) -> Npc:
 	speed = def.get("speed", 1.4)
 	roam = def.get("roam", 5.0)
 	gait = def.get("gait", "walk")
+	# Short authored steps otherwise lag behind these roaming speeds.
+	# Keep the correction modest so the original performance still reads.
+	match def.model:
+		"alf": walk_cadence = 1.22
+		"cheeks": walk_cadence = 1.28
+		"walter": walk_cadence = 1.13
 	home = def.at
 	position = def.at + Vector3(0, 0.3, 0)
 	target = def.at
@@ -135,6 +142,7 @@ func setup(def: Dictionary, folk_) -> Npc:
 	model.rotation.y = def.get("turn", 0.0)
 	model_root.add_child(model)
 	anim = _find_anim(model)
+	preload("res://scripts/character_walk.gd").apply(anim, path.get_file().get_basename())
 	if anim:
 		for a in ["idle", "walk", "run", "sit"]:
 			if anim.has_animation(a):
@@ -238,7 +246,7 @@ func _drive_anim(flat: float, dt: float) -> void:
 		anim.play(want, 0.2)
 		cur_anim = want
 	if want in ["walk", "run"]:
-		var rate := clampf(flat / stride, 0.4, 2.2) if want == "walk" else clampf(flat / (stride * 1.6), 0.6, 2.5)
+		var rate := clampf(flat / stride * walk_cadence, 0.4, 2.2) if want == "walk" else clampf(flat / (stride * 1.6), 0.6, 2.5)
 		# Ease in and out of steps when roaming speeds fluctuate. Leave
 		# one-off gestures at their original playback timing.
 		anim.speed_scale = lerpf(anim.speed_scale, rate, 1.0 - exp(-9.0 * dt))
@@ -2092,8 +2100,8 @@ func _animate(dt: float) -> void:
 			bob = absf(sin(phase)) * 0.05 * height if moving else 0.0
 		"stagger":
 			roll = sin(clock * 1.4) * 0.12 + sin(clock * 3.3) * 0.05
-			pitch = sin(clock * 0.8) * 0.06
-			bob = absf(sin(phase)) * 0.06 * height if moving else 0.0
+			pitch = sin(clock * 0.8) * (0.042 if moving and anim else 0.06)
+			bob = absf(sin(phase)) * (0.035 if anim else 0.06) * height if moving else 0.0
 		"hop":
 			bob = absf(sin(phase * 0.8)) * 0.18 * height if moving else 0.0
 		"hover":
