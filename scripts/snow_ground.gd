@@ -36,12 +36,14 @@ uniform sampler2D trail : filter_linear, repeat_disable;
 uniform sampler2D stone : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D powder_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool has_powder_normal = false;
+uniform bool smooth_compat_tracks = false;
 uniform vec4 bounds;            // x from, z from, width, depth
 uniform float depth = 0.14;
 uniform vec3 fresh : source_color = vec3(0.84, 0.87, 0.95);
 uniform vec3 packed_col : source_color = vec3(0.55, 0.62, 0.8);
 global uniform vec3 wind;
 varying vec3 world_pos;
+varying vec2 track_slope;
 
 vec2 uv_at(vec2 xz) { return (xz - bounds.xy) / bounds.zw; }
 float hash(highp vec2 p) {
@@ -68,9 +70,25 @@ float height_at(vec2 xz, vec3 t) {
 	float fresh_lift = 1.0 - smoothstep(0.06, 0.98, t.r) * 0.73;
 	return (depth * (1.0 - t.r) + t.g * 0.09 + lumps * fresh_lift) * open_ + 0.004;
 }
+float press_relief(vec2 xz) {
+	vec3 trail_data = texture(trail, uv_at(xz)).rgb;
+	// Powder details remain separate. This is just the broad relief stamped
+	// into the track, sampled over more than one atlas texel.
+	return (-depth * trail_data.r + 0.09 * trail_data.g) * (1.0 - 0.62 * trail_data.b);
+}
+
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	VERTEX.y += height_at(world_pos.xz, texture(trail, uv_at(world_pos.xz)).rgb);
+	track_slope = vec2(0.0);
+	if (smooth_compat_tracks) {
+		vec2 p = world_pos.xz;
+		const float reach = 0.24;
+		track_slope = vec2(
+			press_relief(p + vec2(reach, 0.0)) - press_relief(p - vec2(reach, 0.0)),
+			press_relief(p + vec2(0.0, reach)) - press_relief(p - vec2(0.0, reach))
+		) / (2.0 * reach);
+	}
 }
 void fragment() {
 	highp vec2 xz = world_pos.xz;
@@ -79,10 +97,19 @@ void fragment() {
 	vec3 t = texture(trail, uv_at(xz)).rgb;
 	// Differentiate one continuous height sample instead of resampling four
 	// adjacent trail texels. Add fine powder only on loose, unswept snow.
-	highp vec3 top = vec3(xz.x, height_at(xz, t), xz.y);
+	// On Compatibility, shade the stamped tracks from a smooth world-space
+	// slope instead of differentiating the jagged texel and 2x2 fragment steps.
+	float top_height = smooth_compat_tracks
+		? height_at(xz, vec3(0.0, 0.0, t.b)) : height_at(xz, t);
+	highp vec3 top = vec3(xz.x, top_height, xz.y);
 	highp vec3 up = cross(dFdx(top), dFdy(top));
 	vec3 macro_n = dot(up, up) > 1e-12 ? normalize(up) : vec3(0.0, 1.0, 0.0);
 	if (macro_n.y < 0.0) { macro_n = -macro_n; }
+	if (smooth_compat_tracks) {
+		vec2 powder_slope = -macro_n.xz / max(macro_n.y, 0.40);
+		vec2 smoother = clamp(powder_slope * 0.62 + track_slope * 0.72, vec2(-0.64), vec2(0.64));
+		macro_n = normalize(vec3(-smoother.x, 1.0, -smoother.y));
+	}
 	float loose = (1.0 - smoothstep(0.10, 0.85, t.r)) * (1.0 - t.b * 0.70);
 	vec3 n = macro_n;
 	if (has_powder_normal) {
@@ -96,7 +123,9 @@ void fragment() {
 	float grain_px = max(fwidth(xz.x), fwidth(xz.y)) * 30.0;
 	float crystal = smoothstep(0.989, 0.998, hash(floor(xz * 30.0)));
 	float glint = crystal * (1.0 - smoothstep(0.28, 0.78, grain_px)) * loose;
-	float wall = clamp((1.0 - macro_n.y) * 3.8, 0.0, 0.34);
+	float wall = smooth_compat_tracks
+		? clamp((1.0 - macro_n.y) * 1.75, 0.0, 0.15)
+		: clamp((1.0 - macro_n.y) * 3.8, 0.0, 0.34);
 	vec3 grime = mix(vec3(1.0), vec3(0.9, 0.88, 0.86), smoothstep(0.55, 0.9, vnoise(xz * 0.35)) * (0.4 + t.r * 0.6));   // not perfectly white
 	vec3 snow_col = (mix(fresh, packed_col, t.r * 0.9) * grime + vec3(glint * 0.15)) * (1.0 - wall)
 		+ vec3(0.06) * t.g;                                         // heaped snow catches the light
@@ -143,6 +172,7 @@ func _init(region := TOWN_BOUNDS, regional := false) -> void:
 	material.set_shader_parameter("trail", texture)
 	material.set_shader_parameter("bounds", Vector4(bounds.position.x, bounds.position.y, bounds.size.x, bounds.size.y))
 	material.set_shader_parameter("depth", DEPTH)
+	material.set_shader_parameter("smooth_compat_tracks", RenderingServer.get_current_rendering_method() == "gl_compatibility")
 	material.set_shader_parameter("stone", Mats.stone_texture())
 	var grain := Mats.painted("snow_n")
 	if grain:
