@@ -23,6 +23,7 @@ var flying := -1.0                   # >= 0: in the air, this far through
 var riders: Array = []               # pets aboard: [pet, offset from the saddle]
 var body: Node3D
 var anim: AnimationPlayer
+var face: SkeletonModifier3D
 var rides := 0                       # (tests)
 var cooldown := 0.0
 var boarding_reach := BOARD          # wharves with a gangway may board from its overlap
@@ -46,6 +47,7 @@ func build(main_, dock: Vector3, summit: Vector3, dock_land: Vector3, summit_lan
 		body.position.y = -SIZE * 0.9                               # (its back just under the saddle)
 		Anime.toonify(body, 0.008 / SIZE)
 		add_child(body)
+		face = preload("res://scripts/props/dolphin_expression.gd").attach(body, 1.1 if dock.x >= 0.0 else 3.6)
 		anim = _anim_in(body)
 		if anim and anim.has_animation("fly"):
 			anim.get_animation("fly").loop_mode = Animation.LOOP_LINEAR
@@ -94,6 +96,8 @@ func _anim_in(n: Node) -> AnimationPlayer:
 
 
 func _physics_process(dt: float) -> void:
+	if face:
+		face.attentive = flying < 0.0 or flying > 0.84
 	var t := Time.get_ticks_msec() / 1000.0
 	if flying < 0.0:
 		cooldown -= dt

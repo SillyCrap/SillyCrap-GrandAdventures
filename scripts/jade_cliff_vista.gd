@@ -89,6 +89,7 @@ func _install_dolphins() -> void:
 			body.rotation.y = PI
 			_decor_only(body)
 			bank.add_child(body)
+			preload("res://scripts/props/dolphin_expression.gd").attach(body, 2.5 + i * 2.4)
 			var anim := _find_fly(body)
 			if anim and anim.has_animation("fly"):
 				# Don't write loop flags to a resource shared with the ferry.

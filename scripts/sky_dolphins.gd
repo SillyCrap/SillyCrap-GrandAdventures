@@ -34,13 +34,14 @@ func build() -> SkyDolphins:
 		body.position.y = -SCALE * 0.4
 		Anime.toonify(body)
 		w.add_child(body)
+		var face := preload("res://scripts/props/dolphin_expression.gd").attach(body, 0.8 + i * 2.4)
 		var ap := _anim_in(body)
 		if ap and ap.has_animation("fly"):
 			ap.get_animation("fly").loop_mode = Animation.LOOP_LINEAR
 			ap.play("fly")
 			ap.speed_scale = 0.55
 			ap.seek(i * 1.3, true)
-		var e := {"node": w, "anim": ap, "centre": Vector3(0, 0, 40) + Vector3(rng.randf_range(-40, 40), 0, rng.randf_range(-40, 40)),
+		var e := {"node": w, "anim": ap, "face": face, "centre": Vector3(0, 0, 40) + Vector3(rng.randf_range(-40, 40), 0, rng.randf_range(-40, 40)),
 			"radius": Vector2(210.0 + i * 60.0, 150.0 + i * 40.0), "a": rng.randf() * TAU, "dir": 1.0 if i == 0 else -1.0,
 			"alt": HIGH + i * 25.0, "pass_t": rng.randf_range(90.0, 150.0) + i * 70.0, "low": 0.0}
 		e.steam = _steam()
@@ -77,6 +78,7 @@ func _far_pods() -> void:
 			body.rotation.y = PI   # imported nose points +Z; our oriented wrapper travels along -Z
 			Anime.toonify(body)
 			flyer.add_child(body)
+			preload("res://scripts/props/dolphin_expression.gd").attach(body, 1.4 + k * 1.71 + j * 2.3)
 			var ap := _anim_in(body)
 			if ap and ap.has_animation("fly"):
 				ap.get_animation("fly").loop_mode = Animation.LOOP_LINEAR
@@ -208,6 +210,8 @@ func _step(dt: float) -> void:
 		var ap: AnimationPlayer = e.anim
 		if ap and ap.has_animation("fly"):
 			ap.speed_scale = lerpf(0.30, 0.64, inverse_lerp(0.13, 0.77, _stroke_rate(i * 2.3)))
+		if e.face:
+			e.face.attentive = lowness > 0.28
 		# steam pours off the hot body; sweat rains from the belly when it's low
 		var steam: CPUParticles3D = e.steam
 		steam.global_position = at - fwd * SCALE * 0.65              # off the tail, so it trails behind (you see the whale)

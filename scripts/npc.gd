@@ -25,6 +25,7 @@ var roam := 5.0
 var folk                            # the Folk that made us (for the pets, Alf, the squad...)
 var model_root: Node3D
 var model: Node3D
+var face_pose: SkeletonModifier3D
 var speech: Speech
 var voice: AudioStream
 var voice_pitch := 1.0
@@ -142,6 +143,9 @@ func setup(def: Dictionary, folk_) -> Npc:
 	model_root.add_child(model)
 	anim = _find_anim(model)
 	var model_key := path.get_file().get_basename()
+	# These rigs have contact-sensitive head choreography and get a dedicated pass.
+	if model_key not in ["casey", "alf", "medusa", "cat_frantic", "cat_honey"]:
+		face_pose = preload("res://scripts/face_pose.gd").on_model(model, float(String(char_name).hash() % 157) * 0.04)
 	has_walk_style = TOWN_WALK.STYLES.has(model_key)
 	if has_walk_style:
 		walk_style = TOWN_WALK.STYLES[model_key]
@@ -272,6 +276,8 @@ func say(line: String) -> void:
 		return
 	speech.stream = Folk.voice(voice_name)                     # a different take each time
 	speech.say(line)
+	if is_instance_valid(face_pose):
+		face_pose.speaking(line)
 	said.emit(line)
 	next_line = clock + randf_range(12.0, 26.0)                # (quieter town: they don't chatter non-stop)
 
