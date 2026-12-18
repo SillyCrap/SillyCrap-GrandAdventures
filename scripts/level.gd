@@ -298,7 +298,7 @@ func _town() -> void:
 	for h in [[Vector3(-14, 0, 10), PI * 0.5, 2], [Vector3(-14, 0, 1), PI * 0.5, 1], [Vector3(-14, 0, -8), PI * 0.5, 2],
 			[Vector3(14, 0, 10), -PI * 0.5, 1], [Vector3(14, 0, 1), -PI * 0.5, 2],
 			[Vector3(-6, 0, 13), PI, 1], [Vector3(6, 0, 13), PI, 2]]:
-		var house := Architecture.house(6.0, 4.5, h[2], "grey" if rng.randf() < 0.7 else "red")
+		var house := Architecture.house(6.0, 4.5, h[2], "grey" if rng.randf() < 0.7 else "red", true, false, OS.has_feature("android"))
 		house.position = h[0]; house.rotation.y = h[1]
 		add_child(house)
 		houses.append(house)

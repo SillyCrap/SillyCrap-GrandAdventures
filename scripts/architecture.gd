@@ -80,13 +80,17 @@ static func _box(parent: Node3D, size: Vector3, at: Vector3, mat: Material) -> M
 	return mi
 
 
-static func _pillar(parent: Node3D, at: Vector3, height: float, radius := 0.17, coat: Material = null) -> void:
+static func _pillar(parent: Node3D, at: Vector3, height: float, radius := 0.17, coat: Material = null, compact_rings := false) -> void:
 	var mi := MeshInstance3D.new(); var cm := CylinderMesh.new()
 	cm.top_radius = radius; cm.bottom_radius = radius * 1.08; cm.height = height; cm.material = coat if coat else Mats.lacquer()
+	if compact_rings:
+		cm.rings = 0 # Straight taper: end circles keep their full radial resolution.
 	mi.mesh = cm; mi.position = at + Vector3(0, height * 0.5, 0)
 	parent.add_child(mi)
 	var base := MeshInstance3D.new(); var bm := CylinderMesh.new()                # a stone drum under it
 	bm.top_radius = radius * 1.5; bm.bottom_radius = radius * 1.7; bm.height = 0.18; bm.material = Mats.stone()
+	if compact_rings:
+		bm.rings = 0
 	base.mesh = bm; base.position = at + Vector3(0, 0.09, 0)
 	parent.add_child(base)
 
@@ -104,7 +108,7 @@ static func _window(parent: Node3D, at: Vector3, w: float, h: float, paper_glow 
 
 
 ## A house: [w] wide (x), [d] deep (z), front facing +Z. [storeys] 1 or 2 (a second, smaller storey with its own roof).
-static func house(w: float, d: float, storeys := 1, tiles := "grey", glow := true, hollow := false) -> Node3D:
+static func house(w: float, d: float, storeys := 1, tiles := "grey", glow := true, hollow := false, compact_pillars := false) -> Node3D:
 	var root := Node3D.new()
 	var walls := Mats.plaster()
 	var beams: Material = Mats.lacquer()
@@ -132,9 +136,9 @@ static func house(w: float, d: float, storeys := 1, tiles := "grey", glow := tru
 		_box(root, Vector3(sw + 0.1, 0.3, sd + 0.1), Vector3(0, y + wh + 0.15, 0), beams)  # the beam under the eaves
 		for px in [-sw / 2, sw / 2]:                                    # pillars at the corners and along the front
 			for pz in [-sd / 2, sd / 2]:
-				_pillar(root, Vector3(px, y, pz), wh, 0.17, beams)
-		_pillar(root, Vector3(-sw / 6, y, sd / 2), wh, 0.17, beams)
-		_pillar(root, Vector3(sw / 6, y, sd / 2), wh, 0.17, beams)
+				_pillar(root, Vector3(px, y, pz), wh, 0.17, beams, compact_pillars)
+		_pillar(root, Vector3(-sw / 6, y, sd / 2), wh, 0.17, beams, compact_pillars)
+		_pillar(root, Vector3(sw / 6, y, sd / 2), wh, 0.17, beams, compact_pillars)
 		if s == 0:
 			_box(root, Vector3(1.1, 2.0, 0.08), Vector3(0, y + 1.0, sd / 2 - 0.06), Mats.dark_wood())   # the door
 			_window(root, Vector3(-sw / 3, y + 1.5, sd / 2 - 0.05), 1.1, 1.0, paper_glow)

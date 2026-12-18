@@ -125,16 +125,30 @@ void fragment() {
 	if (macro_n.y < 0.0) { macro_n = -macro_n; }
 	if (smooth_compat_tracks) {
 		vec2 powder_slope = -macro_n.xz / max(macro_n.y, 0.40);
-		vec2 smoother = clamp(powder_slope * 0.62 + track_slope * 0.72, vec2(-0.64), vec2(0.64));
+		float shoulder = smoothstep(0.04, 0.60, t.g) * (1.0 - smoothstep(0.50, 0.92, t.r));
+		float track_light = mix(0.48, 0.85, shoulder);
+		vec2 smoother = clamp(powder_slope * 0.78 + track_slope * track_light, vec2(-0.64), vec2(0.64));
 		macro_n = normalize(vec3(-smoother.x, 1.0, -smoother.y));
 	}
 	float loose = (1.0 - smoothstep(0.10, 0.85, t.r)) * (1.0 - t.b * 0.70);
 	vec3 n = macro_n;
+	float soft_grain = 0.0;
 	if (has_powder_normal) {
-		vec2 rg = texture(powder_normal, xz * 1.15).rg * 2.0 - 1.0;
-		vec3 grain = vec3(rg.x, 0.0, -rg.y);
+		vec2 powder_uv = xz * 1.15;
+		if (smooth_compat_tracks) {
+			// Rake the one existing powder sample along the prevailing drift,
+			// stretching the tiny ridges without a second texture read.
+			powder_uv = vec2(dot(xz, vec2(0.86, 0.5)), dot(xz, vec2(-0.5, 0.86))) * vec2(1.12, 1.79);
+		}
+		vec2 rg = texture(powder_normal, powder_uv).rg * 2.0 - 1.0;
+		vec2 grain_xz = vec2(rg.x, -rg.y);
+		if (smooth_compat_tracks) {
+			grain_xz = vec2(0.86, 0.5) * rg.x + vec2(0.5, -0.86) * rg.y;
+			soft_grain = clamp(dot(grain_xz, vec2(0.52, -0.9)), -0.25, 0.25) * fine_visible;
+		}
+		vec3 grain = vec3(grain_xz.x, 0.0, grain_xz.y);
 		grain -= macro_n * dot(macro_n, grain);
-		n = normalize(macro_n + grain * loose * fine_visible * 0.49);
+		n = normalize(macro_n + grain * loose * fine_visible * (smooth_compat_tracks ? 0.57 : 0.49));
 	}
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	// Fade tiny crystals once they're subpixel instead of turning them into sparkly noise.
@@ -147,6 +161,18 @@ void fragment() {
 	vec3 grime = mix(vec3(1.0), vec3(0.9, 0.88, 0.86), smoothstep(0.55, 0.9, vnoise(xz * 0.35)) * (0.4 + t.r * 0.6));   // not perfectly white
 	vec3 snow_col = (mix(fresh, packed_col, t.r * 0.9) * grime + vec3(glint * 0.15)) * (1.0 - wall)
 		+ vec3(0.06) * t.g;                                         // heaped snow catches the light
+	if (smooth_compat_tracks) {
+		// Most trodden snow is still white. The cold blue is a soft occlusion
+		// color in the deep channel, not a tint across the whole track.
+		float lip = smoothstep(0.035, 0.60, t.g) * (1.0 - smoothstep(0.52, 0.92, t.r));
+		float compressed = smoothstep(0.12, 0.89, t.r);
+		float trough = smoothstep(0.62, 1.0, t.r) * (1.0 - lip);
+		vec3 pressed = mix(fresh, fresh * vec3(0.90, 0.928, 0.955), compressed);
+		pressed = mix(pressed, mix(fresh, packed_col, 0.47), trough * 0.60);
+		float soft_wall = wall * mix(0.43, 0.80, compressed) * (1.0 - lip * 0.50);
+		snow_col = (pressed * grime + vec3(glint * 0.10 + soft_grain * loose * 0.059)) * (1.0 - soft_wall);
+		snow_col += vec3(0.067, 0.072, 0.077) * lip;
+	}
 	// a cleared walkway: flagstones, with snow lying in the joints and drifting in at the edges
 	vec3 flag = texture(stone, xz * 0.45).rgb * 1.05;
 	float dust = clamp((1.0 - t.b) * 1.6 + leftover(xz) * 1.2 + (vnoise(xz * 2.3) - 0.62) * 0.9 + (vnoise(xz * 9.0) - 0.5) * 0.35, 0.0, 1.0);
@@ -167,6 +193,10 @@ void fragment() {
 	dust = max(dust, blow * 0.75 * t.b);                            // and blowing over the swept paths
 	ALBEDO = mix(flag, snow_col, dust);
 	ROUGHNESS = mix(0.73, mix(0.65, 0.975, loose), dust);
+	if (smooth_compat_tracks) {
+		// Less glossy than the heavily compressed trail, more satin than glitter.
+		ROUGHNESS = mix(0.73, mix(0.73, 0.95, loose), dust);
+	}
 	SPECULAR = mix(0.32, mix(0.37, 0.20, loose), dust);
 	RIM = loose * dust * 0.16;
 	RIM_TINT = 0.26;
