@@ -23,61 +23,7 @@ var exit_facing := Vector3.FORWARD
 var track := PackedVector3Array()
 
 const FINISH := preload("res://scripts/jade_worksite_finishes.gd")
-const BASALT := """
-shader_type spatial;
-render_mode cull_disabled, diffuse_burley;
-uniform float is_floor = 0.0;
-varying vec3 rock_p;
-varying vec3 face_n;
-float hash(vec3 p) {
-	p=fract(p*vec3(0.3183,0.3679,0.2718)+vec3(0.12,0.37,0.59));
-	p*=19.0;
-	return fract(p.x*p.y*p.z*(p.x+p.y+p.z));
-}
-float bed(vec3 p) {
-	vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
-	return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),
-		hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),
-		mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);
-}
-void vertex() {
-	rock_p=VERTEX;
-	face_n=NORMAL;
-}
-void fragment(){
-	vec3 p=rock_p;
-	vec3 n=normalize(face_n);
-	float fold=bed(p*0.34);
-	float spine=abs(sin(p.y*2.85+p.x*0.42+p.z*0.61+fold*5.1));
-	float chip=bed(p*vec3(1.19,1.8,1.33)+vec3(1.2));
-	float seams=1.0-smoothstep(0.07,0.25,spine);
-	float charcoal=bed(p*vec3(0.96,1.32,0.82));
-	float polished=smoothstep(0.31,0.77,bed(p*0.51+vec3(0,17,0)));
-	vec3 dark=vec3(0.083,0.075,0.086);
-	vec3 warm=vec3(0.203,0.146,0.117);
-	float backs=abs(sin(p.x*3.6+p.z*.71+p.y*.36+fold*4.97));
-	float slabs=(1.0-smoothstep(.06,.29,backs))*smoothstep(.36,.72,chip);
-	float soot=smoothstep(.35,.81,bed(p*vec3(.74,.19,.57)+22.4))*(1.-is_floor*.35);
-	float warm_end=smoothstep(18.,49.,-p.z);
-	vec3 stone=mix(dark,warm,smoothstep(.15,.86,fold*.64+chip*.36));
-	stone=mix(stone,stone*vec3(.51,.55,.65),soot*.54);
-	stone=mix(stone,vec3(.24,.102,.068),warm_end*(1.-soot)*.39);
-	float worn_path=(1.0-smoothstep(1.9,4.8,abs(p.x)))*is_floor;
-	ALBEDO=stone*(0.73+0.35*charcoal)*(1.0-seams*(0.39-is_floor*0.22));
-	ALBEDO=mix(ALBEDO,vec3(0.107,0.083,0.073)*(0.78+chip*0.36),worn_path);
-	float height=0.088*chip-0.039*seams+0.091*fold-0.074*slabs;
-	vec3 rx=cross(dFdy(p),n);
-	vec3 ry=cross(n,dFdx(p));
-	float d=dot(dFdx(p),rx);
-	vec3 slope=sign(d)*(rx*dFdx(height)+ry*dFdy(height))/max(abs(d),0.000001);
-	slope*=min(1.0,0.72/max(length(slope),0.002));
-	NORMAL=normalize(NORMAL-(VIEW_MATRIX*vec4(slope,0)).xyz);
-	ROUGHNESS=mix(0.92,0.53,polished*(0.42+worn_path*0.25));
-	SPECULAR=0.28+polished*0.13;
-	EMISSION=ALBEDO*(0.098+is_floor*0.04);
-}
-"""
-
+const CAVE_ROCK := preload("res://scripts/cave_rock_finish.gd")
 
 
 func build(origin := ORIGIN) -> JadeAshAdit:
@@ -100,13 +46,8 @@ func build(origin := ORIGIN) -> JadeAshAdit:
 	# the portal, but does not close the station handoff or the dry lane.
 	for j in range(1,RING_STEPS-1):
 		arch_faces.append_array(PackedVector3Array([last[0],last[j+1],last[j]]))
-	var skin := Shader.new()
-	skin.code = BASALT
-	var rock := ShaderMaterial.new()
-	rock.shader = skin
-	var path := ShaderMaterial.new()
-	path.shader = skin
-	path.set_shader_parameter("is_floor",1.0)
+	var rock := CAVE_ROCK.profile("ash")
+	var path := CAVE_ROCK.profile("ash_floor")
 	_world_shell("AshWorkingFloor",floor_faces,path)
 	_world_shell("BasaltAditsAndAlcove",arch_faces,rock)
 	_railwork(stations)

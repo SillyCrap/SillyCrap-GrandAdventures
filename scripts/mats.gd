@@ -28,6 +28,7 @@ static func _tex(img: Image) -> ImageTexture:
 
 ## Planks with grain, the odd knot, and dark seams.
 const PAINTED := "res://assets/textures/painted/"
+const WEATHERED_ROCK := preload("res://scripts/visual/weathered_rock.gdshaderinc")
 
 ## A hand-painted texture (tools/paint_textures.py), if it's there.
 static func painted(name: String) -> Texture2D:
@@ -151,6 +152,7 @@ static func stone_texture() -> Texture2D:
 const SNOWY := """
 shader_type spatial;
 render_mode diffuse_burley;
+ROCK_WEATHERING_INCLUDE
 uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec3 tint : source_color = vec3(1.0);
 uniform float scale = 0.5;              // texture repeats per metre
@@ -270,8 +272,8 @@ void fragment() {
 		if (dot(gn, nrm) < 0.0) { gn = -gn; }
 		nrm = normalize(mix(nrm, gn, 0.85));
 	}
-	highp vec3 sp = wpos;
-	if (!handheld_materials && parallax > 0.0) {                    // parallax: sample where the line of sight meets the sunken surface
+	highp vec3 sp = organic ? wr_warp(wpos*.82)/.82 : wpos;
+	if (!organic && !handheld_materials && parallax > 0.0) {                    // parallax: sample where the line of sight meets the sunken surface
 		vec3 v = normalize(CAMERA_POSITION_WORLD - wpos);
 		float h0 = h_at(wpos, nrm);
 		sp = wpos - v * (1.0 - h0) * parallax / max(dot(v, nrm), 0.3);
@@ -298,6 +300,17 @@ void fragment() {
 	float drift = vnoise(wpos.xz * 1.7) * 0.35 + vnoise(wpos.xz * 6.0) * 0.15;
 	float cover = smoothstep(0.35, 0.65, up * snow + drift * snow - 0.15) ;
 	vec3 snow_col = has_snow_tex ? untiled(snow_tex, wpos.xz * 0.35).rgb * 0.93 : vec3(0.86, 0.89, 0.96);
+	if (organic && !handheld_materials) {
+		vec4 blocks = wr_relief(wpos*1.42,true);
+		float medium = 1.0-smoothstep(.09,.50,meters_per_pixel);
+		float close = 1.0-smoothstep(.027,.17,meters_per_pixel);
+		col *= 1.0 + (blocks.y-1.0)*medium + blocks.w*close;
+		if (medium>.02 && cover<.975) {
+			float span = clamp(meters_per_pixel*.83,.065,.22)*1.42;
+			vec3 cut = wr_gradient(wpos*1.42,nrm,blocks,span,medium*.60,close*.43);
+			bumped = normalize(bumped-cut*(1.0-cover));
+		}
+	}
 	ALBEDO = mix(col, snow_col, cover);
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(mix(bumped, nrm, cover * 0.8)), 0.0)).xyz);
 	float relief = clamp(length(slope) * 0.625, 0.0, 1.0);
@@ -333,7 +346,7 @@ static func snowy(tex: Texture2D, scale: float, snow_amount := 0.6, tint := Colo
 	return _cached(key, func():
 		var m := ShaderMaterial.new()
 		var sh: Shader = _cached("sh_snowy", func():
-			var s := Shader.new(); s.code = SNOWY; return s)
+			var s := Shader.new(); s.code = SNOWY.replace("ROCK_WEATHERING_INCLUDE",WEATHERED_ROCK.code); return s)
 		m.shader = sh
 		m.set_shader_parameter("tex", tex)
 		m.set_shader_parameter("scale", scale)

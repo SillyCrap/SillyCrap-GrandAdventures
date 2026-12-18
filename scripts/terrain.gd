@@ -885,9 +885,10 @@ static func set_handheld_materials(enabled: bool) -> void:
 static func material() -> ShaderMaterial:
 	if _mat == null:
 		var sh := Shader.new()
-		sh.code = """
+		var base_code := """
 shader_type spatial;
 render_mode diffuse_burley;
+ROCK_WEATHERING_INCLUDE
 uniform vec3 rock : source_color = vec3(0.3, 0.3, 0.35);
 uniform vec3 rock2 : source_color = vec3(0.5, 0.48, 0.5);
 uniform vec3 snow : source_color = vec3(0.88, 0.9, 0.98);
@@ -954,19 +955,24 @@ void fragment() {
 	vec3 micro_slope = vec3(0.0);
 	if (painted) {                                                    // the painted rock, three ways on (triplanar)
 		vec3 bw = pow(abs(wnorm), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);
-		float k = smoothstep(0.3, 0.7, vn(wpos.xz * 0.025 + wpos.y * 0.01));   // (two scales, wandering: no tiling)
-		vec3 pr = texture(rock_tex, wpos.zy * 0.11).rgb * bw.x + texture(rock_tex, wpos.xz * 0.11).rgb * bw.y + texture(rock_tex, wpos.xy * 0.11).rgb * bw.z;
-		vec3 pr2 = texture(rock_tex, wpos.zy * 0.047 + 0.3).rgb * bw.x + texture(rock_tex, wpos.xz * 0.047 + 0.3).rgb * bw.y + texture(rock_tex, wpos.xy * 0.047 + 0.3).rgb * bw.z;
-		pr = mix(pr, pr2, k);
-		r = mix(r, pr * vec3(1.0, 0.98, 0.96), 0.75) * (0.85 + 0.3 * band);
+		float k = smoothstep(.21,.74,vn(wpos.xz*.031+wpos.y*.019));
+		highp vec3 q = wr_warp(wpos);
+		vec3 pr = texture(rock_tex,q.zy*.095).rgb*bw.x + texture(rock_tex,q.xz*.095).rgb*bw.y + texture(rock_tex,q.xy*.095).rgb*bw.z;
+		if (!handheld_materials) {
+			highp vec3 q2 = vec3(q.x*.81+q.z*.58,q.y+.16*q.x,q.z*.81-q.x*.58);
+			vec3 broad = texture(rock_tex,q2.zy*.051+.31).rgb*bw.x
+				+ texture(rock_tex,q2.xz*.051+.31).rgb*bw.y + texture(rock_tex,q2.xy*.051+.31).rgb*bw.z;
+			pr = mix(pr,broad,k*.82);
+		}
+		r = mix(r,pr*vec3(1.0,.98,.96),.48) * (.94+.12*band);
 		s *= mix(texture(snow_tex, wpos.xz * 0.12).rgb, texture(snow_tex, wpos.zx * 0.043).rgb, k) * 1.05;
 		if (has_rock_normal) {
-			vec3 near_rock = rock_slope(wpos * 0.11, bw);
+			vec3 near_rock = rock_slope(q * .095,bw);
 			vec3 far_rock = near_rock;
 			if (!handheld_materials) {
-				far_rock = rock_slope(wpos * 0.047 + vec3(0.3), bw);
+				far_rock = rock_slope(q * .051 + vec3(.31),bw);
 			}
-			micro_slope += mix(near_rock, far_rock * 0.43, k) * (1.0 - lie) * 1.65;
+			micro_slope += mix(near_rock, far_rock * 0.43, k) * (1.0-lie) * 1.04;
 		}
 		if (has_snow_normal) {
 			vec2 near_snow = normal_slope(snow_normal, wpos.xz * 0.12);
@@ -1010,8 +1016,21 @@ void fragment() {
 	float ripple = sin(along) * 0.5 + 0.5;
 	float rip_k = lie * (1.0 - steep) * smoothstep(0.3, 0.7, vn(wpos.xz * 0.05));
 	vec3 nrip = normalize(vec3(wdir.x * cos(along) * 0.12 * rip_k, 1.0, wdir.y * cos(along) * 0.12 * rip_k));
+	float rock_mask = 1.0-smoothstep(.25,.83,lie);
+	vec4 geology = vec4(0.0,1.0,0.0,0.0);
+	if (!handheld_materials && rock_mask > .025) {
+		geology = wr_relief(wpos,true);
+	}
+	float weather_band = 1.0-smoothstep(.13,.74,meters_per_pixel);
+	float weather_chip = 1.0-smoothstep(.036,.23,meters_per_pixel);
+	r *= 1.0 + rock_mask*((geology.y-1.0)*weather_band + geology.w*weather_chip);
 	micro_slope -= wnorm * dot(wnorm, micro_slope);
-	vec3 detailed_normal = normalize(wnorm + micro_slope * normal_detail);
+	vec3 physical_bed = vec3(0.0);
+	if (!handheld_materials && rock_mask>.035 && weather_band>.02) {
+		float span = clamp(meters_per_pixel*.72,.075,.29);
+		physical_bed = rock_mask * wr_gradient(wpos,wnorm,geology,span,weather_band*.72,weather_chip*.58);
+	}
+	vec3 detailed_normal = normalize(wnorm + micro_slope * normal_detail - physical_bed);
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(mix(detailed_normal, nrip, rip_k * 0.6)), 0.0)).xyz);
 	s *= 0.95 + ripple * 0.06 * rip_k;
 	s *= 0.93 + vn(wpos.xz * 0.03) * 0.1;                                                         // big soft mottling
@@ -1170,6 +1189,7 @@ void fragment() {
 	RIM_TINT = 0.23;
 }
 """
+		sh.code = base_code.replace("ROCK_WEATHERING_INCLUDE",Mats.WEATHERED_ROCK.code)
 		_mat = ShaderMaterial.new()
 		_mat.shader = sh
 		_mat.set_shader_parameter("handheld_materials", Mats.handheld_materials_enabled())

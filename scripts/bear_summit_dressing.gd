@@ -836,6 +836,14 @@ vec2 gradient(sampler2D tex,vec2 p) {
 	vec2 xy=texture(tex,p).rg*2.0-1.0;
 	return xy*vec2(1,-1)/sqrt(max(0.22,1.0-dot(xy,xy)));
 }
+vec3 relief_normal(vec3 s,vec3 base,float h) {
+	vec3 dx=dFdx(s),dy=dFdy(s);
+	vec3 rx=cross(dy,base),ry=cross(base,dx);
+	float det=dot(dx,rx);
+	vec3 bump=(rx*dFdx(h)+ry*dFdy(h))*(sign(det)/max(abs(det),0.00008));
+	float strength=1.0/(1.0+0.85*length(bump));
+	return normalize(base-bump*strength);
+}
 void vertex() { local_pos=VERTEX; up_normal=normalize(MODEL_NORMAL_MATRIX*NORMAL); }
 void fragment() {
 	highp vec3 p=local_pos;
@@ -844,7 +852,11 @@ void fragment() {
 	float shingle = noise3(p*vec3(2.7,0.47,2.45));
 	float strike = p.x*0.52+p.z*0.41;
 	float bed = p.y*2.0 + strike*1.08 + strata*1.14 + shingle*0.71;
-	float seam=(1.0-smoothstep(0.043,max(0.12,fwidth(bed)*1.24),abs(fract(bed)-0.51)))*smoothstep(0.26,0.78,coarse);
+	float joint_mask=smoothstep(0.26,0.78,coarse);
+	float seam=(1.0-smoothstep(0.033,max(0.105,fwidth(bed)*1.22),abs(fract(bed)-0.51)))*joint_mask;
+	float ledge=(1.0-smoothstep(0.071,0.26,abs(fract(bed)-0.66)))*joint_mask;
+	float fault_lane=abs(fract(p.x*0.33+p.z*0.45-p.y*0.47+coarse*0.67)-0.55);
+	float cleavage=(1.0-smoothstep(0.025,0.18,fault_lane))*smoothstep(0.49,0.77,shingle);
 	float rind=smoothstep(0.4,0.78,shingle)*(0.43+coarse*0.57);
 	float outer=clamp(COLOR.r*1.95,0.0,1.0);
 	float normal_y=abs(up_normal.y);
@@ -854,13 +866,13 @@ void fragment() {
 	float melt=(1.0-snow)*exposed_shelf*(1.0-smoothstep(0.42,0.86,normal_y))*smoothstep(0.44,0.80,shingle);
 	vec3 weights=pow(abs(up_normal),vec3(3.2));
 	weights/=max(dot(weights,vec3(1)),0.001);
-	vec3 sample_p=p*0.61+vec3(coarse,strata,strata*0.74)*0.025;
+	vec3 sample_p=p*vec3(.57,.68,.63)+vec3(coarse*.50,shingle*.22,strata*.16+coarse*.29);
 	vec3 grain=texture(rock_tex,sample_p.zy).rgb*weights.x+texture(rock_tex,sample_p.xz).rgb*weights.y
 		+texture(rock_tex,sample_p.xy).rgb*weights.z;
 	vec3 slate=mix(vec3(0.165,0.201,0.237),vec3(0.445,0.443,0.425),strata*0.52+coarse*0.38+rind*0.13);
 	vec3 inner=mix(vec3(0.11,0.077,0.057),vec3(0.34,0.265,0.211),strata*0.72+coarse*0.22);
 	vec3 patina=mix(vec3(0.97,1.03,1.10),vec3(1.10,1.02,0.88),rind);
-	vec3 layered=mix(inner,slate*patina,outer)*(0.82+strata*0.23-seam*0.18)
+	vec3 layered=mix(inner,slate*patina,outer)*(0.80+strata*0.23-seam*0.30-cleavage*0.20+ledge*0.13)
 		*mix(vec3(0.69),grain*1.46,0.75)*(1.0-melt*0.16);
 	vec3 snow_grain=texture(snow_tex,p.xz*0.80).rgb;
 	vec3 frost=mix(vec3(0.62,0.72,0.78),vec3(0.84,0.88,0.90),wind_shadow);
@@ -872,7 +884,9 @@ void fragment() {
 		bend-=up_normal*dot(up_normal,bend);
 		NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(bend*(0.46+0.13*outer-snow*0.30),0)).xyz);
 	}
-	ROUGHNESS=clamp(0.90+snow*0.05-melt*0.26,0.60,0.96);
+	float chips=(strata*0.075+ledge*0.104-seam*0.13-cleavage*0.069)*(1.0-snow*0.90);
+	NORMAL=relief_normal(VERTEX,normalize(NORMAL),chips);
+	ROUGHNESS=clamp(0.90+snow*0.05-melt*0.26-cleavage*0.075+ledge*0.028,0.60,0.96);
 	SPECULAR=0.17+melt*0.11;
 }
 """

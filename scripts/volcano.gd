@@ -218,6 +218,14 @@ float n(vec3 p){
 		mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),
 		mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);
 }
+vec3 relief_normal(vec3 s,vec3 base,float h) {
+	vec3 dx=dFdx(s),dy=dFdy(s);
+	vec3 rx=cross(dy,base),ry=cross(base,dx);
+	float det=dot(dx,rx);
+	vec3 bump=(rx*dFdx(h)+ry*dFdy(h))*(sign(det)/max(abs(det),0.00008));
+	float strength=1.0/(1.0+0.85*length(bump));
+	return normalize(base-bump*strength);
+}
 void vertex(){mountain=VERTEX/feature_scale;}
 void fragment(){
 	vec3 p=mountain;
@@ -226,7 +234,10 @@ void fragment(){
 	float soot=n(p*vec3(0.16,0.12,0.17));
 	float grit=n(p*3.7);
 	float strata=p.y*0.71+p.x*0.12-p.z*0.17+folded*2.19;
-	float crevice=1.0-smoothstep(0.045,max(0.16,fwidth(strata)*1.22),abs(fract(strata)-0.51));
+	float crevice=1.0-smoothstep(0.034,max(0.13,fwidth(strata)*1.22),abs(fract(strata)-0.51));
+	float cooled_rim=1.0-smoothstep(0.044,0.235,abs(fract(strata)-0.665));
+	float radial_cut=abs(fract(p.x*0.24+p.z*0.28-p.y*0.09+folded*0.71)-0.48);
+	float slot=(1.0-smoothstep(0.018,0.14,radial_cut))*smoothstep(0.32,0.68,clinker);
 	float slabs=smoothstep(0.41,0.73,clinker*0.53+folded*0.47);
 	vec3 ash=vec3(0.217,0.201,0.189);
 	vec3 dark=vec3(0.088,0.080,0.077);
@@ -234,7 +245,9 @@ void fragment(){
 	vec3 col=mix(dark,ash,clamp(0.28+slabs*0.51+COLOR.r*0.30-soot*0.17,0.0,1.0));
 	col=mix(col,oxide,smoothstep(0.46,0.84,folded)*0.28+COLOR.b*0.32);
 	float fractures=crevice*smoothstep(0.22,0.76,clinker*0.63+folded*0.37);
-	ALBEDO=col*(0.81+0.24*clinker+0.16*grit-fractures*0.30);
+	ALBEDO=col*(0.80+0.24*clinker+0.16*grit-fractures*0.36-slot*0.23+cooled_rim*0.09);
+	float relief=(clinker*0.10+folded*0.155+cooled_rim*slabs*0.15-fractures*0.20-slot*0.18)*feature_scale;
+	NORMAL=relief_normal(VERTEX,normalize(NORMAL),relief);
 	// Retain shaded rock detail without lighting the scenery or changing world fog.
 	EMISSION=ALBEDO*(0.070+0.055*clinker);
 	ROUGHNESS=0.94-0.10*clinker+0.05*crevice;

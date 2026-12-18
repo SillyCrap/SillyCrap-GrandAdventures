@@ -1,6 +1,7 @@
 extends RefCounted
 ## Render-only alpine scarp beyond Cloud Dock. All coordinates share the
 ## existing far wharves' world frame. No collision or route changes.
+const RELIEF := preload("res://scripts/cloud_strata_relief.gd")
 const RIDGES := [
 	# center, lateral reach, forward reach, stratigraphy rise, rock tint offset
 	Vector4(77,12,4.6,-3),Vector4(95,8.6,4.4,1),
@@ -29,37 +30,30 @@ shader_type spatial;
 render_mode cull_disabled;
 varying vec3 rock_pos;
 varying vec3 rock_normal;
+""" + RELIEF.COMMON + """
 void vertex(){
 	rock_pos=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
 	rock_normal=normalize(MODEL_NORMAL_MATRIX*NORMAL);
 }
 void fragment(){
 	vec3 p=rock_pos;
-	float seam=p.y+p.x*0.138+1.2*sin(p.x*.185)+.6*sin(p.z*.44+p.x*.35);
-	float shale=.042*sin(seam*1.8)+.027*sin(seam*4.4+p.x*.68);
-	float chips=.028*sin(p.x*1.77+p.z*1.49)*sin(p.y*3.91-p.x*.82)
-		+.014*cos(p.y*8.85+p.z*8.17)*sin(p.x*6.65+p.z*8.02);
-	float tone=clamp(shale+chips,-.08,.08);
-	float ice = smoothstep(.30,.68,COLOR.b) *
-		smoothstep(-.15,.66,sin(p.x*.51+p.z*.37)+.52*sin(seam*1.9));
+	float metres_per_pixel=max(length(dFdx(p)),length(dFdy(p)));
+	vec3 strata=strata_field(p,metres_per_pixel,2.35);
+	float glaze=smoothstep(.34,.70,strata.y);
+	float ice=smoothstep(.31,.67,COLOR.b)*smoothstep(.43,.71,strata.y);
 	if (COLOR.a < .5) {
-		float wind_break = 6.0*sin(p.x*.127+p.z*.082)+3.4*sin(p.z*.233-p.x*.17)
-			+1.9*sin(p.x*.445+p.z*.371);
-		float pockets = smoothstep(80.0,105.0,p.y+wind_break)
-			*smoothstep(.32,.67,rock_normal.y);
-		float fluting = .044*sin(p.x*.48+p.y*.21+sin(p.z*.3)*.7);
-		tone += fluting;
-		ice = pockets;
-		tone *= .42;
+		float winds=6.0*sin(p.x*.127+p.z*.082)+3.4*sin(p.z*.233-p.x*.17);
+		ice=smoothstep(81.0,104.0,p.y+winds)
+		*smoothstep(.34,.69,rock_normal.y+(strata.y-.53)*.39);
 	}
-	vec3 slate=vec3(.29,.316,.355)+tone+vec3(.025,.020,.011)*sin(p.x*.23);
-	vec3 snow=vec3(.66,.73,.79)+tone*.56;
-	ALBEDO=mix(slate,snow,ice);
-	float grain=sin(seam*13.9+p.x*3.0) * sin(p.z*5.16+p.x*6.23);
-	NORMAL=normalize(NORMAL + vec3(shale,grain*.042,chips*.7));
-	ROUGHNESS=.94;
+	vec3 slate=mix(vec3(.215,.249,.294),vec3(.356,.382,.398),glaze);
+	slate*=1.0-.26*strata.z+.23*strata.x;
+	ALBEDO=mix(slate,vec3(.66,.73,.79),ice);
+	NORMAL=strata_bump(VERTEX,normalize(NORMAL),strata.x,.52*(1.0-.86*ice)*(1.0-smoothstep(.085,.42,metres_per_pixel)));
+	ROUGHNESS=mix(.94-.07*strata.z,.86,ice);
 }"""
 	finish.shader = shader
+	finish.set_shader_parameter("handheld_relief",Mats.handheld_materials_enabled())
 	st.set_material(finish)
 	for k in RIDGES.size():
 		var r: Vector4 = RIDGES[k]
@@ -103,7 +97,7 @@ void fragment(){
 				_tri(st,b,d,c,rock.lightened(.027))
 	for k in SHELVES.size():
 		_bench(st,SHELVES[k],k)
-	# Receding individually silhouetted peaks, behind both berths. The forward
+	# Receding eroded massif, behind both berths. The forward
 	# rock mass never enters the established ferry corridor.
 	_eroded_massif(st)
 	var cliff := MeshInstance3D.new()
@@ -159,8 +153,8 @@ static func _eroded_massif(st: SurfaceTool) -> void:
 	var bands := PackedFloat32Array([0.0,0.24,0.44,0.49,0.66,0.72,0.87,0.93,1.0,0.98,0.73,0.15,0.0])
 	var depths := PackedFloat32Array([-140.5,-142.5,-147.1,-146.0,-150.8,-150.1,-156.6,-156.0,-161.0,-167.5,-174.7,-180.1,-181.0])
 	var rows: Array[PackedVector3Array] = []
-	for i in 63:
-		var x := minf(173.0,50.0+float(i)*2.0)
+	for i in 83:
+		var x := minf(173.0,50.0+float(i)*1.5)
 		var crest := _height_profile(profile,x)
 		var row := PackedVector3Array()
 		for j in bands.size():
@@ -168,10 +162,12 @@ static func _eroded_massif(st: SurfaceTool) -> void:
 			var skirt := 43.0+4.5*sin(x*.048)
 			var ravine := pow(0.5+0.5*sin((x+j*0.53)*0.305+sin(x*.085)*1.3),5.0)
 			var chip := .68*sin(x*1.31+j*1.27)+.38*cos(x*.67-j*2.01)
-			var scour := ravine * sin(PI*w*.93)
+			var wash := pow(0.5+0.5*sin(x*.71+j*.61+1.14*cos(x*.23)),8.0)
+			var scour := (ravine + .32*wash) * sin(PI*w*.93)
 			var z := depths[j] + 1.8*sin(x*.082) + .9*sin(x*.31+j*.3)
 			if j < 8:
-				z -= scour*3.1
+				z -= scour*3.7
+				z += .82*sin(x*.23+j*1.81)*w
 			var y := lerpf(skirt,crest,w)+chip*minf(w*2.5,1.0)-2.9*scour
 			row.append(Vector3(x,y,clampf(z,-181.19,-137.5)))
 		rows.append(row)

@@ -20,68 +20,9 @@ const KEEP_Y := [
 	Vector4(18.0,-18.0,2.68,0.0),Vector4(18,6.0,2.81,0.0),
 ]
 var _corridors: Array[Vector4] = []
-var _geology: Shader
+const CAVE_ROCK := preload("res://scripts/cave_rock_finish.gd")
 var _face_mat: ShaderMaterial
 var _floor_mat: ShaderMaterial
-
-const STONE := """
-shader_type spatial;
-render_mode cull_disabled, diffuse_burley;
-uniform float floor_finish = 0.0;
-varying vec3 p;
-varying vec3 normal_local;
-float hash(vec3 q){
-	q=fract(q*vec3(.3183,.3679,.2718)+vec3(.12,.37,.59)); q*=19.;
-	return fract(q.x*q.y*q.z*(q.x+q.y+q.z));
-}
-float noise(vec3 q){
-	vec3 i=floor(q),f=fract(q); f=f*f*(3.-2.*f);
-	return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),
-		hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),
-		mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);
-}
-void vertex(){
-	p=VERTEX+MODEL_MATRIX[3].xyz*0.006;
-	normal_local=NORMAL;
-}
-void fragment(){
-	vec3 n=normalize(normal_local);
-	float broad=noise(p*.31);
-	float breakage=noise(p*vec3(.85,1.32,.92)+vec3(15.2,19.3,4.1));
-	float grit=noise(p*3.57);
-	float folded=p.y*2.45+p.x*.23-p.z*.42+broad*3.94+breakage*.52;
-	float beds=abs(sin(folded));
-	float seam=(1.-smoothstep(.02,.23,beds))*(.38+.62*breakage);
-	float chipped=smoothstep(.30,.73,noise(p*vec3(1.7,2.3,1.59)));
-	float wet=smoothstep(.54,.88,broad*.67+breakage*.33);
-	vec3 warp=vec3(breakage*.68,broad*.48,grit*.09);
-	float shear=abs(sin(p.x*1.46-p.y*.84+p.z*1.77+broad*4.56));
-	float split=(1.-smoothstep(.026,.16,shear))*smoothstep(.33,.68,noise(p*.83+warp+12.0));
-	vec3 chips_at=p*vec3(3.12,4.26,3.26)+warp;
-	float rubble=noise(chips_at);
-	float cuts=smoothstep(.53,.80,rubble);
-	float seam_green=(1.-smoothstep(.07,.27,beds))*smoothstep(.60,.83,noise(p*.43+18.0))*(1.-floor_finish);
-	vec3 slate=mix(vec3(.104,.096,.080),vec3(.275,.222,.164),broad*.68+breakage*.32);
-	vec3 clay=mix(vec3(.122,.103,.065),vec3(.249,.187,.126),broad*.57+breakage*.43);
-	vec3 albedo=mix(slate,clay,floor_finish)*(.78+.22*breakage+.16*grit);
-	albedo*=1.-seam*(.39-.19*floor_finish)-split*.19;
-	albedo=mix(albedo,vec3(.22,.226,.18),cuts*(.12+.16*floor_finish));
-	albedo=mix(albedo,vec3(.14,.27,.19),seam_green*.63);
-	albedo+=vec3(.054,.045,.031)*smoothstep(.49,.95,chipped)*(1.-seam);
-	ALBEDO=albedo*(1.-wet*.17);
-	EMISSION=ALBEDO*(.082+.032*floor_finish);
-	float micro=(.095*breakage-.055*seam-.063*split+.032*grit+.041*chipped+.044*cuts);
-	vec3 a=cross(dFdy(p),n);
-	vec3 b=cross(n,dFdx(p));
-	float det=dot(dFdx(p),a);
-	vec3 dx=sign(det)*(a*dFdx(micro)+b*dFdy(micro))/max(abs(det),.000001);
-	dx*=min(1.,.69/max(length(dx),.001));
-	NORMAL=normalize(NORMAL-(VIEW_MATRIX*vec4(dx,0.)).xyz);
-	ROUGHNESS=.92-wet*.28;
-	SPECULAR=.25+wet*.17;
-}
-"""
-
 
 static func dress(parent: Node3D, routes: Array[PackedVector3Array]) -> JadeExcavationRelief:
 	var existing := parent.get_node_or_null("JadeRoughExcavation") as JadeExcavationRelief
@@ -95,13 +36,8 @@ static func dress(parent: Node3D, routes: Array[PackedVector3Array]) -> JadeExca
 
 
 func _build(routes: Array[PackedVector3Array]) -> void:
-	_geology = Shader.new()
-	_geology.code = STONE
-	_face_mat = ShaderMaterial.new()
-	_face_mat.shader = _geology
-	_floor_mat = ShaderMaterial.new()
-	_floor_mat.shader = _geology
-	_floor_mat.set_shader_parameter("floor_finish",1.0)
+	_face_mat = CAVE_ROCK.profile("jade")
+	_floor_mat = CAVE_ROCK.profile("jade_floor")
 	for lane: PackedVector3Array in routes:
 		for i in lane.size()-1:
 			var a := lane[i]-HALL_CENTER

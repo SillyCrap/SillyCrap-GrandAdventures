@@ -19,6 +19,14 @@ float mass(vec3 k) {
 	return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
 	mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);
 }
+vec3 relief_normal(vec3 s,vec3 base,float h) {
+	vec3 dx=dFdx(s),dy=dFdy(s);
+	vec3 rx=cross(dy,base),ry=cross(base,dx);
+	float det=dot(dx,rx);
+	vec3 bump=(rx*dFdx(h)+ry*dFdy(h))*(sign(det)/max(abs(det),0.00008));
+	float strength=1.0/(1.0+0.85*length(bump));
+	return normalize(base-bump*strength);
+}
 void vertex(){
 	p=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz-origin;
 	nn=normalize(MODEL_NORMAL_MATRIX*NORMAL);
@@ -28,25 +36,34 @@ void fragment(){
 	vec3 n=normalize(nn);
 	vec3 w=pow(abs(n),vec3(4.0));
 	w/=max(dot(w,vec3(1.0)),0.001);
-	vec3 diffuse_tex=texture(stone_color,q.zy*0.32).rgb*w.x
-		+ texture(stone_color,q.xz*0.35).rgb*w.y + texture(stone_color,q.xy*0.39).rgb*w.z;
-	vec2 sx=texture(stone_n,q.zy*0.41).rg*2.0-1.0;
-	vec2 sy=texture(stone_n,q.xz*0.45).rg*2.0-1.0;
-	vec2 sz=texture(stone_n,q.xy*0.51).rg*2.0-1.0;
 	float ash=mass(q*0.27+vec3(0.7,9.1,2.0));
 	float grain=mass(q*4.65);
 	float ridged=mass(q*1.7 + ash*0.61);
+	vec3 warped=q+vec3(ash*.74,ridged*.15,ash*.92);
+	vec3 diffuse_tex=texture(stone_color,warped.zy*0.32).rgb*w.x
+		+ texture(stone_color,warped.xz*0.35).rgb*w.y + texture(stone_color,warped.xy*0.39).rgb*w.z;
+	vec2 sx=texture(stone_n,warped.zy*0.41).rg*2.0-1.0;
+	vec2 sy=texture(stone_n,warped.xz*0.45).rg*2.0-1.0;
+	vec2 sz=texture(stone_n,warped.xy*0.51).rg*2.0-1.0;
 	float strat=p.y*0.78+p.z*0.037+ash*0.79+p.x*0.091;
 	float seam=1.0-smoothstep(0.049,max(0.14,fwidth(strat)*1.3),abs(fract(strat)-0.47));
-	float join=seam*smoothstep(0.42,0.75,ridged);
+	float bare=smoothstep(0.24,0.74,abs(n.x)*0.45+abs(n.z)*0.55+ridged*0.45);
+	float line=abs(fract(p.x*0.30-p.z*0.25+p.y*0.13+ash*0.36)-0.49);
+	float shatter=(1.0-smoothstep(0.018,0.147,line))*smoothstep(0.29,0.71,ridged)*bare;
+	float join=seam*smoothstep(0.31,0.75,ridged)*(0.48+bare*0.52);
+	float ledge=(1.0-smoothstep(0.060,0.248,abs(fract(strat)-0.64)))*ridged;
 	vec3 col=mix(vec3(0.067,0.056,0.052),vec3(0.243,0.199,0.170),ash);
 	col=mix(col,diffuse_tex*vec3(0.64,0.54,0.46),0.48);
-	col*=mix(vec3(1.0),COLOR.rgb*1.49,rim)*(.86+grain*.21-join*.31);
+	col*=mix(vec3(1.0),COLOR.rgb*1.49,rim)*(.84+grain*.21-join*.36-shatter*0.22+ledge*0.13);
+	// Warm oxidation sits in protected cracks; silver-grey ash stays matte.
+	col+=ledge*vec3(0.019,0.011,0.006)*(0.47+bare*0.53);
 	ALBEDO=col;
 	ROUGHNESS=0.91+grain*0.075;
 	SPECULAR=0.17;
 	vec3 bumps=vec3(0.0,sx.y,sx.x)*w.x+vec3(sy.x,0,sy.y)*w.y+vec3(sz.x,sz.y,0)*w.z;
-	NORMAL=normalize((VIEW_MATRIX*vec4(normalize(n+(bumps-n*dot(n,bumps))*0.57),0.0)).xyz);
+	vec3 mapped=normalize((VIEW_MATRIX*vec4(normalize(n+(bumps-n*dot(n,bumps))*0.47),0.0)).xyz);
+	if(dot(mapped,NORMAL)<0.0) mapped=-mapped;
+	NORMAL=relief_normal(VERTEX,mapped,(ledge*.11-join*.16-shatter*.105+ridged*.11)*(0.48+bare*0.52));
 }
 """
 

@@ -354,14 +354,29 @@ float n(vec3 p){
 		mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),
 		mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);
 }
+vec3 relief_normal(vec3 s,vec3 base,float h) {
+	vec3 dx=dFdx(s),dy=dFdy(s);
+	vec3 rx=cross(dy,base),ry=cross(base,dx);
+	float det=dot(dx,rx);
+	vec3 bump=(rx*dFdx(h)+ry*dFdy(h))*(sign(det)/max(abs(det),0.00008));
+	float strength=1.0/(1.0+0.85*length(bump));
+	return normalize(base-bump*strength);
+}
 void vertex(){rock_pos=(MODEL_MATRIX*vec4(VERTEX,1)).xyz;slope=normalize(MODEL_NORMAL_MATRIX*NORMAL);}
 void fragment(){
 	vec3 p=rock_pos;
 	float weather=n(p*0.061);
 	float stone=n(p*vec3(0.43,0.57,0.34));
 	float chips=n(p*1.79);
-	float bed=p.y*0.47+p.x*0.17-p.z*0.09+weather*1.96;
-	float seam=(1.0-smoothstep(0.041,max(0.13,fwidth(bed)*1.34),abs(fract(bed)-0.51)))*smoothstep(0.25,0.75,stone);
+	// Each major bed turns with the deep folds rather than wrapping as even stripes.
+	float bed=p.y*0.47+p.x*0.20-p.z*0.11+weather*2.08+stone*0.47;
+	float seam_pos=abs(fract(bed)-0.53);
+	float seam_mask=smoothstep(0.24,0.77,stone);
+	float seam=(1.0-smoothstep(0.027,max(0.10,fwidth(bed)*1.13),seam_pos))*seam_mask;
+	float ledge=seam_mask*(1.0-smoothstep(0.065,0.29,abs(fract(bed)-0.68)));
+	float fault=abs(fract(p.x*0.146-p.y*0.06+p.z*.13+stone*.36)-0.51);
+	float split=(1.0-smoothstep(0.017,0.19,fault))*smoothstep(0.41,0.80,weather);
+	float cut=seam+0.42*split;
 	float frost_height=smoothstep(175.0,322.0,p.y+weather*11.0);
 	float face_slope=(FRONT_FACING?slope.y:-slope.y);
 	float snowbank=smoothstep(0.39,0.79,face_slope+(weather-0.48)*0.40)
@@ -371,10 +386,17 @@ void fragment(){
 		*smoothstep(0.23,0.76,weather*0.71+stone*0.38)*smoothstep(-0.35,0.60,face_slope);
 	float snow=max(max(snowbank,crest),rime*0.55);
 	vec3 w=pow(abs(slope),vec3(2.85)); w/=max(dot(w,vec3(1.0)),0.001);
-	vec3 grain=texture(rock_tex,p.zy*0.215).rgb*w.x+texture(rock_tex,p.xz*0.215).rgb*w.y
-		+texture(rock_tex,p.xy*0.215).rgb*w.z;
+	// De-phase projected grain across broad folds without repeating atlas
+	// tiles or adding additional sampler reads.
+	vec3 warp=p*vec3(.185,.247,.209)+vec3(weather*.69,stone*.17,weather*.87+stone*.14);
+	vec3 grain=texture(rock_tex,warp.zy).rgb*w.x+texture(rock_tex,warp.xz).rgb*w.y
+		+texture(rock_tex,warp.xy).rgb*w.z;
 	vec3 slate=mix(vec3(0.143,0.158,0.178),vec3(0.36,0.366,0.368),clamp(weather*0.57+stone*0.48,0.0,1.0));
-	slate*=(0.89+0.20*chips-seam*0.27)*mix(vec3(0.81),grain*1.48,0.40);
+	// Quartz catches the scarp edges, sheltered hollows keep the cold blue-grey.
+	slate*=(0.86+0.19*chips-cut*0.34+ledge*0.084)*mix(vec3(0.76),grain*1.49,0.52);
+	slate+=vec3(0.021,0.030,0.034)*ledge;
+	float raised = (stone*0.29+chips*0.047+ledge*0.15-cut*0.16)*(1.0-snow*0.86);
+	NORMAL=relief_normal(VERTEX,normalize(NORMAL),raised);
 	vec3 snow_color=mix(vec3(0.57,0.65,0.73),vec3(0.91,0.93,0.94),0.48+weather*0.40);
 	ALBEDO=mix(slate,snow_color,snow);
 	EMISSION=ALBEDO*0.026;

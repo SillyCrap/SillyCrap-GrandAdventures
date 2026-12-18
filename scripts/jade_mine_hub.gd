@@ -23,7 +23,7 @@ var routes: Array[PackedVector3Array] = []
 var shuttles: Array[Node3D] = []
 var cliff_inside := Vector3.ZERO
 var ash_exit: Area3D
-var _stone: ShaderMaterial
+const CAVE_ROCK := preload("res://scripts/cave_rock_finish.gd")
 var _rail: StandardMaterial3D
 
 
@@ -119,9 +119,7 @@ func _exchange_hall() -> void:
 
 
 func hall_material() -> Material:
-	var ground_rock := _cave_stone().duplicate() as ShaderMaterial
-	ground_rock.set_shader_parameter("finish_bias",Color(0.42,0.35,0.28))
-	return ground_rock
+	return CAVE_ROCK.profile("jade_shell")
 
 
 func _frame_junctions() -> void:
@@ -476,44 +474,7 @@ func _mesh(st: SurfaceTool, mat: Material, label: String) -> void:
 
 
 func _cave_stone() -> ShaderMaterial:
-	if _stone != null:
-		return _stone
-	var shader := Shader.new()
-	shader.code="""
-shader_type spatial;
-render_mode cull_disabled;
-varying vec3 p;
-varying vec3 n;
-uniform sampler2D shale : source_color, repeat_enable, filter_linear_mipmap;
-uniform vec3 finish_bias:source_color=vec3(1.0);
-uniform sampler2D grain : hint_normal, repeat_enable, filter_linear_mipmap;
-void vertex(){p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;n=normalize(MODEL_NORMAL_MATRIX*NORMAL);}
-void fragment(){
-	vec3 nn=normalize(n);
-	vec3 w=pow(abs(nn),vec3(4.));
-	w/=max(w.x+w.y+w.z,.001);
-	vec3 bed=texture(shale,p.zy*.42).rgb*w.x+texture(shale,p.xz*.48).rgb*w.y+texture(shale,p.xy*.43).rgb*w.z;
-	float chips=cos(p.x*10.3+sin(p.z*3.3))*sin(p.y*17.3+p.z*9.5);
-	float seam=pow(clamp(abs(sin(p.y*7.1 + sin(p.z*.39)*1.2 + sin(p.x*.40)))-.36,0.,1.)*1.6,4.0);
-	float oxide=.50+.50*sin(p.y*.51+p.x*.19+sin(p.z*.31)*.92);
-	ALBEDO=mix(COLOR.rgb*finish_bias*vec3(.65,.60,.52),bed*vec3(.61,.51,.38),.69)
-		*(.91+.054*chips-.16*seam+.13*oxide);
-	EMISSION=ALBEDO*.050;
-	vec3 m=texture(grain,p.zy*.69).rgb*w.x+texture(grain,p.xz*.73).rgb*w.y+texture(grain,p.xy*.70).rgb*w.z;
-	NORMAL_MAP=m;
-	NORMAL_MAP_DEPTH=.61;
-	ROUGHNESS=.82;
-}
-"""
-	_stone=ShaderMaterial.new()
-	_stone.shader=shader
-	var stone := Mats.painted("rock")
-	_stone.set_shader_parameter("shale",stone if stone else Mats.stone_texture())
-	var paint:=Mats.painted("rock_n")
-	if paint==null:
-		paint=Mats.fiber_finish(false).normal_texture
-	_stone.set_shader_parameter("grain",paint)
-	return _stone
+	return CAVE_ROCK.profile("jade_piers")
 
 
 func _rails_mat() -> StandardMaterial3D:
