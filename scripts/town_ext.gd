@@ -234,7 +234,7 @@ func _cliff_temples() -> void:
 ## A path of stone steps from point to point (stairs where it climbs, flagstones where it's level), with a
 ## railing of carved stone "log" posts and rails along the open side. [walkable]: a smooth ramp under the steps
 ## so the pets can climb it.
-func path(points: Array, width := 1.8, open_side := 1.0, walkable := true) -> void:
+func path(points: Array, width := 1.8, open_side := 1.0, walkable := true, finish := &"") -> void:
 	paths.append(points)
 	var stone := Mats.stone()
 	var log_mat := StandardMaterial3D.new(); log_mat.albedo_color = Color(0.74, 0.7, 0.62); log_mat.roughness = 0.95
@@ -257,9 +257,15 @@ func path(points: Array, width := 1.8, open_side := 1.0, walkable := true) -> vo
 			body.add_child(cs)
 			body.transform = Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -atan2(rise, run)), (a + b) * 0.5 - Vector3(0, 0.15, 0))
 			add_child(body)
+		# The west lookout uses real timber geometry over the same walkable ramp.
+		var kit_drew := false
+		if finish == &"cliff_stairs":
+			kit_drew = _lookout_stair_finish(a, yaw, run, rise, width)
+		elif finish == &"platform_wood":
+			kit_drew = _lookout_landing_finish(a, b, yaw, run, width)
 		# the steps you see
 		var n := maxi(1, int(run / 0.5)) if absf(rise) > 0.1 else maxi(1, int(run / 1.2))
-		for k in n:
+		for k in (0 if kit_drew else n):
 			var t0 := float(k) / n; var t1 := float(k + 1) / n
 			var p0 := a.lerp(b, t0); var p1 := a.lerp(b, t1)
 			var step := MeshInstance3D.new(); var bm := BoxMesh.new()
@@ -270,7 +276,7 @@ func path(points: Array, width := 1.8, open_side := 1.0, walkable := true) -> vo
 		# the railing: posts every ~1.6 m, two rails between them
 		var posts := maxi(1, int(run / 1.6))
 		var prev := Vector3.ZERO
-		for k in posts + 1:
+		for k in (0 if kit_drew and finish == &"cliff_stairs" else posts + 1):
 			var p := a.lerp(b, float(k) / posts) + side * (width * 0.5 - 0.1)
 			var post := MeshInstance3D.new(); var pm := CylinderMesh.new(); pm.top_radius = 0.09; pm.bottom_radius = 0.1; pm.height = 1.1
 			pm.material = log_mat; post.mesh = pm; post.position = p + Vector3(0, 0.55, 0)
@@ -292,6 +298,57 @@ func path(points: Array, width := 1.8, open_side := 1.0, walkable := true) -> vo
 			add_child(rb)
 
 
+## Fit the banked kit flight to the existing lookout ramp without importing its collision.
+## The wood mesh's +X points uphill; deform only its run, leaving the original baked UVs intact.
+func _lookout_stair_finish(a: Vector3, yaw: float, run: float, rise: float, width: float) -> bool:
+	var art := Kit.place(self, "cliff_stairs", a, yaw - PI * 0.5, 1.2590747)
+	if art == null:
+		return false
+	var instance := art.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var material := instance.get_active_material(0)
+	var shell := instance.mesh.surface_get_arrays(0)
+	var positions: PackedVector3Array = shell[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = shell[Mesh.ARRAY_NORMAL]
+	var tangents: PackedFloat32Array = shell[Mesh.ARRAY_TANGENT]
+	var y_scale := rise / 0.64
+	var z_scale := width / 0.36
+	for i in positions.size():
+		var v := positions[i]
+		# The last quarter of the source mesh is its level rock cap, not more stairs.
+		# Keep that cap short enough to end on the turn rather than through its deck.
+		var x_scale := run * (0.945 / 0.915 if v.x <= 0.305 else 0.095 / 0.325)
+		var local_x := (v.x + 0.61) * x_scale if v.x <= 0.305 else run * 0.945 + (v.x - 0.305) * x_scale
+		positions[i] = Vector3(local_x, (v.y - 0.06) * y_scale - 0.04, v.z * z_scale)
+		var n := normals[i]
+		normals[i] = Vector3(n.x / x_scale, n.y / y_scale, n.z / z_scale).normalized()
+		if i * 4 + 3 < tangents.size():
+			var t := Vector3(tangents[i * 4] * x_scale, tangents[i * 4 + 1] * y_scale, tangents[i * 4 + 2] * z_scale).normalized()
+			tangents[i * 4] = t.x; tangents[i * 4 + 1] = t.y; tangents[i * 4 + 2] = t.z
+	shell[Mesh.ARRAY_VERTEX] = positions
+	shell[Mesh.ARRAY_NORMAL] = normals
+	shell[Mesh.ARRAY_TANGENT] = tangents
+	var fitted := ArrayMesh.new()
+	fitted.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, shell)
+	instance.mesh = fitted
+	instance.set_surface_override_material(0, material)
+	return true
+
+
+func _lookout_landing_finish(a: Vector3, b: Vector3, yaw: float, run: float, width: float) -> bool:
+	var art := Kit.place(self, "platform_wood", (a + b) * 0.5 - Vector3.UP * 0.95, yaw, 0.8845613)
+	if art == null:
+		return false
+	# Keep the deck's top near the existing plate; its rail and walk collision are unchanged.
+	art.scale = Vector3((width + 0.04) / 0.7751409, 3.45, (run + 0.06) / 0.8845613)
+	# This dormant kit model is only used here; bring its fresh orange timber in line
+	# with the older stair without adding a material layer or another sampled texture.
+	var instance := art.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var timber := instance.get_active_material(0) as BaseMaterial3D
+	if timber != null:
+		timber.albedo_color = Color(0.77, 0.74, 0.70)
+	return true
+
+
 ## Stone pillars holding a path up off the ground below.
 func _piers(points: Array, below: float) -> void:
 	for p in points:
@@ -308,8 +365,8 @@ func _mountain_paths() -> void:
 	# up the terrace's west wall: a switchback of steps to a little lookout perch (a gold nugget for the climb)
 	var lane1 := [Vector3(-12.9, t, -28.5), Vector3(-12.9, t + 4.6, -37.0)]
 	var lane2 := [Vector3(-10.9, t + 4.6, -38.0), Vector3(-10.9, t + 9.2, -29.6), Vector3(-10.9, t + 9.2, -28.6)]   # (starts clear of the landing's crossing)
-	path(lane1, 1.8, 1.0)                                       # (railed on the side over the terrace...)
-	path([Vector3(-13.9, t + 4.6, -38.8), Vector3(-9.8, t + 4.6, -38.8)], 3.6, -1.0)   # the turn: a landing, railed at the back
+	path(lane1, 1.8, 1.0, true, &"cliff_stairs")                                       # (railed on the side over the terrace...)
+	path([Vector3(-13.9, t + 4.6, -38.8), Vector3(-9.8, t + 4.6, -38.8)], 3.6, -1.0, true, &"platform_wood")   # the turn: a landing, railed at the back
 	path(lane2, 2.2, -1.0)                                      # (...and this one too, once it's above the first)
 	path([Vector3(-9.3, t + 4.6, -40.4), Vector3(-9.3, t + 4.6, -37.2)], 0.4, 1.0, false)   # a rail across the landing's open end...
 	var stop := StaticBody3D.new(); stop.position = Vector3(-9.0, t + 5.2, -38.8)                    # ...that stops you, just past it

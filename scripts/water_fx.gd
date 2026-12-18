@@ -9,7 +9,7 @@ class_name WaterFx
 ## Everything here is a CPUParticles3D or a shader on a quad: cheap enough to scatter about.
 
 const WATER := {"drop": Color(0.73, 0.87, 0.97, 0.74), "ring": Color(0.89, 0.95, 0.99), "speed": 1.0}
-const HONEY := {"drop": Color(1.0, 0.68, 0.12, 1.0), "ring": Color(1.0, 0.82, 0.35), "speed": 0.35}
+const HONEY := {"drop": Color(1.0, 0.68, 0.12, 1.0), "ring": Color(1.0, 0.82, 0.35), "speed": 0.28}
 
 var kind := "water"
 var width := 2.0
@@ -35,6 +35,64 @@ static func splash(parent: Node3D, at: Vector3, w: float, kind_ := "water", face
 		if s:
 			s.loop_at("waterfall_loop" if kind_ == "water" else "stream_loop", fx, -8.0 if kind_ == "water" else -18.0)
 	return fx
+
+
+## A low, directional spray at a river rapid. The channel material supplies
+## the trailing foam: no waterfall mist, expanding quads or per-frame solver.
+static var _current_drop: Mesh
+static func _rapid_beads() -> Mesh:
+	if _current_drop == null:
+		var bead := SphereMesh.new()
+		bead.radius = 0.035; bead.height = 0.07; bead.radial_segments = 5; bead.rings = 2
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color(0.72, 0.86, 0.94)
+		material.roughness = 0.28
+		bead.material = material
+		_current_drop = bead
+	return _current_drop
+
+
+static func current_spray(parent: Node3D, at: Vector3, span: float, downstream: Vector3, speed: float) -> CPUParticles3D:
+	var spray := CPUParticles3D.new()
+	spray.name = "RapidSpray"
+	spray.position = at
+	spray.rotation.y = atan2(downstream.x, downstream.z)
+	spray.amount = 14
+	spray.lifetime = 0.52
+	spray.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	spray.emission_box_extents = Vector3(span * 0.45, 0.015, 0.48)
+	spray.direction = Vector3(0.0, 0.64, 1.0).normalized()
+	spray.spread = 23.0
+	spray.gravity = Vector3(0.0, -8.5, 0.0)
+	spray.initial_velocity_min = speed * 0.52
+	spray.initial_velocity_max = speed * 0.81
+	spray.scale_amount_min = 0.50
+	spray.scale_amount_max = 1.22
+	spray.mesh = _rapid_beads()
+	spray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(spray)
+	return spray
+
+
+## Shared rapid bead mesh, one very small short-lived crown. The river owns the pool.
+static func hoof_spray() -> CPUParticles3D:
+	var spray := CPUParticles3D.new()
+	spray.name = "WetHoofSpray"
+	spray.emitting = false
+	spray.one_shot = true
+	spray.explosiveness = 1.0
+	spray.amount = 5
+	spray.lifetime = 0.35
+	spray.direction = Vector3(0,0.91,0.28).normalized()
+	spray.spread = 51.0
+	spray.gravity = Vector3(0,-9.8,0)
+	spray.initial_velocity_min = 0.73
+	spray.initial_velocity_max = 1.48
+	spray.scale_amount_min = 0.47
+	spray.scale_amount_max = 0.86
+	spray.mesh = _rapid_beads()
+	spray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return spray
 
 
 ## A spot where drops keep gathering and falling: from [tip] down onto [floor_y], one every [every] seconds or so.
@@ -123,9 +181,9 @@ func _droplets(face: Vector3) -> void:
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	p.emission_box_extents = Vector3(width * 0.45, 0.05, 0.3)
 	p.direction = (Vector3.UP * 1.6 + face.normalized() * 0.6).normalized()
-	p.spread = 30.0 if honey else 42.0
-	p.initial_velocity_min = 0.6 if honey else 2.2
-	p.initial_velocity_max = 1.3 if honey else 4.2
+	p.spread = 22.0 if honey else 42.0
+	p.initial_velocity_min = 0.44 if honey else 2.2
+	p.initial_velocity_max = 1.0 if honey else 4.2
 	p.gravity = Vector3(0, -9.8, 0)
 	p.scale_amount_min = 0.6; p.scale_amount_max = 1.4
 	p.mesh = _bead_mesh(0.07 if honey else 0.045)
