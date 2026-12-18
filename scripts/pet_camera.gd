@@ -122,6 +122,7 @@ func _snowfall() -> void:
 
 func _flakes(n: int, box: Vector3, size: float, fall: float) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
+	GameGraphics.mark_snow_shadow(p)
 	p.amount = n
 	p.lifetime = 7.0
 	p.preprocess = 7.0

@@ -55,6 +55,7 @@ func _soft_dot() -> ImageTexture:
 func _make_puff() -> CPUParticles3D:
 	# powder: lots of soft, fine motes that billow out, hang, and drift off on the wind
 	var p := CPUParticles3D.new()
+	GameGraphics.mark_snow_shadow(p)
 	p.emitting = false
 	p.one_shot = true
 	p.explosiveness = 0.85
@@ -99,6 +100,7 @@ var next_clump := 0
 
 func _make_clumps() -> CPUParticles3D:
 	var p := CPUParticles3D.new()
+	GameGraphics.mark_snow_shadow(p)
 	p.emitting = false; p.one_shot = true; p.explosiveness = 0.95
 	p.amount = 6; p.lifetime = 0.8; p.local_coords = false
 	p.spread = 50.0; p.initial_velocity_min = 1.5; p.initial_velocity_max = 3.0

@@ -599,7 +599,7 @@ func _refresh_graphics() -> void:
 		b.focus_mode = Control.FOCUS_NONE if b.disabled else Control.FOCUS_ALL
 		var setting: String = "Unavailable" if b.disabled else options[2][idx]
 		b.text = "%s: %s" % [options[0], setting]
-	graphics_help.text = "%s renderer · Render Scale changes 3D resolution only. High and Ultra sharpen select close-up surfaces. Press or tap to cycle." % GameGraphics.renderer_label()
+	graphics_help.text = "%s renderer · Render Scale changes 3D resolution only. High and Ultra sharpen select textures. Only High shadows include dynamic snow." % GameGraphics.renderer_label()
 	if not ssr_supported:
 		graphics_help.text += " Screen-space reflections require Forward+."
 

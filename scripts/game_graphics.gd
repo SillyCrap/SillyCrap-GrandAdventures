@@ -4,6 +4,7 @@ class_name GameGraphics
 ## is affected, and each active split-screen viewport keeps its own camera.
 
 const HOST_GROUP := &"stiffles_graphics_host"
+const SNOW_CASTERS := &"graphics_snow_shadow_casters"
 const OPTIONS := {
 	"render_scale": [50, 65, 75, 85, 100],
 	"material_quality": [0, 1, 2],
@@ -99,6 +100,22 @@ static func apply_current() -> void:
 		var host := tree.get_first_node_in_group(HOST_GROUP)
 		if is_instance_valid(host):
 			host.apply_graphics_settings()
+
+## The underlying terrain and ordinary props still cast shadows on Low.
+## Leave materials unchanged: this only controls the optional snow caster pass.
+static func mark_snow_shadow(caster: GeometryInstance3D) -> void:
+	caster.add_to_group(SNOW_CASTERS)
+	_snow_cast_mode(caster, SaveGame.get_setting("shadow_quality"))
+
+
+static func snow_shadow_settings(tree: SceneTree, quality: int) -> void:
+	for caster: GeometryInstance3D in tree.get_nodes_in_group(SNOW_CASTERS):
+		_snow_cast_mode(caster, quality)
+
+
+static func _snow_cast_mode(caster: GeometryInstance3D, quality: int) -> void:
+	caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if quality == 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
 
 static func viewport_settings(viewport: Viewport, percent: int, shadows: int) -> void:
 	if not is_instance_valid(viewport):
