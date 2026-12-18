@@ -15,7 +15,9 @@ const MASSIFS := [
 	Vector4(-326.0,587.0,164.0,135.0), Vector4(-184.0,582.0,194.0,121.0),
 	Vector4(59.0,613.0,185.0,131.0), Vector4(250.0,616.0,171.0,155.0)
 ]
-const GRID_STEP := 8.65
+const GRID_STEP := 4.25
+const HALF_GRID := 108
+const GRID_ROWS := 144
 const GRID_BACK := 128.0
 const CITY_SITES := [Vector2(-32,246),Vector2(109,309)]
 const VIEW_SHADE := """
@@ -53,13 +55,16 @@ void fragment(){
 	vec3 ink=COLOR.rgb;
 	if(!rooftops){
 		float fleck=field(world_at.xz*.025)*.62+field(world_at.xz*.084+world_at.y*.073)*.38;
-		float shale=field(vec2(world_at.x*.038+world_at.z*.063,world_at.y*.140+world_at.z*.028));
+		vec2 fold=vec2(world_at.x*.066+world_at.z*.087,world_at.y*.127+world_at.z*.026);
+		float shale=field(fold);
+		float crumbled=field(fold*2.63+world_at.xz*.081);
+		float buttress=smoothstep(.08,.83,abs(dot(n,normalize(vec3(.73,-.07,.65)))));
 		float planes=field(world_at.xz*.031+world_at.y*.112);
 		float fissure=smoothstep(.046,.21,abs(sin(world_at.y*.29+world_at.x*.061-world_at.z*.043+planes*5.92+shale*1.62)));
 		vec3 ledge=mix(vec3(.138,.164,.198),vec3(.365,.389,.404),fleck);
-		ledge*=.73+.29*shale+.088*fissure;
+		ledge*=.64+.30*shale+.105*fissure+.115*crumbled+.13*buttress;
 		float pine=(1.-smoothstep(49.,104.,world_at.y))*smoothstep(.42,.85,n.y);
-		float alp=smoothstep(111.,202.,world_at.y+34.*(fleck-.5));
+		float alp=smoothstep(108.,199.,world_at.y+42.*(fleck-.5)+crumbled*13.);
 		float snow=alp*smoothstep(.23,.74,n.y+planes*.19);
 		if(alpine_legacy){
 			float ledges=smoothstep(.29,.78,n.y+planes*.27-fissure*.17);
@@ -78,6 +83,8 @@ void fragment(){
 
 var _ridge := FastNoiseLite.new()
 var _gullies := FastNoiseLite.new()
+var _scree := FastNoiseLite.new()
+var _ravines := FastNoiseLite.new()
 var _materials: Array[ShaderMaterial] = []
 var _weather_timer := 0.0
 var _game: Node
@@ -91,7 +98,13 @@ func build() -> Node3D:
 	_ridge.fractal_octaves = 3
 	_gullies.seed = 18731
 	_gullies.frequency = .034
-	_gullies.fractal_octaves = 2
+	_gullies.fractal_octaves = 3
+	_scree.seed=98041
+	_scree.frequency=.091
+	_scree.fractal_octaves=2
+	_ravines.seed=28783
+	_ravines.frequency=.024
+	_ravines.fractal_octaves=3
 	var shader := Shader.new()
 	shader.code = VIEW_SHADE
 	var hills := ShaderMaterial.new()
@@ -121,6 +134,7 @@ func dress_neighbor_ranges(scenery: Node3D) -> void:
 		var at:=mountain.position
 		if at.x>307.0 and at.z< -205.0 and at.z> -602.0:
 			mountain.material_override=finish
+			mountain.mesh=_refine_old_peaks(mountain.mesh,at.x*.077)
 			mountain.scale*=Vector3(1.15,.94,1.11)
 			mountain.set_meta("eastern_vista_finish",true)
 
@@ -168,7 +182,13 @@ func _elevation(u: float, v: float) -> float:
 	var backdrop := -54.0+foothill*(76.0+33.0*form)+backbone+range_mass
 	var slopes := smoothstep(26.0,115.0,range_mass+backbone)
 	var fractures := pow(absf(seep),1.42)
-	backdrop += (form*.17-fractures*.097+seep*.065)*maxf(36.0,range_mass)*slopes
+	var scallop:=absf(_ravines.get_noise_2d(u*1.26+v*.23,v*.48))
+	var notch:=pow(1.0-smoothstep(.015,.29,scallop),1.69)
+	var debris:=_scree.get_noise_2d(u+form*8.0,v*.92+seep*8.0)
+	# Long gullies carve the slope, with smaller scree ribs superimposed.
+	# Clearance fades away at the two inhabited shelves below.
+	var relief:=form*.17-fractures*.091+seep*.067+debris*.046-notch*.115
+	backdrop+=relief*maxf(36.0,range_mass)*slopes
 	for i in CITY_SITES.size():
 		var s: Vector2 = CITY_SITES[i]
 		var sdist := Vector2((u-s.x)/1.28,v-s.y).length()
@@ -201,14 +221,63 @@ func _surface_at(u: float,v: float) -> Vector3:
 	return Vector3(p.x,y,p.y)
 
 
+func _refine_old_peaks(mesh: Mesh, grain_key: float) -> Mesh:
+	if mesh==null or mesh.get_surface_count()==0:
+		return mesh
+	var data:=mesh.surface_get_arrays(0)
+	var old: PackedVector3Array=data[Mesh.ARRAY_VERTEX]
+	var width:=roundi(sqrt(float(old.size())))
+	if width<3 or width*width!=old.size():
+		return mesh
+	var side:=(width-1)*2+1
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in side:
+		for i in side:
+			var u:=float(i)*.5
+			var v:=float(j)*.5
+			var x0:=mini(floori(u),width-2)
+			var z0:=mini(floori(v),width-2)
+			var fx:=u-float(x0)
+			var fz:=v-float(z0)
+			var a:=old[z0*width+x0]
+			var b:=old[z0*width+x0+1]
+			var c:=old[(z0+1)*width+x0]
+			var d:=old[(z0+1)*width+x0+1]
+			var p:=a.lerp(b,fx).lerp(c.lerp(d,fx),fz)
+			var inner := smoothstep(10.0,71.0,p.y)
+			var crest:=_old_row(old,width,x0,z0-1,fx)
+			var below:=_old_row(old,width,x0,z0+2,fx)
+			var rounded:=cubic_interpolate(_old_row(old,width,x0,z0,fx),_old_row(old,width,x0,z0+1,fx),crest,below,fz)
+			p.y=lerpf(p.y,rounded,inner*.77)
+			var r:=absf(_ravines.get_noise_2d(p.x+p.z*.21+grain_key,p.z*.63))
+			var cut: float=(1.0-smoothstep(.02,.37,r))*14.5
+			var fleck:=_scree.get_noise_2d(p.x+grain_key,p.z)*3.9
+			var buttress:=_gullies.get_noise_2d(p.x*1.19-p.z*.19,p.z*.65+grain_key)*9.6
+			p.y+=inner*(buttress+fleck-cut)
+			st.add_vertex(p)
+	for j in side-1:
+		for i in side-1:
+			var a:=j*side+i
+			for k in [a,a+side+1,a+1,a,a+side,a+side+1]:
+				st.add_index(k)
+	st.generate_normals()
+	return st.commit()
+
+
+static func _old_row(old: PackedVector3Array,width:int,x0:int,z:int,t:float) -> float:
+	var i:=clampi(z,0,width-1)*width
+	return cubic_interpolate(old[i+x0].y,old[i+x0+1].y,old[i+maxi(x0-1,0)].y,old[i+mini(x0+2,width-1)].y,t)
+
+
 func _terrain(mat: Material) -> void:
-	const WIDTH := 107
-	const DEPTH := 72
+	const WIDTH := HALF_GRID*2+1
+	const DEPTH := GRID_ROWS
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for j in DEPTH:
 		for i in WIDTH:
-			var u := float(i-53)*GRID_STEP
+			var u := float(i-HALF_GRID)*GRID_STEP
 			var v := GRID_BACK+float(j)*GRID_STEP
 			var p := _point(u,v)
 			p.y = lerpf(-76.0,p.y,1.0-smoothstep(349.0,435.0,absf(u)))
