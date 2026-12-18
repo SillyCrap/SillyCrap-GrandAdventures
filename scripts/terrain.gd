@@ -37,6 +37,12 @@ var rocks: MultiMeshInstance3D
 var plants := 0                     # (tests)
 
 
+## Extend foliage cells to desktop Compatibility/fallback. Land surface
+## cells work on every renderer; Forward+ foliage keeps its existing batching.
+static func _foliage_cells_supported() -> bool:
+	return OS.has_feature("android") or RenderingServer.get_current_rendering_method() == &"gl_compatibility"
+
+
 func build(floors_: Array) -> Terrain:
 	name = "Terrain"
 	floors = floors_
@@ -45,13 +51,12 @@ func build(floors_: Array) -> Terrain:
 	var key := str(floors.hash())
 	if not _cache.has(key):
 		var data := _make()
-		if OS.has_feature("android"):
-			var mesh := data[0] as ArrayMesh
-			var cells := _split_render_surface(mesh)
-			if not cells.is_empty():
-				data.append(mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
-				data.append(cells)
-				data[0] = null
+		var mesh := data[0] as ArrayMesh
+		var cells := _split_render_surface(mesh)
+		if not cells.is_empty():
+			data.append(mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
+			data.append(cells)
+			data[0] = null
 		_cache[key] = data
 	var c: Array = _cache[key]
 	heights = c[1]; w = c[2]; d = c[3]
@@ -525,7 +530,7 @@ func _plant() -> void:
 
 
 func _ground_cover(mesh: Mesh, xfs: Array, label: String) -> Node3D:
-	if OS.has_feature("android") and not xfs.is_empty():
+	if _foliage_cells_supported() and not xfs.is_empty():
 		return preload("res://scripts/pine_render_chunks.gd").add_to(self, mesh, xfs, label)
 	return _instances(mesh, xfs, false)
 
@@ -608,7 +613,7 @@ func _plant_pine_groups(kit_pine: Array, candidates: Array) -> void:
 
 
 func _pine_grove(mesh: Mesh, transforms: Array, label: String) -> Node3D:
-	if OS.has_feature("android"):
+	if _foliage_cells_supported():
 		return preload("res://scripts/pine_render_chunks.gd").add_to(self, mesh, transforms, label)
 	var grove := _instances(mesh, transforms, false)
 	grove.name = label
