@@ -278,6 +278,8 @@ func _ready() -> void:
 		rig = PetRig.new().setup(self, sk, who)
 		add_child(rig)
 		rig.got_up.connect(func(): event.emit("got_up"))
+		if who == "larry":
+			preload("res://scripts/props/scarf_cloth.gd").attach(self, model, sk)
 		face_pose = preload("res://scripts/face_pose.gd").on_model(model, float(get_instance_id() % 71) * 0.075, who, self)
 	var voice_path := "res://assets/sounds/%s_tap.wav" % who
 	var tap: AudioStream = load(voice_path) if ResourceLoader.exists(voice_path) else _folk_take()

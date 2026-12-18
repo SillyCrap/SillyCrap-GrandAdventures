@@ -116,7 +116,7 @@ func _springs(who: String) -> void:
 	if who == "stiffles":
 		chains.append(["bell", "bell", 0.1, 0.7, 0.25, 1.6])
 	else:
-		chains.append(["scarf", "scarf", 0.18, 0.6, 0.3, 1.2])
+		chains.append(["scarf", "scarf", 0.29, 0.91, 0.49, 1.35])
 		chains.append(["mug", "mug", 0.08, 0.9, 0.3, 1.4])
 	var ok := chains.filter(func(c): return sk.find_bone(c[0]) >= 0 and sk.find_bone(c[1]) >= 0)
 	springs.setting_count = ok.size()
@@ -132,6 +132,21 @@ func _springs(who: String) -> void:
 		springs.set_gravity(i, c[5])
 		springs.set_gravity_direction(i, Vector3.DOWN)
 		springs.set_radius(i, 0.02)
+		if c[0] == "scarf" and sk.find_bone("chest") >= 0:
+			springs.set_end_bone_direction(i, SkeletonModifier3D.BONE_DIRECTION_PLUS_Y)
+			var guard := SpringBoneCollisionSphere3D.new()
+			guard.name = "ScarfChestGuard"
+			guard.bone_name = &"chest"
+			guard.radius = 0.16
+			var chest := sk.get_bone_global_rest(sk.find_bone("chest"))
+			guard.position_offset = chest.affine_inverse() * Vector3(0.0, -0.22, 0.46)
+			springs.add_child(guard)
+			# The scarf uses a small chest contact, not an obstacle for the
+			# separately animated tongue, mug, or tail.
+			for chain in ok.size():
+				springs.set_enable_all_child_collisions(chain, false)
+			springs.set_collision_count(i, 1)
+			springs.set_collision_path(i, 0, springs.get_path_to(guard))
 
 
 func spring_count() -> int:
