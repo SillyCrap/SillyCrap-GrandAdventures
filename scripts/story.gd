@@ -12,6 +12,10 @@ class_name Story
 
 const PIECES := 3
 const BEAR_HUNGER := 5
+const STOMP_LOAD := 0.40
+# The bear's imported right-paw gesture reaches its contact pose here.
+const STOMP_CONTACT := 0.21
+const CHARGE_LOAD := 0.52
 signal map_changed(n: int)
 
 var main
@@ -28,6 +32,9 @@ var pots_t := 0.0
 var feeds := 0                      # (tests)
 var stomps := 0
 var charges := 0
+var _bear_tell: StringName = &""
+var _bear_tell_left := 0.0
+var _bear_charge_target := Vector3.ZERO
 
 
 func setup(main_) -> Story:
@@ -224,6 +231,8 @@ func at_summit() -> bool:
 
 func _start_fight() -> void:
 	fight = true
+	attack_t = 3.0
+	_clear_bear_attack()
 	hunger = BEAR_HUNGER
 	if bear == null:
 		return
@@ -261,6 +270,7 @@ func bonk(who: Pet) -> bool:
 	hunger -= 1
 	feeds += 1
 	fed_t = 3.0
+	_clear_bear_attack()
 	_splat(bear.global_position + Vector3.UP * bear.height * 0.6)
 	bear.say(Folk.pick(["Mmmf... honey...", "*slurp*", "...that's... actually good.", "More. MORE."]))
 	bear.play_act()
@@ -288,6 +298,7 @@ func _splat(at: Vector3) -> void:
 func _win() -> void:
 	beaten = true
 	fight = false
+	_clear_bear_attack()
 	bear.extra["fight"] = false
 	bear.extra["pose"] = "sleep"
 	bear.state = "sleep"
@@ -318,6 +329,9 @@ func _process(dt: float) -> void:
 		if d < bear.height * 0.9 + 1.0 and (p.power_t - p.last_action_t < 0.1 or p.charging > 0.0):
 			if bonk(p):
 				return
+	if not _bear_tell.is_empty():
+		_advance_bear_tell(dt)
+		return
 	attack_t -= dt
 	if attack_t > 0.0:
 		return
@@ -332,20 +346,61 @@ func _process(dt: float) -> void:
 	if target == null:
 		return
 	if bd < 5.0:
-		_stomp()
+		_start_bear_tell(&"stomp", STOMP_LOAD)
 	else:
-		_charge(target)
+		# Commit to the spot he saw before winding up; no homing after it.
+		_bear_charge_target = target.global_position
+		var off := _bear_charge_target - bear.global_position
+		bear.extra["charge_aim"] = atan2(off.x, off.z)
+		_start_bear_tell(&"charge", CHARGE_LOAD)
+		bear.say(Folk.pick(["RRAAARGH!", "GRAAH!", "Come here!"]))
+
+
+func _start_bear_tell(move: StringName, duration: float) -> void:
+	_bear_tell = move
+	_bear_tell_left = duration
+	bear.hold("crouch", duration)
+	# Hold at the fully loaded stance until the moment of release.
+	if bear.anim and bear.cur_anim == "crouch":
+		bear.anim.speed_scale = 0.29 / duration
+
+
+func _advance_bear_tell(dt: float) -> void:
+	_bear_tell_left -= dt
+	if _bear_tell_left > 0.0:
+		return
+	match _bear_tell:
+		&"stomp":
+			bear.play_act()
+			_bear_tell = &"contact"
+			_bear_tell_left += STOMP_CONTACT
+		&"contact":
+			_bear_tell = &""
+			_stomp()
+		&"charge":
+			_bear_tell = &""
+			bear.act_until = bear.clock
+			bear.extra.erase("charge_aim")
+			_charge(_bear_charge_target)
+
+
+func _clear_bear_attack() -> void:
+	_bear_tell = &""
+	_bear_tell_left = 0.0
+	if bear:
+		bear.extra.erase("charge_aim")
+		bear.extra.erase("charge_to")
+		bear.extra.erase("charge_until")
 
 
 ## A ground-pound: everyone close goes flying.
 func _stomp() -> void:
 	stomps += 1
-	bear.play_act()
-	bear.squash = 0.4
+	bear.squash = -0.19
 	var at := bear.global_position
 	for p in main.all_pets():
 		var off: Vector3 = p.global_position - at; off.y = 0
-		if off.length() < 5.5 and not p.fainted:
+		if off.length() < 5.5 and not p.fainted and not p.puppet:
 			p.knocked(off.normalized() * 1.4 if off.length() > 0.1 else Vector3.FORWARD)
 	main.feel(at, 1.0, 12.0)
 	var s = get_node_or_null("/root/Sfx")
@@ -357,11 +412,10 @@ func _stomp() -> void:
 
 
 ## A lumbering charge at [who].
-func _charge(who: Pet) -> void:
+func _charge(at: Vector3) -> void:
 	charges += 1
-	bear.extra["charge_to"] = who.global_position
+	bear.extra["charge_to"] = at
 	bear.extra["charge_until"] = bear.clock + 2.2
-	bear.say(Folk.pick(["RRAAARGH!", "GRAAH!", "Come here!"]))
 
 
 ## Not enough honey to go round? Pots turn up round the top.

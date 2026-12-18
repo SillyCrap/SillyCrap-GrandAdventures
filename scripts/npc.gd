@@ -2130,12 +2130,16 @@ func _ram(dt: float) -> Vector3:
 ## The bear, awake and furious (Story runs the fight; here's how he moves): a lumbering charge at whoever
 ## Story picked (bowling over anyone in the way), otherwise turning to face the nearest.
 func _bear_fight() -> Vector3:
+	if extra.has("charge_aim"):
+		facing = lerp_angle(facing, float(extra["charge_aim"]), 0.15)
+		state = "idle"
+		return Vector3.ZERO
 	state = "walk"
 	if extra.has("charge_to") and clock < extra.get("charge_until", 0.0):
 		var to: Vector3 = extra["charge_to"] - global_position; to.y = 0
 		for p in _pets():
 			var off: Vector3 = p.global_position - global_position; off.y = 0
-			if off.length() < height * 0.6 + 0.8 and not p.has_meta("bear_hit_%d" % int(extra["charge_until"] * 10)):
+			if not p.puppet and not p.fainted and off.length() < height * 0.6 + 0.8 and not p.has_meta("bear_hit_%d" % int(extra["charge_until"] * 10)):
 				p.set_meta("bear_hit_%d" % int(extra["charge_until"] * 10), true)
 				p.knocked(off.normalized() * 1.5 if off.length() > 0.1 else Vector3.FORWARD)
 				if folk and folk.main:
