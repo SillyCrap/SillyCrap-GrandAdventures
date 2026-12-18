@@ -18,6 +18,7 @@ var _gallery_blocks: Dictionary = {}
 
 ## The land: each terrace flat, a sheer step (the retaining wall hides it) between them.
 static func shape(x: float, z: float, h: float) -> float:
+	h = _mountain_seat(x, z, h)
 	if z < Z0 - 6.0 or z > Z1 + 6.0 or x < TIERS[0][0] - 6.0 or x > TIERS[-1][1] + 8.0:
 		return h
 	var ez := 1.0 - smoothstep(0.0, 6.0, maxf(Z0 - z, z - Z1))           # (easing back into the hill at the ends)
@@ -33,6 +34,54 @@ static func shape(x: float, z: float, h: float) -> float:
 		var top: float = Valley.Y + TIERS[-1][2]
 		return lerpf(h, maxf(h, top), ez * (1.0 - smoothstep(0.0, 8.0, x - TIERS[-1][1])))
 	return h
+
+
+
+## Continuous rock above and around the town: a broken apron under a high
+## headwall, not a straight curtain behind the roofline. Alter the heightfield
+## rather than layering meshes (no extra surfaces or hidden colliders).
+static func _mountain_seat(x: float, z: float, h: float) -> float:
+	if x < -86.0 or x >= -23.0 or z <= -147.0 or z >= -44.0 or h < -16.5:
+		return h
+	# High, steep rock beyond the north annexes takes a separate slanting
+	# break. Keep the cliff foot and the pockets supporting the annexes.
+	var north_wall := smoothstep(-147.0, -131.0, z) * (1.0 - smoothstep(-103.5, -96.0, z))
+	north_wall *= smoothstep(-86.0, -78.4, x) * (1.0 - smoothstep(-65.7, -59.5, x))
+	north_wall *= smoothstep(0.0, 15.0, h) * (1.0 - smoothstep(51.0, 64.0, h))
+	var hood := z + h * 0.33
+	var drape := 1.0 - smoothstep(1.3, 10.2, absf(hood + 109.0 + sin(x * 0.55) * 1.2))
+	var split := 1.0 - smoothstep(0.85, 7.5, absf(hood + 88.0))
+	var seam := x + h * 0.15 + sin(z * 0.32) * 1.8
+	var lip := 1.0 - smoothstep(1.0, 4.4, absf(seam + 73.0))
+	h -= north_wall * (22.0 * drape + 16.0 * split) * (1.0 - 0.70 * lip)
+	var flank := smoothstep(-139.0, -118.0, z) * (1.0 - smoothstep(-60.0, -44.0, z))
+	# The northern buildings, their stairs, and the z-aligned town terraces
+	# stay outside the footprint. Higher rock wraps their shoulders.
+	var north := 1.0 - smoothstep(-115.5, -109.0, z)
+	var edge := lerpf(-56.25, -81.0, north)
+	if x <= edge:
+		return h
+	var uphill := x - edge
+	var fade := flank * (1.0 - smoothstep(-36.0, -23.0, x))
+	fade *= lerpf(1.0, smoothstep(1.0, 9.0, uphill), north)
+	# Angular lobes vary the width and height of two dipping stone benches.
+	# Two diagonal drainage clefts key into the rock without reaching the
+	# upper stair, dividing the benches into unequal parts.
+	var f := z + 87.0
+	var spur_a := maxf(0.0, 1.0 - absf(f + 13.0 + 0.28 * uphill) / 12.0)
+	var spur_b := maxf(0.0, 1.0 - absf(f - 15.5 - 0.22 * uphill) / 11.0)
+	var gully_a := 1.0 - smoothstep(0.45, 5.75, absf(f + 2.0 - 0.29 * uphill))
+	var gully_b := 1.0 - smoothstep(0.70, 5.40, absf(f + 22.5 + 0.23 * uphill))
+	var crooked := 1.45 * sin(z * 0.24) + 0.64 * sin(z * 0.56)
+	var slope := uphill + 3.5 * spur_a + 2.9 * spur_b - 2.25 * gully_a + crooked
+	var stone := -16.8 + 13.5 * smoothstep(0.6, 5.1, slope)
+	stone += 15.0 * smoothstep(7.0, 10.9, slope + crooked * 0.55)
+	stone += 27.0 * smoothstep(12.4, 19.0, slope - 1.5 + f * 0.058)
+	stone += 35.0 * smoothstep(18.4, 30.5, slope)
+	var in_wall := smoothstep(2.0, 8.0, uphill) * (1.0 - smoothstep(21.0, 31.0, uphill))
+	stone -= (8.9 * gully_a + 7.1 * gully_b) * in_wall
+	stone += (6.1 * spur_a + 5.6 * spur_b) * in_wall
+	return lerpf(h, minf(h, maxf(-16.8, stone)), fade)
 
 
 static func clear(x: float, z: float) -> bool:
