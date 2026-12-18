@@ -278,40 +278,167 @@ void fragment(){
 """
 
 
-## The smoke plume: big soft puffs rising and drifting.
-func _smoke() -> GPUParticles3D:
-	var p := GPUParticles3D.new(); p.name = "Smoke"
-	p.amount = 40; p.lifetime = 26.0; p.preprocess = 26.0
-	p.position.y = height + 5.0
-	p.visibility_aabb = AABB(Vector3(-400, -20, -400), Vector3(800, 700, 800))
-	var pm := ParticleProcessMaterial.new()
-	pm.direction = Vector3(0.35, 1, 0.1); pm.spread = 12.0
-	pm.initial_velocity_min = 9.0; pm.initial_velocity_max = 14.0
-	pm.gravity = Vector3(1.2, 0.6, 0.3)
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE; pm.emission_sphere_radius = 18.0
-	pm.scale_min = 1.0; pm.scale_max = 1.6
-	var curve := Curve.new(); curve.add_point(Vector2(0, 0.5)); curve.add_point(Vector2(1, 2.4))
-	var ct := CurveTexture.new(); ct.curve = curve; pm.scale_curve = ct
-	var grad := Gradient.new()
-	grad.set_color(0, Color(0.35, 0.3, 0.3, 0.0)); grad.set_color(1, Color(0.55, 0.53, 0.55, 0.0))
-	grad.add_point(0.12, Color(0.3, 0.27, 0.27, 0.75)); grad.add_point(0.7, Color(0.5, 0.48, 0.5, 0.45))
-	var gt := GradientTexture1D.new(); gt.gradient = grad; pm.color_ramp = gt
-	p.process_material = pm
-	var q := QuadMesh.new(); q.size = Vector2(60, 60)
-	var m := StandardMaterial3D.new()
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; m.vertex_color_use_as_albedo = true
-	m.albedo_texture = _puff()
-	q.material = m
-	p.draw_pass_1 = q
-	return p
+## Mount Gloom's persistent ashy updraft. Render as individually textured
+## parcels, with ash grains sharing one instanced draw in Compatibility/Mobile.
+const WIND := Vector3(-0.30,0.0,-0.954)
+const ACROSS := Vector3(-0.954,0.0,0.30)
+const BILLOWS := 23
+const FLECKS := 76
+var _smoke_root: Node3D
+var _puffs: Array[MeshInstance3D] = []
+var _flecks: MultiMeshInstance3D
+var _weather_scale := 1.0
+var _plume_clock := 0.0
 
 
-static func _puff() -> Texture2D:
-	var n := 64
-	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
-	for yy in n:
-		for xx in n:
-			var d := Vector2(xx - n * 0.5, yy - n * 0.5).length() / (n * 0.5)
-			img.set_pixel(xx, yy, Color(1, 1, 1, pow(clampf(1.0 - d, 0.0, 1.0), 1.6)))
-	return ImageTexture.create_from_image(img)
+func _smoke() -> Node3D:
+	var root := Node3D.new()
+	root.name="Smoke"
+	root.position.y=height+5.0 # world y242 at Gloom, y283 on the large scenic cone
+	_smoke_root=root
+	_weather_scale=maxf(1.0,pow(base_r/60.0,0.67))
+	var quad:=QuadMesh.new()
+	quad.size=Vector2.ONE
+	var shader:=Shader.new()
+	shader.code=PLUME_SHADER
+	var count  := BILLOWS if base_r<=100.0 else 17
+	for i in count:
+		var lobe:=MeshInstance3D.new()
+		lobe.name="RollingAsh%02d" % i
+		lobe.mesh=quad
+		lobe.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		lobe.extra_cull_margin=24.0*_weather_scale
+		var m:=ShaderMaterial.new()
+		m.shader=shader
+		m.set_shader_parameter("seed",float(i)*6.917+1.21)
+		lobe.material_override=m
+		root.add_child(lobe)
+		_puffs.append(lobe)
+	var clast:=ArrayMesh.new()
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for v: Vector3 in [Vector3(-0.62,0.13,0),Vector3(-0.25,-0.50,0),Vector3(0.37,-0.22,0),
+		Vector3(-0.62,0.13,0),Vector3(0.37,-0.22,0),Vector3(0.55,0.31,0),
+		Vector3(-0.62,0.13,0),Vector3(0.55,0.31,0),Vector3(-0.31,0.53,0),
+		Vector3(0,0.11,-0.56),Vector3(0,-0.46,0.10),Vector3(0,0.29,0.48),
+		Vector3(0.38,0.23,0.06),Vector3(-0.46,0.18,0),Vector3(0,0.19,0.45)]:
+		st.add_vertex(v)
+	st.generate_normals()
+	clast=st.commit()
+	var mm:=MultiMesh.new()
+	mm.transform_format=MultiMesh.TRANSFORM_3D
+	mm.use_colors=true
+	mm.mesh=clast
+	mm.instance_count=FLECKS if base_r<=100.0 else 39
+	_flecks=MultiMeshInstance3D.new()
+	_flecks.name="TumblingCraterAsh"
+	_flecks.multimesh=mm
+	_flecks.custom_aabb=AABB(Vector3(-100,-42,-139)*_weather_scale,Vector3(194,143,206)*_weather_scale)
+	var flake_mat:=StandardMaterial3D.new()
+	flake_mat.vertex_color_use_as_albedo=true
+	flake_mat.vertex_color_is_srgb=true
+	flake_mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	flake_mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+	_flecks.material_override=flake_mat
+	_flecks.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(_flecks)
+	_update_ash()
+	return root
+
+
+func _process(delta: float) -> void:
+	if _smoke_root==null:
+		return
+	_plume_clock=fposmod(_plume_clock+delta,1855.0)
+	_update_ash()
+
+
+func _plume_center(age: float) -> Vector3:
+	var drift := pow(age,1.83)
+	return Vector3.UP*(-2.50+70.0*pow(age,0.76))+WIND*(78.0*drift)
+
+
+func _update_ash() -> void:
+	for i in _puffs.size():
+		# Irregular release intervals break the 'string of smoke spheres' read.
+		var phase := (float(i)+0.36*sin(i*2.11))/float(_puffs.size())
+		var a := fposmod(_plume_clock/24.0+phase,1.0)
+		var billow:=_puffs[i]
+		var roll := i*2.47+a*6.2
+		var bulge := smoothstep(0.05,0.74,a)
+		var breadth := 4.8 + 30.5*pow(a,0.77)
+		var parcel := _plume_center(a)
+		parcel += ACROSS*(sin(roll)*bulge*10.1+sin(roll*0.53)*a*4.5)
+		parcel += WIND*cos(roll*1.13)*bulge*4.6
+		parcel.y += sin(roll*0.82)*(0.52+bulge*4.2)
+		billow.position=parcel*_weather_scale
+		billow.scale=Vector3(breadth*(0.86+0.22*cos(i*1.78)),breadth*(1.27-0.23*a),1.0)*_weather_scale
+		var mat:=billow.material_override as ShaderMaterial
+		mat.set_shader_parameter("age",a)
+		mat.set_shader_parameter("roll",sin(roll)*0.57-a*0.48)
+	for i in _flecks.multimesh.instance_count:
+		var life := 15.0+float(i%7)*1.31
+		var seed := float(i)*2.39996323
+		var a := fposmod(_plume_clock/life + float(i)*0.618034,1.0)
+		var burst := 0.70+0.30*sin(seed)
+		# Hot fragments rise, override their momentum, then fallout separates
+		# into a ragged breeze beneath the slower lofted plume.
+		var loft := 58.0*sin(minf(0.55,a)*PI*0.84)*burst - 34.0*pow(a,2.76)
+		var advance := (49.0*a+31.0*a*a)*(0.69+0.25*cos(seed))
+		var lateral := sin(seed)*26.0*pow(a,0.86)+sin(seed+7.1*a)*2.6
+		var p := _plume_center(0.0)+Vector3.UP*loft+WIND*advance+ACROSS*lateral
+		var fade := smoothstep(0.0,0.075,a)*(1.0-smoothstep(0.78,1.0,a))
+		var size := (0.19+float(i%9)*0.057)*fade*_weather_scale
+		var spin := Basis(Vector3.UP,seed+a*17.0)*Basis(Vector3.FORWARD,seed+a*8.7)
+		_flecks.multimesh.set_instance_transform(i,Transform3D(spin.scaled(Vector3.ONE*size),p*_weather_scale))
+		var tint := Color(0.24,0.212,0.19).lerp(Color(0.42,0.38,0.34),0.5+0.5*sin(seed*0.82))
+		if i%9==0:
+			tint = tint.lerp(Color(0.92,0.38,0.13),1.0-smoothstep(0.07,0.38,a))
+		_flecks.multimesh.set_instance_color(i,tint)
+
+
+const PLUME_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled;
+uniform float age = 0.0;
+uniform float seed = 0.0;
+uniform float roll = 0.0;
+float hash21(vec2 p){return fract(sin(dot(p,vec2(53.83,131.93)))*43758.5453);}
+float billow(vec2 p){
+	vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+	return mix(mix(hash21(i),hash21(i+vec2(1,0)),f.x),mix(hash21(i+vec2(0,1)),hash21(i+vec2(1,1)),f.x),f.y);
+}
+float cloud(vec2 p){
+	return billow(p)*0.60+billow(p*2.03+0.39)*0.28+billow(p*4.31-1.17)*0.12;
+}
+void vertex(){
+	vec3 at=MODEL_MATRIX[3].xyz;
+	vec3 east=INV_VIEW_MATRIX[0].xyz;
+	vec3 up=INV_VIEW_MATRIX[1].xyz;
+	vec2 xy=VERTEX.xy*vec2(length(MODEL_MATRIX[0].xyz),length(MODEL_MATRIX[1].xyz));
+	xy=mat2(vec2(cos(roll),sin(roll)),vec2(-sin(roll),cos(roll)))*xy;
+	VERTEX=(inverse(MODEL_MATRIX)*vec4(at+east*xy.x+up*xy.y,1.0)).xyz;
+}
+void fragment(){
+	vec2 p=(UV-0.5)*2.0;
+	vec2 warp = vec2(seed+age*1.72,seed*0.46-age*1.31);
+	float outline=cloud(p*2.84+warp);
+	float bulges=max(1.0-length(p*vec2(1.02,0.94)),
+		max(0.63-length(p-vec2(-0.32,0.22)),0.59-length(p-vec2(0.44,-0.12))));
+	float teeth=(outline-0.53)*(0.68+age*0.48);
+	float body=smoothstep(0.03,0.55,bulges+teeth)
+		*(1.0-smoothstep(0.90,1.26,length(p)));
+	float mixage=smoothstep(0.18,0.88,age);
+	float entrance=smoothstep(0.0,0.075,age);
+	float depart=1.0-smoothstep(0.77,1.0,age);
+	float current=cloud(p*3.38+vec2(0.13,0.52)+warp);
+	float edge=clamp(0.58+(outline-current)*1.54-p.y*0.17,0.0,1.0);
+	vec3 deep=vec3(0.163,0.133,0.123);
+	vec3 ash=vec3(0.46,0.435,0.407);
+	vec3 dust=mix(deep,ash,edge*0.55+mixage*0.24+current*0.13);
+	dust=mix(dust,vec3(0.41,0.23,0.135),
+		smoothstep(0.21,0.88,outline)*0.27*(1.0-smoothstep(0.0,0.27,age)));
+	ALBEDO=dust;
+	ALPHA=body*(0.56+current*0.34)*entrance*depart*(0.92-mixage*0.28);
+}
+"""
