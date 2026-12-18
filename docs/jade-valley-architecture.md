@@ -63,3 +63,12 @@ lintels, frame joints and the bridge arch. River guildhouses, tea galleries
 and dry-goods shops use different lintel profiles and plaster colors.
 Chamfer the bridge wedges and vary their size; leave quiet surfaces next
 to carved ones so the details don't become a new repeating pattern.
+
+### Silhouette and depth before material detail
+
+At player height, window openings must have real reveals. Keep the framing
+and sill proud of the wall, with panel or paper behind the lattice instead
+of at the same plane. Use two irregular courses of chipped foundation
+blocks with short bevels, staggered widths and visibly different offsets.
+Batch the cuts by material and keep sculpted stones off the collision
+surface; let the light and silhouette do the work that a normal map cannot.

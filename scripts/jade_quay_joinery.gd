@@ -102,10 +102,14 @@ static func house(w:float, d:float, levels:int, kind:int, bank_lift:float) -> No
 		var width := w if level == 0 else w*0.87
 		var depth := d if level == 0 else d*0.86
 		var inset := 0.28 if kind==1 and level==0 else 0.11
-		# The facade sits behind its frame, not a strip of flat decal.
-		_box(groups,pale,Vector3(width-0.20,h,depth-inset*2.0),Vector3(0,y+h*0.5,-inset*0.54))
-		_box(groups,timber,Vector3(width+0.03,0.15,depth+0.015),Vector3(0,y+0.08,0),true)
 		var front:=depth*0.5-0.075
+		# Keep the rear and sides solid, but stop the backing short of the
+		# frontage. The outer shell below has real openings and jamb depth.
+		var back := -depth*.5+inset*.46
+		var interior := front-.345
+		_box(groups,pale,Vector3(width-.20,h,interior-back),Vector3(0,y+h*.5,(interior+back)*.5))
+		_screen_wall(groups,pale,timber,width,y,h,front,level,kind)
+		_box(groups,timber,Vector3(width+0.03,0.15,depth+0.015),Vector3(0,y+0.08,0),true)
 		var stile:float=width*0.443
 		for side in [-1.0,1.0]:
 			var px:float=side*stile
@@ -162,6 +166,49 @@ static func house(w:float, d:float, levels:int, kind:int, bank_lift:float) -> No
 	if kind==0:
 		preload("res://scripts/jade_heritage.gd").fire_gables(root,top_width,top_depth,y,roof_rise,pale,slate)
 	return root
+
+# Rectangular apertures are cut from the visible infill, not shaded onto it.
+# A small set of slabs covers only the parts of each bay outside the cuts.
+static func _screen_wall(groups:Dictionary,pale:Material,wood:Material,w:float,y:float,h:float,z:float,level:int,kind:int)->void:
+	var openings:Array[Rect2]=[]
+	if level==0 and kind!=1:
+		var door:=1.07 if kind==0 else w*.53
+		openings.append(Rect2(-door*.5,y+.039,door,1.915))
+	var ratio:=.185 if level>0 else (.27 if kind==0 else (.21 if kind==1 else .365))
+	var ww:=w*.29 if level>0 else (.71 if kind==0 else (w*.32 if kind==1 else .37))
+	var hh:=.82 if level>0 else (.85 if kind==0 else (.89 if kind==1 else .76))
+	var wy:=y+(1.39 if level>0 else (1.53 if kind==0 else (1.51 if kind==1 else 1.50)))
+	for side:float in [-1.,1.]:
+		openings.append(Rect2(w*ratio*side-ww*.5,wy-hh*.5,ww,hh))
+	var shore:=w*.5-.10
+	var cuts:Array[float]=[-shore,shore]
+	for opening:Rect2 in openings:
+		cuts.append(opening.position.x)
+		cuts.append(opening.end.x)
+	cuts.sort()
+	for c in cuts.size()-1:
+		var l:=cuts[c];var r:=cuts[c+1]
+		if r-l<.008: continue
+		var mid:=(l+r)*.5
+		var holes:Array[Rect2]=[]
+		for opening:Rect2 in openings:
+			if mid>opening.position.x and mid<opening.end.x: holes.append(opening)
+		holes.sort_custom(func(a:Rect2,b:Rect2)->bool:return a.position.y<b.position.y)
+		var base:=y
+		for hole:Rect2 in holes:
+			_face_course(groups,pale,l,r,base,hole.position.y,z)
+			base=maxf(base,hole.end.y)
+		_face_course(groups,pale,l,r,base,y+h,z)
+	# Stout sill projects beyond the post plane; reveal backing is dark
+	# enough to read even on mobile with shadows off.
+	for k in range(openings.size()-2,openings.size()):
+		var p:=openings[k]
+		_box(groups,wood,Vector3(p.size.x+.21,.095,.36),
+			Vector3(p.get_center().x,p.position.y-.054,z-.013),true)
+
+static func _face_course(groups:Dictionary,pale:Material,l:float,r:float,lo:float,hi:float,z:float)->void:
+	if hi-lo<.009:return
+	_box(groups,pale,Vector3(r-l,hi-lo,.23),Vector3((r+l)*.5,(hi+lo)*.5,z-.155))
 
 
 static func plaster_window_center(turn:Basis,depth:float,width:float,y:float,h:float)->Vector3:
@@ -262,11 +309,11 @@ static func _bracket(groups:Dictionary,wood:Material,edge:Material,at:Vector3,si
 
 static func _frame(groups:Dictionary,wood:Material,edge:Material,paper:Material,at:Vector3,w:float,h:float,kind:int,turn:=Basis.IDENTITY)->void:
 	if w<0.44:
-		_box(groups,paper,Vector3(w-0.11,h-0.14,0.030),at,false,turn)
+		_box(groups,paper,Vector3(w-0.11,h-0.14,0.030),at-turn*Vector3(0,0,.20 if turn==Basis.IDENTITY else 0.0),false,turn)
 		for side in [-1.0,1.0]:
 			_box(groups,wood,Vector3(0.075,h+0.035,0.115),at+turn*Vector3(float(side)*w*0.5,0,0.056),false,turn)
 		return
-	_box(groups,paper,Vector3(w,h,0.032),at,false,turn)
+	_box(groups,paper,Vector3(w,h,0.032),at-turn*Vector3(0,0,.214 if turn==Basis.IDENTITY and kind!=1 else .051),false,turn)
 	for side in [-1.0,1.0]:
 		var f:float=side
 		_box(groups,wood,Vector3(0.092,h+0.19,0.145),at+turn*Vector3(f*(w*0.5+0.037),0,0.048),false,turn)
@@ -329,11 +376,48 @@ static func _footing(root:Node3D,w:float,d:float,bank_lift:float)->void:
 	for i in 8:
 		for index in [24+i,24+(i+1)%8,24]:
 			var v:=ring[index];st.set_uv(Vector2(v.x,v.z)*0.75);st.add_vertex(v)
+	_dressed_footing_blocks(st,w,d)
 	st.generate_normals()
 	if not _materials.has("footing"):
-		_materials.footing=Mats.jade_slated_wall(true)
-	var mesh:=MeshInstance3D.new();mesh.mesh=st.commit();mesh.material_override=_materials.footing
+		var rock:=Mats.painted("rock")
+		_materials.footing=Mats.snowy(rock,.64,.25,Color("#b5b6b0"),false,.93,.30) if rock else Mats.stone()
+	var mesh:=MeshInstance3D.new();mesh.name="ChippedFoundation";mesh.mesh=st.commit();mesh.material_override=_materials.footing
 	root.add_child(mesh)
+
+static func _dressed_footing_blocks(st:SurfaceTool,w:float,d:float)->void:
+	for side in 4:
+		var axis:=Basis(Vector3.UP,float(side)*PI*.5)
+		var wide:=w if side%2==0 else d
+		var deep:=d if side%2==0 else w
+		for row in 2:
+			var x:=-wide*.5-.19
+			var k:=0
+			var start:=.39 if row==0 else .63
+			while x<wide*.5+.155:
+				var length:=start if k==0 else .73+.26*sin(k*2.23+wide*.9+row*2.3)
+				var next:=minf(x+length,wide*.5+.19)
+				if next-x<.09:break
+				var y:=-.17 if row==0 else .105
+				var height:=.33 if row==0 else .243
+				var hd:=.078+.045*sin(k*2.08+side*1.52+row)
+				var cant:=1.0 if k%2==0 else -1.0
+				var z:=deep*.5+.349
+				var c:=clampf((next-x)*.13,.025,.105)
+				var corners:=[Vector3(x+c,y,z+hd*.48),Vector3(x+.016,y+height*.28,z+hd*.59),
+					Vector3(x+.035,y+height-.059,z+hd*.67),Vector3(x+c+.025,y+height,z+hd),
+					Vector3(next-c,y+height+cant*.015,z+hd*.83),Vector3(next-.014,y+height-.062,z+hd*.69),
+					Vector3(next-.012,y+.041,z+hd*.52),Vector3(next-c,y+.007,z+hd*.53)]
+				var center:=Vector3((x+next)*.5,y+height*.46,z+hd+.023)
+				for j in corners.size():
+					var a:Vector3=corners[j];var b:Vector3=corners[(j+1)%corners.size()]
+					var aa:=Vector3(a.x,a.y,z-.044); var bb:=Vector3(b.x,b.y,z-.044)
+					# Convex chips form a real shadow; do not build another
+					# hidden box for each block.
+					for v:Vector3 in [a,b,center,aa,bb,a,a,bb,b]:
+						st.set_uv(Vector2(v.x,v.y))
+						st.add_vertex(axis*v)
+				x=next+.027
+				k+=1
 
 
 static func _pitch(w:float,d:float,rise:float,side:float,t:float,u:float)->Vector3:
