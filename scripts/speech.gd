@@ -12,6 +12,8 @@ var syllables := 0
 var next_syl := 0.0
 var pitch := 1.6
 var text := ""
+var revision := 0
+var peripheral := false               # player banter only; NPC interest/dialogue stays spatial
 var whole := false                  # play the voice once per line (a real animal call), not babble
 var streams: Array = []             # (whole) a few different calls to pick from, line to line
 var pace := 1.0                     # how they talk: Larry 1.4 (quick: pops up fast, gone fast), Stiffles 0.7 (slooow)
@@ -86,6 +88,7 @@ func setup(height: float, voice_stream: AudioStream, voice_pitch: float) -> Spee
 
 ## Say [what] (it stays up longer the more there is to read).
 func say(what: String) -> void:
+	revision += 1
 	text = what
 	label.text = what
 	var now := clock
@@ -99,11 +102,13 @@ func say(what: String) -> void:
 	bubble.scale = Vector3(w + 0.3, (h + 0.2) / 0.8, 1)          # (the texture's bottom fifth is the tail)
 	bubble.position = Vector3(0, label.position.y - 0.08 * bubble.scale.y, -0.01)
 	visible = true
-	pop = 0.2
-	_size_up()
-	var tw := create_tween()
-	tw.tween_property(self, "pop", 1.12, 0.12 / pace).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(self, "pop", 1.0, 0.08 / pace)
+	_presentation()
+	if bubble.visible:
+		pop = 0.2
+		_size_up()
+		var tw := create_tween()
+		tw.tween_property(self, "pop", 1.12, 0.12 / pace).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(self, "pop", 1.0, 0.08 / pace)
 	syllables = clampi(int(what.length() / 3.0), 2, 14)
 	next_syl = now
 	if whole:
@@ -123,7 +128,9 @@ func _process(dt: float) -> void:
 	clock += dt
 	if not visible:
 		return
-	_size_up()
+	_presentation()
+	if bubble.visible:
+		_size_up()
 	var now := clock
 	if syllables > 0 and now >= next_syl and stream:              # babble
 		voice.stream = stream
@@ -133,6 +140,19 @@ func _process(dt: float) -> void:
 		next_syl = now + randf_range(0.07, 0.12)
 	if now > until:
 		visible = false
+
+
+static func peripheral_mode() -> bool:
+	return OS.has_feature("mobile") or TouchControls.active
+
+
+func _presentation() -> void:
+	var spatial := not peripheral or not peripheral_mode()
+	bubble.visible = spatial
+	label.visible = spatial
+	if not spatial:
+		scale = Vector3.ONE
+		position.y = base_y
 
 
 ## How big to be: as seen by the nearest player's camera, far away or in a small split screen it grows

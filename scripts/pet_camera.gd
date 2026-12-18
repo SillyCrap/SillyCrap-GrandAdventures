@@ -32,6 +32,10 @@ var shake_t := 0.0
 var arm: SpringArm3D
 var cam: Camera3D
 var ahead := Vector3.ZERO
+const BANTER := preload("res://scripts/companion_banter.gd")
+var _banter: CanvasLayer
+var _banter_check := 0.0
+var _banter_seen := {}
 var frame_offset := Vector2.ZERO        # leaning the view off-centre (player 5's bubble covers the middle)
 
 
@@ -325,6 +329,7 @@ func _process(dt: float) -> void:
 	_gusts(dt)
 	_apply()
 	target.view_yaw = yaw
+	_show_peripheral_banter(dt)
 
 
 ## (Adventure) The faster they go, the further back the camera pulls and the wider the lens opens, so the
@@ -381,6 +386,40 @@ void fragment() {
 """
 	_lines = ShaderMaterial.new(); _lines.shader = sh
 	return _lines
+
+
+func _show_peripheral_banter(dt: float) -> void:
+	if not Speech.peripheral_mode():
+		if is_instance_valid(_banter):
+			_banter.queue_free()
+			_banter = null
+		return
+	_banter_check -= dt
+	if _banter_check > 0.0:
+		return
+	_banter_check = 0.075
+	var speaker: Pet
+	var rank := -INF
+	for p: Pet in get_tree().get_nodes_in_group("pet"):
+		if not is_instance_valid(p.speech) or not p.speech.peripheral or p.fainted or not p.speech.speaking():
+			continue
+		var distance := p.global_position.distance_to(target.global_position)
+		if p != target and distance > 11.0:
+			continue
+		if p.speech.revision <= int(_banter_seen.get(p.get_instance_id(),0)):
+			continue
+		_banter_seen[p.get_instance_id()] = p.speech.revision
+		var priority := 16.0 if p == target else 11.0-distance
+		if priority > rank:
+			rank = priority
+			speaker = p
+	if speaker == null:
+		return
+	if not is_instance_valid(_banter):
+		_banter = BANTER.new()
+		_banter.name = "TouchBanter"
+		add_child(_banter)
+	_banter.call("pop_line",speaker.char_name,speaker.speech.text,speaker.speech.pace)
 
 
 ## Anyone else (Larry, mostly) standing right in front of this camera fades out so you can see past them.

@@ -44,9 +44,13 @@ global uniform vec3 wind;
 varying vec3 world_pos;
 
 vec2 uv_at(vec2 xz) { return (xz - bounds.xy) / bounds.zw; }
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float vnoise(vec2 p) {
-	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+float hash(highp vec2 p) {
+	highp vec3 f = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+	f += dot(f, f.yzx + 19.19);
+	return fract((f.x + f.y) * f.z);
+}
+float vnoise(highp vec2 p) {
+	highp vec2 i = floor(p); highp vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 }
 // leftover snow on a walkway: lumpy patches where nobody's swept properly
@@ -69,12 +73,14 @@ void vertex() {
 	VERTEX.y += height_at(world_pos.xz, texture(trail, uv_at(world_pos.xz)).rgb);
 }
 void fragment() {
-	vec2 xz = world_pos.xz;
+	highp vec2 xz = world_pos.xz;
+	highp float meters_per_pixel = max(length(dFdx(xz)), length(dFdy(xz)));
+	float fine_visible = 1.0 - smoothstep(0.11, 0.38, meters_per_pixel);
 	vec3 t = texture(trail, uv_at(xz)).rgb;
 	// Differentiate one continuous height sample instead of resampling four
 	// adjacent trail texels. Add fine powder only on loose, unswept snow.
-	vec3 top = vec3(xz.x, height_at(xz, t), xz.y);
-	vec3 up = cross(dFdx(top), dFdy(top));
+	highp vec3 top = vec3(xz.x, height_at(xz, t), xz.y);
+	highp vec3 up = cross(dFdx(top), dFdy(top));
 	vec3 macro_n = dot(up, up) > 1e-12 ? normalize(up) : vec3(0.0, 1.0, 0.0);
 	if (macro_n.y < 0.0) { macro_n = -macro_n; }
 	float loose = (1.0 - smoothstep(0.10, 0.85, t.r)) * (1.0 - t.b * 0.70);
@@ -83,7 +89,7 @@ void fragment() {
 		vec2 rg = texture(powder_normal, xz * 1.15).rg * 2.0 - 1.0;
 		vec3 grain = vec3(rg.x, 0.0, -rg.y);
 		grain -= macro_n * dot(macro_n, grain);
-		n = normalize(macro_n + grain * loose * 0.49);
+		n = normalize(macro_n + grain * loose * fine_visible * 0.49);
 	}
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	// Fade tiny crystals once they're subpixel instead of turning them into sparkly noise.
@@ -97,7 +103,7 @@ void fragment() {
 	// a cleared walkway: flagstones, with snow lying in the joints and drifting in at the edges
 	vec3 flag = texture(stone, xz * 0.45).rgb * 1.05;
 	float dust = clamp((1.0 - t.b) * 1.6 + leftover(xz) * 1.2 + (vnoise(xz * 2.3) - 0.62) * 0.9 + (vnoise(xz * 9.0) - 0.5) * 0.35, 0.0, 1.0);
-	dust = max(dust, smoothstep(0.26, 0.2, dot(flag, vec3(0.333))));   // snow packed into the dark joints
+	dust = max(dust, 1.0 - smoothstep(0.20, 0.26, dot(flag, vec3(0.333))));   // snow packed into the dark joints
 	// the wind streaming powder over the surface: soft streaks racing downwind, more in a gust
 	float ws = length(wind.xz);
 	vec2 dir = ws > 0.01 ? wind.xz / ws : vec2(1.0, 0.0);
@@ -107,9 +113,9 @@ void fragment() {
 	snow_col += vec3(0.13, 0.13, 0.12) * blow;
 	// bits in the snow: grit, pebbles and twigs, a few dirty patches (nothing in town is spotless)
 	float peb = smoothstep(0.9, 0.95, vnoise(xz * 4.1 + 11.0)) * (1.0 - t.r);
-	snow_col = mix(snow_col, vec3(0.36, 0.35, 0.37), peb * 0.7);
-	float twig = smoothstep(0.03, 0.0, abs(vnoise(vec2(xz.x * 7.0, xz.y * 0.9)) - 0.5)) * step(0.86, vnoise(xz * 0.6 + 5.0));
-	snow_col = mix(snow_col, vec3(0.32, 0.24, 0.17), twig * 0.75);
+	snow_col = mix(snow_col, vec3(0.36, 0.35, 0.37), peb * fine_visible * 0.7);
+	float twig = (1.0 - smoothstep(0.0, 0.03, abs(vnoise(vec2(xz.x * 7.0, xz.y * 0.9)) - 0.5))) * step(0.86, vnoise(xz * 0.6 + 5.0));
+	snow_col = mix(snow_col, vec3(0.32, 0.24, 0.17), twig * fine_visible * 0.75);
 	snow_col *= 1.0 - smoothstep(0.65, 0.9, vnoise(xz * 0.17 + 9.0)) * 0.1;
 	dust = max(dust, blow * 0.75 * t.b);                            // and blowing over the swept paths
 	ALBEDO = mix(flag, snow_col, dust);
