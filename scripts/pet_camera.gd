@@ -39,6 +39,7 @@ var shake_t := 0.0
 var arm: SpringArm3D
 var cam: Camera3D
 var ahead := Vector3.ZERO
+const LANTERN_AIR = preload("res://scripts/props/lantern_air.gd")
 const BANTER := preload("res://scripts/companion_banter.gd")
 var _banter: CanvasLayer
 var _banter_check := 0.0
@@ -95,6 +96,8 @@ var gust_t := 0.0
 
 var wind_fx: WindFx
 var glints: CPUParticles3D
+var lantern_air: MultiMeshInstance3D
+static var _snow_textures: Dictionary = {}
 var weather_snow_alpha := 0.85
 var weather_glint_color := Color(1.0, 1.0, 1.0, 0.85)
 var _cave_blend := 0.0
@@ -106,13 +109,20 @@ var _gloom_blend := 0.0
 
 
 func _snowfall() -> void:
-	flakes = _flakes(320, Vector3(14, 1, 14), 0.05, 1.4)
-	haze = _flakes(700, Vector3(34, 1, 34), 0.025, 2.0)
+	var layer := LANTERN_AIR.private_layer(prefix)
+	cam.cull_mask = (cam.cull_mask & ~LANTERN_AIR.PRIVATE_MASK) | layer
+	# Tighter staggered depth bands read denser without more active flakes.
+	flakes = _flakes(252, Vector3(11.5, 1.9, 11.5), 0.061, 1.22)
+	flakes.position.y = 6.6
+	haze = _flakes(540, Vector3(29, 2.4, 29), 0.029, 1.94)
+	haze.position.y = 11.3
+	lantern_air = LANTERN_AIR.new().build(layer)
+	add_child(lantern_air)
 	# the wind you can see: powder streaming along the ground, billows in the gusts, tumbling clumps
 	wind_fx = WindFx.new().setup(target)
 	add_child(wind_fx)
 	# sparkles: tiny ice crystals hanging in the air, drifting slowly on the wind and twinkling as they turn
-	glints = _flakes(150, Vector3(10, 3.5, 10), 0.045, 0.15)
+	glints = _flakes(112, Vector3(10, 3.5, 10), 0.045, 0.15)
 	glints.position = Vector3(0, 0.6, 0)
 	glints.lifetime = 5.0
 	glints.preprocess = 5.0
@@ -122,7 +132,7 @@ func _snowfall() -> void:
 	glints.damping_min = 0.4; glints.damping_max = 0.8
 	var gm := glints.mesh.surface_get_material(0) as StandardMaterial3D
 	gm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	gm.albedo_texture = _sparkle_texture()
+	gm.albedo_texture = _snow_tex(&"crystal")
 	var tw := Gradient.new()                                      # a twinkle or two in each crystal's life
 	tw.set_color(0, Color(1, 1, 1, 0))
 	tw.add_point(0.18, Color(1, 1, 1, 0.1)); tw.add_point(0.24, Color(1.0, 1.0, 0.95, 1.0)); tw.add_point(0.3, Color(1, 1, 1, 0.12))
@@ -130,6 +140,8 @@ func _snowfall() -> void:
 	tw.set_color(tw.get_point_count() - 1, Color(1, 1, 1, 0))
 	glints.color_ramp = tw
 	gm.vertex_color_use_as_albedo = true
+	for p in [flakes, haze, glints]:
+		p.layers = layer
 
 
 func _flakes(n: int, box: Vector3, size: float, fall: float) -> CPUParticles3D:
@@ -155,12 +167,7 @@ func _flakes(n: int, box: Vector3, size: float, fall: float) -> CPUParticles3D:
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	mat.albedo_color = Color(1, 1, 1, 0.85)
-	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
-	for y in 16:
-		for x in 16:
-			var d := Vector2(x - 7.5, y - 7.5).length() / 7.5
-			img.set_pixel(x, y, Color(1, 1, 1, clampf(1.0 - d, 0.0, 1.0)))
-	mat.albedo_texture = ImageTexture.create_from_image(img)
+	mat.albedo_texture = _snow_tex(&"soft" if size < 0.04 else &"flake")
 	q.material = mat
 	p.mesh = q
 	p.position = Vector3(0, 9, 0)
@@ -168,18 +175,31 @@ func _flakes(n: int, box: Vector3, size: float, fall: float) -> CPUParticles3D:
 	return p
 
 
-## A four-pointed star: the sparkle of an ice crystal catching the light.
-func _sparkle_texture() -> ImageTexture:
+## One copy of each small look-up texture, shared by all local views.
+func _snow_tex(kind: StringName) -> ImageTexture:
+	if _snow_textures.has(kind):
+		return _snow_textures[kind]
 	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
 	for y in 32:
 		for x in 32:
-			var d := Vector2(x - 15.5, y - 15.5)
-			var core := clampf(1.0 - d.length() / 5.0, 0.0, 1.0)
-			var rays := clampf(1.0 - absf(d.x) / 1.6, 0.0, 1.0) * clampf(1.0 - absf(d.y) / 15.5, 0.0, 1.0)
-			rays = maxf(rays, clampf(1.0 - absf(d.y) / 1.6, 0.0, 1.0) * clampf(1.0 - absf(d.x) / 15.5, 0.0, 1.0))
-			var a := clampf(core + rays * 0.8, 0.0, 1.0)
-			img.set_pixel(x, y, Color(1, 1, 1, a))
-	return ImageTexture.create_from_image(img)
+			var d := (Vector2(x, y) - Vector2(15.5, 15.5)) / 15.5
+			var r := d.length()
+			var alpha := 0.0
+			match kind:
+				&"crystal":
+					var core := 1.0 - smoothstep(0.0, 0.34, r)
+					var u := (1.0 - smoothstep(0.025, 0.11, absf(d.x))) * (1.0 - smoothstep(0.0, 1.0, absf(d.y)))
+					var v := (1.0 - smoothstep(0.025, 0.11, absf(d.y))) * (1.0 - smoothstep(0.0, 1.0, absf(d.x)))
+					alpha = clampf(core + maxf(u, v) * 0.72, 0.0, 1.0)
+				&"flake":
+					var edge := 0.77 + cos(atan2(d.y, d.x) * 6.0) * 0.093
+					alpha = 1.0 - smoothstep(0.13, edge, r)
+				_:
+					alpha = 1.0 - smoothstep(0.0, 0.94, r)
+			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, alpha))
+	var texture := ImageTexture.create_from_image(img)
+	_snow_textures[kind] = texture
+	return texture
 
 
 func _gusts(dt: float) -> void:
@@ -208,7 +228,8 @@ func _gusts(dt: float) -> void:
 	var local_melt := Paths.thermal(target.global_position)
 	var air := (1.0 - smoothstep(0.02, 0.64, _cave_blend)) * (1.0 - maxf(_gloom_blend * 0.97, maxf(_bog_blend * 0.94, local_melt * 0.91)))
 	for particle: CPUParticles3D in [flakes, haze, glints]:
-		particle.emitting = air > 0.025
+		var layer_alpha := (weather_glint_color.a if particle == glints else weather_snow_alpha) * air
+		particle.emitting = layer_alpha > 0.025
 		var material := particle.mesh.surface_get_material(0) as StandardMaterial3D
 		if particle == glints:
 			var color := weather_glint_color
@@ -220,6 +241,8 @@ func _gusts(dt: float) -> void:
 	flakes.gravity = w * 0.35 + Vector3(0, -0.4, 0)                    # flakes ride the wind
 	haze.gravity = w * 0.45 + Vector3(0, -0.3, 0)
 	glints.gravity = w * 0.12 + Vector3(0, -0.02, 0)                  # sparkles drift, slowly
+	if lantern_air:
+		lantern_air.tick(dt, cam.global_position, target.global_position, weather_snow_alpha * air, w)
 
 
 # Each camera has its own atmosphere; one player can be in the Bog while

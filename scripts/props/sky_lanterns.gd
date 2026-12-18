@@ -42,6 +42,7 @@ func build(at: Vector3, count := COUNT, spread_ := 10.0, hover_ := false) -> Sky
 		flame.mesh = fm; flame.position.y = -0.22
 		n.add_child(flame)
 		add_child(n)
+		preload("res://scripts/props/lantern_air.gd").tag(n, 0.63 if hover else 0.72)
 		lanterns.append([n, randf_range(0.35, 0.7), randf() * TAU])
 		_launch(i, randf_range(0.0, 1.0))
 	return self

@@ -88,6 +88,7 @@ func build(at: Vector3, cord_len := 0.6, light := false) -> HangingLantern:
 	var lantern := Node3D.new(); lantern.position.y = -cord - 0.3
 	body.add_child(lantern)
 	make_lantern_mesh(lantern)
+	preload("res://scripts/props/lantern_air.gd").tag(lantern, 1.0 if light else 0.71)
 	if light:
 		lamp = OmniLight3D.new(); lamp.light_color = Color(1.0, 0.50, 0.25); lamp.light_energy = 0.96; lamp.omni_range = 4.6
 		lantern.add_child(lamp)
