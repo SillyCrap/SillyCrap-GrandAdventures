@@ -4,6 +4,12 @@ extends Node3D
 const WEST := -140.0
 const EAST := -98.0
 const BRIDGE_X := -119.0
+# x, offset to centerline and radius. Same anchors drive the visible
+# rocks and their local wakes, so the motion has a physical source.
+const WAKE_ROCKS := [
+	Vector3(-131.8,1.04,0.47),Vector3(-125.7,-1.29,0.55),
+	Vector3(-120.3,1.50,0.41),Vector3(-113.3,-1.13,0.47),Vector3(-108.1,0.93,0.39),
+]
 const ROAD := [Vector2(-119.0,-64.0),Vector2(-113.0,-62.0),Vector2(-105.2,-61.8),
 	Vector2(-98.0,-62.25),Vector2(-96.1,-65.0),Vector2(-96.45,-70.4),Vector2(-94.2,-74.0),
 	Vector2(-90.5,-74.0),Vector2(-85.0,-74.0)]
@@ -38,6 +44,7 @@ func build(terrain:Terrain)->Node3D:
 	trim=Mats.snowy(Mats.stone_texture(),0.69,0.16,Color("#e7d9bc"),false,0.94,0.44)
 	wood=Mats.dark_wood()
 	_runnel()
+	_bank_relief(terrain)
 	_bridge()
 	var inner:Array[Vector2]=[]
 	inner.assign(ROAD)
@@ -105,52 +112,140 @@ func _flagstones(terrain:Terrain,path:Array,half:float,label:String)->void:
 
 func _runnel()->void:
 	var st:=SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 45:
-		var x:=lerpf(WEST,EAST,float(i)/44.0)
-		for j in [-1.0,1.0]:
-			var width:=lerpf(1.78,2.24,0.5+0.5*sin(float(i)*0.39))
-			st.set_uv(Vector2(x,float(j)*0.5+0.5))
-			st.add_vertex(Vector3(x,stream_y(x),stream_z(x)+width*float(j)))
-	for i in 44:
-		for k in [2*i,2*i+2,2*i+1,2*i+1,2*i+2,2*i+3]: st.add_index(k)
+	const ROWS:=86
+	const ACROSS:=9
+	for i in ROWS:
+		var x:=lerpf(WEST,EAST,float(i)/float(ROWS-1))
+		var width:=1.88+0.19*sin(float(i)*0.205)+0.17*sin(float(i)*0.071+0.7)
+		for j in ACROSS:
+			var v:=float(j)/float(ACROSS-1)
+			st.set_uv(Vector2(x,v))
+			st.add_vertex(Vector3(x,stream_y(x),stream_z(x)+width*(v*2.0-1.0)))
+	for i in ROWS-1:
+		for j in ACROSS-1:
+			var a:=i*ACROSS+j; var b:=a+ACROSS
+			for k in [a,b,a+1,a+1,b,b+1]: st.add_index(k)
 	st.generate_normals()
 	var m:=MeshInstance3D.new(); m.name="MarketMeltwater"; m.mesh=st.commit()
 	m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var mat:=ShaderMaterial.new(); var sh:=Shader.new()
 	sh.code="""shader_type spatial;
 	render_mode cull_disabled;
+	uniform vec3 bow0;
+	uniform vec3 bow1;
+	uniform vec3 bow2;
+	uniform vec3 bow3;
+	uniform vec3 bow4;
+	varying vec3 world;
 	float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
 	float n21(vec2 p) {
 		vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
 		return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);
 	}
+	void vertex() {
+		world=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
+		float wet=smoothstep(0.0,0.19,min(UV.y,1.0-UV.y));
+		float phase=world.x*4.7+world.z*1.6+TIME*4.7;
+		VERTEX.y+=wet*(0.015*sin(phase)+0.009*sin(world.x*7.6-world.z*4.1+TIME*6.8));
+	}
+	// Wakes widen downstream (west) rather than scrolling with the texture.
+	vec2 wake(vec2 p,vec3 rock,float grit) {
+		float downstream=rock.x-p.x, flank=p.y-rock.y;
+		float shoulder=abs(flank)-(rock.z*0.69+downstream*0.34);
+		float tail=smoothstep(-0.13,0.25,downstream)*(1.0-smoothstep(0.7,3.7,downstream));
+		float crest=exp(-abs(shoulder)*12.0)*tail;
+		float fine=exp(-abs(shoulder-0.19)*13.0)*tail*0.42;
+		float arc=(1.0-smoothstep(0.03,0.19,abs(length(vec2(downstream*1.2,flank))-rock.z*1.16)))*
+			(1.0-smoothstep(-0.44,0.14,downstream));
+		return vec2((crest+fine)*sin(downstream*17.0-TIME*7.5)+arc*0.44,
+			crest*grit*0.46+arc*(0.24+grit*0.27)+fine*0.14);
+	}
 	void fragment() {
-		vec2 current=vec2(UV.x+TIME*0.48,UV.y*3.6);
-		float swell=n21(current*vec2(0.76,2.8));
-		float ripples=n21(current*vec2(4.1,8.0)+vec2(swell*1.92,0));
-		float shore=1.0-smoothstep(0.0,0.17,min(UV.y,1.0-UV.y));
-		float flecks=smoothstep(0.77,0.97,ripples)*(0.10+shore*0.19);
-		ALBEDO=mix(vec3(0.09,0.27,0.31),vec3(0.29,0.54,0.57),0.17+swell*0.25+shore*0.15+flecks);
-		ROUGHNESS=0.30+shore*0.42+ripples*0.08;
-		SPECULAR=0.46;
+		vec2 p=world.xz, current=vec2(p.x+TIME*0.63,p.y);
+		float broad=n21(current*vec2(0.74,1.2));
+		float fleck=n21(current*vec2(4.7,7.2)+vec2(broad*1.81,0.0));
+		float bank=1.0-smoothstep(0.0,0.17,min(UV.y,1.0-UV.y));
+		vec2 wakes=wake(p,bow0,fleck)+wake(p,bow1,fleck)+wake(p,bow2,fleck)+wake(p,bow3,fleck)+wake(p,bow4,fleck);
+		vec2 a=vec2(6.8,3.3), b=vec2(11.2,-8.0), c=vec2(17.3,16.8);
+		vec2 slope=0.084*a*cos(dot(p,a)+TIME*5.6+broad*6.5+2.0*n21(p*0.36))
+			+0.031*b*cos(dot(p,b)+TIME*7.1+broad*2.0)+0.020*c*cos(dot(p,c)+TIME*10.2+fleck*1.4);
+		slope*=0.47+bank*0.25;
+		slope+=vec2(wakes.x*0.30,wakes.x*0.39);
+		vec3 water=normalize(vec3(-slope.x,1.0,-slope.y));
+		NORMAL=normalize((VIEW_MATRIX*vec4(water,0.0)).xyz);
+		float grazing=pow(1.0-max(dot(NORMAL, VIEW),0.0),3.0);
+		vec3 base=mix(vec3(0.035,0.125,0.147),vec3(0.124,0.247,0.219),bank*0.75+broad*0.18);
+		vec3 reflected=mix(vec3(0.44,0.57,0.69),vec3(0.82,0.85,0.82),0.5+water.z*0.49);
+		float edgeFoam=bank*smoothstep(0.62,0.94,fleck)*0.12;
+		float foam=clamp(wakes.y*1.14+edgeFoam,0.0,0.66);
+		ALBEDO=mix(mix(base,reflected,0.14+0.50*grazing),vec3(0.64,0.82,0.83),foam);
+		ROUGHNESS=0.28+bank*0.24+foam*0.26+fleck*0.075;
+		SPECULAR=0.56; METALLIC=0.10;
 	}"""
-	mat.shader=sh; m.material_override=mat; add_child(m)
-	for i in 24:
-		var x:=WEST+float(i)*1.8+0.55
+	mat.shader=sh
+	for i in WAKE_ROCKS.size():
+		var p:Vector3=WAKE_ROCKS[i]
+		mat.set_shader_parameter("bow%d"%i,Vector3(p.x,stream_z(p.x)+p.y,p.z))
+	m.material_override=mat; add_child(m)
+	for i in 30:
+		var x:=WEST+float(i)*1.39+0.55
 		var z:=stream_z(x)
 		for side in [-1.0,1.0]:
-			var lim:=2.25+0.19*sin(float(i)*0.72+float(side))
-			var foot:=Vector3(x,stream_y(x)-0.10,z+lim*float(side))
+			var lim:=2.30+0.22*sin(float(i)*0.72+float(side))
+			var foot:=Vector3(x,stream_y(x)-0.22+0.12*cos(float(i)*1.83+float(side)),z+lim*float(side))
 			if absf(x-BRIDGE_X)>2.55:
-				var r:=_box(foot,Vector3(1.90,0.84,0.49),stone)
-				r.rotation.y=0.07*cos(float(i)*0.39)*float(side)
-	# The cutstone inlets visibly terminate the channel at both ends.
+				var r:=_box(foot,Vector3(1.43,0.71+0.30*absf(sin(float(i)*1.08)),0.54),stone)
+				r.rotation.y=0.095*cos(float(i)*0.39)*float(side)
+	# Both culverts remain open at water level.
 	for x in [WEST,EAST]:
 		var c:=Vector3(x,stream_y(x),stream_z(x))
 		for p in [-1.79,1.79]: _box(c+Vector3(0,0.60,p),Vector3(1.40,1.96,0.68),stone)
 		_box(c+Vector3(0,1.38,0),Vector3(1.45,1.04,4.20),trim)
 		var shade:=StandardMaterial3D.new(); shade.albedo_color=Color("#263d40"); shade.roughness=0.99
 		_box(c+Vector3(-0.17,-0.03,0),Vector3(0.26,2.0,3.18),shade)
+
+func _bank_relief(terrain:Terrain)->void:
+	var wet:=Mats.snowy(Mats.stone_texture(),0.38,0.04,Color("#687474"),false,0.49,0.74)
+	for i in WAKE_ROCKS.size():
+		var p:Vector3=WAKE_ROCKS[i]
+		_scree(Vector3(p.x,stream_y(p.x)-0.16,stream_z(p.x)+p.y),Vector3(p.z*1.15,p.z*0.83,p.z),float(i)*2.43,wet)
+	for i in 22:
+		var x:=lerpf(WEST+1.5,EAST-1.55,float(i)/21.0)
+		if absf(x-BRIDGE_X)<3.5: continue
+		for side in [-1.0,1.0]:
+			var z:=stream_z(x)+float(side)*(2.70+0.40*sin(i*0.78))
+			var h:=terrain.ground_y(x,z)
+			var jag:=0.60+absf(sin(i*1.93+float(side)))*0.50
+			_scree(Vector3(x,h-0.12,z),Vector3(jag,0.49+0.71*absf(cos(i*1.67)),0.52+0.38*jag),i*2.25,stone if i%4==0 else wet)
+	# Break the low outer retaining slope into clusters without covering the path.
+	for i in 9:
+		var x:=lerpf(WEST+3.0,EAST-3.0,float(i)/8.0)
+		if absf(x-BRIDGE_X)<4.0: continue
+		var z:= -26.2+sin(float(i)*1.7)*0.42
+		var h:=terrain.ground_y(x,z)
+		_scree(Vector3(x,h-0.22,z),Vector3(1.05+0.35*absf(sin(x)),0.78+0.52*absf(cos(x)),0.72),i*3.51,stone)
+
+func _scree(at:Vector3,size:Vector3,seed_:float,mat:Material)->void:
+	var st:=SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var verts:=PackedVector3Array()
+	for ring in 3:
+		for j in 7:
+			var a:=float(j)*TAU/7.0+seed_
+			var radial:float=[0.69,1.0,0.53][ring]*(1.0+0.26*sin(a*3.0+seed_))
+			var h:float=[-0.44,0.09,0.67][ring]+0.19*sin(a*2.0+ring*0.75+seed_)
+			verts.append(Vector3(cos(a)*radial+0.15*ring,h,sin(a)*radial)*size)
+	for ring in 2:
+		for i in 7:
+			var a:=ring*7+i; var b:=ring*7+(i+1)%7
+			for k in [a,b,a+7,b,b+7,a+7]: st.add_vertex(verts[k])
+	var mid:=Vector3(0.30,0.76,0.0)*size
+	for i in 7:
+		for v in [verts[14+i],verts[14+(i+1)%7],mid]: st.add_vertex(v)
+	st.generate_normals()
+	var rock:=MeshInstance3D.new()
+	rock.position=at; rock.mesh=st.commit(); rock.material_override=mat
+	rock.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(rock)
 
 static func bridge_height(z:float)->float:
 	var t:=clampf((z+39.1)/11.6,0.0,1.0)
