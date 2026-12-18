@@ -23,12 +23,32 @@ float rings(vec2 p,float time,float decay,float rate) {
 	float d=length(p);
 	return sin(d*10.8-time*rate + sin(d*1.63)*0.39)*exp(-d*decay)*smoothstep(0.0,0.37,d);
 }
+// The plunge bowl gathers weight under the fall before a single rounded
+// shoulder moves outward and settles. No carrier sine running through the
+// whole pool: only finite pulses around a local impact, with a quiet gap.
+float settling(vec2 local, float t) {
+	float r=length(local * vec2(1.0,1.13));
+	float age=mod(t,6.15);
+	float heap=smoothstep(0.11,0.66,age)*(1.0-smoothstep(0.73,1.55,age));
+	float centre=1.0-smoothstep(0.04,0.78,r);
+	float outward=max(0.0,age-0.76);
+	float front=0.21+1.70*(1.0-exp(-outward*0.69));
+	float width=0.19+0.075*outward;
+	float distance_to_rim=(r-front)/width;
+	float raised=1.0-smoothstep(0.18,1.0,abs(distance_to_rim));
+	float trailing=1.0-smoothstep(0.0,1.0,abs(distance_to_rim+0.91)*1.02);
+	float weight=smoothstep(0.05,0.53,outward)*(1.0-smoothstep(1.75,4.40,outward));
+	return heap*centre*0.115 + (raised*0.085-trailing*0.021)*weight;
+}
 float swell(vec2 p,vec2 l,float t) {
 	float broad = sin(p.x*0.79+p.y*0.52+sin(p.y*0.73-t*0.19)*0.52-t*0.76);
 	float crossing = cos(p.y*1.82-p.x*0.56+sin(p.x*0.67)*0.61+t*0.56);
-	float wake = role > 1.5 && role < 2.5 ? 0.055*rings(l,t,0.69,1.86) : 0.019*rings(l+vec2(2.6,1.4),t,0.12,1.28);
-	float foot = wade.z > 0.01 ? rings(p-wade.xy,t,0.65,3.2)*0.06*wade.z : 0.0;
-	return (broad*0.037+crossing*0.017)*(1.0-role*0.12)+wake+foot;
+	bool bowl = role > 1.5 && role < 2.5;
+	float wake = bowl ? settling(l,t) : 0.019*rings(l+vec2(2.6,1.4),t,0.12,1.28);
+	// Foot contact bends a broad, short-lived heavy ring, not water's
+	// persistent bright wave train. Gameplay owns the contact strength.
+	float foot = wade.z > 0.01 ? rings(p-wade.xy,t,1.12,1.72)*0.047*wade.z : 0.0;
+	return (broad*0.037+crossing*0.017)*(1.0-role*0.12)*(bowl ? 0.44 : 1.0)+wake+foot;
 }
 void vertex() {
 	local_p=VERTEX.xz;
@@ -36,8 +56,9 @@ void vertex() {
 	thick=COLOR.r;
 	shore=COLOR.g;
 	float body=1.0-smoothstep(0.72,0.995,shore);
-	VERTEX.y+=swell(world_p.xz,local_p,TIME+phase)*body*0.86;
-	world_p.y+=swell(world_p.xz,local_p,TIME+phase)*body*0.86;
+	float rise=swell(world_p.xz,local_p,TIME+phase)*body*0.86;
+	VERTEX.y+=rise;
+	world_p.y+=rise;
 }
 void fragment() {
 	vec2 p=world_p.xz;
@@ -49,36 +70,34 @@ void fragment() {
 	vec2 rot=vec2(p.x*0.89+p.y*0.455,p.y*0.89-p.x*0.455);
 	vec2 wave1=texture(ripple_normal,rot*0.69+vec2(-t*0.025,t*0.012)).rg*2.0-1.0;
 	vec2 wave2=texture(ripple_normal,p*1.37+vec2(t*0.018,-t*0.023)).rg*2.0-1.0;
-	vec2 detail=wave1*0.20+wave2*0.095;
+	vec2 detail=wave1*0.15+wave2*0.052;
 	vec3 n=(VIEW_MATRIX*vec4(vec3(-slope.x+detail.x,0.0,-slope.y+detail.y)*film,0.0)).xyz;
 	NORMAL=normalize(NORMAL+n);
 	vec3 normal_w=normalize(mat3(INV_VIEW_MATRIX)*NORMAL);
 	vec3 eye=normalize(mat3(INV_VIEW_MATRIX)*VIEW);
-	float fres=pow(1.0-clamp(dot(NORMAL,VIEW),0.0,1.0),3.9);
+	float grazing=1.0-clamp(dot(NORMAL,VIEW),0.0,1.0);
+	float fres=grazing*grazing*grazing;
 	float depth=smoothstep(0.07,0.93,thick);
-	float shallow=smoothstep(0.56,0.99,shore+detail.x*0.09);
-	float folds=sin(p.x*1.7+p.y*1.16+sin(p.x*0.63-t*0.36)*0.63)*0.5+0.5;
-	vec3 amber=mix(vec3(0.79,0.436,0.029),vec3(0.33,0.13,0.008),depth);
-	vec3 seep=vec3(0.65,0.323,0.041)*mix(0.86,1.19,folds);
-	amber=mix(amber,seep,shallow*0.75);
-	// A narrow glint of the existing warm roof beam; no screen-copy or SSR required.
+	float shallow=smoothstep(0.54,0.98,shore+detail.x*0.071);
+	float folds=sin(p.x*1.13+p.y*0.54+sin(p.x*0.46-t*0.24)*0.49)*0.5+0.5;
+	float optical_depth=mix(0.35,1.51,depth)*(1.0-shallow*0.76)+max(0.0,height)*3.2;
+	vec3 amber=vec3(0.71,0.432,0.105)*exp2(-optical_depth*vec3(0.68,1.65,3.05));
+	float lip=smoothstep(0.61,0.78,shore)*(1.0-smoothstep(0.82,0.97,shore));
+	// One broad, elongated reflection of the existing roof beam. Keep a
+	// low residual fill so honey is not pitch black on Compatibility,
+	// where the pool does not rely on SSR, refraction or a screen copy.
 	vec3 key_dir=normalize(cave_anchor+vec3(-8.8,17.3,-4.3)-world_p);
-	vec3 side_dir=normalize(cave_anchor+vec3(13.7,13.1,7.55)-world_p);
+	vec3 half_dir=normalize(eye+key_dir);
+	vec3 spread=normal_w-half_dir;
 	float lit=exp(-length((world_p-cave_anchor-vec3(2.7,0.0,0.8)).xz)*0.042);
-	float shine=pow(max(dot(normal_w,normalize(eye+key_dir)),0.0),27.0)*lit;
-	float other=pow(max(dot(normal_w,normalize(eye+side_dir)),0.0),35.0)*0.46;
-	float breakup=smoothstep(-0.15,0.63,detail.x*2.2+folds*0.7);
-	ALBEDO=amber*(0.87+folds*0.15+height*0.44);
-	// Gold threads glow a little more where the honey is thin or pushed up
-	// in a plunge bowl. The main lake still needs reflected scene light.
-	float lip=smoothstep(0.48,0.91,folds)*shallow;
-	float local_glow=(role>1.5 ? 0.053 : 0.014)*film;
-	EMISSION=vec3(0.96,0.58,0.045)*(0.185+0.047*fres+0.053*shallow+lip*0.074+local_glow)
-		+ vec3(0.99,0.73,0.23)*(shine+other)*breakup*0.51*film;
-	ROUGHNESS=mix(0.22,0.42,shallow)+depth*0.07-0.035*folds;
-	SPECULAR=0.36;
-	CLEARCOAT=mix(0.39,0.16,shallow);
-	CLEARCOAT_ROUGHNESS=0.20;
+	float shine=pow(max(0.0,1.0-dot(spread*spread,vec3(2.3,0.92,0.60))),20.0)*lit;
+	ALBEDO=amber*(0.92+folds*0.095)+vec3(0.21,0.085,0.013)*lip;
+	EMISSION=vec3(0.79,0.387,0.057)*(0.047+0.035*shallow+0.023*lip)
+		+vec3(0.96,0.76,0.43)*shine*(0.105+0.075*fres)*film;
+	ROUGHNESS=mix(0.258,0.425,shallow)+depth*0.053;
+	SPECULAR=0.52+fres*0.17;
+	CLEARCOAT=mix(0.33,0.11,shallow);
+	CLEARCOAT_ROUGHNESS=0.22;
 }
 """
 
@@ -145,7 +164,7 @@ void vertex(){
 	float falls=max(0.0,(t-0.56)/0.44);
 	float long_tail=smoothstep(0.26,0.55,t)*(1.0-smoothstep(0.56,0.77,t));
 	float scale=girth*(0.34+0.66*gathers)*(1.0-detaches*0.32);
-	float len=scale*(1.15+2.6*long_tail+0.84*falls);
+	float len=scale*(1.15+3.05*long_tail+1.10*falls);
 	float root=VERTEX.y;
 	float pear=mix(1.10,0.57,smoothstep(-0.19,1.0,root));
 	VERTEX.xz*=scale*pear;
@@ -158,9 +177,9 @@ void vertex(){
 }
 void fragment(){
 	float fres=pow(1.0-clamp(dot(NORMAL,VIEW),0.0,1.0),2.35);
-	vec3 amber=mix(vec3(0.54,0.18,0.013),vec3(1.0,0.54,0.071),crown*0.71+fres*0.22);
+	vec3 amber=mix(vec3(0.34,0.102,0.011),vec3(0.83,0.397,0.046),crown*0.53+fres*0.24);
 	ALBEDO=amber;
-	EMISSION=vec3(1.0,0.53,0.071)*(0.13+crown*0.19+fres*0.28+stretch*0.095)*strength;
+	EMISSION=vec3(0.85,0.44,0.065)*(0.034+crown*0.073+fres*0.089+stretch*0.037)*strength;
 	ROUGHNESS=mix(0.24,0.12,crown);
 	SPECULAR=0.56;
 	ALPHA=strength*(0.49+crown*0.26+fres*0.17);
@@ -256,6 +275,8 @@ static func set_pool(mesh: MeshInstance3D, role: int, seed: int) -> void:
 	mesh.material_override=_pool
 	mesh.set_instance_shader_parameter("role",float(role))
 	mesh.set_instance_shader_parameter("phase",float(seed)*0.113)
+	if role == 2:
+		mesh.extra_cull_margin = maxf(mesh.extra_cull_margin, 0.15)
 
 
 static func set_stream(mesh: MeshInstance3D, length: float, seed: float, hangs := false) -> void:

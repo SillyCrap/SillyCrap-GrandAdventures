@@ -11,28 +11,69 @@ const FINISH := """
 shader_type spatial;
 render_mode cull_disabled, blend_mix, depth_prepass_alpha;
 
+uniform float channel_length = 21.0;
+varying vec2 tack;
+// A rounded leading belly and a stretched trailing strand, not evenly
+// spaced surface ripples. Slugs slow down as the ribbon flares into the bog.
+float gulp(float arrival_time,float t) {
+	float cycle=(arrival_time-t)/5.95;
+	float f=fract(cycle);
+	float body=smoothstep(0.07,0.43,f)*(1.0-smoothstep(0.49,0.74,f));
+	float weight=0.81 + 0.19*sin(floor(cycle)*2.31+1.40);
+	return body*weight;
+}
+void vertex() {
+	float d=UV.y;
+	float u=abs(UV.x);
+	float basin=smoothstep(channel_length-5.3,channel_length-1.1,d);
+	float weight=gulp(UV2.x,TIME);
+	// Centre creeps upward under a load while the dark wet bank stays pinned.
+	float fill=1.0-smoothstep(0.09,0.74,u);
+	float crest=weight*fill;
+	float skirt=basin*(1.0-smoothstep(0.33,0.88,u));
+	VERTEX.y += (0.091*crest + 0.038*skirt*(0.29+weight))*COLOR.a;
+	tack=vec2(weight,basin);
+}
 void fragment() {
 	float across = abs(UV.x);
-	float stream = 1.0 - smoothstep(0.58, 0.81, across);
+	float weighted = tack.x;
+	float basin = tack.y;
+	float film = 1.0 - smoothstep(0.58+weighted*0.045, 0.81+weighted*0.03, across);
 	float bank = 1.0 - smoothstep(0.79, 1.0, across);
-	float wash = sin(UV.y * 1.95 - TIME * 0.62 + sin(UV.x * 11.0 + UV.y * 0.43) * 0.65);
-	float pull = sin(UV.y * 7.3 - TIME * 1.7 + UV.x * 5.4);
-	float grain = sin(UV.x * 23.5 + UV.y * 0.58 + 0.39 * sin(UV.y * 1.36));
-	float thread = pow(clamp(0.53 + wash * 0.47 + 0.07 * pull, 0.0, 1.0), 3.0);
-	float lip = smoothstep(0.51, 0.65, across) * (1.0 - smoothstep(0.65, 0.79, across));
-	vec3 caramel = mix(vec3(0.23, 0.075, 0.012), vec3(0.62, 0.28, 0.040), 0.47 + 0.30 * wash + 0.17 * grain);
-	vec3 gilded = mix(caramel, vec3(0.98, 0.56, 0.105), 0.29 * thread + lip * 0.35);
-	vec3 damp = mix(vec3(0.11, 0.066, 0.029), vec3(0.29, 0.159, 0.046), 0.60 + 0.17 * grain + 0.17 * wash);
-	ALBEDO = mix(damp, gilded, stream);
-	ROUGHNESS = mix(0.76, 0.31 + wash * 0.066, stream);
-	SPECULAR = mix(0.26, 0.67, stream);
-	EMISSION = vec3(0.84, 0.34, 0.034) * stream * (0.065 + 0.115 * thread + lip * 0.065);
-	NORMAL_MAP = vec3(0.5 + (grain * 0.17 + lip * sign(UV.x) * 0.21) * stream,
-		0.5 + (pull * 0.105 + wash * 0.094) * stream, 1.0);
-	NORMAL_MAP_DEPTH = 0.62;
-	ALPHA = bank * COLOR.a;
+	float fold = sin(UV.x * 10.5 + UV.y * 0.22 + 0.33 * sin(UV.y * 0.74));
+	float drag = sin((UV2.x - TIME)*1.05 + UV.x * 3.6);
+	float lip = smoothstep(0.54,0.66,across) * (1.0-smoothstep(0.68,0.83,across));
+	float loaded = weighted*(1.0-smoothstep(0.22,0.66,across));
+	// Stylized absorption through a thicker center. The thin warm meniscus
+	// reads as transmitted gold, while grazing reflection is derived from
+	// the normal and actual scene lights, not an orange emissive stripe.
+	float optical_depth = 0.34 + (0.60 + loaded*0.97)*(1.0-smoothstep(0.12,0.81,across));
+	vec3 transmitted = vec3(0.66,0.36,0.084)*exp2(-optical_depth*vec3(0.73,1.60,3.10));
+	vec3 wet_rock = mix(vec3(0.085,0.050,0.023),vec3(0.19,0.107,0.042),0.51+fold*0.19);
+	float grazing = 1.0-max(dot(NORMAL,VIEW),0.0);
+	float shine = grazing*grazing;
+	ALBEDO = mix(wet_rock,transmitted+vec3(0.18,0.069,0.009)*lip*(0.50+0.50*shine),film);
+	ROUGHNESS = mix(0.73,0.245+0.065*loaded+0.09*lip-0.031*basin,film);
+	SPECULAR = mix(0.25,0.61+0.15*shine,film);
+	EMISSION = vec3(0.74,0.34,0.048)*film*(0.016+lip*0.027);
+	NORMAL_MAP=vec3(0.5+(fold*0.073+lip*sign(UV.x)*0.20)*film,
+		0.5+(drag*0.034+weighted*0.125)*film,1.0);
+	NORMAL_MAP_DEPTH=0.62;
+	ALPHA=bank*COLOR.a;
 }
 """
+
+
+# Depth-averaged thin-film mobility: q ∝ S*h³/mu, so mean speed q/h ∝
+# S*h²/mu (S = downhill grade). These are art-scaled relative numbers, not
+# measured cave temperatures or a mass solver. The minimum pressure head keeps
+# a fed ribbon continuous over tiny adverse bumps in the authored bed.
+static func _film_speed(grade: float, width: float, u: float, basin: float) -> float:
+	var edge := smoothstep(0.07, 0.83, absf(u))
+	var film_depth := pow(0.53 / maxf(width, 0.32), 0.38) * lerpf(1.0, 0.72, edge)
+	var relative_viscosity := (1.0 + edge * 0.65) * (1.0 + basin * 0.47)
+	var driving_grade := clampf(0.13 + grade, 0.068, 0.62)
+	return clampf(2.45 * driving_grade * film_depth * film_depth / relative_viscosity, 0.07, 1.05)
 
 
 static func add_to(parent: Node3D, terrain: Terrain, mouth: Vector3, basin_surface: float) -> void:
@@ -56,6 +97,14 @@ static func add_to(parent: Node3D, terrain: Terrain, mouth: Vector3, basin_surfa
 		marks.append(marks[i-1] + run[i-1].distance_to(run[i]))
 	var length := marks[-1]
 	var ground := terrain.visual_surface_vertices()
+	# Smoothed centre bed samples are from the *same* visible terrain receiver.
+	var bed := PackedFloat32Array()
+	for i in run.size():
+		var p := run[i]
+		bed.append(terrain.visual_surface_y(p.x, p.y, ground) +
+			(1.0 - smoothstep(0.0, 2.1, marks[i])) * 1.36)
+	var phase := PackedFloat32Array()
+	phase.resize(SHOULDER.size())
 	var mesh := SurfaceTool.new()
 	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in run.size():
@@ -68,7 +117,13 @@ static func add_to(parent: Node3D, terrain: Terrain, mouth: Vector3, basin_surfa
 		var width := lerpf(0.265, 0.57 + 0.105 * sin(d * 1.75) + 0.065 * sin(d * 3.12), funnel) + out * 0.23
 		var drape := (1.0 - smoothstep(0.0, 2.1, d)) * 1.36
 		var taper := 1.0 - smoothstep(length - 1.55, length, d)
-		for u: float in SHOULDER:
+		var before := maxi(0, i-4)
+		var after := mini(run.size()-1, i+4)
+		var grade := (bed[before]-bed[after]) / maxf(0.25, marks[after]-marks[before])
+		for column in SHOULDER.size():
+			var u: float = SHOULDER[column]
+			if i > 0:
+				phase[column] += (marks[i]-marks[i-1]) / _film_speed(grade, width, u, out)
 			var p := center + side * (width * u)
 			var land := terrain.visual_surface_y(p.x, p.y, ground)
 			var crust := 0.029 + 0.05 * (1.0 - u*u)
@@ -78,6 +133,7 @@ static func add_to(parent: Node3D, terrain: Terrain, mouth: Vector3, basin_surfa
 			if out > 0.0:
 				py = lerpf(py, basin_surface + 0.016 - absf(u) * 0.018, out)
 			mesh.set_uv(Vector2(u, d))
+			mesh.set_uv2(Vector2(phase[column], 0.0))
 			mesh.set_color(Color(1.0, 1.0, 1.0, taper))
 			mesh.add_vertex(Vector3(p.x, py, p.y))
 	var strips := SHOULDER.size()
@@ -96,9 +152,11 @@ static func add_to(parent: Node3D, terrain: Terrain, mouth: Vector3, basin_surfa
 	shader.code = FINISH
 	var matter := ShaderMaterial.new()
 	matter.shader = shader
+	matter.set_shader_parameter("channel_length", length)
 	mesh.set_material(matter)
 	var instance := MeshInstance3D.new()
 	instance.name = "HoneyRiverFromCave"
 	instance.mesh = mesh.commit()
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	instance.extra_cull_margin = 0.15 # Includes the shallow animated honey bulge.
 	parent.add_child(instance)
