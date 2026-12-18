@@ -195,6 +195,12 @@ func _shuttle(floor_points: PackedVector3Array, i: int) -> void:
 		rail_points[j].y += 0.065 if i < 3 else 0.0
 	var cart := CART.new().build(rail_points,Vector3.INF,Vector3.INF,true)
 	cart.name="JadeLineCart%d"%i
+	if i == 3:
+		cart.enable_dispatch(cliff.lower_board,cliff.middle_board_in)
+	elif i == 4:
+		cart.enable_dispatch(cliff.middle_board_out,cliff.upper_board)
+	else:
+		cart.enable_dispatch()
 	add_child(cart)
 	shuttles.append(cart)
 

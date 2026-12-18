@@ -50,3 +50,9 @@ verified. A local Godot test is distinct from a phone or online test.
 Other major locations, including Wind-Bell Fortress, Medusa's retreat/shrine,
 the main hub and their connecting routes, should be reviewed and graded
 from the current draft before claiming map-wide coverage.
+
+## After the 10/10 map pass
+
+- [ ] **Police officer's snow cone.** Animate the cop taking out a cone,
+  scooping snow directly from the ground, and eating it like ice cream.
+  Do not start the animation until the map fidelity pass is complete.

@@ -4,17 +4,35 @@ extends Node3D
 ## normal movement, jumping, camera, weather and other world systems untouched.
 
 const FINISH := preload("res://scripts/jade_worksite_finishes.gd")
+const CONTACT := preload("res://scripts/jade_wheel_contact.gd")
 const SEAT_Y := 0.68
 const MAX_SPEED := 8.0
 const ACCEL := 3.8
 const BRAKE := 5.0
 const GROUP_SETTLE := 0.58
 const RETURN_WAIT := 14.0
+const CALL_SPEED := 13.0
+const CALL_ACCEL := 7.2
+const CALL_BRAKE := 8.4
+const PICKUP_WINDOW := 5.0
 
 var current_stop := 0
 var is_traveling := false
 var trips := 0
 var passenger_count := 0
+var pickup_trips := 0
+
+var _dispatch_enabled := false
+var _station_sensors: Array[Area3D] = []
+var _station_inside: Array[Dictionary] = [{},{}]
+var _requests: Array[Dictionary] = []
+var _pickup_stop := -1
+var _visit_wait := 0.0
+var _fetching := false
+var _guest_sample: Array = []
+var _wheel_contact: Node3D
+var _contact_idle := .85
+var _last_contact_riders := 0
 
 var _path := PackedVector3Array()
 var _marks := PackedFloat32Array()
@@ -57,48 +75,188 @@ func build(route: PackedVector3Array, station_a: Vector3 = Vector3.INF, station_
 	_cart.sync_to_physics = _level_deck
 	add_child(_cart)
 	_wagon()
+	_wheel_contact = CONTACT.new().configure(_cart, _wheels, .31, OS.has_feature("mobile") or Mats.handheld_materials_enabled())
 	_station_sign(station_a, 0)
 	_station_sign(station_b, 1)
 	_pose(0.0)
 	return self
 
 
+## Active public routes opt into platform calls. The room has five distinct
+## rail lines/carts, each carrying a single chronological station queue.
+func enable_dispatch(station_a: Vector3 = Vector3.INF, station_b: Vector3 = Vector3.INF) -> void:
+	if not is_instance_valid(_cart) or _dispatch_enabled:
+		return
+	_dispatch_enabled = true
+	for stop in 2:
+		var rail: Vector3 = _path[0] if stop == 0 else _path[-1]
+		var neighbor: Vector3 = _path[1] if stop == 0 else _path[-2]
+		var forward := (neighbor - rail).slide(Vector3.UP).normalized()
+		var platform := station_a if stop == 0 else station_b
+		var has_platform := platform.is_finite()
+		if not has_platform:
+			platform = rail
+		var sensor := Area3D.new()
+		sensor.name = "WatchBoardingPlatform%d" % stop
+		sensor.monitoring = true
+		sensor.monitorable = false
+		sensor.collision_layer = 0
+		sensor.collision_mask = 0xFFFFFFFF
+		sensor.position = platform + Vector3.UP * .76 + forward * .16
+		if forward.length_squared() > .5:
+			sensor.basis = Basis.looking_at(forward,Vector3.UP,true)
+		var slab := BoxShape3D.new()
+		slab.size = Vector3(3.85 if has_platform else 6.40, 2.62, 3.75)
+		var trigger := CollisionShape3D.new()
+		trigger.shape = slab
+		sensor.add_child(trigger)
+		sensor.body_entered.connect(_station_enter.bind(stop))
+		sensor.body_exited.connect(_station_exit.bind(stop))
+		_station_sensors.append(sensor)
+		add_child(sensor)
+
+
+func _owned_simulation() -> bool:
+	if not multiplayer.has_multiplayer_peer():
+		return true
+	return multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED and multiplayer.is_server()
+
+
+func _eligible_caller(actor: Node3D) -> bool:
+	return actor is Pet and actor.controlled and not actor.puppet and not actor.fainted and not actor.frozen and not actor.has_meta("passing")
+
+
+func _station_enter(actor: Node3D, stop: int) -> void:
+	if not _dispatch_enabled or not _owned_simulation() or not _eligible_caller(actor):
+		return
+	var id := actor.get_instance_id()
+	if _station_inside[stop].has(id):
+		return
+	_station_inside[stop][id] = true
+	_requests.append({"stop":stop,"id":id,"actor":weakref(actor)})
+
+
+func _station_exit(actor: Node3D, stop: int) -> void:
+	if not _dispatch_enabled:
+		return
+	var id := actor.get_instance_id()
+	_station_inside[stop].erase(id)
+	for i in range(_requests.size()-1,-1,-1):
+		if _requests[i].stop == stop and _requests[i].id == id:
+			_requests.remove_at(i)
+
+
+func _prune_calls() -> void:
+	for i in range(_requests.size()-1,-1,-1):
+		var actor: Node3D = _requests[i].actor.get_ref()
+		if not is_instance_valid(actor) or not _eligible_caller(actor):
+			_requests.remove_at(i)
+
+
+func _consume_stop(stop: int) -> void:
+	# One pickup can board everyone currently waiting on this same platform.
+	# A sent request doesn't repeat until a player has actually left and reentered.
+	for i in range(_requests.size()-1,-1,-1):
+		if int(_requests[i].stop) == stop:
+			_requests.remove_at(i)
+
+
+func queued_stops() -> Array[int]:
+	var order: Array[int] = []
+	for req: Dictionary in _requests:
+		if int(req.stop) not in order:
+			order.append(int(req.stop))
+	return order
+
+
+func network_state() -> Array:
+	return [_distance, _speed, is_traveling, current_stop, passenger_count]
+
+
+func apply_network_state(sample: Array) -> void:
+	if sample.size() == 5:
+		_guest_sample = sample
+
+
+func _guest_tick(dt:float) -> void:
+	if _guest_sample.is_empty():
+		return
+	var target := clampf(float(_guest_sample[0]),0.0,_len)
+	_speed = maxf(0.0,float(_guest_sample[1]))
+	is_traveling = bool(_guest_sample[2])
+	current_stop = int(_guest_sample[3])
+	passenger_count = int(_guest_sample[4])
+	var last := _distance
+	# Normal 20 Hz world snapshots; reduce visual stepping, but snap if a
+	# client enters mid-trip rather than dragging a whole cart up the track.
+	_distance = target if absf(target-last)>3.0 else move_toward(last,target,dt*maxf(3.0,_speed*1.32))
+	if absf(_distance-last)>.00001:
+		_pose(0.0 if absf(target-last)>3.0 else _distance-last)
+	_contact_tick(dt, _speed, (1.0 if current_stop==0 else -1.0) if is_traveling else 0.0, passenger_count)
+
+
 func _physics_process(dt: float) -> void:
 	if not is_instance_valid(_cart):
 		return
+	if not _owned_simulation():
+		_guest_tick(dt)
+		return
+	if _dispatch_enabled:
+		# Signals preserve distinct arrival ticks. Also catch a character
+		# becoming controlled while already standing inside a platform.
+		for i in _station_sensors.size():
+			for actor in _station_sensors[i].get_overlapping_bodies():
+				_station_enter(actor,i)
+		_prune_calls()
 	var aboard := _occupants()
 	passenger_count = aboard.size()
 	if is_traveling:
 		_advance(dt, aboard)
 		return
-	# Let the complete arriving party get off. A cart never leaves again with an
-	# unready rider because the second character was still lining up a hop.
+	_contact_tick(dt,0.0,0.0,passenger_count)
+	# Let the complete arriving party get off before serving another call.
 	if _locked_at_arrival:
-		var leaving := false
 		for p: CharacterBody3D in aboard:
 			if p.get_instance_id() in _incoming:
-				leaving = true
-				break
-		if leaving:
-			return
+				return
 		_locked_at_arrival = false
 		_incoming.clear()
 	if not aboard.is_empty():
 		_empty = 0.0
 		_dwell += dt
 		if _dwell >= GROUP_SETTLE:
+			_consume_stop(current_stop)
+			_pickup_stop = -1
 			_depart()
-	elif current_stop == 1:
-		_dwell = 0.0
+		return
+	_dwell = 0.0
+	if not _requests.is_empty():
+		_empty = 0.0
+		var first_stop := int(_requests[0].stop)
+		if first_stop == current_stop:
+			if _pickup_stop != current_stop:
+				_pickup_stop = current_stop
+				_visit_wait = PICKUP_WINDOW
+			_visit_wait -= dt
+			if _visit_wait <= 0.0:
+				_consume_stop(current_stop)
+				_pickup_stop = -1
+			return
+		_pickup_stop = -1
+		_depart(true)
+		return
+	_pickup_stop = -1
+	if current_stop == 1:
 		_empty += dt
 		if _empty >= RETURN_WAIT:
 			_depart()
 	else:
-		_dwell = 0.0
+		_empty = 0.0
 
 
-func _depart() -> void:
+func _depart(fetching := false) -> void:
 	is_traveling = true
+	_fetching = fetching
 	_dwell = 0.0
 	_empty = 0.0
 	_speed = 0.0
@@ -108,11 +266,15 @@ func _advance(dt: float, aboard: Array[CharacterBody3D]) -> void:
 	var target := _len if current_stop == 0 else 0.0
 	var direction := 1.0 if current_stop == 0 else -1.0
 	var left := absf(target - _distance)
-	var desired := minf(MAX_SPEED, sqrt(2.0 * BRAKE * left))
-	_speed = move_toward(_speed, desired, dt * (ACCEL if _speed < desired else BRAKE))
+	# Never use the empty express profile with a rider aboard.
+	var express := _fetching and aboard.is_empty()
+	var brake := CALL_BRAKE if express else BRAKE
+	var desired := minf(CALL_SPEED if express else MAX_SPEED, sqrt(2.0 * brake * left))
+	_speed = move_toward(_speed, desired, dt * ((CALL_ACCEL if express else ACCEL) if _speed < desired else brake))
 	var step := minf(left, _speed*dt)
 	_distance += direction * step
 	_pose(step * direction)
+	_contact_tick(dt,_speed,direction,aboard.size())
 	if left - step > 0.0005:
 		return
 	_distance = target
@@ -120,10 +282,27 @@ func _advance(dt: float, aboard: Array[CharacterBody3D]) -> void:
 	current_stop = 1 - current_stop
 	is_traveling = false
 	trips += 1
+	if _fetching:
+		pickup_trips += 1
+	_fetching = false
+	_speed = 0.0
 	_incoming.clear()
 	for p: CharacterBody3D in aboard:
 		_incoming.append(p.get_instance_id())
 	_locked_at_arrival = not _incoming.is_empty()
+
+
+func _contact_tick(dt:float,speed:float,direction:float,riders:int) -> void:
+	if not is_instance_valid(_wheel_contact):
+		return
+	if speed > .005 or riders != _last_contact_riders:
+		_contact_idle = 0.0
+	elif _contact_idle >= .85:
+		return
+	else:
+		_contact_idle += dt
+	_last_contact_riders = riders
+	_wheel_contact.step(dt,speed,direction,_frame.z,riders,.52)
 
 
 func _occupants() -> Array[CharacterBody3D]:

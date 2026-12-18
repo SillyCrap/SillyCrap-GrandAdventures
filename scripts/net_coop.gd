@@ -16,7 +16,7 @@ class_name NetCoop
 const PORT := 47810
 const FIND_PORT := 47811            # where hosts announce themselves
 const MAGIC := "SillyCrapGA"
-const PROTO := 1
+const PROTO := 2
 const MAX_GUESTS := 4
 
 enum Mode { OFF, HOST, CLIENT }
@@ -191,7 +191,10 @@ func _send_snapshot() -> void:
 				row.append(parcel.visible)
 			folk.append(row)
 	var g = get_node_or_null("/root/Game")
-	rpc("_snapshot", pets, folk, main.weather.kind if main.weather else "snow", g.gold if g else 0)
+	var carts: Array = []
+	for cart in _minecarts():
+		carts.append(cart.network_state())
+	rpc("_snapshot", pets, folk, main.weather.kind if main.weather else "snow", g.gold if g else 0, carts)
 	snapshots += 1
 
 
@@ -248,8 +251,12 @@ func _full() -> void:
 
 ## (on a guest) The host's world, as it is right now.
 @rpc("authority", "unreliable_ordered")
-func _snapshot(pets: Array, folk: Array, weather: String, gold: int) -> void:
+func _snapshot(pets: Array, folk: Array, weather: String, gold: int, carts: Array) -> void:
 	snapshots += 1
+	var shuttles := _minecarts()
+	for i in mini(shuttles.size(), carts.size()):
+		if carts[i] is Array:
+			shuttles[i].apply_network_state(carts[i])
 	var by_name := {}
 	for p in main.all_pets():
 		by_name[p.char_name] = p
@@ -280,6 +287,14 @@ func _snapshot(pets: Array, folk: Array, weather: String, gold: int) -> void:
 	if g and g.gold != gold:
 		g.gold = gold
 		g.gold_changed.emit(gold)
+
+
+# Cart IDs are stable indices of the five authored rails. The host owns
+# proximity and riding; joiners only render the received cart movement.
+func _minecarts() -> Array:
+	if main and main.level and main.level.mine and main.level.mine.line_hub:
+		return main.level.mine.line_hub.shuttles
+	return []
 
 
 func _speak(sp, text: String) -> void:
