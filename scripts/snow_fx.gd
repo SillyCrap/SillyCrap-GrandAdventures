@@ -49,7 +49,7 @@ var ground: SnowGround
 func _ready() -> void:
 	add_to_group("snowfx")
 	print_mat = StandardMaterial3D.new()
-	print_mat.albedo_color = Color(0.55, 0.62, 0.78, 0.55)          # a blue-grey hollow in the snow
+	print_mat.albedo_color = Color(0.65, 0.70, 0.80, 0.43)          # quiet, cool contact rather than blue ink
 	print_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	print_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	print_mat.albedo_texture = _soft_dot()
@@ -117,9 +117,15 @@ func _sprite_mesh(size: float, alpha: float, powder: bool) -> QuadMesh:
 		var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
 		for y in 32:
 			for x in 32:
-				var r := Vector2(x - 15.5, y - 15.5).length() / 15.5
-				var soft := maxf(1.0 - r, 0.0)
-				img.set_pixel(x, y, Color(1, 1, 1, soft * (0.53 + 0.47 * soft)))
+				var uv := Vector2(x - 15.5, y - 15.5) / 15.5
+				var r := uv.length()
+				var halo := maxf(1.0 - r, 0.0)
+				var lobe_a := maxf(1.0 - (uv - Vector2(-0.14, 0.09)).length() * 1.73, 0.0)
+				var lobe_b := maxf(1.0 - (uv - Vector2(0.22, -0.20)).length() * 2.12, 0.0)
+				var lobe_c := maxf(1.0 - (uv - Vector2(0.20, 0.26)).length() * 2.25, 0.0)
+				var alpha_ := (halo * 0.55 + lobe_a * 0.30 + lobe_b * 0.18 + lobe_c * 0.16) * (1.0 - smoothstep(0.81, 1.0, r))
+				img.set_pixel(x, y, Color(1, 1, 1, alpha_))
+		img.generate_mipmaps()
 		mat.albedo_texture = ImageTexture.create_from_image(img)
 	else:
 		mat.albedo_texture = print_mat.albedo_texture
@@ -164,9 +170,10 @@ func _make_chip_batch() -> void:
 	m.radial_segments = 5
 	m.rings = 2
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.89, 0.93, 0.98)
-	mat.roughness = 0.54
-	mat.metallic_specular = 0.28
+	mat.albedo_color = Color(0.94, 0.96, 0.99)
+	mat.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+	mat.roughness = 0.76
+	mat.metallic_specular = 0.21
 	m.material = mat
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D

@@ -40,23 +40,24 @@ void fragment() {
 	float basin = tack.y;
 	float film = 1.0 - smoothstep(0.58+weighted*0.045, 0.81+weighted*0.03, across);
 	float bank = 1.0 - smoothstep(0.79, 1.0, across);
-	float fold = sin(UV.x * 21.5 + UV.y * 0.54 + 0.31 * sin(UV.y * 1.44));
-	float drag = sin((UV2.x - TIME)*1.35 + UV.x * 5.2);
-	float lip = smoothstep(0.50,0.62,across) * (1.0-smoothstep(0.64,0.78,across));
-	// A narrow warm strand stays attached to each thick bulge while its
-	// edges leave a quiet amber meniscus. Let that highlight broaden at the toe.
-	float strand = pow(max(0.0, 0.56 + fold*0.36 + weighted*0.20), 3.0)*film;
-	float loaded=weighted*(1.0-smoothstep(0.22,0.66,across));
-	vec3 caramel = mix(vec3(0.27,0.086,0.012),vec3(0.65,0.29,0.043),0.54+fold*0.125);
-	vec3 gilded = mix(caramel,vec3(0.96,0.55,0.104),lip*0.31+strand*0.42);
-	gilded *= 1.0-loaded*0.34;
-	vec3 damp=mix(vec3(0.11,0.066,0.029),vec3(0.29,0.159,0.046),0.59+fold*0.16);
-	ALBEDO=mix(damp,gilded,film);
-	ROUGHNESS=mix(0.76,0.37-0.14*weighted-0.052*basin,film);
-	SPECULAR=mix(0.26,0.67,film);
-	EMISSION=vec3(0.86,0.37,0.037)*film*(0.068+strand*0.182+lip*0.053+loaded*0.077);
-	NORMAL_MAP=vec3(0.5+(fold*0.13+lip*sign(UV.x)*0.24)*film,
-		0.5+(drag*0.055+weighted*0.19)*film,1.0);
+	float fold = sin(UV.x * 10.5 + UV.y * 0.22 + 0.33 * sin(UV.y * 0.74));
+	float drag = sin((UV2.x - TIME)*1.05 + UV.x * 3.6);
+	float lip = smoothstep(0.54,0.66,across) * (1.0-smoothstep(0.68,0.83,across));
+	float loaded = weighted*(1.0-smoothstep(0.22,0.66,across));
+	// Stylized absorption through a thicker center. The thin warm meniscus
+	// reads as transmitted gold, while grazing reflection is derived from
+	// the normal and actual scene lights, not an orange emissive stripe.
+	float optical_depth = 0.34 + (0.60 + loaded*0.97)*(1.0-smoothstep(0.12,0.81,across));
+	vec3 transmitted = vec3(0.66,0.36,0.084)*exp2(-optical_depth*vec3(0.73,1.60,3.10));
+	vec3 wet_rock = mix(vec3(0.085,0.050,0.023),vec3(0.19,0.107,0.042),0.51+fold*0.19);
+	float grazing = 1.0-max(dot(NORMAL,VIEW),0.0);
+	float shine = grazing*grazing;
+	ALBEDO = mix(wet_rock,transmitted+vec3(0.18,0.069,0.009)*lip*(0.50+0.50*shine),film);
+	ROUGHNESS = mix(0.73,0.245+0.065*loaded+0.09*lip-0.031*basin,film);
+	SPECULAR = mix(0.25,0.61+0.15*shine,film);
+	EMISSION = vec3(0.74,0.34,0.048)*film*(0.016+lip*0.027);
+	NORMAL_MAP=vec3(0.5+(fold*0.073+lip*sign(UV.x)*0.20)*film,
+		0.5+(drag*0.034+weighted*0.125)*film,1.0);
 	NORMAL_MAP_DEPTH=0.62;
 	ALPHA=bank*COLOR.a;
 }

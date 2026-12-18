@@ -14,6 +14,9 @@ const BRIDGES := [2.55, 4.45]       # where along it (point index + fraction) th
 static var _levels := PackedFloat32Array()   # the water's height at each point (running downhill)
 var water: MeshInstance3D
 var bridges: Array = []
+var _terrain: Terrain
+var _hoof_spray: Array[CPUParticles3D] = []
+var _hoof_ready := PackedInt64Array()
 
 
 ## The water's height at each point, from the land before it was cut (so it always runs downhill).
@@ -71,6 +74,8 @@ var wheel: Node3D
 
 func build(terrain: Terrain) -> River:
 	name = "River"
+	_terrain = terrain
+	add_to_group("glacier_river")
 	water = MeshInstance3D.new()
 	water.mesh = _water_mesh(terrain)
 	water.material_override = _water_material()
@@ -96,13 +101,16 @@ func build(terrain: Terrain) -> River:
 	var wc := wa.lerp(wb, wt) + wacross * WIDTH * 0.95
 	var wy: float = lerpf(_levels[wi], _levels[wi + 1], wt)
 	wheel = Kit.place(self, "water_wheel", Vector3(wc.x, wy - 0.9, wc.y), atan2(-wd.y, wd.x), 3.2, "box")
-	# white water where it drops fast, and the river's babble along its length
+	if wheel:
+		(water.material_override as ShaderMaterial).set_shader_parameter("wheel_m", _course_m(wi, wt))
+	# White water where it drops fast, and the river's babble along its length.
+	var rapid_emitters := {}
 	for i in POINTS.size() - 1:
 		var a: Vector2 = POINTS[i]; var b: Vector2 = POINTS[i + 1]
 		var drop: float = _levels[i] - _levels[i + 1]
 		if drop / maxf(1.0, a.distance_to(b)) > 0.06:
 			var m := a.lerp(b, 0.5); var d := (b - a).normalized()
-			WaterFx.current_spray(self, Vector3(m.x, lerpf(_levels[i], _levels[i + 1], 0.5) + 0.04, m.y),
+			rapid_emitters[i] = WaterFx.current_spray(self, Vector3(m.x, lerpf(_levels[i], _levels[i + 1], 0.5) + 0.04, m.y),
 				WIDTH * 1.1, Vector3(d.x, 0, d.y), _spray_speed[i])
 			rapids += 1
 		if i % 2 == 0:
@@ -112,6 +120,7 @@ func build(terrain: Terrain) -> River:
 				sfx.loop_at("stream_loop", spot, -16.0)
 	var rng := RandomNumberGenerator.new(); rng.seed = 77                   # snowy rocks along the banks
 	var rocks := ["rocks_a", "rocks_b", "rocks_c", "rocks_d", "boulders"]
+	var contacts: Array[Vector2] = []
 	for i in POINTS.size() - 1:
 		var a: Vector2 = POINTS[i]; var b: Vector2 = POINTS[i + 1]
 		var dir := (b - a).normalized(); var across := Vector2(-dir.y, dir.x)
@@ -121,9 +130,82 @@ func build(terrain: Terrain) -> River:
 				continue
 			var side := 1.0 if (i + k) % 2 == 0 else -1.0
 			var p := a.lerp(b, t) + across * side * (WIDTH * 1.35 + rng.randf_range(0.0, 1.0))
-			Kit.place(self, rocks[rng.randi() % rocks.size()], Vector3(p.x, terrain.ground_y(p.x, p.y) - 0.3, p.y),
+			var rock := Kit.place(self, rocks[rng.randi() % rocks.size()], Vector3(p.x, terrain.ground_y(p.x, p.y) - 0.3, p.y),
 				rng.randf() * TAU, rng.randf_range(2.2, 4.0), "box")
+			if rock and contacts.size() < 2 and (_levels[i] - _levels[i + 1]) / a.distance_to(b) > 0.06:
+				var center := a.lerp(b, t)
+				var water_y := lerpf(_levels[i], _levels[i + 1], t)
+				var width := WIDTH * 1.2
+				var wet := _half_section(terrain, center, across * side, water_y, width,
+					water_y - terrain.ground_y(center.x, center.y)).x * width
+				var edge := center + across * side * maxf(wet - 0.18, 0.0)
+				var bounds: AABB = rock.transform * Kit._bounds(rock)
+				if bounds.grow(0.14).has_point(Vector3(edge.x, water_y, edge.y)):
+					contacts.append(Vector2(_course_m(i, t), -side * maxf(wet - 0.18, 0.0) / width))
+					# Move this existing rapid emitter to the real splash point; don't add
+					# a second batch of particles or run spray along the entire bank.
+					if rapid_emitters.has(i):
+						var spray: CPUParticles3D = rapid_emitters[i]
+						var hit := edge - across * side * 0.17 + dir * 0.16
+						spray.position = Vector3(hit.x, water_y + 0.044, hit.y)
+						spray.emission_box_extents = Vector3(0.28, 0.015, 0.23)
+						rapid_emitters.erase(i)
+	var sheltered := Vector4(-10.0, 0.0, -10.0, 0.0)
+	if not contacts.is_empty():
+		sheltered.x = contacts[0].x; sheltered.y = contacts[0].y
+	if contacts.size() > 1:
+		sheltered.z = contacts[1].x; sheltered.w = contacts[1].y
+	(water.material_override as ShaderMaterial).set_shader_parameter("rock_wakes", sheltered)
 	return self
+
+
+static func _course_m(reach: int, t: float) -> float:
+	var metres := Vector2(POINTS[reach]).distance_to(POINTS[reach + 1]) * t
+	for i in reach:
+		metres += Vector2(POINTS[i]).distance_to(POINTS[i + 1])
+	return metres
+
+
+## Called at the actor's discrete step cadence. Only shallow river water on terrain,
+## not a bridge deck or a dry bank. A busy pool drops extra effects rather than allocating.
+func hoof_contact(at: Vector3, face: Vector3) -> bool:
+	if _terrain == null or at.z < POINTS[0].y - WIDTH or at.z > POINTS[-1].y + WIDTH or at.x < -9.0 or at.x > 50.0:
+		return false
+	var n := nearest(at.x, at.z)
+	if n[0] > WIDTH * 1.2 - 0.10:
+		return false
+	var bed := _terrain.ground_y(at.x, at.z)
+	var surface: float = n[1]
+	var depth := surface - bed
+	if depth < 0.025 or depth > 0.52 or absf(at.y - bed) > 0.40:
+		return false
+	# The actor's broad hull can plant the visual hoof slightly above a sloping
+	# shelf. Verify the landing is the terrain body, never a deck or a loose prop.
+	var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.055, Vector3(at.x, bed - 0.45, at.z))
+	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+	if hit.is_empty() or not _terrain.is_ancestor_of(hit.collider):
+		return false
+	var now := Time.get_ticks_msec()
+	var slot := -1
+	for i in _hoof_ready.size():
+		if now >= _hoof_ready[i]:
+			slot = i
+			break
+	if slot == -1:
+		if _hoof_spray.size() == 3:
+			return true
+		slot = _hoof_spray.size()
+		var spray := WaterFx.hoof_spray()
+		add_child(spray)
+		_hoof_spray.append(spray)
+		_hoof_ready.append(0)
+	_hoof_ready[slot] = now + 450
+	var jet := _hoof_spray[slot]
+	jet.position = Vector3(at.x, surface + 0.028, at.z)
+	jet.rotation.y = atan2(face.x, face.z)
+	jet.restart()
+	jet.emitting = true
+	return true
 
 
 # USDA NRCS NEH 654 ch. 6 (channel hydraulics), USGS WSP 2339 (natural channel roughness).
@@ -273,6 +355,8 @@ func _water_material() -> ShaderMaterial:
 	sh.code = """
 shader_type spatial;
 render_mode cull_disabled, blend_mix, depth_draw_always;
+uniform float wheel_m = -10.0;
+uniform vec4 rock_wakes = vec4(-10.0, 0.0, -10.0, 0.0);
 // Low-cost procedural signal: the same four samples provide the wave and
 // its slopes. Use high precision for channel phase on mobile.
 float h(highp vec2 p) {
@@ -313,37 +397,65 @@ void fragment() {
 	vec3 fine = flow_field(vec2(UV.x * 16.0 + broad.x * 0.73, phase * 1.08));
 	vec3 bank = flow_field(vec2(lateral * 3.8 + eddy * 0.25, bank_phase * 0.43));
 	float calm = smoothstep(0.12, 0.75, bank_mix);
-	float shallow = 1.0 - smoothstep(0.02, 0.46, wet_distance);
-	float ragged = sin(UV.y * 0.89 + sign(lateral) * 2.6) * 0.020;
-	float edge = smoothstep(-0.018, 0.161 + ragged, wet_distance); // soften contact under stone/snow
+	// Bank proximity is already baked from the wetted cross-section. Use it as an
+	// optical-depth proxy rather than copying the screen or sampling a depth texture.
+	float depth = max(wet_distance, 0.0);
+	float shelf = 1.0 - smoothstep(0.035, 0.26, depth);
+	float lip_waver = (bank.x - 0.5) * 0.037;
+	float edge = smoothstep(-0.018, 0.133 + lip_waver, wet_distance);
 	float detail = 1.0 - smoothstep(0.22, 0.90, max(fwidth(UV.x * 16.0), fwidth(phase * 1.08)));
-
-	// Thin separated tongues crest on steeper water. Only a few catch at
-	// the contact ledge; no continuous edge outline or expanding target rings.
-	float crest = smoothstep(0.59, 0.86, fine.x + (broad.x - 0.5) * 0.26);
 	float rapid = COLOR.b;
-	float seam = smoothstep(0.012, 0.073, wet_distance) * (1.0 - smoothstep(0.100, 0.24, wet_distance));
-	float bank_foam = seam * smoothstep(0.54, 0.77, bank.x + eddy * 0.09) * 0.50;
-	float foam = max(bank_foam, crest * detail * (0.22 + rapid * 0.49) * (1.0 - calm * 0.94)) * edge;
 
-	vec2 moving_slope = broad.yz * vec2(0.115, 0.110) + fine.yz * vec2(0.071, 0.070) * detail;
-	vec2 slope = mix(moving_slope, bank.yz * vec2(0.099, 0.087), calm);
-	float chop = mix(0.83 + rapid * 0.39, 0.44, calm);
+	// Foam breaks into short, translucent flecks. The color of the shallows should
+	// still read between them, not turn into a continuous white shoreline stripe.
+	float crest = smoothstep(0.67, 0.89, fine.x + (broad.x - 0.5) * 0.31);
+	float seam = smoothstep(0.014, 0.060, depth) * (1.0 - smoothstep(0.087, 0.19, depth));
+	float bank_foam = seam * smoothstep(0.58, 0.84, bank.x + eddy * 0.11) * 0.27;
+	float foam = max(bank_foam, crest * detail * (0.10 + rapid * 0.46) * (1.0 - calm * 0.91)) * edge;
+
+	// Keep wide albedo patches quiet and let moving roughness/normal highlights carry
+	// the breakup instead. Existing broad/fine/bank samples serve both outputs.
+	vec2 moving_slope = broad.yz * vec2(0.078, 0.091) + fine.yz * vec2(0.088, 0.105) * detail;
+	vec2 slope = mix(moving_slope, bank.yz * vec2(0.071, 0.084), calm);
+	// Low, broken arcs where the wheel paddles disturb the bank. No new mesh,
+	// overlay, or emitter. Fade the upstream half instead of drawing a target ring.
+	float wake = 0.0;
+	vec2 contact_anchor = vec2(wheel_m, -0.69);
+	if (abs(UV.y - rock_wakes.x) < abs(UV.y - contact_anchor.x)) {
+		contact_anchor = rock_wakes.xy;
+	}
+	if (abs(UV.y - rock_wakes.z) < abs(UV.y - contact_anchor.x)) {
+		contact_anchor = rock_wakes.zw;
+	}
+	vec2 contact = vec2((lateral - contact_anchor.y) * 3.84, (UV.y - contact_anchor.x) * 0.78);
+	if (abs(contact.x) < 1.35 && abs(contact.y) < 1.8) {
+		float radius = length(contact);
+		float ring = sin(radius * 13.0 - TIME * 5.7 + bank.x * 0.85);
+		wake = ring * smoothstep(0.11, 0.27, radius) * (1.0 - smoothstep(0.64, 1.34, radius))
+			* smoothstep(-0.28, 0.40, contact.y) * edge * detail;
+		slope += contact / max(radius, 0.11) * wake * 0.098;
+	}
+	float chop = mix(0.88 + rapid * 0.42, 0.52, calm);
 	vec3 ripple_normal = normalize(vec3(-slope.x * chop, slope.y * chop, 1.0));
 	NORMAL_MAP = ripple_normal * 0.5 + 0.5;
 	vec3 wave_view = normalize(TANGENT * ripple_normal.x + BINORMAL * ripple_normal.y + NORMAL * ripple_normal.z);
-	float grazing = pow(1.0 - clamp(dot(wave_view, VIEW), 0.0, 1.0), 4.0);
+	float grazing = 1.0 - clamp(dot(wave_view, VIEW), 0.0, 1.0);
+	float grazing2 = grazing * grazing;
+	float reflection = 0.020 + 0.98 * grazing2 * grazing2 * grazing;
+	float sheen = smoothstep(0.53, 0.82, mix(fine.x, bank.x, calm) + (broad.x - 0.5) * 0.24);
+	float glint = clamp(sheen * detail * mix(0.75, 1.0, calm) + max(wake, 0.0) * 0.22, 0.0, 1.0) * (1.0 - foam);
 
-	vec3 deep = vec3(0.030, 0.201, 0.266);
-	vec3 shallow_color = vec3(0.14, 0.37, 0.38);
-	vec3 color = mix(deep, shallow_color, clamp(shallow * 0.70 + mix(broad.x, bank.x, calm) * 0.19, 0.0, 1.0));
-	color = mix(color, vec3(0.40, 0.61, 0.74), grazing * 0.44);
-	ALBEDO = mix(color, vec3(0.77, 0.89, 0.92), foam);
-	EMISSION = vec3(0.57, 0.73, 0.82) * foam * 0.065;
-	ROUGHNESS = mix(0.105 + fine.x * 0.065 + shallow * 0.048, 0.58, foam);
-	SPECULAR = mix(0.53, 0.30, foam);
-	float body_alpha = mix(0.90, 0.53, shallow * (1.0 - grazing * 0.54));
-	ALPHA = mix(body_alpha, 0.97, foam) * edge;
+	vec3 core = vec3(0.025, 0.172, 0.244);
+	vec3 glacier_shelf = vec3(0.115, 0.455, 0.451);
+	vec3 color = mix(core, glacier_shelf, shelf * 0.81);
+	color *= 0.95 + 0.10 * mix(broad.x, bank.x, calm);
+	color = mix(color, vec3(0.41, 0.64, 0.76), reflection * (0.28 + glint * 0.46));
+	ALBEDO = mix(color, vec3(0.78, 0.92, 0.95), foam);
+	EMISSION = vec3(0.53, 0.72, 0.80) * foam * 0.045;
+	ROUGHNESS = mix(mix(0.157, 0.065, glint) + rapid * 0.031, 0.61, foam);
+	SPECULAR = mix(0.49, 0.23, foam);
+	float body_alpha = mix(0.88, 0.38, shelf) + reflection * mix(0.07, 0.28, shelf);
+	ALPHA = mix(body_alpha, 0.94, foam) * edge;
 }
 """
 	var m := ShaderMaterial.new()
