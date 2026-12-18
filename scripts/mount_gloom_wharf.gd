@@ -354,6 +354,18 @@ func _lamps(body: StaticBody3D) -> void:
 		_block(body, p + Vector3.UP * 1.03, Vector3(0.16, 2.08, 0.16), _seared)
 		body.add_child(HangingLantern.new().build(p + Vector3(0, 2.25, 0.24), 0.23, false))
 		_block(body, p + Vector3(0, 2.25, 0.13), Vector3(0.13, 0.13, 0.42), _seared)
+	# Two compact pools of light mark the landward turn and saddle lane.
+	# The harbor stays dark between them and this adds no shadow passes.
+	for lamp: Vector3 in [Vector3(2.27,DECK_Y+2.10,29.78),Vector3(4.44,DECK_Y+2.12,40.27)]:
+		var pool:=OmniLight3D.new()
+		pool.name="HoneyGlassLandingGlow"
+		pool.position=lamp
+		pool.light_color=Color(1.0,0.585,0.268)
+		pool.light_energy=2.1
+		pool.omni_range=5.85
+		pool.omni_attenuation=1.45
+		pool.shadow_enabled=false
+		body.add_child(pool)
 	var sign := Label3D.new()
 	sign.text = "GLOOM WHARF\nFerry to Bear’s Peak"
 	sign.font_size = 64
