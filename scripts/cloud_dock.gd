@@ -8,8 +8,8 @@ const LOWER_Y := 29.65
 const LOOKOUT_Y := 34.62
 const LOWER_START := Vector3(49.55, MAIN_Y, -70.0)
 const LOWER_END := Vector3(49.55, LOWER_Y, -74.25)
-const LOOKOUT_START := Vector3(47.7, MAIN_Y, -56.75)
-const LOOKOUT_END := Vector3(47.7, LOOKOUT_Y, -61.02)
+const LOOKOUT_START := Vector3(47.7, MAIN_Y, -56.0)
+const LOOKOUT_END := Vector3(47.7, LOOKOUT_Y + 0.006, -60.18)
 var dock: StaticBody3D
 var tower: StaticBody3D
 var crane: StaticBody3D
@@ -58,6 +58,7 @@ func build(berth: Vector3, next_stop: Vector3, rock_surface: Terrain = null) -> 
 	_rail(tower, Vector3(-2.69, 0, -3.95), Vector3(2.69, 0, -3.95))
 	_rail(tower, Vector3(2.69, 0, -3.95), Vector3(2.69, 0, 3.75))
 	_stair("LookoutStair", LOOKOUT_START, LOOKOUT_END, 2.35)
+	_deck("LookoutStairLanding", Vector3(47.7, LOOKOUT_Y, -60.70), Vector2(2.35, 1.06))
 	_pavilion(Vector3(46.95, LOOKOUT_Y, -65.8))
 	_entry_gate(Vector3(52.52, MAIN_Y, -52.1))
 	_ridge_arrival_lane()
@@ -217,7 +218,7 @@ func _ridge_arrival_lane() -> void:
 	var centers := [Vector2(52.52,-49.54),Vector2(52.52,-52.72),Vector2(53.05,-56.25),
 		Vector2(53.69,-61.22),Vector2(54.6,-65.5),Vector2(55.54,-68.56)]
 	_lane_stones(lane,centers,tones,2.36,7105)
-	_lane_stones(lane,[Vector2(52.22,-56.18),Vector2(50.70,-54.86),Vector2(47.82,-54.66),Vector2(47.70,-56.77)],tones,1.17,3928)
+	_lane_stones(lane,[Vector2(52.22,-56.18),Vector2(50.70,-54.86),Vector2(47.82,-54.66),Vector2(47.70,-56.05)],tones,1.17,3928)
 	_lane_stones(lane,[Vector2(54.65,-65.76),Vector2(51.89,-67.55),Vector2(49.55,-69.58)],tones,1.29,9922)
 	lane.flush("RidgeSlatePaths")
 
@@ -243,7 +244,7 @@ func _lane_stones(lane, points: Array, materials: Array, width: float, salt: int
 				var spot := a.lerp(b,t)+side*drift
 				var yaw := atan2(heading.x,heading.y)+rng.randf_range(-0.14,0.14)
 				var h := rng.randf_range(0.058,0.087)
-				lane.box(Vector3(spot.x,-0.018,spot.y),Vector3(width/3.0-offset-0.044,h,step-0.041),
+				lane.box(Vector3(spot.x,0.052,spot.y),Vector3(width/3.0-offset-0.044,h,step-0.041),
 					materials[rng.randi_range(0,materials.size()-1)], Basis(Vector3.UP,yaw))
 
 
