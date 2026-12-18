@@ -225,7 +225,7 @@ func _lantern_pass(pad: Array) -> void:
 		for e in [st[0], st[-1]]:
 			var g := Architecture.paifang(12.0, 5.5)
 			g.position = e[0]
-			g.rotation.y = atan2(e[1].x, e[1].z) + PI * 0.5
+			g.rotation.y = atan2(e[1].x, e[1].z)
 			add_child(g)
 		_sign(st[0][0] + Vector3(0, 6.6, 0), "LANTERN PASS", Color(1.0, 0.7, 0.4), atan2(st[0][1].x, st[0][1].z) + PI)
 
