@@ -246,10 +246,6 @@ func _trail_dressing(terrain) -> void:
 	for i in range(2, TRAIL.size() - 1, 2):
 		var p: Vector3 = TRAIL[i]
 		Kit.place(self, "rocks_c", Vector3(p.x - TRAIL_W - 2.0, terrain.ground_y(p.x - TRAIL_W - 2.0, p.y) - 0.3, p.y), i * 0.9, 3.0, "box")
-	var sign := Label3D.new(); sign.text = "JADE VALLEY  ->"; sign.font_size = 48; sign.pixel_size = 0.007
-	sign.modulate = Color(0.75, 1.0, 0.8); sign.outline_size = 10
-	sign.position = Vector3(-21.0, 2.6, -9.5); sign.rotation.y = PI * 0.5
-	add_child(sign)
 
 
 # ------------------------------------------------------------------ the city
@@ -394,7 +390,7 @@ func _forest(terrain) -> void:
 		mi.material_override = m
 	add_child(mi)
 	for k in 9:                                                          # stepping stones along the forest walk
-		var z := CITY.position.y - 4.0 - k * 4.4
+		var z := CITY.position.y - 4.0 - k * 4.4 - (3.0 if k == 0 else 0.0)
 		Kit.place(self, "rocks_d" if k % 3 else "boulders", Vector3(-119.0 + (3.6 if k % 2 else -3.6), Y, z), k * 0.7, 2.2, "box")
 
 

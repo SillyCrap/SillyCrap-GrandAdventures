@@ -273,6 +273,7 @@ func build(level) -> HoneyBog:
 	# helper with the portal owner's dry centerline after the mouth is sited.
 	BogAtmosphere.dress_dry_approach(self, level.terrain, DRY_TRAILS[0],
 		[2.35, 2.72, 2.45, 2.12], false)
+	preload("res://scripts/bee_route_signs.gd").install(self, level.terrain, Valley.TRAIL, DRY_TRAILS[6])
 	_wayfinding()
 	_fog_lanterns(level.terrain)
 	_geothermal_margin(level.terrain)
@@ -629,10 +630,7 @@ func _western_overlook(level) -> void:
 
 
 func _wayfinding() -> void:
-	for row in [[Vector2(-155.8, -44.5), "HONEY BOG / JADE VALLEY"],
-		[Vector2(-171.5, -62.3), "HONEY PAVILIONS"],
-		[Vector2(-165.6, -103.5), "BEE CAVE & PAGODA   |   JADE VALLEY"],
-		[Vector2(-181.8, -128.8), "BEE CAVE"],
+	for row in [[Vector2(-171.5, -62.3), "HONEY PAVILIONS"],
 		[Vector2(-199.5, -92.5), "WESTERN OVERLOOK"]]:
 		var p: Vector2 = row[0]
 		var yy := shape(p.x, p.y, y)
