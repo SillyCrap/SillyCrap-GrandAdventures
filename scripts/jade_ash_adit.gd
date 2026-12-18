@@ -22,6 +22,7 @@ var exit := Vector3.ZERO
 var exit_facing := Vector3.FORWARD
 var track := PackedVector3Array()
 
+const FINISH := preload("res://scripts/jade_worksite_finishes.gd")
 const BASALT := """
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
@@ -54,11 +55,17 @@ void fragment(){
 	float polished=smoothstep(0.31,0.77,bed(p*0.51+vec3(0,17,0)));
 	vec3 dark=vec3(0.083,0.075,0.086);
 	vec3 warm=vec3(0.203,0.146,0.117);
-	vec3 stone=mix(dark,warm,smoothstep(0.14,0.83,fold*0.58+chip*0.42));
+	float backs=abs(sin(p.x*3.6+p.z*.71+p.y*.36+fold*4.97));
+	float slabs=(1.0-smoothstep(.06,.29,backs))*smoothstep(.36,.72,chip);
+	float soot=smoothstep(.35,.81,bed(p*vec3(.74,.19,.57)+22.4))*(1.-is_floor*.35);
+	float warm_end=smoothstep(18.,49.,-p.z);
+	vec3 stone=mix(dark,warm,smoothstep(.15,.86,fold*.64+chip*.36));
+	stone=mix(stone,stone*vec3(.51,.55,.65),soot*.54);
+	stone=mix(stone,vec3(.24,.102,.068),warm_end*(1.-soot)*.39);
 	float worn_path=(1.0-smoothstep(1.9,4.8,abs(p.x)))*is_floor;
 	ALBEDO=stone*(0.73+0.35*charcoal)*(1.0-seams*(0.39-is_floor*0.22));
 	ALBEDO=mix(ALBEDO,vec3(0.107,0.083,0.073)*(0.78+chip*0.36),worn_path);
-	float height=0.088*chip-0.039*seams+0.091*fold;
+	float height=0.088*chip-0.039*seams+0.091*fold-0.074*slabs;
 	vec3 rx=cross(dFdy(p),n);
 	vec3 ry=cross(n,dFdx(p));
 	float d=dot(dFdx(p),rx);
@@ -204,8 +211,14 @@ func _railwork(stations: Array[Vector4]) -> void:
 			_bar(timber,at+across*0.84+Vector3.UP*0.022,at-across*0.84+Vector3.UP*0.022,0.058,0.22)
 			progress+=0.43
 		progress-=span
-	_flush_mesh(braid,"HandLaidAshRail",_standard(Color(0.26,0.243,0.21),0.56,0.68))
-	_flush_mesh(timber,"CreosoteSleepers",_standard(Color(0.28,0.169,0.104),0.91))
+	var rail := _standard(Color(0.26,0.243,0.21),0.56,0.68)
+	# Rail mesh is unwrapped in _flush_mesh before assigning this finish.
+	FINISH.rail(rail)
+	_flush_mesh(braid,"HandLaidAshRail",rail)
+	var sleepers := _standard(Color(0.36,0.24,0.15),0.91)
+	sleepers.albedo_texture=Mats.wood_texture()
+	FINISH.wood(sleepers,0.57)
+	_flush_mesh(timber,"CreosoteSleepers",sleepers)
 
 
 func _lamps_and_minerals(stations: Array[Vector4]) -> void:
@@ -213,8 +226,14 @@ func _lamps_and_minerals(stations: Array[Vector4]) -> void:
 	timber.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var iron := _standard(Color(0.22,0.147,0.095),0.81,0.12)
 	var amber := _standard(Color(0.94,0.40,0.08),0.47,0.12,Color(0.95,0.39,0.09),1.05)
-	var jade := _standard(Color(0.119,0.32,0.202),0.40,0.12,Color(0.10,0.49,0.26),0.41)
-	var wax := _standard(Color(0.57,0.23,0.057),0.37,0.0,Color(0.76,0.28,0.07),0.37)
+	var jade := Mats.jadeite().duplicate() as StandardMaterial3D
+	jade.albedo_color=Color(0.51,0.64,0.52)
+	jade.emission_energy_multiplier=0.41
+	var wax := Mats.honey().duplicate() as StandardMaterial3D
+	wax.albedo_color=Color(0.62,0.30,0.11)
+	wax.emission_energy_multiplier=0.48
+	jade.uv1_triplanar=true
+	jade.uv1_scale=Vector3.ONE*1.4
 	jade.cull_mode=BaseMaterial3D.CULL_DISABLED
 	wax.cull_mode=BaseMaterial3D.CULL_DISABLED
 	for index: int in [1,3,4,6,8,9]:
@@ -235,7 +254,10 @@ func _lamps_and_minerals(stations: Array[Vector4]) -> void:
 		_gem(lamp,Vector3(0.17,0.23,0.17),amber)
 		_gem(lamp+Vector3.UP*0.23,Vector3(0.23,0.061,0.23),iron)
 		_gem(lamp-Vector3.UP*0.23,Vector3(0.19,0.057,0.19),iron)
-	_flush_mesh(timber,"DarkTimberFrames",_standard(Color(0.31,0.18,0.102),0.96))
+	var beams := _standard(Color(0.41,0.28,0.17),0.92)
+	beams.albedo_texture=Mats.wood_texture()
+	FINISH.wood(beams,0.59)
+	_flush_mesh(timber,"DarkTimberFrames",beams)
 	# Mineral veins follow the exact generated wall instead of hovering in
 	# space where the irregular alcove flares out. Three seams break through.
 	var shard := _shard_mesh()
@@ -357,12 +379,21 @@ static func _bar(st: SurfaceTool, a: Vector3, b: Vector3, vertical: float, acros
 	var up := n.cross(heading).normalized()*vertical*0.5
 	n*=across*0.5
 	var p: Array[Vector3] = [a-up-n,a-up+n,a+up+n,a+up-n,b-up-n,b-up+n,b+up+n,b+up-n]
-	for i: int in [0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,1,2,6,1,6,5,2,3,7,2,7,6,3,0,4,3,4,7]:
-		st.add_vertex(p[i])
+	var indices := [0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,1,2,6,1,6,5,2,3,7,2,7,6,3,0,4,3,4,7]
+	for f in range(0,indices.size(),3):
+		var n_f: Vector3 = (p[indices[f+1]]-p[indices[f]]).cross(p[indices[f+2]]-p[indices[f]])
+		for j in 3:
+			var v := p[indices[f+j]]
+			var uv := Vector2(v.x,v.z) if absf(n_f.y)>=maxf(absf(n_f.x),absf(n_f.z)) else (
+				Vector2(v.z,v.y) if absf(n_f.x)>absf(n_f.z) else Vector2(v.x,v.y))
+			st.set_uv(uv*0.71)
+			st.add_vertex(v)
 
 
 func _flush_mesh(st: SurfaceTool, title: String, surface: Material) -> void:
 	st.generate_normals()
+	if surface is StandardMaterial3D and surface.normal_enabled:
+		st.generate_tangents()
 	var m := MeshInstance3D.new()
 	m.name=title
 	m.mesh=st.commit()
