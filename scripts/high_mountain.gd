@@ -9,6 +9,8 @@ class_name HighMountain
 ##   (the boxing ring, the bear's cave, the treasure), up above the clouds.
 ## The trail is shared with the town's terrain (trail_shape) so the way up from the camp runs straight on.
 
+const FORTRESS := preload("res://scripts/wind_bell_fortress.gd")
+
 const X0 := -260.0
 const X1 := 260.0
 const Z0 := -1000.0
@@ -80,6 +82,7 @@ func build(level) -> HighMountain:
 	_cairns()
 	towns = ClimbTowns.new().build(level)                                      # Lantern Pass, the monastery
 	add_child(towns)
+	add_child(FORTRESS.new().build(self))
 	alf_farm = AlfFarm.new().build(self)
 	add_child(alf_farm)
 	level.weed = alf_farm.weed
@@ -123,7 +126,7 @@ func height_at(x: float, z: float) -> float:
 	if z > -300.0 and terrain:                                                # the seam: into the town's terrain
 		var k := smoothstep(-300.0, -244.0, z)
 		h = lerpf(h, terrain.ground_y(x, -240.0), k)
-	return AlfFarm.shape(x, z, shape(x, z, h))
+	return AlfFarm.shape(x, z, shape(x, z, FORTRESS.grade(x,z,h)))
 
 
 
@@ -236,7 +239,7 @@ func _mesh() -> ArrayMesh:
 		for i in w:
 			# Alpha is Terrain's geothermal channel, not opacity. The
 			# upper mountain is cold; Gloom's soot is independent.
-			st.set_color(Color(Paths.weight(X0 + i * STEP, Z0 + j * STEP),
+			st.set_color(Color(maxf(Paths.weight(X0 + i * STEP, Z0 + j * STEP), FORTRESS.path_ink(X0 + i * STEP, Z0 + j * STEP)),
 				Paths.scorch(X0 + i * STEP, Z0 + j * STEP), 0.0, 0.0))
 			st.add_vertex(Vector3(X0 + i * STEP, heights[j * w + i], Z0 + j * STEP))
 	for j in d - 1:
@@ -361,7 +364,7 @@ func _plant() -> void:
 		var kind: String = "pines" if r < 0.55 * (1.0 - up * 0.8) else ("bush_snow" if r < 0.7 else ["boulders", "rocks_b", "rocks_d"][rng.randi() % 3])
 		var hgt: float = {"pines": rng.randf_range(4.5, 8.0), "bush_snow": rng.randf_range(0.8, 1.6)}.get(kind, rng.randf_range(0.6, 2.4))
 		var orientation := Basis(Vector3.UP, rng.randf() * TAU)
-		if not ClimbTowns.market_clear(x, z):
+		if not ClimbTowns.market_clear(x, z) and not FORTRESS.clear(x,z):
 			kinds[kind].append([orientation, hgt, Vector3(x, y - hgt * 0.04, z)])
 	for kind in kinds:
 		var km := Terrain.kit_mesh(kind)
