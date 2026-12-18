@@ -84,7 +84,23 @@ static func shape(x: float, z: float, h: float) -> float:
 	# but the game still uses the same cave interior and the same dark passage.
 	var across := absf(x - MOUTH.x)
 	var bore := (1.0 - smoothstep(2.39, 3.30, across)) * smoothstep(MOUTH.z - 12.7, MOUTH.z - 11.1, z) * (1.0 - smoothstep(MOUTH.z - 0.65, MOUTH.z + 0.12, z))
+	h = _pass_camp_seam(x, z, h)
 	return RIVER_MARKET.grade(x,z,_old_town_benches(x,z,lerpf(h, minf(h, MOUTH.y - 0.30), bore)))
+
+
+
+## Blend one coarse HeightMap diagonal at the campsite bend into a shallow
+## planar tread. The two adjacent faces had different uphill collision
+## normals at this grid boundary. Keep the side banks and lower pass rough.
+static func _pass_camp_seam(x: float, z: float, h: float) -> float:
+	if x <= -59.0 or x >= -45.5 or z <= -14.0 or z >= 0.0:
+		return h
+	var center_z := -7.8 + (x + 52.5) * 0.49
+	var across := z - center_z
+	var length_fade := smoothstep(-59.0, -55.1, x) * (1.0 - smoothstep(-49.7, -45.5, x))
+	var width_fade := 1.0 - smoothstep(3.25, 4.9, absf(across))
+	var tread := -11.76 + (x + 52.5) * 0.41 + (z + 7.8) * 0.14
+	return lerpf(h, tread, length_fade * width_fade)
 
 
 ## Small knuckles of the valley slope hold the oldest house courts.
@@ -279,16 +295,16 @@ func _city() -> void:
 	# Keep all four public gates; break the old rectangular outline at the
 	# river and wooded corners. The west rampart bends around the oldest lane.
 	var walls := [[Vector3(-138.0, Y, z0), Vector3(x1, Y, z0), Vector2(-122.0, -116.0)],
-		[Vector3(-135.0, Y, z1), Vector3(-103.0, Y, z1), Vector2(-122.35, -115.65)],
 		[Vector3(x1, Y, z0), Vector3(x1, Y, -56.0), Vector2(-78.0, -70.0)],
 		[Vector3(x1, Y, -56.0), Vector3(x1, Y, z1), Vector2(-46.0, -40.0)]]
 	for w in walls:
 		_wall(w[0], w[1], w[2], stone)
-	var west := [Vector2(-138.0, z0), Vector2(x0 + 0.8, -86.0), Vector2(x0, -72.0),
-		Vector2(x0 - 1.25, -58.8), Vector2(x0 + 2.7, -47.5), Vector2(-135.0, z1)]
+	var west := [Vector2(-138.0, z0), Vector2(x0 + 0.8, -86.0), Vector2(x0, -72.0), Vector2(x0 - 0.65, -65.5)]
 	for i in west.size() - 1:
-		_old_rampart(west[i], west[i + 1], stone, [2.75, 2.9, 2.6, 2.82, 2.66][i])
-	_old_rampart(Vector2(-103.0, z1), Vector2(x1, z1), stone, 2.68)
+		_old_rampart(west[i], west[i + 1], stone, [2.75, 2.9, 2.6][i])
+	# The south quay is public waterfront, not a defensive wall. Just the
+	# short return where the high southwest bank actually needs a footing.
+	_old_rampart(Vector2(x0 - 0.55, -55.7), Vector2(x0 + 2.7, -47.5), stone, 1.08)
 	gate = Architecture.paifang(7.0, 6.0)
 	gate.position = Vector3(x1 + 0.3, Y, -43.0); gate.rotation.y = PI * 0.5
 	add_child(gate)

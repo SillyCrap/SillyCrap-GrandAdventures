@@ -80,7 +80,7 @@ func build(level) -> HighMountain:
 		bridges.append(rb)
 	_plant()
 	_cairns()
-	towns = ClimbTowns.new().build(level)                                      # Lantern Pass, the monastery
+	towns = ClimbTowns.new().build(level,self)                                      # Lantern Pass, the monastery
 	add_child(towns)
 	add_child(FORTRESS.new().build(self))
 	alf_farm = AlfFarm.new().build(self)
@@ -166,6 +166,8 @@ static func shape(x: float, z: float, h: float) -> float:
 		if dd < pd[3] * 1.7:
 			var k := 1.0 - smoothstep(pd[3], pd[3] * 1.7, dd)
 			if dd < pd[3]:
+				if key == "lantern_pass" or key == "monastery":
+					return ClimbTowns.settlement_grade(p,pd[2],pd[2],key == "lantern_pass")
 				return pd[2]
 			h = lerpf(h, pd[2], k)
 	for g in GORGES:                                                          # the gorges: deep, between the spires
@@ -376,7 +378,7 @@ func _plant() -> void:
 		var kind: String = "pines" if r < 0.55 * (1.0 - up * 0.8) else ("bush_snow" if r < 0.7 else ["boulders", "rocks_b", "rocks_d"][rng.randi() % 3])
 		var hgt: float = {"pines": rng.randf_range(4.5, 8.0), "bush_snow": rng.randf_range(0.8, 1.6)}.get(kind, rng.randf_range(0.6, 2.4))
 		var orientation := Basis(Vector3.UP, rng.randf() * TAU)
-		if not ClimbTowns.market_clear(x, z) and not FORTRESS.clear(x,z):
+		if not ClimbTowns.market_clear(x, z) and not ClimbTowns.shelves_clear(x,z) and not FORTRESS.clear(x,z):
 			kinds[kind].append([orientation, hgt, Vector3(x, y - hgt * 0.04, z)])
 	for kind in kinds:
 		var km := Terrain.kit_mesh(kind)

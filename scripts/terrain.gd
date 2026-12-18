@@ -487,9 +487,10 @@ func _plant() -> void:
 	for key in more:
 		more[key] = more[key].filter(func(entry: Array) -> bool: return keep.call(entry[2]))
 	pine_xf = pine_xf.filter(func(xf: Transform3D) -> bool: return not HoneyBog.wetland_planting(xf.origin.x, xf.origin.z))
+	var jade_surface := visual_surface_vertices()
 	var kit_pine := pine_kit()
 	if not kit_pine.is_empty():
-		_plant_pine_groups(kit_pine, pine_xf)
+		_plant_pine_groups(kit_pine, pine_xf, jade_surface)
 	else:
 		trees = _instances(_pine_mesh(), pine_xf.filter(func(xf: Transform3D) -> bool: return keep.call(xf.origin)))
 	var kb := kit_mesh("bush_snow")                                          # the pack's snowy bush and rocks
@@ -515,6 +516,8 @@ func _plant() -> void:
 			var footprint := xf * rock_bounds
 			return maxf(footprint.size.x, footprint.size.z) <= 8.0
 		)
+		for i in rock_xf.size():
+			rock_xf[i] = _seat_jade_verge(rock_xf[i], rock_bounds, jade_surface, true)
 		rocks = _instances(kr[0], rock_xf, false)
 	else:
 		rocks = _instances(_rock_mesh(), rock_xf)
@@ -565,7 +568,7 @@ static func pine_kit() -> Array:
 
 ## Use the same sampled roots and tree budget, but break up the repeated grove silhouettes.
 ## A separate random stream keeps the surrounding rock, flower and bush layout unchanged.
-func _plant_pine_groups(kit_pine: Array, candidates: Array) -> void:
+func _plant_pine_groups(kit_pine: Array, candidates: Array, surface_vertices: PackedVector3Array) -> void:
 	var pine_mesh: Mesh = kit_pine[0]
 	var pine_unit: float = kit_pine[1]
 	var clump := kit_mesh("pine_clump")
@@ -593,6 +596,10 @@ func _plant_pine_groups(kit_pine: Array, candidates: Array) -> void:
 		var sunlit := Weather.sunniness(original.origin) > 0.45
 		var roll := variety.randf()
 		var use_clump := not sunlit and clump_mesh != null and roll < 0.24
+		# The clump GLB includes a single flat, wide molded snow shelf. It
+		# cannot follow the Jade pass shoulders: use the trimmed grove there.
+		if use_clump and _near_jade_pass(original.origin, 14.0):
+			use_clump = false
 		var width_factor := variety.randf_range(0.76, 1.0)
 		var height_factor := lerpf(0.88, 1.03, variety.randf()) if sunlit else lerpf(0.94, 1.04, variety.randf())
 		var p := Vector2(original.origin.x, original.origin.z)
@@ -605,6 +612,8 @@ func _plant_pine_groups(kit_pine: Array, candidates: Array) -> void:
 		var spread := minf(1.0, pine_width / clump_width) if use_clump else 1.0
 		var shape := Vector3(scale.x * width_factor * spread, scale.y * height_factor, scale.z * spread)
 		var xf := Transform3D(turn * Basis.from_scale(shape * asset_unit), root)
+		var selected_mesh := clump_mesh if use_clump else pine_mesh
+		xf = _seat_jade_verge(xf, selected_mesh.get_aabb(), surface_vertices)
 		if use_clump:
 			clump_xf.append(xf)
 		elif sunlit:
@@ -615,6 +624,84 @@ func _plant_pine_groups(kit_pine: Array, candidates: Array) -> void:
 	_pine_grove(sunny_mesh, open_xf, "SunnyPines")
 	if not clump_xf.is_empty():
 		_pine_grove(clump_mesh, clump_xf, "SnowyPineClumps")
+
+
+
+## Close enough to the Jade pass to intersect the lane even as a full-size
+## kit model. Leave the rest of the seeded scatter and western forest alone.
+static func _jade_pass_foot(p: Vector2) -> Vector2:
+	var closest := p
+	var dist := INF
+	for i in Valley.TRAIL.size() - 1:
+		var a: Vector3 = Valley.TRAIL[i]
+		var b: Vector3 = Valley.TRAIL[i + 1]
+		var q := Geometry2D.get_closest_point_to_segment(p, Vector2(a.x, a.y), Vector2(b.x, b.y))
+		var d := p.distance_squared_to(q)
+		if d < dist:
+			dist = d
+			closest = q
+	return closest
+
+
+static func _near_jade_pass(at: Vector3, reach: float) -> bool:
+	if at.x < -108.0 or at.x > -8.0 or at.z < -56.0 or at.z > 11.0:
+		return false
+	var p := Vector2(at.x, at.z)
+	return p.distance_to(_jade_pass_foot(p)) < reach
+
+
+## Scatter previously cleared the path using only the asset pivot, before
+## scaling to game size. Protect the actual footprint and use the rendered
+## surface, whose steep-slope relief can sit above or below the collider.
+func _seat_jade_verge(xf: Transform3D, bounds: AABB,
+		surface: PackedVector3Array, slab := false) -> Transform3D:
+	if not _near_jade_pass(xf.origin, 17.0):
+		return xf
+	var box := xf * bounds
+	var c := Vector2(box.get_center().x, box.get_center().z)
+	var foot := _jade_pass_foot(c)
+	var delta := c - foot
+	var d := delta.length()
+	var radius := Vector2(box.size.x, box.size.z).length() * 0.5
+	# Prefer shrinking the occasional exceptional kit footprint to moving
+	# a grove far up the mountainside or scattering it into another trail.
+	var scale := minf(1.0, (maxf(1.2, d - Valley.TRAIL_W - 0.42) + 1.3) / maxf(radius, 0.1))
+	if scale < 1.0:
+		xf.basis = xf.basis.scaled(Vector3(scale, minf(1.0, sqrt(scale) + 0.08), scale))
+		box = xf * bounds
+		c = Vector2(box.get_center().x, box.get_center().z)
+		foot = _jade_pass_foot(c)
+		delta = c - foot
+		d = delta.length()
+		radius = Vector2(box.size.x, box.size.z).length() * 0.5
+	# At kinks, the closest line can change as the object moves. Remeasure
+	# against the joint so there is no overlap from the adjoining segment.
+	for i in 3:
+		var push := Valley.TRAIL_W + 0.28 + radius - d
+		if push <= 0.001:
+			break
+		var side := delta.normalized() if d > 0.001 else Vector2.UP
+		xf.origin += Vector3(side.x, 0, side.y) * (push + 0.02)
+		c += side * (push + 0.02)
+		foot = _jade_pass_foot(c)
+		delta = c - foot
+		d = delta.length()
+	box = xf * bounds
+	var y := visual_surface_y(xf.origin.x, xf.origin.z, surface)
+	var lowest := y
+	var reach := 0.42 if slab else 0.32
+	for dx: float in [-reach, reach]:
+		for dz: float in [-reach, reach]:
+			var q := xf * (bounds.get_center() + Vector3(bounds.size.x * dx, 0, bounds.size.z * dz))
+			lowest = minf(lowest, visual_surface_y(q.x, q.z, surface))
+	var sink := maxf(0.22, (y - lowest) - 0.02)
+	if slab:
+		# Stone feet vanish into snow, but angular tops remain visible. On a
+		# sharp slope the wide flat plate is intentionally mostly buried.
+		xf.origin.y += lowest - box.position.y - 0.20
+	else:
+		xf.origin.y = y - sink
+	return xf
 
 
 func _pine_grove(mesh: Mesh, transforms: Array, label: String) -> Node3D:

@@ -299,13 +299,18 @@ func _town() -> void:
 	var lantern_mat := Mats.lantern_paper()
 	# houses round the plaza: [position, which way the front faces (yaw), storeys]
 	var rng := RandomNumberGenerator.new(); rng.seed = 5
-	for h in [[Vector3(-14, 0, 10), PI * 0.5, 2], [Vector3(-14, 0, 1), PI * 0.5, 1], [Vector3(-14, 0, -8), PI * 0.5, 2],
-			[Vector3(14, 0, 10), -PI * 0.5, 1], [Vector3(14, 0, 1), -PI * 0.5, 2],
-			[Vector3(-6, 0, 13), PI, 1], [Vector3(6, 0, 13), PI, 2]]:
+	# Working homes higher on the perimeter, commercial plaza unchanged.
+	# Small yaw differences follow the foothill rather than a single wall grid.
+	for h in [[Vector3(-15.25, 0.70, 10.1), 1.36, 2], [Vector3(-14.2, 0, 1.1), 1.79, 1],
+			[Vector3(-15.40, 1.06, -8.2), 1.74, 2], [Vector3(15.1, 0.27, 10.2), -1.49, 1],
+			[Vector3(15.2, 0.55, 0.45), -1.73, 2], [Vector3(-6.8, 0, 13.15), 3.01, 1],
+			[Vector3(6.72, 0, 13.0), 3.29, 2]]:
 		var house := Architecture.house(6.0, 4.5, h[2], "grey" if rng.randf() < 0.7 else "red", true, false, OS.has_feature("android"))
 		house.position = h[0]; house.rotation.y = h[1]
 		add_child(house)
 		houses.append(house)
+		if house.position.y > 0.0:
+			_seat_town_house(house)
 		var ridge_y: float = 3.2 * h[2] + 1.7                              # snow smoking off the ridge in the gusts
 		house.add_child(WindFx.ridge(Vector3(-2.6, ridge_y, 0), Vector3(2.6, ridge_y, 0)))
 	var tower := Architecture.pagoda(4.6, 5)                      # the landmark in the corner of the plaza
@@ -360,6 +365,26 @@ func _town() -> void:
 		var lt := OmniLight3D.new(); lt.light_color = Color(1, 0.45, 0.25); lt.omni_range = 12; lt.light_energy = 1.0
 		lt.position = at
 		add_child(lt)
+
+
+## Seat each skewed shop on solid, embedded masonry, not visual stilts
+## hanging over the plaza. The little outer ledge doesn't alter shop NPCs.
+func _seat_town_house(house: Node3D) -> void:
+	var height:float=house.position.y
+	var base := StaticBody3D.new()
+	base.name="PlazaHouseMasonry"
+	var size:=Vector3(6.91,height+.68,5.12)
+	var centre:=Vector3(0,-size.y*.5,.02)
+	Architecture._box(base,size,centre,Mats.stone())
+	var cs:=CollisionShape3D.new()
+	var shape:=BoxShape3D.new();shape.size=size
+	cs.shape=shape;cs.position=centre
+	base.add_child(cs)
+	# A sill under the upper wall and individual buttress ends read from street level.
+	Architecture._box(base,Vector3(6.95,.19,.24),Vector3(0,-.22,2.58),Mats.stone())
+	for x in [-2.82, 2.62]:
+		Architecture._box(base,Vector3(.33,height+.09,.23),Vector3(x,-height*.52,2.62),Mats.stone())
+	house.add_child(base)
 
 
 ## The walkways people keep swept: across the plaza, up the steps and along the main way up the mountain.

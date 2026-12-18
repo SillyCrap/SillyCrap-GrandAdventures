@@ -18,6 +18,13 @@ const OLD_LANE := [Vector2(-119,-64),Vector2(-125.5,-62.8),Vector2(-130.8,-65.3)
 	Vector2(-132.0,-81.6),Vector2(-125.7,-79.5),Vector2(-119,-79.4)]
 const COURT_LANE := [Vector2(-119,-51.4),Vector2(-124.6,-51.4),Vector2(-128.2,-50.15),
 	Vector2(-132.8,-49.6),Vector2(-135.7,-48.45)]
+const QUAY_LANE := [Vector2(-119,-41.8),Vector2(-123.0,-40.6),Vector2(-126.5,-41.1),
+	Vector2(-129.2,-42.25),Vector2(-131.0,-43.05),Vector2(-131.0,-41.4)]
+const BOG_LANE := [Vector2(-130.8,-65.3),Vector2(-133.35,-60.2),Vector2(-139.8,-59.9),
+	Vector2(-145.7,-60.45),Vector2(-150.9,-60.25)]
+const DOCK_X := -131.0
+const DOCK_Z0 := -42.2
+const DOCK_Z1 := -34.75
 var stone:Material
 var trim:Material
 var wood:Material
@@ -28,20 +35,26 @@ static func stream_z(x:float)->float:
 static func stream_y(x:float)->float:
 	return lerpf(-33.48,-32.89,clampf((x-WEST)/(EAST-WEST),0.0,1.0))
 
+# A widened basin on the town side. It follows the same downstream grade
+# and material as the runnel rather than adding a disconnected water plane.
+static func harbor_width(x:float)->float:
+	return 2.52*smoothstep(-139.5,-134.4,x)*(1.0-smoothstep(-132.2,-126.7,x))
+
 static func grade(x:float,z:float,base:float)->float:
-	if x<WEST-3.0 or x>EAST+3.0 or z<-37.9 or z>-24.1:
+	if x<WEST-3.0 or x>EAST+3.0 or z<-41.3 or z>-24.1:
 		return base
 	var k:=smoothstep(WEST-3.0,WEST+1.0,x)*(1.0-smoothstep(EAST-1.0,EAST+3.0,x))
 	var toward:=z-stream_z(x)
 	var h:=lerpf(base,-32.0,k*(smoothstep(1.9,3.7,toward)*(1.0-smoothstep(6.0,8.4,toward))))
 	h=lerpf(h,-31.93,k*(1.0-smoothstep(1.08,2.66,absf(z+28.05))))
-	var bank:=1.0-smoothstep(2.37,4.13,absf(toward))
+	var widen:=harbor_width(x) if toward<0.0 else 0.0
+	var bank:=1.0-smoothstep(2.37+widen,4.13+widen,absf(toward))
 	var bed:=stream_y(x)-0.95+0.28*smoothstep(0.70,2.70,absf(toward))
 	h=lerpf(h,minf(h,bed),k*bank)
 	return h
 
 static func clear(x:float,z:float)->bool:
-	return x>WEST-0.7 and x<EAST+0.7 and z>-38.6 and z<-26.1
+	return x>WEST-0.7 and x<EAST+0.7 and z>-41.1 and z<-26.1
 
 func build(terrain:Terrain)->Node3D:
 	name="JadeRiverMarket"
@@ -51,11 +64,14 @@ func build(terrain:Terrain)->Node3D:
 	_runnel()
 	_bank_relief(terrain)
 	_bridge()
+	_landing(terrain)
 	var inner:Array[Vector2]=[]
 	inner.assign(ROAD)
 	_flagstones(terrain,inner,1.42,"MarketToCliffSteps")
 	_flagstones(terrain,OLD_LANE,1.02,"OldTownCrookedLane")
 	_flagstones(terrain,COURT_LANE,0.93,"OldTownCourtLane")
+	_flagstones(terrain,QUAY_LANE,1.18,"WestQuayLane")
+	_flagstones(terrain,BOG_LANE,1.22,"WestBogLane")
 	_flagstones(terrain,[Vector2(-119,-62),Vector2(-119,-54),Vector2(-119,-45),Vector2(-119,-38.15)],1.75,"SouthGateMarketStreet")
 	_flagstones(terrain,[Vector2(-138,-28.0),Vector2(-131,-28.0),Vector2(-123,-27.95),Vector2(-119,-28.0),
 		Vector2(-114,-28.0),Vector2(-105,-28.0),Vector2(-100,-28.0)],1.0,"RiversideMarketWalk")
@@ -127,7 +143,7 @@ func _runnel()->void:
 		for j in ACROSS:
 			var v:=float(j)/float(ACROSS-1)
 			st.set_uv(Vector2(x,v))
-			st.add_vertex(Vector3(x,stream_y(x),stream_z(x)+width*(v*2.0-1.0)))
+			st.add_vertex(Vector3(x,stream_y(x),stream_z(x)+width*(v*2.0-1.0)-harbor_width(x)*maxf(0.0,1.0-2.0*v)))
 	for i in ROWS-1:
 		for j in ACROSS-1:
 			var a:=i*ACROSS+j; var b:=a+ACROSS
@@ -199,7 +215,9 @@ func _runnel()->void:
 		var z:=stream_z(x)
 		for side in [-1.0,1.0]:
 			var lim:=2.30+0.22*sin(float(i)*0.72+float(side))
-			var foot:=Vector3(x,stream_y(x)-0.22+0.12*cos(float(i)*1.83+float(side)),z+lim*float(side))
+			var out:=lim+(harbor_width(x) if side<0.0 else 0.0)
+			var foot:=Vector3(x,stream_y(x)-0.22+0.12*cos(float(i)*1.83+float(side)),z+out*float(side))
+			if side<0.0 and absf(x-DOCK_X)<1.75: continue
 			if absf(x-BRIDGE_X)>2.55:
 				var r:=_box(foot,Vector3(1.43,0.71+0.30*absf(sin(float(i)*1.08)),0.54),stone)
 				r.rotation.y=0.095*cos(float(i)*0.39)*float(side)
@@ -210,6 +228,40 @@ func _runnel()->void:
 		_box(c+Vector3(0,1.38,0),Vector3(1.45,1.04,4.20),trim)
 		var shade:=StandardMaterial3D.new(); shade.albedo_color=Color("#263d40"); shade.roughness=0.99
 		_box(c+Vector3(-0.17,-0.03,0),Vector3(0.26,2.0,3.18),shade)
+
+func _landing(terrain:Terrain)->void:
+	var shore:=terrain.ground_y(DOCK_X, DOCK_Z0)
+	var quay_y:=shore+0.025
+	var pier_y:=-32.96
+	var pts:=[Vector3(DOCK_X,quay_y,DOCK_Z0),Vector3(DOCK_X,pier_y,DOCK_Z1-0.78),
+		Vector3(DOCK_X+0.23,pier_y,DOCK_Z1+0.93)]
+	for i in pts.size()-1:
+		var a:Vector3=pts[i]
+		var b:Vector3=pts[i+1]
+		var dir:Vector3=b-a
+		var mid:=(a+b)*0.5
+		var deck:=_box(mid-Vector3.UP*0.08,Vector3(2.86 if i==0 else 3.25,0.16,dir.length()+0.24),wood,true)
+		deck.name="WalkableQuayRamp" if i==0 else "WalkableQuayPier"
+		deck.rotation=Vector3(-atan2(dir.y,dir.z),atan2(dir.x,dir.z),0)
+		# Little gaps/uneven edges are visual only; the ramp has a smooth
+		# collision deck so hooves don't catch between individual planks.
+		for k in range(1,ceili(dir.length()/0.27)):
+			var q:=a.lerp(b,float(k)/ceili(dir.length()/0.27))
+			var plank:=_box(q+Vector3.UP*0.018,Vector3((2.97 if i==0 else 3.34)+0.13*sin(k*1.57),0.052,0.23),Mats.wood())
+			plank.rotation=deck.rotation
+	for q in [Vector2(DOCK_X-1.39,DOCK_Z1-1.45),Vector2(DOCK_X+1.40,DOCK_Z1-1.45),
+		Vector2(DOCK_X-1.25,DOCK_Z1+0.73),Vector2(DOCK_X+1.61,DOCK_Z1+0.69)]:
+		var bed:=terrain.ground_y(q.x,q.y)-0.31
+		var top:=pier_y+0.58
+		if bed<top:
+			_box(Vector3(q.x,(top+bed)*0.5,q.y),Vector3(0.18,top-bed,0.18),wood)
+	for side in [-1.0,1.0]:
+		_box(Vector3(DOCK_X+side*1.10,pier_y+0.65,DOCK_Z1+0.77),Vector3(0.43,0.13,0.26),wood)
+	var lamp:=Vector3(DOCK_X-1.82,quay_y,DOCK_Z0+0.12)
+	_box(lamp+Vector3.UP*1.15,Vector3(0.15,2.30,0.15),wood)
+	add_child(HangingLantern.new().build(lamp+Vector3(0.27,2.15,0.0),0.33,false))
+	Kit.place(self,"market_goods",Vector3(DOCK_X-2.26,terrain.ground_y(DOCK_X-2.26,DOCK_Z0-0.62),DOCK_Z0-0.62),0.21,1.04,"")
+
 
 func _bank_relief(terrain:Terrain)->void:
 	var wet:=Mats.snowy(Mats.stone_texture(),0.38,0.04,Color("#687474"),false,0.49,0.74)
@@ -222,7 +274,9 @@ func _bank_relief(terrain:Terrain)->void:
 		var x:=lerpf(WEST+1.5,EAST-1.55,float(i)/21.0)
 		if absf(x-BRIDGE_X)<3.5: continue
 		for side in [-1.0,1.0]:
-			var z:=stream_z(x)+float(side)*(2.70+0.40*sin(i*0.78))
+			# Keep the landing clear of the bank dressing, including rock tips.
+			if side<0.0 and absf(x-DOCK_X)<2.95: continue
+			var z:=stream_z(x)+float(side)*(2.70+0.40*sin(i*0.78)+(harbor_width(x) if side<0.0 else 0.0))
 			var h:=terrain.ground_y(x,z)
 			var jag:=0.60+absf(sin(i*1.93+float(side)))*0.50
 			_scree(Vector3(x,h-0.12,z),Vector3(jag,0.49+0.71*absf(cos(i*1.67)),0.52+0.38*jag),i*2.25,dry_scree if i%4==0 else wet_scree)

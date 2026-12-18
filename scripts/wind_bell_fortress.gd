@@ -5,7 +5,16 @@ const CENTER := Vector3(-72.0, 79.0, -486.0)
 const TRAIL := [Vector3(-108.0, -430.24, 71.52), Vector3(-98, -436, 72.4),
 	Vector3(-93, -449, 74.9), Vector3(-85, -461, 77.7), Vector3(-76, -470, 79.0),
 	Vector3(-72, -476, 79.0), Vector3(-72, -483, 79.0)]
-const EAST_LANE := [Vector2(4.7,1.9), Vector2(11.5,1.7), Vector2(17.3,1.55), Vector2(23.0,1.4), Vector2(29.4,1.3), Vector2(34.0,1.1)]
+const EAST_LANE := [Vector2(4.7,1.9), Vector2(11.5,1.7), Vector2(16.9,2.62), Vector2(22.1,1.45), Vector2(26.8,0.55), Vector2(30.3,1.3), Vector2(34.0,1.1)]
+# Plans follow the individual benches, with different shoreline-like frontages.
+# location, width, depth, storeys, tile, angle, bench height, bench radii.
+const HOMES := [
+	[Vector2(16.4,-8.4),4.5,4.0,2,"grey",-15.0,81.15,5.1,4.0],
+	[Vector2(24.3,-12.4),5.6,4.4,2,"green",17.0,83.8,5.1,4.3],
+	[Vector2(34.4,-10.1),5.0,4.6,1,"grey",-24.0,82.05,5.2,4.9],
+	[Vector2(34.2,12.5),7.7,5.0,2,"grey",157.0,73.5,6.6,5.45],
+	[Vector2(20.0,11.3),5.4,4.2,1,"red",-150.0,76.2,5.2,4.85],
+]
 const UPPER_LANE := [Vector2(18.4,1.52),Vector2(19.8,-3.8),Vector2(22.0,-6.4),Vector2(26.5,-7.5),Vector2(32.0,-7.2)]
 const LOWER_LANE := [Vector2(23.1,1.4),Vector2(24.4,5.4),Vector2(27.8,8.35),Vector2(34.2,8.4)]
 const RESIDENTS := [
@@ -72,9 +81,17 @@ static func grade(x: float, z: float, h: float) -> float:
 	# homes and the lower barn around it rather than flattening the entire spur.
 	h = lerpf(h,CENTER.y,1.0-smoothstep(16.0,23.0,r))
 	h = lerpf(h,80.9,_shelf(q.x,q.y,Vector2(-6.1,-7.1),5.5,5.2,0.40))
-	h = lerpf(h,81.8,_shelf(q.x,q.y,Vector2(26.4,-8.0),13.6,6.0,0.35))
-	h = lerpf(h,73.9,_shelf(q.x,q.y,Vector2(27.4,10.1),13.3,7.5,0.38))
-	h = lerpf(h,79.0-3.8*smoothstep(10.5,35.0,q.x),_shelf(q.x,q.y,Vector2(24.0,1.85),16.5,3.0,0.28))
+	# Preserve bedding beneath the houses, but give each home its own altitude.
+	# The foothill gutters between these ledges stay connected to terrain.
+	h = lerpf(h,81.45,_shelf(q.x,q.y,Vector2(26.4,-8.0),12.1,5.1,0.66))
+	h = lerpf(h,74.05,_shelf(q.x,q.y,Vector2(27.4,10.1),12.2,5.6,0.72))
+	for spec in HOMES:
+		h=lerpf(h,spec[6],_shelf(q.x,q.y,spec[0],spec[7],spec[8],0.43))
+	# Fold two irregular shale noses below the exposed approach wall.
+	var nose:=_shelf(q.x,q.y,Vector2(-9.3,11.5),5.8,4.3,1.16)
+	var shoulder:=_shelf(q.x,q.y,Vector2(6.8,11.8),4.4,3.1,1.25)
+	h=lerpf(h,78.05,nose*0.79)
+	h=lerpf(h,77.25,shoulder*0.71)
 	var east:=minf(_lane_offset(q,EAST_LANE), q.distance_to(Geometry2D.get_closest_point_to_segment(q,Vector2(30.0,1.3),Vector2(39.0,1.1))))
 	var upper:=_lane_offset(q,UPPER_LANE)
 	var lower:=_lane_offset(q,LOWER_LANE)
@@ -114,24 +131,33 @@ func build(high: Node3D) -> Node3D:
 	_bronze=cast_bronze
 	_rope=_finish(Color("#ad8b62"),0.93)
 	# Low masonry keeps the courtyard and wide gate usable by the herd.
-	_wall(Vector3(-12,0,-10),Vector3(12,0,-10),3.2)
-	_wall(Vector3(-12,0,-10),Vector3(-12,0,8.4),3.0)
-	_wall(Vector3(12,0,-10),Vector3(12,0,-1.9),3.0)
-	_wall(Vector3(12,0,5.5),Vector3(12,0,8.4),3.0)
-	_wall(Vector3(-12,0,8.4),Vector3(-3.4,0,8.4),2.9)
-	_wall(Vector3(3.4,0,8.4),Vector3(12,0,8.4),2.9)
-	for x in [-12.0,12.0]:
-		for z in [-9.8,8.1]:
-			_box(self,Vector3(x,1.87,z),Vector3(2.95,3.8,2.95),_masonry,true)
-			_box(self,Vector3(x,3.72,z),Vector3(3.41,0.35,3.41),_stone)
-			for dx in [-1.34,0,1.34]:
-				for dz in [-1.34,0,1.34]:
-					if dx==0 and dz==0: continue
-					_box(self,Vector3(x+dx,4.13,z+dz),Vector3(0.60,0.59,0.59),_masonry)
-					_box(self,Vector3(x+dx,4.46,z+dz),Vector3(0.65,0.10,0.63),_snow)
-			for i in 5:
-				var run:=2.55-0.11*i
-				_box(self,Vector3(x,0.57+i*0.64,z+1.515),Vector3(run,0.055,0.04),_stone)
+	# The west wall climbs in short bays to a corner embedded in the rock.
+	# The approach and the east gateway continue at their original openings.
+	var west_outline:=[Vector3(-3.4,0,8.4),Vector3(-8.7,0,8.0),Vector3(-12.7,0,4.55),
+		Vector3(-13.9,0,-1.5),Vector3(-12.1,0,-7.1),Vector3(-8.65,0,-11.35)]
+	var crown:=[2.6,2.84,3.13,3.38,3.5]
+	for i in west_outline.size()-1:
+		_wall(west_outline[i],west_outline[i+1],crown[i])
+	_wall(west_outline[-1],Vector3(6.8,0,-10.55),3.36)
+	_wall(Vector3(6.8,0,-10.55),Vector3(11.6,0,-7.7),3.16)
+	_wall(Vector3(11.6,0,-7.7),Vector3(12,0,-1.9),3.00)
+	_wall(Vector3(12,0,5.5),Vector3(11.15,0,7.65),2.94)
+	_wall(Vector3(3.4,0,8.4),Vector3(11.15,0,7.65),2.66)
+	for corner:Vector2 in [Vector2(-12.7,4.55),Vector2(-12.05,-7.1),Vector2(11.15,7.65),Vector2(11.6,-7.7)]:
+		var x:=corner.x
+		var z:=corner.y
+		_box(self,Vector3(x,1.87,z),Vector3(2.95,3.8,2.95),_masonry,true)
+		_box(self,Vector3(x,3.72,z),Vector3(3.41,0.35,3.41),_stone)
+		for dx in [-1.34,0,1.34]:
+			for dz in [-1.34,0,1.34]:
+				if dx==0 and dz==0: continue
+				_box(self,Vector3(x+dx,4.13,z+dz),Vector3(0.60,0.59,0.59),_masonry)
+				_box(self,Vector3(x+dx,4.46,z+dz),Vector3(0.65,0.10,0.63),_snow)
+		for row in 5:
+			for j in 3:
+				var cx:=x-0.91+j*0.90+(row%2-0.5)*0.23
+				_stone_blocks.append(Transform3D(Basis.from_scale(Vector3(0.80,0.55,0.092)),
+					Vector3(cx,0.42+row*0.64,z+1.50)))
 	var gate := Architecture.paifang(12.0,4.4)
 	gate.name = "OpenHoofGate"; gate.position = Vector3(0,0.025,8.5); add_child(gate)
 	_sign(Vector3(0,3.53,9.01),"WIND-BELL FORTRESS",4.5,0.63)
@@ -149,6 +175,7 @@ func build(high: Node3D) -> Node3D:
 	_walk_to_belfry(high)
 	_flush_ashlar()
 	_hamlet(high)
+	_laced_rock(high)
 	for at: Vector3 in [Vector3(-8.8,0,4.1),Vector3(8.4,0,5.45)]:
 		_box(self,at+Vector3(0,0.25,0),Vector3(2.7,0.49,1.13),_wood,true)
 		_box(self,at+Vector3(0,0.54,0),Vector3(2.44,0.24,0.86),_hay)
@@ -166,16 +193,53 @@ func build(high: Node3D) -> Node3D:
 
 func _hamlet(high:Node3D) -> void:
 	# Upper row of homes, summer feed terrace and a large low windbreak barn.
-	for spec in [[Vector2(17.6,-7.9),4.5,4.0,2,"grey"],[Vector2(25.4,-11.2),5.6,4.4,2,"green"],
-			[Vector2(34.1,-12.1),5.0,4.6,1,"grey"],[Vector2(33.5,12.1),7.7,5.0,2,"grey"],[Vector2(21.1,12.2),5.4,4.2,1,"red"]]:
+	for spec in HOMES:
 		var q:Vector2=spec[0]
-		var here:=Vector3(q.x,high.ground_y(CENTER.x+q.x,CENTER.z+q.y)-CENTER.y-0.12,q.y)
-		var house:=Architecture.house(spec[1],spec[2],spec[3],spec[4],true,false,true)
+		var azimuth:=deg_to_rad(spec[5])
+		var w:float=spec[1]; var d:float=spec[2]
+		var low:=INF; var peak:=-INF
+		for j in [-1.0,0.0,1.0]:
+			for k in [-1.0,0.0,1.0]:
+				var local:Vector2=q+Vector2(j*w*0.53,k*d*0.53).rotated(-azimuth)
+				var ground:float=maxf(high.ground_y(CENTER.x+local.x,CENTER.z+local.y),
+					high.land_face_y(CENTER.x+local.x,CENTER.z+local.y))
+				low=minf(low,ground); peak=maxf(peak,ground)
+		var here:=Vector3(q.x,peak-CENTER.y-0.13,q.y)
+		var house:=Architecture.house(w,d,spec[3],spec[4],true,false,true)
 		house.position=here
-		house.rotation.y=PI if q.y>0.0 else 0.0
+		house.rotation.y=azimuth
 		add_child(house)
-		# Tuck the face into the slope instead of letting flat-bottom houses float.
-		_box(self,here-Vector3.UP*0.61,Vector3(float(spec[1])+0.46,1.21,float(spec[2])+0.44),_stone,true)
+		# Build down from the floor to bedrock. The downhill face drops onto
+		# stone buttresses, while the uphill side disappears into the ledge.
+		var footing:=maxf(0.65,peak-low+0.4)
+		var base:=_box(self,here-Vector3.UP*footing*0.48,Vector3(w+0.54,footing,d+0.54),_stone,true)
+		base.rotation.y=azimuth
+		var front:=Vector2(0,1).rotated(-azimuth)
+		for j in [-1.0,1.0]:
+			var buttress:=q+Vector2(j*w*0.32,d*0.5+0.30).rotated(-azimuth)
+			var at:=_walk_point(high,buttress,-0.22)
+			var top_y:=here.y-0.13
+			var rise:=top_y-at.y
+			if rise<0.63: continue
+			for k in 3:
+				var shelf:=_box(self,Vector3(at.x,at.y+rise*(k+0.5)/3.0,at.z)
+					+Vector3(front.x,0,front.y)*(2-k)*0.14,
+					Vector3(0.98-k*0.13,rise/3.0,1.29-k*0.21),_masonry)
+				shelf.rotation.y=azimuth
+		var door:=q+front*(d*0.5+0.68)
+		var landing:=Vector3(door.x,here.y+0.20,door.y)
+		var sill:=_box(self,landing,Vector3(1.70,0.28,0.91),_wood)
+		sill.rotation.y=azimuth
+		# Short treads up each threshold. The top two houses' terrain has rocky
+		# dips, so sample the exact slope past their sill rather than floating.
+		var foot:=door+front*1.62
+		var toe:=_walk_point(high,foot,0.035)
+		var stair:=landing-toe
+		for k in 6:
+			var t:=float(k+1)/6.0
+			var pos:=toe+stair*t
+			var tread:=_box(self,pos-Vector3.UP*0.10,Vector3(1.51,0.18,0.38),_wood)
+			tread.rotation.y=azimuth
 	for at: Vector2 in [Vector2(19.3,7.3),Vector2(26.6,13.6),Vector2(28.2,13.1),Vector2(38.4,6.2)]:
 		var y:float=high.ground_y(CENTER.x+at.x,CENTER.z+at.y)-CENTER.y
 		_box(self,Vector3(at.x,y+0.22,at.y),Vector3(1.25,0.43,1.01),_hay,true)
@@ -189,6 +253,41 @@ func _hamlet(high:Node3D) -> void:
 		Kit.place(self,"bell_post",Vector3(at.x,y,at.y),0.3,2.15,"")
 	for path in [EAST_LANE,UPPER_LANE,LOWER_LANE]:
 		_paint_lane(high,path)
+
+func _laced_rock(high:Node3D)->void:
+	# Faceted slate fragments on the outer edge, not dressed stone blocks or a
+	# second mountain. One static batch; leave the approach and walkways clear.
+	var mesh:=SurfaceTool.new(); mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng:=RandomNumberGenerator.new(); rng.seed=2970
+	for i in 46:
+		var q:Vector2
+		if i<22:
+			q=Vector2(rng.randf_range(-15.1,-7.7),rng.randf_range(4.5,12.8))
+		elif i<34:
+			q=Vector2(rng.randf_range(-15.9,-13.5),rng.randf_range(-14.4,-4.1))
+		else:
+			q=Vector2(rng.randf_range(15.0,36.9),rng.randf_range(15.5,19.9))
+		var p:=_walk_point(high,q,-0.32)
+		var rad:=rng.randf_range(0.40,1.42)
+		var y:=rng.randf_range(0.38,1.21)
+		var ring:Array[Vector3]=[]
+		var cap:Array[Vector3]=[]
+		for j in 5:
+			var theta:=TAU*j/5.0+1.8
+			var s:=rad*rng.randf_range(0.71,1.13)
+			var v:=Vector2(cos(theta)*s,sin(theta)*s*0.73)
+			ring.append(p+Vector3(v.x,-0.38,v.y))
+			cap.append(p+Vector3(v.x*0.68+0.26,y+rng.randf_range(-0.15,0.16),v.y*0.67-0.11))
+		var top:=p+Vector3(0.26,y*1.19,-0.14)
+		for j in 5:
+			var k: int=(j+1)%5
+			for v in [ring[j],ring[k],cap[j],cap[j],ring[k],cap[k],cap[j],cap[k],top]:
+				mesh.set_uv(Vector2(v.x,v.z)*0.18)
+				mesh.add_vertex(v)
+	mesh.generate_normals()
+	var scree:=MeshInstance3D.new(); scree.name="FortressBedrockShale"
+	scree.mesh=mesh.commit(); scree.material_override=_stone
+	add_child(scree)
 
 func _walk_point(high:Node3D, q:Vector2, lift:float) -> Vector3:
 	var x := CENTER.x+q.x; var z := CENTER.z+q.y
@@ -300,13 +399,14 @@ func _wall(a:Vector3,b:Vector3,h:float) -> void:
 	wall.rotation.y=-atan2(run.z,run.x)
 	var t:=run.normalized()
 	var side:=Vector3(-t.z,0,t.x)
-	for row in 5:
+	for row in ceili(h/0.55):
 		var k:=0
 		while true:
 			var off:=0.45+k*0.92+float(row%2)*0.39
 			if off>run.length()-0.4: break
-			var c:=a+t*off+Vector3.UP*(0.33+row*0.54)
-			var v:=Basis(Vector3.UP,-atan2(run.z,run.x)).scaled(Vector3(0.84,0.46,0.10))
+			var span_y:=minf(0.48,h-row*0.55)
+			var c:=a+t*off+Vector3.UP*(span_y*0.5+row*0.55)
+			var v:=Basis(Vector3.UP,-atan2(run.z,run.x)).scaled(Vector3(0.84,span_y,0.10))
 			_stone_blocks.append(Transform3D(v,c+side*0.40))
 			_stone_blocks.append(Transform3D(v,c-side*0.40))
 			k+=1
@@ -435,8 +535,8 @@ func _hero_bell(root:Node3D)->void:
 func _walk_to_belfry(high:Node3D)->void:
 	# An open flight beside the tower joins the working platform, not the roof.
 	# It sits north of the courtyard's through-lane and leaves the gateways intact.
-	var ground:float=high.ground_y(CENTER.x+1.65,CENTER.z+5.62)-CENTER.y
-	var a:=Vector3(1.65,ground+0.04,5.62)
+	var ground:float=high.ground_y(CENTER.x+2.43,CENTER.z+5.62)-CENTER.y
+	var a:=Vector3(2.43,ground+0.04,5.62)
 	var b:=Vector3(2.89,3.86,-1.04)
 	var flat:Vector3=(b-a).slide(Vector3.UP)
 	var run:=flat.normalized()

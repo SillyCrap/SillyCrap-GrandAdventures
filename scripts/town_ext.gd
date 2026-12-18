@@ -10,6 +10,23 @@ class_name TownExt
 const STREET_Z0 := 16.0
 const STREET_Z1 := 58.0
 const STREET_X := 8.0
+# Three lived-in terraces sit beside the original town floor. The wide
+# through-route remains at the delivery and quest actors' original height.
+const LOWER_LANE := [
+	Vector3(0,0,17.9), Vector3(0.25,0,21.5), Vector3(0.50,0,26.3),
+	Vector3(-1.60,0,32.9), Vector3(-1.68,0,38.7), Vector3(-0.2,0,44.0),
+	Vector3(1.65,0,49.0), Vector3(1.44,0,54.0), Vector3(0.2,0,59.3),
+]
+const TERRACE_ROUTES := [
+	[Vector3(-5.0,0,33.8), Vector3(-6.3,0,33.9), Vector3(-8.30,0.88,32.4), Vector3(-9.70,0.84,32.0)],
+	[Vector3(-5.1,0,40.75), Vector3(-6.4,0,41.40), Vector3(-8.42,1.79,43.7), Vector3(-9.78,1.74,43.46)],
+	[Vector3(5.05,0,34.7), Vector3(6.17,0,35.55), Vector3(7.26,0.46,36.35), Vector3(8.43,1.91,40.14), Vector3(9.15,1.88,40.90), Vector3(10.18,1.86,41.05)],
+]
+const SHELF_BOUNDS := [
+	[Vector3(-15.90,0.84,24.80), Vector3(-8.79,0.84,34.65)],
+	[Vector3(-16.05,1.74,36.4), Vector3(-8.91,1.74,45.0)],
+	[Vector3(8.91,1.86,32.7), Vector3(16.60,1.86,43.75)],
+]
 var level
 var shophouses: Array = []
 var pavilions: Array = []
@@ -47,27 +64,160 @@ func build(level_) -> TownExt:
 
 func _street() -> void:
 	level.ground(Vector3(-STREET_X, 0, STREET_Z0), Vector3(STREET_X, 0, STREET_Z1 + 4.0))
-	level.snow_ground.walkway([Vector3(0, 0, STREET_Z0 - 2.0), Vector3(0, 0, STREET_Z1)], 3.2)   # swept down the middle
-	# the hillside behind the shophouses on both sides
+	# The original continuous floor stays under the curved stone lane.
+	level.snow_ground.walkway(LOWER_LANE, 4.7)
 	level.ground(Vector3(-14, 0, STREET_Z0), Vector3(-STREET_X, 0, STREET_Z1 + 4.0))
 	level.ground(Vector3(STREET_X, 0, STREET_Z0), Vector3(14, 0, STREET_Z1 + 4.0))
+	_lane_paving()
+	_masonry_benches()
 	var rng := RandomNumberGenerator.new(); rng.seed = 11
-	for side in [-1.0, 1.0]:
-		var z := STREET_Z0 + 5.0
-		while z < STREET_Z1 - 2.0:
-			var w := rng.randf_range(5.5, 7.0)
-			var h := _shophouse(Vector3(side * 11.0, 0, z + w * 0.5), -side * PI * 0.5, w, rng)
-			shophouses.append(h)
-			z += w + rng.randf_range(0.3, 1.2)
-	# lantern posts down the street
-	for z in range(int(STREET_Z0) + 8, int(STREET_Z1), 8):
+	# Each facade follows its particular corner of the lane, not a grid.
+	for e in [
+			[Vector3(-11.8,0.0,20.43), 1.82, 4.35],
+			[Vector3(-13.02,0.84,28.56), 1.47, 5.75],
+			[Vector3(-13.17,1.74,39.33), 1.25, 5.50],
+			[Vector3(-12.2,0.0,48.22), 1.93, 4.40],
+			[Vector3(-10.9,0.0,55.05), 1.60, 4.53],
+			[Vector3(11.25,0.0,21.95), -1.26, 4.92],
+			[Vector3(11.95,0.0,28.53), -1.75, 5.38],
+			[Vector3(13.51,1.86,36.63), -1.71, 5.64],
+			[Vector3(11.83,0.0,45.03), -1.39, 4.72],
+			[Vector3(11.73,0.0,53.88), -1.92, 4.85],
+		]:
+		shophouses.append(_shophouse(e[0],e[1],e[2],rng))
+	for z in [23.1, 31.3, 39.0, 47.1, 55.1]:
+		var at_z: float = z
+		var centre := _lane_x(at_z)
 		for side in [-1.0, 1.0]:
-			_lamp_post(Vector3(side * 5.2, 0, z))
+			var actual_z: float = at_z + side * (0.37 + sin(at_z * 0.5) * 0.66)
+			_lamp_post(Vector3(centre + side * (3.3 + 0.32*sin(actual_z*0.57)), 0, actual_z))
 	# a little gateway where the street leaves the plaza
 	var gate := Architecture.paifang(9.0, 4.8)
 	gate.position = Vector3(0, 0, STREET_Z0 + 1.5)
 	add_child(gate)
 	_lookout()
+
+
+static func _lane_x(z: float) -> float:
+	for i in LOWER_LANE.size()-1:
+		var a:Vector3 = LOWER_LANE[i]
+		var b:Vector3 = LOWER_LANE[i+1]
+		if z <= b.z:
+			return lerpf(a.x,b.x,clampf((z-a.z)/(b.z-a.z),0,1))
+	return LOWER_LANE[-1].x
+
+
+# Preserve the walkable town floor underneath, making the swept stone
+# follow the skewed gathering places and subtly widen toward the lookout.
+func _lane_paving() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in LOWER_LANE.size():
+		var p:Vector3 = LOWER_LANE[i]
+		var width := 1.70 + .23*sin(i*.94)
+		var crown := .28
+		if i == 0 or i == LOWER_LANE.size()-1:
+			width = 1.25
+			crown = .018
+		for pair in [Vector2(-width-.74,0.005),Vector2(-width,crown),Vector2(width,crown),Vector2(width+.74,0.005)]:
+			st.add_vertex(p + Vector3(pair.x,pair.y,0))
+	for i in LOWER_LANE.size()-1:
+		for k in 3:
+			var j := i*4+k
+			st.add_index(j);st.add_index(j+1);st.add_index(j+4)
+			st.add_index(j+1);st.add_index(j+5);st.add_index(j+4)
+	st.generate_normals()
+	var surface := st.commit()
+	var base := StaticBody3D.new()
+	base.name = "LowerTownContourLane"
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = surface
+	mesh.material_override = Mats.stone()
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	base.add_child(mesh)
+	var collider:=CollisionShape3D.new()
+	var shape:=surface.create_trimesh_shape()
+	shape.backface_collision=true
+	collider.shape=shape
+	base.add_child(collider)
+	add_child(base)
+
+
+func _masonry_benches() -> void:
+	var wood := Mats.dark_wood()
+	for i in SHELF_BOUNDS.size():
+		var a:Vector3 = SHELF_BOUNDS[i][0]
+		var b:Vector3 = SHELF_BOUNDS[i][1]
+		var c := (a+b)*.5
+		var w := b.x-a.x
+		var d := b.z-a.z
+		var side := -1.0 if c.x < 0 else 1.0
+		var ledge := StaticBody3D.new()
+		ledge.name = "ShophouseStoneBench%d" % i
+		ledge.position = c
+		var size := Vector3(w,c.y+0.9,d)
+		var stone := Mats.stone()
+		Architecture._box(ledge,size,Vector3(0,-size.y*.5,0),stone)
+		var collider := CollisionShape3D.new()
+		var shape := BoxShape3D.new();shape.size=size
+		collider.shape=shape;collider.position.y=-size.y*.5
+		ledge.add_child(collider)
+		# Foundation shoulders and capped seams make the shelves read as built
+		# out of the natural grade rather than as hovering rectangles.
+		for z in [-d*.37,-d*.10,d*.28]:
+			Architecture._box(ledge,Vector3(.55,c.y+.30,.82),
+				Vector3(-side*(w*.5+.15),-c.y*.5-.15,z),stone)
+		Architecture._box(ledge,Vector3(.24,.23,d+.16),
+			Vector3(-side*w*.50,-0.16,0),stone)
+		# A handrail on the exposed long edge, leaving the stair mouth open.
+		var landing:Vector3=TERRACE_ROUTES[i][-1]
+		var edge := -side*(w*.5-.12)
+		for z in range(-floori(d*0.5),floori(d*0.5)+1):
+			if absf(c.z+z-landing.z)<2.25:
+				continue
+			Architecture._box(ledge,Vector3(.13,.84,.13),Vector3(edge,.42,z),wood)
+			if absf(c.z+z+0.5-landing.z)>2.7 and z<floori(d*.5):
+				Architecture._box(ledge,Vector3(.10,.12,1.08),Vector3(edge,.75,z+.5),wood)
+		add_child(ledge)
+		_bench_ramp(TERRACE_ROUTES[i],i)
+
+
+# Use one continuous collision surface through each bend, not separate
+# oriented boxes that can catch a pet's feet where ramp sections overlap.
+func _bench_ramp(points: Array,index: int) -> void:
+	paths.append(points)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var vertices := PackedVector3Array()
+	for i in points.size():
+		var p:Vector3=points[i]
+		var a:Vector3=points[maxi(0,i-1)]
+		var b:Vector3=points[mini(points.size()-1,i+1)]
+		var tangent:Vector3=(b-a).slide(Vector3.UP).normalized()
+		var side := tangent.cross(Vector3.UP) * 1.25
+		vertices.append(p-side)
+		vertices.append(p+side)
+	for i in vertices.size():
+		st.add_vertex(vertices[i])
+	for i in points.size()-1:
+		var j := i*2
+		st.add_index(j);st.add_index(j+2);st.add_index(j+1)
+		st.add_index(j+1);st.add_index(j+2);st.add_index(j+3)
+	st.generate_normals()
+	var surface := st.commit()
+	var ramp := StaticBody3D.new()
+	ramp.name="MarketContourRamp%d"%index
+	var mi:=MeshInstance3D.new()
+	mi.mesh=surface
+	mi.material_override=Mats.stone()
+	mi.position.y=.024
+	ramp.add_child(mi)
+	var collider:=CollisionShape3D.new()
+	var shape:=surface.create_trimesh_shape()
+	shape.backface_collision=true
+	collider.shape=shape
+	ramp.add_child(collider)
+	add_child(ramp)
 
 
 ## A two-storey wooden shophouse facing the street: the house, a balcony with a railing across the upper
@@ -401,7 +551,7 @@ func _land() -> void:
 	var snow: Material = level.snow_mat
 	var banks := [   # [centre, size (x, height, z), turn]
 		[Vector3(-6.6, 0, 22.5), Vector3(1.6, 0.6, 3.2), 0.1], [Vector3(6.7, 0, 27.0), Vector3(1.5, 0.55, 2.8), -0.1],
-		[Vector3(-6.7, 0, 41.5), Vector3(1.4, 0.7, 3.4), 0.0], [Vector3(6.6, 0, 46.0), Vector3(1.5, 0.5, 2.0), 0.2],
+		[Vector3(-7.36, 0, 38.95), Vector3(0.8, 0.43, 1.35), 0.0], [Vector3(6.6, 0, 46.0), Vector3(1.5, 0.5, 2.0), 0.2],
 		[Vector3(-6.4, 0, 53.0), Vector3(1.8, 0.65, 2.6), -0.15], [Vector3(11.0, 0, -12.0), Vector3(2.4, 0.8, 1.4), 0.6],
 
 		[Vector3(9.5, 0, 12.0), Vector3(2.0, 0.6, 1.4), 0.3], [Vector3(-11.5, 0, 55.5), Vector3(2.6, 0.9, 2.0), 0.2],
@@ -467,14 +617,14 @@ func _garden() -> void:
 	var rng := RandomNumberGenerator.new(); rng.seed = 77
 	for z in [19.0, 34.0, 46.0, 56.0]:                                  # pots along the shop fronts
 		_pot(Vector3(-7.5, 0, z), "pot", rng.randf_range(0.9, 1.15))
-	for z in [19.0, 24.0, 31.0, 37.0, 55.0]:
+	for z in [19.0, 24.0, 31.0, 44.0, 55.0]:
 		_pot(Vector3(7.5, 0, z), "pot", rng.randf_range(0.9, 1.15))
 	for at in [Vector3(-9.2, 0, 57.8), Vector3(9.2, 0, 57.8), Vector3(-10.2, 0, 13.2), Vector3(10.4, 0, -10.2), Vector3(-3.4, 0, 19.0), Vector3(3.4, 0, 19.0)]:
 		_pot(at, "vase", rng.randf_range(0.9, 1.2))
-	for at in [Vector3(-11.0, 0, 9.6), Vector3(10.8, 0, 2.5), Vector3(-10.6, 0, -1.0), Vector3(11.0, 0, 44.0), Vector3(-11.2, 0, 44.5)]:
+	for at in [Vector3(-11.0, 0, 9.6), Vector3(10.8, 0, 2.5), Vector3(-10.6, 0, -1.0), Vector3(11.0, 0, 44.0), Vector3(-10.70, 1.74, 44.35)]:
 		_pot(at, "pot", rng.randf_range(1.0, 1.3))
 	# bushes and rose beds
-	for at in [Vector3(-10.5, 0, 58.6), Vector3(10.6, 0, 58.4), Vector3(-11.6, 0, 33.0), Vector3(11.4, 0, 30.0),
+	for at in [Vector3(-10.5, 0, 58.6), Vector3(10.6, 0, 58.4), Vector3(-7.2, 0, 31.3), Vector3(11.4, 0, 30.0),
 			Vector3(-11.3, 0, 21.0), Vector3(11.2, 0, 20.5), Vector3(-11.4, 0, -11.0), Vector3(11.6, 0, 6.5)]:
 		_bush(at, rng.randf_range(0.8, 1.3), false, rng)
 	for at in [Vector3(-7.3, 0, 21.6), Vector3(7.3, 0, 21.6), Vector3(-4.8, 0, 58.6), Vector3(4.6, 0, 58.6), Vector3(-1.6, 0, -11.4), Vector3(1.6, 0, -11.4)]:

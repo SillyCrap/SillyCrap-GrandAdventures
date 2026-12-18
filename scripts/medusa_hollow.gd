@@ -87,12 +87,21 @@ func build(terrain) -> MedusaHollow:
 	for k in 5:                                                         # (round the back only: the front's open)
 		var a := PI * 1.12 + k * PI * 0.19
 		Kit.place(self, "rocks_c" if k % 2 else "rocks_a", c + Vector3(cos(a) * (R + 1.2), -0.3, sin(a) * (R + 1.2)), k * 1.3, 2.6, "box")
+	var surface := PackedVector3Array()
+	if terrain is Terrain:
+		surface = terrain.visual_surface_vertices()
 	for side in [-1.0, 1.0]:
 		for k in 3:
 			var p: Vector3 = PATH[0].lerp(PATH[1], k * 0.4)
 			var at := Vector3(p.x + side * (PATH_W + 1.4 + k * 0.4), 0, p.z)
 			at.y = terrain.ground_y(at.x, at.z) if terrain else p.y
-			Kit.place(self, "pine_clump", at, k * 2.1 + side, 4.0 + k)
+			# The two trails meet here. A molded snow shelf is wider than its
+			# *root*, so leave the clumps deeper in the approach and put the
+			# same trimmed pines on the downhill side of the main corridor.
+			var near_jade := terrain is Terrain and Terrain._near_jade_pass(at, 7.5)
+			var pine := Kit.place(self, "pines" if near_jade else "pine_clump", at, k * 2.1 + side, 4.0 + k)
+			if near_jade and pine != null:
+				pine.transform = terrain._seat_jade_verge(pine.transform, Kit._bounds(pine), surface)
 	return self
 
 

@@ -10,6 +10,12 @@ const Z0 := -94.0
 const Z1 := -54.0
 const STAIR_Z := -74.0                       # the stairs up, through the middle
 const STAIR_W := 3.0
+## Four separate shoulders around the pagoda court, rather than one line of
+## identical house fronts. (World x, rise above the walk, world z, yaw degrees.)
+const CROWN_SHELVES := [
+	Vector4(-64.46,0.53,-91.02,-83.0), Vector4(-62.82,0.25,-80.72,-98.0),
+	Vector4(-61.32,0.48,-65.42,-82.0), Vector4(-60.08,0.83,-56.72,-99.0),
+]
 
 var houses: Array = []
 var pagoda: Node3D
@@ -97,12 +103,13 @@ func build(_level) -> CityTiers:
 		["green", "green", "green", "grey"], ["red", "red", "grey", "red"]]
 	var k := 0
 	var lamps: Array[Transform3D] = []
+	var crown_houses: Array[Node3D] = []
 	for i in TIERS.size():
 		var t: Array = TIERS[i]
 		var y: float = Valley.Y + t[2]
 		var below: float = Valley.Y + (t[2] - 4.5)
 		for seg in [[Z0, STAIR_Z - STAIR_W], [STAIR_Z + STAIR_W, Z1]]:
-			_retaining(t[0], y, below, seg[0], seg[1], masonry, coping)
+			_retaining(t[0], y, below, seg[0], seg[1], masonry, coping, i == 2)
 		var house_index := 0
 		for z in range(int(Z0) + 5, int(Z1) - 2, 8):
 			if absf(z - STAIR_Z) < STAIR_W + 3.0:
@@ -122,12 +129,18 @@ func build(_level) -> CityTiers:
 			if i == 1 and z == -57:
 				h.position += Vector3(0.30, 0.0, 0.32)
 			h.rotation.y = -PI * 0.5
+			if i == 2:
+				var seat: Vector4 = CROWN_SHELVES[house_index]
+				h.position = Vector3(seat.x, y + seat.y, seat.z)
+				h.rotation.y = deg_to_rad(seat.w)
+				crown_houses.append(h)
+				_rock_plinth(h.position, y, h.rotation.y, Vector2(5.2,4.85), house_index, masonry, coping)
 			add_child(h)
 			houses.append(h)
 			for storey in stores:
 				var q := 1.0 - 0.22 * storey
 				for off: float in [-1.7, -0.83, 0.83, 1.7]:
-					var loc := h.position + Vector3(-2.3 * q - 0.22, 2.96 + 3.0 * storey, off * q)
+					var loc := h.position + h.basis * Vector3(off * q, 2.96 + 3.0 * storey, 2.3 * q + 0.22)
 					var span := Vector3(0.21, 0.25 if storey == 0 else 0.19, 0.16)
 					lamps.append(Transform3D(Basis.from_scale(span), loc))
 			house_index += 1
@@ -137,26 +150,113 @@ func build(_level) -> CityTiers:
 				continue
 			add_child(HangingLantern.new().build(Vector3(t[0] + 0.6, y + 2.4, z), 0.35, z % 18 == 0))
 			Architecture._box(self, Vector3(0.12, 2.6, 0.12), Vector3(t[0] + 0.25, y + 1.3, z), Mats.dark_wood())
-		if i > 0:
-			# The upper fronts read as two connected terraced blocks, not
-			# four stand-alone model houses. Nothing crosses the stair or
-			# protrudes into the sidewalk along x = t[0].
-			_covered_gallery(Vector3(t[1] - 4.22, y, -85.0), "green" if i == 1 else "gold", lamps)
-			_covered_gallery(Vector3(t[1] - 4.64, y, -61.0), "grey" if i == 1 else "red", lamps)
+		if i == 1:
+			# The tea landing and its two sheltered middle-tier galleries stay put.
+			_covered_gallery(Vector3(t[1] - 4.22, y, -85.0), "green", lamps)
+			_covered_gallery(Vector3(t[1] - 4.64, y, -61.0), "grey", lamps)
 		var gate := Architecture.paifang(STAIR_W * 2.6, 4.8)
 		gate.position = Vector3(t[0] + 2.0, y, STAIR_Z)
 		gate.rotation.y = PI * 0.5
 		add_child(gate)
 	var top: Array = TIERS[-1]
+	var upper_y: float = Valley.Y + top[2]
+	# The pagoda sits on the deep, uphill shoulder. The north lane opens
+	# between it and the smaller companion houses instead of overlapping.
 	pagoda = _gold_crown()
-	pagoda.position = Vector3((top[0] + top[1]) * 0.5 + 1.0, Valley.Y + top[2], STAIR_Z - 12.0)
+	pagoda.position = Vector3(-57.94, upper_y + 0.82, -88.2)
+	pagoda.rotation.y = deg_to_rad(-4.0)
+	_rock_plinth(pagoda.position, upper_y, pagoda.rotation.y, Vector2(6.6,6.6), 4, masonry, coping)
 	add_child(pagoda)
+	var wing_a: Vector3 = crown_houses[2].position
+	var wing_b: Vector3 = crown_houses[3].position
+	var along := (wing_b-wing_a).slide(Vector3.UP).normalized()
+	var cross := along.cross(Vector3.UP)
+	var join := wing_a.lerp(wing_b,0.5)+cross*0.40
+	join.y = minf(wing_a.y,wing_b.y)
+	_covered_gallery(join, "red", lamps, atan2(-along.z,along.x))
 	if _level != null and _level.terrain is Terrain:
 		_north_cliff_annexes(_level.terrain,lamps)
 		_middle_market_landing(_level.terrain, masonry, coping, lamps)
+		_crown_path(_level.terrain, masonry, coping)
 	_flush_gallery_blocks()
 	_eave_lamps(lamps)
 	return self
+
+
+## A visibly fractured stone seat around a compact solid plinth. The skirt
+## tapers into the local rock instead of reading as a floating masonry box.
+func _rock_plinth(at: Vector3, below: float, yaw: float, width: Vector2, band: int,
+		masonry: Material, trim: Material) -> void:
+	var shell := Node3D.new()
+	shell.name = "UpperTownRockSeat%d" % band
+	shell.position = at
+	shell.rotation.y = yaw
+	add_child(shell)
+	var rise := maxf(0.16,at.y-below)
+	var hit := StaticBody3D.new()
+	var col := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(width.x,rise+0.10,width.y)
+	col.shape = box
+	col.position.y = -(rise+0.10)*0.5
+	hit.add_child(col)
+	shell.add_child(hit)
+	var slab := Architecture._box(shell,Vector3(width.x+0.08,0.09,width.y+0.08),Vector3(0,-0.045,0),trim)
+	slab.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var points := PackedVector2Array([Vector2(-0.51,-0.42),Vector2(-0.27,-0.52),Vector2(0.49,-0.50), Vector2(0.53,0.16),
+		Vector2(0.43,0.53),Vector2(-0.09,0.51),Vector2(-0.47,0.55),Vector2(-0.55,0.12)])
+	var top := PackedVector3Array()
+	var mid := PackedVector3Array()
+	var bottom := PackedVector3Array()
+	for i in points.size():
+		var p := points[i]*width
+		var chip := sin(i*1.94+band*0.72)*0.11
+		top.append(Vector3(p.x, -0.045, p.y))
+		mid.append(Vector3(p.x*(1.02+chip),-rise*0.44-0.24,p.y*(1.0-chip*0.85)))
+		bottom.append(Vector3(p.x*(0.83-chip),-rise-0.23-absf(chip)*2.0,p.y*0.89))
+	_rock_rings(shell,top,mid,bottom,masonry)
+
+
+func _rock_rings(owner: Node3D, top: PackedVector3Array, middle: PackedVector3Array,
+		bottom: PackedVector3Array, rock: Material) -> void:
+	var surf := SurfaceTool.new()
+	surf.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surf.set_smooth_group(-1)
+	for i in top.size():
+		var j := (i+1)%top.size()
+		for a: Vector3 in [top[i],middle[i],top[j],top[j],middle[i],middle[j],
+			middle[i],bottom[i],middle[j],middle[j],bottom[i],bottom[j]]:
+			surf.add_vertex(a)
+	surf.generate_normals()
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = surf.commit()
+	mesh.material_override = rock
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	owner.add_child(mesh)
+
+
+## Mark the crooked bluff walk around the gate's outside pillar; keep both
+## the main arch and the contour route open without another terrain cut.
+func _crown_path(terrain: Terrain, masonry: Material, trim: Material) -> void:
+	var walk := Node3D.new()
+	walk.name = "CrownCliffPromenade"
+	add_child(walk)
+	var land := terrain.visual_surface_vertices()
+	var plan := PackedVector2Array([Vector2(-61.65,-73.6),Vector2(-62.0,-71.75),Vector2(-63.15,-70.65),
+		Vector2(-64.75,-69.75),Vector2(-65.46,-67.35),Vector2(-65.44,-63.55)])
+	for k in plan.size()-1:
+		var a:=plan[k]; var b:=plan[k+1]
+		var vec:=b-a
+		var bearing:=vec.normalized()
+		var span:=ceili(vec.length()/0.76)
+		for i in span:
+			var t: float = (i + 0.5) / span
+			var at := a.lerp(b,t)
+			var y := terrain.visual_surface_y(at.x,at.y,land)
+			var tile:=Architecture._box(walk,Vector3(0.84+0.05*sin(i*1.76),0.072,vec.length()/span-0.05),
+				Vector3(at.x,y+0.02,at.y),trim if (i+k)%3==0 else masonry)
+			tile.rotation.y=atan2(bearing.x,bearing.y) + sin(i*1.36+k)*0.055
+			tile.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Turn the east approach into a recognizable stair street, then let its
@@ -289,11 +389,11 @@ func _tea_prop_collision(host: Node3D, at: Vector3, size: Vector3) -> void:
 ## High enclosed gallery across a narrow side alley. It joins the sides
 ## of neighboring existing roofs, so its open underside needs no pillars.
 ## The public approach, shops and original physics are deliberately unchanged.
-func _covered_gallery(at: Vector3, palette: String, lamps: Array[Transform3D]) -> void:
+func _covered_gallery(at: Vector3, palette: String, lamps: Array[Transform3D], yaw := -PI*0.5) -> void:
 	var link := Node3D.new()
 	link.name = "LanternGallery_%d_%d" % [absi(roundi(at.x)), absi(roundi(at.z))]
 	link.position = at
-	link.rotation.y = -PI * 0.5
+	link.rotation.y = yaw
 	add_child(link)
 	var beam := Mats.lacquer()
 	var dark := Mats.dark_wood()
@@ -315,7 +415,7 @@ func _covered_gallery(at: Vector3, palette: String, lamps: Array[Transform3D]) -
 	roof.position.y = 5.92
 	link.add_child(roof)
 	for s: float in [-1.0,1.0]:
-		var loc := at + Vector3(-1.14,5.45,s*1.55)
+		var loc := at + link.basis * Vector3(s*1.55,5.45,1.14)
 		lamps.append(Transform3D(Basis.from_scale(Vector3(0.27,0.33,0.24)),loc))
 		_gallery_box(link, Vector3(0.05,0.43,0.05), Vector3(s*1.55,5.75,1.14),dark)
 
@@ -503,20 +603,24 @@ func _cliff_brace(wing: Node3D, a: Vector3, b: Vector3, width: float, material: 
 	work.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
-func _retaining(x: float, y: float, below: float, z0: float, z1: float, masonry: Material, trim: Material) -> void:
+func _retaining(x: float, y: float, below: float, z0: float, z1: float, masonry: Material, trim: Material, rock_seat := false) -> void:
 	var span := z1 - z0
 	var mid := (z0 + z1) * 0.5
 	# Preserve each original wall collider and the original stair opening exactly.
 	var w := StaticBody3D.new()
 	w.position = Vector3(x - 0.4, (y + below) * 0.5 + 0.3, mid)
 	var size := Vector3(0.9, y - below + 1.4, span)
-	Architecture._box(w, size, Vector3.ZERO, masonry)
+	if not rock_seat:
+		Architecture._box(w, size, Vector3.ZERO, masonry)
 	var hit := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = size
 	hit.shape = box
 	w.add_child(hit)
 	add_child(w)
+	if rock_seat:
+		_rough_retaining(x, y, below, z0, z1, masonry, trim)
+		return
 	# Visual wall cap and base courses bind the district together from the valley lookout.
 	var face := x - 0.87
 	Architecture._box(self, Vector3(0.32, 0.30, span), Vector3(face, y + 0.72, mid), trim)
@@ -527,6 +631,48 @@ func _retaining(x: float, y: float, below: float, z0: float, z1: float, masonry:
 		foot.rotation.z = 0.075
 		Architecture._box(self, Vector3(0.28, 1.48, 0.66), Vector3(face, y - 0.81, z), masonry)
 		Architecture._box(self, Vector3(0.38, 0.19, 0.87), Vector3(face, y - 0.01, z), trim)
+
+
+## Keep the physical railing line but stagger the ledge's face, breaks and
+## upper coping. From below the town reads as short walls seated on rock.
+func _rough_retaining(x: float, y: float, below: float, z0: float, z1: float,
+		masonry: Material, trim: Material) -> void:
+	var ledge := Node3D.new()
+	ledge.name = "UpperTierBrokenRetaining_%d" % absi(roundi(z0))
+	add_child(ledge)
+	var length := z1-z0
+	var count := ceili(length/2.25)
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	var rows := PackedVector3Array()
+	for i in count+1:
+		var end := i == 0 or i == count
+		var z := lerpf(z0,z1,float(i)/count)
+		if not end:
+			z += sin(i*3.51+z0)*0.33
+		var swell := 0.13+0.18*pow(absf(sin(i*1.58+z0*0.11)),2.0)
+		var jump := 0.0 if end else 0.15*sin(i*1.91)+0.12*cos(i*2.23)
+		rows.append(Vector3(x-0.94, y+0.83+jump, z))
+		rows.append(Vector3(x-0.88-swell*0.30, y-1.05+jump*0.45, z+0.05))
+		rows.append(Vector3(x-0.71-swell, below+1.38+jump, z-0.06))
+		rows.append(Vector3(x-0.93-swell, below-0.16, z))
+		if i<count:
+			var next_z := lerpf(z0,z1,float(i+1)/count)
+			var lip := Architecture._box(ledge,Vector3(0.31,0.22,maxf(0.34,next_z-z-0.10)),
+				Vector3(x-0.89, y+0.86+jump,(z+next_z)*0.5),trim)
+			lip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for i in count:
+		for j in 3:
+			var at:=i*4+j
+			for k in [at,at+4,at+1,at+1,at+4,at+5]:
+				st.add_vertex(rows[k])
+	st.generate_normals()
+	var face := MeshInstance3D.new()
+	face.mesh=st.commit()
+	face.material_override=masonry
+	face.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ledge.add_child(face)
 
 
 static func _district_tiles(kind: String) -> ShaderMaterial:

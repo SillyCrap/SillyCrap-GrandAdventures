@@ -9,6 +9,8 @@ class_name Dressing
 ## corners near enough level. If a spot's taken it tries a little way round, then gives up (and says so).
 
 const WALKING_ROUTES := preload("res://scripts/walking_routes.gd")
+const JADE_BOG_GATE := [Vector2(-151.0, -60.0), Vector2(-133.0, -60.0)]
+const JADE_DOCK_RAMP := [Vector2(-132.0, -47.0), Vector2(-132.0, -35.0)]
 
 var main
 var placed := {}                    # kit name -> how many went down (tests)
@@ -120,10 +122,11 @@ func _in_patrol_lane(box: AABB) -> bool:
 # structures and terrain are unmodified. Use a world-space footprint.
 func _in_jade_footway(box: AABB) -> bool:
 	var c := Vector2(box.get_center().x, box.get_center().z)
-	if c.x < -124.0 or c.x > -90.0 or c.y < -121.0 or c.y > -38.0:
+	var radius := Vector2(box.size.x, box.size.z).length() * 0.5
+	if not Rect2(-151.0, -121.0, 61.0, 86.0).grow(radius + 2.0).has_point(c):
 		return false
-	var reach := 1.12 + Vector2(box.size.x, box.size.z).length() * 0.5
-	for path in [WALKING_ROUTES.CITY_CROSSING, WALKING_ROUTES.FOREST]:
+	for path in [WALKING_ROUTES.CITY_CROSSING, WALKING_ROUTES.FOREST, JADE_BOG_GATE, JADE_DOCK_RAMP]:
+		var reach := radius + (1.45 if path == JADE_BOG_GATE or path == JADE_DOCK_RAMP else 1.12)
 		for i in path.size() - 1:
 			var foot := Geometry2D.get_closest_point_to_segment(c, path[i], path[i + 1])
 			if foot.distance_to(c) < reach:
@@ -226,7 +229,8 @@ func _valley() -> void:
 	put("stall_veg", Vector3(cx - 8.0, y, -60.0), 0.0, 3.0)
 	put("stall_red", Vector3(cx + 8.0, y, -60.0), PI, 2.6)
 	put("market_goods", Vector3(cx - 4.0, y, -62.0), 0.8, 2.0)
-	put("well", Vector3(cx, y, -70.0), 0.0, 2.2)
+	# The market well belongs to the west-side pocket, not the spine.
+	put("well", Vector3(-127.0, y, -72.0), 0.0, 2.2)
 	put("hand_cart", Vector3(cx + 12.0, y, -48.0), 2.2, 2.6)
 	for z in [-50.0, -80.0, -110.0]:
 		put("lantern_post", Vector3(cx - 3.0, y, z), 0.0, 0.8, "box")

@@ -64,7 +64,7 @@ const SHORE_JOINS := [Vector2(-154, -47), Vector2(-190, -77), Vector2(-166, -78.
 	Vector2(-167, -97.5), Vector2(-188, -91), Vector2(-180, -105), Vector2(-171, -108), Vector2(-176, -127)]
 const WALK_W := 2.12
 # Keep a pair of huts at the western footpath, not one building on each pool.
-const HOUSES := [Vector3(-190.0, -84.0, 0.5), Vector3(-199.0, -85.5, 1.18)]
+const HOUSES := [Vector3(-188.6, -83.8, -1.34), Vector3(-200.4, -84.8, 2.78)]
 const PAGODA := Vector2(-187.0, -119.0)
 
 var walks: Array = []                # the boardwalk bodies (tests)
@@ -285,15 +285,7 @@ func build(level) -> HoneyBog:
 	_wayfinding()
 	_fog_lanterns(level.terrain)
 	_geothermal_margin(level.terrain)
-	for i in HOUSES.size():
-		var h: Vector3 = HOUSES[i]
-		var house := Architecture.house(4.2, 3.6, 1, "grey")
-		house.position = Vector3(h.x, level.terrain.ground_y(h.x, h.y) - 0.15, h.y)
-		house.rotation.y = h.z
-		add_child(house)
-		_remap_roofs(house, "grey", _bog_tiles(false))
-		if i == 0:
-			_lantern_loft(house, i == 0)
+	_bank_hamlet(level.terrain)
 	var pg := Architecture.pagoda(4.65, 6)
 	pg.position = Vector3(PAGODA.x, shape(PAGODA.x, PAGODA.y, y), PAGODA.y)
 	add_child(pg)
@@ -324,6 +316,97 @@ func build(level) -> HoneyBog:
 	sign.position = Vector3(-150.5, y + 2.8, -60.0); sign.rotation.y = PI * 0.5
 	add_child(sign)
 	return self
+
+
+
+
+## On the inner bend, old timber porches reach downhill while their rear
+## footings stay buried in the bank. Each roof faces its own trail segment.
+func _bank_hamlet(terrain: Terrain) -> void:
+	var hamlet := Node3D.new()
+	hamlet.name = "WillowBankHamlet"
+	add_child(hamlet)
+	var footing := Mats.snowy(Mats.stone_texture(), 0.55, 0.12, Color("#969276"), false, 0.92, 0.65)
+	var wet_wood := Mats.snowy(Mats.wood_texture(), 0.83, 0.07, Color("#aa8961"), false, 0.92, 0.54)
+	var end_wood := Mats.dark_wood()
+	for i in HOUSES.size():
+		var mark: Vector3 = HOUSES[i]
+		var bay_width := 4.6 if i == 0 else 3.7
+		var bay_depth := 3.40 if i == 0 else 4.55
+		var right := Vector3.RIGHT.rotated(Vector3.UP, mark.z)
+		var front := Vector3.BACK.rotated(Vector3.UP, mark.z)
+		var origin := Vector3(mark.x, 0, mark.y)
+		var high := terrain.ground_y(mark.x, mark.y)
+		for x in [-1.0, 1.0]:
+			for z in [-1.0, 1.0]:
+				var sample: Vector3 = origin + right * (x * bay_width * 0.51) + front * (z * bay_depth * 0.51)
+				high = maxf(high,terrain.ground_y(sample.x,sample.z))
+		var house := Architecture.house(bay_width, bay_depth, 1, "grey", i == 0, false, true)
+		house.name = "WaxWeighHouse" if i == 0 else "WillowBankHouse"
+		house.position = origin + Vector3.UP * (high + (0.27 if i == 0 else 0.15))
+		house.rotation.y = mark.z
+		hamlet.add_child(house)
+		_remap_roofs(house, "grey", _bog_tiles(i == 1))
+		if i == 0:
+			_lantern_loft(house, true)
+		var porch_front := bay_depth * 0.5 + (0.92 if i == 0 else 0.69)
+		var porch_width := bay_width * (0.87 if i == 0 else 0.78)
+		var rafters := Architecture.roof(porch_width,0.78,0.29,0.28,0.23,_bog_tiles(false))
+		rafters.position = Vector3(0,2.75,porch_front-0.32)
+		house.add_child(rafters)
+		# Individual planks give the small porches an uneven lip.
+		var plank_count := 8 if i == 0 else 6
+		for j in plank_count:
+			var x := (float(j)+0.5)/plank_count-0.5
+			var d := 1.10 + 0.14 * sin((j+1)*2.23)
+			Architecture._box(house,Vector3(porch_width/plank_count-0.018,0.16,d),
+				Vector3(x*porch_width,0.28,porch_front-0.44),wet_wood)
+		_hamlet_porch_surface(house,Vector3(0,0.29,porch_front-0.44),Vector3(porch_width,0.14,1.08))
+		for x in [-1.0, 1.0]:
+			var flank: float = x*bay_width*0.39
+			var z := porch_front-0.06
+			var support: Vector3 = house.position + right*flank + front*z
+			var below := terrain.ground_y(support.x,support.z)-house.position.y
+			var pier := CylinderMesh.new()
+			pier.radial_segments = 6
+			pier.top_radius = 0.34
+			pier.bottom_radius = 0.59
+			pier.height = 0.48
+			pier.material = footing
+			var stone := MeshInstance3D.new()
+			stone.mesh = pier
+			stone.position = Vector3(flank,below+0.08,z)
+			stone.rotation.y = x*0.14
+			house.add_child(stone)
+			_bog_timber(house,Vector3(flank,below+0.19,z),Vector3(flank,2.75,z),0.16,end_wood)
+			_bog_timber(house,Vector3(flank,below+0.32,z),Vector3(flank+x*0.22,0.19,z-0.65),0.13,end_wood)
+			var rear_z := -bay_depth*0.39
+			var rear: Vector3 = house.position+right*flank+front*rear_z
+			var rear_y := terrain.ground_y(rear.x,rear.z)-house.position.y-0.18
+			var h := maxf(0.31,0.2-rear_y)
+			Architecture._box(house,Vector3(0.66,h,0.68),Vector3(flank,0.20-h*0.5,rear_z),footing)
+			add_child(HangingLantern.new().build(house.position+right*flank+front*(z+0.08)+Vector3.UP*2.43,0.29,false))
+		# Continuous cross sill anchors the house to the rock and braces the cantilever.
+		_bog_timber(house,Vector3(-bay_width*0.51,0.05,porch_front-0.30),
+			Vector3(bay_width*0.51,0.05,porch_front-0.30),0.24,end_wood)
+
+
+func _hamlet_porch_surface(host: Node3D, at: Vector3, size: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.name = "PorchFooting"
+	body.position = at
+	var shape_node := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape_node.shape = box
+	body.add_child(shape_node)
+	host.add_child(body)
+
+
+func _bog_timber(host: Node3D, a: Vector3, b: Vector3, width: float, finish: Material) -> void:
+	var run := b-a
+	var timber := Architecture._box(host,Vector3(width,run.length(),width),(a+b)*0.5,finish)
+	timber.quaternion = Quaternion(Vector3.UP,run.normalized())
 
 
 ## Sloped box decks share their authored top elevations. Visual boards stay flush with the floor.

@@ -361,7 +361,7 @@ func _ready() -> void:
 	var val = main.level.valley if main and main.level and "valley" in main.level else null
 	if val:
 		var vy: float = val.Y
-		for d in [["Mayor Ping", "ram", 1.1, Vector2(-112.0, -64.0), "ram", 0.95], ["Noodle Seller Fu", "rat", 0.95, Vector2(-116.0, -68.0), "rat", 1.0],
+		for d in [["Mayor Ping", "ram", 1.1, Vector2(-112.0, -64.0), "ram", 0.95], ["Noodle Seller Fu", "rat", 0.95, Vector2(-116.4, -70.5), "rat", 1.0],
 				["Mei Mei", "ratkid", 0.58, Vector2(-128.0, -62.0), "rat", 1.5], ["Bao", "ratkid", 0.55, Vector2(-104.0, -66.0), "rat", 1.45],
 				["Captain Hu", "belton", 1.4, Vector2(-97.0, -44.0), "belton", 0.85], ["Forest Monk Jin", "gomez", 1.15, Vector2(-118.0, -110.0), "gomez", 0.8]]:
 			_add({"name": d[0], "role": "local", "model": d[1], "height": d[2], "at": Vector3(d[3].x, vy, d[3].y),
@@ -385,6 +385,13 @@ func _ready() -> void:
 			_bog_frog(d, vy)
 		_add({"name": "Stallkeeper Lan", "role": "local", "model": "ram", "height": 1.05, "at": Vector3(-112.0, vy, -58.0),
 			"voice": "ram", "pitch": 1.05, "roam": 2.0, "speed": 0.8})
+		# Reuse a local resident on the new waterfront route; no added spawn
+		# or altered identity. The turnaround is on the public approach, not
+		# on the narrow pier where it could obstruct a player.
+		WALKING_ROUTES.assign(by_name["Stallkeeper Lan"], [
+			Vector2(-119.0,-55.5),Vector2(-119.0,-47.2),Vector2(-119.0,-41.8),
+			Vector2(-123.0,-40.6),Vector2(-126.5,-41.1),Vector2(-129.2,-42.25)
+		], main.level.terrain, true)
 		# whoever's camped on the pass, halfway down
 		_add({"name": "Dusty the Wanderer", "role": "camper", "model": "gomez", "height": 1.2, "at": val.CAMP + Vector3(1.5, 0.3, 2.5),
 			"voice": "gomez", "pitch": 0.75, "roam": 2.0, "speed": 0.7})
