@@ -8,6 +8,24 @@ class_name SnowFx
 const MAX_PRINTS := 260
 const MAX_PUFFS := 24
 const PRINT_LIFE := 14.0
+const MAX_BREATH := 8
+const MAX_CHIPS := 32
+const CHIP_REST := 0.36
+const CHIP_MAX_AIR := 0.72
+
+class Chip:
+	var pos: Vector3
+	var vel: Vector3
+	var rot: Vector3
+	var spin: Vector3
+	var radius: float
+	var age := 0.0
+	var settle := -1.0
+	var has_floor := false
+	var floor_y := 0.0
+	var air_limit := CHIP_MAX_AIR
+	var canopy := false
+
 
 var print_mesh: QuadMesh
 var groove_mesh: QuadMesh
@@ -16,6 +34,12 @@ var prints: Array = []          # [MeshInstance3D, born]
 var next_print := 0
 var puffs: Array[CPUParticles3D] = []
 var next_puff := 0
+var breaths: Array[CPUParticles3D] = []
+var next_breath := 0
+var chips: Array[Chip] = []
+var chip_batch: MultiMeshInstance3D
+var chip_rng := RandomNumberGenerator.new()
+
 
 
 func _ready() -> void:
@@ -36,10 +60,18 @@ func _ready() -> void:
 	groove_mesh.size = Vector2(0.75, 0.6)
 	groove_mesh.orientation = PlaneMesh.FACE_Y
 	groove_mesh.material = print_mat
+	var powder_mesh := _sprite_mesh(0.235, 0.92, true)
+	var powder_life := _scale_curve(0.34, 0.95, 1.55)
+	var powder_alpha := _fade(0.085, 0.92)
 	for i in MAX_PUFFS:
-		puffs.append(_make_puff())
-	for i in 10:
-		clumps.append(_make_clumps())
+		puffs.append(_make_puff(powder_mesh, powder_life, powder_alpha, false))
+	var breath_mesh := _sprite_mesh(0.24, 0.75, false)
+	var breath_growth := _scale_curve(0.4, 1.0, 1.6)
+	var breath_alpha := _fade(0.13, 0.73)
+	for i in MAX_BREATH:
+		breaths.append(_make_puff(breath_mesh, breath_growth, breath_alpha, true))
+	_make_chip_batch()
+	set_physics_process(false)
 
 
 ## A soft-edged blob, so prints and grooves have no hard square corners.
@@ -52,65 +84,164 @@ func _soft_dot() -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
-func _make_puff() -> CPUParticles3D:
-	# powder: lots of soft, fine motes that billow out, hang, and drift off on the wind
-	var p := CPUParticles3D.new()
-	GameGraphics.mark_snow_shadow(p)
-	p.emitting = false
-	p.one_shot = true
-	p.explosiveness = 0.85
-	p.amount = 40
-	p.lifetime = 1.6
-	p.local_coords = false
-	p.direction = Vector3(0, 1, 0)
-	p.spread = 75.0
-	p.initial_velocity_min = 0.6
-	p.initial_velocity_max = 2.4
-	p.gravity = Vector3(0, -0.6, 0)
-	p.damping_min = 2.0; p.damping_max = 4.0
-	p.scale_amount_min = 0.5; p.scale_amount_max = 1.6
-	var grow := Curve.new(); grow.add_point(Vector2(0, 0.4)); grow.add_point(Vector2(0.3, 1.0)); grow.add_point(Vector2(1, 1.6))
-	p.scale_amount_curve = grow
-	var q := QuadMesh.new(); q.size = Vector2(0.24, 0.24)
-	q.material = _soft_mat(0.75)
-	p.mesh = q
+func _scale_curve(first: float, middle: float, last: float) -> Curve:
+	var grow := Curve.new()
+	grow.max_value = 2.0
+	grow.add_point(Vector2(0, first))
+	grow.add_point(Vector2(0.26, middle))
+	grow.add_point(Vector2(1, last))
+	return grow
+
+
+func _fade(peak: float, opacity: float) -> Gradient:
 	var fade := Gradient.new()
-	fade.set_color(0, Color(1, 1, 1, 0.0)); fade.add_point(0.12, Color(1, 1, 1, 0.75)); fade.set_color(fade.get_point_count() - 1, Color(1, 1, 1, 0.0))
-	p.color_ramp = fade
-	add_child(p)
-	return p
+	fade.set_color(0, Color(1, 1, 1, 0.0))
+	fade.add_point(peak, Color(1, 1, 1, opacity))
+	fade.set_color(fade.get_point_count() - 1, Color(1, 1, 1, 0.0))
+	return fade
 
 
-## A soft white sprite that always faces the camera.
-func _soft_mat(alpha: float) -> StandardMaterial3D:
+func _sprite_mesh(size: float, alpha: float, powder: bool) -> QuadMesh:
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.96, 0.97, 1.0, alpha)
+	mat.albedo_color = Color(0.96, 0.98, 1.0, alpha)
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	mat.vertex_color_use_as_albedo = true
-	mat.albedo_texture = _soft_dot()
-	return mat
+	if powder:
+		# A fine bright core and diffuse halo; no hard circle or extra texture pass.
+		var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+		for y in 32:
+			for x in 32:
+				var r := Vector2(x - 15.5, y - 15.5).length() / 15.5
+				var soft := maxf(1.0 - r, 0.0)
+				img.set_pixel(x, y, Color(1, 1, 1, soft * (0.53 + 0.47 * soft)))
+		mat.albedo_texture = ImageTexture.create_from_image(img)
+	else:
+		mat.albedo_texture = print_mat.albedo_texture
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * size
+	q.material = mat
+	return q
 
 
-## A few bigger clumps among the powder: they fall fast and don't drift.
-var clumps: Array[CPUParticles3D] = []
-var next_clump := 0
-
-
-func _make_clumps() -> CPUParticles3D:
+func _make_puff(mesh: Mesh, grow: Curve, fade: Gradient, is_breath: bool) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	GameGraphics.mark_snow_shadow(p)
-	p.emitting = false; p.one_shot = true; p.explosiveness = 0.95
-	p.amount = 6; p.lifetime = 0.8; p.local_coords = false
-	p.spread = 50.0; p.initial_velocity_min = 1.5; p.initial_velocity_max = 3.0
-	p.gravity = Vector3(0, -12, 0)
-	var m := SphereMesh.new(); m.radius = 0.045; m.height = 0.08; m.radial_segments = 5; m.rings = 3
-	var mat := StandardMaterial3D.new(); mat.albedo_color = Color(0.93, 0.95, 1.0)
-	m.material = mat
-	p.mesh = m
+	p.emitting = false
+	p.one_shot = true
+	p.explosiveness = 0.82
+	p.amount = 6 if is_breath else 16
+	p.lifetime = 1.6 if is_breath else 0.73
+	p.lifetime_randomness = 0.22 if is_breath else 0.30
+	p.local_coords = false
+	p.direction = Vector3.UP
+	p.spread = 16.0 if is_breath else 37.0
+	p.initial_velocity_min = 0.25 if is_breath else 0.75
+	p.initial_velocity_max = 0.7 if is_breath else 2.4
+	p.gravity = Vector3.UP * 0.24 if is_breath else Vector3.DOWN * 1.75
+	p.damping_min = 0.60 if is_breath else 1.35
+	p.damping_max = 1.15 if is_breath else 2.55
+	p.scale_amount_min = 0.5 if is_breath else 0.38
+	p.scale_amount_max = 1.5 if is_breath else 1.45
+	p.scale_amount_curve = grow
+	p.color_ramp = fade
+	p.mesh = mesh
 	add_child(p)
 	return p
+
+
+func _make_chip_batch() -> void:
+	# Small crumbs use one pass and no contact shadows. Non-emissive,
+	# dielectric roughness gives a little grazing light rather than flashing dots.
+	var m := SphereMesh.new()
+	m.radius = 0.5
+	m.height = 0.78
+	m.radial_segments = 5
+	m.rings = 2
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.89, 0.93, 0.98)
+	mat.roughness = 0.54
+	mat.metallic_specular = 0.28
+	m.material = mat
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = m
+	mm.instance_count = MAX_CHIPS
+	mm.visible_instance_count = 0
+	chip_batch = MultiMeshInstance3D.new()
+	chip_batch.name = "SettlingSnow"
+	chip_batch.multimesh = mm
+	chip_batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(chip_batch)
+
+
+func _throw_chips(at: Vector3, amount: float, flat: Vector3, ring: bool, canopy: bool) -> void:
+	var count := 4 if canopy else clampi(roundi(3.0 + amount * 2.0), 3, 7)
+	for i in count:
+		if chips.size() >= MAX_CHIPS:
+			chips.remove_at(0)
+		var c := Chip.new()
+		var angle := chip_rng.randf_range(-0.53, 0.53) if not ring else chip_rng.randf_range(-PI, PI)
+		var across := (Vector3.FORWARD if ring else flat).rotated(Vector3.UP, angle)
+		c.radius = chip_rng.randf_range(0.035, 0.079) * clampf(amount + 0.49, 0.75, 1.32)
+		c.pos = at + across * chip_rng.randf_range(0.035, 0.15) + Vector3.UP * (c.radius + 0.02)
+		c.vel = across * chip_rng.randf_range(0.80, 2.35) * sqrt(amount) + Vector3.UP * chip_rng.randf_range(1.20, 2.02)
+		if canopy:
+			c.canopy = true
+			c.air_limit = 1.25
+			c.vel = across * chip_rng.randf_range(0.14, 0.70) + Vector3.DOWN * chip_rng.randf_range(0.74, 1.48)
+		c.rot = Vector3.ONE * chip_rng.randf_range(0.0, TAU)
+		c.spin = Vector3(chip_rng.randf_range(-12, 12), chip_rng.randf_range(-6, 6), chip_rng.randf_range(-10, 10))
+		chips.append(c)
+	set_physics_process(true)
+
+
+func _physics_process(dt: float) -> void:
+	# One short ground query per chip, when descending. Effects pass through
+	# characters and never make colliders or write the depth/footprint map.
+	var space := get_world_3d().direct_space_state
+	var mm := chip_batch.multimesh
+	var shown := 0
+	var i := 0
+	while i < chips.size():
+		var c := chips[i]
+		c.age += dt
+		if (c.settle >= 0.0 and c.age - c.settle >= CHIP_REST) or (c.settle < 0.0 and c.age >= c.air_limit) or c.age >= c.air_limit + CHIP_REST:
+			chips.remove_at(i)
+			continue
+		if c.settle < 0.0:
+			c.vel.y -= 8.8 * dt
+			c.pos += c.vel * dt
+			c.rot += c.spin * dt
+			if c.vel.y <= -0.1 and not c.has_floor:
+				# End near the point a typical chip reaches the surface. Query
+				# just below/above this short flight, never distant level geometry.
+				var aim := c.pos + Vector3(c.vel.x, 0, c.vel.z) * 0.14
+				var ray := PhysicsRayQueryParameters3D.create(aim + Vector3.UP * 0.14, aim - Vector3.UP * (7.0 if c.canopy else 0.92))
+				var hit := space.intersect_ray(ray)
+				c.has_floor = true
+				c.floor_y = (hit.position as Vector3).y + 0.012 if hit.get("collider") is StaticBody3D else -INF
+			if c.has_floor and c.pos.y <= c.floor_y + c.radius * 0.38:
+				c.pos.y = c.floor_y + c.radius * 0.38
+				c.vel *= Vector3(0.24, 0.0, 0.24)
+				c.settle = c.age
+		var shrink := 1.0 - smoothstep(c.air_limit - 0.18, c.air_limit, c.age) if c.settle < 0.0 else 1.0 - smoothstep(0.06, CHIP_REST, c.age - c.settle)
+		if c.settle >= 0.0:
+			c.pos += c.vel * dt
+			c.vel *= maxf(1.0 - dt * 11.0, 0.0)
+			c.rot += c.spin * dt * (0.26 * shrink)
+		if shrink > 0.025:
+			var scale_ := c.radius * 2.0 * shrink
+			var basis_ := Basis.from_euler(c.rot).scaled(Vector3(1.15, 0.84, 1.0) * scale_)
+			# Sink the last millimeters as the crumb settles/dissolves.
+			var sink := c.radius * (1.0 - shrink) * 0.36 if c.settle >= 0.0 else 0.0
+			mm.set_instance_transform(shown, Transform3D(basis_, to_local(c.pos - Vector3.UP * sink)))
+			shown += 1
+		i += 1
+	mm.visible_instance_count = shown
+	if chips.is_empty():
+		set_physics_process(false)
 
 
 ## A hoof (or pad) print at [at] (on the snow), pointing [facing].
@@ -146,20 +277,22 @@ func _mark(at: Vector3, facing: Vector3, mesh: Mesh, scale_: float) -> void:
 func puff(at: Vector3, amount := 1.0, dir := Vector3.UP) -> void:
 	var p := puffs[next_puff]
 	next_puff = (next_puff + 1) % MAX_PUFFS
-	p.global_position = at + Vector3(0, 0.05, 0)
-	p.amount = clampi(int(14 + amount * 22), 10, 60)
-	p.direction = (dir + Vector3.UP * 0.6).normalized()
-	p.initial_velocity_max = 1.2 + amount * 1.8
-	p.gravity = _wind_at(at) * 0.55 + Vector3(0, -0.6, 0)          # the powder drifts off downwind
+	p.global_position = at + Vector3.UP * 0.042
+	var amount_ := clampi(roundi(8.0 + amount * 15.0), 10, 34)
+	if p.amount != amount_:
+		p.amount = amount_
+	var canopy := dir.y < -0.7
+	p.lifetime = 1.23 if canopy else 0.73
+	var flat := Vector3(dir.x, 0.0, dir.z).normalized()
+	var ring := flat.length_squared() < 0.01
+	p.spread = 72.0 if ring else 29.0
+	p.direction = (dir.normalized() + Vector3.UP * (0.23 if dir.y < -0.2 else 0.53)).normalized()
+	p.initial_velocity_max = 0.95 + amount * 2.3
+	p.gravity = _wind_at(at) * 0.48 + Vector3.DOWN * 1.75
 	p.restart()
 	p.emitting = true
-	if amount >= 0.8:
-		var c := clumps[next_clump]
-		next_clump = (next_clump + 1) % clumps.size()
-		c.global_position = at + Vector3(0, 0.1, 0)
-		c.direction = (dir + Vector3.UP).normalized()
-		c.restart()
-		c.emitting = true
+	if amount >= 0.34 and (dir.y >= -0.2 or canopy):
+		_throw_chips(at, amount, flat, ring, canopy)
 
 
 func _wind_at(at: Vector3) -> Vector3:
@@ -174,19 +307,13 @@ func clump(at: Vector3) -> void:
 
 ## A breath cloud from a mouth at [at], drifting the way they face.
 func breath(at: Vector3, facing: Vector3) -> void:
-	var p := puffs[next_puff]
-	next_puff = (next_puff + 1) % MAX_PUFFS
+	var p := breaths[next_breath]
+	next_breath = (next_breath + 1) % MAX_BREATH
 	p.global_position = at
-	p.amount = 6
 	p.direction = (facing + Vector3.UP * 0.3).normalized()
-	p.spread = 15.0
-	p.initial_velocity_min = 0.3
-	p.initial_velocity_max = 0.7
+	p.gravity = Vector3.UP * 0.24 + _wind_at(at) * 0.28
 	p.restart()
 	p.emitting = true
-	var tw := create_tween()
-	tw.tween_interval(0.05)
-	tw.tween_callback(func(): p.spread = 70.0; p.initial_velocity_min = 1.0)
 
 
 func _process(_dt: float) -> void:

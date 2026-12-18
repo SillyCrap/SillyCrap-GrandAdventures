@@ -23,12 +23,30 @@ float rings(vec2 p,float time,float decay,float rate) {
 	float d=length(p);
 	return sin(d*10.8-time*rate + sin(d*1.63)*0.39)*exp(-d*decay)*smoothstep(0.0,0.37,d);
 }
+// The plunge bowl gathers weight under the fall before a single rounded
+// shoulder moves outward and settles. No carrier sine running through the
+// whole pool: only finite pulses around a local impact, with a quiet gap.
+float settling(vec2 local, float t) {
+	float r=length(local * vec2(1.0,1.13));
+	float age=mod(t,6.15);
+	float heap=smoothstep(0.11,0.66,age)*(1.0-smoothstep(0.73,1.55,age));
+	float centre=1.0-smoothstep(0.04,0.78,r);
+	float outward=max(0.0,age-0.76);
+	float front=0.21+1.70*(1.0-exp(-outward*0.69));
+	float width=0.19+0.075*outward;
+	float distance_to_rim=(r-front)/width;
+	float raised=1.0-smoothstep(0.18,1.0,abs(distance_to_rim));
+	float trailing=1.0-smoothstep(0.0,1.0,abs(distance_to_rim+0.91)*1.02);
+	float weight=smoothstep(0.05,0.53,outward)*(1.0-smoothstep(1.75,4.40,outward));
+	return heap*centre*0.115 + (raised*0.085-trailing*0.021)*weight;
+}
 float swell(vec2 p,vec2 l,float t) {
 	float broad = sin(p.x*0.79+p.y*0.52+sin(p.y*0.73-t*0.19)*0.52-t*0.76);
 	float crossing = cos(p.y*1.82-p.x*0.56+sin(p.x*0.67)*0.61+t*0.56);
-	float wake = role > 1.5 && role < 2.5 ? 0.055*rings(l,t,0.69,1.86) : 0.019*rings(l+vec2(2.6,1.4),t,0.12,1.28);
+	bool bowl = role > 1.5 && role < 2.5;
+	float wake = bowl ? settling(l,t) : 0.019*rings(l+vec2(2.6,1.4),t,0.12,1.28);
 	float foot = wade.z > 0.01 ? rings(p-wade.xy,t,0.65,3.2)*0.06*wade.z : 0.0;
-	return (broad*0.037+crossing*0.017)*(1.0-role*0.12)+wake+foot;
+	return (broad*0.037+crossing*0.017)*(1.0-role*0.12)*(bowl ? 0.44 : 1.0)+wake+foot;
 }
 void vertex() {
 	local_p=VERTEX.xz;
@@ -36,8 +54,9 @@ void vertex() {
 	thick=COLOR.r;
 	shore=COLOR.g;
 	float body=1.0-smoothstep(0.72,0.995,shore);
-	VERTEX.y+=swell(world_p.xz,local_p,TIME+phase)*body*0.86;
-	world_p.y+=swell(world_p.xz,local_p,TIME+phase)*body*0.86;
+	float rise=swell(world_p.xz,local_p,TIME+phase)*body*0.86;
+	VERTEX.y+=rise;
+	world_p.y+=rise;
 }
 void fragment() {
 	vec2 p=world_p.xz;
@@ -256,6 +275,8 @@ static func set_pool(mesh: MeshInstance3D, role: int, seed: int) -> void:
 	mesh.material_override=_pool
 	mesh.set_instance_shader_parameter("role",float(role))
 	mesh.set_instance_shader_parameter("phase",float(seed)*0.113)
+	if role == 2:
+		mesh.extra_cull_margin = maxf(mesh.extra_cull_margin, 0.15)
 
 
 static func set_stream(mesh: MeshInstance3D, length: float, seed: float, hangs := false) -> void:

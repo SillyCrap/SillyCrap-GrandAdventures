@@ -37,6 +37,38 @@ static func splash(parent: Node3D, at: Vector3, w: float, kind_ := "water", face
 	return fx
 
 
+## A low, directional spray at a river rapid. The channel material supplies
+## the trailing foam: no waterfall mist, expanding quads or per-frame solver.
+static var _current_drop: Mesh
+static func current_spray(parent: Node3D, at: Vector3, span: float, downstream: Vector3, speed: float) -> void:
+	if _current_drop == null:
+		var bead := SphereMesh.new()
+		bead.radius = 0.035; bead.height = 0.07; bead.radial_segments = 5; bead.rings = 2
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color(0.72, 0.86, 0.94)
+		material.roughness = 0.28
+		bead.material = material
+		_current_drop = bead
+	var spray := CPUParticles3D.new()
+	spray.name = "RapidSpray"
+	spray.position = at
+	spray.rotation.y = atan2(downstream.x, downstream.z)
+	spray.amount = 14
+	spray.lifetime = 0.52
+	spray.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	spray.emission_box_extents = Vector3(span * 0.45, 0.015, 0.48)
+	spray.direction = Vector3(0.0, 0.72, 1.0).normalized()
+	spray.spread = 27.0
+	spray.gravity = Vector3(0.0, -8.5, 0.0)
+	spray.initial_velocity_min = speed * 0.52
+	spray.initial_velocity_max = speed * 0.81
+	spray.scale_amount_min = 0.60
+	spray.scale_amount_max = 1.0
+	spray.mesh = _current_drop
+	spray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(spray)
+
+
 ## A spot where drops keep gathering and falling: from [tip] down onto [floor_y], one every [every] seconds or so.
 static func dripper(parent: Node3D, kind_ := "honey") -> WaterFx:
 	var fx := WaterFx.new()

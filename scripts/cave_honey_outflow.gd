@@ -11,26 +11,55 @@ const FINISH := """
 shader_type spatial;
 render_mode cull_disabled, blend_mix, depth_prepass_alpha;
 
+uniform float channel_length = 21.0;
+varying vec2 tack;
+// A rounded leading belly and a stretched trailing strand, not evenly
+// spaced surface ripples. Slugs slow down as the ribbon flares into the bog.
+float gulp(float d,float t) {
+	float coordinate=d + 2.45 * smoothstep(channel_length-5.8,channel_length,d);
+	float cycle=coordinate/2.58-t/5.95;
+	float f=fract(cycle);
+	float body=smoothstep(0.07,0.43,f)*(1.0-smoothstep(0.49,0.74,f));
+	float weight=0.81 + 0.19*sin(floor(cycle)*2.31+1.40);
+	return body*weight;
+}
+void vertex() {
+	float d=UV.y;
+	float u=abs(UV.x);
+	float basin=smoothstep(channel_length-5.3,channel_length-1.1,d);
+	float weight=gulp(d,TIME);
+	// Centre creeps upward under a load while the dark wet bank stays pinned.
+	float fill=1.0-smoothstep(0.09,0.74,u);
+	float crest=weight*fill;
+	float skirt=basin*(1.0-smoothstep(0.33,0.88,u));
+	VERTEX.y += (0.091*crest + 0.038*skirt*(0.29+weight))*COLOR.a;
+	tack=vec2(weight,basin);
+}
 void fragment() {
 	float across = abs(UV.x);
-	float stream = 1.0 - smoothstep(0.58, 0.81, across);
+	float weighted = tack.x;
+	float basin = tack.y;
+	float film = 1.0 - smoothstep(0.58+weighted*0.045, 0.81+weighted*0.03, across);
 	float bank = 1.0 - smoothstep(0.79, 1.0, across);
-	float wash = sin(UV.y * 1.95 - TIME * 0.62 + sin(UV.x * 11.0 + UV.y * 0.43) * 0.65);
-	float pull = sin(UV.y * 7.3 - TIME * 1.7 + UV.x * 5.4);
-	float grain = sin(UV.x * 23.5 + UV.y * 0.58 + 0.39 * sin(UV.y * 1.36));
-	float thread = pow(clamp(0.53 + wash * 0.47 + 0.07 * pull, 0.0, 1.0), 3.0);
-	float lip = smoothstep(0.51, 0.65, across) * (1.0 - smoothstep(0.65, 0.79, across));
-	vec3 caramel = mix(vec3(0.23, 0.075, 0.012), vec3(0.62, 0.28, 0.040), 0.47 + 0.30 * wash + 0.17 * grain);
-	vec3 gilded = mix(caramel, vec3(0.98, 0.56, 0.105), 0.29 * thread + lip * 0.35);
-	vec3 damp = mix(vec3(0.11, 0.066, 0.029), vec3(0.29, 0.159, 0.046), 0.60 + 0.17 * grain + 0.17 * wash);
-	ALBEDO = mix(damp, gilded, stream);
-	ROUGHNESS = mix(0.76, 0.31 + wash * 0.066, stream);
-	SPECULAR = mix(0.26, 0.67, stream);
-	EMISSION = vec3(0.84, 0.34, 0.034) * stream * (0.065 + 0.115 * thread + lip * 0.065);
-	NORMAL_MAP = vec3(0.5 + (grain * 0.17 + lip * sign(UV.x) * 0.21) * stream,
-		0.5 + (pull * 0.105 + wash * 0.094) * stream, 1.0);
-	NORMAL_MAP_DEPTH = 0.62;
-	ALPHA = bank * COLOR.a;
+	float fold = sin(UV.x * 21.5 + UV.y * 0.54 + 0.31 * sin(UV.y * 1.44));
+	float drag = sin(UV.y * 3.0 - TIME * 0.51 + UV.x * 5.2);
+	float lip = smoothstep(0.50,0.62,across) * (1.0-smoothstep(0.64,0.78,across));
+	// A narrow warm strand stays attached to each thick bulge while its
+	// edges leave a quiet amber meniscus. Let that highlight broaden at the toe.
+	float strand = pow(max(0.0, 0.56 + fold*0.36 + weighted*0.20), 3.0)*film;
+	float loaded=weighted*(1.0-smoothstep(0.22,0.66,across));
+	vec3 caramel = mix(vec3(0.27,0.086,0.012),vec3(0.65,0.29,0.043),0.54+fold*0.125);
+	vec3 gilded = mix(caramel,vec3(0.96,0.55,0.104),lip*0.31+strand*0.42);
+	gilded *= 1.0-loaded*0.34;
+	vec3 damp=mix(vec3(0.11,0.066,0.029),vec3(0.29,0.159,0.046),0.59+fold*0.16);
+	ALBEDO=mix(damp,gilded,film);
+	ROUGHNESS=mix(0.76,0.37-0.14*weighted-0.052*basin,film);
+	SPECULAR=mix(0.26,0.67,film);
+	EMISSION=vec3(0.86,0.37,0.037)*film*(0.068+strand*0.182+lip*0.053+loaded*0.077);
+	NORMAL_MAP=vec3(0.5+(fold*0.13+lip*sign(UV.x)*0.24)*film,
+		0.5+(drag*0.055+weighted*0.19)*film,1.0);
+	NORMAL_MAP_DEPTH=0.62;
+	ALPHA=bank*COLOR.a;
 }
 """
 
@@ -96,9 +125,11 @@ static func add_to(parent: Node3D, terrain: Terrain, mouth: Vector3, basin_surfa
 	shader.code = FINISH
 	var matter := ShaderMaterial.new()
 	matter.shader = shader
+	matter.set_shader_parameter("channel_length", length)
 	mesh.set_material(matter)
 	var instance := MeshInstance3D.new()
 	instance.name = "HoneyRiverFromCave"
 	instance.mesh = mesh.commit()
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	instance.extra_cull_margin = 0.15 # Includes the shallow animated honey bulge.
 	parent.add_child(instance)

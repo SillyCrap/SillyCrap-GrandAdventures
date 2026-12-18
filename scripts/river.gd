@@ -67,7 +67,7 @@ var wheel: Node3D
 func build(terrain: Terrain) -> River:
 	name = "River"
 	water = MeshInstance3D.new()
-	water.mesh = _water_mesh()
+	water.mesh = _water_mesh(terrain)
 	water.material_override = _water_material()
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(water)
@@ -97,8 +97,8 @@ func build(terrain: Terrain) -> River:
 		var drop: float = _levels[i] - _levels[i + 1]
 		if drop / maxf(1.0, a.distance_to(b)) > 0.06:
 			var m := a.lerp(b, 0.5); var d := (b - a).normalized()
-			WaterFx.splash(self, Vector3(m.x, lerpf(_levels[i], _levels[i + 1], 0.5) + 0.05, m.y), WIDTH * 1.4, "water",
-				Vector3(d.x, 0, d.y), false)
+			WaterFx.current_spray(self, Vector3(m.x, lerpf(_levels[i], _levels[i + 1], 0.5) + 0.04, m.y),
+				WIDTH * 1.1, Vector3(d.x, 0, d.y), _segment_speed(i))
 			rapids += 1
 		if i % 2 == 0:
 			var spot := Node3D.new(); spot.position = Vector3(a.x, _levels[i], a.y); add_child(spot)
@@ -121,9 +121,49 @@ func build(terrain: Terrain) -> River:
 	return self
 
 
+# Derive display velocity from the actual slope; it changes neither water
+# levels nor gameplay. The integrated travel time keeps crests continuous
+# at bends and makes them speed up on the same grades as the real river.
+func _segment_speed(i: int) -> float:
+	var a: Vector2 = POINTS[i]; var b: Vector2 = POINTS[i + 1]
+	var grade: float = (_levels[i] - _levels[i + 1]) / a.distance_to(b)
+	return lerpf(0.95, 2.95, smoothstep(0.015, 0.34, grade))
+
+
+func _course_speed(i: int, t: float) -> float:
+	var speed := _segment_speed(i)
+	if t < 0.25 and i > 0:
+		return lerpf((_segment_speed(i - 1) + speed) * 0.5, speed, smoothstep(0.0, 0.25, t))
+	if t > 0.75 and i < POINTS.size() - 2:
+		return lerpf(speed, (speed + _segment_speed(i + 1)) * 0.5, smoothstep(0.75, 1.0, t))
+	return speed
+
+
+# Find a soft wet edge on the actual carved bank, not at a fixed ribbon UV.
+# Keep the ribbon itself in place; the shoreline mask is visual-only.
+func _wet_width(terrain: Terrain, at: Vector2, across: Vector2, y: float, width: float) -> float:
+	var last := 0.0
+	for j in range(1, 9):
+		var d := width * float(j) / 8.0
+		var q := at + across * d
+		if terrain.ground_y(q.x, q.y) > y + 0.025:
+			var lo := last
+			var hi := d
+			for _k in 4:
+				var mid := (lo + hi) * 0.5
+				var p := at + across * mid
+				if terrain.ground_y(p.x, p.y) > y + 0.025:
+					hi = mid
+				else:
+					lo = mid
+			return clampf((lo + hi) / (2.0 * width), 0.18, 1.0)
+		last = d
+	return 1.0
+
+
 ## The water's surface: a ribbon down the channel, a little wider than the water so its edges tuck into
 ## the banks. UV: x across (0..1), y along (metres), for the flow.
-func _water_mesh() -> ArrayMesh:
+func _water_mesh(terrain: Terrain) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var pts: Array = []                                                   # resampled every metre or so
@@ -132,24 +172,35 @@ func _water_mesh() -> ArrayMesh:
 		var n := int(ceil(a.distance_to(b) / 1.2))
 		for k in n:
 			var t := float(k) / n
-			pts.append([a.lerp(b, t), lerpf(_levels[i], _levels[i + 1], t)])
-	pts.append([POINTS[-1], _levels[-1]])
+			pts.append([a.lerp(b, t), lerpf(_levels[i], _levels[i + 1], t), _course_speed(i, t)])
+	pts.append([POINTS[-1], _levels[-1], _segment_speed(POINTS.size() - 2)])
 	var along := 0.0
+	var travel := 0.0
 	var rows: Array = []
 	for k in pts.size():
 		var c: Vector2 = pts[k][0]
 		var nxt: Vector2 = pts[mini(k + 1, pts.size() - 1)][0]; var prv: Vector2 = pts[maxi(k - 1, 0)][0]
 		var dir := (nxt - prv).normalized(); var across := Vector2(-dir.y, dir.x)
+		var rate: float = pts[k][2]
 		if k > 0:
-			along += c.distance_to(pts[k - 1][0])
+			var length := c.distance_to(pts[k - 1][0])
+			along += length
+			travel += length * (1.0 / rate + 1.0 / float(pts[k - 1][2])) * 0.5
 		var w := WIDTH * 1.2
-		rows.append([Vector3(c.x + across.x * w, pts[k][1], c.y + across.y * w), Vector3(c.x - across.x * w, pts[k][1], c.y - across.y * w), along])
+		var y: float = pts[k][1]
+		var shore := Color(_wet_width(terrain, c, across, y, w), _wet_width(terrain, c, -across, y, w), 0.0, 1.0)
+		rows.append([Vector3(c.x + across.x * w, y, c.y + across.y * w), Vector3(c.x - across.x * w, y, c.y - across.y * w),
+			along, Vector2(travel, inverse_lerp(0.95, 2.95, rate)), shore])
 	for k in rows.size() - 1:
 		var r0: Array = rows[k]; var r1: Array = rows[k + 1]
-		var quad := [[r0[0], Vector2(0, r0[2])], [r1[0], Vector2(0, r1[2])], [r1[1], Vector2(1, r1[2])],
-			[r0[0], Vector2(0, r0[2])], [r1[1], Vector2(1, r1[2])], [r0[1], Vector2(1, r0[2])]]
-		for v in quad:
-			st.set_uv(v[1]); st.set_normal(Vector3.UP); st.add_vertex(v[0])
+		for entry in [[r0, 0], [r1, 0], [r1, 1], [r0, 0], [r1, 1], [r0, 1]]:
+			var row: Array = entry[0]
+			var side: int = entry[1]
+			st.set_uv(Vector2(side, row[2]))
+			st.set_uv2(row[3])
+			st.set_color(row[4])
+			st.set_normal(Vector3.UP)
+			st.add_vertex(row[side])
 	st.generate_tangents() # NORMAL_MAP needs a tangent basis on the procedural ribbon.
 	return st.commit()
 
@@ -159,9 +210,14 @@ func _water_material() -> ShaderMaterial:
 	sh.code = """
 shader_type spatial;
 render_mode cull_disabled, blend_mix, depth_draw_always;
-float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-// Return value and analytic XY slopes from the same four noise samples.
-vec3 flow_field(vec2 p) {
+// Low-cost procedural signal: the same four samples provide the wave and
+// its slopes. Use high precision for channel phase on mobile.
+float h(highp vec2 p) {
+	highp vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+	q += dot(q, q.yzx + 19.19);
+	return fract((q.x + q.y) * q.z);
+}
+vec3 flow_field(highp vec2 p) {
 	vec2 i = floor(p), f = fract(p);
 	vec2 u = f * f * (3.0 - 2.0 * f);
 	vec2 du = 6.0 * f * (1.0 - f);
@@ -170,56 +226,59 @@ vec3 flow_field(vec2 p) {
 	float low = mix(a, b, u.x), high = mix(c, d, u.x);
 	return vec3(mix(low, high, u.y), mix(b - a, d - c, u.y) * du.x, (high - low) * du.y);
 }
-float vn(vec2 p) { return flow_field(p).x; }
 void vertex() {
-	// Long, irregular swells instead of synchronized ripples across the ribbon.
-	vec2 drift = vec2(UV.x * 3.1, UV.y * 0.68 - TIME * 1.3);
-	VERTEX.y += (vn(drift) - 0.5) * 0.045;
+	float side = abs(UV.x * 2.0 - 1.0);
+	float width = mix(COLOR.r, COLOR.g, step(0.5, UV.x));
+	float wet = smoothstep(0.0, 0.25, width - side);
+	float swell = flow_field(vec2(UV.x * 2.8, UV2.x * 1.18 - TIME * 1.18)).x;
+	VERTEX.y += (swell - 0.5) * 0.046 * wet;
 }
 void fragment() {
-	vec2 uv = UV;
-	float time = TIME;
-	float distance_to_bank = min(uv.x, 1.0 - uv.x);
-	vec3 broad_flow = flow_field(vec2(uv.x * 5.0 + uv.y * 0.11, uv.y * 0.78 - time * 1.4));
-	vec3 fine_flow = flow_field(vec2(uv.x * 12.0 - uv.y * 0.24 + broad_flow.x * 0.67, uv.y * 2.1 - time * 2.6));
-	float broad = broad_flow.x;
-	float fine = fine_flow.x;
-	float floe = smoothstep(0.74, 0.83, vn(vec2(uv.x * 4.2 + 7.0, uv.y * 0.39 - time * 0.43)));
-	float shallows = 1.0 - smoothstep(0.14, 0.40, distance_to_bank);
-	float edge_fade = smoothstep(0.025, 0.12, distance_to_bank);
+	float lateral = UV.x * 2.0 - 1.0;
+	float bank_width = mix(COLOR.r, COLOR.g, step(0.5, UV.x));
+	float side = abs(lateral);
+	float wet_distance = bank_width - side;
+	float bank_mix = smoothstep(0.34, 0.96, side / max(bank_width, 0.20));
+	// Blend separate center and bank fields instead of shearing one phase
+	// across the entire ribbon. The banks stay slower however long you play.
+	highp float phase = UV2.x - TIME;
+	highp float bank_phase = UV2.x - TIME * 0.37;
+	float eddy = sin(UV.y * 0.57 + sign(lateral) * 1.8 - TIME * 0.62) * bank_mix;
+	vec3 broad = flow_field(vec2(UV.x * 4.5 + sin(UV.y * 0.19) * 0.42, phase * 0.94));
+	vec3 fine = flow_field(vec2(UV.x * 16.0 + broad.x * 0.73, phase * 1.08));
+	vec3 bank = flow_field(vec2(lateral * 3.8 + eddy * 0.25, bank_phase * 0.96));
+	float calm = smoothstep(0.12, 0.75, bank_mix);
+	float shallow = 1.0 - smoothstep(0.02, 0.46, wet_distance);
+	float ragged = sin(UV.y * 0.89 + sign(lateral) * 2.6) * 0.020;
+	float edge = smoothstep(-0.018, 0.161 + ragged, wet_distance); // soften contact under stone/snow
+	float detail = 1.0 - smoothstep(0.22, 0.90, max(fwidth(UV.x * 16.0), fwidth(phase * 1.08)));
 
-	// The outer ribbon tucks beneath the banks. Break the foam line with the
-	// downstream flow rather than outlining every bank in white.
-	float foam_phase = vn(vec2(uv.x * 19.0, uv.y * 1.45 - time * 2.05));
-	float foam_line = 0.105 + (broad - 0.5) * 0.07;
-	float bank_foam = (1.0 - smoothstep(0.012, 0.069, abs(distance_to_bank - foam_line)))
-		* smoothstep(0.31, 0.70, foam_phase);
-	float current_threads = smoothstep(0.74, 0.92, fine + (broad - 0.5) * 0.17);
-	float foam = max(bank_foam * 0.76, current_threads * 0.23) * (1.0 - floe);
+	// Thin separated tongues crest on steeper water. Only a few catch at
+	// the contact ledge; no continuous edge outline or expanding target rings.
+	float crest = smoothstep(0.59, 0.86, fine.x + (broad.x - 0.5) * 0.26);
+	float rapid = smoothstep(0.34, 0.88, UV2.y);
+	float seam = smoothstep(0.012, 0.073, wet_distance) * (1.0 - smoothstep(0.100, 0.24, wet_distance));
+	float bank_foam = seam * smoothstep(0.54, 0.77, bank.x + eddy * 0.09) * 0.50;
+	float foam = max(bank_foam, crest * detail * (0.22 + rapid * 0.49) * (1.0 - calm * 0.94)) * edge;
 
-	// Irregular slopes carry sky highlights downstream without stripes.
-	// Fade the fast detail once it becomes subpixel, without a screen copy.
-	float fine_visibility = 1.0 - smoothstep(0.25, 0.92, max(fwidth(uv.x * 12.0), fwidth(uv.y * 2.1)));
-	vec2 slope = broad_flow.yz * vec2(0.105, 0.137)
-		+ fine_flow.yz * vec2(0.070, 0.088) * fine_visibility;
-	float chop = mix(1.0, 0.47, max(floe, bank_foam * 0.65));
+	vec2 moving_slope = broad.yz * vec2(0.115, 0.110) + fine.yz * vec2(0.071, 0.070) * detail;
+	vec2 slope = mix(moving_slope, bank.yz * vec2(0.099, 0.087), calm);
+	float chop = mix(0.83 + rapid * 0.39, 0.44, calm);
 	vec3 ripple_normal = normalize(vec3(-slope.x * chop, slope.y * chop, 1.0));
 	NORMAL_MAP = ripple_normal * 0.5 + 0.5;
 	vec3 wave_view = normalize(TANGENT * ripple_normal.x + BINORMAL * ripple_normal.y + NORMAL * ripple_normal.z);
 	float grazing = pow(1.0 - clamp(dot(wave_view, VIEW), 0.0, 1.0), 4.0);
 
-	vec3 deep = vec3(0.025, 0.19, 0.26);
-	vec3 shallow = vec3(0.15, 0.44, 0.47);
-	vec3 col = mix(deep, shallow, clamp(shallows * 0.78 + broad * 0.17, 0.0, 1.0));
-	col = mix(col, vec3(0.42, 0.61, 0.77), grazing * 0.44 * (1.0 - floe));
-	col = mix(col, vec3(0.69, 0.83, 0.92), floe * 0.86);
-	col = mix(col, vec3(0.83, 0.91, 0.95), foam);
-	ALBEDO = col;
-	EMISSION = vec3(0.63, 0.79, 0.91) * foam * 0.07;
-	ROUGHNESS = mix(mix(0.115, 0.205, fine * 0.58 + shallows * 0.42), 0.56, max(floe, foam));
-	SPECULAR = mix(0.54, 0.31, max(floe, foam));
-	float body_alpha = mix(0.88, 0.61, shallows * (1.0 - grazing * 0.62));
-	ALPHA = mix(body_alpha, 0.985, max(floe, foam)) * edge_fade;
+	vec3 deep = vec3(0.030, 0.201, 0.266);
+	vec3 shallow_color = vec3(0.14, 0.37, 0.38);
+	vec3 color = mix(deep, shallow_color, clamp(shallow * 0.70 + mix(broad.x, bank.x, calm) * 0.19, 0.0, 1.0));
+	color = mix(color, vec3(0.40, 0.61, 0.74), grazing * 0.44);
+	ALBEDO = mix(color, vec3(0.77, 0.89, 0.92), foam);
+	EMISSION = vec3(0.57, 0.73, 0.82) * foam * 0.065;
+	ROUGHNESS = mix(0.105 + fine.x * 0.065 + shallow * 0.048, 0.58, foam);
+	SPECULAR = mix(0.53, 0.30, foam);
+	float body_alpha = mix(0.90, 0.53, shallow * (1.0 - grazing * 0.54));
+	ALPHA = mix(body_alpha, 0.97, foam) * edge;
 }
 """
 	var m := ShaderMaterial.new()
