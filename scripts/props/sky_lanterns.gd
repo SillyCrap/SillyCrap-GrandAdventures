@@ -6,7 +6,12 @@ class_name SkyLanterns
 const COUNT := 14
 const TINTS := [[Color(1.0, 0.75, 0.4, 0.85), Color(1.0, 0.55, 0.2)], [Color(1.0, 0.45, 0.35, 0.85), Color(1.0, 0.3, 0.15)],
 	[Color(1.0, 0.88, 0.5, 0.85), Color(1.0, 0.75, 0.3)], [Color(1.0, 0.6, 0.65, 0.85), Color(1.0, 0.4, 0.45)]]
-var lanterns: Array = []           # [node, speed, phase]
+var lanterns: Array = []           # [node, rise speed, phase]
+var _draft := PackedVector3Array()
+var _sampled := PackedVector3Array()
+var _next_sample := PackedFloat32Array()
+var _clock := 0.0
+var _wind: Node
 var origin := Vector3.ZERO
 var paper: StandardMaterial3D
 var spread := 10.0                  # how far round the origin they start
@@ -44,6 +49,9 @@ func build(at: Vector3, count := COUNT, spread_ := 10.0, hover_ := false) -> Sky
 		add_child(n)
 		preload("res://scripts/props/lantern_air.gd").tag(n, 0.63 if hover else 0.72)
 		lanterns.append([n, randf_range(0.35, 0.7), randf() * TAU])
+		_draft.append(Vector3.ZERO)
+		_sampled.append(Vector3.ZERO)
+		_next_sample.append(float(i % 11) * 0.018)
 		_launch(i, randf_range(0.0, 1.0))
 	return self
 
@@ -51,6 +59,7 @@ func build(at: Vector3, count := COUNT, spread_ := 10.0, hover_ := false) -> Sky
 ## Send lantern [i] up from the village ([along] 0..1: how far along its flight to start it).
 func _launch(i: int, along := 0.0) -> void:
 	var n: Node3D = lanterns[i][0]
+	_draft[i] = Vector3.ZERO
 	if hover:
 		var a := randf() * TAU; var r := sqrt(randf()) * spread
 		n.position = origin + Vector3(cos(a) * r, randf_range(4.0, 18.0), sin(a) * r)
@@ -60,23 +69,47 @@ func _launch(i: int, along := 0.0) -> void:
 		n.position += Vector3(0.75, 0, 0.66) * along * 30.0
 
 
+func _ready() -> void:
+	_wind = get_node_or_null("/root/Wind")
+
+
 func _process(dt: float) -> void:
-	var wind = get_node_or_null("/root/Wind")
-	var t := Time.get_ticks_msec() / 1000.0
+	dt = minf(dt, 0.08)
+	_clock += dt
+	var local := global_basis.orthonormalized().inverse()
 	for i in lanterns.size():
 		var e: Array = lanterns[i]
 		var n: Node3D = e[0]
-		var w: Vector3 = wind.at(n.position) if wind else Vector3.ZERO
-		if hover:                                                    # hanging there, bobbing, drifting a little
-			n.position += (w * 0.08 + Vector3(sin(t * 0.21 + e[2]), 0, cos(t * 0.17 + e[2] * 1.3)) * 0.25) * dt
-			n.position.y += sin(t * 0.8 + e[2]) * 0.3 * dt
-			n.rotation.y += dt * 0.2
-			if Vector2(n.position.x - origin.x, n.position.z - origin.z).length() > spread * 1.3:
-				_launch(i)
-			continue
-		n.position += (Vector3(0, e[1], 0) + w * 0.25) * dt
-		n.position.y += sin(t * 1.3 + e[2]) * 0.15 * dt
-		n.rotation.z = sin(t * 0.9 + e[2]) * 0.12
-		n.rotation.x = cos(t * 0.7 + e[2]) * 0.1
+		if _clock >= _next_sample[i]:
+			_next_sample[i] = _clock + 0.20
+			_sampled[i] = local * _wind.at(n.global_position) if is_instance_valid(_wind) else Vector3.ZERO
+		_step_flyer(i, dt, _sampled[i])
+
+
+func _step_flyer(i: int, dt: float, wind: Vector3) -> void:
+	var e: Array = lanterns[i]
+	var n: Node3D = e[0]
+	var phase: float = e[2]
+	var draft := Vector3(wind.x, 0.0, wind.z).limit_length(12.0)
+	var t := _clock
+	var drift := draft * (0.28 if hover else 0.46)
+	drift *= 0.90 + 0.14 * sin(t * 2.0 + phase)
+	_draft[i] = _draft[i].lerp(drift, 1.0 - exp(-dt * 2.2))
+	if hover:
+		var away := n.position - origin
+		away.y = 0.0
+		var radius := away.length()
+		# Keep the low lanterns belonging to their pass while they still
+		# drift around its edges and lean with a real crosswind.
+		var pull := away.normalized() * maxf(0.0, radius - spread * 0.78) * 0.39
+		var curl := Vector3(sin(t * 0.21 + phase), 0, cos(t * 0.17 + phase * 1.3)) * 0.24
+		n.position += (_draft[i] + curl - pull + Vector3.UP * sin(t * 0.87 + phase) * 0.28) * dt
+		if radius > spread * 1.3:
+			_launch(i)
+	else:
+		n.position += (_draft[i] + Vector3.UP * (float(e[1]) + sin(t * 1.3 + phase) * 0.15)) * dt
 		if n.position.y > origin.y + 55.0 or n.position.distance_to(origin) > 120.0:
 			_launch(i)
+	var lean := (_draft[i] * 0.096 + Vector3(cos(t * 1.38 + phase), 0, sin(t * 1.18 + phase)) * 0.047).limit_length(0.42)
+	var face := Basis(Quaternion(Vector3.UP, Vector3(lean.x, 1.0, lean.z).normalized()))
+	n.basis = face * Basis(Vector3.UP, t * (0.20 if hover else 0.105) + phase)
