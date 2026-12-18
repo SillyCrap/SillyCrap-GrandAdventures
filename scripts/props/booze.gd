@@ -1,23 +1,53 @@
 extends Node3D
 class_name Booze
 ## Casey's beer bottle, on a rope from his mouth. It drags along behind him over the snow; every so often he
-## yanks the rope, the bottle flips up end over end, lands in his mouth, and he tips it back. Glug glug glug.
+## yanks the rope, swings the jug just past his cheek, and catches its rim for the drink.
+
+const RIM := Vector3(0, 0.4, 0)
+const TIE := Vector3(0.028, 0.36, 0)
+const HEAD_LIP := Vector3(0.022, 0.086, 0.080)
+const PULL_TIME := 1.10
+const SIP_TIME := 1.60
+const DROP_TIME := 0.53
+
+class TugHead extends SkeletonModifier3D:
+	var bone := -1
+	var pitch := 0.0
+	func _process_modification_with_delta(_dt: float) -> void:
+		if bone < 0:
+			return
+		var sk := get_skeleton()
+		sk.set_bone_pose_rotation(bone, sk.get_bone_pose_rotation(bone) * Quaternion(Vector3.RIGHT, pitch))
+
+
 
 var owner_npc: Node3D
 var bottle: Node3D
 var rope: ImmediateMesh
 var rope_mat: StandardMaterial3D
-var trick := ""                     # "", "flip" (in the air), "drink" (bottoms up)
+var trick := ""                     # "", "flip" (tug/swing), "drink", "drop"
 var trick_t := 0.0
 var from := Vector3.ZERO
 var next_trick := 8.0
 var t := 0.0
 var drinks := 0
 var vel := Vector3.ZERO
+var skel: Skeleton3D
+var head := -1
+var tug: TugHead
+var release_pose := Transform3D.IDENTITY
+var handoff := Transform3D.IDENTITY
+var anchor_local := Vector3.ZERO
+var scripted := false
+var actor_height := 1.75
+var head_rigid := false
+
 
 
 func build(npc: Node3D) -> Booze:
 	owner_npc = npc
+	if npc.get("height") is float:
+		actor_height = npc.get("height")
 	top_level = true
 	name = "Booze"
 	bottle = Node3D.new()
@@ -41,89 +71,222 @@ func build(npc: Node3D) -> Booze:
 	var rmi := MeshInstance3D.new(); rmi.mesh = rope
 	rmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(rmi)
+	if npc.get("model") is Node3D:
+		var skeletons := (npc.get("model") as Node3D).find_children("*", "Skeleton3D", true, false)
+		if not skeletons.is_empty():
+			skel = skeletons[0]
+			head = skel.find_bone("head")
+			if head >= 0:
+				tug = TugHead.new()
+				tug.active = false
+				tug.bone = head
+				skel.add_child(tug)
+				tug.modification_processed.connect(_after_head_pose)
 	return self
 
 
-## Where his mouth is (the model faces +Z; the head's out front and up).
+func _ready() -> void:
+	bottle.global_position = _ground_spot()
+	bottle.global_basis = _axis(_facing(), _side())
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(tug) and not tug.is_queued_for_deletion():
+		tug.queue_free()
+
+
+func _facing() -> Vector3:
+	return (owner_npc.get("model_root") as Node3D).global_basis.z.normalized()
+
+
+func _side() -> Vector3:
+	var f := _facing()
+	return Vector3.UP.cross(f).normalized()
+
+
+## Contact on the animated Casey head, not on the root or a static estimate.
 func mouth() -> Vector3:
+	if is_instance_valid(skel) and head >= 0:
+		return skel.global_transform * skel.get_bone_global_pose(head) * HEAD_LIP
 	var n = owner_npc
-	var sit: bool = n.state == "sit"
-	var local := Vector3(0, (0.86 if sit else 0.68) * n.height, (0.5 if sit else 0.58) * n.height)
-	return n.model_root.global_transform * local
+	return n.model_root.global_transform * Vector3(0, actor_height * 0.76, actor_height * 0.64)
 
 
 func _ground_spot() -> Vector3:
-	var n = owner_npc
-	var back := Vector3(sin(n.facing), 0, cos(n.facing))
-	return n.global_position - back * (n.height * 0.75 + 0.5) + Vector3(0, 0.07, 0)
+	# Keep the dragged jug on his rope side, clear of the rear hoof path.
+	var f := _facing()
+	f.y = 0.0
+	return owner_npc.global_position - f.normalized() * (actor_height * 0.75 + 0.47) + _side() * 0.53 + Vector3.UP * 0.07
 
 
 func flip() -> void:
-	trick = "flip"; trick_t = 0.0
+	if not trick.is_empty():
+		return
+	trick = "flip"
+	trick_t = 0.0
 	from = bottle.global_position
+	handoff = bottle.global_transform
+	anchor_local = owner_npc.to_local(from)
 	var s = get_node_or_null("/root/Sfx")
 	if s:
 		s.play("whoosh", from, -8.0, 1.5)
 
 
+func _axis(up: Vector3, right: Vector3) -> Basis:
+	var y := up.normalized()
+	var z := right.cross(y).normalized()
+	return Basis(y.cross(z).normalized(), y, z)
+
+
+func _at_rim(rim: Vector3, basis_: Basis) -> Transform3D:
+	return Transform3D(basis_, rim - basis_ * RIM)
+
+
+func _sip_pose(m: Vector3, k: float) -> Transform3D:
+	var forward := _facing()
+	forward.y = 0.0
+	forward = forward.normalized()
+	var right := _side()
+	var tilt := lerpf(0.24, 0.86, smoothstep(0.0, 0.27, k)) + sin(k * TAU * 3.0) * 0.038
+	var bottom := (forward * 0.98 + Vector3.UP * tilt + right * 0.20).normalized()
+	return _at_rim(m, _axis(-bottom, right))
+
+
 func _process(dt: float) -> void:
 	t += dt
-	if owner_npc == null or not is_instance_valid(owner_npc) or not owner_npc.visible:
-		visible = false
+	if not is_instance_valid(owner_npc) or not owner_npc.is_visible_in_tree() or owner_npc.get("hidden_for_player") == true:
+		hide()
+		if is_instance_valid(tug):
+			tug.active = false
 		return
-	visible = true
+	show()
+	trick_t += dt
 	var m := mouth()
+	var pull_pitch := 0.0
 	match trick:
 		"":
-			# dragged along behind: a springy follow over the snow, lying on its side
 			var spot := _ground_spot()
+			if bottle.global_position.distance_squared_to(spot) > 64.0:
+				bottle.global_position = spot
+				vel = Vector3.ZERO
 			vel = vel.lerp((spot - bottle.global_position) * 4.0, minf(1.0, dt * 6.0))
 			bottle.global_position += vel * dt
-			bottle.global_position.y = spot.y + absf(sin(t * 7.0)) * minf(vel.length() * 0.02, 0.05)   # bumping along
-			var d := m - bottle.global_position; d.y = 0
-			if d.length() > 0.01:
-				bottle.global_transform.basis = Basis.looking_at(-d.normalized(), Vector3.UP) * Basis(Vector3.RIGHT, -PI * 0.5)
-			if t > next_trick and owner_npc.state in ["sit", "walk", "idle"]:
+			bottle.global_position.y = spot.y + absf(sin(t * 7.0)) * minf(vel.length() * 0.02, 0.05)
+			var d := m - bottle.global_position
+			d.y = 0.0
+			if d.length_squared() > 0.001:
+				bottle.global_basis = _axis(d, Vector3.UP.cross(d).normalized())
+			if not scripted and t > next_trick and owner_npc.get("state") in ["sit", "walk", "idle"]:
 				next_trick = t + randf_range(12.0, 22.0)
 				flip()
 		"flip":
-			trick_t += dt / 1.1
-			var k := minf(trick_t, 1.0)
-			var p := from.lerp(m, k) + Vector3.UP * sin(k * PI) * 2.2       # up, over, and down into his mouth
-			bottle.global_position = p
-			bottle.rotation = Vector3(k * TAU * 2.5, t, 0)                  # end over end
-			if trick_t >= 1.0:
-				trick = "drink"; trick_t = 0.0
+			var k := clampf(trick_t / PULL_TIME, 0.0, 1.0)
+			pull_pitch = 0.12 * sin(smoothstep(0.0, 0.27, k) * PI) - 0.19 * smoothstep(0.20, 0.50, k)
+			if k >= 1.0:
+				trick = "drink"
+				trick_t = 0.0
 				drinks += 1
-				var s = get_node_or_null("/root/Sfx")
-				if s:
-					s.play("pop", m, -6.0, 1.4)
-				if owner_npc.has_method("say"):
+				var snd = get_node_or_null("/root/Sfx")
+				if snd:
+					snd.play("pop", m, -6.0, 1.4)
+				if not scripted and owner_npc.has_method("say"):
 					owner_npc.say("*glug glug glug*")
-				if randf() < 0.4:                                           # now and then it mellows out the whole street
+				if not scripted and randf() < 0.4:
 					Specials.use(owner_npc, get_tree().root.get_node_or_null("Main"), "drink")
 		"drink":
-			trick_t += dt
-			bottle.global_position = m + Vector3.UP * 0.05
-			var fwd := Vector3(sin(owner_npc.facing), 0, cos(owner_npc.facing))
-			bottle.global_transform.basis = Basis.looking_at(fwd, Vector3.UP) * Basis(Vector3.RIGHT, PI * 0.75)   # bottoms up
+			pull_pitch = -0.19 - smoothstep(0.0, 0.27, trick_t) * 0.18 + sin(trick_t * 16.0) * 0.022
 			if fmod(trick_t, 0.45) < dt:
-				var s2 = get_node_or_null("/root/Sfx")
-				if s2:
-					s2.play_stream(Folk.voice("glug"), m, -8.0, randf_range(0.8, 1.0))
-			if trick_t > 1.6:
+				var snd2 = get_node_or_null("/root/Sfx")
+				if snd2:
+					snd2.play_stream(Folk.voice("glug"), m, -8.0, randf_range(0.8, 1.0))
+			if trick_t > SIP_TIME:
+				trick = "drop"
+				trick_t = 0.0
+				release_pose = bottle.global_transform
+				if owner_npc.has_method("say") and not scripted:
+					owner_npc.say(Folk.pick(["Ahhhh.", "*BUUURP*", "That's the stuff.", "Hic! ...Ahh."]))
+		"drop":
+			pull_pitch = -0.37 * (1.0 - smoothstep(0.0, 0.35, trick_t))
+			if trick_t > DROP_TIME:
 				trick = ""
 				vel = Vector3.ZERO
-				if owner_npc.has_method("say"):
-					owner_npc.say(Folk.pick(["Ahhhh.", "*BUUURP*", "That's the stuff.", "Hic! ...Ahh."]))
-	# the rope: mouth to bottle neck, sagging
-	var neck: Vector3 = bottle.global_transform * Vector3(0, 0.4, 0)
+				if scripted:
+					hide()
+					queue_free()
+					return
+	head_rigid = not trick.is_empty()
+	if is_instance_valid(tug):
+		tug.active = head_rigid
+		tug.pitch = pull_pitch
+	if not head_rigid or not is_instance_valid(tug):
+		_place_and_rope(m)
+
+
+func _after_head_pose() -> void:
+	if head_rigid and is_inside_tree() and visible:
+		_place_and_rope(mouth())
+
+
+func _place_and_rope(m: Vector3) -> void:
+	var side := _side()
+	var forward := _facing()
+	forward.y = 0.0
+	forward = forward.normalized()
+	var slack := 0.24
+	match trick:
+		"flip":
+			var k := clampf(trick_t / PULL_TIME, 0.0, 1.0)
+			var pull := smoothstep(0.09, 0.81, k)
+			var latch := smoothstep(0.56, 1.0, k)
+			# Start at the actual resting jug, pull around the shoulder (not
+			# through the body), then ease the rim onto the moving lip.
+			var start := owner_npc.to_global(anchor_local) + handoff.basis * RIM
+			var rim := start.lerp(m, pull)
+			rim += (side * 0.86 + Vector3.UP * 0.76) * sin(PI * pull)
+			rim = rim.lerp(m + side * 0.37 * sin(PI * latch), latch)
+			var swing := _axis(Vector3.UP * 0.85 - forward * 0.50, side)
+			var sip := _sip_pose(m, 0.0)
+			var launch := handoff.basis.slerp(swing, smoothstep(0.12, 0.51, k))
+			bottle.global_transform = _at_rim(rim, launch.slerp(sip.basis, latch))
+			slack = lerpf(0.24, 0.035, smoothstep(0.0, 0.25, k))
+		"drink":
+			bottle.global_transform = _sip_pose(m, trick_t)
+			slack = 0.037
+		"drop":
+			var k2 := clampf(trick_t / DROP_TIME, 0.0, 1.0)
+			var f := smoothstep(0.0, 1.0, k2)
+			var d := -forward
+			var y := _axis(-d, side)
+			bottle.global_position = release_pose.origin.lerp(_ground_spot(), f) + side * 0.82 * sin(PI * f)
+			bottle.global_basis = release_pose.basis.slerp(y, f)
+			slack = lerpf(0.037, 0.24, f)
+	_draw_rope(m + side * 0.043, bottle.global_transform * TIE, slack)
+
+
+func _draw_rope(a: Vector3, b: Vector3, slack: float) -> void:
+	# One no-shadow mesh. The rope's length and sag communicate the pull at
+	# gameplay distance, unlike the old one-screen-pixel line.
+	var dist := a.distance_to(b)
+	var sag := minf(slack, dist * 0.35)
+	var prev := a
 	rope.clear_surfaces()
-	if trick == "drink":
+	if dist < 0.012:
 		return
-	rope.surface_begin(Mesh.PRIMITIVE_LINE_STRIP, rope_mat)
-	for i in 13:
-		var k2 := i / 12.0
-		var p2 := m.lerp(neck, k2) - Vector3(0, sin(k2 * PI) * 0.25, 0)
-		rope.surface_add_vertex(p2)
+	rope.surface_begin(Mesh.PRIMITIVE_TRIANGLES, rope_mat)
+	for i in range(1, 9):
+		var k := float(i) / 8.0
+		var next := a.lerp(b, k) - Vector3.UP * sin(k * PI) * sag
+		var d := (next - prev).normalized()
+		var u := d.cross(Vector3.UP)
+		if u.length_squared() < 0.01:
+			u = d.cross(Vector3.RIGHT)
+		u = u.normalized() * 0.0105
+		var v := d.cross(u)
+		var shell := [u, v, -u, -v]
+		for j in 4:
+			var s0: Vector3 = shell[j]
+			var s1: Vector3 = shell[(j + 1) % 4]
+			for p in [prev + s0, prev + s1, next + s0, next + s0, prev + s1, next + s1]:
+				rope.surface_add_vertex(to_local(p))
+		prev = next
 	rope.surface_end()

@@ -1043,6 +1043,11 @@ func _action(on_floor: bool) -> void:
 	if Specials.has(char_name) and on_floor:                         # Casey, Cheeks, Alf, Ralph: their own move
 		var m = get_tree().root.get_node_or_null("Main")
 		if Specials.use(self, m):
+			if char_name == "Casey":
+				var jug := Booze.new().build(self)
+				jug.scripted = true
+				add_child(jug)
+				jug.flip()
 			return
 	if kit == "goat":
 		if butt <= 0.0:
