@@ -91,8 +91,10 @@ func build(center: Vector3, destination: Vector3, lava: ShaderMaterial) -> Vecto
 	var open_side := Vector3(cos(yaw), 0, -sin(yaw))
 	var tip := berth - open_side * 2.18
 	tip.y = center.y + DECK_Y + 0.405
-	var top := berth - open_side * 6.86
-	top.y = center.y + DECK_Y + 0.02
+	# Start inside the apron and below its plank top. That overlap buries
+	# the seam even when a different arrival point changes the saddle yaw.
+	var top := berth - open_side * 7.43
+	top.y = center.y + DECK_Y - 0.091
 	_span(station, basis.inverse() * (top - center), basis.inverse() * (tip - center), 2.2, true)
 	return berth
 
