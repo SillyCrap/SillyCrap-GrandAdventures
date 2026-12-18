@@ -256,6 +256,7 @@ func _ready() -> void:
 ## A snowy top from corner [a] to [b] (at height a.y): a fine mesh the shader can press down.
 func surface(a: Vector3, b: Vector3) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
+	GameGraphics.mark_snow_shadow(mi)
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(b.x - a.x, b.z - a.z)
 	pm.subdivide_width = int(pm.size.x * 2.0)

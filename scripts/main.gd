@@ -696,6 +696,7 @@ func apply_graphics_settings() -> void:
 	var reflections: int = SaveGame.get_setting("reflections")
 	GameGraphics.viewport_settings(get_viewport(), scale_percent, shadows)
 	GameGraphics.sun_settings(sun, shadows)
+	GameGraphics.snow_shadow_settings(get_tree(), shadows)
 	GameGraphics.reflection_settings(get_world_3d().environment, reflections)
 	GameGraphics.material_settings(SaveGame.get_setting("material_quality"))
 	for pl: Player in players:
@@ -885,6 +886,7 @@ func _mobile_title_weather() -> void:
 
 func _snow() -> void:
 	snow = CPUParticles3D.new()
+	GameGraphics.mark_snow_shadow(snow)
 	snow.amount = 240 if _mobile_mode() else 500
 	snow.lifetime = 6.0
 	snow.preprocess = 3.0 if _mobile_mode() else 6.0
