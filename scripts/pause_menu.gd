@@ -30,6 +30,9 @@ const GRAPHICS_CHOICES := {
 }
 var graphics_buttons := {}
 var graphics_help: Label
+var frame_test_button: Button
+var frame_test: CanvasLayer
+const FRAME_TEST := preload("res://scripts/frame_test.gd")
 var poster_i := 0
 var poster_holder: Control
 var toast: Label
@@ -578,12 +581,15 @@ func _graphics_page() -> Control:
 	graphics_help.add_theme_font_size_override("font_size", 20)
 	graphics_help.add_theme_color_override("font_color", Color(1, 0.92, 0.7))
 	col.add_child(graphics_help)
+	frame_test_button = _button("Run Frame Test", col, _run_frame_test)
 	_button("Back to Settings", col, _back)
 	return p
 
 
 func _refresh_graphics() -> void:
 	var ssr_supported := GameGraphics.supports_screen_reflections()
+	frame_test_button.disabled = main.player(by_slot) == null
+	frame_test_button.focus_mode = Control.FOCUS_NONE if frame_test_button.disabled else Control.FOCUS_ALL
 	for key: String in GRAPHICS_CHOICES:
 		var options: Array = GRAPHICS_CHOICES[key]
 		var values: Array = options[1]
@@ -596,6 +602,20 @@ func _refresh_graphics() -> void:
 	graphics_help.text = "%s renderer · Render Scale changes 3D resolution only. High and Ultra sharpen select close-up surfaces. Press or tap to cycle." % GameGraphics.renderer_label()
 	if not ssr_supported:
 		graphics_help.text += " Screen-space reflections require Forward+."
+
+
+func _run_frame_test() -> void:
+	var player = main.player(by_slot)
+	if player == null or not is_instance_valid(player.vp):
+		return
+	close()
+	if get_tree().paused:
+		return
+	if is_instance_valid(frame_test):
+		frame_test.queue_free()
+	frame_test = FRAME_TEST.new()
+	main.add_child(frame_test)
+	frame_test.begin(by_slot, player.vp)
 
 
 func _cycle_graphic(key: String, direction: int) -> void:
