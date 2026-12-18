@@ -7,6 +7,9 @@ const VIEW_ORIGIN := Vector2(194.0,-634.0)
 const EASTWARD := Vector2(0.724,0.690)
 const CROSS := Vector2(0.690,-0.724)
 const CLOUD_SEA := preload("res://scripts/eastern_vale_cloud_basin.gd")
+const CLOUD_TURTLE := preload("res://scripts/props/cloud_turtle.gd")
+const TURTLE_VIEW := Vector3(204.0,119.0,-624.0)
+const TURTLE_ORBIT := Vector3(355.45,55.6,-480.13)
 # u, v, prominence and width of the broad, overlapping main massifs.
 const MASSIFS := [
 	Vector4(-285.0,413.0,116.0,130.0), Vector4(-115.0,438.0,143.0,101.0),
@@ -89,6 +92,7 @@ var _materials: Array[ShaderMaterial] = []
 var _weather_timer := 0.0
 var _game: Node
 var _cloud_sea: Node3D
+var _cloud_turtle: Node3D
 
 
 func build() -> Node3D:
@@ -116,8 +120,10 @@ func build() -> Node3D:
 	_terrain(hills)
 	for i in CITY_SITES.size():
 		_settlement(CITY_SITES[i],i,houses)
-	_cloud_sea=CLOUD_SEA.new().build()
+	_cloud_sea=CLOUD_SEA.new().build(TURTLE_ORBIT,Vector3(CROSS.x,0.,CROSS.y))
 	add_child(_cloud_sea)
+	_cloud_turtle=CLOUD_TURTLE.new().build(TURTLE_ORBIT,Vector3(CROSS.x,0.,CROSS.y),TURTLE_VIEW,53.5,.47)
+	add_child(_cloud_turtle)
 	return self
 
 
@@ -157,7 +163,9 @@ func _process(dt: float) -> void:
 		mat.set_shader_parameter("weather_tint",env.fog_light_color)
 		mat.set_shader_parameter("weather_strength",strength)
 		mat.set_shader_parameter("sunward",light.global_basis.z.normalized())
-	_cloud_sea.weather(env.fog_light_color,light.global_basis.z.normalized())
+	var toward_sun := light.global_basis.z.normalized()
+	_cloud_sea.weather(env.fog_light_color,toward_sun)
+	_cloud_turtle.weather(env.fog_light_color,toward_sun)
 
 
 static func _xz(u: float, v: float) -> Vector2:
