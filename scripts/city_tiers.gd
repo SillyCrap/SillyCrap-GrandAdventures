@@ -13,6 +13,7 @@ const STAIR_W := 3.0
 
 var houses: Array = []
 var pagoda: Node3D
+var _gallery_blocks: Dictionary = {}
 
 
 ## The land: each terrace flat, a sheer step (the retaining wall hides it) between them.
@@ -81,6 +82,12 @@ func build(_level) -> CityTiers:
 				continue
 			add_child(HangingLantern.new().build(Vector3(t[0] + 0.6, y + 2.4, z), 0.35, z % 18 == 0))
 			Architecture._box(self, Vector3(0.12, 2.6, 0.12), Vector3(t[0] + 0.25, y + 1.3, z), Mats.dark_wood())
+		if i > 0:
+			# The upper fronts read as two connected terraced blocks, not
+			# four stand-alone model houses. Nothing crosses the stair or
+			# protrudes into the sidewalk along x = t[0].
+			_covered_gallery(Vector3(t[1] - 4.22, y, -85.0), "green" if i == 1 else "gold", lamps)
+			_covered_gallery(Vector3(t[1] - 4.64, y, -61.0), "grey" if i == 1 else "red", lamps)
 		var gate := Architecture.paifang(STAIR_W * 2.6, 4.8)
 		gate.position = Vector3(t[0] + 2.0, y, STAIR_Z)
 		gate.rotation.y = PI * 0.5
@@ -89,8 +96,77 @@ func build(_level) -> CityTiers:
 	pagoda = _gold_crown()
 	pagoda.position = Vector3((top[0] + top[1]) * 0.5 + 1.0, Valley.Y + top[2], STAIR_Z - 12.0)
 	add_child(pagoda)
+	_flush_gallery_blocks()
 	_eave_lamps(lamps)
 	return self
+
+
+## High enclosed gallery across a narrow side alley. It joins the sides
+## of neighboring existing roofs, so its open underside needs no pillars.
+## The public approach, shops and original physics are deliberately unchanged.
+func _covered_gallery(at: Vector3, palette: String, lamps: Array[Transform3D]) -> void:
+	var link := Node3D.new()
+	link.name = "LanternGallery_%d_%d" % [absi(roundi(at.x)), absi(roundi(at.z))]
+	link.position = at
+	link.rotation.y = -PI * 0.5
+	add_child(link)
+	var beam := Mats.lacquer()
+	var dark := Mats.dark_wood()
+	var plaster := Mats.plaster()
+	var paper := Mats.paper(1.20)
+	_gallery_box(link, Vector3(3.95,0.25,1.79), Vector3(0,3.77,0), dark)
+	_gallery_box(link, Vector3(3.86,0.22,1.85), Vector3(0,5.81,0), beam)
+	_gallery_box(link, Vector3(3.78,0.62,1.64), Vector3(0,4.10,0), beam)
+	_gallery_box(link, Vector3(3.70,1.03,0.12), Vector3(0,4.96,-0.76),plaster)
+	_gallery_box(link, Vector3(3.54,0.055,0.11), Vector3(0,4.44,0.83), Mats.gold())
+	for post: float in [-1.89,-0.94,0.0,0.94,1.89]:
+		_gallery_box(link, Vector3(0.13,1.54,0.14), Vector3(post,5.12,0.83), beam)
+		_gallery_box(link, Vector3(0.29,0.16,0.19), Vector3(post,5.75,0.84), dark)
+	for window: float in [-1.42,-0.47,0.47,1.42]:
+		_gallery_box(link, Vector3(0.76,0.91,0.07), Vector3(window,5.02,0.77),paper)
+		_gallery_box(link, Vector3(0.044,0.91,0.10), Vector3(window,5.02,0.82),dark)
+		_gallery_box(link, Vector3(0.77,0.050,0.10), Vector3(window,5.03,0.82),dark)
+	var roof := Architecture.roof(3.96,1.90,0.74,0.41,0.45,_district_tiles(palette))
+	roof.position.y = 5.92
+	link.add_child(roof)
+	for s: float in [-1.0,1.0]:
+		var loc := at + Vector3(-1.14,5.45,s*1.55)
+		lamps.append(Transform3D(Basis.from_scale(Vector3(0.27,0.33,0.24)),loc))
+		_gallery_box(link, Vector3(0.05,0.43,0.05), Vector3(s*1.55,5.75,1.14),dark)
+
+
+func _gallery_box(link: Node3D, dimensions: Vector3, at: Vector3, material: Material) -> void:
+	# Batch all vertical joinery by material per link: mobile does not
+	# need a draw for each window mullion, post, or trim strip.
+	if not _gallery_blocks.has(link):
+		_gallery_blocks[link] = {}
+	var group: Dictionary = _gallery_blocks[link]
+	if not group.has(material):
+		group[material] = [] as Array[Transform3D]
+	var stream: Array[Transform3D] = group[material]
+	stream.append(Transform3D(Basis.from_scale(dimensions),at))
+
+
+func _flush_gallery_blocks() -> void:
+	for link: Node3D in _gallery_blocks:
+		var group: Dictionary = _gallery_blocks[link]
+		for material: Material in group:
+			var mesh := BoxMesh.new()
+			mesh.size = Vector3.ONE
+			mesh.material = material
+			var batch := MultiMesh.new()
+			batch.mesh = mesh
+			batch.transform_format = MultiMesh.TRANSFORM_3D
+			var stream: Array[Transform3D] = group[material]
+			batch.instance_count = stream.size()
+			for i in stream.size():
+				batch.set_instance_transform(i,stream[i])
+			var instance := MultiMeshInstance3D.new()
+			instance.multimesh = batch
+			# Shadow-casting roof retained; thin vertical trim doesn't need its own shadow pass.
+			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			link.add_child(instance)
+	_gallery_blocks.clear()
 
 
 func _retaining(x: float, y: float, below: float, z0: float, z1: float, masonry: Material, trim: Material) -> void:
