@@ -117,6 +117,8 @@ static func summit(parent: Node3D, bear: Vector3) -> void:
 	_ring_approach(root)
 	_crown_court(root)
 	_champions_corner(root)
+	preload("res://scripts/bear_watch_clouds.gd").attach(root)
+	preload("res://scripts/bear_summit_sky.gd").attach(root)
 	_weight_rack(root,Vector3(-5.62,0,0.18))
 	_supply_crate(root,Vector3(5.38,0,0.25),0.64)
 	_supply_crate(root,Vector3(5.22,0.67,0.29),0.46)
