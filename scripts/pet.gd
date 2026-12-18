@@ -695,7 +695,7 @@ func _physics_process(dt: float) -> void:
 			o.smash(true)                                       # stomped on it from a jump
 			velocity.y = jump_v * 0.6
 		elif charging > 0.0 and head_on:
-			_charge_hit(o, flat_before.length())
+			_charge_hit(o, flat_before.length(), c.get_position(), c.get_normal())
 		elif o is Smashable and (power == "giant" or flat_before.length() > 8.0):
 			o.smash(true)                                       # a giant (or anyone going flat out) goes straight through
 		elif scooting and o is Pet and c.get_normal().dot(facing) < -0.3:
@@ -708,12 +708,12 @@ func _physics_process(dt: float) -> void:
 			velocity.x = -facing.x * 3.0
 			velocity.z = -facing.z * 3.0
 		elif o is IceBlock and butt <= 0.0 and head_on and flat_before.length() > 1.2:
-			if (o as IceBlock).crack():                        # a good shove: it cracks (and at last gives way)
+			if (o as IceBlock).crack(c.get_position(),c.get_normal()):                        # a good shove: it cracks (and at last gives way)
 				event.emit("smash")
 			velocity.x = -facing.x * 2.0
 			velocity.z = -facing.z * 2.0
 		elif butt > 0.0 and o != null and o.has_method("smash") and head_on:
-			if not o.smash(false):                              # a boulder: a quick butt just bonks off
+			if not _smash_contact(o, false, c.get_position(), c.get_normal()): # a boulder: a quick butt just bonks off
 				play_sound("hey", 1.3)
 				_fx("punch", -6.0, 1.3, 0.2)
 			butt = 0.0
@@ -866,13 +866,13 @@ func _hit_folk(o: Node, speed_: float) -> void:
 
 
 ## Stiffles' charge meets something.
-func _charge_hit(o: Object, speed_: float) -> void:
+func _charge_hit(o: Object, speed_: float, at := Vector3.INF, normal := Vector3.ZERO) -> void:
 	if o is Pet:
 		(o as Pet).knocked(facing * 1.4)                        # bowled clean over
 		_fx("punch", 0.0, 0.9, 0.6)
 		charging = maxf(0.0, charging - 0.15)
 		return
-	if o != null and o.has_method("smash") and o.smash(true):
+	if o != null and o.has_method("smash") and _smash_contact(o, true, at, normal):
 		event.emit("smash")
 		charging = maxf(0.0, charging - 0.2)                     # straight through it
 		squash = 0.2
@@ -887,6 +887,12 @@ func _charge_hit(o: Object, speed_: float) -> void:
 		_fx("punch", 0.0, 0.8, 0.8)
 		_fx("boom", -14.0, 1.4)
 		_snow().puff(global_position + facing * 0.6 + Vector3.UP * 0.6, 1.2, -facing)
+
+
+func _smash_contact(o: Object, charged: bool, at: Vector3, normal: Vector3) -> bool:
+	if o is IceBlock:
+		return (o as IceBlock).smash(charged, at, normal)
+	return o.smash(charged)
 
 
 func _scoot(on: bool) -> void:
