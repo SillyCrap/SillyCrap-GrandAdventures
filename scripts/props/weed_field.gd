@@ -26,6 +26,9 @@ var whistled := 0                   # (tests)
 var plot := Rect2()
 var remote_recovery := false
 var _rest := 0.0
+var _dew_clock := 0.0
+var _dew_main: Node
+var _fence_finish: StandardMaterial3D
 
 func build(terrain, rect: Rect2) -> WeedField:
 	plot = rect
@@ -37,8 +40,8 @@ func build(terrain, rect: Rect2) -> WeedField:
 		var z := rect.position.y + 1.0
 		while z < rect.end.y - 0.8:
 			var at := Vector3(row_x(x, z, rect) + rng.randf_range(-0.13, 0.13), 0, z + rng.randf_range(-0.14, 0.14))
-			at.y = terrain.ground_y(at.x, at.z) - 0.05
-			var s := rng.randf_range(1.4, 2.0)
+			at.y = terrain.ground_y(at.x, at.z) + 0.10
+			var s := rng.randf_range(1.31, 1.91) * (0.89 if int(round((x-rect.position.x-1.0)/1.6)) % 3 == 0 else 1.0)
 			var turn := rng.randf() * TAU
 			xfs.append(Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * s), at))
 			spot.append(Vector2(at.x, at.z)); yaw.append(turn)
@@ -83,6 +86,16 @@ func _physics_process(dt: float) -> void:
 
 
 func _process(dt: float) -> void:
+	_dew_clock -= dt
+	if _dew_clock <= 0.0:
+		_dew_clock = 0.22
+		if not is_instance_valid(_dew_main):
+			_dew_main = get_tree().root.get_node_or_null("Main")
+		if _dew_main != null:
+			var day: DayCycle = _dew_main.get("day") as DayCycle
+			var sun: DirectionalLight3D = _dew_main.get("sun") as DirectionalLight3D
+			if day != null and sun != null:
+				_apply_dew(morning_dew(day.t),sun.global_basis.z.normalized())
 	var now := Time.get_ticks_msec() / 1000.0
 	for p in _inside.keys():
 		if not is_instance_valid(p):
@@ -161,10 +174,25 @@ func _moving() -> bool:
 	return false
 
 
+## DayCycle's lowest sun is at .5. Condensation peaks shortly after
+## that turning point and disappears during the warm climb to midday.
+static func morning_dew(t: float) -> float:
+	return smoothstep(.38,.535,t)*(1.0-smoothstep(.577,.78,t))
+
+
+func _apply_dew(amount: float, sunward: Vector3) -> void:
+	if plants != null:
+		var m := plants.material_override as ShaderMaterial
+		m.set_shader_parameter("dew",amount)
+		m.set_shader_parameter("sunward_world",sunward)
+	if _fence_finish != null:
+		_fence_finish.roughness = lerpf(.89,.71,amount)
+
+
 ## Common centerlines for the sculpted beds and the plants themselves.
 static func row_x(base_x: float, z: float, rect: Rect2) -> float:
 	var along := (z - rect.position.y) / rect.size.y
-	return base_x + sin(along * PI) * 0.54 + sin(along * TAU) * 0.13
+	return base_x + sin(along * PI) * 0.90 + sin(along * TAU) * 0.26
 
 
 ## A farm cat flattens a little strip; nothing is lost, sold, or removed.
@@ -312,11 +340,22 @@ static func _sway_material() -> ShaderMaterial:
 	var sh := Shader.new()
 	sh.code = """
 shader_type spatial;
-render_mode cull_disabled, diffuse_toon;
+render_mode cull_disabled, diffuse_burley;
+varying vec3 plant_skin;
+varying vec3 plant_n;
+uniform float dew : hint_range(0.0,1.0) = 0.0;
+uniform vec3 sunward_world = vec3(0.,1.,0.);
+float droplet_hash(vec3 p){
+	p=fract(p*vec3(.1031,.1030,.0973));
+	p+=dot(p,p.yxz+33.33);
+	return fract((p.x+p.y)*p.z);
+}
 // INSTANCE_CUSTOM: r = how flat it's been trampled, gb = the springy push aside, a = which way it fell
 void vertex() {
 	float h = max(VERTEX.y, 0.0);
 	float trod = INSTANCE_CUSTOM.r;
+	plant_skin = VERTEX;
+	plant_n = NORMAL;
 	vec2 lean = INSTANCE_CUSTOM.gb + vec2(cos(INSTANCE_CUSTOM.a), sin(INSTANCE_CUSTOM.a)) * trod * 1.45;
 	float sway = (sin(TIME * 1.4 + float(INSTANCE_ID) * 0.7) * 0.06 + sin(TIME * 3.1 + float(INSTANCE_ID)) * 0.015) * (1.0 - trod);
 	lean += vec2(sway, sway * 0.6);
@@ -337,8 +376,30 @@ void fragment() {
 	if (near < 1.0 && fract(sin(dot(FRAGCOORD.xy, vec2(12.9898, 78.233))) * 43758.5453) > near) {
 		discard;
 	}
-	ALBEDO = COLOR.rgb;
-	ROUGHNESS = 0.85;
+	float root = smoothstep(0.10,0.82,plant_skin.y);
+	float ribs = sin(plant_skin.x * 31.0 + plant_skin.z * 19.0 + plant_skin.y * 7.1);
+	float facets = sin(plant_skin.x * 80.0 - plant_skin.z * 91.0) * sin(plant_skin.y * 75.0);
+	ALBEDO = COLOR.rgb * mix(vec3(.72,.78,.63),vec3(1.02,1.01,.83),root) * (.88 + ribs*.08 + facets*.043);
+	EMISSION = COLOR.rgb * 0.023 * root;
+	vec3 coords=plant_skin*31.5;
+	vec3 cells=floor(coords);
+	float seed=droplet_hash(cells);
+	vec2 local=fract(coords.xz)-vec2(.23+seed*.53,.24+droplet_hash(cells+13.3)*.50);
+	float radius=.12+seed*.12;
+	float rim_aa=max(.025,length(fwidth(coords.xz))*.62);
+	float open_leaf=smoothstep(.24,.74,abs(normalize(plant_n).y))*smoothstep(.18,.51,plant_skin.y);
+	float bead=(1.-smoothstep(radius-rim_aa,radius+rim_aa,length(local)))
+		*step(.60,seed)*open_leaf*dew*(1.-smoothstep(.23,.82,rim_aa));
+	float wet=dew*root*(.15+open_leaf*.27);
+	ROUGHNESS = mix(mix(.81,.64,root),.17,max(bead*.90,wet*.52));
+	SPECULAR = .29+wet*.16+bead*.38;
+	// Bright white pinpricks only at grazing sunrise angles, not emissive dots.
+	vec3 light_dir=normalize((VIEW_MATRIX*vec4(sunward_world,0.)).xyz);
+	vec3 half_ray=normalize(VIEW+light_dir);
+	vec3 dome=normalize(NORMAL+vec3(local.x,-local.y,0.)*.92);
+	float sparkle=pow(max(dot(dome,half_ray),0.),18.)*bead;
+	EMISSION += vec3(.72,.85,.80)*sparkle*.19;
+	ALBEDO *= 1.-wet*.14;
 }
 """
 	var m := ShaderMaterial.new()
@@ -349,7 +410,16 @@ void fragment() {
 # ------------------------------------------------------------------ the fence, the sign, the haze
 
 func _fence(terrain, rect: Rect2) -> void:
-	var wood := StandardMaterial3D.new(); wood.albedo_color = Color(0.42, 0.28, 0.16); wood.roughness = 0.9
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(.59,.44,.30)
+	wood.albedo_texture = Mats.wood_texture()
+	var grain := Mats.painted("planks_n")
+	wood.normal_texture = grain if grain != null else Mats.fiber_finish(false).normal_texture
+	wood.normal_enabled = wood.normal_texture != null
+	wood.normal_scale = .62
+	wood.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	wood.roughness = .89
+	_fence_finish = wood
 	var corners := [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]
 	for i in 4:
 		var a: Vector2 = corners[i]; var b: Vector2 = corners[(i + 1) % 4]

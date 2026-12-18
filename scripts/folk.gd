@@ -417,6 +417,7 @@ func _farm_scene() -> void:
 	farm_alf = _farm_actor({"name": "Alf", "role": "farm_alf", "model": "alf", "height": 1.45,
 		"at": at, "voice": "alf", "pitch": 1.15, "speed": 1.48, "roam": 2.0})
 	farm_alf.name = "AlfFarmNPC"
+	preload("res://scripts/alf_field_kit.gd").dress(farm_alf.model)
 	farm_alf.extra["farm_plot"] = weeds
 	for i in 2:
 		var p := Vector2(206.7, -637.0) if i == 0 else Vector2(207.7, -626.8)

@@ -15,6 +15,7 @@ const ROUTE := [
 const FIRST_DECK := 2
 const LAST_DECK := 4
 const DECK_W := 2.74
+const WORKS := preload("res://scripts/alf_farm_works.gd")
 
 var weed: WeedField
 var route_decks: Array[StaticBody3D] = []
@@ -80,6 +81,7 @@ func build(ground) -> AlfFarm:
 	add_child(weed)
 	_landings(ground)
 	_landmark(ground)
+	WORKS.dress(self, ground)
 	return self
 
 
@@ -114,10 +116,10 @@ func _deck(a: Vector3, b: Vector3, ground, index: int) -> void:
 	var step := span / rows
 	for i in rows:
 		var x := -span * 0.5 + step * (i + 0.5)
-		var offset := sin(i * 3.4 + index) * 0.038
-		var board := Architecture._box(deck, Vector3(step - 0.027, 0.09, DECK_W + 0.10),
+		var offset := sin(i * 3.4 + index) * 0.081
+		var board := Architecture._box(deck, Vector3(step - 0.027, 0.09, DECK_W + 0.12 + cos(i * 2.01) * 0.13),
 			Vector3(x, 0.091, offset), wood if i % 5 != 3 else oak)
-		board.rotation.y = cos(i * 2.73 + index) * 0.018
+		board.rotation.y = cos(i * 2.73 + index) * 0.031
 	# Rails stop before each landing on the north/drop side. A straight safety collider
 	# sits inside visibly bent and frayed wood; the opposite uphill side stays open.
 	var rail_len := maxf(0.1, span - 2.65)
@@ -234,11 +236,18 @@ varying vec2 ground_xy;
 void vertex() { ground_xy = VERTEX.xz; }
 void fragment() {
 	float veins = sin(ground_xy.x * 0.82 + sin(ground_xy.y * 0.62)) * 0.15 + sin(ground_xy.y * 1.71 + ground_xy.x * 0.36) * 0.12;
-	float furrow = COLOR.b;
+	float paths = COLOR.b;
+	vec2 p=ground_xy;
+	float alias_guard = 1. - smoothstep(.032,.115,max(length(dFdx(p)),length(dFdy(p))));
+	float grains=.5+sin(p.x*18.+sin(p.y*27.))*sin(p.y*19.7+p.x*7.2)*.5*alias_guard;
+	float gravel=smoothstep(.73,.99,grains)*(0.5+0.5*sin(p.y*4.61+p.x*5.2));
+	float furrow = COLOR.g;
+	float passage = 1.0 - smoothstep(1.05, 2.2, abs(p.x - (190.8 + (p.y + 629.6) * -0.24)));
 	vec3 grass = vec3(0.28, 0.38, 0.115) * (1.0 + veins);
 	vec3 exposed = vec3(0.31, 0.22, 0.094) * (1.0 + veins);
-	ALBEDO = mix(grass, exposed, COLOR.b * (0.35 + furrow * 0.21));
-	ROUGHNESS = 0.92;
+	ALBEDO = mix(grass, exposed, max(paths * (0.31 + furrow * 0.31), passage * 0.86));
+	ALBEDO *= 0.84 + 0.25 * grains + 0.31 * gravel;
+	ROUGHNESS = 0.97 - gravel * 0.09;
 	ALPHA = COLOR.r * 0.95;
 }
 """
