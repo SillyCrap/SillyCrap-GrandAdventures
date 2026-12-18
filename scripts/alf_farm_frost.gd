@@ -41,6 +41,7 @@ func build(terrain) -> Node3D:
 	var shader:=Shader.new()
 	shader.code=code
 	powder.material.shader=shader
+	powder.material.render_priority=2
 	# Rebind after replacing the shared shader so no transient material variant
 	# can reset the child atlas or its projection parameters.
 	powder.material.set_shader_parameter("trail",powder.texture)
