@@ -3,7 +3,6 @@ extends RefCounted
 ## No filters or extra skeleton updates during gameplay.
 
 const CLIPS := {
-	"cheeks": preload("res://animations/walk/cheeks.res"),
 	"walter": preload("res://animations/walk/walter.res"),
 	"cat_frantic": preload("res://animations/walk/cat_frantic.res"),
 	"cat_honey": preload("res://animations/walk/cat_honey.res"),
