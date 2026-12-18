@@ -180,7 +180,11 @@ func _make() -> Array:
 				var drift := Vector2(p.x - x, p.z - z) + Vector2(relief.x, relief.z)
 				drift = drift.limit_length(1.6)
 				p = Vector3(x + drift.x, p.y + relief.y, z + drift.y)
-			verts[j * rw + i] = p
+			# Keep the render surface a single-valued heightfield in plan.
+			# At 0.32 of a grid step adjacent vertices cannot exchange
+			# winding, even across two differently oriented rock grooves.
+			var bounded := Vector2(p.x-x,p.z-z).limit_length(rs*0.32)
+			verts[j * rw + i] = Vector3(x+bounded.x,p.y,z+bounded.y)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for v in verts:
@@ -588,8 +592,12 @@ varying float worn;
 varying float burnt;
 varying float green;
 varying float heat;
-float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+float h21(highp vec2 p) {
+	highp vec3 f = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+	f += dot(f, f.yzx + 19.19);
+	return fract((f.x + f.y) * f.z);
+}
+float vn(highp vec2 p) { highp vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -616,6 +624,9 @@ float local_track(vec2 p, vec2 a, vec2 b) {
 	return length(p - a - ab * clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0));
 }
 void fragment() {
+	highp float meters_per_pixel = max(length(dFdx(wpos)), length(dFdy(wpos)));
+	float normal_detail = 1.0 - smoothstep(0.62, 3.1, meters_per_pixel);
+	float grains_visible = 1.0 - smoothstep(0.14, 0.37, meters_per_pixel);
 	float n = vn(wpos.xz * 0.08) * 0.6 + vn(wpos.xz * 0.4) * 0.4;
 	float steep = 1.0 - abs(wnorm.y);
 	vec2 side = vec2(wpos.x + wpos.z, wpos.y);                                              // (on a cliff: across, up)
@@ -623,7 +634,6 @@ void fragment() {
 	float grit = vn(side * vec2(0.6, 1.6)) * 0.5 + vn(side * 3.0) * 0.5;
 	vec3 r = mix(rock, rock2, band);
 	r *= mix(1.0, 0.75 + grit * 0.35, steep);                                               // weathered, streaky
-	r = mix(r, r * 0.7, smoothstep(0.55, 0.0, wnorm.y) * smoothstep(-0.2, 0.3, -wnorm.y + 0.3) * 0.0);
 	float lie = smoothstep(0.42, 0.62, wnorm.y + (n - 0.5) * 0.18);
 	vec3 s = mix(shade, snow, smoothstep(0.75, 0.98, wnorm.y));                          // blue-ish where it tilts
 	vec3 micro_slope = vec3(0.0);
@@ -666,7 +676,7 @@ void fragment() {
 	float rip_k = lie * (1.0 - steep) * smoothstep(0.3, 0.7, vn(wpos.xz * 0.05));
 	vec3 nrip = normalize(vec3(wdir.x * cos(along) * 0.12 * rip_k, 1.0, wdir.y * cos(along) * 0.12 * rip_k));
 	micro_slope -= wnorm * dot(wnorm, micro_slope);
-	vec3 detailed_normal = normalize(wnorm + micro_slope);
+	vec3 detailed_normal = normalize(wnorm + micro_slope * normal_detail);
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(mix(detailed_normal, nrip, rip_k * 0.6)), 0.0)).xyz);
 	s *= 0.95 + ripple * 0.06 * rip_k;
 	s *= 0.93 + vn(wpos.xz * 0.03) * 0.1;                                                         // big soft mottling
@@ -675,11 +685,11 @@ void fragment() {
 	vec3 bare = mix(vec3(0.36, 0.31, 0.24), vec3(0.5, 0.48, 0.3), vn(wpos.xz * 2.5));         // earth and dry grass
 	s = mix(s, bare, thin * 0.85);
 	float stones = smoothstep(0.88, 0.93, vn(wpos.xz * 3.7 + 11.0));
-	s = mix(s, vec3(0.34, 0.33, 0.35), stones * 0.75 * lie);                                    // pebbles
-	float twig = smoothstep(0.03, 0.0, abs(vn(vec2(wpos.x * 9.0, wpos.z * 2.2)) - 0.5)) * step(0.9, vn(wpos.xz * 2.4 + 5.0));
-	s = mix(s, vec3(0.3, 0.22, 0.15), twig * 0.8 * lie);                                        // twigs
+	s = mix(s, vec3(0.34, 0.33, 0.35), stones * grains_visible * 0.75 * lie);                                    // pebbles
+	float twig = (1.0 - smoothstep(0.0, 0.03, abs(vn(vec2(wpos.x * 9.0, wpos.z * 2.2)) - 0.5))) * step(0.9, vn(wpos.xz * 2.4 + 5.0));
+	s = mix(s, vec3(0.3, 0.22, 0.15), twig * grains_visible * 0.8 * lie);                                        // twigs
 	float dimple = smoothstep(0.7, 0.95, vn(wpos.xz * 5.5)) * smoothstep(0.55, 0.75, vn(wpos.xz * 0.3 + 2.0));
-	s *= 1.0 - dimple * 0.08;
+	s *= 1.0 - dimple * grains_visible * 0.08;
 	// round the honey bog: moss and grass, warm and green, a little snow left in the hollows
 	float moss = smoothstep(0.15, 0.6, green + (vn(wpos.xz * 0.4) - 0.5) * 0.35)
 		* (1.0-smoothstep(-20.0,-8.0,wpos.y)); // keep Bog greenery off high cliff tops
@@ -695,7 +705,7 @@ void fragment() {
 	vec3 packed = mix(vec3(0.74, 0.74, 0.78), vec3(0.86, 0.86, 0.9), vn(wpos.xz * 2.2));
 	vec3 pathc = mix(packed, earth, smoothstep(0.55, 0.95, ragged) * 0.7);
 	float peb = smoothstep(0.78, 0.86, vn(wpos.xz * 6.0));
-	pathc = mix(pathc, vec3(0.38, 0.37, 0.38), peb * 0.55 * smoothstep(0.6, 0.9, ragged));
+	pathc = mix(pathc, vec3(0.38, 0.37, 0.38), peb * grains_visible * 0.55 * smoothstep(0.6, 0.9, ragged));
 	float bank = smoothstep(0.18, 0.36, ragged) * (1.0 - smoothstep(0.36, 0.5, ragged)) * (1.0 - steep);
 	ALBEDO = mix(ALBEDO, pathc, pk * 0.9);
 	ALBEDO += vec3(0.06, 0.06, 0.07) * bank;
