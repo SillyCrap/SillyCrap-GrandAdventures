@@ -3,6 +3,7 @@ extends Node3D
 ## An actual moving floor keeps actors aboard via native platform velocity, with
 ## normal movement, jumping, camera, weather and other world systems untouched.
 
+const FINISH := preload("res://scripts/jade_worksite_finishes.gd")
 const SEAT_Y := 0.68
 const MAX_SPEED := 8.0
 const ACCEL := 3.8
@@ -169,8 +170,10 @@ func _pose(wheel_delta: float) -> void:
 func _wagon() -> void:
 	var wood := _surface_material(Color(0.69,0.56,0.39),0.0,0.88)
 	wood.albedo_texture = Mats.wood_texture()
+	FINISH.wood(wood,0.63)
 	var trim := _surface_material(Color(0.14,0.094,0.056),0.0,0.92)
 	var iron := _surface_material(Color(0.16,0.21,0.22),0.67,0.48)
+	FINISH.rail(iron)
 	var gilt := _surface_material(Color(0.66,0.36,0.12),0.54,0.59)
 	# Collision is the open basin only; axles/struts/wheels cannot snag a runner.
 	_plate(_cart, Vector3(0, SEAT_Y-0.09,0), Vector3(1.48,0.18,2.70), trim, true)

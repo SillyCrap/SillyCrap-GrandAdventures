@@ -47,18 +47,24 @@ void fragment(){
 	float bed=noise2(vec2(p.x*0.43,p.y*1.09+form*1.62));
 	float fine=noise2(p*4.27+form);
 	float talus=noise2(p*0.95+vec2(17.32,6.27));
-	float damp=smoothstep(0.40,0.82,talus+0.1*form)*floor_mask;
+	// Damp capillary stains climb a few patches of the low wall, not the whole room.
+	float wicked=(1.0-smoothstep(0.09,1.65,wp.y+bed*0.77))*smoothstep(0.46,0.80,form);
+	float damp=max(smoothstep(0.42,0.78,talus+0.14*form)*floor_mask,wicked*.78);
+	float line=abs(sin(p.y*5.8+p.x*.28+form*4.2+bed*1.32));
+	float bedding=(1.0-smoothstep(.045,.24,line))*smoothstep(.32,.68,talus);
+	float flakes=smoothstep(.59,.88,noise2(p*vec2(5.3,7.0)+13.7));
 	vec3 darker=vec3(0.113,0.127,0.106);
 	vec3 chalk=vec3(0.265,0.252,0.191);
 	vec3 silt=vec3(0.234,0.173,0.105);
 	vec3 stone=mix(darker,chalk,form*0.75+bed*0.25);
 	stone=mix(stone,silt,floor_mask*(0.50+0.32*talus));
-	stone*=0.79+fine*0.39;
+	stone*=0.77+fine*0.32+bedding*.16+flakes*.11;
+	stone=mix(stone,vec3(.335,.221,.098),wicked*bed*.42);
 	stone=mix(stone,stone*vec3(0.50,0.65,0.63),damp*0.37);
 	ALBEDO=stone;
-	ROUGHNESS=mix(0.96,0.62,damp);
+	ROUGHNESS=mix(0.95,0.43,damp);
 	SPECULAR=mix(0.18,0.31,damp);
-	float raised=(bed*0.088+fine*0.026)*mix(1.12,0.64,floor_mask);
+	float raised=(bed*0.071+fine*0.025+bedding*.047+flakes*.038)*mix(1.10,0.62,floor_mask)*(1.-damp*.32);
 	vec3 dx=dFdx(wp),dy=dFdy(wp);
 	vec3 rx=cross(dy,n),ry=cross(n,dx);
 	float det=dot(dx,rx);
@@ -79,13 +85,16 @@ void vertex(){
 }
 void fragment(){
 	float side=abs(UV.x*2.0-1.0);
-	float thread=sin(local_p.x*0.59+local_p.z*2.6+sin(local_p.x*1.2-TIME*0.31)*0.79)*0.5+0.5;
-	float grain=sin(local_p.x*3.8+local_p.z*8.1-TIME*1.23)*0.5+0.5;
+	float t=TIME*.23;
+	float thread=sin(local_p.x*.59+local_p.z*2.6+sin(local_p.x*1.2-t)*.79)*.5+.5;
+	float eddy=.5+.5*sin(local_p.x*.75+local_p.z*1.94+sin(local_p.z*3.8+t)*.91-t);
+	float grain=sin(local_p.x*3.8+local_p.z*8.1-TIME*.72)*0.5+0.5;
 	float f=pow(1.0-clamp(dot(NORMAL,VIEW),0.0,1.0),3.2);
-	ALBEDO=mix(vec3(0.43,0.18,0.021),vec3(0.83,0.49,0.072),smoothstep(0.17,0.985,side))*(0.82+thread*0.26+grain*0.10);
+	float margin=smoothstep(.32,.98,side+(.5-eddy)*.19);
+	ALBEDO=mix(mix(vec3(.30,.079,.008),vec3(.62,.257,.024),eddy),vec3(.87,.52,.08),margin)*(.84+thread*.21+grain*.08);
 	EMISSION=vec3(0.71,0.285,0.026)*(0.17+thread*0.092+f*0.16);
 	NORMAL=normalize(NORMAL+vec3((grain-0.5)*0.11,(thread-0.5)*0.07,0.0));
-	ROUGHNESS=0.34+side*0.16;
+	ROUGHNESS=mix(.27,.50,margin)+eddy*.059;
 	SPECULAR=0.46;
 }
 """

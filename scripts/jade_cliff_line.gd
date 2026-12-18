@@ -16,6 +16,7 @@ const ALIGNMENT := [
 	Vector3(-218.6,172.30,-894.4),
 ]
 const WORKYARD := 6
+const FINISH := preload("res://scripts/jade_worksite_finishes.gd")
 const STONE_BEDS := """
 shader_type spatial;
 render_mode cull_disabled,diffuse_burley;
@@ -38,8 +39,20 @@ void fragment(){
 	float shade=0.69+flats*0.38+mineral*0.24+grain*0.14-crack*0.28;
 	vec3 gray=pow(COLOR.rgb,vec3(2.2))*shade*1.38;
 	float moss=smoothstep(0.52,0.82,flats*0.61+mineral*0.39);
-	ALBEDO=mix(gray,vec3(0.115,0.132,0.069),0.31*moss);
-	ROUGHNESS=0.95-grain*0.13;
+	vec3 n=normalize(cross(dFdx(p),dFdy(p)));
+	vec3 slope_tint=mix(vec3(.91,.98,1.11),vec3(1.06,.99,.82),flats);
+	float cuts=smoothstep(.38,.73,strata(p*vec3(1.97,2.80,2.17)+mineral*1.72));
+	float snow=smoothstep(.46,.91,abs(n.y))*(1.-moss)*smoothstep(.47,.79,flats);
+	ALBEDO=mix(gray*slope_tint,vec3(.106,.139,.089),.38*moss);
+	ALBEDO=mix(ALBEDO,vec3(.39,.43,.47),snow*.38);
+	float h=flats*.06+grain*.017+cuts*.038-crack*.058;
+	vec3 dx=dFdx(p),dy=dFdy(p);
+	vec3 rx=cross(dy,n), ry=cross(n,dx);
+	float det=dot(dx,rx);
+	vec3 grad=sign(det)*(rx*dFdx(h)+ry*dFdy(h))/max(abs(det),.000001);
+	grad*=min(1.,.47/max(length(grad),.001));
+	NORMAL=normalize(NORMAL-(VIEW_MATRIX*vec4(grad,0.)).xyz);
+	ROUGHNESS=.95-grain*.10-snow*.05;
 	SPECULAR=0.23;
 }
 """
@@ -431,6 +444,8 @@ static func _surface() -> SurfaceTool:
 
 func _finish(st: SurfaceTool, label: String, tex: Texture2D, rough: float, parent: Node3D = null) -> MeshInstance3D:
 	st.generate_normals()
+	if tex != null or label == "TwinWornRails":
+		st.generate_tangents()
 	var mesh := st.commit()
 	if not mesh or mesh.get_surface_count()==0:
 		return null
@@ -443,6 +458,17 @@ func _finish(st: SurfaceTool, label: String, tex: Texture2D, rough: float, paren
 	surface.albedo_texture = tex
 	surface.roughness = rough
 	surface.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if tex == Mats.wood_texture():
+		FINISH.wood(surface,0.64)
+	elif tex != null and tex == Mats.stone_texture():
+		var path := String(tex.resource_path).get_basename()+"_n.png"
+		if not tex.resource_path.is_empty() and ResourceLoader.exists(path):
+			surface.normal_texture = load(path)
+			surface.normal_enabled = true
+			surface.normal_scale = 0.44
+	elif label == "TwinWornRails":
+		surface.metallic = 0.59
+		FINISH.rail(surface)
 	piece.material_override = surface
 	(parent if parent else self).add_child(piece)
 	return piece
