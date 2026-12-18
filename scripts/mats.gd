@@ -170,9 +170,13 @@ uniform bool has_snow_tex = false;
 uniform float parallax = 0.035;         // depth: the texture's dark parts sink as you look across it (metres)
 varying vec3 wpos;
 varying vec3 wnorm;
-float vh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float vn2(vec2 p) {
-	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+float vh(highp vec2 p) {
+	highp vec3 f = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+	f += dot(f, f.yzx + 19.19);
+	return fract((f.x + f.y) * f.z);
+}
+float vn2(highp vec2 p) {
+	highp vec2 i = floor(p); highp vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(vh(i), vh(i + vec2(1, 0)), f.x), mix(vh(i + vec2(0, 1)), vh(i + vec2(1, 1)), f.x), f.y);
 }
 float rockiness(vec3 p) {               // lumpy, blocky rock: a few octaves on the three planes
@@ -192,14 +196,7 @@ void vertex() {
 }
 // No visible tiling: each lookup is blended with a second one, turned and at another scale, the mix
 // wandering over the surface in slow noise; and the whole thing drifts in tone over metres.
-float vn_s(vec2 p) {
-	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-	float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5453);
-	float b = fract(sin(dot(i + vec2(1, 0), vec2(127.1, 311.7))) * 43758.5453);
-	float c = fract(sin(dot(i + vec2(0, 1), vec2(127.1, 311.7))) * 43758.5453);
-	float d = fract(sin(dot(i + vec2(1, 1), vec2(127.1, 311.7))) * 43758.5453);
-	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
-}
+float vn_s(highp vec2 p) { return vn2(p); }
 vec4 untiled(sampler2D t, vec2 uv) {
 	float k = smoothstep(0.3, 0.7, vn_s(uv * 0.23));
 	vec2 uv2 = organic ? mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * uv * 0.71 + vec2(0.37, 0.71)
@@ -214,11 +211,7 @@ vec3 tri(vec3 p, vec3 n) {
 	vec3 c = untiled(tex, p.xy * scale).rgb;
 	return (a * w.x + b * w.y + c * w.z) * (0.88 + 0.24 * vn_s(p.xz * 0.09 + p.y * 0.05));
 }
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float vnoise(vec2 p) {
-	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
-}
+float vnoise(highp vec2 p) { return vn2(p); }
 vec3 col_at(vec3 p, vec3 n) {
 	if (along_slope) {
 		vec3 down = normalize(vec3(n.x, 0.0, n.z) + vec3(0.0001));
@@ -269,7 +262,8 @@ vec3 projected_slope(vec3 p, vec3 n) {
 void fragment() {
 	vec3 nrm = wnorm;
 	if (displace > 0.0) {                    // the real (displaced) surface's own normal: faceted, chunky rock
-		vec3 gn = normalize(cross(dFdy(wpos), dFdx(wpos)));
+		highp vec3 cross_plane = cross(dFdy(wpos),dFdx(wpos));
+		vec3 gn = dot(cross_plane,cross_plane)>1e-12 ? normalize(cross_plane) : nrm;
 		if (dot(gn, nrm) < 0.0) { gn = -gn; }
 		nrm = normalize(mix(nrm, gn, 0.85));
 	}
@@ -293,7 +287,9 @@ void fragment() {
 		float d2 = h_at(sp + t2 * e, nrm) - h_at(sp - t2 * e, nrm);
 		slope = -(t1 * d1 + t2 * d2) * 4.0;
 	}
-	vec3 bumped = normalize(nrm + slope * bump);
+	highp float meters_per_pixel = max(length(dFdx(wpos)),length(dFdy(wpos)));
+	float detail = 1.0 - smoothstep(0.32, 1.9, meters_per_pixel);
+	vec3 bumped = normalize(nrm + slope * bump * detail);
 	col *= tint;
 	float up = nrm.y;
 	float drift = vnoise(wpos.xz * 1.7) * 0.35 + vnoise(wpos.xz * 6.0) * 0.15;
