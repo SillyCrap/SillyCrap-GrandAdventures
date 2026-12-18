@@ -139,6 +139,7 @@ func build(terrain: Terrain) -> Node3D:
 			Kit.place(self,"pines",Vector3(p.x,h-0.84,p.y), p.x * 0.49, row[1])
 	_shore_geology(terrain,samples)
 	_lookout(terrain,samples)
+	_waypost(terrain,samples)
 	WaterFx.splash(self, FEEDER[-2] + Vector3.UP * 0.02, 1.10, "water", Vector3(-1,0,1).normalized(), false)
 	WaterFx.splash(self, OVERFLOW[-2] + Vector3.UP * 0.02, 1.50, "water", Vector3(-1,0,1).normalized(), false)
 	return self
@@ -197,6 +198,27 @@ func _lookout(terrain: Terrain, samples: PackedVector3Array) -> void:
 		var b:Vector3=skirt[i+1]+Vector3.UP*.70
 		var beam:=Architecture._box(deck,Vector3(.12,(b-a).length()+.14,.11),(a+b)*.5,Mats.wood())
 		beam.basis = Basis(Quaternion(Vector3.UP,(b-a).normalized()))
+
+
+func _waypost(terrain: Terrain, samples: PackedVector3Array) -> void:
+	var at := Vector2(55.55,-4.25)
+	var h := terrain.visual_surface_y(at.x,at.y,samples)
+	var post := Node3D.new()
+	post.name="OverlookWaypost"
+	post.position=Vector3(at.x,h-.07,at.y)
+	post.rotation.y=-1.08
+	add_child(post)
+	Architecture._box(post,Vector3(.29,.23,.29),Vector3(0,.09,0),Mats.stone())
+	Architecture._box(post,Vector3(.12,1.71,.15),Vector3(0,.80,0),Mats.dark_wood())
+	Architecture._box(post,Vector3(1.29,.27,.14),Vector3(.15,1.42,0),Mats.wood())
+	var legend:=Label3D.new()
+	legend.text="GLACIER  ›"
+	legend.modulate=Color(.96,.87,.67)
+	legend.outline_size=8
+	legend.font_size=40
+	legend.pixel_size=.0043
+	legend.position=Vector3(.15,1.422,.083)
+	post.add_child(legend)
 
 
 func _lake(center: Vector3, radii: Vector2, label: String, terrain: Terrain, samples: PackedVector3Array) -> void:
@@ -297,15 +319,20 @@ float flow_noise(vec2 q) {
 void fragment() {
 	float creek=COLOR.g;
 	float rapid=COLOR.b;
-	float ripple=sin(UV.x*1.7+UV.y*0.88+TIME*1.02+sin(UV.y*0.74-TIME*0.35));
-	float shimmer=sin(UV.y*2.08-UV.x*1.36-TIME*0.81);
-	float across=UV2.x+0.042*sin(UV2.y*0.68);
-	float travel=UV2.y-TIME*(2.35+rapid*2.65);
-	float ribbons=flow_noise(vec2(across*8.55,travel*0.43));
-	float wisps=flow_noise(vec2(across*22.4+4.7,travel*0.81-3.7));
-	float churn=flow_noise(vec2(across*4.2,travel*0.19));
-	float foam=smoothstep(0.42,0.86,mix(ribbons,wisps,0.39)+rapid*0.22+churn*0.11)
-		* creek * (0.44+rapid*0.52);
+	float ph_a=UV.x*1.7+UV.y*0.88+TIME*1.02+sin(UV.y*0.74-TIME*0.35);
+	float ph_b=UV.y*2.08-UV.x*1.36-TIME*0.81;
+	float ripple=sin(ph_a);
+	float shimmer=sin(ph_b);
+	float foam=0.0;
+	if (creek > 0.5) {
+		float across=UV2.x+0.042*sin(UV2.y*0.68);
+		float travel=UV2.y-TIME*(2.35+rapid*2.65);
+		float ribbons=flow_noise(vec2(across*8.55,travel*0.43));
+		float wisps=flow_noise(vec2(across*22.4+4.7,travel*0.81-3.7));
+		float churn=flow_noise(vec2(across*4.2,travel*0.19));
+		foam=smoothstep(0.42,0.86,mix(ribbons,wisps,0.39)+rapid*0.22+churn*0.11)
+			* creek * (0.44+rapid*0.52);
+	}
 	float sheen=pow(1.0-clamp(abs(dot(NORMAL,VIEW)),0.0,1.0),4.0);
 	float inset=1.0-smoothstep(0.02,1.0,COLOR.r);
 	float inlet=length((UV-vec2(105.1,-24.0))*vec2(1.0,0.92));
@@ -318,8 +345,14 @@ void fragment() {
 	ALBEDO=mix(water*(1.0+ripple*0.052+shimmer*0.041),vec3(0.64,0.78,0.83),foam*0.80);
 	EMISSION=vec3(0.027,0.066,0.071)*(1.0-creek)*(0.37+sheen*0.58+inset*0.22+rings*0.19);
 	ALBEDO+=vec3(0.032,0.063,0.070)*rings;
-	ROUGHNESS=mix(0.24,0.63,foam);
-	SPECULAR=0.28;
+	float lip=(1.0-smoothstep(0.022,0.092,COLOR.r))*smoothstep(0.50,0.89,COLOR.a)
+		*(0.61+shimmer*0.39)*(1.0-creek);
+	ALBEDO=mix(ALBEDO,vec3(0.39,0.60,0.60),lip*0.23);
+	vec2 tilt=vec2(cos(ph_a),cos(ph_b))*0.035*(1.0-creek);
+	vec3 perturbed=vec3(tilt.x-tilt.y*0.54,0.0,tilt.y+tilt.x*0.42);
+	NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(perturbed,0.0)).xyz);
+	ROUGHNESS=mix(0.22,0.63,foam)+lip*0.065;
+	SPECULAR=0.31;
 	ALPHA=COLOR.a*(0.95+creek*0.02);
 }
 """

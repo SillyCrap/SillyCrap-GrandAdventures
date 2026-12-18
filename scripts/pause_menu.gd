@@ -408,7 +408,7 @@ func _refresh_map() -> void:
 	var entries: Array = snap.get("entries", [])
 	var visited: Dictionary = snap.get("visited", {})
 	map_ink.set_map(entries, visited, snap.get("marker_id", ""))
-	map_count.text = "%d/%d discovered" % [visited.size(), entries.size()]
+	map_count.text = "%d/%d places charted" % [entries.size(), ExplorationMap.SITES.size()]
 
 
 func _journal_page() -> Control:
