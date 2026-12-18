@@ -4,6 +4,8 @@ class_name EastTerraceCliffs
 ## Every buttress grows out of the sampled terrain, outside the bridge and trail envelopes.
 ## The terrain remains the sole ground collider.
 
+const TARN := preload("res://scripts/glacier_tarn.gd")
+
 const OUTLINE := [
 	Vector2(-0.87, -0.65), Vector2(-0.32, -1.0), Vector2(0.39, -0.91), Vector2(0.92, -0.58),
 	Vector2(1.0, 0.31), Vector2(0.60, 0.95), Vector2(-0.63, 0.89), Vector2(-1.0, 0.27)
@@ -57,6 +59,9 @@ func build(terrain: Terrain, bridge: RopeBridge) -> EastTerraceCliffs:
 
 
 func _buttress(terrain: Terrain, p: Vector3, tangent: Vector3, uphill: Vector3, width: float, depth: float, key: int, ledge_scale: float = 1.0) -> void:
+	# Leave the newly charted ledge free of visual-only rocks as well as collision.
+	if TARN.trail_sample(p.x,p.z).x < maxf(width,depth)+2.25 or TARN.water_clear(p.x,p.z):
+		return
 	var near := p - uphill * depth
 	var back := p + uphill * depth
 	var low := terrain.ground_y(near.x, near.z)

@@ -12,6 +12,8 @@ const BRIDGE_CLEAR := Rect2(36.0, -12.0, 32.0, 32.0) # preserve the existing cle
 const FIRST_STAIR := Vector3(54.0, 16.2, -8.5)
 # The old waterfall pointed across the ledge it was supposed to drain.
 # Keep the runoff on the exposed mountain flank, east of the stair rail.
+const DOCK_STAIR_START := Vector3(52.5, 29.5, -43.85)
+const DOCK_STAIR_END := Vector3(52.5, 32.025, -47.65)
 const SPRING_HEAD := Vector2(69.20,-32.30)
 const SPRING_DRAIN := Vector2(62.30,-22.55)
 # Crest and toe of each rock shelf (upstream to downstream). The trough
@@ -72,8 +74,7 @@ func build(level) -> Terraces:
 		var ax := clampf((b[0] + b[2]) * 0.5, a[0] + 1.6, a[2] - 1.6)
 		var bx := clampf((a[0] + a[2]) * 0.5, b[0] + 1.6, b[2] - 1.6)
 		_stairs(Vector3(ax, a[4], a[1] + 0.9), Vector3(bx, b[4], b[3] - 0.8), 2.2)
-	var last: Array = LEDGES[-1]
-	_stairs(Vector3(52.5, last[4], last[1] + 0.9), Vector3(52.5, PEAK[4], PEAK[3] - 0.8), 2.6)
+	_build_dock_stair()
 	_ledge_spring(level.terrain)
 	for t in LEDGES:                                                       # a lantern on each ledge
 		_lantern(Vector3(t[0] + 0.8, t[4], (t[1] + t[3]) * 0.5))
@@ -94,6 +95,26 @@ func build(level) -> Terraces:
 ## The stream hugs the visible rock all the way down the snow gully, then
 ## enters a small covered stone drain on the cliff side of the back ledge.
 ## It has no collision or impact on the stairs/embarkation.
+func _build_dock_stair() -> void:
+	_stairs(DOCK_STAIR_START, DOCK_STAIR_END, 2.72)
+	# Reach the top of the cliff before meeting its vertical side; then bridge the seam.
+	var cap := StaticBody3D.new()
+	cap.name = "CloudDockStairLanding"
+	cap.position = Vector3(DOCK_STAIR_END.x, 31.85, -48.48)
+	var box := BoxShape3D.new()
+	box.size = Vector3(2.72, 0.30, 1.84)
+	var collision := CollisionShape3D.new()
+	collision.shape = box
+	cap.add_child(collision)
+	var slab := BoxMesh.new()
+	slab.size = box.size
+	slab.material = Mats.stone()
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = slab
+	cap.add_child(mesh)
+	add_child(cap)
+
+
 func _ledge_spring(terrain: Terrain) -> void:
 	var water: Node3D = load("res://scripts/glacier_tarn.gd").new()
 	water.name = "RidgeSnowmeltGully"

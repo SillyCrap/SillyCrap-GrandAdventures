@@ -18,6 +18,7 @@ var _rope: StandardMaterial3D
 var _hoist_line: MeshInstance3D
 var _ore: Node3D
 var _handwheel: Node3D
+var _survey: HighMountain
 
 
 static func gorge_height(x: float, z: float, original: float) -> float:
@@ -59,6 +60,7 @@ func build(center: Vector3, destination: Vector3, lava: ShaderMaterial) -> Vecto
 	_span(station, Vector3(0, DECK_Y - 0.03, 10.50), Vector3(0, -0.08, 14.3), 4.25, false)
 	for x in [-2.02, 2.02]:
 		_guard(station, Vector3(x, DECK_Y, -7.90), Vector3(x, DECK_Y, 9.8))
+	_survey = HighMountain.new()
 	# The entire approach is walkable; the freight operations only occupy the left apron.
 	_span(station, Vector3(0, -0.08, 20.5), Vector3(0, DECK_Y + 0.17, 23.94), 4.8, false)
 	_deck(station, 0, 4.8, 23.8, 31.15)
@@ -78,6 +80,8 @@ func build(center: Vector3, destination: Vector3, lava: ShaderMaterial) -> Vecto
 	_crane(station)
 	_lamps(station)
 	_lava_gorge(lava)
+	_survey.free()
+	_survey = null
 
 	# Ferry yaw comes from the actual two stops. Walk through its open local -X side,
 	# not into either of the local +/-Z saddle rails, even if the arrival point moves.
@@ -108,9 +112,13 @@ func _ore_yard(station: StaticBody3D) -> void:
 	art.dark_timber = _seared
 	station.add_child(art)
 	for z: float in [-4.35,0,4.07]:
+		var head := Vector3(-2.23,-0.28,z)
+		var foot := _foot(art.position+head)
 		art.strut(Vector3(-2.28,-0.45,z),Vector3(4.39,-0.47,z),Vector2(0.31,0.40),_seared)
-		art.strut(Vector3(-2.23,-0.28,z),Vector3(3.65,-13.2,z-2.8),Vector2(0.38,0.48),_seared)
-		art.strut(Vector3(-2.23,-0.28,z),Vector3(-0.48,-9.05,z-3.75),Vector2(0.31,0.36),_wood)
+		art.strut(head,foot-art.position,Vector2(0.46,0.53),_seared)
+		art.strut(head.lerp(foot-art.position,0.65),Vector3(3.24,-0.52,z-1.58),Vector2(0.32,0.36),_wood)
+		_wharf_socket(art,art.position+head,foot,0.49)
+
 	for x: float in [-1.85,1.88]:
 		for z: float in [-0.53,3.03]:
 			art.box(Vector3(x,1.39,z),Vector3(0.22,2.80,0.25),_seared)
@@ -213,20 +221,65 @@ func _guard(body: StaticBody3D, a: Vector3, b: Vector3) -> void:
 
 
 func _trestle(body: StaticBody3D) -> void:
+	# Make the great load-bearing triangles from the concept line up with
+	# real basalt, not an arbitrary drop formula at the lip of the gorge.
+	var art := HARBOR_ART.new()
+	art.name = "SurveyedBasaltSeats"
+	body.add_child(art)
 	for ix in 4:
 		var z := 28.0 + float(ix) * 4.28
 		var w := 2.20 if ix == 0 else 4.18
 		var x := 0.0 if ix == 0 else -1.7
-		var foot := -7.0 - float(ix) * 9.5
-		_strut(body, Vector3(x - w - 0.6, 0.44, z), Vector3(x + w + 0.6, 0.44, z), Vector2(0.42, 0.57), _seared)
-		for s in [-1.0, 1.0]:
-			var p := Vector3(x + float(s) * w, 0.22, z)
-			var base := Vector3(x + float(s) * (w - 0.65), foot, z - 1.5)
-			_strut(body, p, base, Vector2(0.64, 0.70), _seared)
-			_block(body, p - Vector3.UP * 0.55, Vector3(0.78, 0.25, 0.84), _iron)
-			_strut(body, base.lerp(p, 0.48), Vector3(x - s * w, 0.19, z), Vector2(0.32, 0.44), _wood)
+		art.strut(Vector3(x - w - 0.6, 0.44, z), Vector3(x + w + 0.6, 0.44, z), Vector2(0.42, 0.57), _seared)
+		for side: float in [-1.0, 1.0]:
+			var p := Vector3(x + side*w, 0.22, z)
+			var base := _foot(p)
+			art.strut(p,base,Vector2(0.64,0.70),_seared)
+			art.box(p-Vector3.UP*0.55,Vector3(0.78,0.25,0.84),_iron)
+			art.strut(base.lerp(p,0.47),Vector3(x-side*w,0.19,z),Vector2(0.35,0.44),_wood)
+			_wharf_socket(art,p,base,0.69)
 			if ix > 0:
-				_strut(body, p, base + Vector3(0, 6.8, -4.4), Vector2(0.36, 0.39), _seared)
+				var knee := _foot(p-Vector3(0,0,3.1))
+				art.strut(p,knee,Vector2(0.39,0.45),_seared)
+	art.flush("BasaltKeyedTrestle")
+
+
+func _foot(head: Vector3) -> Vector3:
+	var result := Vector3(head.x,minf(_gorge_rock(head)-1.23,head.y-1.30),head.z)
+	var best := head.distance_to(result)
+	for reach: float in [1.8,3.6,5.3,7.5,9.7,12.0,14.0]:
+		for offset: float in [0.0,-0.9,0.9]:
+			var p := head+Vector3(offset,0,-reach)
+			p.y = minf(_gorge_rock(p)-1.13,head.y-maxf(1.44,reach*0.67))
+			var cost := p.distance_to(head)+reach*0.17
+			if cost < best:
+				result = p
+				best = cost
+	return result
+
+
+func _wharf_socket(art, head: Vector3, foot: Vector3, width: float) -> void:
+	for j in range(1,29):
+		var p := head.lerp(foot,float(j)/28.0)
+		if p.y <= _gorge_rock(p):
+			if p.y < -1.37:
+				art.foot_socket(p-art.position,(head-foot).normalized(),width,_stone)
+			return
+
+
+## Same height samples/bilinear interpolation as HighMountain.ground_y.
+## Mount Gloom is well above the town seam, so only the four nearby
+## samples are needed. The values determine art; no terrain data changes.
+func _gorge_rock(p: Vector3) -> float:
+	var global := position+basis*p
+	var step := HighMountain.STEP
+	var x := floorf((global.x-HighMountain.X0)/step)*step+HighMountain.X0
+	var z := floorf((global.z-HighMountain.Z0)/step)*step+HighMountain.Z0
+	var u := (global.x-x)/step
+	var v := (global.z-z)/step
+	var low := lerpf(_survey.height_at(x,z),_survey.height_at(x+step,z),u)
+	var high := lerpf(_survey.height_at(x,z+step),_survey.height_at(x+step,z+step),u)
+	return lerpf(low,high,v)-position.y
 
 
 func _weighhouse(body: StaticBody3D) -> void:

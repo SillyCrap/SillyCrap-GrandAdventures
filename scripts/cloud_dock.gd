@@ -60,12 +60,13 @@ func build(berth: Vector3, next_stop: Vector3, rock_surface: Terrain = null) -> 
 	_stair("LookoutStair", LOOKOUT_START, LOOKOUT_END, 2.35)
 	_pavilion(Vector3(46.95, LOOKOUT_Y, -65.8))
 	_entry_gate(Vector3(52.52, MAIN_Y, -52.1))
+	_ridge_arrival_lane()
 	_freight_shelter(Vector3(61.55, MAIN_Y, -63.5))
 	crane = _crane_at(Vector3(62.35, MAIN_Y, -72.0), 1.0, -0.68)
 	_crane_at(Vector3(44.0, LOWER_Y, -78.03), 0.72, 0.60)
 	_gangway(berth, next_stop)
-	for p in [Vector3(55.18, MAIN_Y, -73.4), Vector3(59.4, MAIN_Y, -72.5), Vector3(62.1, MAIN_Y, -74.65), Vector3(45.9, LOWER_Y, -74.9),
-			Vector3(52.15, LOWER_Y, -78.4), Vector3(55.1, MAIN_Y, -65.35)]:
+	for p in [Vector3(57.24, MAIN_Y, -73.65), Vector3(59.4, MAIN_Y, -72.5), Vector3(62.1, MAIN_Y, -74.65), Vector3(45.9, LOWER_Y, -74.9),
+			Vector3(52.15, LOWER_Y, -78.4), Vector3(57.13, MAIN_Y, -65.55)]:
 		_crate(p)
 		_barrel(p + Vector3(0.71, 0, -0.4))
 	for p in [Vector3(52.6, MAIN_Y, -75.2), Vector3(56.5, MAIN_Y, -75.1), Vector3(63.5, MAIN_Y, -68.15), Vector3(52.9, LOWER_Y, -77.6)]:
@@ -109,20 +110,24 @@ func _deck(label: String, at: Vector3, size: Vector2) -> StaticBody3D:
 ## ending at an arbitrary height. Footings and braces are visual: the route above is unchanged.
 func _supports(body: Node3D, half_x: float, half_z: float, drop: float) -> void:
 	var wood := Mats.dark_wood()
-	var structure := Node3D.new()
+	var structure := HARBOR_ART.new()
 	structure.name = "RockAnchoredTrestle"
 	body.add_child(structure)
 	var rows: Array[Array] = []
 	for z: float in [-half_z, 0.0, half_z]:
 		var bent: Array[Vector3] = []
 		var heads: Array[Vector3] = []
-		_beam(structure, Vector3(-half_x, -0.47, z), Vector3(half_x, -0.47, z), Vector2(0.33, 0.46), wood)
+		structure.strut(Vector3(-half_x, -0.47, z), Vector3(half_x, -0.47, z), Vector2(0.33, 0.46), wood)
 		for px: float in [-half_x, -half_x * 0.32, half_x * 0.32, half_x]:
 			var head := Vector3(px, -0.32, z)
 			var foot := _find_rock_anchor(body.position + head, drop) - body.position
 			var thickness := clampf(0.35 + (head.y - foot.y) * 0.014, 0.35, 0.61)
-			_beam(structure, head, foot, Vector2(thickness, thickness * 1.04), wood)
-			_box(structure, Vector3(thickness + 0.13, 0.22, thickness + 0.12), head - Vector3.UP * 0.22, _iron)
+			structure.strut(head, foot, Vector2(thickness, thickness * 1.04), wood)
+			structure.box(head - Vector3.UP * 0.22, Vector3(thickness + 0.13, 0.22, thickness + 0.12), _iron)
+			if _rock_surface and head.distance_to(foot) > 1.60:
+				var seat := _exposed_rock_contact(body.position + head, body.position + foot) - body.position
+				if seat.y <= -1.35:
+					structure.foot_socket(seat, (head-foot).normalized(), thickness)
 			bent.append(foot)
 			heads.append(head)
 		_brace_bent(structure, heads, bent, wood)
@@ -136,21 +141,23 @@ func _supports(body: Node3D, half_x: float, half_z: float, drop: float) -> void:
 		for k in [0, 3]:
 			var a: Vector3 = ah[k]
 			var b: Vector3 = bh[k]
-			_beam(structure, a.lerp(af[k], 0.10), b.lerp(bf[k], 0.10), Vector2(0.27, 0.33), wood)
+			structure.strut(a.lerp(af[k], 0.10), b.lerp(bf[k], 0.10), Vector2(0.27, 0.33), wood)
 			for frac: float in [0.24, 0.57]:
 				if (a.y - float((af[k] as Vector3).y)) * frac > 1.25 or (b.y - float((bf[k] as Vector3).y)) * frac > 1.25:
-					_beam(structure, a.lerp(af[k], frac), b.lerp(bf[k], frac + 0.23), Vector2(0.24, 0.28), wood)
+					structure.strut(a.lerp(af[k], frac), b.lerp(bf[k], frac + 0.23), Vector2(0.24, 0.28), wood)
+
+	structure.flush("BatchedRockAnchoredTrestle")
 
 
-func _brace_bent(root: Node3D, heads: Array[Vector3], feet: Array[Vector3], wood: Material) -> void:
+func _brace_bent(root, heads: Array[Vector3], feet: Array[Vector3], wood: Material) -> void:
 	for i in heads.size() - 1:
 		var a := heads[i]
 		var b := heads[i + 1]
 		if maxf(a.y - feet[i].y, b.y - feet[i + 1].y) < 2.4:
 			continue
-		_beam(root, a.lerp(feet[i], 0.31), b.lerp(feet[i + 1], 0.31), Vector2(0.27, 0.30), wood)
-		_beam(root, a.lerp(feet[i], 0.78), b.lerp(feet[i + 1], 0.16), Vector2(0.24, 0.26), wood)
-		_beam(root, b.lerp(feet[i + 1], 0.77), a.lerp(feet[i], 0.32), Vector2(0.22, 0.25), wood)
+		root.strut(a.lerp(feet[i], 0.31), b.lerp(feet[i + 1], 0.31), Vector2(0.27, 0.30), wood)
+		root.strut(a.lerp(feet[i], 0.78), b.lerp(feet[i + 1], 0.16), Vector2(0.24, 0.26), wood)
+		root.strut(b.lerp(feet[i + 1], 0.77), a.lerp(feet[i], 0.32), Vector2(0.22, 0.25), wood)
 
 
 func _find_rock_anchor(head: Vector3, fallback_drop: float) -> Vector3:
@@ -170,6 +177,74 @@ func _find_rock_anchor(head: Vector3, fallback_drop: float) -> Vector3:
 			cost = fit
 			best = foot
 	return best
+
+
+## Follow the timber's actual axis to its highest point touching rock; a
+## vertical Y sample at the tip alone leaves awkward unconnected collars.
+func _exposed_rock_contact(head: Vector3, foot: Vector3) -> Vector3:
+	if _rock_surface == null:
+		return foot
+	var before := head
+	for step in range(1,19):
+		var at := head.lerp(foot,float(step)/18.0)
+		# Use rendered rock for the visible seam; keep selecting feet from
+		# min(collider, visible) so the timber still embeds in both surfaces.
+		if at.y < _rock_surface.visual_surface_y(at.x, at.z, _rock_mesh_vertices):
+			var low := at
+			var high := before
+			for i in 7:
+				var m := (low+high)*0.5
+				if m.y < _rock_surface.visual_surface_y(m.x,m.z,_rock_mesh_vertices):
+					low = m
+				else:
+					high = m
+			return high
+		before = at
+	return foot
+
+
+## Weathered slate gives the pilgrim a clear reading from stair to gate to
+## plank deck. Branch markings lead to the lookout and freight stairs.
+## Tops sit flush with the packed-snow floor, no gameplay blocker or collider.
+func _ridge_arrival_lane() -> void:
+	var lane := HARBOR_ART.new()
+	lane.name = "RidgeStoneArrivalLane"
+	lane.position.y = MAIN_Y
+	add_child(lane)
+	var tones := []
+	for tint: Color in [Color(0.82,0.85,0.89),Color(0.68,0.72,0.79),Color(0.74,0.76,0.77)]:
+		tones.append(Mats.snowy(Mats.stone_texture(),1.48,0.23,tint,false,0.97,0.64))
+	var centers := [Vector2(52.52,-49.54),Vector2(52.52,-52.72),Vector2(53.05,-56.25),
+		Vector2(53.69,-61.22),Vector2(54.6,-65.5),Vector2(55.54,-68.56)]
+	_lane_stones(lane,centers,tones,2.36,7105)
+	_lane_stones(lane,[Vector2(52.22,-56.18),Vector2(50.70,-54.86),Vector2(47.82,-54.66),Vector2(47.70,-56.77)],tones,1.17,3928)
+	_lane_stones(lane,[Vector2(54.65,-65.76),Vector2(51.89,-67.55),Vector2(49.55,-69.58)],tones,1.29,9922)
+	lane.flush("RidgeSlatePaths")
+
+
+func _lane_stones(lane, points: Array, materials: Array, width: float, salt: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = salt
+	for i in points.size() - 1:
+		var a: Vector2 = points[i]
+		var b: Vector2 = points[i+1]
+		var heading := (b-a).normalized()
+		var side := Vector2(-heading.y,heading.x)
+		var count := maxi(2,ceili(a.distance_to(b)*1.68))
+		var step := a.distance_to(b)/count
+		# Three loose courses, staggered joints with a worn uneven edge.
+		for n in count:
+			for row in 3:
+				if row != 1 and rng.randf() < 0.15:
+					continue
+				var offset := rng.randf_range(-0.06,0.06)
+				var drift := (float(row)-1.0)*width/3.0+offset
+				var t := (float(n)+0.48 + (0.07 if row%2!=0 else -0.04))/count
+				var spot := a.lerp(b,t)+side*drift
+				var yaw := atan2(heading.x,heading.y)+rng.randf_range(-0.14,0.14)
+				var h := rng.randf_range(0.058,0.087)
+				lane.box(Vector3(spot.x,-0.018,spot.y),Vector3(width/3.0-offset-0.044,h,step-0.041),
+					materials[rng.randi_range(0,materials.size()-1)], Basis(Vector3.UP,yaw))
 
 
 func _rock_height_for_pile(x: float, z: float) -> float:

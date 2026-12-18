@@ -23,7 +23,7 @@ static func _look() -> void:
 	if normal:
 		_slate.set_shader_parameter("rock_normal",normal)
 		_slate.set_shader_parameter("bump_enabled",true)
-	_ice = BearCrag._shader(BearCrag.CRAG_ICE)
+	_ice = BearCrag._shader(ICE_LAMINAE)
 	_canvas = BearCrag._finish(Color(0.53,0.35,0.215),0.94)
 	_metal = BearCrag._finish(Color(0.075,0.096,0.111),0.64)
 	_metal.metallic = 0.48
@@ -139,7 +139,7 @@ static func _rear_crag(parent: Node3D) -> void:
 			flank_snow.append(0.72+ridge*0.19+split*0.07)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_smooth_group(-1)
+	st.set_smooth_group(0)
 	for row in ROWS:
 		for i in RIMS-1:
 			var a:=row*RIMS+i;var b:=a+1;var c:=a+RIMS;var d:=c+1
@@ -212,6 +212,9 @@ static func _vault(parent: Node3D) -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_smooth_group(-1)
 	for r in tally-1:
+		# The cliff's outer skin blends at small seams, but the lip,
+		# groove and lee recess stay separate smooth islands of stone.
+		st.set_smooth_group(1 if coats[r] > 0.48 else (2 if coats[r] > 0.015 else 3))
 		for i in COUNT:
 			var a := points[r][i]; var b := points[r][i+1]; var c := points[r+1][i]; var d := points[r+1][i+1]
 			var ca := coats[r]; var cb := coats[r+1]
@@ -221,10 +224,12 @@ static func _vault(parent: Node3D) -> void:
 				_coated_tri(st,a,b,d,ca,ca,cb);_coated_tri(st,a,d,c,ca,cb,cb)
 	# The rear spans the full vault. Deliberately overlap the tunnel
 	# wall/floor by a few cm so a faraway snowy backdrop cannot leak through.
+	st.set_smooth_group(4)
 	for y in 7:
 		for x in 15:
 			var a := _rear(x,y);var b := _rear(x+1,y);var c := _rear(x,y+1);var d := _rear(x+1,y+1)
 			_coated_tri(st,a,b,c,0,0,0);_coated_tri(st,b,d,c,0,0,0)
+	st.set_smooth_group(5)
 	var edge := [Vector2(4.25,0.50),Vector2(4.05,-1.82),Vector2(3.56,-4.9),Vector2(3.38,-7.99)]
 	for j in edge.size()-1:
 		for i in 10:
@@ -274,8 +279,8 @@ static func _lantern(parent: Node3D, at: Vector3, m: float) -> void:
 	var light := OmniLight3D.new()
 	light.position = at + Vector3(0,-0.28,0.37)
 	light.light_color = Color(1.0,0.64,0.30)
-	light.light_energy = 3.05*m
-	light.omni_range = 6.2*m
+	light.light_energy = 2.12*m
+	light.omni_range = 5.65*m
 	light.omni_attenuation = 1.24
 	light.shadow_enabled = false
 	parent.add_child(light)
@@ -515,30 +520,63 @@ void fragment() {
 	highp vec3 p=local_pos;
 	float strata=noise3(p*vec3(1.85,3.35,1.49));
 	float coarse=noise3(p*0.70);
-	float bed = p.y*6.4 + p.x*1.34 + p.z*1.72 + strata*1.67;
-	float seam=(1.0-smoothstep(0.05,max(0.12,fwidth(bed)*1.24),abs(fract(bed)-0.51)))*smoothstep(0.25,0.77,coarse);
+	float shingle = noise3(p*vec3(2.7,0.47,2.45));
+	float strike = p.x*0.52+p.z*0.41;
+	float bed = p.y*3.4 + strike*1.17 + strata*1.44 + shingle*0.71;
+	float seam=(1.0-smoothstep(0.043,max(0.12,fwidth(bed)*1.24),abs(fract(bed)-0.51)))*smoothstep(0.26,0.78,coarse);
+	float rind=smoothstep(0.4,0.78,shingle)*(0.43+coarse*0.57);
 	float outer=clamp(COLOR.r*1.95,0.0,1.0);
 	float normal_y=abs(up_normal.y);
-	float snow=smoothstep(0.36,0.77,normal_y+(coarse-0.53)*0.48+(strata-0.55)*0.17)
-		*smoothstep(0.23,0.81,COLOR.r+coarse*0.16)*smoothstep(1.85,3.5,p.y);
+	float exposed_shelf=smoothstep(0.21,0.73,COLOR.r+(coarse-0.48)*0.23);
+	float wind_shadow=smoothstep(0.18,0.81,normal_y + (shingle-0.47)*0.38+(coarse-0.51)*0.31);
+	float snow=wind_shadow*exposed_shelf*smoothstep(1.96,4.15,p.y)*smoothstep(0.21,0.78,coarse*0.64+strata*0.43);
+	float melt=(1.0-snow)*exposed_shelf*(1.0-smoothstep(0.42,0.86,normal_y))*smoothstep(0.44,0.80,shingle);
 	vec3 weights=pow(abs(up_normal),vec3(3.2));
 	weights/=max(dot(weights,vec3(1)),0.001);
 	vec3 sample_p=p*0.61+vec3(coarse,strata,strata*0.74)*0.025;
 	vec3 grain=texture(rock_tex,sample_p.zy).rgb*weights.x+texture(rock_tex,sample_p.xz).rgb*weights.y
 		+texture(rock_tex,sample_p.xy).rgb*weights.z;
-	vec3 slate=mix(vec3(0.16,0.212,0.254),vec3(0.46,0.475,0.48),strata*0.58+coarse*0.40);
-	vec3 inner=mix(vec3(0.094,0.064,0.043),vec3(0.34,0.245,0.182),strata);
-	vec3 layered=mix(inner,slate,outer)*(0.80+strata*0.25-seam*0.32)*mix(vec3(0.64),grain*1.58,0.77);
+	vec3 slate=mix(vec3(0.165,0.201,0.237),vec3(0.445,0.443,0.425),strata*0.52+coarse*0.38+rind*0.13);
+	vec3 inner=mix(vec3(0.11,0.077,0.057),vec3(0.34,0.265,0.211),strata*0.72+coarse*0.22);
+	vec3 patina=mix(vec3(0.97,1.03,1.10),vec3(1.10,1.02,0.88),rind);
+	vec3 layered=mix(inner,slate*patina,outer)*(0.81+strata*0.22-seam*0.27)
+		*mix(vec3(0.69),grain*1.46,0.75)*(1.0-melt*0.16);
 	vec3 snow_grain=texture(snow_tex,p.xz*0.80).rgb;
-	ALBEDO=mix(layered,mix(vec3(0.73,0.81,0.87),snow_grain,0.32)*(0.89+0.14*coarse),snow);
+	vec3 frost=mix(vec3(0.62,0.72,0.78),vec3(0.84,0.88,0.90),wind_shadow);
+	ALBEDO=mix(layered,mix(frost,snow_grain,0.26)*(0.93+0.11*coarse),snow);
 	if(bump_enabled){
 		vec2 x=gradient(rock_normal,sample_p.zy), y=gradient(rock_normal,sample_p.xz), z=gradient(rock_normal,sample_p.xy);
 		vec3 signs=sign(up_normal);
 		vec3 bend=vec3(0,x.y,x.x*signs.x)*weights.x + vec3(y.x,0,y.y*signs.y)*weights.y + vec3(z.x*signs.z,z.y,0)*weights.z;
 		bend-=up_normal*dot(up_normal,bend);
-		NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(bend*(0.83-snow*0.46),0)).xyz);
+		NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(bend*(0.71-snow*0.39),0)).xyz);
 	}
-	ROUGHNESS=0.91;
-	SPECULAR=0.18;
+	ROUGHNESS=clamp(0.90+snow*0.05-melt*0.26,0.60,0.96);
+	SPECULAR=0.17+melt*0.11;
+}
+"""
+
+# Frozen vertical gutters should read like layers of trapped ice, not the
+# same triplanar stone as the walls. Opaque PBR, no screen texture or refraction.
+const ICE_LAMINAE := """
+shader_type spatial;
+render_mode cull_disabled,diffuse_burley;
+varying highp vec3 p3;
+varying vec3 n3;
+void vertex(){p3=VERTEX;n3=normalize(MODEL_NORMAL_MATRIX*NORMAL);}
+void fragment(){
+	highp vec3 p=p3;
+	float flow=sin(p.x*5.7+p.z*2.5+sin(p.y*1.83)*0.54);
+	float strain=cos(p.x*12.5+p.z*7.19-p.y*0.28+flow*0.81);
+	float white=smoothstep(0.12,0.95,flow*0.46+strain*0.17+0.46);
+	float chalk=smoothstep(0.23,0.77,abs(n3.y))*smoothstep(-0.63,0.89,strain);
+	float tiny=sin(p.x*44.0+p.z*43.0+p.y*21.0)*sin(p.y*41.0-p.z*48.0);
+	float frosted=smoothstep(0.43,0.83,white*0.74+chalk*0.46+tiny*0.07);
+	float facing=abs(dot(normalize(NORMAL),normalize(VIEW)));
+	float thick=pow(1.0-clamp(facing,0.0,1.0),2.2);
+	vec3 core=mix(vec3(0.16,0.315,0.40),vec3(0.31,0.47,0.52),white);
+	ALBEDO=mix(core,vec3(0.66,0.76,0.78),frosted*0.71+thick*0.22);
+	ROUGHNESS=mix(0.43,0.77,clamp(frosted+white*0.19,0.0,1.0));
+	SPECULAR=0.39-frosted*0.22;
 }
 """

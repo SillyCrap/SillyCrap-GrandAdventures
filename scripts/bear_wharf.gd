@@ -34,16 +34,23 @@ func build(high: HighMountain) -> BearWharf:
 		if i % 7 == 3:
 			for side in [-1, 1]:
 				_box(frame, Vector3(0.40, 0.045, 0.5), Vector3(x, DECK_Y + 0.013, AISLE_Z + side * 2.94), snow)
-	# Two separate rows of angled bents extend down into the surveyed terrain.
+	# Use the surveyed mountain itself for the outer bents. A half-buried
+	# masonry shoe signals where the timber really enters the shelf.
+	var under := HARBOR_ART.new()
+	frame.add_child(under)
 	for i in 4:
 		var x := -41.6 + i * 3.75
-		for side in [-1, 1]:
-			var z: float = AISLE_Z + side * 2.83
-			var bed := high.ground_y(x + (2.1 if side > 0 else -0.54), z) if high else DECK_Y - 10.0
-			_timber(frame, Vector3(x, DECK_Y - 0.25, z), Vector3(x + (2.1 if side > 0 else -0.54), minf(bed, DECK_Y - 1.8) - 1.5, z), 0.39, beam)
+		for side: float in [-1, 1]:
+			var z := AISLE_Z + side * 2.83
+			var head := Vector3(x,DECK_Y-0.25,z)
+			var foot := _rock_seat(high,head,2.1 if side>0 else -0.54)
+			under.strut(head,foot,Vector2(0.41,0.48),beam)
+			_bear_socket(under,high,head,foot,0.43)
 		if i < 3:
-			var ground := high.ground_y(x + 2.4, AISLE_Z - 2.9) if high else DECK_Y - 10.0
-			_timber(frame, Vector3(x, DECK_Y - 0.5, AISLE_Z - 2.9), Vector3(x + 2.9, minf(ground, DECK_Y - 2.6), AISLE_Z - 2.9), 0.23, beam)
+			var a := Vector3(x,DECK_Y-0.5,AISLE_Z-2.9)
+			var b := _rock_seat(high,a,3.4)
+			under.strut(a,b,Vector2(0.28,0.32),beam)
+	under.flush("BearRockSeatedOriginalBents")
 	var near_z := AISLE_Z + 3.3
 	var berth_z := AISLE_Z - 3.3
 	# The lee side is a real staging platform/covered shelter, with a clear
@@ -81,7 +88,9 @@ func _lee_apron(frame: StaticBody3D, high: HighMountain) -> void:
 		var n := Vector3(art.position.x + x,DECK_Y-0.27,art.position.z+2.31)
 		var z := n.z - 1.85
 		var bed := high.ground_y(n.x + 0.60,z) if high else DECK_Y-11.0
-		art.strut(n-art.position,Vector3(n.x+0.60,minf(bed-1.1,DECK_Y-3.34),z)-art.position,Vector2(0.42,0.46),beam)
+		var foot := Vector3(n.x+0.60,minf(bed-1.1,DECK_Y-3.34),z)
+		art.strut(n-art.position,foot-art.position,Vector2(0.42,0.46),beam)
+		_bear_socket(art,high,n,foot,0.46)
 		art.strut(n-art.position,Vector3(n.x,DECK_Y-1.27,art.position.z-2.43)-art.position,Vector2(0.27,0.33),beam)
 	art.box(Vector3(0,-0.23,2.5),Vector3(11.46,0.32,0.28),beam)
 	for z: float in [-2.49,2.51]:
@@ -94,6 +103,24 @@ func _lee_apron(frame: StaticBody3D, high: HighMountain) -> void:
 	art.crate(Vector3(3.63,0,-1.46),1.14,"honey")
 	art.flush()
 	_loading_derrick(frame)
+
+
+func _rock_seat(high: HighMountain, head: Vector3, along_x: float) -> Vector3:
+	var p := head + Vector3(along_x,0,0)
+	var bed := high.ground_y(p.x,p.z) if high else DECK_Y-10.0
+	p.y = minf(bed-1.13, head.y-1.55)
+	return p
+
+
+func _bear_socket(art, high: HighMountain, head: Vector3, foot: Vector3, width: float) -> void:
+	if not high:
+		return
+	for j in range(1,25):
+		var p := head.lerp(foot,float(j)/24.0)
+		if p.y <= high.ground_y(p.x,p.z):
+			if p.y < DECK_Y-1.14:
+				art.foot_socket(p-art.position,(head-foot).normalized(),width)
+			return
 
 
 func _loading_derrick(frame: StaticBody3D) -> void:

@@ -82,6 +82,22 @@ func flush(label := "BatchedDockFittings") -> void:
 	_surfaces.clear()
 
 
+## A stone seat half-buried in the actual cliff with an iron shoe following
+## the direction of its beam. Fittings are visual only, never a new foothold.
+func foot_socket(at: Vector3, timber_axis: Vector3, width: float, rock: Material = null) -> void:
+	_palette()
+	var stone := rock if rock else Mats.stone()
+	var shoe := Basis(Quaternion(Vector3.UP,timber_axis.normalized()))
+	var radius := width*0.89
+	round_piece(at + Vector3.DOWN * 0.16,radius,0.76,stone,0.77)
+	round_piece(at + Vector3.UP * 0.13,radius*0.81,0.16,stone,0.91)
+	box(at + timber_axis*0.17,Vector3(width+0.13,0.25,width+0.12),_iron,shoe)
+	for side: float in [-1.0,1.0]:
+		var bolt: Vector3 = shoe.x*side*(width*0.5+0.064)
+		round_piece(at + timber_axis*0.17+bolt,0.049,0.042,_bronze,1.0,
+			shoe * Basis(Vector3.FORWARD,PI*0.5))
+
+
 func mooring(at: Vector3, turns := 2) -> void:
 	_palette()
 	var wood := dark_timber if dark_timber else Mats.dark_wood()
