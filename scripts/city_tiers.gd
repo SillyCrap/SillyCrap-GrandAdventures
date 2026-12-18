@@ -16,6 +16,17 @@ const CROWN_SHELVES := [
 	Vector4(-61.32,0.48,-65.42,-82.0), Vector4(-60.08,0.83,-56.72,-99.0),
 ]
 
+# Each frontage responds to its lane rather than to a repeated footprint
+# grid. Seats alternate shallow forecourts and narrow alley mouths.
+const LOWER_SEATS := [
+	Vector4(-83.65,.27,-90.20,-102.0),Vector4(-85.25,.09,-81.90,-84.0),
+	Vector4(-83.76,.26,-65.39,-98.0),Vector4(-84.83,.18,-56.86,-80.0),
+]
+const MIDDLE_SEATS := [
+	Vector4(-71.23,.32,-90.51,-103.0),Vector4(-71.62,.12,-82.27,-83.0),
+	Vector4(-70.72,.23,-64.78,-94.0),Vector4(-72.02,.34,-56.51,-79.0),
+]
+
 var houses: Array = []
 var pagoda: Node3D
 var _gallery_blocks: Dictionary = {}
@@ -115,20 +126,17 @@ func build(_level) -> CityTiers:
 				continue
 			var stores := 2 if (k % 3) != 1 else 1
 			var h := _guild_house(stores, i, house_index)
-			h.position = Vector3(t[1] - 3.6, y, z)
-			# Pull the nearest middle-tier shops back from the public steps.
-			# The resulting frontage has a place to stop as well as pass through.
-			if i == 1 and z == -65:
-				h.position += Vector3(0.62, 0.0, 0.76)
-			if i == 1 and z == -57:
-				h.position += Vector3(0.30, 0.0, 0.32)
-			h.rotation.y = -PI * 0.5
-			if i == 2:
-				var seat: Vector4 = CROWN_SHELVES[house_index]
-				h.position = Vector3(seat.x, y + seat.y, seat.z)
-				h.rotation.y = deg_to_rad(seat.w)
+			var seats:Array=[LOWER_SEATS,MIDDLE_SEATS,CROWN_SHELVES][i]
+			var seat:Vector4=seats[house_index]
+			h.position=Vector3(seat.x,y+seat.y,seat.z)
+			h.rotation.y=deg_to_rad(seat.w)
+			if i==2:
 				crown_houses.append(h)
-				_rock_plinth(h.position, y, h.rotation.y, Vector2(5.2,4.85), house_index, masonry, coping)
+				_rock_plinth(h.position,y,h.rotation.y,Vector2(5.2,4.85),house_index,masonry,coping)
+			else:
+				# The seat goes deep enough to stay bonded to the cut terrace.
+				_gallery_box(h,Vector3(5.16,seat.y+.17,4.82),Vector3(0,-(seat.y+.02)*.5,0),
+					masonry if house_index%2==0 else coping)
 			add_child(h)
 			houses.append(h)
 			house_index += 1
@@ -564,12 +572,21 @@ func _middle_market_landing(terrain: Terrain, masonry: Material, trim: Material,
 	terrace.add_child(upper_link)
 
 	var y := Valley.Y + 9.0
-	var carpet := Architecture._box(terrace, Vector3(3.15,0.13,7.7),Vector3(-76.65,y+0.025,-67.0),masonry)
-	carpet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for i in 7:
-		for j in 2:
-			_gallery_box(terrace,Vector3(1.15,0.049,0.94),
-				Vector3(-77.32+j*1.26,y+0.098,-70.12+i*1.02),trim if (i+j)%3==0 else masonry)
+	# Long, flat paving was reading as a rectangle laid on snow. A narrow
+	# crooked alley now opens into the wider outdoor serving court.
+	var tea_outline:=PackedVector2Array([
+		Vector2(-73.12,-70.33),Vector2(-74.60,-70.52),Vector2(-76.23,-70.24),
+		Vector2(-77.36,-69.92),Vector2(-78.72,-68.75),Vector2(-79.06,-66.91),
+		Vector2(-78.99,-65.17),Vector2(-77.95,-64.35),Vector2(-76.24,-64.47),
+		Vector2(-75.14,-65.24),Vector2(-75.38,-66.37),Vector2(-75.81,-68.02),
+		Vector2(-75.02,-69.09),Vector2(-73.45,-69.31)])
+	var slate:=Mats.painted("rock")
+	var court_finish:Material=Mats.snowy(slate,.58,.17,Color("#bdb5a4"),false,.94,.27) if slate else masonry
+	_contour_court(terrace,terrain,surface,tea_outline,Vector2(-77.06,-67.82),court_finish,"TeaCourtFlagstones")
+	_tea_flag_ends(terrace,terrain,surface,court_finish)
+	# Sheltered side for local trade: an inlaid drain aims toward the
+	# downhill terrace; its lip stays flush and never interrupts movement.
+	_drain_court(terrace,terrain,surface,trim)
 	# A low serving counter beneath green tile and a sheltered stone bench.
 	# Keep the street through the eaves unobstructed.
 	var shelter := Node3D.new()
@@ -595,17 +612,86 @@ func _middle_market_landing(terrain: Terrain, masonry: Material, trim: Material,
 	plaque.pixel_size = 0.0043
 	plaque.outline_size = 3
 	plaque.modulate = Color("#ffdfa2")
-	plaque.position = Vector3(-0.52,1.92,0)
+	_gallery_box(shelter,Vector3(.125,.27,1.49),Vector3(-.52,1.97,0),cedar)
+	plaque.position = Vector3(-0.594,1.97,0)
 	plaque.rotation.y = -PI*0.5
 	shelter.add_child(plaque)
 	for iz in 5:
-		var loc := shelter.position+Vector3(-0.62,1.84,(float(iz)-2)*0.39)
+		var loc := shelter.position+Vector3(-0.62,1.63,(float(iz)-2)*0.39)
 		lamps.append(Transform3D(Basis.from_scale(Vector3(0.14,0.22,0.14)),loc))
 	for dx: float in [-0.53,0.53]:
 		_gallery_box(terrace,Vector3(0.27,0.38,0.43),
 			Vector3(-76.73+dx,y+0.19,-63.63),masonry)
 	_gallery_box(terrace,Vector3(1.50,0.14,0.51),Vector3(-76.73,y+0.45,-63.63),cedar)
 	_tea_prop_collision(terrace,Vector3(-76.73,y+0.25,-63.63),Vector3(1.52,0.50,0.53))
+
+
+func _contour_court(host:Node3D,terrain:Terrain,surface:PackedVector3Array,outline:PackedVector2Array,
+		center:Vector2,stone:Material,label:String)->void:
+	var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var indices:=Geometry2D.triangulate_polygon(outline)
+	# Use an inner feathered boundary conforming to the original ground.
+	var inside:=PackedVector2Array()
+	for p:Vector2 in outline:
+		inside.append(p.move_toward(center,.32))
+	for at in range(0,indices.size(),3):
+		var a:int=indices[at];var b:int=indices[at+1];var c:int=indices[at+2]
+		_court_triangle(st,terrain,surface,inside[a],inside[b],inside[c],Vector3.ZERO)
+	for a in outline.size():
+		var b:=(a+1)%outline.size()
+		_court_triangle(st,terrain,surface,inside[a],outline[a],outline[b],Vector3(0,1,1))
+		_court_triangle(st,terrain,surface,inside[a],outline[b],inside[b],Vector3(0,1,0))
+	st.generate_normals()
+	var mesh:=MeshInstance3D.new();mesh.name=label;mesh.mesh=st.commit()
+	mesh.material_override=Mats.snow_feathered(stone)
+	mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	host.add_child(mesh)
+
+func _court_triangle(st:SurfaceTool,terrain:Terrain,surface:PackedVector3Array,a:Vector2,b:Vector2,c:Vector2,fade:Vector3)->void:
+	var poly:=[a,b,c]
+	var order:=[0,1,2] if (b-a).cross(c-a)>0.0 else [0,2,1]
+	for k:int in order:
+		var at:Vector2=poly[k]
+		st.set_color(Color(fade[k],0,0,1))
+		st.add_vertex(Vector3(at.x,terrain.visual_surface_y(at.x,at.y,surface)+.053-fade[k]*.036,at.y))
+
+# Actual worn flag fragments on the core. They disappear under the
+# shoulder rather than drawing a thick polygonal cobble print everywhere.
+func _tea_flag_ends(host:Node3D,terrain:Terrain,surface:PackedVector3Array,stone:Material)->void:
+	var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for row in 6:
+		for col in 3:
+			if (col==2 and row in [0,4]) or (col==0 and row==5):continue
+			var p:=Vector2(-78.06+float(col)*.61+.11*sin(row*2.6+col),-69.1+row*.61+.11*cos(col*2.1))
+			var x:=.275+.055*sin(row*1.8+col*2.1)
+			var z:=.26+.058*cos(row*2.4-col)
+			var poly:=PackedVector2Array([Vector2(-x+.083,-z),Vector2(x-.079,-z),
+				Vector2(x,-z+.079),Vector2(x-.012,z-.034),Vector2(-x+.102,z),Vector2(-x,z-.088)])
+			var center:=Vector3(p.x,terrain.visual_surface_y(p.x,p.y,surface)+.091,p.y)
+			for k in poly.size():
+				var a:=p+poly[k].rotated(.11*sin(row*1.21+col))
+				var b:=p+poly[(k+1)%poly.size()].rotated(.11*sin(row*1.21+col))
+				st.add_vertex(center)
+				for u:Vector2 in [a,b]:
+					st.add_vertex(Vector3(u.x,terrain.visual_surface_y(u.x,u.y,surface)+.072,u.y))
+	st.generate_normals()
+	var m:=MeshInstance3D.new();m.name="IndividualTeaCourtFlags";m.mesh=st.commit();m.material_override=stone
+	m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	host.add_child(m)
+
+func _drain_court(host:Node3D,terrain:Terrain,surface:PackedVector3Array,stone:Material)->void:
+	var a:=Vector2(-75.52,-68.38)
+	var b:=Vector2(-78.97,-67.10)
+	var turn:=atan2((b-a).x,(b-a).y)
+	var finish:=Mats.jade_slated_wall(true)
+	for k in 11:
+		var p:=a.lerp(b,float(k)/10.0)
+		var y:=terrain.visual_surface_y(p.x,p.y,surface)
+		for side:float in [-1.,1.]:
+			var mark:=p+Vector2(.344,.938)*side*.103
+			var part:=Architecture._box(host,Vector3(.085,.041,.33),Vector3(mark.x,y+.042,mark.y),stone if k%3==0 else finish)
+			part.rotation.y=turn+.07*sin(float(k)*1.76)
+			part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _tea_prop_collision(host: Node3D, at: Vector3, size: Vector3) -> void:

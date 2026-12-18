@@ -211,6 +211,7 @@ shader_type spatial;
 render_mode cull_disabled,diffuse_burley;
 uniform float feature_scale = 1.0;
 varying vec3 mountain;
+varying vec3 local_normal;
 float h(vec3 p){p=fract(p*0.31831+vec3(0.17,0.21,0.19))*17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float n(vec3 p){
 	vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
@@ -226,7 +227,7 @@ vec3 relief_normal(vec3 s,vec3 base,float h) {
 	float strength=1.0/(1.0+0.85*length(bump));
 	return normalize(base-bump*strength);
 }
-void vertex(){mountain=VERTEX/feature_scale;}
+void vertex(){ mountain=VERTEX/feature_scale; local_normal=NORMAL; }
 void fragment(){
 	vec3 p=mountain;
 	float folded=n(p*vec3(0.31,0.15,0.31));
@@ -245,13 +246,33 @@ void fragment(){
 	vec3 col=mix(dark,ash,clamp(0.28+slabs*0.51+COLOR.r*0.30-soot*0.17,0.0,1.0));
 	col=mix(col,oxide,smoothstep(0.46,0.84,folded)*0.28+COLOR.b*0.32);
 	float fractures=crevice*smoothstep(0.22,0.76,clinker*0.63+folded*0.37);
-	ALBEDO=col*(0.80+0.24*clinker+0.16*grit-fractures*0.36-slot*0.23+cooled_rim*0.09);
-	float relief=(clinker*0.10+folded*0.155+cooled_rim*slabs*0.15-fractures*0.20-slot*0.18)*feature_scale;
+	// Fall deposits favor shallow pockets and the spill side of the summit.
+	// Bare ribs keep their dark sheen; fine ash softens and fills seams in
+	// bands that peel apart rather than one painted black line at the rim.
+	vec3 world_slope=normalize(local_normal);
+	float shallow=smoothstep(.22,.76,abs(world_slope.y));
+	vec2 radius_dir=normalize(p.xz+vec2(.001));
+	float windward=.5+.5*dot(radius_dir,vec2(-.32,-.947));
+	float lee=smoothstep(.24,.82,windward*.42 + soot*.40 + folded*.18);
+	float falloff=smoothstep(.15,.37,COLOR.g)*(1.-smoothstep(.77,1.04,COLOR.g));
+	float scallop=smoothstep(.29,.72,folded*.39+clinker*.47+soot*.14);
+	float mantle=clamp(lee*falloff*(.18+shallow*.72)*scallop,0.,.85)*(1.-COLOR.b*.99);
+	float q=1.-smoothstep(.0,.11,abs(fract(strata*.57+soot*.15)-.4));
+	vec3 gritly = col*(0.80+0.24*clinker+0.16*grit-fractures*.29-slot*.23+cooled_rim*.09);
+	vec3 cinder = mix(vec3(.21,.205,.20),vec3(.34,.32,.285),soot*.48+folded*.32);
+	cinder*=.93+grit*.135-clinker*.055;
+	gritly=mix(gritly,cinder,mantle*.90);
+	// The lip itself is visibly oxidized in recesses, but never glows
+	// apart from the continually existing lava mesh below.
+	float baked=smoothstep(.76,.985,COLOR.g)*(1.-mantle)*(.25+q*.38)*folded;
+	ALBEDO=gritly+baked*vec3(.081,.028,.009);
+	float relief=(clinker*.10+folded*.155+cooled_rim*slabs*.15-fractures*.20-slot*.18)*feature_scale;
+	relief=mix(relief,relief*.37+grit*.025*feature_scale,mantle);
 	NORMAL=relief_normal(VERTEX,normalize(NORMAL),relief);
-	// Retain shaded rock detail without lighting the scenery or changing world fog.
-	EMISSION=ALBEDO*(0.070+0.055*clinker);
-	ROUGHNESS=0.94-0.10*clinker+0.05*crevice;
-	SPECULAR=0.26;
+	// No new lights, particles, mesh or texture pass.
+	EMISSION=ALBEDO*(.070+.055*clinker);
+	ROUGHNESS=min(.995,.94-.10*clinker+.05*crevice+mantle*.071);
+	SPECULAR=mix(.26,.09,mantle);
 }
 """
 

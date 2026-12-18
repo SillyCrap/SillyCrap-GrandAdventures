@@ -175,7 +175,7 @@ func _market_lane(y:float,mountain:HighMountain=null)->void:
 	# Existing market-pack props, tucked into the inn's leeward corner.
 	Kit.place(self,"firewood",Vector3(MARKET_INN.x-3.3,y,MARKET_INN.y+0.4),-0.24,1.15)
 	Kit.place(self,"cook_pot",Vector3(MARKET_INN.x+3.65,y,MARKET_INN.y+0.45),0.16,0.72)
-	_market_sign(inn.position + Vector3(0, 2.87, -2.18), "THE WARM MUG", inn.rotation.y, false)
+	_caravan_veranda(inn)
 	for i in MARKET_STALLS.size():
 		var at: Vector2 = MARKET_STALLS[i]
 		var angle: float = [PI, -2.54, 0.68][i]
@@ -193,6 +193,67 @@ func _market_lane(y:float,mountain:HighMountain=null)->void:
 	for at in [Vector3(-74.8, y, -403.6), Vector3(-79.2, y, -406.0),
 			Vector3(-89.0, y, -406.7), Vector3(-96.7, y, -407.4)]:
 		_stone_lantern(at)
+
+
+## Shaxi-inspired market frontage: a caravan inn should have somewhere
+## to wait or set down a load. The roof and benches hug the inn's facade,
+## leaving the paired public routes and their building footprints intact.
+func _caravan_veranda(inn:Node3D)->void:
+	var groups:Dictionary={}
+	var timber:=Mats.dark_wood()
+	var lower:=Mats.wood()
+	var red:=Mats.lacquer()
+	var stone:=Mats.stone()
+	for x in [-3.18,3.18]:
+		_reg_box(groups,stone,Vector3(.38,.26,.41),Vector3(x,.13,3.20))
+		_reg_box(groups,red,Vector3(.22,2.64,.22),Vector3(x,1.54,3.20))
+		for k in 3:
+			_reg_box(groups,timber,Vector3(.25+.18*k,.10,.32+.10*k),Vector3(x,2.47+.09*k,3.20))
+	_reg_box(groups,timber,Vector3(6.75,.24,.31),Vector3(0,2.72,3.17))
+	_reg_box(groups,lower,Vector3(6.6,.12,.27),Vector3(0,2.50,3.17))
+	var roof:=SurfaceTool.new();roof.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in 6:
+		for i in 12:
+			var f0:=float(k)/6.0;var f1:=float(k+1)/6.0
+			var u0:=float(i)/12.0;var u1:=float(i+1)/12.0
+			var a:=_caravan_eave(u0,f0); var b:=_caravan_eave(u1,f0)
+			var c:=_caravan_eave(u0,f1); var d:=_caravan_eave(u1,f1)
+			for v:Vector3 in [a,b,c,b,d,c]:
+				roof.set_uv(Vector2(v.x*.79,v.z*.64))
+				roof.add_vertex(v)
+	roof.generate_normals()
+	var tile:=Mats.painted("tiles")
+	var clay:=Mats.snowy(tile,0.77,0.43,Color("#6d766c"),false,0.88,0.52) if tile else Mats.roof("green")
+	_reg_batch(groups,clay,roof.commit(),Transform3D.IDENTITY)
+	for side in [-1.0,1.0]:
+		var center:float=side*2.09
+		_reg_box(groups,lower,Vector3(1.88,.15,.37),Vector3(center,.48,2.43))
+		for leg in [-.67,.67]:
+			_reg_box(groups,timber,Vector3(.13,.41,.26),Vector3(center+leg,.22,2.42))
+		inn.add_child(HangingLantern.new().build(Vector3(side*2.54,2.37,3.14),.32,false))
+	# Mount the plate to the veranda beam instead of letting a title
+	# float above the door. Keep the old in-world destination name.
+	_reg_box(groups,red,Vector3(2.1,.43,.18),Vector3(0,2.57,3.34))
+	_reg_box(groups,timber,Vector3(1.96,.32,.07),Vector3(0,2.57,3.45))
+	_install_regions(inn,groups,"CaravanVeranda")
+	var text:=Label3D.new();text.text="THE WARM MUG";text.font_size=48;text.pixel_size=.0036
+	text.modulate=Color("#eccea0");text.outline_size=5;text.outline_modulate=Color("#392214")
+	text.position=Vector3(0,2.57,3.495)
+	inn.add_child(text)
+
+
+static func _caravan_eave(u:float,v:float)->Vector3:
+	return Vector3((u-.5)*7.12,2.77+.60*pow(1.0-v,1.62)+v*v*.24*pow(absf(2.0*u-1.0),4.0),1.92+v*1.58)
+
+
+func _install_regions(node:Node3D,groups:Dictionary,prefix:String)->void:
+	var i:=0
+	for key in groups:
+		var st:SurfaceTool=groups[key]
+		st.set_material(key)
+		var mesh:=MeshInstance3D.new();mesh.mesh=st.commit();mesh.name="%s_%d"%[prefix,i]
+		node.add_child(mesh)
+		i+=1
 
 
 func _market_sign(at: Vector3, wording: String, yaw: float, posted: bool) -> void:
@@ -242,9 +303,9 @@ func _lantern_pass(pad: Array, mountain: HighMountain = null) -> void:
 		_wire(p + side + Vector3(0, 3.5, 0), p - side + Vector3(0, 3.5, 0))
 		for f in [0.3, 0.7]:
 			add_child(HangingLantern.new().build((p + side).lerp(p - side, f) + Vector3(0, 3.3, 0), 0.4, j % 3 == 0 and f < 0.5))
-	sky = SkyLanterns.new().build(c, 70, r * 0.95, true)                 # lanterns everywhere, floating over the pass
+	sky = SkyLanterns.new().build(c+Vector3(-8.0,0.0,1.6), 14, r * 0.73, true)                 # lanterns everywhere, floating over the pass
 	add_child(sky)
-	rising = SkyLanterns.new().build(c, 24, r * 0.6, false)              # and more going up all the time, off on the wind
+	rising = SkyLanterns.new().build(c+Vector3(-5.5,0.0,4.0), 8, r * 0.42, false)              # and more going up all the time, off on the wind
 	add_child(rising)
 	for j in range(0, st.size() - 1, 2):                                 # prayer flags zigzag over the street
 		var p0: Vector3 = st[j][0]; var p1: Vector3 = st[j + 1][0]
@@ -475,6 +536,7 @@ func _regional_shelter(w:float,d:float,levels:int,tiles:String,holy:bool)->Node3
 					_reg_box(groups,trim,Vector3(0.33,h,0.32),Vector3(x,y+h*0.5,z))
 			var front:=sd*0.5-0.032
 			for x in [-sw*0.28,0.0,sw*0.28]:
+				if w>=8.9 and i==0 and x==0.0: continue
 				var slit:=0.38 if sw>4.4 else 0.26
 				var aperture:=1.78 if i==0 and x==0.0 else 1.12
 				_reg_box(groups,timber,Vector3(slit+0.28,aperture+0.20,0.08),Vector3(x,y+h*0.48,front))
@@ -485,14 +547,39 @@ func _regional_shelter(w:float,d:float,levels:int,tiles:String,holy:bool)->Node3
 			y+=h
 			if levels==4 or i==floors-1:
 				_reg_roof(groups,finish,trim,sw,sd,y,true)
+		if w>=8.9:
+			_cloister_hall_front(groups,w,d)
 		if levels>=2:
 			_region_cloth(root,w,d,3.35,true)
-	for key in groups:
-		var st:SurfaceTool=groups[key]
-		st.set_material(key)
-		var mesh:=MeshInstance3D.new(); mesh.mesh=st.commit()
-		root.add_child(mesh)
+	_install_regions(root,groups,"RegionalShelter")
 	return root
+
+
+## An axial timber and bronze entrance gives the monastery a single
+## focal point. Pilgrims reach it by the already playable hall stair.
+## The panels sit inside the existing facade collision.
+func _cloister_hall_front(groups:Dictionary,w:float,d:float)->void:
+	var timber:=Mats.dark_wood()
+	var red:=Mats.snowy(Mats.wood_texture(),0.52,0.08,Color("#785042"),false,0.95,0.27)
+	var bronze:=Mats.gold()
+	var z:=d*.5+0.018
+	_reg_box(groups,timber,Vector3(2.60,2.72,.24),Vector3(0,1.42,z))
+	for j in 7:
+		var x:float=(j-3)*.31
+		_reg_box(groups,red,Vector3(.286,2.10,.079),Vector3(x,1.26,z+.17))
+		if j!=3:
+			for y in [0.54,1.08,1.59,2.08]:
+				_reg_box(groups,bronze,Vector3(.052,.052,.036),Vector3(x,y,z+.221))
+	for side in [-1.0,1.0]:
+		var x:float=side*1.26
+		_reg_box(groups,red,Vector3(.24,2.93,.29),Vector3(x,1.46,z+.083))
+		for j in 3:
+			var f:=float(j)
+			_reg_box(groups,timber,Vector3(.31+.16*f,.105,.19+.18*f),Vector3(x,2.57+f*.102,z+.14))
+		_reg_box(groups,bronze,Vector3(.09,.17,.062),Vector3(side*.136,1.20,z+.226))
+	_reg_box(groups,red,Vector3(4.07,.19,.28),Vector3(-.02,2.93,z+.145))
+	_reg_box(groups,timber,Vector3(2.35,.29,.13),Vector3(0,3.09,z+.145))
+	_reg_box(groups,bronze,Vector3(2.20,.026,.15),Vector3(0,3.222,z+.153))
 
 
 func _reg_box(groups:Dictionary,mat:Material,size:Vector3,at:Vector3,basis:=Basis.IDENTITY)->void:
@@ -878,7 +965,19 @@ func _bell(at: Vector3) -> void:
 	cs.shape = cyl; cs.position.y = 2.4
 	body.add_child(cs)
 	bell.add_child(body)
-	_sign(at + Vector3(0, 5.0, 0), "( B )  ring", Color(1.0, 0.9, 0.6), 0.0)
+	var frame:Dictionary={}
+	var wood:=Mats.dark_wood()
+	var brass:=Mats.gold()
+	_reg_box(frame,wood,Vector3(2.92,.25,.19),Vector3(0,3.44,1.24))
+	_reg_box(frame,brass,Vector3(.92,.025,.24),Vector3(0,3.56,1.24))
+	for side in [-1.0,1.0]:
+		for z in [-1.30,1.30]:
+			_reg_box(frame,brass,Vector3(.26,.075,.26),Vector3(side*1.30,0.22,z))
+			_reg_box(frame,wood,Vector3(.40,.14,.37),Vector3(side*1.30,3.37,z))
+	_install_regions(bell,frame,"BronzeBellFrame")
+	var plaque:=Label3D.new();plaque.text="( B )  RING BELL";plaque.font_size=42;plaque.pixel_size=.0028
+	plaque.modulate=Color("#f6dead");plaque.outline_size=4;plaque.position=Vector3(0,3.437,1.35)
+	bell.add_child(plaque)
 
 
 ## Ring the bell: BONG, and it swings.

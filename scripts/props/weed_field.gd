@@ -34,16 +34,27 @@ func build(terrain, rect: Rect2) -> WeedField:
 	plot = rect
 	name = "WeedField"
 	var rng := RandomNumberGenerator.new(); rng.seed = 420
-	var xfs: Array = []
+	var xfs: Array[Transform3D] = []
+	var finishes: Array[Color] = []
 	var x := rect.position.x + 1.0
 	while x < rect.end.x - 0.8:                                             # rows
 		var z := rect.position.y + 1.0
 		while z < rect.end.y - 0.8:
 			var at := Vector3(row_x(x, z, rect) + rng.randf_range(-0.13, 0.13), 0, z + rng.randf_range(-0.14, 0.14))
 			at.y = terrain.ground_y(at.x, at.z) + 0.10
-			var s := rng.randf_range(1.31, 1.91) * (0.89 if int(round((x-rect.position.x-1.0)/1.6)) % 3 == 0 else 1.0)
+			var size_random := rng.randf()
+			var row := int(round((x - rect.position.x - 1.0) / 1.60))
+			var t := clampf((z - rect.position.y) / rect.size.y, 0.0, 1.0)
+			# Keep the exact crop sites and sway IDs. Alternating stages and a thinner
+			# cross-row silhouette let the cultivated soil be read between rows.
+			var maturity := clampf([0.61, 1.0, 0.76, 0.88, 0.64, 0.95][row % 6] as float
+				+ 0.08 * sin(t * TAU + float(row) * 1.3) + (size_random - 0.5) * 0.17, 0.55, 1.06)
+			var height_scale := lerpf(0.83, 1.59, (maturity - 0.55) / 0.51)
+			var canopy := lerpf(0.76, 1.07, (maturity - 0.55) / 0.51)
 			var turn := rng.randf() * TAU
-			xfs.append(Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * s), at))
+			xfs.append(Transform3D(Basis(Vector3.UP, turn).scaled(Vector3(canopy * 0.87, height_scale, canopy * 1.06)), at))
+			var sun_hardening := clampf(maturity - 0.18 + sin(z * 1.07 + x * 0.54) * 0.14, 0.0, 1.0)
+			finishes.append(Color(0.93, 0.95, 1.0).lerp(Color(1.09, 0.87, 0.67), sun_hardening))
 			spot.append(Vector2(at.x, at.z)); yaw.append(turn)
 			z += 1.35
 		x += 1.6
@@ -57,7 +68,7 @@ func build(terrain, rect: Rect2) -> WeedField:
 	for i in count:
 		mm.set_instance_transform(i, xfs[i])
 		mm.set_instance_custom_data(i, Color(0, 0, 0, 0))
-		mm.set_instance_color(i, Color(1, 1, 1))
+		mm.set_instance_color(i, finishes[i])
 	flat.resize(count); fall.resize(count); bend.resize(count); bend_v.resize(count)
 	plants = MultiMeshInstance3D.new()
 	plants.multimesh = mm

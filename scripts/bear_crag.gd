@@ -10,6 +10,7 @@ var _frost: StandardMaterial3D
 var _cavity: StandardMaterial3D
 var _ice: ShaderMaterial
 var _ice_and_schist: ShaderMaterial
+var _deep_ice: ShaderMaterial
 var _shade: StandardMaterial3D
 
 
@@ -29,14 +30,14 @@ func build(at: Vector3) -> BearCrag:
 	# into the foot of the ridge rather than standing inside a giant flat jaw.
 	head = Vector3(0.0, 204.0, 5.0)
 
-	# The concept's weather-carved mouth is a low fissure below a broad muzzle,
-	# not a giant open tunnel. The playable gym is still carved into the summit.
-	var mouth := head + Vector3(0, -27, 43)
-	_mouth_shell(mouth,0.31)
+	# Restore the concept's tall roaring throat, carved down through the
+	# hanging ice. This landmark is high above the separate walkable gym.
+	var mouth := head + Vector3(-0.58, -26.2, 44.1)
+	_mouth_shell(mouth,1.14,true)
 	# Buttress the low jaw into the headwall so its silhouette stays seated
 	# even when it is seen from below on the pass or the ferry.
-	_rib(head+Vector3(-1.2,-47.7,26.8),Vector3(32.2,20.1,27.5),3.91,_rock)
-	var chin := _rib(head+Vector3(-0.8,-38.8,36.7),Vector3(23.5,11.1,20.3),5.92,_rock)
+	_rib(head+Vector3(-1.2,-56.0,25.2),Vector3(31.8,17.1,25.5),3.91,_rock)
+	var chin := _rib(head+Vector3(-0.8,-54.8,40.1),Vector3(20.8,8.88,18.2),5.92,_rock)
 	chin.rotation.z = 0.064
 	var nose_back := _rib(head+Vector3(0.5,0.3,32.1),Vector3(11.8,16.1,22.3),0.84,_rock)
 	nose_back.rotation.z = -0.072
@@ -58,7 +59,7 @@ func build(at: Vector3) -> BearCrag:
 		eye.rotation.z = -s*0.13
 		var lower_lid := _rib(head + Vector3(17.9 * s,3.14,44.3),Vector3(7.52,2.38,3.02),s*3.81,_rock)
 		lower_lid.rotation.z = -s*0.14
-		_rib(head + Vector3(9.7 * s, -12.6, 50.6), Vector3(13.2, 12.1 + s * 0.7, 14.9), s * 1.7, _rock)
+		_rib(head + Vector3(9.7 * s, -10.7, 48.0), Vector3(13.3, 9.7 + s * 0.7, 14.3), s * 1.7, _rock)
 		# The snow-fed cheeks break into the same long rock spurs as the mountain.
 		var shoulder := _rib(head + Vector3(38*s,-19,13),Vector3(13,33,19),3.2+s,_rock)
 		shoulder.rotation.z = -s*0.21
@@ -75,16 +76,21 @@ func build(at: Vector3) -> BearCrag:
 	var right := _rib(head + Vector3(4.8,-5.20,65.16),Vector3(2.66,1.76,0.82),2.2,_cavity)
 	right.rotation.z = 0.23
 
-	# Roof drips terminate below the lip; no upward fangs from the chin.
-	for d: Vector4 in [Vector4(-17.1,-22.8,55.1,4.1),Vector4(-9.1,-24.9,64.4,3.2),
-			Vector4(-4.6,-24.9,65.0,5.0),Vector4(8.3,-24.5,65.6,3.5),
-			Vector4(15.2,-22.9,59.9,4.5),Vector4(20.2,-24.9,50.5,2.6)]:
-		_icicle(head+Vector3(d.x,d.y,d.z),d.w,0.55+d.w*0.09,d.x*0.37)
+	# Offset hanging teeth against the shadowed throat. A few long ones
+	# carry the fractured edge into the view from halfway up the switchback.
+	for i in [2,3,4,5,6,7,8,9,10,11,12,13,14]:
+		var a:=TAU*float(i)/SIDE_COUNT
+		var socket:=_mouth_point(mouth,Vector3(20,22,12),1.14,2,i,true)
+		var broad:=maxf(0.0,sin(a))
+		var length_:=3.1+6.6*broad+3.0*pow(absf(sin(float(i)*2.17)),3.0)
+		socket.y+=1.22
+		socket.z+=0.63
+		_icicle(socket,length_,0.60+0.52*broad+0.15*sin(float(i)*2.68),float(i)*1.03)
 	_glacier(mouth+Vector3(0,-3.4,-3.0))
 	return self
 
 
-func _mouth_shell(center: Vector3, vertical := 1.0) -> void:
+func _mouth_shell(center: Vector3, vertical := 1.0, landmark := false) -> void:
 	var rings: Array[PackedVector3Array] = []
 	var dims := [Vector3(32,32,-7),Vector3(25,25,7),Vector3(20,22,12),
 		Vector3(18.4,20,5.7),Vector3(16,18,-2.7),Vector3(14.4,16.8,-15)]
@@ -92,21 +98,18 @@ func _mouth_shell(center: Vector3, vertical := 1.0) -> void:
 		var points := PackedVector3Array()
 		var dims_r: Vector3 = dims[ring]
 		for i in SIDE_COUNT:
-			var a := TAU * float(i) / SIDE_COUNT
-			var jag := 1.0 + 0.083*sin(5.0*a + 0.21*ring) + 0.053*cos(9.0*a - 0.3*ring) + 0.023*sin(a*13.0)
-			var px := cos(a) * dims_r.x * jag
-			var py := sin(a) * dims_r.y * (1.10 if sin(a) < 0.0 else 0.85) * jag * vertical
-			var depth := dims_r.z + 2.5 * cos(3.0 * a) + 1.2 * sin(a * 6.0)
-			points.append(center + Vector3(px, py, depth))
+			points.append(_mouth_point(center,dims_r,vertical,ring,i,landmark))
 		rings.append(points)
 	for i in range(rings.size() - 1):
 		var surf := SurfaceTool.new()
 		surf.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for j in SIDE_COUNT:
 			var n := (j + 1) % SIDE_COUNT
+			if landmark and i==2:
+				surf.set_color(Color(0.45+0.22*sin(j*1.93),0,0,1))
 			_tri(surf, rings[i][j], rings[i + 1][j], rings[i + 1][n])
 			_tri(surf, rings[i][j], rings[i + 1][n], rings[i][n])
-		var mat: Material = [_rock, _rock, _ice if vertical > 0.75 else _shade, _shade, _cavity][i]
+		var mat: Material = [_rock,_rock,_ice_and_schist,_deep_ice,_deep_ice][i] if landmark else [_rock, _rock, _ice if vertical > 0.75 else _shade, _shade, _cavity][i]
 		_surface(surf, mat)
 	var cap := SurfaceTool.new()
 	cap.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -114,6 +117,19 @@ func _mouth_shell(center: Vector3, vertical := 1.0) -> void:
 	for i in SIDE_COUNT:
 		_tri(cap, back[i], center + Vector3(0,0,-18), back[(i + 1) % SIDE_COUNT])
 	_surface(cap, _cavity)
+
+
+static func _mouth_point(center: Vector3,dims: Vector3,vertical: float,ring: int,index: int,landmark: bool) -> Vector3:
+	var a := TAU * float(index) / SIDE_COUNT
+	var jag := 1.0 + 0.083*sin(5.0*a + 0.21*ring) + 0.053*cos(9.0*a - 0.3*ring) + 0.023*sin(a*13.0)
+	var px := cos(a)*dims.x*jag
+	var py := sin(a)*dims.y*(1.10 if sin(a)<0.0 else 0.85)*jag*vertical
+	var depth := dims.z+2.5*cos(3.0*a)+1.2*sin(a*6.0)
+	if landmark:
+		px*=1.0-0.24*smoothstep(0.04,0.87,-sin(a))
+		py+=1.16*sin(a*2.0+0.21*ring)
+		depth+=sin(a*7.0+0.89)*0.83
+	return center+Vector3(px,py,depth)
 
 
 func _glacier(mouth: Vector3) -> void:
@@ -184,6 +200,7 @@ func _palette() -> void:
 	var painted := Mats.painted("rock")
 	_rock.set_shader_parameter("rock_tex",painted if painted else Mats.stone_texture())
 	_ice = _shader(CRAG_ICE)
+	_deep_ice = _shader(CRAG_DEEP_ICE)
 	_ice_and_schist = _shader(CRAG_ICE_SCHIST)
 	_ice_and_schist.set_shader_parameter("rock_grain",Mats.painted("rock") if Mats.painted("rock") else Mats.stone_texture())
 	_frost = _finish(Color(0.78,0.85,0.89),0.91)
@@ -454,5 +471,24 @@ void fragment(){
 	ALBEDO=mix(shale,ice,mask);
 	ROUGHNESS=mix(.92,.57+frost*.20,mask);
 	SPECULAR=mix(.15,.35,mask);
+}
+"""
+
+
+# Low-contrast blue bands in the dry recess give real apparent depth without
+# a light source, see-through geometry, or changing the playable cave lights.
+const CRAG_DEEP_ICE := """
+shader_type spatial;
+render_mode cull_disabled,diffuse_burley;
+varying vec3 sp;
+void vertex(){sp=VERTEX;}
+void fragment(){
+	float r=sin(sp.x*0.71+sin(sp.y*.21+sp.z*.6)*1.44)*sin(sp.z*.82+sp.y*.096);
+	float frost=smoothstep(-.39,.93,r);
+	vec3 stone=mix(vec3(.045,.071,.095),vec3(.120,.195,.254),frost);
+	ALBEDO=stone;
+	EMISSION=stone*.042;
+	ROUGHNESS=.8-frost*.23;
+	SPECULAR=.18+frost*.06;
 }
 """

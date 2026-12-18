@@ -73,6 +73,7 @@ static func build(dock: Node3D) -> StaticBody3D:
 		Vector3(112.7,HEIGHT,-72.20),Vector3(136.2,HEIGHT,-74.97)]:
 		var mount:Node3D=CHIMES.attach(wharf,w,roundi(w.x))
 		mount.rotation.y=0.17 if w.x<80.0 else -0.14
+	preload("res://scripts/cloud_quay_roofcraft.gd").supply_canopy(wharf,Vector3(130.8,HEIGHT,-71.24))
 	_badges_and_moorings(wharf,art,rope,wood)
 	art.flush("PinnedTrestlesAndMooringLines")
 	for i in FREIGHT.size():

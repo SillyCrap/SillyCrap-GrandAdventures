@@ -743,9 +743,7 @@ func _breakbulk_lip()->void:
 		art.box(post+Vector3.UP*.095,Vector3(.39,.19,.39),Mats.stone())
 		art.strut(post+Vector3.UP*1.79,post+Vector3(-.70,2.48,0),Vector2(.14,.17),beam)
 		art.strut(post+Vector3.UP*1.91,post+Vector3(0,2.49,-signf(z)*.61),Vector2(.12,.15),beam)
-	art.working_roof(Vector3(.03,2.58,0),
-		[Vector2(-1.38,-.18),Vector2(-.74,-.02),Vector2(.28,.38),Vector2(1.09,.24)],
-		1.90,_roof_finish("green",.19),beam,3,false)
+	preload("res://scripts/cloud_quay_roofcraft.gd").transfer_canopy(body,art,beam)
 	art.strut(Vector3(.73,2.53,-1.69),Vector3(.73,2.53,1.69),Vector2(.21,.20),beam)
 	art.cloth_panel(Vector3(-.72,2.44,-1.14),Vector3(-.72,2.44,-.16),.45,Color("#a54b34"))
 	art.cloth_panel(Vector3(-.72,2.44,.08),Vector3(-.72,2.44,1.12),.38,Color("#b88d4d"))
@@ -754,12 +752,11 @@ func _breakbulk_lip()->void:
 	art.mooring(Vector3(.64,.01,1.78))
 	art.flush("CoveredHandcartTransfer")
 	var placard:=Node3D.new()
-	placard.position=Vector3(-.53,2.16,0)
+	placard.position=Vector3(-.79,2.15,0)
 	placard.rotation.y=-PI*.5
 	body.add_child(placard)
 	_box(placard,Vector3(1.85,.38,.09),Vector3.ZERO,beam)
 	_route_text(placard,"EAST FREIGHT",Vector3(0,0,.055),.0030,Color("#ebc47e"))
-	_hang(body,Vector3(-.64,2.59,-1.56),.25,false)
 	# Cargo cart parked on the widened shoulder, not the new tread.
 	Kit.place(self,"hand_cart",Vector3(90.82,33.335,-70.0),1.42,1.44,"")
 

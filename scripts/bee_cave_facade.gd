@@ -66,11 +66,12 @@ static func add_to(parent: Node3D, terrain: Terrain, mouth: Vector3) -> void:
 	# The stone carries most of the amber stain. Only a few of the thickest
 	# trails stand proud of the rock, with tapered ends rather than straight tubes.
 	var honey := StandardMaterial3D.new()
-	honey.albedo_color = Color(0.83, 0.41, 0.055)
+	honey.albedo_color = Color(0.96, 0.46, 0.071)
+	honey.vertex_color_use_as_albedo = true
 	honey.roughness = 0.26
 	honey.emission_enabled = true
 	honey.emission = Color(0.60, 0.20, 0.026)
-	honey.emission_energy_multiplier = 0.22
+	honey.emission_energy_multiplier = 0.29
 	honey.clearcoat_enabled = true
 	honey.clearcoat = 0.46
 	honey.clearcoat_roughness = 0.29
@@ -84,6 +85,16 @@ static func add_to(parent: Node3D, terrain: Terrain, mouth: Vector3) -> void:
 		Vector3(6.23, 1.75, 1.43), Vector3(8.02, 0.93, 0.95),
 		Vector3(-1.12, 6.03, 0.64), Vector3(1.86, 5.78, 0.60)]:
 		_add_honey_trail(trail, terrain, mouth, lip)
+	# Uneven amber "teeth" on the natural arch, and a heavy tongue above the
+	# existing side-channel inlet. Keep them away from the player capsule.
+	for drip: Vector4 in [
+		Vector4(-3.45, 4.70, 1.42, 0.29), Vector4(-2.68, 5.25, 0.71, 0.21),
+		Vector4(-0.72, 5.82, 1.24, 0.30), Vector4(0.28, 5.75, 0.58, 0.16),
+		Vector4(1.82, 5.62, 0.94, 0.24), Vector4(3.29, 4.85, 1.09, 0.28),
+		Vector4(5.1, 3.82, 2.00, 0.39)]:
+		_add_hanging_drop(trail,terrain,mouth,drip)
+	_add_wax_pockets(trail,terrain,mouth,Vector2(-4.2,3.0),Vector2(1.45,1.45),19)
+	_add_wax_pockets(trail,terrain,mouth,Vector2(4.7,2.30),Vector2(1.40,1.28),14)
 	trail.generate_normals()
 	var runoff := MeshInstance3D.new()
 	runoff.name = "Honey in the Fractures"
@@ -125,8 +136,75 @@ static func _add_honey_trail(st: SurfaceTool, terrain: Terrain, mouth: Vector3, 
 			var a := row * SIDES + col
 			var b := row * SIDES + (col + 1) % SIDES
 			for i: int in [a, b, a+SIDES, b, b+SIDES, a+SIDES]:
+				st.set_color(Color.WHITE)
 				st.set_uv(Vector2(float(i % SIDES) / SIDES, float(i / SIDES) / (RINGS - 1)))
 				st.add_vertex(rows[i])
+
+
+static func _add_hanging_drop(st: SurfaceTool, terrain: Terrain, mouth: Vector3, drip: Vector4) -> void:
+	var anchor := _face_depth(terrain,mouth,drip.x,drip.y)
+	const PROFILE := [1.00, 0.79, 0.53, 0.34, 0.29, 0.39, 0.49, 0.40, 0.06]
+	const SIDES := 10
+	var points := PackedVector3Array()
+	for row in PROFILE.size():
+		var u := float(row) / (PROFILE.size() - 1)
+		var r: float = PROFILE[row] * drip.w
+		var h := drip.y - u * drip.z
+		var shoulder_z := _face_depth(terrain,mouth,drip.x,h)
+		var face := lerpf(maxf(anchor - 0.04, shoulder_z + 0.10), anchor + 0.77, smoothstep(0.0,0.55,u))
+		for side in SIDES:
+			var a := TAU * float(side) / SIDES
+			points.append(Vector3(mouth.x+drip.x+sin(u*2.65+drip.x)*u*0.10 + cos(a)*r,mouth.y+h,face+sin(a)*r*0.92))
+	st.set_smooth_group(0)
+	for row in PROFILE.size()-1:
+		for side in SIDES:
+			var a := row*SIDES+side
+			var b := row*SIDES+(side+1)%SIDES
+			for i in [a,b,a+SIDES,b,b+SIDES,a+SIDES]:
+				st.set_color(Color(1.0,0.91,0.73).lerp(Color(0.84,0.59,0.30), float(i / SIDES) / (PROFILE.size()-1)))
+				st.add_vertex(points[i])
+
+
+static func _add_wax_pockets(st: SurfaceTool, terrain: Terrain, mouth: Vector3, center: Vector2, span: Vector2, seed: int) -> void:
+	# Three scalloped rings per cell and individually varied rims. The comb
+	# appears only where sticky wax has accumulated, never a wallpaper sheet.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	const HEX := 6
+	const RATIOS := [1.0, 0.77, 0.56, 0.13]
+	const LIP := [-0.025, 0.18, 0.125, -0.03]
+	const WAX := [Color(0.56,0.46,0.29), Color(1.0,0.85,0.55), Color(0.67,0.43,0.23), Color(0.23,0.095,0.054)]
+	for row in range(-3,4):
+		for col in range(-3,4):
+			var scatter := Vector2(rng.randf_range(-0.08,0.08),rng.randf_range(-0.07,0.07))
+			var off := Vector2((float(col) + float(posmod(row,2))*0.5)*0.42,float(row)*0.36) + scatter
+			if (off / span).length_squared() > rng.randf_range(0.73,1.09):
+				continue
+			var pt := center + off
+			var radius := rng.randf_range(0.19,0.265)
+			if _portal_edge(Vector3(pt.x,pt.y,0.0)) < radius + 0.26:
+				continue
+			var embed := _face_depth(terrain,mouth,pt.x,pt.y)
+			# Pocket walls follow local slope; avoid hovering in a concave seam.
+			var approx_zx := (_face_depth(terrain,mouth,pt.x+radius,pt.y)-_face_depth(terrain,mouth,pt.x-radius,pt.y))*0.5
+			var approx_zy := (_face_depth(terrain,mouth,pt.x,pt.y+radius)-_face_depth(terrain,mouth,pt.x,pt.y-radius))*0.5
+			if absf(approx_zx) + absf(approx_zy) > 0.34:
+				continue
+			var points := PackedVector3Array()
+			for layer in RATIOS.size():
+				for corner in HEX:
+					var a := TAU*float(corner)/HEX + 0.52 + scatter.x
+					var cx: float = cos(a) * RATIOS[layer]
+					var cy: float = sin(a) * RATIOS[layer]
+					points.append(Vector3(mouth.x+pt.x+cx*radius,mouth.y+pt.y+cy*radius,embed+cx*approx_zx+cy*approx_zy+LIP[layer]))
+			st.set_smooth_group(-1)
+			for layer in RATIOS.size()-1:
+				for side in HEX:
+					var a := layer*HEX+side
+					var b := layer*HEX+(side+1)%HEX
+					for i in [a,a+HEX,b,b,a+HEX,b+HEX]:
+						st.set_color(WAX[i / HEX])
+						st.add_vertex(points[i])
 
 
 static func _face_triangle(st: SurfaceTool, mouth: Vector3, a: Vector3, b: Vector3, c: Vector3) -> void:
