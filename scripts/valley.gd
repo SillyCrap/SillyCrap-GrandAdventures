@@ -9,6 +9,8 @@ class_name Valley
 
 # The way down isn't built, it's the land: a trail winding down the pass from the plaza, and the valley
 # floor, both shaped into the terrain (see shape()). Trail points: (x, z, height).
+const RIVER_MARKET := preload("res://scripts/jade_river_market.gd")
+
 const Y := -32.0                     # well down below the town: you look out over it from the pass
 const TRAIL := [Vector3(-17.0, -5.0, 0.0), Vector3(-30.0, -6.0, -3.0), Vector3(-42.0, -3.5, -7.0), Vector3(-53.0, -8.0, -12.0),
 	Vector3(-61.0, -18.0, -17.6), Vector3(-66.0, -30.0, -23.6), Vector3(-73.0, -40.0, -28.8), Vector3(-86.0, -44.0, -32.0),
@@ -82,7 +84,7 @@ static func shape(x: float, z: float, h: float) -> float:
 	# but the game still uses the same cave interior and the same dark passage.
 	var across := absf(x - MOUTH.x)
 	var bore := (1.0 - smoothstep(2.39, 3.30, across)) * smoothstep(MOUTH.z - 12.7, MOUTH.z - 11.1, z) * (1.0 - smoothstep(MOUTH.z - 0.65, MOUTH.z + 0.12, z))
-	return lerpf(h, minf(h, MOUTH.y - 0.30), bore)
+	return RIVER_MARKET.grade(x,z,lerpf(h, minf(h, MOUTH.y - 0.30), bore))
 
 
 ## Broaden the foothills where the old rectangular valley met the high plateau.
@@ -192,7 +194,7 @@ static func _sculpt_bog_wings(x: float, z: float, h: float) -> float:
 
 ## Inside the trail or the valley (no trees in the way).
 static func clear(x: float, z: float) -> bool:
-	if MedusaHollow.clear(x, z) or GoatShrine.clear(x, z) or CityTiers.clear(x, z):
+	if MedusaHollow.clear(x, z) or GoatShrine.clear(x, z) or CityTiers.clear(x, z) or RIVER_MARKET.clear(x,z):
 		return true
 	if x > FLOOR[0] - 2.0 and x < FLOOR[2] + 2.0 and z > FLOOR[1] - 2.0 and z < FLOOR[3] + 2.0:
 		return true
@@ -227,6 +229,7 @@ func build(level) -> Terraces:
 	name = "Valley"
 	_trail_dressing(level.terrain)
 	_city()
+	add_child(RIVER_MARKET.new().build(level.terrain))
 	_forest(level.terrain)
 	add_child(preload("res://scripts/bog_cliff_shelves.gd").new().build(level.terrain))
 	_mouth(level.terrain)
@@ -260,8 +263,9 @@ func _city() -> void:
 	var stone := Mats.stone()
 	var x0 := CITY.position.x; var z0 := CITY.position.y; var x1 := CITY.end.x; var z1 := CITY.end.y
 	# the walls, with a gate on the east (towards the road) and one on the north (towards the forest)
-	var walls := [[Vector3(x0, Y, z0), Vector3(x1, Y, z0), Vector2(-122.0, -116.0)], [Vector3(x0, Y, z1), Vector3(x1, Y, z1), Vector2(999, 999)],
-		[Vector3(x0, Y, z0), Vector3(x0, Y, z1), Vector2(999, 999)], [Vector3(x1, Y, z0), Vector3(x1, Y, z1), Vector2(-46.0, -40.0)]]
+	var walls := [[Vector3(x0, Y, z0), Vector3(x1, Y, z0), Vector2(-122.0, -116.0)], [Vector3(x0, Y, z1), Vector3(x1, Y, z1), Vector2(-122.35, -115.65)],
+		[Vector3(x0, Y, z0), Vector3(x0, Y, z1), Vector2(999, 999)], [Vector3(x1, Y, z0), Vector3(x1, Y, -56.0), Vector2(-78.0, -70.0)],
+		[Vector3(x1, Y, -56.0), Vector3(x1, Y, z1), Vector2(-46.0, -40.0)]]
 	for w in walls:
 		_wall(w[0], w[1], w[2], stone)
 	gate = Architecture.paifang(7.0, 6.0)
@@ -281,7 +285,7 @@ func _city() -> void:
 				add_child(h)
 				houses.append(h)
 			x += rng.randf_range(8.0, 9.5)
-	for p in [[Vector3(-138.0, Y, -64.0), 5], [Vector3(-100.0, Y, -64.0), 4]]:   # two tall pagodas
+	for p in [[Vector3(-138.0, Y, -64.0), 5], [Vector3(-108.0, Y, -68.3), 4]]:   # two tall pagodas
 		var pg := Architecture.pagoda(4.5, p[1])
 		pg.position = p[0]
 		add_child(pg)
