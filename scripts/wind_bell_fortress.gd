@@ -33,6 +33,10 @@ var _gold: Material
 var _snow: Material
 var _cloth: Material
 var _hay: Material
+var _masonry: Material
+var _bronze: Material
+var _rope: Material
+var _stone_blocks:Array[Transform3D]
 
 static func route_sample(x: float, z: float) -> Vector2:
 	var p := Vector2(x,z)
@@ -104,6 +108,11 @@ func build(high: Node3D) -> Node3D:
 	_snow = _finish(Color("#d4e2ec"),0.96)
 	_cloth = _finish(Color("#ae9873"),0.94)
 	_hay = _finish(Color("#94703d"),0.95)
+	_masonry=_finish(Color("#82786a"),0.93)
+	var cast_bronze:=StandardMaterial3D.new()
+	cast_bronze.albedo_color=Color("#a87f44"); cast_bronze.metallic=0.61; cast_bronze.roughness=0.42
+	_bronze=cast_bronze
+	_rope=_finish(Color("#ad8b62"),0.93)
 	# Low masonry keeps the courtyard and wide gate usable by the herd.
 	_wall(Vector3(-12,0,-10),Vector3(12,0,-10),3.2)
 	_wall(Vector3(-12,0,-10),Vector3(-12,0,8.4),3.0)
@@ -113,18 +122,32 @@ func build(high: Node3D) -> Node3D:
 	_wall(Vector3(3.4,0,8.4),Vector3(12,0,8.4),2.9)
 	for x in [-12.0,12.0]:
 		for z in [-9.8,8.1]:
-			_box(self,Vector3(x,1.95,z),Vector3(2.85,3.9,2.85),_stone,true)
-			_box(self,Vector3(x,3.97,z),Vector3(3.27,0.26,3.27),_snow)
+			_box(self,Vector3(x,1.87,z),Vector3(2.95,3.8,2.95),_masonry,true)
+			_box(self,Vector3(x,3.72,z),Vector3(3.41,0.35,3.41),_stone)
+			for dx in [-1.34,0,1.34]:
+				for dz in [-1.34,0,1.34]:
+					if dx==0 and dz==0: continue
+					_box(self,Vector3(x+dx,4.13,z+dz),Vector3(0.60,0.59,0.59),_masonry)
+					_box(self,Vector3(x+dx,4.46,z+dz),Vector3(0.65,0.10,0.63),_snow)
+			for i in 5:
+				var run:=2.55-0.11*i
+				_box(self,Vector3(x,0.57+i*0.64,z+1.515),Vector3(run,0.055,0.04),_stone)
 	var gate := Architecture.paifang(12.0,4.4)
 	gate.name = "OpenHoofGate"; gate.position = Vector3(0,0.025,8.5); add_child(gate)
 	_sign(Vector3(0,3.53,9.01),"WIND-BELL FORTRESS",4.5,0.63)
 	_sign(Vector3(3.35,1.13,12.9),"CAUTION: LOUD BELLS",2.9,0.56)
 	# A broad sheltered barn and loft behind the courtyard, with stock and milk churns outside.
-	var home := Architecture.house(8.4,6.2,3,"grey",true,false,true)
+	var home := Architecture.house(9.15,6.6,3,"grey",true,false,true)
 	home.name = "GustwatchHall"; home.position = Vector3(-6.0,1.35,-6.7); add_child(home)
-	for i in 5:
-		_bell_mesh(self,Vector3(-9.15+1.55*i,3.99,-3.4),0.19)
+	_watch_cupola(Vector3(-6.0,11.71,-6.7))
+	for tier in 3:
+		var widening:=1.0-float(tier)*0.19
+		for i in 7:
+			var q:=Vector3(-6.0+(-3.76+1.25*i)*widening,3.99+tier*3.46,-6.70+3.66*widening)
+			_bell_mesh(self,q,0.22-0.025*tier)
 	_tower(Vector3(5.55,0,-4.16))
+	_walk_to_belfry(high)
+	_flush_ashlar()
 	_hamlet(high)
 	for at: Vector3 in [Vector3(-8.8,0,4.1),Vector3(8.4,0,5.45)]:
 		_box(self,at+Vector3(0,0.25,0),Vector3(2.7,0.49,1.13),_wood,true)
@@ -273,9 +296,20 @@ func _populate() -> void:
 
 func _wall(a:Vector3,b:Vector3,h:float) -> void:
 	var run:=b-a
-	var wall:=_box(self,(a+b)*0.5+Vector3.UP*h*0.5,Vector3(run.length()+0.1,h,0.76),_stone,true)
+	var wall:=_box(self,(a+b)*0.5+Vector3.UP*h*0.5,Vector3(run.length()+0.1,h,0.76),_masonry,true)
 	wall.rotation.y=-atan2(run.z,run.x)
 	var t:=run.normalized()
+	var side:=Vector3(-t.z,0,t.x)
+	for row in 5:
+		var k:=0
+		while true:
+			var off:=0.45+k*0.92+float(row%2)*0.39
+			if off>run.length()-0.4: break
+			var c:=a+t*off+Vector3.UP*(0.33+row*0.54)
+			var v:=Basis(Vector3.UP,-atan2(run.z,run.x)).scaled(Vector3(0.84,0.46,0.10))
+			_stone_blocks.append(Transform3D(v,c+side*0.40))
+			_stone_blocks.append(Transform3D(v,c-side*0.40))
+			k+=1
 	for i in ceili(run.length()/1.24):
 		var d:=0.65+1.24*i
 		if d>run.length()-0.26: break
@@ -285,29 +319,147 @@ func _wall(a:Vector3,b:Vector3,h:float) -> void:
 		var b2:=_box(self,p+Vector3.UP*(h+0.59),Vector3(0.66,0.12,0.95),_snow)
 		b2.rotation.y=wall.rotation.y
 
+func _flush_ashlar() -> void:
+	var mm:=MultiMesh.new()
+	mm.transform_format=MultiMesh.TRANSFORM_3D
+	mm.use_colors=true
+	var cube:=BoxMesh.new(); cube.size=Vector3.ONE
+	var mat:=StandardMaterial3D.new(); mat.vertex_color_use_as_albedo=true; mat.roughness=0.91; cube.material=mat
+	mm.mesh=cube
+	mm.instance_count=_stone_blocks.size()
+	for i in _stone_blocks.size():
+		mm.set_instance_transform(i,_stone_blocks[i])
+		var l:=0.59+fposmod(sin(float(i)*51.43)*11.65,0.19)
+		mm.set_instance_color(i,Color(l,l*0.94,l*0.84))
+	var inst:=MultiMeshInstance3D.new(); inst.name="HandLaidMasonry"; inst.multimesh=mm
+	add_child(inst)
+
+func _watch_cupola(at:Vector3) -> void:
+	_box(self,at,Vector3(2.16,0.21,1.96),_red)
+	for x in [-0.82,0.82]:
+		for z in [-0.66,0.66]:
+			_box(self,at+Vector3(x,0.91,z),Vector3(0.14,1.82,0.14),_red)
+	var cap:=Architecture.roof(1.98,1.83,0.60,0.46,0.41,Mats.roof("grey"))
+	cap.position=at+Vector3.UP*1.81; add_child(cap)
+	_bell_mesh(self,at+Vector3(0,1.24,0),0.28)
+	var mastpos:=at+Vector3(0,2.25,0)
+	_box(self,mastpos+Vector3.UP*0.56,Vector3(0.07,1.19,0.07),_wood)
+	for i in 5:
+		_box(self,mastpos+Vector3(0.13+i*0.20,1.07-i*0.055,0),Vector3(0.20,0.31-i*0.036,0.11),_red if i%2==0 else _cloth)
+
+func _belfry_rail(a:Vector3,b:Vector3)->void:
+	for y in [0.31,0.85]:
+		_beam(self,a+Vector3.UP*y,b+Vector3.UP*y,0.12,_red)
+	var n:=maxi(1,ceili(a.distance_to(b)/0.81))
+	for i in n+1:
+		var p:=a.lerp(b,float(i)/n)
+		_box(self,p+Vector3.UP*0.46,Vector3(0.115,0.94,0.115),_red)
+
 func _tower(at:Vector3) -> void:
-	_box(self,at+Vector3.UP*1.75,Vector3(5.0,3.5,4.35),_stone,true)
-	_box(self,at+Vector3.UP*3.63,Vector3(5.9,0.26,5.15),_wood)
-	for x in [-2.02,2.02]:
-		for z in [-1.65,1.65]:
-			_box(self,at+Vector3(x,5.72,z),Vector3(0.34,4.3,0.34),_wood)
-	_box(self,at+Vector3(0,7.78,0.02),Vector3(4.90,0.45,4.22),_wood)
-	_bell = Node3D.new(); _bell.name="GreatWindBell"; _bell.position=at+Vector3(0,7.34,0.08); add_child(_bell)
-	_bell_mesh(_bell,Vector3(0,-1.02,0),1.25)
-	for i in 4:
-		var q := Node3D.new()
-		q.position=at+Vector3(-1.93+i*1.29,3.57,2.13); add_child(q)
-		_bell_mesh(q,Vector3(0,-0.32,0),0.23+i*0.026)
+	_box(self,at+Vector3.UP*1.75,Vector3(5.0,3.5,4.35),_masonry,true)
+	_box(self,at+Vector3.UP*0.52,Vector3(5.27,1.05,4.60),_stone)
+	_box(self,at+Vector3.UP*3.58,Vector3(5.22,0.28,4.54),_stone)
+	_box(self,at+Vector3.UP*3.72,Vector3(6.56,0.24,5.72),_wood,true)
+	for j in 5:
+		for k in 5:
+			var dx:float=-1.97+k*0.86+0.33*float(j%2)
+			if absf(dx)>2.25: continue
+			var h:float=0.51+j*0.61
+			_stone_blocks.append(Transform3D(Basis.from_scale(Vector3(0.81,0.51,0.10)),at+Vector3(dx,h,2.205)))
+			_stone_blocks.append(Transform3D(Basis.from_scale(Vector3(0.10,0.51,0.81)),at+Vector3(-2.53,h,dx*0.85)))
+	_box(self,at+Vector3(0.39,1.16,2.30),Vector3(1.28,2.05,0.14),_wood)
+	_box(self,at+Vector3(0.39,2.22,2.36),Vector3(1.47,0.17,0.20),_red)
+	_box(self,at+Vector3(0.65,1.09,2.395),Vector3(0.15,0.14,0.08),_bronze)
+	for x in [-2.29,2.29]:
+		for z in [-1.92,1.92]:
+			_box(self,at+Vector3(x,7.15,z),Vector3(0.44,6.64,0.44),_wood)
+			for o in [-1.0,1.0]:
+				_beam(self,at+Vector3(x,5.30,z),at+Vector3(x+o*0.74,4.01,z),0.22,_wood)
+	for z in [-1.92,1.92]:
+		_box(self,at+Vector3(0,10.49,z),Vector3(5.64,0.51,0.53),_wood)
+	_box(self,at+Vector3(0,10.54,0),Vector3(5.90,0.67,0.65),_wood)
+	for x in [-1.79,0.0,1.79]:
+		for i in 4:
+			_box(self,at+Vector3(x+0.095*float(i-2),10.54,0.33),Vector3(0.05,0.70,0.051),_rope)
+	_belfry_rail(at+Vector3(-3.06,3.85,-2.69),at+Vector3(3.06,3.85,-2.69))
+	_belfry_rail(at+Vector3(3.09,3.85,-2.69),at+Vector3(3.09,3.85,2.62))
+	_belfry_rail(at+Vector3(3.06,3.85,2.64),at+Vector3(0.38,3.85,2.64))
+	_belfry_rail(at+Vector3(-0.35,3.85,2.64),at+Vector3(-3.06,3.85,2.64))
+	_bell = Node3D.new(); _bell.name="GreatWindBell"; _bell.position=at+Vector3(0,10.21,0); add_child(_bell)
+	_hero_bell(_bell)
+	for i in 7:
+		var q:=Node3D.new()
+		q.position=at+Vector3(-2.62+i*0.865,3.61,2.76); add_child(q)
+		_bell_mesh(q,Vector3(0,-0.36,0),0.25+0.025*absf(3-i))
 		_chimes.append(q)
-	_wheel=Node3D.new(); _wheel.name="WindWheel"; _wheel.position=at+Vector3(-0.1,8.48,-1.92); add_child(_wheel)
-	_box(_wheel,Vector3.ZERO,Vector3(0.60,0.60,0.73),_gold)
-	for i in 6:
-		var arm:=Node3D.new(); arm.rotation.z=float(i)*TAU/6.0; _wheel.add_child(arm)
-		_box(arm,Vector3(0,1.49,0),Vector3(0.14,3.02,0.16),_wood)
-		var sail:=_box(arm,Vector3(0.45,1.94,-0.024),Vector3(0.78,1.56,0.06),_cloth)
-		sail.rotation.z=0.10
-		for y in [1.24,2.64]:
-			_box(arm,Vector3(0.46,y,0.03),Vector3(0.91,0.07,0.09),_wood)
+	_wheel = Node3D.new(); _wheel.name="WindWheel"
+	_wheel.position=at+Vector3(-2.42,10.24,-2.32); add_child(_wheel)
+	_box(_wheel,Vector3.ZERO,Vector3(0.75,0.75,0.62),_bronze)
+	for i in 7:
+		var arm:=Node3D.new(); arm.rotation.z=float(i)*TAU/7.0; _wheel.add_child(arm)
+		_beam(arm,Vector3.ZERO,Vector3(0.05,5.45,0),0.17,_wood)
+		var cloth_points:=[Vector3(0.09,1.57,0),Vector3(0.72,1.77,0.14),Vector3(1.91,4.79,0.12),Vector3(0.20,5.02,0)]
+		var panel:=SurfaceTool.new(); panel.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for ix in [0,1,2,0,2,3,2,1,0,3,2,0]:
+			panel.add_vertex(cloth_points[ix])
+		panel.generate_normals()
+		var sail:=MeshInstance3D.new(); sail.mesh=panel.commit(); sail.material_override=_cloth; arm.add_child(sail)
+		for k in 4:
+			_beam(arm,cloth_points[k],cloth_points[(k+1)%4],0.062,_wood)
+		_beam(arm,Vector3(0.12,3.05,0),Vector3(1.25,3.16,0.095),0.07,_wood)
+		_beam(arm,Vector3(0,5.20,0),Vector3(-2.28,4.67,0),0.09,_rope)
+
+func _hero_bell(root:Node3D)->void:
+	# Revolved hollow bronze shell so the bell lip and clapper read from beneath.
+	var rings:=[Vector2(0.18,-0.02),Vector2(0.39,-0.38),Vector2(0.67,-0.50),Vector2(0.94,-0.69),
+		Vector2(1.17,-0.99),Vector2(1.31,-1.51),Vector2(1.46,-2.07),Vector2(1.65,-2.43),
+		Vector2(1.91,-2.67),Vector2(2.0,-2.83),Vector2(1.97,-2.98),Vector2(1.78,-3.01),
+		Vector2(1.64,-2.73),Vector2(1.40,-2.45),Vector2(1.17,-1.59),Vector2(1.04,-0.99),
+		Vector2(0.62,-0.63)]
+	var st:=SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in rings.size()-1:
+		for j in 40:
+			for pair in [Vector2i(i,j),Vector2i(i+1,j),Vector2i(i,j+1),Vector2i(i+1,j),Vector2i(i+1,j+1),Vector2i(i,j+1)]:
+				var r:Vector2=rings[pair.x]
+				var a:=float(pair.y)*TAU/40.0
+				st.add_vertex(Vector3(cos(a)*r.x,r.y,sin(a)*r.x))
+	st.generate_normals()
+	var bell:=MeshInstance3D.new(); bell.mesh=st.commit()
+	var bronze:StandardMaterial3D=_bronze.duplicate(); bronze.cull_mode=BaseMaterial3D.CULL_DISABLED
+	bell.material_override=bronze; root.add_child(bell)
+	_box(root,Vector3(0,-1.83,0),Vector3(0.16,3.05,0.16),_wood)
+	var ball:=SphereMesh.new(); ball.radius=0.29; ball.height=0.55; ball.radial_segments=12; ball.rings=6
+	var clapper:=MeshInstance3D.new(); clapper.mesh=ball; clapper.position.y=-3.28; clapper.material_override=_bronze
+	root.add_child(clapper)
+
+func _walk_to_belfry(high:Node3D)->void:
+	# An open flight beside the tower joins the working platform, not the roof.
+	# It sits north of the courtyard's through-lane and leaves the gateways intact.
+	var ground:float=high.ground_y(CENTER.x+1.65,CENTER.z+5.62)-CENTER.y
+	var a:=Vector3(1.65,ground+0.04,5.62)
+	var b:=Vector3(2.89,3.86,-1.04)
+	var flat:Vector3=(b-a).slide(Vector3.UP)
+	var run:=flat.normalized()
+	var side:=run.cross(Vector3.UP)
+	var n:=23
+	for i in n:
+		var f0:=float(i)/n; var f1:=float(i+1)/n
+		var mid:=a.lerp(b,(f0+f1)*0.5)
+		var tread:=_box(self,Vector3(mid.x,lerpf(a.y,b.y,f1)-0.12,mid.z),Vector3(1.73,0.24,flat.length()/n+0.044),_wood)
+		tread.basis=Basis.looking_at(run,Vector3.UP)
+	var slope:=SurfaceTool.new(); slope.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var foot:=a+Vector3.UP*0.03-run*0.12
+	var summit_deck:=b+run*0.24
+	var ends:=[foot-side*0.83,foot+side*0.83,summit_deck-side*0.83,summit_deck+side*0.83]
+	for i in [0,2,1,1,2,3]:
+		slope.add_vertex(ends[i])
+	var body:=StaticBody3D.new(); body.name="BelfryStairFooting"
+	var c:=CollisionShape3D.new(); var face:=slope.commit().create_trimesh_shape() as ConcavePolygonShape3D
+	face.backface_collision=true
+	c.shape=face; body.add_child(c); add_child(body)
+	for d in [-1.0,1.0]:
+		_belfry_rail(a+side*d*0.92,b+side*d*0.92)
+		_beam(self,a+side*d*0.91-Vector3.UP*0.19,b+side*d*0.91-Vector3.UP*0.19,0.20,_wood)
 
 func _bell_mesh(parent:Node3D,at:Vector3,scale_:float) -> void:
 	# Three low-sided sections, a visible clapper, and a hanging timber peg.
