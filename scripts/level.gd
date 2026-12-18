@@ -558,8 +558,11 @@ func _top_at(z: float) -> float:
 
 
 func _far_mountains() -> void:
-	add_child(preload("res://scripts/eastern_vale_vista.gd").new().build())
-	add_child(Mountains.new().build(Vector3(0, 0, -90.0), -36.0))   # real ranges all round (scripts/mountains.gd)
+	var rings := Mountains.new().build(Vector3(0,0,-90.0),-36.0)
+	add_child(rings)
+	var eastern := preload("res://scripts/eastern_vale_vista.gd").new().build()
+	add_child(eastern)
+	eastern.dress_neighbor_ranges(rings)
 	add_child(Volcano.new().build())                                  # and the volcano, smoking away out west
 	# The bear: a great dark crag with two round ears, rising right behind the Bear's Peak: you can see where
 	# you're headed from all the way down in town.
