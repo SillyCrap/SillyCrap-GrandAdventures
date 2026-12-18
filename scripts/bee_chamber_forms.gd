@@ -21,11 +21,16 @@ uniform vec3 anchor = vec3(-181.0,-58.5,-204.0);
 uniform sampler2D rock_color : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D rock_normal : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform bool real_normal = false;
-varying vec3 wp;
+varying highp vec3 wp;
 varying vec3 nw;
-float hash21(vec2 p) {return fract(sin(dot(p,vec2(67.37,149.59)))*43758.5453);}
-float bed(vec2 p) {
-	vec2 i=floor(p),f=fract(p);
+float hash21(highp vec2 p) {
+	// Keep the actual hash in full precision on mobile: half-floats round
+	// off the fraction after multiplying by the large salt.
+	highp float salted = sin(dot(p,vec2(67.37,149.59))) * 43758.5453;
+	return fract(salted);
+}
+float bed(highp vec2 p) {
+	highp vec2 i=floor(p),f=fract(p);
 	f=f*f*(3.0-2.0*f);
 	return mix(mix(hash21(i),hash21(i+vec2(1,0)),f.x),mix(hash21(i+vec2(0,1)),hash21(i+vec2(1,1)),f.x),f.y);
 }
@@ -48,6 +53,9 @@ vec3 normal_bump(vec3 p,vec3 w) {
 	return vec3(0.0,a.y,a.x)*w.x+vec3(b.x,0.0,b.y)*w.y+vec3(c.x,c.y,0.0)*w.z;
 }
 void fragment() {
+	highp vec3 dx = dFdx(wp), dy = dFdy(wp);
+	highp float meters_per_pixel = max(length(dx),length(dy));
+	float fine_visible = 1.0 - smoothstep(0.17,0.52,meters_per_pixel);
 	vec3 w=pow(abs(nw),vec3(4.6));
 	w/=max(dot(w,vec3(1.0)),0.001);
 	float rock_bands = bed(vec2(wp.x*0.41+wp.z*0.44,wp.y*1.05 + bed(wp.xz*0.139)*2.5));
@@ -78,14 +86,14 @@ void fragment() {
 	weathered = mix(weathered,weathered*vec3(1.12,1.02,0.89),smoothstep(0.44,0.86,reef)*0.52);
 	float scurf = bed(vec2(wp.x*2.83+wp.z*1.46,wp.y*2.24-wp.z*0.67));
 	ALBEDO = mix(ALBEDO,weathered,0.44+ceiling*0.22);
-	ALBEDO *= 0.88+scurf*0.22;
+	ALBEDO *= mix(0.99,0.88+scurf*0.22,fine_visible);
 	ALBEDO *= 1.0 + (flake-0.5*ceiling)*0.34;
 	ALBEDO += vec3(0.044,0.036,0.026)*flake*smoothstep(0.09,0.66,shelf);
 	float height_relief = (rock_bands - fissure * 0.33) * 0.092
 		+ ceiling*(reef*0.101 + broken*0.035 + shelf*0.037);
-	vec3 rx = cross(dFdy(wp), nw);
-	vec3 ry = cross(nw, dFdx(wp));
-	float det = dot(dFdx(wp), rx);
+	highp vec3 rx = cross(dy, nw);
+	highp vec3 ry = cross(nw, dx);
+	highp float det = dot(dx, rx);
 	vec3 grade = sign(det)*(rx*dFdx(height_relief)+ry*dFdy(height_relief))/max(abs(det),0.000001);
 	grade *= min(1.0,0.36/max(length(grade),0.001));
 	vec3 bump = vec3(0.0);
@@ -95,7 +103,7 @@ void fragment() {
 			* mix(1.0,0.70,damp);
 		bump-=nw*dot(bump,nw);
 	}
-	NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(bump-grade,0.0)).xyz);
+	NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(bump*mix(0.55,1.0,fine_visible)-grade,0.0)).xyz);
 	ROUGHNESS=clamp(mix(0.97,0.73,damp)+flake*0.08 - shelf*ceiling*0.06,0.69,0.99);
 	SPECULAR=mix(0.16,0.25,damp);
 }

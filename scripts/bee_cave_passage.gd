@@ -99,6 +99,7 @@ func build(terrain: Terrain, light_layers: int) -> BeeCavePassage:
 	# stone and fit fractured visual footing along both outer cheeks.
 	_surface("TunnelRock", wall_faces, cavern_rock, light_layers)
 	_terminal_bedding(stations,rims,cavern_rock,light_layers)
+	_chamber_underpinning(stations,cavern_rock,light_layers)
 	var walkable: Array[Vector3] = near_floor_faces.duplicate()
 	walkable.append_array(floor_faces)
 	_add_collision(self, "ContinuousRampFloor", walkable, false)
@@ -121,6 +122,40 @@ func build(terrain: Terrain, light_layers: int) -> BeeCavePassage:
 		glow.omni_range = 9.3
 		add_child(glow)
 	return self
+
+
+## The chamber's cylinder ends under the elevated tunnel, leaving the
+## space below the rocky climb open where the high exit cuts its wall.
+## A bedrock face joins the walkable tunnel base to the chamber's bank.
+func _chamber_underpinning(stations: Array[Vector3], rock: Material, mask: int) -> void:
+	var bank := CHAMBER.z + CHAMBER_R - 0.72
+	var crest := Vector3.ZERO
+	for i in stations.size() - 1:
+		var a := stations[i]
+		var b := stations[i + 1]
+		if a.z >= bank and b.z <= bank:
+			crest = a.lerp(b, (bank - a.z) / (b.z - a.z))
+			break
+	var faces: Array[Vector3] = []
+	for i in 16:
+		var x0 := lerpf(-8.0, 8.0, float(i)/16)
+		var x1 := x0 + 1.0
+		var a := _chamber_foot(crest, x0)
+		var b := _chamber_foot(crest, x1)
+		_quad(faces, a[0], a[1], b[0], b[1])
+		_quad(faces, a[1], a[2], b[1], b[2])
+	_surface("ChamberExitBedrock", faces, rock, mask)
+
+
+static func _chamber_foot(crest: Vector3, x: float) -> PackedVector3Array:
+	var side := 1.0 - smoothstep(5.0, 8.0, absf(x))
+	var uneven := (0.23 * sin(x*1.68) + 0.14 * cos(x*3.55)) * side
+	# The cap never intersects the ramp top or narrows the portal.
+	return PackedVector3Array([
+		Vector3(crest.x + x, CHAMBER.y - 1.15, crest.z - 1.15 + uneven),
+		Vector3(crest.x + x, lerpf(CHAMBER.y + 1.0, crest.y - 2.20, side) + uneven, crest.z - 0.31 + uneven),
+		Vector3(crest.x + x, lerpf(CHAMBER.y + 3.35, crest.y - 0.17, side), crest.z)
+	])
 
 
 func _terminal_bedding(stations: Array[Vector3], rims: Array[PackedVector3Array], rock: Material, mask: int) -> void:
