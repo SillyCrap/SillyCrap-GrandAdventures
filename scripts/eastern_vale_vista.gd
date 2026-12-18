@@ -6,6 +6,15 @@ extends Node3D
 const VIEW_ORIGIN := Vector2(194.0,-634.0)
 const EASTWARD := Vector2(0.724,0.690)
 const CROSS := Vector2(0.690,-0.724)
+const CLOUD_SEA := preload("res://scripts/eastern_vale_cloud_basin.gd")
+# u, v, prominence and width of the broad, overlapping main massifs.
+const MASSIFS := [
+	Vector4(-285.0,413.0,116.0,130.0), Vector4(-115.0,438.0,143.0,101.0),
+	Vector4(27.0,463.0,157.0,137.0), Vector4(151.0,406.0,135.0,98.0),
+	Vector4(267.0,464.0,152.0,119.0), Vector4(395.0,492.0,114.0,127.0),
+	Vector4(-326.0,587.0,164.0,135.0), Vector4(-184.0,582.0,194.0,121.0),
+	Vector4(59.0,613.0,185.0,131.0), Vector4(250.0,616.0,171.0,155.0)
+]
 const GRID_STEP := 8.65
 const GRID_BACK := 128.0
 const CITY_SITES := [Vector2(-32,246),Vector2(109,309)]
@@ -13,6 +22,7 @@ const VIEW_SHADE := """
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
 uniform bool rooftops = false;
+uniform bool alpine_legacy = false;
 uniform vec3 weather_tint : source_color = vec3(.58,.66,.76);
 uniform float weather_strength = 1.0;
 uniform vec3 sunward = vec3(-.53,.72,-.44);
@@ -43,13 +53,21 @@ void fragment(){
 	vec3 ink=COLOR.rgb;
 	if(!rooftops){
 		float fleck=field(world_at.xz*.025)*.62+field(world_at.xz*.084+world_at.y*.073)*.38;
-		float shale=field(world_at.xz*.085+world_at.y*.042);
-		vec3 ledge=mix(vec3(.102,.15,.193),vec3(.30,.345,.38),fleck);
-		ledge*=.82+.30*shale;
+		float shale=field(vec2(world_at.x*.038+world_at.z*.063,world_at.y*.140+world_at.z*.028));
+		float planes=field(world_at.xz*.031+world_at.y*.112);
+		float fissure=smoothstep(.046,.21,abs(sin(world_at.y*.37+world_at.x*.082-world_at.z*.034+planes*3.82)));
+		vec3 ledge=mix(vec3(.138,.164,.198),vec3(.365,.389,.404),fleck);
+		ledge*=.66+.31*shale+.13*fissure;
 		float pine=(1.-smoothstep(49.,104.,world_at.y))*smoothstep(.42,.85,n.y);
-		float snow=smoothstep(114.,192.,world_at.y+30.*(fleck-.5))*smoothstep(.45,.84,n.y+fleck*.11);
+		float alp=smoothstep(111.,202.,world_at.y+34.*(fleck-.5));
+		float snow=alp*smoothstep(.23,.74,n.y+planes*.19);
+		if(alpine_legacy){
+			float ledges=smoothstep(.29,.78,n.y+planes*.27-fissure*.17);
+			snow=max(snow,smoothstep(73.,157.,world_at.y+(fleck-.46)*36.)*ledges);
+		}
+		snow+=smoothstep(155.,213.,world_at.y)*smoothstep(.12,.62,n.y)*.28;
 		ink=mix(ledge,vec3(.12,.214,.173),pine*.75);
-		ink=mix(ink,vec3(.67,.70,.75),snow*.88);
+		ink=mix(ink,vec3(.73,.77,.82),clamp(snow*.91,0.,.98));
 	}
 	// The background meshes have their own aerial perspective; the real
 	// camera fog remains unchanged on the farm and all playable geometry.
@@ -63,6 +81,7 @@ var _gullies := FastNoiseLite.new()
 var _materials: Array[ShaderMaterial] = []
 var _weather_timer := 0.0
 var _game: Node
+var _cloud_sea: Node3D
 
 
 func build() -> Node3D:
@@ -84,7 +103,26 @@ func build() -> Node3D:
 	_terrain(hills)
 	for i in CITY_SITES.size():
 		_settlement(CITY_SITES[i],i,houses)
+	_cloud_sea=CLOUD_SEA.new().build()
+	add_child(_cloud_sea)
 	return self
+
+
+func dress_neighbor_ranges(scenery: Node3D) -> void:
+	# This sector is visible between the new range arms. Give the old
+	# all-white conical silhouettes the same rock/snow/haze balance.
+	var finish := _materials[0].duplicate() as ShaderMaterial
+	finish.set_shader_parameter("alpine_legacy",true)
+	_materials.append(finish)
+	for node in scenery.get_children():
+		if not node is MeshInstance3D:
+			continue
+		var mountain := node as MeshInstance3D
+		var at:=mountain.position
+		if at.x>335.0 and at.z< -275.0 and at.z> -557.0:
+			mountain.material_override=finish
+			mountain.scale*=Vector3(1.15,.94,1.11)
+			mountain.set_meta("eastern_vista_finish",true)
 
 
 func _process(dt: float) -> void:
@@ -105,6 +143,7 @@ func _process(dt: float) -> void:
 		mat.set_shader_parameter("weather_tint",env.fog_light_color)
 		mat.set_shader_parameter("weather_strength",strength)
 		mat.set_shader_parameter("sunward",light.global_basis.z.normalized())
+	_cloud_sea.weather(env.fog_light_color,light.global_basis.z.normalized())
 
 
 static func _xz(u: float, v: float) -> Vector2:
@@ -113,14 +152,23 @@ static func _xz(u: float, v: float) -> Vector2:
 
 func _elevation(u: float, v: float) -> float:
 	var p := _xz(u,v)
-	var foothill := exp(-pow((v-218.0-sin(u*.012)*20.0)/73.0,2.0))
-	var rear := exp(-pow((v-378.0+sin(u*.014)*42.0+cos(u*.028)*14.0)/64.0,2.0))
-	var high := exp(-pow((v-536.0+cos(u*.008)*55.0)/104.0,2.0))
+	var foothill := exp(-pow((v-218.0-sin(u*.009)*23.0)/101.0,2.0))
+	var shoulder := exp(-pow((v-352.0+sin(u*.012)*39.0)/122.0,2.0))
 	var form := _ridge.get_noise_2d(u,v)
-	var ribs := _gullies.get_noise_2d(u*.95,v*1.40)
-	var crests := .68+.34*pow(maxf(0.0,.5+.5*_ridge.get_noise_2d(u*.91,455.0)),1.72)
-	var backdrop := -53.0+foothill*(77.0+31.0*form)+rear*(188.0+67.0*form)*crests+high*(166.0+88.0*form)
-	backdrop += ribs*(7.0+23.0*maxf(high,rear))
+	var seep := _gullies.get_noise_2d(u*.62+v*.24,v*.80)
+	var range_mass := 0.0
+	for m: Vector4 in MASSIFS:
+		var dv := v-m.y
+		var du := u-m.x+dv*(.29+.19*sin(m.x*.028))
+		var distance := Vector2(du/m.w,dv/(m.w*.77)).length()
+		var shape := 1.0-smoothstep(.02,1.25,distance+form*.13)
+		var peak := pow(maxf(0.0,shape),1.58)*m.z
+		range_mass=maxf(range_mass,peak)+minf(range_mass,peak)*.09
+	var backbone := shoulder*46.0
+	var backdrop := -54.0+foothill*(76.0+33.0*form)+backbone+range_mass
+	var slopes := smoothstep(26.0,115.0,range_mass+backbone)
+	var fractures := pow(absf(seep),1.42)
+	backdrop += (form*.17-fractures*.097+seep*.065)*maxf(36.0,range_mass)*slopes
 	for i in CITY_SITES.size():
 		var s: Vector2 = CITY_SITES[i]
 		var sdist := Vector2((u-s.x)/1.28,v-s.y).length()
