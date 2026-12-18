@@ -37,8 +37,8 @@ func build(terrain, rect: Rect2) -> WeedField:
 		var z := rect.position.y + 1.0
 		while z < rect.end.y - 0.8:
 			var at := Vector3(row_x(x, z, rect) + rng.randf_range(-0.13, 0.13), 0, z + rng.randf_range(-0.14, 0.14))
-			at.y = terrain.ground_y(at.x, at.z) - 0.05
-			var s := rng.randf_range(1.4, 2.0)
+			at.y = terrain.ground_y(at.x, at.z) + 0.10
+			var s := rng.randf_range(1.31, 1.91) * (0.89 if int(round((x-rect.position.x-1.0)/1.6)) % 3 == 0 else 1.0)
 			var turn := rng.randf() * TAU
 			xfs.append(Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * s), at))
 			spot.append(Vector2(at.x, at.z)); yaw.append(turn)
@@ -164,7 +164,7 @@ func _moving() -> bool:
 ## Common centerlines for the sculpted beds and the plants themselves.
 static func row_x(base_x: float, z: float, rect: Rect2) -> float:
 	var along := (z - rect.position.y) / rect.size.y
-	return base_x + sin(along * PI) * 0.54 + sin(along * TAU) * 0.13
+	return base_x + sin(along * PI) * 0.90 + sin(along * TAU) * 0.26
 
 
 ## A farm cat flattens a little strip; nothing is lost, sold, or removed.
@@ -312,11 +312,13 @@ static func _sway_material() -> ShaderMaterial:
 	var sh := Shader.new()
 	sh.code = """
 shader_type spatial;
-render_mode cull_disabled, diffuse_toon;
+render_mode cull_disabled, diffuse_burley;
+varying vec3 plant_skin;
 // INSTANCE_CUSTOM: r = how flat it's been trampled, gb = the springy push aside, a = which way it fell
 void vertex() {
 	float h = max(VERTEX.y, 0.0);
 	float trod = INSTANCE_CUSTOM.r;
+	plant_skin = VERTEX;
 	vec2 lean = INSTANCE_CUSTOM.gb + vec2(cos(INSTANCE_CUSTOM.a), sin(INSTANCE_CUSTOM.a)) * trod * 1.45;
 	float sway = (sin(TIME * 1.4 + float(INSTANCE_ID) * 0.7) * 0.06 + sin(TIME * 3.1 + float(INSTANCE_ID)) * 0.015) * (1.0 - trod);
 	lean += vec2(sway, sway * 0.6);
@@ -337,8 +339,12 @@ void fragment() {
 	if (near < 1.0 && fract(sin(dot(FRAGCOORD.xy, vec2(12.9898, 78.233))) * 43758.5453) > near) {
 		discard;
 	}
-	ALBEDO = COLOR.rgb;
-	ROUGHNESS = 0.85;
+	float root = smoothstep(0.10,0.82,plant_skin.y);
+	float ribs = sin(plant_skin.x * 31.0 + plant_skin.z * 19.0 + plant_skin.y * 7.1);
+	float facets = sin(plant_skin.x * 80.0 - plant_skin.z * 91.0) * sin(plant_skin.y * 75.0);
+	ALBEDO = COLOR.rgb * mix(vec3(.72,.78,.63),vec3(1.02,1.01,.83),root) * (.88 + ribs*.08 + facets*.043);
+	EMISSION = COLOR.rgb * 0.023 * root;
+	ROUGHNESS = mix(.81,.64,root);
 }
 """
 	var m := ShaderMaterial.new()
