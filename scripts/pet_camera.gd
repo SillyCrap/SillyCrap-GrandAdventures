@@ -5,6 +5,12 @@ class_name PetCamera
 ## from going through rock.
 
 var target: Pet
+# The body advances only at physics ticks; sample after its movement, then use
+# the render fraction between ticks. No interpolation of the physics body or
+# spring arm collision distance, and no extrapolation past the solved position.
+const MAX_SAMPLE_STEP_SQ := 0.45 * 0.45
+var _previous_target := Vector3.INF
+var _current_target := Vector3.INF
 ## Only the camera someone's looking through steers its pet.
 var active := true
 var prefix := "p1_"
@@ -41,6 +47,7 @@ var frame_offset := Vector2.ZERO        # leaning the view off-centre (player 5'
 
 func setup(t: Pet, player_prefix: String) -> PetCamera:
 	target = t
+	process_physics_priority = 100
 	prefix = player_prefix
 	arm = SpringArm3D.new()
 	arm.spring_length = distance
@@ -283,6 +290,7 @@ func _local_view(blend: float, bog: float, cliff := 0.0, gloomy := 0.0) -> void:
 ## Point at another pet (solo play, switching).
 func follow(t: Pet) -> void:
 	target = t
+	_reset_target_sample(t.global_position)
 	if VIEWS[view][1] < 0.0:
 		pivot_h = t.body_h * 0.85                                       # (the new pet's ear height)
 	yaw = atan2(-t.facing.x, -t.facing.z)
@@ -297,13 +305,38 @@ func shake(seconds: float) -> void:
 
 func snap() -> void:
 	if target:
+		_reset_target_sample(target.global_position)
 		global_position = target.global_position + Vector3(0, pivot_h, 0)
 		yaw = atan2(-target.facing.x, -target.facing.z)
 		_apply()
 
 
+func _reset_target_sample(at: Vector3) -> void:
+	_previous_target = at
+	_current_target = at
+
+
+func _physics_process(_dt: float) -> void:
+	if not is_instance_valid(target):
+		return
+	var at := target.global_position
+	if not _current_target.is_finite() or _current_target.distance_squared_to(at) > MAX_SAMPLE_STEP_SQ:
+		_reset_target_sample(at)       # respawn, scripted move or fast correction: do not sweep through walls
+		return
+	_previous_target = _current_target
+	_current_target = at
+
+
+func _target_for_render() -> Vector3:
+	# An idle-frame teleport (e.g. a doorway tween) can arrive after this tick.
+	var at := target.global_position
+	if not _current_target.is_finite() or not _current_target.is_equal_approx(at):
+		_reset_target_sample(at)
+	return _previous_target.lerp(_current_target, Engine.get_physics_interpolation_fraction())
+
+
 func _process(dt: float) -> void:
-	if target == null:
+	if not is_instance_valid(target):
 		return
 	if not active:
 		global_position = target.global_position + Vector3(0, pivot_h, 0)
@@ -322,7 +355,7 @@ func _process(dt: float) -> void:
 	if idle_look > RECENTER_AFTER and flat.length() > 2.0:
 		var behind := atan2(-target.facing.x, -target.facing.z)
 		yaw = lerp_angle(yaw, behind, minf(1.0, 0.9 * dt))
-	var want := target.global_position + Vector3(0, pivot_h, 0)
+	var want := _target_for_render() + Vector3(0, pivot_h, 0)
 	if VIEWS[view][0] == "Adventure":                                    # looking a little ahead of where they're going
 		ahead = ahead.lerp(Vector3(flat.x, 0, flat.y) * AHEAD, minf(1.0, 2.0 * dt))
 		want += ahead

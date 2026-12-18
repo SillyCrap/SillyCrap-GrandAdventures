@@ -9,6 +9,7 @@ class_name SnowGround
 
 const PX_PER_M := 8.0
 const DEPTH := 0.18
+const STRIP_ROWS := 128 # Plus one shared texel at each edge for bilinear filtering.
 ## The part of the world it covers: x from, z from, width, depth (metres).
 # Standard town atlas; isolated patches can allocate much smaller atlases.
 const TOWN_BOUNDS := Rect2(-24.0, -198.0, 48.0, 266.0)
@@ -16,6 +17,9 @@ var bounds := TOWN_BOUNDS          # (to z 68: the lower street too)
 
 var image: Image
 var texture: ImageTexture
+var _trail_strips: Texture2DArray
+var _strip_count := 0
+var _dirty_strips := {}
 var material: ShaderMaterial
 var dirty := false
 var since_upload := 0.0
@@ -33,6 +37,9 @@ const SHADER := """
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2D trail : filter_linear, repeat_disable;
+uniform sampler2DArray trail_strips : filter_linear, repeat_disable;
+uniform bool use_trail_strips = false;
+uniform vec3 strip_layout; // full atlas rows, rows per layer (without gutters), layer count
 uniform sampler2D stone : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D powder_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool has_powder_normal = false;
@@ -46,6 +53,17 @@ varying vec3 world_pos;
 varying vec2 track_slope;
 
 vec2 uv_at(vec2 xz) { return (xz - bounds.xy) / bounds.zw; }
+vec3 trail_at(vec2 xz) {
+	highp vec2 uv = uv_at(xz);
+	if (!use_trail_strips) {
+		return texture(trail, uv).rgb;
+	}
+	// Gutters preserve the full atlas's bilinear sample across strip boundaries.
+	highp float y = clamp(uv.y * strip_layout.x, 0.5, strip_layout.x - 0.5);
+	highp float layer = min(floor(y / strip_layout.y), strip_layout.z - 1.0);
+	highp float local_y = (y - layer * strip_layout.y + 1.0) / (strip_layout.y + 2.0);
+	return texture(trail_strips, vec3(uv.x, local_y, layer)).rgb;
+}
 float hash(highp vec2 p) {
 	highp vec3 f = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
 	f += dot(f, f.yzx + 19.19);
@@ -71,7 +89,7 @@ float height_at(vec2 xz, vec3 t) {
 	return (depth * (1.0 - t.r) + t.g * 0.09 + lumps * fresh_lift) * open_ + 0.004;
 }
 float press_relief(vec2 xz) {
-	vec3 trail_data = texture(trail, uv_at(xz)).rgb;
+	vec3 trail_data = trail_at(xz);
 	// Powder details remain separate. This is just the broad relief stamped
 	// into the track, sampled over more than one atlas texel.
 	return (-depth * trail_data.r + 0.09 * trail_data.g) * (1.0 - 0.62 * trail_data.b);
@@ -79,7 +97,7 @@ float press_relief(vec2 xz) {
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	VERTEX.y += height_at(world_pos.xz, texture(trail, uv_at(world_pos.xz)).rgb);
+	VERTEX.y += height_at(world_pos.xz, trail_at(world_pos.xz));
 	track_slope = vec2(0.0);
 	if (smooth_compat_tracks) {
 		vec2 p = world_pos.xz;
@@ -94,7 +112,7 @@ void fragment() {
 	highp vec2 xz = world_pos.xz;
 	highp float meters_per_pixel = max(length(dFdx(xz)), length(dFdy(xz)));
 	float fine_visible = 1.0 - smoothstep(0.11, 0.38, meters_per_pixel);
-	vec3 t = texture(trail, uv_at(xz)).rgb;
+	vec3 t = trail_at(xz);
 	// Differentiate one continuous height sample instead of resampling four
 	// adjacent trail texels. Add fine powder only on loose, unswept snow.
 	// On Compatibility, shade the stamped tracks from a smooth world-space
@@ -164,12 +182,17 @@ func _init(region := TOWN_BOUNDS, regional := false) -> void:
 	var w := int(bounds.size.x * PX_PER_M)
 	var h := int(bounds.size.y * PX_PER_M)
 	image = Image.create(w, h, false, Image.FORMAT_RGB8)
-	texture = ImageTexture.create_from_image(image)
 	material = ShaderMaterial.new()
 	var sh := Shader.new()
 	sh.code = SHADER
 	material.shader = sh
-	material.set_shader_parameter("trail", texture)
+	# Local snow changes should not resend all 266 metres of town atlas on
+	# Android. Small regional patches and desktop keep the existing texture.
+	if OS.has_feature("android") and RenderingServer.get_current_rendering_method() == "gl_compatibility" and not regional and h > STRIP_ROWS * 4:
+		_create_trail_strips(w, h)
+	if _trail_strips == null:
+		texture = ImageTexture.create_from_image(image)
+		material.set_shader_parameter("trail", texture)
 	material.set_shader_parameter("bounds", Vector4(bounds.position.x, bounds.position.y, bounds.size.x, bounds.size.y))
 	material.set_shader_parameter("depth", DEPTH)
 	material.set_shader_parameter("smooth_compat_tracks", RenderingServer.get_current_rendering_method() == "gl_compatibility")
@@ -178,6 +201,51 @@ func _init(region := TOWN_BOUNDS, regional := false) -> void:
 	if grain:
 		material.set_shader_parameter("powder_normal", grain)
 		material.set_shader_parameter("has_powder_normal", true)
+
+
+func _create_trail_strips(w: int, h: int) -> void:
+	_strip_count = ceili(float(h) / STRIP_ROWS)
+	var layers: Array[Image] = []
+	for i in _strip_count:
+		layers.append(Image.create(w, STRIP_ROWS + 2, false, Image.FORMAT_RGB8))
+	var strips := Texture2DArray.new()
+	if strips.create_from_images(layers) != OK:
+		_strip_count = 0
+		return
+	_trail_strips = strips
+	material.set_shader_parameter("trail_strips", _trail_strips)
+	material.set_shader_parameter("strip_layout", Vector3(h, STRIP_ROWS, _strip_count))
+	material.set_shader_parameter("use_trail_strips", true)
+
+
+func _dirty_rows(lo: int, hi: int) -> void:
+	dirty = true
+	if _trail_strips == null:
+		return
+	# Touch neighbors too when a row is part of their filtering gutter.
+	var first := maxi(0, (lo - 1) / STRIP_ROWS)
+	var last := mini(_strip_count - 1, (hi + 1) / STRIP_ROWS)
+	for i in range(first, last + 1):
+		_dirty_strips[i] = true
+
+
+func _upload_trail() -> void:
+	if _trail_strips == null:
+		texture.update(image)
+		return
+	var w := image.get_width()
+	var h := image.get_height()
+	for i: int in _dirty_strips:
+		# Keep each layer image immutable if the render thread queues this upload.
+		var layer := Image.create(w, STRIP_ROWS + 2, false, Image.FORMAT_RGB8)
+		var start := i * STRIP_ROWS - 1
+		var lo := maxi(0, start)
+		var hi := mini(h, start + STRIP_ROWS + 2)
+		layer.blit_rect(image, Rect2i(0, lo, w, hi - lo), Vector2i(0, lo - start))
+		if start < 0:
+			layer.blit_rect(image, Rect2i(0, 0, w, 1), Vector2i.ZERO)
+		_trail_strips.update_layer(layer, i)
+	_dirty_strips.clear()
 
 
 func _ready() -> void:
@@ -232,7 +300,7 @@ func stamp(at: Vector3, radius: float, strength := 0.6, heap := 0.35) -> void:
 				var k := 1.0 - absf((d - r) / (r2 - r) * 2.0 - 1.0)  # a ridge just outside
 				px.g = minf(1.0, px.g + heap * k * (1.0 - px.r))
 			image.set_pixel(x, y, px)
-	dirty = true
+	_dirty_rows(y0, y1)
 	for ty in range(y0 / TILE, y1 / TILE + 1):
 		for tx in range(x0 / TILE, x1 / TILE + 1):
 			var key := Vector2i(tx, ty)
@@ -255,7 +323,7 @@ func _top_up(key: Vector2i, amount: float) -> bool:
 			px.g = maxf(0.0, px.g - amount * 0.7)
 			image.set_pixel(x, y, px)
 			left = left or px.r > 0.0 or px.g > 0.0
-	dirty = true
+	_dirty_rows(y0, y1 - 1)
 	return not left
 
 
@@ -269,7 +337,6 @@ func walkway(points: Array, width := 2.4) -> void:
 			var p := a.lerp(b, float(j) / steps)
 			var r := width * 0.5 * (1.0 + 0.18 * noise.get_noise_2d(p.x * 3.0, p.z * 3.0))
 			_clear(p, r)
-	dirty = true
 
 
 func _clear(at: Vector3, radius: float) -> void:
@@ -283,12 +350,15 @@ func _clear(at: Vector3, radius: float) -> void:
 			var px := image.get_pixel(x, y)
 			px.b = maxf(px.b, 1.0 - smoothstep(r * 0.55, r, d))
 			image.set_pixel(x, y, px)
+	var first_y := maxi(0, int(c.y - r))
+	var last_y := mini(image.get_height() - 1, int(c.y + r))
+	if first_y <= last_y:
+		_dirty_rows(first_y, last_y)
 
 
 ## A broom along a walkway: the snow's brushed off the flagstones (a little more swept each pass).
 func sweep(at: Vector3, radius: float) -> void:
 	_clear(at, radius)
-	dirty = true
 
 
 func cleared_at(at: Vector3) -> float:
@@ -327,6 +397,6 @@ func _process(dt: float) -> void:
 				_tile_i += 1
 	since_upload += dt
 	if dirty and since_upload > 0.1:                                # up to ten times a second
-		texture.update(image)
+		_upload_trail()
 		dirty = false
 		since_upload = 0.0
