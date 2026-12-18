@@ -10,15 +10,30 @@ const PULL_TIME := 1.10
 const SIP_TIME := 1.60
 const DROP_TIME := 0.53
 
-class TugHead extends SkeletonModifier3D:
-	var bone := -1
+class DrinkPose extends SkeletonModifier3D:
+	var head_bone := -1
+	var neck_bone := -1
+	var chest_bone := -1
 	var pitch := 0.0
-	func _process_modification_with_delta(_dt: float) -> void:
-		if bone < 0:
-			return
-		var sk := get_skeleton()
-		sk.set_bone_pose_rotation(bone, sk.get_bone_pose_rotation(bone) * Quaternion(Vector3.RIGHT, pitch))
+	var neck_lift := 0.0
+	var sway := 0.0
 
+	func _process_modification_with_delta(_dt: float) -> void:
+		var sk := get_skeleton()
+		# Rotate the chest, not the movement root: the saddle sways
+		# while his hind feet, collision and path stay under him.
+		_bend(sk, chest_bone, Vector3.FORWARD, sway)
+		_bend(sk, chest_bone, Vector3.UP, sway * 0.30)
+		_bend(sk, neck_bone, Vector3.LEFT, neck_lift)
+		_bend(sk, head_bone, Vector3.LEFT, pitch)
+
+	func _bend(sk: Skeleton3D, bone: int, axis: Vector3, angle: float) -> void:
+		if bone < 0 or absf(angle) < 0.00001:
+			return
+		# Casey's imported bones don't share the model's axes. A turn
+		# around model-left reliably raises the muzzle rather than twisting it.
+		var local_axis := sk.get_bone_global_pose(bone).basis.orthonormalized().transposed() * axis
+		sk.set_bone_pose_rotation(bone, sk.get_bone_pose_rotation(bone) * Quaternion(local_axis.normalized(), angle))
 
 
 var owner_npc: Node3D
@@ -34,7 +49,7 @@ var drinks := 0
 var vel := Vector3.ZERO
 var skel: Skeleton3D
 var head := -1
-var tug: TugHead
+var tug: DrinkPose
 var release_pose := Transform3D.IDENTITY
 var handoff := Transform3D.IDENTITY
 var anchor_local := Vector3.ZERO
@@ -77,9 +92,11 @@ func build(npc: Node3D) -> Booze:
 			skel = skeletons[0]
 			head = skel.find_bone("head")
 			if head >= 0:
-				tug = TugHead.new()
+				tug = DrinkPose.new()
 				tug.active = false
-				tug.bone = head
+				tug.head_bone = head
+				tug.neck_bone = skel.find_bone("neck")
+				tug.chest_bone = skel.find_bone("chest")
 				skel.add_child(tug)
 				tug.modification_processed.connect(_after_head_pose)
 	return self
@@ -147,7 +164,7 @@ func _sip_pose(m: Vector3, k: float) -> Transform3D:
 	forward.y = 0.0
 	forward = forward.normalized()
 	var right := _side()
-	var tilt := lerpf(0.24, 0.86, smoothstep(0.0, 0.27, k)) + sin(k * TAU * 3.0) * 0.038
+	var tilt := lerpf(0.24, 1.42, smoothstep(0.04, 0.46, k)) + sin(k * TAU * 3.0) * 0.038
 	var bottom := (forward * 0.98 + Vector3.UP * tilt + right * 0.20).normalized()
 	return _at_rim(m, _axis(-bottom, right))
 
@@ -163,6 +180,8 @@ func _process(dt: float) -> void:
 	trick_t += dt
 	var m := mouth()
 	var pull_pitch := 0.0
+	var neck_lift := 0.0
+	var weight_shift := 0.0
 	match trick:
 		"":
 			var spot := _ground_spot()
@@ -181,7 +200,9 @@ func _process(dt: float) -> void:
 				flip()
 		"flip":
 			var k := clampf(trick_t / PULL_TIME, 0.0, 1.0)
-			pull_pitch = 0.12 * sin(smoothstep(0.0, 0.27, k) * PI) - 0.19 * smoothstep(0.20, 0.50, k)
+			pull_pitch = -0.12 * sin(smoothstep(0.0, 0.27, k) * PI) + 0.19 * smoothstep(0.29, 0.82, k)
+			neck_lift = 0.09 * smoothstep(0.40, 0.91, k)
+			weight_shift = 0.08 * smoothstep(0.08, 0.30, k) * (1.0 - smoothstep(0.48, 0.98, k))
 			if k >= 1.0:
 				trick = "drink"
 				trick_t = 0.0
@@ -194,7 +215,10 @@ func _process(dt: float) -> void:
 				if not scripted and randf() < 0.4:
 					Specials.use(owner_npc, get_tree().root.get_node_or_null("Main"), "drink")
 		"drink":
-			pull_pitch = -0.19 - smoothstep(0.0, 0.27, trick_t) * 0.18 + sin(trick_t * 16.0) * 0.022
+			var tip := smoothstep(0.04, 0.37, trick_t)
+			pull_pitch = 0.19 + tip * 0.32 + sin(trick_t * 16.0) * 0.018
+			neck_lift = 0.09 + tip * 0.23
+			weight_shift = _sip_sway(trick_t)
 			if fmod(trick_t, 0.45) < dt:
 				var snd2 = get_node_or_null("/root/Sfx")
 				if snd2:
@@ -206,7 +230,10 @@ func _process(dt: float) -> void:
 				if owner_npc.has_method("say") and not scripted:
 					owner_npc.say(Folk.pick(["Ahhhh.", "*BUUURP*", "That's the stuff.", "Hic! ...Ahh."]))
 		"drop":
-			pull_pitch = -0.37 * (1.0 - smoothstep(0.0, 0.35, trick_t))
+			var settling := 1.0 - smoothstep(0.0, DROP_TIME, trick_t)
+			pull_pitch = 0.51 * settling
+			neck_lift = 0.32 * settling
+			weight_shift = (_sip_sway(SIP_TIME) + 0.115 * sin(trick_t / DROP_TIME * TAU)) * settling
 			if trick_t > DROP_TIME:
 				trick = ""
 				vel = Vector3.ZERO
@@ -218,8 +245,15 @@ func _process(dt: float) -> void:
 	if is_instance_valid(tug):
 		tug.active = head_rigid
 		tug.pitch = pull_pitch
+		tug.neck_lift = neck_lift
+		tug.sway = weight_shift
 	if not head_rigid or not is_instance_valid(tug):
 		_place_and_rope(m)
+
+
+func _sip_sway(time: float) -> float:
+	# Uneven side-to-side wobble, easing in once the jug reaches his lip.
+	return (0.143 * sin(time * 6.6) + 0.046 * sin(time * 10.9 + 0.3)) * smoothstep(0.0, 0.33, time)
 
 
 func _after_head_pose() -> void:
