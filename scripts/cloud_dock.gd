@@ -41,6 +41,9 @@ func build(berth: Vector3, next_stop: Vector3, rock_surface: Terrain = null) -> 
 	_east_cargo_spur()
 	preload("res://scripts/cloud_long_quay.gd").build(self)
 	preload("res://scripts/cloud_quay_vapor.gd").attach(self,_rock_surface)
+	preload("res://scripts/cloud_rock_walk.gd").attach(self,_rock_surface)
+	preload("res://scripts/cloud_ice_trees.gd").build(self,_rock_surface,_rock_mesh_vertices)
+	preload("res://scripts/cloud_far_wharves.gd").attach(self,_rock_surface)
 	# Leave the narrow north-west opening for the gangway and the rest of the front protected.
 	_rail(dock, Vector3(-1.30, 0, -4.69), Vector3(5.83, 0, -4.69))
 	var lower := _deck("LowerLoadingApron", Vector3(49.65, LOWER_Y, -76.92), Vector2(8.8, 6.0))
