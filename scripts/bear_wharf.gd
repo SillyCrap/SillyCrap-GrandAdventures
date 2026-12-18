@@ -3,8 +3,11 @@ class_name BearWharf
 ## The cold end of the Gloom crossing. The western end is a trestle, the eastern end
 ## bites into the north shoulder of Bear's Peak. Riders arrive here, not in the arena.
 const HARBOR_ART := preload("res://scripts/dock_harbor_art.gd")
-const SADDLE := Vector3(-41.0, 192.82, -950.05)
-const LAND := Vector3(-39.3, 192.67, -943.8)
+# Re-seat only the landing and working wharf toward the gorge. The old inland
+# trailhead is a stable anchor for both the existing summit path and save data.
+const ROCK_LEDGE_SHIFT := Vector3(-8.5, 0.0, -2.0)
+const SADDLE := Vector3(-41.0, 192.82, -950.05) + ROCK_LEDGE_SHIFT
+const LAND := Vector3(-39.3, 192.67, -943.8) + ROCK_LEDGE_SHIFT
 const EXIT := Vector3(-17.5, 192.06, -943.8)
 const DECK_Y := 192.67
 const AISLE_Z := -943.8
@@ -26,6 +29,7 @@ func build(high: HighMountain) -> BearWharf:
 	snow = frost
 	var frame := StaticBody3D.new()
 	frame.name = "BearLanding"
+	frame.position = ROCK_LEDGE_SHIFT
 	add_child(frame)
 	_slab(frame, Vector3(16.6, 0.34, 7.0), Vector3(-35.0, DECK_Y - 0.17, AISLE_Z))
 	for i in 33:
@@ -63,8 +67,8 @@ func build(high: HighMountain) -> BearWharf:
 	_rail(frame, Vector3(-38.57, DECK_Y, berth_z), Vector3(-27.0, DECK_Y, berth_z))
 	_box(frame, Vector3(3.34, 0.20, 0.58), Vector3(-40.34, DECK_Y - 0.10, berth_z - 0.30), beam)
 	_slab(frame, Vector3(3.34, 0.20, 0.58), Vector3(-40.34, DECK_Y - 0.10, berth_z - 0.30))
-	# The exit ramp is broad enough for co-op.
-	_ramp(frame, Vector3(-27.6, DECK_Y, AISLE_Z), EXIT)
+	# The new path turns into the old snow trail at the same ground seam.
+	_rebuild_summit_link(frame, high)
 	_shelter(frame, Vector3(-37.0, DECK_Y, -937.85))
 	for i in 4:
 		var at := Vector3(-16.9 + i * 2.05, 0, AISLE_Z + 1.0 + i * 2.1)
@@ -87,7 +91,7 @@ func _lee_apron(frame: StaticBody3D, high: HighMountain) -> void:
 	for x: float in [-5.38,-2.08,2.12,5.35]:
 		var n := Vector3(art.position.x + x,DECK_Y-0.27,art.position.z+2.31)
 		var z := n.z - 1.85
-		var bed := high.ground_y(n.x + 0.60,z) if high else DECK_Y-11.0
+		var bed := _bed_y(high, Vector3(n.x + 0.60,0,z), DECK_Y-11.0)
 		var foot := Vector3(n.x+0.60,minf(bed-1.1,DECK_Y-3.34),z)
 		art.strut(n-art.position,foot-art.position,Vector2(0.42,0.46),beam)
 		_bear_socket(art,high,n,foot,0.46)
@@ -105,9 +109,14 @@ func _lee_apron(frame: StaticBody3D, high: HighMountain) -> void:
 	_loading_derrick(frame)
 
 
+func _bed_y(high: HighMountain, frame_point: Vector3, fallback: float) -> float:
+	var world := frame_point + ROCK_LEDGE_SHIFT
+	return high.ground_y(world.x,world.z) if high else fallback
+
+
 func _rock_seat(high: HighMountain, head: Vector3, along_x: float) -> Vector3:
 	var p := head + Vector3(along_x,0,0)
-	var bed := high.ground_y(p.x,p.z) if high else DECK_Y-10.0
+	var bed := _bed_y(high,p,DECK_Y-10.0)
 	p.y = minf(bed-1.13, head.y-1.55)
 	return p
 
@@ -117,7 +126,7 @@ func _bear_socket(art, high: HighMountain, head: Vector3, foot: Vector3, width: 
 		return
 	for j in range(1,25):
 		var p := head.lerp(foot,float(j)/24.0)
-		if p.y <= high.ground_y(p.x,p.z):
+		if p.y <= _bed_y(high,p,DECK_Y-10.0):
 			if p.y < DECK_Y-1.14:
 				art.foot_socket(p-art.position,(head-foot).normalized(),width)
 			return
@@ -198,17 +207,67 @@ func _roof_finish(kind: String, snow_coverage: float) -> ShaderMaterial:
 	return Mats.snowy(tex,float(source.get_shader_parameter("scale")),snow_coverage,tint,true,0.65,1.02)
 
 
-func _ramp(frame: StaticBody3D, a: Vector3, b: Vector3) -> void:
-	var along := (b - a).normalized()
-	var cross := Vector3.BACK
-	var normal := cross.cross(along)
-	var orientation := Basis(along, normal, cross)
-	var center := (a + b) * 0.5 - normal * 0.13
-	var size := Vector3(a.distance_to(b) + 0.20, 0.26, 3.3)
-	var m := _box(frame, size, center, wood)
-	m.basis = orientation
-	var floor_shape := _slab(frame, size, center)
-	floor_shape.basis = orientation
+func _rebuild_summit_link(frame: StaticBody3D, high: HighMountain) -> void:
+	# A single continuous road surface prevents the nearly invisible step a
+	# pair of tilted collision boxes can create for players walking uphill.
+	const WIDTH := 1.68
+	var a := Vector3(-28.38,DECK_Y,AISLE_Z)
+	var first := Vector3(-26.19,DECK_Y,AISLE_Z)
+	var bend := Vector3(-21.45,DECK_Y-0.21,AISLE_Z+1.72)
+	var last := EXIT - ROCK_LEDGE_SHIFT + Vector3(0.53,-0.20,0.0)
+	var points: Array[Vector3] = [a,first,bend,last]
+	var rims: Array[Vector3] = []
+	for i in points.size():
+		var before := points[maxi(0,i-1)]
+		var after := points[mini(points.size()-1,i+1)]
+		var normal := Vector3.UP.cross((after-before).slide(Vector3.UP).normalized())
+		rims.append(normal * WIDTH)
+	var link := HARBOR_ART.new()
+	link.name = "RockFootedSummitApproach"
+	frame.add_child(link)
+	var face := PackedVector3Array()
+	for i in points.size()-1:
+		var start := points[i]
+		var end := points[i+1]
+		var left := rims[i]
+		var next_left := rims[i+1]
+		var start_l := start + left
+		var start_r := start - left
+		var end_l := end + next_left
+		var end_r := end - next_left
+		face.append_array(PackedVector3Array([start_l,start_r,end_r,start_l,end_r,end_l]))
+		for side: float in [-1.0,1.0]:
+			var edge_a := start + left*side
+			var edge_b := end + next_left*side
+			link.strut(edge_a-Vector3.UP*0.12,edge_b-Vector3.UP*0.12,Vector2(0.18,0.20),beam)
+			if i>0:
+				_rail(frame,edge_a,edge_b.lerp(edge_a,0.055 if i==points.size()-2 else 0.0))
+		var count := ceili(start.distance_to(end)/0.38)
+		for k in count:
+			var t := (k+0.5)/float(count)
+			var mid := start.lerp(end,t)-Vector3.UP*0.052
+			# Cross planks and the two continuous outer beams make the jog readable.
+			if i>0 or mid.x>-26.72:
+				var cross := left.lerp(next_left,t)*0.988
+				link.strut(mid-cross,mid+cross,Vector2(0.342,0.098),wood if k%6!=3 else beam)
+		if i==0:
+			continue
+		for t: float in [0.33,0.73]:
+			var center := start.lerp(end,t)
+			var right := left.lerp(next_left,t)*0.87
+			for side: float in [-1.0,1.0]:
+				var head := center + right*side - Vector3.UP*0.18
+				var foot := _rock_seat(high,head,side*0.32)
+				link.strut(head,foot,Vector2(0.31,0.36),beam)
+				_bear_socket(link,high,head,foot,0.33)
+			link.strut(center+right-Vector3.UP*0.26,center-right-Vector3.UP*0.26,Vector2(0.26,0.38),beam)
+	link.flush()
+	var shape := ConcavePolygonShape3D.new()
+	shape.backface_collision = true
+	shape.set_faces(face)
+	var collision := CollisionShape3D.new()
+	collision.shape = shape
+	frame.add_child(collision)
 
 
 func _rail(frame: StaticBody3D, a: Vector3, b: Vector3) -> void:
