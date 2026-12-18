@@ -118,11 +118,37 @@ func height_at(x: float, z: float) -> float:
 	var t := clampf((-z - 240.0) / 690.0, 0.0, 1.0)
 	var h := 18.0 + t * 175.0 + noise().get_noise_2d(x, z) * 34.0 + absf(noise().get_noise_2d(x * 0.4 + 300.0, z * 0.4)) * 30.0
 	h -= smoothstep(170.0, 255.0, absf(x)) * 150.0                            # the mountain falls away at its sides
+	h += _eastern_summits(x, z)
 	h -= smoothstep(-940.0, -995.0, z) * 160.0                               # and beyond the peak
 	if z > -300.0 and terrain:                                                # the seam: into the town's terrain
 		var k := smoothstep(-300.0, -244.0, z)
 		h = lerpf(h, terrain.ground_y(x, -240.0), k)
 	return AlfFarm.shape(x, z, shape(x, z, h))
+
+
+
+## Raise two distinct summits out of the east face itself, not as detached
+## scenery. Their footprints end before the climb, the Spires and Alf's farm.
+## h is still sampled for both render and physics.
+static func _eastern_summits(x: float, z: float) -> float:
+	if x < 123.0 or x > 255.0:
+		return 0.0
+	var p := Vector2(x, z)
+	var relief := 0.0
+	for i in 2:
+		var c := Vector2(198.0, -482.0) if i == 0 else Vector2(198.0, -772.0)
+		var d := p - c
+		var u := (d.x + d.y * (0.26 if i == 0 else -0.24)) / 58.0
+		var v := d.y / (66.0 if d.y < 0.0 else 72.0)
+		var radial := sqrt(u * u + v * v)
+		if radial >= 1.0:
+			continue
+		var wedges := 0.95 + 0.10 * sin(atan2(v, u) * 5.0 + float(i) * 0.75)
+		var knife := pow(maxf(0.0, 1.0 - radial * wedges), 0.84)
+		var falloff := 1.0 - smoothstep(0.72, 1.0, radial)
+		var rock := noise().get_noise_2d(x * 2.1 + 74.0, z * 2.2)
+		relief += (knife * (118.0 if i == 0 else 150.0) + rock * 17.0 * radial) * falloff
+	return relief * smoothstep(123.0, 144.0, x) * (1.0 - smoothstep(238.0, 255.0, x))
 
 
 ## The trail, the pads and the gorges, cut into any land at [x, z] of height [h] (the town's terrain uses this
@@ -276,8 +302,8 @@ func _spur_patch(edge: PackedInt32Array, verts: PackedVector3Array,
 			var cut := pow(absf(sin(chain * 0.032 + sin(chain * 0.010) * 1.3)), 3.0)
 			var rock := noise().get_noise_2d(p.x + 142.0, p.z - 26.0)
 			var lee := maxf(0.0, spread.x)
-			var crown := maxf(_horn(p.z, -490.0, 42.0) * 106.0,
-				maxf(_horn(p.z, -690.0, 53.0) * 160.0, _horn(p.z, -852.0, 44.0) * 137.0)) * lee
+			var crown := maxf(_horn(p.z, -490.0, 42.0) * 36.0,
+				maxf(_horn(p.z, -690.0, 53.0) * 66.0, _horn(p.z, -852.0, 44.0) * 48.0)) * lee
 			var skirt := 52.0 + lee * 21.0 + cut * 33.0 + rock * 24.0 + crown * 0.26
 			# The roots taper into the existing lower mountains at Summit Camp.
 			skirt *= lerpf(0.10, 1.0, 1.0 - smoothstep(Z1 - 126.0, Z1, p.z))
@@ -334,7 +360,9 @@ func _plant() -> void:
 		var r := rng.randf()
 		var kind: String = "pines" if r < 0.55 * (1.0 - up * 0.8) else ("bush_snow" if r < 0.7 else ["boulders", "rocks_b", "rocks_d"][rng.randi() % 3])
 		var hgt: float = {"pines": rng.randf_range(4.5, 8.0), "bush_snow": rng.randf_range(0.8, 1.6)}.get(kind, rng.randf_range(0.6, 2.4))
-		kinds[kind].append([Basis(Vector3.UP, rng.randf() * TAU), hgt, Vector3(x, y - hgt * 0.04, z)])
+		var orientation := Basis(Vector3.UP, rng.randf() * TAU)
+		if not ClimbTowns.market_clear(x, z):
+			kinds[kind].append([orientation, hgt, Vector3(x, y - hgt * 0.04, z)])
 	for kind in kinds:
 		var km := Terrain.kit_mesh(kind)
 		if km.is_empty() or kinds[kind].is_empty():
