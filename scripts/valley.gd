@@ -84,7 +84,21 @@ static func shape(x: float, z: float, h: float) -> float:
 	# but the game still uses the same cave interior and the same dark passage.
 	var across := absf(x - MOUTH.x)
 	var bore := (1.0 - smoothstep(2.39, 3.30, across)) * smoothstep(MOUTH.z - 12.7, MOUTH.z - 11.1, z) * (1.0 - smoothstep(MOUTH.z - 0.65, MOUTH.z + 0.12, z))
-	return RIVER_MARKET.grade(x,z,lerpf(h, minf(h, MOUTH.y - 0.30), bore))
+	return RIVER_MARKET.grade(x,z,_old_town_benches(x,z,lerpf(h, minf(h, MOUTH.y - 0.30), bore)))
+
+
+## Small knuckles of the valley slope hold the oldest house courts.
+## Fade them before the gate spine, bridges, and contested alley bends.
+static func _old_town_benches(x: float, z: float, h: float) -> float:
+	if x < -154.0 or x > -102.5 or z < -93.5 or z > -40.0:
+		return h
+	var hill := 0.0
+	var p := Vector2(x,z)
+	for shelf in [Vector4(-142.0,-80.4,5.8,1.20),Vector4(-141.8,-54.7,7.0,1.17),
+		Vector4(-135.0,-43.0,3.9,0.52),Vector4(-110.4,-85.6,5.5,0.63)]:
+		var q: float = p.distance_to(Vector2(shelf.x,shelf.y))
+		hill = maxf(hill, shelf.w * (1.0-smoothstep(shelf.z*0.48,shelf.z,q)))
+	return maxf(h, Y + hill) if hill > 0.0 else h
 
 
 ## Broaden the foothills where the old rectangular valley met the high plateau.
@@ -262,52 +276,100 @@ func _trail_dressing(terrain) -> void:
 func _city() -> void:
 	var stone := Mats.stone()
 	var x0 := CITY.position.x; var z0 := CITY.position.y; var x1 := CITY.end.x; var z1 := CITY.end.y
-	# the walls, with a gate on the east (towards the road) and one on the north (towards the forest)
-	var walls := [[Vector3(x0, Y, z0), Vector3(x1, Y, z0), Vector2(-122.0, -116.0)], [Vector3(x0, Y, z1), Vector3(x1, Y, z1), Vector2(-122.35, -115.65)],
-		[Vector3(x0, Y, z0), Vector3(x0, Y, z1), Vector2(999, 999)], [Vector3(x1, Y, z0), Vector3(x1, Y, -56.0), Vector2(-78.0, -70.0)],
+	# Keep all four public gates; break the old rectangular outline at the
+	# river and wooded corners. The west rampart bends around the oldest lane.
+	var walls := [[Vector3(-138.0, Y, z0), Vector3(x1, Y, z0), Vector2(-122.0, -116.0)],
+		[Vector3(-135.0, Y, z1), Vector3(-103.0, Y, z1), Vector2(-122.35, -115.65)],
+		[Vector3(x1, Y, z0), Vector3(x1, Y, -56.0), Vector2(-78.0, -70.0)],
 		[Vector3(x1, Y, -56.0), Vector3(x1, Y, z1), Vector2(-46.0, -40.0)]]
 	for w in walls:
 		_wall(w[0], w[1], w[2], stone)
+	var west := [Vector2(-138.0, z0), Vector2(x0 + 0.8, -86.0), Vector2(x0, -72.0),
+		Vector2(x0 - 1.25, -58.8), Vector2(x0 + 2.7, -47.5), Vector2(-135.0, z1)]
+	for i in west.size() - 1:
+		_old_rampart(west[i], west[i + 1], stone, [2.75, 2.9, 2.6, 2.82, 2.66][i])
+	_old_rampart(Vector2(-103.0, z1), Vector2(x1, z1), stone, 2.68)
 	gate = Architecture.paifang(7.0, 6.0)
 	gate.position = Vector3(x1 + 0.3, Y, -43.0); gate.rotation.y = PI * 0.5
 	add_child(gate)
 	var north_gate := Architecture.paifang(6.0, 5.0)
 	north_gate.position = Vector3(-119.0, Y, z0 - 0.3)
 	add_child(north_gate)
-	# houses in rows either side of a main street (east-west, z -64) and a cross street (x -119)
-	var rng := RandomNumberGenerator.new(); rng.seed = 808
-	for row in [[-82.0, PI], [-74.0, 0.0], [-55.0, PI], [-47.0, 0.0]]:
-		var x := x0 + 6.0
-		while x < x1 - 6.0:
-			if absf(x - -119.0) > 6.5:
-				var h := Architecture.house(rng.randf_range(4.2, 5.6), 4.0, 2 if rng.randf() < 0.45 else 1, ["grey", "red", "green"][rng.randi() % 3])
-				h.position = Vector3(x, Y, row[0]); h.rotation.y = row[1]
-				add_child(h)
-				houses.append(h)
-			x += rng.randf_range(8.0, 9.5)
+	# Courtyards and little pockets rather than four interchangeable rows.
+	# x, z, width, depth, storeys, roof, street-facing angle, base lift, roof profile.
+	const PARCELS := [
+		[-138.0,-84.4,5.7,4.4,1,"grey",-14.0,1.03,1],
+		[-130.8,-86.0,4.3,4.8,2,"green",14.0,0.53,2],
+		[-141.0,-76.6,4.2,4.3,1,"red",68.0,1.55,2],
+		[-132.6,-76.3,5.2,4.0,2,"grey",-9.0,0.22,1],
+		[-110.1,-84.2,6.2,4.4,2,"grey",12.0,0.88,2],
+		[-100.9,-85.6,4.8,4.6,1,"green",-16.0,0.06,1],
+		[-110.5,-76.4,4.1,3.8,1,"red",177.0,0.11,2],
+		[-101.8,-76.9,5.7,3.8,1,"grey",156.0,0.31,1],
+		[-139.3,-53.1,5.7,4.5,2,"green",138.0,1.40,2],
+		[-130.6,-55.3,4.4,3.6,1,"red",164.0,0.07,1],
+		[-135.0,-43.9,5.5,3.8,1,"grey",188.0,0.74,2],
+		[-125.5,-46.3,4.1,4.1,2,"grey",-25.0,0.25,1],
+		[-111.5,-52.3,5.8,4.5,2,"red",158.0,0.19,1],
+		[-103.0,-52.7,4.8,4.1,1,"green",190.0,0.31,2],
+		[-108.2,-43.6,5.7,3.9,1,"grey",-7.0,0.09,2],
+	]
+	var stone_skirt := Mats.snowy(Mats.stone_texture(), 0.77, 0.18, Color("#98877a"), false, 0.96, 0.48)
+	for i in PARCELS.size():
+		var p: Array = PARCELS[i]
+		var w: float = p[2]
+		var d: float = p[3]
+		var rise: float = p[7]
+		var h := Architecture.house(w, d, p[4], p[5], false, false, true, p[8], i in [1, 4, 8, 12])
+		h.position = Vector3(p[0], Y + rise, p[1])
+		h.rotation.y = deg_to_rad(p[6])
+		# Real stepped foundations, not a gap under a lifted house.
+		Architecture._box(h, Vector3(w+0.78,0.19+rise,d+0.78), Vector3(0,0.045-rise*0.5,0), stone_skirt)
+		if i in [2, 6, 9, 11, 14]:
+			var z: float = d * 0.5 + 0.45
+			var canopy := Architecture.roof(w * 0.51, 0.95, 0.40, 0.28, 0.24, Mats.roof(p[5]))
+			canopy.position = Vector3(0, 2.76, z)
+			h.add_child(canopy)
+			for side in [-1.0, 1.0]:
+				var brace := Architecture._box(h, Vector3(0.12,0.73,0.12),Vector3(side*w*0.23,2.44,z-0.18),Mats.dark_wood())
+				brace.rotation.x = -0.69
+		add_child(h)
+		houses.append(h)
 	for p in [[Vector3(-138.0, Y, -64.0), 5], [Vector3(-108.0, Y, -68.3), 4]]:   # two tall pagodas
 		var pg := Architecture.pagoda(4.5, p[1])
 		pg.position = p[0]
 		add_child(pg)
-	# the market down the cross street: stalls with awnings and produce
-	for z in [-70.0, -66.0, -60.0]:
-		for side in [-1.0, 1.0]:
-			_stall(Vector3(-119.0 + side * 3.4, Y, z), side)
-	# lanterns along the streets, washing between the houses, sky lanterns going up
-	for x in range(-140, -95, 7):
-		_lantern(Vector3(float(x), Y, -60.5))
-		_lantern(Vector3(float(x), Y, -68.0))
-	for z in range(-88, -40, 8):
-		_lantern(Vector3(-123.0, Y, float(z)))
-	for k in 4:
-		var x := x0 + 10.0 + k * 11.0
-		_city_laundry(x, -79.5, -76.5)
-		_city_laundry(x + 4.0, -52.5, -49.5)
+	# Stalls sit in uneven groups along the market, leaving the gate spine open.
+	for p in [Vector3(-123.1,Y,-70.8),Vector3(-115.4,Y,-68.4),Vector3(-123.9,Y,-66.7),
+		Vector3(-114.9,Y,-60.3),Vector3(-124.0,Y,-58.8),Vector3(-115.3,Y,-55.1)]:
+		_stall(p, signf(p.x+119.0))
+	for p in [Vector2(-138.2,-69.3),Vector2(-132.4,-61.8),Vector2(-126.7,-63.0),Vector2(-113.8,-66.8),
+		Vector2(-101.6,-59.8),Vector2(-122.8,-84.0),Vector2(-123.2,-77.8),Vector2(-121.9,-49.1),Vector2(-113.9,-43.5)]:
+		_lantern(Vector3(p.x,Y,p.y))
+	_city_laundry(-136.0,-81.3,-78.2)
+	_city_laundry(-109.6,-81.7,-79.0)
+	_city_laundry(-129.4,-51.8,-48.5)
 	add_child(SkyLanterns.new().build(Vector3(-119.0, Y, -64.0)))
 	var sign := Label3D.new(); sign.text = "JADE VALLEY"; sign.font_size = 72; sign.pixel_size = 0.01
 	sign.modulate = Color(0.75, 1.0, 0.8); sign.outline_size = 14; sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	sign.position = gate.position + Vector3(0.5, 7.2, 0)
 	add_child(sign)
+
+
+## Short straight masonry bays meeting at angles, with a continuous collision line.
+func _old_rampart(a: Vector2, b: Vector2, stone: Material, height: float) -> void:
+	var d := b - a
+	var wall := StaticBody3D.new()
+	var center := (a+b)*0.5
+	wall.position = Vector3(center.x, Y + height * 0.5, center.y)
+	wall.rotation.y = -d.angle()
+	var size := Vector3(d.length()+0.62,height,0.94)
+	Architecture._box(wall,size,Vector3.ZERO,stone)
+	Architecture._box(wall,Vector3(size.x,0.27,1.24),Vector3(0,height*0.5+0.10,0),Mats.roof("grey"))
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new(); box.size = size
+	cs.shape = box; wall.add_child(cs)
+	add_child(wall)
 
 
 ## Laundry expects height relative to its floor. Passing the valley's negative

@@ -13,6 +13,11 @@ const WAKE_ROCKS := [
 const ROAD := [Vector2(-119.0,-64.0),Vector2(-113.0,-62.0),Vector2(-105.2,-61.8),
 	Vector2(-98.0,-62.25),Vector2(-96.1,-65.0),Vector2(-96.45,-70.4),Vector2(-94.2,-74.0),
 	Vector2(-90.5,-74.0),Vector2(-85.0,-74.0)]
+const OLD_LANE := [Vector2(-119,-64),Vector2(-125.5,-62.8),Vector2(-130.8,-65.3),
+	Vector2(-134.7,-68.65),Vector2(-137.8,-69.0),Vector2(-136.7,-72.25),Vector2(-137.0,-80.1),
+	Vector2(-132.0,-81.6),Vector2(-125.7,-79.5),Vector2(-119,-79.4)]
+const COURT_LANE := [Vector2(-119,-51.4),Vector2(-124.6,-51.4),Vector2(-128.2,-50.15),
+	Vector2(-132.8,-49.6),Vector2(-135.7,-48.45)]
 var stone:Material
 var trim:Material
 var wood:Material
@@ -49,6 +54,8 @@ func build(terrain:Terrain)->Node3D:
 	var inner:Array[Vector2]=[]
 	inner.assign(ROAD)
 	_flagstones(terrain,inner,1.42,"MarketToCliffSteps")
+	_flagstones(terrain,OLD_LANE,1.02,"OldTownCrookedLane")
+	_flagstones(terrain,COURT_LANE,0.93,"OldTownCourtLane")
 	_flagstones(terrain,[Vector2(-119,-62),Vector2(-119,-54),Vector2(-119,-45),Vector2(-119,-38.15)],1.75,"SouthGateMarketStreet")
 	_flagstones(terrain,[Vector2(-138,-28.0),Vector2(-131,-28.0),Vector2(-123,-27.95),Vector2(-119,-28.0),
 		Vector2(-114,-28.0),Vector2(-105,-28.0),Vector2(-100,-28.0)],1.0,"RiversideMarketWalk")

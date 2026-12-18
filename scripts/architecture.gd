@@ -108,12 +108,17 @@ static func _window(parent: Node3D, at: Vector3, w: float, h: float, paper_glow 
 
 
 ## A house: [w] wide (x), [d] deep (z), front facing +Z. [storeys] 1 or 2 (a second, smaller storey with its own roof).
-static func house(w: float, d: float, storeys := 1, tiles := "grey", glow := true, hollow := false, compact_pillars := false) -> Node3D:
+static func house(w: float, d: float, storeys := 1, tiles := "grey", glow := true, hollow := false, compact_pillars := false, old_roof := 0, chimney_smoke := true) -> Node3D:
 	var root := Node3D.new()
 	var walls := Mats.plaster()
 	var beams: Material = Mats.lacquer()
 	var roof_tiles := Mats.roof(tiles)
 	var paper_glow := 1.4
+	if old_roof != 0:
+		var finish := {"grey":Color("#727987"),"green":Color("#609580"),"red":Color("#aa6759")}[tiles] as Color
+		var painted := Mats.painted("tiles")
+		if painted:
+			roof_tiles = Mats.snowy(painted, 0.7, 0.50 if old_roof == 1 else 0.29, finish, true, 0.70, 0.82)
 	if hollow:
 		# Medusa's one-off palette. Other houses keep their existing colors.
 		walls = Mats.snowy(Mats.plaster_texture(), 0.57, 0.25, Color(0.76, 0.79, 0.70), false, 0.90, 0.47)
@@ -146,7 +151,12 @@ static func house(w: float, d: float, storeys := 1, tiles := "grey", glow := tru
 		else:
 			_window(root, Vector3(0, y + 1.4, sd / 2 - 0.05), 1.4, 1.0, paper_glow)
 		y += wh + 0.3
-		var r := roof(sw, sd, 1.3 if s == storeys - 1 else 0.7, 0.85, 0.5, roof_tiles)
+		var roof_rise := 1.3 if s == storeys - 1 else 0.7
+		if old_roof == 1:
+			roof_rise *= 1.15
+		elif old_roof == 2:
+			roof_rise *= 1.34
+		var r := roof(sw, sd, roof_rise, 0.96 if old_roof == 2 else 0.85, 0.70 if old_roof != 0 else 0.5, roof_tiles)
 		r.position.y = y
 		root.add_child(r)
 		var drips: Array = []                                           # icicles along the front and back eaves
@@ -161,7 +171,8 @@ static func house(w: float, d: float, storeys := 1, tiles := "grey", glow := tru
 		y += 0.5
 	# a chimney at the back, smoking (the wind leans the smoke over)
 	_box(root, Vector3(0.6, 1.6, 0.6), Vector3(w * 0.28, y - 0.2, -d * 0.2), Mats.stone())
-	root.add_child(Smoke.new().build(Vector3(w * 0.28, y + 0.7, -d * 0.2), "chimney"))
+	if chimney_smoke:
+		root.add_child(Smoke.new().build(Vector3(w * 0.28, y + 0.7, -d * 0.2), "chimney"))
 	if glow:
 		var lt := OmniLight3D.new()
 		lt.light_color = Color(1.0, 0.70, 0.40) if hollow else Color(1.0, 0.6, 0.3)
