@@ -465,7 +465,7 @@ func _dock_work() -> Vector3:
 		var job: String = routine[routine_i][1]
 		if reached_stop and (not had_reached_stop or old_stop != routine_i) and job in ["dock_pickup", "dock_drop"]:
 			play_act()
-		parcel.visible = job == "dock_drop" and (not reached_stop or clock < float(extra.get("stop_until", 0.0)) - 0.6)
+		parcel.visible = job == "dock_carry" or (job == "dock_drop" and (not reached_stop or clock < float(extra.get("stop_until", 0.0)) - 0.6))
 	return want
 
 

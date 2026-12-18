@@ -66,14 +66,13 @@ func build(center: Vector3, destination: Vector3, lava: ShaderMaterial) -> Vecto
 	_deck(station, 0, 4.8, 23.8, 31.15)
 	_deck(station, -1.90, 13.1, 31.10, 43.5)
 	_guard(station, Vector3(-2.32, DECK_Y, 24.0), Vector3(-2.32, DECK_Y, 31.1))
-	_guard(station, Vector3(2.32, DECK_Y, 24.0), Vector3(2.32, DECK_Y, 31.1))
+	_guard(station, Vector3(2.32, DECK_Y, 24.0), Vector3(2.32, DECK_Y, 25.1))
 	_guard(station, Vector3(-8.35, DECK_Y, 31.2), Vector3(-2.32, DECK_Y, 31.2))
-	_guard(station, Vector3(4.55, DECK_Y, 31.2), Vector3(2.32, DECK_Y, 31.2))
+	_passenger_shelter(station)
 	_guard(station, Vector3(-8.35, DECK_Y, 31.2), Vector3(-8.35, DECK_Y, 33.05))
 	_guard(station, Vector3(-8.35, DECK_Y, 36.00), Vector3(-8.35, DECK_Y, 43.4))
 	_ore_yard(station)
 	_guard(station, Vector3(-8.35, DECK_Y, 43.4), Vector3(4.55, DECK_Y, 43.4))
-	_guard(station, Vector3(4.55, DECK_Y, 31.2), Vector3(4.55, DECK_Y, 34.1))
 	_guard(station, Vector3(4.55, DECK_Y, 40.1), Vector3(4.55, DECK_Y, 43.4))
 	_trestle(station)
 	_weighhouse(station)
@@ -143,6 +142,66 @@ func _ore_yard(station: StaticBody3D) -> void:
 		art.box(Vector3(x,2.85,1.26),Vector3(0.20,0.23,4.08),_iron)
 	art.flush("OreYardBuildingFittings")
 	station.add_child(HangingLantern.new().build(art.position+Vector3(1.40,2.58,-0.74),0.26,false))
+
+
+# Separate passengers from the ore hoist; existing approach and berth stay open.
+# Sheltered bench run wraps the uphill end, with a view over the ferry at the other.
+func _passenger_shelter(station: StaticBody3D) -> void:
+	# Butt the apron extension against the old planks: no stacked square surfaces.
+	_deck(station,6.075,7.35,25.05,31.10)
+	_deck(station,7.20,5.10,31.10,34.02)
+	var art := HARBOR_ART.new()
+	art.name = "BasaltPassengerShelter"
+	art.position = Vector3(6.10,DECK_Y,29.36)
+	station.add_child(art)
+	# Capture the rock surface under each bent, including the three outer sockets.
+	for z: float in [-3.62,0.1,3.89]:
+		var cap := Vector3(3.39,-0.32,z)
+		var base := _foot(art.position+cap)
+		art.strut(Vector3(-4.27,-0.39,z),cap,Vector2(0.42,0.52),_seared)
+		art.strut(cap,base-art.position,Vector2(0.54,0.65),_seared)
+		art.strut(cap.lerp(base-art.position,0.56),Vector3(-2.7,-0.43,z),Vector2(0.30,0.40),_wood)
+		_wharf_socket(art,art.position+cap,base,0.66)
+
+	# Wall is a windbreak, not a solid box across the waiting area.
+	for z: float in [-2.56,0,2.56]:
+		var wall := Vector3(3.10,0.62,z)
+		art.box(wall,Vector3(0.57,1.24,2.56),_stone)
+		art.box(wall+Vector3.UP*0.66,Vector3(0.75,0.14,2.56),_iron)
+		art.box(Vector3(3.10,2.02,z),Vector3(0.17,1.31,2.52),_seared)
+		for slat: float in [-0.86,-0.29,0.29,0.86]:
+			art.box(Vector3(2.99,2.05,z+slat),Vector3(0.13,1.19,0.055),_wood)
+	_collision(station,art.position+Vector3(3.10,1.36,0),Vector3(0.57,2.72,7.68))
+	for z: float in [-3.81,0,3.81]:
+		for x: float in [-1.62,3.10]:
+			var column := Vector3(x,1.63,z)
+			art.box(column,Vector3(0.28,3.26,0.31),_seared)
+			art.box(Vector3(x,0.15,z),Vector3(0.47,0.30,0.50),_stone)
+			art.box(Vector3(x,2.78,z),Vector3(0.53,0.13,0.46),Mats.lacquer())
+			art.strut(Vector3(x,2.78,z),Vector3(lerpf(x,0.6,0.3),3.11,z),Vector2(0.16,0.19),_wood)
+			if x < 0.0:
+				_collision(station,art.position+column,Vector3(0.30,3.27,0.33))
+	art.working_roof(Vector3(0.66,3.0,0),
+		[Vector2(-2.90,0.20),Vector2(-2.37,0.12),Vector2(-1.45,0.64),Vector2(0.38,1.03),Vector2(2.81,0.38),Vector2(3.05,0.35)],
+		4.15,_ash_roof(),_iron,8,false)
+	var ochre := Color(0.57,0.20,0.12)
+	for z: float in [-2.48,2.48]:
+		art.cloth_panel(Vector3(-1.98,3.03,z-1.28),Vector3(-1.98,3.03,z+1.27),0.48,ochre)
+		art.box(Vector3(2.54,0.57,z),Vector3(0.62,0.17,2.18),_wood)
+		for end: float in [-0.83,0.83]:
+			art.box(Vector3(2.54,0.26,z+end),Vector3(0.41,0.52,0.18),_seared)
+		_collision(station,art.position+Vector3(2.54,0.33,z),Vector3(0.62,0.66,2.18))
+	# Sealed amber marker in the windbreak; no new real-time light.
+	art.box(Vector3(3.01,2.17,0),Vector3(0.12,0.33,0.7),_fireglass)
+	art.box(Vector3(2.90,2.17,0),Vector3(0.12,0.45,0.075),_iron)
+	art.box(Vector3(-2.16,2.94,0),Vector3(0.15,0.45,2.14),_seared)
+	art.flush("PassengerShelterFittings")
+	_ash_label(station,"FERRY WAITING",art.position+Vector3(-2.246,2.96,0),0.0051,-PI*0.5)
+	for edge: Array in [
+		[Vector3(2.32,DECK_Y,25.1),Vector3(9.59,DECK_Y,25.1)],
+		[Vector3(9.59,DECK_Y,25.1),Vector3(9.59,DECK_Y,34.0)],
+		[Vector3(9.59,DECK_Y,33.87),Vector3(4.47,DECK_Y,33.87)]]:
+		_guard(station,edge[0],edge[1])
 
 
 func _ash_roof(kind := "grey") -> Material:

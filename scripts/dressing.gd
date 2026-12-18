@@ -200,7 +200,8 @@ func _sunny(_lv) -> void:
 ## Cloud Dock's vessels, roofs and gangway are in CloudDock. Dress the edges, not the passenger lanes.
 func _cloud_dock() -> void:
 	var y: float = Ridge.PEAK[4]
-	put("dock_shop", Vector3(63.1, y, -57.65), PI * 0.5, 3.6)
+	# Set the chandlery back to leave a through-lane from the new freight return.
+	put("dock_shop", Vector3(60.80, y, -54.78), PI * 0.57, 3.6)
 	put("bell_post", Vector3(55.8, y, -54.1), 0.0, 1.45)
 	put("anchor_ropes", Vector3(63.25, y, -68.55), 0.6, 1.75, "")
 	put("mooring_posts", Vector3(60.9, y, -67.6), 0.0, 1.25, "")

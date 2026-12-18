@@ -329,6 +329,21 @@ func _ready() -> void:
 			[Vector3(47.35, apron, -78.7), "dock_drop", 1.3, -PI * 0.5],
 			[Vector3(49.2, apron, -78.1), "idle", 3.2, 0.0],
 		])
+		var run := CloudDock.EAST_WORK_PATH
+		_dockhand("Porter Min", "rat", 0.91, "rat", 0.96, [
+			[run[-1], "dock_pickup", 1.55, PI * 0.5],
+			[run[9], "dock_carry", 0.08, 0.0],
+			[run[7], "dock_carry", 0.08, 0.0],
+			[run[5], "dock_drop", 1.50, PI * 0.5],
+			[run[4], "walk", 0.08, 0.0],
+			[run[2], "walk", 0.08, 0.0],
+			[run[0], "idle", 2.20, PI * 0.5],
+			[run[2], "walk", 0.08, 0.0],
+			[run[4], "walk", 0.08, 0.0],
+			[run[6], "walk", 0.08, 0.0],
+			[run[8], "walk", 0.08, 0.0],
+			[run[10], "walk", 0.08, 0.0],
+		])
 		_dockhand("Lookout Lu", "gomez", 1.2, "gomez", 1.1, [
 			[Vector3(46.9, lookout, -64.65), "idle", 6.5, PI],
 			[Vector3(47.05, lookout, -67.55), "idle", 4.0, PI],

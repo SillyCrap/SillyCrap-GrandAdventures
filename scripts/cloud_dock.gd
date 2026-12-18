@@ -36,7 +36,9 @@ func build(berth: Vector3, next_stop: Vector3, rock_surface: Terrain = null) -> 
 	dock = _deck("MainWharf", Vector3(58.15, MAIN_Y, -71.98), Vector2(12.1, 9.57))
 	_supports(dock, 5.73, 4.45, 8.6)
 	_rail(dock, Vector3(-5.83, 0, -4.68), Vector3(-5.83, 0, -1.45))
-	_rail(dock, Vector3(5.83, 0, -4.68), Vector3(5.83, 0, 2.49))
+	_rail(dock, Vector3(5.83, 0, -4.68), Vector3(5.83, 0, -3.29))
+	_rail(dock, Vector3(5.83, 0, 0.02), Vector3(5.83, 0, 2.49))
+	_east_cargo_spur()
 	# Leave the narrow north-west opening for the gangway and the rest of the front protected.
 	_rail(dock, Vector3(-1.30, 0, -4.69), Vector3(5.83, 0, -4.69))
 	var lower := _deck("LowerLoadingApron", Vector3(49.65, LOWER_Y, -76.92), Vector2(8.8, 6.0))
@@ -224,6 +226,7 @@ func _ridge_arrival_lane() -> void:
 	_lane_stones(lane,centers,tones,2.36,7105)
 	_lane_stones(lane,[Vector2(52.22,-56.18),Vector2(50.70,-54.86),Vector2(47.82,-54.66),Vector2(47.70,-56.05)],tones,1.17,3928)
 	_lane_stones(lane,[Vector2(54.65,-65.76),Vector2(51.89,-67.55),Vector2(49.55,-69.58)],tones,1.29,9922)
+	_lane_stones(lane,[Vector2(65.26,-61.40),Vector2(65.39,-59.74),Vector2(64.60,-57.85),Vector2(62.63,-56.59)],tones,1.48,6094)
 	lane.flush("RidgeSlatePaths")
 
 
@@ -466,6 +469,7 @@ func _passenger_markers() -> void:
 	var rows := [
 		[Vector3(56.58,MAIN_Y,-58.27),-0.23, "FERRY   ↖"],
 		[Vector3(56.94,MAIN_Y,-67.20),-0.08, "BOARDING   ↖"],
+		[Vector3(64.40,MAIN_Y,-60.63),0.16, "EAST FREIGHT   →"],
 	]
 	for row: Array in rows:
 		var o: Vector3 = row[0]
@@ -552,6 +556,193 @@ func _freight_shelter(at: Vector3) -> void:
 	for z: float in [-1.85,1.60]:
 		details.crate(Vector3(1.57,0,z),1.15,"honey")
 	details.flush("DispatchHallDetails")
+
+
+## East headland wraps around the cliff instead of extending one rectangular
+## pier. The upper walk rejoins the dispatch yard; the lower link is trucks/
+## handcarts only by convention, not another gameplay gate. Ferry coordinates
+## and the entire north-west ramp are deliberately untouched.
+const EAST_WORK_PATH := [
+	Vector3(63.84,32.01,-73.59), Vector3(66.38,32.24,-73.40),
+	Vector3(69.42,32.58,-72.99), Vector3(72.66,32.99,-72.25),
+	Vector3(74.91,33.31,-70.34), Vector3(75.27,33.41,-68.58),
+	Vector3(74.14,33.43,-67.04), Vector3(72.10,33.32,-66.36),
+	Vector3(70.34,33.12,-65.22), Vector3(68.51,32.77,-63.85),
+	Vector3(66.75,32.34,-62.10), Vector3(65.24,32.01,-61.67)
+]
+const EAST_OUT := [1.63,1.56,1.68,2.06,2.15,2.21,1.91,1.71,1.63,1.33,1.24,1.21]
+const EAST_IN := [1.59,1.52,1.58,1.86,1.68,1.51,1.46,1.53,1.61,1.36,1.21,1.19]
+
+
+func _east_cargo_spur() -> void:
+	var origin:Vector3=EAST_WORK_PATH[0]
+	var work := _static("EasternFreightLoop",origin)
+	var planks := SurfaceTool.new()
+	planks.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var patched := SurfaceTool.new()
+	patched.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var faces := PackedVector3Array()
+	var sides: Array[PackedVector3Array] = []
+	var structure := HARBOR_ART.new()
+	structure.name="PinnedEastFreightTrestles"
+	work.add_child(structure)
+	var wood := Mats.dark_wood()
+	var area := 0.0
+	for i in EAST_WORK_PATH.size():
+		var p:Vector3=EAST_WORK_PATH[i]-origin
+		var around:Vector3=EAST_WORK_PATH[mini(i+1,EAST_WORK_PATH.size()-1)]-EAST_WORK_PATH[maxi(i-1,0)]
+		var edge:=Vector3.UP.cross(around.slide(Vector3.UP).normalized())
+		var out := p-edge*float(EAST_OUT[i])
+		var inside := p+edge*float(EAST_IN[i])
+		# A common grade across each leg keeps adjacent triangles coplanar.
+		# Crossfall at the switchback made slow hoofsteps catch at the seam.
+		out.y = _east_grade(out.x+origin.x)-origin.y
+		inside.y = _east_grade(inside.x+origin.x)-origin.y
+		sides.append(PackedVector3Array([out,inside]))
+	var plank_id:=0
+	for i in sides.size()-1:
+		var a:=sides[i];var b:=sides[i+1]
+		faces.append_array([a[0],a[1],b[0],a[1],b[1],b[0]])
+		area+=absf((a[1]-a[0]).cross(b[0]-a[0]).y)*0.5+absf((b[1]-a[1]).cross(b[0]-a[1]).y)*0.5
+		var count:=maxi(1,ceili((a[0]+a[1]).distance_to(b[0]+b[1])/0.72))
+		for j in count:
+			var u:=float(j)/count
+			var v:=float(j+1)/count
+			var gap:=minf((v-u)*0.09,0.013)
+			# End joints stagger around the bend, while the collider remains a
+			# smooth, unbroken timber ramp under two heroes and a handcart.
+			var st := patched if plank_id%8==4 else planks
+			_east_plank(st,a[0].lerp(b[0],u+gap),a[1].lerp(b[1],u+gap),
+				a[0].lerp(b[0],v-gap),a[1].lerp(b[1],v-gap))
+			plank_id+=1
+		for side in 2:
+			structure.strut(a[side]-Vector3.UP*0.17,b[side]-Vector3.UP*0.17,Vector2(.22,.28),wood)
+			# On the final low threshold the rail gives way to a wheel curb,
+			# so a broad character can turn onto the dispatch yard.
+			if i<sides.size()-2:
+				_east_rail(work,structure,a[side],b[side])
+			else:
+				structure.strut(a[side]+Vector3.UP*.043,b[side]+Vector3.UP*.043,Vector2(.11,.09),wood)
+		if i in [1,3,4,6,8,10]:
+			var left:=a[0].lerp(b[0],0.32)
+			var right:=a[1].lerp(b[1],0.32)
+			structure.strut(left-Vector3.UP*0.32,right-Vector3.UP*0.32,Vector2(.33,.43),wood)
+			var inward:=(Vector3(68.9,0,-62.8)-(origin+(left+right)*0.5)).slide(Vector3.UP).normalized()
+			for top:Vector3 in [left,right]:
+				var head:=top-Vector3.UP*0.32
+				var foot := _east_rock_seat(origin+head,inward)-origin
+				structure.strut(head,foot,Vector2(.31,.39),wood)
+				structure.box(head-Vector3.UP*.26,Vector3(.45,.19,.48),_iron)
+				if _rock_surface:
+					var seat:=_exposed_rock_contact(origin+head,origin+foot)-origin
+					if head.distance_to(seat)>0.65:
+						structure.foot_socket(seat,(head-foot).normalized(),.39)
+				var other:=right if top.is_equal_approx(left) else left
+				structure.strut(foot.lerp(head,.76),other-Vector3.UP*.36,Vector2(.22,.24),wood)
+	var shape:=ConcavePolygonShape3D.new()
+	shape.backface_collision=false
+	shape.set_faces(faces)
+	var collider:=CollisionShape3D.new()
+	collider.name="ContinuousFreightTread"
+	collider.shape=shape
+	work.add_child(collider)
+	_east_mesh(work,planks,Mats.wood(),"SweptFreightDeckPlanks")
+	_east_mesh(work,patched,wood,"ReplacedEndGrain")
+	structure.flush()
+	work.set_meta("added_walkable_area",area)
+	# A sheltered hand-cart handoff and wind vane go on the eastern lip.
+	# Neither the two existing cranes nor the new carts cross the passenger gangway.
+	_breakbulk_lip()
+
+
+func _east_rail(root:Node3D,batch,a:Vector3,b:Vector3)->void:
+	# Same guard bracket and rope silhouette as the main wharf; batch
+	# every east platform edge with its supports, not per 2m of railing.
+	var count:=maxi(1,ceili(a.distance_to(b)/1.55))
+	for i in range(count+1):
+		var p:=a.lerp(b,float(i)/count)
+		batch.round_piece(p+Vector3.UP*.47,.115,.98,Mats.dark_wood())
+		batch.round_piece(p+Vector3.UP*.13,.134,.13,_iron)
+		batch.round_piece(p+Vector3.UP*.94,.127,.10,Mats.wood())
+		if i==count:continue
+		var q:=a.lerp(b,float(i+1)/count)
+		for h:float in [.46,.80]:
+			var start:=p+Vector3.UP*h
+			var end:=q+Vector3.UP*h
+			var mid:=start.lerp(end,.50)-Vector3.UP*.07
+			batch.strut(start,mid,Vector2(.037,.043),_rope)
+			batch.strut(mid,end,Vector2(.037,.043),_rope)
+	var v:=b-a
+	_collider(root,Vector3(.14,.80,v.length()),(a+b)*.50+Vector3.UP*.42,
+		Basis.looking_at(v.normalized(),Vector3.UP))
+
+
+func _east_grade(x:float)->float:
+	return 32.013+clampf((x-65.19)*0.20,0.0,1.32)
+
+
+func _east_rock_seat(world_head:Vector3, inward:Vector3)->Vector3:
+	if _rock_surface==null:
+		return world_head+inward*2.4-Vector3.UP*6.6
+	var best:=world_head-Vector3.UP*21.0
+	var best_cost:=INF
+	for reach:float in [0.0,1.45,2.65,4.1,5.65,7.2,9.15]:
+		var probe:=world_head+inward*reach
+		var rock_y:=_rock_height_for_pile(probe.x,probe.z)
+		probe.y=minf(rock_y-.60,world_head.y-maxf(.61,reach*.46))
+		var cost:=world_head.distance_to(probe)+reach*.13
+		if cost<best_cost:
+			best=probe
+			best_cost=cost
+	return best
+
+
+func _east_plank(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,d:Vector3)->void:
+	var pts:=[a,b,c,b,d,c] if (b-a).cross(c-a).y<0.0 else [a,c,b,b,c,d]
+	for v:Vector3 in pts:
+		st.set_uv(Vector2(v.x*.28,v.z*.59));st.add_vertex(v)
+
+
+func _east_mesh(parent:Node3D,st:SurfaceTool,material:Material,label:String)->void:
+	st.generate_normals()
+	var m:=MeshInstance3D.new()
+	m.name=label
+	m.mesh=st.commit()
+	m.material_override=material
+	parent.add_child(m)
+
+
+func _breakbulk_lip()->void:
+	var at:=Vector3(75.52,33.332,-69.06)
+	var body:=_static("CliffsideTransferShelter",at)
+	body.rotation.y=-0.34
+	var beam:=_cedar(true)
+	var art:=HARBOR_ART.new();body.add_child(art)
+	for z:float in [-1.52,1.52]:
+		var post:=Vector3(.73,0,z)
+		_box(body,Vector3(.25,2.67,.24),post+Vector3.UP*1.34,beam,true)
+		art.box(post+Vector3.UP*.095,Vector3(.39,.19,.39),Mats.stone())
+		art.strut(post+Vector3.UP*1.79,post+Vector3(-.70,2.48,0),Vector2(.14,.17),beam)
+		art.strut(post+Vector3.UP*1.91,post+Vector3(0,2.49,-signf(z)*.61),Vector2(.12,.15),beam)
+	art.working_roof(Vector3(.03,2.58,0),
+		[Vector2(-1.38,-.18),Vector2(-.74,-.02),Vector2(.28,.38),Vector2(1.09,.24)],
+		1.90,_roof_finish("green",.19),beam,3,false)
+	art.strut(Vector3(.73,2.53,-1.69),Vector3(.73,2.53,1.69),Vector2(.21,.20),beam)
+	art.cloth_panel(Vector3(-.72,2.44,-1.14),Vector3(-.72,2.44,-.16),.45,Color("#a54b34"))
+	art.cloth_panel(Vector3(-.72,2.44,.08),Vector3(-.72,2.44,1.12),.38,Color("#b88d4d"))
+	art.crate(Vector3(.42,.02,-.70),.96,"honey")
+	art.crate(Vector3(.45,.02,.63),1.04,"honey")
+	art.mooring(Vector3(.64,.01,1.78))
+	art.flush("CoveredHandcartTransfer")
+	var placard:=Node3D.new()
+	placard.position=Vector3(-.53,2.16,0)
+	placard.rotation.y=-PI*.5
+	body.add_child(placard)
+	_box(placard,Vector3(1.85,.38,.09),Vector3.ZERO,beam)
+	_route_text(placard,"EAST FREIGHT",Vector3(0,0,.055),.0030,Color("#ebc47e"))
+	_hang(body,Vector3(-.64,2.59,-1.56),.25,false)
+	# Cargo cart parked on the widened shoulder, not the new tread.
+	Kit.place(self,"hand_cart",Vector3(74.18,33.335,-67.85),-0.49,1.44,"")
 
 
 func _west_freight_quay() -> void:
