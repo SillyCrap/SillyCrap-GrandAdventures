@@ -66,6 +66,7 @@ func build(berth: Vector3, next_stop: Vector3, rock_surface: Terrain = null) -> 
 	crane = _crane_at(Vector3(62.35, MAIN_Y, -72.0), 1.0, -0.68)
 	_crane_at(Vector3(44.0, LOWER_Y, -78.03), 0.72, 0.60)
 	_gangway(berth, next_stop)
+	_passenger_markers()
 	for p in [Vector3(57.24, MAIN_Y, -73.65), Vector3(59.4, MAIN_Y, -72.5), Vector3(62.1, MAIN_Y, -74.65), Vector3(45.9, LOWER_Y, -74.9),
 			Vector3(52.15, LOWER_Y, -78.4), Vector3(57.13, MAIN_Y, -65.55)]:
 		_crate(p)
@@ -316,6 +317,10 @@ func _roof_finish(kind: String, snow_amount: float) -> ShaderMaterial:
 	# Preserve the shared roof shader; only these dock eaves use wind-scoured tile caps.
 	var material := Mats.roof(kind).duplicate() as ShaderMaterial
 	material.set_shader_parameter("snow", snow_amount)
+	# Oxidized tile has relief but should not read as glitter from the dock.
+	material.set_shader_parameter("roughness", 0.73)
+	material.set_shader_parameter("bump", 0.78)
+	material.set_shader_parameter("parallax", 0.014)
 	return material
 
 
@@ -341,25 +346,140 @@ func _pavilion(at: Vector3) -> void:
 
 
 func _entry_gate(at: Vector3) -> void:
+	# The painted paifang uses old cedar joined with corbels and iron shoes.
+	# The unchanged post shapes retain the original clear opening.
 	var body := _static("CloudDockPaifang", at)
-	for x in [-2.32, 2.32]:
-		_box(body, Vector3(0.46, 3.64, 0.50), Vector3(x, 1.82, 0), Mats.lacquer(), true)
+	var fittings := HARBOR_ART.new()
+	body.add_child(fittings)
+	var worn := _cedar(true)
+	var cedar := _cedar(false)
+	var oxide := _mat(Color(0.59,0.16,0.074),0.89,0.0)
+	for side: float in [-1.0, 1.0]:
+		var x := side * 2.32
+		_box(body, Vector3(0.46, 3.64, 0.50), Vector3(x, 1.82, 0), cedar, true)
 		_box(body, Vector3(0.68, 0.30, 0.68), Vector3(x, 0.15, 0), Mats.stone(), true)
-		_box(body, Vector3(0.28, 1.24, 0.03), Vector3(x * 1.08, 2.24, 0.29), Mats.lacquer())
-		_hang(body, Vector3(x * 1.16, 3.46, 0.3), 0.37, false)
-	_box(body, Vector3(5.35, 0.36, 0.46), Vector3(0, 3.45, 0), Mats.dark_wood())
-	var cap := Architecture.roof(5.15, 1.2, 1.01, 0.6, 0.36, _roof_finish("red", 0.31))
-	cap.position.y = 3.78
+		fittings.box(Vector3(x,0.32,0),Vector3(0.59,0.21,0.59),_iron)
+		fittings.box(Vector3(x,0.76,0.264),Vector3(0.24,0.65,0.032),worn)
+		fittings.box(Vector3(x,2.80,0),Vector3(0.53,0.12,0.55),_iron)
+		fittings.box(Vector3(x,3.32,0),Vector3(0.74,0.24,0.73),worn)
+		fittings.box(Vector3(x,3.57,0),Vector3(1.13,0.15,0.90),cedar)
+		fittings.box(Vector3(x,3.72,0),Vector3(1.44,0.12,0.63),worn)
+		for z: float in [-0.21,0.21]:
+			fittings.strut(Vector3(x,2.68,z),Vector3(x-side*0.63,3.43,z),Vector2(0.19,0.22),worn)
+			fittings.strut(Vector3(x,3.23,z),Vector3(x+side*0.71,3.63,z),Vector2(0.14,0.18),cedar)
+		fittings.strut(Vector3(x-side*0.31,2.91,0.32),Vector3(x+side*0.50,2.91,0.32),Vector2(0.1,0.11),worn)
+		_dock_pennant(body,fittings,Vector3(x+side*0.36,2.88,0.35),oxide)
+		_hang(body, Vector3(side*2.94, 3.69, 0.68), 0.34, false)
+		for y: float in [0.33,2.8]:
+			fittings.round_piece(Vector3(x+side*0.15,y,0.3),0.033,0.043,_trim,1.0,Basis(Vector3.RIGHT,PI*0.5))
+	fittings.box(Vector3(0,3.43,0),Vector3(6.01,0.33,0.49),worn)
+	fittings.box(Vector3(0,3.65,0.08),Vector3(6.21,0.12,0.57),cedar)
+	var cap := Architecture.roof(5.82, 1.73, 1.15, 0.67, 0.48, _roof_finish("grey", 0.24))
+	cap.position.y = 3.86
 	body.add_child(cap)
-	_box(body, Vector3(2.25, 0.56, 0.16), Vector3(0, 3.15, 0.34), Mats.dark_wood())
-	var sign := Label3D.new()
-	sign.text = "CLOUD DOCK"
-	sign.font_size = 88
-	sign.pixel_size = 0.0051
-	sign.modulate = Color(1.0, 0.76, 0.3)
-	sign.outline_size = 5
-	sign.position = Vector3(0, 3.16, 0.435)
-	body.add_child(sign)
+	_eave_fittings(fittings,Vector3.UP*3.86,5.82,1.73,0.67,0.48,worn)
+	fittings.box(Vector3(0,3.14,0.344),Vector3(2.92,0.58,0.16),_trim)
+	fittings.box(Vector3(0,3.14,0.421),Vector3(2.81,0.50,0.058),worn)
+	_route_text(body, "CLOUD DOCK", Vector3(0,3.16,0.46), 0.0049, Color(1.0,0.79,0.39))
+	fittings.flush("CedarJoineryAndOxideHardware")
+
+
+func _cedar(dark: bool) -> ShaderMaterial:
+	var color := Color(0.39,0.26,0.16) if dark else Color(0.73,0.49,0.29)
+	return Mats.snowy(Mats.wood_texture(),0.87,0.04,color,false,0.82,0.73)
+
+
+func _route_text(parent: Node3D, message: String, at: Vector3, scale_: float, tint: Color) -> void:
+	var title := Label3D.new()
+	title.text = message
+	title.font_size = 64
+	title.pixel_size = scale_
+	title.modulate = tint
+	title.outline_size = 6
+	title.position = at
+	title.no_depth_test = false
+	parent.add_child(title)
+
+
+func _dock_pennant(parent: Node3D, fittings, at: Vector3, fabric: StandardMaterial3D) -> void:
+	# Sculpt a short forked hanging work flag. Its top hem wraps the timber rod.
+	var cloth := MeshInstance3D.new()
+	cloth.position = at
+	var surf := SurfaceTool.new()
+	surf.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rows := 6
+	var columns := 6
+	for j in rows:
+		for i in columns:
+			for uv: Vector2 in [Vector2(i,j),Vector2(i,j+1),Vector2(i+1,j+1),Vector2(i,j),Vector2(i+1,j+1),Vector2(i+1,j)]:
+				var u := uv.x/columns
+				var t := uv.y/rows
+				var fork := (1.0-absf(u*2.0-1.0))*0.23*pow(t,6.0)
+				surf.set_uv(Vector2(u,t))
+				surf.add_vertex(Vector3((u-0.5)*0.41+0.095*t*t,-1.14*t+fork,0.025*cos(u*TAU*1.3)+0.09*t*t))
+	surf.generate_normals()
+	cloth.mesh = surf.commit()
+	fabric.cull_mode = BaseMaterial3D.CULL_DISABLED
+	cloth.material_override = fabric
+	parent.add_child(cloth)
+	fittings.strut(at+Vector3(-0.24,0.02,0.02),at+Vector3(0.25,0.02,0.02),Vector2(0.035,0.046),_trim)
+	for x: float in [-0.14,0.14]:
+		fittings.box(at+Vector3(x,0.013,0.015),Vector3(0.044,0.071,0.061),_trim)
+
+
+func _eave_fittings(fittings, at: Vector3, w: float, d: float, over: float, lift: float, wood: Material) -> void:
+	var long := (w+2.0*over)*0.5
+	var short := (d+2.0*over)*0.5
+	# Exactly the eave profile from Architecture.roof; cheeks in cedar and
+	# small patinated caps on the outer tile ends, not a solid gold strip.
+	for z: float in [-short,short]:
+		var previous := Vector3.ZERO
+		for i in 15:
+			var t := float(i)/14.0*2.0-1.0
+			var p := at+Vector3(t*long,lift*pow(absf(t),5.0)-0.051,z)
+			if i>0:
+				fittings.strut(previous,p,Vector2(0.095,0.10),wood)
+			if i%2==1:
+				fittings.box(p+Vector3(0,0.018,signf(z)*0.042),Vector3(0.072,0.081,0.044),_trim)
+			previous = p
+
+
+## Readable from the summit gate before the wharf drops into view.
+## Both boards stay beyond the passenger centerline. Their base timbers
+## run down through the powder and are pinned into surface stone.
+func _passenger_markers() -> void:
+	var way := HARBOR_ART.new()
+	way.name = "CedarPassengerWayfinding"
+	add_child(way)
+	var cedar := _cedar(false)
+	var dark := _cedar(true)
+	var paint := _mat(Color(0.64,0.38,0.14),0.87,0.0)
+	var rows := [
+		[Vector3(56.58,MAIN_Y,-58.27),-0.23, "FERRY   ↖"],
+		[Vector3(56.94,MAIN_Y,-67.20),-0.08, "BOARDING   ↖"],
+	]
+	for row: Array in rows:
+		var o: Vector3 = row[0]
+		var base := Node3D.new()
+		base.position = o
+		base.rotation.y = row[1]
+		way.add_child(base)
+		var axes := Basis(Vector3.UP,base.rotation.y)
+		way.box(o+Vector3.UP*0.02,Vector3(0.73,0.36,0.61),Mats.stone(),axes)
+		for x: float in [-0.22,0.22]:
+			way.box(o+axes*Vector3(x,0.90,0),Vector3(0.14,1.66,0.14),cedar,axes)
+			way.box(o+axes*Vector3(x,0.31,0),Vector3(0.19,0.12,0.19),_iron,axes)
+		way.box(o+Vector3.UP*1.51, Vector3(1.76,0.52,0.18),dark,axes)
+		way.box(o+axes*Vector3(0,1.74,0.11), Vector3(1.86,0.06,0.06),paint,axes)
+		way.box(o+axes*Vector3(0,1.27,0.11), Vector3(1.83,0.046,0.05),paint,axes)
+		_route_text(base,row[2],Vector3(0,1.51,0.102),0.0036,Color(1.0,0.78,0.34))
+	# Two small painted-inlaid boarding arrows at the only break in the north rail.
+	# Keep them on the fixed wharf. Nothing is added to the moving gangway or dolphin.
+	for p: Vector3 in [Vector3(55.11,MAIN_Y+0.013,-70.47),Vector3(54.55,MAIN_Y+0.013,-73.20)]:
+		way.strut(p+Vector3(0,0,0.41),p+Vector3(0,0,-0.35),Vector2(0.091,0.015),paint)
+		for side: float in [-1.0,1.0]:
+			way.strut(p+Vector3(side*0.19,0,-0.08),p+Vector3(0,0,-0.36),Vector2(0.081,0.015),paint)
+	way.flush("PostsNamedAndAnchored")
 
 
 func _freight_shelter(at: Vector3) -> void:
@@ -368,30 +488,33 @@ func _freight_shelter(at: Vector3) -> void:
 	at += Vector3(0.28, 0, 0.18)
 	var body := _static("GoldRoofDispatchHall", at)
 	var details := HARBOR_ART.new()
+	var cedar := _cedar(false)
+	var dark := _cedar(true)
 	body.add_child(details)
 	for x: float in [-2.35, 2.35]:
 		for z: float in [-2.82, 0.0, 2.82]:
-			_box(body, Vector3(0.31, 3.28, 0.31), Vector3(x, 1.65, z), Mats.lacquer(), true)
+			_box(body, Vector3(0.31, 3.28, 0.31), Vector3(x, 1.65, z), cedar, true)
 			details.box(Vector3(x, 0.12, z), Vector3(0.59,0.24,0.59), Mats.stone())
-			details.box(Vector3(x, 2.96, z), Vector3(0.57,0.24,0.52), Mats.dark_wood())
-			details.strut(Vector3(x, 2.33, z), Vector3(x*0.80, 3.11, z), Vector2(0.16,0.18), Mats.dark_wood())
+			details.box(Vector3(x, 2.96, z), Vector3(0.57,0.24,0.52), dark)
+			details.strut(Vector3(x, 2.33, z), Vector3(x*0.80, 3.11, z), Vector2(0.16,0.18), dark)
 	for z: float in [-2.82,0.0,2.82]:
-		details.box(Vector3(0, 3.09, z), Vector3(5.31,0.23,0.28), Mats.dark_wood())
-		details.box(Vector3(0, 3.24, z), Vector3(5.48,0.09,0.31), _trim)
+		details.box(Vector3(0, 3.09, z), Vector3(5.31,0.23,0.28), dark)
+		details.box(Vector3(0, 3.24, z), Vector3(5.48,0.045,0.31), _trim)
 	for x: float in [-2.35,2.35]:
-		details.box(Vector3(x, 3.09, 0), Vector3(0.29,0.22,6.03), Mats.lacquer())
+		details.box(Vector3(x, 3.09, 0), Vector3(0.29,0.22,6.03), cedar)
 	# Latticed freight-office wall on the uphill side, with a low service
 	# counter and two lit windows; no wall crosses the walking aisles.
 	for section: float in [-1.45,1.45]:
-		details.box(Vector3(2.31,1.20,section),Vector3(0.14,2.35,2.45),Mats.dark_wood())
+		details.box(Vector3(2.31,1.20,section),Vector3(0.14,2.35,2.45),dark)
 		details.box(Vector3(2.217,1.79,section),Vector3(0.065,0.91,1.77),Mats.paper(0.58))
 		for step in 5:
-			details.box(Vector3(2.169,1.79,section+(float(step)-2.0)*0.35),Vector3(0.075,0.98,0.045),Mats.lacquer())
-		details.box(Vector3(2.171,1.79,section),Vector3(0.075,0.055,1.81),Mats.lacquer())
+			details.box(Vector3(2.169,1.79,section+(float(step)-2.0)*0.35),Vector3(0.075,0.98,0.045),cedar)
+		details.box(Vector3(2.171,1.79,section),Vector3(0.075,0.055,1.81),cedar)
 	details.box(Vector3(1.89,1.02,0), Vector3(0.70,0.13,5.47), Mats.wood())
 	var roof := Architecture.roof(5.05, 6.02, 1.41, 0.64, 0.54, _roof_finish("gold", 0.17))
 	roof.position.y = 3.41
 	body.add_child(roof)
+	_eave_fittings(details, Vector3.UP*3.41, 5.05, 6.02, 0.64, 0.54, dark)
 	var tower_ := Node3D.new()
 	tower_.position = Vector3(0.62,4.34,0.8)
 	body.add_child(tower_)
@@ -400,10 +523,17 @@ func _freight_shelter(at: Vector3) -> void:
 	tower_.add_child(high)
 	for x: float in [-0.91,0.91]:
 		for z: float in [-0.88,0.88]:
-			details.box(tower_.position+Vector3(x,0.77,z),Vector3(0.21,1.50,0.22),Mats.lacquer())
+			details.box(tower_.position+Vector3(x,0.77,z),Vector3(0.21,1.50,0.22),cedar)
 	for z: float in [-0.88,0.88]:
 		details.box(tower_.position+Vector3(0,0.76,z),Vector3(1.58,0.84,0.16),Mats.paper(0.38))
-	for z: float in [-2.2,0,2.2]:
+	# Visible freight authority reads from the covered, uphill loading aisle.
+	var identity := Node3D.new()
+	identity.position = Vector3(-2.56,2.78,0)
+	identity.rotation.y = -PI*0.5
+	body.add_child(identity)
+	details.box(Vector3(-2.56,2.78,0),Vector3(0.161,0.46,2.37),dark)
+	_route_text(identity,"FREIGHT DISPATCH",Vector3(0,0,0.092),0.0028,Color(0.97,0.77,0.42))
+	for z: float in [-2.2,2.2]:
 		_hang(body,Vector3(-2.58,3.16,z),0.33,false)
 	for z: float in [-1.85,1.60]:
 		details.crate(Vector3(1.57,0,z),1.15,"honey")
@@ -432,6 +562,18 @@ func _crane_at(at: Vector3, s: float, yaw: float) -> StaticBody3D:
 	body.rotation.y = yaw
 	var w := Mats.dark_wood()
 	_box(body, Vector3(1.75, 0.18, 1.22) * s, Vector3(0, 0.09, 0) * s, Mats.stone(), true)
+	var mounting := HARBOR_ART.new()
+	mounting.name = "PinnedWinchCraneBed"
+	body.add_child(mounting)
+	for x: float in [-0.65,0.65]:
+		mounting.box(Vector3(x,0.18,0.0)*s,Vector3(0.29,0.15,1.19)*s,_iron)
+		for z: float in [-0.47,0.47]:
+			mounting.round_piece(Vector3(x,0.30,z)*s,0.067*s,0.086*s,_trim)
+	for x: float in [-0.38,0.38]:
+		mounting.box(Vector3(x,0.42,0)*s,Vector3(0.39,0.34,0.40)*s,_iron)
+		for z: float in [-0.51,0.51]:
+			mounting.strut(Vector3(x,0.24,z)*s,Vector3(x,0.84,0.06*signf(z))*s,Vector2(0.12,0.12)*s,_iron)
+	mounting.flush("CraneBedTieIrons")
 	for x in [-0.38, 0.38]:
 		_beam(body, Vector3(x, 0.18, 0) * s, Vector3(x, 4.58, 0) * s, Vector2(0.29, 0.32) * s, w)
 		_beam(body, Vector3(x * 1.8, 0.19, 0.52) * s, Vector3(x, 1.72, 0) * s, Vector2(0.24, 0.25) * s, w)
