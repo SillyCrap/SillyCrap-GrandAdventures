@@ -111,6 +111,7 @@ var last_interact_t := -10.0    # (in power_t time) when interact (talk / buy / 
 
 var model_root: Node3D
 var model: Node3D
+var face_pose: SkeletonModifier3D
 var anim: AnimationPlayer
 var cur_anim := ""
 var sfx: AudioStreamPlayer
@@ -277,6 +278,7 @@ func _ready() -> void:
 		rig = PetRig.new().setup(self, sk, who)
 		add_child(rig)
 		rig.got_up.connect(func(): event.emit("got_up"))
+		face_pose = preload("res://scripts/face_pose.gd").on_model(model, float(get_instance_id() % 71) * 0.075, who, self)
 	var voice_path := "res://assets/sounds/%s_tap.wav" % who
 	var tap: AudioStream = load(voice_path) if ResourceLoader.exists(voice_path) else _folk_take()
 	speech = Speech.new().setup(body_h, tap, voice_pitch)
@@ -293,6 +295,14 @@ func _ready() -> void:
 			if ResourceLoader.exists(fp):
 				speech.streams.append(load(fp))
 	add_child(speech)
+	if face_pose:
+		speech.line_started.connect(face_pose.speaking)
+		speech.voice_beat.connect(face_pose.voice_beat)
+
+
+func chew() -> void:
+	if face_pose:
+		face_pose.chew()
 
 
 func _find_skeleton(n: Node) -> Skeleton3D:

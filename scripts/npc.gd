@@ -26,6 +26,7 @@ var folk                            # the Folk that made us (for the pets, Alf, 
 var model_root: Node3D
 var model: Node3D
 var face_pose: SkeletonModifier3D
+var alt_face_pose: SkeletonModifier3D
 var speech: Speech
 var voice: AudioStream
 var voice_pitch := 1.0
@@ -143,9 +144,7 @@ func setup(def: Dictionary, folk_) -> Npc:
 	model_root.add_child(model)
 	anim = _find_anim(model)
 	var model_key := path.get_file().get_basename()
-	# These rigs have contact-sensitive head choreography and get a dedicated pass.
-	if model_key not in ["casey", "alf", "medusa", "cat_frantic", "cat_honey"]:
-		face_pose = preload("res://scripts/face_pose.gd").on_model(model, float(String(char_name).hash() % 157) * 0.04)
+	face_pose = preload("res://scripts/face_pose.gd").on_model(model, float(String(char_name).hash() % 157) * 0.04, model_key, self)
 	has_walk_style = TOWN_WALK.STYLES.has(model_key)
 	if has_walk_style:
 		walk_style = TOWN_WALK.STYLES[model_key]
@@ -172,6 +171,8 @@ func setup(def: Dictionary, folk_) -> Npc:
 	speech = Speech.new().setup(height, voice, voice_pitch)
 	speech.whole = true                                        # one real call per line, not typewriter babble
 	add_child(speech)
+	speech.line_started.connect(_face_speaking)
+	speech.voice_beat.connect(_face_voice)
 	facing = randf() * TAU
 	phase = randf() * TAU
 	next_line = randf_range(5.0, 16.0)
@@ -276,10 +277,33 @@ func say(line: String) -> void:
 		return
 	speech.stream = Folk.voice(voice_name)                     # a different take each time
 	speech.say(line)
-	if is_instance_valid(face_pose):
-		face_pose.speaking(line)
 	said.emit(line)
 	next_line = clock + randf_range(12.0, 26.0)                # (quieter town: they don't chatter non-stop)
+
+
+func _current_face() -> SkeletonModifier3D:
+	return alt_face_pose if is_instance_valid(alt_face_pose) and alt.visible else face_pose
+
+
+func _face_speaking(line: String) -> void:
+	var pose := _current_face()
+	if pose:
+		pose.speaking(line)
+		var lower := line.to_lower()
+		if lower.begins_with("*chews"):
+			pose.chew()
+
+
+func _face_voice(seconds: float, one_line: bool) -> void:
+	var pose := _current_face()
+	if pose:
+		pose.voice_beat(seconds, one_line)
+
+
+func chew() -> void:
+	var pose := _current_face()
+	if pose:
+		pose.chew()
 
 
 ## Footprints: everyone walking about presses the snow down (and the big ones press harder).
@@ -634,6 +658,8 @@ func _doing(what: String) -> void:
 			if clock > extra.get("next_act", 0.0):
 				extra["next_act"] = clock + randf_range(1.8, 3.5)
 				play_act()
+				if what == "graze":
+					chew()
 				if what == "train":
 					Sfx.play("punch", global_position + Vector3.UP, -10.0, 0.8, 0.2)
 		_:
@@ -656,11 +682,19 @@ func _finish(what: String) -> void:
 func _blunt(on: bool) -> void:
 	var b: Node3D = _alive(extra.get("blunt"))
 	if on and b == null and ResourceLoader.exists("res://assets/models/props/honey_blunt.glb"):
-		b = (load("res://assets/models/props/honey_blunt.glb") as PackedScene).instantiate()
+		# Alf already has the green prop in his mouth mesh. Use a marker
+		# for the exhale instead of stacking a second joint on top of it.
+		b = Node3D.new() if role == "alf" or role == "farm_alf" else (load("res://assets/models/props/honey_blunt.glb") as PackedScene).instantiate()
 		b.scale = Vector3.ONE * 0.16 * maxf(height, 0.8)
 		b.position = Vector3(height * 0.12, height * 0.74, height * 0.2)
 		b.rotation = Vector3(0.3, 0.4, 1.2)
-		model_root.add_child(b)
+		var lip: Node3D = face_pose.smoke_socket() if face_pose else null
+		if lip:
+			b.scale = Vector3.ONE * 0.16
+			b.position = Vector3(0.01, -0.01, 0.025)
+			lip.add_child(b)
+		else:
+			model_root.add_child(b)
 		extra["blunt"] = b
 	elif not on and b:
 		b.queue_free()
@@ -668,9 +702,21 @@ func _blunt(on: bool) -> void:
 
 
 func _smoking() -> void:
-	if clock < extra.get("next_puff", 0.0):
+	if clock < extra.get("next_puff", 0.0) or (speech and speech.voice.playing):
 		return
 	extra["next_puff"] = clock + randf_range(2.5, 4.5)
+	var pose := _current_face()
+	if pose:
+		pose.puff()
+	get_tree().create_timer(0.78, false).timeout.connect(_exhale_smoke)
+
+
+func _exhale_smoke() -> void:
+	if hidden_for_player or state == "down" or not is_instance_valid(_alive(extra.get("blunt"))):
+		return
+	var jug: Node = extra.get("booze")
+	if is_instance_valid(jug) and jug.get("trick") != "":
+		return
 	extra["puffs"] = extra.get("puffs", 0) + 1
 	var p := CPUParticles3D.new()
 	p.one_shot = true; p.explosiveness = 0.6; p.amount = 10; p.lifetime = 2.4
@@ -684,8 +730,13 @@ func _smoking() -> void:
 	q.material = m; p.mesh = q
 	var ramp := Gradient.new(); ramp.set_color(0, Color(0.85, 0.85, 0.8, 0.5)); ramp.set_color(1, Color(0.85, 0.9, 0.85, 0.0))
 	p.color_ramp = ramp
-	p.position = Vector3(0, height * 0.82, height * 0.28)
+	p.emitting = false
+	var lip: Node3D = face_pose.smoke_socket() if face_pose else null
+	var at := lip.global_position if lip else model_root.to_global(Vector3(0, height * 0.82, height * 0.28))
 	model_root.add_child(p)
+	p.top_level = true
+	p.global_position = at
+	p.direction = (Vector3(sin(facing), 0, cos(facing)) * 0.44 + Vector3.UP * 0.80).normalized()
 	p.emitting = true
 	get_tree().create_timer(3.0, false).timeout.connect(p.queue_free)
 	if randf() < 0.35 and not speech.speaking():
@@ -1150,6 +1201,7 @@ func _berry_games() -> Vector3:
 	if clock > extra.get("run_until", 0.0):                              # the chase is over: whoever has it eats it
 		if extra.has("berry"):
 			say(Folk.pick(["*munch munch*", "Mmm. Worth it.", "*smug chewing*"]))
+			chew()
 		_end_berry_games(other)
 		return Vector3.ZERO
 	if extra.has("chase"):                                               # after the one with the berry
@@ -1289,6 +1341,7 @@ func alt_model(model_name: String) -> void:
 	alt.visible = false
 	model_root.add_child(alt)
 	alt_anim = _find_anim(alt)
+	alt_face_pose = preload("res://scripts/face_pose.gd").on_model(alt, phase, model_name, self)
 	preload("res://scripts/character_walk.gd").apply(alt_anim, model_name)
 	main_anim = anim
 	if alt_anim:
@@ -1327,6 +1380,7 @@ func _cat() -> Vector3:
 			_swap(false)
 			extra["next_steal"] = clock + randf_range(35.0, 60.0)
 			say(Folk.pick(["Mmm. Stolen honey tastes best.", "*lick lick*", "All mine."]))
+			chew()
 			return Vector3.ZERO
 		state = "walk"
 		return to.normalized() * speed * 1.6
