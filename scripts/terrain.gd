@@ -614,6 +614,13 @@ static func land_material() -> ShaderMaterial:
 	return _land_mat
 
 
+static func set_handheld_materials(enabled: bool) -> void:
+	if _mat:
+		_mat.set_shader_parameter("handheld_materials", enabled)
+	if _land_mat:
+		_land_mat.set_shader_parameter("handheld_materials", enabled)
+
+
 static func material() -> ShaderMaterial:
 	if _mat == null:
 		var sh := Shader.new()
@@ -631,6 +638,7 @@ uniform sampler2D rock_normal : hint_normal, filter_linear_mipmap_anisotropic, r
 uniform sampler2D snow_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool has_rock_normal = false;
 uniform bool has_snow_normal = false;
+uniform bool handheld_materials = false;
 uniform bool marks = false;          // (the land itself: its vertex colours carry the paths, the ash, the bog's green)
 varying vec3 wpos;
 varying vec3 wnorm;
@@ -693,16 +701,25 @@ void fragment() {
 		s *= mix(texture(snow_tex, wpos.xz * 0.12).rgb, texture(snow_tex, wpos.zx * 0.043).rgb, k) * 1.05;
 		if (has_rock_normal) {
 			vec3 near_rock = rock_slope(wpos * 0.11, bw);
-			vec3 far_rock = rock_slope(wpos * 0.047 + vec3(0.3), bw);
+			vec3 far_rock = near_rock;
+			if (!handheld_materials) {
+				far_rock = rock_slope(wpos * 0.047 + vec3(0.3), bw);
+			}
 			micro_slope += mix(near_rock, far_rock * 0.43, k) * (1.0 - lie) * 1.65;
 		}
 		if (has_snow_normal) {
 			vec2 near_snow = normal_slope(snow_normal, wpos.xz * 0.12);
-			vec2 far_snow = normal_slope(snow_normal, wpos.zx * 0.043).yx;
+			vec2 far_snow = near_snow;
+			if (!handheld_materials) {
+				far_snow = normal_slope(snow_normal, wpos.zx * 0.043).yx;
+			}
 			vec2 g = mix(near_snow, far_snow * 0.36, k);
 			// The broad map shapes the drift; a mipmapped close layer gives the
 			// fresh surface softness without hard, bright speckles at distance.
-			vec2 powder = normal_slope(snow_normal, wpos.xz * 0.86);
+			vec2 powder = vec2(0.0);
+			if (!handheld_materials) {
+				powder = normal_slope(snow_normal, wpos.xz * 0.86);
+			}
 			micro_slope += vec3(g.x, 0.0, g.y) * lie * 0.55;
 			float unpacked = 1.0 - smoothstep(0.3, 0.8, worn);
 			micro_slope += vec3(powder.x, 0.0, powder.y) * lie * unpacked * 0.28;
@@ -872,6 +889,7 @@ void fragment() {
 """
 		_mat = ShaderMaterial.new()
 		_mat.shader = sh
+		_mat.set_shader_parameter("handheld_materials", Mats.handheld_materials_enabled())
 		var pr := Mats.painted("rock"); var ps := Mats.painted("snow")
 		if pr and ps:
 			_mat.set_shader_parameter("rock_tex", pr)

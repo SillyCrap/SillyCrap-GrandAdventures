@@ -188,6 +188,8 @@ func _ready() -> void:
 	gold_label.text = "Gold  0"
 	SaveGame.load_settings()
 	SaveGame.apply_settings()
+	add_to_group(GameGraphics.HOST_GROUP)
+	apply_graphics_settings()
 	narrator.speak = narrator.speak and SaveGame.get_setting("narrator")
 	pause = PauseMenu.new().setup(self)
 	add_child(pause)
@@ -688,6 +690,20 @@ func _screens() -> void:
 	blob_mat.shader = sh
 
 
+func apply_graphics_settings() -> void:
+	var scale_percent: int = SaveGame.get_setting("render_scale")
+	var shadows: int = SaveGame.get_setting("shadow_quality")
+	var reflections: int = SaveGame.get_setting("reflections")
+	GameGraphics.viewport_settings(get_viewport(), scale_percent, shadows)
+	GameGraphics.sun_settings(sun, shadows)
+	GameGraphics.reflection_settings(get_world_3d().environment, reflections)
+	GameGraphics.material_settings(SaveGame.get_setting("material_quality"))
+	for pl: Player in players:
+		GameGraphics.viewport_settings(pl.vp, scale_percent, shadows)
+		if is_instance_valid(pl.cam) and is_instance_valid(pl.cam.cam):
+			GameGraphics.reflection_settings(pl.cam.cam.environment, reflections)
+
+
 func _make_view(pl: Player, def: Dictionary) -> void:
 	pl.view = SubViewportContainer.new()
 	pl.view.stretch = true
@@ -695,6 +711,7 @@ func _make_view(pl: Player, def: Dictionary) -> void:
 	pl.vp = SubViewport.new()                                       # the same world, their own camera
 	pl.vp.audio_listener_enable_3d = false                          # (see _listen: one view hears the world)
 	pl.view.add_child(pl.vp)
+	GameGraphics.viewport_settings(pl.vp, SaveGame.get_setting("render_scale"), SaveGame.get_setting("shadow_quality"))
 	pl.cam = PetCamera.new().setup(pl.pet, "p%d_" % pl.slot)
 	if _mobile_mode():
 		MOBILE_BUDGET.trim_camera(pl.cam)

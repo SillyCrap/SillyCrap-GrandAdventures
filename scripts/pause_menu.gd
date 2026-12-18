@@ -20,7 +20,15 @@ var reset_prompt: Label
 var menu_buttons := {}
 var posters_back: Button
 var remembered_focus: Control
-const PAGE_PARENT := {"posters": "journal", "confirm": "game"}
+const PAGE_PARENT := {"posters": "journal", "confirm": "game", "graphics": "settings"}
+const GRAPHICS_CHOICES := {
+	"render_scale": ["Render Scale", [50, 65, 75, 85, 100], ["50%", "65%", "75%", "85%", "100%"]],
+	"material_quality": ["Materials", [0, 1, 2], ["Auto", "Lightweight", "Full"]],
+	"shadow_quality": ["Shadows", [0, 1, 2], ["Off", "Low", "High"]],
+	"reflections": ["Reflections", [0, 1], ["Off", "Screen Space"]],
+}
+var graphics_buttons := {}
+var graphics_help: Label
 var poster_i := 0
 var poster_holder: Control
 var toast: Label
@@ -46,6 +54,7 @@ func setup(main_) -> PauseMenu:
 	pages.game = _game_page()
 	pages.confirm = _confirm_page()
 	pages.settings = _settings_page()
+	pages.graphics = _graphics_page()
 	pages.posters = _posters_page()
 	pages.chars = _chars_page()
 	pages.net = _net_page()
@@ -124,6 +133,8 @@ func _show(which: String, from := "") -> void:
 		"main":
 			_show_me()
 			_play_as_label()
+		"graphics":
+			_refresh_graphics()
 		"map":
 			_refresh_map()
 			focus = map_back
@@ -500,6 +511,7 @@ func _settings_page() -> Control:
 	var p := _panel("SETTINGS")
 	var col: VBoxContainer = p.find_child("List", true, false)
 	col.add_child(p.get_meta("title"))
+	_page_button("Graphics", col, "graphics")
 	for e in [["Volume", "master"], ["Sound effects", "effects"], ["Voices", "voices"]]:
 		var row := HBoxContainer.new()
 		var l := Label.new(); l.text = e[0]; l.custom_minimum_size = Vector2(200, 0)
@@ -542,6 +554,56 @@ func _settings_page() -> Control:
 		col.add_child(c)
 	_button("Back", col, _back)
 	return p
+
+
+## Kept inside the normal pause panel so the same fit, scroll, controller
+## focus, touch targets, and split-screen margins apply to graphics too.
+func _graphics_page() -> Control:
+	var p := _panel("GRAPHICS")
+	var col: VBoxContainer = p.find_child("List", true, false)
+	col.add_child(p.get_meta("title"))
+	for key: String in GRAPHICS_CHOICES:
+		var b := _button("", col, _cycle_graphic.bind(key, 1))
+		b.custom_minimum_size.y = 54
+		b.gui_input.connect(func(event: InputEvent):
+			var dir := int(event.is_action_pressed("ui_right")) - int(event.is_action_pressed("ui_left"))
+			if dir != 0 and not b.disabled:
+				_cycle_graphic(key, dir)
+				b.accept_event())
+		graphics_buttons[key] = b
+	graphics_help = Label.new()
+	graphics_help.custom_minimum_size.x = 420
+	graphics_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	graphics_help.add_theme_font_size_override("font_size", 20)
+	graphics_help.add_theme_color_override("font_color", Color(1, 0.92, 0.7))
+	col.add_child(graphics_help)
+	_button("Back to Settings", col, _back)
+	return p
+
+
+func _refresh_graphics() -> void:
+	var ssr_supported := GameGraphics.supports_screen_reflections()
+	for key: String in GRAPHICS_CHOICES:
+		var options: Array = GRAPHICS_CHOICES[key]
+		var values: Array = options[1]
+		var idx := maxi(0, values.find(int(SaveGame.get_setting(key))))
+		var b := graphics_buttons[key] as Button
+		b.disabled = key == "reflections" and not ssr_supported
+		b.focus_mode = Control.FOCUS_NONE if b.disabled else Control.FOCUS_ALL
+		var setting: String = "Unavailable" if b.disabled else options[2][idx]
+		b.text = "%s: %s" % [options[0], setting]
+	graphics_help.text = "%s renderer · Render Scale changes 3D resolution only. Press or tap a setting to cycle." % GameGraphics.renderer_label()
+	if not ssr_supported:
+		graphics_help.text += " Screen-space reflections require Forward+."
+
+
+func _cycle_graphic(key: String, direction: int) -> void:
+	if key == "reflections" and not GameGraphics.supports_screen_reflections():
+		return
+	var values: Array = GRAPHICS_CHOICES[key][1]
+	var current := maxi(0, values.find(int(SaveGame.get_setting(key))))
+	SaveGame.set_setting(key, values[posmod(current + direction, values.size())])
+	_refresh_graphics()
 
 
 func _posters_page() -> Control:

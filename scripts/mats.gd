@@ -309,6 +309,25 @@ void fragment() {
 """
 
 
+static var _handheld_material_override := -1
+
+
+static func handheld_materials_enabled() -> bool:
+	return OS.has_feature("android") if _handheld_material_override < 0 else _handheld_material_override == 1
+
+
+static func set_handheld_materials(enabled: bool) -> void:
+	if _handheld_material_override == int(enabled):
+		return
+	_handheld_material_override = int(enabled)
+	var shared = _cache.get("sh_snowy")
+	if shared == null:
+		return
+	for item in _cache.values():
+		if item is ShaderMaterial and item.shader == shared:
+			item.set_shader_parameter("handheld_materials", enabled)
+
+
 static func snowy(tex: Texture2D, scale: float, snow_amount := 0.6, tint := Color.WHITE, along_slope := false, rough := 0.85, bump := 0.6, displace := 0.0) -> ShaderMaterial:
 	var key := "m_%s_%s_%s_%s_%s_%s_%s_%s" % [tex.get_rid(), scale, snow_amount, tint.to_html(), along_slope, rough, bump, displace]
 	return _cached(key, func():
@@ -325,7 +344,7 @@ static func snowy(tex: Texture2D, scale: float, snow_amount := 0.6, tint := Colo
 		m.set_shader_parameter("bump", bump)
 		m.set_shader_parameter("displace", displace)
 		m.set_shader_parameter("parallax", 0.0 if displace > 0.0 else 0.035)
-		m.set_shader_parameter("handheld_materials", OS.has_feature("android"))
+		m.set_shader_parameter("handheld_materials", handheld_materials_enabled())
 		var hp := String(tex.resource_path).replace(".png", "_h.png")
 		m.set_shader_parameter("organic", String(tex.resource_path).ends_with("rock.png"))
 		if tex.resource_path != "" and ResourceLoader.exists(hp):          # a painted one: its own height map

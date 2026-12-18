@@ -74,7 +74,7 @@ static func _sign(parent: Node3D, terrain: Terrain, row: Array) -> void:
 	post.rotation.y = atan2(toward.x,toward.y)
 	parent.add_child(post)
 	Architecture._box(post, Vector3(0.42,0.30,0.38), Vector3(0,0.02,0), Mats.stone())
-	Architecture._box(post, Vector3(0.12,2.01,0.14), Vector3(0,0.92,0), Mats.dark_wood())
+	Architecture._box(post, Vector3(0.12,2.01,0.14), Vector3(0,0.92,-0.062), Mats.dark_wood())
 	Architecture._box(post, Vector3(1.80,0.34,0.10), Vector3(0,1.68,0), Mats.dark_wood())
 	Architecture._box(post, Vector3(1.54,0.20,0.085), Vector3(0,1.39,0), Mats.dark_wood())
 	var across := Vector2(toward.y, -toward.x)
@@ -98,7 +98,7 @@ static func _label(post: Node3D, message: String, y: float, pixel: float, ink: C
 	label.outline_size = 8
 	label.modulate = ink
 	label.no_depth_test = false
-	label.position = Vector3(0,y,0.064)
+	label.position = Vector3(0,y,0.085)
 	post.add_child(label)
 
 

@@ -218,6 +218,8 @@ func _local_view(blend: float, bog: float, cliff := 0.0, gloomy := 0.0) -> void:
 		cam.environment = _cave_environment
 	elif cam.environment == null:
 		cam.environment = _cave_environment
+	if _cave_environment.ssr_enabled != outside.ssr_enabled:
+		_cave_environment.ssr_enabled = outside.ssr_enabled
 	var deep_court := 0.0
 	if blend > 0.01:
 		var rel := target.global_position - Valley.CAVE
