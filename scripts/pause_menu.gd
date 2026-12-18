@@ -24,6 +24,7 @@ const PAGE_PARENT := {"posters": "journal", "confirm": "game", "graphics": "sett
 const GRAPHICS_CHOICES := {
 	"render_scale": ["Render Scale", [50, 65, 75, 85, 100], ["50%", "65%", "75%", "85%", "100%"]],
 	"material_quality": ["Materials", [0, 1, 2], ["Auto", "Lightweight", "Full"]],
+	"texture_detail": ["Texture Detail", [0, 1, 2], ["Standard", "High", "Ultra"]],
 	"shadow_quality": ["Shadows", [0, 1, 2], ["Off", "Low", "High"]],
 	"reflections": ["Reflections", [0, 1], ["Off", "Screen Space"]],
 }
@@ -592,7 +593,7 @@ func _refresh_graphics() -> void:
 		b.focus_mode = Control.FOCUS_NONE if b.disabled else Control.FOCUS_ALL
 		var setting: String = "Unavailable" if b.disabled else options[2][idx]
 		b.text = "%s: %s" % [options[0], setting]
-	graphics_help.text = "%s renderer · Render Scale changes 3D resolution only. Press or tap a setting to cycle." % GameGraphics.renderer_label()
+	graphics_help.text = "%s renderer · Render Scale changes 3D resolution only. High and Ultra sharpen select close-up surfaces. Press or tap to cycle." % GameGraphics.renderer_label()
 	if not ssr_supported:
 		graphics_help.text += " Screen-space reflections require Forward+."
 

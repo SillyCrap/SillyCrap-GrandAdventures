@@ -8,7 +8,7 @@ const SAVE := "user://save.json"
 const SETTINGS := "user://settings.cfg"
 const DEFAULTS := {"master": 1.0, "effects": 1.0, "voices": 1.0, "narrator": true, "rumble": true, "fullscreen": false, "camera": 1,
 	"camera_p1": -1, "camera_p2": -1, "camera_p3": -1, "camera_p4": -1, "camera_p5": -1,
-	"render_scale": 100, "material_quality": 0, "shadow_quality": 2, "reflections": 0}   # (each player's own view; -1: the shared one)
+	"render_scale": 100, "material_quality": 0, "texture_detail": 0, "shadow_quality": 2, "reflections": 0}   # (each player's own view; -1: the shared one)
 
 static var settings := {}
 
@@ -95,7 +95,10 @@ static func set_setting(key: String, value) -> void:
 		load_settings()
 	if key in GameGraphics.OPTIONS:
 		settings[key] = GameGraphics.clean_value(key, value)
-		GameGraphics.apply_current()
+		if key == "texture_detail":
+			GameGraphics.apply_texture_detail(settings[key])
+		else:
+			GameGraphics.apply_current()
 	else:
 		settings[key] = value
 		apply_settings()

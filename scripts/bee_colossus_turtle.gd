@@ -7,6 +7,11 @@ const BREATH_RATE := 0.31 # radians/sec: ~20 s per breath; amplitudes stay owned
 const ROLL_RATE := 0.18
 const PITCH_RATE := 0.14
 
+const DETAIL_NORMALS := [
+	"res://assets/models/props/turtle_detail_normal.png",
+	"res://assets/models/props/turtle_ultra_normal.png",
+]
+
 static var _shader: Shader
 
 static func apply_to(turtle: Node3D) -> void:
@@ -35,7 +40,7 @@ static func _weathered(original: BaseMaterial3D) -> ShaderMaterial:
 	result.set_shader_parameter("paint_multiplier", original.albedo_color)
 	result.set_shader_parameter("base_roughness", original.roughness)
 	if original.normal_enabled and original.normal_texture:
-		result.set_shader_parameter("painted_normal", original.normal_texture)
+		GameGraphics.register_texture_detail(result, &"painted_normal", original.normal_texture, PackedStringArray(DETAIL_NORMALS), SaveGame.get_setting("texture_detail"))
 		result.set_shader_parameter("normal_strength", original.normal_scale)
 	if original.roughness_texture:
 		result.set_shader_parameter("painted_roughness", original.roughness_texture)
