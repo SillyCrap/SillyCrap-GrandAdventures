@@ -25,7 +25,8 @@ const SITES := [
 	{"id": "jade_mine", "title": "Jadeite Mine", "kind": "cave", "at": Vector3(-174, 160, -800), "r": 14.0, "h": 8.0, "uv": Vector2(0.27, 0.23), "links": ["mount_gloom"]},
 	{"id": "mount_gloom", "title": "Mount Gloom", "kind": "volcano", "at": Vector3(-205, 172, -905), "r": 34.0, "h": 14.0, "uv": Vector2(0.15, 0.12), "links": ["gloom_wharf"]},
 	{"id": "gloom_wharf", "title": "Mount Gloom Wharf", "kind": "dock", "at": Vector3(-168.5, 172.84, -908.6), "r": 11.5, "h": 4.0, "uv": Vector2(0.280, 0.070), "links": [], "ferry_links": ["bear_wharf"]},
-	{"id": "bear_wharf", "title": "Bear Wharf", "kind": "dock", "at": BearWharf.LAND, "r": 9.5, "h": 6.0, "uv": Vector2(0.439, 0.12), "links": ["bears_peak"]},
+	{"id": "bear_wharf", "title": "Bear Wharf", "kind": "dock", "at": BearWharf.LAND, "r": 9.5, "h": 6.0, "uv": Vector2(0.439, 0.12), "links": ["bears_peak", "bear_watch_terrace"]},
+	{"id": "bear_watch_terrace", "title": "Watch Terrace", "kind": "trail", "at": BearWharf.WATCH_TERRACE, "r": 3.7, "h": 1.70, "uv": Vector2(0.460, 0.180), "links": []},
 	{"id": "bears_peak", "title": "Bear’s Peak", "kind": "peak", "at": Vector3(0, 192, -925), "r": 36.0, "h": 12.0, "uv": Vector2(0.55, 0.11), "links": []},
 ]
 const START_ID := "lantern_town"

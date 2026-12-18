@@ -115,6 +115,7 @@ static func summit(parent: Node3D, bear: Vector3) -> void:
 	parent.add_child(root)
 	_sign(root,Vector3(6.13,0,4.71))
 	_ring_approach(root)
+	_crown_court(root)
 	_weight_rack(root,Vector3(-5.62,0,0.18))
 	_supply_crate(root,Vector3(5.38,0,0.25),0.64)
 	_supply_crate(root,Vector3(5.22,0.67,0.29),0.46)
@@ -411,6 +412,120 @@ static func _pine_and_bag(parent: Node3D) -> void:
 	parent.add_child(bag)
 	for side: float in [-1.0,1.0]:
 		_bough(parent,hold_at+Vector3(0,-0.59,0),bag_at+Vector3(0.22*side,0.50,0.0),0.027)
+
+
+## The map's little tiered crown: a cold, fortified shrine/watch instead of a
+## copy of a town house. All masonry is scenery east of the arena/flag routes.
+static func _crown_court(parent: Node3D) -> void:
+	var court := Node3D.new()
+	court.name = "EastCrownCourtyard"
+	court.position = Vector3(13.2,0,-0.15)
+	parent.add_child(court)
+	var stone := Mats.stone()
+	var cap := BearCrag._finish(Color(0.35,0.38,0.40),0.9)
+	var lime := BearCrag._finish(Color(0.57,0.47,0.33),0.88)
+	var red := BearCrag._finish(Color(0.33,0.105,0.073),0.88)
+	var gold := BearCrag._finish(Color(0.59,0.38,0.10),0.66)
+	var roof_tile := Mats.roof("green")
+	# Three asymmetrical stepped terraces rise away from the combat apron.
+	_box(court,Vector3(10.3,1.57,7.3),Vector3(3.02,0.21,-2.15),stone)
+	_box(court,Vector3(10.56,0.23,7.61),Vector3(3.02,1.02,-2.15),cap)
+	_box(court,Vector3(7.65,1.26,6.25),Vector3(4.18,1.60,-2.83),stone)
+	_box(court,Vector3(7.93,0.22,6.44),Vector3(4.18,2.25,-2.83),cap)
+	_box(court,Vector3(4.98,0.94,4.85),Vector3(5.44,2.76,-3.41),stone)
+	_box(court,Vector3(5.15,0.18,5.03),Vector3(5.44,3.27,-3.41),cap)
+	for n in 7:
+		var x := -1.35 + float(n)*1.37
+		_box(court,Vector3(0.36,1.32,0.50),Vector3(x,0.34,1.54),stone)
+		_box(court,Vector3(0.71,0.22,0.57),Vector3(x,1.07,1.63),_snow)
+	for t in [Vector2(1.15,-1.78),Vector2(2.15,-2.61)]:
+		for n in 5:
+			var x := float(n)*1.34+1.05
+			_box(court,Vector3(0.25,0.52,0.27),Vector3(x,t.x+0.21,t.y+1.94),cap)
+			if n<4:
+				_box(court,Vector3(1.37,0.14,0.20),Vector3(x+0.66,t.x+0.42,t.y+1.94),red)
+	# A closed lower prayer hall and raised beacon with no visible fake door.
+	var hall := Vector3(1.05,1.14,-2.83)
+	_box(court,Vector3(3.37,1.84,3.29),hall+Vector3(0,0.94,0),lime)
+	for z in [-1.69,1.69]:
+		for x in [-1.65,-0.54,0.54,1.65]:
+			_box(court,Vector3(0.16,1.92,0.16),hall+Vector3(x,0.98,z),red)
+		_box(court,Vector3(3.53,0.22,0.24),hall+Vector3(0,1.91,z),red)
+	for x in [-1.06,0,1.06]:
+		_crown_lattice(court,hall+Vector3(x,1.04,1.71),0.70,0.92,red)
+	_crown_roof(court,hall+Vector3(0,2.03,0),4.31,4.05,0.82,roof_tile,gold)
+	var tower := Vector3(5.39,3.36,-3.43)
+	var widths := [3.22,2.63,1.80]
+	var elev := 0.0
+	for n in widths.size():
+		var w: float = widths[n]
+		var h: float = [2.30,1.88,1.37][n]
+		var pos := tower+Vector3(0,elev,0)
+		_box(court,Vector3(w*0.82,h,w*0.82),pos+Vector3(0,h*0.50,0),lime)
+		for side in [-1.0,1.0]:
+			for x in [-1.0,1.0]:
+				_box(court,Vector3(0.165,h,0.16),pos+Vector3(x*w*0.425,h*0.50,side*w*0.425),red)
+			_box(court,Vector3(w*0.94,0.19,0.16),pos+Vector3(0,h,side*w*0.43),red)
+		_crown_lattice(court,pos+Vector3(0,h*0.55,w*0.435),w*0.48,h*0.63,red)
+		if n==0 or n==1:
+			# Hanging amber fixtures are sheltered under the first two eaves.
+			for x in [-1.0,1.0]:
+				var l := pos+Vector3(x*w*0.49,h-0.43,w*0.53)
+				_box(court,Vector3(0.018,0.35,0.020),l+Vector3(0,0.27,0),_metal)
+				_cyl(court,l,0.112,0.104,0.26,_lantern_core,8)
+				_cyl(court,l+Vector3(0,0.145,0),0.09,0.14,0.09,red,8)
+		_crown_roof(court,pos+Vector3(0,h+0.06,0),w+0.92,w+0.80,0.63 if n<2 else 0.81,roof_tile,gold)
+		elev += h+0.45
+	var finial := tower+Vector3(0,elev+0.42,0)
+	_cyl(court,finial,0.016,0.115,0.63,gold,8)
+	_oval(court,finial+Vector3(0,0.29,0),Vector3(0.125,0.13,0.125),gold,10)
+	_batch_basic(court)
+
+
+static func _crown_lattice(court: Node3D, p: Vector3, w: float, h: float, timber: Material) -> void:
+	_box(court,Vector3(w,h,0.056),p,_lantern_core)
+	for n in [-1.0,-0.33,0.33,1.0]:
+		_box(court,Vector3(0.045,h+0.06,0.085),p+Vector3(n*w*0.5,0,0.031),timber)
+	for n in [-1.0,0.0,1.0]:
+		_box(court,Vector3(w+0.055,0.048,0.085),p+Vector3(0,n*h*0.5,0.031),timber)
+
+
+static func _crown_roof(court: Node3D,p: Vector3,w: float,d: float,h: float,tile: Material,coping: Material) -> void:
+	# Light four-sided roof. Discrete fine rim and a little metallic edge
+	# catch light from the dock; layers still read without global shadow maps.
+	var sheet := SurfaceTool.new()
+	sheet.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var hem := SurfaceTool.new()
+	hem.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var half := Vector2(w,d)*0.5
+	var corners := [Vector3(-half.x,0,half.y),Vector3(half.x,0,half.y),
+		Vector3(half.x,0,-half.y),Vector3(-half.x,0,-half.y)]
+	for side in 4:
+		var a: Vector3=corners[side]
+		var b: Vector3=corners[(side+1)%4]
+		for i in 8:
+			var t:=float(i)/8.0
+			var tt:=float(i+1)/8.0
+			var at0:=a.lerp(b,t)
+			var bt0:=a.lerp(b,tt)
+			for row in 3:
+				var f0:=float(row)/3.0
+				var f1:=float(row+1)/3.0
+				var aa:=_crown_slope(at0,t,f0,h)+p
+				var bb:=_crown_slope(bt0,tt,f0,h)+p
+				var cc:=_crown_slope(at0,t,f1,h)+p
+				var dd:=_crown_slope(bt0,tt,f1,h)+p
+				tri(sheet,aa,cc,bb)
+				tri(sheet,bb,cc,dd)
+				if row==0:
+					tri(hem,aa,bb,aa-Vector3.UP*0.098)
+					tri(hem,bb,bb-Vector3.UP*0.098,aa-Vector3.UP*0.098)
+	_surface(court,sheet,tile,"SweptNivaleTiles")
+	_surface(court,hem,coping,"CopperEaveCoping")
+
+
+static func _crown_slope(p: Vector3,t: float,f: float,h: float) -> Vector3:
+	return p*(1.0-0.91*f)+Vector3.UP*(h*pow(f,1.70)+pow(absf(t*2-1),4)*0.27*(1.0-f)*(1.0-f))
 
 
 static func _ring_approach(root: Node3D) -> void:

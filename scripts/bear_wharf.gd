@@ -9,6 +9,7 @@ const ROCK_LEDGE_SHIFT := Vector3(-8.5, 0.0, -2.0)
 const SADDLE := Vector3(-41.0, 192.82, -950.05) + ROCK_LEDGE_SHIFT
 const LAND := Vector3(-39.3, 192.67, -943.8) + ROCK_LEDGE_SHIFT
 const EXIT := Vector3(-17.5, 192.06, -943.8)
+const WATCH_TERRACE := Vector3(-32.75, 193.25, -938.28)
 const DECK_Y := 192.67
 const AISLE_Z := -943.8
 
@@ -73,10 +74,7 @@ func build(high: HighMountain) -> BearWharf:
 	# The new path turns into the old snow trail at the same ground seam.
 	_rebuild_summit_link(frame, high)
 	_shelter(frame, Vector3(-37.0, DECK_Y, -937.85))
-	for i in 4:
-		var at := Vector3(-16.9 + i * 2.05, 0, AISLE_Z + 1.0 + i * 2.1)
-		at.y = high.ground_y(at.x, at.z) if high else EXIT.y
-		Paths.cairn(self, at, 90 + i)
+	add_child(preload("res://scripts/bear_approach.gd").new().build(high))
 	return self
 
 
