@@ -247,7 +247,10 @@ func _summit() -> void:
 	if ring == null:                                                   # (it's the centrepiece: in it goes)
 		ring = Kit.place(self, "boxing_ring", b + Vector3(0, -0.35, 3.5), 0.0, 9.0, "")
 		placed["boxing_ring"] = 1
-	put("champ_belt", b + Vector3(6.5, 0, -1.0), -0.5, 1.6)
+	var belt := put("champ_belt", b + Vector3(6.5, 0, -1.0), -0.5, 1.6)
+	var finish = preload("res://scripts/bear_summit_dressing.gd")
+	finish.weather_kit(ring, false)
+	finish.weather_kit(belt, true)
 	if main.folk and not main.folk.by_name.has("Ringside Rocco"):          # the referee, ringside
 		var at := b + Vector3(5.5, 0.3, 8.0)
 		main.folk._add({"name": "Ringside Rocco", "role": "referee", "model": "rat", "height": 0.95, "at": at,

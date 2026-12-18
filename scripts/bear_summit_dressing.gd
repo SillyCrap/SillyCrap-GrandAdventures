@@ -11,6 +11,38 @@ static var _lantern_core: StandardMaterial3D
 static var _pine: StandardMaterial3D
 static var _snow: StandardMaterial3D
 
+static var _upholstery: Shader
+static var _ring_finish: ShaderMaterial
+static var _belt_finish: ShaderMaterial
+
+
+## Keep the exported UV art and normal, mesh, rope geometry and Kit transforms.
+## These two unique assets have one material each and need no extra draw pass.
+static func weather_kit(kit: Node3D, belt: bool) -> void:
+	if kit == null:
+		return
+	for found in kit.find_children("*","MeshInstance3D",true,false):
+		var model := found as MeshInstance3D
+		for i in model.mesh.get_surface_count():
+			var original := model.get_active_material(i) as StandardMaterial3D
+			if original == null or original.albedo_texture == null:
+				continue
+			var finish := _belt_finish if belt else _ring_finish
+			if finish == null:
+				if _upholstery == null:
+					_upholstery = Shader.new()
+					_upholstery.code = ARENA_PATINA
+				finish = ShaderMaterial.new()
+				finish.shader = _upholstery
+				finish.set_shader_parameter("albedo_tex",original.albedo_texture)
+				finish.set_shader_parameter("is_belt",belt)
+				if belt:
+					_belt_finish = finish
+				else:
+					_ring_finish = finish
+			model.set_surface_override_material(i,finish)
+
+
 static func _look() -> void:
 	if _slate != null:
 		return
@@ -578,5 +610,51 @@ void fragment(){
 	ALBEDO=mix(core,vec3(0.66,0.76,0.78),frosted*0.71+thick*0.22);
 	ROUGHNESS=mix(0.43,0.77,clamp(frosted+white*0.19,0.0,1.0));
 	SPECULAR=0.39-frosted*0.22;
+}
+"""
+
+
+const ARENA_PATINA := """
+shader_type spatial;
+render_mode cull_disabled,diffuse_burley;
+
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool is_belt = false;
+varying highp vec3 model_pos;
+
+void vertex() { model_pos = VERTEX; }
+
+void fragment() {
+	highp vec3 p = model_pos;
+	vec3 c = texture(albedo_tex, UV).rgb;
+	float value = max(max(c.r,c.g),c.b);
+	float amber = c.r-c.b;
+	float stain = 0.52+0.25*sin(dot(p,vec3(25.9,14.5,-13.15)))+
+		0.18*sin(dot(p,vec3(-47.1,32.3,19.4)));
+	float fibre = 0.5+0.5*sin(p.x*410.0+p.z*87.0+0.56*sin(p.z*39.0));
+	float wood_age = 0.78+0.15*stain+0.075*fibre;
+	if (is_belt) {
+		// The low support is oak; the bright warm embossing on the
+		// existing atlas is brass. Preserve the sculpt and dark straps.
+		float relief = smoothstep(0.39,0.56,p.y) * smoothstep(0.17,0.45,value)
+			* smoothstep(0.065,0.195,amber) * (1.0-smoothstep(0.36,0.53,abs(p.x)));
+		vec3 glaze = c*mix(vec3(0.75,0.70,0.62),vec3(0.97,0.84,0.64),stain);
+		vec3 brass = max(c,vec3(0.11,0.062,0.019))*mix(vec3(0.71,0.54,0.42),vec3(1.0,0.87,0.67),stain);
+		ALBEDO = mix(glaze,brass,relief);
+		ROUGHNESS = mix(0.87,0.47+0.15*stain,relief);
+		METALLIC = 0.56*relief;
+	} else {
+		// Leave the rope colour and silhouette intact. Worn wood gets
+		// chalky grain, and shaded areas of canvas stay tan under frost.
+		float pale = smoothstep(0.50,0.77,value);
+		float cold = 1.0-smoothstep(0.039,0.185,amber);
+		float powder = pale*cold;
+		float rim = smoothstep(0.49,0.86,max(abs(p.x),abs(p.z)));
+		vec3 scuffed = c*mix(vec3(wood_age*0.86,wood_age*0.77,wood_age*0.68),
+			vec3(0.92,0.85,0.74),smoothstep(0.36,0.64,value));
+		vec3 hoar = c*vec3(0.83,0.90,0.94);
+		ALBEDO = mix(scuffed, hoar, powder*(0.65+rim*0.31));
+		ROUGHNESS = 0.8+clamp(0.13*powder,0.0,0.1);
+	}
 }
 """
