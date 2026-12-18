@@ -28,7 +28,7 @@ var w := 0
 var d := 0
 var floors: Array = []              # [x0, z0, x1, z1, y]
 var noise: FastNoiseLite
-var trees: MultiMeshInstance3D
+var trees: Node3D
 var bushes: MultiMeshInstance3D
 var rocks: MultiMeshInstance3D
 var plants := 0                     # (tests)
@@ -422,6 +422,15 @@ func _plant() -> void:
 			var xf: Transform3D = rock_xf[i]
 			var hh: float = xf.basis.get_scale().y
 			rock_xf[i] = Transform3D(xf.basis.scaled(Vector3.ONE * (kr[1] as float) * 1.1), xf.origin + Vector3.DOWN * hh * 0.15)
+		# Keep broad decorative rock slabs from overhanging the shrine's lift apron.
+		var rock_bounds := (kr[0] as Mesh).get_aabb()
+		var lift_apron := Vector2(GoatShrine.BASE.x, GoatShrine.BASE.z)
+		rock_xf = rock_xf.filter(func(xf: Transform3D) -> bool:
+			if Vector2(xf.origin.x, xf.origin.z).distance_to(lift_apron) > GoatShrine.BASE_R + 1.2:
+				return true
+			var footprint := xf * rock_bounds
+			return maxf(footprint.size.x, footprint.size.z) <= 8.0
+		)
 		rocks = _instances(kr[0], rock_xf, false)
 	else:
 		rocks = _instances(_rock_mesh(), rock_xf)
@@ -509,11 +518,18 @@ func _plant_pine_groups(kit_pine: Array, candidates: Array) -> void:
 			open_xf.append(xf)
 		else:
 			cold_xf.append(xf)
-	trees = _instances(pine_mesh, cold_xf, false)
-	trees.name = "SnowyPines"
-	_instances(sunny_mesh, open_xf, false).name = "SunnyPines"
+	trees = _pine_grove(pine_mesh, cold_xf, "SnowyPines")
+	_pine_grove(sunny_mesh, open_xf, "SunnyPines")
 	if not clump_xf.is_empty():
-		_instances(clump_mesh, clump_xf, false).name = "SnowyPineClumps"
+		_pine_grove(clump_mesh, clump_xf, "SnowyPineClumps")
+
+
+func _pine_grove(mesh: Mesh, transforms: Array, label: String) -> Node3D:
+	if OS.has_feature("android"):
+		return preload("res://scripts/pine_render_chunks.gd").add_to(self, mesh, transforms, label)
+	var grove := _instances(mesh, transforms, false)
+	grove.name = label
+	return grove
 
 
 static func _pine_width_per_height(mesh: Mesh, unit_height: float) -> float:

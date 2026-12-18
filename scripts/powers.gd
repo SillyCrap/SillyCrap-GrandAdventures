@@ -67,8 +67,37 @@ static func _pick(a: Array) -> String:
 	return a[randi() % a.size()]
 
 
+## The heroes' gloves are rigid meshes attached to the actual animated
+## front limbs. Keep them hidden until the timed boxing power is active.
+static func prepare_hero_gloves(root: Node3D, model: Node3D) -> void:
+	var authored: Array[MeshInstance3D] = []
+	for key in ["glove_L", "glove_R"]:
+		var glove := model.find_child(key, true, false) as MeshInstance3D
+		if glove:
+			glove.hide()
+			authored.append(glove)
+	if authored.size() == 2:
+		root.set_meta("authored_power_gloves", authored)
+
+
+static func _set_hero_gloves_visible(at: Node3D, show_gloves: bool) -> bool:
+	var authored: Array = at.get_meta("authored_power_gloves", [])
+	var shown := 0
+	for glove: MeshInstance3D in authored:
+		if is_instance_valid(glove):
+			glove.visible = show_gloves
+			shown += 1
+	if show_gloves and shown != 2:
+		for glove: MeshInstance3D in authored:
+			if is_instance_valid(glove):
+				glove.hide()
+	return shown == 2
+
+
 static func _gloves_on(at: Node3D, h: float) -> void:
 	_gloves_off(at)
+	if _set_hero_gloves_visible(at, true):
+		return
 	var m := StandardMaterial3D.new(); m.albedo_color = Color(0.85, 0.08, 0.08); m.roughness = 0.35
 	for side in [-1.0, 1.0]:
 		var g := MeshInstance3D.new(); var s := SphereMesh.new(); s.radius = 0.13 * maxf(h, 0.6); s.height = s.radius * 2.2
@@ -82,6 +111,7 @@ static func _gloves_on(at: Node3D, h: float) -> void:
 static func _gloves_off(at: Node3D) -> void:
 	if at == null:
 		return
+	_set_hero_gloves_visible(at, false)
 	for c in at.get_children():
 		if c.is_in_group("power_glove") or String(c.name).begins_with("Glove"):
 			at.remove_child(c)                                         # (gone now, not at the end of the frame)
