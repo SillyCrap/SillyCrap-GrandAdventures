@@ -428,15 +428,40 @@ func _station(i: int, at: Vector3, title: String, arch: bool) -> void:
 	_beam(st,at-along*(spread+0.24)+Vector3.UP*2.66,
 		at+along*(spread+0.24)+Vector3.UP*2.66,0.25,0.29,skin)
 	_finish(st,title,Mats.wood_texture(),0.86,_buildings)
-	var sign := Label3D.new()
-	sign.text = title
-	sign.font_size = 48
-	sign.pixel_size = 0.0061
-	sign.outline_size = 8
-	sign.modulate = Color(0.83,0.98,0.71)
-	sign.position = at + Vector3.UP*2.71
-	sign.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-	_buildings.add_child(sign)
+	# Paint route names on hung cedar boards rather than floating a
+	# billboard through the lintel. Both sides of the stop are readable.
+	if arch:
+		var plank_root:=Node3D.new()
+		plank_root.name="CliffworksTimberStationSign"
+		plank_root.position=at+Vector3.UP*2.42
+		plank_root.rotation.y=atan2(n.x,n.z)
+		_buildings.add_child(plank_root)
+		var board := Architecture._box(plank_root,Vector3(2.67,.42,.115),Vector3.ZERO,Mats.dark_wood())
+		board.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for side: float in [-1.0,1.0]:
+			for x in [-1.25,1.25]:
+				Architecture._box(plank_root,Vector3(.045,.30,.019),Vector3(x,0,side*.058),Mats.lacquer())
+			for y in [-.159,.159]:
+				Architecture._box(plank_root,Vector3(2.45,.035,.020),Vector3(0,y,side*.058),Mats.lacquer())
+			var sign:=Label3D.new()
+			sign.text="ASH ADIT" if title.begins_with("ASH ADIT") else "GREAT HALL"
+			sign.font_size=41
+			sign.pixel_size=.0041
+			sign.outline_size=5
+			sign.modulate=Color(.91,.82,.58)
+			sign.position=Vector3(0,.005,side*.075)
+			sign.rotation.y=0.0 if side>0.0 else PI
+			plank_root.add_child(sign)
+	else:
+		var sign:=Label3D.new()
+		sign.text=title
+		sign.font_size=46
+		sign.pixel_size=.0057
+		sign.outline_size=8
+		sign.modulate=Color(.83,.98,.71)
+		sign.position=at+Vector3.UP*3.0
+		sign.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y
+		_buildings.add_child(sign)
 	# Props are offset behind the landing arch, outside the movement lane.
 	if arch:
 		var cases := _surface()
