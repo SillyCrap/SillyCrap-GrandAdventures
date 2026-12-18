@@ -1,9 +1,8 @@
 extends Node3D
-## Cliffworks' distant lookouts: Walter's high-altitude flock and a secondary
-## ash ribbon issuing from Mount Gloom's own crater. No path, light or collision.
+## Cliffworks' distant lookouts: Walter's flock and Gloom's high dolphins.
+## Volcano now owns the crater plume, including its fallout. No collision.
 
 const BIRDS := 5
-const ASH_PUFFS := 15
 const FLIGHT_CENTER := Vector3(-287.0,213.0,-828.5)
 const FLIGHT_RADIUS := Vector2(35.0,38.0)
 const FLIGHT_RATE := 0.19
@@ -17,7 +16,6 @@ var ash_positions := PackedVector3Array()
 var dolphin_positions := PackedVector3Array()
 
 var _gliders: MultiMeshInstance3D
-var _ash: Array[MeshInstance3D] = []
 var _dolphins: Array[Node3D] = []
 var _fallback_wings: Array[Array] = []
 var _dolphin_air := Vector3.ZERO
@@ -41,7 +39,8 @@ func build(cliff: Node3D, actual_volcano: Volcano = null) -> Node3D:
 		ash_source=cone_at+Vector3.UP*(actual_volcano.height+1.2)
 	_dolphin_air = gloom+Vector3(-11.0,90.0,-34.0)
 	_install_gliders()
-	_install_ash()
+	# Retain the established queryable datum; leave rendering to Volcano.
+	ash_positions.append(ash_source)
 	_install_dolphins()
 	_update_vista()
 	return self
@@ -65,29 +64,6 @@ func _install_gliders() -> void:
 	bird_positions.resize(BIRDS)
 
 
-func _install_ash() -> void:
-	var group := Node3D.new()
-	group.name = "MountGloomCraterAsh"
-	add_child(group)
-	var sh := Shader.new()
-	sh.code = ASH_SHADER
-	for i in ASH_PUFFS:
-		var sheet := MeshInstance3D.new()
-		sheet.name = "AshLobe%02d" % i
-		var quad := QuadMesh.new()
-		quad.size = Vector2.ONE
-		sheet.mesh = quad
-		var mat := ShaderMaterial.new()
-		mat.shader = sh
-		mat.set_shader_parameter("seed",float(i)*1.731)
-		sheet.material_override = mat
-		sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		sheet.extra_cull_margin = 28.0
-		group.add_child(sheet)
-		_ash.append(sheet)
-	ash_positions.resize(ASH_PUFFS)
-
- 
 func _install_dolphins() -> void:
 	var group := Node3D.new()
 	group.name = "MountGloomHighDolphinPair"
@@ -267,54 +243,3 @@ func _update_vista() -> void:
 		var frame := Basis.looking_at(fwd,Vector3.UP).rotated(fwd,0.23+sin(yaw*1.11)*0.11)
 		_gliders.multimesh.set_instance_transform(i,Transform3D(frame.scaled(Vector3.ONE*air_size),at))
 		bird_positions[i]=at
-	for i in _ash.size():
-		# A persistent dense source feeds soft lobes that arc leeward as they rise.
-		var t := float(i)/float(ASH_PUFFS-1)
-		var twist := t*8.39+_clock*0.36
-		var sweep := pow(t,1.62)
-		var at := ash_source+Vector3(-49.0*sweep+sin(twist)*t*8.5,51.0*pow(t,0.87),
-			-20.0*sweep+cos(twist*0.92)*t*9.3)
-		var spread := Vector2(8.7+31.0*t,11.0+12.0*t)
-		spread *= 0.96+sin(twist+float(i))*0.11
-		var sheet := _ash[i]
-		sheet.position = at
-		var mat := sheet.material_override as ShaderMaterial
-		mat.set_shader_parameter("sheet_size",spread)
-		mat.set_shader_parameter("age",t)
-		mat.set_shader_parameter("twist",sin(twist)*0.65-t*0.50)
-		ash_positions[i]=at
-
-
-const ASH_SHADER := """
-shader_type spatial;
-render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled;
-uniform vec2 sheet_size = vec2(16.0);
-uniform float seed = 0.0;
-uniform float age = 0.0;
-uniform float twist = 0.0;
-float hash21(vec2 p){return fract(sin(dot(p,vec2(77.39,139.81)))*43758.5453);}
-float billow(vec2 p){
-	vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f);
-	return mix(mix(hash21(i),hash21(i+vec2(1,0)),f.x),mix(hash21(i+vec2(0,1)),hash21(i+vec2(1,1)),f.x),f.y);
-}
-void vertex(){
-	vec3 origin=MODEL_MATRIX[3].xyz;
-	vec3 across=INV_VIEW_MATRIX[0].xyz;
-	vec3 up=INV_VIEW_MATRIX[1].xyz;
-	vec2 p=VERTEX.xy*sheet_size;
-	p=mat2(vec2(cos(twist),sin(twist)),vec2(-sin(twist),cos(twist)))*p;
-	VERTEX=(inverse(MODEL_MATRIX)*vec4(origin+across*p.x+up*p.y,1.0)).xyz;
-}
-void fragment(){
-	vec2 p=(UV-vec2(0.5))*2.0;
-	float shape=1.0-length(p);
-	vec2 q=p*3.7+vec2(seed+TIME*0.12,seed*0.37+TIME*0.075);
-	float smoke=billow(q)*0.74+billow(q*2.27-vec2(0.27,0.40))*0.26;
-	float feather=smoothstep(0.035,0.75,shape);
-	float billows=smoothstep(0.19,0.81,shape+(smoke-0.54)*0.51);
-	vec3 umber=vec3(0.19,0.155,0.14);
-	vec3 slate=vec3(0.45,0.43,0.435);
-	ALBEDO=mix(umber,slate,clamp(age*0.69+smoke*0.35,0.0,1.0));
-	ALPHA=feather*billows*(0.47-0.23*age)*(1.0-smoothstep(0.73,1.0,age));
-}
-"""
