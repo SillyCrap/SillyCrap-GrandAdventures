@@ -236,6 +236,33 @@ func storm_bird(crater: Vector3) -> int:
 	return candidate
 
 
+func storm_dolphin(crater:Vector3)->int:
+	var reach:=71.0
+	var candidate:=-1
+	for i in dolphin_positions.size():
+		var d:=dolphin_positions[i].distance_to(crater)
+		if d<reach:
+			candidate=i
+			reach=d
+	return candidate
+
+
+func dolphin_on_lightning(arc:PackedVector3Array)->Node3D:
+	if arc.size()<2:
+		return null
+	for i in dolphin_positions.size():
+		var p:=dolphin_positions[i]
+		for j in arc.size()-1:
+			var a:=arc[j]
+			var d:=arc[j+1]-a
+			var t:=clampf((p-a).dot(d)/maxf(0.001,d.length_squared()),0.0,1.0)
+			if p.distance_squared_to(a+d*t)<4.85*4.85:
+				# These nodes are the two decorative animals only, never
+				# the nearby working ferry or its passengers.
+				return _dolphins[i]
+	return null
+
+
 func intersect_lightning(arc: PackedVector3Array) -> Vector3:
 	if arc.size()<2:
 		return Vector3.INF

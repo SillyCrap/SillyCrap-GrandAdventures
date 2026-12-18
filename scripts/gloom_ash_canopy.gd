@@ -13,6 +13,10 @@ var _paths: Array[PackedVector3Array] = []
 var _air_bolt: MeshInstance3D
 var _air_path := PackedVector3Array()
 var _flash_count := 0
+var _elapsed := 0.0
+const DOLPHIN_CHANCE := 0.105
+const DOLPHIN_REST := 305.0
+var _dolphin_not_before := 103.0
 var _bounce: OmniLight3D
 var _next := 16.0
 var _after := 0.0
@@ -99,6 +103,7 @@ void fragment(){
 func _process(dt:float) -> void:
 	if _bolts.is_empty():
 		return
+	_elapsed+=dt
 	if _after > 0.0:
 		_after=maxf(0.0,_after-dt)
 		var life:=_after/0.34
@@ -124,23 +129,41 @@ func _process(dt:float) -> void:
 	var vista:=get_tree().get_first_node_in_group("gloom_cart_sky_penguins")
 	var arc:=_paths[_active_bolt]
 	var spill:=_hits[_active_bolt]+Vector3.UP*1.85
-	if vista != null and _flash_count%3==2 and _has_spectator():
-		var bird: int=vista.storm_bird(vista.ash_source)
-		if bird>=0:
-			var point: Vector3=vista.bird_positions[bird]
-			var cloud: Vector3=vista.ash_source.lerp(point,0.35)+Vector3.UP*18.5
-			_air_bolt=_make_bolt(cloud,point,18+bird)
+	var struck_dolphin:Node3D
+	if vista!=null and _has_spectator():
+		var d: int = -1
+		if _elapsed>=_dolphin_not_before and _storm_rng.randf()<DOLPHIN_CHANCE:
+			d=vista.storm_dolphin(vista.ash_source)
+		if d>=0:
+			var target:Vector3=vista.dolphin_positions[d]
+			var head:Vector3=vista.ash_source.lerp(target,0.24)+Vector3.UP*27.0
+			_air_bolt=_make_bolt(head,target,41+d)
 			_air_bolt.show()
 			arc=_air_bolt.get_meta("central_arc")
+			struck_dolphin=vista.dolphin_on_lightning(arc)
+			if struck_dolphin!=null:
+				_dolphin_not_before=_elapsed+DOLPHIN_REST
+				spill=target
+		elif _flash_count%3==2:
+			var bird: int=vista.storm_bird(vista.ash_source)
+			if bird>=0:
+				var point: Vector3=vista.bird_positions[bird]
+				var cloud: Vector3=vista.ash_source.lerp(point,0.35)+Vector3.UP*18.5
+				_air_bolt=_make_bolt(cloud,point,18+bird)
+				_air_bolt.show()
+				arc=_air_bolt.get_meta("central_arc")
 	if not is_instance_valid(_air_bolt):
 		_bolts[_active_bolt].show()
 	_bounce.position=spill
 	_bounce.show()
-	if vista!=null:
+	if struck_dolphin!=null:
+		var helper = load("res://scripts/gloom_dolphin_strike.gd")
+		if helper!=null:
+			helper.play(self,struck_dolphin,struck_dolphin.global_position)
+	elif vista!=null:
 		var hit: Vector3=vista.intersect_lightning(arc)
 		if hit.is_finite():
 			POP.spawn(self,hit)
-
 
 func _has_spectator()->bool:
 	for p in get_tree().get_nodes_in_group("pet"):
