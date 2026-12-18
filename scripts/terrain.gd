@@ -21,7 +21,10 @@ const LOOKOUT_Z := 62.0             # south of this the land drops to the valley
 const VALLEY_Y := -21.0
 
 
-static var _cache := {}             # key -> [mesh, heights, w, d]
+const RENDER_CELL := 60.0
+# Preserve the full render samples for shoreline fitting and keep terrain
+# collision unchanged. On Android the original GPU mesh is not retained.
+static var _cache := {} # key -> [single mesh or null, heights, w, d, render vertices?, chunks?]
 
 var heights := PackedFloat32Array()
 var w := 0
@@ -29,9 +32,15 @@ var d := 0
 var floors: Array = []              # [x0, z0, x1, z1, y]
 var noise: FastNoiseLite
 var trees: Node3D
-var bushes: MultiMeshInstance3D
+var bushes: Node3D
 var rocks: MultiMeshInstance3D
 var plants := 0                     # (tests)
+
+
+## Extend foliage cells to desktop Compatibility/fallback. Land surface
+## cells work on every renderer; Forward+ foliage keeps its existing batching.
+static func _foliage_cells_supported() -> bool:
+	return OS.has_feature("android") or RenderingServer.get_current_rendering_method() == &"gl_compatibility"
 
 
 func build(floors_: Array) -> Terrain:
@@ -41,13 +50,31 @@ func build(floors_: Array) -> Terrain:
 	noise.seed = 9; noise.frequency = 0.018; noise.fractal_octaves = 4
 	var key := str(floors.hash())
 	if not _cache.has(key):
-		_cache[key] = _make()
+		var data := _make()
+		var mesh := data[0] as ArrayMesh
+		var cells := _split_render_surface(mesh)
+		if not cells.is_empty():
+			data.append(mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
+			data.append(cells)
+			data[0] = null
+		_cache[key] = data
 	var c: Array = _cache[key]
 	heights = c[1]; w = c[2]; d = c[3]
-	var mi := MeshInstance3D.new()
-	mi.mesh = c[0]
-	mi.material_override = land_material()
-	add_child(mi)
+	var finish := land_material()
+	if c.size() >= 6:
+		var draw_surface := Node3D.new()
+		draw_surface.name = "TerrainSurfaceCells"
+		add_child(draw_surface)
+		for cell: ArrayMesh in c[5]:
+			var mi := MeshInstance3D.new()
+			mi.mesh = cell
+			mi.material_override = finish
+			draw_surface.add_child(mi)
+	else:
+		var mi := MeshInstance3D.new()
+		mi.mesh = c[0]
+		mi.material_override = finish
+		add_child(mi)
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	var hm := HeightMapShape3D.new()
@@ -66,6 +93,52 @@ func build(floors_: Array) -> Terrain:
 	_fill_bee_portal_fringe(collision_heights)
 	_plant()
 	return self
+
+
+## Partition intact triangles by centroid. Copy the existing attributes
+## exactly, including border normals, so neither terrain detail nor shadow
+## coverage depends on which cell the camera is looking at.
+static func _split_render_surface(mesh: ArrayMesh) -> Array[ArrayMesh]:
+	var src := mesh.surface_get_arrays(0)
+	var positions: PackedVector3Array = src[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = src[Mesh.ARRAY_NORMAL]
+	var colors: PackedColorArray = src[Mesh.ARRAY_COLOR]
+	var source_indices: PackedInt32Array = src[Mesh.ARRAY_INDEX]
+	var result: Array[ArrayMesh] = []
+	if positions.is_empty() or normals.size() != positions.size() or colors.size() != positions.size() or source_indices.is_empty():
+		return result
+	var buckets := {}
+	for j in range(0, source_indices.size(), 3):
+		var center := (positions[source_indices[j]] + positions[source_indices[j + 1]] + positions[source_indices[j + 2]]) / 3.0
+		var key := Vector2i(floori(center.x / RENDER_CELL), floori(center.z / RENDER_CELL))
+		if not buckets.has(key):
+			buckets[key] = []
+		buckets[key].append(j)
+	for offsets: Array in buckets.values():
+		var verts := PackedVector3Array()
+		var norms := PackedVector3Array()
+		var tint := PackedColorArray()
+		var indices := PackedInt32Array()
+		var remap := {}
+		for start: int in offsets:
+			for face_vertex in 3:
+				var i := source_indices[start + face_vertex]
+				if not remap.has(i):
+					remap[i] = verts.size()
+					verts.append(positions[i])
+					norms.append(normals[i])
+					tint.append(colors[i])
+				indices.append(remap[i])
+		var arrays: Array = []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = verts
+		arrays[Mesh.ARRAY_NORMAL] = norms
+		arrays[Mesh.ARRAY_COLOR] = tint
+		arrays[Mesh.ARRAY_INDEX] = indices
+		var cell := ArrayMesh.new()
+		cell.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		result.append(cell)
+	return result
 
 
 ## HeightMap holes discard whole 2.5 m triangles when one vertex is NaN.
@@ -312,6 +385,8 @@ func visual_surface_vertices() -> PackedVector3Array:
 	var c: Array = _cache.get(str(floors.hash()), [])
 	if c.is_empty():
 		return PackedVector3Array()
+	if c.size() >= 6:
+		return c[4]
 	var mesh := c[0] as ArrayMesh
 	return mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 
@@ -342,9 +417,10 @@ func _slope_up(x: float, z: float) -> float:
 ## snowy bushes, boulders and rocks; round on the sunny side it's blossom, bamboo, flowering bushes and grass
 ## and flower patches among the pines; and along the edges of the paths, stones. Kept off the paths and streets,
 ## the river, the gorges, the shrine and the valley's clearings.
-# These three dense kit meshes dominate this scatter's triangle workload.
-# Keep the cheap props batched; on Android let each camera cull the costly groves.
-const HEAVY_SCATTER := [&"cherry_tree", &"bamboo", &"flower_bush"]
+# Keep the same assets and exact transforms. The artwork spans both sides of
+# town, so Android uses local 48 m bounds, not a fake distance cutoff.
+const CULLED_SCATTER := [&"cherry_tree", &"bamboo", &"flower_bush",
+	&"rocks_a", &"rocks_b", &"rocks_c", &"rocks_d", &"grass_patch", &"flower_patch"]
 var extras := {}                   # kit name -> scenery node (one batch or a group of cells)
 func _plant() -> void:
 	var rng := RandomNumberGenerator.new(); rng.seed = 33
@@ -416,7 +492,7 @@ func _plant() -> void:
 		for i in bush_xf.size():
 			var xf: Transform3D = bush_xf[i]
 			bush_xf[i] = Transform3D(xf.basis.scaled(Vector3.ONE * (kb[1] as float) * 1.1), xf.origin)
-		bushes = _instances(kb[0], bush_xf, false)
+		bushes = _ground_cover(kb[0], bush_xf, "SnowyBushes")
 	else:
 		bushes = _instances(_bush_mesh(), bush_xf)
 	var kr := kit_mesh("boulders")
@@ -445,12 +521,18 @@ func _plant() -> void:
 		var xfs: Array = []
 		for e in more[kit]:
 			xfs.append(Transform3D((e[0] as Basis).scaled(Vector3.ONE * (km[1] as float) * e[1]), e[2]))
-		if OS.has_feature("android") and StringName(kit) in HEAVY_SCATTER and not xfs.is_empty():
-			extras[kit] = preload("res://scripts/pine_render_chunks.gd").add_to(self, km[0], xfs, kit)
+		if StringName(kit) in CULLED_SCATTER:
+			extras[kit] = _ground_cover(km[0], xfs, kit)
 		else:
 			extras[kit] = _instances(km[0], xfs, false)
 		extra_n += xfs.size()
 	plants = pine_xf.size() + bush_xf.size() + rock_xf.size() + extra_n
+
+
+func _ground_cover(mesh: Mesh, xfs: Array, label: String) -> Node3D:
+	if _foliage_cells_supported() and not xfs.is_empty():
+		return preload("res://scripts/pine_render_chunks.gd").add_to(self, mesh, xfs, label)
+	return _instances(mesh, xfs, false)
 
 
 ## A kit piece's mesh, for planting by the hundred: [mesh, scale for 1 m tall], or [] if it isn't there.
@@ -531,7 +613,7 @@ func _plant_pine_groups(kit_pine: Array, candidates: Array) -> void:
 
 
 func _pine_grove(mesh: Mesh, transforms: Array, label: String) -> Node3D:
-	if OS.has_feature("android"):
+	if _foliage_cells_supported():
 		return preload("res://scripts/pine_render_chunks.gd").add_to(self, mesh, transforms, label)
 	var grove := _instances(mesh, transforms, false)
 	grove.name = label
