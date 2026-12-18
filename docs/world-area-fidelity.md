@@ -45,7 +45,7 @@ verified. A local Godot test is distinct from a phone or online test.
 | Alf's plateau farm | About 8/10 | Improve the outside skyline and add more evidence of daily life around the homestead. |
 | Honey Bog and Bee Cave | About 8/10 | Fit the entrance arch into continuous mountain rock and add more depth to its interior shelves. |
 | Mount Gloom outer crater | 7.4/10 | Expand the silhouette of the ash column and tie its foot into the surrounding ridge. |
-| Jadeite Mine | 6.5/10 starting hall; upgrade prepared | Working jade lode and amber drain need native visual review before raising this score. |
+| Jadeite Exchange workface | About 7.2/10, up from 6.5 | Improve layered illumination and honey material in the wider hall; other mine rooms not graded. |
 
 Other major locations, including Wind-Bell Fortress, Medusa's retreat/shrine,
 the main hub and their connecting routes, should be reviewed and graded
