@@ -119,13 +119,20 @@ func _runnel()->void:
 	var mat:=ShaderMaterial.new(); var sh:=Shader.new()
 	sh.code="""shader_type spatial;
 	render_mode cull_disabled;
+	float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+	float n21(vec2 p) {
+		vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
+		return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);
+	}
 	void fragment() {
-		float waves = sin(UV.x*5.4+sin(UV.y*16.0)*1.3+TIME*4.2)*0.5+0.5;
-		float cap = smoothstep(0.94,1.0,waves)*0.17;
-		float shore=1.0-smoothstep(0.0,0.18,min(UV.y,1.0-UV.y));
-		ALBEDO=mix(vec3(0.11,0.30,0.34),vec3(0.35,0.59,0.58),0.22 + waves*0.22 + shore*0.35+cap);
-		ROUGHNESS=0.34+shore*0.40;
-		SPECULAR=0.40; METALLIC=0.07;
+		vec2 current=vec2(UV.x+TIME*0.48,UV.y*3.6);
+		float swell=n21(current*vec2(0.76,2.8));
+		float ripples=n21(current*vec2(4.1,8.0)+vec2(swell*1.92,0));
+		float shore=1.0-smoothstep(0.0,0.17,min(UV.y,1.0-UV.y));
+		float flecks=smoothstep(0.77,0.97,ripples)*(0.10+shore*0.19);
+		ALBEDO=mix(vec3(0.09,0.27,0.31),vec3(0.29,0.54,0.57),0.17+swell*0.25+shore*0.15+flecks);
+		ROUGHNESS=0.30+shore*0.42+ripples*0.08;
+		SPECULAR=0.46;
 	}"""
 	mat.shader=sh; m.material_override=mat; add_child(m)
 	for i in 24:
@@ -167,6 +174,7 @@ func _bridge()->void:
 	sb.add_child(c); add_child(sb)
 	# The arch ring is visible from each bank, while the water runs under the deck.
 	for side in [-1.0,1.0]:
+		_arch_skin(float(side))
 		for j in 14:
 			var t:=float(j)/13.0
 			var a:=PI*t
@@ -179,6 +187,24 @@ func _bridge()->void:
 			var z:=-37.43+float(j)*8.26/13.0
 			_box(Vector3(BRIDGE_X+1.82*float(side),bridge_height(z)+0.29,z),Vector3(0.29,0.57,0.60),stone,true)
 			_box(Vector3(BRIDGE_X+1.82*float(side),bridge_height(z)+0.62,z),Vector3(0.40,0.11,0.64),trim)
+
+
+func _arch_skin(side:float)->void:
+	var st:=SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in 19:
+		var a:=float(j)*PI/18.0
+		var z:=-33.28-3.43*cos(a)
+		var x:=BRIDGE_X+1.78*side
+		for y in [-33.77+1.94*sin(a),bridge_height(z)-0.04]:
+			st.set_uv(Vector2(z,y)*0.55)
+			st.add_vertex(Vector3(x,y,z))
+	for j in 18:
+		var a:=j*2
+		var ids := [a,a+2,a+1,a+1,a+2,a+3] if side>0.0 else [a,a+1,a+2,a+1,a+3,a+2]
+		for k in ids: st.add_index(k)
+	st.generate_normals()
+	var m:=MeshInstance3D.new(); m.mesh=st.commit(); m.material_override=stone
+	add_child(m)
 
 func _box(at:Vector3,size:Vector3,mat:Material,collide:=false)->Node3D:
 	var root:=Node3D.new(); root.position=at; add_child(root)
