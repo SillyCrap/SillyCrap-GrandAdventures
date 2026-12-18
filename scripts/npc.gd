@@ -465,6 +465,9 @@ func _dock_work() -> Vector3:
 		var job: String = routine[routine_i][1]
 		if reached_stop and (not had_reached_stop or old_stop != routine_i) and job in ["dock_pickup", "dock_drop"]:
 			play_act()
+		if extra.has("yard_case_tick"):
+			(extra["yard_case_tick"] as Callable).call(job, reached_stop)
+			return want
 		parcel.visible = job == "dock_carry" or (job == "dock_drop" and (not reached_stop or clock < float(extra.get("stop_until", 0.0)) - 0.6))
 	return want
 
@@ -625,7 +628,7 @@ func _routine(pace := 0.8) -> Vector3:
 		if moved > 0.5:
 			extra["last_pos"] = global_position
 			extra["stuck_since"] = clock
-		if to.length() > 0.7 and clock - extra.get("stuck_since", clock) < 6.0:
+		if to.length() > float(extra.get("routine_reach",0.7)) and clock - extra.get("stuck_since", clock) < 6.0:
 			state = "walk"
 			_on_the_way(what)
 			return to.normalized() * speed * pace

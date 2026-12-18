@@ -260,6 +260,7 @@ static func fall_limit(at: Vector3) -> float:
 func build(level) -> Terraces:
 	name = "Valley"
 	_trail_dressing(level.terrain)
+	preload("res://scripts/jade_survey_perch.gd").attach(self, level.terrain)
 	_city()
 	add_child(RIVER_MARKET.new().build(level.terrain))
 	_forest(level.terrain)

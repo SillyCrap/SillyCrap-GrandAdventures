@@ -468,6 +468,9 @@ func _ready() -> void:
 	_cave(CaveShelter.BEAR_GYM)
 	_farm_scene()
 	MountainLocals.build(self)
+	# Quay workers are cosmetic and separate from the network actor roster.
+	if val and main.level.terrain:
+		preload("res://scripts/jade_quay_porters.gd").build(self, main.level.terrain)
 
 
 func _farm_scene() -> void:

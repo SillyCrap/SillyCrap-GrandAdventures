@@ -156,6 +156,7 @@ func build() -> MountainLevel:
 	add_child(high)
 	mine = JadeMine.new().build(self)                                   # the rockfall, and the way on: the jadeite mine
 	add_child(mine)
+	preload("res://scripts/route_landmarks.gd").install(self,terrain,high)
 	gloom = MountGloom.new().build(self, BearWharf.SADDLE, BearWharf.LAND)                                # and out the other side, Mount Gloom
 	add_child(gloom)
 	add_child(BearWharf.new().build(high))
@@ -468,7 +469,7 @@ func _details() -> void:
 	var post := MeshInstance3D.new(); var pbm := BoxMesh.new(); pbm.size = Vector3(0.16, 2.8, 0.16); pbm.material = wood_mat
 	post.mesh = pbm; post.position = Vector3(-5.0, 1.4, 1.0)                      # (by where you start, facing you)
 	add_child(post)
-	for e in [["<-  JADE VALLEY", 2.45, Color(0.75, 1.0, 0.8)], ["THE CLIMB  ^", 2.05, Color(1.0, 0.92, 0.75)], ["CLOUD DOCK  ->", 1.65, Color(0.8, 0.9, 1.0)]]:
+	for e in [["<-  JADE VALLEY", 2.45, Color(0.75, 1.0, 0.8)], ["CLIMB / MINE  ^", 2.05, Color(1.0, 0.92, 0.75)], ["CLOUD DOCK  ->", 1.65, Color(0.8, 0.9, 1.0)]]:
 		var board := MeshInstance3D.new(); var bbm := BoxMesh.new(); bbm.size = Vector3(1.9, 0.32, 0.06); bbm.material = wood_mat
 		board.mesh = bbm; board.position = Vector3(-5.0, e[1], 1.07)
 		add_child(board)
