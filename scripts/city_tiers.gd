@@ -211,7 +211,12 @@ func _guild_house(storeys: int, tier: int, plot: int) -> Node3D:
 	var stone := Mats.snowy(Mats.stone_texture(), 0.47, 0.25, Color("#c3a16e"), false, 0.93, 0.73)
 	var wood := Mats.dark_wood()
 	var lit := Mats.paper(1.12)
-	var tiles := _district_tiles("green" if tier >= 1 else "grey")
+	var roof_choices := [
+		["grey","grey","red","grey"],
+		["green","grey","red","grey"],
+		["grey","green","grey","red"],
+	]
+	var tiles := _district_tiles(roof_choices[tier][plot%4])
 	var w := 4.9
 	var d := 4.6
 	var hi := 3.20 if storeys == 1 else 5.89
@@ -239,7 +244,17 @@ func _guild_house(storeys: int, tier: int, plot: int) -> Node3D:
 	# Huizhou-inspired horse-head firewalls alternate with side-ridged workshops,
 	# not the repeated four-corner pagoda form. Roofs are two planar quads.
 	var cross_gable := (plot + tier) % 3 == 1
-	_guild_gable(house, w, d, hi, 1.60 if cross_gable else 1.29, cross_gable, tiles, plaster_pale, stone)
+	var pitch_by_plot := [[.99,1.71,1.34,2.03],[1.78,1.22,1.31,1.91],[1.38,1.68,2.08,1.07]]
+	var rise:float=pitch_by_plot[tier][plot%4]
+	if (tier==1 and plot==2) or (tier==2 and plot==1):
+		# Public halls are read by their full hipped shoulders. Keep them
+		# distinct from the narrow, firewall-capped houses around them.
+		var hall:=Architecture.roof(w,d,rise,.58,.43,tiles)
+		hall.name="CivicHippedRoof"
+		hall.position.y=hi
+		house.add_child(hall)
+	else:
+		_guild_gable(house,w,d,hi,rise,cross_gable,tiles,plaster_pale,stone)
 	if plot != 2:
 		_guild_fabric(house, tier, plot)
 	_gallery_box(house, Vector3(0.43,1.12,0.56), Vector3(-1.43,hi+0.57,-1.07), basalt)
@@ -697,15 +712,18 @@ func _cliff_annex(parent: Node3D, terrain: Terrain, surface: PackedVector3Array,
 	var wall := Mats.snowy(Mats.plaster_texture(),0.52,0.05,Color(0.84,0.70,0.56),false,0.92,0.67)
 	var footing := Mats.snowy(Mats.stone_texture(),0.56,0.07,Color(0.62,0.57,0.51),false,0.94,0.59)
 	var paper := Mats.paper(0.91)
+	var open_lookout:=palette=="green"
 	_cliff_bench(wing,w,d)
 	_gallery_box(wing, Vector3(w+0.26,0.23,d+0.29),Vector3(0,0,0),beam)
 	_gallery_box(wing, Vector3(w+0.14,0.12,d+0.91),Vector3(0,0.13,0.32),cedar)
-	_gallery_box(wing, Vector3(w-0.16,1.71,d-0.15),Vector3(0,1.01,0),wall)
-	_gallery_box(wing, Vector3(w+0.08,0.16,d+0.17),Vector3(0,1.91,0),beam)
+	if not open_lookout:
+		_gallery_box(wing, Vector3(w-0.16,1.71,d-0.15),Vector3(0,1.01,0),wall)
+		_gallery_box(wing, Vector3(w+0.08,0.16,d+0.17),Vector3(0,1.91,0),beam)
 	for side: float in [-1.0,1.0]:
 		var sx := side*w*0.42
-		for wall_side: float in [-1.0,1.0]:
-			_gallery_box(wing,Vector3(0.26,1.72,0.23),Vector3(sx,0.95,wall_side*d*0.5),beam)
+		if not open_lookout:
+			for wall_side: float in [-1.0,1.0]:
+				_gallery_box(wing,Vector3(0.26,1.72,0.23),Vector3(sx,0.95,wall_side*d*0.5),beam)
 		# Find a load-bearing foot UP the cliff. Pull the support back and
 		# inward rather than running outlandishly tall vertical stilts down
 		# the face. The measured toe is buried just under rendered stone.
@@ -728,11 +746,12 @@ func _cliff_annex(parent: Node3D, terrain: Terrain, surface: PackedVector3Array,
 		_cliff_brace(wing,Vector3(sx,-0.16,-d*0.60),rim,0.24,beam)
 	var sill := d*0.5+0.42
 	_gallery_box(wing,Vector3(w+0.16,0.27,0.24),Vector3(0,-0.16,sill),beam)
-	for index in 3:
-		var xp := (float(index)-1.0)*w*0.262
-		_gallery_box(wing,Vector3(w*0.185,0.81,0.055),Vector3(xp,1.15,d*0.5-0.015),paper)
-		_gallery_box(wing,Vector3(0.044,0.85,0.078),Vector3(xp,1.15,d*0.5+0.02),beam)
-		_gallery_box(wing,Vector3(w*0.19,0.048,0.088),Vector3(xp,1.16,d*0.5+0.02),beam)
+	if not open_lookout:
+		for index in 3:
+			var xp := (float(index)-1.0)*w*0.262
+			_gallery_box(wing,Vector3(w*0.185,0.81,0.055),Vector3(xp,1.15,d*0.5-0.015),paper)
+			_gallery_box(wing,Vector3(0.044,0.85,0.078),Vector3(xp,1.15,d*0.5+0.02),beam)
+			_gallery_box(wing,Vector3(w*0.19,0.048,0.088),Vector3(xp,1.16,d*0.5+0.02),beam)
 	for i in 5:
 		var xp := (float(i)-2.0)*w*0.223
 		_gallery_box(wing,Vector3(0.085,0.62,0.083),Vector3(xp,0.45,d*0.5+0.56),beam)
@@ -743,13 +762,35 @@ func _cliff_annex(parent: Node3D, terrain: Terrain, surface: PackedVector3Array,
 	for step in 4:
 		_gallery_box(wing,Vector3(0.22,0.13,0.72),
 			Vector3(stair_side*(w*0.48+step*0.20),0.11-step*0.15,d*0.49+0.29),beam)
-	var ceiling := Architecture.roof(w,d+0.23,0.78,0.48,0.35,_district_tiles(palette))
-	ceiling.position.y = 1.99
-	wing.add_child(ceiling)
+	if open_lookout:
+		# Use the existing generated pavilion, not a recolor of the high
+		# hall. It sits on the surveyed brace deck like a smaller open belvedere.
+		_cliff_kit(wing,"pavilion",Vector3(-.20,.19,.29),3.25,.88,-.08)
+	else:
+		var ceiling := Architecture.roof(w,d+0.32,1.02,0.50,0.43,_district_tiles(palette))
+		ceiling.position.y=1.99
+		wing.add_child(ceiling)
+		_cliff_kit(wing,"bell_post",Vector3(w*.31,.18,d*.5+.13),.58,.95,PI*.19)
 	var glow_at := wing.position + basis_*Vector3(-w*0.34,1.55,d*0.54+0.17)
 	lamps.append(Transform3D(Basis.from_scale(Vector3(0.20,0.25,0.16)),glow_at))
 	return wing
 
+
+# Decorative on these pre-existing terraces. Use the imported mesh's LODs
+# without the per-prop outline pass; no colliders or new textures.
+func _cliff_kit(host:Node3D,key:String,at:Vector3,width:float,squash:float,yaw:float)->void:
+	var scene:=load("res://assets/models/kit/%s.glb"%key) as PackedScene
+	if scene==null:return
+	var object:=scene.instantiate() as Node3D
+	var bounds:=Kit._bounds(object)
+	var scale_:=width/maxf(.001,maxf(bounds.size.x,bounds.size.z))
+	object.name="GeneratedMountainPavilion" if key=="pavilion" else "GeneratedRockLedgeBellPost"
+	object.scale=Vector3(scale_,scale_*squash,scale_)
+	object.rotation.y=yaw
+	object.position=at
+	for mesh:MeshInstance3D in object.find_children("*","MeshInstance3D",true,false):
+		mesh.lod_bias=.72
+	host.add_child(object)
 
 func _cliff_bench(wing: Node3D, w: float, d: float) -> void:
 	# A compact natural ledge pocket, with a chipped nose that tapers away

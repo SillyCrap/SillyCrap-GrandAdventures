@@ -483,25 +483,70 @@ static func _dressed_footing_blocks(st:SurfaceTool,w:float,d:float)->void:
 static func _pitch(w:float,d:float,rise:float,side:float,t:float,u:float)->Vector3:
 	var lip:=0.33*pow(absf(2.0*u-1.0),5.0)*(1.0-0.85*t)
 	return Vector3(w*(u-0.5),rise*pow(t,1.70)+lip,d*0.5*(1.0-t)*side)
+static func _ceramic_pitch(w:float,d:float,rise:float,side:float,t:float,u:float,count:int)->Vector3:
+	var p:=_pitch(w,d,rise,side,t,u)
+	var row:=count*u
+	var crest:=pow(0.5+0.5*cos(row*TAU),2.1)
+	var taper:=1.0-smoothstep(.145,.39,t)
+	var lift:=.037+.044*crest+.017*cos(floor(row)*2.71)
+	var lap:=.028*(1.0-smoothstep(.0,.011,absf(t-.075)))+.025*(1.0-smoothstep(.0,.012,absf(t-.151)))
+	p.y+=taper*(lift+lap)
+	# Pan mouths shed water past the fascia. Tiny length differences catch
+	# the winter light without exaggerating the roof into ornament.
+	p.z+=side*maxf(0.0,1.0-t*13.)*(.035+(1.0-crest)*.066+.012*sin(row*2.09))
+	return p
+
+static func _tile_triangle(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,side:float,w:float,d:float)->void:
+	for v:Vector3 in ([a,b,c] if side>0. else [a,c,b]):
+		st.set_uv(Vector2(v.x/w+.5,absf(v.z)/d*2.))
+		st.add_vertex(v)
+
+static func _tile_quad(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,e:Vector3,side:float,w:float,d:float)->void:
+	for v:Vector3 in ([a,e,c,a,c,b] if side>0. else [a,c,e,a,b,c]):
+		st.set_uv(Vector2(v.x/w+.5,absf(v.z)/d*2.))
+		st.add_vertex(v)
+
 
 static func _gable_roof(w:float,d:float,rise:float,tiles:Material,timber:Material,rubbed:Material)->Node3D:
 	var root:=Node3D.new()
 	var st:=SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for k in 2:
-		var side:float=1.0 if k==0 else -1.0
-		for j in 6:
-			var t0:=float(j)/6.0
-			var t1:=float(j+1)/6.0
-			for i in 10:
-				var u:=float(i)/10.0;var v:=float(i+1)/10.0
-				var a:=_pitch(w,d,rise,side,t0,u);var b:=_pitch(w,d,rise,side,t0,v)
-				var c:=_pitch(w,d,rise,side,t1,v);var e:=_pitch(w,d,rise,side,t1,u)
-				var order:=[a,e,c,a,c,b] if side>0.0 else [a,c,e,a,b,c]
-				for p:Vector3 in order:
-					st.set_uv(Vector2(p.x/w+0.5,absf(p.z)/d*2.0));st.add_vertex(p)
+	# Cover tiles crest over the pan joints. The first two overlaps and the
+	# scalloped lip are modeled; the upper slope keeps its cheaper finish.
+	# One continuous watertight visible surface, not separate tile nodes.
+	var count:=clampi(roundi(w/.37),11,19)
+	var columns:=count*4
+	var runs:=[0.0,.067,.075,.142,.151,.26,.40,.60,.80,1.0]
+	for side:float in [-1.,1.]:
+		for j in runs.size()-1:
+			var t0:float=runs[j];var t1:float=runs[j+1]
+			# Each pan is visible from street level, but the high part of
+			# the slope can use a quarter of the horizontal subdivisions.
+			# Keep indices aligned at the second overlap where relief fades.
+			var step:=4 if j>=6 else 1
+			for i in range(0,columns,step):
+				var u:=float(i)/columns;var v:=float(i+step)/columns
+				var a:=_ceramic_pitch(w,d,rise,side,t0,u,count)
+				var b:=_ceramic_pitch(w,d,rise,side,t0,v,count)
+				var c:=_ceramic_pitch(w,d,rise,side,t1,v,count)
+				var e:=_ceramic_pitch(w,d,rise,side,t1,u,count)
+				if j==6:
+					# Stitch the dense eaves to the coarse upper slope.
+					for k in 4:
+						var q:=_ceramic_pitch(w,d,rise,side,t0,float(i+k)/columns,count)
+						var r:=_ceramic_pitch(w,d,rise,side,t0,float(i+k+1)/columns,count)
+						_tile_triangle(st,q,e,r,side,w,d)
+					_tile_triangle(st,b,e,c,side,w,d)
+				else:
+					_tile_quad(st,a,b,c,e,side,w,d)
+		for i in columns:
+			var a:=_ceramic_pitch(w,d,rise,side,0.,float(i)/columns,count)
+			var b:=_ceramic_pitch(w,d,rise,side,0.,float(i+1)/columns,count)
+			var a2:=a-Vector3.UP*.054;var b2:=b-Vector3.UP*.054
+			_tile_quad(st,a,b,b2,a2,-side,w,d)
 	st.generate_normals()
-	var m:=MeshInstance3D.new();m.mesh=st.commit();m.material_override=tiles;root.add_child(m)
-	var skirt:=Architecture._box(root,Vector3(w+0.10,0.13,d+0.04),Vector3(0,0.04,0),Mats.dark_wood())
+	var m:=MeshInstance3D.new();m.name="ModeledPanAndCoverRoof"
+	m.mesh=st.commit();m.material_override=tiles;root.add_child(m)
+	var skirt:=Architecture._box(root,Vector3(w+0.10,0.108,d-.21),Vector3(0,-.050,0),Mats.dark_wood())
 	skirt.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Rafter tails actually run back beneath the roof rather than
 	# hanging by the ends. Model the joints once per eave, batching grain.

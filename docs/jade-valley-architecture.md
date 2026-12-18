@@ -84,3 +84,33 @@ the alley is quieter and less exposed. Carved detail is concentrated at
 the entrance, not sprayed over the plaster. Timber roof tails run back
 under their eaves and have small end-grain faces; the wall is not just
 capped with a flat decorative slab.
+
+### Fidelity grade for the river guildhouse (not the whole map)
+
+Score resemblance to the reference construction, not photorealism. This is
+an art-direction assessment, not a measured architectural survey.
+
+| Criterion | Before the roof pass | After | What still differs |
+| --- | ---: | ---: | --- |
+| Roof profile and drainage detail | 1/3 | 2/3 | Tile relief and the first laps are modeled at the eaves; the upper roof remains a simplified surface. |
+| Framing and materials | 2/3 | 2/3 | Rafters, sill, limewash and stone have distinct depth; full joinery and structural proportions are stylized. |
+| Placement and type of openings | 2/2 | 2/2 | Granite side openings and protected entry match the design principles; shopfronts stay more open for the game. |
+| Building plan and relationship to the street | 1/2 | 1/2 | The quay addresses the water, but the buildings are still mostly single volumes, not sequences of hall and skywell courtyard. |
+| **Total** | **6/10** | **7/10** | Next, grade a courtyard and alley sequence against an actual plan. |
+
+The first courses use raised covers over pan joints with short drip lips
+and overlap steps. See the [Cambridge study of the Chinese tile-making
+manual](https://www.arct.cam.ac.uk/system/files/documents/chs-vol.16-pp.3-to-11.pdf#page=2)
+and the [Met's photographed roof-edge example](https://resources.metmuseum.org/resources/metpublications/pdf/Nature_within_Walls_The_Chinese_Garden_Court_at_The_Metropolitan_Museum_of_Art_A_Resource_for_Educators.pdf#page=14).
+These explain the construction principle; the Met's example is not a
+Huizhou house. Keep Jade Valley's dark clay, snow caps and stylized gables.
+
+At the mountain-district scale, grade the silhouette separately. Keep the
+pagoda as the one tall civic marker. Use the generated pavilion on the
+lower cedar annex and the generated bell post on the taller enclosed
+ledge, rather than putting twins with different colored tiles on both
+terraces. Keep the real ledge, bracket footing and route below them.
+Domestic roofs on the terraces have varied ridge rises and a restrained
+clay palette; two public halls instead use hipped shoulders. These are
+fantasy adaptations of the architectural hierarchy in the concept art,
+not claims that all mountain settlements in China use one roof form.
