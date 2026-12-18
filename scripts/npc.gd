@@ -62,9 +62,11 @@ var cur_anim := ""
 var act_until := 0.0                     # role odds and ends
 
 
-## Townsfolk sharing a model (the rat kids, the chicks, the penguins, the porters...) each get their own look:
-## a little bigger or smaller, and a slight shift in colour. The named originals (the cast) keep theirs.
-var tint := Color(1, 1, 1)
+## Preserve the existing seeded height for repeated actors; wardrobe art does
+## not feed into their hitboxes, movement, quest IDs or animation choices.
+const WARDROBE := preload("res://scripts/npc_wardrobe.gd")
+
+
 func _variety(def: Dictionary) -> void:
 	if def.has("vary") and not def.vary:
 		return
@@ -72,23 +74,12 @@ func _variety(def: Dictionary) -> void:
 		return
 	var rng := RandomNumberGenerator.new(); rng.seed = hash(def.name)
 	height *= rng.randf_range(0.9, 1.1)
-	var hue := rng.randf()
-	tint = Color.from_hsv(hue, rng.randf_range(0.08, 0.2), rng.randf_range(0.88, 1.05))
 
 
-func _tint(_def: Dictionary) -> void:
-	if tint == Color(1, 1, 1) or model == null:
+func _tint(def: Dictionary) -> void:
+	if not def.get("vary",true) or def.get("quest_giver",false) or Folk.CAST.any(func(c): return c.name == def.name):
 		return
-	for mi in model.find_children("*", "MeshInstance3D", true, false):
-		var m := mi as MeshInstance3D
-		if m.mesh == null:
-			continue
-		for i in m.mesh.get_surface_count():
-			var mat := m.get_active_material(i)
-			if mat is BaseMaterial3D:
-				var dup := (mat as BaseMaterial3D).duplicate() as BaseMaterial3D
-				dup.albedo_color = dup.albedo_color * tint
-				m.set_surface_override_material(i, dup)
+	WARDROBE.apply(model,def)
 
 
 func setup(def: Dictionary, folk_) -> Npc:
