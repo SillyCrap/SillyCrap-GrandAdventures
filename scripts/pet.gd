@@ -143,6 +143,7 @@ func setup(kind, player_prefix: String) -> void:
 	if def.get("folk", false):
 		model.scale = Vector3.ONE * float(def.get("height", 1.0))   # the folk are made 1 m tall
 	Anime.toonify(model)                                       # cel shading and an ink outline
+	preload("res://scripts/hero_surface_budget.gd").apply(model,who)
 	model_root.add_child(model)
 	_fit_model()
 	box.size.y = body_h * 0.9
