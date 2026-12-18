@@ -36,7 +36,7 @@ static func _feather_snow(snow: StandardMaterial3D) -> StandardMaterial3D:
 
 static func _make_rock(seed_: int, powder: bool) -> Mesh:
 	var sphere := SphereMesh.new()
-	sphere.radius = 1.0; sphere.height = 2.0; sphere.radial_segments = 10; sphere.rings = 6
+	sphere.radius = 1.0; sphere.height = 2.0; sphere.radial_segments = 16; sphere.rings = 9
 	var arrays := sphere.get_mesh_arrays()
 	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var noise := FastNoiseLite.new(); noise.seed = seed_ * 17 + 3; noise.frequency = 0.9
@@ -64,7 +64,10 @@ static func _make_rock(seed_: int, powder: bool) -> Mesh:
 			var src: Vector3 = verts[corner]
 			var rounded := Vector3(src.x / 1.15, src.y / 0.8, src.z).normalized()
 			# Smooth the harsh triangle seam, but leave the shape and some face definition.
-			var n := face.lerp(rounded, 0.72 if powder else 0.57).normalized()
+			# The stone shader displaces along NORMAL. Each copy of a shared
+			# vertex must have the same normal or the triangular seams open up.
+			# The shader recovers rock facets after displacement.
+			var n := face.lerp(rounded, 0.72).normalized() if powder else rounded
 			if powder:
 				var skirt := v.y + noise.get_noise_3dv(v * 2.8) * 0.11
 				var alpha := smoothstep(0.035, 0.55, skirt) * smoothstep(-0.10, 0.58, n.y)
@@ -87,7 +90,11 @@ static func rock(parent: Node3D, at: Vector3, size: float, mat: Material, snow: 
 	mi.scale = Vector3.ONE * size * 0.5
 	mi.position.y = size * 0.25
 	body.add_child(mi)
-	if snow is StandardMaterial3D:
+	var embedded_snow := false
+	if mat is ShaderMaterial:
+		var snow_amount = (mat as ShaderMaterial).get_shader_parameter("snow")
+		embedded_snow = typeof(snow_amount) == TYPE_FLOAT and float(snow_amount) > 0.0
+	if snow is StandardMaterial3D and not embedded_snow:
 		var cap := MeshInstance3D.new()
 		cap.mesh = _rock_powder_mesh(i)
 		cap.material_override = _feather_snow(snow as StandardMaterial3D)
