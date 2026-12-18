@@ -391,6 +391,11 @@ static func _threshold_mist(parent: Node3D, at: Vector3, seed: float, strength: 
 	parent.add_child(wisp)
 
 
+## Place only the worn path material, without planting or weather emitters.
+static func guide_trail(parent: Node3D, terrain, line: Array, widths: Array) -> void:
+	_ground_ribbon(parent, terrain, line, widths, false)
+
+
 static func _ground_ribbon(parent: Node3D, terrain, line: Array, widths: Array, cave: bool) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
