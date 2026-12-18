@@ -89,7 +89,9 @@ func _mouth(level) -> void:
 		_gbeam(m + Vector3(-1.5 - k * 1.2, 0.05, 0), Vector3(0.25, 0.1, 2.0), wood)
 	for z in [-0.6, 0.6]:
 		_gbeam(m + Vector3(-4.5, 0.14, z), Vector3(7.5, 0.08, 0.08), _steel())
-	_gcart(m + Vector3(-6.0, 0.0, 0.0), PI * 0.5)
+	# The old display wagon sat across the only straight way in.
+	# Park it on a short loading siding beyond the walking lane.
+	_mouth_siding(level.high)
 	for k in 5:                                                        # jade lying about
 		_gcrystal(m + Vector3(-2.5 - k * 1.7, 0, -3.2 + (k % 2) * 6.4), Vector3.UP, 0.5 + (k % 3) * 0.25)
 	gate.add_child(Smoke.new().build(m + Vector3(-0.6, 3.6, 0), "chimney"))  # (the smell, wafting out)
@@ -99,6 +101,45 @@ func _mouth(level) -> void:
 	mouth_area.add_child(cs); mouth_area.position = mouth_end + Vector3(0, 2.0, 0)
 	mouth_area.body_entered.connect(_on_mouth)
 	add_child(mouth_area)
+
+
+func _mouth_siding(terrain: HighMountain) -> void:
+	if terrain == null:
+		return
+	const CART_BAY := Vector3(-6.12,0,3.58)
+	var world: Vector3 = gate.transform * CART_BAY
+	var height := maxf(terrain.ground_y(world.x-0.88,world.z),terrain.ground_y(world.x+0.88,world.z))
+	var base := Vector3(CART_BAY.x,height-MOUTH.y+0.085,CART_BAY.z)
+	var wood := Mats.dark_wood()
+	for k in 7:
+		var x := float(k-3)*0.49
+		var step := base + Vector3(x,-0.075,0)
+		var at: Vector3 = gate.transform * step
+		var bed := terrain.ground_y(at.x,at.z)
+		var drop := maxf(0.17,at.y-bed+0.088)
+		_gbeam(step-Vector3.UP*(drop*0.5-0.06),Vector3(0.28,drop,1.86),wood)
+	for z in [-0.60,0.60]:
+		_gbeam(base+Vector3(0,0.012,z),Vector3(3.30,0.065,0.075),_steel())
+	for x in [-1.52,1.54]:
+		_gbeam(base+Vector3(x,0.21,0),Vector3(0.16,0.23,1.62),wood)
+	_gcart(base+Vector3.UP*0.039,PI*0.5)
+
+	var post := Vector3(-11.7,0,-4.05)
+	var place: Vector3 = gate.transform * post
+	post.y = terrain.ground_y(place.x,place.z)-MOUTH.y
+	_gbeam(post+Vector3(0,0.98,0),Vector3(0.19,2.05,0.19),wood)
+	_gbeam(post+Vector3(-0.08,1.49,0),Vector3(0.12,0.56,2.23),Mats.wood())
+	_gbeam(post+Vector3(-0.10,0.99,0),Vector3(0.10,0.30,1.68),wood)
+	for entry in [["JADEITE MINE",1.52,0.0058,Color(0.83,0.97,0.72)],["KEEP TO THE MAIN TRACK",1.00,0.0035,Color(0.95,0.82,0.59)]]:
+		var line := Label3D.new()
+		line.text=entry[0]
+		line.font_size=31
+		line.outline_size=5
+		line.pixel_size=entry[2]
+		line.modulate=entry[3]
+		line.position=post+Vector3(-0.16,entry[1],0)
+		line.rotation.y=-PI*0.5
+		gate.add_child(line)
 
 
 func _gbeam(at: Vector3, size: Vector3, mat: Material) -> void:
