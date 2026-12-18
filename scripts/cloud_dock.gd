@@ -95,16 +95,19 @@ func _static(label: String, at: Vector3) -> StaticBody3D:
 
 func _deck(label: String, at: Vector3, size: Vector2) -> StaticBody3D:
 	var body := _static(label, at)
+	var batch := HARBOR_ART.new()
+	body.add_child(batch)
 	_collider(body, Vector3(size.x, 0.38, size.y), Vector3(0, -0.19, 0))
 	var n := ceili(size.y / 0.34)
 	var run := size.y / n
 	for i in n:
 		var z := float(i) * run - size.y * 0.5 + run * 0.5
-		_box(body, Vector3(size.x, 0.11, run - 0.012), Vector3(0, -0.055, z), Mats.dark_wood() if i % 8 == 1 else Mats.wood())
+		batch.box(Vector3(0, -0.055, z), Vector3(size.x, 0.11, run - 0.012), Mats.dark_wood() if i % 8 == 1 else Mats.wood())
 	for z in [-1.0, 1.0]:
-		_box(body, Vector3(size.x + 0.12, 0.26, 0.23), Vector3(0, -0.22, z * size.y * 0.5), Mats.dark_wood())
+		batch.box(Vector3(0, -0.22, z * size.y * 0.5), Vector3(size.x + 0.12, 0.26, 0.23), Mats.dark_wood())
 	for x in [-1.0, 1.0]:
-		_box(body, Vector3(0.20, 0.28, size.y), Vector3(x * (size.x * 0.5 - 0.03), -0.21, 0), Mats.dark_wood())
+		batch.box(Vector3(x * (size.x * 0.5 - 0.03), -0.21, 0), Vector3(0.20, 0.28, size.y), Mats.dark_wood())
+	batch.flush("DeckPlankBatches")
 	return body
 
 
@@ -274,6 +277,8 @@ func _gangway(berth: Vector3, next_stop: Vector3) -> void:
 
 func _planked_link(label: String, a: Vector3, b: Vector3, width: float, guarded: bool, rail_start := 0.0) -> void:
 	var body := _static(label, a)
+	var batch := HARBOR_ART.new()
+	body.add_child(batch)
 	var dv := b - a
 	var walk := Vector3(dv.x, 0, dv.z).normalized()
 	var cross := Vector3(walk.z, 0, -walk.x)
@@ -283,8 +288,9 @@ func _planked_link(label: String, a: Vector3, b: Vector3, width: float, guarded:
 	var n := ceili(horizontal / 0.28)
 	for i in n:
 		var mid := (float(i) + 0.5) / n
-		var plank := _box(body, Vector3(width, 0.16, horizontal / n - 0.013), dv * mid - Vector3.UP * 0.08, Mats.wood())
-		plank.basis = Basis.looking_at(walk, Vector3.UP)
+		batch.box(dv*mid-Vector3.UP*0.08,Vector3(width,0.16,horizontal/n-0.013),Mats.wood(),
+			Basis.looking_at(walk,Vector3.UP))
+	batch.flush("GangwayPlankBatch")
 	for i in [-1.0, 1.0]:
 		var offset: Vector3 = cross * (width * 0.5 - 0.055) * float(i)
 		_beam(body, offset - Vector3.UP * 0.22, dv + offset - Vector3.UP * 0.22, Vector2(0.19, 0.3), Mats.dark_wood())
@@ -294,11 +300,13 @@ func _planked_link(label: String, a: Vector3, b: Vector3, width: float, guarded:
 
 func _rail(root: Node3D, a: Vector3, b: Vector3) -> void:
 	var n := maxi(1, ceili(a.distance_to(b) / 1.55))
+	var batch := HARBOR_ART.new()
+	root.add_child(batch)
 	for i in n + 1:
 		var p := a.lerp(b, float(i) / n)
-		_round(root, p + Vector3.UP * 0.47, 0.115, 0.98, Mats.dark_wood(), 8)
-		_round(root, p + Vector3.UP * 0.13, 0.134, 0.13, _iron, 10)
-		_round(root, p + Vector3.UP * 0.94, 0.127, 0.10, Mats.wood(), 8)
+		batch.round_piece(p+Vector3.UP*0.47,0.115,0.98,Mats.dark_wood())
+		batch.round_piece(p+Vector3.UP*0.13,0.134,0.13,_iron)
+		batch.round_piece(p+Vector3.UP*0.94,0.127,0.10,Mats.wood())
 		if i == n:
 			continue
 		var q := a.lerp(b, float(i + 1) / n)
@@ -306,8 +314,9 @@ func _rail(root: Node3D, a: Vector3, b: Vector3) -> void:
 			var start := p + Vector3.UP * float(y)
 			var end := q + Vector3.UP * float(y)
 			var mid := start.lerp(end, 0.5) - Vector3.UP * 0.07
-			_beam(root, start, mid, Vector2(0.037, 0.043), _rope)
-			_beam(root, mid, end, Vector2(0.037, 0.043), _rope)
+			batch.strut(start, mid, Vector2(0.037, 0.043), _rope)
+			batch.strut(mid, end, Vector2(0.037, 0.043), _rope)
+	batch.flush("RopeRailVisualBatch")
 	var v := b - a
 	var rot := Basis.looking_at(v.normalized(), Vector3.UP)
 	_collider(root, Vector3(0.14, 0.80, v.length()), (a + b) * 0.5 + Vector3.UP * 0.42, rot)
@@ -511,21 +520,26 @@ func _freight_shelter(at: Vector3) -> void:
 			details.box(Vector3(2.169,1.79,section+(float(step)-2.0)*0.35),Vector3(0.075,0.98,0.045),cedar)
 		details.box(Vector3(2.171,1.79,section),Vector3(0.075,0.055,1.81),cedar)
 	details.box(Vector3(1.89,1.02,0), Vector3(0.70,0.13,5.47), Mats.wood())
-	var roof := Architecture.roof(5.05, 6.02, 1.41, 0.64, 0.54, _roof_finish("gold", 0.17))
-	roof.position.y = 3.41
-	body.add_child(roof)
-	_eave_fittings(details, Vector3.UP*3.41, 5.05, 6.02, 0.64, 0.54, dark)
-	var tower_ := Node3D.new()
-	tower_.position = Vector3(0.62,4.34,0.8)
-	body.add_child(tower_)
-	var high := Architecture.roof(2.55, 2.52, 0.83, 0.47, 0.38, _roof_finish("gold", 0.22))
-	high.position.y = 1.42
-	tower_.add_child(high)
-	for x: float in [-0.91,0.91]:
-		for z: float in [-0.88,0.88]:
-			details.box(tower_.position+Vector3(x,0.77,z),Vector3(0.21,1.50,0.22),cedar)
-	for z: float in [-0.88,0.88]:
-		details.box(tower_.position+Vector3(0,0.76,z),Vector3(1.58,0.84,0.16),Mats.paper(0.38))
+	# Unequal gold freight slopes and a long lantern monitor. This is a
+	# cargo transfer shed, not a pagoda with crates placed underneath.
+	var panels := _roof_finish("gold",0.17)
+	details.working_roof(Vector3.UP*3.34,
+		[Vector2(-3.10,-0.04),Vector2(-0.85,1.08),Vector2(0.15,1.08),Vector2(3.07,0.02)],
+		3.62,panels,dark,5,false)
+	for z: float in [-2.66,2.66]:
+		details.strut(Vector3(-2.34,3.11,z),Vector3(-0.85,4.42,z),Vector2(0.14,0.17),dark)
+		details.strut(Vector3(2.34,3.11,z),Vector3(0.15,4.42,z),Vector2(0.14,0.17),dark)
+	details.working_roof(Vector3(-0.35,4.94,0),
+		[Vector2(-0.98,0),Vector2(0.11,0.52),Vector2(0.92,0.04)],
+		2.41,panels,cedar,3,false)
+	for z: float in [-2.06,-0.71,0.65,1.97]:
+		details.cloth_panel(Vector3(-2.46,3.18,z-0.34),Vector3(-2.46,3.18,z+0.42),0.30,
+			Color(0.65,0.19,0.12) if z<0.0 else Color(0.58,0.7,0.68))
+	for x: float in [-1.05,0.35]:
+		details.box(Vector3(x,4.61,0),Vector3(0.09,0.48,4.38),Mats.paper(0.62))
+		for z: float in [-2.13,-1.42,-0.71,0,0.71,1.42,2.13]:
+			details.box(Vector3(x,4.62,z),Vector3(0.17,0.60,0.11),dark)
+		details.box(Vector3(x,4.87,0),Vector3(0.18,0.16,4.58),cedar)
 	# Visible freight authority reads from the covered, uphill loading aisle.
 	var identity := Node3D.new()
 	identity.position = Vector3(-2.56,2.78,0)

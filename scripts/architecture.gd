@@ -65,6 +65,7 @@ static func roof(w: float, d: float, rise: float, overhang := 0.9, lift := 0.55,
 	root.add_child(ridge)
 	for side in [-1.0, 1.0]:
 		var horn := MeshInstance3D.new(); var hm := CylinderMesh.new()
+		hm.rings = 0; hm.radial_segments = 12
 		hm.top_radius = 0.02; hm.bottom_radius = 0.12; hm.height = 0.55; hm.material = Mats.dark_wood()
 		horn.mesh = hm
 		horn.position = Vector3(side * (R / 2 + 0.1), rise + 0.35, 0)
@@ -83,14 +84,16 @@ static func _box(parent: Node3D, size: Vector3, at: Vector3, mat: Material) -> M
 static func _pillar(parent: Node3D, at: Vector3, height: float, radius := 0.17, coat: Material = null, compact_rings := false) -> void:
 	var mi := MeshInstance3D.new(); var cm := CylinderMesh.new()
 	cm.top_radius = radius; cm.bottom_radius = radius * 1.08; cm.height = height; cm.material = coat if coat else Mats.lacquer()
-	if compact_rings:
-		cm.rings = 0 # Straight taper: end circles keep their full radial resolution.
+	# A straight taper does not gain shape from intermediate height rings.
+	# Normal smoothing keeps the round highlight on these thin silhouettes.
+	cm.rings = 0
+	cm.radial_segments = 20 if compact_rings else 28
 	mi.mesh = cm; mi.position = at + Vector3(0, height * 0.5, 0)
 	parent.add_child(mi)
 	var base := MeshInstance3D.new(); var bm := CylinderMesh.new()                # a stone drum under it
 	bm.top_radius = radius * 1.5; bm.bottom_radius = radius * 1.7; bm.height = 0.18; bm.material = Mats.stone()
-	if compact_rings:
-		bm.rings = 0
+	bm.rings = 0
+	bm.radial_segments = cm.radial_segments
 	base.mesh = bm; base.position = at + Vector3(0, 0.09, 0)
 	parent.add_child(base)
 
@@ -98,13 +101,33 @@ static func _pillar(parent: Node3D, at: Vector3, height: float, radius := 0.17, 
 ## A paper-lattice window (glowing) set in a wall facing +Z.
 static func _window(parent: Node3D, at: Vector3, w: float, h: float, paper_glow := 1.4) -> void:
 	_box(parent, Vector3(w, h, 0.04), at, Mats.paper(paper_glow))
-	var frame := Mats.dark_wood()
-	for k in range(1, 4):                                            # the lattice
-		_box(parent, Vector3(0.04, h, 0.06), at + Vector3(-w / 2 + w * k / 4.0, 0, 0.01), frame)
-		_box(parent, Vector3(w, 0.04, 0.06), at + Vector3(0, -h / 2 + h * k / 4.0, 0.01), frame)
-	for s in [-1.0, 1.0]:
-		_box(parent, Vector3(0.08, h + 0.1, 0.08), at + Vector3(s * w / 2, 0, 0.02), frame)
-		_box(parent, Vector3(w + 0.1, 0.08, 0.08), at + Vector3(0, s * h / 2, 0.02), frame)
+	# The eleven visual pieces used to be eleven separate draw submissions.
+	# Keep the paper and timber materials, but bake the ten static strips.
+	var key := Vector2(w, h)
+	if not _lattice_meshes.has(key):
+		var batch := SurfaceTool.new()
+		batch.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var piece := BoxMesh.new()
+		for k in range(1, 4):
+			piece.size = Vector3(0.04, h, 0.06)
+			batch.append_from(piece, 0, Transform3D(Basis.IDENTITY, Vector3(-w / 2 + w * k / 4.0, 0, 0.01)))
+			piece.size = Vector3(w, 0.04, 0.06)
+			batch.append_from(piece, 0, Transform3D(Basis.IDENTITY, Vector3(0, -h / 2 + h * k / 4.0, 0.01)))
+		for side in [-1.0, 1.0]:
+			piece.size = Vector3(0.08, h + 0.1, 0.08)
+			batch.append_from(piece, 0, Transform3D(Basis.IDENTITY, Vector3(side * w / 2, 0, 0.02)))
+			piece.size = Vector3(w + 0.1, 0.08, 0.08)
+			batch.append_from(piece, 0, Transform3D(Basis.IDENTITY, Vector3(0, side * h / 2, 0.02)))
+		_lattice_meshes[key] = batch.commit()
+	var frame := MeshInstance3D.new()
+	frame.name = "BatchedWindowLattice"
+	frame.mesh = _lattice_meshes[key]
+	frame.material_override = Mats.dark_wood()
+	frame.position = at
+	parent.add_child(frame)
+
+
+static var _lattice_meshes := {}
 
 
 ## A house: [w] wide (x), [d] deep (z), front facing +Z. [storeys] 1 or 2 (a second, smaller storey with its own roof).
@@ -239,10 +262,12 @@ static func pagoda(base := 5.0, tiers := 5) -> Node3D:
 		root.add_child(r)
 		y += 0.5
 	var spire := MeshInstance3D.new(); var sm := CylinderMesh.new(); sm.top_radius = 0.02; sm.bottom_radius = 0.18; sm.height = 2.4
+	sm.rings = 0; sm.radial_segments = 20
 	sm.material = Mats.gold(); spire.mesh = sm; spire.position.y = y + 1.4
 	root.add_child(spire)
 	for k in 3:
 		var ring := MeshInstance3D.new(); var tm := TorusMesh.new(); tm.inner_radius = 0.12; tm.outer_radius = 0.22 - k * 0.03
+		tm.rings = 16; tm.ring_segments = 10
 		tm.material = Mats.gold(); ring.mesh = tm; ring.position.y = y + 0.6 + k * 0.45
 		root.add_child(ring)
 	return root

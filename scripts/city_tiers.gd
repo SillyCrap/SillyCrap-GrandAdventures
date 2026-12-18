@@ -1,8 +1,7 @@
 extends Node3D
 class_name CityTiers
 ## Jade Valley grows up the hill (docs/refs/world_map.jpg: the great city climbing the mountain's foot): three
-## walled terraces stepping up the valley's east slope above the city, each a street of houses (red, green and
-## gold roofs, two storeys) behind a stone retaining wall, stone stairs up the middle, lanterns strung along the
+## walled terraces stepping up the valley's east slope above the city, each a street of limewashed guild houses and stone arcades behind a stone retaining wall, stone stairs up the middle, lanterns strung along the
 ## fronts, and on the top terrace a tall pagoda you can see from all over the valley.
 
 const TIERS := [[-92.0, -80.0, 4.5], [-80.0, -68.0, 9.0], [-68.0, -56.0, 13.5]]   # [x from, x to, height above the valley]
@@ -20,6 +19,9 @@ const CROWN_SHELVES := [
 var houses: Array = []
 var pagoda: Node3D
 var _gallery_blocks: Dictionary = {}
+var _guild_surfaces: Dictionary = {}
+var _guild_dyes: Dictionary = {}
+static var _guild_limewash: Texture2D
 
 
 ## The land: each terrace flat, a sheer step (the retaining wall hides it) between them.
@@ -98,9 +100,6 @@ func build(_level) -> CityTiers:
 	name = "CityTiers"
 	var masonry := Mats.snowy(Mats.stone_texture(), 0.36, 0.24, Color(0.79, 0.77, 0.73), false, 0.93, 1.0)
 	var coping := Mats.snowy(Mats.stone_texture(), 0.66, 0.36, Color(0.96, 0.90, 0.82), false, 0.92, 0.72)
-	# Low slate shops, green guild halls, and dark red halls beneath a gold crown.
-	const DISTRICTS := [["grey", "grey", "green", "grey"],
-		["green", "green", "green", "grey"], ["red", "red", "grey", "red"]]
 	var k := 0
 	var lamps: Array[Transform3D] = []
 	var crown_houses: Array[Node3D] = []
@@ -115,12 +114,7 @@ func build(_level) -> CityTiers:
 			if absf(z - STAIR_Z) < STAIR_W + 3.0:
 				continue
 			var stores := 2 if (k % 3) != 1 else 1
-			var roof_kind: String = DISTRICTS[i][house_index]
-			var h := Architecture.house(5.0, 4.6, stores, roof_kind)
-			_remap_roofs(h, roof_kind, _district_tiles(roof_kind))
-			if i == 2 and stores == 2 and house_index == 3:
-				# Upper district hall rises above the standard shop roof tier.
-				_tier_hall(h)
+			var h := _guild_house(stores, i, house_index)
 			h.position = Vector3(t[1] - 3.6, y, z)
 			# Pull the nearest middle-tier shops back from the public steps.
 			# The resulting frontage has a place to stop as well as pass through.
@@ -137,12 +131,6 @@ func build(_level) -> CityTiers:
 				_rock_plinth(h.position, y, h.rotation.y, Vector2(5.2,4.85), house_index, masonry, coping)
 			add_child(h)
 			houses.append(h)
-			for storey in stores:
-				var q := 1.0 - 0.22 * storey
-				for off: float in [-1.7, -0.83, 0.83, 1.7]:
-					var loc := h.position + h.basis * Vector3(off * q, 2.96 + 3.0 * storey, 2.3 * q + 0.22)
-					var span := Vector3(0.21, 0.25 if storey == 0 else 0.19, 0.16)
-					lamps.append(Transform3D(Basis.from_scale(span), loc))
 			house_index += 1
 			k += 1
 		for z in range(int(Z0) + 2, int(Z1), 6):
@@ -152,8 +140,8 @@ func build(_level) -> CityTiers:
 			Architecture._box(self, Vector3(0.12, 2.6, 0.12), Vector3(t[0] + 0.25, y + 1.3, z), Mats.dark_wood())
 		if i == 1:
 			# The tea landing and its two sheltered middle-tier galleries stay put.
-			_covered_gallery(Vector3(t[1] - 4.22, y, -85.0), "green", lamps)
-			_covered_gallery(Vector3(t[1] - 4.64, y, -61.0), "grey", lamps)
+			_guild_walkway(Vector3(t[1] - 4.22, y, -85.0), lamps, -PI*0.5, 0.0)
+			_guild_walkway(Vector3(t[1] - 4.64, y, -61.0), lamps, -PI*0.5, 0.18)
 		var gate := Architecture.paifang(STAIR_W * 2.6, 4.8)
 		gate.position = Vector3(t[0] + 2.0, y, STAIR_Z)
 		gate.rotation.y = PI * 0.5
@@ -173,14 +161,240 @@ func build(_level) -> CityTiers:
 	var cross := along.cross(Vector3.UP)
 	var join := wing_a.lerp(wing_b,0.5)+cross*0.40
 	join.y = minf(wing_a.y,wing_b.y)
-	_covered_gallery(join, "red", lamps, atan2(-along.z,along.x))
+	_guild_walkway(join, lamps, atan2(-along.z,along.x), 0.34)
 	if _level != null and _level.terrain is Terrain:
 		_north_cliff_annexes(_level.terrain,lamps)
 		_middle_market_landing(_level.terrain, masonry, coping, lamps)
 		_crown_path(_level.terrain, masonry, coping)
+	_flush_guild_surfaces()
 	_flush_gallery_blocks()
 	_eave_lamps(lamps)
 	return self
+
+
+static func _limewash() -> Texture2D:
+	# Mats.plaster_texture is the original game's timber board texture.
+	# Generate one small seamless mineral-grain tile and cache it for the
+	# complete guild neighborhood. No large texture import is needed.
+	if _guild_limewash == null:
+		var field := FastNoiseLite.new()
+		field.seed = 9174
+		field.frequency = 0.092
+		field.fractal_octaves = 3
+		var noise := field.get_seamless_image(64,64)
+		var pixels := Image.create(64,64,false,Image.FORMAT_RGB8)
+		for y in 64:
+			for x in 64:
+				var v := 0.79+0.19*noise.get_pixel(x,y).r
+				pixels.set_pixel(x,y,Color(v,v,v))
+		pixels.generate_mipmaps()
+		_guild_limewash = ImageTexture.create_from_image(pixels)
+	return _guild_limewash
+
+
+## Jade's masonry guild houses use bearing walls, high gables and cut stone
+## arches rather than the valley's generic exposed red frame and tiered eaves.
+func _guild_house(storeys: int, tier: int, plot: int) -> Node3D:
+	var house := Node3D.new()
+	house.name = "JadeGuild_%d_%d" % [tier, plot]
+	var body := StaticBody3D.new()
+	var footing := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(5.4, 3.2 * storeys + 0.4, 5.0)
+	footing.shape = shape
+	footing.position.y = shape.size.y * 0.5
+	body.add_child(footing)
+	house.add_child(body)
+	var plaster := Mats.snowy(_limewash(), 0.46, 0.07, Color("#dacaaf"), false, 0.89, 0.54)
+	var plaster_pale := Mats.snowy(_limewash(), 0.52, 0.07, Color("#f0e5cb"), false, 0.86, 0.45)
+	var basalt := Mats.snowy(Mats.stone_texture(), 0.37, 0.26, Color("#9b7c59"), false, 0.94, 0.83)
+	var stone := Mats.snowy(Mats.stone_texture(), 0.47, 0.25, Color("#c3a16e"), false, 0.93, 0.73)
+	var wood := Mats.dark_wood()
+	var lit := Mats.paper(1.12)
+	var tiles := _district_tiles("green" if tier >= 1 else "grey")
+	var w := 4.9
+	var d := 4.6
+	var hi := 3.20 if storeys == 1 else 5.89
+	_guild_solid(house, Vector3(5.25, 0.58, 4.9), Vector3(0, 0.29, 0), basalt)
+	_guild_solid(house, Vector3(w, hi - 0.58, 4.39), Vector3(0, (hi+0.58)*0.5, -0.08), plaster if plot % 2 == 0 else plaster_pale)
+	# Taller guild halls add an off-centre upper bay against the cliff side.
+	if storeys == 2:
+		_guild_solid(house, Vector3(w+0.07, 0.18, d+0.02), Vector3(0, 3.0, -0.02), stone)
+		for side: float in [-1.0,1.0]:
+			_guild_arch(house, side * 1.02, 3.75, 0.41, 0.94, stone, lit, wood, 2.12, false)
+	# Ground floor: low streets have one deep gate and sandstone jambs.
+	# More public guilds have a two-bay arcade. The masonry backing and
+	# slender piers all fit inside the old solid building footprint.
+	var centers: Array = [0.0] if plot % 2 == 0 else [-1.15, 1.15]
+	for x: float in centers:
+		_guild_arch(house, x, 0.58, 0.91 if centers.size() == 1 else 0.79,
+			2.19, basalt, lit, wood, 2.25, true)
+	for x: float in [-2.19,2.19]:
+		_gallery_box(house, Vector3(0.44, 2.68, 0.46), Vector3(x,1.88,2.02), basalt)
+		for j in 4:
+			_gallery_box(house, Vector3(0.50 - 0.06*(j%2),0.12,0.51), Vector3(x,0.88+0.54*j,2.035),stone)
+	if centers.size() == 1:
+		for side: float in [-1.0,1.0]:
+			_guild_arch(house, side*1.66, 1.22, 0.40, 0.96, stone, lit, wood, 2.1, false)
+	# Huizhou-inspired horse-head firewalls alternate with side-ridged workshops,
+	# not the repeated four-corner pagoda form. Roofs are two planar quads.
+	var cross_gable := (plot + tier) % 3 == 1
+	_guild_gable(house, w, d, hi, 1.60 if cross_gable else 1.29, cross_gable, tiles, plaster_pale, stone)
+	if plot != 2:
+		_guild_fabric(house, tier, plot)
+	_gallery_box(house, Vector3(0.43,1.12,0.56), Vector3(-1.43,hi+0.57,-1.07), basalt)
+	return house
+
+
+func _guild_solid(host: Node3D, size: Vector3, pos: Vector3, mat: Material) -> void:
+	var shape := BoxMesh.new()
+	shape.size = size
+	var node := MeshInstance3D.new()
+	node.mesh = shape
+	node.material_override = mat
+	node.position = pos
+	host.add_child(node)
+
+
+func _guild_gable(host: Node3D, width: float, depth: float, floor_y: float, rise: float,
+		cross_gable: bool, tile: Material, plaster: Material, stone: Material) -> void:
+	var half_span := (depth if cross_gable else width) * 0.5
+	var half_ridge := (width if cross_gable else depth) * 0.5
+	var pitch := atan2(rise, half_span)
+	var rot := PI * 0.5 if cross_gable else 0.0
+	var roof := Node3D.new()
+	host.add_child(roof)
+	roof.position.y = floor_y
+	roof.rotation.y = rot
+	for side: float in [-1.0,1.0]:
+		var slab := Node3D.new()
+		slab.position = Vector3(side * half_span * 0.5, rise * 0.50,0)
+		slab.rotation.z = -side * pitch
+		roof.add_child(slab)
+		_guild_solid(slab, Vector3(Vector2(half_span,rise).length()+0.38,0.15,2.0*half_ridge+0.09),Vector3.ZERO,tile)
+		_gallery_box(roof,Vector3(0.13,0.17,half_ridge*2.0+0.10),Vector3(side*(half_span+0.15),-0.08,0),stone)
+	# Stair-stepped end walls project above the roof profile. Stone brackets
+	# and a row of slate caps give each step the short kicked ends of the
+	# Chinese horse-head firewalls, without individual tile meshes.
+	for side: float in [-1.0,1.0]:
+		var z := side * (half_ridge+0.16)
+		for step in 5:
+			var tall := rise*(1.0-float(absi(step-2))*0.31)+0.32
+			var span := half_span*0.40
+			var x := (step-2)*span
+			_gallery_box(roof,Vector3(span+0.02,tall,0.28),Vector3(x,tall*0.5,z),plaster)
+			_gallery_box(roof,Vector3(span+0.16,0.15,0.44),Vector3(x,tall+0.045,z),tile)
+			for lip: float in [-1.0,1.0]:
+				_gallery_box(roof,Vector3(0.09,0.13,0.49),Vector3(x+lip*(span*0.5+0.06),tall+0.14,z),tile)
+				_gallery_box(roof,Vector3(0.15,0.17,0.17),Vector3(x+lip*span*0.29,tall-0.14,z+side*0.20),stone)
+	_gallery_box(roof,Vector3(0.19,0.18,half_ridge*2.0+0.22),Vector3(0,rise+0.07,0),stone)
+
+
+func _guild_fabric(host: Node3D, tier: int, plot: int) -> void:
+	var dyes: Array[Color] = [Color("#8f442f"),Color("#ba7345"),Color("#305b68"),Color("#55745a")]
+	# Reuse material palette by reference: two fabric bolts per stall and
+	# two open folds per bolt, no extra lights, shadow mesh, or simulator.
+	for j in 2:
+		var x := (-1.0 if plot%2==0 else 1.0)*(1.21+float(j)*0.48)
+		var top := 2.84+0.08*j
+		var drop := 0.72+0.22*float((tier+plot+j)%3)
+		var z := 2.50+0.016*j
+		var dye := dyes[(tier+plot+j)%dyes.size()]
+		if not _guild_dyes.has(dye):
+			var material := StandardMaterial3D.new()
+			material.albedo_color = dye
+			material.roughness = 0.92
+			_guild_dyes[dye] = material
+		var finish: Material = _guild_dyes[dye]
+		_gallery_box(host,Vector3(0.51,0.05,0.10),Vector3(x,top,z),Mats.dark_wood())
+		var panel := SurfaceTool.new()
+		panel.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var a:=Vector3(x-0.225,top,z)
+		var b:=Vector3(x+0.025,top,z+0.045)
+		var c:=Vector3(x+0.225,top,z-0.01)
+		var ae:=a+Vector3(-0.02,-drop+0.07,0.06)
+		var be:=b+Vector3(0.06,-drop,0.14)
+		var ce:=c+Vector3(0.05,-drop+0.09,0.10)
+		_guild_quad(panel,a,b,be,ae)
+		_guild_quad(panel,b,c,ce,be)
+		_guild_quad(panel,ae,be,b,a)
+		_guild_quad(panel,be,ce,c,b)
+		_guild_shell(host,panel,finish)
+
+
+func _guild_arch(host: Node3D, x: float, y: float, radius: float, tall: float,
+		mat: Material, lit: Material, dark: Material, z: float, entry: bool) -> void:
+	var shaft := tall-radius
+	var thickness := 0.23 if entry else 0.12
+	for side: float in [-1.0,1.0]:
+		_gallery_box(host,Vector3(thickness,shaft,0.35),Vector3(x+side*(radius+thickness*0.5),y+shaft*0.5,z-0.04),mat)
+	var ring := SurfaceTool.new()
+	ring.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var inside := SurfaceTool.new()
+	inside.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pivot := Vector3(x,y+shaft,z+0.16)
+	var pane := Vector3(x,y+shaft,z+0.01)
+	for j in 7:
+		var a := TAU*0.5*float(j)/7.0
+		var b := TAU*0.5*float(j+1)/7.0
+		var v := Vector3(cos(a),sin(a),0)
+		var u := Vector3(cos(b),sin(b),0)
+		var k := thickness*1.25 if j == 3 else thickness
+		var inner_a := pivot+v*radius
+		var inner_b := pivot+u*radius
+		var outer_a := pivot+v*(radius+k)
+		var outer_b := pivot+u*(radius+k)
+		_guild_quad(ring,inner_a,inner_b,outer_b,outer_a)
+		_guild_quad(ring,inner_b,inner_a,inner_a-Vector3(0,0,0.17),inner_b-Vector3(0,0,0.17))
+		_guild_triangle(inside,pane,pane+u*radius,pane+v*radius)
+	if entry:
+		_gallery_box(host,Vector3(2.0*radius,shaft,0.095),Vector3(x,y+shaft*0.5,z-0.03),dark)
+		_gallery_box(host,Vector3(0.065,shaft,0.10),Vector3(x,y+shaft*0.5,z+0.04),mat)
+	else:
+		_gallery_box(host,Vector3(2.0*radius,shaft,0.075),Vector3(x,y+shaft*0.5,z-0.02),lit)
+		_gallery_box(host,Vector3(0.045,tall,0.06),Vector3(x,y+tall*0.5,z+0.06),dark)
+		for row: float in [0.26,0.52,0.71]:
+			_gallery_box(host,Vector3(radius*1.6,0.038,0.057),Vector3(x,y+tall*row,z+0.066),dark)
+	_guild_shell(host,ring,mat)
+	_guild_shell(host,inside,lit)
+
+
+func _guild_triangle(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
+	for pt in [a,b,c]:
+		surface.set_uv(Vector2(pt.x+0.15*pt.z,pt.y)*0.41)
+		surface.add_vertex(pt)
+
+
+func _guild_quad(surface: SurfaceTool,a: Vector3,b: Vector3,c: Vector3,d: Vector3) -> void:
+	_guild_triangle(surface,a,b,c)
+	_guild_triangle(surface,a,c,d)
+
+
+func _guild_shell(host: Node3D, shape: SurfaceTool, material: Material) -> void:
+	shape.generate_normals()
+	var mesh := shape.commit()
+	if not _guild_surfaces.has(host):
+		_guild_surfaces[host] = {}
+	var mats: Dictionary = _guild_surfaces[host]
+	if not mats.has(material):
+		var joined := SurfaceTool.new()
+		joined.begin(Mesh.PRIMITIVE_TRIANGLES)
+		mats[material] = joined
+	var dest: SurfaceTool = mats[material]
+	dest.append_from(mesh,0,Transform3D.IDENTITY)
+
+
+func _flush_guild_surfaces() -> void:
+	for host: Node3D in _guild_surfaces:
+		var mats: Dictionary = _guild_surfaces[host]
+		for material: Material in mats:
+			var fused: SurfaceTool = mats[material]
+			var visual := MeshInstance3D.new()
+			visual.mesh = fused.commit()
+			visual.material_override = material
+			visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			host.add_child(visual)
+	_guild_surfaces.clear()
 
 
 ## A visibly fractured stone seat around a compact solid plinth. The skirt
@@ -389,35 +603,28 @@ func _tea_prop_collision(host: Node3D, at: Vector3, size: Vector3) -> void:
 ## High enclosed gallery across a narrow side alley. It joins the sides
 ## of neighboring existing roofs, so its open underside needs no pillars.
 ## The public approach, shops and original physics are deliberately unchanged.
-func _covered_gallery(at: Vector3, palette: String, lamps: Array[Transform3D], yaw := -PI*0.5) -> void:
+## Guild passage bridges serve two stepped living floors, with low
+## parapets and deep sandstone arches instead of tiled lantern galleries.
+func _guild_walkway(at: Vector3, lamps: Array[Transform3D], yaw: float, rise: float) -> void:
 	var link := Node3D.new()
-	link.name = "LanternGallery_%d_%d" % [absi(roundi(at.x)), absi(roundi(at.z))]
+	link.name = "GuildPassage_%d_%d" % [absi(roundi(at.x)), absi(roundi(at.z))]
 	link.position = at
 	link.rotation.y = yaw
 	add_child(link)
-	var beam := Mats.lacquer()
-	var dark := Mats.dark_wood()
-	var plaster := Mats.plaster()
-	var paper := Mats.paper(1.20)
-	_gallery_box(link, Vector3(3.95,0.25,1.79), Vector3(0,3.77,0), dark)
-	_gallery_box(link, Vector3(3.86,0.22,1.85), Vector3(0,5.81,0), beam)
-	_gallery_box(link, Vector3(3.78,0.62,1.64), Vector3(0,4.10,0), beam)
-	_gallery_box(link, Vector3(3.70,1.03,0.12), Vector3(0,4.96,-0.76),plaster)
-	_gallery_box(link, Vector3(3.54,0.055,0.11), Vector3(0,4.44,0.83), Mats.gold())
-	for post: float in [-1.89,-0.94,0.0,0.94,1.89]:
-		_gallery_box(link, Vector3(0.13,1.54,0.14), Vector3(post,5.12,0.83), beam)
-		_gallery_box(link, Vector3(0.29,0.16,0.19), Vector3(post,5.75,0.84), dark)
-	for window: float in [-1.42,-0.47,0.47,1.42]:
-		_gallery_box(link, Vector3(0.76,0.91,0.07), Vector3(window,5.02,0.77),paper)
-		_gallery_box(link, Vector3(0.044,0.91,0.10), Vector3(window,5.02,0.82),dark)
-		_gallery_box(link, Vector3(0.77,0.050,0.10), Vector3(window,5.03,0.82),dark)
-	var roof := Architecture.roof(3.96,1.90,0.74,0.41,0.45,_district_tiles(palette))
-	roof.position.y = 5.92
-	link.add_child(roof)
-	for s: float in [-1.0,1.0]:
-		var loc := at + link.basis * Vector3(s*1.55,5.45,1.14)
-		lamps.append(Transform3D(Basis.from_scale(Vector3(0.27,0.33,0.24)),loc))
-		_gallery_box(link, Vector3(0.05,0.43,0.05), Vector3(s*1.55,5.75,1.14),dark)
+	var stone := Mats.snowy(Mats.stone_texture(),0.42,0.29,Color("#bd9b6d"),false,0.94,0.75)
+	var beams := Mats.dark_wood()
+	var glow := Mats.paper(0.93)
+	_guild_solid(link,Vector3(3.80,0.28,1.74),Vector3(0,3.75+rise,0),stone)
+	_guild_solid(link,Vector3(3.80,0.25,1.71),Vector3(0,5.69+rise,0),stone)
+	_gallery_box(link,Vector3(3.87,0.30,0.12),Vector3(0,5.91+rise,0.82),stone)
+	_gallery_box(link,Vector3(3.80,0.32,0.13),Vector3(0,3.99+rise,0.82),stone)
+	_gallery_box(link,Vector3(3.68,1.49,0.16),Vector3(0,4.74+rise,-0.71),beams)
+	for px: float in [-1.19,0.0,1.19]:
+		_guild_arch(link,px,4.13+rise,0.44,1.41,stone,glow,beams,0.70,false)
+	for e: float in [-1.50,1.50]:
+		_gallery_box(link,Vector3(0.25,1.98,0.30),Vector3(e,4.77+rise,-0.48),stone)
+	var light_pos := at + link.basis * Vector3(0,5.46+rise,1.11)
+	lamps.append(Transform3D(Basis.from_scale(Vector3(0.21,0.29,0.21)),light_pos))
 
 
 func _gallery_box(link: Node3D, dimensions: Vector3, at: Vector3, material: Material) -> void:
@@ -687,23 +894,6 @@ static func _district_tiles(kind: String) -> ShaderMaterial:
 	if painted != null:
 		return Mats.snowy(painted, 0.68, snow, Color(base.r / 0.55, base.g / 0.55, base.b / 0.55), true, 0.56, 0.95)
 	return Mats.snowy(Mats.tile_texture(base), 1.40, snow, Color.WHITE, true, 0.58, 0.87)
-
-
-static func _remap_roofs(house: Node3D, kind: String, new_finish: Material) -> void:
-	var original := Mats.roof(kind)
-	for n in house.find_children("*", "MeshInstance3D", true, false):
-		var mi := n as MeshInstance3D
-		if mi.material_override == original:
-			mi.material_override = new_finish
-
-
-static func _tier_hall(house: Node3D) -> void:
-	# A visible lantern hall over an existing building footprint, not a new ground obstacle.
-	Architecture._box(house, Vector3(2.25, 1.44, 2.1), Vector3(0.0, 7.45, 0.0), Mats.lacquer())
-	Architecture._window(house, Vector3(0.0, 7.43, 1.07), 0.86, 0.61, 1.13)
-	var r := Architecture.roof(2.45, 2.34, 0.79, 0.72, 0.44, _district_tiles("gold"))
-	r.position.y = 8.17
-	house.add_child(r)
 
 
 func _gold_crown() -> Node3D:

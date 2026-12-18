@@ -134,10 +134,13 @@ func _ore_yard(station: StaticBody3D) -> void:
 	art.crate(Vector3(-1.17,0,0.65),1.29,"jade")
 	art.mooring(Vector3(-1.98,0,-2.85))
 	art.mast(Vector3(-1.88,0,-3.4),Color(0.54,0.25,0.14),0.5)
+	# Low windward lean-to, with a long sheet-metal eave toward the carts.
+	art.working_roof(Vector3(0,2.66,1.27),
+		[Vector2(-2.46,0.05),Vector2(-2.07,0.24),Vector2(2.18,0.84),Vector2(2.45,0.84)],
+		2.32,_ash_roof(),_seared,5,false)
+	for x:float in [-1.77,1.77]:
+		art.box(Vector3(x,2.85,1.26),Vector3(0.20,0.23,4.08),_iron)
 	art.flush("OreYardBuildingFittings")
-	var shed := Architecture.roof(3.96,3.63,0.84,0.43,0.38,_ash_roof())
-	shed.position = art.position+Vector3(0,2.80,1.27)
-	station.add_child(shed)
 	station.add_child(HangingLantern.new().build(art.position+Vector3(1.40,2.58,-0.74),0.26,false))
 
 
@@ -184,15 +187,19 @@ func _strut(root: Node3D, a: Vector3, b: Vector3, size: Vector2, mat: Material) 
 
 func _deck(body: StaticBody3D, x: float, width: float, start: float, end: float) -> void:
 	var length := end - start
+	var batch := HARBOR_ART.new()
+	body.add_child(batch)
 	_collision(body, Vector3(x, DECK_Y - 0.16, (start + end) * 0.5), Vector3(width, 0.32, length))
 	var count := ceili(length / 0.43)
 	var run := length / count
 	for i in count:
-		_block(body, Vector3(x, DECK_Y - 0.08, start + (float(i) + 0.5) * run),
+		batch.box( Vector3(x, DECK_Y - 0.08, start + (float(i) + 0.5) * run),
 			Vector3(width, 0.16, run - 0.013), _seared if i % 7 == 0 else _wood)
 	for s in [-1.0, 1.0]:
-		_block(body, Vector3(x + float(s) * (width * 0.5 - 0.12), DECK_Y - 0.30, (start + end) * 0.5),
+		batch.box( Vector3(x + float(s) * (width * 0.5 - 0.12), DECK_Y - 0.30, (start + end) * 0.5),
 			Vector3(0.24, 0.37, length), _seared)
+	batch.flush("StormDeckPlankBatch")
+
 
 
 func _span(body: StaticBody3D, a: Vector3, b: Vector3, width: float, guard: bool) -> void:
@@ -200,10 +207,13 @@ func _span(body: StaticBody3D, a: Vector3, b: Vector3, width: float, guard: bool
 	var axes := Basis.looking_at(d, Vector3.UP)
 	var count := ceili(d.length() / 0.40)
 	var run := d.length() / count
+	var batch := HARBOR_ART.new()
+	body.add_child(batch)
 	_collision(body, a.lerp(b, 0.5) - axes.y * 0.11, Vector3(width, 0.22, d.length() + 0.08), axes)
 	for i in count:
 		var mid := (float(i) + 0.5) / count
-		_block(body, a.lerp(b, mid) - axes.y * 0.10, Vector3(width, 0.20, run - 0.012), _wood).basis = axes
+		batch.box(a.lerp(b,mid)-axes.y*0.10,Vector3(width,0.20,run-0.012),_wood,axes)
+	batch.flush("StormGangwayPlankBatch")
 	for s in [-1.0, 1.0]:
 		var side := axes.x * (width * 0.5 - 0.08) * float(s)
 		_strut(body, a + side - axes.y * 0.19, b + side - axes.y * 0.19, Vector2(0.17, 0.24), _seared)
@@ -214,11 +224,14 @@ func _span(body: StaticBody3D, a: Vector3, b: Vector3, width: float, guard: bool
 
 func _guard(body: StaticBody3D, a: Vector3, b: Vector3) -> void:
 	var n := maxi(1, ceili(a.distance_to(b) / 1.8))
+	var batch := HARBOR_ART.new()
+	body.add_child(batch)
 	for i in n + 1:
 		var p := a.lerp(b, float(i) / n)
-		_block(body, p + Vector3.UP * 0.53, Vector3(0.16, 1.06, 0.16), _seared)
-	_strut(body, a + Vector3.UP * 0.91, b + Vector3.UP * 0.91, Vector2(0.15, 0.14), _seared)
-	_strut(body, a + Vector3.UP * 0.51, b + Vector3.UP * 0.51, Vector2(0.056, 0.056), _rope)
+		batch.box( p + Vector3.UP * 0.53, Vector3(0.16, 1.06, 0.16), _seared)
+	batch.strut( a + Vector3.UP * 0.91, b + Vector3.UP * 0.91, Vector2(0.15, 0.14), _seared)
+	batch.strut( a + Vector3.UP * 0.51, b + Vector3.UP * 0.51, Vector2(0.056, 0.056), _rope)
+	batch.flush("StormGuardVisualBatch")
 	_collision(body, (a + b) * 0.5 + Vector3.UP * 0.49, Vector3(0.16, 1.0, a.distance_to(b)), Basis.looking_at(b - a, Vector3.UP))
 
 
@@ -298,15 +311,30 @@ func _weighhouse(body: StaticBody3D) -> void:
 			_block(body, o + Vector3(x, 1.55, z * 1.064), Vector3(0.48, 0.90, 0.10), _fireglass)
 			_block(body, o + Vector3(x, 1.55, z * 1.10), Vector3(0.07, 0.90, 0.07), _seared)
 	_block(body, o + Vector3(0, 3.04, 0), Vector3(4.8, 0.30, 3.92), Mats.lacquer())
-	var low := Architecture.roof(4.7, 3.70, 0.97, 0.66, 0.38, _ash_roof("red"))
-	low.position = o + Vector3.UP * 3.15
-	body.add_child(low)
-	var cap := Architecture.roof(2.55, 2.0, 0.73, 0.40, 0.29, _ash_roof("gold"))
-	cap.position = o + Vector3(-0.48, 4.45, -0.30)
-	body.add_child(cap)
-	_block(body, o + Vector3(-0.48, 4.35, -0.30), Vector3(2.23, 0.78, 1.76), _seared)
-	_block(body, o + Vector3(-1.65, 4.7, 1.35), Vector3(0.52, 2.35, 0.57), _stone)
-	_block(body, o + Vector3(-1.65, 5.84, 1.35), Vector3(0.73, 0.28, 0.77), _iron)
+	# Staggered metal storm roofs shelter a narrow ash vent. The downhill
+	# wall stays inside the original office envelope; no railing is shifted.
+	var art := HARBOR_ART.new()
+	art.position=o
+	body.add_child(art)
+	var skin:=_ash_roof("grey")
+	art.working_roof(Vector3.UP*3.12,
+		[Vector2(-2.96,0),Vector2(-2.38,0.19),Vector2(-0.20,1.44)],
+		2.58,skin,_iron,4)
+	art.working_roof(Vector3.UP*3.12,
+		[Vector2(-0.43,0.95),Vector2(2.45,0.35),Vector2(2.83,0.23)],
+		2.44,skin,_seared,4)
+	art.box(Vector3(-0.23,4.15,0),Vector3(0.12,0.54,4.49),_seared)
+	for z:float in [-1.52,-0.48,0.55,1.57]:
+		art.box(Vector3(-0.16,4.23,z),Vector3(0.07,0.23,0.79),_fireglass)
+		art.box(Vector3(-0.116,4.24,z),Vector3(0.08,0.34,0.09),_iron)
+	art.box(Vector3(-1.65,4.39,1.35),Vector3(0.58,2.31,0.63),_stone)
+	art.box(Vector3(-1.65,5.49,1.35),Vector3(0.85,0.26,0.84),_iron)
+	for x:float in [-1.84,1.84]:
+		for z:float in [-1.84,1.84]:
+			art.box(Vector3(x,0.63,z),Vector3(0.44,0.64,0.32),_stone)
+	for x: float in [-1.33,0.0,1.33]:
+		art.cloth_panel(Vector3(x-0.48,2.69,-1.90),Vector3(x+0.48,2.69,-1.90),0.41,Color(0.74,0.19,0.13))
+	art.flush("AshWeighhouseStormSkin")
 
 
 func _crane(body: StaticBody3D) -> void:

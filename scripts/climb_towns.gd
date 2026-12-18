@@ -190,6 +190,9 @@ func _market_lane(y: float) -> void:
 	inn.rotation.y = PI
 	add_child(inn)
 	houses.append(inn)
+	# Existing market-pack props, tucked into the inn's leeward corner.
+	Kit.place(self,"firewood",Vector3(MARKET_INN.x-3.3,y,MARKET_INN.y+0.4),-0.24,1.15)
+	Kit.place(self,"cook_pot",Vector3(MARKET_INN.x+3.65,y,MARKET_INN.y+0.45),0.16,0.72)
 	_market_sign(inn.position + Vector3(0, 2.87, -2.18), "THE WARM MUG", inn.rotation.y, false)
 	for i in MARKET_STALLS.size():
 		var at: Vector2 = MARKET_STALLS[i]
@@ -400,17 +403,8 @@ func _shelf_house(row:Array,y:float,mountain:HighMountain,holy:bool)->void:
 	shape.size=Vector3(w+1.20,height,d+1.22); cs.shape=shape
 	cs.position.y=-height*0.5
 	body.add_child(cs); root.add_child(body)
-	var house:=Architecture.pagoda(w,4) if holy and row[4]==4 else Architecture.house(w,d,row[4],row[5],false,false,true)
+	var house:=_regional_shelter(w,d,row[4],row[5],holy)
 	house.name="ShelfHouse"
-	var roof_kind: String = row[5]
-	var tile := Mats.painted("tiles")
-	if tile:
-		var hue := {"grey":Color("#727b80"),"green":Color("#598976"),
-			"red":Color("#9d5c49"),"gold":Color("#ccb06e")}[roof_kind] as Color
-		var worn := Mats.snowy(tile,0.72,0.56 if holy else 0.35,hue,true,0.68,0.63)
-		for n in house.get_children():
-			if n is Node3D and n.get_child_count()==5 and n.get_child(0) is MeshInstance3D and n.get_child(0).mesh is ArrayMesh:
-				n.get_child(0).material_override=worn
 	root.add_child(house)
 	houses.append(root)
 	# Solid stairs with a matching continuous ramp collider so hoof IK
@@ -438,6 +432,212 @@ func _shelf_house(row:Array,y:float,mountain:HighMountain,holy:bool)->void:
 					approach_open=false
 	if approach_open and bottom<floor_y-0.22 and floor_y-bottom<run*0.70:
 		_shelf_stair(root,Vector3(0,0,d*0.5+0.58),Vector3(0,bottom-floor_y+0.04,toe_local.z),cap)
+
+
+## These are different building types, not different colors of the same house.
+## Visual components sharing a material are batched within each footprint.
+func _regional_shelter(w:float,d:float,levels:int,tiles:String,holy:bool)->Node3D:
+	var root:=Node3D.new()
+	var plaster:=Mats.snowy(Mats.stone_texture(),0.71,0.15,Color("#bfc4c4"),false,0.95,0.53) if holy else Mats.wood()
+	var timber:=Mats.dark_wood()
+	var paper:=Mats.paper(1.06 if holy else 1.38)
+	var trim:=Mats.snowy(Mats.stone_texture(),0.46,0.25,Color("#91999b"),false,0.88,0.65) if holy else Mats.wood()
+	var tile:=Mats.painted("tiles")
+	var finish:=Mats.snowy(tile,0.68,0.55 if holy else 0.40,Color("#646f76") if holy else ({"red":Color("#9d6654"),"green":Color("#648777"),"grey":Color("#7c8086")}.get(tiles,Color("#81776b")) as Color),true,0.76,0.68) if tile else Mats.roof(tiles)
+	var groups:Dictionary={}
+	var body:=StaticBody3D.new()
+	var cb:=BoxShape3D.new(); var cs:=CollisionShape3D.new()
+	cb.size=Vector3(w+0.4,3.0 if levels==4 else 3.2*levels+0.4,(w if levels==4 else d)+0.4)
+	if levels==4: cb.size.x=w+0.6; cb.size.z=w+0.6
+	cs.shape=cb; cs.position.y=cb.size.y*0.5
+	body.add_child(cs); root.add_child(body)
+	if not holy:
+		# Windward plank shutters almost fill the upper face; on the leeward
+		# side a long opening and a deep sloping awning shelter the counter.
+		var h:=3.75 if levels==2 else 2.66
+		_reg_box(groups,plaster,Vector3(w-0.10,h,d-0.20),Vector3(0,h*0.5,0))
+		for x in [-w*0.46,0.0,w*0.46]:
+			_reg_box(groups,timber,Vector3(0.18,h,0.19),Vector3(x,h*0.5,d*0.5-0.05))
+		for side in [-1.0,1.0]:
+			var x:float=side*w*0.24
+			_reg_box(groups,paper,Vector3(w*0.38,0.54,0.04),Vector3(x,1.55,d*0.5-0.075))
+			for k in [-1.0,0.0,1.0]:
+				_reg_box(groups,timber,Vector3(0.055,0.6,0.08),Vector3(x+k*w*0.10,1.55,d*0.5-0.035))
+		_reg_box(groups,timber,Vector3(w*0.86,0.145,0.31),Vector3(0,1.21,d*0.5+0.02))
+		_reg_box(groups,finish,Vector3(w+0.28,0.16,0.64),Vector3(0,2.12,d*0.5+0.12),Basis(Vector3.RIGHT,0.30))
+		for x in [-w*0.39,w*0.39]:
+			_reg_box(groups,timber,Vector3(0.12,0.62,0.13),Vector3(x,1.9,d*0.5+0.02),Basis(Vector3.RIGHT,-0.57))
+		if levels==2:
+			for x in [-w*0.29,0.0,w*0.29]:
+				_reg_box(groups,trim,Vector3(w*0.18,0.98,0.10),Vector3(x,2.99,d*0.5-0.055))
+				_reg_box(groups,timber,Vector3(w*0.20,0.075,0.13),Vector3(x,2.66,d*0.5-0.016))
+		_reg_roof(groups,finish,timber,w,d,h,false)
+		_region_cloth(root,w,d,h,false)
+	else:
+		# Recess-like slit windows, thick quoins and a stone crown give the
+		# cloister the mass of a refuge; the trader awnings never appear here.
+		var floors:=levels
+		var y:=0.0
+		for i in floors:
+			var sw:=w*(1.0-float(i)*0.145)
+			var sd:=(w if levels==4 else d)*(1.0-float(i)*0.15)
+			var h:=2.2 if levels==4 else (3.35 if i==0 else 2.38)
+			if i>0: y-=0.08
+			_reg_box(groups,plaster,Vector3(sw-0.15,h,sd-0.14),Vector3(0,y+h*0.5,0))
+			_reg_box(groups,trim,Vector3(sw+0.09,0.22,sd+0.09),Vector3(0,y+0.14,0))
+			_reg_box(groups,trim,Vector3(sw+0.17,0.32,sd+0.16),Vector3(0,y+h-0.08,0))
+			for x in [-sw*0.47,sw*0.47]:
+				for z in [-sd*0.47,sd*0.47]:
+					_reg_box(groups,trim,Vector3(0.33,h,0.32),Vector3(x,y+h*0.5,z))
+			var front:=sd*0.5-0.032
+			for x in [-sw*0.28,0.0,sw*0.28]:
+				var slit:=0.38 if sw>4.4 else 0.26
+				var aperture:=1.78 if i==0 and x==0.0 else 1.12
+				_reg_box(groups,timber,Vector3(slit+0.28,aperture+0.20,0.08),Vector3(x,y+h*0.48,front))
+				_reg_box(groups,paper,Vector3(slit,aperture,0.07),Vector3(x,y+h*0.48,front+0.045))
+				for side in [-1.0,1.0]:
+					_reg_box(groups,trim,Vector3(0.13,aperture+0.21,0.17),Vector3(x+side*(slit*0.5+0.067),y+h*0.48,front+0.06))
+				_reg_box(groups,trim,Vector3(slit+0.31,0.15,0.23),Vector3(x,y+h*0.48+aperture*0.5+0.07,front+0.07))
+			y+=h
+			if levels==4 or i==floors-1:
+				_reg_roof(groups,finish,trim,sw,sd,y,true)
+		if levels>=2:
+			_region_cloth(root,w,d,3.35,true)
+	for key in groups:
+		var st:SurfaceTool=groups[key]
+		st.set_material(key)
+		var mesh:=MeshInstance3D.new(); mesh.mesh=st.commit()
+		root.add_child(mesh)
+	return root
+
+
+func _reg_box(groups:Dictionary,mat:Material,size:Vector3,at:Vector3,basis:=Basis.IDENTITY)->void:
+	var m:=BoxMesh.new(); m.size=size
+	_reg_batch(groups,mat,m,Transform3D(basis,at))
+
+
+func _reg_batch(groups:Dictionary,mat:Material,m:Mesh,xf:Transform3D)->void:
+	if not groups.has(mat):
+		var st:=SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		groups[mat]=st
+	var batch:SurfaceTool=groups[mat]
+	batch.append_from(m,0,xf)
+
+
+func _reg_roof(groups:Dictionary,mat:Material,edge:Material,w:float,d:float,y:float,holy:bool)->void:
+	# A straight, steep board roof braces the traders against wind; the
+	# monastery has a low, heavy four-sided tiled cap with broad stone eaves.
+	if holy:
+		var r:=Architecture.roof(w,d,1.04,0.76,0.46,mat)
+		for n in r.get_children():
+			var m:=n as MeshInstance3D
+			if m:
+				var t:=m.transform; t.origin.y+=y
+				_reg_batch(groups,mat if m.mesh is ArrayMesh and m.material_override==mat else edge,m.mesh,t)
+		r.free()
+	else:
+		var span:=d*0.5+0.36
+		var rise:=span*0.43
+		var sweep:=SurfaceTool.new(); sweep.begin(Mesh.PRIMITIVE_TRIANGLES)
+		const NX:=10
+		const NZ:=4
+		for side in [-1.0,1.0]:
+			var base:int=0 if side<0.0 else (NX+1)*(NZ+1)
+			for z in NZ+1:
+				var v:=float(z)/NZ
+				for x in NX+1:
+					var u:=float(x)/NX
+					var ends:=pow(absf(u*2.0-1.0),5.0)
+					sweep.set_uv(Vector2(u,0.5+v*side*0.5))
+					sweep.add_vertex(Vector3((u-0.5)*(w+0.73),y+rise*pow(1.0-v,1.42)+ends*0.42*v*v,span*v*side))
+			for z in NZ:
+				for x in NX:
+					var a:=base+z*(NX+1)+x
+					var b:=a+NX+1
+					var tris:=[a,b,a+1,a+1,b,b+1] if side<0.0 else [a,a+1,b,a+1,b+1,b]
+					for v in tris: sweep.add_index(v)
+		sweep.generate_normals()
+		var top:=sweep.commit()
+		_reg_batch(groups,mat,top,Transform3D.IDENTITY)
+		var surf:=top.surface_get_arrays(0)
+		var under_idx:PackedInt32Array=surf[Mesh.ARRAY_INDEX]
+		for i in range(0,under_idx.size(),3):
+			var tmp:=under_idx[i]
+			under_idx[i]=under_idx[i+2];under_idx[i+2]=tmp
+		surf[Mesh.ARRAY_INDEX]=under_idx
+		var under_normals:PackedVector3Array=surf[Mesh.ARRAY_NORMAL]
+		for i in under_normals.size(): under_normals[i]=-under_normals[i]
+		surf[Mesh.ARRAY_NORMAL]=under_normals
+		var under:=ArrayMesh.new();under.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,surf)
+		_reg_batch(groups,edge,under,Transform3D(Basis.IDENTITY,Vector3.DOWN*0.049))
+		_reg_box(groups,edge,Vector3(w+0.76,0.16,0.17),Vector3(0,y+rise,0))
+		for x in [-w*0.43,w*0.43]:
+			for sid in [-1.0,1.0]:
+				_reg_box(groups,edge,Vector3(0.12,0.2,0.36),Vector3(x,y-0.10,sid*d*0.49))
+				_reg_box(groups,edge,Vector3(0.34,0.16,0.23),Vector3(x,y+0.02,sid*d*0.50))
+		var st:=SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for side in [-1.0,1.0]:
+			var x:float=side*(w*0.5-0.055)
+			var verts:=[Vector3(x,y,-d*0.5),Vector3(x,y+rise-0.06,0),Vector3(x,y,d*0.5)]
+			if side>0.0: verts.reverse()
+			for v in verts:
+				st.set_uv(Vector2(v.z,v.y)*0.56)
+				st.add_vertex(v)
+		st.generate_normals()
+		_reg_batch(groups,edge,st.commit(),Transform3D.IDENTITY)
+
+
+static var _regional_cloth_mat:ShaderMaterial
+
+func _region_cloth(root:Node3D,w:float,d:float,h:float,holy:bool)->void:
+	if not _regional_cloth_mat:
+		var sh:=Shader.new()
+		sh.code="""
+shader_type spatial;
+render_mode cull_disabled;
+global uniform vec3 wind;
+void vertex(){
+	float hang = UV.y;
+	float tick = TIME*(2.9 + length(wind)*0.10) + MODEL_MATRIX[3].x*0.30 + VERTEX.x*4.3;
+	VERTEX.z += (sin(tick)*0.055 + length(wind)*0.018)*hang*hang;
+	VERTEX.x += sin(tick*0.71)*0.055*hang;
+}
+void fragment(){
+	float weave = sin(UV.x*128.0)*sin(UV.y*82.0);
+	ALBEDO = COLOR.rgb*(0.95 + weave*0.05);
+	ROUGHNESS = 0.91;
+}
+"""
+		_regional_cloth_mat=ShaderMaterial.new()
+		_regional_cloth_mat.shader=sh
+	var st:=SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var swatches:=[Color("#c2a566"),Color("#9a342a"),Color("#6b1e28")] if holy else [Color("#8f4b37"),Color("#d1b588"),Color("#536a70")]
+	for k in (2 if holy else 3):
+		var x:float=([-0.34,0.34] if holy else [-0.29,0.0,0.29])[k]*w
+		var width:=0.48 if holy else w*0.225
+		var tall:float=1.66 if holy else [0.85,0.48,0.69][k]
+		var top:=h-0.24 if holy else 2.04
+		var at:=Vector3(x,top,d*0.5+0.115)
+		var start:=k*30
+		for j in 6:
+			var v:=float(j)/5.0
+			for i in 5:
+				var u:=float(i)/4.0
+				var pinch:=1.0-smoothstep(0.68,1.0,v)*0.51 if holy else 1.0-v*0.065
+				var q:=at+Vector3((u-0.5)*width*pinch,-v*tall+0.046*sin(i*1.72+k)*v,0.024*sin(i*1.64)*v)
+				st.set_uv(Vector2(u,v))
+				st.set_color(swatches[(k+1)%3] if i==0 or i==4 or j==4 else swatches[k])
+				st.add_vertex(q)
+		for j in 5:
+			for i in 4:
+				var n:=start+j*5+i
+				for id in [n,n+5,n+1,n+1,n+5,n+6]:
+					st.add_index(id)
+	st.generate_normals()
+	var fabric:=MeshInstance3D.new(); fabric.name="CliffPennants" if holy else "TraderWindScreens"
+	fabric.mesh=st.commit(); fabric.material_override=_regional_cloth_mat
+	fabric.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(fabric)
 
 
 func _rock_footing(root:Node3D,w:float,d:float,h:float,mat:Material)->void:

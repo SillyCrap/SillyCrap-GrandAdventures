@@ -31,13 +31,16 @@ func build(high: HighMountain) -> BearWharf:
 	frame.name = "BearLanding"
 	frame.position = ROCK_LEDGE_SHIFT
 	add_child(frame)
+	var batch := HARBOR_ART.new()
+	frame.add_child(batch)
 	_slab(frame, Vector3(16.6, 0.34, 7.0), Vector3(-35.0, DECK_Y - 0.17, AISLE_Z))
 	for i in 33:
 		var x := -43.08 + i * 0.506
-		_box(frame, Vector3(0.482, 0.09, 7.04), Vector3(x, DECK_Y - 0.045, AISLE_Z), wood if i % 4 != 2 else beam)
+		batch.box(Vector3(x, DECK_Y-0.045, AISLE_Z),Vector3(0.482,0.09,7.04),wood if i%4!=2 else beam)
 		if i % 7 == 3:
 			for side in [-1, 1]:
-				_box(frame, Vector3(0.40, 0.045, 0.5), Vector3(x, DECK_Y + 0.013, AISLE_Z + side * 2.94), snow)
+				batch.box(Vector3(x,DECK_Y+0.013,AISLE_Z+side*2.94),Vector3(0.40,0.045,0.5),snow)
+	batch.flush("SnowyApronPlanks")
 	# Use the surveyed mountain itself for the outer bents. A half-buried
 	# masonry shoe signals where the timber really enters the shelf.
 	var under := HARBOR_ART.new()
@@ -170,7 +173,7 @@ func _shelter(frame: StaticBody3D, at: Vector3) -> void:
 	for z: float in [-1.64,1.64]:
 		art.box(Vector3(0,2.64,z),Vector3(5.17,0.24,0.28),beam)
 		art.box(Vector3(0,2.80,z),Vector3(5.26,0.09,0.30),copper)
-	for x: float in [-1.68,0,1.68]:
+	for x: float in [-1.68,1.68]:
 		art.box(Vector3(x,1.16,1.58),Vector3(1.49,2.18,0.11),beam)
 		art.box(Vector3(x,1.72,1.50),Vector3(1.28,0.85,0.05),Mats.paper(0.56))
 		for i in 4:
@@ -179,16 +182,32 @@ func _shelter(frame: StaticBody3D, at: Vector3) -> void:
 		art.box(Vector3(x,0.42,1.08),Vector3(1.28,0.10,0.64),wood)
 		for z: float in [-0.84,0.84]:
 			frame.add_child(HangingLantern.new().build(at+Vector3(x,2.78,z*1.9),0.29,false))
+	# Cold-weather ridge refuge: one steep wind-shedding roof over a stone
+	# windbreak. The low overhang protects the old passenger entrance.
+	var roof_art := HARBOR_ART.new()
+	roof_art.position=Vector3(0,2.82,0)
+	roof_art.rotation.y=PI*0.5
+	art.add_child(roof_art)
+	roof_art.working_roof(Vector3.ZERO,
+		[Vector2(-2.19,-0.11),Vector2(-1.53,0.25),Vector2(0.12,2.11),
+			Vector2(1.59,0.27),Vector2(2.15,-0.12)],
+		2.84,_roof_finish("green",0.55),beam,4)
+	roof_art.flush("FrostShelterRoof")
+	for i in 5:
+		var x := -2.18+float(i)*1.04
+		art.box(Vector3(x,0.26,1.66),Vector3(1.02,0.52,0.24),Mats.stone())
+		art.box(Vector3(x+0.08,0.57,1.65),Vector3(0.98,0.14,0.21),snow)
+	for x: float in [-2.43,2.43]:
+		art.strut(Vector3(x,2.45,-1.66),Vector3(x*0.79,2.87,-1.66),Vector2(0.18,0.22),beam)
+	art.box(Vector3(1.65,3.82,0.37),Vector3(0.44,1.42,0.44),Mats.stone())
+	art.box(Vector3(1.65,4.51,0.37),Vector3(0.54,0.11,0.56),beam)
+	var screen := Kit.place(frame,"wall_red_window",at+Vector3(0,0.50,1.54),PI,1.49,"",1.16)
+	if screen:
+		screen.name = "RefugeReusedLatticeScreen"
+	art.cloth_panel(Vector3(-2.26,2.68,-1.72),Vector3(-1.05,2.68,-1.72),0.28,Color(0.74,0.19,0.13))
+	art.cloth_panel(Vector3(1.05,2.68,-1.72),Vector3(2.26,2.68,-1.72),0.28,Color(0.74,0.19,0.13))
+	art.box(Vector3(0,2.20,-1.80),Vector3(3.73,0.43,0.18),beam)
 	art.flush("BearRefugeDetails")
-	var roof := Architecture.roof(5.09,3.49,1.02,0.56,0.47,_roof_finish("green",0.46))
-	frame.add_child(roof)
-	roof.position = at+Vector3.UP*2.88
-	var upper := Architecture.roof(2.71,2.18,0.72,0.41,0.32,_roof_finish("gold",0.31))
-	frame.add_child(upper)
-	upper.position = at+Vector3.UP*4.16
-	_box(frame,Vector3(2.17,0.66,1.79),at+Vector3.UP*3.86,copper)
-	_box(frame,Vector3(1.22,0.29,0.09),at+Vector3(0,3.89,-0.906),Mats.paper(0.65))
-	_box(frame,Vector3(3.73,0.43,0.18),at+Vector3(0,2.20,-1.80),beam)
 	var sign := Label3D.new()
 	sign.text = "BEAR'S PEAK  ›"
 	sign.font_size = 52

@@ -28,6 +28,8 @@ const MOUTH := BeeCavePassage.MOUTH        # western headwall, beyond the honey 
 const CAVE := BeeCavePassage.CHAMBER      # physically beneath the same ridge as the entrance
 const CAVE_R := BeeCavePassage.CHAMBER_R
 
+const QUAY_JOINERY := preload("res://scripts/jade_quay_joinery.gd")
+
 var gate: Node3D
 var houses: Array = []
 var turtle: Node3D
@@ -336,11 +338,16 @@ func _city() -> void:
 		var w: float = p[2]
 		var d: float = p[3]
 		var rise: float = p[7]
-		var h := Architecture.house(w, d, p[4], p[5], false, false, true, p[8], i in [1, 4, 8, 12])
+		var h: Node3D
+		if i in [3, 6, 8, 10, 11, 12, 13, 14]:
+			h = QUAY_JOINERY.house(w, d, p[4], (i+1)%3, rise)
+		else:
+			h = Architecture.house(w, d, p[4], p[5], false, false, true, p[8], i in [1,4])
 		h.position = Vector3(p[0], Y + rise, p[1])
 		h.rotation.y = deg_to_rad(p[6])
 		# Real stepped foundations, not a gap under a lifted house.
-		Architecture._box(h, Vector3(w+0.78,0.19+rise,d+0.78), Vector3(0,0.045-rise*0.5,0), stone_skirt)
+		if not i in [3, 6, 8, 10, 11, 12, 13, 14]:
+			Architecture._box(h, Vector3(w+0.78,0.19+rise,d+0.78), Vector3(0,0.045-rise*0.5,0), stone_skirt)
 		if i in [2, 6, 9, 11, 14]:
 			var z: float = d * 0.5 + 0.45
 			var canopy := Architecture.roof(w * 0.51, 0.95, 0.40, 0.28, 0.24, Mats.roof(p[5]))
@@ -365,6 +372,7 @@ func _city() -> void:
 	_city_laundry(-136.0,-81.3,-78.2)
 	_city_laundry(-109.6,-81.7,-79.0)
 	_city_laundry(-129.4,-51.8,-48.5)
+	QUAY_JOINERY.hang(self)
 	add_child(SkyLanterns.new().build(Vector3(-119.0, Y, -64.0)))
 	var sign := Label3D.new(); sign.text = "JADE VALLEY"; sign.font_size = 72; sign.pixel_size = 0.01
 	sign.modulate = Color(0.75, 1.0, 0.8); sign.outline_size = 14; sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED

@@ -175,6 +175,7 @@ func build(high: Node3D) -> Node3D:
 	_walk_to_belfry(high)
 	_flush_ashlar()
 	_hamlet(high)
+	_wind_cloth()
 	_laced_rock(high)
 	for at: Vector3 in [Vector3(-8.8,0,4.1),Vector3(8.4,0,5.45)]:
 		_box(self,at+Vector3(0,0.25,0),Vector3(2.7,0.49,1.13),_wood,true)
@@ -193,7 +194,8 @@ func build(high: Node3D) -> Node3D:
 
 func _hamlet(high:Node3D) -> void:
 	# Upper row of homes, summer feed terrace and a large low windbreak barn.
-	for spec in HOMES:
+	for index in HOMES.size():
+		var spec:Array=HOMES[index]
 		var q:Vector2=spec[0]
 		var azimuth:=deg_to_rad(spec[5])
 		var w:float=spec[1]; var d:float=spec[2]
@@ -205,7 +207,7 @@ func _hamlet(high:Node3D) -> void:
 					high.land_face_y(CENTER.x+local.x,CENTER.z+local.y))
 				low=minf(low,ground); peak=maxf(peak,ground)
 		var here:=Vector3(q.x,peak-CENTER.y-0.13,q.y)
-		var house:=Architecture.house(w,d,spec[3],spec[4],true,false,true)
+		var house:=_stock_house(w,d,index)
 		house.position=here
 		house.rotation.y=azimuth
 		add_child(house)
@@ -224,7 +226,7 @@ func _hamlet(high:Node3D) -> void:
 			for k in 3:
 				var shelf:=_box(self,Vector3(at.x,at.y+rise*(k+0.5)/3.0,at.z)
 					+Vector3(front.x,0,front.y)*(2-k)*0.14,
-					Vector3(0.98-k*0.13,rise/3.0,1.29-k*0.21),_masonry)
+					Vector3(0.98-k*0.13,rise/3.0,1.29-k*0.21),_stone)
 				shelf.rotation.y=azimuth
 		var door:=q+front*(d*0.5+0.68)
 		var landing:=Vector3(door.x,here.y+0.20,door.y)
@@ -235,6 +237,12 @@ func _hamlet(high:Node3D) -> void:
 		var foot:=door+front*1.62
 		var toe:=_walk_point(high,foot,0.035)
 		var stair:=landing-toe
+		# Exposed risers are a braced stair/ladder, not floating treads.
+		var across:=Vector3(front.y,0,-front.x)*0.61
+		for side in [-1.0,1.0]:
+			var brace:Vector3=across*side-Vector3.UP*0.15
+			if absf(stair.y)>1.2:
+				_beam(self,toe+brace,landing+brace,0.15,_wood)
 		for k in 6:
 			var t:=float(k+1)/6.0
 			var pos:=toe+stair*t
@@ -253,6 +261,198 @@ func _hamlet(high:Node3D) -> void:
 		Kit.place(self,"bell_post",Vector3(at.x,y,at.y),0.3,2.15,"")
 	for path in [EAST_LANE,UPPER_LANE,LOWER_LANE]:
 		_paint_lane(high,path)
+
+## Cow-folk buildings share a stone-and-oak language, not a common floorplan.
+## Static pieces are combined per building/material, retaining independent culling.
+func _stock_house(w:float,d:float,index:int)->Node3D:
+	const NAMES := ["HoofkeepersCottage","UpperSignalHouse","RidgeWatchHouse","CloudButterDairy","WinterFeedStore"]
+	var home:=Node3D.new(); home.name=NAMES[index]
+	var batch:Dictionary={}
+	var wall:=Mats.snowy(Mats.stone_texture(),0.63,0.22,Color("#a3947d"),false,0.92,0.63)
+	var oak:=Mats.snowy(Mats.wood_texture(),0.67,0.3,Color("#896247"),false,0.88,0.42)
+	var paper:=Mats.paper(1.03)
+	var warm:=index in [0,3]
+	var roof_kind:="green" if index==1 else "grey"
+	var crest:=Mats.snowy(Mats.painted("tiles"),0.76,0.48 if index!=2 else 0.32,
+		Color("#658777") if roof_kind=="green" else Color("#767d88"),true,0.74,0.65) if Mats.painted("tiles") else Mats.roof(roof_kind)
+	var h:float=[2.62,3.12,2.36,2.83,1.96][index]
+	var front:=d*0.5
+	# Same footprint and obstacle dimensions as the old building; deck and paths stay unchanged.
+	var collider:=StaticBody3D.new(); var shape:=CollisionShape3D.new(); var bounds:=BoxShape3D.new()
+	bounds.size=Vector3(w+0.4,6.8 if index in [0,1,3] else 3.6,d+0.4)
+	shape.shape=bounds; shape.position.y=bounds.size.y*0.5; collider.add_child(shape); home.add_child(collider)
+	_stock_box(batch,wall,Vector3(0,h*0.5,0),Vector3(w-0.12,h,d-0.12))
+	_stock_box(batch,_stone,Vector3(0,0.24,0),Vector3(w+0.24,0.43,d+0.28))
+	# Framed front stone bands, side pilasters, timber lintel.
+	for x in [-w*0.45,w*0.45]:
+		for y in 4:
+			var depth:=0.40 if y%2==0 else 0.30
+			_stock_box(batch,_stone,Vector3(x,(y+0.52)*h*0.247,front-0.025),Vector3(0.57, h*0.217,depth))
+	_stock_box(batch,oak,Vector3(0,h-0.09,0),Vector3(w+0.15,0.28,d+0.12))
+	var door:float=2.48 if index==3 else (1.88 if index==4 else 1.31)
+	var tall:=1.68 if index==4 else 1.91
+	_stock_box(batch,_wood,Vector3(0,tall*0.50+0.10,front-0.008),Vector3(door,tall,0.12))
+	for k in [-1,1]:
+		_stock_box(batch,oak,Vector3(k*(door*0.50+0.09),tall*0.52,front+0.04),Vector3(0.18,tall+0.12,0.24))
+		for j in [0.43,1.33]:
+			_stock_box(batch,oak,Vector3(k*door*0.24,j,front+0.083),Vector3(door*0.44,0.09,0.09),k*0.22)
+		_stock_box(batch,_bronze,Vector3(k*0.16,tall*0.53,front+0.147),Vector3(0.075,0.11,0.07))
+	var lintel:=Vector3(0,tall+0.13,front+0.052)
+	_stock_box(batch,wall,lintel,Vector3(door+0.40,0.32,0.39))
+	for k in [-1.0,1.0]:
+		var off:float=k*(w*0.29)
+		var wz:=front-0.022
+		if index==4:
+			_stock_box(batch,_hay,Vector3(off,0.33,front+0.17),Vector3(0.66,0.56,0.51))
+		else:
+			var wide:=0.76 if warm else 0.56
+			var wy:=1.32 if index<3 else 1.49
+			_stock_box(batch,_wood,Vector3(off,wy,wz),Vector3(wide+0.19,1.03,0.13))
+			_stock_box(batch,paper,Vector3(off,wy,wz+0.07),Vector3(wide,0.76,0.04))
+			for x in [-0.18,0,0.18]:
+				_stock_box(batch,oak,Vector3(off+x,wy,wz+0.103),Vector3(0.055,0.79,0.055))
+			_stock_box(batch,wall,Vector3(off,wy-0.49,wz+0.10),Vector3(wide+0.23,0.15,0.27))
+	# Stepped interlocking timber brackets under the bowed tile eaves.
+	for x in [-w*0.39,w*0.39]:
+		for j in 3:
+			_stock_box(batch,oak,Vector3(x,h-0.43+j*0.12,front+0.035+j*0.099),
+				Vector3(0.29+j*0.12,0.13,0.21+j*0.16))
+	var rooflift:float=[1.20,1.33,1.08,0.93,0.74][index]
+	var roof:=Architecture.roof(w,d,rooflift,0.64 if index==4 else 0.82,0.51,crest)
+	_stock_roof(batch,roof,Vector3.UP*h)
+	# Two peak-facing watch functions read from below: different cupola heights.
+	if index in [1,2]:
+		var tower_h:=1.9 if index==1 else 1.21
+		var platform:=Vector3(-0.48 if index==1 else 0.37,h+rooflift*0.71,-0.18)
+		_stock_box(batch,_wood,platform,Vector3(1.58,0.28,1.44))
+		for px in [-0.61,0.61]:
+			for pz in [-0.51,0.51]:
+				_stock_box(batch,oak,platform+Vector3(px,tower_h*0.5,pz),Vector3(0.16,tower_h,0.17))
+		_stock_roof(batch,Architecture.roof(1.52,1.29,0.45,0.33,0.22,crest),platform+Vector3.UP*tower_h)
+		_bell_mesh(home,platform+Vector3(0,tower_h-0.24,0),0.34 if index==1 else 0.21)
+	# Lower dairy has a broad sling beam, shutters and milk pots, not a second house storey.
+	if index==3:
+		_stock_box(batch,_wood,Vector3(0,2.32,front+0.40),Vector3(3.72,0.29,0.31))
+		for k in [-1.0,1.0]:
+			_stock_box(batch,oak,Vector3(k*1.77,1.68,front+0.35),Vector3(0.17,1.26,0.19),k*0.25)
+		_stock_box(batch,_wood,Vector3(0,2.61,front+0.21),Vector3(2.32,0.37,0.19))
+		var tag:=Label3D.new(); tag.text="CLOUD BUTTER"; tag.font_size=29; tag.pixel_size=0.009
+		tag.modulate=Color("#ffe2a0"); tag.outline_size=2; tag.position=Vector3(0,2.61,front+0.317); home.add_child(tag)
+		var jar:=CylinderMesh.new(); jar.top_radius=0.16; jar.bottom_radius=0.21; jar.radial_segments=8; jar.rings=0; jar.height=0.53
+		for x in [-1.95,-2.47,-2.93]:
+			_stock_mesh(batch,jar,0,_bronze,Transform3D(Basis.IDENTITY,Vector3(x,0.32,front+0.31)))
+	# A broad, shallow upper loft only on the cottage.
+	if index==0:
+		var loft_y:=h+0.54
+		_stock_box(batch,oak,Vector3(-0.43,loft_y,0.42),Vector3(1.90,1.11,1.61))
+		_stock_box(batch,paper,Vector3(-0.43,loft_y,1.249),Vector3(0.72,0.53,0.055))
+		_stock_box(batch,_wood,Vector3(-0.43,loft_y,1.285),Vector3(0.075,0.56,0.066))
+		_stock_roof(batch,Architecture.roof(1.82,1.60,0.44,0.31,0.20,crest),Vector3(-0.43,loft_y+0.63,0.42))
+	_stock_emit(home,batch)
+	return home
+
+func _stock_box(batch:Dictionary,mat:Material,at:Vector3,size:Vector3,lean:=0.0)->void:
+	var cube:=BoxMesh.new(); cube.size=size
+	_stock_mesh(batch,cube,0,mat,Transform3D(Basis(Vector3.FORWARD,lean),at))
+
+func _stock_roof(batch:Dictionary,roof:Node3D,at:Vector3)->void:
+	for piece in roof.get_children():
+		if not piece is MeshInstance3D: continue
+		for i in piece.mesh.get_surface_count():
+			var mat:Material=piece.material_override if piece.material_override else piece.mesh.surface_get_material(i)
+			_stock_mesh(batch,piece.mesh,i,mat,Transform3D(Basis.IDENTITY,at)*piece.transform)
+	roof.free()
+
+func _stock_mesh(batch:Dictionary,mesh:Mesh,surface:int,mat:Material,xform:Transform3D)->void:
+	var st:SurfaceTool
+	if batch.has(mat):
+		st=batch[mat]
+	else:
+		st=SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); st.set_material(mat); batch[mat]=st
+	st.append_from(mesh,surface,xform)
+
+func _stock_emit(home:Node3D,batch:Dictionary)->void:
+	var stock:=ArrayMesh.new()
+	for mat in batch:
+		var st:SurfaceTool=batch[mat]
+		st.commit(stock)
+	var built:=MeshInstance3D.new(); built.name="BatchedStoneAndOak"; built.mesh=stock; home.add_child(built)
+
+## One low-density cloth mesh for the entire settlement. UV.y pins the
+## upper edge; horizontal wind and ripples only move the free hem.
+func _wind_cloth()->void:
+	var scene:=SurfaceTool.new(); scene.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cords:Dictionary={}
+	const DYES:=[Color("#ab342b"),Color("#dac195"),Color("#946c33"),Color("#406457"),Color("#762e39")]
+	# Bunting arcs between stockade posts, leaving the lane open well below it.
+	for line in [[Vector3(-10.5,4.28,8.15),Vector3(-3.2,4.80,8.71)],
+			[Vector3(3.1,4.77,8.71),Vector3(10.65,4.28,7.84)],
+			[Vector3(3.3,3.47,-1.13),Vector3(7.99,3.62,-1.13)]]:
+		var a:Vector3=line[0]; var b:Vector3=line[1]
+		var tilt:=atan2(-(b.z-a.z),b.x-a.x)
+		var count:=int(a.distance_to(b)/0.73)
+		var previous:=a
+		for k in count:
+			var t:=float(k+1)/count
+			var anchor:=a.lerp(b,t)-Vector3.UP*(sin(t*PI)*0.38)
+			var cord:=BoxMesh.new(); cord.size=Vector3(0.043,0.043,previous.distance_to(anchor))
+			_stock_mesh(cords,cord,0,_rope,Transform3D(Basis.looking_at((anchor-previous).normalized(),Vector3.UP),(anchor+previous)*0.5))
+			var knot:=previous.lerp(anchor,0.45)
+			_cloth_panel(scene,Transform3D(Basis(Vector3.UP,tilt),knot),0.38,0.57,DYES[k%DYES.size()],0.92)
+			previous=anchor
+	# Long guild strips hang from the gate posts; dairy leaves pinned cloths out on an upper rail.
+	for side in [-1.0,1.0]:
+		_cloth_panel(scene,Transform3D(Basis.IDENTITY,Vector3(side*2.30,3.19,8.98)),
+			0.54,1.6,DYES[0 if side<0 else 4],0.29)
+	var dairy:=get_node_or_null("CloudButterDairy") as Node3D
+	if dairy:
+		for k in 5:
+			var local:=Vector3(-1.28+float(k)*0.64,2.14,2.96)
+			_cloth_panel(scene,dairy.transform*Transform3D(Basis.IDENTITY,local),0.49,0.74+(k%2)*0.36,
+				DYES[1] if k%2==1 else DYES[0],0.11)
+	var rope_frame:=Node3D.new(); rope_frame.name="PennantCords"; add_child(rope_frame)
+	_stock_emit(rope_frame,cords)
+	var cloth_:=MeshInstance3D.new()
+	cloth_.name="WorkingSpurCloth"
+	scene.generate_normals()
+	cloth_.mesh=scene.commit()
+	var shader:=Shader.new()
+	shader.code="""
+shader_type spatial;
+render_mode cull_disabled;
+global uniform vec3 wind;
+void vertex(){
+	float hang=UV.y;
+	float phase=VERTEX.x*2.0+VERTEX.z*0.7;
+	vec3 w=(inverse(MODEL_MATRIX)*vec4(wind,0.0)).xyz;
+	vec3 flutter=vec3(w.x*0.034,0.0,w.z*0.04+sin(TIME*3.8+phase-hang*1.8)*0.15);
+	VERTEX+=clamp(flutter,vec3(-0.37),vec3(0.37))*hang;
+	VERTEX.y+=min(length(wind)*0.035,0.21)*hang;
+}
+void fragment(){
+	float seam=smoothstep(0.025,0.075,min(UV.x,1.0-UV.x));
+	float weave=0.94+0.06*sin(UV.x*108.0)*sin(UV.y*155.0);
+	float border=1.0-smoothstep(0.063,0.13,abs(UV.y-0.80));
+	ALBEDO=mix(COLOR.rgb*weave,vec3(0.71,0.41,0.14),border*0.43)*mix(0.64,1.0,seam);
+	ROUGHNESS=0.93;
+}
+"""
+	var mat:=ShaderMaterial.new(); mat.shader=shader
+	cloth_.material_override=mat
+	cloth_.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cloth_.extra_cull_margin=0.5
+	add_child(cloth_)
+
+static func _cloth_panel(st:SurfaceTool,tf:Transform3D,w:float,h:float,dye:Color,taper:float)->void:
+	for row in 5:
+		for col in 4:
+			for v in [Vector2i(0,0),Vector2i(1,0),Vector2i(0,1),Vector2i(0,1),Vector2i(1,0),Vector2i(1,1)]:
+				var u:=float(col+v.x)*0.25
+				var t:=float(row+v.y)*0.2
+				var side:=u-0.5
+				st.set_color(dye)
+				st.set_uv(Vector2(u,t))
+				st.add_vertex(tf*Vector3(side*w*(1.0-t*taper),-t*h,sin(u*TAU)*0.021*t))
 
 func _laced_rock(high:Node3D)->void:
 	# Faceted slate fragments on the outer edge, not dressed stone blocks or a

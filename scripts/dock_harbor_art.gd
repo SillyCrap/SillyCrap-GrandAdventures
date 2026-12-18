@@ -212,6 +212,68 @@ func _windsock(accent: Material) -> MeshInstance3D:
 	return m
 
 
+## A short piece of fixed sailcloth. A double-wound folded mesh keeps it
+## readable from either side without creating cloth bodies or extra nodes.
+func cloth_panel(a: Vector3, b: Vector3, drop: float, accent: Color) -> void:
+	_palette()
+	var cloth := _red if accent.r>accent.g else _cream
+	var cross := (b-a).normalized().cross(Vector3.UP)
+	for i in 6:
+		var t0 := float(i)/6.0
+		var t1 := float(i+1)/6.0
+		var u := a.lerp(b,t0)
+		var v := a.lerp(b,t1)
+		var d := u+Vector3.DOWN*drop*(0.92+0.08*sin(t0*PI))+cross*(0.045*sin(t0*TAU*2))
+		var c := v+Vector3.DOWN*drop*(0.92+0.08*sin(t1*PI))+cross*(0.045*sin(t1*TAU*2))
+		_skin([u,v,c,d],cloth)
+		_skin([d,c,v,u],cloth)
+
+
+## A low-poly working roof extruded along one axis. Panels, soffit boards,
+## rake ends and seam battens share the structure's existing material batches.
+## The ridge line is intentionally caller-shaped: steep alpine, raised sawtooth
+## or broad industrial asymmetric. All roof pieces are visual, never new collision.
+func working_roof(at: Vector3, profile: Array[Vector2], half_depth: float,
+		top: Material, edge: Material, seam_count := 0, seal_ends := true) -> void:
+	for i in profile.size()-1:
+		var a: Vector2 = profile[i]
+		var b: Vector2 = profile[i+1]
+		var aa := at+Vector3(a.x,a.y,-half_depth)
+		var ab := at+Vector3(a.x,a.y,half_depth)
+		var ba := at+Vector3(b.x,b.y,-half_depth)
+		var bb := at+Vector3(b.x,b.y,half_depth)
+		_skin([aa,ba,bb,ab],top)
+		var drop := Vector3.DOWN*0.105
+		_skin([ab+drop,bb+drop,ba+drop,aa+drop],edge)
+		_skin([aa,aa+drop,ba+drop,ba],edge)
+		_skin([bb,bb+drop,ab+drop,ab],edge)
+		for j in range(1,seam_count+1):
+			var f := float(j)/float(seam_count+1)
+			strut(aa.lerp(ab,f)+Vector3.UP*0.032,ba.lerp(bb,f)+Vector3.UP*0.032,
+				Vector2(0.055,0.068),edge)
+		if seal_ends and absf(a.y)+absf(b.y)>0.001:
+			var la := Vector3(aa.x,at.y-0.06,aa.z+0.22)
+			var lb := Vector3(ba.x,at.y-0.06,ba.z+0.22)
+			_skin([la,lb,ba+Vector3.BACK*0.22,aa+Vector3.BACK*0.22],edge)
+			la.z=ab.z-0.22
+			lb.z=bb.z-0.22
+			_skin([ab+Vector3.FORWARD*0.22,bb+Vector3.FORWARD*0.22,lb,la],edge)
+	for v in [profile.front(),profile.back()]:
+		strut(at+Vector3(v.x,v.y,-half_depth),at+Vector3(v.x,v.y,half_depth),
+			Vector2(0.14,0.17),edge)
+
+
+func _skin(corners: Array[Vector3], mat: Material) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k: int in [0,1,2,0,2,3]:
+		var v := corners[k]
+		st.set_uv(Vector2(v.x,v.z)*0.34)
+		st.add_vertex(v)
+	st.generate_normals()
+	_batch(st.commit(), mat, Transform3D.IDENTITY)
+
+
 func _process(dt: float) -> void:
 	if not _cloth:
 		set_process(false)

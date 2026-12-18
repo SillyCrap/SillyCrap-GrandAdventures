@@ -298,20 +298,22 @@ func wall(a: Vector3, b: Vector3) -> void:
 func _town() -> void:
 	var lantern_mat := Mats.lantern_paper()
 	# houses round the plaza: [position, which way the front faces (yaw), storeys]
-	var rng := RandomNumberGenerator.new(); rng.seed = 5
+	var profiles := ["Inn","Cookshop","Lodge","Teahouse","Granary","Teahouse","Lodge"]
+	var facade := 0
 	# Working homes higher on the perimeter, commercial plaza unchanged.
 	# Small yaw differences follow the foothill rather than a single wall grid.
 	for h in [[Vector3(-15.25, 0.70, 10.1), 1.36, 2], [Vector3(-14.2, 0, 1.1), 1.79, 1],
 			[Vector3(-15.40, 1.06, -8.2), 1.74, 2], [Vector3(15.1, 0.27, 10.2), -1.49, 1],
 			[Vector3(15.2, 0.55, 0.45), -1.73, 2], [Vector3(-6.8, 0, 13.15), 3.01, 1],
 			[Vector3(6.72, 0, 13.0), 3.29, 2]]:
-		var house := Architecture.house(6.0, 4.5, h[2], "grey" if rng.randf() < 0.7 else "red", true, false, OS.has_feature("android"))
+		var house := TownExt.market_house(6.0,profiles[facade],h[2]==2)
+		facade += 1
 		house.position = h[0]; house.rotation.y = h[1]
 		add_child(house)
 		houses.append(house)
 		if house.position.y > 0.0:
 			_seat_town_house(house)
-		var ridge_y: float = 3.2 * h[2] + 1.7                              # snow smoking off the ridge in the gusts
+		var ridge_y: float = house.get_meta("roof_ridge")
 		house.add_child(WindFx.ridge(Vector3(-2.6, ridge_y, 0), Vector3(2.6, ridge_y, 0)))
 	var tower := Architecture.pagoda(4.6, 5)                      # the landmark in the corner of the plaza
 	tower.position = Vector3(14.2, 0, -8.5)
@@ -327,8 +329,9 @@ func _town() -> void:
 			var at := a.lerp(b, t) - Vector3(0, sin(t * PI) * 0.8, 0)
 			add_child(HangingLantern.new().build(at, randf_range(0.3, 0.7), k == 2))
 	for hs in houses:
-		for sx in [-2.6, 2.6]:
-			add_child(HangingLantern.new().build(hs.transform * Vector3(sx, 3.25, 2.9), 0.35))
+		var eave: Vector3 = hs.get_meta("eave_anchor")
+		for sx in [-2.34, 2.34]:
+			add_child(HangingLantern.new().build(hs.transform * (eave+Vector3.RIGHT*sx), 0.35))
 	sky = SkyLanterns.new().build(Vector3(0, 0, 2))                # paper lanterns drifting up and away
 	add_child(sky)
 	var hit_spots: Array = []                                       # what a stray bird might fly into

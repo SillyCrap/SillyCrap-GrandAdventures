@@ -320,75 +320,150 @@ func build(level) -> HoneyBog:
 
 
 
-## On the inner bend, old timber porches reach downhill while their rear
-## footings stay buried in the bank. Each roof faces its own trail segment.
+## Houses borrow the older fishing platforms' timber logic: raise the living
+## floor on sills, open one side to the path, and throw a wide roof over it.
 func _bank_hamlet(terrain: Terrain) -> void:
 	var hamlet := Node3D.new()
 	hamlet.name = "WillowBankHamlet"
 	add_child(hamlet)
-	var footing := Mats.snowy(Mats.stone_texture(), 0.55, 0.12, Color("#969276"), false, 0.92, 0.65)
-	var wet_wood := Mats.snowy(Mats.wood_texture(), 0.83, 0.07, Color("#aa8961"), false, 0.92, 0.54)
-	var end_wood := Mats.dark_wood()
+	var stone := Mats.snowy(Mats.stone_texture(),0.61,0.08,Color("#8c8974"),false,0.95,0.53)
+	var wood := _wetland_timber()
+	var reed := _wetland_weave(false)
 	for i in HOUSES.size():
-		var mark: Vector3 = HOUSES[i]
-		var bay_width := 4.6 if i == 0 else 3.7
-		var bay_depth := 3.40 if i == 0 else 4.55
-		var right := Vector3.RIGHT.rotated(Vector3.UP, mark.z)
-		var front := Vector3.BACK.rotated(Vector3.UP, mark.z)
-		var origin := Vector3(mark.x, 0, mark.y)
-		var high := terrain.ground_y(mark.x, mark.y)
-		for x in [-1.0, 1.0]:
-			for z in [-1.0, 1.0]:
-				var sample: Vector3 = origin + right * (x * bay_width * 0.51) + front * (z * bay_depth * 0.51)
-				high = maxf(high,terrain.ground_y(sample.x,sample.z))
-		var house := Architecture.house(bay_width, bay_depth, 1, "grey", i == 0, false, true)
-		house.name = "WaxWeighHouse" if i == 0 else "WillowBankHouse"
-		house.position = origin + Vector3.UP * (high + (0.27 if i == 0 else 0.15))
-		house.rotation.y = mark.z
+		var mark: Vector3=HOUSES[i]
+		var width := 4.6 if i==0 else 3.7
+		var depth := 3.40 if i==0 else 4.55
+		var right:=Vector3.RIGHT.rotated(Vector3.UP,mark.z)
+		var front:=Vector3.BACK.rotated(Vector3.UP,mark.z)
+		var origin:=Vector3(mark.x,0,mark.y)
+		var high:=terrain.ground_y(mark.x,mark.y)
+		for x: float in [-1.0,1.0]:
+			for z: float in [-1.0,1.0]:
+				var sample:=origin+right*x*width*0.51+front*z*depth*0.51
+				high=maxf(high,terrain.ground_y(sample.x,sample.z))
+		var house:=Node3D.new()
+		house.name="WaxWeighHouse" if i==0 else "WillowBankHouse"
+		house.position=origin+Vector3.UP*(high+(0.27 if i==0 else 0.15))
+		house.rotation.y=mark.z
 		hamlet.add_child(house)
-		_remap_roofs(house, "grey", _bog_tiles(i == 1))
-		if i == 0:
-			_lantern_loft(house, true)
-		var porch_front := bay_depth * 0.5 + (0.92 if i == 0 else 0.69)
-		var porch_width := bay_width * (0.87 if i == 0 else 0.78)
-		var rafters := Architecture.roof(porch_width,0.78,0.29,0.28,0.23,_bog_tiles(false))
-		rafters.position = Vector3(0,2.75,porch_front-0.32)
-		house.add_child(rafters)
-		# Individual planks give the small porches an uneven lip.
-		var plank_count := 8 if i == 0 else 6
-		for j in plank_count:
-			var x := (float(j)+0.5)/plank_count-0.5
-			var d := 1.10 + 0.14 * sin((j+1)*2.23)
-			Architecture._box(house,Vector3(porch_width/plank_count-0.018,0.16,d),
-				Vector3(x*porch_width,0.28,porch_front-0.44),wet_wood)
-		_hamlet_porch_surface(house,Vector3(0,0.29,porch_front-0.44),Vector3(porch_width,0.14,1.08))
-		for x in [-1.0, 1.0]:
-			var flank: float = x*bay_width*0.39
-			var z := porch_front-0.06
-			var support: Vector3 = house.position + right*flank + front*z
-			var below := terrain.ground_y(support.x,support.z)-house.position.y
-			var pier := CylinderMesh.new()
-			pier.radial_segments = 6
-			pier.top_radius = 0.34
-			pier.bottom_radius = 0.59
-			pier.height = 0.48
-			pier.material = footing
-			var stone := MeshInstance3D.new()
-			stone.mesh = pier
-			stone.position = Vector3(flank,below+0.08,z)
-			stone.rotation.y = x*0.14
-			house.add_child(stone)
-			_bog_timber(house,Vector3(flank,below+0.19,z),Vector3(flank,2.75,z),0.16,end_wood)
-			_bog_timber(house,Vector3(flank,below+0.32,z),Vector3(flank+x*0.22,0.19,z-0.65),0.13,end_wood)
-			var rear_z := -bay_depth*0.39
-			var rear: Vector3 = house.position+right*flank+front*rear_z
-			var rear_y := terrain.ground_y(rear.x,rear.z)-house.position.y-0.18
-			var h := maxf(0.31,0.2-rear_y)
-			Architecture._box(house,Vector3(0.66,h,0.68),Vector3(flank,0.20-h*0.5,rear_z),footing)
-			add_child(HangingLantern.new().build(house.position+right*flank+front*(z+0.08)+Vector3.UP*2.43,0.29,false))
-		# Continuous cross sill anchors the house to the rock and braces the cantilever.
-		_bog_timber(house,Vector3(-bay_width*0.51,0.05,porch_front-0.30),
-			Vector3(bay_width*0.51,0.05,porch_front-0.30),0.24,end_wood)
+		var frame:=_wetland_run()
+		var screen:=_wetland_run()
+		var feet:=_wetland_run()
+		var porch:=depth*0.5+0.84
+		var back:float=-depth*0.5+0.12
+		var knee:=1.22 if i==0 else 1.62
+		var sill:=0.30
+		var eave:=2.78 if i==0 else 2.57
+		var front_legs:=porch-0.23
+		# Visible end grain at the split-and-sistered sills; footing locations
+		# are sampled on the real bank, not at the building's center height.
+		for sign_:float in [-1.0,1.0]:
+			var x:=sign_*width*0.43
+			for z:float in [front_legs,back+0.10]:
+				var mark3:=house.position+right*x+front*z
+				var below:=terrain.ground_y(mark3.x,mark3.z)-house.position.y
+				_wetland_pad(feet,Vector3(x,below+0.06,z),sign_*0.24+z*0.20)
+				_wetland_beam(frame,Vector3(x,below+0.22,z),Vector3(x,eave+0.08,z),0.17)
+				_wetland_beam(frame,Vector3(x,below+0.43,z),
+					Vector3(x-sign_*0.54,0.25,z),0.10)
+				_wetland_beam(frame,Vector3(x,eave-0.52,z),
+					Vector3(x,eave,z+(-0.51 if z>0 else 0.51)),0.10)
+			_wetland_beam(frame,Vector3(x,eave,back),Vector3(x,eave,front_legs),0.20)
+			_wetland_block(screen,Vector3(0.068,knee-sill,depth*0.67),
+				Vector3(x,(knee+sill)*0.5,back+depth*0.34))
+			# Side panels stop below the eaves. A paired timber mullion and
+			# actual air through the open bays read distinctly from a solid facade.
+			_wetland_beam(frame,Vector3(x,knee,back),Vector3(x,knee,back+depth*0.67),0.09)
+			_wetland_beam(frame,Vector3(x,sill,back+depth*0.40),Vector3(x,eave,back+depth*0.40),0.12)
+		_wetland_block(frame,Vector3(width+0.18,0.20,porch-back+0.08),
+			Vector3(0,sill-0.10,(porch+back)*0.5))
+		_wetland_block(frame,Vector3(width+0.32,0.17,0.21),Vector3(0,eave,front_legs))
+		_wetland_block(frame,Vector3(width+0.24,0.21,0.24),Vector3(0,0.12,porch-0.33))
+		_wetland_block(screen,Vector3(width-0.39,eave-sill-0.28,0.07),Vector3(0,(eave+sill)*0.5,back))
+		_wetland_block(frame,Vector3(width-0.30,0.14,0.12),Vector3(0,eave-0.19,back+0.02))
+		if i==0:
+			# Open wax-weigh counter, not a residential front door.
+			_wetland_block(screen,Vector3(1.43,0.80,0.065),Vector3(-0.99,0.80,0.15))
+			_wetland_block(frame,Vector3(1.61,0.16,0.44),Vector3(-0.99,1.23,0.16))
+			_wetland_block(screen,Vector3(1.32,1.56,0.065),Vector3(0.99,1.15,back+0.31))
+		else:
+			# The bank cottage keeps privacy with reed shutters on one bay.
+			# The next bay opens out along the narrow raised porch.
+			_wetland_block(screen,Vector3(1.41,1.35,0.065),Vector3(0.63,1.06,0.63),Basis(Vector3.UP,-0.09))
+			_wetland_beam(frame,Vector3(1.44,0.33,0.66),Vector3(1.44,1.98,0.66),0.09)
+		if i==1:
+			# Keep the high maintenance veranda closed at the downhill edge.
+			# The lower workshop is the public porch; this is a private stilt house.
+			var rail_z:=porch-0.10
+			_wetland_beam(frame,Vector3(-width*0.46,1.12,rail_z),Vector3(width*0.46,1.12,rail_z),0.095)
+			for x:float in [-0.41,-0.21,0.0,0.21,0.41]:
+				_wetland_beam(frame,Vector3(width*x,sill,rail_z),Vector3(width*x,1.10,rail_z),0.074)
+		_wetland_batch(house,frame,wood,"BracedTimber")
+		_wetland_batch(house,screen,reed,"OpenReedPanels")
+		_wetland_batch(house,feet,stone,"BankStoneFeet")
+		var roof:=_wetland_roof(width+1.20,depth+1.78,1.23 if i==0 else 1.06,0.29 if i==0 else 0.14)
+		roof.position=Vector3(0,eave+0.16,0.24)
+		house.add_child(roof)
+		# The contiguous landing is walkable; retain a rear bulk shape and
+		# smaller side shapes rather than masking the whole open floor.
+		_hamlet_porch_surface(house,Vector3(0,sill+0.89,back),Vector3(width,1.78,0.13))
+		for x:float in [-1.0,1.0]:
+			_hamlet_porch_surface(house,Vector3(x*width*0.43,(knee+sill)*0.5,back+depth*0.34),
+				Vector3(0.13,knee-sill,depth*0.67))
+		if i==0:
+			_dry_bank_ramp(house,terrain,width,porch,back,sill)
+			# Original asset-pack tub: a wet-tool wash basin in the open bay.
+			Kit.place(house,"wash_tub",Vector3(1.19,sill,0.20),0.24,0.50,"")
+		else:
+			# No route marker or speculative lower stair through the steep bank.
+			_hamlet_porch_surface(house,Vector3(0,sill-0.04,(porch+back)*0.5),
+				Vector3(width+0.18,0.08,porch-back+0.08))
+			_hamlet_porch_surface(house,Vector3(0,0.72,porch-0.10),Vector3(width,0.84,0.09))
+		add_child(HangingLantern.new().build(house.position+right*(width*0.28)+front*front_legs+Vector3.UP*(eave-0.35),0.30,false))
+
+
+## The workshop's public porch is tied into the low bank by a smooth
+## surface. Keep the porch and ramp limits exactly welded at their seam.
+func _dry_bank_ramp(house: Node3D,terrain: Terrain,width: float,front: float,back: float,sill: float) -> void:
+	var half_w:float=(width+0.18)*0.5
+	var a:=Vector3(0,sill,front+0.04)
+	var b:=Vector3(0,0,front+2.08)
+	var toe:=house.transform*b
+	b.y=terrain.ground_y(toe.x,toe.z)-house.position.y-0.025
+	var run:=b-a
+	var along:=run.normalized()
+	var cross:=Vector3.UP.cross(along).normalized()
+	var up:=along.cross(cross).normalized()
+	var basis:=Basis(cross,up,along)
+	var walkway:=Node3D.new()
+	walkway.name="DryBankRamp0"
+	walkway.transform=Transform3D(basis,(a+b)*0.5)
+	house.add_child(walkway)
+	var clear_width:=1.35
+	var floor_faces:Array[Vector3]=[]
+	var xs:=[-half_w,-clear_width*0.5,clear_width*0.5,half_w]
+	for j in xs.size()-1:
+		_deck_quad(floor_faces,Vector3(xs[j],sill,back-0.04),Vector3(xs[j+1],sill,back-0.04),
+			Vector3(xs[j],sill,front+0.04),Vector3(xs[j+1],sill,front+0.04))
+	var edge:=cross*(clear_width*0.5)
+	_deck_quad(floor_faces,a-edge,a+edge,b-edge,b+edge)
+	var shape:=ConcavePolygonShape3D.new()
+	shape.set_faces(PackedVector3Array(floor_faces))
+	var ground:=StaticBody3D.new()
+	ground.name="OpenDeckFloor"
+	var collision:=CollisionShape3D.new()
+	collision.shape=shape
+	ground.add_child(collision)
+	house.add_child(ground)
+	var timber:=_wetland_run()
+	var count:=ceili(run.length()/0.30)
+	for k in count:
+		var z:=lerpf(-run.length()*0.5,run.length()*0.5,(k+0.5)/count)
+		_wetland_block(timber,Vector3(clear_width+0.06*sin(k*3.16),0.13,run.length()/count-0.012),
+			Vector3(0,-0.065,z))
+	for x:float in [-0.5,0.5]:
+		_wetland_beam(timber,Vector3(x,-0.17,-run.length()*0.51),Vector3(x,-0.17,run.length()*0.51),0.11)
+	_wetland_batch(walkway,timber,_wetland_timber(),"RampPlanksAndStringers")
 
 
 func _hamlet_porch_surface(host: Node3D, at: Vector3, size: Vector3) -> void:
@@ -403,10 +478,141 @@ func _hamlet_porch_surface(host: Node3D, at: Vector3, size: Vector3) -> void:
 	host.add_child(body)
 
 
-func _bog_timber(host: Node3D, a: Vector3, b: Vector3, width: float, finish: Material) -> void:
-	var run := b-a
-	var timber := Architecture._box(host,Vector3(width,run.length(),width),(a+b)*0.5,finish)
-	timber.quaternion = Quaternion(Vector3.UP,run.normalized())
+static var _wetland_unit: BoxMesh
+static var _wetland_rock: CylinderMesh
+static var _wetland_finishes: Dictionary = {}
+
+
+## Single indexed mesh per finish instead of a draw for each leg, rail or shutter.
+static func _wetland_run() -> SurfaceTool:
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	return st
+
+
+static func _wetland_block(st: SurfaceTool,size: Vector3,at: Vector3,basis: Basis=Basis.IDENTITY) -> void:
+	if _wetland_unit==null:
+		_wetland_unit=BoxMesh.new()
+		_wetland_unit.size=Vector3.ONE
+	st.append_from(_wetland_unit,0,Transform3D(basis.scaled_local(size),at))
+
+
+static func _wetland_pad(st: SurfaceTool, at: Vector3, turn: float) -> void:
+	if _wetland_rock==null:
+		_wetland_rock=CylinderMesh.new()
+		_wetland_rock.radial_segments=6
+		_wetland_rock.rings=0
+		_wetland_rock.top_radius=0.25
+		_wetland_rock.bottom_radius=0.43
+		_wetland_rock.height=0.43
+	var basis:=Basis(Vector3.UP,turn).scaled_local(Vector3(1.0+0.12*sin(turn*18.0),1.0,0.86))
+	st.append_from(_wetland_rock,0,Transform3D(basis,at))
+
+
+static func _wetland_beam(st: SurfaceTool,a: Vector3,b: Vector3,width: float) -> void:
+	var v:=b-a
+	_wetland_block(st,Vector3(width,v.length(),width),(a+b)*0.5,Basis(Quaternion(Vector3.UP,v.normalized())))
+
+
+static func _wetland_batch(host: Node3D,st: SurfaceTool,mat: Material,label: String) -> void:
+	st.set_material(mat)
+	var body:=MeshInstance3D.new()
+	body.name=label
+	body.mesh=st.commit()
+	host.add_child(body)
+
+
+static func _wetland_timber() -> Material:
+	if not _wetland_finishes.has("timber"):
+		var wood:=StandardMaterial3D.new()
+		wood.albedo_color=Color("#b39570")
+		wood.albedo_texture=Mats.wood_texture()
+		wood.uv1_triplanar=true
+		wood.uv1_scale=Vector3.ONE*0.72
+		wood.roughness=0.87
+		_wetland_finishes["timber"]=wood
+	return _wetland_finishes["timber"]
+
+
+## Bake the reed pattern once at startup. Shaders need only a mipmapped
+## color sample (no displacement, transparency, or lighting per stalk).
+static func _wetland_weave(roof: bool) -> Material:
+	if not _wetland_finishes.has(roof):
+		var img:=Image.create(96,96,false,Image.FORMAT_RGB8)
+		for iy in 96:
+			for ix in 96:
+				var column:=floori(ix/3.0)
+				var row:=floori(iy/12.0)
+				var strand:=0.86+0.13*sin(column*2.139)+0.10*cos(column*0.49+row*1.72)
+				strand+=0.062*sin(float(ix)*2.31+cos(float(iy)*0.137+column*1.6)*0.88)
+				var reed:=Color("#af955e").lerp(Color("#675032"),0.12) if roof else Color("#aaa477").lerp(Color("#675032"),0.10)
+				if roof:
+					strand*=0.79+0.21*smoothstep(0.0,2.4,float(iy%12))
+				else:
+					strand*=0.77 if (ix+floori(iy/6.0))%3==0 else 1.03
+					strand*=0.78 if iy%6==0 else 1.0
+				img.set_pixel(ix,iy,reed*strand)
+		img.generate_mipmaps()
+		var mat:=StandardMaterial3D.new()
+		mat.albedo_texture=ImageTexture.create_from_image(img)
+		mat.roughness=0.96
+		mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+		if not roof: mat.uv1_scale=Vector3(2.05,1.45,1)
+		_wetland_finishes[roof]=mat
+	return _wetland_finishes[roof]
+
+
+## Long, low thatch ridges with a ridge offset so the weather side can carry
+## a deeper porch. Three broad stepped bands echo hand-laid bundles.
+static func _wetland_roof(width: float,depth: float,rise: float,crest: float) -> Node3D:
+	const U:=12
+	const V:=10
+	var host:=Node3D.new()
+	host.name="DeepReedRoof"
+	var st:=_wetland_run()
+	for side:float in [-1.0,1.0]:
+		var start:=(0 if side<0 else (U+1)*(V+1))
+		for j in V+1:
+			var v:=float(j)/V
+			for i in U+1:
+				var u:=float(i)/U
+				var x:=(u-0.5)*width*(1.0-0.19*v)
+				var curl:=0.38*pow(absf(u*2.0-1.0),3.6)*(1.0-v)
+				var ridge:=0.16*absf(u*2.0-1.0)
+				var bundle:=0.043*(1.0-v)*sin(j*1.89+i*0.37)
+				var y0:=rise*pow(v,1.32)+curl+ridge*v+bundle
+				var z:=lerpf(side*depth*0.5,crest,v)
+				st.set_uv(Vector2(u*width*0.42,v*depth*0.38))
+				st.add_vertex(Vector3(x,y0,z))
+		for j in V:
+			for i in U:
+				var k:=start+j*(U+1)+i
+				var r:=k+U+1
+				var inds:=[k,r,k+1,k+1,r,r+1] if side>0 else [k,k+1,r,k+1,r+1,r]
+				for key in inds: st.add_index(key)
+	st.generate_normals()
+	_wetland_batch(host,st,_wetland_weave(true),"ReedBundleSurface")
+	var timber:=_wetland_run()
+	var high:=rise+0.025
+	_wetland_beam(timber,Vector3(-width*0.415,high+0.16,crest),Vector3(0,high,crest),0.12)
+	_wetland_beam(timber,Vector3(0,high,crest),Vector3(width*0.415,high+0.16,crest),0.12)
+	for side:float in [-1.0,1.0]:
+		var z:=side*depth*0.498
+		for j in 6:
+			var lo:float=float(j)/6.0
+			var hi:float=float(j+1)/6.0
+			_wetland_beam(timber,
+				Vector3((lo-0.5)*width,0.38*pow(absf(lo*2.0-1.0),3.6)-0.046,z),
+				Vector3((hi-0.5)*width,0.38*pow(absf(hi*2.0-1.0),3.6)-0.046,z),0.115)
+		for x:float in [-width*0.30,width*0.30]:
+			# At each end, the visible timber angle follows the reed pitch.
+			_wetland_beam(timber,Vector3(x,-0.015,z*0.81),
+				Vector3(x,rise*0.45,lerpf(z,crest,0.54)),0.14)
+			_wetland_beam(timber,Vector3(x,rise*0.45,lerpf(z,crest,0.54)),
+				Vector3(x,rise+0.10,crest),0.14)
+
+	_wetland_batch(host,timber,_wetland_timber(),"SplitRidgeAndEaves")
+	return host
 
 
 ## Sloped box decks share their authored top elevations. Visual boards stay flush with the floor.
@@ -854,39 +1060,38 @@ func _ash_overhead() -> void:
 	add_child(ash)
 
 
-## A little pavilion on a platform in the middle of a pool (the boardwalk runs through it).
+## A weather break borrowed from a poled barge: broad reed eaves, real
+## open crossing bays and small hanging screens above the handrails.
 func _pavilion(at: Vector3, yaw: float) -> void:
-	var deck := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(5.0, 0.14, 5.0); bm.material = Mats.wood()
-	deck.mesh = bm; deck.position = at + Vector3(0, 0.1, 0); deck.rotation.y = yaw
-	add_child(deck)
-	var body := StaticBody3D.new(); body.position = at; body.rotation.y = yaw
-	var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = Vector3(5.0, 0.3, 5.0); cs.shape = bs; cs.position.y = 0.01; cs.disabled = true
-	body.add_child(cs)
-	add_child(body)
-	# Rocky islands and platform supports break the waterline underneath the landings.
-	_pavilion_island(at, yaw)
-	var shelter := Node3D.new()
-	shelter.position = at
-	shelter.rotation.y = yaw
+	_pavilion_island(at,yaw)
+	var shelter:=Node3D.new()
+	shelter.name="ReedCrossingShelter"
+	shelter.position=at
+	shelter.rotation.y=yaw
 	add_child(shelter)
-	# An open crossing bay. All decorative posts still sit by the platform corners.
-	var timber := Mats.snowy(Mats.wood_texture(), 0.84, 0.12, Color(0.76, 0.35, 0.22), false, 0.85, 0.60)
-	for px in [-2.05, 2.05]:
-		for pz in [-2.05, 2.05]:
-			Architecture._pillar(shelter, Vector3(px, 0.12, pz), 3.05, 0.13, timber)
-			Architecture._box(shelter, Vector3(0.45, 0.25, 0.42), Vector3(px, 2.84, pz), Mats.dark_wood())
-	for d in [-2.05, 2.05]:
-		Architecture._box(shelter, Vector3(4.75, 0.26, 0.23), Vector3(0, 3.10, d), timber)
-		Architecture._box(shelter, Vector3(0.23, 0.26, 4.75), Vector3(d, 3.10, 0), timber)
-	var roof := Architecture.roof(4.95, 4.80, 1.16, 0.82, 0.65, _bog_tiles(false))
-	roof.position.y = 3.24
+	var timbers:=_wetland_run()
+	var reed:=_wetland_run()
+	_wetland_block(timbers,Vector3(5.0,0.14,5.0),Vector3(0,0.10,0))
+	for x:float in [-2.05,2.05]:
+		_wetland_beam(timbers,Vector3(x,3.02,-2.05),Vector3(x,3.02,2.05),0.17)
+		for z:float in [-2.05,2.05]:
+			_wetland_beam(timbers,Vector3(x,0.12,z),Vector3(x,3.12,z),0.17)
+			_wetland_beam(timbers,Vector3(x,2.37,z),Vector3(x,3.02,z-signf(z)*0.80),0.11)
+			_wetland_beam(timbers,Vector3(x,2.37,z),Vector3(x-signf(x)*0.78,3.02,z),0.11)
+	for z:float in [-2.05,2.05]:
+		_wetland_beam(timbers,Vector3(-2.05,3.02,z),Vector3(2.05,3.02,z),0.18)
+	# The off-axis outer screens are above head clearance and off the route.
+	for x:float in [-1.1,1.06]:
+		var z:=signf(x)*2.02
+		_wetland_block(reed,Vector3(1.36,0.47,0.08),Vector3(x,2.76,z))
+		_wetland_beam(timbers,Vector3(x-0.7,2.53,z),Vector3(x+0.7,2.53,z),0.075)
+	_wetland_batch(shelter,timbers,_wetland_timber(),"BargeFrame")
+	_wetland_batch(shelter,reed,_wetland_weave(false),"WindbreakMats")
+	var roof:=_wetland_roof(6.45,5.95,1.16,0.22 if absf(yaw)<0.5 else -0.06)
+	roof.position.y=3.12
 	shelter.add_child(roof)
-	var crown := Architecture.roof(1.96, 1.72, 0.54, 0.48, 0.33, _bog_tiles(true))
-	crown.position.y = 4.55
-	shelter.add_child(crown)
-	Architecture._box(shelter, Vector3(0.13, 0.73, 0.13), Vector3(0, 5.19, 0), Mats.gold())
-	for c in [Vector3(1.9, 2.3, 1.9), Vector3(-1.9, 2.3, -1.9)]:
-		add_child(HangingLantern.new().build(at + c.rotated(Vector3.UP, yaw), 0.35, false))
+	for c in [Vector3(1.86,2.31,1.95),Vector3(-1.86,2.31,-1.95)]:
+		add_child(HangingLantern.new().build(at+c.rotated(Vector3.UP,yaw),0.34,false))
 
 
 func _pavilion_island(at: Vector3, yaw: float) -> void:
@@ -1234,15 +1439,6 @@ static func _remap_roofs(root: Node3D, key: String, finish: Material) -> void:
 		var m := n as MeshInstance3D
 		if m.material_override == original:
 			m.material_override = finish
-
-
-func _lantern_loft(house: Node3D, crown: bool) -> void:
-	Architecture._box(house, Vector3(2.24, 1.74, 2.04), Vector3(0, 4.80, 0), Mats.lacquer())
-	for d in [-0.65, 0.65]:
-		Architecture._window(house, Vector3(d, 4.87, 1.04), 0.50, 0.70, 1.21)
-	var rr := Architecture.roof(2.48, 2.26, 0.75, 0.70, 0.48, _bog_tiles(crown))
-	rr.position.y = 5.73
-	house.add_child(rr)
 
 
 func _walk_details(body: Node3D, span: float) -> void:
