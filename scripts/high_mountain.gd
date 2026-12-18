@@ -61,6 +61,7 @@ func build(level) -> HighMountain:
 	mi.mesh = _mesh()
 	mi.material_override = Terrain.land_material()
 	add_child(mi)
+	_add_outer_spurs(mi.mesh)
 	var body := StaticBody3D.new(); body.name = "Ground"
 	var cs := CollisionShape3D.new(); var hm := HeightMapShape3D.new()
 	hm.map_width = w; hm.map_depth = d; hm.map_data = heights
@@ -219,6 +220,102 @@ func _mesh() -> ArrayMesh:
 			st.add_index(a + 1); st.add_index(a + w + 1); st.add_index(a + w)
 	st.generate_normals()
 	return st.commit()
+
+
+## Extend the look of the high ridge beyond its playable heightfield. Follow
+## the exact edge samples and normals, then drop into non-walkable rock ribs.
+## Leaving the existing grid alone preserves the many authored connections
+## (mine, ferry and farm) while hiding the straight survey-grid silhouette.
+func _add_outer_spurs(land: ArrayMesh) -> void:
+	var surface := land.surface_get_arrays(0)
+	var heights_3d: PackedVector3Array = surface[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = surface[Mesh.ARRAY_NORMAL]
+	var colors: PackedColorArray = surface[Mesh.ARRAY_COLOR]
+	# SurfaceTool may reorder indexed vertices when it generates normals.
+	# Gather the geometric boundary by grid coordinates, not buffer order.
+	var grid := PackedInt32Array()
+	grid.resize(w * d)
+	for i in heights_3d.size():
+		var p := heights_3d[i]
+		var x := roundi((p.x - X0) / STEP)
+		var z := roundi((p.z - Z0) / STEP)
+		grid[z * w + x] = i
+	var edge := PackedInt32Array()
+	for j in range(d - 1, 0, -1):
+		edge.append(grid[j * w])
+	for i in w:
+		edge.append(grid[i])
+	for j in range(1, d):
+		edge.append(grid[j * w + w - 1])
+	# West shoulder, north cirque and east shoulder, each split for view culling.
+	# The corner directions agree between adjacent patches.
+	for a in range(0, edge.size() - 1, 48):
+		var b := mini(a + 48, edge.size() - 1)
+		var patch := _spur_patch(edge.slice(a, b + 1), heights_3d, normals, colors)
+		var piece := MeshInstance3D.new()
+		piece.name = "OuterRockRibs%d" % a
+		piece.mesh = patch
+		piece.material_override = Terrain.land_material()
+		piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(piece)
+
+
+func _spur_patch(edge: PackedInt32Array, verts: PackedVector3Array,
+		normals: PackedVector3Array, colors: PackedColorArray) -> ArrayMesh:
+	const SHELVES := [0.0, 0.08, 0.25, 0.52, 0.77, 1.0]
+	const SINK := [0.0, 0.09, 0.31, 0.52, 0.73, 1.0]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for layer in SHELVES.size():
+		for index in edge:
+			var p := verts[index]
+			var side := signf(p.x) * smoothstep(155.0, 260.0, absf(p.x))
+			var north := 1.0 - smoothstep(Z0, Z0 + 84.0, p.z)
+			var spread := Vector3(side, 0.0, -north).normalized()
+			var chain := p.z + p.x * (1.5 * north)
+			var cut := pow(absf(sin(chain * 0.032 + sin(chain * 0.010) * 1.3)), 3.0)
+			var rock := noise().get_noise_2d(p.x + 142.0, p.z - 26.0)
+			var lee := maxf(0.0, spread.x)
+			var crown := maxf(_horn(p.z, -490.0, 42.0) * 106.0,
+				maxf(_horn(p.z, -690.0, 53.0) * 160.0, _horn(p.z, -852.0, 44.0) * 137.0)) * lee
+			var skirt := 52.0 + lee * 21.0 + cut * 33.0 + rock * 24.0 + crown * 0.26
+			# The roots taper into the existing lower mountains at Summit Camp.
+			skirt *= lerpf(0.10, 1.0, 1.0 - smoothstep(Z1 - 126.0, Z1, p.z))
+			var v: Vector3 = p + spread * (skirt * SHELVES[layer])
+			var foot := -93.0 + 24.0 * cut + rock * 18.0
+			var strata := sin(chain * 0.081 + float(layer) * 0.72) * 7.0
+			v.y = lerpf(p.y, minf(foot, p.y - 13.0), SINK[layer]) + strata * sin(PI * SHELVES[layer])
+			# Three high horns on the east horizon, not a second walkable route.
+			var ridge := 1.0 - smoothstep(0.06, 0.48, absf(SHELVES[layer] - 0.52))
+			v.y += crown * ridge
+			st.set_color(colors[index].lerp(Color(0, 0, 0, 0), minf(SHELVES[layer] * 4.0, 1.0)))
+			st.add_vertex(v)
+	var width := edge.size()
+	for layer in SHELVES.size() - 1:
+		for i in width - 1:
+			var a := layer * width + i
+			var b := a + width
+			st.add_index(a); st.add_index(b); st.add_index(a + 1)
+			st.add_index(a + 1); st.add_index(b); st.add_index(b + 1)
+	st.generate_normals()
+	var arrays := st.commit_to_arrays()
+	var face_normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var seam := {}
+	for i in edge:
+		seam[verts[i]] = normals[i]
+	var patch_verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	for i in patch_verts.size():
+		if seam.has(patch_verts[i]):
+			face_normals[i] = seam[patch_verts[i]]
+	arrays[Mesh.ARRAY_NORMAL] = face_normals
+	var patch := ArrayMesh.new()
+	patch.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return patch
+
+
+static func _horn(z: float, center: float, half_width: float) -> float:
+	var d_: float = (z - center) / (half_width * (1.0 if z < center else 1.45))
+	return pow(maxf(0.0, 1.0 - absf(d_)), 0.82)
 
 
 ## Snowy pines, bushes and rocks over the slopes (never on the trail or the pads), thinning out up high.
