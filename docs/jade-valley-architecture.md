@@ -34,3 +34,32 @@ Use low dressed stone only at a working edge such as a water channel
 or an established threshold. Do not add a continuous raised pavement to
 every lane. In game, wind-packed snow collects against walls and boulders,
 then gives way to a compacted tread with irregular partly covered stones.
+
+## Concept fidelity: read the surfaces at street level
+
+Use the snowy valley concepts in the shared art folder (the panorama with
+the bear above the town, and the river district with gold pagodas) as the
+visual target. They depict cool exposed slate, light accumulated snow,
+warm timber in sheltered places, and glacial blue-green water. Preserve
+that contrast rather than making every material more saturated or glossy.
+
+- **Road → wall:** worn, irregular flat flags belong underfoot. The
+  retaining walls and shop foundations use fitted horizontal slate
+  courses, not the same flagstone pattern up a vertical face.
+- **Snow → slate → water:** the bank uses native dark slate and lighter
+  snow on the upper faces. Stone darkens and becomes less rough along
+  the actual water grade. Damp grit softens the snowy margins of the
+  river approach without giving every street a uniform wet border.
+- **Stones → timber → limewash:** cool foundations support warmer frames
+  and pale walls. The lower limewashed panels are slightly discolored
+  where snow and slush collect; don't stain the entire facade.
+- Read the result from a regular gameplay camera before sharpening any
+  texture. On handheld settings retain the material separation and
+  original texture footprint. Do not alter the walkable surface to get
+  any of these transitions.
+
+Reserve hand-carved detail for the pieces a craftsperson would finish:
+lintels, frame joints and the bridge arch. River guildhouses, tea galleries
+and dry-goods shops use different lintel profiles and plaster colors.
+Chamfer the bridge wedges and vary their size; leave quiet surfaces next
+to carved ones so the details don't become a new repeating pattern.

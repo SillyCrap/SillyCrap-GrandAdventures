@@ -168,6 +168,8 @@ uniform sampler2D detail_normal : hint_normal, filter_linear_mipmap_anisotropic,
 uniform bool has_normal_map = false;
 uniform bool organic = false;
 uniform bool masonry_surface = false;
+uniform bool dressed_courses = false;
+uniform bool river_slate = false;
 uniform bool wood_surface = false;
 uniform bool roof_surface = false;
 uniform bool snow_feather = false;                // rock and the like: the second lookup can turn as well
@@ -322,6 +324,45 @@ void fragment() {
 	float detail = 1.0 - smoothstep(0.32, 1.9, meters_per_pixel);
 	vec3 bumped = normalize(nrm + slope * bump * detail);
 	col *= tint;
+	float water_wear = 0.0;
+	if (dressed_courses) {
+		// Load-bearing pieces are laid in horizontal courses, not wrapped in
+		// the same polygonal paving as the road. Use one world scale on all walls.
+		float along = abs(nrm.x)>abs(nrm.z) ? wpos.z : wpos.x;
+		float face = 1.0-smoothstep(.58,.88,nrm.y);
+		float readable = 1.0-smoothstep(.075,.28,meters_per_pixel);
+		float wander = vn_s(vec2(along*.42,wpos.y*.83));
+		float y = (wpos.y+.134)*3.48 + (vn_s(vec2(along*3.3,wpos.y*2.1))-.5)*.16;
+		y += (wander-.5)*.35 + .16*sin(wpos.y*5.8+.3);
+		float row = floor(y);
+		float x = along*1.57+mod(row,2.0)*.54 + (vn_s(vec2(along*1.53,row*.97))-.5)*.87;
+		vec2 block = vec2(floor(x),row);
+		float grain = vh(block+vec2(15.0,3.0));
+		// Swap some long slabs for a pair of short blocks, leaving a few
+		// broad uninterrupted faces. Cuts stop at face edges, not in a grid.
+		vec2 cell = fract(vec2(x,y));
+		float split = .3+.43*vh(block+vec2(8.3,21.0));
+		float vertical = min(cell.x,1.0-cell.x);
+		if (grain>.70) { vertical=min(vertical,abs(cell.x-split)*1.40); }
+		float mortar = min(min(cell.y,1.0-cell.y)*1.24,vertical*.90);
+		float seam = 1.0-smoothstep(.010,.061+meters_per_pixel*.22,mortar);
+		float bevel = smoothstep(.029,.088,mortar)*(1.0-smoothstep(.088,.19,mortar));
+		float ochre = vn_s(vec2(along*.57,wpos.y*.71));
+		vec3 hue = mix(vec3(.86,.96,1.11),vec3(1.12,1.04,.87),ochre);
+		float hair = abs(cell.y-.22-.49*cell.x-.11*vn_s(vec2(along*17.0,wpos.y*9.0)));
+		float split_face = (1.0-smoothstep(.012,.041,hair))*smoothstep(.17,.32,mortar)
+			*step(.78,grain)*(1.0-smoothstep(.05,.12,meters_per_pixel));
+		col *= mix(vec3(1.0),hue*(.89+.24*grain),face*(.47+readable*.53));
+		col = mix(col,col*vec3(.65,.69,.73),seam*readable*face*.76);
+		col *= 1.0+face*(bevel*.115*readable-split_face*.23);
+	}
+	if (river_slate) {
+		// This is the same west-to-east grade used by the actual water mesh.
+		float waterline = mix(-33.48,-32.89,clamp((wpos.x+140.0)/42.0,0.0,1.0));
+		float deposits = vn_s(wpos.xz*vec2(.95,1.5));
+		water_wear = 1.0-smoothstep(waterline-.09,waterline+.68,wpos.y+(deposits-.5)*.17);
+		col = mix(col,col*vec3(.53,.71,.72),water_wear*.74);
+	}
 	if (masonry_surface) {
 		// Mineral wash is broad and restrained. Keep texture color and
 		// rock joints readable, without a heavy black outline on each slab.
@@ -370,12 +411,13 @@ void fragment() {
 			bumped = normalize(bumped-cut*(1.0-cover));
 		}
 	}
+	cover *= 1.0-water_wear;
 	ALBEDO = mix(col, snow_col, cover);
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(mix(bumped, nrm, cover * 0.8)), 0.0)).xyz);
 	float relief = clamp(length(slope) * 0.625, 0.0, 1.0);
 	float bare_roughness = clamp(roughness + (drift - 0.25) * 0.28 + relief * 0.14, 0.12, 0.98);
 	float snow_roughness = clamp(0.91 + (drift - 0.25) * 0.18, 0.83, 0.97);
-	ROUGHNESS = mix(bare_roughness, snow_roughness, cover);
+	ROUGHNESS = mix(mix(bare_roughness,.47,water_wear), snow_roughness, cover);
 	METALLIC = metal * (1.0 - cover);
 }
 """
@@ -438,6 +480,28 @@ static func snowy(tex: Texture2D, scale: float, snow_amount := 0.6, tint := Colo
 			m.set_shader_parameter("has_snow_tex", true)
 		return m)
 
+
+## Fitted cliff masonry and native rock belong to different surfaces.
+## Reuse the weathered slate maps rather than wrapping road pavers up walls.
+static func jade_slated_wall(small:bool = false) -> Material:
+	return _cached("jade_dressed_small" if small else "jade_dressed_wall",func():
+		var tex := painted("rock")
+		if tex == null: return stone()
+		var m := snowy(tex,0.67 if small else 0.51,0.32 if small else 0.48,Color("#b7b7af"),false,0.92,0.46).duplicate() as ShaderMaterial
+		# No expensive natural cliff fracture pass on masonry.
+		m.set_shader_parameter("organic",false)
+		m.set_shader_parameter("masonry_surface",true)
+		m.set_shader_parameter("dressed_courses",true)
+		return m)
+
+static func jade_river_slate() -> Material:
+	return _cached("jade_river_slate",func():
+		var tex := painted("rock")
+		if tex == null: return stone()
+		var m := snowy(tex,.46,.62,Color("#b8b5aa"),false,.89,.52).duplicate() as ShaderMaterial
+		m.set_shader_parameter("river_slate",true)
+		m.set_shader_parameter("organic",false)
+		return m)
 
 ## Meshes opt in explicitly: COLOR.r = 0 for worn treads, 1 on the
 ## outside edge. Reuses the finish and still follows handheld quality.

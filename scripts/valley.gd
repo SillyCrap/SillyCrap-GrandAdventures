@@ -301,7 +301,7 @@ func _trail_dressing(terrain) -> void:
 
 func _city(field: Terrain = null) -> void:
 	var buildup := CONTACT_SNOW.new().start(field) if field else null
-	var stone := Mats.stone()
+	var stone := Mats.jade_slated_wall()
 	var x0 := CITY.position.x; var z0 := CITY.position.y; var x1 := CITY.end.x; var z1 := CITY.end.y
 	# Keep all four public gates; break the old rectangular outline at the
 	# river and wooded corners. The west rampart bends around the oldest lane.
@@ -341,7 +341,7 @@ func _city(field: Terrain = null) -> void:
 		[-103.0,-52.7,4.8,4.1,1,"green",190.0,0.31,2],
 		[-108.2,-43.6,5.7,3.9,1,"grey",-7.0,0.09,2],
 	]
-	var stone_skirt := Mats.snowy(Mats.stone_texture(), 0.77, 0.18, Color("#98877a"), false, 0.96, 0.48)
+	var stone_skirt := Mats.jade_slated_wall(true)
 	for i in PARCELS.size():
 		var p: Array = PARCELS[i]
 		var w: float = p[2]

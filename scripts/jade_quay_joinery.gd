@@ -11,12 +11,14 @@ static var _materials: Dictionary = {}
 static func _finish(kind:String)->StandardMaterial3D:
 	if _materials.has(kind):
 		return _materials[kind]
-	var plaster:=kind=="lime"
+	var plaster:=kind.begins_with("lime")
 	var m:=StandardMaterial3D.new()
 	m.roughness=0.94 if plaster else 0.88
-	var color:Color={"lime":Color("#e8dcc2"),"wood":Color("#63412f"),"edge":Color("#9a6c40"),
+	var color:Color={"lime":Color("#e8dcc2"),"lime_warm":Color("#ded0b3"),"lime_cool":Color("#d4d7cb"),
+		"wood":Color("#63412f"),"wood_worn":Color("#79583e"),"edge":Color("#9a6c40"),
 		"paint":Color("#617d64"),"red":Color("#97624d")}[kind]
 	m.albedo_color=color
+	m.vertex_color_use_as_albedo=plaster
 	var pairs:Dictionary=_maps(plaster)
 	m.albedo_texture=pairs.color
 	m.normal_enabled=true; m.normal_texture=pairs.normal
@@ -66,7 +68,9 @@ static func _maps(plaster:bool)->Dictionary:
 	return map
 
 
-static func _pale()->Material:
+static func _pale(kind:int = -1, w:float = 4.0)->Material:
+	if kind==1: return _finish("lime_warm")
+	if kind==2 or w<3.8: return _finish("lime_cool")
 	return _finish("lime")
 
 static func _slate() -> Material:
@@ -84,9 +88,9 @@ static func house(w:float, d:float, levels:int, kind:int, bank_lift:float) -> No
 	shape.size = Vector3(w+0.4,3.2*levels+0.4,d+0.4)
 	collider.shape=shape; collider.position.y=shape.size.y*0.5
 	body.add_child(collider); root.add_child(body)
-	var pale := _pale()
+	var pale := _pale(kind,w)
 	var slate := _slate()
-	var timber := _finish("wood")
+	var timber := _finish("wood_worn" if kind==1 else "wood")
 	var paint := _finish("paint" if kind!=2 else "red")
 	var rubbed := _finish("edge")
 	var paper := Mats.paper(0.78+0.11*float(kind==1))
@@ -117,6 +121,10 @@ static func house(w:float, d:float, levels:int, kind:int, bank_lift:float) -> No
 			_beveled(groups,timber,rubbed,Vector3(0.21,h,0.23),rear)
 		_box(groups,timber,Vector3(width+0.07,0.24,0.21),Vector3(0,y+h-0.13,front-0.057),true)
 		_box(groups,rubbed,Vector3(width-0.08,0.046,0.23),Vector3(0,y+h-0.26,front-0.051),true)
+		# Keep the detailed fascia over the main threshold, not every floor
+		# and facade. The three trades get different hand-cut profiles.
+		if level==0:
+			_carved_lintel(groups,kind,width,Vector3(0,y+h-.13,front+.055),timber,rubbed,paint)
 		if level==0 and kind==0:
 			_deep_door(groups,timber,paint,rubbed,Vector3(0,y+0.055,front),1.07,1.89)
 			for side in [-1.0,1.0]:
@@ -187,7 +195,13 @@ static func _quad(st:SurfaceTool,face:Array,at:Vector3,turn:Basis,flat_grain:boo
 	for id in [0,2,1,1,2,3]:
 		var u:=float(id%2); var v:=float(id>>1)
 		st.set_uv(Vector2(phase+v*th*1.9,u*tw*0.66) if flat_grain else Vector2(phase+u*tw,v*th))
-		st.add_vertex(at+turn*(face[id] as Vector3))
+		var p := at+turn*(face[id] as Vector3)
+		# Breathable limewash picks up grime at the sill and a little warm
+		# reflected wood shade beneath the beam. Keep the main panel pale.
+		var lower := (1.0-v)*.25 if at.y<2.1 and up.length()>1.5 else 0.0
+		var stain := lower*(.64+.31*sin(p.x*2.02+p.z*.92))
+		st.set_color(Color(1.0-stain*.23,1.0-stain*.38,1.0-stain*.52))
+		st.add_vertex(p)
 
 
 static func _beveled(groups:Dictionary,mat:Material,edge:Material,sz:Vector3,at:Vector3)->void:
@@ -200,6 +214,43 @@ static func _beveled(groups:Dictionary,mat:Material,edge:Material,sz:Vector3,at:
 		var j:=(k+1)%8
 		var a:Vector3=r[j]; var b:Vector3=r[k]
 		_quad(_stream(groups,edge if k%2==1 else mat),[a,b,a+Vector3.UP*sz.y,b+Vector3.UP*sz.y],at,Basis.IDENTITY,false)
+
+static func _carved_lintel(groups:Dictionary,kind:int,width:float,at:Vector3,wood:Material,edge:Material,paint:Material)->void:
+	var span:=minf(1.58,width*.37)
+	var height:=.245
+	# Dark recess sits behind a chamfered border and shaped wood pieces,
+	# so the cut throws a real highlight/shadow instead of reading as paint.
+	_box(groups,wood,Vector3(span,height,.056),at+Vector3(0,0,.032),true)
+	for side:float in [-1.0,1.0]:
+		_box(groups,edge,Vector3(span+.07,.032,.062),at+Vector3(0,height*.5*side,.058),true)
+		_beveled(groups,paint,edge,Vector3(.052,height,.068),at+Vector3(span*.5*side,0,.052))
+	var st:=_stream(groups,paint if kind==1 else edge)
+	if kind==0:
+		# River guild: three lozenges with unequal flanking lengths.
+		for j in 3:
+			var dx:=float(j-1)*span*.26
+			var reach:=span*(.075 if j==1 else .055)
+			_lintel_chip(st,at+Vector3(dx,0,.075),reach,.064 if j==1 else .047)
+	elif kind==1:
+		# Tea gallery: stepped key ends around one long center cut.
+		for j in range(-1,2):
+			var reach:=span*(.26 if j==0 else .19)
+			_box(groups,paint,Vector3(reach,.023,.031),at+Vector3(float(j)*span*.23,float(j)*.048,.075),true)
+	else:
+		# Dry goods: offset narrow leaf cuts rather than the same stamped band.
+		for j in 4:
+			var dx:=span*(float(j)*.18-.28)
+			_lintel_chip(st,at+Vector3(dx,.019*sin(j*1.6),.075),span*.058,.041+.012*sin(j*2.1))
+
+static func _lintel_chip(st:SurfaceTool,p:Vector3,w:float,h:float)->void:
+	var corners:=[p+Vector3(-w,0,0),p+Vector3(0,h,0),p+Vector3(w,0,0),p+Vector3(0,-h,0)]
+	var ridge:=p+Vector3(w*.12,h*.14,.025)
+	for j in 4:
+		var next:=(j+1)%4
+		for v:Vector3 in [corners[j],corners[next],ridge]:
+			st.set_uv(Vector2(v.x*.8,v.y*.6))
+			st.set_color(Color.WHITE)
+			st.add_vertex(v)
 
 
 static func _bracket(groups:Dictionary,wood:Material,edge:Material,at:Vector3,side:float)->void:
@@ -280,7 +331,7 @@ static func _footing(root:Node3D,w:float,d:float,bank_lift:float)->void:
 			var v:=ring[index];st.set_uv(Vector2(v.x,v.z)*0.75);st.add_vertex(v)
 	st.generate_normals()
 	if not _materials.has("footing"):
-		_materials.footing=Mats.snowy(Mats.stone_texture(),1.49,0.18,Color("#8d8177"),false,0.92,0.37)
+		_materials.footing=Mats.jade_slated_wall(true)
 	var mesh:=MeshInstance3D.new();mesh.mesh=st.commit();mesh.material_override=_materials.footing
 	root.add_child(mesh)
 

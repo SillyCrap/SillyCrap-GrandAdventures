@@ -59,7 +59,7 @@ static func clear(x:float,z:float)->bool:
 
 func build(terrain:Terrain)->Node3D:
 	name="JadeRiverMarket"
-	stone=Mats.snowy(Mats.stone_texture(),0.50,0.11,Color("#b5af9d"),false,0.90,0.57)
+	stone=Mats.jade_slated_wall()
 	trim=Mats.snowy(Mats.stone_texture(),0.69,0.16,Color("#e7d9bc"),false,0.94,0.44)
 	wood=Mats.dark_wood()
 	_runnel()
@@ -276,8 +276,14 @@ void fragment() {
 	// A little melting crust softens the last cut flags. The original
 	// terrain carries the rest of the drift up to neighboring foundations.
 	surface=mix(surface,vec3(.65,.665,.67),powder*.44);
+	// Fine thawed grit lies between clear stone and ground snow. Small
+	// damp pockets are strongest around the river approach, not every lane.
+	float channel = -33.55 + .56*sin((p.x+119.0)*.12)-.28*sin((p.x+119.0)*.23);
+	float near_bank = 1.0-smoothstep(3.3,8.4,abs(p.y-channel));
+	float damp = max(.34,near_bank)*smoothstep(.28,.72,tread)*smoothstep(.36,.67,melt)*(1.0-powder*.62);
+	surface = mix(surface,surface*vec3(.73,.84,.88),damp*.77);
 	ALBEDO=surface;
-	ROUGHNESS=mix(.91,.79,contact*(1.0-powder));
+	ROUGHNESS=mix(mix(.91,.79,contact*(1.0-powder)),.54,damp);
 	SPECULAR=.16;
 	ALPHA=clamp(cover*pavement_tip,0.0,1.0);
 }
@@ -339,21 +345,26 @@ func _runnel()->void:
 		float fleck=n21(current*vec2(4.7,7.2)+vec2(broad*1.81,0.0));
 		float bank=1.0-smoothstep(0.0,0.17,min(UV.y,1.0-UV.y));
 		vec2 wakes=wake(p,bow0,fleck)+wake(p,bow1,fleck)+wake(p,bow2,fleck)+wake(p,bow3,fleck)+wake(p,bow4,fleck);
-		vec2 a=vec2(6.8,3.3), b=vec2(11.2,-8.0), c=vec2(17.3,16.8);
-		vec2 slope=0.084*a*cos(dot(p,a)+TIME*5.6+broad*6.5+2.0*n21(p*0.36))
-			+0.031*b*cos(dot(p,b)+TIME*7.1+broad*2.0)+0.020*c*cos(dot(p,c)+TIME*10.2+fleck*1.4);
-		slope*=0.47+bank*0.25;
-		slope+=vec2(wakes.x*0.30,wakes.x*0.39);
+		float pixel=max(length(dFdx(p)),length(dFdy(p)));
+		float fine=1.0-smoothstep(.038,.16,pixel);
+		vec2 a=vec2(4.45,2.04), b=vec2(7.30,-4.10), c=vec2(14.25,11.8);
+		// Long silver glints on stretches of open current, with short flecks
+		// only near the camera. Don't turn the full river into foil.
+		vec2 slope=0.075*a*cos(dot(p,a)+TIME*4.35+broad*7.6)
+			+0.044*b*cos(dot(p,b)+TIME*5.12+fleck*1.92)
+			+fine*.013*c*cos(dot(p,c)+TIME*8.33+fleck*2.4);
+		slope*=mix(.25,.52,smoothstep(.23,.82,broad))*(1.0-bank*.34);
+		slope+=vec2(wakes.x*0.26,wakes.x*0.34);
 		vec3 water=normalize(vec3(-slope.x,1.0,-slope.y));
 		NORMAL=normalize((VIEW_MATRIX*vec4(water,0.0)).xyz);
 		float grazing=pow(1.0-max(dot(NORMAL, VIEW),0.0),3.0);
-		vec3 base=mix(vec3(0.035,0.125,0.147),vec3(0.124,0.247,0.219),bank*0.75+broad*0.18);
+		vec3 base=mix(vec3(0.042,0.141,0.169),vec3(0.114,0.247,0.235),bank*0.75+broad*0.18);
 		vec3 reflected=mix(vec3(0.44,0.57,0.69),vec3(0.82,0.85,0.82),0.5+water.z*0.49);
 		float edgeFoam=bank*smoothstep(0.62,0.94,fleck)*0.12;
 		float foam=clamp(wakes.y*1.14+edgeFoam,0.0,0.66);
 		ALBEDO=mix(mix(base,reflected,0.14+0.50*grazing),vec3(0.64,0.82,0.83),foam);
-		ROUGHNESS=0.28+bank*0.24+foam*0.26+fleck*0.075;
-		SPECULAR=0.56; METALLIC=0.10;
+		ROUGHNESS=0.38+bank*0.18+foam*0.22+fleck*0.060;
+		SPECULAR=0.34; METALLIC=0.02;
 	}"""
 	mat.shader=sh
 	for i in WAKE_ROCKS.size():
@@ -414,7 +425,7 @@ func _landing(terrain:Terrain)->void:
 
 
 func _bank_relief(terrain:Terrain)->void:
-	var wet:=Mats.snowy(Mats.stone_texture(),0.38,0.04,Color("#687474"),false,0.49,0.74)
+	var wet:=Mats.jade_river_slate()
 	var dry_scree:=SurfaceTool.new(); dry_scree.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var wet_scree:=SurfaceTool.new(); wet_scree.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in WAKE_ROCKS.size():
@@ -442,7 +453,7 @@ func _bank_relief(terrain:Terrain)->void:
 		stream.generate_normals()
 		var rock:=MeshInstance3D.new()
 		rock.name="LandBankRock" if j==0 else "WetChannelRock"
-		rock.mesh=stream.commit(); rock.material_override=stone if j==0 else wet
+		rock.mesh=stream.commit(); rock.material_override=wet
 		rock.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(rock)
 
@@ -487,18 +498,57 @@ func _bridge()->void:
 	# The arch ring is visible from each bank, while the water runs under the deck.
 	for side in [-1.0,1.0]:
 		_arch_skin(float(side))
-		for j in 14:
-			var t:=float(j)/13.0
-			var a:=PI*t
-			var z:=-33.28-3.43*cos(a)
-			var y:=-33.89+1.94*sin(a)
-			var p:=Vector3(BRIDGE_X+2.01*float(side),y,z)
-			var arch:=_box(p,Vector3(0.63,0.71,0.66),stone)
-			arch.rotation.x=-atan2(1.94*cos(a),3.43*sin(a))
+		_cut_arch_ring(float(side))
 		for j in range(1,13):
 			var z:=-37.43+float(j)*8.26/13.0
 			_box(Vector3(BRIDGE_X+1.82*float(side),bridge_height(z)+0.29,z),Vector3(0.29,0.57,0.60),stone,true)
 			_box(Vector3(BRIDGE_X+1.82*float(side),bridge_height(z)+0.62,z),Vector3(0.40,0.11,0.64),trim)
+
+# Individually split/chamfered voussoirs on the original arch profile.
+# A recessed arch skin behind them gives depth to the radial joints.
+# This replaces the decorative boxes only; the physics deck stays intact.
+func _cut_arch_ring(side:float)->void:
+	var s:=SurfaceTool.new()
+	s.begin(Mesh.PRIMITIVE_TRIANGLES)
+	s.set_smooth_group(-1)
+	const COUNT := 13
+	for j in COUNT:
+		var a:=PI*float(j)/COUNT+.026*sin(float(j)*2.1)+.008
+		var b:=PI*float(j+1)/COUNT+.026*sin(float(j+1)*2.1)-.008
+		var wide:=.30+.10*sin(j*2.38)
+		var crown:=j==COUNT/2
+		var r:=.24+.06*sin(j*1.22)+(.11 if crown else 0.0)
+		var points:=[]
+		var face:=[]
+		for polar:Vector2 in [Vector2(a,.03),Vector2(a+.030,-.035),Vector2(b-.023,-.045),
+			Vector2(b,.036),Vector2(b,r+.06),Vector2(b-.028,r+.14),
+			Vector2(a+.028,r+.12),Vector2(a,r+.049)]:
+			var angle:=polar.x
+			var radial:=polar.y
+			points.append(Vector3(BRIDGE_X+side*1.87,-33.89+(1.90+radial)*sin(angle),-33.28-(3.43+radial)*cos(angle)))
+		var center:=Vector3.ZERO
+		for p:Vector3 in points: center+=p
+		center/=float(points.size())
+		for k in points.size():
+			var q:Vector3=points[k].lerp(center,.09+.030*sin(k*2.17+j))
+			q.x+=side*(wide+.031*sin(k*2.0+j*.83))
+			face.append(q)
+		var boss:=center+Vector3(side*(wide+(.115 if crown else .055)),.018*sin(j*1.73),.026*cos(j))
+		for k in points.size():
+			var n:=(k+1)%points.size()
+			_arch_tri(s,face[k],face[n],boss,side)
+			_arch_tri(s,points[k],points[n],face[k],side)
+			_arch_tri(s,face[k],points[n],face[n],side)
+	s.generate_normals()
+	var m:=MeshInstance3D.new()
+	m.name="HandCutArchStonesEast" if side>0.0 else "HandCutArchStonesWest"
+	m.mesh=s.commit()
+	m.material_override=Mats.jade_river_slate()
+	add_child(m)
+
+func _arch_tri(s:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,side:float)->void:
+	var order:=[a,b,c] if side>0.0 else [c,b,a]
+	for v:Vector3 in order: s.add_vertex(v)
 
 
 func _arch_skin(side:float)->void:
