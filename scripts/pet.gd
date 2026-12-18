@@ -153,6 +153,7 @@ func setup(kind, player_prefix: String) -> void:
 	box_h = box.size.y
 	if def.get("tint", Color.WHITE) != Color.WHITE:
 		_tint(model, def.tint)
+	preload("res://scripts/hero_surface_budget.gd").attach_coat_detail(model, who)
 	anim = _find_anim(model)
 	if anim and def.get("folk", false):                       # (the townsfolk's cycles loop)
 		for a in ["idle", "walk", "run", "sit"]:

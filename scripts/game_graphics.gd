@@ -17,13 +17,15 @@ const OPTIONS := {
 static var _detail_materials: Array[WeakRef] = []
 
 
-static func register_texture_detail(material: ShaderMaterial, parameter: StringName, standard: Texture2D, higher_paths: PackedStringArray, quality: int) -> void:
-	material.set_meta(&"texture_detail_base", standard)
-	material.set_meta(&"texture_detail_parameter", parameter)
-	material.set_meta(&"texture_detail_higher", higher_paths)
-	_prune_texture_detail()
-	_detail_materials.append(weakref(material))
-	_update_texture_detail(material, quality, {})
+static func register_texture_detail(material: Material, parameter: StringName, standard: Texture2D, higher_paths: PackedStringArray, quality: int, presence: StringName = &"") -> void:
+	var already_tracked := material.has_meta(&"texture_detail_channels")
+	var channels: Dictionary = material.get_meta(&"texture_detail_channels", {})
+	channels[parameter] = {"standard": standard, "higher": higher_paths, "presence": presence}
+	material.set_meta(&"texture_detail_channels", channels)
+	if not already_tracked:
+		_prune_texture_detail()
+		_detail_materials.append(weakref(material))
+	_update_texture_channel(material, parameter, channels[parameter], quality, {})
 
 
 static func _prune_texture_detail() -> void:
@@ -36,25 +38,38 @@ static func apply_texture_detail(quality: int) -> void:
 	_prune_texture_detail()
 	var loaded := {}
 	for entry in _detail_materials:
-		var material := entry.get_ref() as ShaderMaterial
+		var material := entry.get_ref() as Material
 		if material:
 			_update_texture_detail(material, quality, loaded)
 
 
-static func _update_texture_detail(material: ShaderMaterial, quality: int, loaded: Dictionary) -> void:
-	var chosen := material.get_meta(&"texture_detail_base") as Texture2D
+static func _update_texture_detail(material: Material, quality: int, loaded: Dictionary) -> void:
+	var channels: Dictionary = material.get_meta(&"texture_detail_channels", {})
+	for channel: StringName in channels:
+		_update_texture_channel(material, channel, channels[channel], quality, loaded)
+
+
+static func _update_texture_channel(material: Material, channel: StringName, settings: Dictionary, quality: int, loaded: Dictionary) -> void:
+	var chosen := settings.standard as Texture2D
 	if quality > 0:
-		var paths: PackedStringArray = material.get_meta(&"texture_detail_higher")
-		# Walk toward Standard if an asset lacks an Ultra or High variant.
+		var paths: PackedStringArray = settings.higher
+		# Walk toward Standard if a particular channel has no texture for a tier.
 		for tier in range(mini(quality, paths.size()) - 1, -1, -1):
 			var path := paths[tier]
+			if path.is_empty():
+				continue
 			if not loaded.has(path):
 				loaded[path] = ResourceLoader.load(path, "Texture2D") as Texture2D if ResourceLoader.exists(path, "Texture2D") else null
 			var detail := loaded[path] as Texture2D
 			if detail:
 				chosen = detail
 				break
-	material.set_shader_parameter(material.get_meta(&"texture_detail_parameter"), chosen)
+	if material is ShaderMaterial:
+		material.set_shader_parameter(channel, chosen)
+		if settings.presence != &"":
+			material.set_shader_parameter(settings.presence, chosen != null)
+	elif material is BaseMaterial3D:
+		material.set(channel, chosen)
 
 
 static func default_value(key: String) -> int:

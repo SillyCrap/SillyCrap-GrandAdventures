@@ -12,6 +12,8 @@ const DETAIL_NORMALS := [
 	"res://assets/models/props/turtle_ultra_normal.png",
 ]
 
+const SURFACE_RESPONSE := "res://assets/models/props/turtle_surface_response.png"
+
 static var _shader: Shader
 
 static func apply_to(turtle: Node3D) -> void:
@@ -39,6 +41,7 @@ static func _weathered(original: BaseMaterial3D) -> ShaderMaterial:
 	result.set_shader_parameter("painted_albedo", original.albedo_texture)
 	result.set_shader_parameter("paint_multiplier", original.albedo_color)
 	result.set_shader_parameter("base_roughness", original.roughness)
+	GameGraphics.register_texture_detail(result, &"surface_response", null, PackedStringArray(["", SURFACE_RESPONSE]), SaveGame.get_setting("texture_detail"), &"surface_enabled")
 	if original.normal_enabled and original.normal_texture:
 		GameGraphics.register_texture_detail(result, &"painted_normal", original.normal_texture, PackedStringArray(DETAIL_NORMALS), SaveGame.get_setting("texture_detail"))
 		result.set_shader_parameter("normal_strength", original.normal_scale)
@@ -61,6 +64,9 @@ render_mode cull_disabled, diffuse_burley;
 uniform sampler2D painted_albedo : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D painted_normal : hint_normal, filter_linear_mipmap_anisotropic;
 uniform sampler2D painted_roughness : hint_default_white, filter_linear_mipmap_anisotropic;
+// Optional Ultra-only linear atlas: shell, cloth, bindings, signed finish variation.
+uniform sampler2D surface_response : hint_default_black, filter_linear_mipmap_anisotropic;
+uniform bool surface_enabled = false;
 uniform vec4 paint_multiplier : source_color = vec4(1.0);
 uniform vec4 roughness_channel = vec4(0.0, 1.0, 0.0, 0.0);
 uniform float base_roughness = 0.94;
@@ -122,6 +128,30 @@ void fragment() {
 	float rough = dot(texture(painted_roughness, UV),roughness_channel) * base_roughness;
 	ROUGHNESS = clamp(mix(rough,0.86,0.23+natural*0.58)-low_rim*0.16+chips*0.07,0.33,0.97);
 	SPECULAR = mix(0.40,0.31,natural) + low_rim*0.07;
+	if (surface_enabled) {
+		vec4 authored = texture(surface_response, UV);
+		// Fade by texture footprint so mipmapped distant cloth keeps its original read.
+		float footprints = max(length(dFdx(UV)), length(dFdy(UV))) * float(textureSize(surface_response, 0).x);
+		float near_finish = 1.0 - smoothstep(1.55, 4.75, footprints);
+		vec3 kind = authored.rgb * near_finish;
+		float coverage = clamp(kind.r + kind.g + kind.b, 0.0, 1.0);
+		if (coverage > 0.0001) {
+			float grain = (authored.a - 0.5) * 2.0;
+			vec3 scute = mix(ALBEDO, baked, 0.62) * vec3(1.04, 1.045, 1.055);
+			scute *= 1.0 + grain * 0.10;
+			vec3 yarn = mix(ALBEDO, baked, 0.78);
+			float yarn_value = dot(yarn, vec3(0.2126,0.7152,0.0722));
+			yarn = mix(vec3(yarn_value), yarn, 1.11) * (1.0 + grain * 0.16);
+			vec3 binding = mix(ALBEDO, baked, 0.48) * vec3(1.045, 1.01, 0.955);
+			binding *= 1.0 + grain * 0.12;
+			ALBEDO = ALBEDO * (1.0 - coverage) + kind.r * scute + kind.g * yarn + kind.b * binding;
+			float satin = clamp(0.515 + grain * 0.16 + chips * 0.11, 0.40, 0.67);
+			float wool = clamp(0.91 + grain * 0.11, 0.82, 0.98);
+			float hide_binding = clamp(0.67 + grain * 0.13, 0.55, 0.82);
+			ROUGHNESS = ROUGHNESS * (1.0 - coverage) + kind.r * satin + kind.g * wool + kind.b * hide_binding;
+			SPECULAR = SPECULAR * (1.0 - coverage) + kind.r * 0.445 + kind.g * 0.24 + kind.b * 0.34;
+		}
+	}
 	NORMAL_MAP = texture(painted_normal, UV).xyz;
 	NORMAL_MAP_DEPTH = normal_strength * (1.28+natural*0.35);
 }
