@@ -422,6 +422,15 @@ func _plant() -> void:
 			var xf: Transform3D = rock_xf[i]
 			var hh: float = xf.basis.get_scale().y
 			rock_xf[i] = Transform3D(xf.basis.scaled(Vector3.ONE * (kr[1] as float) * 1.1), xf.origin + Vector3.DOWN * hh * 0.15)
+		# Keep broad decorative rock slabs from overhanging the shrine's lift apron.
+		var rock_bounds := (kr[0] as Mesh).get_aabb()
+		var lift_apron := Vector2(GoatShrine.BASE.x, GoatShrine.BASE.z)
+		rock_xf = rock_xf.filter(func(xf: Transform3D) -> bool:
+			if Vector2(xf.origin.x, xf.origin.z).distance_to(lift_apron) > GoatShrine.BASE_R + 1.2:
+				return true
+			var footprint := xf * rock_bounds
+			return maxf(footprint.size.x, footprint.size.z) <= 8.0
+		)
 		rocks = _instances(kr[0], rock_xf, false)
 	else:
 		rocks = _instances(_rock_mesh(), rock_xf)
