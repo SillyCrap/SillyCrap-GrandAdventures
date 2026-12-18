@@ -9,8 +9,11 @@ const CROSS := Vector2(0.690,-0.724)
 const CITY_SITES := [Vector2(-32,224),Vector2(114,287)]
 const VIEW_SHADE := """
 shader_type spatial;
-render_mode unshaded, cull_disabled, shadows_disabled;
+render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
 uniform bool rooftops = false;
+uniform vec3 weather_tint : source_color = vec3(.58,.66,.76);
+uniform float weather_strength = 1.0;
+uniform vec3 sunward = vec3(-.53,.72,-.44);
 varying vec3 world_at;
 varying vec3 world_n;
 float random_at(vec2 p) {
@@ -29,25 +32,35 @@ void fragment(){
 	vec3 n=normalize(world_n);
 	if(n.y<0. && !rooftops){ n=-n; }
 	float distance_to_eye=distance(world_at,CAMERA_POSITION_WORLD);
-	float lower=1.-smoothstep(38.,106.,world_at.y);
-	float distance_haze=smoothstep(105.,610.,distance_to_eye)*.39+lower*.22;
-	vec3 air=vec3(.485,.549,.634);
-	float sun=.73+.27*max(dot(n,normalize(vec3(-.53,.72,-.44))),0.);
+	float lower=1.-smoothstep(43.,148.,world_at.y);
+	float distance_haze=(1.-exp(-distance_to_eye*.00182))*weather_strength;
+	float vapor=field(world_at.xz*.011+vec2(TIME*.012,-TIME*.008));
+	float sink=lower*mix(.12,.37,vapor)*weather_strength;
+	vec3 air=mix(vec3(.295,.425,.57),weather_tint,.27);
+	float sun=.52+.48*max(dot(n,normalize(sunward)),0.);
 	vec3 ink=COLOR.rgb;
 	if(!rooftops){
 		float fleck=field(world_at.xz*.025)*.62+field(world_at.xz*.084+world_at.y*.073)*.38;
-		vec3 ledge=mix(vec3(.19,.23,.25),vec3(.35,.39,.42),fleck);
+		float shale=field(world_at.xz*.085+world_at.y*.042);
+		vec3 ledge=mix(vec3(.102,.15,.193),vec3(.30,.345,.38),fleck);
+		ledge*=.82+.30*shale;
 		float pine=(1.-smoothstep(49.,104.,world_at.y))*smoothstep(.42,.85,n.y);
-		float snow=smoothstep(114.,192.,world_at.y+vec3(16.,0.,0.).x*(fleck-.5))*smoothstep(.45,.84,n.y+fleck*.11);
-		ink=mix(ledge,vec3(.19,.285,.23),pine*.79);
+		float snow=smoothstep(114.,192.,world_at.y+30.*(fleck-.5))*smoothstep(.45,.84,n.y+fleck*.11);
+		ink=mix(ledge,vec3(.12,.214,.173),pine*.75);
 		ink=mix(ink,vec3(.67,.70,.75),snow*.88);
 	}
-	ALBEDO=mix(ink*sun,air,clamp(distance_haze,0.,.72));
+	// The background meshes have their own aerial perspective; the real
+	// camera fog remains unchanged on the farm and all playable geometry.
+	float mist=clamp(distance_haze+sink,0.,.86);
+	ALBEDO=mix(ink*sun,air,mist);
 }
 """
 
 var _ridge := FastNoiseLite.new()
 var _gullies := FastNoiseLite.new()
+var _materials: Array[ShaderMaterial] = []
+var _weather_timer := 0.0
+var _game: Node
 
 
 func build() -> Node3D:
@@ -65,10 +78,31 @@ func build() -> Node3D:
 	var houses := ShaderMaterial.new()
 	houses.shader = shader
 	houses.set_shader_parameter("rooftops",true)
+	_materials.assign([hills,houses])
 	_terrain(hills)
 	for i in CITY_SITES.size():
 		_settlement(CITY_SITES[i],i,houses)
 	return self
+
+
+func _process(dt: float) -> void:
+	_weather_timer -= dt
+	if _weather_timer>0.0:
+		return
+	_weather_timer=.35
+	if not is_instance_valid(_game):
+		_game=get_tree().root.get_node_or_null("Main")
+	if _game==null:
+		return
+	var env: Environment = _game.get("env") as Environment
+	var light: DirectionalLight3D = _game.get("sun") as DirectionalLight3D
+	if env==null or light==null:
+		return
+	var strength := clampf(.69+env.fog_density*95.0,.74,1.28)
+	for mat in _materials:
+		mat.set_shader_parameter("weather_tint",env.fog_light_color)
+		mat.set_shader_parameter("weather_strength",strength)
+		mat.set_shader_parameter("sunward",light.global_basis.z.normalized())
 
 
 static func _xz(u: float, v: float) -> Vector2:
@@ -111,7 +145,7 @@ func _terrain(mat: Material) -> void:
 			var u := float(i-53)*8.65
 			var v := 128.0+float(j)*8.65
 			var p := _point(u,v)
-			p.y = lerpf(-76.0,p.y,smoothstep(349.0,435.0,435.0-absf(u)+349.0))
+			p.y = lerpf(-76.0,p.y,1.0-smoothstep(349.0,435.0,absf(u)))
 			st.add_vertex(p)
 	for j in DEPTH-1:
 		for i in WIDTH-1:
@@ -129,7 +163,7 @@ func _settlement(site: Vector2, key: int, mat: Material) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 6709+key*341
 	var walls := [Color(.55,.46,.36),Color(.48,.43,.39),Color(.57,.53,.46)]
-	var tiles := [Color(.43,.26,.21),Color(.31,.32,.34),Color(.38,.27,.22),Color(.37,.35,.29)]
+	var tiles := [Color(.37,.19,.13),Color(.19,.23,.27),Color(.31,.22,.16),Color(.28,.30,.25)]
 	for row in 4:
 		var v := site.y-12.1+float(row)*8.6
 		for col in (7 if key==0 else 6):
