@@ -182,7 +182,7 @@ func _gusts(dt: float) -> void:
 	_gloom_blend=lerpf(_gloom_blend,ash_cover,1.0-exp(-dt*2.75))
 	_local_view(cover, _bog_blend, _cliff_blend, _gloom_blend)
 	var local_melt := Paths.thermal(target.global_position)
-	var air := (1.0 - smoothstep(0.02, 0.64, _cave_blend)) * (1.0 - maxf(_bog_blend * 0.94, local_melt * 0.91))
+	var air := (1.0 - smoothstep(0.02, 0.64, _cave_blend)) * (1.0 - maxf(_gloom_blend * 0.97, maxf(_bog_blend * 0.94, local_melt * 0.91)))
 	for particle: CPUParticles3D in [flakes, haze, glints]:
 		particle.emitting = air > 0.025
 		var material := particle.mesh.surface_get_material(0) as StandardMaterial3D

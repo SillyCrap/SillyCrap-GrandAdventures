@@ -279,14 +279,13 @@ void fragment(){
 
 
 ## Mount Gloom's persistent ashy updraft. Render as individually textured
-## parcels, with ash grains sharing one instanced draw in Compatibility/Mobile.
+## parcels, with airborne ash emitted by a native particle system.
+const STORM_PARTICLES := preload("res://scripts/gloom_storm_particles.gd")
 const WIND := Vector3(-0.30,0.0,-0.954)
 const ACROSS := Vector3(-0.954,0.0,0.30)
 const BILLOWS := 23
-const FLECKS := 76
 var _smoke_root: Node3D
 var _puffs: Array[MeshInstance3D] = []
-var _flecks: MultiMeshInstance3D
 var _weather_scale := 1.0
 var _plume_clock := 0.0
 
@@ -314,34 +313,7 @@ func _smoke() -> Node3D:
 		lobe.material_override=m
 		root.add_child(lobe)
 		_puffs.append(lobe)
-	var clast:=ArrayMesh.new()
-	var st:=SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for v: Vector3 in [Vector3(-0.62,0.13,0),Vector3(-0.25,-0.50,0),Vector3(0.37,-0.22,0),
-		Vector3(-0.62,0.13,0),Vector3(0.37,-0.22,0),Vector3(0.55,0.31,0),
-		Vector3(-0.62,0.13,0),Vector3(0.55,0.31,0),Vector3(-0.31,0.53,0),
-		Vector3(0,0.11,-0.56),Vector3(0,-0.46,0.10),Vector3(0,0.29,0.48),
-		Vector3(0.38,0.23,0.06),Vector3(-0.46,0.18,0),Vector3(0,0.19,0.45)]:
-		st.add_vertex(v)
-	st.generate_normals()
-	clast=st.commit()
-	var mm:=MultiMesh.new()
-	mm.transform_format=MultiMesh.TRANSFORM_3D
-	mm.use_colors=true
-	mm.mesh=clast
-	mm.instance_count=FLECKS if base_r<=100.0 else 39
-	_flecks=MultiMeshInstance3D.new()
-	_flecks.name="TumblingCraterAsh"
-	_flecks.multimesh=mm
-	_flecks.custom_aabb=AABB(Vector3(-100,-42,-139)*_weather_scale,Vector3(194,143,206)*_weather_scale)
-	var flake_mat:=StandardMaterial3D.new()
-	flake_mat.vertex_color_use_as_albedo=true
-	flake_mat.vertex_color_is_srgb=true
-	flake_mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-	flake_mat.cull_mode=BaseMaterial3D.CULL_DISABLED
-	_flecks.material_override=flake_mat
-	_flecks.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(_flecks)
+	STORM_PARTICLES.updraft(root,WIND,_weather_scale,base_r<=100.0)
 	_update_ash()
 	return root
 
@@ -376,25 +348,6 @@ func _update_ash() -> void:
 		var mat:=billow.material_override as ShaderMaterial
 		mat.set_shader_parameter("age",a)
 		mat.set_shader_parameter("roll",sin(roll)*0.57-a*0.48)
-	for i in _flecks.multimesh.instance_count:
-		var life := 15.0+float(i%7)*1.31
-		var seed := float(i)*2.39996323
-		var a := fposmod(_plume_clock/life + float(i)*0.618034,1.0)
-		var burst := 0.70+0.30*sin(seed)
-		# Hot fragments rise, override their momentum, then fallout separates
-		# into a ragged breeze beneath the slower lofted plume.
-		var loft := 58.0*sin(minf(0.55,a)*PI*0.84)*burst - 34.0*pow(a,2.76)
-		var advance := (49.0*a+31.0*a*a)*(0.69+0.25*cos(seed))
-		var lateral := sin(seed)*26.0*pow(a,0.86)+sin(seed+7.1*a)*2.6
-		var p := _plume_center(0.0)+Vector3.UP*loft+WIND*advance+ACROSS*lateral
-		var fade := smoothstep(0.0,0.075,a)*(1.0-smoothstep(0.78,1.0,a))
-		var size := (0.19+float(i%9)*0.057)*fade*_weather_scale
-		var spin := Basis(Vector3.UP,seed+a*17.0)*Basis(Vector3.FORWARD,seed+a*8.7)
-		_flecks.multimesh.set_instance_transform(i,Transform3D(spin.scaled(Vector3.ONE*size),p*_weather_scale))
-		var tint := Color(0.24,0.212,0.19).lerp(Color(0.42,0.38,0.34),0.5+0.5*sin(seed*0.82))
-		if i%9==0:
-			tint = tint.lerp(Color(0.92,0.38,0.13),1.0-smoothstep(0.07,0.38,a))
-		_flecks.multimesh.set_instance_color(i,tint)
 
 
 const PLUME_SHADER := """

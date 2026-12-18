@@ -1,4 +1,6 @@
 extends RefCounted
+
+const STORM_PARTICLES := preload("res://scripts/gloom_storm_particles.gd")
 ## A rare lightning beat on an ambient flying dolphin, not a body or ferry mechanic.
 const FLASH_TIME := 0.42
 const EFFECT_TIME := 1.62
@@ -57,6 +59,7 @@ static func play(parent: Node3D, dolphin: Node3D, world_at: Vector3) -> void:
 		if is_instance_valid(dolphin):
 			effect.global_position = dolphin.global_position + offset
 		_halo(effect)
+		STORM_PARTICLES.dolphin_burst(effect)
 		_play_boom(effect)
 	)
 	flash.tween_method(func(x : float): material.set_shader_parameter("energy",x),0.97,0.0,0.24)

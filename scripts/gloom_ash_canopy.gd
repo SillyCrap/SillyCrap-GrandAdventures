@@ -3,6 +3,8 @@ extends Node3D
 ## narrow lights through the ash; ambient red/orange comes from the
 ## caldera, honey beacon and the existing lamps.
 const GROUP := "gloom_ashen_ceiling"
+const STORM_PARTICLES := preload("res://scripts/gloom_storm_particles.gd")
+const CLOUDS := preload("res://scripts/gloom_cloud_deck.gd")
 const POP := preload("res://scripts/gloom_penguin_pop.gd")
 var _center := Vector3.ZERO
 var _radius := 28.0
@@ -21,6 +23,11 @@ var _bounce: OmniLight3D
 var _next := 16.0
 var _after := 0.0
 var _active_bolt := -1
+var _shafts: Array[MeshInstance3D] = []
+var _shaft_lamps: Array[SpotLight3D] = []
+var _shaft_landings := PackedVector3Array()
+var _cloud_layers: Array[ShaderMaterial] = []
+var _sun: DirectionalLight3D
 var _storm_rng := RandomNumberGenerator.new()
 const SHAFT := """
 shader_type spatial;
@@ -30,6 +37,8 @@ uniform float ray_length = 34.;
 uniform float beam_start = 0.62;
 uniform float beam_end = 4.1;
 uniform float phase = 0.0;
+uniform vec3 sunlight = vec3(.96,.83,.63);
+uniform float daylight = 1.0;
 void vertex(){
 	vec3 head=MODEL_MATRIX[3].xyz;
 	vec3 eye=INV_VIEW_MATRIX[3].xyz;
@@ -45,8 +54,8 @@ void fragment(){
 	float rim=pow(smoothstep(0.0,0.93,edge),2.34);
 	float fade=smoothstep(0.0,0.17,UV.y)*(1.-smoothstep(.70,1.,UV.y));
 	float ribbons=0.75+0.25*sin(UV.y*24.0+UV.x*6.0+phase-TIME*.74);
-	ALBEDO=vec3(.86,.78,.60)*rim*fade*ribbons*.32;
-	ALPHA=rim*fade*.41;
+	ALBEDO=sunlight*rim*fade*ribbons*.36;
+	ALPHA=rim*fade*.46*daylight;
 }
 """
 
@@ -59,12 +68,14 @@ func build(center: Vector3, r: float) -> Node3D:
 	shader.code=SHAFT
 	_shaft(center+Vector3(-14.8,38.0,-2.7),center+Vector3(-9.1,0.35,4.8),0,shader)
 	_shaft(center+Vector3(10.2,39.4,15.3),center+Vector3(14.5,0.25,7.6),1,shader)
+	_cloud_layers=CLOUDS.build(self,center,r)
 	_seed_jade_storm()
 	return self
 
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	_bind_sun.call_deferred()
 
 
 func _seed_jade_storm() -> void:
@@ -103,6 +114,7 @@ void fragment(){
 func _process(dt:float) -> void:
 	if _bolts.is_empty():
 		return
+	_update_sunshafts()
 	_elapsed+=dt
 	if _after > 0.0:
 		_after=maxf(0.0,_after-dt)
@@ -156,6 +168,8 @@ func _process(dt:float) -> void:
 		_bolts[_active_bolt].show()
 	_bounce.position=spill
 	_bounce.show()
+	if not is_instance_valid(_air_bolt) and _has_spectator():
+		STORM_PARTICLES.ground_arc(self,spill)
 	if struck_dolphin!=null:
 		var helper = load("res://scripts/gloom_dolphin_strike.gd")
 		if helper!=null:
@@ -246,7 +260,7 @@ func _shaft(high:Vector3, low:Vector3, k:int, shader:Shader) -> void:
 	mat.set_shader_parameter("beam_end",3.80+float(k)*0.52)
 	mat.set_shader_parameter("phase",float(k)*4.34)
 	node.material_override=mat
-	node.extra_cull_margin=46.0
+	node.extra_cull_margin=160.0
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 	var spot:=SpotLight3D.new()
@@ -260,3 +274,52 @@ func _shaft(high:Vector3, low:Vector3, k:int, shader:Shader) -> void:
 	spot.spot_attenuation=0.63
 	spot.basis=Basis.looking_at((low-high).normalized(),Vector3.FORWARD)
 	add_child(spot)
+	_shafts.append(node)
+	_shaft_lamps.append(spot)
+	_shaft_landings.append(low)
+
+
+func _bind_sun() -> void:
+	var main := get_tree().root.get_node_or_null("Main")
+	if main != null:
+		_sun = main.get("sun") as DirectionalLight3D
+
+
+func _update_sunshafts() -> void:
+	if not is_instance_valid(_sun):
+		return
+	# DirectionalLight3D casts along its local -Z. Align both shafts to
+	# that single parallel direction and project the gaps up into each deck.
+	var down := -_sun.global_basis.z.normalized()
+	var rise := -down.y
+	var strength := smoothstep(0.19,0.42,rise)*clampf(_sun.light_energy/0.82,0.0,1.0)
+	var rise_safe := maxf(0.18,rise)
+	var slope := Vector2(down.x,down.z)/rise_safe
+	var breaks := PackedVector2Array()
+	for i in _shafts.size():
+		var beam := _shafts[i]
+		var lamp := _shaft_lamps[i]
+		var end := _shaft_landings[i]
+		var start_height := _center.y+48.0-end.y
+		var length_to_ground := start_height/rise_safe
+		var head := end-down*length_to_ground
+		beam.position = head
+		beam.visible = strength > 0.02
+		var material := beam.material_override as ShaderMaterial
+		material.set_shader_parameter("ray_direction",down)
+		material.set_shader_parameter("ray_length",length_to_ground)
+		material.set_shader_parameter("sunlight",Vector3(_sun.light_color.r,_sun.light_color.g,_sun.light_color.b))
+		material.set_shader_parameter("daylight",strength)
+		lamp.position = head
+		lamp.basis = Basis.looking_at(down,Vector3.UP)
+		lamp.visible = beam.visible
+		lamp.light_color = _sun.light_color
+		lamp.light_energy = strength*(1.29-i*0.19)
+		lamp.spot_range = length_to_ground+13.0
+		lamp.spot_angle = rad_to_deg(atan(5.6/(length_to_ground+4.0)))
+		breaks.append(Vector2(end.x,end.z)+slope*(end.y-_center.y))
+	for mat in _cloud_layers:
+		mat.set_shader_parameter("shaft_a",breaks[0])
+		mat.set_shader_parameter("shaft_b",breaks[1])
+		mat.set_shader_parameter("sun_slope",slope)
+		mat.set_shader_parameter("sun_breaks",strength)

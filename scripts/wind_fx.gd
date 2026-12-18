@@ -191,6 +191,9 @@ func _process(dt: float) -> void:
 	var speed := flat.length()
 	var shelter: float = 1.0 if Weather.underground(feet) else wind.shelter_at(feet)
 	var warmth := maxf(HoneyBog.vapor_zone(feet),Paths.thermal(feet)*0.91)
+	var ash := get_tree().get_first_node_in_group("gloom_ashen_ceiling")
+	if ash != null:
+		warmth = maxf(warmth,clampf(ash.cover_at(feet)*0.97,0.0,1.0))
 	var air := (1.0 - smoothstep(0.02, 0.72, shelter)) * (1.0 - warmth)
 	var gust: float = wind.gust * air
 	for emitter: CPUParticles3D in [spindrift, billows, air_lines]:
