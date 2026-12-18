@@ -10,6 +10,13 @@ const TRACK := Color("#963f30")
 const SKY_ROUTE := Color("#28656a")
 const WASH := Color(0.35, 0.23, 0.14, 0.18)
 const HALO := Color("#f6e1ae")
+const CONTOUR := Color(0.54, 0.34, 0.18, 0.17)
+const LOW_WASH := Color(0.18, 0.40, 0.39, 0.093)
+const RELIEF := [
+	Vector4(0.25, 0.17, 0.19, 0.115), Vector4(0.53, 0.18, 0.22, 0.145),
+	Vector4(0.67, 0.40, 0.16, 0.136), Vector4(0.42, 0.46, 0.23, 0.147),
+	Vector4(0.72, 0.67, 0.145, 0.12), Vector4(0.16, 0.60, 0.13, 0.115)]
+
 
 var _entries: Array[Dictionary] = []
 var _known := {}
@@ -58,7 +65,7 @@ func _draw() -> void:
 	_page = Rect2(Vector2(5, 4), size - Vector2(11, 10))
 	_paper()
 	var top := float(_type_size) + 16.0
-	var bottom := float(_type_size) + 10.0
+	var bottom := float(_type_size) + 15.0
 	_map = Rect2(Vector2(_page.position.x + 19.0 * _pen, _page.position.y + top),
 		Vector2(_page.size.x - 38.0 * _pen, _page.size.y - top - bottom))
 	_landscape()
@@ -124,27 +131,22 @@ func _landscape() -> void:
 	# Generic mountain wash: independent of undiscovered pins and crossings.
 	for y in range(1, 5):
 		draw_line(_at(Vector2(0, float(y) * 0.2)), _at(Vector2(1, float(y) * 0.2)),
-			Color(0.49, 0.33, 0.19, 0.12), _pen, true)
+			Color(0.49, 0.33, 0.19, 0.085), _pen, true)
 	for x in range(1, 7):
 		draw_line(_at(Vector2(float(x) / 7.0, 0)), _at(Vector2(float(x) / 7.0, 1)),
-			Color(0.49, 0.33, 0.19, 0.11), _pen, true)
-	var mountains: Array[Vector3] = [Vector3(0.13, 0.22, 0.78), Vector3(0.22, 0.14, 1.10),
-		Vector3(0.34, 0.25, 0.71), Vector3(0.47, 0.12, 0.90), Vector3(0.60, 0.23, 1.0),
-		Vector3(0.75, 0.10, 0.78), Vector3(0.86, 0.25, 0.83), Vector3(0.92, 0.42, 0.64),
-		Vector3(0.06, 0.55, 0.65), Vector3(0.30, 0.46, 0.72)]
-	var extent := minf(_map.size.x, _map.size.y)
-	for m in mountains:
-		var p := _at(Vector2(m.x, m.y))
-		var w := extent * 0.10 * m.z
-		var h := extent * 0.14 * m.z
-		var shape := PackedVector2Array([p + Vector2(-w * 0.65, h * 0.42), p + Vector2(-w * 0.14, -h * 0.36),
-			p + Vector2(w * 0.14, -h * 0.14), p + Vector2(w * 0.64, h * 0.44)])
-		draw_polyline(shape, WASH, 1.15 * _pen, true)
-		draw_line(p + Vector2(-w * 0.14, -h * 0.36), p + Vector2(w * 0.09, h * 0.38),
-			WASH, _pen, true)
-		for i in range(3):
-			var a := p + Vector2(w * (0.03 + i * 0.13), h * (0.01 + i * 0.10))
-			draw_line(a, a + Vector2(w * 0.13, h * 0.19), WASH, _pen, true)
+			Color(0.49, 0.33, 0.19, 0.080), _pen, true)
+	# Quiet engraved ridges: the climb is high in the north, while both
+	# foothill basins read as low ground. No hidden pin is used to draw it.
+	if _map.size.x > 270.0 and _map.size.y > 148.0:
+		for i in RELIEF.size():
+			_contour(RELIEF[i],float(i)*1.618)
+		_watermark(Vector2(.19,.75),Vector2(.23,.13),0.6)
+		_watermark(Vector2(.683,.825),Vector2(.211,.108),1.9)
+	# The fire plume and icy summit sketches are only inked after discovery.
+	if _known.has("mount_gloom"):
+		_landmark_stamp(Vector2(.085,.185),true)
+	if _known.has("bears_peak"):
+		_landmark_stamp(Vector2(.588,.245),false)
 	if _map.size.x >= 200.0 and _map.size.y >= 120.0:
 		var compass := _at(Vector2(0.92, 0.13))
 		var r := 12.0 * _pen
@@ -154,6 +156,55 @@ func _landscape() -> void:
 		draw_line(compass - Vector2(r * 0.65, 0), compass + Vector2(r * 0.65, 0), FRAME, _pen, true)
 		draw_line(compass, compass + Vector2(0, r * 0.69), FRAME, _pen, true)
 		_text("N", compass + Vector2(-3.5 * _pen, -r - 2), maxi(10, _type_size - 2), FRAME)
+
+
+func _contour(crest: Vector4, seed_: float) -> void:
+	for ring in 5:
+		var curve := PackedVector2Array()
+		var radius := .40+float(ring)*.135
+		for j in 53:
+			var a:=TAU*float(j)/52.0
+			var g:=1.0+.13*sin(3.0*a+seed_+ring*.31)+.07*cos(6.0*a+seed_)
+			var drift:=cos(a*2.0+seed_)*.019*radius
+			var p:=Vector2(crest.x+cos(a)*crest.z*g*radius+drift,
+				crest.y+sin(a)*crest.w*g*radius+sin(a*3.0+seed_)*.012*radius)
+			curve.append(_at(p.clamp(Vector2(.003,.004),Vector2(.996,.993))))
+		var ink := CONTOUR
+		ink.a *= (1.0-float(ring)*.12)*(.8 if _map.size.x < 440 else 1.0)
+		draw_polyline(curve,ink,maxf(.64,.72*_pen),true)
+
+
+func _watermark(center: Vector2, span: Vector2, phase: float) -> void:
+	for row in 5:
+		var wet := PackedVector2Array()
+		var width:=span.x*(1.0-float(row)*.115)
+		for i in 24:
+			var t:=float(i)/23.0
+			var p := center + Vector2((t-.5)*width,
+				(float(row)-2.35)*span.y*.19+sin(t*3.8+phase+row*.13)*span.y*.19)
+			wet.append(_at(p))
+		draw_polyline(wet,LOW_WASH,maxf(.73,.85*_pen),true)
+
+
+func _landmark_stamp(uv: Vector2, fire: bool) -> void:
+	if _map.size.y < 155.0 or _map.size.x < 300.0:
+		return
+	var at := _at(uv)
+	var f := clampf(minf(_map.size.x*0.054,_map.size.y*0.122),16.0,46.0)
+	var top := PackedVector2Array()
+	for d: Vector2 in [Vector2(-.83,.40),Vector2(-.55,.18),Vector2(-.32,-.14),Vector2(-.13,-.47),
+		Vector2(.04,-.31),Vector2(.19,-.45),Vector2(.43,-.12),Vector2(.60,.08),Vector2(.84,.40)]:
+		top.append(at+d*f)
+	draw_polyline(top,Color(0.44,0.29,0.18,0.42),1.05*_pen,true)
+	var stem := PackedVector2Array()
+	if fire:
+		for d: Vector2 in [Vector2(.08,-.42),Vector2(-.18,-.62),Vector2(-.30,-.87),Vector2(-.58,-.99),Vector2(-.68,-1.18)]:
+			stem.append(at+d*f)
+		draw_polyline(stem,Color(0.52,0.28,0.20,0.27),.84*_pen,true)
+	else:
+		for side: float in [-1.0,1.0]:
+			draw_arc(at+Vector2(side*.22,-.02)*f,.11*f,PI,TAU,12,WASH,.92*_pen,true)
+		draw_arc(at+Vector2(0,.21)*f,.14*f,0,TAU,14,WASH,.88*_pen,true)
 
 
 func _routes() -> void:
@@ -256,7 +307,7 @@ func _caption(entry: Dictionary, at: Vector2) -> void:
 func _footer() -> void:
 	var fs := maxi(10, _type_size - 1)
 	var line := "Explore to chart the mountain" if _entries.is_empty() else "%d places charted" % _entries.size()
-	var y := _page.end.y - 7.0
+	var y := _page.end.y - 9.0
 	_text(line, Vector2(_page.position.x + 10.0, y), fs, FRAME)
 	var seen_ferry := false
 	for entry in _entries:

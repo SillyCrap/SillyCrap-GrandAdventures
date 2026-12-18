@@ -93,9 +93,14 @@ static func bank_cover(x: float, z: float) -> float:
 	var ring := maxf(
 		smoothstep(0.67,0.90,upper)*(1.0-smoothstep(1.23,1.51,upper)),
 		smoothstep(0.66,0.90,lower)*(1.0-smoothstep(1.14,1.40,lower))*0.67)
-	var c := (p - Vector2(100.0,-12.0))/Vector2(27.0,21.0)
-	var lee := (1.0-smoothstep(0.40,1.0,c.length())) * 0.44
-	return maxf(ring * 0.89, lee) * (0.86 + sin(x*0.57+z*0.81)*cos(z*0.68)*0.14)
+	# Uneven pockets of sheltered grass follow the two sheltered shoulders,
+	# not just a uniform circle around the water. Leave the high rock bare.
+	var east := (p - Vector2(112.0,-11.0))/Vector2(16.0,22.8)
+	var south := (p - Vector2(89.5,1.0))/Vector2(18.5,14.7)
+	var rill := sin(x*.28+z*.38)*cos(z*.41-x*.11)
+	var drift := (1.0-smoothstep(0.32,1.04,minf(east.length()+rill*.10,south.length()-rill*.13))) * 0.77
+	var verge := smoothstep(-35.0,-27.0,z)*(1.0-smoothstep(10.5,15.0,z))
+	return maxf(ring*.92,drift*verge) * (0.84 + sin(x*0.47+z*0.73)*cos(z*0.58)*0.16)
 
 
 static func water_clear(x: float, z: float) -> bool:
@@ -138,11 +143,31 @@ func build(terrain: Terrain) -> Node3D:
 		if h > (TARN.y if p.y < 0.0 else RECEIVER.y) + 0.42:
 			Kit.place(self,"pines",Vector3(p.x,h-0.84,p.y), p.x * 0.49, row[1])
 	_shore_geology(terrain,samples)
+	_lee_pines(terrain,samples)
 	_lookout(terrain,samples)
 	_waypost(terrain,samples)
-	WaterFx.splash(self, FEEDER[-2] + Vector3.UP * 0.02, 1.10, "water", Vector3(-1,0,1).normalized(), false)
-	WaterFx.splash(self, OVERFLOW[-2] + Vector3.UP * 0.02, 1.50, "water", Vector3(-1,0,1).normalized(), false)
+	_fall_contact(FEEDER[-2] + Vector3.UP*0.02,1.10)
+	_fall_contact(OVERFLOW[-2] + Vector3.UP*0.02,1.50)
 	return self
+
+
+func _fall_contact(at: Vector3, width_: float) -> void:
+	var downstream := Vector3(-1,0,1).normalized()
+	var contact := WaterFx.splash(self,at,width_,"water",downstream,false)
+	# The shared translucent water beads ring dark in Compatibility at
+	# this contact. Keep the soft mist and foam but use the small opaque
+	# current beads here, with fewer particles as a side benefit.
+	var drops := contact.get_node_or_null("Droplets")
+	if drops:
+		contact.remove_child(drops)
+		drops.queue_free()
+	var mist := contact.get_node_or_null("Mist") as CPUParticles3D
+	if mist:
+		mist.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mist.amount=18
+		mist.preprocess=1.4
+	var spray := WaterFx.current_spray(self,at+Vector3.UP*.12,width_,downstream,2.52)
+	spray.preprocess=0.49
 
 
 func _shore_geology(terrain: Terrain, samples: PackedVector3Array) -> void:
@@ -161,7 +186,14 @@ func _shore_geology(terrain: Terrain, samples: PackedVector3Array) -> void:
 			var a:=TAU*float(n)/float(row[2])+rng.randf_range(-0.17,0.17)
 			var drift:=rng.randf_range(.82,1.10)
 			var p:=Vector2(center.x,center.z)+Vector2(cos(a)*scale_.x,sin(a)*scale_.y)*drift
-			if water_clear(p.x,p.y) and absf(a-2.4)<0.48:
+			var stream_distance := INF
+			for current in [FEEDER,OVERFLOW]:
+				for nseg in current.size()-1:
+					var q: Vector3=current[nseg]
+					var w: Vector3=current[nseg+1]
+					var hit := Geometry2D.get_closest_point_to_segment(p,Vector2(q.x,q.z),Vector2(w.x,w.z))
+					stream_distance=minf(stream_distance,p.distance_to(hit))
+			if stream_distance<2.05:
 				continue
 			var y:=terrain.visual_surface_y(p.x,p.y,samples)
 			if y<center.y-.36 or y>center.y+2.9:
@@ -181,6 +213,38 @@ func _shore_geology(terrain: Terrain, samples: PackedVector3Array) -> void:
 	blocks.name="BrokenWetShore"
 	blocks.multimesh=mm
 	add_child(blocks)
+
+
+func _lee_pines(terrain: Terrain, samples: PackedVector3Array) -> void:
+	var kit := Terrain.pine_kit()
+	if kit.is_empty():
+		return
+	var transforms: Array = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed=6157
+	# Place small evergreen groups on stable terraces above the wet bank,
+	# not in the water, approach, on cliff faces or under footsteps.
+	for spot: Vector2 in [Vector2(101,-26),Vector2(108,-30),Vector2(113,-27),Vector2(116,-20),
+		Vector2(120,-16),Vector2(116,-6),Vector2(110,-4),Vector2(104,-4),Vector2(98,-6),
+		Vector2(93,-5),Vector2(88,-3),Vector2(87,1),Vector2(84,9),Vector2(87,12)]:
+		if water_clear(spot.x,spot.y) or trail_sample(spot.x,spot.y).x<3.0:
+			continue
+		var y:=terrain.visual_surface_y(spot.x,spot.y,samples)
+		if not is_finite(y):
+			continue
+		var slope := 0.0
+		for off: Vector2 in [Vector2(.9,0),Vector2(-.9,0),Vector2(0,.9),Vector2(0,-.9)]:
+			slope=maxf(slope,absf(y-terrain.visual_surface_y(spot.x+off.x,spot.y+off.y,samples)))
+		if slope>0.65:
+			continue
+		var scale_: float=kit[1]*rng.randf_range(2.5,4.1)
+		var turn:=Basis(Vector3.UP,rng.randf_range(-PI,PI)).scaled(Vector3(scale_*.89,scale_,scale_*.89))
+		var tree: Mesh=kit[0]
+		var root_y:=tree.get_aabb().position.y*scale_
+		transforms.append(Transform3D(turn,Vector3(spot.x,y-root_y-0.19,spot.y)))
+	if transforms.is_empty():
+		return
+	preload("res://scripts/pine_render_chunks.gd").add_to(self,kit[0],transforms,"TarnLeePineGrove")
 
 
 func _lookout(terrain: Terrain, samples: PackedVector3Array) -> void:
@@ -273,7 +337,12 @@ func _run(knots: Array, half: float, label: String, terrain: Terrain, samples: P
 			# Terrain intersection at the margins, not raised floating borders.
 			var real := terrain.visual_surface_y(p.x,p.z,samples)
 			var width_alpha := 1.0-smoothstep(0.57,1.0,absf(u))
-			var flow_alpha := (1.0-smoothstep(0.89,1.0,float(i)/float(points.size()-1)))
+			var progress := float(i)/float(points.size()-1)
+			var flow_alpha := (1.0-smoothstep(0.89,1.0,progress))
+			# The outlet starts below the lake's swelling contact band; blend
+			# the moving current in before it crosses the scalloped bank.
+			if label=="TarnOverflow":
+				flow_alpha *= smoothstep(0.0,0.12,progress)
 			var met := smoothstep(0.02,0.27,p.y-real)
 			st.set_uv(Vector2(p.x,p.z))
 			st.set_uv2(Vector2(u,metres))
@@ -331,7 +400,7 @@ void fragment() {
 		float wisps=flow_noise(vec2(across*22.4+4.7,travel*0.81-3.7));
 		float churn=flow_noise(vec2(across*4.2,travel*0.19));
 		foam=smoothstep(0.42,0.86,mix(ribbons,wisps,0.39)+rapid*0.22+churn*0.11)
-			* creek * (0.44+rapid*0.52);
+			* creek * (0.30+rapid*0.60)*smoothstep(0.15,0.76,rapid + 0.25);
 	}
 	float sheen=pow(1.0-clamp(abs(dot(NORMAL,VIEW)),0.0,1.0),4.0);
 	float inset=1.0-smoothstep(0.02,1.0,COLOR.r);
@@ -345,6 +414,16 @@ void fragment() {
 	ALBEDO=mix(water*(1.0+ripple*0.052+shimmer*0.041),vec3(0.64,0.78,0.83),foam*0.80);
 	EMISSION=vec3(0.027,0.066,0.071)*(1.0-creek)*(0.37+sheen*0.58+inset*0.22+rings*0.19);
 	ALBEDO+=vec3(0.032,0.063,0.070)*rings;
+	// Aerated water opens into a torn foam apron at each fall's contact
+	// with the lake. The patches dissolve as the current pulls them out.
+	vec2 upper_foam=(UV-vec2(105.16,-23.62))*vec2(0.83,0.72);
+	vec2 lower_foam=(UV-vec2(80.33,5.06))*vec2(0.66,0.82);
+	float hits=min(length(upper_foam),length(lower_foam));
+	float froth=flow_noise(UV*2.5+vec2(TIME*0.22,-TIME*0.34));
+	float lace=flow_noise(UV*6.3+vec2(-TIME*0.28,TIME*0.54));
+	float veil=(1.0-smoothstep(0.35,1.97,hits+(froth-0.45)*0.56));
+	float churn=veil*smoothstep(0.29,0.76,froth*0.71+lace*0.29)*(1.0-creek);
+	ALBEDO=mix(ALBEDO,vec3(0.63,0.77,0.79),churn*0.57);
 	float lip=(1.0-smoothstep(0.022,0.092,COLOR.r))*smoothstep(0.50,0.89,COLOR.a)
 		*(0.61+shimmer*0.39)*(1.0-creek);
 	ALBEDO=mix(ALBEDO,vec3(0.39,0.60,0.60),lip*0.23);
