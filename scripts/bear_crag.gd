@@ -148,12 +148,15 @@ func _palette() -> void:
 func build_portal() -> Node3D:
 	name = "BearPeakGlacialMouth"
 	_palette()
-	position = Vector3(0.0,1.82,-0.78)
-	scale = Vector3(0.116,0.087,0.119)
+	position = Vector3(0.0,1.63,-0.88)
+	scale = Vector3(0.123,0.085,0.119)
+	# Leave the lip and its aperture unobstructed. The stone binding the
+	# mouth to the terrain sits entirely to the sides and behind its face.
+	_cavity.albedo_color = Color(0.069,0.045,0.030)
 	_mouth_shell(Vector3.ZERO)
-	_rib(Vector3(-20.4,6.1,-8.9),Vector3(13.3,19.7,17.3),1.67,_rock)
-	_rib(Vector3(22.1,8.2,-9.1),Vector3(12.2,20.8,15.9),2.71,_rock)
-	_rib(Vector3(0.0,23.5,-15.2),Vector3(24,13.3,22.4),4.11,_rock)
+	_rib(Vector3(-26.4,6.1,-17.9),Vector3(12.4,21.3,14.3),1.67,_rock)
+	_rib(Vector3(27.9,8.2,-18.1),Vector3(11.8,22.2,13.1),2.71,_rock)
+	_rib(Vector3(0.0,29.8,-22.2),Vector3(23,10.7,17.2),4.11,_rock)
 	for i in 8:
 		var x := -15.3+float(i)*4.2
 		var y := 19.4*sqrt(maxf(0.0,1.0-pow(x/21.0,2.0)))
@@ -310,12 +313,13 @@ void fragment(){
 	float bed=p.y*0.47+p.x*0.17-p.z*0.09+weather*1.96;
 	float seam=(1.0-smoothstep(0.041,max(0.13,fwidth(bed)*1.34),abs(fract(bed)-0.51)))*smoothstep(0.25,0.75,stone);
 	float frost_height=smoothstep(175.0,322.0,p.y+weather*11.0);
-	float snowbank=smoothstep(0.39,0.79,abs(slope.y)+(weather-0.48)*0.32)
+	float face_slope=(FRONT_FACING?slope.y:-slope.y);
+	float snowbank=smoothstep(0.39,0.79,face_slope+(weather-0.48)*0.40)
 		*(0.72+0.28*frost_height);
-	float crest=smoothstep(255.0,338.0,p.y+stone*14.0)*smoothstep(0.22,0.66,abs(slope.y));
+	float crest=smoothstep(255.0,338.0,p.y+stone*14.0)*smoothstep(0.22,0.66,face_slope);
 	float snow=max(snowbank,crest);
-	vec3 slate=mix(vec3(0.150,0.155,0.167),vec3(0.39,0.36,0.326),clamp(weather*0.57+stone*0.48,0.0,1.0));
-	slate*=0.89+0.18*chips-seam*0.38;
+	vec3 slate=mix(vec3(0.143,0.158,0.178),vec3(0.36,0.366,0.368),clamp(weather*0.57+stone*0.48,0.0,1.0));
+	slate*=0.88+0.21*chips-seam*0.27;
 	vec3 snow_color=mix(vec3(0.57,0.65,0.73),vec3(0.91,0.93,0.94),0.48+weather*0.40);
 	ALBEDO=mix(slate,snow_color,snow);
 	EMISSION=ALBEDO*0.026;
