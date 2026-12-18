@@ -1,9 +1,9 @@
 extends Node3D
-## Cliffworks' distant lookouts: Walter's high-altitude flock and a secondary
-## ash ribbon issuing from Mount Gloom's own crater. No path, light or collision.
+## Cliffworks' distant lookouts: Walter's flock and Gloom's high dolphins.
+## Volcano now owns the crater plume, including its fallout. No collision.
 
 const BIRDS := 5
-const ASH_PUFFS := 15
+const FLOCK_GROUP := "gloom_cart_sky_penguins"
 const FLIGHT_CENTER := Vector3(-287.0,213.0,-828.5)
 const FLIGHT_RADIUS := Vector2(35.0,38.0)
 const FLIGHT_RATE := 0.19
@@ -17,12 +17,12 @@ var ash_positions := PackedVector3Array()
 var dolphin_positions := PackedVector3Array()
 
 var _gliders: MultiMeshInstance3D
-var _ash: Array[MeshInstance3D] = []
 var _dolphins: Array[Node3D] = []
 var _fallback_wings: Array[Array] = []
 var _dolphin_air := Vector3.ZERO
 var _clock := 0.0
 var _start := 0.58
+var _rejoin := PackedFloat32Array()
 
 
 func build(cliff: Node3D, actual_volcano: Volcano = null) -> Node3D:
@@ -41,7 +41,8 @@ func build(cliff: Node3D, actual_volcano: Volcano = null) -> Node3D:
 		ash_source=cone_at+Vector3.UP*(actual_volcano.height+1.2)
 	_dolphin_air = gloom+Vector3(-11.0,90.0,-34.0)
 	_install_gliders()
-	_install_ash()
+	# Retain the established queryable datum; leave rendering to Volcano.
+	ash_positions.append(ash_source)
 	_install_dolphins()
 	_update_vista()
 	return self
@@ -63,31 +64,9 @@ func _install_gliders() -> void:
 	_gliders.custom_aabb=AABB(FLIGHT_CENTER-Vector3(55,24,59),Vector3(110,48,118))
 	add_child(_gliders)
 	bird_positions.resize(BIRDS)
+	_rejoin.resize(BIRDS)
 
 
-func _install_ash() -> void:
-	var group := Node3D.new()
-	group.name = "MountGloomCraterAsh"
-	add_child(group)
-	var sh := Shader.new()
-	sh.code = ASH_SHADER
-	for i in ASH_PUFFS:
-		var sheet := MeshInstance3D.new()
-		sheet.name = "AshLobe%02d" % i
-		var quad := QuadMesh.new()
-		quad.size = Vector2.ONE
-		sheet.mesh = quad
-		var mat := ShaderMaterial.new()
-		mat.shader = sh
-		mat.set_shader_parameter("seed",float(i)*1.731)
-		sheet.material_override = mat
-		sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		sheet.extra_cull_margin = 28.0
-		group.add_child(sheet)
-		_ash.append(sheet)
-	ash_positions.resize(ASH_PUFFS)
-
- 
 func _install_dolphins() -> void:
 	var group := Node3D.new()
 	group.name = "MountGloomHighDolphinPair"
@@ -240,6 +219,44 @@ static func _dolphin_finish(st: SurfaceTool,parent: Node3D,mat: Material,factor:
 	parent.add_child(mi)
 
 
+func _ready() -> void:
+	add_to_group(FLOCK_GROUP)
+
+
+func storm_bird(crater: Vector3) -> int:
+	var distance := 88.0
+	var candidate := -1
+	for i in bird_positions.size():
+		if _rejoin[i] > _clock:
+			continue
+		var gap:=bird_positions[i].distance_to(crater)
+		if gap < distance:
+			distance=gap
+			candidate=i
+	return candidate
+
+
+func intersect_lightning(arc: PackedVector3Array) -> Vector3:
+	if arc.size()<2:
+		return Vector3.INF
+	for i in bird_positions.size():
+		if _rejoin[i] > _clock:
+			continue
+		var at:=bird_positions[i]
+		for j in arc.size()-1:
+			var a:=arc[j]
+			var d:=arc[j+1]-a
+			var t:=clampf((at-a).dot(d)/maxf(0.001,d.length_squared()),0.0,1.0)
+			if at.distance_squared_to(a+d*t) <= 1.84*1.84:
+				_rejoin[i]=_clock+8.4
+				# Cartoon disappearance; keep the formation slot alive
+				# and let that bird rejoin after the temporary puff.
+				_gliders.multimesh.set_instance_transform(i,Transform3D(
+					Basis.IDENTITY.scaled(Vector3.ONE*0.001),at+Vector3.DOWN*420.0))
+				return at
+	return Vector3.INF
+
+
 func _process(delta: float) -> void:
 	_clock += delta
 	_update_vista()
@@ -265,56 +282,8 @@ func _update_vista() -> void:
 		at.y += float(row)*-0.87+sin(_clock*1.15+float(i))*0.84
 		var air_size := 3.1+float((BIRDS-i)%4)*0.13
 		var frame := Basis.looking_at(fwd,Vector3.UP).rotated(fwd,0.23+sin(yaw*1.11)*0.11)
-		_gliders.multimesh.set_instance_transform(i,Transform3D(frame.scaled(Vector3.ONE*air_size),at))
+		var retreating := _rejoin[i] > _clock
+		var visible_at:=at+Vector3.DOWN*420.0 if retreating else at
+		var size:=0.001 if retreating else air_size
+		_gliders.multimesh.set_instance_transform(i,Transform3D(frame.scaled(Vector3.ONE*size),visible_at))
 		bird_positions[i]=at
-	for i in _ash.size():
-		# A persistent dense source feeds soft lobes that arc leeward as they rise.
-		var t := float(i)/float(ASH_PUFFS-1)
-		var twist := t*8.39+_clock*0.36
-		var sweep := pow(t,1.62)
-		var at := ash_source+Vector3(-49.0*sweep+sin(twist)*t*8.5,51.0*pow(t,0.87),
-			-20.0*sweep+cos(twist*0.92)*t*9.3)
-		var spread := Vector2(8.7+31.0*t,11.0+12.0*t)
-		spread *= 0.96+sin(twist+float(i))*0.11
-		var sheet := _ash[i]
-		sheet.position = at
-		var mat := sheet.material_override as ShaderMaterial
-		mat.set_shader_parameter("sheet_size",spread)
-		mat.set_shader_parameter("age",t)
-		mat.set_shader_parameter("twist",sin(twist)*0.65-t*0.50)
-		ash_positions[i]=at
-
-
-const ASH_SHADER := """
-shader_type spatial;
-render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled;
-uniform vec2 sheet_size = vec2(16.0);
-uniform float seed = 0.0;
-uniform float age = 0.0;
-uniform float twist = 0.0;
-float hash21(vec2 p){return fract(sin(dot(p,vec2(77.39,139.81)))*43758.5453);}
-float billow(vec2 p){
-	vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f);
-	return mix(mix(hash21(i),hash21(i+vec2(1,0)),f.x),mix(hash21(i+vec2(0,1)),hash21(i+vec2(1,1)),f.x),f.y);
-}
-void vertex(){
-	vec3 origin=MODEL_MATRIX[3].xyz;
-	vec3 across=INV_VIEW_MATRIX[0].xyz;
-	vec3 up=INV_VIEW_MATRIX[1].xyz;
-	vec2 p=VERTEX.xy*sheet_size;
-	p=mat2(vec2(cos(twist),sin(twist)),vec2(-sin(twist),cos(twist)))*p;
-	VERTEX=(inverse(MODEL_MATRIX)*vec4(origin+across*p.x+up*p.y,1.0)).xyz;
-}
-void fragment(){
-	vec2 p=(UV-vec2(0.5))*2.0;
-	float shape=1.0-length(p);
-	vec2 q=p*3.7+vec2(seed+TIME*0.12,seed*0.37+TIME*0.075);
-	float smoke=billow(q)*0.74+billow(q*2.27-vec2(0.27,0.40))*0.26;
-	float feather=smoothstep(0.035,0.75,shape);
-	float billows=smoothstep(0.19,0.81,shape+(smoke-0.54)*0.51);
-	vec3 umber=vec3(0.19,0.155,0.14);
-	vec3 slate=vec3(0.45,0.43,0.435);
-	ALBEDO=mix(umber,slate,clamp(age*0.69+smoke*0.35,0.0,1.0));
-	ALPHA=feather*billows*(0.47-0.23*age)*(1.0-smoothstep(0.73,1.0,age));
-}
-"""

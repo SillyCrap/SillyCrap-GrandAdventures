@@ -6,6 +6,7 @@ class_name MountGloom
 ## edge to fly you up to the Bear's Peak.
 
 const PAD := "gloom"
+const GEO := preload("res://scripts/gloom_caldera_art.gd")
 const HOT := 9.0                     # how hard the lava bounces you out
 
 var c := Vector3.ZERO                # the plateau's middle
@@ -28,10 +29,9 @@ func build(level, arrival_saddle := HighMountain.PEAK + Vector3(0, 18.0, 6.0),
 	c = Vector3(pd[0], pd[2], pd[1]); r = pd[3]
 	var peak: Vector3 = HighMountain.PEAK
 	var to_peak := Vector3(peak.x - c.x, 0, peak.z - c.z).normalized()
-	# the ground: black basalt over the plateau, cracked with glowing seams
-	var ground := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = r * 0.95; cm.bottom_radius = r * 0.95; cm.height = 0.08
-	cm.radial_segments = 40; cm.material = _basalt(); ground.mesh = cm; ground.position = c + Vector3(0, 0.04, 0)
-	add_child(ground)
+	# Keep the original walkable high-mountain pad. Give its visible
+	# shoulder fracture lines and layered, ash-coated basalt footings.
+	GEO.plateau(self,c,r,to_peak)
 	# the mine's way out, in the back of the plateau (away from the peak)
 	var back := c - to_peak * (r * 0.8)
 	facing = to_peak
@@ -42,11 +42,13 @@ func build(level, arrival_saddle := HighMountain.PEAK + Vector3(0, 18.0, 6.0),
 			[c - to_peak * 6.0 + Vector3(-to_peak.z, 0, to_peak.x) * 3.0, 2.0]]:
 		_lava_pool(p[0], p[1])
 	_lava_river(c + Vector3(-to_peak.z, 0, to_peak.x) * r * 0.9, c - Vector3(-to_peak.z, 0, to_peak.x) * r * 0.9 + to_peak * 6.0)
+	_honey_beacons(to_peak)
 	# the volcano behind, smoking
 	add_child(Volcano.new().build(c - to_peak * (r + 40.0) + Vector3(0, -25.0, 0), 90.0, 60.0, 10.0))
 	# the dark tower and its Eye
 	_tower(c + Vector3(-to_peak.z, 0, to_peak.x) * -(r * 0.55) - to_peak * 6.0)
 	# ash falling, embers rising, a red glow over everything
+	add_child(preload("res://scripts/gloom_ash_canopy.gd").new().build(c,r))
 	add_child(_ash())
 	add_child(_embers())
 	var glow := OmniLight3D.new(); glow.light_color = Color(1.0, 0.35, 0.12); glow.light_energy = 2.5; glow.omni_range = r * 1.4
@@ -67,26 +69,6 @@ func build(level, arrival_saddle := HighMountain.PEAK + Vector3(0, 18.0, 6.0),
 	return self
 
 
-func _basalt() -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	var n := FastNoiseLite.new(); n.frequency = 0.03; n.fractal_octaves = 4
-	var img := n.get_image(256, 256)
-	for y in 256:
-		for x in 256:
-			var v := img.get_pixel(x, y).r
-			var seam := 1.0 - smoothstep(0.0, 0.018, absf(v - 0.52))
-			img.set_pixel(x, y, Color(0.06 + v * 0.06, 0.05 + v * 0.05, 0.05 + v * 0.05).lerp(Color(1.0, 0.35, 0.05), seam))
-	var t := ImageTexture.create_from_image(img)
-	m.albedo_texture = t; m.uv1_scale = Vector3(7, 7, 7); m.roughness = 0.9
-	var glow := Image.create(256, 256, false, Image.FORMAT_RGB8)       # (only the seams glow)
-	for y in 256:
-		for x in 256:
-			var v := img.get_pixel(x, y)
-			glow.set_pixel(x, y, Color(v.r, v.g * 0.6, 0.0) if v.r > 0.3 else Color(0, 0, 0))
-	m.emission_enabled = true; m.emission_texture = ImageTexture.create_from_image(glow); m.emission_energy_multiplier = 1.5
-	return m
-
-
 static var _lava: ShaderMaterial
 static func lava_material() -> ShaderMaterial:
 	if _lava == null:
@@ -102,9 +84,11 @@ void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
 	vec2 p = wpos.xz * 0.35 + vec2(TIME * 0.15, TIME * 0.07);
 	float n = vn(p) * 0.6 + vn(p * 2.7 - TIME * 0.1) * 0.4;
-	float crust = smoothstep(0.55, 0.75, n);
-	vec3 hot = mix(vec3(1.0, 0.85, 0.3), vec3(1.0, 0.35, 0.05), n);
-	ALBEDO = mix(hot * 1.8, vec3(0.12, 0.05, 0.03), crust * 0.8);
+	float crust = smoothstep(0.47, 0.72, n);
+	vec3 hot = mix(vec3(0.98,0.43,0.09),vec3(0.98,0.77,0.28),1.0-smoothstep(0.25,0.55,n));
+	float seams=(1.0-smoothstep(0.026,0.083,abs(n-0.55)))*0.45;
+	ALBEDO = mix(hot * (0.96+seams), vec3(0.13,0.062,0.043), crust * 0.93);
+	EMISSION = hot * (1.0-crust) * 0.37;
 }
 """
 		_lava = ShaderMaterial.new(); _lava.shader = sh
@@ -123,51 +107,196 @@ func _lava_pool(at: Vector3, rad: float) -> void:
 
 
 func _lava_river(a: Vector3, b: Vector3) -> void:
-	var n := 10
-	var prev := a
-	for k in range(1, n + 1):
-		var t := float(k) / n
-		var p := a.lerp(b, t) + Vector3((b - a).z, 0, -(b - a).x).normalized() * sin(t * 6.0) * 3.0
-		var seg := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(1.8, 0.1, prev.distance_to(p) + 0.6)
-		seg.mesh = bm; seg.material_override = lava_material()
-		seg.position = (prev + p) * 0.5 + Vector3(0, 0.07, 0)
-		seg.rotation.y = atan2(p.x - prev.x, p.z - prev.z)
-		add_child(seg)
-		lava_pools.append([(prev + p) * 0.5, 1.0])
-		prev = p
+	var points := PackedVector3Array()
+	var side := Vector3((b-a).z,0,-(b-a).x).normalized()
+	for i in 46:
+		var t:=float(i)/45.0
+		var offset:=3.0*sin(t*6.0)+0.19*sin(t*36.0)*sin(t*PI)
+		var p:=a.lerp(b,t)+side*offset
+		points.append(p+Vector3.UP*0.17)
+		# More tightly follow the visible channel, instead of large gaps
+		# between old lava stamps. The dry approaches stay where they were.
+		if i%2==1:
+			lava_pools.append([p,0.98])
+	GEO.run(self,c,points,lava_material())
 
 
-## The dark tower: a tall black spire with two horns, and between them the great flaming Eye of Honey.
+func _honey_beacons(toward:Vector3)->void:
+	var side:=toward.cross(Vector3.UP)
+	var gaps: Array[Vector2]=[Vector2(-14.5,-5.0),Vector2(-6.2,6.4),Vector2(5.8,9.1),Vector2(15.0,6.0)]
+	for i in gaps.size():
+		var mark:=c+toward*gaps[i].x+side*gaps[i].y
+		var cool:=true
+		for pool: Array in lava_pools:
+			var at:Vector3=pool[0]
+			if Vector2(mark.x-at.x,mark.z-at.z).length()<pool[1]+1.1:
+				cool=false
+				break
+		if not cool:continue
+		var torch:=Node3D.new()
+		torch.name="HoneyTrailBeacon%d"%i
+		torch.position=mark
+		add_child(torch)
+		var post:=MeshInstance3D.new()
+		var block:=BoxMesh.new()
+		block.size=Vector3(0.19,2.03,0.19)
+		post.mesh=block
+		post.position.y=1.01
+		post.material_override=Mats.dark_wood()
+		torch.add_child(post)
+		torch.add_child(HangingLantern.new().build(Vector3(0,1.83,0),0.41,false))
+		var spill:=OmniLight3D.new()
+		spill.position=Vector3(0,1.54,0)
+		spill.light_color=Color(1.0,0.64,0.22)
+		spill.light_energy=1.43
+		spill.omni_range=5.2
+		spill.omni_attenuation=1.18
+		torch.add_child(spill)
+
+
+## A volcanic watchtower built into the same fractured stone as the pad.
+## Its original obstacle footprint and active pupil pivot do not move.
 func _tower(at: Vector3) -> void:
-	var dark := StandardMaterial3D.new(); dark.albedo_color = Color(0.06, 0.05, 0.06); dark.roughness = 0.6; dark.metallic = 0.3
-	var y := 0.0
-	var body := StaticBody3D.new(); body.position = at
-	var cs := CollisionShape3D.new(); var cyl := CylinderShape3D.new(); cyl.radius = 3.0; cyl.height = 30.0; cs.shape = cyl; cs.position.y = 15.0
-	body.add_child(cs); add_child(body)
-	for seg in [[3.4, 2.6, 10.0], [2.6, 1.9, 10.0], [1.9, 1.3, 9.0], [1.3, 1.0, 4.0]]:
-		var m := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.bottom_radius = seg[0]; cm.top_radius = seg[1]; cm.height = seg[2]
-		cm.radial_segments = 7; cm.material = dark; m.mesh = cm; m.position = at + Vector3(0, y + seg[2] * 0.5, 0)
-		add_child(m)
-		y += seg[2]
-	for s in [-1.0, 1.0]:                                              # the horns
-		var h := MeshInstance3D.new(); var hm := CylinderMesh.new(); hm.bottom_radius = 0.5; hm.top_radius = 0.02; hm.height = 6.0
-		hm.material = dark; h.mesh = hm; h.position = at + Vector3(s * 1.6, y + 2.6, 0); h.rotation.z = -s * 0.25
-		add_child(h)
-	eye = Node3D.new(); eye.name = "EyeOfHoney"; eye.position = at + Vector3(0, y + 2.6, 0)
-	add_child(eye)
-	var ball := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 1.6; sm.height = 2.2
-	var fire := StandardMaterial3D.new(); fire.albedo_color = Color(1.0, 0.55, 0.1); fire.emission_enabled = true
-	fire.emission = Color(1.0, 0.5, 0.08); fire.emission_energy_multiplier = 4.0; fire.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	sm.material = fire; ball.mesh = sm; ball.scale = Vector3(1.0, 0.6, 1.0)
+	var tower := Node3D.new()
+	tower.name="ScorchedWatchtower"
+	tower.position=at
+	add_child(tower)
+	var obsidian := GEO.rock(at,false)
+	var cedar := Mats.dark_wood()
+	var bronze := StandardMaterial3D.new()
+	bronze.albedo_color = Color(0.28,0.18,0.12)
+	bronze.metallic=0.58
+	bronze.roughness=0.59
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var collider := CylinderShape3D.new()
+	collider.radius=3.0
+	collider.height=30.0
+	cs.shape=collider
+	cs.position.y=15.0
+	body.add_child(cs)
+	tower.add_child(body)
+	for i in 8:
+		var a:=float(i)*TAU/8.0
+		var dr:=Vector3(cos(a),0,sin(a))
+		var root:=dr*(3.43+0.15*sin(i*7.1))
+		var top:=dr*2.73+Vector3.UP*(6.2+0.61*cos(i*4.2))
+		_watch_strut(tower,root-Vector3.UP*0.38,top,1.72+0.29*sin(i*2.7),1.12,obsidian)
+	_watch_course(tower,Vector3(0,3.05,0),3.19,3.03,6.10,obsidian,0.0)
+	_watch_course(tower,Vector3(0,9.05,0),2.95,2.47,6.15,obsidian,0.0)
+	_watch_course(tower,Vector3(0,16.2,0),2.42,2.02,8.05,obsidian,0.0)
+	_watch_course(tower,Vector3(0,24.55,0),1.94,1.53,8.73,obsidian,0.0)
+	for i in 3:
+		var y:float=[11.9,20.2,28.9][i]
+		var r:float=[2.71,2.17,1.69][i]
+		# Thin eaves and octagonal work galleries, with small knee braces.
+		_watch_course(tower,Vector3(0,y,0),r+0.63,r+0.56,0.34,cedar,0.0)
+		_watch_course(tower,Vector3(0,y+0.38,0),r+0.83,r+0.14,0.64,bronze,0.0)
+		for j in 8:
+			var a:float=float(j)*TAU/8.0+PI/8.0
+			var p:=Vector3(cos(a),0,sin(a))
+			_watch_strut(tower,p*r*0.91+Vector3.UP*(y-0.95),p*(r+0.50)+Vector3.UP*(y-0.04),0.27,0.17,obsidian)
+		for j in 4:
+			var a:float=float(j)*TAU/4.0+0.05*i
+			var slit:=Vector3(cos(a),0,sin(a))
+			var window:=MeshInstance3D.new()
+			var panel:=BoxMesh.new()
+			panel.size=Vector3(0.32,1.42,0.09)
+			window.mesh=panel
+			window.material_override=_ember_material(Color(0.86,0.33,0.075),1.15)
+			window.position=slit*(r-0.025)+Vector3.UP*(y+1.68)
+			window.rotation.y=atan2(slit.x,slit.z)
+			tower.add_child(window)
+	_watch_course(tower,Vector3(0,32.22,0),1.68,1.85,1.4,bronze,0.0)
+	for q in [-1.0,1.0]:
+		var s:=float(q)
+		var claw: Array[Vector3]=[Vector3(s*1.24,32.45,0),Vector3(s*2.05,34.52,0.20),
+			Vector3(s*2.33,36.88,-0.08),Vector3(s*2.03,38.48,-0.16)]
+		for j in 3:
+			_watch_strut(tower,claw[j],claw[j+1],0.69-float(j)*0.19,0.52-float(j)*0.19,obsidian)
+		_watch_course(tower,Vector3(s*1.22,33.08,0),0.75,0.65,0.21,bronze,0.0)
+	eye=Node3D.new()
+	eye.name="EyeOfHoney"
+	eye.position=Vector3(0,35.60,0)
+	tower.add_child(eye)
+	var ball:=MeshInstance3D.new()
+	var globe:=SphereMesh.new()
+	globe.radius=1.59
+	globe.height=2.08
+	globe.radial_segments=24
+	globe.rings=12
+	ball.mesh=globe
+	ball.scale=Vector3(1.0,0.76,0.57)
+	var lens := Shader.new()
+	lens.code="""
+shader_type spatial;
+render_mode unshaded,cull_disabled;
+void fragment(){
+	vec2 p=(UV-vec2(.5,.5))*vec2(2.,1.);
+	float turn=atan(p.y,p.x);
+	float rim=pow(clamp(1.-abs(dot(NORMAL,VIEW)),0.,1.),2.3);
+	float veins=.5+.5*sin(19.*turn+TIME*.72+3.*sin(turn*9.+TIME*.23));
+	float fil=.42+.38*sin(length(p)*18.-TIME*.88);
+	vec3 core=mix(vec3(.70,.16,.018),vec3(1.,.66,.18),clamp(.36+veins*.24+fil*.20+rim*.18,0.,1.));
+	ALBEDO=core;
+	EMISSION=core*(.19+rim*.34);
+}
+"""
+	var lens_mat:=ShaderMaterial.new()
+	lens_mat.shader=lens
+	ball.material_override=lens_mat
 	eye.add_child(ball)
-	var pupil := MeshInstance3D.new(); var pm := BoxMesh.new(); pm.size = Vector3(0.22, 1.2, 0.2)
-	var black := StandardMaterial3D.new(); black.albedo_color = Color(0, 0, 0); black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	pm.material = black; pupil.mesh = pm; pupil.position = Vector3(0, 0, 1.55)
+	var pupil:=MeshInstance3D.new()
+	var lens_dark:=SphereMesh.new()
+	lens_dark.radius=0.35
+	lens_dark.height=0.97
+	lens_dark.rings=7
+	lens_dark.radial_segments=13
+	pupil.mesh=lens_dark
+	pupil.scale=Vector3(0.58,1.17,0.38)
+	pupil.position.z=0.89
+	pupil.material_override=_ember_material(Color(0.09,0.027,0.014),0.0)
 	eye.add_child(pupil)
-	var flame := Smoke.new().build(Vector3(0, 0.6, 0), "embers")
+	var flame:=Smoke.new().build(Vector3(0,0.57,0),"embers")
 	eye.add_child(flame)
-	var l := OmniLight3D.new(); l.light_color = Color(1.0, 0.5, 0.1); l.light_energy = 4.0; l.omni_range = 30.0
-	eye.add_child(l)
+	var light:=OmniLight3D.new()
+	light.light_color=Color(1.0,0.5,0.13)
+	light.light_energy=2.6
+	light.omni_range=21.0
+	eye.add_child(light)
+
+
+func _watch_course(p: Node3D, at: Vector3, bottom: float, top: float, h: float,
+		mat: Material, skew: float) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.radial_segments=8
+	mesh.rings=2
+	mesh.bottom_radius=bottom
+	mesh.top_radius=top
+	mesh.height=h
+	m.mesh=mesh
+	m.material_override=mat
+	m.position=at
+	m.rotation.y=skew
+	p.add_child(m)
+	return m
+
+
+func _watch_strut(p: Node3D, a: Vector3, b: Vector3, old: float, next: float, mat: Material) -> void:
+	var run:=b-a
+	var member:=_watch_course(p,(a+b)*0.5,old,next,run.length()+0.025,mat,0.0)
+	member.basis=Basis(Quaternion(Vector3.UP,run.normalized()))
+
+
+func _ember_material(c: Color,e:float) -> StandardMaterial3D:
+	var m:=StandardMaterial3D.new()
+	m.albedo_color=c
+	m.roughness=0.73
+	m.emission_enabled=e>0.0
+	m.emission=c
+	m.emission_energy_multiplier=e
+	return m
 
 
 func _mine_door(at: Vector3, out: Vector3, level) -> void:
@@ -191,21 +320,67 @@ func _into_mine(b) -> void:
 
 
 func _ash() -> CPUParticles3D:
-	var p := CPUParticles3D.new(); p.name = "Ash"
-	p.position = c + Vector3(0, 16.0, 0); p.amount = 260; p.lifetime = 9.0
-	var q := QuadMesh.new(); q.size = Vector2(0.09, 0.09)
-	var m := StandardMaterial3D.new(); m.albedo_color = Color(0.35, 0.33, 0.33, 0.9); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	q.material = m; p.mesh = q
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; p.emission_box_extents = Vector3(r, 2, r)
-	p.direction = Vector3(0.3, -1, 0.1); p.spread = 20.0; p.initial_velocity_min = 0.6; p.initial_velocity_max = 1.4
-	p.gravity = Vector3(0.2, -0.6, 0)
+	var p := CPUParticles3D.new()
+	p.name="LooseAshFlakes"
+	p.position=c+Vector3(0,14.8,0)
+	p.amount=188
+	p.lifetime=8.9
+	p.preprocess=8.7
+	p.randomness=0.68
+	p.emission_shape=CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents=Vector3(r*1.05,4.0,r*1.08)
+	p.direction=Vector3(0.75,-0.50,0.42).normalized()
+	p.spread=34.0
+	p.initial_velocity_min=0.73
+	p.initial_velocity_max=2.2
+	p.gravity=Vector3(0.46,-0.53,0.21)
+	p.scale_amount_min=0.34
+	p.scale_amount_max=1.39
+	p.angle_min=-160.0
+	p.angle_max=160.0
+	p.angular_velocity_min=-70.0
+	p.angular_velocity_max=72.0
+	var fade:=Gradient.new()
+	fade.set_color(0,Color(0.41,0.35,0.33,0.0))
+	fade.add_point(0.27,Color(0.56,0.49,0.44,0.75))
+	fade.add_point(0.63,Color(0.39,0.33,0.28,0.58))
+	fade.set_color(3,Color(0.38,0.35,0.33,0.0))
+	p.color_ramp=fade
+	var q:=QuadMesh.new()
+	q.size=Vector2(0.15,0.103)
+	var m:=StandardMaterial3D.new()
+	m.albedo_texture=_ash_skin()
+	m.vertex_color_use_as_albedo=true
+	m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode=BaseMaterial3D.BILLBOARD_PARTICLES
+	q.material=m
+	p.mesh=q
+	p.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return p
+
+
+static var _flake_skin: Texture2D
+static func _ash_skin() -> Texture2D:
+	if _flake_skin:
+		return _flake_skin
+	const SIDE:=24
+	var im:=Image.create_empty(SIDE,SIDE,false,Image.FORMAT_RGBA8)
+	for y in SIDE:
+		for x in SIDE:
+			var p:=Vector2((float(x)+0.5)/SIDE,(float(y)+0.5)/SIDE)*2.0-Vector2.ONE
+			var angle:=p.angle()
+			var limit:=0.69+0.12*sin(angle*3.0+0.72)+0.087*cos(angle*8.0-0.9)
+			var edge:=1.0-smoothstep(limit-0.15,limit+0.045,(p*Vector2(0.86,1.16)).length())
+			var shade:=0.83+0.12*sin(x*1.28+y*1.63)
+			im.set_pixel(x,y,Color(shade,shade,shade,edge))
+	_flake_skin=ImageTexture.create_from_image(im)
+	return _flake_skin
 
 
 func _embers() -> CPUParticles3D:
 	var p := CPUParticles3D.new(); p.name = "Embers"
-	p.position = c; p.amount = 140; p.lifetime = 4.0
+	p.position = c; p.amount = 82; p.lifetime = 4.0
 	var q := QuadMesh.new(); q.size = Vector2(0.07, 0.07)
 	var m := StandardMaterial3D.new(); m.albedo_color = Color(1.0, 0.55, 0.15); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; q.material = m; p.mesh = q

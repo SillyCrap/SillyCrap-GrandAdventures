@@ -79,6 +79,7 @@ var _cave_environment: Environment
 var _cave_source: Environment
 var _bog_blend := 0.0
 var _cliff_blend := 0.0
+var _gloom_blend := 0.0
 
 
 func _snowfall() -> void:
@@ -174,7 +175,12 @@ func _gusts(dt: float) -> void:
 	if squalls != null and cover < 0.55:
 		local_cliff = squalls.exposure_at(target.global_position)*0.79 			+ squalls.exposure_at(cam.global_position)*0.21
 	_cliff_blend = lerpf(_cliff_blend,local_cliff,1.0-exp(-dt*2.1))
-	_local_view(cover, _bog_blend, _cliff_blend)
+	var canopy:=get_tree().get_first_node_in_group("gloom_ashen_ceiling")
+	var ash_cover := 0.0
+	if canopy != null and cover < 0.45:
+		ash_cover=canopy.cover_at(target.global_position)*0.76+canopy.cover_at(cam.global_position)*0.24
+	_gloom_blend=lerpf(_gloom_blend,ash_cover,1.0-exp(-dt*2.75))
+	_local_view(cover, _bog_blend, _cliff_blend, _gloom_blend)
 	var local_melt := Paths.thermal(target.global_position)
 	var air := (1.0 - smoothstep(0.02, 0.64, _cave_blend)) * (1.0 - maxf(_bog_blend * 0.94, local_melt * 0.91))
 	for particle: CPUParticles3D in [flakes, haze, glints]:
@@ -194,8 +200,8 @@ func _gusts(dt: float) -> void:
 
 # Each camera has its own atmosphere; one player can be in the Bog while
 # another is outside or in the cave. No shared sky, weather or light gets mutated.
-func _local_view(blend: float, bog: float, cliff := 0.0) -> void:
-	if blend <= 0.001 and bog <= 0.001 and cliff <= 0.001:
+func _local_view(blend: float, bog: float, cliff := 0.0, gloomy := 0.0) -> void:
+	if blend <= 0.001 and bog <= 0.001 and cliff <= 0.001 and gloomy <= 0.001:
 		cam.environment = null
 		return
 	var world := cam.get_world_3d()
@@ -215,8 +221,9 @@ func _local_view(blend: float, bog: float, cliff := 0.0) -> void:
 	Valley.CHAMBER_LIGHTS.apply_camera_fog(_cave_environment, target.global_position, blend)
 	_cave_environment.ambient_light_energy = outside.ambient_light_energy * lerpf(1.0, 0.46, blend) * lerpf(1.0,0.54,deep_court)
 	_cave_environment.tonemap_exposure = outside.tonemap_exposure * lerpf(1.0, 0.95, blend) * lerpf(1.0,0.94,deep_court)
+	_cave_environment.background_energy_multiplier = outside.background_energy_multiplier
 	_cave_environment.fog_enabled = outside.fog_enabled
-	_cave_environment.fog_mode = Environment.FOG_MODE_DEPTH if maxf(bog,cliff) > 0.01 else outside.fog_mode
+	_cave_environment.fog_mode = Environment.FOG_MODE_DEPTH if maxf(bog,maxf(cliff,gloomy)) > 0.01 else outside.fog_mode
 	_cave_environment.fog_density = outside.fog_density * lerpf(1.0, 0.17, blend)
 	_cave_environment.fog_light_color = outside.fog_light_color.lerp(Color(0.67, 0.45, 0.27), blend * 0.48)
 	_cave_environment.fog_sky_affect = outside.fog_sky_affect
@@ -238,6 +245,19 @@ func _local_view(blend: float, bog: float, cliff := 0.0) -> void:
 		_cave_environment.fog_sun_scatter = 0.14 * opacity
 		_cave_environment.fog_sky_affect = lerpf(outside.fog_sky_affect, 0.80, opacity)
 		_cave_environment.ambient_light_energy *= lerpf(1.0, 0.84, opacity)
+	elif gloomy > 0.015 and blend < 0.53:
+		var ash:=smoothstep(0.0,0.94,gloomy)
+		_cave_environment.background_energy_multiplier = outside.background_energy_multiplier*lerpf(1.0,0.20,ash)
+		_cave_environment.ambient_light_energy *= lerpf(1.0,0.31,ash)
+		_cave_environment.tonemap_exposure *= lerpf(1.0,0.86,ash)
+		_cave_environment.fog_enabled = true
+		_cave_environment.fog_depth_begin = 7.5+distance*0.66
+		_cave_environment.fog_depth_end = lerpf(175.0,86.0,ash)
+		_cave_environment.fog_depth_curve = 0.91
+		_cave_environment.fog_density = lerpf(outside.fog_density*6.0,0.39,ash)
+		_cave_environment.fog_light_color = outside.fog_light_color.lerp(Color(0.31,0.25,0.22),ash*0.88)
+		_cave_environment.fog_light_energy=lerpf(outside.fog_light_energy,0.61,ash)
+		_cave_environment.fog_sky_affect=lerpf(outside.fog_sky_affect,0.70,ash)
 	elif cliff > 0.02 and blend < 0.50:
 		var whiten := smoothstep(0.025,0.90,cliff)
 		_cave_environment.fog_enabled = true
