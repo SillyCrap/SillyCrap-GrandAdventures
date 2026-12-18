@@ -17,6 +17,14 @@ var bell_rings := 0
 var _bell_swing := 0.0
 var _rung_by := {}                      # pet -> its last interact time we answered
 
+const MARKET_ROUTE := [
+	Vector2(-69.0, -410.2), Vector2(-72.6, -405.2), Vector2(-78.5, -403.5),
+	Vector2(-86.2, -403.1), Vector2(-94.0, -407.2), Vector2(-98.9, -414.1),
+	Vector2(-94.6, -421.13),
+]
+const MARKET_INN := Vector2(-84.1, -397.8)
+const MARKET_STALLS := [Vector2(-76.2, -400.3), Vector2(-92.9, -402.7), Vector2(-91.0, -412.1)]
+
 const STREET := 1.2                     # extra clear room either side of the trail
 
 
@@ -97,8 +105,89 @@ static func street(c: Vector3, r: float, step := 6.0) -> Array:
 
 # ------------------------------------------------------------------ Lantern Pass
 
+## Leave the new path and its moved buildings clear of spawned trees and rocks.
+static func market_clear(x: float, z: float) -> bool:
+	if x < -108.0 or x > -63.0 or z < -430.0 or z > -391.0:
+		return false
+	var p := Vector2(x, z)
+	if p.distance_to(MARKET_INN) < 5.3:
+		return true
+	for stall in MARKET_STALLS:
+		if p.distance_to(stall) < 2.3:
+			return true
+	for i in MARKET_ROUTE.size() - 1:
+		if p.distance_to(Geometry2D.get_closest_point_to_segment(p, MARKET_ROUTE[i], MARKET_ROUTE[i+1])) < 2.5:
+			return true
+	return false
+
+
+func _market_overlap(at: Vector3, r: float) -> bool:
+	var p := Vector2(at.x, at.z)
+	if p.distance_to(MARKET_INN) < r + 5.6:
+		return true
+	for stall in MARKET_STALLS:
+		if p.distance_to(stall) < r + 2.4:
+			return true
+	for i in MARKET_ROUTE.size() - 1:
+		if p.distance_to(Geometry2D.get_closest_point_to_segment(p, MARKET_ROUTE[i], MARKET_ROUTE[i+1])) < r + 2.4:
+			return true
+	return false
+
+
+## The new lane begins and ends on the old climb, so the market never blocks it.
+## Its whole length sits on the same leveled, collidable town shelf.
+func _market_lane(y: float) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in MARKET_ROUTE.size():
+		var prev: Vector2 = MARKET_ROUTE[maxi(0, i-1)]
+		var next: Vector2 = MARKET_ROUTE[mini(i+1, MARKET_ROUTE.size()-1)]
+		var at: Vector2 = MARKET_ROUTE[i]
+		var stride: Vector2 = (next - prev).normalized()
+		var across := Vector2(-stride.y, stride.x)
+		var half := 1.55 if i == 0 or i == MARKET_ROUTE.size()-1 else 1.90
+		for k in [-1.0, 1.0]:
+			var p: Vector2 = at + across * half * k
+			st.add_vertex(Vector3(p.x, y + 0.035, p.y))
+	for i in MARKET_ROUTE.size()-1:
+		var j := i*2
+		st.add_index(j); st.add_index(j+2); st.add_index(j+1)
+		st.add_index(j+1); st.add_index(j+2); st.add_index(j+3)
+	st.generate_normals()
+	var paving := MeshInstance3D.new()
+	paving.name = "LanternMarketFlagstones"
+	paving.mesh = st.commit()
+	paving.material_override = Mats.stone()
+	paving.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(paving)
+
+	var inn := Architecture.house(7.0, 4.2, 2, "gold")
+	inn.name = "WarmMugInn"
+	inn.position = Vector3(MARKET_INN.x, y, MARKET_INN.y)
+	inn.rotation.y = PI
+	add_child(inn)
+	houses.append(inn)
+	_sign(inn.position + Vector3(0, 7.6, 0), "THE WARM MUG INN", Color(1.0, 0.85, 0.5), inn.rotation.y)
+	for i in MARKET_STALLS.size():
+		var at: Vector2 = MARKET_STALLS[i]
+		var angle: float = [PI, -2.54, 0.68][i]
+		var stall := Kit.place(self, ["stall_red", "stall_veg", "market_goods"][i],
+			Vector3(at.x, y, at.y), angle, 2.6, "box")
+		if stall:
+			stalls.append(stall)
+	for i in [1, 5]:
+		var p: Vector2 = MARKET_ROUTE[i]
+		var target: Vector2 = MARKET_ROUTE[3]
+		var yaw := atan2(target.x-p.x, target.y-p.y) + PI
+		_sign(Vector3(p.x, y + 2.6, p.y), "MARKET LANE", Color(1.0, 0.76, 0.45), yaw)
+	for at in [Vector3(-74.8, y, -403.6), Vector3(-79.2, y, -406.0),
+			Vector3(-89.0, y, -406.7), Vector3(-96.7, y, -407.4)]:
+		_stone_lantern(at)
+
+
 func _lantern_pass(pad: Array) -> void:
 	var c: Vector3 = pad[0]; var r: float = pad[1]
+	_market_lane(c.y)
 	var tiles := ["red", "green", "grey", "gold"]
 	var k := 0
 	for ring in [[r * 0.5, 14], [r * 0.78, 20]]:
@@ -106,18 +195,15 @@ func _lantern_pass(pad: Array) -> void:
 		for i in cnt:
 			var a := TAU * i / cnt + rr * 0.1
 			var at := c + Vector3(cos(a), 0, sin(a)) * rr
-			var inn := houses.is_empty()
-			var wd := 7.0 if inn else 4.6 + (k % 3) * 0.6
-			if not off_street(at, wd * 0.6 + 0.6) or _crowded(at, wd * 0.6 + 3.2):
+			var wd := 4.6 + (k % 3) * 0.6
+			if not off_street(at, wd * 0.6 + 0.6) or _crowded(at, wd * 0.6 + 3.2) or _market_overlap(at, wd*0.62 + 0.8):
 				continue
-			var h := Architecture.house(wd, 4.2, 2 if inn or k % 4 == 1 else 1, tiles[k % tiles.size()])
+			var h := Architecture.house(wd, 4.2, 2 if k % 4 == 1 else 1, tiles[k % tiles.size()])
 			h.position = at
 			var to: Vector3 = c - at
 			h.rotation.y = atan2(to.x, to.z)
 			add_child(h)
 			houses.append(h)
-			if inn:
-				_sign(at + Vector3(0, 7.6, 0), "THE WARM MUG INN", Color(1.0, 0.85, 0.5), h.rotation.y)
 			k += 1
 	var st := street(c, r - 2.0, 6.0)
 	for j in st.size():                                                  # lanterns strung across the street
@@ -127,12 +213,6 @@ func _lantern_pass(pad: Array) -> void:
 		_wire(p + side + Vector3(0, 3.5, 0), p - side + Vector3(0, 3.5, 0))
 		for f in [0.3, 0.7]:
 			add_child(HangingLantern.new().build((p + side).lerp(p - side, f) + Vector3(0, 3.3, 0), 0.4, j % 3 == 0 and f < 0.5))
-		if j % 2 == 1 and stalls.size() < 5:                             # stalls along the street
-			var s_at: Vector3 = p + side * 1.6 * (1.0 if j % 4 == 1 else -1.0)
-			if off_street(s_at, 1.2):
-				var n := Kit.place(self, ["stall_red", "stall_veg", "market_goods"][stalls.size() % 3], s_at, atan2(-side.x, -side.z) * (1.0 if j % 4 == 1 else -1.0), 2.6, "box")
-				if n:
-					stalls.append(n)
 	sky = SkyLanterns.new().build(c, 70, r * 0.95, true)                 # lanterns everywhere, floating over the pass
 	add_child(sky)
 	rising = SkyLanterns.new().build(c, 24, r * 0.6, false)              # and more going up all the time, off on the wind
