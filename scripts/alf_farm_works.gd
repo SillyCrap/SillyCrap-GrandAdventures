@@ -32,7 +32,7 @@ static func dress(parent: Node3D, ground) -> void:
 static func _bands(root: Node3D,ground) -> void:
 	const STEPS := 25
 	const CROSS := 5
-	const ANCHOR := Vector3(210.,115.,-636.)
+	const ANCHOR := Vector3(188.,115.,-637.)
 	var soil := SurfaceTool.new()
 	soil.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var greens := MultiMesh.new()
@@ -48,10 +48,10 @@ static func _bands(root: Node3D,ground) -> void:
 	var xfs: Array[Transform3D] = []
 	var masonry: Array[Transform3D] = []
 	var bands := [
-		Vector4(206.6,-647.0,10.9,4.45),
-		Vector4(209.35,-646.0,15.8,3.75),
-		Vector4(212.15,-643.6,16.4,3.25),
-		Vector4(214.45,-641.6,13.8,2.63),
+		Vector4(185.00,-640.5,10.2,1.22),
+		Vector4(187.24,-640.5,10.0,1.34),
+		Vector4(189.43,-640.7,9.5,1.46),
+		Vector4(191.60,-640.4,8.0,1.20),
 	]
 	for row in bands.size():
 		var band: Vector4 = bands[row]
@@ -69,7 +69,7 @@ static func _bands(root: Node3D,ground) -> void:
 			if i%2==1 and i>2 and i<STEPS-1:
 				var p := Vector3(x+.08*cos(i*2.),0,z)
 				p.y=ground.ground_y(p.x,p.z)+.09
-				var s := .55+.32*(.5+.5*sin(i*2.39+row))
+				var s := .51+.25*(.5+.5*sin(i*2.39+row))
 				xfs.append(Transform3D(Basis(Vector3.UP,i*2.39+row).scaled(Vector3.ONE*s),p-ANCHOR))
 			if i>1 and i<STEPS:
 				var bx := x+span+.02*sin(i*1.74)
@@ -156,6 +156,8 @@ static func _yard(root: Node3D,ground) -> void:
 			work.add_child(drying)
 	for p: Vector2 in [Vector2(192.1,-624.5),Vector2(190.5,-624.2),Vector2(189.8,-623.5)]:
 		_vessel(root,Vector3(p.x,ground.ground_y(p.x,p.y),p.y),.28+.047*cos(p.y))
+	_crate(root,ground,Vector2(191.6,-625.9),.20,1.0)
+	_crate(root,ground,Vector2(190.85,-625.8),-.15,.89)
 	var plank := Architecture._box(work,Vector3(1.56,.35,.082),Vector3(0,1.48,.68),dark)
 	var title := Label3D.new()
 	title.text="ALF’S DRYING RACK"
@@ -165,6 +167,38 @@ static func _yard(root: Node3D,ground) -> void:
 	title.modulate=Color(.91,.81,.51)
 	title.position=Vector3(0,0,.044)
 	plank.add_child(title)
+
+
+static func _crate(root: Node3D,ground,p:Vector2,heading:float,s:float) -> void:
+	var crate := Node3D.new()
+	crate.name="HoneyweedHarvestCrate"
+	crate.position=Vector3(p.x,ground.ground_y(p.x,p.y)+.01,p.y)
+	crate.rotation.y=heading
+	crate.scale=Vector3.ONE*s
+	root.add_child(crate)
+	var wood := Mats.wood()
+	var dark := Mats.dark_wood()
+	for k in 4:
+		var y := .14+float(k)*.103
+		for side:float in [-1.0,1.0]:
+			Architecture._box(crate,Vector3(.69,.088,.061),Vector3(0,y,side*.24),wood if k%3>0 else dark)
+			Architecture._box(crate,Vector3(.058,.088,.45),Vector3(side*.332,y,0),wood)
+	for side:float in [-1.0,1.0]:
+		for corner:float in [-1.0,1.0]:
+			Architecture._box(crate,Vector3(.084,.54,.086),Vector3(side*.303,.27,corner*.216),dark)
+	for k in 4:
+		var sprig := MeshInstance3D.new()
+		sprig.mesh=WeedField.plant_mesh()
+		sprig.position=Vector3(-.25+k*.14,.42,.04*cos(k*1.3))
+		sprig.scale=Vector3.ONE*(.23+k*.023)
+		sprig.rotation=Vector3(1.10+.063*k,k*1.09,.18*k)
+		var dried := StandardMaterial3D.new()
+		dried.vertex_color_use_as_albedo=true
+		dried.cull_mode=BaseMaterial3D.CULL_DISABLED
+		dried.albedo_color=Color(.79,.83,.56)
+		dried.roughness=.87
+		sprig.material_override=dried
+		crate.add_child(sprig)
 
 
 static func _vessel(root: Node3D,at: Vector3,r: float) -> void:
@@ -184,6 +218,20 @@ static func _vessel(root: Node3D,at: Vector3,r: float) -> void:
 	ring.mesh=lip
 	ring.position=at+Vector3.UP*(r*1.77)
 	root.add_child(ring)
+	var binding := StandardMaterial3D.new()
+	binding.albedo_color=Color(.21,.17,.135)
+	binding.roughness=.66
+	binding.metallic=.56
+	for dy:float in [.41,1.33]:
+		var loop := MeshInstance3D.new()
+		var rope := TorusMesh.new()
+		rope.inner_radius=r*(.86 if dy>1.0 else .91)
+		rope.outer_radius=r*(.945 if dy>1.0 else .996)
+		rope.rings=10;rope.ring_segments=5
+		rope.material=binding
+		loop.mesh=rope
+		loop.position=at+Vector3.UP*r*dy
+		root.add_child(loop)
 	var glaze := MeshInstance3D.new()
 	var disk := CylinderMesh.new()
 	disk.top_radius=r*.81;disk.bottom_radius=r*.81;disk.height=.025

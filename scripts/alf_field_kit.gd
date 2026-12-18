@@ -30,16 +30,16 @@ static func dress(model: Node3D) -> Node3D:
 	var iron := _finish(Color(.30,.34,.31),.53)
 	iron.metallic = .59
 
-	_rod(kit,"HarnessOverBack",Vector3(-.177,.493,-.206),Vector3(-.083,.574,-.21),.013,leather)
-	_rod(kit,"HarnessAcrossBack",Vector3(-.083,.574,-.21),Vector3(.079,.566,-.223),.014,leather)
-	_rod(kit,"HarnessDownFlank",Vector3(.079,.566,-.223),Vector3(.172,.475,-.24),.013,leather)
+	_rod(kit,"HarnessOverBack",Vector3(-.174,.489,-.208),Vector3(-.129,.523,-.199),.013,leather)
+	_rod(kit,"HarnessAcrossBack",Vector3(.100,.524,-.106),Vector3(.135,.498,-.132),.014,leather)
+	_rod(kit,"HarnessDownFlank",Vector3(.135,.498,-.132),Vector3(.152,.445,-.137),.013,leather)
 
-	var pouch := Vector3(.175,.425,-.232)
-	_oval(kit,"OilskinSeedPouch",pouch,Vector3(.067,.098,.093),canvas)
-	_oval(kit,"FoldedSeedPouchFlap",pouch+Vector3(.034,.048,-.001),Vector3(.047,.051,.083),flap)
-	_oval(kit,"JadePouchFastener",pouch+Vector3(.076,.035,.011),Vector3(.012,.019,.018),jade)
+	var pouch := Vector3(.149,.411,-.134)
+	_oval(kit,"OilskinSeedPouch",pouch,Vector3(.047,.073,.064),canvas)
+	_oval(kit,"FoldedSeedPouchFlap",pouch+Vector3(.028,.034,-.001),Vector3(.031,.039,.059),flap)
+	_oval(kit,"JadePouchFastener",pouch+Vector3(.057,.030,.008),Vector3(.008,.013,.013),jade)
 	for i in 5:
-		var at := pouch+Vector3(.071,-.012+.007*sin(i*.91),-.050+i*.021)
+		var at := pouch+Vector3(.052,-.008+.006*sin(i*.91),-.037+i*.015)
 		_rod(kit,"PouchSaddleStitch",at,at+Vector3(.001,.004,.010),.0019,thread)
 
 	var case_at := Vector3(-.168,.432,-.213)

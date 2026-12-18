@@ -238,7 +238,8 @@ void fragment() {
 	float veins = sin(ground_xy.x * 0.82 + sin(ground_xy.y * 0.62)) * 0.15 + sin(ground_xy.y * 1.71 + ground_xy.x * 0.36) * 0.12;
 	float paths = COLOR.b;
 	vec2 p=ground_xy;
-	float grains=sin(p.x*18.+sin(p.y*27.))*sin(p.y*19.7+p.x*7.2)*.5+.5;
+	float alias_guard = 1. - smoothstep(.032,.115,max(length(dFdx(p)),length(dFdy(p))));
+	float grains=.5+sin(p.x*18.+sin(p.y*27.))*sin(p.y*19.7+p.x*7.2)*.5*alias_guard;
 	float gravel=smoothstep(.73,.99,grains)*(0.5+0.5*sin(p.y*4.61+p.x*5.2));
 	float furrow = COLOR.g;
 	float passage = 1.0 - smoothstep(1.05, 2.2, abs(p.x - (190.8 + (p.y + 629.6) * -0.24)));
