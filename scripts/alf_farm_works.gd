@@ -1,25 +1,125 @@
 extends Node3D
 ## Dressing for the terraced agricultural spur. No collision or plot expansion;
 ## the wing beds are nursery stock. The main field owns all recovery gameplay.
-const FINISH := """
-shader_type spatial;
-render_mode cull_disabled;
-varying vec3 p;
-float h(vec2 v){return fract(sin(dot(v,vec2(53.23,117.1)))*40391.71);}
-float n(vec2 v){vec2 i=floor(v),f=fract(v);f=f*f*(3.-2.*f);
-return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-void vertex(){p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
-void fragment(){
-	float bank=1.-smoothstep(.38,.98,abs(UV.x*2.-1.));
-	float mulch=n(vec2(p.x*9.+p.z*2.,p.z*5.4));
-	float chunk=n(vec2(p.x*2.3,p.z*2.8));
-	float streak=sin(p.z*3.3+chunk*5.9)*.5+.5;
-	vec3 damp=mix(vec3(.11,.063,.029),vec3(.25,.145,.078),chunk);
-	vec3 edge=mix(vec3(.28,.25,.105),vec3(.22,.36,.087),mulch);
-	ALBEDO=mix(edge,damp,bank)*(.88+mulch*.21+streak*.11);
-	ROUGHNESS=.98-mulch*.12;
+static var _ground_shader: Shader
+static var _bank_shader: Shader
+static var _stone_shader: Shader
+
+# World-scale patches: no repeating UV sample, radial paint boundary or grid of
+# freckles. Decouple broad masses, scuffed footpaths, grain and stone color.
+const PATCH_NOISE := """
+float farm_hash(vec2 cell) {
+	vec3 v=fract(vec3(cell.xyx)*vec3(.1031,.11369,.13787));
+	v+=dot(v,v.yzx+19.19);
+	return fract((v.x+v.y)*v.z);
+}
+float farm_noise(vec2 p) {
+	vec2 i=floor(p), f=fract(p);
+	f=f*f*(3.-2.*f);
+	return mix(mix(farm_hash(i),farm_hash(i+vec2(1,0)),f.x),
+		mix(farm_hash(i+vec2(0,1)),farm_hash(i+vec2(1,1)),f.x),f.y);
+}
+float noise_band(vec2 p, float footprint) {
+	return mix(farm_noise(p),.5,smoothstep(.22,.91,footprint));
+}
+vec3 contour_bump(vec3 p, vec3 n, float h) {
+	vec3 a=dFdx(p), b=dFdy(p);
+	vec3 rx=cross(b,n), ry=cross(n,a);
+	float det=dot(a,rx);
+	vec3 d=sign(det)*(rx*dFdx(h)+ry*dFdy(h))/max(abs(det),.000001);
+	return normalize(n-d*min(1.,.34/max(length(d),.001)));
 }
 """
+const SOIL := """
+uniform int finish_kind = 0; // 0: landscape blend, 1: working plot, 2: nursery
+varying vec3 world_at;
+void vertex(){world_at=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
+void fragment(){
+	vec2 p=world_at.xz;
+	float ps=max(length(dFdx(p)),length(dFdy(p)));
+	mat2 turn=mat2(vec2(.818,.575),vec2(-.575,.818));
+	vec2 drift=vec2(farm_noise(p*.172+vec2(9.1,29.7)),farm_noise(p*.147-vec2(17.2,59.2)))-.5;
+	float broad=noise_band(turn*p*.33+drift*1.7+38.2,ps*.33);
+	float silt=noise_band(turn*p*1.71+drift*2.7+19.7,ps*1.71);
+	float grain=noise_band(turn*p*7.8+drift*4.13-63.13,ps*7.8);
+	float chip=noise_band(p*2.68+drift*2.33+vec2(180.,-82.1),ps*2.68);
+	float wet=smoothstep(.39,.75,broad*.75+silt*.33);
+	float pebbles=smoothstep(.70,.90,chip)*smoothstep(.40,.77,silt);
+	vec3 gaps=mix(vec3(.198,.146,.101),vec3(.33,.278,.171),silt*.42+broad*.51);
+	vec3 leaves=mix(vec3(.175,.233,.098),vec3(.35,.40,.193),broad*.61+silt*.34);
+	vec3 moss=mix(vec3(.21,.28,.105),vec3(.316,.37,.162),grain);
+	leaves=mix(leaves,moss,smoothstep(.36,.72,broad+silt*.22)*.56);
+	vec3 turned=mix(vec3(.159,.084,.044),vec3(.285,.172,.099),broad*.68+silt*.22+grain*.13);
+	if(finish_kind==0){
+		vec2 plot = abs(p-vec2(200.5,-633.55))-vec2(5.17,8.1);
+		float dug=1.-smoothstep(-.68,.85,max(plot.x,plot.y)+drift.y*.54);
+		float trail_x=191.18-(p.y+629.6)*.24+drift.x*.96;
+		float foot=(1.-smoothstep(.73,1.98,abs(p.x-trail_x)))*smoothstep(-642.7,-636.6,p.y)*(1.-smoothstep(-626.4,-620.7,p.y));
+		float wear=clamp(max(foot*(.64+broad*.30),dug*(.65+silt*.27)),0.,1.);
+		ALBEDO=mix(leaves,gaps,wear);
+		// Ground and sky meet on a feathered, offset boundary, never a rectangular paint chip.
+		float bank=length((p-vec2(196.0,-630.0)+drift*3.6)/vec2(17.9,16.7));
+		float coverage=1.-smoothstep(.64,.99,bank-.15*(broad-.5)-.11*(silt-.5));
+		ALPHA=coverage*.97;
+	}else if(finish_kind==1){
+		float shoulder=abs(COLOR.r-.24)*11.;
+		ALBEDO=mix(turned,gaps,clamp(shoulder*.60+pebbles*.31,0.,.86));
+	}else{
+		float crown=1.-smoothstep(.34,.98,abs(UV.x*2.-1.)+drift.y*.22);
+		ALBEDO=mix(mix(gaps,leaves,broad*.34),turned,crown);
+	}
+	ALBEDO*=.84+grain*.22+silt*.09;
+	ALBEDO=mix(ALBEDO,vec3(.38,.35,.267),pebbles*.22);
+	NORMAL=contour_bump(VERTEX,normalize(NORMAL),silt*.037+grain*.019+pebbles*.051);
+	ROUGHNESS=.98-wet*.12-pebbles*.10;
+	SPECULAR=.21+pebbles*.10;
+}
+"""
+const DRY_STONE := """
+varying vec3 world_at;
+void vertex(){world_at=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
+void fragment(){
+	vec2 p=world_at.xz+world_at.y*vec2(.57,-.73);
+	float ps=max(length(dFdx(p)),length(dFdy(p)));
+	float wide=noise_band(p*1.75+vec2(8.3,41.7),ps*1.75);
+	float grit=noise_band(p*12.3+53.74,ps*12.3);
+	float split=noise_band(vec2(p.x*4.0+p.y*2.2,p.y*6.90)+wide,ps*7.);
+	float moss=smoothstep(.43,.85,wide*.76+split*.34);
+	float chips=smoothstep(.63,.90,split);
+	vec3 rock=COLOR.rgb*(.72+wide*.39+grit*.12)*(1.-chips*.15);
+	ALBEDO=mix(rock,vec3(.24,.28,.122),moss*.34);
+	NORMAL=contour_bump(VERTEX,normalize(NORMAL),wide*.022+grit*.016-chips*.015);
+	ROUGHNESS=.94-chips*.13;
+	SPECULAR=.19+grit*.11;
+}
+"""
+
+
+static func soil_finish(mode: int) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	if mode == 0:
+		if not _ground_shader:
+			_ground_shader = Shader.new()
+			_ground_shader.code = "shader_type spatial; render_mode cull_back,blend_mix;" + PATCH_NOISE + SOIL
+		material.shader = _ground_shader
+	else:
+		if not _bank_shader:
+			_bank_shader = Shader.new()
+			# Keep the crop beds in the opaque pass and shadow sorting stable.
+			_bank_shader.code = "shader_type spatial; render_mode cull_disabled;" + PATCH_NOISE + SOIL.replace("ALPHA=coverage*.97;", "")
+		material.shader = _bank_shader
+	material.set_shader_parameter("finish_kind",mode)
+	return material
+
+
+static func _dry_stone() -> ShaderMaterial:
+	if not _stone_shader:
+		_stone_shader = Shader.new()
+		_stone_shader.code = "shader_type spatial;" + PATCH_NOISE + DRY_STONE
+	var material := ShaderMaterial.new()
+	material.shader = _stone_shader
+	return material
+
 
 static func dress(parent: Node3D, ground) -> void:
 	var root := Node3D.new()
@@ -85,11 +185,7 @@ static func _bands(root: Node3D,ground) -> void:
 	bed.name = "CurvedNurseryMulch"
 	bed.position=ANCHOR
 	bed.mesh = soil.commit()
-	var mat := ShaderMaterial.new()
-	var sh := Shader.new()
-	sh.code=FINISH
-	mat.shader=sh
-	bed.material_override=mat
+	bed.material_override=soil_finish(2)
 	bed.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(bed)
 	greens.instance_count=xfs.size()
@@ -114,10 +210,7 @@ static func _bands(root: Node3D,ground) -> void:
 	stacked.name="DryStoneContourEdges"
 	stacked.position=ANCHOR
 	stacked.multimesh=stone
-	var stone_color := StandardMaterial3D.new()
-	stone_color.vertex_color_use_as_albedo=true
-	stone_color.roughness=.93
-	stacked.material_override=stone_color
+	stacked.material_override=_dry_stone()
 	root.add_child(stacked)
 
 
