@@ -245,7 +245,13 @@ func _trail_dressing(terrain) -> void:
 		_lantern(Vector3(p.x + TRAIL_W + 0.6, terrain.ground_y(p.x + TRAIL_W + 0.6, p.y), p.y))
 	for i in range(2, TRAIL.size() - 1, 2):
 		var p: Vector3 = TRAIL[i]
-		Kit.place(self, "rocks_c", Vector3(p.x - TRAIL_W - 2.0, terrain.ground_y(p.x - TRAIL_W - 2.0, p.y) - 0.3, p.y), i * 0.9, 3.0, "box")
+		# The pass runs predominantly west, so a westward offset puts these
+		# props directly on the next segment. Set them on the local verge.
+		var prev: Vector3 = TRAIL[i - 1]
+		var next: Vector3 = TRAIL[i + 1]
+		var along := Vector2(next.x - prev.x, next.y - prev.y).normalized()
+		var edge := Vector2(p.x, p.y) + Vector2(along.y, -along.x) * (TRAIL_W + 4.15)
+		Kit.place(self, "rocks_c", Vector3(edge.x, terrain.ground_y(edge.x, edge.y) - 0.30, edge.y), i * 0.9, 3.0, "box")
 
 
 # ------------------------------------------------------------------ the city
