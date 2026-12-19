@@ -15,6 +15,12 @@ This is the shared handoff for humans and coding assistants. It tracks what is o
 
 **Quick access:** [Refresh the atlas flyover screenshots](ATLAS_SCREENSHOTS.md) from the current game checkout after a world change.
 
+## Build handoff for AI agents
+
+- [PR #71](https://github.com/SillyCrap/SillyCrap-GrandAdventures/pull/71) merged into `main` at `42a9b6c`. The tested revision passed 135/135 desktop Godot gameplay checks using already-imported Preview 23 assets. This is not a clean source import, Android hardware test, or performance benchmark. No new APK or tag was produced.
+- The owner uses GitHub Free. [The post-merge Actions run](https://github.com/SillyCrap/SillyCrap-GrandAdventures/actions/runs/50532857695) and its retry were blocked before any steps by GitHub's account billing/spending-limit check, as shown in the owner's run annotation. This is not a Godot test failure. Do not repeatedly rerun hosted Actions while this block is unresolved, or assume a paid upgrade is wanted.
+- For clean validation, use a signed-in full checkout of `main` or a complete source archive (including any required large-file assets). Run the clean Godot import, gameplay suite, and localhost co-op checks outside Actions. Keep Preview 23 as the current APK; don't publish or tag a replacement without a new request.
+
 ## Start here: traversal and regressions
 
 | ID | Priority / status | Work | Acceptance / handoff |
