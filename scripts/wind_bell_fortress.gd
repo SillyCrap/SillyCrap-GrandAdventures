@@ -18,7 +18,6 @@ const HOMES := [
 const UPPER_LANE := [Vector2(18.4,1.52),Vector2(19.8,-3.8),Vector2(22.0,-6.4),Vector2(26.5,-7.5),Vector2(32.0,-7.2)]
 const LOWER_LANE := [Vector2(23.1,1.4),Vector2(24.4,5.4),Vector2(27.8,8.35),Vector2(34.2,8.4)]
 const RESIDENTS := [
-	["Bellkeeper Baozi", Vector3(4.9, 0, 0.2), 1.70, Color("#c6a87a"), "We ring the big bell for fog. The little ones are just for gossip."],
 	["Auntie Buttercup", Vector3(28.3, 0, 7.8), 1.55, Color("#e4c3a0"), "Wide ramps, warm hay, and no stairs before breakfast."],
 	["Moss Hoof", Vector3(26.1, 0, -6.9), 1.82, Color("#8e7863"), "I sent the first batch of cloud butter down to Lantern Town."],
 	["Copper Nose", Vector3(34.0,0,1.8), 1.58, Color("#a47f57"), "The little path is steep, but at least it isn’t stairs."]
@@ -638,16 +637,39 @@ func _route_mark(high: Node3D) -> void:
 	_sign(p+Vector3(0,1.64,0.11),"WIND-BELL FORTRESS →",3.2,0.51)
 
 func _populate() -> void:
-	# Run after Folk's existing cast is ready, leaving all original residents
-	# (including Moo Shu at the mixed hub) and their spawn order unchanged.
+	# Relocate the original Carl, retaining his role, animation rig, network
+	# identity and the hidden-while-played state. No second Carl is spawned.
 	var main := get_tree().get_first_node_in_group(GameGraphics.HOST_GROUP)
 	if not main or not is_instance_valid(main.folk):
 		return
+	var folk = main.folk
+	var carl: Npc = folk.by_name.get("Carl")
+	if is_instance_valid(carl):
+		var milk: Array = carl.routine.front() if not carl.routine.is_empty() else []
+		var high = get_parent()
+		var home := CENTER+Vector3(4.9,0.0,0.2)
+		home.y = high.land_face_y(home.x,home.z)
+		var watch := CENTER+Vector3(4.1,0.0,2.1)
+		watch.y = high.land_face_y(watch.x,watch.z)
+		carl.home=home
+		carl.target=home
+		carl.global_position=home+Vector3.UP*.16
+		carl.velocity=Vector3.ZERO
+		carl.routine=[[home,"chat",14.0,-PI*.5],[watch,"view",9.0,0.0]]
+		carl.routine_i=0
+		for key in ["at_stop","last_pos","stuck_since"]:
+			carl.extra.erase(key)
+		# Baozi takes over the existing milk counter, so relocating Carl
+		# does not leave an empty shop or remove a purchase from the hub.
+		if milk.size() >= 5 and milk[1] == "sell" and milk[4] == "milk":
+			folk._add({"name":"Baozi","role":"keeper","model":"rat","height":0.91,
+				"at":milk[0],"voice":"rat","pitch":0.94,"roam":0.0,
+				"face":milk[3],"calls":milk[4],"vary":false})
 	for entry in RESIDENTS:
-		var home:Vector3 = CENTER+entry[1]
-		home.y=get_parent().ground_y(home.x,home.z)
-		var n: Npc = main.folk._add({"name":entry[0],"role":"local","model":"yak","height":entry[2],
-			"at":home,"voice":"ram","pitch":0.56,"speed":0.68,"roam":1.65,
+		var local_home:Vector3 = CENTER+entry[1]
+		local_home.y=get_parent().ground_y(local_home.x,local_home.z)
+		var n: Npc = folk._add({"name":entry[0],"role":"local","model":"yak","height":entry[2],
+			"at":local_home,"voice":"ram","pitch":0.56,"speed":0.68,"roam":1.65,
 			"color":entry[3],"vary":false})
 		n.next_line=INF
 		casts.append(n)
