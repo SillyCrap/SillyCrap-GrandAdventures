@@ -791,6 +791,10 @@ func _make_view(pl: Player, def: Dictionary) -> void:
 	pl.map_notice.hide()
 	pl.tag.add_child(pl.map_notice)
 	pl.map_notice.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	# BOTTOM_WIDE initially places a label inside its parent. Move both
+	# offsets below the name, including when its text changes mid-game.
+	pl.map_notice.offset_top = 3
+	pl.map_notice.offset_bottom = 3 + pl.map_notice.get_combined_minimum_size().y
 	pl.map_notice.grow_vertical = Control.GROW_DIRECTION_END
 	pl.map_notice.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	# A short hint belongs to the local camera, never to the shared banner.
@@ -875,6 +879,7 @@ func _layout(instant: bool) -> void:
 			pl.tag.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT if right else Control.PRESET_TOP_LEFT)
 			pl.tag.grow_horizontal = Control.GROW_DIRECTION_BEGIN if right else Control.GROW_DIRECTION_END
 			pl.tag.position = Vector2(pl.view.size.x-pl.tag.size.x-14 if right else 14,10)
+			pl.map_notice.grow_horizontal = pl.tag.grow_horizontal
 			pl.map_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT
 		if instant:
 			pl.view.position = r.position

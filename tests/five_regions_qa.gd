@@ -74,7 +74,10 @@ func _run() -> void:
 	for pl in main.players:
 		_check(pl.map_notice.get_parent() == pl.tag,"Discovery belongs to the wrong view")
 		var name_box: Rect2 = pl.tag.get_global_rect()
+		var notice: Rect2 = pl.map_notice.get_global_rect()
 		_check(pl.view.get_global_rect().grow(1).encloses(name_box),"Tag outside its view")
+		_check(pl.view.get_global_rect().grow(1).encloses(notice),"Notice outside its view")
+		_check(notice.position.y >= name_box.end.y+2.0,"Discovery overlaps player name")
 	_check(main._mobile_budget.count() == 0, "Remote players' neighbors were parked")
 	if rendered:
 		RenderingServer.render_loop_enabled = true
