@@ -23,9 +23,8 @@ var tagged := 0
 const PATHS := {
 	"plaza": [Vector3(-9, 0, 8), Vector3(-2, 0, 9.5), Vector3(9, 0, 8), Vector3(9.5, 0, 1), Vector3(9, 0, -5), Vector3(0, 0, -7), Vector3(-9, 0, -5), Vector3(-9.5, 0, 1)],
 	"terrace": [Vector3(-10, 2.4, -29), Vector3(-2, 2.4, -28.5), Vector3(5, 2.4, -30), Vector3(5, 2.4, -38), Vector3(-2, 2.4, -42), Vector3(-10, 2.4, -40)],
-	"sweep": [Vector3(-1.0, 0, 18), Vector3(-1.0, 0, 30), Vector3(-1.0, 0, 44), Vector3(-1.0, 0, 56), Vector3(1.0, 0, 56),
-		Vector3(1.0, 0, 44), Vector3(1.0, 0, 30), Vector3(1.0, 0, 18), Vector3(0, 0, 10), Vector3(-9, 0, 8.5), Vector3(-10, 0, -6),
-		Vector3(0, 0, -8), Vector3(10, 0, -6), Vector3(9, 0, 8.5), Vector3(0, 0, 10)],
+	"sweep_plaza": [Vector3(0, 0, 10), Vector3(-9, 0, 8.5), Vector3(-10, 0, -6),
+		Vector3(0, 0, -8), Vector3(10, 0, -6), Vector3(9, 0, 8.5)],
 	"lanes": [Vector3(-11, 0, -6), Vector3(-11.2, 0, 9), Vector3(-3, 0, 11), Vector3(3, 0, 11), Vector3(11.2, 0, 9), Vector3(11, 0, -6), Vector3(0, 0, -9)],
 }
 var heard_guitar := 0
@@ -240,11 +239,22 @@ func _ready() -> void:
 			"at": walter.home - Vector3(0, 0, 0.9 * (k + 1)), "voice": "walter", "pitch": 1.15 + k * 0.1, "gait": "waddle", "speed": 1.0})
 		pg.ahead = last
 		last = pg
-	# two rats with brooms, sweeping the walkways: the street, then round the plaza lanes
+	# Gus tends the plaza; Fern keeps the outer edge of the lower market
+	# lane clear. Use the actual bends so she doesn't cut across the street
+	# or stand across the player lane while sweeping.
+	var market_sweep: Array = []
+	for i in range(1,TownExt.LOWER_LANE.size()-1):
+		var at: Vector3 = TownExt.LOWER_LANE[i]
+		market_sweep.append(at + Vector3(2.15,0,0))
+	var out_count := market_sweep.size()
+	for i in range(out_count-2,0,-1):
+		market_sweep.append(market_sweep[i])
 	for k in 2:
+		var route: Array = PATHS["sweep_plaza"] if k == 0 else market_sweep
+		var index := 0 if k == 0 else floori(float(route.size())*0.5)
 		var w := _add({"name": ["Gus", "Fern"][k], "role": "sweeper", "model": "rat", "height": [0.92, 0.86][k],
-			"at": PATHS["sweep"][k * 4], "voice": "rat", "pitch": [0.9, 1.05][k], "speed": 0.9})
-		w.path = PATHS["sweep"]; w.path_i = k * 4
+			"at": route[index], "voice": "rat", "pitch": [0.9, 1.05][k], "speed": 0.9})
+		w.path = route; w.path_i = (index+1)%route.size()
 	# market stalls with their keepers, and the tavern Casey never leaves
 	_stall(Vector3(-11.2, 0, 5.0), PI * 0.5, "HONEY", Color(1.0, 0.72, 0.15))
 	_stall(Vector3(11.2, 0, -4.5), -PI * 0.5, "NOODLES", Color(0.85, 0.2, 0.2))
@@ -319,6 +329,35 @@ func _ready() -> void:
 			[Vector3(47.35, apron, -78.7), "dock_drop", 1.3, -PI * 0.5],
 			[Vector3(49.2, apron, -78.1), "idle", 3.2, 0.0],
 		])
+		var run := CloudDock.EAST_WORK_PATH
+		_dockhand("Porter Min", "rat", 0.91, "rat", 0.96, [
+			[run[-1], "dock_pickup", 1.55, PI * 0.5],
+			[run[9], "dock_carry", 0.08, 0.0],
+			[run[7], "dock_carry", 0.08, 0.0],
+			[run[5], "dock_drop", 1.50, PI * 0.5],
+			[run[4], "walk", 0.08, 0.0],
+			[run[2], "walk", 0.08, 0.0],
+			[run[0], "idle", 2.20, PI * 0.5],
+			[run[2], "walk", 0.08, 0.0],
+			[run[4], "walk", 0.08, 0.0],
+			[run[6], "walk", 0.08, 0.0],
+			[run[8], "walk", 0.08, 0.0],
+			[run[10], "walk", 0.08, 0.0],
+		])
+		# Ordinary rat townsfolk, not extra baggage actors on the passenger
+		# gangway. Short errands with pauses keep the long quay lived in.
+		_dockhand("Nim", "rat", .91, "rat", 1.02, [
+			[Vector3(85.8,33.333,-70.85), "idle", 5.0, PI],
+			[Vector3(90.6,33.333,-71.27), "walk", 0.09, 0.0],
+			[Vector3(96.7,33.333,-72.22), "idle", 9.0, PI],
+			[Vector3(89.7,33.333,-71.06), "idle", 3.0, -PI*.5],
+		])
+		_dockhand("Ming", "rat", 1.0, "rat", .89, [
+			[Vector3(124.1,33.333,-73.11), "idle", 8.0, -PI*.5],
+			[Vector3(131.2,33.333,-72.75), "idle", 3.5, PI*.5],
+			[Vector3(138.4,33.333,-72.85), "idle", 7.0, PI],
+			[Vector3(130.6,33.333,-74.07), "walk", 0.09, 0.0],
+		])
 		_dockhand("Lookout Lu", "gomez", 1.2, "gomez", 1.1, [
 			[Vector3(46.9, lookout, -64.65), "idle", 6.5, PI],
 			[Vector3(47.05, lookout, -67.55), "idle", 4.0, PI],
@@ -361,7 +400,7 @@ func _ready() -> void:
 	var val = main.level.valley if main and main.level and "valley" in main.level else null
 	if val:
 		var vy: float = val.Y
-		for d in [["Mayor Ping", "ram", 1.1, Vector2(-112.0, -64.0), "ram", 0.95], ["Noodle Seller Fu", "rat", 0.95, Vector2(-116.0, -68.0), "rat", 1.0],
+		for d in [["Mayor Ping", "ram", 1.1, Vector2(-112.0, -64.0), "ram", 0.95], ["Noodle Seller Fu", "rat", 0.95, Vector2(-116.4, -70.5), "rat", 1.0],
 				["Mei Mei", "ratkid", 0.58, Vector2(-128.0, -62.0), "rat", 1.5], ["Bao", "ratkid", 0.55, Vector2(-104.0, -66.0), "rat", 1.45],
 				["Captain Hu", "belton", 1.4, Vector2(-97.0, -44.0), "belton", 0.85], ["Forest Monk Jin", "gomez", 1.15, Vector2(-118.0, -110.0), "gomez", 0.8]]:
 			_add({"name": d[0], "role": "local", "model": d[1], "height": d[2], "at": Vector3(d[3].x, vy, d[3].y),
@@ -385,6 +424,13 @@ func _ready() -> void:
 			_bog_frog(d, vy)
 		_add({"name": "Stallkeeper Lan", "role": "local", "model": "ram", "height": 1.05, "at": Vector3(-112.0, vy, -58.0),
 			"voice": "ram", "pitch": 1.05, "roam": 2.0, "speed": 0.8})
+		# Reuse a local resident on the new waterfront route; no added spawn
+		# or altered identity. The turnaround is on the public approach, not
+		# on the narrow pier where it could obstruct a player.
+		WALKING_ROUTES.assign(by_name["Stallkeeper Lan"], [
+			Vector2(-119.0,-55.5),Vector2(-119.0,-47.2),Vector2(-119.0,-41.8),
+			Vector2(-123.0,-40.6),Vector2(-126.5,-41.1),Vector2(-129.2,-42.25)
+		], main.level.terrain, true)
 		# whoever's camped on the pass, halfway down
 		_add({"name": "Dusty the Wanderer", "role": "camper", "model": "gomez", "height": 1.2, "at": val.CAMP + Vector3(1.5, 0.3, 2.5),
 			"voice": "gomez", "pitch": 0.75, "roam": 2.0, "speed": 0.7})
@@ -422,6 +468,9 @@ func _ready() -> void:
 	_cave(CaveShelter.BEAR_GYM)
 	_farm_scene()
 	MountainLocals.build(self)
+	# Quay workers are cosmetic and separate from the network actor roster.
+	if val and main.level.terrain:
+		preload("res://scripts/jade_quay_porters.gd").build(self, main.level.terrain)
 
 
 func _farm_scene() -> void:

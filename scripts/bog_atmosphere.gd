@@ -2,6 +2,29 @@ extends RefCounted
 class_name BogAtmosphere
 ## Shared visual-only honey and low mist. No effect on sticky depth, crossings or weather.
 
+const SWELL := """
+float swell(vec2 p, float time) {
+	float a = sin(p.x * 1.12 + p.y * 0.87 + sin(p.y * 0.57 - time * 0.11) * 0.67 - time * 0.17);
+	float b = cos(p.x * 0.53 - p.y * 1.16 + sin(p.x * 0.58 + time * 0.15) * 0.53 + time * 0.13);
+	return a * 0.51 + b * 0.38 + a * b * 0.11;
+}
+"""
+
+const LEAF_SHADER := """
+shader_type spatial;
+render_mode cull_disabled;
+instance uniform vec3 pool_origin;
+""" + SWELL + """
+void vertex() {
+	vec2 local = MODEL_MATRIX[3].xz - pool_origin.xz;
+	VERTEX.y += 0.048 * swell(local + vec2(pool_origin.y * 0.23), TIME);
+}
+void fragment() {
+	ALBEDO = COLOR.rgb;
+	ROUGHNESS = 0.54;
+}
+"""
+
 const POOL_SHADER := """
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx, cull_back;
@@ -10,11 +33,7 @@ varying vec2 ground_xy;
 varying float bank;
 varying float basin;
 varying float shallows;
-float swell(vec2 p, float time) {
-	float a = sin(p.x * 1.12 + p.y * 0.87 + sin(p.y * 0.57 - time * 0.11) * 0.67 - time * 0.17);
-	float b = cos(p.x * 0.53 - p.y * 1.16 + sin(p.x * 0.58 + time * 0.15) * 0.53 + time * 0.13);
-	return a * 0.51 + b * 0.38 + a * b * 0.11;
-}
+""" + SWELL + """
 void vertex() {
 	ground_xy = VERTEX.xz;
 	bank = COLOR.g;
@@ -26,16 +45,20 @@ void vertex() {
 void fragment() {
 	vec2 p = ground_xy + vec2(seed * 0.23);
 	float t = TIME;
-	float h = swell(p,t);
-	float sx = (swell(p + vec2(0.12, 0.0), t) - h) * 0.34;
-	float sy = (swell(p + vec2(0.0, 0.12), t) - h) * 0.34;
+	// Local derivatives of the two waves replace two more full swell samples.
+	float a = p.x*1.12 + p.y*0.87 + sin(p.y*0.57-t*0.11)*0.67 - t*0.17;
+	float b = p.x*0.53 - p.y*1.16 + sin(p.x*0.58+t*0.15)*0.53 + t*0.13;
+	float h = sin(a)*0.51 + cos(b)*0.38 + sin(a)*cos(b)*0.11;
+	vec2 da = vec2(1.12,0.87+0.3819*cos(p.y*0.57-t*0.11));
+	vec2 db = vec2(0.53+0.3074*cos(p.x*0.58+t*0.15),-1.16);
+	vec2 slope = (cos(a)*(0.51+0.11*cos(b))*da - sin(b)*(0.38+0.11*sin(a))*db)*0.071;
 	float calm_edge = 1.0 - smoothstep(0.72, 0.99, bank);
-	vec3 perturb = (VIEW_MATRIX * vec4(-sx * calm_edge, 0.0, -sy * calm_edge, 0.0)).xyz;
+	vec3 perturb = (VIEW_MATRIX * vec4(-slope.x * calm_edge, 0.0, -slope.y * calm_edge, 0.0)).xyz;
 	NORMAL = normalize(NORMAL + perturb);
 	float thick = smoothstep(0.16, 0.88, basin + h * 0.16);
 	float warm_fresnel = pow(1.0 - clamp(dot(VIEW, NORMAL),0.0,1.0), 3.8);
 	// Copper and amber through the body, thin and warmer where it meets the moss.
-	vec3 surface = mix(vec3(0.49, 0.282, 0.073), vec3(0.206, 0.107, 0.026), thick);
+	vec3 surface = mix(vec3(0.57, 0.258, 0.036), vec3(0.248, 0.082, 0.012), thick);
 	surface *= 0.94 + h * 0.1;
 	float silt = 0.5 + 0.5*sin(p.x*2.97 + sin(p.y*3.84)*1.7)*cos(p.y*2.18+p.x*0.71);
 	vec3 ooze = mix(vec3(0.29,0.16,0.045),vec3(0.54,0.32,0.092),silt);
@@ -54,9 +77,14 @@ void fragment() {
 	float seam_gloss = pow(max(0.0,cos(ribbon_phase)),17.0)
 		* smoothstep(-0.41,0.61,sin(p.y*.74 + h*1.32 + t*.08))
 		* calm_edge * (0.24+0.60*sky_band);
-	ALBEDO = mix(surface,vec3(0.73,0.54,0.29),sky_glaze*0.48+long_gloss*0.32+seam_gloss*0.16);
+	// Thin broken glints and a darker amber meniscus at the actual fitted edge.
+	float edge = smoothstep(0.70,0.95,bank + 0.023*h);
+	float ripple = cos(46.0*bank + 1.4*h - t*0.53 + 0.55*streak);
+	float rim = smoothstep(0.91,1.0,ripple)*smoothstep(0.45,0.84,bank)*(1.0-shallows);
+	surface *= 1.0 - edge*0.27;
+	ALBEDO = mix(surface,vec3(0.85,0.65,0.34),sky_glaze*0.53+long_gloss*0.42+seam_gloss*0.32+rim*0.28);
 	EMISSION = vec3(0.81, 0.52, 0.18) * (highlight * 0.61 + sky_glaze*0.050 + long_gloss*0.052)
-		+ vec3(0.91,0.72,0.46) * seam_gloss * 0.16;
+		+ vec3(0.91,0.72,0.46) * (seam_gloss * 0.34 + rim * 0.18);
 	ROUGHNESS = mix(0.36, 0.215, thick) + (1.0 - warm_fresnel) * 0.05 + shallows*0.21;
 	SPECULAR = 0.39 + sky_glaze * 0.21;
 	CLEARCOAT = mix(0.16, 0.37, thick) * (1.0 - shallows*0.72);
@@ -208,6 +236,82 @@ void fragment() {
 }
 """
 
+# Low 3D silhouettes that stay legible from the valley's dry overlook.
+# Front faces only: the flattened shell estimates a single soft depth slice
+# without screen copies, a camera filter, or a Forward+ fog volume.
+const MARSH_BANK_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_back, depth_draw_never, shadows_disabled, blend_mix;
+instance uniform float seed = 0.0;
+instance uniform float density = 0.30;
+instance uniform float inlet = 0.0;
+varying vec3 dome;
+varying vec3 ground_p;
+varying vec3 camera_local;
+float hash(vec2 p) {
+	return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);
+}
+float billow(vec2 p) {
+	vec2 i=floor(p);
+	vec2 f=fract(p);
+	f=f*f*(3.0-2.0*f);
+	return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1)),f.x),f.y);
+}
+void vertex() {
+	dome = VERTEX;
+	// Uneven banks of vapor, not symmetric oblong "bubbles". This is small
+	// enough that the true terrain depth can still clip below-ground lobes.
+	float drift = TIME * 0.034 + seed;
+	VERTEX.xz *= 1.0 + 0.11*sin(dome.x*7.9+dome.z*4.3+seed)
+		+ 0.07*cos(dome.z*8.7-dome.x*2.6-seed);
+	VERTEX.y += 0.11*sin(dome.x*6.8+drift)*cos(dome.z*4.8+seed)
+		+ 0.05*cos(dome.z*8.4-drift);
+	ground_p = (MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
+	camera_local = (inverse(MODEL_MATRIX)*vec4(INV_VIEW_MATRIX[3].xyz,1.0)).xyz;
+}
+float dist_segment(vec2 p, vec2 a, vec2 b) {
+	vec2 leg = b-a;
+	return length(p-a-leg*clamp(dot(p-a,leg)/dot(leg,leg),0.0,1.0));
+}
+void fragment() {
+	// Feather the projected chord of the lobe in ellipsoid space. A shape
+	// with high or low viewing elevation keeps the same soft silhouette.
+	vec3 ray = normalize(camera_local - dome);
+	float chord = max(0.0,dot(normalize(dome),ray));
+	float edge = smoothstep(0.17,0.77,chord);
+	float dy = dome.y;
+	float t = TIME*0.037;
+	vec2 wind = vec2(0.85,-0.37);
+	vec2 world = ground_p.xz - wind*t;
+	vec2 p = vec2(dot(world,wind), dot(world,vec2(0.37,0.85)));
+	float broad = billow(p * vec2(0.19,0.31) + vec2(seed,dy*0.78));
+	float curl = billow(p * vec2(0.39,0.79) + vec2(seed*0.71,dy*1.08) - wind*t*0.37);
+	float plume = smoothstep(0.18,0.80,broad*0.66+curl*0.34);
+	float distance = length(VERTEX);
+	// Keep the foreground walk readable. Standard depth testing still
+	// lets shoulders, roofs and trees stand in front of the bank where
+	// they actually occlude it.
+	float approach = smoothstep(5.0,26.0,distance);
+	float far_fade = 1.0-smoothstep(196.0,332.0,distance);
+	// Leave a feathered sightline through to the cave runoff. The stylized
+	// honey ribbon bends into this basin along the eastern edge.
+	float flow_clear = 1.0;
+	if (inlet > 0.5) {
+		vec2 w = ground_p.xz;
+		float spill = min(dist_segment(w,vec2(-175.9,-135.1),vec2(-169.9,-129.5)),
+			min(dist_segment(w,vec2(-169.9,-129.5),vec2(-165.1,-123.45)),
+				dist_segment(w,vec2(-165.1,-123.45),vec2(-166.95,-119.68))));
+		flow_clear = mix(0.22,1.0,smoothstep(1.4,5.1,spill));
+	}
+	float sky = smoothstep(-0.32,0.95,dy*0.80+plume*0.27);
+	ALBEDO = mix(vec3(0.53,0.56,0.49),vec3(0.89,0.88,0.76),sky);
+	ALPHA = density * edge * approach * far_fade * flow_clear * (0.23+0.77*plume)
+		* (0.68+0.32*smoothstep(-0.94,0.46,dy));
+}
+"""
+
+static var _marsh_bank_finish: ShaderMaterial
+static var _marsh_bank_mesh: SphereMesh
 static var _beacon_finish: ShaderMaterial
 static var _steam_finish: ShaderMaterial
 static var _film_finish: ShaderMaterial
@@ -232,27 +336,65 @@ static func add_bank_mist(parent: Node3D, origin: Vector2, radius: float, y: flo
 		_vapor_sheet(parent, "LowBogMist_%d_%d" % [key, i], _mist_finish,
 			Vector3(at.x, y + 0.61 + i * 0.18, at.y),
 			Vector2(radius * (1.42 + i * 0.10), 1.95 + i * 0.11),
-			float(key) * 1.92 + i * 2.8, 0.71 + 0.038 * i)
+			float(key) * 1.92 + i * 2.8, 0.47 + 0.032 * i)
 	for i in (5 if key == 5 else 3):
 		var angle := key * 1.22 + i * 2.34
 		var at := origin + Vector2(cos(angle), sin(angle)) * radius * (0.31 + i * 0.083)
 		var tall := (3.65 + 0.65 * ((key + i) % 4)) * (1.13 if key == 5 else 1.0)
-		add_steam(parent, Vector3(at.x, y + 0.04, at.y), tall, float(key * 3 + i) * 2.49, 1.05)
+		add_steam(parent, Vector3(at.x, y + 0.04, at.y), tall, float(key * 3 + i) * 2.49, 0.70)
 
 
-# A few connected low banks behind the pools rather than tall, uniform fog walls.
-static func add_valley_fog(parent: Node3D, floor_y: float) -> void:
-	if _mist_finish == null:
-		_mist_finish = _material(BANK_MIST_SHADER)
-	var bands := [
-		Vector3(-197.0, -119.0, 24.0), Vector3(-189.0, -113.5, 28.0),
-		Vector3(-167.0, -89.0, 18.0), Vector3(-185.5, -79.0, 22.0),
-		Vector3(-174.0, -61.0, 17.0)]
-	for i in bands.size():
-		var band: Vector3 = bands[i]
-		_vapor_sheet(parent, "MarshDrift_%d" % i, _mist_finish,
-			Vector3(band.x, floor_y + 0.67 + float(i % 2) * 0.47, band.y),
-			Vector2(band.z, 1.92 + i * 0.18), 19.2 + i * 3.4, 0.58)
+# Build persistent airspace over the actual depressions, rather than
+# changing the camera on entry. The taller interior tier stays off the
+# cave landing and the lowest tier reaches only the wet side of the lane.
+static func add_valley_fog(parent: Node3D, floor_y: float, pools: Array) -> void:
+	if _marsh_bank_finish == null:
+		_marsh_bank_finish = _material(MARSH_BANK_SHADER)
+		_marsh_bank_mesh = SphereMesh.new()
+		_marsh_bank_mesh.radius = 1.0
+		_marsh_bank_mesh.height = 2.0
+		_marsh_bank_mesh.radial_segments = 24
+		_marsh_bank_mesh.rings = 10
+	var bank := Node3D.new()
+	bank.name = "ExteriorBogMist"
+	parent.add_child(bank)
+	# Pools are in route order from the cliff inlet down to the entrance,
+	# then the larger western crescent. Keep a visible break at dry banks.
+	var shifts := [Vector2(-3.2,-1.3),Vector2(-4.65,0.4),Vector2(-4.2,-1.9),
+		Vector2(-0.2,3.6),Vector2(2.65,-4.6),Vector2(-0.1,-0.7)]
+	var heights := [2.05,1.54,1.41,1.54,0.91,2.10]
+	var yaws := [-0.58,0.26,-0.47,0.66,-0.54,0.09]
+	var opacity := [0.45,0.41,0.43,0.39,0.33,0.51]
+	for i in mini(pools.size(),shifts.size()):
+		var pool: Vector3 = pools[i]
+		var shift: Vector2 = shifts[i]
+		var h: float = heights[i]
+		_marsh_bank_lobe(bank, "BasinBank%d" % i,
+			Vector3(pool.x+shift.x, floor_y-0.46+h*0.53, pool.y+shift.y),
+			Vector3(pool.z*1.39,h,pool.z*0.84), yaws[i], 8.0+i*5.8, opacity[i], i == 0)
+	# Two low connecting tongues in the damp center; none on the Jade
+	# approach spur or at the Bee Cave mouth.
+	_marsh_bank_lobe(bank,"WesternDriftLink",Vector3(-193.6,floor_y+0.43,-102.8),
+		Vector3(10.1,1.39,5.9),-0.64,79.1,0.39)
+	_marsh_bank_lobe(bank,"CentralDriftLink",Vector3(-173.2,floor_y+0.23,-79.8),
+		Vector3(10.35,1.13,6.15),0.52,94.6,0.34)
+
+
+static func _marsh_bank_lobe(parent: Node3D, title: String, at: Vector3, size: Vector3,
+		yaw: float, seed: float, density: float, inlet := false) -> void:
+	var m := MeshInstance3D.new()
+	m.name = title
+	m.mesh = _marsh_bank_mesh
+	m.material_override = _marsh_bank_finish
+	m.position = at
+	m.rotation.y = yaw
+	m.scale = size
+	m.extra_cull_margin = 3.0
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(m)
+	m.set_instance_shader_parameter("seed",seed)
+	m.set_instance_shader_parameter("density",density)
+	m.set_instance_shader_parameter("inlet", 1.0 if inlet else 0.0)
 
 
 static func add_beacon(parent: Node3D, at: Vector3, size: float, seed: float) -> void:

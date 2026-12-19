@@ -141,6 +141,22 @@ func build() -> MountainLevel:
 	add_child(river)
 	terraces = Terraces.new().build(self)
 	add_child(terraces)
+	if not river.bridges.is_empty():
+		preload("res://scripts/east_terrace_bridge_tread.gd").install(terraces,river.bridges[0] as StaticBody3D)
+	var visible_water := preload("res://scripts/terrace_meltwater_readable.gd").new()
+	add_child(visible_water)
+	visible_water.install(self)
+	visible_water.active(true)
+	var shallow_water := preload("res://scripts/terrace_shallow_water.gd").new()
+	add_child(shallow_water)
+	shallow_water.install(terraces, visible_water.stone_beds)
+	shallow_water.active(true)
+	var landing_fx := preload("res://scripts/terrace_water_impact.gd").new()
+	landing_fx.install(terraces)
+	landing_fx.active(true)
+	var curtain_fx := preload("res://scripts/terrace_water_curtain.gd").new()
+	curtain_fx.install(terraces)
+	curtain_fx.active(true)
 	add_child(EastTerraceCliffs.new().build(terrain, terraces.bridge))
 	shrine = MedusaShrine.new().build()                                 # the abandoned shrine on the hidden ravine spur
 	add_child(shrine)
@@ -156,6 +172,7 @@ func build() -> MountainLevel:
 	add_child(high)
 	mine = JadeMine.new().build(self)                                   # the rockfall, and the way on: the jadeite mine
 	add_child(mine)
+	preload("res://scripts/route_landmarks.gd").install(self,terrain,high)
 	gloom = MountGloom.new().build(self, BearWharf.SADDLE, BearWharf.LAND)                                # and out the other side, Mount Gloom
 	add_child(gloom)
 	add_child(BearWharf.new().build(high))
@@ -163,8 +180,13 @@ func build() -> MountainLevel:
 	Valley.cave_layers.call_deferred(mine)                              # (no sunshine down the mine)
 	_guru(Vector3(10.6, TERRACE_TOP, -32.0))                            # Stiffles, meditating, where she used to be
 	for b in [[Vector3(-235, -60, -250), Vector3(-218, 300, 120)], [Vector3(155, -60, -250), Vector3(170, 300, 120)],
-			[Vector3(-235, -60, -250), Vector3(170, 300, -235)], [Vector3(-235, -60, 105), Vector3(170, 300, 120)]]:
+			[Vector3(-235, -60, 105), Vector3(170, 300, 120)]]:
 		wall(b[0], b[1])                                            # (the edge of the world, unseen)
+	# The old north edge predates High Mountain. Its diagonal trail now
+	# crosses this strip from Summit Camp, where the Cloud Dock ferry lands.
+	# Keep the flank guards; leave the trail and its shoulders open.
+	wall(Vector3(-235, -60, -250), Vector3(10, 300, -235))
+	wall(Vector3(57, -60, -250), Vector3(170, 300, -235))
 	_trees()
 	_details()
 	_pockets()
@@ -228,38 +250,90 @@ func _guru(at: Vector3) -> void:
 	add_child(b)
 
 
-func ground(a: Vector3, b: Vector3) -> void:
+func ground(a: Vector3, b: Vector3, tapered_rim := false) -> void:
 	var top := a.y
 	floors.append([minf(a.x, b.x), minf(a.z, b.z), maxf(a.x, b.x), maxf(a.z, b.z), top])
 	rock(Vector3(a.x, -20.0, a.z), Vector3(b.x, top - SNOW, b.z))
 	var size := Vector3(b.x - a.x, SNOW, b.z - a.z)
-	var cap := MeshInstance3D.new(); var m := BoxMesh.new()
-	m.size = size + Vector3(0.2, -0.04, 0.2); m.material = snow_mat      # the sides (the top is the powder below)
-	cap.mesh = m
-	cap.position.y = -0.02
 	var sb := StaticBody3D.new()
 	sb.position = Vector3((a.x + b.x) * 0.5, top - SNOW * 0.5, (a.z + b.z) * 0.5)
 	var cs := CollisionShape3D.new(); var box := BoxShape3D.new(); box.size = size
 	cs.shape = box
-	sb.add_child(cs); sb.add_child(cap)
+	sb.add_child(cs)
+	if tapered_rim:
+		var rim := MeshInstance3D.new()
+		rim.mesh = _weathered_landing_rim(size, true)
+		rim.material_override = snow_mat
+		sb.add_child(rim)
+		var skirt := MeshInstance3D.new()
+		skirt.mesh = _weathered_landing_rim(size, false)
+		skirt.material_override = rock_mat
+		sb.add_child(skirt)
+	else:
+		var cap := MeshInstance3D.new(); var m := BoxMesh.new()
+		m.size = size + Vector3(0.2, -0.04, 0.2); m.material = snow_mat      # the sides (the top is the powder below)
+		cap.mesh = m
+		cap.position.y = -0.02
+		sb.add_child(cap)
 	add_child(sb)
 	add_child(snow_ground.surface(Vector3(a.x, top, a.z), Vector3(b.x, top, b.z)))   # powder you sink into
+
+
+## Thin, broken snow lip on the ridge landing. Walkable powder/collider
+## stay rectangular; the render-only lip curves inward into the cliff face.
+func _weathered_landing_rim(size: Vector3, snow: bool) -> ArrayMesh:
+	var mesh := SurfaceTool.new()
+	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rim_y := size.y * .5
+	var half := Vector2(size.x, size.z) * .5
+	var corners := [Vector2(-half.x, -half.y), Vector2(half.x, -half.y), Vector2(half.x, half.y), Vector2(-half.x, half.y)]
+	for side in 4:
+		var a: Vector2 = corners[side]
+		var b: Vector2 = corners[(side + 1) % 4]
+		var inward := (b-a).normalized().orthogonal() * -1.0
+		var rings: Array[PackedVector3Array] = []
+		for row in 3:
+			var ring := PackedVector3Array()
+			for j in 14:
+				var t := j/13.0
+				var pt := a.lerp(b,t)
+				var fade := sin(PI*t)
+				var wave := sin(j*1.53+side*.81)*.04 + cos(j*.73-side)*.03
+				# The top stays exactly on the existing ledge edge. At the
+				# bottom, cut back under the platform with an uneven depth.
+				var seam := .075 + wave*1.2*fade
+				var bite: float = [0.0,.015,.04][row] + wave*.38*row*fade
+				if not snow:
+					bite = [.005,.017,.115][row] + wave*row*fade
+				pt += inward*bite
+				var y: float = rim_y - [.005,seam*.60,seam][row]
+				if not snow:
+					y = rim_y - [seam*.54,.27,.95][row] + wave*row*fade
+				ring.append(Vector3(pt.x,y,pt.y))
+			rings.append(ring)
+		for row in 2:
+			for j in 13:
+				for v: Vector3 in [rings[row][j],rings[row+1][j],rings[row][j+1],rings[row][j+1],rings[row+1][j],rings[row+1][j+1]]:
+					mesh.set_uv(Vector2((v.x+v.z)*.24,v.y*.24))
+					mesh.add_vertex(v)
+	mesh.generate_normals()
+	return mesh.commit()
 
 
 ## A plain rock box from corner [a] to corner [b], solid.
 func rock(a: Vector3, b: Vector3, arch := false) -> void:
 	var size := b - a
-	var mi := MeshInstance3D.new(); var m := BoxMesh.new(); m.size = size; m.material = rock_mat
-	m.subdivide_width = clampi(int(size.x / 1.1), 1, 60)           # enough vertices for the rock to be displaced
-	m.subdivide_height = clampi(int(size.y / 1.1), 1, 60)
-	m.subdivide_depth = clampi(int(size.z / 1.1), 1, 60)
-	mi.mesh = m
 	var sb := StaticBody3D.new()
 	sb.position = (a + b) * 0.5
 	var cs := CollisionShape3D.new(); var box := BoxShape3D.new(); box.size = size
 	cs.shape = box
 	sb.add_child(cs)
 	if not arch:
+		var mi := MeshInstance3D.new(); var m := BoxMesh.new(); m.size = size; m.material = rock_mat
+		m.subdivide_width = clampi(int(size.x / 1.1), 1, 60)           # enough vertices for the rock to be displaced
+		m.subdivide_height = clampi(int(size.y / 1.1), 1, 60)
+		m.subdivide_depth = clampi(int(size.z / 1.1), 1, 60)
+		mi.mesh = m
 		sb.add_child(mi)                                            # (the arch is all crag: no box showing)
 	add_child(sb)
 	var amp := minf(1.4, minf(size.x, size.z) * 0.3)
@@ -298,15 +372,22 @@ func wall(a: Vector3, b: Vector3) -> void:
 func _town() -> void:
 	var lantern_mat := Mats.lantern_paper()
 	# houses round the plaza: [position, which way the front faces (yaw), storeys]
-	var rng := RandomNumberGenerator.new(); rng.seed = 5
-	for h in [[Vector3(-14, 0, 10), PI * 0.5, 2], [Vector3(-14, 0, 1), PI * 0.5, 1], [Vector3(-14, 0, -8), PI * 0.5, 2],
-			[Vector3(14, 0, 10), -PI * 0.5, 1], [Vector3(14, 0, 1), -PI * 0.5, 2],
-			[Vector3(-6, 0, 13), PI, 1], [Vector3(6, 0, 13), PI, 2]]:
-		var house := Architecture.house(6.0, 4.5, h[2], "grey" if rng.randf() < 0.7 else "red", true, false, OS.has_feature("android"))
+	var profiles := ["Inn","Cookshop","Lodge","Teahouse","Granary","Teahouse","Lodge"]
+	var facade := 0
+	# Working homes higher on the perimeter, commercial plaza unchanged.
+	# Small yaw differences follow the foothill rather than a single wall grid.
+	for h in [[Vector3(-15.25, 0.70, 10.1), 1.36, 2], [Vector3(-14.2, 0, 1.1), 1.79, 1],
+			[Vector3(-15.40, 1.06, -8.2), 1.74, 2], [Vector3(15.1, 0.27, 10.2), -1.49, 1],
+			[Vector3(15.2, 0.55, 0.45), -1.73, 2], [Vector3(-6.8, 0, 13.15), 3.01, 1],
+			[Vector3(6.72, 0, 13.0), 3.29, 2]]:
+		var house := TownExt.market_house(6.0,profiles[facade],h[2]==2)
+		facade += 1
 		house.position = h[0]; house.rotation.y = h[1]
 		add_child(house)
 		houses.append(house)
-		var ridge_y: float = 3.2 * h[2] + 1.7                              # snow smoking off the ridge in the gusts
+		if house.position.y > 0.0:
+			_seat_town_house(house)
+		var ridge_y: float = house.get_meta("roof_ridge")
 		house.add_child(WindFx.ridge(Vector3(-2.6, ridge_y, 0), Vector3(2.6, ridge_y, 0)))
 	var tower := Architecture.pagoda(4.6, 5)                      # the landmark in the corner of the plaza
 	tower.position = Vector3(14.2, 0, -8.5)
@@ -315,15 +396,31 @@ func _town() -> void:
 	gate.position = Vector3(0, 0, -12.5)
 	add_child(gate)
 	# lanterns: strung across the plaza, and hanging under the eaves (swinging in the wind)
+	var lines := preload("res://scripts/visual/painted_mesh.gd").new()
+	const HEMP := Color("#4b2b1c")
 	for row in [[Vector3(-11, 5.6, 9), Vector3(11, 5.6, 9)], [Vector3(-11, 5.6, -3), Vector3(11, 5.6, -3)]]:
 		var a: Vector3 = row[0]; var b: Vector3 = row[1]
+		# Tie each catenary to a mast on the nearest existing roof.
+		var left: Node3D = houses[0] if a.z > 0 else houses[2]
+		var right: Node3D = houses[3] if a.z > 0 else houses[4]
+		for house: Node3D in [left,right]:
+			var p := house.position + Vector3.UP * float(house.get_meta("roof_ridge"))
+			var end := Vector3(p.x,maxf(p.y+.3,5.85),p.z)
+			lines.beam(p-Vector3.UP*.3,end+Vector3.UP*.15,.14,.14,HEMP)
+			lines.beam(end,a if house == left else b,.041,.041,HEMP)
+		var prev := a
 		for k in 6:
 			var t := (k + 0.5) / 6.0
 			var at := a.lerp(b, t) - Vector3(0, sin(t * PI) * 0.8, 0)
+			lines.beam(prev,at,.041,.041,HEMP)
+			prev = at
 			add_child(HangingLantern.new().build(at, randf_range(0.3, 0.7), k == 2))
+		lines.beam(prev,b,.041,.041,HEMP)
+	lines.install(self,"PlazaLanternLines")
 	for hs in houses:
-		for sx in [-2.6, 2.6]:
-			add_child(HangingLantern.new().build(hs.transform * Vector3(sx, 3.25, 2.9), 0.35))
+		var eave: Vector3 = hs.get_meta("eave_anchor")
+		for sx in [-2.34, 2.34]:
+			add_child(HangingLantern.new().build(hs.transform * (eave+Vector3.RIGHT*sx), 0.35))
 	sky = SkyLanterns.new().build(Vector3(0, 0, 2))                # paper lanterns drifting up and away
 	add_child(sky)
 	var hit_spots: Array = []                                       # what a stray bird might fly into
@@ -360,6 +457,26 @@ func _town() -> void:
 		var lt := OmniLight3D.new(); lt.light_color = Color(1, 0.45, 0.25); lt.omni_range = 12; lt.light_energy = 1.0
 		lt.position = at
 		add_child(lt)
+
+
+## Seat each skewed shop on solid, embedded masonry, not visual stilts
+## hanging over the plaza. The little outer ledge doesn't alter shop NPCs.
+func _seat_town_house(house: Node3D) -> void:
+	var height:float=house.position.y
+	var base := StaticBody3D.new()
+	base.name="PlazaHouseMasonry"
+	var size:=Vector3(6.91,height+.68,5.12)
+	var centre:=Vector3(0,-size.y*.5,.02)
+	Architecture._box(base,size,centre,Mats.stone())
+	var cs:=CollisionShape3D.new()
+	var shape:=BoxShape3D.new();shape.size=size
+	cs.shape=shape;cs.position=centre
+	base.add_child(cs)
+	# A sill under the upper wall and individual buttress ends read from street level.
+	Architecture._box(base,Vector3(6.95,.19,.24),Vector3(0,-.22,2.58),Mats.stone())
+	for x in [-2.82, 2.62]:
+		Architecture._box(base,Vector3(.33,height+.09,.23),Vector3(x,-height*.52,2.62),Mats.stone())
+	house.add_child(base)
 
 
 ## The walkways people keep swept: across the plaza, up the steps and along the main way up the mountain.
@@ -440,7 +557,7 @@ func _details() -> void:
 	var post := MeshInstance3D.new(); var pbm := BoxMesh.new(); pbm.size = Vector3(0.16, 2.8, 0.16); pbm.material = wood_mat
 	post.mesh = pbm; post.position = Vector3(-5.0, 1.4, 1.0)                      # (by where you start, facing you)
 	add_child(post)
-	for e in [["<-  JADE VALLEY", 2.45, Color(0.75, 1.0, 0.8)], ["THE CLIMB  ^", 2.05, Color(1.0, 0.92, 0.75)], ["CLOUD DOCK  ->", 1.65, Color(0.8, 0.9, 1.0)]]:
+	for e in [["<-  JADE VALLEY", 2.45, Color(0.75, 1.0, 0.8)], ["CLIMB / MINE  ^", 2.05, Color(1.0, 0.92, 0.75)], ["CLOUD DOCK  ->", 1.65, Color(0.8, 0.9, 1.0)]]:
 		var board := MeshInstance3D.new(); var bbm := BoxMesh.new(); bbm.size = Vector3(1.9, 0.32, 0.06); bbm.material = wood_mat
 		board.mesh = bbm; board.position = Vector3(-5.0, e[1], 1.07)
 		add_child(board)

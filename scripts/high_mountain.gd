@@ -9,6 +9,8 @@ class_name HighMountain
 ##   (the boxing ring, the bear's cave, the treasure), up above the clouds.
 ## The trail is shared with the town's terrain (trail_shape) so the way up from the camp runs straight on.
 
+const FORTRESS := preload("res://scripts/wind_bell_fortress.gd")
+
 const X0 := -260.0
 const X1 := 260.0
 const Z0 := -1000.0
@@ -61,6 +63,7 @@ func build(level) -> HighMountain:
 	mi.mesh = _mesh()
 	mi.material_override = Terrain.land_material()
 	add_child(mi)
+	_add_outer_spurs(mi.mesh)
 	var body := StaticBody3D.new(); body.name = "Ground"
 	var cs := CollisionShape3D.new(); var hm := HeightMapShape3D.new()
 	hm.map_width = w; hm.map_depth = d; hm.map_data = heights
@@ -77,8 +80,9 @@ func build(level) -> HighMountain:
 		bridges.append(rb)
 	_plant()
 	_cairns()
-	towns = ClimbTowns.new().build(level)                                      # Lantern Pass, the monastery
+	towns = ClimbTowns.new().build(level,self)                                      # Lantern Pass, the monastery
 	add_child(towns)
+	add_child(FORTRESS.new().build(self))
 	alf_farm = AlfFarm.new().build(self)
 	add_child(alf_farm)
 	level.weed = alf_farm.weed
@@ -117,11 +121,37 @@ func height_at(x: float, z: float) -> float:
 	var t := clampf((-z - 240.0) / 690.0, 0.0, 1.0)
 	var h := 18.0 + t * 175.0 + noise().get_noise_2d(x, z) * 34.0 + absf(noise().get_noise_2d(x * 0.4 + 300.0, z * 0.4)) * 30.0
 	h -= smoothstep(170.0, 255.0, absf(x)) * 150.0                            # the mountain falls away at its sides
+	h += _eastern_summits(x, z)
 	h -= smoothstep(-940.0, -995.0, z) * 160.0                               # and beyond the peak
 	if z > -300.0 and terrain:                                                # the seam: into the town's terrain
 		var k := smoothstep(-300.0, -244.0, z)
 		h = lerpf(h, terrain.ground_y(x, -240.0), k)
-	return AlfFarm.shape(x, z, shape(x, z, h))
+	return AlfFarm.shape(x, z, shape(x, z, FORTRESS.grade(x,z,h)))
+
+
+
+## Raise two distinct summits out of the east face itself, not as detached
+## scenery. Their footprints end before the climb, the Spires and Alf's farm.
+## h is still sampled for both render and physics.
+static func _eastern_summits(x: float, z: float) -> float:
+	if x < 123.0 or x > 255.0:
+		return 0.0
+	var p := Vector2(x, z)
+	var relief := 0.0
+	for i in 2:
+		var c := Vector2(198.0, -482.0) if i == 0 else Vector2(198.0, -772.0)
+		var d := p - c
+		var u := (d.x + d.y * (0.26 if i == 0 else -0.24)) / 58.0
+		var v := d.y / (66.0 if d.y < 0.0 else 72.0)
+		var radial := sqrt(u * u + v * v)
+		if radial >= 1.0:
+			continue
+		var wedges := 0.95 + 0.10 * sin(atan2(v, u) * 5.0 + float(i) * 0.75)
+		var knife := pow(maxf(0.0, 1.0 - radial * wedges), 0.84)
+		var falloff := 1.0 - smoothstep(0.72, 1.0, radial)
+		var rock := noise().get_noise_2d(x * 2.1 + 74.0, z * 2.2)
+		relief += (knife * (118.0 if i == 0 else 150.0) + rock * 17.0 * radial) * falloff
+	return relief * smoothstep(123.0, 144.0, x) * (1.0 - smoothstep(238.0, 255.0, x))
 
 
 ## The trail, the pads and the gorges, cut into any land at [x, z] of height [h] (the town's terrain uses this
@@ -136,6 +166,8 @@ static func shape(x: float, z: float, h: float) -> float:
 		if dd < pd[3] * 1.7:
 			var k := 1.0 - smoothstep(pd[3], pd[3] * 1.7, dd)
 			if dd < pd[3]:
+				if key == "lantern_pass" or key == "monastery":
+					return ClimbTowns.settlement_grade(p,pd[2],pd[2],key == "lantern_pass")
 				return pd[2]
 			h = lerpf(h, pd[2], k)
 	for g in GORGES:                                                          # the gorges: deep, between the spires
@@ -188,6 +220,18 @@ func ground_y(x: float, z: float) -> float:
 	return lerpf(lerpf(heights[j * w + i], heights[j * w + i + 1], u), lerpf(heights[(j + 1) * w + i], heights[(j + 1) * w + i + 1], u), v)
 
 
+## Exact piecewise triangular surface drawn by _mesh, for wide timber decks
+## and materials laid a few centimeters above the real ground.
+func land_face_y(x:float,z:float)->float:
+	var fx:=clampf((x-X0)/STEP,0.0,w-1.001)
+	var fz:=clampf((z-Z0)/STEP,0.0,d-1.001)
+	var i:=int(fx); var j:=int(fz); var u:=fx-i; var v:=fz-j
+	var a:=j*w+i
+	if u+v<=1.0:
+		return heights[a]+(heights[a+1]-heights[a])*u+(heights[a+w]-heights[a])*v
+	return heights[a+1+w]+(heights[a+w]-heights[a+1+w])*(1.0-u)+(heights[a+1]-heights[a+1+w])*(1.0-v)
+
+
 ## Where a pad is (on its ground).
 static func pad(key: String) -> Vector3:
 	var pd: Array = PADS[key]
@@ -202,6 +246,17 @@ static func trail_length() -> float:
 	return l
 
 
+## Only the upper hiking path's visual ink is broken up. Keep painted
+## fortress/yards and all trail grade, collision, and planting rules.
+static func _trail_wear(x:float,z:float)->float:
+	var old:=Paths.weight(x,z)
+	var worn:=old
+	if old>0.0 and old<1.0:
+		var scuff:=sin(x*.17+z*.49)*.52+sin(x*.55-z*.23)*.34+sin(x*1.73+z*.88)*.14
+		worn=clampf(old-.11*sin(old*PI)+scuff*.19*sin(old*PI),0.0,1.0)
+	return maxf(worn,FORTRESS.path_ink(x,z))
+
+
 func _mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -209,7 +264,7 @@ func _mesh() -> ArrayMesh:
 		for i in w:
 			# Alpha is Terrain's geothermal channel, not opacity. The
 			# upper mountain is cold; Gloom's soot is independent.
-			st.set_color(Color(Paths.weight(X0 + i * STEP, Z0 + j * STEP),
+			st.set_color(Color(_trail_wear(X0 + i * STEP, Z0 + j * STEP),
 				Paths.scorch(X0 + i * STEP, Z0 + j * STEP), 0.0, 0.0))
 			st.add_vertex(Vector3(X0 + i * STEP, heights[j * w + i], Z0 + j * STEP))
 	for j in d - 1:
@@ -219,6 +274,102 @@ func _mesh() -> ArrayMesh:
 			st.add_index(a + 1); st.add_index(a + w + 1); st.add_index(a + w)
 	st.generate_normals()
 	return st.commit()
+
+
+## Extend the look of the high ridge beyond its playable heightfield. Follow
+## the exact edge samples and normals, then drop into non-walkable rock ribs.
+## Leaving the existing grid alone preserves the many authored connections
+## (mine, ferry and farm) while hiding the straight survey-grid silhouette.
+func _add_outer_spurs(land: ArrayMesh) -> void:
+	var surface := land.surface_get_arrays(0)
+	var heights_3d: PackedVector3Array = surface[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = surface[Mesh.ARRAY_NORMAL]
+	var colors: PackedColorArray = surface[Mesh.ARRAY_COLOR]
+	# SurfaceTool may reorder indexed vertices when it generates normals.
+	# Gather the geometric boundary by grid coordinates, not buffer order.
+	var grid := PackedInt32Array()
+	grid.resize(w * d)
+	for i in heights_3d.size():
+		var p := heights_3d[i]
+		var x := roundi((p.x - X0) / STEP)
+		var z := roundi((p.z - Z0) / STEP)
+		grid[z * w + x] = i
+	var edge := PackedInt32Array()
+	for j in range(d - 1, 0, -1):
+		edge.append(grid[j * w])
+	for i in w:
+		edge.append(grid[i])
+	for j in range(1, d):
+		edge.append(grid[j * w + w - 1])
+	# West shoulder, north cirque and east shoulder, each split for view culling.
+	# The corner directions agree between adjacent patches.
+	for a in range(0, edge.size() - 1, 48):
+		var b := mini(a + 48, edge.size() - 1)
+		var patch := _spur_patch(edge.slice(a, b + 1), heights_3d, normals, colors)
+		var piece := MeshInstance3D.new()
+		piece.name = "OuterRockRibs%d" % a
+		piece.mesh = patch
+		piece.material_override = Terrain.land_material()
+		piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(piece)
+
+
+func _spur_patch(edge: PackedInt32Array, verts: PackedVector3Array,
+		normals: PackedVector3Array, colors: PackedColorArray) -> ArrayMesh:
+	const SHELVES := [0.0, 0.08, 0.25, 0.52, 0.77, 1.0]
+	const SINK := [0.0, 0.09, 0.31, 0.52, 0.73, 1.0]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for layer in SHELVES.size():
+		for index in edge:
+			var p := verts[index]
+			var side := signf(p.x) * smoothstep(155.0, 260.0, absf(p.x))
+			var north := 1.0 - smoothstep(Z0, Z0 + 84.0, p.z)
+			var spread := Vector3(side, 0.0, -north).normalized()
+			var chain := p.z + p.x * (1.5 * north)
+			var cut := pow(absf(sin(chain * 0.032 + sin(chain * 0.010) * 1.3)), 3.0)
+			var rock := noise().get_noise_2d(p.x + 142.0, p.z - 26.0)
+			var lee := maxf(0.0, spread.x)
+			var crown := maxf(_horn(p.z, -490.0, 42.0) * 36.0,
+				maxf(_horn(p.z, -690.0, 53.0) * 66.0, _horn(p.z, -852.0, 44.0) * 48.0)) * lee
+			var skirt := 52.0 + lee * 21.0 + cut * 33.0 + rock * 24.0 + crown * 0.26
+			# The roots taper into the existing lower mountains at Summit Camp.
+			skirt *= lerpf(0.10, 1.0, 1.0 - smoothstep(Z1 - 126.0, Z1, p.z))
+			var v: Vector3 = p + spread * (skirt * SHELVES[layer])
+			var foot := -93.0 + 24.0 * cut + rock * 18.0
+			var strata := sin(chain * 0.081 + float(layer) * 0.72) * 7.0
+			v.y = lerpf(p.y, minf(foot, p.y - 13.0), SINK[layer]) + strata * sin(PI * SHELVES[layer])
+			# Three high horns on the east horizon, not a second walkable route.
+			var ridge := 1.0 - smoothstep(0.06, 0.48, absf(SHELVES[layer] - 0.52))
+			v.y += crown * ridge
+			st.set_color(colors[index].lerp(Color(0, 0, 0, 0), minf(SHELVES[layer] * 4.0, 1.0)))
+			st.add_vertex(v)
+	var width := edge.size()
+	for layer in SHELVES.size() - 1:
+		for i in width - 1:
+			var a := layer * width + i
+			var b := a + width
+			st.add_index(a); st.add_index(b); st.add_index(a + 1)
+			st.add_index(a + 1); st.add_index(b); st.add_index(b + 1)
+	st.generate_normals()
+	var arrays := st.commit_to_arrays()
+	var face_normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var seam := {}
+	for i in edge:
+		seam[verts[i]] = normals[i]
+	var patch_verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	for i in patch_verts.size():
+		if seam.has(patch_verts[i]):
+			face_normals[i] = seam[patch_verts[i]]
+	arrays[Mesh.ARRAY_NORMAL] = face_normals
+	var patch := ArrayMesh.new()
+	patch.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return patch
+
+
+static func _horn(z: float, center: float, half_width: float) -> float:
+	var d_: float = (z - center) / (half_width * (1.0 if z < center else 1.45))
+	return pow(maxf(0.0, 1.0 - absf(d_)), 0.82)
 
 
 ## Snowy pines, bushes and rocks over the slopes (never on the trail or the pads), thinning out up high.
@@ -237,16 +388,29 @@ func _plant() -> void:
 		var r := rng.randf()
 		var kind: String = "pines" if r < 0.55 * (1.0 - up * 0.8) else ("bush_snow" if r < 0.7 else ["boulders", "rocks_b", "rocks_d"][rng.randi() % 3])
 		var hgt: float = {"pines": rng.randf_range(4.5, 8.0), "bush_snow": rng.randf_range(0.8, 1.6)}.get(kind, rng.randf_range(0.6, 2.4))
-		kinds[kind].append([Basis(Vector3.UP, rng.randf() * TAU), hgt, Vector3(x, y - hgt * 0.04, z)])
+		var orientation := Basis(Vector3.UP, rng.randf() * TAU)
+		if not ClimbTowns.market_clear(x, z) and not ClimbTowns.shelves_clear(x,z) and not FORTRESS.clear(x,z):
+			kinds[kind].append([orientation, hgt, Vector3(x, y - hgt * 0.04, z)])
 	for kind in kinds:
 		var km := Terrain.kit_mesh(kind)
 		if km.is_empty() or kinds[kind].is_empty():
 			continue
-		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = km[0]
-		mm.instance_count = kinds[kind].size()
-		for i in kinds[kind].size():
-			var e: Array = kinds[kind][i]
-			mm.set_instance_transform(i, Transform3D((e[0] as Basis).scaled(Vector3.ONE * (km[1] as float) * e[1]), e[2]))
-		var mmi := MultiMeshInstance3D.new(); mmi.multimesh = mm; mmi.name = "Plants_" + kind
+		var transforms: Array[Transform3D] = []
+		for e: Array in kinds[kind]:
+			transforms.append(Transform3D((e[0] as Basis).scaled(Vector3.ONE * (km[1] as float) * e[1]), e[2]))
+		plants += transforms.size()
+		# The approach spans several valleys. Let each viewport reject
+		# off-camera trees and boulders just as it does for the shrubs.
+		if Terrain._foliage_cells_supported():
+			preload("res://scripts/pine_render_chunks.gd").add_to(self, km[0], transforms, "Plants_" + kind, 160.0)
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = km[0]
+		mm.instance_count = transforms.size()
+		for i in transforms.size():
+			mm.set_instance_transform(i, transforms[i])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.name = "Plants_" + kind
 		add_child(mmi)
-		plants += kinds[kind].size()

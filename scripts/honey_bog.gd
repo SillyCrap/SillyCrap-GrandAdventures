@@ -64,7 +64,7 @@ const SHORE_JOINS := [Vector2(-154, -47), Vector2(-190, -77), Vector2(-166, -78.
 	Vector2(-167, -97.5), Vector2(-188, -91), Vector2(-180, -105), Vector2(-171, -108), Vector2(-176, -127)]
 const WALK_W := 2.12
 # Keep a pair of huts at the western footpath, not one building on each pool.
-const HOUSES := [Vector3(-190.0, -84.0, 0.5), Vector3(-199.0, -85.5, 1.18)]
+const HOUSES := [Vector3(-188.6, -83.8, -1.34), Vector3(-200.4, -84.8, 2.78)]
 const PAGODA := Vector2(-187.0, -119.0)
 
 var walks: Array = []                # the boardwalk bodies (tests)
@@ -261,7 +261,7 @@ func build(level) -> HoneyBog:
 		_amber_basin(pool, i, goop, edge)
 		_marsh_shore(pool, i, level.terrain, edge)
 		BogAtmosphere.add_bank_mist(self, Vector2(pool.x, pool.y), pool.z, y - SURFACE, i)
-	BogAtmosphere.add_valley_fog(self, y)
+	BogAtmosphere.add_valley_fog(self, y, POOLS)
 	for w in WALKS:
 		_boardwalk(w[0], w[1])
 	_pavilion(Vector3(-166.0, _deck_y(Vector2(-166, -88)) - 0.16, -88.0), 0.0)
@@ -285,15 +285,7 @@ func build(level) -> HoneyBog:
 	_wayfinding()
 	_fog_lanterns(level.terrain)
 	_geothermal_margin(level.terrain)
-	for i in HOUSES.size():
-		var h: Vector3 = HOUSES[i]
-		var house := Architecture.house(4.2, 3.6, 1, "grey")
-		house.position = Vector3(h.x, level.terrain.ground_y(h.x, h.y) - 0.15, h.y)
-		house.rotation.y = h.z
-		add_child(house)
-		_remap_roofs(house, "grey", _bog_tiles(false))
-		if i == 0:
-			_lantern_loft(house, i == 0)
+	_bank_hamlet(level.terrain)
 	var pg := Architecture.pagoda(4.65, 6)
 	pg.position = Vector3(PAGODA.x, shape(PAGODA.x, PAGODA.y, y), PAGODA.y)
 	add_child(pg)
@@ -308,7 +300,8 @@ func build(level) -> HoneyBog:
 	if level != null and level.terrain != null:
 		preload("res://scripts/cave_honey_outflow.gd").add_to(self, level.terrain, BeeCavePassage.MOUTH, y - SURFACE + 0.051)
 	_wetland_groves(level.terrain)
-	_lily_pads()
+	_lily_pads(wet_lines)
+	_bank_stones(level.terrain, wet_lines)
 	_reeds(level.terrain, wet_lines)
 	for i in 14:                                                       # bamboo round the edge, and a few cherry trees
 		var k := i / 14.0
@@ -324,6 +317,303 @@ func build(level) -> HoneyBog:
 	sign.position = Vector3(-150.5, y + 2.8, -60.0); sign.rotation.y = PI * 0.5
 	add_child(sign)
 	return self
+
+
+
+
+## Houses borrow the older fishing platforms' timber logic: raise the living
+## floor on sills, open one side to the path, and throw a wide roof over it.
+func _bank_hamlet(terrain: Terrain) -> void:
+	var hamlet := Node3D.new()
+	hamlet.name = "WillowBankHamlet"
+	add_child(hamlet)
+	var stone := Mats.snowy(Mats.stone_texture(),0.61,0.08,Color("#8c8974"),false,0.95,0.53)
+	var wood := _wetland_timber()
+	var reed := _wetland_weave(false)
+	for i in HOUSES.size():
+		var mark: Vector3=HOUSES[i]
+		var width := 4.6 if i==0 else 3.7
+		var depth := 3.40 if i==0 else 4.55
+		var right:=Vector3.RIGHT.rotated(Vector3.UP,mark.z)
+		var front:=Vector3.BACK.rotated(Vector3.UP,mark.z)
+		var origin:=Vector3(mark.x,0,mark.y)
+		var high:=terrain.ground_y(mark.x,mark.y)
+		for x: float in [-1.0,1.0]:
+			for z: float in [-1.0,1.0]:
+				var sample:=origin+right*x*width*0.51+front*z*depth*0.51
+				high=maxf(high,terrain.ground_y(sample.x,sample.z))
+		var house:=Node3D.new()
+		house.name="WaxWeighHouse" if i==0 else "WillowBankHouse"
+		house.position=origin+Vector3.UP*(high+(0.27 if i==0 else 0.15))
+		house.rotation.y=mark.z
+		hamlet.add_child(house)
+		var frame:=_wetland_run()
+		var screen:=_wetland_run()
+		var feet:=_wetland_run()
+		var porch:=depth*0.5+0.84
+		var back:float=-depth*0.5+0.12
+		var knee:=1.22 if i==0 else 1.62
+		var sill:=0.30
+		var eave:=2.78 if i==0 else 2.57
+		var front_legs:=porch-0.23
+		# Visible end grain at the split-and-sistered sills; footing locations
+		# are sampled on the real bank, not at the building's center height.
+		for sign_:float in [-1.0,1.0]:
+			var x:=sign_*width*0.43
+			for z:float in [front_legs,back+0.10]:
+				var mark3:=house.position+right*x+front*z
+				var below:=terrain.ground_y(mark3.x,mark3.z)-house.position.y
+				_wetland_pad(feet,Vector3(x,below+0.06,z),sign_*0.24+z*0.20)
+				_wetland_beam(frame,Vector3(x,below+0.22,z),Vector3(x,eave+0.08,z),0.17)
+				_wetland_beam(frame,Vector3(x,below+0.43,z),
+					Vector3(x-sign_*0.54,0.25,z),0.10)
+				_wetland_beam(frame,Vector3(x,eave-0.52,z),
+					Vector3(x,eave,z+(-0.51 if z>0 else 0.51)),0.10)
+			_wetland_beam(frame,Vector3(x,eave,back),Vector3(x,eave,front_legs),0.20)
+			_wetland_block(screen,Vector3(0.068,knee-sill,depth*0.67),
+				Vector3(x,(knee+sill)*0.5,back+depth*0.34))
+			# Side panels stop below the eaves. A paired timber mullion and
+			# actual air through the open bays read distinctly from a solid facade.
+			_wetland_beam(frame,Vector3(x,knee,back),Vector3(x,knee,back+depth*0.67),0.09)
+			_wetland_beam(frame,Vector3(x,sill,back+depth*0.40),Vector3(x,eave,back+depth*0.40),0.12)
+		_wetland_block(frame,Vector3(width+0.18,0.20,porch-back+0.08),
+			Vector3(0,sill-0.10,(porch+back)*0.5))
+		_wetland_block(frame,Vector3(width+0.32,0.17,0.21),Vector3(0,eave,front_legs))
+		_wetland_block(frame,Vector3(width+0.24,0.21,0.24),Vector3(0,0.12,porch-0.33))
+		_wetland_block(screen,Vector3(width-0.39,eave-sill-0.28,0.07),Vector3(0,(eave+sill)*0.5,back))
+		_wetland_block(frame,Vector3(width-0.30,0.14,0.12),Vector3(0,eave-0.19,back+0.02))
+		if i==0:
+			# Open wax-weigh counter, not a residential front door.
+			_wetland_block(screen,Vector3(1.43,0.80,0.065),Vector3(-0.99,0.80,0.15))
+			_wetland_block(frame,Vector3(1.61,0.16,0.44),Vector3(-0.99,1.23,0.16))
+			_wetland_block(screen,Vector3(1.32,1.56,0.065),Vector3(0.99,1.15,back+0.31))
+		else:
+			# The bank cottage keeps privacy with reed shutters on one bay.
+			# The next bay opens out along the narrow raised porch.
+			_wetland_block(screen,Vector3(1.41,1.35,0.065),Vector3(0.63,1.06,0.63),Basis(Vector3.UP,-0.09))
+			_wetland_beam(frame,Vector3(1.44,0.33,0.66),Vector3(1.44,1.98,0.66),0.09)
+		if i==1:
+			# Keep the high maintenance veranda closed at the downhill edge.
+			# The lower workshop is the public porch; this is a private stilt house.
+			var rail_z:=porch-0.10
+			_wetland_beam(frame,Vector3(-width*0.46,1.12,rail_z),Vector3(width*0.46,1.12,rail_z),0.095)
+			for x:float in [-0.41,-0.21,0.0,0.21,0.41]:
+				_wetland_beam(frame,Vector3(width*x,sill,rail_z),Vector3(width*x,1.10,rail_z),0.074)
+		_wetland_batch(house,frame,wood,"BracedTimber")
+		_wetland_batch(house,screen,reed,"OpenReedPanels")
+		_wetland_batch(house,feet,stone,"BankStoneFeet")
+		var roof:=_wetland_roof(width+1.20,depth+1.78,1.23 if i==0 else 1.06,0.29 if i==0 else 0.14)
+		roof.position=Vector3(0,eave+0.16,0.24)
+		house.add_child(roof)
+		# The contiguous landing is walkable; retain a rear bulk shape and
+		# smaller side shapes rather than masking the whole open floor.
+		_hamlet_porch_surface(house,Vector3(0,sill+0.89,back),Vector3(width,1.78,0.13))
+		for x:float in [-1.0,1.0]:
+			_hamlet_porch_surface(house,Vector3(x*width*0.43,(knee+sill)*0.5,back+depth*0.34),
+				Vector3(0.13,knee-sill,depth*0.67))
+		if i==0:
+			_dry_bank_ramp(house,terrain,width,porch,back,sill)
+			# Original asset-pack tub: a wet-tool wash basin in the open bay.
+			Kit.place(house,"wash_tub",Vector3(1.19,sill,0.20),0.24,0.50,"")
+		else:
+			# No route marker or speculative lower stair through the steep bank.
+			_hamlet_porch_surface(house,Vector3(0,sill-0.04,(porch+back)*0.5),
+				Vector3(width+0.18,0.08,porch-back+0.08))
+			_hamlet_porch_surface(house,Vector3(0,0.72,porch-0.10),Vector3(width,0.84,0.09))
+		add_child(HangingLantern.new().build(house.position+right*(width*0.28)+front*front_legs+Vector3.UP*(eave-0.35),0.30,false))
+
+
+## The workshop's public porch is tied into the low bank by a smooth
+## surface. Keep the porch and ramp limits exactly welded at their seam.
+func _dry_bank_ramp(house: Node3D,terrain: Terrain,width: float,front: float,back: float,sill: float) -> void:
+	var half_w:float=(width+0.18)*0.5
+	var a:=Vector3(0,sill,front+0.04)
+	var b:=Vector3(0,0,front+2.08)
+	var toe:=house.transform*b
+	b.y=terrain.ground_y(toe.x,toe.z)-house.position.y-0.025
+	var run:=b-a
+	var along:=run.normalized()
+	var cross:=Vector3.UP.cross(along).normalized()
+	var up:=along.cross(cross).normalized()
+	var basis:=Basis(cross,up,along)
+	var walkway:=Node3D.new()
+	walkway.name="DryBankRamp0"
+	walkway.transform=Transform3D(basis,(a+b)*0.5)
+	house.add_child(walkway)
+	var clear_width:=1.35
+	var floor_faces:Array[Vector3]=[]
+	var xs:=[-half_w,-clear_width*0.5,clear_width*0.5,half_w]
+	for j in xs.size()-1:
+		_deck_quad(floor_faces,Vector3(xs[j],sill,back-0.04),Vector3(xs[j+1],sill,back-0.04),
+			Vector3(xs[j],sill,front+0.04),Vector3(xs[j+1],sill,front+0.04))
+	var edge:=cross*(clear_width*0.5)
+	_deck_quad(floor_faces,a-edge,a+edge,b-edge,b+edge)
+	var shape:=ConcavePolygonShape3D.new()
+	shape.set_faces(PackedVector3Array(floor_faces))
+	var ground:=StaticBody3D.new()
+	ground.name="OpenDeckFloor"
+	var collision:=CollisionShape3D.new()
+	collision.shape=shape
+	ground.add_child(collision)
+	house.add_child(ground)
+	var timber:=_wetland_run()
+	var count:=ceili(run.length()/0.30)
+	for k in count:
+		var z:=lerpf(-run.length()*0.5,run.length()*0.5,(k+0.5)/count)
+		_wetland_block(timber,Vector3(clear_width+0.06*sin(k*3.16),0.13,run.length()/count-0.012),
+			Vector3(0,-0.065,z))
+	for x:float in [-0.5,0.5]:
+		_wetland_beam(timber,Vector3(x,-0.17,-run.length()*0.51),Vector3(x,-0.17,run.length()*0.51),0.11)
+	_wetland_batch(walkway,timber,_wetland_timber(),"RampPlanksAndStringers")
+
+
+func _hamlet_porch_surface(host: Node3D, at: Vector3, size: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.name = "PorchFooting"
+	body.position = at
+	var shape_node := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape_node.shape = box
+	body.add_child(shape_node)
+	host.add_child(body)
+
+
+static var _wetland_unit: BoxMesh
+static var _wetland_rock: CylinderMesh
+static var _wetland_finishes: Dictionary = {}
+
+
+## Single indexed mesh per finish instead of a draw for each leg, rail or shutter.
+static func _wetland_run() -> SurfaceTool:
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	return st
+
+
+static func _wetland_block(st: SurfaceTool,size: Vector3,at: Vector3,basis: Basis=Basis.IDENTITY) -> void:
+	if _wetland_unit==null:
+		_wetland_unit=BoxMesh.new()
+		_wetland_unit.size=Vector3.ONE
+	st.append_from(_wetland_unit,0,Transform3D(basis.scaled_local(size),at))
+
+
+static func _wetland_pad(st: SurfaceTool, at: Vector3, turn: float) -> void:
+	if _wetland_rock==null:
+		_wetland_rock=CylinderMesh.new()
+		_wetland_rock.radial_segments=6
+		_wetland_rock.rings=0
+		_wetland_rock.top_radius=0.25
+		_wetland_rock.bottom_radius=0.43
+		_wetland_rock.height=0.43
+	var basis:=Basis(Vector3.UP,turn).scaled_local(Vector3(1.0+0.12*sin(turn*18.0),1.0,0.86))
+	st.append_from(_wetland_rock,0,Transform3D(basis,at))
+
+
+static func _wetland_beam(st: SurfaceTool,a: Vector3,b: Vector3,width: float) -> void:
+	var v:=b-a
+	_wetland_block(st,Vector3(width,v.length(),width),(a+b)*0.5,Basis(Quaternion(Vector3.UP,v.normalized())))
+
+
+static func _wetland_batch(host: Node3D,st: SurfaceTool,mat: Material,label: String) -> void:
+	st.set_material(mat)
+	var body:=MeshInstance3D.new()
+	body.name=label
+	body.mesh=st.commit()
+	host.add_child(body)
+
+
+static func _wetland_timber() -> Material:
+	if not _wetland_finishes.has("timber"):
+		var wood:=StandardMaterial3D.new()
+		wood.albedo_color=Color("#b39570")
+		wood.albedo_texture=Mats.wood_texture()
+		wood.uv1_triplanar=true
+		wood.uv1_scale=Vector3.ONE*0.72
+		wood.roughness=0.87
+		_wetland_finishes["timber"]=wood
+	return _wetland_finishes["timber"]
+
+
+## Bake the reed pattern once at startup. Shaders need only a mipmapped
+## color sample (no displacement, transparency, or lighting per stalk).
+static func _wetland_weave(roof: bool) -> Material:
+	if not _wetland_finishes.has(roof):
+		var img:=Image.create(96,96,false,Image.FORMAT_RGB8)
+		for iy in 96:
+			for ix in 96:
+				var column:=floori(ix/3.0)
+				var row:=floori(iy/12.0)
+				var strand:=0.86+0.13*sin(column*2.139)+0.10*cos(column*0.49+row*1.72)
+				strand+=0.062*sin(float(ix)*2.31+cos(float(iy)*0.137+column*1.6)*0.88)
+				var reed:=Color("#af955e").lerp(Color("#675032"),0.12) if roof else Color("#aaa477").lerp(Color("#675032"),0.10)
+				if roof:
+					strand*=0.79+0.21*smoothstep(0.0,2.4,float(iy%12))
+				else:
+					strand*=0.77 if (ix+floori(iy/6.0))%3==0 else 1.03
+					strand*=0.78 if iy%6==0 else 1.0
+				img.set_pixel(ix,iy,reed*strand)
+		img.generate_mipmaps()
+		var mat:=StandardMaterial3D.new()
+		mat.albedo_texture=ImageTexture.create_from_image(img)
+		mat.roughness=0.96
+		mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+		if not roof: mat.uv1_scale=Vector3(2.05,1.45,1)
+		_wetland_finishes[roof]=mat
+	return _wetland_finishes[roof]
+
+
+## Long, low thatch ridges with a ridge offset so the weather side can carry
+## a deeper porch. Three broad stepped bands echo hand-laid bundles.
+static func _wetland_roof(width: float,depth: float,rise: float,crest: float) -> Node3D:
+	const U:=12
+	const V:=10
+	var host:=Node3D.new()
+	host.name="DeepReedRoof"
+	var st:=_wetland_run()
+	for side:float in [-1.0,1.0]:
+		var start:=(0 if side<0 else (U+1)*(V+1))
+		for j in V+1:
+			var v:=float(j)/V
+			for i in U+1:
+				var u:=float(i)/U
+				var x:=(u-0.5)*width*(1.0-0.19*v)
+				var curl:=0.38*pow(absf(u*2.0-1.0),3.6)*(1.0-v)
+				var ridge:=0.16*absf(u*2.0-1.0)
+				var bundle:=0.043*(1.0-v)*sin(j*1.89+i*0.37)
+				var y0:=rise*pow(v,1.32)+curl+ridge*v+bundle
+				var z:=lerpf(side*depth*0.5,crest,v)
+				st.set_uv(Vector2(u*width*0.42,v*depth*0.38))
+				st.add_vertex(Vector3(x,y0,z))
+		for j in V:
+			for i in U:
+				var k:=start+j*(U+1)+i
+				var r:=k+U+1
+				var inds:=[k,r,k+1,k+1,r,r+1] if side>0 else [k,k+1,r,k+1,r+1,r]
+				for key in inds: st.add_index(key)
+	st.generate_normals()
+	_wetland_batch(host,st,_wetland_weave(true),"ReedBundleSurface")
+	var timber:=_wetland_run()
+	var high:=rise+0.025
+	_wetland_beam(timber,Vector3(-width*0.415,high+0.16,crest),Vector3(0,high,crest),0.12)
+	_wetland_beam(timber,Vector3(0,high,crest),Vector3(width*0.415,high+0.16,crest),0.12)
+	for side:float in [-1.0,1.0]:
+		var z:=side*depth*0.498
+		for j in 6:
+			var lo:float=float(j)/6.0
+			var hi:float=float(j+1)/6.0
+			_wetland_beam(timber,
+				Vector3((lo-0.5)*width,0.38*pow(absf(lo*2.0-1.0),3.6)-0.046,z),
+				Vector3((hi-0.5)*width,0.38*pow(absf(hi*2.0-1.0),3.6)-0.046,z),0.115)
+		for x:float in [-width*0.30,width*0.30]:
+			# At each end, the visible timber angle follows the reed pitch.
+			_wetland_beam(timber,Vector3(x,-0.015,z*0.81),
+				Vector3(x,rise*0.45,lerpf(z,crest,0.54)),0.14)
+			_wetland_beam(timber,Vector3(x,rise*0.45,lerpf(z,crest,0.54)),
+				Vector3(x,rise+0.10,crest),0.14)
+
+	_wetland_batch(host,timber,_wetland_timber(),"SplitRidgeAndEaves")
+	return host
 
 
 ## Sloped box decks share their authored top elevations. Visual boards stay flush with the floor.
@@ -346,7 +636,8 @@ func _boardwalk(a: Vector2, b: Vector2) -> void:
 	deck.mesh = wood
 	deck.position.y = 0.086
 	body.add_child(deck)
-	_walk_details(body, span)
+	var trestle := _wetland_run()
+	_walk_details(body, span, trestle)
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(span + 0.06, 0.30, WALK_W)
@@ -354,26 +645,37 @@ func _boardwalk(a: Vector2, b: Vector2) -> void:
 	cs.position.y = 0.01
 	cs.disabled = true  # visual boards use the continuous authored floor strip
 	body.add_child(cs)
-	var dark := Mats.dark_wood()
-	var rope := StandardMaterial3D.new()
-	rope.albedo_color = Color(0.46, 0.32, 0.19)
-	rope.roughness = 0.91
+	# Each run is culled independently. The posts, braces and piers share
+	# one timber surface. Sagged rope and lashings share one painted surface.
+	var cord := preload("res://scripts/visual/painted_mesh.gd").new()
 	var n := maxi(1, int(span / 2.1))
+	var reach := span * 0.76
 	for side: float in [-1.0, 1.0]:
+		var previous := Vector3.ZERO
 		for i in n + 1:
-			var u := float(i) / n
-			var x := (u - 0.5) * span * 0.76
-			Architecture._box(body, Vector3(0.127, 0.93, 0.13), Vector3(x, 0.53, side * 1.02), dark)
-		var rail := MeshInstance3D.new()
-		var line := CylinderMesh.new()
-		line.top_radius = 0.032
-		line.bottom_radius = 0.032
-		line.height = span * 0.76
-		line.material = rope
-		rail.mesh = line
-		rail.rotation.z = PI * 0.5
-		rail.position = Vector3(0.0, 0.84, side * 1.02)
-		body.add_child(rail)
+			var x := (float(i) / n - 0.5) * reach
+			var at := Vector3(x, 0.84, side * 1.02)
+			_wetland_block(trestle, Vector3(0.127, 0.93, 0.13), at - Vector3.UP * 0.31)
+			cord.box(at + Vector3.UP * 0.145, Vector3(0.154,0.043,0.154), Color("#a47543"))
+			for h in [-0.052,0.0,0.052]:
+				cord.box(at + Vector3.UP * h, Vector3(0.152,0.04,0.154), Color("#b58a53"))
+			if i > 0:
+				var last := previous
+				for j in range(1,5):
+					var f := j * 0.25
+					var point := previous.lerp(at, f) - Vector3.UP * (0.32 * f * (1.0-f))
+					cord.beam(last,point,0.058,0.058,Color("#93683e"))
+					last = point
+			previous = at
+		# Only the rope between the end posts is solid. Keep the gaps at
+		# the bank ramps, bends and crossing shelters open for entry.
+		var guard := CollisionShape3D.new()
+		var rail_box := BoxShape3D.new()
+		rail_box.size = Vector3(reach+.12, .86, .13)
+		guard.name = "RopeLeft" if side < 0. else "RopeRight"
+		guard.shape = rail_box
+		guard.position = Vector3(0.,.55,side * 1.02)
+		body.add_child(guard)
 	# Long piers support raised sections down to the basin land rather than hanging in the air.
 	for u in [0.26, 0.72]:
 		var here := pa.lerp(pb, u)
@@ -381,7 +683,10 @@ func _boardwalk(a: Vector2, b: Vector2) -> void:
 			var post := here + across * side * 0.72
 			var ground := shape(post.x, post.z, y)
 			var drop := maxf(0.32, post.y - ground + 0.20)
-			Architecture._box(self, Vector3(0.21, drop, 0.23), post - Vector3.UP * (drop * 0.5), dark)
+			var foot := body.transform.affine_inverse() * (post - Vector3.UP * (drop * 0.5))
+			_wetland_block(trestle, Vector3(0.21, drop, 0.23), foot, body.basis.inverse())
+	_wetland_batch(body, trestle, Mats.dark_wood(), "TimberTrestle")
+	cord.install(body, "SisalAndBindings")
 	add_child(body)
 	walks.append(body)
 
@@ -524,9 +829,23 @@ func _deck_landings() -> void:
 		cs.position.y = 0.01
 		cs.disabled = true
 		landing.add_child(cs)
-		Architecture._box(landing, Vector3(size, 0.13, size), Vector3(0, 0.09, 0), Mats.wood())
+		# Dark joints beneath individual boards. Match the direction of
+		# the adjoining span instead of laying a square snowy slab over it.
+		var direction := Vector2.ZERO
+		for span in WALKS:
+			if p == span[0] or p == span[1]:
+				var v: Vector2 = (span[1]-span[0]).normalized()
+				direction += v if direction.dot(v) >= 0.0 else -v
+		landing.rotation.y = -direction.angle()
+		var joints_wood := _wetland_run()
+		var deck_wood := _wetland_run()
+		_wetland_block(joints_wood,Vector3(size,0.105,size),Vector3(0,0.079,0))
 		for d: float in [-1.0, 1.0]:
-			Architecture._box(landing, Vector3(0.25, 0.28, size + 0.06), Vector3(d * (size * 0.5 - 0.19), -0.10, 0), Mats.dark_wood())
+			_wetland_block(joints_wood,Vector3(0.25,0.28,size+0.06),Vector3(d*(size*0.5-0.19),-0.10,0))
+		for i in 8:
+			_wetland_block(deck_wood,Vector3(size/8.0-0.018,0.052,size),Vector3((i-3.5)*size/8.0,0.147,0))
+		_wetland_batch(landing,joints_wood,Mats.dark_wood(),"LandingJoists")
+		_wetland_batch(landing,deck_wood,_wetland_timber(),"LandingBoards")
 		add_child(landing)
 
 
@@ -771,39 +1090,62 @@ func _ash_overhead() -> void:
 	add_child(ash)
 
 
-## A little pavilion on a platform in the middle of a pool (the boardwalk runs through it).
+## The two crossing pavilions have a swept jade cap and red brackets.
+## The stilt houses on the bank keep their smaller woven reed roofs.
 func _pavilion(at: Vector3, yaw: float) -> void:
-	var deck := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(5.0, 0.14, 5.0); bm.material = Mats.wood()
-	deck.mesh = bm; deck.position = at + Vector3(0, 0.1, 0); deck.rotation.y = yaw
-	add_child(deck)
-	var body := StaticBody3D.new(); body.position = at; body.rotation.y = yaw
-	var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = Vector3(5.0, 0.3, 5.0); cs.shape = bs; cs.position.y = 0.01; cs.disabled = true
-	body.add_child(cs)
-	add_child(body)
-	# Rocky islands and platform supports break the waterline underneath the landings.
-	_pavilion_island(at, yaw)
-	var shelter := Node3D.new()
-	shelter.position = at
-	shelter.rotation.y = yaw
+	_pavilion_island(at,yaw)
+	var shelter:=Node3D.new()
+	shelter.name="ReedCrossingShelter"
+	shelter.position=at
+	shelter.rotation.y=yaw
 	add_child(shelter)
-	# An open crossing bay. All decorative posts still sit by the platform corners.
-	var timber := Mats.snowy(Mats.wood_texture(), 0.84, 0.12, Color(0.76, 0.35, 0.22), false, 0.85, 0.60)
-	for px in [-2.05, 2.05]:
-		for pz in [-2.05, 2.05]:
-			Architecture._pillar(shelter, Vector3(px, 0.12, pz), 3.05, 0.13, timber)
-			Architecture._box(shelter, Vector3(0.45, 0.25, 0.42), Vector3(px, 2.84, pz), Mats.dark_wood())
-	for d in [-2.05, 2.05]:
-		Architecture._box(shelter, Vector3(4.75, 0.26, 0.23), Vector3(0, 3.10, d), timber)
-		Architecture._box(shelter, Vector3(0.23, 0.26, 4.75), Vector3(d, 3.10, 0), timber)
-	var roof := Architecture.roof(4.95, 4.80, 1.16, 0.82, 0.65, _bog_tiles(false))
-	roof.position.y = 3.24
+	var timbers:=_wetland_run()
+	var reed:=_wetland_run()
+	_wetland_block(timbers,Vector3(5.0,0.14,5.0),Vector3(0,0.10,0))
+	for x:float in [-2.05,2.05]:
+		_wetland_beam(timbers,Vector3(x,3.02,-2.05),Vector3(x,3.02,2.05),0.17)
+		for z:float in [-2.05,2.05]:
+			_wetland_beam(timbers,Vector3(x,0.12,z),Vector3(x,3.12,z),0.17)
+			_wetland_beam(timbers,Vector3(x,2.37,z),Vector3(x,3.02,z-signf(z)*0.80),0.11)
+			_wetland_beam(timbers,Vector3(x,2.37,z),Vector3(x-signf(x)*0.78,3.02,z),0.11)
+	for z:float in [-2.05,2.05]:
+		_wetland_beam(timbers,Vector3(-2.05,3.02,z),Vector3(2.05,3.02,z),0.18)
+	# The off-axis outer screens are above head clearance and off the route.
+	for x:float in [-1.1,1.06]:
+		var z:=signf(x)*2.02
+		_wetland_block(reed,Vector3(1.36,0.47,0.08),Vector3(x,2.76,z))
+		_wetland_beam(timbers,Vector3(x-0.7,2.53,z),Vector3(x+0.7,2.53,z),0.075)
+	_wetland_batch(shelter,timbers,_wetland_timber(),"BargeFrame")
+	_wetland_batch(shelter,reed,_wetland_weave(false),"WindbreakMats")
+	var roof := Architecture.roof(4.55,4.18,1.39,0.96,0.57,_bog_tiles(false))
+	roof.position.y = 3.12
 	shelter.add_child(roof)
-	var crown := Architecture.roof(1.96, 1.72, 0.54, 0.48, 0.33, _bog_tiles(true))
-	crown.position.y = 4.55
-	shelter.add_child(crown)
-	Architecture._box(shelter, Vector3(0.13, 0.73, 0.13), Vector3(0, 5.19, 0), Mats.gold())
-	for c in [Vector3(1.9, 2.3, 1.9), Vector3(-1.9, 2.3, -1.9)]:
-		add_child(HangingLantern.new().build(at + c.rotated(Vector3.UP, yaw), 0.35, false))
+	var trim := preload("res://scripts/visual/painted_mesh.gd").new()
+	var red := Color("#a13124")
+	var gold := Color("#e2a047")
+	# Short stacked brackets sit on the four existing posts. Gold hip
+	# rolls follow the same concave profile as Architecture.roof.
+	for x: float in [-1.0,1.0]:
+		for z: float in [-1.0,1.0]:
+			var post := Vector3(x*2.05,0,z*2.05)
+			trim.box(post+Vector3.UP*1.49,Vector3(0.19,2.64,0.19),red)
+			trim.box(post+Vector3.UP*0.41,Vector3(0.23,0.10,0.23),gold)
+			for k in 3:
+				var span := 0.46+k*0.21
+				var size := Vector3(span,0.11,0.30) if k%2 == 0 else Vector3(0.30,0.11,span)
+				trim.box(post+Vector3.UP*(2.81+0.106*k),size,red if k != 1 else gold)
+			var last := Vector3(3.235*x,3.69,3.05*z)
+			for k in range(1,8):
+				var t := float(k)/7.0
+				var y0 := 3.12+1.39*pow(t,1.8)+0.57*(1.0-t)*(1.0-t)
+				var peak := Vector3(x*lerpf(3.235,0.80875,t),y0,z*3.05*(1.0-t))
+				trim.beam(last,peak,0.092,0.089,gold)
+				last = peak
+		trim.box(Vector3(0,2.99,x*2.05),Vector3(4.63,0.21,0.21),red)
+		trim.box(Vector3(x*2.05,2.99,0),Vector3(0.21,0.21,4.63),red)
+	trim.install(shelter,"VermilionBrackets")
+	for c in [Vector3(1.55,2.90,2.05),Vector3(-1.55,2.90,-2.05)]:
+		shelter.add_child(HangingLantern.new().build(c,0.34,false))
 
 
 func _pavilion_island(at: Vector3, yaw: float) -> void:
@@ -907,6 +1249,7 @@ void fragment() {
 func _wetland_groves(terrain) -> void:
 	# Wet forest at the edges, clear silhouettes between pagoda and cave.
 	for spec: Vector3 in [
+		Vector3(-173.9, -56.4, 5.6), Vector3(-160.5,-67.5,5.1),
 		Vector3(-189, -112, 6.5), Vector3(-155, -91.5, 5.8), Vector3(-190, -61.5, 5.1),
 		Vector3(-207, -117, 6.8), Vector3(-191, -130, 5.9), Vector3(-171, -137, 4.9),
 		Vector3(-151, -75, 5.7), Vector3(-172, -50, 4.5), Vector3(-196, -101, 5.3),
@@ -959,6 +1302,8 @@ func _wetland_groves(terrain) -> void:
 	stem.bottom_radius = 0.052
 	stem.height = 1.0
 	stem.radial_segments = 5
+	stem.rings = 0
+	stem.cap_bottom = false
 	stem.material = _wetland_leaf(Color(0.29, 0.42, 0.16))
 	_multi(stem, bamboo, "MarshBambooStems")
 	_multi(_leaf_fan(false), sprouts, "BambooLeafSprays")
@@ -1042,9 +1387,9 @@ static func _willow_branchlets() -> ArrayMesh:
 		var tint_wood := Color(0.23,0.16,0.070)
 		# Two narrow, tapered ribbons join each hanging branchlet to the crown.
 		# They use the same deformation as each attached blade at that height.
-		for segment in 5:
-			var lo := float(segment) / 5.0
-			var hi := float(segment+1) / 5.0
+		for segment in 3:
+			var lo := float(segment) / 3.0
+			var hi := float(segment+1) / 3.0
 			var first := radial * (0.08 + 0.22 * lo) + Vector3.DOWN * lo * len
 			var next := radial * (0.08 + 0.22 * hi) + Vector3.DOWN * hi * len
 			for side: Vector3 in [radial, Vector3.UP.cross(radial)]:
@@ -1069,14 +1414,12 @@ static func _willow_branchlets() -> ArrayMesh:
 			var heel := tip_at
 			var left := heel + direction*length*0.40 - leaf_side*length*0.20
 			var right := heel + direction*length*0.41 + leaf_side*length*0.19
-			var ridge := heel + direction*length*0.44 + fold
 			var point := heel + direction*length
-			var verts := [heel,left,ridge, heel,ridge,right, ridge,left,point, ridge,point,right]
-			var uv := [Vector2(0.5,0),Vector2(0,0.41),Vector2(0.5,0.44),
-				Vector2(0.5,0),Vector2(0.5,0.44),Vector2(1,0.41),
-				Vector2(0.5,0.44),Vector2(0,0.41),Vector2(0.5,1),
-				Vector2(0.5,0.44),Vector2(0.5,1),Vector2(1,0.41)]
-			# Hard leaf folds catch light at a different angle from the neighboring blade.
+			# The crease runs from heel to point. Lower both edges instead of
+			# splitting each half of every small blade around a fifth vertex.
+			var verts := [heel,left-fold,point, heel,point,right-fold]
+			var uv := [Vector2(0.5,0),Vector2(0,0.41),Vector2(0.5,1),
+				Vector2(0.5,0),Vector2(0.5,1),Vector2(1,0.41)]
 			for k in verts.size():
 				st.set_smooth_group(-1)
 				st.set_uv(uv[k])
@@ -1102,24 +1445,34 @@ func _willow(p: Vector2, tall: float, seed_value: int, terrain) -> void:
 	root.position = origin
 	add_child(root)
 	var bark := Mats.fiber_finish(false)
-	Architecture._pillar(root, Vector3.ZERO, tall * 0.74, 0.27, bark)
+	# One branching silhouette per tree, including the roots on the shore.
+	# Keep each tree independently culled and keep the moving leaves separate.
+	var limbs := SurfaceTool.new()
+	limbs.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var stem := CylinderMesh.new()
+	stem.radial_segments = 8
+	stem.rings = 0
+	stem.top_radius = 0.58
+	stem.bottom_radius = 1.0
+	stem.height = 1.0
+	var elbow := Vector3(0.23,tall*0.29,-0.17)
+	var fork := Vector3(0,tall*0.54,0)
+	_limb(limbs,stem,Vector3.DOWN*0.09,elbow,0.38)
+	_limb(limbs,stem,elbow-Vector3.UP*0.13,fork,0.245)
+	for k in 5:
+		var radial := Vector3(cos(k*2.44),0,sin(k*2.44))
+		var foot := origin + radial*1.16
+		foot.y = terrain.ground_y(foot.x,foot.z)-0.08
+		_limb(limbs,stem,Vector3.UP*0.54,foot-origin,0.205)
 	var sprays: Array = []
 	for i in 6:
 		var a := TAU * i / 6.0 + rand.randf_range(-0.25, 0.25)
 		var dy := rand.randf_range(-0.12, 0.13)
 		var start := Vector3(0, tall * 0.51, 0)
 		var end := Vector3(cos(a) * tall * 0.35, tall * (0.82 + dy), sin(a) * tall * 0.31)
-		var branch := MeshInstance3D.new()
-		var trunk := CylinderMesh.new()
-		trunk.top_radius = 0.065
-		trunk.bottom_radius = 0.18
-		trunk.height = start.distance_to(end)
-		trunk.radial_segments = 7
-		trunk.material = bark
-		branch.mesh = trunk
-		branch.position = start.lerp(end, 0.5)
-		branch.basis = Basis(Quaternion(Vector3.UP, (end - start).normalized()))
-		root.add_child(branch)
+		var bend := start.lerp(end,0.60)-Vector3.UP*0.20
+		_limb(limbs,stem,start,bend,0.177)
+		_limb(limbs,stem,bend-Vector3.UP*0.045,end,0.113)
 		# Compact angular leaf layers soften branch junctions, without sphere caps.
 		for j in 3:
 			var along := 0.96-float(j)*0.19
@@ -1134,7 +1487,14 @@ func _willow(p: Vector2, tall: float, seed_value: int, terrain) -> void:
 			var droop := rand.randf_range(1.10,1.98) * minf(tall / 5.2,1.16)
 			var heading := Basis(Vector3.UP,a+rand.randf_range(-PI,PI))
 			sprays.append(Transform3D(heading * Basis.from_scale(Vector3(reach,droop,reach)),origin+crown_at))
+	_wetland_batch(root,limbs,bark,"WillowStemAndBoughs")
 	_multi(_willow_branchlets(), sprays, "WillowHangingLeafSprays")
+
+
+static func _limb(st: SurfaceTool, mesh: Mesh, a: Vector3, b: Vector3, radius: float) -> void:
+	var turn := Basis(Quaternion(Vector3.UP,(b-a).normalized()))
+	var size := Vector3(radius,a.distance_to(b),radius)
+	st.append_from(mesh,0,Transform3D(turn.scaled_local(size),a.lerp(b,0.5)))
 
 
 static func _bog_tiles(gold: bool) -> Material:
@@ -1153,16 +1513,7 @@ static func _remap_roofs(root: Node3D, key: String, finish: Material) -> void:
 			m.material_override = finish
 
 
-func _lantern_loft(house: Node3D, crown: bool) -> void:
-	Architecture._box(house, Vector3(2.24, 1.74, 2.04), Vector3(0, 4.80, 0), Mats.lacquer())
-	for d in [-0.65, 0.65]:
-		Architecture._window(house, Vector3(d, 4.87, 1.04), 0.50, 0.70, 1.21)
-	var rr := Architecture.roof(2.48, 2.26, 0.75, 0.70, 0.48, _bog_tiles(crown))
-	rr.position.y = 5.73
-	house.add_child(rr)
-
-
-func _walk_details(body: Node3D, span: float) -> void:
+func _walk_details(body: Node3D, span: float, trestle: SurfaceTool) -> void:
 	# Seams, cross beams and braced trestles are visual; the walk keeps its single smooth collider.
 	var board := BoxMesh.new()
 	board.size = Vector3.ONE
@@ -1182,15 +1533,13 @@ func _walk_details(body: Node3D, span: float) -> void:
 	var beam := MultiMeshInstance3D.new()
 	beam.multimesh = batch
 	body.add_child(beam)
-	var dark := Mats.dark_wood()
 	var legs := maxi(2, int(span / 4.6))
 	for i in legs:
 		var x := -span * 0.43 + (span * 0.86) * i / float(legs - 1)
-		Architecture._box(body, Vector3(0.29, 0.18, WALK_W + 0.34), Vector3(x, -0.15, 0.0), dark)
+		_wetland_block(trestle, Vector3(0.29, 0.18, WALK_W + 0.34), Vector3(x, -0.15, 0.0))
 		for side in [-1.0, 1.0]:
-			Architecture._box(body, Vector3(0.19, 0.95, 0.19), Vector3(x, -0.49, side * 0.66), dark)
-			var brace := Architecture._box(body, Vector3(0.13, 0.82, 0.14), Vector3(x, -0.42, side * 0.40), dark)
-			brace.rotation.x = -side * 0.73
+			_wetland_block(trestle, Vector3(0.19, 0.95, 0.19), Vector3(x, -0.49, side * 0.66))
+			_wetland_block(trestle, Vector3(0.13, 0.82, 0.14), Vector3(x, -0.42, side * 0.40), Basis(Vector3.RIGHT, -side * 0.73))
 
 
 const SHORE_SAMPLES := 64
@@ -1394,26 +1743,115 @@ func _stone_lantern(at: Vector3) -> void:
 	add_child(root)
 
 
-## Lily pads floating on the honey (one multimesh).
-func _lily_pads() -> void:
-	var rng := RandomNumberGenerator.new(); rng.seed = 4417
-	var pad := CylinderMesh.new(); pad.top_radius = 0.32; pad.bottom_radius = 0.32; pad.height = 0.03; pad.radial_segments = 10
-	var m := StandardMaterial3D.new(); m.albedo_color = Color(0.32, 0.55, 0.25); m.roughness = 0.6
-	pad.material = m
-	var xs: Array = []
-	for p in POOLS:
-		for i in int(p.z * 2.2):
-			var a := rng.randf() * TAU; var r: float = sqrt(rng.randf()) * p.z * 0.8
-			var at := Vector3(p.x + cos(a) * r, y - SURFACE + 0.07, p.y + sin(a) * r)
-			var s := rng.randf_range(0.7, 1.5)
-			xs.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, 1, s)), at))
-	_multi(pad, xs, "LilyPads")
+## Split slate shelves settle into the actual sampled banks. Keep the
+## walk, shore ramps and dry trails clear. All stones share a single draw.
+func _bank_stones(terrain: Terrain, profiles: Array[PackedFloat32Array]) -> void:
+	var slate := preload("res://scripts/visual/painted_mesh.gd").new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 811
+	var ring: Array[Vector3] = []
+	for i in 8:
+		var angle := TAU * i / 8.0
+		ring.append(Vector3(cos(angle),0,sin(angle)) * rng.randf_range(0.83,1.14))
+	var cap := Vector3(-0.12,0.94,0.09)
+	for i in 8:
+		ring[i].y = cap.y + rng.randf_range(-0.16,0.06)
+	for i in 8:
+		var a := ring[i]
+		var b := ring[(i+1)%8]
+		var u := Vector3(a.x*0.72+cap.x,a.y,a.z*0.72+cap.z)
+		var v := Vector3(b.x*0.72+cap.x,b.y,b.z*0.72+cap.z)
+		var foot_a := Vector3(a.x,-1.2,a.z)
+		var foot_b := Vector3(b.x,-1.2,b.z)
+		slate.tri(cap,u,v,Color("#778160").darkened(0.13*sin(i*3.5)))
+		slate.quad(u,foot_a,foot_b,v,Color("#51463a").lightened(0.035*(i%3)))
+	var stones: Array = []
+	var fringe: Array = []
+	# Broken, mossy backs break up the bare slopes between basins. Reuse the
+	# shoreline slate and reed blades instead of placing individual models.
+	for shoulder: Vector2 in [Vector2(-173,-56),Vector2(-162,-65.8),Vector2(-171.8,-74),
+			Vector2(-189,-84),Vector2(-180,-86),Vector2(-183,-113),Vector2(-161,-97),Vector2(-184,-126)]:
+		for i in 9:
+			var point := shoulder+Vector2(cos(2.4*i),sin(2.4*i))*sqrt(i)*0.89
+			if trail_near(point,2.6) or _near_deck(point,2.78):
+				continue
+			var level := terrain.ground_y(point.x,point.y)
+			if level < y-SURFACE or level > y+3.8:
+				continue
+			var size := 1.0-0.061*i
+			var pivot := Vector3(point.x,level-0.12,point.y)
+			var tilt := Basis(Vector3.UP,1.4*i).rotated(Vector3.RIGHT,0.11*sin(i))
+			if i%3 != 2:
+				stones.append(Transform3D(tilt.scaled_local(Vector3(0.87,0.74,1.20)*size),pivot))
+			for j in 5:
+				var angle := i*2.16+j*1.27
+				var base := pivot+Vector3(sin(angle),0,cos(angle))*size*1.07
+				if trail_near(Vector2(base.x,base.z),1.5) or _near_deck(Vector2(base.x,base.z),1.62):
+					continue
+				base.y = terrain.ground_y(base.x,base.z)-0.013
+				var scale_ := Vector3(1.16,1.23+0.61*sin(i*1.7+j*2.3),1.16)
+				fringe.append(Transform3D(Basis(Vector3.UP,angle).scaled_local(scale_),base))
+	var bank_grass := _leaf_fan(true)
+	bank_grass.surface_set_material(0,_wetland_leaf(Color("#738d3e")))
+	_multi(bank_grass,fringe,"BankGrasses")
+	for key in POOLS.size():
+		var pool: Vector3 = POOLS[key]
+		for group in 8:
+			var angle := TAU * (group + rng.randf_range(-0.3,0.3)) / 8.0
+			for k in 4:
+				var a := fposmod(angle+0.10*k,TAU)
+				var dist := profiles[key][int(SHORE_SAMPLES*a/TAU)] + rng.randf_range(-0.14,0.51)
+				var pt := Vector2(pool.x,pool.y) + Vector2(cos(a),sin(a)) * dist
+				if trail_near(pt,1.95) or _near_deck(pt,2.0):
+					continue
+				var base := terrain.ground_y(pt.x,pt.y)
+				if absf(base - (y-SURFACE)) > 0.43:
+					continue
+				var s := rng.randf_range(0.31,0.72) * (0.68 if k%2 else 1.0)
+				var turn := Basis(Vector3.UP,-a+rng.randf_range(-0.53,0.53))
+				stones.append(Transform3D(turn.scaled_local(Vector3(0.81,0.48,1.33)*s),Vector3(pt.x,base-0.035,pt.y)))
+	_multi(slate.finish(),stones,"MossyBankSlate")
+
+
+## A cupped leaf with a cut to the center and a pale edge. Use the same
+## wave equation as the pool so the leaves ride the surface near the deck.
+func _lily_pads(profiles: Array[PackedFloat32Array]) -> void:
+	var leaf := preload("res://scripts/visual/painted_mesh.gd").new()
+	for i in 14:
+		var a := 0.22 + i * (TAU - 0.44) / 14.0
+		var b := 0.22 + (i+1) * (TAU - 0.44) / 14.0
+		var u := Vector3(cos(a)*0.36,0.017+0.009*sin(3*a),sin(a)*0.30)
+		var v := Vector3(cos(b)*0.36,0.017+0.009*sin(3*b),sin(b)*0.30)
+		leaf.tri(Vector3.ZERO,u*0.89,v*0.89,Color("#547d41") if i%2 else Color("#638743"))
+		leaf.quad(u*0.89,u,v,v*0.89,Color("#9caf56"))
+	var finish := ShaderMaterial.new()
+	var shader := Shader.new()
+	shader.code = BogAtmosphere.LEAF_SHADER
+	finish.shader = shader
+	var mesh := leaf.finish(finish)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4417
+	for key in POOLS.size():
+		var p: Vector3 = POOLS[key]
+		var xs: Array = []
+		for i in int(p.z * 2.4):
+			var a := rng.randf()*TAU
+			var r := sqrt(rng.randf()) * profiles[key][int(a*SHORE_SAMPLES/TAU)] * 0.86
+			var at := Vector3(cos(a)*r,0,sin(a)*r)
+			var s := rng.randf_range(0.65,1.42)
+			xs.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3(s,1,s)),at))
+		var pads := _multi(mesh,xs,"LilyPads%d" % key)
+		pads.position = Vector3(p.x,y-SURFACE+0.063,p.y)
+		pads.set_instance_shader_parameter("pool_origin",Vector3(p.x,key*3.1,p.y))
+		pads.extra_cull_margin = 0.06
 
 
 ## Reeds (cattails) round the pools' edges.
 func _reeds(terrain, profiles: Array[PackedFloat32Array]) -> void:
 	var rng := RandomNumberGenerator.new(); rng.seed = 2231
 	var stalk := CylinderMesh.new(); stalk.top_radius = 0.02; stalk.bottom_radius = 0.035; stalk.height = 1.4; stalk.radial_segments = 4
+	stalk.rings = 0
+	stalk.cap_bottom = false
 	var sm := StandardMaterial3D.new(); sm.albedo_color = Color(0.42, 0.55, 0.25); stalk.material = sm
 	var head := CapsuleMesh.new(); head.radius = 0.06; head.height = 0.34; head.radial_segments = 6; head.rings = 2
 	var hm := StandardMaterial3D.new(); hm.albedo_color = Color(0.4, 0.24, 0.12); head.material = hm
@@ -1450,7 +1888,7 @@ func _reeds(terrain, profiles: Array[PackedFloat32Array]) -> void:
 	_multi(head, heads, "ReedHeads")
 
 
-func _multi(mesh: Mesh, xs: Array, nm: String) -> void:
+func _multi(mesh: Mesh, xs: Array, nm: String) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = mesh
 	mm.instance_count = xs.size()
 	for i in xs.size():
@@ -1458,3 +1896,4 @@ func _multi(mesh: Mesh, xs: Array, nm: String) -> void:
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.name = nm
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+	return mi

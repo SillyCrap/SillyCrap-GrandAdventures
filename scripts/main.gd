@@ -43,6 +43,7 @@ class Player:
 	var vp: SubViewport
 	var tag: Label
 	var note: Label
+	var route_hint: Label
 	var flash: ColorRect
 	var dark: ColorRect             # how dark it is where they are (deep in a tunnel: black), see Passage
 	var lines: ColorRect            # anime speed lines when they're going fast
@@ -214,10 +215,11 @@ func _mobile_mode() -> bool:
 ## Android's Back button (and B on many pads, which Android turns into Back): the pause menu, never "quit".
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and pause:
-		if pause.is_open():
-			pause._back()
+		var menu := menu_for(1)
+		if menu:
+			menu._back()
 		elif state == State.PLAYING:
-			pause.open()
+			open_menu(1)
 
 
 func is_playing() -> bool:
@@ -383,6 +385,7 @@ func join(slot: int, device := -1) -> Player:
 		if not starting:                                           # (not for those who start together)
 			narrator.said.erase("join")
 			narrator.beat("join", pl.pet, def.name)
+	_refresh_menu_pause()
 	_hint()
 	return pl
 
@@ -417,7 +420,11 @@ func leave(pl: Player) -> void:
 func _gone(pl: Player) -> void:
 	if cast:
 		cast.stop(pl, true)
+	var own_menu := menu_for(pl.slot)
 	players.erase(pl)
+	if own_menu:
+		own_menu.close()
+	_refresh_menu_pause()
 	if pl.device >= 0 and pl.device < 100:
 		Game.bind_pad(pl.slot, -1)
 	if pl.slot == 1:
@@ -507,6 +514,7 @@ func play_as(pl: Player, n: String) -> bool:
 	else:
 		old.global_position = at + Vector3(1.2, 0.3, 0.8)              # steps aside and tags along
 	_sidekicks()
+	_refresh_menu_pause()
 	p.play_sound("hello")
 	_flash("P%d is now %s!" % [pl.slot, p.char_name])
 	return true
@@ -548,6 +556,10 @@ func _chart_walk(dt: float) -> void:
 		if pl.leaving or not is_instance_valid(pl.pet):
 			continue
 		var pet: Pet = pl.pet
+		var tip := preload("res://scripts/jade_route.gd").hint(pet,level.mine.line_hub)
+		if pl.route_hint.text != tip:
+			pl.route_hint.text = tip
+		pl.route_hint.visible = not tip.is_empty() and not menu_for(pl.slot)
 		# Don't reveal spots just by flying, falling past them, or riding by.
 		var feet := not pet.frozen and pet.is_on_floor()
 		if exploration_map.observe(pl.slot, pet.global_position, feet):
@@ -568,13 +580,13 @@ func _process(dt: float) -> void:
 				if pl.dark and pl.pet:
 					var want := Passage.darkness(pl.pet.global_position)
 					pl.dark.color.a = lerpf(pl.dark.color.a, want, minf(1.0, dt * 10.0))
-			if players.size() == 1 and not players[0].leaving and Input.is_action_just_pressed("p%d_swap" % players[0].slot) \
+			if players.size() == 1 and not players[0].leaving and not menu_for(players[0].slot) and Input.is_action_just_pressed("p%d_swap" % players[0].slot) \
 					and (players[0].pet == stiffles or players[0].pet == larry):
 				_drive(larry if players[0].pet == stiffles else stiffles)
 			if Input.is_action_just_pressed("p2_jump") and player(2) == null and players.size() < Characters.MAX_PLAYERS:
 				join(2, -1)                                       # player 2 on the keyboard (arrows, Period)
 			for pl in players.duplicate():
-				if pl.leaving:
+				if pl.leaving or menu_for(pl.slot):
 					continue
 				if Input.is_action_just_pressed("p%d_start" % pl.slot):
 					open_menu(pl.slot)                                 # Start: pause (that player's menu)
@@ -582,7 +594,7 @@ func _process(dt: float) -> void:
 				if Input.is_action_just_released("p%d_leave" % pl.slot) and pl.hold > 0.0 and pl.hold < 0.3:
 					pl.hold = 0.0
 					pl.note.text = ""
-					pause.open(pl.slot)                                # a quick tap of Esc / Back: pause (hold it to leave)
+					open_menu(pl.slot)                                 # a quick tap of Esc / Back opens that player's menu
 					break
 				if Input.is_action_pressed("p%d_leave" % pl.slot):
 					pl.hold += dt
@@ -606,8 +618,16 @@ func _process(dt: float) -> void:
 		snow.global_position = c.global_position + Vector3(0, 12, 0)
 
 
-## A controller nobody's using presses A (or Start): they're in.
 func _input(e: InputEvent) -> void:
+	# Player cameras live in separate SubViewports. The root gets the desktop
+	# mouse, while the view containers ignore pointer picking for the HUD.
+	if e is InputEventMouseMotion:
+		if state == State.PLAYING and (e.button_mask & MOUSE_BUTTON_MASK_RIGHT) != 0 and not menu_for(1):
+			var keyboard := player(1)
+			if keyboard != null and not keyboard.remote and not keyboard.leaving and is_instance_valid(keyboard.cam) and keyboard.cam.active:
+				keyboard.cam.pending_drag += e.relative
+		return
+	# A controller nobody's using presses A (or Start): they're in.
 	if not (e is InputEventJoypadButton and e.pressed and (e.button_index == JOY_BUTTON_A or e.button_index == JOY_BUTTON_START)):
 		return
 	if state == State.TITLE:
@@ -750,6 +770,19 @@ func _make_view(pl: Player, def: Dictionary) -> void:
 	pl.tag = _label("P%d  %s" % [pl.slot, pl.pet.char_name], 22, def.color)
 	pl.tag.position = Vector2(14, 10)
 	pl.view.add_child(pl.tag)
+	# A short hint belongs to the local camera, never to the shared banner.
+	pl.route_hint = _label("",20,Color("#ffdf93"))
+	pl.route_hint.name = "MineRoute"
+	pl.route_hint.visible = false
+	pl.route_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pl.route_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pl.route_hint.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	pl.route_hint.offset_left = 14
+	pl.route_hint.offset_right = -14
+	# Leave room for two lines of narration above the player views.
+	pl.route_hint.offset_top = 114
+	pl.route_hint.grow_vertical = Control.GROW_DIRECTION_END
+	pl.view.add_child(pl.route_hint)
 	pl.note = _label("", 40, Color(1, 0.95, 0.8))
 	pl.note.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	pl.note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -859,15 +892,15 @@ func _environment() -> void:
 	env.glow_intensity = 0.19
 	env.glow_hdr_threshold = 1.36
 	env.adjustment_enabled = true                                  # keep cool snow and warm light distinct
-	env.adjustment_saturation = 1.11
-	env.adjustment_contrast = 1.09
+	env.adjustment_saturation = 1.04
+	env.adjustment_contrast = 1.055
 	env.adjustment_brightness = 1.01
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-27, -40, 0)
-	sun.light_color = Color(1.0, 0.82, 0.66)
+	sun.light_color = Color(1.0,0.875,0.755)
 	sun.light_energy = 1.10
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 80.0
@@ -1249,8 +1282,8 @@ func pass_through(p: Pet, to: Vector3, look := Vector3.ZERO) -> void:
 	)
 
 
-## Each player's own pause menu, in their own screen: player [slot]'s (the first one opened is [pause]; anyone
-## else pressing Start while it's up gets one of their own too, and the world waits until every menu's closed).
+## Menus belong to their own view. In local split-screen they mute only
+## that player’s controls; a solo/offline menu still pauses the world.
 var menus := {}
 func open_menu(slot: int) -> void:
 	if not pause.is_open():
@@ -1265,6 +1298,45 @@ func open_menu(slot: int) -> void:
 		add_child(m)
 		menus[slot] = m
 	m.open(slot)
+
+
+func menu_for(slot: int) -> PauseMenu:
+	if is_instance_valid(pause) and pause.is_open() and pause.by_slot == slot:
+		return pause
+	var own := menus.get(slot) as PauseMenu
+	return own if is_instance_valid(own) and own.is_open() else null
+
+
+func local_split_menu_mode() -> bool:
+	if guest or (net and net.mode != NetCoop.Mode.OFF):
+		return false
+	var count := 0
+	for pl in players:
+		if not pl.remote:
+			count += 1
+	return count >= 2
+
+
+func _refresh_menu_pause() -> void:
+	var local_split := local_split_menu_mode()
+	for p: Pet in all_pets():
+		p.menu_input_blocked = false
+	for pl in players:
+		var own_menu := menu_for(pl.slot)
+		if pl.pet and own_menu:
+			pl.pet.menu_input_blocked = true
+			# Releasing action into a pause must not launch a queued headbutt.
+			pl.pet.winding = false
+			pl.pet.wind_t = 0.0
+			pl.pet.buffer = 0.0
+			pl.hold = 0.0
+			if pl.note and not pl.leaving:
+				pl.note.text = ""
+		if is_instance_valid(pl.cam):
+			pl.cam.menu_input_blocked = own_menu != null
+			if own_menu:
+				pl.cam.pending_drag = Vector2.ZERO
+	get_tree().paused = any_menu_open() and not local_split
 
 
 func any_menu_open() -> bool:

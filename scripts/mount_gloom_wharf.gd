@@ -66,19 +66,19 @@ func build(center: Vector3, destination: Vector3, lava: ShaderMaterial) -> Vecto
 	_deck(station, 0, 4.8, 23.8, 31.15)
 	_deck(station, -1.90, 13.1, 31.10, 43.5)
 	_guard(station, Vector3(-2.32, DECK_Y, 24.0), Vector3(-2.32, DECK_Y, 31.1))
-	_guard(station, Vector3(2.32, DECK_Y, 24.0), Vector3(2.32, DECK_Y, 31.1))
+	_guard(station, Vector3(2.32, DECK_Y, 24.0), Vector3(2.32, DECK_Y, 25.1))
 	_guard(station, Vector3(-8.35, DECK_Y, 31.2), Vector3(-2.32, DECK_Y, 31.2))
-	_guard(station, Vector3(4.55, DECK_Y, 31.2), Vector3(2.32, DECK_Y, 31.2))
+	_passenger_shelter(station)
 	_guard(station, Vector3(-8.35, DECK_Y, 31.2), Vector3(-8.35, DECK_Y, 33.05))
 	_guard(station, Vector3(-8.35, DECK_Y, 36.00), Vector3(-8.35, DECK_Y, 43.4))
 	_ore_yard(station)
 	_guard(station, Vector3(-8.35, DECK_Y, 43.4), Vector3(4.55, DECK_Y, 43.4))
-	_guard(station, Vector3(4.55, DECK_Y, 31.2), Vector3(4.55, DECK_Y, 34.1))
 	_guard(station, Vector3(4.55, DECK_Y, 40.1), Vector3(4.55, DECK_Y, 43.4))
 	_trestle(station)
 	_weighhouse(station)
 	_crane(station)
 	_lamps(station)
+	_ash_approach(station)
 	_lava_gorge(lava)
 	_survey.free()
 	_survey = null
@@ -91,8 +91,10 @@ func build(center: Vector3, destination: Vector3, lava: ShaderMaterial) -> Vecto
 	var open_side := Vector3(cos(yaw), 0, -sin(yaw))
 	var tip := berth - open_side * 2.18
 	tip.y = center.y + DECK_Y + 0.405
-	var top := berth - open_side * 6.86
-	top.y = center.y + DECK_Y + 0.02
+	# Start inside the apron and below its plank top. That overlap buries
+	# the seam even when a different arrival point changes the saddle yaw.
+	var top := berth - open_side * 7.43
+	top.y = center.y + DECK_Y - 0.091
 	_span(station, basis.inverse() * (top - center), basis.inverse() * (tip - center), 2.2, true)
 	return berth
 
@@ -132,11 +134,74 @@ func _ore_yard(station: StaticBody3D) -> void:
 	art.crate(Vector3(-1.17,0,0.65),1.29,"jade")
 	art.mooring(Vector3(-1.98,0,-2.85))
 	art.mast(Vector3(-1.88,0,-3.4),Color(0.54,0.25,0.14),0.5)
+	# Low windward lean-to, with a long sheet-metal eave toward the carts.
+	art.working_roof(Vector3(0,2.66,1.27),
+		[Vector2(-2.46,0.05),Vector2(-2.07,0.24),Vector2(2.18,0.84),Vector2(2.45,0.84)],
+		2.32,_ash_roof(),_seared,5,false)
+	for x:float in [-1.77,1.77]:
+		art.box(Vector3(x,2.85,1.26),Vector3(0.20,0.23,4.08),_iron)
 	art.flush("OreYardBuildingFittings")
-	var shed := Architecture.roof(3.96,3.63,0.84,0.43,0.38,_ash_roof())
-	shed.position = art.position+Vector3(0,2.80,1.27)
-	station.add_child(shed)
 	station.add_child(HangingLantern.new().build(art.position+Vector3(1.40,2.58,-0.74),0.26,false))
+
+
+# Separate passengers from the ore hoist; existing approach and berth stay open.
+# Sheltered bench run wraps the uphill end, with a view over the ferry at the other.
+func _passenger_shelter(station: StaticBody3D) -> void:
+	# Butt the apron extension against the old planks: no stacked square surfaces.
+	_deck(station,6.075,7.35,25.05,31.10)
+	_deck(station,7.20,5.10,31.10,34.02)
+	var art := HARBOR_ART.new()
+	art.name = "BasaltPassengerShelter"
+	art.position = Vector3(6.10,DECK_Y,29.36)
+	station.add_child(art)
+	# Capture the rock surface under each bent, including the three outer sockets.
+	for z: float in [-3.62,0.1,3.89]:
+		var cap := Vector3(3.39,-0.32,z)
+		var base := _foot(art.position+cap)
+		art.strut(Vector3(-4.27,-0.39,z),cap,Vector2(0.42,0.52),_seared)
+		art.strut(cap,base-art.position,Vector2(0.54,0.65),_seared)
+		art.strut(cap.lerp(base-art.position,0.56),Vector3(-2.7,-0.43,z),Vector2(0.30,0.40),_wood)
+		_wharf_socket(art,art.position+cap,base,0.66)
+
+	# Wall is a windbreak, not a solid box across the waiting area.
+	for z: float in [-2.56,0,2.56]:
+		var wall := Vector3(3.10,0.62,z)
+		art.box(wall,Vector3(0.57,1.24,2.56),_stone)
+		art.box(wall+Vector3.UP*0.66,Vector3(0.75,0.14,2.56),_iron)
+		art.box(Vector3(3.10,2.02,z),Vector3(0.17,1.31,2.52),_seared)
+		for slat: float in [-0.86,-0.29,0.29,0.86]:
+			art.box(Vector3(2.99,2.05,z+slat),Vector3(0.13,1.19,0.055),_wood)
+	_collision(station,art.position+Vector3(3.10,1.36,0),Vector3(0.57,2.72,7.68))
+	for z: float in [-3.81,0,3.81]:
+		for x: float in [-1.62,3.10]:
+			var column := Vector3(x,1.63,z)
+			art.box(column,Vector3(0.28,3.26,0.31),_seared)
+			art.box(Vector3(x,0.15,z),Vector3(0.47,0.30,0.50),_stone)
+			art.box(Vector3(x,2.78,z),Vector3(0.53,0.13,0.46),Mats.lacquer())
+			art.strut(Vector3(x,2.78,z),Vector3(lerpf(x,0.6,0.3),3.11,z),Vector2(0.16,0.19),_wood)
+			if x < 0.0:
+				_collision(station,art.position+column,Vector3(0.30,3.27,0.33))
+	art.working_roof(Vector3(0.66,3.0,0),
+		[Vector2(-2.90,0.20),Vector2(-2.37,0.12),Vector2(-1.45,0.64),Vector2(0.38,1.03),Vector2(2.81,0.38),Vector2(3.05,0.35)],
+		4.15,_ash_roof(),_iron,8,false)
+	var ochre := Color(0.57,0.20,0.12)
+	for z: float in [-2.48,2.48]:
+		art.cloth_panel(Vector3(-1.98,3.03,z-1.28),Vector3(-1.98,3.03,z+1.27),0.48,ochre)
+		art.box(Vector3(2.54,0.57,z),Vector3(0.62,0.17,2.18),_wood)
+		for end: float in [-0.83,0.83]:
+			art.box(Vector3(2.54,0.26,z+end),Vector3(0.41,0.52,0.18),_seared)
+		_collision(station,art.position+Vector3(2.54,0.33,z),Vector3(0.62,0.66,2.18))
+	# Sealed amber marker in the windbreak; no new real-time light.
+	art.box(Vector3(3.01,2.17,0),Vector3(0.12,0.33,0.7),_fireglass)
+	art.box(Vector3(2.90,2.17,0),Vector3(0.12,0.45,0.075),_iron)
+	art.box(Vector3(-2.16,2.94,0),Vector3(0.15,0.45,2.14),_seared)
+	art.flush("PassengerShelterFittings")
+	_ash_label(station,"FERRY WAITING",art.position+Vector3(-2.246,2.96,0),0.0051,-PI*0.5)
+	for edge: Array in [
+		[Vector3(2.32,DECK_Y,25.1),Vector3(9.59,DECK_Y,25.1)],
+		[Vector3(9.59,DECK_Y,25.1),Vector3(9.59,DECK_Y,34.0)],
+		[Vector3(9.59,DECK_Y,33.87),Vector3(4.47,DECK_Y,33.87)]]:
+		_guard(station,edge[0],edge[1])
 
 
 func _ash_roof(kind := "grey") -> Material:
@@ -182,15 +247,19 @@ func _strut(root: Node3D, a: Vector3, b: Vector3, size: Vector2, mat: Material) 
 
 func _deck(body: StaticBody3D, x: float, width: float, start: float, end: float) -> void:
 	var length := end - start
+	var batch := HARBOR_ART.new()
+	body.add_child(batch)
 	_collision(body, Vector3(x, DECK_Y - 0.16, (start + end) * 0.5), Vector3(width, 0.32, length))
 	var count := ceili(length / 0.43)
 	var run := length / count
 	for i in count:
-		_block(body, Vector3(x, DECK_Y - 0.08, start + (float(i) + 0.5) * run),
+		batch.box( Vector3(x, DECK_Y - 0.08, start + (float(i) + 0.5) * run),
 			Vector3(width, 0.16, run - 0.013), _seared if i % 7 == 0 else _wood)
 	for s in [-1.0, 1.0]:
-		_block(body, Vector3(x + float(s) * (width * 0.5 - 0.12), DECK_Y - 0.30, (start + end) * 0.5),
+		batch.box( Vector3(x + float(s) * (width * 0.5 - 0.12), DECK_Y - 0.30, (start + end) * 0.5),
 			Vector3(0.24, 0.37, length), _seared)
+	batch.flush("StormDeckPlankBatch")
+
 
 
 func _span(body: StaticBody3D, a: Vector3, b: Vector3, width: float, guard: bool) -> void:
@@ -198,10 +267,13 @@ func _span(body: StaticBody3D, a: Vector3, b: Vector3, width: float, guard: bool
 	var axes := Basis.looking_at(d, Vector3.UP)
 	var count := ceili(d.length() / 0.40)
 	var run := d.length() / count
+	var batch := HARBOR_ART.new()
+	body.add_child(batch)
 	_collision(body, a.lerp(b, 0.5) - axes.y * 0.11, Vector3(width, 0.22, d.length() + 0.08), axes)
 	for i in count:
 		var mid := (float(i) + 0.5) / count
-		_block(body, a.lerp(b, mid) - axes.y * 0.10, Vector3(width, 0.20, run - 0.012), _wood).basis = axes
+		batch.box(a.lerp(b,mid)-axes.y*0.10,Vector3(width,0.20,run-0.012),_wood,axes)
+	batch.flush("StormGangwayPlankBatch")
 	for s in [-1.0, 1.0]:
 		var side := axes.x * (width * 0.5 - 0.08) * float(s)
 		_strut(body, a + side - axes.y * 0.19, b + side - axes.y * 0.19, Vector2(0.17, 0.24), _seared)
@@ -212,11 +284,14 @@ func _span(body: StaticBody3D, a: Vector3, b: Vector3, width: float, guard: bool
 
 func _guard(body: StaticBody3D, a: Vector3, b: Vector3) -> void:
 	var n := maxi(1, ceili(a.distance_to(b) / 1.8))
+	var batch := HARBOR_ART.new()
+	body.add_child(batch)
 	for i in n + 1:
 		var p := a.lerp(b, float(i) / n)
-		_block(body, p + Vector3.UP * 0.53, Vector3(0.16, 1.06, 0.16), _seared)
-	_strut(body, a + Vector3.UP * 0.91, b + Vector3.UP * 0.91, Vector2(0.15, 0.14), _seared)
-	_strut(body, a + Vector3.UP * 0.51, b + Vector3.UP * 0.51, Vector2(0.056, 0.056), _rope)
+		batch.box( p + Vector3.UP * 0.53, Vector3(0.16, 1.06, 0.16), _seared)
+	batch.strut( a + Vector3.UP * 0.91, b + Vector3.UP * 0.91, Vector2(0.15, 0.14), _seared)
+	batch.strut( a + Vector3.UP * 0.51, b + Vector3.UP * 0.51, Vector2(0.056, 0.056), _rope)
+	batch.flush("StormGuardVisualBatch")
 	_collision(body, (a + b) * 0.5 + Vector3.UP * 0.49, Vector3(0.16, 1.0, a.distance_to(b)), Basis.looking_at(b - a, Vector3.UP))
 
 
@@ -296,15 +371,30 @@ func _weighhouse(body: StaticBody3D) -> void:
 			_block(body, o + Vector3(x, 1.55, z * 1.064), Vector3(0.48, 0.90, 0.10), _fireglass)
 			_block(body, o + Vector3(x, 1.55, z * 1.10), Vector3(0.07, 0.90, 0.07), _seared)
 	_block(body, o + Vector3(0, 3.04, 0), Vector3(4.8, 0.30, 3.92), Mats.lacquer())
-	var low := Architecture.roof(4.7, 3.70, 0.97, 0.66, 0.38, _ash_roof("red"))
-	low.position = o + Vector3.UP * 3.15
-	body.add_child(low)
-	var cap := Architecture.roof(2.55, 2.0, 0.73, 0.40, 0.29, _ash_roof("gold"))
-	cap.position = o + Vector3(-0.48, 4.45, -0.30)
-	body.add_child(cap)
-	_block(body, o + Vector3(-0.48, 4.35, -0.30), Vector3(2.23, 0.78, 1.76), _seared)
-	_block(body, o + Vector3(-1.65, 4.7, 1.35), Vector3(0.52, 2.35, 0.57), _stone)
-	_block(body, o + Vector3(-1.65, 5.84, 1.35), Vector3(0.73, 0.28, 0.77), _iron)
+	# Staggered metal storm roofs shelter a narrow ash vent. The downhill
+	# wall stays inside the original office envelope; no railing is shifted.
+	var art := HARBOR_ART.new()
+	art.position=o
+	body.add_child(art)
+	var skin:=_ash_roof("grey")
+	art.working_roof(Vector3.UP*3.12,
+		[Vector2(-2.96,0),Vector2(-2.38,0.19),Vector2(-0.20,1.44)],
+		2.58,skin,_iron,4)
+	art.working_roof(Vector3.UP*3.12,
+		[Vector2(-0.43,0.95),Vector2(2.45,0.35),Vector2(2.83,0.23)],
+		2.44,skin,_seared,4)
+	art.box(Vector3(-0.23,4.15,0),Vector3(0.12,0.54,4.49),_seared)
+	for z:float in [-1.52,-0.48,0.55,1.57]:
+		art.box(Vector3(-0.16,4.23,z),Vector3(0.07,0.23,0.79),_fireglass)
+		art.box(Vector3(-0.116,4.24,z),Vector3(0.08,0.34,0.09),_iron)
+	art.box(Vector3(-1.65,4.39,1.35),Vector3(0.58,2.31,0.63),_stone)
+	art.box(Vector3(-1.65,5.49,1.35),Vector3(0.85,0.26,0.84),_iron)
+	for x:float in [-1.84,1.84]:
+		for z:float in [-1.84,1.84]:
+			art.box(Vector3(x,0.63,z),Vector3(0.44,0.64,0.32),_stone)
+	for x: float in [-1.33,0.0,1.33]:
+		art.cloth_panel(Vector3(x-0.48,2.69,-1.90),Vector3(x+0.48,2.69,-1.90),0.41,Color(0.74,0.19,0.13))
+	art.flush("AshWeighhouseStormSkin")
 
 
 func _crane(body: StaticBody3D) -> void:
@@ -366,15 +456,98 @@ func _lamps(body: StaticBody3D) -> void:
 		pool.omni_attenuation=1.45
 		pool.shadow_enabled=false
 		body.add_child(pool)
-	var sign := Label3D.new()
-	sign.text = "GLOOM WHARF\nFerry to Bear’s Peak"
-	sign.font_size = 64
-	sign.pixel_size = 0.005
-	sign.outline_size = 8
-	sign.modulate = Color(1, 0.66, 0.30)
-	sign.position = Vector3(-2.36, 3.8, 26.1)
-	sign.rotation.y = PI
-	body.add_child(sign)
+
+
+## The warm amber route starts outside the green mine portal, crosses the
+## lava at the existing rope rails, then runs to the existing saddle lane.
+## Short land strips follow the surveyed basalt; signs, banners and reflector
+## studs are outside the wheel/hoof lanes. None of these pieces adds collision.
+func _ash_approach(station: StaticBody3D) -> void:
+	var art := HARBOR_ART.new()
+	art.name = "AshTrailWayfinding"
+	station.add_child(art)
+	var basalt := Mats.snowy(Mats.stone_texture(),0.73,0.0,Color(0.30,0.25,0.22),false,0.97,0.60)
+	var lighter := Mats.snowy(Mats.stone_texture(),0.76,0.0,Color(0.49,0.36,0.27),false,0.94,0.49)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for run in [Vector2(-23.2,-11.88),Vector2(14.65,20.25)]:
+		var rows := ceili((run.y-run.x)/0.51)
+		for i in range(rows+1):
+			var f := float(i)/float(rows)
+			var z := lerpf(run.x,run.y,f)
+			for side:float in [-1.0,0.0,1.0]:
+				var spread := 1.10 + 0.15*sin(z*1.19 + side)
+				var q := Vector3(sin(z*0.54)*0.18+side*spread,0,z)
+				q.y = _gorge_rock(q)+0.042
+				st.set_uv(Vector2(q.x,q.z)*0.54)
+				st.add_vertex(q)
+		# Author indices after each row to keep the river's decks separate.
+		# The second strip starts after the first strip's final row.
+		var base := 0 if run.x<0 else (ceili((-11.88+23.2)/0.51)+1)*3
+		for i in rows:
+			for j in 2:
+				var a := base+i*3+j
+				for k in [a,a+1,a+4,a,a+4,a+3]:
+					st.add_index(k)
+	st.generate_normals()
+	var path_skin := MeshInstance3D.new()
+	path_skin.name = "FittedCinderTread"
+	path_skin.mesh = st.commit()
+	path_skin.material_override = basalt
+	path_skin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	station.add_child(path_skin)
+	# Claim the usable route in strong repeated strokes rather than a
+	# continuous row of luminaires: ore-green behind, amber toward the berth.
+	for p in [Vector3(-2.14,0,-20.4),Vector3(2.44,0,-15.9),
+			Vector3(2.46,0,15.26),Vector3(-2.67,0,19.1)]:
+		var y := _gorge_rock(p)
+		var pos := Vector3(p.x,y,p.z)
+		art.round_piece(pos+Vector3.UP*0.20,0.33,0.57,lighter,0.78)
+		art.box(pos+Vector3.UP*0.47,Vector3(0.43,0.09,0.40),_iron)
+		for side:float in [-1.0,1.0]:
+			art.box(pos+Vector3(0,0.37,side*0.25),Vector3(0.28,0.117,0.03),_fireglass)
+	for z:float in [-7.33,-4.58,-1.78,1.03,3.91,6.85,9.35,24.72,27.15,29.86]:
+		for x:float in [-1.58,1.58]:
+			art.box(Vector3(x,DECK_Y+0.016,z),Vector3(0.34,0.03,0.108),_gold)
+	# A steam-blackened ore gate frames the ferry ahead, leaving a 4.4 m
+	# opening over the existing ramp. Its upper beam is above both players
+	# and keeps the view to the volcano and the distant summit.
+	var arch_z := 22.98
+	for x:float in [-2.62,2.62]:
+		var p := Vector3(x,0,arch_z)
+		p.y = _gorge_rock(p)
+		art.box(p+Vector3.UP*0.32,Vector3(0.61,0.66,0.63),lighter)
+		art.box(Vector3(x,(4.05+p.y)*0.50,arch_z),Vector3(0.26,4.15-p.y,0.27),_seared)
+		art.strut(Vector3(x,3.20,arch_z),Vector3(x*0.79,3.90,arch_z),Vector2(0.15,0.19),_wood)
+	art.box(Vector3(0,4.09,arch_z),Vector3(5.68,0.24,0.31),_seared)
+	art.working_roof(Vector3(0,4.21,arch_z),
+		[Vector2(-3.03,0.26),Vector2(-2.42,0.0),Vector2(2.42,0.0),Vector2(3.03,0.26)],
+		0.86,_ash_roof(),_seared,3,false)
+	for side:float in [-1.0,1.0]:
+		var x := side*2.18
+		art.cloth_panel(Vector3(x-0.34,3.84,arch_z-0.20),
+			Vector3(x+0.34,3.84,arch_z-0.20),0.78,Color(0.69,0.17,0.12))
+	art.box(Vector3(0,3.62,arch_z-0.22),Vector3(2.67,0.53,0.18),_stone)
+	_ash_label(art,"BEAR’S PEAK FERRY",Vector3(0,3.63,arch_z-0.32),0.0048,PI)
+	_ash_label(art,"JADEITE MINE",Vector3(0,3.63,arch_z+0.23),0.0043,0.0)
+	var sign := Vector3(-3.36,0,-16.6)
+	sign.y=_gorge_rock(sign)
+	art.box(sign+Vector3.UP*0.89,Vector3(0.16,1.81,0.16),_seared)
+	art.box(sign+Vector3.UP*1.52,Vector3(1.91,0.42,0.18),_seared)
+	_ash_label(art,"ASH CROSSING   ↑",sign+Vector3(0,1.53,-0.104),0.0036,PI)
+	art.flush("AshApproachMaterialBatches")
+
+
+func _ash_label(host:Node3D,caption:String,at:Vector3,pixel:float,yaw:float)->void:
+	var label := Label3D.new()
+	label.text = caption
+	label.position = at
+	label.rotation.y = yaw
+	label.font_size = 55
+	label.pixel_size = pixel
+	label.outline_size = 6
+	label.modulate = Color(1.0,0.76,0.38)
+	host.add_child(label)
 
 
 func _lava_gorge(lava: ShaderMaterial) -> void:

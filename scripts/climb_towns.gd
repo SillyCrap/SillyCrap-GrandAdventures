@@ -17,13 +17,42 @@ var bell_rings := 0
 var _bell_swing := 0.0
 var _rung_by := {}                      # pet -> its last interact time we answered
 
+const MARKET_ROUTE := [
+	Vector2(-69.0, -410.2), Vector2(-72.6, -405.2), Vector2(-78.5, -403.5),
+	Vector2(-86.2, -403.1), Vector2(-94.0, -407.2), Vector2(-98.9, -414.1),
+	Vector2(-94.6, -421.13),
+]
+const MARKET_INN := Vector2(-84.1, -397.8)
+const MARKET_STALLS := [Vector2(-76.2, -400.3), Vector2(-92.9, -402.7), Vector2(-91.0, -412.1)]
+
+# Unequal plots grouped around the inn and town track, not concentric rings.
+# x, z, width, depth, levels, tile, yaw, terrace rise
+const PASS_SHELVES := [
+	[-64.0,-398.1,4.5,3.4,1,"red",194.0,1.35],
+	[-72.0,-395.8,5.0,3.9,1,"grey",193.0,2.2],
+	[-96.0,-397.4,5.8,4.2,2,"green",194.0,3.0],
+	[-101.6,-405.3,4.0,3.8,1,"red",117.0,2.2],
+	[-74.6,-421.3,5.3,4.2,2,"grey",10.0,2.4],
+	[-84.3,-429.0,6.1,3.8,1,"green",191.0,3.15],
+	[-91.8,-431.7,4.2,4.0,1,"red",205.0,3.2],
+	[-98.6,-433.6,4.6,4.2,2,"grey",213.0,3.2],
+]
+const CLOISTER_SHELVES := [
+	[-82.6,-777.2,9.0,5.6,2,"gold",-24.0,3.55],
+	[-91.0,-773.1,5.0,5.0,4,"gold",47.0,3.6],
+	[-72.8,-776.0,5.0,3.8,1,"grey",-44.0,3.95],
+	[-68.8,-767.0,3.9,3.2,1,"grey",-102.0,1.35],
+	[-91.0,-756.0,4.9,3.5,1,"red",169.0,1.8],
+]
+const CLOISTER_BELL := Vector2(-78.2,-769.1)
+
 const STREET := 1.2                     # extra clear room either side of the trail
 
 
-func build(level) -> ClimbTowns:
+func build(level, mountain: HighMountain = null) -> ClimbTowns:
 	name = "ClimbTowns"
-	_lantern_pass(_pad("lantern_pass"))
-	_monastery(_pad("monastery"))
+	_lantern_pass(_pad("lantern_pass"), mountain)
+	_monastery(_pad("monastery"), mountain)
 	_spires()
 	return self
 
@@ -97,28 +126,175 @@ static func street(c: Vector3, r: float, step := 6.0) -> Array:
 
 # ------------------------------------------------------------------ Lantern Pass
 
-func _lantern_pass(pad: Array) -> void:
+## Leave the new path and its moved buildings clear of spawned trees and rocks.
+static func market_clear(x: float, z: float) -> bool:
+	if x < -108.0 or x > -63.0 or z < -430.0 or z > -391.0:
+		return false
+	var p := Vector2(x, z)
+	if p.distance_to(MARKET_INN) < 5.3:
+		return true
+	for stall in MARKET_STALLS:
+		if p.distance_to(stall) < 2.3:
+			return true
+	for i in MARKET_ROUTE.size() - 1:
+		if p.distance_to(Geometry2D.get_closest_point_to_segment(p, MARKET_ROUTE[i], MARKET_ROUTE[i+1])) < 2.5:
+			return true
+	return false
+
+
+static func shelves_clear(x:float,z:float)->bool:
+	var p:=Vector2(x,z)
+	var shelf_plots:Array
+	if z>-442.0 and z<-389.0 and x>-109.0 and x<-56.0:
+		shelf_plots=PASS_SHELVES
+	elif z>-787.0 and z<-749.0 and x>-100.0 and x<-60.0:
+		shelf_plots=CLOISTER_SHELVES
+	else:
+		return false
+	for row in shelf_plots:
+		if p.distance_to(Vector2(row[0],row[1]))<maxf(row[2],row[3])*0.59+2.1:
+			return true
+	return false
+
+
+## The new lane begins and ends on the old climb, so the market never blocks it.
+## Its whole length sits on the same leveled, collidable town shelf.
+func _market_lane(y:float,mountain:HighMountain=null)->void:
+	var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var route:Array[Vector2]=[]
+	route.assign(MARKET_ROUTE)
+	_paving_strip(st,route,2.03,y,mountain,0.63)
+	_paving_mesh(st,"LanternMarketFlagstones")
+
+	var inn := Architecture.house(7.0, 4.2, 2, "gold")
+	inn.name = "WarmMugInn"
+	inn.position = Vector3(MARKET_INN.x, y, MARKET_INN.y)
+	inn.rotation.y = PI
+	add_child(inn)
+	houses.append(inn)
+	# Existing market-pack props, tucked into the inn's leeward corner.
+	Kit.place(self,"firewood",Vector3(MARKET_INN.x-3.3,y,MARKET_INN.y+0.4),-0.24,1.15)
+	Kit.place(self,"cook_pot",Vector3(MARKET_INN.x+3.65,y,MARKET_INN.y+0.45),0.16,0.72)
+	_caravan_veranda(inn)
+	for i in MARKET_STALLS.size():
+		var at: Vector2 = MARKET_STALLS[i]
+		var angle: float = [PI, -2.54, 0.68][i]
+		var stall := Kit.place(self, ["stall_red", "stall_veg", "market_goods"][i],
+			Vector3(at.x, y, at.y), angle, 2.6, "box")
+		if stall:
+			stalls.append(stall)
+	for i in [1, 5]:
+		var p: Vector2 = MARKET_ROUTE[i]
+		var target: Vector2 = MARKET_ROUTE[3]
+		var along := (target-p).normalized()
+		var offset := Vector2(-along.y, along.x) * 2.20
+		var yaw := atan2(-along.x, -along.y)
+		_market_sign(Vector3(p.x + offset.x, y, p.y + offset.y), "MARKET LANE", yaw, true)
+	for at in [Vector3(-74.8, y, -403.6), Vector3(-79.2, y, -406.0),
+			Vector3(-89.0, y, -406.7), Vector3(-96.7, y, -407.4)]:
+		_stone_lantern(at)
+
+
+## Shaxi-inspired market frontage: a caravan inn should have somewhere
+## to wait or set down a load. The roof and benches hug the inn's facade,
+## leaving the paired public routes and their building footprints intact.
+func _caravan_veranda(inn:Node3D)->void:
+	var groups:Dictionary={}
+	var timber:=Mats.dark_wood()
+	var lower:=Mats.wood()
+	var red:=Mats.lacquer()
+	var stone:=Mats.stone()
+	for x in [-3.18,3.18]:
+		_reg_box(groups,stone,Vector3(.38,.26,.41),Vector3(x,.13,3.20))
+		_reg_box(groups,red,Vector3(.22,2.64,.22),Vector3(x,1.54,3.20))
+		for k in 3:
+			_reg_box(groups,timber,Vector3(.25+.18*k,.10,.32+.10*k),Vector3(x,2.47+.09*k,3.20))
+	_reg_box(groups,timber,Vector3(6.75,.24,.31),Vector3(0,2.72,3.17))
+	_reg_box(groups,lower,Vector3(6.6,.12,.27),Vector3(0,2.50,3.17))
+	var roof:=SurfaceTool.new();roof.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in 6:
+		for i in 12:
+			var f0:=float(k)/6.0;var f1:=float(k+1)/6.0
+			var u0:=float(i)/12.0;var u1:=float(i+1)/12.0
+			var a:=_caravan_eave(u0,f0); var b:=_caravan_eave(u1,f0)
+			var c:=_caravan_eave(u0,f1); var d:=_caravan_eave(u1,f1)
+			for v:Vector3 in [a,b,c,b,d,c]:
+				roof.set_uv(Vector2(v.x*.79,v.z*.64))
+				roof.add_vertex(v)
+	roof.generate_normals()
+	var tile:=Mats.painted("tiles")
+	var clay:=Mats.snowy(tile,0.77,0.43,Color("#6d766c"),false,0.88,0.52) if tile else Mats.roof("green")
+	_reg_batch(groups,clay,roof.commit(),Transform3D.IDENTITY)
+	for side in [-1.0,1.0]:
+		var center:float=side*2.09
+		_reg_box(groups,lower,Vector3(1.88,.15,.37),Vector3(center,.48,2.43))
+		for leg in [-.67,.67]:
+			_reg_box(groups,timber,Vector3(.13,.41,.26),Vector3(center+leg,.22,2.42))
+		inn.add_child(HangingLantern.new().build(Vector3(side*2.54,2.37,3.14),.32,false))
+	# Mount the plate to the veranda beam instead of letting a title
+	# float above the door. Keep the old in-world destination name.
+	_reg_box(groups,red,Vector3(2.1,.43,.18),Vector3(0,2.57,3.34))
+	_reg_box(groups,timber,Vector3(1.96,.32,.07),Vector3(0,2.57,3.45))
+	_install_regions(inn,groups,"CaravanVeranda")
+	var text:=Label3D.new();text.text="THE WARM MUG";text.font_size=48;text.pixel_size=.0036
+	text.modulate=Color("#eccea0");text.outline_size=5;text.outline_modulate=Color("#392214")
+	text.position=Vector3(0,2.57,3.495)
+	inn.add_child(text)
+
+
+static func _caravan_eave(u:float,v:float)->Vector3:
+	return Vector3((u-.5)*7.12,2.77+.60*pow(1.0-v,1.62)+v*v*.24*pow(absf(2.0*u-1.0),4.0),1.92+v*1.58)
+
+
+func _install_regions(node:Node3D,groups:Dictionary,prefix:String)->void:
+	var i:=0
+	for key in groups:
+		var st:SurfaceTool=groups[key]
+		st.set_material(key)
+		var mesh:=MeshInstance3D.new();mesh.mesh=st.commit();mesh.name="%s_%d"%[prefix,i]
+		node.add_child(mesh)
+		i+=1
+
+
+func _market_sign(at: Vector3, wording: String, yaw: float, posted: bool) -> void:
+	var frame := Node3D.new()
+	frame.name = "CedarMarketPlacard"
+	frame.position = at
+	frame.rotation.y = yaw
+	add_child(frame)
+	var y := 1.34 if posted else 0.0
+	var panel := MeshInstance3D.new()
+	var slab := BoxMesh.new()
+	slab.size = Vector3(2.05, 0.43, 0.12)
+	slab.material = Mats.dark_wood()
+	panel.mesh = slab
+	panel.position.y = y
+	frame.add_child(panel)
+	if posted:
+		var post := MeshInstance3D.new()
+		var stake := BoxMesh.new()
+		stake.size = Vector3(0.16, 1.59, 0.16)
+		stake.material = Mats.wood()
+		post.mesh = stake
+		post.position = Vector3(0, 0.795, -0.12)
+		frame.add_child(post)
+	var lettering := Label3D.new()
+	lettering.text = wording
+	lettering.font_size = 46
+	lettering.pixel_size = 0.0039
+	lettering.outline_size = 4
+	lettering.outline_modulate = Color("#43291c")
+	lettering.modulate = Color("#f2ce8c")
+	lettering.position = Vector3(0, y, 0.064)
+	frame.add_child(lettering)
+
+
+func _lantern_pass(pad: Array, mountain: HighMountain = null) -> void:
 	var c: Vector3 = pad[0]; var r: float = pad[1]
-	var tiles := ["red", "green", "grey", "gold"]
-	var k := 0
-	for ring in [[r * 0.5, 14], [r * 0.78, 20]]:
-		var rr: float = ring[0]; var cnt: int = ring[1]
-		for i in cnt:
-			var a := TAU * i / cnt + rr * 0.1
-			var at := c + Vector3(cos(a), 0, sin(a)) * rr
-			var inn := houses.is_empty()
-			var wd := 7.0 if inn else 4.6 + (k % 3) * 0.6
-			if not off_street(at, wd * 0.6 + 0.6) or _crowded(at, wd * 0.6 + 3.2):
-				continue
-			var h := Architecture.house(wd, 4.2, 2 if inn or k % 4 == 1 else 1, tiles[k % tiles.size()])
-			h.position = at
-			var to: Vector3 = c - at
-			h.rotation.y = atan2(to.x, to.z)
-			add_child(h)
-			houses.append(h)
-			if inn:
-				_sign(at + Vector3(0, 7.6, 0), "THE WARM MUG INN", Color(1.0, 0.85, 0.5), h.rotation.y)
-			k += 1
+	_market_lane(c.y,mountain)
+	for row in PASS_SHELVES:
+		_shelf_house(row,c.y,mountain,false)
+	_town_toe_drifts(mountain,c.y,false)
 	var st := street(c, r - 2.0, 6.0)
 	for j in st.size():                                                  # lanterns strung across the street
 		var p: Vector3 = st[j][0]; var dir: Vector3 = st[j][1]
@@ -126,16 +302,11 @@ func _lantern_pass(pad: Array) -> void:
 		_post(p + side, 3.6); _post(p - side, 3.6)
 		_wire(p + side + Vector3(0, 3.5, 0), p - side + Vector3(0, 3.5, 0))
 		for f in [0.3, 0.7]:
-			add_child(HangingLantern.new().build((p + side).lerp(p - side, f) + Vector3(0, 3.3, 0), 0.4, j % 3 == 0 and f < 0.5))
-		if j % 2 == 1 and stalls.size() < 5:                             # stalls along the street
-			var s_at: Vector3 = p + side * 1.6 * (1.0 if j % 4 == 1 else -1.0)
-			if off_street(s_at, 1.2):
-				var n := Kit.place(self, ["stall_red", "stall_veg", "market_goods"][stalls.size() % 3], s_at, atan2(-side.x, -side.z) * (1.0 if j % 4 == 1 else -1.0), 2.6, "box")
-				if n:
-					stalls.append(n)
-	sky = SkyLanterns.new().build(c, 70, r * 0.95, true)                 # lanterns everywhere, floating over the pass
+			var anchor := (p+side).lerp(p-side,f) + Vector3.UP*3.5
+			add_child(HangingLantern.new().build(anchor, .60, j % 3 == 0 and f < .5))
+	sky = SkyLanterns.new().build(c+Vector3(-8.0,0.0,1.6), 60, r * 0.73, true)                 # lanterns everywhere, floating over the pass
 	add_child(sky)
-	rising = SkyLanterns.new().build(c, 24, r * 0.6, false)              # and more going up all the time, off on the wind
+	rising = SkyLanterns.new().build(c+Vector3(-5.5,0.0,4.0), 20, r * 0.42, false)              # and more going up all the time, off on the wind
 	add_child(rising)
 	for j in range(0, st.size() - 1, 2):                                 # prayer flags zigzag over the street
 		var p0: Vector3 = st[j][0]; var p1: Vector3 = st[j + 1][0]
@@ -145,16 +316,9 @@ func _lantern_pass(pad: Array) -> void:
 		for e in [st[0], st[-1]]:
 			var g := Architecture.paifang(12.0, 5.5)
 			g.position = e[0]
-			g.rotation.y = atan2(e[1].x, e[1].z) + PI * 0.5
+			g.rotation.y = atan2(e[1].x, e[1].z)
 			add_child(g)
 		_sign(st[0][0] + Vector3(0, 6.6, 0), "LANTERN PASS", Color(1.0, 0.7, 0.4), atan2(st[0][1].x, st[0][1].z) + PI)
-
-
-func _crowded(at: Vector3, room: float) -> bool:
-	for h in houses:
-		if Vector2(h.position.x - at.x, h.position.z - at.z).length() < room:
-			return true
-	return false
 
 
 func _post(at: Vector3, h: float) -> void:
@@ -165,7 +329,7 @@ func _post(at: Vector3, h: float) -> void:
 
 func _wire(a: Vector3, b: Vector3) -> void:
 	var m := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.015; cm.bottom_radius = 0.015
-	cm.height = a.distance_to(b); cm.radial_segments = 4; m.mesh = cm
+	cm.height = a.distance_to(b); cm.radial_segments = 5; cm.rings = 0; m.mesh = cm
 	var mat := StandardMaterial3D.new(); mat.albedo_color = Color(0.2, 0.15, 0.12); cm.material = mat
 	m.position = (a + b) * 0.5
 	var d := (b - a).normalized()
@@ -184,67 +348,609 @@ func _sign(at: Vector3, text: String, col: Color, yaw: float) -> void:
 
 # ------------------------------------------------------------------ Frostbite Monastery
 
-func _monastery(pad: Array) -> void:
+func _monastery(pad: Array, mountain: HighMountain = null) -> void:
 	var c: Vector3 = pad[0]; var r: float = pad[1]
-	var yard := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = r * 0.62; cm.bottom_radius = r * 0.62
-	cm.height = 0.06; cm.radial_segments = 32; cm.material = Mats.stone()
-	yard.mesh = cm; yard.position = c + Vector3(0, 0.03, 0)              # the flagstone courtyard
-	add_child(yard)
-	var spots := []                                                      # round the yard, off the trail
-	for i in 16:
-		var a := TAU * i / 16.0
-		var at := c + Vector3(cos(a), 0, sin(a)) * r * 0.74
-		if off_street(at, 4.0):
-			spots.append(at)
-	var made := 0
-	for at in spots:
-		if _crowded(at, 9.5):
-			continue
-		var to: Vector3 = c - at
-		var node: Node3D
-		match made:
-			0: node = Architecture.house(9.0, 6.0, 2, "gold")              # the great hall
-			1: node = Architecture.pagoda(5.0, 4)
-			_: node = Architecture.house(5.0, 4.0, 1, "red")                # monks' cells
-		node.position = at
-		node.rotation.y = atan2(to.x, to.z)
-		add_child(node)
-		houses.append(node)
-		made += 1
-		if made >= 5:
-			break
-	if not houses.is_empty():
-		_sign(houses[houses.size() - made].position + Vector3(0, 10.0, 0), "FROSTBITE MONASTERY", Color(0.85, 0.92, 1.0), 0.0)
-	# the bell, in its own little pavilion, off the yard
-	var bat := c
-	for i in 12:
-		var a := TAU * i / 12.0 + 0.2
-		var p := c + Vector3(cos(a), 0, sin(a)) * r * 0.42
-		if off_street(p, 2.4) and not _crowded(p, 6.0):
-			bat = p
-			break
+	# The old circular plaza gives way to an irregular forecourt beneath the hall.
+	_court_paving(c.y,mountain)
+	add_child(preload("res://scripts/frostbite_packed_edges.gd").new().build(self))
+	for row in CLOISTER_SHELVES:
+		_shelf_house(row,c.y,mountain,true)
+	_town_toe_drifts(mountain,c.y,true)
+	_sign(Vector3(-82.6,c.y+14.7,-777.2), "FROSTBITE MONASTERY", Color(0.85, 0.92, 1.0), 0.0)
+	var bat := Vector3(CLOISTER_BELL.x, c.y, CLOISTER_BELL.y)
 	_bell(bat)
-	# prayer wheels in a row by the yard
-	var row := c + (bat - c) * -1.0
-	if not off_street(row, 3.5):
-		row = c + Vector3(r * 0.3, 0, 0)
-	var along := (bat - c).normalized().cross(Vector3.UP)
+
+	# The prayer wheels trace the public edge of the forecourt. They remain
+	# reachable without climbing a house stair.
 	for i in 6:
-		var at := row + along * (i - 2.5) * 1.1
-		if off_street(at, 0.4):
-			wheels.append(_wheel(at))
+		var x := -88.6 + float(i) * 1.17
+		var z := -766.55 + float(i) * 0.20
+		var y := mountain.land_face_y(x,z) if mountain else c.y
+		wheels.append(_wheel(Vector3(x,y,z)))
 	for w in wheels.slice(0, 1):                                          # incense by the wheels
 		add_child(Smoke.new().build(w.position + Vector3(0.0, 0.2, 0.9), "incense"))
 	add_child(Smoke.new().build(bat + Vector3(1.8, 0.2, 0), "incense"))
-	for i in 3:                                                          # prayer flags from the hall's roof out over the yard
-		var a := TAU * i / 3.0
-		Decor.flags(self, c + Vector3(0, 9.0, 0), c + Vector3(cos(a), 0, sin(a)) * r * 0.7 + Vector3(0, 4.0, 0))
+	for pair in [[Vector3(-81.9,c.y+11.2,-774.0),Vector3(-73.8,c.y+5.4,-769.2)],
+			[Vector3(-85.25,c.y+11.2,-774.8),Vector3(-90.1,c.y+5.0,-768.1)]]:
+		var peg: Vector3=pair[1]
+		_post(Vector3(peg.x,c.y,peg.z),peg.y-c.y)
+		Decor.flags(self,pair[0],peg)
 	add_child(_spindrift(c, r))
 	for i in 6:                                                          # stone lanterns round the yard
 		var a := TAU * i / 6.0 + 0.5
 		var at := c + Vector3(cos(a), 0, sin(a)) * r * 0.6
 		if off_street(at, 0.6):
 			_stone_lantern(at)
+
+
+
+## Raise rock only under the carved shelves. Protect the existing paired
+## market lanes, the pass-through trail, and the complete lower bell court.
+static func settlement_grade(p: Vector2, original: float, base: float, is_pass: bool) -> float:
+	var trail_clear: float
+	if is_pass:
+		trail_clear = minf(_seg_dist(p,Vector2(-55,-405),Vector2(-90,-418)),
+			_seg_dist(p,Vector2(-90,-418),Vector2(-140,-452)))
+		for i in MARKET_ROUTE.size()-1:
+			if _seg_dist(p,MARKET_ROUTE[i],MARKET_ROUTE[i+1]) < 5.8:
+				return original
+		if p.distance_to(MARKET_INN) < 5.6:
+			return original
+		for at in MARKET_STALLS:
+			if p.distance_to(at)<3.1:
+				return original
+	else:
+		trail_clear = minf(_seg_dist(p,Vector2(-10,-748),Vector2(-62,-758)),
+			_seg_dist(p,Vector2(-62,-758),Vector2(-110,-770)))
+		if p.distance_to(CLOISTER_BELL)<4.3:
+			return original
+	var blend := smoothstep(6.2,9.4,trail_clear)
+	if blend<=0.0:
+		return original
+	var target := original
+	for row in (PASS_SHELVES if is_pass else CLOISTER_SHELVES):
+		var rel := p - Vector2(row[0],row[1])
+		var radial := Vector2((rel.x + rel.y * 0.16)/7.1,rel.y/5.8).length()
+		var weight := (1.0-smoothstep(0.34,1.0,radial))*blend
+		target=maxf(target,lerpf(original,base+float(row[7])*0.79,weight))
+	return target
+
+
+static func _seg_dist(p:Vector2,a:Vector2,b:Vector2)->float:
+	return p.distance_to(Geometry2D.get_closest_point_to_segment(p,a,b))
+
+
+func _shelf_house(row:Array,y:float,mountain:HighMountain,holy:bool)->void:
+	var origin := Vector2(row[0],row[1])
+	var w:float=row[2]; var d:float=row[3]; var yaw:=deg_to_rad(float(row[6]))
+	var floor_y := y+float(row[7])
+	var low:=y
+	if mountain:
+		low=INF
+		for u in [-0.5,0.0,0.5]:
+			for v in [-0.5,0.0,0.5]:
+				var p := origin+Vector2((w+0.75)*u,(d+0.75)*v).rotated(-yaw)
+				var land:=mountain.land_face_y(p.x,p.y)
+				low=minf(low,land)
+				floor_y=maxf(floor_y,land+0.33)
+	var rock:=Mats.snowy(Mats.stone_texture(),0.41,0.25,Color("#aaa99b"),false,0.94,0.60)
+	var cap:=Mats.snowy(Mats.stone_texture(),0.76,0.34,Color("#cfccbb"),false,0.93,0.53)
+	var root:=Node3D.new()
+	root.name = "RaisedCliffShelf"
+	root.position=Vector3(origin.x,floor_y,origin.y)
+	root.rotation.y=yaw
+	add_child(root)
+	# Irregular courses kick out toward the toe; the platform follows the
+	# house rather than covering the surrounding slope with a flat slab.
+	var height:=maxf(0.72,floor_y-low+0.31)
+	_rock_footing(root,w,d,height,rock,mountain)
+	Architecture._box(root,Vector3(w+1.10,0.15,d+1.02),Vector3(0,-0.075,0),cap)
+	var body:=StaticBody3D.new()
+	var cs:=CollisionShape3D.new(); var shape:=BoxShape3D.new()
+	body.name = "CliffFoundation"
+	cs.name = "FootingVolume"
+	shape.size=Vector3(w+1.20,height,d+1.22); cs.shape=shape
+	cs.position.y=-height*0.5
+	body.add_child(cs); root.add_child(body)
+	var house:=_regional_shelter(w,d,row[4],row[5],holy)
+	house.name="ShelfHouse"
+	root.add_child(house)
+	houses.append(root)
+	# Solid stairs with a matching continuous ramp collider so hoof IK
+	# never snags on the individual stone treads.
+	var run:=6.0 if holy and row[2]==9.0 else float(row[7])*1.65+1.55
+	var toe_local:=Vector3(0,0,d*0.5+run+0.63)
+	var toe:=root.transform*toe_local
+	var bottom:=mountain.land_face_y(toe.x,toe.z) if mountain else y
+	var front := root.transform*Vector3(0,0,d*0.5+0.58)
+	var approach_open := true
+	for j in 8:
+		var a := front.lerp(toe,float(j)/7.0)
+		var q := Vector2(a.x,a.z)
+		if holy:
+			if _seg_dist(q,Vector2(-62,-758),Vector2(-110,-770))<3.1 or q.distance_to(CLOISTER_BELL)<2.25:
+				approach_open=false
+		else:
+			if minf(_seg_dist(q,Vector2(-55,-405),Vector2(-90,-418)),_seg_dist(q,Vector2(-90,-418),Vector2(-140,-452)))<2.9:
+				approach_open=false
+			for k in MARKET_ROUTE.size()-1:
+				if _seg_dist(q,MARKET_ROUTE[k],MARKET_ROUTE[k+1])<2.55:
+					approach_open=false
+			for at in MARKET_STALLS:
+				if q.distance_to(at)<2.3:
+					approach_open=false
+	if approach_open and bottom<floor_y-0.22 and floor_y-bottom<run*0.70:
+		_shelf_stair(root,Vector3(0,0,d*0.5+0.58),Vector3(0,bottom-floor_y+0.04,toe_local.z),cap)
+
+
+## These are different building types, not different colors of the same house.
+## Visual components sharing a material are batched within each footprint.
+func _regional_shelter(w:float,d:float,levels:int,tiles:String,holy:bool)->Node3D:
+	var root:=Node3D.new()
+	var plaster:=Mats.snowy(Mats.stone_texture(),0.71,0.15,Color("#bfc4c4"),false,0.95,0.53) if holy else Mats.wood()
+	var timber:=Mats.dark_wood()
+	var paper:=Mats.paper(1.06 if holy else 1.38)
+	var trim:=Mats.snowy(Mats.stone_texture(),0.46,0.25,Color("#91999b"),false,0.88,0.65) if holy else Mats.wood()
+	var tile:=Mats.painted("tiles")
+	var finish:=Mats.snowy(tile,0.68,0.55 if holy else 0.40,Color("#646f76") if holy else ({"red":Color("#9d6654"),"green":Color("#648777"),"grey":Color("#7c8086")}.get(tiles,Color("#81776b")) as Color),true,0.76,0.68) if tile else Mats.roof(tiles)
+	var groups:Dictionary={}
+	var body:=StaticBody3D.new()
+	var cb:=BoxShape3D.new(); var cs:=CollisionShape3D.new()
+	cb.size=Vector3(w+0.4,3.0 if levels==4 else 3.2*levels+0.4,(w if levels==4 else d)+0.4)
+	if levels==4: cb.size.x=w+0.6; cb.size.z=w+0.6
+	cs.shape=cb; cs.position.y=cb.size.y*0.5
+	body.add_child(cs); root.add_child(body)
+	if not holy:
+		# Windward plank shutters almost fill the upper face; on the leeward
+		# side a long opening and a deep sloping awning shelter the counter.
+		var h:=3.75 if levels==2 else 2.66
+		_reg_box(groups,plaster,Vector3(w-0.10,h,d-0.20),Vector3(0,h*0.5,0))
+		for x in [-w*0.46,0.0,w*0.46]:
+			_reg_box(groups,timber,Vector3(0.18,h,0.19),Vector3(x,h*0.5,d*0.5-0.05))
+		for side in [-1.0,1.0]:
+			var x:float=side*w*0.24
+			_reg_box(groups,paper,Vector3(w*0.38,0.54,0.04),Vector3(x,1.55,d*0.5-0.075))
+			for k in [-1.0,0.0,1.0]:
+				_reg_box(groups,timber,Vector3(0.055,0.6,0.08),Vector3(x+k*w*0.10,1.55,d*0.5-0.035))
+		_reg_box(groups,timber,Vector3(w*0.86,0.145,0.31),Vector3(0,1.21,d*0.5+0.02))
+		_reg_box(groups,finish,Vector3(w+0.28,0.16,0.64),Vector3(0,2.12,d*0.5+0.12),Basis(Vector3.RIGHT,0.30))
+		for x in [-w*0.39,w*0.39]:
+			_reg_box(groups,timber,Vector3(0.12,0.62,0.13),Vector3(x,1.9,d*0.5+0.02),Basis(Vector3.RIGHT,-0.57))
+		if levels==2:
+			for x in [-w*0.29,0.0,w*0.29]:
+				_reg_box(groups,trim,Vector3(w*0.18,0.98,0.10),Vector3(x,2.99,d*0.5-0.055))
+				_reg_box(groups,timber,Vector3(w*0.20,0.075,0.13),Vector3(x,2.66,d*0.5-0.016))
+		_reg_roof(groups,finish,timber,w,d,h,false)
+		_region_cloth(root,w,d,h,false)
+	else:
+		# Recess-like slit windows, thick quoins and a stone crown give the
+		# cloister the mass of a refuge; the trader awnings never appear here.
+		var floors:=levels
+		var y:=0.0
+		for i in floors:
+			var sw:=w*(1.0-float(i)*0.145)
+			var sd:=(w if levels==4 else d)*(1.0-float(i)*0.15)
+			var h:=2.2 if levels==4 else (3.35 if i==0 else 2.38)
+			if i>0: y-=0.08
+			_reg_box(groups,plaster,Vector3(sw-0.15,h,sd-0.14),Vector3(0,y+h*0.5,0))
+			_reg_box(groups,trim,Vector3(sw+0.09,0.22,sd+0.09),Vector3(0,y+0.14,0))
+			_reg_box(groups,trim,Vector3(sw+0.17,0.32,sd+0.16),Vector3(0,y+h-0.08,0))
+			for x in [-sw*0.47,sw*0.47]:
+				for z in [-sd*0.47,sd*0.47]:
+					_reg_box(groups,trim,Vector3(0.33,h,0.32),Vector3(x,y+h*0.5,z))
+			var front:=sd*0.5-0.032
+			for x in [-sw*0.28,0.0,sw*0.28]:
+				if w>=8.9 and i==0 and x==0.0: continue
+				var slit:=0.38 if sw>4.4 else 0.26
+				var aperture:=1.78 if i==0 and x==0.0 else 1.12
+				_reg_box(groups,timber,Vector3(slit+0.28,aperture+0.20,0.08),Vector3(x,y+h*0.48,front))
+				_reg_box(groups,paper,Vector3(slit,aperture,0.07),Vector3(x,y+h*0.48,front+0.045))
+				for side in [-1.0,1.0]:
+					_reg_box(groups,trim,Vector3(0.13,aperture+0.21,0.17),Vector3(x+side*(slit*0.5+0.067),y+h*0.48,front+0.06))
+				_reg_box(groups,trim,Vector3(slit+0.31,0.15,0.23),Vector3(x,y+h*0.48+aperture*0.5+0.07,front+0.07))
+			y+=h
+			if levels==4 or i==floors-1:
+				_reg_roof(groups,finish,trim,sw,sd,y,true)
+		if w>=8.9:
+			_cloister_hall_front(groups,w,d)
+		if levels>=2:
+			_region_cloth(root,w,d,3.35,true)
+	_install_regions(root,groups,"RegionalShelter")
+	return root
+
+
+## An axial timber and bronze entrance gives the monastery a single
+## focal point. Pilgrims reach it by the already playable hall stair.
+## The panels sit inside the existing facade collision.
+func _cloister_hall_front(groups:Dictionary,w:float,d:float)->void:
+	var timber:=Mats.dark_wood()
+	var red:=Mats.snowy(Mats.wood_texture(),0.52,0.08,Color("#785042"),false,0.95,0.27)
+	var bronze:=Mats.gold()
+	var z:=d*.5+0.018
+	_reg_box(groups,timber,Vector3(2.60,2.72,.24),Vector3(0,1.42,z))
+	for j in 7:
+		var x:float=(j-3)*.31
+		_reg_box(groups,red,Vector3(.286,2.10,.079),Vector3(x,1.26,z+.17))
+		if j!=3:
+			for y in [0.54,1.08,1.59,2.08]:
+				_reg_box(groups,bronze,Vector3(.052,.052,.036),Vector3(x,y,z+.221))
+	for side in [-1.0,1.0]:
+		var x:float=side*1.26
+		_reg_box(groups,red,Vector3(.24,2.93,.29),Vector3(x,1.46,z+.083))
+		for j in 3:
+			var f:=float(j)
+			_reg_box(groups,timber,Vector3(.31+.16*f,.105,.19+.18*f),Vector3(x,2.57+f*.102,z+.14))
+		_reg_box(groups,bronze,Vector3(.09,.17,.062),Vector3(side*.136,1.20,z+.226))
+	_reg_box(groups,red,Vector3(4.07,.19,.28),Vector3(-.02,2.93,z+.145))
+	_reg_box(groups,timber,Vector3(2.35,.29,.13),Vector3(0,3.09,z+.145))
+	_reg_box(groups,bronze,Vector3(2.20,.026,.15),Vector3(0,3.222,z+.153))
+
+
+func _reg_box(groups:Dictionary,mat:Material,size:Vector3,at:Vector3,basis:=Basis.IDENTITY)->void:
+	var m:=BoxMesh.new(); m.size=size
+	_reg_batch(groups,mat,m,Transform3D(basis,at))
+
+
+func _reg_batch(groups:Dictionary,mat:Material,m:Mesh,xf:Transform3D)->void:
+	if not groups.has(mat):
+		var st:=SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		groups[mat]=st
+	var batch:SurfaceTool=groups[mat]
+	batch.append_from(m,0,xf)
+
+
+func _reg_roof(groups:Dictionary,mat:Material,edge:Material,w:float,d:float,y:float,holy:bool)->void:
+	# A straight, steep board roof braces the traders against wind; the
+	# monastery has a low, heavy four-sided tiled cap with broad stone eaves.
+	if holy:
+		var r:=Architecture.roof(w,d,1.04,0.76,0.46,mat)
+		for n in r.get_children():
+			var m:=n as MeshInstance3D
+			if m:
+				var t:=m.transform; t.origin.y+=y
+				_reg_batch(groups,mat if m.mesh is ArrayMesh and m.material_override==mat else edge,m.mesh,t)
+		r.free()
+	else:
+		var span:=d*0.5+0.36
+		var rise:=span*0.43
+		var sweep:=SurfaceTool.new(); sweep.begin(Mesh.PRIMITIVE_TRIANGLES)
+		const NX:=10
+		const NZ:=4
+		for side in [-1.0,1.0]:
+			var base:int=0 if side<0.0 else (NX+1)*(NZ+1)
+			for z in NZ+1:
+				var v:=float(z)/NZ
+				for x in NX+1:
+					var u:=float(x)/NX
+					var ends:=pow(absf(u*2.0-1.0),5.0)
+					sweep.set_uv(Vector2(u,0.5+v*side*0.5))
+					sweep.add_vertex(Vector3((u-0.5)*(w+0.73),y+rise*pow(1.0-v,1.42)+ends*0.42*v*v,span*v*side))
+			for z in NZ:
+				for x in NX:
+					var a:=base+z*(NX+1)+x
+					var b:=a+NX+1
+					var tris:=[a,b,a+1,a+1,b,b+1] if side<0.0 else [a,a+1,b,a+1,b+1,b]
+					for v in tris: sweep.add_index(v)
+		sweep.generate_normals()
+		var top:=sweep.commit()
+		_reg_batch(groups,mat,top,Transform3D.IDENTITY)
+		var surf:=top.surface_get_arrays(0)
+		var under_idx:PackedInt32Array=surf[Mesh.ARRAY_INDEX]
+		for i in range(0,under_idx.size(),3):
+			var tmp:=under_idx[i]
+			under_idx[i]=under_idx[i+2];under_idx[i+2]=tmp
+		surf[Mesh.ARRAY_INDEX]=under_idx
+		var under_normals:PackedVector3Array=surf[Mesh.ARRAY_NORMAL]
+		for i in under_normals.size(): under_normals[i]=-under_normals[i]
+		surf[Mesh.ARRAY_NORMAL]=under_normals
+		var under:=ArrayMesh.new();under.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,surf)
+		_reg_batch(groups,edge,under,Transform3D(Basis.IDENTITY,Vector3.DOWN*0.049))
+		_reg_box(groups,edge,Vector3(w+0.76,0.16,0.17),Vector3(0,y+rise,0))
+		for x in [-w*0.43,w*0.43]:
+			for sid in [-1.0,1.0]:
+				_reg_box(groups,edge,Vector3(0.12,0.2,0.36),Vector3(x,y-0.10,sid*d*0.49))
+				_reg_box(groups,edge,Vector3(0.34,0.16,0.23),Vector3(x,y+0.02,sid*d*0.50))
+		var st:=SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for side in [-1.0,1.0]:
+			var x:float=side*(w*0.5-0.055)
+			var verts:=[Vector3(x,y,-d*0.5),Vector3(x,y+rise-0.06,0),Vector3(x,y,d*0.5)]
+			if side>0.0: verts.reverse()
+			for v in verts:
+				st.set_uv(Vector2(v.z,v.y)*0.56)
+				st.add_vertex(v)
+		st.generate_normals()
+		_reg_batch(groups,edge,st.commit(),Transform3D.IDENTITY)
+
+
+static var _regional_cloth_mat:ShaderMaterial
+
+func _region_cloth(root:Node3D,w:float,d:float,h:float,holy:bool)->void:
+	if not _regional_cloth_mat:
+		var sh:=Shader.new()
+		sh.code="""
+shader_type spatial;
+render_mode cull_disabled;
+global uniform vec3 wind;
+void vertex(){
+	float hang = UV.y;
+	float tick = TIME*(2.9 + length(wind)*0.10) + MODEL_MATRIX[3].x*0.30 + VERTEX.x*4.3;
+	VERTEX.z += (sin(tick)*0.055 + length(wind)*0.018)*hang*hang;
+	VERTEX.x += sin(tick*0.71)*0.055*hang;
+}
+void fragment(){
+	float weave = sin(UV.x*128.0)*sin(UV.y*82.0);
+	ALBEDO = COLOR.rgb*(0.95 + weave*0.05);
+	ROUGHNESS = 0.91;
+}
+"""
+		_regional_cloth_mat=ShaderMaterial.new()
+		_regional_cloth_mat.shader=sh
+	var st:=SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var swatches:=[Color("#c2a566"),Color("#9a342a"),Color("#6b1e28")] if holy else [Color("#8f4b37"),Color("#d1b588"),Color("#536a70")]
+	for k in (2 if holy else 3):
+		var x:float=([-0.34,0.34] if holy else [-0.29,0.0,0.29])[k]*w
+		var width:=0.48 if holy else w*0.225
+		var tall:float=1.66 if holy else [0.85,0.48,0.69][k]
+		var top:=h-0.24 if holy else 2.04
+		var at:=Vector3(x,top,d*0.5+0.115)
+		var start:=k*30
+		for j in 6:
+			var v:=float(j)/5.0
+			for i in 5:
+				var u:=float(i)/4.0
+				var pinch:=1.0-smoothstep(0.68,1.0,v)*0.51 if holy else 1.0-v*0.065
+				var q:=at+Vector3((u-0.5)*width*pinch,-v*tall+0.046*sin(i*1.72+k)*v,0.024*sin(i*1.64)*v)
+				st.set_uv(Vector2(u,v))
+				st.set_color(swatches[(k+1)%3] if i==0 or i==4 or j==4 else swatches[k])
+				st.add_vertex(q)
+		for j in 5:
+			for i in 4:
+				var n:=start+j*5+i
+				for id in [n,n+5,n+1,n+1,n+5,n+6]:
+					st.add_index(id)
+	st.generate_normals()
+	var fabric:=MeshInstance3D.new(); fabric.name="CliffPennants" if holy else "TraderWindScreens"
+	fabric.mesh=st.commit(); fabric.material_override=_regional_cloth_mat
+	fabric.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(fabric)
+
+
+func _rock_footing(root:Node3D,w:float,d:float,h:float,mat:Material,mountain:HighMountain)->void:
+	var st:=SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var profile:=[Vector2(-0.5,-0.29),Vector2(-0.32,-0.51),Vector2(0.28,-0.52),
+		Vector2(0.56,-0.18),Vector2(0.53,0.44),Vector2(0.09,0.56),Vector2(-0.47,0.53)]
+	var bands:=[]; var world:=Vector2(root.position.x,root.position.z)
+	for r in 4:
+		var level:=float(r)/3.0
+		var ring:=PackedVector3Array()
+		for i in profile.size():
+			var p:Vector2=profile[i]
+			var flare:=lerpf(1.31,1.0,level)+sin(float(i)*3.32+world.x)*0.069*(1.0-level)
+			var jag:=sin(float(i)*9.21+float(r)*5.1+world.y)*0.19*sin(PI*level)
+			var vertex := Vector3(p.x*(w+1.35)*flare,-h*(1.0-level)+jag,p.y*(d+1.25)*flare)
+			# The lowest course flares beyond the surveyed house footprint.
+			# Bury the downhill corners in the actual triangles of the mountain.
+			if r == 0 and mountain != null:
+				var at := root.transform * vertex
+				vertex.y = minf(vertex.y, mountain.land_face_y(at.x,at.z)-root.position.y-.24)
+			ring.append(vertex)
+		bands.append(ring)
+	for r in 3:
+		for i in profile.size():
+			var j: int = (i+1)%profile.size()
+			for p:Vector3 in [bands[r][i],bands[r][j],bands[r+1][i],bands[r][j],bands[r+1][j],bands[r+1][i]]:
+				st.set_smooth_group(-1);st.set_uv(Vector2(p.x+p.z,p.y)*0.38);st.add_vertex(p)
+	for i in profile.size():
+		var j:int = (i+1)%profile.size()
+		for p:Vector3 in [Vector3.ZERO,bands[3][i],bands[3][j]]:
+			st.set_smooth_group(-1);st.set_uv(Vector2(p.x,p.z)*0.38);st.add_vertex(p)
+	st.generate_normals()
+	var m:=MeshInstance3D.new();m.mesh=st.commit();m.material_override=mat;m.name="HewnRockShelf"
+	root.add_child(m)
+
+
+func _shelf_stair(root:Node3D,a:Vector3,b:Vector3,mat:Material)->void:
+	var n:=maxi(3,ceili(absf(a.y-b.y)/0.21))
+	for i in n:
+		var from:=a.lerp(b,float(i)/n)
+		var to:=a.lerp(b,float(i+1)/n)
+		Architecture._box(root,Vector3(1.92,0.43,to.z-from.z+0.065),Vector3(0,from.y-0.215,(from.z+to.z)*0.5),mat)
+	var body:=StaticBody3D.new(); body.name="ShelfAccessRamp"
+	var ramp:=SurfaceTool.new(); ramp.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var foot:=b+Vector3(0,(b.y-a.y)/(b.z-a.z)*0.73,0.73)
+	var top:=a+Vector3(0,0.018,-0.14)
+	var ends:=[foot+Vector3.LEFT*0.95,foot+Vector3.RIGHT*0.95,
+		top+Vector3.LEFT*0.95,top+Vector3.RIGHT*0.95]
+	for i in [0,2,1,1,2,3]:
+		ramp.add_vertex(ends[i])
+	var shape:=ramp.commit().create_trimesh_shape() as ConcavePolygonShape3D
+	shape.backface_collision=true
+	var cs:=CollisionShape3D.new(); cs.shape=shape
+	body.set_meta("top",top); body.set_meta("toe",b)
+	body.add_child(cs); root.add_child(body)
+
+
+static var _toe_snow:ShaderMaterial
+
+
+func _town_toe_drifts(high:HighMountain,y:float,holy:bool)->void:
+	var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n:=0
+	for idx in (CLOISTER_SHELVES.size() if holy else PASS_SHELVES.size()):
+		var row:Array=CLOISTER_SHELVES[idx] if holy else PASS_SHELVES[idx]
+		var half:float=row[2]*0.5
+		var depth:float=row[3]*0.5
+		var yaw:=deg_to_rad(float(row[6]))
+		var at:=Vector2(row[0],row[1])
+		var windward:float=-1.0 if (idx+int(holy))%3==0 else 1.0
+		# One sweep accumulates against the side masonry and one shorter
+		# sweep runs into the back toe. Landings and doors remain open.
+		var along:=Vector2(0,1).rotated(-yaw)
+		var side:=Vector2(windward,0).rotated(-yaw)
+		_drift_lip(st,at+side*(half+0.59)-along*0.18,along,side,depth*0.89+0.43,
+			1.38 if holy else 1.10,0.44 if holy else 0.35,y,high,idx,n)
+		n+=45
+		var rear:=(-along)
+		_drift_lip(st,at+rear*(depth+0.56)+side*0.32,side,rear,half*0.67,
+			0.96,0.31,y,high,idx+12,n)
+		n+=45
+	st.generate_normals()
+	var snow:=MeshInstance3D.new();snow.name="CloisterStoneFootDrifts" if holy else "MarketWallFootDrifts"
+	snow.mesh=st.commit();snow.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not _toe_snow:
+		var sh:=Shader.new()
+		sh.code="""
+shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D powder : source_color,repeat_enable,filter_linear_mipmap_anisotropic;
+float h(vec2 p){return fract(sin(dot(p,vec2(46.79,123.37)))*18342.7);}
+float coarse(vec2 p){
+	vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+	return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);
+}
+void fragment(){
+	float noise=coarse(UV*6.5);
+	if(COLOR.r<.94 && COLOR.r<.10+.38*noise) discard;
+	vec3 winter = texture(powder,UV*.42).rgb;
+	ALBEDO=mix(vec3(.76,.80,.92),winter*vec3(.90,.94,1.0),.35)*(.93+.09*noise);
+	ROUGHNESS=.99;
+}
+"""
+		_toe_snow=ShaderMaterial.new();_toe_snow.shader=sh
+		var snow_tex:=Mats.painted("snow")
+		_toe_snow.set_shader_parameter("powder",snow_tex if snow_tex else Mats.plaster_texture())
+	snow.material_override=_toe_snow
+	add_child(snow)
+
+
+func _drift_lip(st:SurfaceTool,a:Vector2,tangent:Vector2,outer:Vector2,half:float,depth:float,height:float,y:float,
+		high:HighMountain,seed_:int,base:int)->void:
+	for j in 9:
+		var t:=float(j)/8.0
+		var end_fade:=pow(sin(t*PI),0.65)
+		var width:=depth*(0.74+0.24*sin(t*PI)+0.10*sin(float(seed_)+t*9.5))
+		for i in 5:
+			var u:=float(i)/4.0
+			var q:=a+tangent*(half*(t*2.0-1.0))+outer*u*width
+			var lift:=height*end_fade*pow(1.0-u,1.68)*(0.85+0.17*sin(float(seed_)+t*10.3))
+			var v:=_path_point(q,y,high,lift-.01)
+			st.set_color(Color(end_fade*(1.0-smoothstep(.72,1.0,u)),0,0,1))
+			st.set_uv(q*.77)
+			st.add_vertex(v)
+	var flip:=tangent.cross(outer)<0.0
+	for j in 8:
+		for i in 4:
+			var k:=base+j*5+i;var l:=k+5
+			for n in ([k,k+1,l,k+1,l+1,l] if flip else [k,l,k+1,k+1,l,l+1]):
+				st.add_index(n)
+
+
+static var _edge_paving:ShaderMaterial
+
+
+static func _path_point(q:Vector2,y:float,mountain:HighMountain,bias:float)->Vector3:
+	var h:=mountain.land_face_y(q.x,q.y) if mountain else y
+	return Vector3(q.x,h+bias,q.y)
+
+
+func _paint_vertex(st:SurfaceTool,q:Vector2,y:float,mountain:HighMountain,keep:float,stone:float,bias:float)->void:
+	st.set_color(Color(keep,stone,0.0,1.0))
+	st.set_uv(q*.54)
+	st.add_vertex(_path_point(q,y,mountain,bias))
+
+
+func _paving_strip(st:SurfaceTool,path:Array[Vector2],half:float,y:float,mountain:HighMountain,stone:float,bias:=0.067,base:=0)->int:
+	var axis:=PackedVector2Array()
+	var normals:=PackedVector2Array()
+	for p in path.size()-1:
+		var a:=path[p];var b:=path[p+1]
+		var n:=ceili(a.distance_to(b)/0.92)
+		var ab:=(b-a).normalized()
+		for k in n:
+			var v:=float(k)/n
+			var tangent:Vector2=ab
+			if p>0 and k==0: tangent=(ab+(a-path[p-1]).normalized()).normalized()
+			axis.append(a.lerp(b,v))
+			normals.append(Vector2(-tangent.y,tangent.x))
+	var last:Vector2=(path[-1]-path[-2]).normalized()
+	axis.append(path[-1]);normals.append(Vector2(-last.y,last.x))
+	for j in axis.size():
+		var q:=axis[j]; var n:=normals[j]
+		var goal:=minf(1.0,minf(float(j),float(axis.size()-1-j))/2.0)
+		for k in 7:
+			var t:float=[-1.30,-1.05,-0.74,0.0,0.74,1.05,1.30][k]
+			var cov:float=[0.0,0.36,0.94,1.0,0.94,0.36,0.0][k]
+			var wiggle:=sin(q.x*2.05+q.y*1.74)*0.095+0.084*sin(q.x*4.22-q.y*0.73)
+			_paint_vertex(st,q+n*(half*t + wiggle*absf(t)),y,mountain,cov*goal,stone,bias)
+	for j in axis.size()-1:
+		for k in 6:
+			var a:=base+j*7+k;var b:=a+7
+			for vi in [a,b,a+1,a+1,b,b+1]: st.add_index(vi)
+	return base+axis.size()*7
+
+
+func _court_paving(y:float,mountain:HighMountain)->void:
+	var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var outline:Array[Vector2]=[Vector2(-88.6,-766.2),Vector2(-85.6,-770.7),Vector2(-81.6,-771.95),
+		Vector2(-75.6,-772.7),Vector2(-72.1,-769.2),Vector2(-72.5,-765.0),
+		Vector2(-77.4,-763.9),Vector2(-84.0,-764.15)]
+	var c:=Vector2(-79.7,-767.4)
+	var edge:=PackedVector2Array()
+	for i in outline.size():
+		var a:=outline[i];var b:=outline[(i+1)%outline.size()]
+		var n:=ceili(a.distance_to(b)/0.89)
+		for j in n:
+			var q:=a.lerp(b,float(j)/n)
+			edge.append(q+(q-c).normalized()*(0.27*sin(q.x*1.97+q.y*3.45)))
+	var rings:=[0.14,0.38,0.61,0.78,0.90,1.0,1.12]
+	for j in rings.size():
+		var rad:float=rings[j]
+		var keep:float=[1.0,1.0,1.0,0.94,0.62,0.29,0.0][j]
+		for q in edge:
+			_paint_vertex(st,c.lerp(q,rad),y,mountain,keep,0.91,0.079)
+	for j in rings.size()-1:
+		for k in edge.size():
+			var a:=j*edge.size()+k;var b:=j*edge.size()+(k+1)%edge.size()
+			for vi in [a,b+edge.size(),b,a,a+edge.size(),b+edge.size()]: st.add_index(vi)
+	var center:=rings.size()*edge.size()
+	_paint_vertex(st,c,y,mountain,1.0,0.91,0.079)
+	for k in edge.size():
+		for vi in [center,k,(k+1)%edge.size()]: st.add_index(vi)
+	_paving_mesh(st,"BentCloisterCourt")
+
+
+func _paving_mesh(st:SurfaceTool,label:String)->void:
+	st.generate_normals()
+	var m:=MeshInstance3D.new();m.name=label;m.mesh=st.commit()
+	if not _edge_paving:
+		var sh:=Shader.new()
+		sh.code="""
+shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D stone_tex : source_color,repeat_enable,filter_linear_mipmap_anisotropic;
+float hash21(vec2 p){ vec3 h=fract(vec3(p.xyx)*.1031); h+=dot(h,h.yzx+19.19); return fract((h.x+h.y)*h.z);}
+float noise2(vec2 p){
+	vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+	return mix(mix(hash21(i),hash21(i+vec2(1,0)),f.x),mix(hash21(i+vec2(0,1)),hash21(i+vec2(1,1)),f.x),f.y);
+}
+void fragment(){
+	float noise_w = noise2(UV*5.8);
+	float cover = COLOR.r;
+	if(cover<.98 && cover < .16+noise_w*.64) discard;
+	vec3 src = texture(stone_tex,UV).rgb;
+	vec3 walk = mix(vec3(.36,.29,.22),src,.31);
+	vec3 paving = mix(vec3(.40,.37,.31),src,.67);
+	vec3 base = mix(walk,paving,COLOR.g);
+	float powder = (1.-smoothstep(.34,.90,cover))*(.69+noise_w*.22);
+	ALBEDO = mix(base,vec3(.74,.80,.92),powder);
+	ROUGHNESS = .96;
+}
+"""
+		_edge_paving=ShaderMaterial.new();_edge_paving.shader=sh
+		_edge_paving.set_shader_parameter("stone_tex",Mats.stone_texture())
+	m.material_override=_edge_paving
+	m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(m)
 
 
 func _bell(at: Vector3) -> void:
@@ -269,7 +975,19 @@ func _bell(at: Vector3) -> void:
 	cs.shape = cyl; cs.position.y = 2.4
 	body.add_child(cs)
 	bell.add_child(body)
-	_sign(at + Vector3(0, 5.0, 0), "( B )  ring", Color(1.0, 0.9, 0.6), 0.0)
+	var frame:Dictionary={}
+	var wood:=Mats.dark_wood()
+	var brass:=Mats.gold()
+	_reg_box(frame,wood,Vector3(2.92,.25,.19),Vector3(0,3.44,1.24))
+	_reg_box(frame,brass,Vector3(.92,.025,.24),Vector3(0,3.56,1.24))
+	for side in [-1.0,1.0]:
+		for z in [-1.30,1.30]:
+			_reg_box(frame,brass,Vector3(.26,.075,.26),Vector3(side*1.30,0.22,z))
+			_reg_box(frame,wood,Vector3(.40,.14,.37),Vector3(side*1.30,3.37,z))
+	_install_regions(bell,frame,"BronzeBellFrame")
+	var plaque:=Label3D.new();plaque.text="( B )  RING BELL";plaque.font_size=42;plaque.pixel_size=.0028
+	plaque.modulate=Color("#f6dead");plaque.outline_size=4;plaque.position=Vector3(0,3.437,1.35)
+	bell.add_child(plaque)
 
 
 ## Ring the bell: BONG, and it swings.

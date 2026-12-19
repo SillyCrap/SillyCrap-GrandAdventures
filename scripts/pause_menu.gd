@@ -38,6 +38,7 @@ var poster_i := 0
 var poster_holder: Control
 var toast: Label
 var opened := 0
+var leave_local_button: Button
 
 
 func setup(main_) -> PauseMenu:
@@ -92,7 +93,7 @@ func open(slot := 1) -> void:
 	opened += 1
 	visible = true
 	_fit_to_player()
-	get_tree().paused = true
+	main._refresh_menu_pause()
 	var five = main.player(5)
 	if slot != 5 and five and main.players.size() > 1 and main.narrator:      # (player 5's bubble sits in the middle: covered)
 		main.narrator.beat("blob%d" % clampi(slot, 1, 4), five.pet)
@@ -106,8 +107,7 @@ func close() -> void:
 		return
 	_leave_page()
 	visible = false
-	if not main.any_menu_open():                                     # (the world waits while anyone's still in a menu)
-		get_tree().paused = false
+	main._refresh_menu_pause()
 	closed.emit()
 
 
@@ -136,6 +136,7 @@ func _show(which: String, from := "") -> void:
 	var focus: Control
 	match which:
 		"main":
+			leave_local_button.visible = _may_leave_local()
 			_show_me()
 			_play_as_label()
 		"graphics":
@@ -246,7 +247,20 @@ func _ui_sound(name_: String, db := -10.0, pitch := 1.0) -> void:
 ## Godot's GUI focus is viewport-wide. Restore this player's last control before
 ## forwarding their pad event to the GUI, and never swallow another open menu's pad.
 func _input(e: InputEvent) -> void:
-	if not visible or not (e is InputEventJoypadButton or e is InputEventJoypadMotion):
+	if not visible:
+		return
+	if e is InputEventKey and main.local_split_menu_mode():
+		# Input polling still sees keys marked handled here. Keep a playing
+		# keyboard seat's arrows/Space out of another seat's GUI focus.
+		for pl in main.players:
+			if pl.slot == by_slot or pl.slot > 2 or pl.remote:
+				continue
+			for action in Game.ACTIONS:
+				if e.is_action("p%d_%s" % [pl.slot, action]):
+					if not main.menu_for(pl.slot):
+						get_viewport().set_input_as_handled()
+					return
+	if not (e is InputEventJoypadButton or e is InputEventJoypadMotion):
 		return
 	var owner_slot := 0
 	for pl in main.players:
@@ -281,7 +295,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func _menu_navigation(e: InputEvent) -> bool:
-	if e.is_action_pressed("ui_cancel"):
+	if e.is_action_pressed("ui_cancel") or (e is InputEventKey and e.is_action_pressed("p%d_leave" % by_slot)):
 		_back()
 		return true
 	if _is_start(e):
@@ -360,12 +374,31 @@ func _page_button(text: String, into: Control, target: String) -> Button:
 	return b
 
 
+## Remote guests leave through Multiplayer; the primary slot owns the game.
+func _may_leave_local() -> bool:
+	if by_slot <= 1 or main.guest:
+		return false
+	var pl = main.player(by_slot)
+	return pl != null and not pl.remote and not pl.leaving
+
+
+func _leave_local() -> void:
+	if not _may_leave_local():
+		return
+	var pl = main.player(by_slot)  # capture the owner before closing
+	close()
+	main.leave(pl)
+
+
 func _main_page() -> Control:
 	var p := _panel("PAUSED")
 	var col: VBoxContainer = p.find_child("List", true, false)
 	col.add_child(_me_box())
 	col.add_child(p.get_meta("title"))
 	_button("Resume", col, close)
+	leave_local_button = _button("Leave Split-Screen", col, _leave_local)
+	leave_local_button.name = "LeaveSplitScreenButton"
+	leave_local_button.hide()
 	_page_button("World Map", col, "map")
 	_page_button("Journal / Wanted", col, "journal")
 	_page_button("Character", col, "chars").name = "PlayAsButton"

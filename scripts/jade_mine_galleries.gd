@@ -40,7 +40,7 @@ func build_hall(owner: Node3D, center: Vector3, towers: Array[Vector3], rock: Ma
 	_post_lamp(setpiece,station+Vector3(0,2.87,0.16),1.35,7.4)
 	# High cool light draws the eye to the workings while the ground still
 	# reads through warmer local mining lanterns. Nothing moves globally.
-	_lighting(setpiece,center+Vector3(-1.3,10.72,-3.4),Color(0.65,0.82,0.89),4.2,22.7)
+	_lode_worklight(setpiece,center+Vector3(-4.0,0.0,-3.0))
 	_lighting(setpiece,center+Vector3(8.8,7.1,-15.9),Color(1.0,0.72,0.38),3.0,18.5)
 	_lighting(setpiece,center+Vector3(-3.4,3.80,11.9),Color(0.89,0.69,0.45),2.7,17.5)
 	_lighting(setpiece,center+Vector3(-8.8,7.1,-14.3),Color(0.74,0.91,0.83),2.9,14.7)
@@ -123,24 +123,29 @@ func _lookout_box(owner: StaticBody3D, center: Vector3, size: Vector3, basis: Ba
 	cs.transform = Transform3D(basis,center)
 	owner.add_child(cs)
 
+## A single slanted fault, attached to the original boulder below and
+## the vault above. Keep every stone and honey strand inside the existing
+## working seam, not in the nearby freight spur or pedestal walk.
 func _raised_lode(owner: Node3D, base: Vector3, rock: Material) -> void:
-	var ragged := _surface()
+	var host := _surface()
 	var facets := _surface()
 	var rings: Array[PackedVector3Array] = []
 	const PROFILE := [
-		Vector3(0.25,2.40,-0.27),Vector3(0.40,3.76,-0.31),Vector3(0.12,5.44,-0.54),
-		Vector3(-0.18,7.10,-0.56),Vector3(0.19,8.86,-0.35),Vector3(-0.06,10.28,-0.22),
-		Vector3(-0.62,11.57,-0.32),Vector3(-0.45,13.58,-0.24),
+		Vector3(0.15,2.10,0.07),Vector3(0.27,3.18,0.24),Vector3(0.15,4.09,0.47),
+		Vector3(-0.23,5.08,0.18),Vector3(-0.67,6.23,-0.18),
+		Vector3(-0.92,7.51,-0.42),Vector3(-0.63,8.94,-0.45),
+		Vector3(-0.11,10.20,-0.10),Vector3(0.32,11.51,-0.31),
+		Vector3(0.48,12.76,-0.17),Vector3(0.06,14.24,-0.28),
 	]
-	const RADII := [1.55,1.44,1.36,1.26,1.33,1.6,2.03,2.92]
-	const N := 11
+	const RADII := [1.79,1.90,1.83,1.70,1.42,1.40,1.51,1.67,2.00,2.51,3.21]
+	const N := 14
 	for j in PROFILE.size():
 		var ring := PackedVector3Array()
 		var at := base+Vector3(PROFILE[j])
 		for i in N:
-			var theta := TAU*float(i)/N
-			var r: float = RADII[j]*(0.87+0.19*sin(i*2.93+j*.71)+0.065*cos(i*7.08+j*0.93))
-			ring.append(at+Vector3(cos(theta)*r,0.28*sin(i*2.25+j*3.1),sin(theta)*r*0.87))
+			var theta := TAU*float(i)/N+.055*sin(j*1.72)
+			var r: float = RADII[j]*(0.88+.17*sin(i*2.21+j*.78)+.068*cos(i*4.36-j*1.80))
+			ring.append(at+Vector3(cos(theta)*r,.19*sin(i*2.09+j*2.70),sin(theta)*r*.92))
 		rings.append(ring)
 	for j in rings.size()-1:
 		for i in N:
@@ -149,23 +154,118 @@ func _raised_lode(owner: Node3D, base: Vector3, rock: Material) -> void:
 			var b := rings[j+1][i]
 			var c := rings[j+1][k]
 			var d := rings[j][k]
-			_face(ragged,a,b,c,d,Color(0.52,0.68,0.56).lightened(0.02+0.11*absf(sin(i*1.21+j))),1.0,0.6)
-			if (i+j*2)%7==3 or (i+j)%11==2:
-				var toward := ((a+d)*0.5-base).slide(Vector3.UP).normalized()
-				var h := a.lerp(d,0.52).lerp(b.lerp(c,0.57),0.49)+toward*0.24
-				var h0 := a.lerp(d,0.16).lerp(b,0.20)+toward*0.043
-				var h1 := a.lerp(d,0.71).lerp(c,0.14)+toward*0.043
-				var h2 := b.lerp(c,0.84).lerp(d,0.23)+toward*0.054
-				var h3 := b.lerp(c,0.29).lerp(a,0.08)+toward*0.058
-				for face: Array in [[h0,h1],[h1,h2],[h2,h3],[h3,h0]]:
-					_tri(facets,h,face[0],face[1],Color(0.91,1.0,0.88),Vector2(0.5,0.5),Vector2.ZERO,Vector2.ONE)
-	var jade := Mats.jadeite().duplicate() as StandardMaterial3D
-	jade.cull_mode=BaseMaterial3D.CULL_DISABLED
-	jade.roughness=0.56
-	jade.emission_energy_multiplier=0.38
-	jade.vertex_color_use_as_albedo=true
-	_mesh(owner,ragged,rock,"RaisedSeamRoofPillar")
-	_mesh(owner,facets,jade,"EmbeddedJadeFaces")
+			var tint := Color(.45,.49,.395).lightened(.07*(.5+.5*sin(i*1.24+j*1.71)))
+			_face(host,a,b,c,d,tint,1.0,0.8)
+			# Exposed connected lobes follow one diagonal fault. Small
+			# secondary chips sit on its reverse, not equidistant spikes.
+			var along_fault := absf(float(i)-(2.35+.45*float(j))) < 1.32 and j in [0,1,2,3,4,5,6,7,8]
+			var remnant := i in [9,10,11] and j in [2,3,7,9] and (i+j)%4 < 2
+			if along_fault or remnant:
+				var outward := ((a+b+c+d)*.25-base).slide(Vector3.UP).normalized()
+				var seed := float(i*9+j*7)
+				var size := 1.0 if along_fault else .62
+				_lode_lens(facets,a,b,c,d,outward,size,seed)
+	# This seep hugs the actual near face, then exits the bottom of the
+	# ore seam over the small gutter already built at radius .86*3.4.
+	var seep := PackedVector3Array()
+	for j in [5,4,3,2,1,0]:
+		var side:float=.42+.23*sin(j*1.36)
+		var at:Vector3=rings[j][2].lerp(rings[j][3],side)
+		var out:Vector3=(at-base).slide(Vector3.UP).normalized()
+		seep.append(at+out*(.16 if j>1 else .52)+Vector3.UP*.025)
+	var chute := base+Vector3(.60,0,.80)*(3.4*.86)+Vector3.UP*1.725
+	seep.append(chute)
+	for i in seep.size()-1:
+		var a:=seep[i]
+		var b:=seep[i+1]
+		var u:=Vector3(-.80,0,.60)
+		var wa:=.035+.053*float(i)/seep.size()
+		var wb:=.036+.067*float(i+1)/seep.size()
+		_face(amber,a-u*wa,a+u*wa,b+u*wb,b-u*wb,Color(.95,.795,.50),1.0,.1)
+		_face(amber,a+u*wa,a-u*wa,b-u*wb,b+u*wb,Color(.95,.795,.50),1.0,.1)
+	var crystal := ShaderMaterial.new()
+	var shader := Shader.new()
+	shader.code = JADE_LENS
+	crystal.shader = shader
+	_mesh(owner,host,rock,"RaisedSeamRoofPillar")
+	_mesh(owner,facets,crystal,"EmbeddedJadeFaces")
+
+
+## An irregular beveled lens bonded into a real patch of host rock.
+func _lode_lens(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,d:Vector3,out:Vector3,size:float,seed:float)->void:
+	var mid := a.lerp(d,.5).lerp(b.lerp(c,.5),.48)
+	var rim := PackedVector3Array()
+	var bead := PackedVector3Array()
+	var uv_polygon := PackedVector2Array([Vector2(.12,.24),Vector2(.37,.11),
+		Vector2(.82,.18),Vector2(.92,.47),Vector2(.77,.84),Vector2(.45,.94),Vector2(.13,.68)])
+	for i in uv_polygon.size():
+		var q := uv_polygon[i]
+		var w := Vector2(.5,.5)+(q-Vector2(.5,.5))*size
+		w += Vector2(.058*sin(seed+i*2.73),.065*cos(seed*.67+i*1.88))
+		var edge := a.lerp(d,w.x).lerp(b.lerp(c,w.x),w.y)
+		rim.append(edge+out*.046)
+		bead.append(edge.lerp(mid,.21)+out*(.15+.075*sin(seed*.87+i*2.76)))
+	var high := mid.lerp(c,.12)+out*(.24+.085*cos(seed*1.16))
+	var paint := Color(.61,.79,.59).lightened(.12*(.5+.5*sin(seed*1.3)))
+	for i in rim.size():
+		var k := (i+1)%rim.size()
+		_face(st,rim[i],rim[k],bead[k],bead[i],paint.darkened(.28+.11*sin(i+seed)),.3,.19)
+		var bright := paint.lightened(.18*(.5+.5*sin(float(i)*2.13+seed)))
+		_tri(st,high,bead[i],bead[k],bright,Vector2(.50,.50),uv_polygon[i],uv_polygon[k])
+
+
+## A real hood and bracket under the upper ledge, throwing a single
+## neutral-warm pool across the fault and foreground work, not green fill.
+func _lode_worklight(owner:Node3D,base:Vector3)->void:
+	var wall := base+Vector3(0.12,10.95,1.65)
+	var mounted := base+Vector3(1.18,10.87,4.05)
+	_bar(wood,wall,mounted,.145,.176,Color(.70,.52,.34))
+	_bar(iron,wall-Vector3.UP*.58,mounted-Vector3(.14,.12,.41),.056,.066,Color(.62,.55,.45))
+	_bar(iron,mounted,mounted-Vector3.UP*.38,.068,.070,Color(.61,.51,.37))
+	var hood := mounted-Vector3.UP*.49
+	var source := hood-Vector3.UP*.27
+	var aim := base+Vector3(.43,4.78,1.38)
+	var sight := (aim-source).normalized()
+	var across := sight.cross(Vector3.UP).normalized()
+	_bar(iron,hood-sight*.11,hood+sight*.18,.48,.40,Color(.76,.63,.43),across)
+	_bar(iron,hood+across*.175,source+across*.175,.07,.09,Color(.63,.53,.40))
+	_bar(iron,hood-across*.175,source-across*.175,.07,.09,Color(.63,.53,.40))
+	_bar(amber,source-sight*.035,source+sight*.035,.24,.194,Color(1.,.91,.60),across)
+	var lamp := SpotLight3D.new()
+	lamp.name="FaultInspectionLamp"
+	lamp.position=source+sight*.09
+	lamp.basis=Basis.looking_at(sight)
+	lamp.light_color=Color(.87,.93,.83)
+	lamp.light_energy=6.5
+	lamp.spot_range=17.6
+	lamp.spot_angle=36.0
+	lamp.spot_attenuation=1.2
+	lamp.shadow_enabled=false
+	owner.add_child(lamp)
+
+
+const JADE_LENS := """
+shader_type spatial;
+render_mode cull_disabled;
+varying vec3 mineral;
+void vertex(){
+	mineral=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
+}
+void fragment(){
+	vec3 p=mineral;
+	float weave=sin(dot(p,vec3(2.72,-1.92,3.88))+.85*sin(dot(p,vec3(5.7,2.3,-4.2))));
+	float bands=smoothstep(-.71,.69,weave)*.72+.14*sin(p.y*9.4+p.z*11.9);
+	float cut=smoothstep(.27,.90,COLOR.g);
+	vec3 body=mix(vec3(.062,.255,.159),vec3(.274,.692,.432),bands*.58+cut*.32);
+	ALBEDO=body*(.79+COLOR.g*.28);
+	EMISSION=body*(.135+.068*bands);
+	ROUGHNESS=mix(.49,.32,cut);
+	SPECULAR=.41;
+	METALLIC=.07;
+	RIM=.15;
+	RIM_TINT=.35;
+}
+"""
 
 
 func build_shaft(owner: Node3D, entrance: Vector3) -> void:

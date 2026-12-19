@@ -9,6 +9,8 @@ class_name Dressing
 ## corners near enough level. If a spot's taken it tries a little way round, then gives up (and says so).
 
 const WALKING_ROUTES := preload("res://scripts/walking_routes.gd")
+const JADE_BOG_GATE := [Vector2(-151.0, -60.0), Vector2(-133.0, -60.0)]
+const JADE_DOCK_RAMP := [Vector2(-132.0, -47.0), Vector2(-132.0, -35.0)]
 
 var main
 var placed := {}                    # kit name -> how many went down (tests)
@@ -120,10 +122,11 @@ func _in_patrol_lane(box: AABB) -> bool:
 # structures and terrain are unmodified. Use a world-space footprint.
 func _in_jade_footway(box: AABB) -> bool:
 	var c := Vector2(box.get_center().x, box.get_center().z)
-	if c.x < -124.0 or c.x > -90.0 or c.y < -121.0 or c.y > -38.0:
+	var radius := Vector2(box.size.x, box.size.z).length() * 0.5
+	if not Rect2(-151.0, -121.0, 61.0, 86.0).grow(radius + 2.0).has_point(c):
 		return false
-	var reach := 1.12 + Vector2(box.size.x, box.size.z).length() * 0.5
-	for path in [WALKING_ROUTES.CITY_CROSSING, WALKING_ROUTES.FOREST]:
+	for path in [WALKING_ROUTES.CITY_CROSSING, WALKING_ROUTES.FOREST, JADE_BOG_GATE, JADE_DOCK_RAMP]:
+		var reach := radius + (1.45 if path == JADE_BOG_GATE or path == JADE_DOCK_RAMP else 1.12)
 		for i in path.size() - 1:
 			var foot := Geometry2D.get_closest_point_to_segment(c, path[i], path[i + 1])
 			if foot.distance_to(c) < reach:
@@ -153,10 +156,10 @@ func _box(n: Node3D) -> AABB:
 ## The town (the snowy side): lantern posts down the main street, the market by the plaza, a well, a cart.
 func _town(_lv) -> void:
 	for z in [24.0, 33.0, 42.0, 51.0]:
-		put("lantern_post", Vector3(-4.6, 0, z), PI * 0.5, 0.8, "box")
+		put("lantern_post", Vector3(-5.7, 0, 32.08) if z == 33.0 else Vector3(-4.6, 0, z), PI * 0.5, 0.8, "box")
 		put("lantern_post", Vector3(4.6, 0, z + 4.5), -PI * 0.5, 0.8, "box")
 	put("stall_veg", Vector3(-7.5, 0, 26.0), PI * 0.5, 3.0)
-	put("stall_red", Vector3(7.5, 0, 37.0), -PI * 0.5, 2.6)
+	put("stall_red", Vector3(10.45, 1.86, 34.3), -PI * 0.5, 2.6)
 	put("market_goods", Vector3(-7.5, 0, 30.0), 0.4, 2.0)
 	put("hand_cart", Vector3(7.0, 0, 44.0), 1.2, 2.6)
 	put("well", Vector3(6.8, 0, 51.0), 0.3, 2.2)                        # (clear of where the rat kids play)
@@ -197,7 +200,8 @@ func _sunny(_lv) -> void:
 ## Cloud Dock's vessels, roofs and gangway are in CloudDock. Dress the edges, not the passenger lanes.
 func _cloud_dock() -> void:
 	var y: float = Ridge.PEAK[4]
-	put("dock_shop", Vector3(63.1, y, -57.65), PI * 0.5, 3.6)
+	# Set the chandlery back to leave a through-lane from the new freight return.
+	put("dock_shop", Vector3(60.80, y, -54.78), PI * 0.57, 3.6)
 	put("bell_post", Vector3(55.8, y, -54.1), 0.0, 1.45)
 	put("anchor_ropes", Vector3(63.25, y, -68.55), 0.6, 1.75, "")
 	put("mooring_posts", Vector3(60.9, y, -67.6), 0.0, 1.25, "")
@@ -226,7 +230,8 @@ func _valley() -> void:
 	put("stall_veg", Vector3(cx - 8.0, y, -60.0), 0.0, 3.0)
 	put("stall_red", Vector3(cx + 8.0, y, -60.0), PI, 2.6)
 	put("market_goods", Vector3(cx - 4.0, y, -62.0), 0.8, 2.0)
-	put("well", Vector3(cx, y, -70.0), 0.0, 2.2)
+	# The market well belongs to the west-side pocket, not the spine.
+	put("well", Vector3(-127.0, y, -72.0), 0.0, 2.2)
 	put("hand_cart", Vector3(cx + 12.0, y, -48.0), 2.2, 2.6)
 	for z in [-50.0, -80.0, -110.0]:
 		put("lantern_post", Vector3(cx - 3.0, y, z), 0.0, 0.8, "box")

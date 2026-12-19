@@ -2,10 +2,12 @@ extends Node3D
 ## Three working lines share the actual Jadeite Mine hall. Track centers
 ## are world-space and the stone walk and loading platforms remain usable
 ## with or without the shuttles.
+const GUIDE := preload("res://scripts/jade_route.gd")
 const GALLERIES := preload("res://scripts/jade_mine_galleries.gd")
 const CART := preload("res://scripts/jade_shuttle_cart.gd")
 const CLIFF := preload("res://scripts/jade_cliff_line.gd")
 const ASH := preload("res://scripts/jade_ash_adit.gd")
+const WORKS := preload("res://scripts/jade_exchange_quarter.gd")
 const VEIN := preload("res://scripts/jade_honeyvein_lower.gd")
 
 const WEST_GATE_Z := -123.0
@@ -22,7 +24,7 @@ var routes: Array[PackedVector3Array] = []
 var shuttles: Array[Node3D] = []
 var cliff_inside := Vector3.ZERO
 var ash_exit: Area3D
-var _stone: ShaderMaterial
+const CAVE_ROCK := preload("res://scripts/cave_rock_finish.gd")
 var _rail: StandardMaterial3D
 
 
@@ -54,10 +56,12 @@ func build(owner, high: HighMountain) -> Node3D:
 	_frame_junctions()
 	var names := ["1  HONEYVEIN LOWER WORKS","2  CLIFFWORKS","3  ASH ADIT / MOUNT GLOOM"]
 	var colors := [Color(0.29,0.83,0.55),Color(0.54,0.76,0.95),Color(1.0,0.55,0.31)]
+	add_child(WORKS.new().build(hall_material(),colors))
 	for i in routes.size():
 		var points := routes[i]
 		_drift(points,i)
-		_station(points[0],(points[1]-points[0]).normalized(),names[i],colors[i])
+		if i != 2:
+			_station(points[0],(points[1]-points[0]).normalized(),names[i],colors[i])
 		var line := points
 		if i == 0:
 			line = _connect(points,lower.track,1.35,0.0)
@@ -82,21 +86,13 @@ func build(owner, high: HighMountain) -> Node3D:
 	ash_exit = _portal(ash.exit,Vector3(1.95,3.0,2.0),func(p):mine._on_gloom_from_hub(p))
 	_shuttle(cliff.lower_to_middle,3)
 	_shuttle(cliff.middle_to_upper,4)
+	GUIDE.install(self,north,ash)
 	return self
 
 
 func _exchange_hall() -> void:
 	# An actual working junction, not three arrows in an empty cube. The
 	# branch ends around the central jade seam remain shared pedestrian space.
-	var post := Label3D.new()
-	post.position = Vector3(-41.0,-196.3,-120.8)
-	post.text = "JADEITE EXCHANGE"
-	post.font_size=61
-	post.outline_size=17
-	post.pixel_size=0.012
-	post.billboard=BaseMaterial3D.BILLBOARD_ENABLED
-	post.modulate=Color(0.95,0.75,0.39)
-	add_child(post)
 	var shell := SurfaceTool.new()
 	shell.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var blocks: Array[Vector3] = [Vector3(-58,-205,-132),Vector3(-57,-205,-112),
@@ -126,9 +122,7 @@ func _exchange_hall() -> void:
 
 
 func hall_material() -> Material:
-	var ground_rock := _cave_stone().duplicate() as ShaderMaterial
-	ground_rock.set_shader_parameter("finish_bias",Color(0.42,0.35,0.28))
-	return ground_rock
+	return CAVE_ROCK.profile("jade_shell")
 
 
 func _frame_junctions() -> void:
@@ -204,6 +198,12 @@ func _shuttle(floor_points: PackedVector3Array, i: int) -> void:
 		rail_points[j].y += 0.065 if i < 3 else 0.0
 	var cart := CART.new().build(rail_points,Vector3.INF,Vector3.INF,true)
 	cart.name="JadeLineCart%d"%i
+	if i == 3:
+		cart.enable_dispatch(cliff.lower_board,cliff.middle_board_in)
+	elif i == 4:
+		cart.enable_dispatch(cliff.middle_board_out,cliff.upper_board)
+	else:
+		cart.enable_dispatch()
 	add_child(cart)
 	shuttles.append(cart)
 
@@ -483,44 +483,7 @@ func _mesh(st: SurfaceTool, mat: Material, label: String) -> void:
 
 
 func _cave_stone() -> ShaderMaterial:
-	if _stone != null:
-		return _stone
-	var shader := Shader.new()
-	shader.code="""
-shader_type spatial;
-render_mode cull_disabled;
-varying vec3 p;
-varying vec3 n;
-uniform sampler2D shale : source_color, repeat_enable, filter_linear_mipmap;
-uniform vec3 finish_bias:source_color=vec3(1.0);
-uniform sampler2D grain : hint_normal, repeat_enable, filter_linear_mipmap;
-void vertex(){p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;n=normalize(MODEL_NORMAL_MATRIX*NORMAL);}
-void fragment(){
-	vec3 nn=normalize(n);
-	vec3 w=pow(abs(nn),vec3(4.));
-	w/=max(w.x+w.y+w.z,.001);
-	vec3 bed=texture(shale,p.zy*.42).rgb*w.x+texture(shale,p.xz*.48).rgb*w.y+texture(shale,p.xy*.43).rgb*w.z;
-	float chips=cos(p.x*10.3+sin(p.z*3.3))*sin(p.y*17.3+p.z*9.5);
-	float seam=pow(clamp(abs(sin(p.y*7.1 + sin(p.z*.39)*1.2 + sin(p.x*.40)))-.36,0.,1.)*1.6,4.0);
-	float oxide=.50+.50*sin(p.y*.51+p.x*.19+sin(p.z*.31)*.92);
-	ALBEDO=mix(COLOR.rgb*finish_bias*vec3(.65,.60,.52),bed*vec3(.61,.51,.38),.69)
-		*(.91+.054*chips-.16*seam+.13*oxide);
-	EMISSION=ALBEDO*.050;
-	vec3 m=texture(grain,p.zy*.69).rgb*w.x+texture(grain,p.xz*.73).rgb*w.y+texture(grain,p.xy*.70).rgb*w.z;
-	NORMAL_MAP=m;
-	NORMAL_MAP_DEPTH=.61;
-	ROUGHNESS=.82;
-}
-"""
-	_stone=ShaderMaterial.new()
-	_stone.shader=shader
-	var stone := Mats.painted("rock")
-	_stone.set_shader_parameter("shale",stone if stone else Mats.stone_texture())
-	var paint:=Mats.painted("rock_n")
-	if paint==null:
-		paint=Mats.fiber_finish(false).normal_texture
-	_stone.set_shader_parameter("grain",paint)
-	return _stone
+	return CAVE_ROCK.profile("jade_piers")
 
 
 func _rails_mat() -> StandardMaterial3D:

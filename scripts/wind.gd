@@ -18,7 +18,8 @@ var shader_ready := false
 func _ready() -> void:
 	noise.frequency = 0.04
 	noise.seed = 5
-	if not RenderingServer.global_shader_parameter_get_list().has("wind"):
+	# Global queries synchronize with the render thread and are editor only.
+	if not ProjectSettings.has_setting("shader_globals/wind"):
 		RenderingServer.global_shader_parameter_add("wind", RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3.ZERO)
 	shader_ready = true
 	_step(0.0)

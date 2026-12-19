@@ -9,6 +9,8 @@ class_name Valley
 
 # The way down isn't built, it's the land: a trail winding down the pass from the plaza, and the valley
 # floor, both shaped into the terrain (see shape()). Trail points: (x, z, height).
+const RIVER_MARKET := preload("res://scripts/jade_river_market.gd")
+
 const Y := -32.0                     # well down below the town: you look out over it from the pass
 const TRAIL := [Vector3(-17.0, -5.0, 0.0), Vector3(-30.0, -6.0, -3.0), Vector3(-42.0, -3.5, -7.0), Vector3(-53.0, -8.0, -12.0),
 	Vector3(-61.0, -18.0, -17.6), Vector3(-66.0, -30.0, -23.6), Vector3(-73.0, -40.0, -28.8), Vector3(-86.0, -44.0, -32.0),
@@ -25,6 +27,10 @@ const BOG := Rect2(-213.0, -136.0, 64.0, 96.0)      # (x, z, w, d) the honey bog
 const MOUTH := BeeCavePassage.MOUTH        # western headwall, beyond the honey pools
 const CAVE := BeeCavePassage.CHAMBER      # physically beneath the same ridge as the entrance
 const CAVE_R := BeeCavePassage.CHAMBER_R
+
+const QUAY_JOINERY := preload("res://scripts/jade_quay_joinery.gd")
+const HERITAGE := preload("res://scripts/jade_heritage.gd")
+const CONTACT_SNOW := preload("res://scripts/contact_snow.gd")
 
 var gate: Node3D
 var houses: Array = []
@@ -82,7 +88,37 @@ static func shape(x: float, z: float, h: float) -> float:
 	# but the game still uses the same cave interior and the same dark passage.
 	var across := absf(x - MOUTH.x)
 	var bore := (1.0 - smoothstep(2.39, 3.30, across)) * smoothstep(MOUTH.z - 12.7, MOUTH.z - 11.1, z) * (1.0 - smoothstep(MOUTH.z - 0.65, MOUTH.z + 0.12, z))
-	return lerpf(h, minf(h, MOUTH.y - 0.30), bore)
+	h = _pass_camp_seam(x, z, h)
+	return RIVER_MARKET.grade(x,z,_old_town_benches(x,z,lerpf(h, minf(h, MOUTH.y - 0.30), bore)))
+
+
+
+## Blend one coarse HeightMap diagonal at the campsite bend into a shallow
+## planar tread. The two adjacent faces had different uphill collision
+## normals at this grid boundary. Keep the side banks and lower pass rough.
+static func _pass_camp_seam(x: float, z: float, h: float) -> float:
+	if x <= -59.0 or x >= -45.5 or z <= -14.0 or z >= 0.0:
+		return h
+	var center_z := -7.8 + (x + 52.5) * 0.49
+	var across := z - center_z
+	var length_fade := smoothstep(-59.0, -55.1, x) * (1.0 - smoothstep(-49.7, -45.5, x))
+	var width_fade := 1.0 - smoothstep(3.25, 4.9, absf(across))
+	var tread := -11.76 + (x + 52.5) * 0.41 + (z + 7.8) * 0.14
+	return lerpf(h, tread, length_fade * width_fade)
+
+
+## Small knuckles of the valley slope hold the oldest house courts.
+## Fade them before the gate spine, bridges, and contested alley bends.
+static func _old_town_benches(x: float, z: float, h: float) -> float:
+	if x < -154.0 or x > -102.5 or z < -93.5 or z > -40.0:
+		return h
+	var hill := 0.0
+	var p := Vector2(x,z)
+	for shelf in [Vector4(-142.0,-80.4,5.8,1.20),Vector4(-141.8,-54.7,7.0,1.17),
+		Vector4(-135.0,-43.0,3.9,0.52),Vector4(-110.4,-85.6,5.5,0.63)]:
+		var q: float = p.distance_to(Vector2(shelf.x,shelf.y))
+		hill = maxf(hill, shelf.w * (1.0-smoothstep(shelf.z*0.48,shelf.z,q)))
+	return maxf(h, Y + hill) if hill > 0.0 else h
 
 
 ## Broaden the foothills where the old rectangular valley met the high plateau.
@@ -192,7 +228,7 @@ static func _sculpt_bog_wings(x: float, z: float, h: float) -> float:
 
 ## Inside the trail or the valley (no trees in the way).
 static func clear(x: float, z: float) -> bool:
-	if MedusaHollow.clear(x, z) or GoatShrine.clear(x, z) or CityTiers.clear(x, z):
+	if MedusaHollow.clear(x, z) or GoatShrine.clear(x, z) or CityTiers.clear(x, z) or RIVER_MARKET.clear(x,z):
 		return true
 	if x > FLOOR[0] - 2.0 and x < FLOOR[2] + 2.0 and z > FLOOR[1] - 2.0 and z < FLOOR[3] + 2.0:
 		return true
@@ -226,7 +262,9 @@ static func fall_limit(at: Vector3) -> float:
 func build(level) -> Terraces:
 	name = "Valley"
 	_trail_dressing(level.terrain)
-	_city()
+	preload("res://scripts/jade_survey_perch.gd").attach(self, level.terrain)
+	_city(level.terrain)
+	add_child(RIVER_MARKET.new().build(level.terrain))
 	_forest(level.terrain)
 	add_child(preload("res://scripts/bog_cliff_shelves.gd").new().build(level.terrain))
 	_mouth(level.terrain)
@@ -240,6 +278,7 @@ func build(level) -> Terraces:
 
 ## Along the trail down: lantern posts at the bends, a few rocks and pines from the kit, a signpost.
 func _trail_dressing(terrain) -> void:
+	var buildup := CONTACT_SNOW.new().start(terrain)
 	for i in range(1, TRAIL.size() - 1, 2):
 		var p: Vector3 = TRAIL[i]
 		_lantern(Vector3(p.x + TRAIL_W + 0.6, terrain.ground_y(p.x + TRAIL_W + 0.6, p.y), p.y))
@@ -251,59 +290,118 @@ func _trail_dressing(terrain) -> void:
 		var next: Vector3 = TRAIL[i + 1]
 		var along := Vector2(next.x - prev.x, next.y - prev.y).normalized()
 		var edge := Vector2(p.x, p.y) + Vector2(along.y, -along.x) * (TRAIL_W + 4.15)
-		Kit.place(self, "rocks_c", Vector3(edge.x, terrain.ground_y(edge.x, edge.y) - 0.30, edge.y), i * 0.9, 3.0, "box")
+		var foot:=Vector3(edge.x, terrain.ground_y(edge.x, edge.y) - 0.30, edge.y)
+		Kit.place(self,"rocks_c",foot,i*.9,3.0,"box")
+		if i < 7:
+			buildup.against_rock(foot,2.6,i)
+	buildup.install(self,"SnowGatheredAtPassBoulders")
 
 
 # ------------------------------------------------------------------ the city
 
-func _city() -> void:
-	var stone := Mats.stone()
+func _city(field: Terrain = null) -> void:
+	var buildup := CONTACT_SNOW.new().start(field) if field else null
+	var stone := Mats.jade_slated_wall()
 	var x0 := CITY.position.x; var z0 := CITY.position.y; var x1 := CITY.end.x; var z1 := CITY.end.y
-	# the walls, with a gate on the east (towards the road) and one on the north (towards the forest)
-	var walls := [[Vector3(x0, Y, z0), Vector3(x1, Y, z0), Vector2(-122.0, -116.0)], [Vector3(x0, Y, z1), Vector3(x1, Y, z1), Vector2(999, 999)],
-		[Vector3(x0, Y, z0), Vector3(x0, Y, z1), Vector2(999, 999)], [Vector3(x1, Y, z0), Vector3(x1, Y, z1), Vector2(-46.0, -40.0)]]
+	# Keep all four public gates; break the old rectangular outline at the
+	# river and wooded corners. The west rampart bends around the oldest lane.
+	var walls := [[Vector3(-138.0, Y, z0), Vector3(x1, Y, z0), Vector2(-122.0, -116.0)],
+		[Vector3(x1, Y, z0), Vector3(x1, Y, -56.0), Vector2(-78.0, -70.0)],
+		[Vector3(x1, Y, -56.0), Vector3(x1, Y, z1), Vector2(-46.0, -40.0)]]
 	for w in walls:
 		_wall(w[0], w[1], w[2], stone)
-	gate = Architecture.paifang(7.0, 6.0)
+	var west := [Vector2(-138.0, z0), Vector2(x0 + 0.8, -86.0), Vector2(x0, -72.0), Vector2(x0 - 0.65, -65.5)]
+	for i in west.size() - 1:
+		_old_rampart(west[i], west[i + 1], stone, [2.75, 2.9, 2.6][i])
+	# The south quay is public waterfront, not a defensive wall. Just the
+	# short return where the high southwest bank actually needs a footing.
+	_old_rampart(Vector2(x0 - 0.55, -55.7), Vector2(x0 + 2.7, -47.5), stone, 1.08)
+	gate = HERITAGE.gateway(7.0,6.0,"JADE VALLEY")
 	gate.position = Vector3(x1 + 0.3, Y, -43.0); gate.rotation.y = PI * 0.5
 	add_child(gate)
-	var north_gate := Architecture.paifang(6.0, 5.0)
+	var north_gate := HERITAGE.gateway(6.0,5.0,"NORTH GATE")
 	north_gate.position = Vector3(-119.0, Y, z0 - 0.3)
 	add_child(north_gate)
-	# houses in rows either side of a main street (east-west, z -64) and a cross street (x -119)
-	var rng := RandomNumberGenerator.new(); rng.seed = 808
-	for row in [[-82.0, PI], [-74.0, 0.0], [-55.0, PI], [-47.0, 0.0]]:
-		var x := x0 + 6.0
-		while x < x1 - 6.0:
-			if absf(x - -119.0) > 6.5:
-				var h := Architecture.house(rng.randf_range(4.2, 5.6), 4.0, 2 if rng.randf() < 0.45 else 1, ["grey", "red", "green"][rng.randi() % 3])
-				h.position = Vector3(x, Y, row[0]); h.rotation.y = row[1]
-				add_child(h)
-				houses.append(h)
-			x += rng.randf_range(8.0, 9.5)
-	for p in [[Vector3(-138.0, Y, -64.0), 5], [Vector3(-100.0, Y, -64.0), 4]]:   # two tall pagodas
+	# Courtyards and little pockets rather than four interchangeable rows.
+	# x, z, width, depth, storeys, roof, street-facing angle, base lift, roof profile.
+	const PARCELS := [
+		[-138.0,-84.4,5.7,4.4,1,"grey",-14.0,1.03,1],
+		[-130.8,-86.0,4.3,4.8,2,"green",14.0,0.53,2],
+		[-141.0,-76.6,4.2,4.3,1,"red",68.0,1.55,2],
+		[-132.6,-76.3,5.2,4.0,2,"grey",-9.0,0.22,1],
+		[-110.1,-84.2,6.2,4.4,2,"grey",12.0,0.88,2],
+		[-100.9,-85.6,4.8,4.6,1,"green",-16.0,0.06,1],
+		[-110.5,-76.4,4.1,3.8,1,"red",177.0,0.11,2],
+		[-101.8,-76.9,5.7,3.8,1,"grey",156.0,0.31,1],
+		[-139.3,-53.1,5.7,4.5,2,"green",138.0,1.40,2],
+		[-130.6,-55.3,4.4,3.6,1,"red",164.0,0.07,1],
+		[-135.0,-43.9,5.5,3.8,1,"grey",188.0,0.74,2],
+		[-125.5,-46.3,4.1,4.1,2,"grey",-25.0,0.25,1],
+		[-111.5,-52.3,5.8,4.5,2,"red",158.0,0.19,1],
+		[-103.0,-52.7,4.8,4.1,1,"green",190.0,0.31,2],
+		[-108.2,-43.6,5.7,3.9,1,"grey",-7.0,0.09,2],
+	]
+	var stone_skirt := Mats.jade_slated_wall(true)
+	for i in PARCELS.size():
+		var p: Array = PARCELS[i]
+		var w: float = p[2]
+		var d: float = p[3]
+		var rise: float = p[7]
+		var h: Node3D
+		if i in [3, 6, 8, 10, 11, 12, 13, 14]:
+			h = QUAY_JOINERY.house(w, d, p[4], (i+1)%3, rise)
+		else:
+			h = Architecture.house(w, d, p[4], p[5], false, false, true, p[8], i in [1,4])
+		h.position = Vector3(p[0], Y + rise, p[1])
+		h.rotation.y = deg_to_rad(p[6])
+		# Real stepped foundations, not a gap under a lifted house.
+		if not i in [3, 6, 8, 10, 11, 12, 13, 14]:
+			Architecture._box(h, Vector3(w+0.78,0.19+rise,d+0.78), Vector3(0,0.045-rise*0.5,0), stone_skirt)
+		if i in [2, 6, 9, 11, 14]:
+			var z: float = d * 0.5 + 0.45
+			var canopy := Architecture.roof(w * 0.51, 0.95, 0.40, 0.28, 0.24, Mats.roof(p[5]))
+			canopy.position = Vector3(0, 2.76, z)
+			h.add_child(canopy)
+			for side in [-1.0, 1.0]:
+				var brace := Architecture._box(h, Vector3(0.12,0.73,0.12),Vector3(side*w*0.23,2.44,z-0.18),Mats.dark_wood())
+				brace.rotation.x = -0.69
+		add_child(h)
+		houses.append(h)
+		if buildup: buildup.against_house(h.transform,w,d,i)
+	if buildup: buildup.install(self,"SnowGatheredAtJadeFoundations")
+	for p in [[Vector3(-138.0, Y, -64.0), 5], [Vector3(-108.0, Y, -68.3), 4]]:   # two tall pagodas
 		var pg := Architecture.pagoda(4.5, p[1])
 		pg.position = p[0]
 		add_child(pg)
-	# the market down the cross street: stalls with awnings and produce
-	for z in [-70.0, -66.0, -60.0]:
-		for side in [-1.0, 1.0]:
-			_stall(Vector3(-119.0 + side * 3.4, Y, z), side)
-	# lanterns along the streets, washing between the houses, sky lanterns going up
-	for x in range(-140, -95, 7):
-		_lantern(Vector3(float(x), Y, -60.5))
-		_lantern(Vector3(float(x), Y, -68.0))
-	for z in range(-88, -40, 8):
-		_lantern(Vector3(-123.0, Y, float(z)))
-	for k in 4:
-		var x := x0 + 10.0 + k * 11.0
-		_city_laundry(x, -79.5, -76.5)
-		_city_laundry(x + 4.0, -52.5, -49.5)
+	# Stalls sit in uneven groups along the market, leaving the gate spine open.
+	for p in [Vector3(-123.1,Y,-70.8),Vector3(-115.4,Y,-68.4),Vector3(-123.9,Y,-66.7),
+		Vector3(-114.9,Y,-60.3),Vector3(-124.0,Y,-58.8),Vector3(-115.3,Y,-55.1)]:
+		_stall(p, signf(p.x+119.0))
+	for p in [Vector2(-138.2,-69.3),Vector2(-132.4,-61.8),Vector2(-126.7,-63.0),Vector2(-113.8,-66.8),
+		Vector2(-101.6,-59.8),Vector2(-122.8,-84.0),Vector2(-123.2,-77.8),Vector2(-121.9,-49.1),Vector2(-113.9,-43.5)]:
+		_lantern(Vector3(p.x,Y,p.y))
+	_city_laundry(-136.0,-81.3,-78.2)
+	_city_laundry(-109.6,-81.7,-79.0)
+	_city_laundry(-129.4,-51.8,-48.5)
+	QUAY_JOINERY.hang(self)
 	add_child(SkyLanterns.new().build(Vector3(-119.0, Y, -64.0)))
-	var sign := Label3D.new(); sign.text = "JADE VALLEY"; sign.font_size = 72; sign.pixel_size = 0.01
-	sign.modulate = Color(0.75, 1.0, 0.8); sign.outline_size = 14; sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	sign.position = gate.position + Vector3(0.5, 7.2, 0)
-	add_child(sign)
+
+
+
+## Short straight masonry bays meeting at angles, with a continuous collision line.
+func _old_rampart(a: Vector2, b: Vector2, stone: Material, height: float) -> void:
+	var d := b - a
+	var wall := StaticBody3D.new()
+	var center := (a+b)*0.5
+	wall.position = Vector3(center.x, Y + height * 0.5, center.y)
+	wall.rotation.y = -d.angle()
+	var size := Vector3(d.length()+0.62,height,0.94)
+	Architecture._box(wall,size,Vector3.ZERO,stone)
+	Architecture._box(wall,Vector3(size.x,0.27,1.24),Vector3(0,height*0.5+0.10,0),Mats.roof("grey"))
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new(); box.size = size
+	cs.shape = box; wall.add_child(cs)
+	add_child(wall)
 
 
 ## Laundry expects height relative to its floor. Passing the valley's negative
@@ -386,15 +484,18 @@ func _forest(terrain) -> void:
 			var xf: Transform3D = xfs[i]
 			var hh: float = xf.basis.get_scale().y
 			xfs[i] = Transform3D(xf.basis.scaled(Vector3.ONE * (kit[1] as float) * 0.95), xf.origin + Vector3.DOWN * hh * 0.04)
-	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = kit[0] if not kit.is_empty() else Terrain._pine_mesh(); mm.instance_count = xfs.size()
-	for i in xfs.size():
-		mm.set_instance_transform(i, xfs[i])
-	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.name = "Forest"
-	if kit.is_empty():
-		var m := StandardMaterial3D.new(); m.vertex_color_use_as_albedo = true; m.roughness = 0.95; m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-		mi.material_override = m
-	add_child(mi)
+	if not kit.is_empty() and Terrain._foliage_cells_supported():
+		preload("res://scripts/pine_render_chunks.gd").add_to(self, kit[0], xfs, "Forest", 40.0)
+	else:
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = kit[0] if not kit.is_empty() else Terrain._pine_mesh(); mm.instance_count = xfs.size()
+		for i in xfs.size():
+			mm.set_instance_transform(i, xfs[i])
+		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.name = "Forest"
+		if kit.is_empty():
+			var m := StandardMaterial3D.new(); m.vertex_color_use_as_albedo = true; m.roughness = 0.95; m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+			mi.material_override = m
+		add_child(mi)
 	for k in 9:                                                          # stepping stones along the forest walk
 		var z := CITY.position.y - 4.0 - k * 4.4 - (3.0 if k == 0 else 0.0)
 		Kit.place(self, "rocks_d" if k % 3 else "boulders", Vector3(-119.0 + (3.6 if k % 2 else -3.6), Y, z), k * 0.7, 2.2, "box")
@@ -415,9 +516,7 @@ func _mouth(terrain: Terrain) -> void:
 		cave_passage.skylight_patch, 1 | CAVE_LAYER, BeeCavePassage.SHAFT_R * 0.89, 0.58)
 	var glow := OmniLight3D.new(); glow.light_color = Color(1.0, 0.7, 0.25); glow.light_energy = 2.05; glow.omni_range = 12.0
 	glow.position = MOUTH + Vector3(0, 2.2, 1.0); add_child(glow)
-	var sign := Label3D.new(); sign.text = "~ BEE CAVE ~"; sign.font_size = 56; sign.pixel_size = 0.008
-	sign.modulate = Color(1.0, 0.82, 0.3); sign.outline_size = 10; sign.position = MOUTH + Vector3(0, 6.4, 2.2)
-	add_child(sign)
+	# The approach is signed at the timber landing. Keep the skyline clear.
 	# A discovery trigger only; the character walks through the same collision surface.
 	cave_entry = BeeCavePassage.ROUTE[-2]
 	mouth_area = Area3D.new()
@@ -714,18 +813,20 @@ func _cavern_shell(center: Vector3) -> void:
 			var q := _roof_vertex(center, ring, side + 1, RINGS, SIDES)
 			var r := _roof_vertex(center, ring + 1, side, RINGS, SIDES)
 			var t := _roof_vertex(center, ring + 1, side + 1, RINGS, SIDES)
-			CHAMBER_LIGHTS.cut_roof_triangle(st,[p,q,r],center)
-			CHAMBER_LIGHTS.cut_roof_triangle(st,[q,t,r],center)
+			_emit_cavern_roof(st,p,q,r,center)
+			_emit_cavern_roof(st,q,t,r,center)
 	for side in SIDES:
 		var a := (float(side) + 0.5) * TAU / SIDES
 		var inside_notch := absf(a - PI * 0.5) < 0.17
 		var q := _roof_vertex(center, RINGS, side, RINGS, SIDES)
 		var r := _roof_vertex(center, RINGS, side + 1, RINGS, SIDES)
-		# Only the bottom arch is open. The outermost roof ring still wraps
-		# overhead, so looking past the tunnel never reveals an open sky box.
-		var bottom := center.y + (4.67 if inside_notch else -0.38)
-		var p := Vector3(q.x, bottom, q.z)
-		var t := Vector3(r.x, bottom, r.z)
+		# At the south notch the tunnel is above the chamber floor, not at
+		# its base. Keep the below-tread backing, but no skirt across the tunnel.
+		if inside_notch:
+			q.y=minf(q.y,BeeCavePassage.floor_at_z(q.z)-.30)
+			r.y=minf(r.y,BeeCavePassage.floor_at_z(r.z)-.30)
+		var p := Vector3(q.x,center.y-.38,q.z)
+		var t := Vector3(r.x,center.y-.38,r.z)
 		for v: Vector3 in [p, q, t, q, r, t]:
 			st.set_uv(Vector2(v.x + v.y * 0.36, v.z + v.y * 0.4) * 0.27)
 			st.add_vertex(v)
@@ -736,6 +837,23 @@ func _cavern_shell(center: Vector3) -> void:
 	shell.material_override = CHAMBER_FORMS.material()
 	shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	cave_chamber.add_child(shell)
+
+
+## The descending tunnel and chamber dome overlap at the south rim.
+## The continuous tunnel already supplies the ceiling in this collar; avoid
+## drawing the back of the independent chamber shell through its passage.
+static func _emit_cavern_roof(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,center:Vector3)->void:
+	var bank_z:=center.z+CAVE_R
+	var near:=minf(a.z,minf(b.z,c.z))
+	var far:=maxf(a.z,maxf(b.z,c.z))
+	var low_x:=minf(a.x,minf(b.x,c.x))
+	var high_x:=maxf(a.x,maxf(b.x,c.x))
+	if far>bank_z-6.0 and near<bank_z+2.7 and low_x<center.x+7.2 and high_x>center.x-4.1:
+		var low_y:=minf(a.y,minf(b.y,c.y))
+		var high_y:=maxf(a.y,maxf(b.y,c.y))
+		if high_y>BeeCavePassage.floor_at_z(near)-.16 and low_y<BeeCavePassage.floor_at_z(far)+BeeCavePassage.ROOF_H+.22:
+			return
+	CHAMBER_LIGHTS.cut_roof_triangle(st,[a,b,c],center)
 
 
 ## Seal the unused shoulders of the former broad chamber notch. The actual
@@ -761,13 +879,8 @@ func _chamber_threshold_rock(c: Vector3) -> void:
 			rock.scale=Vector3(5.2+k*0.42,5.8,4.4+k*0.53)
 			rock.rotation=Vector3(0.13*sin(k+side),0.36*k,side*-0.14)
 			body.add_child(rock)
-	var arch := MeshInstance3D.new()
-	var upper := SphereMesh.new(); upper.radius=0.52; upper.height=0.77
-	upper.radial_segments=12; upper.rings=5
-	arch.mesh=upper; arch.material_override=stone
-	arch.position=Vector3(0.35,7.38,30.2)
-	arch.scale=Vector3(10.8,6.0,4.4)
-	body.add_child(arch)
+	# The tunnel owns the arch above the lane. The two side shoulders
+	# above remain, without a second decorative stone bridging the corridor.
 
 
 static func _roof_vertex(c: Vector3, ring: int, side: int, rings: int, sides: int) -> Vector3:

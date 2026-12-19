@@ -7,8 +7,8 @@ const HALF := 3.55
 const RISE := 0.285
 const WALK_LANE := 2.22
 const ALIGNMENT := [
-	Vector3(-173.9,160.22,-789.1), Vector3(-181.7,160.05,-789.7),
-	Vector3(-188.1,159.45,-796.45), Vector3(-189.8,159.32,-808.5),
+	Vector3(-190.0,159.8,-778.0), Vector3(-192.3,159.8,-788.0),
+	Vector3(-191.7,159.45,-798.5), Vector3(-189.8,159.32,-808.5),
 	Vector3(-185.4,159.75,-825.7), Vector3(-182.0,161.35,-840.7),
 	Vector3(-181.2,164.10,-852.8), Vector3(-183.8,166.10,-862.5),
 	Vector3(-189.6,168.30,-871.2), Vector3(-198.1,170.20,-878.4),
@@ -82,6 +82,9 @@ var outer := PackedVector3Array()
 var _high: HighMountain
 var _line := PackedFloat32Array()
 var _mid := 0
+# Sample indices for two off-line corners, never modifiers of the rail profile.
+var _bays:Array[Vector2i]=[]
+var bay_walk:Array[PackedVector3Array]=[]
 var _buildings := Node3D.new()
 
 
@@ -89,12 +92,15 @@ func build(high: HighMountain) -> Node3D:
 	name = "JadeCliffLine"
 	_high = high
 	_trace()
+	_find_lookouts()
 	_railway()
 	_buildings.name = "CliffworksDaylightStops"
 	add_child(_buildings)
-	_station(0,lower_portal,"OLD MINE • GREAT HALL",true)
+	_station(5,lower_portal,"OLD MINE • GREAT HALL",true)
 	_station(_mid,middle_portal,"CLIFFWORKS • GREAT HALL",true)
 	_station(route.size()-1,upper_portal,"ASH ADIT • SHORTCUT",true)
+	_railhead_waymark()
+	_foreman_lookouts()
 	return self
 
 
@@ -154,7 +160,9 @@ func _trace() -> void:
 	lower_board = lower+outer[0]*WALK_LANE
 	middle_board = middle+outer[_mid]*WALK_LANE
 	upper_board = upper+outer[-1]*WALK_LANE
-	lower_portal = lower+outer[0]*3.83
+	# The inward platform pocket is separate from the outside foot ramp
+	# and long enough past the idle wagon to cross the rails clear of it.
+	lower_portal = route[5]-outer[5]*2.56
 	middle_portal = middle+outer[_mid]*3.83
 	upper_portal = upper+outer[-1]*3.83
 	var terminal_in := _mid
@@ -245,11 +253,12 @@ func _railway() -> void:
 		# A clear platform face at stations; everywhere else the drop edge is
 		# collidable, including before/after a cart without a route gap.
 		var end_clear := i < 6 or i > route.size()-5
-		if not end_clear:
+		if not end_clear and not _bay_front(i):
 			_guard(wood,iron,collision,cur,next,n,m,i,timber)
 		if _high.ground_y(ay.x,ay.z) < ay.y-1.95 and not end_clear:
 			_guard(wood,iron,collision,ay,by,-n,-m,i+41)
 	_mouth_footway(wood,iron,collision)
+	_lookout_decks(wood,iron,collision)
 	# Physical deck is continuous, with nothing collidable in the track lane.
 	var body := StaticBody3D.new()
 	body.name = "CliffRackWalkableDeck"
@@ -272,9 +281,124 @@ func _railway() -> void:
 	_set_rime(rime)
 
 
+func _find_lookouts()->void:
+	# One rests just beyond the workyard; the other reads as a gap lookout
+	# before the ash tunnel. Choose a close local pocket which truly clears rock.
+	for mark in [-862.0,-879.0]:
+		var best:=Vector2i(-1,-1)
+		var score:=INF
+		for pivot in range(_mid+4,route.size()-9):
+			if absf(route[pivot].z-mark)>7.0:
+				continue
+			var lo:=pivot-2
+			var hi:=pivot+2
+			var clear:=true
+			for k in range(lo,hi+1):
+				var start:=route[k]+outer[k]*width[k]
+				for out: float in [0.4,1.0,1.8,2.6,3.36]:
+					var pt:=start+outer[k]*out
+					if _visible_ground(pt.x,pt.z)>pt.y-0.42:
+						clear=false
+			if clear and absf(route[pivot].z-mark)<score:
+				score=absf(route[pivot].z-mark)
+				best=Vector2i(lo,hi)
+		if best.x>=0:
+			_bays.append(best)
+
+
+func _bay_front(i:int)->bool:
+	for bay in _bays:
+		if i>=bay.x and i<bay.y:
+			return true
+	return false
+
+
+func _bay_edge(i:int,bay:Vector2i)->Vector3:
+	var t:=float(i-bay.x)/float(bay.y-bay.x)
+	var spread:float=lerpf(1.25,3.28,pow(sin(t*PI),0.52))
+	var sideways:=outer[i]
+	return route[i]+sideways*(width[i]+spread)
+
+
+func _lookout_decks(wood:SurfaceTool,iron:SurfaceTool,collision:PackedVector3Array)->void:
+	for bay in _bays:
+		var center:=(bay.x+bay.y)>>1
+		var entry:=route[center]+outer[center]*WALK_LANE
+		var lip:=_bay_edge(center,bay)
+		bay_walk.append(PackedVector3Array([entry,route[center]+outer[center]*(width[center]+0.5),lip-outer[center]*0.75]))
+		for k in range(bay.x,bay.y):
+			var a:=route[k]+outer[k]*width[k]
+			var b:=route[k+1]+outer[k+1]*width[k+1]
+			var c:=_bay_edge(k,bay)
+			var d:=_bay_edge(k+1,bay)
+			_floor(collision,a,b,c,d)
+			# Reclaimed short boards follow the branching seam; all planks
+			# and braces join the existing timber render batch.
+			for j in 4:
+				var v:=float(j)/4.0
+				var next:=v+0.248
+				_q(wood,a.lerp(b,v),a.lerp(b,next),c.lerp(d,v),c.lerp(d,next),
+					Color(0.51,0.35,0.22).darkened(0.16+0.105*sin(float(k*4+j)*3.1)))
+			_beam(wood,c-Vector3.UP*0.24,d-Vector3.UP*0.24,0.24,0.34,Color(0.34,0.23,0.13))
+			_guard(wood,iron,collision,c,d,outer[k],outer[k+1],k+21,true)
+			if k%2==0:
+				var tie:=c-Vector3.UP*0.24
+				var below:=route[k]-outer[k]*3.5
+				below.y=minf(below.y-1.48,_visible_ground(below.x,below.z)-0.34)
+				_beam(wood,tie,below,0.25,0.27,Color(0.36,0.22,0.13))
+				_beam(wood,tie.lerp(below,0.4),a-Vector3.UP*0.21,0.18,0.19,Color(0.40,0.26,0.14))
+		for k in [bay.x,bay.y]:
+			var at:=route[k]+outer[k]*width[k]
+			var end:=_bay_edge(k,bay)
+			var inside:float=1.0 if k==bay.x else -1.0
+			var n:=Vector3(outer[k].z,0,-outer[k].x)*inside
+			_guard(wood,iron,collision,at,end,n,n,k+31,false)
+
+
+func _foreman_lookouts()->void:
+	var frames:=_surface()
+	var roof:=_surface()
+	for id in _bays.size():
+		var bay:=_bays[id]
+		var i:=(bay.x+bay.y)>>1
+		var side:=outer[i]
+		var along:=Vector3(-side.z,0,side.x)
+		var anchor:=_bay_edge(i,bay)-side*0.52
+		var shade:=Color(0.39,0.25,0.13)
+		# Only the workyard lay-by has a tool shelter. Its deep canopy
+		# follows the rails, but both posts are outside the walking lane.
+		if id==0:
+			for end: float in [-1.18,1.18]:
+				var at:=anchor+along*end
+				_beam(frames,at,at+Vector3.UP*2.57,0.18,0.19,shade)
+				_beam(frames,at+Vector3.UP*1.93,at+Vector3.UP*2.50+along*end*-0.44,0.115,0.12,shade)
+			_beam(frames,anchor-along*1.42+Vector3.UP*2.54,anchor+along*1.42+Vector3.UP*2.54,
+				0.14,0.16,shade)
+			for row in 5:
+				var a:=float(row)/5.0
+				var b:=float(row+1)/5.0
+				var p:=anchor+side*lerpf(-1.16,0.72,a)+Vector3.UP*(2.36+0.31*a*a)
+				var q:=anchor+side*lerpf(-1.16,0.72,b)+Vector3.UP*(2.36+0.31*b*b)
+				_q(roof,p-along*1.44,q-along*1.44,p+along*1.44,q+along*1.44,
+					Color(0.38,0.40,0.36).lightened(0.042*float(row%2)))
+		var sign:=Label3D.new()
+		sign.text="CLIFFWORKS • TOOL BAY" if id==0 else "ASH CUT • LOOKOUT"
+		sign.font_size=42
+		sign.pixel_size=0.0044
+		sign.outline_size=8
+		sign.modulate=Color("#e4c790")
+		sign.position=anchor-side*0.12+Vector3.UP*(2.32 if id==0 else 0.81)
+		sign.rotation.y=atan2(-side.x,-side.z)
+		_buildings.add_child(sign)
+		if id==1:
+			_box(frames,anchor+Vector3.UP*0.80,side,1.74,0.29,0.10,shade)
+	_finish(frames,"CliffLookoutTimberwork",Mats.wood_texture(),0.89,_buildings)
+	_finish(roof,"CliffworksLeanToTiles",Mats.tile_texture(Color("#536456")),0.84,_buildings)
+
+
 static func _timber_span(z: float) -> bool:
 	# Leave short scraped benches at exposed bends and all three stops.
-	return (z < -797.8 and z > -829.1) or (z < -832.5 and z > -846.4) or (z < -858.2 and z > -882.1)
+	return z > -829.1 or (z < -832.5 and z > -846.4) or (z < -858.2 and z > -882.1)
 
 
 func _deck_boards(st: SurfaceTool,a: Vector3,b: Vector3,n: Vector3,m: Vector3,wa: float,wb: float,i: int) -> void:
@@ -376,17 +500,17 @@ func _gallows(timber: SurfaceTool,iron: SurfaceTool,at: Vector3,n: Vector3,along
 
 
 func _mouth_footway(wood: SurfaceTool,iron: SurfaceTool,collision: PackedVector3Array) -> void:
-	# The old entry is south of this foot ramp; the end merges into native
-	# ground rather than asking players to jump to the raised station.
-	# Meet the outside shoulder; the flare must not overhang the parked cart.
-	var from := route[4]+outer[4]*3.38
+	# Come around the end of the tracks, not across the loading lane.
+	# The old mine entrance stays on the hillside; both routes branch
+	# from the same trail before the rockfall.
+	var from := route[2]+outer[2]*3.38
 	var foot := Vector3(-165.7,0.0,-797.0)
-	var curve_a := Vector3(-174.0,from.y,-780.5)
-	var curve_b := Vector3(-167.0,from.y,-783.1)
+	var curve_a := Vector3(-193.5,from.y,-759.0)
+	var curve_b := Vector3(-168.1,from.y,-772.0)
 	var acrosses := PackedVector3Array()
 	var run := PackedFloat32Array()
 	var along := 0.0
-	var pieces := 19
+	var pieces := 28
 	var centers := PackedVector3Array()
 	for j in pieces+1:
 		var t := float(j)/pieces
@@ -402,7 +526,7 @@ func _mouth_footway(wood: SurfaceTool,iron: SurfaceTool,collision: PackedVector3
 		for s: float in [-1.55,-0.77,0.0,0.77,1.55]:
 			var v := p+across*s
 			ground=maxf(ground,_visible_ground(v.x,v.z))
-		p.y = maxf(ground+0.025,lerpf(from.y,ground+0.018,t))
+		p.y = maxf(ground+0.025,lerpf(from.y,ground+0.018,smoothstep(0.22,1.0,t)))
 		centers.append(p)
 	var floors := centers.duplicate()
 	for j in centers.size():
@@ -415,6 +539,8 @@ func _mouth_footway(wood: SurfaceTool,iron: SurfaceTool,collision: PackedVector3
 		var a := acrosses[j]
 		var b := acrosses[j+1]
 		var forward := (q-p).normalized()
+		if j%3==0 and p.y-_visible_ground(p.x,p.z)>1.35:
+			_approach_bents(wood,p,a,forward)
 		_q(wood,p-a*1.55,q-b*1.55,p+a*1.55,q+b*1.55,Color(0.48,0.35,0.23))
 		_floor(collision,p-a*1.55,q-b*1.55,p+a*1.55,q+b*1.55)
 		if j%2==1:
@@ -425,6 +551,21 @@ func _mouth_footway(wood: SurfaceTool,iron: SurfaceTool,collision: PackedVector3
 				_guard(wood,iron,collision,v,q+b*side*1.55,a*side,b*side,j)
 	lower_foot=centers[-1]
 
+
+## Each rebuilt ramp bent carries its deck to the real terrain on both sides.
+func _approach_bents(wood: SurfaceTool, at: Vector3, across: Vector3, forward: Vector3) -> void:
+	var dark := Color(0.31,0.20,0.12)
+	var brace := Color(0.43,0.28,0.17)
+	_beam(wood,at-across*1.48-Vector3.UP*0.23,at+across*1.48-Vector3.UP*0.23,0.28,0.29,brace)
+	for sign_: float in [-1.0,1.0]:
+		var top := at+across*sign_*1.17-Vector3.UP*0.28
+		var foot := top+across*sign_*0.24
+		foot.y = minf(top.y-0.25,_visible_ground(foot.x,foot.z)-0.26)
+		_beam(wood,top,foot,0.24,0.25,dark)
+		var near := top.lerp(foot,0.58)
+		_beam(wood,near,at-across*sign_*0.76-Vector3.UP*0.30,0.16,0.16,brace)
+		if top.y-foot.y>3.8:
+			_beam(wood,near,top-forward*1.26,0.16,0.18,brace.darkened(0.06))
 
 func _bedrock(st: SurfaceTool, a: Vector3, b: Vector3, n: Vector3, m: Vector3, i: int) -> void:
 	var under_a := a-n*3.15
@@ -529,6 +670,25 @@ func _station(i: int, at: Vector3, title: String, arch: bool) -> void:
 			_box(cases,box+Vector3.UP*0.251,n,0.46,0.046,0.64,skin.darkened(0.17))
 		_finish(cases,"CliffworksCargo",Mats.wood_texture(),0.86,_buildings)
 		_buildings.add_child(HangingLantern.new().build(at+along*0.92+Vector3.UP*2.36,0.26,false))
+
+
+func _railhead_waymark() -> void:
+	var mark := Node3D.new()
+	mark.name = "LowerRailheadWaymark"
+	mark.position = Vector3(-163.8, _visible_ground(-163.8,-796.6), -796.6)
+	mark.rotation.y = 1.35
+	_buildings.add_child(mark)
+	Architecture._box(mark,Vector3(0.16,1.62,0.16),Vector3(0,0.74,0),Mats.dark_wood())
+	Architecture._box(mark,Vector3(1.51,0.34,0.11),Vector3(0,1.40,0),Mats.dark_wood())
+	var ink := Label3D.new()
+	ink.text = "CLIFFWORKS"
+	ink.font_size = 29
+	ink.pixel_size = 0.005
+	ink.outline_size = 5
+	ink.modulate = Color(0.94,0.85,0.61)
+	ink.position = Vector3(0,1.40,0.067)
+	mark.add_child(ink)
+	_buildings.add_child(HangingLantern.new().build(mark.position+Vector3(0,1.68,0),0.24,false))
 
 
 static func _surface() -> SurfaceTool:

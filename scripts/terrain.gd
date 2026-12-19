@@ -35,7 +35,7 @@ var floors: Array = []              # [x0, z0, x1, z1, y]
 var noise: FastNoiseLite
 var trees: Node3D
 var bushes: Node3D
-var rocks: MultiMeshInstance3D
+var rocks: Node3D
 var plants := 0                     # (tests)
 
 
@@ -53,10 +53,15 @@ func build(floors_: Array) -> Terrain:
 	var key := str(floors.hash())
 	if not _cache.has(key):
 		var data := _make()
-		var mesh := data[0] as ArrayMesh
-		var cells := _split_render_surface(mesh)
-		if not cells.is_empty():
-			data.append(mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
+		# Partition on the CPU. Upload each cell once, without uploading
+		# and reading back a temporary mesh of the entire mountain.
+		var source: Array = data[0]
+		var cells := _split_render_surface(source)
+		if cells.is_empty():
+			var fallback := ArrayMesh.new()
+			fallback.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, source)
+			data[0] = fallback
+		else:
 			data.append(cells)
 			data[0] = null
 		_cache[key] = data
@@ -100,8 +105,7 @@ func build(floors_: Array) -> Terrain:
 ## Partition intact triangles by centroid. Copy the existing attributes
 ## exactly, including border normals, so neither terrain detail nor shadow
 ## coverage depends on which cell the camera is looking at.
-static func _split_render_surface(mesh: ArrayMesh) -> Array[ArrayMesh]:
-	var src := mesh.surface_get_arrays(0)
+static func _split_render_surface(src: Array) -> Array[ArrayMesh]:
 	var positions: PackedVector3Array = src[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = src[Mesh.ARRAY_NORMAL]
 	var colors: PackedColorArray = src[Mesh.ARRAY_COLOR]
@@ -211,12 +215,64 @@ func height_at(x: float, z: float) -> float:
 		return h
 	h = HighMountain.shape(x, z, Valley.shape(x, z, _gorges(x, z, River.carve(x, z, h))))
 	var shaped := GLACIER_TARN.shape(x, z, MedusaShrine.shape_land(x, z, Ridge.shape_landing(x, z, h)))
-	return Ridge.meltwater_grade(x,z,GLACIER_TARN.trail_grade(x,z,shaped))
+	shaped = Ridge.meltwater_grade(x,z,GLACIER_TARN.trail_grade(x,z,shaped))
+	return Ridge.stair_terrain_grade(x,z,shaped + _cloud_dock_escarpment(x,z))
+
+
+## One connected headwall behind the east quay, sampled by both terrain
+## collision and the visible mesh. Leave the pier, boarding corridor and
+## shrine approach unchanged. The existing rock lip supplies its overhang.
+static func _cloud_dock_escarpment(x: float, z: float) -> float:
+	if x < 77.0 or x > 146.0 or z <= -66.0 or z >= -47.0:
+		return 0.0
+	# Broad, skewed shoulders instead of narrow tips. The front first
+	# rises through broken strata, then runs across a rounded rock crown.
+	var north_edge := -65.65 + .44*sin(x*.38) + .22*cos(x*.81)
+	var shoulder_lip := -59.15 + 1.1*sin((x-85.0)*.15)
+	var front := smoothstep(north_edge,shoulder_lip,z)
+	var back := 1.0-smoothstep(-53.2+.93*cos(x*.17),-47.0,z)
+	var sides := smoothstep(77.0,87.6,x)*(1.0-smoothstep(129.0,146.0,x))
+	var collar := 7.5 + 15.8*(1.0-smoothstep(3.5,13.5,absf(x-89.6)))
+	collar += 16.9*(1.0-smoothstep(4.8,15.3,absf(x-108.2)))
+	collar += 16.5*(1.0-smoothstep(3.4,14.5,absf(x-127.5)))
+	# Erosion follows the fall line. Gully size stays small relative to
+	# the shoulder; the main silhouette doesn't inherit the fine pattern.
+	var fall := x - z*.34 + 1.1*sin(z*.42)
+	var cuts := smoothstep(.76,.98,sin(fall*.66+1.45*cos(fall*.15)))
+	var deep := smoothstep(.04,.42,front)*(1.0-smoothstep(.67,.95,front))
+	# Wide cut-back benches in the actual slope, not props on the face.
+	# Their grade drifts sideways along the bedding rather than stepping
+	# the whole mountain at one common altitude.
+	var bed := front + .10*sin(x*.217) + .064*sin(x*.419+z*.11)
+	var ribs := smoothstep(.14,.28,bed)*.31 + smoothstep(.44,.56,bed)*.33
+	ribs += .36*smoothstep(.69,.84,bed)
+	var stepped := lerpf(front,ribs,.47*deep)
+	var strata := sin((z-north_edge)*2.04+x*.154) + sin(z*.97-x*.29)*.55
+	var benches := .91 + .09*smoothstep(.25,.83,front) + .042*strata*deep
+	var top_wear := 1.06*sin(x*.42+z*.18) + .62*sin(x*.62-z*.19)
+	var rock := maxf(0.0,(collar*benches - cuts*(1.25+2.98*deep) + top_wear)
+		*stepped*back*sides)
+	# The existing cantilever roots into a broad back shoulder. Rise
+	# behind the covered walk, with its solid lip and headroom untouched.
+	var peg := x-87.1+(z+62.7)*.46
+	var outcrop := 3.0*(1.0-smoothstep(3.0,8.0,absf(peg)))
+	outcrop *= smoothstep(-66.0,-62.8,z)*(1.0-smoothstep(-60.7,-53.8,z))
+	# The old shrine path and temple platform must cut through the rock,
+	# not intersect it. Full protection extends past the rendered/collision
+	# sampling offsets at their shoulders.
+	var p := Vector2(x,z)
+	var trail_gap := MedusaShrine.trail_at(p).x
+	var route_mask := smoothstep(3.5,6.9,trail_gap)
+	var area := MedusaShrine.AREA
+	var temple_gap := p.distance_to(p.clamp(area.position,area.end))
+	var temple_mask := smoothstep(1.25,4.35,temple_gap)
+	return (rock + outcrop)*route_mask*temple_mask
+
 
 
 ## Gorges: deep cuts between peaks (the rope bridges cross them). [from, to, half-width, floor height]
 const GORGES := [[Vector2(70.5, 23.8), Vector2(57.5, 9.0), 6.0, 3.0],
-	[Vector2(40.0, -86.0), Vector2(84.0, -86.0), 14.0, -6.0]]   # (the ravine north of Cloud Dock: the dolphin ferry's berth)
+	[Vector2(40.0, -86.0), Vector2(149.5, -86.0), 14.0, -6.0]]   # (the ravine north of Cloud Dock: the dolphin ferry's berth)
 
 func _gorges(x: float, z: float, h: float) -> float:
 	for g in GORGES:
@@ -228,6 +284,17 @@ func _gorges(x: float, z: float, h: float) -> float:
 		if d < w * 1.6:
 			var cut: float = g[3] + maxf(0.0, d - w * 0.5) * 2.2              # (steep walls up from the floor)
 			h = lerpf(h, minf(h, cut), 1.0 - smoothstep(w * 1.1, w * 1.6, d))
+	# Only the east extension gets a wider flight pocket. Preserve the
+	# original near berth, paths and all southern streams; cut a true cliff
+	# under the new two hulls rather than sinking them into snowy rock.
+	if x>69.0 and x<159.5 and z<-66.5 and z>-120.0:
+		# The north throat widens gradually; leave the west timber ferry
+		# basin unchanged near its edge instead of cutting a fin in the rim.
+		var east_shelf:=lerpf(83.8,69.0,smoothstep(96.0,109.0,-z))
+		var side:=smoothstep(east_shelf,85.0,x)*(1.0-smoothstep(154.0,159.5,x))
+		var distance:=absf(z+93.0)
+		var harbor:float=-7.8+maxf(0.0,distance-12.0)*2.18
+		h=lerpf(h,minf(h,harbor),side*(1.0-smoothstep(22.0,26.5,distance)))
 	return h
 
 
@@ -306,7 +373,9 @@ func _make() -> Array:
 			# At 0.32 of a grid step adjacent vertices cannot exchange
 			# winding, even across two differently oriented rock grooves.
 			var bounded := Vector2(p.x-x,p.z-z).limit_length(rs*0.32)
-			verts[j * rw + i] = Vector3(x+bounded.x,p.y,z+bounded.y)
+			var visual_xz := Vector2(x,z)+bounded
+			p.y = Ridge.stair_terrain_grade(visual_xz.x,visual_xz.y,p.y)
+			verts[j * rw + i] = Vector3(visual_xz.x,p.y,visual_xz.y)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for v in verts:
@@ -322,8 +391,11 @@ func _make() -> Array:
 			st.add_index(a); st.add_index(a + 1); st.add_index(a + rw)
 			st.add_index(a + 1); st.add_index(a + rw + 1); st.add_index(a + rw)
 	st.generate_normals()
-	var m := st.commit()
-	return [m, hs, w, d]
+	var m := st.commit_to_arrays()
+	# Preserve the original row-major grid for visual cliff probes.
+	# SurfaceTool normal generation can reorder committed render vertices
+	# around omitted cave faces; it is not a heightfield lookup table.
+	return [m, hs, w, d, verts]
 
 
 ## Distinct broken beds wrap the low headwall. Do not alter the land collider.
@@ -388,7 +460,7 @@ func visual_surface_vertices() -> PackedVector3Array:
 	var c: Array = _cache.get(str(floors.hash()), [])
 	if c.is_empty():
 		return PackedVector3Array()
-	if c.size() >= 6:
+	if c.size() >= 5:
 		return c[4]
 	var mesh := c[0] as ArrayMesh
 	return mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
@@ -487,11 +559,12 @@ func _plant() -> void:
 	for key in more:
 		more[key] = more[key].filter(func(entry: Array) -> bool: return keep.call(entry[2]))
 	pine_xf = pine_xf.filter(func(xf: Transform3D) -> bool: return not HoneyBog.wetland_planting(xf.origin.x, xf.origin.z))
+	var jade_surface := visual_surface_vertices()
 	var kit_pine := pine_kit()
 	if not kit_pine.is_empty():
-		_plant_pine_groups(kit_pine, pine_xf)
+		_plant_pine_groups(kit_pine, pine_xf, jade_surface)
 	else:
-		trees = _instances(_pine_mesh(), pine_xf.filter(func(xf: Transform3D) -> bool: return keep.call(xf.origin)))
+		trees = _instances(_pine_mesh(), pine_xf.filter(func(xf: Transform3D) -> bool: return keep.call(xf.origin) and not _lookout_view(xf.origin)))
 	var kb := kit_mesh("bush_snow")                                          # the pack's snowy bush and rocks
 	if not kb.is_empty():
 		for i in bush_xf.size():
@@ -515,7 +588,9 @@ func _plant() -> void:
 			var footprint := xf * rock_bounds
 			return maxf(footprint.size.x, footprint.size.z) <= 8.0
 		)
-		rocks = _instances(kr[0], rock_xf, false)
+		for i in rock_xf.size():
+			rock_xf[i] = _seat_jade_verge(rock_xf[i], rock_bounds, jade_surface, true)
+		rocks = _ground_cover(kr[0], rock_xf, "Boulders")
 	else:
 		rocks = _instances(_rock_mesh(), rock_xf)
 	var extra_n := 0
@@ -563,9 +638,15 @@ static func pine_kit() -> Array:
 	return kit_mesh("pines")
 
 
+# Keep tall trees to the sides of the southern viewing terrace. Cull
+# after the variety rolls so windbreaks elsewhere keep their exact shape.
+static func _lookout_view(p: Vector3) -> bool:
+	return p.z > LOOKOUT_Z and p.z < 93.0 and absf(p.x) < 8.0 + (p.z-LOOKOUT_Z)*.42
+
+
 ## Use the same sampled roots and tree budget, but break up the repeated grove silhouettes.
 ## A separate random stream keeps the surrounding rock, flower and bush layout unchanged.
-func _plant_pine_groups(kit_pine: Array, candidates: Array) -> void:
+func _plant_pine_groups(kit_pine: Array, candidates: Array, surface_vertices: PackedVector3Array) -> void:
 	var pine_mesh: Mesh = kit_pine[0]
 	var pine_unit: float = kit_pine[1]
 	var clump := kit_mesh("pine_clump")
@@ -593,10 +674,15 @@ func _plant_pine_groups(kit_pine: Array, candidates: Array) -> void:
 		var sunlit := Weather.sunniness(original.origin) > 0.45
 		var roll := variety.randf()
 		var use_clump := not sunlit and clump_mesh != null and roll < 0.24
+		# The clump GLB includes a single flat, wide molded snow shelf. It
+		# cannot follow the Jade pass shoulders or the Bee Cave scree.
+		var bee_scree := _bee_scree_pines(original.origin)
+		if use_clump and (bee_scree or _near_jade_pass(original.origin, 14.0)):
+			use_clump = false
 		var width_factor := variety.randf_range(0.76, 1.0)
 		var height_factor := lerpf(0.88, 1.03, variety.randf()) if sunlit else lerpf(0.94, 1.04, variety.randf())
 		var p := Vector2(original.origin.x, original.origin.z)
-		if MedusaShrine.AREA.has_point(p) or MedusaShrine.trail_at(p).x < 3.4:
+		if _lookout_view(original.origin) or MedusaShrine.AREA.has_point(p) or MedusaShrine.trail_at(p).x < 3.4:
 			continue
 		var root := original.origin + Vector3.DOWN * scale.y * 0.04
 		var turn := original.basis.orthonormalized()
@@ -605,6 +691,10 @@ func _plant_pine_groups(kit_pine: Array, candidates: Array) -> void:
 		var spread := minf(1.0, pine_width / clump_width) if use_clump else 1.0
 		var shape := Vector3(scale.x * width_factor * spread, scale.y * height_factor, scale.z * spread)
 		var xf := Transform3D(turn * Basis.from_scale(shape * asset_unit), root)
+		var selected_mesh := clump_mesh if use_clump else pine_mesh
+		xf = _seat_jade_verge(xf, selected_mesh.get_aabb(), surface_vertices)
+		if bee_scree:
+			xf = _seat_bee_scree_pine(xf, selected_mesh.get_aabb().size.y, surface_vertices)
 		if use_clump:
 			clump_xf.append(xf)
 		elif sunlit:
@@ -615,6 +705,119 @@ func _plant_pine_groups(kit_pine: Array, candidates: Array) -> void:
 	_pine_grove(sunny_mesh, open_xf, "SunnyPines")
 	if not clump_xf.is_empty():
 		_pine_grove(clump_mesh, clump_xf, "SnowyPineClumps")
+
+
+
+## The scarp above Bee Cave. Outside it, retain the original scatter and
+## its snow clumps; no change to the bog floor, walks, or physical terrain.
+static func _bee_scree_pines(at: Vector3) -> bool:
+	return at.x > -214.0 and at.x < -155.0 and at.z > -212.0 and at.z < -143.0 and at.y > -27.5
+
+
+## Local-space trunk ends in the trimmed "pines" kit (not the snow-slab clump).
+## The smaller trunks don't share the tallest tree's ground plane.
+const BEE_PINE_FEET := [Vector3(-0.003, -0.141, -0.096), Vector3(-0.290, -0.051, 0.104),
+	Vector3(0.111, -0.037, 0.394), Vector3(0.394, -0.021, -0.158)]
+
+
+func _seat_bee_scree_pine(xf: Transform3D, mesh_height: float, surface: PackedVector3Array) -> Transform3D:
+	var shape := xf.basis
+	var height := shape.y.length() * mesh_height
+	var down := 0.0
+	# Fit the trunks to the actual rendered triangles, not the uncarved
+	# collider. Tuck a wider grove into the pocket rather than burying
+	# half its height on uneven ground. Instance count and RNG stay fixed.
+	for width: float in [1.0, 0.77, 0.60, 0.48]:
+		xf.basis = Basis(shape.x * width, shape.y, shape.z * width)
+		var lo := INF
+		var hi := -INF
+		for foot: Vector3 in BEE_PINE_FEET:
+			var world := xf * foot
+			var fit := visual_surface_y(world.x, world.z, surface) - world.y
+			lo = minf(lo, fit)
+			hi = maxf(hi, fit)
+		down = lo
+		if hi - lo <= height * 0.24:
+			break
+	xf.origin.y += down - 0.15
+	return xf
+
+
+## Close enough to the Jade pass to intersect the lane even as a full-size
+## kit model. Leave the rest of the seeded scatter and western forest alone.
+static func _jade_pass_foot(p: Vector2) -> Vector2:
+	var closest := p
+	var dist := INF
+	for i in Valley.TRAIL.size() - 1:
+		var a: Vector3 = Valley.TRAIL[i]
+		var b: Vector3 = Valley.TRAIL[i + 1]
+		var q := Geometry2D.get_closest_point_to_segment(p, Vector2(a.x, a.y), Vector2(b.x, b.y))
+		var d := p.distance_squared_to(q)
+		if d < dist:
+			dist = d
+			closest = q
+	return closest
+
+
+static func _near_jade_pass(at: Vector3, reach: float) -> bool:
+	if at.x < -108.0 or at.x > -8.0 or at.z < -56.0 or at.z > 11.0:
+		return false
+	var p := Vector2(at.x, at.z)
+	return p.distance_to(_jade_pass_foot(p)) < reach
+
+
+## Scatter previously cleared the path using only the asset pivot, before
+## scaling to game size. Protect the actual footprint and use the rendered
+## surface, whose steep-slope relief can sit above or below the collider.
+func _seat_jade_verge(xf: Transform3D, bounds: AABB,
+		surface: PackedVector3Array, slab := false) -> Transform3D:
+	if not _near_jade_pass(xf.origin, 17.0):
+		return xf
+	var box := xf * bounds
+	var c := Vector2(box.get_center().x, box.get_center().z)
+	var foot := _jade_pass_foot(c)
+	var delta := c - foot
+	var d := delta.length()
+	var radius := Vector2(box.size.x, box.size.z).length() * 0.5
+	# Prefer shrinking the occasional exceptional kit footprint to moving
+	# a grove far up the mountainside or scattering it into another trail.
+	var scale := minf(1.0, (maxf(1.2, d - Valley.TRAIL_W - 0.42) + 1.3) / maxf(radius, 0.1))
+	if scale < 1.0:
+		xf.basis = xf.basis.scaled(Vector3(scale, minf(1.0, sqrt(scale) + 0.08), scale))
+		box = xf * bounds
+		c = Vector2(box.get_center().x, box.get_center().z)
+		foot = _jade_pass_foot(c)
+		delta = c - foot
+		d = delta.length()
+		radius = Vector2(box.size.x, box.size.z).length() * 0.5
+	# At kinks, the closest line can change as the object moves. Remeasure
+	# against the joint so there is no overlap from the adjoining segment.
+	for i in 3:
+		var push := Valley.TRAIL_W + 0.28 + radius - d
+		if push <= 0.001:
+			break
+		var side := delta.normalized() if d > 0.001 else Vector2.UP
+		xf.origin += Vector3(side.x, 0, side.y) * (push + 0.02)
+		c += side * (push + 0.02)
+		foot = _jade_pass_foot(c)
+		delta = c - foot
+		d = delta.length()
+	box = xf * bounds
+	var y := visual_surface_y(xf.origin.x, xf.origin.z, surface)
+	var lowest := y
+	var reach := 0.42 if slab else 0.32
+	for dx: float in [-reach, reach]:
+		for dz: float in [-reach, reach]:
+			var q := xf * (bounds.get_center() + Vector3(bounds.size.x * dx, 0, bounds.size.z * dz))
+			lowest = minf(lowest, visual_surface_y(q.x, q.z, surface))
+	var sink := maxf(0.22, (y - lowest) - 0.02)
+	if slab:
+		# Stone feet vanish into snow, but angular tops remain visible. On a
+		# sharp slope the wide flat plate is intentionally mostly buried.
+		xf.origin.y += lowest - box.position.y - 0.20
+	else:
+		xf.origin.y = y - sink
+	return xf
 
 
 func _pine_grove(mesh: Mesh, transforms: Array, label: String) -> Node3D:
@@ -733,9 +936,10 @@ static func set_handheld_materials(enabled: bool) -> void:
 static func material() -> ShaderMaterial:
 	if _mat == null:
 		var sh := Shader.new()
-		sh.code = """
+		var base_code := """
 shader_type spatial;
 render_mode diffuse_burley;
+ROCK_WEATHERING_INCLUDE
 uniform vec3 rock : source_color = vec3(0.3, 0.3, 0.35);
 uniform vec3 rock2 : source_color = vec3(0.5, 0.48, 0.5);
 uniform vec3 snow : source_color = vec3(0.88, 0.9, 0.98);
@@ -786,10 +990,22 @@ float local_track(vec2 p, vec2 a, vec2 b) {
 	vec2 ab = b - a;
 	return length(p - a - ab * clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0));
 }
+// World-height surface gradient on the already-rendered ground. Keep the
+// height field independent of fwidth, so grazing slopes do not flicker.
+vec3 ground_relief(vec3 view_p, vec3 n, float height, float gain) {
+	vec3 px = dFdx(view_p);
+	vec3 py = dFdy(view_p);
+	vec3 sx = cross(py,n);
+	vec3 sy = cross(n,px);
+	float area = dot(px,sx);
+	vec3 g = sign(area) * (sx*dFdx(height) + sy*dFdy(height)) / max(abs(area),.0000003);
+	return normalize(n - gain*g / max(1.0,length(g)*.70));
+}
 void fragment() {
 	highp float meters_per_pixel = max(length(dFdx(wpos)), length(dFdy(wpos)));
 	float normal_detail = 1.0 - smoothstep(0.62, 3.1, meters_per_pixel);
-	float grains_visible = 1.0 - smoothstep(0.14, 0.37, meters_per_pixel);
+	highp vec2 ground = wpos.xz;
+	float grit_scale = 1.0-smoothstep(.065,.29,meters_per_pixel);
 	float n = vn(wpos.xz * 0.08) * 0.6 + vn(wpos.xz * 0.4) * 0.4;
 	float steep = 1.0 - abs(wnorm.y);
 	vec2 side = vec2(wpos.x + wpos.z, wpos.y);                                              // (on a cliff: across, up)
@@ -802,37 +1018,61 @@ void fragment() {
 	vec3 micro_slope = vec3(0.0);
 	if (painted) {                                                    // the painted rock, three ways on (triplanar)
 		vec3 bw = pow(abs(wnorm), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);
-		float k = smoothstep(0.3, 0.7, vn(wpos.xz * 0.025 + wpos.y * 0.01));   // (two scales, wandering: no tiling)
-		vec3 pr = texture(rock_tex, wpos.zy * 0.11).rgb * bw.x + texture(rock_tex, wpos.xz * 0.11).rgb * bw.y + texture(rock_tex, wpos.xy * 0.11).rgb * bw.z;
-		vec3 pr2 = texture(rock_tex, wpos.zy * 0.047 + 0.3).rgb * bw.x + texture(rock_tex, wpos.xz * 0.047 + 0.3).rgb * bw.y + texture(rock_tex, wpos.xy * 0.047 + 0.3).rgb * bw.z;
-		pr = mix(pr, pr2, k);
-		r = mix(r, pr * vec3(1.0, 0.98, 0.96), 0.75) * (0.85 + 0.3 * band);
-		s *= mix(texture(snow_tex, wpos.xz * 0.12).rgb, texture(snow_tex, wpos.zx * 0.043).rgb, k) * 1.05;
+		float k = smoothstep(.21,.74,vn(wpos.xz*.031+wpos.y*.019));
+		highp vec3 q = wr_warp(wpos);
+		vec3 pr = texture(rock_tex,q.zy*.095).rgb*bw.x + texture(rock_tex,q.xz*.095).rgb*bw.y + texture(rock_tex,q.xy*.095).rgb*bw.z;
+		if (!handheld_materials) {
+			highp vec3 q2 = vec3(q.x*.81+q.z*.58,q.y+.16*q.x,q.z*.81-q.x*.58);
+			vec3 broad = texture(rock_tex,q2.zy*.051+.31).rgb*bw.x
+				+ texture(rock_tex,q2.xz*.051+.31).rgb*bw.y + texture(rock_tex,q2.xy*.051+.31).rgb*bw.z;
+			pr = mix(pr,broad,k*.82);
+		}
+		r = mix(r,pr*vec3(1.0,.98,.96),.48) * (.94+.12*band);
+		// The source remains a painted detail layer, not a full repeated field.
+		vec2 snow_uv = vec2(dot(ground,vec2(.81,.585)), dot(ground,vec2(-.585,.81))) * .078;
+		snow_uv += vec2(n-.5,band-.5)*.25;
+		vec3 brush = texture(snow_tex,snow_uv).rgb;
+		if (!handheld_materials) {
+			brush = mix(brush,texture(snow_tex,ground.yx*.041+vec2(.49,.13)).rgb,k*.74);
+		}
+		s *= mix(vec3(.96),brush*1.05,.34);
 		if (has_rock_normal) {
-			vec3 near_rock = rock_slope(wpos * 0.11, bw);
+			vec3 near_rock = rock_slope(q * .095,bw);
 			vec3 far_rock = near_rock;
 			if (!handheld_materials) {
-				far_rock = rock_slope(wpos * 0.047 + vec3(0.3), bw);
+				far_rock = rock_slope(q * .051 + vec3(.31),bw);
 			}
-			micro_slope += mix(near_rock, far_rock * 0.43, k) * (1.0 - lie) * 1.65;
+			micro_slope += mix(near_rock, far_rock * 0.43, k) * (1.0-lie) * 1.04;
 		}
 		if (has_snow_normal) {
-			vec2 near_snow = normal_slope(snow_normal, wpos.xz * 0.12);
+			vec2 near_snow = normal_slope(snow_normal, snow_uv);
+			near_snow = vec2(.81*near_snow.x-.585*near_snow.y,.585*near_snow.x+.81*near_snow.y);
 			vec2 far_snow = near_snow;
 			if (!handheld_materials) {
-				far_snow = normal_slope(snow_normal, wpos.zx * 0.043).yx;
+				far_snow = normal_slope(snow_normal, ground.yx*.041+vec2(.49,.13)).yx;
 			}
 			vec2 g = mix(near_snow, far_snow * 0.36, k);
 			// The broad map shapes the drift; a mipmapped close layer gives the
 			// fresh surface softness without hard, bright speckles at distance.
 			vec2 powder = vec2(0.0);
 			if (!handheld_materials) {
-				powder = normal_slope(snow_normal, wpos.xz * 0.86);
+				powder = normal_slope(snow_normal, ground*.57+vec2(n*.13,band*.22));
 			}
-			micro_slope += vec3(g.x, 0.0, g.y) * lie * 0.55;
+			micro_slope += vec3(g.x, 0.0, g.y) * lie * 0.33;
 			float unpacked = 1.0 - smoothstep(0.3, 0.8, worn);
-			micro_slope += vec3(powder.x, 0.0, powder.y) * lie * unpacked * 0.28;
+			micro_slope += vec3(powder.x, 0.0, powder.y) * lie * unpacked * 0.16;
 		}
+	}
+	// Cloud Dock is cut into broken glacial slate, not the generic
+	// repeating rock face. This mask is isolated from other mountains.
+	if (wpos.x > 76.0 && wpos.x < 159.0 && wpos.z > -83.0 && wpos.z < -45.0) {
+		float region = smoothstep(76.0,84.0,wpos.x) * (1.0-smoothstep(150.0,159.0,wpos.x));
+		region *= smoothstep(-83.0,-76.0,wpos.z) * (1.0-smoothstep(-55.0,-45.0,wpos.z));
+		float shale = smoothstep(0.18,0.82,vn(vec2(wpos.x*.21,wpos.y*.39+wpos.x*.095)));
+		float seam = smoothstep(0.62,0.84,vn(vec2(wpos.x*.64+wpos.y*.15,wpos.y*.048+wpos.z*.13)));
+		vec3 slate = mix(vec3(.24,.28,.33),vec3(.44,.42,.39),shale);
+		r = mix(r, slate*(.98-.28*seam), region*.63);
+		micro_slope *= mix(1.0,.43,region*(1.0-lie));
 	}
 	// imperfections: nothing out here is clean
 	// - on the rock: lichen and grime blotches, dark wet streaks down the faces, little cracks
@@ -840,47 +1080,82 @@ void fragment() {
 	r = mix(r, r * vec3(0.78, 0.86, 0.62), lich * 0.6);
 	r *= 1.0 - smoothstep(0.7, 0.9, vn(vec2(side.x * 0.35, wpos.y * 0.04))) * 0.3 * steep;
 	r *= 0.9 + vn(side * 1.4) * 0.15;                                                        // (blotchy, not lined)
-	// - on the snow: wind ripples (light and shade), soft mottling, grubby patches, thin spots showing earth and
-	//   dry grass, pebbles and twigs poking through, and footprint-ish dimples
-	vec2 wdir = normalize(vec2(0.8, 0.6));
-	float along = dot(wpos.xz, wdir) * 1.7 + vn(wpos.xz * 0.12) * 6.0;
-	float ripple = sin(along) * 0.5 + 0.5;
-	float rip_k = lie * (1.0 - steep) * smoothstep(0.3, 0.7, vn(wpos.xz * 0.05));
-	vec3 nrip = normalize(vec3(wdir.x * cos(along) * 0.12 * rip_k, 1.0, wdir.y * cos(along) * 0.12 * rip_k));
+	// A few uneven broad wind-packed drifts, not a repeated sine ripple.
+	// Connected lee-side banks get a rounded shoulder and warmer thin crests.
+	vec2 dr = vec2(ground.x*.79+ground.y*.61,ground.y*.79-ground.x*.61);
+	float powder_mass = vn(dr*vec2(.17,.33)+vec2(n*1.48,-n*.74));
+	float shelter = vn(dr*vec2(.072,.12)+vec2(7.3,-2.1));
+	float bank_noise = vn(dr*vec2(.46,.93)+vec2(shelter*1.69,n*.91));
+	float drift = smoothstep(.27,.73,powder_mass*.73+bank_noise*.27);
+	float loose = smoothstep(.20,.82,shelter*.63+powder_mass*.37);
+	// Broken powder facets sit in the lee of each drift. These are pale
+	// patches in a joined layer, not an isolated cast of colored stones.
+	float splint = vn(dr*vec2(1.31,3.42)+vec2(bank_noise*1.57,-powder_mass*1.19));
+	float crust = smoothstep(.32,.70,splint*.68+bank_noise*.32);
+	float snow_body = .14*drift+.047*bank_noise+.036*crust;
+	float rock_mask = 1.0-smoothstep(.25,.83,lie);
+	vec4 geology = vec4(0.0,1.0,0.0,0.0);
+	if (!handheld_materials && rock_mask > .025) {
+		geology = wr_relief(wpos,true);
+	}
+	float weather_band = 1.0-smoothstep(.13,.74,meters_per_pixel);
+	float weather_chip = 1.0-smoothstep(.036,.23,meters_per_pixel);
+	r *= 1.0 + rock_mask*((geology.y-1.0)*weather_band + geology.w*weather_chip);
 	micro_slope -= wnorm * dot(wnorm, micro_slope);
-	vec3 detailed_normal = normalize(wnorm + micro_slope * normal_detail);
-	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(mix(detailed_normal, nrip, rip_k * 0.6)), 0.0)).xyz);
-	s *= 0.95 + ripple * 0.06 * rip_k;
-	s *= 0.93 + vn(wpos.xz * 0.03) * 0.1;                                                         // big soft mottling
-	s = mix(s, s * vec3(0.9, 0.88, 0.86), smoothstep(0.6, 0.85, vn(wpos.xz * 0.21 + 3.0)) * 0.7);   // grubby patches
-	float thin = smoothstep(0.74, 0.86, vn(wpos.xz * 0.11 + 7.0) * 0.75 + vn(wpos.xz * 0.9) * 0.25) * (1.0 - steep) * step(wpos.y, 120.0);
-	vec3 bare = mix(vec3(0.36, 0.31, 0.24), vec3(0.5, 0.48, 0.3), vn(wpos.xz * 2.5));         // earth and dry grass
-	s = mix(s, bare, thin * 0.85);
-	float stones = smoothstep(0.88, 0.93, vn(wpos.xz * 3.7 + 11.0));
-	s = mix(s, vec3(0.34, 0.33, 0.35), stones * grains_visible * 0.75 * lie);                                    // pebbles
-	float twig = (1.0 - smoothstep(0.0, 0.03, abs(vn(vec2(wpos.x * 9.0, wpos.z * 2.2)) - 0.5))) * step(0.9, vn(wpos.xz * 2.4 + 5.0));
-	s = mix(s, vec3(0.3, 0.22, 0.15), twig * grains_visible * 0.8 * lie);                                        // twigs
-	float dimple = smoothstep(0.7, 0.95, vn(wpos.xz * 5.5)) * smoothstep(0.55, 0.75, vn(wpos.xz * 0.3 + 2.0));
-	s *= 1.0 - dimple * grains_visible * 0.08;
-	// round the honey bog: moss and grass, warm and green, a little snow left in the hollows
-	float moss = smoothstep(0.15, 0.6, green + (vn(wpos.xz * 0.4) - 0.5) * 0.35)
-		* (1.0-smoothstep(-20.0,-8.0,wpos.y)); // keep Bog greenery off high cliff tops
-	vec3 grass = mix(vec3(0.24, 0.36, 0.17), vec3(0.4, 0.48, 0.24), vn(wpos.xz * 1.1));
-	grass = mix(grass, vec3(0.62, 0.52, 0.2), smoothstep(0.7, 0.9, vn(wpos.xz * 0.25 + 4.0)) * 0.6);   // (honey-stained patches)
-	grass *= 0.85 + vn(wpos.xz * 4.0) * 0.25;
-	s = mix(s, grass, moss * (1.0 - smoothstep(0.82, 0.95, vn(wpos.xz * 0.6 + 9.0)) * 0.6));
-	ALBEDO = mix(r, s, lie);
-	// a worn path: snow packed down to earth and pebbles, ragged at the edges, a little bank of snow either side
-	float ragged = worn + (vn(wpos.xz * 0.7) - 0.5) * 0.35 + (vn(wpos.xz * 3.1) - 0.5) * 0.12;
-	float pk = smoothstep(0.38, 0.62, ragged) * (1.0 - smoothstep(0.35, 0.6, steep));
-	vec3 earth = mix(vec3(0.46, 0.40, 0.36), vec3(0.66, 0.62, 0.6), vn(wpos.xz * 1.3));
-	vec3 packed = mix(vec3(0.74, 0.74, 0.78), vec3(0.86, 0.86, 0.9), vn(wpos.xz * 2.2));
-	vec3 pathc = mix(packed, earth, smoothstep(0.55, 0.95, ragged) * 0.7);
-	float peb = smoothstep(0.78, 0.86, vn(wpos.xz * 6.0));
-	pathc = mix(pathc, vec3(0.38, 0.37, 0.38), peb * grains_visible * 0.55 * smoothstep(0.6, 0.9, ragged));
-	float bank = smoothstep(0.18, 0.36, ragged) * (1.0 - smoothstep(0.36, 0.5, ragged)) * (1.0 - steep);
-	ALBEDO = mix(ALBEDO, pathc, pk * 0.9);
-	ALBEDO += vec3(0.06, 0.06, 0.07) * bank;
+	vec3 physical_bed = vec3(0.0);
+	if (!handheld_materials && rock_mask>.035 && weather_band>.02) {
+		float span = clamp(meters_per_pixel*.72,.075,.29);
+		physical_bed = rock_mask * wr_gradient(wpos,wnorm,geology,span,weather_band*.72,weather_chip*.58);
+	}
+	vec3 detailed_normal = normalize(wnorm + micro_slope * normal_detail - physical_bed);
+	NORMAL = normalize((VIEW_MATRIX * vec4(detailed_normal, 0.0)).xyz);
+	// Subtle cool accumulation in the hollows; exposed shale happens in a
+	// few connected streaks, not isolated oval stones sprinkled on the snow.
+	s *= mix(vec3(.91,.94,.98),vec3(1.03,1.026,1.012),drift);
+	s *= 1.0 + (.17*crust-.074) * (.35+.65*grit_scale);
+	float exposure = smoothstep(.50,.77,(1.0-loose)*.61+(1.0-drift)*.39);
+	exposure *= smoothstep(.26,.70,steep+.24*(1.0-shelter)) * lie * step(wpos.y,120.0);
+	vec3 bare = mix(vec3(.39,.346,.292),vec3(.53,.47,.386),bank_noise);
+	s = mix(s,bare,exposure*.51);
+	// Round the honey bog: broad moss in warm gutters rather than a
+	// uniform flat field. Dedicated mud/water/ash logic below still owns it.
+	float moss = smoothstep(.12,.58,green+(powder_mass-.5)*.28)
+		*(1.0-smoothstep(-20.0,-8.0,wpos.y));
+	vec3 grass = mix(vec3(.236,.327,.146),vec3(.392,.431,.211),shelter*.64+bank_noise*.36);
+	grass = mix(grass,vec3(.533,.447,.20),smoothstep(.64,.86,powder_mass)*.34);
+	s = mix(s,grass,moss*(.88+.12*bank_noise));
+	ALBEDO = mix(r,s,lie);
+	// The path keeps its authored center. Its edges break along local banks,
+	// and shallow packed ruts read under side lighting instead of a smooth
+	// flat stripe outlined by a white halo.
+	float ragged = worn + (powder_mass-.5)*.23 + (bank_noise-.5)*.16+(splint-.5)*.10;
+	float pk = smoothstep(.30,.69,ragged)*(1.0-smoothstep(.35,.66,steep));
+	float tread_core = smoothstep(.43,.91,ragged);
+	float compacted = smoothstep(.28,.76,bank_noise*.54+shelter*.46);
+	float slate_gutter = smoothstep(.28,.75,powder_mass*.49+(1.0-bank_noise)*.51);
+	vec3 damp_earth = vec3(.409,.346,.287);
+	vec3 dry_earth = vec3(.591,.531,.458);
+	vec3 earth = mix(damp_earth,dry_earth,compacted);
+	earth = mix(earth,earth*vec3(.87,.935,1.06),slate_gutter*.36);
+	vec3 packed = mix(vec3(.64,.66,.69),vec3(.805,.799,.776),compacted*.73+drift*.27);
+	vec3 pathc = mix(packed,earth,tread_core*(.64+.22*slate_gutter));
+	float exposed_chalk = smoothstep(.24,.78,splint*.67+slate_gutter*.33);
+	// Tiny light seams in compact ground, not the old dark pebble overlay.
+	pathc *= 1.0 + (.21*exposed_chalk-.090) * (.55+.45*grit_scale);
+	if (pk > .025 && grit_scale > .007 && !handheld_materials) {
+		// Dry shale is a low-contrast fine brush, never dark polka dots.
+		float dry_brush = vn(dr*vec2(4.8,8.2)+vec2(bank_noise,drift));
+		pathc *= .96 + .075*grit_scale*dry_brush;
+	}
+	float shoulder = smoothstep(.13,.35,ragged)*(1.0-smoothstep(.44,.64,ragged))
+		* lie * mix(.18,.76,drift);
+	ALBEDO = mix(ALBEDO,pathc,pk*.94);
+	ALBEDO = mix(ALBEDO,s*vec3(1.018,1.014,1.01),shoulder*.21);
+	float track_height = .077*bank_noise-.079*compacted+.049*exposed_chalk;
+	float snow_weight = lie * (1.0-moss*.72);
+	float top_height = mix(snow_body*snow_weight,track_height,pk);
+	float top_gain = (1.0-smoothstep(.13,.49,meters_per_pixel))*(1.0-smoothstep(.39,.72,steep));
+	NORMAL = ground_relief(VERTEX,NORMAL,top_height,top_gain*(handheld_materials ? .59 : .77));
 	// scorched: black ash and cinders (round Mount Gloom)
 	float ash = smoothstep(0.1, 0.6, burnt + (vn(wpos.xz * 0.5) - 0.5) * 0.4);
 	vec3 cinder = mix(vec3(0.07, 0.06, 0.06), vec3(0.2, 0.17, 0.16), vn(wpos.xz * 1.9)) + vec3(0.25, 0.06, 0.0) * smoothstep(0.86, 0.9, vn(wpos.xz * 4.0)) * burnt;
@@ -1004,9 +1279,29 @@ void fragment() {
 		SPECULAR = mix(SPECULAR, mix(0.21, 0.39, damp), cover);
 		RIM *= 1.0 - cover;
 	}
+
+	// Continue the two local paver drifts over the existing ground surface.
+	// No snow decal, shadow caster, mesh, collision or extra texture sample.
+	if (marks && wpos.y > 146.2 && wpos.y < 151.5 &&
+			ground.x > -89.5 && ground.x < -70.5 && ground.y > -776.0 && ground.y < -762.1) {
+		vec2 axis=vec2(.9985,.055);
+		vec2 v=ground-vec2(-81.4,-764.82);
+		vec2 q=vec2(dot(v,axis),dot(v,vec2(-axis.y,axis.x)));
+		float drift_edge=1.0-smoothstep(0.28,1.0,length(q/vec2(4.65,1.73))+
+			(vn(ground*2.35)-.5)*.33+(vn(ground*5.8)-.5)*.17);
+		float drape=smoothstep(-.38,.23,q.y)*(1.0-smoothstep(.96,1.70,q.y));
+		float body = drift_edge*drape*smoothstep(.43,.83,wnorm.y);
+		float pockets = smoothstep(.33,.74,.59*vn(ground*3.8)+.41*vn(ground*8.1));
+		float mix_in = clamp(body*(.43+.51*pockets),0.0,.76);
+		vec3 powder_edge = mix(vec3(.61,.63,.67),vec3(.78,.79,.81),vn(ground*1.28));
+		ALBEDO=mix(ALBEDO,powder_edge,mix_in);
+		ROUGHNESS=mix(ROUGHNESS,.96,mix_in);
+	}
+
 	RIM_TINT = 0.23;
 }
 """
+		sh.code = base_code.replace("ROCK_WEATHERING_INCLUDE",Mats.WEATHERED_ROCK.code)
 		_mat = ShaderMaterial.new()
 		_mat.shader = sh
 		_mat.set_shader_parameter("handheld_materials", Mats.handheld_materials_enabled())

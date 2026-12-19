@@ -247,6 +247,7 @@ static func _yard(root: Node3D,ground) -> void:
 			mat.roughness=.96
 			drying.material_override=mat
 			work.add_child(drying)
+	_drying_awning(work, wood, dark)
 	for p: Vector2 in [Vector2(192.1,-624.5),Vector2(190.5,-624.2),Vector2(189.8,-623.5)]:
 		_vessel(root,Vector3(p.x,ground.ground_y(p.x,p.y),p.y),.28+.047*cos(p.y))
 	_crate(root,ground,Vector2(191.6,-625.9),.20,1.0)
@@ -332,3 +333,68 @@ static func _vessel(root: Node3D,at: Vector3,r: float) -> void:
 	glaze.mesh=disk
 	glaze.position=at+Vector3.UP*(r*1.66)
 	root.add_child(glaze)
+
+## The old plant rack now doubles as the roof frame: ends stay open to crosswind.
+## No new body and no yard-space expansion; the re-used wood comes with its normal.
+static func _drying_awning(work: Node3D, wood: Material, dark: Material) -> void:
+	var shade := Node3D.new()
+	shade.name = "ReclaimedHarvestAwning"
+	work.add_child(shade)
+	var frame := SurfaceTool.new()
+	frame.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rafters := SurfaceTool.new()
+	rafters.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for x: float in [-1.17,1.17]:
+		_roof_timber(frame, Vector3(.13,.37,.14), Vector3(x,1.93,0), Basis.IDENTITY)
+		_roof_timber(frame, Vector3(.105,.50,.105), Vector3(x * .87,1.56,.58), Basis(Vector3.FORWARD,signf(x)*.62))
+	_roof_timber(frame, Vector3(2.93,.135,.14), Vector3(0,2.09,0), Basis.IDENTITY)
+	var roof := SurfaceTool.new()
+	roof.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Hand-split boards, two offset repairs, and a softly bowed eave.
+	for side: float in [-1.0, 1.0]:
+		var side_rot := atan2(.34, .85) * side
+		for rib: int in range(-2,3):
+			_roof_timber(rafters, Vector3(.08,.085,.92), Vector3(.65*float(rib),1.91,side*.43), Basis(Vector3.RIGHT,side_rot))
+		for i in 18:
+			var l := -1.45 + float(i) * .162
+			var r := l + .153 + sin(float(i)*3.15)*.011
+			var lip := .83 + sin(float(i)*1.19+side)*.043 + sin(float(i)*.27)*.057
+			var ridge := 2.14 + sin(float(i)*.33)*.025
+			var eave := 1.80 + sin(float(i)*.79+side)*.046
+			var color := Color(.31,.21,.106).lerp(Color(.55,.40,.24), .5+.5*sin(float(i)*1.66+side*.7))
+			if (i == 5 or i == 6) and side > 0.0:
+				color = Color(.45,.27,.13)
+			var p := [Vector3(l,ridge,0), Vector3(l,eave,side*lip),
+				Vector3(r,ridge,0), Vector3(r,eave,side*(lip-.012))]
+			var uv := [Vector2(0,0), Vector2(0,1), Vector2(.18,0), Vector2(.18,1)]
+			var corners := [0,2,1,1,2,3] if side > 0.0 else [0,1,2,1,3,2]
+			for k: int in corners:
+				roof.set_color(color)
+				roof.set_uv(uv[k])
+				roof.add_vertex(p[k])
+	for group: Array in [[frame, dark, "ReclaimedTimberFrame"], [rafters, wood, "SplitRafters"]]:
+		var timber := MeshInstance3D.new()
+		timber.name = group[2]
+		timber.mesh = (group[0] as SurfaceTool).commit()
+		timber.material_override = group[1] as Material
+		shade.add_child(timber)
+	roof.generate_normals()
+	roof.generate_tangents()
+	var covering := MeshInstance3D.new()
+	covering.name = "SplitBoardShade"
+	covering.mesh = roof.commit()
+	var roof_finish := StandardMaterial3D.new()
+	roof_finish.vertex_color_use_as_albedo = true
+	roof_finish.cull_mode = BaseMaterial3D.CULL_DISABLED
+	roof_finish.albedo_texture = Mats.wood_texture()
+	roof_finish.normal_texture = Mats.painted("planks_n")
+	roof_finish.normal_enabled = roof_finish.normal_texture != null
+	roof_finish.normal_scale = .74
+	roof_finish.roughness = .93
+	covering.material_override = roof_finish
+	shade.add_child(covering)
+
+static func _roof_timber(batch: SurfaceTool, size: Vector3, at: Vector3, basis: Basis) -> void:
+	var box := BoxMesh.new()
+	box.size = size
+	batch.append_from(box, 0, Transform3D(basis,at))

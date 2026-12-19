@@ -29,51 +29,8 @@ var _jade_edge: StandardMaterial3D
 var _wood: Material
 var _timber: Material
 
-const WET_ROCK := """
-shader_type spatial;
-render_mode cull_disabled,diffuse_burley;
-varying vec3 wp;
-varying vec3 wn;
-uniform vec3 origin = vec3(-102.0,-215.0,-123.0);
-float h(vec2 p){vec3 x=fract(vec3(p.xyx)*0.1031); x+=dot(x,x.yzx+33.33);return fract((x.x+x.y)*x.z);}
-float noise2(vec2 p){vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f);
-return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1)),f.x),f.y);}
-void vertex(){wp=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz-origin;wn=normalize(MODEL_NORMAL_MATRIX*NORMAL);}
-void fragment(){
-	vec3 n=normalize(wn);
-	float floor_mask=smoothstep(0.40,0.88,abs(n.y))*(1.0-smoothstep(1.1,3.1,wp.y));
-	vec2 p=mix(vec2(wp.x+wp.z*0.60,wp.y),wp.xz,floor_mask);
-	float form=noise2(p*0.31+7.132);
-	float bed=noise2(vec2(p.x*0.43,p.y*1.09+form*1.62));
-	float fine=noise2(p*4.27+form);
-	float talus=noise2(p*0.95+vec2(17.32,6.27));
-	// Damp capillary stains climb a few patches of the low wall, not the whole room.
-	float wicked=(1.0-smoothstep(0.09,1.65,wp.y+bed*0.77))*smoothstep(0.46,0.80,form);
-	float damp=max(smoothstep(0.42,0.78,talus+0.14*form)*floor_mask,wicked*.78);
-	float line=abs(sin(p.y*5.8+p.x*.28+form*4.2+bed*1.32));
-	float bedding=(1.0-smoothstep(.045,.24,line))*smoothstep(.32,.68,talus);
-	float flakes=smoothstep(.59,.88,noise2(p*vec2(5.3,7.0)+13.7));
-	vec3 darker=vec3(0.113,0.127,0.106);
-	vec3 chalk=vec3(0.265,0.252,0.191);
-	vec3 silt=vec3(0.234,0.173,0.105);
-	vec3 stone=mix(darker,chalk,form*0.75+bed*0.25);
-	stone=mix(stone,silt,floor_mask*(0.50+0.32*talus));
-	stone*=0.77+fine*0.32+bedding*.16+flakes*.11;
-	stone=mix(stone,vec3(.335,.221,.098),wicked*bed*.42);
-	stone=mix(stone,stone*vec3(0.50,0.65,0.63),damp*0.37);
-	ALBEDO=stone;
-	EMISSION=stone*(.081+.055*damp);
-	ROUGHNESS=mix(0.95,0.43,damp);
-	SPECULAR=mix(0.18,0.31,damp);
-	float raised=(bed*0.071+fine*0.025+bedding*.047+flakes*.038)*mix(1.10,0.62,floor_mask)*(1.-damp*.32);
-	vec3 dx=dFdx(wp),dy=dFdy(wp);
-	vec3 rx=cross(dy,n),ry=cross(n,dx);
-	float det=dot(dx,rx);
-	vec3 grade=sign(det)*(rx*dFdx(raised)+ry*dFdy(raised))/max(abs(det),0.000001);
-	grade*=min(1.0,0.43/max(length(grade),0.001));
-	NORMAL=normalize((VIEW_MATRIX*vec4(normalize(n-grade),0.0)).xyz);
-}
-"""
+const CAVE_ROCK := preload("res://scripts/cave_rock_finish.gd")
+
 
 const AMBER := """
 shader_type spatial;
@@ -119,7 +76,7 @@ func build() -> JadeHoneyveinLower:
 	_jade_edge = _jade.duplicate() as StandardMaterial3D
 	_jade_edge.albedo_color = Color(0.83,1.0,0.72)
 	_jade_edge.emission_energy_multiplier = 0.32
-	_stone = _shader(WET_ROCK); _stone.set_shader_parameter("origin",EAST_ENTRY)
+	_stone = CAVE_ROCK.profile("wet_jade")
 	_honey = _shader(AMBER)
 	_shell()
 	_floor()

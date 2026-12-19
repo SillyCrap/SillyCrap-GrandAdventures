@@ -37,6 +37,7 @@ const LINES := {
 	"badjui": ["A bad jui jui. Nobody knows what makes them bad. Everybody knows what happens next.", "", "Uh oh."],
 	"nextday": ["And so the sun sank, and sank... and then thought better of it, and came right back up. The very next day.", "Larry", "Did anyone actually sleep?"],
 	"heist": ["Out of the fog they came. Cats. Dozens of cats. And when the fog lifted, so had everything our heroes owned.", "Stiffles", "...my honey."],
+	"penguin_larry_lift": ["Talk about getting high! Larry, next time pack less honey weed!", "", ""],
 	"dolphin_ride": ["And so our heroes hitched a ride on a dolphin. A flying dolphin. Nobody asked how. Nobody wanted to know.", "Larry", "I think I'm gonna be sick."],
 	"bee_cave": ["Deep under the mountain, where the honey runs down the walls, the Queen Bee kept her court. On a turtle. Upside down. Don't ask.", "Stiffles", "...is the turtle okay?"],
 	"pot1": ["The pot did not survive. The honey, however, was absolutely fine.", "Stiffles", "Worth it."],
@@ -88,6 +89,7 @@ var bar: PanelContainer
 var label: Label
 var shown := 0.0                    # how much of the line has been typed out
 var voice_id := ""
+var _voice_checked := false
 var speak := true
 var player: AudioStreamPlayer        # the recorded narrator (assets/narrator/<beat>.ogg)
 var recorded := 0
@@ -122,7 +124,6 @@ func setup(main_: Node, hud: CanvasLayer) -> Narrator:
 	label.custom_minimum_size = Vector2(700, 0)
 	bar.add_child(label)
 	hud.add_child(bar)
-	_pick_voice()
 	return self
 
 
@@ -213,13 +214,21 @@ func _process(dt: float) -> void:
 				player.stream = rec
 				player.play()
 				recorded += 1
-			elif voice_id != "":
-				DisplayServer.tts_stop()
-				DisplayServer.tts_speak(e[0], voice_id, 80, 0.62, 0.88)
+			else:
+				# Recorded dialogue needs no speech service at startup.
+				if not _voice_checked:
+					_voice_checked = true
+					_pick_voice()
+				if voice_id != "":
+					DisplayServer.tts_stop()
+					DisplayServer.tts_speak(e[0], voice_id, 80, 0.62, 0.88)
 		if e[1] != null and is_instance_valid(e[1]) and e[2] != "" and not e[1].fainted:   # and they answer back
-			var who = e[1]
+			# A level reload can remove this pet before the narrator finishes.
+			# Connecting to the speech node lets Godot disconnect it on free.
 			var reply: String = e[2]
-			get_tree().create_timer(talk * 0.85, false).timeout.connect(func(): if is_instance_valid(who) and who.speech: who.speech.say(reply))
+			var speech = e[1].speech
+			if is_instance_valid(speech):
+				get_tree().create_timer(talk * 0.85, false).timeout.connect(speech.say.bind(reply))
 	elif bar.visible:
 		bar.visible = false
 

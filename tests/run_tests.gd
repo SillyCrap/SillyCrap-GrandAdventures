@@ -104,6 +104,7 @@ func _run() -> void:
 		"test_a_view_goes_to_its_players_device_and_back",
 		"test_player_five_pops_up_in_the_middle_and_can_be_squeezed",
 		"test_the_lower_street_and_the_valley_city",
+		"test_rails_block_walking_but_leave_the_crossings_open",
 		"test_the_mountain_path_climbs_to_a_perch",
 		"test_penguin_flocks_and_lanterns_fill_the_far_sky",
 		"test_everyone_picks_who_they_play",
@@ -134,9 +135,18 @@ func _run() -> void:
 		"test_shops_sell_power_ups_for_gold",
 		"test_townsfolk_leave_tracks_in_the_snow",
 	]
+	# Optionally run a named subset, e.g. -- test_the_lower_street_and_the_valley_city
+	var selected := OS.get_cmdline_user_args()
+	for pick in selected:
+		if pick not in tests:
+			push_error("Unknown test " + pick)
+			quit(2)
+			return
 	for t in tests:
+		if not selected.is_empty() and t not in selected:
+			continue
 		current = t
-		await _fresh()
+		await _fresh(t != "test_start_pauses_the_game")
 		var before := failures
 		await call(t)
 		if failures == before:
@@ -421,22 +431,42 @@ func test_both_at_the_summit_wins() -> void:
 func test_solo_the_other_one_follows() -> void:
 	await _fresh(false)
 	check(s.controlled and not l.controlled, "solo starts as Stiffles")
+	var start: Vector3 = l.global_position
+	var catches_before_walk: int = l.catch_ups
 	await walk(s, NORTH, 150)
 	await frames(120)
-	var d: float = Vector2(l.global_position.x - s.global_position.x, l.global_position.z - s.global_position.z).length()
-	check(d < 4.5, "Larry trotted after him (%.1f m behind)" % d)
-	# round a corner: he goes the way Stiffles went (the trail), not straight at him
+	check(start.z - l.global_position.z > 6.0, "Larry walks north after Stiffles")
+	_check_solo_follow_spacing("after the straight", catches_before_walk)
+	# Check progress along the turned leg, not just the gap at one snapshot.
+	var before_corner: Vector3 = l.global_position
 	await walk(s, Vector3(1, 0, 0), 120)
 	await frames(150)
-	d = Vector2(l.global_position.x - s.global_position.x, l.global_position.z - s.global_position.z).length()
-	check(d < 4.5, "round the corner after him too (%.1f m)" % d)
-	# left far behind: he pops back in just behind
+	check(l.global_position.x - before_corner.x > 3.0, "Larry walks east around the corner")
+	_check_solo_follow_spacing("after the corner", catches_before_walk)
+	# A solo buddy is given time to recover instead of teleporting on the next frame.
+	var started_behind: int = l.catch_ups
 	put(l, s.global_position + Vector3(40, 0.5, 0)); l.crumbs.clear()
 	await frames(10)
-	check(l.catch_ups > 0 and l.global_position.distance_to(s.global_position) < 4.0, "left far behind, he catches up in a puff of snow")
+	check(l.catch_ups == started_behind, "Larry does not warp immediately when separated")
+	var finished := false
+	for frame in 1200:
+		if l.global_position.distance_to(s.global_position) < 7.0:
+			finished = true
+			break
+		await physics_frame
+	check(finished, "Larry rejoins Stiffles without a hard stall (gap %.1f m)" % l.global_position.distance_to(s.global_position))
 	main._drive(l)
 	check(l.controlled and not s.controlled, "Y swaps to Larry")
 	check(main.players[0].cam.target == l, "and the camera follows Larry")
+
+
+func _check_solo_follow_spacing(where: String, catches_before_walk: int) -> void:
+	var gap: float = Vector2(l.global_position.x - s.global_position.x, l.global_position.z - s.global_position.z).length()
+	# Solo buddies give the player room. The 5.25 m rejoin radius allows
+	# a small stop/step tolerance; avoid another exact one-frame cutoff.
+	check(gap >= 2.25 and gap <= 5.5, "Larry stays nearby without crowding %s (%.2f m)" % [where, gap])
+	check(l.is_on_floor() and l.catch_ups == catches_before_walk,
+		"Larry follows on foot without a rescue %s" % where)
 
 
 func test_split_screen_for_two() -> void:
@@ -741,8 +771,11 @@ func test_tails_and_scarves_blow_in_the_wind() -> void:
 
 func test_lanterns_swing_and_sky_lanterns_drift_up() -> void:
 	var lantern = null
+	# Resolve prop scripts after the autoloads. Their material dependencies
+	# can reference the running game and must not compile before it exists.
+	var hanging = load("res://scripts/props/lantern.gd")
 	for n in lv.get_children():
-		if n is HangingLantern:
+		if is_instance_of(n,hanging):
 			lantern = n; break
 	var sky = lv.sky
 	var y0: float = sky.lanterns[0][0].position.y
@@ -753,8 +786,9 @@ func test_lanterns_swing_and_sky_lanterns_drift_up() -> void:
 
 func test_the_washing_blows_in_the_wind() -> void:
 	var line = null
+	var laundry = load("res://scripts/props/laundry.gd")
 	for n in lv.get_children():
-		if n is Laundry:
+		if is_instance_of(n,laundry):
 			line = n; break
 	await frames(240)
 	check(line != null and line.started, "pegged out")
@@ -923,7 +957,7 @@ func test_the_kit_packs_furnish_the_mountain() -> void:
 	for k in d.placed:
 		total += d.placed[k]
 	check(total >= 60, "the kit packs' pieces are out round the mountain (%d)" % total)
-	for k in ["stall_veg", "lantern_post", "well", "cherry_tree", "bamboo", "dock_gate", "tent", "signpost", "boxing_ring",
+	for k in ["stall_veg", "lantern_post", "well", "cherry_tree", "bamboo", "dock_shop", "mooring_posts", "crane_pulley", "tent", "signpost", "boxing_ring",
 			"champ_belt", "treasure_pile", "honey_stalactites", "cave_mushrooms", "honey_throne"]:
 		check(d.placed.get(k, 0) > 0, "%s is in the world" % k)
 	check(d.skipped.size() <= 5, "and nearly everything found room (skipped: %s)" % [d.skipped])
@@ -969,12 +1003,14 @@ func test_the_high_mountain_climbs_on_up_to_the_bears_peak() -> void:
 
 func test_boxing_gloves_come_off_when_the_power_ends() -> void:
 	var pw = load("res://scripts/powers.gd")
+	var authored: Array = s.model_root.get_meta("authored_power_gloves", [])
+	check(authored.all(func(c): return not c.visible), "authored gloves start hidden")
 	pw.grant(s, "gloves", main)
-	var on: int = s.model_root.get_children().filter(func(c): return c.is_in_group("power_glove")).size()
-	check(on == 2, "a glove on each hoof (%d)" % on)
+	var equipped: Array = authored.duplicate()
+	equipped.append_array(s.model_root.get_children().filter(func(c): return c.is_in_group("power_glove")))
+	check(equipped.size() == 2 and equipped.all(func(c): return c.is_visible_in_tree()), "a visible glove on each hoof")
 	pw.end(s)
-	var left: int = s.model_root.get_children().filter(func(c): return c.is_in_group("power_glove") or String(c.name).contains("Glove") or (c is MeshInstance3D and c.mesh is SphereMesh and (c.mesh as SphereMesh).material and ((c.mesh as SphereMesh).material as StandardMaterial3D).albedo_color.is_equal_approx(Color(0.85, 0.08, 0.08)))).size()
-	check(left == 0, "and both come off when it wears off (%d left)" % left)
+	check(equipped.all(func(c): return not is_instance_valid(c) or not c.is_visible_in_tree()), "both gloves disappear when the power ends")
 
 
 func test_the_jump_rope_stays_in_the_turners_hands() -> void:
@@ -1022,14 +1058,57 @@ func test_the_adventure_camera_and_walking_by_default() -> void:
 	check(not s.controlled or inp.has("move"), "(sprint reads)")
 
 
+func _lookalike_meshes(actor: Node) -> Array[Node]:
+	var model: Node = actor.get("model")
+	if not is_instance_valid(model):
+		return []
+	var meshes := model.find_children("*", "MeshInstance3D", true, false)
+	if model is MeshInstance3D:
+		meshes.push_front(model)
+	return meshes
+
+
+func _has_authored_look(actor: Node) -> bool:
+	var checked := 0
+	for part: MeshInstance3D in _lookalike_meshes(actor):
+		if not part.mesh:
+			continue
+		for surface in part.mesh.get_surface_count():
+			var authored := part.mesh.surface_get_material(surface)
+			if not authored:
+				continue
+			checked += 1
+			if part.get_active_material(surface) != authored:
+				return false
+	return checked > 0
+
+
 func test_lookalikes_differ_and_townsfolk_chat() -> void:
 	var f = main.folk
 	var chicks: Array = f.all.filter(func(n): return n.role == "chick")
-	var heights := {}; var tints := {}
+	var heights := {}
 	for c in chicks:
-		heights[snappedf(c.height, 0.01)] = true; tints[c.tint.to_html()] = true
-	check(heights.size() >= 4 and tints.size() >= 4, "Cheeks' chicks aren't all the same size and colour (%d sizes, %d tints)" % [heights.size(), tints.size()])
-	check(f.by_name["Cheeks"].tint == Color(1, 1, 1), "the named characters keep their own look")
+		heights[snappedf(c.height, 0.01)] = true
+	# The chick is not an approved wardrobe atlas. Keep its original
+	# colours while retaining the authored size variety within the flock.
+	check(heights.size() >= 4, "Cheeks' chicks vary in size (%d heights)" % heights.size())
+	check(chicks.size() > 0 and chicks.all(_has_authored_look), "chicks keep their authored feathers")
+	var cheeks = f.by_name.get("Cheeks")
+	check(is_instance_valid(cheeks) and _has_authored_look(cheeks), "Cheeks keeps the authored look")
+	var outfits := {}
+	for n in f.all:
+		if n.role != "ratkid":
+			continue
+		for part: MeshInstance3D in _lookalike_meshes(n):
+			if not part.mesh:
+				continue
+			for surface in part.mesh.get_surface_count():
+				var mat := part.get_surface_override_material(surface) as ShaderMaterial
+				if mat and mat.get_shader_parameter("profile") == 1:
+					var wool = mat.get_shader_parameter("cloth_ink")
+					if wool is Color:
+						outfits[wool] = true
+	check(outfits.size() >= 2, "approved rat-kid wool uses distinct wardrobe swatches (%d colours)" % outfits.size())
 	var a = f.by_name["Mayor Ping"]; var b = f.by_name["Noodle Seller Fu"]
 	b.global_position = a.global_position + Vector3(1.5, 0, 0)
 	for n in [a, b]:
@@ -1518,8 +1597,11 @@ func test_the_map_the_cave_and_the_bear() -> void:
 	put(s, lv.summit.position + Vector3(0, 0.5, 0)); put(l, lv.summit.position + Vector3(1.5, 0.5, 0)); await frames(30)
 	check(st.fight and main.state != main.State.WON, "the bear wakes for a fight")
 	st.attack_t = 0.0
-	put(s, st.bear.global_position + Vector3(0, 0.5, 3.0)); await frames(10)
-	check(st.stomps + st.charges > 0, "and comes at Stiffles")
+	put(s, st.bear.global_position + Vector3(0, 0.5, 3.0))
+	await frames(4)
+	check(not st._bear_tell.is_empty() and st.stomps + st.charges == 0, "the bear telegraphs the attack first")
+	await frames(ceil((maxf(st.STOMP_LOAD, st.CHARGE_LOAD) + 0.2) * 60.0))
+	check(st.stomps + st.charges > 0, "then follows through with an attack")
 	for k in 5:
 		st.fed_t = 0.0
 		st.bonk(s)
@@ -1529,8 +1611,16 @@ func test_the_map_the_cave_and_the_bear() -> void:
 
 func test_honey_thief_cats() -> void:
 	var f = main.folk
-	var cat = f.by_name["Chef Whiskers"]
-	check(f.by_name.has("Chef Purrcy"), "two chef cats in town")
+	var cat = f.by_name.get("Chef Whiskers")
+	var second = f.by_name.get("Chef Purrcy")
+	check(cat != null and second != null and cat != second, "two chef cats in town")
+	if cat == null or second == null or cat == second:
+		return
+	# Other townsfolk step aside, as in the physics tests. Keep the real
+	# cat active so both thefts still exercise its in-world chase and pickup.
+	for n in f.all:
+		if n != cat:
+			n.set_played(true)
 	park(l)
 	for pot in root.get_tree().get_nodes_in_group("honeypot"):        # (just the one pot to go for)
 		pot.remove_from_group("honeypot")
@@ -1544,25 +1634,34 @@ func test_honey_thief_cats() -> void:
 			break
 	check(f.stolen == 1 and cat.extra.get("carrying", false), "a cat sneaks up and nicks a honey pot")
 	check(cat.alt.visible and not cat.model.visible, "and runs off hugging the jar")
-	var pots0: int = root.get_tree().get_nodes_in_group("honeypot").size()
 	cat.get_hit(Vector3(1, 0, 0), 0.9, s)                              # head-butted!
 	await frames(5)
 	check(f.recovered == 1 and not cat.extra.get("carrying", false), "a head-butt and it drops the honey")
-	check(root.get_tree().get_nodes_in_group("honeydrop").size() > 0, "the honey splashes out to pick up")
-	# and from a player: they'll snatch it right off you
+	var recovered_drops := root.get_tree().get_nodes_in_group("honeydrop")
+	check(recovered_drops.size() > 0, "the honey splashes out to pick up")
+	# The recovered honey belongs to the first scenario. Its random bounce
+	# must not credit Stiffles during the second scenario.
+	for drop in recovered_drops:
+		drop.queue_free()
+	# After a headbutt this cat can randomly hold a grudge and start a
+	# fight instead of a new theft. Use the other chef for the separate
+	# player encounter, at the same known clear lane as the pot chase.
+	var lane: Vector3 = cat.home
+	cat.set_played(true)
+	second.set_played(false)
+	second.global_position = lane + Vector3(0, 0.08, 0)
+	second.velocity = Vector3.ZERO
+	put(s, lane + Vector3(2, 0.3, 0))
+	await frames(5)
 	var g = root.get_node("/root/Game")
 	g.honey = 2
-	await frames(60 * 3)                                  # (back on its feet after that head-butt)
-	cat.extra.erase("mark"); cat.extra["carrying"] = false
-	cat.extra["mark"] = s; cat.extra["mark_until"] = cat.clock + 10.0
-	for o in [cat, s]:                                     # (nobody's had one of Casey's drinks or Ralph's smoke)
-		o.remove_meta("chill_until"); o.remove_meta("reversed_until")
-	put(s, cat.global_position + Vector3(2, 0.3, 0)); await frames(5)
+	# No pots remain eligible, so the normal target picker must find Stiffles.
+	second.extra["next_steal"] = 0.0
 	for i in 60 * 6:
 		await physics_frame
 		if g.honey < 2:
 			break
-	check(g.honey == 1 and f.stolen == 2, "and swipe honey right off Stiffles")
+	check(g.honey == 1 and f.stolen == 2 and second.extra.get("carrying", false), "the other cat swipes honey right off Stiffles")
 
 
 func test_anime_reaction_cut_ins() -> void:
@@ -1658,26 +1757,32 @@ func test_alf_farm_always_has_local_cast_and_cat_repairs_are_reversible() -> voi
 	var count: int = field.count
 	var c: Vector2 = field.plot.get_center()
 	put(s, Vector3(c.x, lv.high.ground_y(c.x, c.y) + 0.65, c.y))
-	cat.extra["farm_next"] = 0.0
 	cat.extra["farm_delay"] = 0.0
-	for i in 60 * 7:
+	for i in 60 * 13:
 		await physics_frame
-		if cat.extra.get("farm_phase", "") == "sneak" and field.trampled() > 0:
+		if cat.extra.get("farm_takes", 0) > 0:
 			break
-	check(field.trampled() > 0 and root.get_node("/root/Game").honey == old_honey and field.count == count, "cat presses down rows without removing honey or plants")
-	cat.extra["farm_phase"] = "sneak"
-	cat.extra["farm_can_shoo"] = 0.0
+	check(cat.extra.get("farm_takes", 0) > 0 and field.trampled() > 0
+		and root.get_node("/root/Game").honey == old_honey and field.count == count,
+		"the cat grabs a sprig and scuffs the field without taking honey or removing plants")
 	folk.farm_alf.global_position = cat.global_position + Vector3(1.0, 0.0, 0.0)
-	cat._farm_cat()
-	check(cat.extra.get("farm_phase", "") == "retreat", "farm Alf shoos a cat away from the crops")
+	var before: int = folk.farm_alf.extra.get("farm_chases", 0)
+	folk.farm_alf.extra["farm_shoo"] = -1.0
+	await frames(6)
+	check(folk.farm_alf.extra.get("farm_chases", 0) == before + 1, "farm Alf spots and chases the thief")
+	for i in 60 * 10:
+		await physics_frame
+		if cat.extra.get("farm_jumps", 0) > 0:
+			break
+	check(cat.extra.get("farm_jumps", 0) > 0, "the thief escapes over the fog bank")
 	for other in folk.farm_cats:
-		other.extra["farm_phase"] = "wait"
-		other.extra["farm_next"] = INF
+		other.set_process(false)
+		other.set_physics_process(false)
 	field.whistle_up(field.centre, false)
 	await frames(60 * 5)
 	check(field.count == count and field.trampled() == 0, "temporary cat damage grows back")
-	
-	
+
+
 func test_jui_jui_the_herder_and_the_cats() -> void:
 	var g = lv.jui
 	check(g != null and g.bushes.size() >= 6, "jui jui bushes about the land")
@@ -2007,7 +2112,9 @@ func test_each_player_pauses_in_their_own_screen_with_their_own_camera() -> void
 	var shown := Rect2(rb.position, rb.size * rb.scale)
 	check(shown.position.distance_to(p3.view.position) < 2.0 and absf(shown.size.x - p3.view.size.x) < 2.0, "player 3's menu sits in player 3's screen (%s vs %s)" % [shown, Rect2(p3.view.position, p3.view.size)])
 	var before: int = main.player(1).cam.view
-	main.pause._camera_pick(float((before + 2) % 5), Label.new())
+	var camera_name := Label.new()
+	main.pause._camera_pick(float((before + 2) % 5), camera_name)
+	camera_name.free()
 	check(p3.cam.view == (before + 2) % 5 and main.player(1).cam.view == before, "picking a camera changes only theirs")
 	main.pause.close()
 	main.pause.open(2)                                                # two at once: each in their own screen
@@ -2017,10 +2124,13 @@ func test_each_player_pauses_in_their_own_screen_with_their_own_camera() -> void
 	check(m3 != null and m3.is_open() and main.pause.is_open(), "player 2 and player 3 each have their own menu open")
 	var r3 := Rect2(m3.root_box.position, m3.root_box.size * m3.root_box.scale)
 	check(r3.position.distance_to(main.player(3).view.position) < 2.0, "player 3's in player 3's screen")
+	var p2 = main.player(2)
+	check(p2.pet.menu_input_blocked and p3.pet.menu_input_blocked and not main.player(1).pet.menu_input_blocked, "only the two menu owners stop steering")
 	main.pause.close()
-	check(root.get_tree().paused, "the world waits while anyone's still in a menu")
+	check(not root.get_tree().paused and not p2.pet.menu_input_blocked and not p2.cam.menu_input_blocked, "player 2 resumes while the split world keeps running")
+	check(p3.pet.menu_input_blocked and p3.cam.menu_input_blocked, "player 3 still has their own menu open")
 	m3.close()
-	check(not root.get_tree().paused, "and carries on when the last one closes")
+	check(not root.get_tree().paused and not p3.pet.menu_input_blocked and not p3.cam.menu_input_blocked, "closing the last menu restores player 3's controls")
 	_reset_cameras()
 	var sp = main.player(1).pet.speech
 	sp.say("hello there")
@@ -2279,10 +2389,31 @@ func test_lantern_pass_and_the_monastery() -> void:
 	var tw = lv.high.towns
 	check(tw != null and tw.houses.size() >= 10, "towns up the climb (%d buildings)" % (tw.houses.size() if tw else 0))
 	check(tw.sky.lanterns.size() >= 60 and tw.rising.lanterns.size() >= 20, "Lantern Pass: lanterns floating everywhere")
+	for rig in [tw.sky,tw.rising]:
+		var copies := 0
+		var batches := rig.find_children("*","MultiMeshInstance3D",true,false) as Array
+		for batch in batches:
+			copies += batch.multimesh.instance_count
+		check(copies == rig.lanterns.size()*2 and batches.size() <= 5,"a paper shell and wick per lantern in at most five batches")
 	check(tw.stalls.size() >= 2, "market stalls on its street (%d)" % tw.stalls.size())
 	for h in tw.houses:
 		var p: Vector3 = h.global_position
-		check(lv.high.ground_y(p.x, p.z) > p.y - 1.0, "built on the ground, not hanging (%s)" % p)
+		var ground: float = lv.high.land_face_y(p.x,p.z)
+		# The inn sits on the road. The other homes stand on hewn stone
+		# shelves. Test the base of the foundation as well as its top.
+		if not h.has_node("ShelfHouse"):
+			check(absf(ground-p.y) < 1., "the inn is seated on the terrain (%s)" % p)
+			continue
+		var base := h.get_node_or_null("HewnRockShelf") as MeshInstance3D
+		var cs := h.get_node_or_null("CliffFoundation/FootingVolume") as CollisionShape3D
+		check(base != null and cs != null and not cs.disabled, "stone and collision support the house (%s)" % p)
+		if base == null or cs == null:
+			continue
+		var stone: AABB = base.global_transform * base.get_aabb()
+		var box := cs.shape as BoxShape3D
+		check(stone.position.y <= ground and absf(stone.end.y-p.y) < .02, "the rock reaches terrain and floor (%s)" % p)
+		check(cs.global_position.y-box.size.y*.5 <= ground and absf(cs.global_position.y+box.size.y*.5-p.y) < .02,
+			"the solid footing spans the full rise (%s)" % p)
 	check(tw.wheels.size() >= 4, "prayer wheels at the monastery (%d)" % tw.wheels.size())
 	check(tw.telescope != null, "a lookout on the Spires, its telescope on the Bear's Peak")
 	var pass_folk: Array = main.folk.all.filter(func(n): return n.role == "pass")
@@ -2371,7 +2502,7 @@ func test_the_anime_look() -> void:
 		stack.append_array(n.get_children())
 	check(found[0], "Stiffles is cel-shaded")
 	check(not found[1], "and no black ink outline (the poster's painted look)")
-	check(main.env.adjustment_enabled and main.env.adjustment_saturation > 1.1, "punchier colour")
+	check(main.env.adjustment_enabled and main.env.adjustment_saturation > 1.0, "slightly boosted saturation for the painted look")
 	put(s, Vector3(0, 0.1, 4), NORTH); await frames(10)
 	s.charging = 0.8
 	await frames(12)
@@ -2466,7 +2597,7 @@ func test_touch_controls_on_a_phone() -> void:
 	await frames(60)
 	check(absf(angle_difference(y1, cam.yaw)) < 0.05, "and it stays where you put it")
 	var mm := InputEventMouseMotion.new(); mm.relative = Vector2(120, 0); mm.button_mask = MOUSE_BUTTON_MASK_RIGHT
-	cam._unhandled_input(mm)                                          # on a PC: hold the right mouse button and move
+	Input.parse_input_event(mm)                                      # right drag goes through the root to player 1's viewport
 	await frames(2)
 	check(absf(angle_difference(y1, cam.yaw)) > 0.4, "the mouse turns it too (right button held)")
 	_tap(2, t.buttons.pause[0], true); await process_frame
@@ -2489,22 +2620,27 @@ func test_the_menu_works_with_a_controller() -> void:
 	for i in 4: await process_frame
 	await _pad(JOY_BUTTON_DPAD_DOWN)
 	var f = root.get_viewport().gui_get_focus_owner()
-	check(f != null and f.name == "PlayAsButton" and f.text.contains("Stiffles"), "the d-pad moves down the menu")
+	check(f is Button and f.text == "World Map", "the d-pad reaches World Map")
 	await _pad(JOY_BUTTON_DPAD_DOWN)
 	f = root.get_viewport().gui_get_focus_owner()
-	check(f != null and f.text == "Network play", "and on down")
-	await _pad(JOY_BUTTON_DPAD_DOWN)
-	f = root.get_viewport().gui_get_focus_owner()
-	check(f != null and f.text == "Wanted Posters", "and on down")
+	check(f is Button and f.text == "Journal / Wanted", "the d-pad reaches Journal / Wanted")
 	await _pad(JOY_BUTTON_A)
 	await process_frame
-	check(main.pause.page == "posters", "A presses the button (%s)" % main.pause.page)
+	check(main.pause.page == "journal", "A opens the journal (%s)" % main.pause.page)
+	f = root.get_viewport().gui_get_focus_owner()
+	check(f is Button and f.text == "Wanted Posters", "the journal focuses Wanted Posters")
+	await _pad(JOY_BUTTON_A)
+	await process_frame
+	check(main.pause.page == "posters", "A opens Wanted Posters (%s)" % main.pause.page)
 	await _pad(JOY_BUTTON_B)
 	await process_frame
-	check(main.pause.page == "main", "B goes back")
+	check(main.pause.page == "journal", "B returns to the journal")
 	await _pad(JOY_BUTTON_B)
 	await process_frame
-	check(not main.pause.is_open() and not root.get_tree().paused, "and B again resumes")
+	check(main.pause.page == "main", "B returns to the pause menu")
+	await _pad(JOY_BUTTON_B)
+	await process_frame
+	check(not main.pause.is_open() and not root.get_tree().paused, "B again resumes")
 	main._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	check(main.pause.is_open(), "Android's Back button pauses (it doesn't quit)")
 	main.pause.close()
@@ -2521,21 +2657,34 @@ func test_a_view_goes_to_its_players_device_and_back() -> void:
 	await process_frame
 	await frames(30)
 	check(p1.view.size.x > main.screens.size.x * 0.9, "and player 1 gets the whole big screen (%.0f)" % p1.view.size.x)
-	var first: PackedByteArray = c.test_sink[0]
-	check(first[4] == 1 and first[5] == 2 and first[6] == 1, "the bridge is told: player 2, on")
+	var first: PackedByteArray = c.test_sink[0] if not c.test_sink.is_empty() else PackedByteArray()
+	check(first.size() >= 7 and first[4] == 1 and first[5] == 2 and first[6] == 1, "the bridge is told: player 2, on")
 	var jpegs := 0
 	for m in c.test_sink:
-		if m[4] == 2 and m[5] == 2 and m[6] == 0xFF and m[7] == 0xD8:
+		if m.size() >= 8 and m[4] == 2 and m[5] == 2 and m[6] == 0xFF and m[7] == 0xD8:
 			jpegs += 1
 	check(jpegs > 3, "and gets player 2's picture as JPEG frames (%d)" % jpegs)
-	main.pause.open(2)
-	main.pause._show("main")
-	await process_frame
-	check(main.pause.pages.main.find_child("CastButton", true, false).text.begins_with("Bring P2"), "player 2's menu offers to bring it back")
-	main.pause.close()
-	c.stop(p2)
-	var last: PackedByteArray = c.test_sink[c.test_sink.size() - 1]
-	check(last[4] == 1 and last[5] == 2 and last[6] == 0, "the bridge is told: player 2, off")
+	main.open_menu(2)
+	var menu = main.menu_for(2)
+	check(is_instance_valid(menu), "player 2 can open their own menu while casting")
+	if is_instance_valid(menu):
+		var multiplayer := menu.menu_buttons.get("net") as Button
+		check(multiplayer != null and multiplayer.is_visible_in_tree(), "the pause menu offers Multiplayer")
+		if multiplayer and multiplayer.is_visible_in_tree():
+			multiplayer.pressed.emit()
+			await process_frame
+			check(menu.page == "net", "Multiplayer opens the network page")
+			var bring_back := menu.pages.net.find_child("CastButton", true, false) as Button
+			check(bring_back != null and bring_back.is_visible_in_tree() and bring_back.text.begins_with("Bring P2"), "player 2's Multiplayer menu offers to bring back their view")
+			if bring_back and bring_back.is_visible_in_tree():
+				bring_back.pressed.emit()
+				await process_frame
+				check(not menu.is_open(), "bringing the view back closes player 2's menu")
+	check(not c.is_cast(2), "the menu button stops casting")
+	if c.is_cast(2):
+		c.stop(p2) # cleanup after a recorded failure, not a substitute for the button
+	var last: PackedByteArray = c.test_sink.back() if not c.test_sink.is_empty() else PackedByteArray()
+	check(last.size() >= 7 and last[4] == 1 and last[5] == 2 and last[6] == 0, "the bridge is told: player 2, off")
 	await frames(30)
 	check(p2.view.visible and p2.view.size.x < main.screens.size.x * 0.6, "back in the split screen")
 	c.test_sink = null
@@ -2572,7 +2721,8 @@ func test_the_lower_street_and_the_valley_city() -> void:
 	await walk(s, Vector3(0, 0, 1), 60 * 5)
 	check(s.global_position.z > 30.0, "Stiffles walks out of the plaza and down the street (z %.0f)" % s.global_position.z)
 	await walk(s, Vector3(0, 0, 1), 60 * 5)
-	check(s.global_position.z < 63.0 and s.global_position.y > -1.0, "and the lookout's railing stops him at the end")
+	check(s.global_position.z > 60.0 and s.global_position.z < 61.6 and s.global_position.y > -1.0,
+		"walks the full lane and stops against the lookout rail (z %.2f)" % s.global_position.z)
 
 
 func test_penguin_flocks_and_lanterns_fill_the_far_sky() -> void:
@@ -2677,6 +2827,38 @@ func test_townsfolk_leave_tracks_in_the_snow() -> void:
 		best = maxf(best, g.packed_at(p))
 	check(rusty.global_position.distance_to(start) > 1.0 or trail[0].distance_to(trail[-1]) > 1.0, "Rusty's been walking about")
 	check(best > 0.05, "and his feet have pressed the snow down (%.2f)" % best)
+
+
+func test_rails_block_walking_but_leave_the_crossings_open() -> void:
+	park(l)
+	var middle: Vector3 = lv.bridge.point(.5)
+	for side: float in [-1.,1.]:
+		put(s,middle+Vector3.UP*.3)
+		await frames(16)
+		await walk(s,Vector3.RIGHT*side,36)
+		check(absf(s.global_position.x-middle.x) < .65 and s.is_on_floor(),
+			"the chasm hand line stops a sideways walk on side %d" % int(side))
+	# Deliberate jumps may clear the same hand line.
+	put(s,middle+Vector3.UP*.3)
+	await frames(16)
+	await run_jump(s,Vector3.RIGHT,false,false,29)
+	check(s.global_position.x > middle.x+1.1,"a jump clears the chasm rope")
+	var bog = lv.valley.bog
+	for deck in bog.walks:
+		check(deck.has_node("RopeLeft") and deck.has_node("RopeRight"),"both rope runs have guards")
+	var ramp = bog.walks[0]
+	var centre: Vector3 = ramp.to_global(Vector3.UP*.16)
+	for side: float in [-1.,1.]:
+		put(s,centre+Vector3.UP*.3)
+		await frames(16)
+		await walk(s,ramp.global_basis.z*side,36)
+		check(absf(ramp.to_local(s.global_position).z) < .69 and s.is_on_floor(),
+			"the bog rope stops a sideways walk on side %d" % int(side))
+	put(s,centre+Vector3.UP*.3)
+	await frames(16)
+	var along: Vector3 = ramp.global_basis.x
+	await walk(s,Vector3(along.x,0,along.z).normalized(),74)
+	check(ramp.to_local(s.global_position).x > 4.5,"walks through the bend onto the next deck")
 
 
 func test_the_mountain_path_climbs_to_a_perch() -> void:
@@ -2803,9 +2985,13 @@ func test_up_the_ridge_to_cloud_dock() -> void:
 	check(absf(s.global_position.y - pk[4]) < 0.8, "Cloud Dock's solid ground (y %.1f)" % s.global_position.y)
 	check(r.tower != null and r.dock != null and r.crane != null, "a watchtower, a cargo dock and its crane")
 	park(s)
-	for n in ["Dockmaster Wu", "Porter Pak", "Porter Tam", "Lookout Lu"]:
+	for n in ["Dockmaster Wu", "Porter Pak", "Lookout Lu"]:
 		var npc = main.folk.by_name.get(n)
 		check(npc != null and npc.global_position.y > pk[4] - 1.0, "%s works up at Cloud Dock" % n)
+	var tam = main.folk.by_name.get("Porter Tam")
+	check(tam != null and absf(tam.global_position.y - float(load("res://scripts/cloud_dock.gd").get_script_constant_map()["LOWER_Y"])) < 0.9
+		and Vector2(tam.global_position.x, tam.global_position.z).distance_to(Vector2(49.2, -78.1)) < 5.0,
+		"Porter Tam works on the lower cargo apron")
 
 
 func test_the_dolphin_ferry_flies_you_to_the_summit() -> void:

@@ -465,7 +465,10 @@ func _dock_work() -> Vector3:
 		var job: String = routine[routine_i][1]
 		if reached_stop and (not had_reached_stop or old_stop != routine_i) and job in ["dock_pickup", "dock_drop"]:
 			play_act()
-		parcel.visible = job == "dock_drop" and (not reached_stop or clock < float(extra.get("stop_until", 0.0)) - 0.6)
+		if extra.has("yard_case_tick"):
+			(extra["yard_case_tick"] as Callable).call(job, reached_stop)
+			return want
+		parcel.visible = job == "dock_carry" or (job == "dock_drop" and (not reached_stop or clock < float(extra.get("stop_until", 0.0)) - 0.6))
 	return want
 
 
@@ -625,7 +628,7 @@ func _routine(pace := 0.8) -> Vector3:
 		if moved > 0.5:
 			extra["last_pos"] = global_position
 			extra["stuck_since"] = clock
-		if to.length() > 0.7 and clock - extra.get("stuck_since", clock) < 6.0:
+		if to.length() > float(extra.get("routine_reach",0.7)) and clock - extra.get("stuck_since", clock) < 6.0:
 			state = "walk"
 			_on_the_way(what)
 			return to.normalized() * speed * pace
@@ -2130,12 +2133,16 @@ func _ram(dt: float) -> Vector3:
 ## The bear, awake and furious (Story runs the fight; here's how he moves): a lumbering charge at whoever
 ## Story picked (bowling over anyone in the way), otherwise turning to face the nearest.
 func _bear_fight() -> Vector3:
+	if extra.has("charge_aim"):
+		facing = lerp_angle(facing, float(extra["charge_aim"]), 0.15)
+		state = "idle"
+		return Vector3.ZERO
 	state = "walk"
 	if extra.has("charge_to") and clock < extra.get("charge_until", 0.0):
 		var to: Vector3 = extra["charge_to"] - global_position; to.y = 0
 		for p in _pets():
 			var off: Vector3 = p.global_position - global_position; off.y = 0
-			if off.length() < height * 0.6 + 0.8 and not p.has_meta("bear_hit_%d" % int(extra["charge_until"] * 10)):
+			if not p.puppet and not p.fainted and off.length() < height * 0.6 + 0.8 and not p.has_meta("bear_hit_%d" % int(extra["charge_until"] * 10)):
 				p.set_meta("bear_hit_%d" % int(extra["charge_until"] * 10), true)
 				p.knocked(off.normalized() * 1.5 if off.length() > 0.1 else Vector3.FORWARD)
 				if folk and folk.main:

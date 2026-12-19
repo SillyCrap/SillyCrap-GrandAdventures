@@ -13,6 +13,7 @@ var _previous_target := Vector3.INF
 var _current_target := Vector3.INF
 ## Only the camera someone's looking through steers its pet.
 var active := true
+var menu_input_blocked := false
 var prefix := "p1_"
 var yaw := 0.0
 var pitch := -0.28
@@ -100,6 +101,7 @@ var lantern_air: MultiMeshInstance3D
 static var _snow_textures: Dictionary = {}
 var weather_snow_alpha := 0.85
 var weather_glint_color := Color(1.0, 1.0, 1.0, 0.85)
+var _outside_far := 0.0
 var _cave_blend := 0.0
 var _cave_environment: Environment
 var _cave_source: Environment
@@ -206,7 +208,16 @@ func _gusts(dt: float) -> void:
 	var wind = get_node_or_null("/root/Wind")
 	if wind == null or flakes == null:
 		return
-	var feet_cover: float = 1.0 if Weather.underground(target.global_position) else wind.shelter_at(target.global_position)
+	# The mine is a sealed layer below the map. A shorter far plane there
+	# keeps the surface world out of this view, even in local split-screen.
+	var below := Weather.underground(target.global_position)
+	if below and _outside_far == 0.0:
+		_outside_far = cam.far
+		cam.far = minf(cam.far,140.0)
+	elif not below and _outside_far > 0.0:
+		cam.far = _outside_far
+		_outside_far = 0.0
+	var feet_cover: float = 1.0 if below else wind.shelter_at(target.global_position)
 	var eye_cover: float = 1.0 if Weather.underground(cam.global_position) else wind.shelter_at(cam.global_position)
 	_cave_blend = lerpf(_cave_blend, feet_cover * 0.72 + eye_cover * 0.28, 1.0 - exp(-dt * 5.0))
 	var cover := smoothstep(0.14, 0.94, _cave_blend)
@@ -286,10 +297,10 @@ func _local_view(blend: float, bog: float, cliff := 0.0, gloomy := 0.0) -> void:
 		var opacity := smoothstep(0.02, 0.94, bog)
 		_cave_environment.fog_enabled = true
 		_cave_environment.fog_depth_begin = lerpf(2.75, 5.15, banks) + distance * 0.66
-		_cave_environment.fog_depth_end = lerpf(105.0, lerpf(19.0, 27.0, banks), sqrt(opacity))
+		_cave_environment.fog_depth_end = lerpf(105.0, lerpf(37.0, 49.0, banks), sqrt(opacity))
 		_cave_environment.fog_depth_curve = 0.78
-		_cave_environment.fog_density = lerpf(outside.fog_density * 9.0, 0.97, opacity)
-		_cave_environment.fog_light_color = outside.fog_light_color.lerp(Color(0.77, 0.53, 0.27), minf(1.0, opacity * 1.32))
+		_cave_environment.fog_density = lerpf(outside.fog_density * 9.0, 0.77, opacity)
+		_cave_environment.fog_light_color = outside.fog_light_color.lerp(Color(0.76, 0.60, 0.38), minf(1.0, opacity * 1.32))
 		_cave_environment.fog_light_energy = lerpf(outside.fog_light_energy, 0.85, opacity)
 		_cave_environment.fog_sun_scatter = 0.14 * opacity
 		_cave_environment.fog_sky_affect = lerpf(outside.fog_sky_affect, 0.80, opacity)
@@ -378,11 +389,11 @@ func _process(dt: float) -> void:
 	if not active:
 		global_position = target.global_position + Vector3(0, pivot_h, 0)
 		return
-	var look := Input.get_vector(prefix + "look_left", prefix + "look_right", prefix + "look_up", prefix + "look_down")
-	var drag := pending_drag                                              # a finger or the mouse: turn with it, one to one
+	var look := Vector2.ZERO if menu_input_blocked else Input.get_vector(prefix + "look_left", prefix + "look_right", prefix + "look_up", prefix + "look_down")
+	var drag := Vector2.ZERO if menu_input_blocked else pending_drag                                              # a finger or the mouse: turn with it, one to one
 	pending_drag = Vector2.ZERO
 	var aimed := look.length() > 0.1 or drag != Vector2.ZERO
-	var has_grip := touch_look_held or (prefix == "p1_" and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT))
+	var has_grip := not menu_input_blocked and (touch_look_held or (prefix == "p1_" and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)))
 	var ferry := target.get_meta("dolphin_ride",null) as Node3D if target.has_meta("dolphin_ride") else null
 	var handed_off := false
 	if is_instance_valid(ferry) and ferry != _ride:
@@ -612,10 +623,3 @@ func _ferry_camera_clearance() -> void:
 	cam.global_position = from + back*available
 	_ride_safe_eye = cam.global_position
 
-
-## The mouse (the keyboard player, P1): hold the right button and move to look round.
-func _unhandled_input(e: InputEvent) -> void:
-	if prefix != "p1_" or not active:
-		return
-	if e is InputEventMouseMotion and (e.button_mask & MOUSE_BUTTON_MASK_RIGHT) != 0:
-		pending_drag += (e as InputEventMouseMotion).relative
