@@ -10,6 +10,7 @@ uniform float uv_scale = 29.0;
 uniform float weathering = 0.7;
 uniform float surface_roughness = 0.85;
 uniform bool long_grain = false;
+uniform bool roof_lichen = false;
 varying vec3 p_local;
 varying vec3 n_local;
 void vertex() {
@@ -27,15 +28,25 @@ void fragment() {
 	float wear = 0.93 + 0.065 * sin(q.x * 0.41 + q.y * 1.41) * sin(q.z * 0.96 - q.y * 0.37);
 	ALBEDO = COLOR.rgb * mix(1.0, tone * wear, weathering);
 	ROUGHNESS = clamp(surface_roughness + (0.23 - tone * 0.22), 0.32, 0.98);
+	if (roof_lichen) {
+		// Broad uneven shelter pockets. Texel value breaks up the edges of the patch,
+		// preserving individual tile ribs without an extra texture lookup.
+		float pocket = sin(p_local.x * 28.0 + 1.3 * sin(p_local.z * 18.0))
+			+ 0.64 * sin(p_local.z * 39.0 - p_local.x * 13.0);
+		float moss = smoothstep(0.47, 1.28, pocket + 0.26 * tone);
+		moss *= smoothstep(0.34, 0.81, normalize(n_local).y);
+		ALBEDO = mix(ALBEDO, vec3(0.20, 0.24, 0.095) * (0.73 + 0.27 * tone), moss * 0.59);
+		ROUGHNESS = mix(ROUGHNESS, 0.93, moss);
+	}
 }
 """
 
 var _batches: Dictionary = {}
 var _colors := {
-	"wood": Color(0.25, 0.134, 0.083), "red": Color(0.43, 0.128, 0.090),
-	"gold": Color(0.58, 0.365, 0.127), "stone": Color(0.38, 0.40, 0.36),
+	"wood": Color(0.23, 0.131, 0.085), "red": Color(0.33, 0.131, 0.091),
+	"gold": Color(0.54, 0.359, 0.153), "stone": Color(0.36, 0.365, 0.32),
 	"shadow": Color(0.105, 0.062, 0.047), "panel": Color(0.57, 0.48, 0.32),
-	"roof": Color(0.19, 0.29, 0.25), "flag": Color(0.50, 0.17, 0.116),
+	"roof": Color(0.213, 0.238, 0.206), "flag": Color(0.50, 0.17, 0.116),
 	"paper": Color(0.89, 0.43, 0.16),
 }
 
@@ -118,7 +129,8 @@ func _weathered(material: String) -> ShaderMaterial:
 				slate = Mats.tile_texture(Color(0.32, 0.38, 0.31))
 			mat.set_shader_parameter("grain", slate)
 			mat.set_shader_parameter("uv_scale", 31.0)
-			mat.set_shader_parameter("surface_roughness", 0.70)
+			mat.set_shader_parameter("surface_roughness", 0.77)
+			mat.set_shader_parameter("roof_lichen", true)
 		"panel", "flag":
 			mat.set_shader_parameter("grain", Mats.plaster_texture())
 			mat.set_shader_parameter("uv_scale", 32.0)
