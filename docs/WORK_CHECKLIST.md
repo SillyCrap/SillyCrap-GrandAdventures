@@ -98,7 +98,7 @@ These are the latest **recorded concept-art grades**, not progress percentages, 
 | [Belton's Brassworks](#beltons-brassworks--art-04) | Not graded · concept | Fit the forge to a working freight route and preserve public access. |
 | [Public Chasm Settlements](#public-chasm-settlements--art-04) | Not graded · concept | Fit inhabited ledges and verify both bridge approaches; not the hidden honey chamber. |
 | [Grand Bee-latis](#grand-bee-latis--bee-01) | Not graded · concept | Postgame Bee Cave gate, dramatic cloud-city reveal and playable districts. |
-| [Police station, ice cream & honey fuel stop](#police-station-ice-cream--honey-fuel-stop--cop-01) | Not graded · concept | Placement pending. Refueling mules, two-second cart gag, and one hidden poster. |
+| [Police station, ice cream & honey fuel stop](#police-station-ice-cream--honey-fuel-stop--cop-01) | Not graded · concept | Preferred: dry Jade Valley → Honey Bog approach, before the first boardwalk. Refueling mules, two-second cart gag, and one hidden poster. |
 
 ## Notes for new locations
 
@@ -148,7 +148,8 @@ These are build notes, not placement approvals. Check each proposed footprint in
 
 ### Police station, ice cream & honey fuel stop · COP-01
 
-- **Concept:** One location combines a police station, an ice cream counter, and a honey fuel stop where police give their mules **honey milk** to refuel. Use the new concept art for layout and placement; no site chosen yet.
+- **Concept:** [Honey Gas Station concept art](https://drive.google.com/file/d/1zqIsCOj64F314m-Q0Co1g_vNHxBiznz1/view?usp=drivesdk). Keep the curved tiled roof with red/blue lamps, awning ice cream counter, brass-and-glass pumps, and separate patrol wagon. Police give their mules **honey milk** to refuel.
+- **Preferred site (scouted, not placed):** Dry-bank path from Jade Valley’s west riverfront to the first Honey Bog boardwalk, on a small side pullout **before** the timber crossing. Start the layout check around `x=-146, z=-41`. Desktop survey found terrain support and no collision above it at all 25 sample points across an 8 × 6 m candidate footprint; about 1.74 m of grade change means stepped stone footings, not a flattened hillside. Set the pumps and wagon off the through path, leave turn/queue space, and keep a discreet walk behind the building for the poster. Preserve the riverbank, the existing dry approach, the boardwalk, and the current Honey Patrol route until the station and wagon fit are tested.
 - **Trigger and sequence:** When a player **pays for honey**, the cop takes it as a bribe, arrests that player, and throws them onto the cart. Play a quick *SpongeBob* wink about stealing a balloon on Balloon Day, using original in-game dialogue. The cop keeps the player on the cart for **two seconds**, says **“Time’s up!”**, then releases them and returns control.
 - **Hidden Easter egg:** Hang exactly one wanted poster on the **back of the building** reading **“Where is Karlson”**, a nod to Milkman Karlson.
 - **Acceptance:** Test the honey-payment trigger, the gag and two-second release, and that other players keep control. Verify exactly one poster, on the back wall. Site remains unbuilt and ungraded.
