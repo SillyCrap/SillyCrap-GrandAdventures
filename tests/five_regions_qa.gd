@@ -1,0 +1,87 @@
+extends SceneTree
+## godot --headless --fixed-fps 60 --script tests/five_regions_qa.gd
+## With a display, append -- /absolute/path.png to save the five-player layout.
+const FEET := [
+	Vector3(-3.3,.15,4.1), Vector3(-40,-204.85,-116),
+	Vector3(-181,-58.32,-192.5), Vector3(-83,69.15,-417.5),
+	Vector3(-161.5,-31.12,-53.4)
+]
+const BEARINGS := [
+	Vector3(.88,0,-.46),Vector3.FORWARD,Vector3.FORWARD,
+	Vector3(-.62,0,-.78),Vector3(-.48,0,-.88)
+]
+var failed := false
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _check(ok: bool, reason: String) -> void:
+	if not ok:
+		failed = true
+		push_error(reason)
+
+
+func _run() -> void:
+	var rendered := DisplayServer.get_name() != "headless"
+	var args := OS.get_cmdline_user_args()
+	seed(49)
+	var main = load("res://scenes/main.tscn").instantiate()
+	main.force_mobile_budget = true
+	root.add_child(main)
+	while not main.is_processing():
+		await process_frame
+	if rendered:
+		RenderingServer.render_loop_enabled = false
+	main.start(4)
+	_check(main.players.size() == 5, "Expected five local seats")
+	var default_far := []
+	for i in main.players.size():
+		var pl = main.players[i]
+		default_far.append(pl.cam.cam.far)
+		pl.pet.global_position = FEET[i]
+		pl.pet.velocity = Vector3.ZERO
+		pl.pet.facing = BEARINGS[i].normalized()
+		pl.cam.snap()
+	for i in 65:
+		await physics_frame
+	for i in main.players.size():
+		var pl = main.players[i]
+		var cam = pl.cam
+		var pet = pl.pet
+		print("P",pl.slot," ",pet.char_name," at ",pet.global_position, " far=",cam.cam.far, " ", pl.vp.size)
+		_check(pet.global_position.distance_to(FEET[i]) < 4.0, "Unexpected region transfer")
+		_check(pl.vp.use_occlusion_culling, "Missing per-view occlusion setting")
+		_check(pl.route_hint.visible == (i == 1), "Mine directions leaked or missing")
+		if i == 1 or i == 2:
+			_check(cam.cam.far <= 140, "Surface world still in range underground")
+		else:
+			_check(cam.cam.far == default_far[i], "Outdoor camera clipped")
+		for other in main.players:
+			for effect in [other.cam.flakes,other.cam.haze,other.cam.glints,
+					other.cam.wind_fx.spindrift,other.cam.wind_fx.billows,other.cam.wind_fx.air_lines]:
+				_check(((cam.cam.cull_mask & effect.layers) != 0) == (other == pl), "Cross-view weather")
+	_check(main._mobile_budget.count() == 0, "Remote players' neighbors were parked")
+	if rendered:
+		RenderingServer.render_loop_enabled = true
+		for frame in 3:
+			await RenderingServer.frame_post_draw
+		for pl in main.players:
+			var calls: int = pl.vp.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
+			_check(calls > 0, "Blank view for P%d" % pl.slot)
+		if args.size() > 0:
+			_check(root.get_texture().get_image().save_png(args[0]) == OK, "Screenshot failed")
+		RenderingServer.render_loop_enabled = false
+	for i in [1,2]:
+		var pl = main.players[i]
+		pl.pet.global_position = Vector3(2+i, .22, 8.0)
+		pl.pet.velocity = Vector3.ZERO
+		pl.cam.snap()
+	for i in 40:
+		await physics_frame
+	for i in main.players.size():
+		var pl = main.players[i]
+		_check(pl.cam.cam.far == default_far[i] and not pl.route_hint.visible, "Outdoor camera failed to reset")
+	print("FIVE REGIONS ", "FAIL" if failed else "PASS")
+	quit(1 if failed else 0)

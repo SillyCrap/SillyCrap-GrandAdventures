@@ -28,7 +28,7 @@ static var _line_tex: Texture2D
 static var _snow_mat: StandardMaterial3D
 
 
-func setup(follow: Node3D) -> WindFx:
+func setup(follow: Node3D, camera_layer := 1) -> WindFx:
 	target = follow
 	top_level = true                                   # world-aligned, whatever the camera's doing
 	name = "WindFx"
@@ -38,6 +38,10 @@ func setup(follow: Node3D) -> WindFx:
 	add_child(billows)
 	air_lines = _air_lines()
 	add_child(air_lines)
+	# Each player already owns private snowfall. Keep their moving wind
+	# sheets on the same layer, especially when all five stand together.
+	for emitter: CPUParticles3D in [spindrift, billows, air_lines]:
+		emitter.layers = camera_layer
 	return self
 
 

@@ -121,7 +121,7 @@ func _snowfall() -> void:
 	lantern_air = LANTERN_AIR.new().build(layer)
 	add_child(lantern_air)
 	# the wind you can see: powder streaming along the ground, billows in the gusts, tumbling clumps
-	wind_fx = WindFx.new().setup(target)
+	wind_fx = WindFx.new().setup(target, layer)
 	add_child(wind_fx)
 	# sparkles: tiny ice crystals hanging in the air, drifting slowly on the wind and twinkling as they turn
 	glints = _flakes(112, Vector3(10, 3.5, 10), 0.045, 0.15)
@@ -211,10 +211,15 @@ func _gusts(dt: float) -> void:
 	# The mine is a sealed layer below the map. A shorter far plane there
 	# keeps the surface world out of this view, even in local split-screen.
 	var below := Weather.underground(target.global_position)
-	if below and _outside_far == 0.0:
+	# The Bee Cave has a real skylight. Keep it and the entire ramp in
+	# range, and release the shorter view well before the tunnel mouth.
+	var feet := target.global_position
+	var hive := feet.y < -42.0 and BeeCavePassage.protects_fall(feet)
+	var enclosed := below or hive
+	if enclosed and _outside_far == 0.0:
 		_outside_far = cam.far
 		cam.far = minf(cam.far,140.0)
-	elif not below and _outside_far > 0.0:
+	elif not enclosed and _outside_far > 0.0:
 		cam.far = _outside_far
 		_outside_far = 0.0
 	var feet_cover: float = 1.0 if below else wind.shelter_at(target.global_position)
