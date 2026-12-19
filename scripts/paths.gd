@@ -4,32 +4,72 @@ class_name Paths
 ## terrain's mesh carries how "worn" each spot is (its vertex colour's red) and its shader draws the path with
 ## ragged edges. Big trails are plain to see; Medusa's is only faintly trodden (you have to look).
 
+## One index for the fixed trail polylines. The envelope includes the entire
+## blend into the high slopes, so grading, planting and path paint can share it.
+## Preserve segment order at bends where two projections are equally close.
+const CELL := 24.0
+const EMPTY: Array = []
+static var _upper := {}
+static var _valley := {}
+static var _hollow := {}
+
+
+static func _cell(p: Vector2) -> Vector2i:
+	return Vector2i(floori(p.x / CELL), floori(p.y / CELL))
+
+
+static func _index(points: Array, reach: float, xy: bool) -> Dictionary:
+	var cells := {}
+	for i in points.size() - 1:
+		var a: Vector3 = points[i]
+		var b: Vector3 = points[i + 1]
+		var start := Vector2(a.x, a.y if xy else a.z)
+		var end := Vector2(b.x, b.y if xy else b.z)
+		var lo := _cell(start.min(end) - Vector2.ONE * reach)
+		var hi := _cell(start.max(end) + Vector2.ONE * reach)
+		for z in range(lo.y, hi.y + 1):
+			for x in range(lo.x, hi.x + 1):
+				var key := Vector2i(x, z)
+				if not cells.has(key):
+					cells[key] = []
+				cells[key].append(i)
+	return cells
+
+
+static func upper_segments(p: Vector2) -> Array:
+	if _upper.is_empty():
+		_upper = _index(HighMountain.TRAIL, HighMountain.TRAIL_W * 3.2, true)
+	return _upper.get(_cell(p), EMPTY)
+
+
 ## How worn the ground is at (x, z): 1 on a trail's middle, fading out past its edge. 0 off every path.
 static func weight(x: float, z: float) -> float:
-	var w := _along(x, z, Valley.TRAIL, Valley.TRAIL_W * 0.7, 1.0, true)
-	w = maxf(w, _along(x, z, HighMountain.TRAIL, HighMountain.TRAIL_W * 0.75, 1.0, true))
-	w = maxf(w, _along(x, z, MedusaHollow.PATH, MedusaHollow.PATH_W * 0.7, 0.45, false))
-	var hidden := MedusaShrine.trail_at(Vector2(x, z)).x
-	w = maxf(w, 0.47 * (1.0 - smoothstep(0.62, 2.0, hidden)))
-	return w
-
-
-## Near a polyline of points ([pts]: (x, z, height), or (x, height, z) when not [xz_in_xy]).
-static func _along(x: float, z: float, pts: Array, half: float, strength: float, xz_in_xy: bool) -> float:
 	var p := Vector2(x, z)
+	var key := _cell(p)
+	if _valley.is_empty():
+		_valley = _index(Valley.TRAIL, Valley.TRAIL_W * 0.7 + 2.0, true)
+		_hollow = _index(MedusaHollow.PATH, MedusaHollow.PATH_W * 0.7 + 2.0, false)
+	var w := 0.0
+	var near := upper_segments(p)
+	if not near.is_empty():
+		w = _along(p, HighMountain.TRAIL, near, HighMountain.TRAIL_W * 0.75, 1.0, true)
+	if _valley.has(key):
+		w = maxf(w, _along(p, Valley.TRAIL, _valley[key], Valley.TRAIL_W * 0.7, 1.0, true))
+	if _hollow.has(key):
+		w = maxf(w, _along(p, MedusaHollow.PATH, _hollow[key], MedusaHollow.PATH_W * 0.7, 0.45, false))
+	var hidden := MedusaShrine.trail_at(p).x
+	return maxf(w, 0.47 * (1.0 - smoothstep(0.62, 2.0, hidden)))
+
+
+static func _along(p: Vector2, pts: Array, indices: Array, half: float, strength: float, xy: bool) -> float:
 	var best := INF
-	for i in pts.size() - 1:
-		var pa: Vector3 = pts[i]; var pb: Vector3 = pts[i + 1]
-		var a := Vector2(pa.x, pa.y) if xz_in_xy else Vector2(pa.x, pa.z)
-		var b := Vector2(pb.x, pb.y) if xz_in_xy else Vector2(pb.x, pb.z)
-		var lo := Vector2(minf(a.x, b.x), minf(a.y, b.y)) - Vector2.ONE * (half + 2.0)
-		var hi := Vector2(maxf(a.x, b.x), maxf(a.y, b.y)) + Vector2.ONE * (half + 2.0)
-		if p.x < lo.x or p.y < lo.y or p.x > hi.x or p.y > hi.y:
-			continue
+	for i: int in indices:
+		var pa: Vector3 = pts[i]
+		var pb: Vector3 = pts[i + 1]
+		var a := Vector2(pa.x, pa.y if xy else pa.z)
+		var b := Vector2(pb.x, pb.y if xy else pb.z)
 		var t := clampf((p - a).dot(b - a) / maxf((b - a).length_squared(), 0.0001), 0.0, 1.0)
 		best = minf(best, p.distance_to(a.lerp(b, t)))
-	if best == INF:
-		return 0.0
 	return strength * (1.0 - smoothstep(half, half + 1.6, best))
 
 
