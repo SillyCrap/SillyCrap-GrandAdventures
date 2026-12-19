@@ -4,7 +4,7 @@ enum Phase { CRAWL, TRANSFORM, FLEX }
 const ARRIVAL_SECONDS: float = 3600.0
 const TRANSFORM_SECONDS: float = 3.4
 const COUNTDOWN_SECONDS: float = 10.0
-const STING_SECONDS: float = 2.8
+const STING_SECONDS: float = 3.8
 var sting_seconds: float = 0.0
 const CUE_LENGTH: float = COUNTDOWN_SECONDS + TRANSFORM_SECONDS + STING_SECONDS
 var watched_seconds: float = 0.0

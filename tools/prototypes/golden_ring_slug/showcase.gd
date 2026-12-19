@@ -12,14 +12,13 @@ var ring:Node3D
 var ring_start:Vector3
 var camera:=Camera3D.new()
 var clock:=Encounter.new()
-var shell:StandardMaterial3D
+const REVEAL_SHADER := preload("./slug_reveal.gdshader")
 var key:OmniLight3D
 var halo:MeshInstance3D
 var spark_field:MultiMeshInstance3D
 var motes:MultiMesh
 var fx_material:StandardMaterial3D
-var ghost_material:StandardMaterial3D
-var white_meshes:Array[MeshInstance3D]=[]
+var morph_surfaces:Array[Dictionary]=[]
 
 func _initialize()->void:
 	call_deferred("run")
@@ -38,11 +37,14 @@ func model(file:String,extent:float,name_:String)->Node3D:
 		var a: AABB = anchor.global_transform.affine_inverse()*mesh.global_transform*mesh.get_aabb()
 		bounds=a if first else bounds.merge(a)
 		first=false
-		white_meshes.append(mesh)
-		var sm:=mesh.get_active_material(0) as StandardMaterial3D
-		if sm and name_=="SuperSlug":
-			shell=sm.duplicate() as StandardMaterial3D
-			mesh.set_surface_override_material(0,shell)
+		var original:=mesh.get_active_material(0) as StandardMaterial3D
+		if original and original.albedo_texture:
+			var morph:=ShaderMaterial.new()
+			morph.shader=REVEAL_SHADER
+			morph.set_shader_parameter("paint",original.albedo_texture)
+			morph.set_shader_parameter("tint",original.albedo_color)
+			morph.set_shader_parameter("grown",name_=="SuperSlug")
+			morph_surfaces.append({"mesh":mesh,"base":original,"morph":morph})
 	var s:=extent/maxf(bounds.size.x,maxf(bounds.size.y,bounds.size.z))
 	m.scale=Vector3.ONE*s
 	m.position=Vector3(-bounds.get_center().x,-bounds.position.y,-bounds.get_center().z)*s
@@ -85,23 +87,22 @@ func pose(t:float)->void:
 		small.scale=Vector3(1.+.026*sin(t*1.5),1.+.06*sin(t*1.5),1.-.035*sin(t*1.5))
 	if forward.length_squared()>.00001:
 		actor.rotation.y=atan2(forward.x,forward.z)
-	if clock.phase==Encounter.Phase.TRANSFORM and r>.50:
-		actor.rotation.y=lerp_angle(1.91,-.64,smoothstep(.51,.92,r))
-	var flash:=sin(r*PI) if clock.phase==Encounter.Phase.TRANSFORM else 0.0
-	small.visible=clock.phase==Encounter.Phase.CRAWL or (clock.phase==Encounter.Phase.TRANSFORM and r<.50)
-	big.visible=not small.visible
-	if clock.phase==Encounter.Phase.TRANSFORM:
-		big.scale=Vector3.ONE*lerpf(.65,1.0,smoothstep(.45,.96,r))
-		big.position.y=0.05
-	if shell:
-		shell.emission_enabled=flash>0.02
-		shell.emission=Color(1.0,.98,.90)
-		shell.emission_energy_multiplier=flash*2.0
-	glow.position=actor.position+Vector3.UP*.7
-	glow.light_energy=flash*3.8
+	var evolving:=clock.phase==Encounter.Phase.TRANSFORM
+	if evolving:
+		actor.rotation.y=lerp_angle(1.91,-.64,smoothstep(.48,.98,r))
+		var puff:=sin(clampf((r-.05)/.42,0.,1.)*PI)
+		small.scale=Vector3(1.+.12*puff,1.+.14*puff,1.-.05*puff)
+		big.scale=Vector3.ONE*lerpf(.76,1.0,smoothstep(.47,.90,r))
+		big.position.y=0.0
+		big.rotation.z=lerpf(-.14,0.0,smoothstep(.58,.96,r))
+	var flash:=smoothstep(.34,.506,r)*(1.-smoothstep(.55,.82,r)) if evolving else 0.0
+	small.visible=clock.phase==Encounter.Phase.CRAWL or (evolving and r<.625)
+	big.visible=clock.phase==Encounter.Phase.FLEX or (evolving and r>.385)
+	glow.position=actor.position+Vector3.UP*.65
+	glow.light_energy=flash*3.05
 	key.position=actor.position+Vector3(-1.3,1.9,1.15)
-	ring.visible=clock.phase==Encounter.Phase.CRAWL or (clock.phase==Encounter.Phase.TRANSFORM and r<.47)
-	ring.position=ring_start.lerp(actor.position+Vector3.UP*.8,smoothstep(0.02,.48,r))
+	ring.visible=clock.phase==Encounter.Phase.CRAWL or (clock.phase==Encounter.Phase.TRANSFORM and r<.445)
+	ring.position=ring_start.lerp(actor.position+Vector3.UP*.44,smoothstep(.035,.449,r))
 	ring.rotation.y=t*.55
 	reveal_effect(r,flash)
 
@@ -111,11 +112,7 @@ func setup_reveal()->void:
 	fx_material.vertex_color_use_as_albedo=true
 	fx_material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 	fx_material.blend_mode=BaseMaterial3D.BLEND_MODE_ADD
-	ghost_material=StandardMaterial3D.new()
-	ghost_material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-	ghost_material.albedo_color=Color(1.,1.,1.,.0)
-	ghost_material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-	for mesh:MeshInstance3D in white_meshes: mesh.material_overlay=ghost_material
+
 	motes=MultiMesh.new()
 	motes.transform_format=MultiMesh.TRANSFORM_3D
 	motes.use_colors=true
@@ -123,7 +120,7 @@ func setup_reveal()->void:
 	gem.radial_segments=5
 	gem.rings=2
 	motes.mesh=gem
-	motes.instance_count=32
+	motes.instance_count=112
 	spark_field=MultiMeshInstance3D.new()
 	spark_field.multimesh=motes
 	spark_field.material_override=fx_material
@@ -145,30 +142,54 @@ func setup_reveal()->void:
 
 func reveal_effect(r:float,flash:float)->void:
 	var evolving:=clock.phase==Encounter.Phase.TRANSFORM
-	for mesh:MeshInstance3D in white_meshes:
-		mesh.material_overlay=ghost_material if evolving else null
-	ghost_material.albedo_color.a=smoothstep(.19,.47,r)*(1.-smoothstep(.59,.89,r))
+	for entry:Dictionary in morph_surfaces:
+		var mesh:MeshInstance3D=entry.mesh
+		var mat:ShaderMaterial=entry.morph
+		var show_mat:Material=mat if evolving else entry.base
+		if mesh.get_surface_override_material(0)!=show_mat:
+			mesh.set_surface_override_material(0,show_mat)
+		if evolving:
+			mat.set_shader_parameter("phase",r)
+			mat.set_shader_parameter("ground_origin",actor.global_position)
 	spark_field.visible=evolving
-	halo.visible=evolving and r>.49
+	halo.visible=evolving and r>.505
 	if not evolving: return
-	var center:=actor.position+Vector3.UP*.68
+	var center:=actor.position+Vector3.UP*.54
 	spark_field.position=center
-	var outward:=r>=.50
-	var e:=smoothstep(.50,.96,r)
-	var spiral:=smoothstep(.04,.50,r)
-	for i in 32:
-		var a:=i*2.39996 + (spiral*3.5 if not outward else 1.75)
-		var d:=Vector3(cos(a), .15+.66*sin(i*2.38),sin(a)).normalized()
-		var distance:float=lerpf(2.35,.22,spiral) if not outward else lerpf(.22,2.60,e)
-		distance*=.68+.38*sin(i*4.12)*sin(i*4.12)
-		var p:=d*distance
-		p.y=maxf(p.y,-.60)
-		var m:=.042+.042*absf(sin(i*3.11))
-		var axes:=Basis.looking_at(d,Vector3.UP).scaled(Vector3.ONE*m)
-		axes.z*=2.9 if outward else 2.05
+	for i in 112:
+		var jitter:=sin(float(i)*4.124)
+		var start:=.44 + float(i%11)*.0105
+		var life:=.25+.20*absf(jitter)
+		var e:=clampf((r-start)/life,0.,1.)
+		var outward:=r>=start
+		var a:=i*2.39996
+		var spiral:=smoothstep(.025,start,r)
+		var rad:=lerpf(2.04+absf(jitter)*.76,.18,spiral)
+		var altitude:float=.20+.62*sin(a*1.452)+cos(spiral*2.7+a)*.29
+		var opacity:=smoothstep(.02,.24,r)*.55
+		var speed:=.75+absf(jitter)*1.73
+		if outward:
+			a+=spiral*(3.48 if i%4!=0 else -1.87)+.42*e*jitter
+			rad=.18+speed*(1.-pow(1.-e,2.25))
+			altitude=lerpf(altitude,.20,e)+sin(e*PI)*(.32+(i%7)*.13)-e*e*.69
+			opacity=sin(e*PI*.97)*(.95 if i%7==0 else .69)
+			if e>=1.0: opacity=0.0
+		else:
+			a+=spiral*(3.48 if i%4!=0 else -1.87)
+			opacity*=1.-smoothstep(start-.028,start,r)
+		var xz:=Vector3(cos(a),0,sin(a))
+		var p:=xz*rad+Vector3.UP*maxf(altitude,-.50)
+		var m:=.015+.017*absf(jitter)
+		if i%7==0: m*=1.50
+		var axes:=Basis.looking_at(xz,Vector3.UP)
+		axes=axes.scaled(Vector3.ONE*(m+.001))
+		axes.z*=(2.4+2.1*(1.-e)) if outward else 2.5
 		motes.set_instance_transform(i,Transform3D(axes,p))
-		var opacity:= (.65*(1.-e)) if outward else smoothstep(.015,.25,r)*.58
-		motes.set_instance_color(i,Color(1.0,.72+.2*flash,.29+.65*flash,opacity))
+		var gold:=Color(1.0,.52+.25*absf(jitter),.10+.16*absf(jitter))
+		var cold:=Color(1.0,.96,.81)
+		var tint:=gold.lerp(cold,flash*.97+e*(1.-flash)*.29)
+		tint.a=opacity
+		motes.set_instance_color(i,tint)
 	var h:=lerpf(.40,4.6,smoothstep(.49,.92,r))
 	halo.scale=Vector3(h,.15,h)
 	halo.position=actor.position+Vector3.UP*.095
@@ -196,7 +217,7 @@ func render_countdown(dir:String)->void:
 		# OGG at sample zero rather than recording the dummy audio driver.
 		cue.sync_to_encounter(clock.music_position(),true)
 		var animation_time:=t
-		if clock.phase==Encounter.Phase.FLEX: animation_time=17.0+(t-13.4)*1.30
+		if clock.phase==Encounter.Phase.FLEX: animation_time=17.0+(t-13.4)*1.02
 		pose(animation_time)
 		var push:=smoothstep(4.5,11.8,t)
 		camera.position=Vector3(-.95,1.95,-5.37).lerp(Vector3(.22,1.58,-6.06),push)

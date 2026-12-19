@@ -44,7 +44,7 @@ func _initialize() -> void:
 	cue.advance(1.2, 1)
 	copy.load_state(cue.save_state())
 	assert(absf(copy.music_position()-14.6)<.00001)
-	copy.advance(1.61,1)
+	copy.advance(2.61,1)
 	assert(copy.music_position()<0.)
 	copy.load_state({"watched_seconds":3600.0,"reveal_seconds":3.4})
 	assert(copy.music_position()<0.)
