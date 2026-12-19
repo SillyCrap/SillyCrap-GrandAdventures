@@ -42,6 +42,7 @@ static func ledge(art, xf: Transform3D, width: float, height: float, depth: floa
 static func mountain(land) -> void:
 	var batch = PAINT.new()
 	var groups := 0
+	var guards := PackedVector3Array()
 	for i in range(1, land.TRAIL.size()-1):
 		if land._bridged(i):
 			continue
@@ -65,12 +66,15 @@ static func mountain(land) -> void:
 			if rise > .25:
 				_rocks(land,batch,center,dir,side,seed_)
 			elif k % 18 == 0 or rise < -1.8:
-				_rail(land,batch,center,dir,side,seed_)
+				_rail(land,batch,center,dir,side,seed_,guards)
 			if k % 18 == 0:
 				_rocks(land,batch,center+dir*2.7,dir,-side,seed_+9)
 			groups += 1
 		if groups >= 12 or (groups > 0 and i == land.TRAIL.size()-2):
 			batch.install(land,"GlacialCut%d"%i)
+			if not guards.is_empty():
+				_install_guards(land,guards,i)
+				guards = PackedVector3Array()
 			batch = PAINT.new()
 			groups = 0
 
@@ -98,7 +102,33 @@ static func _rocks(land, art, center: Vector3, dir: Vector3, side: Vector3, seed
 			seed_+j, STONE[(seed_+j)%4], Color("#edf5ff"), true)
 
 
-static func _rail(land, art, center: Vector3, dir: Vector3, side: Vector3, seed_: int) -> void:
+# One double-sided strip per visible span, grouped by the same runs as
+# the artwork. No cross-trail end caps or collision across missing rails.
+static func _install_guards(land, faces: PackedVector3Array, section: int) -> void:
+	var fence := StaticBody3D.new()
+	fence.name = "SwitchbackFence%d" % section
+	var form := ConcavePolygonShape3D.new()
+	form.backface_collision = true
+	form.set_faces(faces)
+	var shape := CollisionShape3D.new()
+	shape.shape = form
+	fence.add_child(shape)
+	land.add_child(fence)
+
+
+static func _near_turn(land, seat: Vector3) -> bool:
+	var p := Vector2(seat.x,seat.z)
+	for i: int in Paths.upper_segments(p):
+		var a: Vector3 = land.TRAIL[i]
+		var b: Vector3 = land.TRAIL[i+1]
+		var point := Geometry2D.get_closest_point_to_segment(p,Vector2(a.x,a.y),Vector2(b.x,b.y))
+		if p.distance_squared_to(point) < 2.5*2.5:
+			return true
+	return false
+
+
+static func _rail(land, art, center: Vector3, dir: Vector3, side: Vector3, seed_: int,
+		guards: PackedVector3Array) -> void:
 	var prev := Vector3.INF
 	var wood := Color("#78422a")
 	var band := Color("#462e26")
@@ -106,7 +136,7 @@ static func _rail(land, art, center: Vector3, dir: Vector3, side: Vector3, seed_
 	for j in 4:
 		var seat := center + side*2.81 + dir*(j-1.5)*2.06
 		var foot: float = land.land_face_y(seat.x,seat.z)
-		if absf(foot-center.y) > 1.34:
+		if absf(foot-center.y) > 1.34 or _near_turn(land,seat):
 			prev = Vector3.INF
 			continue
 		seat.y = foot
@@ -116,6 +146,10 @@ static func _rail(land, art, center: Vector3, dir: Vector3, side: Vector3, seed_
 		art.box(seat+Vector3.UP*1.08,Vector3(.19,.16,.19),Color("#a73820"),stem.basis)
 		art.box(seat+Vector3.UP*1.19,Vector3(.21,.08,.21),snow,stem.basis)
 		if prev.is_finite():
+			var lip := Vector3.UP*1.04
+			var a := prev-Vector3.UP*.12
+			var b := seat-Vector3.UP*.12
+			guards.append_array(PackedVector3Array([a,b,prev+lip,prev+lip,b,seat+lip]))
 			var top := Vector3.UP*.94
 			art.beam(prev+top,seat+top,.14,.13,wood)
 			art.beam(prev+top*1.09,seat+top*1.09,.157,.052,snow)
