@@ -145,8 +145,18 @@ Source inspection shows the intended legs; walk and ride them in a full build wi
 
 ## New concept locations
 
-- [ ] Review the new location references and use them to fill quieter map sections without turning every passage into a destination.
-- [ ] **Pirate-cat area:** Keep its dolphins scenery-only, with independent paths that fly away into the clouds as a nod to the separate pirate-cat game. No call, mount, ride, boarding prompt, player transfer or route on the playable ferry map. Stage the departure where it can be watched without wandering into the active ferry corridor. Confirm the location and layout against the new concept art before placing it.
+Reviewed the five new images in StifflePets. These are placement proposals, not built locations.
+
+| Reference | Map role and visual cues |
+| --- | --- |
+| [Cat Burglar Pirate Docks](https://drive.google.com/file/d/1HBJf0uDQnnskbajE5QmqpIPQPIl-fPgA/view?usp=drivesdk) | Hidden cliffside hideout with tiered timber decks, cranes, cargo nets and pirate pennants. Its dolphins are scenery only: no call, boarding, mounting, rider transfer or ferry-map stop. Give them a separate flight path disappearing into the cloud bank and never crossing the passenger corridor. |
+| [Carl's Quiet Terrace](https://drive.google.com/file/d/1aHgwDoCyLVbYPCGhVNXY88_nJj4DdT8W/view?usp=drivesdk) | Try a small sheltered spur below Wind-Bell. Fenced green plots, a shallow stream and low bridges set it apart from the windy bell courtyard. Keep Carl's Wind-Bell appearance; design the terrace as his nearby retreat, not another copy of him. |
+| [Casey's Tumbledown Tavern](https://drive.google.com/file/d/1az9yPckaHhDjIDGcawm_TC7P39qAuiYz/view?usp=drivesdk) | Use the existing tavern as the anchor, then fit the overhanging rock, waterwheel and lower river landing. Confirm where the stream comes from and drains before placing the wheel. |
+| [Belton's Brassworks](https://drive.google.com/file/d/1fM9rJF7MbdFYqy6uyXi-KqVWqqSNmy6Q/view?usp=drivesdk) | Candidate for the mine-to-Mount Gloom approach: make the hoist, furnace and ore yard explain where the mine cargo goes. Leave a clear public route past the work area. |
+| [Chasm Settlements](https://drive.google.com/file/d/1Pty1jWuOni1X3yBWJoqca1XFiTo9bG1D/view?usp=drivesdk) | Use lived-in hanging buildings, bridges and tiered ledges to fill an exposed gorge. Treat it as a public crossing outside the secret honey chamber, not as decoration all around the ring reveal. |
+
+- [ ] Compare candidate placements against the map, weather transition and existing routes; check views and both walking directions before committing a new layout.
+- [ ] Keep pirate dolphin launch and cloud disappearance visible from the hideout but independent of the playable three-port ferry circuit.
 
 ## After the 10/10 map pass
 
