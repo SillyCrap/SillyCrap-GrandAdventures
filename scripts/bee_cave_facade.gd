@@ -67,12 +67,12 @@ static func add_to(parent: Node3D, terrain: Terrain, mouth: Vector3) -> void:
 	# The stone carries most of the amber stain. Only a few of the thickest
 	# trails stand proud of the rock, with tapered ends rather than straight tubes.
 	var honey := StandardMaterial3D.new()
-	honey.albedo_color = Color(0.96, 0.46, 0.071)
+	honey.albedo_color = Color(0.78, 0.43, 0.11)
 	honey.vertex_color_use_as_albedo = true
 	honey.roughness = 0.26
 	honey.emission_enabled = true
-	honey.emission = Color(0.60, 0.20, 0.026)
-	honey.emission_energy_multiplier = 0.29
+	honey.emission = Color(0.37, 0.13, 0.028)
+	honey.emission_energy_multiplier = 0.13
 	honey.clearcoat_enabled = true
 	honey.clearcoat = 0.46
 	honey.clearcoat_roughness = 0.29
@@ -89,10 +89,8 @@ static func add_to(parent: Node3D, terrain: Terrain, mouth: Vector3) -> void:
 	# Uneven amber "teeth" on the natural arch, and a heavy tongue above the
 	# existing side-channel inlet. Keep them away from the player capsule.
 	for drip: Vector4 in [
-		Vector4(-3.45, 4.70, 1.42, 0.29), Vector4(-2.68, 5.25, 0.71, 0.21),
-		Vector4(-0.72, 5.82, 1.24, 0.30), Vector4(0.28, 5.75, 0.58, 0.16),
-		Vector4(1.82, 5.62, 0.94, 0.24), Vector4(3.29, 4.85, 1.09, 0.28),
-		Vector4(5.1, 3.82, 2.00, 0.39)]:
+		Vector4(-3.52, 4.90, 0.65, 0.15), Vector4(-2.68, 5.26, 0.45, 0.13),
+		Vector4(1.67, 5.69, 0.49, 0.14), Vector4(4.88, 3.83, 1.26, 0.25)]:
 		_add_hanging_drop(trail,terrain,mouth,drip)
 	_add_wax_pockets(trail,terrain,mouth,Vector2(-4.2,3.0),Vector2(1.45,1.45),19)
 	_add_wax_pockets(trail,terrain,mouth,Vector2(4.7,2.30),Vector2(1.40,1.28),14)
@@ -111,7 +109,7 @@ static func add_to(parent: Node3D, terrain: Terrain, mouth: Vector3) -> void:
 		bounced_light.omni_range = 5.9
 		bounced_light.omni_attenuation = 1.75
 		bounced_light.light_color = Color(1.0, 0.52, 0.18)
-		bounced_light.light_energy = 0.78
+		bounced_light.light_energy = 0.39 if wing < 0.0 else 0.62
 		bounced_light.position = mouth + Vector3(wing * 4.2, 1.05, 2.18)
 		root.add_child(bounced_light)
 
@@ -270,7 +268,8 @@ static func _join_tunnel(st: SurfaceTool, terrain: Terrain, mouth: Vector3) -> v
 static func _outcrop_edge(p: Vector3) -> float:
 	var wing := absf(p.x + 0.65)
 	var shoulder := 1.0 - smoothstep(4.0,18.0,wing)
-	var cap := 2.5 + 12.9 * shoulder + sin(p.x * 0.63 + 0.21) * 1.84 + sin(p.x * 1.19) * 0.61
+	var cap := 2.5 + 12.9 * shoulder + sin(p.x * 0.63 + 0.21) * 1.84 \
+		+ sin(p.x * 1.19) * 0.61 + sin(p.x * 2.49 - 0.8) * 0.54 * shoulder
 	return cap - p.y
 
 
@@ -312,7 +311,13 @@ static func _face_depth(terrain: Terrain, mouth: Vector3, x: float, h: float) ->
 	var relief := (west * 2.12 + east * 1.65 + toe * 1.38) * (0.71 + crack * 0.48)
 	var crown := exp(-pow((h - 6.6 - x * 0.16) / 1.15, 2.0)) * exp(-pow(x / 6.2, 2.0))
 	var teeth := (0.46 + 0.54 * absf(sin(x * 1.31 + 0.34))) * crown * 1.02
-	var stone_front := mouth.z + 0.22 - maxf(h, 0.0) * 0.19 + seam_shift + bands + relief + teeth
+	# Short dipping shelves interrupt the flat shoulders without touching the rim.
+	var shoulder_mask := smoothstep(3.25, 4.8, absf(x)) * (1.0 - smoothstep(8.0, 12.8, absf(x)))
+	var bedding := h + x * 0.23 + sin(x * 0.59) * 0.21
+	var ledges := exp(-pow((bedding - 2.6) / 0.35, 2.0)) * 0.57 \
+		+ exp(-pow((bedding - 5.6) / 0.52, 2.0)) * 0.84 \
+		- exp(-pow((bedding - 4.22) / 0.43, 2.0)) * 0.44
+	var stone_front := mouth.z + 0.22 - maxf(h, 0.0) * 0.19 + seam_shift + bands + relief + teeth + ledges * shoulder_mask
 	return lerpf(behind - 1.55, stone_front, asymmetric * fade)
 
 
@@ -362,12 +367,14 @@ void fragment() {
 			* smoothstep(0.38, 0.71, smear_noise * 0.68 + smudge * 0.31 + lick * 0.13);
 		float spray = (1.0 - smoothstep(3.55, 10.5, abs(x))) * (1.0 - smoothstep(0.25, 2.15, y))
 			* smoothstep(0.59, 0.78, grain3(q * 1.3) * 0.53 + smear_noise * 0.47);
-		float amber = clamp(max(film * 1.16, spray * 0.86), 0.0, 1.0);
+		// Let the arch read as stone first; wax collects in broken seams.
+		float broken_seam = smoothstep(0.33, 0.65, smudge + lick * 0.11);
+		float amber = clamp(max(film * (0.40 + broken_seam * 0.56), spray * 0.69), 0.0, 1.0);
 		vec3 nectar = mix(vec3(0.40, 0.15, 0.022), vec3(0.93, 0.54, 0.115), smear_noise);
 		ALBEDO = mix(ALBEDO, nectar, amber);
 		ROUGHNESS = mix(ROUGHNESS, 0.23 + smudge * 0.22, amber);
 		SPECULAR = mix(0.38, 0.61, amber);
-		EMISSION = vec3(0.68, 0.21, 0.024) * amber * (0.12 + smear_noise * 0.19);
+		EMISSION = vec3(0.54, 0.19, 0.025) * amber * (0.055 + smear_noise * 0.12);
 	}
 }
 
