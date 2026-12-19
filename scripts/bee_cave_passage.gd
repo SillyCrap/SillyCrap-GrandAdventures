@@ -18,6 +18,19 @@ const ROUTE := [
 	Vector3(-181.0, -58.50, -192.5),
 ]
 
+# Front silhouette: a slanting seam below a fractured, off-centre roof.
+# The first and last vertices are the existing, unchanged ramp edges.
+const MOUTH_SECTION := [
+	Vector3(-3.28, 0.00, 0.00), Vector3(-3.43, 2.00, 0.16),
+	Vector3(-3.78, 2.96, 0.25), Vector3(-3.25, 3.63, 0.04),
+	Vector3(-2.80, 3.82, -0.15), Vector3(-2.24, 4.21, -0.36),
+	Vector3(-1.40, 4.48, -0.24), Vector3(-0.49, 5.00, 0.04),
+	Vector3(0.43, 5.82, 0.26), Vector3(1.36, 5.68, 0.07),
+	Vector3(2.21, 5.00, -0.30), Vector3(2.88, 4.45, -0.23),
+	Vector3(3.31, 3.09, -0.03), Vector3(3.56, 2.07, 0.19),
+	Vector3(3.28, 0.00, 0.00),
+]
+
 var skylight_ceiling := Vector3.ZERO
 var skylight_surface := Vector3.ZERO
 var skylight_patch := Vector3.ZERO
@@ -287,6 +300,12 @@ static func _ring(center: Vector3, right: Vector3, n: int) -> PackedVector3Array
 		pts.append(center + right * (cos(a) * HALF_W * s + uneven) + Vector3.UP * (2.95 + sin(a) * (ROOF_H - 2.95) + uneven))
 	pts.append(center + right * (HALF_W + 0.08) * s + Vector3.UP * 2.13)
 	pts.append(center + right * HALF_W * s)
+	# Decay the fracture before the existing terrain cut and daylight shaft.
+	# Only the first few metres change; floor vertices and route do not move.
+	var mouth_weight := smoothstep(-140.0, ROUTE[0].z, center.z)
+	if mouth_weight > 0.0:
+		for k in range(1, pts.size() - 1):
+			pts[k] = pts[k].lerp(center + MOUTH_SECTION[k], mouth_weight)
 	return pts
 
 

@@ -246,9 +246,9 @@ static func _join_tunnel(st: SurfaceTool, terrain: Terrain, mouth: Vector3) -> v
 	var last := PackedVector3Array()
 	for i in rim.size():
 		var q := rim[i] - mouth
-		var outward := Vector3(q.x, maxf(0.0,q.y - 2.55) * 1.48, 0).normalized()
-		var ridge := rim[i] + outward * (0.36 + 0.14*sin(i*1.74))
-		ridge.z += 0.15 + 0.18*cos(i*2.21)
+		var outward := Vector3(q.x, maxf(0.0,q.y - 2.40) * 1.30, 0).normalized()
+		var ridge := rim[i] + outward * (0.24 + 0.13*sin(i*1.74))
+		ridge.z += 0.06 + 0.24*cos(i*2.21)
 		var end := q + outward * (0.93 + 0.17*cos(i*3.57))
 		var embed := _face_depth(terrain,mouth,end.x,end.y) - 0.42
 		var edge := Vector3(mouth.x+end.x,mouth.y+end.y,embed)
@@ -274,10 +274,32 @@ static func _outcrop_edge(p: Vector3) -> float:
 
 
 static func _portal_edge(m: Vector3) -> float:
-	var span := 3.55 + sin(m.y * 1.7) * 0.08
-	var u := absf(m.x + 0.12 * sin(m.y * 1.33)) / span
-	var crown := 2.93 + sqrt(maxf(0.0, 1.0 - u * u)) * 2.37
-	return maxf((u - 1.0) * span, m.y - (crown + 0.13 * sin(m.x * 2.57 + 0.6)))
+	# Signed distance to the same irregular cross-section that the wall uses.
+	# Extend the bottom of the cut below the floor so no lip crosses the ramp.
+	if absf(m.x) > 5.0 or m.y > 7.0:
+		return maxf(absf(m.x) - 4.0, m.y - 6.0)
+	var q := Vector2(m.x, m.y + mouth_floor_offset())
+	var distance_sq := INF
+	var inside := false
+	var profile := BeeCavePassage.MOUTH_SECTION
+	for i in profile.size():
+		var a := Vector2(profile[i].x, profile[i].y)
+		var j := (i + 1) % profile.size()
+		var b := Vector2(profile[j].x, profile[j].y)
+		if i == 0 or i == profile.size() - 1:
+			a.y = -2.0
+		if j == 0 or j == profile.size() - 1:
+			b.y = -2.0
+		var side := b - a
+		var near := a + side * clampf((q - a).dot(side) / side.length_squared(), 0.0, 1.0)
+		distance_sq = minf(distance_sq, q.distance_squared_to(near))
+		if (a.y > q.y) != (b.y > q.y) and q.x < a.x + (q.y - a.y) * side.x / side.y:
+			inside = not inside
+	return sqrt(distance_sq) * (-1.0 if inside else 1.0) - 0.18
+
+
+static func mouth_floor_offset() -> float:
+	return BeeCavePassage.MOUTH.y - BeeCavePassage.ROUTE[0].y
 
 
 static func _face_depth(terrain: Terrain, mouth: Vector3, x: float, h: float) -> float:
@@ -358,7 +380,7 @@ void fragment() {
 		float x = q.x;
 		float y = q.y;
 		float u = abs(x) / 3.55;
-		float cap = 2.93 + sqrt(max(0.0, 1.0 - u*u)) * 2.37;
+		float cap = 2.79 + sqrt(max(0.0, 1.0 - u*u)) * 2.20 + clamp(x * 0.23, -0.75, 0.58);
 		float d = min(max(u-1.0,0.0) * 3.55 + abs(y - cap), abs(abs(x)-3.55) + max(y-3.1,0.0));
 		float smear_noise = grain3(q * vec3(1.33,0.42,1.56));
 		float smudge = grain3(q* vec3(0.62,0.27,0.98));
@@ -369,7 +391,7 @@ void fragment() {
 			* smoothstep(0.59, 0.78, grain3(q * 1.3) * 0.53 + smear_noise * 0.47);
 		// Let the arch read as stone first; wax collects in broken seams.
 		float broken_seam = smoothstep(0.33, 0.65, smudge + lick * 0.11);
-		float amber = clamp(max(film * (0.40 + broken_seam * 0.56), spray * 0.69), 0.0, 1.0);
+		float amber = clamp(max(film * (0.27 + broken_seam * 0.45), spray * 0.69), 0.0, 1.0);
 		vec3 nectar = mix(vec3(0.40, 0.15, 0.022), vec3(0.93, 0.54, 0.115), smear_noise);
 		ALBEDO = mix(ALBEDO, nectar, amber);
 		ROUGHNESS = mix(ROUGHNESS, 0.23 + smudge * 0.22, amber);
