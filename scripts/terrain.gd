@@ -98,9 +98,95 @@ func build(floors_: Array) -> Terrain:
 	body.add_child(cs)
 	add_child(body)
 	_fill_bee_portal_fringe(collision_heights)
+	_weathered_buttresses(c[4])
 	preload("res://scripts/land_cover.gd").install(self, heights, w, d, Vector2(X0, Z0), STEP, 4, 1.5, Rect2(-204, -228, 50, 110))
 	_plant()
 	return self
+
+
+## Broad erosion ribs: stone grown into an existing steep face, not
+## loose props piled at the trail. Each batch is visual-only.
+func _weathered_buttresses(surface: PackedVector3Array) -> void:
+	var bands := [
+		[&"SummitErodedFaces", [Vector2(-9,-194.5),Vector2(-11,-200),Vector2(-12,-206),
+			Vector2(-11,-214),Vector2(12,-196),Vector2(13,-203),Vector2(17,-211),Vector2(19,-219)]],
+		[&"HiveErodedFaces", [Vector2(-195,-142),Vector2(-194,-148),Vector2(-198,-156),
+			Vector2(-168,-143),Vector2(-164,-147),Vector2(-164,-153),Vector2(-165,-162)]]
+	]
+	for band: Array in bands:
+		var art := SurfaceTool.new()
+		art.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var count := 0
+		for row: int in band[1].size():
+			var p: Vector2 = band[1][row]
+			# Find the existing rock plane nearby without touching a
+			# walkable shoulder or the cave's central reserved corridor.
+			var best := 0.0
+			var gradient := Vector2.ZERO
+			var seat := p
+			for off: Vector2 in [Vector2.ZERO,Vector2(-1.5,0),Vector2(1.5,0),Vector2(0,-1.5),Vector2(0,1.5)]:
+				var q := p + off
+				var y := visual_surface_y(q.x,q.y,surface)
+				if band[0] == &"SummitErodedFaces":
+					var center := clampf((-q.y - 190.0)*.27,0.0,11.5)
+					if y < 17.5 or absf(q.x-center) < 6.6:
+						continue
+				elif y < -23.5 or absf(q.x+181.0) < 9.0:
+					continue
+				var g := Vector2(visual_surface_y(q.x+1.2,q.y,surface)-visual_surface_y(q.x-1.2,q.y,surface),
+					visual_surface_y(q.x,q.y+1.2,surface)-visual_surface_y(q.x,q.y-1.2,surface)) / 2.4
+				var score := g.length() - off.length()*.12
+				if score > best:
+					best = score
+					gradient = g
+					seat = q
+			if best < 1.15:
+				continue
+			var seed_ := float(row) + (17.27 if band[0] == &"HiveErodedFaces" else 1.0)
+			_erosion_rib(art,seat,gradient.normalized(),surface,seed_)
+			count += 1
+		if count > 0:
+			art.generate_normals()
+			var rib := MeshInstance3D.new()
+			rib.name = band[0]
+			rib.mesh = art.commit()
+			rib.material_override = material()
+			add_child(rib)
+
+
+func _erosion_rib(art: SurfaceTool, anchor: Vector2, uphill: Vector2,
+		surface: PackedVector3Array, seed_: float) -> void:
+	var tangent := uphill.orthogonal()
+	var width := 1.44 + .56 * sin(seed_ * 1.71)
+	var height := 3.85 + 1.15 * sin(seed_ * 2.63)
+	var center_y := visual_surface_y(anchor.x,anchor.y,surface)
+	var rings: Array[PackedVector3Array] = []
+	# Buried foot, slumped lower face, jutting broken bed, rounded shoulder,
+	# and a crown that returns into the bed. Same fracture is never repeated.
+	var widths := [.94,1.07,.98,.81,.50]
+	var vertical := [-.62,-.32,.04,.43,.61]
+	var burial := [.52,.07,-.20,.29,1.10]
+	var depth := [.51,.71,.91,.61,.43]
+	for layer in 5:
+		var ring := PackedVector3Array()
+		for j in 7:
+			var angle := TAU * (float(j) + .11 * sin(j * 4.8 + seed_)) / 7.0
+			var fault := sin(j * 5.06 + seed_ * 3.1) * .19 + sin(j * 2.1 + seed_) * .09
+			var q: Vector2 = anchor + tangent * (width * widths[layer] * cos(angle) + fault)
+			q += uphill * (burial[layer] + depth[layer] * sin(angle) + .15 * cos(j * 3.0 + seed_))
+			var y: float = center_y + height * vertical[layer] + cos(angle)*.39 + fault*.68
+			if layer == 0:
+				y = minf(y, visual_surface_y(q.x,q.y,surface)-.38)
+			elif layer == 4:
+				y = minf(y, visual_surface_y(q.x,q.y,surface)-.17)
+			ring.append(Vector3(q.x,y,q.y))
+		rings.append(ring)
+	for layer in 4:
+		for j in 7:
+			var k := (j+1)%7
+			for v: Vector3 in [rings[layer][j],rings[layer+1][j],rings[layer][k],
+					rings[layer][k],rings[layer+1][j],rings[layer+1][k]]:
+				art.add_vertex(v)
 
 
 ## Partition intact triangles by centroid. Copy the existing attributes
@@ -371,12 +457,11 @@ func _make() -> Array:
 				var push := clampf(lump * 1.3 + ledge * 1.4 - gully * 1.6, -1.6, 1.2) * steep
 				p += Vector3(out.x, 0, out.y) * push
 				p.y += (ledge - 0.5) * 0.6 * steep
-			# Rock profile only: keep the walkable collider and both cave holes intact.
-			if x > -212.0 and x < -152.0 and z > -179.0 and z < -120.0:
-				var relief := _bee_headwall_relief(Vector3(x, y, z), g, cn)
-				var drift := Vector2(p.x - x, p.z - z) + Vector2(relief.x, relief.z)
-				drift = drift.limit_length(1.6)
-				p = Vector3(x + drift.x, p.y + relief.y, z + drift.y)
+			# Fracture the actual render mesh, not the walkable grid. The two
+			# masks protect the trail, cave entrance, skylight and valley floor.
+			if (absf(x) < 49.0 and z < -163.0 and z > -231.0) \
+					or (x > -212.0 and x < -152.0 and z > -179.0 and z < -120.0):
+				p += _cut_headwall(Vector3(x, y, z), g, cn)
 			# Keep the render surface a single-valued heightfield in plan.
 			# At 0.32 of a grid step adjacent vertices cannot exchange
 			# winding, even across two differently oriented rock grooves.
@@ -406,25 +491,42 @@ func _make() -> Array:
 	return [m, hs, w, d, verts]
 
 
-## Distinct broken beds wrap the low headwall. Do not alter the land collider.
-static func _bee_headwall_relief(p: Vector3, slope: Vector2, cn: FastNoiseLite) -> Vector3:
-	var strength := smoothstep(-212.0, -201.0, p.x) * (1.0 - smoothstep(-163.0, -152.0, p.x))
-	strength *= smoothstep(-179.0, -157.0, p.z) * (1.0 - smoothstep(-129.0, -120.0, p.z))
-	strength *= smoothstep(-30.0, -22.0, p.y) * (1.0 - smoothstep(41.0, 73.0, p.y))
-	strength *= smoothstep(1.0, 1.9, slope.length())
-	# Keep x=-181 facade/route and skylight unobstructed over their full span.
-	strength *= smoothstep(5.8, 11.2, absf(p.x + 181.0))
-	if strength < 0.001:
+## Large bent beds, cut by non-repeating upright joints. The offset is
+## render-only, and the heightfield caps plan displacement before triangulation.
+static func _cut_headwall(p: Vector3, slope: Vector2, cn: FastNoiseLite) -> Vector3:
+	var ravine := smoothstep(-231.0, -220.0, p.z) * (1.0 - smoothstep(-181.0, -163.0, p.z))
+	ravine *= smoothstep(4.7, 9.0, absf(p.x - clampf((-p.z - 190.0) * .27, 0.0, 11.5)))
+	ravine *= 1.0 - smoothstep(33.0, 49.0, absf(p.x))
+	ravine *= smoothstep(15.4, 22.0, p.y) * (1.0 - smoothstep(55.0, 89.0, p.y))
+	var hive := smoothstep(-212.0, -201.0, p.x) * (1.0 - smoothstep(-163.0, -152.0, p.x))
+	hive *= smoothstep(-179.0, -157.0, p.z) * (1.0 - smoothstep(-129.0, -120.0, p.z))
+	hive *= smoothstep(-30.0, -23.0, p.y) * (1.0 - smoothstep(41.0, 73.0, p.y))
+	# The entire center of the cave façade and its skylight stay untouched.
+	hive *= smoothstep(6.2, 11.3, absf(p.x + 181.0))
+	var weight := maxf(ravine, hive) * smoothstep(1.04, 2.26, slope.length())
+	if weight < .001:
 		return Vector3.ZERO
-	var ramp := p.y * 0.22 + p.x * 0.043 - p.z * 0.025
-	ramp += cn.get_noise_3d(p.x * 0.36, p.y * 0.33, p.z * 0.28) * 1.25
-	var bed := fposmod(ramp, 1.0)
-	var shelf := smoothstep(0.22, 0.51, bed) * (1.0 - smoothstep(0.67, 0.94, bed))
-	var seam := smoothstep(0.32, 0.75, absf(cn.get_noise_3d(p.x * 0.62, p.y * 0.08, p.z * 0.54)))
-	var fracture := cn.get_noise_3d(p.x * 0.91, p.y * 0.47, p.z * 0.85)
-	var push := (shelf * 1.54 - seam * 1.05 + fracture * 1.01 - 0.46) * strength
+	var dip := p.y + p.x * .22 - p.z * .14
+	var fold := cn.get_noise_3d(p.x * .13, p.y * .06, p.z * .16)
+	var flank := cn.get_noise_3d(p.x * .39, p.y * .095, p.z * .42)
+	# Two families of beds have different thickness, strike and interruptions.
+	var lower := fposmod((dip + fold * 8.5 + flank * 1.7) / 6.8, 1.0)
+	var upper := fposmod((p.y - p.x * .09 + p.z * .05 + fold * 3.2) / 3.15, 1.0)
+	var shelf := smoothstep(.08, .33, lower) * (1.0 - smoothstep(.53, .85, lower))
+	var seam := smoothstep(.66, .82, lower) * (1.0 - smoothstep(.87, .98, lower))
+	var bevel := smoothstep(.18, .47, upper) * (1.0 - smoothstep(.56, .84, upper))
+	var joint := 1.0 - smoothstep(.04, .26, absf(flank + fold * .23))
+	var chips := cn.get_noise_3d(p.x * .76, p.y * .51, p.z * .78)
+	# Gullies run downhill. Their heads split along the uplifted rock
+	# and the bottoms widen below. Use coarse runoff, not uniform grooves.
+	var run := (p.z + fold * 4.8 + p.y * .16) if ravine > hive else (p.x + fold * 4.1 - p.y * .14)
+	var wash := cn.get_noise_3d(run * .34, p.y * .046, (p.x + p.z) * .066)
+	var drainage := (1.0 - smoothstep(.045, .34 + .12 * (1.0 - clampf(p.y / 55.0, 0.0, 1.0)), absf(wash + .15))) * smoothstep(.05, .70, shelf + .13)
+	var bank := smoothstep(.08, .55, drainage) * (1.0-smoothstep(.58,.92,drainage))
+	var bed_step := (2.05 * shelf - .90 * seam - .74 * joint + .53 * bevel + .63 * chips - 2.55 * drainage + .75 * bank) * weight
 	var downhill := -slope.normalized()
-	return Vector3(downhill.x * push, (shelf - seam * 0.7 - 0.2) * 0.33 * strength, downhill.y * push)
+	var outward := (1.01 * shelf - .77 * seam - .70 * joint + .47 * chips - .85 * drainage) * weight
+	return Vector3(downhill.x * outward, bed_step, downhill.y * outward)
 
 
 ## Bilinear height from a height grid [hs] (while it's being made).
