@@ -1,0 +1,6 @@
+# Snow patrol and signage handoff
+Use the owner's [Honey Gas Station Meshy export](https://drive.google.com/file/d/16v6xsts_4HsE-BFwz5GEP1cpp46KDOt7/view) as the final building base, not the geometric blockout. Do not commit the source ZIP. Raw OBJ has 5,907,580 faces plus a 4096x4096 texture. Keep the blockout only for placement, signage and choreography tests until the optimized version is ready, and transfer those working pieces to the model.
+
+The yard prototype keeps the existing folk models. Cart flattens the snowman, stops at the honey trough, officer looks around, kids rebuild out of the lane, cart returns round the back. This is a scenic preview, separate from the interactive bribe gag. Both Stiffles and Larry walked the temporary spur both ways without jumping in the assembled game, using station_spur_probe.gd. Current preview is not loaded by live gameplay. Validate final yard clearance and rerun both walks once the imported model and actual collision are present.
+
+Front billboard uses the supplied artwork uncropped and two warm lamps. A single rear wanted sign uses the supplied Karlson image on physically torn paper geometry. Use BACK_POSTER=1 in the station studio script for the close-up. Headless station_patrol_test.gd verifies both textures, two lamp nodes and repeated scene beats. No APK, release or tag.

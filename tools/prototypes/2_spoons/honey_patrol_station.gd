@@ -1,6 +1,9 @@
 extends Node3D
 ## Station art blockout. Isolated from gameplay until the trail walk and interaction pass.
 var mats := {}
+var wagon: Node3D
+var snowman: Node3D
+@export var patrol_loop_preview := false
 func _ready() -> void:
 	_make_material("wood", Color("#69402b"))
 	_make_material("beam", Color("#3b271f"))
@@ -137,6 +140,7 @@ func _pump(x: float, z: float) -> void:
 	_strut(p+Vector3(0.43,0.18,0.20),p+Vector3(0.32,0.61,0.29),0.055,"dark")
 
 func _wagon() -> void:
+	var first := get_child_count()
 	var p := Vector3(2.95,-0.87,1.60)
 	_box(p+Vector3.UP*0.82,Vector3(1.01,0.98,1.56),"red")
 	_box(p+Vector3.UP*0.33,Vector3(1.12,0.14,1.63),"beam")
@@ -156,6 +160,18 @@ func _wagon() -> void:
 	_letter("HONEY\nPATROL",p+Vector3(0,0.93,0.794),0.0031,Color("#eed29b"))
 	for x in [-0.38,0.38]:
 		_strut(p+Vector3(x,0.53,0.60),p+Vector3(x,0.50,1.25),0.08,"wood")
+
+	wagon = _group_since(first, "PatrolWagon", p)
+
+func _group_since(first: int, item_name: String, anchor: Vector3) -> Node3D:
+	var parts := get_children().slice(first)
+	var assembly := Node3D.new()
+	assembly.name = item_name
+	assembly.position = anchor
+	add_child(assembly)
+	for child in parts:
+		child.reparent(assembly, true)
+	return assembly
 
 func _build() -> void:
 	# Stacked stone faces are stepped into the side slope, without editing terrain.
@@ -212,9 +228,16 @@ func _build() -> void:
 		var h := 0.66 - t * 0.21
 		_box(Vector3(1.77,-0.85+h*0.5,2.12+t*0.26),Vector3(0.95,h,0.28),"stone" if i%2 else "stone2")
 	_wagon()
-	_box(Vector3(-1.38,1.37,-1.555),Vector3(0.63,0.77,0.035),"paper")
-	_letter("WANTED\n\nWhere is\nKarlson",Vector3(-1.38,1.37,-1.578),0.0038,Color("#3b2920"),true)
+	_karlson_notice()
 	_snow_corner()
+	_ice_cream_poster()
+	if patrol_loop_preview:
+		var cast := preload("./station_patrol_loop.gd").new()
+		cast.name = "SnowPatrolLoop"
+		add_child(cast)
+		cast.stage(self)
+		_box(Vector3(4.46,-0.71,7.25),Vector3(0.88,0.24,0.48),"wood")
+		_box(Vector3(4.46,-0.57,7.25),Vector3(0.75,0.035,0.36),"amber")
 
 func _snow_corner() -> void:
 	# Powder under the shaded eave. The uneven stack and spare ball leave room for kids' animation.
@@ -222,6 +245,7 @@ func _snow_corner() -> void:
 		var x := -2.85 + float(k%3)*0.26
 		var z := 1.73 + float(k/3)*0.32
 		_orb(Vector3(x,-0.11,z),0.37,"snow",Vector3(1.12,0.27,0.90))
+	var first := get_child_count()
 	var base := Vector3(-2.62,-0.14,2.72)
 	_orb(base+Vector3.UP*0.31,0.33,"snow")
 	_orb(base+Vector3(0.035,0.75,0),0.25,"snow")
@@ -232,4 +256,124 @@ func _snow_corner() -> void:
 		_orb(base+Vector3(x,1.08,0.174),0.025,"dark")
 	var nose := _round(base+Vector3(-0.003,1.03,0.204),0.036,0.143,"amber",0.003)
 	nose.rotation.x = PI*0.5
+	snowman = _group_since(first, "Snowman", base)
 	_orb(base+Vector3(-0.69,0.15,-0.15),0.20,"snow")
+	if patrol_loop_preview:
+		for i in 11:
+			var x := 3.43+float(i%4)*0.77
+			var z := 2.82+floorf(float(i)/4.0)*0.95
+			_orb(Vector3(x,-0.83,z),0.56,"snow",Vector3(1.01,0.13+float(i%3)*0.04,0.75))
+		for i in 10:
+			var x := (float(i)-4.5)*0.56
+			var z := -1.13+0.23*sin(float(i)*1.57)
+			var y := _profile(x,z/1.86,2.49,3.16,0.70)+0.025
+			var cap := _orb(Vector3(x,y,z-0.10),0.34,"snow",Vector3(1.24,0.19,0.50))
+			cap.rotation.x = -0.42
+
+func _ice_cream_poster() -> void:
+	# Large approach sign, separate from the hidden Karlson notice.
+	var print_ := _art("2_spoons_poster.jpg")
+	if print_ == null: return
+	var sign := Node3D.new()
+	sign.name = "TwoSpoonsPosterBoard"
+	sign.position = Vector3(-3.67,1.18,1.96)
+	sign.rotation.y = -0.17
+	add_child(sign)
+	var face := QuadMesh.new()
+	face.size = Vector2(1.88,1.88*float(print_.get_height())/print_.get_width())
+	var paper := StandardMaterial3D.new()
+	paper.albedo_texture = print_
+	paper.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED # Printed colors stay readable; lamps wash the frame and ground.
+	paper.roughness = 0.94
+	var front := MeshInstance3D.new()
+	front.name = "OriginalArtwork"
+	front.mesh = face
+	front.material_override = paper
+	front.position.z = 0.096
+	sign.add_child(front)
+	_poster_box(sign,Vector3.ZERO,Vector3(face.size.x+0.18,face.size.y+0.18,0.16),"beam")
+	for i in [-1.0,1.0]:
+		_poster_box(sign,Vector3(i*0.84,-1.18,-0.10),Vector3(0.17,3.15,0.18),"wood")
+		_poster_box(sign,Vector3(i*0.63,face.size.y*0.5+0.13,0.27),Vector3(0.22,0.12,0.36),"brass")
+		_poster_box(sign,Vector3(i*0.63,face.size.y*0.5+0.037,0.33),Vector3(0.13,0.075,0.20),"amber")
+		var wash := SpotLight3D.new()
+		wash.name = "WarmPosterWash"
+		wash.position = Vector3(i*0.63,face.size.y*0.5+0.03,0.62)
+		wash.light_color = Color("#ffe1ba")
+		wash.light_energy = 0.8
+		wash.spot_range = 3.3
+		wash.spot_angle = 45.0
+		sign.add_child(wash)
+		wash.look_at(sign.to_global(Vector3(i*0.40,-0.15,0.10)))
+
+func _poster_box(sign: Node3D, p: Vector3, size: Vector3, mat: String) -> void:
+	var n := MeshInstance3D.new()
+	var m := BoxMesh.new()
+	m.size=size
+	n.mesh=m
+	n.material_override=mats[mat]
+	n.position=p
+	sign.add_child(n)
+
+func _art(filename: String) -> Texture2D:
+	var path: String = get_script().resource_path.get_base_dir().path_join(filename)
+	if ResourceLoader.exists(path):
+		var imported := load(path) as Texture2D
+		if imported != null: return imported
+	# Also support an editor sandbox before its first import.
+	var img := Image.new()
+	if img.load(ProjectSettings.globalize_path(path)) != OK: return null
+	return ImageTexture.create_from_image(img)
+
+func _karlson_notice() -> void:
+	var notice := Node3D.new()
+	notice.name = "KarlsonWantedNotice"
+	notice.position = Vector3(-1.38,1.36,-1.56)
+	notice.rotation.y = PI
+	add_child(notice)
+	var ripped := PackedVector2Array([
+		Vector2(-0.31,0.43),Vector2(0.31,0.43),Vector2(0.31,-0.39),
+		Vector2(0.14,-0.41),Vector2(-0.06,-0.39),Vector2(-0.125,-0.31),
+		Vector2(-0.109,-0.25),Vector2(-0.185,-0.21),Vector2(-0.175,-0.163),
+		Vector2(-0.26,-0.138),Vector2(-0.25,-0.075),Vector2(-0.31,-0.06)])
+	var paper: StandardMaterial3D = mats["paper"].duplicate()
+	paper.cull_mode=BaseMaterial3D.CULL_DISABLED
+	_torn_panel(notice,"TornPaper",ripped,Rect2(-0.31,-0.43,0.62,0.86),paper,0.013)
+	var p := _art("karlson_photo.jpg")
+	if p != null:
+		var ink:=StandardMaterial3D.new()
+		ink.albedo_texture=p
+		ink.albedo_color=Color("#c3a382")
+		ink.cull_mode=BaseMaterial3D.CULL_DISABLED
+		ink.roughness=0.98
+		var torn_photo:=PackedVector2Array([
+			Vector2(-0.246,0.205),Vector2(0.245,0.205),Vector2(0.245,-0.33),
+			Vector2(-0.095,-0.33),Vector2(-0.077,-0.26),Vector2(-0.153,-0.222),
+			Vector2(-0.140,-0.162),Vector2(-0.221,-0.130),Vector2(-0.209,-0.08),
+			Vector2(-0.246,-0.061)])
+		_torn_panel(notice,"KarlsonPhotoTornCorner",torn_photo,Rect2(-0.246,-0.33,0.491,0.535),ink,0.018)
+	var l := Label3D.new()
+	l.text="WANTED
+Where is Karlson"
+	l.font_size=28
+	l.outline_size=0
+	l.pixel_size=0.0023
+	l.modulate=Color("#3b2920")
+	l.position=Vector3(0,0.313,0.020)
+	notice.add_child(l)
+	_poster_box(notice,Vector3(-0.258,0.392,0.020),Vector3(0.016,0.016,0.018),"dark")
+	_poster_box(notice,Vector3(0.253,0.390,0.020),Vector3(0.016,0.016,0.018),"dark")
+
+func _torn_panel(parent: Node3D, label: String, silhouette: PackedVector2Array, area: Rect2, mat: Material, depth: float) -> void:
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in Geometry2D.triangulate_polygon(silhouette):
+		var q:=silhouette[i]
+		st.set_uv(Vector2((q.x-area.position.x)/area.size.x,1.0-(q.y-area.position.y)/area.size.y))
+		st.add_vertex(Vector3(q.x,q.y,depth))
+	st.generate_normals()
+	var panel:=MeshInstance3D.new()
+	panel.name=label
+	panel.mesh=st.commit()
+	panel.material_override=mat
+	parent.add_child(panel)

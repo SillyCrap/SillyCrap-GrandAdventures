@@ -33,8 +33,14 @@ func run() -> void:
 	var camera := Camera3D.new()
 	camera.fov = 45
 	set.add_child(camera)
-	camera.position = Vector3(-8,5.3,12.9)
-	camera.look_at(Vector3(0,1.7,0.4))
+	if OS.get_environment("BACK_POSTER")=="1":
+		camera.position = Vector3(-1.66,1.72,-3.42)
+		camera.look_at(Vector3(-1.38,1.39,-1.56))
+		camera.fov=39
+	else:
+		camera.position = Vector3(-6.44,3.01,9.24)
+		camera.look_at(Vector3(-1.10,1.63,1.0))
+		camera.fov=42
 	camera.make_current()
 	await process_frame
 	await RenderingServer.frame_post_draw
