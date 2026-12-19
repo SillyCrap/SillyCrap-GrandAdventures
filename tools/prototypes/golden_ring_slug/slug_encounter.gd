@@ -3,6 +3,10 @@ extends RefCounted
 enum Phase { CRAWL, TRANSFORM, FLEX }
 const ARRIVAL_SECONDS: float = 3600.0
 const TRANSFORM_SECONDS: float = 3.4
+const COUNTDOWN_SECONDS: float = 10.0
+const STING_SECONDS: float = 2.8
+var sting_seconds: float = 0.0
+const CUE_LENGTH: float = COUNTDOWN_SECONDS + TRANSFORM_SECONDS + STING_SECONDS
 var watched_seconds: float = 0.0
 var reveal_seconds: float = 0.0
 var phase: Phase = Phase.CRAWL
@@ -22,12 +26,16 @@ func advance(delta: float, room_players: int, session_paused: bool = false) -> b
 		delta = maxf(0.0, delta - needed)
 		phase = Phase.TRANSFORM
 	if phase == Phase.TRANSFORM:
+		var reveal_left := TRANSFORM_SECONDS - reveal_seconds
 		reveal_seconds = minf(TRANSFORM_SECONDS, reveal_seconds + delta)
 		if reveal_seconds + 0.0000001 >= TRANSFORM_SECONDS:
 			reveal_seconds = TRANSFORM_SECONDS
 			phase = Phase.FLEX
 			unlocked = true
+			sting_seconds = clampf(delta - reveal_left, 0.0, STING_SECONDS)
 			return true # Persist the unlock and notify the roster once.
+	elif phase == Phase.FLEX:
+		sting_seconds = minf(STING_SECONDS, sting_seconds + delta)
 	return false
 
 func crawl_fraction() -> float:
@@ -36,13 +44,24 @@ func crawl_fraction() -> float:
 func reveal_fraction() -> float:
 	return reveal_seconds / TRANSFORM_SECONDS
 
+# A negative position means silent. This shared clock keeps the cue with the
+# visual pose rather than re-triggering the intro on each co-op room entry.
+func music_position() -> float:
+	if phase == Phase.CRAWL:
+		var offset := watched_seconds - (ARRIVAL_SECONDS - COUNTDOWN_SECONDS)
+		return offset if offset >= -0.0000001 else -1.0
+	if phase == Phase.TRANSFORM:
+		return COUNTDOWN_SECONDS + reveal_seconds
+	return COUNTDOWN_SECONDS + TRANSFORM_SECONDS + sting_seconds if sting_seconds < STING_SECONDS else -1.0
+
 func save_state() -> Dictionary:
-	return {"watched_seconds": watched_seconds, "reveal_seconds": reveal_seconds}
+	return {"watched_seconds": watched_seconds, "reveal_seconds": reveal_seconds, "sting_seconds": sting_seconds}
 
 func load_state(saved: Dictionary) -> void:
 	watched_seconds = _seconds(saved.get("watched_seconds", 0.0), ARRIVAL_SECONDS)
 	reveal_seconds = _seconds(saved.get("reveal_seconds", 0.0), TRANSFORM_SECONDS) if watched_seconds >= ARRIVAL_SECONDS else 0.0
 	unlocked = reveal_seconds >= TRANSFORM_SECONDS
+	sting_seconds = _seconds(saved.get("sting_seconds", STING_SECONDS), STING_SECONDS) if unlocked else 0.0
 	phase = Phase.FLEX if unlocked else (Phase.TRANSFORM if watched_seconds >= ARRIVAL_SECONDS else Phase.CRAWL)
 
 func _seconds(value: Variant, maximum: float) -> float:

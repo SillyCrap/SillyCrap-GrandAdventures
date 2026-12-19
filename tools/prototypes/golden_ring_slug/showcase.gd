@@ -1,5 +1,6 @@
 extends SceneTree
 const Encounter := preload("./slug_encounter.gd")
+const CuePlayer := preload("./slug_cue_player.gd")
 const TRACK := [Vector3(-.5,.15,-5.45),Vector3(-1.15,.15,-6.55),Vector3(-.72,.15,-8.30),Vector3(.47,.15,-9.48),Vector3(1.73,.15,-9.37),Vector3(1.94,.15,-8.86)]
 const PATROL := [Vector3(1.91,.15,-8.76),Vector3(1.50,.15,-10.04),Vector3(.16,.15,-9.23),Vector3(-.03,.15,-7.49),Vector3(.78,.15,-6.86),Vector3(1.98,.15,-7.06),Vector3(1.91,.15,-8.76)]
 var room:Node3D
@@ -61,7 +62,10 @@ func along(points:Array, fraction:float)->Vector3:
 	return points[-1]
 
 func pose(t:float)->void:
-	var f:=clock.crawl_fraction()
+	var start:=Encounter.ARRIVAL_SECONDS-Encounter.COUNTDOWN_SECONDS
+	# Reserve the final short glide to the plinth for the audible countdown.
+	var seconds:=clock.watched_seconds
+	var f:=lerpf(.875,1.0,clampf((seconds-start)/Encounter.COUNTDOWN_SECONDS,0.,1.)) if seconds>=start else .875*seconds/start
 	var r:=clock.reveal_fraction()
 	var forward:=Vector3.FORWARD
 	actor.position=along(TRACK,f)
@@ -75,12 +79,14 @@ func pose(t:float)->void:
 			forward=Vector3(-.60,0,.80)
 		big.scale=Vector3(1.0+.09*flex,1.0+.12*flex,1.0+.045*flex)
 		big.rotation.z=sin(t*3.4)*.042*(1.0-flex)
-		big.position.y=.04*absf(sin(t*3.4))*(1.0-flex)
+		big.position.y=0.0
 	else:
 		forward=along(TRACK,minf(f+.012,1.0))-actor.position
 		small.scale=Vector3(1.+.026*sin(t*1.5),1.+.06*sin(t*1.5),1.-.035*sin(t*1.5))
 	if forward.length_squared()>.00001:
 		actor.rotation.y=atan2(forward.x,forward.z)
+	if clock.phase==Encounter.Phase.TRANSFORM and r>.50:
+		actor.rotation.y=lerp_angle(1.91,-.64,smoothstep(.51,.92,r))
 	var flash:=sin(r*PI) if clock.phase==Encounter.Phase.TRANSFORM else 0.0
 	small.visible=clock.phase==Encounter.Phase.CRAWL or (clock.phase==Encounter.Phase.TRANSFORM and r<.50)
 	big.visible=not small.visible
@@ -176,8 +182,37 @@ func photo(title:String,t:float,eye:Vector3, offset:=Vector3(0,.58,0))->void:
 	for i in 4: await RenderingServer.frame_post_draw
 	print("PHOTO ",title," ",root.get_texture().get_image().save_jpg(OS.get_environment("SHOT_PATH").path_join(title+".jpg"),.94))
 
+func render_countdown(dir:String)->void:
+	var cue:=CuePlayer.new()
+	cue.stream=load("res://tools/prototypes/golden_ring_slug/ring_showdown.ogg") as AudioStream
+	assert(cue.stream!=null)
+	room.add_child(cue)
+	clock.load_state({"watched_seconds":3590.0})
+	const FPS:=15.0
+	for frame in int(ceil(Encounter.CUE_LENGTH*FPS)):
+		var t:=frame/FPS
+		if frame>0: clock.advance(1.0/FPS,1)
+		# Engine clock also drives music. The offline capture muxes the same
+		# OGG at sample zero rather than recording the dummy audio driver.
+		cue.sync_to_encounter(clock.music_position(),true)
+		var animation_time:=t
+		if clock.phase==Encounter.Phase.FLEX: animation_time=17.0+(t-13.4)*1.30
+		pose(animation_time)
+		var push:=smoothstep(4.5,11.8,t)
+		camera.position=Vector3(-.95,1.95,-5.37).lerp(Vector3(.22,1.58,-6.06),push)
+		camera.look_at(actor.position.lerp(Vector3(2.36,.15,-8.86),.25)+Vector3.UP*lerpf(.45,.81,smoothstep(11.0,13.0,t)))
+		var frame_path:=dir.path_join("%04d.jpg"%frame)
+		await RenderingServer.frame_post_draw
+		assert(root.get_texture().get_image().save_jpg(frame_path,.89)==OK)
+	print("PASS: wrote the 15 fps Ring Showdown preview; cue ",cue.stream.get_length()," s")
+	cue.stop()
+	cue.stream=null
+	quit()
+
 func run()->void:
 	room=GoldenRoom.new().build()
+	var cap:=room.find_child("RingIsland",true,false) as MeshInstance3D
+	cap.position.y+=.014 # Prevent coplanar render flicker with the last approach slab.
 	root.add_child(room)
 	room.add_child(actor)
 	small=model("res://tools/prototypes/golden_ring_slug/models/Mountain_Snail.glb",.86,"SmallSlug")
@@ -222,6 +257,10 @@ func run()->void:
 				assert(not floor_hit.is_empty() and absf(floor_hit.position.y-p.y)<.035)
 		print("PASS: 240 island route samples; both assets loaded and ring found.")
 		quit()
+		return
+	var movie_path:=OS.get_environment("SLUG_MOVIE_PATH")
+	if not movie_path.is_empty():
+		await render_countdown(movie_path)
 		return
 	clock.advance(1000,1)
 	await photo("01 - Slow Crawl",15.,Vector3(-2.2,1.26,1.15),Vector3(.42,.40,-.36))
