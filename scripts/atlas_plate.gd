@@ -79,10 +79,15 @@ func _draw()->void:
 	var art:=Rect2(pos,Vector2(card_w,art_h))
 	var opacity:=smoothstep(0.,.76,_show_t)
 	var trim:=maxf(6.,11.*u)
-	var hook:=Vector2(body.position.x if open_right else body.end.x,clampf(at.y,body.position.y+22.*u,body.end.y-20.*u))
+	# Leave the pin vertically before turning toward the plate so the
+	# connector does not strike through the location name.
+	var run_y:=clampf(at.y+30.*u if at.y<size.y-52.*u else at.y-30.*u,body.position.y+22.*u,body.end.y-20.*u)
+	var hook:=Vector2(body.position.x if open_right else body.end.x,run_y)
 	var dir:=1.0 if open_right else -1.0
 	var elbow:=hook-Vector2(dir*22.*u,0.)
-	var leader:=PackedVector2Array([at,elbow,hook])
+	var turn:=Vector2(at.x,run_y)
+	var leave:=at+(turn-at).limit_length(10.*u)
+	var leader:=PackedVector2Array([leave,turn,elbow,hook])
 	draw_polyline(leader,Color(DARK,.9*opacity),4.2*u,true)
 	draw_polyline(leader,Color(GOLD,.89*opacity),1.15*u,true)
 	draw_arc(at,10.*u,0.,TAU,30,Color(GOLD,opacity),1.55*u,true)

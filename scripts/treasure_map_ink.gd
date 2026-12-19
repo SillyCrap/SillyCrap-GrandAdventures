@@ -22,6 +22,19 @@ const SCRAPS := [
 	["alfs_plateau",Vector2(.846,.863),Vector2(.32,.34),-.088],
 	["lantern_town",Vector2(.503,.812),Vector2(.365,.385),.050],
 ]
+# Chart-only bends, in the same projection as the scraps. Never used as world coordinates.
+const TRAIL_BENDS := {
+	"lantern_town|west_pass": [Vector2(.457,.825), Vector2(.398,.783)],
+	"jade_valley|west_pass": [Vector2(.548,.581), Vector2(.467,.655), Vector2(.398,.684)],
+	"ice_canyon|lantern_town": [Vector2(.512,.706), Vector2(.522,.566), Vector2(.536,.501)],
+	"east_terraces|lantern_town": [Vector2(.704,.72), Vector2(.604,.725), Vector2(.560,.767)],
+	"ice_canyon|summit_camp": [Vector2(.572,.501), Vector2(.606,.553), Vector2(.597,.582)],
+	"lantern_pass|summit_camp": [Vector2(.457,.492), Vector2(.489,.548), Vector2(.539,.578)],
+	"east_terraces|glacier_overlook": [Vector2(.777,.575), Vector2(.828,.556), Vector2(.876,.505)],
+	"cloud_dock|east_terraces": [Vector2(.857,.661), Vector2(.801,.683)],
+	"honey_bog|jade_valley": [Vector2(.286,.797), Vector2(.411,.777), Vector2(.533,.705), Vector2(.604,.621)],
+	"bee_cave|honey_bog": [Vector2(.129,.756), Vector2(.165,.815)],
+}
 const TORN := [
 	Vector2(.01,.037),Vector2(.211,.018),Vector2(.381,.028),Vector2(.611,.005),Vector2(.738,.022),Vector2(.91,.008),Vector2(.983,.036),
 	Vector2(.999,.284),Vector2(.978,.46),Vector2(.992,.656),Vector2(.984,.918),Vector2(.953,.967),
@@ -306,34 +319,51 @@ func _routes() -> void:
 				if inked.has(pair):
 					continue
 				inked[pair] = true
-				var c0:=_at(entry["uv"])
-				var c1:=_at(_known[b]["uv"])
-				if a==_fresh_id:
-					_route_line(c0,c1,sky,_route_t,true)
-				elif b==_fresh_id:
-					_route_line(c0,c1,sky,_route_t)
-				else:
-					_route_line(c0,c1,sky)
+				var start_id := a if a < b else b
+				var end_id := b if a < b else a
+				var c0 := _at(_known[start_id]["uv"])
+				var c1 := _at(_known[end_id]["uv"])
+				var progress := _route_t if _fresh_id in [start_id,end_id] else 1.0
+				_route_line(c0,c1,sky,progress,start_id==_fresh_id,pair)
 
 
-func _route_line(start: Vector2, finish: Vector2, sky: bool, progress:float=1.0, reverse:bool=false) -> void:
+func _route_line(start: Vector2, finish: Vector2, sky: bool, progress:float, reverse:bool, pair:String) -> void:
 	var span := start.distance_to(finish)
 	if span < 3.0:
 		return
-	var normal := (finish - start).orthogonal().normalized()
-	var bow := normal * minf(span * (0.24 if sky else 0.16), (39.0 if sky else 24.0) * _pen)
-	var strokes := maxi(2, ceili(span / (6.6 * _pen)))
-	for k in range(0, strokes, 2):
-		var t0 := maxf(float(k) / float(strokes),1.0-progress if reverse else 0.0)
-		var t1 := minf(float(k + 1) / float(strokes),1.0 if reverse else progress)
-		if t1<=t0: continue
-		var from := start.lerp(finish,t0) + bow * sin(PI*t0)
-		var to := start.lerp(finish,t1) + bow * sin(PI*t1)
+	var nodes := PackedVector2Array([start])
+	if not sky and TRAIL_BENDS.has(pair):
+		for bend:Vector2 in TRAIL_BENDS[pair]:
+			nodes.append(_at(bend))
+	else:
+		var normal := (finish-start).orthogonal().normalized()
+		nodes.append(start.lerp(finish,.5)+normal*minf(span*(.24 if sky else .12),(39.0 if sky else 16.0)*_pen))
+	nodes.append(finish)
+	var curve:=Curve2D.new()
+	curve.bake_interval=3.0
+	for k in nodes.size():
+		var bend:= Vector2.ZERO
+		if k>0 and k<nodes.size()-1:
+			bend=(nodes[k+1]-nodes[k-1]).normalized()*minf(nodes[k].distance_to(nodes[k-1]),nodes[k].distance_to(nodes[k+1]))*.29
+		curve.add_point(nodes[k],-bend,bend)
+	var length:=curve.get_baked_length()
+	var step:=(8.7 if sky else 8.1)*_pen
+	var lo:=maxf(8.0*_pen,length*(1.-progress) if reverse else 0.)
+	var hi:=minf(length-8.0*_pen,length if reverse else length*progress)
+	if hi<=lo:
+		return
+	for dash in ceili(length/step):
+		var d0:=maxf(float(dash)*step,lo)
+		var d1:=minf((float(dash)+.55)*step,hi)
+		if d1<=d0:
+			continue
+		var p0:=curve.sample_baked(d0)
+		var p1:=curve.sample_baked(d1)
 		if sky:
-			draw_circle((from + to) * 0.5, 1.23 * _pen, SKY_ROUTE, true, -1.0, true)
+			draw_circle((p0+p1)*.5,1.20*_pen,Color(SKY_ROUTE,.82),true,-1.0,true)
 		else:
-			draw_line(from,to,Color(.01,.02,.03,.82),3.7*_pen,true)
-			draw_line(from,to,TRACK,1.55 * _pen,true)
+			draw_line(p0,p1,Color(.04,.055,.065,.76),2.35*_pen,true)
+			draw_line(p0,p1,Color(TRACK,.91),1.12*_pen,true)
 
 
 func _pin(entry: Dictionary, at: Vector2) -> void:
