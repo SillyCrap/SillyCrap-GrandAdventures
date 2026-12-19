@@ -233,7 +233,7 @@ func _railway() -> void:
 			_beam(wood,a-n*0.58-Vector3.UP*0.18,b-m*0.58-Vector3.UP*0.18,
 				0.26,0.31,Color(0.29,0.18,0.09))
 			if i%3==0 or (i>0 and not _timber_span((route[i-1].z+a.z)*0.5)):
-				_gallows(wood,iron,a,n,fore,width[i],i)
+				_gallows(wood,iron,rock,a,n,fore,width[i],i)
 		else:
 			_q(lane,ay,by,cur,next,Color(0.64,0.60,0.52))
 			# Short natural benches carry ballasted track between viaduct runs.
@@ -478,7 +478,7 @@ void fragment(){
 	add_child(cover)
 
 
-func _gallows(timber: SurfaceTool,iron: SurfaceTool,at: Vector3,n: Vector3,along: Vector3,w: float,i: int) -> void:
+func _gallows(timber: SurfaceTool,iron: SurfaceTool,rock: SurfaceTool,at: Vector3,n: Vector3,along: Vector3,w: float,i: int) -> void:
 	var dark := Color(0.30,0.19,0.10)
 	var old := Color(0.46,0.32,0.21)
 	var outer_beam := at+n*(w-0.38)-Vector3.UP*0.32
@@ -495,8 +495,52 @@ func _gallows(timber: SurfaceTool,iron: SurfaceTool,at: Vector3,n: Vector3,along
 		_beam(timber,outer_beam,long_foot,0.27,0.27,dark)
 		_beam(timber,outer_beam+along*1.25-Vector3.UP*0.05,long_foot.lerp(outer_beam,0.45),
 			0.19,0.21,old.darkened(0.17))
+		# Fit a small cut-stone socket at the actual timber foot instead of
+		# lifting the whole hillside or adding anything at deck height.
+		var tangent := Vector3(along.x,0.0,along.z).normalized()
+		_cliff_buttress(rock,long_foot,n,tangent,at.y-1.37,i)
 	var bolt := outer_beam-Vector3.UP*0.19
 	_beam(iron,bolt-n*0.46,bolt+n*0.12,0.39,0.062,Color(0.34,0.32,0.28))
+
+
+## Broken stone ribs sit underneath the existing brace feet, not across
+## the walking shelf. A short upper ledge receives the timber; the wider
+## courses below lean into the actual slope instead of floating on it.
+func _cliff_buttress(st: SurfaceTool,foot:Vector3,out:Vector3,along:Vector3,ceiling:float,key:int)->void:
+	var seed_:float=float(key)
+	var ledge_y:=minf(foot.y+0.41,ceiling)
+	var base:=foot-out*2.16-along*.31
+	var smooth_span:=0.84+0.18*sin(seed_*.79)
+	var depth:=1.68+0.74*(.5+.5*cos(seed_*1.23))
+	var origin_y:=minf(ledge_y-depth-1.12,_high.land_face_y(base.x,base.z)-2.08)
+	var rows: Array[PackedVector3Array]=[]
+	var tiers: Array[float]=[0.0,.38,.76,1.0]
+	for r in tiers.size():
+		var t:=tiers[r]
+		var ring:=PackedVector3Array()
+		var shelf:float=[1.23,1.04,.76,.61][r]
+		var bulge:=sin(t*PI)*.19
+		for j in 6:
+			var a:=TAU*float(j)/6.0+.11*sin(seed_)
+			var fracture:=.93+.14*sin(float(j)*2.21+seed_*.83+float(r)*.86)
+			var width:=smooth_span*shelf*fracture
+			var rpos:=base+(foot-base).slide(Vector3.UP)*t
+			rpos+=out*(cos(a)*width*.95+bulge)+along*(sin(a)*width*1.10+.13*cos(seed_+float(r)))
+			rpos.y=lerpf(origin_y,ledge_y,t)+sin(float(j)*2.11+seed_*.97)*(.12-.052*t)
+			rpos.y=minf(rpos.y,ceiling)
+			ring.append(rpos)
+		rows.append(ring)
+	var dark:=Color(.39,.42,.46)
+	for r in range(rows.size()-1):
+		for j in 6:
+			var k:=(j+1)%6
+			var shade:=dark.lerp(Color(.53,.50,.43),.29+.13*sin(seed_*.79+float(r)*1.67+float(j)*.72))
+			_q(st,rows[r][j],rows[r][k],rows[r+1][j],rows[r+1][k],shade)
+	var cap:=foot
+	cap.y=ledge_y
+	for j in 6:
+		st.set_color(Color(.48,.49,.49))
+		st.add_vertex(rows[-1][j]);st.add_vertex(rows[-1][(j+1)%6]);st.add_vertex(cap)
 
 
 func _mouth_footway(wood: SurfaceTool,iron: SurfaceTool,collision: PackedVector3Array) -> void:
