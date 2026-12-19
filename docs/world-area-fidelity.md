@@ -51,6 +51,37 @@ Other major locations, including Wind-Bell Fortress, Medusa's retreat/shrine,
 the main hub and their connecting routes, should be reviewed and graded
 from the current draft before claiming map-wide coverage.
 
+## Dec. 18 regrade: water and rock pass
+
+Reviewed against the existing art references and Godot evidence, with the same
+3/3/2/1/1 rubric. Scores are judgments, not percentages complete. A scoped
+camera comparison does not replace a full traversal or device test.
+
+| Area | Regrade | What keeps it below 10 |
+| --- | ---: | --- |
+| Main hub | 6.9 provisional | Need a fresh commons approach render. Break up cliff and retaining-wall repetition without narrowing the lanes. |
+| Jade Valley terraces | 7.5 | Make the shallow edge turn naturally around the slate bridge; retain the working courtyard and street links. |
+| East Gorge / East Terraces | 7.8 provisional | Bridge clearance and waterfall connectivity were verified. Give the exposed rock bands and water-to-bank edges more local variation from the walking camera. |
+| Glacier Tarn and catchpool | 7.2 provisional | The inlet and lower outlet connect, but the falling sheet, rock-to-water contact, and lower-pool shape still need refinement. |
+| Lantern Pass | 7.8 | Ground the market against broken rock beds; the inn still needs an independently verified interior. |
+| Frostbite Monastery | 7.6 | Large exposed cliff faces are repetitive; no fresh ridge-to-inner-hall walkthrough. |
+| Wind-Bell Fortress | 8.0 | Belfry round trips, rails and ring interaction verified; anchor the west rampart in broken stone instead of repeating broad bands. |
+| Cloud Dock | 8.1 | Retain the live ferry gap, quay and boardwalk. A visible snowmelt source and recessed cliff channel could tie the stepped quays together. |
+| Bear Peak landmark | 7.9 | Latest cheek and shoulder rock edits are in the branch, but the masses should read as one carved mountain from the approach. |
+| Bear Summit ringside | 8.3 | Keep the thicker clouds. Fit the ring apron into uneven bedrock and drift rather than a clean platform edge. |
+| Bear Cave gym | 8.0 | Dim gear and repeating vein patterns flatten the vault; work on rock variation, not an invented stream. |
+| Bear Wharf | 7.6 | Give the cliff-side supports visible stone anchors. Keep the existing ferry approach and landing open. |
+| Alf's plateau farm | 8.0 | Crop rows and roofs read; terrace and retain the plateau so it doesn't look like one smooth mound. |
+| Honey Bog | 7.0 | The hamlet is rooted and traversable, but the margins still read dry; tie the cave outflow into stained roots and a broken, wet bank. |
+| Bee Cave | 8.0 | Both heroes reached the Queen and returned without jumping after the visibility fix. The skylight and tunnel walls still repeat. |
+| Jadeite Mine workface | 8.0 provisional | The rail route and timber structure communicate a working mine. Break straight honey edges and smooth rock away from the track. Other mine rooms are not regraded. |
+| Mount Gloom crater | 7.4 | Connect the dark ash-cut face into its surrounding ridge; verify a traveling view on the rim. |
+| Medusa retreat and shrine | Not regraded | Older isolated captures do not establish that the current connected approach matches the references. |
+
+Follow-up order: water-to-rock contact at the tarn and Jade bridge, Honey Bog's
+cave-to-pool banks, then the repetitive cliff faces behind Lantern Pass and Frostbite.
+Do not trade route clearance or ferry access for a better still image.
+
 ## After the 10/10 map pass
 
 - [ ] **Police officer's snow cone.** Animate the cop taking out a cone,
