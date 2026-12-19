@@ -171,7 +171,7 @@ These are build notes, not placement approvals. Check each proposed footprint in
 
 ## Part II · Last on the checklist
 
-### PART2-01 · Stiffles and the way of the Goat
+### PART2-01 · The Way of the Goat
 
 **Deferred. Start only after Part I is finished.** After the player wins Part I, the Cat Burglar Pirate Docks become the departure point for a new adventure with the pirate cats. Stiffles and a cat companion set sail for the cloud cities. Larry stays behind; the travelling duo for Part II is Stiffles and the cat.
 
