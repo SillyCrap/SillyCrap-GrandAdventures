@@ -431,15 +431,18 @@ func test_both_at_the_summit_wins() -> void:
 func test_solo_the_other_one_follows() -> void:
 	await _fresh(false)
 	check(s.controlled and not l.controlled, "solo starts as Stiffles")
+	var start: Vector3 = l.global_position
+	var catches_before_walk: int = l.catch_ups
 	await walk(s, NORTH, 150)
 	await frames(120)
-	var d: float = Vector2(l.global_position.x - s.global_position.x, l.global_position.z - s.global_position.z).length()
-	check(d < 4.5, "Larry trotted after him (%.1f m behind)" % d)
-	# round a corner: he goes the way Stiffles went (the trail), not straight at him
+	check(start.z - l.global_position.z > 6.0, "Larry walks north after Stiffles")
+	_check_solo_follow_spacing("after the straight", catches_before_walk)
+	# Check progress along the turned leg, not just the gap at one snapshot.
+	var before_corner: Vector3 = l.global_position
 	await walk(s, Vector3(1, 0, 0), 120)
 	await frames(150)
-	d = Vector2(l.global_position.x - s.global_position.x, l.global_position.z - s.global_position.z).length()
-	check(d < 4.5, "round the corner after him too (%.1f m)" % d)
+	check(l.global_position.x - before_corner.x > 3.0, "Larry walks east around the corner")
+	_check_solo_follow_spacing("after the corner", catches_before_walk)
 	# A solo buddy is given time to recover instead of teleporting on the next frame.
 	var started_behind: int = l.catch_ups
 	put(l, s.global_position + Vector3(40, 0.5, 0)); l.crumbs.clear()
@@ -455,6 +458,15 @@ func test_solo_the_other_one_follows() -> void:
 	main._drive(l)
 	check(l.controlled and not s.controlled, "Y swaps to Larry")
 	check(main.players[0].cam.target == l, "and the camera follows Larry")
+
+
+func _check_solo_follow_spacing(where: String, catches_before_walk: int) -> void:
+	var gap: float = Vector2(l.global_position.x - s.global_position.x, l.global_position.z - s.global_position.z).length()
+	# Solo buddies give the player room. The 5.25 m rejoin radius allows
+	# a small stop/step tolerance; avoid another exact one-frame cutoff.
+	check(gap >= 2.25 and gap <= 5.5, "Larry stays nearby without crowding %s (%.2f m)" % [where, gap])
+	check(l.is_on_floor() and l.catch_ups == catches_before_walk,
+		"Larry follows on foot without a rescue %s" % where)
 
 
 func test_split_screen_for_two() -> void:
