@@ -1181,7 +1181,13 @@ void fragment() {
 	// On the cold through paths, stone is laid under the snow. Break the
 	// joints with spindrift and bury the edges in the existing terrain.
 	float trail = alpine * (1.0 - smoothstep(-242.0,-187.0,wpos.z));
-	vec2 tread_uv = ground * vec2(.38,.43);
+	// At Summit Camp, continue the same flagstone scale through the trail
+	// mouth, then hand off to the ordinary mountain material uphill.
+	float summit_join = step(abs(wpos.y-13.0),2.0) * (1.0-smoothstep(1.9,3.6,abs(wpos.x-.52)));
+	summit_join *= smoothstep(-199.0,-191.5,wpos.z) * (1.0-smoothstep(-190.0,-186.0,wpos.z));
+	summit_join *= marks ? 1.0 : 0.0;
+	trail = max(trail,summit_join*.94);
+	vec2 tread_uv = ground * mix(vec2(.38,.43),vec2(.45),summit_join);
 	vec2 tx = dFdx(tread_uv);
 	vec2 ty = dFdy(tread_uv);
 	if (pk * trail > .001) {
