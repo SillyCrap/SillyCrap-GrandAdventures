@@ -418,22 +418,41 @@ const CATCH_UP := 28.0              # this far behind (or stuck this long): pop 
 const STUCK_AFTER := 4.0
 var _park_goal := Vector3.INF
 var _park_probe_in := 0.0
+var _park_step := 0
+var _solo_progress_at := Vector3.INF
+var _solo_recovery_in := 0.0
+const SOLO_REJOIN := 5.25
+const SOLO_STALL := 5.0
 
 func _follow() -> Dictionary:
 	var out := {"move": Vector3.ZERO, "jump": false, "hold": false, "action": false, "action_held": false}
 	if friend == null or frozen:
 		return out
+	var solo := _solo_buddy()
+	# A passenger's world position isn't a walkable breadcrumb.
+	if solo and (friend.has_meta("dolphin_ride") or friend.has_meta("passing")):
+		_solo_progress_at = Vector3.INF
+		stuck_t = 0.0
+		return out
 	_drop_crumbs()
 	var to_friend := friend.global_position - global_position
 	var flat_friend := Vector2(to_friend.x, to_friend.z).length()
-	if flat_friend < 3.2 and absf(to_friend.y) < 1.2:                # (a little way off: not right under your camera)
+	_solo_recovery_in = maxf(0.0, _solo_recovery_in - get_physics_process_delta_time())
+	if flat_friend < (SOLO_REJOIN if solo else 3.2) and absf(to_friend.y) < 1.2:
 		crumbs.clear(); stuck_t = 0.0; last_gap = INF
-		out.move = _park_outside_camera_lane()
+		_solo_progress_at = Vector3.INF
+		if solo:
+			out.move = _park_outside_camera_lane()
 		return out                                          # right there with them
+	_park_goal = Vector3.INF
+	_park_probe_in = 0.0
 	while not crumbs.is_empty():                              # crumbs we've already passed
 		var c: Vector3 = crumbs[0].at
 		if Vector2(c.x - global_position.x, c.z - global_position.z).length() < 1.1 and absf(c.y - global_position.y) < 1.5:
 			crumbs.pop_front()
+			if solo:
+				_solo_progress_at = global_position
+				stuck_t = 0.0
 		else:
 			break
 	var target: Vector3 = crumbs[0].at if not crumbs.is_empty() else friend.global_position
@@ -441,15 +460,24 @@ func _follow() -> Dictionary:
 	var dy := d.y; d.y = 0.0
 	var dist := d.length()
 	if dist < 0.05:
+		if solo:
+			_check_solo_progress(Vector3.ZERO)
 		return out
 	var dir := d / dist
 	if crumbs.is_empty() and not _ground_ahead(dir):
+		if solo:
+			_check_solo_progress(Vector3.ZERO)
 		return out                                          # (no trail to go by and a drop ahead: wait)
 	out.move = dir * clampf(0.55 + flat_friend / 10.0, 0.55, 1.0)   # (hurrying when they're far ahead)
 	var jumped: bool = not crumbs.is_empty() and crumbs[0].jump
 	if is_on_floor() and (is_on_wall() or (dy > 0.5 and dist < 3.0) or (jumped and dist < 2.0)):
 		out.jump = true; out.hold = true
-	# stuck? (not getting any closer for a while)
+	if solo:
+		_check_solo_progress(dir)
+		if stuck_t > SOLO_STALL * 0.5 and is_on_floor():
+			out.jump = true; out.hold = true
+		return out
+	# Leave the non-solo companion behavior alone.
 	var gap := flat_friend
 	stuck_t = stuck_t + get_physics_process_delta_time() if gap > last_gap - 0.05 else maxf(0.0, stuck_t - 0.5)
 	last_gap = minf(last_gap, gap) if stuck_t > 0.0 else gap
@@ -460,8 +488,47 @@ func _follow() -> Dictionary:
 	return out
 
 
-## Only a nearby unowned solo companion takes this gentle ground-only sidestep.
-## Breadcrumbs, catch-up, stage triggers, barriers and platform riding keep their old behavior.
+func _solo_buddy() -> bool:
+	if controlled or puppet or not friend.controlled or friend.puppet:
+		return false
+	var game := get_tree().root.get_node_or_null("Main")
+	return is_instance_valid(game) and "players" in game and game.players.size() == 1
+
+
+## First try footsteps (and a hop). Turning a corner can briefly increase
+## distance to the leader, so only the buddy's own sustained stall counts.
+func _check_solo_progress(dir: Vector3) -> void:
+	if not _solo_progress_at.is_finite():
+		_solo_progress_at = global_position
+	var gain := global_position - _solo_progress_at
+	gain.y = 0.0
+	if (dir.length_squared() > 0.1 and gain.dot(dir) > 0.52) or (dir == Vector3.ZERO and gain.length_squared() > 0.64):
+		_solo_progress_at = global_position
+		stuck_t = 0.0
+		return
+	stuck_t += get_physics_process_delta_time()
+	if stuck_t < SOLO_STALL or _solo_recovery_in > 0.0:
+		return
+	_solo_recovery_in = 0.7
+	if not friend.is_on_floor() or friend.fainted or friend.frozen or _on_ride_surface(friend) \
+			or _on_ride_surface(self) or friend.has_meta("passing") or has_meta("passing") \
+			or friend.has_meta("dolphin_ride") or has_meta("dolphin_ride"):
+		return
+	var right := Vector3.RIGHT.rotated(Vector3.UP, friend.view_yaw)
+	var behind := Vector3.BACK.rotated(Vector3.UP, friend.view_yaw)
+	var first_side := 1.0 if (global_position - friend.global_position).dot(right) >= 0.0 else -1.0
+	for offset: Vector3 in [right * first_side * 4.4 + behind * 2.0,
+			-right * first_side * 4.4 + behind * 2.0, behind * 5.0,
+			right * first_side * 5.3, -right * first_side * 5.3]:
+		var spot := _clear_recovery_spot(friend.global_position + offset)
+		if not spot.is_finite():
+			continue
+		_rejoin_at(spot)
+		_solo_progress_at = Vector3.INF
+		return
+
+
+## Only a nearby unowned solo companion takes this gentle ground-only walk.
 func _park_outside_camera_lane() -> Vector3:
 	if controlled or puppet or fainted or not friend.controlled or friend.puppet or friend.fainted or friend.frozen:
 		_park_goal = Vector3.INF
@@ -475,32 +542,46 @@ func _park_outside_camera_lane() -> Vector3:
 	if _on_ride_surface(self) or _on_ride_surface(friend):
 		_park_goal = Vector3.INF
 		return Vector3.ZERO
-	var game := get_tree().root.get_node_or_null("Main")
-	if is_instance_valid(game) and "players" in game and game.players.size() != 1:
-		return Vector3.ZERO
-	var forward := Vector3.FORWARD.rotated(Vector3.UP,friend.view_yaw)
-	var right := Vector3.RIGHT.rotated(Vector3.UP,friend.view_yaw)
-	var relative := global_position-friend.global_position
-	if relative.dot(forward) > 1.02 or absf(relative.dot(right)) > 1.94:
-		_park_goal = Vector3.INF
-		return Vector3.ZERO
+	var forward := Vector3.FORWARD.rotated(Vector3.UP, friend.view_yaw)
+	var right := Vector3.RIGHT.rotated(Vector3.UP, friend.view_yaw)
+	var relative := global_position - friend.global_position
+	var space_from_friend := Vector2(relative.x, relative.z).length()
+	# Hold a found spot rather than chasing camera wiggles. Occasionally take
+	# a few natural steps to a different spot on the same side of the leader.
+	if _park_goal.is_finite():
+		var goal_gap := Vector2(_park_goal.x - friend.global_position.x, _park_goal.z - friend.global_position.z).length()
+		if goal_gap > SOLO_REJOIN or goal_gap < 2.8:
+			_park_goal = Vector3.INF
+			_park_probe_in = 0.0
+	if space_from_friend < 2.3 and not _park_goal.is_finite():
+		_park_probe_in = minf(_park_probe_in, 0.42)
 	_park_probe_in -= get_physics_process_delta_time()
 	if _park_probe_in <= 0.0:
-		_park_probe_in = 0.19
+		_park_probe_in = 2.8 + randf() * 1.5 if space_from_friend >= 2.3 else 0.42
 		_park_goal = Vector3.INF
 		var preferred := 1.0 if relative.dot(right) >= 0.0 else -1.0
-		for sign_: float in [preferred,-preferred]:
-			# Aim near the same depth initially, rather than walking through the player's body.
-			var behind := clampf(relative.dot(forward),-1.62,0.22)
-			var spot := friend.global_position + right * sign_ * 2.41 + forward * behind
-			if _clear_parking_walk(spot):
-				_park_goal = spot
-				break
+		var depth := clampf(relative.dot(forward), -1.9, 0.8)
+		if space_from_friend >= 3.2:
+			_park_step += 1
+			depth = (-1.85 if _park_step % 2 == 1 else 1.30) + randf_range(-0.25, 0.25)
+		var base := friend.global_position
+		for spot: Vector3 in [base + right * preferred * 4.0 + forward * depth,
+				base + right * preferred * 3.35 + forward * -1.5,
+				base + right * -preferred * 4.0 + forward * depth]:
+			var to_spot := spot - global_position
+			to_spot.y = 0.0
+			# Never cut across another animal's center to find a sidestep.
+			var flat_away := Vector3(relative.x, 0.0, relative.z)
+			var nearest := flat_away + to_spot * clampf(-flat_away.dot(to_spot) / maxf(0.01, to_spot.length_squared()), 0.0, 1.0)
+			if nearest.length() < minf(1.35, maxf(0.0, space_from_friend - 0.06)) or not _clear_parking_walk(spot):
+				continue
+			_park_goal = spot
+			break
 	if not _park_goal.is_finite():
 		return Vector3.ZERO
 	var move := _park_goal-global_position
 	move.y = 0.0
-	if move.length_squared() < 0.13:
+	if move.length_squared() < 0.05:
 		return Vector3.ZERO
 	return move.normalized()*0.37
 
@@ -548,6 +629,37 @@ func _catch_up() -> void:
 	behind.y = 0.0
 	behind = behind.normalized() if behind.length() > 0.1 else Vector3(0, 0, 1)
 	var spot := friend.global_position + behind * 2.0 + Vector3(0, 0.4, 0)
+	_rejoin_at(spot)
+
+
+func _clear_recovery_spot(at: Vector3) -> Vector3:
+	if col == null or col.shape == null:
+		return Vector3.INF
+	var space := get_world_3d().direct_space_state
+	var exclusions: Array[RID] = [get_rid(), friend.get_rid()]
+	var landing := Vector3.INF
+	for offset: Vector3 in [Vector3.ZERO, Vector3.LEFT * 0.55, Vector3.RIGHT * 0.55,
+			Vector3.FORWARD * 0.55, Vector3.BACK * 0.55]:
+		var q := PhysicsRayQueryParameters3D.create(at + offset + Vector3.UP * 0.68, at + offset - Vector3.UP * 0.85, collision_mask)
+		q.exclude = exclusions
+		var hit := space.intersect_ray(q)
+		if hit.is_empty() or hit.normal.y < 0.78 or hit.collider is AnimatableBody3D:
+			return Vector3.INF
+		if offset == Vector3.ZERO:
+			landing = hit.position
+		elif absf(hit.position.y - landing.y) > 0.36:
+			return Vector3.INF
+	var clearance := PhysicsShapeQueryParameters3D.new()
+	clearance.shape = col.shape
+	clearance.transform = Transform3D(col.global_basis, landing + col.global_position - global_position + Vector3.UP * 0.25)
+	clearance.collision_mask = collision_mask
+	clearance.exclude = exclusions
+	if not space.intersect_shape(clearance, 1).is_empty():
+		return Vector3.INF
+	return landing + Vector3.UP * 0.20
+
+
+func _rejoin_at(spot: Vector3) -> void:
 	_snow().puff(global_position, 1.2)
 	global_position = spot
 	velocity = Vector3.ZERO
