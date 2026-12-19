@@ -466,14 +466,18 @@ func _scree(at:Vector3,size:Vector3,seed_:float,st:SurfaceTool)->void:
 	for ring in 3:
 		for j in 7:
 			var a:=float(j)*TAU/7.0+seed_
-			var radial:float=[0.69,1.0,0.53][ring]*(1.0+0.26*sin(a*3.0+seed_))
-			var h:float=[-0.44,0.09,0.67][ring]+0.19*sin(a*2.0+ring*0.75+seed_)
-			verts.append(at+Vector3(cos(a)*radial+0.15*ring,h,sin(a)*radial)*size)
+			var radial:float=[0.69,1.0,0.56][ring]*(1.0+0.23*sin(a*3.0+seed_))
+			# The same shoreline footprint, with a chipped slab that dips
+			# into the current instead of a detached snow-tipped spike.
+			var tilt:=.11*cos(a+seed_*.43)
+			var h:float=[-0.62,0.09,0.51][ring]+.14*sin(a*2.0+ring*.75+seed_)+tilt
+			verts.append(at+Vector3(cos(a)*radial+.13*ring,h,sin(a)*radial)*size)
+
 	for ring in 2:
 		for i in 7:
 			var a:=ring*7+i; var b:=ring*7+(i+1)%7
 			for k in [a,b,a+7,b,b+7,a+7]: st.add_vertex(verts[k])
-	var mid:=at+Vector3(0.30,0.76,0.0)*size
+	var mid:=at+Vector3(0.26,.55+.085*sin(seed_*1.11),.07*cos(seed_))*size
 	for i in 7:
 		for v in [verts[14+i],verts[14+(i+1)%7],mid]: st.add_vertex(v)
 
