@@ -127,7 +127,15 @@ score to an unreviewed room or route.
 
 Source inspection shows the intended legs; walk and ride them in a full build with live characters before marking the checklist complete.
 
-**Old Survey Walk, prototype only:** The [isolated Godot blockout](https://github.com/SillyCrap/SillyCrap-GrandAdventures/blob/b435c9cbb501dec232e9ddd8de510baab180e442/tools/prototypes/cliffworks_survey_walk.gd) climbs 12.5 m and opens into an old survey room. The central walking line had support at all 118 samples with no player-sized capsule overlap. It is not connected to the map; plan separate lower and upper station doorways and a middle escape access. Do not disable the existing outdoor lane on this evidence alone. Early western/eastern elevation trials preserved the rail layout but still read as broad smooth slopes at player height, so they are not in the game.
+**Old Survey Walk, prototype only:** The [isolated Godot blockout](https://github.com/SillyCrap/SillyCrap-GrandAdventures/blob/b435c9cbb501dec232e9ddd8de510baab180e442/tools/prototypes/cliffworks_survey_walk.gd) climbs 12.5 m and opens into an old survey room. The central walking line had support at all 118 samples with no player-sized capsule overlap. It is not connected to the map; plan separate lower and upper station doorways and a middle escape access.
+
+**Golden Honey Chasm direction:** Reveal a tall honey cavern with a detour to a small ring island. Keep the ring optional; the main wall trail climbs to a guarded, rickety crossing and exits toward Mount Gloom. A stationary eye tower sweeps a beam of light without combat. An original dramatic reveal cue should swell when the cavern first opens up and not restart every time the light crosses a rider. Do not disable the existing outdoor lane on this evidence alone. Early western/eastern elevation trials preserved the rail layout but still read as broad smooth slopes at player height, so they are not in the game.
+
+## Dolphin ferry circuit
+
+- [ ] Rework the three playable ports into a connected passenger loop. Start with Cloud Dock, Mount Gloom Wharf and Bear Wharf. The route must drop riders at distinct docks with a walkable arrival and a clear way to continue around the circuit. Keep distant scenery-only piers separate.
+- [ ] Give every port a marked boarding side, clear disembark area, a holding berth, and separate approach and departure arcs. Keep enough clearance for dolphins to bank, flare and flap with riders aboard; do not park extras in the active flight corridor.
+- [ ] Test every leg and a complete circuit in-game. Check approaches and departures against terrain, ropes, roofs, dock edges, other dolphins and player/camera envelopes. Test two riders, one player left behind, late boarding, disembarking, and returning to the start. No clip claims until tested in motion.
 
 ## After the 10/10 map pass
 
