@@ -141,6 +141,8 @@ func build() -> MountainLevel:
 	add_child(river)
 	terraces = Terraces.new().build(self)
 	add_child(terraces)
+	if not river.bridges.is_empty():
+		preload("res://scripts/east_terrace_bridge_tread.gd").install(terraces,river.bridges[0] as StaticBody3D)
 	var visible_water := preload("res://scripts/terrace_meltwater_readable.gd").new()
 	add_child(visible_water)
 	visible_water.install(self)
