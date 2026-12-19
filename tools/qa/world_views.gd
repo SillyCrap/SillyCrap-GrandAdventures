@@ -1,0 +1,109 @@
+extends SceneTree
+## Capture one repeatable view per chart site with mobile gameplay budgets.
+## godot --rendering-method gl_compatibility --fixed-fps 60 --resolution 800x450 --script tools/qa/world_views.gd -- /absolute/output
+## For bounded memory, pass a few IDs after the directory per launch, e.g. shaft passage hive.
+## Omit IDs only to run the entire tour in one process.
+var destination: String
+var main
+var player
+var view
+var failed := false
+var captured := 0
+# Positions are offsets from the same site anchors used by the exploration map.
+const EYES := {
+	"lantern_town": Vector3(-7, 3, 6), "jade_valley": Vector3(14, 11, 23),
+	"west_pass": Vector3(-6, 5, 6), "medusa_hollow": Vector3(-6, 4, 7),
+	"honey_bog": Vector3(16, 10, 16), "bee_cave": Vector3(7, 5, 14),
+	"east_terraces": Vector3(-23, 14, 12), "cloud_dock": Vector3(-15, 9, 17),
+	"glacier_overlook": Vector3(-7, 6, 9), "medusa_shrine": Vector3(-9, 5, 5),
+	"ice_canyon": Vector3(0, 2.6, 6), "summit_camp": Vector3(-5, 5, 9),
+	"lantern_pass": Vector3(14, 8, 18), "wind_bell": Vector3(9, 9, 16),
+	"frost_spires": Vector3(14, 9, 16), "alfs_plateau": Vector3(-10, 8, 15),
+	"monastery": Vector3(11, 8, 19), "jade_mine": Vector3(7, 5, 11),
+	"mount_gloom": Vector3(-13, 9, 12), "gloom_wharf": Vector3(5, 6, 9),
+	"bear_wharf": Vector3(-9, 7, 9), "bear_watch_terrace": Vector3(-5, 4, 6),
+	"bears_peak": Vector3(10, 8, 14),
+}
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var args := OS.get_cmdline_user_args()
+	if DisplayServer.get_name() == "headless" or args.is_empty() or not args[0].is_absolute_path():
+		push_error("Provide a display and an absolute screenshot directory after --")
+		quit(1)
+		return
+	destination = args[0]
+	if DirAccess.make_dir_recursive_absolute(destination) != OK:
+		quit(1)
+		return
+	seed(49)
+	main = load("res://scenes/main.tscn").instantiate()
+	main.force_mobile_budget = true
+	root.add_child(main)
+	while not main.is_processing():
+		await process_frame
+	RenderingServer.render_loop_enabled = false
+	main.start(false)
+	view = main.players[0]
+	player = main.stiffles
+	var wanted := args.slice(1)
+	for site: Dictionary in main.exploration_map.SITES:
+		if not wanted.is_empty() and site.id not in wanted:
+			continue
+		var anchor: Vector3 = main.exploration_map._real_anchors.get(site.id, site.at)
+		await _capture(site.id, anchor, EYES.get(site.id, Vector3(6, 5, 9)))
+	if wanted.is_empty() or "exchange" in wanted:
+		await _capture("exchange", Vector3(-40, -205, -116), Vector3(0, 2.8, 4))
+	if wanted.is_empty() or "shaft" in wanted:
+		await _capture("shaft", Vector3(-40, -205, -79), Vector3(-.56, 2.38, 4))
+	if wanted.is_empty() or "gallery" in wanted:
+		await _capture("gallery", Vector3(-40, -205, -102), Vector3(-.7, 3, 6))
+	if wanted.is_empty() or "switchback" in wanted:
+		await _capture("switchback", Vector3(-120, 95, -552), Vector3(-10, 4, 4))
+	if wanted.is_empty() or "hive" in wanted:
+		await _capture("hive", Vector3(-181, -58.5, -193), Vector3(0, 2.6, 4))
+	if wanted.is_empty() or "passage" in wanted:
+		await _capture("passage", Vector3(-178.4, -45.64, -164.5), Vector3(-.45, 4.3, 3.6))
+	if wanted.is_empty() or "ash" in wanted:
+		await _capture("ash", Vector3(-40, -194, -208), Vector3(-.4, 2.58, 4.2))
+	if captured == 0 or (not wanted.is_empty() and captured != wanted.size()):
+		push_error("Check requested site IDs")
+		failed = true
+	print("Survey complete")
+	quit(1 if failed else 0)
+
+
+func _capture(label: String, at: Vector3, offset: Vector3) -> void:
+	RenderingServer.render_loop_enabled = false
+	var camera: Camera3D = view.cam.cam
+	camera.top_level = false
+	view.cam.process_mode = Node.PROCESS_MODE_INHERIT
+	player.global_position = at + Vector3.UP * 0.4
+	player.velocity = Vector3.ZERO
+	player.facing = -offset.slide(Vector3.UP).normalized()
+	view.cam.snap()
+	for i in 24:
+		await physics_frame
+	view.cam.process_mode = Node.PROCESS_MODE_DISABLED
+	camera.top_level = true
+	camera.global_position = at + offset
+	camera.look_at(at + Vector3.UP * 1.3)
+	camera.fov = 58.0
+	RenderingServer.render_loop_enabled = true
+	for j in 3:
+		await RenderingServer.frame_post_draw
+	var vp: Viewport = view.vp
+	var draws := 0
+	var primitives := 0
+	for kind in [Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_TYPE_SHADOW]:
+		draws += vp.get_render_info(kind, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
+		primitives += vp.get_render_info(kind, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME)
+	captured += 1
+	print("WORLD ", label, " ", draws, " ", primitives, " ", player.global_position)
+	if draws == 0 or vp.get_texture().get_image().save_png(destination.path_join(label + ".png")) != OK:
+		failed = true
+		push_error("Failed to render " + label)
