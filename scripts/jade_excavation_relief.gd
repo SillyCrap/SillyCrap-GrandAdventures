@@ -255,6 +255,7 @@ func _add_surface(title: String, faces: PackedVector3Array, material: Material, 
 	for p in faces:
 		st.add_vertex(p)
 	st.generate_normals()
+	st.index()
 	var mesh:=MeshInstance3D.new()
 	mesh.mesh=st.commit()
 	mesh.material_override=material

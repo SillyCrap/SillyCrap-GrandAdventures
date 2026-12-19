@@ -121,6 +121,7 @@ func _world_shell(title: String, faces: PackedVector3Array, surface: Material) -
 	for p in faces:
 		st.add_vertex(p)
 	st.generate_normals()
+	st.index()
 	var mesh := MeshInstance3D.new()
 	mesh.name = title + "Visual"
 	mesh.mesh = st.commit()
@@ -263,6 +264,7 @@ static func _shard_mesh() -> ArrayMesh:
 		for p: Vector3 in [rings[0][0],rings[0][i+1],rings[0][i],rings[2][0],rings[2][i],rings[2][i+1]]:
 			st.add_vertex(p)
 	st.generate_normals()
+	st.index()
 	return st.commit()
 
 
@@ -336,6 +338,7 @@ static func _bar(st: SurfaceTool, a: Vector3, b: Vector3, vertical: float, acros
 
 func _flush_mesh(st: SurfaceTool, title: String, surface: Material) -> void:
 	st.generate_normals()
+	st.index()
 	if surface is StandardMaterial3D and surface.normal_enabled:
 		st.generate_tangents()
 	var m := MeshInstance3D.new()

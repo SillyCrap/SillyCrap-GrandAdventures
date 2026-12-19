@@ -369,6 +369,7 @@ func _surface(title: String, faces: Array[Vector3], material: Material, mask: in
 		st.set_uv(Vector2(p.x + p.y * 0.42, p.z + p.y * 0.72) * 0.31)
 		st.add_vertex(p)
 	st.generate_normals()
+	st.index()
 	var m := MeshInstance3D.new()
 	m.mesh = st.commit()
 	m.material_override = material
