@@ -234,7 +234,7 @@ func _guru(at: Vector3) -> void:
 	add_child(b)
 
 
-func ground(a: Vector3, b: Vector3) -> void:
+func ground(a: Vector3, b: Vector3, tapered_rim := false) -> void:
 	var top := a.y
 	floors.append([minf(a.x, b.x), minf(a.z, b.z), maxf(a.x, b.x), maxf(a.z, b.z), top])
 	rock(Vector3(a.x, -20.0, a.z), Vector3(b.x, top - SNOW, b.z))
@@ -247,9 +247,61 @@ func ground(a: Vector3, b: Vector3) -> void:
 	sb.position = Vector3((a.x + b.x) * 0.5, top - SNOW * 0.5, (a.z + b.z) * 0.5)
 	var cs := CollisionShape3D.new(); var box := BoxShape3D.new(); box.size = size
 	cs.shape = box
-	sb.add_child(cs); sb.add_child(cap)
+	sb.add_child(cs)
+	if tapered_rim:
+		var rim := MeshInstance3D.new()
+		rim.mesh = _weathered_landing_rim(size, true)
+		rim.material_override = snow_mat
+		sb.add_child(rim)
+		var skirt := MeshInstance3D.new()
+		skirt.mesh = _weathered_landing_rim(size, false)
+		skirt.material_override = rock_mat
+		sb.add_child(skirt)
+	else:
+		sb.add_child(cap)
 	add_child(sb)
 	add_child(snow_ground.surface(Vector3(a.x, top, a.z), Vector3(b.x, top, b.z)))   # powder you sink into
+
+
+## Thin, broken snow lip on the ridge landing. Walkable powder/collider
+## stay rectangular; the render-only lip curves inward into the cliff face.
+func _weathered_landing_rim(size: Vector3, snow: bool) -> ArrayMesh:
+	var mesh := SurfaceTool.new()
+	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rim_y := size.y * .5
+	var half := Vector2(size.x, size.z) * .5
+	var corners := [Vector2(-half.x, -half.y), Vector2(half.x, -half.y), Vector2(half.x, half.y), Vector2(-half.x, half.y)]
+	for side in 4:
+		var a: Vector2 = corners[side]
+		var b: Vector2 = corners[(side + 1) % 4]
+		var inward := (b-a).normalized().orthogonal() * -1.0
+		var rings: Array[PackedVector3Array] = []
+		for row in 3:
+			var ring := PackedVector3Array()
+			for j in 14:
+				var t := j/13.0
+				var pt := a.lerp(b,t)
+				var fade := sin(PI*t)
+				var wave := sin(j*1.53+side*.81)*.04 + cos(j*.73-side)*.03
+				# The top stays exactly on the existing ledge edge. At the
+				# bottom, cut back under the platform with an uneven depth.
+				var seam := .075 + wave*1.2*fade
+				var bite: float = [0.0,.015,.04][row] + wave*.38*row*fade
+				if not snow:
+					bite = [.005,.017,.115][row] + wave*row*fade
+				pt += inward*bite
+				var y: float = rim_y - [.005,seam*.60,seam][row]
+				if not snow:
+					y = rim_y - [seam*.54,.27,.95][row] + wave*row*fade
+				ring.append(Vector3(pt.x,y,pt.y))
+			rings.append(ring)
+		for row in 2:
+			for j in 13:
+				for v: Vector3 in [rings[row][j],rings[row+1][j],rings[row][j+1],rings[row][j+1],rings[row+1][j],rings[row+1][j+1]]:
+					mesh.set_uv(Vector2((v.x+v.z)*.24,v.y*.24))
+					mesh.add_vertex(v)
+	mesh.generate_normals()
+	return mesh.commit()
 
 
 ## A plain rock box from corner [a] to corner [b], solid.

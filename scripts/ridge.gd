@@ -103,8 +103,9 @@ static func lay_ridge(level) -> void:
 		var corner := Vector3(minf(b.x,near.x)-shoulder,a.y-.2,b.z-.68)
 		var end := Vector3(maxf(b.x,near.x)+shoulder,b.y+.14,b.z+.58)
 		Crag.clear.append(AABB(corner,end-corner))
-	for t in LEDGES:
-		level.ground(Vector3(t[0], t[4], t[1]), Vector3(t[2], t[4], t[3]))
+	for i in LEDGES.size():
+		var t: Array = LEDGES[i]
+		level.ground(Vector3(t[0], t[4], t[1]), Vector3(t[2], t[4], t[3]), i == 2)
 	level.ground(Vector3(PEAK[0], PEAK[4], PEAK[1]), Vector3(PEAK[2], PEAK[4], PEAK[3]))
 	Crag.clear.resize(keep)
 
