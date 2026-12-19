@@ -49,7 +49,6 @@ This is the shared handoff for humans and coding assistants. It tracks what is o
 | ATLAS-02 | P1 · Review / verify | Replace atlas survey placeholders with full-effects flyover captures | All 12 placeholders replaced with [real desktop Godot flyovers](https://github.com/SillyCrap/SillyCrap-GrandAdventures/commit/30367e80baa024fdae2618f4854f9f2cbcf4a48a) shot at 1440×810, with fog, weather, and characters kept on. Final atlas and Honey Bog reveal screenshots delivered; branch only, no APK. [Regenerate the shots](ATLAS_SCREENSHOTS.md). |
 | ATLAS-03 | P1 · Review / verify | Clarify chart trails and show the full actual mountain | [World/Atlas toggle](https://github.com/SillyCrap/SillyCrap-GrandAdventures/commit/062f9d085984a45d61f96bd3cc55f6794d77eadc) uses a real 1600×900 look across the mountain with projected labels for visited sites. Schematic route ink stays in Atlas mode; discovery leaders no longer cross labels. Desktop pause-menu toggle and grounded-discovery tests passed; screenshots delivered. Branch only, no APK. |
 | POLISH-01 | P2 · Later | Officer's snow cone | After the 10/10 map pass: pull out a cone, scoop clean snow, and eat it. |
-
 | COP-01 | P2 · Open | Police station, ice cream counter, and honey fuel stop | Concept only. Police refuel mules with honey milk; paying for honey triggers a two-second fake arrest. Hide one Karlson poster on the back wall. [Full design notes](#police-station-ice-cream--honey-fuel-stop--cop-01). |
 
 ## Location ratings · 10/10 target for every area
@@ -99,7 +98,6 @@ These are the latest **recorded concept-art grades**, not progress percentages, 
 | [Belton's Brassworks](#beltons-brassworks--art-04) | Not graded · concept | Fit the forge to a working freight route and preserve public access. |
 | [Public Chasm Settlements](#public-chasm-settlements--art-04) | Not graded · concept | Fit inhabited ledges and verify both bridge approaches; not the hidden honey chamber. |
 | [Grand Bee-latis](#grand-bee-latis--bee-01) | Not graded · concept | Postgame Bee Cave gate, dramatic cloud-city reveal and playable districts. |
-
 | [Police station, ice cream & honey fuel stop](#police-station-ice-cream--honey-fuel-stop--cop-01) | Not graded · concept | Placement pending. Refueling mules, two-second cart gag, and one hidden poster. |
 
 ## Notes for new locations
