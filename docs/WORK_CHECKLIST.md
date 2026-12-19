@@ -21,7 +21,7 @@ This is the shared handoff for humans and coding assistants. It tracks what is o
 | --- | --- | --- | --- |
 | MAP-01 | P0 · Review / verify | Invisible wall and return lip on the first dolphin route | Reproduced the return stall in Preview 23's assembled game on desktop Godot. On [the follow-up fix](https://github.com/SillyCrap/SillyCrap-GrandAdventures/commit/67224d7d739bda5bb54d185ddaa8882c2bbcd73c), Stiffles and Larry rode Cloud Dock → Summit Camp in local split-screen and each walked the lip out and back without jumping. Existing flank barriers held in the terrain fixture. Not merged or retested on Android. |
 | MAP-02 | P0 · In progress | Honey Bog sometimes appears as missing terrain or floating props on Android | Preview 23's assembled world passed 108 floor probes and an actual Stiffles walk from the Jade-side approach to Bee Cave in desktop headless Godot with mobile-budget logic enabled. No collision gap on that route. Android rendering/memory and the cave-to-Bog direction remain unverified. [Repeatable route probe](https://github.com/SillyCrap/SillyCrap-GrandAdventures/blob/35ee93fd90a8dcfb2f7e1ff914ccfc183578c369/tools/prototypes/preview23_live_route_probe.gd). |
-| MAP-03 | P0 · Review / verify | Bee Cave gray layers and entrance clipping | The gray layer was reproduced in Compatibility; recheck the full entrance through the Queen's chamber and back with both characters. Distinguish a visual obstruction from a collider. See [PR #71](https://github.com/SillyCrap/SillyCrap-GrandAdventures/pull/71). |
+| MAP-03 | P0 · Review / verify | Bee Cave gray layers and entrance clipping | The gray layer was reproduced in Compatibility. The [irregular cleft](https://github.com/SillyCrap/SillyCrap-GrandAdventures/commit/57ebdbdce64d04de3a872dd7b97fafa7d3a0fec4) improved the silhouette and passed desktop walks. Next art pass: recess the opening visually into the mountain and blend its shoulders into the cliff; preserve walkability and recheck the approach, sightline, and Queen's route. See [PR #71](https://github.com/SillyCrap/SillyCrap-GrandAdventures/pull/71). |
 | MAP-04 | P1 · Open | Steps, snow patches, hovering trees and missing railing collision | Start with the switchback stairs and Jade Valley. Walk without jumping through intended paths, keep solid railings from being pass-through, and don't introduce new invisible barriers. Audit other walkways after the named spots. |
 | COOP-01 | P1 · Review / verify | PC mouse-look, controller leave, and pause without stopping other players | Verify actual mouse input on PC; join/leave reliably and independently pause a player in local co-op. Test both views, input focus and NPC handoff. Track LAN issues separately. |
 | COOP-02 | P1 · Review / verify | Larry's solo follow distance and penguin recovery | Let the companion wander nearby; rescue only in solo with separate penguin holds. Reserve fog teleport for a hard-stuck fallback. A human-controlled Larry is never moved by this system. |
@@ -49,6 +49,8 @@ This is the shared handoff for humans and coding assistants. It tracks what is o
 | ATLAS-02 | P1 · Review / verify | Replace atlas survey placeholders with full-effects flyover captures | All 12 placeholders replaced with [real desktop Godot flyovers](https://github.com/SillyCrap/SillyCrap-GrandAdventures/commit/30367e80baa024fdae2618f4854f9f2cbcf4a48a) shot at 1440×810, with fog, weather, and characters kept on. Final atlas and Honey Bog reveal screenshots delivered; branch only, no APK. [Regenerate the shots](ATLAS_SCREENSHOTS.md). |
 | ATLAS-03 | P1 · Review / verify | Clarify chart trails and show the full actual mountain | [World/Atlas toggle](https://github.com/SillyCrap/SillyCrap-GrandAdventures/commit/062f9d085984a45d61f96bd3cc55f6794d77eadc) uses a real 1600×900 look across the mountain with projected labels for visited sites. Schematic route ink stays in Atlas mode; discovery leaders no longer cross labels. Desktop pause-menu toggle and grounded-discovery tests passed; screenshots delivered. Branch only, no APK. |
 | POLISH-01 | P2 · Later | Officer's snow cone | After the 10/10 map pass: pull out a cone, scoop clean snow, and eat it. |
+
+| COP-01 | P2 · Open | Police station, ice cream counter, and honey fuel stop | Concept only. Police refuel mules with honey milk; paying for honey triggers a two-second fake arrest. Hide one Karlson poster on the back wall. [Full design notes](#police-station-ice-cream--honey-fuel-stop--cop-01). |
 
 ## Location ratings · 10/10 target for every area
 
@@ -98,6 +100,8 @@ These are the latest **recorded concept-art grades**, not progress percentages, 
 | [Public Chasm Settlements](#public-chasm-settlements--art-04) | Not graded · concept | Fit inhabited ledges and verify both bridge approaches; not the hidden honey chamber. |
 | [Grand Bee-latis](#grand-bee-latis--bee-01) | Not graded · concept | Postgame Bee Cave gate, dramatic cloud-city reveal and playable districts. |
 
+| [Police station, ice cream & honey fuel stop](#police-station-ice-cream--honey-fuel-stop--cop-01) | Not graded · concept | Placement pending. Refueling mules, two-second cart gag, and one hidden poster. |
+
 ## Notes for new locations
 
 These are build notes, not placement approvals. Check each proposed footprint in the assembled world before committing to it. Keep public paths, existing puzzles and ferry approaches usable. Update the matching rating row after an in-game review.
@@ -143,6 +147,13 @@ These are build notes, not placement approvals. Check each proposed footprint in
 - **Unlock:** A visible, closed gate in the Bee Cave opens only after the true ending makes the Queen Bee happy. The existing [true-ending path](https://github.com/SillyCrap/SillyCrap-GrandAdventures/blob/dot/post-preview23-fixes/scripts/story.gd) thanks the player after the bear is fed. In the existing [win handler](https://github.com/SillyCrap/SillyCrap-GrandAdventures/blob/dot/post-preview23-fixes/scripts/main.gd), both the summit result and the true ending set `Game.won`; do **not** use that flag alone. Hook the true ending, persist its gate unlock, and give the victory screen a way to continue in the same world without replaying or resetting the run. No extra boss fight or new unlock requirement.
 - **Walk-in sequence:** Return to the Queen Bee’s court, take a separate signed side passage through the opened gate, and emerge at the cliff lookout. The first playable footbridge should lead straight to the arrival district, with queen-led city life beyond it. Keep the normal Bee Cave mouth, Queen’s chamber, and Honey Bog outflow intact; leave a clear path back to the cave.
 - **First build and checks:** Establish the doorway, overlook, walkable arrival district and distant skyline before detailing every island. Give the major honeyfalls believable catchments. Test sealed-before-win, ordinary summit result still sealed, true-ending gate opens, continue/reload keeps it open, return travel, and shared local co-op without moving a player who did not enter. Don't add a map reveal before the gate is unlocked. No grade until a real in-game pass.
+
+### Police station, ice cream & honey fuel stop · COP-01
+
+- **Concept:** One location combines a police station, an ice cream counter, and a honey fuel stop where police give their mules **honey milk** to refuel. Use the new concept art for layout and placement; no site chosen yet.
+- **Trigger and sequence:** When a player **pays for honey**, the cop takes it as a bribe, arrests that player, and throws them onto the cart. Play a quick *SpongeBob* wink about stealing a balloon on Balloon Day, using original in-game dialogue. The cop keeps the player on the cart for **two seconds**, says **“Time’s up!”**, then releases them and returns control.
+- **Hidden Easter egg:** Hang exactly one wanted poster on the **back of the building** reading **“Where is Karlson”**, a nod to Milkman Karlson.
+- **Acceptance:** Test the honey-payment trigger, the gag and two-second release, and that other players keep control. Verify exactly one poster, on the back wall. Site remains unbuilt and ungraded.
 
 ## Check before branching or shipping
 
