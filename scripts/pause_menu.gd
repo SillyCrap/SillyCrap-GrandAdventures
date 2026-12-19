@@ -468,6 +468,9 @@ func _map_page() -> Control:
 	map_ink=TreasureMapInk.new()
 	map_ink.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	map_ink.plate_selected.connect(_select_illustration)
+	map_ink.resized.connect(func():
+		if _plate_open and _plate_index<_plate_ids.size():
+			map_plate.set_pin.call_deferred(map_ink.pin_position(_plate_ids[_plate_index])))
 	panel.add_child(map_ink)
 	map_plate=ATLAS_PLATE.new()
 	map_plate.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -544,11 +547,12 @@ func _show_illustration(id:String, fresh:bool) -> void:
 	_plate_index=_plate_ids.find(id)
 	_plate_open=true
 	_map_generation+=1
-	map_heading.text="New discovery" if fresh else "Atlas plates"
-	map_ink.hide()
+	map_heading.text="Mountain Atlas"
+	map_ink.show()
+	map_ink.set_selected(id)
 	map_plate.show()
-	map_plate.show_entry(_plate_entries[id],fresh)
-	map_back.text="Chart"
+	map_plate.show_entry(_plate_entries[id],fresh,map_ink.pin_position(id))
+	map_back.text="Close art"
 	map_illustrations.hide()
 	map_plans.hide()
 	map_previous.visible=_plate_ids.size()>1
@@ -561,6 +565,7 @@ func _close_plate() -> void:
 	_plate_open=false
 	map_heading.text="Mountain Atlas"
 	map_back.text="Back"
+	map_ink.set_selected("")
 	map_ink.show()
 	map_plate.hide()
 	map_plate.clear_plate()

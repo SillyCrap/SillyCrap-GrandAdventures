@@ -31,14 +31,14 @@ const RUMOR_FROM := {
 # exists until that location's live builder registers a verified walking anchor.
 # The city is always secret until physical discovery, even after its gate unlocks.
 const RESERVED := {
-	"old_survey_walk": {"title":"Old Survey Walk","kind":"trail","uv":Vector2(.336,.314),"parent":"jade_mine","r":4.4,"h":3.0,"secret":true},
-	"golden_chasm": {"title":"Golden Honey Chasm","kind":"cave","uv":Vector2(.17,.297),"parent":"old_survey_walk","r":5.2,"h":3.4,"secret":true},
-	"pirate_docks": {"title":"Cat Burglar Pirate Docks","kind":"dock","uv":Vector2(.924,.49),"parent":"cloud_dock","r":5.5,"h":3.4,"secret":true},
-	"carl_terrace": {"title":"Carl’s Quiet Terrace","kind":"trail","uv":Vector2(.705,.46),"parent":"wind_bell","r":4.2,"h":2.5},
-	"casey_tavern": {"title":"Casey’s Tumbledown Tavern","kind":"town","uv":Vector2(.32,.93),"parent":"lantern_town","r":5.3,"h":3.2},
-	"brassworks": {"title":"Belton’s Brassworks","kind":"town","uv":Vector2(.18,.215),"parent":"gloom_wharf","r":5.4,"h":3.6},
-	"chasm_settlements": {"title":"Chasm Settlements","kind":"town","uv":Vector2(.683,.549),"parent":"summit_camp","r":6.0,"h":3.5},
-	"grand_bee_latis": {"title":"Grand Bee-latis","kind":"town","uv":Vector2(.068,.415),"parent":"bee_cave","r":5.6,"h":3.1,"secret":true},
+	"old_survey_walk": {"title":"Old Survey Walk","kind":"trail","uv":Vector2(0.336, 0.587),"parent":"jade_mine","r":4.4,"h":3.0,"secret":true},
+	"golden_chasm": {"title":"Golden Honey Chasm","kind":"cave","uv":Vector2(0.272, 0.639),"parent":"old_survey_walk","r":5.2,"h":3.4,"secret":true},
+	"pirate_docks": {"title":"Cat Burglar Pirate Docks","kind":"dock","uv":Vector2(0.943, 0.473),"parent":"cloud_dock","r":5.5,"h":3.4,"secret":true},
+	"carl_terrace": {"title":"Carl’s Quiet Terrace","kind":"trail","uv":Vector2(0.748, 0.378),"parent":"wind_bell","r":4.2,"h":2.5},
+	"casey_tavern": {"title":"Casey’s Tumbledown Tavern","kind":"town","uv":Vector2(0.327, 0.893),"parent":"lantern_town","r":5.3,"h":3.2},
+	"brassworks": {"title":"Belton’s Brassworks","kind":"town","uv":Vector2(0.238, 0.367),"parent":"gloom_wharf","r":5.4,"h":3.6},
+	"chasm_settlements": {"title":"Chasm Settlements","kind":"town","uv":Vector2(0.391, 0.517),"parent":"summit_camp","r":6.0,"h":3.5},
+	"grand_bee_latis": {"title":"Grand Bee-latis","kind":"town","uv":Vector2(0.075, 0.617),"parent":"bee_cave","r":5.6,"h":3.1,"secret":true},
 }
 
 
