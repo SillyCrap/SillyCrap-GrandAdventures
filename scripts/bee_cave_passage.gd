@@ -129,6 +129,7 @@ func build(terrain: Terrain, light_layers: int) -> BeeCavePassage:
 	# surface can be seen from behind. Give it the cave’s own triplanar
 	# stone and fit fractured visual footing along both outer cheeks.
 	_surface("TunnelRock", wall_faces, cavern_rock, light_layers)
+	preload("res://scripts/visual/mineral_cuts.gd").passage(self, stations, rims, light_layers)
 	_terminal_bedding(stations,rims,cavern_rock,light_layers)
 	_chamber_underpinning(stations,cavern_rock,light_layers)
 	var walkable: Array[Vector3] = near_floor_faces.duplicate()

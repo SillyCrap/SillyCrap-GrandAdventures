@@ -36,6 +36,10 @@ static func dress(parent: Node3D, center: Vector3) -> void:
 	_bridge(spans, _landing(SHELVES[3], 1.0), _landing(SHELVES[0], -1.0), 0.88, 1.48, 7)
 	_finish(root, geology, "GeologicMossShelves", true)
 	_finish(root, spans, "HighRopeServiceSpans", false)
+	var lips := PackedVector3Array()
+	for i in SHELVES.size():
+		lips.append(lip(i))
+	preload("res://scripts/visual/mineral_cuts.gd").terraces(root, lips)
 
 
 static func lip(index: int) -> Vector3:
@@ -52,6 +56,7 @@ static func _surface() -> SurfaceTool:
 
 static func _finish(root: Node3D, st: SurfaceTool, label: String, shelves: bool) -> void:
 	st.generate_normals()
+	st.index()
 	var piece := MeshInstance3D.new()
 	piece.name = label
 	piece.mesh = st.commit()

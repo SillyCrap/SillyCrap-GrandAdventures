@@ -62,3 +62,99 @@ static func shaft(parent: Node3D, entry: Vector3, mask: int) -> void:
 				STRATA.ledge(rock,Transform3D(INVERT,pin),1.25,1.24+.21*absf(j),
 					1.64,9+bay+j,BASALT[bay%4],Color("#605550"))
 	_install(parent,"JadeArch",entry,mask,rock,ore)
+
+
+# Radius and height pairs. Vary the profile of the neck and the bead at the
+# end so the pendant reads as viscous amber even without transparency.
+const AMBER := [Vector2(.23,0),Vector2(.10,.21),Vector2(.04,.56),
+	Vector2(.068,.85),Vector2(.052,.94),Vector2(.016,1)]
+const CAP := [Vector2(.075,.60),Vector2(.44,.69),Vector2(.42,.78),
+	Vector2(.22,.97),Vector2(.046,1.0)]
+const TEAL := Color("#36bdc2")
+const GOLD := Color("#eda445")
+
+
+static func _profile(art, at: Vector3, basis: Basis, height: float, rings: Array,
+		tint: Color, under: Color, seed_: int) -> void:
+	var prev := PackedVector3Array()
+	for row in rings.size():
+		var ring := PackedVector3Array()
+		var p: Vector2 = rings[row]
+		for j in 7:
+			var angle := j*TAU/7.0
+			var r := p.x*(1.0+.09*sin(seed_+j*2.5))
+			var y := p.y+p.x*.095*cos(j*3.7+seed_)
+			ring.append(at + basis*Vector3(r*cos(angle),y,r*sin(angle))*height)
+		if row > 0:
+			for j in 7:
+				var k := (j+1)%7
+				var shade := under if row == 1 else tint
+				shade = shade.lightened(.07+.07*cos(j*2.5+seed_))
+				art.tri(prev[j],prev[k],ring[k],shade)
+				art.tri(prev[j],ring[k],ring[j],shade.lightened(.054))
+		prev = ring
+	for j in range(1,6):
+		art.tri(prev[0],prev[j],prev[j+1],tint.lightened(.28))
+
+
+static func _cluster(bed, bright, root: Vector3, side: float, seed_: int) -> void:
+	STRATA.ledge(bed, Transform3D(Basis.IDENTITY,root),.62,.38,.81,
+		seed_,Color("#574a39"),Color("#6c783c"))
+	for j in 4:
+		var foot := root + Vector3(-side*(.13+.15*sin(seed_+j)),.21,(j-1.5)*.24)
+		var h: float = [.54, .89, .43, .63][j]
+		var basis := Basis(Vector3.BACK,side*(.14+.22*sin(seed_+j))) * Basis(Vector3.RIGHT,(j-1.5)*.34)
+		var tint := TEAL if (seed_+j)%3 else GOLD
+		bed.beam(foot,foot+basis.y*h*.73, .115*h,.125*h,Color("#ffd594").lerp(tint,.33))
+		_profile(bright,foot,basis,h,CAP,tint,tint.lightened(.58),seed_+j)
+
+
+static func _honey(rock, bright, mount: Vector3, scale_: float, seed_: int, basis: Basis) -> void:
+	var xf := Transform3D(basis*INVERT,mount)
+	STRATA.ledge(rock,xf,1.07*scale_,.52*scale_,.74*scale_,seed_,
+		Color("#66513c"),Color("#744922"))
+	STRATA.ledge(bright,xf,.79*scale_,.57*scale_,.58*scale_,seed_,
+		Color("#9e541c"),Color("#ce761a"))
+	for j in 5:
+		var delta := Vector3((j-2)*.238,.33,.15*cos(j*2.87+seed_))
+		var length := (.44+.58*absf(sin(j*1.75+seed_)))*scale_
+		_profile(bright,xf*(delta*scale_),INVERT,length,AMBER,Color("#ed9d17"),
+			Color("#b96309"),seed_+j)
+
+
+## Use the actual cross sections, including their wandering radius. Start
+## beyond the daylight shaft. Leave the near entrance and final joint alone.
+static func passage(parent: Node3D, stations: Array[Vector3], rims: Array[PackedVector3Array],
+		mask: int) -> void:
+	var stone := PAINT.new()
+	var bright := PAINT.new()
+	var origin := stations[stations.size()/2]
+	var next_z := -152.3
+	var group := 0
+	for i in stations.size():
+		var center := stations[i]
+		if center.z > next_z or center.z < -183.0:
+			continue
+		var side := -1.0 if group%2 else 1.0
+		var rim := rims[i]
+		var root := rim[0 if side < 0 else -1]-origin
+		root.x -= .18*side
+		_cluster(stone,bright,root,side,group)
+		var ceiling := rim[5 if side > 0 else 9]-origin
+		# Leave additional headroom where the steep slope levels out.
+		var size := .49 if center.z < -178.0 else .77+.12*sin(group)
+		_honey(stone,bright,ceiling,size,group,Basis.IDENTITY)
+		next_z = center.z - 3.46 - .72*cos(group*2.1)
+		group += 1
+	_install(parent,"HoneyGrotto",origin,mask,stone,bright)
+
+
+static func terraces(parent: Node3D, lips: PackedVector3Array) -> void:
+	var stone := PAINT.new()
+	var bright := PAINT.new()
+	for i in lips.size():
+		var lip := lips[i]
+		var out := Vector3(lip.x,0,lip.z).normalized()
+		var basis := Basis.looking_at(-out)
+		_honey(stone,bright,lip-Vector3.UP*.43,1.72+.33*sin(i*2.5),17+i,basis)
+	_install(parent,"AmberFalls",Vector3.ZERO,2,stone,bright)
