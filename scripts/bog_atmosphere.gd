@@ -2,6 +2,29 @@ extends RefCounted
 class_name BogAtmosphere
 ## Shared visual-only honey and low mist. No effect on sticky depth, crossings or weather.
 
+const SWELL := """
+float swell(vec2 p, float time) {
+	float a = sin(p.x * 1.12 + p.y * 0.87 + sin(p.y * 0.57 - time * 0.11) * 0.67 - time * 0.17);
+	float b = cos(p.x * 0.53 - p.y * 1.16 + sin(p.x * 0.58 + time * 0.15) * 0.53 + time * 0.13);
+	return a * 0.51 + b * 0.38 + a * b * 0.11;
+}
+"""
+
+const LEAF_SHADER := """
+shader_type spatial;
+render_mode cull_disabled;
+instance uniform vec3 pool_origin;
+""" + SWELL + """
+void vertex() {
+	vec2 local = MODEL_MATRIX[3].xz - pool_origin.xz;
+	VERTEX.y += 0.048 * swell(local + vec2(pool_origin.y * 0.23), TIME);
+}
+void fragment() {
+	ALBEDO = COLOR.rgb;
+	ROUGHNESS = 0.54;
+}
+"""
+
 const POOL_SHADER := """
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx, cull_back;
@@ -10,11 +33,7 @@ varying vec2 ground_xy;
 varying float bank;
 varying float basin;
 varying float shallows;
-float swell(vec2 p, float time) {
-	float a = sin(p.x * 1.12 + p.y * 0.87 + sin(p.y * 0.57 - time * 0.11) * 0.67 - time * 0.17);
-	float b = cos(p.x * 0.53 - p.y * 1.16 + sin(p.x * 0.58 + time * 0.15) * 0.53 + time * 0.13);
-	return a * 0.51 + b * 0.38 + a * b * 0.11;
-}
+""" + SWELL + """
 void vertex() {
 	ground_xy = VERTEX.xz;
 	bank = COLOR.g;
@@ -26,16 +45,20 @@ void vertex() {
 void fragment() {
 	vec2 p = ground_xy + vec2(seed * 0.23);
 	float t = TIME;
-	float h = swell(p,t);
-	float sx = (swell(p + vec2(0.12, 0.0), t) - h) * 0.34;
-	float sy = (swell(p + vec2(0.0, 0.12), t) - h) * 0.34;
+	// Local derivatives of the two waves replace two more full swell samples.
+	float a = p.x*1.12 + p.y*0.87 + sin(p.y*0.57-t*0.11)*0.67 - t*0.17;
+	float b = p.x*0.53 - p.y*1.16 + sin(p.x*0.58+t*0.15)*0.53 + t*0.13;
+	float h = sin(a)*0.51 + cos(b)*0.38 + sin(a)*cos(b)*0.11;
+	vec2 da = vec2(1.12,0.87+0.3819*cos(p.y*0.57-t*0.11));
+	vec2 db = vec2(0.53+0.3074*cos(p.x*0.58+t*0.15),-1.16);
+	vec2 slope = (cos(a)*(0.51+0.11*cos(b))*da - sin(b)*(0.38+0.11*sin(a))*db)*0.071;
 	float calm_edge = 1.0 - smoothstep(0.72, 0.99, bank);
-	vec3 perturb = (VIEW_MATRIX * vec4(-sx * calm_edge, 0.0, -sy * calm_edge, 0.0)).xyz;
+	vec3 perturb = (VIEW_MATRIX * vec4(-slope.x * calm_edge, 0.0, -slope.y * calm_edge, 0.0)).xyz;
 	NORMAL = normalize(NORMAL + perturb);
 	float thick = smoothstep(0.16, 0.88, basin + h * 0.16);
 	float warm_fresnel = pow(1.0 - clamp(dot(VIEW, NORMAL),0.0,1.0), 3.8);
 	// Copper and amber through the body, thin and warmer where it meets the moss.
-	vec3 surface = mix(vec3(0.49, 0.282, 0.073), vec3(0.206, 0.107, 0.026), thick);
+	vec3 surface = mix(vec3(0.57, 0.258, 0.036), vec3(0.248, 0.082, 0.012), thick);
 	surface *= 0.94 + h * 0.1;
 	float silt = 0.5 + 0.5*sin(p.x*2.97 + sin(p.y*3.84)*1.7)*cos(p.y*2.18+p.x*0.71);
 	vec3 ooze = mix(vec3(0.29,0.16,0.045),vec3(0.54,0.32,0.092),silt);
@@ -54,9 +77,14 @@ void fragment() {
 	float seam_gloss = pow(max(0.0,cos(ribbon_phase)),17.0)
 		* smoothstep(-0.41,0.61,sin(p.y*.74 + h*1.32 + t*.08))
 		* calm_edge * (0.24+0.60*sky_band);
-	ALBEDO = mix(surface,vec3(0.73,0.54,0.29),sky_glaze*0.48+long_gloss*0.32+seam_gloss*0.16);
+	// Thin broken glints and a darker amber meniscus at the actual fitted edge.
+	float edge = smoothstep(0.70,0.95,bank + 0.023*h);
+	float ripple = cos(46.0*bank + 1.4*h - t*0.53 + 0.55*streak);
+	float rim = smoothstep(0.91,1.0,ripple)*smoothstep(0.45,0.84,bank)*(1.0-shallows);
+	surface *= 1.0 - edge*0.27;
+	ALBEDO = mix(surface,vec3(0.85,0.65,0.34),sky_glaze*0.53+long_gloss*0.42+seam_gloss*0.32+rim*0.28);
 	EMISSION = vec3(0.81, 0.52, 0.18) * (highlight * 0.61 + sky_glaze*0.050 + long_gloss*0.052)
-		+ vec3(0.91,0.72,0.46) * seam_gloss * 0.16;
+		+ vec3(0.91,0.72,0.46) * (seam_gloss * 0.34 + rim * 0.18);
 	ROUGHNESS = mix(0.36, 0.215, thick) + (1.0 - warm_fresnel) * 0.05 + shallows*0.21;
 	SPECULAR = 0.39 + sky_glaze * 0.21;
 	CLEARCOAT = mix(0.16, 0.37, thick) * (1.0 - shallows*0.72);
@@ -232,12 +260,12 @@ static func add_bank_mist(parent: Node3D, origin: Vector2, radius: float, y: flo
 		_vapor_sheet(parent, "LowBogMist_%d_%d" % [key, i], _mist_finish,
 			Vector3(at.x, y + 0.61 + i * 0.18, at.y),
 			Vector2(radius * (1.42 + i * 0.10), 1.95 + i * 0.11),
-			float(key) * 1.92 + i * 2.8, 0.71 + 0.038 * i)
+			float(key) * 1.92 + i * 2.8, 0.47 + 0.032 * i)
 	for i in (5 if key == 5 else 3):
 		var angle := key * 1.22 + i * 2.34
 		var at := origin + Vector2(cos(angle), sin(angle)) * radius * (0.31 + i * 0.083)
 		var tall := (3.65 + 0.65 * ((key + i) % 4)) * (1.13 if key == 5 else 1.0)
-		add_steam(parent, Vector3(at.x, y + 0.04, at.y), tall, float(key * 3 + i) * 2.49, 1.05)
+		add_steam(parent, Vector3(at.x, y + 0.04, at.y), tall, float(key * 3 + i) * 2.49, 0.70)
 
 
 # A few connected low banks behind the pools rather than tall, uniform fog walls.

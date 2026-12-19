@@ -209,52 +209,82 @@ static func fence(parent: Node3D, a: Vector3, b: Vector3, wood: Material) -> voi
 		parent.add_child(rail)
 
 
-## A string of little prayer flags from [a] to [b], sagging in the middle.
+## Each span gets one cloth draw plus the sagging cord. Dye and wind
+## phase live on the instances, so every panel can still move independently.
+static var _flag: QuadMesh
+
+
 static func flags(parent: Node3D, a: Vector3, b: Vector3) -> void:
-	var colours := [Color(0.2, 0.45, 0.9), Color(0.95, 0.95, 0.95), Color(0.85, 0.15, 0.15), Color(0.2, 0.7, 0.3), Color(0.98, 0.8, 0.15)]
 	var n := int(a.distance_to(b) / 0.7)
-	for k in n:
-		var t := (k + 0.5) / float(n)
-		var p := a.lerp(b, t) - Vector3(0, sin(t * PI) * 1.2, 0)
-		var f := MeshInstance3D.new()
-		var qm := QuadMesh.new(); qm.size = Vector2(0.42, 0.5); qm.subdivide_width = 3; qm.subdivide_depth = 3
+	if n <= 0:
+		return
+	if not _flag:
+		_flag = QuadMesh.new()
+		_flag.size = Vector2(0.42,0.5)
+		_flag.subdivide_width = 3
+		_flag.subdivide_depth = 3
 		var mat := ShaderMaterial.new()
-		mat.shader = _flag_shader()
-		mat.set_shader_parameter("colour", colours[k % colours.size()])
-		mat.set_shader_parameter("phase", float(k) * 0.9)
-		qm.material = mat
-		f.mesh = qm
-		f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var perp := (b - a).cross(Vector3.UP).normalized()
-		f.position = p - Vector3(0, 0.27, 0)
-		f.rotation.y = atan2(perp.x, perp.z)                     # the flag faces across the string
-		parent.add_child(f)
+		mat.shader = Shader.new()
+		mat.shader.code = FLAG_SHADER
+		_flag.material = mat
+	var colours := [Color("#355791"),Color("#ece0c3"),Color("#bb3629"),Color("#298368"),Color("#dda338")]
+	var span := MultiMesh.new()
+	span.transform_format = MultiMesh.TRANSFORM_3D
+	span.use_colors = true
+	span.use_custom_data = true
+	span.mesh = _flag
+	span.instance_count = n
+	var cord := preload("res://scripts/visual/painted_mesh.gd").new()
+	var previous := a
+	for k in n:
+		var t := (k+1.0)/n
+		var point := a.lerp(b,t)-Vector3.UP*sin(t*PI)*1.2
+		var segment := point-previous
+		var tangent := segment.normalized()
+		var face := tangent.cross(Vector3.UP).normalized()
+		if face.is_zero_approx():
+			face = Vector3.BACK
+		var basis := Basis(tangent,face.cross(tangent),face)
+		var center := (previous+point)*0.5-basis.y*0.25
+		span.set_instance_transform(k,Transform3D(basis,center))
+		span.set_instance_color(k,colours[k%colours.size()])
+		span.set_instance_custom_data(k,Color(fposmod(k*0.9,TAU)/TAU,0,0,1))
+		cord.beam(previous,point,0.023,0.023,Color("#523321"))
+		previous = point
+	var cloth := MultiMeshInstance3D.new()
+	cloth.name = "PrayerFlags"
+	cloth.multimesh = span
+	cloth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cloth.extra_cull_margin = 1.1
+	parent.add_child(cloth)
+	cord.install(parent,"PrayerCord")
 
 
-static var _flag_sh: Shader
-
-
-## Flags hang from their top edge and stream out on the wind, rippling.
-static func _flag_shader() -> Shader:
-	if _flag_sh == null:
-		_flag_sh = Shader.new()
-		_flag_sh.code = """
+const FLAG_SHADER := """
 shader_type spatial;
 render_mode cull_disabled;
 global uniform vec3 wind;
-uniform vec4 colour : source_color;
-uniform float phase;
 void vertex() {
-	float hang = clamp((0.25 - VERTEX.y) / 0.5, 0.0, 1.0);          // 0 at the string, 1 at the free edge
-	vec3 w = (inverse(MODEL_MATRIX) * vec4(wind, 0.0)).xyz;
-	float s = length(wind);
-	float ripple = sin(TIME * (4.0 + s) + phase + VERTEX.x * 6.0) * 0.06 * (0.5 + s * 0.1);
-	VERTEX += vec3(w.x, 0.0, w.z) * hang * 0.05 + vec3(0.0, 0.0, ripple * hang);
-	VERTEX.y += hang * min(s * 0.03, 0.2);                           // lifted out by a strong wind
+	float hang = clamp((0.25-VERTEX.y)*2.0,0.0,1.0);
+	vec3 w = transpose(mat3(MODEL_MATRIX))*wind;
+	float speed = length(wind);
+	float wave = TIME*(4.0+speed)+INSTANCE_CUSTOM.r*TAU+VERTEX.x*6.0;
+	float ripple = 0.06*(0.5+speed*0.1);
+	VERTEX += vec3(w.x,0.0,w.z)*hang*0.05;
+	VERTEX.z += sin(wave)*ripple*hang;
+	VERTEX.y += hang*min(speed*0.03,0.2);
+	NORMAL = normalize(vec3(-6.0*cos(wave)*ripple*hang,2.0*sin(wave)*ripple,1.0));
 }
 void fragment() {
-	ALBEDO = colour.rgb;
-	ROUGHNESS = 0.8;
+	// Narrow woven border and a stamped mountain diamond. Filter the
+	// small print away before it can sparkle in distant or split views.
+	vec2 edge = min(UV,1.0-UV);
+	float ink = 1.0-smoothstep(0.009,0.026,abs(min(edge.x,edge.y)-0.074));
+	vec2 q = abs(UV-0.5);
+	float stamp = 1.0-smoothstep(0.024,0.051,abs(q.x+q.y*1.2-0.205));
+	float detail = 1.0-smoothstep(0.042,0.12,fwidth(UV.x)+fwidth(UV.y));
+	vec3 dye = COLOR.rgb;
+	ALBEDO = mix(dye,vec3(0.91,0.70,0.33),detail*max(ink,stamp)*0.69);
+	ROUGHNESS = 0.88;
 }
 """
-	return _flag_sh

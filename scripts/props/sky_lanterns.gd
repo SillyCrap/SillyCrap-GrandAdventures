@@ -16,7 +16,31 @@ var _batches: Array[MultiMesh] = []
 var _wicks: MultiMesh
 var _sizes := PackedFloat32Array()
 var origin := Vector3.ZERO
-var paper: StandardMaterial3D
+var paper: ShaderMaterial
+static var _paper_shader: Shader
+const PAPER_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled;
+uniform vec4 dye : source_color;
+uniform vec4 flame : source_color;
+varying float height;
+varying float pulse;
+varying float rib;
+void vertex() {
+	height = VERTEX.y+0.25;
+	pulse = 0.94+0.06*sin(TIME*3.1+float(INSTANCE_ID)*2.47);
+	rib = mod(float(VERTEX_ID),2.0)*2.0-1.0;
+}
+void fragment() {
+	float heat = (1.0-smoothstep(0.03,0.46,height))*pulse;
+	float edge = smoothstep(0.012,0.039,min(height,0.5-height));
+	vec3 paper = mix(dye.rgb,vec3(1.0,0.78,0.31),heat*0.82);
+	float lattice = mix(0.90,1.0,smoothstep(-1.0,-0.43,rib));
+	ALBEDO = mix(dye.rgb*0.38,paper*lattice,edge);
+	EMISSION = flame.rgb*(0.56+heat*1.90)*edge;
+	ALPHA = dye.a;
+}
+"""
 var spread := 10.0                  # how far round the origin they start
 var hover := false                  # hover: they hang over the place bobbing and drifting (not off up and away)
 
@@ -37,14 +61,13 @@ func build(at: Vector3, count := COUNT, spread_ := 10.0, hover_ := false) -> Sky
 	var dyes := mini(TINTS.size(),count) if hover else 1
 	for j in dyes:
 		var tint: Array = TINTS[j]
-		var m := StandardMaterial3D.new()
-		m.albedo_color = tint[0]
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.emission_enabled = true
-		m.emission = tint[1]
-		m.emission_energy_multiplier = 2.6
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		if not _paper_shader:
+			_paper_shader = Shader.new()
+			_paper_shader.code = PAPER_SHADER
+		var m := ShaderMaterial.new()
+		m.shader = _paper_shader
+		m.set_shader_parameter("dye",tint[0])
+		m.set_shader_parameter("flame",tint[1])
 		if j == 0:
 			paper = m
 		var number := ceili(float(count-j)/dyes)
