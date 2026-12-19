@@ -143,6 +143,11 @@ Source inspection shows the intended legs; walk and ride them in a full build wi
 - [ ] Give each stretch one feature that belongs there: loading gear and survey marks in the mine, a wind shelter or lookout on the high trail, or ferry supplies and waiting passengers at a port. Use local rock, snow and water to frame it. Keep a few quiet stretches for pacing rather than carpeting every passage with props.
 - [ ] Put discoveries and activity in side pockets, not down the center. Keep signs readable from both directions, preserve cart and ferry clearance, and test with two players before closing the item.
 
+## New concept locations
+
+- [ ] Review the new location references and use them to fill quieter map sections without turning every passage into a destination.
+- [ ] **Pirate-cat area:** Keep its dolphins scenery-only, with independent paths that fly away into the clouds as a nod to the separate pirate-cat game. No call, mount, ride, boarding prompt, player transfer or route on the playable ferry map. Stage the departure where it can be watched without wandering into the active ferry corridor. Confirm the location and layout against the new concept art before placing it.
+
 ## After the 10/10 map pass
 
 - [ ] **Police officer's snow cone.** Animate the cop taking out a cone,
