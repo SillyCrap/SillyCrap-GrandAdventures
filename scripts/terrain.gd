@@ -208,6 +208,13 @@ func height_at(x: float, z: float) -> float:
 	var nearest := _nearest(x, z)
 	var h := _raw_height_near(x, z, nearest)
 	if nearest[0] <= 0.0:
+		# Bring the hidden terrain up to the north lip of the Summit Camp floor.
+		# Taper into the trail shoulders; the surrounding boundary guards stay put.
+		var summit_y := MountainLevel.SUMMIT.y
+		if is_equal_approx(nearest[1], summit_y) and z >= -190.0 and z < -184.75 and x > -6.0 and x < 8.5:
+			var across := smoothstep(-6.0, -2.5, x) * (1.0 - smoothstep(5.0, 8.5, x))
+			var seam := 1.0 - smoothstep(-190.0, -184.75, z)
+			return lerpf(h, summit_y - 0.06, across * seam)
 		# Match the heightfield to the far edge of Cloud Dock underneath the hidden path,
 		# rather than leaving the normal 1.2 m terrain-to-floor drop at the trail mouth.
 		if z > -54.5 and z < -46.5 and x > 63.0 and x <= 66.0:
