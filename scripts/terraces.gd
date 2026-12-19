@@ -256,7 +256,7 @@ func _river_drain(terrain: Terrain) -> void:
 
 
 ## Stone stairs from [a] up to [b] (a ramp underneath to walk up, steps on top to look at), [w] wide.
-func _stairs(a: Vector3, b: Vector3, w: float) -> void:
+func _stairs(a: Vector3, b: Vector3, w: float, exact_contact := false) -> void:
 	var run := Vector2(b.x - a.x, b.z - a.z)
 	var length := run.length()
 	var rise := b.y - a.y
@@ -269,6 +269,11 @@ func _stairs(a: Vector3, b: Vector3, w: float) -> void:
 	cs.shape = bs
 	cs.position = slope * 0.5 + Vector3(0, -0.15, 0)
 	cs.rotation.x = -atan2(rise, length)
+	if exact_contact:
+		# Center the box under its own normal, not world vertical: the
+		# physical top now meets the authored toe and crest exactly.
+		cs.position = slope * .5 - Basis(Vector3.RIGHT, cs.rotation.x) * Vector3.UP * .15
+	root.set_meta("stair_target", b)
 	root.add_child(cs)
 	var n := maxi(3, int(rise / 0.32))
 	var stone := Mats.stone()

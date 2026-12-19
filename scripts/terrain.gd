@@ -211,7 +211,7 @@ func height_at(x: float, z: float) -> float:
 	h = HighMountain.shape(x, z, Valley.shape(x, z, _gorges(x, z, River.carve(x, z, h))))
 	var shaped := GLACIER_TARN.shape(x, z, MedusaShrine.shape_land(x, z, Ridge.shape_landing(x, z, h)))
 	shaped = Ridge.meltwater_grade(x,z,GLACIER_TARN.trail_grade(x,z,shaped))
-	return shaped + _cloud_dock_escarpment(x,z)
+	return Ridge.stair_terrain_grade(x,z,shaped + _cloud_dock_escarpment(x,z))
 
 
 ## One connected headwall behind the east quay, sampled by both terrain
@@ -368,7 +368,9 @@ func _make() -> Array:
 			# At 0.32 of a grid step adjacent vertices cannot exchange
 			# winding, even across two differently oriented rock grooves.
 			var bounded := Vector2(p.x-x,p.z-z).limit_length(rs*0.32)
-			verts[j * rw + i] = Vector3(x+bounded.x,p.y,z+bounded.y)
+			var visual_xz := Vector2(x,z)+bounded
+			p.y = Ridge.stair_terrain_grade(visual_xz.x,visual_xz.y,p.y)
+			verts[j * rw + i] = Vector3(visual_xz.x,p.y,visual_xz.y)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for v in verts:
