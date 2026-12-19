@@ -112,7 +112,8 @@ score to an unreviewed room or route.
 
 ## Cart routes and Cliffworks mountain follow-up
 
-- [ ] **Make the outdoor rail bed read as a rickety railway, not a paved path.** Expose worn, uneven ties and weathered bracing, vary ballast and snow at the edges, and keep the separate foot lane obvious. Keep the rail gauge, wheel contact, boarding pads, guards, ride motion and collision intact unless separately tested.
+- [ ] **Make the outdoor rail bed read as a rickety railway, not a paved path.** Expose worn, uneven ties, open trestle bracing and small ballast pockets. The target is a track-only span with room to stand at stations, not a parallel public sidewalk. Keep the rail gauge, ride curve, wheel contact and boarding clearances.
+- [ ] **Build and verify a hidden walking bypass before removing the open foot lane.** An old miners’ passage behind the Cliffworks rock face should link the lower railhead to the upper Ash Adit approach in both directions without using a cart or trespassing on its tracks. Keep boarding and the middle transfer on station landings. Entrance positions, physical separation, guidance, return travel and local co-op all need live checks before the exposed walkway is removed.
 - [ ] **Overhaul the mountainside around Cliffworks.** Use the mountain-path concept for eroded faces, broken rock shelves, snow collected on ledges and trestles visibly anchored in rock. Review from the walking lane and a wider view; verify the route, nearby public trail, station landings and cart clearance before shipping.
 - [ ] **Every cart path must lead to a named destination outside the mines.** Inventory all five authored shuttles in both directions. For intermediate stops, require a clear, playable transfer or onward route; a dead-end siding, scenery or an unsigned walk back to the exchange does not count.
 
@@ -121,7 +122,7 @@ score to an unreviewed room or route.
 | Great Hall to Honeyvein Lower Works | No outside destination on this leg in current source. Add a distinct, reachable world exit rather than counting the return to the Great Hall. Destination TBD. |
 | Great Hall to Cliffworks transfer | Verify the portal to the open-air Cliffworks railhead and its connection to the ordinary mountain trail. |
 | Great Hall to Ash Adit | Verify the handoff from the cart to the Mount Gloom exit. |
-| Cliffworks lower railhead to middle landing | Verify a clear transfer to the upper shuttle or a connection onward by foot; no stranded passengers. |
+| Cliffworks lower railhead to middle landing | Verify a clear off-track transfer to the upper shuttle, with a signed way to the hidden bypass if the player gets off here. No stranded passengers. |
 | Cliffworks middle landing to upper stop | Verify the signed route through Ash Adit to Mount Gloom and the return trip. |
 
 Source inspection shows the intended legs; walk and ride them in a full build with live characters before marking the checklist complete.
