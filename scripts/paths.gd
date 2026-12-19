@@ -10,7 +10,13 @@ static func weight(x: float, z: float) -> float:
 	w = maxf(w, _along(x, z, HighMountain.TRAIL, HighMountain.TRAIL_W * 0.75, 1.0, true))
 	w = maxf(w, _along(x, z, MedusaHollow.PATH, MedusaHollow.PATH_W * 0.7, 0.45, false))
 	var hidden := MedusaShrine.trail_at(Vector2(x, z)).x
-	w = maxf(w, 0.47 * (1.0 - smoothstep(0.62, 2.0, hidden)))
+	if hidden < 2.8:
+		# Keep the turnoff discreet. The worn middle emerges gradually as the path
+		# climbs; sheltered bends catch a little more snow than exposed stretches.
+		var climb := smoothstep(67.5, 86.0, x)
+		var edge := 2.36 + 0.31 * sin(x * 0.61 + z * 0.37)
+		var wear := lerpf(0.42, 0.88, climb) * (0.86 + 0.14 * sin(x * 0.47 - z * 0.19))
+		w = maxf(w, wear * (1.0 - smoothstep(0.48, edge, hidden)))
 	return w
 
 
