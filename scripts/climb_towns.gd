@@ -351,6 +351,7 @@ func _monastery(pad: Array, mountain: HighMountain = null) -> void:
 	var c: Vector3 = pad[0]; var r: float = pad[1]
 	# The old circular plaza gives way to an irregular forecourt beneath the hall.
 	_court_paving(c.y,mountain)
+	add_child(preload("res://scripts/frostbite_packed_edges.gd").new().build(self))
 	for row in CLOISTER_SHELVES:
 		_shelf_house(row,c.y,mountain,true)
 	_town_toe_drifts(mountain,c.y,true)

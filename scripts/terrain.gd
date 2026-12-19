@@ -1230,6 +1230,25 @@ void fragment() {
 		SPECULAR = mix(SPECULAR, mix(0.21, 0.39, damp), cover);
 		RIM *= 1.0 - cover;
 	}
+
+	// Continue the two local paver drifts over the existing ground surface.
+	// No snow decal, shadow caster, mesh, collision or extra texture sample.
+	if (marks && wpos.y > 146.2 && wpos.y < 151.5 &&
+			ground.x > -89.5 && ground.x < -70.5 && ground.y > -776.0 && ground.y < -762.1) {
+		vec2 axis=vec2(.9985,.055);
+		vec2 v=ground-vec2(-81.4,-764.82);
+		vec2 q=vec2(dot(v,axis),dot(v,vec2(-axis.y,axis.x)));
+		float drift_edge=1.0-smoothstep(0.28,1.0,length(q/vec2(4.65,1.73))+
+			(vn(ground*2.35)-.5)*.33+(vn(ground*5.8)-.5)*.17);
+		float drape=smoothstep(-.38,.23,q.y)*(1.0-smoothstep(.96,1.70,q.y));
+		float body = drift_edge*drape*smoothstep(.43,.83,wnorm.y);
+		float pockets = smoothstep(.33,.74,.59*vn(ground*3.8)+.41*vn(ground*8.1));
+		float mix_in = clamp(body*(.43+.51*pockets),0.0,.76);
+		vec3 powder_edge = mix(vec3(.61,.63,.67),vec3(.78,.79,.81),vn(ground*1.28));
+		ALBEDO=mix(ALBEDO,powder_edge,mix_in);
+		ROUGHNESS=mix(ROUGHNESS,.96,mix_in);
+	}
+
 	RIM_TINT = 0.23;
 }
 """

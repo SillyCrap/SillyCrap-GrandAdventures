@@ -39,6 +39,8 @@ func build(level) -> Terraces:
 		var flush_crest := i == 1
 		var crest_x: float = TIERS[i + 1][0] + (0.0 if flush_crest else 0.8)
 		_stairs(Vector3(TIERS[i][2] - 5.2, TIERS[i][4], z), Vector3(crest_x, TIERS[i + 1][4], z), 2.4, flush_crest)
+		if flush_crest:
+			preload("res://scripts/east_step_snow.gd").apply(stairs.back())
 	# A spring feeds the upper terrace, each catchpool feeds the next
 	# spillway, and the bottom spillway is carried into the glacier river.
 	var spring := Vector3(77.2, TIERS[4][4] + 0.10, 34.4)
