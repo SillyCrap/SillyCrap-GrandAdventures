@@ -171,6 +171,14 @@ Reviewed the five new images in StifflePets. These are placement proposals, not 
 - **Follow water and elevation for the other concepts.** Casey's wheel requires a real upstream feed, wheel channel and downhill outlet, and the old tavern site is not a reason to invent water. Carl's quiet terrace belongs on a sheltered lower bench with a stream and gentle access from Wind-Bell. Put Chasm Settlements at an existing public crossing whose bridge ends have rock anchors. Keep the Golden Honey Chasm hidden under the route. Put the pirate hideout on a cloud-facing side pocket well away from the passenger ferry approaches, where a launch into open cloud reads naturally.
 - [ ] Verify candidate heights and walkable connections in Main before placing permanent buildings. At the ports, test the swept dolphin wings, boarding decks and cameras, not just the flight centerline.
 
+## Golden Honey Chasm: ring encounter
+
+- [x] Import and preview the owner's [Mountain Snail (crawl)](https://drive.google.com/file/d/1jMNAODJ6uwTPVZia1XKRdGV28f3DbgFC/view) and [Golden Ring Slug (transformed)](https://drive.google.com/file/d/1XB6Y4E3M1Dlhqjg4xh_eax3lmPn7EBJi/view). The local review meshes use 15,000 triangles and one 1024px color texture apiece; the original OBJ uploads are unchanged. The source meshes are posed and unrigged.
+- [x] Isolated prototype: 3,600 seconds of active room occupancy, freezing with nobody present or while paused. Local co-op counts time once, not per person. Progress and a partly played reveal round-trip in the state test; the unlock edge fires once. Two routes passed 240 island floor probes. The ring pulls in motes and lifts, the small shape turns bright white, the silhouette expands into Super Slug, and a light ring washes outward before the colors return.
+- [ ] Connect the scene to the live Survey Walk route, actual player occupancy, save data and roster. Cave Super Slug is a grounded patrol NPC with a rigged walk and flex loop. Only player-controlled Super Slug can fly; animate the honey milk drink using the existing bottle design. The flight access rule was tested in isolation, not the flight movement or drink.
+- [ ] Verify from the live game: empty room, leave/re-enter, reload, split-screen and roster pick. Check the single bright beat from both cameras; avoid repeated flashing and avoid stealing camera input. No new build.
+- Prototype source: `tools/prototypes/golden_ring_slug/`. In that directory unzip both originals beneath `source/`, add a `source/.gdignore` and run `blender -b --python optimize.py -- Mountain_Snail` and `blender -b --python optimize.py -- Golden_Ring_Slug`. Keep source archives out of the repo. Import in Godot first. `test_slug.gd` runs headless; `showcase.gd` is a separate test entry, not loaded by Main. Set `SHOT_PATH` to an existing directory for captures.
+
 ## After the 10/10 map pass
 
 - [ ] **Police officer's snow cone.** Animate the cop taking out a cone,
