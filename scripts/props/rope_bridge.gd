@@ -47,6 +47,15 @@ func build(from: Vector3, to: Vector3, sag_ := 1.0, dressed := false) -> RopeBri
 			m.rotation = Vector3(-atan2(slope(t), 1.0), yaw, randf_range(-0.03, 0.03))
 		add_child(m)
 		planks.append([m, p, t])
+	# Hand lines and ties share one surface. Planks remain separate for footfall and wind.
+	var cord := CylinderMesh.new()
+	cord.radial_segments = 6
+	cord.rings = 0
+	cord.height = 1.
+	cord.top_radius = 1.
+	cord.bottom_radius = 1.
+	var lines := SurfaceTool.new()
+	lines.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for side in [-1.0, 1.0]:                                             # rope hand-lines, and the ropes under
 		for h in [0.95, -0.02]:
 			var segs := 24
@@ -54,14 +63,21 @@ func build(from: Vector3, to: Vector3, sag_ := 1.0, dressed := false) -> RopeBri
 				var t0 := float(k) / segs; var t1 := float(k + 1) / segs
 				var p0: Vector3 = point(t0) + across * side * (WIDTH * 0.5 + 0.05) + Vector3.UP * h
 				var p1: Vector3 = point(t1) + across * side * (WIDTH * 0.5 + 0.05) + Vector3.UP * h
-				_rope(p0, p1, (0.047 if h > 0.5 else 0.044) if dressed else (0.035 if h > 0.5 else 0.03))
+				_rope(lines, cord, p0, p1, (0.047 if h > 0.5 else 0.044) if dressed else (0.035 if h > 0.5 else 0.03))
 		for k in range(0, 13):                                           # ties from hand-line to deck
 			var t := float(k) / 12.0
 			var base: Vector3 = point(t) + across * side * (WIDTH * 0.5 + 0.05)
-			_rope(base, base + Vector3.UP * 0.95, 0.02)
+			_rope(lines, cord, base, base + Vector3.UP * 0.95, 0.02)
+	var rigging := MeshInstance3D.new()
+	rigging.name = "HandLinesAndTies"
+	rigging.mesh = lines.commit()
+	rigging.material_override = Mats.fiber_finish(true)
+	add_child(rigging)
 	for end in [[a, 0.0], [b, 1.0]]:                                    # posts at each end
 		for side in [-1.0, 1.0]:
 			var post := MeshInstance3D.new(); var pm := CylinderMesh.new()
+			pm.radial_segments = 12
+			pm.rings = 0
 			pm.top_radius = 0.1; pm.bottom_radius = 0.13; pm.height = 1.9; pm.material = dark
 			post.mesh = pm
 			post.position = (end[0] as Vector3) + across * side * (WIDTH * 0.5 + 0.12) + Vector3.UP * 0.75
@@ -78,8 +94,8 @@ func build(from: Vector3, to: Vector3, sag_ := 1.0, dressed := false) -> RopeBri
 		var mid := (p0 + p1) * 0.5
 		var basis := Basis.looking_at(d.normalized(), Vector3.UP)
 		for part in [[Vector3(WIDTH + 0.1, 0.2, d.length() + 0.06), Vector3(0, -0.13, 0)],
-				[Vector3(0.12, 0.7, d.length()), Vector3(-(WIDTH * 0.5 + 0.1), 0.35, 0)],
-				[Vector3(0.12, 0.7, d.length()), Vector3(WIDTH * 0.5 + 0.1, 0.35, 0)]]:
+				[Vector3(0.12, 0.96, d.length() + .055), Vector3(-(WIDTH * 0.5 + 0.05), 0.45, 0)],
+				[Vector3(0.12, 0.96, d.length() + .055), Vector3(WIDTH * 0.5 + 0.05, 0.45, 0)]]:
 			var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = part[0]
 			cs.shape = bs
 			cs.transform = Transform3D(basis, mid + basis * (part[1] as Vector3))
@@ -198,15 +214,9 @@ func slope(t: float) -> float:
 	return (p1.y - p0.y) / maxf(run, 0.001)
 
 
-func _rope(p0: Vector3, p1: Vector3, r: float) -> void:
-	var m := MeshInstance3D.new(); var cm := CylinderMesh.new()
-	cm.top_radius = r; cm.bottom_radius = r; cm.height = p0.distance_to(p1); cm.radial_segments = 5; cm.rings = 1
-	cm.material = Mats.fiber_finish(true)
-	m.mesh = cm
-	m.position = (p0 + p1) * 0.5
-	var d := (p1 - p0).normalized()
-	m.basis = _basis_y_to(d)
-	add_child(m)
+func _rope(batch: SurfaceTool, cord: CylinderMesh, p0: Vector3, p1: Vector3, r: float) -> void:
+	var basis := _basis_y_to((p1-p0).normalized()).scaled_local(Vector3(r,p0.distance_to(p1),r))
+	batch.append_from(cord,0,Transform3D(basis,(p0+p1)*.5))
 
 
 func _basis_y_to(d: Vector3) -> Basis:

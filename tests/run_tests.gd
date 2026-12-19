@@ -104,6 +104,7 @@ func _run() -> void:
 		"test_a_view_goes_to_its_players_device_and_back",
 		"test_player_five_pops_up_in_the_middle_and_can_be_squeezed",
 		"test_the_lower_street_and_the_valley_city",
+		"test_rails_block_walking_but_leave_the_crossings_open",
 		"test_the_mountain_path_climbs_to_a_perch",
 		"test_penguin_flocks_and_lanterns_fill_the_far_sky",
 		"test_everyone_picks_who_they_play",
@@ -134,7 +135,16 @@ func _run() -> void:
 		"test_shops_sell_power_ups_for_gold",
 		"test_townsfolk_leave_tracks_in_the_snow",
 	]
+	# Optionally run a named subset, e.g. -- test_the_lower_street_and_the_valley_city
+	var selected := OS.get_cmdline_user_args()
+	for pick in selected:
+		if pick not in tests:
+			push_error("Unknown test " + pick)
+			quit(2)
+			return
 	for t in tests:
+		if not selected.is_empty() and t not in selected:
+			continue
 		current = t
 		await _fresh()
 		var before := failures
@@ -741,8 +751,11 @@ func test_tails_and_scarves_blow_in_the_wind() -> void:
 
 func test_lanterns_swing_and_sky_lanterns_drift_up() -> void:
 	var lantern = null
+	# Resolve prop scripts after the autoloads. Their material dependencies
+	# can reference the running game and must not compile before it exists.
+	var hanging = load("res://scripts/props/lantern.gd")
 	for n in lv.get_children():
-		if n is HangingLantern:
+		if is_instance_of(n,hanging):
 			lantern = n; break
 	var sky = lv.sky
 	var y0: float = sky.lanterns[0][0].position.y
@@ -753,8 +766,9 @@ func test_lanterns_swing_and_sky_lanterns_drift_up() -> void:
 
 func test_the_washing_blows_in_the_wind() -> void:
 	var line = null
+	var laundry = load("res://scripts/props/laundry.gd")
 	for n in lv.get_children():
-		if n is Laundry:
+		if is_instance_of(n,laundry):
 			line = n; break
 	await frames(240)
 	check(line != null and line.started, "pegged out")
@@ -2279,10 +2293,31 @@ func test_lantern_pass_and_the_monastery() -> void:
 	var tw = lv.high.towns
 	check(tw != null and tw.houses.size() >= 10, "towns up the climb (%d buildings)" % (tw.houses.size() if tw else 0))
 	check(tw.sky.lanterns.size() >= 60 and tw.rising.lanterns.size() >= 20, "Lantern Pass: lanterns floating everywhere")
+	for rig in [tw.sky,tw.rising]:
+		var copies := 0
+		var batches := rig.find_children("*","MultiMeshInstance3D",true,false) as Array
+		for batch in batches:
+			copies += batch.multimesh.instance_count
+		check(copies == rig.lanterns.size()*2 and batches.size() <= 5,"a paper shell and wick per lantern in at most five batches")
 	check(tw.stalls.size() >= 2, "market stalls on its street (%d)" % tw.stalls.size())
 	for h in tw.houses:
 		var p: Vector3 = h.global_position
-		check(lv.high.ground_y(p.x, p.z) > p.y - 1.0, "built on the ground, not hanging (%s)" % p)
+		var ground: float = lv.high.land_face_y(p.x,p.z)
+		# The inn sits on the road. The other homes stand on hewn stone
+		# shelves. Test the base of the foundation as well as its top.
+		if not h.has_node("ShelfHouse"):
+			check(absf(ground-p.y) < 1., "the inn is seated on the terrain (%s)" % p)
+			continue
+		var base := h.get_node_or_null("HewnRockShelf") as MeshInstance3D
+		var cs := h.get_node_or_null("CliffFoundation/FootingVolume") as CollisionShape3D
+		check(base != null and cs != null and not cs.disabled, "stone and collision support the house (%s)" % p)
+		if base == null or cs == null:
+			continue
+		var stone: AABB = base.global_transform * base.get_aabb()
+		var box := cs.shape as BoxShape3D
+		check(stone.position.y <= ground and absf(stone.end.y-p.y) < .02, "the rock reaches terrain and floor (%s)" % p)
+		check(cs.global_position.y-box.size.y*.5 <= ground and absf(cs.global_position.y+box.size.y*.5-p.y) < .02,
+			"the solid footing spans the full rise (%s)" % p)
 	check(tw.wheels.size() >= 4, "prayer wheels at the monastery (%d)" % tw.wheels.size())
 	check(tw.telescope != null, "a lookout on the Spires, its telescope on the Bear's Peak")
 	var pass_folk: Array = main.folk.all.filter(func(n): return n.role == "pass")
@@ -2572,7 +2607,8 @@ func test_the_lower_street_and_the_valley_city() -> void:
 	await walk(s, Vector3(0, 0, 1), 60 * 5)
 	check(s.global_position.z > 30.0, "Stiffles walks out of the plaza and down the street (z %.0f)" % s.global_position.z)
 	await walk(s, Vector3(0, 0, 1), 60 * 5)
-	check(s.global_position.z < 63.0 and s.global_position.y > -1.0, "and the lookout's railing stops him at the end")
+	check(s.global_position.z > 60.0 and s.global_position.z < 61.6 and s.global_position.y > -1.0,
+		"walks the full lane and stops against the lookout rail (z %.2f)" % s.global_position.z)
 
 
 func test_penguin_flocks_and_lanterns_fill_the_far_sky() -> void:
@@ -2677,6 +2713,38 @@ func test_townsfolk_leave_tracks_in_the_snow() -> void:
 		best = maxf(best, g.packed_at(p))
 	check(rusty.global_position.distance_to(start) > 1.0 or trail[0].distance_to(trail[-1]) > 1.0, "Rusty's been walking about")
 	check(best > 0.05, "and his feet have pressed the snow down (%.2f)" % best)
+
+
+func test_rails_block_walking_but_leave_the_crossings_open() -> void:
+	park(l)
+	var middle: Vector3 = lv.bridge.point(.5)
+	for side: float in [-1.,1.]:
+		put(s,middle+Vector3.UP*.3)
+		await frames(16)
+		await walk(s,Vector3.RIGHT*side,36)
+		check(absf(s.global_position.x-middle.x) < .65 and s.is_on_floor(),
+			"the chasm hand line stops a sideways walk on side %d" % int(side))
+	# Deliberate jumps may clear the same hand line.
+	put(s,middle+Vector3.UP*.3)
+	await frames(16)
+	await run_jump(s,Vector3.RIGHT,false,false,29)
+	check(s.global_position.x > middle.x+1.1,"a jump clears the chasm rope")
+	var bog = lv.valley.bog
+	for deck in bog.walks:
+		check(deck.has_node("RopeLeft") and deck.has_node("RopeRight"),"both rope runs have guards")
+	var ramp = bog.walks[0]
+	var centre: Vector3 = ramp.to_global(Vector3.UP*.16)
+	for side: float in [-1.,1.]:
+		put(s,centre+Vector3.UP*.3)
+		await frames(16)
+		await walk(s,ramp.global_basis.z*side,36)
+		check(absf(ramp.to_local(s.global_position).z) < .69 and s.is_on_floor(),
+			"the bog rope stops a sideways walk on side %d" % int(side))
+	put(s,centre+Vector3.UP*.3)
+	await frames(16)
+	var along: Vector3 = ramp.global_basis.x
+	await walk(s,Vector3(along.x,0,along.z).normalized(),74)
+	check(ramp.to_local(s.global_position).x > 4.5,"walks through the bend onto the next deck")
 
 
 func test_the_mountain_path_climbs_to_a_perch() -> void:

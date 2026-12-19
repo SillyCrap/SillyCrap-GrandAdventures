@@ -559,7 +559,7 @@ func _plant() -> void:
 	if not kit_pine.is_empty():
 		_plant_pine_groups(kit_pine, pine_xf, jade_surface)
 	else:
-		trees = _instances(_pine_mesh(), pine_xf.filter(func(xf: Transform3D) -> bool: return keep.call(xf.origin)))
+		trees = _instances(_pine_mesh(), pine_xf.filter(func(xf: Transform3D) -> bool: return keep.call(xf.origin) and not _lookout_view(xf.origin)))
 	var kb := kit_mesh("bush_snow")                                          # the pack's snowy bush and rocks
 	if not kb.is_empty():
 		for i in bush_xf.size():
@@ -633,6 +633,12 @@ static func pine_kit() -> Array:
 	return kit_mesh("pines")
 
 
+# Keep tall trees to the sides of the southern viewing terrace. Cull
+# after the variety rolls so windbreaks elsewhere keep their exact shape.
+static func _lookout_view(p: Vector3) -> bool:
+	return p.z > LOOKOUT_Z and p.z < 93.0 and absf(p.x) < 8.0 + (p.z-LOOKOUT_Z)*.42
+
+
 ## Use the same sampled roots and tree budget, but break up the repeated grove silhouettes.
 ## A separate random stream keeps the surrounding rock, flower and bush layout unchanged.
 func _plant_pine_groups(kit_pine: Array, candidates: Array, surface_vertices: PackedVector3Array) -> void:
@@ -670,7 +676,7 @@ func _plant_pine_groups(kit_pine: Array, candidates: Array, surface_vertices: Pa
 		var width_factor := variety.randf_range(0.76, 1.0)
 		var height_factor := lerpf(0.88, 1.03, variety.randf()) if sunlit else lerpf(0.94, 1.04, variety.randf())
 		var p := Vector2(original.origin.x, original.origin.z)
-		if MedusaShrine.AREA.has_point(p) or MedusaShrine.trail_at(p).x < 3.4:
+		if _lookout_view(original.origin) or MedusaShrine.AREA.has_point(p) or MedusaShrine.trail_at(p).x < 3.4:
 			continue
 		var root := original.origin + Vector3.DOWN * scale.y * 0.04
 		var turn := original.basis.orthonormalized()

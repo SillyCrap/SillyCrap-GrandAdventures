@@ -117,12 +117,16 @@ func _lane_paving() -> void:
 	for i in LOWER_LANE.size():
 		var p:Vector3 = LOWER_LANE[i]
 		var width := 1.70 + .23*sin(i*.94)
+		# The pets have flat box feet. Even a 1.8 cm lip presents a
+		# vertical contact at the start of an otherwise walkable slope.
+		# Sink the whole perimeter so the underlying floor takes over.
 		var crown := .28
+		const TOE := -.035
 		if i == 0 or i == LOWER_LANE.size()-1:
 			width = 1.25
-			crown = .018
+			crown = TOE
 		var edge := 0
-		for pair in [Vector2(-width-.74,0.005),Vector2(-width,crown),Vector2(width,crown),Vector2(width+.74,0.005)]:
+		for pair in [Vector2(-width-.74,TOE),Vector2(-width,crown),Vector2(width,crown),Vector2(width+.74,TOE)]:
 			var snow_cover := 1.0 if edge == 0 or edge == 3 else (0.26 if i == 0 or i == LOWER_LANE.size()-1 else .06)
 			st.set_color(Color(snow_cover,0,0,1))
 			st.add_vertex(p + Vector3(pair.x,pair.y,0))
@@ -547,16 +551,71 @@ void fragment(){
 	house.add_child(panel)
 
 
+# Every lamp on the curved street uses these same two meshes.
+static var _lamp_frame: ArrayMesh
+static var _lamp_paper: BoxMesh
+
+
+static func _lantern_post_meshes() -> void:
+	if _lamp_frame != null:
+		return
+	var kit := preload("res://scripts/visual/painted_mesh.gd").new()
+	const WOOD := Color("#4e2a25")
+	const TILE := Color("#263138")
+	const GOLD := Color("#dc9942")
+	kit.box(Vector3.UP*1.54,Vector3(.16,3.07,.16),WOOD)
+	kit.box(Vector3.UP*.27,Vector3(.32,.56,.32),Color("#81756c"))
+	kit.box(Vector3.UP*.55,Vector3(.36,.11,.36),TILE)
+	for y: float in [.67,2.79]:
+		kit.box(Vector3.UP*y,Vector3(.208,.096,.208),GOLD)
+	kit.box(Vector3.UP*2.95,Vector3(.46,.14,.46),WOOD)
+	kit.box(Vector3.UP*3.02,Vector3(.54,.048,.54),GOLD)
+	for i in 4:
+		var frame := Basis(Vector3.UP,i*PI*.5)
+		kit.box(frame*Vector3(.213,3.28,.213),Vector3(.054,.51,.054),WOOD)
+		kit.box(frame*Vector3(0,3.11,.213),Vector3(.43,.019,.023),WOOD,frame)
+		kit.box(frame*Vector3(0,3.45,.213),Vector3(.43,.019,.023),WOOD,frame)
+		var peak := Vector3.UP*3.8
+		var a := frame*Vector3(-.37,3.6,.37)
+		var b := frame*Vector3(.37,3.6,.37)
+		kit.tri(a,peak,b,Color("#e1eaf5"))
+		kit.beam(a,b,.065,.068,TILE)
+	kit.box(Vector3.UP*3.54,Vector3(.61,.104,.61),WOOD)
+	kit.box(Vector3.UP*3.8,Vector3(.084,.15,.084),GOLD)
+	_lamp_frame = kit.finish()
+	_lamp_paper = BoxMesh.new()
+	_lamp_paper.size = Vector3(.414,.49,.414)
+	_lamp_paper.material = Mats.lantern_paper()
+
+
 func _lamp_post(at: Vector3) -> void:
-	var b := StaticBody3D.new(); b.position = at
-	var post := MeshInstance3D.new(); var pm := CylinderMesh.new(); pm.top_radius = 0.07; pm.bottom_radius = 0.1; pm.height = 3.2
-	pm.material = Mats.dark_wood(); post.mesh = pm; post.position.y = 1.6; b.add_child(post)
-	var cs := CollisionShape3D.new(); var sh := CylinderShape3D.new(); sh.radius = 0.12; sh.height = 3.2
-	cs.shape = sh; cs.position.y = 1.6; b.add_child(cs)
-	var lamp := MeshInstance3D.new(); var lm := SphereMesh.new(); lm.radius = 0.28; lm.height = 0.5
-	lm.material = Mats.lantern_paper(); lamp.mesh = lm; lamp.position.y = 3.25; b.add_child(lamp)
-	var lt := OmniLight3D.new(); lt.light_color = Color(1, 0.55, 0.3); lt.light_energy = 0.7; lt.omni_range = 5.0
-	lt.position.y = 3.2; b.add_child(lt)
+	_lantern_post_meshes()
+	var b := StaticBody3D.new()
+	b.position = at
+	var post := MeshInstance3D.new()
+	post.mesh = _lamp_frame
+	b.add_child(post)
+	var cs := CollisionShape3D.new()
+	var sh := CylinderShape3D.new()
+	sh.radius = .14
+	sh.height = 3.2
+	cs.shape = sh
+	cs.position.y = 1.6
+	b.add_child(cs)
+	var lamp := MeshInstance3D.new()
+	lamp.mesh = _lamp_paper
+	lamp.position.y = 3.28
+	lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	b.add_child(lamp)
+	var lt := OmniLight3D.new()
+	lt.light_color = Color(1,.55,.3)
+	lt.light_energy = .7
+	lt.omni_range = 5.
+	lt.distance_fade_enabled = true
+	lt.distance_fade_begin = 32.
+	lt.distance_fade_length = 10.
+	lt.position.y = 3.28
+	b.add_child(lt)
 	add_child(b)
 
 
@@ -564,9 +623,22 @@ func _lamp_post(at: Vector3) -> void:
 func _lookout() -> void:
 	var z := STREET_Z1 + 3.6
 	var b := StaticBody3D.new(); b.position = Vector3(0, 0, z)
-	Architecture._box(b, Vector3(STREET_X * 2.0 + 12.0, 1.0, 0.4), Vector3(0, 0.5, 0), Mats.stone())
-	for k in 14:
-		Architecture._box(b, Vector3(0.3, 1.2, 0.3), Vector3(-13.0 + k * 2.0, 0.6, 0), Mats.stone())
+	# Keep the existing safety collider. Open bays let the low camera
+	# see through the railing. The two centre posts frame the avenue.
+	var art := preload("res://scripts/visual/painted_mesh.gd").new()
+	var stone := Color("#847b73")
+	var snow := Color("#edf2ff")
+	var bronze := Color("#bc8641")
+	art.box(Vector3(0,.12,0),Vector3(28,.24,.42),stone)
+	art.box(Vector3(0,.82,0),Vector3(28,.13,.23),Color("#614637"))
+	art.box(Vector3(0,.91,0),Vector3(28,.07,.245),snow)
+	for x in [-14.,-11.,-8.,-5.,-2.,2.,5.,8.,11.,14.]:
+		art.box(Vector3(x,.58,0),Vector3(.23,1.12,.26),stone)
+		art.box(Vector3(x,.3,0),Vector3(.34,.22,.36),Color("#5e5550"))
+		art.box(Vector3(x,1.,0),Vector3(.28,.095,.30),bronze)
+		art.box(Vector3(x,1.13,0),Vector3(.34,.16,.36),stone)
+		art.box(Vector3(x,1.24,0),Vector3(.36,.075,.38),snow)
+	art.install(b,"LookoutBalustrade",null,true)
 	var cs := CollisionShape3D.new(); var sh := BoxShape3D.new(); sh.size = Vector3(STREET_X * 2.0 + 12.0, 4.0, 0.6)
 	cs.shape = sh; cs.position.y = 2.0; b.add_child(cs)                        # (nobody falls off the end)
 	add_child(b)
@@ -574,72 +646,15 @@ func _lookout() -> void:
 
 # ------------------------------------------------------------------ the valley city
 
-## One little house for the far city: a pale body, a dark tiled roof with snow along the ridge (vertex colours).
+const SouthCity := preload("res://scripts/visual/valley_city.gd")
+
+
 static func far_house_mesh() -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var wall := Color(0.55, 0.36, 0.22); var tile := Color(0.22, 0.24, 0.3); var snow := Color(0.92, 0.94, 1.0)
-	var box := [Vector3(-0.5, 0, -0.4), Vector3(0.5, 0.7, 0.4)]
-	_cube(st, box[0], box[1], wall)
-	# a hipped roof: four sloping faces from the eaves (overhanging) up to a short ridge
-	var e := [Vector3(-0.68, 0.7, -0.55), Vector3(0.68, 0.7, -0.55), Vector3(0.68, 0.7, 0.55), Vector3(-0.68, 0.7, 0.55)]
-	var r0 := Vector3(-0.3, 1.15, 0); var r1 := Vector3(0.3, 1.15, 0)
-	_tri(st, e[0], r0, r1, tile); _tri(st, e[0], r1, e[1], tile)
-	_tri(st, e[2], r1, r0, snow); _tri(st, e[2], r0, e[3], tile)
-	_tri(st, e[1], r1, e[2], tile); _tri(st, e[3], r0, e[0], tile)
-	st.generate_normals()
-	var m := st.commit()
-	var mat := StandardMaterial3D.new(); mat.vertex_color_use_as_albedo = true; mat.roughness = 0.9
-	m.surface_set_material(0, mat)
-	return m
-
-
-static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, col: Color) -> void:
-	for v in [a, b, c]:
-		st.set_color(col); st.add_vertex(v)
-
-
-static func _cube(st: SurfaceTool, a: Vector3, b: Vector3, col: Color) -> void:
-	var p := [Vector3(a.x, a.y, a.z), Vector3(b.x, a.y, a.z), Vector3(b.x, b.y, a.z), Vector3(a.x, b.y, a.z),
-		Vector3(a.x, a.y, b.z), Vector3(b.x, a.y, b.z), Vector3(b.x, b.y, b.z), Vector3(a.x, b.y, b.z)]
-	for f in [[0, 3, 2, 1], [4, 5, 6, 7], [0, 4, 7, 3], [1, 2, 6, 5], [3, 7, 6, 2]]:
-		_tri(st, p[f[0]], p[f[1]], p[f[2]], col); _tri(st, p[f[0]], p[f[2]], p[f[3]], col)
+	return SouthCity.house_mesh()
 
 
 func _skyline() -> void:
-	# TownExt's little colored houses are just a distant lookout backdrop.
-	# The old side-slope scatter put them over the walkable Jade Valley pass,
-	# on guessed elevations rather than real ground. Playable towns build
-	# separately; all of these proxies belong beyond the terrain's south edge.
-	const FAR_FLOOR := -36.5 # backdrop snow plane in MountainLevel._far_mountains()
-	const FIRST_ROW := Terrain.Z1 + 33.0
-	const HOUSE_COUNT := 260
-	var rng := RandomNumberGenerator.new(); rng.seed = 21
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = far_house_mesh()
-	mm.instance_count = HOUSE_COUNT
-	for i in HOUSE_COUNT:
-		var z := rng.randf_range(FIRST_ROW, 260.0)
-		var x := rng.randf_range(-130.0, 130.0) * (0.35 + (z - STREET_Z1) / 260.0)
-		var scale_xz := rng.randf_range(3.7, 6.1)
-		var yaw := rng.randf() * TAU
-		var basis := Basis(Vector3.UP, yaw).scaled(Vector3(scale_xz, scale_xz * rng.randf_range(0.8, 1.3), scale_xz))
-		mm.set_instance_transform(i, Transform3D(basis, Vector3(x, FAR_FLOOR - 0.16, z)))
-	skyline = MultiMeshInstance3D.new()
-	skyline.name = "FarSouthSkyline"
-	skyline.multimesh = mm
-	skyline.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(skyline)
-	# The backdrop landmarks share the same foundation. Leave the real
-	# Jade Valley pagodas and their playable collision entirely unchanged.
-	for p in [[Vector3(12, FAR_FLOOR - 0.12, 175), 2.4, 7], [Vector3(-70, FAR_FLOOR - 0.12, 159), 1.4, 5], [Vector3(80, FAR_FLOOR - 0.12, 151), 1.3, 5]]:
-		var pg := Architecture.pagoda(6.0, p[2])
-		pg.scale = Vector3.ONE * p[1]
-		pg.position = p[0]
-		for body in pg.find_children("*", "StaticBody3D", true, false):
-			body.free()
-		add_child(pg)
+	skyline = SouthCity.new().build(self)
 
 
 # ------------------------------------------------------------------ cliff temples
@@ -692,7 +707,26 @@ func _cliff_temples() -> void:
 func path(points: Array, width := 1.8, open_side := 1.0, walkable := true, finish := &"") -> void:
 	paths.append(points)
 	var stone := Mats.stone()
-	var log_mat := StandardMaterial3D.new(); log_mat.albedo_color = Color(0.74, 0.7, 0.62); log_mat.roughness = 0.95
+	# Batch rigid geometry per path, so the individual flights still cull.
+	var stairs := SurfaceTool.new()
+	var rails := SurfaceTool.new()
+	stairs.begin(Mesh.PRIMITIVE_TRIANGLES)
+	rails.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var has_steps := false
+	var has_rails := false
+	var block := BoxMesh.new()
+	var post := CylinderMesh.new()
+	post.radial_segments = 10
+	post.rings = 0
+	post.top_radius = .09
+	post.bottom_radius = .10
+	post.height = 1.10
+	var bar := CylinderMesh.new()
+	bar.radial_segments = 8
+	bar.rings = 0
+	bar.top_radius = .06
+	bar.bottom_radius = .06
+	bar.height = 1.
 	for i in points.size() - 1:
 		var a: Vector3 = points[i]; var b: Vector3 = points[i + 1]
 		var flat := Vector3(b.x - a.x, 0, b.z - a.z)
@@ -723,34 +757,53 @@ func path(points: Array, width := 1.8, open_side := 1.0, walkable := true, finis
 		for k in (0 if kit_drew else n):
 			var t0 := float(k) / n; var t1 := float(k + 1) / n
 			var p0 := a.lerp(b, t0); var p1 := a.lerp(b, t1)
-			var step := MeshInstance3D.new(); var bm := BoxMesh.new()
-			bm.size = Vector3(width, 0.22, run / n + 0.04); bm.material = stone
-			step.mesh = bm
-			step.transform = Transform3D(Basis(Vector3.UP, yaw), Vector3((p0.x + p1.x) * 0.5, maxf(p0.y, p1.y) - 0.11, (p0.z + p1.z) * 0.5))
-			add_child(step)
-		# the railing: posts every ~1.6 m, two rails between them
+			var centre := (p0+p1)*.5
+			centre.y = maxf(p0.y,p1.y)-.11
+			var dims := Vector3(width,.22,run/n+.04)
+			has_steps = true
+			stairs.append_from(block,0,Transform3D(Basis(Vector3.UP,yaw).scaled_local(dims),centre))
 		var posts := maxi(1, int(run / 1.6))
 		var prev := Vector3.ZERO
 		for k in (0 if kit_drew and finish == &"cliff_stairs" else posts + 1):
-			var p := a.lerp(b, float(k) / posts) + side * (width * 0.5 - 0.1)
-			var post := MeshInstance3D.new(); var pm := CylinderMesh.new(); pm.top_radius = 0.09; pm.bottom_radius = 0.1; pm.height = 1.1
-			pm.material = log_mat; post.mesh = pm; post.position = p + Vector3(0, 0.55, 0)
-			add_child(post)
+			var p := a.lerp(b, float(k) / posts) + side * (width * .5 - .1)
+			has_rails = true
+			rails.append_from(post,0,Transform3D(Basis.IDENTITY,p+Vector3.UP*.55))
 			if k > 0:
-				for h in [0.5, 0.95]:
-					var rail := MeshInstance3D.new(); var rm := CylinderMesh.new(); rm.top_radius = 0.06; rm.bottom_radius = 0.06
-					var d := p - prev; rm.height = d.length(); rm.material = log_mat
-					rail.mesh = rm
-					rail.transform = Transform3D(Basis.looking_at(d.normalized(), Vector3.UP) * Basis(Vector3.RIGHT, PI * 0.5), (p + prev) * 0.5 + Vector3(0, h, 0))
-					add_child(rail)
+				var along := Basis.looking_at((p-prev).normalized(),Vector3.UP)*Basis(Vector3.RIGHT,PI*.5)
+				along = along.scaled_local(Vector3(1,p.distance_to(prev),1))
+				for h: float in [.5,.95]:
+					rails.append_from(bar,0,Transform3D(along,(p+prev)*.5+Vector3.UP*h))
 			prev = p
-		if walkable:                                                     # and the railing stops you falling off
+		if walkable:
+			# Leave clearance at entry and exit only. Adjacent rails need
+			# to overlap where a slope changes into a landing.
+			var length := a.distance_to(b)
+			var inset := minf(.65,length*.3)
+			var start := inset if i == 0 else -.10
+			var end := inset if i == points.size()-2 else -.10
 			var rb := StaticBody3D.new()
-			var rcs := CollisionShape3D.new(); var rsh := BoxShape3D.new()
-			rsh.size = Vector3(0.2, 1.2, maxf(0.3, sqrt(run * run + rise * rise) - 1.6))   # (stops short of the ends: no snagging on the way on or off)
-			rcs.shape = rsh; rb.add_child(rcs)
-			rb.transform = Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -atan2(rise, run)), (a + b) * 0.5 + side * (width * 0.5 + 0.15) + Vector3(0, 0.6, 0))   # (just outside the walkable width)
+			var rcs := CollisionShape3D.new()
+			var rsh := BoxShape3D.new()
+			rsh.size = Vector3(.17,1.13,length-start-end)
+			rcs.shape = rsh
+			rb.add_child(rcs)
+			var centre := (a+b)*.5 + (b-a).normalized()*(start-end)*.5
+			centre += side*(width*.5-.06) + Vector3.UP*.54
+			rb.transform = Transform3D(Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,-atan2(rise,run)),centre)
 			add_child(rb)
+	if has_steps:
+		var steps := MeshInstance3D.new()
+		steps.mesh = stairs.commit()
+		steps.material_override = stone
+		add_child(steps)
+	if has_rails:
+		var log_mat := StandardMaterial3D.new()
+		log_mat.albedo_color = Color(.74,.7,.62)
+		log_mat.roughness = .95
+		var railing := MeshInstance3D.new()
+		railing.mesh = rails.commit()
+		railing.material_override = log_mat
+		add_child(railing)
 
 
 ## Fit the banked kit flight to the existing lookout ramp without importing its collision.

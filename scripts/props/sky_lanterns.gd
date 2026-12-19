@@ -12,6 +12,9 @@ var _sampled := PackedVector3Array()
 var _next_sample := PackedFloat32Array()
 var _clock := 0.0
 var _wind: Node
+var _batches: Array[MultiMesh] = []
+var _wicks: MultiMesh
+var _sizes := PackedFloat32Array()
 var origin := Vector3.ZERO
 var paper: StandardMaterial3D
 var spread := 10.0                  # how far round the origin they start
@@ -22,30 +25,42 @@ var hover := false                  # hover: they hang over the place bobbing an
 func build(at: Vector3, count := COUNT, spread_ := 10.0, hover_ := false) -> SkyLanterns:
 	origin = at
 	spread = spread_; hover = hover_
-	var mats := []
-	for tint in TINTS:
+	# Keep individually moving air anchors. The renderer only needs one
+	# batch per dye, plus a shared batch of wicks for the near view.
+	var shade := CylinderMesh.new()
+	shade.radial_segments = 16
+	shade.rings = 0
+	shade.top_radius = .28
+	shade.bottom_radius = .20
+	shade.height = .50
+	shade.cap_bottom = false
+	var dyes := mini(TINTS.size(),count) if hover else 1
+	for j in dyes:
+		var tint: Array = TINTS[j]
 		var m := StandardMaterial3D.new()
 		m.albedo_color = tint[0]
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.emission_enabled = true; m.emission = tint[1]; m.emission_energy_multiplier = 2.6
+		m.emission_enabled = true
+		m.emission = tint[1]
+		m.emission_energy_multiplier = 2.6
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED       # lit from within: glows all round, inside too
-		mats.append(m)
-	paper = mats[0]
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		if j == 0:
+			paper = m
+		var number := ceili(float(count-j)/dyes)
+		_batches.append(_batch(shade,m,number))
+	var wick := SphereMesh.new()
+	wick.radius = .06
+	wick.height = .10
+	wick.radial_segments = 8
+	wick.rings = 3
+	var fire := StandardMaterial3D.new()
+	fire.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fire.albedo_color = Color(1.,.85,.4)
+	_wicks = _batch(wick,fire,count)
 	for i in count:
 		var n := Node3D.new()
-		var mi := MeshInstance3D.new(); var cm := CylinderMesh.new()      # a paper bag, wider at the top
-		var sz := randf_range(0.8, 1.35)
-		cm.top_radius = 0.28 * sz; cm.bottom_radius = 0.2 * sz; cm.height = 0.5 * sz; cm.cap_bottom = false
-		cm.material = paper if not hover else mats[i % mats.size()]
-		mi.mesh = cm
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		n.add_child(mi)
-		var flame := MeshInstance3D.new(); var fm := SphereMesh.new(); fm.radius = 0.06; fm.height = 0.1
-		var fmat := StandardMaterial3D.new(); fmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		fmat.albedo_color = Color(1.0, 0.85, 0.4); fm.material = fmat
-		flame.mesh = fm; flame.position.y = -0.22
-		n.add_child(flame)
+		_sizes.append(randf_range(.8,1.35))
 		add_child(n)
 		preload("res://scripts/props/lantern_air.gd").tag(n, 0.63 if hover else 0.72)
 		lanterns.append([n, randf_range(0.35, 0.7), randf() * TAU])
@@ -53,7 +68,32 @@ func build(at: Vector3, count := COUNT, spread_ := 10.0, hover_ := false) -> Sky
 		_sampled.append(Vector3.ZERO)
 		_next_sample.append(float(i % 11) * 0.018)
 		_launch(i, randf_range(0.0, 1.0))
+		_sync_mesh(i,n)
 	return self
+
+
+func _batch(mesh: Mesh, mat: Material, count: int) -> MultiMesh:
+	var node := MultiMeshInstance3D.new()
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = count
+	node.multimesh = mm
+	node.material_override = mat
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	return mm
+
+
+func _sync_mesh(i: int, anchor: Node3D) -> void:
+	var xf := anchor.transform
+	xf.basis = xf.basis.scaled(Vector3.ONE*_sizes[i])
+	var dye := i % _batches.size()
+	@warning_ignore("integer_division")
+	var row := i / _batches.size()
+	_batches[dye].set_instance_transform(row,xf)
+	xf.origin -= xf.basis.y*.22
+	_wicks.set_instance_transform(i,xf)
 
 
 ## Send lantern [i] up from the village ([along] 0..1: how far along its flight to start it).
@@ -84,6 +124,7 @@ func _process(dt: float) -> void:
 			_next_sample[i] = _clock + 0.20
 			_sampled[i] = local * _wind.at(n.global_position) if is_instance_valid(_wind) else Vector3.ZERO
 		_step_flyer(i, dt, _sampled[i])
+		_sync_mesh(i,n)
 
 
 func _step_flyer(i: int, dt: float, wind: Vector3) -> void:

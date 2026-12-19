@@ -26,15 +26,20 @@ void vertex() {
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 void fragment() {
-	float up = wnorm.y;
+	vec3 nrm = normalize(wnorm);
+	float up = nrm.y;
 	float h = wpos.y - base_y;
 	float n = vn(wpos.xz * 0.05) * 0.6 + vn(wpos.xz * 0.21) * 0.4;
 	vec3 c = mix(rock, rock2, vn(wpos.xz * 0.02 + vec2(wpos.y * 0.03)) );        // strata in the rock
 	float forest = smoothstep(0.55, 0.72, up) * (1.0 - smoothstep(snowline * 0.5, snowline * 0.8, h + n * 14.0));
 	c = mix(c, pine * (0.85 + n * 0.3), forest);                                 // pines on the gentler lower slopes
-	float lie = smoothstep(0.66, 0.84, up + n * 0.12);                            // snow lies where it's not too steep...
-	float high = smoothstep(snowline - 12.0, snowline + 6.0, h + n * 18.0);       // ...and above a ragged snowline
-	float cap = smoothstep(snowline + 30.0, snowline + 70.0, h) * smoothstep(0.45, 0.65, up);   // the very tops: mostly snow
+	// Wind keeps the spines exposed. A cooler, broken lee side takes the snow.
+	float strata = vn(vec2(wpos.x - wpos.z, wpos.y * 2.7 + wpos.x * .33) * .105);
+	float lee = dot(nrm.xz, vec2(.74,.67));
+	c *= .77 + .27 * strata + .17 * n;
+	float lie = smoothstep(0.51, 0.79, up + (n-.5)*.44 + lee*.15);                            // snow lies where it's not too steep...
+	float high = smoothstep(snowline - 35.0, snowline + 4.0, h + n * 24.0);       // ...and above a ragged snowline
+	float cap = smoothstep(snowline + 12.0, snowline + 52.0, h) * smoothstep(0.33, 0.57, up + .22*(strata-.5));   // the very tops: mostly snow
 	c = mix(c, snow, clamp(lie * high + cap, 0.0, 1.0));
 	float d = length(wpos - CAMERA_POSITION_WORLD);
 	float a = smoothstep(150.0, haze_far, d);
@@ -69,6 +74,10 @@ static func mountain_mesh(rng_seed: int, size: float, height: float, ridge := 0.
 	noise.fractal_octaves = 5
 	noise.frequency = 1.6 / size
 	var warp := FastNoiseLite.new(); warp.seed = rng_seed + 7; warp.frequency = 0.8 / size
+	# Two satellite crags share the same footprint and indexed grid. Their
+	# offsets vary by peak, breaking the regular line of conical summits.
+	var strike := Vector2.from_angle(rng_seed * 2.39996)
+	var spur := strike.rotated(2.49)
 	var n := res + 1
 	var verts := PackedVector3Array(); verts.resize(n * n)
 	var step := size / res
@@ -78,10 +87,16 @@ static func mountain_mesh(rng_seed: int, size: float, height: float, ridge := 0.
 			var z := (float(j) / res - 0.5) * size
 			var wx := x + warp.get_noise_2d(x, z) * size * 0.12
 			var wz := z + warp.get_noise_2d(z + 91.0, x) * size * 0.12
-			var r := Vector2(wx * (1.0 - ridge * 0.75), wz).length() / (size * 0.5)        # a ridge is stretched along x
-			var mask := pow(clampf(1.0 - r, 0.0, 1.0), 1.35)
-			var crag := noise.get_noise_2d(wx, wz) * 0.5 + 0.5                             # ridged: sharp crests
-			verts[j * n + i] = Vector3(x, height * mask * (0.55 + 0.6 * crag) - (1.0 - mask) * 4.0, z)
+			var q := Vector2(wx * (1.0 - ridge * .75),wz) / (size * .5)
+			var mask := maxf(0.,1.-q.length())
+			mask = maxf(mask,.77-1.22*q.distance_to(strike*.35))
+			mask = maxf(mask,.60-1.18*q.distance_to(spur*.43))
+			# Pin the boundaries under the valley floor even on a long ridge.
+			mask *= 1.-smoothstep(.39,.50,maxf(absf(x),absf(z))/size)
+			var crag := noise.get_noise_2d(wx,wz)*.5+.5
+			var ribs := absf(sin(atan2(q.y,q.x)*4.+rng_seed*.8+crag*2.2))
+			mask *= 1.-.19*ribs*(1.-mask)
+			verts[j*n+i] = Vector3(x,height * mask * (.49+.65*crag) - (1.-mask)*4.,z)
 	var norms := PackedVector3Array(); norms.resize(n * n)
 	for j in n:
 		for i in n:
@@ -93,8 +108,9 @@ static func mountain_mesh(rng_seed: int, size: float, height: float, ridge := 0.
 	for j in res:
 		for i in res:
 			var a := j * n + i
-			idx[k] = a; idx[k + 1] = a + n + 1; idx[k + 2] = a + 1
-			idx[k + 3] = a; idx[k + 4] = a + n; idx[k + 5] = a + n + 1
+			# Clockwise when viewed from above, matching the upward gradient normals.
+			idx[k] = a; idx[k + 1] = a + 1; idx[k + 2] = a + n + 1
+			idx[k + 3] = a; idx[k + 4] = a + n + 1; idx[k + 5] = a + n
 			k += 6
 	var arr := []; arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = verts; arr[Mesh.ARRAY_NORMAL] = norms; arr[Mesh.ARRAY_INDEX] = idx

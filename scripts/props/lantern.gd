@@ -54,32 +54,84 @@ static func _finish(key: String) -> StandardMaterial3D:
 	return m
 
 
+# The shells move as a unit. Share unit-size geometry across lanterns,
+# including scaled court lanterns, while the knot keeps its own pivot.
+static var _shell: SphereMesh
+static var _caps: ArrayMesh
+static var _ribs: ArrayMesh
+static var _thread: CylinderMesh
+static var _tassel: CylinderMesh
+
+
+static func _prepare_meshes() -> void:
+	if _shell != null:
+		return
+	_shell = SphereMesh.new()
+	_shell.radius = 0.32
+	_shell.height = 0.62 * 0.85
+	_shell.radial_segments = 14
+	_shell.rings = 8
+	_shell.material = Mats.lantern_paper()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cap := CylinderMesh.new()
+	cap.top_radius = 0.13
+	cap.bottom_radius = 0.15
+	cap.height = 0.07
+	cap.radial_segments = 12
+	cap.rings = 0
+	for side in [-1, 1]:
+		st.append_from(cap, 0, Transform3D(Basis.IDENTITY, Vector3.UP * side * 0.27))
+	_caps = st.commit()
+	_caps.surface_set_material(0, _finish("cap"))
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var hoop := TorusMesh.new()
+	hoop.inner_radius = 0.30
+	hoop.outer_radius = 0.315
+	hoop.rings = 16
+	hoop.ring_segments = 4
+	for k in 6:
+		var turn := Basis.from_euler(Vector3(PI * 0.5, k * PI / 6.0, 0))
+		st.append_from(hoop, 0, Transform3D(turn.scaled_local(Vector3(1, 1, 0.85)), Vector3.ZERO))
+	_ribs = st.commit()
+	_ribs.surface_set_material(0, _finish("rib"))
+	_thread = CylinderMesh.new()
+	_thread.height = 1.0
+	_thread.top_radius = 0.01
+	_thread.bottom_radius = 0.01
+	_thread.radial_segments = 5
+	_thread.rings = 0
+	_thread.material = _finish("cord")
+	_tassel = CylinderMesh.new()
+	_tassel.top_radius = 0.02
+	_tassel.bottom_radius = 0.06
+	_tassel.height = 0.3
+	_tassel.radial_segments = 8
+	_tassel.rings = 0
+	_tassel.material = _finish("tassel")
+
+
 static func make_lantern_mesh(parent: Node3D, size := 1.0) -> Node3D:
-	var paper := MeshInstance3D.new(); var sm := SphereMesh.new()
-	sm.radius = 0.32 * size; sm.height = 0.62 * size; sm.radial_segments = 14; sm.rings = 8
-	sm.material = Mats.lantern_paper()
-	paper.mesh = sm
-	paper.scale = Vector3(1.0, 0.85, 1.0)
-	parent.add_child(paper)
-	for s in [-1.0, 1.0]:                                          # gold caps top and bottom
-		var cap := MeshInstance3D.new(); var cm := CylinderMesh.new()
-		cm.top_radius = 0.13 * size; cm.bottom_radius = 0.15 * size; cm.height = 0.07 * size; cm.material = _finish("cap")
-		cap.mesh = cm; cap.position.y = s * 0.27 * size
-		parent.add_child(cap)
-	for k in 6:                                                    # ribs
-		var rib := MeshInstance3D.new(); var tm := TorusMesh.new()
-		tm.inner_radius = 0.3 * size; tm.outer_radius = 0.315 * size; tm.rings = 16; tm.ring_segments = 4
-		tm.material = _finish("rib")
-		rib.mesh = tm; rib.rotation = Vector3(PI * 0.5, k * PI / 6.0, 0); rib.scale = Vector3(1, 1, 0.85)
-		parent.add_child(rib)
+	_prepare_meshes()
+	for part: Mesh in [_shell, _caps, _ribs]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = part
+		mi.scale = Vector3.ONE * size
+		if part != _shell:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			# Only the glowing paper reads across the valley.
+			mi.visibility_range_end = 38.0 * size if part == _ribs else 68.0 * size
+			mi.visibility_range_end_margin = 3.0
+		parent.add_child(mi)
 	var knot := Node3D.new()
 	knot.name = "TasselKnot"
 	knot.position.y = -0.30 * size
 	parent.add_child(knot)
-	var tassel := MeshInstance3D.new(); var ts := CylinderMesh.new()
-	ts.top_radius = 0.02 * size; ts.bottom_radius = 0.06 * size; ts.height = 0.3 * size
-	ts.material = _finish("tassel")
-	tassel.mesh = ts; tassel.position.y = -0.15 * size
+	var tassel := MeshInstance3D.new()
+	tassel.mesh = _tassel
+	tassel.scale = Vector3.ONE * size
+	tassel.position.y = -0.15 * size
+	tassel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	knot.add_child(tassel)
 	return knot
 
@@ -88,10 +140,11 @@ func build(at: Vector3, cord_len := 0.6, light := false) -> HangingLantern:
 	position = at
 	cord = cord_len
 	phase = at.x * 0.7 + at.z * 0.3
-	var string := MeshInstance3D.new(); var cm := CylinderMesh.new()
-	cm.top_radius = 0.01; cm.bottom_radius = 0.01; cm.height = cord
-	cm.material = _finish("cord")
-	string.mesh = cm
+	_prepare_meshes()
+	var string := MeshInstance3D.new()
+	string.mesh = _thread
+	string.scale.y = cord
+	string.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	body = Node3D.new()
 	add_child(body)
 	string.position.y = -cord * 0.5

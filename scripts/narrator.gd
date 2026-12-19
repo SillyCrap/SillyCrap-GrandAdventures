@@ -218,9 +218,12 @@ func _process(dt: float) -> void:
 				DisplayServer.tts_stop()
 				DisplayServer.tts_speak(e[0], voice_id, 80, 0.62, 0.88)
 		if e[1] != null and is_instance_valid(e[1]) and e[2] != "" and not e[1].fainted:   # and they answer back
-			var who = e[1]
+			# A level reload can remove this pet before the narrator finishes.
+			# Connecting to the speech node lets Godot disconnect it on free.
 			var reply: String = e[2]
-			get_tree().create_timer(talk * 0.85, false).timeout.connect(func(): if is_instance_valid(who) and who.speech: who.speech.say(reply))
+			var speech = e[1].speech
+			if is_instance_valid(speech):
+				get_tree().create_timer(talk * 0.85, false).timeout.connect(speech.say.bind(reply))
 	elif bar.visible:
 		bar.visible = false
 

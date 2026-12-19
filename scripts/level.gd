@@ -255,10 +255,6 @@ func ground(a: Vector3, b: Vector3, tapered_rim := false) -> void:
 	floors.append([minf(a.x, b.x), minf(a.z, b.z), maxf(a.x, b.x), maxf(a.z, b.z), top])
 	rock(Vector3(a.x, -20.0, a.z), Vector3(b.x, top - SNOW, b.z))
 	var size := Vector3(b.x - a.x, SNOW, b.z - a.z)
-	var cap := MeshInstance3D.new(); var m := BoxMesh.new()
-	m.size = size + Vector3(0.2, -0.04, 0.2); m.material = snow_mat      # the sides (the top is the powder below)
-	cap.mesh = m
-	cap.position.y = -0.02
 	var sb := StaticBody3D.new()
 	sb.position = Vector3((a.x + b.x) * 0.5, top - SNOW * 0.5, (a.z + b.z) * 0.5)
 	var cs := CollisionShape3D.new(); var box := BoxShape3D.new(); box.size = size
@@ -274,6 +270,10 @@ func ground(a: Vector3, b: Vector3, tapered_rim := false) -> void:
 		skirt.material_override = rock_mat
 		sb.add_child(skirt)
 	else:
+		var cap := MeshInstance3D.new(); var m := BoxMesh.new()
+		m.size = size + Vector3(0.2, -0.04, 0.2); m.material = snow_mat      # the sides (the top is the powder below)
+		cap.mesh = m
+		cap.position.y = -0.02
 		sb.add_child(cap)
 	add_child(sb)
 	add_child(snow_ground.surface(Vector3(a.x, top, a.z), Vector3(b.x, top, b.z)))   # powder you sink into
@@ -323,17 +323,17 @@ func _weathered_landing_rim(size: Vector3, snow: bool) -> ArrayMesh:
 ## A plain rock box from corner [a] to corner [b], solid.
 func rock(a: Vector3, b: Vector3, arch := false) -> void:
 	var size := b - a
-	var mi := MeshInstance3D.new(); var m := BoxMesh.new(); m.size = size; m.material = rock_mat
-	m.subdivide_width = clampi(int(size.x / 1.1), 1, 60)           # enough vertices for the rock to be displaced
-	m.subdivide_height = clampi(int(size.y / 1.1), 1, 60)
-	m.subdivide_depth = clampi(int(size.z / 1.1), 1, 60)
-	mi.mesh = m
 	var sb := StaticBody3D.new()
 	sb.position = (a + b) * 0.5
 	var cs := CollisionShape3D.new(); var box := BoxShape3D.new(); box.size = size
 	cs.shape = box
 	sb.add_child(cs)
 	if not arch:
+		var mi := MeshInstance3D.new(); var m := BoxMesh.new(); m.size = size; m.material = rock_mat
+		m.subdivide_width = clampi(int(size.x / 1.1), 1, 60)           # enough vertices for the rock to be displaced
+		m.subdivide_height = clampi(int(size.y / 1.1), 1, 60)
+		m.subdivide_depth = clampi(int(size.z / 1.1), 1, 60)
+		mi.mesh = m
 		sb.add_child(mi)                                            # (the arch is all crag: no box showing)
 	add_child(sb)
 	var amp := minf(1.4, minf(size.x, size.z) * 0.3)
@@ -396,12 +396,27 @@ func _town() -> void:
 	gate.position = Vector3(0, 0, -12.5)
 	add_child(gate)
 	# lanterns: strung across the plaza, and hanging under the eaves (swinging in the wind)
+	var lines := preload("res://scripts/visual/painted_mesh.gd").new()
+	const HEMP := Color("#4b2b1c")
 	for row in [[Vector3(-11, 5.6, 9), Vector3(11, 5.6, 9)], [Vector3(-11, 5.6, -3), Vector3(11, 5.6, -3)]]:
 		var a: Vector3 = row[0]; var b: Vector3 = row[1]
+		# Tie each catenary to a mast on the nearest existing roof.
+		var left: Node3D = houses[0] if a.z > 0 else houses[2]
+		var right: Node3D = houses[3] if a.z > 0 else houses[4]
+		for house: Node3D in [left,right]:
+			var p := house.position + Vector3.UP * float(house.get_meta("roof_ridge"))
+			var end := Vector3(p.x,maxf(p.y+.3,5.85),p.z)
+			lines.beam(p-Vector3.UP*.3,end+Vector3.UP*.15,.14,.14,HEMP)
+			lines.beam(end,a if house == left else b,.041,.041,HEMP)
+		var prev := a
 		for k in 6:
 			var t := (k + 0.5) / 6.0
 			var at := a.lerp(b, t) - Vector3(0, sin(t * PI) * 0.8, 0)
+			lines.beam(prev,at,.041,.041,HEMP)
+			prev = at
 			add_child(HangingLantern.new().build(at, randf_range(0.3, 0.7), k == 2))
+		lines.beam(prev,b,.041,.041,HEMP)
+	lines.install(self,"PlazaLanternLines")
 	for hs in houses:
 		var eave: Vector3 = hs.get_meta("eave_anchor")
 		for sx in [-2.34, 2.34]:

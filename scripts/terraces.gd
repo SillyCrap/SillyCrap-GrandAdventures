@@ -88,7 +88,7 @@ func build(level) -> Terraces:
 	Kit.place(self, "bush_snow", Vector3(53.0, TIERS[1][4], 30.5), 1.3, 1.6)
 	Kit.place(self, "rocks_b", Vector3(61.0, TIERS[2][4], 35.5), 2.0, 2.6, "box")
 	Kit.place(self, "pine_clump", Vector3(69.5, TIERS[3][4], 31.0), 1.1, 2.8)
-	Kit.place(self, "fence", Vector3(44.5, TIERS[0][4], 43.4), 0.0, 3.0)
+	Kit.place(self, "fence", Vector3(44.5, TIERS[0][4], 43.4), 0.0, 3.0, "box")
 	_kitchen_gardens(terrain)
 	return self
 

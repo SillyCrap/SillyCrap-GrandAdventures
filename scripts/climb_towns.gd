@@ -302,10 +302,11 @@ func _lantern_pass(pad: Array, mountain: HighMountain = null) -> void:
 		_post(p + side, 3.6); _post(p - side, 3.6)
 		_wire(p + side + Vector3(0, 3.5, 0), p - side + Vector3(0, 3.5, 0))
 		for f in [0.3, 0.7]:
-			add_child(HangingLantern.new().build((p + side).lerp(p - side, f) + Vector3(0, 3.3, 0), 0.4, j % 3 == 0 and f < 0.5))
-	sky = SkyLanterns.new().build(c+Vector3(-8.0,0.0,1.6), 14, r * 0.73, true)                 # lanterns everywhere, floating over the pass
+			var anchor := (p+side).lerp(p-side,f) + Vector3.UP*3.5
+			add_child(HangingLantern.new().build(anchor, .60, j % 3 == 0 and f < .5))
+	sky = SkyLanterns.new().build(c+Vector3(-8.0,0.0,1.6), 60, r * 0.73, true)                 # lanterns everywhere, floating over the pass
 	add_child(sky)
-	rising = SkyLanterns.new().build(c+Vector3(-5.5,0.0,4.0), 8, r * 0.42, false)              # and more going up all the time, off on the wind
+	rising = SkyLanterns.new().build(c+Vector3(-5.5,0.0,4.0), 20, r * 0.42, false)              # and more going up all the time, off on the wind
 	add_child(rising)
 	for j in range(0, st.size() - 1, 2):                                 # prayer flags zigzag over the street
 		var p0: Vector3 = st[j][0]; var p1: Vector3 = st[j + 1][0]
@@ -328,7 +329,7 @@ func _post(at: Vector3, h: float) -> void:
 
 func _wire(a: Vector3, b: Vector3) -> void:
 	var m := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.015; cm.bottom_radius = 0.015
-	cm.height = a.distance_to(b); cm.radial_segments = 4; m.mesh = cm
+	cm.height = a.distance_to(b); cm.radial_segments = 5; cm.rings = 0; m.mesh = cm
 	var mat := StandardMaterial3D.new(); mat.albedo_color = Color(0.2, 0.15, 0.12); cm.material = mat
 	m.position = (a + b) * 0.5
 	var d := (b - a).normalized()
@@ -442,10 +443,12 @@ func _shelf_house(row:Array,y:float,mountain:HighMountain,holy:bool)->void:
 	# Irregular courses kick out toward the toe; the platform follows the
 	# house rather than covering the surrounding slope with a flat slab.
 	var height:=maxf(0.72,floor_y-low+0.31)
-	_rock_footing(root,w,d,height,rock)
+	_rock_footing(root,w,d,height,rock,mountain)
 	Architecture._box(root,Vector3(w+1.10,0.15,d+1.02),Vector3(0,-0.075,0),cap)
 	var body:=StaticBody3D.new()
 	var cs:=CollisionShape3D.new(); var shape:=BoxShape3D.new()
+	body.name = "CliffFoundation"
+	cs.name = "FootingVolume"
 	shape.size=Vector3(w+1.20,height,d+1.22); cs.shape=shape
 	cs.position.y=-height*0.5
 	body.add_child(cs); root.add_child(body)
@@ -712,7 +715,7 @@ void fragment(){
 	root.add_child(fabric)
 
 
-func _rock_footing(root:Node3D,w:float,d:float,h:float,mat:Material)->void:
+func _rock_footing(root:Node3D,w:float,d:float,h:float,mat:Material,mountain:HighMountain)->void:
 	var st:=SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var profile:=[Vector2(-0.5,-0.29),Vector2(-0.32,-0.51),Vector2(0.28,-0.52),
 		Vector2(0.56,-0.18),Vector2(0.53,0.44),Vector2(0.09,0.56),Vector2(-0.47,0.53)]
@@ -724,7 +727,13 @@ func _rock_footing(root:Node3D,w:float,d:float,h:float,mat:Material)->void:
 			var p:Vector2=profile[i]
 			var flare:=lerpf(1.31,1.0,level)+sin(float(i)*3.32+world.x)*0.069*(1.0-level)
 			var jag:=sin(float(i)*9.21+float(r)*5.1+world.y)*0.19*sin(PI*level)
-			ring.append(Vector3(p.x*(w+1.35)*flare,-h*(1.0-level)+jag,p.y*(d+1.25)*flare))
+			var vertex := Vector3(p.x*(w+1.35)*flare,-h*(1.0-level)+jag,p.y*(d+1.25)*flare)
+			# The lowest course flares beyond the surveyed house footprint.
+			# Bury the downhill corners in the actual triangles of the mountain.
+			if r == 0 and mountain != null:
+				var at := root.transform * vertex
+				vertex.y = minf(vertex.y, mountain.land_face_y(at.x,at.z)-root.position.y-.24)
+			ring.append(vertex)
 		bands.append(ring)
 	for r in 3:
 		for i in profile.size():

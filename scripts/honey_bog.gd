@@ -658,11 +658,22 @@ func _boardwalk(a: Vector2, b: Vector2) -> void:
 		line.top_radius = 0.032
 		line.bottom_radius = 0.032
 		line.height = span * 0.76
+		line.radial_segments = 8
+		line.rings = 0
 		line.material = rope
 		rail.mesh = line
 		rail.rotation.z = PI * 0.5
 		rail.position = Vector3(0.0, 0.84, side * 1.02)
 		body.add_child(rail)
+		# Only the rope between the end posts is solid. Keep the gaps at
+		# the bank ramps, bends and crossing shelters open for entry.
+		var guard := CollisionShape3D.new()
+		var rail_box := BoxShape3D.new()
+		rail_box.size = Vector3(line.height+.12, .86, .13)
+		guard.name = "RopeLeft" if side < 0. else "RopeRight"
+		guard.shape = rail_box
+		guard.position = Vector3(0.,.55,rail.position.z)
+		body.add_child(guard)
 	# Long piers support raised sections down to the basin land rather than hanging in the air.
 	for u in [0.26, 0.72]:
 		var here := pa.lerp(pb, u)

@@ -207,12 +207,20 @@ static func house(w: float, d: float, storeys := 1, tiles := "grey", glow := tru
 
 
 ## A paifang: a ceremonial gateway, three openings, the middle one taller, little tiled roofs on top.
-static func paifang(span := 10.0, height := 5.5) -> Node3D:
+static func paifang(span := 10.0, height := 5.5, crest := true) -> Node3D:
 	var root := Node3D.new()
+	var trim := preload("res://scripts/visual/painted_mesh.gd").new()
 	var xs := [-span / 2, -span / 6, span / 6, span / 2]
 	for i in xs.size():
 		var h: float = height if i == 1 or i == 2 else height * 0.8
-		_pillar(root, Vector3(xs[i], 0, 0), h, 0.24)
+		_pillar(root, Vector3(xs[i], 0, 0), h, 0.24, null, true)
+		# Stone shoes and brass collars, kept clear of the passage.
+		var foot := Vector3(xs[i],0,0)
+		trim.box(foot+Vector3.UP*.32,Vector3(.63,.49,.63),Color("#675e60"))
+		trim.box(foot+Vector3.UP*.59,Vector3(.69,.11,.69),Color("#aaa39b"))
+		for y: float in [.71, h-.65]:
+			trim.box(foot+Vector3.UP*y,Vector3(.53,.092,.53),Color("#eda642"))
+		trim.box(foot+Vector3.UP*(h-.53),Vector3(.65,.14,.68),Color("#1e5955"))
 		var body := StaticBody3D.new()
 		var cs := CollisionShape3D.new(); var cyl := CylinderShape3D.new(); cyl.radius = 0.3; cyl.height = h
 		cs.shape = cyl; cs.position = Vector3(xs[i], h * 0.5, 0)
@@ -221,7 +229,23 @@ static func paifang(span := 10.0, height := 5.5) -> Node3D:
 	# the middle bay: a big beam, a gold plaque, and the highest roof
 	_box(root, Vector3(span / 3 + 0.8, 0.45, 0.5), Vector3(0, height - 0.3, 0), Mats.lacquer())
 	_box(root, Vector3(span / 3 + 0.5, 0.3, 0.4), Vector3(0, height - 1.2, 0), Mats.lacquer())
-	_box(root, Vector3(1.8, 0.6, 0.12), Vector3(0, height - 0.75, 0.2), Mats.gold())
+	# Recessed faces give the destination labels room in front.
+	var panel := Vector3.UP*(height-.785)
+	trim.box(panel, Vector3(2.02,.75,.54),Color("#eaae4d"))
+	trim.box(panel, Vector3(1.91,.63,.56),Color("#123e43"))
+	for side: int in [-1,1]:
+		var face := panel + Vector3.BACK*.296*side
+		if crest:
+			# The three peaks of the pass, picked out in gold on jade.
+			for i in range(-1,2):
+				var centre := face+Vector3.RIGHT*.46*i
+				var peak := centre+Vector3.UP*(.195-.12*absi(i))
+				for end: int in [-1,1]:
+					trim.beam(centre+Vector3(.27*end,-.15,0),peak,.043,.061,Color("#ffce67"))
+			trim.box(face+Vector3.DOWN*.166,Vector3(1.55,.035,.032),Color("#ffce67"))
+		for end: int in [-1,1]:
+			trim.box(face+Vector3.RIGHT*.845*end,Vector3(.106,.106,.04),Color("#e4a94c"),Basis(Vector3.BACK,PI*.25))
+	_gate_frieze(trim,0.,span/3.+.8,height)
 	var mid := roof(span / 3 + 0.6, 0.6, 0.6, 0.55, 0.35, Mats.roof("green"))
 	mid.position.y = height
 	root.add_child(mid)
@@ -232,7 +256,61 @@ static func paifang(span := 10.0, height := 5.5) -> Node3D:
 		var r := roof(span / 3 + 0.4, 0.5, 0.45, 0.45, 0.3, Mats.roof("green"))
 		r.position = Vector3(cx, height * 0.8, 0)
 		root.add_child(r)
+		_gate_frieze(trim,cx,span/3.+.5,height*.8)
+	_pack_gate(root)
+	trim.install(root,"PaintedBracketSets")
+	for side: int in [-1,1]:
+		var anchor := Vector3(side*(span*.5-.68), height*.8-.46, 0)
+		var lantern := HangingLantern.new().build(anchor,.29)
+		lantern.scale = Vector3.ONE*.86
+		root.add_child(lantern)
 	return root
+
+
+# Jade crossbeams, stepped brackets and gold pins beneath each tiled roof.
+static func _gate_frieze(trim, x: float, width: float, height: float) -> void:
+	const JADE := Color("#226c69")
+	const GOLD := Color("#ffbc53")
+	const RED := Color("#ae311c")
+	var at := Vector3(x,height,0)
+	trim.box(at-Vector3.UP*.245,Vector3(width,.22,.533),JADE)
+	trim.box(at-Vector3.UP*.385,Vector3(width+.11,.058,.56),GOLD)
+	for i in range(-2,3):
+		var anchor := at+Vector3.RIGHT*width*.178*i
+		trim.box(anchor-Vector3.UP*.238,Vector3(.17,.345,.588),RED)
+		trim.box(anchor-Vector3.UP*.246,Vector3(.117,.116,.618),GOLD,Basis(Vector3.BACK,PI*.25))
+		trim.box(anchor-Vector3.UP*.135,Vector3(.46,.096,.82),RED)
+		trim.box(anchor-Vector3.UP*.064,Vector3(.68,.087,1.09),JADE)
+	for sign_x: int in [-1,1]:
+		var p := at+Vector3.RIGHT*sign_x*(width*.5-.36)
+		trim.beam(p+Vector3.DOWN*.94, p+Vector3(-sign_x*.79,-.38,0),.26,.157,RED)
+
+
+# Only the rigid parts are submitted together. Moving lamps, labels and all
+# four column colliders stay independent. Keep the original snow materials.
+static func _pack_gate(root: Node3D) -> void:
+	var batches := {}
+	for part: MeshInstance3D in root.find_children("*","MeshInstance3D",true,false):
+		var xf := part.transform
+		if part.get_parent() != root:
+			xf = part.get_parent().transform * xf
+		var mat := part.get_active_material(0)
+		var key := [mat,part.cast_shadow]
+		if not batches.has(key):
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			batches[key] = st
+		batches[key].append_from(part.mesh,0,xf)
+		part.free()
+	for child in root.get_children():
+		if child.get_child_count() == 0 and not child is StaticBody3D:
+			child.free()
+	for key in batches:
+		var mi := MeshInstance3D.new()
+		mi.mesh = batches[key].commit()
+		mi.material_override = key[0]
+		mi.cast_shadow = key[1]
+		root.add_child(mi)
 
 
 ## A pagoda: a tall tower of [tiers] shrinking storeys, each with its own curling roof, a spire on top.
@@ -244,30 +322,5 @@ static func pagoda(base := 5.0, tiers := 5) -> Node3D:
 	body.add_child(cs)
 	root.add_child(body)
 	_box(root, Vector3(base + 1.6, 0.6, base + 1.6), Vector3(0, 0.3, 0), Mats.stone())
-	var y := 0.6
-	for t in tiers:
-		var s := base * (1.0 - t * 0.14)
-		var h := 2.4 - t * 0.15
-		_box(root, Vector3(s, h, s), Vector3(0, y + h * 0.5, 0), Mats.plaster())
-		for px in [-s / 2, s / 2]:
-			for pz in [-s / 2, s / 2]:
-				_pillar(root, Vector3(px, y, pz), h, 0.14)
-		for face in 4:                                                 # a glowing window on each side
-			var win := Node3D.new(); win.rotation.y = face * PI * 0.5
-			root.add_child(win)
-			_window(win, Vector3(0, y + h * 0.55, s / 2 + 0.01), s * 0.3, h * 0.4)
-		y += h
-		var r := roof(s, s, 0.8, 0.95, 0.55, Mats.roof("green" if t == tiers - 1 else "grey"))
-		r.position.y = y
-		root.add_child(r)
-		y += 0.5
-	var spire := MeshInstance3D.new(); var sm := CylinderMesh.new(); sm.top_radius = 0.02; sm.bottom_radius = 0.18; sm.height = 2.4
-	sm.rings = 0; sm.radial_segments = 20
-	sm.material = Mats.gold(); spire.mesh = sm; spire.position.y = y + 1.4
-	root.add_child(spire)
-	for k in 3:
-		var ring := MeshInstance3D.new(); var tm := TorusMesh.new(); tm.inner_radius = 0.12; tm.outer_radius = 0.22 - k * 0.03
-		tm.rings = 16; tm.ring_segments = 10
-		tm.material = Mats.gold(); ring.mesh = tm; ring.position.y = y + 0.6 + k * 0.45
-		root.add_child(ring)
+	preload("res://scripts/visual/pagoda.gd").new().build(root,base,tiers)
 	return root

@@ -123,7 +123,7 @@ func _dressed_water_edge(terrain: Terrain) -> void:
 	art.flush("NineShortWeatheredCopingSetts")
 
 func _gate(at:Vector3,label:String,turn:String)->void:
-	var gate:=Architecture.paifang(10.8,5.15)
+	var gate:=Architecture.paifang(10.8,5.15,false)
 	gate.position=at
 	if turn=="east": gate.rotation.y=PI*0.5
 	add_child(gate)
