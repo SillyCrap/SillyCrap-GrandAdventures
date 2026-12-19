@@ -60,9 +60,9 @@ camera comparison does not replace a full traversal or device test.
 | Area | Regrade | What keeps it below 10 |
 | --- | ---: | --- |
 | Main hub | 6.9 provisional | Need a fresh commons approach render. Break up cliff and retaining-wall repetition without narrowing the lanes. |
-| Jade Valley terraces | 7.5 | Make the shallow edge turn naturally around the slate bridge; retain the working courtyard and street links. |
+| Jade Valley terraces | 7.5 | The quay has irregular shallows and embedded shale banks with unchanged collision. The alley-to-courtyard sequence and the way the steps meet the rock still need work. |
 | East Gorge / East Terraces | 7.8 provisional | Bridge clearance and waterfall connectivity were verified. Give the exposed rock bands and water-to-bank edges more local variation from the walking camera. |
-| Glacier Tarn and catchpool | 7.2 provisional | The inlet and lower outlet connect, but the falling sheet, rock-to-water contact, and lower-pool shape still need refinement. |
+| Glacier Tarn and catchpool | 7.2 provisional | The inlet and outlet connect; matched Godot views show clearer shallows, patchier ripples and pale splash mist. The shape of the falling sheet and lower basin still needs a traveling-camera check. |
 | Lantern Pass | 7.8 | Ground the market against broken rock beds; the inn still needs an independently verified interior. |
 | Frostbite Monastery | 7.6 | Large exposed cliff faces are repetitive; no fresh ridge-to-inner-hall walkthrough. |
 | Wind-Bell Fortress | 8.0 | Belfry round trips, rails and ring interaction verified; anchor the west rampart in broken stone instead of repeating broad bands. |
@@ -78,8 +78,9 @@ camera comparison does not replace a full traversal or device test.
 | Mount Gloom crater | 7.4 | Connect the dark ash-cut face into its surrounding ridge; verify a traveling view on the rim. |
 | Medusa Shrine spur | 6.6 provisional | The twin roofs and gallery read from the trail. The court still needs a walkable landing, better stone-to-cliff transitions and the concept's quieter moss and timber palette. Medusa's separate Jade Valley retreat is not graded here. |
 
-Follow-up order: water-to-rock contact at the tarn and Jade bridge, Honey Bog's
-cave-to-pool banks, then the repetitive cliff faces behind Lantern Pass and Frostbite.
+Follow-up order: Honey Bog's cave-to-pool banks, then the repetitive cliff faces
+behind Lantern Pass and Frostbite. Keep the open phone loading report separate
+from the Bog art review until its trigger can be reproduced.
 Do not trade route clearance or ferry access for a better still image.
 
 ## After the 10/10 map pass
