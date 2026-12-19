@@ -4,13 +4,13 @@ extends RefCounted
 ## outside each camera's view. No artificial distance cutoff or pop-in.
 const CELL := 48.0
 
-static func add_to(parent: Node3D, mesh: Mesh, transforms: Array, label: String) -> Node3D:
+static func add_to(parent: Node3D, mesh: Mesh, transforms: Array, label: String, cell_size: float = CELL) -> Node3D:
 	var group := Node3D.new()
 	group.name = label
 	parent.add_child(group)
 	var cells := {}
 	for xf: Transform3D in transforms:
-		var key := Vector2i(floori(xf.origin.x / CELL),floori(xf.origin.z / CELL))
+		var key := Vector2i(floori(xf.origin.x / cell_size),floori(xf.origin.z / cell_size))
 		if not cells.has(key):
 			cells[key] = []
 		cells[key].append(xf)
