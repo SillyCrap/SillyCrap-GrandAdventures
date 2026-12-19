@@ -1168,7 +1168,7 @@ func _snow_trail(dt: float) -> void:
 		step_dist += flat * dt
 		if step_dist > 0.35:
 			step_dist = 0.0
-			_snow().groove(global_position, facing)
+			_snow().groove(global_position, facing, get_floor_normal())
 			var side := Vector3(facing.z, 0, -facing.x)
 			_snow().puff(global_position + side * 0.4, 0.5, side)
 			_snow().puff(global_position - side * 0.4, 0.5, -side)
@@ -1183,7 +1183,7 @@ func _snow_trail(dt: float) -> void:
 			var river := get_tree().get_first_node_in_group("glacier_river") as River
 			if river and river.hoof_contact(global_position + side, facing):
 				return  # water replaces the snow footprint and puff on this actual hoof step
-			_snow().footprint(global_position + side, facing)
+			_snow().footprint(global_position + side, facing, false, get_floor_normal())
 			_press(global_position + side, 0.13, 0.5, 0.2)          # each hoof sinks in
 			_fx("snow_step", -14.0 if flat < speed * 0.7 else -8.0, 1.15 if kit == "goat" else 0.95)
 			if flat > speed * 0.7:

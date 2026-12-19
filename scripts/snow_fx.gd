@@ -30,11 +30,17 @@ class Chip:
 	var skipped := false
 
 
-var print_mesh: QuadMesh
-var groove_mesh: QuadMesh
-var print_mat: StandardMaterial3D
-var prints: Array = []          # [MeshInstance3D, born]
-var next_print := 0
+# Hoof impressions and scoot grooves share a single draw. On Compatibility
+# the per-instance mesh transparency setting cannot reliably fade a print.
+var marks: MultiMesh
+var mark_layer: MultiMeshInstance3D
+var mark_times := PackedFloat64Array()
+var mark_shapes := PackedFloat32Array()
+var mark_xf: Array[Transform3D] = []
+var mark_clock := 0.0
+var _next_print := 0
+var _fade_clock := 0.0
+var _dot: Texture2D
 var puffs: Array[CPUParticles3D] = []
 var next_puff := 0
 var breaths: Array[CPUParticles3D] = []
@@ -48,22 +54,8 @@ var ground: SnowGround
 
 func _ready() -> void:
 	add_to_group("snowfx")
-	print_mat = StandardMaterial3D.new()
-	print_mat.albedo_color = Color(0.65, 0.70, 0.80, 0.43)          # quiet, cool contact rather than blue ink
-	print_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	print_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	print_mat.albedo_texture = _soft_dot()
-	print_mat.vertex_color_use_as_albedo = false
-	print_mat.disable_receive_shadows = true
-	print_mat.render_priority = -1
-	print_mesh = QuadMesh.new()
-	print_mesh.size = Vector2(0.22, 0.3)
-	print_mesh.orientation = PlaneMesh.FACE_Y
-	print_mesh.material = print_mat
-	groove_mesh = QuadMesh.new()
-	groove_mesh.size = Vector2(0.75, 0.6)
-	groove_mesh.orientation = PlaneMesh.FACE_Y
-	groove_mesh.material = print_mat
+	_dot = _soft_dot()
+	_make_marks()
 	var powder_mesh := _sprite_mesh(0.235, 0.92, true)
 	var powder_life := _scale_curve(0.34, 0.95, 1.55)
 	var powder_alpha := _fade(0.085, 0.92)
@@ -78,7 +70,7 @@ func _ready() -> void:
 	set_physics_process(false)
 
 
-## A soft-edged blob, so prints and grooves have no hard square corners.
+## Soft falloff for the breath sprites.
 func _soft_dot() -> ImageTexture:
 	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
 	for y in 32:
@@ -128,7 +120,7 @@ func _sprite_mesh(size: float, alpha: float, powder: bool) -> QuadMesh:
 		img.generate_mipmaps()
 		mat.albedo_texture = ImageTexture.create_from_image(img)
 	else:
-		mat.albedo_texture = print_mat.albedo_texture
+		mat.albedo_texture = _dot
 	var q := QuadMesh.new()
 	q.size = Vector2.ONE * size
 	q.material = mat
@@ -274,32 +266,83 @@ func _physics_process(dt: float) -> void:
 
 
 ## A hoof (or pad) print at [at] (on the snow), pointing [facing].
-func footprint(at: Vector3, facing: Vector3, big := false) -> void:
-	_mark(at, facing, print_mesh, 1.25 if big else 1.0)
+func _make_marks() -> void:
+	var shader := Shader.new()
+	shader.code = """
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, shadows_disabled;
+varying vec2 mark;
+void vertex() {
+	mark = INSTANCE_CUSTOM.rg;
+}
+void fragment() {
+	vec2 p = UV * 2.0 - 1.0;
+	float width = .36 - p.y*.09;
+	vec2 toe = vec2((abs(p.x) - width)*2.9, p.y*1.18);
+	float hoof = 1.0 - smoothstep(.47, 1.0, dot(toe,toe));
+	float furrow = 1.0 - smoothstep(.05, 1.0, dot(p,p));
+	ALBEDO = vec3(.19,.246,.333);
+	ALPHA = mix(hoof*.48, furrow*.22, mark.x) * mark.y;
+}
+"""
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	mat.render_priority = -1
+	var quad := QuadMesh.new()
+	quad.orientation = PlaneMesh.FACE_Y
+	quad.size = Vector2.ONE
+	quad.material = mat
+	marks = MultiMesh.new()
+	marks.transform_format = MultiMesh.TRANSFORM_3D
+	marks.use_custom_data = true
+	marks.mesh = quad
+	marks.instance_count = MAX_PRINTS
+	marks.visible_instance_count = 0
+	mark_layer = MultiMeshInstance3D.new()
+	mark_layer.name = "SnowTracks"
+	mark_layer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mark_layer.multimesh = marks
+	add_child(mark_layer)
+	set_process(false)
 
 
-## Larry's bum scoot: a smooth groove.
-func groove(at: Vector3, facing: Vector3) -> void:
-	_mark(at, facing, groove_mesh, 1.0)
+func footprint(at: Vector3, facing: Vector3, big := false, up := Vector3.UP) -> void:
+	_mark(at, facing, false, 1.25 if big else 1.0, up)
 
 
-func _mark(at: Vector3, facing: Vector3, mesh: Mesh, scale_: float) -> void:
-	var mi: MeshInstance3D
-	if prints.size() < MAX_PRINTS:
-		mi = MeshInstance3D.new()
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mi)
-		prints.append([mi, 0.0])
-		next_print = prints.size() - 1
+func groove(at: Vector3, facing: Vector3, up := Vector3.UP) -> void:
+	_mark(at, facing, true, 1.0, up)
+
+
+func _mark(at: Vector3, facing: Vector3, scoot: bool, scale_: float, normal: Vector3) -> void:
+	var up := normal.normalized() if normal.y > .25 else Vector3.UP
+	var dir := facing.slide(up)
+	if dir.length_squared() < .0001:
+		dir = Vector3.FORWARD.slide(up)
+	var dims := Vector3(.75, 1, .60) if scoot else Vector3(.265, 1, .34) * scale_
+	var basis := Basis.looking_at(dir, up).scaled_local(dims)
+	var local := mark_layer.global_transform.affine_inverse() * Transform3D(basis, at + up * .014)
+	var idx := mark_times.size()
+	if idx == MAX_PRINTS:
+		# Recycle the oldest entry even after expired slots have been compacted.
+		# Walk ties in insertion order when five players land in the same tick.
+		idx = _next_print
+		for step in range(1, MAX_PRINTS):
+			var i := (_next_print + step) % MAX_PRINTS
+			if mark_times[i] < mark_times[idx]:
+				idx = i
+		_next_print = (idx + 1) % MAX_PRINTS
 	else:
-		next_print = (next_print + 1) % MAX_PRINTS
-		mi = prints[next_print][0]
-	mi.mesh = mesh
-	mi.global_position = at + Vector3(0, 0.012, 0)
-	mi.rotation = Vector3(0, atan2(facing.x, facing.z), 0)
-	mi.scale = Vector3.ONE * scale_
-	mi.transparency = 0.0
-	prints[next_print][1] = Time.get_ticks_msec() / 1000.0
+		mark_times.append(0.0)
+		mark_xf.append(Transform3D.IDENTITY)
+		mark_shapes.append(0.0)
+	mark_xf[idx] = local
+	mark_times[idx] = mark_clock
+	mark_shapes[idx] = 1.0 if scoot else 0.0
+	marks.set_instance_transform(idx, local)
+	marks.set_instance_custom_data(idx, Color(mark_shapes[idx], 1.0, 0, 1))
+	marks.visible_instance_count = mark_times.size()
+	set_process(true)
 
 
 ## Snow kicked up: [amount] 0..2 (a step is ~0.4, a landing ~1, a charge ~1.5), thrown towards [dir].
@@ -361,15 +404,37 @@ func breath(at: Vector3, facing: Vector3) -> void:
 	p.emitting = true
 
 
-func _process(_dt: float) -> void:
-	var now := Time.get_ticks_msec() / 1000.0
-	for e in prints:                                                  # prints fill back in with fresh snow
-		var age: float = now - e[1]
-		if age > PRINT_LIFE * 0.5:
-			(e[0] as MeshInstance3D).transparency = clampf((age - PRINT_LIFE * 0.5) / (PRINT_LIFE * 0.5), 0.0, 1.0)
+func _process(dt: float) -> void:
+	mark_clock += dt
+	_fade_clock += dt
+	if _fade_clock < .05:
+		return
+	_fade_clock = 0.0
+	var count := mark_times.size()
+	var i := 0
+	while i < count:
+		var age := mark_clock - mark_times[i]
+		if age >= PRINT_LIFE:
+			count -= 1
+			if i < count:
+				mark_times[i] = mark_times[count]
+				mark_xf[i] = mark_xf[count]
+				mark_shapes[i] = mark_shapes[count]
+				marks.set_instance_transform(i, mark_xf[i])
+				marks.set_instance_custom_data(i, Color(mark_shapes[i], 1, 0, 1))
+			continue
+		if age > PRINT_LIFE * .5:
+			var alpha := 2.0 * (1.0 - age / PRINT_LIFE)
+			marks.set_instance_custom_data(i, Color(mark_shapes[i], alpha, 0, 1))
+		i += 1
+	if count < mark_times.size():
+		mark_times.resize(count)
+		mark_xf.resize(count)
+		mark_shapes.resize(count)
+		marks.visible_instance_count = count
+		if count == 0:
+			set_process(false)
 
 
-## How many prints are showing (tests).
 func print_count() -> int:
-	var now := Time.get_ticks_msec() / 1000.0
-	return prints.filter(func(e): return now - e[1] < PRINT_LIFE).size()
+	return mark_times.size()

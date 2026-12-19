@@ -9,7 +9,10 @@ class_name SnowGround
 
 const PX_PER_M := 8.0
 const DEPTH := 0.18
-const STRIP_ROWS := 128 # Plus one shared texel at each edge for bilinear filtering.
+# A page spans 12 by 16 metres. Include a one-texel gutter on each side
+# for bilinear filtering, including the four corners at a page junction.
+const PAGE := Vector2i(96, 128)
+const PADDED := PAGE + Vector2i(2, 2)
 ## The part of the world it covers: x from, z from, width, depth (metres).
 # Standard town atlas; isolated patches can allocate much smaller atlases.
 const TOWN_BOUNDS := Rect2(-24.0, -198.0, 48.0, 266.0)
@@ -17,9 +20,9 @@ var bounds := TOWN_BOUNDS          # (to z 68: the lower street too)
 
 var image: Image
 var texture: ImageTexture
-var _trail_strips: Texture2DArray
-var _strip_count := 0
-var _dirty_strips := {}
+var _trail_pages: Texture2DArray
+var _page_grid := Vector2i.ZERO
+var _dirty_pages := {}
 var material: ShaderMaterial
 var dirty := false
 var since_upload := 0.0
@@ -37,9 +40,9 @@ const SHADER := """
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2D trail : filter_linear, repeat_disable;
-uniform sampler2DArray trail_strips : filter_linear, repeat_disable;
-uniform bool use_trail_strips = false;
-uniform vec3 strip_layout; // full atlas rows, rows per layer (without gutters), layer count
+uniform sampler2DArray trail_pages : filter_linear, repeat_disable;
+uniform bool use_trail_pages = false;
+uniform vec4 page_layout; // full atlas width/height followed by page width/height
 uniform sampler2D stone : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D powder_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool has_powder_normal = false;
@@ -55,14 +58,20 @@ varying vec2 track_slope;
 vec2 uv_at(vec2 xz) { return (xz - bounds.xy) / bounds.zw; }
 vec3 trail_at(vec2 xz) {
 	highp vec2 uv = uv_at(xz);
-	if (!use_trail_strips) {
+	// Remote terraces use the same snow finish. A hoof or broom on the
+	// edge of town must never stretch a track across another hillside.
+	if (any(lessThan(uv, vec2(0.0))) || any(greaterThanEqual(uv, vec2(1.0)))) {
+		return vec3(0.0);
+	}
+	if (!use_trail_pages) {
 		return texture(trail, uv).rgb;
 	}
-	// Gutters preserve the full atlas's bilinear sample across strip boundaries.
-	highp float y = clamp(uv.y * strip_layout.x, 0.5, strip_layout.x - 0.5);
-	highp float layer = min(floor(y / strip_layout.y), strip_layout.z - 1.0);
-	highp float local_y = (y - layer * strip_layout.y + 1.0) / (strip_layout.y + 2.0);
-	return texture(trail_strips, vec3(uv.x, local_y, layer)).rgb;
+	// Clamp to valid texel centers even in the short last page.
+	highp vec2 pixel = clamp(uv * page_layout.xy, vec2(0.5), page_layout.xy - 0.5);
+	highp vec2 page = floor(pixel / page_layout.zw);
+	highp float layer = page.y * ceil(page_layout.x / page_layout.z) + page.x;
+	highp vec2 local_uv = (pixel - page * page_layout.zw + 1.0) / (page_layout.zw + 2.0);
+	return texture(trail_pages, vec3(local_uv, layer)).rgb;
 }
 float hash(highp vec2 p) {
 	highp vec3 f = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
@@ -82,8 +91,8 @@ float height_at(vec2 xz, vec3 t) {
 	// Broad wind-laid shoulders with narrower pillows in the hollows.
 	// Fixed world direction keeps the drifts from changing shape during gusts.
 	vec2 drift_uv = vec2(dot(xz, vec2(0.86, 0.5)), dot(xz, vec2(-0.5, 0.86)));
-	float broad = smoothstep(0.20, 0.84, vnoise(drift_uv * vec2(0.31, 0.90))) * 0.15;
-	float pillows = smoothstep(0.28, 0.83, vnoise(drift_uv * vec2(1.2, 2.7))) * 0.064;
+	float broad = smoothstep(0.20, 0.84, vnoise(drift_uv * vec2(0.31, 0.90))) * 0.104;
+	float pillows = smoothstep(0.28, 0.83, vnoise(drift_uv * vec2(1.2, 2.7))) * 0.042;
 	float lumps = broad + pillows + vnoise(xz * 5.8) * 0.013;
 	float fresh_lift = 1.0 - smoothstep(0.06, 0.98, t.r) * 0.73;
 	return (depth * (1.0 - t.r) + t.g * 0.09 + lumps * fresh_lift) * open_ + 0.004;
@@ -169,12 +178,20 @@ void fragment() {
 	vec3 grime = mix(vec3(1.0), vec3(0.92, 0.91, 0.90), smoothstep(0.55, 0.9, vnoise(xz * 0.35)) * (0.37 + t.r * 0.55));
 	vec3 pressed = mix(fresh, fresh * vec3(0.93, 0.950, 0.972), compressed);
 	pressed = mix(pressed, mix(fresh, packed_col, 0.36), trough * 0.45);
+	// Keep cool contact in a hoof impression even in direct sun.
 	float contact = wall * mix(0.52, 0.70, compressed) * (1.0 - lip * 0.53);
+	float settled = smoothstep(.06,.51,t.r) * (1.0-.62*t.b);
+	pressed *= mix(vec3(1.0), vec3(.67,.76,.875), settled);
+	pressed *= mix(vec3(.92,.954,.995),vec3(1.0),smoothstep(.18,.35,top_height));
 	float grain_response = soft_grain * loose * 0.10;
 	vec3 snow_col = (pressed * grime + vec3(grain_response)) * (1.0 - contact);
-	snow_col += vec3(0.053, 0.058, 0.062) * lip;
+	snow_col += vec3(0.062, 0.061, 0.052) * lip;
+	// A raised, shaded shoulder where the broom meets loose powder.
+	float edge = 4.0*t.b*(1.0-t.b);
+	snow_col *= mix(vec3(1.0),vec3(.79,.866,.96),edge);
+	snow_col += vec3(.034,.036,.037) * smoothstep(.04,.26,t.b) * (1.0-smoothstep(.27,.47,t.b));
 	// a cleared walkway: flagstones, with snow lying in the joints and drifting in at the edges
-	vec3 flag = texture(stone, xz * 0.45).rgb * 1.05;
+	vec3 flag = texture(stone, xz * 0.45).rgb * vec3(.82,.88,.965);
 	float dust = clamp((1.0 - t.b) * 1.6 + leftover(xz) * 1.2 + (vnoise(xz * 2.3) - 0.62) * 0.9 + (vnoise(xz * 9.0) - 0.5) * 0.35, 0.0, 1.0);
 	dust = max(dust, 1.0 - smoothstep(0.20, 0.26, dot(flag, vec3(0.333))));   // snow packed into the dark joints
 	// the wind streaming powder over the surface: soft streaks racing downwind, more in a gust
@@ -185,7 +202,7 @@ void fragment() {
 	float blow = smoothstep(0.22, 0.55, streak) * clamp((ws - 1.0) / 6.0, 0.0, 1.0);
 	snow_col += vec3(0.13, 0.13, 0.12) * blow;
 	// bits in the snow: grit, pebbles and twigs, a few dirty patches (nothing in town is spotless)
-	float peb = smoothstep(0.9, 0.95, vnoise(xz * 4.1 + 11.0)) * (1.0 - t.r);
+	float peb = smoothstep(0.92, 0.99, vnoise(xz * 4.1 + 11.0)) * (1.0 - t.r) * (.18+.82*edge);
 	snow_col = mix(snow_col, vec3(0.36, 0.35, 0.37), peb * fine_visible * 0.7);
 	float twig = (1.0 - smoothstep(0.0, 0.03, abs(vnoise(vec2(xz.x * 7.0, xz.y * 0.9)) - 0.5))) * step(0.86, vnoise(xz * 0.6 + 5.0));
 	snow_col = mix(snow_col, vec3(0.32, 0.24, 0.17), twig * fine_visible * 0.75);
@@ -212,11 +229,11 @@ func _init(region := TOWN_BOUNDS, regional := false) -> void:
 	var sh := Shader.new()
 	sh.code = SHADER
 	material.shader = sh
-	# Local snow changes should not resend all 266 metres of town atlas on
-	# Android. Small regional patches and desktop keep the existing texture.
-	if OS.has_feature("android") and RenderingServer.get_current_rendering_method() == "gl_compatibility" and not regional and h > STRIP_ROWS * 4:
-		_create_trail_strips(w, h)
-	if _trail_strips == null:
+	# The town changes locally on every renderer. Keep small regional
+	# atlases, headless tests and the unsupported-array fallback simple.
+	if not regional and h > PAGE.y * 4 and DisplayServer.get_name() != "headless":
+		_create_trail_pages(w, h)
+	if _trail_pages == null:
 		texture = ImageTexture.create_from_image(image)
 		material.set_shader_parameter("trail", texture)
 	material.set_shader_parameter("bounds", Vector4(bounds.position.x, bounds.position.y, bounds.size.x, bounds.size.y))
@@ -229,49 +246,51 @@ func _init(region := TOWN_BOUNDS, regional := false) -> void:
 		material.set_shader_parameter("has_powder_normal", true)
 
 
-func _create_trail_strips(w: int, h: int) -> void:
-	_strip_count = ceili(float(h) / STRIP_ROWS)
+func _create_trail_pages(w: int, h: int) -> void:
+	var grid := Vector2i(ceili(float(w) / PAGE.x), ceili(float(h) / PAGE.y))
+	if grid.x * grid.y > 256:
+		return
 	var layers: Array[Image] = []
-	for i in _strip_count:
-		layers.append(Image.create(w, STRIP_ROWS + 2, false, Image.FORMAT_RGB8))
-	var strips := Texture2DArray.new()
-	if strips.create_from_images(layers) != OK:
-		_strip_count = 0
+	var blank := Image.create(PADDED.x, PADDED.y, false, Image.FORMAT_RGB8)
+	for i in grid.x * grid.y:
+		layers.append(blank)
+	var pages := Texture2DArray.new()
+	if pages.create_from_images(layers) != OK:
 		return
-	_trail_strips = strips
-	material.set_shader_parameter("trail_strips", _trail_strips)
-	material.set_shader_parameter("strip_layout", Vector3(h, STRIP_ROWS, _strip_count))
-	material.set_shader_parameter("use_trail_strips", true)
+	_page_grid = grid
+	_trail_pages = pages
+	material.set_shader_parameter("trail_pages", pages)
+	material.set_shader_parameter("page_layout", Vector4(w, h, PAGE.x, PAGE.y))
+	material.set_shader_parameter("use_trail_pages", true)
 
 
-func _dirty_rows(lo: int, hi: int) -> void:
+func _dirty_rect(lo: Vector2i, hi: Vector2i) -> void:
 	dirty = true
-	if _trail_strips == null:
+	if _trail_pages == null:
 		return
-	# Touch neighbors too when a row is part of their filtering gutter.
-	var first := maxi(0, (lo - 1) / STRIP_ROWS)
-	var last := mini(_strip_count - 1, (hi + 1) / STRIP_ROWS)
-	for i in range(first, last + 1):
-		_dirty_strips[i] = true
+	var first := (lo - Vector2i.ONE).max(Vector2i.ZERO) / PAGE
+	var last := ((hi + Vector2i.ONE) / PAGE).min(_page_grid - Vector2i.ONE)
+	for y in range(first.y, last.y + 1):
+		for x in range(first.x, last.x + 1):
+			_dirty_pages[Vector2i(x, y)] = true
+
+
+func _page_image(page: Vector2i) -> Image:
+	# The render thread may still be reading earlier uploads.
+	var layer := Image.create(PADDED.x, PADDED.y, false, Image.FORMAT_RGB8)
+	var start := page * PAGE - Vector2i.ONE
+	var source := Rect2i(start, PADDED).intersection(Rect2i(Vector2i.ZERO, image.get_size()))
+	layer.blit_rect(image, source, source.position - start)
+	return layer
 
 
 func _upload_trail() -> void:
-	if _trail_strips == null:
+	if _trail_pages == null:
 		texture.update(image)
 		return
-	var w := image.get_width()
-	var h := image.get_height()
-	for i: int in _dirty_strips:
-		# Keep each layer image immutable if the render thread queues this upload.
-		var layer := Image.create(w, STRIP_ROWS + 2, false, Image.FORMAT_RGB8)
-		var start := i * STRIP_ROWS - 1
-		var lo := maxi(0, start)
-		var hi := mini(h, start + STRIP_ROWS + 2)
-		layer.blit_rect(image, Rect2i(0, lo, w, hi - lo), Vector2i(0, lo - start))
-		if start < 0:
-			layer.blit_rect(image, Rect2i(0, 0, w, 1), Vector2i.ZERO)
-		_trail_strips.update_layer(layer, i)
-	_dirty_strips.clear()
+	for page: Vector2i in _dirty_pages:
+		_trail_pages.update_layer(_page_image(page), page.y * _page_grid.x + page.x)
+	_dirty_pages.clear()
 
 
 func _ready() -> void:
@@ -311,13 +330,14 @@ func stamp(at: Vector3, radius: float, strength := 0.6, heap := 0.35) -> void:
 	var r2 := r * 1.7
 	var x0 := maxi(0, int(c.x - r2)); var x1 := mini(image.get_width() - 1, int(c.x + r2))
 	var y0 := maxi(0, int(c.y - r2)); var y1 := mini(image.get_height() - 1, int(c.y + r2))
-	if x0 > x1 or y0 > y1:
+	if x0 > x1 or y0 > y1 or r <= 0.0:
 		return
 	for y in range(y0, y1 + 1):
 		for x in range(x0, x1 + 1):
-			var d := Vector2(x, y).distance_to(c)
-			if d > r2:
+			var d_sq := Vector2(x, y).distance_squared_to(c)
+			if d_sq > r2 * r2:
 				continue
+			var d := sqrt(d_sq)
 			var px := image.get_pixel(x, y)
 			if d <= r:
 				var k := 1.0 - smoothstep(r * 0.6, r, d)
@@ -327,7 +347,7 @@ func stamp(at: Vector3, radius: float, strength := 0.6, heap := 0.35) -> void:
 				var k := 1.0 - absf((d - r) / (r2 - r) * 2.0 - 1.0)  # a ridge just outside
 				px.g = minf(1.0, px.g + heap * k * (1.0 - px.r))
 			image.set_pixel(x, y, px)
-	_dirty_rows(y0, y1)
+	_dirty_rect(Vector2i(x0, y0), Vector2i(x1, y1))
 	for ty in range(y0 / TILE, y1 / TILE + 1):
 		for tx in range(x0 / TILE, x1 / TILE + 1):
 			var key := Vector2i(tx, ty)
@@ -341,16 +361,19 @@ func _top_up(key: Vector2i, amount: float) -> bool:
 	var x0 := key.x * TILE; var y0 := key.y * TILE
 	var x1 := mini(image.get_width(), x0 + TILE); var y1 := mini(image.get_height(), y0 + TILE)
 	var left := false
+	var changed := false
 	for y in range(y0, y1):
 		for x in range(x0, x1):
 			var px := image.get_pixel(x, y)
 			if px.r <= 0.0 and px.g <= 0.0:
 				continue
+			changed = true
 			px.r = maxf(0.0, px.r - amount)
 			px.g = maxf(0.0, px.g - amount * 0.7)
 			image.set_pixel(x, y, px)
 			left = left or px.r > 0.0 or px.g > 0.0
-	_dirty_rows(y0, y1 - 1)
+	if changed:
+		_dirty_rect(Vector2i(x0, y0), Vector2i(x1 - 1, y1 - 1))
 	return not left
 
 
@@ -369,18 +392,22 @@ func walkway(points: Array, width := 2.4) -> void:
 func _clear(at: Vector3, radius: float) -> void:
 	var c := _px(at)
 	var r := radius * PX_PER_M
-	for y in range(maxi(0, int(c.y - r)), mini(image.get_height() - 1, int(c.y + r)) + 1):
-		for x in range(maxi(0, int(c.x - r)), mini(image.get_width() - 1, int(c.x + r)) + 1):
+	var lo := Vector2i(c - Vector2.ONE * r).max(Vector2i.ZERO)
+	var hi := Vector2i(c + Vector2.ONE * r).min(image.get_size() - Vector2i.ONE)
+	var changed := false
+	for y in range(lo.y, hi.y + 1):
+		for x in range(lo.x, hi.x + 1):
 			var d := Vector2(x, y).distance_to(c)
 			if d > r:
 				continue
 			var px := image.get_pixel(x, y)
-			px.b = maxf(px.b, 1.0 - smoothstep(r * 0.55, r, d))
-			image.set_pixel(x, y, px)
-	var first_y := maxi(0, int(c.y - r))
-	var last_y := mini(image.get_height() - 1, int(c.y + r))
-	if first_y <= last_y:
-		_dirty_rows(first_y, last_y)
+			var cleared := 1.0 - smoothstep(r * 0.55, r, d)
+			if cleared > px.b:
+				px.b = cleared
+				image.set_pixel(x, y, px)
+				changed = true
+	if changed:
+		_dirty_rect(lo, hi)
 
 
 ## A broom along a walkway: the snow's brushed off the flagstones (a little more swept each pass).
