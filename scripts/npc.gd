@@ -225,6 +225,9 @@ func _drive_anim(flat: float, dt: float) -> void:
 		return
 	var want := "idle"
 	var stride := 1.1 * height                                         # metres per walk cycle
+	# Brock’s imported clip has a much shorter planted-foot sweep than the generic stride.
+	# Calibrate its playback against the rig’s two stance phases at the authored NPC scale.
+	var brock_patrol := role == "cop"
 	if state == "flung":
 		want = "run"
 	elif state == "down":
@@ -255,6 +258,9 @@ func _drive_anim(flat: float, dt: float) -> void:
 		cur_anim = want
 	if want in ["walk", "run"]:
 		var rate := clampf(flat / stride * walk_style.x, 0.4, 2.2) if want == "walk" else clampf(flat / (stride * 1.6), 0.6, 2.5)
+		if brock_patrol and want == "walk":
+			var clip_time := anim.get_animation("walk").length
+			rate = clampf(flat * clip_time / (0.66 * height), 0.12, 2.2)
 		# Ease in and out of steps when roaming speeds fluctuate. Leave
 		# one-off gestures at their original playback timing.
 		anim.speed_scale = lerpf(anim.speed_scale, rate, 1.0 - exp(-9.0 * dt))
