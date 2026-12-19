@@ -89,8 +89,27 @@ func _buttress(terrain: Terrain, p: Vector3, tangent: Vector3, uphill: Vector3, 
 			var z := (unit.y * profile.x * chipped + profile.z) * depth
 			var pos := p + along * x + uphill * z
 			var crook := unit.y * 0.51 + _rng.randf_range(-0.34, 0.31)
-			ring.append(Vector3(pos.x, foot + profile.y * rise + crook, pos.z))
+			var y:=foot + profile.y * rise + crook
+			# Retain the original crown envelope. A diagonal bite in the
+			# exposed middle beds suggests a cut, not a taller added block.
+			if i==2 or i==3:
+				var exposed:=maxf(0.,-unit.y)
+				var fracture:=.5+.5*sin(p.x*.73+p.z*.44+unit.x*1.82+float(key)*.17)
+				var bite:=exposed*(.08+.24*fracture)*(1. if i==2 else .70)
+				pos+=uphill*bite*depth
+				y+=unit.x*(.12+.18*fracture)*exposed
+			elif i>=4:
+				var weathered:=.5+.5*sin(p.x*.61-p.z*.24+float(k)*1.91)
+				var slope:=unit.x*cos(p.z*.31)+unit.y*sin(p.x*.47)
+				pos=pos.lerp(p,.024+.08*weathered)
+				y-=.06+.21*weathered+.19*(1.+slope)
+			elif i==0:
+				# Embed each foot in the terrain under that vertex, not
+				# only the center, including across steep breaks in slope.
+				y=minf(y,terrain.ground_y(pos.x,pos.z)-.32)
+			ring.append(Vector3(pos.x,y,pos.z))
 		rings.append(ring)
+	_rock.set_smooth_group(0) # Round worn side facets, without smoothing across the crown ledge.
 	for j in rings.size() - 1:
 		for k in OUTLINE.size():
 			var n := (k + 1) % OUTLINE.size()
@@ -102,6 +121,7 @@ func _buttress(terrain: Terrain, p: Vector3, tangent: Vector3, uphill: Vector3, 
 			outward.y = 0.0
 			_tri(_rock, a, c, b, outward)
 			_tri(_rock, a, d, c, outward)
+	_rock.set_smooth_group(1)
 	var crown := p + uphill * depth * 0.29 + along * lean * width * 0.4
 	crown.y = foot + rise + 0.16
 	var upper: PackedVector3Array = rings.back()
@@ -138,8 +158,27 @@ func _mesh(st: SurfaceTool, mat: Material, label: String) -> void:
 	var part := MeshInstance3D.new()
 	part.name = label
 	part.mesh = st.commit()
+	if label=="StratifiedButtresses":
+		part.mesh=_bevel_normals(part.mesh as ArrayMesh)
 	part.material_override = mat
 	add_child(part)
+
+
+## Interleave rounded weathering with the original layered stone planes:
+## pure face normals read as flat polygons, pure smooth normals as cylinders.
+static func _bevel_normals(mesh:ArrayMesh)->ArrayMesh:
+	var arrays:=mesh.surface_get_arrays(0)
+	var v:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+	var n:PackedVector3Array=arrays[Mesh.ARRAY_NORMAL]
+	for i in range(0,v.size()-2,3):
+		var face:Vector3=(v[i+2]-v[i]).cross(v[i+1]-v[i]).normalized()
+		for j in range(i,i+3):
+			if n[j].dot(face)>.01:
+				n[j]=n[j].lerp(face,.38).normalized()
+	arrays[Mesh.ARRAY_NORMAL]=n
+	var result:=ArrayMesh.new()
+	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	return result
 
 
 static func _cliff_material() -> ShaderMaterial:
@@ -183,9 +222,12 @@ void fragment() {
 	vec3 w = pow(abs(n), vec3(4.0));
 	w /= max(w.x+w.y+w.z, 0.001);
 	float abrasion = weather(wp.xz*0.52 + wp.y*0.19);
-	float ground_snow = smoothstep(0.48,0.71,n.y + (abrasion-0.5)*0.21);
+	float drift = weather(wp.xz*0.24 + wp.y*0.31);
+	float ground_snow = smoothstep(0.43,0.87,n.y + (abrasion-0.5)*0.29 + (drift-0.5)*0.25);
+	// Wind strips portions of exposed crowns. The rest remains clearly snowy.
+	ground_snow *= mix(0.44, 1.0, smoothstep(0.19,0.57,drift*0.73+abrasion*0.27));
 	vec2 side = vec2(wp.x - wp.z*0.76, wp.y);
-	float z = side.y * 2.5 + weather(side*vec2(0.21,0.32))*1.64 + sin(side.x*0.84)*0.14;
+	float z = (side.y + side.x*0.16) * 1.73 + weather(side*vec2(0.21,0.32))*2.4 + sin(side.x*0.51)*0.31;
 	float split = (1.0-smoothstep(0.024,0.130,abs(fract(z)-0.34))) * smoothstep(0.28,0.68,weather(side*0.34+6.2));
 	float damp = smoothstep(0.58,0.89,weather(side*vec2(0.59,0.17)));
 	vec3 stone = mix(vec3(0.28,0.29,0.33), vec3(0.58,0.55,0.53), abrasion);
@@ -196,7 +238,7 @@ void fragment() {
 		stone = mix(stone,mix(rougher,broad,abrasion*0.34),0.73);
 		snow *= mix(vec3(0.90), texture(snow_map,wp.xz*0.29).rgb, 0.42);
 	}
-	stone *= 1.0 - split*0.28 - damp*0.15;
+	stone *= 1.0 - split*0.21 - damp*0.13;
 	stone *= 0.92 + weather(side*6.5)*0.15;
 	ALBEDO = mix(stone,snow,ground_snow);
 	ROUGHNESS = mix(0.86-0.13*damp,0.94,ground_snow);
@@ -207,7 +249,7 @@ void fragment() {
 		vec2 c = map_slope(p.xy);
 		vec3 micro = vec3(0.0,a.y,a.x)*w.x + vec3(b.x,0.0,b.y)*w.y + vec3(c.x,c.y,0.0)*w.z;
 		micro -= n*dot(n,micro);
-		NORMAL = normalize((VIEW_MATRIX * vec4(normalize(n+micro*(1.0-ground_snow)*1.10),0.0)).xyz);
+		NORMAL = normalize((VIEW_MATRIX * vec4(normalize(n+micro*(1.0-ground_snow)*0.72),0.0)).xyz);
 	}
 }
 """
