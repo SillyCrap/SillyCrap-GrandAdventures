@@ -65,6 +65,15 @@ This is the shared handoff for humans and coding assistants. It tracks what is o
 | COP-02 | P1 · Review / verify | Fix Officer Brock's walk animation | [Cadence fix on main](https://github.com/SillyCrap/SillyCrap-GrandAdventures/commit/a042344d13a2b9875b2f210c4cd132a03256956e). At normal patrol speed, average net forward/backward foot drift during the sampled planted phases dropped from 7.16 cm to 1.57 cm. Godot with imported assets: the town route turnaround, idle pause, and 2.91 m return walk passed; a separate 10% slope fixture passed three turnarounds. Still needs visual review in motion and Android/LAN playtest. No boarding, snowman or cone changes. |
 | CLUB-01 | P2 · Open | Add the Boots and Pants Club | Find a distinct stop along an empty valley route. Give every character a dance, including playable characters and NPCs. [Design notes](#boots-and-pants-club--club-01). |
 
+### Mountain and rock erosion coverage · ART-01
+
+Apply the erosion pass across **all mountains and rocks**, not just the first screenshots. Prioritize irregular runoff gullies, broad weathered shoulders, layered fractures, and broken ledges with snow caught in sheltered pockets. No uniform banding, extra spikes, or normal-map-only passes. Keep hand-authored silhouettes and usable routes readable. Record matching in-game angles and traversal evidence before marking a group verified.
+
+- **Lower ridges and canyon:** Lantern Town backdrop, West Pass, Jade Valley, East Terraces, Ice Canyon, Summit Camp, Glacier Overlook, and Cloud Dock cliffs.
+- **Upper ranges:** Lantern Pass, Wind-Bell Fortress, Spires, Alf's Plateau, Frostbite Monastery, Bear Peak/Wharf/Watch Terrace, and Mount Gloom/Wharf. Keep the Bear Summit cloud bank.
+- **Caves and excavations:** Bee Cave headwall and inner rims, Jadeite Mine/Exchange, Honeyvein, Cliffworks, Ash Adit, and the Golden Honey Chasm when connected. Treat mine cuts differently from natural runoff.
+- **Individual formations:** Review shared ground-cover boulders, snow-capped rocks, sculpted cliff skirts and ledges, and bespoke landmark meshes separately; a terrain heightfield change does not cover these. Keep every rock seated on the visible ground.
+
 ## Location ratings · 10/10 target for every area
 
 These are the latest **recorded concept-art grades**, not progress percentages, and not necessarily grades of the pinned APK. **Provisional** means scoped or isolated evidence; **carried forward / historical** means it needs a fresh check. **Not graded** means there is no defensible score yet, not 0/10. Normal gameplay views, route logic, local construction and signs of life all count. Use the [scoring rubric and review evidence](https://github.com/SillyCrap/SillyCrap-GrandAdventures/blob/dot/post-preview23-fixes/docs/world-area-fidelity.md) to update this table after each pass.
