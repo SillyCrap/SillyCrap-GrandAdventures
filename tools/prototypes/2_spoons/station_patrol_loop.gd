@@ -4,7 +4,7 @@ signal beat_changed(value: String)
 const PASS_X := 4.46
 const ENTRY := Vector3(PASS_X,-0.87,0.44)
 const SNOW := Vector3(PASS_X,-0.82,3.40)
-const STOP := Vector3(PASS_X,-0.87,5.62)
+const STOP := Vector3(PASS_X,-0.87,4.92)
 const RETURN_X := PASS_X+2.8
 var beat := ""
 var station: Node3D
@@ -14,6 +14,7 @@ var officer: Node3D
 var mule: Node3D
 var kids: Array[Node3D] = []
 var tw: Tween
+var terrain_sampler: Callable
 func _exit_tree() -> void:
 	if tw: tw.kill()
 func _cast(key: String, goal: Node3D, size: float) -> Node3D:
@@ -38,7 +39,7 @@ func stage(parent: Node3D) -> void:
 	if mule:
 		mule.position=Vector3(0,0.02,1.52)
 	for i in 2:
-		var kid := _cast("ratkid",self,0.58 if i==0 else 0.51)
+		var kid := _cast("ratkid",self,0.69 if i==0 else 0.61)
 		if kid:
 			kid.position=Vector3(PASS_X+(1.05 if i==0 else 1.56),-0.83,2.89 + i*0.91)
 			kid.rotation.y=-PI/2.0
@@ -87,3 +88,11 @@ func _run() -> void:
 	tw.tween_property(wagon,"rotation:y",PI*1.5,0.38)
 	tw.tween_property(wagon,"position:x",PASS_X,1.08)
 	tw.tween_property(wagon,"rotation:y",TAU,0.38)
+
+func _process(_dt: float) -> void:
+	if not terrain_sampler.is_valid(): return
+	for visual in [wagon,snowman]+kids:
+		if not is_instance_valid(visual): continue
+		var world: Vector3=visual.global_position
+		world.y=float(terrain_sampler.call(world.x,world.z))+0.025
+		visual.global_position=world

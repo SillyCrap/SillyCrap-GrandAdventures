@@ -4,6 +4,7 @@ var mats := {}
 var wagon: Node3D
 var snowman: Node3D
 @export var patrol_loop_preview := false
+@export var imported_station_path: String = ""
 func _ready() -> void:
 	_make_material("wood", Color("#69402b"))
 	_make_material("beam", Color("#3b271f"))
@@ -23,7 +24,8 @@ func _ready() -> void:
 	_make_material("paper", Color("#d2b68b"))
 	_make_material("snow", Color("#e0e9ef"))
 	_make_material("pink",Color("#da8c9a"))
-	_build()
+	if imported_station_path.is_empty() or not _build_from_asset():
+		_build()
 
 func _make_material(key: String, color: Color, glow: float = 0.0) -> void:
 	var m := StandardMaterial3D.new()
@@ -325,10 +327,10 @@ func _art(filename: String) -> Texture2D:
 	if img.load(ProjectSettings.globalize_path(path)) != OK: return null
 	return ImageTexture.create_from_image(img)
 
-func _karlson_notice() -> void:
+func _karlson_notice(depth := -1.56) -> void:
 	var notice := Node3D.new()
 	notice.name = "KarlsonWantedNotice"
-	notice.position = Vector3(-1.38,1.36,-1.56)
+	notice.position = Vector3(-1.38,1.36,depth)
 	notice.rotation.y = PI
 	add_child(notice)
 	var ripped := PackedVector2Array([
@@ -377,3 +379,69 @@ func _torn_panel(parent: Node3D, label: String, silhouette: PackedVector2Array, 
 	panel.mesh=st.commit()
 	panel.material_override=mat
 	parent.add_child(panel)
+
+func _build_from_asset() -> bool:
+	var model: Node3D
+	if ResourceLoader.exists(imported_station_path):
+		var scene := load(imported_station_path) as PackedScene
+		if scene != null: model = scene.instantiate() as Node3D
+	if model == null:
+		var loader := GLTFDocument.new()
+		var state := GLTFState.new()
+		if loader.append_from_file(ProjectSettings.globalize_path(imported_station_path),state) != OK: return false
+		model = loader.generate_scene(state) as Node3D
+	if model == null: return false
+	model.name="SuppliedHoneyGasStation"
+	model.scale=Vector3.ONE*3.15
+	model.position=Vector3(0,1.37,0)
+	add_child(model)
+	_ice_cream_poster()
+	_karlson_notice(-1.87)
+	_wagon()
+	_snow_corner()
+	if patrol_loop_preview:
+		var cast := preload("./station_patrol_loop.gd").new()
+		cast.name="SnowPatrolLoop"
+		add_child(cast)
+		cast.stage(self)
+		_box(Vector3(4.46,-0.71,7.25),Vector3(0.88,0.24,0.48),"wood")
+		_box(Vector3(4.46,-0.57,7.25),Vector3(0.75,0.035,0.36),"amber")
+	_dress_imported_snow.call_deferred(model)
+	print("SWAPPED_IMPORTED_STATION=1")
+	return true
+
+func _dress_imported_snow(model: Node3D) -> void:
+	var probe := StaticBody3D.new()
+	probe.collision_layer=256
+	probe.collision_mask=0
+	add_child(probe)
+	for hit_mesh in model.find_children("*","MeshInstance3D",true,false):
+		var collider:=CollisionShape3D.new()
+		collider.shape=hit_mesh.mesh.create_trimesh_shape()
+		probe.add_child(collider)
+		collider.global_transform=hit_mesh.global_transform
+	for t in 2: await get_tree().physics_frame
+	var space:=get_world_3d().direct_space_state
+	var notice:=get_node_or_null("KarlsonWantedNotice") as Node3D
+	if notice:
+		var back_x: float=notice.position.x
+		var poster_y: float=notice.position.y
+		var rear:=PhysicsRayQueryParameters3D.create(to_global(Vector3(back_x,poster_y,-3.5)),to_global(Vector3(back_x,poster_y,-0.5)),256)
+		var wall:=space.intersect_ray(rear)
+		if not wall.is_empty():
+			notice.position.z=to_local(wall.position).z-0.036
+			print("IMPORTED_REAR_NOTICE fastened at ",notice.position.z)
+	var found:=0
+	for point in [Vector2(-1.84,-0.65),Vector2(-1.61,-0.60),Vector2(-1.38,-0.55),Vector2(-1.24,-0.48),Vector2(-1.02,-0.43),Vector2(-0.77,-0.45),Vector2(1.40,0.61),Vector2(1.69,0.74),Vector2(1.91,0.86),Vector2(1.95,1.10),Vector2(2.22,1.13),Vector2(2.41,1.24),Vector2(-2.07,1.00),Vector2(-2.26,1.03),Vector2(-2.57,1.00),Vector2(1.57,-1.13),Vector2(1.88,-1.22),Vector2(2.14,-1.37),Vector2(-0.39,0.81),Vector2(-0.22,0.89)]:
+		var a:=to_global(Vector3(point.x,7,point.y))
+		var b:=to_global(Vector3(point.x,1.0,point.y))
+		var ray:=PhysicsRayQueryParameters3D.create(a,b,256)
+		var hit:=space.intersect_ray(ray)
+		if hit.is_empty(): continue
+		var normal:Vector3=hit.normal
+		if normal.y < 0.59: continue
+		var snow:=_orb(to_local(hit.position+normal*0.014),0.31,"snow",Vector3(1.14,0.16,0.84))
+		snow.quaternion=Quaternion(Vector3.UP,global_basis.inverse()*normal)
+		found+=1
+	probe.queue_free()
+	print("ACTUAL_ROOF_POWDER_PATCHES=",found)
