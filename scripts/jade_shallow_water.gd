@@ -27,7 +27,10 @@ func install(market: Node3D, terrain: Terrain) -> void:
 		ALBEDO=mix(mix(blue,reflected,.11+grazing*.54+crest*.2),vec3(.77,.88,.87),foam);
 		// Preserve visible stones at steep viewing angles, show primarily sky
 		// near the horizon. Water fades into the built banks, not over them.
-		float coverage=smoothstep(0.,.107,min(UV.y,1.0-UV.y));
+		float bank_dist=min(UV.y,1.0-UV.y);
+		// Silt pockets soften the shore end of the reflection. Vary the
+		// feather with the existing bank noise instead of a straight stripe.
+		float coverage=smoothstep(0.012,.085+fleck*.082,bank_dist);
 		ALPHA=coverage*mix(clamp(.30+grazing*.64+crest*.16,.30,.89),.89,foam);""")
 	text = text.replace("ROUGHNESS=0.38+bank*0.18+foam*0.22+fleck*0.060;", "ROUGHNESS=.26+bank*.15+foam*.30+fleck*.058;")
 	shader.code = text
@@ -122,16 +125,22 @@ void fragment() {
 	float detail=1.-smoothstep(.062,.22,px);
 	// Avoid a continuous Voronoi pavement. Rounded pebbles sit in patches
 	// of fine sand and silt; nothing forces every cell to become a stone.
-	vec2 warped=at+vec2(.035*sin(at.y*4.56),.052*cos(at.x*4.33));
-	if (detail>.01) dist=stone_cells(warped*vec2(3.85,4.95),shade,bump);
-	float rock_size=mix(.16,.44,pow(shade,.75));
-	float pebble=(1.-smoothstep(rock_size-px*.65,rock_size+.031+px*.65,dist))*detail;
-	float face=clamp((rock_size-dist)/max(rock_size,.12),0.,1.);
+	vec2 warped=vec2(at.x+at.y*.27,at.y)+vec2(.062*sin(at.y*4.56),.087*cos(at.x*4.33));
+	if (detail>.01) dist=stone_cells(warped*vec2(3.7,5.45),shade,bump);
 	float dapple=.48+.24*sin(at.x*.51+at.y*.37)+.22*cos(at.x*1.17-at.y*.89);
+	// Long gravel tongues alternate with quiet silt. Shoreline stones
+	// dissolve into the weathered bank rather than forming a crisp carpet.
+	float gravel_patch=smoothstep(.31,.63,dapple + .19*sin(at.x*.34+at.y*1.12));
+	float shore_taper=1.-smoothstep(width*.69,width*.99,abs(offset));
+	float grain=smoothstep(.12,.28,shade);
+	float rock_size=mix(.15,.39,pow(shade,.81))*mix(.68,1.11,gravel_patch);
+	float contour=dist*(1.+.22*sin(atan(bump.y,bump.x)*3.+shade*8.));
+	float pebble=(1.-smoothstep(rock_size-px*.58,rock_size+.046+px*.65,contour))*detail*gravel_patch*shore_taper*grain;
+	float face=clamp((rock_size-contour)/max(rock_size,.12),0.,1.);
 	float gravel=.5+.5*sin(at.x*96.0+sin(at.y*111.0))*cos(at.y*93.0+at.x*55.0);
 	gravel=mix(.48,gravel,detail);
 	vec3 clay=mix(vec3(.119,.149,.133),vec3(.275,.268,.200),clamp(dapple*.79+gravel*.15,0.,1.));
-	vec3 granite=mix(vec3(.22,.28,.245),vec3(.50,.45,.33),shade);
+	vec3 granite=mix(vec3(.18,.22,.20),vec3(.43,.41,.32),shade);
 	granite=mix(granite,vec3(.29,.40,.36),smoothstep(.82,1.,shade)*.58);
 	granite*=.82+.16*face+.16*clamp((bump.x-bump.y)*.94+.5,0.,1.);
 	vec3 bed=mix(clay,granite,pebble);
@@ -143,7 +152,7 @@ void fragment() {
 	float beam=max(1.-abs(f1*.65+f2*.51)*3.6,0.);
 	beam=pow(beam,3.0)*(.55+.45*sin(dot(at,vec2(1.6,-1.2))+TIME*.48));
 	float volume=smoothstep(.07,.29,depth)*(1.-smoothstep(1.00,1.67,depth));
-	float pool=volume*(1.-smoothstep(.048,.24,px))*(1.-smoothstep(width*.80,width,abs(offset)));
+	float pool=volume*(1.-smoothstep(.048,.24,px))*shore_taper;
 	ALBEDO=bed;
 	EMISSION=vec3(.31,.50,.42)*beam*.57*pool;
 	ROUGHNESS=.81;
