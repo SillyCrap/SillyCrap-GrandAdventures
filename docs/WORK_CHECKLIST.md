@@ -44,6 +44,53 @@ This is the shared handoff for humans and coding assistants. It tracks what is o
 | PERF-01 | P1 · Review / verify | Render distance, terrain chunking and frame pacing | Review [PR #67](https://github.com/SillyCrap/SillyCrap-GrandAdventures/pull/67). Compare the same route and camera on PC and Android; measure frame times, submitted geometry and memory. Don't use screenshots or software rendering as proof of a device fix. User asked not to prioritize tuning their specific phone over work on the world. |
 | POLISH-01 | P2 · Later | Officer's snow cone | After the 10/10 map pass: pull out a cone, scoop clean snow, and eat it. |
 
+## Location ratings · 10/10 target for every area
+
+These are the latest **recorded concept-art grades**, not progress percentages, and not necessarily grades of the pinned APK. **Provisional** means scoped or isolated evidence; **carried forward / historical** means it needs a fresh check. **Not graded** means there is no defensible score yet, not 0/10. Normal gameplay views, route logic, local construction and signs of life all count. Use the [scoring rubric and review evidence](https://github.com/SillyCrap/SillyCrap-GrandAdventures/blob/dot/post-preview23-fixes/docs/world-area-fidelity.md) to update this table after each pass.
+
+| Location | Current / 10 | What keeps it from 10/10 |
+| --- | --- | --- |
+| Lantern Town main hub / commons | **6.9** · provisional | Fresh commons approach; vary the retaining walls and cliff without closing lanes. |
+| Lantern Town playable lower street and lookout rail | Not graded | Walk the restored lower street and check the rail on the current revision. |
+| Lantern Town south skyline | **7.4** · provisional, scenery | Break repeating roofs and parallel terraces; fit them into the rock. |
+| West Pass | Not graded | Review both directions, foot clearance and scenic framing. |
+| Ice Canyon | Not graded | Review ice, walkability and visible versus physical boundaries. |
+| East Gorge / East Terraces | **7.8** · provisional | Break up rock bands and waterfall/bank edges from a walking camera. |
+| Glacier Tarn, catchpool and overlook | **7.2** · provisional tarn/catchpool; overlook not graded separately | Walk around the lower basin and check how it reads from the overlook. |
+| Jade Valley terraces and waterfront | **7.5** | Improve the approach from alley to courtyard, bed the steps into rock and recheck path blockers. |
+| Medusa's Hollow / NPC retreat | Not graded | Review the playable retreat separately from the distant shrine. |
+| Hidden Shrine / Medusa Shrine spur | **6.6** · provisional | Walkable landing, rock joins and the quieter moss/timber palette. |
+| Cloud Dock | **8.1** · carried forward | Differentiate working berths and tie the meltwater channel into the cliff; keep boarding clear. |
+| Summit Camp and ferry landing | Not graded | Confirm the post-ferry uphill walk and both return directions; MAP-01. |
+| Watch Terrace | Not graded | Independent grade of the walk, rails, wind and vista. |
+| Wind-Bell Fortress | **8.0** | Seat the west rampart in the rock; check Carl and the paths that link the house levels. |
+| Lantern Pass | **7.8** | Fit the market to the slope and verify the inn interior and daily routines. |
+| The Spires | Not graded | Check the bridge approaches and the vista from a live traversal. |
+| Frostbite Monastery | **7.6** | Rock repetition and a fresh ridge-to-inner-hall walkthrough. |
+| Alf's plateau farm | **8.0** | Rocky terraces, route and evidence of daily work on the plateau. |
+| Jadeite Mine workface | **8.0** · provisional | Wider-hall light, angular honey edges and route clarity. |
+| Jadeite Mine Great Hall / Exchange | Not graded separately | Test station transfers and clear progression; don't reuse the workface grade. |
+| Honeyvein Lower Works | **7.4** · provisional | Seat crystals into the rock and verify actual cart and world-exit transitions. |
+| Cliffworks rail and mountainside | **7.6** · provisional | Broader eroded shelves, station silhouette and live traversal; keep the foot lane for now. |
+| Ash Adit | **7.2** · provisional | Fractured basalt and lived-in pockets; verify the cart-to-Gloom transitions. |
+| Old Survey Walk | Not graded · prototype | Fit both live entrances and test the cart-free route with actual players. |
+| Golden Honey Chasm and ring island | Not graded · prototype | Verify live room connections, optional ring route, atmosphere and encounter. |
+| Honey Bog | **7.0** | Continue the stained wet banks and cave outflow; diagnose the loading report separately. |
+| Bee Cave / Queen's chamber route | **8.0** | Verify the gray-layer fix on the applicable build; vary the skylight and tunnel walls. |
+| Mount Gloom crater | **7.4** | Connect ash-cut rock into the ridge and check the rim in motion. |
+| Mount Gloom Wharf | **7.0** · historical | Recheck lighting at the landing and make freight and passenger paths distinct. |
+| Bear Peak landmark and switchback | **7.9** · carried forward | Check that cheek, shoulder and glacier read as one mountain from the approach. |
+| Bear Summit ringside | **8.3** · carried forward | Keep the thick clouds; bed the ring apron and drifts into uneven rock. |
+| Bear Cave gym | **8.0** · carried forward | Separate gym grade: add rock and lighting variation around the gear. |
+| Bear Wharf | **7.6** · carried forward | Seat the footings in cliff rock and verify the arrival and both return routes. |
+| Distant ordinary docks | **5.0** · historical, scenery | Differentiate piers and their cliff anchors; no boarding. |
+| Eastern Vale vista / distant settlements and turtle | Not graded · scenery | Review depth, cloud scale and silhouette from normal lookout angles. |
+| Cat Burglar Pirate Docks | Not graded · concept | Fit the hidden docks to the cloud-facing cliff. Scenic departures only. |
+| Carl's Quiet Terrace | Not graded · concept | Find a sheltered bench with believable water and avoid a duplicate Carl. |
+| Casey's Tumbledown Tavern expansion | Not graded · concept | Confirm the overhang and continuous waterwheel source/outlet. |
+| Belton's Brassworks | Not graded · concept | Fit the forge to a working freight route and preserve public access. |
+| Public Chasm Settlements | Not graded · concept | Fit inhabited ledges and verify both bridge approaches; not the hidden honey chamber. |
+
 ## Check before branching or shipping
 
 - [PR #71: mountain towns and Jade waterfront](https://github.com/SillyCrap/SillyCrap-GrandAdventures/pull/71), [#70: Wind-Bell Fortress](https://github.com/SillyCrap/SillyCrap-GrandAdventures/pull/70), [#69: east peaks and routes](https://github.com/SillyCrap/SillyCrap-GrandAdventures/pull/69), and [#67: terrain and foliage culling](https://github.com/SillyCrap/SillyCrap-GrandAdventures/pull/67) are separate tracks. Check their current head and base before touching the same files.
