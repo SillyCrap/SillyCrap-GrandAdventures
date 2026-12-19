@@ -140,28 +140,48 @@ func height_at(x: float, z: float) -> float:
 
 
 
-## Raise two distinct summits out of the east face itself, not as detached
-## scenery. Their footprints end before the climb, the Spires and Alf's farm.
-## h is still sampled for both render and physics.
+## The eastern skyline is a single folded ridge, not two cones. Four
+## weathered crests run down into shared saddles and broad, attached roots.
 static func _eastern_summits(x: float, z: float) -> float:
-	if x < 123.0 or x > 255.0:
+	if x < 123.0 or x > 255.0 or z < -879.0 or z > -395.0:
 		return 0.0
-	var p := Vector2(x, z)
-	var relief := 0.0
-	for i in 2:
-		var c := Vector2(198.0, -482.0) if i == 0 else Vector2(198.0, -772.0)
-		var d := p - c
-		var u := (d.x + d.y * (0.26 if i == 0 else -0.24)) / 58.0
-		var v := d.y / (66.0 if d.y < 0.0 else 72.0)
-		var radial := sqrt(u * u + v * v)
-		if radial >= 1.0:
+	const CRESTS := [
+		Vector3(192.0,-473.0,109.0), Vector3(205.0,-570.0,134.0),
+		Vector3(171.0,-683.0,118.0), Vector3(204.0,-787.0,151.0)]
+	var p := Vector2(x,z)
+	var best := 0.0
+	var crest_y := 0.0
+	for i in CRESTS.size():
+		var c: Vector3 = CRESTS[i]
+		var dx := x-c.x
+		var dz := z-c.y
+		var cross := (dx + dz * (.23 if i%2 == 0 else -.19)) / (84.0 if dx < 0.0 else 61.0)
+		var along := dz / (91.0 if dz < 0.0 else 104.0)
+		var r := sqrt(cross*cross+along*along)
+		if r >= 1.0:
 			continue
-		var wedges := 0.95 + 0.10 * sin(atan2(v, u) * 5.0 + float(i) * 0.75)
-		var knife := pow(maxf(0.0, 1.0 - radial * wedges), 0.84)
-		var falloff := 1.0 - smoothstep(0.72, 1.0, radial)
-		var rock := noise().get_noise_2d(x * 2.1 + 74.0, z * 2.2)
-		relief += (knife * (118.0 if i == 0 else 150.0) + rock * 17.0 * radial) * falloff
-	return relief * smoothstep(123.0, 144.0, x) * (1.0 - smoothstep(238.0, 255.0, x))
+		# A rounded shoulder first, then a narrower broken crag above it.
+		var shoulder := pow(maxf(1.0-r*r,0.0),1.4)
+		var crown := pow(maxf(1.0-r,0.0),1.55)
+		var face := (shoulder*.55+crown*.45) * c.z
+		if face > best:
+			best = face
+			crest_y = dz
+	var spine_x := 188.0 + 13.0 * sin((z+534.0)*.015) + 6.0 * sin((z+727.0)*.032)
+	var saddle := 33.0 * (1.0-smoothstep(14.0,74.0,absf(x-spine_x)))
+	var roots := smoothstep(-879.0,-817.0,z) * (1.0-smoothstep(-454.0,-395.0,z))
+	roots *= smoothstep(123.0,148.0,x) * (1.0-smoothstep(239.0,255.0,x))
+	if roots < .001:
+		return 0.0
+	var n := noise()
+	var split := n.get_noise_2d(z*4.7 + .68*x + crest_y*.034,x*.68-z*.13)
+	var tributary := smoothstep(.41,.72,absf(split))
+	# The steeper outer flank erodes into broad hollowed valleys below the
+	# peaks while the saddles keep a continuous silhouette behind them.
+	var outer := smoothstep(18.0,52.0,absf(x-spine_x))
+	var erosion := tributary * outer * minf(best*.38,27.0)
+	var shoulder_detail := n.get_noise_2d(p.x*1.8+74.0,p.y*1.77) * minf(best*.16,10.5)
+	return (maxf(best,saddle)+saddle*.43-erosion+shoulder_detail) * roots
 
 
 ## The trail, the pads and the gorges, cut into any land at [x, z] of height [h] (the town's terrain uses this
@@ -185,9 +205,14 @@ static func shape(x: float, z: float, h: float) -> float:
 		var pa := Vector2(a[0], a[1]); var pb := Vector2(b[0], b[1])
 		var tt := clampf((p - pa).dot(pb - pa) / (pb - pa).length_squared(), 0.0, 1.0)
 		var dg := p.distance_to(pa.lerp(pb, tt))
-		var inside: bool = p.distance_to(pa) > a[3] + 1.0 and p.distance_to(pb) > b[3] + 1.0
-		if inside and dg < 16.0:
-			h = minf(h, lerpf(a[2], b[2], tt) - 48.0 * (1.0 - smoothstep(6.0, 16.0, dg)))
+		var outer_pad := minf(p.distance_to(pa)-a[3],p.distance_to(pb)-b[3])
+		if outer_pad > 1.0 and dg < 36.0:
+			var bridge_y := lerpf(a[2], b[2], tt)
+			var core := (1.0-smoothstep(5.0,17.0,dg)) * 44.0
+			var canyon := pow(1.0-smoothstep(0.0,36.0,dg),1.35) * (14.0+7.0*sin(tt*PI))
+			var runoff_bed := noise().get_noise_2d(p.x*1.7,p.y*1.9)*7.5*(1.0-smoothstep(18.0,36.0,dg))
+			var shoulder := maxf(0.0, minf(1.0,smoothstep(1.0,9.0,outer_pad)*(1.0-smoothstep(29.0,36.0,dg))))
+			h = lerpf(h,minf(h,bridge_y-core-canyon+runoff_bed),shoulder)
 	var best := INF; var ty := 0.0
 	for i: int in Paths.upper_segments(p):
 		if _bridged(i):
@@ -268,10 +293,53 @@ static func _trail_wear(x:float,z:float)->float:
 	return maxf(worn,FORTRESS.path_ink(x,z))
 
 
+## Route rainfall down the authored landscape. Softly share flow among
+## lower neighbours so successive cuts branch instead of tracing grid axes.
+func _rain_runoff() -> PackedFloat32Array:
+	var flux := PackedFloat32Array()
+	flux.resize(w*d)
+	flux.fill(1.0)
+	var order: Array[int] = []
+	order.resize(w*d)
+	for k in range(w*d):
+		order[k] = k
+	order.sort_custom(func(a: int,b: int): return heights[a] > heights[b] if heights[a] != heights[b] else a < b)
+	var targets := PackedInt32Array()
+	var downhill := PackedFloat32Array()
+	targets.resize(8)
+	downhill.resize(8)
+	for k in order:
+		var j := k / w
+		var i := k % w
+		if i <= 0 or i >= w-1 or j <= 0 or j >= d-1:
+			continue
+		var source := heights[k]
+		var count := 0
+		var total := 0.0
+		for oz in range(-1,2):
+			for ox in range(-1,2):
+				if ox == 0 and oz == 0:
+					continue
+				var next := k + oz*w + ox
+				var drop := source - heights[next]
+				if drop <= .003:
+					continue
+				var rate := pow(drop * (.70710678 if ox != 0 and oz != 0 else 1.0),2.25)
+				targets[count] = next
+				downhill[count] = rate
+				count += 1
+				total += rate
+		if total > .00001:
+			for n in count:
+				flux[targets[n]] += flux[k] * downhill[n] / total
+	return flux
+
+
 ## Coarse raincut gullies and worn beds across the upper ranges. Leave
 ## loaded walkways, settlements and the two heights at the lower seam alone.
 func _eroded_faces() -> PackedFloat32Array:
 	var result := heights.duplicate()
+	var rainfall := _rain_runoff()
 	var n := Crag.noise()
 	for j in range(1, d - 1):
 		var z := Z0 + j * STEP
@@ -301,7 +369,17 @@ func _eroded_faces() -> PackedFloat32Array:
 			var toe := smoothstep(.21,.65,runoff) * (1.0-smoothstep(.64,.94,runoff))
 			var f := fposmod((h + x*.18 - z*.13 + fold * 13.0) / 10.5,1.0)
 			var bed := smoothstep(.08,.31,f) * (1.0-smoothstep(.61,.86,f))
-			result[k] = h + weight * clampf(2.55 * bed - 3.20 * runoff + 1.25 * toe + 1.22 * raw, -3.2, 2.8)
+			# Cross-slope neighbours define the two shoulders of the gully.
+			# Subtract the surrounding discharge, so valleys do not all drop
+			# by a constant amount. The result is geometry, not a dark stripe.
+			var lateral := w if absf(dx) > absf(dz) else 1
+			var flow := log(maxf(rainfall[k],1.0))
+			var shoulder := .5*(log(maxf(rainfall[k-lateral],1.0))+log(maxf(rainfall[k+lateral],1.0)))
+			var catchment := smoothstep(1.15,3.0,flow)
+			var crease := smoothstep(.12,1.34,flow-shoulder) * catchment
+			var notch := smoothstep(1.24,2.55,Vector2(dx,dz).length()) * crease
+			var wash := lerpf(2.7,7.9,notch) * crease
+			result[k] = h + weight * clampf(3.05 * bed - 1.96 * runoff + 1.07 * toe + 1.32 * raw - wash, -8.0, 3.1)
 	return result
 
 
