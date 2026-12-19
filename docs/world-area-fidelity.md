@@ -76,7 +76,7 @@ camera comparison does not replace a full traversal or device test.
 | Bee Cave | 8.0 | Both heroes reached the Queen and returned without jumping after the visibility fix. The skylight and tunnel walls still repeat. |
 | Jadeite Mine workface | 8.0 provisional | The rail route and timber structure communicate a working mine. Break straight honey edges and smooth rock away from the track. Other mine rooms are not regraded. |
 | Mount Gloom crater | 7.4 | Connect the dark ash-cut face into its surrounding ridge; verify a traveling view on the rim. |
-| Medusa retreat and shrine | Not regraded | Older isolated captures do not establish that the current connected approach matches the references. |
+| Medusa Shrine spur | 6.6 provisional | The twin roofs and gallery read from the trail. The court still needs a walkable landing, better stone-to-cliff transitions and the concept's quieter moss and timber palette. Medusa's separate Jade Valley retreat is not graded here. |
 
 Follow-up order: water-to-rock contact at the tarn and Jade bridge, Honey Bog's
 cave-to-pool banks, then the repetitive cliff faces behind Lantern Pass and Frostbite.
