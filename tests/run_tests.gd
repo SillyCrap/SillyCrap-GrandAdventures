@@ -440,10 +440,18 @@ func test_solo_the_other_one_follows() -> void:
 	await frames(150)
 	d = Vector2(l.global_position.x - s.global_position.x, l.global_position.z - s.global_position.z).length()
 	check(d < 4.5, "round the corner after him too (%.1f m)" % d)
-	# left far behind: he pops back in just behind
+	# A solo buddy is given time to recover instead of teleporting on the next frame.
+	var started_behind: int = l.catch_ups
 	put(l, s.global_position + Vector3(40, 0.5, 0)); l.crumbs.clear()
 	await frames(10)
-	check(l.catch_ups > 0 and l.global_position.distance_to(s.global_position) < 4.0, "left far behind, he catches up in a puff of snow")
+	check(l.catch_ups == started_behind, "Larry does not warp immediately when separated")
+	var finished := false
+	for frame in 1200:
+		if l.global_position.distance_to(s.global_position) < 7.0:
+			finished = true
+			break
+		await physics_frame
+	check(finished, "Larry rejoins Stiffles without a hard stall (gap %.1f m)" % l.global_position.distance_to(s.global_position))
 	main._drive(l)
 	check(l.controlled and not s.controlled, "Y swaps to Larry")
 	check(main.players[0].cam.target == l, "and the camera follows Larry")
