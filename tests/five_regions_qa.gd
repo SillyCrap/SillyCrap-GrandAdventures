@@ -83,5 +83,23 @@ func _run() -> void:
 	for i in main.players.size():
 		var pl = main.players[i]
 		_check(pl.cam.cam.far == default_far[i] and not pl.route_hint.visible, "Outdoor camera failed to reset")
+	# Validate quality changes and leaving locally, without writing settings.
+	var save = load("res://scripts/save_game.gd")
+	var original: int = save.get_setting("shadow_quality")
+	for quality: int in [0,1,2]:
+		save.settings["shadow_quality"] = quality
+		main.apply_graphics_settings()
+		for pl in main.players:
+			var size: int = pl.vp.positional_shadow_atlas_size
+			var full: int = [0,512,2048][quality]
+			_check(size == (mini(1024,full) if pl.compact_shadows else full),"Wrong local shadow budget")
+			if maxf(pl.view.size.x,pl.view.size.y) <= 1024 and quality == 2:
+				_check(size == 1024,"Small view kept the full atlas")
+	for slot in [5,4,3]:
+		main._gone(main.player(slot))
+	for pl in main.players:
+		_check(pl.vp.positional_shadow_atlas_size == 2048,"Full-height shadow atlas not restored")
+	save.settings["shadow_quality"] = original
+	main.apply_graphics_settings()
 	print("FIVE REGIONS ", "FAIL" if failed else "PASS")
 	quit(1 if failed else 0)

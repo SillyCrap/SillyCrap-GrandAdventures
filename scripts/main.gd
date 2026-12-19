@@ -41,6 +41,7 @@ class Player:
 	var cam: PetCamera
 	var view: SubViewportContainer
 	var vp: SubViewport
+	var compact_shadows := false
 	var tag: Label
 	var note: Label
 	var route_hint: Label
@@ -720,7 +721,7 @@ func apply_graphics_settings() -> void:
 	GameGraphics.reflection_settings(get_world_3d().environment, reflections)
 	GameGraphics.material_settings(SaveGame.get_setting("material_quality"))
 	for pl: Player in players:
-		GameGraphics.viewport_settings(pl.vp, scale_percent, shadows)
+		GameGraphics.viewport_settings(pl.vp, scale_percent, shadows, pl.compact_shadows)
 		if is_instance_valid(pl.cam) and is_instance_valid(pl.cam.cam):
 			GameGraphics.reflection_settings(pl.cam.cam.environment, reflections)
 
@@ -833,7 +834,15 @@ func _layout(instant: bool) -> void:
 	if on_big.is_empty():
 		on_big = players                                           # (everyone's on their own device: keep the big one going)
 	var slots := on_big.map(func(pl): return pl.slot)
-	var rects := layout_rects(slots, screens.size if screens.size.x > 10 else Vector2(1280, 720))
+	var screen := screens.size if screens.size.x > 10 else Vector2(1280, 720)
+	var rects := layout_rects(slots, screen)
+	# Use final layout dimensions, never the intermediate sizes during a
+	# join/leave tween. Restore full budgets for cast and full-height views.
+	var quality: int = SaveGame.get_setting("shadow_quality")
+	for pl: Player in players:
+		var area: Rect2 = rects.get(pl.slot, Rect2(Vector2.ZERO,screen))
+		pl.compact_shadows = area.size.y < screen.y*.60 and maxf(area.size.x,area.size.y) <= 1024.0
+		GameGraphics.local_shadow_atlas(pl.vp,quality,pl.compact_shadows)
 	for pl in on_big:
 		var r: Rect2 = rects[pl.slot]
 		if pl.slot == 5:

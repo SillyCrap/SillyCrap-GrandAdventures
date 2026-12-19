@@ -121,12 +121,22 @@ static func _snow_cast_mode(caster: GeometryInstance3D, quality: int) -> void:
 	caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if quality == 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
-static func viewport_settings(viewport: Viewport, percent: int, shadows: int) -> void:
+# Spot and omni shadow maps belong to each viewport. Reserve the larger
+# atlas for views with enough pixels to use it. The sun is independent.
+static func local_shadow_atlas(viewport: Viewport, shadows: int, compact: bool) -> void:
+	if not is_instance_valid(viewport):
+		return
+	var side: int = [0,512,1024 if compact else 2048][shadows]
+	if viewport.positional_shadow_atlas_size != side:
+		viewport.positional_shadow_atlas_size = side
+
+
+static func viewport_settings(viewport: Viewport, percent: int, shadows: int, compact := false) -> void:
 	if not is_instance_valid(viewport):
 		return
 	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	viewport.scaling_3d_scale = float(percent) / 100.0
-	viewport.positional_shadow_atlas_size = [0, 512, 2048][shadows]
+	local_shadow_atlas(viewport,shadows,compact)
 
 static func sun_settings(sun: DirectionalLight3D, shadows: int) -> void:
 	if not is_instance_valid(sun):
