@@ -42,6 +42,7 @@ This is the shared handoff for humans and coding assistants. It tracks what is o
 | ART-04 | P2 · Open | Fill empty connector passages and fit new concepts to terrain | Start with mines and mountain trails. Use quiet spaces and intentional side pockets. Fit Carl's terrace, Casey's waterwheel tavern, Belton's Brassworks, the public chasm crossing and the scenic pirate docks to existing slopes/water/routes; don't duplicate NPCs or block through routes. |
 | ART-05 | P2 · Review / verify | Wind-Bell cast and settlement identity | Check actual Carl (flirting cow) is at Wind-Bell, not a mule or duplicate. Verify Baozi's replacement vendor slot and no missing service. Preserve mixed hub and distinct animal settlements. |
 | PERF-01 | P1 · Review / verify | Render distance, terrain chunking and frame pacing | Review [PR #67](https://github.com/SillyCrap/SillyCrap-GrandAdventures/pull/67). Compare the same route and camera on PC and Android; measure frame times, submitted geometry and memory. Don't use screenshots or software rendering as proof of a device fix. User asked not to prioritize tuning their specific phone over work on the world. |
+| BEE-01 | P1 · Open | Add the postgame city of Grand Bee-latis | True Queen Bee ending opens a separate Bee Cave gate. Preserve the normal cave routes and the save; reveal an explorable city ruled by queen bees. [Reference and implementation notes](#grand-bee-latis--bee-01). |
 | POLISH-01 | P2 · Later | Officer's snow cone | After the 10/10 map pass: pull out a cone, scoop clean snow, and eat it. |
 
 ## Location ratings · 10/10 target for every area
@@ -91,6 +92,8 @@ These are the latest **recorded concept-art grades**, not progress percentages, 
 | [Belton's Brassworks](#beltons-brassworks--art-04) | Not graded · concept | Fit the forge to a working freight route and preserve public access. |
 | [Public Chasm Settlements](#public-chasm-settlements--art-04) | Not graded · concept | Fit inhabited ledges and verify both bridge approaches; not the hidden honey chamber. |
 
+| [Grand Bee-latis](#grand-bee-latis--bee-01) | Not graded · concept | Postgame Bee Cave gate, dramatic cloud-city reveal and playable districts. |
+
 ## Notes for new locations
 
 These are build notes, not placement approvals. Check each proposed footprint in the assembled world before committing to it. Keep public paths, existing puzzles and ferry approaches usable. Update the matching rating row after an in-game review.
@@ -129,6 +132,13 @@ These are build notes, not placement approvals. Check each proposed footprint in
 - **Prototype:** [Chasm scene](https://github.com/SillyCrap/SillyCrap-GrandAdventures/blob/7fe0fd6c4fdd912eda69aba90f82af8e50cbb699/tools/prototypes/cliffworks_golden_honey_chasm.gd) and [Super Slug encounter](https://github.com/SillyCrap/SillyCrap-GrandAdventures/tree/4c5bbb02698beb0f18cde4f0fe026923598e5685/tools/prototypes/golden_ring_slug). A huge golden honey basin, an optional small ring island, and a slow uphill exit toward Gloom. Use a guarded, scary crossing if it spans peaks. The eye tower stays fixed and sweeps a beam; no fight.
 - **Gameplay rule:** The slug crawls only while a player is in the room. After an hour of occupied time, he reaches the ring. The last ten seconds cue an original instrumental anime-opening-style countdown, no vocals. Keep the soft music entrance, cave echoes, bright particle reveal and grounded flex. The reveal unlocks Super Slug once. Only the playable version flies and drinks honey milk; the cave version patrols and flexes on the ground.
 - **Gate:** Walk the main route without collecting the ring. Verify the island detour, occupied-time pause and resume, save/reload, local co-op, one-time roster unlock and grounded NPC behavior in the full game.
+
+### Grand Bee-latis · BEE-01
+
+- **Concept:** [Holy Honey Cloud City](https://drive.google.com/file/d/1ODvaxCeQ7FxDadYnVKyWQMESoblnqf4D/view?usp=drivesdk) is the reference image; the in-game location is **Grand Bee-latis**. It is a large, explorable city in the clouds, ruled by queen bees. The Bee Cave should frame the first reveal: a timber-lined cave mouth and cliff overlook give way to lantern-hung bridges, honeycomb towers, a tall pagoda palace and honeyfalls between floating districts. Keep the skyline layered and the gold honey visually distinct from ordinary water.
+- **Unlock:** A visible, closed gate in the Bee Cave opens only after the true ending makes the Queen Bee happy. The existing [true-ending path](https://github.com/SillyCrap/SillyCrap-GrandAdventures/blob/dot/post-preview23-fixes/scripts/story.gd) thanks the player after the bear is fed. In the existing [win handler](https://github.com/SillyCrap/SillyCrap-GrandAdventures/blob/dot/post-preview23-fixes/scripts/main.gd), both the summit result and the true ending set `Game.won`; do **not** use that flag alone. Hook the true ending, persist its gate unlock, and give the victory screen a way to continue in the same world without replaying or resetting the run. No extra boss fight or new unlock requirement.
+- **Walk-in sequence:** Return to the Queen Bee’s court, take a separate signed side passage through the opened gate, and emerge at the cliff lookout. The first playable footbridge should lead straight to the arrival district, with queen-led city life beyond it. Keep the normal Bee Cave mouth, Queen’s chamber, and Honey Bog outflow intact; leave a clear path back to the cave.
+- **First build and checks:** Establish the doorway, overlook, walkable arrival district and distant skyline before detailing every island. Give the major honeyfalls believable catchments. Test sealed-before-win, ordinary summit result still sealed, true-ending gate opens, continue/reload keeps it open, return travel, and shared local co-op without moving a player who did not enter. Don't add a map reveal before the gate is unlocked. No grade until a real in-game pass.
 
 ## Check before branching or shipping
 
