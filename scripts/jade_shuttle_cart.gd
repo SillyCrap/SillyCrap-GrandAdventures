@@ -305,6 +305,12 @@ func _contact_tick(dt:float,speed:float,direction:float,riders:int) -> void:
 	_wheel_contact.step(dt,speed,direction,_frame.z,riders,.52)
 
 
+## Match the deck used for boarding, including on a guest where the
+## host sends the rider count but local pets are still simulated here.
+func has_rider(pet: Pet) -> bool:
+	return pet in _occupants()
+
+
 func _occupants() -> Array[CharacterBody3D]:
 	var people: Array[CharacterBody3D] = []
 	for actor: Node3D in _boarding.get_overlapping_bodies():

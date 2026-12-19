@@ -44,7 +44,9 @@ func build(origin := ORIGIN) -> JadeAshAdit:
 		last=ring
 	# An end cap after the safe transfer threshold stops a walker who misses
 	# the portal, but does not close the station handoff or the dry lane.
-	for j in range(1,RING_STEPS-1):
+	# A fan over 17 rim points needs all 15 triangles, including
+	# the final wedge against the floor behind the left-hand exit.
+	for j in range(1,RING_STEPS):
 		arch_faces.append_array(PackedVector3Array([last[0],last[j+1],last[j]]))
 	var rock := CAVE_ROCK.profile("ash")
 	var path := CAVE_ROCK.profile("ash_floor")

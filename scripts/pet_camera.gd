@@ -101,6 +101,7 @@ var lantern_air: MultiMeshInstance3D
 static var _snow_textures: Dictionary = {}
 var weather_snow_alpha := 0.85
 var weather_glint_color := Color(1.0, 1.0, 1.0, 0.85)
+var _outside_far := 0.0
 var _cave_blend := 0.0
 var _cave_environment: Environment
 var _cave_source: Environment
@@ -207,7 +208,16 @@ func _gusts(dt: float) -> void:
 	var wind = get_node_or_null("/root/Wind")
 	if wind == null or flakes == null:
 		return
-	var feet_cover: float = 1.0 if Weather.underground(target.global_position) else wind.shelter_at(target.global_position)
+	# The mine is a sealed layer below the map. A shorter far plane there
+	# keeps the surface world out of this view, even in local split-screen.
+	var below := Weather.underground(target.global_position)
+	if below and _outside_far == 0.0:
+		_outside_far = cam.far
+		cam.far = minf(cam.far,140.0)
+	elif not below and _outside_far > 0.0:
+		cam.far = _outside_far
+		_outside_far = 0.0
+	var feet_cover: float = 1.0 if below else wind.shelter_at(target.global_position)
 	var eye_cover: float = 1.0 if Weather.underground(cam.global_position) else wind.shelter_at(cam.global_position)
 	_cave_blend = lerpf(_cave_blend, feet_cover * 0.72 + eye_cover * 0.28, 1.0 - exp(-dt * 5.0))
 	var cover := smoothstep(0.14, 0.94, _cave_blend)
@@ -287,10 +297,10 @@ func _local_view(blend: float, bog: float, cliff := 0.0, gloomy := 0.0) -> void:
 		var opacity := smoothstep(0.02, 0.94, bog)
 		_cave_environment.fog_enabled = true
 		_cave_environment.fog_depth_begin = lerpf(2.75, 5.15, banks) + distance * 0.66
-		_cave_environment.fog_depth_end = lerpf(105.0, lerpf(19.0, 27.0, banks), sqrt(opacity))
+		_cave_environment.fog_depth_end = lerpf(105.0, lerpf(37.0, 49.0, banks), sqrt(opacity))
 		_cave_environment.fog_depth_curve = 0.78
-		_cave_environment.fog_density = lerpf(outside.fog_density * 9.0, 0.97, opacity)
-		_cave_environment.fog_light_color = outside.fog_light_color.lerp(Color(0.77, 0.53, 0.27), minf(1.0, opacity * 1.32))
+		_cave_environment.fog_density = lerpf(outside.fog_density * 9.0, 0.77, opacity)
+		_cave_environment.fog_light_color = outside.fog_light_color.lerp(Color(0.76, 0.60, 0.38), minf(1.0, opacity * 1.32))
 		_cave_environment.fog_light_energy = lerpf(outside.fog_light_energy, 0.85, opacity)
 		_cave_environment.fog_sun_scatter = 0.14 * opacity
 		_cave_environment.fog_sky_affect = lerpf(outside.fog_sky_affect, 0.80, opacity)

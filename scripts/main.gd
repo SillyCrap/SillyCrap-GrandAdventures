@@ -43,6 +43,7 @@ class Player:
 	var vp: SubViewport
 	var tag: Label
 	var note: Label
+	var route_hint: Label
 	var flash: ColorRect
 	var dark: ColorRect             # how dark it is where they are (deep in a tunnel: black), see Passage
 	var lines: ColorRect            # anime speed lines when they're going fast
@@ -555,6 +556,10 @@ func _chart_walk(dt: float) -> void:
 		if pl.leaving or not is_instance_valid(pl.pet):
 			continue
 		var pet: Pet = pl.pet
+		var tip := preload("res://scripts/jade_route.gd").hint(pet,level.mine.line_hub)
+		if pl.route_hint.text != tip:
+			pl.route_hint.text = tip
+		pl.route_hint.visible = not tip.is_empty() and not menu_for(pl.slot)
 		# Don't reveal spots just by flying, falling past them, or riding by.
 		var feet := not pet.frozen and pet.is_on_floor()
 		if exploration_map.observe(pl.slot, pet.global_position, feet):
@@ -765,6 +770,19 @@ func _make_view(pl: Player, def: Dictionary) -> void:
 	pl.tag = _label("P%d  %s" % [pl.slot, pl.pet.char_name], 22, def.color)
 	pl.tag.position = Vector2(14, 10)
 	pl.view.add_child(pl.tag)
+	# A short hint belongs to the local camera, never to the shared banner.
+	pl.route_hint = _label("",20,Color("#ffdf93"))
+	pl.route_hint.name = "MineRoute"
+	pl.route_hint.visible = false
+	pl.route_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pl.route_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pl.route_hint.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	pl.route_hint.offset_left = 14
+	pl.route_hint.offset_right = -14
+	# Leave room for two lines of narration above the player views.
+	pl.route_hint.offset_top = 114
+	pl.route_hint.grow_vertical = Control.GROW_DIRECTION_END
+	pl.view.add_child(pl.route_hint)
 	pl.note = _label("", 40, Color(1, 0.95, 0.8))
 	pl.note.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	pl.note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

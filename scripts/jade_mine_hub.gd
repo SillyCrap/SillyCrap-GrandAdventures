@@ -2,6 +2,7 @@ extends Node3D
 ## Three working lines share the actual Jadeite Mine hall. Track centers
 ## are world-space and the stone walk and loading platforms remain usable
 ## with or without the shuttles.
+const GUIDE := preload("res://scripts/jade_route.gd")
 const GALLERIES := preload("res://scripts/jade_mine_galleries.gd")
 const CART := preload("res://scripts/jade_shuttle_cart.gd")
 const CLIFF := preload("res://scripts/jade_cliff_line.gd")
@@ -59,7 +60,8 @@ func build(owner, high: HighMountain) -> Node3D:
 	for i in routes.size():
 		var points := routes[i]
 		_drift(points,i)
-		_station(points[0],(points[1]-points[0]).normalized(),names[i],colors[i])
+		if i != 2:
+			_station(points[0],(points[1]-points[0]).normalized(),names[i],colors[i])
 		var line := points
 		if i == 0:
 			line = _connect(points,lower.track,1.35,0.0)
@@ -84,6 +86,7 @@ func build(owner, high: HighMountain) -> Node3D:
 	ash_exit = _portal(ash.exit,Vector3(1.95,3.0,2.0),func(p):mine._on_gloom_from_hub(p))
 	_shuttle(cliff.lower_to_middle,3)
 	_shuttle(cliff.middle_to_upper,4)
+	GUIDE.install(self,north,ash)
 	return self
 
 

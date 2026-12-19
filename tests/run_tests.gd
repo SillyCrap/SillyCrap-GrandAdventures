@@ -146,7 +146,7 @@ func _run() -> void:
 		if not selected.is_empty() and t not in selected:
 			continue
 		current = t
-		await _fresh()
+		await _fresh(t != "test_start_pauses_the_game")
 		var before := failures
 		await call(t)
 		if failures == before:
@@ -937,7 +937,7 @@ func test_the_kit_packs_furnish_the_mountain() -> void:
 	for k in d.placed:
 		total += d.placed[k]
 	check(total >= 60, "the kit packs' pieces are out round the mountain (%d)" % total)
-	for k in ["stall_veg", "lantern_post", "well", "cherry_tree", "bamboo", "dock_gate", "tent", "signpost", "boxing_ring",
+	for k in ["stall_veg", "lantern_post", "well", "cherry_tree", "bamboo", "dock_shop", "mooring_posts", "crane_pulley", "tent", "signpost", "boxing_ring",
 			"champ_belt", "treasure_pile", "honey_stalactites", "cave_mushrooms", "honey_throne"]:
 		check(d.placed.get(k, 0) > 0, "%s is in the world" % k)
 	check(d.skipped.size() <= 5, "and nearly everything found room (skipped: %s)" % [d.skipped])
@@ -2021,7 +2021,9 @@ func test_each_player_pauses_in_their_own_screen_with_their_own_camera() -> void
 	var shown := Rect2(rb.position, rb.size * rb.scale)
 	check(shown.position.distance_to(p3.view.position) < 2.0 and absf(shown.size.x - p3.view.size.x) < 2.0, "player 3's menu sits in player 3's screen (%s vs %s)" % [shown, Rect2(p3.view.position, p3.view.size)])
 	var before: int = main.player(1).cam.view
-	main.pause._camera_pick(float((before + 2) % 5), Label.new())
+	var camera_name := Label.new()
+	main.pause._camera_pick(float((before + 2) % 5), camera_name)
+	camera_name.free()
 	check(p3.cam.view == (before + 2) % 5 and main.player(1).cam.view == before, "picking a camera changes only theirs")
 	main.pause.close()
 	main.pause.open(2)                                                # two at once: each in their own screen
@@ -2031,10 +2033,13 @@ func test_each_player_pauses_in_their_own_screen_with_their_own_camera() -> void
 	check(m3 != null and m3.is_open() and main.pause.is_open(), "player 2 and player 3 each have their own menu open")
 	var r3 := Rect2(m3.root_box.position, m3.root_box.size * m3.root_box.scale)
 	check(r3.position.distance_to(main.player(3).view.position) < 2.0, "player 3's in player 3's screen")
+	var p2 = main.player(2)
+	check(p2.pet.menu_input_blocked and p3.pet.menu_input_blocked and not main.player(1).pet.menu_input_blocked, "only the two menu owners stop steering")
 	main.pause.close()
-	check(root.get_tree().paused, "the world waits while anyone's still in a menu")
+	check(not root.get_tree().paused and not p2.pet.menu_input_blocked and not p2.cam.menu_input_blocked, "player 2 resumes while the split world keeps running")
+	check(p3.pet.menu_input_blocked and p3.cam.menu_input_blocked, "player 3 still has their own menu open")
 	m3.close()
-	check(not root.get_tree().paused, "and carries on when the last one closes")
+	check(not root.get_tree().paused and not p3.pet.menu_input_blocked and not p3.cam.menu_input_blocked, "closing the last menu restores player 3's controls")
 	_reset_cameras()
 	var sp = main.player(1).pet.speech
 	sp.say("hello there")
@@ -2501,7 +2506,7 @@ func test_touch_controls_on_a_phone() -> void:
 	await frames(60)
 	check(absf(angle_difference(y1, cam.yaw)) < 0.05, "and it stays where you put it")
 	var mm := InputEventMouseMotion.new(); mm.relative = Vector2(120, 0); mm.button_mask = MOUSE_BUTTON_MASK_RIGHT
-	cam._unhandled_input(mm)                                          # on a PC: hold the right mouse button and move
+	Input.parse_input_event(mm)                                      # right drag goes through the root to player 1's viewport
 	await frames(2)
 	check(absf(angle_difference(y1, cam.yaw)) > 0.4, "the mouse turns it too (right button held)")
 	_tap(2, t.buttons.pause[0], true); await process_frame

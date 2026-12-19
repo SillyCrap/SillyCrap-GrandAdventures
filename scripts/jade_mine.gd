@@ -9,6 +9,7 @@ class_name JadeMine
 ## Stinky Mine Bees: chipping at the jade to get the honey out, and farting. A lot. Stand too close and you'll
 ## keel over.
 
+const PAINT := preload("res://scripts/visual/painted_mesh.gd")
 const MOUTH := Vector3(-174.0, 160.0, -800.0)       # the way in, beside the trail past the monastery (facing east)
 const INSIDE := Vector3(-40.0, -205.0, -60.0)       # the mine itself (its own space, deep under everything)
 const SHAFT := 40.0                                 # the shaft's length (along -z), then the chamber
@@ -36,11 +37,13 @@ var gate: Node3D
 var mouth_end := Vector3.ZERO
 var bees: Array = []
 var crystals := 0
+var _seams := {}
 var line_hub: Node3D
 var visits := 0                     # (tests)
 var _jade: StandardMaterial3D
 var _dirt: StandardMaterial3D
 var _rock: Material
+var _host: ShaderMaterial
 
 
 func build(level) -> JadeMine:
@@ -54,6 +57,9 @@ func build(level) -> JadeMine:
 	_dirt = StandardMaterial3D.new(); _dirt.albedo_color = Color(0.32, 0.26, 0.2); _dirt.roughness = 0.95
 	line_hub=preload("res://scripts/jade_mine_hub.gd").new()
 	_rock = line_hub.hall_material()
+	_host = ShaderMaterial.new()
+	_host.shader = Shader.new()
+	_host.shader.code = LODE_STONE
 	_mouth(level)
 	_shaft()
 	_chamber()
@@ -64,6 +70,7 @@ func build(level) -> JadeMine:
 	far_area = line_hub.ash_exit
 	far_inside = line_hub.ash.exit + Vector3(0.0,0.10,2.6)
 	_bees()
+	_install_seams()
 	return self
 
 
@@ -204,13 +211,24 @@ func _shaft() -> void:
 		_wall(c + Vector3(side * 5.5, 3.5, -SHAFT * 0.5 + 2.0), Vector3(2.0, 9.0, SHAFT + 4.0))
 	_wall(c + Vector3(0, 7.5, -SHAFT * 0.5 + 2.0), Vector3(13.0, 2.0, SHAFT + 4.0))
 	_wall(c + Vector3(0, 3.5, 4.5), Vector3(13.0, 9.0, 1.0))           # the back, behind where you come in
-	var wood := Mats.dark_wood()
-	for k in 8:                                                        # timber frames down the shaft, lanterns on them
-		var z := -1.0 - k * 5.2
-		for x in [-3.9, 3.9]:
-			_beam(c + Vector3(x, 3.0, z), Vector3(0.4, 6.0, 0.4), wood)
-		_beam(c + Vector3(0, 6.1, z), Vector3(8.4, 0.45, 0.45), wood)
-		add_child(HangingLantern.new().build(c + Vector3(-3.2 if k % 2 else 3.2, 5.4, z + 0.3), 0.35, k % 2 == 0))
+	# Riveted frames and diagonal braces from the mineshaft concepts.
+	# Four bents share a draw, with local bounds for the two ends of the shaft.
+	for section in 2:
+		var timbers := PAINT.new()
+		var anchor := c + Vector3.FORWARD*(1.0+20.8*section)
+		for index in 4:
+			var z := -index*5.2
+			for x: float in [-3.9, 3.9]:
+				timbers.box(Vector3(x,3,z),Vector3(0.4,6,0.4),Color("#845233"))
+				for h in [0.34,4.66,5.78]:
+					timbers.box(Vector3(x,h,z),Vector3(0.47,0.15,0.47),Color("#413e39"))
+				timbers.beam(Vector3(x,4.5,z),Vector3(x*0.63,6.0,z),0.24,0.28,Color("#a86d3d"))
+				timbers.box(Vector3(x,0.19,z),Vector3(0.56,0.38,0.56),Color("#514e45"))
+			timbers.box(Vector3(0,6.1,z),Vector3(8.4,0.45,0.45),Color("#694128"))
+			var hook := Vector3(-3.2 if index%2 else 3.2,5.49,z+0.31)
+			timbers.beam(hook,Vector3(hook.x,6.13,z),0.07,0.07,Color("#593820"))
+			add_child(HangingLantern.new().build(anchor+hook,0.44,index%2==0))
+		timbers.install(self,"TimberBents%d" % section).position = anchor
 	_rails(c + Vector3(0, 0, 0), c + Vector3(0, 0, -SHAFT + 0.22))
 	for k in 14:                                                       # jade growing out of the walls
 		var side := -1.0 if k % 2 else 1.0
@@ -233,6 +251,30 @@ func _shaft() -> void:
 	fresh.position = c + Vector3(0, 4.0, 2.5); add_child(fresh)
 
 
+# The Exchange pools use the cut ore's warm amber, even beyond the
+# lantern range. The relief and radius encoded by Valley.honey_pool
+# drive a moving meniscus around the irregular lip in one opaque pass.
+const LODE_SYRUP := """
+shader_type spatial;
+varying vec2 bed;
+void vertex() {
+	bed = VERTEX.xz;
+	VERTEX.y += 0.017*sin(bed.x*3.3+sin(bed.y*2.7)+TIME*0.9)*(1.0-COLOR.g);
+}
+void fragment() {
+	float bend = sin(bed.y*4.2+bed.x*2.1+TIME*0.64)*0.6+sin(bed.x*3.5-TIME*0.53)*0.4;
+	float band = sin(COLOR.g*31.0+bend*1.5-TIME*0.5);
+	float lip = smoothstep(0.64,0.99,COLOR.g);
+	float glaze = smoothstep(0.92,1.0,band)*smoothstep(-0.2,0.65,bend)+lip*lip*0.65;
+	float deep = clamp(COLOR.r*1.4+0.1*bend,0.0,1.0);
+	ALBEDO = mix(vec3(0.89,0.39,0.035),vec3(0.36,0.097,0.008),deep);
+	EMISSION = vec3(0.82,0.35,0.038)*(0.19+0.12*bend+0.33*lip)+vec3(1.0,0.73,0.22)*glaze*0.44;
+	SPECULAR = 0.38;
+	ROUGHNESS = 0.25+0.07*deep;
+}
+"""
+
+
 # ------------------------------------------------------------------ inside: the great chamber
 
 func _chamber() -> void:
@@ -251,11 +293,15 @@ func _chamber() -> void:
 	# Work faces, not loose emerald props: separate host rock and exposed
 	# jade seams near the largest deposits.
 	var ore_key := 0
+	var syrup := ShaderMaterial.new()
+	syrup.shader = Shader.new()
+	syrup.shader.code = LODE_SYRUP
 	for b in [[Vector3(-4.0, 0, -3.0), 3.4], [Vector3(6.0, 0, 4.0), 2.6], [Vector3(-9.0, 0, 8.0), 2.0]]:
 		var at: Vector3 = c + b[0]
 		_boulder(at,b[1],ore_key)
 		ore_key += 1
 		var pool := Valley.honey_pool(float(b[1]) * 1.2, 0.37, 110 + int(float(b[1]) * 10.0))
+		pool.material_override = syrup
 		pool.position = at + Vector3(b[1] * 0.4, 0.04, b[1] * 0.5)
 		add_child(pool)
 	for k in 28:                                                       # jade out of every wall and the roof
@@ -265,6 +311,15 @@ func _chamber() -> void:
 		var at := c - out * (HALL - 0.1) + Vector3(out.z, 0, out.x) * along + Vector3(0, randf_range(1.0, 12.0), 0)
 		if side == 2 and absf(along) < 6.0:
 			continue                                                     # (not across the way in)
+		# All four arches have open air behind them. Slide misplaced
+		# clusters onto the rock jamb without changing the random stream.
+		if side == 3 and absf(along) < 6.2:
+			at.x = c.x + (-6.2 if along < 0.0 else 6.2)
+		elif side == 0 or side == 1:
+			var gates := [-123.0,WORKS.GATE_Z] if side == 0 else [-107.0]
+			for gate_z: float in gates:
+				if absf(at.z-gate_z) < 5.7:
+					at.z = gate_z + (-5.7 if at.z < gate_z else 5.7)
 		_cluster(at, out, randf_range(0.7, 1.6))
 	for k in 10:
 		_cluster(c + Vector3(randf_range(-HALL + 3, HALL - 3), 13.9, randf_range(-HALL + 3, HALL - 3)), Vector3.DOWN, randf_range(0.6, 1.2))
@@ -295,11 +350,25 @@ func _chamber() -> void:
 	add_child(lbl)
 	for p in [c + Vector3(-HALL + 3.0, 1.2, 0.0), c + Vector3(3.0, 1.0, HALL - 3.0)]:   # honey to find
 		add_child(HoneyPot.new().build(p))
-	for p in [c + Vector3(-6, 6, -6), c + Vector3(8, 7, 8), c + Vector3(-12, 6, 12), c + Vector3(12, 6, -12)]:
-		var gl := OmniLight3D.new(); gl.light_color = Color(0.3, 1.0, 0.45); gl.light_energy = 2.0; gl.omni_range = 16.0
-		gl.position = p; add_child(gl)
-	var warm := OmniLight3D.new(); warm.light_color = Color(1.0, 0.7, 0.35); warm.light_energy = 2.4; warm.omni_range = 34.0
-	warm.position = c + Vector3(0, 9.0, 0); add_child(warm)
+	# Keep the hall's four local lights. Bounce the jade off the deposits
+	# and pick out the gantry and raised platforms in lantern light.
+	var lamps := [Vector3(-3,5,0),Vector3(7,4,7),Vector3(-9,5,11),Vector3(4,5,-12)]
+	for i in lamps.size():
+		var gl := OmniLight3D.new()
+		gl.light_color = Color("#ffab60") if i == 3 else Color("#68ffc1")
+		gl.light_energy = 3.4
+		gl.omni_range = 14.0
+		gl.omni_attenuation = 0.71
+		gl.position = c + lamps[i]
+		add_child(gl)
+	var warm := OmniLight3D.new()
+	warm.light_color = Color("#ffce90")
+	warm.light_energy = 3.2
+	warm.omni_range = 34.0
+	warm.position = c + Vector3(0, 8.0, 3.0)
+	warm.omni_attenuation = 0.58
+	warm.light_cull_mask = Valley.CAVE_LAYER | 1
+	add_child(warm)
 	add_child(_dust(c))
 
 
@@ -373,10 +442,13 @@ func _rails(a: Vector3, b: Vector3) -> void:
 	for s in [-0.6, 0.6]:
 		var r := _beam((a + b) * 0.5 + side * s + Vector3(0, 0.12, 0), Vector3(0.08, 0.08, len_), _steel())
 		r.rotation.y = yaw
-	var wood := Mats.wood()
+	var ties := PAINT.new()
 	for k in int(len_ / 1.1):
-		var t := _beam(a + dir * (k * 1.1 + 0.5) + Vector3(0, 0.04, 0), Vector3(1.8, 0.08, 0.25), wood)
-		t.rotation.y = yaw
+		var at := dir*(k*1.1+0.5)+Vector3.UP*0.04
+		ties.box(at,Vector3(1.8,0.08,0.25),Color("#815234").darkened(0.10*sin(k*7.1)),Basis(Vector3.UP,yaw))
+		for edge in [-0.71,0.71]:
+			ties.box(at+side*edge+Vector3.UP*0.05,Vector3(0.07,0.035,0.08),Color("#9f8d6f"))
+	ties.install(self,"ShaftSleepers").position = a
 
 
 # Smooth historical freight siding; the running public carts still use the
@@ -391,6 +463,7 @@ func _freight_siding(c: Vector3) -> void:
 	curve.add_point(c+Vector3(-0.45,0,10.2),Vector3(0.63,0,2.7),Vector3(-0.65,0,-2.7))
 	curve.add_point(c+Vector3(-5.57,0,6.9),Vector3(2.6,0,1.05))
 	var route := curve.get_baked_points()
+	var sleepers := PAINT.new()
 	var left := PackedVector3Array()
 	var right := PackedVector3Array()
 	for j in route.size():
@@ -401,8 +474,9 @@ func _freight_siding(c: Vector3) -> void:
 		left.append(route[j]-side*0.60)
 		right.append(route[j]+side*0.60)
 		if j%2==0:
-			var joint:=_beam(route[j]+Vector3.UP*0.047,Vector3(1.86,0.096,0.27),Mats.dark_wood())
-			joint.rotation.y=atan2(along.x,along.z)
+			sleepers.box(route[j]-c+Vector3.UP*0.047,Vector3(1.86,0.096,0.27),Color("#75472b"),
+				Basis(Vector3.UP,atan2(along.x,along.z)))
+	sleepers.install(self,"SidingTies").position = c
 	for line in [left,right]:
 		for j in range(line.size()-1):
 			var a: Vector3 = line[j]+Vector3.UP*0.156
@@ -423,40 +497,85 @@ func _freight_siding(c: Vector3) -> void:
 	add_child(rails)
 
 
+static var _wagon_box: ArrayMesh
+static var _wagon_axles: ArrayMesh
+
+
+static func _wagon_meshes() -> void:
+	if _wagon_box:
+		return
+	var wood := PAINT.new()
+	wood.box(Vector3(0,0.55,0),Vector3(1.4,0.15,2),Color("#63391d"))
+	for side in [-1.0,1.0]:
+		for tier in 4:
+			var stain := Color("#975933").darkened(0.085*((tier+1)%3))
+			var y := 0.657+tier*0.17
+			wood.box(Vector3(side*0.68,y,0),Vector3(0.08,0.162,2),stain)
+			wood.box(Vector3(0,y,side*0.98),Vector3(1.4,0.162,0.08),stain)
+		for rail in [0.59,1.24]:
+			wood.box(Vector3(side*0.69,rail,0),Vector3(0.12,0.07,2.09),Color("#554135"))
+			wood.box(Vector3(0,rail,side*0.98),Vector3(1.40,0.07,0.12),Color("#554135"))
+		for end in [-1.0,1.0]:
+			wood.box(Vector3(side*0.71,0.91,end*0.85),Vector3(0.085,0.76,0.13),Color("#463831"))
+			for h in [0.71,1.15]:
+				wood.box(Vector3(side*0.756,h,end*0.85),Vector3(0.02,0.042,0.042),Color("#bb9049"))
+	_wagon_box = wood.finish()
+	var wheels := SurfaceTool.new()
+	wheels.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var wheel := CylinderMesh.new()
+	wheel.radial_segments = 16
+	wheel.rings = 0
+	wheel.top_radius = 0.28
+	wheel.bottom_radius = 0.28
+	wheel.height = 0.1
+	for z in [-0.6,0.6]:
+		for x in [-0.72,0.72]:
+			wheels.append_from(wheel,0,Transform3D(Basis(Vector3.BACK,PI*0.5),Vector3(x,0.28,z)))
+	_wagon_axles = wheels.commit()
+	_wagon_axles.surface_set_material(0,_steel())
+
+
 func _cart(at: Vector3, yaw: float) -> void:
-	var root := StaticBody3D.new(); root.position = at; root.rotation.y = yaw
-	var wood := Mats.wood()
-	for p in [[Vector3(0, 0.55, 0), Vector3(1.4, 0.15, 2.0)], [Vector3(-0.68, 0.9, 0), Vector3(0.08, 0.7, 2.0)], [Vector3(0.68, 0.9, 0), Vector3(0.08, 0.7, 2.0)],
-			[Vector3(0, 0.9, -0.98), Vector3(1.4, 0.7, 0.08)], [Vector3(0, 0.9, 0.98), Vector3(1.4, 0.7, 0.08)]]:
-		var m := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = p[1]; bm.material = wood
-		m.mesh = bm; m.position = p[0]; root.add_child(m)
-	for x in [-0.72, 0.72]:
-		for z in [-0.6, 0.6]:
-			var w := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.28; cm.bottom_radius = 0.28; cm.height = 0.1
-			cm.material = _steel(); w.mesh = cm; w.position = Vector3(x, 0.28, z); w.rotation.z = PI * 0.5
-			root.add_child(w)
+	_wagon_meshes()
+	var root := StaticBody3D.new()
+	root.position = at
+	root.rotation.y = yaw
+	for part in [_wagon_box,_wagon_axles]:
+		var view := MeshInstance3D.new()
+		view.mesh = part
+		root.add_child(view)
 	var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = Vector3(1.5, 1.3, 2.1); cs.shape = bs; cs.position.y = 0.65
 	root.add_child(cs)
 	add_child(root)
 	for k in 5:                                                        # heaped with jade
-		_crystal(at + Vector3(randf_range(-0.4, 0.4), 1.1, randf_range(-0.7, 0.7)).rotated(Vector3.UP, 0.0), Vector3(randf_range(-0.5, 0.5), 1, randf_range(-0.5, 0.5)).normalized(), randf_range(0.35, 0.55))
+		_crystal(at + Vector3(randf_range(-0.4, 0.4), 1.1, randf_range(-0.7, 0.7)).rotated(Vector3.UP, yaw), Vector3(randf_range(-0.5, 0.5), 1, randf_range(-0.5, 0.5)).normalized(), randf_range(0.35, 0.55))
 
 
 func _barrel(at: Vector3) -> void:
 	var m := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.42; cm.bottom_radius = 0.42; cm.height = 1.0
+	cm.radial_segments = 16
+	cm.rings = 0
 	cm.material = Mats.wood(); m.mesh = cm; m.position = at + Vector3(0, 0.5, 0)
 	add_child(m)
 	for y in [0.2, 0.8]:
 		var band := MeshInstance3D.new(); var bm := CylinderMesh.new(); bm.top_radius = 0.44; bm.bottom_radius = 0.44; bm.height = 0.06
+		bm.radial_segments = 16
+		bm.rings = 0
+		bm.cap_top = false
+		bm.cap_bottom = false
 		bm.material = _steel(); band.mesh = bm; band.position = at + Vector3(0, y, 0)
 		add_child(band)
 
 
 func _vat(at: Vector3) -> void:
 	var m := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 1.0; cm.bottom_radius = 0.9; cm.height = 1.1
+	cm.radial_segments = 16
+	cm.rings = 0
 	cm.material = Mats.wood(); m.mesh = cm; m.position = at + Vector3(0, 0.55, 0)
 	add_child(m)
 	var top := MeshInstance3D.new(); var tm := CylinderMesh.new(); tm.top_radius = 0.92; tm.bottom_radius = 0.92; tm.height = 0.04
+	tm.radial_segments = 16
+	tm.rings = 0
 	top.mesh = tm; top.material_override = Valley.goop_material(); top.position = at + Vector3(0, 1.06, 0)
 	top.set_instance_shader_parameter("len", 0.0)
 	add_child(top)
@@ -464,22 +583,49 @@ func _vat(at: Vector3) -> void:
 
 func _bottle(at: Vector3) -> void:
 	var m := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.06; cm.bottom_radius = 0.12; cm.height = 0.38
+	cm.radial_segments = 8
+	cm.rings = 0
 	cm.material = Mats.honey(); m.mesh = cm; m.position = at + Vector3(0, 0.19, 0)
 	add_child(m)
 
 
 ## One jadeite crystal: a six-sided green prism, glowing a little, pointing [dir].
 func _crystal(at: Vector3, dir: Vector3, size: float) -> void:
-	var m := MeshInstance3D.new(); var cm := CylinderMesh.new()
-	cm.top_radius = size * 0.08; cm.bottom_radius = size * 0.32; cm.height = size * 1.4; cm.radial_segments = 6; cm.rings = 1
-	cm.material = _jade; m.mesh = cm
-	m.position = at + dir * size * 0.6
-	var axis := Vector3.UP.cross(dir)
-	if axis.length() > 0.01:
-		m.basis = Basis(axis.normalized(), Vector3.UP.angle_to(dir))
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(m)
+	# One mineral cut, grouped by vein location for independent culling.
+	var cell := Vector3i((at / 13.0).floor())
+	if not _seams.has(cell):
+		_seams[cell] = []
+	var turn := Basis(Quaternion(Vector3.UP,dir.normalized()))
+	_seams[cell].append(Transform3D(turn.scaled(Vector3.ONE*size), at+dir*size*0.6))
 	crystals += 1
+
+
+func _install_seams() -> void:
+	var gem := CylinderMesh.new()
+	gem.top_radius = 0.08
+	gem.bottom_radius = 0.32
+	gem.height = 1.4
+	gem.radial_segments = 6
+	gem.rings = 1
+	gem.material = _jade
+	for stones: Array in _seams.values():
+		# Keep each batch origin in its own light layer. Valley.cave_layers
+		# classifies above-ground gate and buried hall by global position.
+		var anchor: Vector3 = stones[0].origin
+		var batch := MultiMesh.new()
+		batch.transform_format = MultiMesh.TRANSFORM_3D
+		batch.mesh = gem
+		batch.instance_count = stones.size()
+		for i in stones.size():
+			var xf: Transform3D = stones[i]
+			xf.origin -= anchor
+			batch.set_instance_transform(i,xf)
+		var vein := MultiMeshInstance3D.new()
+		vein.position = anchor
+		vein.multimesh = batch
+		vein.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(vein)
+	_seams.clear()
 
 
 func _cluster(at: Vector3, out: Vector3, size: float) -> void:
@@ -488,17 +634,45 @@ func _cluster(at: Vector3, out: Vector3, size: float) -> void:
 		_crystal(at, d, size * randf_range(0.6, 1.2))
 
 
+## Draw mineral veins in stone coordinates so they continue across facets.
+## Only the three cut deposits use this finish.
+const LODE_STONE := """
+shader_type spatial;
+render_mode cull_disabled;
+varying vec3 point;
+void vertex() {
+	point = VERTEX;
+}
+void fragment() {
+	vec3 p = point;
+	float fold = sin(dot(p,vec3(2.3,-1.32,3.17)));
+	float grain = sin(dot(p,vec3(7.1,3.8,-4.26))+1.6*fold);
+	float bed = dot(p,vec3(0.62,1.48,0.39)) + 0.29*fold + 0.08*grain;
+	float aa = clamp(fwidth(bed),0.008,0.22);
+	float cut = abs(fract(bed*0.81+0.3)-0.5);
+	float vein = (1.0-smoothstep(0.04,0.13+aa,cut))*smoothstep(-0.6,0.45,fold+0.34*grain);
+	float fleck = (1.0-smoothstep(0.006,0.015+aa,cut))*smoothstep(0.45,0.8,grain);
+	vec3 stone = mix(vec3(0.092,0.102,0.097),vec3(0.32,0.37,0.31),0.51+0.27*fold+0.21*grain);
+	ALBEDO = mix(stone,vec3(0.08,0.55,0.36),vein);
+	EMISSION = stone*0.18 + vein*vec3(0.035,0.29,0.13) + fleck*vec3(0.64,0.42,0.09);
+	ROUGHNESS = 0.83-0.58*vein;
+}
+"""
+
+
 ## A great split boulder of jade.
 func _boulder(at: Vector3,r:float,key:int) -> void:
 	var b := StaticBody3D.new(); b.position = at
 	var cs := CollisionShape3D.new(); var sp := SphereShape3D.new(); sp.radius = r * 0.85; cs.shape = sp; cs.position.y = r * 0.6
 	b.add_child(cs)
 	add_child(b)
-	for k in 3:
-		var a := TAU * k / 3.0 + key*0.76
-		var d := Vector3(cos(a)*0.60,1.0,sin(a)*0.60).normalized()
-		_crystal(at + Vector3(cos(a)*r*0.48,0.64*r,sin(a)*r*0.48),d,r*(0.26+0.07*sin(k*2.9+key)))
-	ORE_ART.dress(self,at,r,key,_rock,_jade)
+	for k in 9:
+		var a := TAU * k / 9.0 + key*0.76
+		var radial := Vector3(cos(a),0,sin(a))
+		var axis := (radial*0.74+Vector3.UP).normalized()
+		var size := r*(0.29+0.14*sin(k*2.9+key))
+		_crystal(at + (radial*0.42+Vector3.UP*0.77)*r,axis,size)
+	ORE_ART.dress(self,at,r,key,_host,_jade)
 
 
 func _scaffold(at: Vector3) -> void:

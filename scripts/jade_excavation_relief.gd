@@ -48,6 +48,10 @@ func _build(routes: Array[PackedVector3Array]) -> void:
 	# Freight trolley spur and main aisle from shaft into the center.
 	_corridors.append(Vector4(0,24,0,10.4))
 	_corridors.append(Vector4(0,10.4,-4.1,7.0))
+	# The freight siding bends west, but the on-foot route continues north.
+	# Keep the flat hall floor through to the Ash platform. A cut triangle
+	# edge on the old relief caught both heroes halfway across the room.
+	_corridors.append(Vector4(0.6,10.4,0.6,-12.7))
 	# Turn-off from the entry shaft to the new sorting drift. Retain the
 	# shaped ground outside the worn aisle and its original floor below.
 	_corridors.append_array([Vector4(0,16,-7.7,16.1),Vector4(-7.7,16.1,-13.5,17.2),

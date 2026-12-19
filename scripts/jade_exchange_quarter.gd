@@ -112,7 +112,7 @@ func _guide(tones:Array)->void:
 	_sign(board+Vector3(0,0.55,0.13),"JADEITE EXCHANGE",Color("#f0ce91"),0.012,false)
 	_sign(board+Vector3(0,0.13,0.13),"1  Honeyvein  ←",tones[0],0.010,false)
 	_sign(board+Vector3(0,-0.23,0.13),"2  Cliffworks  →",tones[1],0.010,false)
-	_sign(board+Vector3(0,-0.59,0.13),"3  Ash Adit  ↑",tones[2],0.010,false)
+	_sign(board+Vector3(0,-0.59,0.13),"3  MOUNT GLOOM  ↑",tones[2],0.009,false)
 	_sign(Vector3(-60.86,-201.15,GATE_Z),"SORTING DRIFT",Color("#f1d6a4"),0.010,true)
 
 
