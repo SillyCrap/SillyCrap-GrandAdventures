@@ -38,6 +38,7 @@ var poster_i := 0
 var poster_holder: Control
 var toast: Label
 var opened := 0
+var leave_local_button: Button
 
 
 func setup(main_) -> PauseMenu:
@@ -136,6 +137,7 @@ func _show(which: String, from := "") -> void:
 	var focus: Control
 	match which:
 		"main":
+			leave_local_button.visible = _may_leave_local()
 			_show_me()
 			_play_as_label()
 		"graphics":
@@ -360,12 +362,31 @@ func _page_button(text: String, into: Control, target: String) -> Button:
 	return b
 
 
+## Remote guests leave through Multiplayer; the primary slot owns the game.
+func _may_leave_local() -> bool:
+	if by_slot <= 1 or main.guest:
+		return false
+	var pl = main.player(by_slot)
+	return pl != null and not pl.remote and not pl.leaving
+
+
+func _leave_local() -> void:
+	if not _may_leave_local():
+		return
+	var pl = main.player(by_slot)  # capture the owner before closing
+	close()
+	main.leave(pl)
+
+
 func _main_page() -> Control:
 	var p := _panel("PAUSED")
 	var col: VBoxContainer = p.find_child("List", true, false)
 	col.add_child(_me_box())
 	col.add_child(p.get_meta("title"))
 	_button("Resume", col, close)
+	leave_local_button = _button("Leave Split-Screen", col, _leave_local)
+	leave_local_button.name = "LeaveSplitScreenButton"
+	leave_local_button.hide()
 	_page_button("World Map", col, "map")
 	_page_button("Journal / Wanted", col, "journal")
 	_page_button("Character", col, "chars").name = "PlayAsButton"
