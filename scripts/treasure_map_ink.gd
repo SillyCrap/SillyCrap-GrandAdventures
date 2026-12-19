@@ -3,6 +3,8 @@ class_name TreasureMapInk
 ## Parchment survey sketch. Routes and landmarks are only inked after a visit.
 ## Projected positions are authored by the map data, not live GPS coordinates.
 
+signal plate_selected(id:String)
+
 const PAPER := Color("#e9cc92")
 const SEPIA := Color("#482d20")
 const FRAME := Color("#795338")
@@ -27,16 +29,25 @@ var _font: Font
 var _type_size := 12
 var _pen := 1.0
 var _labeled: Array[Rect2] = []
+var _rumors:Array[Vector2]=[]
+var _draft:Array[Dictionary]=[]
+var _fresh_id := ""
+var _route_t := 1.0
+var _ink_tween:Tween
 
 
 func _ready() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mouse_filter = Control.MOUSE_FILTER_STOP
 	clip_contents = true
 	resized.connect(queue_redraw)
 	queue_redraw()
 
 
-func set_map(entries: Array, visited: Dictionary, marker_id: String) -> void:
+func set_map(entries: Array, visited: Dictionary, marker_id: String, rumors:Array = []) -> void:
+	_rumors.clear()
+	for hint in rumors:
+		if hint is Vector2 and hint.is_finite():
+			_rumors.append(hint.clamp(Vector2.ZERO,Vector2.ONE))
 	_entries.clear()
 	_known.clear()
 	_here = marker_id
@@ -56,6 +67,87 @@ func set_map(entries: Array, visited: Dictionary, marker_id: String) -> void:
 	queue_redraw()
 
 
+func ink_arrival(id:String) -> void:
+	if _ink_tween:
+		_ink_tween.kill()
+	_fresh_id=id if _known.has(id) else ""
+	_route_t=0.0 if not _fresh_id.is_empty() else 1.0
+	if not _fresh_id.is_empty():
+		_ink_tween=create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		_ink_tween.tween_method(_ink_progress,0.0,1.0,.62).set_trans(Tween.TRANS_SINE)
+	queue_redraw()
+
+
+func _ink_progress(amount:float)->void:
+	_route_t=amount
+	queue_redraw()
+
+
+func _gui_input(event:InputEvent)->void:
+	var mouse_click:bool=event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed
+	var touch_click:bool=event is InputEventScreenTouch and event.pressed
+	var clicked:=mouse_click or touch_click
+	if not clicked:
+		return
+	var aim:Vector2=event.position
+	var best:=clampf(15.*_pen,12.,25.)
+	var found:=""
+	for e in _entries:
+		if e.get("plate",{}).is_empty(): continue
+		var distance:=aim.distance_to(_at(e["uv"]))
+		if distance<=best:
+			best=distance
+			found=e["id"]
+	if not found.is_empty():
+		plate_selected.emit(found)
+		accept_event()
+
+
+func set_plans(entries:Array[Dictionary])->void:
+	_draft=entries.duplicate(true)
+	queue_redraw()
+
+
+func _planning_marks()->void:
+	var color:=Color("#205663")
+	for record:Dictionary in _draft:
+		var p:=_at(record["uv"])
+		var r:=6.4*_pen
+		var dx:=Vector2(r,0.)
+		var dy:=dx.orthogonal()
+		var points:=PackedVector2Array([p+dy,p+dx,p-dy,p-dx,p+dy])
+		draw_circle(p,r,Color(HALO,.9),true,-1.,true)
+		draw_polyline(points,color,1.45*_pen,true)
+		var title:=String(record["title"])
+		var f:=maxi(10,_type_size-2)
+		var tw:=_width(title,f)
+		var h:=_font.get_height(f)
+		for candidate in [p+Vector2(r+4.,-h*.45),p+Vector2(-r-tw-8.,-h*.45),p+Vector2(-tw*.5,r+4.),p+Vector2(-tw*.5,-h-r-4.)]:
+			var box:=Rect2(candidate,Vector2(tw+4.,h+1.))
+			if not _map.grow(7).encloses(box): continue
+			var overlaps:=false
+			for old in _labeled:
+				if old.intersects(box):
+					overlaps=true
+					break
+			if overlaps: continue
+			_labeled.append(box)
+			draw_rect(box,Color(PAPER,.92))
+			_text(title,candidate+Vector2(2.,_font.get_ascent(f)),f,color)
+			break
+
+
+func _survey_marks()->void:
+	for uv in _rumors:
+		var p:=_at(uv)
+		draw_arc(p,8.2*_pen,0.,TAU,24,Color(FRAME,.31),_pen,true)
+		for n in 4:
+			var a:=PI*.25+float(n)*PI*.5
+			var d:=Vector2.from_angle(a)*9.8*_pen
+			draw_line(p+d*.78,p+d,Color(FRAME,.39),_pen,true)
+		draw_circle(p,1.45*_pen,Color(FRAME,.45),true,-1.,true)
+
+
 func _draw() -> void:
 	if size.x < 92.0 or size.y < 76.0:
 		return
@@ -70,6 +162,7 @@ func _draw() -> void:
 		Vector2(_page.size.x - 38.0 * _pen, _page.size.y - top - bottom))
 	_landscape()
 	_routes()
+	_survey_marks()
 	_labeled.clear()
 	for entry in _entries:
 		var uv: Vector2 = entry["uv"]
@@ -86,10 +179,11 @@ func _draw() -> void:
 	for entry in _entries:
 		if str(entry["id"]) != _here and str(entry["kind"]) != "dock":
 			_caption(entry, _at(entry["uv"]))
+	_planning_marks()
 	_text("THE MOUNTAIN", _page.position + Vector2(10.0, float(_type_size) + 6.0),
 		_type_size + 1, SEPIA)
 	if _page.size.x > 220.0:
-		var subtitle := "EXPEDITION CHART"
+		var subtitle := "PROPOSED SITES" if not _draft.is_empty() else "FIELD SURVEY"
 		var sub_size := maxi(9, _type_size - 3)
 		_text(subtitle, Vector2(_page.end.x - 10.0 - _width(subtitle, sub_size),
 			_page.position.y + float(_type_size) + 5.0), sub_size, FRAME)
@@ -224,10 +318,17 @@ func _routes() -> void:
 				if inked.has(pair):
 					continue
 				inked[pair] = true
-				_route_line(_at(entry["uv"]), _at(_known[b]["uv"]), sky)
+				var c0:=_at(entry["uv"])
+				var c1:=_at(_known[b]["uv"])
+				if a==_fresh_id:
+					_route_line(c0,c1,sky,_route_t,true)
+				elif b==_fresh_id:
+					_route_line(c0,c1,sky,_route_t)
+				else:
+					_route_line(c0,c1,sky)
 
 
-func _route_line(start: Vector2, finish: Vector2, sky: bool) -> void:
+func _route_line(start: Vector2, finish: Vector2, sky: bool, progress:float=1.0, reverse:bool=false) -> void:
 	var span := start.distance_to(finish)
 	if span < 3.0:
 		return
@@ -235,8 +336,9 @@ func _route_line(start: Vector2, finish: Vector2, sky: bool) -> void:
 	var bow := normal * minf(span * (0.24 if sky else 0.16), (39.0 if sky else 24.0) * _pen)
 	var strokes := maxi(2, ceili(span / (6.6 * _pen)))
 	for k in range(0, strokes, 2):
-		var t0 := float(k) / float(strokes)
-		var t1 := float(k + 1) / float(strokes)
+		var t0 := maxf(float(k) / float(strokes),1.0-progress if reverse else 0.0)
+		var t1 := minf(float(k + 1) / float(strokes),1.0 if reverse else progress)
+		if t1<=t0: continue
 		var from := start.lerp(finish,t0) + bow * sin(PI*t0)
 		var to := start.lerp(finish,t1) + bow * sin(PI*t1)
 		if sky:
@@ -250,6 +352,11 @@ func _pin(entry: Dictionary, at: Vector2) -> void:
 	var r := (8.4 if current else 6.5) * _pen
 	draw_circle(at, r, HALO, true, -1.0, true)
 	draw_arc(at, r, 0, TAU, 24, TRACK if current else FRAME, (2.0 if current else 1.0) * _pen, true)
+	if not entry.get("plate",{}).is_empty():
+		# Tiny illustrated-landmark lozenge. Anonymous marks never get one.
+		var a:=at+Vector2(r*.77,-r*.77)
+		var d:=Vector2(2.45,0.)*_pen
+		draw_colored_polygon(PackedVector2Array([a-d,a+d.orthogonal(),a+d,a-d.orthogonal()]),TRACK)
 	var k := str(entry.get("kind", "")).to_lower()
 	if k == "peak" or k == "mountain":
 		var mountain := PackedVector2Array([at + Vector2(-3.6, 2.6) * _pen,
@@ -306,7 +413,7 @@ func _caption(entry: Dictionary, at: Vector2) -> void:
 
 func _footer() -> void:
 	var fs := maxi(10, _type_size - 1)
-	var line := "Explore to chart the mountain" if _entries.is_empty() else "%d places charted" % _entries.size()
+	var line := "Survey proposals • not playable" if not _draft.is_empty() else ("Explore to chart the mountain" if _entries.is_empty() else "%d places charted" % _entries.size())
 	var y := _page.end.y - 9.0
 	_text(line, Vector2(_page.position.x + 10.0, y), fs, FRAME)
 	var seen_ferry := false
@@ -315,14 +422,25 @@ func _footer() -> void:
 			seen_ferry = true
 	var legend_x := _page.position.x + 22.0 + _width(line, fs)
 	var legend := "Sky ferry"
-	if seen_ferry and _page.size.x >= 365.0:
+	var ferry_key:=seen_ferry and _page.size.x >= 365.0
+	if ferry_key:
 		draw_circle(Vector2(legend_x,y-3.0),1.9* _pen,SKY_ROUTE,true,-1.0,true)
 		_text(legend, Vector2(legend_x+6.0,y),fs,SKY_ROUTE)
+	var tail:=legend_x+(_width(legend,fs)+15.0 if ferry_key else 0.0)
+	if _draft.is_empty() and _page.size.x>=600.:
+		if not _rumors.is_empty():
+			draw_arc(Vector2(tail,y-4.),4.1,0.,TAU,16,FRAME,1.,true)
+			_text("Unsurveyed",Vector2(tail+8.,y),fs,FRAME)
+			tail+=_width("Unsurveyed",fs)+26.
+		var plate_icon:=Vector2(tail,y-4.)
+		draw_colored_polygon(PackedVector2Array([plate_icon+Vector2(-3,0),plate_icon+Vector2(0,3),plate_icon+Vector2(3,0),plate_icon+Vector2(0,-3)]),TRACK)
+		_text("Illustration",Vector2(tail+8.,y),fs,TRACK)
+		tail+=_width("Illustration",fs)+12.
 	if _known.has(_here):
 		var current: Dictionary = _known[_here]
 		var caption := "Here: " + str(current.get("title", ""))
 		var w := _width(caption, fs)
-		if w + _width(line, fs) + (46.0 + _width(legend, fs) if seen_ferry else 31.0) <= _page.size.x:
+		if tail + w + 14.0 <= _page.end.x:
 			_text(caption, Vector2(_page.end.x - 10.0 - w, y), fs, TRACK)
 
 

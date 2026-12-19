@@ -30,10 +30,52 @@ const SITES := [
 	{"id": "bears_peak", "title": "Bear’s Peak", "kind": "peak", "at": Vector3(0, 192, -925), "r": 36.0, "h": 12.0, "uv": Vector2(0.55, 0.11), "links": []},
 ]
 const START_ID := "lantern_town"
+const ATLAS := preload("res://scripts/concept_atlas.gd")
 
 var _seen: Dictionary = {START_ID: true}
 var _markers: Dictionary = {}
 var _real_anchors: Dictionary = {}
+var _built: Dictionary = {}
+var _pending_plates: Dictionary = {}
+
+
+## Use only from the location's assembled scene, after its real floor exists.
+## Parent is an actual, walkable route origin. Pass "" when there is no playable
+## connection yet; never draw a ferry link here for scenery traffic.
+func register_atlas_site(id: String, at: Vector3, linked_from: String = "") -> bool:
+	if not at.is_finite() or not ATLAS.RESERVED.has(id) or _built.has(id):
+		return false
+	if not linked_from.is_empty() and not _known(linked_from):
+		return false
+	var data: Dictionary = ATLAS.RESERVED[id].duplicate(true)
+	data["id"] = id
+	data["at"] = at
+	data["links"] = [] if linked_from.is_empty() else [linked_from]
+	_built[id] = data
+	return true
+
+
+func _sites() -> Array:
+	return SITES if _built.is_empty() else SITES + _built.values()
+
+
+## Explicitly-invoked planning overlay. Draft markers are not gameplay
+## locations, not counted on the chart, and don't expose an artwork key.
+func planning_snapshot() -> Array[Dictionary]:
+	var draft:Array[Dictionary]=[]
+	for id:String in ATLAS.RESERVED:
+		if _built.has(id):
+			continue
+		var entry:Dictionary=ATLAS.RESERVED[id]
+		var title:=String(entry["title"]) if id!="grand_bee_latis" else "Sealed postgame district"
+		draft.append({"title":title,"uv":entry["uv"]})
+	return draft
+
+
+func take_atlas_reveal(slot: int) -> String:
+	var id := String(_pending_plates.get(slot, ""))
+	_pending_plates.erase(slot)
+	return id
 
 
 func set_anchor(id: String, at: Vector3) -> void:
@@ -46,7 +88,7 @@ func observe(slot: int, at: Vector3, footing: bool) -> bool:
 		return false
 	var best := INF
 	var hit := ""
-	for entry: Dictionary in SITES:
+	for entry: Dictionary in _sites():
 		var id: String = entry["id"]
 		# Quest entrances can have a very different underground Y. Interior anchors share the
 		# same chart pin, but the shrine only reveals from its little outdoor landing.
@@ -62,6 +104,8 @@ func observe(slot: int, at: Vector3, footing: bool) -> bool:
 			hit = id
 	if footing and not hit.is_empty() and not _seen.has(hit):
 		_seen[hit] = true
+		if ATLAS.PLATES.has(hit):
+			_pending_plates[slot] = hit
 		_markers[slot] = hit
 		return true
 	if not hit.is_empty() and _seen.has(hit):
@@ -80,10 +124,14 @@ func _mine_center(x: Vector3) -> Vector3:
 
 func snapshot(slot: int) -> Dictionary:
 	var paper: Array[Dictionary] = []
-	for site: Dictionary in SITES:
-		# Never hand undiscovered labels/positions or hidden links to the renderer.
+	var rumors: Array[Vector2] = []
+	for site: Dictionary in _sites():
+		# Only deliberately foreshadowed, anonymous survey marks may predate discovery.
 		var id: String = site["id"]
 		if not _seen.has(id):
+			var parent := String(ATLAS.RUMOR_FROM.get(id, site.get("parent", "")))
+			if not site.get("secret", false) and not parent.is_empty() and _seen.has(parent):
+				rumors.append((site["uv"] as Vector2) + Vector2(.012,-.009))
 			continue
 		var links: Array[String] = []
 		for linked: String in site["links"]:
@@ -94,14 +142,14 @@ func snapshot(slot: int) -> Dictionary:
 			if _seen.has(linked):
 				ferries.append(linked)
 		paper.append({"id": id, "title": site["title"], "uv": site["uv"], "kind": site["kind"],
-			"links": links, "ferry_links": ferries})
+			"links": links, "ferry_links": ferries, "plate": ATLAS.plate(id)})
 	return {"entries": paper, "visited": _seen.duplicate(), "marker_id": String(_markers.get(slot, "")),
-		"discovered": paper.size()}
+		"discovered": paper.size(), "rumors": rumors, "total": _sites().size()}
 
 
 func to_save() -> Array[String]:
 	var ids: Array[String] = []
-	for entry: Dictionary in SITES:
+	for entry: Dictionary in _sites():
 		var id: String = entry["id"]
 		if _seen.has(id):
 			ids.append(id)
@@ -111,6 +159,7 @@ func to_save() -> Array[String]:
 func restore(data: Variant) -> void:
 	_seen = {START_ID: true}
 	_markers.clear()
+	_pending_plates.clear()
 	if not data is Array:
 		return
 	for value in data:
@@ -118,8 +167,8 @@ func restore(data: Variant) -> void:
 			_seen[value] = true
 
 
-static func _known(id: String) -> bool:
-	for site: Dictionary in SITES:
+func _known(id: String) -> bool:
+	for site: Dictionary in _sites():
 		if site["id"] == id:
 			return true
 	return false

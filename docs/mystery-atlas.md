@@ -1,0 +1,8 @@
+# Mystery atlas
+The normal World Map only shows known pins and real links. Anonymous marks appear after charting a neighboring location; arriving on foot triggers that player's one-time ink-and-plate reveal. Previously charted art can be browsed by pointer, touch, or controller. The Plans button is an explicit extra layer: dashed/colored references, no artwork unlocks, and no completion-count inflation.
+
+Ten existing places use the original project concepts: Lantern Town, Jade Valley, Honey Bog, Bee Cave, Cloud Dock, Medusa’s Hollow and Hidden Shrine (separate crops of the combined painting), Wind-Bell Fortress, Jadeite Mine, and Bear’s Peak. Sites without matching artwork retain their normal pins. Keep private concept originals on Drive; the atlas ships smaller offline plates.
+
+`ConceptAtlas.RESERVED` holds the chart positions of eight unbuilt locations. They have no fabricated world anchor and no live route. Grand Bee-latis is anonymous even on Plans. To enable a built site, use `ExplorationMap.register_atlas_site(id, verified_walkable_arrival, connected_site_id)` from the assembled world before save restoration. Use the third argument only for a verified, playable connection; never add a ferry route for the pirate-dock scenery. For Grand Bee-latis, wire registration to the real gated postgame location; standing in the real arrival area, not the ending alone, reveals the city plate.
+
+The isolated test checks the anonymous planning/rumor data, original saved discoveries, grounded discovery, replay/cross-seat behavior, and postgame registration. The same probe boots Main and opens the real pause menu in a desktop Godot run. Android hardware and future location integration remain separate checks.
