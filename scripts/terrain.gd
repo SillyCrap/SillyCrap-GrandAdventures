@@ -377,6 +377,10 @@ func _make() -> Array:
 				var drift := Vector2(p.x - x, p.z - z) + Vector2(relief.x, relief.z)
 				drift = drift.limit_length(1.6)
 				p = Vector3(x + drift.x, p.y + relief.y, z + drift.y)
+			# Study the cliff's shape in the visual mesh. Do not move the
+			# proven ferry, shrine or dock collision for this review pass.
+			if x >= 80.0 and x <= 145.8 and z > -66.0 and z < -47.3:
+				p.y += _dock_granite_relief(x, z, y)
 			# Keep the render surface a single-valued heightfield in plan.
 			# At 0.32 of a grid step adjacent vertices cannot exchange
 			# winding, even across two differently oriented rock grooves.
@@ -425,6 +429,59 @@ static func _bee_headwall_relief(p: Vector3, slope: Vector2, cn: FastNoiseLite) 
 	var push := (shelf * 1.54 - seam * 1.05 + fracture * 1.01 - 0.46) * strength
 	var downhill := -slope.normalized()
 	return Vector3(downhill.x * push, (shelf - seam * 0.7 - 0.2) * 0.33 * strength, downhill.y * push)
+
+
+## Authored elevations sampled along the exposed strike. Each major slab
+## has its own height, rake and balcony depth; short low rows are fractured
+## joints and drainage cuts, not regularly spaced decorative bands.
+const DOCK_GRANITE := [
+	[80.0, -62.4, 4.0, 5.1], [84.0, -62.4, 11.8, 4.6], [88.8, -62.9, 20.0, 3.4],
+	[92.4, -63.0, 22.8, 3.7], [94.9, -62.1, 18.7, 4.0], [96.5, -60.3, 12.3, 4.9],
+	[99.1, -61.3, 19.7, 3.5], [102.9, -62.5, 27.0, 3.0], [106.8, -62.9, 30.0, 2.9],
+	[110.2, -62.5, 25.8, 3.1], [112.1, -60.0, 12.2, 4.9], [113.6, -60.5, 17.4, 4.5],
+	[118.0, -62.4, 24.4, 3.5], [122.2, -63.2, 26.8, 3.1], [125.3, -62.7, 22.7, 4.3],
+	[129.7, -61.5, 18.7, 4.6], [132.2, -59.8, 11.3, 5.1], [136.4, -60.8, 13.6, 4.8],
+	[141.6, -60.4, 9.1, 4.7], [145.8, -59.7, 2.5, 6.0],
+]
+
+
+static func _dock_granite_relief(x: float, z: float, y: float) -> float:
+	var strike := x + .24 * (z + 62.0) + .22*sin(z*.78+x*.11)
+	var root := Vector2(x,z)
+	var gap := MedusaShrine.trail_at(root).x
+	var area := MedusaShrine.AREA
+	var temple_gap := root.distance_to(root.clamp(area.position,area.end))
+	var mask := smoothstep(4.8,7.8,gap)*smoothstep(2.7,5.8,temple_gap)
+	mask *= smoothstep(80.0,88.0,x)*(1.0-smoothstep(135.0,145.8,x))
+	mask *= smoothstep(-65.65,-63.35,z)*(1.0-smoothstep(-51.75,-47.3,z))
+	# Keep the toe anchored to the existing shoreline and the walkable
+	# terrace unmodified. Exposed rock climbs out above the dock.
+	mask *= smoothstep(32.8,38.9,y)
+	if mask < .001:
+		return 0.0
+	var west: Array = DOCK_GRANITE[0]
+	var east: Array = DOCK_GRANITE[-1]
+	for i in range(1, DOCK_GRANITE.size()):
+		if strike <= DOCK_GRANITE[i][0]:
+			west = DOCK_GRANITE[i-1]
+			east = DOCK_GRANITE[i]
+			break
+		west = DOCK_GRANITE[i]
+	var lens := clampf(inverse_lerp(west[0],east[0],strike),0.0,1.0) if east[0] > west[0] else 0.0
+	var toe := lerpf(west[1],east[1],lens)
+	var crest := lerpf(west[2],east[2],lens)
+	var depth := lerpf(west[3],east[3],lens)
+	# Broken planes at the face, a shallow ledge, and the tall rock behind
+	# it. Roll the upper shoulder away into the shared mountain body.
+	var u := (z-toe)/depth
+	var plinth := clampf((u+.88)/.88,0.0,1.0)*.21
+	var scarp := clampf(u/.43,0.0,1.0)*.50
+	var shelf := clampf((u-.43)/.37,0.0,1.0)*.09
+	var crown := clampf((u-.80)/.84,0.0,1.0)*.20
+	var back := 1.0-smoothstep(toe+depth*1.52,-47.3,z)
+	var desired := crest*(plinth+scarp+shelf+crown)*back
+	var current := _cloud_dock_escarpment(x,z)
+	return clampf(desired-current,-12.0,10.0)*mask
 
 
 ## Bilinear height from a height grid [hs] (while it's being made).
@@ -957,6 +1014,7 @@ uniform sampler2D rock_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D path_stone : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D snow_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool painted = false;
+uniform bool dock_clay_review = false;
 uniform sampler2D rock_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D snow_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool has_rock_normal = false;
@@ -1350,6 +1408,14 @@ void fragment() {
 	}
 
 	RIM_TINT = 0.23;
+	if (dock_clay_review && wpos.x >= 77.0 && wpos.x <= 149.0 && wpos.z > -67.0 && wpos.z < -46.0 && wpos.y > 31.7) {
+		float clay_tone = .5 + .13 * normalize(wnorm).y;
+		ALBEDO = vec3(clay_tone * 1.02, clay_tone, clay_tone * .98);
+		NORMAL = normalize((VIEW_MATRIX * vec4(wnorm,0.0)).xyz);
+		ROUGHNESS = .94;
+		SPECULAR = .19;
+	}
+
 }
 """
 		sh.code = base_code.replace("ROCK_WEATHERING_INCLUDE",Mats.WEATHERED_ROCK.code)
