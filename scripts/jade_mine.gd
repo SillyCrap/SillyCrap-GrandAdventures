@@ -63,6 +63,7 @@ func build(level) -> JadeMine:
 	preload("res://scripts/jade_excavation_relief.gd").dress(self,line_hub.routes)
 	far_area = line_hub.ash_exit
 	far_inside = line_hub.ash.exit + Vector3(0.0,0.10,2.6)
+	_wayfinding()
 	_bees()
 	return self
 
@@ -124,6 +125,9 @@ func _mouth_siding(terrain: HighMountain) -> void:
 	for x in [-1.52,1.54]:
 		_gbeam(base+Vector3(x,0.21,0),Vector3(0.16,0.23,1.62),wood)
 	_gcart(base+Vector3.UP*0.039,PI*0.5)
+	_route_board(gate, "DisplayWagonNotice", base + Vector3(-1.56,0.58,0), -PI*0.5,
+		Vector2(1.34,0.51), "DISPLAY WAGON", "REAL CARTS INSIDE", Color(0.94,0.80,0.55))
+	_gbeam(base + Vector3(-1.52,0.28,0), Vector3(0.11,0.49,0.14), Mats.dark_wood())
 
 	var post := Vector3(-11.7,0,-4.05)
 	var place: Vector3 = gate.transform * post
@@ -131,7 +135,7 @@ func _mouth_siding(terrain: HighMountain) -> void:
 	_gbeam(post+Vector3(0,0.98,0),Vector3(0.19,2.05,0.19),wood)
 	_gbeam(post+Vector3(-0.08,1.49,0),Vector3(0.12,0.56,2.23),Mats.wood())
 	_gbeam(post+Vector3(-0.10,0.99,0),Vector3(0.10,0.30,1.68),wood)
-	for entry in [["JADEITE MINE",1.52,0.0058,Color(0.83,0.97,0.72)],["KEEP TO THE MAIN TRACK",1.00,0.0035,Color(0.95,0.82,0.59)]]:
+	for entry in [["JADEITE MINE",1.52,0.0058,Color(0.83,0.97,0.72)],["WALK IN TO THE GREAT HALL",1.00,0.0034,Color(0.95,0.82,0.59)]]:
 		var line := Label3D.new()
 		line.text=entry[0]
 		line.font_size=31
@@ -141,6 +145,58 @@ func _mouth_siding(terrain: HighMountain) -> void:
 		line.position=post+Vector3(-0.16,entry[1],0)
 		line.rotation.y=-PI*0.5
 		gate.add_child(line)
+
+
+## Fixed timber signs only: never add collision or interact areas.
+func _wayfinding() -> void:
+	var amber := Color(1.0,0.78,0.49)
+	# On the first shaft frame the player sees facing forward on arrival.
+	_route_board(self, "ShaftProgressBoard", INSIDE + Vector3(-1.85,2.78,-6.0), 0.0,
+		Vector2(3.48,1.12), "3  MOUNT GLOOM", "AHEAD VIA THE GREAT HALL", amber)
+	_beam(INSIDE + Vector3(-3.61,2.78,-6.15), Vector3(0.63,0.16,0.19), Mats.dark_wood())
+	# Repeat the destination at the final shaft frame, before the giant jade
+	# seam divides the view. This bay sits straight across from the shaft.
+	_route_board(self, "HallProgressBoard", INSIDE + Vector3(-2.02,2.78,-37.19), 0.0,
+		Vector2(3.16,1.12), "3  ASH ADIT", "AT THE FAR END OF THIS HALL", amber)
+	_beam(INSIDE + Vector3(-3.61,2.78,-37.34), Vector3(0.63,0.16,0.19), Mats.dark_wood())
+	# Mounted on the existing north tunnel crossbeam, not a floating waypoint.
+	_route_board(self, "AshAditWalkingBoard", Vector3(-40.0,-200.13,-142.60), 0.0,
+		Vector2(4.10,0.96), "3  ASH ADIT  /  MOUNT GLOOM", "WALK BESIDE THE RAILS   •   CART OPTIONAL", amber)
+	for side: float in [-1.0,1.0]:
+		var brace := _beam(Vector3(-40.0+side*1.42,-199.72,-143.16), Vector3(0.11,0.14,1.16), Mats.dark_wood())
+		brace.rotation.x = 0.29
+
+
+func _route_board(parent: Node3D, title: String, at: Vector3, yaw: float,
+		size: Vector2, heading: String, detail: String, accent: Color) -> void:
+	var sign := Node3D.new()
+	sign.name = title
+	sign.position = at
+	sign.rotation.y = yaw
+	parent.add_child(sign)
+	var backing := MeshInstance3D.new()
+	var slab := BoxMesh.new()
+	slab.size = Vector3(size.x,size.y,0.10)
+	backing.mesh = slab
+	backing.material_override = Mats.dark_wood()
+	backing.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sign.add_child(backing)
+	for i in 2:
+		var lettering := Label3D.new()
+		lettering.name = "Heading" if i == 0 else "Hint"
+		lettering.text = heading if i == 0 else detail
+		lettering.font_size = 64
+		lettering.pixel_size = size.y * (0.0061 if i == 0 else 0.0037)
+		# Clamp against the actual font measurement, so even the long hall
+		# subtitle fits comfortably without smaller text on the short boards.
+		var width := ThemeDB.fallback_font.get_string_size(lettering.text,HORIZONTAL_ALIGNMENT_LEFT,-1.0,64).x
+		lettering.pixel_size = minf(lettering.pixel_size,(size.x-0.22) / maxf(width,1.0))
+		lettering.outline_size = 8
+		lettering.modulate = accent if i == 0 else Color(0.96,0.89,0.72)
+		lettering.no_depth_test = false
+		lettering.double_sided = false
+		lettering.position = Vector3(0, size.y * (0.165 if i == 0 else -0.205), 0.058)
+		sign.add_child(lettering)
 
 
 func _gbeam(at: Vector3, size: Vector3, mat: Material) -> void:
