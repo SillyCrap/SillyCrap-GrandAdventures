@@ -17,7 +17,7 @@ This is the shared handoff for humans and coding assistants. It tracks what is o
 
 | ID | Priority / status | Work | Acceptance / handoff |
 | --- | --- | --- | --- |
-| MAP-01 | P0 · Review / verify | Invisible wall uphill after the first playable dolphin ride | Reproduce on the pinned test build, then ride, land, and walk the path in both directions without jumping around a blocker. Check intended world edges separately. |
+| MAP-01 | P0 · In progress | Invisible wall uphill after the first playable dolphin ride | Dot / `dot/post-preview23-fixes`. Reproduce on the pinned test build, then ride, land, and walk the path in both directions without jumping around a blocker. Check intended world edges separately. |
 | MAP-02 | P0 · Open | Honey Bog sometimes appears as missing terrain or floating props on Android | Enter from Jade Valley and Bee Cave on the affected build; capture logs and determine whether rendering, loading, or collision failed. Don't assume phone memory. Keep separate from the Bog art pass. |
 | MAP-03 | P0 · Review / verify | Bee Cave gray layers and entrance clipping | The gray layer was reproduced in Compatibility; recheck the full entrance through the Queen's chamber and back with both characters. Distinguish a visual obstruction from a collider. See [PR #71](https://github.com/SillyCrap/SillyCrap-GrandAdventures/pull/71). |
 | MAP-04 | P1 · Open | Steps, snow patches, hovering trees and missing railing collision | Start with the switchback stairs and Jade Valley. Walk without jumping through intended paths, keep solid railings from being pass-through, and don't introduce new invisible barriers. Audit other walkways after the named spots. |
