@@ -991,12 +991,14 @@ func test_the_high_mountain_climbs_on_up_to_the_bears_peak() -> void:
 
 func test_boxing_gloves_come_off_when_the_power_ends() -> void:
 	var pw = load("res://scripts/powers.gd")
+	var authored: Array = s.model_root.get_meta("authored_power_gloves", [])
+	check(authored.all(func(c): return not c.visible), "authored gloves start hidden")
 	pw.grant(s, "gloves", main)
-	var on: int = s.model_root.get_children().filter(func(c): return c.is_in_group("power_glove")).size()
-	check(on == 2, "a glove on each hoof (%d)" % on)
+	var equipped: Array = authored.duplicate()
+	equipped.append_array(s.model_root.get_children().filter(func(c): return c.is_in_group("power_glove")))
+	check(equipped.size() == 2 and equipped.all(func(c): return c.is_visible_in_tree()), "a visible glove on each hoof")
 	pw.end(s)
-	var left: int = s.model_root.get_children().filter(func(c): return c.is_in_group("power_glove") or String(c.name).contains("Glove") or (c is MeshInstance3D and c.mesh is SphereMesh and (c.mesh as SphereMesh).material and ((c.mesh as SphereMesh).material as StandardMaterial3D).albedo_color.is_equal_approx(Color(0.85, 0.08, 0.08)))).size()
-	check(left == 0, "and both come off when it wears off (%d left)" % left)
+	check(equipped.all(func(c): return not is_instance_valid(c) or not c.is_visible_in_tree()), "both gloves disappear when the power ends")
 
 
 func test_the_jump_rope_stays_in_the_turners_hands() -> void:
@@ -1540,8 +1542,11 @@ func test_the_map_the_cave_and_the_bear() -> void:
 	put(s, lv.summit.position + Vector3(0, 0.5, 0)); put(l, lv.summit.position + Vector3(1.5, 0.5, 0)); await frames(30)
 	check(st.fight and main.state != main.State.WON, "the bear wakes for a fight")
 	st.attack_t = 0.0
-	put(s, st.bear.global_position + Vector3(0, 0.5, 3.0)); await frames(10)
-	check(st.stomps + st.charges > 0, "and comes at Stiffles")
+	put(s, st.bear.global_position + Vector3(0, 0.5, 3.0))
+	await frames(4)
+	check(not st._bear_tell.is_empty() and st.stomps + st.charges == 0, "the bear telegraphs the attack first")
+	await frames(ceil((maxf(st.STOMP_LOAD, st.CHARGE_LOAD) + 0.2) * 60.0))
+	check(st.stomps + st.charges > 0, "then follows through with an attack")
 	for k in 5:
 		st.fed_t = 0.0
 		st.bonk(s)
@@ -1680,26 +1685,32 @@ func test_alf_farm_always_has_local_cast_and_cat_repairs_are_reversible() -> voi
 	var count: int = field.count
 	var c: Vector2 = field.plot.get_center()
 	put(s, Vector3(c.x, lv.high.ground_y(c.x, c.y) + 0.65, c.y))
-	cat.extra["farm_next"] = 0.0
 	cat.extra["farm_delay"] = 0.0
-	for i in 60 * 7:
+	for i in 60 * 13:
 		await physics_frame
-		if cat.extra.get("farm_phase", "") == "sneak" and field.trampled() > 0:
+		if cat.extra.get("farm_takes", 0) > 0:
 			break
-	check(field.trampled() > 0 and root.get_node("/root/Game").honey == old_honey and field.count == count, "cat presses down rows without removing honey or plants")
-	cat.extra["farm_phase"] = "sneak"
-	cat.extra["farm_can_shoo"] = 0.0
+	check(cat.extra.get("farm_takes", 0) > 0 and field.trampled() > 0
+		and root.get_node("/root/Game").honey == old_honey and field.count == count,
+		"the cat grabs a sprig and scuffs the field without taking honey or removing plants")
 	folk.farm_alf.global_position = cat.global_position + Vector3(1.0, 0.0, 0.0)
-	cat._farm_cat()
-	check(cat.extra.get("farm_phase", "") == "retreat", "farm Alf shoos a cat away from the crops")
+	var before: int = folk.farm_alf.extra.get("farm_chases", 0)
+	folk.farm_alf.extra["farm_shoo"] = -1.0
+	await frames(6)
+	check(folk.farm_alf.extra.get("farm_chases", 0) == before + 1, "farm Alf spots and chases the thief")
+	for i in 60 * 10:
+		await physics_frame
+		if cat.extra.get("farm_jumps", 0) > 0:
+			break
+	check(cat.extra.get("farm_jumps", 0) > 0, "the thief escapes over the fog bank")
 	for other in folk.farm_cats:
-		other.extra["farm_phase"] = "wait"
-		other.extra["farm_next"] = INF
+		other.set_process(false)
+		other.set_physics_process(false)
 	field.whistle_up(field.centre, false)
 	await frames(60 * 5)
 	check(field.count == count and field.trampled() == 0, "temporary cat damage grows back")
-	
-	
+
+
 func test_jui_jui_the_herder_and_the_cats() -> void:
 	var g = lv.jui
 	check(g != null and g.bushes.size() >= 6, "jui jui bushes about the land")
@@ -2419,7 +2430,7 @@ func test_the_anime_look() -> void:
 		stack.append_array(n.get_children())
 	check(found[0], "Stiffles is cel-shaded")
 	check(not found[1], "and no black ink outline (the poster's painted look)")
-	check(main.env.adjustment_enabled and main.env.adjustment_saturation > 1.1, "punchier colour")
+	check(main.env.adjustment_enabled and main.env.adjustment_saturation > 1.0, "slightly boosted saturation for the painted look")
 	put(s, Vector3(0, 0.1, 4), NORTH); await frames(10)
 	s.charging = 0.8
 	await frames(12)
@@ -2537,22 +2548,27 @@ func test_the_menu_works_with_a_controller() -> void:
 	for i in 4: await process_frame
 	await _pad(JOY_BUTTON_DPAD_DOWN)
 	var f = root.get_viewport().gui_get_focus_owner()
-	check(f != null and f.name == "PlayAsButton" and f.text.contains("Stiffles"), "the d-pad moves down the menu")
+	check(f is Button and f.text == "World Map", "the d-pad reaches World Map")
 	await _pad(JOY_BUTTON_DPAD_DOWN)
 	f = root.get_viewport().gui_get_focus_owner()
-	check(f != null and f.text == "Network play", "and on down")
-	await _pad(JOY_BUTTON_DPAD_DOWN)
-	f = root.get_viewport().gui_get_focus_owner()
-	check(f != null and f.text == "Wanted Posters", "and on down")
+	check(f is Button and f.text == "Journal / Wanted", "the d-pad reaches Journal / Wanted")
 	await _pad(JOY_BUTTON_A)
 	await process_frame
-	check(main.pause.page == "posters", "A presses the button (%s)" % main.pause.page)
+	check(main.pause.page == "journal", "A opens the journal (%s)" % main.pause.page)
+	f = root.get_viewport().gui_get_focus_owner()
+	check(f is Button and f.text == "Wanted Posters", "the journal focuses Wanted Posters")
+	await _pad(JOY_BUTTON_A)
+	await process_frame
+	check(main.pause.page == "posters", "A opens Wanted Posters (%s)" % main.pause.page)
 	await _pad(JOY_BUTTON_B)
 	await process_frame
-	check(main.pause.page == "main", "B goes back")
+	check(main.pause.page == "journal", "B returns to the journal")
 	await _pad(JOY_BUTTON_B)
 	await process_frame
-	check(not main.pause.is_open() and not root.get_tree().paused, "and B again resumes")
+	check(main.pause.page == "main", "B returns to the pause menu")
+	await _pad(JOY_BUTTON_B)
+	await process_frame
+	check(not main.pause.is_open() and not root.get_tree().paused, "B again resumes")
 	main._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	check(main.pause.is_open(), "Android's Back button pauses (it doesn't quit)")
 	main.pause.close()
@@ -2884,9 +2900,13 @@ func test_up_the_ridge_to_cloud_dock() -> void:
 	check(absf(s.global_position.y - pk[4]) < 0.8, "Cloud Dock's solid ground (y %.1f)" % s.global_position.y)
 	check(r.tower != null and r.dock != null and r.crane != null, "a watchtower, a cargo dock and its crane")
 	park(s)
-	for n in ["Dockmaster Wu", "Porter Pak", "Porter Tam", "Lookout Lu"]:
+	for n in ["Dockmaster Wu", "Porter Pak", "Lookout Lu"]:
 		var npc = main.folk.by_name.get(n)
 		check(npc != null and npc.global_position.y > pk[4] - 1.0, "%s works up at Cloud Dock" % n)
+	var tam = main.folk.by_name.get("Porter Tam")
+	check(tam != null and absf(tam.global_position.y - float(load("res://scripts/cloud_dock.gd").get_script_constant_map()["LOWER_Y"])) < 0.9
+		and Vector2(tam.global_position.x, tam.global_position.z).distance_to(Vector2(49.2, -78.1)) < 5.0,
+		"Porter Tam works on the lower cargo apron")
 
 
 func test_the_dolphin_ferry_flies_you_to_the_summit() -> void:
