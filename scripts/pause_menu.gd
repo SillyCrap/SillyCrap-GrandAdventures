@@ -93,7 +93,7 @@ func open(slot := 1) -> void:
 	opened += 1
 	visible = true
 	_fit_to_player()
-	get_tree().paused = true
+	main._refresh_menu_pause()
 	var five = main.player(5)
 	if slot != 5 and five and main.players.size() > 1 and main.narrator:      # (player 5's bubble sits in the middle: covered)
 		main.narrator.beat("blob%d" % clampi(slot, 1, 4), five.pet)
@@ -107,8 +107,7 @@ func close() -> void:
 		return
 	_leave_page()
 	visible = false
-	if not main.any_menu_open():                                     # (the world waits while anyone's still in a menu)
-		get_tree().paused = false
+	main._refresh_menu_pause()
 	closed.emit()
 
 
@@ -248,7 +247,20 @@ func _ui_sound(name_: String, db := -10.0, pitch := 1.0) -> void:
 ## Godot's GUI focus is viewport-wide. Restore this player's last control before
 ## forwarding their pad event to the GUI, and never swallow another open menu's pad.
 func _input(e: InputEvent) -> void:
-	if not visible or not (e is InputEventJoypadButton or e is InputEventJoypadMotion):
+	if not visible:
+		return
+	if e is InputEventKey and main.local_split_menu_mode():
+		# Input polling still sees keys marked handled here. Keep a playing
+		# keyboard seat's arrows/Space out of another seat's GUI focus.
+		for pl in main.players:
+			if pl.slot == by_slot or pl.slot > 2 or pl.remote:
+				continue
+			for action in Game.ACTIONS:
+				if e.is_action("p%d_%s" % [pl.slot, action]):
+					if not main.menu_for(pl.slot):
+						get_viewport().set_input_as_handled()
+					return
+	if not (e is InputEventJoypadButton or e is InputEventJoypadMotion):
 		return
 	var owner_slot := 0
 	for pl in main.players:
@@ -283,7 +295,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func _menu_navigation(e: InputEvent) -> bool:
-	if e.is_action_pressed("ui_cancel"):
+	if e.is_action_pressed("ui_cancel") or (e is InputEventKey and e.is_action_pressed("p%d_leave" % by_slot)):
 		_back()
 		return true
 	if _is_start(e):

@@ -13,6 +13,7 @@ var _previous_target := Vector3.INF
 var _current_target := Vector3.INF
 ## Only the camera someone's looking through steers its pet.
 var active := true
+var menu_input_blocked := false
 var prefix := "p1_"
 var yaw := 0.0
 var pitch := -0.28
@@ -378,11 +379,11 @@ func _process(dt: float) -> void:
 	if not active:
 		global_position = target.global_position + Vector3(0, pivot_h, 0)
 		return
-	var look := Input.get_vector(prefix + "look_left", prefix + "look_right", prefix + "look_up", prefix + "look_down")
-	var drag := pending_drag                                              # a finger or the mouse: turn with it, one to one
+	var look := Vector2.ZERO if menu_input_blocked else Input.get_vector(prefix + "look_left", prefix + "look_right", prefix + "look_up", prefix + "look_down")
+	var drag := Vector2.ZERO if menu_input_blocked else pending_drag                                              # a finger or the mouse: turn with it, one to one
 	pending_drag = Vector2.ZERO
 	var aimed := look.length() > 0.1 or drag != Vector2.ZERO
-	var has_grip := touch_look_held or (prefix == "p1_" and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT))
+	var has_grip := not menu_input_blocked and (touch_look_held or (prefix == "p1_" and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)))
 	var ferry := target.get_meta("dolphin_ride",null) as Node3D if target.has_meta("dolphin_ride") else null
 	var handed_off := false
 	if is_instance_valid(ferry) and ferry != _ride:

@@ -30,6 +30,7 @@ var fainted := false
 var prefix := "p1_"
 ## Someone's driving it. In solo play the other one follows ([friend]).
 var controlled := true
+var menu_input_blocked := false         # local menu: remain physical, but ignore manual controls
 var friend: Pet
 ## Tests (and the follow AI) drive it with this instead of the controls:
 ## {move: Vector3 (world, flat), jump, hold, action}.
@@ -388,6 +389,8 @@ func _read_input() -> Dictionary:
 			"interact": f.get("interact", false)}
 	if not controlled:
 		return _follow()
+	if menu_input_blocked:
+		return {"move": Vector3.ZERO, "jump": false, "hold": false, "action": false, "action_held": false, "interact": false}
 	var v := Input.get_vector(prefix + "left", prefix + "right", prefix + "up", prefix + "down")
 	var fwd := Vector3(-sin(view_yaw), 0, -cos(view_yaw))
 	var right := Vector3(cos(view_yaw), 0, -sin(view_yaw))

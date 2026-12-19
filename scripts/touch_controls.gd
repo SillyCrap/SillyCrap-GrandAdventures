@@ -108,13 +108,13 @@ func _touch(i: int, pos: Vector2, down: bool) -> void:
 		if main and main.get("state") == 0:                          # the title screen: a tap starts it
 			main.start(0, 0)
 			return
-		if main and main.pause and main.pause.is_open():
+		if main and main.menu_for(1):
 			return                                                    # (the menu's own buttons take the tap)
 		for a in buttons:
 			var b: Array = buttons[a]
 			if pos.distance_to(b[0]) <= b[1] * 1.25:
 				if a == "pause":
-					main.pause.open()
+					main.open_menu(1)
 					return
 				held[i] = a
 				Input.action_press(PREFIX + a)
@@ -161,7 +161,7 @@ func _release_all() -> void:
 func _draw_controls() -> void:
 	if buttons.is_empty():
 		_layout()
-	if not shown or (main and main.pause and main.pause.is_open()):
+	if not shown or (main and main.menu_for(1)):
 		return
 	var font := ThemeDB.fallback_font
 	for a in buttons:
