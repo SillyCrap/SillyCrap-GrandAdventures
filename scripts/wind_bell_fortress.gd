@@ -819,6 +819,9 @@ func _walk_to_belfry(high:Node3D)->void:
 		var mid:=a.lerp(b,(f0+f1)*0.5)
 		var tread:=_box(self,Vector3(mid.x,lerpf(a.y,b.y,f1)-0.12,mid.z),Vector3(1.73,0.24,flat.length()/n+0.044),_wood)
 		tread.basis=Basis.looking_at(run,Vector3.UP)
+	# Lay a flush trim board over the small gap between the last visible
+	# tread and the platform. The walking surface below remains continuous.
+	_box(self,Vector3(3.06,3.77,-1.17),Vector3(1.58,0.14,0.35),_wood)
 	var slope:=SurfaceTool.new(); slope.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# One connected walking surface across the stair and landing. A separate
 	# deck box put a solid vertical lip across the downhill end of the ramp.
