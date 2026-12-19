@@ -107,7 +107,7 @@ func build() -> MountainLevel:
 	# E: up to the top
 	ground(Vector3(-12, 10.0, -158), Vector3(12, 10.0, -150))
 	ground(Vector3(-12, 11.5, -166), Vector3(12, 11.5, -158))
-	ground(Vector3(-12, SUMMIT.y, -190), Vector3(12, SUMMIT.y, -166))
+	ground(Vector3(-12, SUMMIT.y, -190), Vector3(12, SUMMIT.y, -166), true) # weathered visual rim; same camp slab and collision
 	side_walls(-16.0, 16.0, -190.0, -150.0, 12.0)
 	wall(Vector3(-16, -20, -194), Vector3(-3, WALL_TOP, -190))          # (a gap in the back: the trail on up the mountain)
 	wall(Vector3(5, -20, -194), Vector3(16, WALL_TOP, -190))
@@ -490,6 +490,13 @@ func _walkways() -> void:
 	g.walkway([Vector3(0, SHELF_TOP, CANYON_Z0), Vector3(0, SHELF_TOP, CANYON_Z1), Vector3(0, SHELF_TOP, CHASM_Z0 + 1)], 2.0)
 	g.walkway([Vector3(0, SHELF_TOP, CHASM_Z1 - 1), Vector3(2, SHELF_TOP, -138), Vector3(0, SHELF_TOP, -150),
 		Vector3(0, 10.0, -156), Vector3(0, 11.5, -163), Vector3(0, SUMMIT.y, -170), Vector3(0, SUMMIT.y, -178)], 2.2)
+
+	# Continue the brushed tread through the uphill gap. The separate taps
+	# leave powder at both shoulders instead of a straight cut across the camp.
+	for tread: Vector2 in [Vector2(-.12,-178.0),Vector2(-.55,-179.5),Vector2(-.74,-181.1),
+			Vector2(-.71,-182.7),Vector2(-.43,-184.3),Vector2(-.13,-185.9),
+			Vector2(.25,-187.5),Vector2(.53,-189.1),Vector2(.57,-190.2)]:
+		g.sweep(Vector3(tread.x, SUMMIT.y, tread.y), 2.4 if tread.y < -184.0 else 2.1)
 
 
 func _trees() -> void:
