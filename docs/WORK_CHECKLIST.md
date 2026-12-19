@@ -73,8 +73,8 @@ These are the latest **recorded concept-art grades**, not progress percentages, 
 | Honeyvein Lower Works | **7.4** · provisional | Seat crystals into the rock and verify actual cart and world-exit transitions. |
 | Cliffworks rail and mountainside | **7.6** · provisional | Broader eroded shelves, station silhouette and live traversal; keep the foot lane for now. |
 | Ash Adit | **7.2** · provisional | Fractured basalt and lived-in pockets; verify the cart-to-Gloom transitions. |
-| Old Survey Walk | Not graded · prototype | Fit both live entrances and test the cart-free route with actual players. |
-| Golden Honey Chasm and ring island | Not graded · prototype | Verify live room connections, optional ring route, atmosphere and encounter. |
+| [Old Survey Walk](#old-survey-walk--mine-01--mine-02) | Not graded · prototype | Fit both live entrances and test the cart-free route with actual players. |
+| [Golden Honey Chasm and ring island](#golden-honey-chasm-and-ring-island--mine-01--slug-01--slug-02) | Not graded · prototype | Verify live room connections, optional ring route, atmosphere and encounter. |
 | Honey Bog | **7.0** | Continue the stained wet banks and cave outflow; diagnose the loading report separately. |
 | Bee Cave / Queen's chamber route | **8.0** | Verify the gray-layer fix on the applicable build; vary the skylight and tunnel walls. |
 | Mount Gloom crater | **7.4** | Connect ash-cut rock into the ridge and check the rim in motion. |
@@ -85,11 +85,50 @@ These are the latest **recorded concept-art grades**, not progress percentages, 
 | Bear Wharf | **7.6** · carried forward | Seat the footings in cliff rock and verify the arrival and both return routes. |
 | Distant ordinary docks | **5.0** · historical, scenery | Differentiate piers and their cliff anchors; no boarding. |
 | Eastern Vale vista / distant settlements and turtle | Not graded · scenery | Review depth, cloud scale and silhouette from normal lookout angles. |
-| Cat Burglar Pirate Docks | Not graded · concept | Fit the hidden docks to the cloud-facing cliff. Scenic departures only. |
-| Carl's Quiet Terrace | Not graded · concept | Find a sheltered bench with believable water and avoid a duplicate Carl. |
-| Casey's Tumbledown Tavern expansion | Not graded · concept | Confirm the overhang and continuous waterwheel source/outlet. |
-| Belton's Brassworks | Not graded · concept | Fit the forge to a working freight route and preserve public access. |
-| Public Chasm Settlements | Not graded · concept | Fit inhabited ledges and verify both bridge approaches; not the hidden honey chamber. |
+| [Cat Burglar Pirate Docks](#cat-burglar-pirate-docks--dock-02--art-04) | Not graded · concept | Fit the hidden docks to the cloud-facing cliff. Scenic departures only. |
+| [Carl's Quiet Terrace](#carls-quiet-terrace--art-04--art-05) | Not graded · concept | Find a sheltered bench with believable water and avoid a duplicate Carl. |
+| [Casey's Tumbledown Tavern expansion](#caseys-tumbledown-tavern-expansion--art-04) | Not graded · concept | Confirm the overhang and continuous waterwheel source/outlet. |
+| [Belton's Brassworks](#beltons-brassworks--art-04) | Not graded · concept | Fit the forge to a working freight route and preserve public access. |
+| [Public Chasm Settlements](#public-chasm-settlements--art-04) | Not graded · concept | Fit inhabited ledges and verify both bridge approaches; not the hidden honey chamber. |
+
+## Notes for new locations
+
+These are build notes, not placement approvals. Check each proposed footprint in the assembled world before committing to it. Keep public paths, existing puzzles and ferry approaches usable. Update the matching rating row after an in-game review.
+
+### Cat Burglar Pirate Docks · DOCK-02 / ART-04
+- **Concept:** [Pirate hideout reference](https://drive.google.com/file/d/1HBJf0uDQnnskbajE5QmqpIPQPIl-fPgA/view?usp=drivesdk). Hide tiered timber decks on a cloud-facing cliff spur. Use cargo nets, cranes and pirate pennants to distinguish it from a passenger port.
+- **Gameplay rule:** The dolphins are scenery only. No call, mount, board, transfer, or ferry-map stop. They should launch visibly and disappear into the clouds, as a nod to the separate pirate-cat game. Keep that flight path clear of the playable passenger circuit.
+- **First check:** Find a sheltered approach with a view of the launch and a clean cloud exit. Exact placement is open.
+
+### Carl's Quiet Terrace · ART-04 / ART-05
+- **Concept:** [Quiet terrace reference](https://drive.google.com/file/d/1aHgwDoCyLVbYPCGhVNXY88_nJj4DdT8W/view?usp=drivesdk). Try a sheltered lower bench near Wind-Bell, with fenced green plots, a shallow stream and low bridges. It should feel quieter and greener than the exposed bell courtyard.
+- **Gameplay rule:** This is the same Carl's retreat, not a second copy or a replacement for the flirting cow at Wind-Bell. Give the terrace gentle access from town.
+- **First check:** Find a stable bench, a believable stream source and outlet, and an approach that doesn't cross a steep drop.
+
+### Casey's Tumbledown Tavern expansion · ART-04
+- **Concept:** [Tumbledown Tavern reference](https://drive.google.com/file/d/1az9yPckaHhDjIDGcawm_TC7P39qAuiYz/view?usp=drivesdk). Start from the existing tavern. Fit a rock overhang, a weathered waterwheel, and a lower river landing to terrain that supports them.
+- **Gameplay rule:** Keep the tavern and its ordinary approach usable. The wheel needs a visible upstream feed, a channel past it and a downhill outlet. Don't add a wheel to a dry site just to match the illustration.
+- **First check:** Trace the stream and check the ground approach and landing before committing the footprint.
+
+### Belton's Brassworks · ART-04
+- **Concept:** [Brassworks reference](https://drive.google.com/file/d/1fM9rJF7MbdFYqy6uyXi-KqVWqqSNmy6Q/view?usp=drivesdk). Expand or redress the existing freight-side ore apron, weighhouse and crane at Mount Gloom Wharf. The hoist, sorting yard and furnace should make it clear where the mine cargo goes.
+- **Gameplay rule:** Preserve the dry Ash Adit approach, lava crossings and passenger gangway. Don't put a second factory across the gorge or route passengers through the freight yard.
+- **First check:** Fit the furnace on the existing work side and check crane swing, walking lanes and dolphin clearance. The exact furnace footprint is open.
+
+### Public Chasm Settlements · ART-04
+- **Concept:** [Chasm Settlements reference](https://drive.google.com/file/d/1Pty1jWuOni1X3yBWJoqca1XFiTo9bG1D/view?usp=drivesdk). Fit hanging homes, timber connections and tiered ledges into an existing exposed public gorge. Put everyday activity in side spaces so the bridge is still a through route.
+- **Gameplay rule:** This is a public crossing, not the secret Golden Honey Chasm. Keep both bridge ends visibly anchored into rock and clearly readable from the walk.
+- **First check:** Find a crossing with rock anchors for both ends, distinct near and far silhouettes, and enough room for two players and their cameras.
+
+### Old Survey Walk · MINE-01 / MINE-02
+- **Prototype:** [Linked walkthrough](https://github.com/SillyCrap/SillyCrap-GrandAdventures/blob/11ce255ebd65d73c048821f3ee53ca905e94a2b98c/tools/prototypes/cliffworks_linked_walkthrough.gd). This cart-free route should lead from the lower Cliffworks footway through the chasm toward Mount Gloom. The station pads in the prototype are stand-ins.
+- **Placement:** Candidate hidden mouth beside the lower footway near `(-175.4, 159.0, -770.3)`, not beside the railhead drop; fit a short approach to the rock. Candidate Gloom side landing near `(-224, 172, -910)`; preserve the existing mine-return doorway.
+- **Gate:** In the full map, walk both ways with actual characters and local co-op, check door and spawn clearance, and keep the exposed walking lane open until this alternate route passes.
+
+### Golden Honey Chasm and ring island · MINE-01 / SLUG-01 / SLUG-02
+- **Prototype:** [Chasm scene](https://github.com/SillyCrap/SillyCrap-GrandAdventures/blob/7fe0fd6c4fdd912eda69aba90f82af8e50cbb699/tools/prototypes/cliffworks_golden_honey_chasm.gd) and [Super Slug encounter](https://github.com/SillyCrap/SillyCrap-GrandAdventures/tree/4c5bbb02698beb0f18cde4f0fe026923598e5685/tools/prototypes/golden_ring_slug). A huge golden honey basin, an optional small ring island, and a slow uphill exit toward Gloom. Use a guarded, scary crossing if it spans peaks. The eye tower stays fixed and sweeps a beam; no fight.
+- **Gameplay rule:** The slug crawls only while a player is in the room. After an hour of occupied time, he reaches the ring. The last ten seconds cue an original instrumental anime-opening-style countdown, no vocals. Keep the soft music entrance, cave echoes, bright particle reveal and grounded flex. The reveal unlocks Super Slug once. Only the playable version flies and drinks honey milk; the cave version patrols and flexes on the ground.
+- **Gate:** Walk the main route without collecting the ring. Verify the island detour, occupied-time pause and resume, save/reload, local co-op, one-time roster unlock and grounded NPC behavior in the full game.
 
 ## Check before branching or shipping
 
