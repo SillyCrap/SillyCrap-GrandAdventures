@@ -83,6 +83,31 @@ behind Lantern Pass and Frostbite. Keep the open phone loading report separate
 from the Bog art review until its trigger can be reproduced.
 Do not trade route clearance or ferry access for a better still image.
 
+## Dec. 19 coverage pass
+
+The figures above are prior observations, not fresh checks of Astra's changes.
+Regrade the playable Lantern Town street separately from the non-playable
+skyline. For scenery, route points measure believable visible connections,
+not whether the player can board or walk there.
+
+| Area or sub-area | Score | Evidence and next check |
+| --- | ---: | --- |
+| Lantern Town south skyline | 7.4 provisional | 2.5 silhouette, 2.1 terrain/connections, 1.45 construction, 0.75 story, 0.6 QA. Exact skyline geometry from [Astra's commit](https://github.com/SillyCrap/SillyCrap-GrandAdventures/commit/e399fe20718ab194f198c86770c6d61dca4bf987) rendered in an isolated Godot scene using the lookout position and aim. Six tiered neighborhoods and pagodas read clearly; break up parallel defenses and gabled roof repetition, and fit the terraces to irregular rock as in the concept. No integrated street, route, or device proof. |
+| Lantern Town playable street and lookout rail | Pending fresh route grade | Source restores the lower street and adds a rail check; confirm both directions, rails and crossings with real characters on the exact revision. Do not use the separate Lantern Pass score. |
+| Cloud Dock | 8.1 carried forward | Historical working quay and weather views. Differentiate the working berths and recess the snowmelt channel without narrowing the walkway. |
+| Mount Gloom Wharf | 7.0 historical, separate from crater | Archived canopy, ore-yard and boarding lights show a distinctive look; dark foreground hides deck and route splits. Check contemporary approach in current lighting. |
+| Distant docks | 5.0 historical, scenery only | Archived mooring view: silhouettes read, but both piers are similar and need visible cliff anchors. Check from normal lookout angles; don't add playable stops. |
+| Bear Peak landmark | 7.9 carried forward | Cheek edits in source; fresh approach comparison needed to judge the glacier join. |
+| Bear Summit ringside | 8.3 carried forward | Keep the thick clouds. Break up the flat snow apron outside combat. |
+| Bear Cave gym | 8.0 carried forward | Dark gym reads, but a warmer sliver of light across practice gear would clarify its use. |
+| Bear Wharf | 7.6 carried forward | Two riders and shelter loops tested earlier, not the extended return. Tie footings into the original cliff, then check low ferry arrival and both return routes. |
+| Mine branches: Honeyvein, Cliffworks, Ash Adit | Pending room grades | The workface score applies only to the Exchange hall. Audit entrances, route continuity and materials independently; Route 3 wayfinding and the cart-optional exit are separate checks. |
+| Medusa's NPC retreat | Pending separate grade | Do not assign the cliffside Shrine score to the NPC retreat. |
+
+No Android performance claim. A grade is a judgment of concept fidelity, not
+a percentage complete. Keep an explicit pending row rather than giving a
+score to an unreviewed room or route.
+
 ## After the 10/10 map pass
 
 - [ ] **Police officer's snow cone.** Animate the cop taking out a cone,
