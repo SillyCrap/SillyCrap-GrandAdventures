@@ -42,6 +42,7 @@ const GORGES := [["spire_a", "spire_b"], ["spire_b", "spire_c"]]
 const PEAK := Vector3(0.0, 192.0, -925.0)   # the Bear's Peak: the top of everything
 
 var heights := PackedFloat32Array()
+var face_heights := PackedFloat32Array() # render layer only; collision uses heights
 var w := 0
 var d := 0
 var terrain                         # the town's Terrain (for the seam)
@@ -236,9 +237,10 @@ func land_face_y(x:float,z:float)->float:
 	var fz:=clampf((z-Z0)/STEP,0.0,d-1.001)
 	var i:=int(fx); var j:=int(fz); var u:=fx-i; var v:=fz-j
 	var a:=j*w+i
+	var face := heights if face_heights.is_empty() else face_heights
 	if u+v<=1.0:
-		return heights[a]+(heights[a+1]-heights[a])*u+(heights[a+w]-heights[a])*v
-	return heights[a+1+w]+(heights[a+w]-heights[a+1+w])*(1.0-u)+(heights[a+1]-heights[a+1+w])*(1.0-v)
+		return face[a]+(face[a+1]-face[a])*u+(face[a+w]-face[a])*v
+	return face[a+1+w]+(face[a+w]-face[a+1+w])*(1.0-u)+(face[a+1]-face[a+1+w])*(1.0-v)
 
 
 ## Where a pad is (on its ground).
@@ -266,7 +268,45 @@ static func _trail_wear(x:float,z:float)->float:
 	return maxf(worn,FORTRESS.path_ink(x,z))
 
 
+## Coarse raincut gullies and worn beds across the upper ranges. Leave
+## loaded walkways, settlements and the two heights at the lower seam alone.
+func _eroded_faces() -> PackedFloat32Array:
+	var result := heights.duplicate()
+	var n := Crag.noise()
+	for j in range(1, d - 1):
+		var z := Z0 + j * STEP
+		var seam := 1.0 - smoothstep(-295.0, -248.0, z)
+		if seam < .001:
+			continue
+		for i in range(1, w - 1):
+			var k := j * w + i
+			var dx := (heights[k+1] - heights[k-1]) / (2.0 * STEP)
+			var dz := (heights[k+w] - heights[k-w]) / (2.0 * STEP)
+			var slope := smoothstep(1.10, 2.05, Vector2(dx,dz).length())
+			if slope < .001:
+				continue
+			var x := X0 + i * STEP
+			if clear(x,z) or FORTRESS.clear(x,z) or ClimbTowns.market_clear(x,z) or ClimbTowns.shelves_clear(x,z):
+				continue
+			var weight := slope * seam * (1.0 - smoothstep(.04,.24,Paths.weight(x,z)))
+			if weight < .001:
+				continue
+			var h := heights[k]
+			var fold := n.get_noise_3d(x * .045, h * .026, z * .051)
+			# Incised channels branch and vary in width with world position.
+			# Each area inherits the same process, not the same repeated cut.
+			var bank := n.get_noise_3d(x*.12 + fold*1.55, h*.033, z*.16 - fold*1.55)
+			var raw := n.get_noise_3d(x*.24, h*.095, z*.22)
+			var runoff := 1.0 - smoothstep(.025,.32,absf(bank + .18*fold))
+			var toe := smoothstep(.21,.65,runoff) * (1.0-smoothstep(.64,.94,runoff))
+			var f := fposmod((h + x*.18 - z*.13 + fold * 13.0) / 10.5,1.0)
+			var bed := smoothstep(.08,.31,f) * (1.0-smoothstep(.61,.86,f))
+			result[k] = h + weight * clampf(2.55 * bed - 3.20 * runoff + 1.25 * toe + 1.22 * raw, -3.2, 2.8)
+	return result
+
+
 func _mesh() -> Array:
+	face_heights = _eroded_faces()
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for j in d:
@@ -275,7 +315,7 @@ func _mesh() -> Array:
 			# upper mountain is cold; Gloom's soot is independent.
 			st.set_color(Color(_trail_wear(X0 + i * STEP, Z0 + j * STEP),
 				Paths.scorch(X0 + i * STEP, Z0 + j * STEP), 0.0, 0.0))
-			st.add_vertex(Vector3(X0 + i * STEP, heights[j * w + i], Z0 + j * STEP))
+			st.add_vertex(Vector3(X0 + i * STEP, face_heights[j * w + i], Z0 + j * STEP))
 	for j in d - 1:
 		for i in w - 1:
 			var a := j * w + i
