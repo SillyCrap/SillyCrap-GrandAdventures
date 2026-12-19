@@ -63,6 +63,7 @@ func _build(routes: Array[PackedVector3Array]) -> void:
 	var shaft := _shaft_surfaces()
 	_add_surface("ChippedShaftShoulders",shaft[0],_floor_mat,SHAFT_START,true)
 	_add_surface("HandCutShaftLiner",shaft[1],_face_mat,SHAFT_START,true)
+	preload("res://scripts/visual/mineral_cuts.gd").shaft(self, SHAFT_START, CAVE)
 
 
 func _lane_distance(at: Vector2) -> float:
