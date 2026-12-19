@@ -4,7 +4,8 @@ const Site := Vector2(-162,-530)
 const SnowYard := preload("./snow_outpost_yard.gd")
 var ground: Callable
 var yard: Node3D
-var lantern: StandardMaterial3D
+var support_count:=0
+var max_open_gap:=0.0
 func _box(p: Vector3, size:Vector3, c:Color, label:String, parent:Node3D=self)->MeshInstance3D:
 	var node:=MeshInstance3D.new()
 	node.name=label
@@ -26,25 +27,43 @@ func build(p: Callable)->void:
 	var plans := [
 		[Vector2(-5.5,-4.45), "cliff_house", 3.15,0.21],
 		[Vector2(-1.7,-4.75), "house_sunny_tall", 3.04,0.08],
-		[Vector2(2.9,-4.3), "cliff_house", 3.12,-0.08],
-		[Vector2(6.8,-3.7), "house_sunny", 3.38,-0.18],
+		[Vector2(2.45,-4.30), "cliff_house", 3.12,-0.08],
+		[Vector2(5.9,-4.92), "house_sunny", 3.38,-0.18],
 	]
 	for d in plans:
 		var at:Vector2=d[0]
-		var y:=_h(at.x,at.y)+0.14
+		var y:=_h(at.x,at.y)+0.09
 		var w:float=d[2]
-		_box(Vector3(at.x,y-0.83,at.y),Vector3(w+0.42,1.60,3.45),Color("#555e64"),"SteppedStoneFooting")
+		_foundation(at,y,w)
 		var home:Node3D=kit.place(self,d[1],Vector3(at.x,y,at.y),d[3],w)
 		if home != null: home.name="TimberHome%d"%get_child_count()
-		_box(Vector3(at.x,y-0.035,at.y+1.65),Vector3(w*0.66,0.24,0.78),Color("#755540"),"FrontStoop")
+		_stoop(at,y,w)
 		_box(Vector3(at.x+w*0.29,y+1.22,at.y+1.36),Vector3(0.20,0.31,0.20),Color("#ffc16c"),"PorchLantern")
 	var bends := [Vector2(-8.2,-0.25),Vector2(-4.3,-0.67),Vector2(0.0,-0.52),Vector2(4.2,0.11),Vector2(7.4,0.76)]
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var last:=PackedVector3Array()
 	for i in bends.size()-1:
 		var a:Vector2=bends[i]
 		var b:Vector2=bends[i+1]
-		var mid:Vector2=(a+b)*0.5
-		var v:=_box(Vector3(mid.x,_h(mid.x,mid.y)+0.027,mid.y),Vector3(a.distance_to(b)+0.28,0.10,1.74),Color("#787f80"),"CrookedMainStreet")
-		v.rotation.y=-(b-a).angle()
+		for j in 12:
+			var mid:=a.lerp(b,float(j)/11.0)
+			var width:=0.84+0.07*sin(mid.x*1.8)
+			var left:=Vector3(mid.x,_h(mid.x,mid.y-width)+0.12,mid.y-width)
+			var right:=Vector3(mid.x,_h(mid.x,mid.y+width)+0.12,mid.y+width)
+			if not last.is_empty() and j>0:
+				for v in [last[0],left,right,last[0],right,last[1]]: st.add_vertex(v)
+			last=PackedVector3Array([left,right])
+	st.generate_normals()
+	var street:=MeshInstance3D.new()
+	street.name="CrookedMainStreet"
+	street.mesh=st.commit()
+	var rough:=StandardMaterial3D.new()
+	rough.albedo_color=Color("#62676c")
+	rough.roughness=0.97
+	rough.cull_mode=BaseMaterial3D.CULL_DISABLED
+	street.material_override=rough
+	add_child(street)
 	# No crosswalk stripes, route node, trigger, or intersection: only a misplaced sign.
 	var post_y:=_h(0.36,0.81)
 	_crossing_sign(Vector3(0.36,post_y,0.81))
@@ -76,3 +95,42 @@ func _crossing_sign(at:Vector3) -> void:
 		arm.rotation.z=i*0.54
 		var leg:=_box(Vector3(i*0.046,1.614,0.087),Vector3(0.031,0.141,0.012),ink,"Leg",post)
 		leg.rotation.z=i*0.62
+
+func _foundation(at:Vector2, sill:float, width:float)->void:
+	# Three low dry-stone piers beneath the door and downslope corners, never a full-width cube.
+	for k in range(3):
+		var x:=at.x+(k-1.0)*width*0.375
+		for z_offset in [-0.77,0.73]:
+			var z:float=at.y+z_offset
+			var natural:=_lowest(x,z,0.42,0.34)
+			var base:=minf(natural-0.13,sill-0.24)
+			var height:=sill-base
+			var courses:=maxi(1,ceili(height/0.24))
+			for level in courses:
+				var y:=base+(level+0.5)*height/courses
+				var w:=0.63+0.06*cos(float(level*2+k))+(0.18 if level==0 else 0.0)
+				var stone:=_box(Vector3(x,y,z),Vector3(w,height/courses+0.025,0.64),Color("#63696b").lightened(float((level+k)%3)*0.035),"BedrockPierCourse")
+				stone.rotation.y=0.16*sin(float(level*11+k))
+			support_count+=1
+			max_open_gap=maxf(max_open_gap,base-natural)
+
+func _stoop(at:Vector2, sill:float, width:float)->void:
+	# Treads descend toward the lane, with individually cut backs seating into the sampled slope.
+	for k in range(3):
+		var z:=at.y+1.19+float(k)*0.26
+		var top:=sill-0.035-float(k)*0.13
+		var natural:=_h(at.x,z)
+		if top<natural+0.028: continue
+		var footing:=_lowest(at.x,z,minf(0.60,width*0.22),0.16)
+		var base:=footing-0.09
+		var height:=top-base
+		var tread:=_box(Vector3(at.x,(top+base)*0.5,z),Vector3(minf(1.17,width*0.40),height,0.28),Color("#77706a"),"TerrainSeatedStoop")
+		tread.rotation.y=0.022*sin(float(k))
+		support_count+=1
+		max_open_gap=maxf(max_open_gap,base-natural)
+
+func _lowest(x:float,z:float,rx:float,rz:float)->float:
+	var low:=INF
+	for dx:float in [-rx,0.0,rx]:
+		for dz:float in [-rz,0.0,rz]: low=minf(low,_h(x+dx,z+dz))
+	return low
