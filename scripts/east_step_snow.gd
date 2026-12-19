@@ -1,5 +1,6 @@
 extends RefCounted
-## One scoped stone flight; tread centre remains open. No physics or mesh edits.
+## Stone flights keep a clear center tread. No physics or mesh edits.
+static var _shared_tread_shader: Shader
 const CODE := """
 	if (terrace_tread_snow) {
 		float shoulder = smoothstep(.54,1.08,abs(wpos.z-terrace_tread_center));
@@ -18,11 +19,12 @@ const CODE := """
 static func apply(stair:StaticBody3D) -> ShaderMaterial:
 	var original := Mats.stone()
 	var material := ShaderMaterial.new()
-	var s := Shader.new()
-	var source := original.shader.code
-	assert(source.contains("cover *= 1.0-water_wear;"))
-	s.code=source.replace("void fragment() {","uniform bool terrace_tread_snow = true;\nuniform float terrace_tread_center = 27.5;\nvoid fragment() {").replace("cover *= 1.0-water_wear;",CODE+"\n\tcover *= 1.0-water_wear;")
-	material.shader=s
+	if _shared_tread_shader==null:
+		_shared_tread_shader = Shader.new()
+		var source := original.shader.code
+		assert(source.contains("cover *= 1.0-water_wear;"))
+		_shared_tread_shader.code=source.replace("void fragment() {","uniform bool terrace_tread_snow = true;\nuniform float terrace_tread_center = 27.5;\nvoid fragment() {").replace("cover *= 1.0-water_wear;",CODE+"\n\tcover *= 1.0-water_wear;")
+	material.shader=_shared_tread_shader
 	for u in original.shader.get_shader_uniform_list():
 		var k:StringName=u.name
 		var v:Variant=original.get_shader_parameter(k)
