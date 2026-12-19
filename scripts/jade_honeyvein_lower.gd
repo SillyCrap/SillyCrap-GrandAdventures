@@ -35,6 +35,7 @@ const CAVE_ROCK := preload("res://scripts/cave_rock_finish.gd")
 const AMBER := """
 shader_type spatial;
 render_mode diffuse_burley,cull_disabled;
+uniform float pool_surface = 0.0;
 varying vec3 local_p;
 void vertex(){
 	local_p=VERTEX;
@@ -48,13 +49,30 @@ void fragment(){
 	float eddy=.5+.5*sin(local_p.x*.75+local_p.z*1.94+sin(local_p.z*3.8+t)*.91-t);
 	float grain=sin(local_p.x*3.8+local_p.z*8.1-TIME*.72)*0.5+0.5;
 	float f=pow(1.0-clamp(dot(NORMAL,VIEW),0.0,1.0),3.2);
-	float margin=smoothstep(.32,.98,side+(.5-eddy)*.19);
-	vec3 golden=mix(vec3(.37,.115,.009),vec3(.74,.343,.031),eddy);
-	ALBEDO=mix(golden,vec3(.91,.57,.106),margin)*(.88+thread*.12+grain*.054);
-	EMISSION=vec3(0.71,0.285,0.026)*(0.17+thread*0.092+f*0.16);
-	NORMAL=normalize(NORMAL+vec3((grain-0.5)*0.11,(thread-0.5)*0.07,0.0));
-	ROUGHNESS=mix(.37,.52,margin)+eddy*.036;
-	SPECULAR=0.46;
+	if (pool_surface < .5) {
+		float margin=smoothstep(.32,.98,side+(.5-eddy)*.19);
+		vec3 golden=mix(vec3(.37,.115,.009),vec3(.74,.343,.031),eddy);
+		ALBEDO=mix(golden,vec3(.91,.57,.106),margin)*(.88+thread*.12+grain*.054);
+		EMISSION=vec3(0.71,0.285,0.026)*(0.17+thread*0.092+f*0.16);
+		NORMAL=normalize(NORMAL+vec3((grain-0.5)*0.11,(thread-0.5)*0.07,0.0));
+		ROUGHNESS=mix(.37,.52,margin)+eddy*.036;
+		SPECULAR=0.46;
+	} else {
+		// Darken the wet contact instead of painting a glowing outline.
+		// Apply this only to the horizontal pool, not the falling honey wicks.
+		float broken=sin(local_p.x*1.24+sin(local_p.z*2.13)*1.31)*.58
+			+sin(local_p.x*3.51-local_p.z*2.79)*.28;
+		float bank=smoothstep(.54,.99,side+broken*.12);
+		float shallows=smoothstep(.24,.75,side+broken*.065);
+		vec3 golden=mix(vec3(.34,.111,.013),vec3(.68,.321,.036),eddy);
+		vec3 amber=mix(golden,vec3(.39,.165,.029),shallows*.56);
+		vec3 wet_silt=mix(vec3(.064,.041,.022),vec3(.125,.084,.044),thread*.55+eddy*.45);
+		ALBEDO=mix(amber,wet_silt,bank)*(.88+thread*.12+grain*.054);
+		EMISSION=vec3(.69,.31,.051)*(.090+thread*.035+f*.028)*(1.-bank*.89);
+		NORMAL=normalize(NORMAL+vec3((grain-.5)*.11,(thread-.5)*.07,0.)*(1.-bank*.64));
+		ROUGHNESS=mix(.33,.60,bank)+eddy*.026;
+		SPECULAR=mix(.46,.29,bank);
+	}
 }
 """
 
@@ -221,7 +239,9 @@ func _liquid() -> void:
 			var a := j*(SPAN+1)+i
 			for index in [a,a+1,a+SPAN+1,a+1,a+SPAN+2,a+SPAN+1]:
 				st.add_index(index)
-	_attach(st,"AmberSplit",_honey,false)
+	var pool_finish := _honey.duplicate() as ShaderMaterial
+	pool_finish.set_shader_parameter("pool_surface",1.0)
+	_attach(st,"AmberSplit",pool_finish,false)
 
 
 func _rails() -> void:
