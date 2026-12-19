@@ -101,7 +101,8 @@ not whether the player can board or walk there.
 | Bear Summit ringside | 8.3 carried forward | Keep the thick clouds. Break up the flat snow apron outside combat. |
 | Bear Cave gym | 8.0 carried forward | Dark gym reads, but a warmer sliver of light across practice gear would clarify its use. |
 | Bear Wharf | 7.6 carried forward | Two riders and shelter loops tested earlier, not the extended return. Tie footings into the original cliff, then check low ferry arrival and both return routes. |
-| Mine branches: Honeyvein, Cliffworks, Ash Adit | Pending room grades | The workface score applies only to the Exchange hall. Audit entrances, route continuity and materials independently; Route 3 wayfinding and the cart-optional exit are separate checks. |
+| Mine branches: Honeyvein and Cliffworks | Pending room grades | The workface score applies only to the Exchange hall. Audit these entrances, route continuity and materials independently. |
+| Mine Route 3: Ash Adit | 7.2 provisional | 2.2 silhouette, 2.35 terrain/routes, 1.45 construction, 0.6 story, 0.6 QA. Isolated Godot render of [the exact Ash Adit source](https://github.com/SillyCrap/SillyCrap-GrandAdventures/blob/ef50bf274d685cdee61541fe4f5af49025761269/scripts/jade_ash_adit.gd) with authored lamps, fixture ambient and Standard optional detail. The left lane had 57/57 continuous floor samples and no player-sized capsule overlaps at those samples; the scene did not include transitions, carts or actual characters. Warm light cues the Gloom end. Break the uniform bands into fractured basalt shelves and give the widened side pocket signs of mining without encroaching on the lane. General Jadeite Mineshaft paintings guide the grade; no dedicated Ash Adit concept was identified. |
 | Medusa's NPC retreat | Pending separate grade | Do not assign the cliffside Shrine score to the NPC retreat. |
 
 No Android performance claim. A grade is a judgment of concept fidelity, not
