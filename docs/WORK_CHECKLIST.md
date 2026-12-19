@@ -91,7 +91,6 @@ These are the latest **recorded concept-art grades**, not progress percentages, 
 | [Casey's Tumbledown Tavern expansion](#caseys-tumbledown-tavern-expansion--art-04) | Not graded · concept | Confirm the overhang and continuous waterwheel source/outlet. |
 | [Belton's Brassworks](#beltons-brassworks--art-04) | Not graded · concept | Fit the forge to a working freight route and preserve public access. |
 | [Public Chasm Settlements](#public-chasm-settlements--art-04) | Not graded · concept | Fit inhabited ledges and verify both bridge approaches; not the hidden honey chamber. |
-
 | [Grand Bee-latis](#grand-bee-latis--bee-01) | Not graded · concept | Postgame Bee Cave gate, dramatic cloud-city reveal and playable districts. |
 
 ## Notes for new locations
