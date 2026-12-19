@@ -205,14 +205,11 @@ static func shape(x: float, z: float, h: float) -> float:
 		var pa := Vector2(a[0], a[1]); var pb := Vector2(b[0], b[1])
 		var tt := clampf((p - pa).dot(pb - pa) / (pb - pa).length_squared(), 0.0, 1.0)
 		var dg := p.distance_to(pa.lerp(pb, tt))
-		var outer_pad := minf(p.distance_to(pa)-a[3],p.distance_to(pb)-b[3])
-		if outer_pad > 1.0 and dg < 36.0:
-			var bridge_y := lerpf(a[2], b[2], tt)
-			var core := (1.0-smoothstep(5.0,17.0,dg)) * 44.0
-			var canyon := pow(1.0-smoothstep(0.0,36.0,dg),1.35) * (14.0+7.0*sin(tt*PI))
-			var runoff_bed := noise().get_noise_2d(p.x*1.7,p.y*1.9)*7.5*(1.0-smoothstep(18.0,36.0,dg))
-			var shoulder := maxf(0.0, minf(1.0,smoothstep(1.0,9.0,outer_pad)*(1.0-smoothstep(29.0,36.0,dg))))
-			h = lerpf(h,minf(h,bridge_y-core-canyon+runoff_bed),shoulder)
+		# Preserve the tested deck and approach geometry. The connected
+		# eastern massif changes the skyline outside this crossing.
+		var inside: bool = p.distance_to(pa) > a[3] + 1.0 and p.distance_to(pb) > b[3] + 1.0
+		if inside and dg < 16.0:
+			h = minf(h, lerpf(a[2], b[2], tt) - 48.0 * (1.0 - smoothstep(6.0, 16.0, dg)))
 	var best := INF; var ty := 0.0
 	for i: int in Paths.upper_segments(p):
 		if _bridged(i):
