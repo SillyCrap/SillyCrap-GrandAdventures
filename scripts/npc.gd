@@ -1723,7 +1723,10 @@ func get_hit(dir: Vector3, force: float, by: Node3D = null) -> void:
 	# Only a power-up (gloves, giant, honey rush) or something wild (a penguin out of the sky) sends anyone
 	# flying. An ordinary head-butt or charge is a shove, or at most knocks them over where they stand.
 	var wild: bool = by == null or ("power" in by and by.power != "")
-	_yelp(force)
+	# A falling penguin uses a large gameplay impulse. Keep it for motion,
+	# but don’t extrapolate the sound past a heavy hit (or below zero pitch).
+	var sound_force := clampf(force, 0.0, 2.5)
+	_yelp(sound_force)
 	if force < 0.7:
 		flinch = 1.0
 		squash = -0.25
@@ -1747,7 +1750,7 @@ func get_hit(dir: Vector3, force: float, by: Node3D = null) -> void:
 		if booze and booze.get("trick") == "drink":
 			booze.set("trick", "")                                     # Casey loses his grip on the bottle
 	extra["hit_by"] = by
-	Sfx.play("punch", global_position + Vector3.UP * height * 0.6, -4.0 + force * 4.0, 1.2 - force * 0.3, 0.25 * force)
+	Sfx.play("punch", global_position + Vector3.UP * height * 0.6, -4.0 + sound_force * 4.0, 1.2 - sound_force * 0.3, clampf(0.25 * force, 0.0, 1.0))
 
 
 ## Their own voice, squeezed into a yelp.
