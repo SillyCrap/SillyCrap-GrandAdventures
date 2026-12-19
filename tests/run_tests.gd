@@ -1058,14 +1058,57 @@ func test_the_adventure_camera_and_walking_by_default() -> void:
 	check(not s.controlled or inp.has("move"), "(sprint reads)")
 
 
+func _lookalike_meshes(actor: Node) -> Array[Node]:
+	var model: Node = actor.get("model")
+	if not is_instance_valid(model):
+		return []
+	var meshes := model.find_children("*", "MeshInstance3D", true, false)
+	if model is MeshInstance3D:
+		meshes.push_front(model)
+	return meshes
+
+
+func _has_authored_look(actor: Node) -> bool:
+	var checked := 0
+	for part: MeshInstance3D in _lookalike_meshes(actor):
+		if not part.mesh:
+			continue
+		for surface in part.mesh.get_surface_count():
+			var authored := part.mesh.surface_get_material(surface)
+			if not authored:
+				continue
+			checked += 1
+			if part.get_active_material(surface) != authored:
+				return false
+	return checked > 0
+
+
 func test_lookalikes_differ_and_townsfolk_chat() -> void:
 	var f = main.folk
 	var chicks: Array = f.all.filter(func(n): return n.role == "chick")
-	var heights := {}; var tints := {}
+	var heights := {}
 	for c in chicks:
-		heights[snappedf(c.height, 0.01)] = true; tints[c.tint.to_html()] = true
-	check(heights.size() >= 4 and tints.size() >= 4, "Cheeks' chicks aren't all the same size and colour (%d sizes, %d tints)" % [heights.size(), tints.size()])
-	check(f.by_name["Cheeks"].tint == Color(1, 1, 1), "the named characters keep their own look")
+		heights[snappedf(c.height, 0.01)] = true
+	# The chick is not an approved wardrobe atlas. Keep its original
+	# colours while retaining the authored size variety within the flock.
+	check(heights.size() >= 4, "Cheeks' chicks vary in size (%d heights)" % heights.size())
+	check(chicks.size() > 0 and chicks.all(_has_authored_look), "chicks keep their authored feathers")
+	var cheeks = f.by_name.get("Cheeks")
+	check(is_instance_valid(cheeks) and _has_authored_look(cheeks), "Cheeks keeps the authored look")
+	var outfits := {}
+	for n in f.all:
+		if n.role != "ratkid":
+			continue
+		for part: MeshInstance3D in _lookalike_meshes(n):
+			if not part.mesh:
+				continue
+			for surface in part.mesh.get_surface_count():
+				var mat := part.get_surface_override_material(surface) as ShaderMaterial
+				if mat and mat.get_shader_parameter("profile") == 1:
+					var wool = mat.get_shader_parameter("cloth_ink")
+					if wool is Color:
+						outfits[wool] = true
+	check(outfits.size() >= 2, "approved rat-kid wool uses distinct wardrobe swatches (%d colours)" % outfits.size())
 	var a = f.by_name["Mayor Ping"]; var b = f.by_name["Noodle Seller Fu"]
 	b.global_position = a.global_position + Vector3(1.5, 0, 0)
 	for n in [a, b]:
@@ -1568,8 +1611,16 @@ func test_the_map_the_cave_and_the_bear() -> void:
 
 func test_honey_thief_cats() -> void:
 	var f = main.folk
-	var cat = f.by_name["Chef Whiskers"]
-	check(f.by_name.has("Chef Purrcy"), "two chef cats in town")
+	var cat = f.by_name.get("Chef Whiskers")
+	var second = f.by_name.get("Chef Purrcy")
+	check(cat != null and second != null and cat != second, "two chef cats in town")
+	if cat == null or second == null or cat == second:
+		return
+	# Other townsfolk step aside, as in the physics tests. Keep the real
+	# cat active so both thefts still exercise its in-world chase and pickup.
+	for n in f.all:
+		if n != cat:
+			n.set_played(true)
 	park(l)
 	for pot in root.get_tree().get_nodes_in_group("honeypot"):        # (just the one pot to go for)
 		pot.remove_from_group("honeypot")
@@ -1583,25 +1634,34 @@ func test_honey_thief_cats() -> void:
 			break
 	check(f.stolen == 1 and cat.extra.get("carrying", false), "a cat sneaks up and nicks a honey pot")
 	check(cat.alt.visible and not cat.model.visible, "and runs off hugging the jar")
-	var pots0: int = root.get_tree().get_nodes_in_group("honeypot").size()
 	cat.get_hit(Vector3(1, 0, 0), 0.9, s)                              # head-butted!
 	await frames(5)
 	check(f.recovered == 1 and not cat.extra.get("carrying", false), "a head-butt and it drops the honey")
-	check(root.get_tree().get_nodes_in_group("honeydrop").size() > 0, "the honey splashes out to pick up")
-	# and from a player: they'll snatch it right off you
+	var recovered_drops := root.get_tree().get_nodes_in_group("honeydrop")
+	check(recovered_drops.size() > 0, "the honey splashes out to pick up")
+	# The recovered honey belongs to the first scenario. Its random bounce
+	# must not credit Stiffles during the second scenario.
+	for drop in recovered_drops:
+		drop.queue_free()
+	# After a headbutt this cat can randomly hold a grudge and start a
+	# fight instead of a new theft. Use the other chef for the separate
+	# player encounter, at the same known clear lane as the pot chase.
+	var lane: Vector3 = cat.home
+	cat.set_played(true)
+	second.set_played(false)
+	second.global_position = lane + Vector3(0, 0.08, 0)
+	second.velocity = Vector3.ZERO
+	put(s, lane + Vector3(2, 0.3, 0))
+	await frames(5)
 	var g = root.get_node("/root/Game")
 	g.honey = 2
-	await frames(60 * 3)                                  # (back on its feet after that head-butt)
-	cat.extra.erase("mark"); cat.extra["carrying"] = false
-	cat.extra["mark"] = s; cat.extra["mark_until"] = cat.clock + 10.0
-	for o in [cat, s]:                                     # (nobody's had one of Casey's drinks or Ralph's smoke)
-		o.remove_meta("chill_until"); o.remove_meta("reversed_until")
-	put(s, cat.global_position + Vector3(2, 0.3, 0)); await frames(5)
+	# No pots remain eligible, so the normal target picker must find Stiffles.
+	second.extra["next_steal"] = 0.0
 	for i in 60 * 6:
 		await physics_frame
 		if g.honey < 2:
 			break
-	check(g.honey == 1 and f.stolen == 2, "and swipe honey right off Stiffles")
+	check(g.honey == 1 and f.stolen == 2 and second.extra.get("carrying", false), "the other cat swipes honey right off Stiffles")
 
 
 func test_anime_reaction_cut_ins() -> void:
@@ -2597,21 +2657,34 @@ func test_a_view_goes_to_its_players_device_and_back() -> void:
 	await process_frame
 	await frames(30)
 	check(p1.view.size.x > main.screens.size.x * 0.9, "and player 1 gets the whole big screen (%.0f)" % p1.view.size.x)
-	var first: PackedByteArray = c.test_sink[0]
-	check(first[4] == 1 and first[5] == 2 and first[6] == 1, "the bridge is told: player 2, on")
+	var first: PackedByteArray = c.test_sink[0] if not c.test_sink.is_empty() else PackedByteArray()
+	check(first.size() >= 7 and first[4] == 1 and first[5] == 2 and first[6] == 1, "the bridge is told: player 2, on")
 	var jpegs := 0
 	for m in c.test_sink:
-		if m[4] == 2 and m[5] == 2 and m[6] == 0xFF and m[7] == 0xD8:
+		if m.size() >= 8 and m[4] == 2 and m[5] == 2 and m[6] == 0xFF and m[7] == 0xD8:
 			jpegs += 1
 	check(jpegs > 3, "and gets player 2's picture as JPEG frames (%d)" % jpegs)
-	main.pause.open(2)
-	main.pause._show("main")
-	await process_frame
-	check(main.pause.pages.main.find_child("CastButton", true, false).text.begins_with("Bring P2"), "player 2's menu offers to bring it back")
-	main.pause.close()
-	c.stop(p2)
-	var last: PackedByteArray = c.test_sink[c.test_sink.size() - 1]
-	check(last[4] == 1 and last[5] == 2 and last[6] == 0, "the bridge is told: player 2, off")
+	main.open_menu(2)
+	var menu = main.menu_for(2)
+	check(is_instance_valid(menu), "player 2 can open their own menu while casting")
+	if is_instance_valid(menu):
+		var multiplayer := menu.menu_buttons.get("net") as Button
+		check(multiplayer != null and multiplayer.is_visible_in_tree(), "the pause menu offers Multiplayer")
+		if multiplayer and multiplayer.is_visible_in_tree():
+			multiplayer.pressed.emit()
+			await process_frame
+			check(menu.page == "net", "Multiplayer opens the network page")
+			var bring_back := menu.pages.net.find_child("CastButton", true, false) as Button
+			check(bring_back != null and bring_back.is_visible_in_tree() and bring_back.text.begins_with("Bring P2"), "player 2's Multiplayer menu offers to bring back their view")
+			if bring_back and bring_back.is_visible_in_tree():
+				bring_back.pressed.emit()
+				await process_frame
+				check(not menu.is_open(), "bringing the view back closes player 2's menu")
+	check(not c.is_cast(2), "the menu button stops casting")
+	if c.is_cast(2):
+		c.stop(p2) # cleanup after a recorded failure, not a substitute for the button
+	var last: PackedByteArray = c.test_sink.back() if not c.test_sink.is_empty() else PackedByteArray()
+	check(last.size() >= 7 and last[4] == 1 and last[5] == 2 and last[6] == 0, "the bridge is told: player 2, off")
 	await frames(30)
 	check(p2.view.visible and p2.view.size.x < main.screens.size.x * 0.6, "back in the split screen")
 	c.test_sink = null
