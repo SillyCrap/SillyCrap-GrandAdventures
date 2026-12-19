@@ -500,6 +500,8 @@ func _paint_lane(high:Node3D, path:Array) -> void:
 	# while the tight dark seams between boards remain purely visual.
 	var st:=SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var collider:=SurfaceTool.new(); collider.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var body:=StaticBody3D.new()
+	body.name="TimberDeckFooting"
 	for j in path.size()-1:
 		var a:Vector2=path[j]; var b:Vector2=path[j+1]
 		var axis:Vector2=(b-a).normalized()
@@ -530,19 +532,68 @@ func _paint_lane(high:Node3D, path:Array) -> void:
 		if j>=1:
 			var q0:=a+side*1.76
 			var q1:=b+side*1.76
-			for k in ceili(q0.distance_to(q1)/2.7):
-				var pos:=q0.lerp(q1,float(k)/ceili(q0.distance_to(q1)/2.7))
-				_box(self,_walk_point(high,pos,0.43),Vector3(0.13,0.95,0.13),_wood)
-			_beam(self,_walk_point(high,q0,0.88),_walk_point(high,q1,0.88),0.10,_red)
+			var start:=_walk_point(high,q0,0.88)
+			var end:=_walk_point(high,q1,0.88)
+			for span in _lane_guard_ranges(path,q0,q1):
+				_lane_guard(body,start.lerp(end,span.x),start.lerp(end,span.y))
 	st.generate_normals()
 	var lane:=MeshInstance3D.new()
 	lane.name="RaisedTimberWalk"
 	lane.mesh=st.commit(); lane.material_override=Mats.wood()
 	lane.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(lane)
-	var body:=StaticBody3D.new(); body.name="TimberDeckFooting"
 	var shape:=CollisionShape3D.new(); shape.shape=collider.commit().create_trimesh_shape()
 	body.add_child(shape); add_child(body)
+
+## A branch portal is visible and physically open. Trim the existing visual
+## segment wherever an existing connected route needs its full clear width.
+static func _lane_guard_ranges(path:Array,a:Vector2,b:Vector2)->Array[Vector2]:
+	var spans:Array[Vector2]=[]
+	var metres:=a.distance_to(b)
+	var steps:=maxi(1,ceili(metres/.10))
+	var opening:float=-1.
+	for i in steps+1:
+		var t:=float(i)/steps
+		var p:=a.lerp(b,t)
+		var keep:=true
+		for branch in [EAST_LANE,UPPER_LANE,LOWER_LANE]:
+			if branch==path: continue
+			if _lane_offset(p,branch)<2.21:
+				keep=false
+				break
+		if keep and opening<0.:
+			opening=t
+		if opening>=0. and (not keep or i==steps):
+			var finish:=t if keep else float(i-1)/steps
+			if (finish-opening)*metres>=.42:
+				spans.append(Vector2(opening,finish))
+			opening=-1.
+	return spans
+
+
+func _lane_guard(body:StaticBody3D,a:Vector3,b:Vector3)->void:
+	_beam(self,a,b,0.10,_red)
+	var sections:=maxi(1,ceili(a.distance_to(b)/2.7))
+	for i in sections+1:
+		var post:=a.lerp(b,float(i)/sections)
+		_box(self,post-Vector3.UP*.45,Vector3(.13,.95,.13),_wood)
+	# Shape reaches from feet to the top timber and follows the exact segment
+	# slope. No projected endcaps connect across deliberate gaps.
+	var across:=(b-a).slide(Vector3.UP).normalized().cross(Vector3.UP)*.067
+	var mid:=(a+b)*.50
+	var points:=PackedVector3Array()
+	for end in [a,b]:
+		for sign_ in [-1.,1.]:
+			for y in [-.79,.05]:
+				points.append(end-mid+float(sign_)*across+Vector3.UP*float(y))
+	var guard:=CollisionShape3D.new()
+	guard.name="TimberBoardwalkGuard%d"%body.get_child_count()
+	var hull:=ConvexPolygonShape3D.new()
+	hull.points=points
+	guard.shape=hull
+	guard.position=mid
+	body.add_child(guard)
+
 
 static func _beam(parent:Node3D,a:Vector3,b:Vector3,w:float,material_:Material)->void:
 	var beam:=_box(parent,(a+b)*0.5,Vector3(w,w,a.distance_to(b)),material_)
