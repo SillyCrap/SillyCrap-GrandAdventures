@@ -108,10 +108,10 @@ func build(floors_: Array) -> Terrain:
 ## loose props piled at the trail. Each batch is visual-only.
 func _weathered_buttresses(surface: PackedVector3Array) -> void:
 	var bands := [
-		[&"SummitErodedFaces", [Vector2(-9,-194.5),Vector2(-11,-200),Vector2(-12,-206),
-			Vector2(-11,-214),Vector2(12,-196),Vector2(13,-203),Vector2(17,-211),Vector2(19,-219)]],
-		[&"HiveErodedFaces", [Vector2(-195,-142),Vector2(-194,-148),Vector2(-198,-156),
-			Vector2(-168,-143),Vector2(-164,-147),Vector2(-164,-153),Vector2(-165,-162)]]
+		[&"SummitErodedFaces", [Vector2(-8,-193),Vector2(-9,-197.5),Vector2(-10,-203.0),Vector2(-12,-210.5),
+			Vector2(-14,-217.5),Vector2(10,-194),Vector2(11,-200.5),Vector2(14,-208.5),Vector2(16,-216.5)]],
+		[&"HiveErodedFaces", [Vector2(-190.8,-138.5),Vector2(-193,-143.5),Vector2(-194,-149.5),Vector2(-198,-156),
+			Vector2(-170.2,-139.5),Vector2(-169,-145.5),Vector2(-166,-153),Vector2(-165,-162)]]
 	]
 	for band: Array in bands:
 		var art := SurfaceTool.new()
@@ -129,9 +129,9 @@ func _weathered_buttresses(surface: PackedVector3Array) -> void:
 				var y := visual_surface_y(q.x,q.y,surface)
 				if band[0] == &"SummitErodedFaces":
 					var center := clampf((-q.y - 190.0)*.27,0.0,11.5)
-					if y < 17.5 or absf(q.x-center) < 6.6:
+					if y < 16.5 or absf(q.x-center) < 6.6:
 						continue
-				elif y < -23.5 or absf(q.x+181.0) < 9.0:
+				elif y < -25.0 or absf(q.x+181.0) < 8.8:
 					continue
 				var g := Vector2(visual_surface_y(q.x+1.2,q.y,surface)-visual_surface_y(q.x-1.2,q.y,surface),
 					visual_surface_y(q.x,q.y+1.2,surface)-visual_surface_y(q.x,q.y-1.2,surface)) / 2.4
@@ -140,10 +140,10 @@ func _weathered_buttresses(surface: PackedVector3Array) -> void:
 					best = score
 					gradient = g
 					seat = q
-			if best < 1.15:
+			if best < .90:
 				continue
 			var seed_ := float(row) + (17.27 if band[0] == &"HiveErodedFaces" else 1.0)
-			_erosion_rib(art,seat,gradient.normalized(),surface,seed_)
+			_erosion_rib(art,seat,gradient.normalized(),surface,seed_,band[0] == &"SummitErodedFaces")
 			count += 1
 		if count > 0:
 			art.generate_normals()
@@ -155,38 +155,57 @@ func _weathered_buttresses(surface: PackedVector3Array) -> void:
 
 
 func _erosion_rib(art: SurfaceTool, anchor: Vector2, uphill: Vector2,
-		surface: PackedVector3Array, seed_: float) -> void:
+		surface: PackedVector3Array, seed_: float, summit: bool) -> void:
 	var tangent := uphill.orthogonal()
-	var width := 1.44 + .56 * sin(seed_ * 1.71)
-	var height := 3.85 + 1.15 * sin(seed_ * 2.63)
+	var width := 2.66 + .75 * sin(seed_ * 1.71)
+	var height := 7.05 + 1.78 * sin(seed_ * 2.63)
 	var center_y := visual_surface_y(anchor.x,anchor.y,surface)
 	var rings: Array[PackedVector3Array] = []
-	# Buried foot, slumped lower face, jutting broken bed, rounded shoulder,
-	# and a crown that returns into the bed. Same fracture is never repeated.
-	var widths := [.94,1.07,.98,.81,.50]
-	var vertical := [-.62,-.32,.04,.43,.61]
-	var burial := [.52,.07,-.20,.29,1.10]
-	var depth := [.51,.71,.91,.61,.43]
-	for layer in 5:
+	# Wide fractured ledges separated by recessed seams. Both ends are
+	# embedded into the cliff, so the bands read as strata, not props.
+	var widths := [.98,1.12,.99,.93,1.04,.74,.51]
+	var vertical := [-.62,-.41,-.13,.01,.13,.45,.66]
+	var burial := [.75,-.22,-.86,-.24,-.86,.53,1.65]
+	var depth := [.76,1.25,1.98,1.43,1.74,1.01,.70]
+	for layer in widths.size():
 		var ring := PackedVector3Array()
 		for j in 7:
 			var angle := TAU * (float(j) + .11 * sin(j * 4.8 + seed_)) / 7.0
-			var fault := sin(j * 5.06 + seed_ * 3.1) * .19 + sin(j * 2.1 + seed_) * .09
+			var fault := sin(j * 5.06 + seed_ * 3.1) * .27 + sin(j * 2.1 + seed_) * .16
 			var q: Vector2 = anchor + tangent * (width * widths[layer] * cos(angle) + fault)
-			q += uphill * (burial[layer] + depth[layer] * sin(angle) + .15 * cos(j * 3.0 + seed_))
-			var y: float = center_y + height * vertical[layer] + cos(angle)*.39 + fault*.68
+			q += uphill * (burial[layer] + depth[layer] * sin(angle) + .23 * cos(j * 3.0 + seed_))
+			var line := clampf((-q.y - 190.0)*.27,0.0,11.5) if summit else -181.0
+			var side := signf(anchor.x - line)
+			q.x = line + side * maxf((q.x - line)*side, 5.4 if summit else 7.2)
+			var y: float = center_y + height * vertical[layer] + cos(angle)*.68 + fault*.64
 			if layer == 0:
-				y = minf(y, visual_surface_y(q.x,q.y,surface)-.38)
-			elif layer == 4:
-				y = minf(y, visual_surface_y(q.x,q.y,surface)-.17)
+				y = minf(y, visual_surface_y(q.x,q.y,surface)-.42)
+			elif layer == widths.size()-1:
+				y = minf(y, visual_surface_y(q.x,q.y,surface)-.18)
 			ring.append(Vector3(q.x,y,q.y))
 		rings.append(ring)
-	for layer in 4:
+	for layer in rings.size()-1:
 		for j in 7:
 			var k := (j+1)%7
-			for v: Vector3 in [rings[layer][j],rings[layer+1][j],rings[layer][k],
-					rings[layer][k],rings[layer+1][j],rings[layer+1][k]]:
-				art.add_vertex(v)
+			var a := rings[layer][j]
+			var b := rings[layer+1][j]
+			var c := rings[layer][k]
+			var d_ := rings[layer+1][k]
+			var along := TAU * (float(j)+.5) / 7.0
+			var out := tangent * cos(along) + uphill * sin(along)
+			_rib_triangle(art,a,b,c,out)
+			_rib_triangle(art,c,b,d_,out)
+
+
+static func _rib_triangle(art: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, out: Vector2) -> void:
+	# Godot uses clockwise faces: keep the visible side facing downslope.
+	art.add_vertex(a)
+	if (b-a).cross(c-a).dot(Vector3(out.x,0,out.y)) > 0.0:
+		art.add_vertex(c)
+		art.add_vertex(b)
+	else:
+		art.add_vertex(b)
+		art.add_vertex(c)
 
 
 ## Partition intact triangles by centroid. Copy the existing attributes
