@@ -127,6 +127,8 @@ score to an unreviewed room or route.
 
 Source inspection shows the intended legs; walk and ride them in a full build with live characters before marking the checklist complete.
 
+**Old Survey Walk, prototype only:** The [isolated Godot blockout](https://github.com/SillyCrap/SillyCrap-GrandAdventures/blob/b435c9cbb501dec232e9ddd8de510baab180e442/tools/prototypes/cliffworks_survey_walk.gd) climbs 12.5 m and opens into an old survey room. The central walking line had support at all 118 samples with no player-sized capsule overlap. It is not connected to the map; plan separate lower and upper station doorways and a middle escape access. Do not disable the existing outdoor lane on this evidence alone. Early western/eastern elevation trials preserved the rail layout but still read as broad smooth slopes at player height, so they are not in the game.
+
 ## After the 10/10 map pass
 
 - [ ] **Police officer's snow cone.** Animate the cop taking out a cone,
