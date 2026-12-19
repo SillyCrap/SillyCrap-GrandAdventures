@@ -9,7 +9,14 @@ const PLANK := 0.34                  # each plank's length along the bridge
 var a := Vector3.ZERO
 var b := Vector3.ZERO
 var sag := 1.0
-var planks: Array = []              # [mesh, rest position, t]
+class Board:
+	var rest: Transform3D
+	var t: float
+	var slot: int
+	var deck: MultiMesh
+	var arc: float
+
+var planks: Array[Board] = []
 var body: StaticBody3D
 static var _dressed_plank: ArrayMesh
 var bounce := 0.0                   # (tests) how much it's been bounced
@@ -24,30 +31,42 @@ func build(from: Vector3, to: Vector3, sag_ := 1.0, dressed := false) -> RopeBri
 	var across := Vector3(flat.z, 0, -flat.x).normalized()
 	var wood := Mats.wood(); var dark := Mats.dark_wood()
 	var n := int(length / (PLANK + 0.08))
-	var plank_mesh: ArrayMesh = _beveled_deck_plank() if dressed else null
+	# The boards still dip independently. Draw them in two wood finishes
+	# and share the bevelled profile even on the exposed high crossings.
 	var grain := RandomNumberGenerator.new()
 	grain.seed = 8297
-	for k in n:                                                          # the planks
-		var t := (k + 0.5) / n
-		var p := point(t)
-		var m := MeshInstance3D.new()
-		if dressed:
-			m.mesh = plank_mesh
-			var board_width := WIDTH * grain.randf_range(0.96, 1.07)
-			var board_length := grain.randf_range(0.365, 0.394)
-			m.material_override = dark if k % 8 == 0 or k % 9 == 0 else wood
-			m.transform = Transform3D(Basis.from_euler(Vector3(-atan2(slope(t), 1.0), yaw,
-				grain.randf_range(-0.017, 0.017))) * Basis.from_scale(Vector3(board_width, 0.126, board_length)), p)
-		else:
-			var bm := BoxMesh.new()
-			bm.size = Vector3(WIDTH * randf_range(0.92, 1.05), 0.07, PLANK)
-			bm.material = wood if k % 5 else dark
-			m.mesh = bm
-			m.position = p
-			m.rotation = Vector3(-atan2(slope(t), 1.0), yaw, randf_range(-0.03, 0.03))
-		add_child(m)
-		planks.append([m, p, t])
-	# Hand lines and ties share one surface. Planks remain separate for footfall and wind.
+	var timber := MultiMesh.new()
+	var stained := MultiMesh.new()
+	var counts := [0,0]
+	for k in n:
+		var board := Board.new()
+		board.t = (k+0.5)/n
+		board.arc = sin(PI * board.t)
+		var width := WIDTH * (grain.randf_range(.96,1.07) if dressed else randf_range(.92,1.05))
+		var depth := grain.randf_range(.365,.394) if dressed else PLANK
+		var roll := grain.randf_range(-.017,.017) if dressed else randf_range(-.03,.03)
+		var angles := Vector3(-atan2(slope(board.t),1.0),yaw,roll)
+		var size := Vector3(width,.126 if dressed else .07,depth)
+		board.rest = Transform3D(Basis.from_euler(angles).scaled_local(size),point(board.t))
+		var shade := int((k%8 == 0 or k%9 == 0) if dressed else k%5 == 0)
+		board.deck = stained if shade else timber
+		board.slot = counts[shade]
+		counts[shade] += 1
+		planks.append(board)
+	for i in 2:
+		if counts[i] == 0:
+			continue
+		var batch := MultiMeshInstance3D.new()
+		batch.name = "StainedPlanks" if i else "OakPlanks"
+		var deck := stained if i else timber
+		deck.transform_format = MultiMesh.TRANSFORM_3D
+		deck.mesh = _beveled_deck_plank()
+		deck.instance_count = counts[i]
+		batch.multimesh = deck
+		batch.material_override = dark if i else wood
+		add_child(batch)
+	for board in planks:
+		board.deck.set_instance_transform(board.slot,board.rest)
 	var cord := CylinderMesh.new()
 	cord.radial_segments = 6
 	cord.rings = 0
@@ -185,6 +204,7 @@ static func _beveled_deck_plank() -> ArrayMesh:
 		_plank_tri(st, Vector3(0.0, -0.5, 0.0), sections[0][n], sections[0][k], false)
 	st.generate_normals()
 	st.generate_tangents()
+	st.index()
 	_dressed_plank = st.commit()
 	return _dressed_plank
 
@@ -233,21 +253,17 @@ var sway := 0.0                       # how far the middle's swinging in the win
 
 
 func _process(dt: float) -> void:
-	var feet: Array = []
-	for p in get_tree().get_nodes_in_group("pet"):
-		feet.append(p)
-	for n in get_tree().get_nodes_in_group("folk"):
-		feet.append(n)
-	var on: Array = []                                                   # [t along, weight]
-	for f in feet:
-		if not is_instance_valid(f):
-			continue
-		var fp: Vector3 = f.global_position
-		var ab := Vector2(b.x - a.x, b.z - a.z)
-		var t := clampf(Vector2(fp.x - a.x, fp.z - a.z).dot(ab) / ab.length_squared(), 0.0, 1.0)
-		var dp := point(t)
-		if absf(fp.y - dp.y) < 1.2 and Vector2(fp.x - dp.x, fp.z - dp.z).length() < WIDTH:
-			on.append(t)
+	var on: Array[float] = []
+	var ab := Vector2(b.x - a.x, b.z - a.z)
+	var length_sq := maxf(.0001,ab.length_squared())
+	var start := Vector2(a.x,a.z)
+	for group in [&"pet",&"folk"]:
+		for f in get_tree().get_nodes_in_group(group):
+			var fp: Vector3 = f.global_position
+			var offset := Vector2(fp.x,fp.z) - start
+			var t := clampf(offset.dot(ab)/length_sq,0.0,1.0)
+			if (offset-ab*t).length_squared() < WIDTH*WIDTH and absf(fp.y-point(t).y) < 1.2:
+				on.append(t)
 	var tt := Time.get_ticks_msec() / 1000.0
 	# the wind: the bridge swings a little sideways in it, most in the middle, more in a gust
 	var wind = get_node_or_null("/root/Wind")
@@ -257,11 +273,18 @@ func _process(dt: float) -> void:
 		var wv: Vector3 = wind.at((a + b) * 0.5)
 		blow = clampf(absf(wv.dot(across)) * 0.03 + wind.gust * 0.12, 0.0, 0.3) * signf(wv.dot(across) + 0.001)
 	sway = lerpf(sway, blow, minf(1.0, dt * 0.8))
-	for pl in planks:
+	var drift := across * (sway + sin(tt * .9)*absf(sway)*.4)
+	for board in planks:
 		var dip := 0.0
 		for t in on:
-			dip += 0.22 * exp(-pow((pl[2] - t) * 14.0, 2.0)) + 0.06 * sin(tt * 9.0 - absf(pl[2] - t) * 30.0) * exp(-absf(pl[2] - t) * 8.0)
-		bounce += absf(dip) * dt
-		var swing: float = sin(PI * pl[2]) * (sway + sin(tt * 0.9) * absf(sway) * 0.4)
-		(pl[0] as Node3D).position = (pl[1] as Vector3) + Vector3.DOWN * dip + Vector3.UP * sin(tt * 1.3 + pl[2] * 6.0) * 0.015 \
-			+ across * swing
+			var gap := absf(board.t-t)
+			dip += .22*exp(-196.0*gap*gap) + .06*sin(tt*9.0-gap*30.0)*exp(-gap*8.0)
+		# The walkway collider stays at its rest height. Keep the single
+		# footfall, but soften extra load when all five crowd the same board.
+		if dip > .24:
+			dip = .24 + .08*(1.0-exp(-12.5*(dip-.24)))
+		bounce += absf(dip)*dt
+		var xf := board.rest
+		xf.origin += drift*board.arc
+		xf.origin.y += sin(tt*1.3 + board.t*6.0)*.015 - dip
+		board.deck.set_instance_transform(board.slot,xf)
