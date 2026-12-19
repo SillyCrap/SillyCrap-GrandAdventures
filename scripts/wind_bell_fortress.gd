@@ -698,19 +698,35 @@ func _watch_cupola(at:Vector3) -> void:
 	for i in 5:
 		_box(self,mastpos+Vector3(0.13+i*0.20,1.07-i*0.055,0),Vector3(0.20,0.31-i*0.036,0.11),_red if i%2==0 else _cloth)
 
-func _belfry_rail(a:Vector3,b:Vector3)->void:
+func _belfry_rail(body:StaticBody3D,a:Vector3,b:Vector3)->void:
 	for y in [0.31,0.85]:
 		_beam(self,a+Vector3.UP*y,b+Vector3.UP*y,0.12,_red)
 	var n:=maxi(1,ceili(a.distance_to(b)/0.81))
 	for i in n+1:
 		var p:=a.lerp(b,float(i)/n)
 		_box(self,p+Vector3.UP*0.46,Vector3(0.115,0.94,0.115),_red)
+	# Follow the precise above-deck span (including grade), without extending
+	# either end over a landing or a neighboring walkable approach.
+	var across:=(b-a).slide(Vector3.UP).normalized().cross(Vector3.UP)*.061
+	var mid:=(a+b)*.50
+	var vertices:=PackedVector3Array()
+	for end in [a,b]:
+		for side in [-1.,1.]:
+			for y in [-.08,.915]:
+				vertices.append(end-mid+float(side)*across+Vector3.UP*float(y))
+	var guard:=CollisionShape3D.new()
+	guard.name="BelfryTimberGuard%d"%body.get_child_count()
+	var hull:=ConvexPolygonShape3D.new()
+	hull.points=vertices
+	guard.shape=hull
+	guard.position=mid
+	body.add_child(guard)
 
 func _tower(at:Vector3) -> void:
 	_box(self,at+Vector3.UP*1.75,Vector3(5.0,3.5,4.35),_masonry,true)
 	_box(self,at+Vector3.UP*0.52,Vector3(5.27,1.05,4.60),_stone)
 	_box(self,at+Vector3.UP*3.58,Vector3(5.22,0.28,4.54),_stone)
-	_box(self,at+Vector3.UP*3.72,Vector3(6.56,0.24,5.72),_wood,true)
+	_box(self,at+Vector3.UP*3.72,Vector3(6.56,0.24,5.72),_wood)
 	for j in 5:
 		for k in 5:
 			var dx:float=-1.97+k*0.86+0.33*float(j%2)
@@ -732,10 +748,15 @@ func _tower(at:Vector3) -> void:
 	for x in [-1.79,0.0,1.79]:
 		for i in 4:
 			_box(self,at+Vector3(x+0.095*float(i-2),10.54,0.33),Vector3(0.05,0.70,0.051),_rope)
-	_belfry_rail(at+Vector3(-3.06,3.85,-2.69),at+Vector3(3.06,3.85,-2.69))
-	_belfry_rail(at+Vector3(3.09,3.85,-2.69),at+Vector3(3.09,3.85,2.62))
-	_belfry_rail(at+Vector3(3.06,3.85,2.64),at+Vector3(0.38,3.85,2.64))
-	_belfry_rail(at+Vector3(-0.35,3.85,2.64),at+Vector3(-3.06,3.85,2.64))
+	var guards:=StaticBody3D.new()
+	guards.name="BelfryPlatformGuards"
+	add_child(guards)
+	_belfry_rail(guards,at+Vector3(-3.06,3.85,-2.69),at+Vector3(3.06,3.85,-2.69))
+	_belfry_rail(guards,at+Vector3(3.09,3.85,-2.69),at+Vector3(3.09,3.85,2.62))
+	_belfry_rail(guards,at+Vector3(3.06,3.85,2.64),at+Vector3(0.38,3.85,2.64))
+	# The platform finishes to the left of the bell, level with the flight.
+	# Stop both red timber and its collider short of the 1.7 m stair mouth.
+	_belfry_rail(guards,at+Vector3(-0.35,3.85,2.64),at+Vector3(-1.72,3.85,2.64))
 	_bell = Node3D.new(); _bell.name="GreatWindBell"; _bell.position=at+Vector3(0,10.21,0); add_child(_bell)
 	_hero_bell(_bell)
 	for i in 7:
@@ -799,17 +820,27 @@ func _walk_to_belfry(high:Node3D)->void:
 		var tread:=_box(self,Vector3(mid.x,lerpf(a.y,b.y,f1)-0.12,mid.z),Vector3(1.73,0.24,flat.length()/n+0.044),_wood)
 		tread.basis=Basis.looking_at(run,Vector3.UP)
 	var slope:=SurfaceTool.new(); slope.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# One connected walking surface across the stair and landing. A separate
+	# deck box put a solid vertical lip across the downhill end of the ramp.
 	var foot:=a+Vector3.UP*0.03-run*0.12
-	var summit_deck:=b+run*0.24
-	var ends:=[foot-side*0.83,foot+side*0.83,summit_deck-side*0.83,summit_deck+side*0.83]
-	for i in [0,2,1,1,2,3]:
-		slope.add_vertex(ends[i])
+	var hi:=Vector3(8.83,3.84,-1.30)
+	var joint_l:=Vector3(2.27,3.84,-1.30)
+	var joint_r:=Vector3(3.79,3.84,-1.30)
+	var back_l:=Vector3(2.27,3.84,-7.02)
+	var back_mid:=Vector3(3.79,3.84,-7.02)
+	var back_r:=Vector3(8.83,3.84,-7.02)
+	var foot_l:=foot-side*0.83
+	var foot_r:=foot+side*0.83
+	for v in [foot_l,joint_l,foot_r,foot_r,joint_l,joint_r,
+		joint_l,back_l,joint_r,joint_r,back_l,back_mid,
+		joint_r,back_mid,hi,hi,back_mid,back_r]:
+		slope.add_vertex(v)
 	var body:=StaticBody3D.new(); body.name="BelfryStairFooting"
 	var c:=CollisionShape3D.new(); var face:=slope.commit().create_trimesh_shape() as ConcavePolygonShape3D
 	face.backface_collision=true
 	c.shape=face; body.add_child(c); add_child(body)
 	for d in [-1.0,1.0]:
-		_belfry_rail(a+side*d*0.92,b+side*d*0.92)
+		_belfry_rail(body,a+side*d*0.92,b+side*d*0.92)
 		_beam(self,a+side*d*0.91-Vector3.UP*0.19,b+side*d*0.91-Vector3.UP*0.19,0.20,_wood)
 
 func _bell_mesh(parent:Node3D,at:Vector3,scale_:float) -> void:
