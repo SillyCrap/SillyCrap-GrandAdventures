@@ -812,18 +812,20 @@ func _cavern_shell(center: Vector3) -> void:
 			var q := _roof_vertex(center, ring, side + 1, RINGS, SIDES)
 			var r := _roof_vertex(center, ring + 1, side, RINGS, SIDES)
 			var t := _roof_vertex(center, ring + 1, side + 1, RINGS, SIDES)
-			CHAMBER_LIGHTS.cut_roof_triangle(st,[p,q,r],center)
-			CHAMBER_LIGHTS.cut_roof_triangle(st,[q,t,r],center)
+			_emit_cavern_roof(st,p,q,r,center)
+			_emit_cavern_roof(st,q,t,r,center)
 	for side in SIDES:
 		var a := (float(side) + 0.5) * TAU / SIDES
 		var inside_notch := absf(a - PI * 0.5) < 0.17
 		var q := _roof_vertex(center, RINGS, side, RINGS, SIDES)
 		var r := _roof_vertex(center, RINGS, side + 1, RINGS, SIDES)
-		# Only the bottom arch is open. The outermost roof ring still wraps
-		# overhead, so looking past the tunnel never reveals an open sky box.
-		var bottom := center.y + (4.67 if inside_notch else -0.38)
-		var p := Vector3(q.x, bottom, q.z)
-		var t := Vector3(r.x, bottom, r.z)
+		# At the south notch the tunnel is above the chamber floor, not at
+		# its base. Keep the below-tread backing, but no skirt across the tunnel.
+		if inside_notch:
+			q.y=minf(q.y,BeeCavePassage.floor_at_z(q.z)-.30)
+			r.y=minf(r.y,BeeCavePassage.floor_at_z(r.z)-.30)
+		var p := Vector3(q.x,center.y-.38,q.z)
+		var t := Vector3(r.x,center.y-.38,r.z)
 		for v: Vector3 in [p, q, t, q, r, t]:
 			st.set_uv(Vector2(v.x + v.y * 0.36, v.z + v.y * 0.4) * 0.27)
 			st.add_vertex(v)
@@ -834,6 +836,23 @@ func _cavern_shell(center: Vector3) -> void:
 	shell.material_override = CHAMBER_FORMS.material()
 	shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	cave_chamber.add_child(shell)
+
+
+## The descending tunnel and chamber dome overlap at the south rim.
+## The continuous tunnel already supplies the ceiling in this collar; avoid
+## drawing the back of the independent chamber shell through its passage.
+static func _emit_cavern_roof(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,center:Vector3)->void:
+	var bank_z:=center.z+CAVE_R
+	var near:=minf(a.z,minf(b.z,c.z))
+	var far:=maxf(a.z,maxf(b.z,c.z))
+	var low_x:=minf(a.x,minf(b.x,c.x))
+	var high_x:=maxf(a.x,maxf(b.x,c.x))
+	if far>bank_z-6.0 and near<bank_z+2.7 and low_x<center.x+7.2 and high_x>center.x-4.1:
+		var low_y:=minf(a.y,minf(b.y,c.y))
+		var high_y:=maxf(a.y,maxf(b.y,c.y))
+		if high_y>BeeCavePassage.floor_at_z(near)-.16 and low_y<BeeCavePassage.floor_at_z(far)+BeeCavePassage.ROOF_H+.22:
+			return
+	CHAMBER_LIGHTS.cut_roof_triangle(st,[a,b,c],center)
 
 
 ## Seal the unused shoulders of the former broad chamber notch. The actual
@@ -859,13 +878,8 @@ func _chamber_threshold_rock(c: Vector3) -> void:
 			rock.scale=Vector3(5.2+k*0.42,5.8,4.4+k*0.53)
 			rock.rotation=Vector3(0.13*sin(k+side),0.36*k,side*-0.14)
 			body.add_child(rock)
-	var arch := MeshInstance3D.new()
-	var upper := SphereMesh.new(); upper.radius=0.52; upper.height=0.77
-	upper.radial_segments=12; upper.rings=5
-	arch.mesh=upper; arch.material_override=stone
-	arch.position=Vector3(0.35,7.38,30.2)
-	arch.scale=Vector3(10.8,6.0,4.4)
-	body.add_child(arch)
+	# The tunnel owns the arch above the lane. The two side shoulders
+	# above remain, without a second decorative stone bridging the corridor.
 
 
 static func _roof_vertex(c: Vector3, ring: int, side: int, rings: int, sides: int) -> Vector3:
