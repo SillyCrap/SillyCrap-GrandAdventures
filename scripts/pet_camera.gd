@@ -612,10 +612,3 @@ func _ferry_camera_clearance() -> void:
 	cam.global_position = from + back*available
 	_ride_safe_eye = cam.global_position
 
-
-## The mouse (the keyboard player, P1): hold the right button and move to look round.
-func _unhandled_input(e: InputEvent) -> void:
-	if prefix != "p1_" or not active:
-		return
-	if e is InputEventMouseMotion and (e.button_mask & MOUSE_BUTTON_MASK_RIGHT) != 0:
-		pending_drag += (e as InputEventMouseMotion).relative

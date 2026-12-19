@@ -606,8 +606,16 @@ func _process(dt: float) -> void:
 		snow.global_position = c.global_position + Vector3(0, 12, 0)
 
 
-## A controller nobody's using presses A (or Start): they're in.
 func _input(e: InputEvent) -> void:
+	# Player cameras live in separate SubViewports. The root gets the desktop
+	# mouse, while the view containers ignore pointer picking for the HUD.
+	if e is InputEventMouseMotion:
+		if state == State.PLAYING and (e.button_mask & MOUSE_BUTTON_MASK_RIGHT) != 0 and not any_menu_open():
+			var keyboard := player(1)
+			if keyboard != null and not keyboard.remote and not keyboard.leaving and is_instance_valid(keyboard.cam) and keyboard.cam.active:
+				keyboard.cam.pending_drag += e.relative
+		return
+	# A controller nobody's using presses A (or Start): they're in.
 	if not (e is InputEventJoypadButton and e.pressed and (e.button_index == JOY_BUTTON_A or e.button_index == JOY_BUTTON_START)):
 		return
 	if state == State.TITLE:
