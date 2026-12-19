@@ -47,8 +47,9 @@ func build(at: Vector3) -> BearCrag:
 		ear.rotation.z = -s * 0.30
 		var inset := _rib(head + Vector3(35.7 * s, 35.0 + s * 1.6, 11.9), Vector3(6.5, 6.7, 3.85), s, _shade)
 		inset.rotation.z = -s * 0.23
-		var cheek := _rib(head + Vector3(29 * s, -12, 26), Vector3(17, 26, 19.1), s * 4.4, _rock)
-		cheek.rotation.z = s * 0.23
+		var cheek := _rib(head + Vector3((27.8 + s * 0.8) * s, -12.9+s*1.7, 21.6),
+			Vector3(19.0,30.4,24.7),s*4.4,_rock,s)
+		cheek.rotation.z = s * 0.12
 		var brow := _rib(head + Vector3(17.9 * s, 11.1, 33.4), Vector3(13.3, 5.5, 9.9), s * 2.9, _rock)
 		brow.rotation.z = s * 0.14
 		# Low beveled slit, not a deep skull socket. Its bed overlaps
@@ -61,7 +62,7 @@ func build(at: Vector3) -> BearCrag:
 		lower_lid.rotation.z = -s*0.14
 		_rib(head + Vector3(9.7 * s, -10.7, 48.0), Vector3(13.3, 9.7 + s * 0.7, 14.3), s * 1.7, _rock)
 		# The snow-fed cheeks break into the same long rock spurs as the mountain.
-		var shoulder := _rib(head + Vector3(38*s,-19,13),Vector3(13,33,19),3.2+s,_rock)
+		var shoulder := _rib(head + Vector3(38*s,-19,13),Vector3(14,34,22),3.2+s,_rock,s)
 		shoulder.rotation.z = -s*0.21
 	_rib(head + Vector3(0, 14, 14), Vector3(31, 26, 25), 2.0, _rock)
 	# A supporting crest connects the taller ear cutouts to the main
@@ -304,17 +305,17 @@ func _icicle(at: Vector3, length: float, radius: float, seed: float) -> void:
 	_surface(surf, _ice)
 
 
-func _rib(at: Vector3, radii: Vector3, seed: float, mat: Material) -> MeshInstance3D:
+func _rib(at: Vector3, radii: Vector3, seed: float, mat: Material, erosion_side := 0.0) -> MeshInstance3D:
 	var surf := SurfaceTool.new()
 	surf.begin(Mesh.PRIMITIVE_TRIANGLES)
 	const RINGS := 11
 	const SIDES := 19
 	for j in RINGS:
 		for i in SIDES:
-			var a := _point(j, i, RINGS, SIDES, seed) * radii
-			var b := _point(j + 1, i, RINGS, SIDES, seed) * radii
-			var c := _point(j + 1, i + 1, RINGS, SIDES, seed) * radii
-			var d := _point(j, i + 1, RINGS, SIDES, seed) * radii
+			var a := _eroded_point(j, i, RINGS, SIDES, seed, erosion_side) * radii
+			var b := _eroded_point(j + 1, i, RINGS, SIDES, seed, erosion_side) * radii
+			var c := _eroded_point(j + 1, i + 1, RINGS, SIDES, seed, erosion_side) * radii
+			var d := _eroded_point(j, i + 1, RINGS, SIDES, seed, erosion_side) * radii
 			if j < RINGS - 1:
 				_tri(surf, a, c, b)
 			if j > 0:
@@ -322,6 +323,24 @@ func _rib(at: Vector3, radii: Vector3, seed: float, mat: Material) -> MeshInstan
 	var instance := _surface(surf, mat)
 	instance.position = at
 	return instance
+
+
+# Planar fractures run the length of the cheek-to-shoulder bedding.
+# Only the two cheek and shoulder meshes use this cut, retaining the
+# silhouette/mesh budget and keeping all colliders and the eye sockets intact.
+static func _eroded_point(j: int,i: int,rings: int,sides: int,seed: float,side: float) -> Vector3:
+	var p := _point(j,i,rings,sides,seed)
+	if side == 0.0:
+		return p
+	var n := absf(p.y)
+	var flank := smoothstep(-0.12,0.6,p.z) * (1.0-pow(n,4.0))
+	var bedding := p.x*side+0.21*p.y+0.04*sin(p.y*6.5)
+	# Three fixed fracture planes rather than another layer of round lobes.
+	var escarpment := maxf(0.0,1.0-absf(bedding-0.31)*3.35)
+	var gully := maxf(0.0,1.0-absf(bedding+0.23)*4.6)
+	p.z -= (0.18+0.23*gully-0.14*escarpment)*flank
+	p.x += side*0.28*maxf(0.0,-p.y)*(1.0-n*0.35)
+	return p
 
 
 static func _point(j: int, i: int, rings: int, sides: int, seed: float) -> Vector3:
