@@ -3,6 +3,7 @@ extends Node3D
 var mats := {}
 var wagon: Node3D
 var snowman: Node3D
+var uses_authored_wagon := false
 @export var patrol_loop_preview := false
 @export var imported_station_path: String = ""
 func _ready() -> void:
@@ -142,8 +143,23 @@ func _pump(x: float, z: float) -> void:
 	_strut(p+Vector3(0.43,0.18,0.20),p+Vector3(0.32,0.61,0.29),0.055,"dark")
 
 func _wagon() -> void:
-	var first := get_child_count()
 	var p := Vector3(2.95,-0.87,1.60)
+	if ResourceLoader.exists("res://assets/models/kit/honey_wagon.glb"):
+		var kit = load("res://scripts/kit.gd")
+		if kit:
+			wagon=Node3D.new()
+			wagon.name="PatrolWagon"
+			wagon.position=p
+			add_child(wagon)
+			var visual: Node3D=kit.place(wagon,"honey_wagon",Vector3.ZERO,PI*0.5,4.0)
+			if visual:
+				visual.name="AuthoredHoneyPatrolWagon"
+				uses_authored_wagon=true
+				print("WAGON_MODEL res://assets/models/kit/honey_wagon.glb")
+				return
+			remove_child(wagon)
+			wagon.queue_free()
+	var first := get_child_count()
 	_box(p+Vector3.UP*0.82,Vector3(1.01,0.98,1.56),"red")
 	_box(p+Vector3.UP*0.33,Vector3(1.12,0.14,1.63),"beam")
 	for x in [-0.57,0.57]:

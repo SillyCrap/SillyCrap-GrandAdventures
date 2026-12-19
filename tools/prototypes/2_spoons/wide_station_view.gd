@@ -15,7 +15,8 @@ func run() -> void:
 	for k in 4: await physics_frame
 	var saves = load("res://scripts/save_game.gd")
 	saves.set_setting("render_scale",100)
-	saves.set_setting("material_quality",1)
+	saves.set_setting("material_quality",2)
+	saves.set_setting("texture_detail",2)
 	saves.set_setting("shadow_quality",0)
 	game.call("start",0)
 	game.call("apply_graphics_settings")
@@ -23,7 +24,7 @@ func run() -> void:
 	var station := Station.new()
 	station.name = "HoneyPatrolStationPrototype"
 	station.patrol_loop_preview = true
-	station.imported_station_path = "res://Station.glb"
+	station.imported_station_path = (station.get_script() as GDScript).resource_path.get_base_dir().path_join("Station.glb")
 	level.add_child(station)
 	station.global_position = Vector3(SITE.x,-31.15,SITE.y)
 	station.rotation.y = PI * 0.5
@@ -57,8 +58,8 @@ func run() -> void:
 	vp.disable_3d = true
 	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	pl.view.stretch = false
-	vp.size = Vector2i(900,506)
-	vp.msaa_3d = Viewport.MSAA_DISABLED
+	vp.size = Vector2i(1920,1080)
+	vp.msaa_3d = Viewport.MSAA_2X
 	vp.positional_shadow_atlas_size = 0
 	pl.cam.set_process(false)
 	pl.cam.set_physics_process(false)
@@ -66,7 +67,7 @@ func run() -> void:
 	key.name = "PreviewOvercastFill"
 	key.rotation_degrees = Vector3(-67,-33,0)
 	key.light_color = Color("#e8efff")
-	key.light_energy = 0.44
+	key.light_energy = 0.62
 	level.add_child(key)
 	var camera := Camera3D.new()
 	var old: Camera3D = pl.cam.cam
@@ -75,11 +76,11 @@ func run() -> void:
 	camera.cull_mask = old.cull_mask
 	camera.near = 0.14
 	camera.far = 76.0
-	camera.fov = 56.0
+	camera.fov = 49.0
 	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	vp.add_child(camera)
-	var eye := Vector3(-151.10,-27.55,-36.1)
-	var aim := Vector3(-159.55,-29.55,-40.45)
+	var eye := Vector3(-147.7,-27.45,-33.9)
+	var aim := Vector3(-160.45,-29.75,-41.15)
 	camera.global_transform = Transform3D(Basis.IDENTITY,eye).looking_at(aim)
 	camera.make_current()
 	camera.reset_physics_interpolation()
@@ -87,12 +88,39 @@ func run() -> void:
 	for vis in game.find_children("*","GeometryInstance3D",true,false):
 		var bounds: AABB = vis.global_transform * vis.get_aabb()
 		if eye.clamp(bounds.position,bounds.end).distance_to(eye) > 85.0: vis.hide()
-	for i in 318: await process_frame
-	print("VIEW_BEAT=",station.get_node("SnowPatrolLoop").beat)
-	vp.disable_3d = false
-	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-	await RenderingServer.frame_post_draw
-	var snap := vp.get_texture().get_image()
-	var err := snap.save_png(OS.get_environment("SHOT_PATH"))
-	print("STATION_CAPTURE=",err," SIZE=",snap.get_size())
-	quit(err)
+	for i in 90: await process_frame
+	var cast = station.get_node("SnowPatrolLoop")
+	if not station.uses_authored_wagon:
+		print("HQ_ERROR: wagon did not load")
+		quit(28)
+		return
+	# Review poses only. Keep the actual model, characters, original terrain and sign.
+	cast.tw.pause()
+	cast.wagon.position=Vector3(4.03,-0.85,0.88)
+	cast.wagon.rotation.y=0.20
+	cast.snowman.position=Vector3(3.68,-0.85,4.06)
+	cast.snowman.scale=Vector3.ONE
+	for i in cast.kids.size():
+		cast.kids[i].position=Vector3(3.20+i*1.05,-0.83,4.68-i*0.22)
+		cast.kids[i].look_at(cast.snowman.global_position)
+	for i in 3: await process_frame
+	var angles := [
+		[eye, aim],
+		[Vector3(-152.0,-28.65,-47.1),Vector3(-160.6,-29.95,-41.3)]
+	]
+	var dir := OS.get_environment("SHOT_DIR")
+	for i in angles.size():
+		camera.global_transform = Transform3D(Basis.IDENTITY,angles[i][0]).looking_at(angles[i][1])
+		camera.reset_physics_interpolation()
+		RenderingServer.camera_set_transform(camera.get_camera_rid(),camera.global_transform)
+		vp.disable_3d=false
+		vp.render_target_update_mode=SubViewport.UPDATE_ONCE
+		await RenderingServer.frame_post_draw
+		var snap:=vp.get_texture().get_image()
+		var file:=dir.path_join("2 Spoons - %s.png" % ["Valley arrival","Snow patrol side yard"][i])
+		var err:=snap.save_png(file)
+		print("HQ_STATION_CAPTURE=",err," SIZE=",snap.get_size()," shot=",i)
+		if err!=OK:
+			quit(err)
+			return
+	quit()

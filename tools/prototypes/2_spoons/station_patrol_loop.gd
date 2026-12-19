@@ -34,10 +34,10 @@ func stage(parent: Node3D) -> void:
 	snowman.position=SNOW
 	officer=_cast("badger",wagon,0.85)
 	if officer:
-		officer.position=Vector3(0,0.53,0.73)
+		officer.position=Vector3(0,1.04,1.44) if parent.uses_authored_wagon else Vector3(0,0.53,0.73)
 	mule=_cast("yak",wagon,0.96)
 	if mule:
-		mule.position=Vector3(0,0.02,1.52)
+		mule.position=Vector3(0,0.025,3.7) if parent.uses_authored_wagon else Vector3(0,0.02,1.52)
 	for i in 2:
 		var kid := _cast("ratkid",self,0.69 if i==0 else 0.61)
 		if kid:
