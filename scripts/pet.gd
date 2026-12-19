@@ -426,6 +426,12 @@ var _solo_progress_at := Vector3.INF
 var _solo_recovery_in := 0.0
 const SOLO_REJOIN := 5.25
 const SOLO_STALL := 5.0
+const RESCUE := preload("res://scripts/props/solo_penguin_rescue.gd")
+const RESCUE_STUCK_GAP := 8.0
+const RESCUE_FAR_GAP := 22.0
+var _solo_far_for := 0.0
+var _penguin_wait := 0.0
+var _penguin_recovery: RESCUE
 
 func _follow() -> Dictionary:
 	var out := {"move": Vector3.ZERO, "jump": false, "hold": false, "action": false, "action_held": false}
@@ -440,6 +446,8 @@ func _follow() -> Dictionary:
 	_drop_crumbs()
 	var to_friend := friend.global_position - global_position
 	var flat_friend := Vector2(to_friend.x, to_friend.z).length()
+	var gap_3d := to_friend.length()
+	_solo_far_for = _solo_far_for + get_physics_process_delta_time() if solo and gap_3d > RESCUE_FAR_GAP else 0.0
 	_solo_recovery_in = maxf(0.0, _solo_recovery_in - get_physics_process_delta_time())
 	if flat_friend < (SOLO_REJOIN if solo else 3.2) and absf(to_friend.y) < 1.2:
 		crumbs.clear(); stuck_t = 0.0; last_gap = INF
@@ -464,19 +472,23 @@ func _follow() -> Dictionary:
 	var dist := d.length()
 	if dist < 0.05:
 		if solo:
-			_check_solo_progress(Vector3.ZERO)
+			_check_solo_progress(Vector3.ZERO, gap_3d)
 		return out
 	var dir := d / dist
 	if crumbs.is_empty() and not _ground_ahead(dir):
 		if solo:
-			_check_solo_progress(Vector3.ZERO)
+			_check_solo_progress(Vector3.ZERO, gap_3d)
 		return out                                          # (no trail to go by and a drop ahead: wait)
 	out.move = dir * clampf(0.55 + flat_friend / 10.0, 0.55, 1.0)   # (hurrying when they're far ahead)
 	var jumped: bool = not crumbs.is_empty() and crumbs[0].jump
 	if is_on_floor() and (is_on_wall() or (dy > 0.5 and dist < 3.0) or (jumped and dist < 2.0)):
 		out.jump = true; out.hold = true
 	if solo:
-		_check_solo_progress(dir)
+		if _check_solo_progress(dir, gap_3d):
+			out.move = Vector3.ZERO
+			out.jump = false
+			out.hold = false
+			return out
 		if stuck_t > SOLO_STALL * 0.5 and is_on_floor():
 			out.jump = true; out.hold = true
 		return out
@@ -500,7 +512,7 @@ func _solo_buddy() -> bool:
 
 ## First try footsteps (and a hop). Turning a corner can briefly increase
 ## distance to the leader, so only the buddy's own sustained stall counts.
-func _check_solo_progress(dir: Vector3) -> void:
+func _check_solo_progress(dir: Vector3, gap: float) -> bool:
 	if not _solo_progress_at.is_finite():
 		_solo_progress_at = global_position
 	var gain := global_position - _solo_progress_at
@@ -508,28 +520,127 @@ func _check_solo_progress(dir: Vector3) -> void:
 	if (dir.length_squared() > 0.1 and gain.dot(dir) > 0.52) or (dir == Vector3.ZERO and gain.length_squared() > 0.64):
 		_solo_progress_at = global_position
 		stuck_t = 0.0
-		return
-	stuck_t += get_physics_process_delta_time()
-	if stuck_t < SOLO_STALL or _solo_recovery_in > 0.0:
-		return
+	else:
+		stuck_t += get_physics_process_delta_time()
+	var use_penguins := _can_penguin_rescue()
+	var stalled := stuck_t >= SOLO_STALL
+	if use_penguins:
+		if (not (stalled and gap > RESCUE_STUCK_GAP) and _solo_far_for < 5.8) or _penguin_wait > 0.0:
+			return false
+		# A jump is still an ordinary attempt, not proof that the air
+		# route is blocked. Check again as soon as Larry is grounded.
+		if not is_on_floor():
+			return false
+		_penguin_wait = 1.15
+	elif not stalled or _solo_recovery_in > 0.0:
+		return false
 	_solo_recovery_in = 0.7
 	if not friend.is_on_floor() or friend.fainted or friend.frozen or _on_ride_surface(friend) \
 			or _on_ride_surface(self) or friend.has_meta("passing") or has_meta("passing") \
 			or friend.has_meta("dolphin_ride") or has_meta("dolphin_ride"):
-		return
+		return false
 	var right := Vector3.RIGHT.rotated(Vector3.UP, friend.view_yaw)
 	var behind := Vector3.BACK.rotated(Vector3.UP, friend.view_yaw)
 	var first_side := 1.0 if (global_position - friend.global_position).dot(right) >= 0.0 else -1.0
+	var fog_landing := Vector3.INF
 	for offset: Vector3 in [right * first_side * 4.4 + behind * 2.0,
 			-right * first_side * 4.4 + behind * 2.0, behind * 5.0,
 			right * first_side * 5.3, -right * first_side * 5.3]:
 		var spot := _clear_recovery_spot(friend.global_position + offset)
 		if not spot.is_finite():
 			continue
-		_rejoin_at(spot)
+		if use_penguins:
+			if not _launch_penguins(spot):
+				if not fog_landing.is_finite():
+					fog_landing = spot
+				continue
+		else:
+			_rejoin_at(spot)
 		_solo_progress_at = Vector3.INF
-		return
+		return true
+	# A roof or a tight crevice can block even the best aerial approach.
+	# Save the old-style poof for a confirmed long stall with a safe landing.
+	if use_penguins and stuck_t >= 8.0 and gap > RESCUE_STUCK_GAP and not is_instance_valid(_penguin_recovery) \
+			and fog_landing.is_finite():
+		RESCUE.mist(get_parent(), global_position)
+		_rejoin_at(fog_landing)
+		RESCUE.mist(get_parent(), fog_landing)
+		set_fade(1.0)
+		create_tween().tween_method(set_fade, 1.0, 0.0, 0.35)
+		_solo_progress_at = Vector3.INF
+		_solo_far_for = 0.0
+		_penguin_wait = 16.0
+		return true
+	return false
 
+
+func _can_penguin_rescue() -> bool:
+	# Use the actual local P1 seat, not merely a player count. LAN uses the
+	# existing follow code (including while a host is alone awaiting a guest).
+	if who != "larry" or controlled or puppet or fainted or frozen or not is_instance_valid(friend):
+		return false
+	if friend.puppet or friend.frozen or friend.fainted or not friend.controlled:
+		return false
+	var game := get_tree().root.get_node_or_null("Main")
+	if not is_instance_valid(game) or game.guest or game.players.size() != 1:
+		return false
+	if game.net and game.net.mode != NetCoop.Mode.OFF:
+		return false
+	var slot = game.player(1)
+	return slot != null and not slot.remote and not slot.leaving and slot.pet == friend
+
+
+func _launch_penguins(spot: Vector3) -> bool:
+	if not is_on_floor() or is_instance_valid(_penguin_recovery):
+		return false
+	# Ground clearance aligns the lower bird’s feet to Larry’s back.
+	var trolley := RESCUE.new()
+	if not trolley.plan(self, spot, maxf(0.75, body_h * .78)):
+		trolley.free()
+		return false
+	_penguin_recovery = trolley
+	get_parent().add_child(trolley)
+	trolley.deploy()
+	return true
+
+
+func _ride_penguins(dt: float) -> bool:
+	if not is_instance_valid(_penguin_recovery):
+		return false
+	var ride := _penguin_recovery
+	var already_gripped := ride.carrying
+	var result := ride.step(dt, _can_penguin_rescue()
+			and not has_meta("dolphin_ride") and not friend.has_meta("dolphin_ride")
+			and not has_meta("passing") and not friend.has_meta("passing"))
+	if result == RESCUE.Step.EXIT:
+		return false
+	if not already_gripped and ride.carrying:
+		Narrator.tell(self, "penguin_larry_lift", self)
+	if result == RESCUE.Step.CARRY:
+		global_position = ride.carried_at()
+	elif result == RESCUE.Step.LANDED:
+		# Revalidate against the moving leader and any prop that changed
+		# since take-off. An abort leaves no carried/frozen input state.
+		var gap := ride.destination.distance_to(friend.global_position)
+		var spot := _clear_recovery_spot(ride.destination)
+		if gap < 2.75 or gap > 10.5 or not spot.is_finite():
+			global_position = ride.origin
+		else:
+			_rejoin_at(spot)
+		_solo_far_for = 0.0
+		_penguin_wait = 16.0
+		ride.depart()
+	elif result == RESCUE.Step.ABORTED:
+		if ride.carrying and not has_meta("dolphin_ride") and not has_meta("passing"):
+			global_position = ride.origin
+			velocity = Vector3.ZERO
+		_solo_far_for = 0.0
+		_penguin_wait = 16.0
+		_penguin_recovery = null
+		return false
+	velocity = Vector3.ZERO
+	_animate(dt)
+	return true
 
 ## Only a nearby unowned solo companion takes this gentle ground-only walk.
 func _park_outside_camera_lane() -> Vector3:
@@ -682,6 +793,9 @@ func _ground_ahead(dir: Vector3) -> bool:
 # ------------------------------------------------------------------ physics
 
 func _physics_process(dt: float) -> void:
+	_penguin_wait = maxf(0.0, _penguin_wait - dt)
+	if _ride_penguins(dt):
+		return
 	if puppet:
 		_puppet_step(dt)
 		return
