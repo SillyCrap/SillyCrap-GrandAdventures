@@ -160,6 +160,13 @@ Reviewed the five new images in StifflePets. These are placement proposals, not 
 - [ ] Compare candidate placements against the map, weather transition and existing routes; check views and both walking directions before committing a new layout.
 - [ ] Keep pirate dolphin launch and cloud disappearance visible from the hideout but independent of the playable three-port ferry circuit.
 
+## Terrain fit before placement
+
+- **Mount Gloom is the first fit check.** The existing [wharf](https://github.com/SillyCrap/SillyCrap-GrandAdventures/blob/cdff41990686ad288fbadf4909c5b3a1244100b0/scripts/mount_gloom_wharf.gd) already has a load-bearing ore apron, weighhouse and crane on the freight side. Make Belton's Brassworks an expansion or redress of that working footprint, not a second factory dropped over the chasm. Keep the dry Ash Adit approach, lava crossings and passenger gangway open. The exact furnace footprint is not yet approved.
+- **The loop needs authored dock headings.** The current Gloom gangway is aimed using the direction to Bear Wharf. A straight bearing to Cloud Dock would rotate that heading by about 90° and move the shore end of the same gangway 10.5 m, based on the current berth, saddle coordinates and the 7.43 m gangway offset. Give Gloom one fixed, terrain-tested terminal heading and approach/departure waypoints beyond the cliff, rather than facing the next stop from the berth. Preserve the current gantry and use an outboard holding arc, away from the volcano and the crane jib. This is a horizontal geometry check, not clearance for a live dolphin.
+- **Follow water and elevation for the other concepts.** Casey's wheel requires a real upstream feed, wheel channel and downhill outlet, and the old tavern site is not a reason to invent water. Carl's quiet terrace belongs on a sheltered lower bench with a stream and gentle access from Wind-Bell. Put Chasm Settlements at an existing public crossing whose bridge ends have rock anchors. Keep the Golden Honey Chasm hidden under the route. Put the pirate hideout on a cloud-facing side pocket well away from the passenger ferry approaches, where a launch into open cloud reads naturally.
+- [ ] Verify candidate heights and walkable connections in Main before placing permanent buildings. At the ports, test the swept dolphin wings, boarding decks and cameras, not just the flight centerline.
+
 ## After the 10/10 map pass
 
 - [ ] **Police officer's snow cone.** Animate the cop taking out a cone,
