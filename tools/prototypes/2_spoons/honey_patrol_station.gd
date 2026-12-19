@@ -5,6 +5,7 @@ var wagon: Node3D
 var snowman: Node3D
 var uses_authored_wagon := false
 @export var patrol_loop_preview := false
+@export var mount_snow_skit := true
 @export var imported_station_path: String = ""
 func _ready() -> void:
 	_make_material("wood", Color("#69402b"))
@@ -414,8 +415,8 @@ func _build_from_asset() -> bool:
 	_ice_cream_poster()
 	_karlson_notice(-1.87)
 	_wagon()
-	_snow_corner()
-	if patrol_loop_preview:
+	if mount_snow_skit: _snow_corner()
+	if patrol_loop_preview and mount_snow_skit:
 		var cast := preload("./station_patrol_loop.gd").new()
 		cast.name="SnowPatrolLoop"
 		add_child(cast)
@@ -447,6 +448,9 @@ func _dress_imported_snow(model: Node3D) -> void:
 		if not wall.is_empty():
 			notice.position.z=to_local(wall.position).z-0.036
 			print("IMPORTED_REAR_NOTICE fastened at ",notice.position.z)
+	if not mount_snow_skit:
+		probe.queue_free()
+		return
 	var found:=0
 	for point in [Vector2(-1.84,-0.65),Vector2(-1.61,-0.60),Vector2(-1.38,-0.55),Vector2(-1.24,-0.48),Vector2(-1.02,-0.43),Vector2(-0.77,-0.45),Vector2(1.40,0.61),Vector2(1.69,0.74),Vector2(1.91,0.86),Vector2(1.95,1.10),Vector2(2.22,1.13),Vector2(2.41,1.24),Vector2(-2.07,1.00),Vector2(-2.26,1.03),Vector2(-2.57,1.00),Vector2(1.57,-1.13),Vector2(1.88,-1.22),Vector2(2.14,-1.37),Vector2(-0.39,0.81),Vector2(-0.22,0.89)]:
 		var a:=to_global(Vector3(point.x,7,point.y))
