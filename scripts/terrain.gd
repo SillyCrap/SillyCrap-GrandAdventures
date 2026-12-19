@@ -98,6 +98,7 @@ func build(floors_: Array) -> Terrain:
 	body.add_child(cs)
 	add_child(body)
 	_fill_bee_portal_fringe(collision_heights)
+	preload("res://scripts/land_cover.gd").install(self, heights, w, d, Vector2(X0, Z0), STEP, 4, 1.5, Rect2(-204, -228, 50, 110))
 	_plant()
 	return self
 
@@ -105,7 +106,7 @@ func build(floors_: Array) -> Terrain:
 ## Partition intact triangles by centroid. Copy the existing attributes
 ## exactly, including border normals, so neither terrain detail nor shadow
 ## coverage depends on which cell the camera is looking at.
-static func _split_render_surface(src: Array) -> Array[ArrayMesh]:
+static func _split_render_surface(src: Array, cell_size := RENDER_CELL) -> Array[ArrayMesh]:
 	var positions: PackedVector3Array = src[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = src[Mesh.ARRAY_NORMAL]
 	var colors: PackedColorArray = src[Mesh.ARRAY_COLOR]
@@ -116,7 +117,7 @@ static func _split_render_surface(src: Array) -> Array[ArrayMesh]:
 	var buckets := {}
 	for j in range(0, source_indices.size(), 3):
 		var center := (positions[source_indices[j]] + positions[source_indices[j + 1]] + positions[source_indices[j + 2]]) / 3.0
-		var key := Vector2i(floori(center.x / RENDER_CELL), floori(center.z / RENDER_CELL))
+		var key := Vector2i(floori(center.x / cell_size), floori(center.z / cell_size))
 		if not buckets.has(key):
 			buckets[key] = []
 		buckets[key].append(j)
@@ -923,6 +924,7 @@ static func land_material() -> ShaderMaterial:
 	if _land_mat == null:
 		_land_mat = material().duplicate() as ShaderMaterial
 		_land_mat.set_shader_parameter("marks", true)
+		_land_mat.set_shader_parameter("path_stone", Mats.stone_texture())
 	return _land_mat
 
 
@@ -945,6 +947,7 @@ uniform vec3 rock2 : source_color = vec3(0.5, 0.48, 0.5);
 uniform vec3 snow : source_color = vec3(0.88, 0.9, 0.98);
 uniform vec3 shade : source_color = vec3(0.72, 0.76, 0.92);
 uniform sampler2D rock_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D path_stone : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D snow_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool painted = false;
 uniform sampler2D rock_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -1007,13 +1010,25 @@ void fragment() {
 	highp vec2 ground = wpos.xz;
 	float grit_scale = 1.0-smoothstep(.065,.29,meters_per_pixel);
 	float n = vn(wpos.xz * 0.08) * 0.6 + vn(wpos.xz * 0.4) * 0.4;
-	float steep = 1.0 - abs(wnorm.y);
+	// The smoothed vertex normals point up even partway up a near-vertical
+	// cliff. Consult the real face before deciding where snow can settle.
+	highp vec3 geometric = cross(dFdx(wpos), dFdy(wpos));
+	float face_up = abs(geometric.y) * inversesqrt(max(dot(geometric, geometric), 1e-20));
+	float alpine = (marks ? 1.0 : 0.0) * smoothstep(-9.0, 2.0, wpos.y) * (1.0 - smoothstep(.02,.40,burnt));
+	float upness = normalize(wnorm).y;
+	float slope_up = mix(wnorm.y, mix(upness, face_up, .28), alpine);
+	float steep = 1.0 - abs(slope_up);
 	vec2 side = vec2(wpos.x + wpos.z, wpos.y);                                              // (on a cliff: across, up)
 	float band = vn(vec2(side.x * 0.04, wpos.y * 1.1 + vn(side * 0.05) * 3.0));           // strata, warped
 	float grit = vn(side * vec2(0.6, 1.6)) * 0.5 + vn(side * 3.0) * 0.5;
 	vec3 r = mix(rock, rock2, band);
 	r *= mix(1.0, 0.75 + grit * 0.35, steep);                                               // weathered, streaky
-	float lie = smoothstep(0.42, 0.62, wnorm.y + (n - 0.5) * 0.18);
+	// Bedding breaks across steep faces, with a broken snow line on
+	// the narrow shelves. The noise follows rock height as well as X/Z.
+	float lee = dot(wnorm.xz, vec2(.74,.67));
+	float pocket = (n-.5)*.28 + (band-.5)*.15 + (grit-.5)*.11 + lee*.052;
+	float lie = mix(smoothstep(.42, .62, wnorm.y + (n-.5)*.18),
+		smoothstep(.54, .78, slope_up + pocket), alpine);
 	vec3 s = mix(shade, snow, smoothstep(0.75, 0.98, wnorm.y));                          // blue-ish where it tilts
 	vec3 micro_slope = vec3(0.0);
 	if (painted) {                                                    // the painted rock, three ways on (triplanar)
@@ -1036,7 +1051,7 @@ void fragment() {
 			brush = mix(brush,texture(snow_tex,ground.yx*.041+vec2(.49,.13)).rgb,k*.74);
 		}
 		s *= mix(vec3(.96),brush*1.05,.34);
-		if (has_rock_normal) {
+		if (has_rock_normal && lie < .999 && normal_detail > .01) {
 			vec3 near_rock = rock_slope(q * .095,bw);
 			vec3 far_rock = near_rock;
 			if (!handheld_materials) {
@@ -1044,7 +1059,7 @@ void fragment() {
 			}
 			micro_slope += mix(near_rock, far_rock * 0.43, k) * (1.0-lie) * 1.04;
 		}
-		if (has_snow_normal) {
+		if (has_snow_normal && lie > .001 && normal_detail > .01) {
 			vec2 near_snow = normal_slope(snow_normal, snow_uv);
 			near_snow = vec2(.81*near_snow.x-.585*near_snow.y,.585*near_snow.x+.81*near_snow.y);
 			vec2 far_snow = near_snow;
@@ -1063,6 +1078,13 @@ void fragment() {
 			micro_slope += vec3(powder.x, 0.0, powder.y) * lie * unpacked * 0.16;
 		}
 	}
+	// Blue-grey slate with narrow bedding lines, ochre breaks and a cold
+	// reflected edge below the snow. Reuse strata already used by the rock.
+	float cut = smoothstep(.25,.64,steep) * alpine;
+	float fault = 1.0-smoothstep(.016, .10+meters_per_pixel*.23, abs(band+.17*grit-.51));
+	vec3 glacial = mix(vec3(.21,.255,.32),vec3(.47,.445,.414),smoothstep(.24,.81,band*.69+grit*.31));
+	r = mix(r, (r*vec3(.72,.81,.94)+glacial)*.53 * (1.0-.27*fault*grit_scale), cut);
+	s *= mix(vec3(1.0), vec3(.78,.864,.95), alpine * smoothstep(.055,.52,steep));
 	// Cloud Dock is cut into broken glacial slate, not the generic
 	// repeating rock face. This mask is isolated from other mountains.
 	if (wpos.x > 76.0 && wpos.x < 159.0 && wpos.z > -83.0 && wpos.z < -45.0) {
@@ -1149,6 +1171,19 @@ void fragment() {
 	}
 	float shoulder = smoothstep(.13,.35,ragged)*(1.0-smoothstep(.44,.64,ragged))
 		* lie * mix(.18,.76,drift);
+	// On the cold through paths, stone is laid under the snow. Break the
+	// joints with spindrift and bury the edges in the existing terrain.
+	float trail = alpine * (1.0 - smoothstep(-242.0,-187.0,wpos.z));
+	vec2 tread_uv = ground * vec2(.38,.43);
+	vec2 tx = dFdx(tread_uv);
+	vec2 ty = dFdy(tread_uv);
+	if (pk * trail > .001) {
+		vec3 slabs = textureGrad(path_stone, tread_uv, tx, ty).rgb;
+		float powdered = smoothstep(.52, .84, drift*.45 + bank_noise*.35 + splint*.20);
+		float reveal = smoothstep(.28,.76,ragged) * (1.0-.83*powdered);
+		vec3 tread = mix(slabs * vec3(.82,.88,.96), pathc, .28);
+		pathc = mix(pathc, mix(packed*vec3(.87,.92,1.0), tread, reveal), trail);
+	}
 	ALBEDO = mix(ALBEDO,pathc,pk*.94);
 	ALBEDO = mix(ALBEDO,s*vec3(1.018,1.014,1.01),shoulder*.21);
 	float track_height = .077*bank_noise-.079*compacted+.049*exposed_chalk;
@@ -1157,9 +1192,12 @@ void fragment() {
 	float top_gain = (1.0-smoothstep(.13,.49,meters_per_pixel))*(1.0-smoothstep(.39,.72,steep));
 	NORMAL = ground_relief(VERTEX,NORMAL,top_height,top_gain*(handheld_materials ? .59 : .77));
 	// scorched: black ash and cinders (round Mount Gloom)
-	float ash = smoothstep(0.1, 0.6, burnt + (vn(wpos.xz * 0.5) - 0.5) * 0.4);
-	vec3 cinder = mix(vec3(0.07, 0.06, 0.06), vec3(0.2, 0.17, 0.16), vn(wpos.xz * 1.9)) + vec3(0.25, 0.06, 0.0) * smoothstep(0.86, 0.9, vn(wpos.xz * 4.0)) * burnt;
-	ALBEDO = mix(ALBEDO, cinder, ash);
+	float ash = 0.0;
+	if (burnt > 0.0) {
+		ash = smoothstep(0.1, 0.6, burnt + (vn(wpos.xz * 0.5) - 0.5) * 0.4);
+		vec3 cinder = mix(vec3(0.07, 0.06, 0.06), vec3(0.2, 0.17, 0.16), vn(wpos.xz * 1.9)) + vec3(0.25, 0.06, 0.0) * smoothstep(0.86, 0.9, vn(wpos.xz * 4.0)) * burnt;
+		ALBEDO = mix(ALBEDO, cinder, ash);
+	}
 	float fresh_cover = lie * (1.0 - pk * 0.83) * (1.0 - ash);
 	ROUGHNESS = mix(mix(0.92, 0.72, pk * lie), 0.973, fresh_cover);
 	SPECULAR = mix(0.27, 0.19, fresh_cover);

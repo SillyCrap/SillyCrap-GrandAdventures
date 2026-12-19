@@ -59,11 +59,19 @@ func build(level) -> HighMountain:
 	for j in d:
 		for i in w:
 			heights[j * w + i] = height_at(X0 + i * STEP, Z0 + j * STEP)
-	var mi := MeshInstance3D.new(); mi.name = "Land"
-	mi.mesh = _mesh()
-	mi.material_override = Terrain.land_material()
-	add_child(mi)
-	_add_outer_spurs(mi.mesh)
+	# Reuse the CPU samples for the outer spurs and partition the same triangles
+	# for per-view culling. Keep the original heightfield for all gameplay.
+	var surface := _mesh()
+	var land := Node3D.new()
+	land.name = "Land"
+	add_child(land)
+	for cell in Terrain._split_render_surface(surface, 128.0):
+		var mi := MeshInstance3D.new()
+		mi.mesh = cell
+		mi.material_override = Terrain.land_material()
+		land.add_child(mi)
+	_add_outer_spurs(surface)
+	preload("res://scripts/land_cover.gd").install(self, heights, w, d, Vector2(X0, Z0), STEP, 4, 0.5, Rect2())
 	var body := StaticBody3D.new(); body.name = "Ground"
 	var cs := CollisionShape3D.new(); var hm := HeightMapShape3D.new()
 	hm.map_width = w; hm.map_depth = d; hm.map_data = heights
@@ -80,6 +88,7 @@ func build(level) -> HighMountain:
 		bridges.append(rb)
 	_plant()
 	_cairns()
+	preload("res://scripts/visual/strata.gd").mountain(self)
 	towns = ClimbTowns.new().build(level,self)                                      # Lantern Pass, the monastery
 	add_child(towns)
 	add_child(FORTRESS.new().build(self))
@@ -103,7 +112,7 @@ func _cairns() -> void:
 			out = Vector2(-d0.y, d0.x)
 		out = out.normalized() * (TRAIL_W + 1.3)
 		var at := Vector3(p.x + out.x, 0, p.y + out.y)
-		at.y = ground_y(at.x, at.z)
+		at.y = land_face_y(at.x, at.z) - 0.075
 		cairns.append(Paths.cairn(self, at, i))
 
 
@@ -179,7 +188,7 @@ static func shape(x: float, z: float, h: float) -> float:
 		if inside and dg < 16.0:
 			h = minf(h, lerpf(a[2], b[2], tt) - 48.0 * (1.0 - smoothstep(6.0, 16.0, dg)))
 	var best := INF; var ty := 0.0
-	for i in TRAIL.size() - 1:
+	for i: int in Paths.upper_segments(p):
 		if _bridged(i):
 			continue
 		var a2 := Vector2(TRAIL[i].x, TRAIL[i].y); var b2 := Vector2(TRAIL[i + 1].x, TRAIL[i + 1].y)
@@ -206,7 +215,7 @@ static func clear(x: float, z: float) -> bool:
 		var pd: Array = PADS[key]
 		if p.distance_to(Vector2(pd[0], pd[1])) < pd[3] + 2.0:
 			return true
-	for i in TRAIL.size() - 1:
+	for i: int in Paths.upper_segments(p):
 		var a := Vector2(TRAIL[i].x, TRAIL[i].y); var b := Vector2(TRAIL[i + 1].x, TRAIL[i + 1].y)
 		var t := clampf((p - a).dot(b - a) / (b - a).length_squared(), 0.0, 1.0)
 		if p.distance_to(a.lerp(b, t)) < TRAIL_W * 1.8:
@@ -257,7 +266,7 @@ static func _trail_wear(x:float,z:float)->float:
 	return maxf(worn,FORTRESS.path_ink(x,z))
 
 
-func _mesh() -> ArrayMesh:
+func _mesh() -> Array:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for j in d:
@@ -273,15 +282,14 @@ func _mesh() -> ArrayMesh:
 			st.add_index(a); st.add_index(a + 1); st.add_index(a + w)
 			st.add_index(a + 1); st.add_index(a + w + 1); st.add_index(a + w)
 	st.generate_normals()
-	return st.commit()
+	return st.commit_to_arrays()
 
 
 ## Extend the look of the high ridge beyond its playable heightfield. Follow
 ## the exact edge samples and normals, then drop into non-walkable rock ribs.
 ## Leaving the existing grid alone preserves the many authored connections
 ## (mine, ferry and farm) while hiding the straight survey-grid silhouette.
-func _add_outer_spurs(land: ArrayMesh) -> void:
-	var surface := land.surface_get_arrays(0)
+func _add_outer_spurs(surface: Array) -> void:
 	var heights_3d: PackedVector3Array = surface[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = surface[Mesh.ARRAY_NORMAL]
 	var colors: PackedColorArray = surface[Mesh.ARRAY_COLOR]

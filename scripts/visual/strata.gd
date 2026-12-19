@@ -1,0 +1,125 @@
+extends RefCounted
+## Build a broken ledge along a local strike. The lowest ring is buried
+## in the bed. The offset face and narrower crown make a fractured lip.
+const PAINT := preload("res://scripts/visual/painted_mesh.gd")
+const STONE := [Color("#465769"), Color("#686a70"), Color("#41495c"), Color("#786f67")]
+
+
+static func ledge(art, xf: Transform3D, width: float, height: float, depth: float,
+		seed_: int, base: Color, cap: Color, snowy := false) -> void:
+	var last := PackedVector3Array()
+	var n := float(seed_)
+	var strike := sin(n * 1.78) * .22
+	var tilt := cos(n * .83) * .085
+	for level in 4:
+		var rim := PackedVector3Array()
+		var radius: float = [1.08, .93, 1.02, .77][level]
+		var h: float = [-.34, .56, .72, 1.0][level]
+		for i in 6:
+			var angle := (float(i) + .16 * sin(n + i * 3.47)) * TAU / 6.0
+			var span := radius * (.91 + .11 * sin(6.7 * n + i * 5.17 + level * .71))
+			var x := cos(angle) * span
+			var z := sin(angle) * span
+			var y := h + tilt * x + .075 * sin(n + i * 2.8)
+			rim.append(xf * Vector3((x + h * strike) * width, y * height, z * depth))
+		if level > 0:
+			for i in 6:
+				var j := (i + 1) % 6
+				var shade: float = [.0, .90, .68, 1.11][level] + .09 * sin(n + 4.9*i)
+				var tint: Color = base * shade
+				tint.a = 1.0
+				if snowy and level == 3:
+					tint = tint.lerp(Color("#becfe2"), .52 + .22*sin(n+i))
+				art.tri(last[i], last[j], rim[j], tint)
+				art.tri(last[i], rim[j], rim[i], tint.lightened(.036))
+		last = rim
+	var top := xf * Vector3(width*strike, height*1.08, 0)
+	for i in 6:
+		art.tri(top, last[i], last[(i+1)%6], cap)
+
+
+## The stone follows the actual rendered triangle, including at turns.
+static func mountain(land) -> void:
+	var batch = PAINT.new()
+	var groups := 0
+	for i in range(1, land.TRAIL.size()-1):
+		if land._bridged(i):
+			continue
+		var a: Vector3 = land.TRAIL[i]
+		var b: Vector3 = land.TRAIL[i+1]
+		var length := Vector2(b.x-a.x,b.y-a.y).length()
+		var dir := Vector3(b.x-a.x,0,b.y-a.y).normalized()
+		var across := Vector3(-dir.z,0,dir.x)
+		for k in range(0, int(length) - 4, 9):
+			var seed_ := 53*i + k
+			var center := Vector3(a.x,0,a.y) + dir*(k+4.0)
+			if center.z > -247.0 or _protected(land,center):
+				continue
+			center.y = land.land_face_y(center.x,center.z)
+			var sign_ := 1.0 if sin(seed_*3.12) > 0.0 else -1.0
+			var side := across * sign_
+			var bank := center + side*4.75
+			var rise: float = land.land_face_y(bank.x,bank.z) - center.y
+			# Rock ribs on the inside cut, short timber rails on exposed
+			# shoulders. Keep both out of the central travel lane.
+			if rise > .25:
+				_rocks(land,batch,center,dir,side,seed_)
+			elif k % 18 == 0 or rise < -1.8:
+				_rail(land,batch,center,dir,side,seed_)
+			if k % 18 == 0:
+				_rocks(land,batch,center+dir*2.7,dir,-side,seed_+9)
+			groups += 1
+		if groups >= 12 or (groups > 0 and i == land.TRAIL.size()-2):
+			batch.install(land,"GlacialCut%d"%i)
+			batch = PAINT.new()
+			groups = 0
+
+
+static func _protected(land, p: Vector3) -> bool:
+	for key in land.PADS:
+		var pad: Array = land.PADS[key]
+		if Vector2(p.x-pad[0], p.z-pad[1]).length() < pad[3] + 6.0:
+			return true
+	return land.FORTRESS.clear(p.x,p.z) or AlfFarm.clear(p.x,p.z)
+
+
+static func _rocks(land, art, center: Vector3, dir: Vector3, side: Vector3, seed_: int) -> void:
+	var basis := Basis.looking_at(side,Vector3.UP)
+	for j in 4:
+		var phase := seed_ + j * 2.53
+		var pos := center + dir*(j*1.27-1.76) + side*(4.35+.49*sin(phase))
+		var floor_y: float = land.land_face_y(pos.x,pos.z)
+		var rise := floor_y-center.y
+		if rise < -.56 or rise > 10.0:
+			continue
+		var h := .39 + .45*(1.0+sin(phase*.82)) + minf(rise*.51,2.95)
+		pos.y = floor_y - maxf(0.0,rise)*.42
+		ledge(art, Transform3D(basis,pos), .98+.36*cos(phase), h, .81+.18*sin(phase),
+			seed_+j, STONE[(seed_+j)%4], Color("#edf5ff"), true)
+
+
+static func _rail(land, art, center: Vector3, dir: Vector3, side: Vector3, seed_: int) -> void:
+	var prev := Vector3.INF
+	var wood := Color("#78422a")
+	var band := Color("#462e26")
+	var snow := Color("#e6f1ff")
+	for j in 4:
+		var seat := center + side*2.81 + dir*(j-1.5)*2.06
+		var foot: float = land.land_face_y(seat.x,seat.z)
+		if absf(foot-center.y) > 1.34:
+			prev = Vector3.INF
+			continue
+		seat.y = foot
+		var stem := Transform3D(Basis.looking_at(side),seat)
+		ledge(art,stem,.23,.32,.24,seed_+j,STONE[j],snow,true)
+		art.box(seat+Vector3.UP*.42,Vector3(.16,1.47,.16),wood,stem.basis)
+		art.box(seat+Vector3.UP*1.08,Vector3(.19,.16,.19),Color("#a73820"),stem.basis)
+		art.box(seat+Vector3.UP*1.19,Vector3(.21,.08,.21),snow,stem.basis)
+		if prev.is_finite():
+			var top := Vector3.UP*.94
+			art.beam(prev+top,seat+top,.14,.13,wood)
+			art.beam(prev+top*1.09,seat+top*1.09,.157,.052,snow)
+			art.beam(prev+top*.49,seat+top*.49,.095,.105,band)
+			if j == 2:
+				art.beam(prev+top*.44,seat+top*.91,.075,.081,wood)
+		prev = seat

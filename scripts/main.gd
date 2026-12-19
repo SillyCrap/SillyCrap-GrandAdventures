@@ -730,6 +730,7 @@ func _make_view(pl: Player, def: Dictionary) -> void:
 	pl.view.stretch = true
 	pl.view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pl.vp = SubViewport.new()                                       # the same world, their own camera
+	pl.vp.use_occlusion_culling = true
 	pl.vp.audio_listener_enable_3d = false                          # (see _listen: one view hears the world)
 	pl.view.add_child(pl.vp)
 	GameGraphics.viewport_settings(pl.vp, SaveGame.get_setting("render_scale"), SaveGame.get_setting("shadow_quality"))
