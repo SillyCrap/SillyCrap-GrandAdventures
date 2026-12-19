@@ -112,7 +112,7 @@ These are the latest **recorded concept-art grades**, not progress percentages, 
 | [Belton's Brassworks](#beltons-brassworks--art-04) | Not graded · concept | Fit the forge to a working freight route and preserve public access. |
 | [Public Chasm Settlements](#public-chasm-settlements--art-04) | Not graded · concept | Fit inhabited ledges and verify both bridge approaches; not the hidden honey chamber. |
 | [Grand Bee-latis](#grand-bee-latis--bee-01) | Not graded · concept | Postgame Bee Cave gate, dramatic cloud-city reveal and playable districts. |
-| [Police station, ice cream & honey fuel stop](#police-station-ice-cream--honey-fuel-stop--cop-01) | Not graded · concept | Main station: dry Jade Valley → Honey Bog approach. Compact second outpost: Lantern Pass → Spires trail, placement still to scout. |
+| [Police station, ice cream & honey fuel stop](#police-station-ice-cream--honey-fuel-stop--cop-01) | Not graded · concept | Full 2 Spoons: scout an isolated empty rocky valley; the Honey Bog approach was preview staging only. Compact snowy outpost: scout Lantern Pass → Spires. |
 | [Boots and Pants Club](#boots-and-pants-club--club-01) | Not graded · concept | Scout a side pocket on an empty rocky valley connector. |
 
 ## Notes for new locations
