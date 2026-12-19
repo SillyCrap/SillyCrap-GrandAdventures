@@ -44,6 +44,8 @@ class Player:
 	var compact_shadows := false
 	var tag: Label
 	var note: Label
+	var map_notice: Label
+	var map_timer: Tween
 	var route_hint: Label
 	var flash: ColorRect
 	var dark: ColorRect             # how dark it is where they are (deep in a tunnel: black), see Passage
@@ -552,7 +554,6 @@ func _chart_walk(dt: float) -> void:
 	if _chart_clock > 0.0:
 		return
 	_chart_clock = 0.30
-	var added := false
 	for pl in players:
 		if pl.leaving or not is_instance_valid(pl.pet):
 			continue
@@ -564,9 +565,23 @@ func _chart_walk(dt: float) -> void:
 		# Don't reveal spots just by flying, falling past them, or riding by.
 		var feet := not pet.frozen and pet.is_on_floor()
 		if exploration_map.observe(pl.slot, pet.global_position, feet):
-			added = true
-	if added:
-		_flash("New place marked on the World Map")
+			if players.size() == 1:
+				_flash("New place marked on the World Map")
+			else:
+				_show_discovery(pl)
+
+
+# The party keeps the shared pin. Place the short notification underneath
+# its discoverer's tag so it cannot cover someone else's route or camera.
+func _show_discovery(pl: Player) -> void:
+	if pl.map_timer and pl.map_timer.is_valid():
+		pl.map_timer.kill()
+	pl.map_notice.modulate.a = 1.0
+	pl.map_notice.show()
+	pl.map_timer = pl.map_notice.create_tween()
+	pl.map_timer.tween_interval(1.8)
+	pl.map_timer.tween_property(pl.map_notice,"modulate:a",0.0,.35)
+	pl.map_timer.tween_callback(pl.map_notice.hide)
 
 
 func _process(dt: float) -> void:
@@ -772,6 +787,12 @@ func _make_view(pl: Player, def: Dictionary) -> void:
 	pl.tag = _label("P%d  %s" % [pl.slot, pl.pet.char_name], 22, def.color)
 	pl.tag.position = Vector2(14, 10)
 	pl.view.add_child(pl.tag)
+	pl.map_notice = _label("Map updated",16,Color("#ffdf93"))
+	pl.map_notice.hide()
+	pl.tag.add_child(pl.map_notice)
+	pl.map_notice.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	pl.map_notice.grow_vertical = Control.GROW_DIRECTION_END
+	pl.map_notice.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	# A short hint belongs to the local camera, never to the shared banner.
 	pl.route_hint = _label("",20,Color("#ffdf93"))
 	pl.route_hint.name = "MineRoute"
@@ -847,6 +868,14 @@ func _layout(instant: bool) -> void:
 		var r: Rect2 = rects[pl.slot]
 		if pl.slot == 5:
 			pl.view.material = blob_mat if slots.size() > 1 else null
+			pl.map_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		else:
+			# Put right-hand tags clear of shared captions and the center view.
+			var right := r.position.x >= screen.x * .5
+			pl.tag.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT if right else Control.PRESET_TOP_LEFT)
+			pl.tag.grow_horizontal = Control.GROW_DIRECTION_BEGIN if right else Control.GROW_DIRECTION_END
+			pl.tag.position = Vector2(pl.view.size.x-pl.tag.size.x-14 if right else 14,10)
+			pl.map_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT
 		if instant:
 			pl.view.position = r.position
 			pl.view.size = r.size

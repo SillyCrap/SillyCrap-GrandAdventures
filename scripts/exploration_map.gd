@@ -74,8 +74,16 @@ func observe(slot: int, at: Vector3, footing: bool) -> bool:
 # The shaft is at a separate vertical layer. Show the same mine pin in
 # the exchange hall, rather than losing the player's map marker underground.
 func _mine_center(x: Vector3) -> Vector3:
-	var exchange := JadeMine.INSIDE + Vector3(0,0,-JadeMine.SHAFT)
-	return exchange if x.y < -100.0 else _real_anchors.get("jade_mine", JadeMine.MOUTH)
+	if x.y >= -100.0:
+		return _real_anchors.get("jade_mine", JadeMine.MOUTH)
+	# The portal is at the near wall, 22 m short of the hall center. A
+	# single 14 m pin there misses the Exchange and most of the shaft.
+	var entry := JadeMine.INSIDE
+	var edge := entry.z - JadeMine.SHAFT
+	var half := JadeMine.HALL
+	if x.z <= edge and x.z >= edge-2.0*half and absf(x.x-entry.x) <= half:
+		return Vector3(x.x,entry.y,x.z)
+	return Vector3(entry.x,entry.y,clampf(x.z,edge,entry.z))
 
 
 func snapshot(slot: int) -> Dictionary:

@@ -36,6 +36,10 @@ func _run() -> void:
 		RenderingServer.render_loop_enabled = false
 	main.start(4)
 	_check(main.players.size() == 5, "Expected five local seats")
+	if rendered:
+		# Let the opening instruction fade before photographing chart notifications.
+		for frame in 146:
+			await physics_frame
 	var default_far := []
 	for i in main.players.size():
 		var pl = main.players[i]
@@ -62,6 +66,15 @@ func _run() -> void:
 			for effect in [other.cam.flakes,other.cam.haze,other.cam.glints,
 					other.cam.wind_fx.spindrift,other.cam.wind_fx.billows,other.cam.wind_fx.air_lines]:
 				_check(((cam.cam.cull_mask & effect.layers) != 0) == (other == pl), "Cross-view weather")
+	_check(main.last_flash != "New place marked on the World Map","Discovery leaked into shared banner")
+	_check(main.exploration_map.snapshot(2).marker_id == "jade_mine","Missing Exchange pin")
+	_check(main.exploration_map.snapshot(1).marker_id == "lantern_town","P2 moved P1's marker")
+	_check(main.players[1].map_notice.visible,"Missing mine discovery notification")
+	_check(main.exploration_map.snapshot(1).visited.has("jade_mine"),"Party didn't get the mine pin")
+	for pl in main.players:
+		_check(pl.map_notice.get_parent() == pl.tag,"Discovery belongs to the wrong view")
+		var name_box: Rect2 = pl.tag.get_global_rect()
+		_check(pl.view.get_global_rect().grow(1).encloses(name_box),"Tag outside its view")
 	_check(main._mobile_budget.count() == 0, "Remote players' neighbors were parked")
 	if rendered:
 		RenderingServer.render_loop_enabled = true
@@ -78,8 +91,9 @@ func _run() -> void:
 		pl.pet.global_position = Vector3(2+i, .22, 8.0)
 		pl.pet.velocity = Vector3.ZERO
 		pl.cam.snap()
-	for i in 40:
+	for i in 100:
 		await physics_frame
+	_check(not main.players[1].map_notice.visible,"Stale map notice")
 	for i in main.players.size():
 		var pl = main.players[i]
 		_check(pl.cam.cam.far == default_far[i] and not pl.route_hint.visible, "Outdoor camera failed to reset")
