@@ -41,6 +41,10 @@ func build(berth: Vector3, next_stop: Vector3, rock_surface: Terrain = null) -> 
 	_east_cargo_spur()
 	preload("res://scripts/cloud_long_quay.gd").build(self)
 	preload("res://scripts/cloud_quay_vapor.gd").attach(self,_rock_surface)
+	# The three low scenic banks are baked and separately culled; existing
+	# narrow wind ribbons remain, and no collider/weather effect is added.
+	if _rock_surface != null:
+		add_child(preload("res://assets/scenery/cloud_dock_cumulus.scn").instantiate())
 	preload("res://scripts/cloud_rock_walk.gd").attach(self,_rock_surface)
 	preload("res://scripts/cloud_ice_trees.gd").build(self,_rock_surface,_rock_mesh_vertices)
 	preload("res://scripts/cloud_far_wharves.gd").attach(self,_rock_surface)

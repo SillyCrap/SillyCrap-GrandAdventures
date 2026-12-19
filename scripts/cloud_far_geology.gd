@@ -143,18 +143,16 @@ static func _bench(st: SurfaceTool,s: Vector4,k: int) -> void:
 ## the scarp hangs forward on ledges and recedes into scored drainage cuts.
 static func _eroded_massif(st: SurfaceTool) -> void:
 	var profile := PackedVector2Array([
-		Vector2(50,72),Vector2(57,82),Vector2(61,91),Vector2(67,94),
-		Vector2(71,93.5),Vector2(76,93.0),Vector2(81,91.2),Vector2(86,85.8),
-		Vector2(90,83.5),Vector2(93,86.5),Vector2(99,94.2),Vector2(103,96.7),
-		Vector2(109,97.6),Vector2(113,96.2),Vector2(117,92.7),Vector2(121,89.4),
-		Vector2(127,94.3),Vector2(132,100.0),Vector2(139,101.6),Vector2(145,100.8),
-		Vector2(149,97.9),Vector2(153,94.8),Vector2(158,92.7),Vector2(164,87.6),
-		Vector2(169,81.5),Vector2(173,74.2)])
-	var bands := PackedFloat32Array([0.0,0.24,0.44,0.49,0.66,0.72,0.87,0.93,1.0,0.98,0.73,0.15,0.0])
-	var depths := PackedFloat32Array([-140.5,-142.5,-147.1,-146.0,-150.8,-150.1,-156.6,-156.0,-161.0,-167.5,-174.7,-180.1,-181.0])
+		Vector2(49,66),Vector2(57,76),Vector2(63,88),Vector2(69,94.2),Vector2(76,94.3),
+		Vector2(82,92.1),Vector2(89,86.2),Vector2(97,85.3),Vector2(103,91.7),
+		Vector2(109,101.2),Vector2(115,101.6),Vector2(121,98.2),Vector2(125,91.6),
+		Vector2(129,92.1),Vector2(136,107.1),Vector2(145,107.4),Vector2(154,101.7),
+		Vector2(161,93.8),Vector2(170,83.6),Vector2(175,69.0)])
+	var bands := PackedFloat32Array([0.,.20,.34,.38,.50,.58,.62,.74,.82,.855,.93,.975,1.,.92,.68,.36,.12,.0])
+	var depths := PackedFloat32Array([-141.,-142.3,-147.3,-145.5,-151.3,-154.8,-153.0,-158.9,-160.,-159.2,-164.,-167.,-171.4,-174.3,-177.4,-181.,-184.,-187.])
 	var rows: Array[PackedVector3Array] = []
-	for i in 83:
-		var x := minf(173.0,50.0+float(i)*1.5)
+	for i in 70:
+		var x := minf(175.0,49.0+float(i)*1.82608696)
 		var crest := _height_profile(profile,x)
 		var row := PackedVector3Array()
 		for j in bands.size():
@@ -163,13 +161,16 @@ static func _eroded_massif(st: SurfaceTool) -> void:
 			var ravine := pow(0.5+0.5*sin((x+j*0.53)*0.305+sin(x*.085)*1.3),5.0)
 			var chip := .68*sin(x*1.31+j*1.27)+.38*cos(x*.67-j*2.01)
 			var wash := pow(0.5+0.5*sin(x*.71+j*.61+1.14*cos(x*.23)),8.0)
-			var scour := (ravine + .32*wash) * sin(PI*w*.93)
+			var trunk_a := exp(-pow((x-(104.5-6.*w+2.2*sin(w*7.7)))/2.76,2.0))
+			var trunk_b := exp(-pow((x-(141.4+7.1*w-3.2*sin(w*6.5)))/2.94,2.0))
+			wash += maxf(trunk_a,trunk_b)*smoothstep(.16,.48,w)*(1.-smoothstep(.91,1.,w))
+			var scour := (ravine + .38*wash) * sin(PI*w*.93)
 			var z := depths[j] + 1.8*sin(x*.082) + .9*sin(x*.31+j*.3)
 			if j < 8:
-				z -= scour*3.7
+				z -= scour*5.8
 				z += .82*sin(x*.23+j*1.81)*w
-			var y := lerpf(skirt,crest,w)+chip*minf(w*2.5,1.0)-2.9*scour
-			row.append(Vector3(x,y,clampf(z,-181.19,-137.5)))
+			var y := lerpf(skirt,crest,w)+chip*minf(w*2.5,1.0)-4.6*scour
+			row.append(Vector3(x,y,clampf(z,-188.,-138.9)))
 		rows.append(row)
 	for i in rows.size()-1:
 		for j in bands.size()-1:
@@ -199,7 +200,7 @@ static func _massif_tri(st: SurfaceTool,a: Vector3,b: Vector3,c: Vector3) -> voi
 		var smooth_normal := Vector3(0.16*cos(p.x*.27), 0.72, 0.69).normalized()
 		if p.z < -168.0:
 			smooth_normal.z *= -1.0
-		var normal := smooth_normal.lerp(face,.42).normalized()
+		var normal := smooth_normal.lerp(face,.62).normalized()
 		st.set_color(Color(0.4,0.4,0.4,0.2))
 		st.set_normal(normal)
 		st.add_vertex(p)
