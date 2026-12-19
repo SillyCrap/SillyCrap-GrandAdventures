@@ -43,13 +43,49 @@ verified. A local Godot test is distinct from a phone or online test.
 | Frostbite Monastery | 7.7/10 | Give the pilgrim stair a real inner hall and establish a stronger ridge silhouette. |
 | Cloud Dock | About 7/10 | Break the long quay into layered landings and test more working crane activity. |
 | Alf's plateau farm | About 8/10 | Improve the outside skyline and add more evidence of daily life around the homestead. |
-| Honey Bog and Bee Cave | About 8/10 | Fit the entrance arch into continuous mountain rock and add more depth to its interior shelves. |
+| Honey Bog and Bee Cave | About 8/10 | Check the stone arch from the moving camera and add more depth to the interior shelves. |
 | Mount Gloom outer crater | 7.4/10 | Expand the silhouette of the ash column and tie its foot into the surrounding ridge. |
-| Jadeite Exchange workface | About 7.2/10, up from 6.5 | Improve layered illumination and honey material in the wider hall; other mine rooms not graded. |
+| Jadeite Exchange workface | About 7.2/10, up from 6.5 | Check the new honey and lantern lighting from the upper galleries. Other mine rooms still need review. |
 
 Other major locations, including Wind-Bell Fortress, Medusa's retreat/shrine,
 the main hub and their connecting routes, should be reviewed and graded
 from the current draft before claiming map-wide coverage.
+
+## Honey Bog and Jadeite route
+
+- [x] Compare the boardwalk approach with `1797474320644.jpg`. Drooping
+  willows frame the pavilion, rope rails follow the planks and pads drift
+  over rippled honey. The Bee Cave stone follows the playable tunnel rim.
+- [x] Compare the Exchange with `1797488679737.jpg` and `1797488179027.jpg`.
+  Separate the green ore from the amber runoff and light the Line 3 stop.
+- [x] Walk Stiffles and Larry from the shaft to Mount Gloom without jumping.
+  Follow the amber arrows past the cart and take the gold arch on the left.
+  Check each player's prompts and camera reset with
+  `godot --headless --fixed-fps 60 --script tests/jade_route_qa.gd`.
+- [ ] Walk the boardwalk and upper galleries with a moving camera. Check
+  foliage transitions, fog, route signs and the lanterns in split screen.
+- [ ] On Android, record cold load time, peak memory and frame times entering
+  and leaving the bog. Repeat after a second visit on the same device.
+
+### Boardwalk rendering check
+
+After import, run from the project root with a display attached. Append
+`-- /path/to/bog.png` to capture the view.
+
+```sh
+godot --rendering-method gl_compatibility --fixed-fps 60 --resolution 800x450 --script tools/qa/honey_bog_view.gd
+```
+
+Godot 4.8, Mesa llvmpipe, mobile budget enabled, 1276 × 716 player
+viewport. The two local runs used the same available assets and camera
+with fog and the character visible. Draws and primitives include shadows.
+Memory is the renderer's estimate for the whole scene.
+
+| Boardwalk view | Before (`e399fe2`) | After |
+| --- | ---: | ---: |
+| Draw calls | 3,639 | 2,864 |
+| Primitives | 2,602,277 | 2,542,366 |
+| Renderer memory | 721 MiB | 562 MiB |
 
 ## After the 10/10 map pass
 

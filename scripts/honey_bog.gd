@@ -1387,9 +1387,9 @@ static func _willow_branchlets() -> ArrayMesh:
 		var tint_wood := Color(0.23,0.16,0.070)
 		# Two narrow, tapered ribbons join each hanging branchlet to the crown.
 		# They use the same deformation as each attached blade at that height.
-		for segment in 5:
-			var lo := float(segment) / 5.0
-			var hi := float(segment+1) / 5.0
+		for segment in 3:
+			var lo := float(segment) / 3.0
+			var hi := float(segment+1) / 3.0
 			var first := radial * (0.08 + 0.22 * lo) + Vector3.DOWN * lo * len
 			var next := radial * (0.08 + 0.22 * hi) + Vector3.DOWN * hi * len
 			for side: Vector3 in [radial, Vector3.UP.cross(radial)]:
@@ -1414,14 +1414,12 @@ static func _willow_branchlets() -> ArrayMesh:
 			var heel := tip_at
 			var left := heel + direction*length*0.40 - leaf_side*length*0.20
 			var right := heel + direction*length*0.41 + leaf_side*length*0.19
-			var ridge := heel + direction*length*0.44 + fold
 			var point := heel + direction*length
-			var verts := [heel,left,ridge, heel,ridge,right, ridge,left,point, ridge,point,right]
-			var uv := [Vector2(0.5,0),Vector2(0,0.41),Vector2(0.5,0.44),
-				Vector2(0.5,0),Vector2(0.5,0.44),Vector2(1,0.41),
-				Vector2(0.5,0.44),Vector2(0,0.41),Vector2(0.5,1),
-				Vector2(0.5,0.44),Vector2(0.5,1),Vector2(1,0.41)]
-			# Hard leaf folds catch light at a different angle from the neighboring blade.
+			# The crease runs from heel to point. Lower both edges instead of
+			# splitting each half of every small blade around a fifth vertex.
+			var verts := [heel,left-fold,point, heel,point,right-fold]
+			var uv := [Vector2(0.5,0),Vector2(0,0.41),Vector2(0.5,1),
+				Vector2(0.5,0),Vector2(0.5,1),Vector2(1,0.41)]
 			for k in verts.size():
 				st.set_smooth_group(-1)
 				st.set_uv(uv[k])
@@ -1791,9 +1789,11 @@ func _bank_stones(terrain: Terrain, profiles: Array[PackedFloat32Array]) -> void
 				if trail_near(Vector2(base.x,base.z),1.5) or _near_deck(Vector2(base.x,base.z),1.62):
 					continue
 				base.y = terrain.ground_y(base.x,base.z)-0.013
-				var scale_ := Vector3(1.35,1.84+0.53*sin(i+j),1.35)
+				var scale_ := Vector3(1.16,1.23+0.61*sin(i*1.7+j*2.3),1.16)
 				fringe.append(Transform3D(Basis(Vector3.UP,angle).scaled_local(scale_),base))
-	_multi(_leaf_fan(true),fringe,"BankGrasses")
+	var bank_grass := _leaf_fan(true)
+	bank_grass.surface_set_material(0,_wetland_leaf(Color("#738d3e")))
+	_multi(bank_grass,fringe,"BankGrasses")
 	for key in POOLS.size():
 		var pool: Vector3 = POOLS[key]
 		for group in 8:

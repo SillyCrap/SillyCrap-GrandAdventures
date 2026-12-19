@@ -272,7 +272,11 @@ func _grade_at_station(idx: int) -> float:
 	return (2.0 * prev * next) / (prev + next)
 
 
-func _ring(center: Vector3, right: Vector3, n: int) -> PackedVector3Array:
+static func entrance_rim() -> PackedVector3Array:
+	return _ring(ROUTE[0], Vector3.RIGHT, 0)
+
+
+static func _ring(center: Vector3, right: Vector3, n: int) -> PackedVector3Array:
 	var pts := PackedVector3Array()
 	var s := 1.0 + sin(float(n) * 0.43) * 0.035
 	pts.append(center - right * HALF_W * s)

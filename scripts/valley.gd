@@ -516,9 +516,7 @@ func _mouth(terrain: Terrain) -> void:
 		cave_passage.skylight_patch, 1 | CAVE_LAYER, BeeCavePassage.SHAFT_R * 0.89, 0.58)
 	var glow := OmniLight3D.new(); glow.light_color = Color(1.0, 0.7, 0.25); glow.light_energy = 2.05; glow.omni_range = 12.0
 	glow.position = MOUTH + Vector3(0, 2.2, 1.0); add_child(glow)
-	var sign := Label3D.new(); sign.text = "~ BEE CAVE ~"; sign.font_size = 56; sign.pixel_size = 0.008
-	sign.modulate = Color(1.0, 0.82, 0.3); sign.outline_size = 10; sign.position = MOUTH + Vector3(0, 6.4, 2.2)
-	add_child(sign)
+	# The approach is signed at the timber landing. Keep the skyline clear.
 	# A discovery trigger only; the character walks through the same collision surface.
 	cave_entry = BeeCavePassage.ROUTE[-2]
 	mouth_area = Area3D.new()

@@ -44,6 +44,7 @@ static func add_to(parent: Node3D, terrain: Terrain, mouth: Vector3) -> void:
 			var i := row * COLS + col
 			_face_triangle(st, mouth, face_grid[i], face_grid[i + 1], face_grid[i + COLS])
 			_face_triangle(st, mouth, face_grid[i + 1], face_grid[i + COLS + 1], face_grid[i + COLS])
+	_join_tunnel(st, terrain, mouth)
 	st.generate_normals()
 	var headwall := MeshInstance3D.new()
 	headwall.mesh = st.commit()
@@ -238,6 +239,32 @@ static func _face_triangle(st: SurfaceTool, mouth: Vector3, a: Vector3, b: Vecto
 		for v: Vector3 in [crown_edge[0], crown_edge[i], crown_edge[i + 1]]:
 			st.set_uv(Vector2(v.x + v.y * 0.28, v.z + v.y * 0.35) * 0.29)
 			st.add_vertex(v)
+
+
+## Roll the cut stone back to the exact edge of the walkable shell.
+## Keep this in the headwall surface. The passage owns all collision.
+static func _join_tunnel(st: SurfaceTool, terrain: Terrain, mouth: Vector3) -> void:
+	var rim := BeeCavePassage.entrance_rim()
+	var last := PackedVector3Array()
+	for i in rim.size():
+		var q := rim[i] - mouth
+		var outward := Vector3(q.x, maxf(0.0,q.y - 2.55) * 1.48, 0).normalized()
+		var ridge := rim[i] + outward * (0.36 + 0.14*sin(i*1.74))
+		ridge.z += 0.15 + 0.18*cos(i*2.21)
+		var end := q + outward * (0.93 + 0.17*cos(i*3.57))
+		var embed := _face_depth(terrain,mouth,end.x,end.y) - 0.42
+		var edge := Vector3(mouth.x+end.x,mouth.y+end.y,embed)
+		if i == 0 or i == rim.size()-1:
+			edge.y -= 0.60
+			ridge.y -= 0.38
+		var row := PackedVector3Array([rim[i],ridge,edge])
+		if i > 0:
+			for j in 2:
+				st.set_smooth_group(-1)
+				for v: Vector3 in [last[j],last[j+1],row[j],row[j],last[j+1],row[j+1]]:
+					st.set_uv(Vector2(v.x+v.y*0.28,v.z+v.y*0.35)*0.29)
+					st.add_vertex(v)
+		last = row
 
 
 static func _outcrop_edge(p: Vector3) -> float:
