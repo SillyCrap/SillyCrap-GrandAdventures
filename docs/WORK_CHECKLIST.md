@@ -13,6 +13,8 @@ This is the shared handoff for humans and coding assistants. It tracks what is o
 **Status key:** `Open` = available; `In progress` = claimed; `Prototype verified` = isolated evidence, not active in the game; `Review / verify` = check linked code before treating as done; `Blocked` = named prerequisite; `Later` = deliberately deferred.  
 **Priorities:** P0 blocks exploration or progression; P1 is a major fix or feature; P2 is polish or expansion. Ordering within a priority is a recommendation, not a release promise.
 
+**Quick access:** [Refresh the atlas flyover screenshots](ATLAS_SCREENSHOTS.md) from the current game checkout after a world change.
+
 ## Start here: traversal and regressions
 
 | ID | Priority / status | Work | Acceptance / handoff |
@@ -44,7 +46,7 @@ This is the shared handoff for humans and coding assistants. It tracks what is o
 | PERF-01 | P1 · Review / verify | Render distance, terrain chunking and frame pacing | Review [PR #67](https://github.com/SillyCrap/SillyCrap-GrandAdventures/pull/67). Compare the same route and camera on PC and Android; measure frame times, submitted geometry and memory. Don't use screenshots or software rendering as proof of a device fix. User asked not to prioritize tuning their specific phone over work on the world. |
 | BEE-01 | P1 · Open | Add the postgame city of Grand Bee-latis | True Queen Bee ending opens a separate Bee Cave gate. Preserve the normal cave routes and the save; reveal an explorable city ruled by queen bees. [Reference and implementation notes](#grand-bee-latis--bee-01). |
 | ATLAS-01 | P1 · Review / verify | Illustrated mystery locations on the world map | [Follow-up branch](https://github.com/SillyCrap/SillyCrap-GrandAdventures/commit/05005c95ed1665b123bcaf88640c9a10a6de07d3): overlapping, rotated grayscale pieces under the chart, subtle grain, and a color discovery cutout attached to its pin without leaving the map. Ten original discovery plates and eight separately marked proposals. Desktop pause-map tests pass; the current grayscale survey pieces use reference art pending ATLAS-02. No new APK. |
-| ATLAS-02 | P1 · In progress | Replace atlas survey placeholders with full-effects flyover captures | Take distant, high-detail three-quarter views with the actual game fog, weather, NPCs and player characters retained. Keep clean originals; grain only the map copies. Cloud software runs positioned the camera but have not returned usable full-effects frames. Don't use stripped-down geometry renders or send draft screenshots as final. [Authoring notes and capture probe](https://github.com/SillyCrap/SillyCrap-GrandAdventures/blob/05005c95ed1665b123bcaf88640c9a10a6de07d3/docs/mystery-atlas.md). |
+| ATLAS-02 | P1 · In progress | Replace atlas survey placeholders with full-effects flyover captures | Take distant, high-detail three-quarter views with the actual game fog, weather, NPCs and player characters retained. Keep clean originals; grain only the map copies. Dedicated survey camera is verified on Lantern Town; the new batch still needs visual review and atlas integration. Don't use stripped-down geometry renders or send draft screenshots as final. [Authoring notes and capture probe](https://github.com/SillyCrap/SillyCrap-GrandAdventures/blob/05005c95ed1665b123bcaf88640c9a10a6de07d3/docs/mystery-atlas.md). |
 | POLISH-01 | P2 · Later | Officer's snow cone | After the 10/10 map pass: pull out a cone, scoop clean snow, and eat it. |
 
 ## Location ratings · 10/10 target for every area
