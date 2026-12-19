@@ -164,8 +164,13 @@ func build() -> MountainLevel:
 	Valley.cave_layers.call_deferred(mine)                              # (no sunshine down the mine)
 	_guru(Vector3(10.6, TERRACE_TOP, -32.0))                            # Stiffles, meditating, where she used to be
 	for b in [[Vector3(-235, -60, -250), Vector3(-218, 300, 120)], [Vector3(155, -60, -250), Vector3(170, 300, 120)],
-			[Vector3(-235, -60, -250), Vector3(170, 300, -235)], [Vector3(-235, -60, 105), Vector3(170, 300, 120)]]:
+			[Vector3(-235, -60, 105), Vector3(170, 300, 120)]]:
 		wall(b[0], b[1])                                            # (the edge of the world, unseen)
+	# The old north edge predates High Mountain. Its diagonal trail now
+	# crosses this strip from Summit Camp, where the Cloud Dock ferry lands.
+	# Keep the flank guards; leave the trail and its shoulders open.
+	wall(Vector3(-235, -60, -250), Vector3(10, 300, -235))
+	wall(Vector3(57, -60, -250), Vector3(170, 300, -235))
 	_trees()
 	_details()
 	_pockets()
