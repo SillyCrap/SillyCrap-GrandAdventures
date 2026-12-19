@@ -107,7 +107,7 @@ These are build notes, not placement approvals. Check each proposed footprint in
 
 ### Cat Burglar Pirate Docks · DOCK-02 / ART-04
 - **Concept:** [Pirate hideout reference](https://drive.google.com/file/d/1HBJf0uDQnnskbajE5QmqpIPQPIl-fPgA/view?usp=drivesdk). Hide tiered timber decks on a cloud-facing cliff spur. Use cargo nets, cranes and pirate pennants to distinguish it from a passenger port.
-- **Gameplay rule:** The dolphins are scenery only. No call, mount, board, transfer, or ferry-map stop. They should launch visibly and disappear into the clouds, as a nod to the separate pirate-cat game. Keep that flight path clear of the playable passenger circuit.
+- **Part I gameplay rule:** The dolphins are scenery only. No call, mount, board, transfer, or ferry-map stop. They should launch visibly and disappear into the clouds. Keep that flight path clear of the playable passenger circuit. A separate story departure with the pirate cats is deferred to [Part II](#part-ii--last-on-the-checklist), not a Part I ferry.
 - **First check:** Find a sheltered approach with a view of the launch and a clean cloud exit. Exact placement is open.
 
 ### Carl's Quiet Terrace · ART-04 / ART-05
@@ -168,3 +168,14 @@ These are build notes, not placement approvals. Check each proposed footprint in
 | ID | Verified result | Commit/build and test evidence |
 | --- | --- | --- |
 | — | Move future verified fixes here; leave prototype and review rows open above. | — |
+
+## Part II · Last on the checklist
+
+### PART2-01 · Stiffles and the way of the Goat
+
+**Deferred. Start only after Part I is finished.** After the player wins Part I, the Cat Burglar Pirate Docks become the departure point for a new adventure with the pirate cats. Stiffles and a cat companion set sail for the cloud cities. Larry stays behind; the travelling duo for Part II is Stiffles and the cat.
+
+- Keep the departure locked throughout Part I and separate from the ordinary dolphin ferry network. Existing scenic dolphin flights remain unboardable.
+- Keep this separate from the Grand Bee-latis cave gate. The city unlock and the Part II departure are distinct postgame beats.
+- Before calling it done, verify that the departure is locked before the Part I story win, opens after it, and that the new adventure starts with Stiffles and the cat, not Larry.
+
