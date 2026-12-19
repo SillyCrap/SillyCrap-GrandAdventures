@@ -137,6 +137,12 @@ Source inspection shows the intended legs; walk and ride them in a full build wi
 - [ ] Give every port a marked boarding side, clear disembark area, a holding berth, and separate approach and departure arcs. Keep enough clearance for dolphins to bank, flare and flap with riders aboard; do not park extras in the active flight corridor.
 - [ ] Test every leg and a complete circuit in-game. Check approaches and departures against terrain, ropes, roofs, dock edges, other dolphins and player/camera envelopes. Test two riders, one player left behind, late boarding, disembarking, and returning to the start. No clip claims until tested in motion.
 
+## Passage and connector dressing
+
+- [ ] Walk every playable connector in both directions and list stretches that feel empty or repetitive. Start with the mine drifts and the mountain approaches between settlements, then the cave entrances, high passes and dock approaches. Mark the route and camera angle for each gap.
+- [ ] Give each stretch one feature that belongs there: loading gear and survey marks in the mine, a wind shelter or lookout on the high trail, or ferry supplies and waiting passengers at a port. Use local rock, snow and water to frame it. Keep a few quiet stretches for pacing rather than carpeting every passage with props.
+- [ ] Put discoveries and activity in side pockets, not down the center. Keep signs readable from both directions, preserve cart and ferry clearance, and test with two players before closing the item.
+
 ## After the 10/10 map pass
 
 - [ ] **Police officer's snow cone.** Animate the cop taking out a cone,
