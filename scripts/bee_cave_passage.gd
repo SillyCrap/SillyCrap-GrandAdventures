@@ -10,6 +10,10 @@ const SHAFT := Vector2(-180.45, -148.4)
 const SHAFT_R := 2.1
 const HALF_W := 3.28
 const ROOF_H := 5.0
+# Keep the walkable apron, but start the stone sleeve at the recessed
+# third cut in the ramp. The front part is open to the mountainside.
+const ROCK_LIP_STATION := 3
+const ROCK_LIP_Z := -136.5
 const ROUTE := [
 	Vector3(-181.0, -30.10, -134.25), Vector3(-181.0, -30.09, -138.0),
 	Vector3(-181.0, -31.61, -142.15), Vector3(-181.0, -34.80, -147.20),
@@ -21,13 +25,13 @@ const ROUTE := [
 # Front silhouette: a slanting seam below a fractured, off-centre roof.
 # The first and last vertices are the existing, unchanged ramp edges.
 const MOUTH_SECTION := [
-	Vector3(-3.28, 0.00, 0.00), Vector3(-3.43, 2.00, 0.16),
-	Vector3(-3.78, 2.96, 0.25), Vector3(-3.25, 3.63, 0.04),
-	Vector3(-2.80, 3.82, -0.15), Vector3(-2.24, 4.21, -0.36),
-	Vector3(-1.40, 4.48, -0.24), Vector3(-0.49, 5.00, 0.04),
-	Vector3(0.43, 5.82, 0.26), Vector3(1.36, 5.68, 0.07),
-	Vector3(2.21, 5.00, -0.30), Vector3(2.88, 4.45, -0.23),
-	Vector3(3.31, 3.09, -0.03), Vector3(3.56, 2.07, 0.19),
+	Vector3(-3.28, 0.00, 0.00), Vector3(-3.42, 1.86, 0.29),
+	Vector3(-3.64, 2.64, 0.15), Vector3(-3.20, 3.08, 0.53),
+	Vector3(-2.78, 3.26, -0.19), Vector3(-2.28, 3.92, -0.51),
+	Vector3(-1.42, 4.02, -0.08), Vector3(-0.58, 4.71, 0.32),
+	Vector3(0.36, 5.61, 0.38), Vector3(1.28, 5.19, -0.19),
+	Vector3(2.06, 4.50, -0.52), Vector3(2.72, 4.40, 0.14),
+	Vector3(3.26, 3.03, 0.02), Vector3(3.52, 1.82, 0.45),
 	Vector3(3.28, 0.00, 0.00),
 ]
 
@@ -80,12 +84,12 @@ static func protects_fall(pos: Vector3) -> bool:
 func build(terrain: Terrain, light_layers: int) -> BeeCavePassage:
 	name = "ContinuousBeeCaveTunnel"
 	var floor_mat := Mats.snowy(Mats.stone_texture(), 0.28, 0.0, Color(0.46, 0.34, 0.22), false, 0.98, 0.80)
-	var rock := Terrain.material()
 	var cavern_rock := preload("res://scripts/bee_chamber_forms.gd").material()
 	var floor_faces: Array[Vector3] = []
 	var near_floor_faces: Array[Vector3] = []
 	var wall_faces: Array[Vector3] = []
 	var near_wall_faces: Array[Vector3] = []
+	var visible_recess: Array[Vector3] = []
 	var stations := _stations()
 	var rims: Array[PackedVector3Array] = []
 	for i in stations.size():
@@ -97,15 +101,29 @@ func build(terrain: Terrain, light_layers: int) -> BeeCavePassage:
 		var center := (stations[i] + stations[i + 1]) * 0.5
 		var outside := center.z > -141.4
 		var floor_buf: Array[Vector3] = near_floor_faces if outside else floor_faces
-		var wall_buf: Array[Vector3] = near_wall_faces if outside else wall_faces
+		# The dark seam in the exterior view sat where the indoor-only
+		# mesh cut in. Leave a few metres of real interior rock visible
+		# from the outside camera, without revealing the Queen's chamber.
+		var wall_buf: Array[Vector3]
+		if outside:
+			wall_buf = near_wall_faces
+		elif center.z > -153.3:
+			wall_buf = visible_recess
+		else:
+			wall_buf = wall_faces
 		_quad(floor_buf, a[-1], a[0], b[-1], b[0])
+		if i < ROCK_LIP_STATION:
+			continue
 		for k in a.size() - 1:
 			var m := (a[k] + a[k + 1] + b[k] + b[k + 1]) * 0.25
 			if k >= 2 and k <= 9 and Vector2(m.x, m.z).distance_squared_to(SHAFT) < SHAFT_R * SHAFT_R:
 				continue
 			_quad(wall_buf, a[k], a[k + 1], b[k], b[k + 1])
 	_surface("MouthFloor", near_floor_faces, floor_mat, 1 | light_layers, false)
-	_surface("MouthRock", near_wall_faces, rock, 1 | light_layers)
+	# Use one material across the entrance and cave. Lighting and depth,
+	# not a circular change of material, define the mouth.
+	near_wall_faces.append_array(visible_recess)
+	_surface("MouthRock", near_wall_faces, cavern_rock, 1 | light_layers)
 	_surface("TunnelFloor", floor_faces, floor_mat, light_layers, false)
 	# The last tunnel protrudes into the chamber so the outdoor cliff
 	# surface can be seen from behind. Give it the cave’s own triplanar
@@ -121,6 +139,16 @@ func build(terrain: Terrain, light_layers: int) -> BeeCavePassage:
 	skylight_surface = Vector3(SHAFT.x, maxf(skylight_ceiling.y + 0.85, terrain.ground_y(SHAFT.x, SHAFT.y) + 0.16), SHAFT.y)
 	skylight_patch = Vector3(SHAFT.x + 0.8, floor_at_z(SHAFT.y - 1.05) + 0.05, SHAFT.y - 1.05)
 	_skylight_roof_joint(stations, rims, cavern_rock, light_layers)
+	# Warm light bounces into the uneven roof above the inlet; it cannot
+	# reach the boardwalk. The far end stays dark and cool with shaft light.
+	var ledge_glow := OmniLight3D.new()
+	ledge_glow.position = Vector3(-178.84, -27.63, -138.80)
+	ledge_glow.light_color = Color(1.0, 0.61, 0.29)
+	ledge_glow.light_energy = 0.84
+	ledge_glow.omni_range = 5.7
+	ledge_glow.omni_attenuation = 1.56
+	ledge_glow.light_cull_mask = 1 | light_layers
+	add_child(ledge_glow)
 	# Small localized practical lights keep the ramp readable without lighting the Bog globally.
 	for index in [2, 4, 6]:
 		var p: Vector3 = ROUTE[index]
@@ -252,7 +280,7 @@ func _terminal_bedding(stations: Array[Vector3], rims: Array[PackedVector3Array]
 	_surface("CavernTunnelRockBedding",bedding,rock,mask,false)
 
 
-func _stations() -> Array[Vector3]:
+static func _stations() -> Array[Vector3]:
 	var points: Array[Vector3] = []
 	for i in ROUTE.size() - 1:
 		var a: Vector3 = ROUTE[i]
@@ -272,7 +300,7 @@ func _stations() -> Array[Vector3]:
 	return points
 
 
-func _grade_at_station(idx: int) -> float:
+static func _grade_at_station(idx: int) -> float:
 	if idx == 0 or idx == ROUTE.size() - 1:
 		return 0.0
 	var a: Vector3 = ROUTE[idx - 1]
@@ -286,7 +314,7 @@ func _grade_at_station(idx: int) -> float:
 
 
 static func entrance_rim() -> PackedVector3Array:
-	return _ring(ROUTE[0], Vector3.RIGHT, 0)
+	return _ring(_stations()[ROCK_LIP_STATION], Vector3.RIGHT, ROCK_LIP_STATION)
 
 
 static func _ring(center: Vector3, right: Vector3, n: int) -> PackedVector3Array:
@@ -300,12 +328,29 @@ static func _ring(center: Vector3, right: Vector3, n: int) -> PackedVector3Array
 		pts.append(center + right * (cos(a) * HALF_W * s + uneven) + Vector3.UP * (2.95 + sin(a) * (ROOF_H - 2.95) + uneven))
 	pts.append(center + right * (HALF_W + 0.08) * s + Vector3.UP * 2.13)
 	pts.append(center + right * HALF_W * s)
-	# Decay the fracture before the existing terrain cut and daylight shaft.
-	# Only the first few metres change; floor vertices and route do not move.
-	var mouth_weight := smoothstep(-140.0, ROUTE[0].z, center.z)
-	if mouth_weight > 0.0:
+	# Hold the uneven ceiling farther back than the sidewall fracture so
+	# the view into the mountain does not end on a second round arch.
+	var side_weight := smoothstep(-140.0, ROCK_LIP_Z, center.z)
+	var roof_weight := smoothstep(-145.6, ROCK_LIP_Z, center.z)
+	if roof_weight > 0.0:
 		for k in range(1, pts.size() - 1):
-			pts[k] = pts[k].lerp(center + MOUTH_SECTION[k], mouth_weight)
+			var original := pts[k]
+			var fractured: Vector3 = center + MOUTH_SECTION[k]
+			var blend := roof_weight if k >= 3 and k <= 11 else side_weight
+			pts[k] = original.lerp(fractured, blend)
+			pts[k].x = lerpf(original.x, fractured.x, side_weight)
+			pts[k].z = lerpf(original.z, fractured.z, side_weight)
+	# Cut shallow faults across the first run. Keep the first rim exact,
+	# nudge only overhead faces and return to the old shaft envelope.
+	var bedding := (1.0 - smoothstep(-139.4, ROCK_LIP_Z, center.z)) * smoothstep(-146.2, -142.0, center.z)
+	if bedding > 0.0:
+		var shoulder_cut := 0.21 * sin(center.z * 1.57) + 0.29 * sin(center.z * 0.53 + .41)
+		var ceiling_cut := 0.27 * sin(center.z * 1.17 + 0.45)
+		for k in range(3, 12):
+			var p := pts[k]
+			p.y += bedding * (ceiling_cut * (0.55 + 0.45 * sin(k*1.49))
+				+ shoulder_cut * (0.82 if k < 7 else -0.53))
+			pts[k] = p
 	return pts
 
 

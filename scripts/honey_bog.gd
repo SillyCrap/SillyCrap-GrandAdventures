@@ -261,7 +261,7 @@ func build(level) -> HoneyBog:
 		_amber_basin(pool, i, goop, edge)
 		_marsh_shore(pool, i, level.terrain, edge)
 		BogAtmosphere.add_bank_mist(self, Vector2(pool.x, pool.y), pool.z, y - SURFACE, i)
-	BogAtmosphere.add_valley_fog(self, y)
+	BogAtmosphere.add_valley_fog(self, y, POOLS)
 	for w in WALKS:
 		_boardwalk(w[0], w[1])
 	_pavilion(Vector3(-166.0, _deck_y(Vector2(-166, -88)) - 0.16, -88.0), 0.0)

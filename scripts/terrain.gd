@@ -675,8 +675,9 @@ func _plant_pine_groups(kit_pine: Array, candidates: Array, surface_vertices: Pa
 		var roll := variety.randf()
 		var use_clump := not sunlit and clump_mesh != null and roll < 0.24
 		# The clump GLB includes a single flat, wide molded snow shelf. It
-		# cannot follow the Jade pass shoulders: use the trimmed grove there.
-		if use_clump and _near_jade_pass(original.origin, 14.0):
+		# cannot follow the Jade pass shoulders or the Bee Cave scree.
+		var bee_scree := _bee_scree_pines(original.origin)
+		if use_clump and (bee_scree or _near_jade_pass(original.origin, 14.0)):
 			use_clump = false
 		var width_factor := variety.randf_range(0.76, 1.0)
 		var height_factor := lerpf(0.88, 1.03, variety.randf()) if sunlit else lerpf(0.94, 1.04, variety.randf())
@@ -692,6 +693,8 @@ func _plant_pine_groups(kit_pine: Array, candidates: Array, surface_vertices: Pa
 		var xf := Transform3D(turn * Basis.from_scale(shape * asset_unit), root)
 		var selected_mesh := clump_mesh if use_clump else pine_mesh
 		xf = _seat_jade_verge(xf, selected_mesh.get_aabb(), surface_vertices)
+		if bee_scree:
+			xf = _seat_bee_scree_pine(xf, selected_mesh.get_aabb().size.y, surface_vertices)
 		if use_clump:
 			clump_xf.append(xf)
 		elif sunlit:
@@ -703,6 +706,41 @@ func _plant_pine_groups(kit_pine: Array, candidates: Array, surface_vertices: Pa
 	if not clump_xf.is_empty():
 		_pine_grove(clump_mesh, clump_xf, "SnowyPineClumps")
 
+
+
+## The scarp above Bee Cave. Outside it, retain the original scatter and
+## its snow clumps; no change to the bog floor, walks, or physical terrain.
+static func _bee_scree_pines(at: Vector3) -> bool:
+	return at.x > -214.0 and at.x < -155.0 and at.z > -212.0 and at.z < -143.0 and at.y > -27.5
+
+
+## Local-space trunk ends in the trimmed "pines" kit (not the snow-slab clump).
+## The smaller trunks don't share the tallest tree's ground plane.
+const BEE_PINE_FEET := [Vector3(-0.003, -0.141, -0.096), Vector3(-0.290, -0.051, 0.104),
+	Vector3(0.111, -0.037, 0.394), Vector3(0.394, -0.021, -0.158)]
+
+
+func _seat_bee_scree_pine(xf: Transform3D, mesh_height: float, surface: PackedVector3Array) -> Transform3D:
+	var shape := xf.basis
+	var height := shape.y.length() * mesh_height
+	var down := 0.0
+	# Fit the trunks to the actual rendered triangles, not the uncarved
+	# collider. Tuck a wider grove into the pocket rather than burying
+	# half its height on uneven ground. Instance count and RNG stay fixed.
+	for width: float in [1.0, 0.77, 0.60, 0.48]:
+		xf.basis = Basis(shape.x * width, shape.y, shape.z * width)
+		var lo := INF
+		var hi := -INF
+		for foot: Vector3 in BEE_PINE_FEET:
+			var world := xf * foot
+			var fit := visual_surface_y(world.x, world.z, surface) - world.y
+			lo = minf(lo, fit)
+			hi = maxf(hi, fit)
+		down = lo
+		if hi - lo <= height * 0.24:
+			break
+	xf.origin.y += down - 0.15
+	return xf
 
 
 ## Close enough to the Jade pass to intersect the lane even as a full-size

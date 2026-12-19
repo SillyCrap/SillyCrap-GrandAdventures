@@ -1,6 +1,6 @@
 extends RefCounted
 class_name BeeCaveFacade
-## A fractured outcrop shaped round the tunnel, not a stack of reused props.
+## Fractured mountain bedding and an inset cave mouth.
 ## All trim is local art; BeeCavePassage owns the floor clearance.
 
 static func add_to(parent: Node3D, terrain: Terrain, mouth: Vector3) -> void:
@@ -9,7 +9,7 @@ static func add_to(parent: Node3D, terrain: Terrain, mouth: Vector3) -> void:
 	parent.add_child(root)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_smooth_group(0)
+	st.set_smooth_group(-1)
 	const COLS := 73
 	var levels := PackedFloat32Array([-0.82, -0.05, 0.66, 1.22, 1.94, 2.49, 3.08, 3.63,
 		4.13, 4.58, 5.05, 5.64, 6.31, 7.09, 7.88, 9.12, 10.6, 12.55, 15.62, 19.4, 24.1, 29.7])
@@ -19,6 +19,7 @@ static func add_to(parent: Node3D, terrain: Terrain, mouth: Vector3) -> void:
 		for col in COLS:
 			var x := lerpf(-17.2, 18.1, float(col) / (COLS - 1))
 			var h := levels[row] + sin(x * 0.52 + row * 1.31) * (0.11 + float(row) * 0.006)
+			h += sin(x * 1.14 + row * 0.83) * (0.10 + 0.20 * smoothstep(4.2, 8.0, absf(x)))
 			var y: float = mouth.y + h
 			var z := _face_depth(terrain, mouth, x, h)
 			face_grid[row * COLS + col] = Vector3(mouth.x + x, y, z)
@@ -35,7 +36,7 @@ static func add_to(parent: Node3D, terrain: Terrain, mouth: Vector3) -> void:
 				var above := face_grid[i + COLS]
 				var mid := lerpf(below.z, above.z, inverse_lerp(below.y, above.y, at.y))
 				var weight := smoothstep(3.9, 11.8, absf(at.x - mouth.x) + maxf(0.0, at.y - mouth.y - 5.3))
-				at.z = lerpf(at.z, lerpf(sides, mid, 0.38), weight * (0.69 - pass_index * 0.08))
+				at.z = lerpf(at.z, lerpf(sides, mid, 0.38), weight * (0.45 - pass_index * 0.045))
 				settled[i] = at
 		face_grid = settled
 
@@ -89,11 +90,13 @@ static func add_to(parent: Node3D, terrain: Terrain, mouth: Vector3) -> void:
 	# Uneven amber "teeth" on the natural arch, and a heavy tongue above the
 	# existing side-channel inlet. Keep them away from the player capsule.
 	for drip: Vector4 in [
-		Vector4(-3.52, 4.90, 0.65, 0.15), Vector4(-2.68, 5.26, 0.45, 0.13),
-		Vector4(1.67, 5.69, 0.49, 0.14), Vector4(4.88, 3.83, 1.26, 0.25)]:
+		Vector4(-3.52, 4.90, 0.65, 0.15), Vector4(4.88, 3.83, 1.26, 0.25)]:
 		_add_hanging_drop(trail,terrain,mouth,drip)
-	_add_wax_pockets(trail,terrain,mouth,Vector2(-4.2,3.0),Vector2(1.45,1.45),19)
-	_add_wax_pockets(trail,terrain,mouth,Vector2(4.7,2.30),Vector2(1.40,1.28),14)
+	# Porous comb collects on the sheltered low wall; the opposite face
+	# takes mostly a vertical trickle rather than a mirror-image comb.
+	_add_wax_pockets(trail,terrain,mouth,Vector2(-4.37,1.60),Vector2(1.65,1.36),19)
+	_add_wax_pockets(trail,terrain,mouth,Vector2(4.38,3.30),Vector2(0.66,1.02),14)
+	_add_bog_source(trail, terrain, mouth)
 	trail.generate_normals()
 	var runoff := MeshInstance3D.new()
 	runoff.name = "Honey in the Fractures"
@@ -112,6 +115,39 @@ static func add_to(parent: Node3D, terrain: Terrain, mouth: Vector3) -> void:
 		bounced_light.light_energy = 0.39 if wing < 0.0 else 0.62
 		bounced_light.position = mouth + Vector3(wing * 4.2, 1.05, 2.18)
 		root.add_child(bounced_light)
+
+
+## Join the wet rock to the first ring of the existing bog feeder.
+## No collision or gameplay water volume comes from this visual film.
+static func _add_bog_source(st: SurfaceTool, terrain: Terrain, mouth: Vector3) -> void:
+	var feed_path := preload("res://scripts/cave_honey_outflow.gd")
+	var first: Vector2 = feed_path.KNOTS[0]
+	var final_z := mouth.z + first.y
+	var final_x := mouth.x + first.x
+	var final_y := terrain.visual_surface_y(final_x, final_z, terrain.visual_surface_vertices()) + 1.439
+	const ROWS := 19
+	const COLS := 7
+	var rows := PackedVector3Array()
+	for row in ROWS:
+		var t := float(row) / (ROWS - 1)
+		var blend := smoothstep(0.72, 1.0, t)
+		var x := lerpf(4.79, first.x, t) + sin(t * 7.0) * 0.13 * (1.0 - blend)
+		var y := lerpf(mouth.y + 3.55, final_y, t)
+		var face := _face_depth(terrain, mouth, x, y - mouth.y)
+		var z := lerpf(face + 0.10, final_z, blend)
+		var width := lerpf(0.060 + sin(t * PI) * 0.13, 0.265, blend)
+		for col in COLS:
+			var u := float(col) / (COLS - 1) * 2.0 - 1.0
+			rows.append(Vector3(mouth.x+x+u*width,y,z+(1.0-u*u)*0.052*(1.0-blend)))
+	st.set_smooth_group(0)
+	for row in ROWS - 1:
+		for col in COLS - 1:
+			var index := row * COLS + col
+			for j in [index,index+1,index+COLS,index+COLS,index+1,index+COLS+1]:
+				var bank := absf(float(j % COLS) / (COLS - 1) * 2.0 - 1.0)
+				st.set_color(Color(1.0,0.88,0.64).lerp(Color(0.50,0.28,0.12), bank*0.65))
+				st.set_uv(Vector2(float(j % COLS) / (COLS - 1), float(j / COLS) / (ROWS - 1)))
+				st.add_vertex(rows[j])
 
 
 static func _add_honey_trail(st: SurfaceTool, terrain: Terrain, mouth: Vector3, lip: Vector3) -> void:
@@ -171,7 +207,7 @@ static func _add_wax_pockets(st: SurfaceTool, terrain: Terrain, mouth: Vector3, 
 	rng.seed = seed
 	const HEX := 6
 	const RATIOS := [1.0, 0.77, 0.56, 0.13]
-	const LIP := [-0.025, 0.18, 0.125, -0.03]
+	const LIP := [-0.032, 0.15, 0.098, -0.045]
 	const WAX := [Color(0.56,0.46,0.29), Color(1.0,0.85,0.55), Color(0.67,0.43,0.23), Color(0.23,0.095,0.054)]
 	for row in range(-3,4):
 		for col in range(-3,4):
@@ -180,7 +216,9 @@ static func _add_wax_pockets(st: SurfaceTool, terrain: Terrain, mouth: Vector3, 
 			if (off / span).length_squared() > rng.randf_range(0.73,1.09):
 				continue
 			var pt := center + off
-			var radius := rng.randf_range(0.19,0.265)
+			var radius := rng.randf_range(0.17,0.29)
+			var squash := rng.randf_range(0.79, 1.23)
+			var rim_yaw := rng.randf_range(-0.10, 0.10)
 			if _portal_edge(Vector3(pt.x,pt.y,0.0)) < radius + 0.26:
 				continue
 			var embed := _face_depth(terrain,mouth,pt.x,pt.y)
@@ -192,9 +230,10 @@ static func _add_wax_pockets(st: SurfaceTool, terrain: Terrain, mouth: Vector3, 
 			var points := PackedVector3Array()
 			for layer in RATIOS.size():
 				for corner in HEX:
-					var a := TAU*float(corner)/HEX + 0.52 + scatter.x
-					var cx: float = cos(a) * RATIOS[layer]
-					var cy: float = sin(a) * RATIOS[layer]
+					var a := TAU*float(corner)/HEX + 0.52 + rim_yaw
+					var waviness := 1.0 + 0.08 * sin(corner * 2.22 + pt.x)
+					var cx: float = cos(a) * RATIOS[layer] * waviness
+					var cy: float = sin(a) * RATIOS[layer] * squash * waviness
 					points.append(Vector3(mouth.x+pt.x+cx*radius,mouth.y+pt.y+cy*radius,embed+cx*approx_zx+cy*approx_zy+LIP[layer]))
 			st.set_smooth_group(-1)
 			for layer in RATIOS.size()-1:
@@ -247,10 +286,10 @@ static func _join_tunnel(st: SurfaceTool, terrain: Terrain, mouth: Vector3) -> v
 	for i in rim.size():
 		var q := rim[i] - mouth
 		var outward := Vector3(q.x, maxf(0.0,q.y - 2.40) * 1.30, 0).normalized()
-		var ridge := rim[i] + outward * (0.24 + 0.13*sin(i*1.74))
-		ridge.z += 0.06 + 0.24*cos(i*2.21)
-		var end := q + outward * (0.93 + 0.17*cos(i*3.57))
-		var embed := _face_depth(terrain,mouth,end.x,end.y) - 0.42
+		var ridge := rim[i] + outward * (0.38 + 0.20*sin(i*1.74))
+		ridge.z += 0.24 + 0.53*cos(i*2.21)
+		var end := q + outward * (1.30 + 0.34*cos(i*3.57))
+		var embed := _face_depth(terrain,mouth,end.x,end.y) - 0.26
 		var edge := Vector3(mouth.x+end.x,mouth.y+end.y,embed)
 		if i == 0 or i == rim.size()-1:
 			edge.y -= 0.60
@@ -268,7 +307,7 @@ static func _join_tunnel(st: SurfaceTool, terrain: Terrain, mouth: Vector3) -> v
 static func _outcrop_edge(p: Vector3) -> float:
 	var wing := absf(p.x + 0.65)
 	var shoulder := 1.0 - smoothstep(4.0,18.0,wing)
-	var cap := 2.5 + 12.9 * shoulder + sin(p.x * 0.63 + 0.21) * 1.84 \
+	var cap := 2.25 + 13.6 * shoulder + sin(p.x * 0.42 - 0.80) * 2.51 \
 		+ sin(p.x * 1.19) * 0.61 + sin(p.x * 2.49 - 0.8) * 0.54 * shoulder
 	return cap - p.y
 
@@ -339,8 +378,34 @@ static func _face_depth(terrain: Terrain, mouth: Vector3, x: float, h: float) ->
 	var ledges := exp(-pow((bedding - 2.6) / 0.35, 2.0)) * 0.57 \
 		+ exp(-pow((bedding - 5.6) / 0.52, 2.0)) * 0.84 \
 		- exp(-pow((bedding - 4.22) / 0.43, 2.0)) * 0.44
-	var stone_front := mouth.z + 0.22 - maxf(h, 0.0) * 0.19 + seam_shift + bands + relief + teeth + ledges * shoulder_mask
-	return lerpf(behind - 1.55, stone_front, asymmetric * fade)
+	# From the concept: three long broken cliff columns hang across the
+	# shoulder, all from the same bedding. Keep the tall faces above the
+	# airway while the side joints run down to the bank.
+	var splits := 0.0
+	for joint: Vector4 in [
+			Vector4(-12.2, -0.11, 0.44, 1.14), Vector4(-8.1, 0.17, 0.38, 1.68),
+			Vector4(-4.10, -0.08, 0.40, 1.47), Vector4(-0.9, 0.20, 0.44, 1.61),
+			Vector4(2.7, -0.13, 0.43, 1.84), Vector4(6.7, 0.14, 0.40, 1.82),
+			Vector4(10.9, 0.08, 0.57, 1.30)]:
+		var jaw := joint.x + joint.y*h + sin(h*0.58+joint.x)*0.33
+		var cross_section := x - jaw
+		var width := joint.z * (0.87 + sin(h*0.91+joint.x)*0.22)
+		var trough := exp(-pow(cross_section / width, 2.0)) * joint.w
+		var bevel := exp(-pow((cross_section - width*1.85) / (width*1.28), 2.0)) * joint.w * 0.34
+		var below_crown := smoothstep(3.78, 6.4, h) if absf(joint.x) < 3.0 else 1.0
+		splits += (bevel-trough)*below_crown
+	var split := 0.63 * sin(x * 0.73 - h * 0.55) * sin(h * 1.85 + x * 0.68)
+	var strata := tanh(sin(bedding * 2.05 + x * 0.11) * 3.2) * 0.27
+	var stone_front := BeeCavePassage.ROCK_LIP_Z - 0.25 - maxf(h, 0.0) * 0.20 \
+		+ seam_shift * 0.76 + bands * 0.61 + relief * 0.66 + teeth * 0.75 \
+		+ (ledges + split + strata) * shoulder_mask
+	var crown_weight := 1.0 - smoothstep(7.0, 12.5, h)
+	var cliff_join := behind - 0.94
+	# Sink the high surfaces into the actual heightfield so the rock crown
+	# is a continuation of the mountainside, not a second silhouette.
+	var seam_mask := (1.0 - smoothstep(10.0, 16.5, absf(x))) * (1.0 - smoothstep(11.0, 16.0, h))
+	return lerpf(cliff_join, stone_front, asymmetric * minf(fade, crown_weight)) + splits * seam_mask
+
 
 
 static func stone_material() -> ShaderMaterial:
@@ -391,7 +456,9 @@ void fragment() {
 			* smoothstep(0.59, 0.78, grain3(q * 1.3) * 0.53 + smear_noise * 0.47);
 		// Let the arch read as stone first; wax collects in broken seams.
 		float broken_seam = smoothstep(0.33, 0.65, smudge + lick * 0.11);
-		float amber = clamp(max(film * (0.27 + broken_seam * 0.45), spray * 0.69), 0.0, 1.0);
+		float lodgment = exp(-pow((x - 2.34 + y * 0.1) / 1.38, 2.0))
+			* smoothstep(2.5, 4.7, y) * (1.0 - smoothstep(5.2, 6.4, y));
+		float amber = clamp(max(film * (0.16 + broken_seam * 0.35 + lodgment * 0.39), spray * 0.62), 0.0, 1.0);
 		vec3 nectar = mix(vec3(0.40, 0.15, 0.022), vec3(0.93, 0.54, 0.115), smear_noise);
 		ALBEDO = mix(ALBEDO, nectar, amber);
 		ROUGHNESS = mix(ROUGHNESS, 0.23 + smudge * 0.22, amber);
