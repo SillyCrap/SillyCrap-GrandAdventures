@@ -202,6 +202,15 @@ func height_at(x: float, z: float) -> float:
 	var nearest := _nearest(x, z)
 	var h := _raw_height_near(x, z, nearest)
 	if nearest[0] <= 0.0:
+		# At the north lip of Summit Camp, the last collision row was 1.2 m
+		# below the slab. The old wall opening let players out, but a returning
+		# player could catch the slab's vertical snow edge. Mate only this
+		# short trail mouth, below the visible cap, and keep both flank guards.
+		var summit_y := MountainLevel.SUMMIT.y
+		if is_equal_approx(nearest[1], summit_y) and z >= -190.0 and z < -184.75 and x > -6.0 and x < 8.5:
+			var across := smoothstep(-6.0, -2.5, x) * (1.0 - smoothstep(5.0, 8.5, x))
+			var seam := 1.0 - smoothstep(-190.0, -184.75, z)
+			return lerpf(h, summit_y - 0.06, across * seam)
 		# Match the heightfield to the far edge of Cloud Dock underneath the hidden path,
 		# rather than leaving the normal 1.2 m terrain-to-floor drop at the trail mouth.
 		if z > -54.5 and z < -46.5 and x > 63.0 and x <= 66.0:
