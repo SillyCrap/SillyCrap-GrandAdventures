@@ -27,6 +27,14 @@ const RESIDENTS := [
 var casts: Array[Npc] = []
 var _wheel: Node3D
 var _bell: Node3D
+var _clapper: Node3D
+var _bell_handle: Node3D
+var _bell_reach: Area3D
+var _bell_voice: AudioStreamPlayer3D
+var _bell_kick := Vector2.ZERO
+var _bell_elapsed := 9.0
+var _bell_contacts := {}
+var _bell_pulls := {}
 var _chimes: Array[Node3D] = []
 var _clock := 0.0
 var _wind_clock := 0.0
@@ -759,6 +767,8 @@ func _tower(at:Vector3) -> void:
 	_belfry_rail(guards,at+Vector3(-0.35,3.85,2.64),at+Vector3(-1.72,3.85,2.64))
 	_bell = Node3D.new(); _bell.name="GreatWindBell"; _bell.position=at+Vector3(0,10.21,0); add_child(_bell)
 	_hero_bell(_bell)
+	_build_bell_reach(at)
+	_sign(at+Vector3(2.29,4.89,2.17),"RING THE BELL",1.13,.25)
 	for i in 7:
 		var q:=Node3D.new()
 		q.position=at+Vector3(-2.62+i*0.865,3.61,2.76); add_child(q)
@@ -799,10 +809,77 @@ func _hero_bell(root:Node3D)->void:
 	var bell:=MeshInstance3D.new(); bell.mesh=st.commit()
 	var bronze:StandardMaterial3D=_bronze.duplicate(); bronze.cull_mode=BaseMaterial3D.CULL_DISABLED
 	bell.material_override=bronze; root.add_child(bell)
-	_box(root,Vector3(0,-1.83,0),Vector3(0.16,3.05,0.16),_wood)
+	_clapper=Node3D.new(); _clapper.name="GreatBellClapper"
+	root.add_child(_clapper)
+	_box(_clapper,Vector3(0,-1.83,0),Vector3(0.16,3.05,0.16),_wood)
 	var ball:=SphereMesh.new(); ball.radius=0.29; ball.height=0.55; ball.radial_segments=12; ball.rings=6
 	var clapper:=MeshInstance3D.new(); clapper.mesh=ball; clapper.position.y=-3.28; clapper.material_override=_bronze
-	root.add_child(clapper)
+	_clapper.add_child(clapper)
+	# The bronze is high over the deck; either hero can reach its clapper rope.
+	_bell_handle=Node3D.new(); _bell_handle.name="GreatBellRopeHandle"
+	_bell_handle.position.y=-5.25; _clapper.add_child(_bell_handle)
+	var rope_mesh:=MeshInstance3D.new()
+	var rope:=CylinderMesh.new(); rope.height=1.8; rope.top_radius=.038
+	rope.bottom_radius=.039; rope.radial_segments=8; rope.rings=1; rope.material=_rope
+	rope_mesh.mesh=rope; rope_mesh.position.y=-4.35; _clapper.add_child(rope_mesh)
+	_beam(_bell_handle,Vector3(-.21,0,0),Vector3(.21,0,0),.115,_wood)
+	for x in [-.10,0.,.10]:
+		_box(_bell_handle,Vector3(x,0,0),Vector3(.039,.124,.124),_rope)
+
+
+func _build_bell_reach(at:Vector3)->void:
+	# A local, non-solid sensor. No general player collision or move changes.
+	_bell_reach=Area3D.new(); _bell_reach.name="GreatBellReach"
+	_bell_reach.position=at+Vector3(0,4.93,0)
+	_bell_reach.collision_layer=0; _bell_reach.collision_mask=1
+	_bell_reach.monitorable=false
+	var reach_shape:=CollisionShape3D.new()
+	var reach_box:=BoxShape3D.new(); reach_box.size=Vector3(5.4,2.8,5.4)
+	reach_shape.shape=reach_box; _bell_reach.add_child(reach_shape); add_child(_bell_reach)
+	_bell_voice=AudioStreamPlayer3D.new(); _bell_voice.name="GreatBellVoice"
+	_bell_voice.bus="SFX"; _bell_voice.volume_db=-6.0
+	_bell_voice.pitch_scale=.78; _bell_voice.unit_size=9.0; _bell_voice.max_distance=68.0
+	_bell_voice.max_polyphony=1
+	_bell_voice.position=at+Vector3(0,7.30,0); add_child(_bell_voice)
+
+
+func _physics_process(_dt:float)->void:
+	if not _bell_reach:
+		return
+	for body in _bell_reach.get_overlapping_bodies():
+		var pet:=body as Pet
+		if not pet or not pet.controlled or pet.frozen:
+			continue
+		var offset:=_bell_handle.global_position-pet.global_position
+		var flat:=Vector2(offset.x,offset.z)
+		# Deck only: the courtyard, stairs and simple walk-throughs cannot ring it.
+		if offset.y<-.55 or offset.y>1.72:
+			continue
+		var id:=pet.get_instance_id()
+		if flat.length_squared()<2.56 and pet.power_t-pet.last_interact_t<.15 and _bell_pulls.get(id,-INF)!=pet.last_interact_t:
+			_bell_pulls[id]=pet.last_interact_t
+			_strike_bell(flat,false)
+		var active:=pet.butt>0. or pet.charging>0. or pet.scooting
+		var facing:=Vector2(pet.facing.x,pet.facing.z)
+		if active and flat.length_squared()<1.65 and (flat.length_squared()<.08 or facing.dot(flat.normalized())>.38) and _bell_contacts.get(id,-INF)!=pet.last_action_t:
+			_bell_contacts[id]=pet.last_action_t
+			_strike_bell(flat,true)
+
+
+func _strike_bell(direction:Vector2,hit:bool)->void:
+	# A shared cooldown keeps two simultaneous inputs from stacking the sound.
+	if _bell_elapsed<2.65:
+		return
+	var dir:=direction.normalized() if direction.length_squared()>.04 else Vector2(0.,-1.)
+	var kick:=.25 if hit else .19
+	_bell_kick=Vector2(dir.y,-dir.x)*kick
+	_bell_elapsed=0.
+	_sound_clock=maxf(_sound_clock,14.)
+	if _ring==null:
+		_ring=_make_ring()
+	_bell_voice.stream=_ring
+	_bell_voice.play()
+
 
 func _walk_to_belfry(high:Node3D)->void:
 	# An open flight beside the tower joins the working platform, not the roof.
@@ -874,7 +951,12 @@ func _process(dt:float) -> void:
 		_mild_wind=clampf(Wind.at(CENTER+Vector3.UP*8.0).length()*0.08,0.08,0.85)
 		_wind_clock=0.0
 	_wheel.rotate_z(dt*(0.20+_mild_wind*1.38))
-	_bell.rotation.z=sin(_clock*2.66)*_mild_wind*0.16
+	_bell_elapsed+=dt
+	var wind_swing:=sin(_clock*2.66)*_mild_wind*.11
+	var swing:=_bell_kick*sin(_bell_elapsed*3.6)*exp(-_bell_elapsed*1.22)
+	_bell.rotation=Vector3(swing.x,0.,wind_swing+swing.y)
+	var clap:=_bell_kick*sin(_bell_elapsed*3.6-.66)*exp(-_bell_elapsed*1.60)*.65*smoothstep(0.,.12,_bell_elapsed)
+	_clapper.rotation=Vector3(clap.x,0.,clap.y)
 	for i in _chimes.size():
 		_chimes[i].rotation.z=sin(_clock*(2.4+i*0.24)+i)*_mild_wind*0.28
 	if _sound_clock<0.0:
