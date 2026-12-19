@@ -166,6 +166,15 @@ func _fall_contact(at: Vector3, width_: float) -> void:
 		mist.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mist.amount=18
 		mist.preprocess=1.4
+		# Spray should add a pale veil over the fall, never darken it.
+		# Duplicate locally: the shared splashes elsewhere retain their look.
+		var quad:=mist.mesh as QuadMesh
+		if quad and quad.material is StandardMaterial3D:
+			var air:=quad.material.duplicate() as StandardMaterial3D
+			air.blend_mode=BaseMaterial3D.BLEND_MODE_ADD
+			air.depth_draw_mode=BaseMaterial3D.DEPTH_DRAW_DISABLED
+			air.albedo_color=Color(.72,.85,.90,.28)
+			quad.material=air
 	var spray := WaterFx.current_spray(self,at+Vector3.UP*.12,width_,downstream,2.52)
 	spray.preprocess=0.49
 
@@ -408,7 +417,13 @@ void fragment() {
 	float lower=length((UV-vec2(80.1,4.8))*vec2(1.0,1.0));
 	float rings=sin(min(inlet,lower)*5.0-TIME*3.2+shimmer*0.35)
 		* (1.0-smoothstep(0.2,3.1,min(inlet,lower))) * (1.0-creek);
-	vec3 bed=mix(vec3(0.12,0.43,0.35),vec3(0.034,0.245,0.31),COLOR.r);
+	// Read the sloping basin through the water: chilled green shallows
+	// and a blue center, rather than a flat band of shoreline color.
+	float basin=smoothstep(0.04,0.95,COLOR.r);
+	vec3 bed=mix(vec3(0.15,0.48,0.42),vec3(0.035,0.20,0.32),basin);
+	if (creek>0.5) {
+		bed=mix(vec3(0.12,0.43,0.35),vec3(0.034,0.245,0.31),COLOR.r);
+	}
 	vec3 water=mix(bed,vec3(0.18,0.40,0.46),sheen*0.58);
 	water=mix(water,vec3(0.29,0.50,0.55),rapid*creek*0.68);
 	ALBEDO=mix(water*(1.0+ripple*0.052+shimmer*0.041),vec3(0.64,0.78,0.83),foam*0.80);
@@ -427,11 +442,17 @@ void fragment() {
 	float lip=(1.0-smoothstep(0.022,0.092,COLOR.r))*smoothstep(0.50,0.89,COLOR.a)
 		*(0.61+shimmer*0.39)*(1.0-creek);
 	ALBEDO=mix(ALBEDO,vec3(0.39,0.60,0.60),lip*0.23);
-	vec2 tilt=vec2(cos(ph_a),cos(ph_b))*0.035*(1.0-creek);
+	float broken_wind=smoothstep(0.19,0.75,froth);
+	// Two oblique wind directions, broken by the shallow rock apron.
+	// Falloff is tied to authored depth; no screen reads or reflection pass.
+	float ripple_fade=1.0-smoothstep(0.25,1.06,max(fwidth(ph_a),fwidth(ph_b)));
+	float patch=(0.35+0.65*broken_wind)*(0.42+0.58*basin)*ripple_fade;
+	vec2 tilt=vec2(cos(ph_a),cos(ph_b))*0.068*patch*(1.0-creek);
 	vec3 perturbed=vec3(tilt.x-tilt.y*0.54,0.0,tilt.y+tilt.x*0.42);
 	NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(perturbed,0.0)).xyz);
-	ROUGHNESS=mix(0.22,0.63,foam)+lip*0.065;
+	ROUGHNESS=mix(mix(0.19,0.30,patch*(1.0-creek)),0.63,foam)+lip*0.065;
 	SPECULAR=0.31;
-	ALPHA=COLOR.a*(0.95+creek*0.02);
+	float shallow_glass=mix(0.73,0.95,smoothstep(0.0,0.46,COLOR.r));
+	ALPHA=COLOR.a*mix(shallow_glass,0.97,creek);
 }
 """
