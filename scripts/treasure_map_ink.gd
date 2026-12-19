@@ -6,6 +6,21 @@ class_name TreasureMapInk
 signal plate_selected(id:String)
 
 const WORLD_PLATE := "res://assets/concept_atlas/world_overview.jpg"
+const WORLD_FLYOVER := "res://assets/atlas_survey/whole_mountain.jpg"
+# Screen projection of selected playable landmarks in the World View photograph.
+# Keep in sync with the orthographic survey camera, not the hand-drawn chart.
+const WORLD_LABELS := {
+	"mount_gloom": Vector2(0.53003,0.18352),
+	"bears_peak": Vector2(0.60661,0.23124),
+	"jade_mine": Vector2(0.52134,0.25860),
+	"monastery": Vector2(0.54937,0.31519),
+	"wind_bell": Vector2(0.49864,0.49687),
+	"summit_camp": Vector2(0.46716,0.71617),
+	"cloud_dock": Vector2(0.46343,0.80265),
+	"lantern_town": Vector2(0.43244,0.82934),
+	"jade_valley": Vector2(0.40238,0.75945),
+	"honey_bog": Vector2(0.38702,0.72607),
+}
 const TILE_DIR := "res://assets/atlas_survey/"
 const SCRAPS := [
 	# id, survey center within the painted projection, paper span, turn (radians)
@@ -70,6 +85,8 @@ var _draft:Array[Dictionary]=[]
 var _fresh_id := ""
 var _route_t := 1.0
 var _ink_tween:Tween
+var _world_flyover:Texture2D
+var _show_world:=false
 var _world_paint:Texture2D
 var _survey_tiles:Dictionary={}
 var _paper_grain:Texture2D
@@ -93,6 +110,17 @@ func _ready() -> void:
 	_paper_grain=ImageTexture.create_from_image(noise)
 	if ResourceLoader.exists(WORLD_PLATE):
 		_world_paint=load(WORLD_PLATE) as Texture2D
+	if ResourceLoader.exists(WORLD_FLYOVER):
+		_world_flyover=load(WORLD_FLYOVER) as Texture2D
+	queue_redraw()
+
+
+func has_world_view()->bool:
+	return _world_flyover!=null
+
+
+func set_world_view(on:bool)->void:
+	_show_world=on and has_world_view()
 	queue_redraw()
 
 
@@ -137,6 +165,8 @@ func _ink_progress(amount:float)->void:
 
 
 func _gui_input(event:InputEvent)->void:
+	if _show_world:
+		return
 	var mouse_click:bool=event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed
 	var touch_click:bool=event is InputEventScreenTouch and event.pressed
 	var clicked:=mouse_click or touch_click
@@ -232,6 +262,24 @@ func _draw()->void:
 	_layout_paper()
 	draw_rect(_page,PAPER)
 	draw_rect(_page,Color("#526471"),false,1.0)
+	if _show_world and _world_flyover:
+		draw_texture_rect(_world_flyover,_map,false)
+		draw_rect(_map,Color("#526471"),false,1.0)
+		_text("THE MOUNTAIN",_page.position+Vector2(11.,float(_type_size)+6.),_type_size+1,Color("#f0e9d8"))
+		if _page.size.x>=315.:
+			var subtitle := "WORLD VIEW"
+			var sub_size := maxi(9,_type_size-3)
+			_text(subtitle,Vector2(_page.end.x-11.-_width(subtitle,sub_size),_page.position.y+float(_type_size)+5.),sub_size,FRAME)
+		_labeled.clear()
+		for site_id:String in WORLD_LABELS:
+			if not _known.has(site_id):
+				continue
+			var at:=_at(WORLD_LABELS[site_id])
+			draw_circle(at,3.5*_pen,Color("#172431"),true,-1.0,true)
+			draw_circle(at,1.85*_pen,TRACK if site_id==_here else HALO,true,-1.0,true)
+			_caption(_known[site_id],at)
+		_text("Aerial view • switch to Atlas for routes",Vector2(_page.position.x+10.,_page.end.y-9.),maxi(10,_type_size-1),FRAME)
+		return
 	if _world_paint:
 		draw_texture_rect(_world_paint,_map,false,Color(.70,.74,.77,.45))
 	draw_rect(_map,Color(.015,.040,.064,.36))

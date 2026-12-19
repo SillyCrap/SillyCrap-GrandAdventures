@@ -22,6 +22,8 @@ var map_previous:Button
 var map_next:Button
 var map_heading:Label
 var map_plans:Button
+var map_world:Button
+var _world_open:=false
 var _plans_open:=false
 var _plate_ids:Array[String]=[]
 var _plate_entries:Dictionary={}
@@ -455,6 +457,8 @@ func _map_page() -> Control:
 	map_count=Label.new()
 	map_count.add_theme_font_size_override("font_size",17)
 	bar.add_child(map_count)
+	map_world=_map_button("World",bar,_toggle_world,73.)
+	map_world.hide()
 	map_plans=_map_button("Plans",bar,_toggle_plans,71.)
 	map_illustrations=_map_button("Art",bar,_browse_illustrations,59.)
 	map_previous=_map_button("‹",bar,_cycle_plate.bind(-1),42.)
@@ -493,6 +497,8 @@ func _refresh_map() -> void:
 	_plate_ids.clear()
 	_plate_entries.clear()
 	_plans_open=false
+	_world_open=false
+	map_ink.set_world_view(false)
 	map_ink.set_plans([])
 	for site:Dictionary in entries:
 		if not site.get("plate",{}).is_empty():
@@ -515,6 +521,16 @@ func _refresh_map() -> void:
 		get_tree().create_timer(.69,true).timeout.connect(func():
 			if visible and page=="map" and token==_map_generation and not _plate_open:
 				_show_illustration(id,true))
+
+
+func _toggle_world() -> void:
+	if not map_ink.has_world_view() or _plate_open:
+		return
+	_world_open=not _world_open
+	map_ink.set_world_view(_world_open)
+	map_world.text="Atlas" if _world_open else "World"
+	map_plans.visible=not _world_open and main.exploration_map!=null
+	map_illustrations.visible=not _world_open and not _plate_ids.is_empty()
 
 
 func _toggle_plans() -> void:
@@ -546,6 +562,9 @@ func _show_illustration(id:String, fresh:bool) -> void:
 		return
 	_plate_index=_plate_ids.find(id)
 	_plate_open=true
+	_world_open=false
+	map_ink.set_world_view(false)
+	map_world.hide()
 	_map_generation+=1
 	map_heading.text="Mountain Atlas"
 	map_ink.show()
@@ -572,6 +591,8 @@ func _close_plate() -> void:
 	map_illustrations.visible=not _plate_ids.is_empty()
 	map_plans.visible=main.exploration_map!=null
 	map_plans.text="Chart only" if _plans_open else "Plans"
+	map_world.visible=map_ink.has_world_view()
+	map_world.text="World"
 	map_previous.hide()
 	map_next.hide()
 	map_count.visible=root_box.size.x>=595.

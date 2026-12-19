@@ -14,3 +14,7 @@ The chart is now a composition of 12 overlapping, slightly rotated monochrome sc
 The twelve survey tiles now use 1440×810 source flyovers of the running game, captured in Godot 4.8 Compatibility on desktop with normal fog, weather, lighting, townsfolk and the player characters retained. Only the reduced atlas copies are monochrome; the original PNGs remain untouched. The atlas UI was verified at 1440×810 using the actual pause menu, including a grounded Honey Bog discovery, reviewing unlocked art, and independent split-screen controls. These tests do not establish Android performance.
 
 To refresh a changed area, follow the [shared atlas screenshot guide](https://github.com/SillyCrap/SillyCrap-GrandAdventures/blob/main/docs/ATLAS_SCREENSHOTS.md). Recheck framing and discovery behavior after changes. Never fabricate a game screenshot for an unbuilt location; use the optional Plans layer for references. No fresh APK or gameplay merge is included.
+
+## World view
+
+The World toggle shows a single 1600×900 orthographic photograph from the live mountain. Only charted landmark labels are drawn, projected onto that photograph; schematic route ink stays in Atlas mode. Weather, characters and clouds were kept on. The aerial camera uses a longer fog sightline; gameplay fog is unchanged. Verified opening and returning from World View in the desktop pause menu, plus normal grounded discovery and local split-screen checks.
