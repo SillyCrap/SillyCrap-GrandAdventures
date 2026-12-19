@@ -45,10 +45,36 @@ static func _make_rock(seed_: int, powder: bool) -> Mesh:
 	var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 	var moved := PackedVector3Array()
 	moved.resize(verts.size())
+	var old_min := Vector3.INF
+	var old_max := -Vector3.INF
+	var new_min := Vector3.INF
+	var new_max := -Vector3.INF
 	for i in verts.size():
 		var v: Vector3 = verts[i]
-		var n := 1.0 + noise.get_noise_3dv(v * 1.3) * 0.45
-		moved[i] = Vector3(v.x * n * 1.15, v.y * n * 0.8, v.z * n)
+		var variation := noise.get_noise_3dv(v * 1.3)
+		var legacy := 1.0 + variation * .45
+		var old := Vector3(v.x * legacy * 1.15, v.y * legacy * .8, v.z * legacy)
+		old_min = old_min.min(old)
+		old_max = old_max.max(old)
+		var n := 1.0 + variation * .34
+		# Worn blocks, not noisy spheres. Each seed changes the bedding
+		# angle and silhouette; the powder cap uses these exact vertices.
+		var strike := v.y + sin(seed_ * 2.1 + 1.1) * (v.x * .35 + v.z * .26)
+		var bed := smoothstep(-.58, -.17, strike) * (1.0-smoothstep(.16,.55,strike))
+		var split := 1.0-smoothstep(.025,.46,absf(v.x + v.z * sin(seed_ * 1.17 + .74)))
+		var ss := (n + .21 * bed - .14 * split)
+		var x := v.x * ss * (1.13+.12*sin(seed_ * 1.31))
+		var z := v.z * ss * (.90+.12*cos(seed_ * 2.05))
+		var y := v.y * n * (.81+.08*sin(seed_*2.43))
+		var shoulder := lerpf(y,clampf(y,-.64,.62),.72)
+		moved[i] = Vector3(x, shoulder + .10 * v.z * sin(seed_ + .66), z)
+		new_min = new_min.min(moved[i])
+		new_max = new_max.max(moved[i])
+	# Preserve every variant's extents and footprint against its existing
+	# collider and any props seated against it.
+	var fit := (old_max - old_min) / (new_max - new_min)
+	for i in moved.size():
+		moved[i] = old_min + (moved[i] - new_min) * fit
 	for t in range(0, idx.size(), 3):
 		var ia := idx[t]
 		var ib := idx[t + 1]
