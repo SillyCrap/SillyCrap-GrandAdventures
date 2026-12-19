@@ -395,21 +395,22 @@ func _plant() -> void:
 		var km := Terrain.kit_mesh(kind)
 		if km.is_empty() or kinds[kind].is_empty():
 			continue
-		# Lower-valley shrubs already use spatial culling. Upper-mountain shrubs
-		# formerly stayed in one range-wide batch even when most were off-camera.
-		# Keep every original transform and the native per-viewport culling.
-		if kind == "bush_snow" and Terrain._foliage_cells_supported():
-			var shrubs: Array[Transform3D] = []
-			for e: Array in kinds[kind]:
-				shrubs.append(Transform3D((e[0] as Basis).scaled(Vector3.ONE * (km[1] as float) * e[1]), e[2]))
-			preload("res://scripts/pine_render_chunks.gd").add_to(self, km[0], shrubs, "Plants_" + kind, 200.0)
-			plants += shrubs.size()
+		var transforms: Array[Transform3D] = []
+		for e: Array in kinds[kind]:
+			transforms.append(Transform3D((e[0] as Basis).scaled(Vector3.ONE * (km[1] as float) * e[1]), e[2]))
+		plants += transforms.size()
+		# The approach spans several valleys. Let each viewport reject
+		# off-camera trees and boulders just as it does for the shrubs.
+		if Terrain._foliage_cells_supported():
+			preload("res://scripts/pine_render_chunks.gd").add_to(self, km[0], transforms, "Plants_" + kind, 160.0)
 			continue
-		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = km[0]
-		mm.instance_count = kinds[kind].size()
-		for i in kinds[kind].size():
-			var e: Array = kinds[kind][i]
-			mm.set_instance_transform(i, Transform3D((e[0] as Basis).scaled(Vector3.ONE * (km[1] as float) * e[1]), e[2]))
-		var mmi := MultiMeshInstance3D.new(); mmi.multimesh = mm; mmi.name = "Plants_" + kind
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = km[0]
+		mm.instance_count = transforms.size()
+		for i in transforms.size():
+			mm.set_instance_transform(i, transforms[i])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.name = "Plants_" + kind
 		add_child(mmi)
-		plants += kinds[kind].size()

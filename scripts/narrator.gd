@@ -89,6 +89,7 @@ var bar: PanelContainer
 var label: Label
 var shown := 0.0                    # how much of the line has been typed out
 var voice_id := ""
+var _voice_checked := false
 var speak := true
 var player: AudioStreamPlayer        # the recorded narrator (assets/narrator/<beat>.ogg)
 var recorded := 0
@@ -123,7 +124,6 @@ func setup(main_: Node, hud: CanvasLayer) -> Narrator:
 	label.custom_minimum_size = Vector2(700, 0)
 	bar.add_child(label)
 	hud.add_child(bar)
-	_pick_voice()
 	return self
 
 
@@ -214,9 +214,14 @@ func _process(dt: float) -> void:
 				player.stream = rec
 				player.play()
 				recorded += 1
-			elif voice_id != "":
-				DisplayServer.tts_stop()
-				DisplayServer.tts_speak(e[0], voice_id, 80, 0.62, 0.88)
+			else:
+				# Recorded dialogue needs no speech service at startup.
+				if not _voice_checked:
+					_voice_checked = true
+					_pick_voice()
+				if voice_id != "":
+					DisplayServer.tts_stop()
+					DisplayServer.tts_speak(e[0], voice_id, 80, 0.62, 0.88)
 		if e[1] != null and is_instance_valid(e[1]) and e[2] != "" and not e[1].fainted:   # and they answer back
 			# A level reload can remove this pet before the narrator finishes.
 			# Connecting to the speech node lets Godot disconnect it on free.

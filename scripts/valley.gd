@@ -484,15 +484,18 @@ func _forest(terrain) -> void:
 			var xf: Transform3D = xfs[i]
 			var hh: float = xf.basis.get_scale().y
 			xfs[i] = Transform3D(xf.basis.scaled(Vector3.ONE * (kit[1] as float) * 0.95), xf.origin + Vector3.DOWN * hh * 0.04)
-	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = kit[0] if not kit.is_empty() else Terrain._pine_mesh(); mm.instance_count = xfs.size()
-	for i in xfs.size():
-		mm.set_instance_transform(i, xfs[i])
-	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.name = "Forest"
-	if kit.is_empty():
-		var m := StandardMaterial3D.new(); m.vertex_color_use_as_albedo = true; m.roughness = 0.95; m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-		mi.material_override = m
-	add_child(mi)
+	if not kit.is_empty() and Terrain._foliage_cells_supported():
+		preload("res://scripts/pine_render_chunks.gd").add_to(self, kit[0], xfs, "Forest", 40.0)
+	else:
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = kit[0] if not kit.is_empty() else Terrain._pine_mesh(); mm.instance_count = xfs.size()
+		for i in xfs.size():
+			mm.set_instance_transform(i, xfs[i])
+		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.name = "Forest"
+		if kit.is_empty():
+			var m := StandardMaterial3D.new(); m.vertex_color_use_as_albedo = true; m.roughness = 0.95; m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+			mi.material_override = m
+		add_child(mi)
 	for k in 9:                                                          # stepping stones along the forest walk
 		var z := CITY.position.y - 4.0 - k * 4.4 - (3.0 if k == 0 else 0.0)
 		Kit.place(self, "rocks_d" if k % 3 else "boulders", Vector3(-119.0 + (3.6 if k % 2 else -3.6), Y, z), k * 0.7, 2.2, "box")

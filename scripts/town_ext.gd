@@ -92,7 +92,10 @@ func _street() -> void:
 		var centre := _lane_x(at_z)
 		for side in [-1.0, 1.0]:
 			var actual_z: float = at_z + side * (0.37 + sin(at_z * 0.5) * 0.66)
-			_lamp_post(Vector3(centre + side * (3.3 + 0.32*sin(actual_z*0.57)), 0, actual_z))
+			# The paving curves, but the wagon tracks stay at x = ±2.2.
+			# Preserve the stagger while leaving the wagon, pole and base clear.
+			var verge := maxf(3.96, centre * side + 3.3 + 0.32*sin(actual_z*0.57))
+			_lamp_post(Vector3(side * verge, 0, actual_z))
 	# a little gateway where the street leaves the plaza
 	var gate := Architecture.paifang(9.0, 4.8)
 	gate.position = Vector3(0, 0, STREET_Z0 + 1.5)
@@ -999,28 +1002,50 @@ func _pot(at: Vector3, kind: String, sc: float) -> void:
 	pots.append(p)
 
 
-## A round evergreen bush with snow on top; rose bushes are darker and dotted with red winter roses.
+## All the snow caps, evergreens and winter berries use one unit sphere.
+## Scale each instance to fit the original shape. Keep each bed's solid
+## base independent and preserve the gardener's seeded placement order.
+static var _garden_sphere: SphereMesh
+static var _garden_finishes := {}
+
+
+func _garden_part(group: Node3D, at: Vector3, radii: Vector3, tint: Color, glossy := false) -> void:
+	if not _garden_sphere:
+		_garden_sphere = SphereMesh.new()
+		_garden_sphere.radius = 1.0
+		_garden_sphere.height = 2.0
+		_garden_sphere.radial_segments = 18
+		_garden_sphere.rings = 8
+	if not _garden_finishes.has(tint):
+		var finish := StandardMaterial3D.new()
+		finish.albedo_color = tint
+		finish.roughness = 0.50 if glossy else 0.91
+		if glossy:
+			finish.emission_enabled = true
+			finish.emission = Color(0.3,0.0,0.02)
+		_garden_finishes[tint] = finish
+	var part := MeshInstance3D.new()
+	part.mesh = _garden_sphere
+	part.material_override = _garden_finishes[tint]
+	part.scale = radii
+	part.position = at
+	group.add_child(part)
+
+
 func _bush(at: Vector3, size: float, roses: bool, rng: RandomNumberGenerator) -> void:
-	var b := StaticBody3D.new(); b.position = at
-	var leaf := StandardMaterial3D.new(); leaf.albedo_color = Color(0.1, 0.3, 0.16) if roses else Color(0.16, 0.38, 0.2); leaf.roughness = 0.9
-	var snowm := StandardMaterial3D.new(); snowm.albedo_color = Color(0.92, 0.94, 1.0); snowm.roughness = 0.95
-	for k in 3:                                                            # a few lumps make a bush
-		var m := MeshInstance3D.new(); var sm := SphereMesh.new()
-		var r := size * rng.randf_range(0.42, 0.55)
-		sm.radius = r; sm.height = r * 1.6; sm.material = leaf
-		m.mesh = sm; m.position = Vector3(rng.randf_range(-0.3, 0.3) * size, r * 0.7, rng.randf_range(-0.3, 0.3) * size)
-		b.add_child(m)
-		var cap := MeshInstance3D.new(); var cm := SphereMesh.new(); cm.radius = r * 0.75; cm.height = r * 0.5; cm.material = snowm
-		cap.mesh = cm; cap.position = m.position + Vector3(0, r * 0.62, 0); b.add_child(cap)
+	var b := StaticBody3D.new()
+	b.position = at
+	var leaf := Color(0.1,0.3,0.16) if roses else Color(0.16,0.38,0.2)
+	for k in 3:
+		var r := size * rng.randf_range(0.42,0.55)
+		var center := Vector3(rng.randf_range(-0.3,0.3) * size, r * 0.7, rng.randf_range(-0.3,0.3) * size)
+		_garden_part(b,center,Vector3(r,r*0.8,r),leaf)
+		_garden_part(b,center+Vector3.UP*r*0.62,Vector3(0.75,0.25,0.75)*r,Color(0.92,0.94,1.0))
 	if roses:
-		var red := StandardMaterial3D.new(); red.albedo_color = Color(0.82, 0.06, 0.14); red.roughness = 0.5
-		red.emission_enabled = true; red.emission = Color(0.3, 0.0, 0.02)
 		for k in 9:
-			var f := MeshInstance3D.new(); var fm := SphereMesh.new(); fm.radius = 0.07 * size; fm.height = 0.1 * size; fm.material = red
-			f.mesh = fm
 			var a := rng.randf() * TAU
-			f.position = Vector3(cos(a) * 0.45 * size, rng.randf_range(0.35, 0.85) * size, sin(a) * 0.45 * size)
-			b.add_child(f)
+			var pos := Vector3(cos(a)*0.45,rng.randf_range(0.35,0.85),sin(a)*0.45)*size
+			_garden_part(b,pos,Vector3(0.07,0.05,0.07)*size,Color(0.82,0.06,0.14),true)
 	var cs := CollisionShape3D.new(); var sh := CylinderShape3D.new(); sh.radius = size * 0.5; sh.height = size * 0.9
 	cs.shape = sh; cs.position.y = size * 0.45
 	b.add_child(cs)

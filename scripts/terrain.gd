@@ -35,7 +35,7 @@ var floors: Array = []              # [x0, z0, x1, z1, y]
 var noise: FastNoiseLite
 var trees: Node3D
 var bushes: Node3D
-var rocks: MultiMeshInstance3D
+var rocks: Node3D
 var plants := 0                     # (tests)
 
 
@@ -53,9 +53,15 @@ func build(floors_: Array) -> Terrain:
 	var key := str(floors.hash())
 	if not _cache.has(key):
 		var data := _make()
-		var mesh := data[0] as ArrayMesh
-		var cells := _split_render_surface(mesh)
-		if not cells.is_empty():
+		# Partition on the CPU. Upload each cell once, without uploading
+		# and reading back a temporary mesh of the entire mountain.
+		var source: Array = data[0]
+		var cells := _split_render_surface(source)
+		if cells.is_empty():
+			var fallback := ArrayMesh.new()
+			fallback.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, source)
+			data[0] = fallback
+		else:
 			data.append(cells)
 			data[0] = null
 		_cache[key] = data
@@ -99,8 +105,7 @@ func build(floors_: Array) -> Terrain:
 ## Partition intact triangles by centroid. Copy the existing attributes
 ## exactly, including border normals, so neither terrain detail nor shadow
 ## coverage depends on which cell the camera is looking at.
-static func _split_render_surface(mesh: ArrayMesh) -> Array[ArrayMesh]:
-	var src := mesh.surface_get_arrays(0)
+static func _split_render_surface(src: Array) -> Array[ArrayMesh]:
 	var positions: PackedVector3Array = src[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = src[Mesh.ARRAY_NORMAL]
 	var colors: PackedColorArray = src[Mesh.ARRAY_COLOR]
@@ -386,7 +391,7 @@ func _make() -> Array:
 			st.add_index(a); st.add_index(a + 1); st.add_index(a + rw)
 			st.add_index(a + 1); st.add_index(a + rw + 1); st.add_index(a + rw)
 	st.generate_normals()
-	var m := st.commit()
+	var m := st.commit_to_arrays()
 	# Preserve the original row-major grid for visual cliff probes.
 	# SurfaceTool normal generation can reorder committed render vertices
 	# around omitted cave faces; it is not a heightfield lookup table.
@@ -585,7 +590,7 @@ func _plant() -> void:
 		)
 		for i in rock_xf.size():
 			rock_xf[i] = _seat_jade_verge(rock_xf[i], rock_bounds, jade_surface, true)
-		rocks = _instances(kr[0], rock_xf, false)
+		rocks = _ground_cover(kr[0], rock_xf, "Boulders")
 	else:
 		rocks = _instances(_rock_mesh(), rock_xf)
 	var extra_n := 0

@@ -48,20 +48,20 @@ static func _mat(c: Color, rough := 0.85) -> StandardMaterial3D:
 
 func _pot() -> void:
 	var clay := _mat(Color(0.72, 0.36, 0.22))
-	var body := MeshInstance3D.new(); var cm := CylinderMesh.new()
+	var body := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.radial_segments = 20; cm.rings = 0
 	cm.top_radius = 0.3; cm.bottom_radius = 0.2; cm.height = 0.42; cm.material = clay
 	body.mesh = cm; body.position.y = 0.21; looks.add_child(body)
-	var rim := MeshInstance3D.new(); var rm := TorusMesh.new(); rm.inner_radius = 0.26; rm.outer_radius = 0.33; rm.material = clay
+	var rim := MeshInstance3D.new(); var rm := TorusMesh.new(); rm.rings = 24; rm.ring_segments = 8; rm.inner_radius = 0.26; rm.outer_radius = 0.33; rm.material = clay
 	rim.mesh = rm; rim.position.y = 0.42; looks.add_child(rim)
 	# a winter plant in it: a little round evergreen, a dusting of snow, sometimes a red flower or two
 	var leaf := _mat(Color(0.15, 0.4, 0.22))
-	var bush := MeshInstance3D.new(); var bm := SphereMesh.new(); bm.radius = 0.26; bm.height = 0.42; bm.material = leaf
+	var bush := MeshInstance3D.new(); var bm := SphereMesh.new(); bm.radial_segments = 16; bm.rings = 7; bm.radius = 0.26; bm.height = 0.42; bm.material = leaf
 	bush.mesh = bm; bush.position.y = 0.58; looks.add_child(bush)
-	var cap := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.2; sm.height = 0.14; sm.material = _mat(Color(0.92, 0.94, 1.0))
+	var cap := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radial_segments = 16; sm.rings = 6; sm.radius = 0.2; sm.height = 0.14; sm.material = _mat(Color(0.92, 0.94, 1.0))
 	cap.mesh = sm; cap.position.y = 0.74; looks.add_child(cap)
 	if randf() < 0.6:
 		for k in randi_range(1, 3):
-			var f := MeshInstance3D.new(); var fm := SphereMesh.new(); fm.radius = 0.05; fm.height = 0.08
+			var f := MeshInstance3D.new(); var fm := SphereMesh.new(); fm.radial_segments = 10; fm.rings = 4; fm.radius = 0.05; fm.height = 0.08
 			fm.material = _mat(Color(0.85, 0.08, 0.15), 0.5)
 			f.mesh = fm
 			var a := randf() * TAU
@@ -75,7 +75,7 @@ func _vase() -> void:
 	var parts := [[0.0, 0.16, 0.22, 0.12, white], [0.12, 0.3, 0.16, 0.38, white], [0.5, 0.24, 0.12, 0.12, blue],
 		[0.62, 0.12, 0.1, 0.18, white], [0.8, 0.1, 0.13, 0.1, blue]]
 	for p in parts:                                                     # bulb, belly, a blue band, neck, lip
-		var m := MeshInstance3D.new(); var cm := CylinderMesh.new()
+		var m := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.radial_segments = 20; cm.rings = 0
 		cm.bottom_radius = p[1]; cm.top_radius = p[2]; cm.height = p[3]; cm.material = p[4]
 		m.mesh = cm; m.position.y = p[0] + p[3] * 0.5
 		looks.add_child(m)
