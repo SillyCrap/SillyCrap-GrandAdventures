@@ -52,7 +52,10 @@ static func attach(parent:Node3D,terrain:Terrain)->Node3D:
 	wall.name="OverhangRockCollision"
 	rock.add_child(wall)
 	var collider:=CollisionShape3D.new()
-	var hull:=crown.mesh.create_trimesh_shape()
+	# Graybox: hold the original tested walk/ceiling collision separately.
+	var old_collision := _tool()
+	_slab(old_collision,_tool(),true)
+	var hull:=old_collision.commit().create_trimesh_shape()
 	hull.backface_collision=true
 	collider.shape=hull
 	wall.add_child(collider)
@@ -71,7 +74,7 @@ static func _tool()->SurfaceTool:
 	return st
 
 
-static func _vertex(i:int,j:int)->Vector3:
+static func _legacy_vertex(i:int,j:int)->Vector3:
 	var q:Vector2=PROFILE[j]
 	var f:float=BROAD[i]
 	var x:float=SHELL_X[i]
@@ -89,14 +92,44 @@ static func _vertex(i:int,j:int)->Vector3:
 		lip+.45*grain+.31*sin(j*3.6+i*.52))
 
 
-static func _slab(st:SurfaceTool,ice:SurfaceTool)->void:
+# Study the shape with broad fracture faces and a one-sided rock shelf.
+# Unlike the previous lens, the east side carries its thickness all the
+# way into the headwall. A narrow split interrupts the shelf and crown.
+const JOINT_DEPTH := [.34,.61,.82,.86,.70,1.0,.84,.64]
+const CROWN_STEP := [-.6,.2,1.2,1.45,-.20,2.44,1.02,.55]
+const BROKEN_SECTION := [
+	Vector2(-63.0,28.6), Vector2(-67.0,32.20), Vector2(-67.58,36.20),
+	Vector2(-69.26,38.99),Vector2(-71.86,39.24),Vector2(-74.03,39.49),
+	Vector2(-75.02,40.52),Vector2(-75.31,42.08),Vector2(-74.06,43.72),
+	Vector2(-71.18,44.43),Vector2(-64.76,46.44),Vector2(-61.41,40.18),
+	Vector2(-60.9,32.1)]
+
+
+static func _vertex(i:int,j:int,legacy:=false)->Vector3:
+	if legacy or j < 3:
+		return _legacy_vertex(i,j)
+	var q: Vector2 = BROKEN_SECTION[j]
+	var x: float = SHELL_X[i]
+	var f: float = JOINT_DEPTH[i]
+	var root := -63.9 + float(i)*.12
+	var exposed := smoothstep(2.0,5.0,float(j))*(1.0-smoothstep(9.0,12.0,float(j)))
+	var join := (0.28 if i==4 else 0.0) * exposed
+	var z := root+(q.x-root)*f+join
+	var rise := 32.0+(q.y-32.0)*(.39+.61*sqrt(f))
+	var core := smoothstep(3.0,8.0,float(j))*(1.0-smoothstep(10.0,12.0,float(j)))
+	rise += (CROWN_STEP[i] + .33*sin(i*3.37+j*1.71))*core
+	var fissure := .22*sin(i*2.29+j*.62)*core+.19*exposed*(1.0 if i==5 else -1.0)
+	return Vector3(x+fissure,rise,z)
+
+
+static func _slab(st:SurfaceTool,ice:SurfaceTool,legacy:=false)->void:
 	for i in SHELL_X.size()-1:
 		for j in PROFILE.size():
 			var k:=(j+1)%PROFILE.size()
-			var a:=_vertex(i,j)
-			var b:=_vertex(i,k)
-			var c:=_vertex(i+1,j)
-			var d:=_vertex(i+1,k)
+			var a:=_vertex(i,j,legacy)
+			var b:=_vertex(i,k,legacy)
+			var c:=_vertex(i+1,j,legacy)
+			var d:=_vertex(i+1,k,legacy)
 			if (i+j)%2==0:
 				_tri(st,a,c,b);_tri(st,b,c,d)
 			else:
@@ -104,12 +137,12 @@ static func _slab(st:SurfaceTool,ice:SurfaceTool)->void:
 	for i in [0,SHELL_X.size()-1]:
 		var at:=Vector3(SHELL_X[i],36.4,-64.4)
 		for j in PROFILE.size():
-			var a:=_vertex(i,j)
-			var b:=_vertex(i,(j+1)%PROFILE.size())
+			var a:=_vertex(i,j,legacy)
+			var b:=_vertex(i,(j+1)%PROFILE.size(),legacy)
 			if i==0:_tri(st,at,b,a)
 			else:_tri(st,at,a,b)
 	for i in range(2,6):
-		var edge:=_vertex(i,5).lerp(_vertex(i,6),.28)
+		var edge:=_vertex(i,5,legacy).lerp(_vertex(i,6,legacy),.28)
 		if i%2==0:
 			var lip:=edge+Vector3(.22,-.11,-.05)
 			_icicle(ice,lip,lip+Vector3(.03,-1.26,.11),.14)
@@ -118,7 +151,7 @@ static func _slab(st:SurfaceTool,ice:SurfaceTool)->void:
 			var lip:=edge+Vector3(.22,-.07,-.04)
 			_icicle(ice,lip,lip+Vector3(-.05,-.89,.15),.12)
 	for i in [2,3,4,5]:
-		var a:=_vertex(i,7).lerp(_vertex(i,8),.43)-Vector3(0,0,.07)
+		var a:=_vertex(i,7,legacy).lerp(_vertex(i,8,legacy),.43)-Vector3(0,0,.07)
 		var b:=a+Vector3(.62,.21,.03)
 		var c:=a+Vector3(-.22,-1.48,-.55)
 		_tri(ice,a,c,b)
@@ -255,3 +288,4 @@ void fragment(){
 	SPECULAR=.16;
 }
 """
+
