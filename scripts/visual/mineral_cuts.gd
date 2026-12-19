@@ -6,20 +6,43 @@ const STRATA := preload("res://scripts/visual/strata.gd")
 const BASALT := [Color("#464043"),Color("#56483f"),Color("#3b4141"),Color("#655447")]
 const LODE := [Color("#13755e"),Color("#159770"),Color("#226553")]
 const INVERT := Basis(Vector3.RIGHT, PI)
-static var _glaze: StandardMaterial3D
+const ROCK := preload("res://scripts/cave_rock_finish.gd")
+static var _glaze: ShaderMaterial
+
+# Opaque highlights preserve depth ordering in the overlapping cave
+# silhouettes. The rim catches the player camera without a second pass.
+const GLAZE := """
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+varying vec3 tone;
+varying vec3 vein;
+void vertex() {
+	tone = COLOR.rgb;
+	vein = VERTEX;
+}
+void fragment() {
+	vec3 pigment = OUTPUT_IS_SRGB ? tone : pow(tone, vec3(2.2));
+	float rim = 1.0 - clamp(dot(NORMAL,VIEW),0.0,1.0);
+	float glint = pow(max(0.0,dot(NORMAL,normalize(vec3(-.46,.51,.75)))),14.0);
+	float stroke = dot(vein,vec3(4.6,10.3,-2.2)) + .68*sin(vein.y*18.0+vein.x*6.0);
+	float stripe = 1.0-smoothstep(.012,.16+fwidth(stroke)*.45,abs(sin(stroke)));
+	stripe *= 1.0-smoothstep(.2,1.25,fwidth(stroke));
+	float green = smoothstep(.12,.33,tone.g-tone.r) * (1.0-smoothstep(.01,.16,tone.b-tone.g));
+	vec3 gleam = mix(vec3(1.0,.81,.42),vec3(.62,1.0,.80),green);
+	ALBEDO = pigment * (.83+.17*stripe);
+	ROUGHNESS = .26;
+	EMISSION = pigment*(.56+rim*rim*.36)+gleam*(.28*glint+.11*stripe*green);
+}
+"""
 
 
 static func _install(parent: Node3D, name_: String, at: Vector3, mask: int, stone, bright) -> void:
 	if not _glaze:
-		_glaze = StandardMaterial3D.new()
-		_glaze.vertex_color_use_as_albedo = true
-		_glaze.vertex_color_is_srgb = true
-		_glaze.roughness = .32
-		_glaze.emission_enabled = true
-		_glaze.emission = Color.WHITE
-		_glaze.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
-		_glaze.emission_energy_multiplier = .33
-	var shell := stone.install(parent, name_+"Bed") as MeshInstance3D
+		_glaze = ShaderMaterial.new()
+		_glaze.shader = Shader.new()
+		_glaze.shader.code = GLAZE
+	var host := ROCK.profile("jade_piers" if name_ == "JadeArch" else "amber_shelves")
+	var shell := stone.install(parent, name_+"Bed",host) as MeshInstance3D
 	var seam := bright.install(parent, name_+"Vein", _glaze) as MeshInstance3D
 	for part in [shell,seam]:
 		part.layers = mask
@@ -105,7 +128,7 @@ static func _cluster(bed, bright, root: Vector3, side: float, seed_: int) -> voi
 		var h: float = [.54, .89, .43, .63][j]
 		var basis := Basis(Vector3.BACK,side*(.14+.22*sin(seed_+j))) * Basis(Vector3.RIGHT,(j-1.5)*.34)
 		var tint := TEAL if (seed_+j)%3 else GOLD
-		bed.beam(foot,foot+basis.y*h*.73, .115*h,.125*h,Color("#ffd594").lerp(tint,.33))
+		bright.beam(foot,foot+basis.y*h*.73, .115*h,.125*h,Color("#ffd594").lerp(tint,.25))
 		_profile(bright,foot,basis,h,CAP,tint,tint.lightened(.58),seed_+j)
 
 
@@ -113,8 +136,8 @@ static func _honey(rock, bright, mount: Vector3, scale_: float, seed_: int, basi
 	var xf := Transform3D(basis*INVERT,mount)
 	STRATA.ledge(rock,xf,1.07*scale_,.52*scale_,.74*scale_,seed_,
 		Color("#66513c"),Color("#744922"))
-	STRATA.ledge(bright,xf,.79*scale_,.57*scale_,.58*scale_,seed_,
-		Color("#9e541c"),Color("#ce761a"))
+	STRATA.ledge(bright,xf,.87*scale_,.64*scale_,.66*scale_,seed_,
+		Color("#c77618"),Color("#f59d19"))
 	for j in 5:
 		var delta := Vector3((j-2)*.238,.33,.15*cos(j*2.87+seed_))
 		var length := (.44+.58*absf(sin(j*1.75+seed_)))*scale_
@@ -140,7 +163,14 @@ static func passage(parent: Node3D, stations: Array[Vector3], rims: Array[Packed
 		var root := rim[0 if side < 0 else -1]-origin
 		root.x -= .18*side
 		_cluster(stone,bright,root,side,group)
+		# Continue the rock from each roof pendant into the shoulder of
+		# the tunnel, leaving a fractured edge around the exposed honey.
 		var ceiling := rim[5 if side > 0 else 9]-origin
+		for rib in 2:
+			var join := rim[(4-rib) if side > 0 else (10+rib)]-origin
+			var xf := Transform3D(Basis(Vector3.BACK,side*.37)*INVERT,join)
+			STRATA.ledge(stone,xf,.68,.52+.14*rib,.66+.21*rib,11*group+rib,
+				Color("#65482e"),Color("#785035"))
 		# Leave additional headroom where the steep slope levels out.
 		var size := .49 if center.z < -178.0 else .77+.12*sin(group)
 		_honey(stone,bright,ceiling,size,group,Basis.IDENTITY)
