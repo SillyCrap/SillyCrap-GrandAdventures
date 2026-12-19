@@ -57,6 +57,7 @@ This is the shared handoff for humans and coding assistants. It tracks what is o
 | ATLAS-03 | P1 · Review / verify | Clarify chart trails and show the full actual mountain | [World/Atlas toggle](https://github.com/SillyCrap/SillyCrap-GrandAdventures/commit/062f9d085984a45d61f96bd3cc55f6794d77eadc) uses a real 1600×900 look across the mountain with projected labels for visited sites. Schematic route ink stays in Atlas mode; discovery leaders no longer cross labels. Desktop pause-menu toggle and grounded-discovery tests passed; screenshots delivered. Branch only, no APK. |
 | POLISH-01 | P2 · Later | Officer's snow cone | After the 10/10 map pass: pull out a cone, scoop clean snow, and eat it. |
 | COP-01 | P2 · In progress | 2 Spoons Ice Cream, police station, and honey fuel stop | Dot: [station blockout and cart timing prototype](https://github.com/SillyCrap/SillyCrap-GrandAdventures/tree/dot/2-spoons-station-prototype/tools/prototypes/2_spoons); no live placement yet. Two distinct concepts: full lowland station and compact ridge outpost. Keep the two-second arrest gag and single Karlson poster at the full station. [Full design notes](#police-station-ice-cream--honey-fuel-stop--cop-01). |
+| CLUB-01 | P2 · Open | Add the Boots and Pants Club | Find a distinct stop along an empty valley route. Give every character a dance, including playable characters and NPCs. [Design notes](#boots-and-pants-club--club-01). |
 
 ## Location ratings · 10/10 target for every area
 
@@ -106,6 +107,7 @@ These are the latest **recorded concept-art grades**, not progress percentages, 
 | [Public Chasm Settlements](#public-chasm-settlements--art-04) | Not graded · concept | Fit inhabited ledges and verify both bridge approaches; not the hidden honey chamber. |
 | [Grand Bee-latis](#grand-bee-latis--bee-01) | Not graded · concept | Postgame Bee Cave gate, dramatic cloud-city reveal and playable districts. |
 | [Police station, ice cream & honey fuel stop](#police-station-ice-cream--honey-fuel-stop--cop-01) | Not graded · concept | Main station: dry Jade Valley → Honey Bog approach. Compact second outpost: Lantern Pass → Spires trail, placement still to scout. |
+| [Boots and Pants Club](#boots-and-pants-club--club-01) | Not graded · concept | Scout a side pocket on an empty rocky valley connector. |
 
 ## Notes for new locations
 
@@ -166,6 +168,12 @@ These are build notes, not placement approvals. Check each proposed footprint in
 - **Snow activity (snowy outpost only):** Move the rat kids, snowman, and repeating wagon gag to a genuinely snowy stop. The patrol wagon rolls over the snowman in its side yard, stops for honey, and comes back once the kids rebuild it. Keep the kids and the through trail clear of the wagon. The lowland 2 Spoons bog-side preview instead keeps its sign, counter, honey pumps, Officer Brock, and the original Honey Patrol wagon and draft animal. The separate cold-weather cone-scoop idle belongs where snow can occur naturally.
 - **Hidden Easter egg:** Hang exactly one wanted poster on the **back of the building** reading **“Where is Karlson”**, a nod to Milkman Karlson.
 - **Acceptance:** Test the honey-payment trigger, the gag and two-second release, and that other players keep control. Verify exactly one poster, on the back wall. Site remains unbuilt and ungraded.
+
+### Boots and Pants Club · CLUB-01
+
+- **Placement:** Scout a side pocket along a long, empty rocky valley route. Give the club its own landmark and leave the through trail clear. Exact location is open; this is not a live map pin.
+- **The hook:** Every character can dance here. Give each character at least one recognizable move or silhouette; mix solo moves and shared beats so it feels like a dance floor, not one animation copied across the cast.
+- **Acceptance:** Check the full cast, including playable characters and NPCs. Joined players can independently start and stop dancing without disrupting the other players or freezing the room. Keep progression NPCs in their normal roles outside the club.
 
 ## Check before branching or shipping
 
