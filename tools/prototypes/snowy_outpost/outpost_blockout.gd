@@ -39,7 +39,7 @@ func build(p: Callable)->void:
 		if home != null: home.name="TimberHome%d"%get_child_count()
 		_stoop(at,y,w)
 		_box(Vector3(at.x+w*0.29,y+1.22,at.y+1.36),Vector3(0.20,0.31,0.20),Color("#ffc16c"),"PorchLantern")
-	var bends := [Vector2(-8.2,-0.25),Vector2(-4.3,-0.67),Vector2(0.0,-0.52),Vector2(4.2,0.11),Vector2(7.4,0.76)]
+	var bends := [Vector2(-8.2,-0.25),Vector2(-4.3,-0.67),Vector2(0.0,-0.52),Vector2(4.2,0.11),Vector2(6.75,0.68)]
 	var st:=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var last:=PackedVector3Array()
@@ -48,9 +48,10 @@ func build(p: Callable)->void:
 		var b:Vector2=bends[i+1]
 		for j in 12:
 			var mid:=a.lerp(b,float(j)/11.0)
-			var width:=0.84+0.07*sin(mid.x*1.8)
-			var left:=Vector3(mid.x,_h(mid.x,mid.y-width)+0.12,mid.y-width)
-			var right:=Vector3(mid.x,_h(mid.x,mid.y+width)+0.12,mid.y+width)
+			var taper:=minf(smoothstep(-8.3,-6.6,mid.x),1.0-smoothstep(5.3,6.8,mid.x))
+			var width:=lerpf(0.28,0.88,taper)+0.045*sin(mid.x*1.8)
+			var left:=Vector3(mid.x,_h(mid.x,mid.y-width)+0.042,mid.y-width)
+			var right:=Vector3(mid.x,_h(mid.x,mid.y+width)+0.042,mid.y+width)
 			if not last.is_empty() and j>0:
 				for v in [last[0],left,right,last[0],right,last[1]]: st.add_vertex(v)
 			last=PackedVector3Array([left,right])
