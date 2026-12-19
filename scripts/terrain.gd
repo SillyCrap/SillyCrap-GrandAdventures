@@ -1147,9 +1147,22 @@ void fragment() {
 	float slope_up = mix(wnorm.y, mix(upness, face_up, .28), alpine);
 	float steep = 1.0 - abs(slope_up);
 	vec2 side = vec2(wpos.x + wpos.z, wpos.y);                                              // (on a cliff: across, up)
-	float band = vn(vec2(side.x * 0.04, wpos.y * 1.1 + vn(side * 0.05) * 3.0));           // strata, warped
-	float grit = vn(side * vec2(0.6, 1.6)) * 0.5 + vn(side * 3.0) * 0.5;
+	// Short dipping beds end in the fractures. Lay them across the
+	// mass in world space instead of striping every face at one height.
+	highp float strike = ground.x*.67 - ground.y*.74;
+	highp float cross_strike = ground.x*.74 + ground.y*.67;
+	float swell = vn(vec2(strike*.089,cross_strike*.055));
+	float joints = vn(vec2(strike*.147 + swell*1.18,wpos.y*.033 + cross_strike*.025));
+	float bedding = vn(vec2(strike*.118 + cross_strike*.043,
+		wpos.y*.29 + strike*.058 + (swell-.5)*2.5));
+	float vein = smoothstep(.14,.54,joints)*(1.0-smoothstep(.62,.89,joints));
+	float band = .5 + (bedding-.5) * mix(.38,.88,vein);
+	float grit = vn(vec2(strike*.38 + wpos.y*.13,cross_strike*.25 + wpos.y*.65)) * .61
+		+ vn(vec2(strike*2.3,cross_strike*1.08 + wpos.y*2.26)) * .39;
 	vec3 r = mix(rock, rock2, band);
+	// Mineral breaks cross beds and weather to colder, darker seams.
+	vec3 weathered = mix(vec3(.88,.94,1.04),vec3(1.09,1.045,.99),swell);
+	r *= mix(vec3(1.0), weathered * (1.0 - .12 * smoothstep(.65,.94,joints)), smoothstep(.17,.52,steep));
 	r *= mix(1.0, 0.75 + grit * 0.35, steep);                                               // weathered, streaky
 	// Bedding breaks across steep faces, with a broken snow line on
 	// the narrow shelves. The noise follows rock height as well as X/Z.
