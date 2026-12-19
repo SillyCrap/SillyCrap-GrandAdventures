@@ -34,7 +34,11 @@ func build(level) -> Terraces:
 	_stairs(Vector3(bx - 3.0, by, STAIR_Z[0]), Vector3(TIERS[0][0] + 0.8, TIERS[0][4], STAIR_Z[0]), 2.6)
 	for i in TIERS.size() - 1:
 		var z: float = STAIR_Z[i + 1]
-		_stairs(Vector3(TIERS[i][2] - 5.2, TIERS[i][4], z), Vector3(TIERS[i + 1][0] + 0.8, TIERS[i + 1][4], z), 2.4)
+		# At flight three the upper shelf starts at a vertical ledge. Meet
+		# that face at full height rather than ending the ramp inside it.
+		var flush_crest := i == 1
+		var crest_x: float = TIERS[i + 1][0] + (0.0 if flush_crest else 0.8)
+		_stairs(Vector3(TIERS[i][2] - 5.2, TIERS[i][4], z), Vector3(crest_x, TIERS[i + 1][4], z), 2.4, flush_crest)
 	# A spring feeds the upper terrace, each catchpool feeds the next
 	# spillway, and the bottom spillway is carried into the glacier river.
 	var spring := Vector3(77.2, TIERS[4][4] + 0.10, 34.4)
