@@ -107,6 +107,7 @@ func build(terrain: Terrain, light_layers: int) -> BeeCavePassage:
 	skylight_ceiling = Vector3(SHAFT.x, shaft_base + ROOF_H - 0.13, SHAFT.y)
 	skylight_surface = Vector3(SHAFT.x, maxf(skylight_ceiling.y + 0.85, terrain.ground_y(SHAFT.x, SHAFT.y) + 0.16), SHAFT.y)
 	skylight_patch = Vector3(SHAFT.x + 0.8, floor_at_z(SHAFT.y - 1.05) + 0.05, SHAFT.y - 1.05)
+	_skylight_roof_joint(stations, rims, cavern_rock, light_layers)
 	# Small localized practical lights keep the ramp readable without lighting the Bog globally.
 	for index in [2, 4, 6]:
 		var p: Vector3 = ROUTE[index]
@@ -122,6 +123,41 @@ func build(terrain: Terrain, light_layers: int) -> BeeCavePassage:
 		glow.omni_range = 9.3
 		add_child(glow)
 	return self
+
+
+## The whole-quad tunnel cut is wider than the fitted fissure sleeve.
+## Close its jagged sky gaps with a short matching stone ring, not a cap
+## across the daylight opening or a new collider over the walking lane.
+func _skylight_roof_joint(stations: Array[Vector3], rims: Array[PackedVector3Array], rock: Material, mask: int) -> void:
+	var inner := PackedVector3Array()
+	var outer := PackedVector3Array()
+	for facet in BeeCaveDaylight.FACETS:
+		var a := TAU * float(facet) / float(BeeCaveDaylight.FACETS)
+		var edge := BeeCaveDaylight._rim_point(skylight_ceiling, skylight_surface, SHAFT_R * 0.89, 0, facet, 0.58)
+		inner.append(edge)
+		var x := SHAFT.x + cos(a) * 3.01
+		var z := SHAFT.y + sin(a) * 3.15
+		outer.append(Vector3(x, _joint_ceiling_y(stations, rims, x, z) - 0.095, z))
+	var joint: Array[Vector3] = []
+	for facet in inner.size():
+		var next := (facet + 1) % inner.size()
+		# Same underside winding as the arched shell when viewed from the ramp.
+		_quad(joint, inner[facet], inner[next], outer[facet], outer[next])
+	_surface("SkylightStoneJoint", joint, rock, mask, false)
+
+
+func _joint_ceiling_y(stations: Array[Vector3], rims: Array[PackedVector3Array], x: float, z: float) -> float:
+	for i in stations.size() - 1:
+		if z <= stations[i].z and z >= stations[i + 1].z:
+			var t := inverse_lerp(stations[i].z, stations[i + 1].z, z)
+			var left := rims[i][2].lerp(rims[i + 1][2], t)
+			for k in range(3, 13):
+				var right := rims[i][k].lerp(rims[i + 1][k], t)
+				if x <= right.x:
+					return lerpf(left.y, right.y, clampf(inverse_lerp(left.x, right.x, x), 0.0, 1.0))
+				left = right
+			return left.y
+	return floor_at_z(z) + ROOF_H
 
 
 ## The chamber's cylinder ends under the elevated tunnel, leaving the
