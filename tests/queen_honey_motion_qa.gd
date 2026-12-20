@@ -68,6 +68,19 @@ func run() -> void:
 	for pin in 3:
 		if not check(skeleton.get_bone_pose_position(cape.bone_ids[pin]).is_equal_approx(cape.rest[pin]),
 			"cape dragged a pinned collar point"):return
+	var smoke = fx._pot_smoke
+	if not check(smoke!=null and smoke._cursor>0 and smoke._sprites.size()==9,
+		"jar smoke pool did not emit"):return
+	for puff: MeshInstance3D in smoke._sprites:
+		if not check(not puff.visible or puff.global_transform.is_finite(),"smoke transforms must stay finite"):return
+	var active_index: int=(smoke._cursor-1)%smoke._sprites.size()
+	var smoke_before: Vector3=smoke._sprites[active_index].global_position
+	var previous_model_x := model.position.x
+	model.position.x+=.14
+	smoke.step(.002,true)
+	if not check(smoke._sprites[active_index].global_position.distance_to(smoke_before)<.012,
+		"already-emitted wisps followed the Queen"):return
+	model.position.x=previous_model_x
 	var start: Vector3=fx._overflow[0].birth
 	var drop_mesh: MeshInstance3D=fx._overflow[0].mesh
 	if not check(drop_mesh.visible and drop_mesh.global_position.x<start.x,
@@ -95,7 +108,12 @@ func run() -> void:
 	for marked in [6,7,8]:
 		if not check(cape.rest[marked].distance_to(skeleton.get_bone_pose_position(cape.bone_ids[marked]))<.006,
 			"cape failed to settle on the seated Queen"):return
-	print("QUEEN MOTION PASS: pinned cloth and moving/settling hem; independent airborne leg swing, seated relaxation, left and right spills, world-space drops, idle and distance cull")
+	if not check(smoke._sprites.any(func(p: MeshInstance3D): return p.visible),"near player did not restore pooled wisps"):return
+	viewer.position.x=70.0
+	sample(fx,model,0.0,20)
+	for puff: MeshInstance3D in smoke._sprites:
+		if not check(not puff.visible,"distant jar wisps should be culled"):return
+	print("QUEEN MOTION PASS: jar wisps detached and culled; pinned cloth and moving/settling hem; independent airborne leg swing, seated relaxation, left and right spills, world-space drops, idle and distance cull")
 	model.queue_free()
 	viewer.queue_free()
 	await process_frame

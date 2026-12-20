@@ -55,6 +55,8 @@ func run() -> void:
 		"airborne lower belly did not sag"):return
 	if not check(float(queen.queen_wing_lines.get_shader_parameter(&"flight_blur"))>.9,
 		"wing trail weight did not reach flight strength"):return
+	if not check(drips._pot_smoke!=null and drips._pot_smoke._cursor>0 and drips._pot_smoke.pot_position().distance_to(queen.global_position)<.48,
+		"live honey smoke not emitting from the moving jar"):return
 	var sat:=false
 	var stretched:=false
 	var left_floor:=false
@@ -110,7 +112,7 @@ func run() -> void:
 		if not check(story.bonk(ep),"honey transfer %d was rejected"%i):return
 	if not check(story.beaten and story.feeds==5 and account.honey==0 and queen.home!=rest_home and queen.speech.speaking(),
 		"bear completed but Queen relocation/thanks no longer triggered"):return
-	print("QUEEN LIVE WINGS PASS: lower-body sag and seated spread, anchored takeoff stretch, airborne drips, hand prop gesture, independent live leg motion, flight-only wing trail weight, native idle wing cycle and %.3f m original hover span; 5 honey payments, Queen moved home and thanked the player; %d cycle wraps over 60 frames"%[highest-lowest,wraps])
+	print("QUEEN LIVE WINGS PASS: lower-body sag and seated spread, anchored takeoff stretch, airborne drips and jar wisps, hand prop gesture, independent live leg motion, flight-only wing trail weight, native idle wing cycle and %.3f m original hover span; 5 honey payments, Queen moved home and thanked the player; %d cycle wraps over 60 frames"%[highest-lowest,wraps])
 	game.queue_free()
 	await process_frame
 	quit()

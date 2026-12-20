@@ -42,6 +42,8 @@ var _spill_count := 0
 var _spill_direction := Vector3.ZERO
 const CAPE_CLOTH := preload("res://scripts/queen_cape_cloth.gd")
 var _cape_cloth = CAPE_CLOTH.new()
+const POT_SMOKE := preload("res://scripts/queen_pot_smoke.gd")
+var _pot_smoke = null
 const JAR_CENTER := Vector3(.042,.400,.339)
 var _sag := .82
 var _sag_speed := 0.0
@@ -78,6 +80,12 @@ func _ready() -> void:
 			_leg_left=left
 			_leg_right=right
 			break
+	if _belly!=null:
+		_pot_smoke=POT_SMOKE.new()
+		_pot_smoke.name="QueenHoneyWisps"
+		add_child(_pot_smoke)
+		_pot_smoke.bind(_belly)
+		_pot_smoke.set_process(false)
 	var surface := SphereMesh.new()
 	surface.radial_segments = 10
 	surface.rings = 5
@@ -306,6 +314,8 @@ func _process(dt: float) -> void:
 	var size:=maxf(.01,global_basis.y.length())
 	_deform(dt,size)
 	_hand_motion(dt)
+	if _pot_smoke!=null:
+		_pot_smoke.step(dt,_near)
 	_motion_sample(dt)
 	_cape_cloth.step(dt,_travel_speed,_turn_force,_spread,_near)
 	_leg_motion(dt)

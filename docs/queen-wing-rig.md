@@ -38,3 +38,5 @@ The [cape author](../tools/rig/rig_queen_cape.py) splits the original velvet/tri
 
 
 The collar-only release gives the velvet its own position, UV, weight and neutral morph buffers. Below the collar, the restored edges shift off the torso and no longer share stitch vertices with it. The shoulder stays pinned (the cape remains worn); the sides and hem follow only the cloth grid. The native motion test checks that no body-surface triangle uses a cape bone.
+
+[Honey vapor](../scripts/queen_pot_smoke.gd) replaces the original static ornamental curl; [the asset tool](../tools/rig/remove_queen_baked_curl.py) removes only the known detached 630-triangle component, not the dipper. A nine-slot pool creates feathered procedural amber wisps at the jar's moving lip. Born wisps rise and drift in world space, fade away, and stop emitting when players leave. The jar and spoon gesture is unchanged.
