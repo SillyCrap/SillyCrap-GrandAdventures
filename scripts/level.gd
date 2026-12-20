@@ -162,6 +162,7 @@ func build() -> MountainLevel:
 	add_child(shrine)
 	ridge = Ridge.new().build(self)
 	add_child(ridge)
+	preload("res://scripts/cloud_dock_range.gd").install(self)
 	valley = Valley.new().build(self)
 	add_child(valley)
 	hollow = MedusaHollow.new().build(terrain)                          # Medusa's own nook, off the pass
