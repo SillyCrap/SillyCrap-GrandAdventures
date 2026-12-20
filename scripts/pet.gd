@@ -1309,6 +1309,10 @@ func _casey_actions(inp: Dictionary, on_floor: bool, dt: float) -> bool:
 		_casey_bottle.scripted = true
 		_casey_bottle.keep_after_drink = true
 		_casey_bottle.saddle_mount = true
+		if is_instance_valid(_casey_overdrive):
+			_casey_bottle.native_saddle_shell = _casey_overdrive._native_bottle>=0
+			_casey_overdrive.attached_bottle = _casey_bottle
+			_casey_overdrive.bottle_anchor = Booze.TIE
 		add_child(_casey_bottle)
 	if _casey_arc >= 0.0:
 		_casey_arc += dt

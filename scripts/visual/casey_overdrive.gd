@@ -21,6 +21,9 @@ var surface_y := 0.0
 var _tail := Vector3i(-1,-1,-1)
 var _groom := Vector3i(-1,-1,-1)
 var _hat := -1
+var _native_bottle := -1
+var attached_bottle: Node3D
+var bottle_anchor := Vector3.ZERO
 var _ears := Vector2i(-1,-1)
 var hat_trail := 0.0
 var legs: Array[Vector4i] = []
@@ -34,6 +37,7 @@ var rear_toes: Array[Vector3] = []
 func _ready() -> void:
 	var sk := get_skeleton()
 	_hat = sk.find_bone("casey_hat")
+	_native_bottle = sk.find_bone("casey_saddle_bottle")
 	_ears = Vector2i(sk.find_bone("casey_ear.L"),sk.find_bone("casey_ear.R"))
 	_tail = Vector3i(sk.find_bone("tail"),sk.find_bone("casey_tail_mid"),sk.find_bone("casey_tail_tip"))
 	_groom = Vector3i(sk.find_bone("casey_forelock"),sk.find_bone("casey_mane"),sk.find_bone("casey_mane_back"))
@@ -69,6 +73,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	tail_phase = fmod(tail_phase+delta*TAU*4.4,TAU)
 	var sk := get_skeleton()
 	bottle_trail = move_toward(bottle_trail,drive,delta*(3.6 if drive>bottle_trail else 6.1))
+	_update_bottle(sk)
 	if blend<=0.0:
 		phase = 0.0
 		stumble_phase = 0.0
@@ -154,6 +159,18 @@ func _pose_hind_stride(sk: Skeleton3D, chain: Vector4i, joints: Vector3i, i: int
 			_rotate_x(sk,joints.y,clampf((toe.y-surface_y-.008)/forward,-.30,.0)*blend)
 
 	_update_secondary(sk)
+
+func _update_bottle(sk: Skeleton3D) -> void:
+	if _native_bottle<0 or not is_instance_valid(attached_bottle):
+		return
+	var proxy := attached_bottle.get("bottle") as Node3D
+	if not is_instance_valid(proxy) or not proxy.visible:
+		return
+	var action_pose := proxy.global_transform
+	var marker := sk.to_local(action_pose*bottle_anchor)
+	var orientation := sk.global_basis.orthonormalized().inverse()*action_pose.basis.orthonormalized()
+	var bind := sk.get_bone_global_rest(_native_bottle).basis.orthonormalized()
+	sk.set_bone_global_pose(_native_bottle,Transform3D(orientation*bind,marker))
 
 func _update_secondary(sk: Skeleton3D) -> void:
 	var ears_out := smoothstep(.10,.69,hat_trail)

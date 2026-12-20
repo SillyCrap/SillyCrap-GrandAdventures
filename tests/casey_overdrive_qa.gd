@@ -60,6 +60,21 @@ func run() -> void:
 	var skin: Skeleton3D = branch.get_skeleton()
 	var tip: int = skin.find_bone("casey_tail_tip")
 	var hat: int = skin.find_bone("casey_hat")
+	var original_bottle: int = skin.find_bone("casey_saddle_bottle")
+	var jug = p._casey_bottle
+	if not check(original_bottle>=0 and jug.native_saddle_shell and skin.get_bone_parent(original_bottle)==skin.find_bone("hips"),"native bottle is not mounted on the saddle"):return
+	if not check(jug.bottle.get_children().all(func(child):return not child.visible),"stand-in bottle still visible"):return
+	var native_samples := [0,0,0]
+	var error := [0.0]
+	branch.modification_processed.connect(func():
+		if not jug.bottle.visible: return
+		var prop_anchor: Vector3 = skin.global_transform * skin.get_bone_global_pose(original_bottle).origin
+		var action_anchor: Vector3 = jug.bottle.global_transform * branch.bottle_anchor
+		error[0]=maxf(error[0],prop_anchor.distance_to(action_anchor))
+		var i := 0
+		if jug.strike_progress>=0.0:i=1
+		elif not jug.trick.is_empty():i=2
+		native_samples[i]+=1)
 	var ear_l: int = skin.find_bone("casey_ear.L")
 	var ear_r: int = skin.find_bone("casey_ear.R")
 	var head: int = skin.find_bone("head")
@@ -100,7 +115,6 @@ func run() -> void:
 	if not check(not p.is_on_floor() and p.velocity.y>0.0 and p._casey_overdrive.drive==0.0,"jump lost control or did not exit overdrive"):return
 	p.forced={"move":Vector3.ZERO}
 	await ticks(60)
-	var jug=p._casey_bottle
 	p.forced={"move":Vector3.ZERO,"action":true}
 	await ticks(3)
 	if not check(p._casey_arc>=0.0 and jug.strike_progress>=0.0,"existing X bottle swing did not start"):return
@@ -110,6 +124,9 @@ func run() -> void:
 	if not check(jug.trick=="flip" and p._casey_arc<0.0,"existing swig did not start independently"):return
 	await ticks(220)
 	if not check(jug.drinks==1 and jug.trick=="" and q._casey_bottle.drinks==0,"swig did not finish, or reached the other local slot"):return
+	if not check(native_samples[0]>=12 and native_samples[1]>=12 and native_samples[2]>=20 and error[0]<.030,
+		"original bottle missed sprint/attack/swig marker: %s, error %s" % [native_samples,error[0]]):return
+	print("NATIVE BOTTLE PASS: original glass follows the same sprint, strike and swig track: ",native_samples,", anchor error ",error[0])
 	print("CASEY OVERDRIVE PASS: actual Main, two Casey slots, flat-floor sprint, muzzle skid, streaming tail and saddle-side bottle return, jump, existing X and RB")
 	game.queue_free()
 	await process_frame

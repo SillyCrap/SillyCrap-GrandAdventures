@@ -1,6 +1,12 @@
 # Casey overdrive
-Hold the normal sprint input at full movement on fairly level, solid ground. Casey runs at his normal movement speed but buckles forward and skids on his chin while his rear legs keep driving. The rebuilt hat stays detachable and reuses the original felt texture. A rounded scalp and layered hair locks fill the area underneath it. The separate action bottle leaves the saddle side on a rope, then returns there on release. The tail dock lifts into the sprint and the soft tip follows with a short lag. The forelock and mane use restrained secondary pivots; no face vertices are animated by the hair pivots. Strike and swig retain ownership of the jug during those moves. The original NPC rig stays unchanged. The animation does not modify collisions, controls, inventory or movement speed, and is not enabled for LAN puppets.
 
-To regenerate the playable mesh, copy the original Casey GLB to a scratch directory and run `tools/casey/add_casey_full_limbs.py` and then `tools/casey/hat_split.py` there (NumPy and Pillow). References: [animal movement](animal-movement-references.md). Gameplay check: `godot --headless --path . --script tests/casey_overdrive_qa.gd`.
+Hold the normal sprint input at full movement on fairly level, solid ground. Casey buckles forward, skids on his chin, and keeps driving with his hind legs. His hat and original labeled brown bottle trail and return. The glass physically leaves the left pouch; the same skinned bottle follows the existing sprint, strike, and swig transforms. The generic bottle mesh is not rendered for his playable rig. The old NPC and its prop behavior are unchanged.
 
-The crown is a rounded, short-haired scalp. Both ears are independently skinned to the **head**, never to the hat. The rebuilt hat uses the original felt albedo, contains only hat geometry, and the ears fold under the brim, then flick back as it clears. Reference: [Iowa State Equine Science, ear motion](https://www.extension.iastate.edu/equine/horses-ears-and-hearing).
+Both ears are individually attached to Casey’s head, not his hat. The rounded crown has short swept locks and a directional strand tile whose palette was sampled from the original mane. The hat keeps the original felt albedo. The dock and hair trail independently. See [animal movement references](animal-movement-references.md).
+
+To regenerate in a scratch directory with the original `casey.glb` and NumPy/Pillow installed:
+1. Run `tools/casey/add_casey_full_limbs.py`.
+2. Run `tools/casey/hat_split.py`.
+3. Copy the produced `casey_overdrive.glb` to `casey_hair_ears_hat.glb` and run `tools/casey/detach_saddle_bottle.py`.
+
+The gag is presentation-only and local; it does not change movement speed, collisions, inventory, or the hit path. Verify with `tests/casey_overdrive_qa.gd` and `tests/casey_rope_action_qa.gd`.

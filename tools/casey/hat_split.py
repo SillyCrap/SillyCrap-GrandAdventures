@@ -149,6 +149,38 @@ def build_casey_hat(src: Path, dst: Path):
     brim_uv=patch_uv([v[2] for v in hat],np.array([105,71,45]))
 
     scalp_tris=[]
+    crown_rows=[]
+    # Sample Casey's existing dark hair palette, then lay out a small coherent
+    # strand tile so the crown doesn't stretch a tiny flat atlas patch.
+    donor=[]
+    for v in body:
+        x,y,z=v[0]
+        if .66<y<.83 and .15<z<.365 and abs(x)>.027:
+            u,vv=v[2]
+            rgb=tex[min(H-1,max(0,int(vv*(H-1)))),min(Wd-1,max(0,int(u*(Wd-1))))].astype(float)
+            if 46<rgb[0]<112 and rgb[1]<88:
+                donor.append(rgb)
+    assert len(donor)>500
+    dark,mid,lit=np.percentile(donor,[18,47,79],axis=0)*np.array([.98,1.0,1.03])
+    fy,fx=np.mgrid[0:256,0:256].astype(float)/255.
+    rd=np.random.default_rng(203)
+    warp=fx+.055*np.sin(fy*5.5)+.012*np.sin(fy*14+fx*10)
+    grooves=(.50+.22*np.sin(warp*105+.7*np.sin(fy*8))+.15*np.sin(warp*253+fy*5)
+             +.075*np.sin(warp*460+fy*16)+.045*rd.standard_normal(fx.shape))
+    texel=np.where((grooves<.5)[...,None],dark+(mid-dark)*np.clip(grooves*2,0,1)[...,None],
+                   mid+(lit-mid)*np.clip((grooves-.5)*2,0,1)[...,None])
+    tile=Image.fromarray(np.round(texel).clip(0,255).astype('uint8'),'RGB')
+    mem=io.BytesIO();tile.save(mem,format='PNG',optimize=True)
+    png=mem.getvalue()
+    while len(binary)%4:binary.append(0)
+    views.append({'buffer':0,'byteOffset':len(binary),'byteLength':len(png)})
+    binary.extend(png)
+    g['images'].append({'bufferView':len(views)-1,'mimeType':'image/png','name':'casey_crown_mane_match'})
+    g['textures'].append({'source':len(g['images'])-1})
+    crown_texture=len(g['textures'])-1
+    def hair_uv(pos):
+        return np.array([np.clip(.50+pos[0]*4.3, .05,.95),np.clip((.545-pos[2])*2.7,.05,.95)])
+
     def cap(out,ring,up,slot):
         points=np.array([v[0] for v in ring])
         center=points.mean(0)
@@ -160,7 +192,7 @@ def build_casey_hat(src: Path, dst: Path):
             origin=v[0]
             pos=center+(origin-center)*scale+normal*raised
             # UVs stay inside one consistent piece of the original texture atlas.
-            uv=basis_uv+(pos-center)[[0,2]]/extent*(np.array([49/Wd,48/H]) if up else np.array([12/Wd,12/H]))
+            uv=hair_uv(pos) if up else basis_uv+(pos-center)[[0,2]]/extent*np.array([12/Wd,12/H])
             outward=unit(np.array([origin[0]-center[0],0,origin[2]-center[2]]))
             n=unit(normal+outward*(.82*scale*scale))
             blend=1-scale if up else 1.
@@ -169,7 +201,7 @@ def build_casey_hat(src: Path, dst: Path):
             return (pos,n,uv,weights)
         shells=(1.0,.90,.75,.53,.28) if up else (1.0,.72,.38)
         layers=[[make(v,scale,depth*np.sqrt(1-scale*scale),scale<1) for v in ring] for scale in shells]
-        apex=(center+normal*depth,normal,basis_uv,{slot:1.})
+        apex=(center+normal*depth,normal,hair_uv(center) if up else basis_uv,{slot:1.})
         def tri(a,b,c):
             if np.dot(np.cross(b[0]-a[0],c[0]-a[0]),normal)<0: a,b=b,a
             out.extend([a,b,c])
@@ -203,7 +235,7 @@ def build_casey_hat(src: Path, dst: Path):
             route=sorted(component,key=lambda k:np.arctan2(k[2]-xyz[2],k[0]-xyz[0]))
         if len(route)<3: continue
         ring=[seam[k] for k in route]
-        cap(body,ring,True,head_slot)
+        cap(crown_rows,ring,True,head_slot)
         cap(hat,ring,False,hat_slot)
         capped+=1
     # Layer short, overlapping swept tufts onto the actual crown surface.
@@ -223,14 +255,14 @@ def build_casey_hat(src: Path, dst: Path):
         return max(hits,key=lambda t:t[0][1]) if hits else None
     rnd=np.random.default_rng(20261220)
     strand_count=0
-    for col in range(-2,3):
+    for col in range(-3,4):
         for row in range(7):
-            x=col*.022+float(rnd.uniform(-.009,.009))
+            x=col*.017+float(rnd.uniform(-.009,.009))
             z=.487-row*.034+float(rnd.uniform(-.009,.009))
             sweep=.052+float(rnd.uniform(0,.022))
-            width=.007+float(rnd.uniform(0,.004))
+            width=.0055+float(rnd.uniform(0,.003))
             offset=float(rnd.uniform(-.014,.014))+.006*col
-            fine=.005+float(rnd.uniform(.002,.009))
+            fine=.004+float(rnd.uniform(.0015,.006))
             rows=[]
             for t in np.linspace(0,1,6):
                 span=width*(.23+.77*np.sin(np.pi*t)**.62)*(1-.76*t)
@@ -242,7 +274,7 @@ def build_casey_hat(src: Path, dst: Path):
                     pos,uv=q
                     ridge=fine*np.sin(np.pi*t)**.7*(1.0-.76*abs(edge))+.0008
                     pos=pos+np.array([0,ridge,0])
-                    uv=uv+np.array([edge*3/Wd,(row%3-1)*4/H])
+                    uv=hair_uv(pos)+np.array([edge*.012,(row%3-1)*.007])
                     move=min(.23,t*.25)
                     w={head_slot:1-move,groom_slots.get('casey_forelock',head_slot):move}
                     cross.append((pos,unit(np.array([edge*.22,1,.18])),uv,w))
@@ -251,7 +283,7 @@ def build_casey_hat(src: Path, dst: Path):
             if len(rows)!=6:continue
             for a,b in zip(rows,rows[1:]):
                 for k in range(2):
-                    body.extend([a[k],b[k+1],b[k],a[k],a[k+1],b[k+1]])
+                    crown_rows.extend([a[k],b[k+1],b[k],a[k],a[k+1],b[k+1]])
             strand_count+=1
     assert strand_count>=8, strand_count
 
@@ -350,7 +382,19 @@ def build_casey_hat(src: Path, dst: Path):
     pbr['baseColorFactor']=[.81,.78,.73,1.0]
     hat_material_id=len(g['materials'])
     g['materials'].append(hat_material)
-    def encode(rows,is_hat):
+    hair_mat=copy.deepcopy(g['materials'][prim['material']])
+    hair_mat['name']="Casey - matched crown strands"
+    hair_mat.pop('normalTexture',None)
+    hair_mat.pop('occlusionTexture',None)
+    hp=hair_mat.setdefault('pbrMetallicRoughness',{})
+    hp.pop('metallicRoughnessTexture',None)
+    hp['baseColorTexture']={'index':crown_texture}
+    hp['baseColorFactor']=[1,1,1,1]
+    hp['metallicFactor']=0.0
+    hp['roughnessFactor']=.89
+    hair_mat_id=len(g['materials'])
+    g['materials'].append(hair_mat)
+    def encode(rows,is_hat,material_override=None):
         v,n,u=([e[j] for e in rows] for j in range(3))
         joints=np.zeros((len(rows),4),'<u2')
         weights=np.zeros((len(rows),4),'<f4')
@@ -367,8 +411,8 @@ def build_casey_hat(src: Path, dst: Path):
                                    ('TEXCOORD_0',packed[:,6:8].astype('<f4'),'VEC2',5126),('JOINTS_0',packed[:,8:12].astype('<u2'),'VEC4',5123),
                                    ('WEIGHTS_0',packed[:,12:16].astype('<f4'),'VEC4',5126)]:
             at[key]=append(values,dim,num,34962,key=='POSITION')
-        return {'attributes':at,'indices':append(indices.astype('<u2'),'SCALAR',5123,34963),'material':hat_material_id if is_hat else prim['material']}
-    g['meshes'][0]['primitives']=[encode(body,False),encode(hat,True)]
+        return {'attributes':at,'indices':append(indices.astype('<u2'),'SCALAR',5123,34963),'material':material_override if material_override is not None else (hat_material_id if is_hat else prim['material'])}
+    g['meshes'][0]['primitives']=[encode(body,False),encode(hat,True),encode(crown_rows,False,hair_mat_id)]
     g['buffers'][0]['byteLength']=len(binary)
     js=json.dumps(g,separators=(',',':')).encode();js+=b' '*((-len(js))%4)
     dst.write_bytes(struct.pack('<4sIII4s',b'glTF',2,28+len(js)+len(binary),len(js),b'JSON')+js+

@@ -63,9 +63,12 @@ var strike_origin_local := Vector3.ZERO
 # Casey overdrive is a visual override only while no strike/swig owns the jug.
 var overdrive := 0.0
 var saddle_mount := false
+var native_saddle_shell := false
 var _saddle_bone := -1
 var _saddle_local := Vector3.ZERO
-const SADDLE_BIND_TIE := Vector3(.153,.545,-.235)
+var _tether_local := Vector3.ZERO
+const SADDLE_BIND_TIE := Vector3(-.133,.735,-.150)
+const SADDLE_ROPE_ORIGIN := Vector3(-.183,.607,-.166)
 
 
 func begin_strike(heading: Vector3) -> void:
@@ -118,7 +121,9 @@ func build(npc: Node3D) -> Booze:
 			head = skel.find_bone("head")
 			_saddle_bone = skel.find_bone("hips")
 			if _saddle_bone>=0:
-				_saddle_local = skel.get_bone_global_rest(_saddle_bone).affine_inverse()*SADDLE_BIND_TIE
+				var mount_inv := skel.get_bone_global_rest(_saddle_bone).affine_inverse()
+				_saddle_local = mount_inv*SADDLE_BIND_TIE
+				_tether_local = mount_inv*SADDLE_ROPE_ORIGIN
 			if head >= 0:
 				tug = DrinkPose.new()
 				tug.active = false
@@ -134,6 +139,10 @@ func _ready() -> void:
 	bottle.global_basis = _axis(Vector3.UP if saddle_mount else _facing(),_side())
 	bottle.global_position = _rest_spot()
 	bottle.visible = not saddle_mount
+	if native_saddle_shell:
+		for child in bottle.get_children():
+			if child is MeshInstance3D:
+				child.hide()
 
 
 func _exit_tree() -> void:
@@ -162,6 +171,12 @@ func saddle_anchor() -> Vector3:
 	if is_instance_valid(skel) and _saddle_bone>=0:
 		return skel.global_transform * skel.get_bone_global_pose(_saddle_bone) * _saddle_local
 	return owner_npc.to_global(Vector3(.23,.71,-.33))
+
+
+func saddle_tether() -> Vector3:
+	if is_instance_valid(skel) and _saddle_bone>=0:
+		return skel.global_transform * skel.get_bone_global_pose(_saddle_bone) * _tether_local
+	return saddle_anchor()-Vector3.UP*.12
 
 
 func _rest_spot() -> Vector3:
@@ -227,7 +242,7 @@ func _process(dt: float) -> void:
 		bottle.global_basis = _axis(Vector3.UP*.6-radial*.8,Vector3.UP.cross(radial))
 		bottle.global_position = point - bottle.global_basis * Vector3.UP * .17
 		bottle.show()
-		_draw_rope(saddle_anchor() if saddle_mount else mouth(),bottle.global_transform*TIE,.045)
+		_draw_rope(saddle_tether() if saddle_mount else mouth(),bottle.global_transform*TIE,.045)
 		return
 	trick_t += dt
 	if not trick.is_empty():
@@ -244,7 +259,7 @@ func _process(dt: float) -> void:
 				var anchor := saddle_anchor()
 				var bob := .065*sin(t*13.0)
 				var side := _side()
-				var tie := anchor + (-f*.99+Vector3.UP*(.55+bob)+side*(.12+.06*sin(t*7.0)))*trailing
+				var tie := anchor + (-f*.99+Vector3.UP*(.55+bob)-side*(.12+.06*sin(t*7.0)))*trailing
 				var aim := Vector3.UP.lerp((anchor-tie).normalized(),trailing).normalized()
 				bottle.global_basis = _axis(aim if aim.length_squared()>.04 else Vector3.UP,side)
 				bottle.global_position = tie-bottle.global_basis*TIE
@@ -366,7 +381,7 @@ func _place_and_rope(m: Vector3) -> void:
 	if saddle_mount and not bottle.visible:
 		rope.clear_surfaces()
 	else:
-		var tether := saddle_anchor() if saddle_mount else m+side*.043
+		var tether := saddle_tether() if saddle_mount else m+side*.043
 		_draw_rope(tether,bottle.global_transform * TIE,slack)
 
 
