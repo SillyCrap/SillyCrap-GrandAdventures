@@ -9,6 +9,7 @@ class_name JadeMine
 ## Stinky Mine Bees: chipping at the jade to get the honey out, and farting. A lot. Stand too close and you'll
 ## keel over.
 
+const INCLINE := preload("res://scripts/jade_incline_ride.gd")
 const PAINT := preload("res://scripts/visual/painted_mesh.gd")
 const MOUTH := Vector3(-174.0, 160.0, -800.0)       # the way in, beside the trail past the monastery (facing east)
 const INSIDE := Vector3(-40.0, -205.0, -60.0)       # the mine itself (its own space, deep under everything)
@@ -138,7 +139,7 @@ func _mouth_siding(terrain: HighMountain) -> void:
 	_gbeam(post+Vector3(0,0.98,0),Vector3(0.19,2.05,0.19),wood)
 	_gbeam(post+Vector3(-0.08,1.49,0),Vector3(0.12,0.56,2.23),Mats.wood())
 	_gbeam(post+Vector3(-0.10,0.99,0),Vector3(0.10,0.30,1.68),wood)
-	for entry in [["JADEITE MINE",1.52,0.0058,Color(0.83,0.97,0.72)],["KEEP TO THE MAIN TRACK",1.00,0.0035,Color(0.95,0.82,0.59)]]:
+	for entry in [["JADEITE MINE",1.52,0.0058,Color(0.83,0.97,0.72)],["INCLINE TO MINE EXCHANGE",1.00,0.0035,Color(0.95,0.82,0.59)]]:
 		var line := Label3D.new()
 		line.text=entry[0]
 		line.font_size=31
@@ -167,12 +168,12 @@ func _gcrystal(at: Vector3, dir: Vector3, size: float) -> void:
 func _on_mouth(b) -> void:
 	if b is Pet and not b.puppet and not b.has_meta("passing"):
 		visits += 1
-		_through(b, entry + Vector3(randf_range(-1, 1), 0.6, 0), Vector3(0, 0, -1))
+		_incline(b, entry + Vector3(clampf((b.global_position.z-MOUTH.z)*0.62,-1.0,1.0), 0.23, 0), Vector3.FORWARD)
 
 
 func _on_exit(b) -> void:
 	if b is Pet and not b.puppet and not b.has_meta("passing"):
-		_through(b, mouth_end + Vector3(2.6, 0.6, randf_range(-0.8, 0.8)), Vector3(1, 0, 0))
+		_incline(b, mouth_end + Vector3(2.6, 0.23, clampf((b.global_position.x-INSIDE.x)*0.62,-0.85,0.85)), Vector3.RIGHT)
 
 
 func _on_gloom_from_hub(b) -> void:
@@ -186,6 +187,29 @@ func _on_gloom_from_hub(b) -> void:
 func come_in_far(b) -> void:
 	if b is Pet and not b.puppet and not b.has_meta("passing"):
 		_through(b, far_inside + Vector3(randf_range(-1, 1), 0.6, 0), Vector3(0, 0, 1))
+
+
+## The front station uses the continuous enclosed incline. Old side portals
+## stay untouched until their own routes can be replaced independently.
+func _incline(p: Pet, to: Vector3, look: Vector3) -> void:
+	if p.has_meta("jade_cart_ride") or p.has_meta("dolphin_ride") or p.frozen:
+		return
+	# Area3D bodies signal while physics is flushing. Defer changes to the rider's
+	# collision layers, and keep the current cabin available to its owner only.
+	var m = get_tree().root.get_node_or_null("Main")
+	_start_incline.call_deferred(p,to,look,m)
+
+
+func _start_incline(p: Pet, to: Vector3, look: Vector3, m) -> void:
+	if not is_instance_valid(p) or p.has_meta("passing"):
+		return
+	INCLINE.start(p,to,look,self,m)
+	var f = p.get("friend")
+	if p.has_meta("jade_incline_ride") and p.controlled and f and is_instance_valid(f) \
+			and not f.controlled and not f.fainted and not f.has_meta("passing") \
+			and not f.roster_dormant and (not m or m.players.size() == 1):
+		var shoulder := look.cross(Vector3.UP).normalized() * 1.3
+		INCLINE.start(f,to + shoulder,look,self,m)
 
 
 func _through(p, to: Vector3, look: Vector3) -> void:
@@ -244,7 +268,7 @@ func _shaft() -> void:
 	exit_area.add_child(cs); exit_area.position = c + Vector3(0, 2.0, 3.2)
 	exit_area.body_entered.connect(_on_exit)
 	add_child(exit_area)
-	var way := Label3D.new(); way.text = "WAY OUT  ^"; way.font_size = 48; way.pixel_size = 0.008
+	var way := Label3D.new(); way.text = "INCLINE TO SURFACE  ^"; way.font_size = 48; way.pixel_size = 0.008
 	way.modulate = Color(1.0, 0.9, 0.6); way.outline_size = 10; way.position = c + Vector3(0, 4.6, 3.9); way.rotation.y = PI
 	add_child(way)
 	var fresh := OmniLight3D.new(); fresh.light_color = Color(0.9, 0.95, 1.0); fresh.light_energy = 1.2; fresh.omni_range = 8.0

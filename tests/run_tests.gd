@@ -2313,7 +2313,11 @@ func test_the_jadeite_mine_and_its_stinky_bees() -> void:
 		await physics_frame
 		if mine.visits > 0:
 			break
-	await frames(75)
+	for _ride_frame in 950:
+		if not s.has_meta("jade_incline_ride") and s.global_position.y < -190.0:
+			break
+		await physics_frame
+	await frames(5)
 	s.forced = {}
 	check(mine.visits > 0 and s.global_position.y < -190.0, "walk into the mine mouth and you're down the mine (y %.0f)" % s.global_position.y)
 	var bee = mine.bees[0]

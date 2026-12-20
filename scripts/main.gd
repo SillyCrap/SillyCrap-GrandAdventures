@@ -369,6 +369,10 @@ func join(slot: int, device := -1) -> Player:
 		def = Characters.next_free(def.name, reserved)
 	pl.def = def
 	var near: Vector3 = players[0].pet.global_position if not players.is_empty() else stiffles.global_position
+	if not players.is_empty() and players[0].pet.has_meta("jade_incline_ride"):
+		# A newly joined player starts at the station, not in the buried incline.
+		var incline = players[0].pet.get_meta("jade_incline_ride")
+		near = incline.station_for_join()
 	match str(def.name):
 		"Stiffles": pl.pet = stiffles
 		"Larry": pl.pet = larry
@@ -386,7 +390,7 @@ func join(slot: int, device := -1) -> Player:
 		pl.pet.revive(near + Vector3(1.5, 1.0, 1.5))
 	pl.pet.prefix = "p%d_" % slot
 	pl.pet.controlled = true
-	pl.pet.frozen = false
+	pl.pet.frozen = pl.pet.has_meta("jade_incline_ride")
 	players.append(pl)
 	players.sort_custom(func(a, b): return a.slot < b.slot)
 	_make_view(pl, def)
@@ -529,7 +533,7 @@ func taken() -> Array:
 ## to tagging along, the townsfolk back to town.
 func play_as(pl: Player, n: String) -> bool:
 	var def := Characters.named(n)
-	if pl == null or def.is_empty() or pl.leaving or players.any(func(other): return other != pl and other.pet.char_name == n):
+	if pl == null or def.is_empty() or pl.leaving or pl.pet.has_meta("jade_incline_ride") or players.any(func(other): return other != pl and other.pet.char_name == n):
 		return false
 	if pl.pet.char_name == n:
 		return true
@@ -575,7 +579,7 @@ func play_as(pl: Player, n: String) -> bool:
 ## Solo: swap between Stiffles and Larry.
 func _drive(p: Pet) -> void:
 	var pl: Player = players[0] if not players.is_empty() else null
-	if pl == null or _owned(p):
+	if pl == null or _owned(p) or pl.pet.has_meta("jade_incline_ride") or p.has_meta("jade_incline_ride"):
 		return
 	if pl.pet != stiffles and pl.pet != larry:                     # playing a townsperson: they go home
 		play_as(pl, p.char_name)
@@ -643,7 +647,7 @@ func _process(dt: float) -> void:
 			_chart_walk(dt)
 			for pl in players:                                    # deep in a tunnel it goes dark (Passage)
 				if pl.dark and pl.pet:
-					var want := Passage.darkness(pl.pet.global_position)
+					var want := 0.0 if pl.pet.has_meta("jade_incline_ride") else Passage.darkness(pl.pet.global_position)
 					pl.dark.color.a = lerpf(pl.dark.color.a, want, minf(1.0, dt * 10.0))
 			if players.size() == 1 and not players[0].leaving and not menu_for(players[0].slot) and Input.is_action_just_pressed("p%d_swap" % players[0].slot) \
 					and (players[0].pet == stiffles or players[0].pet == larry):

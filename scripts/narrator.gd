@@ -335,6 +335,10 @@ func _watch(dt: float) -> void:
 		if pl.leaving or (split and pl.remote):
 			continue
 		var p = pl.pet
+		# The buried incline's world position crosses unrelated visible regions.
+		# Do not report any of those places as visited while the rider is inside.
+		if p.has_meta("jade_incline_ride"):
+			continue
 		var at: Vector3 = p.global_position
 		if at.z < -27.0 and (not split or (at.z > -49.0 and at.y > -8.0 and absf(at.x) < 35.0)):
 			beat("terrace", p)
@@ -358,11 +362,11 @@ func _watch(dt: float) -> void:
 	var pt = main.folk.patrol if main.folk and "patrol" in main.folk else null
 	if pt and pt.cop and not said.has("patrol"):
 		for pl in main.players:
-			if pl.pet.global_position.distance_to(pt.cop.global_position) < 7.0:
+			if not pl.pet.has_meta("jade_incline_ride") and pl.pet.global_position.distance_to(pt.cop.global_position) < 7.0:
 				beat("patrol", pl.pet)
 	_guide(dt)
 	# standing about for ages
-	var moving: bool = main.players.any(func(pl): return Vector2(pl.pet.velocity.x, pl.pet.velocity.z).length() > 0.5)
+	var moving: bool = main.players.any(func(pl): return pl.pet.has_meta("jade_incline_ride") or Vector2(pl.pet.velocity.x, pl.pet.velocity.z).length() > 0.5)
 	still_t = 0.0 if moving else still_t + dt
 	if still_t > 45.0:
 		still_t = 0.0
@@ -379,6 +383,8 @@ func progress() -> void:
 ## and if that doesn't do it, again, a bit crosser each time: a nudge, a sigh, a sulk, then the hint again.
 func _guide(dt: float) -> void:
 	var st = main.story
+	if _guide_subject().has_meta("jade_incline_ride"):
+		return
 	if st == null or st.fight or st.beaten:
 		lost_t = 0.0
 		return
