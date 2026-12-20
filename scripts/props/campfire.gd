@@ -10,6 +10,13 @@ var coals: MultiMeshInstance3D
 var sparks: Smoke
 var _ash: Smoke
 var use_summit_wisp := false
+# Optional five world-space floor/clearance-surveyed character root points.
+var seat_pads := PackedVector3Array():
+	set(value):
+		seat_pads = value
+		if is_inside_tree() and not seat_pads.is_empty():
+			Game.register_checkpoint_pads(checkpoint_position(),seat_pads)
+var _checkpoint_pending: Array[Pet] = []
 var _burn_in := 0.0
 var _phase := 0.0
 static var _flame_texture: Texture2D
@@ -93,7 +100,14 @@ func build(at: Vector3, pass_radius := 0.0) -> Campfire:
 	light.position.y = 0.58
 	add_child(light)
 	body_entered.connect(_on_body)
+	body_exited.connect(_on_exit)
 	return self
+
+
+func _ready() -> void:
+	set_physics_process(false)
+	if not seat_pads.is_empty():
+		Game.register_checkpoint_pads(checkpoint_position(),seat_pads)
 
 
 func _coal_layer(hot: bool) -> MultiMeshInstance3D:
@@ -264,13 +278,39 @@ func checkpoint_position() -> Vector3:
 
 
 func _on_body(b: Node) -> void:
-	if not b is Pet:
+	if not b is Pet or not b.controlled or b.puppet:
 		return
 	var pet := b as Pet
-	# A sidekick, unconscious body, or someone passing by in a vehicle
-	# should not change the controller owner's spawn location.
-	if not pet.controlled or not pet.can_return_to_checkpoint():
-		return
+	if pet.can_return_to_checkpoint():
+		_activate_checkpoint(pet)
+	elif not _checkpoint_pending.has(pet):
+		# If the ferry or cart puts the player inside the trigger before
+		# returning their controls, bank the arrival once they are released.
+		_checkpoint_pending.append(pet)
+		set_physics_process(true)
+
+
+func _on_exit(b: Node) -> void:
+	if b is Pet:
+		_checkpoint_pending.erase(b)
+		if _checkpoint_pending.is_empty():
+			set_physics_process(false)
+
+
+func _physics_process(_delta: float) -> void:
+	for i in range(_checkpoint_pending.size()-1,-1,-1):
+		var pet := _checkpoint_pending[i]
+		if not is_instance_valid(pet) or not pet.controlled or pet.puppet:
+			_checkpoint_pending.remove_at(i)
+		elif pet.can_return_to_checkpoint():
+			_checkpoint_pending.remove_at(i)
+			if overlaps_body(pet):
+				_activate_checkpoint(pet)
+	if _checkpoint_pending.is_empty():
+		set_physics_process(false)
+
+
+func _activate_checkpoint(pet: Pet) -> void:
 	Game.set_checkpoint(checkpoint_position(),Game.input_slot(pet.prefix))
 	# Only first arrival at this fire plays the ignition/chatter again.
 	if not lit:

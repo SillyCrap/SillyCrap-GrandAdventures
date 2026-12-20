@@ -1,7 +1,7 @@
 extends RefCounted
 class_name SaveGame
 ## Saving and loading the adventure (user://save.json), and the settings (user://settings.cfg).
-## The save holds what you've done: honey found (and which pots), the host’s latest campfire, the ice wall smashed.
+## The save holds what you've done: honey found (and which pots), each controller seat’s latest campfire, the ice wall smashed.
 ## Starting the game picks up where you left off; "New game" in the pause menu wipes it.
 
 const SAVE := "user://save.json"
@@ -17,7 +17,7 @@ static func exists() -> bool:
 	return FileAccess.file_exists(SAVE)
 
 
-static func save(main) -> bool:
+static func save(main, path := SAVE) -> bool:
 	var g = main.get_node("/root/Game")
 	var left: Array = []                                         # the honey pots still out there
 	for h in main.get_tree().get_nodes_in_group("honey"):
@@ -29,13 +29,14 @@ static func save(main) -> bool:
 		"weather": main.weather.kind if main.weather else "snow",
 		"honey_left": left,
 		"checkpoint": [g.checkpoint.x, g.checkpoint.y, g.checkpoint.z],
+		"seat_checkpoints": g.secondary_checkpoints_to_save(),
 		"story_map_scraps": main.story.save_map() if main.get("story") else 0,
 		"bear_ending_completed": main.story.beaten if main.get("story") else false,
 		"explored_places": main.exploration_map.to_save() if main.get("exploration_map") else [],
 		"rocco_bell_quest": main.quests.rocco_job.to_save() if main.quests and main.quests.rocco_job else 0,
 		"ice_smashed": main.level.ice == null or not is_instance_valid(main.level.ice) or main.level.ice.get("broken") == true,
 	}
-	var f := FileAccess.open(SAVE, FileAccess.WRITE)
+	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f == null:
 		return false
 	f.store_string(JSON.stringify(data, "  "))
@@ -43,10 +44,10 @@ static func save(main) -> bool:
 
 
 ## Put a saved adventure back into a freshly built level. Returns true if there was one.
-static func load_into(main) -> bool:
-	if not exists():
+static func load_into(main, path := SAVE) -> bool:
+	if not FileAccess.file_exists(path):
 		return false
-	var f := FileAccess.open(SAVE, FileAccess.READ)
+	var f := FileAccess.open(path, FileAccess.READ)
 	var data = JSON.parse_string(f.get_as_text()) if f else null
 	if not (data is Dictionary):
 		return false
@@ -75,9 +76,7 @@ static func load_into(main) -> bool:
 		main.weather.kind = data.get("weather", "snow")
 		main.weather.mix = 0.0
 	g.honey_changed.emit(g.honey, g.honey_total)
-	var c: Array = data.get("checkpoint", [])
-	if c.size() == 3:
-		g.checkpoint = Vector3(c[0], c[1], c[2])
+	g.restore_checkpoints(data.get("checkpoint"),data.get("seat_checkpoints"))
 	if data.get("ice_smashed", false) and main.level.ice and is_instance_valid(main.level.ice):
 		main.level.ice.smash(true)
 	return true

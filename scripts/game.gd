@@ -5,13 +5,20 @@ extends Node
 ## Pads: the first controller is P1. Any other controller joins by pressing A and gets the next free player
 ## (up to 5); [bind_pad] moves that player's actions to it. Hold Back / Select (Esc, Backspace) to leave.
 
+# Each supported seat gets a different standing position at the same campfire.
+# Keep these in sync with the ground and headroom checks for route campfires.
+const CHECKPOINT_PADS := [Vector3(1.50,0.50,.45), Vector3(-1.50,0.50,.45),
+	Vector3(-1.50,0.50,1.98), Vector3(0.0,0.50,1.98), Vector3(1.50,0.50,1.98)]
+const CHECKPOINT_DEFAULT := Vector3(2,1,0)
+
 const ACTIONS := ["left", "right", "up", "down", "jump", "action", "signature", "interact", "sprint", "swap", "start", "leave", "look_left", "look_right", "look_up", "look_down"]
 
 var two_player := true
 var honey := 0
 var honey_total := 0
-var checkpoint := Vector3(2, 1, 0)
+var checkpoint := CHECKPOINT_DEFAULT
 var _seat_checkpoints: Dictionary[int, Vector3] = {}
+var _checkpoint_site_pads: Dictionary[Vector3i, PackedVector3Array] = {}
 var won := false
 
 signal honey_changed(count: int, total: int)
@@ -29,8 +36,9 @@ func reset() -> void:
 	honey = 0
 	honey_total = 0
 	gold = 0
-	checkpoint = Vector3(2, 1, 0)
+	checkpoint = CHECKPOINT_DEFAULT
 	_seat_checkpoints.clear()
+	_checkpoint_site_pads.clear()
 	won = false
 
 
@@ -44,25 +52,47 @@ func add_honey() -> void:
 	honey_changed.emit(honey, honey_total)
 
 
-## The host's existing checkpoint remains the one saved to disk. Each
-## additional local seat keeps its most recently passed campfire for this session.
+## Checkpoints follow numbered seats, not the currently selected characters.
 func checkpoint_for(slot: int) -> Vector3:
 	return checkpoint if slot <= 1 else _seat_checkpoints.get(slot, checkpoint)
 
 
+func checkpoint_spawn_for(slot: int) -> Vector3:
+	var center := checkpoint_for(slot)
+	var pad := clampi(slot,1,CHECKPOINT_PADS.size())-1
+	# Decimeter key survives save/load float serialization and restored terrain.
+	var key := Vector3i((center*10.0).round())
+	if _checkpoint_site_pads.has(key):
+		return _checkpoint_site_pads[key][pad]
+	return center + CHECKPOINT_PADS[pad]
+
+
+func register_checkpoint_pads(center: Vector3, world_pads: PackedVector3Array) -> void:
+	if not center.is_finite() or world_pads.size()!=CHECKPOINT_PADS.size():
+		return
+	for pad in world_pads:
+		if not pad.is_finite() or pad.distance_to(center)>10.0:
+			return
+	_checkpoint_site_pads[Vector3i((center*10.0).round())] = world_pads.duplicate()
+
+
 func seed_checkpoint_for(slot: int) -> void:
-	if slot > 1 and not _seat_checkpoints.has(slot):
+	if slot > 1 and slot <= CHECKPOINT_PADS.size() and not _seat_checkpoints.has(slot):
 		_seat_checkpoints[slot] = checkpoint
 
 
 func input_slot(prefix: String) -> int:
-	return clampi(prefix.trim_prefix("p").trim_suffix("_").to_int(),1,5)
+	return clampi(prefix.trim_prefix("p").trim_suffix("_").to_int(),1,CHECKPOINT_PADS.size())
 
 
 func set_checkpoint(pos: Vector3, slot := 1) -> bool:
-	if not pos.is_finite() or checkpoint_for(slot).is_equal_approx(pos):
+	if slot < 1 or slot > CHECKPOINT_PADS.size() or not pos.is_finite():
 		return false
-	if slot <= 1:
+	# Even when the first passed fire matches P1's, freeze the seat's own copy.
+	seed_checkpoint_for(slot)
+	if checkpoint_for(slot).is_equal_approx(pos):
+		return false
+	if slot == 1:
 		checkpoint = pos
 		checkpoint_changed.emit(pos)
 	else:
@@ -70,6 +100,36 @@ func set_checkpoint(pos: Vector3, slot := 1) -> bool:
 	seat_checkpoint_changed.emit(slot,pos)
 	return true
 
+
+## JSON keeps P1 in the old checkpoint field to load older saves unchanged.
+func secondary_checkpoints_to_save() -> Dictionary:
+	var saved := {}
+	for slot: int in _seat_checkpoints:
+		var position: Vector3 = _seat_checkpoints[slot]
+		saved[str(slot)] = [position.x,position.y,position.z]
+	return saved
+
+
+func restore_checkpoints(primary: Variant, secondary: Variant) -> void:
+	_seat_checkpoints.clear()
+	var host := _parse_checkpoint(primary)
+	if host.is_finite():
+		checkpoint = host
+	if not secondary is Dictionary:
+		return
+	for slot in range(2,CHECKPOINT_PADS.size()+1):
+		var local := _parse_checkpoint(secondary.get(str(slot)))
+		if local.is_finite():
+			_seat_checkpoints[slot] = local
+
+
+func _parse_checkpoint(value: Variant) -> Vector3:
+	if not value is Array or value.size() != 3:
+		return Vector3.INF
+	for coordinate in value:
+		if not (coordinate is float or coordinate is int):
+			return Vector3.INF
+	return Vector3(float(value[0]),float(value[1]),float(value[2]))
 
 func setup_input() -> void:
 	for p in range(1, 6):

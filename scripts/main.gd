@@ -293,8 +293,11 @@ func start(extra = 0, device := 0) -> void:
 		join(players.size() + 1, 100 + i)                       # pretend controllers
 	_flash("Welcome back! Picking up where you left off." if loaded else "Climb to the summit!")
 	if loaded:
+		for pl in players:
+			pl.pet.global_position = Game.checkpoint_spawn_for(pl.slot)
 		for p in all_pets():
-			p.global_position = Game.checkpoint + Vector3(randf_range(-1.5, 1.5), 0.5, 0)
+			if not _owned(p) and not p.roster_dormant:
+				p.global_position = Game.checkpoint + Vector3(-1.5,0.5,1.98)
 	starting = false
 	if _mobile_mode():
 		_mobile_budget.tick(self,0.0,true)
@@ -367,7 +370,7 @@ func player(slot: int) -> Player:
 
 
 func join(slot: int, device := -1) -> Player:
-	if slot < 1 or player(slot) != null or players.size() >= Characters.MAX_PLAYERS:
+	if slot < 1 or slot > Characters.MAX_PLAYERS or player(slot) != null or players.size() >= Characters.MAX_PLAYERS:
 		return null
 	var pl := Player.new()
 	pl.slot = slot

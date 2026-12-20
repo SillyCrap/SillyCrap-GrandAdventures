@@ -1834,7 +1834,8 @@ func _allow_carl_jump() -> bool:
 
 func can_return_to_checkpoint() -> bool:
 	return not puppet and not fainted and not roster_dormant and not frozen \
-		and not has_meta("passing") and not has_meta("dolphin_ride") and not has_meta("jade_cart_ride")
+		and not has_meta("passing") and not has_meta("dolphin_ride") and not has_meta("jade_cart_ride") \
+		and not has_meta("jade_incline_ride")
 
 
 func respawn() -> void:
@@ -1850,8 +1851,8 @@ func respawn() -> void:
 		_scoot(false)
 	winding = false; charging = 0.0
 	var off := -1.0 if who == "larry" else 1.0
-	var slot := Game.input_slot(prefix) if controlled else 1
-	global_position = Game.checkpoint_for(slot) + Vector3(off, 0.5, 1.5)
+	global_position = Game.checkpoint_spawn_for(Game.input_slot(prefix)) if controlled \
+		else Game.checkpoint + Vector3(off,0.5,1.5)
 	velocity = Vector3.ZERO
 	glide = 0.0; butt = 0.0; _spire_wind_speed = 0.0
 	for k in 8:

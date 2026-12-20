@@ -1,34 +1,104 @@
 extends RefCounted
-## New fires at route shoulders, each before the next long ascent.
-## Positions were selected against the existing ferry and walking lanes.
+## Authored arrival shoulders and return points. Do not derive a spawn from an
+## atlas pin: some pins are placed over slopes, water, gates or other floors.
 const SITES := [
-	["SummitCampFire",Vector3(2.28,13.0,-181.5),3.3],
-	["LanternPassFire",Vector3(-80.0,69.0,-411.9),3.6],
-	["FrostbiteTrailFire",Vector3(-73.5,148.0,-758.9),3.6],
+	["SummitCampFire", Vector3(2.28, 13, -181.5), 3.3, "summit_camp"],
+	["LanternPassFire", Vector3(-80, 69, -411.9), 3.6, "lantern_pass", Vector3(-80.325, 69, -411.3371)],
+	["FrostbiteTrailFire", Vector3(-73.5, 148, -758.9), 3.6, "monastery"],
+	["WestPassTurnoutFire", Vector3(-76.054, -29.491, -40.066), 3.0, "west_pass"],
+	["MedusaHollowFire", Vector3(-50, -12, -33), 2.4, "medusa_hollow"],
+	["JadeValleyMarketFire", Vector3(-120, -32, -64), 3.2, "jade_valley"],
+	["HoneyBogDryJunctionFire", Vector3(-171, -30.55, -108), 2.5, "honey_bog"],
+	["BeeCaveMouthFire", Vector3(-180.35, -29.997, -134.8), 2.5, "bee_cave"],
+	["EastTerracesFire", Vector3(53.769, 6.5, 31.6486), 2.6, "east_terraces"],
+	["GlacierOverlookSpurFire", Vector3(70.42, 22.735, 0.0186), 2.2, "glacier_overlook"],
+	["CloudDockApproachFire", Vector3(55, 32, -58), 3.0, "cloud_dock"],
+	["HiddenShrineSpurFire", Vector3(96.521, 37.135, -55.379), 2.4, "medusa_shrine"],
+	["IceCanyonApproachFire", Vector3(0.325, 8.4, -86.437), 2.3, "ice_canyon"],
+	["WindBellFortressFire", Vector3(-72, 79, -486), 2.5, "wind_bell"],
+	["SpiresCenterFire", Vector3(54.675, 105, -594.563), 2.8, "frost_spires"],
+	["AlfsPlateauFarmFire", Vector3(197, 115.45, -633.5), 2.8, "alfs_plateau"],
+	["JadeMineMouthFire", Vector3(-170.349, 159.864, -801.3704), 2.4, "jade_mine"],
+	["MountGloomMineExitFire", Vector3(-221.42, 172, -903.4), 2.7, "mount_gloom"],
+	["MountGloomWharfFire", Vector3(-168.5, 172.84, -908.6), 2.8, "gloom_wharf"],
+	["BearWharfFire", Vector3(-47.475, 192.67, -945.237), 2.6, "bear_wharf"],
+	["WatchTerraceFire", Vector3(-32.75, 193.25, -939.58), 1.8, "bear_watch_terrace"],
+	["BearPeakTrailFire", Vector3(-0.325, 192, -924.437), 2.8, "bears_peak"],
+	["TwoSpoonsApproachFire", Vector3(-160.478, -32, -37.129), 2.6, "two_spoons"],
+	["BootsAndPantsHallFire", Vector3(103.65, 54.65, -382), 2.6, "boots_club"],
+	["CheeksChickCampFire", Vector3(-22.095, 5.28, 38.339), 2.3, "chick_camp"],
+	["SouthBankSurveyFire", Vector3(-6.676, 8.4, -110.849), 2.5, "chasm_settlements"],
+	["NorthBankSurveyFire", Vector3(-6.6, 8.4, -128.35), 2.6, "chasm_north_bank"],
+	["SnowyRidgeOutpostFire", Vector3(-142.236, 90.571, -533.694), 2.4, "snowy_ridge_outpost"],
+	["CarlsQuietTerraceFire", Vector3(-104, 71.8, -456), 2.4, "carl_terrace"],
+	["BrassworksYardFire", Vector3(-168.152, 172.84, -891.292), 2.3, "brassworks"],
+	["CaseysTavernFootpathFire", Vector3(-7.332, 0, 7.967), 2.4, "casey_tavern"],
+	["OldSurveyWalkFire", Vector3(261.615, -213.442, -191.964), 2.4, "old_survey_walk"],
+	["GoldenChasmUpperFire", Vector3(296.625, -196.0345, -329.716), 1.8, "golden_chasm"],
+	["JadeExchangeHallFire", Vector3(-40, -205, -116), 2.8, "jade_exchange"],
+	["HoneyveinLowerWorksFire", Vector3(-102, -215, -123), 2.3, "honeyvein_lower"],
+	["CliffworksDryDeckFire", Vector3(-194.067, 159.808, -777.808), 2.2, "cliffworks"],
+	["AshAditFire", Vector3(-39.35, -195, -197), 2.5, "ash_adit"],
+	["BeeCaveDryFloorFire", Vector3(-181.352, -58.5, -197.51), 2.2, "bee_cave_interior"],
+]
+const LEGACY := [
+	["lantern_town", Vector3(4, 0, 2), Vector3(4.65, 0, 2)],
+	["plaza_steps", Vector3(6, 2.4, -36), Vector3(6, 2.4, -36)],
+	["cliff_shelf", Vector3(8, 8.4, -60), Vector3(8, 8.4, -60)],
+	["chasm_approach", Vector3(6, 8.4, -104), Vector3(6, 8.4, -104)],
+	["chasm_exit", Vector3(-6, 8.4, -140), Vector3(-6, 8.4, -140)],
 ]
 const SOLID := 1
-# Include both existing respawn offsets (+/-1.0 x, +1.5 z), with room to turn.
-const FEET := [
-	Vector2.ZERO,Vector2(-1.50,.4),Vector2(1.50,.4),
-	Vector2(-1.50,1.98),Vector2(0,1.98),Vector2(1.50,1.98),
+const FIVE_FEET := [
+	Vector2(1.5, 0.45), Vector2(-1.5, 0.45), Vector2(-1.5, 1.98),
+	Vector2(0, 1.98), Vector2(1.5, 1.98),
 ]
+# Tight turns keep the same visible fire and move only an obstructed seat.
+const PAD_NUDGES := {
+	"lantern_pass": {1: Vector2(-0.098991, 0.098999)},
+	"west_pass": {4: Vector2(-0.209579, -0.185673)},
+	"wind_bell": {0: Vector2(-0.099289, -0.261810), 3: Vector2(0.000000, -0.250000), 4: Vector2(-0.559998, 0.969940)},
+	"jade_mine": {1: Vector2(0.098999, 0.098999)},
+	"bear_watch_terrace": {1: Vector2(0.279999, 0.000000), 2: Vector2(0.139999, 0.000000)},
+	"chick_camp": {0: Vector2(0.098995, 0.098995)},
+	"chasm_settlements": {2: Vector2(0.159059, -0.230438)},
+	"old_survey_walk": {4: Vector2(-0.140015, 0.000000)},
+	"golden_chasm": {2: Vector2(-0.098999, 0.098999), 3: Vector2(0.159058, 0.230438)},
+}
+const EDGE_SAMPLES := [Vector2(.38, 0), Vector2(-.38, 0), Vector2(0, .38), Vector2(0, -.38)]
+
 
 static func install(level: Node3D) -> void:
-	# Physics only after the terrain slabs and carved pads are registered.
+	# Wait for the assembled floors, including deferred terrain spurs and decks.
 	await level.get_tree().physics_frame
 	await level.get_tree().physics_frame
 	if not is_instance_valid(level) or not level.is_inside_tree():
 		return
 	var space := level.get_world_3d().direct_space_state
+	for row: Array in LEGACY:
+		for fire in level.campfires:
+			if fire.global_position.distance_to(row[1]) > .12:
+				continue
+			var pads := _seat_pads(space, row[2], {})
+			if pads.size() != FIVE_FEET.size():
+				push_warning("Existing checkpoint needs a pad survey: " + String(row[0]))
+				break
+			fire.seat_pads = pads
+			fire.set_meta("checkpoint_site", row[0])
+			break
 	for row: Array in SITES:
 		if level.has_node(row[0]):
 			continue
-		var at := _solid_shoulder(space,row[1])
-		if not at.is_finite():
-			push_warning("Checkpoint campfire skipped: unfit shoulder at "+str(row[0]))
+		var point := _floor_at(space, row[1], .78)
+		var pad_center: Vector3 = row[4] if row.size() > 4 else row[1]
+		var pads := _seat_pads(space, pad_center, PAD_NUDGES.get(row[3], {}))
+		if point.is_empty() or point.normal.y < .8 or not _standing_clear(space, point.position) or pads.size() != FIVE_FEET.size():
+			push_warning("Checkpoint campfire skipped: unfit surveyed shoulder at " + String(row[0]))
 			continue
-		var fire := Campfire.new().build(at + Vector3.UP*.015,row[2])
+		var fire := Campfire.new().build(point.position + Vector3.UP * .015, row[2])
 		fire.name = row[0]
+		fire.set_meta("checkpoint_site", row[3])
+		fire.seat_pads = pads
 		fire.use_summit_wisp = fire.name == &"SummitCampFire"
 		level.add_child(fire)
 		level.campfires.append(fire)
@@ -36,22 +106,51 @@ static func install(level: Node3D) -> void:
 			fire.add_child(preload("res://scripts/summit_flipper_warmers.gd").new())
 
 
-static func _solid_shoulder(space: PhysicsDirectSpaceState3D, at: Vector3) -> Vector3:
-	var low := INF
-	var high := -INF
-	var seat := Vector3.INF
-	for pad: Vector2 in FEET:
-		var p := at + Vector3(pad.x,0,pad.y)
-		var down := PhysicsRayQueryParameters3D.create(p+Vector3.UP*.64,p-Vector3.UP*.78,SOLID)
-		var hit := space.intersect_ray(down)
-		if hit.is_empty() or hit.normal.y < .94:
-			return Vector3.INF
-		low = minf(low,hit.position.y)
-		high = maxf(high,hit.position.y)
-		if pad == Vector2.ZERO:
-			seat = hit.position
-		var head := PhysicsRayQueryParameters3D.create(hit.position+Vector3.UP*.13,hit.position+Vector3.UP*1.94,SOLID)
-		head.hit_from_inside = true
-		if not space.intersect_ray(head).is_empty():
-			return Vector3.INF
-	return seat if high-low < .30 else Vector3.INF
+static func _seat_pads(space: PhysicsDirectSpaceState3D, at: Vector3, nudges: Dictionary) -> PackedVector3Array:
+	var pads := PackedVector3Array()
+	for i in FIVE_FEET.size():
+		var pad: Vector2 = FIVE_FEET[i] + nudges.get(i, Vector2.ZERO)
+		var position := at + Vector3(pad.x, 0, pad.y)
+		var hit := _floor_at(space, position, 1.0)
+		if hit.is_empty() or hit.normal.y < .81 or not _standing_clear(space, hit.position):
+			return PackedVector3Array()
+		for edge: Vector2 in EDGE_SAMPLES:
+			var foot := _floor_at(space, hit.position + Vector3(edge.x, 0, edge.y), .25)
+			if foot.is_empty() or foot.normal.y < .81 or absf(foot.position.y - hit.position.y) > .24:
+				return PackedVector3Array()
+		var root_point: Vector3 = hit.position + Vector3.UP
+		if not _full_body_lands(space, root_point):
+			return PackedVector3Array()
+		pads.append(root_point)
+	return pads
+
+
+static func _floor_at(space: PhysicsDirectSpaceState3D, at: Vector3, depth: float) -> Dictionary:
+	var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * .65, at - Vector3.UP * depth, SOLID)
+	return space.intersect_ray(ray)
+
+
+static func _standing_clear(space: PhysicsDirectSpaceState3D, at: Vector3) -> bool:
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = .46
+	capsule.height = 1.78
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.collision_mask = SOLID | 8
+	query.shape = capsule
+	query.transform = Transform3D(Basis.IDENTITY, at + Vector3.UP * 1.02)
+	return space.intersect_shape(query, 1).is_empty()
+
+## The avatar starts above the foot point; check the whole drop with the
+## widest Pet body box and extra headroom, not just a ray or round capsule.
+static func _full_body_lands(space: PhysicsDirectSpaceState3D, root_point: Vector3) -> bool:
+	var body := BoxShape3D.new()
+	body.size = Vector3(1.10, 1.70, 1.10)
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = body
+	query.collision_mask = SOLID | 8
+	query.transform = Transform3D(Basis.IDENTITY, root_point + Vector3.UP * body.size.y * .5)
+	if not space.intersect_shape(query, 1).is_empty():
+		return false
+	query.motion = Vector3(0, -1.30, 0)
+	var motion := space.cast_motion(query)
+	return motion.size() == 2 and motion[0] > .52 and motion[0] < .86
