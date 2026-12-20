@@ -75,7 +75,12 @@ static func _install_cards(level:Node3D, geometry:Node3D, forward:Vector3,right:
 		m.material_override=mat
 		cards.add_child(m)
 		var fallback:=geometry.get_node(str(row[0])) as MeshInstance3D
-		(fallback.material_override as ShaderMaterial).set_shader_parameter("has_card",true)
+		var surface := fallback.material_override as ShaderMaterial
+		surface.set_shader_parameter("has_card",true)
+		# Use the same already-resident rock color as the approved card bake
+		# so detail doesn't disappear when a sidestep brings back the 3D ridge.
+		surface.set_shader_parameter("bake_rock",preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp"))
+		surface.set_shader_parameter("match_cards",true)
 
 
 static func _add(parent:Node3D, shader:Shader, label:String, center:Vector3, forward:Vector3, right:Vector3,
@@ -129,15 +134,33 @@ static func _add(parent:Node3D, shader:Shader, label:String, center:Vector3, for
 	parent.add_child(mesher)
 
 
+# Same per-camera gate in both materials. Use only the 3D scenery for
+# oblique views further to the side; the cutout shouldn't look like a wall.
+const CAMERA_BLEND := """
+vec2 dock_blend(vec3 eye) {
+	vec2 local=eye.xz-vec2(69.,-68.);
+	float orbit=length(local);
+	float gate=(1.-smoothstep(44.,82.,orbit))*smoothstep(23.,31.,eye.y)*(1.-smoothstep(92.,148.,eye.y));
+	float card=(1.-smoothstep(37.,65.,orbit))*smoothstep(26.,33.,eye.y)*(1.-smoothstep(69.,99.,eye.y));
+	float lateral=abs(dot(local,vec2(.546,-.838)));
+	float front=dot(local,vec2(.838,.546));
+	card*= (1.-smoothstep(19.,43.,lateral))*(1.-smoothstep(20.,43.,front));
+	return vec2(gate,card);
+}
+"""
+
+
 const SHADE := """
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 uniform float haze = .5;
 uniform bool bake_card = false;
 uniform bool has_card = false;
+uniform bool match_cards = false;
 uniform sampler2D bake_rock : source_color, filter_linear_mipmap, repeat_enable;
 varying highp vec3 place;
 varying vec3 slope;
+""" + CAMERA_BLEND + """
 float hash2(vec2 p) {
 	vec3 p3=fract(vec3(p.xyx)*.1031);
 	p3+=dot(p3,p3.yzx+33.33);
@@ -154,10 +177,9 @@ void vertex() {
 	slope=MODEL_NORMAL_MATRIX*NORMAL;
 }
 void fragment() {
-	float orbit=length(CAMERA_POSITION_WORLD.xz-vec2(69.,-68.));
-	float elevation=CAMERA_POSITION_WORLD.y;
-	float gate=(1.-smoothstep(44.,82.,orbit))*smoothstep(23.,31.,elevation)*(1.-smoothstep(92.,148.,elevation));
-	float card_weight=(1.-smoothstep(37.,65.,orbit))*smoothstep(26.,33.,elevation)*(1.-smoothstep(69.,99.,elevation));
+	vec2 blend=dock_blend(CAMERA_POSITION_WORLD);
+	float gate=blend.x;
+	float card_weight=blend.y;
 	if (has_card && !bake_card && (gate*(1.-card_weight))<.004) { discard; }
 	vec3 n = normalize(slope);
 	n*=n.y<0.?-1.:1.;
@@ -174,13 +196,13 @@ void fragment() {
 	float sun=clamp(dot(n,normalize(vec3(.72,.32,.56)))*.64+.65,.24,1.);
 	vec3 granite=mix(vec3(.245,.28,.352),vec3(.58,.541,.489),stone);
 	granite*=.57+.48*sun-.14*valley;
-	if (bake_card) {
+	if (bake_card || match_cards) {
 		vec3 w=pow(abs(n),vec3(4.0));
 		w/=max(dot(w,vec3(1.0)),.001);
 		vec3 surface=texture(bake_rock,place.zy*.128).rgb*w.x
 			+texture(bake_rock,place.xz*.128).rgb*w.y
 			+texture(bake_rock,place.xy*.128).rgb*w.z;
-		granite=mix(granite,surface*(.57+.62*sun)*(.82+.31*wide),.64);
+		granite=mix(granite,surface*(.57+.62*sun)*(.82+.31*wide),bake_card ? .64 : .56);
 		snow*=mix(.54,1.0,smoothstep(.28,.86,n.y+.16*flume));
 	}
 	vec3 snow_tint=mix(vec3(.49,.56,.69),vec3(.86,.84,.78),sun);
@@ -188,7 +210,8 @@ void fragment() {
 	vec3 air=mix(vec3(.57,.64,.72),vec3(.63,.68,.75),haze);
 	float low=1.-smoothstep(2.,46.,place.y);
 	ALBEDO=mix(body,air,clamp(haze*.61+low*.30,.23,.90));
-	ALPHA=(bake_card ? 1.0 : gate*(has_card ? 1.-card_weight : 1.))*smoothstep(-6.9,13.,place.y);
+	float base_mist = (match_cards && !bake_card) ? smoothstep(3.,32.,place.y) : smoothstep(-6.9,13.,place.y);
+	ALPHA=(bake_card ? 1.0 : gate*(has_card ? 1.-card_weight : 1.))*base_mist;
 }
 """
 
@@ -198,14 +221,14 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 uniform sampler2D ridge_image : source_color, filter_linear_mipmap, repeat_disable;
 varying float world_height;
+""" + CAMERA_BLEND + """
 void vertex() {
 	world_height=(MODEL_MATRIX*vec4(VERTEX,1.)).y;
 }
 void fragment() {
-	float orbit=length(CAMERA_POSITION_WORLD.xz-vec2(69.,-68.));
-	float elevation=CAMERA_POSITION_WORLD.y;
-	float gate=(1.-smoothstep(44.,82.,orbit))*smoothstep(23.,31.,elevation)*(1.-smoothstep(92.,148.,elevation));
-	float card_weight=(1.-smoothstep(37.,65.,orbit))*smoothstep(26.,33.,elevation)*(1.-smoothstep(69.,99.,elevation));
+	vec2 blend=dock_blend(CAMERA_POSITION_WORLD);
+	float gate=blend.x;
+	float card_weight=blend.y;
 	if (gate*card_weight<.004) { discard; }
 	vec4 ridge=texture(ridge_image,UV);
 	// The capture has associated colors around feathered edges. Correct

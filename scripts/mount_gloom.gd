@@ -302,7 +302,12 @@ func _ember_material(c: Color,e:float) -> StandardMaterial3D:
 func _mine_door(at: Vector3, out: Vector3, level) -> void:
 	var yaw := atan2(out.x, out.z)
 	for p in [[Vector3(-3.6, 0, -0.5), "rocks_b", 6.0], [Vector3(3.6, 0, -0.5), "rocks_c", 6.0], [Vector3(0, 4.4, -1.2), "rocks_a", 9.0]]:
-		Kit.place(self, p[1], at + (p[0] as Vector3).rotated(Vector3.UP, yaw), yaw, p[2], "box")
+		var offset: Vector3 = p[0]
+		var rock := Kit.place(self, p[1], at + offset.rotated(Vector3.UP, yaw), yaw, p[2], "box")
+		# Full kit bounds run into the air inside the arch. Clip the inner
+		# edge back to the tunnel wall, preserving the outer solid flanks.
+		if rock and offset.x != 0.0:
+			_clear_portal_lane(rock, offset.x)
 	tunnel_end = Passage.tunnel(self, at - out * 0.3, -out, 11.0, 4.4, 4.4)   # in under the rock, darker and darker
 	var green := OmniLight3D.new(); green.light_color = Color(0.3, 1.0, 0.45); green.light_energy = 1.6; green.omni_range = 7.0
 	green.position = at + out * 0.8 + Vector3(0, 2.0, 0); add_child(green)
@@ -311,6 +316,22 @@ func _mine_door(at: Vector3, out: Vector3, level) -> void:
 	mine_area.add_child(cs); mine_area.position = tunnel_end + Vector3(0, 2.0, 0); mine_area.rotation.y = yaw
 	mine_area.body_entered.connect(_into_mine)
 	add_child(mine_area)
+
+
+func _clear_portal_lane(rock: Node3D, offset_x: float) -> void:
+	var side := signf(offset_x)
+	var inner := side * 2.25 # the Passage sidewalls are at +/- 2.2
+	for child in rock.get_children():
+		if not child is CollisionShape3D or not child.shape is BoxShape3D:
+			continue
+		var size: Vector3 = child.shape.size
+		var outer: float = offset_x + child.position.x + side * size.x * .5
+		if (outer - inner) * side <= 0.0:
+			child.disabled = true
+			continue
+		size.x = absf(outer - inner)
+		child.position.x = (outer + inner) * .5 - offset_x
+		child.shape.size = size
 
 
 func _into_mine(b) -> void:
