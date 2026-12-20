@@ -10,6 +10,10 @@ func run() -> void:
 	g.start(1,0)
 	for i in 18: await physics_frame
 	var group:Node3D=g.level.get_node_or_null("PublicChasmSurveyHouses")
+	for anchor:Vector3 in MARKERS.ANCHORS:
+		for p:Vector3 in [Vector3(-1.25,0,-.95),Vector3(-1.25,0,.95),Vector3(0,0,0),Vector3(.90,0,0)]:
+			if g.level.snow_ground.cleared_at(anchor+p)<.9:
+				print("exposed powder below room",anchor+p); quit(7); return
 	if group==null or group.get_child_count()!=2 or g.player(2)==null: quit(1); return
 	var space:=root.world_3d.direct_space_state
 	for anchor:Vector3 in MARKERS.ANCHORS:
@@ -42,17 +46,27 @@ func run() -> void:
 		pet.velocity=Vector3.ZERO
 		for j in 4: await physics_frame
 		print("WALK START ", id, " ",pet.get("char_name")," at ",pet.global_position)
-		if not await walk(pet,-129.) or not await walk(pet,-108.):
+		if not await walk(pet,Vector2(-7.,-129.)) or not await walk(pet,Vector2(-7.,-108.)):
 			quit(4)
 			return
 		print("PUBLIC CHASM PASS: ",pet.get("char_name")," crossed original footbridge in both directions without jumping")
+		for anchor:Vector3 in MARKERS.ANCHORS:
+			for target:Vector2 in [Vector2(-7.,anchor.z),Vector2(-10.65,anchor.z),Vector2(-7.,anchor.z)]:
+				if not await walk(pet,target):
+					print("PUBLIC CHASM ROOM FAILED ",pet.get("char_name")," ",target)
+					quit(5)
+					return
+		print("PUBLIC CHASM ROOMS PASS: ",pet.get("char_name")," walked both real rooms out/back without jumps")
+	if not is_instance_valid(g.level.pillar_treat):
+		quit(6)
+		return
 	g.queue_free()
 	await process_frame
 	quit()
-func walk(pet:CharacterBody3D,z:float)->bool:
+func walk(pet:CharacterBody3D,dest:Vector2)->bool:
 	for f in 720:
 		await physics_frame
-		var d:=Vector3(-7-pet.global_position.x,0,z-pet.global_position.z)
+		var d:=Vector3(dest.x-pet.global_position.x,0,dest.y-pet.global_position.z)
 		if d.length()<.30:
 			pet.set("forced",{"move":Vector3.ZERO})
 			return true
