@@ -56,10 +56,9 @@ static func install(level: Node3D, load_images := true, preview_textures: Array[
 		if not stream_photos:
 			material.set_shader_parameter("ridge_image", textures[i])
 		material.set_shader_parameter("gate_center", GATE)
+		material.set_shader_parameter("ridge_join",_occlusion_profile(level.get_node_or_null("EasternValeVista"),row))
 		material.set_shader_parameter("aerial_perspective", float(row[5]))
 		material.set_shader_parameter("stone_fade", Vector2(.30,.56) if i == 0 else Vector2(.40,.74))
-		material.set_shader_parameter("cloud_top", .43 if i == 0 else .52)
-		material.set_shader_parameter("cloud_bottom", .69 if i == 0 else .84)
 		card.material_override = material
 		parent.add_child(card)
 	if stream_photos:
@@ -72,26 +71,41 @@ static func install(level: Node3D, load_images := true, preview_textures: Array[
 	return parent
 
 
+static func _occlusion_profile(vista: Node, row: Array) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	var f := FORWARD.normalized()
+	var side := f.cross(Vector3.UP)
+	var delta := GATE - Vector3(ANCHOR.x,GATE.y,ANCHOR.z)
+	var ed := delta.dot(f)
+	var eu := delta.dot(side)
+	var depth := float(row[1])
+	var h := float(row[3])
+	var w := float(row[4])
+	for i in 33:
+		var card_u := float(row[2]) + (i/32.0-.5)*w
+		var horizon := -0.40
+		if vista and vista.has_method("_surface_at"):
+			for v in range(265,int(depth)-12,7):
+				var u := lerpf(eu,card_u,(v-ed)/(depth-ed))
+				var hit: Vector3 = vista.call("_surface_at", -u, float(v))
+				horizon = maxf(horizon,(hit.y-GATE.y)/(v-ed))
+		out.append(clampf(.5-(GATE.y+horizon*(depth-ed)-h)/(w*2.0/3.0),.18,.85))
+	return out
+
+
 const SHADE := """
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 uniform sampler2D ridge_image : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec3 gate_center;
+uniform float ridge_join[33];
+uniform vec4 toe_hills : source_color = vec4(.357,.451,.569,1.);
 uniform float photo_residency = 1.;
 uniform float aerial_perspective = .20;
 uniform vec4 valley_fog : source_color = vec4(.58,.66,.76,1.);
 uniform vec4 valley_sun : source_color = vec4(1.,.95,.91,1.);
 uniform float valley_haze = 1.0;
 uniform vec2 stone_fade = vec2(.40,.74);
-uniform float cloud_top = .52;
-uniform float cloud_bottom = .86;
-float puff_noise(vec2 p) {
-	vec2 i = floor(p), f = fract(p);
-	f = f*f*(3.0 - 2.0*f);
-	vec4 n = fract(sin(vec4(i.x + i.y*57., i.x + 1. + i.y*57.,
-		i.x + (i.y+1.)*57., i.x + 1. + (i.y+1.)*57.))*43758.5453);
-	return mix(mix(n.x,n.y,f.x),mix(n.z,n.w,f.x),f.y);
-}
 void fragment() {
 	vec3 eye = CAMERA_POSITION_WORLD - gate_center;
 	float gate = (1.-smoothstep(36.,66.,length(eye.xz))) *
@@ -114,20 +128,14 @@ void fragment() {
 	vec3 air = mix(vec3(.295,.425,.57),valley_fog.rgb,.27);
 	vec3 light = mix(vec3(.89,.94,1.),valley_sun.rgb,.24);
 	float haze = clamp(aerial_perspective*valley_haze + foot*.30,0.,.84);
-	vec3 mountain = mix(stone*light, air, haze);
-	float mountain_a = ridge.a * (1. - smoothstep(stone_fade.x, stone_fade.y, uv.y));
-	// A bank of low, soft-edged cloud lies in front of the range's cropped
-	// foot. Bake no sky into the photo and add no draw calls or world fog.
-	vec2 cloud_uv = vec2(uv.x*6.1 + TIME*.025 + aerial_perspective*13., uv.y*10.);
-	float billow = puff_noise(cloud_uv) * .73 + puff_noise(cloud_uv*2.16)*.27;
-	float bank_top = cloud_top + .10*(billow-.5);
-	float cloud_a = smoothstep(bank_top-.10,bank_top+.075,uv.y) *
-		(1.-smoothstep(cloud_bottom-.14,cloud_bottom,uv.y)) * mix(.22,.46,billow);
-	vec3 cloud_dark = mix(vec3(.48,.57,.69),valley_fog.rgb,.48);
-	vec3 cloud_light = mix(vec3(.79,.85,.91),valley_sun.rgb,.14);
-	vec3 cloud = mix(cloud_dark,cloud_light,billow);
-	float cover = cloud_a + mountain_a*(1.-cloud_a);
-	ALBEDO = (cloud*cloud_a + mountain*mountain_a*(1.-cloud_a))/max(cover,.001);
-	ALPHA = cover * gate * edge * photo_residency;
+	vec3 mountain = mix(stone*light,air,haze);
+	float at=clamp(uv.x,0.,.9999)*32.;
+	int ix=int(floor(at));
+	float join=mix(ridge_join[ix],ridge_join[ix+1],fract(at));
+	float cut=clamp(join+.035,stone_fade.x+.022,stone_fade.y-.012);
+	float tone=smoothstep(cut-.20,cut+.003,uv.y);
+	vec3 toe_air = toe_hills.rgb + .18*(valley_fog.rgb-vec3(.58,.66,.76));
+	ALBEDO=mix(mountain,toe_air,tone*.87);
+	ALPHA=ridge.a*(1.-smoothstep(cut-.031,cut+.011,uv.y))*gate*edge*photo_residency;
 }
 """

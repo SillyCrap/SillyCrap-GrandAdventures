@@ -48,6 +48,16 @@ func run()->void:
 				and d>turtle_forward+25. and layer.find_children("*","CollisionObject3D").is_empty(),
 				"Alf texture is incomplete, intrudes on the turtle's depth, or creates collision"):
 			return
+		var join: PackedFloat32Array = material.get_shader_parameter("ridge_join")
+		var crest_sample_min := .85
+		var crest_sample_max := .18
+		for sample in join:
+			crest_sample_min = minf(crest_sample_min,sample)
+			crest_sample_max = maxf(crest_sample_max,sample)
+		if not check(join.size() == 33 and crest_sample_max - crest_sample_min > .045
+				and not material.shader.code.contains("cloud_a"),
+				"Photo foot uses a uniform line or baked translucent cloud instead of terrain occlusion"):
+			return
 		depth.append(d)
 		projected.append(cam.unproject_position(layer.global_position))
 	cam.global_position+=cam.global_basis.x*8.0

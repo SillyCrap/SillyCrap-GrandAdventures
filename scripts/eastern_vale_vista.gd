@@ -239,6 +239,19 @@ func _elevation(u: float, v: float) -> float:
 		var shoulders := -31.0+footholds*(159.0+form*10.0+seep*7.0)
 		var above := maxf(0.0,shoulders-backdrop)
 		backdrop += above*smoothstep(335.0,417.0,v)
+		# Connect depressions behind the existing silhouette with real scenery
+		# rock, so parallax gaps do not reveal the sky beneath a ridge.
+		var saddle_v := 395.0+19.0*sin(u*.011)
+		var join_shelf := exp(-pow((v-saddle_v)/64.0,2.0))*(.75+.25*cos(u*.018))
+		backdrop += join_shelf*49.0*smoothstep(331.0,364.0,v)*(1.0-smoothstep(81.0,133.0,backdrop))
+		var spur := exp(-pow((v-409.0)/50.0,2.0)-pow((u+176.0)/45.0,2.0))
+		backdrop += spur*60.0*smoothstep(358.0,376.0,v)*(1.0-smoothstep(97.0,142.0,backdrop))
+		var middle_fold := exp(-pow((v-380.0)/53.0,2.0)-pow((u+24.0)/41.0,2.0))
+		var fold_crest := lerpf(52.0,120.0,middle_fold)
+		backdrop += maxf(0.0,fold_crest-backdrop)*smoothstep(354.0,371.0,v)*middle_fold
+		var eastern_fold := exp(-pow((v-432.0)/53.0,2.0)-pow((u+211.0)/44.0,2.0))
+		var eastern_crest := lerpf(58.0,133.0,eastern_fold)
+		backdrop += maxf(0.0,eastern_crest-backdrop)*smoothstep(365.0,393.0,v)*eastern_fold
 	for i in CITY_SITES.size():
 		var s: Vector2 = CITY_SITES[i]
 		var sdist := Vector2((u-s.x)/1.28,v-s.y).length()
