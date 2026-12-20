@@ -21,6 +21,7 @@ func build(high: Node3D) -> Node3D:
 	_hut()
 	_stoop()
 	_snow_yard_marker()
+	preload("res://scripts/visual/ridge_snow_surface.gd").install(self,high)
 	preload("res://scripts/visual/ridge_snow_yard.gd").install(self,high)
 	return self
 
