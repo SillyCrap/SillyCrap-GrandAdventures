@@ -89,7 +89,7 @@ func run() -> void:
 		platform.position=Vector3(x,y-.029,-.15)
 		stage.add_child(platform)
 		var label:=Label3D.new()
-		label.text=String(d.name).to_upper()+"\n"+("SQUARE STANCE" if four else "T-POSE")
+		label.text=String(d.name).to_upper()+"\n"+("SQUARE STANCE CHECK" if four else "T-POSE CHECK")
 		label.pixel_size=.0044
 		label.font_size=30
 		label.outline_size=6

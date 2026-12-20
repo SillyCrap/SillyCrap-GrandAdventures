@@ -181,6 +181,8 @@ func setup(kind, player_prefix: String) -> void:
 		model.scale = Vector3.ONE * float(def.get("height", 1.0))   # the folk are made 1 m tall
 	if who == "ram":
 		preload("res://scripts/visual/granny_cane_skin.gd").install(model)
+	if who == "belton":
+		preload("res://scripts/visual/belton_boxer_skin.gd").install(model)
 	Anime.toonify(model)                                       # cel shading and an ink outline
 	preload("res://scripts/hero_surface_budget.gd").apply(model,who)
 	model_root.add_child(model)
