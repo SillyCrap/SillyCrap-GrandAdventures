@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://umkyyxh1sfig"
-path="res://.godot/imported/FarEast.webp-49e28d7bef3509d7bf6b9e18d51fa3fb.ctex"
+uid="uid://dldpebwvbt4jw"
+path="res://.godot/imported/FarWestPhoto.webp-ad154cc3d7ecd96c8888d048f9fe60b3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/scenery/cloud_dock_parallax/FarEast.webp"
-dest_files=["res://.godot/imported/FarEast.webp-49e28d7bef3509d7bf6b9e18d51fa3fb.ctex"]
+source_file="res://assets/scenery/cloud_dock_parallax/FarWestPhoto.webp"
+dest_files=["res://.godot/imported/FarWestPhoto.webp-ad154cc3d7ecd96c8888d048f9fe60b3.ctex"]
 
 [params]
 

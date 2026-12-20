@@ -1,5 +1,5 @@
 extends RefCounted
-## Cloud Dock-only baked vistas from our own three in-engine ranges.
+## Cloud Dock-only photographic vistas, traced and graded to the local fog.
 ## The original 3D meshes remain a per-camera fallback. No collisions.
 const EYE := Vector3(58.4,0,-87.4)
 const AHEAD := Vector3(.838,0,.546)
@@ -48,7 +48,7 @@ static func install(level: Node3D, want_cards := true) -> Node3D:
 static func _install_cards(level:Node3D, geometry:Node3D, forward:Vector3,right:Vector3, layers:Array) -> void:
 	var textures:Array[Texture2D]=[]
 	for row:Array in layers:
-		var path := "res://assets/scenery/cloud_dock_parallax/%s.webp" % row[0]
+		var path := "res://assets/scenery/cloud_dock_parallax/%sPhoto.webp" % row[0]
 		if not ResourceLoader.exists(path):
 			return
 		var tex:=load(path) as Texture2D
@@ -72,13 +72,14 @@ static func _install_cards(level:Node3D, geometry:Node3D, forward:Vector3,right:
 		var mat:=ShaderMaterial.new()
 		mat.shader=shader
 		mat.set_shader_parameter("ridge_image",textures[i])
+		mat.set_shader_parameter("aerial", [.35,.44,.17][i])
+		mat.set_shader_parameter("drift_seed", [1.81,3.26,7.53][i])
 		m.material_override=mat
 		cards.add_child(m)
 		var fallback:=geometry.get_node(str(row[0])) as MeshInstance3D
 		var surface := fallback.material_override as ShaderMaterial
 		surface.set_shader_parameter("has_card",true)
-		# Use the same already-resident rock color as the approved card bake
-		# so detail doesn't disappear when a sidestep brings back the 3D ridge.
+		# Leave the textured 3D fallback available for off-axis views.
 		surface.set_shader_parameter("bake_rock",preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp"))
 		surface.set_shader_parameter("match_cards",true)
 
@@ -220,21 +221,42 @@ const CARD_SHADE := """
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 uniform sampler2D ridge_image : source_color, filter_linear_mipmap, repeat_disable;
+uniform float aerial = .25;
+uniform float drift_seed = 1.0;
 varying float world_height;
 """ + CAMERA_BLEND + """
+float puff_noise(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	f = f*f*(3.-2.*f);
+	vec4 n = fract(sin(vec4(i.x+i.y*57.,i.x+1.+i.y*57.,
+		i.x+(i.y+1.)*57.,i.x+1.+(i.y+1.)*57.))*43758.5453);
+	return mix(mix(n.x,n.y,f.x),mix(n.z,n.w,f.x),f.y);
+}
 void vertex() {
 	world_height=(MODEL_MATRIX*vec4(VERTEX,1.)).y;
 }
 void fragment() {
 	vec2 blend=dock_blend(CAMERA_POSITION_WORLD);
-	float gate=blend.x;
-	float card_weight=blend.y;
-	if (gate*card_weight<.004) { discard; }
-	vec4 ridge=texture(ridge_image,UV);
-	// The capture has associated colors around feathered edges. Correct
-	// those softly under the baked haze so the silhouettes don't gain a rim.
-	vec3 straight=clamp(ridge.rgb/pow(max(ridge.a,.16),.62),0.,1.);
-	ALBEDO=mix(ridge.rgb,mix(straight,vec3(.62,.69,.76),.23),1.-smoothstep(.52,1.,ridge.a));
-	ALPHA=ridge.a*gate*card_weight*smoothstep(-4.,18.,world_height);
+	if (blend.x*blend.y<.004) { discard; }
+	vec2 uv = UV;
+	vec4 ridge = texture(ridge_image,uv);
+	float shade = dot(ridge.rgb,vec3(.2126,.7152,.0722));
+	vec3 stone = mix(ridge.rgb, vec3(shade), .19)*vec3(1.025,1.02,1.01);
+	float at_base = smoothstep(.49,.87,uv.y);
+	vec3 mountain = mix(stone,vec3(.47,.57,.69), aerial + at_base*.22);
+	float mountain_a = ridge.a*(1.-smoothstep(.60,.88,uv.y));
+
+	// Fade out the source's cropped foot into local rolling cloud. It is
+	// blended in the original card pass, never sent to the playable pier.
+	vec2 p=vec2(uv.x*6.25+drift_seed+TIME*.018,uv.y*9.8);
+	float billow=puff_noise(p)*.72+puff_noise(p*2.09)*.28;
+	float lip=.63+.10*(billow-.5);
+	float bank_a=smoothstep(lip-.055,lip+.045,uv.y)*
+		(1.-smoothstep(.80,.96,uv.y))*mix(.35,.74,billow);
+	vec3 bank=mix(vec3(.60,.69,.79),vec3(.83,.90,.94),billow);
+	float coverage=bank_a+mountain_a*(1.-bank_a);
+	float side=smoothstep(.014,.13,uv.x)*(1.-smoothstep(.87,.986,uv.x));
+	ALBEDO=(bank*bank_a+mountain*mountain_a*(1.-bank_a))/max(coverage,.001);
+	ALPHA=coverage*side*blend.x*blend.y*smoothstep(-4.,18.,world_height);
 }
 """
