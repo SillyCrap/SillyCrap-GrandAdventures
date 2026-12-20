@@ -72,6 +72,14 @@ func run()->void:
 				and mat.get_shader_parameter("valley_sun").is_equal_approx(test_sun),
 				"An Alf photo stopped matching the valley's live fog or sun"):
 			return
+	for frame in 38:
+		await process_frame
+	vista._process(.4)
+	var join_strength:float = vista._materials[0].get_shader_parameter("photo_join")
+	if not check(join_strength>.95 and depth[1]>415.0 and depth[0]>500.0,
+			"Unexpected synchronized haze or photo depth: %.2f, near %.2f, far %.2f" % [join_strength,depth[1],depth[0]]):
+		return
+	print("ALF TERRAIN JOIN PASS: real valley palette and synchronized midground haze at the far depths")
 	print("ALF LIVE GRADE PASS: both photo layers follow the same valley fog and sunlight")
 	print("ALF EAST PHOTO PASS: original farm floor, turtle and cloud sea retained; complete desktop pair behind turtle; near/far parallax")
 	g.queue_free()

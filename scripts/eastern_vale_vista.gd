@@ -31,6 +31,7 @@ uniform bool alpine_legacy = false;
 uniform vec3 weather_tint : source_color = vec3(.58,.66,.76);
 uniform float weather_strength = 1.0;
 uniform vec3 sunward = vec3(-.53,.72,-.44);
+uniform float photo_join = 0.0;
 varying vec3 world_at;
 varying vec3 world_n;
 float random_at(vec2 p) {
@@ -79,7 +80,17 @@ void fragment(){
 	}
 	// The background meshes have their own aerial perspective; the real
 	// camera fog remains unchanged on the farm and all playable geometry.
-	float mist=clamp(distance_haze+sink,0.,.86);
+	// Only under the nearby rim photo projection, soften the distant 3D
+	// shoulders where they meet the photo/cloud feet. City rooftops and
+	// playable geometry do not share this material change.
+	vec3 rim_eye = CAMERA_POSITION_WORLD - vec3(204.0,119.0,-624.0);
+	float from_rim = (1.0-smoothstep(36.0,66.0,length(rim_eye.xz))) *
+		smoothstep(-19.0,-9.0,rim_eye.y) * (1.0-smoothstep(21.0,40.0,rim_eye.y));
+	float looks_east = smoothstep(.31,.60,dot(normalize(-INV_VIEW_MATRIX[2].xyz),normalize(vec3(.724,0.,.690))));
+	float shoulder = smoothstep(218.0,405.0,distance_to_eye) *
+		smoothstep(65.0,106.0,world_at.y) * (1.0-smoothstep(143.0,176.0,world_at.y));
+	float join = rooftops ? 0.0 : photo_join*from_rim*looks_east*shoulder*.15;
+	float mist=clamp(distance_haze+sink+join,0.,.86);
 	ALBEDO=mix(ink*sun,air,mist);
 }
 """
@@ -169,6 +180,13 @@ func _process(dt: float) -> void:
 	# Both photographic layers use the same time-of-day air and cloud palette
 	# as the original valley, without changing the camera or playable fog.
 	var photographs := get_parent().get_node_or_null("AlfEastSkylineParallax")
+	var photo_mix := 0.0
+	if photographs and photographs.visible and photographs.get_child_count() > 0:
+		var first := (photographs.get_child(0) as MeshInstance3D).material_override as ShaderMaterial
+		if first:
+			photo_mix = float(first.get_shader_parameter("photo_residency"))
+	for mat in _materials:
+		mat.set_shader_parameter("photo_join",photo_mix)
 	if photographs:
 		for card in photographs.get_children():
 			var surface := (card as MeshInstance3D).material_override as ShaderMaterial

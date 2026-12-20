@@ -165,6 +165,7 @@ func build() -> MountainLevel:
 	add_child(ridge)
 	preload("res://scripts/cloud_dock_range.gd").install(self,true,true)
 	preload("res://scripts/spires_parallax.gd").install(self,true,[],true)
+	preload("res://scripts/west_alpine_parallax.gd").install(self,true,[],true)
 	preload("res://scripts/cloud_dock_headwall.gd").install(self,terrain)
 	valley = Valley.new().build(self)
 	add_child(valley)

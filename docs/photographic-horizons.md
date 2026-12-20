@@ -11,7 +11,8 @@ bank to hide the crop. The playable route and the nearest cliff stay 3D.
 | Glacier Overlook | Snowy Swiss ridges behind the real tarn/cliffs | Desktop on main |
 | Cloud Dock | Three unique cutouts, mobile and oblique 3D fallback | Desktop on main |
 | Alf's Plateau / exposed eastern shelf | Grand Teton and Isolation Lake beyond the original cloud turtle, towns, and 3D valley | Desktop on main |
-| Lantern Pass / Wind-Bell / Frostbite | Survey their open faces separately, reuse only where geography should line up | Next survey |
+| West alpine switchback, Frostbite → Jadeite | Denali and Deborah fill the genuine gap behind the mine-side shoulder; Mount Gloom stays unmodified | Desktop on main |
+| Lantern Pass / Wind-Bell | The standard approaches are filled by playable terrain and architecture. Add a distant view only where a real gap is verified | Survey if needed |
 | Bear Summit / Watch Terrace | Keep the familiar thick cloud sea; use far photographs only behind it where panoramas stay readable | Survey before changes |
 | Mount Gloom and its wharf | Dark volcanic ranges and localized ash; no replacement of the Eye, volcano, or ash plume | Survey before changes |
 | Jade Valley / Honey Bog | Use silhouettes across real valley openings, never put alpine scenery in an enclosed cave or across the bog's fog cloud | Survey before changes |

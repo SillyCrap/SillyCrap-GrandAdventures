@@ -6,8 +6,8 @@ const FORWARD := Vector3(.724,0,.690)
 const GATE := Vector3(204.0,119.0,-624.0)
 # name, depth, sideways, center height, width, warm aerial perspective
 const LAYERS := [
-	["FarIsolation",388.0,115.0,115.0,286.0,.46],
-	["NearTeton",356.0,-104.0,122.0,252.0,.23],
+	["FarIsolation",522.0,145.0,114.0,351.0,.48],
+	["NearTeton",433.0,-121.0,121.0,300.0,.30],
 ]
 const PHOTO_FILES := ["FarIsolation", "NearTeton"]
 const DIR := "res://assets/scenery/alf_east_parallax/"
@@ -104,7 +104,7 @@ void fragment() {
 	vec2 uv = UV;
 	vec4 ridge = texture(ridge_image,uv);
 	float foot = smoothstep(.39, .80, uv.y);
-	float edge = smoothstep(.015, .15, uv.x) * (1. - smoothstep(.87, .985, uv.x));
+	float edge = smoothstep(.012, .195, uv.x) * (1. - smoothstep(.80, .988, uv.x));
 	// Remap the photo's bright snow and darkest gullies to the same
 	// illumination/haze family as EasternValeVista. Preserve fine contrast.
 	float luma = dot(ridge.rgb, vec3(.2126, .7152, .0722));
@@ -121,8 +121,8 @@ void fragment() {
 	vec2 cloud_uv = vec2(uv.x*6.1 + TIME*.025 + aerial_perspective*13., uv.y*10.);
 	float billow = puff_noise(cloud_uv) * .73 + puff_noise(cloud_uv*2.16)*.27;
 	float bank_top = cloud_top + .10*(billow-.5);
-	float cloud_a = smoothstep(bank_top-.07,bank_top+.042,uv.y) *
-		(1.-smoothstep(cloud_bottom-.14,cloud_bottom,uv.y)) * mix(.34,.63,billow);
+	float cloud_a = smoothstep(bank_top-.10,bank_top+.075,uv.y) *
+		(1.-smoothstep(cloud_bottom-.14,cloud_bottom,uv.y)) * mix(.22,.46,billow);
 	vec3 cloud_dark = mix(vec3(.48,.57,.69),valley_fog.rgb,.48);
 	vec3 cloud_light = mix(vec3(.79,.85,.91),valley_sun.rgb,.14);
 	vec3 cloud = mix(cloud_dark,cloud_light,billow);
