@@ -22,6 +22,12 @@ const MARKET_ROUTE := [
 	Vector2(-86.2, -403.1), Vector2(-94.0, -407.2), Vector2(-98.9, -414.1),
 	Vector2(-94.6, -421.13),
 ]
+# Launch from the edges of the pass, not one spot over the uphill gate.
+# X/Z offsets from the pass floor; y gets adjusted to the local terrain.
+const PASS_RELEASE_TERRACES := [
+	Vector2(-24.0, -8.5), Vector2(-17.0, 13.0), Vector2(-6.5, 23.5),
+	Vector2(10.0, 13.0), Vector2(21.0, -3.5),
+]
 const MARKET_INN := Vector2(-84.1, -397.8)
 const MARKET_STALLS := [Vector2(-76.2, -400.3), Vector2(-92.9, -402.7), Vector2(-91.0, -412.1)]
 
@@ -289,6 +295,16 @@ func _market_sign(at: Vector3, wording: String, yaw: float, posted: bool) -> voi
 	frame.add_child(lettering)
 
 
+static func pass_release_lanes(center: Vector3, mountain: HighMountain) -> PackedVector3Array:
+	var lanes := PackedVector3Array()
+	for p: Vector2 in PASS_RELEASE_TERRACES:
+		var base_y := center.y
+		if is_instance_valid(mountain):
+			base_y = maxf(base_y - 3.0, mountain.ground_y(center.x + p.x, center.z + p.y))
+		lanes.append(Vector3(p.x, base_y - center.y, p.y))
+	return lanes
+
+
 func _lantern_pass(pad: Array, mountain: HighMountain = null) -> void:
 	var c: Vector3 = pad[0]; var r: float = pad[1]
 	_market_lane(c.y,mountain)
@@ -304,9 +320,9 @@ func _lantern_pass(pad: Array, mountain: HighMountain = null) -> void:
 		for f in [0.3, 0.7]:
 			var anchor := (p+side).lerp(p-side,f) + Vector3.UP*3.5
 			add_child(HangingLantern.new().build(anchor, .60, j % 3 == 0 and f < .5))
-	sky = SkyLanterns.new().build(c+Vector3(-8.0,0.0,1.6), 60, r * 0.73, true)                 # lanterns everywhere, floating over the pass
+	sky = SkyLanterns.new().build(c+Vector3(-8.0,0.0,1.6), 60, r * 0.95, true, PackedVector3Array(), true) # spaced over the pass, not a pile in one gust
 	add_child(sky)
-	rising = SkyLanterns.new().build(c+Vector3(-5.5,0.0,4.0), 20, r * 0.42, false)              # and more going up all the time, off on the wind
+	rising = SkyLanterns.new().build(c, 20, r * 0.42, false, pass_release_lanes(c, mountain))
 	add_child(rising)
 	for j in range(0, st.size() - 1, 2):                                 # prayer flags zigzag over the street
 		var p0: Vector3 = st[j][0]; var p1: Vector3 = st[j + 1][0]

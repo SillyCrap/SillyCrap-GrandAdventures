@@ -41,14 +41,19 @@ void fragment() {
 	ALPHA = dye.a;
 }
 """
+var _launch_lanes := PackedVector3Array()
+var _hover_homes := PackedVector3Array()
+
 var spread := 10.0                  # how far round the origin they start
 var hover := false                  # hover: they hang over the place bobbing and drifting (not off up and away)
 
 
 ## [count] lanterns from [at]; [hover_]: they float low over the place instead of flying off.
-func build(at: Vector3, count := COUNT, spread_ := 10.0, hover_ := false) -> SkyLanterns:
+## Optional lane offsets and spaced hovering are used only at Lantern Pass.
+func build(at: Vector3, count := COUNT, spread_ := 10.0, hover_ := false, launch_lanes := PackedVector3Array(), spaced_hover := false) -> SkyLanterns:
 	origin = at
 	spread = spread_; hover = hover_
+	_launch_lanes = launch_lanes if not hover else PackedVector3Array()
 	# Keep individually moving air anchors. The renderer only needs one
 	# batch per dye, plus a shared batch of wicks for the near view.
 	var shade := CylinderMesh.new()
@@ -90,7 +95,15 @@ func build(at: Vector3, count := COUNT, spread_ := 10.0, hover_ := false) -> Sky
 		_draft.append(Vector3.ZERO)
 		_sampled.append(Vector3.ZERO)
 		_next_sample.append(float(i % 11) * 0.018)
-		_launch(i, randf_range(0.0, 1.0))
+		if hover and spaced_hover:
+			# Golden-angle scatter preserves gaps rather than forming a grid.
+			var theta := float(i) * 2.399963 + randf_range(-0.09, 0.09)
+			var radius := sqrt((float(i) + randf_range(0.25, 0.75)) / float(count)) * spread
+			_hover_homes.append(Vector3(cos(theta) * radius, randf_range(6.0, 18.0), sin(theta) * radius))
+		var along := randf_range(0.0, 1.0)
+		if not _launch_lanes.is_empty():
+			along = fposmod(float(i) * 0.618034 + along * 0.08, 1.0)
+		_launch(i, along)
 		_sync_mesh(i,n)
 	return self
 
@@ -124,12 +137,28 @@ func _launch(i: int, along := 0.0) -> void:
 	var n: Node3D = lanterns[i][0]
 	_draft[i] = Vector3.ZERO
 	if hover:
+		if not _hover_homes.is_empty():
+			n.position = origin + _hover_homes[i]
+			return
 		var a := randf() * TAU; var r := sqrt(randf()) * spread
 		n.position = origin + Vector3(cos(a) * r, randf_range(4.0, 18.0), sin(a) * r)
+		return
+	if not _launch_lanes.is_empty():
+		var lane := _launch_lanes[i % _launch_lanes.size()]
+		var phase: float = lanterns[i][2]
+		n.position = origin + lane + Vector3(randf_range(-1.6, 1.6),
+			8.0 + 3.9 * (0.5 + 0.5 * sin(phase)) + along * 30.0, randf_range(-1.6, 1.6))
+		n.position += _lane_fan(lane) * along * 14.0
 		return
 	n.position = origin + Vector3(randf_range(-spread, spread), 7.0 + along * 40.0, randf_range(-spread * 0.8, spread))
 	if along > 0.0:
 		n.position += Vector3(0.75, 0, 0.66) * along * 30.0
+
+
+static func _lane_fan(lane: Vector3) -> Vector3:
+	# A slow outward draw from the launch terrace, not a second gust.
+	var horizontal := Vector3(lane.x, 0.0, lane.z)
+	return horizontal.normalized() if horizontal.length_squared() > 0.01 else Vector3.ZERO
 
 
 func _ready() -> void:
@@ -159,7 +188,14 @@ func _step_flyer(i: int, dt: float, wind: Vector3) -> void:
 	var drift := draft * (0.28 if hover else 0.46)
 	drift *= 0.90 + 0.14 * sin(t * 2.0 + phase)
 	_draft[i] = _draft[i].lerp(drift, 1.0 - exp(-dt * 2.2))
-	if hover:
+	if hover and not _hover_homes.is_empty():
+		# Return to the individual terrace, never a shared centre. The
+		# same crosswind can still sway and lean every lamp independently.
+		var home := origin + _hover_homes[i]
+		var pull := (home - n.position) * 0.81
+		var curl := Vector3(sin(t * 0.41 + phase), 0, cos(t * 0.34 + phase * 1.3)) * 0.28
+		n.position += (_draft[i] + curl + pull + Vector3.UP * sin(t * 0.87 + phase) * 0.45) * dt
+	elif hover:
 		var away := n.position - origin
 		away.y = 0.0
 		var radius := away.length()
@@ -171,7 +207,13 @@ func _step_flyer(i: int, dt: float, wind: Vector3) -> void:
 		if radius > spread * 1.3:
 			_launch(i)
 	else:
-		n.position += (_draft[i] + Vector3.UP * (float(e[1]) + sin(t * 1.3 + phase) * 0.15)) * dt
+		var carrying := _draft[i]
+		if not _launch_lanes.is_empty():
+			var lane := _launch_lanes[i % _launch_lanes.size()]
+			var climb := n.position.y - origin.y - lane.y
+			carrying *= lerpf(0.48, 1.0, smoothstep(10.0, 28.0, climb))
+			carrying += _lane_fan(lane) * (0.68 + 0.16 * sin(t * 0.27 + phase))
+		n.position += (carrying + Vector3.UP * (float(e[1]) + sin(t * 1.3 + phase) * 0.15)) * dt
 		if n.position.y > origin.y + 55.0 or n.position.distance_to(origin) > 120.0:
 			_launch(i)
 	var lean := (_draft[i] * 0.096 + Vector3(cos(t * 1.38 + phase), 0, sin(t * 1.18 + phase)) * 0.047).limit_length(0.42)
