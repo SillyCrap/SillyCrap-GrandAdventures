@@ -46,6 +46,11 @@ const SPURS := [
 	Vector4(-6.1,5.25,85.2,2.65)
 ]
 const SPUR_DIP := [.18,-.28,.34,-.15,.24]
+# Crest offsets across the original six front profiles plus two returns:
+# one high split pillar, an incised saddle, and a lower broken shoulder.
+const CROWN_RISE := [4.2,6.6,-2.4,-6.5,1.4,-1.8,-2.8,-3.6]
+const CROWN_SETBACK := [0.8,-0.9,2.2,4.1,-0.55,1.4,1.2,1.9]
+
 
 static func install(level:Node3D, terrain:Terrain) -> Node3D:
 	var existing:=level.get_node_or_null("CloudDockFracturedHeadwall") as Node3D
@@ -59,8 +64,16 @@ static func install(level:Node3D, terrain:Terrain) -> Node3D:
 	for j in PROFILES.size():
 		var row: Array = PROFILES[j] + SHOULDER[j]
 		var v:=PackedVector3Array()
-		for p:Array in row:
-			v.append(lens*Vector3((p[0]/400.0-1.0)*OPTIC*16.0/9.0*p[2],(1.0-p[1]/225.0)*OPTIC*p[2],-p[2]))
+		for i in row.size():
+			var p:Array = row[i]
+			var point := lens*Vector3((p[0]/400.0-1.0)*OPTIC*16.0/9.0*p[2],(1.0-p[1]/225.0)*OPTIC*p[2],-p[2])
+			# Shape the control rows, not just one projected silhouette.
+			# Moving the crest and returns together keeps it one rock mass
+			# when seen from across the ravine or from the trail.
+			var crown := smoothstep(6.0,9.0,float(j))
+			point.y += CROWN_RISE[i]*crown
+			point -= lens.basis.z*CROWN_SETBACK[i]*crown
+			v.append(point)
 		# The front turns into two returns well behind the contour.
 		for edge in [7,0]:
 			var attached:=v[edge] - lens.basis.z * (10.0 if edge==7 else 12.0)
