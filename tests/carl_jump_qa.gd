@@ -64,22 +64,42 @@ func run() -> void:
 	var collider_pose: Transform3D = p.col.transform
 	p.forced = {"move":Vector3.ZERO,"jump":true,"hold":true}
 	await ticks(5)
-	if not check(rig.phase==1 and rig.pose_weight>.1 and other.phase==0,"first kick missing or leaked"):return
+	if not check(rig.phase==1 and rig.pose_weight>.1 and rig.front_plant_offset>.30 and other.phase==0,"first kick missing or leaked"):return
 	p.forced.jump=true
 	await ticks(2)
 	if not check(rig.phase==2 and p.jumps==0,"second jump did not start"):return
 	var most_flip := 0.0
+	var airborne_free := false
+	var previous_pitch := 0.0
 	var apex := 0.0
 	var planted := false
 	for i in 68:
 		await physics_frame
 		if rig.phase==2:
-			most_flip = minf(most_flip,rig.pitch)
+			if not check(rig.pitch>0.0 and rig.pitch>=previous_pitch,"rotation went backward"):return
+			previous_pitch=rig.pitch
+			airborne_free=airborne_free or (rig.pitch>PI and rig.front_plant_offset==0.0 and not p.is_on_floor())
+			most_flip = maxf(most_flip,rig.pitch)
 		if rig.phase==3:
 			planted = planted or (p.is_on_floor() and rig.pitch < -.5)
 		apex=maxf(apex,p.global_position.y-start_height)
 		if not check(other.phase==0 and p.global_transform.basis.is_equal_approx(collision_basis) and p.col.transform.is_equal_approx(collider_pose),"visual leaked into another slot or into collision"):return
-	if not check(most_flip < -TAU and planted and rig.phase==0 and apex>2.3,"flip, hind plant, settle or ledge height failed"):return
+	if not check(is_equal_approx(most_flip,TAU-.56) and planted and airborne_free and rig.phase==0 and apex>2.3,"flip, hind plant, settle or ledge height failed"):return
+	# On a flat path, the entire first press looks grounded, not just its
+	# launch frame. Its (unchanged) capsule still rises for actual traversal.
+	p.forced={"move":Vector3.ZERO,"jump":true,"hold":true}
+	var first_capsule_y := 0.0
+	var worst_plant := 0.0
+	var planted_frames := 0
+	for i in 32:
+		await physics_frame
+		if rig.phase==1 and not p.is_on_floor():
+			var rise: float = p.global_position.y-start_height
+			first_capsule_y=maxf(rise,first_capsule_y)
+			worst_plant=maxf(worst_plant,absf(rise-rig.front_plant_offset))
+			planted_frames+=1
+	if not check(first_capsule_y>.75 and planted_frames>=23 and worst_plant<.12,"first press unplanted on level ground"):return
+	await ticks(5)
 	# A tap, not a held second press: normal jump shortening still applies,
 	# but the animation must finish and put the hind feet down first.
 	p.forced={"move":Vector3.ZERO,"jump":true,"hold":true}
@@ -91,9 +111,9 @@ func run() -> void:
 	var tap_plant := false
 	for i in 65:
 		await physics_frame
-		if rig.phase==2: tap_flip=minf(tap_flip,rig.pitch)
+		if rig.phase==2: tap_flip=maxf(tap_flip,rig.pitch)
 		if rig.phase==3: tap_plant=tap_plant or rig.pitch<-.5
-	if not check(tap_flip < -TAU and tap_plant and rig.phase==0,"short press did not complete flip/landing"):return
+	if not check(is_equal_approx(tap_flip,TAU-.56) and tap_plant and rig.phase==0,"short press did not complete flip/landing"):return
 	p.forced={"move":Vector3.ZERO,"jump":true,"hold":true}
 	await ticks(2)
 	p.set_meta("jade_cart_ride",true)
@@ -102,5 +122,5 @@ func run() -> void:
 	if not check(rig.phase==0 and p.model.position.is_equal_approx(rig.body_home),"transport kept visual offset"):return
 	p.respawn()
 	if not check(rig.phase==0 and p.model.position.is_equal_approx(rig.body_home),"respawn kept visual offset"):return
-	print("CARL_JUMP_OK bones=",sk.get_bone_count()," apex=",apex," pitch=",most_flip," hind_plant=",planted," short_tap=",tap_flip," short_tap_plant=",tap_plant)
+	print("CARL_JUMP_OK bones=",sk.get_bone_count()," apex=",apex," pitch=",most_flip," hind_plant=",planted," short_tap=",tap_flip," short_tap_plant=",tap_plant," first_plant_frames=",planted_frames," forehoof_comp_error=",worst_plant)
 	quit()

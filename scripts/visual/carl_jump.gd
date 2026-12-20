@@ -1,18 +1,22 @@
 extends SkeletonModifier3D
 ## Carl's playable-only bovine jump pose; the shared NPC model stays unchanged.
 const RECOVERY := .25
-var phase := 0 # 1 kick, 2 backward rotation, 3 hind-foot plant/settle
+var phase := 0 # 1 kick, 2 forward rotation, 3 hind-foot plant/settle
 var age := 0.0
 var turn_time := .42
 var pitch := 0.0
 var pose_weight := 0.0
 var body: Node3D
 var body_home: Vector3
+var _takeoff_y := 0.0
+var front_plant_offset := 0.0
+var _lift_carry := 0.0
 var _limbs: Array[PackedInt32Array] = []
 # The original upper/lower weights are kept above each new articulation.
 const HOCK_Y := .145
 const FETLOCK_Y := .059
 const PIVOT := Vector3(0,.48,-.055)
+const FRONT_PIVOT := Vector3(0,.012,.238)
 const HIND_PIVOT := Vector3(0,.012,-.296)
 
 
@@ -137,7 +141,11 @@ func _acc(entries: Dictionary, index: int, value: float) -> void:
 func begin(first: bool, launch: float) -> void:
 	phase = 1 if first else 2
 	age = 0.0
-	if not first:
+	if first:
+		_takeoff_y = body.get_parent_node_3d().global_position.y
+		front_plant_offset = 0.0
+	else:
+		_lift_carry = front_plant_offset
 		turn_time = clampf(launch/30.0,.25,.44)
 
 
@@ -146,6 +154,7 @@ func cancel() -> void:
 		phase = 0
 		pose_weight = 0.0
 		pitch = 0.0
+		front_plant_offset = 0.0
 		body.rotation.x = 0.0
 		body.position = body_home
 
@@ -164,24 +173,48 @@ func step(dt: float, floor: bool) -> void:
 		cancel()
 		return
 	var pivot := PIVOT
+	var visual_root := body.get_parent_node_3d()
 	if phase == 1:
-		var impulse := smoothstep(0.0,.06,age)*(1.0-smoothstep(.145,.31,age))
-		pitch = -.06 + .25*impulse
+		var recovery := 1.0-smoothstep(.145,.31,age)
+		var impulse := smoothstep(0.0,.062,age)*recovery
+		pitch = .31*impulse
 		pose_weight = impulse
+		pivot = FRONT_PIVOT
+		# Leave the visual forefeet on the ground during a flat-ground first press.
+		# Sample the actual approach when a higher ledge rises under his hooves.
+		# This never moves the collider; it can still clear the same ledges.
+		var ground_y := _fore_ground_y(visual_root)
+		front_plant_offset = clampf(visual_root.global_position.y-ground_y,0.0,.98)
 	elif phase == 2:
+		front_plant_offset = _lift_carry*(1.0-smoothstep(0.0,.076,age))
 		var progress := smoothstep(0.0,turn_time,age)
 		pivot = PIVOT.lerp(HIND_PIVOT,smoothstep(.72,1.0,progress))
-		# Front of the imported cow is +Z: negative pitch starts nose-up.
-		pitch = -TAU*progress-.56*smoothstep(0.0,.09,age)*smoothstep(.72,1.0,progress)
+		# Front is +Z. Positive pitch tips the nose forward; finish just
+		# short of neutral in that same direction, nose up for the hind-hoof catch.
+		pitch = (TAU-.56)*progress
 		pose_weight = smoothstep(0.0,.08,age)
 	else:
+		front_plant_offset = 0.0
 		pitch = -.56*(1.0-smoothstep(.035,RECOVERY,age))
 		pose_weight = 1.0-smoothstep(.035,RECOVERY,age)
 		# A pitch that pivots about the planted hind-hoof line, not the chest.
 		pivot = HIND_PIVOT
 	var scaled_pivot := pivot*body.scale
 	body.rotation.x = wrapf(pitch,-PI,PI)
-	body.position = body_home + scaled_pivot-Basis(Vector3.RIGHT,body.rotation.x)*scaled_pivot
+	body.position = body_home + scaled_pivot-Basis(Vector3.RIGHT,body.rotation.x)*scaled_pivot \
+		+ visual_root.global_basis.inverse()*(Vector3.DOWN*front_plant_offset)
+
+
+func _fore_ground_y(visual_root: Node3D) -> float:
+	var actor := visual_root.get_parent() as CollisionObject3D
+	if not actor:
+		return _takeoff_y
+	var front := visual_root.global_position + visual_root.global_basis.z.normalized()*.30
+	var query := PhysicsRayQueryParameters3D.create(front+Vector3.UP*.06,front-Vector3.UP*1.25,actor.collision_mask,[actor.get_rid()])
+	var hit := actor.get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty() and (hit.normal as Vector3).y>.65:
+		return (hit.position as Vector3).y
+	return _takeoff_y
 
 
 func _process_modification_with_delta(_delta: float) -> void:
@@ -196,8 +229,6 @@ func _process_modification_with_delta(_delta: float) -> void:
 			if hind:
 				var high := 1.0 if i==2 else .82
 				angles = Vector4(.91,-.39,.45,-.27)*high
-			else:
-				angles = Vector4(.24,-.28,.36,-.10)
 		elif phase == 2:
 			angles = Vector4(.53,-.63,.85,-.28)*tuck if hind else Vector4(-.35,.68,-1.03,.36)*tuck
 			# Open the hind legs before contact; keep forelegs folded.
