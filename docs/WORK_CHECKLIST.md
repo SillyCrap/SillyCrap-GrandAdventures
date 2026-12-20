@@ -116,6 +116,7 @@ Jeff wants a world-wide fidelity overhaul, not one global material swap. Use the
 | CLUB-01 | P2 · Open | Add the Boots and Pants Club | Start the cliff-backed hall and a guarded walk-in spur beyond the Pirate Cat Docks turnoff. Later give every playable character and NPC a dance. [Design notes](#boots-and-pants-club--club-01). |
 | TOWN-PENGUIN | P2 · Home chosen / not started | Build Walter’s town across both Spires gorges | [Placement and concept](landmark-placement.md#walters-penguin-town). First pass should establish all three districts over roughly 130 m: west honey market, center flight lookout, east ledge homes. Preserve the two through bridges and make all town entrances walkable without flight. |
 | TOWN-CHEEKS | P2 · Home chosen / not started | Give Cheeks’s squad a proper chick camp | [Placement and concept](landmark-placement.md#cheekss-chick-camp). Open gate west of the existing drill crate, reachable off the south lane. Start with one grounded roost, small training square and an assembly point for the existing squad. |
+| INTERIORS-01 | P2 · Open | Build walk-in interiors for enterable buildings | Put the actual rooms behind their exterior doors in the same world. No teleport, fade, or separate-scene handoff at the doorway. Start with the club dance hall, one penguin home or market room, and a Cheeks roost. [Acceptance checks](#walk-in-building-interiors--interiors-01). |
 
 ### Mountain and rock erosion coverage · ART-01
 
@@ -274,6 +275,12 @@ These are build notes, not placement approvals. Check each proposed footprint in
 - **Placement:** Set it off the second uphill bend beyond the Pirate Cat Docks split. Give the club its own approach and leave the through trail clear. This is the chosen home, not a live map pin.
 - **The hook:** Every character can dance here. Give each character at least one recognizable move or silhouette; mix solo moves and shared beats so it feels like a dance floor, not one animation copied across the cast.
 - **Acceptance:** Check the full cast, including playable characters and NPCs. Joined players can independently start and stop dancing without disrupting the other players or freezing the room. Keep progression NPCs in their normal roles outside the club.
+
+### Walk-in building interiors · INTERIORS-01
+
+- **Owner direction:** Build the interiors into the buildings. Walk through the exterior doorway into the actual room and back out. Do not use a teleport trigger, fade, loading handoff, or separate detached room.
+- **Start here:** Boots and Pants dance hall, a Spires penguin home or honey market room, and a Cheeks roost. Leave floor space, doorway clearance and a usable return path even in early blockouts. For scenic buildings that are not enterable yet, keep doors visibly closed and do not label them playable.
+- **Done when:** Both local players can enter and leave at the same time, without jumps, snags, falling through, camera clipping or resetting the other player. Align the threshold and collision to the visible door. Check a normal gameplay camera inside and outside before marking it verified.
 
 ## Check before branching or shipping
 
