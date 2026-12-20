@@ -1,7 +1,6 @@
 extends RefCounted
-## Original in-engine scenery: no raster images, imported textures or colliders.
-## Each range has actual length and depth so the near range moves against the
-## farther background as the player walks along the Cloud Dock boardwalk.
+## Cloud Dock-only baked vistas from our own three in-engine ranges.
+## The original 3D meshes remain a per-camera fallback. No collisions.
 const EYE := Vector3(58.4,0,-87.4)
 const AHEAD := Vector3(.838,0,.546)
 const NEAR_PEAKS := [
@@ -20,7 +19,7 @@ const EAST_PEAKS := [
 	Vector4(64,15,66,25),Vector4(84,26,71,37)
 ]
 
-static func install(level: Node3D) -> Node3D:
+static func install(level: Node3D, want_cards := true) -> Node3D:
 	var old := level.get_node_or_null("CloudDockDistantRanges") as Node3D
 	if old:
 		return old
@@ -31,10 +30,52 @@ static func install(level: Node3D) -> Node3D:
 	shader.code = SHADE
 	var forward := AHEAD.normalized()
 	var right := forward.cross(Vector3.UP)
-	_add(parent,shader,"FarWest",EYE+forward*247.0-right*149.0,forward,right,FAR_PEAKS,105.0,.73,321)
-	_add(parent,shader,"FarEast",EYE+forward*256.0+right*159.0,forward,right,EAST_PEAKS,110.0,.80,87)
-	_add(parent,shader,"NearRavine",EYE+forward*175.0-right*105.0,forward,right,NEAR_PEAKS,77.0,.47,196)
+	var west := EYE+forward*247.0-right*149.0
+	var east := EYE+forward*256.0+right*159.0
+	var near := EYE+forward*175.0-right*105.0
+	_add(parent,shader,"FarWest",west,forward,right,FAR_PEAKS,105.0,.73,321)
+	_add(parent,shader,"FarEast",east,forward,right,EAST_PEAKS,110.0,.80,87)
+	_add(parent,shader,"NearRavine",near,forward,right,NEAR_PEAKS,77.0,.47,196)
+	if want_cards and not OS.has_feature("android") and not OS.has_feature("ios"):
+		_install_cards(level,parent,forward,right,[
+			["FarWest",west,222.0,56.0],
+			["FarEast",east,232.0,60.0],
+			["NearRavine",near,166.0,46.0],
+		])
 	return parent
+
+
+static func _install_cards(level:Node3D, geometry:Node3D, forward:Vector3,right:Vector3, layers:Array) -> void:
+	var textures:Array[Texture2D]=[]
+	for row:Array in layers:
+		var path := "res://assets/scenery/cloud_dock_parallax/%s.webp" % row[0]
+		if not ResourceLoader.exists(path):
+			return
+		var tex:=load(path) as Texture2D
+		if tex==null:
+			return
+		textures.append(tex)
+	var cards:=Node3D.new()
+	cards.name="CloudDockImageParallax"
+	level.add_child(cards)
+	var shader:=Shader.new()
+	shader.code=CARD_SHADE
+	for i in layers.size():
+		var row:Array=layers[i]
+		var m:=MeshInstance3D.new()
+		m.name=str(row[0])
+		var quad:=QuadMesh.new()
+		quad.size=Vector2(float(row[2]),float(row[2])*2.0/3.0)
+		m.mesh=quad
+		m.transform=Transform3D(Basis(right,Vector3.UP,-forward),row[1]+forward*14.0+Vector3.UP*float(row[3]))
+		m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mat:=ShaderMaterial.new()
+		mat.shader=shader
+		mat.set_shader_parameter("ridge_image",textures[i])
+		m.material_override=mat
+		cards.add_child(m)
+		var fallback:=geometry.get_node(str(row[0])) as MeshInstance3D
+		(fallback.material_override as ShaderMaterial).set_shader_parameter("has_card",true)
 
 
 static func _add(parent:Node3D, shader:Shader, label:String, center:Vector3, forward:Vector3, right:Vector3,
@@ -92,6 +133,9 @@ const SHADE := """
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 uniform float haze = .5;
+uniform bool bake_card = false;
+uniform bool has_card = false;
+uniform sampler2D bake_rock : source_color, filter_linear_mipmap, repeat_enable;
 varying highp vec3 place;
 varying vec3 slope;
 float hash2(vec2 p) {
@@ -110,8 +154,11 @@ void vertex() {
 	slope=MODEL_NORMAL_MATRIX*NORMAL;
 }
 void fragment() {
-	float gate=1.-smoothstep(44.,82.,length(CAMERA_POSITION_WORLD.xz-vec2(69.,-68.)));
-	gate*=smoothstep(23.,31.,CAMERA_POSITION_WORLD.y)*(1.-smoothstep(92.,148.,CAMERA_POSITION_WORLD.y));
+	float orbit=length(CAMERA_POSITION_WORLD.xz-vec2(69.,-68.));
+	float elevation=CAMERA_POSITION_WORLD.y;
+	float gate=(1.-smoothstep(44.,82.,orbit))*smoothstep(23.,31.,elevation)*(1.-smoothstep(92.,148.,elevation));
+	float card_weight=(1.-smoothstep(37.,65.,orbit))*smoothstep(26.,33.,elevation)*(1.-smoothstep(69.,99.,elevation));
+	if (has_card && !bake_card && (gate*(1.-card_weight))<.004) { discard; }
 	vec3 n = normalize(slope);
 	n*=n.y<0.?-1.:1.;
 	vec2 strike=vec2(dot(place.xz,vec2(.63,.77)) + .21*place.y,place.y);
@@ -127,11 +174,44 @@ void fragment() {
 	float sun=clamp(dot(n,normalize(vec3(.72,.32,.56)))*.64+.65,.24,1.);
 	vec3 granite=mix(vec3(.245,.28,.352),vec3(.58,.541,.489),stone);
 	granite*=.57+.48*sun-.14*valley;
+	if (bake_card) {
+		vec3 w=pow(abs(n),vec3(4.0));
+		w/=max(dot(w,vec3(1.0)),.001);
+		vec3 surface=texture(bake_rock,place.zy*.128).rgb*w.x
+			+texture(bake_rock,place.xz*.128).rgb*w.y
+			+texture(bake_rock,place.xy*.128).rgb*w.z;
+		granite=mix(granite,surface*(.57+.62*sun)*(.82+.31*wide),.64);
+		snow*=mix(.54,1.0,smoothstep(.28,.86,n.y+.16*flume));
+	}
 	vec3 snow_tint=mix(vec3(.49,.56,.69),vec3(.86,.84,.78),sun);
 	vec3 body=mix(granite,snow_tint,snow*.85);
 	vec3 air=mix(vec3(.57,.64,.72),vec3(.63,.68,.75),haze);
 	float low=1.-smoothstep(2.,46.,place.y);
 	ALBEDO=mix(body,air,clamp(haze*.61+low*.30,.23,.90));
-	ALPHA=gate*smoothstep(-6.9,13.,place.y);
+	ALPHA=(bake_card ? 1.0 : gate*(has_card ? 1.-card_weight : 1.))*smoothstep(-6.9,13.,place.y);
+}
+"""
+
+
+const CARD_SHADE := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
+uniform sampler2D ridge_image : source_color, filter_linear_mipmap, repeat_disable;
+varying float world_height;
+void vertex() {
+	world_height=(MODEL_MATRIX*vec4(VERTEX,1.)).y;
+}
+void fragment() {
+	float orbit=length(CAMERA_POSITION_WORLD.xz-vec2(69.,-68.));
+	float elevation=CAMERA_POSITION_WORLD.y;
+	float gate=(1.-smoothstep(44.,82.,orbit))*smoothstep(23.,31.,elevation)*(1.-smoothstep(92.,148.,elevation));
+	float card_weight=(1.-smoothstep(37.,65.,orbit))*smoothstep(26.,33.,elevation)*(1.-smoothstep(69.,99.,elevation));
+	if (gate*card_weight<.004) { discard; }
+	vec4 ridge=texture(ridge_image,UV);
+	// The capture has associated colors around feathered edges. Correct
+	// those softly under the baked haze so the silhouettes don't gain a rim.
+	vec3 straight=clamp(ridge.rgb/pow(max(ridge.a,.16),.62),0.,1.);
+	ALBEDO=mix(ridge.rgb,mix(straight,vec3(.62,.69,.76),.23),1.-smoothstep(.52,1.,ridge.a));
+	ALPHA=ridge.a*gate*card_weight*smoothstep(-4.,18.,world_height);
 }
 """

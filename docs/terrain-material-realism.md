@@ -229,3 +229,29 @@ the generic non-land material, and runs the Bog walk and alpine floor probes.
 Compatibility material comparisons use actual isolated terrain slices so they
 do not require the full map's render memory. These are not Android frame-time
 measurements or full-location art grades.
+
+## Cloud Dock desktop image layers
+
+Three independent 1536×1024 mipmapped WebP cutouts reuse the current
+in-engine Cloud Dock silhouettes. They are newly baked from those meshes
+using the approved CC0 Rock Face color; the earlier private pilot images
+are not included. Near and far cards are anchored separately in the world.
+A per-camera gate fades into the existing 3D meshes when the camera pulls
+away or rises; nothing listens to player one's camera globally. Android
+and iOS retain the old meshes without loading the card textures.
+
+For a new bake, run `tools/bake_cloud_dock_parallax.gd` in Godot with a
+1536×1024 window, Compatibility renderer, and an existing destination in
+`SHOT_DIR`; save its three transparent renders as appropriately compressed
+WebP cutouts in `assets/scenery/cloud_dock_parallax` (keep alpha and mipmaps).
+The bake script disables the cards during capture. Do not substitute the
+private pilot art. Keep the 3D fallback.
+
+Local `tests/cloud_dock_parallax_qa.gd` verifies the cameras' independent
+material gate, three distinct depth layers, fallback meshes, 13,595
+clearance samples, and both heroes' East Quay round trips. Standalone Godot
+captures checked the matched camera and a shifted view; this is not a
+native Windows gameplay or ferry-cinematic test. The Windows preview
+reuses the previous Windows export's imported assets and runtime, with
+current runtime scripts and the new imported textures. It is not a clean
+platform reimport and no Android package was produced.
