@@ -517,7 +517,7 @@ func _mischief(dt: float) -> void:
 	var near: Array = []
 	for nm in ["Carl", "Cheeks", "Ralph", "Tiny"]:
 		var n: Npc = by_name.get(nm)
-		if n == null or n.hidden_for_player:
+		if n == null or n.hidden_for_player or n.listening_to != null:
 			continue
 		for p in pets():
 			if p.global_position.distance_to(n.global_position) < 18.0:
@@ -668,7 +668,7 @@ func _process(dt: float) -> void:
 			continue
 		var best: Npc = null; var bd := 9.0
 		for n in all:
-			if n.hidden_for_player or n.power != "" or n.extra.has("seek") or n.role in ["bear", "queenbee", "chick", "medusa", "gomez", "cop", "yak"] \
+			if n.hidden_for_player or n.power != "" or n.listening_to != null or n.extra.has("seek") or n.role in ["bear", "queenbee", "chick", "medusa", "gomez", "cop", "yak"] \
 					or n.extra.get("job", "") in ["jump", "turn"] \
 					or n.state in ["play", "listen", "harass", "flung"] or n.listening_to != null:
 				continue
@@ -860,21 +860,20 @@ func pecked(who: Node3D) -> void:
 		main.banter.say(who, pick(PECKED))
 
 
-## Alf's playing: everyone in earshot stops what they're doing to listen (the chicks forget all about you).
+## The guitar really stops nearby retaliation. Passersby still have a choice;
+## anyone actively causing trouble in earshot settles, including Cheeks.
 func guitar_started(alf: Npc) -> void:
 	guitar_player = alf
 	heard_guitar += 1
 	for n in all:
-		if n != alf and not n.role in ["keeper", "medusa"] and not n.extra.get("job", "") in ["jump", "turn"] \
-				and n.global_position.distance_to(alf.global_position) < GUITAR_REACH:
-			if n.role != "cheeks" and (randf() < 0.5 or n.mischief()):  # (some stop for a listen; the rest carry on)
-				continue
-			n.listening_to = alf
-			n.extra["listen_until"] = n.clock + randf_range(5.0, 10.0)
-			if n.role == "cheeks":
-				n.victim = null
-	if main and main.has_method("folk_note"):
-		main.folk_note("Alf's playing... everybody stops to listen.", alf.global_position)
+		if n == alf or n.hidden_for_player or not n.visible or n.role in ["keeper","medusa","bear","queenbee"] \
+				or n.extra.get("job","") in ["jump","turn"] \
+				or n.global_position.distance_to(alf.global_position) >= GUITAR_REACH:
+			continue
+		var trouble: bool = n.role == "cheeks" or n.mischief() or n.power != "" or n.state == "fight" \
+			or n.extra.has("grudge") or n.extra.has("hit_by") or n.extra.has("seek")
+		if trouble or randf() < 0.5:
+			n.settle_for_guitar(alf)
 
 
 func guitar_stopped(alf: Npc) -> void:
@@ -893,7 +892,13 @@ func music_at(at: Vector3) -> bool:
 ## A player has become (or stopped being) Carl, Belton or Alf: their wandering self steps aside.
 func set_played(char_name: String, on: bool) -> void:
 	if by_name.has(char_name):
-		by_name[char_name].set_played(on)
+		var n: Npc = by_name[char_name]
+		if on and n == guitar_player:
+			guitar_stopped(n)
+			n.extra.erase("guitar_override")
+			n.extra.erase("guitar_ambient")
+			n.extra.erase("at_stop")
+		n.set_played(on)
 
 
 ## A market stall: a counter, posts, a striped cloth awning and a sign.

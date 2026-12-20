@@ -374,7 +374,7 @@ func _physics_process(dt: float) -> void:
 		if clock > state_until:
 			state = "idle"                                     # picks themselves up
 			_after_hit()
-	elif listening_to != null and is_instance_valid(listening_to) and (clock > extra.get("listen_until", INF) or mischief() or extra.has("seek")):
+	elif listening_to != null and is_instance_valid(listening_to) and clock > extra.get("listen_until", INF):
 		listening_to = null                                            # had a listen; back to it
 		state = "idle"
 	elif listening_to != null and is_instance_valid(listening_to):
@@ -673,7 +673,7 @@ func _begin(what: String) -> void:
 				state = "sit"
 		"busk":
 			if role == "alf":
-				start_guitar(float(routine[routine_i % routine.size()][2]) - 1.0)
+				start_guitar(float(routine[routine_i % routine.size()][2]) - 1.0,false,false)
 		"graze", "train", "work", "drill":
 			play_act()
 		"smoke":
@@ -890,12 +890,16 @@ func _belton() -> Vector3:
 # ---------------------------------------------------------------- Alf: whistles; sometimes plays his guitar
 
 func _alf(_dt: float) -> Vector3:
-	if state == "play" and not extra.get("at_stop", false):                # a gig started by someone else
+	if extra.get("guitar_override",false):
 		if clock > state_until:
 			state = "idle"
 			folk.guitar_stopped(self)
-			say(Folk.pick(Folk.ALF_AFTER))
+			extra.erase("guitar_override")
+			if not extra.get("guitar_ambient",false):
+				say(Folk.pick(Folk.ALF_AFTER))
+			extra.erase("guitar_ambient")
 			return Vector3.ZERO
+		state = "play"
 		_play_tune()
 		return Vector3.ZERO
 	return _routine(0.7)
@@ -910,15 +914,38 @@ func _play_tune() -> void:
 		play_act()
 
 
-func start_guitar(secs := 10.0) -> void:
+func start_guitar(secs := 10.0, ambient := false, manual := true) -> void:
 	if role == "alf" and not guitar_visual:
 		guitar_visual = ALF_GUITAR.make_for(self,model)
 	state = "play"
 	state_until = clock + secs
 	extra["note_i"] = 0
-	say(Folk.pick(Folk.ALF_PLAY))
+	extra["guitar_override"] = manual
+	extra["guitar_ambient"] = ambient
+	if ambient:
+		_ambient_say(Folk.pick(Folk.ALF_PLAY))
+	else:
+		say(Folk.pick(Folk.ALF_PLAY))
 	if folk:
 		folk.guitar_started(self)
+
+
+func settle_for_guitar(alf: Npc) -> void:
+	listening_to = alf
+	extra["listen_until"] = clock + randf_range(6.5,9.5)
+	for key in ["grudge","grudge_until","foe","foe_until","hit_by","seek",
+			"seek_until","mischief_until","mark"]:
+		extra.erase(key)
+	if role == "cheeks":
+		victim = null
+	# An NPC, not the player, loses its timed aggression. End also removes
+	# boxing glove visuals and lets the walk return cleanly.
+	if power != "":
+		var was_giant := power == "giant"
+		Powers.end(self)
+		if was_giant and model:
+			model.scale = Vector3.ONE * height
+
 
 
 # ---------------------------------------------------------------- Ralph: flips everybody off and laughs about it
@@ -1046,6 +1073,8 @@ func _tend_patch() -> Vector3:
 		extra["tend_since"] = clock
 		if state == "play":
 			state = "idle"
+			extra.erase("guitar_override")
+			extra.erase("guitar_ambient")
 			if folk:
 				folk.guitar_stopped(self)
 		say(Folk.pick(["Aw, man. Who trampled my babies?", "Not cool, dudes. NOT cool.", "Hang on, little buddies, I'm coming."]))
@@ -1804,7 +1833,9 @@ func hold_grudge(by: Node3D) -> void:
 	if role == "belton" or randf() < 0.6:
 		extra["grudge"] = by
 		extra["grudge_until"] = clock + (8.0 if role == "belton" else 5.0)
-		get_tree().create_timer(0.7).timeout.connect(func(): if is_instance_valid(self): say(Powers._pick(Powers.FIGHT_BACK)))
+		get_tree().create_timer(0.7).timeout.connect(func():
+			if is_instance_valid(self) and is_instance_valid(by) and extra.get("grudge") == by and listening_to == null:
+				_ambient_say(Powers._pick(Powers.FIGHT_BACK)))
 
 
 ## Off to grab a power-up they've spotted.
@@ -1866,6 +1897,8 @@ func _powered(dt: float) -> Vector3:
 			return _wander(0.8)
 	# gloves, or a grudge: go after somebody and land some punches
 	var foe: Node3D = grudge
+	if foe == null and power == "":
+		return _think(dt)
 	if foe == null:
 		foe = _alive(extra.get("foe"))
 		if foe == null or not is_instance_valid(foe) or clock > extra.get("foe_until", 0.0):
