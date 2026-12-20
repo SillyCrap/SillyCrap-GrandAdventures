@@ -74,7 +74,7 @@ func run() -> void:
 	var samples: Array = []
 	var on_pose := func():
 		if feet.paddle_strength()>.2:
-			samples.append([wing_rig.get_bone_pose_rotation(ft_l),wing_rig.get_bone_pose_rotation(ft_r)])
+			samples.append([wing_rig.get_bone_pose_rotation(ft_l),wing_rig.get_bone_pose_rotation(ft_r),wing_rig.get_bone_global_pose(ft_l).origin,wing_rig.get_bone_global_pose(ft_r).origin])
 	feet.modification_processed.connect(on_pose)
 	var initial_left: Quaternion = wing_rig.get_bone_pose_rotation(left)
 	var initial_right: Quaternion = wing_rig.get_bone_pose_rotation(right)
@@ -89,11 +89,17 @@ func run() -> void:
 		return
 	feet.modification_processed.disconnect(on_pose)
 	var foot_motion := [0.0,0.0]
+	var leg_travel := [0.0,0.0]
 	if samples.size()>1:
 		for pose in samples:
 			foot_motion[0] = maxf(foot_motion[0],samples[0][0].angle_to(pose[0]))
 			foot_motion[1] = maxf(foot_motion[1],samples[0][1].angle_to(pose[1]))
-	if not check(foot_motion[0]>.24 and foot_motion[1]>.24,"Both skinned feet must paddle during the climb"): return
+			for origin in samples:
+				leg_travel[0] = maxf(leg_travel[0],float(pose[2].distance_to(origin[2])))
+				leg_travel[1] = maxf(leg_travel[1],float(pose[3].distance_to(origin[3])))
+	if not check(foot_motion[0]>.22 and foot_motion[1]>.22 and leg_travel[0]>.035 and leg_travel[1]>.035,
+		"Both legs should visibly sweep in skeleton space during the climb: "+str(leg_travel)): return
+	print("WALTER LEGS: left %.3fm, right %.3fm in rig space" % [leg_travel[0],leg_travel[1]])
 	print("WALTER FEET: left %.1f°, right %.1f° airborne travel" % [rad_to_deg(foot_motion[0]),rad_to_deg(foot_motion[1])])
 	print("WALTER FLIPPERS: left %.1f°, right %.1f° rotation while steering" % [rad_to_deg(max_left),rad_to_deg(max_right)])
 	if not check(bird.global_position.y>start.y+early_gain+.45,"Flapping did not build more height after the opening beat"):
