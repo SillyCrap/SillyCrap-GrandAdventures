@@ -18,11 +18,6 @@ uniform bool powder_use_joints = true;
 uniform bool powder_shoulders = true;
 uniform bool has_paver_height = false;
 uniform sampler2D paver_height : filter_linear_mipmap, repeat_enable;
-// World-space cells keep facets pinned to the bank as the camera moves.
-vec3 crystal_hash(vec2 c) {
-	return fract(sin(vec3(dot(c,vec2(127.1,311.7)),dot(c,vec2(269.5,183.3)),
-		dot(c,vec2(419.2,371.9))))*43758.5453);
-}
 vec2 bank_uv(vec2 p, vec4 b, float angle) {
 	vec2 t = vec2(cos(angle),sin(angle));
 	vec2 d = p-b.xy;
@@ -114,23 +109,15 @@ const NEW_MIX := """
 		vec3 bump = vec3(clamp(sample_n.x+grain.x,-.31,.31),0.,clamp(sample_n.z-grain.y,-.31,.31)) * powder;
 		NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(bump,0.)).xyz);
 	}
-	// Keep only a few resolved facets in fresh powder. The normal and
-	// roughness feed the real scene lighting; there is no emissive glitter,
-	// new surface, extra texture lookup, or screen-space shimmer.
-	vec2 cells = p*22.0;
-	float pixel_width = max(length(dFdx(cells)),length(dFdy(cells)));
-	float stable = 1.0-smoothstep(.24,.64,pixel_width);
-	float near_eye = 1.0-smoothstep(4.0,10.0,length(VERTEX));
-	if (powder_crystals && stable>.01 && near_eye>.01 && powder>.12) {
-		vec3 h=crystal_hash(floor(cells));
-		vec2 point=.25+.5*h.xy;
-		float radius=.07+.05*h.z;
-		float coverage=1.0-smoothstep(max(.0,radius-pixel_width*.45),radius+pixel_width*.45,length(fract(cells)-point));
-		float strength=coverage*stable*near_eye*powder*(1.0-packed*.85)*step(.77,h.z);
-		vec3 facet=vec3((h.x-.5)*.23,0.,(h.y-.5)*.23);
-		NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(facet,0.)).xyz*strength);
-		ROUGHNESS=mix(ROUGHNESS,.17,strength*.95);
-		SPECULAR=mix(SPECULAR,.78,strength);
+	// Uncompressed paver powder catches the same sparse, view-reactive
+	// glints as the live terrain. Tread and exposed flagstones stay matte.
+	if (powder_crystals) {
+		vec3 eye_delta = (INV_VIEW_MATRIX * vec4(-VERTEX,0.0)).xyz;
+		float pixel_span = max(length(dFdx(p)),length(dFdy(p)));
+		float crystals = smoothstep(.16,.68,powder) * (1.0-packed*.92);
+		vec2 crystal = snow_facet_glints(p,eye_delta,pixel_span,crystals,.93);
+		ALBEDO *= mix(vec3(1.0),vec3(.64,.75,.89),crystal.y*.52);
+		EMISSION += vec3(.90,.97,1.0) * crystal.x * 1.18;
 	}
 """
 
@@ -156,7 +143,7 @@ func build(town: Node3D, paving_name := "BentCloisterCourt", area := BOUNDS,
 	var shader := Shader.new()
 	var old_code := old_material.shader.code
 	assert(old_code.contains(OLD_MIX))
-	shader.code=old_code.replace("void fragment(){",MIX_CODE+"\nvoid fragment(){").replace(OLD_MIX,NEW_MIX)
+	shader.code=old_code.replace("void fragment(){",MIX_CODE+preload("res://shaders/snow_facet_glints.gdshaderinc").code+"\nvoid fragment(){").replace(OLD_MIX,NEW_MIX)
 	mixed_material=ShaderMaterial.new()
 	mixed_material.shader=shader
 	mixed_material.set_shader_parameter("stone_tex",old_material.get_shader_parameter("stone_tex"))
@@ -199,3 +186,4 @@ func stamp_if_snow(at: Vector3, radius: float, strength: float, heap: float) -> 
 		if amount>.08:
 			powder.stamp(at,radius,strength*amount,heap*amount)
 			return
+

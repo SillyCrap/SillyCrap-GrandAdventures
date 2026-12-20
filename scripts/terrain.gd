@@ -958,6 +958,7 @@ static func material() -> ShaderMaterial:
 shader_type spatial;
 render_mode diffuse_burley;
 ROCK_WEATHERING_INCLUDE
+SNOW_FACET_INCLUDE
 uniform vec3 rock : source_color = vec3(0.3, 0.3, 0.35);
 uniform vec3 rock2 : source_color = vec3(0.5, 0.48, 0.5);
 uniform vec3 snow : source_color = vec3(0.88, 0.9, 0.98);
@@ -980,6 +981,7 @@ uniform sampler2D regional_rock_color : source_color, filter_linear_mipmap, repe
 // Linear normal XY and roughness in B, deliberately not tagged as a Z normal.
 uniform sampler2D regional_rock_relief : filter_linear_mipmap, repeat_enable;
 uniform float regional_rock_strength : hint_range(0.0, 1.0) = 0.0;
+uniform float snow_glint_gain : hint_range(0.0, 1.0) = 1.0;
 uniform bool marks = false;          // (the land itself: its vertex colours carry the paths, the ash, the bog's green)
 varying highp vec3 wpos;
 varying vec3 wnorm;
@@ -1510,10 +1512,20 @@ void fragment() {
 		ROUGHNESS=mix(ROUGHNESS,.96,mix_in);
 	}
 
+	// Surface-only highlight: exposed earth, thaw, ash and distant slopes
+	// do not get glitter. The same pattern is used on authored paver margins.
+	if (marks) {
+		float powder_glint = smoothstep(.36,.79,fresh_cover) * smoothstep(.46,.80,face_up)
+			* (1.0-smoothstep(.03,.19,heat)) * (1.0-moss) * smoothstep(-12.0,-4.0,wpos.y);
+		vec2 crystal = snow_facet_glints(ground,CAMERA_POSITION_WORLD-wpos,meters_per_pixel,powder_glint,snow_glint_gain);
+		ALBEDO *= mix(vec3(1.0),vec3(.64,.75,.89),crystal.y*.59);
+		EMISSION += vec3(.90,.97,1.0) * crystal.x * 1.22;
+	}
+
 	RIM_TINT = 0.23;
 }
 """
-		sh.code = base_code.replace("ROCK_WEATHERING_INCLUDE",Mats.WEATHERED_ROCK.code)
+		sh.code = base_code.replace("ROCK_WEATHERING_INCLUDE",Mats.WEATHERED_ROCK.code).replace("SNOW_FACET_INCLUDE",preload("res://shaders/snow_facet_glints.gdshaderinc").code)
 		_mat = ShaderMaterial.new()
 		_mat.shader = sh
 		_mat.set_shader_parameter("handheld_materials", Mats.handheld_materials_enabled())
