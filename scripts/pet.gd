@@ -444,10 +444,10 @@ func _fx(name_: String, db := 0.0, pitch := 1.0, bass := 0.0) -> void:
 func _read_input() -> Dictionary:
 	if not forced.is_empty():
 		var f := forced.duplicate()
-		forced.erase("jump"); forced.erase("action"); forced.erase("interact")      # presses are one-shot; move and hold stay
+		forced.erase("jump"); forced.erase("action"); forced.erase("interact"); forced.erase("signature")      # presses are one-shot; move and hold stay
 		return {"move": f.get("move", Vector3.ZERO), "jump": f.get("jump", false), "hold": f.get("hold", f.get("jump", false)),
 			"action": f.get("action", false), "action_held": f.get("action_held", f.get("action", false)),
-			"interact": f.get("interact", false)}
+			"interact": f.get("interact", false), "signature": f.get("signature", false)}
 	if not controlled:
 		return _follow()
 	if menu_input_blocked:
@@ -463,6 +463,7 @@ func _read_input() -> Dictionary:
 		"jump": Input.is_action_just_pressed(prefix + "jump"),
 		"hold": Input.is_action_pressed(prefix + "jump"),
 		"action": Input.is_action_just_pressed(prefix + "action"),
+		"signature": Input.is_action_just_pressed(prefix + "signature"),
 		"action_held": Input.is_action_pressed(prefix + "action"),
 		"interact": Input.is_action_just_pressed(prefix + "interact"),
 	}
@@ -854,6 +855,8 @@ func _ground_ahead(dir: Vector3) -> bool:
 # ------------------------------------------------------------------ physics
 
 func _physics_process(dt: float) -> void:
+	if _casey_arc >= 0.0 and (not controlled or menu_input_blocked or not can_return_to_checkpoint()):
+		_casey_end_swing()
 	_penguin_wait = maxf(0.0, _penguin_wait - dt)
 	if _ride_penguins(dt):
 		_cancel_walter_flight()
@@ -1195,7 +1198,106 @@ func _chef_slap() -> bool:
 	return true
 
 
+const CASEY_SWING_TIME := .57
+var _casey_bottle: Booze
+var _casey_arc := -1.0
+var _casey_ready := 0.0
+var _casey_contacts := {}
+var _casey_hit_shape: SphereShape3D
+
+
+func _casey_end_swing() -> void:
+	_casey_arc = -1.0
+	_casey_contacts.clear()
+	if is_instance_valid(_casey_bottle):
+		_casey_bottle.strike_progress = -1.0
+
+
+func _casey_actions(inp: Dictionary, on_floor: bool, dt: float) -> bool:
+	if who != "casey":
+		return false
+	var main = get_tree().get_first_node_in_group(GameGraphics.HOST_GROUP)
+	if main == null or main.guest or (main.net and main.net.mode != NetCoop.Mode.OFF):
+		_casey_end_swing()
+		if is_instance_valid(_casey_bottle):
+			_casey_bottle.queue_free()
+			_casey_bottle = null
+		return false
+	if not controlled or menu_input_blocked or not can_return_to_checkpoint() or _on_ride_surface(self):
+		_casey_end_swing()
+		return true
+	if not is_instance_valid(_casey_bottle):
+		_casey_bottle = Booze.new().build(self)
+		_casey_bottle.scripted = true
+		_casey_bottle.keep_after_drink = true
+		add_child(_casey_bottle)
+	if _casey_arc >= 0.0:
+		_casey_arc += dt
+		var k := _casey_arc/CASEY_SWING_TIME
+		if k >= 1.0:
+			_casey_end_swing()
+		else:
+			_casey_bottle.strike_progress = k
+			if k >= .17 and k <= .76:
+				_casey_strike(_casey_bottle.strike_point(k))
+		return true
+	if not on_floor or not _casey_bottle.trick.is_empty():
+		return true
+	if inp.get("signature",false):
+		if Specials.use(self,main,"drink"):
+			_casey_bottle.flip()
+	elif inp.action and power_t >= _casey_ready:
+		_casey_ready = power_t+1.15
+		_casey_arc = 0.0
+		_casey_contacts.clear()
+		_casey_bottle.begin_strike(facing)
+		_fx("whoosh",-9.0,1.35,.12)
+	return true
+
+
+func _casey_strike(at: Vector3) -> void:
+	if _casey_contacts.size()>=3:
+		return
+	if _casey_hit_shape == null:
+		_casey_hit_shape = SphereShape3D.new()
+		_casey_hit_shape.radius = .38
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _casey_hit_shape
+	q.transform = Transform3D(Basis.IDENTITY,at)
+	q.exclude = [get_rid()]
+	for hit in space.intersect_shape(q,12):
+		var o = hit.collider
+		if not is_instance_valid(o) or _casey_contacts.has(o.get_instance_id()):
+			continue
+		if o is Pet and (not o.controlled or o.menu_input_blocked or not o.can_return_to_checkpoint() or _on_ride_surface(o)):
+			continue
+		if not (o is Pet or o.has_method("get_hit") or o.has_method("smash") or o is RigidBody3D):
+			continue
+		var ray := PhysicsRayQueryParameters3D.create(global_position+Vector3.UP*.65,at,1,[get_rid(),hit.rid])
+		if not space.intersect_ray(ray).is_empty():
+			continue
+		var dir: Vector3 = (o.global_position-global_position).slide(Vector3.UP).normalized()
+		if dir.length_squared() < .1:
+			dir = _casey_bottle.strike_heading
+		_casey_contacts[o.get_instance_id()] = true
+		if o is Pet:
+			o.squish()
+			o.velocity += (dir*.7+_casey_bottle.strike_heading.cross(Vector3.UP)*.55)*3.7+Vector3.UP*1.4
+		elif o.has_method("smash"):
+			_smash_contact(o,false,at,-dir)
+		elif o.has_method("get_hit"):
+			o.get_hit(dir,.83,self)
+		elif o is RigidBody3D and not o.freeze:
+			o.apply_central_impulse((dir+Vector3.UP*.25)*o.mass*1.65)
+		_fx("punch",-8.0,1.3,.35)
+		if _casey_contacts.size()>=3:
+			break
+
+
 func _moves(inp: Dictionary, on_floor: bool, dt: float) -> void:
+	if _casey_actions(inp,on_floor,dt):
+		return
 	if who == "cat_frantic" and inp.action and controlled and on_floor and not menu_input_blocked \
 			and not _on_ride_surface(self) and _chef_slap():
 		winding = false
@@ -1706,6 +1808,8 @@ func _animate(dt: float) -> void:
 	elif celebrating:
 		want = "dance" if who == "stiffles" else "happy"
 	elif who == "cat_frantic" and power_t < _chef_slap_until:
+		want = "act"
+	elif who == "casey" and _casey_arc >= 0.0:
 		want = "act"
 	elif squish_t > 0.0:
 		want = "crouch"

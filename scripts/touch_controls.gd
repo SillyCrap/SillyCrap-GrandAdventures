@@ -53,6 +53,9 @@ func _layout() -> void:
 		"swap": [br + Vector2(-r * 0.4, -r * 2.5), r * 0.8, "Y"],
 		"pause": [Vector2(sz.x - r * 0.9, r * 0.9), r * 0.6, "II"],
 	}
+	var host = main.player(1) if main else null
+	if host and host.pet.who == "casey" and not main.guest and (not main.net or main.net.mode == NetCoop.Mode.OFF):
+		buttons["signature"] = [br + Vector2(-r * 2.38, -r * 1.72), r * .78, "Swig"]
 
 
 func _process(dt: float) -> void:
@@ -151,7 +154,7 @@ func _notification(what: int) -> void:
 
 
 func _release_all() -> void:
-	for a in ["left", "right", "up", "down", "jump", "action", "interact", "swap", "look_left", "look_right", "look_up", "look_down"]:
+	for a in ["left", "right", "up", "down", "jump", "action", "signature", "interact", "swap", "look_left", "look_right", "look_up", "look_down"]:
 		if InputMap.has_action(PREFIX + a):
 			Input.action_release(PREFIX + a)
 	held.clear(); stick_id = -1

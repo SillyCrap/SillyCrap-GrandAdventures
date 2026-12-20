@@ -1263,7 +1263,10 @@ func _char(i: int, dir: int) -> void:
 	var d: Dictionary = Characters.ALL[char_i]
 	char_name_label.text = d.name
 	char_name_label.add_theme_color_override("font_color", d.color)
-	char_info.text = "%s\n\n%s" % [BLURBS.get(d.name, ""), KITS.get(d.kit, "")]
+	var moves: String = KITS.get(d.kit, "")
+	if d.name == "Casey" and not main.guest and (not main.net or main.net.mode == NetCoop.Mode.OFF):
+		moves = "X: Rope-bottle swing\nRB: Swig (keyboard: C / Num 7)"
+	char_info.text = "%s\n\n%s" % [BLURBS.get(d.name, ""), moves]
 	var pl = main.player(by_slot)
 	var mine: bool = pl != null and pl.pet.char_name == d.name
 	var who_has := ""

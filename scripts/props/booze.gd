@@ -56,6 +56,25 @@ var anchor_local := Vector3.ZERO
 var scripted := false
 var actor_height := 1.75
 var head_rigid := false
+var keep_after_drink := false
+var strike_progress := -1.0
+var strike_heading := Vector3.FORWARD
+var strike_origin_local := Vector3.ZERO
+
+
+func begin_strike(heading: Vector3) -> void:
+	strike_heading = heading.normalized()
+	strike_origin_local = owner_npc.to_local(bottle.global_position + bottle.global_basis * Vector3.UP * .17)
+	strike_progress = 0.0
+
+
+## Common strike path: the rendered bottle belly and the physics probe use the same point.
+func strike_point(k: float) -> Vector3:
+	var angle := lerpf(-1.47,1.47,smoothstep(.12,.82,k))
+	var radial := strike_heading.rotated(Vector3.UP,angle)
+	var arc := owner_npc.global_position + radial*1.63 + Vector3.UP*(.60+.17*sin(k*PI))
+	var start := owner_npc.to_global(strike_origin_local)
+	return start.lerp(arc,smoothstep(0.0,.17,k)).lerp(_ground_spot()+Vector3.UP*.18,smoothstep(.82,1.0,k))
 
 
 
@@ -177,6 +196,18 @@ func _process(dt: float) -> void:
 			tug.active = false
 		return
 	show()
+	if strike_progress >= 0.0:
+		head_rigid = false
+		if is_instance_valid(tug):
+			tug.active = false
+		var point := strike_point(strike_progress)
+		var radial := (point-owner_npc.global_position).slide(Vector3.UP).normalized()
+		if radial.length_squared() < .1:
+			radial = strike_heading
+		bottle.global_basis = _axis(Vector3.UP*.6-radial*.8,Vector3.UP.cross(radial))
+		bottle.global_position = point - bottle.global_basis * Vector3.UP * .17
+		_draw_rope(mouth(),bottle.global_transform*TIE,.045)
+		return
 	trick_t += dt
 	var m := mouth()
 	var pull_pitch := 0.0
@@ -237,7 +268,7 @@ func _process(dt: float) -> void:
 			if trick_t > DROP_TIME:
 				trick = ""
 				vel = Vector3.ZERO
-				if scripted:
+				if scripted and not keep_after_drink:
 					hide()
 					queue_free()
 					return
