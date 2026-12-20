@@ -92,7 +92,7 @@ func _puddle_mesh() -> ArrayMesh:
 		for seg in SEGS:
 			var a := TAU*seg/SEGS
 			var edge := 1.0+.135*sin(a*3.0+.6)+.09*cos(a*5.0+.4)+.035*sin(a*8.0)
-			points.append(Vector3(cos(a)*r*edge,sqrt(1.0-pow(r,4.0)),sin(a)*r*edge))
+			points.append(Vector3(cos(a)*r*edge,pow(1.0-r*r,.76),sin(a)*r*edge))
 	for p in points:
 		st.set_smooth_group(0)
 		var radius:=clampf(Vector2(p.x,p.z).length(),0.0,1.0)
@@ -141,7 +141,7 @@ func _deform(dt: float,size: float) -> void:
 		_lift_from = Vector3(anchor.x,_floor_y+.003,anchor.z)
 	_puddle.global_position = _lift_from
 	var wobble := sin(_t*12.0)*.025*(1.0-pose)*pose
-	_puddle.scale = Vector3(.43*(pose+wobble),.090+.034*(1.0-pose),.34*(pose-wobble))*size
+	_puddle.scale = Vector3(.43*(pose+wobble),.095*pose,.34*(pose-wobble))*size
 	_puddle.visible = _near and _spread>.035
 	_coat.position = Vector3(0,.073-sag_offset,.084-_sag*.022)+_lag*.28
 	_coat.scale = Vector3(lerpf(.16,.19,pose),.043+maxf(0.0,_energy)*.055,.152)
