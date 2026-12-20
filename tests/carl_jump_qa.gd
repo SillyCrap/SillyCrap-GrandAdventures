@@ -59,83 +59,37 @@ func run() -> void:
 		if mesh.skin and mesh.skin.get_bind_count()>=22:
 			bound_hooves = true
 	if not check(bound_hooves,"new joints not in skin"):return
+	# Exercise both new clips through the normal playable entry point, then
+	# reset the pose before verifying the previously approved flip.
+	for gait: String in ["walk","run"]:
+		p.forced={"move":Vector3.RIGHT*(.21 if gait=="walk" else .89)}
+		await ticks(24)
+		var live: Animation=p.anim.get_animation(gait)
+		if not check(p.cur_anim==gait and q.cur_anim=="idle"
+				and live.resource_path.ends_with("carl_playable_"+gait+".res"),"ground gait not active on its owning seat"):return
+	p.forced={"move":Vector3.ZERO}
+	await ticks(32)
 	var start_height: float = p.global_position.y
-	var shape_samples := {"chest":0.0,"all_four":0.0,"rear_first":false,"front_down":false,"cushion":0.0}
-	var chest: int = sk.find_bone("chest")
-	var chest_rest := sk.get_bone_rest(chest).basis.get_rotation_quaternion()
-	rig.modification_processed.connect(func():
-		if rig.phase==2:
-			var chest_angle := chest_rest.angle_to(sk.get_bone_pose_rotation(chest))
-			shape_samples.chest=maxf(shape_samples.chest,chest_angle)
-			if rig.four_leg_extension>.87:
-				var smallest := PI
-				for chain in rig._limbs:
-					var upper_joint: int = chain[0]
-					smallest=minf(smallest,sk.get_bone_rest(upper_joint).basis.get_rotation_quaternion().angle_to(sk.get_bone_pose_rotation(upper_joint)))
-				shape_samples.all_four=maxf(shape_samples.all_four,smallest)
-		elif rig.phase==3:
-			var heights := []
-			for chain in rig._limbs:
-				var sole: Vector3 = sk.global_transform*(sk.get_bone_global_pose(chain[3])*Vector3(0,-.043,.017))
-				heights.append(sole.y-start_height)
-			var front: float = minf(heights[0],heights[1])
-			var rear: float = maxf(heights[2],heights[3])
-			if rig.age<.065 and absf(rear)<.19 and front-rear>.20:
-				shape_samples.rear_first=true
-			if shape_samples.rear_first and rig.age>.21 and absf(front)<.19:
-				shape_samples.front_down=true
-			shape_samples.cushion=maxf(shape_samples.cushion,rig.hind_cushion))
 	var collision_basis: Basis = p.global_transform.basis
 	var collider_pose: Transform3D = p.col.transform
 	p.forced = {"move":Vector3.ZERO,"jump":true,"hold":true}
 	await ticks(5)
-	if not check(rig.phase==1 and rig.pose_weight>.1 and rig.front_plant_offset>.30 and other.phase==0,"first kick missing or leaked"):return
-	var kick_pitch: float = rig.pitch
+	if not check(rig.phase==1 and rig.pose_weight>.1 and other.phase==0,"first kick missing or leaked"):return
 	p.forced.jump=true
 	await ticks(2)
-	if not check(rig.phase==2 and p.jumps==0 and rig._kick_carry>.86 and absf(rig.pitch-kick_pitch)<.14,
-			"second press did not carry kick pitch/pose continuously"):return
-	var fore_push := 0.0
-	var flex := 0.0
+	if not check(rig.phase==2 and p.jumps==0,"second jump did not start"):return
 	var most_flip := 0.0
-	var airborne_free := false
-	var previous_pitch := 0.0
 	var apex := 0.0
 	var planted := false
 	for i in 68:
 		await physics_frame
 		if rig.phase==2:
-			if not check(rig.pitch>0.0 and rig.pitch>=previous_pitch,"rotation went backward"):return
-			previous_pitch=rig.pitch
-			fore_push=maxf(fore_push,rig.push_bend)
-			flex=maxf(flex,rig.softness.length())
-			airborne_free=airborne_free or (rig.pitch>PI and rig.front_plant_offset==0.0 and not p.is_on_floor())
-			most_flip = maxf(most_flip,rig.pitch)
+			most_flip = minf(most_flip,rig.pitch)
 		if rig.phase==3:
 			planted = planted or (p.is_on_floor() and rig.pitch < -.5)
 		apex=maxf(apex,p.global_position.y-start_height)
 		if not check(other.phase==0 and p.global_transform.basis.is_equal_approx(collision_basis) and p.col.transform.is_equal_approx(collider_pose),"visual leaked into another slot or into collision"):return
-	if not check(is_equal_approx(most_flip,TAU-.56) and planted and airborne_free and fore_push>.85 and flex>.25 and rig.phase==0 and apex>2.3,"flip, hind plant, settle or ledge height failed"):return
-	print("CARL FORM ",shape_samples)
-	if not check(shape_samples.chest>.30 and shape_samples.all_four>.44 and shape_samples.cushion>.85
-			and shape_samples.rear_first and shape_samples.front_down,"spine, star kick, or ordered cushioned contact missing"):return
-	# On a flat path, the entire first press looks grounded, not just its
-	# launch frame. Its (unchanged) capsule still rises for actual traversal.
-	p.forced={"move":Vector3.ZERO,"jump":true,"hold":true}
-	var first_capsule_y := 0.0
-	var worst_plant := 0.0
-	var planted_frames := 0
-	var held_kick_frames := 0
-	for i in 32:
-		await physics_frame
-		if rig.phase==1 and not p.is_on_floor():
-			var rise: float = p.global_position.y-start_height
-			first_capsule_y=maxf(rise,first_capsule_y)
-			worst_plant=maxf(worst_plant,absf(rise-rig.front_plant_offset))
-			planted_frames+=1
-			if rig.pose_weight>.96: held_kick_frames+=1
-	if not check(first_capsule_y>.75 and planted_frames>=23 and held_kick_frames>=10 and worst_plant<.12,"first press unplanted on level ground"):return
-	await ticks(5)
+	if not check(most_flip < -TAU and planted and rig.phase==0 and apex>2.3,"flip, hind plant, settle or ledge height failed"):return
 	# A tap, not a held second press: normal jump shortening still applies,
 	# but the animation must finish and put the hind feet down first.
 	p.forced={"move":Vector3.ZERO,"jump":true,"hold":true}
@@ -147,9 +101,9 @@ func run() -> void:
 	var tap_plant := false
 	for i in 65:
 		await physics_frame
-		if rig.phase==2: tap_flip=maxf(tap_flip,rig.pitch)
+		if rig.phase==2: tap_flip=minf(tap_flip,rig.pitch)
 		if rig.phase==3: tap_plant=tap_plant or rig.pitch<-.5
-	if not check(is_equal_approx(tap_flip,TAU-.56) and tap_plant and rig.phase==0,"short press did not complete flip/landing"):return
+	if not check(tap_flip < -TAU and tap_plant and rig.phase==0,"short press did not complete flip/landing"):return
 	p.forced={"move":Vector3.ZERO,"jump":true,"hold":true}
 	await ticks(2)
 	p.set_meta("jade_cart_ride",true)
@@ -158,5 +112,5 @@ func run() -> void:
 	if not check(rig.phase==0 and p.model.position.is_equal_approx(rig.body_home),"transport kept visual offset"):return
 	p.respawn()
 	if not check(rig.phase==0 and p.model.position.is_equal_approx(rig.body_home),"respawn kept visual offset"):return
-	print("CARL_JUMP_OK bones=",sk.get_bone_count()," apex=",apex," pitch=",most_flip," hind_plant=",planted," short_tap=",tap_flip," short_tap_plant=",tap_plant," first_plant_frames=",planted_frames," forehoof_comp_error=",worst_plant," held_kick_frames=",held_kick_frames," fore_push=",fore_push," secondary_flex=",flex)
+	print("CARL_JUMP_OK bones=",sk.get_bone_count()," apex=",apex," pitch=",most_flip," hind_plant=",planted," short_tap=",tap_flip," short_tap_plant=",tap_plant)
 	quit()

@@ -179,6 +179,8 @@ func setup(kind, player_prefix: String) -> void:
 	model = (load(rig_path) as PackedScene).instantiate()
 	if def.get("folk", false):
 		model.scale = Vector3.ONE * float(def.get("height", 1.0))   # the folk are made 1 m tall
+	if who == "ram":
+		preload("res://scripts/visual/granny_cane_skin.gd").install(model)
 	Anime.toonify(model)                                       # cel shading and an ink outline
 	preload("res://scripts/hero_surface_budget.gd").apply(model,who)
 	model_root.add_child(model)
@@ -192,6 +194,8 @@ func setup(kind, player_prefix: String) -> void:
 		_tint(model, def.tint)
 	preload("res://scripts/hero_surface_budget.gd").attach_coat_detail(model, who)
 	anim = _find_anim(model)
+	if who in ["ralph", "gomez"]:
+		preload("res://scripts/visual/frog_dog_gait.gd").apply(anim,_find_skeleton(model),who)
 	if who == "walter":
 		_install_walter_gaits()
 	else:
@@ -199,6 +203,16 @@ func setup(kind, player_prefix: String) -> void:
 			_find_skeleton(model) if who=="casey" else null)
 	if who=="cat_frantic":
 		preload("res://scripts/visual/chef_gait.gd").apply(anim)
+	if who=="larry":
+		var gait_sk := _find_skeleton(model)
+		if gait_sk:
+			var to_body := Transform3D.IDENTITY
+			var link: Node3D = gait_sk
+			while link!=self:
+				to_body=link.transform*to_body
+				link=link.get_parent_node_3d()
+			var floor_y := (to_body.affine_inverse()*Vector3.ZERO).y
+			preload("res://scripts/visual/larry_gait.gd").apply(anim,gait_sk,model,floor_y)
 	if anim and def.get("folk", false):                       # (the townsfolk's cycles loop)
 		for a in ["idle", "walk", "run", "sit"]:
 			if anim.has_animation(a):
@@ -226,6 +240,8 @@ func _install_stiffles_run() -> void:
 		return
 	if _stiffles_gait_library == null:
 		_stiffles_gait_library = anim.get_animation_library(&"").duplicate() as AnimationLibrary
+		_stiffles_gait_library.remove_animation(&"walk")
+		_stiffles_gait_library.add_animation(&"walk",preload("res://animations/walk/stiffles_player_contact.res"))
 		_stiffles_gait_library.remove_animation(&"run")
 		_stiffles_gait_library.add_animation(&"run", preload("res://animations/stiffles_run.tres"))
 	anim.remove_animation_library(&"")
@@ -377,6 +393,7 @@ func _ready() -> void:
 			_carl_jump = preload("res://scripts/visual/carl_jump.gd").new()
 			_carl_jump.name = "CarlJump"
 			_carl_jump.setup(model,sk)
+			_carl_jump.install_gaits(anim)
 			sk.add_child(_carl_jump)
 		if who == "walter":
 			var feet := preload("res://scripts/visual/walter_air_paddle.gd").new()
@@ -1867,9 +1884,14 @@ func _animate(dt: float) -> void:
 		and butt <= 0.0 and glide <= 0.0 and squish_t <= 0.0 and not winding and charging <= 0.0 \
 		and not scooting and not (rig and rig.ragdolling)
 	var walter_gait := who == "walter"
+	var bovine_gait := who == "carl" and is_instance_valid(_carl_jump) and on_ground
 	var casey_gait := is_instance_valid(_casey_overdrive) and on_ground and not frozen and not fainted \
 		and not celebrating and butt <= 0.0 and glide <= 0.0 and squish_t <= 0.0 and not winding \
 		and charging <= 0.0 and not scooting and _casey_arc < 0.0 and not (rig and rig.ragdolling)
+	# Carry the upright boxer's loaded foot phase through state changes.
+	var belton_gait := who == "belton" and on_ground and not frozen and not fainted \
+		and not celebrating and butt <= 0.0 and glide <= 0.0 and squish_t <= 0.0 and not winding \
+		and charging <= 0.0 and not scooting and not (rig and rig.ragdolling)
 	var yaw := atan2(facing.x, facing.z)
 	var turn_rate := 12.0
 	if normal_gait:
@@ -2040,8 +2062,8 @@ func _animate(dt: float) -> void:
 	if want != cur_anim:
 		var quick := want in ["air", "leap", "headbutt", "crouch", "held"] or cur_anim in ["air", "crouch"]
 		var blend := 0.08 if quick else 0.25
-		var recover_stride := (normal_gait or casey_gait or walter_gait) and stride and cur_anim == "crouch"
-		if casey_gait or walter_gait:
+		var recover_stride := (normal_gait or casey_gait or walter_gait or bovine_gait or belton_gait) and stride and cur_anim == "crouch"
+		if casey_gait or walter_gait or bovine_gait:
 			if stride and was_stride:
 				gait_phase=fposmod(anim.current_animation_position/maxf(.01,anim.current_animation_length),1.0)
 				blend=.22
@@ -2049,6 +2071,12 @@ func _animate(dt: float) -> void:
 				blend=.16
 			elif stride or (was_stride and want=="idle"):
 				blend=.19
+		elif belton_gait:
+			if stride and was_stride:
+				gait_phase = fposmod(anim.current_animation_position / maxf(.01, anim.current_animation_length), 1.0)
+				blend = .19
+			elif stride or (was_stride and want == "idle"):
+				blend = .16
 		elif normal_gait:
 			if stride and was_stride:
 				gait_phase = fposmod(anim.current_animation_position / maxf(0.01,anim.current_animation_length),1.0)
@@ -2063,11 +2091,11 @@ func _animate(dt: float) -> void:
 				blend = 0.14 if llama else 0.21
 		cur_anim = want
 		anim.play(want, blend)
-		if (normal_gait or casey_gait or walter_gait) and stride and (was_stride or recover_stride):
+		if (normal_gait or casey_gait or walter_gait or bovine_gait or belton_gait) and stride and (was_stride or recover_stride):
 			# Continue roughly where the hoof cycle left off rather than
 			# restarting every threshold crossing. Blend keeps the pose continuous.
 			anim.seek(gait_phase * anim.get_animation(want).length, false)
-	if (normal_gait or casey_gait or walter_gait) and stride:
+	if (normal_gait or casey_gait or walter_gait or bovine_gait or belton_gait) and stride:
 		gait_phase = fposmod(anim.current_animation_position / maxf(0.01,anim.current_animation_length),1.0)
 	anim.speed_scale = spd
 	if want == "air" or want == "leap" or (want == "special" and glide > 0.0):   # held at the pose for where they are in the jump
