@@ -23,6 +23,7 @@ func build(high: Node3D) -> Node3D:
 	_snow_yard_marker()
 	preload("res://scripts/visual/ridge_snow_surface.gd").install(self,high)
 	preload("res://scripts/visual/ridge_snow_yard.gd").install(self,high)
+	preload("res://scripts/ridge_main_street.gd").install(self,high)
 	return self
 
 func _terrain(w: Vector3) -> float:

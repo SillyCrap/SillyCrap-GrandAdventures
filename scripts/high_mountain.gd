@@ -400,6 +400,10 @@ func _plant() -> void:
 		var kind: String = "pines" if r < 0.55 * (1.0 - up * 0.8) else ("bush_snow" if r < 0.7 else ["boulders", "rocks_b", "rocks_d"][rng.randi() % 3])
 		var hgt: float = {"pines": rng.randf_range(4.5, 8.0), "bush_snow": rng.randf_range(0.8, 1.6)}.get(kind, rng.randf_range(0.6, 2.4))
 		var orientation := Basis(Vector3.UP, rng.randf() * TAU)
+		# Reject after drawing the height and rotation to preserve the seeded
+		# trees and rocks everywhere beyond the street and return walkway.
+		if preload("res://scripts/ridge_main_street.gd").planting_clear(Vector2(x,z)):
+			continue
 		if not ClimbTowns.market_clear(x, z) and not ClimbTowns.shelves_clear(x,z) and not FORTRESS.clear(x,z):
 			kinds[kind].append([orientation, hgt, Vector3(x, y - hgt * 0.04, z)])
 	for kind in kinds:
