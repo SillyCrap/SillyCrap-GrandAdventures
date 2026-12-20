@@ -1,18 +1,20 @@
 extends RefCounted
-## Fitted overhang above the live east-quay path. The slab is capped and
-## collidable, but neither the walkway nor the existing land is reshaped.
+## The overhanging lip tucks below the red halls in the long view.
+## Use the same closed mesh for the visible ledge and its collider.
 ## The tall ribs under the rest of the quay are visual strata only.
 const RELIEF := preload("res://scripts/cloud_strata_relief.gd")
 const SHELL_X := [80.8,82.3,84.0,85.6,87.2,89.0,90.7,92.3]
 const BROAD := [.14,.41,.76,.96,1.0,.85,.58,.12]
-# z and elevation around the layered rock section. The overhanging lip at
-# −75.8 is underneath a snow-capped plateau, not an arch prop across the path.
+# Retain both lower skirts. Above the deck the cut follows a short
+# split cornice, with a lower west step and a taller landward shoulder.
 const PROFILE := [
 	Vector2(-63.0,28.6), Vector2(-67.0,32.20), Vector2(-67.58,36.20),
-	Vector2(-69.45,38.82), Vector2(-72.13,39.01),Vector2(-74.8,39.25),
-	Vector2(-75.8,40.30),Vector2(-74.45,41.51),Vector2(-71.85,43.96),
-	Vector2(-68.96,46.00),Vector2(-64.42,45.52),Vector2(-61.4,40.03),
+	Vector2(-67.95,37.45),Vector2(-69.30,37.89),Vector2(-70.1,38.36),
+	Vector2(-70.04,38.90),Vector2(-68.30,39.04),Vector2(-67.78,39.66),
+	Vector2(-66.45,40.0),Vector2(-64.42,39.32),Vector2(-61.4,37.03),
 	Vector2(-60.9,32.1)]
+const RECESS := [.0,.23,.68,-.15,.91,-.46,.44,.10]
+const LIFT := [.0,-.77,-.47,-.62,-.19,.58,.35,.0]
 const STRATA := [
 	Vector3(94.0,4.12,1.78),Vector3(103.8,4.22,2.47),
 	Vector3(113.0,3.62,1.45),Vector3(123.2,4.80,2.93),
@@ -78,12 +80,18 @@ static func _vertex(i:int,j:int)->Vector3:
 	var south:= -64.55+(float(i)-3.6)*-.11
 	var lip:=south+(q.x-south)*f
 	var y:=q.y
-	# Fold both ends down and into the slope. Only the middle section
-	# projects over the walkway; the mount is rock shoulder, not a box.
-	if j>=2 and y>32.0:
-		y=32.0+(y-32.0)*(.26+.74*sqrt(f))
-	if j>=3 and j<=9:y-=.30*(1.0-f)
+	# Short planar faces share a strike. Erode the western end where it
+	# formerly filled the view to the timber galleries from the ravine.
 	var grain:=sin(float(i)*2.43+float(j)*1.36)
+	if j>=3 and j<=11:
+		var top := smoothstep(36.2,39.0,y)
+		var split := smoothstep(2.,4.,float(j))*(1.-smoothstep(8.,11.,float(j)))
+		lip += split*float(RECESS[i])
+		y = 32.0+(y-32.0)*(.29+.71*sqrt(f))+top*float(LIFT[i])
+		var local_y := y+.16*grain+.09*sin(i*1.12+j*.91)
+		return Vector3(x+.21*grain+.28*top,local_y,lip+.14*grain)
+	if j == 2:
+		y=32.0+(y-32.0)*(.26+.74*sqrt(f))
 	return Vector3(x+grain*.21,
 		y+sin(i*.79+j*1.32)*.34+grain*.22,
 		lip+.45*grain+.31*sin(j*3.6+i*.52))
@@ -108,20 +116,22 @@ static func _slab(st:SurfaceTool,ice:SurfaceTool)->void:
 			var b:=_vertex(i,(j+1)%PROFILE.size())
 			if i==0:_tri(st,at,b,a)
 			else:_tri(st,at,a,b)
-	for i in range(2,6):
-		var edge:=_vertex(i,5).lerp(_vertex(i,6),.28)
+	for i in range(3,6):
+		var edge:=_vertex(i,5).lerp(_vertex(i+1,5),.24)
 		if i%2==0:
 			var lip:=edge+Vector3(.22,-.11,-.05)
-			_icicle(ice,lip,lip+Vector3(.03,-1.26,.11),.14)
+			_icicle(ice,lip,lip+Vector3(.03,-.84,.11),.14)
 			_icicle(ice,lip+Vector3(.39,-.06,.09),lip+Vector3(.42,-.78,.20),.102)
 		else:
 			var lip:=edge+Vector3(.22,-.07,-.04)
-			_icicle(ice,lip,lip+Vector3(-.05,-.89,.15),.12)
-	for i in [2,3,4,5]:
-		var a:=_vertex(i,7).lerp(_vertex(i,8),.43)-Vector3(0,0,.07)
-		var b:=a+Vector3(.62,.21,.03)
-		var c:=a+Vector3(-.22,-1.48,-.55)
-		_tri(ice,a,c,b)
+			_icicle(ice,lip,lip+Vector3(-.05,-.56,.15),.12)
+	# Pin frost directly to the exposed facets. Keep the drips clear
+	# of the deck instead of stretching a second sheet over the path.
+	for i in [2,4,5]:
+		var a:=_vertex(i,6)
+		var b:=a.lerp(_vertex(i+1,6),.34)
+		var c:=a.lerp(_vertex(i,5),.92)
+		_tri(ice,a,c+Vector3.FORWARD*.06,b)
 
 
 static func _rib(st:SurfaceTool,ice:SurfaceTool,terrain:Terrain,verts:PackedVector3Array,spec:Vector3,variant:int)->void:
@@ -164,26 +174,35 @@ static func _rib(st:SurfaceTool,ice:SurfaceTool,terrain:Terrain,verts:PackedVect
 
 
 static func _shouldertoe(st:SurfaceTool,terrain:Terrain,v:PackedVector3Array,p:Vector4)->void:
-	const COUNT:=11
-	var y:=terrain.visual_surface_y(p.x,p.y,v)
-	var rings:Array[PackedVector3Array]=[]
-	for i in 5:
-		var t:=float(i)/5.0
-		var row:=PackedVector3Array()
-		for j in COUNT:
-			var a:=TAU*float(j)/COUNT
-			var q:float=(1.0-t)*(.88+.24*cos(a*3.0+i*.61+p.x))
-			var face:=.41*cos(a*2.0-i*1.33)
-			row.append(Vector3(p.x+cos(a)*p.z*q+.61*t,
-				y-.76+t*p.w+face*sin(t*PI),p.y+sin(a)*1.92*q+.72*t))
-		rings.append(row)
-	var tip:=Vector3(p.x+.61,y+p.w-.71,p.y+.72)
-	for j in COUNT:
-		var k:=(j+1)%COUNT
-		for i in 4:
-			_tri(st,rings[i][j],rings[i+1][j],rings[i][k])
-			_tri(st,rings[i][k],rings[i+1][j],rings[i+1][k])
-		_tri(st,rings[-1][j],tip,rings[-1][k])
+	# A half-buried multi-sided buttress with a broken sloping crown.
+	# The rear edges sit back into the terrain and the top carries snow.
+	const OUTLINE := [Vector2(-.96,-.32),Vector2(-.47,-.88),Vector2(-.14,-.81),
+		Vector2(.27,-1.0),Vector2(.84,-.72),Vector2(1.,-.18),
+		Vector2(.73,.69),Vector2(-.13,.88),Vector2(-.87,.54)]
+	const WIDTH := [1.10,.95,.90,.76,.63]
+	const LIFT_FRACTION := [-.14,.19,.53,.58,.81]
+	var y := terrain.visual_surface_y(p.x,p.y,v)
+	var n := p.x*.91
+	var height := p.w*(.75+.15*sin(n))
+	var last := PackedVector3Array()
+	for level in WIDTH.size():
+		var h: float = LIFT_FRACTION[level]
+		var row := PackedVector3Array()
+		for j in OUTLINE.size():
+			var point: Vector2 = OUTLINE[j]
+			var w: float = WIDTH[level]*(.92+.10*cos(n+j*4.8+h*2.15))
+			var cut := point.x*.097+.038*sin(j*4.72+n)
+			row.append(Vector3(p.x+point.x*p.z*w+h*.58,
+				y-.79+height*(h+cut),p.y+point.y*1.79*w+h*.43))
+		if level:
+			for j in row.size():
+				var k := (j+1)%row.size()
+				_tri(st,last[j],row[j],last[k])
+				_tri(st,last[k],row[j],row[k])
+		last = row
+	var crown := Vector3(p.x+.44,y-.79+height*.88,p.y+.34)
+	for j in last.size():
+		_tri(st,last[j],crown,last[(j+1)%last.size()])
 
 
 static func _front_z(terrain:Terrain,verts:PackedVector3Array,x:float,y:float)->float:
@@ -214,6 +233,7 @@ static func _tri(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3)->void:
 
 static func _mesh(parent:Node3D,st:SurfaceTool,mat:Material,label:String)->MeshInstance3D:
 	st.generate_normals()
+	st.index()
 	var n:=MeshInstance3D.new()
 	n.name=label;n.mesh=st.commit();n.material_override=mat
 	n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -233,23 +253,26 @@ void vertex(){
 	rock_n=normalize(MODEL_NORMAL_MATRIX*NORMAL);
 }
 void fragment(){
-	vec3 u=normalize(rock_n);
-	vec3 w=pow(abs(u),vec3(3.6));
+	vec3 u=normalize(rock_n)*(FRONT_FACING?1.:-1.);
+	vec3 w=u*u; w*=w;
 	w/=max(dot(w,vec3(1.0)),.001);
 	vec3 p=rock_at;
-	vec3 rock=texture(stone_tex,vec2(p.z*.52,p.y*.73)).rgb*w.x
-			+texture(stone_tex,p.xz*.61).rgb*w.y
-			+texture(stone_tex,vec2(p.x*.49,p.y*.73)).rgb*w.z;
+	// Rotate the painted joints along the fall line. A horizontal
+	// projection at the earlier scale put stripes across the whole lip.
+	highp vec3 q = vec3(p.x-.22*p.y,p.y+.17*p.x-.21*p.z,p.z+.14*p.y);
+	vec3 rock=texture(stone_tex,q.yz*vec2(.16,.24)).rgb*w.x
+			+texture(stone_tex,q.xz*.23).rgb*w.y
+			+texture(stone_tex,q.yx*vec2(.21,.18)).rgb*w.z;
 	float metres_per_pixel=max(length(dFdx(p)),length(dFdy(p)));
-	vec3 beds=strata_field(p,metres_per_pixel,1.0);
+	vec3 beds=strata_field(vec3(q.x,q.z+.23*p.y,q.y),metres_per_pixel,1.12);
 	float underside=1.0-smoothstep(-.76,-.12,u.y);
 	float flecks=smoothstep(.34,.72,beds.y);
-	vec3 mineral=mix(vec3(.252,.286,.318),vec3(.548,.513,.445),flecks);
+	vec3 mineral=mix(vec3(.175,.204,.247),vec3(.557,.506,.43),flecks);
 	vec3 slate=mix(mineral,rock*vec3(1.08,1.03,.99),.34);
-	slate *= (0.94 + beds.x*.50 - beds.z*(.18+.09*underside));
-	float cap=smoothstep(.36,.86,u.y+(beds.y-.50)*.34)
-		*(.42+.40*smoothstep(35.,44.,p.y))*(.64+.35*flecks);
-	ALBEDO=mix(slate,vec3(.75,.81,.85),cap);
+	slate *= (0.94 + beds.x*.50 - beds.z*(.36+.12*underside));
+	float cap=smoothstep(.42,.76,u.y+(beds.y-.50)*.56)
+		*(.42+.58*smoothstep(29.,38.,p.y))*(.79+.21*flecks);
+	ALBEDO=mix(slate,vec3(.87,.91,.97),cap);
 	NORMAL=strata_bump(VERTEX,normalize(NORMAL),beds.x,.63*(1.0-.90*cap)*(1.0-smoothstep(.052,.22,metres_per_pixel)));
 	ROUGHNESS=mix(.93-.10*beds.z,.82,cap);
 	SPECULAR=.16;
