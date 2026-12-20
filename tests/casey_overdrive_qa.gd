@@ -60,6 +60,11 @@ func run() -> void:
 	var skin: Skeleton3D = branch.get_skeleton()
 	var tip: int = skin.find_bone("casey_tail_tip")
 	var hat: int = skin.find_bone("casey_hat")
+	var ear_l: int = skin.find_bone("casey_ear.L")
+	var ear_r: int = skin.find_bone("casey_ear.R")
+	var head: int = skin.find_bone("head")
+	if not check(ear_l>=0 and ear_r>=0 and skin.get_bone_parent(ear_l)==head and skin.get_bone_parent(ear_r)==head,"ears are not attached to Casey's head"):return
+	var ear_samples: Array[Vector2] = []
 	var forelock: int = skin.find_bone("casey_forelock")
 	if not check(hat>=0 and forelock>=0 and skin.find_bone("casey_mane_back")>=0 and tip>=0,"separate hat, groom or tail joints missing"):return
 	var hat_offsets: Array[float] = []
@@ -68,6 +73,9 @@ func run() -> void:
 	branch.modification_processed.connect(func():
 		tail_samples.append((skin.get_bone_global_pose(tip).origin-expected_tip).z)
 		hat_offsets.append(skin.get_bone_pose_position(hat).distance_to(skin.get_bone_rest(hat).origin))
+		var left: float = skin.get_bone_pose_rotation(ear_l).angle_to(skin.get_bone_rest(ear_l).basis.get_rotation_quaternion())
+		var right: float = skin.get_bone_pose_rotation(ear_r).angle_to(skin.get_bone_rest(ear_r).basis.get_rotation_quaternion())
+		ear_samples.append(Vector2(left,right))
 		hair_angles.append(skin.get_bone_pose_rotation(forelock).angle_to(skin.get_bone_rest(forelock).basis.get_rotation_quaternion())))
 	if not check(not p._casey_bottle.bottle.visible and p._casey_bottle.bottle.global_position.distance_to(p._casey_bottle._rest_spot())<.20,"stock bottle is not parked at Casey's side"):return
 	for i in 92:
@@ -77,6 +85,11 @@ func run() -> void:
 		furthest=maxf(furthest,(p._casey_bottle.saddle_anchor()-p._casey_bottle.bottle.global_position).dot(p.facing))
 		if not check(q._casey_overdrive.tail_stream==0.0 and q._casey_bottle.overdrive==0.0,"other local seat was affected"):return
 	if not check(skid_frames>12 and peak>.30 and furthest>.50 and p._casey_overdrive.tail_stream>.85 and tail_samples.min()<-.14 and hat_offsets.max()>.32 and hair_angles.max()>.10 and p.global_position.x-base_pos.x>7.0 and q.global_position.distance_to(idle2)<.20,"sprint, dust contact, prop lift, or seat isolation failed"):return
+	var exposed_ears := 0
+	for j in ear_samples.size():
+		if hat_offsets[j]>.35 and ear_samples[j].x<.42 and ear_samples[j].y<.42:
+			exposed_ears+=1
+	if not check(exposed_ears>=12,"ears did not unfold while the hat was away"):return
 	p.forced={"move":Vector3.ZERO}
 	await ticks(58)
 	if not check(p._casey_overdrive.tail_lag<.05 and p._casey_overdrive.hat_trail==0.0 and p._casey_overdrive.bottle_trail==0.0 and not p._casey_bottle.bottle.visible and p._casey_bottle.bottle.global_position.distance_to(p._casey_bottle._rest_spot())<.24,"props did not return on release"):return

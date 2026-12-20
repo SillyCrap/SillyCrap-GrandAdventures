@@ -1,5 +1,5 @@
 """Clip Casey's fused hat and cap both sides; original surface and UVs are retained."""
-import io,json,struct
+import copy,io,json,struct
 from pathlib import Path
 import numpy as np
 from PIL import Image
@@ -49,8 +49,18 @@ def build_casey_hat(src: Path, dst: Path):
     skin['joints'].append(hat_node)
     shift=np.eye(4)
     shift[:3,3]=-relative
-    inverse=np.vstack([inverse,(shift@head_inv).T.reshape(1,16)]).astype('<f4')
-    skin['inverseBindMatrices']=append(inverse,'MAT4',5126)
+    inverse=np.vstack([inverse,(shift@head_inv).T.reshape(1,16)])
+    ear_slots={}
+    for side,sign in [('L',-1),('R',1)]:
+        pivot=np.array([sign*.078,.848,.326,1.0])
+        rel=(head_inv@pivot)[:3]
+        sh=np.eye(4);sh[:3,3]=-rel
+        ear_slots[sign]=(len(skin['joints']),pivot[:3])
+        g['nodes'][head_node]['children'].append(len(g['nodes']))
+        skin['joints'].append(len(g['nodes']))
+        g['nodes'].append({'name':f'casey_ear.{side}','translation':rel.tolist()})
+        inverse=np.vstack([inverse,(sh@head_inv).T.reshape(1,16)])
+    skin['inverseBindMatrices']=append(inverse.astype('<f4'),'MAT4',5126)
     def unit(v):
         return v/max(1e-12,np.linalg.norm(v))
     base=[(p,n,u,{int(j):float(w) for j,w in zip(js,ws) if w>0}) for p,n,u,js,ws in zip(P,N,U,J,W)]
@@ -121,47 +131,49 @@ def build_casey_hat(src: Path, dst: Path):
     tex=np.array(Image.open(io.BytesIO(bytes(binary[start:start+photo['byteLength']]))).convert('RGB'))
     H,Wd=tex.shape[:2]
 
-    def patch_uv(candidates,target):
+    def patch_uv(candidates,target,radius=8,detail=False):
         best=None
         for u in candidates:
             x=int(u[0]*(Wd-1)); y=int(u[1]*(H-1))
-            if not (14<x<Wd-14 and 14<y<H-14): continue
-            pixels=tex[y-8:y+9,x-8:x+9].astype(float)
-            score=float(np.linalg.norm(pixels.mean((0,1))-target)+1.25*pixels.std((0,1)).mean())
+            if not (radius+4<x<Wd-radius-4 and radius+4<y<H-radius-4): continue
+            pixels=tex[y-radius:y+radius+1,x-radius:x+radius+1].astype(float)
+            contrast=pixels.std((0,1)).mean()
+            score=float(np.linalg.norm(pixels.mean((0,1))-target)+(0.65*abs(contrast-13) if detail else 1.25*contrast))
             if best is None or score<best[0]: best=(score,u)
         assert best is not None
         return best[1]
 
     # Source hair in the top/back of Casey's neck; hat comes from the outer shell.
     scalp_uv=patch_uv([v[2] for v in body if .698<v[0][1]<.838 and .17<v[0][2]<.42],
-                      np.array([75,51,33]))
+                      np.array([76,52,33]),28,True)
     brim_uv=patch_uv([v[2] for v in hat],np.array([105,71,45]))
 
+    scalp_tris=[]
     def cap(out,ring,up,slot):
         points=np.array([v[0] for v in ring])
         center=points.mean(0)
         extent=np.maximum((points.max(0)-points.min(0))[[0,2]],.019)
         normal=unit(np.array([0,1,-.10])*(1 if up else -1))
-        depth=min(.034,.19*extent.min()) if up else .009
+        depth=min(.060,.31*extent.min()) if up else .009
         basis_uv=scalp_uv if up else brim_uv
         def make(v,scale,raised,inner):
             origin=v[0]
             pos=center+(origin-center)*scale+normal*raised
             # UVs stay inside one consistent piece of the original texture atlas.
-            uv=basis_uv+(pos-center)[[0,2]]/extent*np.array([12/Wd,12/H])
+            uv=basis_uv+(pos-center)[[0,2]]/extent*(np.array([49/Wd,48/H]) if up else np.array([12/Wd,12/H]))
             outward=unit(np.array([origin[0]-center[0],0,origin[2]-center[2]]))
-            n=unit(normal+outward*(.40*scale))
+            n=unit(normal+outward*(.82*scale*scale))
             blend=1-scale if up else 1.
             weights={i:v_*(1-blend) for i,v_ in v[3].items()}
             weights[slot]=weights.get(slot,0)+blend
             return (pos,n,uv,weights)
-        layers=[[make(v,1.0,0.0,False) for v in ring],
-                [make(v,.72,depth*.68,True) for v in ring],
-                [make(v,.38,depth*.94,True) for v in ring]]
+        shells=(1.0,.90,.75,.53,.28) if up else (1.0,.72,.38)
+        layers=[[make(v,scale,depth*np.sqrt(1-scale*scale),scale<1) for v in ring] for scale in shells]
         apex=(center+normal*depth,normal,basis_uv,{slot:1.})
         def tri(a,b,c):
             if np.dot(np.cross(b[0]-a[0],c[0]-a[0]),normal)<0: a,b=b,a
             out.extend([a,b,c])
+            if up: scalp_tris.append((a,b,c))
         for lvl in range(len(layers)-1):
             outer,inner=layers[lvl],layers[lvl+1]
             for i in range(len(ring)):
@@ -194,7 +206,150 @@ def build_casey_hat(src: Path, dst: Path):
         cap(body,ring,True,head_slot)
         cap(hat,ring,False,hat_slot)
         capped+=1
+    # Layer short, overlapping swept tufts onto the actual crown surface.
+    groom_slots={g['nodes'][node]['name']:i for i,node in enumerate(skin['joints'])}
+    def sample_crown(x,z):
+        hits=[]
+        pt=np.array([x,z])
+        for at,bt,ct in scalp_tris:
+            a,b,c=(v[0][[0,2]] for v in (at,bt,ct))
+            v=b-a;w=c-a;p=pt-a
+            det=v[0]*w[1]-v[1]*w[0]
+            if abs(det)<1e-9: continue
+            k=(p[0]*w[1]-p[1]*w[0])/det
+            j=(v[0]*p[1]-v[1]*p[0])/det
+            if k>=-.00001 and j>=-.00001 and k+j<=1.00001:
+                hits.append((at[0]*(1-k-j)+bt[0]*k+ct[0]*j,at[2]*(1-k-j)+bt[2]*k+ct[2]*j))
+        return max(hits,key=lambda t:t[0][1]) if hits else None
+    rnd=np.random.default_rng(20261220)
+    strand_count=0
+    for col in range(-2,3):
+        for row in range(7):
+            x=col*.022+float(rnd.uniform(-.009,.009))
+            z=.487-row*.034+float(rnd.uniform(-.009,.009))
+            sweep=.052+float(rnd.uniform(0,.022))
+            width=.007+float(rnd.uniform(0,.004))
+            offset=float(rnd.uniform(-.014,.014))+.006*col
+            fine=.005+float(rnd.uniform(.002,.009))
+            rows=[]
+            for t in np.linspace(0,1,6):
+                span=width*(.23+.77*np.sin(np.pi*t)**.62)*(1-.76*t)
+                track=np.array([x+offset*t,z-sweep*t])
+                cross=[]
+                for edge in (-1,0,1):
+                    q=sample_crown(track[0]+span*edge,track[1])
+                    if q is None: break
+                    pos,uv=q
+                    ridge=fine*np.sin(np.pi*t)**.7*(1.0-.76*abs(edge))+.0008
+                    pos=pos+np.array([0,ridge,0])
+                    uv=uv+np.array([edge*3/Wd,(row%3-1)*4/H])
+                    move=min(.23,t*.25)
+                    w={head_slot:1-move,groom_slots.get('casey_forelock',head_slot):move}
+                    cross.append((pos,unit(np.array([edge*.22,1,.18])),uv,w))
+                if len(cross)==3:rows.append(cross)
+                else:break
+            if len(rows)!=6:continue
+            for a,b in zip(rows,rows[1:]):
+                for k in range(2):
+                    body.extend([a[k],b[k+1],b[k],a[k],a[k+1],b[k+1]])
+            strand_count+=1
+    assert strand_count>=8, strand_count
+
+    # Tapered horse pinnae, curled forward at the edges and textured with
+    # nearby coat plus the darker warm inner-ear sample.
+    ear_coat=patch_uv([v[2] for v in body if .66<v[0][1]<.81 and .32<v[0][2]<.50],
+                      np.array([126,79,48]),10,True)
+    ear_cup=patch_uv([v[2] for v in body if .655<v[0][1]<.81 and .31<v[0][2]<.50],
+                     np.array([84,46,34]),10,True)
+    for sign,(slot,anchor) in ear_slots.items():
+        rings=[]
+        for height,width,back in [(0.0,.022,0),(.23,.027,.005),(.52,.024,.012),(.76,.018,.023),(.92,.010,.032),(.99,.003,.037)]:
+            loop=[]
+            for j in range(12):
+                t=2*np.pi*j/12
+                face=np.sin(t)
+                x=np.cos(t)*width
+                cup=width*(.91*face-.28*max(0,face)**3)
+                pos=anchor+np.array([sign*.044*height+x,.106*height,-back+cup])
+                uv=(ear_cup if face>.25 and height>.14 else ear_coat)+np.array([x*60/Wd,height*12/H])
+                norm=unit(np.array([np.cos(t),.14,np.sin(t)]))
+                weights={slot:1.0}
+                loop.append((pos,norm,uv,weights))
+            rings.append(loop)
+        for a,b in zip(rings,rings[1:]):
+            for j in range(12):
+                k=(j+1)%12
+                body.extend([a[j],b[k],a[k],a[j],b[j],b[k]])
+        for ring,sign_y in ((rings[0],-1),(rings[-1],1)):
+            p=np.mean([v[0] for v in ring],0)
+            v=(p,np.array([0,sign_y,0]),ear_coat,{slot:1.})
+            for j in range(12):
+                k=(j+1)%12
+                body.extend([ring[k],ring[j],v] if sign_y>0 else [ring[j],ring[k],v])
+    print('Swept scalp locks:',strand_count,'; two separate ears.')
     assert cut>10 and capped>0 and 50<len(hat)<12000
+    # The original upper shell carried bits of ears. Rebuild the felt hat as
+    # a clean separate loft and sample its own original felt and band colors.
+    felt=patch_uv([v[2] for v in hat],np.array([132,103,68]),17,True)
+    band=patch_uv([v[2] for v in hat],np.array([91,69,49]),10,True)
+    brim_dark=patch_uv([v[2] for v in hat],np.array([103,77,50]),12,True)
+    hat=[]
+    steps=56
+    def hat_ring(rx,rz,y,region,pinch=0,brim=False,bottom=False):
+        rows=[]
+        for j in range(steps):
+            t=2*np.pi*j/steps
+            co,si=np.cos(t),np.sin(t)
+            squeeze=1-pinch*max(0,si)
+            # Curved brim: lift on both sides, low at front and back.
+            side_wave=(.025*abs(co)**3-.016*max(0,si))*(rx/.148)**1.5 if brim else 0
+            # Cattleman crease across the crown, with a small front pinch.
+            crease=-.012*np.exp(-9*co*co)*max(0,1-rx/.085) if not brim else 0
+            pts=np.array([-.007+rx*co*squeeze,y+side_wave+crease+.017*si,.371+rz*si])
+            if brim:
+                norm=unit(np.array([.23*co,(-1 if bottom else 1),.12*si]))
+            else:
+                norm=unit(np.array([co,.44 if region is not band else .13,si]))
+            uv=region+np.array([co*min(rx/.15,1)*11/Wd,si*min(rz/.20,1)*9/H])
+            rows.append((pts,norm,uv,{hat_slot:1.}))
+        return rows
+    def connect(a,b,flip=False):
+        for j in range(steps):
+            k=(j+1)%steps
+            pair=[a[j],a[k],b[j],a[k],b[k],b[j]]
+            if flip: pair=[pair[0],pair[2],pair[1],pair[3],pair[5],pair[4]]
+            hat.extend(pair)
+    # A closed brim with a small rolled lip and separately shaded underside.
+    low_inner=hat_ring(.075,.108,.862,brim_dark,brim=True,bottom=True)
+    low_outer=hat_ring(.153,.185,.862,brim_dark,brim=True,bottom=True)
+    high_outer=hat_ring(.155,.187,.872,felt,brim=True)
+    high_inner=hat_ring(.079,.110,.878,felt,brim=True)
+    connect(low_inner,low_outer,True)
+    connect(low_outer,high_outer,True)
+    connect(high_outer,high_inner,True)
+    # Raised, pinched crown with band and a gently folded top.
+    lo=hat_ring(.078,.107,.876,band,pinch=.12)
+    mid=hat_ring(.077,.104,.899,band,pinch=.13)
+    shoulder=hat_ring(.070,.094,.960,felt,pinch=.22)
+    upper=hat_ring(.056,.076,.984,felt,pinch=.33)
+    top=hat_ring(.022,.050,.987,felt,pinch=.16)
+    for a,b in zip((lo,mid,shoulder,upper),(mid,shoulder,upper,top)):connect(a,b,True)
+    for ring,center_y,direction,uv in [(top,.986,1,felt),(low_inner,.864,-1,brim_dark)]:
+        pivot=(np.array([-.007,center_y,.371]),np.array([0,direction,0]),uv,{hat_slot:1.})
+        for j in range(steps):
+            k=(j+1)%steps
+            hat.extend([ring[k],ring[j],pivot] if direction>0 else [ring[j],ring[k],pivot])
+    hat_material=copy.deepcopy(g['materials'][prim['material']])
+    hat_material['name']="Casey - original felt albedo"
+    hat_material.pop('normalTexture',None)
+    hat_material.pop('occlusionTexture',None)
+    pbr=hat_material.setdefault('pbrMetallicRoughness',{})
+    pbr.pop('metallicRoughnessTexture',None)
+    pbr['metallicFactor']=0.0
+    pbr['roughnessFactor']=.94
+    pbr['baseColorFactor']=[.81,.78,.73,1.0]
+    hat_material_id=len(g['materials'])
+    g['materials'].append(hat_material)
     def encode(rows,is_hat):
         v,n,u=([e[j] for e in rows] for j in range(3))
         joints=np.zeros((len(rows),4),'<u2')
@@ -212,7 +367,7 @@ def build_casey_hat(src: Path, dst: Path):
                                    ('TEXCOORD_0',packed[:,6:8].astype('<f4'),'VEC2',5126),('JOINTS_0',packed[:,8:12].astype('<u2'),'VEC4',5123),
                                    ('WEIGHTS_0',packed[:,12:16].astype('<f4'),'VEC4',5126)]:
             at[key]=append(values,dim,num,34962,key=='POSITION')
-        return {'attributes':at,'indices':append(indices.astype('<u2'),'SCALAR',5123,34963),'material':prim['material']}
+        return {'attributes':at,'indices':append(indices.astype('<u2'),'SCALAR',5123,34963),'material':hat_material_id if is_hat else prim['material']}
     g['meshes'][0]['primitives']=[encode(body,False),encode(hat,True)]
     g['buffers'][0]['byteLength']=len(binary)
     js=json.dumps(g,separators=(',',':')).encode();js+=b' '*((-len(js))%4)

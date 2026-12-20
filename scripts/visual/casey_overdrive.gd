@@ -21,6 +21,7 @@ var surface_y := 0.0
 var _tail := Vector3i(-1,-1,-1)
 var _groom := Vector3i(-1,-1,-1)
 var _hat := -1
+var _ears := Vector2i(-1,-1)
 var hat_trail := 0.0
 var legs: Array[Vector4i] = []
 var ankles: Array[int] = []
@@ -33,6 +34,7 @@ var rear_toes: Array[Vector3] = []
 func _ready() -> void:
 	var sk := get_skeleton()
 	_hat = sk.find_bone("casey_hat")
+	_ears = Vector2i(sk.find_bone("casey_ear.L"),sk.find_bone("casey_ear.R"))
 	_tail = Vector3i(sk.find_bone("tail"),sk.find_bone("casey_tail_mid"),sk.find_bone("casey_tail_tip"))
 	_groom = Vector3i(sk.find_bone("casey_forelock"),sk.find_bone("casey_mane"),sk.find_bone("casey_mane_back"))
 	_chest = sk.find_bone("chest")
@@ -154,6 +156,14 @@ func _pose_hind_stride(sk: Skeleton3D, chain: Vector4i, joints: Vector3i, i: int
 	_update_secondary(sk)
 
 func _update_secondary(sk: Skeleton3D) -> void:
+	var ears_out := smoothstep(.10,.69,hat_trail)
+	for i in range(2):
+		var ear := _ears[i]
+		if ear<0: continue
+		var side := -1.0 if i==0 else 1.0
+		# Fold outward under the brim, flick up when it clears and lean back in the sprint.
+		_rotate_axis(sk,ear,Vector3.FORWARD,-side*.89*(1.0-ears_out))
+		_rotate_x(sk,ear,-(.17+.14*face_plant+.045*sin(tail_phase-i*.29))*ears_out)
 	if _hat>=0 and hat_trail>0.0:
 		var head := sk.get_bone_parent(_hat)
 		var parent_basis := sk.get_bone_global_pose(head).basis.orthonormalized()
