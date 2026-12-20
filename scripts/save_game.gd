@@ -30,6 +30,7 @@ static func save(main) -> bool:
 		"honey_left": left,
 		"checkpoint": [g.checkpoint.x, g.checkpoint.y, g.checkpoint.z],
 		"story_map_scraps": main.story.save_map() if main.get("story") else 0,
+		"bear_ending_completed": main.story.beaten if main.get("story") else false,
 		"explored_places": main.exploration_map.to_save() if main.get("exploration_map") else [],
 		"rocco_bell_quest": main.quests.rocco_job.to_save() if main.quests and main.quests.rocco_job else 0,
 		"ice_smashed": main.level.ice == null or not is_instance_valid(main.level.ice) or main.level.ice.get("broken") == true,
@@ -54,6 +55,8 @@ static func load_into(main) -> bool:
 		main.exploration_map.restore(data.get("explored_places", []))
 	if main.get("story"):
 		main.story.restore_map(int(data.get("story_map_scraps",0)))
+		var ending = data.get("bear_ending_completed", false)
+		main.story.restore_bear_ending(ending is bool and ending)
 	if main.quests and main.quests.rocco_job:
 		main.quests.rocco_job.restore(int(data.get("rocco_bell_quest",0)))
 	var left: Array = data.get("honey_left", [])

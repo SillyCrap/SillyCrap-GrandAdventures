@@ -1,0 +1,307 @@
+@tool
+extends Node3D
+## Dormant scene; no Main/Valley/atlas link and no door-opening method.
+## Direct instances are useful as a skyline study, not a reachable location.
+const BRONZE := Color("#82603e")
+const STONE := Color("#65605c")
+const GOLD := Color("#cf9346")
+const LIME := Color("#cfac74")
+const TILE := Color("#40534d")
+const SKYLINE := Color("#716149")
+
+var _rock:SurfaceTool
+var _built:SurfaceTool
+var _warm:SurfaceTool
+var _fall:SurfaceTool
+var _cloud:SurfaceTool
+
+func _ready() -> void:
+	_rock=_surface()
+	_built=_surface()
+	_warm=_surface()
+	_fall=_surface()
+	_cloud=_surface()
+	_threshold()
+	_city()
+	_cloudbanks()
+	_finish(_rock,"CaveFrameAndIslands",.98)
+	_finish(_built,"TieredEavesAndCarvedHoneycomb",.83)
+	_finish(_warm,"GlazedAmberAndWindowGlow",.59,.24)
+	_finish(_fall,"HoneyCascades",.36,.30)
+	_finish(_cloud,"LowCloudBanks",1.0,.18)
+
+func _surface() -> SurfaceTool:
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	return st
+
+func _finish(st:SurfaceTool,n:String,r:float,emission:=0.0) -> void:
+	st.generate_normals()
+	var inst:=MeshInstance3D.new()
+	inst.name=n
+	inst.mesh=st.commit()
+	var m:=StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo=true
+	m.roughness=r
+	m.cull_mode=BaseMaterial3D.CULL_DISABLED
+	if emission>0:
+		m.emission_enabled=true
+		m.emission=Color("#f9c883")
+		m.emission_energy_multiplier=emission
+	inst.material_override=m
+	add_child(inst)
+
+func _tri(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,tint:Color) -> void:
+	st.set_color(tint)
+	st.add_vertex(a)
+	st.add_vertex(b)
+	st.add_vertex(c)
+
+func _quad(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,d:Vector3,tint:Color) -> void:
+	_tri(st,a,c,b,tint)
+	_tri(st,a,d,c,tint)
+
+func _ring(at:Vector3,radius:Vector2,sides:int,angle:=0.0) -> PackedVector3Array:
+	var points:=PackedVector3Array()
+	for i in sides:
+		var a:=i*TAU/sides+angle
+		points.append(at+Vector3(cos(a)*radius.x,0,sin(a)*radius.y))
+	return points
+
+func _walls(st:SurfaceTool,low:PackedVector3Array,hi:PackedVector3Array,tint:Color,seed:=3) -> void:
+	for i in low.size():
+		var j:=(i+1)%low.size()
+		_quad(st,low[i],low[j],hi[j],hi[i],tint.lerp(tint.darkened(.35),.5+.36*sin(seed+i*1.2)))
+
+func _cap(st:SurfaceTool,mid:Vector3,points:PackedVector3Array,tint:Color) -> void:
+	for i in points.size():
+		_tri(st,mid,points[(i+1)%points.size()],points[i],tint)
+
+func _shaft(st:SurfaceTool,at:Vector3,r:Vector2,h:float,c:Color,top_scale:=1.0,sides:=6) -> void:
+	var mid:=at+Vector3.UP*h
+	var roof:=_ring(mid,r*top_scale,sides)
+	_walls(st,_ring(at,r,sides),roof,c)
+	_cap(st,mid,roof,c.lightened(.08))
+
+func _beam(st:SurfaceTool,a:Vector3,b:Vector3,w:float,d:float,c:Color,cap_ends:=true) -> void:
+	var axis:=(b-a).normalized()
+	var cross:=axis.cross(Vector3.UP)
+	if cross.length_squared()<.03:
+		cross=Vector3.RIGHT
+	cross=cross.normalized()*w*.5
+	var third:=axis.cross(cross).normalized()*d*.5
+	var low:=PackedVector3Array([a-cross-third,a+cross-third,a+cross+third,a-cross+third])
+	var hi:=PackedVector3Array([b-cross-third,b+cross-third,b+cross+third,b-cross+third])
+	_walls(st,low,hi,c)
+	if cap_ends:
+		_quad(st,hi[0],hi[1],hi[2],hi[3],c)
+		_quad(st,low[3],low[2],low[1],low[0],c.darkened(.14))
+
+func _solid_box(n:String,center:Vector3,size:Vector3) -> StaticBody3D:
+	var body:=StaticBody3D.new()
+	body.name=n
+	body.position=center
+	var box:=BoxShape3D.new()
+	box.size=size
+	var col:=CollisionShape3D.new()
+	col.shape=box
+	body.add_child(col)
+	add_child(body)
+	return body
+
+func _threshold() -> void:
+	# The scene has one supported approach and four explicit stops; no exits,
+	# slips through the screen, teleport nodes, animation, or borrowed flags.
+	_solid_box("OverlookBed",Vector3(0,-.43,2.15),Vector3(7.1,.86,9.4))
+	_solid_box("ClosedBeeLatisGate",Vector3(0,3.05,-2.36),Vector3(6.0,6.1,.32))
+	_solid_box("LeftCarvedShoulder",Vector3(-3.29,4,1.98),Vector3(.58,8,9.1))
+	_solid_box("RightCarvedShoulder",Vector3(3.29,4,1.98),Vector3(.58,8,9.1))
+	_solid_box("Backfill",Vector3(0,2,7.0),Vector3(7.1,4,.28))
+	for i in 12:
+		var z:=6.35-i*.76
+		_beam(_built,Vector3(-3.53,-.13,z),Vector3(3.53,-.13,z),.72,.26,STONE.lightened(.09+.08*sin(i*1.67)))
+		_beam(_built,Vector3(-3.01,-.04,z),Vector3(3.01,-.04,z),.46,.09,BRONZE.darkened(.22+.10*cos(i*3.01)))
+	# Refraction isn't faked: silhouette is real geometry through narrow screen gaps.
+	for i in 13:
+		var x:=-2.75+i*.458
+		var h:=3.36+1.98*sqrt(maxf(0.0,1.0-pow(x/3.0,2.0)))
+		_beam(_built,Vector3(x,.1,-2.29),Vector3(x,h,-2.29),.11,.17,BRONZE.darkened(.38))
+	for h:float in [.38,1.27,2.71]:
+		_beam(_built,Vector3(-2.96,h,-2.24),Vector3(2.96,h,-2.24),.13,.16,BRONZE.darkened(.22))
+	for side:float in [-1.0,1.0]:
+		for i in 6:
+			var y:=.66+i*.64
+			_shaft(_rock,Vector3(side*(3.56+.30*cos(i*1.93)),y-.68,-2.19),Vector2(.98,.96),1.05,STONE.darkened(.18+sin(i*3.01)*.08),.85,5)
+			_shaft(_rock,Vector3(side*(4.52+.38*sin(i*1.41)),y-.75,-3.15),Vector2(1.36,1.8),1.8,STONE.darkened(.32),.86,6)
+		_beam(_built,Vector3(side*3.0,.0,-2.23),Vector3(side*3.0,3.47,-2.23),.30,.44,BRONZE)
+		var lp:=Vector3(side*2.58,2.18,-1.96)
+		_shaft(_warm,lp,Vector2(.19,.19),.40,GOLD,.91,8)
+		_shaft(_built,lp+Vector3.DOWN*.09,Vector2(.24,.24),.075,TILE,1.0,8)
+		_shaft(_built,lp+Vector3.UP*.39,Vector2(.25,.25),.16,BRONZE,.38,8)
+	var before:=Vector3(-3.0,3.46,-2.21)
+	for i in 8:
+		var x:=-3.0+float(i+1)*.75
+		var p:=Vector3(x,3.45+1.86*sqrt(maxf(0.0,1.0-pow(x/3.0,2.0))),-2.21)
+		_beam(_built,before,p,.36,.48,BRONZE)
+		_shaft(_rock,before.lerp(p,.5)+Vector3.DOWN*.12,Vector2(.69,1.31),.94,STONE,.91,5)
+		before=p
+	_hex_badge(Vector3(0,2.9,-2.10),.52,GOLD)
+	_beam(_warm,Vector3(-.07,2.80,-2.01),Vector3(.09,2.98,-2.01),.06,.09, Color("#fff0be"))
+
+func _hex_badge(at:Vector3,r:float,c:Color) -> void:
+	var poly:=PackedVector3Array()
+	for i in 6:
+		var a:=i*TAU/6.0
+		poly.append(at+Vector3(cos(a)*r,sin(a)*r,0))
+	_cap(_warm,at,poly,c)
+	for i in 6:
+		_beam(_built,poly[i],poly[(i+1)%6],r*.12,.06,BRONZE)
+
+func _island(at:Vector3,r:Vector2,h:float,seed:int) -> void:
+	var ring_a:=_ring(at,r,13,.31)
+	var ring_lip:=_ring(at+Vector3(.28,-h*.17,.08),r*.91,13,.31)
+	var ring_b:=_ring(at+Vector3(.13,-h*.49,0),r*.76,13,.31)
+	var ring_c:=_ring(at+Vector3(-.45,-h,0),r*.27,13,.31)
+	for i in 13:
+		var wobble:=.81+.23*sin(i*3.07+seed)
+		var p:=at+(ring_a[i]-at)*wobble
+		p.y+=sin(i*21.7+seed)*.34
+		ring_a[i]=p
+		var q:=at+(ring_lip[i]-at)*(.93+.12*cos(i*2.19+seed))
+		q.y+=cos(i*2.7+seed)*h*.046
+		ring_lip[i]=q
+		ring_b[i].y+=cos(i*1.57+seed)*h*.09
+		ring_c[i].y+=sin(i*.91+seed)*h*.07
+	_walls(_rock,ring_lip,ring_a,STONE.lightened(.09),seed)
+	_walls(_rock,ring_b,ring_lip,STONE,seed+3)
+	_walls(_rock,ring_c,ring_b,SKYLINE.darkened(.12),seed)
+	_cap(_rock,at,ring_a,STONE.lightened(.16))
+
+func _roof(at:Vector3,r:float,h:float) -> void:
+	var upper:=_ring(at+Vector3.UP*h,Vector2.ONE*r*.58,8,PI*.125)
+	var mid:=_ring(at+Vector3.UP*(h*.37),Vector2.ONE*r*.76,8,PI*.125)
+	var lower:=_ring(at,Vector2.ONE*r,8,PI*.125)
+	for i in 8:
+		lower[i].y+=h*.23
+	_walls(_built,lower,mid,TILE.darkened(.06))
+	_walls(_built,mid,upper,TILE)
+	_cap(_built,at+Vector3.UP*h,upper,TILE.lightened(.12))
+	for i in 8:
+		var j:=(i+1)%8
+		var e:=lower[i].lerp(lower[j],.5)+Vector3.DOWN*h*.22
+		_beam(_built,lower[i],e,.08*r,.055*r,BRONZE,false)
+		_beam(_built,e,lower[j],.08*r,.055*r,BRONZE,false)
+		_beam(_built,lower[i],mid[i],.055*r,.050*r,BRONZE,false)
+
+func _pagoda(at:Vector3,r:float,floors:int,seed:int) -> void:
+	var base:=at
+	var finial:=at
+	for tier in floors:
+		var width:=r*(1.0-.085*tier)
+		var rise:=maxf(.70,width*.49)
+		_shaft(_built,base,Vector2.ONE*width*.75,rise,LIME,.96,8)
+		_shaft(_built,base,Vector2.ONE*width*.83,.15,BRONZE,1.0,8)
+		for k in 5:
+			var a:float=(k+2)*PI*.25
+			var outward:=Vector3(cos(a),0,sin(a))
+			var p:=base+outward*width*.69+Vector3.UP*(rise*.47)
+			_beam(_warm,p,p+Vector3.UP*(rise*.23),width*.19,width*.17,GOLD.lightened(.07*float((k+seed)%3)))
+		_roof(base+Vector3.UP*rise,width,rise*.62)
+		# The next floor overlaps the roof core; divisions are not floating shells.
+		finial=base+Vector3.UP*(rise*1.61)
+		base.y+=rise*1.43
+	var top:=finial
+	_shaft(_warm,top,Vector2.ONE*r*.16,r*.48,GOLD,.12,6)
+	_shaft(_warm,top+Vector3.UP*(r*.22),Vector2.ONE*r*.096,r*.66,GOLD,.055,6)
+
+func _comb(at:Vector3,r:float,seed:int) -> void:
+	for i in 5:
+		var stretch:float=[.62,.86,1.0,.91,.70][i]
+		var middle:=at+Vector3.UP*(r*.49*i)
+		_shaft(_built,middle,Vector2.ONE*r*stretch,r*.48,BRONZE,1.0,12)
+		_shaft(_warm,middle+Vector3.UP*(r*.35),Vector2.ONE*r*(stretch+.04),r*.10,GOLD,1.0,12)
+		for k in 5:
+			var a:float=(k+1)*PI*.1667
+			var p:=middle+Vector3(cos(a)*r*stretch,.24*r,sin(a)*r*stretch)
+			p.z+=r*.06
+			_hex_badge(p,r*.144,GOLD.darkened(.08+.07*cos(i*3.1+k+seed)))
+	_roof(at+Vector3.UP*(r*2.41),r*.90,.41*r)
+	_shaft(_warm,at+Vector3.UP*(r*2.80),Vector2.ONE*r*.12,r*.38,GOLD,.05,6)
+
+func _falling(at:Vector3,w:float,depth:float,seed:int) -> void:
+	for rib in 6:
+		var x:=at.x-w*.53+w*.212*rib
+		var alpha:=.65+.28*sin(rib*1.32+seed)
+		var start:=Vector3(x,at.y,at.z+.12*cos(float(rib)))
+		for i in 4:
+			var t:=i/4.0
+			var t2:=(i+1)/4.0
+			var a:=start+Vector3(w*.094*sin(t*3.1+rib),-t*depth,t*t*1.1)
+			var b:=start+Vector3(w*.094*sin(t2*3.1+rib),-t2*depth,t2*t2*1.1)
+			_beam(_fall,a,b,w*.16*(1.0-t*.54),.08,GOLD.lerp(Color("#fff0aa"),alpha*.30+t*.16),false)
+
+func _span(a:Vector3,b:Vector3,n:int) -> void:
+	var along:=b-a
+	var across:=Vector3(-along.z,0,along.x).normalized()
+	var last:=a
+	for i in range(1,n+1):
+		var f:=float(i)/n
+		var p:=a.lerp(b,f)-Vector3.UP*(sin(f*PI)*along.length()*.069)
+		_beam(_built,last,p,1.18,.16,BRONZE.darkened(.14))
+		for side:float in [-1.0,1.0]:
+			var off:=across*.63*side
+			_beam(_built,last+off+Vector3.UP*.43,p+off+Vector3.UP*.43,.046,.057,BRONZE,false)
+			if i%3==0:
+				_beam(_built,p+off,p+off+Vector3.UP*.49,.082,.09,BRONZE)
+		last=p
+
+func _city() -> void:
+	var plaza:=Vector3(0,-6.2,-45.5)
+	_island(plaza,Vector2(14.2,10.5),14.3,5)
+	_pagoda(plaza+Vector3(1.4,.34,-4.2),3.75,7,8)
+	_pagoda(plaza+Vector3(-6.4,.25,-1.25),2.38,4,2)
+	_pagoda(plaza+Vector3(7.53,.20,-3.6),2.27,5,13)
+	_pagoda(plaza+Vector3(-3.3,.09,6.5),1.68,2,3)
+	_pagoda(plaza+Vector3(4.4,.19,4.5),1.83,3,9)
+	_comb(plaza+Vector3(9.2,-1.68,3.35),1.70,2)
+	_comb(plaza+Vector3(-8.6,-.80,2.0),1.83,9)
+	_falling(plaza+Vector3(-.92,.22,8.2),1.77,15.0,3)
+	_falling(plaza+Vector3(-7.85,-.37,5.12),.94,10.4,2)
+	# Multiple silhouettes and hanging bridges establish skyline depth.
+	var left:=Vector3(-18.7,-7.7,-41.2)
+	var right:=Vector3(19.4,-3.7,-51.8)
+	var high:=Vector3(-13.0,1.24,-61.2)
+	var near:=Vector3(10.3,-8.8,-26.0)
+	var far:=Vector3(29.2,-10.2,-68.6)
+	for data in [[left,4.8,6.5,3],[right,5.1,8.0,4],[high,4.0,6.6,5],[near,3.9,6.5,3],[far,4.7,7.4,3]]:
+		var p:Vector3=data[0]
+		var r:float=data[1]
+		_island(p,Vector2(r,r*.74),data[2],data[3]*13)
+		_pagoda(p+Vector3.UP*.2,r*.34,data[3],data[3]+1)
+		_falling(p+Vector3(r*.37,.11,r*.53),r*.11,data[2]+2.1,data[3])
+	_span(plaza+Vector3(-11.5,.39,1.9),left+Vector3(3.7,.23,-.23),13)
+	_span(plaza+Vector3(11.9,.36,-3.27),right+Vector3(-3.4,.28,1.61),14)
+	_span(near+Vector3(-.28,.54,-2.9),plaza+Vector3(5.53,.38,8.07),16)
+	_span(high+Vector3(.31,.53,2.38),plaza+Vector3(-6.65,.37,-8.16),18)
+	_span(right+Vector3(2.34,.38,-2.1),far+Vector3(-2.8,.34,2.7),15)
+	# A broken departure span hints at the future crossing, anchored safely
+	# beyond the sealed gate; it has no collision or traversable connection.
+	_span(Vector3(0,-1.7,-7.0),Vector3(2.0,-4.4,-14.9),13)
+
+func _cloudbanks() -> void:
+	# Three tiers of irregular rounded crests from one opaque shaded batch.
+	# This local study has no global fog, weather listener or alpha overdraw.
+	for layer in 3:
+		for i in 14:
+			var x:=-43.0+float(i)*6.6
+			var z:=-22.0-layer*23.7+4.1*sin(i*2.0+layer)
+			var y:=-17.5-layer*2.9+2.1*sin(i*.81-layer)
+			var at:=Vector3(x,y,z)
+			var rad:=Vector2(5.3+2.5*absf(sin(i*3.6+layer)),4.6+2.8*absf(cos(i*.91+layer)))
+			var low:=_ring(at-Vector3.UP*1.6,rad*.77,12)
+			var mid:=_ring(at,rad,12)
+			var hi:=_ring(at+Vector3.UP*(1.9+.47*cos(i*.51)),rad*.62,12)
+			_walls(_cloud,low,mid,Color("#d8b58d"),i)
+			_walls(_cloud,mid,hi,Color("#f3dcb5"),i)
+			_cap(_cloud,at+Vector3.UP*2.9,hi,Color("#ffedcf"))

@@ -77,6 +77,8 @@ var banner: Label
 var title_box: Control
 var win_box: Control
 var win_label: Label
+var _bear_victory_screen := false
+var _bear_victory_frozen := {}
 var story: Story
 var map_label: Label
 var title_cam: Camera3D
@@ -701,7 +703,10 @@ func _process(dt: float) -> void:
 					pl.note.text = ""
 		State.WON:
 			if Input.is_action_just_pressed("p1_jump") or Input.is_action_just_pressed("p1_start"):
-				get_tree().reload_current_scene()
+				if _bear_victory_screen:
+					_continue_after_bear()
+				else:
+					get_tree().reload_current_scene()
 	_speed_lines(dt)
 	_blob(dt)
 	if _mobile_mode():
@@ -738,7 +743,7 @@ func _input(e: InputEvent) -> void:
 
 
 func _check_summit() -> void:
-	if state != State.PLAYING:
+	if state != State.PLAYING or (story and story.beaten):
 		return
 	for pl in players:
 		if not pl.leaving and not level.summit.inside.has(pl.pet):
@@ -754,18 +759,39 @@ func _check_summit() -> void:
 
 ## The bear's full of honey and fast asleep: the real ending.
 func bear_beaten() -> void:
+	_bear_victory_screen = true
+	_bear_victory_frozen.clear()
 	state = State.WON
 	Game.won = true
 	for p in all_pets():
 		if not p.fainted:
+			_bear_victory_frozen[p] = p.frozen
 			p.celebrate()
 	stiffles.play_sound("laugh")
-	win_label.text = "THE BEAR IS BEATEN!\n\nHe's full of honey and fast asleep.\nThe queen bee's delighted!\n\nPress A to climb again"
+	var next := "Press A to keep exploring" if guest else "Press A to save and keep exploring"
+	win_label.text = "THE BEAR IS BEATEN!\n\nHe's full of honey and fast asleep.\nThe queen bee's delighted!\n\n" + next
 	win_box.visible = true
 	narrator.beat("bearwin")
 
 
+func _continue_after_bear() -> void:
+	if state != State.WON or not _bear_victory_screen:
+		return
+	var saved := guest or SaveGame.save(self)
+	for p in _bear_victory_frozen:
+		if is_instance_valid(p):
+			p.celebrating = false
+			p.frozen = _bear_victory_frozen[p]
+	_bear_victory_frozen.clear()
+	_bear_victory_screen = false
+	win_box.visible = false
+	state = State.PLAYING
+	if not saved:
+		_flash("Couldn't save. Keep exploring and try Save Game from the pause menu.")
+
+
 func win() -> void:
+	_bear_victory_screen = false
 	state = State.WON
 	Game.won = true
 	for p in all_pets():

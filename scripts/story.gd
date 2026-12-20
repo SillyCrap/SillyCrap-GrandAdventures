@@ -103,11 +103,25 @@ func reset() -> void:
 	found = 0
 	_scraps = 0
 	build()
+	restore_bear_ending(false)
 	map_changed.emit(0)
 
 
 func save_map() -> int:
 	return _scraps
+
+
+# The saved result is not the summit photo and never replays the ending sequence.
+func restore_bear_ending(completed: bool) -> void:
+	beaten = completed
+	fight = false
+	fed_t = 0.0
+	hunger = 0 if completed else BEAR_HUNGER
+	_clear_bear_attack()
+	if bear:
+		bear.extra["fight"] = false
+		bear.extra["pose"] = "sleep"
+		bear.state = "sleep"
 
 
 func restore_map(mask: int) -> void:
