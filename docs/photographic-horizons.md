@@ -10,7 +10,7 @@ bank to hide the crop. The playable route and the nearest cliff stay 3D.
 | The Spires | Snowy Dolomite / distant stone ridges, low cloud | Desktop on main |
 | Glacier Overlook | Snowy Swiss ridges behind the real tarn/cliffs | Desktop on main |
 | Cloud Dock | Three unique cutouts, mobile and oblique 3D fallback | Desktop on main |
-| Alf's Plateau / exposed eastern shelf | Grand Teton and Isolation Lake beyond the original cloud turtle, towns, and 3D valley | Desktop on main |
+| Alf's Plateau / exposed eastern shelf | Grand Teton and Isolation Lake beyond the original cloud turtle, towns, and 3D valley; continuous distant terrain shoulders support the photo foothills and hide the gap | Desktop on main |
 | West alpine switchback, Frostbite → Jadeite | Denali and Deborah fill the genuine gap behind the mine-side shoulder; Mount Gloom stays unmodified | Desktop on main |
 | Lantern Pass / Wind-Bell | The standard approaches are filled by playable terrain and architecture. Add a distant view only where a real gap is verified | Survey if needed |
 | Bear Summit / Watch Terrace | Keep the familiar thick cloud sea; use far photographs only behind it where panoramas stay readable | Survey before changes |

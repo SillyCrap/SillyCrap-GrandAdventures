@@ -79,6 +79,26 @@ func run()->void:
 	if not check(join_strength>.95 and depth[1]>415.0 and depth[0]>500.0,
 			"Unexpected synchronized haze or photo depth: %.2f, near %.2f, far %.2f" % [join_strength,depth[1],depth[0]]):
 		return
+	# The supporting terrain is part of the original distant mesh, not a
+	# second picture. Check its span and desktop gate without touching play.
+	var raised := 0
+	for u in range(-220,221,20):
+		for v in range(440,620,20):
+			vista._photo_country = true
+			var desktop:float = vista._elevation(u,v)
+			vista._photo_country = false
+			var original:float = vista._elevation(u,v)
+			if desktop-original > 15.0:
+				raised += 1
+	vista._photo_country = true
+	var shelf:float = vista._elevation(-32.0,246.0)
+	vista._photo_country = false
+	var before_shelf:float = vista._elevation(-32.0,246.0)
+	vista._photo_country = true
+	if not check(raised>=12 and is_equal_approx(shelf,before_shelf),
+		"Photo foothills did not form a continuous base or touched the inhabited valley shelf"):
+		return
+	print("ALF FOOTHILLS PASS: ",raised," original terrain samples support the distant joins; settlement shelf unchanged")
 	print("ALF TERRAIN JOIN PASS: real valley palette and synchronized midground haze at the far depths")
 	print("ALF LIVE GRADE PASS: both photo layers follow the same valley fog and sunlight")
 	print("ALF EAST PHOTO PASS: original farm floor, turtle and cloud sea retained; complete desktop pair behind turtle; near/far parallax")

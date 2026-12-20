@@ -104,6 +104,7 @@ var _weather_timer := 0.0
 var _game: Node
 var _cloud_sea: Node3D
 var _cloud_turtle: Node3D
+var _photo_country := not OS.has_feature("android") and not OS.has_feature("ios")
 
 
 func build() -> Node3D:
@@ -225,6 +226,19 @@ func _elevation(u: float, v: float) -> float:
 	# Clearance fades away at the two inhabited shelves below.
 	var relief:=form*.17-fractures*.091+seep*.067+debris*.046-notch*.115
 	backdrop+=relief*maxf(36.0,range_mass)*slopes
+	# Give the photographic crests a continuous landform under them. Extend
+	# the existing distant terrain behind the valley rather than drawing a
+	# detached cloud strip across a hole in the silhouette. Same mesh budget;
+	# this is beyond the playable border, turtle orbit and inhabited shelves.
+	if _photo_country:
+		var left_width := 1.0-smoothstep(75.0,156.0,absf(u-109.0+sin(v*.016)*15.0))
+		var right_width := 1.0-smoothstep(87.0,173.0,absf(u+135.0+sin(v*.014)*19.0))
+		var near_shoulder := exp(-pow((v-481.0-sin(u*.037)*14.0)/77.0,2.0))*left_width
+		var far_shoulder := exp(-pow((v-550.0+sin(u*.029)*20.0)/91.0,2.0))*right_width
+		var footholds := maxf(near_shoulder,far_shoulder)
+		var shoulders := -31.0+footholds*(159.0+form*10.0+seep*7.0)
+		var above := maxf(0.0,shoulders-backdrop)
+		backdrop += above*smoothstep(335.0,417.0,v)
 	for i in CITY_SITES.size():
 		var s: Vector2 = CITY_SITES[i]
 		var sdist := Vector2((u-s.x)/1.28,v-s.y).length()
