@@ -29,6 +29,12 @@ static func apply(player: AnimationPlayer, model_key: String, upgraded: Skeleton
 		var walk := CLIPS[model_key] as Animation
 		if model_key=="casey" and upgraded!=null and upgraded.find_bone("foreelbow.L")>=0:
 			walk = _rebase_casey_walk(walk,upgraded)
+			if replacement.has_animation(&"run"):
+				# The old generic run snaps to a different set of roots. Bake
+				# the faster gait on Casey's own hoof phases and body rig.
+				var jog := _rebase_casey_walk(CLIPS[model_key],upgraded,true,true)
+				replacement.remove_animation(&"run")
+				replacement.add_animation(&"run",jog)
 		replacement.add_animation(&"walk",walk)
 		_libraries[lib] = replacement
 	player.remove_animation_library(&"")
@@ -39,7 +45,7 @@ static func apply(player: AnimationPlayer, model_key: String, upgraded: Skeleton
 ## limb parents. The upgraded import inserted shoulders, elbows and stifles.
 ## The embedded GLB clips were rebased during mesh authoring; do the same
 ## for this separately authored .res, not for the unchanged NPC's clip.
-static func _rebase_casey_walk(source: Animation, upgraded: Skeleton3D, articulate: bool = true) -> Animation:
+static func _rebase_casey_walk(source: Animation, upgraded: Skeleton3D, articulate: bool = true, jog: bool = false) -> Animation:
 	var original := (load("res://assets/models/folk/casey.glb") as PackedScene).instantiate()
 	var found := original.find_children("*","Skeleton3D",true,false)
 	if found.is_empty():
@@ -69,14 +75,14 @@ static func _rebase_casey_walk(source: Animation, upgraded: Skeleton3D, articula
 			result.track_set_key_value(track,key,at+rest_delta)
 	original.free()
 	if articulate and not skeleton_path.is_empty() and upgraded.find_bone("forecoffin.L")>=0:
-		_key_casey_articulation(result,upgraded,skeleton_path)
+		_key_casey_articulation(result,upgraded,skeleton_path,jog)
 	return result
 
 
 ## A four-beat walk baked once onto the playable rig. Instead of stacking
 ## rotations onto the old leg swing, solve the planar chain toward the hoof
 ## with opposite bend poles for the fore carpus and the hind hock.
-static func _key_casey_articulation(clip: Animation, sk: Skeleton3D, path: NodePath) -> void:
+static func _key_casey_articulation(clip: Animation, sk: Skeleton3D, path: NodePath, jog: bool = false) -> void:
 	var probe := Skeleton3D.new()
 	for bone in sk.get_bone_count():
 		probe.add_bone(sk.get_bone_name(bone))
@@ -96,7 +102,7 @@ static func _key_casey_articulation(clip: Animation, sk: Skeleton3D, path: NodeP
 	if torso.size()==3:
 		for step in 65:
 			var time := float(step)/64.0
-			_casey_walk_body(probe,torso,time)
+			_casey_walk_body(probe,torso,time,jog)
 			for i in 3:
 				clip.rotation_track_insert_key(torso_tracks[i],time*clip.length,probe.get_bone_pose_rotation(torso[i]))
 	for side in ["L","R"]:
@@ -123,20 +129,26 @@ static func _key_casey_articulation(clip: Animation, sk: Skeleton3D, path: NodeP
 					probe.set_bone_pose_rotation(bone,probe.get_bone_rest(bone).basis.get_rotation_quaternion())
 				var phase := fposmod(float(step)/64.0-contact,1.0)
 				if torso.size()==3:
-					_casey_walk_body(probe,torso,float(step)/64.0)
-				_pose_casey_stride(probe,chain,fore,phase)
+					_casey_walk_body(probe,torso,float(step)/64.0,jog)
+				_pose_casey_stride(probe,chain,fore,phase,jog)
 				for i in chain.size():
 					clip.rotation_track_insert_key(tracks[i],float(step)/64.0*clip.length,probe.get_bone_pose_rotation(chain[i]))
 	probe.free()
 
 
-static func _casey_walk_body(sk: Skeleton3D, joints: Array[int], time: float) -> void:
+static func _casey_walk_body(sk: Skeleton3D, joints: Array[int], time: float, jog: bool) -> void:
 	var sweep := TAU*time
 	for joint in joints:
 		sk.set_bone_pose_rotation(joint,sk.get_bone_rest(joint).basis.get_rotation_quaternion())
-	_casey_pitch(sk,joints[0],.032*sin(2.0*sweep+.14))
-	_casey_pitch(sk,joints[1],-.044*sin(2.0*sweep-.45))
-	_casey_pitch(sk,joints[2],.071*sin(2.0*sweep-1.12))
+	var lift := 1.20 if jog else 1.0
+	_casey_pitch(sk,joints[0],.032*sin(2.0*sweep+.14)*lift)
+	_casey_pitch(sk,joints[1],-.044*sin(2.0*sweep-.45)*lift)
+	_casey_pitch(sk,joints[2],.071*sin(2.0*sweep-1.12)*lift)
+	# The trunk transfers weight across the loaded side; the withers and
+	# neck follow at different phases instead of rolling in lockstep.
+	_casey_axis(sk,joints[0],Vector3.BACK,.024*sin(sweep+.15))
+	_casey_axis(sk,joints[1],Vector3.BACK,-.031*sin(sweep-.62))
+	_casey_axis(sk,joints[2],Vector3.UP,.022*sin(sweep-1.1))
 
 
 static func _casey_yz(p: Vector3) -> Vector2:
@@ -159,25 +171,29 @@ static func _casey_aim(sk: Skeleton3D, from: int, to: int, wanted: Vector2) -> v
 
 
 static func _casey_pitch(sk: Skeleton3D, bone: int, radians: float) -> void:
+	_casey_axis(sk,bone,Vector3.RIGHT,radians)
+
+
+static func _casey_axis(sk: Skeleton3D, bone: int, direction: Vector3, radians: float) -> void:
 	var rotation := sk.get_bone_pose_rotation(bone)
-	var axis := _casey_global(sk,bone).basis.orthonormalized().inverse()*Vector3.RIGHT
+	var axis := _casey_global(sk,bone).basis.orthonormalized().inverse()*direction
 	sk.set_bone_pose_rotation(bone,(rotation*Quaternion(axis,radians)).normalized())
 
 
-static func _pose_casey_stride(sk: Skeleton3D, c: Array[int], fore: bool, phase: float) -> void:
-	const STANCE := .62
-	var u := clampf((phase-STANCE)/(1.0-STANCE),0.0,1.0)
+static func _pose_casey_stride(sk: Skeleton3D, c: Array[int], fore: bool, phase: float, jog: bool) -> void:
+	var stance := .565 if jog else .62
+	var u := clampf((phase-stance)/(1.0-stance),0.0,1.0)
 	var lift := pow(sin(PI*u),2.0)
-	var front := .088 if fore else .090
+	var front := (.088 if fore else .090)*(1.21 if jog else 1.0)
 	# Keep the planted sweep linear; carry its actual slope into and out
 	# of swing instead of stopping the hoof abruptly at both joins.
-	var ground_velocity := -2.0*front/STANCE
-	var swing_tangent := ground_velocity*(1.0-STANCE)
-	var z := front+ground_velocity*phase if phase<STANCE else _casey_hermite(-front,front,swing_tangent,swing_tangent,u)
+	var ground_velocity := -2.0*front/stance
+	var swing_tangent := ground_velocity*(1.0-stance)
+	var z := front+ground_velocity*phase if phase<stance else _casey_hermite(-front,front,swing_tangent,swing_tangent,u)
 	var late_recovery := _casey_swing_wave(u,.60)
 	var early_recovery := _casey_swing_wave(u,.40)
 	var rest := _casey_yz(sk.get_bone_global_rest(c[4]).origin)
-	var roll := .15*smoothstep(.51,.62,phase)*(1.0-smoothstep(.62,.74,phase))
+	var roll := .15*smoothstep(stance-.11,stance,phase)*(1.0-smoothstep(stance,stance+.12,phase))
 	# Both soles were flattened to the same height in the rebaked rig.
 	# This small allowance avoids sampling a heel slightly above the floor.
 	var plant_correction := .001

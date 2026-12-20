@@ -84,7 +84,7 @@ func verify_horse_walk_poles(sk: Skeleton3D, ap: AnimationPlayer) -> bool:
 
 
 ## Read actual imported skin weights, not a proxy bone above the hoof.
-func verify_weighted_hooves_and_spine(model: Node3D, sk: Skeleton3D, ap: AnimationPlayer) -> bool:
+func verify_weighted_hooves_and_spine(model: Node3D, sk: Skeleton3D, ap: AnimationPlayer, gait: String = "walk") -> bool:
 	var hoof_names := ["forecoffin.L","forecoffin.R","hindcoffin.L","hindcoffin.R"]
 	var axial_names := ["casey_lumbar","casey_withers","casey_upper_neck"]
 	var count := [0,0,0]
@@ -120,8 +120,8 @@ func verify_weighted_hooves_and_spine(model: Node3D, sk: Skeleton3D, ap: Animati
 						samples[hoof].append([p[v],joints.slice(v*width,(v+1)*width),weights.slice(v*width,(v+1)*width),skin,ids])
 	var worst := 0.0
 	var rear_clear := 1.0
-	var duration := ap.get_animation("walk").length
-	ap.play("walk")
+	var duration := ap.get_animation(gait).length
+	ap.play(gait)
 	for i in 4:
 		if samples[i].size()<10: return false
 		var contact := (.25 if i<2 else 0.0)+(.50 if i%2==1 else 0.0)
@@ -140,7 +140,7 @@ func verify_weighted_hooves_and_spine(model: Node3D, sk: Skeleton3D, ap: Animati
 				worst=maxf(worst,absf(sole))
 			else:
 				rear_clear=minf(rear_clear,sole)
-	print("CASEY WEIGHTED RIG: axial samples ",count,", stance sole max error ",worst,", swing min sole height ",rear_clear)
+	print("CASEY WEIGHTED RIG ",gait,": axial samples ",count,", stance sole max error ",worst,", swing min sole height ",rear_clear)
 	return count.min()>80 and worst<.024 and rear_clear>.018
 
 
@@ -189,7 +189,8 @@ func run() -> void:
 	var ps := probe.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
 	var pa := probe.find_children("*","AnimationPlayer",true,false)[0] as AnimationPlayer
 	preload("res://scripts/character_walk.gd").apply(pa,"casey",ps)
-	var valid := verify_horse_walk_poles(ps,pa) and verify_weighted_hooves_and_spine(probe,ps,pa)
+	var valid := verify_horse_walk_poles(ps,pa) and verify_weighted_hooves_and_spine(probe,ps,pa) \
+		and verify_weighted_hooves_and_spine(probe,ps,pa,"run")
 	probe.queue_free()
 	if not check(valid,"incorrect fore carpus or hind hock direction"):return
 	var limbs := [walk_skeleton.find_bone("forefetlock.L"),walk_skeleton.find_bone("forefetlock.R")]
@@ -232,6 +233,28 @@ func run() -> void:
 	var sweep := gmax-gmin
 	print("CASEY ACTUAL WALK: samples ",walk_probes.size()," forward sweeps ",sweep.x," / ",sweep.y," plants ",gmin.z," / ",gmin.w)
 	if not check(walk_probes.size()>=45 and sweep.x>.08 and sweep.y>.08 and gmin.z<.13 and gmin.w<.13,"front hooves still curled or not walking in Main"):return
+	# Use the same moving Pet, not a stand-in player, to catch phase resets
+	# and cadence jumps at the normal walk/run threshold in both directions.
+	var locomotion_before: String = p.cur_anim
+	var previous_phase: float = p.gait_phase
+	var previous_rate: float = p.gait_rate
+	var switches := 0
+	var phase_jump := 0.0
+	var speed_jump := 0.0
+	for k in 64:
+		p.forced={"move":Vector3.RIGHT*(.89 if k<32 else .34)}
+		await physics_frame
+		var clip_name: String = p.cur_anim
+		var rate: float = p.gait_rate
+		speed_jump=maxf(speed_jump,absf(rate-previous_rate))
+		previous_rate=rate
+		if clip_name in ["walk","run"] and locomotion_before in ["walk","run"] and clip_name!=locomotion_before:
+			switches+=1
+			phase_jump=maxf(phase_jump,absf(wrapf(float(p.gait_phase)-previous_phase,-.5,.5)))
+		previous_phase=p.gait_phase
+		locomotion_before=clip_name
+	print("CASEY GAIT HANDOFF: ",switches," switches; largest phase jump ",phase_jump," cadence step ",speed_jump)
+	if not check(switches==2 and phase_jump<.08 and speed_jump<.30,"Casey stride reset or snapped at the run threshold"):return
 	p.forced={"move":Vector3.ZERO}
 	await ticks(12)
 	var base_y: float = p._casey_bottle.bottle.global_position.y

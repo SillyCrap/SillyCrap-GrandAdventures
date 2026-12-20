@@ -1844,6 +1844,9 @@ func _animate(dt: float) -> void:
 	var normal_gait := hero and on_ground and not frozen and not fainted and not celebrating \
 		and butt <= 0.0 and glide <= 0.0 and squish_t <= 0.0 and not winding and charging <= 0.0 \
 		and not scooting and not (rig and rig.ragdolling)
+	var casey_gait := is_instance_valid(_casey_overdrive) and on_ground and not frozen and not fainted \
+		and not celebrating and butt <= 0.0 and glide <= 0.0 and squish_t <= 0.0 and not winding \
+		and charging <= 0.0 and not scooting and _casey_arc < 0.0 and not (rig and rig.ragdolling)
 	var yaw := atan2(facing.x, facing.z)
 	var turn_rate := 12.0
 	if normal_gait:
@@ -1854,7 +1857,7 @@ func _animate(dt: float) -> void:
 		var lead := clampf(wrapf(travel_yaw-yaw,-PI,PI),-0.97,0.97)
 		yaw += lead*arc*(0.42 if llama else 0.64)
 		turn_rate = lerpf(15.5 if llama else 11.5, 12.5 if llama else 9.0, arc)
-	var turn_weight := 1.0-exp(-turn_rate*dt) if normal_gait else minf(1.0, turn_rate*dt)
+	var turn_weight := 1.0-exp(-turn_rate*dt) if normal_gait or casey_gait else minf(1.0, turn_rate*dt)
 	model_root.rotation.y = lerp_angle(model_root.rotation.y, yaw, turn_weight)
 	var yaw_rate := wrapf(model_root.rotation.y - prev_yaw, -PI, PI) / maxf(dt, 0.001)
 	prev_yaw = model_root.rotation.y
@@ -1874,6 +1877,13 @@ func _animate(dt: float) -> void:
 		tilt_want = clampf(accel*(0.0064 if llama else 0.0082),-0.13,0.14)
 		if land_t > 0.0:
 			tilt_want += (0.10 if llama else 0.055)*smoothstep(0.0,0.16,land_t)
+	if casey_gait:
+		# Keep the balanced lean small; the horse's spine does the visible
+		# load transfer and Casey's level-floor gag owns the deep pitch.
+		roll_goal = clampf(-yaw_rate * flat_speed * .005, -.070, .070)
+		tilt_want = clampf(accel*.0038,-.055,.055)
+		roll_response = 6.5
+		pitch_response = 5.8
 	if charging > 0.0:
 		tilt_want = 0.25
 	if who == "walter":
@@ -1980,7 +1990,11 @@ func _animate(dt: float) -> void:
 		want = stand
 	var stride := want == "walk" or want == "run"
 	var was_stride := cur_anim == "walk" or cur_anim == "run"
-	if normal_gait and stride:
+	if casey_gait and stride:
+		var target_rate := clampf(flat_speed/1.72,.66,2.45)
+		gait_rate=lerpf(gait_rate,target_rate,1.0-exp(-8.0*dt))
+		spd=gait_rate
+	elif normal_gait and stride:
 		# Ease cadence toward existing speed targets rather than snapping from a
 		# held pose at the walk/run threshold. The goat takes a longer, heavier stride.
 		spd = clampf(spd * (1.08 if llama else 0.94), 0.68, 2.2)
@@ -1991,8 +2005,16 @@ func _animate(dt: float) -> void:
 	if want != cur_anim:
 		var quick := want in ["air", "leap", "headbutt", "crouch", "held"] or cur_anim in ["air", "crouch"]
 		var blend := 0.08 if quick else 0.25
-		var recover_stride := normal_gait and stride and cur_anim == "crouch"
-		if normal_gait:
+		var recover_stride := (normal_gait or casey_gait) and stride and cur_anim == "crouch"
+		if casey_gait:
+			if stride and was_stride:
+				gait_phase=fposmod(anim.current_animation_position/maxf(.01,anim.current_animation_length),1.0)
+				blend=.22
+			elif recover_stride:
+				blend=.16
+			elif stride or (was_stride and want=="idle"):
+				blend=.19
+		elif normal_gait:
 			if stride and was_stride:
 				gait_phase = fposmod(anim.current_animation_position / maxf(0.01,anim.current_animation_length),1.0)
 				blend = 0.10 if llama else 0.15
@@ -2006,11 +2028,11 @@ func _animate(dt: float) -> void:
 				blend = 0.14 if llama else 0.21
 		cur_anim = want
 		anim.play(want, blend)
-		if normal_gait and stride and (was_stride or recover_stride):
+		if (normal_gait or casey_gait) and stride and (was_stride or recover_stride):
 			# Continue roughly where the hoof cycle left off rather than
 			# restarting every threshold crossing. Blend keeps the pose continuous.
 			anim.seek(gait_phase * anim.get_animation(want).length, false)
-	if normal_gait and stride:
+	if (normal_gait or casey_gait) and stride:
 		gait_phase = fposmod(anim.current_animation_position / maxf(0.01,anim.current_animation_length),1.0)
 	anim.speed_scale = spd
 	if want == "air" or want == "leap" or (want == "special" and glide > 0.0):   # held at the pose for where they are in the jump
