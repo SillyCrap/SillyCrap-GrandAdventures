@@ -35,3 +35,6 @@ The flight pass adds feathered afterimages to the tapered anime strokes. Only th
 ## Pinned cape cloth
 
 The [cape author](../tools/rig/rig_queen_cape.py) splits the original velvet/trim into its own render surface. It keeps every visible source triangle and the original textures. Geometry shared with the body stays pinned at the seam, and the old belly shape no longer pulls the lining, and wing, foot, pot and spoon controls remain separate. A small 3×3 position-based cloth grid pins the shoulder row; its six loose nodes follow travel and turns, flutter, and damp back to the seated shape. A rear backstop and a seated floor limit replace extra collision bodies. [Motion QA](../tests/queen_honey_motion_qa.gd) checks pinned shoulders, measurable hem travel and settling, plus the existing directional honey and leg motion.
+
+
+The collar-only release gives the velvet its own position, UV, weight and neutral morph buffers. Below the collar, the restored edges shift off the torso and no longer share stitch vertices with it. The shoulder stays pinned (the cape remains worn); the sides and hem follow only the cloth grid. The native motion test checks that no body-surface triangle uses a cape bone.

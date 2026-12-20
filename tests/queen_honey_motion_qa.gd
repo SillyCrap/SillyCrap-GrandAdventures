@@ -30,6 +30,22 @@ func run() -> void:
 	fx.set_process(false)
 	if not check(fx._spoon_index>=0 and fx._jar_index>=0,"actual held meshes were not imported"):return
 	if not check(fx._leg_rig!=null and fx._leg_left>=0 and fx._leg_right>=0,"queen's two actual leg bones missing"):return
+	var shell := fx._belly as MeshInstance3D
+	if not check(shell.mesh.get_surface_count()==3,"missing independent cape surface"):return
+	var cape_bind_count:=0
+	for surface in 3:
+		var arrays := shell.mesh.surface_get_arrays(surface)
+		var indices: PackedInt32Array=arrays[Mesh.ARRAY_INDEX]
+		var bones: PackedInt32Array=arrays[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array=arrays[Mesh.ARRAY_WEIGHTS]
+		var count:=0
+		for vertex in indices:
+			for j in 4:
+				var i:=vertex*4+j
+				if weights[i]>.001 and str(shell.skin.get_bind_name(bones[i])).begins_with("CapeCloth."): count+=1
+		if surface<2 and not check(count==0,"cloth bone influences the body or skirt lining"):return
+		if surface==2: cape_bind_count=count
+	if not check(cape_bind_count>500,"independent cape has no cloth influences"):return
 	var skeleton := fx._leg_rig as Skeleton3D
 	var cape = fx._cape_cloth
 	if not check(cape.rig==skeleton and cape.bone_ids.size()==9,"actual cape grid not bound"):return
