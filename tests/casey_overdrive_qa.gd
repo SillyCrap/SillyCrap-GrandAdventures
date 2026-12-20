@@ -78,6 +78,68 @@ func verify_horse_walk_poles(sk: Skeleton3D, ap: AnimationPlayer) -> bool:
 	return true
 
 
+
+## Read actual imported skin weights, not a proxy bone above the hoof.
+func verify_weighted_hooves_and_spine(model: Node3D, sk: Skeleton3D, ap: AnimationPlayer) -> bool:
+	var hoof_names := ["forecoffin.L","forecoffin.R","hindcoffin.L","hindcoffin.R"]
+	var axial_names := ["casey_lumbar","casey_withers","casey_upper_neck"]
+	var count := [0,0,0]
+	var samples: Array[Array] = [[],[],[],[]]
+	for part in model.find_children("*","MeshInstance3D",true,false):
+		var mesh := part as MeshInstance3D
+		var skin := mesh.skin
+		if skin==null:
+			continue
+		var ids := PackedInt32Array()
+		for i in skin.get_bind_count():
+			var bone := sk.find_bone(skin.get_bind_name(i))
+			ids.append(bone if bone>=0 else skin.get_bind_bone(i))
+		for j in mesh.mesh.get_surface_count():
+			var a := mesh.mesh.surface_get_arrays(j)
+			var p: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			if a[Mesh.ARRAY_BONES]==null or a[Mesh.ARRAY_BONES].is_empty():continue
+			var joints: PackedInt32Array = a[Mesh.ARRAY_BONES]
+			var weights: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+			@warning_ignore("integer_division")
+			var width := joints.size()/p.size()
+			for v in p.size():
+				for k in width:
+					var bind := joints[v*width+k]
+					var w := weights[v*width+k]
+					if w<.04 or ids[bind]<0:
+						continue
+					var name := String(sk.get_bone_name(ids[bind]))
+					var axial := axial_names.find(name)
+					if axial>=0: count[axial]+=1
+					var hoof := hoof_names.find(name)
+					if hoof>=0 and w>.30 and p[v].y<.025:
+						samples[hoof].append([p[v],joints.slice(v*width,(v+1)*width),weights.slice(v*width,(v+1)*width),skin,ids])
+	var worst := 0.0
+	var rear_clear := 1.0
+	var duration := ap.get_animation("walk").length
+	ap.play("walk")
+	for i in 4:
+		if samples[i].size()<10: return false
+		var contact := (.25 if i<2 else 0.0)+(.50 if i%2==1 else 0.0)
+		for phi in [.12,.26,.38,.49,.81]:
+			ap.seek(fposmod(contact+phi,1.0)*duration,true)
+			var sole := INF
+			for e in samples[i]:
+				var point := Vector3.ZERO
+				for j in e[1].size():
+					var bind: int = e[1][j]
+					var bone: int = e[4][bind]
+					if e[2][j]>0 and bone>=0:
+						point += (sk.get_bone_global_pose(bone)*(e[3] as Skin).get_bind_pose(bind)*e[0])*float(e[2][j])
+				sole=minf(sole,point.y)
+			if phi<.62:
+				worst=maxf(worst,absf(sole))
+			else:
+				rear_clear=minf(rear_clear,sole)
+	print("CASEY WEIGHTED RIG: axial samples ",count,", stance sole max error ",worst,", swing min sole height ",rear_clear)
+	return count.min()>80 and worst<.022 and rear_clear>.057
+
+
 func run() -> void:
 	if not check(compare_actual_walk_clips(),"baked walk not correctly rebased"):return
 	await process_frame
@@ -123,7 +185,7 @@ func run() -> void:
 	var ps := probe.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
 	var pa := probe.find_children("*","AnimationPlayer",true,false)[0] as AnimationPlayer
 	preload("res://scripts/character_walk.gd").apply(pa,"casey",ps)
-	var valid := verify_horse_walk_poles(ps,pa)
+	var valid := verify_horse_walk_poles(ps,pa) and verify_weighted_hooves_and_spine(probe,ps,pa)
 	probe.queue_free()
 	if not check(valid,"incorrect fore carpus or hind hock direction"):return
 	var limbs := [walk_skeleton.find_bone("forefetlock.L"),walk_skeleton.find_bone("forefetlock.R")]

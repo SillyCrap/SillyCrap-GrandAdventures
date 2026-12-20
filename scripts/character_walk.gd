@@ -83,6 +83,22 @@ static func _key_casey_articulation(clip: Animation, sk: Skeleton3D, path: NodeP
 		probe.set_bone_parent(bone,sk.get_bone_parent(bone))
 		probe.set_bone_rest(bone,sk.get_bone_rest(bone))
 	probe.reset_bone_poses()
+	var torso: Array[int] = []
+	var torso_tracks: Array[int] = []
+	for label in ["casey_lumbar","casey_withers","casey_upper_neck"]:
+		var joint := sk.find_bone(label)
+		if joint<0:
+			break
+		torso.append(joint)
+		var track := clip.add_track(Animation.TYPE_ROTATION_3D)
+		clip.track_set_path(track,NodePath(String(path)+":"+label))
+		torso_tracks.append(track)
+	if torso.size()==3:
+		for step in 65:
+			var time := float(step)/64.0
+			_casey_walk_body(probe,torso,time)
+			for i in 3:
+				clip.rotation_track_insert_key(torso_tracks[i],time*clip.length,probe.get_bone_pose_rotation(torso[i]))
 	for side in ["L","R"]:
 		for fore in [true,false]:
 			var stems: Array = ["forescapula","frontupper","foreelbow","frontlower","forefetlock","forepastern","forecoffin"] if fore else ["backupper","hindstifle","backlower","hindhock","hindfetlock","hindpastern","hindcoffin"]
@@ -106,10 +122,21 @@ static func _key_casey_articulation(clip: Animation, sk: Skeleton3D, path: NodeP
 				for bone in chain:
 					probe.set_bone_pose_rotation(bone,probe.get_bone_rest(bone).basis.get_rotation_quaternion())
 				var phase := fposmod(float(step)/64.0-contact,1.0)
-				_pose_casey_stride(probe,chain,fore,phase)
+				if torso.size()==3:
+					_casey_walk_body(probe,torso,float(step)/64.0)
+				_pose_casey_stride(probe,chain,fore,phase,side=="R")
 				for i in chain.size():
 					clip.rotation_track_insert_key(tracks[i],float(step)/64.0*clip.length,probe.get_bone_pose_rotation(chain[i]))
 	probe.free()
+
+
+static func _casey_walk_body(sk: Skeleton3D, joints: Array[int], time: float) -> void:
+	var sweep := TAU*time
+	for joint in joints:
+		sk.set_bone_pose_rotation(joint,sk.get_bone_rest(joint).basis.get_rotation_quaternion())
+	_casey_pitch(sk,joints[0],.032*sin(2.0*sweep+.14))
+	_casey_pitch(sk,joints[1],-.044*sin(2.0*sweep-.45))
+	_casey_pitch(sk,joints[2],.071*sin(2.0*sweep-1.12))
 
 
 static func _casey_yz(p: Vector3) -> Vector2:
@@ -137,7 +164,7 @@ static func _casey_pitch(sk: Skeleton3D, bone: int, radians: float) -> void:
 	sk.set_bone_pose_rotation(bone,(rotation*Quaternion(axis,radians)).normalized())
 
 
-static func _pose_casey_stride(sk: Skeleton3D, c: Array[int], fore: bool, phase: float) -> void:
+static func _pose_casey_stride(sk: Skeleton3D, c: Array[int], fore: bool, phase: float, right: bool) -> void:
 	const STANCE := .62
 	var u := clampf((phase-STANCE)/(1.0-STANCE),0.0,1.0)
 	var lift := pow(sin(PI*u),1.45)
@@ -145,11 +172,16 @@ static func _pose_casey_stride(sk: Skeleton3D, c: Array[int], fore: bool, phase:
 	var z := lerpf(front,-front,phase/STANCE) if phase<STANCE else lerpf(-front,front,smoothstep(0.0,1.0,u))
 	var rest := _casey_yz(sk.get_bone_global_rest(c[4]).origin)
 	var roll := .15*smoothstep(.51,.62,phase)*(1.0-smoothstep(.62,.74,phase))
-	var target := rest+Vector2(z,.106*lift+.018*roll)
+	# The unmodified right fore sole floats roughly 15 mm in bind
+	# space. Its stance target is lower than the opposite hoof.
+	var plant_correction := .015 if fore and right else .003
+	var target := rest+Vector2(z,.106*lift+.018*roll-plant_correction*(1.0-lift))
 	# Elevate the forearm from the scapula and retract the upper arm early
 	# in swing. The hind femur stays ahead of the hip throughout its cycle.
 	if fore:
 		_casey_pitch(sk,c[0],-.27*lift)
+		if right:
+			_casey_pitch(sk,c[0],.055*(1.0-lift))
 		var elbow_base := _casey_yz(sk.get_bone_global_rest(c[2]).origin-sk.get_bone_global_rest(c[1]).origin)
 		_casey_aim(sk,c[1],c[2],elbow_base+Vector2(z*.25,-.004+.06*lift))
 	else:

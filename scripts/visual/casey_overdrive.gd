@@ -37,6 +37,7 @@ var _lock_primed: Array[bool] = []
 var _groom_euler := [Vector3.ZERO,Vector3.ZERO,Vector3.ZERO]
 var _groom_velocity := [Vector3.ZERO,Vector3.ZERO,Vector3.ZERO]
 var _ears := Vector2i(-1,-1)
+var _spine := Vector3i(-1,-1,-1)
 var hat_trail := 0.0
 var legs: Array[Vector4i] = []
 var ankles: Array[int] = []
@@ -55,6 +56,7 @@ func _ready() -> void:
 	_groom = Vector3i(sk.find_bone("casey_forelock"),sk.find_bone("casey_mane"),sk.find_bone("casey_mane_back"))
 	_crown_tips = Vector2i(sk.find_bone("casey_crown_fore_tips"),sk.find_bone("casey_crown_nape_tips"))
 	_chest = sk.find_bone("chest")
+	_spine = Vector3i(sk.find_bone("casey_lumbar"),sk.find_bone("casey_withers"),sk.find_bone("casey_upper_neck"))
 	_head = sk.find_bone("head")
 	_neck = sk.find_bone("neck")
 	var head_rest := sk.get_bone_global_rest(_head).affine_inverse()
@@ -113,7 +115,13 @@ func _process_modification_with_delta(delta: float) -> void:
 	if _chest>=0:
 		var left := _buckle(stumble_phase)
 		var right := _buckle(fmod(stumble_phase+.46,1.0))
-		_pose(sk,_chest,.015+.08*maxf(left,right)*(1.0-face_plant)+.69*face_plant)
+		var segmented := _spine.x>=0 and _spine.y>=0 and _spine.z>=0
+		var recoil := maxf(left,right)*(1.0-face_plant)
+		if segmented:
+			_pose(sk,_spine.x,.105*face_plant+.044*recoil)
+			_pose(sk,_spine.y,.115*face_plant+.038*recoil)
+			_pose(sk,_spine.z,-.12*face_plant+.035*sin(phase)*recoil)
+		_pose(sk,_chest,.015+.08*recoil+(.56 if segmented else .69)*face_plant)
 		var parent := sk.get_bone_parent(_chest)
 		var down := sk.get_bone_global_pose(parent).basis.orthonormalized().transposed()*Vector3.DOWN
 		sk.set_bone_pose_position(_chest,sk.get_bone_pose_position(_chest)+down*(.028+.015*maxf(left,right)+.069*face_plant)*blend)

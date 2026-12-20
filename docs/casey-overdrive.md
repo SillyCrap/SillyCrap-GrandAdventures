@@ -28,3 +28,9 @@ Anatomical reference: [University of Minnesota College of Veterinary Medicine, t
 Walking references: [Hodson et al., forelimb kinematics](https://pubmed.ncbi.nlm.nih.gov/10952376/) and [hindlimb kinematics](https://pubmed.ncbi.nlm.nih.gov/11191608/).
 
 The pose pass also compares the visible model against Eadweard Muybridge's [plate 574, Hansel walking free](https://commons.wikimedia.org/wiki/File:Horse_Hansel_walking_side.gif). The swing now uses separate traced angular targets through breakover, tucked cannon, forward knee, and late extension, rather than deriving every airborne pose from the hoof path alone. The relaxed stride stays on the same four-beat timing. These are stylized retargeted poses, not motion capture; the faceplant sprint stays separate.
+
+## Weighted back and neck, measured hoof contact
+
+The playable rig splits its torso-to-head chain with weighted lumbar, withers and upper-neck pivots. The walk adds modest, offset torso and neck motion; the sprint distributes the original chin-skid shape across the spine. The NPC, collider, size, clothes, planted route, saddle bottle mesh, and input bindings are unchanged. The right fore sole gets a separate stance correction for its higher original bind pose rather than sharing the left-foot target. Native tests sample the actual imported skin under each of the four hooves through stance and swing, confirm mesh weights on all three axial joints, and separately exercise walking, sprinting, jumping, striking and swigging.
+
+After regenerating the digital rig, copy it aside, then run `python tools/casey/axial_rig.py casey_before_axial.glb casey_overdrive.glb`. The generator rebinds local geometry to the new pivots while preserving embedded animation translations.
