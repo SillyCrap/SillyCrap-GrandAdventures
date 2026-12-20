@@ -65,7 +65,8 @@ func run() -> void:
 		sk.reset_bone_poses()
 		sk.force_update_all_bone_transforms()
 		var four: bool=d.model in QUADRUPEDS
-		if not four:
+		var boxer: bool=d.model=="belton"
+		if not four and not boxer:
 			for side: String in ["L","R"]:
 				var upper:=sk.find_bone("upperarm."+side)
 				var fore:=sk.find_bone("forearm."+side)
@@ -89,14 +90,14 @@ func run() -> void:
 		platform.position=Vector3(x,y-.029,-.15)
 		stage.add_child(platform)
 		var label:=Label3D.new()
-		label.text=String(d.name).to_upper()+"\n"+("SQUARE STANCE CHECK" if four else "T-POSE CHECK")
+		label.text=String(d.name).to_upper()+"\n"+("SQUARE STANCE CHECK" if four else ("SQUARE BOXER CHECK" if boxer else "T-POSE CHECK"))
 		label.pixel_size=.0044
 		label.font_size=30
 		label.outline_size=6
 		label.modulate=Color("#d7e7f4")
 		label.position=Vector3(x,y-.27,.51)
 		stage.add_child(label)
-		print("NEUTRAL SHEET ",d.name,": ",sk.get_bone_count()," joints / ",("square rest" if four else "T inspection"))
+		print("NEUTRAL SHEET ",d.name,": ",sk.get_bone_count()," joints / ",("square rest" if four else ("square boxer reference" if boxer else "T inspection")))
 	for i in 4: await process_frame
 	for angle: float in [0.0,-37.0]:
 		for j in figures.size():
