@@ -10,7 +10,6 @@ var coals: MultiMeshInstance3D
 var sparks: Smoke
 var _ash: Smoke
 var use_summit_wisp := false
-var _wisp: MeshInstance3D
 var _burn_in := 0.0
 var _phase := 0.0
 static var _flame_texture: Texture2D
@@ -240,9 +239,6 @@ func _process(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	var crosswind := breeze.dot(camera.global_transform.basis.x) if camera else breeze.x
 	core.set_instance_shader_parameter("drift", crosswind * 0.12)
-	if _wisp != null:
-		var finish := _wisp.material_override as ShaderMaterial
-		finish.set_shader_parameter("wind_lean", breeze * .19)
 
 
 
@@ -258,34 +254,9 @@ func light_up() -> void:
 	flame.emitting = true
 	sparks = Smoke.new().build(Vector3(0, 0.43, 0), "campfire_sparks")
 	add_child(sparks)
-	if use_summit_wisp:
-		_start_wisp()
-	else:
-		_ash = Smoke.new().build(Vector3(0, 1.08, 0), "campfire")
-		add_child(_ash)
+	_ash = Smoke.new().build(Vector3(0, 1.08, 0), "summit_campfire" if use_summit_wisp else "campfire")
+	add_child(_ash)
 	set_process(true)
-
-
-func _start_wisp() -> void:
-	_wisp = MeshInstance3D.new()
-	_wisp.name = "SummitFireWisp"
-	var card := QuadMesh.new()
-	card.size = Vector2(1.35, 2.10)
-	_wisp.mesh = card
-	_wisp.position.y = 1.85
-	_wisp.custom_aabb = AABB(Vector3(-1.3,-1.08,-1.3),Vector3(2.6,2.18,2.6))
-	_wisp.visibility_range_end = 39.0
-	_wisp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var finish := ShaderMaterial.new()
-	finish.shader = preload("res://shaders/summit_slow_smoke.gdshader")
-	finish.set_shader_parameter("ember_strength",0.0)
-	finish.set_shader_parameter("density",0.48)
-	finish.set_shader_parameter("width",0.33)
-	finish.set_shader_parameter("speed",0.35)
-	finish.set_shader_parameter("color_dark",Color("#505862"))
-	finish.set_shader_parameter("color_light",Color("#b7bcc4"))
-	_wisp.material_override = finish
-	add_child(_wisp)
 
 
 func checkpoint_position() -> Vector3:

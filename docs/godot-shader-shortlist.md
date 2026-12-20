@@ -33,3 +33,10 @@ The five reviewed upstream code snippets and their notices are stored as [inacti
 1. Preserve routes/collision, split-screen independence, current renderer fallbacks and concept-driven art. Start on one existing asset or small patch with a switch or reversible local material override.
 2. Use the same camera, lighting and weather for before/after. Verify Compatibility and Forward+ before rollout; an author's renderer note isn't a project test. Profile near and far, especially on Android and split-screen if the effect adds geometry, transparent passes, or extra texture samples.
 3. Record chosen site, upstream source and license, matched screenshots, and measured costs in [WORK_CHECKLIST.md](WORK_CHECKLIST.md). Until this is done, keep each candidate marked reference-only.
+
+### Spatial vapor replaces standard smoke cards
+
+Use [the shared spatial vapor effect](SPATIAL_VAPOR.md) for chimney, incense,
+campfire, kiln, mouth and honey-pot smoke. It is not camera-facing; the old
+Summit card remains only as a licensed reference. Keep embers and ash flakes
+separate, and use the small plume budget rather than scaling it up to cloud size.

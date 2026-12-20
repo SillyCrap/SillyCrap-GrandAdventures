@@ -813,27 +813,14 @@ func _exhale_smoke() -> void:
 	if is_instance_valid(jug) and jug.get("trick") != "":
 		return
 	extra["puffs"] = extra.get("puffs", 0) + 1
-	var p := CPUParticles3D.new()
-	p.one_shot = true; p.explosiveness = 0.6; p.amount = 10; p.lifetime = 2.4
-	p.direction = Vector3(0, 1, 0.4); p.spread = 25; p.initial_velocity_min = 0.3; p.initial_velocity_max = 0.7
-	p.gravity = Vector3(0, 0.25, 0); p.scale_amount_min = 0.25; p.scale_amount_max = 0.6
-	var sc := Curve.new(); sc.add_point(Vector2(0, 0.4)); sc.add_point(Vector2(1, 1.6)); p.scale_amount_curve = sc
-	var q := QuadMesh.new(); q.size = Vector2(1, 1)
-	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.albedo_texture = WindFx.puff_texture(); m.vertex_color_use_as_albedo = true
-	q.material = m; p.mesh = q
-	var ramp := Gradient.new(); ramp.set_color(0, Color(0.85, 0.85, 0.8, 0.5)); ramp.set_color(1, Color(0.85, 0.9, 0.85, 0.0))
-	p.color_ramp = ramp
-	p.emitting = false
 	var lip: Node3D = face_pose.smoke_socket() if face_pose else null
 	var at := lip.global_position if lip else model_root.to_global(Vector3(0, height * 0.82, height * 0.28))
-	model_root.add_child(p)
-	p.top_level = true
-	p.global_position = at
-	p.direction = (Vector3(sin(facing), 0, cos(facing)) * 0.44 + Vector3.UP * 0.80).normalized()
-	p.emitting = true
-	get_tree().create_timer(3.0, false).timeout.connect(p.queue_free)
+	var direction := (Vector3(sin(facing), 0, cos(facing)) * .44 + Vector3.UP * .80).normalized()
+	var plume := Smoke.new().build(Vector3.ZERO,"exhale")
+	plume.top_level = true
+	model_root.add_child(plume)
+	plume.global_transform = Transform3D(Basis(Quaternion(Vector3.UP,direction)),at)
+
 	if randf() < 0.35 and not speech.speaking():
 		_ambient_say(Folk.pick(["*puff*... far out.", "Mmm. Honey kush.", "*cough cough*", "Whoa.", "This is the good stuff, man."]))
 

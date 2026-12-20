@@ -1,0 +1,88 @@
+extends SceneTree
+## Native-render visual acceptance, not a headless shader test.
+const SOURCE := preload("res://scripts/props/smoke.gd")
+
+func _initialize() -> void:
+	call_deferred(&"run")
+
+func run() -> void:
+	var world := WorldEnvironment.new()
+	world.environment = Environment.new()
+	world.environment.background_mode = Environment.BG_COLOR
+	world.environment.background_color = Color(.09,.10,.12)
+	root.add_child(world)
+	var emitter := SOURCE.new().build(Vector3.ZERO, "chimney")
+	root.add_child(emitter)
+	var cam := Camera3D.new()
+	root.add_child(cam)
+	cam.make_current()
+	cam.look_at_from_position(Vector3(2.0, 2.4, 7.5),Vector3(0,1.4,0))
+	var screen := MeshInstance3D.new()
+	screen.mesh = BoxMesh.new()
+	screen.scale = Vector3(4,4,.12)
+	screen.position = Vector3(.5,1.6,2.0)
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = Color(.1,.25,.4)
+	screen.material_override = material
+	root.add_child(screen)
+	for projection in [Camera3D.PROJECTION_PERSPECTIVE,Camera3D.PROJECTION_ORTHOGONAL]:
+		cam.projection = projection
+		cam.size = 5.0
+		screen.hide()
+		emitter.hide()
+		var empty := await _frame()
+		emitter.show()
+		var smoke := await _frame()
+		assert(_changes(empty,smoke)>100,"No spatial plume rendered")
+		screen.show()
+		emitter.hide()
+		var empty_wall := await _frame()
+		emitter.show()
+		var smoke_wall := await _frame()
+		assert(_changes(empty_wall,smoke_wall,Rect2i(Vector2i(smoke_wall.get_size()/2)-Vector2i(20,20),Vector2i(40,40)))==0,
+			"Smoke leaked through opaque wall in projection %d"%projection)
+	screen.hide()
+	var incense := SOURCE.new().build(Vector3(-2.0,.3,0), "incense")
+	root.add_child(incense)
+	assert(incense.mesh == null and incense.get_node("VaporVolume").mesh is BoxMesh)
+	var site = load("res://scripts/props/campfire.gd").new()
+	site.use_summit_wisp = true
+	root.add_child(site.build(Vector3(2,0,0)))
+	site.light_up()
+	assert(site.lit and site.sparks.mesh is QuadMesh and site._ash.get_node("VaporVolume").mesh is BoxMesh)
+	var exhale := SOURCE.new().build(Vector3(0.0,1.0,0.0), "exhale")
+	root.add_child(exhale)
+	exhale.set_process(false)
+	exhale._process(.28)
+	assert(float(exhale._volume_material.get_shader_parameter("density"))>1.0)
+	exhale._process(2.15)
+	assert(exhale.is_queued_for_deletion(),"Mouth vapor did not clean up")
+	var route := OS.get_environment("SPATIAL_VAPOR_PROOF")
+	if not route.is_empty():
+		cam.look_at_from_position(Vector3(-.3, 2.4, 7.5),Vector3(0,1.6,0))
+		cam.size = 5.
+		for i in 150:
+			var t := float(i) / 149.0
+			cam.look_at_from_position(Vector3(5.0*sin(t*1.15-.42), 2.6, 7.4*cos(t*1.15-.42)),Vector3(0,1.6,0))
+			var pic := await _frame(1)
+			pic.save_png(route + "/world-%03d.png" % i)
+	print("SPATIAL VAPOR PASS: perspective and orthographic visibility, opaque depth clipping, incense and Summit fire without sprite smoke; sparks unchanged")
+	quit()
+
+func _frame(ticks: int = 3) -> Image:
+	for i in ticks:
+		await process_frame
+		await RenderingServer.frame_post_draw
+	return root.get_texture().get_image()
+
+func _changes(left: Image, right: Image, region := Rect2i()) -> int:
+	var rect := region if region.has_area() else Rect2i(Vector2i.ZERO,left.get_size())
+	var count := 0
+	for y in range(rect.position.y,rect.end.y,2):
+		for x in range(rect.position.x,rect.end.x,2):
+			var a := left.get_pixel(x,y)
+			var b := right.get_pixel(x,y)
+			if absf(a.r-b.r)+absf(a.g-b.g)+absf(a.b-b.b)>.025:
+				count += 1
+	return count

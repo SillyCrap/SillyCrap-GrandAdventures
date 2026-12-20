@@ -3,17 +3,20 @@ extends Node3D
 ## exact pot lip, so smoke does not pull along with the Queen once emitted.
 ## Can be attached as a child of the Queen presentation node. No physics/RPC.
 
+const VAPOR := preload("res://shaders/spatial_vapor.gdshader")
+
 const POT_LIP := Vector3(.042,.400,.339)
 const JAR_LIFT := Vector3(.006,.019,.008)
 const PUFF_COUNT := 9
 const PERIOD := .132
 const LIFESPAN := 1.14
 const VIEW_END := 16.0
-var _materials: Array[StandardMaterial3D] = []
-var _puff_image: ImageTexture
+var _material: ShaderMaterial
+var _volume: MeshInstance3D
+var _centers := PackedVector3Array()
+var _strengths := PackedFloat32Array()
 var _source: MeshInstance3D
 var _jar_shape := -1
-var _sprites: Array[MeshInstance3D] = []
 var _starts := PackedVector3Array()
 var _right_at_launch := PackedVector3Array()
 var _forward_at_launch := PackedVector3Array()
@@ -28,14 +31,15 @@ var _was_active := false
 func bind(source: MeshInstance3D) -> bool:
 	if not is_instance_valid(source) or source.mesh == null:
 		return false
-	if not _sprites.is_empty():
+	if is_instance_valid(_volume):
 		return source == _source
 	_source=source
 	for idx in source.mesh.get_blend_shape_count():
 		if source.mesh.get_blend_shape_name(idx)==&"JarAndGrip": _jar_shape=idx
-	_puff_image=_make_texture()
-	var quad:=QuadMesh.new()
-	quad.size=Vector2(.169,.216)
+	var region:=BoxMesh.new()
+	region.size=Vector3.ONE
+	_centers.resize(PUFF_COUNT)
+	_strengths.resize(PUFF_COUNT)
 	_starts.resize(PUFF_COUNT)
 	_right_at_launch.resize(PUFF_COUNT)
 	_forward_at_launch.resize(PUFF_COUNT)
@@ -43,28 +47,23 @@ func bind(source: MeshInstance3D) -> bool:
 	_spawns.fill(-10.0)
 	_scales.resize(PUFF_COUNT)
 	_seed_by_puff.resize(PUFF_COUNT)
-	for i in PUFF_COUNT:
-		var puff:=MeshInstance3D.new()
-		puff.top_level=true
-		puff.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		puff.mesh=quad
-		puff.visibility_range_end=VIEW_END
-		puff.visibility_range_end_margin=2.0
-		puff.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-		var mat:=StandardMaterial3D.new()
-		mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.billboard_mode=BaseMaterial3D.BILLBOARD_ENABLED
-		mat.billboard_keep_scale=true
-		mat.albedo_texture=_puff_image
-		mat.albedo_color=Color(1.,.88,.68,0.)
-		mat.cull_mode=BaseMaterial3D.CULL_DISABLED
-		puff.material_override=mat
-		_materials.append(mat)
-		puff.extra_cull_margin=1.0
-		puff.hide()
-		add_child(puff)
-		_sprites.append(puff)
+	_volume=MeshInstance3D.new()
+	_volume.name="HoneyVaporVolume"
+	_volume.top_level=true
+	_volume.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_volume.mesh=region
+	_volume.visibility_range_end=VIEW_END
+	_material=ShaderMaterial.new()
+	_material.shader=VAPOR
+	_material.set_shader_parameter("column",false)
+	_material.set_shader_parameter("view_end",VIEW_END)
+	_material.set_shader_parameter("rise",2.25)
+	_material.set_shader_parameter("shade",Color(.52,.28,.14))
+	_material.set_shader_parameter("light_tint",Color(1.0,.86,.66))
+	_material.set_shader_parameter("density",2.82)
+	_volume.material_override=_material
+	_volume.hide()
+	add_child(_volume)
 	return true
 
 func pot_position() -> Vector3:
@@ -76,11 +75,11 @@ func _process(delta: float) -> void:
 	step(delta,is_instance_valid(_source) and _source.is_visible_in_tree())
 
 ## Call with near=false on existing NPC visual cooldown to suspend emission.
-## The renderer orients the soft billboards independently for each viewer.
+## Each viewport sees the same spatial vapor, from its own direction.
 func step(delta: float, near: bool) -> void:
 	if not is_instance_valid(_source) or not near:
 		if _was_active:
-			for puff in _sprites: puff.hide()
+			_volume.hide()
 			_spawns.fill(-10.)
 			_next=PERIOD
 		_was_active=false
@@ -101,42 +100,53 @@ func step(delta: float, near: bool) -> void:
 		_forward_at_launch[j]=Vector3(axis.z.x,0,axis.z.z).normalized()
 		_starts[j]=pot_position()+(_right_at_launch[j]*(.014*sin(seed))+Vector3.UP*.013+_forward_at_launch[j]*(.012+.008*cos(seed)))*scale
 		_spawns[j]=_age
-		var puff:=_sprites[j]
-		puff.show()
 		_cursor+=1
 	for j in PUFF_COUNT:
 		# PackedFloat32 spawn time can round slightly above the double
 		# accumulation clock on the emission frame. Never feed negative
 		# phase into the fractional travel power.
 		var t:=maxf(0.0,(_age-_spawns[j])/LIFESPAN)
-		var puff:=_sprites[j]
 		if t>=1.0:
-			if puff.visible: puff.hide()
+			_strengths[j]=0.0
 			continue
 		var seed:=_seed_by_puff[j]
-		var curl:=.047*(sin(t*3.2+seed)-sin(seed))*t
-		var drift:=_right_at_launch[j]*(.386*pow(t,1.19)+curl)
-		drift+=Vector3.UP*(.362*t-.036*t*t)
-		drift+=_forward_at_launch[j]*(.162*t+.025*t*cos(seed))
-		puff.global_position=_starts[j]+drift*_scales[j]
-		var age:=smoothstep(.016,.14,t)*(1.-smoothstep(.25,1.0,t))
-		var spread:=_scales[j]*lerpf(.40,1.22,smoothstep(.0,1.0,t))
-		puff.scale=Vector3.ONE*spread
-		_materials[j].albedo_color=Color(1.0,lerpf(.74,.90,t),lerpf(.39,.73,t),age*.65)
+		var curl:=.036*(sin(t*3.2+seed)-sin(seed))*t
+		var drift:=_right_at_launch[j]*(.245*pow(t,1.19)+curl)
+		drift+=Vector3.UP*(.485*t-.032*t*t)
+		drift+=_forward_at_launch[j]*(.101*t+.021*t*cos(seed))
+		_centers[j]=_starts[j]+drift*_scales[j]
+		_strengths[j]=1.0-smoothstep(.20,1.0,t)
+	_update_volume()
 
-func _make_texture()->ImageTexture:
-	var dim:=56
-	var img:=Image.create_empty(dim,dim,false,Image.FORMAT_RGBA8)
-	var n:=FastNoiseLite.new()
-	n.frequency=.108
-	n.seed=19048
-	for y in dim:
-		for x in dim:
-			var p:=Vector2(x,y)/float(dim-1)*2.-Vector2.ONE
-			var q:=Vector2(p.x+.17*sin(p.y*2.6),p.y*.88)
-			var shape:=q.length()+n.get_noise_2d(x,y)*.28
-			var a:=1.-smoothstep(.12,.96,shape)
-			var bright:=.84+(1.-smoothstep(.035,.68,shape))*.16
-			img.set_pixel(x,y,Color(bright,bright,bright,a))
-	img.generate_mipmaps()
-	return ImageTexture.create_from_image(img)
+
+func _update_volume() -> void:
+	var lip := pot_position()
+	var scale := clampf(_source.global_basis.y.length(),.06,8.0)
+	var points := PackedVector3Array([lip+Vector3.UP*(.018*scale)])
+	var weights := PackedFloat32Array([.43])
+	for offset in [0,2,4,6]:
+		if _cursor <= offset: break
+		var j := (_cursor-1-int(offset))%PUFF_COUNT
+		if _strengths[j]<=.001: break
+		var point := _centers[j]
+		# Don't draw a smoke cable after an encounter relocates or across the map.
+		if point.distance_squared_to(points[-1])>pow(.50*scale,2.0): break
+		points.append(point)
+		weights.append(_strengths[j] * lerpf(.90,.09,float(offset)/6.0))
+	if points.size()<2:
+		_volume.hide()
+		return
+	var bounds := AABB(points[0],Vector3.ZERO)
+	for point in points:
+		bounds=bounds.expand(point)
+	bounds=bounds.grow(.15*scale)
+	_volume.global_transform=Transform3D(Basis.from_scale(bounds.size),bounds.get_center())
+	var trail := PackedVector4Array()
+	trail.resize(5)
+	for i in points.size():
+		var relative := (points[i]-bounds.get_center())/scale
+		trail[i]=Vector4(relative.x,relative.y,relative.z,weights[i])
+	_material.set_shader_parameter("trail",trail)
+	_material.set_shader_parameter("trail_count",points.size())
+	_material.set_shader_parameter("trail_metric",bounds.size/scale)
+	_volume.show()

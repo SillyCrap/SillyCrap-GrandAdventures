@@ -4,7 +4,6 @@ extends RefCounted
 const BATCH := preload("res://scripts/dock_harbor_art.gd")
 const KILN := Vector3(-17.62,.84,40.46)
 const DOOR := Vector3(-23.,.84,37.38)
-const SMOKE := preload("res://shaders/summit_slow_smoke.gdshader")
 const BUCKET := preload("res://assets/shared/world_detail/wooden_bucket_02.glb")
 const CRATE := preload("res://assets/shared/world_detail/wooden_crate_02.glb")
 var pier
@@ -165,23 +164,8 @@ func _furnace() -> void:
 		art.round_piece(p+Vector3(1.7,.73+i*.65,.6),.29,.74,pier._gold)
 		art.round_piece(p+Vector3(1.7,.95+i*.65,.6),.36,.13,pier._iron)
 	art.strut(p+Vector3(1.7,4.26,.60),p+Vector3(.65,4.86,.60),Vector2(.46,.46),pier._gold)
-	var plume := MeshInstance3D.new()
+	var plume := Smoke.new().build(p+Vector3.UP*7.62,"kiln")
 	plume.name="KilnPlume"
-	var card := QuadMesh.new()
-	card.size = Vector2(4.5,7.2)
-	plume.mesh = card
-	plume.position = p+Vector3.UP*11.22
-	plume.custom_aabb=AABB(Vector3(-3,-3.8,-3),Vector3(6,7.6,6))
-	plume.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	plume.visibility_range_end=76.
-	var finish:=ShaderMaterial.new()
-	finish.shader=SMOKE
-	finish.set_shader_parameter("density",.73)
-	finish.set_shader_parameter("width",.34)
-	finish.set_shader_parameter("speed",.45)
-	finish.set_shader_parameter("color_dark",Color("#382c2a"))
-	finish.set_shader_parameter("color_light",Color("#ae9c88"))
-	plume.material_override=finish
 	art.add_child(plume)
 
 # A single close-range copy of each prop from the shared kit. The anvil
