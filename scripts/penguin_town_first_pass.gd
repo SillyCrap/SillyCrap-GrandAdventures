@@ -14,6 +14,9 @@ const DECK_HALF := 11.7
 const EDGE := 13.25
 const THROAT := 1.45
 const LANDING := 7.6
+const FLIGHT_Z := 8.06
+const FLIGHT_END := 14.72
+const FLIGHT_HALF := 1.37
 var _district: StaticBody3D
 var _mountain: Node
 var _parts: Dictionary
@@ -71,10 +74,32 @@ func _gallery(bank: float, index: int) -> void:
 	# Close the exposed edges, leaving only the access notch and the separate
 	# flight-platform viewing end, which also has its own guard.
 	_rail(Vector3(-DECK_HALF,HEIGHT,s*EDGE),Vector3(DECK_HALF,HEIGHT,s*EDGE))
-	_rail(Vector3(-DECK_HALF,HEIGHT,s*LANDING),Vector3(-DECK_HALF,HEIGHT,s*EDGE))
-	_rail(Vector3(DECK_HALF,HEIGHT,s*LANDING),Vector3(DECK_HALF,HEIGHT,s*EDGE))
-	_rail(Vector3(-DECK_HALF,HEIGHT,s*LANDING),at-Vector3(2.18,0,0))
-	_rail(at+Vector3(2.18,0,0),Vector3(DECK_HALF,HEIGHT,s*LANDING))
+	var launch := index == 0 and s > 0.0
+	var receive := index == 1 and s > 0.0
+	_rail(Vector3(-DECK_HALF,HEIGHT,FLIGHT_Z+FLIGHT_HALF if receive else s*LANDING),Vector3(-DECK_HALF,HEIGHT,s*EDGE))
+	_rail(Vector3(DECK_HALF,HEIGHT,FLIGHT_Z+FLIGHT_HALF if launch else s*LANDING),Vector3(DECK_HALF,HEIGHT,s*EDGE))
+	if launch or receive:
+		_gorge_lip(1.0 if launch else -1.0)
+	# Give Larry's wider body a full-width approach; this short ledge
+	# runs alongside the existing gallery and stops at the spire edge.
+	var left_gate := at-Vector3(2.18,0,0)
+	var right_gate := at+Vector3(2.18,0,0)
+	var left_end := Vector3(-DECK_HALF,HEIGHT,s*LANDING)
+	var right_end := Vector3(DECK_HALF,HEIGHT,s*LANDING)
+	if launch or receive:
+		var shoulder := Vector3(0,0,-.45)
+		var edge_a := right_gate if launch else left_end
+		var edge_b := right_end if launch else left_gate
+		_box("deck",(edge_a+edge_b+shoulder)*.5-Vector3.UP*.22,
+			Vector3(edge_b.x-edge_a.x,.44,.47),true)
+		if launch:
+			right_gate+=shoulder
+			right_end+=shoulder
+		else:
+			left_gate+=shoulder
+			left_end+=shoulder
+	_rail(left_end,left_gate)
+	_rail(right_gate,right_end)
 	# Triangulated timber cornices are tied into the actual pad. A shoulder
 	# column is sunk into the sampled terrain rather than ending in midair.
 	for x in [-9.0,-4.4,4.3,9.2]:
@@ -84,6 +109,40 @@ func _gallery(bank: float, index: int) -> void:
 		_foundation(Vector3(x,HEIGHT-.39,s*11.62),1.15)
 	for x in [-9.0, -4.55, 4.35, 8.75]:
 		_box("timber",Vector3(x,HEIGHT+.048,s*8.43),Vector3(.073,.055,.71))
+
+
+func _gorge_lip(wing: float) -> void:
+	var launch := wing > 0.0
+	var start := Vector3(wing*(DECK_HALF-.048),HEIGHT,FLIGHT_Z)
+	var nose := Vector3(wing*FLIGHT_END,HEIGHT+(.72 if launch else -.16),FLIGHT_Z)
+	# Stable, non-physical endpoints for later flock paths and scene cameras.
+	var endpoint := Marker3D.new()
+	endpoint.name = "WindLaunchPoint" if launch else "WindLandingPoint"
+	endpoint.position = nose
+	_district.add_child(endpoint)
+	_ramp(start,nose,FLIGHT_HALF*2.0)
+	# Two clearly separate small lips, never a deck through the air.
+	for side_: float in [-1.0,1.0]:
+		var rail_offset := Vector3(0,0,side_*FLIGHT_HALF)
+		_rail(start+rail_offset,nose+rail_offset)
+		_box("red",nose+Vector3(0,.40,side_*(FLIGHT_HALF+.14)),Vector3(.24,1.06,.24))
+		_box("honey",nose+Vector3(0,.96,side_*(FLIGHT_HALF+.14)),Vector3(.30,.18,.30))
+		_beam("timber",nose-Vector3.UP*.26+rail_offset,
+			Vector3(wing*(DECK_HALF-1.25),HEIGHT-1.52,FLIGHT_Z+side_*.81),.21)
+	_box("honey",nose+Vector3(-wing*.25,-.02,0),Vector3(.16,.13,FLIGHT_HALF*1.94))
+	var marker := Label3D.new()
+	marker.text = "WIND LAUNCH\nJUMP TOWARD THE GOLD POSTS" if launch else "WIND LANDING"
+	marker.font_size = 32
+	marker.pixel_size = .010
+	marker.outline_size = 5
+	marker.modulate = Color(1,.83,.44)
+	marker.position = start.lerp(nose,.37)+Vector3(0,1.56,-1.49)
+	marker.rotation.y = -PI*.5
+	_district.add_child(marker)
+	if launch:
+		var lip := preload("res://scripts/visual/spires_wind_launch.gd").new()
+		lip.setup(nose,AXIS)
+		_district.add_child(lip)
 
 
 func _shelf(bank: float, wing: float, market: bool) -> void:

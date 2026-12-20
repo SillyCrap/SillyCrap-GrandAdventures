@@ -65,6 +65,7 @@ var coyote := 0.0
 var buffer := 0.0
 var held_before := false
 var glide := 0.0
+var _spire_wind_speed := 0.0
 var glide_used := false
 var walter_flight := 0.0
 var _walter_from_jump := false
@@ -892,6 +893,15 @@ func _physics_process(dt: float) -> void:
 	var gliding_this_step := glide > 0.0 or walter_flight > 0.0
 	if walter_flight > 0.0 and (not controlled or not can_return_to_checkpoint() or _on_ride_surface(self)):
 		_cancel_walter_flight()
+	if glide <= 0.0:
+		_spire_wind_speed = 0.0
+	if on_floor and inp.jump and has_meta("spire_wind_lip"):
+		var lip = get_meta("spire_wind_lip")
+		if is_instance_valid(lip) and lip.try_depart(self,mv):
+			inp.jump = false
+			buffer = 0.0
+			on_floor = false
+			gliding_this_step = true
 	if on_floor and velocity.y > 1.0:
 		on_floor = false                                    # just launched (a bounce): not standing any more
 	if on_floor:
@@ -928,7 +938,7 @@ func _physics_process(dt: float) -> void:
 	if glide > 0.0 and mv.dot(facing) < -0.5:
 		glide = 0.0                                          # pulled back: stop gliding, drop (to land somewhere small)
 	if glide > 0.0:
-		target = facing * GLIDE_SPEED
+		target = facing * (GLIDE_SPEED if _spire_wind_speed <= 0.0 else _spire_wind_speed)
 		facing = (facing + mv * 1.5 * dt).normalized() if mv.length() > 0.2 else facing   # a little steering
 	if butt > 0.0:
 		target = facing * 13.0
@@ -968,7 +978,7 @@ func _physics_process(dt: float) -> void:
 		trail_t -= dt
 		if trail_t <= 0.0:
 			trail_t = 0.06
-			_puff(Color(0.62, 0.85, 0.35, 0.8), 0.35)
+			_puff(Color(0.62, 0.85, 0.35, 0.8) if _spire_wind_speed <= 0.0 else Color(.80,.92,1.,.62), 0.35)
 	else:
 		velocity.y -= GRAVITY * dt
 
@@ -1488,6 +1498,19 @@ func squish() -> void:
 	event.emit("squished")
 
 
+## Used only by Walter's marked launch lip. Real movement, existing
+## glide steering and ordinary fall recovery; never moves the player's transform.
+func start_spire_wind_glide(heading: Vector3, air_speed: float, seconds: float) -> void:
+	_cancel_walter_flight()
+	jumps = 0
+	coyote = 0.0
+	facing = heading
+	velocity = heading * air_speed + Vector3.UP * 6.3
+	glide = seconds
+	glide_used = true
+	_spire_wind_speed = air_speed
+
+
 func can_return_to_checkpoint() -> bool:
 	return not puppet and not fainted and not roster_dormant and not frozen \
 		and not has_meta("passing") and not has_meta("dolphin_ride") and not has_meta("jade_cart_ride")
@@ -1506,7 +1529,7 @@ func respawn() -> void:
 	var slot := Game.input_slot(prefix) if controlled else 1
 	global_position = Game.checkpoint_for(slot) + Vector3(off, 0.5, 1.5)
 	velocity = Vector3.ZERO
-	glide = 0.0; butt = 0.0
+	glide = 0.0; butt = 0.0; _spire_wind_speed = 0.0
 	for k in 8:
 		_puff(Color(1, 1, 1, 0.9), 0.5)
 	respawned.emit()
