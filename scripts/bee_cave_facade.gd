@@ -68,12 +68,12 @@ static func add_to(parent: Node3D, terrain: Terrain, mouth: Vector3) -> void:
 	# The stone carries most of the amber stain. Only a few of the thickest
 	# trails stand proud of the rock, with tapered ends rather than straight tubes.
 	var honey := StandardMaterial3D.new()
-	honey.albedo_color = Color(0.96, 0.57, 0.13)
+	honey.albedo_color = Color(0.89, 0.54, 0.115)
 	honey.vertex_color_use_as_albedo = true
 	honey.roughness = 0.26
 	honey.emission_enabled = true
 	honey.emission = Color(0.97, 0.47, 0.062)
-	honey.emission_energy_multiplier = 0.26
+	honey.emission_energy_multiplier = 0.155
 	honey.clearcoat_enabled = true
 	honey.clearcoat = 0.46
 	honey.clearcoat_roughness = 0.29
@@ -317,7 +317,7 @@ static func _join_tunnel(st: SurfaceTool, terrain: Terrain, mouth: Vector3) -> v
 
 static func _slab(st: SurfaceTool, mouth: Vector3, left: PackedVector3Array,
 		right: PackedVector3Array, index: int) -> void:
-	var depth := 0.48 + 0.29 * sin(index * 2.04) + (0.55 if index in [6,7,9,10] else 0.0)
+	var depth := 0.33 + 0.18 * sin(index * 2.04) + (0.38 if index in [6,7,9,10] else 0.0)
 	var previous := PackedVector3Array()
 	for j in 5:
 		var t: float = [0.0,0.095,0.39,0.89,1.0][j]

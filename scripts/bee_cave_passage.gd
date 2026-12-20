@@ -123,8 +123,9 @@ func build(terrain: Terrain, light_layers: int) -> BeeCavePassage:
 	# A warm inner face follows the real bend of the ramp. The first
 	# roof and floor retain their original shared layer and colliders.
 	near_wall_faces.append_array(visible_recess)
-	var throat := preload("res://scripts/visual/hive_granite.gd").finish(MOUTH,true)
+	var throat := preload("res://scripts/cave_rock_finish.gd").profile("amber_mouth")
 	_surface("MouthRock", near_wall_faces, throat, 1 | light_layers)
+	_entrance_cuts(stations,rims,throat,1 | light_layers)
 	_surface("TunnelFloor", floor_faces, floor_mat, light_layers, false)
 	# The last tunnel protrudes into the chamber so the outdoor cliff
 	# surface can be seen from behind. Give it the cave’s own triplanar
@@ -140,7 +141,7 @@ func build(terrain: Terrain, light_layers: int) -> BeeCavePassage:
 	skylight_ceiling = Vector3(SHAFT.x, shaft_base + ROOF_H - 0.13, SHAFT.y)
 	skylight_surface = Vector3(SHAFT.x, maxf(skylight_ceiling.y + 0.85, terrain.ground_y(SHAFT.x, SHAFT.y) + 0.16), SHAFT.y)
 	skylight_patch = Vector3(SHAFT.x + 0.8, floor_at_z(SHAFT.y - 1.05) + 0.05, SHAFT.y - 1.05)
-	_skylight_roof_joint(stations, rims, cavern_rock, light_layers)
+	_skylight_roof_joint(stations, rims, throat, light_layers)
 	# Warm light bounces into the uneven roof above the inlet; it cannot
 	# reach the boardwalk. The far end stays dark and cool with shaft light.
 	var ledge_glow := OmniLight3D.new()
@@ -280,6 +281,39 @@ func _terminal_bedding(stations: Array[Vector3], rims: Array[PackedVector3Array]
 				var seam1 := Vector3(seam0.x,stations[-1].y+y1,seam0.z)
 				_quad(bedding,seam0,back[k],seam1,back[k+1])
 	_surface("CavernTunnelRockBedding",bedding,rock,mask,false)
+
+
+## Follow the actual first stations with short, staggered broken ledges.
+## Their edges sink back into the parent faces. Stop before the skylight
+## and leave the floor and collision envelope entirely with the passage.
+func _entrance_cuts(stations: Array[Vector3], rims: Array[PackedVector3Array],
+		finish: Material, mask: int) -> void:
+	var faces: Array[Vector3] = []
+	# Each tuple gives the near station, first/last rim indices and relief.
+	for site: Vector4 in [Vector4(4,1,6,.35),Vector4(5,8,12,.39),Vector4(7,3,9,.36),
+			Vector4(8,10,13,.42),Vector4(9,1,4,.33),Vector4(10,6,11,.28),Vector4(11,2,5,.39)]:
+		var i := int(site.x)
+		var last := PackedVector3Array()
+		for k in range(int(site.y),int(site.z)+1):
+			var edge := PackedVector3Array()
+			var dist := minf(k-site.y,site.z-k)
+			var gain := smoothstep(0.0,1.35,dist)
+			var n := 3.7*i + k*2.13
+			var start := rims[i][k]
+			var end := rims[i+2][k]
+			for t: float in [.0,.21,.41,.82,1.0]:
+				var j := clampf(t+sin(n)*t*(1.0-t)*.57,0.,1.)
+				var p := start.lerp(end,j)
+				var center := stations[i].lerp(stations[i+2],j) + Vector3.UP*2.05
+				var toward := (center-p).normalized()
+				var raised := 0.0 if t == 0.0 or t == 1.0 else (1. if t == .41 else .66)
+				p += toward * (raised*gain*(site.w+.13+.07*cos(n))-.13)
+				edge.append(p)
+			if not last.is_empty():
+				for step in 4:
+					_quad(faces,last[step],last[step+1],edge[step],edge[step+1])
+			last = edge
+	_surface("ThresholdLedges",faces,finish,mask,false)
 
 
 static func _stations() -> Array[Vector3]:

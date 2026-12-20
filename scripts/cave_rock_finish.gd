@@ -30,7 +30,7 @@ static func profile(id: String) -> ShaderMaterial:
 		_shader.code = STONE
 	var result := ShaderMaterial.new()
 	result.shader = _shader
-	var color: Array = PALETTES.get(id,PALETTES["jade"])
+	var color: Array = PALETTES.get("amber" if id == "amber_mouth" else id,PALETTES["jade"])
 	result.set_shader_parameter("stone_dark",_rgb(color[0]))
 	result.set_shader_parameter("stone_light",_rgb(color[1]))
 	result.set_shader_parameter("stain",_rgb(color[2]))
@@ -38,6 +38,7 @@ static func profile(id: String) -> ShaderMaterial:
 	result.set_shader_parameter("ambient_fill",color[4])
 	result.set_shader_parameter("worn_floor",color[5])
 	result.set_shader_parameter("amber",id.begins_with("amber"))
+	result.set_shader_parameter("mouth",id == "amber_mouth")
 	result.set_shader_parameter("glazed",id == "wet_jade")
 	result.set_shader_parameter("datum",-58.5 if id.begins_with("amber") else -205.0)
 	result.set_shader_parameter("relief_map",_relief())
@@ -105,6 +106,7 @@ uniform float vertex_mix = 0.0;
 uniform float ambient_fill = .06;
 uniform float worn_floor = 0.0;
 uniform bool amber = false;
+uniform bool mouth = false;
 uniform bool glazed = false;
 uniform float datum = -205.0;
 uniform sampler2D relief_map : repeat_enable,filter_linear_mipmap;
@@ -141,6 +143,11 @@ void fragment(){
 	float shear=land(vec2(q.x*.24-q.z*.22,q.y*.40+q.x*.11)+5.19);
 	float broken=land(vec2(q.x*.60+q.z*.44,q.y*.64-q.z*.24)+19.17);
 	highp float fold_y=q.y-datum;
+	if (mouth) {
+		// Keep local folds short near daylight. Recover the chamber
+		// coordinate field before the last passage joint.
+		fold_y -= 27.*(1.-smoothstep(148.,153.,-q.z));
+	}
 	float bank=land(vec2(q.x*.09+q.z*.12,fold_y*.33)+31.1);
 	highp float bed=fold_y*(1.15+.66*mass)+q.x*.193-q.z*.382
 		+bank*1.39+shear*1.14+broken*.65;
@@ -177,6 +184,15 @@ void fragment(){
 		+ (amber?.18:.09)*damp*dust;
 	ALBEDO=mix(pigment,stain,stain_weight)*(1.-damp*.12);
 	EMISSION=ALBEDO*ambient_fill;
+	if (mouth) {
+		// A pocket of indirect light just before the skylight. Match the
+		// unlit passage at the last ring, including the normal detail.
+		float core = smoothstep(136.,146.,-q.z)*(1.-smoothstep(149.,153.,-q.z));
+		core *= 1.-smoothstep(-29.,-24.,q.y);
+		float pitting = clamp(.31*mass+.36*dust+.25*broken+.19*ledge-.22*break_seam,0.,1.);
+		float vein = smoothstep(.47,.76,broken+.22*ochre-.22*break_seam);
+		EMISSION += vec3(1.,.496,.139)*core*(.13+.49*pitting+.26*vein);
+	}
 	// True signed slopes from baked channels, plus light working across the
 	// larger bed strata. No displacement of walk planes or wall edges.
 	vec3 small=project_gradient(x.rg*2.-1.,y.rg*2.-1.,z.rg*2.-1.,weights);

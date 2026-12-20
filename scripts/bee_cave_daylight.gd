@@ -49,18 +49,13 @@ static func _build_sleeve(parent: Node3D, ceiling: Vector3, surface: Vector3, ra
 			var b := _rim_point(ceiling, surface, radius, band + 1, facet, rim_pitch)
 			var c := _rim_point(ceiling, surface, radius, band, facet + 1, rim_pitch)
 			var d := _rim_point(ceiling, surface, radius, band + 1, facet + 1, rim_pitch)
-			var color := _stone_color(facet, band)
-			_vertex(st, a, color)
-			_vertex(st, b, color)
-			_vertex(st, c, color)
-			_vertex(st, c, color.darkened(0.07))
-			_vertex(st, b, color.darkened(0.07))
-			_vertex(st, d, color.darkened(0.07))
+			for point: Vector3 in [a,b,c,c,b,d]:
+				st.add_vertex(point)
 	st.generate_normals()
-	var material := StandardMaterial3D.new()
-	material.vertex_color_use_as_albedo = true
-	material.roughness = 0.96
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	st.index()
+	# Share the actual wall finish at the cut. The open rim still admits
+	# the light shaft. A darker, unlit sleeve read as a plug from the bog.
+	var material := preload("res://scripts/cave_rock_finish.gd").profile("amber_mouth")
 	var rock := MeshInstance3D.new()
 	rock.name = "OpenStoneFissure"
 	rock.mesh = st.commit()
@@ -84,17 +79,6 @@ static func _rim_point(ceiling: Vector3, surface: Vector3, radius: float, band: 
 	var side := Vector3(cos(phase), 0.0, sin(phase)) * radius * scale
 	center.y += side.z * rim_pitch * (1.0 - t)
 	return center + side
-
-
-static func _stone_color(facet: int, band: int) -> Color:
-	var height := float(band) / float(SLEEVE_BANDS.size() - 1)
-	var variance := 0.5 + 0.5 * sin(float(facet) * 2.9 + float(band) * 0.7)
-	return Color(0.18, 0.20, 0.23).lerp(Color(0.36, 0.38, 0.39), 0.72 * height + 0.25 * variance)
-
-
-static func _vertex(st: SurfaceTool, pos: Vector3, color: Color) -> void:
-	st.set_color(color)
-	st.add_vertex(pos)
 
 
 static func _build_shaft(parent: Node3D, ceiling: Vector3, receiving: Vector3, radius: float) -> void:

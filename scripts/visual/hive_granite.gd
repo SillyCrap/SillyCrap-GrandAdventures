@@ -1,18 +1,17 @@
 extends RefCounted
 ## Local stone across the Bee Cave apron, its embedded boulders and the
-## first bend. Use the same packed chip map as the carved cavern beyond.
+## hanging seam. Use the same packed chip map as the carved cavern beyond.
 static var _shader: Shader
 const ROCK := preload("res://scripts/cave_rock_finish.gd")
 
 
-static func finish(mouth: Vector3, tunnel := false) -> ShaderMaterial:
+static func finish(mouth: Vector3) -> ShaderMaterial:
 	if not _shader:
 		_shader = Shader.new()
 		_shader.code = STONE
 	var mat := ShaderMaterial.new()
 	mat.shader = _shader
 	mat.set_shader_parameter("origin", mouth)
-	mat.set_shader_parameter("inside", tunnel)
 	mat.set_shader_parameter("chips", ROCK._relief())
 	return mat
 
@@ -21,7 +20,6 @@ const STONE := """
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
 uniform vec3 origin;
-uniform bool inside;
 uniform sampler2D chips : filter_linear_mipmap, repeat_enable;
 varying highp vec3 pos;
 varying vec3 face;
@@ -52,8 +50,8 @@ void fragment() {
 	vec4 c = texture(chips,p.xy*vec2(.37,.39));
 	vec4 fleck = a*w.x+b*w.y+c*w.z;
 	vec2 bed = vec2(p.x+.37*p.z-.18*p.y,p.y+.26*p.x-.54*p.z);
-	vec4 cloud = texture(chips,bed*vec2(.026,.037)+.32);
-	vec4 fault = texture(chips,bed*vec2(.007,.009)+.45);
+	vec4 cloud = texture(chips,bed*vec2(.061,.074)+.32);
+	vec4 fault = texture(chips,vec2(p.x-.24*p.z,p.y+.28*p.z)*vec2(.018,.020)+.45);
 	float grit = fleck.a-.5;
 	float slab = smoothstep(.485,.713,fault.b);
 	float bedding = smoothstep(.50,.72,cloud.b);
@@ -63,12 +61,12 @@ void fragment() {
 	float split = max(joint,step_cut);
 	float low = 1.-smoothstep(-.30,1.58,p.y+.50*cloud.a);
 	float shadow = clamp(.41*slab+.29*bedding+.25*cloud.a+.21*grit+.10*g.y,0.,1.);
-	vec3 rock = mix(vec3(.11,.105,.12),vec3(.59,.54,.46),shadow);
+	vec3 rock = mix(vec3(.23,.237,.256),vec3(.67,.65,.59),shadow);
 	rock = mix(rock,vec3(.235,.244,.103),smoothstep(.56,.81,cloud.a+grit*.2)*(.46+low*.44));
-	rock *= (1.-.68*split)*(.88+.29*grit+.22*fleck.b);
+	rock *= (1.-.51*split)*(.88+.29*grit+.22*fleck.b);
 	// Snow lodges only on the exposed high shelves, away from the bog.
-	float cap = smoothstep(4.5,9.7,p.y+1.45*cloud.a)
-		*smoothstep(.48,.81,g.y+.26*grit+.31*(bedding-.5));
+	float cap = smoothstep(4.7,7.8,p.y+1.45*cloud.a)
+		*smoothstep(.34,.69,g.y+.26*grit+.31*(bedding-.5));
 	float recess = 1.-smoothstep(-3.1,.4,p.z);
 	float pocket = 1.-smoothstep(3.1,6.7,length(vec2(p.x,p.y-1.75)));
 	float soot = recess*pocket;
@@ -80,17 +78,9 @@ void fragment() {
 		*(1.-smoothstep(3.2,6.6,p.y+cloud.a));
 	float wet = stain*smoothstep(.24,.70,cloud.a+.28*split+.22*grit);
 	vec3 glow = vec3(1.,.375,.052);
-	if (inside) {
-		float throat = smoothstep(-.4,7.4,-p.z)*(1.-smoothstep(11.,17.7,-p.z));
-		float resin = smoothstep(.35,.81,cloud.a+grit*.19+.36*split);
-		rock *= vec3(.66,.47,.31);
-		wet = max(wet,resin*.59);
-		EMISSION = glow*throat*(.075+.48*shadow+.32*resin)*(.96-.54*split);
-	} else {
-		rock *= (1.-soot*.53)*(1.-low*.26);
-		EMISSION = glow*(.085*soot + (.16+.39*split)*wet);
-	}
-	vec3 paint = mix(rock,vec3(.91,.43,.073),wet*(inside?.38:.85));
+	rock *= (1.-soot*.29)*(1.-low*.21);
+	EMISSION = glow*(.062*soot + (.10+.24*split)*wet) + rock*.11;
+	vec3 paint = mix(rock,vec3(.89,.49,.14),wet*.66);
 	ALBEDO = OUTPUT_IS_SRGB ? paint : pow(max(paint,vec3(0.)),vec3(2.2));
 	ROUGHNESS = mix(.94,.28,wet);
 	SPECULAR = mix(.22,.57,wet);
