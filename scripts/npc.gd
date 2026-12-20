@@ -2306,7 +2306,8 @@ func _animate(dt: float) -> void:
 			roll = 0.0 if resting else sin(clock * 3.0) * 0.08
 			pitch = 0.0 if resting else 0.1
 			if queen_honey_fx != null:
-				queen_honey_fx.set_seat_floor(_queen_rest_y if resting else INF)
+				var near_seat := is_finite(_queen_rest_y) and global_position.y-_queen_rest_y<.115
+				queen_honey_fx.set_seat_floor(_queen_rest_y if near_seat else INF)
 		_:
 			roll = sin(phase) * 0.05 if moving else 0.0
 			bob = absf(sin(phase)) * 0.07 * height if moving else 0.0

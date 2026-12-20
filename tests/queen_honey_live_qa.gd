@@ -49,7 +49,8 @@ func run() -> void:
 	if not check(queen.anim.current_animation=="idle" and queen.anim.is_playing() and wraps>=13 and wraps<=14 and absf(queen.anim.current_animation_length-1.0/14.0)<.001,
 		"wings did not flap on actual NPC animation clock"):return
 	if not check(highest-lowest>.12 and queen.home==rest_home and drop_seen,"normal cave hover or close honey drip changed"):return
-	if not check(drips._belly.get_blend_shape_value(drips._sag_index)>.45,
+	if not check(drips._belly.get_blend_shape_value(drips._sag_index)>.65 and
+		drips._belly_anchor(Vector3(0,.058,.084)).y < -.075,
 		"airborne lower belly did not sag"):return
 	var sat:=false
 	var stretched:=false

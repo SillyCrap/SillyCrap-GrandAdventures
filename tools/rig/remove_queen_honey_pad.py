@@ -130,9 +130,12 @@ def target(v, sit):
   d[:,1]=-.026*envelope*smooth(.011,.095,y)
   d[:,2]=(z-.090)*.17*envelope
  else:
-  d[:,0]=x*.075*envelope
-  d[:,1]=-(.011+.043*smooth(.018,.105,y))*envelope
-  d[:,2]=-.037*envelope
+  # Give the hanging mass a broader silhouette while protecting the
+  # wrists, crown, wings and feet. The shoulder of the shape stays fixed.
+  envelope=(1-smooth(.123,.330,y))*smooth(-.26,-.13,z)*(1-smooth(.222,.36,z))*(1-smooth(.172,.312,abs(x)))
+  d[:,0]=x*.18*envelope
+  d[:,1]=-.202*envelope
+  d[:,2]=-.057*envelope
  return d
 def write_sparse(d):
  ids=np.flatnonzero(np.linalg.norm(d,axis=1)>1e-6)

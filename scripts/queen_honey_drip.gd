@@ -26,7 +26,7 @@ var _lag_velocity := Vector3.ZERO
 var _belly: MeshInstance3D
 var _sag_index := -1
 var _spread_index := -1
-var _sag := .64
+var _sag := .82
 var _sag_speed := 0.0
 
 func set_seat_floor(y: float) -> void:
@@ -110,8 +110,14 @@ func _puddle_mesh() -> ArrayMesh:
 	st.generate_normals()
 	return st.commit()
 
+# Keep the viscous roots on the same patch of belly the asset morph moves.
+func _belly_anchor(p: Vector3) -> Vector3:
+	var m := (1.0-smoothstep(.123,.330,p.y))*smoothstep(-.26,-.13,p.z) \
+		* (1.0-smoothstep(.222,.36,p.z))*(1.0-smoothstep(.172,.312,absf(p.x)))
+	return p+Vector3(p.x*.18,-.202,-.057)*m*_sag
+
 func _deform(dt: float,size: float) -> void:
-	var anchor := to_global(Vector3(0,.058-_sag*.032,.084-_sag*.021))
+	var anchor := to_global(_belly_anchor(Vector3(0,.058,.084)))
 	var grounded := is_finite(_floor_y)
 	var target_lag := Vector3.ZERO
 	if not grounded and _previous_anchor.is_finite():
@@ -130,20 +136,24 @@ func _deform(dt: float,size: float) -> void:
 	_energy = lerpf(_energy,clampf(vertical*.20,-.35,.55),1.0-exp(-8.0*dt))
 	_spread = move_toward(_spread,1.0 if grounded else 0.0,dt*(1.75 if grounded else 1.30))
 	var pose := smoothstep(0.0,1.0,_spread)
-	_sag_speed += ((.63+_energy*.65)*(1.0-pose)-_sag)*82.0*tick
-	_sag_speed *= exp(-7.0*tick)
-	_sag = clampf(_sag+_sag_speed*tick,0.0,1.0)
+	_sag_speed += ((.81+_energy*.78)*(1.0-pose)-_sag)*62.0*tick
+	_sag_speed *= exp(-6.5*tick)
+	var max_sag := 1.0
+	if grounded or _settled:
+		var seat_y := _floor_y if grounded else _lift_from.y-.003
+		# Pressure as the belly touches down, not clipping into the floor.
+		max_sag = clampf(((global_position.y-seat_y)/size+.007)/.202,0.0,1.0)
+	_sag = clampf(_sag+_sag_speed*tick,0.0,max_sag)
 	if _belly != null:
 		_belly.set_blend_shape_value(_sag_index,_sag)
 		_belly.set_blend_shape_value(_spread_index,pose*.83)
-	var sag_offset := _sag*.035
 	if grounded:
 		_lift_from = Vector3(anchor.x,_floor_y+.003,anchor.z)
 	_puddle.global_position = _lift_from
 	var wobble := sin(_t*12.0)*.025*(1.0-pose)*pose
 	_puddle.scale = Vector3(.43*(pose+wobble),.095*pose,.34*(pose-wobble))*size
 	_puddle.visible = _near and _spread>.035
-	_coat.position = Vector3(0,.073-sag_offset,.084-_sag*.022)+_lag*.28
+	_coat.position = _belly_anchor(Vector3(0,.073,.084))+_lag*.28
 	_coat.scale = Vector3(lerpf(.16,.19,pose),.043+maxf(0.0,_energy)*.055,.152)
 	_coat.visible = _near and pose<.91
 	var use_thread := _near and not grounded and _settled and _spread>.07 and anchor.y>_lift_from.y+.014 and anchor.distance_to(_lift_from)<size*.95
@@ -184,7 +194,7 @@ func _process(dt: float) -> void:
 		var trail:=_drops[i]
 		var strand:=trail.strand as MeshInstance3D
 		var bead:=trail.bead as MeshInstance3D
-		var anchor: Vector3=trail.anchor-Vector3(0,_sag*.033,_sag*.019)
+		var anchor := _belly_anchor(trail.anchor)
 		var phase:=fposmod(_t+STAGGER[i],SPANS[i])
 		var grow:=smoothstep(.08,DETACH_AT,phase)
 		var length:=lerpf(.025,.219+maxf(.0,_energy)*.22,grow)
