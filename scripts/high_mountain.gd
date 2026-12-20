@@ -63,6 +63,8 @@ func build(level) -> HighMountain:
 	# Reuse the CPU samples for the outer spurs and partition the same triangles
 	# for per-view culling. Keep the original heightfield for all gameplay.
 	var surface := _mesh()
+	var bores := preload("res://scripts/jade_bores.gd")
+	var cut := bores.carve(self,surface)
 	var land := Node3D.new()
 	land.name = "Land"
 	add_child(land)
@@ -72,10 +74,10 @@ func build(level) -> HighMountain:
 		mi.material_override = Terrain.land_material()
 		land.add_child(mi)
 	_add_outer_spurs(surface)
-	preload("res://scripts/land_cover.gd").install(self, heights, w, d, Vector2(X0, Z0), STEP, 4, 0.5, Rect2())
+	preload("res://scripts/land_cover.gd").install(self, heights, w, d, Vector2(X0, Z0), STEP, 4, 0.5, bores.CLEAR)
 	var body := StaticBody3D.new(); body.name = "Ground"
 	var cs := CollisionShape3D.new(); var hm := HeightMapShape3D.new()
-	hm.map_width = w; hm.map_depth = d; hm.map_data = heights
+	hm.map_width = w; hm.map_depth = d; hm.map_data = cut
 	cs.shape = hm; cs.scale = Vector3(STEP, 1, STEP)
 	body.position = Vector3((X0 + X1) * 0.5, 0, (Z0 + Z1) * 0.5)
 	body.add_child(cs)

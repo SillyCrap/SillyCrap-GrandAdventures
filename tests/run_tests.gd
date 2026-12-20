@@ -2309,17 +2309,16 @@ func test_the_jadeite_mine_and_its_stinky_bees() -> void:
 	park(l)
 	put(s, mine.MOUTH + Vector3(4.0, 0.8, 0)); await frames(10)
 	s.forced = {"move": Vector3(-1, 0, 0)}
+	var incline = mine.line_hub.shuttles[5]
 	for i in 120:
 		await physics_frame
-		if mine.visits > 0:
+		if s.global_position.x < -177.:
 			break
-	for _ride_frame in 950:
-		if not s.has_meta("jade_incline_ride") and s.global_position.y < -190.0:
-			break
-		await physics_frame
-	await frames(5)
 	s.forced = {}
-	check(mine.visits > 0 and s.global_position.y < -190.0, "walk into the mine mouth and you're down the mine (y %.0f)" % s.global_position.y)
+	check(s.global_position.x < -177. and not s.has_meta("passing") and s.global_position.y>159.,
+			"walk to the mine cart without forced boarding")
+	check(incline._len>800. and incline._path[-1].distance_to(mine.entry)<14.,
+			"the incline track reaches the Exchange shaft")
 	var bee = mine.bees[0]
 	put(l, bee.global_position + Vector3(1.0, -1.0, 0)); await frames(10)
 	var w0: int = l.whiffs

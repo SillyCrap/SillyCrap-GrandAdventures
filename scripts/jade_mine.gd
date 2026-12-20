@@ -9,7 +9,8 @@ class_name JadeMine
 ## Stinky Mine Bees: chipping at the jade to get the honey out, and farting. A lot. Stand too close and you'll
 ## keel over.
 
-const INCLINE := preload("res://scripts/jade_incline_ride.gd")
+const Bores := preload("res://scripts/jade_bores.gd")
+const LongLine := preload("res://scripts/jade_long_line.gd")
 const PAINT := preload("res://scripts/visual/painted_mesh.gd")
 const MOUTH := Vector3(-174.0, 160.0, -800.0)       # the way in, beside the trail past the monastery (facing east)
 const INSIDE := Vector3(-40.0, -205.0, -60.0)       # the mine itself (its own space, deep under everything)
@@ -30,8 +31,7 @@ const WORK_ROWS := [
 ]
 
 var entry := Vector3.ZERO           # where you arrive inside
-var mouth_area: Area3D
-var exit_area: Area3D
+var descent: StaticBody3D
 var far_area: Area3D                # the far end of the great chamber: on out to Mount Gloom
 var far_inside := Vector3.ZERO      # where you arrive coming back in from Mount Gloom
 var gate: Node3D
@@ -40,7 +40,7 @@ var bees: Array = []
 var crystals := 0
 var _seams := {}
 var line_hub: Node3D
-var visits := 0                     # (tests)
+
 var _jade: StandardMaterial3D
 var _dirt: StandardMaterial3D
 var _rock: Material
@@ -66,6 +66,10 @@ func build(level) -> JadeMine:
 	_chamber()
 	GALLERIES.new().build_shaft(self, INSIDE)
 	line_hub.build(self,level.high)
+	descent = LongLine.new().build(Bores.DESCENT,Color("6af4bf"),3)
+	descent.name = "JadeIncline"
+	add_child(descent)
+	line_hub._shuttle(descent.track,5)
 	add_child(line_hub)
 	preload("res://scripts/jade_excavation_relief.gd").dress(self,line_hub.routes)
 	far_area = line_hub.ash_exit
@@ -82,7 +86,7 @@ func _mouth(level) -> void:
 	add_child(gate)
 	GALLERIES.new().build_mouth(gate,level.high)
 	var m := Vector3.ZERO
-	for p in [[Vector3(0.5, 0, -4.4), "rocks_b", 6.5], [Vector3(0.5, 0, 4.4), "rocks_c", 6.5], [Vector3(1.5, 5.0, 0), "rocks_a", 10.0]]:
+	for p in [[Vector3(0.5, 0, -5.72), "rocks_b", 6.5], [Vector3(0.5, 0, 5.72), "rocks_c", 6.5], [Vector3(1.5, 5.0, 0), "rocks_a", 10.0]]:
 		Kit.place(gate, p[1], m + p[0], 0.0, p[2], "box")
 	var wood := Mats.dark_wood()
 	for z in [-2.4, 2.4]:                                              # the timber frame
@@ -104,12 +108,7 @@ func _mouth(level) -> void:
 	for k in 5:                                                        # jade lying about
 		_gcrystal(m + Vector3(-2.5 - k * 1.7, 0, -3.2 + (k % 2) * 6.4), Vector3.UP, 0.5 + (k % 3) * 0.25)
 	gate.add_child(Smoke.new().build(m + Vector3(-0.6, 3.6, 0), "chimney"))  # (the smell, wafting out)
-	mouth_area = Area3D.new()
-	var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = Vector3(1.6, 4.0, 4.2); cs.shape = bs
-	mouth_end = Passage.tunnel(self, MOUTH + Vector3(-0.3, 0, 0), Vector3(-1, 0, 0), 11.0, 4.4, 4.4, true)   # in under the rock, darker and darker
-	mouth_area.add_child(cs); mouth_area.position = mouth_end + Vector3(0, 2.0, 0)
-	mouth_area.body_entered.connect(_on_mouth)
-	add_child(mouth_area)
+	mouth_end = Bores.DESCENT[1]
 
 
 func _mouth_siding(terrain: HighMountain) -> void:
@@ -139,7 +138,7 @@ func _mouth_siding(terrain: HighMountain) -> void:
 	_gbeam(post+Vector3(0,0.98,0),Vector3(0.19,2.05,0.19),wood)
 	_gbeam(post+Vector3(-0.08,1.49,0),Vector3(0.12,0.56,2.23),Mats.wood())
 	_gbeam(post+Vector3(-0.10,0.99,0),Vector3(0.10,0.30,1.68),wood)
-	for entry in [["JADEITE MINE",1.52,0.0058,Color(0.83,0.97,0.72)],["INCLINE TO MINE EXCHANGE",1.00,0.0035,Color(0.95,0.82,0.59)]]:
+	for entry in [["JADEITE MINE",1.52,0.0058,Color(0.83,0.97,0.72)],["CART  •  EXCHANGE",1.00,0.0035,Color(0.95,0.82,0.59)]]:
 		var line := Label3D.new()
 		line.text=entry[0]
 		line.font_size=31
@@ -165,17 +164,6 @@ func _gcrystal(at: Vector3, dir: Vector3, size: float) -> void:
 	_crystal(gate.transform * at, dir, size)
 
 
-func _on_mouth(b) -> void:
-	if b is Pet and not b.puppet and not b.has_meta("passing"):
-		visits += 1
-		_incline(b, entry + Vector3(clampf((b.global_position.z-MOUTH.z)*0.62,-1.0,1.0), 0.23, 0), Vector3.FORWARD)
-
-
-func _on_exit(b) -> void:
-	if b is Pet and not b.puppet and not b.has_meta("passing"):
-		_incline(b, mouth_end + Vector3(2.6, 0.23, clampf((b.global_position.x-INSIDE.x)*0.62,-0.85,0.85)), Vector3.RIGHT)
-
-
 func _on_gloom_from_hub(b) -> void:
 	if b is Pet and not b.puppet and not b.has_meta("passing"):
 		var g = get_parent().get("gloom") if get_parent() else null
@@ -187,29 +175,6 @@ func _on_gloom_from_hub(b) -> void:
 func come_in_far(b) -> void:
 	if b is Pet and not b.puppet and not b.has_meta("passing"):
 		_through(b, far_inside + Vector3(randf_range(-1, 1), 0.6, 0), Vector3(0, 0, 1))
-
-
-## The front station uses the continuous enclosed incline. Old side portals
-## stay untouched until their own routes can be replaced independently.
-func _incline(p: Pet, to: Vector3, look: Vector3) -> void:
-	if p.has_meta("jade_cart_ride") or p.has_meta("dolphin_ride") or p.frozen:
-		return
-	# Area3D bodies signal while physics is flushing. Defer changes to the rider's
-	# collision layers, and keep the current cabin available to its owner only.
-	var m = get_tree().root.get_node_or_null("Main")
-	_start_incline.call_deferred(p,to,look,m)
-
-
-func _start_incline(p: Pet, to: Vector3, look: Vector3, m) -> void:
-	if not is_instance_valid(p) or p.has_meta("passing"):
-		return
-	INCLINE.start(p,to,look,self,m)
-	var f = p.get("friend")
-	if p.has_meta("jade_incline_ride") and p.controlled and f and is_instance_valid(f) \
-			and not f.controlled and not f.fainted and not f.has_meta("passing") \
-			and not f.roster_dormant and (not m or m.players.size() == 1):
-		var shoulder := look.cross(Vector3.UP).normalized() * 1.3
-		INCLINE.start(f,to + shoulder,look,self,m)
 
 
 func _through(p, to: Vector3, look: Vector3) -> void:
@@ -229,12 +194,10 @@ func _through(p, to: Vector3, look: Vector3) -> void:
 func _shaft() -> void:
 	var c := INSIDE
 	entry = c + Vector3(0, 0, 1.6)                                     # (the dark back end of the shaft: walk on in)
-	Passage.zone(c + Vector3(0, 0, -9.0), c + Vector3(0, 0, 2.8), 4.5)
 	_floor(c + Vector3(0, 0, -SHAFT * 0.5 + 2.0), Vector2(9.0, SHAFT + 4.0))
 	for side in [-1.0, 1.0]:                                            # walls, ceiling
 		_wall(c + Vector3(side * 5.5, 3.5, -SHAFT * 0.5 + 2.0), Vector3(2.0, 9.0, SHAFT + 4.0))
 	_wall(c + Vector3(0, 7.5, -SHAFT * 0.5 + 2.0), Vector3(13.0, 2.0, SHAFT + 4.0))
-	_wall(c + Vector3(0, 3.5, 4.5), Vector3(13.0, 9.0, 1.0))           # the back, behind where you come in
 	# Riveted frames and diagonal braces from the mineshaft concepts.
 	# Four bents share a draw, with local bounds for the two ends of the shaft.
 	for section in 2:
@@ -263,12 +226,7 @@ func _shaft() -> void:
 	for k in 6:                                                        # barrels and crates along the sides
 		var side := -1.0 if k % 2 else 1.0
 		_barrel(c + Vector3(side * 3.1, 0, -5.5 - k * 6.0))
-	exit_area = Area3D.new()
-	var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = Vector3(8.0, 4.0, 1.2); cs.shape = bs
-	exit_area.add_child(cs); exit_area.position = c + Vector3(0, 2.0, 3.2)
-	exit_area.body_entered.connect(_on_exit)
-	add_child(exit_area)
-	var way := Label3D.new(); way.text = "INCLINE TO SURFACE  ^"; way.font_size = 48; way.pixel_size = 0.008
+	var way := Label3D.new(); way.text = "CART  •  SURFACE"; way.font_size = 48; way.pixel_size = 0.008
 	way.modulate = Color(1.0, 0.9, 0.6); way.outline_size = 10; way.position = c + Vector3(0, 4.6, 3.9); way.rotation.y = PI
 	add_child(way)
 	var fresh := OmniLight3D.new(); fresh.light_color = Color(0.9, 0.95, 1.0); fresh.light_energy = 1.2; fresh.omni_range = 8.0

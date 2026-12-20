@@ -39,6 +39,7 @@ var _marks := PackedFloat32Array()
 var _len := 0.0
 var _distance := 0.0
 var _speed := 0.0
+var _limits := PackedFloat32Array()
 var _dwell := 0.0
 var _empty := 0.0
 var _locked_at_arrival := false
@@ -262,6 +263,27 @@ func _depart(fetching := false) -> void:
 	_speed = 0.0
 
 
+## On long descents, run fast on the straight track. Limit the speed
+## at bends and crests so the live platform keeps contact with the rider.
+## Both passes use the wagon's braking distance, including on the return.
+func express_profile() -> void:
+	_limits.resize(_path.size())
+	_limits.fill(24.)
+	for i in range(1,_path.size()-1):
+		var a := _path[i]-_path[i-1]
+		var b := _path[i+1]-_path[i]
+		var bend := (a.normalized()-b.normalized()).length()
+		if bend>.001:
+			_limits[i] = clampf(sqrt(4.8*(a.length()+b.length())/bend),6.,24.)
+	_limits[0] = 0.
+	_limits[-1] = 0.
+	for step in [1,-1]:
+		for i in range(1,_path.size()) if step==1 else range(_path.size()-2,-1,-1):
+			var j:int = i-step
+			var max_v := sqrt(_limits[j]*_limits[j]+1.86*BRAKE*absf(_marks[i]-_marks[j]))
+			_limits[i] = minf(_limits[i],max_v)
+
+
 func _advance(dt: float, aboard: Array[CharacterBody3D]) -> void:
 	var target := _len if current_stop == 0 else 0.0
 	var direction := 1.0 if current_stop == 0 else -1.0
@@ -270,6 +292,11 @@ func _advance(dt: float, aboard: Array[CharacterBody3D]) -> void:
 	var express := _fetching and aboard.is_empty()
 	var brake := CALL_BRAKE if express else BRAKE
 	var desired := minf(CALL_SPEED if express else MAX_SPEED, sqrt(2.0 * brake * left))
+	if not _limits.is_empty():
+		var i := _path_ix if direction>0 else _path_ix+1
+		var j := i+1 if direction>0 else i-1
+		desired = minf(sqrt(_limits[j]*_limits[j]+2.*brake*absf(_marks[j]-_distance)),
+				sqrt(_limits[i]*_limits[i]+2.*ACCEL*absf(_marks[i]-_distance))+.4)
 	_speed = move_toward(_speed, desired, dt * ((CALL_ACCEL if express else ACCEL) if _speed < desired else brake))
 	var step := minf(left, _speed*dt)
 	_distance += direction * step

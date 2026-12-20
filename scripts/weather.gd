@@ -72,7 +72,7 @@ func now() -> Array:
 
 ## Keep the old far-below-world rooms independent of the walk-in cave's latitude.
 static func underground(at: Vector3) -> bool:
-	return at.y < -150.0
+	return at.y < -150.0 or preload("res://scripts/jade_bores.gd").contains(at)
 
 
 func cover_at(at: Vector3) -> float:

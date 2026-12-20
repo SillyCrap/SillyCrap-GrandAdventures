@@ -1,0 +1,153 @@
+extends RefCounted
+## Survey in world metres. Keep one profile for terrain cuts, weather,
+## walk collision, track visuals and the actual moving wagon.
+const DESCENT := [
+	Vector3(-174.3,160,-800),Vector3(-183,160,-800),Vector3(-183,160,-794),
+	Vector3(-183,146,-768),Vector3(-164,98,-683),Vector3(-140,40,-582),
+	Vector3(-136,-20,-480),Vector3(-116,-78,-376),Vector3(-93,-137,-272),
+	Vector3(-85,-168,-202),Vector3(-79,-183,-114),Vector3(-73,-195,-63),
+	Vector3(-65,-204,-38),Vector3(-40,-205,-38),Vector3(-40,-205,-56)
+]
+const CLEAR := Rect2(-198,-808,58,151)
+const HALF := 3.32
+static var lines := {}
+static var cells := {}
+
+
+static func line(knots: Array) -> PackedVector3Array:
+	if lines.has(knots):
+		return lines[knots]
+	var points := PackedVector3Array([knots[0]])
+	for i in range(1,knots.size()):
+		var p: Vector3 = knots[i]
+		var a: Vector3 = knots[i-1]
+		var b: Vector3 = knots[mini(i+1,knots.size()-1)]
+		var reach := minf(14.,minf(a.distance_to(p),b.distance_to(p))*.44)
+		var enter := p.move_toward(a,reach)
+		var leave := p.move_toward(b,reach)
+		var last := points[-1]
+		var count := ceili(last.distance_to(enter)/2.4)
+		for j in count:
+			points.append(last.lerp(enter,float(j+1)/count))
+		count = ceili(reach*1.8)
+		for j in count:
+			var t := float(j+1)/count
+			points.append(enter.lerp(p,t).lerp(p.lerp(leave,t),t))
+	lines[knots] = points
+	return points
+
+
+static func _index() -> void:
+	for route in [DESCENT]:
+		var points := line(route)
+		for i in points.size()-1:
+			var a := points[i]
+			var b := points[i+1]
+			var lo := Vector2i(floori((minf(a.x,b.x)-9.)/20.), floori((minf(a.z,b.z)-9.)/20.))
+			var hi := Vector2i(ceili((maxf(a.x,b.x)+9.)/20.),ceili((maxf(a.z,b.z)+9.)/20.))
+			for x in range(lo.x,hi.x):
+				for z in range(lo.y,hi.y):
+					var key := Vector2i(x,z)
+					if not cells.has(key):
+						cells[key] = []
+					cells[key].append([a,b])
+
+
+static func contains(p: Vector3, carving := false) -> bool:
+	if carving and p.x > -174.4 and p.z < -796.:
+		return false
+	if cells.is_empty():
+		_index()
+	var key := Vector2i(floori(p.x/20.),floori(p.z/20.))
+	if not cells.has(key):
+		return false
+	var radius := HALF+.13 if carving else 5.3
+	for segment in cells[key]:
+		var a: Vector3 = segment[0]
+		if absf(p.y-a.y)>10.:
+			continue
+		var b: Vector3 = segment[1]
+		var d := (b-a).slide(Vector3.UP)
+		var t := clampf((p-a).dot(d)/d.length_squared(),0.,1.)
+		var v := p-a.lerp(b,t)
+		if v.x*v.x+v.z*v.z>radius*radius:
+			continue
+		if carving:
+			if v.y>-.13 and v.y<5.38:
+				return true
+		elif v.y> -2.4 and v.y<6.4:
+			return true
+	return false
+
+
+## Cut only where rock actually intersects the tunnels. NaN removes
+## adjacent triangles, so rebuild their shoulders in both meshes.
+static func carve(high: Node3D, surface: Array) -> PackedFloat32Array:
+	var heights: PackedFloat32Array = high.heights.duplicate()
+	var vertices: PackedVector3Array = surface[Mesh.ARRAY_VERTEX]
+	var old: PackedInt32Array = surface[Mesh.ARRAY_INDEX]
+	var keep := PackedInt32Array()
+	var apron := PackedVector3Array()
+	for i in vertices.size():
+		var p := vertices[i]
+		if CLEAR.has_point(Vector2(p.x,p.z)):
+			heights[roundi((p.z-high.Z0)/high.STEP)*high.w+roundi((p.x-high.X0)/high.STEP)] = NAN
+	for i in range(0,old.size(),3):
+		var a := old[i]
+		var b := old[i+1]
+		var c := old[i+2]
+		if CLEAR.has_point(Vector2(vertices[a].x,vertices[a].z)) or CLEAR.has_point(Vector2(vertices[b].x,vertices[b].z)) or CLEAR.has_point(Vector2(vertices[c].x,vertices[c].z)):
+			_refit(vertices[a],vertices[b],vertices[c],apron,4)
+		else:
+			keep.append(a)
+			keep.append(b)
+			keep.append(c)
+	surface[Mesh.ARRAY_INDEX] = keep
+	var body := StaticBody3D.new()
+	body.name = "RockAroundMine"
+	var shape := ConcavePolygonShape3D.new()
+	shape.set_faces(apron)
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	body.add_child(cs)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for p in apron:
+		st.set_color(Color(high._trail_wear(p.x,p.z),Paths.scorch(p.x,p.z),0.,0.))
+		st.add_vertex(p)
+	st.generate_normals()
+	st.index()
+	var rock := MeshInstance3D.new()
+	rock.mesh = st.commit()
+	rock.material_override = Terrain.land_material()
+	body.add_child(rock)
+	high.add_child(body)
+	return heights
+
+
+static func _refit(a: Vector3,b: Vector3,c: Vector3,faces: PackedVector3Array,depth: int) -> void:
+	var mid := (a+b+c)/3.
+	if depth>0 and _near(mid, maxf(a.distance_to(mid),maxf(b.distance_to(mid),c.distance_to(mid)))):
+		var ab := (a+b)*.5
+		var ac := (a+c)*.5
+		var bc := (b+c)*.5
+		_refit(a,ab,ac,faces,depth-1)
+		_refit(ab,b,bc,faces,depth-1)
+		_refit(ac,bc,c,faces,depth-1)
+		_refit(ab,bc,ac,faces,depth-1)
+	elif not contains(mid,true):
+		faces.append(a)
+		faces.append(b)
+		faces.append(c)
+
+
+static func _near(mid: Vector3,r: float) -> bool:
+	if cells.is_empty():
+		_index()
+	var key := Vector2i(floori(mid.x/20.),floori(mid.z/20.))
+	if cells.has(key):
+		for pair in cells[key]:
+			var a: Vector3 = pair[0]
+			if mid.distance_squared_to(a+Vector3.UP*2.6)<pow(6.6+r,2):
+				return true
+	return false

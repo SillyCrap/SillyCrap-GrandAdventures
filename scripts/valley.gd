@@ -248,7 +248,7 @@ static func clear(x: float, z: float) -> bool:
 static func fall_limit(at: Vector3) -> float:
 	if BeeCavePassage.protects_fall(at):
 		return CAVE.y - 10.0
-	if at.y < -150.0:                                                   # independent underground spaces, e.g. Jadeite Mine
+	if at.y < -150.0 or (at.y<0.0 and preload("res://scripts/jade_bores.gd").contains(at)):                                                   # independent underground spaces, e.g. Jadeite Mine
 		return -230.0
 	if at.x < -20.0 and at.z > -150.0 and at.z < 10.0:
 		return Y - 12.0
