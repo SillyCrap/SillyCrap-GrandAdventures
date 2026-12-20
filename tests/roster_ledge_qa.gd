@@ -49,6 +49,7 @@ func run() -> void:
 	block(game,origin,Vector3(72,1,32))
 	block(game,origin+Vector3(9,0.5+HEIGHT/2,0),Vector3(12,HEIGHT,7))
 	var done := 0
+	var first_heights := []
 	for spec in Characters.ALL:
 		var label: String = spec.name
 		var player = p1 if label == "Stiffles" else p2
@@ -65,8 +66,12 @@ func run() -> void:
 		pet.forced = {"jump":true,"hold":true}
 		await wait_frames(1)
 		pet.forced = {"hold":true}
-		await wait_frames(17)
-		if not ensure(not pet.is_on_floor() and pet.global_position.y>start.y+0.65,label+" first jump failed"): return
+		var gravity := 18.5 if label == "Walter" else 30.0
+		await wait_frames(maxi(5,roundi(float(pet.jump_v)*60.0/gravity)-1))
+		var first: float = pet.global_position.y-start.y
+		if not ensure(not pet.is_on_floor() and first>.32,label+" first jump failed"): return
+		first_heights.append(first)
+		if label == "Walter" and not ensure(first<.72 and pet.tilt>.17,"Walter's low belly flop is missing"): return
 		pet.forced = {"jump":true,"hold":true,"move":Vector3.RIGHT}
 		await wait_frames(1)
 		pet.forced = {"hold":true,"move":Vector3.RIGHT}
@@ -80,14 +85,20 @@ func run() -> void:
 		pet.forced = {"hold":true,"move":Vector3.RIGHT}
 		await wait_frames(4)
 		if not ensure(pet.jumps==0 and pet.velocity.y<prev_v+1.3 and pet.walter_flight<=flight_left, label+" got an extra jump"): return
-		await wait_frames(46)
+		for step in 145:
+			if pet.global_position.x >= origin.x+6.0:
+				pet.forced = {"move":Vector3.ZERO}
+			if pet.is_on_floor() and absf(pet.global_position.y-start.y-HEIGHT)<0.14:
+				break
+			await physics_frame
 		pet.forced = {"move":Vector3.ZERO}
-		await wait_frames(21)
+		await wait_frames(12)
 		if not ensure(pet.is_on_floor() and absf(pet.global_position.y-start.y-HEIGHT)<0.14 and pet.jumps==1,
 			"%s did not land or recharge on the %.2fm ledge at %s" % [label,HEIGHT,pet.global_position]): return
 		if not ensure(idle.global_position.distance_to(idle_start)<0.18,label+" changed the other seat"): return
-		print("ROSTER LEDGE: ",label," landed and recharged")
+		print("ROSTER LEDGE: %s first hop %.2fm; landed and recharged" % [label,first])
 		done += 1
+	if not ensure(float(first_heights.max())-float(first_heights.min()) > 1.0,"first hops did not vary meaningfully"): return
 	print("ROSTER LEDGE PASS: ",done," of ",Characters.ALL.size())
 	game.queue_free()
 	await process_frame

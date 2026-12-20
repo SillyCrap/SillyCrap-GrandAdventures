@@ -48,14 +48,15 @@ func run() -> void:
 	await frames(1)
 	bird.forced={"hold":true}
 	await frames(16)
-	if not check(bird.global_position.y>y0+1.0 and bird.walter_flight==0.0,"First jump is not a conventional jump"):
+	if not check(bird.global_position.y-y0>.35 and bird.global_position.y-y0<.72 and bird.tilt>.17 and bird.walter_flight==0.0,"First press did not produce the low nose-down belly flop"):
 		return
 	var start: Vector3 =bird.global_position
 	bird.forced={"jump":true,"hold":true,"move":Vector3.RIGHT}
 	await frames(1)
 	bird.forced={"hold":true,"move":Vector3.RIGHT}
-	await frames(10)
-	if not check(bird.walter_flight>0.75 and bird.cur_anim=="flap" and bird.global_position.y>start.y+.6,
+	await frames(9)
+	var early_gain: float = bird.global_position.y-start.y
+	if not check(bird.walter_flight>0.9 and bird.cur_anim=="flap" and early_gain>0.05 and early_gain<.45,
 		"Second jump did not start actual powered rise and flipper animation"):
 		return
 	var wing_rig: Skeleton3D = bird._find_skeleton(bird.model)
@@ -77,6 +78,8 @@ func run() -> void:
 		"Flap clip selected but a flipper did not actually animate"):
 		return
 	print("WALTER FLIPPERS: left %.1f°, right %.1f° rotation while steering" % [rad_to_deg(max_left),rad_to_deg(max_right)])
+	if not check(bird.global_position.y>start.y+early_gain+.45,"Flapping did not build more height after the opening beat"):
+		return
 	var remaining: float =bird.walter_flight
 	bird.forced={"jump":true,"hold":true,"move":Vector3.RIGHT}
 	await frames(2)
@@ -86,7 +89,7 @@ func run() -> void:
 		"Third tap refreshed flight, steering failed, or the other seat moved"):
 		return
 	bird.forced={"move":Vector3.ZERO}
-	await frames(80)
+	await frames(112)
 	if not check(bird.is_on_floor() and bird.walter_flight==0.0 and bird.jumps==1,"Landing did not end/reset the flutter"):
 		return
 	bird.forced={"jump":true,"hold":true}

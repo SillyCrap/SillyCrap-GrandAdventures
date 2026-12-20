@@ -1264,7 +1264,9 @@ func _char(i: int, dir: int) -> void:
 	char_name_label.text = d.name
 	char_name_label.add_theme_color_override("font_color", d.color)
 	var moves: String = KITS.get(d.kit, "")
-	if d.name == "Casey" and not main.guest and (not main.net or main.net.mode == NetCoop.Mode.OFF):
+	if d.name == "Walter":
+		moves = "A: Belly flop\nA again: Flap and climb"
+	elif d.name == "Casey" and not main.guest and (not main.net or main.net.mode == NetCoop.Mode.OFF):
 		moves = "X: Rope-bottle swing\nRB: Swig (keyboard: C / Num 7)"
 	char_info.text = "%s\n\n%s" % [BLURBS.get(d.name, ""), moves]
 	var pl = main.player(by_slot)

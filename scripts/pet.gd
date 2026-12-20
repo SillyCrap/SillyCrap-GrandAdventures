@@ -17,7 +17,8 @@ signal event(kind: String)
 const GRAVITY := 30.0
 const FATAL_DROP := 14.0            # metres below the takeoff surface; hops and short falls still survive
 const HARD_LANDING_SPEED := 19.0
-const WALTER_FLAP_TIME := 1.10
+const WALTER_FLOP_GRAVITY := 18.5
+const WALTER_FLAP_TIME := 1.42
 const WALTER_FLAP_SPEED := 8.8
 const GLIDE_TIME := 1.4
 const GLIDE_SPEED := 11.0
@@ -55,6 +56,7 @@ var speed := 6.5
 const WALK := 0.42                  # walking pace, as a share of a full run (hold sprint to run)
 var jump_v := 11.5
 var double_v := 9.5
+var _bounce_launch_base := 11.5
 var can_double := true
 var body_h := 1.05
 ## Which way they face, flat (unit).
@@ -67,6 +69,8 @@ var held_before := false
 var glide := 0.0
 var _spire_wind_speed := 0.0
 var glide_used := false
+const RECOVERY_SHAKE_TIME := .49
+var _recovery_shake_left := 0.0
 var walter_flight := 0.0
 var _walter_from_jump := false
 var butt := 0.0
@@ -147,6 +151,9 @@ func setup(kind, player_prefix: String) -> void:
 	name = char_name
 	if kit == "llama":
 		speed = 7.5; jump_v = 9.0
+	_bounce_launch_base = jump_v
+	jump_v = float(def.get("jump",jump_v))
+	double_v = float(def.get("follow_jump",double_v))
 	# All selectable pets share basic ledge access. Walter still uses his own second-press flutter.
 	var shape := CollisionShape3D.new()
 	col = shape
@@ -278,6 +285,7 @@ func set_roster_dormant(dormant: bool) -> void:
 		return
 	roster_dormant = dormant
 	if dormant:
+		_recovery_shake_left = 0.0
 		_pit_recovery.reset()
 		_unassisted_drop_start = INF
 		controlled = false
@@ -317,6 +325,7 @@ func set_roster_dormant(dormant: bool) -> void:
 
 ## Back again (Stiffles and Larry return as sidekicks): standing, solid, with a poof.
 func revive(at: Vector3) -> void:
+	_recovery_shake_left = 0.0
 	_cancel_walter_flight()
 	_unassisted_drop_start = INF
 	_pit_recovery.reset()
@@ -337,7 +346,7 @@ func _ready() -> void:
 	if sk:
 		rig = PetRig.new().setup(self, sk, who)
 		add_child(rig)
-		rig.got_up.connect(func(): event.emit("got_up"))
+		rig.got_up.connect(_shake_after_get_up)
 		if who == "larry":
 			preload("res://scripts/props/scarf_cloth.gd").attach(self, model, sk)
 		face_pose = preload("res://scripts/face_pose.gd").on_model(model, float(get_instance_id() % 71) * 0.075, who, self)
@@ -971,8 +980,10 @@ func _physics_process(dt: float) -> void:
 	# Walter gets one brief, steerable flutter per launch, never a permanent flight mode.
 	if walter_flight > 0.0:
 		walter_flight = maxf(0.0, walter_flight - dt)
-		var lift := lerpf(-2.5, 2.1, smoothstep(0.0, WALTER_FLAP_TIME, walter_flight))
-		velocity.y = move_toward(velocity.y, lift, 10.0 * dt)
+		var age := WALTER_FLAP_TIME-walter_flight
+		var climb := lerpf(.85,3.65,smoothstep(0.0,.48,age))
+		var lift := lerpf(climb,.45,smoothstep(.99,WALTER_FLAP_TIME,age))
+		velocity.y = move_toward(velocity.y,lift,9.0*dt)
 	# Fall, or use Larry's separate action glide.
 	elif glide > 0.0:
 		glide -= dt
@@ -982,7 +993,7 @@ func _physics_process(dt: float) -> void:
 			trail_t = 0.06
 			_puff(Color(0.62, 0.85, 0.35, 0.8) if _spire_wind_speed <= 0.0 else Color(.80,.92,1.,.62), 0.35)
 	else:
-		velocity.y -= GRAVITY * dt
+		velocity.y -= (WALTER_FLOP_GRAVITY if _walter_from_jump else GRAVITY) * dt
 
 	# jump: from the ground (a little late is fine), or a second jump in the air
 	if buffer > 0.0 and (on_floor or coyote > 0.0):
@@ -994,7 +1005,8 @@ func _physics_process(dt: float) -> void:
 			jumps = 0
 			_walter_from_jump = false
 			glide = 0.0
-			_jump(7.2)
+			# The second press starts shallow; the flippers build lift over the next several beats.
+			_jump(.85)
 			walter_flight = WALTER_FLAP_TIME
 			_fx("whoosh", -14.0, 1.16)
 		buffer = 0.0
@@ -1003,7 +1015,7 @@ func _physics_process(dt: float) -> void:
 		_jump(maxf(double_v, velocity.y + 2.0))            # preserve the existing second-jump feel
 		buffer = 0.0
 	# let go early: a shorter hop (not off a bounce)
-	if held_before and not inp.hold and velocity.y > 4.0 and not bounced and walter_flight <= 0.0:
+	if held_before and not inp.hold and velocity.y > 4.0 and not bounced and walter_flight <= 0.0 and not _walter_from_jump:
 		velocity.y *= 0.5
 	held_before = inp.hold
 
@@ -1018,9 +1030,17 @@ func _physics_process(dt: float) -> void:
 		_unassisted_drop_start = INF
 	elif was_floor or not is_finite(_unassisted_drop_start):
 		_unassisted_drop_start = global_position.y
+	var flopped := _walter_from_jump and not was_floor
 	move_and_slide()
-	if walter_flight > 0.0 and (is_on_wall() or is_on_ceiling() or is_on_floor()):
+	# A vertical ledge face may stop horizontal travel, but flippers can lift him up it.
+	if walter_flight > 0.0 and (is_on_ceiling() or is_on_floor()):
 		_cancel_walter_flight()
+	if flopped and is_on_floor():
+		_cancel_walter_flight()
+		squash = .24
+		land_t = .18
+		_snow().puff(global_position,.48)
+		_fx("snow_step",-7.0,.86)
 
 	# Recover on actual impact. Check before enabling normal impact ragdoll,
 	# otherwise a very long fall and a minor tumble feel exactly the same.
@@ -1596,7 +1616,14 @@ func _follow_ragdoll() -> void:
 		respawn()
 
 
+## This event comes after the ragdoll stand-up blend, never on an ordinary landing.
+func _shake_after_get_up() -> void:
+	_recovery_shake_left = RECOVERY_SHAKE_TIME if can_return_to_checkpoint() else 0.0
+	event.emit("got_up")
+
+
 func _jump(v: float) -> void:
+	_recovery_shake_left = 0.0
 	velocity.y = v
 	squash = -0.15
 	play_sound("tap", randf_range(0.95, 1.1))
@@ -1636,7 +1663,7 @@ func _action(on_floor: bool) -> void:
 
 
 func _bounce_off(other: Pet) -> void:
-	velocity.y = jump_v * 1.45
+	velocity.y = _bounce_launch_base * 1.45
 	bounced = true
 	jumps = 1 if can_double else 0
 	glide_used = false
@@ -1675,6 +1702,7 @@ func can_return_to_checkpoint() -> bool:
 
 
 func respawn() -> void:
+	_recovery_shake_left = 0.0
 	_cancel_walter_flight()
 	_unassisted_drop_start = INF
 	_pit_recovery.reset()
@@ -1765,10 +1793,26 @@ func _animate(dt: float) -> void:
 			tilt_want += (0.10 if llama else 0.055)*smoothstep(0.0,0.16,land_t)
 	if charging > 0.0:
 		tilt_want = 0.25
+	if who == "walter":
+		if _walter_from_jump and not on_ground:
+			tilt_want = .47*smoothstep(.015,.22,in_air_t)
+			pitch_response = 15.0
+		elif walter_flight > 0.0:
+			var age := WALTER_FLAP_TIME-walter_flight
+			tilt_want = -.14+.065*sin(age*TAU*4.0)
+			pitch_response = 13.0
 	lean = lerpf(lean, roll_goal, minf(1.0, roll_response*dt))
 	tilt = lerpf(tilt, tilt_want, minf(1.0, pitch_response*dt))
-	model_root.rotation.z = lean
-	model_root.rotation.x = tilt
+	if _recovery_shake_left > 0.0 and (not can_return_to_checkpoint() or (rig and rig.ragdolling)):
+		_recovery_shake_left = 0.0
+	var shake := 0.0
+	if _recovery_shake_left > 0.0:
+		var phase := 1.0-_recovery_shake_left/RECOVERY_SHAKE_TIME
+		shake = sin(phase*TAU*2.6)*sin(phase*PI)*.24
+		_recovery_shake_left = maxf(0.0,_recovery_shake_left-dt)
+	# Visual only. Do not steer, stall, or move the standing collision body.
+	model_root.rotation.z = lean+shake
+	model_root.rotation.x = tilt+shake*.32
 	land_t = maxf(0.0, land_t - dt)
 	_look()
 	if rig and rig.springs:                                         # tails, scarves and the bell in the wind
@@ -1820,13 +1864,15 @@ func _animate(dt: float) -> void:
 	elif scooting:
 		want = "scoot"; spd = clampf(Vector2(velocity.x, velocity.z).length() / 4.0, 1.0, 3.0)
 	elif walter_flight > 0.0:
-		want = "flap"; spd = 1.22
+		want = "flap"; spd = 1.62
 	elif glide > 0.0:
 		want = "leap"
 	elif butt > 0.0:
 		want = "headbutt"; spd = 2.0
 	elif not is_on_floor() and (in_air_t > 0.25 or (in_air_t > 0.06 and velocity.y > 1.0)):
 		want = "air"                                          # (a jump; or really off the ground, not a bump at a run)
+	elif _recovery_shake_left > 0.0 and not moving and anim.has_animation("shake"):
+		want = "shake"
 	elif land_t > 0.0:
 		want = "crouch"
 	elif Vector2(velocity.x, velocity.z).length() > speed * (0.55 if cur_anim == "run" else 0.72):   # (no flicker at the edge)

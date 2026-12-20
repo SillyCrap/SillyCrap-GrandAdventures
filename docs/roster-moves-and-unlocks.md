@@ -4,6 +4,8 @@ Design draft, not implemented unless marked. The [current roster](../scripts/cha
 
 **On main:** The five characters who inherited a disabled second jump now get the normal second jump. Existing first-hop heights, movement speed, X actions and Walter’s powered flap stay unchanged. The Main roster regression landed all 11 characters on a 2.30 m test ledge, with one midair boost, reset on landing and the other local seat undisturbed. This is not coverage of every map ledge, a native hardware test or a new download.
 
+**On main: character-specific jump profiles and post-fall recovery.** First hops now vary (Walter’s low belly flop measured 0.64 m, Belton 0.74 m, and Ralph 2.34 m in Main). Walter’s second press builds lift with real flipper animation rather than an instant shove. It can climb a vertical ledge face, but not pass through a ceiling. All 12 playable rigs cleared the same 2.30 m test ledge without getting a third jump. The local get-up shake comes after actual ragdoll recovery and leaves the collision body and controls alone. All 12 showed the shake after a survivable 8 m drop and none shook on the ordinary landing check. LAN puppet presentation and the NPC pass remain open. No claim about every map ledge.
+
 ## Controls and route rules
 
 - Everyone must be able to traverse required routes: a baseline second jump, a walkable alternate when a tall ledge still favors one rig, and no required character swap. Walter keeps his distinctive second-press flap. Character abilities can open optional shortcuts and toys, not lock progression. Test actual routes on the weakest jumper and in both split-screen seats; do not infer that every ledge passes from an arena test.
