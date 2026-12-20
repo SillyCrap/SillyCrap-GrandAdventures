@@ -167,6 +167,7 @@ func build() -> MountainLevel:
 	preload("res://scripts/cloud_dock_headwall.gd").install(self,terrain)
 	valley = Valley.new().build(self)
 	add_child(valley)
+	preload("res://scripts/two_spoons_station.gd").install.call_deferred(self,terrain)
 	hollow = MedusaHollow.new().build(terrain)                          # Medusa's own nook, off the pass
 	add_child(hollow)
 	goat_shrine = GoatShrine.new().build(self)                          # Stiffles' secret shrine, up its pillar

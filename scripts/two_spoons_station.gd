@@ -1,0 +1,247 @@
+extends Node3D
+## Bog-side Honey Patrol counter, deliberately not the separate snowy outpost.
+## The existing trail, Honey Bog boardwalk, and playable Brock/Moo Shu remain
+## unchanged. The parked wagon and shop attendant are scenic station dressing.
+const ASSET := "res://assets/scenery/two_spoons/"
+const SITE := Vector3(-162.0,-31.15,-40.0)
+const APPROACH := [
+	Vector2(-152.0,-41.5),Vector2(-154.1,-41.85),Vector2(-156.5,-41.54),
+	Vector2(-158.15,-41.30),Vector2(-159.03,-41.03),
+]
+const STACK := Color("#5e544a")
+const TIMBER := Color("#4d3525")
+const BRASS := Color("#b9894b")
+var terrain: Node
+var _mats := {}
+
+static func install(level: Node3D, ground: Node) -> Node3D:
+	if level.has_node("TwoSpoonsIceCream"):
+		return level.get_node("TwoSpoonsIceCream")
+	var scene := load(ASSET+"station.glb") as PackedScene
+	var poster := load(ASSET+"2_spoons_poster.jpg") as Texture2D
+	if scene == null or poster == null:
+		return null
+	var station = load("res://scripts/two_spoons_station.gd").new()
+	station.name = "TwoSpoonsIceCream"
+	station.position = SITE
+	station.rotation.y = PI*.5
+	station.terrain = ground
+	level.add_child(station)
+	station._assemble(scene,poster)
+	return station
+
+func _assemble(scene: PackedScene, poster: Texture2D) -> void:
+	var shop := scene.instantiate() as Node3D
+	shop.name = "SuppliedHoneyGasStation"
+	shop.scale = Vector3.ONE*3.15
+	shop.position.y = 1.37
+	add_child(shop)
+	_box(self,Vector3(0,-.20,0),Vector3(5.92,.40,4.25),STACK,"Foundation")
+	_solid(Vector3(0,.94,-.40),Vector3(5.03,2.15,2.82),"ShopWalls")
+	_solid(Vector3(0,.32,1.74),Vector3(1.67,1.05,.59),"PumpFront")
+	_install_spur()
+	_billboard(poster)
+	_notice()
+	_wagon_and_attendant()
+	_counter()
+
+func _box(parent: Node3D, at: Vector3, size: Vector3, color: Color, label := "") -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	var visual := MeshInstance3D.new()
+	visual.mesh = mesh
+	visual.material_override = _finish(color)
+	visual.position = at
+	if not label.is_empty(): visual.name = label
+	parent.add_child(visual)
+	return visual
+
+func _finish(color: Color) -> StandardMaterial3D:
+	if not _mats.has(color):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = color
+		m.roughness = .92
+		_mats[color] = m
+	return _mats[color]
+
+func _solid(at: Vector3, size: Vector3, label: String) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = label
+	body.collision_layer = 1
+	body.collision_mask = 0
+	body.position = at
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	body.add_child(shape)
+	add_child(body)
+	return body
+
+func _install_spur() -> void:
+	# Thin stone verge blended into terrain; no alteration to the main trail.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var length := 0.
+	for i in APPROACH.size()-1: length += APPROACH[i].distance_to(APPROACH[i+1])
+	var ay: float = terrain.ground_y(APPROACH[0].x,APPROACH[0].y)
+	var by: float = terrain.ground_y(APPROACH[-1].x,APPROACH[-1].y)
+	var covered := 0.
+	var last := PackedVector3Array()
+	for i in APPROACH.size()-1:
+		var a: Vector2 = APPROACH[i]
+		var b: Vector2 = APPROACH[i+1]
+		var span: float = a.distance_to(b)
+		var count := ceili(span/.25)
+		for j in count+1:
+			if i>0 and j==0: continue
+			var s := float(j)/count
+			var p := a.lerp(b,s)
+			var t := (covered+span*s)/length
+			var rise: float = lerpf(ay,by,t)
+			var edge := lerpf(1.12,1.42,smoothstep(0.,.55,t))
+			var next := PackedVector3Array()
+			for sign_: float in [-1.,1.]:
+				var z := p.y+sign_*edge
+				var floor: float = terrain.ground_y(p.x,z)
+				var y := maxf(floor,rise)+.035
+				next.append(to_local(Vector3(p.x,y,z)))
+			if not last.is_empty():
+				for v in [last[0],last[1],next[1],last[0],next[1],next[0]]:
+					st.add_vertex(v)
+			last = next
+		covered += span
+	st.generate_normals()
+	var mesh := st.commit()
+	var verge := MeshInstance3D.new()
+	verge.name = "WalkableSideSpur"
+	verge.mesh = mesh
+	verge.material_override = _finish(Color("#777265"))
+	add_child(verge)
+	var host := StaticBody3D.new()
+	host.collision_layer = 1
+	host.collision_mask = 0
+	var col := CollisionShape3D.new()
+	var surface := mesh.create_trimesh_shape()
+	surface.backface_collision = true
+	col.shape = surface
+	host.add_child(col)
+	verge.add_child(host)
+
+func _billboard(art: Texture2D) -> void:
+	var board := Node3D.new()
+	board.name = "TwoSpoonsPosterBoard"
+	board.position = Vector3(-3.67,1.18,1.96)
+	board.rotation.y = -.17
+	add_child(board)
+	var dims := Vector2(1.88,1.88*float(art.get_height())/art.get_width())
+	_box(board,Vector3.ZERO,Vector3(dims.x+.18,dims.y+.18,.16),TIMBER)
+	var face := QuadMesh.new()
+	face.size = dims
+	var paper := StandardMaterial3D.new()
+	paper.albedo_texture = art
+	paper.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var front := MeshInstance3D.new()
+	front.name = "OriginalPosterArt"
+	front.mesh = face
+	front.material_override = paper
+	front.position.z = .096
+	board.add_child(front)
+	for x: float in [-1.,1.]:
+		_box(board,Vector3(x*.84,-1.30,-.10),Vector3(.17,3.4,.18),TIMBER)
+		_box(board,Vector3(x*.63,dims.y*.5+.13,.27),Vector3(.22,.12,.36),BRASS)
+		_box(board,Vector3(x*.63,dims.y*.5+.037,.33),Vector3(.13,.075,.20),Color("#ffe3b2"))
+	var key := OmniLight3D.new()
+	key.name = "WarmPosterWash"
+	key.light_color = Color("#ffe1ba")
+	key.light_energy = .68
+	key.omni_range = 3.8
+	key.position = Vector3(0,dims.y*.5+.02,.63)
+	board.add_child(key)
+
+func _notice() -> void:
+	var art := load(ASSET+"karlson_photo.jpg") as Texture2D
+	if art == null: return
+	var poster := Node3D.new()
+	poster.name = "TornWhereIsKarlson"
+	poster.position = Vector3(-1.38,1.36,-2.263)
+	poster.rotation.y = PI
+	add_child(poster)
+	_box(poster,Vector3(0,0,-.03),Vector3(.64,.86,.06),TIMBER,"RearNoticeBoard")
+	var silhouette := PackedVector2Array([
+		Vector2(-.30,.42),Vector2(.30,.42),Vector2(.30,-.40),Vector2(.10,-.37),
+		Vector2(-.06,-.41),Vector2(-.12,-.29),Vector2(-.18,-.24),
+		Vector2(-.22,-.13),Vector2(-.30,-.075),
+	])
+	var sheet := _finish(Color("#d2b68b"))
+	sheet.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_paper(poster,silhouette,Rect2(-.3,-.42,.60,.84),sheet,.002)
+	var ink := StandardMaterial3D.new()
+	ink.albedo_texture = art
+	ink.albedo_color = Color("#d7b58d")
+	ink.roughness = .95
+	ink.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var photo := PackedVector2Array([
+		Vector2(-.24,.20),Vector2(.24,.20),Vector2(.24,-.33),Vector2(-.06,-.33),
+		Vector2(-.11,-.24),Vector2(-.17,-.19),Vector2(-.20,-.10),Vector2(-.24,-.07),
+	])
+	_paper(poster,photo,Rect2(-.24,-.33,.48,.53),ink,.004)
+	_label(poster,"WANTED\nWhere is Karlson",Vector3(0,.313,.012),.0027,Color("#3b2920"))
+
+func _paper(parent: Node3D, border: PackedVector2Array, rect: Rect2, mat: Material, z: float) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in Geometry2D.triangulate_polygon(border):
+		var p := border[i]
+		st.set_uv(Vector2((p.x-rect.position.x)/rect.size.x,1.-(p.y-rect.position.y)/rect.size.y))
+		st.add_vertex(Vector3(p.x,p.y,z))
+	st.generate_normals()
+	var m := MeshInstance3D.new()
+	m.mesh = st.commit()
+	m.material_override = mat
+	parent.add_child(m)
+
+func _wagon_and_attendant() -> void:
+	var wagon := Node3D.new()
+	wagon.name = "PatrolWagon"
+	wagon.position = Vector3(3.79,-.85,1.16)
+	wagon.rotation.y = .70
+	add_child(wagon)
+	_ground(wagon)
+	var model = Kit.place(wagon,"honey_wagon",Vector3.ZERO,PI*.5,4.)
+	if model:
+		model.name = "AuthoredHoneyPatrolWagon"
+	_actor("badger",self,Vector3(2.51,-.72,3.05),.52,1.12,"StationAttendant")
+	_actor("yak",wagon,Vector3(0,0,3.45),0.,1.52,"WagonDraft")
+
+func _actor(asset: String, parent: Node3D, at: Vector3, yaw: float, size: float, label: String) -> void:
+	var scene := load("res://assets/models/folk/%s.glb" % asset) as PackedScene
+	if scene == null: return
+	var node := scene.instantiate() as Node3D
+	node.name = label
+	node.scale = Vector3.ONE * size
+	node.rotation.y = yaw
+	node.position = at
+	parent.add_child(node)
+	_ground(node)
+
+func _ground(node: Node3D) -> void:
+	var at := node.global_position
+	at.y = terrain.ground_y(at.x,at.z)+.035
+	node.global_position = at
+
+func _label(parent: Node3D, message: String, at: Vector3, size: float, color: Color) -> Label3D:
+	var label := Label3D.new()
+	label.text = message
+	label.position = at
+	label.font_size = 32
+	label.pixel_size = size
+	label.outline_size = 4
+	label.modulate = color
+	parent.add_child(label)
+	return label
+
+func _counter() -> void:
+	# The player can walk right up to the counter. Keep the first install a
+	# scenic stop; the purchase/arrest sequence needs a separate gameplay pass.
+	_label(self,"2 SPOONS ICE CREAM\nHONEY MILK STOP",Vector3(.12,2.74,2.02),.004,Color("#ffe1a3"))
