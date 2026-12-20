@@ -48,7 +48,6 @@ func _connect_landings() -> void:
 	_door("ToMountGloom",chasm_tip,Vector3(.49,0,-.87).normalized(),g_base+g_side*2.2,-g_side,"MOUNT GLOOM")
 	_door("FromMountGloom",g_turn,g_side,chasm_back,Vector3(-.49,0,.87).normalized(),"OLD SURVEY WALK")
 	_failsafe()
-	cavern.aim(Vector3(-6.0,0.4,-16.5))
 	print("GOLDEN_ROUTE fitted from ",c_base," and ",g_base)
 
 
