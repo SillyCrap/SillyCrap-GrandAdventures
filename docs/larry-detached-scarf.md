@@ -24,7 +24,11 @@ To reproduce the geometry, take `assets/models/larry.glb` from commit
 `python tools/rig/rebuild_larry_scarf.py SOURCE.glb OUTPUT.glb`. The tool uses
 NumPy, SciPy and Pillow. It keeps the original cloth artwork, removes the
 matching faces from the skinned body, and adds the constrained fur patch as a
-separate material surface on that body.
+separate material surface on that body. The breastcollar's two leather UV
+islands are explicitly excluded from that cut: dark-red texels at the
+overlap had been mistaken for scarf, opening a white break in the leather
+during the walk. The protected faces retain their original body skin weights,
+material and UVs; the girth, saddle packs and buckles are unchanged.
 
 Native verification:
 - `tests/larry_scarf_qa.gd`: five independently simulated copies of the

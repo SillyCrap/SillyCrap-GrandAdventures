@@ -50,11 +50,25 @@ def select(path):
  face_normal=n[t].mean(1)
  inner=(ctr[:,1]<-.115)&(ctr[:,1]>-.436)&(ctr[:,2]>.515)&(abs(ctr[:,0])<.166)
  inner &= (face_normal[:,2]<.40)&(cr>.33)&(cr<.75)&(cg>cr*.60)&(cg<cr*.99)&(cb>cr*.49)&(cb<cr*.84)
- sel=elig&((vote>=2)|(sc[t].mean(1)>.47)|inner)
+ # Saddle breastcollar islands share color and a few scarf influences
+ # with the red fabric at the overlap. Keep all of these authored leather
+ # faces (even dark-red compressed texels) on the original skinned body.
+ face_uv = uv[t].mean(1)
+ ux, uy = face_uv.T
+ bx, by, bz = ctr.T
+ right = (bx>.07)&(by<-.12)&(by>-.335)&(bz>.46)&(bz<.574)
+ right &= (ux>.525)&(ux<.554)&(uy>.894)&(uy<.954)
+ left = (bx<-.07)&(by<-.07)&(by>-.34)&(bz>.365)&(bz<.568)
+ left &= (ux>.471)&(ux<.492)&(uy>.910)&(uy<1.)
+ protect=left|right
+ if not np.any(left) or not np.any(right):
+  raise ValueError("Expected Larry breastcollar UV islands were not found")
+ print("Protected saddle breastcollar faces", int(right.sum()), int(left.sum()))
+ sel=elig&~protect&((vote>=2)|(sc[t].mean(1)>.47)|inner)
  # Close one-face nicks where a fringe highlight straddles a cut. Expand
  # only in the eligible neck band, never to the harness, face or props.
  for _ in range(4):
-  add=[f for f in np.flatnonzero(elig&~sel) if sum(sel[list(links[f])])>=2 and (vote[f]>=1 or sum(sel[list(links[f])])>=3)]
+  add=[f for f in np.flatnonzero(elig&~sel&~protect) if sum(sel[list(links[f])])>=2 and (vote[f]>=1 or sum(sel[list(links[f])])>=3)]
   sel[add]=True
  groups=[]
  marked=set(np.flatnonzero(sel))
@@ -135,7 +149,7 @@ def stitch(source,output):
  # patch a seam beyond the baked-red paint rather than on its edge.
  grown={int(f) for f in np.flatnonzero(sel)}
  rgb=clr(uv[t].mean(1))
- is_coat=(rgb[:,0]>.63)&(rgb[:,1]>.54)&(rgb[:,2]>.43)&(rgb[:,0]-rgb[:,1]<.20)&(rgb[:,1]-rgb[:,2]<.23)
+ is_coat=~r['protect']&(rgb[:,0]>.63)&(rgb[:,1]>.54)&(rgb[:,2]>.43)&(rgb[:,0]-rgb[:,1]<.20)&(rgb[:,1]-rgb[:,2]<.23)
  for _ in range(1):
   grown |= {f for f in set().union(*(r['links'][f] for f in grown)) if is_coat[f]}
  sel=np.zeros_like(sel);sel[list(grown)]=True
