@@ -17,6 +17,13 @@ For third-party rendering ideas, start with the [shared Godot shader shortlist](
 
 **Quick access:** [Refresh the atlas flyover screenshots](ATLAS_SCREENSHOTS.md) from the current game checkout after a world change.
 
+## Character rig-first workflow
+
+1. **Reference and neutral pose:** gather anatomy and side/front motion references. Use a clean T-pose for humanoids or a square, level stance for quadrupeds.
+2. **Clean the mesh before rigging:** correct baked bends and asymmetry, repair exposed surfaces, preserve UVs, and separate props that need to move.
+3. **Build and validate joints and weights:** test each bend, symmetry, compression, and mesh deformation from front, side, and three-quarter views. Do not use animation to compensate for a bad bind pose.
+4. **Animate after the rig passes:** verify idle, walk, turns, and landings before signature moves or partial ragdoll. Test actual mesh contact and visible motion at gameplay speed in Godot.
+
 ## Build handoff for AI agents
 
 - **Use `main` for shared fixes.** Push each tested, authorized fix as it is ready. Check the remote commit and affected files on `main`, then leave its commit link and test evidence on the item below. Sync before each push and preserve other agents’ changes. Call out a blocked push or unintegrated prototype explicitly.
@@ -97,7 +104,7 @@ Jeff wants a world-wide fidelity overhaul, not one global material swap. Use the
 | ART-05 | P2 · Review / verify | Wind-Bell cast and settlement identity | Check actual Carl (flirting cow) is at Wind-Bell, not a mule or duplicate. Verify Baozi's replacement vendor slot and no missing service. Preserve mixed hub and distinct animal settlements. |
 | BEE-BACKDROP | P1 · On main | Remove the gray sheet inside Bee Cave | The global scenery floor crossed the sloping cave entrance, separate from the earlier cave rock fixes. A small aperture in the scenery-only plane keeps the real steps visible without changing collision. The exact previous Windows source reproduced 20 obstructions; the fix cleared 180 camera and eye-line probes and the two-character return walk. |
 | AUDIO-LOCAL | P1 · On main | Limit ambient thumps to nearby listeners | NPC walking uses quiet nearby steps. Walter's belly flop is an 11 m positional effect, not a global bass hit. NPC tumbles and Casey’s sit-down are local too. Verified the ambient actions and separate combat bass in Godot. |
-| RIG-ANATOMY | P2 · Reference ready | Research → joints → animation for every character | Use [animal movement references](animal-movement-references.md) before starting each rig. Preserve stock clips and inputs. Add hair springs or partial ragdoll only where they improve a specific motion. |
+| RIG-ANATOMY | P2 · Rig-first gate required | Neutral pose → mesh → joints and weights → animation | Follow the [character rig-first workflow](#character-rig-first-workflow) and [animal movement references](animal-movement-references.md). Preserve stock clips and inputs. Add secondary motion only after the rig passes. |
 | CASEY-SPRINT | P2 · On main (local verified) | Casey’s frantic rear-leg sprint | Uses the full joint chain, a level-ground chin skid, and a detachable hat plus the original rope jug. Two local Casey seats passed sprint, prop return, jump, swing, and swig. Network and devices not tested. [Rig and test notes](casey-overdrive.md). |
 | WALTER-FLAP | P2 · On main | Walter double jump and short flight | Second Jump triggers the real flipper animation and a brief steerable flight. A third press can't renew it. Landing resets and transport clears it. Verified with two local seats, including actual motion of both flippers. |
 | UI-INTRO | P2 · On main | One-minute bottom controller hint | Shows on entering play and hides after 60 gameplay seconds. Joining, leaving and layout changes do not reopen it. |
