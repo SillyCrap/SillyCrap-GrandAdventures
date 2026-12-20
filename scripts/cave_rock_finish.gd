@@ -25,6 +25,14 @@ const HIGH_NORMAL := "res://assets/textures/painted/rock_n.png"
 static func profile(id: String) -> ShaderMaterial:
 	if _materials.has(id):
 		return _materials[id]
+	var result := local_profile(id,-58.5 if id.begins_with("amber") else -205.0)
+	_materials[id] = result
+	return result
+
+
+## Rooms with a different elevation or tint must not edit the shared profile.
+## Keep the normal-map quality binding even when the material is private.
+static func local_profile(id: String, datum: float) -> ShaderMaterial:
 	if _shader == null:
 		_shader = Shader.new()
 		_shader.code = STONE
@@ -40,14 +48,13 @@ static func profile(id: String) -> ShaderMaterial:
 	result.set_shader_parameter("amber",id.begins_with("amber"))
 	result.set_shader_parameter("mouth",id == "amber_mouth")
 	result.set_shader_parameter("glazed",id == "wet_jade")
-	result.set_shader_parameter("datum",-58.5 if id.begins_with("amber") else -205.0)
+	result.set_shader_parameter("datum",datum)
 	result.set_shader_parameter("relief_map",_relief())
 	# Existing High/Ultra texture route supplies a second micro-normal scale.
 	# The ordinary quality branch never samples this extra texture.
 	var detail: int = SaveGame.get_setting("texture_detail")
 	GameGraphics.register_texture_detail(result,&"micro_normal",null,
 		PackedStringArray([HIGH_NORMAL,HIGH_NORMAL]),detail,&"use_micro")
-	_materials[id] = result
 	return result
 
 

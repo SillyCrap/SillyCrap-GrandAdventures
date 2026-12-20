@@ -87,11 +87,9 @@ func mass(name_:String,faces:PackedVector3Array,mat:Material)->void:
 	cs.shape=shape
 	body.add_child(cs)
 	kit.add_child(body)
+var timbers := preload("res://scripts/visual/timber_batch.gd").new()
 func box(at:Vector3,w:Vector3,mat:Material,r:float=0.0)->void:
-	var b:=BoxMesh.new();b.size=w
-	var node:=MeshInstance3D.new();node.mesh=b;node.material_override=mat
-	node.position=at;node.rotation.y=r
-	kit.add_child(node)
+	timbers.box(at,w,mat,Basis(Vector3.UP,r))
 func label(at:Vector3,txt:String,yaw_:float)->void:
 	box(at-Vector3(sin(yaw_),0,cos(yaw_))*.055,Vector3(2.92,.56,.09),bark,yaw_)
 	var l:=Label3D.new()
@@ -140,10 +138,8 @@ func build()->Node3D:
 		quad(ground,last[0],ring[0],last[12],ring[12])
 		for j in 12:quad(walls,last[j],last[j+1],ring[j],ring[j+1])
 		last=ring
-	var fmat := STONE.profile("ash_floor")
-	var wmat := STONE.profile("jade_shell")
-	fmat.set_shader_parameter("datum",0.0)
-	wmat.set_shader_parameter("datum",0.0)
+	var fmat := STONE.local_profile("ash_floor",0.0)
+	var wmat := STONE.local_profile("jade_shell",0.0)
 	mass("ContinuousWalkFloor",ground,fmat)
 	mass("CleavedCavernSides",walls,wmat)
 	for i in [4,17,35,50,72,94,111]:
@@ -174,4 +170,5 @@ func build()->Node3D:
 	box(Vector3(-7.9,7.90,-45.38),Vector3(.16,.73,.15),bark)
 	box(Vector3(-7.9,8.17,-45.38),Vector3(.37,.08,.35),bark)
 	lamp(Vector3(-7.9,8.40,-45.38),Color("#fbaf5b"),2.02,10.9)
+	timbers.install(kit,"PitProps")
 	return self

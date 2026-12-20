@@ -28,17 +28,10 @@ func solid_material(c:Color,r:float,g:=0.0,metal:=0.0)->StandardMaterial3D:
 	if g>0.0:
 		m.emission_enabled=true;m.emission=c;m.emission_energy_multiplier=g
 	return m
-func box(p:Vector3,size:Vector3,mat:Material,rotation_:=0.0)->MeshInstance3D:
-	var m:=BoxMesh.new()
-	m.size=size
-	var n:=MeshInstance3D.new()
-	n.mesh=m;n.position=p;n.rotation.y=rotation_;n.material_override=mat
-	scene.add_child(n)
-	return n
-func bar(a:Vector3,b:Vector3,width:float,mat:Material)->MeshInstance3D:
-	var p:=box((a+b)*.5,Vector3(width,a.distance_to(b),width),mat)
-	p.basis=Basis(Quaternion(Vector3.UP,(b-a).normalized()))
-	return p
+var timbers := preload("res://scripts/visual/timber_batch.gd").new()
+var lantern_glow := solid_material(GOLD,.3,1.10)
+func bar(a: Vector3, b: Vector3, width: float, mat: Material) -> void:
+	timbers.beam(a,b,width,mat)
 func quad(dst:PackedVector3Array,a:Vector3,b:Vector3,c:Vector3,d:Vector3)->void:
 	dst.append_array(PackedVector3Array([a,b,c,b,d,c]))
 func geom(tag:String,faces:PackedVector3Array,mat:Material,collision:=false,visible:=true)->void:
@@ -60,8 +53,8 @@ func point_light(p:Vector3,c:Color,e:float,re:float)->void:
 	n.position=p;n.light_color=c;n.light_energy=e;n.omni_range=re
 	scene.add_child(n)
 func lantern(p:Vector3)->void:
-	box(p,Vector3(.27,.36,.27),solid_material(GOLD,.3,1.10))
-	for y in [-.23,.23]: box(p+Vector3.UP*y,Vector3(.42,.10,.42),rope)
+	timbers.box(p,Vector3(.27,.36,.27),lantern_glow)
+	for y in [-.23,.23]: timbers.box(p+Vector3.UP*y,Vector3(.42,.10,.42),rope)
 	point_light(p+Vector3.UP*.14,GOLD,2.4,10.)
 func rock_tower(at:Vector3,r:Vector2,height:float,key:int)->void:
 	var faces:=PackedVector3Array()
@@ -144,8 +137,8 @@ func catwalk(tag:String,pts:PackedVector3Array,width:float,bridge:=false,guard:=
 			var len:=a.distance_to(b)
 			var at:=(a+b)*.5-Vector3.UP*.065
 			var skew:=sin(float(i)*1.78)
-			var board:=box(at,Vector3(width+skew*.11,.14,len*.93),wood,atan2(d.x,d.z)+skew*.041)
-			board.rotation.z=.025*skew
+			var axes := Basis.from_euler(Vector3(0,atan2(d.x,d.z)+skew*.041,.025*skew))
+			timbers.box(at,Vector3(width+skew*.11,.14,len*.93),wood,axes)
 		else:
 			quad(cut,left,nleft,left+previous*.47-Vector3.UP*(2.0+.58*sin(i*.43)),nleft+next*.47-Vector3.UP*(2.0+.58*sin((i+1)*.43)))
 			quad(cut,right,nright,right-previous*.32-Vector3.UP*1.75,nright-next*.32-Vector3.UP*1.75)
@@ -292,12 +285,12 @@ func music() -> AudioStreamWAV:
 	return w
 func build()->Node3D:
 	add_child(scene)
-	basalt=STONE.profile("jade_shell")
-	basalt.set_shader_parameter("datum",0.)
+	basalt=STONE.local_profile("jade_shell",0.0)
 	basalt.set_shader_parameter("stone_dark",Vector3(.067,.067,.072))
 	basalt.set_shader_parameter("stone_light",Vector3(.24,.22,.20))
 	wood=Mats.dark_wood();rope=solid_material(Color("#66503c"),.83);gold=solid_material(Color("#ffca4f"),.25,.7,.73)
 	cavern();honey_surface();crossings();island()
+	timbers.install(scene,"Trestle")
 	point_light(Vector3(-13,10,17),Color("#7b9bc0"),3.7,29.)
 	point_light(Vector3(-14,5,-7),Color("#ffc474"),2.2,29.)
 	point_light(Vector3(3,4,-10),Color("#ffd173"),2.14,35.)
