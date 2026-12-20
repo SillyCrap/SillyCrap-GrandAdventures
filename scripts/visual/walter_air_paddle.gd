@@ -4,6 +4,8 @@ var flyer: Node3D
 var animator: AnimationPlayer
 var _legs: Array[Vector3i] = []
 const FLUTTER_HZ := 5.8
+# Direction from the ankle pivot to the forward tip of Walter's webbed foot.
+const TOE_DIRECTION := Vector3(0.0, -0.185, 0.060)
 var flutter_cycles := 0.0
 
 
@@ -35,12 +37,16 @@ func _process_modification_with_delta(delta: float) -> void:
 	flutter_cycles += maxf(0.0,delta)*FLUTTER_HZ
 	for i in _legs.size():
 		var chain := _legs[i]
-		# A swimming-style flutter: alternating hips, soft knees, and fast ankle flicks.
+		# A swimming-style flutter: alternating hips, soft knees, and loose, pointed feet.
 		# Keep the cadence independent of the wing clip speed or aerial physics.
 		var phase := flutter_cycles*TAU + i*PI
 		_rotate(sk,chain.x,Vector3.RIGHT,(.09+.54*sin(phase))*strength)
 		_rotate(sk,chain.y,Vector3.RIGHT,-.26*sin(phase+.42)*strength)
-		_rotate(sk,chain.z,Vector3.RIGHT,.42*sin(phase+.76)*strength)
+		# The foot trails the leg, then flicks down and rebounds without pointing up.
+		var toe := sk.get_bone_global_pose(chain.z).basis * TOE_DIRECTION
+		var current_pitch := atan2(-toe.y, -toe.z)
+		var target_pitch := deg_to_rad(44.0 + 23.0*sin(phase-1.25) + 5.0*sin(phase*2.0-1.0))
+		_rotate(sk,chain.z,Vector3.RIGHT,-wrapf(target_pitch-current_pitch,-PI,PI)*strength)
 		_rotate(sk,chain.z,Vector3.UP,.10*cos(phase)*strength*(-1.0 if i==0 else 1.0))
 
 

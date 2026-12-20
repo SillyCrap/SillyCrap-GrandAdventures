@@ -43,12 +43,16 @@ func run() -> void:
 		var cam:=Camera3D.new();cam.projection=Camera3D.PROJECTION_ORTHOGONAL;cam.size=1.56
 		root.add_child(cam);cam.look_at_from_position(Vector3(3.8,.7,4.1),Vector3(0,.54,0));cam.make_current()
 		var ui:=CanvasLayer.new();root.add_child(ui)
-		var title:=Label.new();title.position=Vector2(20,18);title.text="WALTER  •  FLUTTER KICK"
+		var title:=Label.new();title.position=Vector2(20,18);title.text="WALTER  •  LOOSE-FOOT FLUTTER"
 		title.add_theme_font_size_override("font_size",24);title.add_theme_constant_override("outline_size",5);ui.add_child(title)
 		anim.speed_scale=1.62
 	var samples: Array = []
+	var toe_pitches: Array[Vector2] = []
 	feet.modification_processed.connect(func():
 		if feet.paddle_strength()>.8:
+			var lt := (sk.get_bone_global_pose(l).basis * Vector3(0.0,-0.185,0.060)).normalized()
+			var rt := (sk.get_bone_global_pose(r).basis * Vector3(0.0,-0.185,0.060)).normalized()
+			toe_pitches.append(Vector2(rad_to_deg(asin(-lt.y)),rad_to_deg(asin(-rt.y))))
 			samples.append([feet.flutter_cycles,sk.get_bone_global_pose(l).origin,sk.get_bone_global_pose(r).origin]))
 	flyer.walter_flight=1.42
 	var count:=0
@@ -59,6 +63,14 @@ func run() -> void:
 			if not check(root.get_texture().get_image().save_png(capture+"/flutter-%03d.png" % count)==OK,"frame save failed"): return
 			count+=1
 	if not check(samples.size()>30,"too few pose samples"): return
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for pitch in toe_pitches:
+		lo = lo.min(pitch)
+		hi = hi.max(pitch)
+	if not check(lo.x>12.0 and lo.y>12.0, "toes point back up during the kick: %s" % str(lo)): return
+	if not check(hi.x-lo.x>35.0 and hi.y-lo.y>35.0, "ankles do not flop enough"): return
+	print("TOE PASS: down-angle min/max per foot ",lo," / ",hi)
 	var cycles:float=samples.back()[0]-samples.front()[0]
 	var left_z:=Vector2(INF,-INF);var right_z:=Vector2(INF,-INF)
 	for sample in samples:
