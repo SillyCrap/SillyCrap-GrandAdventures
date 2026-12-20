@@ -25,6 +25,18 @@ const EYES := {
 	"bears_peak": Vector3(10, 8, 14),
 }
 
+# Fixed player, eye, target and vertical FOV. Keep gameplay fog and both
+# characters in the world. Use the same order before and after a change.
+const APPROACHES := {
+	"bank": [Vector3(-177.1,-29.2,-128.75),Vector3(-176,-27.9,-124.4),Vector3(-181.8,-27.1,-136.4),54.],
+	"inlet": [Vector3(-181,-29.8,-134),Vector3(-182.8,-28.2,-127.9),Vector3(-180.3,-27.6,-136.95),59.],
+	"basin": [Vector3(-171,-29.8,-114),Vector3(-158,-21.4,-120),Vector3(-177.5,-28.6,-128.8),56.],
+	"outside": [Vector3(-154,-30.8,-47),Vector3(-144,-21,-39),Vector3(-179,-30,-82),55.],
+	"dock_trail": [Vector3(59.7,32.25,-65),Vector3(65.8,34.8,-71.2),Vector3(123,53,-60.5),58.],
+	"dock_ravine": [Vector3(59.7,32.25,-65),Vector3(58.4,43.8,-87.4),Vector3(95,42,-63.6),58.],
+	"climb": [Vector3(-120,96,-552),Vector3(-130,99,-548),Vector3(-94,99,-562),56.],
+}
+
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -70,6 +82,10 @@ func _run() -> void:
 		await _capture("passage", Vector3(-178.4, -45.64, -164.5), Vector3(-.45, 4.3, 3.6))
 	if wanted.is_empty() or "ash" in wanted:
 		await _capture("ash", Vector3(-40, -194, -208), Vector3(-.4, 2.58, 4.2))
+	for id: String in APPROACHES:
+		if wanted.is_empty() or id in wanted:
+			var shot: Array = APPROACHES[id]
+			await _frame(id,shot[0],shot[1],shot[2],shot[3],54)
 	if captured == 0 or (not wanted.is_empty() and captured != wanted.size()):
 		push_error("Check requested site IDs")
 		failed = true
@@ -78,21 +94,25 @@ func _run() -> void:
 
 
 func _capture(label: String, at: Vector3, offset: Vector3) -> void:
+	await _frame(label,at+Vector3.UP*.4,at+offset,at+Vector3.UP*1.3,58.,24)
+
+
+func _frame(label: String, feet: Vector3, eye: Vector3, aim: Vector3, lens: float, settle: int) -> void:
 	RenderingServer.render_loop_enabled = false
 	var camera: Camera3D = view.cam.cam
 	camera.top_level = false
 	view.cam.process_mode = Node.PROCESS_MODE_INHERIT
-	player.global_position = at + Vector3.UP * 0.4
+	player.global_position = feet
 	player.velocity = Vector3.ZERO
-	player.facing = -offset.slide(Vector3.UP).normalized()
+	player.facing = (aim-eye).slide(Vector3.UP).normalized()
 	view.cam.snap()
-	for i in 24:
+	for i in settle:
 		await physics_frame
 	view.cam.process_mode = Node.PROCESS_MODE_DISABLED
 	camera.top_level = true
-	camera.global_position = at + offset
-	camera.look_at(at + Vector3.UP * 1.3)
-	camera.fov = 58.0
+	camera.global_position = eye
+	camera.look_at(aim)
+	camera.fov = lens
 	RenderingServer.render_loop_enabled = true
 	for j in 3:
 		await RenderingServer.frame_post_draw

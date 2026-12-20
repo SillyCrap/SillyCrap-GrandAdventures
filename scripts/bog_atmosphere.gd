@@ -552,6 +552,8 @@ static func dress_dry_approach(parent: Node3D, terrain, line: Array, widths: Arr
 			# Open a window above the landing and keep bamboo on both banks.
 			if cave and i == 0 and side > 0.0:
 				at += Vector2(2.1, -0.55)
+			elif cave and i == 0:
+				at += Vector2(-3.45,0.3)
 			var height: float = terrain.ground_y(at.x, at.y)
 			if height < water_y - 0.05:
 				continue
