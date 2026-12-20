@@ -90,6 +90,7 @@ func open(slot := 1) -> void:
 	if visible:
 		return
 	by_slot = slot
+	split_stick = Vector2i.ZERO
 	opened += 1
 	visible = true
 	_fit_to_player()
@@ -168,7 +169,8 @@ func _show(which: String, from := "") -> void:
 		focus = _first_focus(pages[which].find_child("List", true, false))
 	if focus:
 		remembered_focus = focus
-		focus.grab_focus.call_deferred()
+		if not main.local_split_menu_mode():
+			focus.grab_focus.call_deferred()
 
 
 ## The camera choice is the player's own (whoever opened the menu): saved for their slot.
@@ -244,22 +246,182 @@ func _ui_sound(name_: String, db := -10.0, pitch := 1.0) -> void:
 	ui_audio.play()
 
 
+# The root viewport has one native focus owner. Split-screen selection is
+# logical and local to this menu; never forward another seat's pad press/release.
+var split_stick := Vector2i.ZERO
+var split_ring: Panel
+
+func _split_input(e: InputEvent) -> void:
+	var pad := e is InputEventJoypadButton or e is InputEventJoypadMotion
+	if not pad and not e is InputEventKey:
+		return
+	var owner := _split_event_owner(e)
+	if owner != by_slot:
+		if owner == 0 and e is InputEventJoypadButton and e.pressed 				and e.button_index in [JOY_BUTTON_A, JOY_BUTTON_START] and main.free_slot() > 0:
+			return # the main game handles joining a controller that has no seat
+		if owner > 0 and main.menu_for(owner):
+			return # the other open menu gets its own copy of this event
+		if owner > 0 and e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_START:
+			main.open_menu(owner)
+		get_viewport().set_input_as_handled()
+		return
+
+	var control := _split_selection()
+	# Only the seat that owns keyboard typing may use native text editing.
+	if e is InputEventKey and control is LineEdit and control.has_focus() \
+			and not e.is_action_pressed("ui_cancel"):
+		return
+	get_viewport().set_input_as_handled()
+	if e.is_echo():
+		return
+	if e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_START:
+		# Main also polls Start to open menus. Ignore this closing press there.
+		main.menu_start_guard[by_slot] = Engine.get_process_frames() + 1
+		close()
+		return
+	if e.is_action_pressed("ui_cancel") or e.is_action_pressed("p%d_leave" % by_slot):
+		_back()
+		return
+
+	var dir := Vector2i.ZERO
+	if e is InputEventJoypadMotion:
+		# Use the left stick as discrete direction taps, never as continuous
+		# movement or accidental right-stick menu input.
+		if e.axis != JOY_AXIS_LEFT_X and e.axis != JOY_AXIS_LEFT_Y:
+			return
+		var axis := 0 if e.axis == JOY_AXIS_LEFT_X else 1
+		if absf(e.axis_value) < .38:
+			split_stick[axis] = 0
+		elif absf(e.axis_value) > .57 and int(signf(e.axis_value)) != split_stick[axis]:
+			split_stick[axis] = int(signf(e.axis_value))
+			dir[axis] = split_stick[axis]
+	elif e.is_pressed():
+		for row: Array in [["left", Vector2i.LEFT], ["right", Vector2i.RIGHT],
+				["up", Vector2i.UP], ["down", Vector2i.DOWN]]:
+			if e.is_action_pressed("ui_" + str(row[0])) or e.is_action_pressed("p%d_%s" % [by_slot, row[0]]):
+				dir = row[1]
+				break
+	if dir != Vector2i.ZERO:
+		_split_move(control, dir)
+		return
+	if not e.is_action_pressed("ui_accept") and not e.is_action_pressed("p%d_jump" % by_slot):
+		return
+	if control is BaseButton and not control.disabled:
+		if control.toggle_mode:
+			control.set_pressed_no_signal(not control.button_pressed)
+			control.toggled.emit(control.button_pressed)
+		control.pressed.emit()
+	elif control is LineEdit and e is InputEventKey:
+		control.grab_focus()
+
+
+func _split_event_owner(e: InputEvent) -> int:
+	if not e is InputEventKey:
+		for pl in main.players:
+			if not pl.remote and not pl.leaving and pl.device >= 0 and pl.device == e.device:
+				return pl.slot
+		return 0
+	var keyboard_two = main.player(2)
+	if keyboard_two and keyboard_two.device < 0 and not keyboard_two.remote and not keyboard_two.leaving:
+		for action: String in Game.ACTIONS:
+			if e.is_action("p2_" + action):
+				return 2
+	var keyboard_one = main.player(1)
+	return 1 if keyboard_one and not keyboard_one.remote and not keyboard_one.leaving else 0
+
+
+func _split_selection() -> Control:
+	var pane := pages[page] as Control
+	if _split_focus_valid(remembered_focus, pane):
+		return remembered_focus
+	return _first_focus(pane.find_child("List", true, false))
+
+
+func _split_focus_valid(control: Control, pane: Control) -> bool:
+	return is_instance_valid(control) and pane.is_ancestor_of(control) and control.is_visible_in_tree() \
+		and control.focus_mode != Control.FOCUS_NONE and not (control is BaseButton and control.disabled)
+
+
+func _split_move(control: Control, dir: Vector2i) -> void:
+	if dir.x:
+		if page == "chars":
+			_char(char_i + dir.x, dir.x)
+			return
+		if page == "posters":
+			_poster(poster_i + dir.x, dir.x)
+			return
+		if control is HSlider:
+			control.value += dir.x * control.step
+			return
+		if page == "graphics":
+			for key: String in graphics_buttons:
+				if graphics_buttons[key] == control and not control.disabled:
+					_cycle_graphic(key, dir.x)
+					return
+	if not control:
+		return
+	var side := SIDE_LEFT if dir.x < 0 else SIDE_RIGHT if dir.x > 0 else SIDE_TOP if dir.y < 0 else SIDE_BOTTOM
+	var next := control.find_valid_focus_neighbor(side)
+	var pane := pages[page] as Control
+	if not _split_focus_valid(next, pane):
+		# Native focus can search past this pane. Keep the fallback local.
+		var origin := control.get_global_rect().get_center()
+		var direction := Vector2(dir)
+		var best := INF
+		for item: Control in pane.find_children("*", "Control", true, false):
+			if item == control or item.focus_mode != Control.FOCUS_ALL or not _split_focus_valid(item, pane):
+				continue
+			var offset := item.get_global_rect().get_center() - origin
+			var ahead := offset.dot(direction)
+			if ahead < 1.0:
+				continue
+			var cost := ahead + 3.0 * absf(offset.cross(direction))
+			if cost < best:
+				best = cost
+				next = item
+	if _split_focus_valid(next, pane):
+		remembered_focus = next
+		_ui_sound("pop", -18.0, 1.6)
+		var scroll := pages[page] as ScrollContainer
+		if scroll:
+			scroll.ensure_control_visible(next)
+
+
+func _split_highlight() -> void:
+	if not visible or not main.local_split_menu_mode():
+		if is_instance_valid(split_ring):
+			split_ring.hide()
+		return
+	var control := _split_selection()
+	if not control:
+		if is_instance_valid(split_ring):
+			split_ring.hide()
+		return
+	if not is_instance_valid(split_ring):
+		split_ring = Panel.new()
+		split_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		split_ring.focus_mode = Control.FOCUS_NONE
+		var border := StyleBoxFlat.new()
+		border.bg_color = Color.TRANSPARENT
+		border.border_color = Color(.98, .8, .53, .9)
+		border.set_border_width_all(2)
+		border.set_corner_radius_all(5)
+		split_ring.add_theme_stylebox_override("panel", border)
+		control.add_child(split_ring)
+	elif split_ring.get_parent() != control:
+		split_ring.reparent(control, false)
+	split_ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	split_ring.show()
+
+
 ## Godot's GUI focus is viewport-wide. Restore this player's last control before
 ## forwarding their pad event to the GUI, and never swallow another open menu's pad.
 func _input(e: InputEvent) -> void:
 	if not visible:
 		return
-	if e is InputEventKey and main.local_split_menu_mode():
-		# Input polling still sees keys marked handled here. Keep a playing
-		# keyboard seat's arrows/Space out of another seat's GUI focus.
-		for pl in main.players:
-			if pl.slot == by_slot or pl.slot > 2 or pl.remote:
-				continue
-			for action in Game.ACTIONS:
-				if e.is_action("p%d_%s" % [pl.slot, action]):
-					if not main.menu_for(pl.slot):
-						get_viewport().set_input_as_handled()
-					return
+	if main.local_split_menu_mode():
+		_split_input(e)
+		return
 	if not (e is InputEventJoypadButton or e is InputEventJoypadMotion):
 		return
 	var owner_slot := 0
@@ -285,7 +447,7 @@ func _input(e: InputEvent) -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if not visible or e is InputEventJoypadButton or e is InputEventJoypadMotion:
+	if not visible or main.local_split_menu_mode() or e is InputEventJoypadButton or e is InputEventJoypadMotion:
 		return
 	var focus := get_viewport().gui_get_focus_owner()
 	if focus and not root_box.is_ancestor_of(focus):
@@ -1014,6 +1176,7 @@ func _show_me() -> void:
 
 
 func _process(dt: float) -> void:
+	_split_highlight()
 	if visible and _player_rect() != fit_rect:
 		_fit_to_player()
 	if visible and page == "main" and me_holder:                       # the little model: bob, sway, a squash

@@ -5,8 +5,8 @@ extends Node3D
 ##   1 full screen . 2 side by side . 3 one tall + two stacked . 4 a 2 x 2 grid . 5 the grid, with player 5's view
 ##   as a wobbly blob over the middle of the other four
 ## Holding Back / Select (Esc, Backspace) leaves: a shotgun pumps, BANG, the character faints and fades away,
-## and the views slide round to fill the gap. Stiffles and Larry are always on the mountain (every puzzle needs
-## one of each): when nobody's playing them they tag along as sidekicks, and the solo player can swap (Y / Tab).
+## and the views slide round to fill the gap. Stiffles and Larry tag along in solo play
+## and step out when unclaimed in local split-screen.
 
 enum State { TITLE, PLAYING, WON }
 
@@ -218,6 +218,11 @@ func _mobile_mode() -> bool:
 ## Android's Back button (and B on many pads, which Android turns into Back): the pause menu, never "quit".
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and pause:
+		# Android can mirror a controller B press as this device-less Back
+		# notification. Only the actual per-device event may navigate a
+		# split-screen menu; touch still has its own pause controls.
+		if local_split_menu_mode():
+			return
 		var menu := menu_for(1)
 		if menu:
 			menu._back()
@@ -246,7 +251,10 @@ func _pet(def: Dictionary, at: Vector3) -> Pet:
 
 
 func all_pets() -> Array:
-	var out := [stiffles, larry]
+	var out: Array = []
+	for hero: Pet in [stiffles, larry]:
+		if is_instance_valid(hero) and not hero.roster_dormant:
+			out.append(hero)
 	for p in extra_pets:
 		if is_instance_valid(p) and not out.has(p):
 			out.append(p)
@@ -291,6 +299,7 @@ var extra_pets: Array = []          # (guest) pets for the host's other players
 ## the pet called [char_name] in it.
 func become_guest(char_name: String) -> void:
 	guest = true
+	_sidekicks()
 	if level and level.town_ext:
 		level.town_ext.sky.next_straggle = INF                      # (their sky's their own business)
 	for pu in powerups:
@@ -354,14 +363,18 @@ func join(slot: int, device := -1) -> Player:
 	if device >= 0 and device < 100:
 		Game.bind_pad(slot, device)
 	var def := Characters.of(slot)
-	if slot > 2 and taken().has(def.name):                         # someone's already them: the next free one
-		def = Characters.next_free(def.name, taken())
+	var reserved := players.map(func(other): return other.pet.char_name)
+	var leaving_default := players.any(func(other): return other.leaving and other.pet.char_name == def.name)
+	if (slot > 2 or local_split_menu_mode() or leaving_default) and reserved.has(def.name):
+		def = Characters.next_free(def.name, reserved)
 	pl.def = def
 	var near: Vector3 = players[0].pet.global_position if not players.is_empty() else stiffles.global_position
-	match slot:
-		1: pl.pet = stiffles
-		2: pl.pet = larry
+	match str(def.name):
+		"Stiffles": pl.pet = stiffles
+		"Larry": pl.pet = larry
 		_: pl.pet = _pet(def, near + Vector3(randf_range(-1.5, 1.5), 1.0, 2.0))
+	if pl.pet.roster_dormant:
+		_wake_hero(pl.pet, near + Vector3(1.5, 0.5, 1.5))
 	# Larry or Stiffles might be with the solo player right now: hand them over
 	for other in players:
 		if other.pet == pl.pet:
@@ -377,7 +390,7 @@ func join(slot: int, device := -1) -> Player:
 	players.append(pl)
 	players.sort_custom(func(a, b): return a.slot < b.slot)
 	_make_view(pl, def)
-	if folk and slot > 2:
+	if folk and pl.pet != stiffles and pl.pet != larry:
 		folk.set_played(def.name, true)                                # their wandering self steps aside
 	_sidekicks()
 	_layout(players.size() == 1)
@@ -445,7 +458,9 @@ func _gone(pl: Player) -> void:
 		var back: Pet = pl.pet
 		var tw := create_tween()
 		tw.tween_interval(1.0)
-		tw.tween_callback(func(): if back.fainted and not _owned(back): back.revive(near + Vector3(1.5, 1.0, 1.5)))
+		tw.tween_callback(func():
+			if back.fainted and not back.roster_dormant and not _owned(back):
+				back.revive(near + Vector3(1.5, 1.0, 1.5)))
 	_sidekicks()
 	_layout(false)
 	_hint()
@@ -456,10 +471,20 @@ func _owned(p: Pet) -> bool:
 	return players.any(func(pl): return pl.pet == p and not pl.leaving)
 
 
-## Stiffles / Larry with no player follow whoever's nearest.
+## Local split-screen has no unclaimed heroes. Retain references so another
+## seat can select them later without creating duplicate bodies.
 func _sidekicks() -> void:
-	for p in [stiffles, larry]:
-		if _owned(p):
+	var split := local_split_menu_mode()
+	for p: Pet in [stiffles, larry]:
+		var seated := players.any(func(pl): return pl.pet == p)
+		if split and not seated:
+			p.set_roster_dormant(true)
+			if level.flock:
+				level.flock.targets.erase(p)
+			continue
+		if seated:
+			var other := larry if p == stiffles else stiffles
+			p.friend = other if not split or players.any(func(pl): return pl.pet == other) else null
 			continue
 		p.controlled = false
 		var best: Pet = null
@@ -467,6 +492,27 @@ func _sidekicks() -> void:
 			if not pl.leaving and (best == null or p.global_position.distance_to(pl.pet.global_position) < p.global_position.distance_to(best.global_position)):
 				best = pl.pet
 		p.friend = best if best else (larry if p == stiffles else stiffles)
+		if p.roster_dormant:
+			var flank := p.friend.facing.cross(Vector3.UP).normalized() * (1.7 if p == stiffles else -1.7)
+			var at := p.friend.global_position - p.friend.facing * 2.5 + flank + Vector3.UP * 0.45
+			_wake_hero(p, at, p.friend)
+
+
+func _wake_hero(p: Pet, at: Vector3, leader: Pet = null) -> void:
+	# Place it before re-enabling collision, not at its old map location.
+	if leader:
+		var side := leader.facing.cross(Vector3.UP).normalized() * 2.5
+		for candidate: Vector3 in [at, leader.global_position + side, leader.global_position - side]:
+			var grounded := p._clear_recovery_spot(candidate)
+			if grounded.is_finite():
+				at = grounded
+				break
+	p.global_position = at
+	if p.fainted:
+		p.revive(at)
+	p.set_roster_dormant(false)
+	if level.flock and not level.flock.targets.has(p):
+		level.flock.targets.append(p)
 
 
 ## Who's being played right now.
@@ -483,7 +529,7 @@ func taken() -> Array:
 ## to tagging along, the townsfolk back to town.
 func play_as(pl: Player, n: String) -> bool:
 	var def := Characters.named(n)
-	if pl == null or def.is_empty() or pl.leaving or (taken().has(n) and pl.pet.char_name != n):
+	if pl == null or def.is_empty() or pl.leaving or players.any(func(other): return other != pl and other.pet.char_name == n):
 		return false
 	if pl.pet.char_name == n:
 		return true
@@ -492,7 +538,10 @@ func play_as(pl: Player, n: String) -> bool:
 	var p: Pet
 	if n == "Stiffles" or n == "Larry":
 		p = stiffles if n == "Stiffles" else larry
-		if p.fainted:
+		if p.roster_dormant:
+			_wake_hero(p, at + Vector3.UP * 0.30)
+			p.facing = old.facing
+		elif p.fainted:
 			p.revive(at + Vector3(1.0, 0.5, 0))
 	else:
 		p = _pet(def, at + Vector3(0, 0.3, 0))
@@ -514,8 +563,8 @@ func play_as(pl: Player, n: String) -> bool:
 		if folk:
 			folk.set_played(old.char_name, false)                      # back to town
 		old.queue_free()
-	else:
-		old.global_position = at + Vector3(1.2, 0.3, 0.8)              # steps aside and tags along
+	elif not local_split_menu_mode():
+		old.global_position = at + Vector3(1.2, 0.3, 0.8)              # solo companion steps aside
 	_sidekicks()
 	_refresh_menu_pause()
 	p.play_sound("hello")
@@ -604,7 +653,7 @@ func _process(dt: float) -> void:
 			for pl in players.duplicate():
 				if pl.leaving or menu_for(pl.slot):
 					continue
-				if Input.is_action_just_pressed("p%d_start" % pl.slot):
+				if Input.is_action_just_pressed("p%d_start" % pl.slot) 						and Engine.get_process_frames() > int(menu_start_guard.get(pl.slot, -1)):
 					open_menu(pl.slot)                                 # Start: pause (that player's menu)
 					break
 				if Input.is_action_just_released("p%d_leave" % pl.slot) and pl.hold > 0.0 and pl.hold < 0.3:
@@ -1329,7 +1378,10 @@ func pass_through(p: Pet, to: Vector3, look := Vector3.ZERO) -> void:
 ## Menus belong to their own view. In local split-screen they mute only
 ## that player’s controls; a solo/offline menu still pauses the world.
 var menus := {}
+var menu_start_guard := {}
 func open_menu(slot: int) -> void:
+	if menu_for(slot):
+		return
 	if not pause.is_open():
 		pause.open(slot)
 		return

@@ -489,6 +489,9 @@ func _speed_feel(dt: float, spd: float) -> void:
 		speed_lines = MeshInstance3D.new(); speed_lines.name = "SpeedLines"
 		var q := QuadMesh.new(); q.size = Vector2(4.0, 2.4)
 		speed_lines.mesh = q
+		# Every split-screen camera shares World3D; parentage alone does not
+		# stop another player from rendering this near-camera quad.
+		speed_lines.layers = LANTERN_AIR.private_layer(prefix)
 		speed_lines.material_override = _lines_material()
 		speed_lines.position = Vector3(0, 0, -0.6)
 		speed_lines.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

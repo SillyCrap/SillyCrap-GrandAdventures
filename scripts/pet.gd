@@ -30,6 +30,7 @@ var fainted := false
 var prefix := "p1_"
 ## Someone's driving it. In solo play the other one follows ([friend]).
 var controlled := true
+var roster_dormant := false
 var menu_input_blocked := false         # local menu: remain physical, but ignore manual controls
 var friend: Pet
 ## Tests (and the follow AI) drive it with this instead of the controls:
@@ -259,6 +260,47 @@ func faint() -> void:
 	tw.tween_method(set_fade, 0.0, 1.0, 1.2)
 
 
+## Keep the canonical hero object for selection, but remove it from play.
+## PROCESS_MODE_DISABLED removes its physics body and stops its whole rig.
+func set_roster_dormant(dormant: bool) -> void:
+	if roster_dormant == dormant:
+		return
+	roster_dormant = dormant
+	if dormant:
+		controlled = false
+		friend = null
+		forced = {}
+		velocity = Vector3.ZERO
+		winding = false
+		wind_t = 0.0
+		charging = 0.0
+		buffer = 0.0
+		held_before = false
+		scooting = false
+		scoot_t = 0.0
+		butt = 0.0
+		glide = 0.0
+		crumbs.clear()
+		stuck_t = 0.0
+		last_gap = INF
+		_park_goal = Vector3.INF
+		_solo_progress_at = Vector3.INF
+		_solo_far_for = 0.0
+		if is_instance_valid(_penguin_recovery):
+			_penguin_recovery.queue_free()
+			_penguin_recovery = null
+		if rig:
+			rig.stop_now()
+		remove_from_group("pet")
+		hide()
+		process_mode = Node.PROCESS_MODE_DISABLED
+	else:
+		forced = {}
+		process_mode = Node.PROCESS_MODE_INHERIT
+		add_to_group("pet")
+		show()
+
+
 ## Back again (Stiffles and Larry return as sidekicks): standing, solid, with a poof.
 func revive(at: Vector3) -> void:
 	if rig:
@@ -341,6 +383,8 @@ func _folk_take() -> AudioStream:
 
 
 func play_sound(name_: String, pitch := 1.0) -> void:
+	if roster_dormant:
+		return
 	var path := "res://assets/sounds/%s.wav" % name_
 	if not ResourceLoader.exists(path):
 		path = "res://assets/sounds/%s_%s.wav" % [who, name_]
