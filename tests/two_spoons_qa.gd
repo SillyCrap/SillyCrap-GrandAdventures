@@ -41,6 +41,39 @@ func run() -> void:
 		push_error("Player can walk through the solid shop, or unexpected obstruction: "+str(wall_hit))
 		quit(4)
 		return
+	if stop.has_node("Foundation") or not stop.has_node("SuppliedHoneyGasStation/StationInterim"):
+		push_error("Visual helper still covers the real shop or the shop mesh disappeared")
+		quit(6)
+		return
+	var cop := stop.get_node("StationAttendant") as Node3D
+	var rig: Skeleton3D = cop.find_children("*","Skeleton3D",true,false)[0]
+	var fresh := load("res://assets/models/folk/badger.glb").instantiate() as Node3D
+	var rest: Skeleton3D = fresh.find_children("*","Skeleton3D",true,false)[0]
+	var head := rig.find_bone("head")
+	var delta := rig.get_bone_global_pose(head).origin - rest.get_bone_global_pose(head).origin
+	if delta.y < .12:
+		push_error("Station attendant torso is still at crouching height")
+		fresh.free()
+		quit(7)
+		return
+	for paw in ["foot.L","foot.R"]:
+		var bone := rig.find_bone(paw)
+		var posed := rig.get_bone_global_pose(bone).origin
+		var goal := rest.get_bone_global_pose(bone).origin
+		if not posed.is_equal_approx(goal):
+			push_error("Station stance moved a planted paw")
+			fresh.free()
+			quit(8)
+			return
+		var at := rig.to_global(posed)
+		var ground_y: float = stop.terrain.ground_y(at.x,at.z)
+		if absf(at.y - .04 * cop.scale.y - ground_y) > .08:
+			push_error("Station paw doesn't meet the Bog ground")
+			fresh.free()
+			quit(9)
+			return
+	fresh.free()
+	print("STATION_VISUAL PASS: supplied footing, no blocker mesh, head raised ",delta.y,"; both paws remain grounded")
 	var trail := [Vector2(-139,-34),Vector2(-147.7,-35),Vector2(-152,-41.5),Vector2(-154,-47)]
 	for i in trail.size()-1:
 		for j in 21:

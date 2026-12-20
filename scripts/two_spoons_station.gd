@@ -8,7 +8,6 @@ const APPROACH := [
 	Vector2(-152.0,-41.5),Vector2(-154.1,-41.85),Vector2(-156.5,-41.54),
 	Vector2(-158.15,-41.30),Vector2(-159.03,-41.03),
 ]
-const STACK := Color("#5e544a")
 const TIMBER := Color("#4d3525")
 const BRASS := Color("#b9894b")
 var terrain: Node
@@ -36,7 +35,8 @@ func _assemble(scene: PackedScene, poster: Texture2D) -> void:
 	shop.scale = Vector3.ONE*3.15
 	shop.position.y = 1.37
 	add_child(shop)
-	_box(self,Vector3(0,-.20,0),Vector3(5.92,.40,4.25),STACK,"Foundation")
+	# The supplied shop includes a stone footing. A level box here would
+	# sit above the actual Bog floor and cut across the open storefront.
 	_solid(Vector3(0,.94,-.40),Vector3(5.03,2.15,2.82),"ShopWalls")
 	_solid(Vector3(0,.32,1.74),Vector3(1.67,1.05,.59),"PumpFront")
 	_install_spur()
@@ -211,12 +211,15 @@ func _wagon_and_attendant() -> void:
 	var model = Kit.place(wagon,"honey_wagon",Vector3.ZERO,PI*.5,4.)
 	if model:
 		model.name = "AuthoredHoneyPatrolWagon"
-	_actor("badger",self,Vector3(2.51,-.72,3.05),.52,1.12,"StationAttendant")
+	var attendant := _actor("badger",self,Vector3(2.51,-.72,3.05),.52,1.12,"StationAttendant")
+	if attendant:
+		_ground(attendant,.004)
+		_station_stance(attendant)
 	_actor("yak",wagon,Vector3(0,0,3.45),0.,1.52,"WagonDraft")
 
-func _actor(asset: String, parent: Node3D, at: Vector3, yaw: float, size: float, label: String) -> void:
+func _actor(asset: String, parent: Node3D, at: Vector3, yaw: float, size: float, label: String) -> Node3D:
 	var scene := load("res://assets/models/folk/%s.glb" % asset) as PackedScene
-	if scene == null: return
+	if scene == null: return null
 	var node := scene.instantiate() as Node3D
 	node.name = label
 	node.scale = Vector3.ONE * size
@@ -224,10 +227,33 @@ func _actor(asset: String, parent: Node3D, at: Vector3, yaw: float, size: float,
 	node.position = at
 	parent.add_child(node)
 	_ground(node)
+	return node
 
-func _ground(node: Node3D) -> void:
+func _station_stance(attendant: Node3D) -> void:
+	var rig := attendant.find_children("*","Skeleton3D",true,false)
+	if rig.is_empty(): return
+	var skeleton := rig[0] as Skeleton3D
+	# Raise the torso out of the sculpt's crouch without moving the planted
+	# paws. The station pose does not modify the rig resource or Brock's gait.
+	var shifts := {
+		"hips": Vector3(0,.105,-.055), "spine": Vector3(0,.12,-.025),
+		"chest": Vector3(0,.125,.055), "head": Vector3(0,.14,.10),
+		"upperarm.L": Vector3(0,.12,.065), "upperarm.R": Vector3(0,.12,.065),
+		"forearm.L": Vector3(-.015,.015,-.065), "forearm.R": Vector3(.015,.015,-.065),
+		"thigh.L": Vector3(0,.10,-.05), "thigh.R": Vector3(0,.10,-.05),
+		"shin.L": Vector3(0,.04,-.025), "shin.R": Vector3(0,.04,-.025),
+	}
+	var poses: Array[Transform3D] = []
+	for i in skeleton.get_bone_count():
+		var pose := skeleton.get_bone_global_pose(i)
+		pose.origin += shifts.get(skeleton.get_bone_name(i),Vector3.ZERO)
+		poses.append(pose)
+	for i in poses.size():
+		skeleton.set_bone_global_pose(i,poses[i])
+
+func _ground(node: Node3D, clearance := .035) -> void:
 	var at := node.global_position
-	at.y = terrain.ground_y(at.x,at.z)+.035
+	at.y = terrain.ground_y(at.x,at.z)+clearance
 	node.global_position = at
 
 func _label(parent: Node3D, message: String, at: Vector3, size: float, color: Color) -> Label3D:
