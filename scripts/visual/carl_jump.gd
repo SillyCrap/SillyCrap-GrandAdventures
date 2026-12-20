@@ -11,6 +11,9 @@ var body_home: Vector3
 var _takeoff_y := 0.0
 var front_plant_offset := 0.0
 var _lift_carry := 0.0
+var _kick_carry := 0.0
+var _spin_from := 0.0
+var push_bend := 0.0
 var _limbs: Array[PackedInt32Array] = []
 # The original upper/lower weights are kept above each new articulation.
 const HOCK_Y := .145
@@ -139,6 +142,9 @@ func _acc(entries: Dictionary, index: int, value: float) -> void:
 
 
 func begin(first: bool, launch: float) -> void:
+	# Keep the pose that was on screen when the second press arrived.
+	_kick_carry = pose_weight if phase==1 and not first else 0.0
+	_spin_from = pitch if phase==1 and not first else 0.0
 	phase = 1 if first else 2
 	age = 0.0
 	if first:
@@ -155,6 +161,7 @@ func cancel() -> void:
 		pose_weight = 0.0
 		pitch = 0.0
 		front_plant_offset = 0.0
+		push_bend = 0.0
 		body.rotation.x = 0.0
 		body.position = body_home
 
@@ -175,7 +182,9 @@ func step(dt: float, floor: bool) -> void:
 	var pivot := PIVOT
 	var visual_root := body.get_parent_node_3d()
 	if phase == 1:
-		var recovery := 1.0-smoothstep(.145,.31,age)
+		# Let the straightened hind legs hang behind for a beat.
+		# The animation does not buffer, slow, or delay a follow-up jump.
+		var recovery := 1.0-smoothstep(.255,.435,age)
 		var impulse := smoothstep(0.0,.062,age)*recovery
 		pitch = .31*impulse
 		pose_weight = impulse
@@ -186,15 +195,19 @@ func step(dt: float, floor: bool) -> void:
 		var ground_y := _fore_ground_y(visual_root)
 		front_plant_offset = clampf(visual_root.global_position.y-ground_y,0.0,.98)
 	elif phase == 2:
-		front_plant_offset = _lift_carry*(1.0-smoothstep(0.0,.076,age))
+		var push_release := smoothstep(.018,.083,age)
+		front_plant_offset = _lift_carry*(1.0-push_release)
+		push_bend = smoothstep(0.0,.037,age)*(1.0-smoothstep(.045,.093,age))
 		var progress := smoothstep(0.0,turn_time,age)
-		pivot = PIVOT.lerp(HIND_PIVOT,smoothstep(.72,1.0,progress))
+		pivot = FRONT_PIVOT.lerp(PIVOT,smoothstep(0.0,.118,age))
+		pivot = pivot.lerp(HIND_PIVOT,smoothstep(.72,1.0,progress))
 		# Front is +Z. Positive pitch tips the nose forward; finish just
 		# short of neutral in that same direction, nose up for the hind-hoof catch.
-		pitch = (TAU-.56)*progress
-		pose_weight = smoothstep(0.0,.08,age)
+		pitch = lerpf(_spin_from,TAU-.56,progress)
+		pose_weight = lerpf(_kick_carry,1.0,smoothstep(0.0,.08,age))
 	else:
 		front_plant_offset = 0.0
+		push_bend = 0.0
 		pitch = -.56*(1.0-smoothstep(.035,RECOVERY,age))
 		pose_weight = 1.0-smoothstep(.035,RECOVERY,age)
 		# A pitch that pivots about the planted hind-hoof line, not the chest.
@@ -221,18 +234,26 @@ func _process_modification_with_delta(_delta: float) -> void:
 	if pose_weight <= 0.0:
 		return
 	var sk := get_skeleton()
-	var tuck := sin(PI*clampf(age/turn_time,0.0,1.0)) if phase==2 else 0.0
+	var tuck := sin(PI*clampf((age-.058)/(turn_time-.058),0.0,1.0)) if phase==2 else 0.0
 	for i in _limbs.size():
 		var hind := i>=2
 		var angles := Vector4.ZERO
+		var kick_pose := Vector4(.91,-.39,.45,-.27)*(1.0 if i==2 else .82)
 		if phase == 1:
 			if hind:
-				var high := 1.0 if i==2 else .82
-				angles = Vector4(.91,-.39,.45,-.27)*high
+				angles = kick_pose
 		elif phase == 2:
-			angles = Vector4(.53,-.63,.85,-.28)*tuck if hind else Vector4(-.35,.68,-1.03,.36)*tuck
-			# Open the hind legs before contact; keep forelegs folded.
-			if not hind:
+			if hind:
+				# The kick leads the spin. Fold only after the suspended hooves
+				# have been carried upward by the initial nose-over rotation.
+				var tuck_in := smoothstep(.048,.164,age)
+				var carry := kick_pose if _kick_carry>.001 else Vector4.ZERO
+				angles = carry.lerp(Vector4(.53,-.63,.85,-.28)*tuck,tuck_in)
+			else:
+				# Shoulder/elbow/carpus absorb the plant, then push long before
+				# the forelegs tuck for clearance and remain up at the catch.
+				angles = Vector4(.20,-.42,.39,-.14)*push_bend
+				angles += Vector4(-.35,.68,-1.03,.36)*tuck*smoothstep(.085,.148,age)
 				angles += Vector4(-.26,.52,-.67,.23)*smoothstep(.74,1.0,age/turn_time)
 		elif not hind:
 			angles = Vector4(-.26,.52,-.67,.23)
