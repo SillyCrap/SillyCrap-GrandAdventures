@@ -34,3 +34,9 @@ The pose pass also compares the visible model against Eadweard Muybridge's [plat
 The playable rig splits its torso-to-head chain with weighted lumbar, withers and upper-neck pivots. The walk adds modest, offset torso and neck motion; the sprint distributes the original chin-skid shape across the spine. The NPC, collider, size, clothes, planted route, saddle bottle mesh, and input bindings are unchanged. The right fore sole gets a separate stance correction for its higher original bind pose rather than sharing the left-foot target. Native tests sample the actual imported skin under each of the four hooves through stance and swing, confirm mesh weights on all three axial joints, and separately exercise walking, sprinting, jumping, striking and swigging.
 
 After regenerating the digital rig, copy it aside, then run `python tools/casey/axial_rig.py casey_before_axial.glb casey_overdrive.glb`. The generator rebinds local geometry to the new pivots while preserving embedded animation translations.
+
+## Square stance rebuild
+
+The right front bend could be seen with all animation disabled. The live model now uses the rebuilt neutral mesh: the foreleg contours and sole were reshaped without copying the striped texture, the limbs and rest pivots were levelled, and blend weights, materials and UVs are retained. The walk limits the tuck of both front knees; the exaggerated buckle is deliberate and remains sprint-only. Sprint markers were retargeted to the new sole positions. The front leg check measures each side through the full cycle; the two-player test also exercises original fall, swing, swig, and hair behavior.
+
+To reproduce, run `python tools/casey/neutralize_square.py casey_before_square.glb casey_overdrive.glb` after the axial-rig step, keeping the input distinct from the output. Run `tests/casey_square_walk_bends_qa.gd` for matched left/right motion and `tests/casey_overdrive_qa.gd` for the full Main split-screen regression.

@@ -124,7 +124,7 @@ static func _key_casey_articulation(clip: Animation, sk: Skeleton3D, path: NodeP
 				var phase := fposmod(float(step)/64.0-contact,1.0)
 				if torso.size()==3:
 					_casey_walk_body(probe,torso,float(step)/64.0)
-				_pose_casey_stride(probe,chain,fore,phase,side=="R")
+				_pose_casey_stride(probe,chain,fore,phase)
 				for i in chain.size():
 					clip.rotation_track_insert_key(tracks[i],float(step)/64.0*clip.length,probe.get_bone_pose_rotation(chain[i]))
 	probe.free()
@@ -164,7 +164,7 @@ static func _casey_pitch(sk: Skeleton3D, bone: int, radians: float) -> void:
 	sk.set_bone_pose_rotation(bone,(rotation*Quaternion(axis,radians)).normalized())
 
 
-static func _pose_casey_stride(sk: Skeleton3D, c: Array[int], fore: bool, phase: float, right: bool) -> void:
+static func _pose_casey_stride(sk: Skeleton3D, c: Array[int], fore: bool, phase: float) -> void:
 	const STANCE := .62
 	var u := clampf((phase-STANCE)/(1.0-STANCE),0.0,1.0)
 	var lift := pow(sin(PI*u),1.45)
@@ -172,18 +172,16 @@ static func _pose_casey_stride(sk: Skeleton3D, c: Array[int], fore: bool, phase:
 	var z := lerpf(front,-front,phase/STANCE) if phase<STANCE else lerpf(-front,front,smoothstep(0.0,1.0,u))
 	var rest := _casey_yz(sk.get_bone_global_rest(c[4]).origin)
 	var roll := .15*smoothstep(.51,.62,phase)*(1.0-smoothstep(.62,.74,phase))
-	# The unmodified right fore sole floats roughly 15 mm in bind
-	# space. Its stance target is lower than the opposite hoof.
-	var plant_correction := .015 if fore and right else .003
+	# Both soles were flattened to the same height in the rebaked rig.
+	# This small allowance avoids sampling a heel slightly above the floor.
+	var plant_correction := .001
 	var target := rest+Vector2(z,.106*lift+.018*roll-plant_correction*(1.0-lift))
 	# Elevate the forearm from the scapula and retract the upper arm early
 	# in swing. The hind femur stays ahead of the hip throughout its cycle.
 	if fore:
 		_casey_pitch(sk,c[0],-.27*lift)
-		if right:
-			_casey_pitch(sk,c[0],.055*(1.0-lift))
 		var elbow_base := _casey_yz(sk.get_bone_global_rest(c[2]).origin-sk.get_bone_global_rest(c[1]).origin)
-		_casey_aim(sk,c[1],c[2],elbow_base+Vector2(z*.25,-.004+.06*lift))
+		_casey_aim(sk,c[1],c[2],elbow_base+Vector2(z*.25+.085*lift,-.004+.06*lift))
 	else:
 		var stifle_base := _casey_yz(sk.get_bone_global_rest(c[1]).origin-sk.get_bone_global_rest(c[0]).origin)
 		_casey_aim(sk,c[0],c[1],stifle_base+Vector2(z*.22+.105*lift*smoothstep(.0,.32,u),.050*lift))
@@ -213,16 +211,23 @@ static func _pose_casey_stride(sk: Skeleton3D, c: Array[int], fore: bool, phase:
 		# breakover, tuck, forward knee, then extension before contact.
 		# Angles are sagittal segment directions from vertical; + is forward.
 		var timing := PackedFloat32Array([0.0,.20,.42,.65,.86,1.0])
-		var above := PackedFloat32Array([0.0,-4.0,29.0,45.0,34.0,17.0]) if fore else PackedFloat32Array([-19.0,-35.0,-42.0,-38.0,-25.0,-12.0])
-		var below := PackedFloat32Array([-24.0,-54.0,-55.0,-34.0,8.0,12.0]) if fore else PackedFloat32Array([3.0,28.0,55.0,47.0,24.0,8.0])
-		var toe := PackedFloat32Array([0.0,60.0,108.0,75.0,27.0,0.0]) if fore else PackedFloat32Array([0.0,31.0,65.0,52.0,17.0,0.0])
+		var above := PackedFloat32Array([0.0,-5.0,17.0,30.0,28.0,17.0]) if fore else PackedFloat32Array([-19.0,-32.0,-39.0,-36.0,-25.0,-12.0])
+		var below := PackedFloat32Array([-24.0,-35.0,-31.0,-20.0,8.0,12.0]) if fore else PackedFloat32Array([3.0,28.0,55.0,47.0,24.0,8.0])
+		var toe := PackedFloat32Array([0.0,22.0,42.0,30.0,14.0,0.0]) if fore else PackedFloat32Array([0.0,31.0,65.0,52.0,17.0,0.0])
 		var carry := smoothstep(0.0,.30,u)*(1.0-smoothstep(.82,1.0,u))
 		# Blend into the geometric stance solution at both boundaries so
 		# the toe remains grounded and there is no snap at touchdown.
 		var upper_ray := _casey_yz(_casey_global(sk,hinge).origin-_casey_global(sk,proximal).origin)
 		var lower_ray := _casey_yz(_casey_global(sk,c[4]).origin-_casey_global(sk,hinge).origin)
-		_casey_aim(sk,proximal,hinge,upper_ray.normalized().lerp(_casey_from_vertical(_casey_trace(timing,above,u)),carry))
-		_casey_aim(sk,hinge,c[4],lower_ray.normalized().lerp(_casey_from_vertical(_casey_trace(timing,below,u)),carry))
+		var upper_goal := upper_ray.normalized().lerp(_casey_from_vertical(_casey_trace(timing,above,u)),carry)
+		var lower_goal := lower_ray.normalized().lerp(_casey_from_vertical(_casey_trace(timing,below,u)),carry)
+		if fore:
+			# The little lift is a walk, not the deliberate sprint buckle.
+			# Limit the carpal tuck on both sides, including blends at toe-off.
+			var angle := wrapf(lower_goal.angle()-upper_goal.angle(),-PI,PI)
+			lower_goal = upper_goal.normalized().rotated(clampf(angle,-.83,.83))
+		_casey_aim(sk,proximal,hinge,upper_goal)
+		_casey_aim(sk,hinge,c[4],lower_goal)
 		toe_drop = lerpf(toe_drop,deg_to_rad(_casey_trace(timing,toe,u)),carry)
 	var absolute_hoof := Basis(Vector3.RIGHT,toe_drop)*sk.get_bone_global_rest(c[4]).basis.orthonormalized()
 	var parent_frame := _casey_global(sk,sk.get_bone_parent(c[4])).basis.orthonormalized()

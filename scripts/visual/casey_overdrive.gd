@@ -73,11 +73,11 @@ func _ready() -> void:
 			var links := Vector3i(sk.find_bone("hindstifle."+side),sk.find_bone("hindhock."+side),sk.find_bone("hindfetlock."+side))
 			hind.append(links)
 			if links.z>=0:
-				var rear_toe_in_bind := Vector3(-.074,.007,-.300) if side=="L" else Vector3(.117,.008,-.179)
+				var rear_toe_in_bind := Vector3(-.092,.007,-.236) if side=="L" else Vector3(.092,.007,-.236)
 				rear_toes.append(sk.get_bone_global_rest(links.z).affine_inverse()*rear_toe_in_bind)
 			else:
 				rear_toes.append(Vector3.ZERO)
-			var toe_in_bind := Vector3(-.064,.012,.226) if side=="L" else Vector3(.071,.018,.253)
+			var toe_in_bind := Vector3(-.084,.012,.229) if side=="L" else Vector3(.084,.012,.229)
 			toe_markers.append(sk.get_bone_global_rest(ankles.back()).affine_inverse()*toe_in_bind)
 
 	for i in 9:
