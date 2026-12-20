@@ -25,6 +25,7 @@ static func install(level: Node3D) -> Node3D:
 			for x in range(6):
 				for z in range(6):
 					snow.sweep(ANCHORS[i]+Vector3(lerpf(-1.58,1.19,x/5.),0.,lerpf(-1.24,1.24,z/5.)),.71)
+	level.add_child(preload("res://scripts/chasm_bell_tower.gd").new().build())
 	return group
 
 static func _house(group:Node3D, i:int) -> void:

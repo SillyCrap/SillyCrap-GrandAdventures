@@ -1,7 +1,7 @@
 extends SceneTree
-const MARKERS := preload("res://scripts/public_chasm_landmarks.gd")
 func _initialize() -> void: run.call_deferred()
 func run() -> void:
+	var markers = load("res://scripts/public_chasm_landmarks.gd")
 	var g=load("res://scenes/main.tscn").instantiate()
 	g.force_mobile_budget=true
 	root.add_child(g)
@@ -10,13 +10,13 @@ func run() -> void:
 	g.start(1,0)
 	for i in 18: await physics_frame
 	var group:Node3D=g.level.get_node_or_null("PublicChasmSurveyHouses")
-	for anchor:Vector3 in MARKERS.ANCHORS:
+	for anchor:Vector3 in markers.ANCHORS:
 		for p:Vector3 in [Vector3(-1.25,0,-.95),Vector3(-1.25,0,.95),Vector3(0,0,0),Vector3(.90,0,0)]:
 			if g.level.snow_ground.cleared_at(anchor+p)<.9:
 				print("exposed powder below room",anchor+p); quit(7); return
 	if group==null or group.get_child_count()!=2 or g.player(2)==null: quit(1); return
 	var space:=root.world_3d.direct_space_state
-	for anchor:Vector3 in MARKERS.ANCHORS:
+	for anchor:Vector3 in markers.ANCHORS:
 		for corner:Vector3 in [Vector3.ZERO,Vector3(.72,0,.55),Vector3(-.72,0,.55),Vector3(.72,0,-.55),Vector3(-.72,0,-.55)]:
 			var q:=PhysicsRayQueryParameters3D.create(anchor+corner+Vector3.UP*.06,anchor+corner-Vector3.UP*.6,1)
 			var hit:=space.intersect_ray(q)
@@ -31,6 +31,44 @@ func run() -> void:
 			print("bridge test ray not clear at z ",z)
 			quit(3)
 			return
+	var tower := g.level.get_node_or_null("ChasmBellTower") as StaticBody3D
+	if tower == null:
+		quit(8)
+		return
+	# A combined AABB still includes unreferenced vertices. Inspect the drawn
+	# triangles so a missing stone column cannot pass on its collider alone.
+	var model := tower.find_child("SurveyTowerAndBanks",true,false) as MeshInstance3D
+	var rooted := false
+	if model != null:
+		for i in model.mesh.get_surface_count():
+			if model.mesh.surface_get_material(i) != tower.get("stone"):
+				continue
+			var arrays := model.mesh.surface_get_arrays(i)
+			for vertex in arrays[Mesh.ARRAY_INDEX]:
+				if arrays[Mesh.ARRAY_VERTEX][vertex].y < -45.:
+					rooted = true
+					break
+	if not rooted:
+		print("missing stone column in rendered geometry")
+		quit(14)
+		return
+	# Check both raised guards, the low rope's camera space and the original two flight lanes.
+	for side: float in [-1.,1.]:
+		for dz in [3.4, 6.1, 9., 12.]:
+			var center := tower.global_position + Vector3(0,-maxf(0.,dz-7.2)*.43+.45,dz*side)
+			for x: float in [-1.,1.]:
+				var rail := space.intersect_ray(PhysicsRayQueryParameters3D.create(center,center+Vector3.RIGHT*x*1.22,1))
+				if rail.get("collider") != tower:
+					print("open railing at ",center,x)
+					quit(9)
+					return
+	for x in [-7.,0.,8.]:
+		for y in [9.7,10.8,11.6]:
+			var corridor := PhysicsRayQueryParameters3D.create(Vector3(x,y,-111.),Vector3(x,y,-126.),1)
+			if space.intersect_ray(corridor).get("collider") == tower:
+				print("blocked corridor ",x,y)
+				quit(10)
+				return
 	for id in [1,2]:
 		var pet:CharacterBody3D=g.player(id).pet
 		var other:CharacterBody3D=g.player(3-id).pet
@@ -50,13 +88,27 @@ func run() -> void:
 			quit(4)
 			return
 		print("PUBLIC CHASM PASS: ",pet.get("char_name")," crossed original footbridge in both directions without jumping")
-		for anchor:Vector3 in MARKERS.ANCHORS:
+		for anchor:Vector3 in markers.ANCHORS:
 			for target:Vector2 in [Vector2(-7.,anchor.z),Vector2(-10.65,anchor.z),Vector2(-7.,anchor.z)]:
 				if not await walk(pet,target):
 					print("PUBLIC CHASM ROOM FAILED ",pet.get("char_name")," ",target)
 					quit(5)
 					return
 		print("PUBLIC CHASM ROOMS PASS: ",pet.get("char_name")," walked both real rooms out/back without jumps")
+		var x := tower.global_position.x
+		if not await walk(pet,Vector2(-7.,-100.)) or not await walk(pet,Vector2(x,-100.)):
+			quit(11)
+			return
+		for z in [-137.,-100.]:
+			if not await walk(pet,Vector2(x,tower.global_position.z)) or absf(pet.global_position.y-tower.global_position.y)>.09:
+				print("missed tower floor ",pet.global_position)
+				quit(12)
+				return
+			if not await walk(pet,Vector2(x,z)) or absf(pet.global_position.y-8.4)>.14:
+				print("missed bank ",pet.global_position)
+				quit(13)
+				return
+		print("HIGH CROSSING PASS: ",pet.get("char_name")," ascended, entered and descended from both banks")
 	if not is_instance_valid(g.level.pillar_treat):
 		quit(6)
 		return
