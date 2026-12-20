@@ -31,7 +31,12 @@ static func gorge_height(x: float, z: float, original: float) -> float:
 	var width := 1.0 - smoothstep(14.0, 29.0, absf(across + 1.5))
 	var lip := smoothstep(24.0, 36.0, along)
 	var far_side := 1.0 - smoothstep(56.0, 72.0, along)
-	return lerpf(original, minf(original, 134.0), width * lip * far_side)
+	var h := lerpf(original, minf(original, 134.0), width * lip * far_side)
+	# Cut a bench into the freight wall behind the blast furnace. The same
+	# grid drives draw and collision, with two metres buried under the deck.
+	var shop := smoothstep(25.,30.,along)*(1.-smoothstep(45.,51.,along))
+	shop *= smoothstep(-34.,-29.,across)*(1.-smoothstep(-20.,-14.,across))
+	return lerpf(h,minf(h,169.7),shop)
 
 
 func build(center: Vector3, destination: Vector3, lava: ShaderMaterial) -> Vector3:
@@ -72,6 +77,7 @@ func build(center: Vector3, destination: Vector3, lava: ShaderMaterial) -> Vecto
 	_guard(station, Vector3(-8.35, DECK_Y, 31.2), Vector3(-8.35, DECK_Y, 33.05))
 	_guard(station, Vector3(-8.35, DECK_Y, 36.00), Vector3(-8.35, DECK_Y, 43.4))
 	_ore_yard(station)
+	preload("res://scripts/brassworks.gd").new().install(self,station)
 	_guard(station, Vector3(-8.35, DECK_Y, 43.4), Vector3(4.55, DECK_Y, 43.4))
 	_guard(station, Vector3(4.55, DECK_Y, 40.1), Vector3(4.55, DECK_Y, 43.4))
 	_trestle(station)
@@ -104,7 +110,6 @@ func build(center: Vector3, destination: Vector3, lava: ShaderMaterial) -> Vecto
 func _ore_yard(station: StaticBody3D) -> void:
 	_deck(station,-11.00,5.55,32.84,42.61)
 	for edge: Array in [
-		[Vector3(-13.60,DECK_Y,33.02),Vector3(-13.60,DECK_Y,42.42)],
 		[Vector3(-13.60,DECK_Y,33.02),Vector3(-8.36,DECK_Y,33.02)],
 		[Vector3(-13.60,DECK_Y,42.42),Vector3(-8.36,DECK_Y,42.42)]]:
 		_guard(station,edge[0],edge[1])
@@ -132,8 +137,8 @@ func _ore_yard(station: StaticBody3D) -> void:
 			art.crate(Vector3(x,h+0.065,2.63),0.78,"jade")
 	art.crate(Vector3(0.99,0,0.35),1.24,"jade")
 	art.crate(Vector3(-1.17,0,0.65),1.29,"jade")
-	art.mooring(Vector3(-1.98,0,-2.85))
-	art.mast(Vector3(-1.88,0,-3.4),Color(0.54,0.25,0.14),0.5)
+	art.mooring(Vector3(-1.14,0,-1.23))
+	art.mast(Vector3(-1.90,0,-1.67),Color(0.54,0.25,0.14),0.5)
 	# Low windward lean-to, with a long sheet-metal eave toward the carts.
 	art.working_roof(Vector3(0,2.66,1.27),
 		[Vector2(-2.46,0.05),Vector2(-2.07,0.24),Vector2(2.18,0.84),Vector2(2.45,0.84)],
@@ -360,13 +365,14 @@ func _gorge_rock(p: Vector3) -> float:
 func _weighhouse(body: StaticBody3D) -> void:
 	# Stone-footed forge/warehouse, taller on the inland side. No blocking walls on the lane.
 	var o := Vector3(-5.25, DECK_Y, 36.80)
-	_block(body, o + Vector3(0, 0.24, 0), Vector3(5.25, 0.48, 4.55), _stone)
+	_block(body, o + Vector3(0, -0.25, 0), Vector3(5.25, 0.48, 4.55), _stone)
 	for x in [-2.12, 2.12]:
 		for z in [-1.86, 1.86]:
 			_block(body, o + Vector3(x, 1.62, z), Vector3(0.28, 3.23, 0.28), Mats.lacquer())
 			_collision(body, o + Vector3(x, 1.62, z), Vector3(0.34, 3.23, 0.34))
 	for z in [-1.77, 1.77]:
-		_block(body, o + Vector3(0, 1.28, z), Vector3(4.04, 2.07, 0.16), _seared)
+		_block(body, o + Vector3(0, 1.16, z), Vector3(4.04, 2.32, 0.16), _seared)
+		_collision(body, o + Vector3(0, 1.16, z), Vector3(4.04, 2.32, 0.16))
 		for x in [-1.32, -0.4, 0.52, 1.44]:
 			_block(body, o + Vector3(x, 1.55, z * 1.064), Vector3(0.48, 0.90, 0.10), _fireglass)
 			_block(body, o + Vector3(x, 1.55, z * 1.10), Vector3(0.07, 0.90, 0.07), _seared)
@@ -578,7 +584,19 @@ func _update_hoist(t: float) -> void:
 	_handwheel.rotation.z = len * 2.0
 
 
-func _process(_dt: float) -> void:
-	var camera := get_viewport().get_camera_3d()
-	if _ore and (not camera or camera.global_position.distance_squared_to(global_position) < 110.0 * 110.0):
+var _scan := 0.
+var _working := false
+
+func _process(dt: float) -> void:
+	# Check the load itself, not the crater center or a single viewport.
+	_scan-=dt
+	if _scan<=0.:
+		_scan=.35
+		_working=false
+		var at := to_global(Vector3(-5.7,DECK_Y,40.95))
+		for pet in get_tree().get_nodes_in_group("pet"):
+			if pet.controlled and not pet.puppet and not pet.roster_dormant and pet.global_position.distance_squared_to(at)<110.*110.:
+				_working=true
+				break
+	if _ore and _working:
 		_update_hoist(Time.get_ticks_msec() * 0.001)
