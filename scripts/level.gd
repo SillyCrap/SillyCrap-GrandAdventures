@@ -696,6 +696,7 @@ func _far_mountains() -> void:
 	add_child(rings)
 	var eastern := preload("res://scripts/eastern_vale_vista.gd").new().build()
 	add_child(eastern)
+	preload("res://scripts/alf_east_parallax.gd").install(self,true,[],true)
 	eastern.dress_neighbor_ranges(rings)
 	add_child(Volcano.new().build())                                  # and the volcano, smoking away out west
 	# The bear: a great dark crag with two round ears, rising right behind the Bear's Peak: you can see where

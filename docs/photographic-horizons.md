@@ -10,13 +10,13 @@ bank to hide the crop. The playable route and the nearest cliff stay 3D.
 | The Spires | Snowy Dolomite / distant stone ridges, low cloud | Desktop on main |
 | Glacier Overlook | Snowy Swiss ridges behind the real tarn/cliffs | Desktop on main |
 | Cloud Dock | Three unique cutouts, mobile and oblique 3D fallback | Desktop on main |
-| Alf's Plateau / exposed eastern shelf | Softer distant ridges; keep all farmland, skyline trees, and existing cloud turtle | Next survey |
+| Alf's Plateau / exposed eastern shelf | Grand Teton and Isolation Lake beyond the original cloud turtle, towns, and 3D valley | Desktop on main |
 | Lantern Pass / Wind-Bell / Frostbite | Survey their open faces separately, reuse only where geography should line up | Next survey |
 | Bear Summit / Watch Terrace | Keep the familiar thick cloud sea; use far photographs only behind it where panoramas stay readable | Survey before changes |
 | Mount Gloom and its wharf | Dark volcanic ranges and localized ash; no replacement of the Eye, volcano, or ash plume | Survey before changes |
 | Jade Valley / Honey Bog | Use silhouettes across real valley openings, never put alpine scenery in an enclosed cave or across the bog's fog cloud | Survey before changes |
 
-The three desktop pilots now use [distance-based residency](photo-vista-residency.md): both local cameras can retain a different backdrop, and unloaded zones keep their original 3D scenery. Assets fade in together. The Godot texture objects are released when neither player needs them; this does not quantify GPU memory or frame rate.
+The desktop pilots now use [distance-based residency](photo-vista-residency.md): both local cameras can retain a different backdrop, and unloaded zones keep their original 3D scenery. Assets fade in together. The Godot texture objects are released when neither player needs them; this does not quantify GPU memory or frame rate.
 Keep Android/iOS on original scenery until peak memory and framerate are
 measured on actual hardware.
 
