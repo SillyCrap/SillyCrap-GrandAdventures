@@ -174,6 +174,8 @@ func setup(kind, player_prefix: String) -> void:
 	add_child(model_root)
 	var path := "res://assets/models/folk/%s.glb" % who if def.get("folk", false) else "res://assets/models/%s.glb" % who
 	var rig_path := "res://assets/models/folk/casey_overdrive.glb" if who=="casey" else path
+	if who == "walter":
+		rig_path = "res://assets/models/folk/walter_playable.glb"
 	model = (load(rig_path) as PackedScene).instantiate()
 	if def.get("folk", false):
 		model.scale = Vector3.ONE * float(def.get("height", 1.0))   # the folk are made 1 m tall
@@ -190,8 +192,13 @@ func setup(kind, player_prefix: String) -> void:
 		_tint(model, def.tint)
 	preload("res://scripts/hero_surface_budget.gd").attach_coat_detail(model, who)
 	anim = _find_anim(model)
-	preload("res://scripts/character_walk.gd").apply(anim,path.get_file().get_basename(),
-		_find_skeleton(model) if who=="casey" else null)
+	if who == "walter":
+		_install_walter_gaits()
+	else:
+		preload("res://scripts/character_walk.gd").apply(anim,path.get_file().get_basename(),
+			_find_skeleton(model) if who=="casey" else null)
+	if who=="cat_frantic":
+		preload("res://scripts/visual/chef_gait.gd").apply(anim)
 	if anim and def.get("folk", false):                       # (the townsfolk's cycles loop)
 		for a in ["idle", "walk", "run", "sit"]:
 			if anim.has_animation(a):
@@ -223,6 +230,21 @@ func _install_stiffles_run() -> void:
 		_stiffles_gait_library.add_animation(&"run", preload("res://animations/stiffles_run.tres"))
 	anim.remove_animation_library(&"")
 	anim.add_animation_library(&"", _stiffles_gait_library)
+
+
+## Keep the rebuilt stance on playable Walter; town penguins share the stock asset.
+static var _walter_gait_library: AnimationLibrary
+func _install_walter_gaits() -> void:
+	if anim == null or not anim.has_animation_library(&""):
+		return
+	if _walter_gait_library == null:
+		_walter_gait_library = anim.get_animation_library(&"").duplicate() as AnimationLibrary
+		for key: StringName in [&"walk",&"run"]:
+			_walter_gait_library.remove_animation(key)
+		_walter_gait_library.add_animation(&"walk",preload("res://animations/walk/walter_playable_walk.res"))
+		_walter_gait_library.add_animation(&"run",preload("res://animations/walk/walter_playable_run.res"))
+	anim.remove_animation_library(&"")
+	anim.add_animation_library(&"",_walter_gait_library)
 
 
 func _fit_model() -> void:
@@ -1844,6 +1866,7 @@ func _animate(dt: float) -> void:
 	var normal_gait := hero and on_ground and not frozen and not fainted and not celebrating \
 		and butt <= 0.0 and glide <= 0.0 and squish_t <= 0.0 and not winding and charging <= 0.0 \
 		and not scooting and not (rig and rig.ragdolling)
+	var walter_gait := who == "walter"
 	var casey_gait := is_instance_valid(_casey_overdrive) and on_ground and not frozen and not fainted \
 		and not celebrating and butt <= 0.0 and glide <= 0.0 and squish_t <= 0.0 and not winding \
 		and charging <= 0.0 and not scooting and _casey_arc < 0.0 and not (rig and rig.ragdolling)
@@ -1990,7 +2013,14 @@ func _animate(dt: float) -> void:
 		want = stand
 	var stride := want == "walk" or want == "run"
 	var was_stride := cur_anim == "walk" or cur_anim == "run"
-	if casey_gait and stride:
+	if walter_gait and stride:
+		# Walter uses short steps and a weight transfer, not the llama's gait.
+		# Faster animation is bounded so the web never becomes an unreadable blur.
+		var base_speed := .65 if want=="walk" else 2.10
+		var rate := clampf(flat_speed/base_speed,.40,2.25 if want=="walk" else 3.10)
+		gait_rate = lerpf(gait_rate,rate,1.0-exp(-9.0*dt))
+		spd=gait_rate
+	elif casey_gait and stride:
 		var body_scale := maxf(.5,model.global_basis.z.length())
 		var planted_speed := (.656 if want=="walk" else 1.025)*body_scale
 		var target_rate := clampf(flat_speed/planted_speed,.42,4.40)
@@ -2010,8 +2040,8 @@ func _animate(dt: float) -> void:
 	if want != cur_anim:
 		var quick := want in ["air", "leap", "headbutt", "crouch", "held"] or cur_anim in ["air", "crouch"]
 		var blend := 0.08 if quick else 0.25
-		var recover_stride := (normal_gait or casey_gait) and stride and cur_anim == "crouch"
-		if casey_gait:
+		var recover_stride := (normal_gait or casey_gait or walter_gait) and stride and cur_anim == "crouch"
+		if casey_gait or walter_gait:
 			if stride and was_stride:
 				gait_phase=fposmod(anim.current_animation_position/maxf(.01,anim.current_animation_length),1.0)
 				blend=.22
@@ -2033,11 +2063,11 @@ func _animate(dt: float) -> void:
 				blend = 0.14 if llama else 0.21
 		cur_anim = want
 		anim.play(want, blend)
-		if (normal_gait or casey_gait) and stride and (was_stride or recover_stride):
+		if (normal_gait or casey_gait or walter_gait) and stride and (was_stride or recover_stride):
 			# Continue roughly where the hoof cycle left off rather than
 			# restarting every threshold crossing. Blend keeps the pose continuous.
 			anim.seek(gait_phase * anim.get_animation(want).length, false)
-	if (normal_gait or casey_gait) and stride:
+	if (normal_gait or casey_gait or walter_gait) and stride:
 		gait_phase = fposmod(anim.current_animation_position / maxf(0.01,anim.current_animation_length),1.0)
 	anim.speed_scale = spd
 	if want == "air" or want == "leap" or (want == "special" and glide > 0.0):   # held at the pose for where they are in the jump

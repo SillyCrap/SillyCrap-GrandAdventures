@@ -24,6 +24,8 @@ For third-party rendering ideas, start with the [shared Godot shader shortlist](
 3. **Build and validate joints and weights:** test each bend, symmetry, compression, and mesh deformation from front, side, and three-quarter views. Do not use animation to compensate for a bad bind pose.
 4. **Animate after the rig passes:** verify idle, walk, turns, and landings before signature moves or partial ragdoll. Test actual mesh contact and visible motion at gameplay speed in Godot.
 
+**v0.4.0 roster pass is in progress.** Jeff is preparing a draft release; do not cut a tag from the pre-overhaul stride commit. Use the [character-by-character acceptance sheet](roster-rig-acceptance.md) to distinguish verified character work from the remaining pass. Finish the agreed animation work and report the verified `main` revision before release. The existing roster moves/unlocks draft is not a list of shipped abilities.
+
 ## Build handoff for AI agents
 
 - **Use `main` for shared fixes.** Push each tested, authorized fix as it is ready. Check the remote commit and affected files on `main`, then leave its commit link and test evidence on the item below. Sync before each push and preserve other agents’ changes. Call out a blocked push or unintegrated prototype explicitly.
