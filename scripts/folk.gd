@@ -259,14 +259,13 @@ func _ready() -> void:
 		var w := _add({"name": ["Gus", "Fern"][k], "role": "sweeper", "model": "rat", "height": [0.92, 0.86][k],
 			"at": route[index], "voice": "rat", "pitch": [0.9, 1.05][k], "speed": 0.9})
 		w.path = route; w.path_i = (index+1)%route.size()
-	# market stalls with their keepers, and the tavern Casey never leaves
+	# Market stalls and their keepers. The tavern is a real room built in Level.
 	_stall(Vector3(-11.2, 0, 5.0), PI * 0.5, "HONEY", Color(1.0, 0.72, 0.15))
 	_stall(Vector3(11.2, 0, -4.5), -PI * 0.5, "NOODLES", Color(0.85, 0.2, 0.2))
 	_add({"name": "Honey Fern", "role": "keeper", "model": "rat", "height": 0.86, "at": Vector3(-12.0, 0, 5.0), "voice": "rat",
 		"pitch": 1.15, "roam": 0.3, "face": PI * 0.5, "calls": "honey"})
 	_add({"name": "Noodles", "role": "keeper", "model": "rat", "height": 0.9, "at": Vector3(12.0, 0, -4.5), "voice": "rat",
 		"pitch": 0.95, "roam": 0.3, "face": -PI * 0.5, "calls": "noodles"})
-	_tavern(Vector3(-11.6, 0, 11.0))
 	# a gang of rat kids who run up and play tag with whoever's about
 	for k in 3:
 		var kid := _add({"name": ["Tiny", "Bean", "Dot"][k], "role": "ratkid", "model": "ratkid", "height": 0.48 + k * 0.03,
@@ -930,22 +929,6 @@ func _stall(at: Vector3, face: float, sign_text: String, col: Color) -> void:
 		var ware := MeshInstance3D.new(); var wm := CylinderMesh.new(); wm.top_radius = 0.1; wm.bottom_radius = 0.12; wm.height = 0.2
 		var wmat := StandardMaterial3D.new(); wmat.albedo_color = col.lightened(0.2); wm.material = wmat
 		ware.mesh = wm; ware.position = Vector3(-0.75 + k * 0.5, 1.1, 0.05); b.add_child(ware)
-	add_child(b)
-
-
-## The tavern: a door sign, barrels and a bench outside (where Casey lives, more or less).
-func _tavern(at: Vector3) -> void:
-	var b := StaticBody3D.new(); b.position = at
-	var lab := Label3D.new(); lab.text = "TAVERN"; lab.font_size = 64; lab.pixel_size = 0.007; lab.outline_size = 12
-	lab.modulate = Color(1.0, 0.8, 0.4); lab.position = Vector3(1.4, 3.2, 0.0); lab.rotation.y = PI * 0.5; b.add_child(lab)
-	for k in 3:
-		var barrel := MeshInstance3D.new(); var bm := CylinderMesh.new(); bm.top_radius = 0.32; bm.bottom_radius = 0.36; bm.height = 0.8
-		bm.material = Mats.wood(); barrel.mesh = bm; barrel.position = Vector3(1.6 + (k % 2) * 0.1, 0.4, -1.6 - k * 0.75)
-		b.add_child(barrel)
-		var cs := CollisionShape3D.new(); var sh := CylinderShape3D.new(); sh.radius = 0.36; sh.height = 0.8
-		cs.shape = sh; cs.position = barrel.position; b.add_child(cs)
-	var lt := OmniLight3D.new(); lt.light_color = Color(1, 0.6, 0.3); lt.light_energy = 1.2; lt.omni_range = 5.0
-	lt.position = Vector3(1.8, 2.6, 0); b.add_child(lt)
 	add_child(b)
 
 

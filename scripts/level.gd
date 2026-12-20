@@ -390,9 +390,13 @@ func _town() -> void:
 			[Vector3(-15.40, 1.06, -8.2), 1.74, 2], [Vector3(15.1, 0.27, 10.2), -1.49, 1],
 			[Vector3(15.2, 0.55, 0.45), -1.73, 2], [Vector3(-6.8, 0, 13.15), 3.01, 1],
 			[Vector3(6.72, 0, 13.0), 3.29, 2]]:
-		var house := TownExt.market_house(6.0,profiles[facade],h[2]==2)
+		var is_tavern := facade==0
+		var house: Node3D = preload("res://scripts/casey_tumbledown_tavern.gd").build_tavern() if is_tavern else TownExt.market_house(6.0,profiles[facade],h[2]==2)
 		facade += 1
 		house.position = h[0]; house.rotation.y = h[1]
+		if is_tavern:
+			house.position.y = .0
+			house.clear_shelter(snow_ground)
 		add_child(house)
 		houses.append(house)
 		if house.position.y > 0.0:
