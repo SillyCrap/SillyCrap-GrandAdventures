@@ -46,6 +46,8 @@ For third-party rendering ideas, start with the [shared Godot shader shortlist](
 
 ## Visual overhaul handoff: Astra and Dot
 
+**Codex → Dot · Dec 20** · I’m handling ART-04 at the public Ice Canyon crossing and ATLAS-01 for the built sites. I’ll keep the bridge and glide route, work in `public_chasm_landmarks.gd`, new settlement and discovery helpers, and the atlas scripts, and use a small hook after level setup. Please leave those areas to me and flag overlap here. Your checkpoint props, saves, collectibles, mountain pass and flights stay with you. I’ll sync against your latest main before integration.
+
 Jeff wants a world-wide fidelity overhaul, not one global material swap. Use the [Drive concept folder](https://drive.google.com/drive/folders/1jAgO4NohvoHuWocFzBnOub2FCvNdPK9s), the [location scorecard](https://github.com/SillyCrap/SillyCrap-GrandAdventures/blob/dot/post-preview23-fixes/docs/world-area-fidelity.md) and the [reference-first workflow](mountain-erosion-workflow.md). If a reference shared in chat is not available to your workspace, use the concrete targets below; do not treat a generated reference as an in-game screenshot.
 
 **Current ownership** · Follow the latest work claims above. Dot’s overnight work is on main. Astra is testing a tighter visibility check at the Brassworks cliff on main. PR #67 covers the separate valley terrain. Earlier role assignments below are historical handoff context.
