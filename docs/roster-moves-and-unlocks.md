@@ -1,5 +1,7 @@
 # Playable roster: moves and unlocks
 
+For creature-specific joint and gait references, see [Animal movement references](animal-movement-references.md).
+
 Design draft, not implemented unless marked. The [current roster](../scripts/characters.gd) has 12 selectable characters, including Chef Whiskers. They're currently available without earning them. Characters share goat or llama movement presets, and on certain moves a missing or unavailable special falls through to the borrowed attack. The design goal is a different play style, not different particles on identical actions.
 
 **On main:** The five characters who inherited a disabled second jump now get the normal second jump. Existing first-hop heights, movement speed, X actions and Walter’s powered flap stay unchanged. The Main roster regression landed all 11 characters on a 2.30 m test ledge, with one midair boost, reset on landing and the other local seat undisturbed. This is not coverage of every map ledge, a native hardware test or a new download.
