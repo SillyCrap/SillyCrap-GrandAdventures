@@ -1,0 +1,77 @@
+extends RefCounted
+## Predictable good finds along newer routes, rather than only randomly at the
+## starting grove. All spawn off the route's center; no pickups on bridges.
+const SITES := [
+	["HoneyBog", "honey", Vector3(-172.0, -30.2, -121.0), Vector2.RIGHT],
+	["CloudDock", "gloves", Vector3(59.7, 32.2, -65.0), Vector2(1.0, 0.10)],
+	["WestSpires", "gloves", Vector3(-8.0, 104.0, -576.0), Vector2(0.14, 1.0)],
+	["AlfsPlateau", "honey", Vector3(197.0, 115.53, -633.5), Vector2(-1.0, 0.20)],
+	["Frostbite", "giant", Vector3(-75.0, 148.0, -762.0), Vector2(0.1, 1.0)],
+	["JadeiteExchange", "gloves", Vector3(-46.0, -205.0, -125.0), Vector2(-0.1, 1.0)],
+	["GoldenHoneyChasm", "gloves", Vector3(264.8, -203.0, -268.9), Vector2(-0.8, -0.6)],
+	["GloomWharf", "gloves", Vector3(-168.5, 172.84, -908.6), Vector2(-1.0, 0.20)],
+	["BearSummit", "giant", Vector3(2.0, 192.0, -918.0), Vector2(1.0, 0.10)],
+]
+const SOLIDS := 1 | 8
+
+
+static func _floor(space: PhysicsDirectSpaceState3D, at: Vector3, rise: float, drop: float) -> Dictionary:
+	return space.intersect_ray(PhysicsRayQueryParameters3D.create(
+		at + Vector3.UP * rise, at - Vector3.UP * drop, SOLIDS))
+
+
+static func _shelf(space: PhysicsDirectSpaceState3D, anchor: Vector3, toward: Vector2) -> Vector3:
+	var center := _floor(space, anchor, 2.0, 2.1)
+	if center.is_empty() or not center.collider is StaticBody3D:
+		return Vector3.INF
+	var start: Vector3 = center.position
+	var side := Vector3(toward.x, 0.0, toward.y).normalized()
+	for d in [2.3, 3.0, 1.7]:
+		for yaw in [0.0, -PI * 0.33, PI * 0.33, -PI * 0.66, PI * 0.66, PI]:
+			var step: Vector3 = side.rotated(Vector3.UP, yaw) * d
+			var p := start
+			var passed := true
+			for f in [0.25, 0.5, 0.75, 1.0]:
+				var hit := _floor(space, start + step * f, 0.50, 0.52)
+				if hit.is_empty() or not hit.collider is StaticBody3D or hit.normal.y < 0.77:
+					passed = false
+					break
+				var to: Vector3 = hit.position
+				var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.52,
+					to + Vector3.UP * 0.52, SOLIDS)
+				if not space.intersect_ray(q).is_empty():
+					passed = false
+					break
+				p = to
+			if not passed:
+				continue
+			for edge in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK, Vector3.ZERO]:
+				var edge_p: Vector3 = p + edge * 0.48
+				var lip := _floor(space, edge_p, 0.18, 0.22)
+				var head := PhysicsRayQueryParameters3D.create(edge_p + Vector3.UP * 0.20,
+					edge_p + Vector3.UP * 1.95, SOLIDS)
+				head.hit_from_inside = true
+				if lip.is_empty() or lip.normal.y < 0.80 or not space.intersect_ray(head).is_empty():
+					passed = false
+					break
+			if passed:
+				return p + Vector3.UP * 0.04
+	return Vector3.INF
+
+
+static func install(main) -> void:
+	# Wait until the terrain, decks and authored cave floor are in the physics space.
+	await main.get_tree().physics_frame
+	await main.get_tree().physics_frame
+	if not is_instance_valid(main) or main.guest or not main.is_inside_tree():
+		return
+	var space: PhysicsDirectSpaceState3D = main.get_world_3d().direct_space_state
+	for row: Array in SITES:
+		var at := _shelf(space, row[2], row[3])
+		if not at.is_finite():
+			continue
+		var pu := PowerUp.new().build(at, main, row[1])
+		pu.name = "RegionalBerry" + row[0]
+		pu.add_to_group("regional_powerup")
+		main.add_child(pu)
+		main.powerups.append(pu)

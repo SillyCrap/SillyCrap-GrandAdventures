@@ -103,6 +103,7 @@ var force_mobile_budget := false   # native QA can exercise shipping Android beh
 var force_touch := false           # (tests: show the touch controls without a touchscreen)
 var loaded := false
 var powerups: Array = []
+const REGIONAL_POWER_UPS := preload("res://scripts/regional_power_ups.gd")
 const POWER_SPOTS := [Vector3(-7, 0, 1), Vector3(7, 0, 5), Vector3(2, 0, -9), Vector3(-11, 0, 11), Vector3(11.5, 0, -4),
 	Vector3(0, 2.4, -20), Vector3(4, 8.4, -60), Vector3(-3, 8.4, -100)]
 
@@ -182,6 +183,7 @@ func _ready() -> void:
 			pu.visible = false                                      # come down on the wind, by and by
 			pu.monitoring = false
 			pu.gone_until = randf_range(8.0, 70.0)
+	REGIONAL_POWER_UPS.install(self)
 	level.flock.targets.append_array([stiffles, larry])             # a bird to the head, now and then
 	level.summit.reached.connect(_check_summit)
 	Game.honey_changed.connect(func(c, t): honey_label.text = "Honey  %d / %d" % [c, t])
@@ -1139,6 +1141,17 @@ func feel(at: Vector3, amount: float, reach := 7.0) -> void:
 			Input.start_joy_vibration(pl.device, minf(k * 0.15, 0.15), 0.0, 0.06)   # light motor only, a tick
 		if amount > 0.9 and k > 0.5:
 			pl.cam.shake(0.05)
+
+
+## A Giant Mode step belongs only to the current local owner. Combat/weather
+## feedback still uses the separate proximity path above.
+func powered_step_rumble(who: Node3D) -> void:
+	if not who is Pet or who.power != "giant" or who.power_t >= who.power_until or not SaveGame.get_setting("rumble"):
+		return
+	for pl in players:
+		if pl.pet == who and not pl.remote and not pl.leaving and pl.device >= 0 and pl.device < 100 and not who.menu_input_blocked:
+			Input.start_joy_vibration(pl.device, 0.15, 0.0, 0.065)
+			return
 
 
 const SPEED_LINES := """

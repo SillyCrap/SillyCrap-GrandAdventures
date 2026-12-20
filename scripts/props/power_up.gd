@@ -8,6 +8,7 @@ class_name PowerUp
 const RESPAWN := 25.0
 const BAD_CHANCE := 0.3             # how often a jui jui's a bad one
 const FALL := 2.6                   # seconds tumbling down on the wind
+var fixed_kind := ""                # Regional player-only berry; respawns as the same power.
 var kind := ""                      # "" a plain berry; else the power a bad jui jui gives
 var orb: Node3D
 var berry: Node3D
@@ -26,12 +27,14 @@ var main
 static var _icons := {}
 
 
-func build(at: Vector3, main_) -> PowerUp:
+func build(at: Vector3, main_, regional_kind := "") -> PowerUp:
 	main = main_
 	position = at
 	spot = at
 	base_y = at.y
-	add_to_group("powerup")
+	fixed_kind = regional_kind
+	if fixed_kind.is_empty():
+		add_to_group("powerup")
 	var col := CollisionShape3D.new(); var s := SphereShape3D.new(); s.radius = 0.6
 	col.shape = s; col.position.y = 0.4
 	add_child(col)
@@ -64,7 +67,7 @@ func bad() -> bool:
 
 
 func _pick_kind() -> void:
-	kind = Powers.KINDS[randi() % Powers.KINDS.size()] if randf() < BAD_CHANCE else ""
+	kind = fixed_kind if not fixed_kind.is_empty() else (Powers.KINDS[randi() % Powers.KINDS.size()] if randf() < BAD_CHANCE else "")
 	_look()
 
 
@@ -137,7 +140,10 @@ func _tumble(dt: float) -> void:
 	if falling >= 1.0:
 		falling = -1.0
 		orb.rotation = Vector3.ZERO
-		_settle()
+		if fixed_kind.is_empty():
+			_settle()
+		else:
+			global_position = spot # Reuse measured shelf, never snap to a roof above it.
 		set_deferred("monitoring", true)
 
 
@@ -189,6 +195,8 @@ func confiscate(who: Node3D) -> void:
 
 
 func take(who: Node3D) -> void:
+	if not fixed_kind.is_empty() and (not who is Pet or not who.controlled or who.puppet):
+		return
 	if not visible or falling >= 0.0:
 		return
 	if who is Npc and (who.hidden_for_player or who.power != ""):

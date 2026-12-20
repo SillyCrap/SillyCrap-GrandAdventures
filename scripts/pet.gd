@@ -15,6 +15,8 @@ signal respawned
 signal event(kind: String)
 
 const GRAVITY := 30.0
+const FATAL_DROP := 14.0            # metres below the takeoff surface; hops and short falls still survive
+const HARD_LANDING_SPEED := 19.0
 const GLIDE_TIME := 1.4
 const GLIDE_SPEED := 11.0
 const BUTT_TIME := 0.3
@@ -33,6 +35,7 @@ var prefix := "p1_"
 var controlled := true
 var roster_dormant := false
 var _pit_recovery := PIT_RECOVERY.new()
+var _unassisted_drop_start := INF
 var menu_input_blocked := false         # local menu: remain physical, but ignore manual controls
 var friend: Pet
 ## Tests (and the follow AI) drive it with this instead of the controls:
@@ -270,6 +273,7 @@ func set_roster_dormant(dormant: bool) -> void:
 	roster_dormant = dormant
 	if dormant:
 		_pit_recovery.reset()
+		_unassisted_drop_start = INF
 		controlled = false
 		friend = null
 		forced = {}
@@ -306,6 +310,8 @@ func set_roster_dormant(dormant: bool) -> void:
 
 ## Back again (Stiffles and Larry return as sidekicks): standing, solid, with a poof.
 func revive(at: Vector3) -> void:
+	_unassisted_drop_start = INF
+	_pit_recovery.reset()
 	if rig:
 		rig.stop_now()
 	fainted = false
@@ -842,17 +848,21 @@ func _ground_ahead(dir: Vector3) -> bool:
 func _physics_process(dt: float) -> void:
 	_penguin_wait = maxf(0.0, _penguin_wait - dt)
 	if _ride_penguins(dt):
+		_unassisted_drop_start = INF
 		return
 	if puppet:
+		_unassisted_drop_start = INF
 		_puppet_step(dt)
 		return
 	Powers.tick(self, dt)
 	if frozen:
+		_unassisted_drop_start = INF
 		_pit_recovery.reset()
 		velocity = Vector3.ZERO
 		_animate(dt)
 		return
 	if fainted:
+		_unassisted_drop_start = INF
 		if rig:
 			rig.step(0.0)
 		_animate(dt)
@@ -867,6 +877,7 @@ func _physics_process(dt: float) -> void:
 	if mv.length() > 1.0:
 		mv = mv.normalized()
 	var on_floor := is_on_floor()
+	var gliding_this_step := glide > 0.0
 	if on_floor and velocity.y > 1.0:
 		on_floor = false                                    # just launched (a bounce): not standing any more
 	if on_floor:
@@ -958,7 +969,20 @@ func _physics_process(dt: float) -> void:
 	var vy_before := velocity.y
 	var flat_before := Vector2(velocity.x, velocity.z)
 	var was_floor := on_floor
+	if gliding_this_step or glide > 0.0 or not _tracks_fall():
+		_unassisted_drop_start = INF
+	elif was_floor or not is_finite(_unassisted_drop_start):
+		_unassisted_drop_start = global_position.y
 	move_and_slide()
+
+	# Recover on actual impact. Check before enabling normal impact ragdoll,
+	# otherwise a very long fall and a minor tumble feel exactly the same.
+	if not was_floor and vy_before < -HARD_LANDING_SPEED and _fatal_drop_at(global_position.y) \
+			and _landed_on_solid_world():
+		event.emit("fall")
+		respawn()
+		_animate(dt)
+		return
 
 	for i in get_slide_collision_count():
 		var c := get_slide_collision(i)
@@ -1008,7 +1032,7 @@ func _physics_process(dt: float) -> void:
 		_press(global_position, body_h * 0.45, 0.9, 0.6)              # a crater where they landed
 	_snow_trail(dt)
 	if rig:
-		if not was_floor and is_on_floor() and vy_before < -19.0:   # a long drop: splat, tumble, get up
+		if not was_floor and is_on_floor() and vy_before < -HARD_LANDING_SPEED:   # a hard but survivable drop: tumble and get up
 			rig.ragdoll(Vector3(flat_before.x * 0.5, -vy_before * 0.18, flat_before.y * 0.5),
 				Vector3(randf_range(-4, 4), randf_range(-2, 2), randf_range(-4, 4)))
 			play_sound("hey", 0.8)
@@ -1027,6 +1051,25 @@ func _physics_process(dt: float) -> void:
 	elif _pit_recovery.step(self, dt):
 		respawn()
 	_animate(dt)
+
+
+func _tracks_fall() -> bool:
+	return controlled and can_return_to_checkpoint() and not _on_ride_surface(self)
+
+
+func _fatal_drop_at(height: float) -> bool:
+	return is_finite(_unassisted_drop_start) and _unassisted_drop_start - height >= FATAL_DROP
+
+
+func _landed_on_solid_world() -> bool:
+	if not is_on_floor() or not _tracks_fall():
+		return false
+	for i in get_slide_collision_count():
+		var hit := get_slide_collision(i)
+		var floor_body := hit.get_collider() as StaticBody3D
+		if floor_body and (floor_body.collision_layer & 1) != 0 and hit.get_normal().dot(up_direction) >= cos(floor_max_angle):
+			return true
+	return false
 
 
 func _ground_below(depth: float) -> bool:
@@ -1333,6 +1376,14 @@ func _follow_ragdoll() -> void:
 			model_root.rotation.y = atan2(facing.x, facing.z)
 			prev_yaw = model_root.rotation.y
 	was_recovering = rig.recovering
+	if not _tracks_fall():
+		_unassisted_drop_start = INF
+	elif not hit.is_empty() and hit.collider is StaticBody3D and not hit.collider is AnimatableBody3D \
+			and hit.normal.y >= .60 and h.y - float(hit.position.y) < 1.35 and _fatal_drop_at(hit.position.y):
+		# The void-flail may turn on before the floor comes into view.
+		event.emit("fall")
+		respawn()
+		return
 	if global_position.y < Valley.fall_limit(global_position):
 		respawn()
 
@@ -1403,6 +1454,7 @@ func can_return_to_checkpoint() -> bool:
 
 
 func respawn() -> void:
+	_unassisted_drop_start = INF
 	_pit_recovery.reset()
 	if rig:
 		rig.stop_now()

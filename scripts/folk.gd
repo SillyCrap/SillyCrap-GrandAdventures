@@ -821,14 +821,13 @@ func pets() -> Array:
 	return main.all_pets().filter(func(p): return is_instance_valid(p) and not p.fainted and p.visible)
 
 
-## A heavy foot comes down: a thud you can feel (the controllers of anyone near give a little buzz).
+## Ordinary footsteps are positional audio, not controller vibration.
+## Giant Mode applies its own authorized stomp feedback.
 var steps := 0
 func footstep(n: Npc) -> void:
 	steps += 1
 	var weight := clampf((n.height - 1.1) / 1.9, 0.1, 1.0)             # Carl a tap .. the bear a WHUMP
-	Sfx.play("thud", n.global_position, -16.0 + weight * 12.0, 1.25 - weight * 0.5, weight * 0.35)
-	if main and main.has_method("feel"):
-		main.feel(n.global_position, weight)
+	Sfx.play("thud", n.global_position, -16.0 + weight * 12.0, 1.25 - weight * 0.5)
 
 
 ## A chick bothering somebody near [at] (for Belton to deal with).

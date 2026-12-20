@@ -200,13 +200,13 @@ static func punch(who: Node3D, dir: Vector3) -> Node3D:
 
 
 ## Send [o] flying along [dir] ([force] 1 = a good punch). [by] might get what's coming to them.
-static func knock(o: Node3D, dir: Vector3, force: float, by: Node3D = null) -> void:
+static func knock(o: Node3D, dir: Vector3, force: float, by: Node3D = null, impact_haptics := true) -> void:
 	if o is Pet:
 		(o as Pet).knocked(dir * force, by != null and "power" in by and by.power != "")
 	elif o.has_method("get_hit"):
 		o.get_hit(dir, force * 1.2, by)                              # flinch or flat on their back, then they react
 	var main = o.get_tree().root.get_node_or_null("Main") if o.is_inside_tree() else null
-	if main and main.has_method("feel"):
+	if impact_haptics and main and main.has_method("feel"):
 		main.feel(o.global_position, 0.6 * force, 5.0)
 	if main and force >= 1.0 and not (o is Pet) and main.has_method("impact"):
 		main.impact(o.global_position, 8.0)                          # (a pet's knock-down does its own)
@@ -216,12 +216,12 @@ static func knock(o: Node3D, dir: Vector3, force: float, by: Node3D = null) -> v
 static func stomp(who: Node3D) -> void:
 	Sfx.play("thud", who.global_position, -2.0, 0.6, 0.45)
 	var main = who.get_tree().root.get_node_or_null("Main")
-	if main and main.has_method("feel"):
-		main.feel(who.global_position, 0.8, 9.0)
+	if main and main.has_method("powered_step_rumble"):
+		main.powered_step_rumble(who)
 	for o in _everyone(who):
 		var d: Vector3 = o.global_position - who.global_position; d.y = 0
 		if d.length() < 1.3:
-			knock(o, d.normalized() if d.length() > 0.01 else Vector3.FORWARD, 0.6, who)
+			knock(o, d.normalized() if d.length() > 0.01 else Vector3.FORWARD, 0.6, who, false)
 
 
 ## Everybody who could be punched or stomped on (but not [who]).
