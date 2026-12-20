@@ -87,3 +87,28 @@ shader, swap the `rock_normal` texture on `Terrain.land_material()` during a
 capture, leaving the snow normal and height/material placement unchanged.
 Do not generate this texture per chunk or per frame. The QA checks seamless
 height boundaries, normal vector length, non-flat coverage and reproducibility.
+
+### Chiseled variant and reusable asset intake
+
+The original slate treatment reads too softly. The opt-in variant uses
+staggered beveled joints between beds and bakes matching stone color from the
+same cavities instead of overlaying new creases on a differently painted rock.
+Test both profiles; do not replace the live global terrain texture with either
+candidate yet. In the bare-rock comparison the sharper variant still repeats
+too visibly for a large hero cliff.
+
+```sh
+ROCK_NORMAL_PROFILE=chiseled \
+ROCK_NORMAL_OUT="$PWD/chiseled_slate_normal.png" \
+ROCK_ALBEDO_OUT="$PWD/chiseled_slate_color.png" \
+godot --headless --script tests/procedural_rock_normal_qa.gd
+```
+
+For a photo-based or sourced replacement, record asset name, original provider,
+license, projection, normal convention and import settings alongside the files.
+Keep the complete matching map set (not just a normal) under one reusable
+material; render a matched angle on an exposed cliff before wider rollout.
+Keep private share links out of repository docs; record a stable approved source
+other project agents can access. The owner's UnrealServer share did not expose
+its listing at the first check. Nothing was downloaded, imported or cleared to
+redistribute from it.
