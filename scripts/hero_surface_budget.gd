@@ -1,6 +1,6 @@
 extends RefCounted
 ## Prefer the imported UV-preserving triangle tiers for the two skinned hero
-## bodies. Neither the near geometry nor any face/glove meshes are rebuilt.
+## bodies. Neither the near geometry nor any face meshes are rebuilt.
 const TUNING := {
 	"stiffles": Vector2(.85,.42),
 	"larry": Vector2(.19,.41),
@@ -13,7 +13,7 @@ static func apply(model: Node3D, key: String) -> void:
 		return
 	var tune: Vector2 = TUNING[key]
 	for node: MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
-		# Embedded face/lid/glove meshes are rigid attachments. Keep their
+		# Embedded face/lid meshes are rigid attachments. Keep their
 		# exact defaults; at distance the main body is where the cost sits.
 		if node.skin == null or node.mesh == null:
 			continue
@@ -51,3 +51,4 @@ static func attach_coat_detail(model: Node3D, key: String) -> void:
 			var finish := base.duplicate() as BaseMaterial3D
 			GameGraphics.register_texture_detail(finish, &"normal_texture", base.normal_texture, tiers, quality)
 			node.set_surface_override_material(surface, finish)
+

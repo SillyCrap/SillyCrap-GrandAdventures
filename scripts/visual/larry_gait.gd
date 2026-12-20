@@ -27,7 +27,7 @@ static func apply(player: AnimationPlayer, sk: Skeleton3D, figure: Node3D = null
 
 ## Pose coordinates are local to the Skeleton, not to the capsule. Preserve
 ## the fit/collider, but use the actual weighted pads for the visual datum;
-## the hidden power-up gloves still contribute to the actor's fit bounds.
+## temporary equipment does not contribute to the actor's fit bounds.
 static func _weighted_pad_datum(figure: Node3D, sk: Skeleton3D, floor_y: float) -> float:
 	if not figure or not is_finite(floor_y):
 		return 0.0

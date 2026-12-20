@@ -1,0 +1,86 @@
+extends SceneTree
+## Run on a disposable profile; real Main, all selectable characters, five seats.
+
+func _initialize() -> void:
+	call_deferred("run")
+
+
+func require(ok: bool, reason: String) -> bool:
+	if not ok:
+		printerr("BOXING POWER FAIL: ", reason)
+		quit(1)
+	return ok
+
+
+func step(frames: int) -> void:
+	for i in frames:
+		await physics_frame
+
+
+func gloves(p) -> Array[Node]:
+	var result: Array[Node] = []
+	for m in p.model_root.find_children("*", "MeshInstance3D", true, false):
+		if m.is_in_group("power_glove"):
+			result.append(m)
+	return result
+
+
+func run() -> void:
+	for hero in ["larry", "stiffles"]:
+		var base := (load("res://assets/models/%s.glb" % hero) as PackedScene).instantiate()
+		var bare := base.find_children("glove_*", "MeshInstance3D", true, false).is_empty()
+		base.free()
+		if not require(bare, hero+" still has an embedded boxing glove"):return
+	var powers = load("res://scripts/powers.gd")
+	var game = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	game.force_mobile_budget=true
+	root.add_child(game)
+	current_scene=game
+	for i in 500:
+		if game.pause!=null and game.is_processing():break
+		await process_frame
+	if not require(game.pause!=null,"Main startup"):return
+	game.start(0,0)
+	var players: Array = [game.player(1)]
+	for i in range(2, Characters.MAX_PLAYERS+1):
+		players.append(game.join(i,i-1))
+	for seat in players:
+		if not require(seat!=null,"five local seats"):return
+	for def: Dictionary in Characters.ALL:
+		var label: String=def.name
+		var a=players[0]
+		var b=players[4]
+		if a.pet.char_name!=label and not require(game.play_as(a,label),label+" selection seat 1"):return
+		if b.pet.char_name!=label and not require(game.play_as(b,label),label+" duplicate selection seat 5"):return
+		var p=a.pet
+		var buddy=b.pet
+		if not require(p!=buddy and gloves(p).is_empty() and gloves(buddy).is_empty(),label+" baseline has gloves"):return
+		powers.grant(p,"gloves")
+		var pair:=gloves(p)
+		if not require(p.power=="gloves" and pair.size()==2 and gloves(buddy).is_empty(),label+" glove pickup or seat bleed"):return
+		if p.who in ["larry","stiffles"]:
+			var anchors:Array=p.model_root.get_meta("power_glove_anchors",[])
+			if not require(anchors.size()==2,label+" missing authored hoof attachments"):return
+			for i in anchors.size():
+				var anchor: BoneAttachment3D=anchors[i]
+				if not require(anchor.get_child_count()==1 and anchor.bone_name==["FL_hoof","FR_hoof"][i],label+" wrong hoof attachment"):return
+				var sk:=anchor.get_parent() as Skeleton3D
+				sk.force_update_all_bone_transforms()
+				if not require(anchor.transform.origin.distance_to(sk.get_bone_global_pose(anchor.bone_idx).origin)<.01,label+" glove doesn't track hoof bone"):return
+		powers.grant(p,"gloves")
+		if not require(gloves(p).size()==2,label+" duplicate glove power stacked meshes"):return
+		powers.grant(buddy,"gloves")
+		p.power_t=p.power_until
+		powers.tick(p,.02)
+		if not require(p.power=="" and gloves(p).is_empty() and gloves(buddy).size()==2,label+" timeout or cross-seat cleanup"):return
+		powers.grant(buddy,"honey")
+		if not require(buddy.power=="honey" and gloves(buddy).is_empty(),label+" switching power left gloves equipped"):return
+		powers.end(buddy)
+		await step(1)
+		print("BOXING POWER ",label," bare / equipped / replaced / expired / isolated")
+	powers.grant(players[4].pet,"gloves")
+	for i in range(4):
+		if not require(gloves(players[i].pet).is_empty(),"seat 5 equipment appeared on seat %d"%(i+1)):return
+	powers.end(players[4].pet)
+	print("BOXING POWER PASS: ",Characters.ALL.size()," characters across five local seats")
+	quit()

@@ -61,10 +61,22 @@ func run()->void:
 		require(before_a[Mesh.ARRAY_INDEX]==after_a[Mesh.ARRAY_INDEX],"detached triangle topology unchanged")
 		require(before.surface_get_material(0)==sim._mesh.surface_get_material(0),"imported shader remains assigned")
 		var weights: PackedFloat32Array = after_a[Mesh.ARRAY_WEIGHTS]
+		var vertices: PackedVector3Array = before_a[Mesh.ARRAY_VERTEX]
+		var _ids: PackedInt32Array = after_a[Mesh.ARRAY_BONES]
+		var free_hem := 0
 		for i in range(0,weights.size(),8):
 			var total := 0.0
 			for k in 8: total+=weights[i+k]
 			require(absf(total-1.0)<.0002,"all transported vertices are normalized")
+			@warning_ignore("integer_division")
+			var unit: Vector3 = vertices[i/8]/sim._asset_scale
+			if unit.y<-.265 and unit.z>.552:
+				var mobile := 0.0
+				for k in 8:
+					if _ids[i+k]<sim.COUNT:
+						mobile+=weights[i+k]
+				if mobile>.8:free_hem+=1
+		require(free_hem>30,"authored hanging folds are mobile after the imported model scale")
 		for earlier in cloths:
 			require(earlier._mesh != sim._mesh,"different seat mesh resource")
 		if seat>0: host.hide()

@@ -12,6 +12,13 @@ const TIME := {"honey": 12.0, "gloves": 14.0, "giant": 11.0}
 const TITLE := {"honey": "HONEY RUSH!!", "gloves": "BOXING GLOVES!!", "giant": "GIANT MODE!!"}
 const COLOR := {"honey": Color(1.0, 0.7, 0.1), "gloves": Color(0.95, 0.2, 0.2), "giant": Color(0.4, 0.75, 1.0)}
 const GIANT := 1.75
+# The equipment is imported at raw glTF scale. The hero imports bake
+# different root scales into their rigs, so recover it from the hoof link.
+const HERO_RAW_HOOF_LINK := {"stiffles": 0.18236004, "larry": 0.20962125}
+const HERO_BOXING_GEAR := {
+	"stiffles": preload("res://assets/models/props/stiffles_boxing_gloves.glb"),
+	"larry": preload("res://assets/models/props/larry_boxing_gloves.glb"),
+}
 const PUNCH_LINES := ["Put 'em up!", "POW!", "Float like a butterfly...", "Who's next?!", "KA-POW!"]
 const HONEY_LINES := ["WHEEEEE!", "I can see sounds!", "Honey honey honey honey", "Why is everything SPINNING", "Hehehehehe!"]
 const GIANT_LINES := ["FEE FI FO FUM!", "I AM HUGE.", "Out of my way, tiny!", "*STOMP STOMP*"]
@@ -31,7 +38,7 @@ static func grant(who: Node3D, kind: String, main = null) -> void:
 			p.set_meta("base_speed", p.speed)
 			p.speed *= 1.35
 		if kind == "gloves":
-			_gloves_on(p.model_root, p.body_h)
+			_gloves_on(p.model_root, p.body_h, p.model, p.who)
 		if kind == "giant":
 			p.power_scale = GIANT
 		p.play_sound("happy", 1.2)
@@ -67,37 +74,50 @@ static func _pick(a: Array) -> String:
 	return a[randi() % a.size()]
 
 
-## The heroes' gloves are rigid meshes attached to the actual animated
-## front limbs. Keep them hidden until the timed boxing power is active.
-static func prepare_hero_gloves(root: Node3D, model: Node3D) -> void:
-	var authored: Array[MeshInstance3D] = []
-	for key in ["glove_L", "glove_R"]:
-		var glove := model.find_child(key, true, false) as MeshInstance3D
-		if glove:
-			glove.hide()
-			authored.append(glove)
-	if authored.size() == 2:
-		root.set_meta("authored_power_gloves", authored)
+## A separate prop scene preserves each hero's authored mesh and hoof-local
+## fit. No glove node exists on the base model or before the power is granted.
+static func _mount_hoof_gear(at: Node3D, figure: Node3D, gear: PackedScene, raw_hoof_link: float) -> bool:
+	var rigs := figure.find_children("*", "Skeleton3D", true, false)
+	if rigs.is_empty():
+		return false
+	var skeleton := rigs[0] as Skeleton3D
+	var roots: Array[StringName] = [&"FL_hoof", &"FR_hoof"]
+	for bone in roots:
+		if skeleton.find_bone(bone) < 0:
+			return false
+	var kit := gear.instantiate()
+	var pieces: Array[MeshInstance3D] = [
+		kit.find_child("glove_L", true, false) as MeshInstance3D,
+		kit.find_child("glove_R", true, false) as MeshInstance3D,
+	]
+	if pieces[0] == null or pieces[1] == null:
+		kit.free()
+		return false
+	Anime.toonify(kit)
+	var anchors: Array[BoneAttachment3D] = []
+	for i in roots.size():
+		var glove := pieces[i]
+		var anchor := BoneAttachment3D.new()
+		anchor.name = "BoxingGear" + String(roots[i])
+		anchor.bone_name = roots[i]
+		glove.add_to_group("power_glove")
+		var ratio := skeleton.get_bone_rest(skeleton.find_bone(roots[i])).origin.length() / raw_hoof_link
+		glove.position *= ratio
+		glove.scale *= ratio
+		glove.get_parent().remove_child(glove)
+		anchor.add_child(glove)
+		skeleton.add_child(anchor)
+		anchors.append(anchor)
+	kit.free()
+	at.set_meta("power_glove_anchors", anchors)
+	return true
 
 
-static func _set_hero_gloves_visible(at: Node3D, show_gloves: bool) -> bool:
-	var authored: Array = at.get_meta("authored_power_gloves", [])
-	var shown := 0
-	for glove: MeshInstance3D in authored:
-		if is_instance_valid(glove):
-			glove.visible = show_gloves
-			shown += 1
-	if show_gloves and shown != 2:
-		for glove: MeshInstance3D in authored:
-			if is_instance_valid(glove):
-				glove.hide()
-	return shown == 2
-
-
-static func _gloves_on(at: Node3D, h: float) -> void:
+static func _gloves_on(at: Node3D, h: float, figure: Node3D = null, model_key := "") -> void:
 	_gloves_off(at)
-	if _set_hero_gloves_visible(at, true):
-		return
+	if figure and HERO_BOXING_GEAR.has(model_key):
+		if _mount_hoof_gear(at, figure, HERO_BOXING_GEAR[model_key], HERO_RAW_HOOF_LINK[model_key]):
+			return
 	var m := StandardMaterial3D.new(); m.albedo_color = Color(0.85, 0.08, 0.08); m.roughness = 0.35
 	for side in [-1.0, 1.0]:
 		var g := MeshInstance3D.new(); var s := SphereMesh.new(); s.radius = 0.13 * maxf(h, 0.6); s.height = s.radius * 2.2
@@ -111,9 +131,15 @@ static func _gloves_on(at: Node3D, h: float) -> void:
 static func _gloves_off(at: Node3D) -> void:
 	if at == null:
 		return
-	_set_hero_gloves_visible(at, false)
+	var anchors: Array = at.get_meta("power_glove_anchors", [])
+	for anchor in anchors:
+		if is_instance_valid(anchor):
+			anchor.get_parent().remove_child(anchor)
+			anchor.queue_free()
+	if at.has_meta("power_glove_anchors"):
+		at.remove_meta("power_glove_anchors")
 	for c in at.get_children():
-		if c.is_in_group("power_glove") or String(c.name).begins_with("Glove"):
+		if c.is_in_group("power_glove"):
 			at.remove_child(c)                                         # (gone now, not at the end of the frame)
 			c.queue_free()
 
@@ -239,3 +265,4 @@ static func _everyone(who: Node3D) -> Array:
 				if n != who and n.visible and not n.hidden_for_player:
 					out.append(n)
 	return out
+

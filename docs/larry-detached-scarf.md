@@ -12,7 +12,8 @@ pinned cloth particles with stretch, shear and bend constraints; the mobile
 panels solve against simple neck/chest collision shapes. The detailed scarf
 mesh follows the solved cage on the GPU, not a per-frame CPU copy of every
 render vertex. Each seat owns its own simulation state. Large teleports or
-camera-style snaps reset only that avatar's cloth. This is visual, not a new
+camera-style snaps reset only that avatar's cloth. The solver charts the original
+mesh in authored units and reapplies the import scale for rendered motion. This is visual, not a new
 collider or a change to Larry's movement or abilities.
 
 The live Pet uses the separate mesh when present and disables the baked-scarf

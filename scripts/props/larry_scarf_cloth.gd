@@ -12,6 +12,7 @@ const LAST_Y := -.405
 const FIXED_HZ := 60.0
 const STRETCH_PASSES := 8
 const TELEPORT := 1.65
+const RAW_HOOF_LINK := .20962125
 
 class Surface:
 	var verts: PackedVector3Array
@@ -19,6 +20,7 @@ class Surface:
 var source: MeshInstance3D
 var actor: Node3D
 var rig: Skeleton3D
+var _asset_scale := 1.0
 var _neck := -1
 var _chest := -1
 var _mesh: ArrayMesh
@@ -74,6 +76,11 @@ func _ready() -> void:
 	if _neck < 0 or _chest < 0:
 		set_physics_process(false)
 		return
+	# Production imports bake their root scale into skin positions.
+	# Solve in the authored chart and scale only at the mesh boundary.
+	var hoof := rig.find_bone("FL_hoof")
+	if hoof>=0:
+		_asset_scale = maxf(.001,rig.get_bone_rest(hoof).origin.length()/RAW_HOOF_LINK)
 	_neck_rest_inv = rig.get_bone_global_rest(_neck).affine_inverse()
 	_chest_rest_inv = rig.get_bone_global_rest(_chest).affine_inverse()
 	_seed = float(get_instance_id() % 71) * .113
@@ -101,7 +108,7 @@ func _make_transport_skin(input: ArrayMesh) -> bool:
 	source.add_child(_transport)
 	var binds := Skin.new()
 	for i in COUNT+2:
-		var origin := _cage_rest[i] if i < COUNT else Vector3.ZERO
+		var origin := _cage_rest[i]*_asset_scale if i < COUNT else Vector3.ZERO
 		var rest := Transform3D(Basis.IDENTITY,origin)
 		_transport.add_bone("Ribbon%d"%i)
 		_transport.set_bone_rest(i,rest)
@@ -116,7 +123,7 @@ func _make_transport_skin(input: ArrayMesh) -> bool:
 		bones.resize(verts.size()*8)
 		weights.resize(verts.size()*8)
 		for i in verts.size():
-			var p := verts[i]
+			var p := verts[i]/_asset_scale
 			var start := 8*i
 			var row := clampf((FIRST_Y-p.y)/(FIRST_Y-LAST_Y),0.,1.)*(ROWS-1)
 			var width := lerpf(.065,.092,row/(ROWS-1))
@@ -216,7 +223,8 @@ func _estimate_surface_z(x:float,y:float) -> float:
 	var sum := 0.0
 	var total := 0.0
 	for surface in _surfaces:
-		for p in surface.verts:
+		for vtx in surface.verts:
+			var p := vtx/_asset_scale
 			if p.z < .485 or absf(p.y-y) > .08 or absf(p.x-x) > .12:
 				continue
 			var v := 1.0 / (.0028 + (p.x-x)*(p.x-x) + (p.y-y)*(p.y-y))
@@ -237,6 +245,8 @@ func _update_anchors() -> void:
 	var to_skeleton := from_skeleton.affine_inverse()
 	_pose_n = from_skeleton*rig.get_bone_global_pose(_neck)*_neck_rest_inv*to_skeleton
 	_pose_c = from_skeleton*rig.get_bone_global_pose(_chest)*_chest_rest_inv*to_skeleton
+	_pose_c.origin /= _asset_scale
+	_pose_n.origin /= _asset_scale
 	_pose_ci = _pose_c.affine_inverse()
 	for i in COUNT:
 		var p := _cage_rest[i]
@@ -269,6 +279,7 @@ func _physics_process(dt: float) -> void:
 		reset_cloth()
 		return
 	var carry := frame.affine_inverse() * _prev_transform
+	carry.origin /= _asset_scale
 	_prev_transform = frame
 	for i in COUNT:
 		_current[i] = carry*_current[i]
@@ -289,8 +300,8 @@ func _solve(dt:float,frame:Transform3D) -> void:
 	if is_instance_valid(_wind) and _wind.has_method("at"):
 		breeze = _wind.at(actor.global_position)
 	var inv := frame.basis.inverse()
-	var gravity := inv*Vector3(0,-6.2,0)
-	var air := (inv*breeze).limit_length(14.0)
+	var gravity := (inv*Vector3(0,-6.2,0))/_asset_scale
+	var air := (inv*breeze/_asset_scale).limit_length(14.0)
 	for i in COUNT:
 		var y := (i % STRIDE) / COLS
 		if _weight[i] <= 0.0:
@@ -393,6 +404,6 @@ func _write_mesh() -> void:
 	# triangles. It does not replace the independently simulated ribbons.
 	for i in COUNT:
 		_frames[i] = _frame_at(_current,i)*_rest_frames[i].transposed()
-		_transport.set_bone_pose(i,Transform3D(_frames[i],_current[i]))
-	_transport.set_bone_pose(COUNT,_pose_c)
-	_transport.set_bone_pose(COUNT+1,_pose_n)
+		_transport.set_bone_pose(i,Transform3D(_frames[i],_current[i]*_asset_scale))
+	_transport.set_bone_pose(COUNT,Transform3D(_pose_c.basis,_pose_c.origin*_asset_scale))
+	_transport.set_bone_pose(COUNT+1,Transform3D(_pose_n.basis,_pose_n.origin*_asset_scale))
