@@ -146,9 +146,8 @@ func setup(kind, player_prefix: String) -> void:
 	prefix = player_prefix
 	name = char_name
 	if kit == "llama":
-		speed = 7.5; jump_v = 9.0; can_double = false
-	if who == "walter":
-		can_double = true
+		speed = 7.5; jump_v = 9.0
+	# All selectable pets share basic ledge access. Walter still uses his own second-press flutter.
 	var shape := CollisionShape3D.new()
 	col = shape
 	var box := BoxShape3D.new()
@@ -982,7 +981,7 @@ func _physics_process(dt: float) -> void:
 	else:
 		velocity.y -= GRAVITY * dt
 
-	# jump: from the ground (a little late is fine), or Stiffles' second jump in the air
+	# jump: from the ground (a little late is fine), or a second jump in the air
 	if buffer > 0.0 and (on_floor or coyote > 0.0):
 		_jump(jump_v)
 		_walter_from_jump = who == "walter" and controlled
@@ -998,7 +997,7 @@ func _physics_process(dt: float) -> void:
 		buffer = 0.0
 	elif buffer > 0.0 and not on_floor and jumps > 0 and coyote <= 0.0:
 		jumps -= 1
-		_jump(maxf(double_v, velocity.y + 2.0))            # preserve the existing goat double jump
+		_jump(maxf(double_v, velocity.y + 2.0))            # preserve the existing second-jump feel
 		buffer = 0.0
 	# let go early: a shorter hop (not off a bounce)
 	if held_before and not inp.hold and velocity.y > 4.0 and not bounced and walter_flight <= 0.0:

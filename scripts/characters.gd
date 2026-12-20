@@ -2,7 +2,8 @@ extends RefCounted
 class_name Characters
 ## Who the players can be. Player 1 starts as Stiffles, player 2 as Larry, the rest as the next free one;
 ## anyone can change who they are from the pause menu ("Play as").
-## kit "goat": high jump + a second jump, X head-butts (smashes ice).  kit "llama": fastest runner, X fart-glides.
+## All characters have a second jump; Walter flaps. Goat kit has a higher first hop and X headbutt.
+## Llama kit has faster ground movement and X glide.
 ## The townsfolk play in their own bodies (assets/models/folk, made 1 m tall: [height] sizes them).
 ## Not playable: the honey-thief cats, the rats, the bear, Medusa and the queen bee (the town and the trouble).
 
