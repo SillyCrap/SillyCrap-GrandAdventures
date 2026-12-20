@@ -174,7 +174,9 @@ These are the latest **recorded concept-art grades**, not progress percentages, 
 | [Public Chasm Settlements](#public-chasm-settlements--art-04) | Not graded · first survey houses live | Existing Ice Canyon → Summit Camp footbridge checked in both directions. Full ledge settlement remains open. |
 | [Grand Bee-latis](#grand-bee-latis--bee-01) | Not graded · concept | Postgame Bee Cave gate, dramatic cloud-city reveal and playable districts. |
 | [Police station, ice cream & honey fuel stop](#police-station-ice-cream--honey-fuel-stop--cop-01) | Not graded · concept | Full 2 Spoons: scout an isolated empty rocky valley; the Honey Bog approach was preview staging only. Compact snowy outpost: scout Lantern Pass → Spires. |
-| [Boots and Pants Club](#boots-and-pants-club--club-01) | Not graded · concept | Scout a side pocket on an empty rocky valley connector. |
+| [Boots and Pants Club](#boots-and-pants-club--club-01) | Not graded · concept | Home: second uphill bend beyond the Pirate Cat Docks split. Braced dance hall, guarded boardwalk. [Image notes](landmark-placement.md#boots-and-pants-club). |
+| Walter’s Penguin Town | Not graded · concept | Home: the full two-gorge Spires crossing. Three districts across roughly 130 m, tall shelf neighborhoods and two existing through bridges. [Image notes](landmark-placement.md#walters-penguin-town). |
+| Cheeks’s Chick Camp | Not graded · concept | Home: lower Lantern Town, west of the existing drill crate. Leave the through route open. [Image notes](landmark-placement.md#cheekss-chick-camp). |
 
 ## Character-centered towns
 
@@ -188,8 +190,8 @@ Give every main character a signature town, neighborhood, workshop, retreat or c
 | Alf | **Alf’s Plateau Farm** | Live farm, crops and music; strengthen the home/work feel and let the town busking continue. |
 | Casey | **Tumbledown Tavern**, off the shared Lantern Town market | The tavern is live. Add his lived-in porch and meeting spot. The overhang, working waterwheel and lower landing are unbuilt; prove the water supply first. |
 | Belton | **Brassworks at Mount Gloom’s ore wharf** | Existing freight side gives him a credible work yard. Furnace, hoist routine and a job turning ore into a useful part are still open. |
-| Walter and the penguins | **Frostbite** as their snow home, with **Cloud Dock** as their flying hangout | Frostbite snowball play and other penguin activity are already live. Missing: recognizable family homes, flight practice, and a small penguin job. Keep the monastery itself mixed. |
-| Cheeks and the chicks | **Lantern Town’s lower terraces**, drill yard | Live crate and squad; dedicated yard, tiny sheltered roosts and a training loop are proposed only. Keep tag and everyday visits. |
+| Walter and the penguins | **The Spires** as their snow home, with **Frostbite** as their snowball outing and **Cloud Dock** as their flying hangout | Frostbite snowball play and other penguin activity are already live. Missing: recognizable family homes, flight practice, and a small penguin job. See the [snowy honeyfall gorge reference](landmark-placement.md#walters-penguin-town). Keep the monastery itself mixed. |
+| Cheeks and the chicks | **Lantern Town’s south shoulder**, west of the existing drill yard | Live crate and squad; the [palisade, roosts and drill yard](landmark-placement.md#cheekss-chick-camp) are still proposed. Keep tag and everyday visits. |
 | Granny Ram | **Lantern Town’s upper terraces**, charm-and-chime lane | Live charm seller. Missing a lane, warm wool frontage and a quiet task connected to her charms or bells. |
 | Gomez | **Lantern Pass** trailside warming stop | Existing chestnut seller in the hub; the pass stop is a proposal: fire barrel, sled gear, cold-weather supplies. No duplicate Gomez. |
 | Stiffles and Larry | **Lantern Town / first climb** | Shared Part I base is live. Their own homes are intentionally not placed in Part I. **Possible later story:** discover their true homes across Parts II and III; which home appears in which part is undecided. |
@@ -266,7 +268,8 @@ These are build notes, not placement approvals. Check each proposed footprint in
 
 ### Boots and Pants Club · CLUB-01
 
-- **Placement:** Scout a side pocket along a long, empty rocky valley route. Give the club its own landmark and leave the through trail clear. Exact location is open; this is not a live map pin.
+- **Concept:** [Snowy cliff dance hall](landmark-placement.md#boots-and-pants-club), with a braced timber deck and strings of boots, trousers and lanterns.
+- **Placement:** Set it off the second uphill bend beyond the Pirate Cat Docks split. Give the club its own approach and leave the through trail clear. This is the chosen home, not a live map pin.
 - **The hook:** Every character can dance here. Give each character at least one recognizable move or silhouette; mix solo moves and shared beats so it feels like a dance floor, not one animation copied across the cast.
 - **Acceptance:** Check the full cast, including playable characters and NPCs. Joined players can independently start and stop dancing without disrupting the other players or freezing the room. Keep progression NPCs in their normal roles outside the club.
 
