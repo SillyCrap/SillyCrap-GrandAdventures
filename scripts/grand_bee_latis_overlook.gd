@@ -1,13 +1,18 @@
 @tool
 extends Node3D
-## Dormant scene; no Main/Valley/atlas link and no door-opening method.
-## Direct instances are useful as a skyline study, not a reachable location.
+## Dormant in the campaign. Only an opted-in offline developer visit can
+## open the real threshold and step onto its safe test apron.
 const BRONZE := Color("#82603e")
 const STONE := Color("#65605c")
 const GOLD := Color("#cf9346")
 const LIME := Color("#cfac74")
 const TILE := Color("#40534d")
 const SKYLINE := Color("#716149")
+
+var dev_gate_apron := false
+var _gate_mesh: MeshInstance3D
+var _gate_body: StaticBody3D
+var _gate_metal: SurfaceTool
 
 var _rock:SurfaceTool
 var _built:SurfaceTool
@@ -16,12 +21,17 @@ var _fall:SurfaceTool
 var _cloud:SurfaceTool
 
 func _ready() -> void:
+	_gate_metal=_surface()
 	_rock=_surface()
 	_built=_surface()
 	_warm=_surface()
 	_fall=_surface()
 	_cloud=_surface()
 	_threshold()
+	_finish(_gate_metal,"CarvedGateScreen",.83)
+	_gate_mesh = get_node("CarvedGateScreen") as MeshInstance3D
+	if dev_gate_apron:
+		_build_dev_apron()
 	_city()
 	_cloudbanks()
 	_finish(_rock,"CaveFrameAndIslands",.98)
@@ -114,7 +124,7 @@ func _threshold() -> void:
 	# The scene has one supported approach and four explicit stops; no exits,
 	# slips through the screen, teleport nodes, animation, or borrowed flags.
 	_solid_box("OverlookBed",Vector3(0,-.43,2.15),Vector3(7.1,.86,9.4))
-	_solid_box("ClosedBeeLatisGate",Vector3(0,3.05,-2.36),Vector3(6.0,6.1,.32))
+	_gate_body = _solid_box("ClosedBeeLatisGate",Vector3(0,3.05,-2.36),Vector3(6.0,6.1,.32))
 	_solid_box("LeftCarvedShoulder",Vector3(-3.29,4,1.98),Vector3(.58,8,9.1))
 	_solid_box("RightCarvedShoulder",Vector3(3.29,4,1.98),Vector3(.58,8,9.1))
 	_solid_box("Backfill",Vector3(0,2,7.0),Vector3(7.1,4,.28))
@@ -126,9 +136,9 @@ func _threshold() -> void:
 	for i in 13:
 		var x:=-2.75+i*.458
 		var h:=3.36+1.98*sqrt(maxf(0.0,1.0-pow(x/3.0,2.0)))
-		_beam(_built,Vector3(x,.1,-2.29),Vector3(x,h,-2.29),.11,.17,BRONZE.darkened(.38))
+		_beam(_gate_metal,Vector3(x,.1,-2.29),Vector3(x,h,-2.29),.11,.17,BRONZE.darkened(.38))
 	for h:float in [.38,1.27,2.71]:
-		_beam(_built,Vector3(-2.96,h,-2.24),Vector3(2.96,h,-2.24),.13,.16,BRONZE.darkened(.22))
+		_beam(_gate_metal,Vector3(-2.96,h,-2.24),Vector3(2.96,h,-2.24),.13,.16,BRONZE.darkened(.22))
 	for side:float in [-1.0,1.0]:
 		for i in 6:
 			var y:=.66+i*.64
@@ -147,16 +157,41 @@ func _threshold() -> void:
 		_shaft(_rock,before.lerp(p,.5)+Vector3.DOWN*.12,Vector2(.69,1.31),.94,STONE,.91,5)
 		before=p
 	_hex_badge(Vector3(0,2.9,-2.10),.52,GOLD)
-	_beam(_warm,Vector3(-.07,2.80,-2.01),Vector3(.09,2.98,-2.01),.06,.09, Color("#fff0be"))
+	_beam(_gate_metal,Vector3(-.07,2.80,-2.01),Vector3(.09,2.98,-2.01),.06,.09, Color("#fff0be"))
+
+func open_development_gate() -> void:
+	if not dev_gate_apron or not is_instance_valid(_gate_body):
+		return
+	_gate_body.collision_layer = 0
+	_gate_body.collision_mask = 0
+	_gate_mesh.hide()
+
+
+func _build_dev_apron() -> void:
+	# A fenced QA landing behind the actual gate. The skyline bridges remain scenic.
+	_solid_box("DevApronFloor",Vector3(0,-.43,-4.53),Vector3(6.1,.86,4.22))
+	for i in 5:
+		var z := -2.63 - i * .82
+		_beam(_built,Vector3(-3.05,-.13,z),Vector3(3.05,-.13,z),.79,.26,STONE.lightened(.12 + .061 * sin(i)))
+	for x: float in [-2.93,2.93]:
+		_solid_box("DevApronSideRail",Vector3(x,.72,-4.48),Vector3(.25,1.64,4.12))
+		_beam(_built,Vector3(x,.94,-2.39),Vector3(x,.94,-6.57),.16,.18,BRONZE)
+		for z: float in [-2.65,-3.84,-5.03,-6.45]:
+			_beam(_built,Vector3(x,0,z),Vector3(x,1.04,z),.17,.17,BRONZE)
+	_solid_box("DevApronEndRail",Vector3(0,.72,-6.48),Vector3(6.1,1.64,.22))
+	_beam(_built,Vector3(-3.05,.94,-6.48),Vector3(3.05,.94,-6.48),.16,.18,BRONZE)
+	for x: float in [-2.93,-1.46,0.,1.46,2.93]:
+		_beam(_built,Vector3(x,0,-6.48),Vector3(x,1.04,-6.48),.17,.17,BRONZE)
+
 
 func _hex_badge(at:Vector3,r:float,c:Color) -> void:
 	var poly:=PackedVector3Array()
 	for i in 6:
 		var a:=i*TAU/6.0
 		poly.append(at+Vector3(cos(a)*r,sin(a)*r,0))
-	_cap(_warm,at,poly,c)
+	_cap(_gate_metal,at,poly,c)
 	for i in 6:
-		_beam(_built,poly[i],poly[(i+1)%6],r*.12,.06,BRONZE)
+		_beam(_gate_metal,poly[i],poly[(i+1)%6],r*.12,.06,BRONZE)
 
 func _island(at:Vector3,r:Vector2,h:float,seed:int) -> void:
 	var ring_a:=_ring(at,r,13,.31)

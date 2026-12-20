@@ -19,6 +19,9 @@ static func exists() -> bool:
 
 
 static func save(main, path := SAVE) -> bool:
+	var session = main.get_node_or_null("DevelopmentSession")
+	if session and session.has_visitors():
+		return false
 	var g = main.get_node("/root/Game")
 	var gold_cooldowns := {}
 	for node in main.get_tree().get_nodes_in_group("gold"):

@@ -1,0 +1,115 @@
+extends SceneTree
+## Run with a disposable XDG_DATA_HOME, with and without -- --dev-cheats.
+var DEV: Script
+const SAVE := "user://dev-cheats-qa.json"
+
+var scene: Node
+
+func _initialize() -> void:
+	run.call_deferred()
+
+
+func expect(ok: bool, message: String) -> bool:
+	if not ok:
+		printerr("DEV CHEATS FAIL: ",message)
+		quit(1)
+	return ok
+
+
+func ticks(n: int) -> void:
+	for _i in n:
+		await physics_frame
+		await process_frame
+
+
+func run() -> void:
+	DEV = load("res://scripts/dev_cheats.gd")
+	var save_api := load("res://scripts/save_game.gd") as Script
+	var roster := load("res://scripts/characters.gd") as Script
+	scene = load("res://scenes/main.tscn").instantiate()
+	scene.force_mobile_budget = true
+	root.add_child(scene)
+	current_scene = scene
+	for _i in 420:
+		if scene.pause != null and scene.is_processing(): break
+		await process_frame
+	if not expect(scene.pause != null,"Main loaded"): return
+	scene.start(4,0)
+	if not expect(scene.players.size() == 5,"five local seats"): return
+	await ticks(3)
+	var game = root.get_node("Game")
+	var checkpoints := {}
+	for slot in range(1,6):
+		checkpoints[slot] = game.checkpoint_for(slot)
+	var ending: bool = scene.story.beaten
+	scene.open_menu(5)
+	var menu = scene.menu_for(5)
+	menu.call("_show","game")
+	if not DEV.enabled():
+		if not expect(menu.dev_button == null and not menu.pages.has("dev_cheats"),"ordinary launches must not expose developer UI"): return
+		if not expect(DEV.run_code(scene,5,DEV.GATE_CODE).contains("opt-in"),"ordinary launch cannot bypass UI"): return
+		if not expect(not scene.has_node(DEV.SESSION_NAME),"ordinary launch has no dev world"): return
+		print("DEV CHEATS DISABLED PASS")
+		quit()
+		return
+	if not expect(menu.dev_button.visible,"Game menu has dev button"): return
+	menu.dev_button.pressed.emit()
+	if not expect(menu.page == "dev_cheats","actual developer page opened"): return
+	if not expect(not DEV.can_select(scene,5,"Walter",false),"not-yet-unlocked policy starts closed"): return
+	menu.dev_code.text_submitted.emit("not a cheat")
+	if not expect(menu.dev_status.text.begins_with("Unknown") and not scene.has_node(DEV.SESSION_NAME),"unknown code is inert"): return
+	menu.dev_code.text_submitted.emit("  rosterall ")
+	var dev = scene.get_node_or_null(DEV.SESSION_NAME)
+	if not expect(dev != null and dev.force_roster and DEV.can_select(scene,5,"Walter",false),"roster flag is real and session-only"): return
+	for c: Dictionary in roster.ALL:
+		if not expect(DEV.can_select(scene,5,c.name,false),"unlocked %s" % c.name): return
+	if not expect(not DEV.can_select(scene,5,"Not A Character",true),"invalid roster entry rejected"): return
+	scene.net.mode = 1
+	if not expect(not DEV.can_select(scene,5,"Walter",false) and DEV.run_code(scene,5,DEV.GATE_CODE).contains("offline") and dev.overlook == null,"LAN never gets override"): return
+	scene.net.mode = 0
+	menu.pages.dev_cheats.find_child("GateCode",true,false).pressed.emit()
+	if not expect(dev.overlook != null and menu.dev_visit.visible,"gate unlocked from button"): return
+	var gate := dev.overlook.get_node("ClosedBeeLatisGate") as StaticBody3D
+	var mesh := dev.overlook.get_node("CarvedGateScreen") as MeshInstance3D
+	if not expect(gate.collision_layer == 0 and not mesh.visible,"actual gate collider and screen open"): return
+	# A plain instantiation remains closed, even if the developer method is called.
+	var stock := load("res://scenes/grand_bee_latis_overlook.tscn").instantiate() as Node3D
+	stock.position = DEV.ORIGIN + Vector3(100,0,0)
+	scene.add_child(stock)
+	stock.call("open_development_gate")
+	if not expect(stock.get_node("ClosedBeeLatisGate").collision_layer == 1 and stock.get_node_or_null("DevApronFloor") == null,"stock gate remains sealed and has no QA apron"): return
+	stock.queue_free()
+	var other = scene.player(4)
+	var other_at: Vector3 = other.pet.global_position
+	scene.open_menu(4)
+	var pin = scene.player(5)
+	var pet = pin.pet
+	var old: Vector3 = pet.global_position
+	menu.dev_visit.pressed.emit()
+	if not expect(scene.menu_for(5) == null and scene.menu_for(4) != null,"only owning split menu closes"): return
+	scene.menu_for(4).close()
+	if not expect(dev.is_visiting(5) and not dev.is_visiting(4) and other.pet.global_position == other_at,"only owning seat visits"): return
+	if not expect(not save_api.save(scene,SAVE) and not FileAccess.file_exists(SAVE),"test visit cannot save"): return
+	if not expect(not scene.net.host() and not scene.net.join("localhost"),"test visit cannot start LAN"): return
+	await ticks(20)
+	pet.forced = {"move": Vector3.FORWARD}
+	for _i in 440:
+		if pet.global_position.z < DEV.ORIGIN.z - 3.35: break
+		await ticks(1)
+	pet.forced = {}
+	if not expect(pet.global_position.z < DEV.ORIGIN.z - 3.35 and pet.global_position.y > DEV.ORIGIN.y - .1,"native player walked through gate onto apron, at %s" % pet.global_position): return
+	scene.open_menu(5)
+	menu = scene.menu_for(5)
+	menu.call("_show","game")
+	menu.dev_button.pressed.emit()
+	menu.dev_return.pressed.emit()
+	if not expect(not dev.has_visitors() and pet.global_position.is_equal_approx(old),"return restores the owning seat's location"): return
+	if not expect(scene.story.beaten == ending,"no ending flag changes"): return
+	for slot in range(1,6):
+		if not expect(game.checkpoint_for(slot) == checkpoints[slot],"checkpoint changed for seat %s" % slot): return
+	if not expect(save_api.save(scene,SAVE),"ordinary saves resume after returning"): return
+	var data = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
+	if not expect(data is Dictionary and not data.has("force_roster") and not data.has("visits") and data.bear_ending_completed == ending,"override omitted from ordinary save"): return
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))
+	print("DEV CHEATS PASS: opt-in code entry, ALL %d picks, LAN restriction, fifth-seat isolated round trip through actual gate, and unchanged save" % roster.ALL.size())
+	quit()

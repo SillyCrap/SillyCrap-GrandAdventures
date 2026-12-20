@@ -1,5 +1,12 @@
 extends CanvasLayer
 class_name PauseMenu
+
+const DEV_CHEATS := preload("res://scripts/dev_cheats.gd")
+var dev_button: Button
+var dev_code: LineEdit
+var dev_status: Label
+var dev_visit: Button
+var dev_return: Button
 ## The pause menu (Start on a controller; Enter or a quick tap of Esc on the keyboard). The world stops
 ## while it's up. Explore the map, browse the journal, or manage your game.
 ## Works with a controller (d-pad/stick + A/B), the keyboard (arrows, Enter, Esc) or the mouse.
@@ -35,7 +42,7 @@ var reset_prompt: Label
 var menu_buttons := {}
 var posters_back: Button
 var remembered_focus: Control
-const PAGE_PARENT := {"posters": "journal", "confirm": "game", "graphics": "settings"}
+const PAGE_PARENT := {"posters": "journal", "confirm": "game", "graphics": "settings", "dev_cheats": "game"}
 const GRAPHICS_CHOICES := {
 	"output_resolution": ["Output Resolution"],
 	"render_scale": ["3D Render Scale", [50, 65, 75, 85, 100], ["50%", "65%", "75%", "85%", "100%"]],
@@ -77,6 +84,8 @@ func setup(main_) -> PauseMenu:
 	pages.journal = _journal_page()
 	pages.game = _game_page()
 	pages.confirm = _confirm_page()
+	if DEV_CHEATS.enabled():
+		pages.dev_cheats = _dev_cheats_page()
 	pages.settings = _settings_page()
 	pages.graphics = _graphics_page()
 	pages.posters = _posters_page()
@@ -151,6 +160,8 @@ func _back() -> void:
 
 
 func _show(which: String, from := "") -> void:
+	if which == "dev_cheats" and not DEV_CHEATS.available(main,by_slot):
+		return
 	if page != which:
 		_leave_page()
 	page = which
@@ -169,6 +180,12 @@ func _show(which: String, from := "") -> void:
 		"game":
 			var seat = main.player(by_slot)
 			checkpoint_button.visible = seat != null and not seat.remote and not main.guest
+			if dev_button:
+				dev_button.visible = DEV_CHEATS.available(main,by_slot)
+		"dev_cheats":
+			dev_code.clear()
+			dev_status.text = "Temporary codes; nothing is saved."
+			_dev_refresh()
 		"map":
 			_refresh_map()
 			focus = map_back
@@ -795,11 +812,66 @@ func _return_to_checkpoint() -> void:
 	pet.respawn()
 
 
+func _dev_cheats_page() -> Control:
+	var p := _panel("DEVELOPER CHEATS")
+	var col: VBoxContainer = p.find_child("List",true,false)
+	col.add_child(p.get_meta("title"))
+	_button("Enter ROSTERALL",col,func(): _dev_apply(DEV_CHEATS.ROSTER_CODE)).name = "RosterCode"
+	_button("Enter BEELANTIS",col,func(): _dev_apply(DEV_CHEATS.GATE_CODE)).name = "GateCode"
+	dev_code = LineEdit.new()
+	dev_code.name = "DevCodeEntry"
+	dev_code.placeholder_text = "Or type a code"
+	dev_code.max_length = 24
+	dev_code.custom_minimum_size.y = 48
+	dev_code.text_submitted.connect(_dev_apply)
+	col.add_child(dev_code)
+	_button("Apply typed code",col,func(): _dev_apply(dev_code.text)).name = "ApplyCode"
+	dev_visit = _button("Visit Test Gate",col,func(): _dev_travel(true))
+	dev_return = _button("Return to Adventure",col,func(): _dev_travel(false))
+	dev_status = Label.new()
+	dev_status.name = "DevCodeStatus"
+	dev_status.custom_minimum_size.x = 415
+	dev_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dev_status.add_theme_font_size_override("font_size",20)
+	col.add_child(dev_status)
+	_button("Back",col,_back)
+	return p
+
+
+func _dev_apply(code: String) -> void:
+	dev_status.text = DEV_CHEATS.run_code(main,by_slot,code)
+	_dev_refresh()
+
+
+func _dev_refresh() -> void:
+	var session = main.get_node_or_null(DEV_CHEATS.SESSION_NAME)
+	var visiting: bool = session != null and session.is_visiting(by_slot)
+	dev_visit.visible = session != null and is_instance_valid(session.overlook) and not visiting
+	dev_return.visible = visiting
+
+
+func _dev_travel(enter: bool) -> void:
+	if not DEV_CHEATS.available(main,by_slot):
+		return
+	var session = main.get_node_or_null(DEV_CHEATS.SESSION_NAME)
+	if session == null:
+		return
+	var result: String = session.go_to_gate(by_slot) if enter else session.return_to_adventure(by_slot)
+	if result.is_empty():
+		close()
+	else:
+		dev_status.text = result
+		_dev_refresh()
+
+
 func _game_page() -> Control:
 	var p := _panel("GAME")
 	var col: VBoxContainer = p.find_child("List", true, false)
 	col.add_child(p.get_meta("title"))
 	_button("Save Game", col, _save)
+	if DEV_CHEATS.enabled():
+		dev_button = _page_button("Developer Cheats",col,"dev_cheats")
+		dev_button.name = "DeveloperCheatsButton"
 	checkpoint_button = _button("Return to Checkpoint", col, _return_to_checkpoint)
 	_button("Back to Title", col, func(): close(); main.get_tree().reload_current_scene())
 	if not OS.has_feature("web"):
@@ -906,6 +978,10 @@ func _cast_label() -> void:
 
 
 func _save() -> void:
+	var session = main.get_node_or_null(DEV_CHEATS.SESSION_NAME)
+	if session and session.has_visitors():
+		toast.text = "Return from the test overlook before saving."
+		return
 	var ok := SaveGame.save(main)
 	toast.text = "Saved! Progress and checkpoints kept." if ok else "Couldn't save, sorry."
 
@@ -1359,7 +1435,7 @@ func _char(i: int, dir: int) -> void:
 	var claim := ("Also played by %s" if can_mirror else "Taken by %s") % who_has
 	char_taken.text = "You're playing them" if mine else (claim if who_has != "" else "")
 	char_taken.add_theme_color_override("font_color", Color(0.6, 1.0, 0.6) if mine or can_mirror else Color(1.0, 0.55, 0.45))
-	pick_button.disabled = mine or (who_has != "" and not can_mirror)
+	pick_button.disabled = mine or (who_has != "" and not can_mirror) or not DEV_CHEATS.can_select(main,by_slot,d.name)
 	pick_button.text = "Play as %s" % d.name
 	for c in turntable.get_children():
 		c.queue_free()
@@ -1408,6 +1484,8 @@ func _anim_in(n: Node) -> AnimationPlayer:
 func _pick() -> void:
 	var pl = main.player(by_slot)
 	var d: Dictionary = Characters.ALL[char_i]
+	if not DEV_CHEATS.can_select(main,by_slot,d.name):
+		return
 	if main.guest and main.net:                                         # (over the network: the host decides)
 		main.net.pick(d.name)
 		_ui_sound("select", -8.0, 1.1)

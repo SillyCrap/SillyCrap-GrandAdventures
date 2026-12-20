@@ -58,6 +58,10 @@ func _ready() -> void:
 # ------------------------------------------------------------------ hosting
 
 func host() -> bool:
+	var session = main.get_node_or_null("DevelopmentSession")
+	if session and session.has_visitors():
+		status = "Return from the developer test overlook before using LAN."
+		return false
 	if mode != Mode.OFF:
 		return mode == Mode.HOST
 	if main.has_mirror_assignments():
@@ -222,6 +226,10 @@ func look() -> void:
 
 
 func join(address: String) -> bool:
+	var session = main.get_node_or_null("DevelopmentSession")
+	if session and session.has_visitors():
+		status = "Return from the developer test overlook before using LAN."
+		return false
 	if main.has_mirror_assignments():
 		status = "Choose different characters before joining LAN play."
 		return false
