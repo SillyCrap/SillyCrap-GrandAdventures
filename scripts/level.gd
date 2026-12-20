@@ -104,6 +104,7 @@ func build() -> MountainLevel:
 		ramp.add_child(rcs)
 		add_child(ramp)
 	_pillar()                                                          # and out in the middle, a treat (Larry's glide)
+	preload("res://scripts/public_chasm_landmarks.gd").install(self)
 	# E: up to the top
 	ground(Vector3(-12, 10.0, -158), Vector3(12, 10.0, -150))
 	ground(Vector3(-12, 11.5, -166), Vector3(12, 11.5, -158))

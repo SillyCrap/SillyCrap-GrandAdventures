@@ -170,7 +170,7 @@ These are the latest **recorded concept-art grades**, not progress percentages, 
 | [Carl's Quiet Terrace](#carls-quiet-terrace--art-04--art-05) | Not graded · concept | Find a sheltered bench with believable water and avoid a duplicate Carl. |
 | [Casey's Tumbledown Tavern expansion](#caseys-tumbledown-tavern-expansion--art-04) | Not graded · concept | Confirm the overhang and continuous waterwheel source/outlet. |
 | [Belton's Brassworks](#beltons-brassworks--art-04) | Not graded · concept | Fit the forge to a working freight route and preserve public access. |
-| [Public Chasm Settlements](#public-chasm-settlements--art-04) | Not graded · concept | Fit inhabited ledges and verify both bridge approaches; not the hidden honey chamber. |
+| [Public Chasm Settlements](#public-chasm-settlements--art-04) | Not graded · first survey houses live | Existing Ice Canyon → Summit Camp footbridge checked in both directions. Full ledge settlement remains open. |
 | [Grand Bee-latis](#grand-bee-latis--bee-01) | Not graded · concept | Postgame Bee Cave gate, dramatic cloud-city reveal and playable districts. |
 | [Police station, ice cream & honey fuel stop](#police-station-ice-cream--honey-fuel-stop--cop-01) | Not graded · concept | Full 2 Spoons: scout an isolated empty rocky valley; the Honey Bog approach was preview staging only. Compact snowy outpost: scout Lantern Pass → Spires. |
 | [Boots and Pants Club](#boots-and-pants-club--club-01) | Not graded · concept | Scout a side pocket on an empty rocky valley connector. |
