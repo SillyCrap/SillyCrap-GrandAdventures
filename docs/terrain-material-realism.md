@@ -66,3 +66,24 @@ illustrates the angle-blending approach; [Godot's visibility ranges](https://doc
 provide the distance-based handoff. Compare the same ferry route at both
 graphics tiers and measure texture residency and transparent overdraw before
 retiring distant geometry. No new parallax art ships in this terrain rollout.
+
+## Procedural slate normal prototype
+
+`scripts/visual/procedural_rock_normal.gd` builds a wrapped height field from
+offset bedding, branching fractures and fine chips, then encodes the gradient
+as a +Y tangent-space normal map. It is deterministic and entirely local to the
+game code. It is an offline bake, **not** enabled in the live terrain material.
+
+From a Godot source checkout:
+
+```sh
+ROCK_NORMAL_OUT="$PWD/weathered_slate_normal.png" godot --headless --script tests/procedural_rock_normal_qa.gd
+```
+
+The optional PNG is a linear RGB normal texture. Enable **Normal Map** and
+**Mipmaps** on import, and compare close and wide views with the same light
+before replacing any existing asset. To audition it without rewriting the
+shader, swap the `rock_normal` texture on `Terrain.land_material()` during a
+capture, leaving the snow normal and height/material placement unchanged.
+Do not generate this texture per chunk or per frame. The QA checks seamless
+height boundaries, normal vector length, non-flat coverage and reproducibility.
