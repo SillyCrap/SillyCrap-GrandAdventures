@@ -80,6 +80,44 @@ static func drink(who: Node3D, main) -> void:
 		main.folk_note("Casey takes a swig... everybody chills out.", who.global_position)
 
 
+## The playable command uses the original squad, not the hidden NPC's AI.
+## Only the fenced drill yard is included; no picking other seats as targets.
+static func in_chick_yard(at: Vector3, origin: Vector3) -> bool:
+	var p := at-origin
+	return p.x >= -6.35 and p.x <= -.65 and p.z >= -3.45 and p.z <= 7.05 and absf(p.y) < .8
+
+
+static func player_chick_drill(who, main, grounded: bool) -> bool:
+	if main == null or main.guest or (main.net and main.net.mode != NetCoop.Mode.OFF) or not main.folk:
+		return false
+	var boss: Npc = main.folk.by_name.get("Cheeks")
+	if not is_instance_valid(boss) or not boss.hidden_for_player or not boss.extra.has("chick_drill_origin"):
+		return false
+	var origin: Vector3 = boss.extra["chick_drill_origin"]
+	if not in_chick_yard(who.global_position,origin):
+		return false
+	if not grounded or who.power_t < float(who.get_meta("drill_ready_at",-1.0)):
+		return true
+	var enrolled: Array[Npc] = []
+	for chick in main.folk.all:
+		if chick.role == "chick" and chick.leader == boss and not chick.hidden_for_player \
+				and chick.state not in ["flung","down"] and in_chick_yard(chick.global_position,origin):
+			enrolled.append(chick)
+	if enrolled.size() < 2:
+		who.set_meta("drill_ready_at",who.power_t+1.8)
+		_say(who,"Wait for the squad to reach the yard!")
+		return true
+	boss.victim = null
+	for chick in enrolled:
+		var slot: int = chick.extra.get("drill_slot",0)
+		var target := origin+Vector3(-5.15+.85*(slot%5),0,4.12+floorf(slot*.2)*1.2)
+		chick.extra["player_drill"] = {"caller":who,"until":who.power_t+7.5,"target":target}
+	who.set_meta("drill_ready_at",who.power_t+11.0)
+	_say(who,"Chicks, form up!")
+	Anime.emote(who,"shock",1.1)
+	return true
+
+
 static func swarm(who: Node3D, main) -> void:
 	if main == null or main.folk == null:
 		return

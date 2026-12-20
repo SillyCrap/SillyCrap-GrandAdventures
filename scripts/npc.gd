@@ -1699,6 +1699,26 @@ func _cheeks() -> Vector3:
 
 
 func _chick(dt: float) -> Vector3:
+	var command: Dictionary = extra.get("player_drill",{})
+	if not command.is_empty():
+		var caller = command.get("caller")
+		if is_instance_valid(caller) and caller.controlled and not caller.puppet and not caller.fainted \
+				and is_instance_valid(leader) and leader.hidden_for_player \
+				and caller.power_t < float(command["until"]) and leader.extra.has("chick_drill_origin") \
+				and Specials.in_chick_yard(caller.global_position,leader.extra["chick_drill_origin"]):
+			var target: Vector3 = command["target"]
+			var to := target-global_position
+			to.y = 0.0
+			if to.length() <= .20:
+				state = "idle"
+				facing = -PI*.5
+				if not command.get("saluted",false):
+					command["saluted"] = true
+					play_act()
+				return Vector3.ZERO
+			state = "walk"
+			return to.normalized()*minf(speed*2.1,to.length()*8.0)
+		extra.erase("player_drill")
 	var boss := leader
 	if boss == null or not is_instance_valid(boss):
 		return _wander(1.0)

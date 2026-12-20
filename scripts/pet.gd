@@ -1153,6 +1153,14 @@ func _press(at: Vector3, radius: float, strength: float, heap := 0.35) -> void:
 
 ## The tap / hold moves on ACTION (see the top of this file).
 func _moves(inp: Dictionary, on_floor: bool, dt: float) -> void:
+	if who == "cheeks" and inp.action and controlled and not menu_input_blocked and not _on_ride_surface(self):
+		var main = get_tree().get_first_node_in_group(GameGraphics.HOST_GROUP)
+		if Specials.player_chick_drill(self,main,on_floor):
+			# This is a rally, never the borrowed goat charge while in its context.
+			winding = false
+			charging = 0.0
+			butt = 0.0
+			return
 	var held: bool = inp.action_held
 	if kit == "goat":
 		if charging > 0.0:

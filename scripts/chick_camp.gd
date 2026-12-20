@@ -38,6 +38,8 @@ func build(land: Terrain, boss: Npc) -> Node3D:
 	schedule = schedule.slice(0,2) + visit + schedule.slice(2)
 	boss.routine = schedule
 	boss.squad_formation = _formation
+	boss.extra["chick_drill_origin"] = ENTRY
+	_sign("CHEEKS: ACTION TO RALLY",Vector3(-5.85,1.15,6.55),.0042)
 	return self
 
 
