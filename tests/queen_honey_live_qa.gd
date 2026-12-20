@@ -25,7 +25,8 @@ func run() -> void:
 		"asset did not get its actual Player in the live Queen"):return
 	var rest_home: Vector3=queen.home
 	var drips=queen.model.get_node_or_null("QueenHoneyDrip")
-	if not check(drips!=null,"honey effect missing on the live Queen model"):return
+	if not check(drips!=null and drips._belly!=null and drips._sag_index>=0 and drips._spread_index>=0,
+		"honey or actual lower-body blend shapes missing on the live Queen model"):return
 	var drop_seen:=false
 	ep.global_position=rest_home+Vector3(3.0,.25,.5)
 	ep.velocity=Vector3.ZERO
@@ -48,6 +49,28 @@ func run() -> void:
 	if not check(queen.anim.current_animation=="idle" and queen.anim.is_playing() and wraps>=13 and wraps<=14 and absf(queen.anim.current_animation_length-1.0/14.0)<.001,
 		"wings did not flap on actual NPC animation clock"):return
 	if not check(highest-lowest>.12 and queen.home==rest_home and drop_seen,"normal cave hover or close honey drip changed"):return
+	if not check(drips._belly.get_blend_shape_value(drips._sag_index)>.45,
+		"airborne lower belly did not sag"):return
+	var sat:=false
+	var stretched:=false
+	var left_floor:=false
+	var peak_spread:=0.0
+	queen.clock=7.98
+	for i in 415:
+		await physics_frame
+		ep.global_position=rest_home+Vector3(2.4,.25,.5)
+		ep.velocity=Vector3.ZERO
+		peak_spread=maxf(peak_spread,drips._spread)
+		if drips._puddle.visible and drips._spread>.92 and is_finite(drips._floor_y):
+			sat=true
+			if not check(drips._belly.get_blend_shape_value(drips._spread_index)>.65 and drips._belly.get_blend_shape_value(drips._sag_index)<.20,
+				"seated lower belly did not settle and spread"):return
+			if not check(absf(drips._puddle.global_position.y-drips._floor_y-.003)<.002,
+				"seated puddle did not stay on the floor"):return
+		if sat and drips._thread.visible: stretched=true
+		if sat and not drips._puddle.visible and queen.global_position.y>rest_home.y+.35: left_floor=true
+	if not check(sat and stretched and left_floor,
+		"seat/stretch/lift did not run: %s %s %s (spread %.2f, ground %s)"%[sat,stretched,left_floor,peak_spread,queen._queen_rest_y]):return
 	var story=game.story
 	if not check(story!=null and story.bear!=null,"bear story fixture missing"):return
 	var account=root.get_node("Game")
@@ -59,7 +82,7 @@ func run() -> void:
 		if not check(story.bonk(ep),"honey transfer %d was rejected"%i):return
 	if not check(story.beaten and story.feeds==5 and account.honey==0 and queen.home!=rest_home and queen.speech.speaking(),
 		"bear completed but Queen relocation/thanks no longer triggered"):return
-	print("QUEEN LIVE WINGS PASS: visible honey drops, native idle wing cycle and %.3f m original hover span; 5 honey payments, Queen moved home and thanked the player; %d cycle wraps over 60 frames"%[highest-lowest,wraps])
+	print("QUEEN LIVE WINGS PASS: lower-body sag and seated spread, anchored takeoff stretch, airborne drips, native idle wing cycle and %.3f m original hover span; 5 honey payments, Queen moved home and thanked the player; %d cycle wraps over 60 frames"%[highest-lowest,wraps])
 	game.queue_free()
 	await process_frame
 	quit()

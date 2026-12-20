@@ -26,6 +26,8 @@ var folk                            # the Folk that made us (for the pets, Alf, 
 var model_root: Node3D
 var model: Node3D
 var queen_wing_lines: ShaderMaterial
+var queen_honey_fx: Node3D
+var _queen_rest_y := INF
 var face_pose: SkeletonModifier3D
 var alt_face_pose: SkeletonModifier3D
 var speech: Speech
@@ -149,7 +151,7 @@ func setup(def: Dictionary, folk_) -> Npc:
 	anim = _find_anim(model)
 	if def.model == "queenbee" and anim != null and anim.has_animation("idle"):
 		queen_wing_lines = preload("res://scripts/queen_wing_lines.gd").add_to(model)
-		preload("res://scripts/queen_honey_drip.gd").add_to(model)
+		queen_honey_fx = preload("res://scripts/queen_honey_drip.gd").add_to(model)
 	var model_key := path.get_file().get_basename()
 	face_pose = preload("res://scripts/face_pose.gd").on_model(model, float(String(char_name).hash() % 157) * 0.04, model_key, self)
 	has_walk_style = TOWN_WALK.STYLES.has(model_key)
@@ -398,6 +400,8 @@ func _physics_process(dt: float) -> void:
 		want = _seek_power() if extra.has("seek") else _think(dt)
 	var fx := Specials.effect(self)                                   # chilled by Casey; Ralph's honey weed
 	want *= fx[0] * (-1.0 if fx[1] else 1.0)
+	if queen_honey_fx != null and _queen_find_seat():
+		want = Vector3.ZERO
 	# move
 	var g := 0.0 if gait == "hover" else 18.0
 	if state != "flung":
@@ -408,6 +412,8 @@ func _physics_process(dt: float) -> void:
 			facing = lerp_angle(facing, atan2(flat.x, flat.z), minf(1.0, dt * 6.0))
 	if gait == "hover":
 		var hover_y: float = home.y + extra.get("hover", 1.2) + sin(clock * 2.3) * 0.15
+		if is_finite(_queen_rest_y):
+			hover_y = _queen_rest_y + .009
 		velocity.y = (hover_y - global_position.y) * 3.0
 	else:
 		velocity.y -= g * dt
@@ -420,6 +426,31 @@ func _physics_process(dt: float) -> void:
 	if global_position.y < home.y - 25.0:                         # fell off the world: back home
 		global_position = home + Vector3(0, 0.5, 0); velocity = Vector3.ZERO
 	_animate(dt)
+
+
+## Short natural rests on level ground. Never descend through an edge or
+## interrupt the Queen's relocation/thank-you animation.
+func _queen_find_seat() -> bool:
+	_queen_rest_y = INF
+	if gait != "hover" or state not in ["idle","walk"] or speech.speaking() or _nearest_pet(7.0) == null:
+		return false
+	if fposmod(clock, 13.0) < 8.0:
+		return false
+	var space := get_world_3d().direct_space_state
+	var center := Vector3(global_position.x,home.y,global_position.z)
+	var floor_y := INF
+	for offset: Vector3 in [Vector3.ZERO,Vector3(.20,0,0),Vector3(-.20,0,0),Vector3(0,0,.20),Vector3(0,0,-.20)]:
+		var ray := PhysicsRayQueryParameters3D.create(center+offset+Vector3.UP*.60,center+offset+Vector3.DOWN*.85,collision_mask,[get_rid()])
+		var hit := space.intersect_ray(ray)
+		if hit.is_empty() or not hit.collider is StaticBody3D or hit.normal.y < .93:
+			return false
+		var hit_y: float = hit.position.y
+		if offset == Vector3.ZERO:
+			floor_y = hit_y
+		elif absf(hit_y-floor_y)>.035:
+			return false
+	_queen_rest_y = floor_y
+	return true
 
 
 ## Where they want to go this moment (a velocity), by role.
@@ -2271,8 +2302,11 @@ func _animate(dt: float) -> void:
 		"hop":
 			bob = absf(sin(phase * 0.8)) * 0.18 * height if moving else 0.0
 		"hover":
-			roll = sin(clock * 3.0) * 0.08
-			pitch = 0.1
+			var resting := is_finite(_queen_rest_y) and absf(global_position.y-_queen_rest_y-.009)<.031
+			roll = 0.0 if resting else sin(clock * 3.0) * 0.08
+			pitch = 0.0 if resting else 0.1
+			if queen_honey_fx != null:
+				queen_honey_fx.set_seat_floor(_queen_rest_y if resting else INF)
 		_:
 			roll = sin(phase) * 0.05 if moving else 0.0
 			bob = absf(sin(phase)) * 0.07 * height if moving else 0.0
