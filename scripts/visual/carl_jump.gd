@@ -1,6 +1,7 @@
 extends SkeletonModifier3D
 ## Carl's playable-only bovine jump pose; the shared NPC model stays unchanged.
-const RECOVERY := .25
+const RECOVERY := .31
+const REAR_CUSHION_ANGLES := Vector4(-.17,.37,-.56,.19)
 var phase := 0 # 1 kick, 2 forward rotation, 3 hind-foot plant/settle
 var age := 0.0
 var turn_time := .42
@@ -15,10 +16,14 @@ var _kick_carry := 0.0
 var _spin_from := 0.0
 var push_bend := 0.0
 var _limbs: Array[PackedInt32Array] = []
+var _chest := -1
 var _neck := -1
 var _head := -1
 var _tail := -1
 var softness := Vector3.ZERO
+var spine_flex := 0.0
+var four_leg_extension := 0.0
+var hind_cushion := 0.0
 # The original upper/lower weights are kept above each new articulation.
 const HOCK_Y := .145
 const FETLOCK_Y := .059
@@ -30,6 +35,7 @@ const HIND_PIVOT := Vector3(0,.012,-.296)
 func setup(mesh_root: Node3D, sk: Skeleton3D) -> void:
 	body = mesh_root
 	body_home = body.position
+	_chest = sk.find_bone("chest")
 	_neck = sk.find_bone("neck")
 	_head = sk.find_bone("head")
 	_tail = sk.find_bone("tail")
@@ -170,6 +176,9 @@ func cancel() -> void:
 		front_plant_offset = 0.0
 		push_bend = 0.0
 		softness = Vector3.ZERO
+		spine_flex = 0.0
+		four_leg_extension = 0.0
+		hind_cushion = 0.0
 		body.rotation.x = 0.0
 		body.position = body_home
 
@@ -189,6 +198,9 @@ func step(dt: float, floor: bool) -> void:
 		return
 	var pivot := PIVOT
 	var visual_root := body.get_parent_node_3d()
+	spine_flex = 0.0
+	four_leg_extension = 0.0
+	hind_cushion = 0.0
 	if phase == 1:
 		# Let the straightened hind legs hang behind for a beat.
 		# The animation does not buffer, slow, or delay a follow-up jump.
@@ -208,6 +220,12 @@ func step(dt: float, floor: bool) -> void:
 		front_plant_offset = _lift_carry*(1.0-push_release)
 		push_bend = smoothstep(0.0,.037,age)*(1.0-smoothstep(.045,.093,age))
 		var progress := smoothstep(0.0,turn_time,age)
+		var arc := clampf(age/turn_time,0.0,1.0)
+		four_leg_extension = smoothstep(.22,.41,arc)*(1.0-smoothstep(.58,.79,arc))
+		# The stock chest-weighted middle curls into rotation, then opens
+		# as the four hooves fan out. Hips stay independent of this flex.
+		spine_flex = .51*smoothstep(.07,.27,arc)*(1.0-smoothstep(.34,.59,arc)) \
+			-.32*smoothstep(.39,.62,arc)*(1.0-smoothstep(.75,.95,arc))
 		pivot = FRONT_PIVOT.lerp(PIVOT,smoothstep(0.0,.118,age))
 		pivot = pivot.lerp(HIND_PIVOT,smoothstep(.72,1.0,progress))
 		# Front is +Z. Positive pitch tips the nose forward; finish just
@@ -222,18 +240,41 @@ func step(dt: float, floor: bool) -> void:
 	else:
 		front_plant_offset = 0.0
 		push_bend = 0.0
-		pitch = -.56*(1.0-smoothstep(.035,RECOVERY,age))
-		pose_weight = 1.0-smoothstep(.035,RECOVERY,age)
-		# A pitch that pivots about the planted hind-hoof line, not the chest.
+		# Catch on both hind hooves and absorb the impact before his chest
+		# tumbles forward. The forefeet come down after the hind-leg cushion.
+		hind_cushion = smoothstep(0.0,.079,age)*(1.0-smoothstep(.101,.229,age))
+		var roll_down := smoothstep(.079,RECOVERY,age)
+		pitch = -.56*(1.0-roll_down)
+		pose_weight = 1.0-smoothstep(.074,RECOVERY,age)
 		pivot = HIND_PIVOT
-		# Brief damped follow-through around the planted hind hooves.
 		var settle := clampf(age/RECOVERY,0.0,1.0)
 		var rebound := sin(TAU*settle)*(1.0-settle)*(1.0-settle)
-		softness = Vector3(.26,-.34,.48)*rebound
+		var fore_catch := smoothstep(.109,.205,age)*(1.0-smoothstep(.233,RECOVERY,age))
+		spine_flex = -.11*hind_cushion+.31*fore_catch
+		softness = Vector3(.26,-.34,.48)*rebound+Vector3(0,-.18,.12)*fore_catch
 	var scaled_pivot := pivot*body.scale
 	body.rotation.x = wrapf(pitch,-PI,PI)
-	body.position = body_home + scaled_pivot-Basis(Vector3.RIGHT,body.rotation.x)*scaled_pivot \
+	var facing_basis := Basis(Vector3.RIGHT,body.rotation.x)
+	body.position = body_home + scaled_pivot-facing_basis*scaled_pivot \
 		+ visual_root.global_basis.inverse()*(Vector3.DOWN*front_plant_offset)
+	if hind_cushion>0.0:
+		# Compensate the hind leg's compression around its hoof marker in
+		# model space only, so the knee bend doesn't slide its floor contact.
+		body.position -= facing_basis*(_rear_hoof_delta()*body.scale)
+
+
+func _rear_hoof_delta() -> Vector3:
+	var sk := get_skeleton()
+	var chain := _limbs[2]
+	var intended := REAR_CUSHION_ANGLES*hind_cushion*pose_weight
+	var fk := sk.get_bone_global_rest(sk.get_bone_parent(chain[0]))
+	for i in chain.size():
+		var bone := chain[i]
+		var rest := sk.get_bone_rest(bone)
+		var local_x := sk.get_bone_global_rest(bone).basis.orthonormalized().transposed()*Vector3.RIGHT
+		fk *= Transform3D(rest.basis*Basis(local_x.normalized(),intended[i]),rest.origin)
+	var sole := Vector3(0,-.043,.017)
+	return fk*sole-sk.get_bone_global_rest(chain[3])*sole
 
 
 func _fore_ground_y(visual_root: Node3D) -> float:
@@ -252,7 +293,7 @@ func _process_modification_with_delta(_delta: float) -> void:
 	if pose_weight <= 0.0:
 		return
 	var sk := get_skeleton()
-	for data: Vector2 in [Vector2(_neck,softness.x),Vector2(_head,softness.y),Vector2(_tail,softness.z)]:
+	for data: Vector2 in [Vector2(_chest,spine_flex),Vector2(_neck,softness.x),Vector2(_head,softness.y),Vector2(_tail,softness.z)]:
 		var joint := int(data.x)
 		if joint>=0:
 			var current := sk.get_bone_pose_rotation(joint)
@@ -283,7 +324,11 @@ func _process_modification_with_delta(_delta: float) -> void:
 				angles = Vector4(.20,-.42,.39,-.14)*push_bend
 				angles += Vector4(-.35,.68,-1.03,.36)*tuck*smoothstep(.085,.148,age)
 				angles += Vector4(-.26,.52,-.67,.23)*smoothstep(.74,1.0,age/turn_time)
-		elif not hind:
+			var extension := Vector4(.70,-.16,.18,-.13) if hind else Vector4(-.62,.15,-.18,.12)
+			angles = angles.lerp(extension,four_leg_extension)
+		elif hind:
+			angles = REAR_CUSHION_ANGLES*hind_cushion
+		else:
 			angles = Vector4(-.26,.52,-.67,.23)
 			# The free forehooves ease down one beat apart; planted rear legs
 			# intentionally do not take this offset.
@@ -295,5 +340,8 @@ func _process_modification_with_delta(_delta: float) -> void:
 			var rest := sk.get_bone_rest(bone).basis.get_rotation_quaternion()
 			var local_axis := sk.get_bone_global_rest(bone).basis.orthonormalized().transposed()*Vector3.RIGHT
 			var target := rest * Quaternion(local_axis.normalized(),angles[j])
+			if j==0 and four_leg_extension>0.0:
+				var lateral_axis := sk.get_bone_global_rest(bone).basis.orthonormalized().transposed()*Vector3.BACK
+				target *= Quaternion(lateral_axis.normalized(),four_leg_extension*(.20 if i%2==1 else -.20))
 			var old := sk.get_bone_pose_rotation(bone)
 			sk.set_bone_pose_rotation(bone,old.slerp(target,pose_weight))

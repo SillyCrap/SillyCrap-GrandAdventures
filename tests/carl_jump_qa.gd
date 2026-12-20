@@ -60,6 +60,31 @@ func run() -> void:
 			bound_hooves = true
 	if not check(bound_hooves,"new joints not in skin"):return
 	var start_height: float = p.global_position.y
+	var shape_samples := {"chest":0.0,"all_four":0.0,"rear_first":false,"front_down":false,"cushion":0.0}
+	var chest: int = sk.find_bone("chest")
+	var chest_rest := sk.get_bone_rest(chest).basis.get_rotation_quaternion()
+	rig.modification_processed.connect(func():
+		if rig.phase==2:
+			var chest_angle := chest_rest.angle_to(sk.get_bone_pose_rotation(chest))
+			shape_samples.chest=maxf(shape_samples.chest,chest_angle)
+			if rig.four_leg_extension>.87:
+				var smallest := PI
+				for chain in rig._limbs:
+					var upper_joint: int = chain[0]
+					smallest=minf(smallest,sk.get_bone_rest(upper_joint).basis.get_rotation_quaternion().angle_to(sk.get_bone_pose_rotation(upper_joint)))
+				shape_samples.all_four=maxf(shape_samples.all_four,smallest)
+		elif rig.phase==3:
+			var heights := []
+			for chain in rig._limbs:
+				var sole: Vector3 = sk.global_transform*(sk.get_bone_global_pose(chain[3])*Vector3(0,-.043,.017))
+				heights.append(sole.y-start_height)
+			var front: float = minf(heights[0],heights[1])
+			var rear: float = maxf(heights[2],heights[3])
+			if rig.age<.065 and absf(rear)<.19 and front-rear>.20:
+				shape_samples.rear_first=true
+			if shape_samples.rear_first and rig.age>.21 and absf(front)<.19:
+				shape_samples.front_down=true
+			shape_samples.cushion=maxf(shape_samples.cushion,rig.hind_cushion))
 	var collision_basis: Basis = p.global_transform.basis
 	var collider_pose: Transform3D = p.col.transform
 	p.forced = {"move":Vector3.ZERO,"jump":true,"hold":true}
@@ -91,6 +116,9 @@ func run() -> void:
 		apex=maxf(apex,p.global_position.y-start_height)
 		if not check(other.phase==0 and p.global_transform.basis.is_equal_approx(collision_basis) and p.col.transform.is_equal_approx(collider_pose),"visual leaked into another slot or into collision"):return
 	if not check(is_equal_approx(most_flip,TAU-.56) and planted and airborne_free and fore_push>.85 and flex>.25 and rig.phase==0 and apex>2.3,"flip, hind plant, settle or ledge height failed"):return
+	print("CARL FORM ",shape_samples)
+	if not check(shape_samples.chest>.30 and shape_samples.all_four>.44 and shape_samples.cushion>.85
+			and shape_samples.rear_first and shape_samples.front_down,"spine, star kick, or ordered cushioned contact missing"):return
 	# On a flat path, the entire first press looks grounded, not just its
 	# launch frame. Its (unchanged) capsule still rises for actual traversal.
 	p.forced={"move":Vector3.ZERO,"jump":true,"hold":true}
