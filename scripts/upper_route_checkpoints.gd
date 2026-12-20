@@ -31,6 +31,8 @@ static func install(level: Node3D) -> void:
 		fire.name = row[0]
 		level.add_child(fire)
 		level.campfires.append(fire)
+		if fire.name == &"SummitCampFire":
+			fire.add_child(preload("res://scripts/summit_flipper_warmers.gd").new())
 
 
 static func _solid_shoulder(space: PhysicsDirectSpaceState3D, at: Vector3) -> Vector3:
