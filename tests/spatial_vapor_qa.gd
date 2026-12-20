@@ -52,6 +52,11 @@ func run() -> void:
 	site.light_up()
 	assert(site.lit and site.brazier._vapor.visible and site.brazier._vapor.mesh is BoxMesh)
 	assert(site.brazier.find_children("*","CollisionShape3D",true,false).is_empty(),"Cosmetic brazier added collision")
+	var roll := (site.brazier as Node3D).get_node("RolledHornyWeed")
+	var imported := roll.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
+	var finish := imported.material_override as ShaderMaterial
+	assert(finish != null and finish.get_shader_parameter("original_albedo") is Texture2D,
+		"Horny Weed should preserve its authored texture under the checkpoint finish")
 	var exhale := SOURCE.new().build(Vector3(0.0,1.0,0.0), "exhale")
 	root.add_child(exhale)
 	exhale.set_process(false)

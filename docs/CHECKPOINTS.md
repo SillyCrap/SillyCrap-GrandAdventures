@@ -20,7 +20,7 @@ connected controllers or character names.
 ## Appearance
 
 The bronze-and-jade prop replaces the log pile. It is visible unlit and
-glows after someone passes it. Honey-colored smoke uses the shared
+glows after someone passes it. The original rolled Horny Weed prop sits over the bowl instead of a honeycomb. Its material keeps the original UV artwork and adds matte leaf fibers, roughness variation, and glossier amber drips. Smoke starts at the rolled tip and uses the shared
 depth-clipped 3D volume shader. The geometry is decorative: it does not
 change the fire trigger, any route, or where any of the five players returns.
 The internal `Campfire` class and save keys retain their names for compatibility.

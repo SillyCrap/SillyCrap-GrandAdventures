@@ -1,14 +1,14 @@
 extends Node3D
 ## Small fictional mountain checkpoint prop; no collision or save/trigger behavior.
-## Reuses one seven-surface mesh for all fires. Local footprint is under 1 m.
+## Reuses one five-surface mesh for all fires. Local footprint is under 1 m.
 const SIDES := 28
 const BRONZE := 0
 const GOLD := 1
 const JADE := 2
 const DARK := 3
-const HONEY := 4
-const LEAF := 5
-const FROST := 6
+const FROST := 4
+const HORNY_WEED := preload("res://assets/models/props/honey_blunt.glb")
+const ROLL_FINISH := preload("res://shaders/horny_weed_roll.gdshader")
 const VAPOR := preload("res://shaders/spatial_vapor.gdshader")
 static var _shell: ArrayMesh
 static var _coal_mesh: Mesh
@@ -16,6 +16,7 @@ static var _ember_material: StandardMaterial3D
 static var _cool_material: StandardMaterial3D
 static var _plume_mat: ShaderMaterial
 static var _plume_mesh: BoxMesh
+static var _roll_material: ShaderMaterial
 var _ember: MeshInstance3D
 var _vapor: MeshInstance3D
 var _ignited := false
@@ -36,11 +37,12 @@ func _ready() -> void:
 	_vapor = MeshInstance3D.new()
 	_vapor.mesh = _plume_mesh
 	_vapor.material_override = _plume_mat
-	_vapor.position = Vector3(-.11, 1.230, .018)
+	_vapor.position = Vector3(.107, 1.535, -.138) # volume base at the rolled tip
 	_vapor.scale = Vector3(.76, 1.36, .76)
 	_vapor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_vapor.visibility_range_end = 28.0
 	add_child(_vapor)
+	_add_rolled_horny_weed()
 	set_ignited(_ignited)
 
 func set_ignited(on: bool) -> void:
@@ -49,6 +51,26 @@ func set_ignited(on: bool) -> void:
 		_ember.material_override = _ember_material if on else _cool_material
 	if _vapor:
 		_vapor.visible = on
+
+func _add_rolled_horny_weed() -> void:
+	# This is the existing rolled prop, not another hand-built comb or sprig.
+	var roll := HORNY_WEED.instantiate() as Node3D
+	roll.name = "RolledHornyWeed"
+	roll.position = Vector3(.005,.548,.005)
+	roll.scale = Vector3.ONE * .33
+	roll.rotation.y = -.31
+	add_child(roll)
+	for mesh: MeshInstance3D in roll.find_children("*","MeshInstance3D",true,false):
+		if _roll_material == null:
+			var source := mesh.mesh.surface_get_material(0) as StandardMaterial3D
+			if source == null or source.albedo_texture == null:
+				continue
+			_roll_material = ShaderMaterial.new()
+			_roll_material.shader = ROLL_FINISH
+			_roll_material.set_shader_parameter("original_albedo",source.albedo_texture)
+		mesh.material_override = _roll_material
+		mesh.visibility_range_end = 27.0
+
 
 func _metal(hex: String, metal: float, rough: float) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -60,7 +82,7 @@ func _metal(hex: String, metal: float, rough: float) -> StandardMaterial3D:
 
 func _make_mesh() -> void:
 	_parts.clear()
-	for _i in 7:
+	for _i in 5:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		_parts.append(st)
@@ -108,31 +130,13 @@ func _make_mesh() -> void:
 		Vector3(-.491,.232,.058),Vector3(-.326,.242,.046),13)
 	_tube(h,.019,GOLD,9)
 	_ellipsoid(Vector3(-.417,.344,.059),Vector3(.026,.050,.029),JADE,10,6)
-	# Honeycomb cells: hollow gold rims, dark lower edges and small amber pools.
-	var comb_pitch := .065
-	for row in 3:
-		var count := 3 if row<2 else 2
-		for k in count:
-			var h_center := Vector3(-.132+float(k)*comb_pitch+float(row%2)*comb_pitch*.5,
-				.574+float(row)*.039, .147-float(row)*.048)
-			_hex_cell(h_center,.033)
-	# A little jade-green fictional sprig held by two copper pins behind the cells.
-	var vine := _bezier(Vector3(-.116,.565,-.10),Vector3(-.137,.639,-.126),
-		Vector3(-.164,.653,-.149),Vector3(-.200,.693,-.160),9)
-	_tube(vine,.008,LEAF,7)
-	for i in 5:
-		var b: Vector3 = vine[2+i]
-		var side: float = -1.0 if i%2==0 else 1.0
-		_leaf(b,b+Vector3(side*.053,.027,-.025),.023)
-		_ellipsoid(b+Vector3(side*.031,.022,-.011),Vector3(.010,.013,.011),HONEY,8,4)
-	_ellipsoid(vine[-1],Vector3(.018,.021,.016),HONEY,10,4)
 	# Snow tucked into the coldest outside edge, not on the warm bowl.
 	for i in 4:
 		_ellipsoid(Vector3(-.24+.053*i,.040,-.137-.034*i),Vector3(.035,.011,.020),FROST,8,4)
 	var materials := [
 		_metal("#986440",.52,.34), _metal("#dda858",.62,.30),
 		_metal("#377a68",.12,.29), _metal("#302723",.10,.61),
-		_metal("#ffb138",.22,.30), _metal("#576b35",.05,.63), _metal("#e2ebec",0.0,.81),
+		_metal("#e2ebec",0.0,.81),
 	]
 	_shell = ArrayMesh.new()
 	for i in _parts.size():
@@ -233,31 +237,3 @@ func _ellipsoid(origin: Vector3, radii: Vector3, mat: int, sides: int, stacks: i
 			var s := Vector3(cos(t)*cos(b),sin(b),sin(t)*cos(b))
 			_v(st,origin+p*radii,p/radii);_v(st,origin+q*radii,q/radii);_v(st,origin+r*radii,r/radii)
 			_v(st,origin+p*radii,p/radii);_v(st,origin+r*radii,r/radii);_v(st,origin+s*radii,s/radii)
-
-func _hex_cell(c: Vector3, radius: float) -> void:
-	var rings := PackedVector3Array()
-	var y := Vector3(0,.76,-.65)
-	for i in 7:
-		var t := PI/6.0+TAU*float(i)/6.0
-		rings.append(c+Vector3.RIGHT*(cos(t)*radius)+y*(sin(t)*radius))
-	_tube(rings,.0055,GOLD,6)
-	var st := _parts[HONEY]
-	var n := Vector3(0,.65,.76)
-	var recessed := c - n*.014
-	for j in 6:
-		var a := recessed.lerp(rings[j]-n*.010,.86)
-		var b := recessed.lerp(rings[j+1]-n*.010,.86)
-		_v(st,recessed,n);_v(st,b,n);_v(st,a,n)
-		_v(st,a,n);_v(st,b,n);_v(st,rings[j+1]-n*.003,n)
-		_v(st,a,n);_v(st,rings[j+1]-n*.003,n);_v(st,rings[j]-n*.003,n)
-
-func _leaf(start: Vector3, tip: Vector3, width: float) -> void:
-	var p := start.lerp(tip,.54)
-	var r := Vector3.UP.cross(tip-start).normalized()*width
-	var n := Vector3(.08,.82,.57)
-	var vein := p+Vector3.UP*.009
-	var st := _parts[LEAF]
-	_v(st,start,n);_v(st,p-r,n);_v(st,vein,n)
-	_v(st,vein,n);_v(st,p-r,n);_v(st,tip,n)
-	_v(st,start,n);_v(st,vein,n);_v(st,p+r,n)
-	_v(st,vein,n);_v(st,tip,n);_v(st,p+r,n)
