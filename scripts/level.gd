@@ -175,6 +175,7 @@ func build() -> MountainLevel:
 	preload("res://scripts/route_landmarks.gd").install(self,terrain,high)
 	gloom = MountGloom.new().build(self, BearWharf.SADDLE, BearWharf.LAND)                                # and out the other side, Mount Gloom
 	add_child(gloom)
+	add_child(preload("res://scripts/golden_honey_route.gd").new().build(self))
 	add_child(BearWharf.new().build(high))
 	_rockfall()
 	Valley.cave_layers.call_deferred(mine)                              # (no sunshine down the mine)
