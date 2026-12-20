@@ -1,0 +1,106 @@
+// Snow Cover Shader (Snow Builds Up on Top Faces and Thickens the Mesh) for Godot 4
+// MIT License. Copyright (c) 2026 gennai (https://gennai.itch.io)
+//
+// Snow that settles on any mesh. Surfaces that face the sky collect it first, the edge of the
+// snow is broken up by noise, and the vertex shader pushes the surface outward by the depth of
+// the snow, so the silhouette gets rounder and fatter as `amount` rises. Everything else keeps
+// base_color. Use a mesh with enough vertices for the thickness to look smooth (a plane with
+// 160 x 120 subdivisions, or a cylinder with 96 sides and 28 rings, for example). Animate `amount`
+// from 0 to 1 for a snowfall that builds up, or set it once. Sparkles twinkle in a loop that
+// repeats every loop_time seconds. No textures.
+shader_type spatial;
+render_mode cull_back;
+
+group_uniforms snow;
+// 0 is bare, 1 is fully covered. This is the one to animate.
+uniform float amount : hint_range(0.0, 1.0) = 1.0;
+// Depth of the snow layer in metres when amount is 1. Measured in world space.
+uniform float thickness : hint_range(0.0, 0.4) = 0.07;
+// The way the snow falls from, in world space. Surfaces facing this way collect it.
+uniform vec3 snow_dir = vec3(0.0, 1.0, 0.0);
+// How ragged the edge of the snow is. 0 follows the surface angle exactly.
+uniform float edge_noise : hint_range(0.0, 1.5) = 0.55;
+uniform float noise_scale : hint_range(0.2, 12.0) = 2.4;
+// How soft the transition from bare to snowy is.
+uniform float softness : hint_range(0.02, 0.6) = 0.14;
+
+group_uniforms base;
+uniform vec4 base_color : source_color = vec4(0.22, 0.2, 0.18, 1.0);
+uniform float base_roughness : hint_range(0.0, 1.0) = 0.85;
+
+group_uniforms look;
+uniform vec4 snow_color : source_color = vec4(0.9, 0.94, 1.0, 1.0);
+// Colour of thin snow and of the snow's edge.
+uniform vec4 shade_color : source_color = vec4(0.62, 0.76, 0.95, 1.0);
+// How lumpy the snow surface looks under light.
+uniform float bump : hint_range(0.0, 1.0) = 0.35;
+uniform float sparkle : hint_range(0.0, 3.0) = 1.0;
+// Seconds for the sparkle twinkle to repeat exactly.
+uniform float loop_time : hint_range(0.5, 10.0) = 2.0;
+
+varying vec3 v_wp;
+varying vec3 v_wn;
+
+float sn_hash(vec3 p) {
+	p = fract(p * 0.3183099 + 0.1);
+	p *= 17.0;
+	return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+
+float sn_noise(vec3 x) {
+	vec3 i = floor(x);
+	vec3 f = fract(x);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(sn_hash(i), sn_hash(i + vec3(1, 0, 0)), f.x),
+			mix(sn_hash(i + vec3(0, 1, 0)), sn_hash(i + vec3(1, 1, 0)), f.x), f.y),
+			mix(mix(sn_hash(i + vec3(0, 0, 1)), sn_hash(i + vec3(1, 0, 1)), f.x),
+			mix(sn_hash(i + vec3(0, 1, 1)), sn_hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+
+float sn_fbm(vec3 p) {
+	return 0.55 * sn_noise(p) + 0.3 * sn_noise(p * 2.1 + 5.2) + 0.15 * sn_noise(p * 4.3 + 9.1);
+}
+
+float snow_mask(vec3 wn, vec3 wp) {
+	float up = dot(normalize(wn), normalize(snow_dir));
+	float n = sn_fbm(wp * noise_scale) - 0.5;
+	float threshold = mix(1.35, -0.15, amount);
+	return smoothstep(threshold, threshold + softness, up + n * edge_noise);
+}
+
+void vertex() {
+	v_wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	v_wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float m = snow_mask(v_wn, v_wp);
+	float depth = m * thickness * (0.25 + 0.75 * amount);
+	float s = max(length(MODEL_MATRIX[0].xyz), 0.0001);
+	VERTEX += NORMAL * depth / s;
+}
+
+void fragment() {
+	vec3 wn = normalize(v_wn);
+	float m = snow_mask(wn, v_wp);
+	// A small lump pattern, lit like real snow rather than flat paint.
+	float e = 0.03;
+	vec3 q = v_wp * noise_scale * 3.0;
+	vec3 g = vec3(sn_noise(q + vec3(e, 0, 0)) - sn_noise(q - vec3(e, 0, 0)),
+			sn_noise(q + vec3(0, e, 0)) - sn_noise(q - vec3(0, e, 0)),
+			sn_noise(q + vec3(0, 0, e)) - sn_noise(q - vec3(0, 0, e))) / (2.0 * e);
+	vec3 lumpy = normalize(wn - bump * 0.12 * (g - dot(g, wn) * wn));
+	vec3 n_w = normalize(mix(wn, lumpy, m));
+	NORMAL = normalize((VIEW_MATRIX * vec4(n_w, 0.0)).xyz);
+
+	float edge = smoothstep(0.0, 0.7, m);
+	vec3 snow = mix(shade_color.rgb, snow_color.rgb, edge);
+	ALBEDO = mix(base_color.rgb, snow, m);
+	ROUGHNESS = mix(base_roughness, 0.6, m);
+	SPECULAR = mix(0.5, 0.35, m);
+	// Sparkles: tiny cells that twinkle on and off in time with loop_time.
+	vec3 cell = floor(v_wp * 70.0);
+	float h = sn_hash(cell);
+	float tw = 0.5 + 0.5 * sin(TIME * TAU / loop_time * 2.0 + h * TAU);
+	float spark = step(0.965, sn_hash(cell + 7.0)) * pow(tw, 3.0);
+	EMISSION = vec3(1.0, 1.0, 1.05) * spark * sparkle * m * 1.6;
+	// A little light bleeds through thin snow.
+	BACKLIGHT = snow_color.rgb * 0.2 * m;
+}

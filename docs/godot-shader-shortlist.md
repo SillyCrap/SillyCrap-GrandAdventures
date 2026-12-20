@@ -10,6 +10,10 @@ Reviewed 2026-12-19 against the Grand Adventures art checklist. These examples a
 | 4 | [Rising Column on One Quad, gennai](https://godotshaders.com/shader/smoke-shader-rising-column-on-one-quad/) · MIT | Upgrade one chimney or campfire plume first. Compare light wisps at a natural distance, then consider selected other stationary sources. | The card approximates lighting and does not replace world fog. Keep Casey's trailing sprint puffs, Mount Gloom's ash, and the externally visible Bog cloud as distinct effects. Limit transparent screen coverage in split-screen. |
 | 5 | [Triplanar Stochastic Terrain, DevUndead](https://godotshaders.com/shader/triplanar-stochastic-terrain-shader/) · MIT | Reference for breaking obvious texture repetition on one near cliff face. Try an albedo-only texture variation in the existing biome material first. | The original mixes several channels and takes multiple samples. Do not install it over the whole world, swap the current biome mask, or run the full version on Android without measuring it. Geometry still has to provide the mountain's silhouette. |
 
+## Downloaded copies
+
+The five reviewed upstream code snippets and their notices are stored as [inactive reference files](shader-reference-downloads/README.md). The files end in `.gdshader.txt` intentionally so no game scene or Godot import is changed.
+
 ## What not to import
 
 - The [Waterfall shader](https://godotshaders.com/shader/waterfall-shader/) is a 2D canvas example. The shape of the foam at the bottom is useful visual reference, but keep current 3D waterfall meshes, real source/outlet, and catchpool contact.
