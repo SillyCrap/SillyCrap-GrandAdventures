@@ -123,3 +123,24 @@ candidate if the UnrealServer share stays inaccessible is
 [Poly Haven Rock Face](https://polyhaven.com/a/rock_face) (matching diffuse,
 OpenGL normal, roughness and displacement; see [CC0 license](https://polyhaven.com/license)).
 Audition a small version on an exposed alpine cliff before replacing anything.
+
+### Cliff and Gorge Town stone-color extraction
+
+The archive does contain useful mineral color in one lower-left stone UV island.
+The rest of the atlas interleaves wood, roofs and separate meshes and must not
+be sampled as a terrain tile. With the original project archive and Pillow:
+
+```sh
+python tools/bake_cliff_atlas_patch.py \
+  Meshy_AI_Cliff_and_Gorge_Town_20261216_texture.zip cliff_town_stone_color.png
+```
+
+This reads only the expected PNG, crops stone clear of the timber border and
+feathers both axes to produce one 512² sRGB color tile. No source atlas or OBJ
+is needed at runtime. Import as repeating color with mipmaps. Treat this as
+warm weathered blockwork: good to audition for retaining walls and dock
+footings, not a universal mountain material. The source contains no matching
+normal or roughness; keep those independent or author them for the patch, and
+don't infer rock depth from its dark painted joins. Store the licensed source
+archive in the project's shared asset store; do not commit the original atlas.
+This remains a study rather than a live surface change.
