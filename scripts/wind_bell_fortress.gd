@@ -609,28 +609,49 @@ static func _beam(parent:Node3D,a:Vector3,b:Vector3,w:float,material_:Material)-
 
 func _route_mark(high: Node3D) -> void:
 	var route := SurfaceTool.new(); route.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Keep the existing worn flagstone footprint; intermediate columns
+	# hold shoveled-off snow at the edge rather than blanching the hoofway.
+	const BANDS := [-1.0, -.78, -.47, 0.0, .47, .78, 1.0]
 	var count := 0
 	for j in TRAIL.size()-1:
 		var a: Vector3=TRAIL[j]; var b: Vector3=TRAIL[j+1]
-		var axis := Vector2(b.x-a.x,b.y-a.y).normalized()
-		var side := Vector2(-axis.y,axis.x)
-		var n := ceili(Vector2(b.x-a.x,b.y-a.y).length()/1.45)
+		var run := Vector2(b.x-a.x,b.y-a.y).normalized()
+		var n := ceili(Vector2(b.x-a.x,b.y-a.y).length()/1.05)
 		for step in range(0 if j==0 else 1,n+1):
 			var p := a.lerp(b,float(step)/n)
-			var width := 1.78-0.31*absf(sin(float(count)*0.9))
-			for direction in [-1.0,1.0]:
-				var q: Vector2 = Vector2(p.x,p.y)+side*width*float(direction)
+			var axis := run
+			if step == n and j+2 < TRAIL.size():
+				var c: Vector3=TRAIL[j+2]
+				axis = (run+Vector2(c.x-b.x,c.y-b.y).normalized()).normalized()
+			var side := Vector2(-axis.y,axis.x)
+			var width := 1.70-0.17*absf(sin(p.x*.78+p.y*.51))
+			for across: float in BANDS:
+				var q := Vector2(p.x,p.y)+side*width*across
+				var shoulder := smoothstep(.25,1.0,absf(across))
+				# Small drifts form on alternating sides instead of two
+				# continuous white lines. Only the outermost edge is white.
+				var shelter := sin(q.x*.39+q.y*.81)*sin(q.x*.58-q.y*.24)
+				shoulder = clampf(shoulder+shelter*.22*sin(PI*shoulder),0.0,1.0)
 				route.set_uv(q*0.35)
-				route.add_vertex(Vector3(q.x,high.ground_y(q.x,q.y)+0.105,q.y)-CENTER)
+				route.set_color(Color(shoulder,0,0,1))
+				# Sink the last snowy edge through the stock terrain rather
+				# than leaving any centimetre-high silhouette along the ribbon.
+				var lift := lerpf(.075,-.044,smoothstep(.51,1.0,absf(across)))
+				route.add_vertex(Vector3(q.x,high.land_face_y(q.x,q.y)+lift,q.y)-CENTER)
 			count+=1
 	for j in count-1:
-		var i:=j*2
-		route.add_index(i); route.add_index(i+2); route.add_index(i+1)
-		route.add_index(i+1); route.add_index(i+2); route.add_index(i+3)
+		for band in BANDS.size()-1:
+			var i := j*BANDS.size()+band
+			var k := i+BANDS.size()
+			route.add_index(i); route.add_index(k); route.add_index(i+1)
+			route.add_index(i+1); route.add_index(k); route.add_index(k+1)
 	route.generate_normals()
 	var lane := MeshInstance3D.new()
-	lane.name = "HoofwayFlagstones"; lane.mesh=route.commit(); lane.material_override=_stone
-	lane.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	lane.name = "HoofwayFlagstones"
+	lane.mesh = route.commit()
+	lane.material_override = Mats.snow_feathered(Mats.snowy(Mats.stone_texture(),
+		.45,.39,Color("#e6ddcf"),false,.92,.69))
+	lane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(lane)
 	var first: Vector3=TRAIL[1]
 	var p:=Vector3(first.x-2.4,high.ground_y(first.x-2.4,first.y),first.y)-CENTER
