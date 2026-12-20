@@ -3,17 +3,19 @@ func _initialize() -> void:
 	var map=load("res://scripts/visual/terrain_placement_map.gd")
 	var img:Image=map.source_image()
 	var points=[
-		["Cloud Dock",Vector2(104,-65),0,false],["Alpine",Vector2(-130,-550),0,true],
+		["Cloud Dock",Vector2(104,-65),0,true],["Alpine",Vector2(-130,-550),0,true],
 		["Honey Bog",Vector2(-175,-112),1,true],["Mount Gloom",Vector2(-205,-905),2,false],
-		["Lantern Town",Vector2(1,10),3,false]]
+		["Lantern Town",Vector2(1,10),3,false],["Glacier Tarn",Vector2(102,-11),-1,false]]
 	for row in points:
 		var p:Color=map.sample_world(row[1])
 		var palettes:=[p.r,p.g,p.b,maxf(0.0,1.0-p.r-p.g-p.b)]
-		if palettes[row[2]]<.72 or (p.a>.62 if row[3] else p.a>.002)!=row[3]:
+		var primary := 0.0 if row[2] < 0 else float(palettes[row[2]])
+		var rollout_ok := p.a > .62 if row[3] else p.a <= .002
+		if (row[2] >= 0 and primary < .72) or not rollout_ok:
 			push_error("Wrong material or rollout at "+row[0])
 			quit(2)
 			return
-		print("PLACEMENT ",row[0]," primary ",palettes[row[2]]," rollout ",p.a)
+		print("PLACEMENT ",row[0]," primary ",primary," rollout ",p.a)
 	var max_step:=0.0
 	var max_weight_over:=0.0
 	for y in range(1,img.get_height()):

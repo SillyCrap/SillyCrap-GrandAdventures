@@ -1,0 +1,68 @@
+# Terrain realism and material placement
+
+The placement atlas answers **where** a regional palette belongs. It should not draw
+the snowline, cliffs, or banks. `scripts/visual/terrain_placement_map.gd` generates a
+single continuous world-space RGBA8 texture with mips: RGB weights are alpine,
+wetland and ash; the remaining weight is temperate. Alpha is the rollout footprint.
+`scripts/terrain.gd` uses that one lookup, then decides how the surface behaves.
+
+## Reference and decisions
+
+- [Ubisoft's Far Cry 5 procedural world generation](https://www.gdcvault.com/play/1025215/Procedural-World-Generation-of-Far):
+  keep hand-authored regions and traversal as the baseline; share the procedural
+  language for biome, rock and water placement underneath.
+- [SideFX's erosion workflow](https://www.sidefx.com/docs/houdini/heightfields/erosion.html):
+  distinguish water-carved channels, deposited sediment, debris and flow.
+  The current release is an art-directed surface approximation, **not** an erosion
+  simulation. For the next geometry pass, bake sheltered pockets, runoff routes and
+  talus from the authored height/mesh offline. Lock roads, shorelines, entrances,
+  crossings and build pads. Color/noise alone cannot fix a flat silhouette.
+- [Godot image importing](https://docs.godotengine.org/en/stable/tutorials/assets_pipeline/importing_images.html):
+  mipmaps for 3D; profile appropriate VRAM compression for future painted color
+  and normal maps. Keep region weights in linear data, not color. Treat distant
+  parallax art (ART-06) separately from the near-terrain texture budget.
+
+## Second rollout
+
+- Alpine switchback: real face angle now governs where snow can settle. Wind
+  shelter and the existing broad rock fields break the boundary along ledges.
+  Exposed shoulders and cuts vary within the same palette.
+- Honey Bog: the floor-height/shoulder mix drives darker wet peat beside the
+  authored dry trail; the logged dry route, cliffs and the honey surface stay
+  intact. Moisture here is a local heuristic, not a simulated water table.
+- Cloud Dock: activate the blend only on its local snowy shelf. Leave the green
+  Glacier Tarn, Lantern Town and Mount Gloom out. The headwall mesh and distant
+  ridges do not use this rollout as replacements.
+- No new texture fetches, geometry, collision or physics. The current atlas is
+  160×352; the desktop Compatibility checks are not Android frame-time or memory
+  measurements.
+
+## Acceptance for the next extension
+
+1. Run `godot --headless --script tests/terrain_placement_map_qa.gd` and the
+   imported-world `tests/terrain_placement_rollout_qa.gd` traversal regression.
+2. Compare the same lighting and camera on the trail, obliquely across a slope,
+   and from a vista. Keep real rock breaks, avoid a snow stripe or disconnected
+   shiny patches, and check the next region still looks like itself.
+3. Lock the camera and swap the atlas for a placement A/B; the shared material's
+   `biome_surface_detail` switch isolates surface behavior when using the same
+   atlas. Preserve fog and the authored route in captures. Keep separate 
+   reference and gameplay shots, with honest grading rather than a 10/10 claim.
+4. Place true erosion cuts and talus geometry first where already-planned rock
+   passes need silhouettes. Let normal/roughness maps fill only small detail.
+   Extend one region at a time with path checks and matched footage; check
+   actual Android motion, frame time and memory before whole-map rollout.
+
+## Distant vistas (ART-06)
+
+Use high-detail images only at distances where scenery stays out of gameplay.
+Start with two or three world-anchored depth layers on Cloud Dock's ravine so
+near ridges shift faster than far peaks, and let distance haze soften contrast.
+Keep a geometry fallback behind the shot for wide ferry turns: a single
+front-facing picture is not a full 3D mountain. If turns reveal cards edge-on or
+the silhouette jumps, use a few matched-angle renders from an approved source
+rather than more stacked alpha. [Epic's impostor baker](https://dev.epicgames.com/documentation/en-us/unreal-engine/impostor-baker-plugin-in-unreal-engine)
+illustrates the angle-blending approach; [Godot's visibility ranges](https://docs.godotengine.org/en/stable/tutorials/3d/visibility_ranges.html)
+provide the distance-based handoff. Compare the same ferry route at both
+graphics tiers and measure texture residency and transparent overdraw before
+retiring distant geometry. No new parallax art ships in this terrain rollout.

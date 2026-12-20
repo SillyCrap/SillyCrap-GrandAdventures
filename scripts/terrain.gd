@@ -971,6 +971,7 @@ uniform sampler2D biome_placement_map : filter_linear_mipmap, repeat_disable;
 uniform vec2 biome_map_origin = vec2(-310.,-1050.);
 uniform vec2 biome_map_extent = vec2(540.,1200.);
 uniform float biome_map_strength = 0.;
+uniform float biome_surface_detail : hint_range(0.0, 1.0) = 1.0;
 uniform bool marks = false;          // (the land itself: its vertex colours carry the paths, the ash, the bog's green)
 varying highp vec3 wpos;
 varying vec3 wnorm;
@@ -1076,6 +1077,18 @@ void fragment() {
 	// Read placement from the generated map. Keep snow behavior contextual:
 	// an alpine cell may still expose a steep face, and warm cells shed snow.
 	lie *= mix(1.,clamp(zone.r*.88+zone.a*.56+zone.g*.07+zone.b*.055,0.,1.),map_weight*.62);
+	// The atlas sets the climate, not the exact snow line. Deposit on actual
+	// ledges and in lee-side folds; clear steep faces even within one texel.
+	float climate_detail = map_weight * biome_surface_detail;
+	float white_ground = climate_detail * zone.r * smoothstep(-6.0, 6.0, wpos.y)
+		* (1.0 - smoothstep(.025, .25, burnt));
+	float wind_shelter = smoothstep(.32,.73,cross_field*.55+n*.45+lee*.14);
+	// Favor continuous normals; the geometric face only nudges the
+	// result. A hard face-angle cutoff would outline every terrain triangle.
+	float deposit_up = mix(max(upness,0.0),face_up,.16);
+	float ledge_snow = smoothstep(.39,.86,deposit_up + wind_shelter*.20)
+		* smoothstep(.12,.35,deposit_up);
+	lie = mix(lie, ledge_snow, white_ground*.59);
 	vec3 s = mix(shade, snow, smoothstep(0.75, 0.98, wnorm.y));                          // blue-ish where it tilts
 	vec3 micro_slope = vec3(0.0);
 	if (painted) {                                                    // the painted rock, three ways on (triplanar)
@@ -1198,6 +1211,11 @@ void fragment() {
 	vec3 regional = zone.r*vec3(.87,.94,1.02)+zone.g*vec3(.74,.82,.68)
 		+zone.b*vec3(.58,.54,.51)+zone.a*vec3(1.04,1.0,.94);
 	r *= mix(vec3(1.),regional,map_weight*.62);
+	// Exposed shoulders and scoured cuts vary inside the same alpine cell.
+	// Reuse the existing joint/rock fields: no additional texture reads.
+	float scoured = (1.0 - smoothstep(.23,.65,deposit_up)) * wind_shelter;
+	r *= mix(vec3(1.0),mix(vec3(1.105,1.068,1.023),vec3(.74,.82,.91),scoured),
+		white_ground*(1.0-lie)*.68);
 	ALBEDO = mix(r,s,lie);
 	// The path keeps its authored center. Its edges break along local banks,
 	// and shallow packed ruts read under side lighting instead of a smooth
@@ -1353,11 +1371,16 @@ void fragment() {
 			* smoothstep(-136.1, -135.3, p.y) * (1.0 - smoothstep(-127.2, -125.6, p.y));
 		float cliff = smoothstep(0.28, 0.65, steep);
 		float damp = smoothstep(0.36, 0.73, shoulder) * (1.0 - dirt);
+		// Keep the dry route legible. Peat and wet sheen occupy low ground
+		// beside it, not arbitrary dark patches painted across the path.
+		float bank_wet = smoothstep(-.09,.27,(shoulder-.5)*.52+(-wpos.y-29.1)*.34)
+			* (1.0-dirt) * (1.0-cliff);
+		damp = mix(damp,bank_wet,climate_detail*zone.g*.69);
 		vec3 gravel = mix(vec3(0.24, 0.22, 0.178), vec3(0.43, 0.405, 0.34), vn(p * 1.14));
 		gravel = mix(gravel, vec3(0.53, 0.50, 0.43), chip * 0.52);
 		vec3 sponge = mix(vec3(0.19, 0.21, 0.125), vec3(0.35, 0.42, 0.213), shoulder);
 		sponge = mix(sponge, vec3(0.18, 0.191, 0.153), damp * 0.4);
-		sponge *= 0.83 + 0.33 * gritfield;
+		sponge *= (0.83 + 0.33 * gritfield) * (1.0 - damp * climate_detail * zone.g * .25);
 		float cover = area * floor_band * mix(0.88, 1.0, dirt) * (1.0 - cliff);
 		ALBEDO = mix(ALBEDO, mix(sponge, gravel, dirt), cover);
 		float strata = band*.66+grit*.34;

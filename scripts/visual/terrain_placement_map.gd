@@ -8,6 +8,7 @@ const SIZE := Vector2i(160,352)
 const BOG_CORE := Vector2(-176,-106)
 const ASH_CORE := Vector2(-205,-905)
 const ALPINE_PILOT := Vector2(-105,-550)
+const DOCK_SNOW_SHELF := Vector2(104,-65)
 static var _source:Image
 static var _material:ImageTexture
 
@@ -38,7 +39,7 @@ static func _zones(p:Vector2,n:FastNoiseLite) -> Color:
 	var ash:=1.0-smoothstep(.54,1.14,ash_at.length())
 	var alpine:=1.0-smoothstep(-173.0,-46.0,p.y+wander.y*19.0)
 	# Cloud Dock is a high snowy terrace south of the main climate break.
-	var dock_at:Vector2=(p-Vector2(104.0,-65.0)+wander*7.5)/Vector2(78.0,51.0)
+	var dock_at:Vector2=(p-DOCK_SNOW_SHELF+wander*7.5)/Vector2(78.0,51.0)
 	var dock:=1.0-smoothstep(.48,1.00,dock_at.length())
 	alpine=maxf(alpine,dock*.93)
 	# Ash takes precedence; the wetland masks the mountain material rather
@@ -51,7 +52,10 @@ static func _zones(p:Vector2,n:FastNoiseLite) -> Color:
 	var bog_d := ((p-BOG_CORE)/Vector2(57.0,82.0)).length()
 	var high_rollout := 1.0-smoothstep(.47,1.08,high_d)
 	var bog_rollout := 1.0-smoothstep(.46,1.16,bog_d)
-	var rollout := maxf(high_rollout*.89,bog_rollout*.79)
+	# The snowy bench only; keep the lower green tarn and town unchanged.
+	var dock_d := ((p-DOCK_SNOW_SHELF+wander*4.0)/Vector2(57.0,40.0)).length()
+	var dock_rollout := 1.0-smoothstep(.23,1.17,dock_d)
+	var rollout := maxf(maxf(high_rollout*.89,bog_rollout*.79),dock_rollout*.74)
 	return Color(r,g,ash,rollout)
 
 
