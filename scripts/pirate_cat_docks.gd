@@ -23,6 +23,15 @@ var _fly: Node3D
 var _launch_time := 0.0
 var _check_time := 0.0
 var _watching := false
+const WATCH_RADIUS := 58.
+const MOBILE_WATCH_RADIUS := 32.
+const AT_CRATE := Vector3(8.55,.02,2.64)
+const AT_SIGNAL := Vector3(11.6,.02,2.03)
+var _crew: Node3D
+var _crew_anim: AnimationPlayer
+var _crew_rig: Skeleton3D
+var _signal: MeshInstance3D
+var _crew_action := &""
 
 static func install(level: Node3D, high: Node) -> Node3D:
 	if level.has_node("PirateCatDocks"): return level.get_node("PirateCatDocks") as Node3D
@@ -49,7 +58,6 @@ func _make() -> void:
 	_piers()
 	_warehouse()
 	_hoist()
-	_dockhand()
 	_flag(Vector3(10.8,0,-3.6),4.6)
 	_flag(Vector3(3.1,0,4.1),3.45)
 	_sign("CAT BURGLAR DOCKS",Vector3(2.4,1.55,-2.79),-PI*.5,.0095)
@@ -173,19 +181,90 @@ func _warehouse() -> void:
 		for w in [-.195,.195]: _piece(v + Vector3(w,.02,0),Vector3(.04,v.y*2.+.02,.61),IRON)
 
 func _dockhand() -> void:
-	# Scenic watch only. This is not the future story companion or a boarder.
-	var watch := CAT.instantiate() as Node3D
-	watch.name = "FreightWatchCat"
-	watch.position = Vector3(8.55,.02,2.64)
-	watch.rotation.y = 1.46
-	watch.scale = Vector3.ONE*.86
-	add_child(watch)
-	for n in watch.find_children("*","AnimationPlayer",true,false):
-		if n.has_animation("idle"):
-			n.play("idle")
-			n.seek(.35,true)
-			n.pause()
-			break
+	# One anonymous crew member, not another named cat or the story companion.
+	_crew = CAT.instantiate() as Node3D
+	_crew.name = "FreightWatchCat"
+	_crew.position = AT_CRATE
+	_crew.rotation.y = 1.0
+	_crew.scale = Vector3.ONE*.86
+	add_child(_crew)
+	for n in _crew.find_children("*","AnimationPlayer",true,false):
+		_crew_anim = n
+		_crew_anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		break
+	for n in _crew.find_children("*","Skeleton3D",true,false):
+		_crew_rig = n
+		break
+	for n in _crew.find_children("*","GeometryInstance3D",true,false):
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# A little orange freight pennant, not a prompt or a passenger signal.
+	var triangle := SurfaceTool.new()
+	triangle.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for p in [Vector3(0.,.23,0.),Vector3(0.,.075,0.),Vector3(.214,.20,0.)]:
+		triangle.add_vertex(p)
+	triangle.generate_normals()
+	var fabric := _mat(Color("#e29a4b"))
+	fabric.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_signal = MeshInstance3D.new()
+	_signal.name = "FreightSignalPennant"
+	_signal.mesh = triangle.commit()
+	_signal.material_override = fabric
+	_signal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var pole := MeshInstance3D.new()
+	var shaft := CylinderMesh.new()
+	shaft.height = .26
+	shaft.top_radius = .012
+	shaft.bottom_radius = .012
+	shaft.radial_segments = 6
+	shaft.rings = 0
+	pole.mesh = shaft
+	pole.material_override = _mat(ROPE)
+	pole.position.y = .11
+	_signal.add_child(pole)
+	_crew.add_child(_signal)
+	_signal.hide()
+
+func _watch_freight(t: float,dt: float) -> void:
+	var phase := t
+	var clip := &"idle"
+	var target := AT_CRATE
+	var look := Vector3(9.55,.02,3.45) - AT_CRATE
+	var signaling := phase >= 5.65 and phase < 8.10
+	if phase < 1.42:
+		clip = &"crouch"
+	elif phase >= 1.80 and phase < 5.35:
+		target = AT_CRATE.lerp(AT_SIGNAL,smoothstep(1.8,5.35,phase))
+		look = AT_SIGNAL-AT_CRATE
+		clip = &"walk"
+	elif phase >= 5.35 and phase < 10.70:
+		target = AT_SIGNAL
+		look = _fly.position-AT_SIGNAL
+		if signaling: clip = &"special"
+	elif phase >= 10.70 and phase < 14.25:
+		target = AT_SIGNAL.lerp(AT_CRATE,smoothstep(10.70,14.25,phase))
+		look = AT_CRATE-AT_SIGNAL
+		clip = &"walk"
+	_crew.position = target
+	_crew.rotation.y = lerp_angle(_crew.rotation.y,atan2(look.x,look.z),1.-exp(-dt*8.))
+	if _crew_anim == null: return
+	if clip!=_crew_action and _crew_anim.has_animation(clip):
+		_crew_action=clip
+		_crew_anim.play(clip,.14)
+	if signaling and _crew_action==&"special":
+		# Sweep twice while the existing dolphin actually departs.
+		var wave := .16+.56*(.5-.5*cos((phase-5.65)*TAU/1.12))
+		_crew_anim.seek(wave,true)
+	else:
+		_crew_anim.advance(dt)
+		if not _crew_anim.is_playing() and _crew_action in [&"idle",&"walk"]:
+			_crew_anim.play(_crew_action)
+	_signal.visible=signaling
+	if signaling and _crew_rig:
+		var wrist := _crew_rig.find_bone("forearm.R")
+		if wrist>=0:
+			var hand := _crew_rig.get_bone_global_pose(wrist).origin
+			_signal.position = hand+Vector3(.018,.008,.046)
+			_signal.rotation = Vector3(.12, .26, sin((phase-5.65)*TAU/1.12)*.43)
 
 
 func _hoist() -> void:
@@ -231,17 +310,24 @@ func _flag(at: Vector3,h: float) -> void:
 func _process(delta: float) -> void:
 	_check_time -= delta
 	if _check_time <= 0.:
-		_check_time = .36
+		_check_time = .41
 		_watching = false
 		var game := get_tree().current_scene
 		if game and game.get("players") is Array:
+			var radius := MOBILE_WATCH_RADIUS if game.call("_mobile_mode") else WATCH_RADIUS
 			for seat in game.players:
-				if not seat.remote and not seat.leaving and is_instance_valid(seat.pet) and seat.pet.global_position.distance_squared_to(global_position) < 3600.:
+				if not seat.remote and not seat.leaving and is_instance_valid(seat.pet) and seat.pet.global_position.distance_squared_to(global_position) < radius*radius:
 					_watching = true
 					break
+		if _watching and not is_instance_valid(_crew): _dockhand()
+		if is_instance_valid(_crew):
+			_crew.visible = _watching
+			# Skinning and clip advance both stop once the last local seat leaves.
+			if _crew_anim: _crew_anim.active = _watching
 	if not _watching: return
 	_launch_time = fmod(_launch_time+delta,37.)
 	_move_dolphin(_launch_time)
+	_watch_freight(_launch_time,delta)
 
 func _move_dolphin(t: float) -> void:
 	# Private scenery flight: no Area3D, Game, Ferry, route or passenger slots.
