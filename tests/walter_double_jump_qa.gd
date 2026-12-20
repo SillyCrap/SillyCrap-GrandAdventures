@@ -27,6 +27,8 @@ func run() -> void:
 		return
 	var bird = p2.pet
 	var goat = p1.pet
+	var feet = bird.find_child("WalterAirPaddle",true,false)
+	if not check(feet!=null and feet.paddle_strength()==0.0,"Walter started with the feet modifier missing or active on the ground"): return
 	var slab := StaticBody3D.new()
 	var floor_shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -48,7 +50,7 @@ func run() -> void:
 	await frames(1)
 	bird.forced={"hold":true}
 	await frames(16)
-	if not check(bird.global_position.y-y0>.35 and bird.global_position.y-y0<.72 and bird.tilt>.17 and bird.walter_flight==0.0,"First press did not produce the low nose-down belly flop"):
+	if not check(bird.global_position.y-y0>.35 and bird.global_position.y-y0<.72 and bird.tilt>.17 and bird.walter_flight==0.0 and feet.paddle_strength()==0.0,"First press did not produce the low nose-down belly flop"):
 		return
 	var start: Vector3 =bird.global_position
 	bird.forced={"jump":true,"hold":true,"move":Vector3.RIGHT}
@@ -66,6 +68,14 @@ func run() -> void:
 	var right: int = wing_rig.find_bone("upperarm.R")
 	if not check(left >= 0 and right >= 0, "Walter did not expose both flipper pivots"):
 		return
+	var ft_l: int = wing_rig.find_bone("foot.L")
+	var ft_r: int = wing_rig.find_bone("foot.R")
+	if not check(ft_l>=0 and ft_r>=0 and feet.paddle_strength()>.9,"Walter's flight has no actual foot bones or paddle"): return
+	var samples: Array = []
+	var on_pose := func():
+		if feet.paddle_strength()>.2:
+			samples.append([wing_rig.get_bone_pose_rotation(ft_l),wing_rig.get_bone_pose_rotation(ft_r)])
+	feet.modification_processed.connect(on_pose)
 	var initial_left: Quaternion = wing_rig.get_bone_pose_rotation(left)
 	var initial_right: Quaternion = wing_rig.get_bone_pose_rotation(right)
 	var max_left := 0.0
@@ -77,6 +87,14 @@ func run() -> void:
 	if not check(max_left > 0.15 and max_right > 0.15 and bird.cur_anim == "flap",
 		"Flap clip selected but a flipper did not actually animate"):
 		return
+	feet.modification_processed.disconnect(on_pose)
+	var foot_motion := [0.0,0.0]
+	if samples.size()>1:
+		for pose in samples:
+			foot_motion[0] = maxf(foot_motion[0],samples[0][0].angle_to(pose[0]))
+			foot_motion[1] = maxf(foot_motion[1],samples[0][1].angle_to(pose[1]))
+	if not check(foot_motion[0]>.24 and foot_motion[1]>.24,"Both skinned feet must paddle during the climb"): return
+	print("WALTER FEET: left %.1f°, right %.1f° airborne travel" % [rad_to_deg(foot_motion[0]),rad_to_deg(foot_motion[1])])
 	print("WALTER FLIPPERS: left %.1f°, right %.1f° rotation while steering" % [rad_to_deg(max_left),rad_to_deg(max_right)])
 	if not check(bird.global_position.y>start.y+early_gain+.45,"Flapping did not build more height after the opening beat"):
 		return
@@ -90,7 +108,7 @@ func run() -> void:
 		return
 	bird.forced={"move":Vector3.ZERO}
 	await frames(112)
-	if not check(bird.is_on_floor() and bird.walter_flight==0.0 and bird.jumps==1,"Landing did not end/reset the flutter"):
+	if not check(bird.is_on_floor() and bird.walter_flight==0.0 and bird.jumps==1 and feet.paddle_strength()==0.0,"Landing did not end/reset the flutter"):
 		return
 	bird.forced={"jump":true,"hold":true}
 	await frames(1)

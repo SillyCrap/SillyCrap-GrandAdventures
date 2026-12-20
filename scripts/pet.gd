@@ -344,6 +344,12 @@ func _ready() -> void:
 	add_to_group("pet")
 	var sk := _find_skeleton(model)
 	if sk:
+		if who == "walter":
+			var feet := preload("res://scripts/visual/walter_air_paddle.gd").new()
+			feet.name = "WalterAirPaddle"
+			feet.flyer = self
+			feet.animator = anim
+			sk.add_child(feet)
 		rig = PetRig.new().setup(self, sk, who)
 		add_child(rig)
 		rig.got_up.connect(_shake_after_get_up)
