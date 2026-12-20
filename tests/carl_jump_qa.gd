@@ -71,6 +71,7 @@ func run() -> void:
 	if not check(rig.phase==2 and p.jumps==0 and rig._kick_carry>.86 and absf(rig.pitch-kick_pitch)<.14,
 			"second press did not carry kick pitch/pose continuously"):return
 	var fore_push := 0.0
+	var flex := 0.0
 	var most_flip := 0.0
 	var airborne_free := false
 	var previous_pitch := 0.0
@@ -82,13 +83,14 @@ func run() -> void:
 			if not check(rig.pitch>0.0 and rig.pitch>=previous_pitch,"rotation went backward"):return
 			previous_pitch=rig.pitch
 			fore_push=maxf(fore_push,rig.push_bend)
+			flex=maxf(flex,rig.softness.length())
 			airborne_free=airborne_free or (rig.pitch>PI and rig.front_plant_offset==0.0 and not p.is_on_floor())
 			most_flip = maxf(most_flip,rig.pitch)
 		if rig.phase==3:
 			planted = planted or (p.is_on_floor() and rig.pitch < -.5)
 		apex=maxf(apex,p.global_position.y-start_height)
 		if not check(other.phase==0 and p.global_transform.basis.is_equal_approx(collision_basis) and p.col.transform.is_equal_approx(collider_pose),"visual leaked into another slot or into collision"):return
-	if not check(is_equal_approx(most_flip,TAU-.56) and planted and airborne_free and fore_push>.85 and rig.phase==0 and apex>2.3,"flip, hind plant, settle or ledge height failed"):return
+	if not check(is_equal_approx(most_flip,TAU-.56) and planted and airborne_free and fore_push>.85 and flex>.25 and rig.phase==0 and apex>2.3,"flip, hind plant, settle or ledge height failed"):return
 	# On a flat path, the entire first press looks grounded, not just its
 	# launch frame. Its (unchanged) capsule still rises for actual traversal.
 	p.forced={"move":Vector3.ZERO,"jump":true,"hold":true}
@@ -128,5 +130,5 @@ func run() -> void:
 	if not check(rig.phase==0 and p.model.position.is_equal_approx(rig.body_home),"transport kept visual offset"):return
 	p.respawn()
 	if not check(rig.phase==0 and p.model.position.is_equal_approx(rig.body_home),"respawn kept visual offset"):return
-	print("CARL_JUMP_OK bones=",sk.get_bone_count()," apex=",apex," pitch=",most_flip," hind_plant=",planted," short_tap=",tap_flip," short_tap_plant=",tap_plant," first_plant_frames=",planted_frames," forehoof_comp_error=",worst_plant," held_kick_frames=",held_kick_frames," fore_push=",fore_push)
+	print("CARL_JUMP_OK bones=",sk.get_bone_count()," apex=",apex," pitch=",most_flip," hind_plant=",planted," short_tap=",tap_flip," short_tap_plant=",tap_plant," first_plant_frames=",planted_frames," forehoof_comp_error=",worst_plant," held_kick_frames=",held_kick_frames," fore_push=",fore_push," secondary_flex=",flex)
 	quit()

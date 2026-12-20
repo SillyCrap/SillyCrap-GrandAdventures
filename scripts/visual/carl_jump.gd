@@ -15,6 +15,10 @@ var _kick_carry := 0.0
 var _spin_from := 0.0
 var push_bend := 0.0
 var _limbs: Array[PackedInt32Array] = []
+var _neck := -1
+var _head := -1
+var _tail := -1
+var softness := Vector3.ZERO
 # The original upper/lower weights are kept above each new articulation.
 const HOCK_Y := .145
 const FETLOCK_Y := .059
@@ -26,6 +30,9 @@ const HIND_PIVOT := Vector3(0,.012,-.296)
 func setup(mesh_root: Node3D, sk: Skeleton3D) -> void:
 	body = mesh_root
 	body_home = body.position
+	_neck = sk.find_bone("neck")
+	_head = sk.find_bone("head")
+	_tail = sk.find_bone("tail")
 	for prefix: String in ["front", "back"]:
 		for side: String in [".L",".R"]:
 			var upper := sk.find_bone(prefix+"upper"+side)
@@ -162,6 +169,7 @@ func cancel() -> void:
 		pitch = 0.0
 		front_plant_offset = 0.0
 		push_bend = 0.0
+		softness = Vector3.ZERO
 		body.rotation.x = 0.0
 		body.position = body_home
 
@@ -189,6 +197,7 @@ func step(dt: float, floor: bool) -> void:
 		pitch = .31*impulse
 		pose_weight = impulse
 		pivot = FRONT_PIVOT
+		softness = Vector3(.08,-.10,.17)*impulse
 		# Leave the visual forefeet on the ground during a flat-ground first press.
 		# Sample the actual approach when a higher ledge rises under his hooves.
 		# This never moves the collider; it can still clear the same ledges.
@@ -204,6 +213,11 @@ func step(dt: float, floor: bool) -> void:
 		# Front is +Z. Positive pitch tips the nose forward; finish just
 		# short of neutral in that same direction, nose up for the hind-hoof catch.
 		pitch = lerpf(_spin_from,TAU-.56,progress)
+		# Limbs lead; the neck flexes next and the head/tail lag slightly.
+		var unload := smoothstep(.015,.095,age)*(1.0-smoothstep(.23,.36,age))
+		softness = Vector3(.08,-.10,.17)*_kick_carry*(1.0-smoothstep(0.0,.11,age))
+		softness += Vector3(-.25*unload,.23*sin(TAU*clampf((age-.028)/turn_time,0.0,1.0)),-.36*unload)
+		softness *= 1.0-smoothstep(.81,1.0,progress)
 		pose_weight = lerpf(_kick_carry,1.0,smoothstep(0.0,.08,age))
 	else:
 		front_plant_offset = 0.0
@@ -212,6 +226,10 @@ func step(dt: float, floor: bool) -> void:
 		pose_weight = 1.0-smoothstep(.035,RECOVERY,age)
 		# A pitch that pivots about the planted hind-hoof line, not the chest.
 		pivot = HIND_PIVOT
+		# Brief damped follow-through around the planted hind hooves.
+		var settle := clampf(age/RECOVERY,0.0,1.0)
+		var rebound := sin(TAU*settle)*(1.0-settle)*(1.0-settle)
+		softness = Vector3(.26,-.34,.48)*rebound
 	var scaled_pivot := pivot*body.scale
 	body.rotation.x = wrapf(pitch,-PI,PI)
 	body.position = body_home + scaled_pivot-Basis(Vector3.RIGHT,body.rotation.x)*scaled_pivot \
@@ -234,8 +252,16 @@ func _process_modification_with_delta(_delta: float) -> void:
 	if pose_weight <= 0.0:
 		return
 	var sk := get_skeleton()
-	var tuck := sin(PI*clampf((age-.058)/(turn_time-.058),0.0,1.0)) if phase==2 else 0.0
+	for data: Vector2 in [Vector2(_neck,softness.x),Vector2(_head,softness.y),Vector2(_tail,softness.z)]:
+		var joint := int(data.x)
+		if joint>=0:
+			var current := sk.get_bone_pose_rotation(joint)
+			var local_x := sk.get_bone_global_pose(joint).basis.orthonormalized().transposed()*Vector3.RIGHT
+			sk.set_bone_pose_rotation(joint,current*Quaternion(local_x.normalized(),data.y))
 	for i in _limbs.size():
+		# Same silhouette, slightly offset cartilage/hoof recovery per side.
+		var stagger := 0.0 if i%2==0 else .018
+		var tuck := sin(PI*clampf((age-.058-stagger)/(turn_time-.058-stagger),0.0,1.0)) if phase==2 else 0.0
 		var hind := i>=2
 		var angles := Vector4.ZERO
 		var kick_pose := Vector4(.91,-.39,.45,-.27)*(1.0 if i==2 else .82)
@@ -246,9 +272,11 @@ func _process_modification_with_delta(_delta: float) -> void:
 			if hind:
 				# The kick leads the spin. Fold only after the suspended hooves
 				# have been carried upward by the initial nose-over rotation.
-				var tuck_in := smoothstep(.048,.164,age)
+				var tuck_in := smoothstep(.048+stagger,.164+stagger,age)
 				var carry := kick_pose if _kick_carry>.001 else Vector4.ZERO
 				angles = carry.lerp(Vector4(.53,-.63,.85,-.28)*tuck,tuck_in)
+				var hoof_lag := sin(TAU*clampf((age-.08-stagger)/(turn_time-.08),0.0,1.0))*tuck
+				angles.w += .24*hoof_lag
 			else:
 				# Shoulder/elbow/carpus absorb the plant, then push long before
 				# the forelegs tuck for clearance and remain up at the catch.
@@ -257,6 +285,10 @@ func _process_modification_with_delta(_delta: float) -> void:
 				angles += Vector4(-.26,.52,-.67,.23)*smoothstep(.74,1.0,age/turn_time)
 		elif not hind:
 			angles = Vector4(-.26,.52,-.67,.23)
+			# The free forehooves ease down one beat apart; planted rear legs
+			# intentionally do not take this offset.
+			var touch := sin(PI*clampf(age/RECOVERY,0.0,1.0))*(1.0 if i==0 else -.40)
+			angles += Vector4(.10,-.17,.14,.17)*touch
 		var chain := _limbs[i]
 		for j in chain.size():
 			var bone := chain[j]
