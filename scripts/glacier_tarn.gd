@@ -148,6 +148,7 @@ func build(terrain: Terrain) -> Node3D:
 	_waypost(terrain,samples)
 	_fall_contact(FEEDER[-2] + Vector3.UP*0.02,1.10)
 	_fall_contact(OVERFLOW[-2] + Vector3.UP*0.02,1.50)
+	preload("res://scripts/tarn_shore_life.gd").add_to(self, terrain, samples, RECEIVER, LOWER_SIZE, LOOKOUT)
 	return self
 
 
