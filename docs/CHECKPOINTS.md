@@ -24,7 +24,7 @@ feet stand out on snow. The metal carries small fingerprint ridges,
 tarnish and scratches. The original rolled Horny Weed model keeps its
 painted UVs and matte leaf fibers. Only the amber honey glows when the
 checkpoint lights, with a warm local light and honey-colored 3D smoke from
-the rolled tip. The steam forms rounded amber puffs, not ribbons. A gust
+the rolled tip. The amber steam rises through pinched necks into uneven, hooked crests. A gust
 carries already-emitted puffs sideways and thins them before more can form.
 Brief gold glints ride inside the nearby puffs and clear with them.
 The slate, bowl and roll are decorative: the trigger and

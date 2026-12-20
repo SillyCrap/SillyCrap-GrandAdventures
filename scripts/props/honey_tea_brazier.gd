@@ -11,6 +11,7 @@ const FROST := 4
 const HORNY_WEED := preload("res://assets/models/props/honey_blunt.glb")
 const ROLL_FINISH := preload("res://shaders/horny_weed_roll.gdshader")
 const VAPOR := preload("res://shaders/spatial_vapor.gdshader")
+const GLINT := preload("res://shaders/checkpoint_steam_glint.gdshader")
 const ROLL_TIP := Vector3(.107,.834,-.138)
 const PLUME_SIZE := Vector3(2.10,1.62,2.10)
 const PUFFS := 5
@@ -23,7 +24,7 @@ static var _ember_material: StandardMaterial3D
 static var _cool_material: StandardMaterial3D
 static var _plume_mat: ShaderMaterial
 static var _plume_mesh: BoxMesh
-static var _spark_mesh: SphereMesh
+static var _spark_mesh: QuadMesh
 static var _roll_material: ShaderMaterial
 static var _hot_roll_material: ShaderMaterial
 var _roll_surfaces: Array[MeshInstance3D] = []
@@ -39,6 +40,7 @@ var _next_puff := 0
 var _serial := 0
 var _up_speed := .53
 var _positions := PackedVector3Array()
+var _shapes := PackedVector4Array()
 var _ages := PackedFloat32Array()
 var _mist := PackedFloat32Array()
 var _puff_data := PackedVector4Array()
@@ -67,6 +69,7 @@ func _ready() -> void:
 	_vapor.visibility_range_end = 28.0
 	add_child(_vapor)
 	_positions.resize(PUFFS)
+	_shapes.resize(PUFFS)
 	_ages.resize(PUFFS)
 	_mist.resize(PUFFS)
 	_puff_data.resize(PUFFS)
@@ -121,8 +124,9 @@ func _follow_wind(world_gust: Vector3, elapsed: float) -> void:
 		_ages[i] += elapsed
 		var age := _ages[i]
 		var breeze := _steam_wind * lerpf(.16,.69,_gust) * smoothstep(.00,.19,age)
-		var roll := Vector3(sin(age * 6.0 + i * 1.7),0,cos(age * 5.4 + i * 2.1))
-		_positions[i] += (Vector3.UP * _up_speed * (1.0 - .39 * _gust) + breeze + roll * age * .075) * elapsed
+		var bend := sin(age * 5.1 + i * .71) * .16 * smoothstep(.12,.44,age)
+		var roll := Vector3(bend + .07 * sin(age * 9.0 + i * 1.6),0,.087 * cos(age * 5.9 + i * 1.4))
+		_positions[i] += (Vector3.UP * _up_speed * (1.0 - .39 * _gust) + breeze + roll) * elapsed
 		# Already-emitted steam is pushed out and mixes away. No respawn at the source mid-gust.
 		_mist[i] *= exp(-elapsed * _gust * (2.5 + age * 2.1))
 	_spawn -= elapsed
@@ -145,16 +149,24 @@ func _supply_steam() -> void:
 		var p := _positions[i]
 		var w := _mist[i] * smoothstep(.005,.165,age) * (1.0 - smoothstep(.86,LIFE,age))
 		w *= 1.0 - smoothstep(.70,.98,maxf(absf(p.x),absf(p.z)))
-		var r := lerpf(.116,.280,smoothstep(.0,1.25,age)) * (.94 + .13 * sin(i * 2.39 + age))
+		var phase := i * 2.39 + _phase_seed() * 3.0
+		var crest := smoothstep(.34,.91,age)
+		var r := lerpf(.113,.268,smoothstep(.0,1.25,age)) * (1.0 + .17 * sin(phase + age * 2.1))
+		# Let some pockets broaden into a hooked crest while others pinch at the neck.
+		var turn := sin(phase + age * 3.10) * crest
+		var waist := cos(phase + age * 2.70)
+		var shear := _steam_wind.x * _gust * .20
+		_shapes[i] = Vector4(turn,waist,age,shear)
 		_puff_data[i] = Vector4(p.x,p.y - BOX_CENTER.y,p.z,r)
 		_weight_data[i] = w
-		var glint_phase := fposmod(age * 2.6 + i * .412,1.0)
-		var glint := smoothstep(.055,.125,glint_phase) * (1.0 - smoothstep(.155,.34,glint_phase))
-		var size := .020 * glint * clampf(w * 1.4,0.0,1.0) * smoothstep(.24,.34,age)
+		var glint_phase := fposmod(age * 1.92 + i * .381,1.0)
+		var glint := smoothstep(.035,.118,glint_phase) * (1.0 - smoothstep(.235,.47,glint_phase))
+		var size := .091 * glint * clampf(w * 1.55,0.0,1.0) * smoothstep(.24,.34,age)
 		var offset := Vector3(cos(i * 2.3 + age * 2.4),.18,sin(i * 2.3 + age * 2.4)) * (r * .47)
 		_sparks.multimesh.set_instance_transform(i,Transform3D(Basis.from_scale(Vector3.ONE * maxf(.00001,size)),p + offset))
 	_vapor.material_override.set_shader_parameter("steam_puffs",_puff_data)
 	_vapor.material_override.set_shader_parameter("steam_weights",_weight_data)
+	_vapor.material_override.set_shader_parameter("steam_shapes",_shapes)
 
 
 func set_summit_steam() -> void:
@@ -167,23 +179,17 @@ func _phase_seed() -> float:
 
 func _add_steam_sparks() -> void:
 	if _spark_mesh == null:
-		_spark_mesh = SphereMesh.new()
-		_spark_mesh.radius = .5
-		_spark_mesh.height = 1.0
-		_spark_mesh.radial_segments = 5
-		_spark_mesh.rings = 2
-		var mat := StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.albedo_color = Color("#fff4c6")
-		mat.emission_enabled = true
-		mat.emission = Color("#ffd679")
-		mat.emission_energy_multiplier = 1.6
+		_spark_mesh = QuadMesh.new()
+		_spark_mesh.size = Vector2.ONE
+		var mat := ShaderMaterial.new()
+		mat.shader = GLINT
+		mat.render_priority = 1
 		_spark_mesh.material = mat
 	var batch := MultiMesh.new()
 	batch.transform_format = MultiMesh.TRANSFORM_3D
 	batch.mesh = _spark_mesh
 	batch.instance_count = PUFFS
-	batch.custom_aabb = AABB(Vector3(-1,-.15,-1),Vector3(2,1.62,2))
+	batch.custom_aabb = AABB(Vector3(-1.1,-.15,-1.1),Vector3(2.2,1.68,2.2))
 	_sparks = MultiMeshInstance3D.new()
 	_sparks.name = "SteamGlints"
 	_sparks.multimesh = batch

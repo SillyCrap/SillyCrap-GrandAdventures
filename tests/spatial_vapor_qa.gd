@@ -74,7 +74,7 @@ func run() -> void:
 	for _i in 23:
 		site.brazier._follow_wind(Vector3.ZERO,.033333)
 		for i in glints.multimesh.instance_count:
-			saw_glint = saw_glint or glints.multimesh.get_instance_transform(i).basis.x.length() > .008
+			saw_glint = saw_glint or glints.multimesh.get_instance_transform(i).basis.x.length() > .040
 	assert(saw_glint, "Gold glints should briefly show inside calm puffs")
 	var calm := (volume_m.get_shader_parameter("steam_puffs") as PackedVector4Array).duplicate()
 	var w0 := (volume_m.get_shader_parameter("steam_weights") as PackedFloat32Array).duplicate()

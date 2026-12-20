@@ -17,6 +17,7 @@ uniform bool checkpoint_steam = false;
 uniform vec3 steam_extent = vec3(1.0);
 uniform vec4 steam_puffs[5];
 uniform float steam_weights[5];
+uniform vec4 steam_shapes[5];
 uniform float view_end = 24.0;
 varying vec3 surface_local;
 varying mat4 view_to_box;
@@ -76,14 +77,24 @@ float steam_field(vec3 p, float clock) {
 		float w = steam_weights[i];
 		if (w < .009) { continue; }
 		vec4 puff = steam_puffs[i];
-		vec3 d = q - puff.xyz;
-		d.y *= 1.09;
-		float roundness = dot(d,d) / max(.001,puff.w * puff.w);
-		float edge = 1.0 - smoothstep(.11,1.0,roundness + curls * .13);
+		vec4 shape = steam_shapes[i];
+		vec3 d = (q - puff.xyz) / max(.032,puff.w);
+		float y = clamp(d.y,-1.0,1.0);
+		float crown = smoothstep(-.25,.78,y);
+		d.x -= shape.x * (.42 * y + .41 * crown) + shape.w * y;
+		d.z -= .20 * shape.y * y;
+		d.x /= mix(.68,1.21,crown) + .10 * shape.y;
+		d.y *= .90 + .17 * shape.y;
+		d.z *= 1.15 + .13 * shape.x;
+		float contour = dot(d,d);
+		// Roll the crown out on one side and cut a small trough below it.
+		float fold = exp(-9.0 * (d.y + .12) * (d.y + .12));
+		contour += fold * smoothstep(-.25,.96,d.x * (shape.x > 0.0 ? -1.0 : 1.0)) * .31;
+		float edge = 1.0 - smoothstep(.085,1.04,contour + curls * .15);
 		float pocket = edge * w;
 		density_here = max(density_here,pocket) + .25 * min(density_here,pocket);
 	}
-	return density_here * (.81 + .19 * curls);
+	return density_here * (.78 + .22 * curls);
 }
 
 void fragment() {
