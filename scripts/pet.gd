@@ -18,6 +18,7 @@ const GRAVITY := 30.0
 const GLIDE_TIME := 1.4
 const GLIDE_SPEED := 11.0
 const BUTT_TIME := 0.3
+const PIT_RECOVERY := preload("res://scripts/pit_recovery.gd")
 const ALF_GUITAR := preload("res://scripts/props/alf_performance.gd")
 
 var who := "stiffles"          # which body (model, voice)
@@ -31,6 +32,7 @@ var prefix := "p1_"
 ## Someone's driving it. In solo play the other one follows ([friend]).
 var controlled := true
 var roster_dormant := false
+var _pit_recovery := PIT_RECOVERY.new()
 var menu_input_blocked := false         # local menu: remain physical, but ignore manual controls
 var friend: Pet
 ## Tests (and the follow AI) drive it with this instead of the controls:
@@ -267,6 +269,7 @@ func set_roster_dormant(dormant: bool) -> void:
 		return
 	roster_dormant = dormant
 	if dormant:
+		_pit_recovery.reset()
 		controlled = false
 		friend = null
 		forced = {}
@@ -845,6 +848,7 @@ func _physics_process(dt: float) -> void:
 		return
 	Powers.tick(self, dt)
 	if frozen:
+		_pit_recovery.reset()
 		velocity = Vector3.ZERO
 		_animate(dt)
 		return
@@ -1017,6 +1021,10 @@ func _physics_process(dt: float) -> void:
 			rig.ragdoll(Vector3.ZERO, Vector3(randf_range(-5, 5), randf_range(-3, 3), randf_range(-5, 5)), 10.0)
 			event.emit("fall")
 	if global_position.y < Valley.fall_limit(global_position):
+		respawn()
+	elif not controlled or power != "" or not can_return_to_checkpoint() or _on_ride_surface(self):
+		_pit_recovery.reset()
+	elif _pit_recovery.step(self, dt):
 		respawn()
 	_animate(dt)
 
@@ -1389,7 +1397,13 @@ func squish() -> void:
 	event.emit("squished")
 
 
+func can_return_to_checkpoint() -> bool:
+	return not puppet and not fainted and not roster_dormant and not frozen \
+		and not has_meta("passing") and not has_meta("dolphin_ride") and not has_meta("jade_cart_ride")
+
+
 func respawn() -> void:
+	_pit_recovery.reset()
 	if rig:
 		rig.stop_now()
 	if scooting:

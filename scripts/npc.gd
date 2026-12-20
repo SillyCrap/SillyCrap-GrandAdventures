@@ -278,13 +278,21 @@ func _stand_in(c: Color) -> Node3D:
 	return n
 
 
-func say(line: String) -> void:
+func say(line: String, ambient := false) -> void:
 	if line == "" or hidden_for_player:
 		return
 	speech.stream = Folk.voice(voice_name)                     # a different take each time
-	speech.say(line)
+	speech.say(line, ambient)
 	said.emit(line)
 	next_line = clock + randf_range(12.0, 26.0)                # (quieter town: they don't chatter non-stop)
+
+
+func _ambient_say(line: String) -> void:
+	if line != "" and not hidden_for_player and speech.reserve_ambient():
+		say(line, true)
+		next_line = clock + randf_range(22.0, 40.0)
+	else:
+		next_line = maxf(next_line, clock + randf_range(5.0, 9.0))
 
 
 func _current_face() -> SkeletonModifier3D:
@@ -671,7 +679,7 @@ func _begin(what: String) -> void:
 		"smoke":
 			_blunt(true)
 	if what in ["view", "shop", "drink", "chat"] and randf() < 0.5 and not speech.speaking():
-		say(Folk.pick(Folk.DOING.get(what, Folk.DOING["chat"])))
+		_ambient_say(Folk.pick(Folk.DOING.get(what, Folk.DOING["chat"])))
 
 
 func _doing(what: String) -> void:
@@ -690,7 +698,7 @@ func _doing(what: String) -> void:
 			var stop: Array = routine[routine_i % routine.size()]
 			_serve(stop[4] if stop.size() > 4 else "")
 			if clock > next_line and not speech.speaking() and randf() < 0.01:
-				say(Folk.SHOP.get(stop[4], {}).get("pitch", "Shop's open!"))
+				_ambient_say(Folk.SHOP.get(stop[4], {}).get("pitch", "Shop's open!"))
 		"smoke":
 			state = "idle"
 			_smoking()
@@ -781,7 +789,7 @@ func _exhale_smoke() -> void:
 	p.emitting = true
 	get_tree().create_timer(3.0, false).timeout.connect(p.queue_free)
 	if randf() < 0.35 and not speech.speaking():
-		say(Folk.pick(["*puff*... far out.", "Mmm. Honey kush.", "*cough cough*", "Whoa.", "This is the good stuff, man."]))
+		_ambient_say(Folk.pick(["*puff*... far out.", "Mmm. Honey kush.", "*cough cough*", "Whoa.", "This is the good stuff, man."]))
 
 
 func _on_the_way(_what: String) -> void:
@@ -791,12 +799,12 @@ func _on_the_way(_what: String) -> void:
 		extra["w"] = k + 1
 		extra["next_whistle"] = clock + (0.32 if k % 6 != 5 else randf_range(8.0, 14.0))
 	elif clock > next_line + 8.0 and not speech.speaking() and randf() < 0.002:
-		say(Folk.line(role))
+		_ambient_say(Folk.line(role))
 
 
 func _chatter() -> void:
 	if clock > next_line and not speech.speaking():
-		say(Folk.line(role))
+		_ambient_say(Folk.line(role))
 
 
 func _pets() -> Array:
@@ -998,7 +1006,7 @@ func _keeper() -> Vector3:
 	facing = lerp_angle(facing, extra.get("face", 0.0), 0.05)
 	_serve(extra.get("calls", ""))
 	if clock > next_line and not speech.speaking():
-		say(Folk.pick(CALLS.get(extra.get("calls", ""), Folk.LINES["keeper"])))
+		_ambient_say(Folk.pick(CALLS.get(extra.get("calls", ""), Folk.LINES["keeper"])))
 	var to := home - global_position; to.y = 0
 	return to * 2.0 if to.length() > 0.2 else Vector3.ZERO
 
@@ -1558,7 +1566,7 @@ func _medusa() -> Vector3:
 		var passer := _nearest_pet(14.0)
 		if passer and clock > extra.get("next_call", 0.0) and not speech.speaking():
 			extra["next_call"] = clock + randf_range(18.0, 30.0)
-			say(Folk.pick(["Weather for sale! Three gold, darling!", "Bored of snow? Come see Medusa.", "Sunshine, blizzards... I do it all. *hiss*"]))
+			_ambient_say(Folk.pick(["Weather for sale! Three gold, darling!", "Bored of snow? Come see Medusa.", "Sunshine, blizzards... I do it all. *hiss*"]))
 	return _wander(0.5)
 
 

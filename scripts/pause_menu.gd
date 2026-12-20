@@ -142,6 +142,9 @@ func _show(which: String, from := "") -> void:
 			_play_as_label()
 		"graphics":
 			_refresh_graphics()
+		"game":
+			var seat = main.player(by_slot)
+			checkpoint_button.visible = seat != null and not seat.remote and not main.guest
 		"map":
 			_refresh_map()
 			focus = map_back
@@ -615,11 +618,24 @@ func _journal_page() -> Control:
 	return p
 
 
+var checkpoint_button: Button
+
+func _return_to_checkpoint() -> void:
+	var seat = main.player(by_slot)
+	if not seat or seat.remote or seat.leaving or main.guest or not seat.pet.can_return_to_checkpoint():
+		toast.text = "Wait until you're off the ride to return."
+		return
+	var pet: Pet = seat.pet
+	close()
+	pet.respawn()
+
+
 func _game_page() -> Control:
 	var p := _panel("GAME")
 	var col: VBoxContainer = p.find_child("List", true, false)
 	col.add_child(p.get_meta("title"))
 	_button("Save Game", col, _save)
+	checkpoint_button = _button("Return to Checkpoint", col, _return_to_checkpoint)
 	_button("Back to Title", col, func(): close(); main.get_tree().reload_current_scene())
 	if not OS.has_feature("web"):
 		_button("Quit Game", col, func(): main.get_tree().quit())

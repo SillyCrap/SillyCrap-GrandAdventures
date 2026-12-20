@@ -1,13 +1,12 @@
 extends Node
 class_name BanterDirector
 ## Who says what, when. Every so often each pet mutters something, says something to you, has a little
-## back-and-forth with whoever's near, or comments on what's around; and things that happen to them get a
+## comment about what's around; and things that happen to them get a
 ## reaction (not every time, and never talking over themselves).
 
 var main: Node
 var next_talk := {}              # pet -> when they next fancy saying something
 var last_line := {}              # pet -> when they last spoke
-var pending: Array = []          # [when, pet, line]: replies waiting their turn
 var clock := 0.0                 # game time (stops when the game does)
 
 
@@ -37,11 +36,17 @@ func say(p, line: String) -> void:
 	last_line[p] = _now()
 
 
+func _ambient(p, line: String) -> void:
+	if not line.is_empty() and p.speech and p.speech.reserve_ambient():
+		p.speech.say(line, true)
+		last_line[p] = _now()
+
+
 func _on_event(kind: String, p) -> void:
 	var now := _now()
-	if now - last_line.get(p, -10.0) < 2.5 or randf() > 0.75:
+	if now - last_line.get(p, -10.0) < 9.0 or randf() > 0.50:
 		return
-	say(p, Banter.reaction(kind, p.char_name))
+	_ambient(p, Banter.reaction(kind, p.char_name))
 
 
 func _process(dt: float) -> void:
@@ -49,50 +54,26 @@ func _process(dt: float) -> void:
 	if main == null or not main.is_playing():
 		return
 	var now := _now()
-	for e in pending.duplicate():                                  # replies
-		if now >= e[0]:
-			pending.erase(e)
-			if is_instance_valid(e[1]) and not e[1].fainted:
-				say(e[1], e[2])
 	for p in _pets():
 		hook(p)
 		if not next_talk.has(p):
-			next_talk[p] = now + randf_range(4.0, 10.0)
+			next_talk[p] = now + randf_range(12.0, 25.0)
 		if now < next_talk[p] or p.speech.speaking():
 			continue
-		next_talk[p] = now + randf_range(16.0, 30.0)
+		next_talk[p] = now + randf_range(28.0, 48.0)
 		_chatter(p)
 
 
 func _chatter(p) -> void:
 	var who: String = p.char_name
-	var other = _nearest_other(p, 8.0)
 	var sight := _sight_near(p)
 	var r := randf()
 	if sight != "" and r < 0.35:
-		say(p, Banter.SIGHTS[sight][randi() % Banter.SIGHTS[sight].size()])
-	elif other != null and r < 0.65:
-		var options := Banter.EXCHANGES.filter(func(x): return x[0] == who)
-		if options.is_empty():
-			say(p, Banter.pick(Banter.IDLE, who))
-			return
-		var x: Array = options[randi() % options.size()]
-		say(p, x[1])
-		pending.append([_now() + 1.8 + x[1].length() * 0.04, other, x[2]])
-		next_talk[other] = maxf(next_talk.get(other, 0.0), _now() + 8.0)
-	elif p.controlled and r < 0.85:
-		say(p, Banter.pick(Banter.TO_PLAYER, who))
+		_ambient(p, Banter.SIGHTS[sight][randi() % Banter.SIGHTS[sight].size()])
+	elif p.controlled and r < 0.60:
+		_ambient(p, Banter.pick(Banter.TO_PLAYER, who))
 	else:
-		say(p, Banter.pick(Banter.IDLE, who))
-
-
-func _nearest_other(p, radius: float):
-	var best = null
-	for q in _pets():
-		if q != p and q.global_position.distance_to(p.global_position) < radius:
-			if best == null or q.global_position.distance_to(p.global_position) < best.global_position.distance_to(p.global_position):
-				best = q
-	return best
+		_ambient(p, Banter.pick(Banter.IDLE, who))
 
 
 ## Something worth a comment nearby?

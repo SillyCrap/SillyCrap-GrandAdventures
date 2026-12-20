@@ -80,7 +80,15 @@ const HINT_AFTER := 150.0            # this long with nothing new happening, and
 const HINT_FAR := 70.0               # (sooner when they've wandered right off)
 const HINT_GAP := 75.0               # and again, crosser each time, while still nothing happens   # these can come round again, after a while
 
+# Story and party updates stay shared. A camera-local landmark, quip or
+# traversal callout is caption-only in couch co-op (audio is shared).
+const PARTY_BEATS := ["start", "join", "leave", "map1", "map3", "win", "bearwin", "honey1", "nextday", "heist"]
+const BROAD_LOCAL_BEATS := ["terrace", "cliff", "ice", "chasm", "summit_way", "jade_valley"]
+const LOCAL_GAP := 12.0
+
 var main: Node
+var local_panels := {}
+var local_said := {}
 var said := {}                      # beat -> when it was last said
 var queue: Array = []               # [text, who answers (a pet or null), answer]
 var busy_until := 0.0
@@ -156,6 +164,8 @@ static func tell(from: Node, beat_: String, about = null) -> void:
 func beat(beat_: String, about = null, fill := "") -> bool:
 	if not LINES.has(beat_):
 		return false
+	if main.local_split_menu_mode() and beat_ not in PARTY_BEATS:
+		return _seat_beat(beat_, about, fill)
 	var last: float = said.get(beat_, -1e9)
 	if said.has(beat_) and (not AGAIN.has(beat_) or clock - last < AGAIN[beat_]):
 		return false
@@ -173,11 +183,95 @@ func beat(beat_: String, about = null, fill := "") -> bool:
 	return true
 
 
+func _seat_beat(beat_: String, source, fill: String) -> bool:
+	if not source is Node3D or not is_instance_valid(source):
+		return false
+	var seat = null
+	var distance := 18.0
+	for pl in main.players:
+		if pl.remote or pl.leaving or not is_instance_valid(pl.view):
+			continue
+		if pl.pet == source:
+			seat = pl
+			break
+		var here: float = pl.pet.global_position.distance_to(source.global_position)
+		if here < distance:
+			distance = here
+			seat = pl
+	if not seat or main.menu_for(seat.slot):
+		return false
+	var key := "%d:%s" % [seat.slot, beat_]
+	if local_said.has(key) and (not AGAIN.has(beat_) or clock-float(local_said[key]) < AGAIN[beat_]):
+		return false
+	var info: Dictionary = local_panels.get(seat.slot, {})
+	if not is_instance_valid(info.get("panel")):
+		info = _seat_panel(seat.view)
+		local_panels[seat.slot] = info
+	var weight := 1 if beat_ in BROAD_LOCAL_BEATS else 2
+	var replacement := int(info.get("frame",-1)) == Engine.get_process_frames() and weight > int(info.get("weight",0))
+	if not replacement and clock < float(info.get("next",0.0)):
+		return false
+	var line: String = LINES[beat_][0]
+	if "%s" in line:
+		line = line % fill
+	local_said[key] = clock
+	info.label.text = line
+	info.panel.show()
+	info["frame"] = Engine.get_process_frames()
+	info["weight"] = weight
+	info["until"] = clock + clampf(2.5 + line.length()*.042, 3.2, 8.0)
+	info["next"] = clock + LOCAL_GAP
+	if beat_ in AREAS or beat_ in ["bear", "dolphin_ride", "gloom_ride"]:
+		progress()
+	return true
+
+
+func _seat_panel(view: Control) -> Dictionary:
+	var panel := PanelContainer.new()
+	panel.name = "LocalNarration"
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	panel.offset_left = 14
+	panel.offset_right = -14
+	panel.offset_top = 42
+	panel.offset_bottom = 44
+	panel.grow_vertical = Control.GROW_DIRECTION_END
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(.11,.09,.08,.74)
+	style.set_corner_radius_all(7)
+	style.content_margin_left = 8
+	style.content_margin_right = 8
+	style.content_margin_top = 4
+	style.content_margin_bottom = 4
+	panel.add_theme_stylebox_override("panel", style)
+	var words := Label.new()
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	words.add_theme_font_size_override("font_size", 17)
+	words.add_theme_color_override("font_color", Color(1.0,.94,.79))
+	panel.add_child(words)
+	view.add_child(panel)
+	panel.hide()
+	return {"panel":panel, "label":words}
+
+
+func _tick_seat_panels() -> void:
+	var split: bool = main.local_split_menu_mode()
+	for slot: int in local_panels.keys():
+		var info: Dictionary = local_panels[slot]
+		if not is_instance_valid(info.panel):
+			local_panels.erase(slot)
+		else:
+			info.panel.visible = split and clock < float(info.get("until",0.0)) and not main.menu_for(slot)
+
+
 var _low := false
 func _process(dt: float) -> void:
 	clock += dt
 	if main == null:
 		return
+	_tick_seat_panels()
 	var low: bool = main.pause != null and main.pause.is_open()        # a menu's up: say it along the bottom, out of its way
 	if low != _low:
 		_low = low
@@ -222,7 +316,7 @@ func _process(dt: float) -> void:
 				if voice_id != "":
 					DisplayServer.tts_stop()
 					DisplayServer.tts_speak(e[0], voice_id, 80, 0.62, 0.88)
-		if e[1] != null and is_instance_valid(e[1]) and e[2] != "" and not e[1].fainted:   # and they answer back
+		if e[1] != null and is_instance_valid(e[1]) and e[2] != "" and not e[1].fainted and e[1].get("roster_dormant") != true:   # and they answer back
 			# A level reload can remove this pet before the narrator finishes.
 			# Connecting to the speech node lets Godot disconnect it on free.
 			var reply: String = e[2]
@@ -236,14 +330,19 @@ func _process(dt: float) -> void:
 ## Watch the game for beats: where they've got to, and what keeps happening.
 func _watch(dt: float) -> void:
 	var lv = main.level
+	var split: bool = main.local_split_menu_mode()
 	for pl in main.players:
+		if pl.leaving or (split and pl.remote):
+			continue
 		var p = pl.pet
 		var at: Vector3 = p.global_position
-		if at.z < -27.0: beat("terrace", p)
+		if at.z < -27.0 and (not split or (at.z > -49.0 and at.y > -8.0 and absf(at.x) < 35.0)):
+			beat("terrace", p)
 		if at.z < lv.CLIFF_Z + 9.0 and at.y < 5.0: beat("cliff", p)
 		if at.z < lv.ICE_Z + 8.0 and at.z > lv.ICE_Z: beat("ice", p)
 		if at.z < lv.CHASM_Z0 + 7.0 and at.z > lv.CHASM_Z0: beat("chasm", p)
-		if at.z < -152.0: beat("summit_way", p)
+		if at.z < -152.0 and (not split or (at.z > -240.0 and at.y > -8.0 and absf(at.x) < 55.0)):
+			beat("summit_way", p)
 		if at.y > 16.0 and at.x > 68.0 and at.z > 18.0 and at.z < 48.0: beat("terraces_top", p)
 		if Vector2(at.x - MedusaHollow.CENTER.x, at.z - MedusaHollow.CENTER.z).length() < 9.0 and absf(at.y - MedusaHollow.CENTER.y) < 4.0: beat("shrine", p)
 		if at.y > Ridge.PEAK[4] - 1.0 and at.x > Ridge.PEAK[0] and at.x < Ridge.PEAK[2] and at.z > Ridge.PEAK[1] \
@@ -291,10 +390,18 @@ func _guide(dt: float) -> void:
 		return
 	var steps := [goal, "hint_nudge", "hint_sigh", "hint_sulk"]
 	var b: String = "hint_far" if far and hints == 0 else steps[hints % steps.size()]
-	if beat(b, main.stiffles):
+	if beat(b, _guide_subject()):
 		hint_said = b
 		hints += 1
 		lost_t = 0.0
+
+
+func _guide_subject():
+	if main.local_split_menu_mode():
+		for pl in main.players:
+			if not pl.remote and not pl.leaving:
+				return pl.pet
+	return main.stiffles
 
 
 ## What to do next: the nearest map piece still out there, or (with the whole map) the bear at the top.
@@ -303,7 +410,7 @@ func _goal() -> String:
 	if st.has_map():
 		return "hint_summit"
 	var best := ""; var d := INF
-	var at: Vector3 = main.stiffles.global_position
+	var at: Vector3 = _guide_subject().global_position
 	for a in st.pieces:
 		if is_instance_valid(a) and a.has_meta("hint") and at.distance_to(a.global_position) < d:
 			d = at.distance_to(a.global_position); best = a.get_meta("hint")
@@ -312,7 +419,7 @@ func _goal() -> String:
 
 ## Down in Jade Valley, out at Cloud Dock or the far terraces: a long way from the map and the bear.
 func _far_from_story() -> bool:
-	var at: Vector3 = main.stiffles.global_position
+	var at: Vector3 = _guide_subject().global_position
 	return at.y < -6.0 or at.x > 40.0 or at.x < -45.0
 
 

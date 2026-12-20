@@ -731,19 +731,19 @@ const SMALL_TALK := [["Cold one today.", "Is it ever not?"], ["You hear about th
 	["That goat's up to something.", "That goat's ALWAYS up to something."], ["Lovely weather.", "Where?"],
 	["Did you hear Alf last night?", "The whole mountain heard Alf last night."], ["How's business?", "Sticky."],
 	["Those cats were round again.", "Lock up your honey."], ["Morning!", "Is it? Feels like it's been morning for ages."]]
-var chat_t := 4.0
+var chat_t := 17.0
 var chats := 0                         # (tests)
 func _small_talk(dt: float) -> void:
 	chat_t -= dt
 	if chat_t > 0.0:
 		return
-	chat_t = randf_range(5.0, 9.0)
+	chat_t = randf_range(24.0, 40.0)
 	var free := all.filter(_chatty)
 	free.shuffle()
 	for a in free:
 		for b in free:
-			if a != b and a.global_position.distance_to(b.global_position) < 3.5:
-				talk(a, b, SMALL_TALK[randi() % SMALL_TALK.size()])
+			if a != b and a.global_position.distance_to(b.global_position) < 3.5 and a.speech.reserve_ambient():
+				talk(a, b, SMALL_TALK[randi() % SMALL_TALK.size()], true)
 				return
 
 
@@ -754,19 +754,19 @@ func _chatty(n: Npc) -> bool:
 
 
 ## [a] says [lines[0]] to [b]; [b] answers [lines[1]] a moment later. They face each other while they do.
-func talk(a: Npc, b: Npc, lines: Array) -> void:
+func talk(a: Npc, b: Npc, lines: Array, ambient := false) -> void:
 	chats += 1
 	a.extra["talking_to"] = b; b.extra["talking_to"] = a
 	for n in [a, b]:                                       # (stop where they are for it)
 		n.wait_until = n.clock + 5.0; n.target = n.global_position; n.state = "idle"
-	a.say(lines[0])
-	get_tree().create_timer(2.2, false).timeout.connect(_answer.bind(b, lines[1]))
+	a.say(lines[0], ambient)
+	get_tree().create_timer(2.2, false).timeout.connect(_answer.bind(b, lines[1], ambient))
 	get_tree().create_timer(5.0, false).timeout.connect(_done_talking.bind(a, b))
 
 
-func _answer(b: Npc, line: String) -> void:
-	if is_instance_valid(b):
-		b.say(line)
+func _answer(b: Npc, line: String, ambient := false) -> void:
+	if is_instance_valid(b) and not b.speech.speaking():
+		b.say(line, ambient)
 
 
 func _done_talking(a: Npc, b: Npc) -> void:

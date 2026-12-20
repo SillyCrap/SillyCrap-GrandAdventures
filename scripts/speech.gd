@@ -1,6 +1,6 @@
 extends Node3D
 class_name Speech
-## A speech bubble over a pet's head: pops up, sits there long enough to read, pops away. While it's up
+## A speech bubble over a pet's head: appears at a fixed size and stays long enough to read. While it's up
 ## they babble (quick little syllables in their own voice, like a cartoon).
 
 signal line_started(line: String)
@@ -21,12 +21,10 @@ var whole := false                  # play the voice once per line (a real anima
 var streams: Array = []             # (whole) a few different calls to pick from, line to line
 var pace := 1.0                     # how they talk: Larry 1.4 (quick: pops up fast, gone fast), Stiffles 0.7 (slooow)
 var clock := 0.0                    # game time
-var pop := 1.0                      # the pop-up bounce
-var base_y := 0.0
-var reach := 1.0                    # bigger far off and in small split screens, so it stays readable
 
-const NEAR := 6.0                   # closer than this, the bubble is its own size
-const MOST := 3.2                   # (never more than this many times bigger)
+
+const LOCAL_LAYERS := preload("res://scripts/props/lantern_air.gd")
+var ambient_line := false
 
 static var _tex: Texture2D
 
@@ -51,7 +49,6 @@ static func bubble_texture() -> Texture2D:
 
 func setup(height: float, voice_stream: AudioStream, voice_pitch: float) -> Speech:
 	position.y = height + 0.45
-	base_y = position.y
 	stream = voice_stream
 	pitch = voice_pitch
 	bubble = MeshInstance3D.new()
@@ -73,11 +70,11 @@ func setup(height: float, voice_stream: AudioStream, voice_pitch: float) -> Spee
 	label.no_depth_test = true
 	label.render_priority = 11
 	label.font_size = 32
-	label.pixel_size = 0.0042
+	label.pixel_size = 0.0039
 	label.modulate = Color(0.12, 0.1, 0.14)
 	label.outline_size = 0
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.width = 380
+	label.width = 324
 	label.position.y = 0.06
 	add_child(label)
 	voice = AudioStreamPlayer3D.new()
@@ -90,29 +87,25 @@ func setup(height: float, voice_stream: AudioStream, voice_pitch: float) -> Spee
 
 
 ## Say [what] (it stays up longer the more there is to read).
-func say(what: String) -> void:
+func say(what: String, ambient := false) -> void:
+	ambient_line = ambient
+	# Explicit interaction lines may sit in front of an NPC; idle dialogue
+	# should not shine through distant rock.
+	(bubble.mesh as QuadMesh).material.no_depth_test = not ambient
+	label.no_depth_test = not ambient
 	line_started.emit(what)
 	revision += 1
 	text = what
 	label.text = what
 	var now := clock
 	until = now + (1.6 + what.length() * 0.055) / sqrt(pace)
-	# fit the bubble round the words (measured with the font: wrapped at the label's width)
 	var font := label.font if label.font else ThemeDB.fallback_font
-	var px := font.get_string_size(what, HORIZONTAL_ALIGNMENT_LEFT, -1, label.font_size).x
-	var lines := maxi(1, ceili(px / float(label.width)))
-	var w := minf(px, label.width) * label.pixel_size
-	var h := lines * font.get_height(label.font_size) * label.pixel_size
-	bubble.scale = Vector3(w + 0.3, (h + 0.2) / 0.8, 1)          # (the texture's bottom fifth is the tail)
+	var h := font.get_multiline_string_size(what, HORIZONTAL_ALIGNMENT_CENTER, label.width, label.font_size).y * label.pixel_size
+	# Constant width and type size. Only the background height fits more lines.
+	bubble.scale = Vector3(label.width * label.pixel_size + .22, (h + .14) / .8, 1)
 	bubble.position = Vector3(0, label.position.y - 0.08 * bubble.scale.y, -0.01)
 	visible = true
 	_presentation()
-	if bubble.visible:
-		pop = 0.2
-		_size_up()
-		var tw := create_tween()
-		tw.tween_property(self, "pop", 1.12, 0.12 / pace).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tw.tween_property(self, "pop", 1.0, 0.08 / pace)
 	syllables = clampi(int(what.length() / 3.0), 2, 14)
 	next_syl = now
 	if whole:
@@ -134,8 +127,6 @@ func _process(dt: float) -> void:
 	if not visible:
 		return
 	_presentation()
-	if bubble.visible:
-		_size_up()
 	var now := clock
 	if syllables > 0 and now >= next_syl and stream:              # babble
 		voice.stream = stream
@@ -154,32 +145,35 @@ static func peripheral_mode() -> bool:
 
 func _presentation() -> void:
 	var spatial := not peripheral or not peripheral_mode()
-	bubble.visible = spatial
-	label.visible = spatial
-	if not spatial:
-		scale = Vector3.ONE
-		position.y = base_y
+	var layers := 1
+	if ambient_line and spatial:
+		layers = 0
+		for node in get_tree().get_nodes_in_group("player_cam"):
+			var camera := node as Camera3D
+			if camera and camera.global_position.distance_squared_to(global_position) <= 324.0:
+				layers |= camera.cull_mask & LOCAL_LAYERS.PRIVATE_MASK
+	bubble.layers = layers
+	label.layers = layers
+	bubble.visible = spatial and layers != 0
+	label.visible = spatial and layers != 0
 
 
-## How big to be: as seen by the nearest player's camera, far away or in a small split screen it grows
-## (so a line stays readable), up close it's its own size.
-func _size_up() -> void:
-	reach = 1.0
-	if is_inside_tree():
-		var best := INF
-		for c in get_tree().get_nodes_in_group("player_cam"):
-			var cam := c as Camera3D
-			if cam == null or not cam.is_inside_tree():
-				continue
-			var d := cam.global_position.distance_to(global_position)
-			var vh := float(cam.get_viewport().get_visible_rect().size.y)
-			var small := clampf(720.0 / maxf(vh, 1.0), 1.0, 2.0)               # a quarter screen: twice the size
-			var k := maxf(1.0, d / NEAR) * small
-			if d < best:
-				best = d
-				reach = minf(k, MOST)
-	scale = Vector3.ONE * pop * reach
-	position.y = base_y + (reach - 1.0) * 0.25
+## Ambient chatter has one shared budget for the scene. Dialogue triggered
+## by the player or a quest uses say() directly and is never blocked here.
+func reserve_ambient() -> bool:
+	if visible or not is_inside_tree():
+		return false
+	var scene := get_tree().current_scene
+	var scope: Node = scene if scene else get_tree().root
+	var now := Time.get_ticks_msec()
+	if now < int(scope.get_meta(&"speech_ambient_until", 0)):
+		return false
+	for node in get_tree().get_nodes_in_group("player_cam"):
+		var camera := node as Camera3D
+		if camera and camera.global_position.distance_squared_to(global_position) <= 324.0:
+			scope.set_meta(&"speech_ambient_until", now + 12000)
+			return true
+	return false
 
 
 func _voice_started(clip: AudioStream, single: bool) -> void:
