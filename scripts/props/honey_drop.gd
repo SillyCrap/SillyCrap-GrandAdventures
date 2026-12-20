@@ -7,10 +7,18 @@ var t := 0.0
 var blob: MeshInstance3D
 var base_y := 0.0
 var landing := false
+var collected := false
+var collectible_id := ""
+var persistence_position := Vector3.ZERO
+var persistence_fallback_world := Vector3.INF
 
 
-func build(at: Vector3) -> HoneyDrop:
+func build(at: Vector3, persistent_id := "") -> HoneyDrop:
 	position = at
+	collectible_id = persistent_id
+	persistence_position = at
+	if not collectible_id.is_empty():
+		add_to_group("authored_honey_drop")
 	base_y = at.y
 	add_to_group("honeydrop")
 	var col := CollisionShape3D.new(); var s := SphereShape3D.new(); s.radius = 0.55
@@ -31,6 +39,7 @@ func build(at: Vector3) -> HoneyDrop:
 func pop(dir: Vector3) -> void:
 	landing = true
 	var to := position + dir.normalized() * 0.8 if dir.length() > 0.01 else position
+	persistence_position = to
 	var tw := create_tween()
 	tw.tween_property(self, "position", position.lerp(to, 0.5) + Vector3.UP * 0.8, 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tw.tween_property(self, "position", to, 0.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
@@ -46,7 +55,10 @@ func _process(dt: float) -> void:
 
 
 func _on_body(b: Node) -> void:
-	if b is Pet and not b.puppet:
+	if b is Pet and not b.puppet and not collected:
+		collected = true
+		if is_in_group("authored_honey_drop"):
+			remove_from_group("authored_honey_drop")
 		(b as Pet).play_sound("happy", 1.15)
 		(b as Pet).event.emit("honey")
 		var s = get_node_or_null("/root/Sfx")

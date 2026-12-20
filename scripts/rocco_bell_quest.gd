@@ -2,6 +2,7 @@ extends Node
 ## Optional summit-side job. The boxing referee is fussy about his bell.
 ## The existing map, summit trigger and bear encounter are never mutated.
 enum Stage { OFFER, FIND, RETURN, DONE }
+const CARRIER_SEATS := preload("res://scripts/quest_carrier_seats.gd")
 const CACHE_XZ := Vector2(17.4,-912.6)
 const BELL_XZ := Vector2(13.0,-926.3)
 const PAY := 5
@@ -15,6 +16,7 @@ var bell: Node3D
 var clapper: MeshInstance3D
 var referee: Npc
 var carrier: Pet
+var carrier_seat := 1
 var carried_prop: Node3D
 var prompt: Label3D
 var clue: Label3D
@@ -34,17 +36,36 @@ func setup(game):
 
 
 func to_save() -> int:
-	# Returning from a save puts the clapper back at the cache rather than
-	# guessing which character/device was the carrier.
-	return Stage.FIND if stage == Stage.RETURN else stage
+	return stage
 
 
-func restore(value: int) -> void:
+func restore(value: int, seat = 1) -> void:
 	stage = clampi(value,Stage.OFFER,Stage.DONE)
-	if stage == Stage.RETURN:
-		stage = Stage.FIND
+	carrier_seat = CARRIER_SEATS.read_slot(seat)
+	_clear_carried()
+	carrier = null
 	if cache != null:
 		_refresh()
+
+
+func _clear_carried() -> void:
+	CARRIER_SEATS.free_prop(carried_prop)
+	carried_prop = null
+
+
+func _sync_carrier() -> void:
+	var p := CARRIER_SEATS.pet_for(main, carrier_seat)
+	carrier = p
+	if is_instance_valid(carried_prop) and p != null and carried_prop.get_parent() == p.model_root:
+		return
+	_clear_carried()
+	if p == null:
+		return
+	carried_prop = Node3D.new()
+	carried_prop.name = "RoccosClapperCarried"
+	p.model_root.add_child(carried_prop)
+	carried_prop.position = Vector3(.22,p.body_h*.85,-.10)
+	_make_clapper(carried_prop,Vector3.ZERO).rotation.z = .58
 
 
 func _place() -> void:
@@ -99,13 +120,8 @@ func step(_dt: float, seen: Dictionary) -> void:
 	if not is_instance_valid(referee) or not is_instance_valid(cache):
 		return
 	_credit_delay=maxf(0.0,_credit_delay-_dt)
-	if stage==Stage.RETURN and (not is_instance_valid(carrier) or carrier.fainted or not carrier.controlled):
-		if is_instance_valid(carried_prop):
-			carried_prop.queue_free()
-		carried_prop=null
-		carrier=null
-		stage=Stage.FIND
-		_refresh()
+	if stage==Stage.RETURN:
+		_sync_carrier()
 	prompt.hide()
 	clue.hide()
 	for pl in main.players:
@@ -155,12 +171,8 @@ func _talk(p: Pet) -> void:
 func _pickup(p: Pet) -> void:
 	_credit_delay=.58
 	stage=Stage.RETURN
-	carrier=p
-	carried_prop=Node3D.new()
-	carried_prop.name="RoccosClapperCarried"
-	p.model_root.add_child(carried_prop)
-	carried_prop.position=Vector3(.22,p.body_h*.85,-.10)
-	_make_clapper(carried_prop,Vector3.ZERO).rotation.z=.58
+	carrier_seat = CARRIER_SEATS.owner(main, p)
+	_sync_carrier()
 	if p.speech:
 		p.speech.say("Found the bell's ding!")
 	_note("Return the clapper to Ringside Rocco.",p)
@@ -170,9 +182,7 @@ func _pickup(p: Pet) -> void:
 func _finish(p: Pet) -> void:
 	stage=Stage.DONE
 	reward_count+=1
-	if is_instance_valid(carried_prop):
-		carried_prop.queue_free()
-	carried_prop=null
+	_clear_carried()
 	carrier=null
 	referee.say("Ding ding! Clean fight, please. That includes the wind.")
 	referee.hold("act",1.25)

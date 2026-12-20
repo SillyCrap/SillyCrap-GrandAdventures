@@ -907,7 +907,7 @@ func _cast_label() -> void:
 
 func _save() -> void:
 	var ok := SaveGame.save(main)
-	toast.text = "Saved! Your honey's safe." if ok else "Couldn't save, sorry."
+	toast.text = "Saved! Progress and checkpoints kept." if ok else "Couldn't save, sorry."
 
 
 func _new_game() -> void:

@@ -2383,7 +2383,7 @@ func test_odd_jobs_for_gold() -> void:
 	s.forced = {"interact": true}; await frames(4); s.forced = {}; await frames(4)
 	check(q.state["hat"] == "on" and q.props["hat"].visible, "Old Wen's lost his hat at the Spires")
 	put(s, q.props["hat"].global_position + Vector3(0, 0.5, 0)); await frames(10)
-	check(s.has_meta("has_hat"), "found it")
+	check(q.hat_recovered and not q.props["hat"].visible, "found it")
 	put(s, wen.global_position + Vector3(1.4, 0.3, 0)); await frames(10)
 	s.forced = {"interact": true}; await frames(4); s.forced = {}; await frames(4)
 	check(q.state["hat"] == "done" and g.gold == g0 + 10, "and back to Wen: paid again (%d gold)" % g.gold)

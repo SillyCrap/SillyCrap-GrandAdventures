@@ -374,6 +374,7 @@ func join(slot: int, device := -1) -> Player:
 		return null
 	var pl := Player.new()
 	pl.slot = slot
+	var resumes_seat := device < 300 and (loaded or not starting) and Game.has_seat_checkpoint(slot)
 	Game.seed_checkpoint_for(slot)
 	pl.device = device
 	if device >= 0 and device < 100:
@@ -396,6 +397,9 @@ func join(slot: int, device := -1) -> Player:
 		_wake_hero(pl.pet, near + Vector3(1.5, 0.5, 1.5))
 	if pl.pet.fainted:
 		pl.pet.revive(near + Vector3(1.5, 1.0, 1.5))
+	if resumes_seat:
+		pl.pet.global_position = Game.checkpoint_spawn_for(slot)
+		pl.pet.velocity = Vector3.ZERO
 	pl.pet.prefix = "p%d_" % slot
 	pl.pet.controlled = true
 	pl.pet.frozen = pl.pet.has_meta("jade_incline_ride")

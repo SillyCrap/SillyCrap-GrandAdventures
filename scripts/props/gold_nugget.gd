@@ -30,6 +30,23 @@ func build(at: Vector3) -> GoldNugget:
 	return self
 
 
+# Authored positions keep legacy saves independent of child iteration order.
+func save_position_key() -> String:
+	var key := Vector3i((global_position*100.0).round())
+	return "%d,%d,%d" % [key.x,key.y,key.z]
+
+
+func cooldown_to_save() -> float:
+	return clampf(gone_until-t,0.0,RESPAWN) if not visible else 0.0
+
+
+func restore_cooldown(seconds: float) -> void:
+	var remaining := clampf(seconds,0.0,RESPAWN) if is_finite(seconds) else 0.0
+	visible = remaining <= 0.0
+	monitoring = visible
+	gone_until = t + remaining
+
+
 ## A lumpy nugget: a sphere pushed about by noise, in shiny gold.
 static func nugget_mesh() -> Mesh:
 	if _mesh == null:

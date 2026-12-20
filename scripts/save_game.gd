@@ -4,6 +4,7 @@ class_name SaveGame
 ## The save holds what you've done: honey found (and which pots), each controller seat’s latest campfire, the ice wall smashed.
 ## Starting the game picks up where you left off; "New game" in the pause menu wipes it.
 
+const HONEY_PICKUPS := preload("res://scripts/honey_collectible_save.gd")
 const SAVE := "user://save.json"
 const SETTINGS := "user://settings.cfg"
 const DEFAULTS := {"master": 1.0, "effects": 1.0, "voices": 1.0, "narrator": true, "rumble": true, "fullscreen": false, "camera": 1,
@@ -19,21 +20,28 @@ static func exists() -> bool:
 
 static func save(main, path := SAVE) -> bool:
 	var g = main.get_node("/root/Game")
-	var left: Array = []                                         # the honey pots still out there
-	for h in main.get_tree().get_nodes_in_group("honey"):
-		left.append([h.global_position.x, h.global_position.z])
+	var gold_cooldowns := {}
+	for node in main.get_tree().get_nodes_in_group("gold"):
+		var nugget := node as GoldNugget
+		if nugget != null and nugget.cooldown_to_save() > 0.0:
+			gold_cooldowns[nugget.save_position_key()] = nugget.cooldown_to_save()
+	var honey_state := HONEY_PICKUPS.capture(main)
 	var data := {
 		"version": 1,
-		"honey": g.honey,
+		"honey": g.honey + int(honey_state[HONEY_PICKUPS.POUCH_CREDIT]),
 		"gold": g.gold,
+		"gold_cooldowns": gold_cooldowns,
 		"weather": main.weather.kind if main.weather else "snow",
-		"honey_left": left,
+		"honey_left": honey_state[HONEY_PICKUPS.LEGACY_KEY],
+		HONEY_PICKUPS.KEY: honey_state[HONEY_PICKUPS.KEY],
 		"checkpoint": [g.checkpoint.x, g.checkpoint.y, g.checkpoint.z],
 		"seat_checkpoints": g.secondary_checkpoints_to_save(),
 		"story_map_scraps": main.story.save_map() if main.get("story") else 0,
 		"bear_ending_completed": main.story.beaten if main.get("story") else false,
 		"explored_places": main.exploration_map.to_save() if main.get("exploration_map") else [],
 		"rocco_bell_quest": main.quests.rocco_job.to_save() if main.quests and main.quests.rocco_job else 0,
+		"rocco_bell_carrier": main.quests.rocco_job.carrier_seat if main.quests and main.quests.rocco_job else 1,
+		"side_jobs": main.quests.to_save() if main.quests else {},
 		"ice_smashed": main.level.ice == null or not is_instance_valid(main.level.ice) or main.level.ice.get("broken") == true,
 	}
 	var f := FileAccess.open(path, FileAccess.WRITE)
@@ -58,19 +66,22 @@ static func load_into(main, path := SAVE) -> bool:
 		main.story.restore_map(int(data.get("story_map_scraps",0)))
 		var ending = data.get("bear_ending_completed", false)
 		main.story.restore_bear_ending(ending is bool and ending)
-	if main.quests and main.quests.rocco_job:
-		main.quests.rocco_job.restore(int(data.get("rocco_bell_quest",0)))
-	var left: Array = data.get("honey_left", [])
-	for h in main.get_tree().get_nodes_in_group("honey"):          # pots already found are gone
-		var still := false
-		for xz in left:
-			if Vector2(h.global_position.x, h.global_position.z).distance_to(Vector2(xz[0], xz[1])) < 0.5:
-				still = true
-		if not still:
-			h.remove_from_group("honey")
-			h.queue_free()
+	if main.quests:
+		main.quests.restore(data.get("side_jobs",{}))
+		if main.quests.rocco_job:
+			main.quests.rocco_job.restore(int(data.get("rocco_bell_quest",0)),data.get("rocco_bell_carrier",1))
+	HONEY_PICKUPS.restore(main,data)
 	g.honey = int(data.get("honey", 0))
 	g.gold = int(data.get("gold", 0))
+	var cooldowns = data.get("gold_cooldowns",{})
+	if cooldowns is Dictionary:
+		for node in main.get_tree().get_nodes_in_group("gold"):
+			var nugget := node as GoldNugget
+			if nugget == null:
+				continue
+			var remaining = cooldowns.get(nugget.save_position_key(),0.0)
+			if remaining is float or remaining is int:
+				nugget.restore_cooldown(float(remaining))
 	g.gold_changed.emit(g.gold)
 	if main.weather and data.get("weather", "snow") in Weather.KINDS:
 		main.weather.kind = data.get("weather", "snow")

@@ -7,10 +7,16 @@ class_name HoneyPot
 const MODEL := "res://assets/models/props/honey_jar.glb"
 const HEIGHT := 0.62
 var broken := false
+var collectible_id := ""
+var authored_site := Vector3.ZERO
+var authored_world_site := Vector3.ZERO
 
 
-func build(at: Vector3) -> HoneyPot:
+func build(at: Vector3, persistent_id := "") -> HoneyPot:
 	position = at
+	authored_site = at
+	# Pass an explicit persistent_id when moving an existing pot to a new layout.
+	collectible_id = persistent_id
 	add_to_group("honeypot")
 	add_to_group("honey")                                     # (the save remembers which ones are left)
 	var path := MODEL
@@ -28,6 +34,21 @@ func build(at: Vector3) -> HoneyPot:
 
 ## Settle onto whatever's under it (pots were placed floating, where the old ones bobbed).
 func _ready() -> void:
+	# Record the authored world position before the collision ray settles it.
+	authored_world_site = global_position
+	if collectible_id.is_empty():
+		collectible_id = "pot:%d:%d" % [roundi(authored_world_site.x * 100), roundi(authored_world_site.z * 100)]
+	# Pots live not only on the level root but in the shrine and mine too.
+	var owner_level := get_parent()
+	var ancestor := owner_level
+	while ancestor != null and ancestor.get_parent() != null:
+		if ancestor.get_parent().get("level") == ancestor:
+			owner_level = ancestor
+			break
+		ancestor = ancestor.get_parent()
+	var sites: Dictionary = owner_level.get_meta(&"honey_collectible_sites", {})
+	sites[collectible_id] = authored_world_site
+	owner_level.set_meta(&"honey_collectible_sites", sites)
 	await get_tree().physics_frame
 	if not is_inside_tree():
 		return
@@ -64,7 +85,7 @@ func smash(_charge := false) -> bool:
 	if s:
 		s.play("ice_shatter", global_position, -2.0, 0.75, 0.25)
 		s.play("squish", global_position, -4.0, 0.9)
-	var drop := HoneyDrop.new().build(global_position + Vector3(0, 0.5, 0))
+	var drop := HoneyDrop.new().build((parent as Node3D).to_local(global_position + Vector3(0, 0.5, 0)), collectible_id)
 	parent.add_child(drop)
 	drop.pop(Vector3(randf_range(-1.0, 1.0), 0, randf_range(-1.0, 1.0)))
 	queue_free()
@@ -73,7 +94,7 @@ func smash(_charge := false) -> bool:
 
 ## Straight into someone's stash (no smashing): the save tests, and anything that hands honey over.
 func _on_body(b: Node) -> void:
-	if b is Pet and not broken:
+	if b is Pet and not b.puppet and not broken:
 		broken = true
 		remove_from_group("honey")
 		(b as Pet).event.emit("honey")

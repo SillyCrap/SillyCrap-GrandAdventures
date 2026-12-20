@@ -1494,6 +1494,9 @@ func _cat() -> Vector3:
 	if extra.get("carrying", false):                               # off home with it, fast
 		var to := den - global_position; to.y = 0
 		if to.length() < 1.0:
+			extra.erase("stolen_authored_honey")
+			extra.erase("stolen_honey_anchor")
+			extra.erase("stolen_from_pouch")
 			extra["carrying"] = false
 			_swap(false)
 			extra["next_steal"] = clock + randf_range(35.0, 60.0)
@@ -1525,12 +1528,16 @@ func _cat() -> Vector3:
 	var to2: Vector3 = mark.global_position - global_position; to2.y = 0
 	if to2.length() < 1.2:
 		extra.erase("mark")
+		extra.erase("stolen_authored_honey")
+		extra.erase("stolen_honey_anchor")
+		extra.erase("stolen_from_pouch")
 		if mark is Pet:
 			var g = get_node_or_null("/root/Game")
 			if g == null or g.honey <= 0:
 				extra["next_steal"] = clock + 15.0
 				return Vector3.ZERO
 			g.honey -= 1
+			extra["stolen_from_pouch"] = true
 			g.honey_changed.emit(g.honey, g.honey_total)
 			Anime.emote(mark, "shock", 1.4)
 			if folk and folk.main:
@@ -1538,6 +1545,12 @@ func _cat() -> Vector3:
 				if folk.main.narrator:
 					folk.main.narrator.beat("cat", mark)
 		else:
+			if mark is HoneyPot:
+				if mark.broken or mark.is_queued_for_deletion():
+					return Vector3.ZERO
+				extra["stolen_authored_honey"] = mark.collectible_id
+				extra["stolen_honey_anchor"] = mark.global_position + Vector3.UP * 0.4
+				mark.broken = true
 			mark.queue_free()                                           # the pot itself
 		_grabbed()
 		return Vector3.ZERO
@@ -1579,9 +1592,20 @@ func _drop_honey() -> void:
 	say(Folk.pick(["MY HONEY!", "Noooo!", "Fine! FINE!"]))
 	if folk and folk.main:
 		folk.main.react(self, "NOOO!", Color(0.3, 0.6, 1.0))
-	var drop := HoneyDrop.new().build(global_position + Vector3(0, 0.5, 0))   # (the stolen honey, splashed out)
-	get_parent().add_child(drop)
+	var parent := get_parent() as Node3D
+	var at := parent.to_local(global_position + Vector3(0, 0.5, 0))
+	var id := str(extra.get("stolen_authored_honey", ""))
+	var safe_anchor: Variant = extra.get("stolen_honey_anchor")
+	var drop := HoneyDrop.new().build(at, id)
+	if extra.get("stolen_from_pouch",false):
+		drop.add_to_group("recoverable_pouch_honey")
+	parent.add_child(drop)
 	drop.pop(Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)))
+	if safe_anchor is Vector3:
+		drop.persistence_fallback_world = safe_anchor
+	extra.erase("stolen_authored_honey")
+	extra.erase("stolen_honey_anchor")
+	extra.erase("stolen_from_pouch")
 
 
 ## Minding the shop: someone at the counter gets the pitch; B (interact) buys, if they've the gold.

@@ -57,6 +57,10 @@ func checkpoint_for(slot: int) -> Vector3:
 	return checkpoint if slot <= 1 else _seat_checkpoints.get(slot, checkpoint)
 
 
+func has_seat_checkpoint(slot: int) -> bool:
+	return slot==1 or _seat_checkpoints.has(slot)
+
+
 func checkpoint_spawn_for(slot: int) -> Vector3:
 	var center := checkpoint_for(slot)
 	var pad := clampi(slot,1,CHECKPOINT_PADS.size())-1

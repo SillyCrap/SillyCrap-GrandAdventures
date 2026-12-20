@@ -8,6 +8,7 @@ class_name Quests
 ##  - Old Wen's hat: he's lost it at the Spires (the wind took it). Find it, bring it back.
 
 const ROCCO_JOB := preload("res://scripts/rocco_bell_quest.gd")
+const CARRIER_SEATS := preload("res://scripts/quest_carrier_seats.gd")
 const REACH := 3.0
 const JOBS := {
 	"delivery": {"giver": "Innkeeper Bo", "to": "Abbot Gyal", "pay": 6,
@@ -30,6 +31,8 @@ const QUEEN_RETURN := "Still sticky down here, I know. The way out is across the
 
 var main
 var state := {}                      # job -> "" (not taken), "on", "done"
+var carrier_seat := {}               # job -> preferred controller slot, not a character model
+var hat_recovered := false
 var carrier := {}                    # job -> the pet doing it
 var props := {}                      # job -> what's on their back / the thing to find
 var done_count := 0                  # (tests)
@@ -63,14 +66,73 @@ func _place_hat() -> void:
 	brim.mesh = bm; hat.add_child(brim)
 	var top := MeshInstance3D.new(); var tm := CylinderMesh.new(); tm.top_radius = 0.0; tm.bottom_radius = 0.26; tm.height = 0.3
 	tm.material = straw; top.mesh = tm; top.position.y = 0.16; hat.add_child(top)
-	hat.visible = false                                               # (only there once you've been asked)
+	hat.visible = state.get("hat") == "on" and not hat_recovered      # saved state can load before placement
 	main.level.add_child(hat)
 	props["hat"] = hat
+
+
+func to_save() -> Dictionary:
+	var out := {}
+	for k in JOBS:
+		if state[k] != "":
+			out[k] = {"stage": state[k], "seat": carrier_seat.get(k, 1)}
+	if out.has("hat") and state["hat"] == "on":
+		out["hat"]["recovered"] = hat_recovered
+	return out
+
+
+func restore(value) -> void:
+	var jobs: Dictionary = value if value is Dictionary else {}
+	_clear_crate()
+	carrier.clear()
+	carrier_seat.clear()
+	hat_recovered = false
+	done_count = 0
+	for k in JOBS:
+		var saved = jobs.get(k)
+		var stage = saved.get("stage", "") if saved is Dictionary else ""
+		state[k] = stage if stage is String and stage in ["on", "done"] else ""
+		if state[k] == "on":
+			carrier_seat[k] = CARRIER_SEATS.read_slot(saved.get("seat", 1))
+			if k == "hat":
+				var recovered = saved.get("recovered", false)
+				hat_recovered = recovered is bool and recovered
+		elif state[k] == "done":
+			done_count += 1
+	_refresh_hat()
+
+
+func _refresh_hat() -> void:
+	var hat = props.get("hat")
+	if is_instance_valid(hat):
+		hat.visible = state["hat"] == "on" and not hat_recovered
+
+
+func _clear_crate() -> void:
+	CARRIER_SEATS.free_prop(props.get("delivery"))
+	props.erase("delivery")
+
+
+func _sync_carriers() -> void:
+	for k in JOBS:
+		if state[k] != "on":
+			continue
+		var p := CARRIER_SEATS.pet_for(main, carrier_seat.get(k, 1))
+		carrier[k] = p
+		if k != "delivery":
+			continue
+		var crate = props.get(k)
+		if is_instance_valid(crate) and p != null and crate.get_parent() == p.model_root:
+			continue
+		_clear_crate()
+		if p != null:
+			_make_crate(p)
 
 
 func _process(dt: float) -> void:
 	if main == null or main.folk == null or not main.is_playing():
 		return
+	_sync_carriers()
 	_queen_clock += dt
 	_queen_conversation()
 	rocco_job.step(dt,_seen)
@@ -88,10 +150,10 @@ func _process(dt: float) -> void:
 			elif state[k] == "on":
 				if j.get("find", false) and carrier.get(k) == p and props.has(k) and props[k].visible \
 						and p.global_position.distance_to(props[k].global_position) < 1.6:
-					_pick_up_hat(k, p)
+					_pick_up_hat(p)
 				elif pressed and to and p.global_position.distance_to(to.global_position) < REACH:
 					_seen[p] = p.last_interact_t
-					if carrier.get(k) == p and (not j.get("find", false) or p.has_meta("has_hat")):
+					if carrier.get(k) == p and (not j.get("find", false) or hat_recovered):
 						_finish(k, p, to)
 					elif giver and to == giver:
 						giver.say(j.wait)
@@ -141,26 +203,28 @@ func _queen_conversation() -> void:
 func _take(k: String, p, giver) -> void:
 	var j: Dictionary = JOBS[k]
 	state[k] = "on"
-	carrier[k] = p
+	carrier_seat[k] = CARRIER_SEATS.owner(main, p)
+	_sync_carriers()
 	giver.say(j.ask)
-	if j.get("carry", "") == "crate":
-		var crate := MeshInstance3D.new(); crate.name = "QuestCrate"; var bm := BoxMesh.new(); bm.size = Vector3(0.5, 0.4, 0.5)
-		bm.material = Mats.wood(); crate.mesh = bm
-		crate.position = Vector3(0, p.body_h + 0.2, 0)
-		p.model_root.add_child(crate)
-		var jar := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.12; cm.bottom_radius = 0.14; cm.height = 0.2
-		var honey := StandardMaterial3D.new(); honey.albedo_color = Color(1.0, 0.7, 0.15); honey.emission_enabled = true
-		honey.emission = Color(0.8, 0.45, 0.05); honey.emission_energy_multiplier = 0.4; cm.material = honey
-		jar.mesh = cm; jar.position = Vector3(0, 0.28, 0); crate.add_child(jar)
-		props[k] = crate
-	if props.has(k) and j.get("find", false):
-		props[k].visible = true
+	_refresh_hat()
 	_note("New job: " + ("carry the honey to Abbot Gyal (%d gold)" if k == "delivery" else "find Old Wen's hat at the Spires (%d gold)") % j.pay, p)
 
 
-func _pick_up_hat(k: String, p) -> void:
-	props[k].visible = false
-	p.set_meta("has_hat", true)
+func _make_crate(p: Pet) -> void:
+	var crate := MeshInstance3D.new(); crate.name = "QuestCrate"; var bm := BoxMesh.new(); bm.size = Vector3(0.5, 0.4, 0.5)
+	bm.material = Mats.wood(); crate.mesh = bm
+	crate.position = Vector3(0, p.body_h + 0.2, 0)
+	p.model_root.add_child(crate)
+	var jar := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.12; cm.bottom_radius = 0.14; cm.height = 0.2
+	var honey := StandardMaterial3D.new(); honey.albedo_color = Color(1.0, 0.7, 0.15); honey.emission_enabled = true
+	honey.emission = Color(0.8, 0.45, 0.05); honey.emission_energy_multiplier = 0.4; cm.material = honey
+	jar.mesh = cm; jar.position = Vector3(0, 0.28, 0); crate.add_child(jar)
+	props["delivery"] = crate
+
+
+func _pick_up_hat(p) -> void:
+	hat_recovered = true
+	_refresh_hat()
 	if p.speech:
 		p.speech.say("Found it! ...It's a bit chewed.")
 	_note("You found Old Wen's hat: take it back to Lantern Pass", p)
@@ -171,9 +235,12 @@ func _finish(k: String, p, to) -> void:
 	state[k] = "done"
 	done_count += 1
 	to.say(j.done)
-	if k == "delivery" and props.has(k) and is_instance_valid(props[k]):
-		props[k].queue_free()
-	p.remove_meta("has_hat")
+	carrier.erase(k)
+	carrier_seat.erase(k)
+	if k == "delivery":
+		_clear_crate()
+	else:
+		_refresh_hat()
 	var g = get_node_or_null("/root/Game")
 	if g:
 		g.add_gold(j.pay)
