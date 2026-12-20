@@ -2,6 +2,12 @@
 
 **Rule:** Keep the animal's joint order, bend directions, and weight shifts recognizable. Exaggerate the timing, effort, and recovery. References guide the visual rig; they do not change player controls, collisions, or route access.
 
+## Pass order for every character
+
+1. **Research first.** Identify the closest real animal. Check the skeleton and side/front motion for the specific action (walk, landing, flap, or sprint). Mark deliberate cartoon exceptions before authoring.
+2. **Rig second.** Audit the existing skeleton and add only the missing hinges the action actually uses. Check the axis, skin weights, resting shape, and existing clips before animating. Deformation work must not change gameplay collision.
+3. **Animation third.** Establish foot or wing timing and weight transfer, then exaggerate. Add bounded spring motion for hair, mane, cloth, or floppy tips only where it helps; use partial ragdoll only for a specific reaction or fall where animation alone is insufficient. Keep the gameplay root and controlled locomotion independent, and blend back to a controlled pose. Check runtime cost with the widest practical local split-screen.
+
 | Character | Observed baseline | Animation application |
 | --- | --- | --- |
 | Casey (equine reference) | Horse shoulder, elbow, and carpus coordinate through the gallop. At slower gaits the fetlock loads like a spring; joints do not all reverse at once. [Gallop coordination](https://doi.org/10.1111/j.2042-3306.1994.tb04869.x), [fetlock and forelimb coordination](https://pubmed.ncbi.nlm.nih.gov/7774544/), [walk with force measurements](https://pubmed.ncbi.nlm.nih.gov/10952376/) | Shoulder blade and elbow take the load, carpus folds, low hoof joint trails, then hoof catches and rebounds. Use horse motion as a starting reference, not a claim about a measured mule gait. Casey's frantic rear cadence and staggered front-wheel-like skid are deliberate cartoon exceptions. |
