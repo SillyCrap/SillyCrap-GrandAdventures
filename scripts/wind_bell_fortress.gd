@@ -1,5 +1,6 @@
 extends Node3D
 
+const QUIET_TERRACE := preload("res://scripts/carl_quiet_terrace.gd")
 const CENTER := Vector3(-72.0, 79.0, -486.0)
 # x, z, y altitude. This is a turn off the existing climb, not a replacement.
 const TRAIL := [Vector3(-108.0, -430.24, 71.52), Vector3(-98, -436, 72.4),
@@ -107,9 +108,11 @@ static func grade(x: float, z: float, h: float) -> float:
 	h=lerpf(h,78.7+3.1*(1.0-smoothstep(-7.4,1.6,q.y)),1.0-smoothstep(2.1,4.0,upper))
 	h=lerpf(h,77.5-3.55*smoothstep(1.4,8.5,q.y),1.0-smoothstep(2.15,4.1,lower))
 	var tr := route_sample(x,z)
-	return lerpf(h,tr.y,1.0-smoothstep(3.7,9.5,tr.x))
+	return QUIET_TERRACE.grade(x,z,lerpf(h,tr.y,1.0-smoothstep(3.7,9.5,tr.x)))
 
 static func clear(x: float,z: float) -> bool:
+	if QUIET_TERRACE.clear(x,z):
+		return true
 	if x < -119 or x > -25 or z > -424 or z < -507:
 		return false
 	var q:=Vector2(x-CENTER.x,z-CENTER.z)
@@ -120,8 +123,8 @@ static func path_ink(x: float,z: float) -> float:
 		return 0.0
 	var q:=Vector2(x-CENTER.x,z-CENTER.z)
 	var lanes:=minf(_lane_offset(q,EAST_LANE),minf(_lane_offset(q,UPPER_LANE),_lane_offset(q,LOWER_LANE)))
-	return maxf(0.70*(1.0-smoothstep(1.85,3.2,minf(lanes,route_sample(x,z).x))),
-		0.44*(1.0-smoothstep(8.0,13.0,q.length())))
+	return maxf(QUIET_TERRACE.path_ink(x,z),maxf(0.70*(1.0-smoothstep(1.85,3.2,minf(lanes,route_sample(x,z).x))),
+		0.44*(1.0-smoothstep(8.0,13.0,q.length()))))
 
 func build(high: Node3D) -> Node3D:
 	name = "WindBellFortress"
@@ -196,6 +199,8 @@ func build(high: Node3D) -> Node3D:
 			add_child(item)
 	# Same ground samples as the walking path; this never adds a second collider.
 	_route_mark(high)
+	add_child(QUIET_TERRACE.new().build(high))
+	get_node("CarlQuietTerrace").position=-CENTER
 	if is_instance_valid(high):
 		_populate.call_deferred()
 	return self

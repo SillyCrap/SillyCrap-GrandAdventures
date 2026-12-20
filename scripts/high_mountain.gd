@@ -92,6 +92,7 @@ func build(level) -> HighMountain:
 	towns = ClimbTowns.new().build(level,self)                                      # Lantern Pass, the monastery
 	add_child(towns)
 	add_child(FORTRESS.new().build(self))
+	add_child(preload("res://scripts/snowy_ridge_outpost.gd").new().build(self))
 	alf_farm = AlfFarm.new().build(self)
 	add_child(alf_farm)
 	level.weed = alf_farm.weed

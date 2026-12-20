@@ -1415,6 +1415,19 @@ void fragment() {
 		ALBEDO=mix(ALBEDO,tundra,heath*0.92);
 		ROUGHNESS=mix(ROUGHNESS,0.83,heath);
 	}
+	// Carl's lower lee bench sits above the snowy valley but below the
+	// exposed bell yard. A compact damp meadow rolls back into snow.
+	if (marks && wpos.x > -114.5 && wpos.x < -93.0 && wpos.z > -465.0 && wpos.z < -446.0) {
+		vec2 p = wpos.xz;
+		vec2 local = (p - vec2(-104.3,-456.2)) / vec2(8.4,6.9);
+		float drape = 1.0-smoothstep(.63,1.20,length(local)+(vn(p*.77)-.5)*.22);
+		float heath = drape*(1.0-smoothstep(.37,.81,steep));
+		float patch = vn(p*1.38)*.57+vn(p*4.53)*.43;
+		vec3 green_warm = mix(vec3(.19,.25,.135),vec3(.36,.39,.20),patch);
+		vec3 tread = mix(vec3(.27,.224,.175),vec3(.42,.365,.266),patch);
+		ALBEDO = mix(ALBEDO,mix(green_warm,tread,smoothstep(.14,.66,worn)),heath*.94);
+		ROUGHNESS = mix(ROUGHNESS,.89,heath);
+	}
 	// Dark ribs cut across sediment beds on the broad, high backdrop.
 	if (marks && wpos.x < -135.0 && wpos.x > -221.0 && wpos.z < -116.0 && wpos.y > -23.0) {
 		float region = 1.0-smoothstep(-155.0,-135.0,wpos.x);
