@@ -2,6 +2,8 @@
 
 Use the files in this repository on `main`. A clean Godot 4.8 import builds the resources below from source. No agent workspace, chat attachment or private Drive session is needed for these builders.
 
+For license-checked candidates and planned imports, see the [world asset shortlist](world-asset-shortlist.md).
+
 ## Static timber
 
 [TimberBatch](../scripts/visual/timber_batch.gd) makes planks, rails, posts and braces in metres, relative to the parent. It has no texture dependency. Reuse one Material instance for each finish. Give the builder a cell size in metres, or use the 12 m default. Each occupied cell has one MultiMesh per material so five cameras can cull sections independently.
