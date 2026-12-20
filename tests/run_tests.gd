@@ -2326,10 +2326,10 @@ func test_the_jadeite_mine_and_its_stinky_bees() -> void:
 	await frames(5)
 	check(bee.farts >= 1 and l.whiffs > w0, "a bee lets rip and Larry gets a whiff")
 	park(l)
-	put(s, mine.far_area.global_position + Vector3(0, -1.2, 3.0)); await frames(10)
-	s.forced = {"move": Vector3(0, 0, -1)}; await frames(150); s.forced = {}
 	var g = lv.gloom
-	check(s.global_position.distance_to(g.arrive) < 8.0, "out the far end: Mount Gloom (%.1f m off)" % s.global_position.distance_to(g.arrive))
+	var line_three = mine.line_hub.shuttles[2]
+	check(line_three._path[-1].distance_to(g.arrive)<10.0 and line_three._len>800.,
+			"Line 3 continues from the Exchange out to Mount Gloom")
 	check(g.ferry != null and g.eye != null, "with the Eye of Honey, and a dolphin to the Bear")
 	check(g.ferry.beat_name == "gloom_ride" and g.ferry.cutscene > 0.0, "whose take-off is a cut scene, the narrator at full drama")
 	var N = load("res://scripts/narrator.gd")

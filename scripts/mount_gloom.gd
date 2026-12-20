@@ -13,7 +13,6 @@ var c := Vector3.ZERO                # the plateau's middle
 var r := 0.0
 var arrive := Vector3.ZERO           # where you come out of the mine
 var facing := Vector3.ZERO
-var mine_area: Area3D
 var tunnel_end := Vector3.ZERO
 var eye: Node3D
 var ferry: DolphinFerry
@@ -36,7 +35,7 @@ func build(level, arrival_saddle := HighMountain.PEAK + Vector3(0, 18.0, 6.0),
 	var back := c - to_peak * (r * 0.8)
 	facing = to_peak
 	_mine_door(back, to_peak, level)
-	arrive = tunnel_end + to_peak * 2.6                                # (you come to in the tunnel's dark end, and walk out)
+	arrive = tunnel_end + to_peak * 2.6                                # On the caldera side of the arch.
 	# lava: a river across the plateau and pools
 	for p in [[c + Vector3(-to_peak.z, 0, to_peak.x) * 9.0, 3.4], [c - Vector3(-to_peak.z, 0, to_peak.x) * 11.0 + to_peak * 4.0, 2.6],
 			[c - to_peak * 6.0 + Vector3(-to_peak.z, 0, to_peak.x) * 3.0, 2.0]]:
@@ -308,14 +307,9 @@ func _mine_door(at: Vector3, out: Vector3, level) -> void:
 		# edge back to the tunnel wall, preserving the outer solid flanks.
 		if rock and offset.x != 0.0:
 			_clear_portal_lane(rock, offset.x)
-	tunnel_end = Passage.tunnel(self, at - out * 0.3, -out, 11.0, 4.4, 4.4)   # in under the rock, darker and darker
+	tunnel_end = preload("res://scripts/jade_bores.gd").GLOOM[-1]
 	var green := OmniLight3D.new(); green.light_color = Color(0.3, 1.0, 0.45); green.light_energy = 1.6; green.omni_range = 7.0
 	green.position = at + out * 0.8 + Vector3(0, 2.0, 0); add_child(green)
-	mine_area = Area3D.new()
-	var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = Vector3(4.0, 4.0, 1.4); cs.shape = bs
-	mine_area.add_child(cs); mine_area.position = tunnel_end + Vector3(0, 2.0, 0); mine_area.rotation.y = yaw
-	mine_area.body_entered.connect(_into_mine)
-	add_child(mine_area)
 
 
 func _clear_portal_lane(rock: Node3D, offset_x: float) -> void:
@@ -332,12 +326,6 @@ func _clear_portal_lane(rock: Node3D, offset_x: float) -> void:
 		size.x = absf(outer - inner)
 		child.position.x = (outer + inner) * .5 - offset_x
 		child.shape.size = size
-
-
-func _into_mine(b) -> void:
-	var mine = get_parent().get("mine") if get_parent() else null
-	if mine:
-		mine.come_in_far(b)
 
 
 func _ash() -> CPUParticles3D:

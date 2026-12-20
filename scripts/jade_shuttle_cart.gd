@@ -274,7 +274,7 @@ func express_profile() -> void:
 		var b := _path[i+1]-_path[i]
 		var bend := (a.normalized()-b.normalized()).length()
 		if bend>.001:
-			_limits[i] = clampf(sqrt(4.8*(a.length()+b.length())/bend),6.,24.)
+			_limits[i] = clampf(sqrt(3.55*(a.length()+b.length())/bend),5.5,23.5)
 	_limits[0] = 0.
 	_limits[-1] = 0.
 	for step in [1,-1]:
@@ -293,6 +293,7 @@ func _advance(dt: float, aboard: Array[CharacterBody3D]) -> void:
 	var brake := CALL_BRAKE if express else BRAKE
 	var desired := minf(CALL_SPEED if express else MAX_SPEED, sqrt(2.0 * brake * left))
 	if not _limits.is_empty():
+		_sample(_distance) # _pose also samples either side of the axles.
 		var i := _path_ix if direction>0 else _path_ix+1
 		var j := i+1 if direction>0 else i-1
 		desired = minf(sqrt(_limits[j]*_limits[j]+2.*brake*absf(_marks[j]-_distance)),
@@ -347,7 +348,13 @@ func _occupants() -> Array[CharacterBody3D]:
 		if p.get("puppet") == true or p.get("fainted") == true or p.get("frozen") == true:
 			continue
 		var seat := _cart.to_local(p.global_position)
-		if absf(seat.x) > 0.61 or absf(seat.z) > 1.19 or absf(seat.y - SEAT_Y) > 0.18:
+		# A steep express run can put an arriving rider on the rim.
+		# Keep the departure lock until they actually step off.
+		var returning := not _limits.is_empty() and (_locked_at_arrival or is_traveling)
+		if returning:
+			if absf(seat.x)>1.05 or absf(seat.z)>1.84 or absf(seat.y-SEAT_Y)>.44:
+				continue
+		elif absf(seat.x) > 0.61 or absf(seat.z) > 1.19 or absf(seat.y - SEAT_Y) > 0.18:
 			continue
 		# A running player beside the cart and someone jumping OVER it are not
 		# passengers. A physically settled floor contact is what arms departure.
@@ -399,12 +406,13 @@ func _wagon() -> void:
 	# The basin clears two 1.1 m actor hulls even on diagonal track; trim
 	# and axles/struts/wheels cannot snag a runner.
 	_plate(_cart, Vector3(0, SEAT_Y-0.09,0), Vector3(1.79,0.18,3.40), trim, true)
+	var lip := .62 if _len>300. else .34
 	for side in [-1.0,1.0]:
 		var s := float(side)
-		_plate(_cart,Vector3(s*0.875,0.84,0),Vector3(0.125,0.34,3.41),wood,true)
-		_plate(_cart,Vector3(0,0.85,s*1.67),Vector3(1.71,0.37,0.13),wood,true)
-		_plate(_cart,Vector3(s*0.875,1.02,0),Vector3(0.164,0.085,3.46),iron)
-		_plate(_cart,Vector3(0,1.04,s*1.67),Vector3(1.80,0.073,0.16),iron)
+		_plate(_cart,Vector3(s*.875,.67+lip*.5,0),Vector3(.125,lip,3.41),wood,true)
+		_plate(_cart,Vector3(0,.67+lip*.5,s*1.67),Vector3(1.71,lip+.03,.13),wood,true)
+		_plate(_cart,Vector3(s*0.875,.68+lip,0),Vector3(0.164,0.085,3.46),iron)
+		_plate(_cart,Vector3(0,.70+lip,s*1.67),Vector3(1.80,0.073,0.16),iron)
 		for z in [-0.73,0.0,0.73]:
 			_plate(_cart,Vector3(s*0.939,0.81,float(z)),Vector3(0.047,0.43,0.105),iron)
 			_plate(_cart,Vector3(s*0.969,0.90,float(z)),Vector3(0.019,0.054,0.074),gilt)

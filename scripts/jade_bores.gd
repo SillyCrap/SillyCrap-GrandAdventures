@@ -8,7 +8,22 @@ const DESCENT := [
 	Vector3(-85,-168,-202),Vector3(-79,-183,-114),Vector3(-73,-195,-63),
 	Vector3(-65,-204,-38),Vector3(-40,-205,-38),Vector3(-40,-205,-56)
 ]
-const CLEAR := Rect2(-198,-808,58,151)
+const CLIFF := [
+	Vector3(8.5,-198.6,-119.4),Vector3(22,-198.6,-124.34),Vector3(50,-191,-149),
+	Vector3(78,-160,-217),Vector3(62,-123,-301),Vector3(76,-92,-370),
+	Vector3(42,-53,-459),Vector3(38,-18,-533),Vector3(-25,27,-612),
+	Vector3(-119,63,-656),Vector3(-181,96,-696),Vector3(-212,121,-711),
+	Vector3(-221,144,-746),Vector3(-215,156,-769),Vector3(-206,159.8,-784),
+	Vector3(-192,159.8,-784)
+]
+const GLOOM := [
+	Vector3(-41.33,-187.4,-250),Vector3(-41.33,-187.4,-262),Vector3(-62,-158,-326),
+	Vector3(-39,-111,-417),Vector3(-74,-62,-509),Vector3(-51,-9,-596),
+	Vector3(-85,44,-700),Vector3(-129,98,-792),Vector3(-181,132,-847),
+	Vector3(-219,151,-857),Vector3(-246,168,-878),Vector3(-246,172,-901),
+	Vector3(-237.94,172,-901.786),Vector3(-227.59,172,-902.795)
+]
+const CLEAR := Rect2(-256,-914,125,262)
 const HALF := 3.32
 static var lines := {}
 static var cells := {}
@@ -38,7 +53,7 @@ static func line(knots: Array) -> PackedVector3Array:
 
 
 static func _index() -> void:
-	for route in [DESCENT]:
+	for route in [DESCENT,CLIFF,GLOOM]:
 		var points := line(route)
 		for i in points.size()-1:
 			var a := points[i]
@@ -54,7 +69,9 @@ static func _index() -> void:
 
 
 static func contains(p: Vector3, carving := false) -> bool:
-	if carving and p.x > -174.4 and p.z < -796.:
+	if carving and ((p.x > -174.4 and absf(p.z+800.)<7.) or (p.x> -227.7 and p.z< -895.)):
+		return false
+	if not carving and p.y>116. and (p.x< -196. or p.z< -889.):
 		return false
 	if cells.is_empty():
 		_index()
@@ -88,16 +105,18 @@ static func carve(high: Node3D, surface: Array) -> PackedFloat32Array:
 	var old: PackedInt32Array = surface[Mesh.ARRAY_INDEX]
 	var keep := PackedInt32Array()
 	var apron := PackedVector3Array()
+	var masked := {}
 	for i in vertices.size():
 		var p := vertices[i]
-		if CLEAR.has_point(Vector2(p.x,p.z)):
+		if CLEAR.has_point(Vector2(p.x,p.z)) and _near(p,10.):
+			masked[i] = true
 			heights[roundi((p.z-high.Z0)/high.STEP)*high.w+roundi((p.x-high.X0)/high.STEP)] = NAN
 	for i in range(0,old.size(),3):
 		var a := old[i]
 		var b := old[i+1]
 		var c := old[i+2]
-		if CLEAR.has_point(Vector2(vertices[a].x,vertices[a].z)) or CLEAR.has_point(Vector2(vertices[b].x,vertices[b].z)) or CLEAR.has_point(Vector2(vertices[c].x,vertices[c].z)):
-			_refit(vertices[a],vertices[b],vertices[c],apron,4)
+		if masked.has(a) or masked.has(b) or masked.has(c):
+			_refit(vertices[a],vertices[b],vertices[c],apron,3)
 		else:
 			keep.append(a)
 			keep.append(b)

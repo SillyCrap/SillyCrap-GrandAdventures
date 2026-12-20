@@ -23,7 +23,9 @@ var mine
 var routes: Array[PackedVector3Array] = []
 var shuttles: Array[Node3D] = []
 var cliff_inside := Vector3.ZERO
-var ash_exit: Area3D
+const Bores := preload("res://scripts/jade_bores.gd")
+const Line := preload("res://scripts/jade_long_line.gd")
+var outside: Array[Node3D] = []
 const CAVE_ROCK := preload("res://scripts/cave_rock_finish.gd")
 var _rail: StandardMaterial3D
 
@@ -62,11 +64,19 @@ func build(owner, high: HighMountain) -> Node3D:
 		_drift(points,i)
 		if i != 2:
 			_station(points[0],(points[1]-points[0]).normalized(),names[i],colors[i])
-		var line := points
+		var line := points.duplicate()
 		if i == 0:
 			line = _connect(points,lower.track,1.35,0.0)
-		elif i == 2:
-			line = _connect(points,ash.track,3.4,0.06)
+		else:
+			var is_ash := i==2
+			if is_ash:
+				for j in range(1,ash.track.size()):
+					line.append(ash.track[j]-Vector3.UP*.06)
+			var bore = Line.new().build(Bores.GLOOM if is_ash else Bores.CLIFF,colors[i],0,is_ash)
+			bore.name = "CalderaRun" if is_ash else "CliffworksRun"
+			add_child(bore)
+			outside.append(bore)
+			line.append_array(bore.path.slice(1,-2))
 		_shuttle(line,i)
 	_station(ash_finish,(ash_finish-north[-2]).normalized(),"ASH ADIT",colors[2])
 	_station(west_finish,(west_finish-west[-2]).normalized(),"HONEYVEIN",colors[0])
@@ -77,13 +87,6 @@ func build(owner, high: HighMountain) -> Node3D:
 	var side := ff.cross(Vector3.UP)
 	cliff_inside=east[-1]+side*2.25
 	_station(cliff_inside,ff,"CLIFFWORKS OUTSIDE",colors[1])
-	_portal(cliff_inside,Vector3(1.6,2.65,1.6),func(p):
-		mine._through(p,cliff.lower_board+Vector3.UP*0.16,(cliff.lower_to_middle[1]-cliff.lower_to_middle[0]).normalized()))
-	_portal(cliff.lower_portal if "lower_portal" in cliff else cliff.lower_board,
-		Vector3(1.55,2.8,1.55),func(p):mine._through(p,cliff_inside-ff*2.5+Vector3.UP*0.18,-ff))
-	_portal(cliff.upper_portal if "upper_portal" in cliff else cliff.upper_board,
-		Vector3(1.68,2.8,1.68),func(p):mine._through(p,ash.entry+Vector3.UP*0.18,ash.arrival_facing))
-	ash_exit = _portal(ash.exit,Vector3(1.95,3.0,2.0),func(p):mine._on_gloom_from_hub(p))
 	_shuttle(cliff.lower_to_middle,3)
 	_shuttle(cliff.middle_to_upper,4)
 	GUIDE.install(self,north,ash)
@@ -175,21 +178,6 @@ func _connect(lead: PackedVector3Array, branch: PackedVector3Array, buffer: floa
 	for i in range(1,stop+1):
 		p.append(branch[i]-Vector3.UP*shoulder_y)
 	return p
-
-
-func _portal(at: Vector3, extent: Vector3, action: Callable) -> Area3D:
-	var area := Area3D.new()
-	var shape := BoxShape3D.new()
-	shape.size=extent
-	var slot := CollisionShape3D.new()
-	slot.shape=shape
-	area.position=at+Vector3.UP*(extent.y*0.46)
-	area.add_child(slot)
-	area.body_entered.connect(func(a):
-		if a is Pet and not a.puppet and not a.has_meta("passing") and not a.has_meta("jade_cart_ride"):
-			action.call(a))
-	add_child(area)
-	return area
 
 
 func _shuttle(floor_points: PackedVector3Array, i: int) -> void:
@@ -415,12 +403,6 @@ func _landing(end: Vector3, before: Vector3, tone: Color) -> void:
 		guard.shape=rail
 		guard.position=Vector3(float(q)*(half-0.14),0.96,0.0)
 		node.add_child(guard)
-	var barrier := BoxShape3D.new()
-	barrier.size=Vector3(half*2.0,2.65,0.38)
-	var stop := CollisionShape3D.new()
-	stop.shape=barrier
-	stop.position=Vector3(0,1.50,-(from-to).length()*0.49)
-	node.add_child(stop)
 	var opening := _ring(end+heading*3.22,side,half,8,1)
 	var shell := SurfaceTool.new()
 	shell.begin(Mesh.PRIMITIVE_TRIANGLES)

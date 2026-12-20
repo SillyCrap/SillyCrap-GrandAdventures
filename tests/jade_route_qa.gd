@@ -1,5 +1,5 @@
 extends SceneTree
-## A split party walks the through line without jumping or riding. Both
+## A split party walks through the Exchange to the Ash Adit arch. Both
 ## viewport prompts and clipping ranges must follow their own character.
 ## godot --headless --fixed-fps 60 --script tests/jade_route_qa.gd
 var main
@@ -60,6 +60,7 @@ func _run() -> void:
 		for destination in path:
 			for step in 520:
 				if pet.has_meta("passing"):
+					_check(false,"Unwanted transfer in Ash Adit")
 					break
 				saw_exit = saw_exit or "gold arch" in pl.route_hint.text
 				if not saw_cart and ("Jump into" in pl.route_hint.text or "call the cart" in pl.route_hint.text):
@@ -79,7 +80,12 @@ func _run() -> void:
 			pet.forced = {}
 		await _frames(60)
 		_check(saw_exit and saw_cart,"Missed boarding or exit directions for " + pet.char_name)
-		_check(pet.global_position.distance_to(main.level.gloom.arrive) < 8.0,"Did not reach Mount Gloom")
+		_check(pet.global_position.distance_to(hub.ash.exit)<1.2,"Did not reach Ash Adit arch")
+		_check(hub.shuttles[2]._path[-1].distance_to(main.level.gloom.arrive)<10.,"Gloom track stops short")
+		# Full rides are in jade_express_qa. Also check that leaving the
+		# underground region restores just this player's far plane.
+		pet.global_position = main.level.gloom.arrive+Vector3.UP*.2
+		await _frames(32)
 		_check(not pl.route_hint.visible and pl.cam.cam.far == far_before,"View failed to reset on exit")
 		print("Jade route ",pet.char_name," ended at ",pet.global_position)
 	print("JADE ROUTE ", "FAIL" if failed else "PASS")

@@ -19,9 +19,9 @@ static func hint(pet: Pet, hub: Node3D) -> String:
 	var cart = hub.shuttles[2]
 	var bay: Vector3 = hub.routes[2][0]
 	if cart.is_traveling and cart.passenger_count > 0 and cart.has_rider(pet):
-		return "Line 3   •   Hop out at the gold arch" if cart.current_stop == 0 else "Line 3   •   Returning to the Exchange"
+		return "Line 3   •   Stay aboard to Mount Gloom" if cart.current_stop == 0 else "Line 3   •   Returning to the Exchange"
 	if at.z < hub.ash.exit.z + 8.0:
-		return "Mount Gloom   •   Step through the gold arch"
+		return "Mount Gloom   •   Ride through the gold arch"
 	if at.z < -146.0:
 		return "Ash Adit   •   Follow the amber arrows uphill"
 	if at.z > -101.0:
@@ -29,13 +29,13 @@ static func hint(pet: Pet, hub: Node3D) -> String:
 	if at.x < -62.0:
 		return "Honeyvein   •   Return to the Exchange for Line 3"
 	if at.x > -18.0:
-		return "Cliffworks   •   Take the upper exit to Ash Adit"
+		return "Cliffworks   •   Line 2 runs to the mountain"
 	if absf(at.x - bay.x) < 5.4 and at.z < bay.z + 7.0:
 		if at.z < bay.z - 2.1:
-			return "Mount Gloom   •   Walk uphill beside the rails"
+			return "Mount Gloom   •   Follow the amber line"
 		if cart.is_traveling or cart.current_stop != 0:
 			return "Line 3   •   Stand by the rails to call the cart"
-		return "Line 3   •   Jump into the cart or walk uphill"
+		return "Line 3   •   Jump into the cart for Mount Gloom"
 	return "Mount Gloom   •   Follow amber arrows to Line 3"
 
 
@@ -66,7 +66,7 @@ static func install(hub: Node3D, route: PackedVector3Array, ash: JadeAshAdit) ->
 		last = center
 	line.install(hub,"AshWalkingLane",paint)
 	_frame(hub,route[0]+Vector3.FORWARD*1.8,2.68,4.5,"3    MOUNT GLOOM",paint,false)
-	_frame(hub,ash.exit+Vector3.FORWARD*0.38,1.07,2.42,"MOUNT GLOOM",paint,true)
+	_frame(hub,Vector3(ash.track[-1].x,ash.exit.y,ash.exit.z-.38),2.5,3.51,"MOUNT GLOOM",paint,true)
 
 
 static func _arrow(mesh, at: Vector3, forward: Vector3, size: float) -> void:
@@ -106,23 +106,6 @@ static func _frame(hub: Node3D, at: Vector3, half: float, h: float, title: Strin
 		glow.omni_range = 5.2
 		glow.light_cull_mask = Valley.CAVE_LAYER | 1
 		hub.add_child(glow)
-		# A glimpse of the caldera beyond the threshold, behind the
-		# trigger and before the rock cap. Keep the opening walkable.
-		var vista := PAINT.new()
-		var sky := at+Vector3.FORWARD*0.75
-		vista.box(sky+Vector3.UP,Vector3(1.92,2.04,0.04),Color("#e68642"))
-		for k in 3:
-			var offset := sky+Vector3.BACK*(0.04+0.02*k)
-			var tint: Color = [Color("#b75131"),Color("#77342b"),Color("#39232a")][k]
-			for i in 8:
-				var x := i*0.24-0.96
-				var a := offset+Vector3.RIGHT*x
-				var b := a+Vector3.RIGHT*0.24
-				var rise := 1.03-0.29*k
-				var u := rise+sin(i*1.17+k*2.0)*0.24
-				var v := rise+sin((i+1)*1.17+k*2.0)*0.24
-				vista.quad(a,a+Vector3.UP*u,b+Vector3.UP*v,b,tint)
-		vista.install(hub,"GloomBeyondTheArch",paint)
 		for k in 3:
 			_arrow(inlay,at+Vector3(0.04,0.055,0.71+k*0.76),Vector3.FORWARD,0.57)
 		inlay.box(at+Vector3.UP*0.06,Vector3(1.92,0.017,0.16),IVORY)

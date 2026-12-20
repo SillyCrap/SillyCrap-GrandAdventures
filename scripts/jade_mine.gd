@@ -32,8 +32,6 @@ const WORK_ROWS := [
 
 var entry := Vector3.ZERO           # where you arrive inside
 var descent: StaticBody3D
-var far_area: Area3D                # the far end of the great chamber: on out to Mount Gloom
-var far_inside := Vector3.ZERO      # where you arrive coming back in from Mount Gloom
 var gate: Node3D
 var mouth_end := Vector3.ZERO
 var bees: Array = []
@@ -72,8 +70,6 @@ func build(level) -> JadeMine:
 	line_hub._shuttle(descent.track,5)
 	add_child(line_hub)
 	preload("res://scripts/jade_excavation_relief.gd").dress(self,line_hub.routes)
-	far_area = line_hub.ash_exit
-	far_inside = line_hub.ash.exit + Vector3(0.0,0.10,2.6)
 	_bees()
 	_install_seams()
 	return self
@@ -162,19 +158,6 @@ func _gcart(at: Vector3, yaw: float) -> void:
 
 func _gcrystal(at: Vector3, dir: Vector3, size: float) -> void:
 	_crystal(gate.transform * at, dir, size)
-
-
-func _on_gloom_from_hub(b) -> void:
-	if b is Pet and not b.puppet and not b.has_meta("passing"):
-		var g = get_parent().get("gloom") if get_parent() else null
-		var to: Vector3 = g.arrive if g else MOUTH + Vector3(4.0, 0.6, 0)
-		_through(b, to + Vector3(randf_range(-1, 1), 0.6, 0), g.facing if g else Vector3(1, 0, 0))
-
-
-## Back in from Mount Gloom: arrive at the chamber's far end.
-func come_in_far(b) -> void:
-	if b is Pet and not b.puppet and not b.has_meta("passing"):
-		_through(b, far_inside + Vector3(randf_range(-1, 1), 0.6, 0), Vector3(0, 0, 1))
 
 
 func _through(p, to: Vector3, look: Vector3) -> void:

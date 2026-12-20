@@ -21,6 +21,7 @@ func build(knots: Array, tint: Color, trim := 0, ash := false) -> StaticBody3D:
 	lamps.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	lamps.albedo_color = tint
 	lamps.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var wall_count := 0
 	var walls := Paint.new()
 	var detail := Paint.new()
 	var glow := Paint.new()
@@ -36,14 +37,22 @@ func build(knots: Array, tint: Color, trim := 0, ash := false) -> StaticBody3D:
 		var p := path[i]
 		var forward := (path[mini(i+1,path.size()-1)]-path[maxi(0,i-1)]).slide(Vector3.UP).normalized()
 		var right := forward.cross(Vector3.UP)
+		var in_air := (knots==Plan.CLIFF and p.z< -714.) or (knots==Plan.GLOOM and p.x< -213. and p.z> -897.)
 		var span_depth := 0.
 		if p.y < 115. and i>12 and i<path.size()-12:
 			span_depth = smoothstep(-.6,.8,sin(distance*.043))*5.6
 		var profile := _profile(p,right,i,distance)
+		if in_air:
+			var boarding := i>path.size()-9
+			var width := 3.28 if boarding else 1.18
+			profile[0] = p-right*width
+			profile[-1] = p+right*width
+			if i%2==0:
+				_viaduct(detail,p,right,forward)
 		var rim := (profile[-1]-p).length()
 		var width := lerpf(rim,1.12,smoothstep(.0,.84,span_depth))
 		var bed := PackedVector3Array([p-right*width,p+right*width])
-		if span_depth>0.:
+		if span_depth>.015:
 			profile[0] -= Vector3.UP*span_depth
 			profile[-1] -= Vector3.UP*span_depth
 			detail.beam(p-right*1.04-Vector3.UP*span_depth,p-right*1.04,.18,.24,OAK)
@@ -57,7 +66,8 @@ func build(knots: Array, tint: Color, trim := 0, ash := false) -> StaticBody3D:
 				_strip(walls,edge[1],ring[-1],bed[1],profile[-1])
 				for s in [-1.,1.]:
 					detail.beam(prev+side*s*.96-Vector3.UP*.21,p+right*s*.96-Vector3.UP*.21,.22,.38,OAK)
-			for j in profile.size()-1:
+			for j in (0 if in_air else profile.size()-1):
+				wall_count += 1
 				_strip(walls,ring[j+1],ring[j],profile[j+1],profile[j])
 			for sign_ in [-1.,1.]:
 				var delta := Vector3.UP*.078
@@ -67,12 +77,20 @@ func build(knots: Array, tint: Color, trim := 0, ash := false) -> StaticBody3D:
 				detail.beam(at-right*.96,at+right*.96,.17,.065,OAK)
 				next_tie += .87
 			if distance+span >= next_frame:
-				_bent(detail,glow,p,right,forward,frame)
+				if in_air:
+					for s in [-1.,1.]:
+						var mark: Vector3 = p+right*1.11*s
+						detail.beam(mark-Vector3.UP*.3,mark+Vector3.UP*.47,.13,.16,IRON)
+						glow.box(mark+Vector3.UP*.5,Vector3(.13,.14,.17),accent)
+				else:
+					_bent(detail,glow,p,right,forward,frame)
 				frame += 1
 				next_frame += 8.3
 			distance += span
 			if i%32==0 or i==path.size()-1:
-				walls.install(self,"CutStone",Stone.profile("ash" if ash else "jade"))
+				if wall_count>0:
+					walls.install(self,"CutStone",Stone.profile("ash" if ash else "jade"))
+				wall_count = 0
 				deck.install(self,"TrackBed",Stone.profile("ash_floor" if ash else "jade_floor"))
 				detail.install(self,"Trestle")
 				glow.install(self,"SignalGlass",lamps)
@@ -144,3 +162,11 @@ func _bent(timber: RefCounted,glass: RefCounted,p: Vector3,right: Vector3,forwar
 
 func glass_box(glass: RefCounted,lamp: Vector3,basis: Basis) -> void:
 	glass.box(lamp,Vector3(.19,.44,.21),accent,basis)
+
+func _viaduct(detail: RefCounted,p: Vector3,right: Vector3,forward: Vector3) -> void:
+	detail.beam(p-right*1.8-Vector3.UP*.28,p+right*1.8-Vector3.UP*.28,.46,.49,OAK)
+	for s in [-1.,1.]:
+		var foot: Vector3 = p+right*s*1.27-Vector3.UP*.45
+		detail.beam(foot,foot-Vector3.UP*4.6,.34,.34,OAK)
+		detail.beam(foot,foot-Vector3.UP*3.9-right*s*2.54,.23,.23,OAK)
+		detail.beam(foot-Vector3.UP*3.7,foot+forward*2.49,.24,.24,OAK)

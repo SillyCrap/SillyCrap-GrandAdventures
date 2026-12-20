@@ -100,9 +100,9 @@ func build(high: HighMountain) -> Node3D:
 	_railway()
 	_buildings.name = "CliffworksDaylightStops"
 	add_child(_buildings)
-	_station(5,lower_portal,"OLD MINE • GREAT HALL",true)
+	_station(5,lower_portal,"LINE 2 • EXCHANGE",true)
 	_station(_mid,middle_portal,"CLIFFWORKS • GREAT HALL",true)
-	_station(route.size()-1,upper_portal,"ASH ADIT • SHORTCUT",true)
+	_station(route.size()-1,upper_portal,"MOUNT GLOOM • LINE 3",true)
 	_railhead_waymark()
 	_wayfinding_notices()
 	_foreman_lookouts()
@@ -348,7 +348,7 @@ func _wayfinding_notices() -> void:
 	_notice(lower_board+side*.86+Vector3.UP*1.36,
 		"CART • CLIFFWORKS WORKYARD\nON FOOT • OLD SURVEY WALK",Color("#e6c590"))
 	_notice(middle_board_out+outer[_mid]*.83+Vector3.UP*1.30,
-		"TRANSFER • ASH ADIT SHUTTLE\nCONTINUES TO MOUNT GLOOM",Color("#e6c590"))
+		"TRANSFER • HIGH TRESTLE\nCONTINUES TO MOUNT GLOOM",Color("#e6c590"))
 
 
 func _find_lookouts()->void:
