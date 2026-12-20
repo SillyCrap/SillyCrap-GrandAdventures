@@ -16,9 +16,6 @@ var basalt:ShaderMaterial
 var wood:Material
 var rope:Material
 var gold:Material
-var light:SpotLight3D
-var beam:MeshInstance3D
-var eye_pos := Vector3(16.25,18.55,-15.55)
 var main_strip:PackedVector3Array
 var side_strip:PackedVector3Array
 var bridge_strip:PackedVector3Array
@@ -267,57 +264,6 @@ func island()->void:
 	var n:=MeshInstance3D.new();n.mesh=tm;n.material_override=gold;n.position=ped+Vector3(0,1.16,0);n.rotation=Vector3(.84,.28,.12)
 	scene.add_child(n)
 	point_light(n.position+Vector3(0,.74,1.5),Color("#ffd56b"),1.25,4.65)
-func eye_tower()->void:
-	var p:=Vector3(19,-4.5,-20.4)
-	rock_tower(p,Vector2(4.5,4.22),22.5,5)
-	var black:=solid_material(Color("#242322"),.81)
-	for i in 4:
-		var y:=10.1+float(i)*2.02
-		box(Vector3(18.2,y,-19.2),Vector3(5.8-float(i)*.65,1.22,4.25-float(i)*.47),black,.12)
-		var off:=2.45-float(i)*.28
-		for e in [-1.,1.]:
-			bar(Vector3(18.2+off*e,y,-16.9),Vector3(17.85+off*e,y+1.69,-17.11),.24,black)
-	var front:=Vector3(-.77,-.10,.62).normalized()
-	var horizontal:=front.cross(Vector3.UP).normalized()
-	var crown:=box(eye_pos-front*.60,Vector3(3.65,1.32,1.2),black,atan2(front.x,front.z))
-	var eye_rim:=solid_material(Color("#ed9e34"),.38,1.3)
-	for sign_:float in [-1.,1.]:
-		for i in 12:
-			var u:=float(i)/12.
-			var v:=float(i+1)/12.
-			var pa:=eye_pos+horizontal*lerpf(-1.50,1.50,u)+Vector3.UP*sin(u*PI)*.48*sign_
-			var pb:=eye_pos+horizontal*lerpf(-1.50,1.50,v)+Vector3.UP*sin(v*PI)*.48*sign_
-			bar(pa,pb,.146,eye_rim)
-	for i in [-1.6,1.6]:
-		bar(eye_pos+horizontal*i-front*.32-Vector3.UP*.81,eye_pos+horizontal*i-front*.32+Vector3.UP*.94,.33,black)
-	var eye:=SphereMesh.new();eye.radius=.31;eye.height=.62
-	var pupil:=MeshInstance3D.new();pupil.mesh=eye;pupil.position=eye_pos+front*.13;pupil.material_override=solid_material(Color("#ffd682"),.30,3.1);scene.add_child(pupil)
-	light=SpotLight3D.new();light.position=eye_pos;light.light_color=Color("#ffca69");light.light_energy=3.1;light.spot_angle=8.0;light.spot_range=71.;light.shadow_enabled=true
-	scene.add_child(light)
-	beam=MeshInstance3D.new();beam.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var s:=ShaderMaterial.new();s.shader=Shader.new()
-	s.shader.code="""
-shader_type spatial;
-render_mode unshaded, cull_disabled, blend_add, depth_draw_never, shadows_disabled;
-void fragment(){
-	ALBEDO=vec3(.98,.67,.29);
-	ALPHA=pow(max(0.,1.-abs(dot(normalize(NORMAL),normalize(VIEW)))),1.4)*.056*(1.-UV.y*.56);
-}
-"""
-	beam.material_override=s
-	var cone:=CylinderMesh.new()
-	cone.height=1.0;cone.top_radius=.008;cone.bottom_radius=.124;cone.radial_segments=27
-	beam.mesh=cone
-	scene.add_child(beam)
-func aim(p:Vector3)->void:
-	light.look_at(to_global(p))
-	var delta:=p-eye_pos
-	beam.position=(p+eye_pos)*.5
-	beam.basis=Basis(Quaternion(Vector3.UP,-delta.normalized())).scaled_local(Vector3.ONE*delta.length())
-func sweep(t:float)->void:
-	var x:=sin(t*.63)
-	aim(Vector3(-5.0+x*9.5,.64+sin(t*.29)*1.92,-16.5+cos(t*.63)*12.0))
-
 func music() -> AudioStreamWAV:
 	var rate:=22050
 	var duration:=19.2
@@ -351,7 +297,7 @@ func build()->Node3D:
 	basalt.set_shader_parameter("stone_dark",Vector3(.067,.067,.072))
 	basalt.set_shader_parameter("stone_light",Vector3(.24,.22,.20))
 	wood=Mats.dark_wood();rope=solid_material(Color("#66503c"),.83);gold=solid_material(Color("#ffca4f"),.25,.7,.73)
-	cavern();honey_surface();crossings();island();eye_tower()
+	cavern();honey_surface();crossings();island()
 	point_light(Vector3(-13,10,17),Color("#7b9bc0"),3.7,29.)
 	point_light(Vector3(-14,5,-7),Color("#ffc474"),2.2,29.)
 	point_light(Vector3(3,4,-10),Color("#ffd173"),2.14,35.)
