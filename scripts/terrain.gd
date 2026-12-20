@@ -932,6 +932,11 @@ static func land_material() -> ShaderMaterial:
 		_land_mat = material().duplicate() as ShaderMaterial
 		_land_mat.set_shader_parameter("marks", true)
 		_land_mat.set_shader_parameter("path_stone", Mats.stone_texture())
+		var placement=preload("res://scripts/visual/terrain_placement_map.gd")
+		_land_mat.set_shader_parameter("biome_placement_map", placement.lookup_texture())
+		_land_mat.set_shader_parameter("biome_map_origin", placement.ORIGIN)
+		_land_mat.set_shader_parameter("biome_map_extent", placement.EXTENT)
+		_land_mat.set_shader_parameter("biome_map_strength", 1.0)
 	return _land_mat
 
 
@@ -962,6 +967,10 @@ uniform sampler2D snow_normal : hint_normal, filter_linear_mipmap_anisotropic, r
 uniform bool has_rock_normal = false;
 uniform bool has_snow_normal = false;
 uniform bool handheld_materials = false;
+uniform sampler2D biome_placement_map : filter_linear_mipmap, repeat_disable;
+uniform vec2 biome_map_origin = vec2(-310.,-1050.);
+uniform vec2 biome_map_extent = vec2(540.,1200.);
+uniform float biome_map_strength = 0.;
 uniform bool marks = false;          // (the land itself: its vertex colours carry the paths, the ash, the bog's green)
 varying highp vec3 wpos;
 varying vec3 wnorm;
@@ -1022,6 +1031,17 @@ void fragment() {
 	highp vec3 geometric = cross(dFdx(wpos), dFdy(wpos));
 	float face_up = abs(geometric.y) * inversesqrt(max(dot(geometric, geometric), 1e-20));
 	float alpine = (marks ? 1.0 : 0.0) * smoothstep(-9.0, 2.0, wpos.y) * (1.0 - smoothstep(.02,.40,burnt));
+	vec4 zone=vec4(0.,0.,0.,1.);
+	float map_weight=0.;
+	if (marks && biome_map_strength > .001) {
+		highp vec2 map_uv=(ground-biome_map_origin)/biome_map_extent;
+		float edge=min(min(map_uv.x,map_uv.y),min(1.0-map_uv.x,1.0-map_uv.y));
+		map_weight=smoothstep(.002,.025,edge)*biome_map_strength;
+		vec4 atlas=texture(biome_placement_map,clamp(map_uv,vec2(0.),vec2(1.)));
+		map_weight*=atlas.a*(1.0-.84*smoothstep(.23,.72,worn));
+		zone=vec4(atlas.rgb,max(0.,1.-dot(atlas.rgb,vec3(1.))));
+		zone/=max(.003,dot(zone,vec4(1.)));
+	}
 	float upness = normalize(wnorm).y;
 	float slope_up = mix(wnorm.y, mix(upness, face_up, .28), alpine);
 	float steep = 1.0 - abs(slope_up);
@@ -1053,6 +1073,9 @@ void fragment() {
 	float settle = slope_up + pocket + shelf*(.11+.12*cross_field);
 	float lie = mix(smoothstep(.42,.62,wnorm.y+(n-.5)*.18),
 		smoothstep(.53,.74,settle),alpine);
+	// Read placement from the generated map. Keep snow behavior contextual:
+	// an alpine cell may still expose a steep face, and warm cells shed snow.
+	lie *= mix(1.,clamp(zone.r*.88+zone.a*.56+zone.g*.07+zone.b*.055,0.,1.),map_weight*.62);
 	vec3 s = mix(shade, snow, smoothstep(0.75, 0.98, wnorm.y));                          // blue-ish where it tilts
 	vec3 micro_slope = vec3(0.0);
 	if (painted) {                                                    // the painted rock, three ways on (triplanar)
@@ -1170,6 +1193,11 @@ void fragment() {
 	vec3 grass = mix(vec3(.236,.327,.146),vec3(.392,.431,.211),shelter*.64+bank_noise*.36);
 	grass = mix(grass,vec3(.533,.447,.20),smoothstep(.64,.86,powder_mass)*.34);
 	s = mix(s,grass,moss*(.88+.12*bank_noise));
+	// Only the shared base blends here. Authored trails, mud, thermal
+	// ground and special landmarks keep their higher-priority passes.
+	vec3 regional = zone.r*vec3(.87,.94,1.02)+zone.g*vec3(.74,.82,.68)
+		+zone.b*vec3(.58,.54,.51)+zone.a*vec3(1.04,1.0,.94);
+	r *= mix(vec3(1.),regional,map_weight*.62);
 	ALBEDO = mix(r,s,lie);
 	// The path keeps its authored center. Its edges break along local banks,
 	// and shallow packed ruts read under side lighting instead of a smooth
