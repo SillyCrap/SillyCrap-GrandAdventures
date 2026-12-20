@@ -302,7 +302,8 @@ func build(level) -> HoneyBog:
 	_wetland_groves(level.terrain)
 	_lily_pads(wet_lines)
 	_bank_stones(level.terrain, wet_lines)
-	_reeds(level.terrain, wet_lines)
+	var reed_heads := _reeds(level.terrain, wet_lines)
+	preload("res://scripts/bog_reed_bees.gd").add_to(self, reed_heads)
 	for i in 14:                                                       # bamboo round the edge, and a few cherry trees
 		var k := i / 14.0
 		var at := Vector3(-196.0 + (i % 2) * 1.5, y, -132.0 + k * 90.0)
@@ -1847,7 +1848,7 @@ func _lily_pads(profiles: Array[PackedFloat32Array]) -> void:
 
 
 ## Reeds (cattails) round the pools' edges.
-func _reeds(terrain, profiles: Array[PackedFloat32Array]) -> void:
+func _reeds(terrain, profiles: Array[PackedFloat32Array]) -> Array:
 	var rng := RandomNumberGenerator.new(); rng.seed = 2231
 	var stalk := CylinderMesh.new(); stalk.top_radius = 0.02; stalk.bottom_radius = 0.035; stalk.height = 1.4; stalk.radial_segments = 4
 	stalk.rings = 0
@@ -1886,6 +1887,7 @@ func _reeds(terrain, profiles: Array[PackedFloat32Array]) -> void:
 	_multi(_leaf_fan(true), fans, "ShoreSedgeSkirts")
 	_multi(stalk, stalks, "Reeds")
 	_multi(head, heads, "ReedHeads")
+	return heads
 
 
 func _multi(mesh: Mesh, xs: Array, nm: String) -> MultiMeshInstance3D:

@@ -376,6 +376,7 @@ func _monastery(pad: Array, mountain: HighMountain = null) -> void:
 		_post(Vector3(peg.x,c.y,peg.z),peg.y-c.y)
 		Decor.flags(self,pair[0],peg)
 	add_child(_spindrift(c, r))
+	add_child(preload("res://scripts/frostbite_snow_play.gd").new())
 	for i in 6:                                                          # stone lanterns round the yard
 		var a := TAU * i / 6.0 + 0.5
 		var at := c + Vector3(cos(a), 0, sin(a)) * r * 0.6
