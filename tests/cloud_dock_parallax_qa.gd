@@ -7,6 +7,8 @@ func _count_scenery()->bool:
 	var fallback:=game.find_child("CloudDockDistantRanges",true,false)
 	if not cards or cards.get_child_count()!=3:
 		return false
+	var loader = game.level.get_node_or_null("PhotoVistaResidency")
+	var resident: bool = not loader or loader.is_resident(cards)
 	for child:Node in cards.get_children():
 		var card:=child as MeshInstance3D
 		if card==null or not card.mesh is QuadMesh or card.get_child_count()!=0:
@@ -14,9 +16,12 @@ func _count_scenery()->bool:
 		var mat:=card.material_override as ShaderMaterial
 		var tex:Texture2D=mat.get_shader_parameter("ridge_image") if mat else null
 		var backup:=fallback.get_node_or_null(NodePath(card.name)) as MeshInstance3D
-		if not tex or tex.get_size()!=Vector2(1536,1024) or not tex.get_image().has_mipmaps():
+		if resident:
+			if not tex or tex.get_size()!=Vector2(1536,1024) or not tex.get_image().has_mipmaps():
+				return false
+		elif tex != null or cards.visible:
 			return false
-		if not backup or not backup.material_override.get_shader_parameter("has_card"):
+		if not backup or backup.material_override.get_shader_parameter("has_card") != resident:
 			return false
 		if card.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 			return false

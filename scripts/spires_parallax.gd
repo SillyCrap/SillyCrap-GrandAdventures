@@ -13,22 +13,25 @@ const PHOTO_FILES := ["FarRidgePhoto", "NearRidgePhoto"]
 const DIR := "res://assets/scenery/spires_parallax/"
 
 
-static func install(level: Node3D, load_images := true, preview_textures: Array[Texture2D] = []) -> Node3D:
+static func install(level: Node3D, load_images := true, preview_textures: Array[Texture2D] = [], stream_photos := false) -> Node3D:
 	if not load_images or OS.has_feature("android") or OS.has_feature("ios"):
 		return null
 	if level.has_node("SpiresSkylineParallax"):
 		return level.get_node("SpiresSkylineParallax") as Node3D
+	var paths := PackedStringArray()
+	for name_: String in PHOTO_FILES:
+		paths.append(DIR + name_ + ".webp")
+	stream_photos = stream_photos and preview_textures.is_empty()
 	var textures := preview_textures.duplicate()
-	if textures.is_empty():
-		for photo: String in PHOTO_FILES:
-			var path := DIR + photo + ".webp"
+	if not stream_photos and textures.is_empty():
+		for path: String in paths:
 			if not ResourceLoader.exists(path):
 				return null
 			var texture := load(path) as Texture2D
 			if not texture:
 				return null
 			textures.append(texture)
-	if textures.size() != LAYERS.size():
+	if not stream_photos and textures.size() != LAYERS.size():
 		return null
 	var parent := Node3D.new()
 	parent.name = "SpiresSkylineParallax"
@@ -50,11 +53,19 @@ static func install(level: Node3D, load_images := true, preview_textures: Array[
 		var material := ShaderMaterial.new()
 		material.shader = shader
 		material.render_priority = i
-		material.set_shader_parameter("ridge_image", textures[i])
+		if not stream_photos:
+			material.set_shader_parameter("ridge_image", textures[i])
 		material.set_shader_parameter("gate_center", GATE)
 		material.set_shader_parameter("aerial_perspective", .31 if i == 0 else .12)
 		card.material_override = material
 		parent.add_child(card)
+	if stream_photos:
+		var manager = preload("res://scripts/photo_vista_residency.gd").for_level(level)
+		var enter := Vector3(145.0, 96.0, 145.0)
+		var keep := Vector3(178.0, 125.0, 178.0)
+		if not manager or not manager.register(parent, paths, AABB(GATE - enter, enter*2.), AABB(GATE - keep, keep*2.)):
+			parent.queue_free()
+			return null
 	return parent
 
 
@@ -63,6 +74,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 uniform sampler2D ridge_image : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec3 gate_center;
+uniform float photo_residency = 1.;
 uniform float aerial_perspective = .20;
 float puff_noise(vec2 p) {
 	vec2 i = floor(p), f = fract(p);
@@ -96,6 +108,6 @@ void fragment() {
 	vec3 cloud = mix(vec3(.66,.73,.81), vec3(.87,.91,.94), billow);
 	float cover = cloud_a + mountain_a*(1.-cloud_a);
 	ALBEDO = (cloud*cloud_a + mountain*mountain_a*(1.-cloud_a))/max(cover,.001);
-	ALPHA = cover * gate * edge;
+	ALPHA = cover * gate * edge * photo_residency;
 }
 """

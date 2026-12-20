@@ -16,9 +16,7 @@ bank to hide the crop. The playable route and the nearest cliff stay 3D.
 | Mount Gloom and its wharf | Dark volcanic ranges and localized ash; no replacement of the Eye, volcano, or ash plume | Survey before changes |
 | Jade Valley / Honey Bog | Use silhouettes across real valley openings, never put alpine scenery in an enclosed cave or across the bog's fog cloud | Survey before changes |
 
-Before adding more than these three desktop pilots, use per-camera/party
-distance to load nearby layer sets and release inactive ones. Keep a
-3D fallback and hysteresis. PNG/WebP file size is not decoded GPU memory.
+The three desktop pilots now use [distance-based residency](photo-vista-residency.md): both local cameras can retain a different backdrop, and unloaded zones keep their original 3D scenery. Assets fade in together. The Godot texture objects are released when neither player needs them; this does not quantify GPU memory or frame rate.
 Keep Android/iOS on original scenery until peak memory and framerate are
 measured on actual hardware.
 

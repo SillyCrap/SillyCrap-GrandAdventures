@@ -135,7 +135,7 @@ func build() -> MountainLevel:
 	terrain = Terrain.new().build(floors)                          # the land all round: hills, cliffs, forests
 	add_child(terrain)
 	add_child(preload("res://scripts/glacier_tarn.gd").new().build(terrain))
-	preload("res://scripts/glacier_parallax.gd").install(self)
+	preload("res://scripts/glacier_parallax.gd").install(self,true,[],true)
 	jui = JuiGrove.new().build(terrain)                                 # the jui jui bushes, round town
 	add_child(jui)
 	river = River.new().build(terrain)                                  # the glacier river, down past the town
@@ -163,8 +163,8 @@ func build() -> MountainLevel:
 	add_child(shrine)
 	ridge = Ridge.new().build(self)
 	add_child(ridge)
-	preload("res://scripts/cloud_dock_range.gd").install(self)
-	preload("res://scripts/spires_parallax.gd").install(self)
+	preload("res://scripts/cloud_dock_range.gd").install(self,true,true)
+	preload("res://scripts/spires_parallax.gd").install(self,true,[],true)
 	preload("res://scripts/cloud_dock_headwall.gd").install(self,terrain)
 	valley = Valley.new().build(self)
 	add_child(valley)

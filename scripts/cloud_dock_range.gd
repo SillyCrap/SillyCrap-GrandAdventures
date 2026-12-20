@@ -19,7 +19,7 @@ const EAST_PEAKS := [
 	Vector4(64,15,66,25),Vector4(84,26,71,37)
 ]
 
-static func install(level: Node3D, want_cards := true) -> Node3D:
+static func install(level: Node3D, want_cards := true, streamed := false) -> Node3D:
 	var old := level.get_node_or_null("CloudDockDistantRanges") as Node3D
 	if old:
 		return old
@@ -41,22 +41,27 @@ static func install(level: Node3D, want_cards := true) -> Node3D:
 			["FarWest",west,222.0,56.0],
 			["FarEast",east,232.0,60.0],
 			["NearRavine",near,166.0,46.0],
-		])
+		], streamed)
 	return parent
 
 
-static func _install_cards(level:Node3D, geometry:Node3D, forward:Vector3,right:Vector3, layers:Array) -> void:
+static func _install_cards(level:Node3D, geometry:Node3D, forward:Vector3,right:Vector3, layers:Array, streamed:bool) -> void:
 	var textures:Array[Texture2D]=[]
+	var paths := PackedStringArray()
+	var backup_materials: Array[ShaderMaterial] = []
 	for row:Array in layers:
 		var path := "res://assets/scenery/cloud_dock_parallax/%sPhoto.webp" % row[0]
 		if not ResourceLoader.exists(path):
 			return
-		var tex:=load(path) as Texture2D
-		if tex==null:
-			return
-		textures.append(tex)
+		paths.append(path)
+		if not streamed:
+			var tex:=load(path) as Texture2D
+			if tex==null:
+				return
+			textures.append(tex)
 	var cards:=Node3D.new()
 	cards.name="CloudDockImageParallax"
+	cards.visible = not streamed
 	level.add_child(cards)
 	var shader:=Shader.new()
 	shader.code=CARD_SHADE
@@ -71,17 +76,27 @@ static func _install_cards(level:Node3D, geometry:Node3D, forward:Vector3,right:
 		m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var mat:=ShaderMaterial.new()
 		mat.shader=shader
-		mat.set_shader_parameter("ridge_image",textures[i])
+		if not streamed:
+			mat.set_shader_parameter("ridge_image",textures[i])
 		mat.set_shader_parameter("aerial", [.35,.44,.17][i])
 		mat.set_shader_parameter("drift_seed", [1.81,3.26,7.53][i])
 		m.material_override=mat
 		cards.add_child(m)
 		var fallback:=geometry.get_node(str(row[0])) as MeshInstance3D
 		var surface := fallback.material_override as ShaderMaterial
-		surface.set_shader_parameter("has_card",true)
+		surface.set_shader_parameter("has_card",not streamed)
+		backup_materials.append(surface)
 		# Leave the textured 3D fallback available for off-axis views.
 		surface.set_shader_parameter("bake_rock",preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp"))
 		surface.set_shader_parameter("match_cards",true)
+	if streamed:
+		var loader = preload("res://scripts/photo_vista_residency.gd").for_level(level)
+		# Existing maximum card visibility is 65m around (69,-68)
+		# and 26..99m elevation. Prefetch far outside that envelope.
+		var enter := AABB(Vector3(-38.,10.,-175.),Vector3(214.,114.,214.))
+		var keep := enter.grow(26.)
+		if not loader or not loader.register(cards,paths,enter,keep,backup_materials):
+			cards.queue_free()
 
 
 static func _add(parent:Node3D, shader:Shader, label:String, center:Vector3, forward:Vector3, right:Vector3,
@@ -157,6 +172,7 @@ render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 uniform float haze = .5;
 uniform bool bake_card = false;
 uniform bool has_card = false;
+uniform float photo_residency = 1.;
 uniform bool match_cards = false;
 uniform sampler2D bake_rock : source_color, filter_linear_mipmap, repeat_enable;
 varying highp vec3 place;
@@ -180,7 +196,7 @@ void vertex() {
 void fragment() {
 	vec2 blend=dock_blend(CAMERA_POSITION_WORLD);
 	float gate=blend.x;
-	float card_weight=blend.y;
+	float card_weight=blend.y*photo_residency;
 	if (has_card && !bake_card && (gate*(1.-card_weight))<.004) { discard; }
 	vec3 n = normalize(slope);
 	n*=n.y<0.?-1.:1.;
@@ -222,6 +238,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 uniform sampler2D ridge_image : source_color, filter_linear_mipmap, repeat_disable;
 uniform float aerial = .25;
+uniform float photo_residency = 1.;
 uniform float drift_seed = 1.0;
 varying float world_height;
 """ + CAMERA_BLEND + """
@@ -237,7 +254,7 @@ void vertex() {
 }
 void fragment() {
 	vec2 blend=dock_blend(CAMERA_POSITION_WORLD);
-	if (blend.x*blend.y<.004) { discard; }
+	if (blend.x*blend.y*photo_residency<.004) { discard; }
 	vec2 uv = UV;
 	vec4 ridge = texture(ridge_image,uv);
 	float shade = dot(ridge.rgb,vec3(.2126,.7152,.0722));
@@ -257,6 +274,6 @@ void fragment() {
 	float coverage=bank_a+mountain_a*(1.-bank_a);
 	float side=smoothstep(.014,.13,uv.x)*(1.-smoothstep(.87,.986,uv.x));
 	ALBEDO=(bank*bank_a+mountain*mountain_a*(1.-bank_a))/max(coverage,.001);
-	ALPHA=coverage*side*blend.x*blend.y*smoothstep(-4.,18.,world_height);
+	ALPHA=coverage*side*blend.x*blend.y*photo_residency*smoothstep(-4.,18.,world_height);
 }
 """

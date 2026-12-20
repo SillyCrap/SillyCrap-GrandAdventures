@@ -773,6 +773,7 @@ func _screens() -> void:
 	title_cam.position = Vector3(0, 2.4, 10.5)
 	title_cam.look_at(Vector3(0, 1.0, 4.0))
 	title_cam.current = true
+	_watch_photo_view(get_viewport())
 	var layer := CanvasLayer.new()
 	layer.layer = 0
 	add_child(layer)
@@ -801,6 +802,12 @@ func apply_graphics_settings() -> void:
 			GameGraphics.reflection_settings(pl.cam.cam.environment, reflections)
 
 
+func _watch_photo_view(view: Viewport) -> void:
+	var photo_residency = level.get_node_or_null("PhotoVistaResidency") if level else null
+	if photo_residency:
+		photo_residency.watch(view)
+
+
 func _make_view(pl: Player, def: Dictionary) -> void:
 	pl.view = SubViewportContainer.new()
 	pl.view.stretch = true
@@ -818,6 +825,8 @@ func _make_view(pl: Player, def: Dictionary) -> void:
 		pl.cam.set_view(own_view)                                        # (each player picks their own camera)
 	pl.vp.add_child(pl.cam)
 	pl.cam.cam.current = true
+	if not pl.remote:
+		_watch_photo_view(pl.vp)
 	for p in all_pets():
 		pl.cam.arm.add_excluded_object(p.get_rid())
 	pl.lines = ColorRect.new()                                       # speed lines (faded in with speed)
