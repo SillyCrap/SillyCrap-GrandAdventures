@@ -1,6 +1,6 @@
 # World asset shortlist
 
-Research candidates, not imported or tested in-game. Use with the [shared game assets](shared-game-assets.md), [checklist](WORK_CHECKLIST.md), [placement and concept notes](landmark-placement.md), and [town side quests](town-side-quests.md). Use project meshes for the architecture and named cast. External samples are for material detail, small reusable props and sound.
+The [shared kit](../assets/shared/world_detail/README.md) is on main. Godot loaded fifteen 512px maps, both simplified props and the anvil recording in a clean asset-only project. This does not imply placement or device testing; see the checklist for the ridge pilot. Use with the [shared game assets](shared-game-assets.md), [checklist](WORK_CHECKLIST.md), [placement and concept notes](landmark-placement.md), and [town side quests](town-side-quests.md). Use project meshes for the architecture and named cast. External samples are for material detail, small reusable props and sound.
 
 | Priority | Candidate and source | First use |
 | --- | --- | --- |

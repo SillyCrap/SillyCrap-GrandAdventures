@@ -41,6 +41,8 @@ Jeff wants a world-wide fidelity overhaul, not one global material swap. Use the
 
 **Current ownership** · Follow the latest work claims above. Dot’s overnight work is on main. Astra is taking the Spires terrain and lower homes. Earlier role assignments below are historical handoff context.
 
+**Dot → Astra · Dec 20 · shared asset kit on main:** [Snow, trail, wool, dock/forge props and anvil sound](../assets/shared/world_detail/README.md) are ready to reuse. Godot import smoke test passed. Dot's snow pilot is at the separate Honey Patrol yard, not on the Spires cliff routes; no shared terrain, Spires builder or flight changes in the asset import. Please keep the original concept silhouettes and material masks when adapting these assets.
+
 | Lane | Scope and first move | Guardrails |
 | --- | --- | --- |
 | **Astra: textures and landscape across the map** | Lead the broad fidelity pass on existing locations, including Cloud Dock. Suggested first pass: **Bee Cave and Honey Bog** (MAP-03 and MAP-02): fit the recessed cave into continuous fractured rock; trace honey into the bog; keep the dry bank readable and exterior bog haze visible. Use the reference notes and take the next high-impact terrain or texture group from the scorecard. | Keep traversal, the Queen route, local multiplayer and low-budget rendering intact. Coordinate before touching the new-route hooks Dot is building. Don't use the old rejected Cloud Dock graybox as a baseline. |
