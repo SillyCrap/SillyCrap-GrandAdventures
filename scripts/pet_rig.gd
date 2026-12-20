@@ -113,6 +113,8 @@ func _springs(who: String) -> void:
 		["tail", "tail", 0.22, 1.6, 0.35, 0.4],
 		["tongue", "tongue_3", 0.05, 1.2, 0.45, 0.9],
 	]
+	if who=="casey" and sk.find_bone("casey_tail_tip")>=0:
+		chains.pop_front() # CaseyOverdrive controls the articulated dock and hair.
 	if who == "stiffles":
 		chains.append(["bell", "bell", 0.1, 0.7, 0.25, 1.6])
 	else:

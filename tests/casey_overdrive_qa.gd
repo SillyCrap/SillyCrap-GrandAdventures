@@ -54,15 +54,32 @@ func run() -> void:
 	p.forced={"move":Vector3.RIGHT,"sprint":true}
 	var skid_frames:=0
 	var peak:=0.0
+	var furthest:=0.0
+	var tail_samples: Array[float] = []
+	var branch = p._casey_overdrive
+	var skin: Skeleton3D = branch.get_skeleton()
+	var tip: int = skin.find_bone("casey_tail_tip")
+	var hat: int = skin.find_bone("casey_hat")
+	var forelock: int = skin.find_bone("casey_forelock")
+	if not check(hat>=0 and forelock>=0 and skin.find_bone("casey_mane_back")>=0 and tip>=0,"separate hat, groom or tail joints missing"):return
+	var hat_offsets: Array[float] = []
+	var hair_angles: Array[float] = []
+	var expected_tip := skin.get_bone_global_rest(tip).origin
+	branch.modification_processed.connect(func():
+		tail_samples.append((skin.get_bone_global_pose(tip).origin-expected_tip).z)
+		hat_offsets.append(skin.get_bone_pose_position(hat).distance_to(skin.get_bone_rest(hat).origin))
+		hair_angles.append(skin.get_bone_pose_rotation(forelock).angle_to(skin.get_bone_rest(forelock).basis.get_rotation_quaternion())))
+	if not check(not p._casey_bottle.bottle.visible and p._casey_bottle.bottle.global_position.distance_to(p._casey_bottle._rest_spot())<.20,"stock bottle is not parked at Casey's side"):return
 	for i in 92:
 		await physics_frame
 		if p._casey_overdrive.face_plant>.92: skid_frames+=1
 		peak=maxf(peak,p._casey_bottle.bottle.global_position.y-base_y)
-		if not check(q._casey_overdrive.hat_trail==0.0 and q._casey_bottle.overdrive==0.0,"other local seat was affected"):return
-	if not check(skid_frames>12 and peak>.40 and p._casey_overdrive.hat_trail>.85 and p.global_position.x-base_pos.x>7.0 and q.global_position.distance_to(idle2)<.20,"sprint, dust contact, prop lift, or seat isolation failed"):return
+		furthest=maxf(furthest,(p._casey_bottle.saddle_anchor()-p._casey_bottle.bottle.global_position).dot(p.facing))
+		if not check(q._casey_overdrive.tail_stream==0.0 and q._casey_bottle.overdrive==0.0,"other local seat was affected"):return
+	if not check(skid_frames>12 and peak>.30 and furthest>.50 and p._casey_overdrive.tail_stream>.85 and tail_samples.min()<-.14 and hat_offsets.max()>.32 and hair_angles.max()>.10 and p.global_position.x-base_pos.x>7.0 and q.global_position.distance_to(idle2)<.20,"sprint, dust contact, prop lift, or seat isolation failed"):return
 	p.forced={"move":Vector3.ZERO}
-	await ticks(44)
-	if not check(p._casey_overdrive.hat_trail==0.0 and p._casey_overdrive.bottle_trail==0.0 and absf(p._casey_bottle.bottle.global_position.y-base_y)<.24,"props did not return on release"):return
+	await ticks(58)
+	if not check(p._casey_overdrive.tail_lag<.05 and p._casey_overdrive.hat_trail==0.0 and p._casey_overdrive.bottle_trail==0.0 and not p._casey_bottle.bottle.visible and p._casey_bottle.bottle.global_position.distance_to(p._casey_bottle._rest_spot())<.24,"props did not return on release"):return
 	p.forced={"move":Vector3.RIGHT,"sprint":true}
 	await ticks(34)
 	p.forced={"move":Vector3.RIGHT,"sprint":true,"jump":true,"hold":true}
@@ -80,7 +97,7 @@ func run() -> void:
 	if not check(jug.trick=="flip" and p._casey_arc<0.0,"existing swig did not start independently"):return
 	await ticks(220)
 	if not check(jug.drinks==1 and jug.trick=="" and q._casey_bottle.drinks==0,"swig did not finish, or reached the other local slot"):return
-	print("CASEY OVERDRIVE PASS: actual Main, two Casey slots, flat-floor sprint, muzzle skid, hat and bottle rebound, jump, existing X and RB")
+	print("CASEY OVERDRIVE PASS: actual Main, two Casey slots, flat-floor sprint, muzzle skid, streaming tail and saddle-side bottle return, jump, existing X and RB")
 	game.queue_free()
 	await process_frame
 	quit(0)

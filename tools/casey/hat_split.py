@@ -1,7 +1,8 @@
 """Clip Casey's fused hat and cap both sides; original surface and UVs are retained."""
-import json,struct
+import io,json,struct
 from pathlib import Path
 import numpy as np
+from PIL import Image
 
 def build_casey_hat(src: Path, dst: Path):
     d=src.read_bytes()
@@ -113,19 +114,62 @@ def build_casey_hat(src: Path, dst: Path):
     for a,b in edges: adj[a].add(b);adj[b].add(a)
     unseen=set(adj)
     capped=0
-    # Cap each closed contour with a low dome for the scalp and a shadowed underside for the hat.
+    # Use coherent regions of the original albedo, never interpolate across UV
+    # islands. Sample low-variance source neighborhoods for the new hidden surfaces.
+    photo=views[g['images'][0]['bufferView']]
+    start=photo.get('byteOffset',0)
+    tex=np.array(Image.open(io.BytesIO(bytes(binary[start:start+photo['byteLength']]))).convert('RGB'))
+    H,Wd=tex.shape[:2]
+
+    def patch_uv(candidates,target):
+        best=None
+        for u in candidates:
+            x=int(u[0]*(Wd-1)); y=int(u[1]*(H-1))
+            if not (14<x<Wd-14 and 14<y<H-14): continue
+            pixels=tex[y-8:y+9,x-8:x+9].astype(float)
+            score=float(np.linalg.norm(pixels.mean((0,1))-target)+1.25*pixels.std((0,1)).mean())
+            if best is None or score<best[0]: best=(score,u)
+        assert best is not None
+        return best[1]
+
+    # Source hair in the top/back of Casey's neck; hat comes from the outer shell.
+    scalp_uv=patch_uv([v[2] for v in body if .698<v[0][1]<.838 and .17<v[0][2]<.42],
+                      np.array([75,51,33]))
+    brim_uv=patch_uv([v[2] for v in hat],np.array([105,71,45]))
+
     def cap(out,ring,up,slot):
-        center=np.mean([v[0] for v in ring],0)
-        center[1]+= .017 if up else -.008
-        n=unit(np.array([0,1,-.10])*(1 if up else -1))
-        uv=np.mean([v[2] for v in ring],0)
-        for i,a in enumerate(ring):
-            b=ring[(i+1)%len(ring)]
-            va=(a[0],n,a[2],{slot:1.})
-            vb=(b[0],n,b[2],{slot:1.})
-            vc=(center,n,uv,{slot:1.})
-            if np.dot(np.cross(vb[0]-va[0],vc[0]-va[0]),n)<0: va,vb=vb,va
-            out.extend([va,vb,vc])
+        points=np.array([v[0] for v in ring])
+        center=points.mean(0)
+        extent=np.maximum((points.max(0)-points.min(0))[[0,2]],.019)
+        normal=unit(np.array([0,1,-.10])*(1 if up else -1))
+        depth=min(.034,.19*extent.min()) if up else .009
+        basis_uv=scalp_uv if up else brim_uv
+        def make(v,scale,raised,inner):
+            origin=v[0]
+            pos=center+(origin-center)*scale+normal*raised
+            # UVs stay inside one consistent piece of the original texture atlas.
+            uv=basis_uv+(pos-center)[[0,2]]/extent*np.array([12/Wd,12/H])
+            outward=unit(np.array([origin[0]-center[0],0,origin[2]-center[2]]))
+            n=unit(normal+outward*(.40*scale))
+            blend=1-scale if up else 1.
+            weights={i:v_*(1-blend) for i,v_ in v[3].items()}
+            weights[slot]=weights.get(slot,0)+blend
+            return (pos,n,uv,weights)
+        layers=[[make(v,1.0,0.0,False) for v in ring],
+                [make(v,.72,depth*.68,True) for v in ring],
+                [make(v,.38,depth*.94,True) for v in ring]]
+        apex=(center+normal*depth,normal,basis_uv,{slot:1.})
+        def tri(a,b,c):
+            if np.dot(np.cross(b[0]-a[0],c[0]-a[0]),normal)<0: a,b=b,a
+            out.extend([a,b,c])
+        for lvl in range(len(layers)-1):
+            outer,inner=layers[lvl],layers[lvl+1]
+            for i in range(len(ring)):
+                j=(i+1)%len(ring)
+                tri(outer[i],outer[j],inner[i])
+                tri(inner[i],outer[j],inner[j])
+        for i,v in enumerate(layers[-1]):
+            tri(v,layers[-1][(i+1)%len(ring)],apex)
     while unseen:
         start=min(unseen)
         pending=[start]; component=set()

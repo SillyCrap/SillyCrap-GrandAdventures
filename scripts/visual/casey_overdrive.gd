@@ -13,11 +13,15 @@ var chin_marker := Vector3.ZERO
 var face_time := 0.0
 var face_plant := 0.0
 var blend := 0.0
-var hat_trail := 0.0
+var tail_stream := 0.0
+var tail_lag := 0.0
+var tail_phase := 0.0
 var bottle_trail := 0.0
-var mouth_sample := Vector3.INF
 var surface_y := 0.0
+var _tail := Vector3i(-1,-1,-1)
+var _groom := Vector3i(-1,-1,-1)
 var _hat := -1
+var hat_trail := 0.0
 var legs: Array[Vector4i] = []
 var ankles: Array[int] = []
 var elbows: Array[int] = []
@@ -29,6 +33,8 @@ var rear_toes: Array[Vector3] = []
 func _ready() -> void:
 	var sk := get_skeleton()
 	_hat = sk.find_bone("casey_hat")
+	_tail = Vector3i(sk.find_bone("tail"),sk.find_bone("casey_tail_mid"),sk.find_bone("casey_tail_tip"))
+	_groom = Vector3i(sk.find_bone("casey_forelock"),sk.find_bone("casey_mane"),sk.find_bone("casey_mane_back"))
 	_chest = sk.find_bone("chest")
 	_head = sk.find_bone("head")
 	_neck = sk.find_bone("neck")
@@ -55,22 +61,24 @@ func _ready() -> void:
 
 func _process_modification_with_delta(delta: float) -> void:
 	blend = move_toward(blend,drive,delta*(9.0 if drive>blend else 14.0))
-	hat_trail = move_toward(hat_trail,drive,delta*(2.7 if drive>hat_trail else 5.8))
+	hat_trail = move_toward(hat_trail,drive,delta*(2.8 if drive>hat_trail else 5.6))
+	tail_stream = move_toward(tail_stream,drive,delta*(4.8 if drive>tail_stream else 3.5))
+	tail_lag = move_toward(tail_lag,tail_stream,delta*(2.7 if tail_stream>tail_lag else 2.1))
+	tail_phase = fmod(tail_phase+delta*TAU*4.4,TAU)
+	var sk := get_skeleton()
 	bottle_trail = move_toward(bottle_trail,drive,delta*(3.6 if drive>bottle_trail else 6.1))
 	if blend<=0.0:
 		phase = 0.0
 		stumble_phase = 0.0
 		face_time = 0.0
 		face_plant = 0.0
-		mouth_sample = Vector3.INF
-		_update_hat(get_skeleton())
+		_update_secondary(sk)
 		return
 	phase = fmod(phase+delta*REAR_HZ*TAU,TAU)
 	stumble_phase = fmod(stumble_phase+delta*2.05,1.0)
 	face_time = fmod(face_time+delta,1.60)
 	# One distinct gag: pitch, brief muzzle skid, then catch without pausing the rear legs.
 	face_plant = smoothstep(.34,.57,face_time)*(1.0-smoothstep(.94,1.27,face_time))
-	var sk := get_skeleton()
 	if _chest>=0:
 		var left := _buckle(stumble_phase)
 		var right := _buckle(fmod(stumble_phase+.46,1.0))
@@ -143,19 +151,34 @@ func _pose_hind_stride(sk: Skeleton3D, chain: Vector4i, joints: Vector3i, i: int
 		if toe.y<surface_y and forward>.03:
 			_rotate_x(sk,joints.y,clampf((toe.y-surface_y-.008)/forward,-.30,.0)*blend)
 
-	if _head>=0:
-		mouth_sample = sk.global_transform * sk.get_bone_global_pose(_head) * Vector3(.022,.086,.080)
-	_update_hat(sk)
+	_update_secondary(sk)
 
-func _update_hat(sk: Skeleton3D) -> void:
-	if _hat<0 or hat_trail<=0.0:
+func _update_secondary(sk: Skeleton3D) -> void:
+	if _hat>=0 and hat_trail>0.0:
+		var head := sk.get_bone_parent(_hat)
+		var parent_basis := sk.get_bone_global_pose(head).basis.orthonormalized()
+		var wave := face_time*TAU
+		var trail := Vector3(.12*sin(wave*1.7)+.16*face_plant,.17+.40*face_plant+.08*sin(wave*2.1),-.61)
+		sk.set_bone_pose_position(_hat,sk.get_bone_rest(_hat).origin+parent_basis.transposed()*trail*smoothstep(0.0,1.0,hat_trail))
+		_rotate_x(sk,_hat,(.47+.31*sin(wave*1.45))*hat_trail)
+	if _groom.x>=0 and tail_lag>0.0:
+		_rotate_x(sk,_groom.x,(.10+.12*sin(tail_phase-1.20))*tail_lag)
+		_rotate_axis(sk,_groom.x,Vector3.UP,.10*sin(tail_phase-.45)*tail_lag)
+	if _groom.y>=0 and tail_lag>0.0:
+		_rotate_x(sk,_groom.y,(.14+.13*sin(tail_phase-.96))*tail_lag)
+		_rotate_axis(sk,_groom.y,Vector3.UP,.14*sin(tail_phase-.9)*tail_lag)
+	if _groom.z>=0 and tail_lag>0.0:
+		_rotate_x(sk,_groom.z,(.14+.14*sin(tail_phase-1.54))*tail_lag)
+		_rotate_axis(sk,_groom.z,Vector3.UP,.14*sin(tail_phase-1.5)*tail_lag)
+	if _tail.z<0 or maxf(tail_stream,tail_lag)<=0.0:
 		return
-	var head := sk.get_bone_parent(_hat)
-	var parent_basis := sk.get_bone_global_pose(head).basis.orthonormalized()
-	var wave := face_time*TAU
-	var trail := Vector3(.11*sin(wave*1.7)+.16*face_plant,.17+.41*face_plant+.09*sin(wave*2.1),-.64)
-	sk.set_bone_pose_position(_hat,sk.get_bone_rest(_hat).origin+parent_basis.transposed()*trail*smoothstep(0.0,1.0,hat_trail))
-	_rotate_x(sk,_hat,(.48+.38*sin(wave*1.45))*hat_trail)
+	# Speed lifts the dock. The two softer sections trail with progressively
+	# delayed ripples, then uncurl after the dock returns.
+	_rotate_x(sk,_tail.x,(.87+.055*sin(tail_phase))*tail_stream)
+	_rotate_x(sk,_tail.y,(.21+.14*sin(tail_phase-.86))*tail_lag)
+	_rotate_x(sk,_tail.z,(.06+.22*sin(tail_phase-1.74))*tail_lag)
+	_rotate_axis(sk,_tail.y,Vector3.UP,.10*sin(tail_phase-.52)*tail_lag)
+	_rotate_axis(sk,_tail.z,Vector3.UP,.20*sin(tail_phase-1.25)*tail_lag)
 
 ## Preserve a slightly folded elbow while contact is keyed at the toe.
 ## +Z is forward in Casey's skeleton. Only runs in the rig proof on level ground.
@@ -201,7 +224,10 @@ func _aim_segment(sk: Skeleton3D, parent: int, child: int, desired: Vector2) -> 
 	_rotate_x(sk,parent,wrapf(atan2(current.y,current.z)-desired.angle(),-PI,PI)*blend)
 
 func _rotate_x(sk: Skeleton3D, bone: int, angle: float) -> void:
-	var axis := sk.get_bone_global_pose(bone).basis.orthonormalized().transposed()*Vector3.RIGHT
+	_rotate_axis(sk,bone,Vector3.RIGHT,angle)
+
+func _rotate_axis(sk: Skeleton3D,bone: int,direction: Vector3,angle: float) -> void:
+	var axis := sk.get_bone_global_pose(bone).basis.orthonormalized().transposed()*direction
 	sk.set_bone_pose_rotation(bone,sk.get_bone_pose_rotation(bone)*Quaternion(axis,angle))
 
 func _buckle(t: float) -> float:

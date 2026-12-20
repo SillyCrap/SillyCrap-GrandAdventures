@@ -62,7 +62,10 @@ var strike_heading := Vector3.FORWARD
 var strike_origin_local := Vector3.ZERO
 # Casey overdrive is a visual override only while no strike/swig owns the jug.
 var overdrive := 0.0
-var overdrive_mouth := Vector3.INF
+var saddle_mount := false
+var _saddle_bone := -1
+var _saddle_local := Vector3.ZERO
+const SADDLE_BIND_TIE := Vector3(.153,.545,-.235)
 
 
 func begin_strike(heading: Vector3) -> void:
@@ -113,6 +116,9 @@ func build(npc: Node3D) -> Booze:
 		if not skeletons.is_empty():
 			skel = skeletons[0]
 			head = skel.find_bone("head")
+			_saddle_bone = skel.find_bone("hips")
+			if _saddle_bone>=0:
+				_saddle_local = skel.get_bone_global_rest(_saddle_bone).affine_inverse()*SADDLE_BIND_TIE
 			if head >= 0:
 				tug = DrinkPose.new()
 				tug.active = false
@@ -125,8 +131,9 @@ func build(npc: Node3D) -> Booze:
 
 
 func _ready() -> void:
-	bottle.global_position = _ground_spot()
-	bottle.global_basis = _axis(_facing(), _side())
+	bottle.global_basis = _axis(Vector3.UP if saddle_mount else _facing(),_side())
+	bottle.global_position = _rest_spot()
+	bottle.visible = not saddle_mount
 
 
 func _exit_tree() -> void:
@@ -149,6 +156,16 @@ func mouth() -> Vector3:
 		return skel.global_transform * skel.get_bone_global_pose(head) * HEAD_LIP
 	var n = owner_npc
 	return n.model_root.global_transform * Vector3(0, actor_height * 0.76, actor_height * 0.64)
+
+
+func saddle_anchor() -> Vector3:
+	if is_instance_valid(skel) and _saddle_bone>=0:
+		return skel.global_transform * skel.get_bone_global_pose(_saddle_bone) * _saddle_local
+	return owner_npc.to_global(Vector3(.23,.71,-.33))
+
+
+func _rest_spot() -> Vector3:
+	return saddle_anchor()-_axis(Vector3.UP,_side())*TIE if saddle_mount else _ground_spot()
 
 
 func _ground_spot() -> Vector3:
@@ -209,34 +226,45 @@ func _process(dt: float) -> void:
 			radial = strike_heading
 		bottle.global_basis = _axis(Vector3.UP*.6-radial*.8,Vector3.UP.cross(radial))
 		bottle.global_position = point - bottle.global_basis * Vector3.UP * .17
-		_draw_rope(mouth(),bottle.global_transform*TIE,.045)
+		bottle.show()
+		_draw_rope(saddle_anchor() if saddle_mount else mouth(),bottle.global_transform*TIE,.045)
 		return
 	trick_t += dt
+	if not trick.is_empty():
+		bottle.show()
 	var m := mouth()
 	var pull_pitch := 0.0
 	var neck_lift := 0.0
 	var weight_shift := 0.0
 	match trick:
 		"":
-			var spot := _ground_spot()
-			var trailing := smoothstep(0.0,1.0,overdrive)
-			if trailing>0.0:
+			if saddle_mount:
+				var trailing := smoothstep(0.0,1.0,overdrive)
 				var f := _facing().slide(Vector3.UP).normalized()
-				spot += (-f * .57 + Vector3.UP * (.70+.09*sin(t*13.0)) + _side()*.08*sin(t*7.0))*trailing
-			if bottle.global_position.distance_squared_to(spot) > 64.0:
-				bottle.global_position = spot
+				var anchor := saddle_anchor()
+				var bob := .065*sin(t*13.0)
+				var side := _side()
+				var tie := anchor + (-f*.99+Vector3.UP*(.55+bob)+side*(.12+.06*sin(t*7.0)))*trailing
+				var aim := Vector3.UP.lerp((anchor-tie).normalized(),trailing).normalized()
+				bottle.global_basis = _axis(aim if aim.length_squared()>.04 else Vector3.UP,side)
+				bottle.global_position = tie-bottle.global_basis*TIE
+				bottle.visible = overdrive>.065
 				vel = Vector3.ZERO
-			vel = vel.lerp((spot - bottle.global_position) * 4.0, minf(1.0, dt * (6.0+7.0*trailing)))
-			bottle.global_position += vel * dt
-			bottle.global_position.y = spot.y + absf(sin(t * 7.0)) * minf(vel.length() * 0.02, 0.05)
-			var anchor := overdrive_mouth if trailing>0.0 and overdrive_mouth.is_finite() else m
-			var d := anchor - bottle.global_position
-			d.y *= trailing
-			if d.length_squared() > 0.001:
-				bottle.global_basis = _axis(d, Vector3.UP.cross(d).normalized())
-			if not scripted and t > next_trick and owner_npc.get("state") in ["sit", "walk", "idle"]:
-				next_trick = t + randf_range(12.0, 22.0)
-				flip()
+			else:
+				var spot := _ground_spot()
+				if bottle.global_position.distance_squared_to(spot) > 64.0:
+					bottle.global_position = spot
+					vel = Vector3.ZERO
+				vel = vel.lerp((spot - bottle.global_position) * 4.0, minf(1.0, dt * 6.0))
+				bottle.global_position += vel * dt
+				bottle.global_position.y = spot.y + absf(sin(t * 7.0)) * minf(vel.length() * 0.02, 0.05)
+				var d := m - bottle.global_position
+				d.y = 0.0
+				if d.length_squared() > 0.001:
+					bottle.global_basis = _axis(d, Vector3.UP.cross(d).normalized())
+				if not scripted and t > next_trick and owner_npc.get("state") in ["sit", "walk", "idle"]:
+					next_trick = t + randf_range(12.0, 22.0)
+					flip()
 		"flip":
 			var k := clampf(trick_t / PULL_TIME, 0.0, 1.0)
 			pull_pitch = -0.12 * sin(smoothstep(0.0, 0.27, k) * PI) + 0.19 * smoothstep(0.29, 0.82, k)
@@ -307,8 +335,6 @@ func _place_and_rope(m: Vector3) -> void:
 	forward = forward.normalized()
 	var slack := 0.24
 	if trick.is_empty() and overdrive>0.0:
-		if overdrive_mouth.is_finite():
-			m = m.lerp(overdrive_mouth,smoothstep(0.0,.55,overdrive))
 		slack = lerpf(.24,.04,overdrive)
 	match trick:
 		"flip":
@@ -333,11 +359,15 @@ func _place_and_rope(m: Vector3) -> void:
 			var k2 := clampf(trick_t / DROP_TIME, 0.0, 1.0)
 			var f := smoothstep(0.0, 1.0, k2)
 			var d := -forward
-			var y := _axis(-d, side)
-			bottle.global_position = release_pose.origin.lerp(_ground_spot(), f) + side * 0.82 * sin(PI * f)
+			var y := _axis(Vector3.UP if saddle_mount else -d,side)
+			bottle.global_position = release_pose.origin.lerp(_rest_spot(), f) + side * 0.82 * sin(PI * f)
 			bottle.global_basis = release_pose.basis.slerp(y, f)
 			slack = lerpf(0.037, 0.24, f)
-	_draw_rope(m + side * 0.043, bottle.global_transform * TIE, slack)
+	if saddle_mount and not bottle.visible:
+		rope.clear_surfaces()
+	else:
+		var tether := saddle_anchor() if saddle_mount else m+side*.043
+		_draw_rope(tether,bottle.global_transform * TIE,slack)
 
 
 func _draw_rope(a: Vector3, b: Vector3, slack: float) -> void:

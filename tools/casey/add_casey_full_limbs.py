@@ -1,8 +1,10 @@
 """Extend Casey’s forelimb joint chains while preserving existing clip poses."""
+import io
 import json
 import struct
 from pathlib import Path
 import numpy as np
+from PIL import Image
 
 source = Path('casey.glb').read_bytes()
 length, = struct.unpack_from('<I',source,12)
@@ -15,7 +17,7 @@ def read(idx, data=binary):
     item = a[idx]
     view = views[item['bufferView']]
     t = np.dtype({5126:'<f4',5123:'<u2',5121:'u1'}[item['componentType']])
-    k = {'VEC3':3,'VEC4':4,'MAT4':16}[item['type']]
+    k = {'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16}[item['type']]
     return np.ndarray((item['count'],k),dtype=t,buffer=data,offset=view.get('byteOffset',0)+item.get('byteOffset',0),
                       strides=(view.get('byteStride',k*t.itemsize),t.itemsize))
 
@@ -139,7 +141,7 @@ def split_link(side, parent_name, child_name, joint_name, donor_name, world_pivo
     print(joint_name,count,'locally weighted vertices')
 
 def smooth(lo,hi,v):
-    k=np.clip((v-lo)/(hi-lo),0,1)
+    k=np.clip((float(v)-lo)/(hi-lo),0,1)
     return float(k*k*(3-2*k))
 
 for side,x in [('L',-.095),('R',.095)]:
@@ -148,7 +150,7 @@ for side,x in [('L',-.095),('R',.095)]:
     split_link(side,f'frontupper.{side}',f'frontlower.{side}',f'foreelbow.{side}',f'frontupper.{side}',
                (x,.352,.140 if side=='L' else .195),lambda p:1-smooth(.28,.42,p[1]))
 
-def add_terminal_link(parent_name, name, world_pivot, zone):
+def add_terminal_link(parent_name, name, world_pivot, zone, color_mask=False):
     global inv
     lookup={n['name']:i for i,n in enumerate(g['nodes'])}
     parent=lookup[parent_name]
@@ -168,8 +170,15 @@ def add_terminal_link(parent_name, name, world_pivot, zone):
         for prim in mesh['primitives']:
             ats=prim['attributes']
             pos,j,w=map(read,[ats['POSITION'],ats['JOINTS_0'],ats['WEIGHTS_0']])
+            if color_mask:
+                uv=read(ats['TEXCOORD_0'])
+                yy=np.clip((uv[:,1]*(albedo.shape[0]-1)).astype(int),0,albedo.shape[0]-1)
+                xx=np.clip((uv[:,0]*(albedo.shape[1]-1)).astype(int),0,albedo.shape[1]-1)
+                shade=albedo[yy,xx,0]
             for index in np.flatnonzero(np.any((j==donor_slot)&(w>.005),axis=1)):
                 part=zone(pos[index])
+                if color_mask:
+                    part*=1-smooth(92,122,shade[index])
                 if part<=.015:
                     continue
                 current={}
@@ -196,6 +205,29 @@ for side,x,kz,hz,fz in [('L',-.077,-.238,-.368,-.345),('R',.103,-.197,-.282,-.24
                       lambda p:1-smooth(.147,.24,p[1]))
     add_terminal_link(f'hindhock.{side}',f'hindfetlock.{side}',(x,.060,fz),
                       lambda p:1-smooth(.036,.106,p[1]))
+
+# A firmer bony dock and a softer trailing length of hair. Never touch the head mesh.
+add_terminal_link('tail','casey_tail_mid',(-.015,.482,-.523),
+                  lambda p:1-smooth(.420,.550,p[1]))
+add_terminal_link('casey_tail_mid','casey_tail_tip',(-.033,.316,-.543),
+                  lambda p:1-smooth(.247,.378,p[1]))
+
+# The mane is still fused; only dark, localized tips receive a small weight
+# transfer. No topology changes and no hat, facial, or cheek deformation.
+photo=views[g['images'][0]['bufferView']]
+first=photo.get('byteOffset',0)
+albedo=np.array(Image.open(io.BytesIO(bytes(binary[first:first+photo['byteLength']]))).convert('RGB'))
+def wwindow(v, low, enter, leave, high):
+    return smooth(low,enter,v)*(1-smooth(leave,high,v))
+add_terminal_link('head','casey_forelock',(-.042,.835,.389),
+                  lambda p:.53*wwindow(p[2],.303,.34,.432,.474)*wwindow(p[1],.747,.778,.817,.844)*
+                  smooth(.026,.066,abs(p[0])),True)
+add_terminal_link('neck','casey_mane',(-.050,.751,.239),
+                  lambda p:.68*wwindow(p[2],.112,.170,.274,.329)*wwindow(p[1],.643,.691,.784,.825)*
+                  smooth(.021,.062,abs(p[0])),True)
+add_terminal_link('chest','casey_mane_back',(-.046,.730,.125),
+                  lambda p:.45*wwindow(p[2],.048,.095,.175,.218)*wwindow(p[1],.664,.699,.759,.800)*
+                  smooth(.021,.073,abs(p[0])),True)
 
 # Replace the generated low foreleg blend with a local, overlapping chain.
 # In particular, a planted hoof must not stretch toward the opposite shoulder.

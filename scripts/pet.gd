@@ -355,7 +355,7 @@ func _ready() -> void:
 			feet.flyer = self
 			feet.animator = anim
 			sk.add_child(feet)
-		if who=="casey" and sk.find_bone("casey_hat")>=0:
+		if who=="casey" and sk.find_bone("casey_tail_tip")>=0:
 			_casey_overdrive = CASEY_OVERDRIVE.new()
 			_casey_overdrive.name = "CaseyOverdrive"
 			sk.add_child(_casey_overdrive)
@@ -886,7 +886,6 @@ func _physics_process(dt: float) -> void:
 		_casey_dust_wait = maxf(0.0,_casey_dust_wait-dt)
 		if is_instance_valid(_casey_bottle):
 			_casey_bottle.overdrive = _casey_overdrive.bottle_trail
-			_casey_bottle.overdrive_mouth = _casey_overdrive.mouth_sample
 	if _casey_arc >= 0.0 and (not controlled or menu_input_blocked or not can_return_to_checkpoint()):
 		_casey_end_swing()
 	_penguin_wait = maxf(0.0, _penguin_wait - dt)
@@ -1309,6 +1308,7 @@ func _casey_actions(inp: Dictionary, on_floor: bool, dt: float) -> bool:
 		_casey_bottle = Booze.new().build(self)
 		_casey_bottle.scripted = true
 		_casey_bottle.keep_after_drink = true
+		_casey_bottle.saddle_mount = true
 		add_child(_casey_bottle)
 	if _casey_arc >= 0.0:
 		_casey_arc += dt
