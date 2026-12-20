@@ -252,6 +252,20 @@ func _summit() -> void:
 	if ring == null:                                                   # (it's the centrepiece: in it goes)
 		ring = Kit.place(self, "boxing_ring", b + Vector3(0, -0.35, 3.5), 0.0, 9.0, "")
 		placed["boxing_ring"] = 1
+	var ring_physics = preload("res://scripts/bear_ring_collision.gd")
+	ring_physics.install(ring)
+	var bear = main.folk.by_name.get("The Bear") if main.folk else null
+	if ring and bear:
+		# His old ground-level home is under the solid canvas, close to the
+		# back ropes. Seat him inside the arena before physics starts.
+		var stand := ring.to_local(bear.home)
+		if Rect2(-2.8,-4.0,6.4,6.9).has_point(Vector2(stand.x,stand.z)):
+			stand.x = clampf(stand.x,-1.25,2.0)
+			stand.z = clampf(stand.z,-2.45,1.43)
+			stand.y = ring_physics.DECK_TOP + .07
+			bear.home = ring.to_global(stand)
+			bear.global_position = bear.home
+			bear.target = bear.home
 	var belt := put("champ_belt", b + Vector3(6.5, 0, -1.0), -0.5, 1.6)
 	var finish = preload("res://scripts/bear_summit_dressing.gd")
 	finish.weather_kit(ring, false)

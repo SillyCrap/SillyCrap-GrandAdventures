@@ -391,7 +391,7 @@ func _split_move(control: Control, dir: Vector2i) -> void:
 
 
 func _split_highlight() -> void:
-	if not visible or not main.local_split_menu_mode():
+	if not visible or page == "graphics" or not main.local_split_menu_mode():
 		if is_instance_valid(split_ring):
 			split_ring.hide()
 		return
@@ -798,6 +798,56 @@ func _graphics_page() -> Control:
 	return p
 
 
+var graphics_marked: Button
+var graphics_arrow: Label
+var graphics_selected_fill: StyleBoxFlat
+var graphics_selected_focus: StyleBoxFlat
+
+
+func _graphics_highlight() -> void:
+	var next: Button
+	if visible and page == "graphics":
+		var selection := _split_selection()
+		if not main.local_split_menu_mode():
+			var native := get_viewport().gui_get_focus_owner()
+			if _split_focus_valid(native,pages[page]):
+				selection = native
+		next = selection as Button
+	if next == graphics_marked:
+		return
+	if is_instance_valid(graphics_marked):
+		for state: String in ["normal","hover","pressed","focus"]:
+			graphics_marked.remove_theme_stylebox_override(state)
+		if is_instance_valid(graphics_arrow):
+			graphics_arrow.queue_free()
+			graphics_arrow = null
+	graphics_marked = next
+	if not is_instance_valid(next):
+		return
+	if graphics_selected_fill == null:
+		graphics_selected_fill = next.get_theme_stylebox("normal").duplicate() as StyleBoxFlat
+		graphics_selected_fill.bg_color = Color("#285885")
+		graphics_selected_fill.border_color = Color("#A1E8FF")
+		graphics_selected_fill.set_border_width_all(4)
+		graphics_selected_focus = graphics_selected_fill.duplicate() as StyleBoxFlat
+		graphics_selected_focus.draw_center = false
+		graphics_selected_focus.shadow_size = 0
+	for state: String in ["normal","hover","pressed"]:
+		next.add_theme_stylebox_override(state,graphics_selected_fill)
+	next.add_theme_stylebox_override("focus",graphics_selected_focus)
+	# A solid fill and a shape remain distinguishable on small split views
+	# and are not dependent on noticing a thin, colored border.
+	graphics_arrow = Label.new()
+	graphics_arrow.name = "GraphicsSelectionArrow"
+	graphics_arrow.text = "›"
+	graphics_arrow.add_theme_font_size_override("font_size",32)
+	graphics_arrow.add_theme_color_override("font_color",Color("#F5FCFF"))
+	graphics_arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	next.add_child(graphics_arrow)
+	graphics_arrow.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
+	graphics_arrow.position.x = 12
+
+
 func _refresh_graphics() -> void:
 	var ssr_supported := GameGraphics.supports_screen_reflections()
 	frame_test_button.disabled = main.player(by_slot) == null
@@ -1193,6 +1243,7 @@ func _show_me() -> void:
 
 func _process(dt: float) -> void:
 	_split_highlight()
+	_graphics_highlight()
 	if visible and _player_rect() != fit_rect:
 		_fit_to_player()
 	if visible and page == "main" and me_holder:                       # the little model: bob, sway, a squash
