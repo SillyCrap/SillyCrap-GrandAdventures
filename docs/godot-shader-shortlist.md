@@ -10,6 +10,14 @@ Reviewed 2026-12-19 against the Grand Adventures art checklist. These examples a
 | 4 | [Rising Column on One Quad, gennai](https://godotshaders.com/shader/smoke-shader-rising-column-on-one-quad/) · MIT | Upgrade one chimney or campfire plume first. Compare light wisps at a natural distance, then consider selected other stationary sources. | The card approximates lighting and does not replace world fog. Keep Casey's trailing sprint puffs, Mount Gloom's ash, and the externally visible Bog cloud as distinct effects. Limit transparent screen coverage in split-screen. |
 | 5 | [Triplanar Stochastic Terrain, DevUndead](https://godotshaders.com/shader/triplanar-stochastic-terrain-shader/) · MIT | Reference for breaking obvious texture repetition on one near cliff face. Try an albedo-only texture variation in the existing biome material first. | The original mixes several channels and takes multiple samples. Do not install it over the whole world, swap the current biome mask, or run the full version on Android without measuring it. Geometry still has to provide the mountain's silhouette. |
 
+## First project adaptations on main
+
+- **Wind-Bell:** Snow deposits unevenly along one front gate eave and leaves a little exposed green tile. Uses the existing render batch and texture; no extra draw or collision. [QA](../tests/windbell_gate_drift_qa.gd).
+- **Honey Bog:** One measured apron of the southern honey pool gets a damp sheen, with no new overlay, geometry, or change to the honey. Player 2 can still walk the nearby route. [QA](../tests/bog_wet_apron_qa.gd).
+- **Summit Camp:** One small moon-gray plume replaces the old ash emitter on that campfire only, sways with local gusts, and fades at range. Player 2 still lights and saves the original checkpoint; other campfires retain their usual smoke. [QA](../tests/summit_fire_wisp_qa.gd).
+
+Native Godot logic and scoped Compatibility visual checks passed. No physical-device, map-wide or Forward+ performance claim. The untouched upstream text files are still reference copies, and other candidates are not installed.
+
 ## Downloaded copies
 
 The five reviewed upstream code snippets and their notices are stored as [inactive reference files](shader-reference-downloads/README.md). The files end in `.gdshader.txt` intentionally so no game scene or Godot import is changed.

@@ -168,6 +168,7 @@ func build(high: Node3D) -> Node3D:
 					Vector3(cx,0.42+row*0.64,z+1.50)))
 	var gate := Architecture.paifang(12.0,4.4)
 	gate.name = "OpenHoofGate"; gate.position = Vector3(0,0.025,8.5); add_child(gate)
+	preload("res://scripts/visual/wind_bell_gate_drift.gd").install(gate)
 	_sign(Vector3(0,3.53,9.01),"WIND-BELL FORTRESS",4.5,0.63)
 	_sign(Vector3(3.35,1.13,12.9),"CAUTION: LOUD BELLS",2.9,0.56)
 	# A broad sheltered barn and loft behind the courtyard, with stock and milk churns outside.

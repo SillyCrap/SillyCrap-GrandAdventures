@@ -73,9 +73,27 @@ var y := 0.0
 const SHORE := """
 shader_type spatial;
 render_mode cull_back, blend_mix;
+// Local wet-film noise adapted from Wet Floor Overlay with Puddles,
+// copyright (c) 2026 gennai (MIT). Full notice/source:
+// docs/shader-reference-downloads/{MIT.txt,wet-floor.gdshader.txt}
+instance uniform float bog_wet_apron = 0.0;
 varying vec3 local_pos;
+varying vec2 film_world;
 void vertex() {
 	local_pos = VERTEX;
+	film_world = (MODEL_MATRIX * vec4(VERTEX,1.0)).xz;
+}
+float wf_hash(vec2 p) {
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
+}
+float wf_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(wf_hash(i), wf_hash(i + vec2(1.0,0.0)), f.x),
+		mix(wf_hash(i + vec2(0.0,1.0)), wf_hash(i + vec2(1.0)), f.x), f.y);
 }
 float fn(vec2 p) {
 	vec2 f = fract(p);
@@ -102,6 +120,27 @@ void fragment() {
 		* (0.76 + grain * 0.55);
 	ROUGHNESS = mix(0.29, 0.88, smoothstep(0.23, 0.72, COLOR.g + relief * 0.18));
 	SPECULAR = 0.37;
+	// Reuse the same surface/contact geometry and dry trail mask. Only the
+	// east apron of the southern pool is wet; G describes distance from its
+	// measured waterline and position.y is height relative to the basin.
+	if (bog_wet_apron > 0.01) {
+		float arc = smoothstep(0.882,0.974,dot(normalize(local_pos.xz),vec2(0.86,0.510294)));
+		float fringe = smoothstep(0.15,0.28,COLOR.g) * (1.0-smoothstep(0.48,0.79,COLOR.g));
+		float low = smoothstep(-0.31,-0.265,local_pos.y) * (1.0-smoothstep(0.08,0.43,local_pos.y));
+		float contact = arc * fringe * low * COLOR.b;
+		if (contact > 0.003) {
+			vec2 p = film_world * 1.29 + vec2(12.7, -5.3);
+			float field = wf_noise(p)*0.63 + wf_noise(p*2.03+11.7)*0.26 + wf_noise(p*4.12+23.3)*0.11;
+			float film = contact * mix(0.69,1.0,smoothstep(0.34,0.66,field)) * bog_wet_apron;
+			float depression = smoothstep(0.52,0.62,field) * film;
+			// Darken existing sediment, don't place a separate water mesh.
+			// Prefer a softened glint under the real lights, never a sky tint.
+			ALBEDO *= mix(vec3(1.0),vec3(0.58,0.60,0.52),film);
+			ROUGHNESS = mix(ROUGHNESS,0.35,film);
+			ROUGHNESS = mix(ROUGHNESS,0.24,depression*0.76);
+			SPECULAR = mix(SPECULAR,0.55,depression);
+		}
+	}
 	ALPHA = COLOR.r * smoothstep(0.03, 0.31, grain);
 }
 """
@@ -1636,7 +1675,7 @@ func _marsh_shore(pool: Vector3, key: int, terrain, shore: PackedFloat32Array) -
 			var fade := smoothstep(0.0, 0.15, t) * (1.0 - smoothstep(0.38, 0.99, t))
 			var upland := 1.0 - smoothstep(y+0.05,y+0.75,h)
 			var track := 0.32 if trail_near(Vector2(pool.x,pool.y)+off,1.25) else 1.0
-			st.set_color(Color(fade * upland * track, t, 0))
+			st.set_color(Color(fade * upland * track, t, 1.0 if track > 0.9 else 0.0))
 			st.add_vertex(Vector3(off.x, h - y + 0.038, off.y))
 	for ring in RINGS:
 		for j in SIDES:
@@ -1656,6 +1695,7 @@ func _marsh_shore(pool: Vector3, key: int, terrain, shore: PackedFloat32Array) -
 	mi.name = "MarshShore" + str(key + 1)
 	mi.mesh = st.commit()
 	mi.material_override = _shore_finish
+	mi.set_instance_shader_parameter("bog_wet_apron",1.0 if key == 0 else 0.0)
 	mi.position = Vector3(pool.x, y, pool.y)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)

@@ -2,7 +2,7 @@
 
 This is the shared handoff for humans and coding assistants. It tracks what is open, what has evidence, and what can safely be picked up next. Keep it on `main` so work on separate branches doesn't create separate backlogs. Use the [concept-art scorecard](https://github.com/SillyCrap/SillyCrap-GrandAdventures/blob/dot/post-preview23-fixes/docs/world-area-fidelity.md) for area grades and detailed art notes, not as a second queue.
 
-For third-party rendering ideas, start with the [shared Godot shader shortlist](godot-shader-shortlist.md). It records fit, licensing, first test sites and when not to import an example.
+For third-party rendering ideas, start with the [shared Godot shader shortlist](godot-shader-shortlist.md). The first three localized adaptations (Wind-Bell eave, Honey Bog damp apron, Summit Camp smoke) are on main; see their project tests in the shortlist before using the techniques elsewhere. It records fit, licensing, first test sites and when not to import an example.
 
 ## How to use it
 

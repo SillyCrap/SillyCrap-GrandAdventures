@@ -29,6 +29,7 @@ static func install(level: Node3D) -> void:
 			continue
 		var fire := Campfire.new().build(at + Vector3.UP*.015,row[2])
 		fire.name = row[0]
+		fire.use_summit_wisp = fire.name == &"SummitCampFire"
 		level.add_child(fire)
 		level.campfires.append(fire)
 		if fire.name == &"SummitCampFire":
