@@ -25,7 +25,7 @@ tarnish and scratches. The original rolled Horny Weed model keeps its
 painted UVs and matte leaf fibers. Only the amber honey glows when the
 checkpoint lights, with a warm local light and honey-colored 3D smoke from
 the rolled tip. The plume leans into the local mountain wind, and two
-short tapered smoke strokes follow the same gust. The strokes are
+long, tapered ribbons unfurl and twist downwind. The ribbons are
 close-range accents; the softer plume remains visible from farther away.
 The slate, bowl and roll are decorative: the trigger and
 all five surveyed return pads are unchanged. The internal `Campfire`

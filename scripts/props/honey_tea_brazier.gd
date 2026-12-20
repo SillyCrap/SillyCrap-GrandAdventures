@@ -112,7 +112,7 @@ func _add_whips() -> void:
 	_whips.name = "HoneySmokeWhips"
 	_whips.mesh = _whip_mesh
 	_whips.position = ROLL_TIP
-	_whips.custom_aabb = AABB(Vector3(-.9,0,-.9),Vector3(1.8,1.2,1.8))
+	_whips.custom_aabb = AABB(Vector3(-1.65,0,-1.65),Vector3(3.3,1.35,3.3))
 	_whips.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_whips.visibility_range_end = 17.0
 	var ink := ShaderMaterial.new()

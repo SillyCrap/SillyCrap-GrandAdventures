@@ -4,42 +4,50 @@ render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabl
 uniform vec2 downwind = vec2(0.0);
 uniform float phase_seed = 0.0;
 varying float life;
+varying float fold;
 
-vec3 curl_at(float t, float age, float lane) {
-	vec2 axis = length(downwind) > .019 ? normalize(downwind) : vec2(1.0, 0.0);
+vec3 ribbon_at(float t, float age, float lane) {
+	float speed = length(downwind);
+	vec2 axis = speed > .001 ? downwind / speed : vec2(1.0, 0.0);
 	vec2 side = vec2(-axis.y, axis.x);
-	float angle = t * 5.15 - 1.63;
-	float r = (.096 + lane * .021) * (.89 + age * .49);
-	float sign_lane = mix(1., -1., lane);
-	float lift = .14 + age * .53;
-	vec2 curl = downwind * pow(lift / 1.36, 1.28);
-	curl += axis * (.028 + t * .19 + (sin(angle) - sin(-1.63)) * r);
-	curl += side * ((.023 + .046 * (1.0 - cos(t * PI))) * sign_lane);
-	curl += downwind * t * (.39 + age * .28);
-	return vec3(curl.x, lift + t * .245 + (cos(angle) - cos(-1.63)) * r, curl.y);
+	float gust = smoothstep(.012, .18, speed);
+	float wave = t * 9.4 - age * 10.5 + lane * 2.0;
+	float sweep = mix(.64, 1.0, smoothstep(.0, .56, age));
+	float bend = pow(t, 1.62);
+	vec2 stream = axis * (gust * (1.32 - lane * .22) * sweep * bend);
+	stream += side * bend * gust * (sin(wave) * .20 + mix(.12,-.19,lane));
+	float rise = (1.19 - lane * .30 - gust * .53) * t;
+	rise += sin(wave + .65) * t * gust * .16;
+	return vec3(stream.x, .07 + rise + lane * t * .05, stream.y);
 }
 
 void vertex() {
 	float t = UV.x;
 	float lane = UV2.x;
-	life = fract(TIME * .41 + phase_seed + lane * .52);
-	vec3 center = curl_at(t, life, lane);
-	vec3 tangent = normalize(curl_at(t + .008, life, lane) - curl_at(t - .008, life, lane));
-	mat4 to_local = inverse(MODEL_MATRIX);
-	vec3 view_axis = (to_local * vec4(INV_VIEW_MATRIX[2].xyz, 0.0)).xyz;
+	life = fract(TIME * .46 + phase_seed + lane * .49);
+	vec3 center = ribbon_at(t, life, lane);
+	vec3 tangent = normalize(ribbon_at(min(t + .008, 1.0), life, lane) - ribbon_at(max(t - .008, 0.0), life, lane));
+	vec3 view_axis = (inverse(MODEL_MATRIX) * vec4(INV_VIEW_MATRIX[2].xyz, 0.0)).xyz;
 	vec3 width_dir = cross(tangent, view_axis);
 	if (length(width_dir) < .01) {
 		width_dir = cross(tangent, abs(tangent.y) < .9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0));
 	}
-	float width = (.021 - lane * .004) * pow(max(.001, sin(PI * t)), .68);
-	VERTEX = center + normalize(width_dir) * UV.y * width;
+	width_dir = normalize(width_dir);
+	vec3 edge_axis = normalize(cross(tangent, width_dir));
+	fold = sin(t * 8.7 - life * 9.6 + lane * 1.8);
+	float twist = fold * t * .96;
+	width_dir = width_dir * cos(twist) + edge_axis * sin(twist);
+	float width = (.080 - lane * .016) * pow(max(.001, sin(PI * t)), .62);
+	VERTEX = center + width_dir * UV.y * width;
 }
 
 void fragment() {
-	float duration = smoothstep(.045, .17, life) * (1.0 - smoothstep(.50, .87, life));
-	float stroke = 1.0 - smoothstep(.23, 1.0, abs(UV.y));
-	float tips = smoothstep(0.0, .12, UV.x) * (1.0 - smoothstep(.60, 1.0, UV.x));
-	ALBEDO = mix(vec3(.92, .57, .19), vec3(1.0, .84, .53), stroke * .78);
-	float gust = mix(.25, 1.0, smoothstep(.015, .065, length(downwind)));
-	ALPHA = duration * stroke * tips * .56 * gust;
+	float duration = smoothstep(.015, .16, life) * (1.0 - smoothstep(.61, .97, life));
+	float across = abs(UV.y);
+	float soft_edge = 1.0 - smoothstep(.28, 1.0, across);
+	float tip = smoothstep(0.0, .13, UV.x) * (1.0 - smoothstep(.72, 1.0, UV.x));
+	float satin = .52 + fold * .27 - UV.y * .12;
+	ALBEDO = mix(vec3(.78, .41, .12), vec3(1.0, .82, .50), satin);
+	float gust = mix(.20, 1.0, smoothstep(.018, .096, length(downwind)));
+	ALPHA = duration * soft_edge * tip * .61 * gust;
 }
