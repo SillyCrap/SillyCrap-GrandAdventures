@@ -200,6 +200,7 @@ func build() -> MountainLevel:
 	_trees()
 	_details()
 	_pockets()
+	preload("res://scripts/trail_markets.gd").install(self)
 	_far_mountains()
 	return self
 
