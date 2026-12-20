@@ -9,6 +9,7 @@ const DISTRICTS := [
 	["WalterFlightLookout", Vector3(55,105,-594), "FLIGHT LOOKOUT", "green"],
 	["EastCliffHomes", Vector3(118,106,-612), "CLIFF HOMES", "grey"],
 ]
+const EAST_BRIDGE := preload("res://scripts/visual/spires_covered_east_bridge.gd")
 const HEIGHT := 2.3
 const DECK_HALF := 11.7
 const EDGE := 13.25
@@ -34,6 +35,8 @@ func build(mountain: Node = null) -> Node3D:
 	for index in DISTRICTS.size():
 		_build_district(index)
 	preload("res://scripts/visual/spires_penguin_residents.gd").install(self)
+	if _mountain:
+		EAST_BRIDGE.install(self,_mountain)
 	return self
 
 
@@ -77,8 +80,10 @@ func _gallery(bank: float, index: int) -> void:
 	_rail(Vector3(-DECK_HALF,HEIGHT,s*EDGE),Vector3(DECK_HALF,HEIGHT,s*EDGE))
 	var launch := index == 0 and s > 0.0
 	var receive := index == 1 and s > 0.0
-	_rail(Vector3(-DECK_HALF,HEIGHT,FLIGHT_Z+FLIGHT_HALF if receive else s*LANDING),Vector3(-DECK_HALF,HEIGHT,s*EDGE))
-	_rail(Vector3(DECK_HALF,HEIGHT,FLIGHT_Z+FLIGHT_HALF if launch else s*LANDING),Vector3(DECK_HALF,HEIGHT,s*EDGE))
+	_end_rail(-DECK_HALF,s,FLIGHT_Z+FLIGHT_HALF if receive else s*LANDING,
+		_mountain != null and index==2 and s<0.)
+	_end_rail(DECK_HALF,s,FLIGHT_Z+FLIGHT_HALF if launch else s*LANDING,
+		_mountain != null and index==1 and s<0.)
 	if launch or receive:
 		_gorge_lip(1.0 if launch else -1.0)
 	# Give Larry's wider body a full-width approach; this short ledge
@@ -110,6 +115,14 @@ func _gallery(bank: float, index: int) -> void:
 		_foundation(Vector3(x,HEIGHT-.39,s*11.62),1.15)
 	for x in [-9.0, -4.55, 4.35, 8.75]:
 		_box("timber",Vector3(x,HEIGHT+.048,s*8.43),Vector3(.073,.055,.71))
+
+
+func _end_rail(x:float,bank:float,inside:float,covered_open:bool) -> void:
+	if covered_open:
+		_rail(Vector3(x,HEIGHT,EAST_BRIDGE.APPROACH_Z-EAST_BRIDGE.OPENING_HALF),
+			Vector3(x,HEIGHT,bank*EDGE))
+	else:
+		_rail(Vector3(x,HEIGHT,inside),Vector3(x,HEIGHT,bank*EDGE))
 
 
 func _gorge_lip(wing: float) -> void:
