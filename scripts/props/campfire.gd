@@ -62,11 +62,13 @@ void fragment() {
 
 
 
-func build(at: Vector3) -> Campfire:
+func build(at: Vector3, pass_radius := 0.0) -> Campfire:
 	position = at
 	_phase = fposmod(at.x * 0.37 + at.z * 0.23, TAU)
 	set_process(false)
 	var col := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = Vector3(3, 3, 4)
+	if pass_radius > 0.0:
+		b.size = Vector3(pass_radius*2.0,3.0,pass_radius*2.0)
 	col.shape = b; col.position.y = 1.5
 	add_child(col)
 	for k in 4:                                                  # logs

@@ -136,6 +136,7 @@ func _ready() -> void:
 	larry.friend = stiffles
 	level.campfires[0].light_up()
 	Game.set_checkpoint(level.campfires[0].checkpoint_position())
+	preload("res://scripts/upper_route_checkpoints.gd").install(level)
 	sfx = AudioStreamPlayer.new()
 	add_child(sfx)
 	banter = BanterDirector.new().setup(self)                      # chatter, comments, reactions
