@@ -46,6 +46,10 @@ var blades: Array[int] = []
 var toe_markers: Array[Vector3] = []
 var hind: Array[Vector3i] = []
 var rear_toes: Array[Vector3] = []
+var _front_digits: Array[Vector2i] = []
+var _rear_digits: Array[Vector2i] = []
+var _front_mesh_toes: Array[Vector3] = []
+var _rear_mesh_toes: Array[Vector3] = []
 
 func _ready() -> void:
 	var sk := get_skeleton()
@@ -79,6 +83,13 @@ func _ready() -> void:
 				rear_toes.append(Vector3.ZERO)
 			var toe_in_bind := Vector3(-.084,.012,.229) if side=="L" else Vector3(.084,.012,.229)
 			toe_markers.append(sk.get_bone_global_rest(ankles.back()).affine_inverse()*toe_in_bind)
+			var fd := Vector2i(sk.find_bone("forepastern."+side),sk.find_bone("forecoffin."+side))
+			var rd := Vector2i(sk.find_bone("hindpastern."+side),sk.find_bone("hindcoffin."+side))
+			_front_digits.append(fd)
+			_rear_digits.append(rd)
+			_front_mesh_toes.append(sk.get_bone_global_rest(fd.y).affine_inverse()*toe_in_bind if fd.y>=0 else Vector3.ZERO)
+			var rear_tip := Vector3(-.092,.007,-.236) if side=="L" else Vector3(.092,.007,-.236)
+			_rear_mesh_toes.append(sk.get_bone_global_rest(rd.y).affine_inverse()*rear_tip if rd.y>=0 else Vector3.ZERO)
 
 	for i in 9:
 		var prefix := "casey_lock_%d_" % i
@@ -168,6 +179,8 @@ func _process_modification_with_delta(delta: float) -> void:
 		else:
 			_pose(sk,chain.z,.51*sin(t))
 			_pose(sk,chain.w,-.63*maxf(0.0,sin(t-.70)))
+	# Apply once across the rig, not a second time for the other hind leg.
+	_update_secondary(sk)
 	_update_groom(sk,delta)
 
 ## Hip protracts/retracts the leg. The stifle and hock flex together on recovery.
@@ -182,16 +195,20 @@ func _pose_hind_stride(sk: Skeleton3D, chain: Vector4i, joints: Vector3i, i: int
 	_pose(sk,chain.w,-.12*push)
 	_pose(sk,joints.y,-.18-.94*recovery-.14*load+.14*push)
 	_pose(sk,joints.z,.05+.42*load-.26*recovery-.16*push)
+	var digits := _rear_digits[i]
+	var rebound := smoothstep(.49,.66,t)*(1.0-smoothstep(.70,.98,t))
+	if digits.x>=0 and digits.y>=0:
+		# The pastern yields on load; the hoof tip follows on a later beat.
+		_pose(sk,digits.x,.13*load-.17*recovery+.045*push)
+		_pose(sk,digits.y,.09*rebound-.065*push)
 	# A small stance correction prevents slipping below the level test plane.
 	# Actual gameplay must supply the dynamic floor target.
 	if t<.48:
-		var toe := sk.get_bone_global_pose(joints.z)*rear_toes[i]
+		var toe := sk.get_bone_global_pose(digits.y)*_rear_mesh_toes[i] if digits.y>=0 else sk.get_bone_global_pose(joints.z)*rear_toes[i]
 		var pivot := sk.get_bone_global_pose(joints.y).origin
 		var forward := toe.z-pivot.z
 		if toe.y<surface_y and forward>.03:
 			_rotate_x(sk,joints.y,clampf((toe.y-surface_y-.008)/forward,-.30,.0)*blend)
-
-	_update_secondary(sk)
 
 func _update_bottle(sk: Skeleton3D) -> void:
 	if _native_bottle<0 or not is_instance_valid(attached_bottle):
@@ -225,9 +242,9 @@ func _update_secondary(sk: Skeleton3D) -> void:
 		return
 	# Speed lifts the dock. The two softer sections trail with progressively
 	# delayed ripples, then uncurl after the dock returns.
-	_rotate_x(sk,_tail.x,(.87+.055*sin(tail_phase))*tail_stream)
-	_rotate_x(sk,_tail.y,(.21+.14*sin(tail_phase-.86))*tail_lag)
-	_rotate_x(sk,_tail.z,(.06+.22*sin(tail_phase-1.74))*tail_lag)
+	_rotate_x(sk,_tail.x,(1.20+.080*sin(tail_phase))*tail_stream)
+	_rotate_x(sk,_tail.y,(.28+.19*sin(tail_phase-.86))*tail_lag)
+	_rotate_x(sk,_tail.z,(.08+.28*sin(tail_phase-1.74))*tail_lag)
 	_rotate_axis(sk,_tail.y,Vector3.UP,.10*sin(tail_phase-.52)*tail_lag)
 	_rotate_axis(sk,_tail.z,Vector3.UP,.20*sin(tail_phase-1.25)*tail_lag)
 
@@ -367,7 +384,16 @@ func _place_front_toe(sk: Skeleton3D, i: int, drag: float, catch_step: float) ->
 	var desired_foot := Basis(Vector3.RIGHT,tilt)*rest_foot
 	# Toe hovers just over the test plane on the skid, only lifting to catch.
 	var ground_target := Vector3(rest_toe.x,rest_toe.y+surface_y+.005+.065*catch_step,rest_toe.z-.055-.14*drag+.055*catch_step-.14*face_plant)
-	var desired_fetlock := ground_target-desired_foot*toe_markers[i]
+	var toes := _front_digits[i]
+	var local_tip := toe_markers[i]
+	if toes.x>=0 and toes.y>=0:
+		# A little roll follows the ankle through the buckle and recovery,
+		# but the toe target below is recalculated from the actual hoof.
+		_pose(sk,toes.x,.16*drag-.13*catch_step)
+		_pose(sk,toes.y,-.12*drag+.09*catch_step)
+		var ankle_pose := sk.get_bone_global_pose(fetlock)
+		local_tip = ankle_pose.affine_inverse()*(sk.get_bone_global_pose(toes.y)*_front_mesh_toes[i])
+	var desired_fetlock := ground_target-desired_foot*local_tip
 	var distal := sk.get_bone_global_pose(fetlock).origin-sk.get_bone_global_pose(carpus).origin
 	var lower_pitch := .12+.57*drag-.18*catch_step
 	var lower_dir := Vector3(0,-cos(lower_pitch),-sin(lower_pitch))
@@ -388,8 +414,8 @@ func _place_front_toe(sk: Skeleton3D, i: int, drag: float, catch_step: float) ->
 	_aim_segment(sk,shoulder,elbow,joint)
 	_aim_segment(sk,elbow,carpus,end-joint)
 	_aim_segment(sk,carpus,fetlock,Vector2(lower_dir.z,lower_dir.y))
-	var current_toe := sk.get_bone_global_pose(fetlock).basis * toe_markers[i]
-	var wanted_toe := desired_foot*toe_markers[i]
+	var current_toe := sk.get_bone_global_pose(fetlock).basis * local_tip
+	var wanted_toe := desired_foot*local_tip
 	_rotate_x(sk,fetlock,wrapf(atan2(current_toe.y,current_toe.z)-atan2(wanted_toe.y,wanted_toe.z),-PI,PI)*blend)
 
 func _aim_segment(sk: Skeleton3D, parent: int, child: int, desired: Vector2) -> void:

@@ -167,9 +167,15 @@ static func _casey_pitch(sk: Skeleton3D, bone: int, radians: float) -> void:
 static func _pose_casey_stride(sk: Skeleton3D, c: Array[int], fore: bool, phase: float) -> void:
 	const STANCE := .62
 	var u := clampf((phase-STANCE)/(1.0-STANCE),0.0,1.0)
-	var lift := pow(sin(PI*u),1.45)
+	var lift := pow(sin(PI*u),2.0)
 	var front := .088 if fore else .090
-	var z := lerpf(front,-front,phase/STANCE) if phase<STANCE else lerpf(-front,front,smoothstep(0.0,1.0,u))
+	# Keep the planted sweep linear; carry its actual slope into and out
+	# of swing instead of stopping the hoof abruptly at both joins.
+	var ground_velocity := -2.0*front/STANCE
+	var swing_tangent := ground_velocity*(1.0-STANCE)
+	var z := front+ground_velocity*phase if phase<STANCE else _casey_hermite(-front,front,swing_tangent,swing_tangent,u)
+	var late_recovery := _casey_swing_wave(u,.60)
+	var early_recovery := _casey_swing_wave(u,.40)
 	var rest := _casey_yz(sk.get_bone_global_rest(c[4]).origin)
 	var roll := .15*smoothstep(.51,.62,phase)*(1.0-smoothstep(.62,.74,phase))
 	# Both soles were flattened to the same height in the rebaked rig.
@@ -179,12 +185,14 @@ static func _pose_casey_stride(sk: Skeleton3D, c: Array[int], fore: bool, phase:
 	# Elevate the forearm from the scapula and retract the upper arm early
 	# in swing. The hind femur stays ahead of the hip throughout its cycle.
 	if fore:
-		_casey_pitch(sk,c[0],-.27*lift)
+		# The scapula leads the forearm; it starts to release while the
+		# lower leg is still carrying the hoof forward.
+		_casey_pitch(sk,c[0],-.27*early_recovery)
 		var elbow_base := _casey_yz(sk.get_bone_global_rest(c[2]).origin-sk.get_bone_global_rest(c[1]).origin)
-		_casey_aim(sk,c[1],c[2],elbow_base+Vector2(z*.25+.085*lift,-.004+.06*lift))
+		_casey_aim(sk,c[1],c[2],elbow_base+Vector2(z*.25+.085*late_recovery,-.004+.06*late_recovery))
 	else:
 		var stifle_base := _casey_yz(sk.get_bone_global_rest(c[1]).origin-sk.get_bone_global_rest(c[0]).origin)
-		_casey_aim(sk,c[0],c[1],stifle_base+Vector2(z*.22+.105*lift*smoothstep(.0,.32,u),.050*lift))
+		_casey_aim(sk,c[0],c[1],stifle_base+Vector2(z*.22+.105*early_recovery*smoothstep(.0,.32,u),.050*late_recovery))
 	# On the fore leg the wrist travels forward of the elbow-to-fetlock
 	# chord. On the hind leg the hock points back and its cannon swings forward.
 	var proximal := c[2] if fore else c[1]
@@ -205,7 +213,8 @@ static func _pose_casey_stride(sk: Skeleton3D, c: Array[int], fore: bool, phase:
 	# Preserve a near-flat hoof in stance; unload and point the hoof down
 	# at breakover, then extend near the end of swing before it touches.
 	var compliance := .10*smoothstep(.10,.30,phase)*(1.0-smoothstep(.32,.55,phase))
-	var toe_drop := roll+.34*smoothstep(0.0,.35,u)*(1.0-smoothstep(.57,1.0,u))
+	var toe_phase := u-.18*u*(1.0-u)
+	var toe_drop := roll+.34*smoothstep(0.0,.35,toe_phase)*(1.0-smoothstep(.57,1.0,toe_phase))
 	if u>0.0:
 		# Measured silhouettes from Muybridge plate 574, indexed in swing:
 		# breakover, tuck, forward knee, then extension before contact.
@@ -228,20 +237,47 @@ static func _pose_casey_stride(sk: Skeleton3D, c: Array[int], fore: bool, phase:
 			lower_goal = upper_goal.normalized().rotated(clampf(angle,-.83,.83))
 		_casey_aim(sk,proximal,hinge,upper_goal)
 		_casey_aim(sk,hinge,c[4],lower_goal)
-		toe_drop = lerpf(toe_drop,deg_to_rad(_casey_trace(timing,toe,u)),carry)
+		toe_drop = lerpf(toe_drop,deg_to_rad(_casey_trace(timing,toe,toe_phase)),carry)
 	var absolute_hoof := Basis(Vector3.RIGHT,toe_drop)*sk.get_bone_global_rest(c[4]).basis.orthonormalized()
 	var parent_frame := _casey_global(sk,sk.get_bone_parent(c[4])).basis.orthonormalized()
 	sk.set_bone_pose_rotation(c[4],(parent_frame.inverse()*absolute_hoof).get_rotation_quaternion())
-	_casey_pitch(sk,c[5],compliance-.19*lift)
-	_casey_pitch(sk,c[6],-.70*compliance+.22*lift+.25*roll)
+	_casey_pitch(sk,c[5],compliance-.19*_casey_swing_wave(u,.56))
+	_casey_pitch(sk,c[6],-.70*compliance+.22*_casey_swing_wave(u,.65)+.25*roll)
 
 
 
 static func _casey_trace(times: PackedFloat32Array, degrees: PackedFloat32Array, t: float) -> float:
 	for i in range(1,times.size()):
 		if t<=times[i]:
-			return lerpf(degrees[i-1],degrees[i],smoothstep(times[i-1],times[i],t))
+			var span := times[i]-times[i-1]
+			var u := clampf((t-times[i-1])/span,0.0,1.0)
+			return _casey_hermite(degrees[i-1],degrees[i],
+				_casey_trace_slope(times,degrees,i-1)*span,
+				_casey_trace_slope(times,degrees,i)*span,u)
 	return degrees[-1]
+
+
+# Let the measured silhouette landmarks flow through one another, except
+# at genuine reversals. A monotone tangent avoids extra folds/overshoot.
+static func _casey_trace_slope(times: PackedFloat32Array, values: PackedFloat32Array, i: int) -> float:
+	if i<=0 or i==times.size()-1:
+		return 0.0
+	var a := (values[i]-values[i-1])/(times[i]-times[i-1])
+	var b := (values[i+1]-values[i])/(times[i+1]-times[i])
+	return 2.0*a*b/(a+b) if a*b>0.0 else 0.0
+
+
+static func _casey_hermite(a: float, b: float, da: float, db: float, u: float) -> float:
+	var uu := u*u
+	var uuu := uu*u
+	return (2.0*uuu-3.0*uu+1.0)*a+(uuu-2.0*uu+u)*da+(-2.0*uuu+3.0*uu)*b+(uuu-uu)*db
+
+
+# The curve reaches the same amplitude but shifts its peak without moving the
+# toe-off/touchdown boundaries or adding velocity to either endpoint.
+static func _casey_swing_wave(u: float, peak: float) -> float:
+	var v := .50*u/peak if u<peak else .50+.50*(u-peak)/(1.0-peak)
+	return pow(sin(PI*v),2.0)
 
 
 static func _casey_from_vertical(degrees: float) -> Vector2:

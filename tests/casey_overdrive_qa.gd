@@ -195,6 +195,7 @@ func run() -> void:
 	var limbs := [walk_skeleton.find_bone("forefetlock.L"),walk_skeleton.find_bone("forefetlock.R")]
 	var walk_probes: Array[Vector4] = []
 	var digit_angles: Array[float] = []
+	var sprint_digit_angles: Array[float] = []
 	var digits: Array[int] = []
 	for end in ["fore","hind"]:
 		for side in ["L","R"]:
@@ -204,6 +205,7 @@ func run() -> void:
 			if not check(mini(pastern,coffin)>=0 and walk_skeleton.get_bone_parent(pastern)==fetlock and walk_skeleton.get_bone_parent(coffin)==pastern,"missing articulated hoof hierarchy"):return
 			digits.append_array([pastern,coffin])
 			digit_angles.append_array([0.0,0.0])
+			sprint_digit_angles.append_array([0.0,0.0])
 	walker.modification_processed.connect(func():
 		if p.cur_anim=="walk" and walker.blend==0.0:
 			var l := walk_skeleton.get_bone_global_pose(limbs[0]).origin
@@ -212,7 +214,12 @@ func run() -> void:
 			for i in digits.size():
 				var rest := walk_skeleton.get_bone_rest(digits[i]).basis.get_rotation_quaternion()
 				var actual := walk_skeleton.get_bone_pose_rotation(digits[i])
-				digit_angles[i]=maxf(digit_angles[i],rest.angle_to(actual)))
+				digit_angles[i]=maxf(digit_angles[i],rest.angle_to(actual))
+		elif walker.blend>.80:
+			for i in digits.size():
+				var rest := walk_skeleton.get_bone_rest(digits[i]).basis.get_rotation_quaternion()
+				var actual := walk_skeleton.get_bone_pose_rotation(digits[i])
+				sprint_digit_angles[i]=maxf(sprint_digit_angles[i],rest.angle_to(actual)))
 	p.forced={"move":Vector3.RIGHT*.34}
 	await ticks(75)
 	var gmin := Vector4(INF,INF,INF,INF)
@@ -308,6 +315,8 @@ func run() -> void:
 		var tether_point: Vector3 = jug.bottle.global_transform*branch.bottle_anchor
 		highest_tie=maxf(highest_tie,tether_point.y-jug.saddle_anchor().y)
 		if not check(q._casey_overdrive.tail_stream==0.0 and q._casey_bottle.overdrive==0.0,"other local seat was affected"):return
+	print("CASEY SPRINT DIGITS: ",sprint_digit_angles)
+	if not check(sprint_digit_angles.min()>.045 and sprint_digit_angles.max()<.32,"missing or uncontrolled hoof follow-through in sprint"):return
 	print("CASEY TRAIL: rearward %.3f; vertical tie excursion %.3f; forelock %.3f radians" % [furthest,highest_tie,hair_angles.max()])
 	if not check(skid_frames>12 and highest_tie<.26 and furthest>.79 and p._casey_overdrive.tail_stream>.85 and tail_samples.min()<-.14 and hat_offsets.max()>.32 and hair_angles.max()>.21 and p.global_position.x-base_pos.x>7.0 and q.global_position.distance_to(idle2)<.20,"sprint, dust contact, prop lift, or seat isolation failed"):return
 	var exposed_ears := 0
