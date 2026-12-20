@@ -28,6 +28,10 @@ const EYES := {
 # Fixed player, eye, target and vertical FOV. Keep gameplay fog and both
 # characters in the world. Use the same order before and after a change.
 const APPROACHES := {
+	"brassworks": [Vector3(-169.010,173.,-892.435),Vector3(-181.274,181.4,-890.435),Vector3(-165.626,175.15,-892.765),54.],
+	"brassworks_grate": [Vector3(-169.010,173.,-892.435),Vector3(-176.275,178.45,-891.726),Vector3(-165.102,175.89,-891.510),59.],
+	"brassworks_lane": [Vector3(-169.010,173.,-892.435),Vector3(-169.488,175.05,-898.367),Vector3(-164.631,175.32,-888.743),66.],
+	"spires_banks": [Vector3(13.29,100.7,-550.90),Vector3(91.82,111.34,-557.07),Vector3(92.28,102.7,-590.98),64.],
 	"spires_street": [Vector3(13.29,100.7,-550.90),Vector3(13.36,102.34,-554.2),Vector3(11.6,101.96,-546.18),66.],
 	"spires_gorge": [Vector3(66.8,107.42,-589.04),Vector3(100.52,114,-553.94),Vector3(85.68,103,-605.88),54.],
 	"spires_valley": [Vector3(5.77,106.66,-571.56),Vector3(37.51,114.8,-537.48),Vector3(22.4,103.1,-588),54.],

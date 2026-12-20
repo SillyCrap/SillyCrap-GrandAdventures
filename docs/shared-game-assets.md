@@ -35,11 +35,13 @@ Pass an optional orthonormal Basis to `box` after the material for tilted boards
 
 ## Landmark references and playable examples
 
-[Placement notes](landmark-placement.md#owner-concept-references--dec-19-2026) describe the three reference images. The following scenes run from source without the images. Reuse their builders and preserve a single instance of each landmark per world. See also the [shader shortlist](godot-shader-shortlist.md).
+[Placement notes](landmark-placement.md#owner-concept-references--dec-19-2026) describe the original landmark references. The following scenes run from source without the images. Reuse their builders and preserve a single instance of each landmark per world. See also the [shader shortlist](godot-shader-shortlist.md).
 
 | Reference | Where to edit | Camera IDs and checks |
 | --- | --- | --- |
 | Green gorge with shelf homes and honey jars | [Walter’s Penguin Town](../scripts/penguin_town_first_pass.gd) is installed by [ClimbTowns](../scripts/climb_towns.gd). Keep ramps, upper galleries and doorway collision together. | `spires_market`, `spires_town`, `spires_homes`, `spires_inside`. [Support and clearance](../tests/penguin_spires_qa.gd) and [walk each room](../tests/penguin_spires_route_qa.gd). |
+| Four lower cliff streets and two falls | [Spires gorge](../scripts/visual/spires_gorge.gd) grades the real heightfield, seats three rock meshes and caps all four rope entries. Keep the town's side-street widths in sync with its survey constants. The [honey channels](../scripts/visual/spires_honey_runoff.gd) use the visible ground triangles. Use `stone_finish(true)` for masonry courses on a tower and the default with painted vertex colors for natural rock. | `spires_banks`, `spires_gorge`, `spires_valley`, `spires_street`, `spires_takeoff`. [Walk lower rooms](../tests/spires_cliff_walk_qa.gd), [cross both ropes](../tests/spires_ropes_qa.gd) and [check the falls](../tests/spires_honey_runoff_qa.gd). |
+| [Belton’s furnace and workshop](WORK_CHECKLIST.md#beltons-brassworks--art-04) | [Mount Gloom Wharf](../scripts/mount_gloom_wharf.gd) installs [Brassworks](../scripts/brassworks.gd) in the original crane frame. Its workshop and furnace face the side aisle at deck height. Use the wharf transform for waypoints. The prop models are from the [shared kit](../assets/shared/world_detail/README.md) and stop drawing at 32 m. Leave room for the moving load behind the guard. | `brassworks`, `brassworks_grate`, `brassworks_lane`. [Visit the shop](../tests/brassworks_qa.gd) and [split five seats between the hub, two cliffs and freight yard](../tests/spires_freight_party_qa.gd). |
 | Paired watchtowers over a snowy drill yard | [Cheeks’s Chick Camp](../scripts/chick_camp.gd) is attached by [Folk](../scripts/folk.gd) after assigning routines. Reuse the existing squad. The gate origin is ENTRY and the street end of the ramp is ENTRY + TOE. | `camp_gate`, `camp_wide`, `camp_yard`. [Walk the camp](../tests/chick_camp_qa.gd) and [follow the drill](../tests/chick_drill_qa.gd). |
 | Lantern hall with boots and trousers | [Boots and Pants Club](../scripts/boots_pants_club.gd) already sits on the bend uphill from the pirate split. Keep the boardwalk joined to the climb. | [Check hall, boardwalk and trail](../tests/boots_pants_club_qa.gd). |
 
@@ -51,6 +53,11 @@ godot --headless --path . --fixed-fps 60 --script tests/chick_camp_qa.gd
 godot --headless --path . --fixed-fps 60 --script tests/chick_drill_qa.gd
 godot --headless --path . --fixed-fps 60 --script tests/penguin_spires_qa.gd
 godot --headless --path . --fixed-fps 60 --script tests/penguin_spires_route_qa.gd
+godot --headless --path . --fixed-fps 60 --script tests/spires_cliff_walk_qa.gd
+godot --headless --path . --fixed-fps 60 --script tests/spires_ropes_qa.gd
+godot --headless --path . --fixed-fps 60 --script tests/spires_honey_runoff_qa.gd
+godot --headless --path . --fixed-fps 60 --script tests/brassworks_qa.gd
+godot --headless --path . --fixed-fps 60 --script tests/spires_freight_party_qa.gd
 godot --headless --path . --fixed-fps 60 --script tests/five_regions_qa.gd
 ```
 

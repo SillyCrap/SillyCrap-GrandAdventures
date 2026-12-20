@@ -3,9 +3,9 @@ extends Node3D
 ## rope head pad in the gorge survey frame. Sample the actual triangles.
 const GORGE := preload("res://scripts/visual/spires_gorge.gd")
 const WEST := [Vector2(17.9,-27.8),Vector2(20.6,-25.),Vector2(21.9,-22.4),
-	Vector2(23.4,-18.6),Vector2(26.5,-13.8),Vector2(28.7,-6.3)]
+	Vector2(23.4,-18.6),Vector2(26.5,-13.8)]
 const EAST := [Vector2(17.2,-28.0),Vector2(18.9,-24.),Vector2(19.5,-22.),
-	Vector2(20.6,-18.6),Vector2(24.0,-15.5),Vector2(27.2,-6.2)]
+	Vector2(20.6,-18.6),Vector2(24.0,-15.5)]
 static var _shared: ShaderMaterial
 const SHADER_CODE := """
 shader_type spatial;
@@ -19,9 +19,9 @@ void fragment() {
 	float thread = pow(lines, 3.8) * (0.53 + 0.47 * pow(waves, 2.9));
 	float edge = smoothstep(0.0,0.27,lane) * (1.0-smoothstep(0.80,1.0,lane));
 	float glint = clamp(thread * 0.62 + slow * 0.22,0.0,1.0);
-	vec3 syrup = mix(vec3(0.52,0.19,0.019),vec3(1.0,0.72,0.24),glint);
+	vec3 syrup = mix(vec3(0.80,0.32,0.038),vec3(1.0,0.83,0.42),glint);
 	ALBEDO = syrup * (0.68 + edge * 0.32);
-	EMISSION = syrup * (0.09 + thread * 0.11);
+	EMISSION = syrup * (0.32 + thread * 0.38 + edge * 0.16);
 	ROUGHNESS = mix(0.46,0.24,glint);
 	SPECULAR = 0.52;
 }
@@ -56,7 +56,7 @@ func _ribbon(mountain:Node3D,path:Array,offset:float) -> void:
 	for i in run.size()-1:
 		var a: Vector2 = run[i]
 		var b: Vector2 = run[i+1]
-		var n := ceili(a.distance_to(b) / 0.46)
+		var n := ceili(a.distance_to(b) / 0.30)
 		for j in range(0 if i==0 else 1,n+1):
 			var t := float(j)/n
 			var p := a.lerp(b,t)
@@ -83,6 +83,28 @@ func _ribbon(mountain:Node3D,path:Array,offset:float) -> void:
 					Vector2i(i,k+1),Vector2i(i+1,k),Vector2i(i+1,k+1)]:
 				st.set_uv(Vector2(float(cell.y)*.25, along[cell.x]))
 				st.add_vertex(rails[cell.x][cell.y])
+	# At the steep drop the rock runs nearly parallel to the view from
+	# the bridge. Peel a curtain off the channel into the basin, then
+	# reunite it with the grounded run at the toe. Same mesh and shader.
+	var drop := source_mark.y-contact_mark.y
+	var strip := PackedVector3Array()
+	for i in samples.size():
+		var a := samples[i]
+		var f := clampf((source_mark.y-a.y)/drop,0.,1.)
+		var arc := sqrt(maxf(0.,4.*f*(1.-f)))
+		var row := PackedVector3Array()
+		for k in 9:
+			var lane := float(k)/8.
+			var flare := (.72+.38*f)+lane*(4.08+.23*sin(f*9.))
+			var bow := .43*sin(lane*PI)+.16*sin(lane*18.+f*4.)
+			row.append(a+Vector3(flare,0.,.25+lane*1.73+bow)*arc)
+		if i>0:
+			for k in 8:
+				for j in [0,9,1,1,9,10]:
+					var index:int=k+j%9
+					st.set_uv(Vector2(index/8.,along[i if j>=9 else i-1]))
+					st.add_vertex(row[index] if j>=9 else strip[index])
+		strip=row
 	st.generate_normals()
 	var mesh := MeshInstance3D.new()
 	mesh.name = "SpiresGroundedHoneyRibbon"

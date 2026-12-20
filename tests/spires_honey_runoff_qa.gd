@@ -32,6 +32,16 @@ func check_fall(falls,bridge,lip,land,high) -> bool:
 		var ground:=space.intersect_ray(PhysicsRayQueryParameters3D.create(v+Vector3.UP*.20,v-Vector3.UP*.38,1))
 		if not ground.is_empty() and absf(ground.position.y-v.y)<.38:
 			supported+=1
+	# Check the full curtain, including the unsupported lip at mid-drop.
+	var visual:MeshInstance3D = falls.get_node("SpiresGroundedHoneyRibbon")
+	var points:PackedVector3Array=visual.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	if points.is_empty() or visual.mesh.get_surface_count()!=1:
+		printerr("Expected a single batched honey curtain")
+		return false
+	for point:Vector3 in points:
+		var v:=visual.to_global(point)
+		if not v.is_finite():
+			return false
 		for k in 31:
 			var t:=float(k)/30.
 			clearance=minf(clearance,lip.global_position.lerp(land.global_position,t).distance_to(v))

@@ -167,7 +167,7 @@ func _chunk(key:String,p:Vector3,size:Vector3,b:=Basis.IDENTITY,solid:=false) ->
 
 func _emit() -> void:
 	var palette:={"plank":Mats.wood(),"wood_edge":Mats.wood(),"frame":Mats.dark_wood(),
-		"red":Mats.lacquer(),"roof":Mats.roof("grey"),"foundation":Mats.stone(),
+		"red":Mats.lacquer(),"roof":Mats.roof("grey"),"foundation":preload("res://scripts/visual/spires_gorge.gd").stone_finish(true),
 		"stone_trim":Mats.plaster(),"gold":Mats.gold()}
 	var snow:=StandardMaterial3D.new()
 	snow.albedo_color=Color("#dbe4e9")

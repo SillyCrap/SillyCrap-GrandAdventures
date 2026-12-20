@@ -57,6 +57,7 @@ const STRATA := preload("res://scripts/visual/strata.gd")
 const SNOW := Color("#e1eef3")
 const FACIES := [Color("#486964"),Color("#375751"),Color("#688078"),Color("#526d65"),Color("#305551")]
 static var _stone: ShaderMaterial
+static var _masonry: ShaderMaterial
 
 ## One culled, textured outcrop mesh per district. Use the same underlying
 ## headwall texture as the mountain. The snow caps stay on upward shelves.
@@ -93,19 +94,31 @@ static func install(district: StaticBody3D,index: int) -> void:
 		for j in 4:
 			var at := Vector3(rng.randf_range(-.3,.3),height-10.*(j+1),z)
 			_bed(wall,at,Vector3(4.82,10.,4.48),rng,j%2==0)
-	if not _stone:
-		var sh := Shader.new()
-		sh.code = ROCK
-		_stone = ShaderMaterial.new()
-		_stone.shader = sh
-		_stone.set_shader_parameter("grain",preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp"))
-	var visible_wall: MeshInstance3D = wall.install(district,"Greenstone",_stone)
+	var visible_wall: MeshInstance3D = wall.install(district,"Greenstone",stone_finish())
 	# Shared render triangles give the projecting ledges real collision.
 	# No physics nodes per slab or duplicated per-camera shell.
 	var shape := CollisionShape3D.new()
 	shape.name="RockFace"
 	shape.shape=visible_wall.mesh.create_trimesh_shape()
 	district.add_child(shape)
+
+
+## The tall piers need broad stone courses visible from both streets.
+## Share a mipmapped texture and shader with the outcrops, and keep the
+## pier variant independent of the global snow coverage material.
+static func stone_finish(cut := false) -> ShaderMaterial:
+	if not _stone:
+		var sh := Shader.new()
+		sh.code = ROCK
+		_stone = ShaderMaterial.new()
+		_stone.shader = sh
+		_stone.set_shader_parameter("grain",preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp"))
+	if not cut:
+		return _stone
+	if not _masonry:
+		_masonry = _stone.duplicate() as ShaderMaterial
+		_masonry.set_shader_parameter("cut_stone",true)
+	return _masonry
 
 
 static func _bed(wall,base:Vector3,size:Vector3,rng:RandomNumberGenerator,snow:bool) -> void:
@@ -118,19 +131,37 @@ const ROCK := """
 shader_type spatial;
 render_mode diffuse_burley, specular_disabled;
 uniform sampler2D grain : source_color, filter_linear_mipmap, repeat_enable;
+uniform bool cut_stone = false;
 varying vec2 stone_uv;
+varying vec2 course;
 void vertex() {
 	vec3 p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	vec3 n=MODEL_NORMAL_MATRIX*NORMAL;
 	vec2 face=abs(n.x)>abs(n.z) ? p.zy : p.xy;
+	course=vec2(face.x*.52,p.y*1.03);
 	stone_uv=abs(n.y)>.74 ? p.xz*.16 : vec2(face.x,-face.y+.19*face.x)*.108;
 }
 void fragment() {
 	vec3 grain_rgb=texture(grain,stone_uv).rgb;
 	float snow=smoothstep(.64,.87,COLOR.r);
 	vec3 tint=COLOR.rgb;
+	float luma=dot(grain_rgb,vec3(.30,.56,.14));
+	if (cut_stone) {
+		vec2 cell=course;
+		cell.x+=.5*mod(floor(cell.y),2.0);
+		vec2 seam=abs(fract(cell)-.5);
+		float weather=fract(dot(floor(cell),vec2(.403,.641)));
+		float joint=smoothstep(.435,.497,max(seam.x,seam.y));
+		float fade=1.-smoothstep(.075,.285,length(fwidth(course)));
+		tint=mix(vec3(.265,.31,.324),vec3(.439,.49,.475),weather);
+		tint*=1.-.34*joint*fade;
+		snow=0.;
+	} else {
+		tint*=mix(vec3(.73,.72,.69),vec3(1.),snow);
+	}
 	if(!OUTPUT_IS_SRGB) {tint=pow(tint,vec3(2.2));}
-	ALBEDO=tint*mix(.60+1.85*dot(grain_rgb,vec3(.30,.56,.14)),1.0,snow);
+	float stone=clamp(.48+(OUTPUT_IS_SRGB ? 1.20 : 2.30)*luma,.54,1.26);
+	ALBEDO=tint*mix(stone,1.,snow);
 	ROUGHNESS=.86;
 }
 """
