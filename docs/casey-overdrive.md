@@ -26,3 +26,5 @@ After step 3 above, save a copy of the pre-hoof rig and run `python tools/casey/
 Anatomical reference: [University of Minnesota College of Veterinary Medicine, thoracic limb dissection](https://vanat.ahc.umn.edu/ungDissect/Lab03/Lab03.html) and [Kentucky 4-H skeletal parts](https://afs.mgcafe.uky.edu/files/conformation_external_skeletal_parts_updated_2019.pdf).
 
 Walking references: [Hodson et al., forelimb kinematics](https://pubmed.ncbi.nlm.nih.gov/10952376/) and [hindlimb kinematics](https://pubmed.ncbi.nlm.nih.gov/11191608/).
+
+The pose pass also compares the visible model against Eadweard Muybridge's [plate 574, Hansel walking free](https://commons.wikimedia.org/wiki/File:Horse_Hansel_walking_side.gif). The swing now uses separate traced angular targets through breakover, tucked cannon, forward knee, and late extension, rather than deriving every airborne pose from the hoof path alone. The relaxed stride stays on the same four-beat timing. These are stylized retargeted poses, not motion capture; the faceplant sprint stays separate.

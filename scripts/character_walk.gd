@@ -149,12 +149,12 @@ static func _pose_casey_stride(sk: Skeleton3D, c: Array[int], fore: bool, phase:
 	# Elevate the forearm from the scapula and retract the upper arm early
 	# in swing. The hind femur stays ahead of the hip throughout its cycle.
 	if fore:
-		_casey_pitch(sk,c[0],-.11*lift)
+		_casey_pitch(sk,c[0],-.27*lift)
 		var elbow_base := _casey_yz(sk.get_bone_global_rest(c[2]).origin-sk.get_bone_global_rest(c[1]).origin)
 		_casey_aim(sk,c[1],c[2],elbow_base+Vector2(z*.25,-.004+.06*lift))
 	else:
 		var stifle_base := _casey_yz(sk.get_bone_global_rest(c[1]).origin-sk.get_bone_global_rest(c[0]).origin)
-		_casey_aim(sk,c[0],c[1],stifle_base+Vector2(z*.22,.018*lift))
+		_casey_aim(sk,c[0],c[1],stifle_base+Vector2(z*.22+.105*lift*smoothstep(.0,.32,u),.050*lift))
 	# On the fore leg the wrist travels forward of the elbow-to-fetlock
 	# chord. On the hind leg the hock points back and its cannon swings forward.
 	var proximal := c[2] if fore else c[1]
@@ -176,8 +176,37 @@ static func _pose_casey_stride(sk: Skeleton3D, c: Array[int], fore: bool, phase:
 	# at breakover, then extend near the end of swing before it touches.
 	var compliance := .10*smoothstep(.10,.30,phase)*(1.0-smoothstep(.32,.55,phase))
 	var toe_drop := roll+.34*smoothstep(0.0,.35,u)*(1.0-smoothstep(.57,1.0,u))
+	if u>0.0:
+		# Measured silhouettes from Muybridge plate 574, indexed in swing:
+		# breakover, tuck, forward knee, then extension before contact.
+		# Angles are sagittal segment directions from vertical; + is forward.
+		var timing := PackedFloat32Array([0.0,.20,.42,.65,.86,1.0])
+		var above := PackedFloat32Array([0.0,-4.0,29.0,45.0,34.0,17.0]) if fore else PackedFloat32Array([-19.0,-35.0,-42.0,-38.0,-25.0,-12.0])
+		var below := PackedFloat32Array([-24.0,-54.0,-55.0,-34.0,8.0,12.0]) if fore else PackedFloat32Array([3.0,28.0,55.0,47.0,24.0,8.0])
+		var toe := PackedFloat32Array([0.0,60.0,108.0,75.0,27.0,0.0]) if fore else PackedFloat32Array([0.0,31.0,65.0,52.0,17.0,0.0])
+		var carry := smoothstep(0.0,.30,u)*(1.0-smoothstep(.82,1.0,u))
+		# Blend into the geometric stance solution at both boundaries so
+		# the toe remains grounded and there is no snap at touchdown.
+		var upper_ray := _casey_yz(_casey_global(sk,hinge).origin-_casey_global(sk,proximal).origin)
+		var lower_ray := _casey_yz(_casey_global(sk,c[4]).origin-_casey_global(sk,hinge).origin)
+		_casey_aim(sk,proximal,hinge,upper_ray.normalized().lerp(_casey_from_vertical(_casey_trace(timing,above,u)),carry))
+		_casey_aim(sk,hinge,c[4],lower_ray.normalized().lerp(_casey_from_vertical(_casey_trace(timing,below,u)),carry))
+		toe_drop = lerpf(toe_drop,deg_to_rad(_casey_trace(timing,toe,u)),carry)
 	var absolute_hoof := Basis(Vector3.RIGHT,toe_drop)*sk.get_bone_global_rest(c[4]).basis.orthonormalized()
 	var parent_frame := _casey_global(sk,sk.get_bone_parent(c[4])).basis.orthonormalized()
 	sk.set_bone_pose_rotation(c[4],(parent_frame.inverse()*absolute_hoof).get_rotation_quaternion())
 	_casey_pitch(sk,c[5],compliance-.19*lift)
 	_casey_pitch(sk,c[6],-.70*compliance+.22*lift+.25*roll)
+
+
+
+static func _casey_trace(times: PackedFloat32Array, degrees: PackedFloat32Array, t: float) -> float:
+	for i in range(1,times.size()):
+		if t<=times[i]:
+			return lerpf(degrees[i-1],degrees[i],smoothstep(times[i-1],times[i],t))
+	return degrees[-1]
+
+
+static func _casey_from_vertical(degrees: float) -> Vector2:
+	var at := deg_to_rad(degrees)
+	return Vector2(sin(at),-cos(at))
