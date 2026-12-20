@@ -70,7 +70,9 @@ var snow: CPUParticles3D
 var hud: CanvasLayer
 var sfx: AudioStreamPlayer
 var honey_label: Label
+const INITIAL_HINT_SECONDS := 60.0
 var hint_label: Label
+var _initial_hint_left := 0.0
 var banner: Label
 var title_box: Control
 var win_box: Control
@@ -272,6 +274,8 @@ func all_pets() -> Array:
 func start(extra = 0, device := 0) -> void:
 	if extra is bool:
 		extra = 1 if extra else 0
+	if state != State.PLAYING:
+		_initial_hint_left = INITIAL_HINT_SECONDS
 	state = State.PLAYING
 	narrator.beat("start")                                         # the story starts before anyone joins
 	starting = true
@@ -646,6 +650,7 @@ func _process(dt: float) -> void:
 				start(0, 0)
 				stiffles.play_sound("hello")
 		State.PLAYING:
+			_tick_initial_hint(dt)
 			_chart_walk(dt)
 			for pl in players:                                    # deep in a tunnel it goes dark (Passage)
 				if pl.dark and pl.pet:
@@ -954,7 +959,19 @@ func _listen() -> void:
 			first = false
 
 
+## The welcome controls are shared UI. Joining, leaving, and laying out the
+## viewports may change their wording, but must not restart the session clock.
+func _tick_initial_hint(dt: float) -> void:
+	if _initial_hint_left <= 0.0:
+		return
+	_initial_hint_left = maxf(0.0, _initial_hint_left - dt)
+	if _initial_hint_left == 0.0:
+		hint_label.hide()
+
+
 func _hint() -> void:
+	if _initial_hint_left <= 0.0:
+		return
 	var lines := []
 	if players.size() < Characters.MAX_PLAYERS:
 		lines.append("Friends: press A on a controller to join")
@@ -962,6 +979,7 @@ func _hint() -> void:
 	if players.size() == 1:
 		lines.append("Y switch Stiffles / Larry")
 	hint_label.text = "   .   ".join(lines)
+	hint_label.show()
 
 
 # ------------------------------------------------------------------ look
@@ -1074,6 +1092,7 @@ func _hud() -> void:
 	gold_label.offset_bottom = -40
 	hud.add_child(gold_label)
 	hint_label = _label("", 18, Color(0.9, 0.95, 1.0))
+	hint_label.hide()
 	hint_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	hint_label.offset_top = -36
 	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

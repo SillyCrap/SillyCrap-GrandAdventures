@@ -17,6 +17,8 @@ signal event(kind: String)
 const GRAVITY := 30.0
 const FATAL_DROP := 14.0            # metres below the takeoff surface; hops and short falls still survive
 const HARD_LANDING_SPEED := 19.0
+const WALTER_FLAP_TIME := 1.10
+const WALTER_FLAP_SPEED := 8.8
 const GLIDE_TIME := 1.4
 const GLIDE_SPEED := 11.0
 const BUTT_TIME := 0.3
@@ -64,6 +66,8 @@ var buffer := 0.0
 var held_before := false
 var glide := 0.0
 var glide_used := false
+var walter_flight := 0.0
+var _walter_from_jump := false
 var butt := 0.0
 var squash := 0.0
 var squish_t := 0.0
@@ -142,6 +146,8 @@ func setup(kind, player_prefix: String) -> void:
 	name = char_name
 	if kit == "llama":
 		speed = 7.5; jump_v = 9.0; can_double = false
+	if who == "walter":
+		can_double = true
 	var shape := CollisionShape3D.new()
 	col = shape
 	var box := BoxShape3D.new()
@@ -287,6 +293,7 @@ func set_roster_dormant(dormant: bool) -> void:
 		scoot_t = 0.0
 		butt = 0.0
 		glide = 0.0
+		_cancel_walter_flight()
 		crumbs.clear()
 		stuck_t = 0.0
 		last_gap = INF
@@ -310,6 +317,7 @@ func set_roster_dormant(dormant: bool) -> void:
 
 ## Back again (Stiffles and Larry return as sidekicks): standing, solid, with a poof.
 func revive(at: Vector3) -> void:
+	_cancel_walter_flight()
 	_unassisted_drop_start = INF
 	_pit_recovery.reset()
 	if rig:
@@ -848,20 +856,24 @@ func _ground_ahead(dir: Vector3) -> bool:
 func _physics_process(dt: float) -> void:
 	_penguin_wait = maxf(0.0, _penguin_wait - dt)
 	if _ride_penguins(dt):
+		_cancel_walter_flight()
 		_unassisted_drop_start = INF
 		return
 	if puppet:
+		_cancel_walter_flight()
 		_unassisted_drop_start = INF
 		_puppet_step(dt)
 		return
 	Powers.tick(self, dt)
 	if frozen:
+		_cancel_walter_flight()
 		_unassisted_drop_start = INF
 		_pit_recovery.reset()
 		velocity = Vector3.ZERO
 		_animate(dt)
 		return
 	if fainted:
+		_cancel_walter_flight()
 		_unassisted_drop_start = INF
 		if rig:
 			rig.step(0.0)
@@ -877,11 +889,14 @@ func _physics_process(dt: float) -> void:
 	if mv.length() > 1.0:
 		mv = mv.normalized()
 	var on_floor := is_on_floor()
-	var gliding_this_step := glide > 0.0
+	var gliding_this_step := glide > 0.0 or walter_flight > 0.0
+	if walter_flight > 0.0 and (not controlled or not can_return_to_checkpoint() or _on_ride_surface(self)):
+		_cancel_walter_flight()
 	if on_floor and velocity.y > 1.0:
 		on_floor = false                                    # just launched (a bounce): not standing any more
 	if on_floor:
 		coyote = 0.12
+		_cancel_walter_flight()
 		jumps = 1 if can_double else 0
 		glide_used = false
 		bounced = false
@@ -907,6 +922,9 @@ func _physics_process(dt: float) -> void:
 		elif vxz.length_squared() > 2.25 and vxz.normalized().dot(mv.normalized()) < -0.38:
 			accel = 66.0 if larry else 55.0
 
+	if walter_flight > 0.0:
+		target = mv * WALTER_FLAP_SPEED if mv.length() > .14 else Vector3.ZERO
+		accel = 28.0
 	if glide > 0.0 and mv.dot(facing) < -0.5:
 		glide = 0.0                                          # pulled back: stop gliding, drop (to land somewhere small)
 	if glide > 0.0:
@@ -938,8 +956,13 @@ func _physics_process(dt: float) -> void:
 	if mv.length() > 0.25 and butt <= 0.0 and glide <= 0.0 and not winding and charging <= 0.0 and not scooting:
 		facing = mv.normalized()
 
-	# fall, or glide
-	if glide > 0.0:
+	# Walter gets one brief, steerable flutter per launch, never a permanent flight mode.
+	if walter_flight > 0.0:
+		walter_flight = maxf(0.0, walter_flight - dt)
+		var lift := lerpf(-2.5, 2.1, smoothstep(0.0, WALTER_FLAP_TIME, walter_flight))
+		velocity.y = move_toward(velocity.y, lift, 10.0 * dt)
+	# Fall, or use Larry's separate action glide.
+	elif glide > 0.0:
 		glide -= dt
 		velocity.y = lerpf(velocity.y, 0.8, minf(1.0, 8.0 * dt))
 		trail_t -= dt
@@ -952,13 +975,23 @@ func _physics_process(dt: float) -> void:
 	# jump: from the ground (a little late is fine), or Stiffles' second jump in the air
 	if buffer > 0.0 and (on_floor or coyote > 0.0):
 		_jump(jump_v)
+		_walter_from_jump = who == "walter" and controlled
 		buffer = 0.0; coyote = 0.0
+	elif buffer > 0.0 and not on_floor and jumps > 0 and coyote <= 0.0 and who == "walter":
+		if _walter_from_jump and controlled and can_return_to_checkpoint() and not _on_ride_surface(self):
+			jumps = 0
+			_walter_from_jump = false
+			glide = 0.0
+			_jump(7.2)
+			walter_flight = WALTER_FLAP_TIME
+			_fx("whoosh", -14.0, 1.16)
+		buffer = 0.0
 	elif buffer > 0.0 and not on_floor and jumps > 0 and coyote <= 0.0:
 		jumps -= 1
-		_jump(maxf(double_v, velocity.y + 2.0))            # never slower than he's already going up (off a bounce)
+		_jump(maxf(double_v, velocity.y + 2.0))            # preserve the existing goat double jump
 		buffer = 0.0
 	# let go early: a shorter hop (not off a bounce)
-	if held_before and not inp.hold and velocity.y > 4.0 and not bounced:
+	if held_before and not inp.hold and velocity.y > 4.0 and not bounced and walter_flight <= 0.0:
 		velocity.y *= 0.5
 	held_before = inp.hold
 
@@ -969,11 +1002,13 @@ func _physics_process(dt: float) -> void:
 	var vy_before := velocity.y
 	var flat_before := Vector2(velocity.x, velocity.z)
 	var was_floor := on_floor
-	if gliding_this_step or glide > 0.0 or not _tracks_fall():
+	if gliding_this_step or glide > 0.0 or walter_flight > 0.0 or not _tracks_fall():
 		_unassisted_drop_start = INF
 	elif was_floor or not is_finite(_unassisted_drop_start):
 		_unassisted_drop_start = global_position.y
 	move_and_slide()
+	if walter_flight > 0.0 and (is_on_wall() or is_on_ceiling() or is_on_floor()):
+		_cancel_walter_flight()
 
 	# Recover on actual impact. Check before enabling normal impact ragdoll,
 	# otherwise a very long fall and a minor tumble feel exactly the same.
@@ -1051,6 +1086,11 @@ func _physics_process(dt: float) -> void:
 	elif _pit_recovery.step(self, dt):
 		respawn()
 	_animate(dt)
+
+
+func _cancel_walter_flight() -> void:
+	walter_flight = 0.0
+	_walter_from_jump = false
 
 
 func _tracks_fall() -> bool:
@@ -1454,6 +1494,7 @@ func can_return_to_checkpoint() -> bool:
 
 
 func respawn() -> void:
+	_cancel_walter_flight()
 	_unassisted_drop_start = INF
 	_pit_recovery.reset()
 	if rig:
@@ -1552,7 +1593,7 @@ func _animate(dt: float) -> void:
 		var wind = get_node_or_null("/root/Wind")
 		if wind:
 			rig.springs.external_force = wind.at(global_position) * 0.06
-	model.rotation.x = lerpf(model.rotation.x, deg_to_rad(-14.0) if glide > 0.0 else 0.0, minf(1.0, 8.0 * dt))
+	model.rotation.x = lerpf(model.rotation.x, deg_to_rad(-14.0) if glide > 0.0 else (deg_to_rad(-8.0) if walter_flight > 0.0 else 0.0), minf(1.0, 8.0 * dt))
 	squash = lerpf(squash, 0.0, minf(1.0, 9.0 * dt)) if squish_t <= 0.0 else squash
 	if rig and rig.ragdolling:
 		squash = 0.0                                            # physics bodies can't be squashed
@@ -1592,6 +1633,8 @@ func _animate(dt: float) -> void:
 		want = "run"; spd = 2.4
 	elif scooting:
 		want = "scoot"; spd = clampf(Vector2(velocity.x, velocity.z).length() / 4.0, 1.0, 3.0)
+	elif walter_flight > 0.0:
+		want = "flap"; spd = 1.22
 	elif glide > 0.0:
 		want = "leap"
 	elif butt > 0.0:
