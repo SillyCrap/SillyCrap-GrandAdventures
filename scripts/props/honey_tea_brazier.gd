@@ -11,17 +11,24 @@ const FROST := 4
 const HORNY_WEED := preload("res://assets/models/props/honey_blunt.glb")
 const ROLL_FINISH := preload("res://shaders/horny_weed_roll.gdshader")
 const VAPOR := preload("res://shaders/spatial_vapor.gdshader")
+const WHIPS := preload("res://shaders/brazier_smoke_whips.gdshader")
+const ROLL_TIP := Vector3(.107,.834,-.138)
+const PLUME_SIZE := Vector3(.76,1.36,.76)
 static var _shell: ArrayMesh
 static var _coal_mesh: Mesh
 static var _ember_material: StandardMaterial3D
 static var _cool_material: StandardMaterial3D
 static var _plume_mat: ShaderMaterial
 static var _plume_mesh: BoxMesh
+static var _whip_mesh: ArrayMesh
 static var _roll_material: ShaderMaterial
 static var _hot_roll_material: ShaderMaterial
 var _roll_surfaces: Array[MeshInstance3D] = []
 var _ember: MeshInstance3D
 var _vapor: MeshInstance3D
+var _whips: MeshInstance3D
+var _wind_clock := 0.0
+var _drift := Vector2.ZERO
 var _ignited := false
 var _parts: Array[SurfaceTool] = []
 
@@ -39,12 +46,13 @@ func _ready() -> void:
 	add_child(_ember)
 	_vapor = MeshInstance3D.new()
 	_vapor.mesh = _plume_mesh
-	_vapor.material_override = _plume_mat
-	_vapor.position = Vector3(.107, 1.535, -.138) # volume base at the rolled tip
-	_vapor.scale = Vector3(.76, 1.36, .76)
+	_vapor.material_override = _plume_mat.duplicate()
+	_vapor.position = ROLL_TIP + Vector3.UP * (PLUME_SIZE.y * .5)
+	_vapor.scale = PLUME_SIZE
 	_vapor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_vapor.visibility_range_end = 28.0
 	add_child(_vapor)
+	_add_whips()
 	_add_rolled_horny_weed()
 	add_child(FINISH.plinth())
 	set_ignited(_ignited)
@@ -55,8 +63,64 @@ func set_ignited(on: bool) -> void:
 		_ember.material_override = _ember_material if on else _cool_material
 	if _vapor:
 		_vapor.visible = on
+	if _whips:
+		_whips.visible = on
+	if is_inside_tree():
+		set_process(on)
+		if on:
+			_wind_clock = .1
 	for mesh in _roll_surfaces:
 		mesh.material_override = _hot_roll_material if on else _roll_material
+
+func _process(dt: float) -> void:
+	_wind_clock += dt
+	if _wind_clock < .1:
+		return
+	var elapsed := _wind_clock
+	_wind_clock = 0.0
+	var wind = get_node_or_null("/root/Wind")
+	var gust: Vector3 = wind.at(to_global(ROLL_TIP)) if wind else Vector3.ZERO
+	_follow_wind(gust, elapsed)
+
+
+func _follow_wind(world_gust: Vector3, elapsed: float) -> void:
+	var local := global_basis.orthonormalized().inverse() * world_gust
+	var aim := Vector2(local.x,local.z).limit_length(3.0) * .082
+	_drift = _drift.lerp(aim,1.0 - exp(-elapsed * 4.8))
+	# Use the current material: Summit may have adjusted its rise speed.
+	_vapor.material_override.set_shader_parameter("drift",_drift)
+	_whips.material_override.set_shader_parameter("downwind",_drift * PLUME_SIZE.x)
+
+
+func _add_whips() -> void:
+	if _whip_mesh == null:
+		var strip := SurfaceTool.new()
+		strip.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var n := 20
+		for lane in 2:
+			for k in n:
+				var a := float(k) / n
+				var b := float(k+1) / n
+				for uv: Vector2 in [Vector2(a,-1),Vector2(a,1),Vector2(b,-1),
+						Vector2(b,-1),Vector2(a,1),Vector2(b,1)]:
+					strip.set_uv(uv)
+					strip.set_uv2(Vector2(lane,0))
+					# The shader takes over once it has the shared strip UVs.
+					strip.add_vertex(Vector3(uv.x,uv.y*.02,0))
+		_whip_mesh = strip.commit()
+	_whips = MeshInstance3D.new()
+	_whips.name = "HoneySmokeWhips"
+	_whips.mesh = _whip_mesh
+	_whips.position = ROLL_TIP
+	_whips.custom_aabb = AABB(Vector3(-.9,0,-.9),Vector3(1.8,1.2,1.8))
+	_whips.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_whips.visibility_range_end = 17.0
+	var ink := ShaderMaterial.new()
+	ink.shader = WHIPS
+	ink.set_shader_parameter("phase_seed", fposmod(global_position.x*.29 + global_position.z*.43,1.0))
+	_whips.material_override = ink
+	add_child(_whips)
+
 
 func _add_rolled_horny_weed() -> void:
 	# This is the existing rolled prop, not another hand-built comb or sprig.
@@ -166,6 +230,7 @@ func _make_mesh() -> void:
 	_plume_mat = ShaderMaterial.new()
 	_plume_mat.shader = VAPOR
 	_plume_mat.set_shader_parameter("column", true)
+	_plume_mat.set_shader_parameter("drift_exponent",1.28)
 	_plume_mat.set_shader_parameter("shade", Color("#a77349"))
 	_plume_mat.set_shader_parameter("light_tint", Color("#f6d4a3"))
 	_plume_mat.set_shader_parameter("density", 6.5)

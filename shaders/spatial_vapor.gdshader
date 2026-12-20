@@ -12,6 +12,7 @@ uniform vec4 trail[5];
 uniform int trail_count = 0;
 uniform vec3 trail_metric = vec3(1.0);
 uniform vec2 drift = vec2(0.0);
+uniform float drift_exponent = 2.0;
 uniform float view_end = 24.0;
 varying vec3 surface_local;
 varying mat4 view_to_box;
@@ -30,7 +31,7 @@ float field(vec3 p, float time) {
 	float envelope;
 	if (column) {
 		vec2 wiggle = vec2(sin(lift_clock * 0.73), cos(lift_clock * 0.91 + 1.3)) * (0.022 + height * 0.057);
-		q.xz -= (wiggle + drift * height) * height;
+		q.xz -= wiggle * height + drift * pow(height, drift_exponent);
 		float width = mix(0.077, 0.32, height);
 		envelope = 1.0 - smoothstep(width * 0.14, width, length(q.xz));
 		envelope *= smoothstep(0.0, 0.045, height) * (1.0 - smoothstep(0.35, 0.99, height));

@@ -65,6 +65,18 @@ func run() -> void:
 		"Horny Weed should preserve its authored texture under the checkpoint finish")
 	assert(float(finish.get_shader_parameter("honey_ignited"))==1.0,"Lit honey lost its glow")
 	assert(float(cold.get_shader_parameter("honey_ignited"))==0.0,"Igniting one brazier must not light other rolls")
+	var whips := (site.brazier as Node3D).get_node("HoneySmokeWhips") as MeshInstance3D
+	assert(whips.visible and whips.mesh.get_faces().size()==240,"Two rendered ribbon accents")
+	site.brazier._follow_wind(Vector3(2,0,0),2.0)
+	assert((site.brazier._vapor.material_override.get_shader_parameter("drift") as Vector2).x>.15)
+	assert((whips.material_override.get_shader_parameter("downwind") as Vector2).x>.11)
+	site.brazier._follow_wind(Vector3(-2,0,0),2.0)
+	assert((site.brazier._vapor.material_override.get_shader_parameter("drift") as Vector2).x<-.15)
+	assert((whips.material_override.get_shader_parameter("downwind") as Vector2).x<-.11)
+	site.brazier.set_ignited(false)
+	assert(not whips.visible and not site.brazier._vapor.visible and not site.brazier.is_processing(),
+		"Unlit checkpoint must not draw or update smoke")
+	site.brazier.set_ignited(true)
 	var exhale := SOURCE.new().build(Vector3(0.0,1.0,0.0), "exhale")
 	root.add_child(exhale)
 	exhale.set_process(false)

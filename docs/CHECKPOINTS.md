@@ -23,8 +23,11 @@ The bronze-and-jade brazier sits on a low dark slate pad, so the bowl and its
 feet stand out on snow. The metal carries small fingerprint ridges,
 tarnish and scratches. The original rolled Horny Weed model keeps its
 painted UVs and matte leaf fibers. Only the amber honey glows when the
-checkpoint lights, with a warm local light and depth-clipped 3D smoke from
-the rolled tip. The slate, bowl and roll are decorative: the trigger and
+checkpoint lights, with a warm local light and honey-colored 3D smoke from
+the rolled tip. The plume leans into the local mountain wind, and two
+short tapered smoke strokes follow the same gust. The strokes are
+close-range accents; the softer plume remains visible from farther away.
+The slate, bowl and roll are decorative: the trigger and
 all five surveyed return pads are unchanged. The internal `Campfire`
 class and save keys retain their names for compatibility.
 
