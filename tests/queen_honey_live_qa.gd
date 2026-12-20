@@ -72,6 +72,27 @@ func run() -> void:
 		if sat and not drips._puddle.visible and queen.global_position.y>rest_home.y+.35: left_floor=true
 	if not check(sat and stretched and left_floor,
 		"seat/stretch/lift did not run: %s %s %s (spread %.2f, ground %s)"%[sat,stretched,left_floor,peak_spread,queen._queen_rest_y]):return
+	if not check(drips._spoon_index>=0 and drips._jar_index>=0 and drips._leg_rig!=null,
+		"gripped spoon, jar, or leg skin missing from the live character"):return
+	var spoon_max:=0.0
+	var jar_max:=0.0
+	var relaxed:=false
+	var loose_in_flight:=false
+	drips._t=4.15
+	for i in 205:
+		await physics_frame
+		ep.global_position=rest_home+Vector3(2.4,.25,.5)
+		ep.velocity=Vector3.ZERO
+		var spoon: float=drips._belly.get_blend_shape_value(drips._spoon_index)
+		var jar: float=drips._belly.get_blend_shape_value(drips._jar_index)
+		var left: Quaternion=drips._leg_rig.get_bone_pose_rotation(drips._leg_left)
+		var right: Quaternion=drips._leg_rig.get_bone_pose_rotation(drips._leg_right)
+		loose_in_flight=loose_in_flight or (left.angle_to(right)>.04 and maxf(left.get_angle(),right.get_angle())>.12)
+		spoon_max=maxf(spoon_max,spoon)
+		jar_max=maxf(jar_max,jar)
+		relaxed=relaxed or (spoon_max>.40 and jar_max>.40 and spoon<.12 and jar<.12)
+	if not check(spoon_max>.60 and jar_max>.60 and relaxed and loose_in_flight,
+		"hand props should follow the lift and return on their own cycle, got %.3f %.3f"%[spoon_max,jar_max]):return
 	var story=game.story
 	if not check(story!=null and story.bear!=null,"bear story fixture missing"):return
 	var account=root.get_node("Game")
@@ -83,7 +104,7 @@ func run() -> void:
 		if not check(story.bonk(ep),"honey transfer %d was rejected"%i):return
 	if not check(story.beaten and story.feeds==5 and account.honey==0 and queen.home!=rest_home and queen.speech.speaking(),
 		"bear completed but Queen relocation/thanks no longer triggered"):return
-	print("QUEEN LIVE WINGS PASS: lower-body sag and seated spread, anchored takeoff stretch, airborne drips, native idle wing cycle and %.3f m original hover span; 5 honey payments, Queen moved home and thanked the player; %d cycle wraps over 60 frames"%[highest-lowest,wraps])
+	print("QUEEN LIVE WINGS PASS: lower-body sag and seated spread, anchored takeoff stretch, airborne drips, hand prop gesture, independent live leg motion, native idle wing cycle and %.3f m original hover span; 5 honey payments, Queen moved home and thanked the player; %d cycle wraps over 60 frames"%[highest-lowest,wraps])
 	game.queue_free()
 	await process_frame
 	quit()

@@ -23,3 +23,9 @@ The baked solid pad is removed. [The asset author tool](../tools/rig/remove_quee
 [The honey effect](../scripts/queen_honey_drip.gd) lets the abdomen droop when airborne, then spread and settle when seated. A damped spring gives the honey drag on acceleration; the floor puddle stays put while a strand stretches and breaks as she lifts. Droplets fall in world space and do not interact with gameplay. The NPC only rests briefly on supported, sufficiently level ground near players; the quest still controls her relocation. The [Main regression](../tests/queen_honey_live_qa.gd) drives a full seated cycle as well as the original flight and five-honey quest.
 
 The heavier flight pass pulls the rounded lower belly down independently of the upper chest, easing into the floor-limited seated spread. Drip roots follow the same deformation, so they stay attached while the belly swings.
+
+## Held props and loose legs
+
+[The hand-prop author](../tools/rig/queen_add_hand_props.py) shapes the real horizontal dipper and its grasp together, rather than moving the separate golden curl. The supporting claw and jar brace independently. The baked drip between the jar and spoon stretches gently during the gesture. The live hand gesture is independent of the wing loop.
+
+[The loose-leg author](../tools/rig/add_queen_loose_legs.py) adds one actual bone per foot to the deep-sag/hand-prop asset. Only the intended lower-leg weights change. The dynamic driver lets the legs lag and flex with two slightly different spring timings, then returns them to the original seated pose. The same driver sheds small pooled, visual-only honey drops outside a sharp turn, detached in world space after they leave the rim. [Motion QA](../tests/queen_honey_motion_qa.gd) checks independent leg swing, seated settling, both spill directions, idle/distance culling, and outward travel; [Main QA](../tests/queen_honey_live_qa.gd) also checks the hand gesture and the existing quest.

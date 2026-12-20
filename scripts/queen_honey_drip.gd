@@ -26,6 +26,21 @@ var _lag_velocity := Vector3.ZERO
 var _belly: MeshInstance3D
 var _sag_index := -1
 var _spread_index := -1
+var _spoon_index := -1
+var _jar_index := -1
+var _leg_rig: Skeleton3D
+var _leg_left := -1
+var _leg_right := -1
+var _leg_pose := Vector2.ZERO
+var _leg_speed := Vector2.ZERO
+var _last_motion_pos := Vector3.INF
+var _travel_speed := Vector3.ZERO
+var _turn_force := Vector3.ZERO
+var _overflow: Array[Dictionary] = []
+var _overflow_clock := 0.0
+var _spill_count := 0
+var _spill_direction := Vector3.ZERO
+const JAR_CENTER := Vector3(.042,.400,.339)
 var _sag := .82
 var _sag_speed := 0.0
 
@@ -46,6 +61,16 @@ func _ready() -> void:
 			_belly=candidate
 			_sag_index=sag
 			_spread_index=flatten
+			_spoon_index=candidate.find_blend_shape_by_name(&"SpoonAndGrip")
+			_jar_index=candidate.find_blend_shape_by_name(&"JarAndGrip")
+			break
+	for rig: Skeleton3D in get_parent().find_children("*","Skeleton3D",true,false):
+		var left := rig.find_bone(&"LooseLeg.L")
+		var right := rig.find_bone(&"LooseLeg.R")
+		if left>=0 and right>=0:
+			_leg_rig=rig
+			_leg_left=left
+			_leg_right=right
 			break
 	var surface := SphereMesh.new()
 	surface.radial_segments = 10
@@ -73,6 +98,10 @@ func _ready() -> void:
 	_coat = _make_drop(surface,honey)
 	_thread = _make_drop(surface,honey)
 	_thread.top_level = true
+	for i in 8:
+		var splash := _make_drop(surface,honey)
+		splash.top_level=true
+		_overflow.append({"mesh":splash,"age":1.0,"birth":Vector3.ZERO,"velocity":Vector3.ZERO})
 	for anchor: Vector3 in OUTLETS:
 		var strand := _make_drop(surface,honey)
 		var bead := _make_drop(surface,honey)
@@ -177,6 +206,86 @@ func _make_drop(surface: SphereMesh, honey: StandardMaterial3D) -> MeshInstance3
 	add_child(instance)
 	return instance
 
+## She lifts the dipper and steadies the pot with the other hand.
+## This quiet gesture keeps its own clock, rather than tracking the wingbeat.
+func _hand_motion(dt: float) -> void:
+	if _belly==null:
+		return
+	var phase := fposmod(_t+1.65,5.80)
+	var gain := lerpf(.79,1.0,_spread) if _near else 0.0
+	if _spoon_index>=0:
+		var lift := smoothstep(.30,.94,phase)*(1.0-smoothstep(1.41,2.30,phase))
+		var value := _belly.get_blend_shape_value(_spoon_index)
+		_belly.set_blend_shape_value(_spoon_index,lerpf(value,lift*gain*.86,1.0-exp(-10.0*dt)))
+	if _jar_index>=0:
+		var brace := smoothstep(.20,.65,phase)*(1.0-smoothstep(1.75,2.61,phase))
+		var value := _belly.get_blend_shape_value(_jar_index)
+		_belly.set_blend_shape_value(_jar_index,lerpf(value,brace*gain*.82,1.0-exp(-8.0*dt)))
+
+## Drive the feet by softened inertia, with different spring timings so they
+## trail the body instead of marching in sync. Seated geometry stays planted.
+func _leg_motion(dt: float) -> void:
+	if _leg_rig==null:
+		return
+	var local_force := global_basis.orthonormalized().inverse()*_turn_force
+	var air := 1.0-smoothstep(.06,.65,_spread)
+	var flight := clampf(_travel_speed.length()/.42,0.0,1.0)
+	var kick := clampf(local_force.z*.13,-.42,.53)
+	var side := clampf(local_force.x*.09,-.35,.35)
+	var target := Vector2(
+		.27+flight*.29+kick+side+sin(_t*8.8)*(.14+flight*.29),
+		.24+flight*.29+kick-side+sin(_t*8.8+2.35)*(.14+flight*.29))*air
+	var tick := minf(.033,dt)
+	_leg_speed += (target-_leg_pose)*Vector2(64.0,49.0)*tick
+	_leg_speed *= exp(-5.4*tick)
+	_leg_pose += _leg_speed*tick
+	var tilt := clampf(side*.23,-.08,.08)*air
+	_leg_rig.set_bone_pose_rotation(_leg_left,Quaternion(Vector3.RIGHT,clampf(_leg_pose.x*.49,-.18,.40)*air)*Quaternion(Vector3.BACK,tilt))
+	_leg_rig.set_bone_pose_rotation(_leg_right,Quaternion(Vector3.RIGHT,clampf(_leg_pose.y*.49,-.18,.40)*air)*Quaternion(Vector3.BACK,tilt*.8))
+
+func _motion_sample(dt: float) -> void:
+	var p := global_position
+	if not _last_motion_pos.is_finite() or p.distance_to(_last_motion_pos)>1.0:
+		_last_motion_pos=p
+		_travel_speed=Vector3.ZERO
+		_turn_force=Vector3.ZERO
+		return
+	var inst := (p-_last_motion_pos)/maxf(dt,.001)
+	_last_motion_pos=p
+	var next := _travel_speed.lerp(inst,1.0-exp(-12.0*dt))
+	var acceleration := (next-_travel_speed)/maxf(dt,.001)
+	_travel_speed=next
+	_turn_force=_turn_force.lerp(acceleration.limit_length(8.0),1.0-exp(-12.0*dt))
+
+## A mostly full pot sheds a small splash over its outside rim on sharp
+## horizontal acceleration. Once airborne the droplets do not follow her.
+func _jar_overflow(dt: float, size: float) -> void:
+	_overflow_clock=maxf(0.0,_overflow_clock-dt)
+	var outside := -Vector3(_turn_force.x,0.0,_turn_force.z)
+	if _near and _jar_index>=0 and _overflow_clock<=0.0 and outside.length()>1.15 and _spread<.58:
+		_spill_direction=outside.normalized()
+		var jar := JAR_CENTER
+		if _jar_index>=0:
+			jar += Vector3(.006,.019,.008)*_belly.get_blend_shape_value(_jar_index)
+		var rim := to_global(jar)+_spill_direction*.102*size
+		for i in 3:
+			var drop := _overflow[(_spill_count*3+i)%_overflow.size()]
+			var scatter := _spill_direction.rotated(Vector3.UP,(float(i)-1.0)*.32)
+			drop.birth=rim+Vector3.UP*(float(i)*.009*size)
+			drop.velocity=scatter*(.36+float(i)*.18)*size + Vector3.UP*(.45+float(i)*.08)*size+_travel_speed*.20
+			drop.age=0.0
+		_spill_count+=1
+		_overflow_clock=.32
+	for drop in _overflow:
+		drop.age += dt
+		var time: float=drop.age
+		var dot_mesh := drop.mesh as MeshInstance3D
+		dot_mesh.visible=_near and time<.43
+		if dot_mesh.visible:
+			dot_mesh.global_position=drop.birth+drop.velocity*time+Vector3.DOWN*(1.7*time*time)
+			var diameter := (.011+.013*(1.0-time/.43))*size
+			dot_mesh.scale=Vector3(diameter,diameter*(1.25+1.4*time),diameter)
+
 func _process(dt: float) -> void:
 	_scan_left -= dt
 	if _scan_left<=0.0:
@@ -190,6 +299,10 @@ func _process(dt: float) -> void:
 	_t+=dt
 	var size:=maxf(.01,global_basis.y.length())
 	_deform(dt,size)
+	_hand_motion(dt)
+	_motion_sample(dt)
+	_leg_motion(dt)
+	_jar_overflow(dt,size)
 	for i in _drops.size():
 		var trail:=_drops[i]
 		var strand:=trail.strand as MeshInstance3D

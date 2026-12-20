@@ -1,0 +1,72 @@
+extends SceneTree
+
+const HONEY := preload("res://scripts/queen_honey_drip.gd")
+const TICK := 1.0/60.0
+class Seat extends Node3D:
+	var controlled := true
+
+func _initialize() -> void: call_deferred(&"run")
+
+func sample(fx: Node3D, model: Node3D, dx: float, frames: int) -> void:
+	for i in frames:
+		model.position.x+=dx
+		fx._process(TICK)
+
+func check(ok: bool, detail: String) -> bool:
+	if not ok:
+		printerr("QUEEN MOTION FAIL: ",detail)
+		quit(1)
+	return ok
+
+func run() -> void:
+	var model := (load("res://assets/models/folk/queenbee.glb") as PackedScene).instantiate() as Node3D
+	root.add_child(model)
+	model.scale=Vector3.ONE*.38
+	model.position.y=.90
+	var viewer := Seat.new()
+	root.add_child(viewer)
+	viewer.add_to_group("pet")
+	var fx := HONEY.add_to(model)
+	fx.set_process(false)
+	if not check(fx._spoon_index>=0 and fx._jar_index>=0,"actual held meshes were not imported"):return
+	if not check(fx._leg_rig!=null and fx._leg_left>=0 and fx._leg_right>=0,"queen's two actual leg bones missing"):return
+	var skeleton := fx._leg_rig as Skeleton3D
+	sample(fx,model,0.0,30)
+	if not check(fx._spill_count==0,"the stationary jar should not spill"):return
+	sample(fx,model,.011,9)
+	if not check(fx._spill_count>0 and fx._spill_direction.dot(Vector3.LEFT)>.97,
+		"rightward acceleration should spill to the left"):return
+	var asymmetric:=false
+	for i in 10:
+		sample(fx,model,.011,1)
+		var left:=skeleton.get_bone_pose_rotation(fx._leg_left)
+		var right:=skeleton.get_bone_pose_rotation(fx._leg_right)
+		asymmetric=asymmetric or (left.angle_to(right)>.035 and maxf(left.get_angle(),right.get_angle())>.10)
+	if not check(asymmetric,"legs must swing independently during flight"):return
+	var start: Vector3=fx._overflow[0].birth
+	var drop_mesh: MeshInstance3D=fx._overflow[0].mesh
+	if not check(drop_mesh.visible and drop_mesh.global_position.x<start.x,
+		"a detached bead should travel outward in world space"):return
+	sample(fx,model,.011,29)
+	var previous: int=fx._spill_count
+	sample(fx,model,-.011,9)
+	if not check(fx._spill_count>previous and fx._spill_direction.dot(Vector3.RIGHT)>.97,
+		"the first splash after a hard left reversal should spill right"):return
+	sample(fx,model,0.0,70)
+	var stable: int=fx._spill_count
+	sample(fx,model,0.0,40)
+	if not check(fx._spill_count==stable,"idle jar kept throwing droplets"):return
+	viewer.position.x=70.0
+	sample(fx,model,0.0,17)
+	sample(fx,model,-.011,35)
+	if not check(fx._spill_count==stable,"effect should cull far from players"):return
+	fx.set_seat_floor(model.position.y-.009)
+	sample(fx,model,0.0,75)
+	if not check(skeleton.get_bone_pose_rotation(fx._leg_left).get_angle()<.012
+		and skeleton.get_bone_pose_rotation(fx._leg_right).get_angle()<.012,
+		"leg springs should settle to the seated pose"):return
+	print("QUEEN MOTION PASS: independent airborne leg swing, seated relaxation, left and right spills, world-space drops, idle and distance cull")
+	model.queue_free()
+	viewer.queue_free()
+	await process_frame
+	quit()
