@@ -1,6 +1,6 @@
 extends Node3D
 ## First ridge patrol shelter. One grounded side stop, not a second 2 Spoons
-## storefront. No second officer, activity trigger, or through-trail change.
+## storefront. No second officer or through-trail changes.
 const SITE := Vector2(-147.0,-535.0)
 const ROAD := Vector2(-139.94,-528.91)
 var path: PackedVector3Array
@@ -21,6 +21,7 @@ func build(high: Node3D) -> Node3D:
 	_hut()
 	_stoop()
 	_snow_yard_marker()
+	preload("res://scripts/visual/ridge_snow_yard.gd").install(self,high)
 	return self
 
 func _terrain(w: Vector3) -> float:
