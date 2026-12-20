@@ -230,6 +230,21 @@ Compatibility material comparisons use actual isolated terrain slices so they
 do not require the full map's render memory. These are not Android frame-time
 measurements or full-location art grades.
 
+### Regional bedding and relief follow-up
+
+The exterior rock shader breaks long procedural joints into staggered segments.
+The two existing wall projections lean in opposing directions and the packed
+normal slopes follow those same axes. Alpine and temperate exposed rock retain
+more close-up detail, with gentler relief in Honey Bog and Mount Gloom. This is
+a shading pass, not erosion of the terrain mesh. It adds no textures, texture
+fetches, draw batches, or collision changes.
+
+Matched Godot Compatibility renders compare actual isolated terrain for Honey
+Bog, Jade Valley, the alpine switchback, and Mount Gloom. The visible change is
+strongest on the exposed Bog and Jade walls. The 4-palette / 2-mipmapped-map
+regression, Stiffles's Bog round trip, and the alpine floor probes passed in the
+desktop fixture. Android hardware and full-scene performance remain unverified.
+
 ## Cloud Dock desktop image layers
 
 Three independent 1536×1024 mipmapped WebP cutouts reuse the current

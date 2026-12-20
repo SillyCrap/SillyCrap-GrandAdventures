@@ -1073,6 +1073,19 @@ void fragment() {
 	vec2 split_dist = abs(fract(blocks)-.5);
 	vec2 joint = (1.-smoothstep(vec2(.006),vec2(.033,.046)+meters_per_pixel*.23,split_dist))
 		*vec2(smoothstep(.26,.59,field),smoothstep(.39,.72,cross_field));
+	// Joints in the exterior should terminate and stagger, not align like
+	// mortar courses. Leave dedicated Cloud Dock slate and props unchanged.
+	float dock_hall = smoothstep(76.0,84.0,wpos.x) * (1.0-smoothstep(150.0,159.0,wpos.x))
+		* smoothstep(-83.0,-76.0,wpos.z)*(1.0-smoothstep(-55.0,-45.0,wpos.z));
+	float fractured_exterior = (marks ? regional_rock_strength : 0.0) * (1.0-dock_hall);
+	if (fractured_exterior > .001) {
+		vec2 patch_axis = vec2(field-cross_field, .66*grit+.34*field-.5);
+		vec2 broken_dist = abs(fract(blocks + patch_axis*vec2(.40,.34))-.5);
+		vec2 broken = 1.-smoothstep(vec2(.008),vec2(.045,.058)+meters_per_pixel*.18,broken_dist);
+		broken *= vec2(smoothstep(.24,.72,field*.50+grit*.50),
+			smoothstep(.23,.69,cross_field*.73+(1.0-grit)*.27));
+		joint = mix(joint,broken*.83,fractured_exterior);
+	}
 	float seam = max(joint.x,joint.y)*(1.-smoothstep(.08,.52,meters_per_pixel));
 	vec3 r = mix(rock,rock2,smoothstep(.15,.85,band));
 	r *= mix(1.,.73+grit*.40,steep);
@@ -1207,15 +1220,18 @@ void fragment() {
 		* (1.0-smoothstep(.42,1.48,meters_per_pixel));
 	// Keep the authored Cloud Dock's lower-green tarn and thermal bog floor.
 	rock_rollout *= 1.0-smoothstep(.19,.72,heat)*(1.0-smoothstep(.40,.77,steep));
-	float dock_hall = smoothstep(76.0,84.0,wpos.x) * (1.0-smoothstep(150.0,159.0,wpos.x))
-		* smoothstep(-83.0,-76.0,wpos.z)*(1.0-smoothstep(-55.0,-45.0,wpos.z));
 	rock_rollout *= 1.0-.81*dock_hall;
 	float regional_rough=.90;
 	float scanned_cinder=1.0;
 	// Two world-aligned wall projections avoid the stretching of a single
 	// plane. Only sample relief close enough to resolve it; no extra draw calls.
-	highp vec2 uvx=vec2(wpos.z,-wpos.y)*.168 + vec2(field*.15,cross_field*.17);
-	highp vec2 uvz=vec2(wpos.x,-wpos.y)*.168 + vec2(cross_field*.15,field*.17);
+	// Two opposing bedding angles disrupt the scan's repeated horizontal
+	// seams without adding a texture read or moving across region boundaries.
+	const float bedding = .21;
+	highp vec2 uvx = vec2(wpos.z, -wpos.y + wpos.z*bedding)*.168
+		+ vec2(field*.22,cross_field*.27);
+	highp vec2 uvz = vec2(wpos.x, -wpos.y - wpos.x*bedding)*.168
+		+ vec2(cross_field*.22,field*.27);
 	vec2 xx=dFdx(uvx), xy=dFdy(uvx), zx=dFdx(uvz), zy=dFdy(uvz);
 	if (rock_rollout>.004) {
 		float side_weight=smoothstep(.31,.69,abs(wnorm.x)/(abs(wnorm.x)+abs(wnorm.z)+.001));
@@ -1232,11 +1248,15 @@ void fragment() {
 			vec3 b=textureGrad(regional_rock_relief,uvz,zx,zy).rgb;
 			vec2 ga=a.rg*2.0-1.0;
 			vec2 gb=b.rg*2.0-1.0;
-			vec3 g=mix(vec3(gb.x,gb.y,0.),vec3(0.,ga.y,ga.x),side_weight);
-			// Keep existing rock micro-relief beneath the scan, but not at
-			// full gain on top of it.
-			micro_slope=micro_slope*(1.0-rock_rollout*grit_span*.31)
-				+g*rock_rollout*grit_span*(.66-rock_zone.g*.32-rock_zone.b*.21);
+			// Transform the packed slopes with the same bedding shear as the
+			// color. Keep the existing mip and distance fade on both axes.
+			vec3 g=mix(vec3(gb.x+bedding*gb.y,gb.y,0.),
+				vec3(0.,ga.y,ga.x-bedding*ga.y),side_weight);
+			float stone_gain=dot(rock_zone,vec4(.90,.44,.59,.83));
+			// Replace more of the competing painted grain, especially on
+			// exposed stone shoulders. Don't sharpen the damp bog to dry slate.
+			micro_slope=micro_slope*(1.0-rock_rollout*grit_span*.43)
+				+g*rock_rollout*grit_span*stone_gain;
 			regional_rough=mix(.90,clamp(mix(b.b,a.b,side_weight),.68,.96),grit_span*.72);
 		}
 	}
