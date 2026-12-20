@@ -1,0 +1,268 @@
+extends Node3D
+## Walter's town, first playable shelf pass. All geometry belongs to the three
+## spire pads; this node does not change the original path, ropes or lookout.
+
+const AXIS := Vector3(0.96152, 0.0, -0.27472)
+const SIDE := Vector3(0.27472, 0.0, 0.96152)
+const DISTRICTS := [
+	["WestHoneyMarket", Vector3(-8,104,-576), "HONEY MARKET", "gold"],
+	["WalterFlightLookout", Vector3(55,105,-594), "FLIGHT LOOKOUT", "green"],
+	["EastCliffHomes", Vector3(118,106,-612), "CLIFF HOMES", "grey"],
+]
+const HEIGHT := 2.3
+const DECK_HALF := 11.7
+const EDGE := 12.4
+const THROAT := 1.45
+const LANDING := 7.6
+var _district: StaticBody3D
+var _mountain: Node
+var _parts: Dictionary
+var _mats: Dictionary
+var _stone: Material
+
+func build(mountain: Node = null) -> Node3D:
+	name = "WaltersPenguinTown"
+	_mountain = mountain
+	_mats = {"timber": Mats.dark_wood(), "deck": Mats.wood(), "lime": Mats.plaster(),
+		"red": Mats.lacquer(), "stone": Mats.stone(), "honey": Mats.gold(),
+		"upper": Mats.roof("grey")}
+	_stone = _mats.stone
+	for index in DISTRICTS.size():
+		_build_district(index)
+	return self
+
+
+func _build_district(index: int) -> void:
+	var data: Array = DISTRICTS[index]
+	_district = StaticBody3D.new()
+	_district.name = data[0]
+	_district.basis = Basis(AXIS, Vector3.UP, SIDE)
+	_district.position = data[1]
+	add_child(_district)
+	_parts = {}
+	var key: String = data[3]
+	_mats.roof = Mats.roof(key)
+	for bank in [-1.0, 1.0]:
+		_gallery(float(bank), index)
+		var s := float(bank)
+		# Houses have side windows, real timber braces and curved eaves.
+		# Vary silhouette and keep the central walking lane open.
+		_house(Vector3(-7.65,HEIGHT,s*10.37),Vector3(4.6,4.05 if index==2 else 3.25,2.9),s,index==0)
+		_house(Vector3(6.85,HEIGHT,s*10.38),Vector3(5.9,5.45 if index==1 else 3.7,3.05),s,false)
+		if index != 1 or s < 0.0:
+			_house(Vector3(0.30,HEIGHT,s*10.65),Vector3(4.4,3.4 if index==2 else 2.60,2.40),s,index==0)
+		else:
+			_flight_platform(s)
+		_shelf(s,-1.0,index==0)
+		if index == 2:
+			_shelf(s,1.0,false)
+		_sign(data[2], Vector3(-3.9,HEIGHT + 3.28,s*8.77), s)
+	_emit()
+
+
+func _gallery(bank: float, index: int) -> void:
+	var s := bank
+	var mid := (LANDING + EDGE) * 0.5
+	_box("deck",Vector3(0,HEIGHT-0.22,s*mid),Vector3(DECK_HALF*2.0,0.44,EDGE-LANDING),true)
+	var at := Vector3(-1.2 if index == 1 else 0.,HEIGHT,s*LANDING)
+	var foot := Vector3(at.x,-.18,s*THROAT)
+	_ramp(foot,at,4.35)
+	# Close the exposed edges, leaving only the access notch and the separate
+	# flight-platform viewing end, which also has its own guard.
+	_rail(Vector3(-DECK_HALF,HEIGHT,s*EDGE),Vector3(DECK_HALF,HEIGHT,s*EDGE))
+	_rail(Vector3(-DECK_HALF,HEIGHT,s*LANDING),Vector3(-DECK_HALF,HEIGHT,s*EDGE))
+	_rail(Vector3(DECK_HALF,HEIGHT,s*LANDING),Vector3(DECK_HALF,HEIGHT,s*EDGE))
+	_rail(Vector3(-DECK_HALF,HEIGHT,s*LANDING),at-Vector3(2.18,0,0))
+	_rail(at+Vector3(2.18,0,0),Vector3(DECK_HALF,HEIGHT,s*LANDING))
+	# Triangulated timber cornices are tied into the actual pad. A shoulder
+	# column is sunk into the sampled terrain rather than ending in midair.
+	for x in [-9.0,-4.4,4.3,9.2]:
+		_beam("timber",Vector3(x,HEIGHT-.59,s*11.55),Vector3(x*.41,-2.35,s*5.1),.43)
+		_beam("timber",Vector3(x,HEIGHT-.66,s*11.55),Vector3(x,HEIGHT-.66,s*7.7),.27)
+	for x in [-6.0,6.6]:
+		_foundation(Vector3(x,HEIGHT-.39,s*10.82),1.15)
+	for x in [-9.0, -4.55, 4.35, 8.75]:
+		_box("timber",Vector3(x,HEIGHT+.048,s*8.08),Vector3(.073,.055,.71))
+
+
+func _shelf(bank: float, wing: float, market: bool) -> void:
+	# The lower neighborhoods sit on either gorge face, visible from the
+	# stock bridges. For this milestone their access stairs remain unbuilt.
+	var origin := Vector3(wing*12.55,-3.65,bank*9.45)
+	_box("stone",origin-Vector3(0,.55,0),Vector3(6.2,1.1,3.45))
+	_box("deck",origin-Vector3(0,.075,0),Vector3(6.25,.15,3.54))
+	_foundation(origin-Vector3(0,.91,0),1.38)
+	_beam("timber",origin+Vector3(wing*2.5,-.49,0),Vector3(wing*4.6,-8.7,bank*4.4),.4)
+	_house(origin+Vector3(wing*.5,0,bank*.30),Vector3(3.9,2.82,2.60),bank,market,false)
+
+
+func _flight_platform(bank: float) -> void:
+	# Open, guarded practice overlook now; launch game and real flight
+	# permission are not part of this first foundation pass.
+	var p := Vector3(0,HEIGHT,bank*10.28)
+	var end := p + Vector3(0,0.68,bank*1.63)
+	_ramp(p,end,2.45)
+	_rail(end-Vector3(1.23,0,0),end+Vector3(1.23,0,0))
+	for x in [-1.23,1.23]:
+		_rail(p+Vector3(float(x),0,0),end+Vector3(float(x),0,0))
+	_box("honey",p+Vector3(0,.055,0),Vector3(1.68,.11,.14))
+
+
+func _house(p: Vector3, size: Vector3, bank: float, stall: bool, collision := true) -> void:
+	var leg := 0.22
+	var front := -bank
+	_box("stone",p+Vector3(0,.14,0),Vector3(size.x+.14,.28,size.z+.16),collision and not stall)
+	for x in [-1.0,1.0]:
+		for z in [-1.0,1.0]:
+			_box("red",p+Vector3(float(x)*(size.x*.5-leg*.5),size.y*.5,float(z)*(size.z*.5-leg*.5)),Vector3(leg,size.y,leg))
+	_box("timber",p+Vector3(0,.49,size.z*.46*bank),Vector3(size.x,.29,.22))
+	_box("timber",p+Vector3(0,size.y-.41,size.z*.46*front),Vector3(size.x,.36,.23))
+	if not stall:
+		_box("lime",p+Vector3(0,size.y*.50,0),size-Vector3(.32,.48,.33),collision)
+		for x in [-0.29,0.29]:
+			var frame := p+Vector3(float(x)*size.x,size.y*.53,front*(size.z*.5+.012))
+			_box("timber",frame,Vector3(size.x*.249,.92,.14))
+			_box("honey",frame+Vector3(0,0,front*.09),Vector3(size.x*.193,.70,.07))
+			for mullion in [-.24,0.,.24]:
+				_box("timber",frame+Vector3(float(mullion)*size.x*.24,0,front*.13),Vector3(.085,.70,.072))
+	else:
+		var counter := p+Vector3(0,.66,front*(size.z*.5-.14))
+		_box("timber",counter,Vector3(size.x*.82,.38,.56),collision)
+		for i in 4:
+			_box("honey",counter+Vector3((i-1.4)*.56,.28,.12),Vector3(.26,.28+(i%2)*.11,.28))
+	_roof(p+Vector3.UP*size.y,size.x,size.z,size.x*.197)
+	if size.y > 4.8:
+		_box("lime",p+Vector3.UP*(size.y+.63),Vector3(size.x*.54,1.30,size.z*.50))
+		_roof(p+Vector3.UP*(size.y+1.29),size.x*.62,size.z*.60,.81,"upper")
+
+
+func _roof(at: Vector3, w: float, d: float, h: float, key := "roof") -> void:
+	# Shared low-poly curved hip profile; place scaled copies as instances.
+	_add(key,Transform3D(Basis.from_scale(Vector3(w+.82,h,d+.82)),at))
+	_box("timber",at+Vector3.UP*(h+.05),Vector3((w+.82)*.32,.13,.16))
+
+
+func _sign(label: String, p: Vector3, bank: float) -> void:
+	_box("timber",p,Vector3(3.4,.57,.12))
+	var lettering:=Label3D.new()
+	lettering.text=label
+	lettering.font_size=36
+	lettering.pixel_size=.010
+	lettering.outline_size=3
+	lettering.modulate=Color(1.0,.82,.45)
+	lettering.position=p+Vector3(0,0,-bank*.082)
+	lettering.rotation.y=PI if bank > 0.0 else 0.0
+	_district.add_child(lettering)
+
+
+func _foundation(top: Vector3, width: float) -> void:
+	var minimum := top.y-8.8
+	if _mountain != null and _district.get_parent() != null:
+		var world := _district.transform * top
+		minimum = minf(top.y-.35,float(_mountain.land_face_y(world.x,world.z))-_district.position.y-.5)
+	_box("stone",Vector3(top.x,(top.y+minimum)*.5,top.z),Vector3(width,top.y-minimum,width*.87))
+
+
+func _ramp(a: Vector3, b: Vector3, w: float) -> void:
+	var travel := (b-a).normalized()
+	var across := Vector3(travel.z,0,-travel.x).normalized()
+	var up := travel.cross(across)
+	var frame := Basis(across,up,travel)
+	var length := a.distance_to(b)
+	var tr := Transform3D(frame,(a+b)*.5-up*.17)
+	var size := Vector3(w,.34,length+.035)
+	_add("deck",tr.scaled_local(size))
+	_hit(tr,size)
+
+
+func _rail(a: Vector3, b: Vector3) -> void:
+	var count := maxi(2,ceili(a.distance_to(b)/2.35))
+	for i in count+1:
+		_box("timber",a.lerp(b,float(i)/count)+Vector3.UP*.63,Vector3(.16,1.28,.16))
+	for h in [.62,1.13]:
+		var from := a+Vector3.UP*float(h)
+		var to := b+Vector3.UP*float(h)
+		_beam("timber",from,to,.105)
+	# One invisible box is the solid rail, not dozens of tiny post shapes.
+	var along := (b-a).normalized()
+	var z := Vector3(-along.z,0,along.x).normalized()
+	var up := z.cross(along)
+	_hit(Transform3D(Basis(along,up,z),(a+b)*.5+Vector3.UP*.66),Vector3(a.distance_to(b),1.26,.14))
+
+
+func _beam(key: String, a: Vector3, b: Vector3, width: float) -> void:
+	var y := (b-a).normalized()
+	var x := (Vector3.RIGHT if absf(y.x) < .70 else Vector3.FORWARD).cross(y).normalized()
+	var z := x.cross(y)
+	_add(key,Transform3D(Basis(x*width,y*a.distance_to(b),z*width),(a+b)*.5))
+
+
+func _box(key: String, p: Vector3, size: Vector3, collide := false) -> void:
+	var tr := Transform3D(Basis.IDENTITY,p)
+	_add(key,tr.scaled_local(size))
+	if collide:
+		_hit(tr,size)
+
+
+func _hit(tr: Transform3D, size: Vector3) -> void:
+	var shape := BoxShape3D.new()
+	shape.size = size
+	var hit := CollisionShape3D.new()
+	hit.shape = shape
+	hit.transform = tr
+	_district.add_child(hit)
+
+
+func _add(key: String, tr: Transform3D) -> void:
+	if not _parts.has(key):
+		_parts[key] = []
+	_parts[key].append(tr)
+
+
+func _emit() -> void:
+	var cube := BoxMesh.new()
+	var roof := _curved_hip()
+	for key: String in _parts:
+		var mult := MultiMesh.new()
+		mult.transform_format = MultiMesh.TRANSFORM_3D
+		mult.mesh = roof if key in ["roof","upper"] else cube
+		mult.instance_count = _parts[key].size()
+		for i in mult.instance_count:
+			mult.set_instance_transform(i,_parts[key][i])
+		var n := MultiMeshInstance3D.new()
+		n.name = key.capitalize()
+		n.multimesh = mult
+		n.material_override = _mats[key]
+		_district.add_child(n)
+
+
+static func _curved_hip() -> ArrayMesh:
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in 4:
+		var theta := TAU*float(j)/4
+		var e0 := Vector3(-.5,0,.5).rotated(Vector3.UP,theta)
+		var e1 := Vector3(.5,0,.5).rotated(Vector3.UP,theta)
+		var top0 := Vector3(-.16,1,0) if j==0 or j==2 else Vector3(.16 if j==1 else -.16,1,0)
+		var top1 := Vector3(.16,1,0) if j==0 or j==2 else top0
+		if j == 2:
+			top0.x *= -1
+			top1.x *= -1
+		for a in 8:
+			for b in 4:
+				var p := _eave(e0,e1,top0,top1,float(a)/8.,float(b)/4.)
+				var q := _eave(e0,e1,top0,top1,float(a+1)/8.,float(b)/4.)
+				var r := _eave(e0,e1,top0,top1,float(a)/8.,float(b+1)/4.)
+				var s := _eave(e0,e1,top0,top1,float(a+1)/8.,float(b+1)/4.)
+				for v:Vector3 in [p,r,q,q,r,s]:
+					st.set_uv(Vector2(v.x,v.z)+Vector2(.5,.5))
+					st.add_vertex(v)
+	st.generate_normals()
+	st.index()
+	return st.commit()
+
+
+static func _eave(e0:Vector3,e1:Vector3,a:Vector3,b:Vector3,u:float,v:float) -> Vector3:
+	var p := e0.lerp(e1,u).lerp(a.lerp(b,u),v)
+	p.y = pow(v,1.83)+pow(absf(u*2.-1.),4.)*pow(1.-v,2.)*.27
+	return p
