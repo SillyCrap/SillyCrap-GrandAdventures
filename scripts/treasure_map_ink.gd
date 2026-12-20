@@ -3,13 +3,66 @@ class_name TreasureMapInk
 ## Parchment survey sketch. Routes and landmarks are only inked after a visit.
 ## Projected positions are authored by the map data, not live GPS coordinates.
 
-const PAPER := Color("#e9cc92")
-const SEPIA := Color("#482d20")
-const FRAME := Color("#795338")
-const TRACK := Color("#963f30")
-const SKY_ROUTE := Color("#28656a")
+signal plate_selected(id:String)
+
+const WORLD_PLATE := "res://assets/concept_atlas/world_overview.jpg"
+const WORLD_FLYOVER := "res://assets/atlas_survey/whole_mountain.jpg"
+# Screen projection of selected playable landmarks in the World View photograph.
+# Keep in sync with the orthographic survey camera, not the hand-drawn chart.
+const WORLD_LABELS := {
+	"mount_gloom": Vector2(0.53003,0.18352),
+	"bears_peak": Vector2(0.60661,0.23124),
+	"jade_mine": Vector2(0.52134,0.25860),
+	"monastery": Vector2(0.54937,0.31519),
+	"wind_bell": Vector2(0.49864,0.49687),
+	"summit_camp": Vector2(0.46716,0.71617),
+	"cloud_dock": Vector2(0.46343,0.80265),
+	"lantern_town": Vector2(0.43244,0.82934),
+	"jade_valley": Vector2(0.40238,0.75945),
+	"honey_bog": Vector2(0.38702,0.72607),
+}
+const TILE_DIR := "res://assets/atlas_survey/"
+const SCRAPS := [
+	# id, survey center within the painted projection, paper span, turn (radians)
+	["mount_gloom",Vector2(.149,.238),Vector2(.36,.45),-.107],
+	["bears_peak",Vector2(.593,.231),Vector2(.36,.43),.048],
+	["glacier_overlook",Vector2(.863,.397),Vector2(.32,.33),-.067],
+	["wind_bell",Vector2(.731,.318),Vector2(.22,.30),.091],
+	["jade_mine",Vector2(.320,.484),Vector2(.255,.31),-.111],
+	["monastery",Vector2(.649,.399),Vector2(.245,.28),-.046],
+	["bee_cave",Vector2(.118,.669),Vector2(.25,.33),-.045],
+	["honey_bog",Vector2(.199,.805),Vector2(.365,.425),.061],
+	["jade_valley",Vector2(.626,.566),Vector2(.355,.45),-.071],
+	["cloud_dock",Vector2(.886,.621),Vector2(.329,.40),.075],
+	["alfs_plateau",Vector2(.846,.863),Vector2(.32,.34),-.088],
+	["lantern_town",Vector2(.503,.812),Vector2(.365,.385),.050],
+]
+# Chart-only bends, in the same projection as the scraps. Never used as world coordinates.
+const TRAIL_BENDS := {
+	"lantern_town|west_pass": [Vector2(.457,.825), Vector2(.398,.783)],
+	"jade_valley|west_pass": [Vector2(.548,.581), Vector2(.467,.655), Vector2(.398,.684)],
+	"ice_canyon|lantern_town": [Vector2(.512,.706), Vector2(.522,.566), Vector2(.536,.501)],
+	"east_terraces|lantern_town": [Vector2(.704,.72), Vector2(.604,.725), Vector2(.560,.767)],
+	"ice_canyon|summit_camp": [Vector2(.572,.501), Vector2(.606,.553), Vector2(.597,.582)],
+	"lantern_pass|summit_camp": [Vector2(.457,.492), Vector2(.489,.548), Vector2(.539,.578)],
+	"east_terraces|glacier_overlook": [Vector2(.777,.575), Vector2(.828,.556), Vector2(.876,.505)],
+	"cloud_dock|east_terraces": [Vector2(.857,.661), Vector2(.801,.683)],
+	"honey_bog|jade_valley": [Vector2(.286,.797), Vector2(.411,.777), Vector2(.533,.705), Vector2(.604,.621)],
+	"bee_cave|honey_bog": [Vector2(.129,.756), Vector2(.165,.815)],
+}
+const TORN := [
+	Vector2(.01,.037),Vector2(.211,.018),Vector2(.381,.028),Vector2(.611,.005),Vector2(.738,.022),Vector2(.91,.008),Vector2(.983,.036),
+	Vector2(.999,.284),Vector2(.978,.46),Vector2(.992,.656),Vector2(.984,.918),Vector2(.953,.967),
+	Vector2(.711,.986),Vector2(.57,.957),Vector2(.439,.981),Vector2(.21,.964),Vector2(.047,.99),Vector2(.020,.934),
+	Vector2(.037,.793),Vector2(.02,.605),Vector2(.031,.44),Vector2(.008,.233),
+]
+const PAPER := Color("#17212a")
+const SEPIA := Color("#172431")
+const FRAME := Color("#a8bdc8")
+const TRACK := Color("#f1ba64")
+const SKY_ROUTE := Color("#8dd9e6")
 const WASH := Color(0.35, 0.23, 0.14, 0.18)
-const HALO := Color("#f6e1ae")
+const HALO := Color("#e4e6e2")
 const CONTOUR := Color(0.54, 0.34, 0.18, 0.17)
 const LOW_WASH := Color(0.18, 0.40, 0.39, 0.093)
 const RELIEF := [
@@ -27,16 +80,54 @@ var _font: Font
 var _type_size := 12
 var _pen := 1.0
 var _labeled: Array[Rect2] = []
+var _rumors:Array[Vector2]=[]
+var _draft:Array[Dictionary]=[]
+var _fresh_id := ""
+var _route_t := 1.0
+var _ink_tween:Tween
+var _world_flyover:Texture2D
+var _show_world:=false
+var _world_paint:Texture2D
+var _survey_tiles:Dictionary={}
+var _paper_grain:Texture2D
+var _selected:String=""
 
 
 func _ready() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mouse_filter = Control.MOUSE_FILTER_STOP
 	clip_contents = true
 	resized.connect(queue_redraw)
+	texture_repeat=CanvasItem.TEXTURE_REPEAT_ENABLED
+	var noise:=Image.create_empty(96,96,false,Image.FORMAT_RGBA8)
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=489149
+	for y in 96:
+		for x in 96:
+			var rand:=rng.randf()
+			var v:=1.0 if rand>.49 else 0.0
+			var fibre:=.020 if sin(float(y)*.63+float(x)*.024)>.94 else 0.0
+			noise.set_pixel(x,y,Color(v,v,v,(absf(rand-.5)*.14)+fibre))
+	_paper_grain=ImageTexture.create_from_image(noise)
 	queue_redraw()
 
 
-func set_map(entries: Array, visited: Dictionary, marker_id: String) -> void:
+func has_world_view()->bool:
+	return _world_flyover!=null or ResourceLoader.exists(WORLD_FLYOVER)
+
+
+func set_world_view(on:bool)->void:
+	# Don't decode the panorama for every pause menu at game startup.
+	if on and _world_flyover==null and ResourceLoader.exists(WORLD_FLYOVER):
+		_world_flyover=load(WORLD_FLYOVER) as Texture2D
+	_show_world=on and _world_flyover!=null
+	queue_redraw()
+
+
+func set_map(entries: Array, visited: Dictionary, marker_id: String, rumors:Array = []) -> void:
+	_rumors.clear()
+	for hint in rumors:
+		if hint is Vector2 and hint.is_finite():
+			_rumors.append(hint.clamp(Vector2.ZERO,Vector2.ONE))
 	_entries.clear()
 	_known.clear()
 	_here = marker_id
@@ -56,155 +147,206 @@ func set_map(entries: Array, visited: Dictionary, marker_id: String) -> void:
 	queue_redraw()
 
 
-func _draw() -> void:
-	if size.x < 92.0 or size.y < 76.0:
+func ink_arrival(id:String) -> void:
+	if _ink_tween:
+		_ink_tween.kill()
+	_fresh_id=id if _known.has(id) else ""
+	_route_t=0.0 if not _fresh_id.is_empty() else 1.0
+	if not _fresh_id.is_empty():
+		_ink_tween=create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		_ink_tween.tween_method(_ink_progress,0.0,1.0,.62).set_trans(Tween.TRANS_SINE)
+	queue_redraw()
+
+
+func _ink_progress(amount:float)->void:
+	_route_t=amount
+	queue_redraw()
+
+
+func _gui_input(event:InputEvent)->void:
+	if _show_world:
 		return
-	_font = ThemeDB.fallback_font
-	_pen = clampf(minf(size.x, size.y) / 255.0, 0.63, 1.65)
-	_type_size = clampi(roundi(minf(size.x * 0.033, size.y * 0.048)), 11, 20)
-	_page = Rect2(Vector2(5, 4), size - Vector2(11, 10))
-	_paper()
-	var top := float(_type_size) + 16.0
-	var bottom := float(_type_size) + 15.0
-	_map = Rect2(Vector2(_page.position.x + 19.0 * _pen, _page.position.y + top),
-		Vector2(_page.size.x - 38.0 * _pen, _page.size.y - top - bottom))
-	_landscape()
+	var mouse_click:bool=event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed
+	var touch_click:bool=event is InputEventScreenTouch and event.pressed
+	var clicked:=mouse_click or touch_click
+	if not clicked:
+		return
+	var aim:Vector2=event.position
+	var best:=clampf(15.*_pen,12.,25.)
+	var found:=""
+	for e in _entries:
+		if e.get("plate",{}).is_empty(): continue
+		var distance:=aim.distance_to(_at(e["uv"]))
+		if distance<=best:
+			best=distance
+			found=e["id"]
+	if not found.is_empty():
+		plate_selected.emit(found)
+		accept_event()
+
+
+func set_plans(entries:Array[Dictionary])->void:
+	_draft=entries.duplicate(true)
+	queue_redraw()
+
+
+func _planning_marks()->void:
+	var color:=Color("#9ddbe5")
+	for record:Dictionary in _draft:
+		var p:=_at(record["uv"])
+		var r:=6.4*_pen
+		var dx:=Vector2(r,0.)
+		var dy:=dx.orthogonal()
+		var points:=PackedVector2Array([p+dy,p+dx,p-dy,p-dx,p+dy])
+		draw_circle(p,r,Color(PAPER,.92),true,-1.,true)
+		draw_polyline(points,color,1.45*_pen,true)
+		var title:=String(record["title"])
+		var f:=maxi(10,_type_size-2)
+		var tw:=_width(title,f)
+		var h:=_font.get_height(f)
+		for candidate in [p+Vector2(r+4.,-h*.45),p+Vector2(-r-tw-8.,-h*.45),p+Vector2(-tw*.5,r+4.),p+Vector2(-tw*.5,-h-r-4.)]:
+			var box:=Rect2(candidate,Vector2(tw+4.,h+1.))
+			if not _map.grow(7).encloses(box): continue
+			var overlaps:=false
+			for old in _labeled:
+				if old.intersects(box):
+					overlaps=true
+					break
+			if overlaps: continue
+			_labeled.append(box)
+			draw_rect(box,Color(PAPER,.92))
+			_text(title,candidate+Vector2(2.,_font.get_ascent(f)),f,color)
+			break
+
+
+func _survey_marks()->void:
+	for uv in _rumors:
+		var p:=_at(uv)
+		draw_arc(p,8.2*_pen,0.,TAU,24,Color(FRAME,.31),_pen,true)
+		for n in 4:
+			var a:=PI*.25+float(n)*PI*.5
+			var d:=Vector2.from_angle(a)*9.8*_pen
+			draw_line(p+d*.78,p+d,Color(FRAME,.39),_pen,true)
+		draw_circle(p,1.45*_pen,Color(FRAME,.45),true,-1.,true)
+
+
+func set_selected(id:String)->void:
+	_selected=id
+	queue_redraw()
+
+
+func pin_position(id:String)->Vector2:
+	if not _known.has(id):
+		return size*.5
+	_layout_paper()
+	return _at(_known[id]["uv"])
+
+
+func _layout_paper()->void:
+	_pen=clampf(minf(size.x,size.y)/255.0,.63,1.65)
+	_type_size=clampi(roundi(minf(size.x*.033,size.y*.048)),11,20)
+	_page=Rect2(Vector2(3.,3.),size-Vector2(6.,6.))
+	var header:=float(_type_size)+15.
+	var footer:=float(_type_size)+13.
+	var available:=Rect2(_page.position+Vector2(4.,header),_page.size-Vector2(8.,header+footer))
+	var ratio:=1.78
+	var w:=minf(available.size.x,available.size.y*ratio)
+	var span:=Vector2(w,w/ratio)
+	_map=Rect2(available.get_center()-span*.5,span)
+
+
+func _draw()->void:
+	if size.x<92.0 or size.y<76.0: return
+	_font=ThemeDB.fallback_font
+	_layout_paper()
+	draw_rect(_page,PAPER)
+	draw_rect(_page,Color("#526471"),false,1.0)
+	if _show_world and _world_flyover:
+		draw_texture_rect(_world_flyover,_map,false)
+		draw_rect(_map,Color("#526471"),false,1.0)
+		_text("THE MOUNTAIN",_page.position+Vector2(11.,float(_type_size)+6.),_type_size+1,Color("#f0e9d8"))
+		if _page.size.x>=315.:
+			var subtitle := "WORLD VIEW"
+			var sub_size := maxi(9,_type_size-3)
+			_text(subtitle,Vector2(_page.end.x-11.-_width(subtitle,sub_size),_page.position.y+float(_type_size)+5.),sub_size,FRAME)
+		_labeled.clear()
+		for site_id:String in WORLD_LABELS:
+			if not _known.has(site_id):
+				continue
+			var at:=_at(WORLD_LABELS[site_id])
+			draw_circle(at,3.5*_pen,Color("#172431"),true,-1.0,true)
+			draw_circle(at,1.85*_pen,TRACK if site_id==_here else HALO,true,-1.0,true)
+			_caption(_known[site_id],at)
+		_text("Aerial view • switch to Atlas for routes",Vector2(_page.position.x+10.,_page.end.y-9.),maxi(10,_type_size-1),FRAME)
+		return
+	if _world_paint:
+		draw_texture_rect(_world_paint,_map,false,Color(.70,.74,.77,.45))
+	draw_rect(_map,Color(.015,.040,.064,.36))
+	_mosaic()
 	_routes()
+	_survey_marks()
 	_labeled.clear()
 	for entry in _entries:
-		var uv: Vector2 = entry["uv"]
-		var p := _at(uv)
-		_labeled.append(Rect2(p - Vector2.ONE * (9.0 * _pen), Vector2.ONE * (18.0 * _pen)))
-		_pin(entry, p)
-	# Give the current location priority when there is little room for labels.
+		var p:=_at(entry["uv"])
+		_labeled.append(Rect2(p-Vector2.ONE*(9.0*_pen),Vector2.ONE*(18.0*_pen)))
+		_pin(entry,p)
 	if _known.has(_here):
-		var current: Dictionary = _known[_here]
-		_caption(current, _at(current["uv"]))
+		var current:Dictionary=_known[_here]
+		_caption(current,_at(current["uv"]))
+	if _known.has(_selected) and _selected!=_here:
+		var active:Dictionary=_known[_selected]
+		_caption(active,_at(active["uv"]))
 	for entry in _entries:
-		if str(entry["id"]) != _here and str(entry["kind"]) == "dock":
-			_caption(entry, _at(entry["uv"]))
+		if entry.id!=_here and entry.id!=_selected and entry.kind=="dock":
+			_caption(entry,_at(entry["uv"]))
 	for entry in _entries:
-		if str(entry["id"]) != _here and str(entry["kind"]) != "dock":
-			_caption(entry, _at(entry["uv"]))
-	_text("THE MOUNTAIN", _page.position + Vector2(10.0, float(_type_size) + 6.0),
-		_type_size + 1, SEPIA)
-	if _page.size.x > 220.0:
-		var subtitle := "EXPEDITION CHART"
-		var sub_size := maxi(9, _type_size - 3)
-		_text(subtitle, Vector2(_page.end.x - 10.0 - _width(subtitle, sub_size),
-			_page.position.y + float(_type_size) + 5.0), sub_size, FRAME)
+		if entry.id!=_here and entry.id!=_selected and entry.kind!="dock":
+			_caption(entry,_at(entry["uv"]))
+	_text("THE MOUNTAIN",_page.position+Vector2(11.,float(_type_size)+6.),_type_size+1,Color("#f0e9d8"))
+	if _page.size.x>250.:
+		var subtitle:="PROPOSED SITES" if not _draft.is_empty() else "ASSEMBLED FIELD SURVEY"
+		var sub_size:=maxi(9,_type_size-3)
+		_text(subtitle,Vector2(_page.end.x-11.-_width(subtitle,sub_size),_page.position.y+float(_type_size)+5.),sub_size,FRAME)
+	_planning_marks()
 	_footer()
 
 
-func _paper() -> void:
-	var tl := _page.position
-	var br := _page.end
-	var cut := 5.0 * _pen
-	var outline := PackedVector2Array([
-		tl + Vector2(cut, 0), Vector2(br.x - cut, tl.y + 1),
-		Vector2(br.x, tl.y + cut), Vector2(br.x - 1, br.y - cut),
-		br - Vector2(cut * 1.5, 1), Vector2(tl.x + cut, br.y),
-		Vector2(tl.x, br.y - cut), tl + Vector2(1, cut)])
-	var shadow := PackedVector2Array()
-	for v in outline:
-		shadow.append(v + Vector2(2, 4) * _pen)
-	draw_colored_polygon(shadow, Color(0.10, 0.06, 0.04, 0.63))
-	draw_colored_polygon(outline, PAPER)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 14772
-	for i in range(54):
-		var pos := tl + Vector2(rng.randf_range(8.0, _page.size.x - 8.0),
-			rng.randf_range(8.0, _page.size.y - 8.0))
-		var radius := rng.randf_range(1.3, 6.5) * _pen
-		draw_circle(pos, radius, Color(0.40, 0.22, 0.09, rng.randf_range(0.015, 0.05)), true, -1.0, true)
-	outline.append(tl + Vector2(cut, 0))
-	draw_polyline(outline, FRAME, 1.6 * _pen, true)
-	var inset := _page.grow(-5.0 * _pen)
-	draw_rect(inset, Color(0.47, 0.30, 0.17, 0.45), false, _pen)
+func _at(uv:Vector2)->Vector2:
+	return _map.position+uv*_map.size
 
 
-func _at(uv: Vector2) -> Vector2:
-	return _map.position + uv * _map.size
-
-
-func _landscape() -> void:
-	# Generic mountain wash: independent of undiscovered pins and crossings.
-	for y in range(1, 5):
-		draw_line(_at(Vector2(0, float(y) * 0.2)), _at(Vector2(1, float(y) * 0.2)),
-			Color(0.49, 0.33, 0.19, 0.085), _pen, true)
-	for x in range(1, 7):
-		draw_line(_at(Vector2(float(x) / 7.0, 0)), _at(Vector2(float(x) / 7.0, 1)),
-			Color(0.49, 0.33, 0.19, 0.080), _pen, true)
-	# Quiet engraved ridges: the climb is high in the north, while both
-	# foothill basins read as low ground. No hidden pin is used to draw it.
-	if _map.size.x > 270.0 and _map.size.y > 148.0:
-		for i in RELIEF.size():
-			_contour(RELIEF[i],float(i)*1.618)
-		_watermark(Vector2(.19,.75),Vector2(.23,.13),0.6)
-		_watermark(Vector2(.683,.825),Vector2(.211,.108),1.9)
-	# The fire plume and icy summit sketches are only inked after discovery.
-	if _known.has("mount_gloom"):
-		_landmark_stamp(Vector2(.085,.185),true)
-	if _known.has("bears_peak"):
-		_landmark_stamp(Vector2(.588,.245),false)
-	if _map.size.x >= 200.0 and _map.size.y >= 120.0:
-		var compass := _at(Vector2(0.92, 0.13))
-		var r := 12.0 * _pen
-		draw_arc(compass, r, 0, TAU, 24, FRAME, _pen, true)
-		draw_colored_polygon(PackedVector2Array([compass + Vector2(0, -r),
-			compass + Vector2(-r * 0.26, 0), compass, compass + Vector2(r * 0.26, 0)]), TRACK)
-		draw_line(compass - Vector2(r * 0.65, 0), compass + Vector2(r * 0.65, 0), FRAME, _pen, true)
-		draw_line(compass, compass + Vector2(0, r * 0.69), FRAME, _pen, true)
-		_text("N", compass + Vector2(-3.5 * _pen, -r - 2), maxi(10, _type_size - 2), FRAME)
-
-
-func _contour(crest: Vector4, seed_: float) -> void:
-	for ring in 5:
-		var curve := PackedVector2Array()
-		var radius := .40+float(ring)*.135
-		for j in 53:
-			var a:=TAU*float(j)/52.0
-			var g:=1.0+.13*sin(3.0*a+seed_+ring*.31)+.07*cos(6.0*a+seed_)
-			var drift:=cos(a*2.0+seed_)*.019*radius
-			var p:=Vector2(crest.x+cos(a)*crest.z*g*radius+drift,
-				crest.y+sin(a)*crest.w*g*radius+sin(a*3.0+seed_)*.012*radius)
-			curve.append(_at(p.clamp(Vector2(.003,.004),Vector2(.996,.993))))
-		var ink := CONTOUR
-		ink.a *= (1.0-float(ring)*.12)*(.8 if _map.size.x < 440 else 1.0)
-		draw_polyline(curve,ink,maxf(.64,.72*_pen),true)
-
-
-func _watermark(center: Vector2, span: Vector2, phase: float) -> void:
-	for row in 5:
-		var wet := PackedVector2Array()
-		var width:=span.x*(1.0-float(row)*.115)
-		for i in 24:
-			var t:=float(i)/23.0
-			var p := center + Vector2((t-.5)*width,
-				(float(row)-2.35)*span.y*.19+sin(t*3.8+phase+row*.13)*span.y*.19)
-			wet.append(_at(p))
-		draw_polyline(wet,LOW_WASH,maxf(.73,.85*_pen),true)
-
-
-func _landmark_stamp(uv: Vector2, fire: bool) -> void:
-	if _map.size.y < 155.0 or _map.size.x < 300.0:
-		return
-	var at := _at(uv)
-	var f := clampf(minf(_map.size.x*0.054,_map.size.y*0.122),16.0,46.0)
-	var top := PackedVector2Array()
-	for d: Vector2 in [Vector2(-.83,.40),Vector2(-.55,.18),Vector2(-.32,-.14),Vector2(-.13,-.47),
-		Vector2(.04,-.31),Vector2(.19,-.45),Vector2(.43,-.12),Vector2(.60,.08),Vector2(.84,.40)]:
-		top.append(at+d*f)
-	draw_polyline(top,Color(0.44,0.29,0.18,0.42),1.05*_pen,true)
-	var stem := PackedVector2Array()
-	if fire:
-		for d: Vector2 in [Vector2(.08,-.42),Vector2(-.18,-.62),Vector2(-.30,-.87),Vector2(-.58,-.99),Vector2(-.68,-1.18)]:
-			stem.append(at+d*f)
-		draw_polyline(stem,Color(0.52,0.28,0.20,0.27),.84*_pen,true)
-	else:
-		for side: float in [-1.0,1.0]:
-			draw_arc(at+Vector2(side*.22,-.02)*f,.11*f,PI,TAU,12,WASH,.92*_pen,true)
-		draw_arc(at+Vector2(0,.21)*f,.14*f,0,TAU,14,WASH,.88*_pen,true)
+func _mosaic()->void:
+	for row:Array in SCRAPS:
+		var id:String=row[0]
+		var file:=TILE_DIR+id+".jpg"
+		# Survey photographs describe geography, not unlockable concept plates.
+		if not _survey_tiles.has(id):
+			_survey_tiles[id]=load(file) as Texture2D if ResourceLoader.exists(file,"Texture2D") else null
+		var image:Texture2D=_survey_tiles[id]
+		if not image: continue
+		var center:=_at(row[1])
+		var span:Vector2=row[2]*_map.size
+		# The torn scraps are arranged loosely, not presented as a seamless orthographic projection.
+		var shape:=PackedVector2Array()
+		var uv:=PackedVector2Array()
+		var shade:=PackedVector2Array()
+		var available:bool=_known.has(id)
+		var tone:=.89 if available else .58
+		for p in TORN:
+			var position:Vector2=center+((p-Vector2.ONE*.5)*span).rotated(float(row[3]))
+			position=position.clamp(_map.position+Vector2.ONE,_map.end-Vector2.ONE)
+			shape.append(position)
+			shade.append(position+Vector2(2,4)*_pen)
+			uv.append(p)
+		draw_colored_polygon(shade,Color(0,0,0,.68))
+		draw_polygon(shape,PackedColorArray([Color(tone,tone,tone,1.)]),uv,image)
+		if _paper_grain:
+			var grain_uv:=PackedVector2Array()
+			for p in uv:
+				grain_uv.append(p*maxf(1.,span.x/85.)+row[1]*17.)
+			draw_polygon(shape,PackedColorArray([Color(1.,1.,1.,.72)]),grain_uv,_paper_grain)
+		shape.append(shape[0])
+		draw_polyline(shape,Color(.86,.87,.87,.76 if available else .42),1.15*_pen,true)
 
 
 func _routes() -> void:
@@ -224,32 +366,63 @@ func _routes() -> void:
 				if inked.has(pair):
 					continue
 				inked[pair] = true
-				_route_line(_at(entry["uv"]), _at(_known[b]["uv"]), sky)
+				var start_id := a if a < b else b
+				var end_id := b if a < b else a
+				var c0 := _at(_known[start_id]["uv"])
+				var c1 := _at(_known[end_id]["uv"])
+				var progress := _route_t if _fresh_id in [start_id,end_id] else 1.0
+				_route_line(c0,c1,sky,progress,start_id==_fresh_id,pair)
 
 
-func _route_line(start: Vector2, finish: Vector2, sky: bool) -> void:
+func _route_line(start: Vector2, finish: Vector2, sky: bool, progress:float, reverse:bool, pair:String) -> void:
 	var span := start.distance_to(finish)
 	if span < 3.0:
 		return
-	var normal := (finish - start).orthogonal().normalized()
-	var bow := normal * minf(span * (0.24 if sky else 0.16), (39.0 if sky else 24.0) * _pen)
-	var strokes := maxi(2, ceili(span / (6.6 * _pen)))
-	for k in range(0, strokes, 2):
-		var t0 := float(k) / float(strokes)
-		var t1 := float(k + 1) / float(strokes)
-		var from := start.lerp(finish,t0) + bow * sin(PI*t0)
-		var to := start.lerp(finish,t1) + bow * sin(PI*t1)
+	var nodes := PackedVector2Array([start])
+	if not sky and TRAIL_BENDS.has(pair):
+		for bend:Vector2 in TRAIL_BENDS[pair]:
+			nodes.append(_at(bend))
+	else:
+		var normal := (finish-start).orthogonal().normalized()
+		nodes.append(start.lerp(finish,.5)+normal*minf(span*(.24 if sky else .12),(39.0 if sky else 16.0)*_pen))
+	nodes.append(finish)
+	var curve:=Curve2D.new()
+	curve.bake_interval=3.0
+	for k in nodes.size():
+		var bend:= Vector2.ZERO
+		if k>0 and k<nodes.size()-1:
+			bend=(nodes[k+1]-nodes[k-1]).normalized()*minf(nodes[k].distance_to(nodes[k-1]),nodes[k].distance_to(nodes[k+1]))*.29
+		curve.add_point(nodes[k],-bend,bend)
+	var length:=curve.get_baked_length()
+	var step:=(8.7 if sky else 8.1)*_pen
+	var lo:=maxf(8.0*_pen,length*(1.-progress) if reverse else 0.)
+	var hi:=minf(length-8.0*_pen,length if reverse else length*progress)
+	if hi<=lo:
+		return
+	for dash in ceili(length/step):
+		var d0:=maxf(float(dash)*step,lo)
+		var d1:=minf((float(dash)+.55)*step,hi)
+		if d1<=d0:
+			continue
+		var p0:=curve.sample_baked(d0)
+		var p1:=curve.sample_baked(d1)
 		if sky:
-			draw_circle((from + to) * 0.5, 1.23 * _pen, SKY_ROUTE, true, -1.0, true)
+			draw_circle((p0+p1)*.5,1.20*_pen,Color(SKY_ROUTE,.82),true,-1.0,true)
 		else:
-			draw_line(from,to,TRACK,1.35 * _pen,true)
+			draw_line(p0,p1,Color(.04,.055,.065,.76),2.35*_pen,true)
+			draw_line(p0,p1,Color(TRACK,.91),1.12*_pen,true)
 
 
 func _pin(entry: Dictionary, at: Vector2) -> void:
-	var current := str(entry["id"]) == _here
+	var current := str(entry["id"]) == _here or str(entry["id"])==_selected
 	var r := (8.4 if current else 6.5) * _pen
 	draw_circle(at, r, HALO, true, -1.0, true)
 	draw_arc(at, r, 0, TAU, 24, TRACK if current else FRAME, (2.0 if current else 1.0) * _pen, true)
+	if not entry.get("plate",{}).is_empty():
+		# Tiny illustrated-landmark lozenge. Anonymous marks never get one.
+		var a:=at+Vector2(r*.77,-r*.77)
+		var d:=Vector2(2.45,0.)*_pen
+		draw_colored_polygon(PackedVector2Array([a-d,a+d.orthogonal(),a+d,a-d.orthogonal()]),TRACK)
 	var k := str(entry.get("kind", "")).to_lower()
 	if k == "peak" or k == "mountain":
 		var mountain := PackedVector2Array([at + Vector2(-3.6, 2.6) * _pen,
@@ -298,15 +471,15 @@ func _caption(entry: Dictionary, at: Vector2) -> void:
 		if blocked:
 			continue
 		_labeled.append(box)
-		draw_rect(box, Color(0.97, 0.86, 0.64, 0.88))
+		draw_rect(box, Color(.032,.052,.070,.91))
 		_text(title, pos + Vector2(2.1, _font.get_ascent(_type_size) + 1.0), _type_size,
-			TRACK if current else SEPIA)
+			TRACK if current else Color("#eef1ee"))
 		return
 
 
 func _footer() -> void:
 	var fs := maxi(10, _type_size - 1)
-	var line := "Explore to chart the mountain" if _entries.is_empty() else "%d places charted" % _entries.size()
+	var line := "Survey proposals • not playable" if not _draft.is_empty() else ("Explore to chart the mountain" if _entries.is_empty() else "%d places charted" % _entries.size())
 	var y := _page.end.y - 9.0
 	_text(line, Vector2(_page.position.x + 10.0, y), fs, FRAME)
 	var seen_ferry := false
@@ -315,14 +488,25 @@ func _footer() -> void:
 			seen_ferry = true
 	var legend_x := _page.position.x + 22.0 + _width(line, fs)
 	var legend := "Sky ferry"
-	if seen_ferry and _page.size.x >= 365.0:
+	var ferry_key:=seen_ferry and _page.size.x >= 365.0
+	if ferry_key:
 		draw_circle(Vector2(legend_x,y-3.0),1.9* _pen,SKY_ROUTE,true,-1.0,true)
 		_text(legend, Vector2(legend_x+6.0,y),fs,SKY_ROUTE)
+	var tail:=legend_x+(_width(legend,fs)+15.0 if ferry_key else 0.0)
+	if _draft.is_empty() and _page.size.x>=600.:
+		if not _rumors.is_empty():
+			draw_arc(Vector2(tail,y-4.),4.1,0.,TAU,16,FRAME,1.,true)
+			_text("Unsurveyed",Vector2(tail+8.,y),fs,FRAME)
+			tail+=_width("Unsurveyed",fs)+26.
+		var plate_icon:=Vector2(tail,y-4.)
+		draw_colored_polygon(PackedVector2Array([plate_icon+Vector2(-3,0),plate_icon+Vector2(0,3),plate_icon+Vector2(3,0),plate_icon+Vector2(0,-3)]),TRACK)
+		_text("Illustration",Vector2(tail+8.,y),fs,TRACK)
+		tail+=_width("Illustration",fs)+12.
 	if _known.has(_here):
 		var current: Dictionary = _known[_here]
 		var caption := "Here: " + str(current.get("title", ""))
 		var w := _width(caption, fs)
-		if w + _width(line, fs) + (46.0 + _width(legend, fs) if seen_ferry else 31.0) <= _page.size.x:
+		if tail + w + 14.0 <= _page.end.x:
 			_text(caption, Vector2(_page.end.x - 10.0 - w, y), fs, TRACK)
 
 

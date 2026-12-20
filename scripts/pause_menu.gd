@@ -15,6 +15,21 @@ var outgoing_poster: WantedPoster
 var map_ink: TreasureMapInk
 var map_count: Label
 var map_back: Button
+const ATLAS_PLATE := preload("res://scripts/atlas_plate.gd")
+var map_plate:Control
+var map_illustrations:Button
+var map_previous:Button
+var map_next:Button
+var map_heading:Label
+var map_plans:Button
+var map_world:Button
+var _world_open:=false
+var _plans_open:=false
+var _plate_ids:Array[String]=[]
+var _plate_entries:Dictionary={}
+var _plate_index:=0
+var _plate_open:=false
+var _map_generation:=0
 var reset_mode := ""
 var reset_prompt: Label
 var menu_buttons := {}
@@ -117,9 +132,15 @@ func _leave_page() -> void:
 		_clear_posters()
 	elif page == "net" and main.net:
 		main.net.stop_looking()
+	elif page == "map":
+		_map_generation+=1
+		_close_plate()
 
 
 func _back() -> void:
+	if page == "map" and _plate_open:
+		_close_plate()
+		return
 	if page == "main":
 		close()
 	else:
@@ -215,6 +236,8 @@ func _fit_to_player() -> void:
 	root_box.position = r.position
 	root_box.scale = Vector2(k, k)
 	root_box.size = r.size / k
+	if is_instance_valid(map_count):
+		map_count.visible = not _plate_open and root_box.size.x >= 595.0
 	var cs := pages.settings.find_child("CameraPick", true, false) as HSlider
 	if cs and pl and pl.cam:
 		cs.set_value_no_signal(pl.cam.view)
@@ -347,6 +370,9 @@ func _split_focus_valid(control: Control, pane: Control) -> bool:
 
 func _split_move(control: Control, dir: Vector2i) -> void:
 	if dir.x:
+		if page == "map" and _plate_open:
+			_cycle_plate(dir.x)
+			return
 		if page == "chars":
 			_char(char_i + dir.x, dir.x)
 			return
@@ -466,10 +492,12 @@ func _menu_navigation(e: InputEvent) -> bool:
 	if _is_start(e):
 		close()
 		return true
-	if page == "chars" or page == "posters":
+	if page == "chars" or page == "posters" or (page == "map" and _plate_open):
 		var dir := int(e.is_action_pressed("ui_right")) - int(e.is_action_pressed("ui_left"))
 		if dir != 0:
-			if page == "chars":
+			if page == "map":
+				_cycle_plate(dir)
+			elif page == "chars":
 				_char(char_i + dir, dir)
 			else:
 				_poster(poster_i + dir, dir)
@@ -577,36 +605,170 @@ func _map_page() -> Control:
 	var p := MarginContainer.new()
 	p.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for edge in ["left", "top", "right", "bottom"]:
-		p.add_theme_constant_override("margin_" + edge, 16)
+		p.add_theme_constant_override("margin_" + edge, 14)
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 8)
+	col.add_theme_constant_override("separation", 7)
 	p.add_child(col)
 	var bar := HBoxContainer.new()
-	bar.add_theme_constant_override("separation", 12)
+	bar.add_theme_constant_override("separation", 8)
 	col.add_child(bar)
-	map_back = _button("Back", bar, _back)
-	map_back.custom_minimum_size = Vector2(100, 42)
-	var heading := Label.new()
-	heading.text = "World Map"
-	heading.add_theme_font_size_override("font_size", 28)
-	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.add_child(heading)
-	map_count = Label.new()
-	map_count.add_theme_font_size_override("font_size", 20)
+	map_back = _map_button("Back",bar,_back,72.)
+	map_heading=Label.new()
+	map_heading.text="Mountain Atlas"
+	map_heading.clip_text=true
+	map_heading.add_theme_font_size_override("font_size",24)
+	map_heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	bar.add_child(map_heading)
+	map_count=Label.new()
+	map_count.add_theme_font_size_override("font_size",17)
 	bar.add_child(map_count)
-	map_ink = TreasureMapInk.new()
-	map_ink.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	map_ink.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(map_ink)
+	map_world=_map_button("World",bar,_toggle_world,73.)
+	map_world.hide()
+	map_plans=_map_button("Plans",bar,_toggle_plans,71.)
+	map_illustrations=_map_button("Art",bar,_browse_illustrations,59.)
+	map_previous=_map_button("‹",bar,_cycle_plate.bind(-1),42.)
+	map_next=_map_button("›",bar,_cycle_plate.bind(1),42.)
+	map_previous.hide()
+	map_next.hide()
+	var panel:=Control.new()
+	panel.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	panel.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	col.add_child(panel)
+	map_ink=TreasureMapInk.new()
+	map_ink.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	map_ink.plate_selected.connect(_select_illustration)
+	map_ink.resized.connect(func():
+		if _plate_open and _plate_index<_plate_ids.size():
+			map_plate.set_pin.call_deferred(map_ink.pin_position(_plate_ids[_plate_index])))
+	panel.add_child(map_ink)
+	map_plate=ATLAS_PLATE.new()
+	map_plate.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	panel.add_child(map_plate)
+	map_plate.hide()
 	return p
 
 
+func _map_button(title:String,parent:Control,callback:Callable,width:float) -> Button:
+	var b:=_button(title,parent,callback)
+	b.add_theme_font_size_override("font_size",18)
+	b.custom_minimum_size=Vector2(width,40)
+	return b
+
+
 func _refresh_map() -> void:
-	var snap: Dictionary = main.exploration_map.snapshot(by_slot) if main.exploration_map else {}
-	var entries: Array = snap.get("entries", [])
-	var visited: Dictionary = snap.get("visited", {})
-	map_ink.set_map(entries, visited, snap.get("marker_id", ""))
-	map_count.text = "%d/%d places charted" % [entries.size(), ExplorationMap.SITES.size()]
+	var snap:Dictionary=main.exploration_map.snapshot(by_slot) if main.exploration_map else {}
+	var entries:Array=snap.get("entries",[])
+	var visited:Dictionary=snap.get("visited",{})
+	_plate_ids.clear()
+	_plate_entries.clear()
+	_plans_open=false
+	_world_open=false
+	map_ink.set_world_view(false)
+	map_ink.set_plans([])
+	for site:Dictionary in entries:
+		if not site.get("plate",{}).is_empty():
+			var id:=String(site["id"])
+			_plate_ids.append(id)
+			_plate_entries[id]=site
+	_close_plate()
+	var place:=String(snap.get("marker_id",""))
+	if _plate_ids.has(place):
+		_plate_index=_plate_ids.find(place)
+	else:
+		_plate_index=clampi(_plate_index,0,maxi(0,_plate_ids.size()-1))
+	map_ink.set_map(entries,visited,place,snap.get("rumors",[]))
+	map_count.text="%d/%d charted" % [entries.size(),int(snap.get("total",ExplorationMap.SITES.size()))]
+	var id:=String(main.exploration_map.take_atlas_reveal(by_slot)) if main.exploration_map else ""
+	map_ink.ink_arrival(id)
+	_map_generation+=1
+	if _plate_entries.has(id):
+		var token:=_map_generation
+		get_tree().create_timer(.69,true).timeout.connect(func():
+			if visible and page=="map" and token==_map_generation and not _plate_open:
+				_show_illustration(id,true))
+
+
+func _toggle_world() -> void:
+	if not map_ink.has_world_view() or _plate_open:
+		return
+	_world_open=not _world_open
+	map_ink.set_world_view(_world_open)
+	map_world.text="Atlas" if _world_open else "World"
+	map_plans.visible=not _world_open and main.exploration_map!=null
+	map_illustrations.visible=not _world_open and not _plate_ids.is_empty()
+
+
+func _toggle_plans() -> void:
+	_plans_open=not _plans_open
+	_map_generation+=1
+	map_plans.text="Chart only" if _plans_open else "Plans"
+	var drafts:Array[Dictionary]=[]
+	if main.exploration_map and _plans_open:
+		drafts=main.exploration_map.planning_snapshot()
+	map_ink.set_plans(drafts)
+
+
+func _browse_illustrations() -> void:
+	if not _plate_ids.is_empty():
+		_show_illustration(_plate_ids[_plate_index],false)
+
+
+func _select_illustration(id:String) -> void:
+	_show_illustration(id,false)
+
+
+func _cycle_plate(step:int) -> void:
+	if not _plate_ids.is_empty():
+		_show_illustration(_plate_ids[posmod(_plate_index+step,_plate_ids.size())],false)
+
+
+func _show_illustration(id:String, fresh:bool) -> void:
+	if not _plate_entries.has(id):
+		return
+	_plate_index=_plate_ids.find(id)
+	_plate_open=true
+	_world_open=false
+	map_ink.set_world_view(false)
+	map_world.hide()
+	_map_generation+=1
+	map_heading.text="Mountain Atlas"
+	map_ink.show()
+	map_ink.set_selected(id)
+	map_plate.show()
+	map_plate.show_entry(_plate_entries[id],fresh,map_ink.pin_position(id))
+	map_back.text="Close art"
+	map_illustrations.hide()
+	map_plans.hide()
+	map_previous.visible=_plate_ids.size()>1
+	map_next.visible=_plate_ids.size()>1
+	map_count.hide()
+	_focus_map_back()
+
+
+func _close_plate() -> void:
+	_plate_open=false
+	map_heading.text="Mountain Atlas"
+	map_back.text="Back"
+	map_ink.set_selected("")
+	map_ink.show()
+	map_plate.hide()
+	map_plate.clear_plate()
+	map_illustrations.visible=not _plate_ids.is_empty()
+	map_plans.visible=main.exploration_map!=null
+	map_plans.text="Chart only" if _plans_open else "Plans"
+	map_world.visible=map_ink.has_world_view()
+	map_world.text="World"
+	map_previous.hide()
+	map_next.hide()
+	map_count.visible=root_box.size.x>=595.
+	if visible and page=="map":
+		_focus_map_back()
+
+
+func _focus_map_back() -> void:
+	remembered_focus = map_back
+	if not main.local_split_menu_mode():
+		map_back.grab_focus()
 
 
 func _journal_page() -> Control:
