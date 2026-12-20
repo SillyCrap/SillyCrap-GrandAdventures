@@ -7,6 +7,23 @@ const KNOTS := [
 	Vector2(15.9, 11.95), Vector2(15.25, 14.50), Vector2(14.05, 15.72)
 ]
 const SHOULDER := [-1.0, -0.81, -0.63, -0.32, 0.0, 0.32, 0.63, 0.81, 1.0]
+# The last ring on the wall and the first on the bank are identical.
+# Keep the curved bank lip on the visible triangles, including its edges.
+const INLET_WIDTH := 0.36
+
+
+static func inlet(terrain: Terrain, mouth: Vector3) -> PackedVector3Array:
+	var side: Vector2 = (KNOTS[1]-KNOTS[0]).normalized().rotated(-PI*.5)
+	var center: Vector2 = Vector2(mouth.x,mouth.z)+KNOTS[0]
+	var ground := terrain.visual_surface_vertices()
+	var ring := PackedVector3Array()
+	for u: float in SHOULDER:
+		var p := center + side * (INLET_WIDTH * u)
+		var y := terrain.visual_surface_y(p.x,p.y,ground)+0.029+0.05*(1.0-u*u)
+		ring.append(Vector3(p.x,y,p.y))
+	return ring
+
+
 const FINISH := """
 shader_type spatial;
 render_mode cull_disabled, blend_mix, depth_prepass_alpha;
@@ -48,14 +65,14 @@ void fragment() {
 	// reads as transmitted gold, while grazing reflection is derived from
 	// the normal and actual scene lights, not an orange emissive stripe.
 	float optical_depth = 0.34 + (0.60 + loaded*0.97)*(1.0-smoothstep(0.12,0.81,across));
-	vec3 transmitted = vec3(0.66,0.36,0.084)*exp2(-optical_depth*vec3(0.73,1.60,3.10));
+	vec3 transmitted = vec3(0.94,0.50,0.104)*exp2(-optical_depth*vec3(0.73,1.60,3.10));
 	vec3 wet_rock = mix(vec3(0.085,0.050,0.023),vec3(0.19,0.107,0.042),0.51+fold*0.19);
 	float grazing = 1.0-max(dot(NORMAL,VIEW),0.0);
 	float shine = grazing*grazing;
 	ALBEDO = mix(wet_rock,transmitted+vec3(0.18,0.069,0.009)*lip*(0.50+0.50*shine),film);
 	ROUGHNESS = mix(0.73,0.245+0.065*loaded+0.09*lip-0.031*basin,film);
 	SPECULAR = mix(0.25,0.61+0.15*shine,film);
-	EMISSION = vec3(0.74,0.34,0.048)*film*(0.016+lip*0.027);
+	EMISSION = vec3(0.91,0.41,0.064)*film*(0.068+lip*0.105+loaded*0.034);
 	NORMAL_MAP=vec3(0.5+(fold*0.073+lip*sign(UV.x)*0.20)*film,
 		0.5+(drag*0.034+weighted*0.125)*film,1.0);
 	NORMAL_MAP_DEPTH=0.62;
@@ -101,8 +118,8 @@ static func add_to(parent: Node3D, terrain: Terrain, mouth: Vector3, basin_surfa
 	var bed := PackedFloat32Array()
 	for i in run.size():
 		var p := run[i]
-		bed.append(terrain.visual_surface_y(p.x, p.y, ground) +
-			(1.0 - smoothstep(0.0, 2.1, marks[i])) * 1.36)
+		bed.append(terrain.visual_surface_y(p.x, p.y, ground))
+	var seam := inlet(terrain,mouth)
 	var phase := PackedFloat32Array()
 	phase.resize(SHOULDER.size())
 	var mesh := SurfaceTool.new()
@@ -114,8 +131,7 @@ static func add_to(parent: Node3D, terrain: Terrain, mouth: Vector3, basin_surfa
 		var side := Vector2(direction.y, -direction.x)
 		var funnel := smoothstep(0.0, 2.1, d)
 		var out := smoothstep(length - 4.0, length - 0.9, d)
-		var width := lerpf(0.265, 0.57 + 0.105 * sin(d * 1.75) + 0.065 * sin(d * 3.12), funnel) + out * 0.23
-		var drape := (1.0 - smoothstep(0.0, 2.1, d)) * 1.36
+		var width := lerpf(INLET_WIDTH, 0.68 + 0.105 * sin(d * 1.75) + 0.065 * sin(d * 3.12), funnel) + out * 0.23
 		var taper := 1.0 - smoothstep(length - 1.55, length, d)
 		var before := maxi(0, i-4)
 		var after := mini(run.size()-1, i+4)
@@ -129,13 +145,13 @@ static func add_to(parent: Node3D, terrain: Terrain, mouth: Vector3, basin_surfa
 			var crust := 0.029 + 0.05 * (1.0 - u*u)
 			# A short run off the opening and onto the real rock plane, not a flat decal
 			# floating across the entire bank. Soften where it disappears under the pool.
-			var py := land + crust + drape
+			var py := land + crust
 			if out > 0.0:
 				py = lerpf(py, basin_surface + 0.016 - absf(u) * 0.018, out)
 			mesh.set_uv(Vector2(u, d))
 			mesh.set_uv2(Vector2(phase[column], 0.0))
-			mesh.set_color(Color(1.0, 1.0, 1.0, taper))
-			mesh.add_vertex(Vector3(p.x, py, p.y))
+			mesh.set_color(Color(1.0, 1.0, 1.0, taper * smoothstep(0.0,0.66,d)))
+			mesh.add_vertex(seam[column] if i == 0 else Vector3(p.x, py, p.y))
 	var strips := SHOULDER.size()
 	for row in run.size() - 1:
 		for col in strips - 1:

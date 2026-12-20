@@ -120,10 +120,11 @@ func build(terrain: Terrain, light_layers: int) -> BeeCavePassage:
 				continue
 			_quad(wall_buf, a[k], a[k + 1], b[k], b[k + 1])
 	_surface("MouthFloor", near_floor_faces, floor_mat, 1 | light_layers, false)
-	# Use one material across the entrance and cave. Lighting and depth,
-	# not a circular change of material, define the mouth.
+	# A warm inner face follows the real bend of the ramp. The first
+	# roof and floor retain their original shared layer and colliders.
 	near_wall_faces.append_array(visible_recess)
-	_surface("MouthRock", near_wall_faces, cavern_rock, 1 | light_layers)
+	var throat := preload("res://scripts/visual/hive_granite.gd").finish(MOUTH,true)
+	_surface("MouthRock", near_wall_faces, throat, 1 | light_layers)
 	_surface("TunnelFloor", floor_faces, floor_mat, light_layers, false)
 	# The last tunnel protrudes into the chamber so the outdoor cliff
 	# surface can be seen from behind. Give it the cave’s own triplanar

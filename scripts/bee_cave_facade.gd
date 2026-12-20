@@ -47,11 +47,11 @@ static func add_to(parent: Node3D, terrain: Terrain, mouth: Vector3) -> void:
 			_face_triangle(st, mouth, face_grid[i + 1], face_grid[i + COLS + 1], face_grid[i + COLS])
 	_join_tunnel(st, terrain, mouth)
 	st.generate_normals()
+	st.index()
 	var headwall := MeshInstance3D.new()
+	headwall.name = "FracturedApron"
 	headwall.mesh = st.commit()
-	var exterior := stone_material()
-	exterior.set_shader_parameter("cliff_side", 1.0)
-	exterior.set_shader_parameter("honey_mouth", Vector4(mouth.x, mouth.y, mouth.z, 1.0))
+	var exterior := preload("res://scripts/visual/hive_granite.gd").finish(mouth)
 	headwall.material_override = exterior
 	headwall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	root.add_child(headwall)
@@ -68,12 +68,12 @@ static func add_to(parent: Node3D, terrain: Terrain, mouth: Vector3) -> void:
 	# The stone carries most of the amber stain. Only a few of the thickest
 	# trails stand proud of the rock, with tapered ends rather than straight tubes.
 	var honey := StandardMaterial3D.new()
-	honey.albedo_color = Color(0.78, 0.43, 0.11)
+	honey.albedo_color = Color(0.96, 0.57, 0.13)
 	honey.vertex_color_use_as_albedo = true
 	honey.roughness = 0.26
 	honey.emission_enabled = true
-	honey.emission = Color(0.37, 0.13, 0.028)
-	honey.emission_energy_multiplier = 0.13
+	honey.emission = Color(0.97, 0.47, 0.062)
+	honey.emission_energy_multiplier = 0.26
 	honey.clearcoat_enabled = true
 	honey.clearcoat = 0.46
 	honey.clearcoat_roughness = 0.29
@@ -97,7 +97,9 @@ static func add_to(parent: Node3D, terrain: Terrain, mouth: Vector3) -> void:
 	_add_wax_pockets(trail,terrain,mouth,Vector2(-4.37,1.60),Vector2(1.65,1.36),19)
 	_add_wax_pockets(trail,terrain,mouth,Vector2(4.38,3.30),Vector2(0.66,1.02),14)
 	_add_bog_source(trail, terrain, mouth)
+	_rim_seepage(trail)
 	trail.generate_normals()
+	trail.index()
 	var runoff := MeshInstance3D.new()
 	runoff.name = "Honey in the Fractures"
 	runoff.mesh = trail.commit()
@@ -121,12 +123,11 @@ static func add_to(parent: Node3D, terrain: Terrain, mouth: Vector3) -> void:
 ## No collision or gameplay water volume comes from this visual film.
 static func _add_bog_source(st: SurfaceTool, terrain: Terrain, mouth: Vector3) -> void:
 	var feed_path := preload("res://scripts/cave_honey_outflow.gd")
+	var seam := feed_path.inlet(terrain,mouth)
 	var first: Vector2 = feed_path.KNOTS[0]
-	var final_z := mouth.z + first.y
-	var final_x := mouth.x + first.x
-	var final_y := terrain.visual_surface_y(final_x, final_z, terrain.visual_surface_vertices()) + 1.439
-	const ROWS := 19
-	const COLS := 7
+	var final_y := seam[seam.size() >> 1].y
+	const ROWS := 23
+	var cols := seam.size()
 	var rows := PackedVector3Array()
 	for row in ROWS:
 		var t := float(row) / (ROWS - 1)
@@ -134,19 +135,24 @@ static func _add_bog_source(st: SurfaceTool, terrain: Terrain, mouth: Vector3) -
 		var x := lerpf(4.79, first.x, t) + sin(t * 7.0) * 0.13 * (1.0 - blend)
 		var y := lerpf(mouth.y + 3.55, final_y, t)
 		var face := _face_depth(terrain, mouth, x, y - mouth.y)
-		var z := lerpf(face + 0.10, final_z, blend)
-		var width := lerpf(0.060 + sin(t * PI) * 0.13, 0.265, blend)
-		for col in COLS:
-			var u := float(col) / (COLS - 1) * 2.0 - 1.0
-			rows.append(Vector3(mouth.x+x+u*width,y,z+(1.0-u*u)*0.052*(1.0-blend)))
+		var width := 0.095 + sin(t * PI) * 0.12 + t * 0.135
+		for col in cols:
+			var u: float = feed_path.SHOULDER[col]
+			var film := Vector3(mouth.x+x+u*width,y,face+.054+(1.0-u*u)*.052)
+			# Only blend the horizontal reach at the toe. Each strand
+			# descends continuously to its own receiver on the bank.
+			film.x = lerpf(film.x,seam[col].x,blend)
+			film.z = lerpf(film.z,seam[col].z,blend)
+			film.y = lerpf(mouth.y+3.55,seam[col].y,t)
+			rows.append(seam[col] if row == ROWS-1 else film)
 	st.set_smooth_group(0)
 	for row in ROWS - 1:
-		for col in COLS - 1:
-			var index := row * COLS + col
-			for j in [index,index+1,index+COLS,index+COLS,index+1,index+COLS+1]:
-				var bank := absf(float(j % COLS) / (COLS - 1) * 2.0 - 1.0)
+		for col in cols - 1:
+			var index := row * cols + col
+			for j in [index,index+1,index+cols,index+cols,index+1,index+cols+1]:
+				var bank := absf(feed_path.SHOULDER[j % cols])
 				st.set_color(Color(1.0,0.88,0.64).lerp(Color(0.50,0.28,0.12), bank*0.65))
-				st.set_uv(Vector2(float(j % COLS) / (COLS - 1), float(j / COLS) / (ROWS - 1)))
+				st.set_uv(Vector2(float(j % cols) / (cols - 1), float(j / cols) / (ROWS - 1)))
 				st.add_vertex(rows[j])
 
 
@@ -301,7 +307,70 @@ static func _join_tunnel(st: SurfaceTool, terrain: Terrain, mouth: Vector3) -> v
 				for v: Vector3 in [last[j],last[j+1],row[j],row[j],last[j+1],row[j+1]]:
 					st.set_uv(Vector2(v.x+v.y*0.28,v.z+v.y*0.35)*0.29)
 					st.add_vertex(v)
+			# An offset joint passes through each exposed cheek into the
+			# existing cut. Vary the projection along the strike, leaving
+			# the original join underneath to seal all the narrow splits.
+			if i >= 2 and i <= 13:
+				_slab(st, mouth, last, row, i)
 		last = row
+
+
+static func _slab(st: SurfaceTool, mouth: Vector3, left: PackedVector3Array,
+		right: PackedVector3Array, index: int) -> void:
+	var depth := 0.48 + 0.29 * sin(index * 2.04) + (0.55 if index in [6,7,9,10] else 0.0)
+	var previous := PackedVector3Array()
+	for j in 5:
+		var t: float = [0.0,0.095,0.39,0.89,1.0][j]
+		var lift: float = [-0.14,0.74,1.0,0.86,-0.14][j]
+		var inner := left[0].lerp(right[0], t)
+		var crest := left[1].lerp(right[1], t)
+		var outer := left[2].lerp(right[2], t)
+		var push := Vector3.BACK * depth * lift
+		var line := PackedVector3Array([
+			inner + Vector3.FORWARD * 0.06,
+			inner.lerp(crest, 0.44) + push * 0.81,
+			crest + push,
+			crest.lerp(outer, 0.78) + push * 0.57,
+			outer + Vector3.FORWARD * 0.14,
+		])
+		if j > 0:
+			for k in 4:
+				for v: Vector3 in [previous[k],previous[k+1],line[k],line[k],previous[k+1],line[k+1]]:
+					st.set_uv(Vector2(v.x-mouth.x,v.y-mouth.y))
+					st.add_vertex(v)
+		previous = line
+
+
+## Weld a broad root into each selected roof edge, then narrow it to a
+## reflective droplet. The lowest tips stay well above the travel lane.
+static func _rim_seepage(st: SurfaceTool) -> void:
+	var rim := BeeCavePassage.entrance_rim()
+	const SIDES := 6
+	const WIDTHS := [1.0,0.84,0.32,0.18,0.38,0.09]
+	const DOWN := [-0.16,0.05,0.33,0.78,0.93,1.0]
+	for cut: Vector3 in [Vector3(3.71,.52,.13),Vector3(4.31,.38,.08),Vector3(4.81,.73,.14),
+			Vector3(5.24,1.04,.14),Vector3(5.50,.57,.08),Vector3(5.82,.38,.09),
+			Vector3(6.42,.65,.11),Vector3(7.91,.41,.08),Vector3(8.33,.64,.16),
+			Vector3(9.64,.79,.11),Vector3(10.24,1.07,.13),Vector3(10.62,.52,.10),
+			Vector3(11.1,.28,.092)]:
+		var i := int(cut.x)
+		var source := rim[i].lerp(rim[i+1],cut.x-i)
+		var prev := PackedVector3Array()
+		st.set_smooth_group(0)
+		for row in WIDTHS.size():
+			var ring := PackedVector3Array()
+			for k in SIDES:
+				var a := k * TAU / SIDES
+				var offset: Vector3 = Vector3(cos(a)*1.27,0.0,sin(a)) * (cut.z * WIDTHS[row])
+				ring.append(source + offset + Vector3.DOWN*(cut.y*DOWN[row]))
+			if row > 0:
+				for k in SIDES:
+					var next := (k+1)%SIDES
+					for point: Vector3 in [prev[k],ring[k],prev[next],prev[next],ring[k],ring[next]]:
+						st.set_color(Color(1.,.84,.49) if row < 4 else Color(1.,1.,.88))
+						st.set_uv(Vector2(point.x,point.y))
+						st.add_vertex(point)
+			prev = ring
 
 
 static func _outcrop_edge(p: Vector3) -> float:
@@ -408,13 +477,17 @@ static func _face_depth(terrain: Terrain, mouth: Vector3, x: float, h: float) ->
 
 
 
+# The indoor shelves and Queen's court share one dry stone instance.
+static var _inner_stone: ShaderMaterial
+
+
 static func stone_material() -> ShaderMaterial:
+	if _inner_stone:
+		return _inner_stone
 	var sh := Shader.new()
 	sh.code = """
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
-uniform float cliff_side = 0.0;
-uniform vec4 honey_mouth = vec4(0.0);
 varying vec3 stone_at;
 void vertex() { stone_at = VERTEX; }
 float grain3(vec3 p) {
@@ -434,40 +507,14 @@ void fragment() {
 	float height_bands = p.y * 0.72 + p.x * 0.16 + (grain3(p * 0.30) - 0.5) * 1.24;
 	float seamline = pow(1.0 - abs(sin(height_bands * 3.14)), 3.4) * 0.28;
 	float grain = clamp(0.32 + rockgrain - seamline, 0.0, 1.0);
-	vec3 slate = mix(vec3(0.185, 0.165, 0.149), vec3(0.22, 0.22, 0.247), cliff_side);
-	vec3 warm_shelf = mix(vec3(0.56, 0.49, 0.39), vec3(0.55, 0.53, 0.55), cliff_side);
+	vec3 slate = vec3(0.185, 0.165, 0.149);
+	vec3 warm_shelf = vec3(0.56, 0.49, 0.39);
 	vec3 shale = mix(slate, warm_shelf, grain);
 	float lichen = smoothstep(0.65, 0.83, grain3(p * 0.54)) * 0.32;
 	ALBEDO = mix(shale, vec3(0.32, 0.28, 0.21), lichen);
 	ROUGHNESS = mix(0.97, 0.76, grain);
-	if (honey_mouth.w > 0.5) {
-		vec3 q = p - honey_mouth.xyz;
-		float x = q.x;
-		float y = q.y;
-		float u = abs(x) / 3.55;
-		float cap = 2.79 + sqrt(max(0.0, 1.0 - u*u)) * 2.20 + clamp(x * 0.23, -0.75, 0.58);
-		float d = min(max(u-1.0,0.0) * 3.55 + abs(y - cap), abs(abs(x)-3.55) + max(y-3.1,0.0));
-		float smear_noise = grain3(q * vec3(1.33,0.42,1.56));
-		float smudge = grain3(q* vec3(0.62,0.27,0.98));
-		float lick = sin(x * 3.42 + y * 0.60 + smudge * 2.6);
-		float film = (1.0 - smoothstep(0.1, 2.62 + 1.27 * smudge, d))
-			* smoothstep(0.38, 0.71, smear_noise * 0.68 + smudge * 0.31 + lick * 0.13);
-		float spray = (1.0 - smoothstep(3.55, 10.5, abs(x))) * (1.0 - smoothstep(0.25, 2.15, y))
-			* smoothstep(0.59, 0.78, grain3(q * 1.3) * 0.53 + smear_noise * 0.47);
-		// Let the arch read as stone first; wax collects in broken seams.
-		float broken_seam = smoothstep(0.33, 0.65, smudge + lick * 0.11);
-		float lodgment = exp(-pow((x - 2.34 + y * 0.1) / 1.38, 2.0))
-			* smoothstep(2.5, 4.7, y) * (1.0 - smoothstep(5.2, 6.4, y));
-		float amber = clamp(max(film * (0.16 + broken_seam * 0.35 + lodgment * 0.39), spray * 0.62), 0.0, 1.0);
-		vec3 nectar = mix(vec3(0.40, 0.15, 0.022), vec3(0.93, 0.54, 0.115), smear_noise);
-		ALBEDO = mix(ALBEDO, nectar, amber);
-		ROUGHNESS = mix(ROUGHNESS, 0.23 + smudge * 0.22, amber);
-		SPECULAR = mix(0.38, 0.61, amber);
-		EMISSION = vec3(0.54, 0.19, 0.025) * amber * (0.055 + smear_noise * 0.12);
-	}
 }
-
 """
-	var mat := ShaderMaterial.new()
-	mat.shader = sh
-	return mat
+	_inner_stone = ShaderMaterial.new()
+	_inner_stone.shader = sh
+	return _inner_stone
