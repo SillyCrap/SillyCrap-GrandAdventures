@@ -11,24 +11,38 @@ const FROST := 4
 const HORNY_WEED := preload("res://assets/models/props/honey_blunt.glb")
 const ROLL_FINISH := preload("res://shaders/horny_weed_roll.gdshader")
 const VAPOR := preload("res://shaders/spatial_vapor.gdshader")
-const WHIPS := preload("res://shaders/brazier_smoke_whips.gdshader")
 const ROLL_TIP := Vector3(.107,.834,-.138)
-const PLUME_SIZE := Vector3(1.94,1.36,1.94)
+const PLUME_SIZE := Vector3(2.10,1.62,2.10)
+const PUFFS := 5
+const LIFE := 1.70
+const INTERVAL := .34
+const BOX_CENTER := Vector3(0,.66,0)
 static var _shell: ArrayMesh
 static var _coal_mesh: Mesh
 static var _ember_material: StandardMaterial3D
 static var _cool_material: StandardMaterial3D
 static var _plume_mat: ShaderMaterial
 static var _plume_mesh: BoxMesh
-static var _whip_mesh: ArrayMesh
+static var _spark_mesh: SphereMesh
 static var _roll_material: ShaderMaterial
 static var _hot_roll_material: ShaderMaterial
 var _roll_surfaces: Array[MeshInstance3D] = []
 var _ember: MeshInstance3D
 var _vapor: MeshInstance3D
-var _whips: MeshInstance3D
+var _sparks: MultiMeshInstance3D
 var _wind_clock := 0.0
-var _drift := Vector2.ZERO
+var _wind_target := Vector3.ZERO
+var _steam_wind := Vector3.ZERO
+var _gust := 0.0
+var _spawn := 0.0
+var _next_puff := 0
+var _serial := 0
+var _up_speed := .53
+var _positions := PackedVector3Array()
+var _ages := PackedFloat32Array()
+var _mist := PackedFloat32Array()
+var _puff_data := PackedVector4Array()
+var _weight_data := PackedFloat32Array()
 var _ignited := false
 var _parts: Array[SurfaceTool] = []
 
@@ -47,12 +61,17 @@ func _ready() -> void:
 	_vapor = MeshInstance3D.new()
 	_vapor.mesh = _plume_mesh
 	_vapor.material_override = _plume_mat.duplicate()
-	_vapor.position = ROLL_TIP + Vector3.UP * (PLUME_SIZE.y * .5)
+	_vapor.position = ROLL_TIP + BOX_CENTER
 	_vapor.scale = PLUME_SIZE
 	_vapor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_vapor.visibility_range_end = 28.0
 	add_child(_vapor)
-	_add_whips()
+	_positions.resize(PUFFS)
+	_ages.resize(PUFFS)
+	_mist.resize(PUFFS)
+	_puff_data.resize(PUFFS)
+	_weight_data.resize(PUFFS)
+	_add_steam_sparks()
 	_vapor.material_override.set_shader_parameter("seed", _phase_seed())
 	_add_rolled_horny_weed()
 	add_child(FINISH.plinth())
@@ -64,8 +83,16 @@ func set_ignited(on: bool) -> void:
 		_ember.material_override = _ember_material if on else _cool_material
 	if _vapor:
 		_vapor.visible = on
-	if _whips:
-		_whips.visible = on
+	if _sparks:
+		_sparks.visible = on
+	if not on:
+		_ages.fill(LIFE)
+		_mist.fill(0.0)
+		_spawn = 0.0
+		_gust = 0.0
+		_steam_wind = Vector3.ZERO
+		_wind_target = Vector3.ZERO
+		_supply_steam()
 	if is_inside_tree():
 		set_process(on)
 		if on:
@@ -75,58 +102,95 @@ func set_ignited(on: bool) -> void:
 
 func _process(dt: float) -> void:
 	_wind_clock += dt
-	if _wind_clock < .1:
-		return
-	var elapsed := _wind_clock
-	_wind_clock = 0.0
-	var wind = get_node_or_null("/root/Wind")
-	var gust: Vector3 = wind.at(to_global(ROLL_TIP)) if wind else Vector3.ZERO
-	_follow_wind(gust, elapsed)
+	if _wind_clock >= .1:
+		_wind_clock = 0.0
+		var wind = get_node_or_null("/root/Wind")
+		_wind_target = wind.at(to_global(ROLL_TIP)) if wind else Vector3.ZERO
+	_follow_wind(_wind_target, minf(dt,.066))
 
 
 func _follow_wind(world_gust: Vector3, elapsed: float) -> void:
 	var local := global_basis.orthonormalized().inverse() * world_gust
-	var aim := Vector2(local.x,local.z).limit_length(3.0) * .126
-	_drift = _drift.lerp(aim,1.0 - exp(-elapsed * 4.8))
-	# Use the current material: Summit may have adjusted its rise speed.
-	_vapor.material_override.set_shader_parameter("drift",_drift)
-	_whips.material_override.set_shader_parameter("downwind",_drift * PLUME_SIZE.x)
-	_whips.material_override.set_shader_parameter("rise",_vapor.material_override.get_shader_parameter("rise"))
+	var target := Vector3(local.x,0,local.z).limit_length(3.5)
+	_steam_wind = _steam_wind.lerp(target,1.0 - exp(-elapsed * 9.0))
+	var gust_target := smoothstep(.88,2.72,_steam_wind.length())
+	_gust = lerpf(_gust,gust_target,1.0 - exp(-elapsed * (13.0 if gust_target > _gust else 4.0)))
+	for i in PUFFS:
+		if _ages[i] >= LIFE:
+			continue
+		_ages[i] += elapsed
+		var age := _ages[i]
+		var breeze := _steam_wind * lerpf(.16,.69,_gust) * smoothstep(.00,.19,age)
+		var roll := Vector3(sin(age * 6.0 + i * 1.7),0,cos(age * 5.4 + i * 2.1))
+		_positions[i] += (Vector3.UP * _up_speed * (1.0 - .39 * _gust) + breeze + roll * age * .075) * elapsed
+		# Already-emitted steam is pushed out and mixes away. No respawn at the source mid-gust.
+		_mist[i] *= exp(-elapsed * _gust * (2.5 + age * 2.1))
+	_spawn -= elapsed
+	if _spawn <= 0.0 and _gust < .60:
+		var i := _next_puff
+		_next_puff = (i + 1) % PUFFS
+		_positions[i] = Vector3(sin(_serial * 2.39) * .037,.075,cos(_serial * 2.39) * .043)
+		_ages[i] = 0.0
+		_mist[i] = 1.0 - _gust * .64
+		_serial += 1
+		_spawn = INTERVAL + .025 * sin(_serial * 2.39)
+	_supply_steam()
+
+
+func _supply_steam() -> void:
+	if _vapor == null or _sparks == null:
+		return
+	for i in PUFFS:
+		var age := _ages[i]
+		var p := _positions[i]
+		var w := _mist[i] * smoothstep(.005,.165,age) * (1.0 - smoothstep(.86,LIFE,age))
+		w *= 1.0 - smoothstep(.70,.98,maxf(absf(p.x),absf(p.z)))
+		var r := lerpf(.116,.280,smoothstep(.0,1.25,age)) * (.94 + .13 * sin(i * 2.39 + age))
+		_puff_data[i] = Vector4(p.x,p.y - BOX_CENTER.y,p.z,r)
+		_weight_data[i] = w
+		var glint_phase := fposmod(age * 2.6 + i * .412,1.0)
+		var glint := smoothstep(.055,.125,glint_phase) * (1.0 - smoothstep(.155,.34,glint_phase))
+		var size := .020 * glint * clampf(w * 1.4,0.0,1.0) * smoothstep(.24,.34,age)
+		var offset := Vector3(cos(i * 2.3 + age * 2.4),.18,sin(i * 2.3 + age * 2.4)) * (r * .47)
+		_sparks.multimesh.set_instance_transform(i,Transform3D(Basis.from_scale(Vector3.ONE * maxf(.00001,size)),p + offset))
+	_vapor.material_override.set_shader_parameter("steam_puffs",_puff_data)
+	_vapor.material_override.set_shader_parameter("steam_weights",_weight_data)
+
+
+func set_summit_steam() -> void:
+	_up_speed = .57
 
 
 func _phase_seed() -> float:
 	return fposmod(global_position.x * .29 + global_position.z * .43,1.0)
 
 
-func _add_whips() -> void:
-	if _whip_mesh == null:
-		var strip := SurfaceTool.new()
-		strip.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var n := 20
-		for lane in 2:
-			for k in n:
-				var a := float(k) / n
-				var b := float(k+1) / n
-				for uv: Vector2 in [Vector2(a,-1),Vector2(a,1),Vector2(b,-1),
-						Vector2(b,-1),Vector2(a,1),Vector2(b,1)]:
-					strip.set_uv(uv)
-					strip.set_uv2(Vector2(lane,0))
-					# The shader takes over once it has the shared strip UVs.
-					strip.add_vertex(Vector3(uv.x,uv.y*.02,0))
-		_whip_mesh = strip.commit()
-	_whips = MeshInstance3D.new()
-	_whips.name = "HoneySmokeWhips"
-	_whips.mesh = _whip_mesh
-	_whips.position = ROLL_TIP
-	_whips.custom_aabb = AABB(Vector3(-.96,0,-.96),Vector3(1.92,1.36,1.92))
-	_whips.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_whips.visibility_range_end = 17.0
-	var ink := ShaderMaterial.new()
-	ink.shader = WHIPS
-	ink.set_shader_parameter("phase_seed", _phase_seed())
-	ink.set_shader_parameter("plume_height", PLUME_SIZE.y)
-	_whips.material_override = ink
-	add_child(_whips)
+func _add_steam_sparks() -> void:
+	if _spark_mesh == null:
+		_spark_mesh = SphereMesh.new()
+		_spark_mesh.radius = .5
+		_spark_mesh.height = 1.0
+		_spark_mesh.radial_segments = 5
+		_spark_mesh.rings = 2
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.albedo_color = Color("#fff4c6")
+		mat.emission_enabled = true
+		mat.emission = Color("#ffd679")
+		mat.emission_energy_multiplier = 1.6
+		_spark_mesh.material = mat
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.mesh = _spark_mesh
+	batch.instance_count = PUFFS
+	batch.custom_aabb = AABB(Vector3(-1,-.15,-1),Vector3(2,1.62,2))
+	_sparks = MultiMeshInstance3D.new()
+	_sparks.name = "SteamGlints"
+	_sparks.multimesh = batch
+	_sparks.position = ROLL_TIP
+	_sparks.visibility_range_end = 10.0
+	_sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_sparks)
 
 
 func _add_rolled_horny_weed() -> void:
@@ -237,11 +301,11 @@ func _make_mesh() -> void:
 	_plume_mat = ShaderMaterial.new()
 	_plume_mat.shader = VAPOR
 	_plume_mat.set_shader_parameter("column", true)
-	_plume_mat.set_shader_parameter("checkpoint_flow",true)
-	_plume_mat.set_shader_parameter("checkpoint_extent",Vector2(PLUME_SIZE.x,PLUME_SIZE.z))
-	_plume_mat.set_shader_parameter("shade", Color("#a77349"))
-	_plume_mat.set_shader_parameter("light_tint", Color("#f6d4a3"))
-	_plume_mat.set_shader_parameter("density", 8.3)
+	_plume_mat.set_shader_parameter("checkpoint_steam",true)
+	_plume_mat.set_shader_parameter("steam_extent",PLUME_SIZE)
+	_plume_mat.set_shader_parameter("shade", Color("#bb986c"))
+	_plume_mat.set_shader_parameter("light_tint", Color("#fff1c8"))
+	_plume_mat.set_shader_parameter("density", 5.7)
 	_plume_mat.set_shader_parameter("rise", .78)
 	_plume_mat.set_shader_parameter("view_end", 28.0)
 	_plume_mesh = BoxMesh.new()

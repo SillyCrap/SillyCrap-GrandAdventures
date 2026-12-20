@@ -66,10 +66,8 @@ func light_up() -> void:
 	if s:
 		s.loop_at("fire_loop",self,-10.0)
 	brazier.set_ignited(true)
-	if use_summit_wisp and brazier._vapor != null:
-		var plume_material := brazier._vapor.material_override.duplicate() as ShaderMaterial
-		plume_material.set_shader_parameter("rise",.82)
-		brazier._vapor.material_override = plume_material
+	if use_summit_wisp:
+		brazier.set_summit_steam()
 	set_process(true)
 
 

@@ -65,25 +65,35 @@ func run() -> void:
 		"Horny Weed should preserve its authored texture under the checkpoint finish")
 	assert(float(finish.get_shader_parameter("honey_ignited"))==1.0,"Lit honey lost its glow")
 	assert(float(cold.get_shader_parameter("honey_ignited"))==0.0,"Igniting one brazier must not light other rolls")
-	var whips := (site.brazier as Node3D).get_node("HoneySmokeWhips") as MeshInstance3D
-	assert(whips.visible and whips.mesh.get_faces().size()==240,"Two rendered ribbon accents")
 	var volume_m := site.brazier._vapor.material_override as ShaderMaterial
-	var whips_m := whips.material_override as ShaderMaterial
-	assert(volume_m.get_shader_parameter("checkpoint_flow"), "Checkpoint should opt in to shared smoke spine")
-	assert(is_equal_approx(float(volume_m.get_shader_parameter("seed")), float(whips_m.get_shader_parameter("phase_seed"))))
-	site.brazier._follow_wind(Vector3(2,0,0),2.0)
-	assert((site.brazier._vapor.material_override.get_shader_parameter("drift") as Vector2).x>.15)
-	assert((whips.material_override.get_shader_parameter("downwind") as Vector2).x>.11)
-	site.brazier._follow_wind(Vector3(-2,0,0),2.0)
-	var extent: Vector2 = volume_m.get_shader_parameter("checkpoint_extent")
-	var normalized_drift: Vector2 = volume_m.get_shader_parameter("drift")
-	var ribbon_drift: Vector2 = whips_m.get_shader_parameter("downwind")
-	assert(ribbon_drift.is_equal_approx(normalized_drift * extent), "Both shaders must bend by the same metres")
-	assert(is_equal_approx(float(volume_m.get_shader_parameter("rise")), float(whips_m.get_shader_parameter("rise"))))
-	assert((site.brazier._vapor.material_override.get_shader_parameter("drift") as Vector2).x<-.15)
-	assert((whips.material_override.get_shader_parameter("downwind") as Vector2).x<-.11)
+	assert(volume_m.get_shader_parameter("checkpoint_steam"), "Checkpoint should use round steam puffs")
+	assert(not site.brazier.has_node("HoneySmokeWhips"))
+	var glints := (site.brazier as Node3D).get_node("SteamGlints") as MultiMeshInstance3D
+	assert(glints.visible and glints.multimesh.instance_count == 5)
+	var saw_glint := false
+	for _i in 23:
+		site.brazier._follow_wind(Vector3.ZERO,.033333)
+		for i in glints.multimesh.instance_count:
+			saw_glint = saw_glint or glints.multimesh.get_instance_transform(i).basis.x.length() > .008
+	assert(saw_glint, "Gold glints should briefly show inside calm puffs")
+	var calm := (volume_m.get_shader_parameter("steam_puffs") as PackedVector4Array).duplicate()
+	var w0 := (volume_m.get_shader_parameter("steam_weights") as PackedFloat32Array).duplicate()
+	assert(w0[1] > .5 and calm[1].w > .10)
+	for _i in 10:
+		site.brazier._follow_wind(Vector3(3.5,0,0),.033333)
+	var caught: PackedVector4Array = volume_m.get_shader_parameter("steam_puffs")
+	var w1: PackedFloat32Array = volume_m.get_shader_parameter("steam_weights")
+	assert(caught[1].x > calm[1].x + .38 and w1[1]<w0[1] * .65, "Wind must carry and disperse existing steam")
+	for _i in 27:
+		site.brazier._follow_wind(Vector3(3.5,0,0),.033333)
+	for w: float in volume_m.get_shader_parameter("steam_weights"):
+		assert(w < .06, "A sustained strong gust must clear the plume")
+	for _i in 38:
+		site.brazier._follow_wind(Vector3.ZERO,.033333)
+	var recovered: PackedFloat32Array = volume_m.get_shader_parameter("steam_weights")
+	assert(recovered.has(0.0) and recovered.count(0.0) < 4, "Steam should build again in calm air")
 	site.brazier.set_ignited(false)
-	assert(not whips.visible and not site.brazier._vapor.visible and not site.brazier.is_processing(),
+	assert(not glints.visible and not site.brazier._vapor.visible and not site.brazier.is_processing(),
 		"Unlit checkpoint must not draw or update smoke")
 	site.brazier.set_ignited(true)
 	var exhale := SOURCE.new().build(Vector3(0.0,1.0,0.0), "exhale")

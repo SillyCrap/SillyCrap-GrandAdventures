@@ -1,8 +1,6 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, cull_front, depth_draw_never, depth_test_disabled, shadows_disabled;
 
-#include "res://shaders/checkpoint_smoke_flow.gdshaderinc"
-
 uniform sampler2D scene_depth : hint_depth_texture, repeat_disable, filter_nearest;
 uniform vec4 shade : source_color = vec4(0.38, 0.42, 0.48, 1.0);
 uniform vec4 light_tint : source_color = vec4(0.74, 0.78, 0.82, 1.0);
@@ -15,8 +13,10 @@ uniform int trail_count = 0;
 uniform vec3 trail_metric = vec3(1.0);
 uniform vec2 drift = vec2(0.0);
 uniform float drift_exponent = 2.0;
-uniform bool checkpoint_flow = false;
-uniform vec2 checkpoint_extent = vec2(1.0);
+uniform bool checkpoint_steam = false;
+uniform vec3 steam_extent = vec3(1.0);
+uniform vec4 steam_puffs[5];
+uniform float steam_weights[5];
 uniform float view_end = 24.0;
 varying vec3 surface_local;
 varying mat4 view_to_box;
@@ -37,14 +37,8 @@ float field(vec3 p, float time) {
 		vec2 wiggle = vec2(sin(lift_clock * 0.73), cos(lift_clock * 0.91 + 1.3)) * (0.022 + height * 0.057);
 		q.xz -= wiggle * height + drift * pow(height, drift_exponent);
 		float width = mix(0.077, 0.32, height);
-		float radius = length(q.xz);
-		if (checkpoint_flow) {
-			q.xz = p.xz - checkpoint_smoke_spine(height, drift * checkpoint_extent, time) / checkpoint_extent;
-			width = mix(.054, .228, height);
-			radius = length(q.xz * checkpoint_extent);
-		}
-		envelope = 1.0 - smoothstep(width * 0.14, width, radius);
-		envelope *= smoothstep(0.0, checkpoint_flow ? .15 : .045, height) * (1.0 - smoothstep(0.35, 0.99, height));
+		envelope = 1.0 - smoothstep(width * 0.14, width, length(q.xz));
+		envelope *= smoothstep(0.0,.045,height) * (1.0 - smoothstep(.35,.99,height));
 	} else {
 		q *= trail_metric;
 		q.x += sin(q.y * 18.0 + time) * 0.017;
@@ -72,6 +66,26 @@ float field(vec3 p, float time) {
 	return envelope * mix(0.31, 1.0, grain);
 }
 
+float steam_field(vec3 p, float clock) {
+	vec3 q = p * steam_extent;
+	// Soft round billows with rolling density, all depth-tested by the volume.
+	float curls = sin(q.x * 29.0 + q.y * 21.0 - clock * 2.8)
+		* cos(q.z * 26.0 - q.y * 18.0 + clock * 1.9);
+	float density_here = 0.0;
+	for (int i = 0; i < 5; i++) {
+		float w = steam_weights[i];
+		if (w < .009) { continue; }
+		vec4 puff = steam_puffs[i];
+		vec3 d = q - puff.xyz;
+		d.y *= 1.09;
+		float roundness = dot(d,d) / max(.001,puff.w * puff.w);
+		float edge = 1.0 - smoothstep(.11,1.0,roundness + curls * .13);
+		float pocket = edge * w;
+		density_here = max(density_here,pocket) + .25 * min(density_here,pocket);
+	}
+	return density_here * (.81 + .19 * curls);
+}
+
 void fragment() {
 	float range_fade = 1.0 - smoothstep(view_end * 0.7, view_end, length((VIEW_MATRIX * MODEL_MATRIX[3]).xyz));
 	if (range_fade <= 0.001) { discard; }
@@ -93,18 +107,18 @@ void fragment() {
 	if (!ortho) { far_t = min(far_t, length(surface_local - view_to_box[3].xyz)); }
 	float near_t = max(0.0, dot(surface_local - hit, dir));
 	if (far_t - near_t <= 0.0001) { discard; }
-	int steps = checkpoint_flow ? 18 : 8;
+	int steps = checkpoint_steam ? 14 : 8;
 	float ds = (far_t - near_t) / float(steps);
 	float time = TIME * rise + seed;
 	float optical = 0.0;
 	float highlights = 0.0;
 	for (int i = 0; i < steps; i++) {
 		vec3 p = surface_local - dir * (far_t - (float(i) + 0.5) * ds);
-		float d = field(p, time) * ds;
+		float d = (checkpoint_steam ? steam_field(p,time) : field(p,time)) * ds;
 		optical += d;
 		highlights += d * smoothstep(-0.37, 0.37, p.y * 0.62 - p.x * 0.42 + p.z * 0.34);
 	}
 	ALBEDO = mix(shade.rgb, light_tint.rgb, highlights / max(optical, 0.0001));
-	float optical_scale = column ? (checkpoint_flow ? length(dir.xz * checkpoint_extent) * 1.32 + abs(dir.y) : 1.0) : length(dir * trail_metric) * 3.1;
+	float optical_scale = column ? (checkpoint_steam ? length(dir * steam_extent) * 1.25 : 1.0) : length(dir * trail_metric) * 3.1;
 	ALPHA = (1.0 - exp(-optical * density * optical_scale)) * range_fade * light_tint.a;
 }
