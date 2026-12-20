@@ -26,6 +26,8 @@ var folk                            # the Folk that made us (for the pets, Alf, 
 var model_root: Node3D
 var model: Node3D
 var queen_wing_lines: ShaderMaterial
+const QUEEN_WING_CADENCE := preload("res://scripts/queen_wing_cadence.gd")
+var _queen_wing_clock = null
 var queen_honey_fx: Node3D
 var _queen_rest_y := INF
 var face_pose: SkeletonModifier3D
@@ -151,6 +153,7 @@ func setup(def: Dictionary, folk_) -> Npc:
 	anim = _find_anim(model)
 	if def.model == "queenbee" and anim != null and anim.has_animation("idle"):
 		queen_wing_lines = preload("res://scripts/queen_wing_lines.gd").add_to(model)
+		_queen_wing_clock = QUEEN_WING_CADENCE.new()
 		queen_honey_fx = preload("res://scripts/queen_honey_drip.gd").add_to(model)
 	var model_key := path.get_file().get_basename()
 	face_pose = preload("res://scripts/face_pose.gd").on_model(model, float(String(char_name).hash() % 157) * 0.04, model_key, self)
@@ -352,6 +355,11 @@ func _physics_process(dt: float) -> void:
 			if anim and net_anim != "" and net_anim != cur_anim and anim.has_animation(net_anim):
 				cur_anim = net_anim
 				anim.play(net_anim, 0.2)
+			if _queen_wing_clock != null:
+				var query:=PhysicsRayQueryParameters3D.create(global_position+Vector3.UP*.056,global_position+Vector3.DOWN*.032,collision_mask,[get_rid()])
+				var ground:=get_world_3d().direct_space_state.intersect_ray(query)
+				var seated_net: bool=not ground.is_empty() and ground.collider is StaticBody3D and ground.normal.y>.93 and absf(global_position.y-ground.position.y-.009)<.026
+				_queen_wing_state(seated_net,dt)
 			_tracks()
 		return
 	if hidden_for_player:
@@ -2288,9 +2296,9 @@ func _animate(dt: float) -> void:
 		folk.footstep(self)                                          # a big animal's foot coming down
 	squash = lerpf(squash, 0.0, minf(1.0, dt * 8.0))
 	_drive_anim(flat, dt)
-	if queen_wing_lines != null and anim.current_animation == "idle":
-		queen_wing_lines.set_shader_parameter(&"phase", anim.current_animation_position / anim.current_animation_length)
-		queen_wing_lines.set_shader_parameter(&"flight_blur", queen_honey_fx.wing_flight_weight() if queen_honey_fx != null else 1.0)
+	var queen_resting := is_finite(_queen_rest_y) and absf(global_position.y-_queen_rest_y-.009)<.031 and absf(velocity.y)<.14
+	if _queen_wing_clock != null:
+		_queen_wing_state(queen_resting,dt)
 	var bob := 0.0; var roll := 0.0; var pitch := 0.0; var yaw_wig := 0.0
 	match gait:
 		"waddle":
@@ -2303,7 +2311,7 @@ func _animate(dt: float) -> void:
 		"hop":
 			bob = absf(sin(phase * 0.8)) * 0.18 * height if moving else 0.0
 		"hover":
-			var resting := is_finite(_queen_rest_y) and absf(global_position.y-_queen_rest_y-.009)<.031
+			var resting := queen_resting
 			roll = 0.0 if resting else sin(clock * 3.0) * 0.08
 			pitch = 0.0 if resting else 0.1
 			if queen_honey_fx != null:
@@ -2380,6 +2388,14 @@ func _animate(dt: float) -> void:
 		model_root.rotation.x += sin(clock * 2.1) * 0.08                # (wobbling a bit, as you would)
 	var s := 1.0 + squash
 	model_root.scale = Vector3(1.0 / sqrt(maxf(s, 0.4)), s, 1.0 / sqrt(maxf(s, 0.4)))
+
+
+func _queen_wing_state(resting: bool, dt: float) -> void:
+	if not is_instance_valid(anim) or anim.current_animation != &"idle":
+		return
+	_queen_wing_clock.tick(anim,resting,dt)
+	queen_wing_lines.set_shader_parameter(&"phase", anim.current_animation_position / maxf(anim.current_animation_length,.001))
+	queen_wing_lines.set_shader_parameter(&"flight_blur", 0.0 if resting else (queen_honey_fx.wing_flight_weight() if queen_honey_fx != null else 1.0))
 
 
 ## Step out of the world (a player has become this character) or come back.
