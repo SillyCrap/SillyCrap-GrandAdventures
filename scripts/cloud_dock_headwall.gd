@@ -120,6 +120,8 @@ static func install(level:Node3D, terrain:Terrain) -> Node3D:
 	var finish:=ShaderMaterial.new()
 	finish.shader=stone
 	finish.set_shader_parameter("across_axis",lens.basis.x)
+	finish.set_shader_parameter("scan_albedo",preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp"))
+	finish.set_shader_parameter("scan_relief",preload("res://assets/textures/cloud_dock_stone/headwall_relief.webp"))
 	mesh.material_override=finish
 	mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	level.add_child(mesh)
@@ -212,6 +214,9 @@ const GRANITE := """
 shader_type spatial;
 render_mode diffuse_burley, cull_disabled;
 uniform vec3 across_axis = vec3(.55,0,-.83);
+uniform sampler2D scan_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D scan_relief : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float scan_strength : hint_range(0.0,1.0) = 1.0;
 varying highp vec3 p;
 varying vec3 wnormal;
 float hash2(vec2 st) {
@@ -268,11 +273,27 @@ void fragment() {
 	float snow=smoothstep(.40,.70,shelf+(leeward-.55)*.23+lee_margin*.052);
 	snow*=smoothstep(.36,.70,leeward)*smoothstep(51.,72.,p.y);
 	vec3 drift=mix(vec3(.56,.61,.67),vec3(.87,.86,.82),.52+.43*pebbles);
+	// Project the scan along this particular cliff, not across world terrain.
+	// Break up its repetition with the existing broad rock field; snow and
+	// authored dark recesses keep the same positions and blend independently.
+	vec2 scan_uv=vec2(u,-p.y)*.145+vec2(rock_wash*.29,bed*.10);
+	float bare=scan_strength*(1.0-smoothstep(.53,.91,face_up));
+	vec3 scanned=texture(scan_albedo,scan_uv).rgb;
+	vec3 relief_data=texture(scan_relief,scan_uv).rgb;
+	scanned *= mix(1.12,.68,crack*.66) * mix(.86,1.19,rock_wash);
+	granite=mix(granite,scanned,bare*.77);
 	ALBEDO=mix(granite,drift,snow);
-	ROUGHNESS=.82+snow*.11;
+	ROUGHNESS=mix(mix(.82,clamp(relief_data.b,.64,.94),bare*.61),.93,snow);
 	SPECULAR=mix(.29,.19,snow);
 	EMISSION=ALBEDO*(.034+.055*max(wnormal.y,0.));
 	float relief=(bed*.15+grain_belt*.19+pebbles*.084+grain*.043-crack*.20)*(1.0-snow);
-	NORMAL=relief_normal(VERTEX,NORMAL,relief,fine*.82);
+	NORMAL=relief_normal(VERTEX,NORMAL,relief,fine*mix(.82,.52,bare));
+	vec2 normal_xy=(relief_data.rg*2.0-1.0)*(.43*bare*fine*(1.0-snow));
+	vec3 axis_x=across_axis-wnormal*dot(wnormal,across_axis);
+	axis_x/=max(length(axis_x),.001);
+	vec3 axis_y=vec3(0.,1.,0.)-wnormal*wnormal.y-axis_x*axis_x.y;
+	axis_y/=max(length(axis_y),.001);
+	vec3 scan_offset=axis_x*normal_xy.x+axis_y*normal_xy.y;
+	NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(scan_offset,0.)).xyz);
 }
 """

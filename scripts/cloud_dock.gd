@@ -3,6 +3,9 @@ class_name CloudDock
 ## Timber terminal at the end of Ridge. The central boarding path and the east shrine exit stay open.
 
 const HARBOR_ART := preload("res://scripts/dock_harbor_art.gd")
+const STONE_FINISH := preload("res://scripts/visual/atlas_stone_material.gd")
+const EAST_STONE_COLOR := preload("res://assets/textures/cloud_dock_stone/footing_albedo.webp")
+const EAST_STONE_NORMAL := preload("res://assets/textures/cloud_dock_stone/footing_normal.webp")
 const MAIN_Y := 32.0
 const LOWER_Y := 29.65
 const LOOKOUT_Y := 34.62
@@ -604,6 +607,8 @@ func _east_cargo_spur() -> void:
 	var structure := HARBOR_ART.new()
 	structure.name="PinnedEastFreightTrestles"
 	work.add_child(structure)
+	var footing_finish := STONE_FINISH.finish(Mats.stone(), EAST_STONE_COLOR, EAST_STONE_NORMAL, &"cloud-dock")
+	footing_finish.resource_name = "East Freight dressed stone"
 	var wood := Mats.dark_wood()
 	var area := 0.0
 	for i in EAST_WORK_PATH.size():
@@ -657,7 +662,7 @@ func _east_cargo_spur() -> void:
 				if _rock_surface:
 					var seat:=_exposed_rock_contact(origin+head,origin+foot)-origin
 					if head.distance_to(seat)>0.65:
-						structure.foot_socket(seat,(head-foot).normalized(),.39)
+						structure.foot_socket(seat,(head-foot).normalized(),.39,footing_finish)
 				var other:=right if top.is_equal_approx(left) else left
 				structure.strut(foot.lerp(head,.76),other-Vector3.UP*.36,Vector2(.22,.24),wood)
 	var shape:=ConcavePolygonShape3D.new()

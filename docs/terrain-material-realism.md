@@ -158,7 +158,7 @@ shifts the light faces toward cool granite. The warm option remains
 byte-identical to the first bake. Use it as an sRGB albedo only, with mipmaps.
 For the East Freight footing study, audition the existing stone batch and
 keep its snow/fog, deck wood, iron, rock anchors, collision, and surrounding
-terrain unchanged. Closing the trial does not replace any live material.
+terrain unchanged. The trial left the live material unchanged until the Cloud Dock rollout below.
 
 ### Per-scene atlas profiles
 
@@ -180,7 +180,7 @@ returns a local duplicate of the existing snowy shader, keeping its snow and
 lighting, with per-scene scale/roughness. It does not mutate a global material.
 The Cloud Dock variant was checked on the isolated, authored East Freight
 footing mesh in Godot Compatibility. The complete live scene render did not
-finish; no scene is opted into this material yet.
+finish for that trial; the later scoped rollout is recorded below.
 
 The 1K Poly Haven Rock Face set was downloaded and tested in a matched Godot
 wall-material study. The official [file manifest](https://api.polyhaven.com/files/rock_face)
@@ -189,5 +189,21 @@ at 1024² and matched the documented download digests. The photo-based surface
 reads more like a continuous natural rock face; the atlas profile reads as
 masonry with visible joints. The scan is warm/russet, so start on a dry exposed
 cliff, or cool its albedo independently for an alpine test. Keep the matching
-normal and roughness together. No public map binaries were committed and no
-live scene changed.
+normal and roughness together. That study did not commit map binaries or change the live scene; see the scoped rollout below.
+
+## Live Cloud Dock stone rollout
+
+The fractured headwall uses a cooled, downsized Rock Face material while the
+existing snow, rock geometry, and deeper procedural joints remain. The East
+Freight trestle uses the cool atlas profile on just the stone seats. Deck boards,
+metalwork, collisions, other docks, and distant ridge art are unchanged. Keep
+these two approaches distinct when extending to other areas.
+
+Four 512² mipmapped WebP maps total about 922 KiB in source. Headwall roughness
+shares the B channel of its linear RG-normal texture; do not import that map
+as a standard normal texture or upload the original atlas. See
+[Cloud Dock material sources](../assets/textures/cloud_dock_stone/SOURCES.md).
+`tests/east_quay_qa.gd` checks the four maps have mipmaps and only one East
+Freight batch surface uses the finish. Both characters passed the walk out
+and back and the East Quay clearance test in the desktop Compatibility fixture.
+On-device Android performance has not been measured.

@@ -20,6 +20,13 @@ func run() -> void:
 		push_error("Rock or ice intrudes on the quay")
 		quit(1)
 		return
+	var headwall := game.find_child("CloudDockFracturedHeadwall", true, false) as MeshInstance3D
+	var trestle := game.find_child("PinnedEastFreightTrestles", true, false)
+	var batch := (trestle.find_child("BatchedDockFittings",false,false) if trestle else null) as MeshInstance3D
+	if not _check_live_stone(headwall,batch):
+		push_error("Cloud Dock material bindings missing or unscoped")
+		quit(5)
+		return
 	var seats := [game.get("stiffles"),game.get("larry")]
 	for i in 2:
 		var pet: CharacterBody3D = seats[i]
@@ -67,3 +74,30 @@ func _clear(shoulder: Node3D, quay) -> bool:
 							samples += 1
 	print("Above-deck samples ",samples," min clearance ",nearest)
 	return samples > 0 and nearest > 2.9
+
+
+
+func _check_live_stone(headwall: MeshInstance3D, batch: MeshInstance3D) -> bool:
+	if not headwall or not batch:
+		return false
+	var finish := headwall.material_override as ShaderMaterial
+	if finish == null:
+		return false
+	var rocky := [finish.get_shader_parameter("scan_albedo"), finish.get_shader_parameter("scan_relief")]
+	var sockets: Array[ShaderMaterial] = []
+	for i in batch.mesh.get_surface_count():
+		var mat := batch.mesh.surface_get_material(i) as ShaderMaterial
+		if mat and mat.resource_name == "East Freight dressed stone":
+			sockets.append(mat)
+	if sockets.size() != 1 or batch.mesh.get_surface_count() != 7:
+		return false
+	var socket := sockets[0]
+	var texture: Texture2D = socket.get_shader_parameter("tex")
+	var normal: Texture2D = socket.get_shader_parameter("detail_normal")
+	if not socket.get_shader_parameter("has_normal_map"):
+		return false
+	for map:Texture2D in rocky + [texture, normal]:
+		if not map or map.get_size() != Vector2(512,512) or not map.get_image().has_mipmaps():
+			return false
+	print("DOCK STONE PASS 4 mipmapped maps, exactly one of 7 footing surfaces changed")
+	return true
