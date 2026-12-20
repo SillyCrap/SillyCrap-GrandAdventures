@@ -72,47 +72,112 @@ static func _rebase_casey_walk(source: Animation, upgraded: Skeleton3D, articula
 		_key_casey_articulation(result,upgraded,skeleton_path)
 	return result
 
-## Keep the stride reach from the source, but distribute swing through the
-## anatomical pivots. At toe-off the leg folds; it extends before touchdown.
+
+## A four-beat walk baked once onto the playable rig. Instead of stacking
+## rotations onto the old leg swing, solve the planar chain toward the hoof
+## with opposite bend poles for the fore carpus and the hind hock.
 static func _key_casey_articulation(clip: Animation, sk: Skeleton3D, path: NodePath) -> void:
+	var probe := Skeleton3D.new()
+	for bone in sk.get_bone_count():
+		probe.add_bone(sk.get_bone_name(bone))
+		probe.set_bone_parent(bone,sk.get_bone_parent(bone))
+		probe.set_bone_rest(bone,sk.get_bone_rest(bone))
+	probe.reset_bone_poses()
 	for side in ["L","R"]:
-		for stem in ["forescapula","foreelbow","frontlower","forefetlock","forepastern","forecoffin",
-				"hindstifle","hindhock","hindfetlock","hindpastern","hindcoffin"]:
-			var bone := sk.find_bone(stem+"."+side)
-			if bone<0:
-				continue
-			var track_path := NodePath(String(path)+":"+stem+"."+side)
-			var track := clip.find_track(track_path,Animation.TYPE_ROTATION_3D)
-			var has_source := track>=0
-			if not has_source:
-				track = clip.add_track(Animation.TYPE_ROTATION_3D)
-				clip.track_set_path(track,track_path)
-			clip.track_set_interpolation_type(track,Animation.INTERPOLATION_LINEAR)
-			var axis := sk.get_bone_global_rest(bone).basis.orthonormalized().inverse()*Vector3.RIGHT
-			var rotations: Array[Quaternion] = []
-			for step in 33:
-				var t := float(step)/32.0
-				var fore: bool = stem.begins_with("fore") or stem.begins_with("front")
-				var onset := .27 if side=="L" else .77
-				if not fore:
-					onset = .76 if side=="L" else .25
-				var f := fposmod(t-onset,1.0)
-				var lift := smoothstep(.0,.11,f)*(1.0-smoothstep(.18,.39,f))
-				var roll := smoothstep(.86,.97,f)*(1.0-smoothstep(.97,1.0,f))
-				var load := smoothstep(.40,.48,f)*(1.0-smoothstep(.50,.65,f))
-				var degrees := 0.0
-				match stem:
-					"forescapula": degrees = 8.0*lift
-					"foreelbow": degrees = 18.0*lift
-					"frontlower": degrees = -34.0*lift
-					"forefetlock", "hindfetlock": degrees = 8.0*lift-6.0*load
-					"forepastern", "hindpastern": degrees = 10.0*lift+5.0*roll
-					"forecoffin", "hindcoffin": degrees = -15.0*lift+14.0*roll+4.0*load
-					"hindstifle": degrees = 9.0*lift
-					"hindhock": degrees = -17.0*lift
-				var base := clip.rotation_track_interpolate(track,t*clip.length) if has_source else sk.get_bone_rest(bone).basis.get_rotation_quaternion()
-				rotations.append((base*Quaternion(axis.normalized(),deg_to_rad(degrees))).normalized())
-			while clip.track_get_key_count(track)>0:
-				clip.track_remove_key(track,clip.track_get_key_count(track)-1)
-			for step in 33:
-				clip.rotation_track_insert_key(track,float(step)/32.0*clip.length,rotations[step])
+		for fore in [true,false]:
+			var stems: Array = ["forescapula","frontupper","foreelbow","frontlower","forefetlock","forepastern","forecoffin"] if fore else ["backupper","hindstifle","backlower","hindhock","hindfetlock","hindpastern","hindcoffin"]
+			var chain: Array[int] = []
+			var tracks: Array[int] = []
+			for stem in stems:
+				var bone := sk.find_bone(stem+"."+side)
+				chain.append(bone)
+				var track_path := NodePath(String(path)+":"+stem+"."+side)
+				var track := clip.find_track(track_path,Animation.TYPE_ROTATION_3D)
+				if track<0:
+					track = clip.add_track(Animation.TYPE_ROTATION_3D)
+					clip.track_set_path(track,track_path)
+				else:
+					while clip.track_get_key_count(track)>0:
+						clip.track_remove_key(track,clip.track_get_key_count(track)-1)
+				clip.track_set_interpolation_type(track,Animation.INTERPOLATION_LINEAR)
+				tracks.append(track)
+			var contact: float = (.25 if fore else 0.0)+(.50 if side=="R" else 0.0)
+			for step in 65:
+				for bone in chain:
+					probe.set_bone_pose_rotation(bone,probe.get_bone_rest(bone).basis.get_rotation_quaternion())
+				var phase := fposmod(float(step)/64.0-contact,1.0)
+				_pose_casey_stride(probe,chain,fore,phase)
+				for i in chain.size():
+					clip.rotation_track_insert_key(tracks[i],float(step)/64.0*clip.length,probe.get_bone_pose_rotation(chain[i]))
+	probe.free()
+
+
+static func _casey_yz(p: Vector3) -> Vector2:
+	return Vector2(p.z,p.y)
+
+
+static func _casey_global(sk: Skeleton3D, bone: int) -> Transform3D:
+	var at := Transform3D.IDENTITY
+	while bone>=0:
+		at = Transform3D(Basis(sk.get_bone_pose_rotation(bone)).scaled_local(sk.get_bone_pose_scale(bone)),sk.get_bone_pose_position(bone))*at
+		bone = sk.get_bone_parent(bone)
+	return at
+
+
+static func _casey_aim(sk: Skeleton3D, from: int, to: int, wanted: Vector2) -> void:
+	var current := _casey_yz(_casey_global(sk,to).origin-_casey_global(sk,from).origin)
+	var angle := wrapf(current.angle()-wanted.angle(),-PI,PI)
+	var axis := _casey_global(sk,from).basis.orthonormalized().inverse()*Vector3.RIGHT
+	sk.set_bone_pose_rotation(from,(sk.get_bone_pose_rotation(from)*Quaternion(axis,angle)).normalized())
+
+
+static func _casey_pitch(sk: Skeleton3D, bone: int, radians: float) -> void:
+	var rotation := sk.get_bone_pose_rotation(bone)
+	var axis := _casey_global(sk,bone).basis.orthonormalized().inverse()*Vector3.RIGHT
+	sk.set_bone_pose_rotation(bone,(rotation*Quaternion(axis,radians)).normalized())
+
+
+static func _pose_casey_stride(sk: Skeleton3D, c: Array[int], fore: bool, phase: float) -> void:
+	const STANCE := .62
+	var u := clampf((phase-STANCE)/(1.0-STANCE),0.0,1.0)
+	var lift := pow(sin(PI*u),1.45)
+	var front := .088 if fore else .090
+	var z := lerpf(front,-front,phase/STANCE) if phase<STANCE else lerpf(-front,front,smoothstep(0.0,1.0,u))
+	var rest := _casey_yz(sk.get_bone_global_rest(c[4]).origin)
+	var roll := .15*smoothstep(.51,.62,phase)*(1.0-smoothstep(.62,.74,phase))
+	var target := rest+Vector2(z,.106*lift+.018*roll)
+	# Elevate the forearm from the scapula and retract the upper arm early
+	# in swing. The hind femur stays ahead of the hip throughout its cycle.
+	if fore:
+		_casey_pitch(sk,c[0],-.11*lift)
+		var elbow_base := _casey_yz(sk.get_bone_global_rest(c[2]).origin-sk.get_bone_global_rest(c[1]).origin)
+		_casey_aim(sk,c[1],c[2],elbow_base+Vector2(z*.25,-.004+.06*lift))
+	else:
+		var stifle_base := _casey_yz(sk.get_bone_global_rest(c[1]).origin-sk.get_bone_global_rest(c[0]).origin)
+		_casey_aim(sk,c[0],c[1],stifle_base+Vector2(z*.22,.018*lift))
+	# On the fore leg the wrist travels forward of the elbow-to-fetlock
+	# chord. On the hind leg the hock points back and its cannon swings forward.
+	var proximal := c[2] if fore else c[1]
+	var hinge := c[3]
+	var a := _casey_yz(_casey_global(sk,proximal).origin)
+	var b := _casey_yz(_casey_global(sk,hinge).origin)
+	var d := _casey_yz(_casey_global(sk,c[4]).origin)
+	var l1 := a.distance_to(b)
+	var l2 := b.distance_to(d)
+	var ray := (target-a).normalized()
+	var reach := clampf(target.distance_to(a),absf(l1-l2)+.001,l1+l2-.0004)
+	var along := (reach*reach+l1*l1-l2*l2)/(2.0*reach)
+	var across := sqrt(maxf(0.0,l1*l1-along*along))
+	var bend := Vector2(-ray.y,ray.x)*(1.0 if fore else -1.0)
+	var knee := a+ray*along+bend*across
+	_casey_aim(sk,proximal,hinge,knee-a)
+	_casey_aim(sk,hinge,c[4],a+ray*reach-knee)
+	# Preserve a near-flat hoof in stance; unload and point the hoof down
+	# at breakover, then extend near the end of swing before it touches.
+	var compliance := .10*smoothstep(.10,.30,phase)*(1.0-smoothstep(.32,.55,phase))
+	var toe_drop := roll+.34*smoothstep(0.0,.35,u)*(1.0-smoothstep(.57,1.0,u))
+	var absolute_hoof := Basis(Vector3.RIGHT,toe_drop)*sk.get_bone_global_rest(c[4]).basis.orthonormalized()
+	var parent_frame := _casey_global(sk,sk.get_bone_parent(c[4])).basis.orthonormalized()
+	sk.set_bone_pose_rotation(c[4],(parent_frame.inverse()*absolute_hoof).get_rotation_quaternion())
+	_casey_pitch(sk,c[5],compliance-.19*lift)
+	_casey_pitch(sk,c[6],-.70*compliance+.22*lift+.25*roll)

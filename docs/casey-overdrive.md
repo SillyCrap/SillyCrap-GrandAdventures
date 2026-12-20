@@ -19,8 +19,10 @@ Nine larger locks have two articulated segments each. Their free points retain p
 
 ## Articulated walk
 
-The playable rig has separate skinned pastern and coffin joints below each fetlock, eight additional pivots total. The regular walk adds staggered carpal and hock flexion, fetlock loading, and a hoof roll at toe-off rather than rotating the lower leg and hoof as one piece. The regular walk does not use the sprint’s front-leg buckle. NPC animation, movement and collision are unchanged.
+The playable rig has separate skinned pastern and coffin joints below each fetlock, eight additional pivots total. The playable walk replaces the old leg rotation tracks with a four-beat horse walk. The hoof path is authored separately from the knee: the front carpus stays forward of the elbow-to-fetlock line as the hoof tucks back, while the hind hock points back and the cannon swings forward. The same rig and hoof skinning are used. Independent pastern and coffin tracks add load and toe roll. This is baked once, not per-frame terrain IK. The regular walk does not use the sprint’s front-leg buckle. NPC animation, movement and collision are unchanged.
 
-After step 3 above, save a copy of the pre-hoof rig and run `python tools/casey/digital_joints.py casey_before_digits.glb casey_overdrive.glb`. The source and destination are local scratch paths. The full Main regression also checks the hierarchy and that all eight pivots actually flex during the walk.
+After step 3 above, save a copy of the pre-hoof rig and run `python tools/casey/digital_joints.py casey_before_digits.glb casey_overdrive.glb`. The source and destination are local scratch paths. The full Main regression checks both bend signs, all four swing heights, and that the eight hoof pivots actually flex during the walk. It also covers the separate sprint.
 
 Anatomical reference: [University of Minnesota College of Veterinary Medicine, thoracic limb dissection](https://vanat.ahc.umn.edu/ungDissect/Lab03/Lab03.html) and [Kentucky 4-H skeletal parts](https://afs.mgcafe.uky.edu/files/conformation_external_skeletal_parts_updated_2019.pdf).
+
+Walking references: [Hodson et al., forelimb kinematics](https://pubmed.ncbi.nlm.nih.gov/10952376/) and [hindlimb kinematics](https://pubmed.ncbi.nlm.nih.gov/11191608/).

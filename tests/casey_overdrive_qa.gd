@@ -49,6 +49,35 @@ func compare_actual_walk_clips() -> bool:
 	return worst<.007 and front.y-front.x>.07
 
 
+
+func verify_horse_walk_poles(sk: Skeleton3D, ap: AnimationPlayer) -> bool:
+	var peak_height: Array[float] = []
+	var pole: Array[float] = []
+	var length := ap.get_animation("walk").length
+	ap.play("walk")
+	for side in ["L","R"]:
+		for fore in [true,false]:
+			var prefix := "fore" if fore else "hind"
+			var top := sk.find_bone(("foreelbow" if fore else "hindstifle")+"."+side)
+			var joint := sk.find_bone(("frontlower" if fore else "hindhock")+"."+side)
+			var foot := sk.find_bone(prefix+"fetlock."+side)
+			var phase: float = (.25 if fore else 0.0)+(.50 if side=="R" else 0.0)
+			ap.seek(fposmod(phase+.31,1.0)*length,true)
+			var stance := sk.get_bone_global_pose(foot).origin.y
+			ap.seek(fposmod(phase+.81,1.0)*length,true)
+			var a := sk.get_bone_global_pose(top).origin
+			var b := sk.get_bone_global_pose(joint).origin-a
+			var c := sk.get_bone_global_pose(foot).origin-a
+			var signed := Vector2(c.z,c.y).normalized().cross(Vector2(b.z,b.y))
+			pole.append(signed)
+			peak_height.append(c.y+a.y-stance)
+			if not ((signed>.025 if fore else signed<-.025) and peak_height[-1]>.075):
+				printerr("CASEY GAIT WRONG BEND: ",prefix," ",side,", pole ",signed,", lift ",peak_height[-1])
+				return false
+	print("CASEY HORSE GAIT: pole offsets ",pole,", swing above stance ",peak_height)
+	return true
+
+
 func run() -> void:
 	if not check(compare_actual_walk_clips(),"baked walk not correctly rebased"):return
 	await process_frame
@@ -89,6 +118,14 @@ func run() -> void:
 	if not check(p.is_on_floor() and q.is_on_floor() and is_instance_valid(p._casey_bottle) and is_instance_valid(q._casey_bottle),"Casey floor or jug missing"):return
 	var walker = p._casey_overdrive
 	var walk_skeleton: Skeleton3D = walker.get_skeleton()
+	var probe: Node3D = (load("res://assets/models/folk/casey_overdrive.glb") as PackedScene).instantiate()
+	root.add_child(probe)
+	var ps := probe.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
+	var pa := probe.find_children("*","AnimationPlayer",true,false)[0] as AnimationPlayer
+	preload("res://scripts/character_walk.gd").apply(pa,"casey",ps)
+	var valid := verify_horse_walk_poles(ps,pa)
+	probe.queue_free()
+	if not check(valid,"incorrect fore carpus or hind hock direction"):return
 	var limbs := [walk_skeleton.find_bone("forefetlock.L"),walk_skeleton.find_bone("forefetlock.R")]
 	var walk_probes: Array[Vector4] = []
 	var digit_angles: Array[float] = []
