@@ -1,6 +1,6 @@
 extends RefCounted
 ## Cosmetic sky-penguin pop for the jade lightning hit. No body or damage logic.
-const RUMBLE_REACH := 142.0
+const AUDIENCE := preload("res://scripts/storm_audience.gd")
 const LIFETIME := 1.08
 static var _pulse: AudioStreamWAV
 static var _star: Texture2D
@@ -10,7 +10,7 @@ static var _puff_quad: QuadMesh
 static var _recent_pads := {}
 
 
-static func spawn(parent: Node3D, world_at: Vector3) -> void:
+static func spawn(parent: Node3D, world_at: Vector3, layers := 1) -> void:
 	if not is_instance_valid(parent) or not parent.is_inside_tree() or not world_at.is_finite():
 		return
 	var root := Node3D.new()
@@ -22,8 +22,8 @@ static func spawn(parent: Node3D, world_at: Vector3) -> void:
 	var audio := AudioStreamPlayer3D.new()
 	audio.name = "CartoonBassThump"
 	audio.stream = _thump()
-	audio.unit_size = 22.0
-	audio.max_distance = 155.0
+	audio.unit_size = 10.0
+	audio.max_distance = AUDIENCE.THUMP_REACH
 	audio.volume_db = -3.5
 	if AudioServer.get_bus_index("SFX") >= 0:
 		audio.bus = "SFX"
@@ -32,6 +32,7 @@ static func spawn(parent: Node3D, world_at: Vector3) -> void:
 	_flash(root)
 	_feathers(root)
 	_puff(root)
+	AUDIENCE.set_layers(root,layers)
 	_nearby_pads(parent,world_at)
 	root.get_tree().create_timer(LIFETIME,false).timeout.connect(root.queue_free)
 
@@ -210,10 +211,9 @@ static func _nearby_pads(parent: Node3D, at: Vector3) -> void:
 		var pet = player.pet
 		if pad < 0 or pad not in connected or not is_instance_valid(pet) or pet.puppet or pet.fainted:
 			continue
-		var d: float = pet.global_position.distance_to(at)
-		if d >= RUMBLE_REACH:
+		var amount := AUDIENCE.thump_strength(at,pet.global_position)
+		if amount <= 0.0:
 			continue
-		var amount := pow(1.0-d/RUMBLE_REACH,1.28)
 		strength[pad] = maxf(amount,float(strength.get(pad,0.0)))
 	for pad: int in strength:
 		var amount: float = strength[pad]

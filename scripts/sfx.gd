@@ -155,6 +155,26 @@ func rumble(amount: float) -> void:
 	sub.play()
 
 
+## Impact bass has a source and reach. Do not play the unattenuated Sub bus
+## just because someone in a different split-screen seat was near the impact.
+func rumble_at(at: Vector3, amount: float, reach: float) -> void:
+	var clip := _pick("sub_boom")
+	if not clip or reach <= 0.0 or amount <= 0.0:
+		return
+	var sound := AudioStreamPlayer3D.new()
+	sound.name = "LocalBassThump"
+	sound.stream = clip
+	sound.bus = "Sub"
+	sound.unit_size = maxf(1.0, reach*.29)
+	sound.max_distance = reach
+	sound.volume_db = linear_to_db(clampf(amount,.015,1.0))
+	add_child(sound)
+	sound.global_position = at
+	sound.finished.connect(sound.queue_free,CONNECT_ONE_SHOT)
+	get_tree().create_timer(clip.get_length()+.5,false).timeout.connect(sound.queue_free)
+	sound.play()
+
+
 func _process(_dt: float) -> void:
 	var w = get_node_or_null("/root/Wind")
 	if w == null or wind == null:

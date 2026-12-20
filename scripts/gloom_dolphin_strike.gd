@@ -1,5 +1,6 @@
 extends RefCounted
 
+const AUDIENCE := preload("res://scripts/storm_audience.gd")
 const STORM_PARTICLES := preload("res://scripts/gloom_storm_particles.gd")
 ## A rare lightning beat on an ambient flying dolphin, not a body or ferry mechanic.
 const FLASH_TIME := 0.42
@@ -21,7 +22,7 @@ void fragment() {
 """
 
 
-static func play(parent: Node3D, dolphin: Node3D, world_at: Vector3) -> void:
+static func play(parent: Node3D, dolphin: Node3D, world_at: Vector3, layers := 1) -> void:
 	if not is_instance_valid(parent) or not parent.is_inside_tree() or not is_instance_valid(dolphin) or not dolphin.is_inside_tree():
 		return
 	if not world_at.is_finite() or dolphin.has_meta(MARK):
@@ -35,20 +36,30 @@ static func play(parent: Node3D, dolphin: Node3D, world_at: Vector3) -> void:
 	var token := effect.get_instance_id()
 	dolphin.set_meta(MARK, token)
 	var material := _gold_material()
-	var previous: Array[Dictionary] = []
+	var proxies: Array[MeshInstance3D] = []
 	var pieces := dolphin.find_children("*","MeshInstance3D",true,false)
 	if dolphin is MeshInstance3D:
 		pieces.push_front(dolphin)
 	for piece: MeshInstance3D in pieces:
 		if piece.mesh == null:
 			continue
-		previous.append({"piece":piece,"material":piece.material_overlay})
-		piece.material_overlay = material
+		# Match the original pose, but keep the glow off its shared material.
+		var glow := MeshInstance3D.new()
+		glow.name = "LocalLightningCoat"
+		glow.mesh = piece.mesh
+		glow.skin = piece.skin
+		glow.material_override = material
+		glow.layers = layers
+		glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		piece.add_child(glow)
+		var sk := piece.get_node_or_null(piece.skeleton) if not piece.skeleton.is_empty() else null
+		if sk is Skeleton3D:
+			glow.skeleton = glow.get_path_to(sk)
+		proxies.append(glow)
 	var restored := func():
-		for record in previous:
-			var mesh: MeshInstance3D = record.piece if is_instance_valid(record.piece) else null
-			if mesh and mesh.material_overlay == material:
-				mesh.material_overlay = record.material
+		for glow in proxies:
+			if is_instance_valid(glow) and not glow.is_queued_for_deletion():
+				glow.queue_free()
 		if is_instance_valid(dolphin) and dolphin.get_meta(MARK,0) == token:
 			dolphin.remove_meta(MARK)
 	effect.tree_exiting.connect(restored,CONNECT_ONE_SHOT)
@@ -60,6 +71,7 @@ static func play(parent: Node3D, dolphin: Node3D, world_at: Vector3) -> void:
 			effect.global_position = dolphin.global_position + offset
 		_halo(effect)
 		STORM_PARTICLES.dolphin_burst(effect)
+		AUDIENCE.set_layers(effect,layers)
 		_play_boom(effect)
 	)
 	flash.tween_method(func(x : float): material.set_shader_parameter("energy",x),0.97,0.0,0.24)
@@ -96,8 +108,8 @@ static func _play_boom(root: Node3D) -> void:
 	var sound := AudioStreamPlayer3D.new()
 	sound.name = "DistantDolphinThunder"
 	sound.stream = _boom()
-	sound.unit_size = 34.0
-	sound.max_distance = 215.0
+	sound.unit_size = 18.0
+	sound.max_distance = AUDIENCE.STORM_VIEW_REACH
 	sound.volume_db = -7.0
 	if AudioServer.get_bus_index("SFX") >= 0:
 		sound.bus = "SFX"

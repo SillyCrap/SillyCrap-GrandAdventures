@@ -38,8 +38,9 @@ static func dolphin_burst(root: Node3D) -> void:
 	p.emitting = true
 
 
-static func ground_arc(root: Node3D, at: Vector3) -> void:
+static func ground_arc(root: Node3D, at: Vector3, layers := 1) -> void:
 	var p := _emitter("JadeImpactSparks", 18, 0.52, true)
+	p.layers = layers
 	p.direction = Vector3.UP
 	p.spread = 69.0
 	p.initial_velocity_min = 1.9

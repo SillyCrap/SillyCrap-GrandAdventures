@@ -220,7 +220,8 @@ func _straggler(dt: float) -> void:
 			e.full.visible = true; e.low.visible = false
 		var s = get_node_or_null("/root/Sfx")
 		if s:
-			s.play("thud", n.global_position, -2.0, 0.8, 0.4)
+			s.play("thud", n.global_position, -2.0, 0.8)
+			s.rumble_at(n.global_position,0.4,18.0)
 		var fx := get_tree().get_first_node_in_group("snowfx")
 		if fx:
 			fx.puff(n.global_position, 1.0)
@@ -323,7 +324,7 @@ func _bowl(main, n: Node3D, fwd: Vector3) -> void:
 		main.feel(at, 1.0, 6.0)                                            # the pad thuds
 		var s = get_node_or_null("/root/Sfx")
 		if s:
-			s.rumble(0.9)
+			s.rumble_at(at,0.9,6.0)
 	if main.folk:
 		for f in main.folk.all:
 			if f in hit_list or not f.visible or f.global_position.distance_to(at) > 1.3:
@@ -334,18 +335,18 @@ func _bowl(main, n: Node3D, fwd: Vector3) -> void:
 	n.set_meta("hit", hit_list)
 
 
-func _crash(main, near: float) -> void:
+func _crash(main, _near: float) -> void:
 	var n: Node3D = straggler.node
 	var at := n.global_position
 	straggles += 1
 	var lv = get_parent().level if "level" in get_parent() else null
 	if lv and lv.flock:
 		lv.flock._poof({"node": n, "crash_at": null, "gone": 0.0})       # feathers and a pop
-	last_thump = clampf(1.0 - near / 18.0, 0.0, 1.0)
+	last_thump = clampf(1.0 - _nearest(main,at) / 18.0, 0.0, 1.0)
 	if last_thump > 0.0:
 		var s = get_node_or_null("/root/Sfx")
 		if s:
-			s.rumble(0.35 + last_thump * 0.65)                          # the bass bumps
+			s.rumble_at(at,0.35 + last_thump * 0.65,18.0)                          # the bass bumps
 		if main:
 			main.feel(at, 1.0, 18.0)                                    # and the pad gives a thud
 	straggler = {}

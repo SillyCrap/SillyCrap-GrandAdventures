@@ -5,6 +5,7 @@ extends Node3D
 const GROUP := "gloom_ashen_ceiling"
 const STORM_PARTICLES := preload("res://scripts/gloom_storm_particles.gd")
 const CLOUDS := preload("res://scripts/gloom_cloud_deck.gd")
+const AUDIENCE := preload("res://scripts/storm_audience.gd")
 const POP := preload("res://scripts/gloom_penguin_pop.gd")
 var _center := Vector3.ZERO
 var _radius := 28.0
@@ -135,6 +136,9 @@ func _process(dt:float) -> void:
 	if _next>0.0:
 		return
 	_next=_storm_rng.randf_range(18.0,29.0)
+	var audience := AUDIENCE.view_layers(self,_center)
+	if audience == 0:
+		return
 	_flash_count+=1
 	_active_bolt=(_active_bolt+1)%_bolts.size()
 	_after=0.34
@@ -164,26 +168,29 @@ func _process(dt:float) -> void:
 				_air_bolt=_make_bolt(cloud,point,18+bird)
 				_air_bolt.show()
 				arc=_air_bolt.get_meta("central_arc")
-	if not is_instance_valid(_air_bolt):
+	if is_instance_valid(_air_bolt):
+		_air_bolt.layers = audience
+	else:
+		_bolts[_active_bolt].layers = audience
 		_bolts[_active_bolt].show()
 	_bounce.position=spill
-	_bounce.show()
+	# The rock bounce lights shared meshes and cannot be masked per view.
+	# Keep that light in solo, but not on remote views in couch co-op.
+	var game := AUDIENCE.game(self)
+	_bounce.visible = game == null or not game.local_split_menu_mode()
 	if not is_instance_valid(_air_bolt) and _has_spectator():
-		STORM_PARTICLES.ground_arc(self,spill)
+		STORM_PARTICLES.ground_arc(self,spill,audience)
 	if struck_dolphin!=null:
 		var helper = load("res://scripts/gloom_dolphin_strike.gd")
 		if helper!=null:
-			helper.play(self,struck_dolphin,struck_dolphin.global_position)
+			helper.play(self,struck_dolphin,struck_dolphin.global_position,audience)
 	elif vista!=null:
 		var hit: Vector3=vista.intersect_lightning(arc)
 		if hit.is_finite():
-			POP.spawn(self,hit)
+			POP.spawn(self,hit,audience)
 
 func _has_spectator()->bool:
-	for p in get_tree().get_nodes_in_group("pet"):
-		if p is Node3D and p.global_position.distance_squared_to(_center)<119.0*119.0:
-			return true
-	return false
+	return AUDIENCE.view_layers(self,_center) != 0
 
 
 func _make_bolt(top:Vector3, bottom:Vector3, key:int)->MeshInstance3D:
