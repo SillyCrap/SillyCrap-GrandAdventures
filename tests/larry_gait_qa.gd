@@ -50,6 +50,13 @@ func run() -> void:
 	await wait_ticks(20)
 	if not check(p.is_on_floor() and q.is_on_floor(),"settled floor"):return
 	var sk: Skeleton3D = p.rig.sk
+	var scarf := p.model.find_child("LarryDetachedScarf",true,false) as MeshInstance3D
+	var cloth: Node3D = scarf.get_node_or_null("LarryClothSolver") if scarf else null
+	if not check(scarf != null and cloth != null and scarf.skin != null,
+			"separate scarf has no live cloth solver on the playable rig"):return
+	if not check(q.model.find_child("LarryClothSolver",true,false) == null,
+			"cloth solver incorrectly attached to Stiffles"):return
+	var resets: int = cloth.reset_count
 	var ap: AnimationPlayer = p.anim
 	var stock := AnimationLibrary.new()
 	stock.add_animation("walk",load("res://animations/walk/larry.res"))
@@ -94,8 +101,11 @@ func run() -> void:
 	await wait_ticks(3)
 	p.forced={"move":Vector3.RIGHT,"action_held":false}
 	await wait_ticks(6)
-	if not check(p.glide>0 and (p.cur_anim=="leap" or p.cur_anim=="air") and p.rig.sk.find_bone("scarf")>=0,
-			"stock fart glide or scarf lost"):return
+	if not check(p.glide>0 and (p.cur_anim=="leap" or p.cur_anim=="air") and scarf.visible and is_instance_valid(cloth),
+			"stock fart glide or detached scarf lost"):return
+	p.global_position += Vector3(9,0,0)
+	await wait_ticks(3)
+	if not check(cloth.reset_count > resets,"cloth did not reseat on a world-position reset"):return
 	print("LARRY GAIT PASS walk=",walked," run=",ran," butt scoot/glide/scarf retained")
 	quit()
 
@@ -103,7 +113,7 @@ func run() -> void:
 func pad_samples(model: Node3D, sk: Skeleton3D) -> Array[Array]:
 	var stores: Array[Array] = [[],[],[],[]]
 	for mesh: MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
-		if not mesh.skin:continue
+		if not mesh.skin or mesh.name == &"LarryDetachedScarf":continue
 		for i in mesh.mesh.get_surface_count():
 			var a:=mesh.mesh.surface_get_arrays(i)
 			if a[Mesh.ARRAY_BONES]==null:continue

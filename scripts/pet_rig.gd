@@ -1,7 +1,7 @@
 extends Node
 class_name PetRig
 ## The physical side of a pet's skeleton, on top of its animations:
-##   - springs: the tail, tongue, Stiffles' bell, Larry's scarf and mug swing and bounce as they move
+##   - springs: the tail, tongue, Stiffles' bell, Larry's mug and legacy scarves swing and bounce as they move
 ##   - look-at: the head turns towards whatever's interesting (the other pet, honey, where they're going)
 ##   - ragdoll: knocked over, a big fall, smacking into a wall, tumbling into the chasm: the body goes limp,
 ##     tumbles with real physics, then they scramble back up (the ragdoll blends back into the animation)
@@ -32,12 +32,12 @@ const RAGDOLL_LAYER := 8            # physics layer 4: ragdoll parts (they colli
 const PARTS_SCALE := 1.0
 
 
-func setup(owner_pet: Node3D, skeleton: Skeleton3D, who: String) -> PetRig:
+func setup(owner_pet: Node3D, skeleton: Skeleton3D, who: String, detached_scarf := false) -> PetRig:
 	pet = owner_pet
 	sk = skeleton
 	name = "Rig"
 	_look_at()
-	_springs(who)
+	_springs(who, detached_scarf)
 	kind = who
 	return self
 
@@ -105,7 +105,7 @@ func look_at_point(at: Variant, weight := 0.8) -> void:
 
 # ------------------------------------------------------------------ springs
 
-func _springs(who: String) -> void:
+func _springs(who: String, detached_scarf: bool) -> void:
 	springs = SpringBoneSimulator3D.new()
 	springs.name = "Springs"
 	sk.add_child(springs)
@@ -118,7 +118,8 @@ func _springs(who: String) -> void:
 	if who == "stiffles":
 		chains.append(["bell", "bell", 0.1, 0.7, 0.25, 1.6])
 	else:
-		chains.append(["scarf", "scarf", 0.29, 0.91, 0.49, 1.35])
+		if not detached_scarf:
+			chains.append(["scarf", "scarf", 0.29, 0.91, 0.49, 1.35])
 		chains.append(["mug", "mug", 0.08, 0.9, 0.3, 1.4])
 	var ok := chains.filter(func(c): return sk.find_bone(c[0]) >= 0 and sk.find_bone(c[1]) >= 0)
 	springs.setting_count = ok.size()

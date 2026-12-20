@@ -17,7 +17,7 @@ func run() -> void:
 		var sk:=pet.model.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
 		var bodies: Array=[]
 		for part in pet.model.find_children("*","MeshInstance3D",true,false):
-			if part.skin==null or str(part.name).begins_with("Glove"):
+			if part.skin==null or part.name == &"LarryDetachedScarf" or str(part.name).begins_with("Glove"):
 				continue
 			for i in part.mesh.get_surface_count():
 				var a: Array=part.mesh.surface_get_arrays(i)

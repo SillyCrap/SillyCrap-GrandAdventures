@@ -421,10 +421,13 @@ func _ready() -> void:
 			_casey_overdrive = CASEY_OVERDRIVE.new()
 			_casey_overdrive.name = "CaseyOverdrive"
 			sk.add_child(_casey_overdrive)
-		rig = PetRig.new().setup(self, sk, who)
+		var detached_scarf := (model.find_child("LarryDetachedScarf",true,false) as MeshInstance3D) if who == "larry" else null
+		rig = PetRig.new().setup(self, sk, who, detached_scarf != null)
 		add_child(rig)
 		rig.got_up.connect(_shake_after_get_up)
-		if who == "larry":
+		if detached_scarf != null:
+			preload("res://scripts/props/larry_scarf_cloth.gd").attach(detached_scarf,self,sk)
+		elif who == "larry":
 			preload("res://scripts/props/scarf_cloth.gd").attach(self, model, sk)
 		face_pose = preload("res://scripts/face_pose.gd").on_model(model, float(get_instance_id() % 71) * 0.075, who, self)
 	var voice_path := "res://assets/sounds/%s_tap.wav" % who
