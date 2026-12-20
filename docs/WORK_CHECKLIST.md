@@ -2,6 +2,8 @@
 
 This is the shared handoff for humans and coding assistants. It tracks what is open, what has evidence, and what can safely be picked up next. Keep it on `main` so work on separate branches doesn't create separate backlogs. Use the [concept-art scorecard](https://github.com/SillyCrap/SillyCrap-GrandAdventures/blob/dot/post-preview23-fixes/docs/world-area-fidelity.md) for area grades and detailed art notes, not as a second queue.
 
+For third-party rendering ideas, start with the [shared Godot shader shortlist](godot-shader-shortlist.md). It records fit, licensing, first test sites and when not to import an example.
+
 ## How to use it
 
 1. **Read the latest `main` copy** and check the linked branch or PR before changing game files. Search by ID and update the existing item instead of creating a duplicate.
