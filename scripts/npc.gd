@@ -366,7 +366,7 @@ func _physics_process(dt: float) -> void:
 			if extra.get("knock_down", false):               # landed hard: down they go for a moment
 				extra.erase("knock_down")
 				state = "down"; state_until = clock + randf_range(1.3, 2.0)
-				Sfx.play("thud", global_position, -6.0, 1.1 - height * 0.15, 0.2)
+				Sfx.play_near("thud", global_position, 16.0, -12.0, 1.1 - height * 0.15)
 				Anime.emote(self, "dizzy", 1.6)
 			else:
 				state = "idle"
@@ -1621,7 +1621,7 @@ func _casey() -> Vector3:
 		extra["drunk"] = "sit"
 		extra["drunk_until"] = clock + randf_range(8.0, 16.0)
 		squash = 0.35
-		Sfx.play("thud", global_position, -8.0, 0.7, 0.2)
+		Sfx.play_near("thud", global_position, 10.0, -18.0, 0.94)
 		say(Folk.pick(["*flump*", "I'll just... sit here a sec.", "Ground's comfy."]))
 		return Vector3.ZERO
 	state = "walk"
@@ -2103,7 +2103,7 @@ func _walter() -> Vector3:
 				if folk and folk.main:
 					folk.main.react(self, "OOF!", Color(0.4, 0.7, 1.0))
 				squash = 0.45
-				Sfx.play("thud", global_position, -4.0, 1.3, 0.3)
+				Sfx.play_near("thud", global_position, 11.0, -16.0, 1.22)
 				var fx := get_tree().get_first_node_in_group("snowfx")
 				if fx:
 					fx.puff(global_position + fwd * 0.3, 1.2)

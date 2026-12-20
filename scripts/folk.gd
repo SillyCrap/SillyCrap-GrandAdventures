@@ -821,13 +821,13 @@ func pets() -> Array:
 	return main.all_pets().filter(func(p): return is_instance_valid(p) and not p.fainted and p.visible)
 
 
-## Ordinary footsteps are positional audio, not controller vibration.
+## Ordinary footsteps use a soft nearby shuffle, not impact audio or vibration.
 ## Giant Mode applies its own authorized stomp feedback.
 var steps := 0
 func footstep(n: Npc) -> void:
 	steps += 1
-	var weight := clampf((n.height - 1.1) / 1.9, 0.1, 1.0)             # Carl a tap .. the bear a WHUMP
-	Sfx.play("thud", n.global_position, -16.0 + weight * 12.0, 1.25 - weight * 0.5)
+	var weight := clampf((n.height - 1.1) / 1.9, 0.1, 1.0)             # the bear gets a slightly heavier step
+	Sfx.play_near("snow_step", n.global_position, 8.0 + 4.0 * weight, -25.0 + weight * 8.0, 1.16 - weight * 0.29)
 
 
 ## A chick bothering somebody near [at] (for Belton to deal with).

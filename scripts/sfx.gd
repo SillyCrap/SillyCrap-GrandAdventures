@@ -129,13 +129,28 @@ func play(name_: String, at: Vector3, db := 0.0, pitch := 1.0, bass := 0.0) -> v
 		rumble(bass)
 
 
-func play_stream(s: AudioStream, at: Vector3, db := 0.0, pitch := 1.0, bus := "SFX") -> void:
+## Small ambient actions should be heard only where they happen, without
+## using the global bass player. Range and unit are reset when a pool voice is reused.
+func play_near(name_: String, at: Vector3, reach: float, db: float, pitch: float) -> void:
+	var clip := _pick(name_)
+	if not clip or reach <= 0.0:
+		return
+	played.append(name_)
+	if played.size() > 40:
+		played.pop_front()
+	play_stream(clip, at, db, pitch, "SFX", reach, 1.5)
+
+
+func play_stream(s: AudioStream, at: Vector3, db := 0.0, pitch := 1.0, bus := "SFX",
+		reach := 70.0, unit := 6.0) -> void:
 	if s == null:
 		return
 	var p := pool[next]
 	next = (next + 1) % pool.size()
 	p.stream = s
 	p.bus = bus
+	p.max_distance = reach
+	p.unit_size = unit
 	p.volume_db = db
 	p.pitch_scale = pitch
 	p.global_position = at

@@ -58,6 +58,25 @@ func run() -> void:
 	if not check(bird.walter_flight>0.75 and bird.cur_anim=="flap" and bird.global_position.y>start.y+.6,
 		"Second jump did not start actual powered rise and flipper animation"):
 		return
+	var wing_rig: Skeleton3D = bird._find_skeleton(bird.model)
+	if not check(is_instance_valid(wing_rig), "Walter's animated skeleton wasn't found"):
+		return
+	var left: int = wing_rig.find_bone("upperarm.L")
+	var right: int = wing_rig.find_bone("upperarm.R")
+	if not check(left >= 0 and right >= 0, "Walter did not expose both flipper pivots"):
+		return
+	var initial_left: Quaternion = wing_rig.get_bone_pose_rotation(left)
+	var initial_right: Quaternion = wing_rig.get_bone_pose_rotation(right)
+	var max_left := 0.0
+	var max_right := 0.0
+	for frame in 13:
+		await physics_frame
+		max_left = maxf(max_left, initial_left.angle_to(wing_rig.get_bone_pose_rotation(left)))
+		max_right = maxf(max_right, initial_right.angle_to(wing_rig.get_bone_pose_rotation(right)))
+	if not check(max_left > 0.15 and max_right > 0.15 and bird.cur_anim == "flap",
+		"Flap clip selected but a flipper did not actually animate"):
+		return
+	print("WALTER FLIPPERS: left %.1f°, right %.1f° rotation while steering" % [rad_to_deg(max_left),rad_to_deg(max_right)])
 	var remaining: float =bird.walter_flight
 	bird.forced={"jump":true,"hold":true,"move":Vector3.RIGHT}
 	await frames(2)
