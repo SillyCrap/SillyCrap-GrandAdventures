@@ -207,3 +207,25 @@ as a standard normal texture or upload the original atlas. See
 Freight batch surface uses the finish. Both characters passed the walk out
 and back and the East Quay clearance test in the desktop Compatibility fixture.
 On-device Android performance has not been measured.
+
+## World terrain natural-rock rollout
+
+The approved Cloud Dock Rock Face color and packed relief maps also serve the
+shared exterior land material. No new texture files or material/draw batches
+are required. Temperate ledges use a warmer mineral tint, Honey Bog rock is
+darker and less sharp, alpine rock is cooler, and Mount Gloom keeps the existing
+ash/ember palette with restrained scan variation on exposed slopes. The
+regional blend follows existing biome weights, with terrain-mark fallback
+outside the atlas bounds. This does not widen the separate snow/placement
+pilot or repaint dry trails, deep snow, authored landmark materials, bridges,
+mud, grass, water, interiors, or the volcanic tower. Custom masonry and distant
+parallax art retain their separate workflows and existing appearance.
+
+Rock scans fade out over broad pixels at long distance. Two wall projections
+are sampled on eligible rock; their packed normal and roughness are sampled only
+when close. No geometry, heights, collision, map pins, or routes change.
+`tests/regional_rock_material_qa.gd` checks all four palette bindings, excludes
+the generic non-land material, and runs the Bog walk and alpine floor probes.
+Compatibility material comparisons use actual isolated terrain slices so they
+do not require the full map's render memory. These are not Android frame-time
+measurements or full-location art grades.

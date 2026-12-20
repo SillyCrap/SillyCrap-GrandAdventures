@@ -937,6 +937,10 @@ static func land_material() -> ShaderMaterial:
 		_land_mat.set_shader_parameter("biome_map_origin", placement.ORIGIN)
 		_land_mat.set_shader_parameter("biome_map_extent", placement.EXTENT)
 		_land_mat.set_shader_parameter("biome_map_strength", 1.0)
+		# Same imported resources as Cloud Dock, not one copy per terrain chunk.
+		_land_mat.set_shader_parameter("regional_rock_color", preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp"))
+		_land_mat.set_shader_parameter("regional_rock_relief", preload("res://assets/textures/cloud_dock_stone/headwall_relief.webp"))
+		_land_mat.set_shader_parameter("regional_rock_strength", 1.0)
 	return _land_mat
 
 
@@ -972,6 +976,10 @@ uniform vec2 biome_map_origin = vec2(-310.,-1050.);
 uniform vec2 biome_map_extent = vec2(540.,1200.);
 uniform float biome_map_strength = 0.;
 uniform float biome_surface_detail : hint_range(0.0, 1.0) = 1.0;
+uniform sampler2D regional_rock_color : source_color, filter_linear_mipmap, repeat_enable;
+// Linear normal XY and roughness in B, deliberately not tagged as a Z normal.
+uniform sampler2D regional_rock_relief : filter_linear_mipmap, repeat_enable;
+uniform float regional_rock_strength : hint_range(0.0, 1.0) = 0.0;
 uniform bool marks = false;          // (the land itself: its vertex colours carry the paths, the ash, the bog's green)
 varying highp vec3 wpos;
 varying vec3 wnorm;
@@ -1034,10 +1042,12 @@ void fragment() {
 	float alpine = (marks ? 1.0 : 0.0) * smoothstep(-9.0, 2.0, wpos.y) * (1.0 - smoothstep(.02,.40,burnt));
 	vec4 zone=vec4(0.,0.,0.,1.);
 	float map_weight=0.;
-	if (marks && biome_map_strength > .001) {
+	float map_extent_weight=0.;
+	if (marks && max(biome_map_strength,regional_rock_strength) > .001) {
 		highp vec2 map_uv=(ground-biome_map_origin)/biome_map_extent;
 		float edge=min(min(map_uv.x,map_uv.y),min(1.0-map_uv.x,1.0-map_uv.y));
-		map_weight=smoothstep(.002,.025,edge)*biome_map_strength;
+		map_extent_weight=smoothstep(.002,.025,edge);
+		map_weight=map_extent_weight*biome_map_strength;
 		vec4 atlas=texture(biome_placement_map,clamp(map_uv,vec2(0.),vec2(1.)));
 		map_weight*=atlas.a*(1.0-.84*smoothstep(.23,.72,worn));
 		zone=vec4(atlas.rgb,max(0.,1.-dot(atlas.rgb,vec3(1.))));
@@ -1183,6 +1193,53 @@ void fragment() {
 	float weather_band = 1.0-smoothstep(.13,.74,meters_per_pixel);
 	float weather_chip = 1.0-smoothstep(.036,.23,meters_per_pixel);
 	r *= 1.0 + rock_mask*((geology.y-1.0)*weather_band + geology.w*weather_chip);
+	// World-scale regional rock is independent of the earlier snow/bog pilot
+	// alpha. Only exposed steep terrain is eligible, never a deck or path.
+	float local_ash=smoothstep(.13,.58,burnt);
+	float local_wet=smoothstep(.24,.72,heat)*(1.0-local_ash);
+	float local_snow=alpine*(1.0-local_ash-local_wet);
+	vec4 rock_zone=mix(vec4(local_snow,local_wet,local_ash,1.0-local_snow-local_wet-local_ash),
+		zone,map_extent_weight);
+	float rock_rollout = (marks ? regional_rock_strength : 0.0)
+		* smoothstep(.20,.64,1.0-max(face_up,upness*.74))
+		* (1.0-smoothstep(.20,.50,worn))
+		* (1.0-smoothstep(.22,.73,lie))
+		* (1.0-smoothstep(.42,1.48,meters_per_pixel));
+	// Keep the authored Cloud Dock's lower-green tarn and thermal bog floor.
+	rock_rollout *= 1.0-smoothstep(.19,.72,heat)*(1.0-smoothstep(.40,.77,steep));
+	float dock_hall = smoothstep(76.0,84.0,wpos.x) * (1.0-smoothstep(150.0,159.0,wpos.x))
+		* smoothstep(-83.0,-76.0,wpos.z)*(1.0-smoothstep(-55.0,-45.0,wpos.z));
+	rock_rollout *= 1.0-.81*dock_hall;
+	float regional_rough=.90;
+	float scanned_cinder=1.0;
+	// Two world-aligned wall projections avoid the stretching of a single
+	// plane. Only sample relief close enough to resolve it; no extra draw calls.
+	highp vec2 uvx=vec2(wpos.z,-wpos.y)*.168 + vec2(field*.15,cross_field*.17);
+	highp vec2 uvz=vec2(wpos.x,-wpos.y)*.168 + vec2(cross_field*.15,field*.17);
+	vec2 xx=dFdx(uvx), xy=dFdy(uvx), zx=dFdx(uvz), zy=dFdy(uvz);
+	if (rock_rollout>.004) {
+		float side_weight=smoothstep(.31,.69,abs(wnorm.x)/(abs(wnorm.x)+abs(wnorm.z)+.001));
+		vec3 scanned=mix(textureGrad(regional_rock_color,uvz,zx,zy).rgb,
+			textureGrad(regional_rock_color,uvx,xx,xy).rgb,side_weight);
+		vec3 palette=rock_zone.r*vec3(.89,.968,1.10)+rock_zone.g*vec3(.74,.84,.71)
+			+rock_zone.b*vec3(.97,.76,.66)+rock_zone.a*vec3(1.11,1.04,.92);
+		float strata_depth=(.80+.38*band)*(1.0-.29*seam);
+		r=mix(r,scanned*palette*strata_depth,rock_rollout*.74);
+		scanned_cinder=clamp(.69+dot(scanned,vec3(.31,.54,.15))*1.33,.72,1.28);
+		float grit_span=1.0-smoothstep(.25,.68,meters_per_pixel);
+		if (grit_span>.025) {
+			vec3 a=textureGrad(regional_rock_relief,uvx,xx,xy).rgb;
+			vec3 b=textureGrad(regional_rock_relief,uvz,zx,zy).rgb;
+			vec2 ga=a.rg*2.0-1.0;
+			vec2 gb=b.rg*2.0-1.0;
+			vec3 g=mix(vec3(gb.x,gb.y,0.),vec3(0.,ga.y,ga.x),side_weight);
+			// Keep existing rock micro-relief beneath the scan, but not at
+			// full gain on top of it.
+			micro_slope=micro_slope*(1.0-rock_rollout*grit_span*.31)
+				+g*rock_rollout*grit_span*(.66-rock_zone.g*.32-rock_zone.b*.21);
+			regional_rough=mix(.90,clamp(mix(b.b,a.b,side_weight),.68,.96),grit_span*.72);
+		}
+	}
 	micro_slope -= wnorm * dot(wnorm, micro_slope);
 	vec3 physical_bed = vec3(0.0);
 	if (!handheld_materials && rock_mask>.035 && weather_band>.02) {
@@ -1272,10 +1329,13 @@ void fragment() {
 	if (burnt > 0.0) {
 		ash = smoothstep(0.1, 0.6, burnt + (vn(wpos.xz * 0.5) - 0.5) * 0.4);
 		vec3 cinder = mix(vec3(0.07, 0.06, 0.06), vec3(0.2, 0.17, 0.16), vn(wpos.xz * 1.9)) + vec3(0.25, 0.06, 0.0) * smoothstep(0.86, 0.9, vn(wpos.xz * 4.0)) * burnt;
+		// Keep the charcoal/ember palette; the scan only varies exposed ash rock.
+		cinder *= mix(1.0,scanned_cinder,rock_zone.b*rock_rollout*.76);
 		ALBEDO = mix(ALBEDO, cinder, ash);
 	}
 	float fresh_cover = lie * (1.0 - pk * 0.83) * (1.0 - ash);
 	ROUGHNESS = mix(mix(0.92, 0.72, pk * lie), 0.973, fresh_cover);
+	ROUGHNESS = mix(ROUGHNESS,regional_rough,rock_rollout*(1.0-ash*.50)*(1.0-fresh_cover));
 	SPECULAR = mix(0.27, 0.19, fresh_cover);
 	RIM = fresh_cover * 0.12;
 	// First the snow thins into slush around warm rock, then grit gives way
