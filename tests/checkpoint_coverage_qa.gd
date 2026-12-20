@@ -4,6 +4,22 @@ var space: PhysicsDirectSpaceState3D
 var issues: Array[String] = []
 var tests := 0
 var approach_sites := 0
+# Kept independent from SITES so removing a recently opened landmark's row
+# can't make the coverage test pass by quietly forgetting that landmark.
+const NEWLY_SURVEYED := {
+	"pirate_docks": Vector3(180.0,43.7,-336.0),
+	"granny_ram": Vector3(-4.85,2.4,-34.4),
+	"gomez_stop": Vector3(-85.4,69.0,-408.5),
+	"chasm_bell_tower": Vector3(-3.42,12.6,-118.5),
+	"spires_west": Vector3(-8.0,104.0,-576.0),
+	"spires_east": Vector3(118.0,106.0,-612.0),
+	"goat_shrine": Vector3(-31.0,30.0,-32.0),
+}
+
+const WALK_STARTS := {
+	"goat_shrine": Vector3(-30.88,30.0,-27.90),
+	"chasm_bell_tower": Vector3(-3.42,12.6,-114.70),
+}
 
 func _initialize() -> void:
 	run.call_deferred()
@@ -99,6 +115,11 @@ func run() -> void:
 								"seat at " + site_id + " overlaps " + other_id + " trigger")
 	for map_site in game.exploration_map._sites():
 		check(by_site.has(map_site.id), "no campfire for live atlas location " + String(map_site.id))
+	for key: String in NEWLY_SURVEYED:
+		check(by_site.has(key), "no checkpoint at playable stop " + key)
+		if by_site.has(key):
+			check(by_site[key].global_position.distance_to(NEWLY_SURVEYED[key]) < 4.0,
+				"checkpoint too far from playable arrival " + key)
 	for row: Array in placements.SITES:
 		var fire = by_site.get(row[3])
 		check(is_instance_valid(fire), "missing authored campfire " + String(row[3]))
@@ -111,6 +132,12 @@ func run() -> void:
 			if route(center, Vector3(cos(angle), 0, sin(angle)), row[2]):
 				found = true
 				break
+		# On the Goat Shrine summit the fire is off the altar lane. Test
+		# the actual approach inside its trigger, not a turn into the altar.
+		if not found and row[3] == "goat_shrine":
+			var lane_start: Vector3 = WALK_STARTS["goat_shrine"]
+			var lane_end := Vector3(lane_start.x,lane_start.y,-30.35)
+			found = clear_lane_into_trigger(center, row[2], lane_start, lane_end)
 		check(found, "no capsule-clear walk-in from outside fire trigger: " + String(row[3]))
 		if found: approach_sites += 1
 		if row[3] in ["mount_gloom", "gloom_wharf", "brassworks"]:
@@ -134,6 +161,7 @@ func _real_crossings(game: Node, by_site: Dictionary, state: Node) -> void:
 		pl.pet.forced = {"move":Vector3.ZERO}
 	await _walk_ticks(24)
 	var target_ids := ["west_pass","glacier_overlook","bee_cave_interior","honeyvein_lower","bear_watch_terrace"]
+	target_ids.append_array(NEWLY_SURVEYED.keys())
 	for i in target_ids.size():
 		var key: String = target_ids[i]
 		if not by_site.has(key):
@@ -147,13 +175,17 @@ func _real_crossings(game: Node, by_site: Dictionary, state: Node) -> void:
 		check(radius>0.0,"missing physical trigger at "+key)
 		if radius<=0.0:
 			continue
-		var seat := i+1
+		var seat := i % 5 + 1
 		var pet = game.player(seat).pet
 		var saved := PackedVector3Array()
 		for slot in range(1,6):
 			saved.append(state.checkpoint_for(slot))
 		var arrived := false
+		if WALK_STARTS.has(key):
+			arrived = await _walk_to_fire(pet, state, seat, fire, WALK_STARTS[key])
 		for d in 16:
+			if arrived:
+				break
 			var theta := TAU*float(d)/16.0
 			var direction := Vector3(cos(theta),0,sin(theta))
 			if not route(fire.global_position,direction,radius+.43):
@@ -162,19 +194,7 @@ func _real_crossings(game: Node, by_site: Dictionary, state: Node) -> void:
 			var start := down(fire.global_position+direction*length,1.6,-3.25)
 			if start.is_empty():
 				continue
-			pet.global_position = start.position+Vector3.UP*.12
-			pet.velocity = Vector3.ZERO
-			pet.forced = {"move":Vector3.ZERO}
-			await _walk_ticks(5)
-			pet.forced = {"move":-direction*.68}
-			for t in 110:
-				await physics_frame
-				if state.checkpoint_for(seat).is_equal_approx(fire.checkpoint_position()):
-					arrived=true
-					break
-			pet.forced = {"move":Vector3.ZERO}
-			if arrived:
-				break
+			arrived = await _walk_to_fire(pet, state, seat, fire, start.position)
 		check(arrived,"P%d could not walk up to %s through a verified corridor"%[seat,key])
 		if arrived:
 			for other in range(1,6):
@@ -186,6 +206,37 @@ func _real_crossings(game: Node, by_site: Dictionary, state: Node) -> void:
 			check(pet.is_on_floor() and pet.global_position.distance_to(state.checkpoint_spawn_for(seat))<1.45,
 				"actual respawn floor at "+key)
 			print("LIVE CHECKPOINT WALK P%d %s"%[seat,key])
+
+
+func clear_lane_into_trigger(center: Vector3, radius: float, start: Vector3, end: Vector3) -> bool:
+	var start_delta := (start-center).abs()
+	var end_delta := (end-center).abs()
+	if maxf(start_delta.x,start_delta.z) <= radius + .45 or maxf(end_delta.x,end_delta.z) >= radius - .15:
+		return false
+	var y := start.y
+	for i in 11:
+		var sample := start.lerp(end,float(i)/10.0)
+		sample.y = y
+		var floor_ := down(sample,.42,-.45)
+		if floor_.is_empty() or floor_.normal.y < .80 or absf(floor_.position.y-y) > .30 or not clear_at(floor_.position):
+			return false
+		y = floor_.position.y
+	return true
+
+
+func _walk_to_fire(pet, state: Node, seat: int, fire: Node3D, start: Vector3) -> bool:
+	pet.revive(start + Vector3.UP * .12)
+	pet.forced = {"move":Vector3.ZERO}
+	await _walk_ticks(5)
+	for t in 110:
+		var direction: Vector3 = (fire.global_position - pet.global_position) * Vector3(1,0,1)
+		pet.forced = {"move":direction.normalized() * .68}
+		await physics_frame
+		if state.checkpoint_for(seat).is_equal_approx(fire.checkpoint_position()):
+			pet.forced = {"move":Vector3.ZERO}
+			return true
+	pet.forced = {"move":Vector3.ZERO}
+	return false
 
 
 func _walk_ticks(frames: int) -> void:

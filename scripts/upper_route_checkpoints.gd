@@ -40,6 +40,13 @@ const SITES := [
 	["CliffworksDryDeckFire", Vector3(-194.067, 159.808, -777.808), 2.2, "cliffworks"],
 	["AshAditFire", Vector3(-39.35, -195, -197), 2.5, "ash_adit"],
 	["BeeCaveDryFloorFire", Vector3(-181.352, -58.5, -197.51), 2.2, "bee_cave_interior"],
+	["PirateDocksQuayFire", Vector3(180.0, 43.70, -337.3), 1.85, "pirate_docks", Vector3(180, 43.70, -336)],
+	["GrannyRamCharmLaneFire", Vector3(-3.46, 2.4, -34.64), 1.55, "granny_ram", Vector3(-3.13, 2.4, -34.64)],
+	["GomezWarmingStopFire", Vector3(-85.64, 69.0, -408.26), 1.65, "gomez_stop", Vector3(-85.64, 69, -407.46)],
+	["ChasmBellTowerFire", Vector3(-2.40, 12.6, -117.31), 1.32, "chasm_bell_tower", Vector3(-3.42, 12.6, -118.5)],
+	["SpiresWestHoneyMarketFire", Vector3(-8.0, 104, -577.2), 2.05, "spires_west", Vector3(-8, 104, -576)],
+	["SpiresEastCliffHomesFire", Vector3(118.0, 106, -613.2), 2.05, "spires_east", Vector3(118, 106, -612)],
+	["GoatShrineSummitFire", Vector3(-31.96, 30, -30.8), 1.7, "goat_shrine", Vector3(-30.96, 30, -30.0)],
 ]
 const LEGACY := [
 	["lantern_town", Vector3(4, 0, 2), Vector3(4.65, 0, 2)],
@@ -64,6 +71,12 @@ const PAD_NUDGES := {
 	"chasm_settlements": {2: Vector2(0.159059, -0.230438)},
 	"old_survey_walk": {4: Vector2(-0.140015, 0.000000)},
 	"golden_chasm": {2: Vector2(-0.098999, 0.098999), 3: Vector2(0.159058, 0.230438)},
+}
+# The signal room is narrow, so its two outer seats use the railed bridge
+# instead of forcing the same five-across pattern onto the door.
+const PAD_LAYOUTS := {
+	"chasm_bell_tower": [Vector2(0, -3.8), Vector2(0, -1.8),
+		Vector2(-.70, 0), Vector2(0, 1.8), Vector2(0, 3.8)],
 }
 const EDGE_SAMPLES := [Vector2(.38, 0), Vector2(-.38, 0), Vector2(0, .38), Vector2(0, -.38)]
 
@@ -91,7 +104,7 @@ static func install(level: Node3D) -> void:
 			continue
 		var point := _floor_at(space, row[1], .78)
 		var pad_center: Vector3 = row[4] if row.size() > 4 else row[1]
-		var pads := _seat_pads(space, pad_center, PAD_NUDGES.get(row[3], {}))
+		var pads := _seat_pads(space, pad_center, PAD_NUDGES.get(row[3], {}), PAD_LAYOUTS.get(row[3], FIVE_FEET))
 		if point.is_empty() or point.normal.y < .8 or not _standing_clear(space, point.position) or pads.size() != FIVE_FEET.size():
 			push_warning("Checkpoint campfire skipped: unfit surveyed shoulder at " + String(row[0]))
 			continue
@@ -106,10 +119,10 @@ static func install(level: Node3D) -> void:
 			fire.add_child(preload("res://scripts/summit_flipper_warmers.gd").new())
 
 
-static func _seat_pads(space: PhysicsDirectSpaceState3D, at: Vector3, nudges: Dictionary) -> PackedVector3Array:
+static func _seat_pads(space: PhysicsDirectSpaceState3D, at: Vector3, nudges: Dictionary, layout: Array = FIVE_FEET) -> PackedVector3Array:
 	var pads := PackedVector3Array()
-	for i in FIVE_FEET.size():
-		var pad: Vector2 = FIVE_FEET[i] + nudges.get(i, Vector2.ZERO)
+	for i in layout.size():
+		var pad: Vector2 = layout[i] + nudges.get(i, Vector2.ZERO)
 		var position := at + Vector3(pad.x, 0, pad.y)
 		var hit := _floor_at(space, position, 1.0)
 		if hit.is_empty() or hit.normal.y < .81 or not _standing_clear(space, hit.position):

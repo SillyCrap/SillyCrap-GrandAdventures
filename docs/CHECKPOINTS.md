@@ -51,9 +51,19 @@ class and save keys retain their names for compatibility.
 
 ### Current map coverage
 
-43 fires cover all 23 live atlas pins, the old low-route fires, and additional
-walkable destinations and stations (including the Bee Cave interior, the
-mine branches, the Old Survey Walk, Golden Honey Chasm and the Brassworks).
+50 fires cover all 23 live atlas pins, the old low-route fires, and additional
+walkable stops. The latest map pass added:
+- Pirate Docks' upper freight quay (not the unused departure platform).
+- Granny Ram's Charm Lane and Gomez's warming porch.
+- The Ice Canyon bell-tower room, with five pads along the room and railed
+  span instead of across the doorway.
+- The west Honey Market and east Cliff Homes at the Spires, in addition to
+  the existing center lookout.
+- The Goat Shrine summit, off the moving lift.
+
+The Bee Cave interior, mine branches, Old Survey Walk, Golden Honey Chasm
+and Brassworks are already covered. The isolated developer Bee-latis
+overlook is not part of the campaign checkpoint map.
 The authored list is in `scripts/upper_route_checkpoints.gd`. Scenic and
 unreleased districts are not counted as playable locations.
 
@@ -62,6 +72,6 @@ to check the Main scene’s installed coverage, five grounded and
 non-overlapping landing positions per fire, clear approaches for authored
 sites, and separation from neighboring fires' triggers. The floor-drop check uses the
 wider avatar collision box. Pass `-- --walk` to the same test to also walk
-a distinct live route and respawn with each of the five players. Northbound Glacier
+the new stops and five existing live approaches, including respawns for each seat. Northbound Glacier
 Overlook uses the approach spur; West Pass uses the dry turnout; Watch
 Terrace uses its existing deck.
