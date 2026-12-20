@@ -83,7 +83,7 @@ static func protects_fall(pos: Vector3) -> bool:
 
 func build(terrain: Terrain, light_layers: int) -> BeeCavePassage:
 	name = "ContinuousBeeCaveTunnel"
-	var floor_mat := Mats.snowy(Mats.stone_texture(), 0.28, 0.0, Color(0.46, 0.34, 0.22), false, 0.98, 0.80)
+	var floor_mat := BeeChamberFloor.passage_material()
 	var cavern_rock := preload("res://scripts/bee_chamber_forms.gd").material()
 	var floor_faces: Array[Vector3] = []
 	var near_floor_faces: Array[Vector3] = []

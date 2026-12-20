@@ -24,6 +24,7 @@ const CAVE_STONE := """
 shader_type spatial;
 render_mode diffuse_burley;
 uniform vec3 charcoal : source_color = vec3(0.24, 0.25, 0.27);
+uniform bool ramp = false;
 uniform vec3 slate : source_color = vec3(0.43, 0.40, 0.37);
 varying highp vec3 rock_p;
 varying vec3 rock_n;
@@ -51,7 +52,7 @@ float worn_section(vec2 q, vec2 a, vec2 b, float width, float feather) {
 void vertex() {
 	rock_p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	rock_n = normalize(MODEL_NORMAL_MATRIX * NORMAL);
-	cave_local = rock_p.xz - MODEL_MATRIX[3].xz;
+	cave_local = rock_p.xz - (ramp ? vec2(-181.0, -204.0) : MODEL_MATRIX[3].xz);
 }
 void fragment() {
 	vec3 n = normalize(rock_n);
@@ -98,6 +99,14 @@ void fragment() {
 	float track = worn_section(hoof,vec2(0.2,25.8),vec2(0.08,12.6),1.0,0.90);
 	float bank_track = max(worn_section(hoof,vec2(2.4,13.1),vec2(9.3,15.1),0.80,0.82),
 		worn_section(hoof,vec2(9.3,15.1),vec2(16.5,13.85),0.67,0.82));
+	if (ramp) {
+		// Match the two bends of the actual dry descent. At the chamber
+		// overlap use the same coordinates and profile as the cave floor.
+		float upper = worn_section(hoof,vec2(0.02,71.5),vec2(0.85,47.6),1.32,0.94);
+		float middle = worn_section(hoof,vec2(0.85,47.6),vec2(2.75,39.5),1.31,0.94);
+		float lower = worn_section(hoof,vec2(2.75,39.5),vec2(0.02,18.2),1.24,0.87);
+		track = max(track,max(upper,max(middle,lower))*smoothstep(16.0,24.0,cave_local.y));
+	}
 	bank_track *= 0.74;
 	float tread = max(track,bank_track) * (1.0-wall);
 	tread *= smoothstep(0.17,0.51,break_up+fleck*0.19);
@@ -126,6 +135,16 @@ void fragment() {
 """
 
 static var _stone: ShaderMaterial
+static var _ramp: ShaderMaterial
+
+
+## The walkable entrance shares rock grain, mipmapped normals and colors
+## with the chamber. This changes neither ramp triangles nor their collider.
+static func passage_material() -> Material:
+	if _ramp == null:
+		_ramp = material().duplicate() as ShaderMaterial
+		_ramp.set_shader_parameter("ramp",true)
+	return _ramp
 
 
 static func material() -> Material:
