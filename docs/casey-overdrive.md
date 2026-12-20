@@ -12,3 +12,5 @@ To regenerate in a scratch directory with the original `casey.glb` and NumPy/Pil
 The gag is presentation-only and local; it does not change movement speed, collisions, inventory, or the hit path. Verify with `tests/casey_overdrive_qa.gd` and `tests/casey_rope_action_qa.gd`.
 
 The sprint bottle clears the pouch lip, then trails close to saddle height on a damped tether. The strike sweeps outside the shoulder on its return, and that curve is shared with the hit probe. Forelock, mane, and trailing clumps use different response times, so they settle after the body does.
+
+The crown’s fore and nape tips have separate damped responses driven by Casey’s head movement and sprint. The scalp remains attached to his head. The front joints use narrower weight transitions along the actual creases, so the hoof and long leg sections hold their shape when he folds.

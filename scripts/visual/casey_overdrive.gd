@@ -25,6 +25,11 @@ var _native_bottle := -1
 var attached_bottle: Node3D
 var bottle_anchor := Vector3.ZERO
 var _groom_phase := 0.0
+var _crown_tips := Vector2i(-1,-1)
+var _crown_angle := [Vector3.ZERO,Vector3.ZERO]
+var _crown_speed := [Vector3.ZERO,Vector3.ZERO]
+var _groom_head_forward := Vector3.ZERO
+var _groom_head_turn := 0.0
 var _groom_euler := [Vector3.ZERO,Vector3.ZERO,Vector3.ZERO]
 var _groom_velocity := [Vector3.ZERO,Vector3.ZERO,Vector3.ZERO]
 var _ears := Vector2i(-1,-1)
@@ -44,6 +49,7 @@ func _ready() -> void:
 	_ears = Vector2i(sk.find_bone("casey_ear.L"),sk.find_bone("casey_ear.R"))
 	_tail = Vector3i(sk.find_bone("tail"),sk.find_bone("casey_tail_mid"),sk.find_bone("casey_tail_tip"))
 	_groom = Vector3i(sk.find_bone("casey_forelock"),sk.find_bone("casey_mane"),sk.find_bone("casey_mane_back"))
+	_crown_tips = Vector2i(sk.find_bone("casey_crown_fore_tips"),sk.find_bone("casey_crown_nape_tips"))
 	_chest = sk.find_bone("chest")
 	_head = sk.find_bone("head")
 	_neck = sk.find_bone("neck")
@@ -233,6 +239,36 @@ func _update_groom(sk: Skeleton3D,delta: float) -> void:
 		_rotate_x(sk,bone,angles.x)
 		_rotate_axis(sk,bone,Vector3.UP,angles.y)
 		_rotate_axis(sk,bone,Vector3.FORWARD,angles.z)
+	_spring_crown_tips(sk,dt)
+
+
+func _spring_crown_tips(sk: Skeleton3D,dt: float) -> void:
+	if _head<0 or dt<=0.0:
+		return
+	var look := sk.get_bone_global_pose(_head).basis.z.normalized()
+	var pitch_delta := (look.y-_groom_head_forward.y)/dt if _groom_head_forward.length_squared()>.2 else 0.0
+	_groom_head_forward = look
+	_groom_head_turn = lerpf(_groom_head_turn,clampf(pitch_delta,-3.0,3.0),1.0-exp(-12.0*dt))
+	var uncovered := smoothstep(.16,.72,hat_trail)
+	for i in range(2):
+		var bone := _crown_tips[i]
+		if bone<0:
+			continue
+		var phases := _groom_phase-float(i)*1.23
+		var force := Vector3(
+			.16*tail_stream+.23*sin(phases)*tail_lag-.075*_groom_head_turn,
+			.17*sin(phases-.59)*tail_lag,
+			.11*sin(phases-1.02)*tail_lag)*uncovered
+		var w := 18.0 if i==0 else 12.5
+		var dx: Vector3 = _crown_angle[i]-force
+		var slope: Vector3 = _crown_speed[i]+w*dx
+		var damping := exp(-w*dt)
+		var pose_: Vector3 = force+(dx+slope*dt)*damping
+		_crown_speed[i] = (_crown_speed[i]-w*slope*dt)*damping
+		_crown_angle[i] = pose_
+		_rotate_x(sk,bone,pose_.x)
+		_rotate_axis(sk,bone,Vector3.UP,pose_.y)
+		_rotate_axis(sk,bone,Vector3.FORWARD,pose_.z)
 
 
 ## Preserve a slightly folded elbow while contact is keyed at the toe.
@@ -260,7 +296,7 @@ func _place_front_toe(sk: Skeleton3D, i: int, drag: float, catch_step: float) ->
 	var a := Vector2(elbow_pos.z-origin.z,elbow_pos.y-origin.y).length()
 	var b := Vector2(carpus_pos.z-elbow_pos.z,carpus_pos.y-elbow_pos.y).length()
 	var delta := Vector2(desired_carpus.z-origin.z,desired_carpus.y-origin.y)
-	var d := clampf(delta.length(),absf(a-b)+.001,a+b-.004)
+	var d := clampf(delta.length(),maxf(absf(a-b)+.001,(a+b)*.26),a+b-.004)
 	var axis := delta.normalized()
 	var along := (a*a-b*b+d*d)/(2.0*d)
 	var away := sqrt(maxf(0.0,a*a-along*along))

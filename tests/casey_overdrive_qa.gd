@@ -81,6 +81,10 @@ func run() -> void:
 	var head: int = skin.find_bone("head")
 	if not check(ear_l>=0 and ear_r>=0 and skin.get_bone_parent(ear_l)==head and skin.get_bone_parent(ear_r)==head,"ears are not attached to Casey's head"):return
 	var ear_samples: Array[Vector2] = []
+	var strands: Array[Vector2] = []
+	var front_tip: int = skin.find_bone("casey_crown_fore_tips")
+	var rear_tip: int = skin.find_bone("casey_crown_nape_tips")
+	if not check(front_tip>=0 and rear_tip>=0 and skin.get_bone_parent(front_tip)==head and skin.get_bone_parent(rear_tip)==head,"crown locks not independently attached"):return
 	var forelock: int = skin.find_bone("casey_forelock")
 	if not check(hat>=0 and forelock>=0 and skin.find_bone("casey_mane_back")>=0 and tip>=0,"separate hat, groom or tail joints missing"):return
 	var hat_offsets: Array[float] = []
@@ -92,7 +96,11 @@ func run() -> void:
 		var left: float = skin.get_bone_pose_rotation(ear_l).angle_to(skin.get_bone_rest(ear_l).basis.get_rotation_quaternion())
 		var right: float = skin.get_bone_pose_rotation(ear_r).angle_to(skin.get_bone_rest(ear_r).basis.get_rotation_quaternion())
 		ear_samples.append(Vector2(left,right))
-		hair_angles.append(skin.get_bone_pose_rotation(forelock).angle_to(skin.get_bone_rest(forelock).basis.get_rotation_quaternion())))
+		hair_angles.append(skin.get_bone_pose_rotation(forelock).angle_to(skin.get_bone_rest(forelock).basis.get_rotation_quaternion()))
+		if branch.hat_trail>.8:
+			var front: float = skin.get_bone_pose_rotation(front_tip).angle_to(skin.get_bone_rest(front_tip).basis.get_rotation_quaternion())
+			var rear: float = skin.get_bone_pose_rotation(rear_tip).angle_to(skin.get_bone_rest(rear_tip).basis.get_rotation_quaternion())
+			strands.append(Vector2(front,rear)))
 	if not check(not p._casey_bottle.bottle.visible and p._casey_bottle.bottle.global_position.distance_to(p._casey_bottle._rest_spot())<.20,"stock bottle is not parked at Casey's side"):return
 	for i in 92:
 		await physics_frame
@@ -109,9 +117,16 @@ func run() -> void:
 		if hat_offsets[j]>.35 and ear_samples[j].x<.42 and ear_samples[j].y<.42:
 			exposed_ears+=1
 	if not check(exposed_ears>=12,"ears did not unfold while the hat was away"):return
+	var exposure:=0
+	var offset:=0
+	for t in strands:
+		if t.x>.13 and t.y>.10:exposure+=1
+		if absf(t.x-t.y)>.035:offset+=1
+	print("CASEY GROOM: independent forehead and nape tips, %d loaded samples and %d offset samples" % [exposure,offset])
+	if not check(exposure>=8 and offset>=8,"crown front and rear locks move together or not at all"):return
 	p.forced={"move":Vector3.ZERO}
 	await ticks(58)
-	if not check(p._casey_overdrive.tail_lag<.05 and p._casey_overdrive.hat_trail==0.0 and p._casey_overdrive.bottle_trail==0.0 and not p._casey_bottle.bottle.visible and p._casey_bottle.bottle.global_position.distance_to(p._casey_bottle._rest_spot())<.24,"props did not return on release"):return
+	if not check(p._casey_overdrive.tail_lag<.05 and p._casey_overdrive._crown_angle[0].length()<.03 and p._casey_overdrive._crown_angle[1].length()<.03 and p._casey_overdrive.hat_trail==0.0 and p._casey_overdrive.bottle_trail==0.0 and not p._casey_bottle.bottle.visible and p._casey_bottle.bottle.global_position.distance_to(p._casey_bottle._rest_spot())<.24,"props did not return on release"):return
 	p.forced={"move":Vector3.RIGHT,"sprint":true}
 	await ticks(34)
 	p.forced={"move":Vector3.RIGHT,"sprint":true,"jump":true,"hold":true}

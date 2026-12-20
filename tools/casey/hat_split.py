@@ -60,6 +60,15 @@ def build_casey_hat(src: Path, dst: Path):
         skin['joints'].append(len(g['nodes']))
         g['nodes'].append({'name':f'casey_ear.{side}','translation':rel.tolist()})
         inverse=np.vstack([inverse,(sh@head_inv).T.reshape(1,16)])
+    crown_tips=[]
+    for name,pivot in [('casey_crown_fore_tips',(0,.891,.416)),('casey_crown_nape_tips',(0,.885,.276))]:
+        rel=(head_inv@np.array([*pivot,1.0]))[:3]
+        sh=np.eye(4);sh[:3,3]=-rel
+        crown_tips.append(len(skin['joints']))
+        g['nodes'][head_node]['children'].append(len(g['nodes']))
+        skin['joints'].append(len(g['nodes']))
+        g['nodes'].append({'name':name,'translation':rel.tolist()})
+        inverse=np.vstack([inverse,(sh@head_inv).T.reshape(1,16)])
     skin['inverseBindMatrices']=append(inverse.astype('<f4'),'MAT4',5126)
     def unit(v):
         return v/max(1e-12,np.linalg.norm(v))
@@ -275,8 +284,11 @@ def build_casey_hat(src: Path, dst: Path):
                     ridge=fine*np.sin(np.pi*t)**.7*(1.0-.76*abs(edge))+.0008
                     pos=pos+np.array([0,ridge,0])
                     uv=hair_uv(pos)+np.array([edge*.012,(row%3-1)*.007])
-                    move=min(.23,t*.25)
-                    w={head_slot:1-move,groom_slots.get('casey_forelock',head_slot):move}
+                    # The strand root stays with the scalp; the outer half
+                    # transfers to an independent fore/nape spring tip.
+                    movement=.82*np.clip((t-.15)/.84,0,1)**1.3
+                    across=np.clip((z-.333)/.055,0,1)
+                    w={head_slot:1-movement,crown_tips[0]:movement*across,crown_tips[1]:movement*(1-across)}
                     cross.append((pos,unit(np.array([edge*.22,1,.18])),uv,w))
                 if len(cross)==3:rows.append(cross)
                 else:break

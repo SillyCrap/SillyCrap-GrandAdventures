@@ -247,13 +247,19 @@ for mesh in g['meshes']:
             influence=sum(float(v) for b,v in zip(j[k],w[k]) if b in slots)
             if influence<.20:
                 continue
-            foot=1-smooth(.035,.125,y)
-            below_carpus=1-smooth(.207,.284,y)
-            below_elbow=1-smooth(.299,.392,y)
+            # Localize flex weights to the anatomical crease on each leg.
+            # Keep the hoof and each long section rigid between creases.
+            h=.077 if x<0 else .090
+            foot=1-smooth(h-.025,h+.025,y)
+            below_carpus=1-smooth(.223,.276,y)
+            below_elbow=1-smooth(.321,.381,y)
             direct=np.array([1-below_elbow,below_elbow-below_carpus,below_carpus-foot,foot])
-            # Small upper-leg blend fades into the existing shoulder skin.
-            factor=1-smooth(.31,.402,y)
-            weighted={int(b):float(v)*(1-factor) for b,v in zip(j[k],w[k]) if v>.00001}
+            factor=1-smooth(.332,.402,y)
+            weighted={}
+            for b,v in zip(j[k],w[k]):
+                if v>.00001:
+                    bone=int(b)
+                    weighted[bone]=weighted.get(bone,0)+float(v)*(1-factor)
             for bone,v in zip(slots,direct):
                 weighted[bone]=weighted.get(bone,0)+float(v)*factor
             strongest=sorted(weighted.items(),key=lambda pair:pair[1],reverse=True)[:4]
