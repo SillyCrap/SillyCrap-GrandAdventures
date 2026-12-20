@@ -44,6 +44,9 @@ const JAR_CENTER := Vector3(.042,.400,.339)
 var _sag := .82
 var _sag_speed := 0.0
 
+func wing_flight_weight() -> float:
+	return 1.0-smoothstep(.12,.88,_spread)
+
 func set_seat_floor(y: float) -> void:
 	_floor_y = y
 

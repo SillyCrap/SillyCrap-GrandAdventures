@@ -30,6 +30,7 @@ func run() -> void:
 	var drop_seen:=false
 	ep.global_position=rest_home+Vector3(3.0,.25,.5)
 	ep.velocity=Vector3.ZERO
+	if not check(queen.queen_wing_lines!=null,"wing material missing from actual Queen"):return
 	var lowest:=INF
 	var highest:=-INF
 	var sample: Array[float]=[]
@@ -52,6 +53,8 @@ func run() -> void:
 	if not check(drips._belly.get_blend_shape_value(drips._sag_index)>.65 and
 		drips._belly_anchor(Vector3(0,.058,.084)).y < -.075,
 		"airborne lower belly did not sag"):return
+	if not check(float(queen.queen_wing_lines.get_shader_parameter(&"flight_blur"))>.9,
+		"wing trail weight did not reach flight strength"):return
 	var sat:=false
 	var stretched:=false
 	var left_floor:=false
@@ -64,12 +67,15 @@ func run() -> void:
 		peak_spread=maxf(peak_spread,drips._spread)
 		if drips._puddle.visible and drips._spread>.92 and is_finite(drips._floor_y):
 			sat=true
+			if not check(float(queen.queen_wing_lines.get_shader_parameter(&"flight_blur"))<.05,
+				"wing streaks did not relax with the seated spread"):return
 			if not check(drips._belly.get_blend_shape_value(drips._spread_index)>.65 and drips._belly.get_blend_shape_value(drips._sag_index)<.20,
 				"seated lower belly did not settle and spread"):return
 			if not check(absf(drips._puddle.global_position.y-drips._floor_y-.003)<.002,
 				"seated puddle did not stay on the floor"):return
 		if sat and drips._thread.visible: stretched=true
-		if sat and not drips._puddle.visible and queen.global_position.y>rest_home.y+.35: left_floor=true
+		if sat and not drips._puddle.visible and queen.global_position.y>rest_home.y+.35:
+			left_floor=float(queen.queen_wing_lines.get_shader_parameter(&"flight_blur"))>.9
 	if not check(sat and stretched and left_floor,
 		"seat/stretch/lift did not run: %s %s %s (spread %.2f, ground %s)"%[sat,stretched,left_floor,peak_spread,queen._queen_rest_y]):return
 	if not check(drips._spoon_index>=0 and drips._jar_index>=0 and drips._leg_rig!=null,
@@ -104,7 +110,7 @@ func run() -> void:
 		if not check(story.bonk(ep),"honey transfer %d was rejected"%i):return
 	if not check(story.beaten and story.feeds==5 and account.honey==0 and queen.home!=rest_home and queen.speech.speaking(),
 		"bear completed but Queen relocation/thanks no longer triggered"):return
-	print("QUEEN LIVE WINGS PASS: lower-body sag and seated spread, anchored takeoff stretch, airborne drips, hand prop gesture, independent live leg motion, native idle wing cycle and %.3f m original hover span; 5 honey payments, Queen moved home and thanked the player; %d cycle wraps over 60 frames"%[highest-lowest,wraps])
+	print("QUEEN LIVE WINGS PASS: lower-body sag and seated spread, anchored takeoff stretch, airborne drips, hand prop gesture, independent live leg motion, flight-only wing trail weight, native idle wing cycle and %.3f m original hover span; 5 honey payments, Queen moved home and thanked the player; %d cycle wraps over 60 frames"%[highest-lowest,wraps])
 	game.queue_free()
 	await process_frame
 	quit()

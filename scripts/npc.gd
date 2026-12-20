@@ -2290,6 +2290,7 @@ func _animate(dt: float) -> void:
 	_drive_anim(flat, dt)
 	if queen_wing_lines != null and anim.current_animation == "idle":
 		queen_wing_lines.set_shader_parameter(&"phase", anim.current_animation_position / anim.current_animation_length)
+		queen_wing_lines.set_shader_parameter(&"flight_blur", queen_honey_fx.wing_flight_weight() if queen_honey_fx != null else 1.0)
 	var bob := 0.0; var roll := 0.0; var pitch := 0.0; var yaw_wig := 0.0
 	match gait:
 		"waddle":
