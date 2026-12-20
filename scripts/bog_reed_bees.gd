@@ -7,6 +7,8 @@ const SITES := [
 ]
 const ENTER := 22.0
 const LEAVE := 26.0
+const BUZZ_HZ := 14.0
+const DETAIL_REACH := 8.0
 var flights: Array[Dictionary] = []
 var _scan := 0.0
 
@@ -60,13 +62,14 @@ func _build(heads: Array) -> void:
 		var body := Node3D.new()
 		path.add_child(body)
 		var wing := _bee(body, i)
+		var streak := _buzz_streak(body)
 		rail.visible = false
-		flights.append({"rail":rail,"path":path,"body":body,"wing":wing,"perch":perch,"active":false,
+		flights.append({"rail":rail,"path":path,"body":body,"wing":wing,"streak":streak,"near":false,"perch":perch,"active":false,
 			"t":float(i)*5.1,"duration":row[2],"rest":row[3],"resting":false})
 	set_process(not flights.is_empty())
 
 
-static func _bee(bee: Node3D, i: int) -> Array[MeshInstance3D]:
+static func _bee(bee: Node3D, i: int) -> Array[Node3D]:
 	# Gold/dark banding reads like the native mine bees, without loading a rig
 	# or their AI. One opaque body mesh and two simple flapping wings per bee.
 	var amber := Color("#df9e31") if i == 0 else Color("#ecb44d")
@@ -102,7 +105,7 @@ static func _bee(bee: Node3D, i: int) -> Array[MeshInstance3D]:
 	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	bee.add_child(core)
 
-	var wings: Array[MeshInstance3D] = []
+	var wings: Array[Node3D] = []
 	var wing_mesh := SphereMesh.new()
 	wing_mesh.radius = 1.0
 	wing_mesh.height = 2.0
@@ -113,14 +116,52 @@ static func _bee(bee: Node3D, i: int) -> Array[MeshInstance3D]:
 	silk.roughness = 0.50
 	wing_mesh.material = silk
 	for k in [-1.0,1.0]:
+		var hinge:=Node3D.new()
+		hinge.position=Vector3(k*.051,.044,-.018)
+		bee.add_child(hinge)
 		var wing := MeshInstance3D.new()
 		wing.mesh = wing_mesh
 		wing.scale = Vector3(0.105,0.012,0.056)
-		wing.position = Vector3(k*0.104,0.044,-0.018)
+		wing.position = Vector3(k*.075,0,0)
 		wing.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		bee.add_child(wing)
-		wings.append(wing)
+		hinge.add_child(wing)
+		wings.append(hinge)
 	return wings
+
+
+static var _streak_mesh: ArrayMesh
+static func _buzz_streak(bee: Node3D) -> MeshInstance3D:
+	if _streak_mesh==null:
+		var mat:=StandardMaterial3D.new()
+		mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+		mat.vertex_color_use_as_albedo=true
+		var strips:=SurfaceTool.new()
+		strips.begin(Mesh.PRIMITIVE_TRIANGLES)
+		strips.set_material(mat)
+		# Two tiny tapered marks beyond each hinge. They cue a fast beat without
+		# drawing an extra wing or a large glow over the player.
+		for sign_: float in [-1.,1.]:
+			for i in 2:
+				var z:=.052+float(i)*.035
+				var a:=Vector3(sign_*.123,-.012-i*.017,z)
+				var b:=Vector3(sign_*(.243-i*.044),.086-i*.021,z+.026)
+				var middle:=a.lerp(b,.42)
+				var w:=Vector3(0,.009,.015)
+				var clear:=Color(.97,.91,.70,0.)
+				var tint:=Color(.97,.91,.70,.20-float(i)*.05)
+				for j in [a,middle+w,middle-w,middle+w,b,middle-w]:
+					strips.set_color(clear if j==a or j==b else tint)
+					strips.add_vertex(j)
+		_streak_mesh=strips.commit()
+	var mesh:=MeshInstance3D.new()
+	mesh.name="WingBuzz"
+	mesh.mesh=_streak_mesh
+	mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mesh.visible=false
+	bee.add_child(mesh)
+	return mesh
 
 
 func _process(dt: float) -> void:
@@ -131,12 +172,16 @@ func _process(dt: float) -> void:
 		for f in flights:
 			var reach := LEAVE if f.active else ENTER
 			var active := false
+			var near := false
 			for p in pets:
-				if p.controlled and p.visible and p.global_position.distance_squared_to(f.perch) < reach*reach:
-					active = true
-					break
+				if p.controlled and p.visible:
+					active = active or p.global_position.distance_squared_to(f.perch)<reach*reach
+					near = near or p.global_position.distance_squared_to(f.body.global_position)<DETAIL_REACH*DETAIL_REACH
 			f.active = active
+			f.near = near
 			f.rail.visible = active
+			if not active:
+				f.streak.visible=false
 	for f in flights:
 		if not f.active:
 			continue
@@ -149,6 +194,10 @@ func _process(dt: float) -> void:
 		if forward.length_squared() > 0.00001:
 			f.body.rotation.y = atan2(-forward.x,-forward.z)
 		f.body.position.y = 0.0 if f.resting else sin(f.t*16.0)*0.044*sin(leg*PI)
+		var beat := float(f.t)*TAU*BUZZ_HZ
+		f.streak.visible = f.near and not f.resting
+		f.streak.rotation.x=.10*sin(beat)
 		for i in 2:
 			var sign_ := -1.0 if i == 0 else 1.0
-			f.wing[i].rotation.z = sign_ * (0.17 if f.resting else 0.70*sin(f.t*53.0))
+			f.wing[i].rotation.z = sign_ * (0.17 if f.resting else 0.66*sin(beat))
+

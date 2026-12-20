@@ -3,7 +3,7 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://rgtcjnf3ypq1"
+uid="uid://bf1ue2sevkkfb"
 path="res://.godot/imported/queenbee.glb-a7aff878228b11205eafd1ebab7f10e7.scn"
 
 [deps]
@@ -32,7 +32,7 @@ meshes/lightmap_texel_size=0.2
 meshes/force_disable_compression=false
 skins/use_named_skins=true
 animation/import=true
-animation/fps=30
+animation/fps=120
 animation/trimming=false
 animation/remove_immutable_tracks=true
 animation/import_rest_as_RESET=false

@@ -412,6 +412,11 @@ func _ready() -> void:
 			feet.flyer = self
 			feet.animator = anim
 			sk.add_child(feet)
+			var ground_flippers := preload("res://scripts/visual/walter_ground_flippers.gd").new()
+			ground_flippers.name = "WalterGroundFlippers"
+			ground_flippers.walker = self
+			ground_flippers.animator = anim
+			sk.add_child(ground_flippers)
 		if who=="casey" and sk.find_bone("casey_tail_tip")>=0:
 			_casey_overdrive = CASEY_OVERDRIVE.new()
 			_casey_overdrive.name = "CaseyOverdrive"
