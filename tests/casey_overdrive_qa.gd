@@ -55,6 +55,7 @@ func run() -> void:
 	var skid_frames:=0
 	var peak:=0.0
 	var furthest:=0.0
+	var highest_tie:=0.0
 	var tail_samples: Array[float] = []
 	var branch = p._casey_overdrive
 	var skin: Skeleton3D = branch.get_skeleton()
@@ -98,8 +99,11 @@ func run() -> void:
 		if p._casey_overdrive.face_plant>.92: skid_frames+=1
 		peak=maxf(peak,p._casey_bottle.bottle.global_position.y-base_y)
 		furthest=maxf(furthest,(p._casey_bottle.saddle_anchor()-p._casey_bottle.bottle.global_position).dot(p.facing))
+		var tether_point: Vector3 = jug.bottle.global_transform*branch.bottle_anchor
+		highest_tie=maxf(highest_tie,tether_point.y-jug.saddle_anchor().y)
 		if not check(q._casey_overdrive.tail_stream==0.0 and q._casey_bottle.overdrive==0.0,"other local seat was affected"):return
-	if not check(skid_frames>12 and peak>.30 and furthest>.50 and p._casey_overdrive.tail_stream>.85 and tail_samples.min()<-.14 and hat_offsets.max()>.32 and hair_angles.max()>.10 and p.global_position.x-base_pos.x>7.0 and q.global_position.distance_to(idle2)<.20,"sprint, dust contact, prop lift, or seat isolation failed"):return
+	print("CASEY TRAIL: rearward %.3f; vertical tie excursion %.3f; forelock %.3f radians" % [furthest,highest_tie,hair_angles.max()])
+	if not check(skid_frames>12 and highest_tie<.26 and furthest>.79 and p._casey_overdrive.tail_stream>.85 and tail_samples.min()<-.14 and hat_offsets.max()>.32 and hair_angles.max()>.21 and p.global_position.x-base_pos.x>7.0 and q.global_position.distance_to(idle2)<.20,"sprint, dust contact, prop lift, or seat isolation failed"):return
 	var exposed_ears := 0
 	for j in ear_samples.size():
 		if hat_offsets[j]>.35 and ear_samples[j].x<.42 and ear_samples[j].y<.42:
@@ -118,6 +122,18 @@ func run() -> void:
 	p.forced={"move":Vector3.ZERO,"action":true}
 	await ticks(3)
 	if not check(p._casey_arc>=0.0 and jug.strike_progress>=0.0,"existing X bottle swing did not start"):return
+	var largest_step := 0.0
+	var min_clear := INF
+	var prior: Vector3 = jug.strike_point(0.0)
+	for n in range(1,121):
+		var t := float(n)/120.0
+		var next: Vector3 = jug.strike_point(t)
+		largest_step=maxf(largest_step,prior.distance_to(next))
+		if t>.28 and t<.85:
+			min_clear=minf(min_clear,(next-p.global_position).slide(Vector3.UP).length())
+		prior=next
+	print("CASEY SWING: max sampled step %.3f; outside sweep clearance %.3f" % [largest_step,min_clear])
+	if not check(largest_step<.125 and min_clear>.78,"outside swing jumps or crosses Casey's chest"):return
 	await ticks(75)
 	p.forced={"move":Vector3.ZERO,"signature":true}
 	await ticks(4)

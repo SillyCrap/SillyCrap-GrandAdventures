@@ -24,6 +24,9 @@ var _hat := -1
 var _native_bottle := -1
 var attached_bottle: Node3D
 var bottle_anchor := Vector3.ZERO
+var _groom_phase := 0.0
+var _groom_euler := [Vector3.ZERO,Vector3.ZERO,Vector3.ZERO]
+var _groom_velocity := [Vector3.ZERO,Vector3.ZERO,Vector3.ZERO]
 var _ears := Vector2i(-1,-1)
 var hat_trail := 0.0
 var legs: Array[Vector4i] = []
@@ -80,6 +83,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		face_time = 0.0
 		face_plant = 0.0
 		_update_secondary(sk)
+		_update_groom(sk,delta)
 		return
 	phase = fmod(phase+delta*REAR_HZ*TAU,TAU)
 	stumble_phase = fmod(stumble_phase+delta*2.05,1.0)
@@ -136,6 +140,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		else:
 			_pose(sk,chain.z,.51*sin(t))
 			_pose(sk,chain.w,-.63*maxf(0.0,sin(t-.70)))
+	_update_groom(sk,delta)
 
 ## Hip protracts/retracts the leg. The stifle and hock flex together on recovery.
 ## The fetlock takes weight separately and releases after thrust.
@@ -188,15 +193,6 @@ func _update_secondary(sk: Skeleton3D) -> void:
 		var trail := Vector3(.12*sin(wave*1.7)+.16*face_plant,.17+.40*face_plant+.08*sin(wave*2.1),-.61)
 		sk.set_bone_pose_position(_hat,sk.get_bone_rest(_hat).origin+parent_basis.transposed()*trail*smoothstep(0.0,1.0,hat_trail))
 		_rotate_x(sk,_hat,(.47+.31*sin(wave*1.45))*hat_trail)
-	if _groom.x>=0 and tail_lag>0.0:
-		_rotate_x(sk,_groom.x,(.10+.12*sin(tail_phase-1.20))*tail_lag)
-		_rotate_axis(sk,_groom.x,Vector3.UP,.10*sin(tail_phase-.45)*tail_lag)
-	if _groom.y>=0 and tail_lag>0.0:
-		_rotate_x(sk,_groom.y,(.14+.13*sin(tail_phase-.96))*tail_lag)
-		_rotate_axis(sk,_groom.y,Vector3.UP,.14*sin(tail_phase-.9)*tail_lag)
-	if _groom.z>=0 and tail_lag>0.0:
-		_rotate_x(sk,_groom.z,(.14+.14*sin(tail_phase-1.54))*tail_lag)
-		_rotate_axis(sk,_groom.z,Vector3.UP,.14*sin(tail_phase-1.5)*tail_lag)
 	if _tail.z<0 or maxf(tail_stream,tail_lag)<=0.0:
 		return
 	# Speed lifts the dock. The two softer sections trail with progressively
@@ -206,6 +202,38 @@ func _update_secondary(sk: Skeleton3D) -> void:
 	_rotate_x(sk,_tail.z,(.06+.22*sin(tail_phase-1.74))*tail_lag)
 	_rotate_axis(sk,_tail.y,Vector3.UP,.10*sin(tail_phase-.52)*tail_lag)
 	_rotate_axis(sk,_tail.z,Vector3.UP,.20*sin(tail_phase-1.25)*tail_lag)
+
+## Three differently damped sections keep their own rhythm. Weights stay
+## on the hair tips; none of these turns touches Casey's face or hat.
+func _update_groom(sk: Skeleton3D,delta: float) -> void:
+	var dt := clampf(delta,0.0,.10)
+	_groom_phase += dt*(TAU*2.65+drive*TAU*1.35)
+	for i in range(3):
+		var bone := _groom[i]
+		if bone<0:
+			continue
+		var openness := smoothstep(.15,.80,hat_trail) if i==0 else 1.0
+		var q := _groom_phase-float(i)*.93
+		var gust := sin(q)+.35*sin(q*1.73-.52)+.13*cos(q*2.45)
+		var energy := (.11+.89*maxf(tail_stream,hat_trail*.8))*openness
+		var load := face_plant*energy
+		var goal := Vector3(
+			(lerpf(.18,.32,float(i)*.5)+.34*gust)*energy + .13*load,
+			(.25*sin(q-.75)+.095*cos(q*1.87))*energy,
+			(.19*sin(q-1.6)+.07*cos(q*1.34))*energy)
+		# Spring response has different natural rates down the mane; it
+		# continues to move briefly after the body stops instead of resetting.
+		var w := [27.0,21.0,16.5][i] as float
+		var diff: Vector3 = _groom_euler[i]-goal
+		var slope: Vector3 = _groom_velocity[i]+w*diff
+		var e := exp(-w*dt)
+		var angles: Vector3 = goal+(diff+slope*dt)*e
+		_groom_velocity[i] = (_groom_velocity[i]-w*slope*dt)*e
+		_groom_euler[i] = angles
+		_rotate_x(sk,bone,angles.x)
+		_rotate_axis(sk,bone,Vector3.UP,angles.y)
+		_rotate_axis(sk,bone,Vector3.FORWARD,angles.z)
+
 
 ## Preserve a slightly folded elbow while contact is keyed at the toe.
 ## +Z is forward in Casey's skeleton. Only runs in the rig proof on level ground.

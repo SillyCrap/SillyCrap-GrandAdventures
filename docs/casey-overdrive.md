@@ -10,3 +10,5 @@ To regenerate in a scratch directory with the original `casey.glb` and NumPy/Pil
 3. Copy the produced `casey_overdrive.glb` to `casey_hair_ears_hat.glb` and run `tools/casey/detach_saddle_bottle.py`.
 
 The gag is presentation-only and local; it does not change movement speed, collisions, inventory, or the hit path. Verify with `tests/casey_overdrive_qa.gd` and `tests/casey_rope_action_qa.gd`.
+
+The sprint bottle clears the pouch lip, then trails close to saddle height on a damped tether. The strike sweeps outside the shoulder on its return, and that curve is shared with the hit probe. Forelock, mane, and trailing clumps use different response times, so they settle after the body does.

@@ -64,6 +64,9 @@ var strike_origin_local := Vector3.ZERO
 var overdrive := 0.0
 var saddle_mount := false
 var native_saddle_shell := false
+var _tether_offset := Vector3.ZERO
+var _tether_v := Vector3.ZERO
+var _rope_reel := 0.0
 var _saddle_bone := -1
 var _saddle_local := Vector3.ZERO
 var _tether_local := Vector3.ZERO
@@ -79,12 +82,35 @@ func begin_strike(heading: Vector3) -> void:
 
 ## Common strike path: the rendered bottle belly and the physics probe use the same point.
 func strike_point(k: float) -> Vector3:
+	if saddle_mount:
+		return _saddle_strike_point(k)
 	var angle := lerpf(-1.47,1.47,smoothstep(.12,.82,k))
 	var radial := strike_heading.rotated(Vector3.UP,angle)
 	var arc := owner_npc.global_position + radial*1.63 + Vector3.UP*(.60+.17*sin(k*PI))
 	var start := owner_npc.to_global(strike_origin_local)
 	return start.lerp(arc,smoothstep(0.0,.17,k)).lerp(_ground_spot()+Vector3.UP*.18,smoothstep(.82,1.0,k))
 
+
+
+func _saddle_strike_point(progress: float) -> Vector3:
+	var k := clampf(progress,0.0,1.0)
+	var root := owner_npc.global_position
+	var pickup := owner_npc.to_global(strike_origin_local)
+	var seat := _rest_spot()+Vector3.UP*.17
+	var release := smoothstep(.02,.23,k)
+	var sweep := smoothstep(.15,.64,k)
+	var recovery := smoothstep(.638,.980,k)
+	# Uncoil from his left saddle, sweep across the nose, then return along
+	# the same outside shoulder. Never lerp the attack through his torso.
+	var angle := lerpf(-1.72,.38,sweep)
+	angle = lerpf(angle,-1.72,recovery)
+	var radius := lerpf(.74,1.68,smoothstep(.12,.38,k))
+	radius = lerpf(radius,.76,smoothstep(.642,.970,k))
+	var radial := strike_heading.rotated(Vector3.UP,angle)
+	var contact_y := root.y+.65+.07*sin(PI*sweep)
+	var sweep_point := Vector3(root.x,contact_y,root.z)+radial*radius
+	var point := pickup.lerp(sweep_point,release)
+	return point.lerp(seat,smoothstep(.85,1.0,k))
 
 
 func build(npc: Node3D) -> Booze:
@@ -239,10 +265,23 @@ func _process(dt: float) -> void:
 		var radial := (point-owner_npc.global_position).slide(Vector3.UP).normalized()
 		if radial.length_squared() < .1:
 			radial = strike_heading
-		bottle.global_basis = _axis(Vector3.UP*.6-radial*.8,Vector3.UP.cross(radial))
+		var reach := smoothstep(.07,.29,strike_progress)*(1.0-smoothstep(.79,.99,strike_progress))
+		if saddle_mount:
+			var tether := saddle_tether()
+			var along := (tether-point).slide(Vector3.UP).normalized()
+			if along.length_squared()<.01:
+				along = -radial
+			var upright := Vector3.UP.lerp(along*.97+Vector3.UP*.24,reach).normalized()
+			var across := _side().lerp(Vector3.UP.cross(along).normalized(),reach)
+			if across.length_squared()<.08:
+				across = Vector3.UP.cross(radial)
+			bottle.global_basis = _axis(upright,across)
+		else:
+			bottle.global_basis = _axis(Vector3.UP*.6-radial*.8,Vector3.UP.cross(radial))
 		bottle.global_position = point - bottle.global_basis * Vector3.UP * .17
 		bottle.show()
-		_draw_rope(saddle_tether() if saddle_mount else mouth(),bottle.global_transform*TIE,.045)
+		_draw_rope(saddle_tether() if saddle_mount else mouth(),bottle.global_transform*TIE,
+			lerpf(.16,.025,reach) if saddle_mount else .045)
 		return
 	trick_t += dt
 	if not trick.is_empty():
@@ -254,17 +293,7 @@ func _process(dt: float) -> void:
 	match trick:
 		"":
 			if saddle_mount:
-				var trailing := smoothstep(0.0,1.0,overdrive)
-				var f := _facing().slide(Vector3.UP).normalized()
-				var anchor := saddle_anchor()
-				var bob := .065*sin(t*13.0)
-				var side := _side()
-				var tie := anchor + (-f*.99+Vector3.UP*(.55+bob)-side*(.12+.06*sin(t*7.0)))*trailing
-				var aim := Vector3.UP.lerp((anchor-tie).normalized(),trailing).normalized()
-				bottle.global_basis = _axis(aim if aim.length_squared()>.04 else Vector3.UP,side)
-				bottle.global_position = tie-bottle.global_basis*TIE
-				bottle.visible = overdrive>.065
-				vel = Vector3.ZERO
+				_sample_saddle_trail(dt)
 			else:
 				var spot := _ground_spot()
 				if bottle.global_position.distance_squared_to(spot) > 64.0:
@@ -333,6 +362,42 @@ func _process(dt: float) -> void:
 		_place_and_rope(m)
 
 
+## Low, spring-damped tether. The takeoff has a brief lift to clear the
+## pouch lip; the extended rope pulls almost horizontally behind him.
+func _sample_saddle_trail(dt: float) -> void:
+	var level := smoothstep(0.0,1.0,overdrive)
+	var f := _facing().slide(Vector3.UP).normalized()
+	var side := Vector3.UP.cross(f).normalized()
+	var launch := sin(PI*level)
+	var bob := sin(t*10.7)*.029 + sin(t*18.3+.6)*.012
+	var yaw := sin(t*6.4)*.051
+	var target := Vector3(-1.14*level,.055*level + .125*launch + bob*level,-.15*level+yaw*level)
+	# Critical damping advances analytically, so the spring is stable at low FPS.
+	var w := 16.0 if target.x<_tether_offset.x else 23.0
+	var step := clampf(dt,0.0,.10)
+	var offset := _tether_offset-target
+	var slope := _tether_v+w*offset
+	var e := exp(-w*step)
+	_tether_offset = target+(offset+slope*step)*e
+	_tether_v = (_tether_v-w*slope*step)*e
+	_tether_offset.y = clampf(_tether_offset.y,-.066,.215)
+	_rope_reel = smoothstep(.07,1.13,-_tether_offset.x)
+	var anchor := saddle_anchor()
+	var tie := anchor+f*_tether_offset.x+Vector3.UP*_tether_offset.y+side*_tether_offset.z
+	var toward := (anchor-tie).slide(Vector3.UP).normalized()
+	if toward.length_squared()<.01:
+		toward = f
+	var up := Vector3.UP.lerp(toward*.94+Vector3.UP*(.21+.18*launch),_rope_reel).normalized()
+	up = up.rotated(f,sin(t*7.1)*.12*_rope_reel)
+	bottle.global_basis = _axis(up,side)
+	bottle.global_position = tie-bottle.global_basis*TIE
+	bottle.visible = overdrive>.045 or _tether_offset.length_squared()>.005
+	if not bottle.visible:
+		_tether_offset = Vector3.ZERO
+		_tether_v = Vector3.ZERO
+	vel = Vector3.ZERO
+
+
 func _sip_sway(time: float) -> float:
 	# Uneven side-to-side wobble, easing in once the jug reaches his lip.
 	return (0.143 * sin(time * 6.6) + 0.046 * sin(time * 10.9 + 0.3)) * smoothstep(0.0, 0.33, time)
@@ -349,7 +414,9 @@ func _place_and_rope(m: Vector3) -> void:
 	forward.y = 0.0
 	forward = forward.normalized()
 	var slack := 0.24
-	if trick.is_empty() and overdrive>0.0:
+	if trick.is_empty() and saddle_mount:
+		slack = lerpf(.21,.046,_rope_reel)
+	elif trick.is_empty() and overdrive>0.0:
 		slack = lerpf(.24,.04,overdrive)
 	match trick:
 		"flip":
@@ -360,8 +427,9 @@ func _place_and_rope(m: Vector3) -> void:
 			# through the body), then ease the rim onto the moving lip.
 			var start := owner_npc.to_global(anchor_local) + handoff.basis * RIM
 			var rim := start.lerp(m, pull)
-			rim += (side * 0.86 + Vector3.UP * 0.76) * sin(PI * pull)
-			rim = rim.lerp(m + side * 0.37 * sin(PI * latch), latch)
+			var swing_side := -side if saddle_mount else side
+			rim += (swing_side * (.45 if saddle_mount else .86) + Vector3.UP * (.38 if saddle_mount else .76)) * sin(PI * pull)
+			rim = rim.lerp(m + swing_side*.24*sin(PI*latch), latch)
 			var swing := _axis(Vector3.UP * 0.85 - forward * 0.50, side)
 			var sip := _sip_pose(m, 0.0)
 			var launch := handoff.basis.slerp(swing, smoothstep(0.12, 0.51, k))
@@ -375,7 +443,7 @@ func _place_and_rope(m: Vector3) -> void:
 			var f := smoothstep(0.0, 1.0, k2)
 			var d := -forward
 			var y := _axis(Vector3.UP if saddle_mount else -d,side)
-			bottle.global_position = release_pose.origin.lerp(_rest_spot(), f) + side * 0.82 * sin(PI * f)
+			bottle.global_position = release_pose.origin.lerp(_rest_spot(), f) + side * (-.46 if saddle_mount else .82) * sin(PI * f)
 			bottle.global_basis = release_pose.basis.slerp(y, f)
 			slack = lerpf(0.037, 0.24, f)
 	if saddle_mount and not bottle.visible:
@@ -386,6 +454,9 @@ func _place_and_rope(m: Vector3) -> void:
 
 
 func _draw_rope(a: Vector3, b: Vector3, slack: float) -> void:
+	if saddle_mount:
+		_draw_saddle_rope(a,b,slack)
+		return
 	# One no-shadow mesh. The rope's length and sag communicate the pull at
 	# gameplay distance, unlike the old one-screen-pixel line.
 	var dist := a.distance_to(b)
@@ -413,3 +484,47 @@ func _draw_rope(a: Vector3, b: Vector3, slack: float) -> void:
 		prev = next
 	rope.surface_end()
 
+
+## One light, continuous tube. A short outward guide protects the shoulder
+## on the X swing; sag stretches out under load and comes back as it reels in.
+func _draw_saddle_rope(a: Vector3,b: Vector3,slack: float) -> void:
+	rope.clear_surfaces()
+	var span := a.distance_to(b)
+	if span<.012:
+		return
+	var side := -_side()
+	var control := side*(.105+minf(.10,span*.10))
+	var sag := minf(slack,span*.28)
+	const STEPS := 14
+	const SIDES := 5
+	var centers: Array[Vector3] = []
+	for n in range(STEPS+1):
+		var u := float(n)/STEPS
+		var envelope := sin(PI*u)
+		var wave := .016*sin(7.8*u-t*10.0)*envelope*(1.0-_rope_reel)
+		centers.append(a.lerp(b,u)+control*(envelope*(1.0-u))+
+			Vector3.UP*(-sag*envelope+wave))
+	var rings: Array = []
+	for n in range(STEPS+1):
+		var flow := (centers[mini(n+1,STEPS)]-centers[maxi(n-1,0)]).normalized()
+		var right := flow.cross(Vector3.UP)
+		if right.length_squared()<.035:
+			right = flow.cross(Vector3.RIGHT)
+		right = right.normalized()
+		var up := flow.cross(right)
+		var r: Array[Vector3] = []
+		var u := float(n)/STEPS
+		var radius := .0083 + .004*(smoothstep(.87,1,u)+1.0-smoothstep(0,.09,u))
+		for k in SIDES:
+			var phase := TAU*float(k)/SIDES
+			r.append(to_local(centers[n]+radius*(right*cos(phase)+up*sin(phase))))
+		rings.append(r)
+	rope.surface_begin(Mesh.PRIMITIVE_TRIANGLES,rope_mat)
+	for n in STEPS:
+		var r0: Array = rings[n]
+		var r1: Array = rings[n+1]
+		for j in SIDES:
+			var k := (j+1)%SIDES
+			for v: Vector3 in [r0[j],r0[k],r1[j],r1[j],r0[k],r1[k]]:
+				rope.surface_add_vertex(v)
+	rope.surface_end()
