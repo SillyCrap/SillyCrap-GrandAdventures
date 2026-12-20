@@ -16,6 +16,7 @@ const FLOCKS := [   # centre of the loop, radii (x, z), height, speed (rad/s), b
 	[Vector3(0, 0, -160), Vector2(140, 50), 70.0, -0.035, 9],
 	[Vector3(-120, 0, -40), Vector2(40, 90), 48.0, 0.05, 6],
 ]
+const CLOSE_BIRD := "res://assets/models/folk/walter.glb"
 const LANTERNS := 60
 const LANTERN_TOP := 75.0
 
@@ -161,14 +162,22 @@ func straggle(at = null, slide = null) -> bool:
 	low.scale = Vector3.ONE * 2.2
 	n.add_child(low)
 	var full: Node3D = null
-	if ResourceLoader.exists("res://assets/models/folk/walter_mini.glb"):
-		full = (load("res://assets/models/folk/walter_mini.glb") as PackedScene).instantiate()
+	var wing_cycle: AnimationPlayer = null
+	if ResourceLoader.exists(CLOSE_BIRD):
+		full = (load(CLOSE_BIRD) as PackedScene).instantiate()
 		full.scale = Vector3.ONE * 0.55
 		full.rotation = Vector3(PI * 0.42, PI, 0)                    # belly down, beak forward
 		full.visible = false
 		n.add_child(full)
 		n.set_meta("penguin", full)
-	straggler = {"node": n, "low": low, "full": full, "vel": Vector3(0, -2, 0), "target": at, "tumble": 1.6,
+		for geo in full.find_children("*","GeometryInstance3D",true,false):
+			geo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for anim in full.find_children("*","AnimationPlayer",true,false):
+			if anim.has_animation("flap"):
+				wing_cycle = anim
+				wing_cycle.active = false
+				break
+	straggler = {"node": n, "low": low, "full": full, "wing_cycle": wing_cycle, "vel": Vector3(0, -2, 0), "target": at, "tumble": 1.6,
 		"dive": slide, "stage": "fly", "t": 0.0}
 	return true
 
@@ -218,6 +227,9 @@ func _straggler(dt: float) -> void:
 		e.vel = flat.normalized() * 13.0 if flat.length() > 0.5 else Vector3(0, 0, 13.0)
 		if e.full:
 			e.full.visible = true; e.low.visible = false
+			if e.wing_cycle:
+				e.wing_cycle.stop()
+				e.wing_cycle.active = false
 		var s = get_node_or_null("/root/Sfx")
 		if s:
 			s.play("thud", n.global_position, -2.0, 0.8)
@@ -249,9 +261,20 @@ func _straggler(dt: float) -> void:
 	e.low.visible = not close
 	if e.full:
 		e.full.visible = close
+		_flight_flap(e,close)
 	went_close = went_close or close
 	if to.length() < 0.8 or (e.tumble <= 0.0 and e.vel.dot(to) < 0.0 and to.length() < 3.0):
 		_crash(main, near)
+
+
+func _flight_flap(e: Dictionary, awake: bool) -> void:
+	var anim: AnimationPlayer = e.wing_cycle
+	if anim == null:
+		return
+	anim.active = awake
+	if awake and not anim.is_playing():
+		anim.play("flap",.10,1.40)
+
 
 
 ## Tobogganing along on his belly: a groove in the snow behind, and anyone in the way goes flying.
@@ -291,6 +314,7 @@ func _sliding(e: Dictionary, n: Node3D, dt: float) -> void:
 				e.stage = "up"; e.t = 0.0
 				e.vel = Vector3(0, 7.0, 0) + (-n.global_transform.basis.z) * 3.0
 		"up":
+			_flight_flap(e,true)
 			n.global_position += e.vel * dt
 			if e.full:
 				e.full.rotation.z = sin(e.t * 24.0) * 0.4
