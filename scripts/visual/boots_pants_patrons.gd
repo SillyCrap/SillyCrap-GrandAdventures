@@ -1,0 +1,119 @@
+extends Node3D
+## The first informal deck reel. Anonymous visual patrons: no Folk entry,
+## quest, body, passenger, or new player input. Two local seats share one cast.
+const ENTER := 17.0
+const LEAVE := 22.0
+const BEAT := 0.54
+const POSITIONS := [
+	Vector3(5.54,0.03,7.04),Vector3(8.49,0.03,5.48),Vector3(11.17,0.03,7.42)
+]
+const MODELS := ["rat","rat","yak"]
+const SCALES := [1.19,1.02,1.10]
+const DIRECTIONS := [1.08,2.84,-1.16]
+const TINTS := [Color("#eec7a2"),Color("#b4d2e5"),Color("#e4cca6")]
+var _scan := 0.0
+var _clock := 0.0
+var _models: Array[Node3D] = []
+var _players: Array[AnimationPlayer] = []
+var _clips: Array[StringName] = []
+
+func _process(delta: float) -> void:
+	_scan -= delta
+	if _scan <= 0.0:
+		_scan = .36
+		var game = get_tree().get_first_node_in_group(&"stiffles_graphics_host")
+		var active := _near(game.players if game else [], LEAVE if not _models.is_empty() else ENTER)
+		if active and _models.is_empty():
+			_wake()
+		elif not active and not _models.is_empty():
+			_sleep()
+	if not _models.is_empty():
+		_clock = fposmod(_clock + delta, 16.0 * BEAT)
+		_pose()
+
+func _near(seats: Array, radius: float) -> bool:
+	var deck := to_global(Vector3(8.45,0.0,6.72))
+	for seat in seats:
+		var pet: Node3D = seat.pet if seat else null
+		if not is_instance_valid(pet) or seat.remote or seat.leaving:
+			continue
+		if not pet.controlled or pet.puppet or pet.roster_dormant or not pet.is_visible_in_tree():
+			continue
+		if absf(deck.y-pet.global_position.y) <= 6.0 and deck.distance_squared_to(pet.global_position) <= radius*radius:
+			return true
+	return false
+
+func _wake() -> void:
+	if not _models.is_empty():
+		return
+	for i in MODELS.size():
+		var packed := load("res://assets/models/folk/%s.glb" % MODELS[i]) as PackedScene
+		if not packed:
+			continue
+		var animal := packed.instantiate() as Node3D
+		if not animal:
+			continue
+		var found := animal.find_children("*","AnimationPlayer",true,false)
+		var anim: AnimationPlayer = found[0] if not found.is_empty() else null
+		if not anim or not anim.has_animation(&"walk") or not anim.has_animation(&"act"):
+			animal.free()
+			continue
+		# Private clip settings avoid turning other town residents' clips into loops.
+		var lib := anim.get_animation_library(&"").duplicate() as AnimationLibrary
+		for key: StringName in [&"walk",&"act"]:
+			var clip := lib.get_animation(key).duplicate() as Animation
+			clip.loop_mode = Animation.LOOP_LINEAR if key == &"walk" else Animation.LOOP_NONE
+			lib.remove_animation(key)
+			lib.add_animation(key,clip)
+		anim.remove_animation_library(&"")
+		anim.add_animation_library(&"",lib)
+		for mesh: MeshInstance3D in animal.find_children("*","MeshInstance3D",true,false):
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			for surface in mesh.mesh.get_surface_count() if mesh.mesh else 0:
+				var base := mesh.get_active_material(surface) as BaseMaterial3D
+				if base:
+					var cloth := base.duplicate() as BaseMaterial3D
+					cloth.albedo_color *= TINTS[i]
+					mesh.set_surface_override_material(surface,cloth)
+		animal.name = "DeckPatron%d" % i
+		animal.scale = Vector3.ONE*SCALES[i]
+		animal.set_meta(&"formation",i)
+		add_child(animal)
+		_models.append(animal)
+		_players.append(anim)
+		_clips.append(&"")
+	_pose()
+
+func _sleep() -> void:
+	for animal in _models:
+		remove_child(animal)
+		animal.queue_free()
+	_models.clear()
+	_players.clear()
+	_clips.clear()
+	_clock = 0.0
+
+func _pose() -> void:
+	for n in _models.size():
+		var model := _models[n]
+		var slot: int = model.get_meta(&"formation")
+		var count := fposmod(_clock / BEAT + float(slot)*.23, 8.0)
+		var sway := sin(count * PI * .5)
+		var facing: float = DIRECTIONS[slot]
+		var center: Vector3 = POSITIONS[slot]
+		# The pairs step out and reunite, then turn in and show their own clip.
+		# All steps stay within the inset party patch, away from the main lane.
+		var kick := pow(maxf(sin(count * TAU),0.0),2.0)
+		var celebratory := count >= 6.0
+		var step := .25 if slot == 2 else .43
+		var side := Vector3(cos(facing),0,-sin(facing))
+		var out := Vector3(sin(facing),0,cos(facing))
+		model.position = center + side*sway*step + out*(1.0-cos(count*PI))*.075
+		model.position.y += kick*(.035 if slot == 2 else .06)
+		model.rotation = Vector3(-.10*kick, facing+.27*sway, .115*sway)
+		var clip := &"act" if celebratory else &"walk"
+		if _clips[n] != clip:
+			var anim := _players[n]
+			var length := anim.get_animation(clip).length
+			anim.play(clip,.10,length/(BEAT*(1.38 if celebratory else 2.0)))
+			_clips[n] = clip

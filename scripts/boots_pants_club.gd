@@ -1,5 +1,5 @@
 extends Node3D
-## Concept-scale timber hall on the original boardwalk. No party logic yet.
+## Concept-scale timber hall on the original boardwalk.
 const LEFT := -1.85
 const RIGHT := 14.95
 const REAR := -7.72
@@ -56,6 +56,9 @@ func _build() -> void:
 	_dance_border(Vector2(.0,-6.90),Vector2(13.07,1.98),0.)
 	_dance_border(Vector2(1.15,3.87),Vector2(13.73,8.94),0.)
 	_flush()
+	var patrons := preload("res://scripts/visual/boots_pants_patrons.gd").new()
+	patrons.name = "DeckReel"
+	add_child(patrons)
 
 func _dance_border(a:Vector2,b:Vector2,level:float) -> void:
 	for z:float in [a.y,b.y]:
