@@ -50,6 +50,8 @@ static func on_model(model: Node3D, offset: float, key := "", actor: Node3D = nu
 	pose.owner_actor = actor
 	pose.active = false
 	sk.add_child(pose)
+	if key == "larry" and actor:
+		preload("res://scripts/visual/larry_blink.gd").attach(model,actor,offset)
 	return pose
 
 
@@ -230,3 +232,4 @@ func smoke_socket() -> Node3D:
 	var bind := sk.get_bone_global_rest(head).affine_inverse()
 	lip.transform = bind * Transform3D(Basis.IDENTITY, offset)
 	return lip
+
