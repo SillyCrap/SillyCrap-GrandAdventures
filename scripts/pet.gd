@@ -125,6 +125,10 @@ var power_scale := 1.0
 var last_action_t := -10.0      # (in power_t time) when action was last pressed
 var last_interact_t := -10.0    # (in power_t time) when interact (talk / buy / pay) was last pressed
 
+const CASEY_OVERDRIVE := preload("res://scripts/visual/casey_overdrive.gd")
+var _casey_overdrive: CASEY_OVERDRIVE
+var _casey_dust_wait := 0.0
+
 var model_root: Node3D
 var model: Node3D
 var face_pose: SkeletonModifier3D
@@ -168,7 +172,8 @@ func setup(kind, player_prefix: String) -> void:
 	model_root = Node3D.new()
 	add_child(model_root)
 	var path := "res://assets/models/folk/%s.glb" % who if def.get("folk", false) else "res://assets/models/%s.glb" % who
-	model = (load(path) as PackedScene).instantiate()
+	var rig_path := "res://assets/models/folk/casey_overdrive.glb" if who=="casey" else path
+	model = (load(rig_path) as PackedScene).instantiate()
 	if def.get("folk", false):
 		model.scale = Vector3.ONE * float(def.get("height", 1.0))   # the folk are made 1 m tall
 	Anime.toonify(model)                                       # cel shading and an ink outline
@@ -350,6 +355,10 @@ func _ready() -> void:
 			feet.flyer = self
 			feet.animator = anim
 			sk.add_child(feet)
+		if who=="casey" and sk.find_bone("casey_hat")>=0:
+			_casey_overdrive = CASEY_OVERDRIVE.new()
+			_casey_overdrive.name = "CaseyOverdrive"
+			sk.add_child(_casey_overdrive)
 		rig = PetRig.new().setup(self, sk, who)
 		add_child(rig)
 		rig.got_up.connect(_shake_after_get_up)
@@ -462,7 +471,8 @@ func _read_input() -> Dictionary:
 		forced.erase("jump"); forced.erase("action"); forced.erase("interact"); forced.erase("signature")      # presses are one-shot; move and hold stay
 		return {"move": f.get("move", Vector3.ZERO), "jump": f.get("jump", false), "hold": f.get("hold", f.get("jump", false)),
 			"action": f.get("action", false), "action_held": f.get("action_held", f.get("action", false)),
-			"interact": f.get("interact", false), "signature": f.get("signature", false)}
+			"interact": f.get("interact", false), "signature": f.get("signature", false),
+			"sprint": f.get("sprint",false)}
 	if not controlled:
 		return _follow()
 	if menu_input_blocked:
@@ -475,6 +485,7 @@ func _read_input() -> Dictionary:
 	var pace := 1.0 if Input.is_action_pressed(prefix + "sprint") or TouchControls.active else WALK
 	return {
 		"move": (right * v.x - fwd * v.y) * pace,
+		"sprint": pace>.99,
 		"jump": Input.is_action_just_pressed(prefix + "jump"),
 		"hold": Input.is_action_pressed(prefix + "jump"),
 		"action": Input.is_action_just_pressed(prefix + "action"),
@@ -870,6 +881,12 @@ func _ground_ahead(dir: Vector3) -> bool:
 # ------------------------------------------------------------------ physics
 
 func _physics_process(dt: float) -> void:
+	if is_instance_valid(_casey_overdrive):
+		_casey_overdrive.drive = 0.0  # all early exits release the visual, too
+		_casey_dust_wait = maxf(0.0,_casey_dust_wait-dt)
+		if is_instance_valid(_casey_bottle):
+			_casey_bottle.overdrive = _casey_overdrive.bottle_trail
+			_casey_bottle.overdrive_mouth = _casey_overdrive.mouth_sample
 	if _casey_arc >= 0.0 and (not controlled or menu_input_blocked or not can_return_to_checkpoint()):
 		_casey_end_swing()
 	_penguin_wait = maxf(0.0, _penguin_wait - dt)
@@ -1038,6 +1055,8 @@ func _physics_process(dt: float) -> void:
 		_unassisted_drop_start = global_position.y
 	var flopped := _walter_from_jump and not was_floor
 	move_and_slide()
+	if is_instance_valid(_casey_overdrive):
+		_casey_sprint_visual(bool(inp.get("sprint",false)),mv,dt)
 	# A vertical ledge face may stop horizontal travel, but flippers can lift him up it.
 	if walter_flight > 0.0 and (is_on_ceiling() or is_on_floor()):
 		_cancel_walter_flight()
@@ -1230,6 +1249,40 @@ var _casey_arc := -1.0
 var _casey_ready := 0.0
 var _casey_contacts := {}
 var _casey_hit_shape: SphereShape3D
+
+
+func _casey_sprint_visual(sprint: bool, intent: Vector3, _dt: float) -> void:
+	# This does not change velocity, controller input, collision or damage.
+	# Until uneven contacts get a separate pose, bail out on steps or steep ground.
+	if not controlled or not sprint or intent.length_squared()<.70 or menu_input_blocked \
+			or not can_return_to_checkpoint() or not is_on_floor() or get_floor_normal().y<.985 \
+			or squish_t>0.0 or (rig and rig.ragdolling) or _on_ride_surface(self) \
+			or _casey_arc>=0.0 or not is_instance_valid(_casey_bottle) or not _casey_bottle.trick.is_empty():
+		return
+	if Vector2(velocity.x,velocity.z).length_squared()<speed*speed*.72:
+		return
+	var sk := _casey_overdrive.get_skeleton()
+	var foot_span := .35*model.global_basis.z.length()
+	var heights: Array[float] = []
+	for mark in [-.40,.15,.54]:
+		var spot := global_position + facing * float(mark) * model.global_basis.z.length()
+		var q := PhysicsRayQueryParameters3D.create(spot+Vector3.UP*foot_span,spot-Vector3.UP*(foot_span+.33),collision_mask)
+		q.exclude = [get_rid()]
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if hit.is_empty() or not (hit.collider is StaticBody3D) or (hit.normal as Vector3).y<.985:
+			return
+		heights.append((hit.position as Vector3).y)
+	if heights.max()-heights.min()>.09:
+		return
+	var surface_local: Vector3 = sk.to_local(Vector3(sk.global_position.x,heights[1],sk.global_position.z))
+	if absf(surface_local.y)>.12:
+		return
+	_casey_overdrive.surface_y = surface_local.y
+	_casey_overdrive.drive = 1.0
+	if _casey_overdrive.face_plant>.88 and _casey_dust_wait<=0.0:
+		var point := sk.global_transform * Vector3(0,surface_local.y+.04,.43)
+		_puff(Color(.77,.69,.55,.45),.22,point)
+		_casey_dust_wait = .13
 
 
 func _casey_end_swing() -> void:
@@ -1817,8 +1870,9 @@ func _animate(dt: float) -> void:
 		shake = sin(phase*TAU*2.6)*sin(phase*PI)*.24
 		_recovery_shake_left = maxf(0.0,_recovery_shake_left-dt)
 	# Visual only. Do not steer, stall, or move the standing collision body.
-	model_root.rotation.z = lean+shake
-	model_root.rotation.x = tilt+shake*.32
+	var ground_pose := _casey_overdrive.blend if is_instance_valid(_casey_overdrive) else 0.0
+	model_root.rotation.z = (lean+shake)*(1.0-ground_pose)
+	model_root.rotation.x = (tilt+shake*.32)*(1.0-ground_pose)
 	land_t = maxf(0.0, land_t - dt)
 	_look()
 	if rig and rig.springs:                                         # tails, scarves and the bell in the wind
@@ -1961,7 +2015,7 @@ func _look() -> void:
 	rig.look_at_point(at)
 
 
-func _puff(col: Color, size: float) -> void:
+func _puff(col: Color, size: float, at := Vector3.INF) -> void:
 	var p := MeshInstance3D.new()
 	var m := SphereMesh.new()
 	m.radius = size * 0.5; m.height = size
@@ -1976,10 +2030,11 @@ func _puff(col: Color, size: float) -> void:
 		return
 	parent.add_child(p)
 	var back := -facing * (0.7 if who == "larry" else 0.5)
-	p.global_position = global_position + back + Vector3(randf_range(-0.2, 0.2), body_h * 0.45 + randf_range(-0.2, 0.2), randf_range(-0.2, 0.2))
+	p.global_position = at if at.is_finite() else global_position + back + Vector3(randf_range(-0.2, 0.2), body_h * 0.45 + randf_range(-0.2, 0.2), randf_range(-0.2, 0.2))
 	var tw := p.create_tween()
 	tw.set_parallel(true)
 	tw.tween_property(p, "scale", Vector3.ONE * 2.2, 0.7)
 	tw.tween_property(mat, "albedo_color:a", 0.0, 0.7)
 	tw.tween_property(p, "position:y", p.position.y + 0.6, 0.7)
 	tw.chain().tween_callback(p.queue_free)
+

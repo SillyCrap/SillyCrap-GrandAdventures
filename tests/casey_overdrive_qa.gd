@@ -1,0 +1,86 @@
+extends SceneTree
+## The real Main scene, original Pet controllers, local duplicate Casey slots and Booze.
+func _initialize() -> void:
+	call_deferred("run")
+
+func check(ok: bool,msg: String) -> bool:
+	if not ok:
+		printerr("CASEY OVERDRIVE FAIL: ",msg)
+		quit(1)
+	return ok
+
+func ticks(n: int) -> void:
+	for i in n: await physics_frame
+
+func run() -> void:
+	var scene: PackedScene = load("res://scenes/main.tscn")
+	if not check(scene!=null,"main scene did not load"):return
+	var game = scene.instantiate()
+	game.force_mobile_budget=true
+	root.add_child(game)
+	current_scene=game
+	for i in 480:
+		if game.is_processing() and game.pause!=null:break
+		await process_frame
+	if not check(game.pause!=null and game.is_processing(),"Main never finished setup"):return
+	game.start(0,0)
+	var s1 = game.player(1)
+	var s2 = game.join(2,1)
+	if not check(s1!=null and s2!=null and game.play_as(s1,"Casey") and game.play_as(s2,"Casey"),"could not select two local Casey slots"):return
+	var p = s1.pet
+	var q = s2.pet
+	var middle := Vector3(75,260.5,65)
+	var floor := StaticBody3D.new()
+	var c := CollisionShape3D.new()
+	var b := BoxShape3D.new()
+	b.size=Vector3(72,1,36)
+	c.shape=b
+	floor.add_child(c)
+	floor.position=middle-Vector3.UP*.5
+	game.add_child(floor)
+	p.global_position=middle+Vector3(-12,.15,-3)
+	q.global_position=middle+Vector3(-12,.15,4)
+	p.facing=Vector3.RIGHT
+	q.facing=Vector3.RIGHT
+	p.velocity=Vector3.ZERO
+	q.velocity=Vector3.ZERO
+	p.forced={"move":Vector3.ZERO}
+	q.forced={"move":Vector3.ZERO}
+	await ticks(19)
+	if not check(p.is_on_floor() and q.is_on_floor() and is_instance_valid(p._casey_bottle) and is_instance_valid(q._casey_bottle),"Casey floor or jug missing"):return
+	var base_y: float = p._casey_bottle.bottle.global_position.y
+	var base_pos: Vector3 = p.global_position
+	var idle2: Vector3 = q.global_position
+	p.forced={"move":Vector3.RIGHT,"sprint":true}
+	var skid_frames:=0
+	var peak:=0.0
+	for i in 92:
+		await physics_frame
+		if p._casey_overdrive.face_plant>.92: skid_frames+=1
+		peak=maxf(peak,p._casey_bottle.bottle.global_position.y-base_y)
+		if not check(q._casey_overdrive.hat_trail==0.0 and q._casey_bottle.overdrive==0.0,"other local seat was affected"):return
+	if not check(skid_frames>12 and peak>.40 and p._casey_overdrive.hat_trail>.85 and p.global_position.x-base_pos.x>7.0 and q.global_position.distance_to(idle2)<.20,"sprint, dust contact, prop lift, or seat isolation failed"):return
+	p.forced={"move":Vector3.ZERO}
+	await ticks(44)
+	if not check(p._casey_overdrive.hat_trail==0.0 and p._casey_overdrive.bottle_trail==0.0 and absf(p._casey_bottle.bottle.global_position.y-base_y)<.24,"props did not return on release"):return
+	p.forced={"move":Vector3.RIGHT,"sprint":true}
+	await ticks(34)
+	p.forced={"move":Vector3.RIGHT,"sprint":true,"jump":true,"hold":true}
+	await ticks(6)
+	if not check(not p.is_on_floor() and p.velocity.y>0.0 and p._casey_overdrive.drive==0.0,"jump lost control or did not exit overdrive"):return
+	p.forced={"move":Vector3.ZERO}
+	await ticks(60)
+	var jug=p._casey_bottle
+	p.forced={"move":Vector3.ZERO,"action":true}
+	await ticks(3)
+	if not check(p._casey_arc>=0.0 and jug.strike_progress>=0.0,"existing X bottle swing did not start"):return
+	await ticks(75)
+	p.forced={"move":Vector3.ZERO,"signature":true}
+	await ticks(4)
+	if not check(jug.trick=="flip" and p._casey_arc<0.0,"existing swig did not start independently"):return
+	await ticks(220)
+	if not check(jug.drinks==1 and jug.trick=="" and q._casey_bottle.drinks==0,"swig did not finish, or reached the other local slot"):return
+	print("CASEY OVERDRIVE PASS: actual Main, two Casey slots, flat-floor sprint, muzzle skid, hat and bottle rebound, jump, existing X and RB")
+	game.queue_free()
+	await process_frame
+	quit(0)

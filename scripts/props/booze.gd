@@ -60,6 +60,9 @@ var keep_after_drink := false
 var strike_progress := -1.0
 var strike_heading := Vector3.FORWARD
 var strike_origin_local := Vector3.ZERO
+# Casey overdrive is a visual override only while no strike/swig owns the jug.
+var overdrive := 0.0
+var overdrive_mouth := Vector3.INF
 
 
 func begin_strike(heading: Vector3) -> void:
@@ -216,14 +219,19 @@ func _process(dt: float) -> void:
 	match trick:
 		"":
 			var spot := _ground_spot()
+			var trailing := smoothstep(0.0,1.0,overdrive)
+			if trailing>0.0:
+				var f := _facing().slide(Vector3.UP).normalized()
+				spot += (-f * .57 + Vector3.UP * (.70+.09*sin(t*13.0)) + _side()*.08*sin(t*7.0))*trailing
 			if bottle.global_position.distance_squared_to(spot) > 64.0:
 				bottle.global_position = spot
 				vel = Vector3.ZERO
-			vel = vel.lerp((spot - bottle.global_position) * 4.0, minf(1.0, dt * 6.0))
+			vel = vel.lerp((spot - bottle.global_position) * 4.0, minf(1.0, dt * (6.0+7.0*trailing)))
 			bottle.global_position += vel * dt
 			bottle.global_position.y = spot.y + absf(sin(t * 7.0)) * minf(vel.length() * 0.02, 0.05)
-			var d := m - bottle.global_position
-			d.y = 0.0
+			var anchor := overdrive_mouth if trailing>0.0 and overdrive_mouth.is_finite() else m
+			var d := anchor - bottle.global_position
+			d.y *= trailing
 			if d.length_squared() > 0.001:
 				bottle.global_basis = _axis(d, Vector3.UP.cross(d).normalized())
 			if not scripted and t > next_trick and owner_npc.get("state") in ["sit", "walk", "idle"]:
@@ -298,6 +306,10 @@ func _place_and_rope(m: Vector3) -> void:
 	forward.y = 0.0
 	forward = forward.normalized()
 	var slack := 0.24
+	if trick.is_empty() and overdrive>0.0:
+		if overdrive_mouth.is_finite():
+			m = m.lerp(overdrive_mouth,smoothstep(0.0,.55,overdrive))
+		slack = lerpf(.24,.04,overdrive)
 	match trick:
 		"flip":
 			var k := clampf(trick_t / PULL_TIME, 0.0, 1.0)
@@ -355,3 +367,4 @@ func _draw_rope(a: Vector3, b: Vector3, slack: float) -> void:
 				rope.surface_add_vertex(to_local(p))
 		prev = next
 	rope.surface_end()
+

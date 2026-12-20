@@ -1,0 +1,4 @@
+# Casey overdrive
+Hold the normal sprint input at full movement on fairly level, solid ground. Casey runs at his normal movement speed but buckles forward and skids on his chin while his rear legs keep driving. His fused hat was separated and the hidden surfaces capped; the rope jug and hat trail, then return on release. Strike and swig retain ownership of the jug during those moves. The original NPC rig stays unchanged. The animation does not modify collisions, controls, inventory or movement speed, and is not enabled for LAN puppets.
+
+To regenerate the playable mesh, copy the original Casey GLB to a scratch directory and run `tools/casey/add_casey_full_limbs.py` and then `tools/casey/hat_split.py` there (NumPy). References: [animal movement](animal-movement-references.md). Gameplay check: `godot --headless --path . --script tests/casey_overdrive_qa.gd`.

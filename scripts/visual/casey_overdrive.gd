@@ -1,0 +1,216 @@
+extends SkeletonModifier3D
+## Local visual overlay for Casey's grounded overdrive sprint.
+## The caller owns the input, ground check, movement, and jug state.
+@export_range(0.0,1.0) var drive := 0.0
+const REAR_HZ := 6.4
+var phase := 0.0
+var stumble_phase := 0.0
+var _chest := -1
+var _head := -1
+var _neck := -1
+var muzzle_marker := Vector3.ZERO
+var chin_marker := Vector3.ZERO
+var face_time := 0.0
+var face_plant := 0.0
+var blend := 0.0
+var hat_trail := 0.0
+var bottle_trail := 0.0
+var mouth_sample := Vector3.INF
+var surface_y := 0.0
+var _hat := -1
+var legs: Array[Vector4i] = []
+var ankles: Array[int] = []
+var elbows: Array[int] = []
+var blades: Array[int] = []
+var toe_markers: Array[Vector3] = []
+var hind: Array[Vector3i] = []
+var rear_toes: Array[Vector3] = []
+
+func _ready() -> void:
+	var sk := get_skeleton()
+	_hat = sk.find_bone("casey_hat")
+	_chest = sk.find_bone("chest")
+	_head = sk.find_bone("head")
+	_neck = sk.find_bone("neck")
+	var head_rest := sk.get_bone_global_rest(_head).affine_inverse()
+	muzzle_marker = head_rest*Vector3(-.038,.542,.523)
+	chin_marker = head_rest*Vector3(-.038,.536,.486)
+	for side: String in ["L", "R"]:
+		var chain := Vector4i(sk.find_bone("frontupper."+side), sk.find_bone("frontlower."+side),
+			sk.find_bone("backupper."+side), sk.find_bone("backlower."+side))
+		if mini(mini(chain.x,chain.y),mini(chain.z,chain.w))>=0:
+			legs.append(chain)
+			ankles.append(sk.find_bone("forefetlock."+side))
+			elbows.append(sk.find_bone("foreelbow."+side))
+			blades.append(sk.find_bone("forescapula."+side))
+			var links := Vector3i(sk.find_bone("hindstifle."+side),sk.find_bone("hindhock."+side),sk.find_bone("hindfetlock."+side))
+			hind.append(links)
+			if links.z>=0:
+				var rear_toe_in_bind := Vector3(-.074,.007,-.300) if side=="L" else Vector3(.117,.008,-.179)
+				rear_toes.append(sk.get_bone_global_rest(links.z).affine_inverse()*rear_toe_in_bind)
+			else:
+				rear_toes.append(Vector3.ZERO)
+			var toe_in_bind := Vector3(-.064,.012,.226) if side=="L" else Vector3(.071,.018,.253)
+			toe_markers.append(sk.get_bone_global_rest(ankles.back()).affine_inverse()*toe_in_bind)
+
+func _process_modification_with_delta(delta: float) -> void:
+	blend = move_toward(blend,drive,delta*(9.0 if drive>blend else 14.0))
+	hat_trail = move_toward(hat_trail,drive,delta*(2.7 if drive>hat_trail else 5.8))
+	bottle_trail = move_toward(bottle_trail,drive,delta*(3.6 if drive>bottle_trail else 6.1))
+	if blend<=0.0:
+		phase = 0.0
+		stumble_phase = 0.0
+		face_time = 0.0
+		face_plant = 0.0
+		mouth_sample = Vector3.INF
+		_update_hat(get_skeleton())
+		return
+	phase = fmod(phase+delta*REAR_HZ*TAU,TAU)
+	stumble_phase = fmod(stumble_phase+delta*2.05,1.0)
+	face_time = fmod(face_time+delta,1.60)
+	# One distinct gag: pitch, brief muzzle skid, then catch without pausing the rear legs.
+	face_plant = smoothstep(.34,.57,face_time)*(1.0-smoothstep(.94,1.27,face_time))
+	var sk := get_skeleton()
+	if _chest>=0:
+		var left := _buckle(stumble_phase)
+		var right := _buckle(fmod(stumble_phase+.46,1.0))
+		_pose(sk,_chest,.015+.08*maxf(left,right)*(1.0-face_plant)+.69*face_plant)
+		var parent := sk.get_bone_parent(_chest)
+		var down := sk.get_bone_global_pose(parent).basis.orthonormalized().transposed()*Vector3.DOWN
+		sk.set_bone_pose_position(_chest,sk.get_bone_pose_position(_chest)+down*(.028+.015*maxf(left,right)+.069*face_plant)*blend)
+		if _neck>=0 and _head>=0:
+			_rotate_x(sk,_neck,.16*face_plant*blend)
+			_rotate_x(sk,_head,-.30*face_plant*blend)
+			# Limit the muzzle skid against the flat stage, not by shifting the head off the neck.
+			if face_plant>.60:
+				var flat_weight := smoothstep(.60,.96,face_plant)*blend
+				for correction in 4:
+					var head_pose := sk.get_bone_global_pose(_head)
+					var fore := head_pose*muzzle_marker
+					var aft := head_pose*chin_marker
+					var chord := fore-aft
+					var flat := clampf(atan2(chord.y,chord.z),-.80,.80)*flat_weight
+					_rotate_x(sk,_head,flat)
+					head_pose = sk.get_bone_global_pose(_head)
+					var mid := head_pose*((muzzle_marker+chin_marker)*.5)
+					var chest := sk.get_bone_global_pose(_chest).origin
+					var slope := maxf(.16,mid.z-chest.z)
+					_rotate_x(sk,_chest,clampf((mid.y-surface_y-.024)/slope,-.24,.24)*flat_weight)
+				var final := sk.get_bone_global_pose(_head)
+				var last := final*(muzzle_marker-chin_marker)-final.origin
+				_rotate_x(sk,_head,clampf(atan2(last.y,last.z),-.45,.45)*flat_weight)
+
+	for i in legs.size():
+		var chain := legs[i]
+		var t := phase + i*PI
+		# The front end can't keep up. Load, fold quickly, drag, then catch.
+		# Slower than the hind-leg cycle, so it reads as a stumble, not another gait.
+		var stumble := fmod(stumble_phase+i*.46,1.0)
+		var fold := maxf(_buckle(stumble),face_plant*.9)
+		var catch_step := smoothstep(.76,.88,stumble)*(1.0-smoothstep(.88,1.0,stumble))*(1.0-face_plant)
+		if blades[i]>=0 and elbows[i]>=0 and ankles[i]>=0:
+			var shoulder_load := _buckle(fmod(stumble+.09,1.0))
+			_pose(sk,blades[i],.12*shoulder_load-.12*catch_step)
+			_place_front_toe(sk,i,fold,catch_step)
+		else:
+			_pose(sk,chain.x,.22+.36*fold-.22*catch_step+.02*sin(t))
+			_pose(sk,chain.y,-.13+.98*fold-.12*catch_step)
+		var links := hind[i]
+		if min(links.x,links.y,links.z)>=0:
+			_pose_hind_stride(sk,chain,links,i,fposmod(t/TAU,1.0))
+		else:
+			_pose(sk,chain.z,.51*sin(t))
+			_pose(sk,chain.w,-.63*maxf(0.0,sin(t-.70)))
+
+## Hip protracts/retracts the leg. The stifle and hock flex together on recovery.
+## The fetlock takes weight separately and releases after thrust.
+func _pose_hind_stride(sk: Skeleton3D, chain: Vector4i, joints: Vector3i, i: int, t: float) -> void:
+	var recovery := smoothstep(.47,.67,t)*(1.0-smoothstep(.77,1.0,t))
+	var push := smoothstep(.07,.48,t)*(1.0-smoothstep(.48,.68,t))
+	var load := smoothstep(0.0,.08,t)*(1.0-smoothstep(.14,.32,t))
+	var hip_swing := -.39*cos(t*TAU)
+	_pose(sk,chain.z,hip_swing)
+	_pose(sk,joints.x,.10+.66*recovery+.08*load-.12*push)
+	_pose(sk,chain.w,-.12*push)
+	_pose(sk,joints.y,-.18-.94*recovery-.14*load+.14*push)
+	_pose(sk,joints.z,.05+.42*load-.26*recovery-.16*push)
+	# A small stance correction prevents slipping below the level test plane.
+	# Actual gameplay must supply the dynamic floor target.
+	if t<.48:
+		var toe := sk.get_bone_global_pose(joints.z)*rear_toes[i]
+		var pivot := sk.get_bone_global_pose(joints.y).origin
+		var forward := toe.z-pivot.z
+		if toe.y<surface_y and forward>.03:
+			_rotate_x(sk,joints.y,clampf((toe.y-surface_y-.008)/forward,-.30,.0)*blend)
+
+	if _head>=0:
+		mouth_sample = sk.global_transform * sk.get_bone_global_pose(_head) * Vector3(.022,.086,.080)
+	_update_hat(sk)
+
+func _update_hat(sk: Skeleton3D) -> void:
+	if _hat<0 or hat_trail<=0.0:
+		return
+	var head := sk.get_bone_parent(_hat)
+	var parent_basis := sk.get_bone_global_pose(head).basis.orthonormalized()
+	var wave := face_time*TAU
+	var trail := Vector3(.11*sin(wave*1.7)+.16*face_plant,.17+.41*face_plant+.09*sin(wave*2.1),-.64)
+	sk.set_bone_pose_position(_hat,sk.get_bone_rest(_hat).origin+parent_basis.transposed()*trail*smoothstep(0.0,1.0,hat_trail))
+	_rotate_x(sk,_hat,(.48+.38*sin(wave*1.45))*hat_trail)
+
+## Preserve a slightly folded elbow while contact is keyed at the toe.
+## +Z is forward in Casey's skeleton. Only runs in the rig proof on level ground.
+func _place_front_toe(sk: Skeleton3D, i: int, drag: float, catch_step: float) -> void:
+	var chain := legs[i]
+	var shoulder := chain.x
+	var elbow := elbows[i]
+	var carpus := chain.y
+	var fetlock := ankles[i]
+	var rest_toe := sk.get_bone_global_rest(fetlock) * toe_markers[i]
+	var tilt := .12+.53*drag-.22*catch_step
+	var rest_foot := sk.get_bone_global_rest(fetlock).basis.orthonormalized()
+	var desired_foot := Basis(Vector3.RIGHT,tilt)*rest_foot
+	# Toe hovers just over the test plane on the skid, only lifting to catch.
+	var ground_target := Vector3(rest_toe.x,rest_toe.y+surface_y+.005+.065*catch_step,rest_toe.z-.055-.14*drag+.055*catch_step-.14*face_plant)
+	var desired_fetlock := ground_target-desired_foot*toe_markers[i]
+	var distal := sk.get_bone_global_pose(fetlock).origin-sk.get_bone_global_pose(carpus).origin
+	var lower_pitch := .12+.57*drag-.18*catch_step
+	var lower_dir := Vector3(0,-cos(lower_pitch),-sin(lower_pitch))
+	var desired_carpus := desired_fetlock-lower_dir*Vector2(distal.z,distal.y).length()
+	var origin := sk.get_bone_global_pose(shoulder).origin
+	var elbow_pos := sk.get_bone_global_pose(elbow).origin
+	var carpus_pos := sk.get_bone_global_pose(carpus).origin
+	var a := Vector2(elbow_pos.z-origin.z,elbow_pos.y-origin.y).length()
+	var b := Vector2(carpus_pos.z-elbow_pos.z,carpus_pos.y-elbow_pos.y).length()
+	var delta := Vector2(desired_carpus.z-origin.z,desired_carpus.y-origin.y)
+	var d := clampf(delta.length(),absf(a-b)+.001,a+b-.004)
+	var axis := delta.normalized()
+	var along := (a*a-b*b+d*d)/(2.0*d)
+	var away := sqrt(maxf(0.0,a*a-along*along))
+	# The elbow stays rearward of the shoulder-to-carpus line.
+	var joint := axis*along+Vector2(axis.y,-axis.x)*away
+	var end := axis*d
+	_aim_segment(sk,shoulder,elbow,joint)
+	_aim_segment(sk,elbow,carpus,end-joint)
+	_aim_segment(sk,carpus,fetlock,Vector2(lower_dir.z,lower_dir.y))
+	var current_toe := sk.get_bone_global_pose(fetlock).basis * toe_markers[i]
+	var wanted_toe := desired_foot*toe_markers[i]
+	_rotate_x(sk,fetlock,wrapf(atan2(current_toe.y,current_toe.z)-atan2(wanted_toe.y,wanted_toe.z),-PI,PI)*blend)
+
+func _aim_segment(sk: Skeleton3D, parent: int, child: int, desired: Vector2) -> void:
+	var current := sk.get_bone_global_pose(child).origin-sk.get_bone_global_pose(parent).origin
+	_rotate_x(sk,parent,wrapf(atan2(current.y,current.z)-desired.angle(),-PI,PI)*blend)
+
+func _rotate_x(sk: Skeleton3D, bone: int, angle: float) -> void:
+	var axis := sk.get_bone_global_pose(bone).basis.orthonormalized().transposed()*Vector3.RIGHT
+	sk.set_bone_pose_rotation(bone,sk.get_bone_pose_rotation(bone)*Quaternion(axis,angle))
+
+func _buckle(t: float) -> float:
+	return smoothstep(.12,.29,t)*(1.0-smoothstep(.47,.77,t))
+
+func _pose(sk: Skeleton3D, index: int, angle: float) -> void:
+	var rest := sk.get_bone_rest(index).basis.get_rotation_quaternion()
+	var parent := sk.get_bone_parent(index)
+	var rest_axis := sk.get_bone_global_rest(parent).basis.orthonormalized().transposed()*Vector3.RIGHT
+	var target := Quaternion(rest_axis.normalized(),angle)*rest
+	var source := sk.get_bone_pose_rotation(index)
+	sk.set_bone_pose_rotation(index,source.slerp(target,blend))
