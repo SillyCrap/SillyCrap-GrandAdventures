@@ -13,3 +13,5 @@ Live Main fixture (`tests/queen_wings_live_qa.gd`): NPC's ordinary `idle` animat
 ## Real-time wingbeat update
 
 The live clip now runs at 14 Hz. The [retime tool](../tools/rig/retime_queen_wings.py) changes the animation time grid, not geometry, skin, pose keys or textures. The Godot importer bakes this take at 120 Hz so the 14 Hz cycle retains its intermediate positions. The [actual Main test](../tests/queen_faster_live_qa.gd) measured 14 loops in a second and reran the original hover and five-honey quest. The smaller bog pollinators now use pinned 14 Hz hinges and a faint close-only pair of motion marks; their original path, ambient behavior and perch pose are unchanged. [Bog native hinge check](../tests/bog_worker_buzz_qa.gd) counts the beat and verifies the marks turn off at a perch and farther away.
+
+The Queen also gets [close rear-wing speed marks](../scripts/queen_wing_lines.gd), depth-tested and faded by viewing angle and distance. They do not replace the original wings and cull past about seven meters. Native Compatibility visual review and the complete wing/hover/honey quest regression passed.

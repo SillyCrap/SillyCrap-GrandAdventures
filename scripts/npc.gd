@@ -25,6 +25,7 @@ var roam := 5.0
 var folk                            # the Folk that made us (for the pets, Alf, the squad...)
 var model_root: Node3D
 var model: Node3D
+var queen_wing_lines: ShaderMaterial
 var face_pose: SkeletonModifier3D
 var alt_face_pose: SkeletonModifier3D
 var speech: Speech
@@ -146,6 +147,8 @@ func setup(def: Dictionary, folk_) -> Npc:
 	if def.model == "belton":
 		preload("res://scripts/visual/belton_secondary_spring.gd").attach(model,self)
 	anim = _find_anim(model)
+	if def.model == "queenbee" and anim != null and anim.has_animation("idle"):
+		queen_wing_lines = preload("res://scripts/queen_wing_lines.gd").add_to(model)
 	var model_key := path.get_file().get_basename()
 	face_pose = preload("res://scripts/face_pose.gd").on_model(model, float(String(char_name).hash() % 157) * 0.04, model_key, self)
 	has_walk_style = TOWN_WALK.STYLES.has(model_key)
@@ -2253,6 +2256,8 @@ func _animate(dt: float) -> void:
 		folk.footstep(self)                                          # a big animal's foot coming down
 	squash = lerpf(squash, 0.0, minf(1.0, dt * 8.0))
 	_drive_anim(flat, dt)
+	if queen_wing_lines != null and anim.current_animation == "idle":
+		queen_wing_lines.set_shader_parameter(&"phase", anim.current_animation_position / anim.current_animation_length)
 	var bob := 0.0; var roll := 0.0; var pitch := 0.0; var yaw_wig := 0.0
 	match gait:
 		"waddle":
