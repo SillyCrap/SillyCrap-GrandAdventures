@@ -1,6 +1,6 @@
 extends Node3D
-## Walter's town, first playable shelf pass. All geometry belongs to the three
-## spire pads; this node does not change the original path, ropes or lookout.
+## Walter's town. The three upper districts lead to four lower cliff streets.
+## The old ropes, flight and covered route each have their own clearance.
 
 const AXIS := Vector3(0.96152, 0.0, -0.27472)
 const SIDE := Vector3(0.27472, 0.0, 0.96152)
@@ -9,6 +9,7 @@ const DISTRICTS := [
 	["WalterFlightLookout", Vector3(55,105,-594), "FLIGHT LOOKOUT", "green"],
 	["EastCliffHomes", Vector3(118,106,-612), "CLIFF HOMES", "grey"],
 ]
+const GORGE := preload("res://scripts/visual/spires_gorge.gd")
 const EAST_BRIDGE := preload("res://scripts/visual/spires_covered_east_bridge.gd")
 const HEIGHT := 2.3
 const DECK_HALF := 11.7
@@ -22,16 +23,18 @@ var _district: StaticBody3D
 var _mountain: Node
 var _parts: Dictionary
 var _mats: Dictionary
-var _stone: Material
+var lower_doors: Array[Transform3D] = []
+var _frame := Transform3D.IDENTITY
 var doorways: Array[Transform3D] = []
 
 func build(mountain: Node = null) -> Node3D:
 	name = "WaltersPenguinTown"
 	_mountain = mountain
 	_mats = {"timber": Mats.dark_wood(), "deck": Mats.wood(), "lime": Mats.plaster(),
-		"red": Mats.lacquer(), "stone": Mats.stone(), "honey": Mats.gold(),
+		"red": Mats.lacquer(), "snow": StandardMaterial3D.new(), "honey": Mats.gold(),
 		"upper": Mats.roof("grey")}
-	_stone = _mats.stone
+	_mats.snow.albedo_color=Color("#e1edf4")
+	_mats.snow.roughness=.94
 	for index in DISTRICTS.size():
 		_build_district(index)
 	preload("res://scripts/visual/spires_penguin_residents.gd").install(self)
@@ -61,11 +64,14 @@ func _build_district(index: int) -> void:
 			_house(Vector3(0.30,HEIGHT,s*11.45),Vector3(4.4,3.4 if index==2 else 2.60,2.40),s,index==0)
 		else:
 			_flight_platform(s)
-		_shelf(s,-1.0,index==0)
-		if index == 2:
-			_shelf(s,1.0,false)
 		_sign(data[2], Vector3(-3.9,HEIGHT + 3.28,s*9.57), s)
+	if index > 0:
+		_cliff_street(-1.,index)
+	if index < 2:
+		_cliff_street(1.,index)
 	_emit()
+	if _mountain:
+		GORGE.install(_district,index)
 
 
 func _gallery(bank: float, index: int) -> void:
@@ -81,9 +87,9 @@ func _gallery(bank: float, index: int) -> void:
 	var launch := index == 0 and s > 0.0
 	var receive := index == 1 and s > 0.0
 	_end_rail(-DECK_HALF,s,FLIGHT_Z+FLIGHT_HALF if receive else s*LANDING,
-		_mountain != null and index==2 and s<0.)
+		_mountain != null and index==2 and s<0.,s>0. and index>0)
 	_end_rail(DECK_HALF,s,FLIGHT_Z+FLIGHT_HALF if launch else s*LANDING,
-		_mountain != null and index==1 and s<0.)
+		_mountain != null and index==1 and s<0.,s>0. and index<2)
 	if launch or receive:
 		_gorge_lip(1.0 if launch else -1.0)
 	# Give Larry's wider body a full-width approach; this short ledge
@@ -117,8 +123,11 @@ func _gallery(bank: float, index: int) -> void:
 		_box("timber",Vector3(x,HEIGHT+.048,s*8.43),Vector3(.073,.055,.71))
 
 
-func _end_rail(x:float,bank:float,inside:float,covered_open:bool) -> void:
-	if covered_open:
+func _end_rail(x:float,bank:float,inside:float,covered_open:bool,street:bool) -> void:
+	if street:
+		if 9.91-inside > .10:
+			_rail(Vector3(x,HEIGHT,inside),Vector3(x,HEIGHT,9.91))
+	elif covered_open:
 		_rail(Vector3(x,HEIGHT,EAST_BRIDGE.APPROACH_Z-EAST_BRIDGE.OPENING_HALF),
 			Vector3(x,HEIGHT,bank*EDGE))
 	else:
@@ -159,15 +168,44 @@ func _gorge_lip(wing: float) -> void:
 		_district.add_child(lip)
 
 
-func _shelf(bank: float, wing: float, market: bool) -> void:
-	# The lower neighborhoods sit on either gorge face, visible from the
-	# stock bridges. For this milestone their access stairs remain unbuilt.
-	var origin := Vector3(wing*12.55,-3.65,bank*9.45)
-	_box("stone",origin-Vector3(0,.55,0),Vector3(6.2,1.1,3.45))
-	_box("deck",origin-Vector3(0,.075,0),Vector3(6.25,.15,3.54))
-	_foundation(origin-Vector3(0,.91,0),1.38)
-	_beam("timber",origin+Vector3(wing*2.5,-.49,0),Vector3(wing*4.6,-8.7,bank*4.4),.4)
-	_house(origin+Vector3(wing*.5,0,bank*.30),Vector3(3.9,2.82,2.60),bank,market,false)
+## One fork per inhabited cliff, independent of the jump and both bridges.
+## The gap in the side rail is aligned with the upper gallery turn.
+func _cliff_street(wing: float,index: int) -> void:
+	var x := wing*GORGE.APRON
+	var y := GORGE.DECK
+	var across := Vector3(wing*1.80,0,0)
+	var front := Vector3(x,HEIGHT,9.91)
+	var top := Vector3(x,HEIGHT,GORGE.TOP)
+	var foot := Vector3(x,y,GORGE.FOOT)
+	var end := Vector3(x,y,GORGE.END)
+	_box("deck",(front+top)*.5-Vector3.UP*.2,Vector3(3.6,.4,GORGE.TOP-front.z),true)
+	_rail(front-across,front+across)
+	_rail(front+across,top+across)
+	_ramp(top,foot,3.60)
+	for side in [-1.0,1.0]:
+		_rail(top+across*side,foot+across*side)
+	for k in 4:
+		var p := top.lerp(foot,(k+.5)/4.)
+		_beam("timber",p+across*.85-Vector3.UP*.34,p-across*1.9-Vector3.UP*4.35,.28)
+		_beam("timber",p+across-Vector3.UP*.34,p-across*1.85-Vector3.UP*.34,.24)
+	# Two houses face out over the gorge. The lower street shares a floor
+	# with their rooms, so doors and occupants are visible from the other side.
+	var back := Vector3(wing*7.3,y,GORGE.END)
+	_box("deck",(foot+across+back)*.5-Vector3.UP*.20,Vector3(8.0,.40,GORGE.END-GORGE.FOOT),true)
+	_rail(foot+across,end+across)
+	_rail(back,end+across)
+	var inner := Vector3(back.x,y,GORGE.FOOT)
+	_rail(inner,back)
+	_rail(inner,foot-across)
+	for k in 2:
+		var z := 30.38+5.28*k
+		var tall := (k+index)%2==0
+		_frame = Transform3D(Basis(Vector3.UP,-wing*PI*.5),Vector3(10.05*wing,y,z))
+		_house(Vector3.ZERO,Vector3(4.68,5.17 if tall else 3.26,3.85),1.,false)
+		_frame = Transform3D.IDENTITY
+		_beam("timber",Vector3(15.2*wing,y-.48,z),Vector3(9.5*wing,y-5.6,z),.38)
+		_box("red",Vector3(wing*12.18,y+2.32,z-1.58),Vector3(.46,.16,.47))
+		_box("honey",Vector3(wing*12.18,y+2.03,z-1.58),Vector3(.34,.47,.34))
 
 
 func _flight_platform(bank: float) -> void:
@@ -182,23 +220,16 @@ func _flight_platform(bank: float) -> void:
 	_box("honey",p+Vector3(0,.055,0),Vector3(1.68,.11,.14))
 
 
-func _house(p: Vector3, size: Vector3, bank: float, stall: bool, collision := true) -> void:
+func _house(p: Vector3, size: Vector3, bank: float, stall: bool) -> void:
 	var leg := 0.22
 	var front := -bank
-	# The gallery already supplies a continuous walkable floor. Only
-	# decorative homes below the deck retain the raised solid plinth.
-	if not collision:
-		_box("stone",p+Vector3(0,.14,0),Vector3(size.x+.14,.28,size.z+.16))
 	for x in [-1.0,1.0]:
 		for z in [-1.0,1.0]:
 			_box("red",p+Vector3(float(x)*(size.x*.5-leg*.5),size.y*.5,float(z)*(size.z*.5-leg*.5)),Vector3(leg,size.y,leg))
 	_box("timber",p+Vector3(0,.49,size.z*.46*bank),Vector3(size.x,.29,.22))
 	_box("timber",p+Vector3(0,maxf(size.y-.41,2.48),size.z*.46*front),Vector3(size.x,.36,.23))
 	if not stall:
-		if collision:
-			_room(p, size, bank)
-		else:
-			_box("lime",p+Vector3(0,size.y*.50,0),size-Vector3(.32,.48,.33))
+		_room(p,size,bank)
 		for x in [-0.29,0.29]:
 			var frame := p+Vector3(float(x)*size.x,size.y*.53,front*(size.z*.5+.012))
 			_box("timber",frame,Vector3(size.x*.249,.92,.14))
@@ -207,7 +238,7 @@ func _house(p: Vector3, size: Vector3, bank: float, stall: bool, collision := tr
 				_box("timber",frame+Vector3(float(mullion)*size.x*.24,0,front*.13),Vector3(.085,.70,.072))
 	else:
 		var counter := p+Vector3(0,.66,front*(size.z*.5-.14))
-		_box("timber",counter,Vector3(size.x*.82,.38,.56),collision)
+		_box("timber",counter,Vector3(size.x*.82,.38,.56),true)
 		for i in 4:
 			_box("honey",counter+Vector3((i-1.4)*.56,.28,.12),Vector3(.26,.28+(i%2)*.11,.28))
 	_roof(p+Vector3.UP*size.y,size.x,size.z,size.x*.197)
@@ -216,7 +247,7 @@ func _house(p: Vector3, size: Vector3, bank: float, stall: bool, collision := tr
 		_roof(p+Vector3.UP*(size.y+1.29),size.x*.62,size.z*.60,.81,"upper")
 
 
-## One unobstructed threshold on the inner side of each upper house.
+## One unobstructed threshold for each upper or lower house.
 ## Record the local doorway plane so tests can walk it from either bank.
 func _room(p: Vector3, size: Vector3, bank: float) -> void:
 	var width := size.x
@@ -240,12 +271,18 @@ func _room(p: Vector3, size: Vector3, bank: float) -> void:
 	_box("timber",p+Vector3.UP*(size.y-.04),Vector3(width,.08,size.z),true)
 	_box("red",back+Vector3(0,1.29,-bank*.13),Vector3(.95,1.14,.08))
 	_box("honey",back+Vector3(0,1.29,-bank*.2),Vector3(.61,.81,.07))
-	doorways.append(_district.transform * Transform3D(Basis(Vector3.UP,0. if bank>0. else PI),front))
+	var door := _district.transform * _frame * Transform3D(Basis(Vector3.UP,0. if bank>0. else PI),front)
+	if _frame == Transform3D.IDENTITY:
+		doorways.append(door)
+	else:
+		lower_doors.append(door)
 
 
 func _roof(at: Vector3, w: float, d: float, h: float, key := "roof") -> void:
 	# Shared low-poly curved hip profile; place scaled copies as instances.
 	_add(key,Transform3D(Basis.from_scale(Vector3(w+.82,h,d+.82)),at))
+	# Reveal the dark tile edge below a shallow, wind-offset snow skin.
+	_add("snow",Transform3D(Basis.from_scale(Vector3(w+.54,h,d+.58)),at+Vector3(.08,.087,.018)))
 	_box("timber",at+Vector3.UP*(h+.05),Vector3((w+.82)*.32,.13,.16))
 
 
@@ -267,7 +304,8 @@ func _foundation(top: Vector3, width: float) -> void:
 	if _mountain != null and _district.get_parent() != null:
 		var world := _district.transform * top
 		minimum = minf(top.y-.35,float(_mountain.land_face_y(world.x,world.z))-_district.position.y-.5)
-	_box("stone",Vector3(top.x,(top.y+minimum)*.5,top.z),Vector3(width,top.y-minimum,width*.87))
+	minimum=maxf(minimum,-6.5)
+	_box("timber",Vector3(top.x,(top.y+minimum)*.5,top.z),Vector3(width*.47,top.y-minimum,width*.47))
 
 
 func _ramp(a: Vector3, b: Vector3, w: float) -> void:
@@ -316,14 +354,14 @@ func _hit(tr: Transform3D, size: Vector3) -> void:
 	shape.size = size
 	var hit := CollisionShape3D.new()
 	hit.shape = shape
-	hit.transform = tr
+	hit.transform = _frame * tr
 	_district.add_child(hit)
 
 
 func _add(key: String, tr: Transform3D) -> void:
 	if not _parts.has(key):
 		_parts[key] = []
-	_parts[key].append(tr)
+	_parts[key].append(_frame * tr)
 
 
 func _emit() -> void:
@@ -332,7 +370,7 @@ func _emit() -> void:
 	for key: String in _parts:
 		var mult := MultiMesh.new()
 		mult.transform_format = MultiMesh.TRANSFORM_3D
-		mult.mesh = roof if key in ["roof","upper"] else cube
+		mult.mesh = roof if key in ["roof","upper","snow"] else cube
 		mult.instance_count = _parts[key].size()
 		for i in mult.instance_count:
 			mult.set_instance_transform(i,_parts[key][i])

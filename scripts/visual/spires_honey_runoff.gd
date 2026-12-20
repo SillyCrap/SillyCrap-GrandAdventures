@@ -1,9 +1,12 @@
 extends Node3D
-## First west-gorge honeyfall. The gold ribbon is seated directly on the
-## sampled north wall, from a high rock seam down to the actual gorge floor.
-## Scenic only: no physics, triggers, special lighting or screen pass.
-const RUN := [Vector2(13,-610),Vector2(18.7,-605),Vector2(22,-601),
-	Vector2(24.7,-596.6),Vector2(25.35,-592.0),Vector2(26.25,-590.5)]
+## Two distinct catchments. Control points are measured from the nearest
+## rope head pad in the gorge survey frame. Sample the actual triangles.
+const GORGE := preload("res://scripts/visual/spires_gorge.gd")
+const WEST := [Vector2(17.9,-27.8),Vector2(20.6,-25.),Vector2(21.9,-22.4),
+	Vector2(23.4,-18.6),Vector2(26.5,-13.8),Vector2(28.7,-6.3)]
+const EAST := [Vector2(17.2,-28.0),Vector2(18.9,-24.),Vector2(19.5,-22.),
+	Vector2(20.6,-18.6),Vector2(24.0,-15.5),Vector2(27.2,-6.2)]
+static var _shared: ShaderMaterial
 const SHADER_CODE := """
 shader_type spatial;
 render_mode cull_disabled, shadows_disabled, diffuse_burley;
@@ -29,8 +32,20 @@ var contact_mark := Vector3.ZERO
 
 func build(mountain: Node3D) -> Node3D:
 	name = "SpiresNorthHoneyfall"
-	source_mark = _at_ground(mountain,RUN.front(),0.10)
-	contact_mark = _at_ground(mountain,RUN[4],0.08)
+	_ribbon(mountain,WEST,0.)
+	var other = new()
+	other.name = "SpiresEastHoneyfall"
+	other._ribbon(mountain,EAST,GORGE.SPAN)
+	add_child(other)
+	return self
+
+
+func _ribbon(mountain:Node3D,path:Array,offset:float) -> void:
+	var run := PackedVector2Array()
+	for p:Vector2 in path:
+		run.append(GORGE.WEST+GORGE.AXIS*(p.x+offset)+GORGE.SIDE*p.y)
+	source_mark = _at_ground(mountain,run[0],0.10)
+	contact_mark = _at_ground(mountain,run[-1],0.08)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rails: Array[PackedVector3Array] = []
@@ -38,9 +53,9 @@ func build(mountain: Node3D) -> Node3D:
 	var steps := 0
 	var previous := source_mark
 	var travel := 0.0
-	for i in RUN.size()-1:
-		var a: Vector2 = RUN[i]
-		var b: Vector2 = RUN[i+1]
+	for i in run.size()-1:
+		var a: Vector2 = run[i]
+		var b: Vector2 = run[i+1]
 		var n := ceili(a.distance_to(b) / 0.46)
 		for j in range(0 if i==0 else 1,n+1):
 			var t := float(j)/n
@@ -52,8 +67,8 @@ func build(mountain: Node3D) -> Node3D:
 			along.append(travel)
 			var row := PackedVector3Array()
 			var u := float(steps)
-			var width := (.50+.17*sin(u*.64)+.085*sin(u*1.82)) * lerpf(.14,1.0,smoothstep(0.,2.5,u))
-			if i==RUN.size()-2: width = lerpf(.57,1.27,t)*(1.0-.72*pow(t,3.))
+			var width := (1.14+.19*sin(u*.64)+.09*sin(u*1.82)) * lerpf(.14,1.0,smoothstep(0.,2.5,u))
+			if i==run.size()-2: width = lerpf(1.1,2.12,t)*(1.0-.72*pow(t,3.))
 			for k in 5:
 				var across := float(k)*.5-1.0
 				var pitch := (0.04*sin(u*.91+float(k)*1.65))*absf(across)
@@ -72,14 +87,14 @@ func build(mountain: Node3D) -> Node3D:
 	var mesh := MeshInstance3D.new()
 	mesh.name = "SpiresGroundedHoneyRibbon"
 	mesh.mesh = st.commit()
-	var sh := Shader.new()
-	sh.code = SHADER_CODE
-	var mat := ShaderMaterial.new()
-	mat.shader = sh
-	mesh.material_override = mat
+	if not _shared:
+		var sh := Shader.new()
+		sh.code = SHADER_CODE
+		_shared = ShaderMaterial.new()
+		_shared.shader = sh
+	mesh.material_override = _shared
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mesh)
-	return self
 
 func _at_ground(mountain: Node3D,p: Vector2, lift: float) -> Vector3:
 	return Vector3(p.x,mountain.land_face_y(p.x,p.y)+lift,p.y)

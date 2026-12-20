@@ -28,6 +28,12 @@ const EYES := {
 # Fixed player, eye, target and vertical FOV. Keep gameplay fog and both
 # characters in the world. Use the same order before and after a change.
 const APPROACHES := {
+	"spires_street": [Vector3(13.29,100.7,-550.90),Vector3(13.36,102.34,-554.2),Vector3(11.6,101.96,-546.18),66.],
+	"spires_gorge": [Vector3(66.8,107.42,-589.04),Vector3(100.52,114,-553.94),Vector3(85.68,103,-605.88),54.],
+	"spires_valley": [Vector3(5.77,106.66,-571.56),Vector3(37.51,114.8,-537.48),Vector3(22.4,103.1,-588),54.],
+	"spires_wind": [Vector3(5.77,106.66,-571.56),Vector3(33.21,115.1,-551),Vector3(22.4,104,-588),59.],
+	"spires_east": [Vector3(55,105.2,-594),Vector3(95.57,114,-571.26),Vector3(85,104,-608),58.],
+	"spires_takeoff": [Vector3(6.05,107.25,-571.63),Vector3(1.44,108.55,-570.32),Vector3(26.18,107.4,-577.39),65.],
 	"camp_gate": [Vector3(-14.4,3.5,35.52),Vector3(-10.6,4.55,35.46),Vector3(-20.2,7.08,35.52),64.],
 	"camp_yard": [Vector3(-22.7,5.46,39.15),Vector3(-22.84,8.71,43.7),Vector3(-22.3,6.99,30.51),62.],
 	"camp_wide": [Vector3(-22.7,5.46,39.15),Vector3(-10.4,14,52.8),Vector3(-21.7,5.28,36.5),59.],

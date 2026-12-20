@@ -9,6 +9,7 @@ class_name HighMountain
 ##   (the boxing ring, the bear's cave, the treasure), up above the clouds.
 ## The trail is shared with the town's terrain (trail_shape) so the way up from the camp runs straight on.
 
+const SPIRES_GORGE := preload("res://scripts/visual/spires_gorge.gd")
 const FORTRESS := preload("res://scripts/wind_bell_fortress.gd")
 
 const X0 := -260.0
@@ -84,6 +85,7 @@ func build(level) -> HighMountain:
 		var pa := Vector3(a[0], a[2], a[1]); var pb := Vector3(b[0], b[2], b[1])
 		var dir := (pb - pa); dir.y = 0; dir = dir.normalized()
 		var rb := RopeBridge.new().build(pa + dir * (a[3] - 1.5) + Vector3(0, 0.05, 0), pb - dir * (b[3] - 1.5) + Vector3(0, 0.05, 0), 1.2)
+		SPIRES_GORGE.thresholds(rb)
 		add_child(rb)
 		bridges.append(rb)
 	_plant()
@@ -199,7 +201,7 @@ static func shape(x: float, z: float, h: float) -> float:
 			best = dd2; ty = lerpf(TRAIL[i].z, TRAIL[i + 1].z, t2)
 	if best < TRAIL_W * 3.2:
 		h = lerpf(h, ty, 1.0 - smoothstep(TRAIL_W, TRAIL_W * 3.2, best))
-	return MountGloomWharf.gorge_height(x, z, h)
+	return MountGloomWharf.gorge_height(x, z, SPIRES_GORGE.grade(x,z,h))
 
 
 ## The stretch of trail from point [i] that the rope bridges carry (not carved: it's over the gorges).
