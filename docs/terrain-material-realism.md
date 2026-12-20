@@ -159,3 +159,25 @@ byte-identical to the first bake. Use it as an sRGB albedo only, with mipmaps.
 For the East Freight footing study, audition the existing stone batch and
 keep its snow/fog, deck wood, iron, rock anchors, collision, and surrounding
 terrain unchanged. Closing the trial does not replace any live material.
+
+### Per-scene atlas profiles
+
+The same crop now bakes three explicit presets, each with a separate normal
+strength: `warm` for dry masonry, `cloud-dock` for cold and more defined footing
+edges, and `jade-valley` for darker stone with quieter relief. Example:
+
+```sh
+python tools/bake_cliff_atlas_patch.py \
+  Meshy_AI_Cliff_and_Gorge_Town_20261216_texture.zip jade_stone_color.png \
+  --profile jade-valley --normal-out jade_stone_normal_gl.png
+```
+
+The optional OpenGL (+Y) normal filters out broad baked light and suppresses
+pixel-grain before taking periodic gradients. It is a color-derived relief
+approximation, not measured depth. Import color as sRGB, normal as linear,
+and enable mipmaps and repeating for both. `scripts/visual/atlas_stone_material.gd`
+returns a local duplicate of the existing snowy shader, keeping its snow and
+lighting, with per-scene scale/roughness. It does not mutate a global material.
+The Cloud Dock variant was checked on the isolated, authored East Freight
+footing mesh in Godot Compatibility. The complete live scene render did not
+finish; no scene is opted into this material yet.
