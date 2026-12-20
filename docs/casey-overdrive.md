@@ -16,3 +16,11 @@ The sprint bottle clears the pouch lip, then trails close to saddle height on a 
 The crown’s fore and nape tips have separate damped responses driven by Casey’s head movement and sprint. The scalp remains attached to his head. The front joints use narrower weight transitions along the actual creases, so the hoof and long leg sections hold their shape when he folds.
 
 Nine larger locks have two articulated segments each. Their free points retain previous world-space positions, feel inertia, damping and gusts, and project back to fixed segment lengths; their roots follow Casey’s head. The playable walk uses the original separately baked `.res` clip rebased to the upgraded limb parents. The NPC still uses the original walk directly. The regression compares equivalent stock and rebuilt joint poses, measures both front-hoof sweeps in Main, and checks the loose hair tips move without pulling the roots.
+
+## Articulated walk
+
+The playable rig has separate skinned pastern and coffin joints below each fetlock, eight additional pivots total. The regular walk adds staggered carpal and hock flexion, fetlock loading, and a hoof roll at toe-off rather than rotating the lower leg and hoof as one piece. The regular walk does not use the sprint’s front-leg buckle. NPC animation, movement and collision are unchanged.
+
+After step 3 above, save a copy of the pre-hoof rig and run `python tools/casey/digital_joints.py casey_before_digits.glb casey_overdrive.glb`. The source and destination are local scratch paths. The full Main regression also checks the hierarchy and that all eight pivots actually flex during the walk.
+
+Anatomical reference: [University of Minnesota College of Veterinary Medicine, thoracic limb dissection](https://vanat.ahc.umn.edu/ungDissect/Lab03/Lab03.html) and [Kentucky 4-H skeletal parts](https://afs.mgcafe.uky.edu/files/conformation_external_skeletal_parts_updated_2019.pdf).

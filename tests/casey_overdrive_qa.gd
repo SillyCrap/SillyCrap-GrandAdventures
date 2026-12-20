@@ -23,7 +23,11 @@ func compare_actual_walk_clips() -> bool:
 	var sk1 := new.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
 	var walk := preload("res://scripts/character_walk.gd")
 	walk.apply(a0,"casey")
-	walk.apply(a1,"casey",sk1)
+	var compare_lib := a1.get_animation_library(&"").duplicate() as AnimationLibrary
+	compare_lib.remove_animation(&"walk")
+	compare_lib.add_animation(&"walk",walk._rebase_casey_walk(a0.get_animation("walk"),sk1,false))
+	a1.remove_animation_library(&"")
+	a1.add_animation_library(&"",compare_lib)
 	a0.play("walk")
 	a1.play("walk")
 	var longest := a0.get_animation("walk").length
@@ -87,11 +91,25 @@ func run() -> void:
 	var walk_skeleton: Skeleton3D = walker.get_skeleton()
 	var limbs := [walk_skeleton.find_bone("forefetlock.L"),walk_skeleton.find_bone("forefetlock.R")]
 	var walk_probes: Array[Vector4] = []
+	var digit_angles: Array[float] = []
+	var digits: Array[int] = []
+	for end in ["fore","hind"]:
+		for side in ["L","R"]:
+			var fetlock := walk_skeleton.find_bone(end+"fetlock."+side)
+			var pastern := walk_skeleton.find_bone(end+"pastern."+side)
+			var coffin := walk_skeleton.find_bone(end+"coffin."+side)
+			if not check(mini(pastern,coffin)>=0 and walk_skeleton.get_bone_parent(pastern)==fetlock and walk_skeleton.get_bone_parent(coffin)==pastern,"missing articulated hoof hierarchy"):return
+			digits.append_array([pastern,coffin])
+			digit_angles.append_array([0.0,0.0])
 	walker.modification_processed.connect(func():
 		if p.cur_anim=="walk" and walker.blend==0.0:
 			var l := walk_skeleton.get_bone_global_pose(limbs[0]).origin
 			var r := walk_skeleton.get_bone_global_pose(limbs[1]).origin
-			walk_probes.append(Vector4(l.z,r.z,l.y,r.y)))
+			walk_probes.append(Vector4(l.z,r.z,l.y,r.y))
+			for i in digits.size():
+				var rest := walk_skeleton.get_bone_rest(digits[i]).basis.get_rotation_quaternion()
+				var actual := walk_skeleton.get_bone_pose_rotation(digits[i])
+				digit_angles[i]=maxf(digit_angles[i],rest.angle_to(actual)))
 	p.forced={"move":Vector3.RIGHT*.34}
 	await ticks(75)
 	var gmin := Vector4(INF,INF,INF,INF)
@@ -99,6 +117,8 @@ func run() -> void:
 	for sample in walk_probes:
 		gmin=Vector4(minf(gmin.x,sample.x),minf(gmin.y,sample.y),minf(gmin.z,sample.z),minf(gmin.w,sample.w))
 		gmax=Vector4(maxf(gmax.x,sample.x),maxf(gmax.y,sample.y),maxf(gmax.z,sample.z),maxf(gmax.w,sample.w))
+	print("CASEY DIGITAL JOINTS: eight independently animated pastern and coffin pivots ",digit_angles)
+	if not check(digit_angles.min()>.11,"hoof joints existed but did not flex during gameplay"):return
 	var sweep := gmax-gmin
 	print("CASEY ACTUAL WALK: samples ",walk_probes.size()," forward sweeps ",sweep.x," / ",sweep.y," plants ",gmin.z," / ",gmin.w)
 	if not check(walk_probes.size()>=45 and sweep.x>.08 and sweep.y>.08 and gmin.z<.13 and gmin.w<.13,"front hooves still curled or not walking in Main"):return
