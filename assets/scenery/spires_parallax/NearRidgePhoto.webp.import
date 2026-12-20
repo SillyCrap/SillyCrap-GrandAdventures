@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://63f32ip8tnqk"
-path="res://.godot/imported/FarNeedles.webp-78085b5bd5985ecd0dc680fdc5b981eb.ctex"
+uid="uid://dxhuk8nclp7me"
+path="res://.godot/imported/NearRidgePhoto.webp-752b67148871399acea106dbb4df37d1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/scenery/spires_parallax/FarNeedles.webp"
-dest_files=["res://.godot/imported/FarNeedles.webp-78085b5bd5985ecd0dc680fdc5b981eb.ctex"]
+source_file="res://assets/scenery/spires_parallax/NearRidgePhoto.webp"
+dest_files=["res://.godot/imported/NearRidgePhoto.webp-752b67148871399acea106dbb4df37d1.ctex"]
 
 [params]
 

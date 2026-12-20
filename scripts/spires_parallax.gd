@@ -1,14 +1,15 @@
 extends RefCounted
-## Two original, independently baked skyline layers. These only add a
+## Two photographic mountain layers. These only add a
 ## distant view in the Spires; the existing mountains remain full 3D.
 const ANCHOR := Vector3(25.0,162.0,-524.0)
 const FORWARD := Vector3(.749,0,-.663)
 const GATE := Vector3(29.0,121.0,-564.0)
-# name, distance, sideways, center height, width, mist, mesh seed
+# Stable node name, distance, sideways, center height, width, bake mist, bake seed.
 const LAYERS := [
-	["FarNeedles",346.0,239.0,170.0,310.0,.77,1087],
-	["NearNeedles",253.0,150.0,151.0,233.0,.47,1193],
+	["FarNeedles",346.0,203.0,176.0,350.0,.77,1087],
+	["NearNeedles",253.0,160.0,120.0,276.0,.47,1193],
 ]
+const PHOTO_FILES := ["FarRidgePhoto", "NearRidgePhoto"]
 const DIR := "res://assets/scenery/spires_parallax/"
 
 
@@ -19,8 +20,8 @@ static func install(level: Node3D, load_images := true, preview_textures: Array[
 		return level.get_node("SpiresSkylineParallax") as Node3D
 	var textures := preview_textures.duplicate()
 	if textures.is_empty():
-		for row: Array in LAYERS:
-			var path := DIR + str(row[0]) + ".webp"
+		for photo: String in PHOTO_FILES:
+			var path := DIR + photo + ".webp"
 			if not ResourceLoader.exists(path):
 				return null
 			var texture := load(path) as Texture2D
@@ -51,7 +52,7 @@ static func install(level: Node3D, load_images := true, preview_textures: Array[
 		material.render_priority = i
 		material.set_shader_parameter("ridge_image", textures[i])
 		material.set_shader_parameter("gate_center", GATE)
-		material.set_shader_parameter("layer_opacity", .76 if i==0 else .92)
+		material.set_shader_parameter("aerial_perspective", .31 if i == 0 else .12)
 		card.material_override = material
 		parent.add_child(card)
 	return parent
@@ -62,7 +63,14 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 uniform sampler2D ridge_image : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec3 gate_center;
-uniform float layer_opacity = 1.;
+uniform float aerial_perspective = .20;
+float puff_noise(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	f = f*f*(3.0 - 2.0*f);
+	vec4 n = fract(sin(vec4(i.x + i.y*57., i.x + 1. + i.y*57.,
+		i.x + (i.y+1.)*57., i.x + 1. + (i.y+1.)*57.))*43758.5453);
+	return mix(mix(n.x,n.y,f.x),mix(n.z,n.w,f.x),f.y);
+}
 void fragment() {
 	vec3 eye = CAMERA_POSITION_WORLD - gate_center;
 	float gate = (1.-smoothstep(67.,121.,length(eye.xz))) *
@@ -70,8 +78,24 @@ void fragment() {
 	if (gate < .004) { discard; }
 	vec2 uv = UV;
 	vec4 ridge = texture(ridge_image,uv);
-	vec3 straight=clamp(ridge.rgb/pow(max(ridge.a,.16),.62),0.,1.);
-	ALBEDO=mix(ridge.rgb,mix(straight,vec3(.64,.72,.82),.26),1.-smoothstep(.52,1.,ridge.a));
-	ALPHA=ridge.a*layer_opacity*gate*(1.-smoothstep(.59,.92,uv.y));
+	float foot = smoothstep(.39, .80, uv.y);
+	float edge = smoothstep(.015, .15, uv.x) * (1. - smoothstep(.87, .985, uv.x));
+	// Import keeps straight alpha with colour bled to the cutout boundary.
+	// Warm highlight/cool air: don't flatten the darker photographic gullies.
+	float luma = dot(ridge.rgb, vec3(.2126, .7152, .0722));
+	vec3 stone = mix(ridge.rgb, vec3(luma), .14) * vec3(1.07, 1.01, .97);
+	vec3 mountain = mix(stone, vec3(.56,.64,.74), aerial_perspective + foot * .32);
+	float mountain_a = ridge.a * (1. - smoothstep(.47, .86, uv.y));
+	// A bank of low, soft-edged cloud lies in front of the range's cropped
+	// foot. Bake no sky into the photo and add no draw calls or world fog.
+	vec2 cloud_uv = vec2(uv.x*6.1 + TIME*.025 + aerial_perspective*13., uv.y*10.);
+	float billow = puff_noise(cloud_uv) * .73 + puff_noise(cloud_uv*2.16)*.27;
+	float bank_top = .61 + .10*(billow-.5);
+	float cloud_a = smoothstep(bank_top-.07,bank_top+.042,uv.y) *
+		(1.-smoothstep(.78,.96,uv.y)) * mix(.37,.78,billow);
+	vec3 cloud = mix(vec3(.66,.73,.81), vec3(.87,.91,.94), billow);
+	float cover = cloud_a + mountain_a*(1.-cloud_a);
+	ALBEDO = (cloud*cloud_a + mountain*mountain_a*(1.-cloud_a))/max(cover,.001);
+	ALPHA = cover * gate * edge;
 }
 """

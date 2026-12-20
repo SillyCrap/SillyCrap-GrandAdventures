@@ -24,9 +24,17 @@ func run() -> void:
 	for layer in [first,second]:
 		var mat := layer.material_override as ShaderMaterial
 		var image: Texture2D = mat.get_shader_parameter("ridge_image")
+		var pixels := image.get_image()
+		if pixels.is_compressed():
+			pixels.decompress()
+		if not check(image.resource_path.ends_with("RidgePhoto.webp")
+				and pixels.get_pixel(768, 3).a < 0.02
+				and pixels.get_pixel(768, 470).a > .98, "Photographic ridge lost its sky alpha / opaque rock"):
+			return
 		if not check(layer.mesh is QuadMesh and layer.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				and image.get_size()==Vector2(1536,1024) and image.get_image().has_mipmaps()
-				and mat.shader.code.contains("CAMERA_POSITION_WORLD"),"Missing quality image, per-camera gate, or hard geometry exclusion"):
+				and mat.shader.code.contains("CAMERA_POSITION_WORLD")
+				and mat.shader.code.contains("float cloud_a"),"Missing quality image, per-camera gate, or hard geometry exclusion"):
 			return
 	if not check(cards.find_children("*","CollisionObject3D",true,false).is_empty(),"Parallax cannot affect collision"):
 		return
