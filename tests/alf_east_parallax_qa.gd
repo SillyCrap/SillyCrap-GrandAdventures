@@ -59,6 +59,20 @@ func run()->void:
 	if not check(not root.get_world_3d().direct_space_state.intersect_ray(floor_query).is_empty(),
 		"Existing farm rim lacked its original solid floor"):
 		return
+	# At dusk/mist the photos take the same scene light and fog palette as
+	# the existing valley; never leave either layer in baked daylight.
+	var test_fog := Color(.66,.49,.52)
+	var test_sun := Color(.97,.68,.49)
+	g.env.fog_light_color=test_fog
+	g.sun.light_color=test_sun
+	vista._process(.4)
+	for layer:Node3D in cards.get_children():
+		var mat:ShaderMaterial=layer.material_override
+		if not check(mat.get_shader_parameter("valley_fog").is_equal_approx(test_fog)
+				and mat.get_shader_parameter("valley_sun").is_equal_approx(test_sun),
+				"An Alf photo stopped matching the valley's live fog or sun"):
+			return
+	print("ALF LIVE GRADE PASS: both photo layers follow the same valley fog and sunlight")
 	print("ALF EAST PHOTO PASS: original farm floor, turtle and cloud sea retained; complete desktop pair behind turtle; near/far parallax")
 	g.queue_free()
 	await process_frame

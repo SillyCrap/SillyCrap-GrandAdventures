@@ -79,6 +79,9 @@ uniform sampler2D ridge_image : source_color, filter_linear_mipmap, repeat_disab
 uniform vec3 gate_center;
 uniform float photo_residency = 1.;
 uniform float aerial_perspective = .20;
+uniform vec4 valley_fog : source_color = vec4(.58,.66,.76,1.);
+uniform vec4 valley_sun : source_color = vec4(1.,.95,.91,1.);
+uniform float valley_haze = 1.0;
 uniform vec2 stone_fade = vec2(.40,.74);
 uniform float cloud_top = .52;
 uniform float cloud_bottom = .86;
@@ -102,11 +105,16 @@ void fragment() {
 	vec4 ridge = texture(ridge_image,uv);
 	float foot = smoothstep(.39, .80, uv.y);
 	float edge = smoothstep(.015, .15, uv.x) * (1. - smoothstep(.87, .985, uv.x));
-	// Import keeps straight alpha with colour bled to the cutout boundary.
-	// Warm highlight/cool air: don't flatten the darker photographic gullies.
+	// Remap the photo's bright snow and darkest gullies to the same
+	// illumination/haze family as EasternValeVista. Preserve fine contrast.
 	float luma = dot(ridge.rgb, vec3(.2126, .7152, .0722));
-	vec3 stone = mix(ridge.rgb, vec3(luma), .18 + aerial_perspective*.57) * vec3(1.03, 1.015, .99);
-	vec3 mountain = mix(stone, vec3(.54,.63,.75), aerial_perspective + foot * .32);
+	float baked_warmth = smoothstep(.018,.21,ridge.r-ridge.b);
+	float desaturate = clamp(.20 + aerial_perspective*.58 + baked_warmth*.42,0.,.88);
+	vec3 stone = mix(ridge.rgb, vec3(luma), desaturate);
+	vec3 air = mix(vec3(.295,.425,.57),valley_fog.rgb,.27);
+	vec3 light = mix(vec3(.89,.94,1.),valley_sun.rgb,.24);
+	float haze = clamp(aerial_perspective*valley_haze + foot*.30,0.,.84);
+	vec3 mountain = mix(stone*light, air, haze);
 	float mountain_a = ridge.a * (1. - smoothstep(stone_fade.x, stone_fade.y, uv.y));
 	// A bank of low, soft-edged cloud lies in front of the range's cropped
 	// foot. Bake no sky into the photo and add no draw calls or world fog.
@@ -115,7 +123,9 @@ void fragment() {
 	float bank_top = cloud_top + .10*(billow-.5);
 	float cloud_a = smoothstep(bank_top-.07,bank_top+.042,uv.y) *
 		(1.-smoothstep(cloud_bottom-.14,cloud_bottom,uv.y)) * mix(.34,.63,billow);
-	vec3 cloud = mix(vec3(.66,.73,.81), vec3(.87,.91,.94), billow);
+	vec3 cloud_dark = mix(vec3(.48,.57,.69),valley_fog.rgb,.48);
+	vec3 cloud_light = mix(vec3(.79,.85,.91),valley_sun.rgb,.14);
+	vec3 cloud = mix(cloud_dark,cloud_light,billow);
 	float cover = cloud_a + mountain_a*(1.-cloud_a);
 	ALBEDO = (cloud*cloud_a + mountain*mountain_a*(1.-cloud_a))/max(cover,.001);
 	ALPHA = cover * gate * edge * photo_residency;

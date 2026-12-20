@@ -166,6 +166,16 @@ func _process(dt: float) -> void:
 	var toward_sun := light.global_basis.z.normalized()
 	_cloud_sea.weather(env.fog_light_color,toward_sun)
 	_cloud_turtle.weather(env.fog_light_color,toward_sun)
+	# Both photographic layers use the same time-of-day air and cloud palette
+	# as the original valley, without changing the camera or playable fog.
+	var photographs := get_parent().get_node_or_null("AlfEastSkylineParallax")
+	if photographs:
+		for card in photographs.get_children():
+			var surface := (card as MeshInstance3D).material_override as ShaderMaterial
+			if surface:
+				surface.set_shader_parameter("valley_fog",env.fog_light_color)
+				surface.set_shader_parameter("valley_sun",light.light_color)
+				surface.set_shader_parameter("valley_haze",strength)
 
 
 static func _xz(u: float, v: float) -> Vector2:
