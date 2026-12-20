@@ -6,6 +6,8 @@ config_version=5
 config/quit_on_go_back=false
 
 config/name="The Grand Adventures of Stiffles & Larry"
+config/icon="res://assets/branding/grandadventures.png"
+config/windows_native_icon="res://assets/branding/grandadventures.ico"
 config/description="Mountain Mayhem: a couch co-op climb for a goat and a llama."
 config/version="0.1.0"
 run/main_scene="res://scenes/main.tscn"
@@ -48,3 +50,4 @@ wind={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
 }
+
