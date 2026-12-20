@@ -13,7 +13,7 @@ const ROLL_FINISH := preload("res://shaders/horny_weed_roll.gdshader")
 const VAPOR := preload("res://shaders/spatial_vapor.gdshader")
 const WHIPS := preload("res://shaders/brazier_smoke_whips.gdshader")
 const ROLL_TIP := Vector3(.107,.834,-.138)
-const PLUME_SIZE := Vector3(.76,1.36,.76)
+const PLUME_SIZE := Vector3(1.94,1.36,1.94)
 static var _shell: ArrayMesh
 static var _coal_mesh: Mesh
 static var _ember_material: StandardMaterial3D
@@ -53,6 +53,7 @@ func _ready() -> void:
 	_vapor.visibility_range_end = 28.0
 	add_child(_vapor)
 	_add_whips()
+	_vapor.material_override.set_shader_parameter("seed", _phase_seed())
 	_add_rolled_horny_weed()
 	add_child(FINISH.plinth())
 	set_ignited(_ignited)
@@ -85,11 +86,16 @@ func _process(dt: float) -> void:
 
 func _follow_wind(world_gust: Vector3, elapsed: float) -> void:
 	var local := global_basis.orthonormalized().inverse() * world_gust
-	var aim := Vector2(local.x,local.z).limit_length(3.0) * .082
+	var aim := Vector2(local.x,local.z).limit_length(3.0) * .126
 	_drift = _drift.lerp(aim,1.0 - exp(-elapsed * 4.8))
 	# Use the current material: Summit may have adjusted its rise speed.
 	_vapor.material_override.set_shader_parameter("drift",_drift)
 	_whips.material_override.set_shader_parameter("downwind",_drift * PLUME_SIZE.x)
+	_whips.material_override.set_shader_parameter("rise",_vapor.material_override.get_shader_parameter("rise"))
+
+
+func _phase_seed() -> float:
+	return fposmod(global_position.x * .29 + global_position.z * .43,1.0)
 
 
 func _add_whips() -> void:
@@ -112,12 +118,13 @@ func _add_whips() -> void:
 	_whips.name = "HoneySmokeWhips"
 	_whips.mesh = _whip_mesh
 	_whips.position = ROLL_TIP
-	_whips.custom_aabb = AABB(Vector3(-1.65,0,-1.65),Vector3(3.3,1.35,3.3))
+	_whips.custom_aabb = AABB(Vector3(-.96,0,-.96),Vector3(1.92,1.36,1.92))
 	_whips.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_whips.visibility_range_end = 17.0
 	var ink := ShaderMaterial.new()
 	ink.shader = WHIPS
-	ink.set_shader_parameter("phase_seed", fposmod(global_position.x*.29 + global_position.z*.43,1.0))
+	ink.set_shader_parameter("phase_seed", _phase_seed())
+	ink.set_shader_parameter("plume_height", PLUME_SIZE.y)
 	_whips.material_override = ink
 	add_child(_whips)
 
@@ -230,10 +237,11 @@ func _make_mesh() -> void:
 	_plume_mat = ShaderMaterial.new()
 	_plume_mat.shader = VAPOR
 	_plume_mat.set_shader_parameter("column", true)
-	_plume_mat.set_shader_parameter("drift_exponent",1.28)
+	_plume_mat.set_shader_parameter("checkpoint_flow",true)
+	_plume_mat.set_shader_parameter("checkpoint_extent",Vector2(PLUME_SIZE.x,PLUME_SIZE.z))
 	_plume_mat.set_shader_parameter("shade", Color("#a77349"))
 	_plume_mat.set_shader_parameter("light_tint", Color("#f6d4a3"))
-	_plume_mat.set_shader_parameter("density", 6.5)
+	_plume_mat.set_shader_parameter("density", 8.3)
 	_plume_mat.set_shader_parameter("rise", .78)
 	_plume_mat.set_shader_parameter("view_end", 28.0)
 	_plume_mesh = BoxMesh.new()

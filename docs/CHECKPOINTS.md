@@ -25,8 +25,12 @@ tarnish and scratches. The original rolled Horny Weed model keeps its
 painted UVs and matte leaf fibers. Only the amber honey glows when the
 checkpoint lights, with a warm local light and honey-colored 3D smoke from
 the rolled tip. The plume leans into the local mountain wind, and two
-long, tapered ribbons unfurl and twist downwind. The ribbons are
-close-range accents; the softer plume remains visible from farther away.
+long, tapered ribbons ride the same moving spine as the volumetric plume.
+The ribbons narrow, roll and dissolve into the vapor instead of peeling off
+as a separate effect. Only the soft volume is drawn from farther away.
+The timing and silhouette take cues from
+[hand-drawn incense studies](https://draw.love-ink-llc.com/animatefx/BCAFXContent/BCAFX_Level-01/0103_03_Smoke.html)
+and [Donna McAvoy’s wispy smoke study](https://www.donnamcavoy.com/2dfx).
 The slate, bowl and roll are decorative: the trigger and
 all five surveyed return pads are unchanged. The internal `Campfire`
 class and save keys retain their names for compatibility.

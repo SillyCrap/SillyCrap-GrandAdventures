@@ -67,10 +67,19 @@ func run() -> void:
 	assert(float(cold.get_shader_parameter("honey_ignited"))==0.0,"Igniting one brazier must not light other rolls")
 	var whips := (site.brazier as Node3D).get_node("HoneySmokeWhips") as MeshInstance3D
 	assert(whips.visible and whips.mesh.get_faces().size()==240,"Two rendered ribbon accents")
+	var volume_m := site.brazier._vapor.material_override as ShaderMaterial
+	var whips_m := whips.material_override as ShaderMaterial
+	assert(volume_m.get_shader_parameter("checkpoint_flow"), "Checkpoint should opt in to shared smoke spine")
+	assert(is_equal_approx(float(volume_m.get_shader_parameter("seed")), float(whips_m.get_shader_parameter("phase_seed"))))
 	site.brazier._follow_wind(Vector3(2,0,0),2.0)
 	assert((site.brazier._vapor.material_override.get_shader_parameter("drift") as Vector2).x>.15)
 	assert((whips.material_override.get_shader_parameter("downwind") as Vector2).x>.11)
 	site.brazier._follow_wind(Vector3(-2,0,0),2.0)
+	var extent: Vector2 = volume_m.get_shader_parameter("checkpoint_extent")
+	var normalized_drift: Vector2 = volume_m.get_shader_parameter("drift")
+	var ribbon_drift: Vector2 = whips_m.get_shader_parameter("downwind")
+	assert(ribbon_drift.is_equal_approx(normalized_drift * extent), "Both shaders must bend by the same metres")
+	assert(is_equal_approx(float(volume_m.get_shader_parameter("rise")), float(whips_m.get_shader_parameter("rise"))))
 	assert((site.brazier._vapor.material_override.get_shader_parameter("drift") as Vector2).x<-.15)
 	assert((whips.material_override.get_shader_parameter("downwind") as Vector2).x<-.11)
 	site.brazier.set_ignited(false)
