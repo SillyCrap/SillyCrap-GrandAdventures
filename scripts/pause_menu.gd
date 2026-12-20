@@ -1156,7 +1156,8 @@ const BLURBS := {
 	"Belton": "Punches first. Asks about chicks later.",
 	"Alf": "Whistles everywhere. His guitar stops the whole town.",
 	"Casey": "Never walks in a straight line. Never puts the bottle down.",
-	"Cheeks": "Leader of the chicks. Commands a pecking squad.",
+	"Cheeks": "Leader of the chicks. Commands his squad at Chick Camp.",
+	"Chef Whiskers": "In local split-screen, face a friend and tap Action for a honey slap.",
 	"Walter": "Can fly. Chooses not to. Leads the penguin line.",
 	"Granny Ram": "Listens to her wind chime. Hits like a truck.",
 	"Ralph": "Flips everybody off. Thinks it's hilarious.",
@@ -1164,7 +1165,7 @@ const BLURBS := {
 }
 const KITS := {
 	"goat": "High jump + double jump\nX: headbutt (smashes ice)",
-	"llama": "Fastest runner\nX: fart-glide",
+	"llama": "Fast runner + double jump\nX: fart-glide",
 }
 var char_i := 0
 var char_name_label: Label
@@ -1269,9 +1270,11 @@ func _char(i: int, dir: int) -> void:
 	for o in main.players:
 		if o != pl and not o.leaving and o.pet.char_name == d.name:
 			who_has = "P%d" % o.slot
-	char_taken.text = "You're playing them" if mine else ("Taken by %s" % who_has if who_has != "" else "")
-	char_taken.add_theme_color_override("font_color", Color(0.6, 1.0, 0.6) if mine else Color(1.0, 0.55, 0.45))
-	pick_button.disabled = who_has != "" or mine
+	var can_mirror: bool = main.local_split_menu_mode()
+	var claim := ("Also played by %s" if can_mirror else "Taken by %s") % who_has
+	char_taken.text = "You're playing them" if mine else (claim if who_has != "" else "")
+	char_taken.add_theme_color_override("font_color", Color(0.6, 1.0, 0.6) if mine or can_mirror else Color(1.0, 0.55, 0.45))
+	pick_button.disabled = mine or (who_has != "" and not can_mirror)
 	pick_button.text = "Play as %s" % d.name
 	for c in turntable.get_children():
 		c.queue_free()

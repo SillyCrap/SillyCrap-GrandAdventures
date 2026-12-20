@@ -5,7 +5,7 @@ class_name Characters
 ## All characters have a second jump; Walter flaps. Goat kit has a higher first hop and X headbutt.
 ## Llama kit has faster ground movement and X glide.
 ## The townsfolk play in their own bodies (assets/models/folk, made 1 m tall: [height] sizes them).
-## Not playable: the honey-thief cats, the rats, the bear, Medusa and the queen bee (the town and the trouble).
+## Chef Whiskers uses the dock chef rig. Other cats, rats, Bear, Medusa and the Queen Bee remain NPCs.
 
 const ALL := [
 	{"name": "Stiffles", "model": "stiffles", "kit": "goat", "tint": Color(1, 1, 1), "color": Color(0.95, 0.75, 0.3)},
@@ -19,6 +19,7 @@ const ALL := [
 	{"name": "Granny Ram", "model": "ram", "folk": true, "height": 1.15, "voice": "ram", "pitch": 0.85, "kit": "goat", "color": Color(0.85, 0.85, 0.8)},
 	{"name": "Ralph", "model": "ralph", "folk": true, "height": 0.9, "voice": "ralph", "pitch": 1.0, "kit": "goat", "color": Color(0.45, 0.8, 0.3)},
 	{"name": "Gomez", "model": "gomez", "folk": true, "height": 1.25, "voice": "gomez", "pitch": 1.0, "kit": "llama", "color": Color(0.6, 0.5, 0.4)},
+	{"name": "Chef Whiskers", "model": "cat_frantic", "folk": true, "height": 0.95, "voice": "rat", "pitch": 1.25, "kit": "goat", "color": Color(0.91, 0.62, 0.30)},
 ]
 const MAX_PLAYERS := 5
 

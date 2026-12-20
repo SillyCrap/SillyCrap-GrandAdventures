@@ -60,6 +60,9 @@ func _ready() -> void:
 func host() -> bool:
 	if mode != Mode.OFF:
 		return mode == Mode.HOST
+	if main.has_mirror_assignments():
+		status = "Choose different characters before starting LAN play."
+		return false
 	peer = ENetMultiplayerPeer.new()
 	if peer.create_server(PORT, MAX_GUESTS) != OK:
 		status = "Couldn't open the game to the network."
@@ -219,6 +222,9 @@ func look() -> void:
 
 
 func join(address: String) -> bool:
+	if main.has_mirror_assignments():
+		status = "Choose different characters before joining LAN play."
+		return false
 	stop_looking()
 	peer = ENetMultiplayerPeer.new()
 	if peer.create_client(address, PORT) != OK:

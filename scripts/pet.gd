@@ -1152,7 +1152,56 @@ func _press(at: Vector3, radius: float, strength: float, heap := 0.35) -> void:
 
 
 ## The tap / hold moves on ACTION (see the top of this file).
+var _chef_slap_until := 0.0
+var _chef_slap_ready := 0.0
+
+
+## A close, aimed paw swipe in local co-op, not the NPC honey theft.
+func _chef_slap() -> bool:
+	var main = get_tree().get_first_node_in_group(GameGraphics.HOST_GROUP)
+	if main == null or not main.local_split_menu_mode():
+		return false
+	if power_t < _chef_slap_ready:
+		return true
+	var hit: Pet
+	var reach := 2.25
+	for pl in main.players:
+		var other: Pet = pl.pet
+		if other == self or pl.leaving or not other.controlled or other.fainted or other.frozen \
+				or other.menu_input_blocked or _on_ride_surface(other):
+			continue
+		var delta := other.global_position-global_position
+		var horizontal := Vector3(delta.x,0,delta.z)
+		var d := horizontal.length()
+		if absf(delta.y) > .7 or d < .18 or d >= reach or facing.dot(horizontal/d) < .36:
+			continue
+		var ray := PhysicsRayQueryParameters3D.create(global_position+Vector3.UP*.45,
+			other.global_position+Vector3.UP*.45,1,[get_rid(),other.get_rid()])
+		if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+			continue
+		hit = other
+		reach = d
+	if hit == null:
+		return false
+	var to := hit.global_position-global_position
+	to.y = 0.0
+	var side := facing.cross(Vector3.UP).normalized()
+	hit.squish()
+	hit.velocity += (side*.83+to.normalized()*.56)*3.3 + Vector3.UP*1.3
+	_chef_slap_ready = power_t+1.65
+	_chef_slap_until = power_t+.43
+	_fx("punch",-10.0,1.4,.4)
+	_puff(Color(1.0,.68,.16,.8),.45)
+	return true
+
+
 func _moves(inp: Dictionary, on_floor: bool, dt: float) -> void:
+	if who == "cat_frantic" and inp.action and controlled and on_floor and not menu_input_blocked \
+			and not _on_ride_surface(self) and _chef_slap():
+		winding = false
+		charging = 0.0
+		butt = 0.0
+		return
 	if who == "cheeks" and inp.action and controlled and not menu_input_blocked and not _on_ride_surface(self):
 		var main = get_tree().get_first_node_in_group(GameGraphics.HOST_GROUP)
 		if Specials.player_chick_drill(self,main,on_floor):
@@ -1656,6 +1705,8 @@ func _animate(dt: float) -> void:
 		want = "shake" if rig.recovering else "held"
 	elif celebrating:
 		want = "dance" if who == "stiffles" else "happy"
+	elif who == "cat_frantic" and power_t < _chef_slap_until:
+		want = "act"
 	elif squish_t > 0.0:
 		want = "crouch"
 	elif winding:

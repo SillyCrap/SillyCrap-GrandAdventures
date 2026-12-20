@@ -107,6 +107,13 @@ static func player_chick_drill(who, main, grounded: bool) -> bool:
 		who.set_meta("drill_ready_at",who.power_t+1.8)
 		_say(who,"Wait for the squad to reach the yard!")
 		return true
+	# Mirrored Cheeks share one squad; a live command cannot be taken over.
+	for chick in enrolled:
+		var active: Dictionary = chick.extra.get("player_drill",{})
+		var caller = active.get("caller")
+		if is_instance_valid(caller) and caller.controlled and not caller.fainted and caller != who \
+				and caller.power_t < float(active["until"]) and in_chick_yard(caller.global_position,origin):
+			return true
 	boss.victim = null
 	for chick in enrolled:
 		var slot: int = chick.extra.get("drill_slot",0)

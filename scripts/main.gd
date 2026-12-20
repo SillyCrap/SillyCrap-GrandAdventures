@@ -375,8 +375,7 @@ func join(slot: int, device := -1) -> Player:
 		Game.bind_pad(slot, device)
 	var def := Characters.of(slot)
 	var reserved := players.map(func(other): return other.pet.char_name)
-	var leaving_default := players.any(func(other): return other.leaving and other.pet.char_name == def.name)
-	if (slot > 2 or local_split_menu_mode() or leaving_default) and reserved.has(def.name):
+	if reserved.has(def.name):
 		def = Characters.next_free(def.name, reserved)
 	pl.def = def
 	var near: Vector3 = players[0].pet.global_position if not players.is_empty() else stiffles.global_position
@@ -390,13 +389,6 @@ func join(slot: int, device := -1) -> Player:
 		_: pl.pet = _pet(def, near + Vector3(randf_range(-1.5, 1.5), 1.0, 2.0))
 	if pl.pet.roster_dormant:
 		_wake_hero(pl.pet, near + Vector3(1.5, 0.5, 1.5))
-	# Larry or Stiffles might be with the solo player right now: hand them over
-	for other in players:
-		if other.pet == pl.pet:
-			other.pet = stiffles if pl.pet == larry else larry
-			other.cam.follow(other.pet)
-			other.pet.controlled = true
-			other.pet.prefix = "p%d_" % other.slot
 	if pl.pet.fainted:
 		pl.pet.revive(near + Vector3(1.5, 1.0, 1.5))
 	pl.pet.prefix = "p%d_" % slot
@@ -462,8 +454,7 @@ func _gone(pl: Player) -> void:
 		Game.bind_pad(1, -1)
 	pl.view.queue_free()
 	if pl.pet != stiffles and pl.pet != larry:
-		if folk:
-			folk.set_played(pl.pet.char_name, false)
+		_release_npc_name(pl.pet.char_name)
 		pl.pet.queue_free()
 	if players.is_empty():                                         # everyone's gone: back to the title
 		get_tree().reload_current_scene()
@@ -486,13 +477,27 @@ func _owned(p: Pet) -> bool:
 	return players.any(func(pl): return pl.pet == p and not pl.leaving)
 
 
-## Local split-screen has no unclaimed heroes. Retain references so another
-## seat can select them later without creating duplicate bodies.
+func has_mirror_assignments() -> bool:
+	var names := {}
+	for pl in players:
+		if names.has(pl.pet.char_name):
+			return true
+		names[pl.pet.char_name] = true
+	return false
+
+
+func _release_npc_name(n: String) -> void:
+	if folk and not players.any(func(pl): return pl.pet.char_name == n):
+		folk.set_played(n,false)
+
+
+## The story heroes remain canonical. Extra local mirrors own separate bodies.
 func _sidekicks() -> void:
 	var split := local_split_menu_mode()
 	for p: Pet in [stiffles, larry]:
 		var seated := players.any(func(pl): return pl.pet == p)
-		if split and not seated:
+		var mirrored := players.any(func(pl): return pl.pet != p and pl.pet.char_name == p.char_name)
+		if not seated and (split or mirrored):
 			p.set_roster_dormant(true)
 			if level.flock:
 				level.flock.targets.erase(p)
@@ -539,20 +544,23 @@ func taken() -> Array:
 	return out
 
 
-## Change who a player is. Stiffles and Larry can only be had if nobody else is them; anyone else steps
-## out of the crowd (their wandering self steps aside). Whoever they were goes back: Stiffles and Larry
-## to tagging along, the townsfolk back to town.
+## Explicit local picks may match; auto-joins still use distinct defaults.
 func play_as(pl: Player, n: String) -> bool:
 	var def := Characters.named(n)
-	if pl == null or def.is_empty() or pl.leaving or pl.pet.has_meta("jade_incline_ride") or players.any(func(other): return other != pl and other.pet.char_name == n):
+	if pl == null or def.is_empty() or pl.leaving or pl.pet.has_meta("jade_incline_ride"):
+		return false
+	var occupied := players.any(func(other): return other != pl and other.pet.char_name == n)
+	if occupied and not local_split_menu_mode():
 		return false
 	if pl.pet.char_name == n:
 		return true
 	var old: Pet = pl.pet
 	var at := old.global_position
 	var p: Pet
-	if n == "Stiffles" or n == "Larry":
-		p = stiffles if n == "Stiffles" else larry
+	var canonical: Pet = stiffles if n == "Stiffles" else (larry if n == "Larry" else null)
+	var busy := canonical != null and players.any(func(other): return other != pl and other.pet == canonical)
+	if canonical != null and not busy:
+		p = canonical
 		if p.roster_dormant:
 			_wake_hero(p, at + Vector3.UP * 0.30)
 			p.facing = old.facing
@@ -561,7 +569,7 @@ func play_as(pl: Player, n: String) -> bool:
 	else:
 		p = _pet(def, at + Vector3(0, 0.3, 0))
 		p.facing = old.facing
-		if folk:
+		if canonical == null and folk:
 			folk.set_played(n, true)
 	old.controlled = false
 	old.forced = {}
@@ -575,8 +583,7 @@ func play_as(pl: Player, n: String) -> bool:
 	pl.tag.text = "P%d  %s" % [pl.slot, p.char_name]
 	pl.tag.add_theme_color_override("font_color", def.color)
 	if old != stiffles and old != larry:
-		if folk:
-			folk.set_played(old.char_name, false)                      # back to town
+		_release_npc_name(old.char_name)                      # back to town
 		old.queue_free()
 	elif not local_split_menu_mode():
 		old.global_position = at + Vector3(1.2, 0.3, 0.8)              # solo companion steps aside
@@ -677,8 +684,8 @@ func _process(dt: float) -> void:
 					var want := 0.0 if pl.pet.has_meta("jade_incline_ride") else Passage.darkness(pl.pet.global_position)
 					pl.dark.color.a = lerpf(pl.dark.color.a, want, minf(1.0, dt * 10.0))
 			if players.size() == 1 and not players[0].leaving and not menu_for(players[0].slot) and Input.is_action_just_pressed("p%d_swap" % players[0].slot) \
-					and (players[0].pet == stiffles or players[0].pet == larry):
-				_drive(larry if players[0].pet == stiffles else stiffles)
+					and players[0].pet.char_name in ["Stiffles","Larry"]:
+				_drive(larry if players[0].pet.char_name == "Stiffles" else stiffles)
 			if Input.is_action_just_pressed("p2_jump") and player(2) == null and players.size() < Characters.MAX_PLAYERS:
 				join(2, -1)                                       # player 2 on the keyboard (arrows, Period)
 			for pl in players.duplicate():
