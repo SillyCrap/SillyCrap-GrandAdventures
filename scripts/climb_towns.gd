@@ -171,6 +171,12 @@ func _market_lane(y:float,mountain:HighMountain=null)->void:
 	route.assign(MARKET_ROUTE)
 	_paving_strip(st,route,2.03,y,mountain,0.63)
 	_paving_mesh(st,"LanternMarketFlagstones")
+	# The packed center stays clear; only windblown edges by occupied
+	# frontage hold tracks. Both deposits are part of the existing paving.
+	add_child(preload("res://scripts/frostbite_packed_edges.gd").new().build(self,
+		"LanternMarketFlagstones",Rect2(-101.0,-422.0,24.0,21.0),
+		[Vector4(-82.44,-405.05,3.00,.72),Vector4(-95.24,-416.72,2.35,.73)],
+		[-.052,-1.02],y,"LanternMarketPackedEdges"))
 
 	var inn := Architecture.house(7.0, 4.2, 2, "gold")
 	inn.name = "WarmMugInn"

@@ -1,11 +1,15 @@
 extends Node3D
-## Frostbite's two occupied margins reuse the existing stone surface and draw.
+## Local town margins reuse the existing stone surface and draw.
 ## Snow relief is material-only, while a small native atlas handles compression.
 const BOUNDS := Rect2(-89.0, -776.0, 18.0, 14.0)
 const BANKS := [Vector4(-73.65,-770.05,3.45,1.40),Vector4(-81.4,-764.82,4.30,1.50)]
 const ANGLES := [1.18, .055]
 const MIX_CODE := """
 uniform sampler2D powder_tracks : filter_linear, repeat_disable;
+uniform vec4 atlas_bounds;
+uniform vec4 bank_a;
+uniform vec4 bank_b;
+uniform vec2 bank_angles;
 uniform sampler2D powder_micro : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform bool has_powder_micro = false;
 uniform bool powder_crystals = true;
@@ -31,8 +35,8 @@ float bank_cover(vec2 p, vec4 b, float angle) {
 	return 1.0-smoothstep(.28,1.0,shape);
 }
 float bank_amount(vec2 p) {
-	float wall=bank_cover(p,vec4(-73.65,-770.05,3.45,1.40),1.18);
-	float street=bank_cover(p,vec4(-81.40,-764.82,4.30,1.50),.055);
+	float wall=bank_cover(p,bank_a,bank_angles.x);
+	float street=bank_cover(p,bank_b,bank_angles.y);
 	return max(wall,street);
 }
 """
@@ -43,7 +47,7 @@ const NEW_MIX := """
 	vec2 p = UV/.54;
 	float high_stone = smoothstep(.20,.53,dot(src,vec3(.31,.52,.17)));
 	float bank = bank_amount(p) * smoothstep(.25,.84,cover);
-	vec2 atlas_uv = (p-vec2(-89.0,-776.0))/vec2(18.0,14.0);
+	vec2 atlas_uv = (p-atlas_bounds.xy)/atlas_bounds.zw;
 	vec2 pack = texture(powder_tracks,atlas_uv).rg;
 	float deposited = bank*.76;
 	float packed = smoothstep(.08,.79,pack.r)*bank;
@@ -135,12 +139,19 @@ var world_powder: SnowGround
 var stone: MeshInstance3D
 var old_material: ShaderMaterial
 var mixed_material: ShaderMaterial
+var bank_specs: Array = BANKS
+var bank_turns: Array = ANGLES
+var expected_height := 148.0
 
-func build(town: Node3D) -> Node3D:
-	name = "FrostbitePackedEdges"
-	stone = town.get_node("BentCloisterCourt") as MeshInstance3D
+func build(town: Node3D, paving_name := "BentCloisterCourt", area := BOUNDS,
+		banks: Array = BANKS, turns: Array = ANGLES, height := 148.0, node_name := "FrostbitePackedEdges") -> Node3D:
+	name = node_name
+	stone = town.get_node(paving_name) as MeshInstance3D
 	old_material = stone.material_override as ShaderMaterial
-	powder = SnowGround.new(BOUNDS,true)
+	bank_specs = banks
+	bank_turns = turns
+	expected_height = height
+	powder = SnowGround.new(area,true)
 	add_child(powder)
 	var shader := Shader.new()
 	var old_code := old_material.shader.code
@@ -150,6 +161,10 @@ func build(town: Node3D) -> Node3D:
 	mixed_material.shader=shader
 	mixed_material.set_shader_parameter("stone_tex",old_material.get_shader_parameter("stone_tex"))
 	mixed_material.set_shader_parameter("powder_tracks",powder.texture)
+	mixed_material.set_shader_parameter("atlas_bounds",Vector4(area.position.x,area.position.y,area.size.x,area.size.y))
+	mixed_material.set_shader_parameter("bank_a",bank_specs[0])
+	mixed_material.set_shader_parameter("bank_b",bank_specs[1])
+	mixed_material.set_shader_parameter("bank_angles",Vector2(bank_turns[0],bank_turns[1]))
 	var heightmap := Mats.painted("cobbles_h")
 	if heightmap and old_material.get_shader_parameter("stone_tex") == Mats.painted("cobbles"):
 		mixed_material.set_shader_parameter("paver_height",heightmap)
@@ -173,12 +188,12 @@ func _process(_dt: float) -> void:
 		powder.fill=world_powder.fill
 
 func stamp_if_snow(at: Vector3, radius: float, strength: float, heap: float) -> void:
-	if absf(at.y-148.0)>2.0:
+	if absf(at.y-expected_height)>2.0:
 		return
 	var xz := Vector2(at.x,at.z)
-	for i in BANKS.size():
-		var b: Vector4 = BANKS[i]
-		var uv := (xz-Vector2(b.x,b.y)).rotated(-ANGLES[i])/Vector2(b.z,b.w)
+	for i in bank_specs.size():
+		var b: Vector4 = bank_specs[i]
+		var uv := (xz-Vector2(b.x,b.y)).rotated(-float(bank_turns[i]))/Vector2(b.z,b.w)
 		uv.y += .12*sin(uv.x*7.4+.5)+.08*sin(uv.x*13.2-.44)
 		var amount := 1.0-smoothstep(.37,.87,uv.length())
 		if amount>.08:
