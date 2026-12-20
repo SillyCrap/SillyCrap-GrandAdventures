@@ -50,7 +50,8 @@ func run() -> void:
 	site.use_summit_wisp = true
 	root.add_child(site.build(Vector3(2,0,0)))
 	site.light_up()
-	assert(site.lit and site.sparks.mesh is QuadMesh and site._ash.get_node("VaporVolume").mesh is BoxMesh)
+	assert(site.lit and site.brazier._vapor.visible and site.brazier._vapor.mesh is BoxMesh)
+	assert(site.brazier.find_children("*","CollisionShape3D",true,false).is_empty(),"Cosmetic brazier added collision")
 	var exhale := SOURCE.new().build(Vector3(0.0,1.0,0.0), "exhale")
 	root.add_child(exhale)
 	exhale.set_process(false)
@@ -67,7 +68,7 @@ func run() -> void:
 			cam.look_at_from_position(Vector3(5.0*sin(t*1.15-.42), 2.6, 7.4*cos(t*1.15-.42)),Vector3(0,1.6,0))
 			var pic := await _frame(1)
 			pic.save_png(route + "/world-%03d.png" % i)
-	print("SPATIAL VAPOR PASS: perspective and orthographic visibility, opaque depth clipping, incense and Summit fire without sprite smoke; sparks unchanged")
+	print("SPATIAL VAPOR PASS: perspective and orthographic visibility, opaque depth clipping, incense and Summit brazier without sprite smoke or extra collision")
 	quit()
 
 func _frame(ticks: int = 3) -> Image:

@@ -1,9 +1,9 @@
-# Campfire checkpoints
+# Honey-weed brazier checkpoints
 
-Pass through the campfire’s arrival area to update **your own** checkpoint.
+Pass through the brazier’s arrival area to update **your own** checkpoint.
 P1–P5 are numbered controller seats, not characters. Two players using the
 same character can still have different checkpoints. Revisit an older
-campfire later and it becomes your latest marker again. If more than one
+brazier later and it becomes your latest marker again. If more than one
 player uses the same fire, the game stages them at separate stand positions.
 
 Falling and **Pause → Game → Return to Checkpoint** send only that player
@@ -16,6 +16,14 @@ checkpoint locations. An older save with only the host checkpoint still
 works: each unrecorded seat gets its own copy of that host position when it
 joins. The locations are saved under the numbered seats, not under the
 connected controllers or character names.
+
+## Appearance
+
+The bronze-and-jade prop replaces the log pile. It is visible unlit and
+glows after someone passes it. Honey-colored smoke uses the shared
+depth-clipped 3D volume shader. The geometry is decorative: it does not
+change the fire trigger, any route, or where any of the five players returns.
+The internal `Campfire` class and save keys retain their names for compatibility.
 
 ## Placement and validation
 
