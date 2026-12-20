@@ -33,6 +33,7 @@ func build(mountain: Node = null) -> Node3D:
 	_stone = _mats.stone
 	for index in DISTRICTS.size():
 		_build_district(index)
+	preload("res://scripts/visual/spires_penguin_residents.gd").install(self)
 	return self
 
 

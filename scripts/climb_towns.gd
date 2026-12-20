@@ -61,6 +61,7 @@ func build(level, mountain: HighMountain = null) -> ClimbTowns:
 	_monastery(_pad("monastery"), mountain)
 	_spires()
 	add_child(preload("res://scripts/penguin_town_first_pass.gd").new().build(mountain))
+	add_child(preload("res://scripts/visual/spires_honey_runoff.gd").new().build(mountain))
 	return self
 
 
