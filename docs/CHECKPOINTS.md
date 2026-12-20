@@ -26,7 +26,10 @@ painted UVs and matte leaf fibers. Only the amber honey glows when the
 checkpoint lights, with a warm local light and honey-colored 3D smoke from
 the rolled tip. The amber steam rises through pinched necks into uneven, hooked crests. A gust
 carries already-emitted puffs sideways and thins them before more can form.
-Brief gold glints ride inside the nearby puffs and clear with them.
+Tiny glowing honey droplets rise inside the puffs and clear with them.
+Within five metres of a player camera, up to two of the hottest droplets
+cast short-range amber light. The lights are shadowless and fade as the
+droplets cool.
 The slate, bowl and roll are decorative: the trigger and
 all five surveyed return pads are unchanged. The internal `Campfire`
 class and save keys retain their names for compatibility.

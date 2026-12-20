@@ -70,12 +70,25 @@ func run() -> void:
 	assert(not site.brazier.has_node("HoneySmokeWhips"))
 	var glints := (site.brazier as Node3D).get_node("SteamGlints") as MultiMeshInstance3D
 	assert(glints.visible and glints.multimesh.instance_count == 5)
+	var glint_light := (site.brazier as Node3D).get_node("SteamGlintLight") as OmniLight3D
+	var glint_fill := site.brazier.get_node("SteamGlintFill") as OmniLight3D
+	assert(not glint_light.visible and not glint_light.shadow_enabled and not glint_fill.shadow_enabled)
+	site.brazier._spark_light_near = true
+	var saw_real_light := false
 	var saw_glint := false
 	for _i in 23:
 		site.brazier._follow_wind(Vector3.ZERO,.033333)
+		if glint_light.visible and glint_light.light_energy > .05:
+			saw_real_light = true
+			var index: int = site.brazier._spark_light_index
+			assert(glint_light.position.is_equal_approx(glints.position + glints.multimesh.get_instance_transform(index).origin))
 		for i in glints.multimesh.instance_count:
-			saw_glint = saw_glint or glints.multimesh.get_instance_transform(i).basis.x.length() > .040
-	assert(saw_glint, "Gold glints should briefly show inside calm puffs")
+			saw_glint = saw_glint or glints.multimesh.get_instance_transform(i).basis.x.length() > .026
+	assert(saw_glint and saw_real_light, "The bright glint should briefly cast a real point light")
+	site.brazier._spark_light_near = false
+	site.brazier._update_spark_light()
+	assert(not glint_light.visible and not glint_fill.visible and is_zero_approx(glint_light.light_energy), "No spark light when all cameras are far away")
+	site.brazier._spark_light_near = true
 	var calm := (volume_m.get_shader_parameter("steam_puffs") as PackedVector4Array).duplicate()
 	var w0 := (volume_m.get_shader_parameter("steam_weights") as PackedFloat32Array).duplicate()
 	assert(w0[1] > .5 and calm[1].w > .10)
@@ -93,7 +106,7 @@ func run() -> void:
 	var recovered: PackedFloat32Array = volume_m.get_shader_parameter("steam_weights")
 	assert(recovered.has(0.0) and recovered.count(0.0) < 4, "Steam should build again in calm air")
 	site.brazier.set_ignited(false)
-	assert(not glints.visible and not site.brazier._vapor.visible and not site.brazier.is_processing(),
+	assert(not glint_light.visible and not glints.visible and not site.brazier._vapor.visible and not site.brazier.is_processing(),
 		"Unlit checkpoint must not draw or update smoke")
 	site.brazier.set_ignited(true)
 	var exhale := SOURCE.new().build(Vector3(0.0,1.0,0.0), "exhale")

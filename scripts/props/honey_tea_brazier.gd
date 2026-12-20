@@ -31,6 +31,12 @@ var _roll_surfaces: Array[MeshInstance3D] = []
 var _ember: MeshInstance3D
 var _vapor: MeshInstance3D
 var _sparks: MultiMeshInstance3D
+var _spark_light: OmniLight3D
+var _spark_fill: OmniLight3D
+var _spark_light_near := false
+var _spark_light_index := -1
+var _spark_sizes := PackedFloat32Array()
+var _spark_points := PackedVector3Array()
 var _wind_clock := 0.0
 var _wind_target := Vector3.ZERO
 var _steam_wind := Vector3.ZERO
@@ -74,6 +80,8 @@ func _ready() -> void:
 	_mist.resize(PUFFS)
 	_puff_data.resize(PUFFS)
 	_weight_data.resize(PUFFS)
+	_spark_sizes.resize(PUFFS)
+	_spark_points.resize(PUFFS)
 	_add_steam_sparks()
 	_vapor.material_override.set_shader_parameter("seed", _phase_seed())
 	_add_rolled_horny_weed()
@@ -89,6 +97,8 @@ func set_ignited(on: bool) -> void:
 	if _sparks:
 		_sparks.visible = on
 	if not on:
+		_spark_light_near = false
+		_spark_light_index = -1
 		_ages.fill(LIFE)
 		_mist.fill(0.0)
 		_spawn = 0.0
@@ -109,7 +119,21 @@ func _process(dt: float) -> void:
 		_wind_clock = 0.0
 		var wind = get_node_or_null("/root/Wind")
 		_wind_target = wind.at(to_global(ROLL_TIP)) if wind else Vector3.ZERO
+		_update_spark_light_range()
 	_follow_wind(_wind_target, minf(dt,.066))
+
+
+func _update_spark_light_range() -> void:
+	_spark_light_near = false
+	var local_view := get_viewport().get_camera_3d()
+	if local_view != null and local_view.global_position.distance_squared_to(global_position) < 25.0:
+		_spark_light_near = true
+		return
+	# Main uses a separate camera per split-screen viewport.
+	for view: Node in get_tree().get_nodes_in_group("player_cam"):
+		if view is Camera3D and view.current and view.global_position.distance_squared_to(global_position) < 25.0:
+			_spark_light_near = true
+			return
 
 
 func _follow_wind(world_gust: Vector3, elapsed: float) -> void:
@@ -160,13 +184,48 @@ func _supply_steam() -> void:
 		_puff_data[i] = Vector4(p.x,p.y - BOX_CENTER.y,p.z,r)
 		_weight_data[i] = w
 		var glint_phase := fposmod(age * 1.92 + i * .381,1.0)
-		var glint := smoothstep(.035,.118,glint_phase) * (1.0 - smoothstep(.235,.47,glint_phase))
-		var size := .091 * glint * clampf(w * 1.55,0.0,1.0) * smoothstep(.24,.34,age)
-		var offset := Vector3(cos(i * 2.3 + age * 2.4),.18,sin(i * 2.3 + age * 2.4)) * (r * .47)
-		_sparks.multimesh.set_instance_transform(i,Transform3D(Basis.from_scale(Vector3.ONE * maxf(.00001,size)),p + offset))
+		var glint := smoothstep(.035,.105,glint_phase) * (1.0 - smoothstep(.145,.41,glint_phase))
+		var size := .052 * glint * clampf(w * 1.55,0.0,1.0) * smoothstep(.24,.34,age)
+		var offset := Vector3(cos(i * 2.3 + age * 2.4),.26 + glint_phase * .85,sin(i * 2.3 + age * 2.4)) * (r * .46)
+		_spark_sizes[i] = size
+		_spark_points[i] = p + offset
+		_sparks.multimesh.set_instance_transform(i,Transform3D(Basis.from_scale(Vector3.ONE * maxf(.00001,size)),_spark_points[i]))
 	_vapor.material_override.set_shader_parameter("steam_puffs",_puff_data)
 	_vapor.material_override.set_shader_parameter("steam_weights",_weight_data)
 	_vapor.material_override.set_shader_parameter("steam_shapes",_shapes)
+	_update_spark_light()
+
+
+func _update_spark_light() -> void:
+	var brightest := -1
+	var size := .013
+	if _spark_light_near and _ignited:
+		if _spark_light_index >= 0 and _spark_sizes[_spark_light_index] > size:
+			brightest = _spark_light_index
+			size = _spark_sizes[brightest]
+		for i in PUFFS:
+			if _spark_sizes[i] > size * (1.35 if brightest >= 0 else 1.0):
+				brightest = i
+				size = _spark_sizes[i]
+	_spark_light_index = brightest
+	_set_particle_light(_spark_light,brightest)
+	var second := -1
+	if brightest >= 0:
+		var runner_up := .022
+		for i in PUFFS:
+			if i != brightest and _spark_sizes[i] > runner_up:
+				second = i
+				runner_up = _spark_sizes[i]
+	_set_particle_light(_spark_fill,second)
+
+
+func _set_particle_light(light: OmniLight3D, i: int) -> void:
+	light.visible = i >= 0
+	if i >= 0:
+		light.position = ROLL_TIP + _spark_points[i]
+		light.light_energy = .43 * smoothstep(.013,.052,_spark_sizes[i])
+	else:
+		light.light_energy = 0.0
 
 
 func set_summit_steam() -> void:
@@ -197,6 +256,22 @@ func _add_steam_sparks() -> void:
 	_sparks.visibility_range_end = 10.0
 	_sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_sparks)
+	# At most two hot droplets cast light near the camera. No shadow budget.
+	_spark_light = _add_droplet_light("SteamGlintLight")
+	_spark_fill = _add_droplet_light("SteamGlintFill")
+
+
+func _add_droplet_light(label: String) -> OmniLight3D:
+	var light := OmniLight3D.new()
+	light.name = label
+	light.light_color = Color("#ffbd6a")
+	light.light_energy = 0.0
+	light.omni_range = .72
+	light.omni_attenuation = 1.35
+	light.shadow_enabled = false
+	light.hide()
+	add_child(light)
+	return light
 
 
 func _add_rolled_horny_weed() -> void:
