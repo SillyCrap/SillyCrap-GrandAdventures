@@ -1503,7 +1503,8 @@ func respawn() -> void:
 		_scoot(false)
 	winding = false; charging = 0.0
 	var off := -1.0 if who == "larry" else 1.0
-	global_position = Game.checkpoint + Vector3(off, 0.5, 1.5)
+	var slot := Game.input_slot(prefix) if controlled else 1
+	global_position = Game.checkpoint_for(slot) + Vector3(off, 0.5, 1.5)
 	velocity = Vector3.ZERO
 	glide = 0.0; butt = 0.0
 	for k in 8:

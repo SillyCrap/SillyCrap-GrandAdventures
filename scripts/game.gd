@@ -11,10 +11,12 @@ var two_player := true
 var honey := 0
 var honey_total := 0
 var checkpoint := Vector3(2, 1, 0)
+var _seat_checkpoints: Dictionary[int, Vector3] = {}
 var won := false
 
 signal honey_changed(count: int, total: int)
 signal checkpoint_changed(pos: Vector3)
+signal seat_checkpoint_changed(slot: int, pos: Vector3)
 signal gold_changed(count: int)
 var gold := 0
 
@@ -28,6 +30,7 @@ func reset() -> void:
 	honey_total = 0
 	gold = 0
 	checkpoint = Vector3(2, 1, 0)
+	_seat_checkpoints.clear()
 	won = false
 
 
@@ -41,10 +44,31 @@ func add_honey() -> void:
 	honey_changed.emit(honey, honey_total)
 
 
-func set_checkpoint(pos: Vector3) -> void:
-	if pos.x > checkpoint.x:
+## The host's existing checkpoint remains the one saved to disk. Each
+## additional local seat keeps its most recently passed campfire for this session.
+func checkpoint_for(slot: int) -> Vector3:
+	return checkpoint if slot <= 1 else _seat_checkpoints.get(slot, checkpoint)
+
+
+func seed_checkpoint_for(slot: int) -> void:
+	if slot > 1 and not _seat_checkpoints.has(slot):
+		_seat_checkpoints[slot] = checkpoint
+
+
+func input_slot(prefix: String) -> int:
+	return clampi(prefix.trim_prefix("p").trim_suffix("_").to_int(),1,5)
+
+
+func set_checkpoint(pos: Vector3, slot := 1) -> bool:
+	if not pos.is_finite() or checkpoint_for(slot).is_equal_approx(pos):
+		return false
+	if slot <= 1:
 		checkpoint = pos
 		checkpoint_changed.emit(pos)
+	else:
+		_seat_checkpoints[slot] = pos
+	seat_checkpoint_changed.emit(slot,pos)
+	return true
 
 
 func setup_input() -> void:

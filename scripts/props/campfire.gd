@@ -1,6 +1,6 @@
 extends Area3D
 class_name Campfire
-## A campfire: a checkpoint. Fall off the mountain and you're back here.
+## A campfire: the last fire each player passes is their checkpoint.
 
 var lit := false
 var flame: CPUParticles3D
@@ -253,11 +253,23 @@ func light_up() -> void:
 	_ash = Smoke.new().build(Vector3(0, 1.08, 0), "campfire")
 	add_child(_ash)
 	set_process(true)
-	Game.set_checkpoint(global_position + Vector3(0, 0.5, 0))
+
+
+func checkpoint_position() -> Vector3:
+	return global_position + Vector3(0, 0.5, 0)
 
 
 func _on_body(b: Node) -> void:
-	if b is Pet and not lit:
+	if not b is Pet:
+		return
+	var pet := b as Pet
+	# A sidekick, unconscious body, or someone passing by in a vehicle
+	# should not change the controller owner's spawn location.
+	if not pet.controlled or not pet.can_return_to_checkpoint():
+		return
+	Game.set_checkpoint(checkpoint_position(),Game.input_slot(pet.prefix))
+	# Only first arrival at this fire plays the ignition/chatter again.
+	if not lit:
 		light_up()
-		(b as Pet).play_sound("hello")
-		(b as Pet).event.emit("campfire")
+		pet.play_sound("hello")
+		pet.event.emit("campfire")

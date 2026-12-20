@@ -135,6 +135,7 @@ func _ready() -> void:
 	stiffles.friend = larry
 	larry.friend = stiffles
 	level.campfires[0].light_up()
+	Game.set_checkpoint(level.campfires[0].checkpoint_position())
 	sfx = AudioStreamPlayer.new()
 	add_child(sfx)
 	banter = BanterDirector.new().setup(self)                      # chatter, comments, reactions
@@ -189,7 +190,7 @@ func _ready() -> void:
 	level.flock.targets.append_array([stiffles, larry])             # a bird to the head, now and then
 	level.summit.reached.connect(_check_summit)
 	Game.honey_changed.connect(func(c, t): honey_label.text = "Honey  %d / %d" % [c, t])
-	Game.checkpoint_changed.connect(func(_p): _flash("Campfire! (checkpoint)"))
+	Game.seat_checkpoint_changed.connect(_checkpoint_notice)
 	level.ice.smashed.connect(func(): _flash("SMASH!"); narrator.beat("smash"))
 	honey_label.text = "Honey  0 / %d" % Game.honey_total
 	Game.gold_changed.connect(func(c): gold_label.text = "Gold  %d" % c)
@@ -365,6 +366,7 @@ func join(slot: int, device := -1) -> Player:
 		return null
 	var pl := Player.new()
 	pl.slot = slot
+	Game.seed_checkpoint_for(slot)
 	pl.device = device
 	if device >= 0 and device < 100:
 		Game.bind_pad(slot, device)
@@ -633,6 +635,21 @@ func _chart_walk(dt: float) -> void:
 # The party keeps the shared pin. Place the short notification underneath
 # its discoverer's tag so it cannot cover someone else's route or camera.
 func _show_discovery(pl: Player) -> void:
+	_show_local_notice(pl,"Map updated")
+
+
+func _checkpoint_notice(slot: int, _pos: Vector3) -> void:
+	var pl := player(slot)
+	if not pl or pl.leaving or pl.remote:
+		return
+	if local_split_menu_mode():
+		_show_local_notice(pl,"Checkpoint updated")
+	else:
+		_flash("Campfire! (checkpoint)")
+
+
+func _show_local_notice(pl: Player, message: String) -> void:
+	pl.map_notice.text = message
 	if pl.map_timer and pl.map_timer.is_valid():
 		pl.map_timer.kill()
 	pl.map_notice.modulate.a = 1.0

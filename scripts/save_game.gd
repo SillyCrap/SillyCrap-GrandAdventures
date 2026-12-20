@@ -1,7 +1,7 @@
 extends RefCounted
 class_name SaveGame
 ## Saving and loading the adventure (user://save.json), and the settings (user://settings.cfg).
-## The save holds what you've done: honey found (and which pots), the furthest campfire, the ice wall smashed.
+## The save holds what you've done: honey found (and which pots), the host’s latest campfire, the ice wall smashed.
 ## Starting the game picks up where you left off; "New game" in the pause menu wipes it.
 
 const SAVE := "user://save.json"
