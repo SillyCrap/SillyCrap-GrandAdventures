@@ -176,6 +176,33 @@ These are the latest **recorded concept-art grades**, not progress percentages, 
 | [Police station, ice cream & honey fuel stop](#police-station-ice-cream--honey-fuel-stop--cop-01) | Not graded · concept | Full 2 Spoons: scout an isolated empty rocky valley; the Honey Bog approach was preview staging only. Compact snowy outpost: scout Lantern Pass → Spires. |
 | [Boots and Pants Club](#boots-and-pants-club--club-01) | Not graded · concept | Scout a side pocket on an empty rocky valley connector. |
 
+## Character-centered towns
+
+Give every main character a signature town, neighborhood, workshop, retreat or camp that shows how they prefer to live. **Not exclusive:** keep Lantern Town mixed; let residents trade, travel and visit other places. A sign or a recolored building does not count. Show a habitat, a daily routine and one useful local item or [honey-and-gold side quest](town-side-quests.md). These design fits do not relocate or duplicate any existing NPC.
+
+| Character or group | Best fit | What is already there / what is missing |
+| --- | --- | --- |
+| Stinky bees | **Jadeite Mine** (owner direction) | Live mine. Make its honey-bearing rock, work rooms, and miners' habits visibly theirs. Still needs the continuous walk-in shaft. |
+| Frogs / Ralph | **Honey Bog** (owner direction; Ralph as main fit proposed) | Live frog neighbors and reed routes. Add low reed porches, wet shortcuts and a useful bog job. Keep the town's other residents and bridge. |
+| Carl and the cows | **Wind-Bell cow town** and **Carl’s Quiet Terrace** | Wind-Bell and flirting Carl are live. His quieter retreat is not built: warm hay, wide gentle ramps and a sheltered shared stream bench. |
+| Alf | **Alf’s Plateau Farm** | Live farm, crops and music; strengthen the home/work feel and let the town busking continue. |
+| Casey | **Tumbledown Tavern**, off the shared Lantern Town market | The tavern is live. Add his lived-in porch and meeting spot. The overhang, working waterwheel and lower landing are unbuilt; prove the water supply first. |
+| Belton | **Brassworks at Mount Gloom’s ore wharf** | Existing freight side gives him a credible work yard. Furnace, hoist routine and a job turning ore into a useful part are still open. |
+| Walter and the penguins | **Frostbite** as their snow home, with **Cloud Dock** as their flying hangout | Frostbite snowball play and other penguin activity are already live. Missing: recognizable family homes, flight practice, and a small penguin job. Keep the monastery itself mixed. |
+| Cheeks and the chicks | **Lantern Town’s lower terraces**, drill yard | Live crate and squad; dedicated yard, tiny sheltered roosts and a training loop are proposed only. Keep tag and everyday visits. |
+| Granny Ram | **Lantern Town’s upper terraces**, charm-and-chime lane | Live charm seller. Missing a lane, warm wool frontage and a quiet task connected to her charms or bells. |
+| Gomez | **Lantern Pass** trailside warming stop | Existing chestnut seller in the hub; the pass stop is a proposal: fire barrel, sled gear, cold-weather supplies. No duplicate Gomez. |
+| Stiffles and Larry | **Lantern Town / first climb** | Shared base is live. Separate home corners still missing: a goat-sized ledge/nook for Stiffles and an open bedroll/scoot yard for Larry. They can share the same neighborhood. |
+| Rats / rat kids | **Lantern Town’s mixed lower streets** and **Cloud Dock freight side** | Live sweepers, kids and porters. Build their small-scale doorways, cargo work bays and safe play corner without making either district rats-only. |
+| Officer Brock and Moo Shu | **2 Spoons and Honey Patrol** | Bog-side station and wagon are live. Work toward a proper mule honey-milk stop, a patrol home base and a distinct snowy outpost. |
+| Pirate cats | **Cat Burglar Pirate Docks** | First guarded cliff quay is live. Full hideout, crew life and cargo job remain open; no regular ferry boarding. |
+| Medusa | **Medusa’s Hollow** | Existing tucked-away NPC retreat; keep separate from Hidden Shrine. Add one useful weather or local trade loop rather than duplicating Medusa. |
+| The Bear | **Bear’s Peak** ring, gym and nearby home ledges | Ring and cave gym exist. Make the champion’s training yard and fireside rest space feel inhabited. |
+| Queen Bee | **Bee Cave** now, **Grand Bee-latis** after the ending | Cave court is live; the queen-run cloud city is unbuilt and remains gated by the original ending. Distinct from the stinky mining bees. |
+| Super Slug | **Golden Honey Chasm ring island** | Room and island exist; occupied-time transformation, grounded cave flex and playable unlock remain to be integrated. Do not substitute a public town for the secret reveal. |
+
+**First gaps to fill:** recognizable homes for Walter's penguins, Cheeks's chicks, Stiffles and Larry; then Granny's lane and Gomez's stop. Finish Carl's, Belton's and Casey's existing concepts before creating duplicate towns. Tie the first simple quest in each to a useful item, not an arbitrary location marker.
+
 ## Notes for new locations
 
 These are build notes, not placement approvals. Check each proposed footprint in the assembled world before committing to it. Keep public paths, existing puzzles and ferry approaches usable. Update the matching rating row after an in-game review.
