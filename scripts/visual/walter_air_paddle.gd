@@ -3,6 +3,8 @@ extends SkeletonModifier3D
 var flyer: Node3D
 var animator: AnimationPlayer
 var _legs: Array[Vector3i] = []
+const FLUTTER_HZ := 5.8
+var flutter_cycles := 0.0
 
 
 func _ready() -> void:
@@ -24,23 +26,22 @@ func paddle_strength() -> float:
 	return smoothstep(.01,.12,time_left) if time_left>0.0 else 0.0
 
 
-func _process_modification_with_delta(_delta: float) -> void:
+func _process_modification_with_delta(delta: float) -> void:
 	var strength := paddle_strength()
 	if strength<=0.0 or animator.current_animation!="flap":
+		flutter_cycles = 0.0
 		return
 	var sk := get_skeleton()
-	var phase := animator.current_animation_position/maxf(.01,animator.current_animation_length)
+	flutter_cycles += maxf(0.0,delta)*FLUTTER_HZ
 	for i in _legs.size():
 		var chain := _legs[i]
-		var u := fposmod(phase-i*.10,1.0)
-		# A fast full-leg push back, then a slower tuck towards the belly.
-		# The second leg slightly trails, like paired flippers rather than a run cycle.
-		var stroke := smoothstep(.09,.39,u)*(1.0-smoothstep(.46,.92,u))
-		var tuck := 1.0-stroke
-		_rotate(sk,chain.x,Vector3.RIGHT,lerpf(-.28,.74,stroke)*strength)
-		_rotate(sk,chain.y,Vector3.RIGHT,lerpf(.32,-.14,stroke)*strength)
-		_rotate(sk,chain.z,Vector3.RIGHT,lerpf(-.30,.39,stroke)*strength)
-		_rotate(sk,chain.z,Vector3.UP,(.055+.11*tuck)*strength*(-1.0 if i==0 else 1.0))
+		# A swimming-style flutter: alternating hips, soft knees, and fast ankle flicks.
+		# Keep the cadence independent of the wing clip speed or aerial physics.
+		var phase := flutter_cycles*TAU + i*PI
+		_rotate(sk,chain.x,Vector3.RIGHT,(.09+.54*sin(phase))*strength)
+		_rotate(sk,chain.y,Vector3.RIGHT,-.26*sin(phase+.42)*strength)
+		_rotate(sk,chain.z,Vector3.RIGHT,.42*sin(phase+.76)*strength)
+		_rotate(sk,chain.z,Vector3.UP,.10*cos(phase)*strength*(-1.0 if i==0 else 1.0))
 
 
 func _rotate(sk: Skeleton3D, bone: int, axis: Vector3, angle: float) -> void:
