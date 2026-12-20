@@ -31,18 +31,27 @@ func run() -> void:
 	if not check(fx._spoon_index>=0 and fx._jar_index>=0,"actual held meshes were not imported"):return
 	if not check(fx._leg_rig!=null and fx._leg_left>=0 and fx._leg_right>=0,"queen's two actual leg bones missing"):return
 	var skeleton := fx._leg_rig as Skeleton3D
+	var cape = fx._cape_cloth
+	if not check(cape.rig==skeleton and cape.bone_ids.size()==9,"actual cape grid not bound"):return
 	sample(fx,model,0.0,30)
 	if not check(fx._spill_count==0,"the stationary jar should not spill"):return
 	sample(fx,model,.011,9)
 	if not check(fx._spill_count>0 and fx._spill_direction.dot(Vector3.LEFT)>.97,
 		"rightward acceleration should spill to the left"):return
 	var asymmetric:=false
+	var cape_shift:=0.0
 	for i in 10:
 		sample(fx,model,.011,1)
 		var left:=skeleton.get_bone_pose_rotation(fx._leg_left)
 		var right:=skeleton.get_bone_pose_rotation(fx._leg_right)
 		asymmetric=asymmetric or (left.angle_to(right)>.035 and maxf(left.get_angle(),right.get_angle())>.10)
+		for marked in [6,7,8]:
+			cape_shift=maxf(cape_shift,cape.rest[marked].distance_to(skeleton.get_bone_pose_position(cape.bone_ids[marked])))
 	if not check(asymmetric,"legs must swing independently during flight"):return
+	if not check(cape_shift>.009,"hem must move under flight forces"):return
+	for pin in 3:
+		if not check(skeleton.get_bone_pose_position(cape.bone_ids[pin]).is_equal_approx(cape.rest[pin]),
+			"cape dragged a pinned collar point"):return
 	var start: Vector3=fx._overflow[0].birth
 	var drop_mesh: MeshInstance3D=fx._overflow[0].mesh
 	if not check(drop_mesh.visible and drop_mesh.global_position.x<start.x,
@@ -65,7 +74,12 @@ func run() -> void:
 	if not check(skeleton.get_bone_pose_rotation(fx._leg_left).get_angle()<.012
 		and skeleton.get_bone_pose_rotation(fx._leg_right).get_angle()<.012,
 		"leg springs should settle to the seated pose"):return
-	print("QUEEN MOTION PASS: independent airborne leg swing, seated relaxation, left and right spills, world-space drops, idle and distance cull")
+	viewer.position.x=model.position.x
+	sample(fx,model,0.0,140)
+	for marked in [6,7,8]:
+		if not check(cape.rest[marked].distance_to(skeleton.get_bone_pose_position(cape.bone_ids[marked]))<.006,
+			"cape failed to settle on the seated Queen"):return
+	print("QUEEN MOTION PASS: pinned cloth and moving/settling hem; independent airborne leg swing, seated relaxation, left and right spills, world-space drops, idle and distance cull")
 	model.queue_free()
 	viewer.queue_free()
 	await process_frame

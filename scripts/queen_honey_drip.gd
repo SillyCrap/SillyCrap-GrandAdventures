@@ -40,6 +40,8 @@ var _overflow: Array[Dictionary] = []
 var _overflow_clock := 0.0
 var _spill_count := 0
 var _spill_direction := Vector3.ZERO
+const CAPE_CLOTH := preload("res://scripts/queen_cape_cloth.gd")
+var _cape_cloth = CAPE_CLOTH.new()
 const JAR_CENTER := Vector3(.042,.400,.339)
 var _sag := .82
 var _sag_speed := 0.0
@@ -57,6 +59,7 @@ static func add_to(model: Node3D) -> Node3D:
 	return fx
 
 func _ready() -> void:
+	_cape_cloth.setup(get_parent() as Node3D)
 	for candidate: MeshInstance3D in get_parent().find_children("*","MeshInstance3D",true,false):
 		var sag := candidate.find_blend_shape_by_name(&"SoftSag")
 		var flatten := candidate.find_blend_shape_by_name(&"SeatedSpread")
@@ -304,6 +307,7 @@ func _process(dt: float) -> void:
 	_deform(dt,size)
 	_hand_motion(dt)
 	_motion_sample(dt)
+	_cape_cloth.step(dt,_travel_speed,_turn_force,_spread,_near)
 	_leg_motion(dt)
 	_jar_overflow(dt,size)
 	for i in _drops.size():
