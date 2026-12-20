@@ -165,7 +165,6 @@ func build() -> MountainLevel:
 	add_child(ridge)
 	preload("res://scripts/cloud_dock_range.gd").install(self,true,true)
 	preload("res://scripts/spires_parallax.gd").install(self,true,[],true)
-	preload("res://scripts/west_alpine_parallax.gd").install(self,true,[],true)
 	preload("res://scripts/cloud_dock_headwall.gd").install(self,terrain)
 	valley = Valley.new().build(self)
 	add_child(valley)
@@ -703,8 +702,42 @@ func _far_mountains() -> void:
 	# The bear: a great dark crag with two round ears, rising right behind the Bear's Peak: you can see where
 	# you're headed from all the way down in town.
 	add_child(BearCrag.new().build(Vector3(0.0, 60.0, -1010.0)))         # (scripts/bear_crag.gd)
-	var valley := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(900, 900); pm.material = snow_mat
-	valley.mesh = pm; valley.position = Vector3(0, -36.5, -100)
+	_add_valley_backdrop()
+
+
+func _add_valley_backdrop() -> void:
+	# This 900m scenery plane has no physics. The continuous Bee Cave ramp
+	# passes through its elevation just beyond the skylight; leave that
+	# buried crossing open instead of drawing a snow sheet through it.
+	const HALF := 450.0
+	const CENTER := Vector3(0., -36.5, -100.)
+	const CAVE_CUT := Rect2(-188.0, -163.0, 16.0, 18.0)
+	var gap := CAVE_CUT
+	gap.position -= Vector2(CENTER.x, CENTER.z)
+	var panels: Array[Rect2] = [
+		Rect2(-HALF, -HALF, gap.position.x + HALF, HALF * 2.0),
+		Rect2(gap.end.x, -HALF, HALF - gap.end.x, HALF * 2.0),
+		Rect2(gap.position.x, -HALF, gap.size.x, gap.position.y + HALF),
+		Rect2(gap.position.x, gap.end.y, gap.size.x, HALF - gap.end.y),
+	]
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(snow_mat)
+	for panel in panels:
+		var a := panel.position
+		var b := Vector2(panel.end.x, panel.position.y)
+		var c := panel.end
+		var d := Vector2(panel.position.x, panel.end.y)
+		# Keep the original upward winding, flat normal and continuous UVs.
+		for point: Vector2 in [a,b,c,a,c,d]:
+			surface.set_normal(Vector3.UP)
+			surface.set_tangent(Plane(1.,0.,0.,1.))
+			surface.set_uv((point+Vector2(HALF,HALF))/(HALF*2.0))
+			surface.add_vertex(Vector3(point.x,0.,point.y))
+	var valley := MeshInstance3D.new()
+	valley.name = "ValleyBackdropFloor"
+	valley.mesh = surface.commit()
+	valley.position = CENTER
 	add_child(valley)
 
 
