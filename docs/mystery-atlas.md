@@ -1,11 +1,17 @@
 # Mystery atlas
-The normal World Map only shows known pins and real links. Anonymous marks appear after charting a neighboring location; arriving on foot triggers that player's one-time ink-and-plate reveal. Previously charted art can be browsed by pointer, touch, or controller. The Plans button is an explicit extra layer: dashed/colored references, no artwork unlocks, and no completion-count inflation.
 
-Ten existing places use the original project concepts: Lantern Town, Jade Valley, Honey Bog, Bee Cave, Cloud Dock, Medusa’s Hollow and Hidden Shrine (separate crops of the combined painting), Wind-Bell Fortress, Jadeite Mine, and Bear’s Peak. Sites without matching artwork retain their normal pins. Keep private concept originals on Drive; the atlas ships smaller offline plates.
+The assembled game has **39 destinations and 15 illustrations**. Every discovery requires a grounded player. The shared chart remembers visits and each local player gets their own marker and one-time illustration notices. Hover over or tap a crowded pin to give its name priority. Use the Art button to browse the illustrations with a controller.
 
-`ConceptAtlas.RESERVED` holds the chart positions of eight unbuilt locations. They have no fabricated world anchor and no live route. Grand Bee-latis is anonymous even on Plans. To enable a built site, use `ExplorationMap.register_atlas_site(id, verified_walkable_arrival, connected_site_id)` from the assembled world before save restoration. Use the third argument only for a verified, playable connection; never add a ferry route for the pirate-dock scenery. For Grand Bee-latis, wire registration to the real gated postgame location; standing in the real arrival area, not the ending alone, reveals the city plate.
+## What changed
 
-The isolated test checks the anonymous planning/rumor data, original saved discoveries, grounded discovery, replay/cross-seat behavior, and postgame registration. The same probe boots Main and opens the real pause menu in a desktop Godot run. Android hardware and future location integration remain separate checks.
+- The original 23 sites are joined by Granny Ram’s Chime Lane, Gomez’s Warming Stop, the Goat Shrine, Cheeks’s Chick Camp, Boots and Pants Club, Snowy Ridge Outpost, Casey’s Tumbledown Tavern, Chasm Settlements, Cat Burglar Pirate Docks, Carl’s Quiet Terrace, Belton’s Brassworks, Cliffworks, Honeyvein Lower Works, Ash Adit, Old Survey Walk and Golden Honey Chasm.
+- The tavern, crossing, pirate quay, terrace and brassworks use five more of the owner’s offline concept plates. These show the design target. Some details, including the tavern wheel and Carl’s stream, are still in development.
+- Both crossings and both survey houses share one discovery. The prize pillar stays separate. Reaching a mine branch leaves the Exchange marker intact for players still in the hall. The Goat Shrine, hidden walk, honey chasm and pirate docks have no rumor. The pirate spur is on foot only.
+- Only the anonymous sealed district remains on Plans. The isolated Grand Bee-latis study cannot count toward completion or grant its illustration. Integrate the real ending gate and arrival before enabling that discovery.
+
+Main calls `ExplorationMap.register_landmarks` before restoring the saved IDs. It derives arrivals from the installed buildings and route geometry. The 23-site chart still works in isolation. Register only built floors and connect them to existing routes. Keep the original paintings on Drive.
+
+Run `tests/illustrated_atlas_main_qa.gd` in an isolated profile to check the scene, floor contacts, discovery, restore, menu navigation and independent local menus. Set `ATLAS_SHOTS` to an existing directory in a desktop run for the real menu frames and pointer checks.
 
 ## Stitched monochrome survey and wide-camera plates
 

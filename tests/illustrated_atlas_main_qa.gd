@@ -28,6 +28,41 @@ func _capture(name_:String)->void:
 	print("CAPTURE ",name_," ",code)
 
 
+func _arrivals(live) -> bool:
+	var sites := ["granny_ram","gomez_stop","goat_shrine","chick_camp","boots_club","snowy_ridge_outpost","casey_tavern",
+		"chasm_settlements","pirate_docks","carl_terrace","brassworks","cliffworks",
+		"honeyvein_lower","ash_adit","old_survey_walk","golden_chasm"]
+	var old := ["lantern_town","ice_canyon","summit_camp","jade_mine","mount_gloom"]
+	live.restore(old + ["grand_bee_latis"])
+	var clean: Dictionary = live.snapshot(1)
+	if not _check(clean.total==COUNT_NEW+sites.size() and clean.discovered==old.size(),"unvisited sites count only assembled locations"):return false
+	var space := root.world_3d.direct_space_state
+	var plates := 0
+	for id in sites:
+		if not _check(live._built.has(id),"missing floor registration "+id):return false
+		var site: Dictionary = live._built[id]
+		var at: Vector3 = site.at
+		var ray := PhysicsRayQueryParameters3D.create(at+Vector3.UP*.46,at-Vector3.UP*.54,1)
+		var floor_hit := space.intersect_ray(ray)
+		if not _check(not floor_hit.is_empty() and floor_hit.normal.y>.74 and absf(floor_hit.position.y-at.y)<.24,
+				"walkable arrival for %s at %s, hit %s" % [id,at,floor_hit.get("position")]):return false
+		if not _check(not live.observe(2,at,false) and not live.to_save().has(id),"flyby "+id):return false
+		if not _check(live.observe(2,floor_hit.position,true) and live.snapshot(2).marker_id==id,"feet on "+id):return false
+		var entry := _site(live.snapshot(1),id)
+		if not _check(not entry.is_empty() and entry.ferry_links.is_empty(),"no invented ferry at "+id):return false
+		var plate: bool = id in ["casey_tavern","chasm_settlements","pirate_docks","carl_terrace","brassworks"]
+		if not _check(plate==not entry.plate.is_empty() and live.take_atlas_reveal(1)=="" and live.take_atlas_reveal(2)==(id if plate else ""),"seat-specific illustration at "+id):return false
+		if plate: plates+=1
+	var saved: Array = live.to_save()
+	live.restore(saved)
+	if not _check(live.to_save()==saved and live.take_atlas_reveal(2)=="" and plates==5,"save and resume 16 landmarks"):return false
+	if not _check(_site(live.snapshot(1),"golden_chasm").links.has("old_survey_walk"),"secret path connected after visit"):return false
+	live.restore(old)
+	if not _check(not live.observe(1,Vector3(8,8.4,-118.5),true) and live.observe(1,Vector3(-7,8.4,-118.5),true) and live.snapshot(1).marker_id=="chasm_settlements","lower crossing, separate from the prize pillar"):return false
+	print("PASS 16 floor-backed locations, 5 illustrations, save, lower crossing and flight exclusion.")
+	return true
+
+
 func run()->void:
 	screenshot_dir=OS.get_environment("ATLAS_SHOTS")
 	if not screenshot_dir.is_empty(): root.disable_3d=true
@@ -64,6 +99,21 @@ func run()->void:
 	if not screenshot_dir.is_empty():
 		for pl in game.get("players"): pl.vp.disable_3d=true
 	var live=game.get("exploration_map")
+	await physics_frame
+	if not _arrivals(live):return
+	if not screenshot_dir.is_empty():
+		live.restore(live._sites().map(func(site):return site.id))
+		var full_menu=game.get("pause")
+		full_menu.call("open",1)
+		full_menu.call("_show","map")
+		await _capture("05 - All live destinations")
+		var full_ink=full_menu.map_ink
+		var inspect:=InputEventScreenTouch.new()
+		inspect.pressed=true
+		inspect.position=full_ink.pin_position("chick_camp")
+		full_ink._gui_input(inspect)
+		if not _check(full_ink._inspected=="chick_camp" and not full_menu.map_plate.visible,"inspect a camp without artwork"):return
+		full_menu.call("close")
 	live.restore(["lantern_town","west_pass","jade_valley","east_terraces","glacier_overlook","cloud_dock","ice_canyon","summit_camp","lantern_pass"])
 	var menu:Node=game.get("pause")
 	menu.call("open",1)
@@ -81,7 +131,7 @@ func run()->void:
 	menu.call("_toggle_world")
 	if not _check(not ink.get("_show_world") and menu.map_world.text=="World","Atlas returns to the illustrated chart"):return
 	menu.call("_toggle_plans")
-	if not _check(ink.get("_draft").size()>=8,"actual Plans button adds unbuilt references"):return
+	if not _check(ink.get("_draft").size()==1 and str(ink.get("_draft")).contains("Sealed postgame district"),"Plans shows just the anonymous city"):return
 	await _capture("03 - Mountain Atlas - Planning Layer")
 	menu.call("_toggle_plans")
 	menu.call("close")

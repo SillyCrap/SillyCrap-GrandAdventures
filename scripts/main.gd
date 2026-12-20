@@ -211,6 +211,7 @@ func _ready() -> void:
 	add_child(touch)
 	cast = Cast.new().setup(self)
 	add_child(cast)
+	exploration_map.register_landmarks(level)
 	loaded = SaveGame.load_into(self)                               # pick up where you left off
 	_set_frozen(true)
 	if _mobile_mode():

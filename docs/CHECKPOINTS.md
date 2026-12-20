@@ -51,7 +51,7 @@ class and save keys retain their names for compatibility.
 
 ### Current map coverage
 
-50 fires cover all 23 live atlas pins, the old low-route fires, and additional
+50 fires cover all 39 live atlas pins, the old low-route fires, and additional
 walkable stops. The latest map pass added:
 - Pirate Docks' upper freight quay (not the unused departure platform).
 - Granny Ram's Charm Lane and Gomez's warming porch.

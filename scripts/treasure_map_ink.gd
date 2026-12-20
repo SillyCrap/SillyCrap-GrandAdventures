@@ -91,11 +91,13 @@ var _world_paint:Texture2D
 var _survey_tiles:Dictionary={}
 var _paper_grain:Texture2D
 var _selected:String=""
+var _inspected := ""
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	clip_contents = true
+	mouse_exited.connect(_inspect.bind(""))
 	resized.connect(queue_redraw)
 	texture_repeat=CanvasItem.TEXTURE_REPEAT_ENABLED
 	var noise:=Image.create_empty(96,96,false,Image.FORMAT_RGBA8)
@@ -119,6 +121,7 @@ func set_world_view(on:bool)->void:
 	# Don't decode the panorama for every pause menu at game startup.
 	if on and _world_flyover==null and ResourceLoader.exists(WORLD_FLYOVER):
 		_world_flyover=load(WORLD_FLYOVER) as Texture2D
+	_inspected = ""
 	_show_world=on and _world_flyover!=null
 	queue_redraw()
 
@@ -128,6 +131,7 @@ func set_map(entries: Array, visited: Dictionary, marker_id: String, rumors:Arra
 	for hint in rumors:
 		if hint is Vector2 and hint.is_finite():
 			_rumors.append(hint.clamp(Vector2.ZERO,Vector2.ONE))
+	_inspected = ""
 	_entries.clear()
 	_known.clear()
 	_here = marker_id
@@ -163,24 +167,32 @@ func _ink_progress(amount:float)->void:
 	queue_redraw()
 
 
+# At high completion some labels cannot fit beside one another. Give
+# the nearest discovered pin first choice of caption space on hover or tap.
+func _inspect(id: String) -> void:
+	if _inspected != id:
+		_inspected = id
+		queue_redraw()
+
+
 func _gui_input(event:InputEvent)->void:
 	if _show_world:
 		return
 	var mouse_click:bool=event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed
 	var touch_click:bool=event is InputEventScreenTouch and event.pressed
 	var clicked:=mouse_click or touch_click
-	if not clicked:
+	if not clicked and not event is InputEventMouseMotion:
 		return
 	var aim:Vector2=event.position
 	var best:=clampf(15.*_pen,12.,25.)
 	var found:=""
 	for e in _entries:
-		if e.get("plate",{}).is_empty(): continue
 		var distance:=aim.distance_to(_at(e["uv"]))
 		if distance<=best:
 			best=distance
 			found=e["id"]
-	if not found.is_empty():
+	_inspect(found)
+	if clicked and _known.has(found) and not _known[found].plate.is_empty():
 		plate_selected.emit(found)
 		accept_event()
 
@@ -245,6 +257,8 @@ func pin_position(id:String)->Vector2:
 func _layout_paper()->void:
 	_pen=clampf(minf(size.x,size.y)/255.0,.63,1.65)
 	_type_size=clampi(roundi(minf(size.x*.033,size.y*.048)),11,20)
+	if not _show_world and _entries.size() > 23:
+		_type_size=clampi(roundi(size.y*.023),11,18)
 	_page=Rect2(Vector2(3.,3.),size-Vector2(6.,6.))
 	var header:=float(_type_size)+15.
 	var footer:=float(_type_size)+13.
@@ -290,17 +304,19 @@ func _draw()->void:
 		var p:=_at(entry["uv"])
 		_labeled.append(Rect2(p-Vector2.ONE*(9.0*_pen),Vector2.ONE*(18.0*_pen)))
 		_pin(entry,p)
-	if _known.has(_here):
+	if _known.has(_inspected):
+		_caption(_known[_inspected],_at(_known[_inspected].uv))
+	if _known.has(_here) and _here!=_inspected:
 		var current:Dictionary=_known[_here]
 		_caption(current,_at(current["uv"]))
-	if _known.has(_selected) and _selected!=_here:
+	if _known.has(_selected) and _selected!=_here and _selected!=_inspected:
 		var active:Dictionary=_known[_selected]
 		_caption(active,_at(active["uv"]))
 	for entry in _entries:
-		if entry.id!=_here and entry.id!=_selected and entry.kind=="dock":
+		if entry.id!=_inspected and entry.id!=_here and entry.id!=_selected and entry.kind=="dock":
 			_caption(entry,_at(entry["uv"]))
 	for entry in _entries:
-		if entry.id!=_here and entry.id!=_selected and entry.kind!="dock":
+		if entry.id!=_inspected and entry.id!=_here and entry.id!=_selected and entry.kind!="dock":
 			_caption(entry,_at(entry["uv"]))
 	_text("THE MOUNTAIN",_page.position+Vector2(11.,float(_type_size)+6.),_type_size+1,Color("#f0e9d8"))
 	if _page.size.x>250.:
@@ -414,7 +430,7 @@ func _route_line(start: Vector2, finish: Vector2, sky: bool, progress:float, rev
 
 
 func _pin(entry: Dictionary, at: Vector2) -> void:
-	var current := str(entry["id"]) == _here or str(entry["id"])==_selected
+	var current := str(entry["id"]) in [_here,_inspected] or str(entry["id"])==_selected
 	var r := (8.4 if current else 6.5) * _pen
 	draw_circle(at, r, HALO, true, -1.0, true)
 	draw_arc(at, r, 0, TAU, 24, TRACK if current else FRAME, (2.0 if current else 1.0) * _pen, true)
@@ -451,13 +467,16 @@ func _caption(entry: Dictionary, at: Vector2) -> void:
 	var w := _width(title, _type_size)
 	if title.is_empty() or w + 7.0 > _page.size.x:
 		return
-	var current := str(entry["id"]) == _here
+	var current := str(entry["id"]) in [_here,_inspected]
 	var line_h := _font.get_height(_type_size)
 	var gap := 11.0 * _pen
 	var padded := Vector2(w + 5.0, line_h + 2.0)
 	var positions: Array[Vector2] = [at + Vector2(gap, -line_h * 0.55),
 		at + Vector2(-gap - padded.x, -line_h * 0.55), at + Vector2(-padded.x * 0.5, gap),
 		at + Vector2(-padded.x * 0.5, -padded.y - gap)]
+	for x in [-padded.x+gap,-gap]:
+		positions.append(at+Vector2(x,gap))
+		positions.append(at+Vector2(x,-padded.y-gap))
 	var bounds := _map.grow_individual(7, 0, 7, 0)
 	for pos in positions:
 		var box := Rect2(pos, padded)

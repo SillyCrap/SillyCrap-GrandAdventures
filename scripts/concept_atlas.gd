@@ -15,8 +15,8 @@ const PLATES := {
 	"bears_peak": ["ABOVE THE CLOUDS", "The bear’s face is carved by the mountain itself, with the summit tucked into the rocks above it."],
 	"grand_bee_latis": ["THE QUEENS’ CITY", "Bridges and honeyfalls hang between the districts of an entire city above the clouds."],
 	"pirate_docks": ["THE HIDDEN HARBOR", "The pirate cats’ timber decks cling to a cliff above the cloud bank."],
-	"carl_terrace": ["THE SHELTERED BENCH", "A quiet stream winds through gardens and low bridges beneath Wind-Bell."],
-	"casey_tavern": ["THE RIVER LANDING", "A weathered tavern under an overhang is built around the water that turns its wheel."],
+	"carl_terrace": ["THE SHELTERED BENCH", "Garden plots and a low timber crossing shelter beneath Wind-Bell."],
+	"casey_tavern": ["THE TOWN TAPROOM", "A covered porch leads off the market into Casey’s timber taproom."],
 	"brassworks": ["THE ORE ROAD", "Rock, timber and hot metal share the freight side of the mountain."],
 	"chasm_settlements": ["THE PUBLIC CROSSING", "Homes and bridges hang from both sides of the gorge."],
 }
@@ -31,13 +31,22 @@ const RUMOR_FROM := {
 # exists until that location's live builder registers a verified walking anchor.
 # The city is always secret until physical discovery, even after its gate unlocks.
 const RESERVED := {
-	"old_survey_walk": {"title":"Old Survey Walk","kind":"trail","uv":Vector2(0.336, 0.587),"parent":"jade_mine","r":4.4,"h":3.0,"secret":true},
+	"granny_ram": {"title":"Granny Ram’s Chime Lane","kind":"town","uv":Vector2(.475,.719),"parent":"lantern_town","r":3.6,"h":2.1},
+	"gomez_stop": {"title":"Gomez’s Warming Stop","kind":"camp","uv":Vector2(.408,.520),"parent":"lantern_pass","r":3.6,"h":2.1},
+	"goat_shrine": {"title":"Goat Shrine","kind":"shrine","uv":Vector2(.260,.703),"parent":"lantern_town","r":5.6,"h":2.0,"secret":true},
+	"chick_camp": {"title":"Cheeks’s Chick Camp","kind":"camp","uv":Vector2(.567,.920),"parent":"lantern_town","r":5.4,"h":2.8},
+	"boots_club": {"title":"Boots and Pants Club","kind":"town","uv":Vector2(.453,.602),"parent":"summit_camp","r":8.6,"h":4.0},
+	"snowy_ridge_outpost": {"title":"Snowy Ridge Outpost","kind":"trail","uv":Vector2(.334,.353),"parent":"lantern_pass","r":5.1,"h":2.8},
+	"cliffworks": {"title":"Cliffworks","kind":"trail","uv":Vector2(.234,.547),"parent":"jade_mine","r":6.0,"h":3.0},
+	"honeyvein_lower": {"title":"Honeyvein Lower Works","kind":"cave","uv":Vector2(.155,.494),"parent":"jade_mine","r":7.5,"h":3.2},
+	"ash_adit": {"title":"Ash Adit","kind":"cave","uv":Vector2(.297,.311),"parent":"jade_mine","r":6.5,"h":3.2},
+	"old_survey_walk": {"title":"Old Survey Walk","kind":"trail","uv":Vector2(0.336, 0.587),"parent":"cliffworks","r":4.4,"h":3.0,"secret":true},
 	"golden_chasm": {"title":"Golden Honey Chasm","kind":"cave","uv":Vector2(0.272, 0.639),"parent":"old_survey_walk","r":5.2,"h":3.4,"secret":true},
-	"pirate_docks": {"title":"Cat Burglar Pirate Docks","kind":"dock","uv":Vector2(0.943, 0.473),"parent":"cloud_dock","r":5.5,"h":3.4,"secret":true},
+	"pirate_docks": {"title":"Cat Burglar Pirate Docks","kind":"dock","uv":Vector2(0.692, 0.699),"parent":"summit_camp","r":6.6,"h":3.4,"secret":true},
 	"carl_terrace": {"title":"Carl’s Quiet Terrace","kind":"trail","uv":Vector2(0.748, 0.378),"parent":"wind_bell","r":4.2,"h":2.5},
-	"casey_tavern": {"title":"Casey’s Tumbledown Tavern","kind":"town","uv":Vector2(0.327, 0.893),"parent":"lantern_town","r":5.3,"h":3.2},
+	"casey_tavern": {"title":"Casey’s Tumbledown Tavern","kind":"town","uv":Vector2(0.380, 0.913),"parent":"lantern_town","r":3.25,"h":3.2},
 	"brassworks": {"title":"Belton’s Brassworks","kind":"town","uv":Vector2(0.238, 0.367),"parent":"gloom_wharf","r":5.4,"h":3.6},
-	"chasm_settlements": {"title":"Chasm Settlements","kind":"town","uv":Vector2(0.391, 0.517),"parent":"summit_camp","r":6.0,"h":3.5},
+	"chasm_settlements": {"title":"Chasm Settlements","kind":"town","uv":Vector2(0.592, 0.531),"parent":"ice_canyon","r":4.4,"h":2.6},
 	"grand_bee_latis": {"title":"Grand Bee-latis","kind":"town","uv":Vector2(0.075, 0.617),"parent":"bee_cave","r":5.6,"h":3.1,"secret":true},
 }
 

@@ -36,6 +36,8 @@ var _seen: Dictionary = {START_ID: true}
 var _markers: Dictionary = {}
 var _real_anchors: Dictionary = {}
 var _built: Dictionary = {}
+var _active: Array = SITES.duplicate()
+var _lower_bridge: Vector3
 var _pending_plates: Dictionary = {}
 
 
@@ -52,11 +54,59 @@ func register_atlas_site(id: String, at: Vector3, linked_from: String = "") -> b
 	data["at"] = at
 	data["links"] = [] if linked_from.is_empty() else [linked_from]
 	_built[id] = data
+	_active.append(data)
 	return true
 
 
 func _sites() -> Array:
-	return SITES if _built.is_empty() else SITES + _built.values()
+	return _active
+
+
+## Main calls this after the town, folk and mine floors are assembled, before
+## restoring discoveries. A standalone chart has no access to these areas.
+func register_landmarks(level: Node3D) -> void:
+	# Offsets are in the buildings' own frames, including the angled porch.
+	for row in [
+		["granny_ram","GrannyRamCharmLane", Vector3(0,0,.72)],
+		["gomez_stop","GomezWarmingStop", Vector3(0,0,.69)],
+		["casey_tavern","CaseysTumbledownTavern", Vector3(-.72,.28,.6)],
+		["chick_camp","CheeksChickCamp", Vector3(-3.3,0,0)],
+		["chasm_settlements","ChasmBellTower", Vector3.ZERO],
+		["pirate_docks","PirateCatDocks", Vector3(5,0,0)],
+		["boots_club","BootsAndPantsClub", Vector3(3.5,0,0)],
+		["snowy_ridge_outpost","HighMountain/SnowyRidgeOutpost", Vector3(0,0,1.35)],
+		["carl_terrace","HighMountain/WindBellFortress/CarlQuietTerrace", Vector3(-104,71.8,-456)],
+		["brassworks","MountGloom/MountGloomWharf/OreTransferTrestle/BeltonsBrassworks", Vector3(-17.62,.84,36.34)],
+	]:
+		var place := level.get_node_or_null(row[1]) as Node3D
+		if place:
+			_register_arrival(row[0],place.to_global(row[2]))
+	if level.goat_shrine:
+		_register_arrival("goat_shrine",level.goat_shrine.TOP+Vector3.BACK*2.)
+	if _built.has("chasm_settlements"):
+		_lower_bridge = Vector3(level.BRIDGE_X,level.SHELF_TOP,_built.chasm_settlements.at.z)
+		_built.chasm_settlements.links = ["ice_canyon","summit_camp"]
+	if not level.mine or not level.mine.line_hub:
+		return
+	var hub = level.mine.line_hub
+	if hub.cliff:
+		_register_arrival("cliffworks",hub.cliff.lower_board)
+	if hub.lower:
+		_register_arrival("honeyvein_lower",hub.lower.entry)
+	if hub.ash and not hub.ash.track.is_empty():
+		_register_arrival("ash_adit",hub.ash.track[0])
+		_built.ash_adit.links = ["jade_mine","mount_gloom"]
+	# Neither end of the secret branch leaves a rumor. A player arriving
+	# from Gloom can find the chasm before the survey walk.
+	var route = level.get_node_or_null("GoldenHoneyRoute")
+	if route and route.survey and route.cavern and _built.has("cliffworks"):
+		_register_arrival("old_survey_walk",route.survey.to_global(Vector3(3.2,2.56,-18)))
+		_register_arrival("golden_chasm",route.cavern.to_global(route.cavern.ISLAND_SPUR[0]))
+		_built.golden_chasm.links = ["old_survey_walk","mount_gloom"]
+
+
+func _register_arrival(id: String, at: Vector3) -> void:
+	register_atlas_site(id,at,ATLAS.RESERVED[id].parent)
 
 
 ## Explicitly-invoked planning overlay. Draft markers are not gameplay
@@ -93,6 +143,11 @@ func observe(slot: int, at: Vector3, footing: bool) -> bool:
 		# Quest entrances can have a very different underground Y. Interior anchors share the
 		# same chart pin, but the shrine only reveals from its little outdoor landing.
 		var center: Vector3 = _mine_center(at) if id == "jade_mine" else _real_anchors.get(id, entry["at"])
+		# The lower bridge and the tower share a drawing. Follow the planks
+		# to both bank rooms without catching a landing on the prize pillar.
+		if id == "chasm_settlements" and _lower_bridge != Vector3.ZERO and at.y < center.y-2.1:
+			center = _lower_bridge
+			center.z = clampf(at.z,center.z-10.,center.z+9.)
 		var limit: float = entry["r"]
 		var dy := absf(at.y - center.y)
 		var dxz := Vector2(at.x - center.x, at.z - center.z).length()
@@ -143,6 +198,12 @@ func snapshot(slot: int) -> Dictionary:
 			continue
 		var links: Array[String] = []
 		for linked: String in site["links"]:
+			# Replace the old shortcut on paper only once the intermediate
+			# stop has been visited. Keep routes intact for returning saves.
+			if id == "ice_canyon" and linked == "summit_camp" and _seen.has("chasm_settlements"):
+				continue
+			if id == "jade_mine" and linked == "mount_gloom" and _seen.has("ash_adit"):
+				continue
 			if _seen.has(linked):
 				links.append(linked)
 		var ferries: Array[String] = []
