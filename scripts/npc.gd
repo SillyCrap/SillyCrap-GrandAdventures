@@ -43,6 +43,7 @@ var next_line := 0.0
 var gait := "walk"                  # walk, waddle, stagger, hover, hop
 var squash := 0.0
 var spin := 0.0
+var squad_formation: Callable
 var leader: Npc = null              # a chick's Cheeks
 var victim: Node3D = null           # who the squad's after
 var hidden_for_player := false      # Carl, Belton and Alf step aside while a player is them
@@ -1716,6 +1717,8 @@ func _chick(dt: float) -> Vector3:
 	var a: float = extra.get("slot", 0.0) + sin(clock * 0.4 + extra.get("slot", 0.0)) * 0.25
 	var r: float = boss.height * 0.45 + 0.35 + extra.get("row", 0.0)
 	var near: Vector3 = boss.global_position + Vector3(cos(a), 0, sin(a)) * r
+	if boss.squad_formation.is_valid():
+		near = boss.squad_formation.call(self,boss,near)
 	var to2: Vector3 = near - global_position; to2.y = 0
 	state = "walk" if to2.length() > 0.3 else "idle"
 	return to2.normalized() * speed * clampf(to2.length(), 0.0, 2.2) if to2.length() > 0.3 else Vector3.ZERO

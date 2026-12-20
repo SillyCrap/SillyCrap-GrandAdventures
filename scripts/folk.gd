@@ -200,6 +200,10 @@ func _ready() -> void:
 			"at": by_name["Cheeks"].home + Vector3(cos(k * TAU / 10.0), 0, sin(k * TAU / 10.0)) * 1.0, "voice": "chick", "pitch": randf_range(1.0, 1.2),
 			"gait": "waddle", "speed": 1.6})
 		c.leader = by_name["Cheeks"]
+		# The surrounding chicks must not pin their own leader at a turn.
+		c.add_collision_exception_with(c.leader)
+		c.leader.add_collision_exception_with(c)
+		c.extra["drill_slot"] = k
 		c.extra["slot"] = k * TAU / 10.0 + (k % 2) * 0.3
 		c.extra["row"] = 0.35 * (k % 2)
 	# Rusty's round: crates from the woodpile to the cart
@@ -209,9 +213,9 @@ func _ready() -> void:
 	_crates(Vector3(6.4, 0, 47.8))
 	# a second rat, working the other side of the plaza
 	var mo := _add({"name": "Mo", "role": "rat", "model": "rat", "height": 0.9, "at": Vector3(-10.5, 0, -2), "voice": "rat", "pitch": 1.0})
-	mo.extra["spots"] = [Vector3(-10.5, 0, -3.0), Vector3(-5.6, 0, 36.0)]
+	mo.extra["spots"] = [Vector3(-10.5, 0, -3.0), Vector3(-5.6, 0, 37.6)]
 	_crates(Vector3(-11.4, 0, -3.4))
-	_crates(Vector3(-6.4, 0, 36.3))
+	_crates(Vector3(-6.4, 0, 37.9))  # Keep the camp ramp clear when Larry turns.
 	# the rat kids: two turning the rope, one jumping
 	var rope := JumpRope.new().build(by_name["Squeak"].home + Vector3(0, 0.32, 0), by_name["Nib"].home + Vector3(0, 0.32, 0))
 	add_child(rope)
@@ -273,6 +277,7 @@ func _ready() -> void:
 	for nm in ROUTINES:
 		if by_name.has(nm):
 			by_name[nm].routine = ROUTINES[nm]
+	main.level.add_child(preload("res://scripts/chick_camp.gd").new().build(main.level.terrain,by_name["Cheeks"]))
 	var alf: Npc = by_name["Alf"]                                      # (Alf busks down on the street now)
 	alf.home = ROUTINES["Alf"][0][0]
 	alf.position = alf.home

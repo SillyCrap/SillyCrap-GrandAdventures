@@ -31,6 +31,27 @@ Pass an optional orthonormal Basis to `box` after the material for tilted boards
 | Moving rope crossings | [RopeBridge](../scripts/props/rope_bridge.gd) | `RopeBridge.new().build(from, to, sag, dressed)` includes dynamic boards. Check both landings and run the party bridge test. |
 | Photo horizons | [Residency guide](photo-vista-residency.md) | Keep the source credits beside the committed textures. Reuse the region loader and check independent views. The earlier private Cloud Dock pilot PNGs are outside this repository. |
 
+## Landmark references and playable examples
+
+[Placement notes](landmark-placement.md#owner-concept-references--dec-19-2026) describe the three reference images. The following scenes run from source without the images. Reuse their builders and preserve a single instance of each landmark per world. See also the [shader shortlist](godot-shader-shortlist.md).
+
+| Reference | Where to edit | Camera IDs and checks |
+| --- | --- | --- |
+| Green gorge with shelf homes and honey jars | [Walter’s Penguin Town](../scripts/penguin_town_first_pass.gd) is installed by [ClimbTowns](../scripts/climb_towns.gd). Keep ramps, upper galleries and doorway collision together. | `spires_market`, `spires_town`, `spires_homes`, `spires_inside`. [Support and clearance](../tests/penguin_spires_qa.gd) and [walk each room](../tests/penguin_spires_route_qa.gd). |
+| Paired watchtowers over a snowy drill yard | [Cheeks’s Chick Camp](../scripts/chick_camp.gd) is attached by [Folk](../scripts/folk.gd) after assigning routines. Reuse the existing squad. The gate origin is ENTRY and the street end of the ramp is ENTRY + TOE. | `camp_gate`, `camp_wide`, `camp_yard`. [Walk the camp](../tests/chick_camp_qa.gd) and [follow the drill](../tests/chick_drill_qa.gd). |
+| Lantern hall with boots and trousers | [Boots and Pants Club](../scripts/boots_pants_club.gd) already sits on the bend uphill from the pirate split. Keep the boardwalk joined to the climb. | [Check hall, boardwalk and trail](../tests/boots_pants_club_qa.gd). |
+
+For a repeatable comparison, pass one camera ID to [world_views](../tools/qa/world_views.gd) with a writable absolute output directory. Use a display for captures. The route checks below run headless. The five-region check covers independent views, not online multiplayer or frame time.
+
+```sh
+godot --path . --rendering-method gl_compatibility --fixed-fps 60 --resolution 960x540 --script tools/qa/world_views.gd -- /absolute/output camp_wide
+godot --headless --path . --fixed-fps 60 --script tests/chick_camp_qa.gd
+godot --headless --path . --fixed-fps 60 --script tests/chick_drill_qa.gd
+godot --headless --path . --fixed-fps 60 --script tests/penguin_spires_qa.gd
+godot --headless --path . --fixed-fps 60 --script tests/penguin_spires_route_qa.gd
+godot --headless --path . --fixed-fps 60 --script tests/five_regions_qa.gd
+```
+
 ## Reproduce
 
 From the repository root, use a disposable save directory. The second command needs a display for transform readback and visible draw counts.
