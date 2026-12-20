@@ -62,7 +62,7 @@ func run() -> void:
 	print("LARRY STOCK WALK ",before)
 	print("LARRY NATIVE WALK ",walk)
 	print("LARRY NATIVE PACE ",pace)
-	if not check(walk.contact_error<before.contact_error*.5 and walk.contact_error<.045
+	if not check(walk.contact_error<.025
 			and pace.contact_error<.060 and walk.lift>.041 and pace.lift>.068
 			and walk.lag.x>=.05 and walk.lag.x<=.15 and walk.lag.y>=.05 and walk.lag.y<=.15
 			and pace.lag.x>.01 and pace.lag.x<.12 and pace.lag.y>.01 and pace.lag.y<.12,

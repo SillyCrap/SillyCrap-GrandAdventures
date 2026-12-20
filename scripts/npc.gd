@@ -143,6 +143,8 @@ func setup(def: Dictionary, folk_) -> Npc:
 		_queen_finish()
 	model.rotation.y = def.get("turn", 0.0)
 	model_root.add_child(model)
+	if def.model == "belton":
+		preload("res://scripts/visual/belton_secondary_spring.gd").attach(model,self)
 	anim = _find_anim(model)
 	var model_key := path.get_file().get_basename()
 	face_pose = preload("res://scripts/face_pose.gd").on_model(model, float(String(char_name).hash() % 157) * 0.04, model_key, self)
@@ -2362,3 +2364,4 @@ func _unstuck() -> void:
 	if not hit.is_empty() and hit.normal.y > 0.7 and hit.position.y > p.y + 0.1:
 		global_position.y = hit.position.y + 0.05
 		velocity.y = 0.0
+

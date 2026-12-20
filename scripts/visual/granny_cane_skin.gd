@@ -13,13 +13,14 @@ static func install(body: Node3D) -> void:
 		var skeleton := part.get_node_or_null(part.skeleton) as Skeleton3D
 		if skeleton == null:
 			continue
+		var upperarm := _bind(part.skin, skeleton, &"upperarm.R")
 		var forearm := _bind(part.skin, skeleton, &"forearm.R")
 		var leg := [_bind(part.skin, skeleton, &"foot.R"),
 				_bind(part.skin, skeleton, &"shin.R"), _bind(part.skin, skeleton, &"thigh.R")]
-		if forearm < 0 or leg.has(-1):
+		if upperarm < 0 or forearm < 0 or leg.has(-1):
 			continue
 		if not _meshes.has(source):
-			_meshes[source] = _rebind(source, forearm, leg)
+			_meshes[source] = _rebind(source, upperarm, forearm, leg)
 		part.mesh = _meshes[source]
 
 
@@ -31,7 +32,7 @@ static func _bind(skin: Skin, skeleton: Skeleton3D, bone: StringName) -> int:
 	return -1
 
 
-static func _rebind(source: ArrayMesh, forearm: int, leg: Array) -> ArrayMesh:
+static func _rebind(source: ArrayMesh, upperarm: int, forearm: int, leg: Array) -> ArrayMesh:
 	var repaired := ArrayMesh.new()
 	repaired.blend_shape_mode = source.blend_shape_mode
 	for shape in source.get_blend_shape_count():
@@ -47,6 +48,29 @@ static func _rebind(source: ArrayMesh, forearm: int, leg: Array) -> ArrayMesh:
 			var stride := binds.size() / vertices.size()
 			for idx in vertices.size():
 				var at := vertices[idx]
+				# The crossed forearm passes in front of the body. Behind
+				# it, the lower apron is driven by the torso/hips, not
+				# the sleeve. Fade before the actual grip, lap and cane.
+				var apron := .24 * (1.0 - smoothstep(.090, .145, at.z)) \
+						* (1.0 - smoothstep(.100, .220, absf(at.x))) \
+						* (1.0 - smoothstep(.380, .485, at.y))
+				if apron > .0001:
+					var arm_weight := 0.0
+					var remaining := 0.0
+					for slot in stride:
+						var j := idx * stride + slot
+						if binds[j] == forearm or binds[j] == upperarm:
+							arm_weight += weights[j]
+						else:
+							remaining += weights[j]
+					if arm_weight > .00001 and remaining > .00001:
+						for slot in stride:
+							var j := idx * stride + slot
+							if binds[j] == forearm or binds[j] == upperarm:
+								weights[j] *= 1.0 - apron
+							else:
+								weights[j] *= 1.0 + arm_weight * apron / remaining
+						changed += 1
 				# Granny's front-right shaft, below the grip. No hoof or
 				# garment vertices intersect this envelope on the source mesh.
 				if at.x < .128 or at.x > .202 or at.y > .42 or at.z < .164 or at.z > .243:

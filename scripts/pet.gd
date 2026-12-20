@@ -261,6 +261,13 @@ func _install_walter_gaits() -> void:
 			_walter_gait_library.remove_animation(key)
 		_walter_gait_library.add_animation(&"walk",preload("res://animations/walk/walter_playable_walk.res"))
 		_walter_gait_library.add_animation(&"run",preload("res://animations/walk/walter_playable_run.res"))
+		if _walter_gait_library.has_animation(&"flap"):
+			# Keep the original wing take and toes active for the full flight.
+			# This private library does not change the NPC's clip.
+			var flap := _walter_gait_library.get_animation(&"flap").duplicate() as Animation
+			flap.loop_mode = Animation.LOOP_LINEAR
+			_walter_gait_library.remove_animation(&"flap")
+			_walter_gait_library.add_animation(&"flap",flap)
 	anim.remove_animation_library(&"")
 	anim.add_animation_library(&"",_walter_gait_library)
 
@@ -391,6 +398,8 @@ func _ready() -> void:
 	add_to_group("pet")
 	var sk := _find_skeleton(model)
 	if sk:
+		if who == "belton":
+			preload("res://scripts/visual/belton_secondary_spring.gd").attach(model,self)
 		if who == "carl":
 			_carl_jump = preload("res://scripts/visual/carl_jump.gd").new()
 			_carl_jump.name = "CarlJump"
