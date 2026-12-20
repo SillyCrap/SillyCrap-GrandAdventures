@@ -181,3 +181,13 @@ lighting, with per-scene scale/roughness. It does not mutate a global material.
 The Cloud Dock variant was checked on the isolated, authored East Freight
 footing mesh in Godot Compatibility. The complete live scene render did not
 finish; no scene is opted into this material yet.
+
+The 1K Poly Haven Rock Face set was downloaded and tested in a matched Godot
+wall-material study. The official [file manifest](https://api.polyhaven.com/files/rock_face)
+lists `Diffuse/1k/jpg`, `nor_gl/1k/png`, and `Rough/1k/jpg`; all three decoded
+at 1024² and matched the documented download digests. The photo-based surface
+reads more like a continuous natural rock face; the atlas profile reads as
+masonry with visible joints. The scan is warm/russet, so start on a dry exposed
+cliff, or cool its albedo independently for an alpine test. Keep the matching
+normal and roughness together. No public map binaries were committed and no
+live scene changed.
