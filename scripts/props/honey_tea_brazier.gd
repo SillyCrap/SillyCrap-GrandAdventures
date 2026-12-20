@@ -1,6 +1,7 @@
 extends Node3D
 ## Small fictional mountain checkpoint prop; no collision or save/trigger behavior.
 ## Reuses one five-surface mesh for all fires. Local footprint is under 1 m.
+const FINISH := preload("res://scripts/visual/brazier_finish.gd")
 const SIDES := 28
 const BRONZE := 0
 const GOLD := 1
@@ -17,6 +18,8 @@ static var _cool_material: StandardMaterial3D
 static var _plume_mat: ShaderMaterial
 static var _plume_mesh: BoxMesh
 static var _roll_material: ShaderMaterial
+static var _hot_roll_material: ShaderMaterial
+var _roll_surfaces: Array[MeshInstance3D] = []
 var _ember: MeshInstance3D
 var _vapor: MeshInstance3D
 var _ignited := false
@@ -43,6 +46,7 @@ func _ready() -> void:
 	_vapor.visibility_range_end = 28.0
 	add_child(_vapor)
 	_add_rolled_horny_weed()
+	add_child(FINISH.plinth())
 	set_ignited(_ignited)
 
 func set_ignited(on: bool) -> void:
@@ -51,6 +55,8 @@ func set_ignited(on: bool) -> void:
 		_ember.material_override = _ember_material if on else _cool_material
 	if _vapor:
 		_vapor.visible = on
+	for mesh in _roll_surfaces:
+		mesh.material_override = _hot_roll_material if on else _roll_material
 
 func _add_rolled_horny_weed() -> void:
 	# This is the existing rolled prop, not another hand-built comb or sprig.
@@ -68,6 +74,9 @@ func _add_rolled_horny_weed() -> void:
 			_roll_material = ShaderMaterial.new()
 			_roll_material.shader = ROLL_FINISH
 			_roll_material.set_shader_parameter("original_albedo",source.albedo_texture)
+			_hot_roll_material = _roll_material.duplicate() as ShaderMaterial
+			_hot_roll_material.set_shader_parameter("honey_ignited",1.0)
+		_roll_surfaces.append(mesh)
 		mesh.material_override = _roll_material
 		mesh.visibility_range_end = 27.0
 
@@ -134,7 +143,7 @@ func _make_mesh() -> void:
 	for i in 4:
 		_ellipsoid(Vector3(-.24+.053*i,.040,-.137-.034*i),Vector3(.035,.011,.020),FROST,8,4)
 	var materials := [
-		_metal("#986440",.52,.34), _metal("#dda858",.62,.30),
+		FINISH.metal("#986440",.52,.34), FINISH.metal("#dda858",.62,.30),
 		_metal("#377a68",.12,.29), _metal("#302723",.10,.61),
 		_metal("#e2ebec",0.0,.81),
 	]

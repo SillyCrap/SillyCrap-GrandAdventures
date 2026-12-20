@@ -49,14 +49,22 @@ func run() -> void:
 	var site = load("res://scripts/props/campfire.gd").new()
 	site.use_summit_wisp = true
 	root.add_child(site.build(Vector3(2,0,0)))
+	var roll := (site.brazier as Node3D).get_node("RolledHornyWeed")
+	var imported := roll.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
+	var cold := imported.material_override as ShaderMaterial
+	assert(cold != null and float(cold.get_shader_parameter("honey_ignited"))==0.0,"Unlit station already glowing")
 	site.light_up()
 	assert(site.lit and site.brazier._vapor.visible and site.brazier._vapor.mesh is BoxMesh)
 	assert(site.brazier.find_children("*","CollisionShape3D",true,false).is_empty(),"Cosmetic brazier added collision")
-	var roll := (site.brazier as Node3D).get_node("RolledHornyWeed")
-	var imported := roll.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
+	var slate := (site.brazier as Node3D).get_node("GroundSetSlatePlinth") as MeshInstance3D
+	var bounds := slate.mesh.get_aabb()
+	assert(bounds.position.y<-.10 and bounds.size.x<1.0 and bounds.size.z<.77,
+		"The seated slate should fit the old footprint and extend into the ground")
 	var finish := imported.material_override as ShaderMaterial
 	assert(finish != null and finish.get_shader_parameter("original_albedo") is Texture2D,
 		"Horny Weed should preserve its authored texture under the checkpoint finish")
+	assert(float(finish.get_shader_parameter("honey_ignited"))==1.0,"Lit honey lost its glow")
+	assert(float(cold.get_shader_parameter("honey_ignited"))==0.0,"Igniting one brazier must not light other rolls")
 	var exhale := SOURCE.new().build(Vector3(0.0,1.0,0.0), "exhale")
 	root.add_child(exhale)
 	exhale.set_process(false)

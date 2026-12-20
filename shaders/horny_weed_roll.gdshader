@@ -3,6 +3,7 @@ shader_type spatial;
 // Preserve the original scan/UV painting. Layer long leaf fibers and fine
 // crinkles into the matte wrap; the baked amber drips stay smooth and glossy.
 uniform sampler2D original_albedo : source_color, filter_linear_mipmap_anisotropic;
+uniform float honey_ignited : hint_range(0.0, 1.0) = 0.0;
 varying vec3 roll_pos;
 
 void vertex() {
@@ -41,7 +42,14 @@ void fragment() {
 	ALBEDO = mix(wrap, syrup, amber);
 	ROUGHNESS = mix(.82, .30, amber);
 	METALLIC = 0.0;
-	SPECULAR = mix(.27, .53, amber);
+	SPECULAR = mix(.27, .58, amber);
+	// Only the UV-painted honey emits. Vary the core so solid amber
+	// rivulets stay legible rather than flattening into a white decal.
+	float glaze = smoothstep(.31, .83, amber);
+	float lit_grain = .83 + noise_at(p * 44.0) * .24;
+	vec3 hot_honey = mix(vec3(1.0,.22,.017), vec3(1.0,.60,.069),
+		smoothstep(.22,.88,original.r));
+	EMISSION = hot_honey * (1.62*glaze + .87*pow(glaze,3.0)) * lit_grain * honey_ignited;
 	// Derivatives of the small height field add real lighting response
 	// without another texture asset or sharp geometry on the shared model.
 	vec3 dx = dFdx(VERTEX), dy = dFdy(VERTEX);

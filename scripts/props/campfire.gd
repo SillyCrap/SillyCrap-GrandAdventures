@@ -34,11 +34,11 @@ func build(at: Vector3, pass_radius := 0.0) -> Campfire:
 	brazier = BRAZIER.new()
 	add_child(brazier)
 	light = OmniLight3D.new()
-	light.light_color = Color(1.0,.63,.30)
-	light.omni_range = 3.2
+	light.light_color = Color(1.0,.56,.22)
+	light.omni_range = 2.45
 	light.omni_attenuation = 1.7
 	light.light_energy = 0.0
-	light.position = Vector3(-.08,.61,.02)
+	light.position = Vector3(.09,.87,-.11)
 	add_child(light)
 	body_entered.connect(_on_body)
 	body_exited.connect(_on_exit)
@@ -55,7 +55,7 @@ func _process(delta: float) -> void:
 	_phase += delta
 	_heat = minf(1.0,_heat+delta*2.1)
 	var waver := sin(_phase*5.3)*.08 + sin(_phase*11.4+.5)*.05
-	light.light_energy = _heat*(.76+waver)
+	light.light_energy = _heat*(1.48+waver)
 
 
 func light_up() -> void:

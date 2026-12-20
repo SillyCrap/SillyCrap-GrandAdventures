@@ -19,11 +19,14 @@ connected controllers or character names.
 
 ## Appearance
 
-The bronze-and-jade prop replaces the log pile. It is visible unlit and
-glows after someone passes it. The original rolled Horny Weed prop sits over the bowl instead of a honeycomb. Its material keeps the original UV artwork and adds matte leaf fibers, roughness variation, and glossier amber drips. Smoke starts at the rolled tip and uses the shared
-depth-clipped 3D volume shader. The geometry is decorative: it does not
-change the fire trigger, any route, or where any of the five players returns.
-The internal `Campfire` class and save keys retain their names for compatibility.
+The bronze-and-jade brazier sits on a low dark slate pad, so the bowl and its
+feet stand out on snow. The metal carries small fingerprint ridges,
+tarnish and scratches. The original rolled Horny Weed model keeps its
+painted UVs and matte leaf fibers. Only the amber honey glows when the
+checkpoint lights, with a warm local light and depth-clipped 3D smoke from
+the rolled tip. The slate, bowl and roll are decorative: the trigger and
+all five surveyed return pads are unchanged. The internal `Campfire`
+class and save keys retain their names for compatibility.
 
 ## Placement and validation
 
