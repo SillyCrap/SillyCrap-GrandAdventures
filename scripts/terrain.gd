@@ -963,7 +963,7 @@ uniform bool has_rock_normal = false;
 uniform bool has_snow_normal = false;
 uniform bool handheld_materials = false;
 uniform bool marks = false;          // (the land itself: its vertex colours carry the paths, the ash, the bog's green)
-varying vec3 wpos;
+varying highp vec3 wpos;
 varying vec3 wnorm;
 varying float worn;
 varying float burnt;
@@ -1025,23 +1025,43 @@ void fragment() {
 	float upness = normalize(wnorm).y;
 	float slope_up = mix(wnorm.y, mix(upness, face_up, .28), alpine);
 	float steep = 1.0 - abs(slope_up);
-	vec2 side = vec2(wpos.x + wpos.z, wpos.y);                                              // (on a cliff: across, up)
-	float band = vn(vec2(side.x * 0.04, wpos.y * 1.1 + vn(side * 0.05) * 3.0));           // strata, warped
-	float grit = vn(side * vec2(0.6, 1.6)) * 0.5 + vn(side * 3.0) * 0.5;
-	vec3 r = mix(rock, rock2, band);
-	r *= mix(1.0, 0.75 + grit * 0.35, steep);                                               // weathered, streaky
-	// Bedding breaks across steep faces, with a broken snow line on
-	// the narrow shelves. The noise follows rock height as well as X/Z.
-	float lee = dot(wnorm.xz, vec2(.74,.67));
-	float pocket = (n-.5)*.28 + (band-.5)*.15 + (grit-.5)*.11 + lee*.052;
-	float lie = mix(smoothstep(.42, .62, wnorm.y + (n-.5)*.18),
-		smoothstep(.54, .78, slope_up + pocket), alpine);
+	// Oblique cross joints split the mass into long stone shoulders.
+	// Keep world coordinates at full precision out to the furthest summit.
+	highp vec2 side = vec2(wpos.x+wpos.z,wpos.y);
+	highp vec2 strike = vec2(dot(ground,vec2(.83,.557))-.17*wpos.y,
+		wpos.y+.19*wpos.x-.25*wpos.z);
+	highp vec2 crosscut = vec2(dot(ground,vec2(-.557,.83))+.31*wpos.y,
+		wpos.y-.16*wpos.x+.11*wpos.z);
+	float field = vn(strike*vec2(.094,.068)+vec2(6.1,3.7));
+	float cross_field = vn(crosscut*vec2(.152,.074)+vec2(3.8,-2.3));
+	float band = field*.57+cross_field*.43;
+	float grit = vn(strike*vec2(.68,1.03)+cross_field*.81)*.54
+		+vn(crosscut*vec2(1.52,1.93)+field*1.7)*.46;
+	highp vec2 blocks = vec2(strike.x + crosscut.x*.21,strike.y+.24*crosscut.x)
+		*vec2(.205,.316) + vec2(cross_field,field)*.82 + (grit-.5)*.091;
+	vec2 split_dist = abs(fract(blocks)-.5);
+	vec2 joint = (1.-smoothstep(vec2(.006),vec2(.033,.046)+meters_per_pixel*.23,split_dist))
+		*vec2(smoothstep(.26,.59,field),smoothstep(.39,.72,cross_field));
+	float seam = max(joint.x,joint.y)*(1.-smoothstep(.08,.52,meters_per_pixel));
+	vec3 r = mix(rock,rock2,smoothstep(.15,.85,band));
+	r *= mix(1.,.73+grit*.40,steep);
+	float lee = dot(wnorm.xz,vec2(.74,.67));
+	float pocket = (n-.5)*.24 + (band-.5)*.22 + (grit-.5)*.16 + lee*.056;
+	// Wind leaves small tongues of snow in sheltered notches. Bare
+	// vertical slabs, the bog and the volcanic ground keep their masks.
+	float shelf = smoothstep(.22,.59,face_up)*smoothstep(.23,.63,steep);
+	float settle = slope_up + pocket + shelf*(.11+.12*cross_field);
+	float lie = mix(smoothstep(.42,.62,wnorm.y+(n-.5)*.18),
+		smoothstep(.53,.74,settle),alpine);
 	vec3 s = mix(shade, snow, smoothstep(0.75, 0.98, wnorm.y));                          // blue-ish where it tilts
 	vec3 micro_slope = vec3(0.0);
 	if (painted) {                                                    // the painted rock, three ways on (triplanar)
-		vec3 bw = pow(abs(wnorm), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);
-		float k = smoothstep(.21,.74,vn(wpos.xz*.031+wpos.y*.019));
-		highp vec3 q = wr_warp(wpos);
+		vec3 bw = wnorm*wnorm; bw *= bw; bw /= max(.001,bw.x+bw.y+bw.z);
+		float k = smoothstep(.21,.74,band);
+		// Limit shear of the painted detail. Large UV excursions stretched
+		// the same black fissure across entire snowbanks on the upper pass.
+		highp vec3 q = wpos + vec3(field-.5,(field-cross_field)*.7,cross_field-.5)*1.75;
+		q.y += .21*wpos.x-.19*wpos.z;
 		vec3 pr = texture(rock_tex,q.zy*.095).rgb*bw.x + texture(rock_tex,q.xz*.095).rgb*bw.y + texture(rock_tex,q.xy*.095).rgb*bw.z;
 		if (!handheld_materials) {
 			highp vec3 q2 = vec3(q.x*.81+q.z*.58,q.y+.16*q.x,q.z*.81-q.x*.58);
@@ -1049,7 +1069,7 @@ void fragment() {
 				+ texture(rock_tex,q2.xz*.051+.31).rgb*bw.y + texture(rock_tex,q2.xy*.051+.31).rgb*bw.z;
 			pr = mix(pr,broad,k*.82);
 		}
-		r = mix(r,pr*vec3(1.0,.98,.96),.48) * (.94+.12*band);
+		r = mix(r,pr*vec3(1.0,.98,.96),.34) * (.92+.16*band);
 		// The source remains a painted detail layer, not a full repeated field.
 		vec2 snow_uv = vec2(dot(ground,vec2(.81,.585)), dot(ground,vec2(-.585,.81))) * .078;
 		snow_uv += vec2(n-.5,band-.5)*.25;
@@ -1085,20 +1105,17 @@ void fragment() {
 			micro_slope += vec3(powder.x, 0.0, powder.y) * lie * unpacked * 0.16;
 		}
 	}
-	// Blue-grey slate with narrow bedding lines, ochre breaks and a cold
-	// reflected edge below the snow. Reuse strata already used by the rock.
+	// Cold slate under the snow, with iron on the weather side.
 	float cut = smoothstep(.25,.64,steep) * alpine;
-	float fault = 1.0-smoothstep(.016, .10+meters_per_pixel*.23, abs(band+.17*grit-.51));
 	vec3 glacial = mix(vec3(.21,.255,.32),vec3(.47,.445,.414),smoothstep(.24,.81,band*.69+grit*.31));
-	r = mix(r, (r*vec3(.72,.81,.94)+glacial)*.53 * (1.0-.27*fault*grit_scale), cut);
+	r = mix(r, (r*vec3(.72,.81,.94)+glacial)*.53 * (1.0-.47*seam), cut);
 	s *= mix(vec3(1.0), vec3(.78,.864,.95), alpine * smoothstep(.055,.52,steep));
 	// Cloud Dock is cut into broken glacial slate, not the generic
 	// repeating rock face. This mask is isolated from other mountains.
 	if (wpos.x > 76.0 && wpos.x < 159.0 && wpos.z > -83.0 && wpos.z < -45.0) {
 		float region = smoothstep(76.0,84.0,wpos.x) * (1.0-smoothstep(150.0,159.0,wpos.x));
 		region *= smoothstep(-83.0,-76.0,wpos.z) * (1.0-smoothstep(-55.0,-45.0,wpos.z));
-		float shale = smoothstep(0.18,0.82,vn(vec2(wpos.x*.21,wpos.y*.39+wpos.x*.095)));
-		float seam = smoothstep(0.62,0.84,vn(vec2(wpos.x*.64+wpos.y*.15,wpos.y*.048+wpos.z*.13)));
+		float shale = smoothstep(.18,.82,field*.64+grit*.36);
 		vec3 slate = mix(vec3(.24,.28,.33),vec3(.44,.42,.39),shale);
 		r = mix(r, slate*(.98-.28*seam), region*.63);
 		micro_slope *= mix(1.0,.43,region*(1.0-lie));
@@ -1107,8 +1124,8 @@ void fragment() {
 	// - on the rock: lichen and grime blotches, dark wet streaks down the faces, little cracks
 	float lich = smoothstep(0.62, 0.8, vn(wpos.xz * 0.9 + wpos.y * 0.3)) * (1.0 - steep * 0.5);
 	r = mix(r, r * vec3(0.78, 0.86, 0.62), lich * 0.6);
-	r *= 1.0 - smoothstep(0.7, 0.9, vn(vec2(side.x * 0.35, wpos.y * 0.04))) * 0.3 * steep;
-	r *= 0.9 + vn(side * 1.4) * 0.15;                                                        // (blotchy, not lined)
+	r *= 1.0-smoothstep(.62,.87,cross_field)*.26*steep;
+	r *= .88+grit*.21;
 	// A few uneven broad wind-packed drifts, not a repeated sine ripple.
 	// Connected lee-side banks get a rounded shoulder and warmer thin crests.
 	vec2 dr = vec2(ground.x*.79+ground.y*.61,ground.y*.79-ground.x*.61);
@@ -1315,8 +1332,8 @@ void fragment() {
 		sponge *= 0.83 + 0.33 * gritfield;
 		float cover = area * floor_band * mix(0.88, 1.0, dirt) * (1.0 - cliff);
 		ALBEDO = mix(ALBEDO, mix(sponge, gravel, dirt), cover);
-		float strata = band * 0.66 + 0.34 * vn(vec2(side.x * 0.25, wpos.y * 2.2));
-		float seams = smoothstep(0.16, 0.28, strata) * (1.0 - smoothstep(0.36, 0.48, strata));
+		float strata = band*.66+grit*.34;
+		float seams = seam;
 		vec3 slate = r * mix(vec3(0.78, 0.90, 0.96), vec3(1.10, 1.07, 0.96), strata);
 		slate *= 1.0 - seams * 0.3;
 		ALBEDO = mix(ALBEDO, slate, area * cliff * 0.75);
