@@ -149,6 +149,7 @@ func setup(def: Dictionary, folk_) -> Npc:
 	anim = _find_anim(model)
 	if def.model == "queenbee" and anim != null and anim.has_animation("idle"):
 		queen_wing_lines = preload("res://scripts/queen_wing_lines.gd").add_to(model)
+		preload("res://scripts/queen_honey_drip.gd").add_to(model)
 	var model_key := path.get_file().get_basename()
 	face_pose = preload("res://scripts/face_pose.gd").on_model(model, float(String(char_name).hash() % 157) * 0.04, model_key, self)
 	has_walk_style = TOWN_WALK.STYLES.has(model_key)
