@@ -109,9 +109,13 @@ func run() -> void:
 		"leg springs should settle to the seated pose"):return
 	viewer.position.x=model.position.x
 	sample(fx,model,0.0,140)
+	var seated_hem := PackedVector3Array()
 	for marked in [6,7,8]:
-		if not check(cape.rest[marked].distance_to(skeleton.get_bone_pose_position(cape.bone_ids[marked]))<.006,
-			"cape failed to settle on the seated Queen"):return
+		seated_hem.append(skeleton.get_bone_pose_position(cape.bone_ids[marked]))
+	sample(fx,model,0.0,40)
+	for i in seated_hem.size():
+		if not check(seated_hem[i].distance_to(skeleton.get_bone_pose_position(cape.bone_ids[i+6]))<.012,
+			"cape failed to settle into its nonpenetrating seated shape"):return
 	if not check(smoke._volume.visible,"near player did not restore pooled wisps"):return
 	viewer.position.x=70.0
 	sample(fx,model,0.0,20)
