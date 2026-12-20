@@ -129,6 +129,7 @@ const CASEY_OVERDRIVE := preload("res://scripts/visual/casey_overdrive.gd")
 var _casey_overdrive: CASEY_OVERDRIVE
 var _casey_dust_wait := 0.0
 
+var _carl_jump: SkeletonModifier3D
 var model_root: Node3D
 var model: Node3D
 var face_pose: SkeletonModifier3D
@@ -349,6 +350,11 @@ func _ready() -> void:
 	add_to_group("pet")
 	var sk := _find_skeleton(model)
 	if sk:
+		if who == "carl":
+			_carl_jump = preload("res://scripts/visual/carl_jump.gd").new()
+			_carl_jump.name = "CarlJump"
+			_carl_jump.setup(model,sk)
+			sk.add_child(_carl_jump)
 		if who == "walter":
 			var feet := preload("res://scripts/visual/walter_air_paddle.gd").new()
 			feet.name = "WalterAirPaddle"
@@ -881,6 +887,8 @@ func _ground_ahead(dir: Vector3) -> bool:
 # ------------------------------------------------------------------ physics
 
 func _physics_process(dt: float) -> void:
+	if _carl_jump and (not _allow_carl_jump() or is_instance_valid(_penguin_recovery)):
+		_carl_jump.cancel()
 	if is_instance_valid(_casey_overdrive):
 		_casey_overdrive.drive = 0.0  # all early exits release the visual, too
 		_casey_dust_wait = maxf(0.0,_casey_dust_wait-dt)
@@ -1020,6 +1028,8 @@ func _physics_process(dt: float) -> void:
 	# jump: from the ground (a little late is fine), or a second jump in the air
 	if buffer > 0.0 and (on_floor or coyote > 0.0):
 		_jump(jump_v)
+		if _carl_jump and _allow_carl_jump():
+			_carl_jump.begin(true,velocity.y)
 		_walter_from_jump = who == "walter" and controlled
 		buffer = 0.0; coyote = 0.0
 	elif buffer > 0.0 and not on_floor and jumps > 0 and coyote <= 0.0 and who == "walter":
@@ -1035,6 +1045,8 @@ func _physics_process(dt: float) -> void:
 	elif buffer > 0.0 and not on_floor and jumps > 0 and coyote <= 0.0:
 		jumps -= 1
 		_jump(maxf(double_v, velocity.y + 2.0))            # preserve the existing second-jump feel
+		if _carl_jump and _allow_carl_jump():
+			_carl_jump.begin(false,velocity.y)
 		buffer = 0.0
 	# let go early: a shorter hop (not off a bounce)
 	if held_before and not inp.hold and velocity.y > 4.0 and not bounced and walter_flight <= 0.0 and not _walter_from_jump:
@@ -1759,12 +1771,19 @@ func start_spire_wind_glide(heading: Vector3, air_speed: float, seconds: float) 
 	_spire_wind_speed = air_speed
 
 
+func _allow_carl_jump() -> bool:
+	return controlled and not menu_input_blocked and can_return_to_checkpoint() and not _on_ride_surface(self) \
+		and not (rig and rig.ragdolling) and not celebrating and glide <= 0.0
+
+
 func can_return_to_checkpoint() -> bool:
 	return not puppet and not fainted and not roster_dormant and not frozen \
 		and not has_meta("passing") and not has_meta("dolphin_ride") and not has_meta("jade_cart_ride")
 
 
 func respawn() -> void:
+	if _carl_jump:
+		_carl_jump.cancel()
 	_recovery_shake_left = 0.0
 	_cancel_walter_flight()
 	_unassisted_drop_start = INF
@@ -1884,6 +1903,8 @@ func _animate(dt: float) -> void:
 		if wind:
 			rig.springs.external_force = wind.at(global_position) * 0.06
 	model.rotation.x = lerpf(model.rotation.x, deg_to_rad(-14.0) if glide > 0.0 else (deg_to_rad(-8.0) if walter_flight > 0.0 else 0.0), minf(1.0, 8.0 * dt))
+	if _carl_jump:
+		_carl_jump.step(dt,on_ground)
 	squash = lerpf(squash, 0.0, minf(1.0, 9.0 * dt)) if squish_t <= 0.0 else squash
 	if rig and rig.ragdolling:
 		squash = 0.0                                            # physics bodies can't be squashed
