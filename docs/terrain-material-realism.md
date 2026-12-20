@@ -112,3 +112,14 @@ Keep private share links out of repository docs; record a stable approved source
 other project agents can access. The owner's UnrealServer share did not expose
 its listing at the first check. Nothing was downloaded, imported or cleared to
 redistribute from it.
+
+Screening: the existing project Drive archive
+`Meshy_AI_Cliff_and_Gorge_Town_20261216_texture.zip` has one OBJ (638,954
+vertices and 1,278,664 face records), its MTL, and a single 8192² diffuse PNG;
+no separate normal or roughness map. Use as shape/reference or selectively
+rebake after reduction, not as a reusable terrain material or a mobile import.
+The archive was inspected but not added to the repository. A public comparison
+candidate if the UnrealServer share stays inaccessible is
+[Poly Haven Rock Face](https://polyhaven.com/a/rock_face) (matching diffuse,
+OpenGL normal, roughness and displacement; see [CC0 license](https://polyhaven.com/license)).
+Audition a small version on an exposed alpine cliff before replacing anything.
