@@ -291,7 +291,7 @@ void fragment() {
 	// Keep the foreground walk readable. Standard depth testing still
 	// lets shoulders, roofs and trees stand in front of the bank where
 	// they actually occlude it.
-	float approach = smoothstep(5.0,26.0,distance);
+	float approach = smoothstep(5.0,23.0,distance);
 	float far_fade = 1.0-smoothstep(196.0,332.0,distance);
 	// Leave a feathered sightline through to the cave runoff. The stylized
 	// honey ribbon bends into this basin along the eastern edge.
@@ -304,8 +304,11 @@ void fragment() {
 		flow_clear = mix(0.22,1.0,smoothstep(1.4,5.1,spill));
 	}
 	float sky = smoothstep(-0.32,0.95,dy*0.80+plume*0.27);
-	ALBEDO = mix(vec3(0.53,0.56,0.49),vec3(0.89,0.88,0.76),sky);
-	ALPHA = density * edge * approach * far_fade * flow_clear * (0.23+0.77*plume)
+	// Keep the cool suspended layer legible against the amber pools
+	// from the Jade ridge. Close views still fade before the boardwalk.
+	float ridge = smoothstep(23.0,55.0,distance);
+	ALBEDO = mix(vec3(0.46,0.51,0.47),vec3(0.91,0.90,0.79),sky);
+	ALPHA = density * edge * approach * far_fade * flow_clear * (0.23+0.77*plume+0.22*ridge)
 		* (0.68+0.32*smoothstep(-0.94,0.46,dy));
 }
 """
@@ -362,7 +365,7 @@ static func add_valley_fog(parent: Node3D, floor_y: float, pools: Array) -> void
 	# then the larger western crescent. Keep a visible break at dry banks.
 	var shifts := [Vector2(-3.2,-1.3),Vector2(-4.65,0.4),Vector2(-4.2,-1.9),
 		Vector2(-0.2,3.6),Vector2(2.65,-4.6),Vector2(-0.1,-0.7)]
-	var heights := [2.05,1.54,1.41,1.54,0.91,2.10]
+	var heights := [2.05,2.36,1.74,2.15,1.15,2.86]
 	var yaws := [-0.58,0.26,-0.47,0.66,-0.54,0.09]
 	var opacity := [0.45,0.41,0.43,0.39,0.33,0.51]
 	for i in mini(pools.size(),shifts.size()):
@@ -545,6 +548,10 @@ static func dress_dry_approach(parent: Node3D, terrain, line: Array, widths: Arr
 			var ctr := Vector2(from.x, from.z).lerp(Vector2(to.x, to.z), t)
 			var outer := float(widths[i]) + random.randf_range(1.86, 3.6)
 			var at := ctr + across * outer * side
+			# The return camera swings out to the east of the cave spine.
+			# Open a window above the landing and keep bamboo on both banks.
+			if cave and i == 0 and side > 0.0:
+				at += Vector2(2.1, -0.55)
 			var height: float = terrain.ground_y(at.x, at.y)
 			if height < water_y - 0.05:
 				continue

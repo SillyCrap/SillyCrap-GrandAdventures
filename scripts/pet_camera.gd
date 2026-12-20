@@ -300,8 +300,13 @@ func _local_view(blend: float, bog: float, cliff := 0.0, gloomy := 0.0) -> void:
 		var p := target.global_position
 		var banks := 0.5 + 0.5 * sin(p.x * 0.36 + sin(p.z * 0.29) * 1.96)
 		var opacity := smoothstep(0.02, 0.94, bog)
+		# The dry bank climbs out of the amber layer. Let the actual pool
+		# banks carry the foreground mist here, independently for each seat.
+		var shore := Vector2(p.x + 179.0, p.z + 134.0) / Vector2(14.0, 18.0)
+		var clearing := (1.0 - smoothstep(0.38, 1.0, shore.length())) * opacity
+		opacity *= 1.0 - 0.78 * clearing
 		_cave_environment.fog_enabled = true
-		_cave_environment.fog_depth_begin = lerpf(2.75, 5.15, banks) + distance * 0.66
+		_cave_environment.fog_depth_begin = lerpf(2.75, 5.15, banks) + distance * 0.66 + clearing * 8.5
 		_cave_environment.fog_depth_end = lerpf(105.0, lerpf(37.0, 49.0, banks), sqrt(opacity))
 		_cave_environment.fog_depth_curve = 0.78
 		_cave_environment.fog_density = lerpf(outside.fog_density * 9.0, 0.77, opacity)
