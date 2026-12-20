@@ -190,7 +190,8 @@ func setup(kind, player_prefix: String) -> void:
 		_tint(model, def.tint)
 	preload("res://scripts/hero_surface_budget.gd").attach_coat_detail(model, who)
 	anim = _find_anim(model)
-	preload("res://scripts/character_walk.gd").apply(anim, path.get_file().get_basename())
+	preload("res://scripts/character_walk.gd").apply(anim,path.get_file().get_basename(),
+		_find_skeleton(model) if who=="casey" else null)
 	if anim and def.get("folk", false):                       # (the townsfolk's cycles loop)
 		for a in ["idle", "walk", "run", "sit"]:
 			if anim.has_animation(a):

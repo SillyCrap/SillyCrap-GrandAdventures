@@ -30,6 +30,10 @@ var _crown_angle := [Vector3.ZERO,Vector3.ZERO]
 var _crown_speed := [Vector3.ZERO,Vector3.ZERO]
 var _groom_head_forward := Vector3.ZERO
 var _groom_head_turn := 0.0
+var _locks: Array[Vector3i] = []
+var _lock_pos: Array[PackedVector3Array] = []
+var _lock_previous: Array[PackedVector3Array] = []
+var _lock_primed: Array[bool] = []
 var _groom_euler := [Vector3.ZERO,Vector3.ZERO,Vector3.ZERO]
 var _groom_velocity := [Vector3.ZERO,Vector3.ZERO,Vector3.ZERO]
 var _ears := Vector2i(-1,-1)
@@ -73,6 +77,16 @@ func _ready() -> void:
 				rear_toes.append(Vector3.ZERO)
 			var toe_in_bind := Vector3(-.064,.012,.226) if side=="L" else Vector3(.071,.018,.253)
 			toe_markers.append(sk.get_bone_global_rest(ankles.back()).affine_inverse()*toe_in_bind)
+
+	for i in 9:
+		var prefix := "casey_lock_%d_" % i
+		var chain := Vector3i(sk.find_bone(prefix+"0"),sk.find_bone(prefix+"1"),sk.find_bone(prefix+"2"))
+		if chain.z<0:
+			break
+		_locks.append(chain)
+		_lock_pos.append(PackedVector3Array([Vector3.ZERO,Vector3.ZERO]))
+		_lock_previous.append(PackedVector3Array([Vector3.ZERO,Vector3.ZERO]))
+		_lock_primed.append(false)
 
 func _process_modification_with_delta(delta: float) -> void:
 	blend = move_toward(blend,drive,delta*(9.0 if drive>blend else 14.0))
@@ -240,6 +254,7 @@ func _update_groom(sk: Skeleton3D,delta: float) -> void:
 		_rotate_axis(sk,bone,Vector3.UP,angles.y)
 		_rotate_axis(sk,bone,Vector3.FORWARD,angles.z)
 	_spring_crown_tips(sk,dt)
+	_step_free_locks(sk,dt)
 
 
 func _spring_crown_tips(sk: Skeleton3D,dt: float) -> void:
@@ -269,6 +284,65 @@ func _spring_crown_tips(sk: Skeleton3D,dt: float) -> void:
 		_rotate_x(sk,bone,pose_.x)
 		_rotate_axis(sk,bone,Vector3.UP,pose_.y)
 		_rotate_axis(sk,bone,Vector3.FORWARD,pose_.z)
+
+
+## Integrate the strand joints in world space. Leaving the previous position
+## behind gives the free ends inertia when the body dips, turns, or stops.
+## Roots are exactly attached; the two projected segment lengths cannot stretch.
+func _step_free_locks(sk: Skeleton3D,dt: float) -> void:
+	if _locks.is_empty() or _head<0 or dt<=0.0:
+		return
+	var world := sk.global_transform
+	var head_pose := sk.get_bone_global_pose(_head)
+	var head_rest := sk.get_bone_global_rest(_head)
+	var local_up := (head_pose.basis * head_rest.basis.inverse() * Vector3.UP).normalized()
+	var lift := (world.basis * local_up).normalized()
+	var rear := -world.basis.z.normalized()
+	var exposure := smoothstep(.10,.56,hat_trail)
+	for i in _locks.size():
+		var j := _locks[i]
+		var a := world*sk.get_bone_global_pose(j.x).origin
+		var b := world*sk.get_bone_global_pose(j.y).origin
+		var c := world*sk.get_bone_global_pose(j.z).origin
+		if not _lock_primed[i] or exposure<=.0:
+			_lock_pos[i] = PackedVector3Array([b,c])
+			_lock_previous[i] = PackedVector3Array([b,c])
+			_lock_primed[i] = true
+			continue
+		var pos := _lock_pos[i]
+		var prev := _lock_previous[i]
+		if pos[0].distance_squared_to(a)>.40:
+			pos = PackedVector3Array([b,c])
+			prev = pos.duplicate()
+		var step := minf(dt,1.0/30.0)
+		var fade := pow(.86,step*60.0)
+		var t := _groom_phase-float(i)*.76
+		var wind := (rear*(2.5+1.3*sin(t))+lift*(8.3+5.4*sin(t+.62)))*drive
+		var rest := PackedVector3Array([b,c])
+		var next := PackedVector3Array()
+		var span := [a.distance_to(b),b.distance_to(c)]
+		for k in 2:
+			var inertia := (pos[k]-prev[k])*fade
+			var force := (rest[k]-pos[k])*(86.0 if k==0 else 61.0) + wind*(.65 if k==0 else 1.0) + Vector3.DOWN*.7
+			next.append(pos[k]+inertia+force*step*step)
+		next[0] = a+(next[0]-a).normalized()*span[0]
+		next[1] = next[0]+(next[1]-next[0]).normalized()*span[1]
+		_lock_previous[i] = pos
+		_lock_pos[i] = next
+		_aim_lock(sk,j.x,j.y,sk.to_local(b.lerp(next[0],exposure)))
+		_aim_lock(sk,j.y,j.z,sk.to_local(c.lerp(next[1],exposure)))
+
+
+func _aim_lock(sk: Skeleton3D,bone: int,child: int,to: Vector3) -> void:
+	var pose := sk.get_bone_global_pose(bone)
+	var original := (sk.get_bone_global_pose(child).origin-pose.origin).normalized()
+	var goal := (to-pose.origin).normalized()
+	if original.length_squared()<.5 or goal.length_squared()<.5:
+		return
+	var rotation := Quaternion(original,goal)
+	# Bound extreme jolts so the hair cannot fold back through Casey's eye.
+	rotation = Quaternion.IDENTITY.slerp(rotation,minf(1.0,1.16/maxf(.001,rotation.get_angle())))
+	sk.set_bone_global_pose(bone,Transform3D(Basis(rotation)*pose.basis,pose.origin))
 
 
 ## Preserve a slightly folded elbow while contact is keyed at the toe.

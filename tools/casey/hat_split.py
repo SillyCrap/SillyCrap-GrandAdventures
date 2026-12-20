@@ -262,6 +262,28 @@ def build_casey_hat(src: Path, dst: Path):
             if k>=-.00001 and j>=-.00001 and k+j<=1.00001:
                 hits.append((at[0]*(1-k-j)+bt[0]*k+ct[0]*j,at[2]*(1-k-j)+bt[2]*k+ct[2]*j))
         return max(hits,key=lambda t:t[0][1]) if hits else None
+    # The broad scalp and short undercoat stay immovable. Only carefully chosen
+    # longer overlapping locks own a three-joint chain, rooted on the scalp.
+    def strand_chain(index,rows):
+        pts=[rows[j][1][0] for j in (0,2,5)]
+        node=head_node
+        parent_inv=head_inv.copy()
+        result=[]
+        for k,pt in enumerate(pts):
+            rel=(parent_inv@np.array([*pt,1.0]))[:3]
+            shift=np.eye(4);shift[:3,3]=-rel
+            parent_inv=shift@parent_inv
+            node_=len(g['nodes'])
+            g['nodes'][node].setdefault('children',[]).append(node_)
+            g['nodes'].append({'name':f'casey_lock_{index}_{k}','translation':rel.tolist()})
+            slot=len(skin['joints'])
+            skin['joints'].append(node_)
+            result.append((slot,parent_inv.copy()))
+            node=node_
+        return result
+
+    dynamic_binds=[]
+    dynamic_count=0
     rnd=np.random.default_rng(20261220)
     strand_count=0
     for col in range(-3,4):
@@ -293,10 +315,39 @@ def build_casey_hat(src: Path, dst: Path):
                 if len(cross)==3:rows.append(cross)
                 else:break
             if len(rows)!=6:continue
+            # Spaced feature locks are slightly raised rather than glued to
+            # the cap. Their root row remains at the original scalp surface.
+            if dynamic_count<9 and (row+col*2)%3==0:
+                # Flare away from the head at the ends, leaving a clean silhouette.
+                for j,line in enumerate(rows):
+                    t=j/5
+                    for k,v in enumerate(line):
+                        pos=v[0].copy()
+                        pos[1]+=(.009+.012*abs(x)/.06)*(t*t)
+                        pos[2]-=.018*t*t
+                        rows[j][k]=(pos,v[1],v[2],v[3])
+                chain=strand_chain(dynamic_count,rows)
+                dynamic_count+=1
+                dynamic_binds.extend(m for slot,m in chain)
+                slots=[slot for slot,m in chain]
+                for j,line in enumerate(rows):
+                    t=j/5
+                    blend0=np.clip(t/.40,0,1)
+                    blend1=np.clip((t-.40)/.60,0,1)
+                    nweights={slots[0]:1-blend0,slots[1]:blend0-blend1,slots[2]:blend1}
+                    for k,v in enumerate(line):
+                        rows[j][k]=(v[0],v[1],v[2],nweights)
             for a,b in zip(rows,rows[1:]):
                 for k in range(2):
                     crown_rows.extend([a[k],b[k+1],b[k],a[k],a[k+1],b[k+1]])
             strand_count+=1
+    assert dynamic_count>=5
+    # Extend the same inverse-bind accessor with the solver bones, so the
+    # original static vertices keep exactly their existing bind matrices.
+    inv_original=read(skin['inverseBindMatrices'])
+    inserted=np.array([x.T.reshape(16) for x in dynamic_binds],dtype='<f4')
+    skin['inverseBindMatrices']=append(np.vstack([inv_original,inserted]).astype('<f4'),'MAT4',5126)
+    print('Independent physics locks:',dynamic_count)
     assert strand_count>=8, strand_count
 
     # Tapered horse pinnae, curled forward at the edges and textured with

@@ -12,7 +12,42 @@ func check(ok: bool,msg: String) -> bool:
 func ticks(n: int) -> void:
 	for i in n: await physics_frame
 
+func compare_actual_walk_clips() -> bool:
+	var base := (load("res://assets/models/folk/casey.glb") as PackedScene).instantiate()
+	var new := (load("res://assets/models/folk/casey_overdrive.glb") as PackedScene).instantiate()
+	root.add_child(base)
+	root.add_child(new)
+	var a0 := base.find_children("*","AnimationPlayer",true,false)[0] as AnimationPlayer
+	var a1 := new.find_children("*","AnimationPlayer",true,false)[0] as AnimationPlayer
+	var sk0 := base.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
+	var sk1 := new.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
+	var walk := preload("res://scripts/character_walk.gd")
+	walk.apply(a0,"casey")
+	walk.apply(a1,"casey",sk1)
+	a0.play("walk")
+	a1.play("walk")
+	var longest := a0.get_animation("walk").length
+	var worst := 0.0
+	var front := Vector2(INF,-INF)
+	for i in range(24):
+		var at := longest*float(i)/24.0
+		a0.seek(at,true)
+		a1.seek(at,true)
+		for bone: String in ["frontupper.L","frontlower.L","frontupper.R","frontlower.R","backlower.L","backlower.R"]:
+			var p0 := sk0.get_bone_global_pose(sk0.find_bone(bone)).origin
+			var p1 := sk1.get_bone_global_pose(sk1.find_bone(bone)).origin
+			worst=maxf(worst,p0.distance_to(p1))
+		var foot := sk1.get_bone_global_pose(sk1.find_bone("forefetlock.L")).origin
+		front=Vector2(minf(front.x,foot.z),maxf(front.y,foot.z))
+	base.queue_free()
+	new.queue_free()
+	print("CASEY WALK REBASE: worst matched legacy joint error ",worst," forehoof sweep ",front.y-front.x)
+	return worst<.007 and front.y-front.x>.07
+
+
 func run() -> void:
+	if not check(compare_actual_walk_clips(),"baked walk not correctly rebased"):return
+	await process_frame
 	var scene: PackedScene = load("res://scenes/main.tscn")
 	if not check(scene!=null,"main scene did not load"):return
 	var game = scene.instantiate()
@@ -48,6 +83,27 @@ func run() -> void:
 	q.forced={"move":Vector3.ZERO}
 	await ticks(19)
 	if not check(p.is_on_floor() and q.is_on_floor() and is_instance_valid(p._casey_bottle) and is_instance_valid(q._casey_bottle),"Casey floor or jug missing"):return
+	var walker = p._casey_overdrive
+	var walk_skeleton: Skeleton3D = walker.get_skeleton()
+	var limbs := [walk_skeleton.find_bone("forefetlock.L"),walk_skeleton.find_bone("forefetlock.R")]
+	var walk_probes: Array[Vector4] = []
+	walker.modification_processed.connect(func():
+		if p.cur_anim=="walk" and walker.blend==0.0:
+			var l := walk_skeleton.get_bone_global_pose(limbs[0]).origin
+			var r := walk_skeleton.get_bone_global_pose(limbs[1]).origin
+			walk_probes.append(Vector4(l.z,r.z,l.y,r.y)))
+	p.forced={"move":Vector3.RIGHT*.34}
+	await ticks(75)
+	var gmin := Vector4(INF,INF,INF,INF)
+	var gmax := Vector4(-INF,-INF,-INF,-INF)
+	for sample in walk_probes:
+		gmin=Vector4(minf(gmin.x,sample.x),minf(gmin.y,sample.y),minf(gmin.z,sample.z),minf(gmin.w,sample.w))
+		gmax=Vector4(maxf(gmax.x,sample.x),maxf(gmax.y,sample.y),maxf(gmax.z,sample.z),maxf(gmax.w,sample.w))
+	var sweep := gmax-gmin
+	print("CASEY ACTUAL WALK: samples ",walk_probes.size()," forward sweeps ",sweep.x," / ",sweep.y," plants ",gmin.z," / ",gmin.w)
+	if not check(walk_probes.size()>=45 and sweep.x>.08 and sweep.y>.08 and gmin.z<.13 and gmin.w<.13,"front hooves still curled or not walking in Main"):return
+	p.forced={"move":Vector3.ZERO}
+	await ticks(12)
 	var base_y: float = p._casey_bottle.bottle.global_position.y
 	var base_pos: Vector3 = p.global_position
 	var idle2: Vector3 = q.global_position
@@ -90,6 +146,25 @@ func run() -> void:
 	var hat_offsets: Array[float] = []
 	var hair_angles: Array[float] = []
 	var expected_tip := skin.get_bone_global_rest(tip).origin
+	var free_lock_peak := [0.0]
+	var free_lock_samples := [0]
+	var free_lock_root_errors := [0.0]
+	var lock_mid: int = skin.find_bone("casey_lock_2_1")
+	var lock_tip: int = skin.find_bone("casey_lock_2_2")
+	var lock_base: int = skin.find_bone("casey_lock_2_0")
+	if not check(lock_mid>=0 and lock_tip>=0 and lock_base>=0,"native spring-lock bones missing"):return
+	var head_bind := skin.get_bone_global_rest(head).affine_inverse()
+	var static_tip := head_bind*skin.get_bone_global_rest(lock_tip).origin
+	var static_root := head_bind*skin.get_bone_global_rest(lock_base).origin
+	branch.modification_processed.connect(func():
+		if branch.hat_trail<.65:return
+		var h := skin.get_bone_global_pose(head)
+		var tip_pose := skin.get_bone_global_pose(lock_tip).origin
+		var base_pose := skin.get_bone_global_pose(lock_base).origin
+		var delta := tip_pose.distance_to(h*static_tip)
+		free_lock_peak[0]=maxf(free_lock_peak[0],delta)
+		free_lock_root_errors[0]=maxf(free_lock_root_errors[0],base_pose.distance_to(h*static_root))
+		if delta>.018:free_lock_samples[0]+=1)
 	branch.modification_processed.connect(func():
 		tail_samples.append((skin.get_bone_global_pose(tip).origin-expected_tip).z)
 		hat_offsets.append(skin.get_bone_pose_position(hat).distance_to(skin.get_bone_rest(hat).origin))
@@ -124,6 +199,8 @@ func run() -> void:
 		if absf(t.x-t.y)>.035:offset+=1
 	print("CASEY GROOM: independent forehead and nape tips, %d loaded samples and %d offset samples" % [exposure,offset])
 	if not check(exposure>=8 and offset>=8,"crown front and rear locks move together or not at all"):return
+	print("CASEY FREE LOCKS: %d independently simulated, tip travel %.3f, rooted error %.5f (%d frames)" % [branch._locks.size(),free_lock_peak[0],free_lock_root_errors[0],free_lock_samples[0]])
+	if not check(branch._locks.size()>=6 and free_lock_peak[0]>.025 and free_lock_samples[0]>=12 and free_lock_root_errors[0]<.003,"free locks are still fused or detach from scalp"):return
 	p.forced={"move":Vector3.ZERO}
 	await ticks(58)
 	if not check(p._casey_overdrive.tail_lag<.05 and p._casey_overdrive._crown_angle[0].length()<.03 and p._casey_overdrive._crown_angle[1].length()<.03 and p._casey_overdrive.hat_trail==0.0 and p._casey_overdrive.bottle_trail==0.0 and not p._casey_bottle.bottle.visible and p._casey_bottle.bottle.global_position.distance_to(p._casey_bottle._rest_spot())<.24,"props did not return on release"):return
