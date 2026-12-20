@@ -1,0 +1,316 @@
+extends Node3D
+## The Cat Burglar landmark is a foot spur, never a ferry stop.
+## At the quiet east bend between Summit Camp and Lantern Pass. Part II is not installed.
+const ANCHOR := Vector3(176.,43.70,-336.)
+const RAMP := Vector2(172.5,-336.)
+const WIDTH := 2.65
+# Sightline opens after this shallow dogleg; the route never cuts the main track.
+const SWITCHBACK := [Vector3(147.7,43.24,-336.),Vector3(152.,45.59,-337.),
+	Vector3(156.,47.21,-337.),Vector3(160.,47.19,-334.5),Vector3(164.,45.02,-335.1),
+	Vector3(168.8,42.64,-336.),Vector3(172.5,42.85,-336.)]
+const DECK := Rect2(0.,-4.8,14.,9.6)
+const FILL := preload("res://assets/models/kit/cliff_house.glb")
+const CAT := preload("res://assets/models/folk/cat_honey.glb")
+const DOLPHIN := preload("res://assets/models/sky/dolphin_seraphic.glb")
+const WOOD := [Color("#705039"),Color("#836048"),Color("#916d4f"),Color("#604431")]
+const FRAME := Color("#493526")
+const IRON := Color("#303334")
+const ROPE := Color("#a28b62")
+var terrain: Node
+var _parts: Dictionary[Color,Array] = {}
+var _nav := PackedVector3Array()
+var _fly: Node3D
+var _launch_time := 0.0
+var _check_time := 0.0
+var _watching := false
+
+static func install(level: Node3D, high: Node) -> Node3D:
+	if level.has_node("PirateCatDocks"): return level.get_node("PirateCatDocks") as Node3D
+	var r := load("res://scripts/pirate_cat_docks.gd").new() as Node3D
+	r.name = "PirateCatDocks"
+	r.position = ANCHOR
+	level.add_child(r)
+	r.terrain = high
+	r._make()
+	return r
+
+func _make() -> void:
+	var start: float = SWITCHBACK[-1].y - ANCHOR.y
+	_nav = PackedVector3Array([Vector3(RAMP.x-ANCHOR.x,start,0),Vector3(0,0,0),Vector3(7.7,0,0),Vector3(12.5,0,0)])
+	_foot_spur()
+	_deck(_nav[_nav.size()-4],Vector3.ZERO,WIDTH, "ApproachDeck")
+	_deck(Vector3(0,0,0),Vector3(14,0,0),DECK.size.y,"MainFreightDeck")
+	_guard(Vector3(.06,0,-4.65),Vector3(13.85,0,-4.65))
+	_guard(Vector3(13.85,0,-4.65),Vector3(13.85,0,4.65))
+	_guard(Vector3(13.85,0,4.65),Vector3(.06,0,4.65))
+	for side in [-1.,1.]:
+		_guard(Vector3(.06,0,side*4.65),Vector3(.06,0,side*1.36))
+		_guard(_nav[_nav.size()-4]+Vector3(.4,0,side*1.28),Vector3(0,0,side*1.28))
+	_piers()
+	_warehouse()
+	_hoist()
+	_dockhand()
+	_flag(Vector3(10.8,0,-3.6),4.6)
+	_flag(Vector3(3.1,0,4.1),3.45)
+	_sign("CAT BURGLAR DOCKS",Vector3(2.4,1.55,-2.79),-PI*.5,.0095)
+	_beam(Vector3(2.49,.0,-2.79),Vector3(2.49,1.62,-2.79),.16,FRAME)
+	_sign("FREIGHT ONLY  ·  NO PASSENGERS",Vector3(12.95,1.27,2.6),-PI*.5,.006)
+	_fly = DOLPHIN.instantiate() as Node3D
+	_fly.name = "OutboundFreightDolphin"
+	_fly.scale = Vector3.ONE*2.7
+	add_child(_fly)
+	_move_dolphin(0.)
+	_flush()
+
+func _deck(a: Vector3,b: Vector3,width: float,label: String) -> void:
+	var length := a.distance_to(b)
+	var x := (b-a).normalized()
+	var z := Vector3(-x.z,0,x.x).normalized()
+	var basis := Basis(x,z.cross(x),z).orthonormalized()
+	var middle := (a+b)*.5
+	var strips := ceili(length/.31)
+	for i in strips:
+		_piece(middle + basis*Vector3(length*((i+.5)/strips-.5),-.082,0),Vector3(length/strips-.014,.164,width),WOOD[i%WOOD.size()],basis)
+	_collider(middle + basis*Vector3(0,-.095,0),Vector3(length+.035,.19,width),basis,label)
+
+func _foot_spur() -> void:
+	var track := PackedVector3Array()
+	for p: Vector3 in SWITCHBACK: track.append(p-ANCHOR)
+	_nav = track + _nav.slice(1)
+	var rims: Array[PackedVector3Array] = []
+	for i in track.size():
+		var prior := track[i]-track[maxi(i-1,0)]
+		var after := track[mini(i+1,track.size()-1)]-track[i]
+		var p := Vector3(-prior.z,0,prior.x).normalized()
+		var q := Vector3(-after.z,0,after.x).normalized()
+		if i==0: p=q
+		if i==track.size()-1: q=p
+		var line := (p+q).normalized()
+		var n := line*(1.09/maxf(.78,line.dot(p)))
+		rims.append(PackedVector3Array([track[i]-n,track[i]+n]))
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in track.size()-1:
+		var r := rims[i]
+		var q := rims[i+1]
+		for vertex in [r[0],q[1],r[1],r[0],q[0],q[1]]: surface.add_vertex(vertex)
+		_deck_detail(track[i],track[i+1],2.14)
+		for side in 2:
+			for ratio: float in [.14,.57,.92]:
+				var p := r[side].lerp(q[side],ratio)+Vector3.DOWN*.12
+				var w := p+ANCHOR
+				var ground: float = terrain.land_face_y(w.x,w.z)-ANCHOR.y
+				if p.y-ground>.16: _beam(p,Vector3(p.x,ground-.17,p.z),.15,FRAME)
+			if i < 2 or i in [3,4]: _guard(r[side],q[side])
+	var body := StaticBody3D.new()
+	body.name = "PirateFootSpur"
+	var solid := CollisionShape3D.new()
+	solid.shape = surface.commit().create_trimesh_shape()
+	body.add_child(solid)
+	add_child(body)
+	_flag(track[0]+Vector3(0.,0.,-1.60),2.35)
+	_sign("CAT DOCKS  →",track[0]+Vector3(-.22,1.11,-1.70),-PI*.5,.0065)
+	_beam(track[0]+Vector3(-.12,0,-1.70),track[0]+Vector3(-.12,1.21,-1.70),.11,FRAME)
+
+
+func _deck_detail(a: Vector3,b: Vector3,width: float) -> void:
+	var x := (b-a).normalized()
+	var z := Vector3(-x.z,0,x.x).normalized()
+	var basis := Basis(x,z.cross(x),z)
+	var length := a.distance_to(b)
+	var strips := ceili(length/.29)
+	for i in strips:
+		var p := a.lerp(b,(i+.5)/strips)+basis*Vector3(0,-.061,0)
+		_piece(p,Vector3(length/strips+.008,.122,width),WOOD[i%4],basis)
+
+
+func _guard(a: Vector3,b: Vector3) -> void:
+	var count := maxi(1,ceili(a.distance_to(b)/2.15))
+	for i in count+1:
+		var p := a.lerp(b,float(i)/count)
+		_piece(p+Vector3.UP*.54,Vector3(.155,1.14,.155),FRAME)
+	for h in [.49,.97]:
+		_beam(a+Vector3.UP*h,b+Vector3.UP*h,.094,ROPE if h<.8 else FRAME)
+	# A single visible solid guard line, with the foot ramp left open.
+	var line := Vector3(b.x-a.x,0,b.z-a.z).normalized()
+	var basis := Basis(Vector3.UP.cross(line),Vector3.UP,line)
+	_collider((a+b)*.5+Vector3.UP*.51,Vector3(.15,1.02,a.distance_to(b)),basis,"FreightGuard")
+
+func _piers() -> void:
+	for x in [1.0,5.15,9.25,13.25]:
+		for z in [-4.24,4.24]:
+			var a := Vector3(x,-.14,z)
+			var wx: float = ANCHOR.x+x
+			var wz: float = ANCHOR.z+z
+			var buried: float = minf(-.76,terrain.land_face_y(wx,wz)-ANCHOR.y-.48)
+			_beam(a,Vector3(x,buried,z),.34,FRAME)
+			if x>4. and buried < -1.1:
+				var back: float = maxf(0.,x-4.)
+				var foot: float = minf(-.74,terrain.land_face_y(ANCHOR.x+back,wz)-ANCHOR.y-.34)
+				_beam(a,Vector3(back,foot,z),.24,FRAME)
+		_beam(Vector3(x,-.30,-4.65),Vector3(x,-.30,4.65),.30,FRAME)
+	for z in [-3.96,3.96]:
+		_beam(Vector3(-.1,-.22,z),Vector3(14,-.22,z),.27,FRAME)
+	# A small lower cargo ledge is scenery: no gangway, no colliders, no NPC shortcut.
+	for i in 16:
+		_piece(Vector3(10.+(i+.5)*.36,-2.16,4.6),Vector3(.35,.15,2.35),WOOD[i%4])
+	for x in [10.2,13.5,15.2]:
+		var y: float = terrain.land_face_y(ANCHOR.x+x,ANCHOR.z+5.2)-ANCHOR.y-.4
+		_beam(Vector3(x,-2.15,5.2),Vector3(x,minf(y,-2.8),5.2),.22,FRAME)
+		if x>10.4: _beam(Vector3(x,-2.17,5.2),Vector3(x-3.,minf(y+1.4,-2.7),3.9),.19,FRAME)
+	_beam(Vector3(10.,-2.28,5.1),Vector3(15.78,-2.28,5.1),.23,FRAME)
+
+func _warehouse() -> void:
+	var house := FILL.instantiate() as Node3D
+	house.name = "CatCargoShed"
+	house.position = Vector3(4.75,.04,-3.16)
+	house.scale = Vector3.ONE*4.15
+	house.rotation.y = -.08
+	add_child(house)
+	_collider(Vector3(4.75,.92,-3.25),Vector3(4.28,1.85,2.15),Basis.IDENTITY,"FreightShedWall")
+	for v: Vector3 in [Vector3(8.1,.35,-2.96),Vector3(8.89,.33,-3.23),Vector3(8.67,.31,-2.43),Vector3(9.55,.43,3.45),Vector3(11.81,.27,3.39)]:
+		_piece(v,Vector3(.62,v.y*2.,.58),WOOD[1],Basis(Vector3.UP,v.x*.09))
+		for w in [-.195,.195]: _piece(v + Vector3(w,.02,0),Vector3(.04,v.y*2.+.02,.61),IRON)
+
+func _dockhand() -> void:
+	# Scenic watch only. This is not the future story companion or a boarder.
+	var watch := CAT.instantiate() as Node3D
+	watch.name = "FreightWatchCat"
+	watch.position = Vector3(8.55,.02,2.64)
+	watch.rotation.y = 1.46
+	watch.scale = Vector3.ONE*.86
+	add_child(watch)
+	for n in watch.find_children("*","AnimationPlayer",true,false):
+		if n.has_animation("idle"):
+			n.play("idle")
+			n.seek(.35,true)
+			n.pause()
+			break
+
+
+func _hoist() -> void:
+	var a := Vector3(11.25,0,3.42)
+	_beam(a,a+Vector3.UP*3.87,.235,FRAME)
+	_beam(a+Vector3.UP*3.65,a+Vector3(5.25,3.45,0),.18,WOOD[0])
+	_beam(a+Vector3.UP*1.32,a+Vector3(3.32,3.52,0),.14,FRAME)
+	var p := a+Vector3(4.91,1.23,0)
+	_beam(p,p+Vector3.UP*2.23,.042,ROPE)
+	var ball := MeshInstance3D.new()
+	var parcel := SphereMesh.new()
+	parcel.radius = .58; parcel.height = .95
+	parcel.radial_segments = 9; parcel.rings = 4
+	ball.mesh = parcel
+	ball.material_override = _mat(Color("#65543e"))
+	ball.position = p-Vector3.UP*.3
+	add_child(ball)
+	for i in 7:
+		var angle := TAU*i/7.
+		var outward := Vector3(cos(angle),0.,sin(angle))*.51
+		_beam(p+Vector3.UP*.12,p+outward-Vector3.UP*.25,.036,ROPE)
+		_beam(p+outward-Vector3.UP*.25,p-Vector3.UP*.78,.036,ROPE)
+
+func _flag(at: Vector3,h: float) -> void:
+	_beam(at,at+Vector3.UP*h,.121,WOOD[1])
+	var flag := MeshInstance3D.new()
+	var flag_st := SurfaceTool.new()
+	flag_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for p: Vector3 in [Vector3(0,0,0),Vector3(0,-.88,0),Vector3(.07,-.82,1.58),Vector3(0,0,0),Vector3(.07,-.82,1.58),Vector3(.13,-.07,1.81)]:
+		flag_st.add_vertex(p)
+	flag_st.generate_normals()
+	flag.mesh = flag_st.commit()
+	flag.material_override = _mat(Color("#25272a"))
+	flag.material_override.cull_mode = BaseMaterial3D.CULL_DISABLED
+	flag.position = at+Vector3.UP*(h-.14)
+	add_child(flag)
+	# Two bright ears and a pale badge: legible cat silhouette, not a pirate skull.
+	var spot := flag.position+Vector3(.08,-.44,.84)
+	for sign_: float in [-1.,1.]:
+		_piece(spot+Vector3(0,.182,sign_*.135),Vector3(.012,.17,.13),Color("#d9c59b"),Basis(Vector3.RIGHT,sign_*.38))
+	_piece(spot,Vector3(.012,.265,.35),Color("#d9c59b"))
+
+func _process(delta: float) -> void:
+	_check_time -= delta
+	if _check_time <= 0.:
+		_check_time = .36
+		_watching = false
+		var game := get_tree().current_scene
+		if game and game.get("players") is Array:
+			for seat in game.players:
+				if not seat.remote and not seat.leaving and is_instance_valid(seat.pet) and seat.pet.global_position.distance_squared_to(global_position) < 3600.:
+					_watching = true
+					break
+	if not _watching: return
+	_launch_time = fmod(_launch_time+delta,37.)
+	_move_dolphin(_launch_time)
+
+func _move_dolphin(t: float) -> void:
+	# Private scenery flight: no Area3D, Game, Ferry, route or passenger slots.
+	var progress := clampf((t-6.)/24.,0.,1.)
+	_fly.visible = t < 30.
+	_fly.position = Vector3(17.+progress*65.,-.15+sin(t*1.4)*.15+progress*9.,-.8-progress*20.)
+	_fly.rotation = Vector3(0.,1.77,-progress*.05)
+	if t>=25. and t<30.:
+		var shrunk := lerpf(2.7,.02,clampf((t-25.)/5.,0.,1.))
+		_fly.scale = Vector3.ONE*shrunk
+	else:
+		_fly.scale = Vector3.ONE*2.7
+
+func _beam(a: Vector3,b: Vector3,thickness: float,color: Color) -> void:
+	var d := b-a
+	if d.length() < .012: return
+	var y := d.normalized()
+	var x := y.cross(Vector3.FORWARD).normalized()
+	if x.length_squared() < .02: x = y.cross(Vector3.RIGHT).normalized()
+	_piece((a+b)*.5,Vector3(thickness,d.length(),thickness),color,Basis(x,y,x.cross(y)))
+
+func _collider(at: Vector3,size: Vector3,basis: Basis,label: String) -> void:
+	var body := StaticBody3D.new()
+	body.name = label
+	body.transform = Transform3D(basis,at)
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new(); box.size = size
+	shape.shape = box
+	body.add_child(shape)
+	add_child(body)
+
+func _piece(at: Vector3,size: Vector3,color: Color,basis := Basis.IDENTITY) -> void:
+	if not _parts.has(color): _parts[color] = []
+	_parts[color].append(Transform3D(basis.scaled_local(size),at))
+
+func _mat(color: Color) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	if color in WOOD or color == FRAME:
+		mat.albedo_texture = Mats.wood_texture()
+		mat.albedo_color = color.lightened(.56)
+	mat.roughness = .91
+	return mat
+
+func _flush() -> void:
+	for shade in _parts:
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3.ONE
+		mesh.material = _mat(shade)
+		var batch := MultiMesh.new()
+		batch.transform_format = MultiMesh.TRANSFORM_3D
+		batch.mesh = mesh
+		batch.instance_count = _parts[shade].size()
+		for i in batch.instance_count: batch.set_instance_transform(i,_parts[shade][i])
+		var instance := MultiMeshInstance3D.new()
+		instance.multimesh = batch
+		add_child(instance)
+	_parts.clear()
+
+func _sign(caption: String,at: Vector3,yaw: float,pixels: float) -> void:
+	var sign_ := Label3D.new()
+	sign_.text = caption
+	sign_.font_size = 36; sign_.pixel_size = pixels
+	sign_.modulate = Color("#e1c79a")
+	sign_.outline_size = 7
+	sign_.rotation.y = yaw
+	sign_.position = at
+	add_child(sign_)
+	var basis := Basis(Vector3.UP,yaw)
+	_piece(at-basis.z*.065,Vector3(caption.length()*.54*36.*pixels+.22,48.*pixels+.08,.10),FRAME,basis)

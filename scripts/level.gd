@@ -175,6 +175,7 @@ func build() -> MountainLevel:
 	add_child(goat_shrine)
 	high = HighMountain.new().build(self)                                # the real mountain, on up from Summit Camp
 	add_child(high)
+	preload("res://scripts/pirate_cat_docks.gd").install(self,high)
 	mine = JadeMine.new().build(self)                                   # the rockfall, and the way on: the jadeite mine
 	add_child(mine)
 	preload("res://scripts/route_landmarks.gd").install(self,terrain,high)
