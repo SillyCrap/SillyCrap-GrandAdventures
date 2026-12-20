@@ -95,9 +95,18 @@ func run() -> void:
 					quit(5)
 					return
 		print("PUBLIC CHASM ROOMS PASS: ",pet.get("char_name")," walked both real rooms out/back without jumps")
+		# Reproduce the disruptive pickup that previously rolled Honey Rush
+		# right at the ramp entrance. The berry must remain optional.
+		for berry in g.powerups:
+			if absf(berry.spot.z + 100.) < 3. and absf(berry.spot.y-8.4) < .5:
+				berry.drop_here(berry.spot, "honey")
 		var x := tower.global_position.x
 		if not await walk(pet,Vector2(-7.,-100.)) or not await walk(pet,Vector2(x,-100.)):
 			quit(11)
+			return
+		if pet.get("power") != "":
+			print("forced pickup at ramp ",pet.get("power"))
+			quit(15)
 			return
 		for z in [-137.,-100.]:
 			if not await walk(pet,Vector2(x,tower.global_position.z)) or absf(pet.global_position.y-tower.global_position.y)>.09:

@@ -110,7 +110,7 @@ var loaded := false
 var powerups: Array = []
 const REGIONAL_POWER_UPS := preload("res://scripts/regional_power_ups.gd")
 const POWER_SPOTS := [Vector3(-7, 0, 1), Vector3(7, 0, 5), Vector3(2, 0, -9), Vector3(-11, 0, 11), Vector3(11.5, 0, -4),
-	Vector3(0, 2.4, -20), Vector3(4, 8.4, -60), Vector3(-3, 8.4, -100)]
+	Vector3(0, 2.4, -20), Vector3(4, 8.4, -60), Vector3(4, 8.4, -101)]
 
 
 func _ready() -> void:
