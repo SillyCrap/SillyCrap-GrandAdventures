@@ -1,11 +1,15 @@
 extends Node3D
-## The walkable contour shelf from Jadeite Mine to Ash Adit. The rails run on
-## the mountain side; the outer lane stays wide enough to walk past a cart.
+## The contour railway from Jadeite Mine to Ash Adit. Walking and boarding
+## still work at the stops. One exposed trestle is rail-only; the Old Survey
+## Walk is the separate through-route to Mount Gloom for people on foot.
 ## All published stations, board spots and track samples are in world metres.
 
 const HALF := 3.55
 const RISE := 0.285
 const WALK_LANE := 2.22
+const OPEN_SPAN_NEAR := -805.2
+const OPEN_SPAN_FAR := -823.5
+const OPEN_TRACK_HALF := 1.11
 const ALIGNMENT := [
 	Vector3(-190.0,159.8,-778.0), Vector3(-192.3,159.8,-788.0),
 	Vector3(-191.7,159.45,-798.5), Vector3(-189.8,159.32,-808.5),
@@ -100,6 +104,7 @@ func build(high: HighMountain) -> Node3D:
 	_station(_mid,middle_portal,"CLIFFWORKS • GREAT HALL",true)
 	_station(route.size()-1,upper_portal,"ASH ADIT • SHORTCUT",true)
 	_railhead_waymark()
+	_wayfinding_notices()
 	_foreman_lookouts()
 	return self
 
@@ -214,6 +219,7 @@ func _railway() -> void:
 	var iron := _surface()
 	var collision := PackedVector3Array()
 	var rime := _surface()
+	var open_segments := 0
 	for i in route.size()-1:
 		var a := route[i]
 		var b := route[i+1]
@@ -224,8 +230,22 @@ func _railway() -> void:
 		var next := b+m*width[i+1]
 		var ay := a-n*HALF
 		var by := b-m*HALF
+		var open_track := rail_only_segment(i)
 		var timber := _timber_span((a.z+b.z)*0.5)
-		if timber:
+		if open_track:
+			open_segments += 1
+			# The two longitudinal bearers carry the original rails and sleepers.
+			# Do not keep a hidden bridge collider or the former walking deck.
+			for side:float in [-1.0,1.0]:
+				_beam(wood,a+n*side*.72-Vector3.UP*.18,b+m*side*.72-Vector3.UP*.18,
+					.23,.28,Color(.28,.19,.13).lightened(float(i%4)*.027))
+			if (open_segments-1)%3==0:
+				_gallows(wood,iron,a,n,fore,OPEN_TRACK_HALF,i)
+			if not rail_only_segment(i-1):
+				_span_end(wood,iron,collision,i,-fore,"TRACK ONLY\nOLD SURVEY WALK FROM LOWER STOP")
+			if not rail_only_segment(i+1):
+				_span_end(wood,iron,collision,i+1,fore,"TRACK ONLY\nBOARD AT CLIFFWORKS")
+		elif timber:
 			_deck_boards(wood,a,b,n,m,width[i],width[i+1],i)
 			_edge_rime(rime,a,b,n,m,width[i],width[i+1],i)
 			_beam(wood,cur-n*0.34-Vector3.UP*0.18,next-m*0.34-Vector3.UP*0.18,
@@ -239,8 +259,13 @@ func _railway() -> void:
 			# Short natural benches carry ballasted track between viaduct runs.
 			_q(rock,a-n*1.32+Vector3.UP*0.012,b-m*1.32+Vector3.UP*0.012,
 				a+n*1.23+Vector3.UP*0.012,b+m*1.23+Vector3.UP*0.012,Color(0.47,0.43,0.35))
-		_floor(collision,ay,by,cur,next)
-		_box(wood,a+Vector3.UP*0.025,fore,1.83,0.095,0.22,Color(0.37,0.24,0.14).lightened(float(i%5)*0.043))
+		if not open_track:
+			_floor(collision,ay,by,cur,next)
+		var tie_axis := fore.rotated(Vector3.UP,sin(float(i)*2.38)*.043) if open_track else fore
+		var tie_width := 1.86+sin(float(i)*2.11)*.14 if open_track else 1.83
+		var tie_depth := .17+.093*absf(sin(float(i)*1.57)) if open_track else .22
+		_box(wood,a+Vector3.UP*.025,tie_axis,tie_width,.095,tie_depth,
+			Color(.37,.24,.14).lightened(float(i%5)*.043))
 		for side: float in [-1.0,1.0]:
 			var start := a+n*(side*0.56)+Vector3.UP*0.077
 			var finish := b+m*(side*0.56)+Vector3.UP*0.077
@@ -249,17 +274,19 @@ func _railway() -> void:
 			_bedrock(rock,cur,next,n,m,i)
 		# The inside ledge suggests the original cut without making the new
 		# outboard walkway look like a broad uninterrupted retaining wall.
-		_bedrock(rock,ay,by,-n,-m,i+51)
+		if not open_track:
+			_bedrock(rock,ay,by,-n,-m,i+51)
 		# A clear platform face at stations; everywhere else the drop edge is
 		# collidable, including before/after a cart without a route gap.
 		var end_clear := i < 6 or i > route.size()-5
-		if not end_clear and not _bay_front(i):
+		if not open_track and not end_clear and not _bay_front(i):
 			_guard(wood,iron,collision,cur,next,n,m,i,timber)
-		if _high.ground_y(ay.x,ay.z) < ay.y-1.95 and not end_clear:
+		if not open_track and _high.ground_y(ay.x,ay.z) < ay.y-1.95 and not end_clear:
 			_guard(wood,iron,collision,ay,by,-n,-m,i+41)
 	_mouth_footway(wood,iron,collision)
 	_lookout_decks(wood,iron,collision)
-	# Physical deck is continuous, with nothing collidable in the track lane.
+	set_meta("open_track_segments",open_segments)
+	# Platforms stay solid; the rail-only span has no hidden walking floor.
 	var body := StaticBody3D.new()
 	body.name = "CliffRackWalkableDeck"
 	var cs := CollisionShape3D.new()
@@ -279,6 +306,49 @@ func _railway() -> void:
 	_finish(wood,"OldTimberDeckTrestlesAndRope",Mats.wood_texture(),0.93)
 	_finish(iron,"TwinWornRails",null,0.52)
 	_set_rime(rime)
+
+
+func rail_only_segment(i:int) -> bool:
+	if i<0 or i>=route.size()-1:
+		return false
+	var z:float=(route[i].z+route[i+1].z)*.5
+	return z<=OPEN_SPAN_NEAR and z>=OPEN_SPAN_FAR
+
+
+func _span_end(wood:SurfaceTool, iron:SurfaceTool, collision:PackedVector3Array,
+		i:int, approach:Vector3, words:String) -> void:
+	var edge:=outer[i]
+	var walk_end:=route[i]+approach*.20
+	# Visible end fences on the two former walk edges. Keep the center cart
+	# envelope free, including turns at a diagonal; no gate spans the rails.
+	for pair:Array in [[OPEN_TRACK_HALF+.34,width[i]],[-HALF,-OPEN_TRACK_HALF-.34]]:
+		var a:=walk_end+edge*float(pair[0])
+		var b:=walk_end+edge*float(pair[1])
+		_guard(wood,iron,collision,a,b,Vector3.ZERO,Vector3.ZERO,i+38,false)
+		for at:Vector3 in [a,b]:
+			_beam(wood,at-Vector3.UP*.16,at+Vector3.UP*1.05,.17,.18,Color(.40,.27,.16))
+	_notice(walk_end+edge*(width[i]-.29)+Vector3.UP*1.37,words,Color("#f1bf76"))
+
+
+func _notice(at:Vector3, words:String, tint:Color) -> void:
+	var sign:=Label3D.new()
+	sign.name="CliffworksRouteNotice"
+	sign.text=words
+	sign.position=at
+	sign.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	sign.pixel_size=.0044
+	sign.font_size=32
+	sign.outline_size=6
+	sign.modulate=tint
+	_buildings.add_child(sign)
+
+
+func _wayfinding_notices() -> void:
+	var side:=outer[0]
+	_notice(lower_board+side*.86+Vector3.UP*1.36,
+		"CART • CLIFFWORKS WORKYARD\nON FOOT • OLD SURVEY WALK",Color("#e6c590"))
+	_notice(middle_board_out+outer[_mid]*.83+Vector3.UP*1.30,
+		"TRANSFER • ASH ADIT SHUTTLE\nCONTINUES TO MOUNT GLOOM",Color("#e6c590"))
 
 
 func _find_lookouts()->void:
