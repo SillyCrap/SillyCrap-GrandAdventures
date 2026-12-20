@@ -82,8 +82,7 @@ func start(pl) -> bool:
 	cast[pl.slot] = bridge_player(pl)
 	_send(1, cast[pl.slot], PackedByteArray([1]))
 	pl.view.visible = false                                 # off the big screen...
-	pl.view.stretch = false
-	pl.vp.size = Vector2i(WIDTH, HEIGHT)                    # ...still rendering, at a size made for a handheld
+	pl.view.set_cast_size(Vector2i(WIDTH, HEIGHT))                    # ...still rendering, at a size made for a handheld
 	pl.vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	main._layout(false)
 	main._flash("P%d's view is on their device" % pl.slot)
@@ -99,7 +98,7 @@ func stop(pl, quiet := false) -> void:
 	_send(1, who, PackedByteArray([0]))
 	if is_instance_valid(pl.view):
 		pl.view.visible = true
-		pl.view.stretch = true
+		pl.view.set_cast_size(Vector2i.ZERO)
 		pl.vp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 		main._layout(false)
 	if not quiet:
@@ -231,3 +230,4 @@ func _flush() -> void:
 			scale[slot] = 0.75
 		elif ms < 8.0:
 			scale[slot] = 1.0
+

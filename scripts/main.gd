@@ -12,6 +12,7 @@ enum State { TITLE, PLAYING, WON }
 
 const LEAVE_HOLD := 1.0
 const LAYOUT_TIME := 0.45
+const PLAYER_VIEW_PANEL := preload("res://scripts/player_view_panel.gd")
 const BLOB_SHADER := """
 shader_type canvas_item;
 uniform vec4 rim_color : source_color = vec4(1.0, 0.82, 0.2, 1.0);
@@ -39,7 +40,7 @@ class Player:
 	var slot := 1
 	var pet: Pet
 	var cam: PetCamera
-	var view: SubViewportContainer
+	var view: PLAYER_VIEW_PANEL
 	var vp: SubViewport
 	var compact_shadows := false
 	var tag: Label
@@ -170,7 +171,8 @@ func _ready() -> void:
 		level.gloom.ferry.main = self                               # (Mount Gloom's dolphin, up to the Bear)
 	if level.ridge and level.ridge.ferry:
 		level.ridge.ferry.main = self                               # (the dolphin ferry needs to know who's riding)
-	updater = Updater.new()                                         # new builds from your own PC's SillyPad Bridge
+	if updater == null:
+		updater = Updater.new()                                     # GitHub stable releases; Play handles Android store installs
 	add_child(updater)
 	updater.check()
 	net = NetCoop.new().setup(self)                                 # playing together over the network
@@ -832,6 +834,10 @@ func _screens() -> void:
 	screens.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	screens.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(screens)
+	screens.resized.connect(func(): _layout(true))
+	get_viewport().size_changed.connect(func():
+		for pl: Player in players:
+			pl.view.sync_size())
 	blob_mat = ShaderMaterial.new()
 	var sh := Shader.new()
 	sh.code = BLOB_SHADER
@@ -842,13 +848,14 @@ func apply_graphics_settings() -> void:
 	var scale_percent: int = SaveGame.get_setting("render_scale")
 	var shadows: int = SaveGame.get_setting("shadow_quality")
 	var reflections: int = SaveGame.get_setting("reflections")
-	GameGraphics.viewport_settings(get_viewport(), scale_percent, shadows)
+	var aa: int = SaveGame.get_setting("anti_aliasing")
+	GameGraphics.viewport_settings(get_viewport(), scale_percent, shadows, false, aa)
 	GameGraphics.sun_settings(sun, shadows)
 	GameGraphics.snow_shadow_settings(get_tree(), shadows)
 	GameGraphics.reflection_settings(get_world_3d().environment, reflections)
 	GameGraphics.material_settings(SaveGame.get_setting("material_quality"))
 	for pl: Player in players:
-		GameGraphics.viewport_settings(pl.vp, scale_percent, shadows, pl.compact_shadows)
+		GameGraphics.viewport_settings(pl.vp, scale_percent, shadows, pl.compact_shadows, aa)
 		if is_instance_valid(pl.cam) and is_instance_valid(pl.cam.cam):
 			GameGraphics.reflection_settings(pl.cam.cam.environment, reflections)
 
@@ -860,14 +867,13 @@ func _watch_photo_view(view: Viewport) -> void:
 
 
 func _make_view(pl: Player, def: Dictionary) -> void:
-	pl.view = SubViewportContainer.new()
-	pl.view.stretch = true
-	pl.view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pl.view = PLAYER_VIEW_PANEL.new()
 	pl.vp = SubViewport.new()                                       # the same world, their own camera
 	pl.vp.use_occlusion_culling = true
 	pl.vp.audio_listener_enable_3d = false                          # (see _listen: one view hears the world)
-	pl.view.add_child(pl.vp)
-	GameGraphics.viewport_settings(pl.vp, SaveGame.get_setting("render_scale"), SaveGame.get_setting("shadow_quality"))
+	pl.view.setup(pl.vp, not _mobile_mode())
+	GameGraphics.viewport_settings(pl.vp, SaveGame.get_setting("render_scale"),
+			SaveGame.get_setting("shadow_quality"), false, SaveGame.get_setting("anti_aliasing"))
 	pl.cam = PetCamera.new().setup(pl.pet, "p%d_" % pl.slot)
 	if _mobile_mode():
 		MOBILE_BUDGET.trim_camera(pl.cam)
@@ -1651,3 +1657,4 @@ func _flash(text: String) -> void:
 	tw.tween_property(banner, "modulate:a", 1.0, 0.2)
 	tw.tween_interval(1.6)
 	tw.tween_property(banner, "modulate:a", 0.0, 0.5)
+

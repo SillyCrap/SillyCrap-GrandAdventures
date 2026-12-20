@@ -101,7 +101,9 @@ static func set_setting(key: String, value) -> void:
 		load_settings()
 	if key in GameGraphics.OPTIONS:
 		settings[key] = GameGraphics.clean_value(key, value)
-		if key == "texture_detail":
+		if key == "output_resolution":
+			GameGraphics.apply_output_resolution(settings[key])
+		elif key == "texture_detail":
 			GameGraphics.apply_texture_detail(settings[key])
 		elif key == "fluid_refraction":
 			preload("res://scripts/surface_optics.gd").apply(int(settings[key]) == 1)
@@ -109,7 +111,7 @@ static func set_setting(key: String, value) -> void:
 			GameGraphics.apply_current()
 	else:
 		settings[key] = value
-		apply_settings()
+		apply_settings(key == "fullscreen")
 	var cf := ConfigFile.new()
 	for k in settings:
 		cf.set_value("game", k, settings[k])
@@ -122,20 +124,22 @@ static func load_settings() -> void:
 		settings[key] = GameGraphics.default_value(key)
 	var cf := ConfigFile.new()
 	if cf.load(SETTINGS) == OK:
-		for k in DEFAULTS:
+		for k in settings:
 			var value = cf.get_value("game", k, settings[k])
 			settings[k] = GameGraphics.clean_value(k, value) if k in GameGraphics.OPTIONS else value
 
 
-static func apply_settings() -> void:
+static func apply_settings(apply_window := true) -> void:
 	_bus("Master", settings.master)
 	_bus("SFX", settings.effects)
 	_bus("Ambience", settings.effects)
 	_bus("Voice", settings.voices)
-	if DisplayServer.get_name() != "headless":
+	if apply_window and GameGraphics.can_set_window_resolution():
 		var fs := DisplayServer.WINDOW_MODE_FULLSCREEN if settings.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
-		if DisplayServer.window_get_mode() != fs and not (OS.has_feature("android")):
+		if DisplayServer.window_get_mode() != fs:
 			DisplayServer.window_set_mode(fs)
+		if not settings.fullscreen:
+			GameGraphics.apply_output_resolution(settings.output_resolution)
 
 
 static func _bus(name_: String, v: float) -> void:

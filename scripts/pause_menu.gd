@@ -37,7 +37,9 @@ var posters_back: Button
 var remembered_focus: Control
 const PAGE_PARENT := {"posters": "journal", "confirm": "game", "graphics": "settings"}
 const GRAPHICS_CHOICES := {
-	"render_scale": ["Render Scale", [50, 65, 75, 85, 100], ["50%", "65%", "75%", "85%", "100%"]],
+	"output_resolution": ["Output Resolution"],
+	"render_scale": ["3D Render Scale", [50, 65, 75, 85, 100], ["50%", "65%", "75%", "85%", "100%"]],
+	"anti_aliasing": ["Anti-Aliasing"],
 	"material_quality": ["Materials", [0, 1, 2], ["Auto", "Lightweight", "Full"]],
 	"texture_detail": ["Texture Detail", [0, 1, 2], ["Standard", "High", "Ultra"]],
 	"shadow_quality": ["Shadows", [0, 1, 2], ["Off", "Low", "High"]],
@@ -46,6 +48,7 @@ const GRAPHICS_CHOICES := {
 }
 var graphics_buttons := {}
 var graphics_help: Label
+var _graphics_refresh_time := 0.0
 var frame_test_button: Button
 var frame_test: CanvasLayer
 const FRAME_TEST := preload("res://scripts/frame_test.gd")
@@ -803,19 +806,47 @@ func _game_page() -> Control:
 		_button("Quit Game", col, func(): main.get_tree().quit())
 	var ub := _button("Check for updates", col, func():
 		var u = main.updater
-		if u and u.state == "available":
+		if not u:
+			return
+		if u.state == "available":
 			u.update()
-		elif u:
+		elif u.state == "ready":
+			u.install_and_restart(func(): return SaveGame.save(main))
+		elif u.state == "store":
+			u.open_releases()
+		else:
 			u.check())
 	ub.name = "UpdateButton"
-	if main.updater:
+	if main.updater and main.updater.can_update():
+		var update_note := Label.new()
+		update_note.name = "UpdateStatus"
+		update_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		update_note.custom_minimum_size.x = 380
+		col.add_child(update_note)
+		var update_progress := ProgressBar.new()
+		update_progress.name = "UpdateProgress"
+		update_progress.min_value = 0.0
+		update_progress.max_value = 1.0
+		update_progress.show_percentage = true
+		col.add_child(update_progress)
+		var releases := _button("Open GitHub Releases", col, func(): main.updater.open_releases())
+		releases.name = "UpdateReleases"
 		var show_it := func():
 			var u = main.updater
-			ub.text = {"available": "Update to v%s!" % u.offer.get("version", "?"), "checking": "Looking for updates…",
-				"downloading": "Downloading the update…", "ready": "Restarting…"}.get(u.state, "Check for updates")
-			ub.tooltip_text = u.note
+			ub.text = {"available": "Download v%s" % u.offer.get("version", "?"),
+				"checking": "Looking for updates…", "downloading": "Downloading…",
+				"verifying": "Verifying…", "ready": "Save and Restart",
+				"restarting": "Restarting…", "store": "Check Google Play"}.get(u.state, "Check for updates")
+			ub.disabled = u.state in ["checking", "downloading", "verifying", "restarting"]
+			update_note.text = u.note
+			update_note.visible = not u.note.is_empty()
+			update_progress.visible = u.state in ["downloading", "verifying", "ready", "restarting"]
+			update_progress.value = u.progress
+			releases.visible = not u.uses_play_store() and (u.state in ["manual", "failed"] or OS.get_name() == "Android")
 		main.updater.changed.connect(show_it)
 		show_it.call()
+	else:
+		ub.hide()
 	_button("New Game…", col, func(): _ask_reset("new"))
 	_button("Start Over…", col, func(): _ask_reset("start"))
 	_button("Back", col, _back)
@@ -925,6 +956,10 @@ func _settings_page() -> Control:
 		c.add_theme_font_size_override("font_size", 26)
 		c.button_pressed = SaveGame.get_setting(e[1])
 		var key2: String = e[1]
+		if key2 == "fullscreen" and not GameGraphics.can_set_window_resolution():
+			c.text = "Fullscreen (managed by display)"
+			c.disabled = true
+			c.focus_mode = Control.FOCUS_NONE
 		c.toggled.connect(func(on):
 			SaveGame.set_setting(key2, on)
 			if key2 == "narrator" and main.narrator:
@@ -943,6 +978,12 @@ func _graphics_page() -> Control:
 	for key: String in GRAPHICS_CHOICES:
 		var b := _button("", col, _cycle_graphic.bind(key, 1))
 		b.custom_minimum_size.y = 54
+		match key:
+			"output_resolution": b.tooltip_text = "Window size in pixels. Fullscreen and Gaming Mode use the display's current size."
+			"render_scale": b.tooltip_text = "Changes 3D resolution without scaling the menus or HUD."
+			"anti_aliasing": b.tooltip_text = "Smooths edges in the 3D view. Choices depend on the current renderer."
+			"texture_detail": b.tooltip_text = "High and Ultra sharpen select textures."
+			"shadow_quality": b.tooltip_text = "Only High shadows include dynamic snow."
 		b.gui_input.connect(func(event: InputEvent):
 			var dir := int(event.is_action_pressed("ui_right")) - int(event.is_action_pressed("ui_left"))
 			if dir != 0 and not b.disabled:
@@ -1010,22 +1051,61 @@ func _graphics_highlight() -> void:
 	graphics_arrow.position.x = 12
 
 
+func _available_graphics_values(key: String) -> Array:
+	match key:
+		"output_resolution": return GameGraphics.available_output()
+		"anti_aliasing": return GameGraphics.available_aa()
+		"reflections": return GRAPHICS_CHOICES[key][1] if GameGraphics.supports_screen_reflections() else [0]
+		_: return GRAPHICS_CHOICES[key][1]
+
+
 func _refresh_graphics() -> void:
+	var player = main.player(by_slot)
 	var ssr_supported := GameGraphics.supports_screen_reflections()
-	frame_test_button.disabled = main.player(by_slot) == null
+	frame_test_button.disabled = player == null
 	frame_test_button.focus_mode = Control.FOCUS_NONE if frame_test_button.disabled else Control.FOCUS_ALL
+	var output := Vector2i(get_window().size)
 	for key: String in GRAPHICS_CHOICES:
 		var options: Array = GRAPHICS_CHOICES[key]
-		var values: Array = options[1]
-		var idx := maxi(0, values.find(int(SaveGame.get_setting(key))))
+		var values := _available_graphics_values(key)
+		var chosen := int(SaveGame.get_setting(key))
+		var idx := values.find(chosen)
 		var b := graphics_buttons[key] as Button
-		b.disabled = key == "reflections" and not ssr_supported
+		b.disabled = values.size() < 2
 		b.focus_mode = Control.FOCUS_NONE if b.disabled else Control.FOCUS_ALL
-		var setting: String = "Unavailable" if b.disabled else options[2][idx]
+		var setting := ""
+		match key:
+			"output_resolution":
+				if not GameGraphics.can_set_window_resolution():
+					setting = "Display managed"
+				elif GameGraphics.is_fullscreen():
+					setting = "Desktop size (fullscreen)"
+				elif b.disabled:
+					setting = "Auto (no presets fit)"
+				elif chosen == 0:
+					setting = "Auto"
+				elif idx < 0:
+					setting = "Auto (saved size won't fit)"
+				else:
+					setting = GameGraphics.pixel_label(GameGraphics.OUTPUT_MODES[chosen])
+			"anti_aliasing":
+				if b.disabled:
+					setting = "Unavailable"
+				elif idx < 0:
+					setting = "Off (%s unavailable)" % GameGraphics.AA_LABELS[chosen]
+				else:
+					setting = GameGraphics.AA_LABELS[chosen]
+			_: setting = "Unavailable" if b.disabled else options[2][maxi(0, idx)]
 		b.text = "%s: %s" % [options[0], setting]
-	graphics_help.text = "%s renderer · Render Scale changes 3D resolution only. High and Ultra sharpen select textures. Only High shadows include dynamic snow." % GameGraphics.renderer_label()
+	var vp: Viewport = player.vp if player != null and is_instance_valid(player.vp) else get_viewport()
+	var seat_px: Vector2i = vp.size if vp is SubViewport else output
+	var internal := Vector2i((Vector2(seat_px) * vp.scaling_3d_scale).round())
+	graphics_help.text = "%s · Output %s\n%s3D ≈ %s" % [
+		GameGraphics.renderer_label(), GameGraphics.pixel_label(output),
+		"P%d " % by_slot if vp is SubViewport else "", GameGraphics.pixel_label(internal),
+	]
 	if not ssr_supported:
-		graphics_help.text += " Screen Reflections require Forward+; Fluid Refraction is separate."
+		graphics_help.text += " · Screen reflections require Forward+"
 
 
 func _run_frame_test() -> void:
@@ -1043,9 +1123,9 @@ func _run_frame_test() -> void:
 
 
 func _cycle_graphic(key: String, direction: int) -> void:
-	if key == "reflections" and not GameGraphics.supports_screen_reflections():
+	var values := _available_graphics_values(key)
+	if values.size() < 2:
 		return
-	var values: Array = GRAPHICS_CHOICES[key][1]
 	var current := maxi(0, values.find(int(SaveGame.get_setting(key))))
 	SaveGame.set_setting(key, values[posmod(current + direction, values.size())])
 	_refresh_graphics()
@@ -1413,6 +1493,11 @@ func _show_me() -> void:
 
 func _process(dt: float) -> void:
 	_split_highlight()
+	if visible and page == "graphics":
+		_graphics_refresh_time -= dt
+		if _graphics_refresh_time <= 0.0:
+			_graphics_refresh_time = 0.25
+			_refresh_graphics()
 	_graphics_highlight()
 	if visible and _player_rect() != fit_rect:
 		_fit_to_player()
@@ -1462,3 +1547,4 @@ func _poster(i: int, dir: int) -> void:
 	poster.animate_in(dir, Vector2(-220, -320))
 	if dir != 0:
 		_ui_sound("whoosh", -10.0, 1.4)
+
