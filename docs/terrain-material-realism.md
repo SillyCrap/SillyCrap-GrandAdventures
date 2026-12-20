@@ -144,3 +144,18 @@ normal or roughness; keep those independent or author them for the patch, and
 don't infer rock depth from its dark painted joins. Store the licensed source
 archive in the project's shared asset store; do not commit the original atlas.
 This remains a study rather than a live surface change.
+
+To reproduce the cooler Cloud Dock study without changing the warm default:
+
+```sh
+python tools/bake_cliff_atlas_patch.py \
+  Meshy_AI_Cliff_and_Gorge_Town_20261216_texture.zip cloud_dock_stone.png \
+  --profile cloud-dock
+```
+
+This optional palette mutes the moss and beige, retains darker joints, and
+shifts the light faces toward cool granite. The warm option remains
+byte-identical to the first bake. Use it as an sRGB albedo only, with mipmaps.
+For the East Freight footing study, audition the existing stone batch and
+keep its snow/fog, deck wood, iron, rock anchors, collision, and surrounding
+terrain unchanged. Closing the trial does not replace any live material.
