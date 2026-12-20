@@ -1,6 +1,6 @@
 extends Node3D
 ## Golden Honey Chasm room, bridge and optional ring island.
-## The optional ring is decorative until the separate encounter is wired in.
+var keeper: Node3D
 const STONE = preload("res://scripts/cave_rock_finish.gd")
 const MAIN = [
 	Vector3(-13,5.2,20),Vector3(-16,5.8,13),Vector3(-19,6.3,7),Vector3(-21.15,7.2,1.2),
@@ -111,6 +111,13 @@ func sample(marks:Array)->PackedVector3Array:
 		for k in steps: out.append(a.lerp(b,float(k)/steps))
 	out.append(marks[-1])
 	return out
+# The same eased grade on both edges avoids an inward-facing ridge
+# between neighboring triangles under a wide character's front feet.
+func _spur(p: Vector3) -> Vector3:
+	p.y=lerpf(7.062,.15,smoothstep(-21.3,1.47,p.x))
+	return p
+
+
 func catwalk(tag:String,pts:PackedVector3Array,width:float,bridge:=false,guard:=false)->void:
 	var deck:=PackedVector3Array()
 	var cut:=PackedVector3Array()
@@ -127,9 +134,14 @@ func catwalk(tag:String,pts:PackedVector3Array,width:float,bridge:=false,guard:=
 		var w:=width*.5
 		var left:=a+previous*w;var right:=a-previous*w
 		var nleft:=b+next*w;var nright:=b-next*w
+		if tag=="OptionalIslandDescent":
+			left=_spur(left)
+			right=_spur(right)
+			nleft=_spur(nleft)
+			nright=_spur(nright)
 		quad(deck,left,nleft,right,nright)
-		if tag!="LanternLedge" or a.z<17.94:
-			quad(support,left,nleft,right,nright)
+		if tag!="LanternLedge" or a.z<19.62:
+			quad(support,left,right,nleft,nright)
 			for pos in [left,nleft,right,nright]:
 				continuous.append(pos)
 				continuous.append(pos-Vector3.UP*.42)
@@ -153,7 +165,7 @@ func catwalk(tag:String,pts:PackedVector3Array,width:float,bridge:=false,guard:=
 				if i%4==0: bar(rail_a-Vector3.UP*.15,rail_a+Vector3.UP*1.02,.13,wood)
 		previous=next
 	geom(tag,deck,basalt,false,not bridge)
-	if tag=="OptionalIslandDescent":
+	if tag in ["OptionalIslandDescent","LanternLedge"]:
 		geom(tag+"Floor",support,basalt,true,false)
 	else:
 		var body:=StaticBody3D.new();body.name=tag+"SolidRamp"
@@ -170,7 +182,17 @@ func crossings()->void:
 	var side_path:=ISLAND_SPUR.duplicate()
 	side_path[0].y=line[3].y
 	side_path[1].y=line[3].y
+	# Round the inside corners so the return climb has no folded floor triangles.
+	for iteration in 3:
+		var smooth := [side_path[0]]
+		for j in side_path.size()-1:
+			smooth.append(side_path[j].lerp(side_path[j+1],.25))
+			smooth.append(side_path[j].lerp(side_path[j+1],.75))
+		smooth.append(side_path[-1])
+		side_path=smooth
 	side_strip=sample(side_path)
+	for i in side_strip.size():
+		side_strip[i]=_spur(side_strip[i])
 	var far_line:=FAR.duplicate()
 	for i in far_line.size():
 		far_line[i].y=lerpf(11.4,14.2,(-40.-far_line[i].z)/17.)
@@ -248,6 +270,7 @@ func island()->void:
 		top.append_array(PackedVector3Array([c,p,q]))
 		quad(cliff,p,q,p-Vector3.UP*2.2,q-Vector3.UP*2.2)
 	geom("RingIsland",top,basalt,true)
+	scene.get_node("RingIsland").position.y=.012
 	geom("SlickIslandWalls",cliff,basalt)
 	var ped:=Vector3(3.3,.15,-8.85)
 	var base:=CylinderMesh.new()
@@ -255,7 +278,10 @@ func island()->void:
 	var plinth:=MeshInstance3D.new();plinth.mesh=base;plinth.position=ped+Vector3.UP*.45;plinth.material_override=basalt;scene.add_child(plinth)
 	var tm:=TorusMesh.new();tm.inner_radius=.222;tm.outer_radius=.315;tm.rings=26;tm.ring_segments=12
 	var n:=MeshInstance3D.new();n.mesh=tm;n.material_override=gold;n.position=ped+Vector3(0,1.16,0);n.rotation=Vector3(.84,.28,.12)
+	n.name="SecretRing"
 	scene.add_child(n)
+	keeper=preload("res://scripts/ring_island.gd").new().build(n)
+	add_child(keeper)
 	point_light(n.position+Vector3(0,.74,1.5),Color("#ffd56b"),1.25,4.65)
 func music() -> AudioStreamWAV:
 	var rate:=22050

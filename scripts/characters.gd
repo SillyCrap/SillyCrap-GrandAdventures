@@ -7,7 +7,7 @@ class_name Characters
 ## The townsfolk play in their own bodies (assets/models/folk, made 1 m tall: [height] sizes them).
 ## Chef Whiskers uses the dock chef rig. Other cats, rats, Bear, Medusa and the Queen Bee remain NPCs.
 
-const ALL := [
+const STARTERS := [
 	{"name": "Stiffles", "model": "stiffles", "kit": "goat", "tint": Color(1, 1, 1), "jump": 11.2, "follow_jump": 9.4, "color": Color(0.95, 0.75, 0.3)},
 	{"name": "Larry", "model": "larry", "kit": "llama", "tint": Color(1, 1, 1), "jump": 8.8, "follow_jump": 10.6, "color": Color(0.85, 0.25, 0.25)},
 	{"name": "Carl", "model": "carl", "folk": true, "height": 1.35, "voice": "carl", "pitch": 1.05, "kit": "llama", "jump": 7.3, "follow_jump": 11.8, "color": Color(0.35, 0.55, 0.95)},
@@ -22,6 +22,15 @@ const ALL := [
 	{"name": "Chef Whiskers", "model": "cat_frantic", "folk": true, "height": 0.95, "voice": "rat", "pitch": 1.25, "kit": "goat", "jump": 10.5, "follow_jump": 9.8, "color": Color(0.91, 0.62, 0.30)},
 ]
 const MAX_PLAYERS := 5
+const SLUG := {"name":"Super Slug","model":"super_slug","folk":true,"height":1.,"kit":"slug",
+	"jump":8.4,"follow_jump":8.6,"color":Color("ffd465")}
+static var ALL := STARTERS.duplicate()
+
+
+static func set_slug(earned: bool) -> void:
+	ALL = STARTERS.duplicate()
+	if earned:
+		ALL.append(SLUG)
 
 
 ## Who a player starts as: Stiffles, Larry, then Carl, Belton, Alf.

@@ -176,14 +176,18 @@ func setup(kind, player_prefix: String) -> void:
 	var rig_path := "res://assets/models/folk/casey_overdrive.glb" if who=="casey" else path
 	if who == "walter":
 		rig_path = "res://assets/models/folk/walter_playable.glb"
-	model = (load(rig_path) as PackedScene).instantiate()
+	if who == "super_slug":
+		model = preload("res://scripts/honey_slug.gd").new().build(true)
+	else:
+		model = (load(rig_path) as PackedScene).instantiate()
 	if def.get("folk", false):
 		model.scale = Vector3.ONE * float(def.get("height", 1.0))   # the folk are made 1 m tall
 	if who == "ram":
 		preload("res://scripts/visual/granny_cane_skin.gd").install(model)
 	if who == "belton":
 		preload("res://scripts/visual/belton_boxer_skin.gd").install(model)
-	Anime.toonify(model)                                       # cel shading and an ink outline
+	if who!="super_slug":
+		Anime.toonify(model)                                       # cel shading and an ink outline
 	preload("res://scripts/hero_surface_budget.gd").apply(model,who)
 	model_root.add_child(model)
 	_fit_model()
@@ -1109,6 +1113,9 @@ func _physics_process(dt: float) -> void:
 	if held_before and not inp.hold and velocity.y > 4.0 and not bounced and walter_flight <= 0.0 and not _walter_from_jump:
 		velocity.y *= 0.5
 	held_before = inp.hold
+	if who=="super_slug" and controlled and not menu_input_blocked and not on_floor and inp.hold:
+		velocity.y = move_toward(velocity.y,5.1,54.*dt)
+		_unassisted_drop_start=INF
 
 	_moves(inp, on_floor, dt)
 	butt = maxf(0.0, butt - dt)
@@ -1448,6 +1455,11 @@ func _casey_strike(at: Vector3) -> void:
 
 
 func _moves(inp: Dictionary, on_floor: bool, dt: float) -> void:
+	if who=="super_slug" and controlled and not menu_input_blocked:
+		if inp.get("signature",false) and model.swig<=0.:
+			model.swig=2.35
+		if power!="gloves":
+			return
 	if _casey_actions(inp,on_floor,dt):
 		return
 	if who == "cat_frantic" and inp.action and controlled and on_floor and not menu_input_blocked \
@@ -1893,6 +1905,8 @@ func _guitar_tick(on_ground: bool, flat_speed: float, dt: float) -> void:
 
 func _animate(dt: float) -> void:
 	# Pure presentation: facing, steering, grounding and movement stay authoritative.
+	if who=="super_slug":
+		model.pose(dt,minf(1.,velocity.length()/5.),0.,not is_on_floor())
 	var hero := who in ["stiffles", "larry"]
 	var llama := who == "larry"
 	var flat_speed := Vector2(velocity.x, velocity.z).length()

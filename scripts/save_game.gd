@@ -29,7 +29,9 @@ static func save(main, path := SAVE) -> bool:
 		if nugget != null and nugget.cooldown_to_save() > 0.0:
 			gold_cooldowns[nugget.save_position_key()] = nugget.cooldown_to_save()
 	var honey_state := HONEY_PICKUPS.capture(main)
+	var golden = main.level.get_node_or_null("GoldenHoneyRoute")
 	var data := {
+		"ring_island": golden.cavern.keeper.clock.save_state() if golden else {},
 		"version": 1,
 		"honey": g.honey + int(honey_state[HONEY_PICKUPS.POUCH_CREDIT]),
 		"gold": g.gold,
@@ -63,6 +65,10 @@ static func load_into(main, path := SAVE) -> bool:
 	if not (data is Dictionary):
 		return false
 	var g = main.get_node("/root/Game")
+	var golden = main.level.get_node_or_null("GoldenHoneyRoute")
+	var slug_state = data.get("ring_island",{})
+	if golden:
+		golden.cavern.keeper.restore(slug_state if slug_state is Dictionary else {})
 	if main.get("exploration_map"):
 		main.exploration_map.restore(data.get("explored_places", []))
 	if main.get("story"):

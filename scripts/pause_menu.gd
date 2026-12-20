@@ -1420,7 +1420,9 @@ func _char(i: int, dir: int) -> void:
 	char_name_label.text = d.name
 	char_name_label.add_theme_color_override("font_color", d.color)
 	var moves: String = KITS.get(d.kit, "")
-	if d.name == "Walter":
+	if d.name == "Super Slug":
+		moves = "Hold jump to fly\nRelease to descend\nRB or C to drink honey milk"
+	elif d.name == "Walter":
 		moves = "A: Belly flop\nA again: Flap and climb"
 	elif d.name == "Casey" and not main.guest and (not main.net or main.net.mode == NetCoop.Mode.OFF):
 		moves = "X: Rope-bottle swing\nRB: Swig (keyboard: C / Num 7)"
@@ -1440,8 +1442,8 @@ func _char(i: int, dir: int) -> void:
 	for c in turntable.get_children():
 		c.queue_free()
 	var path := "res://assets/models/folk/%s.glb" % d.model if d.get("folk", false) else "res://assets/models/%s.glb" % d.model
-	if ResourceLoader.exists(path):
-		var m := (load(path) as PackedScene).instantiate() as Node3D
+	if d.model=="super_slug" or ResourceLoader.exists(path):
+		var m: Node3D = preload("res://scripts/honey_slug.gd").new().build(true) if d.model=="super_slug" else (load(path) as PackedScene).instantiate()
 		Anime.toonify(m)
 		turntable.add_child(m)
 		var acc: Array = [null]
@@ -1548,9 +1550,9 @@ func _show_me() -> void:
 	if d.is_empty():
 		return
 	var path := "res://assets/models/folk/%s.glb" % d.model if d.get("folk", false) else "res://assets/models/%s.glb" % d.model
-	if not ResourceLoader.exists(path):
+	if d.model!="super_slug" and not ResourceLoader.exists(path):
 		return
-	var m := (load(path) as PackedScene).instantiate() as Node3D
+	var m: Node3D = preload("res://scripts/honey_slug.gd").new().build(true) if d.model=="super_slug" else (load(path) as PackedScene).instantiate()
 	Anime.toonify(m)
 	me_holder.add_child(m)
 	var acc: Array = [null]
