@@ -1991,7 +1991,12 @@ func _animate(dt: float) -> void:
 	var stride := want == "walk" or want == "run"
 	var was_stride := cur_anim == "walk" or cur_anim == "run"
 	if casey_gait and stride:
-		var target_rate := clampf(flat_speed/1.72,.66,2.45)
+		var body_scale := maxf(.5,model.global_basis.z.length())
+		var planted_speed := (.656 if want=="walk" else 1.025)*body_scale
+		var target_rate := clampf(flat_speed/planted_speed,.42,4.40)
+		if _casey_overdrive.drive>0.0:
+			# The gag has independent procedural phase when planted.
+			target_rate=minf(target_rate,3.10)
 		gait_rate=lerpf(gait_rate,target_rate,1.0-exp(-8.0*dt))
 		spd=gait_rate
 	elif normal_gait and stride:
