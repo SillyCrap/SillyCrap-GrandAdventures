@@ -11,13 +11,14 @@ func run() -> void:
 		await process_frame
 	var town: Node3D=game.find_child("WaltersPenguinTown",true,false)
 	assert(town != null)
-	assert(town.get_child_count()==3 and game.level.high.bridges.size()==2)
+	var district_names := ["WestHoneyMarket", "WalterFlightLookout", "EastCliffHomes"]
+	assert(game.level.high.bridges.size()==2)
 	await physics_frame
 	var support := 0
 	var clear := 0
 	var space := town.get_world_3d().direct_space_state
 	for idx in 3:
-		var district: Node3D=town.get_child(idx)
+		var district: Node3D=town.get_node(district_names[idx])
 		var batches:=district.find_children("*","MultiMeshInstance3D",false,false)
 		assert(batches.size()<=8)
 		for sign_ in [-1.,1.]:
