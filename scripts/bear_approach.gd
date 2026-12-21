@@ -3,6 +3,7 @@ extends Node3D
 ## The path is a visual skin over the live HighMountain collision. Only the
 ## timber terrace and its edge rails add collision; the ferry stays untouched.
 const ART:=preload("res://scripts/dock_harbor_art.gd")
+const FINISH:=preload("res://scripts/watch_terrace_finishes.gd")
 const TRAIL:=[Vector2(-17.10,-943.58),Vector2(-14.98,-941.37),Vector2(-15.26,-937.05),
 	Vector2(-12.34,-934.32),Vector2(-8.93,-931.49),Vector2(-6.31,-928.61),Vector2(-3.7,-927.75)]
 const DECK:=[Vector3(-17.24,191.98,-937.00),Vector3(-19.50,192.16,-936.04),
@@ -25,9 +26,9 @@ func build(source:HighMountain)->Node3D:
 	name="BearWharfSummitWay"
 	if source==null:return self
 	high=source
-	timber=Mats.dark_wood()
-	stone=Mats.snowy(Mats.stone_texture(),0.93,0.28,Color("#908984"),false,0.85,0.56)
-	snow_stone=Mats.snowy(Mats.stone_texture(),0.51,0.47,Color("#b3aca4"),false,0.86,0.52)
+	timber=FINISH.braced_timber()
+	stone=FINISH.slate()
+	snow_stone=FINISH.slate(true)
 	_flagstone()
 	_watch_terrace()
 	_summit_gate()
@@ -104,7 +105,7 @@ func _watch_terrace()->void:
 			var p1:=ar.lerp(br,f+w).lerp(al.lerp(bl,f+w),0.012)+Vector3.UP*0.006
 			var p2:=al.lerp(bl,g-w).lerp(ar.lerp(br,g-w),0.012)+Vector3.UP*0.006
 			var p3:=ar.lerp(br,g-w).lerp(al.lerp(bl,g-w),0.012)+Vector3.UP*0.006
-			_quad(dark if board_idx%7==3 else boards,p0,p1,p2,p3)
+			_plank(dark if board_idx%7==3 else boards,p0,p1,p2,p3,board_idx)
 			board_idx+=1
 		for edge in [Vector2i(0,1),Vector2i(1,0)]:
 			var x:=al if edge.x==0 else ar
@@ -128,10 +129,10 @@ func _watch_terrace()->void:
 	var shape:=ConcavePolygonShape3D.new()
 	shape.backface_collision=true;shape.set_faces(faces)
 	collider.shape=shape;body.add_child(collider);add_child(body)
-	var deck:=_mesh(floor_mesh,timber,"UnderlayBetweenPlanks")
+	var deck:=_mesh(floor_mesh,FINISH.seam_shadow(),"UnderlayBetweenPlanks")
 	deck.position.y=-.026
-	_mesh(boards,Mats.wood(),"Fan-Cut Terrace Planks")
-	_mesh(dark,timber,"Replaced Weathered Boards")
+	_mesh(boards,FINISH.planks(),"Fan-Cut Terrace Planks",true)
+	_mesh(dark,FINISH.planks(true),"Replaced Weathered Boards",true)
 	preload("res://scripts/bear_watch_wind.gd").attach(self,ledge[-3].lerp(DECK[-3],0.18)+Vector3.UP*0.012,DECK[-3])
 
 
@@ -230,8 +231,23 @@ func _quad(s:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,d:Vector3)->void:
 		s.set_uv(Vector2(p.x*.36,p.z*.36));s.add_vertex(p)
 
 
-func _mesh(s:SurfaceTool,mat:Material,label:String)->MeshInstance3D:
+func _plank(s:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,d:Vector3,board: int) -> void:
+	# Use exactly the old triangle winding. The grain points from the
+	# inner shoulder out to the fan edge regardless of the deck angle.
+	var verts := [a,b,c,d]
+	var coords := [Vector2.ZERO,Vector2(0.,a.distance_to(b)),Vector2(1.,0.),Vector2(1.,c.distance_to(d))]
+	var order := [0,1,2,1,3,2] if (b-a).cross(c-a).y<0.0 else [0,2,1,1,2,3]
+	var seed_ := fposmod(float(board)*.61803398875+.267,1.0)
+	for i: int in order:
+		s.set_uv(coords[i])
+		s.set_uv2(Vector2(seed_,0.))
+		s.add_vertex(verts[i])
+
+
+func _mesh(s:SurfaceTool,mat:Material,label:String,chart:=false)->MeshInstance3D:
 	s.generate_normals()
+	if chart:
+		s.generate_tangents()
 	var m:=MeshInstance3D.new();m.mesh=s.commit();m.material_override=mat;m.name=label
 	m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(m);return m
