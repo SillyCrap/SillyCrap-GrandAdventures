@@ -9,21 +9,26 @@ const EAST := [Vector2(17.2,-28.0),Vector2(18.9,-24.),Vector2(19.5,-22.),
 static var _shared: ShaderMaterial
 const SHADER_CODE := """
 shader_type spatial;
-render_mode cull_disabled, shadows_disabled, diffuse_burley;
+render_mode cull_disabled, shadows_disabled, diffuse_burley, depth_draw_always;
+#include "res://shaders/world_honey_optics.gdshaderinc"
+uniform sampler2D honey_scene : hint_screen_texture, filter_linear, repeat_disable;
 void fragment() {
 	float lane = UV.x;
 	float run = UV.y;
-	float lines = 0.5 + 0.5 * sin(lane * 29.0 + sin(run * 0.57) * 1.23);
-	float waves = 0.5 + 0.5 * sin(run * 3.2 - TIME * 7.5 + lane * 12.0);
-	float slow = 0.5 + 0.5 * sin(run * 1.07 - TIME * 2.9 + lane * 18.0);
-	float thread = pow(lines, 3.8) * (0.53 + 0.47 * pow(waves, 2.9));
-	float edge = smoothstep(0.0,0.27,lane) * (1.0-smoothstep(0.80,1.0,lane));
-	float glint = clamp(thread * 0.62 + slow * 0.22,0.0,1.0);
-	vec3 syrup = mix(vec3(0.80,0.32,0.038),vec3(1.0,0.83,0.42),glint);
-	ALBEDO = syrup * (0.68 + edge * 0.32);
-	EMISSION = syrup * (0.32 + thread * 0.38 + edge * 0.16);
-	ROUGHNESS = mix(0.46,0.24,glint);
-	SPECULAR = 0.52;
+	float film = smoothstep(0.0,.19,lane)*(1.0-smoothstep(.81,1.0,lane));
+	float slow = honey_fold(vec2(lane*3.4,run*.72),TIME*.59);
+	float crease = pow(.5+.5*sin(lane*29.0+sin(run*.43)*1.3),7.0);
+	float glint = crease*(.32+.68*slow);
+	vec3 n = normalize(FRONT_FACING ? NORMAL : -NORMAL);
+	float rim = pow(1.0-abs(dot(n,normalize(VIEW))),2.4);
+	float optical = .25+film*(.62+.71*slow);
+	float clear = honey_transmission(optical,rim)*(.82-.19*film);
+	ALBEDO = honey_body(optical,glint*.56+rim*.74)*(1.0-clear);
+	EMISSION = vec3(.88,.43,.073)*(.060+film*.060+glint*.077)
+		+honey_cream_light(rim*.092+glint*.145)
+		+textureLod(honey_scene,SCREEN_UV,0.0).rgb*honey_filter(optical)*clear;
+	ROUGHNESS = mix(.30,.078,glint*.64+rim*.25);
+	SPECULAR = .57;
 }
 """
 var samples := PackedVector3Array()

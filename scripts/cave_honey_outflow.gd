@@ -27,6 +27,7 @@ static func inlet(terrain: Terrain, mouth: Vector3) -> PackedVector3Array:
 const FINISH := """
 shader_type spatial;
 render_mode cull_disabled, blend_mix, depth_prepass_alpha;
+#include "res://shaders/world_honey_optics.gdshaderinc"
 
 uniform float channel_length = 21.0;
 varying vec2 tack;
@@ -65,18 +66,20 @@ void fragment() {
 	// reads as transmitted gold, while grazing reflection is derived from
 	// the normal and actual scene lights, not an orange emissive stripe.
 	float optical_depth = 0.34 + (0.60 + loaded*0.97)*(1.0-smoothstep(0.12,0.81,across));
-	vec3 transmitted = vec3(0.94,0.50,0.104)*exp2(-optical_depth*vec3(0.73,1.60,3.10));
+	vec3 transmitted = honey_body(optical_depth,lip*.74);
 	vec3 wet_rock = mix(vec3(0.085,0.050,0.023),vec3(0.19,0.107,0.042),0.51+fold*0.19);
 	float grazing = 1.0-max(dot(NORMAL,VIEW),0.0);
 	float shine = grazing*grazing;
 	ALBEDO = mix(wet_rock,transmitted+vec3(0.18,0.069,0.009)*lip*(0.50+0.50*shine),film);
 	ROUGHNESS = mix(0.73,0.245+0.065*loaded+0.09*lip-0.031*basin,film);
 	SPECULAR = mix(0.25,0.61+0.15*shine,film);
-	EMISSION = vec3(0.91,0.41,0.064)*film*(0.068+lip*0.105+loaded*0.034);
+	float streak = pow(max(0.0,.47+fold*.53),6.0)*film;
+	EMISSION = vec3(.90,.43,.078)*film*(.063+lip*.082+loaded*.04)
+		+ honey_cream_light(streak*(.078+shine*.16));
 	NORMAL_MAP=vec3(0.5+(fold*0.073+lip*sign(UV.x)*0.20)*film,
 		0.5+(drag*0.034+weighted*0.125)*film,1.0);
 	NORMAL_MAP_DEPTH=0.62;
-	ALPHA=bank*COLOR.a;
+	ALPHA=bank*COLOR.a*(1.0-honey_transmission(optical_depth,shine)*.68);
 }
 """
 

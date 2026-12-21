@@ -28,7 +28,9 @@ void fragment() {
 
 const POOL_SHADER := """
 shader_type spatial;
-render_mode diffuse_burley, specular_schlick_ggx, cull_back;
+render_mode diffuse_burley, specular_schlick_ggx, cull_back, depth_draw_always;
+#include "res://shaders/world_honey_optics.gdshaderinc"
+uniform sampler2D honey_scene : hint_screen_texture, filter_linear, repeat_disable;
 instance uniform float seed = 0.0;
 varying vec2 ground_xy;
 varying float bank;
@@ -59,7 +61,8 @@ void fragment() {
 	float thick = smoothstep(0.16, 0.88, basin + h * 0.16);
 	float warm_fresnel = pow(1.0 - clamp(dot(VIEW, NORMAL),0.0,1.0), 3.8);
 	// Copper and amber through the body, thin and warmer where it meets the moss.
-	vec3 surface = mix(vec3(0.57, 0.258, 0.036), vec3(0.248, 0.082, 0.012), thick);
+	float optical = mix(.32,1.27,thick)*(1.0-.65*smoothstep(.58,.94,bank));
+	vec3 surface = honey_body(optical,.16+.43*warm_fresnel);
 	surface *= 0.94 + h * 0.1;
 	float silt = 0.5 + 0.5*sin(p.x*2.97 + sin(p.y*3.84)*1.7)*cos(p.y*2.18+p.x*0.71);
 	vec3 ooze = mix(vec3(0.29,0.16,0.045),vec3(0.54,0.32,0.092),silt);
@@ -71,7 +74,7 @@ void fragment() {
 	float sky_glaze = warm_fresnel * mix(0.29,0.63,roll) * calm_edge;
 	vec3 reflected = reflect(-normalize(mat3(INV_VIEW_MATRIX)*VIEW), normalize(mat3(INV_VIEW_MATRIX)*NORMAL));
 	float tilt = (reflected.y - 0.40 - h * 0.085)*3.85;
-	float sky_band = exp(-tilt * tilt);
+	float sky_band = exp(-tilt*tilt);
 	float streak = sin(p.x*1.15 + sin(p.y*0.58 + t*0.16)*0.8 + h*.86);
 	float long_gloss = (0.25 + sky_band * 0.75) * mix(0.25,0.84,smoothstep(-0.43,0.91,streak))
 		* calm_edge * (1.0-shallows*.52);
@@ -84,12 +87,15 @@ void fragment() {
 	float ripple = cos(46.0*bank + 1.4*h - t*0.53 + 0.55*streak);
 	float rim = smoothstep(0.91,1.0,ripple)*smoothstep(0.45,0.84,bank)*(1.0-shallows);
 	surface *= 1.0 - edge*0.27;
-	ALBEDO = mix(surface,vec3(0.87,0.51,0.14),sky_glaze*0.36+long_gloss*0.27+seam_gloss*0.32+rim*0.28);
-	EMISSION = vec3(0.138,0.046,0.002) * (1.0 - 0.79*edge) * (0.82 + 0.22*h)
+	float clear = honey_transmission(optical,warm_fresnel)*smoothstep(.26,.76,bank)
+		*(.69-.26*shallows);
+	ALBEDO = mix(surface,vec3(.90,.56,.21),sky_glaze*.36+long_gloss*.27+seam_gloss*.36+rim*.31)*(1.0-clear);
+	vec3 bed = textureLod(honey_scene,SCREEN_UV,0.0).rgb;
+	EMISSION = vec3(.117,.043,.004)*(1.0-.79*edge)*(.82+.22*h)
 		+ vec3(0.81, 0.52, 0.18) * (highlight * 0.61 + sky_glaze*0.050 + long_gloss*0.052)
-		+ vec3(0.91,0.72,0.46) * (seam_gloss * 0.34 + rim * 0.18);
+		+ honey_cream_light(seam_gloss*.26+rim*.20) + bed*honey_filter(optical)*clear;
 	ROUGHNESS = mix(0.36, 0.215, thick) + (1.0 - warm_fresnel) * 0.05 + shallows*0.21;
-	SPECULAR = 0.23 + sky_glaze * 0.13;
+	SPECULAR = .25 + sky_glaze*.15;
 	CLEARCOAT = mix(0.16, 0.37, thick) * (1.0 - shallows*0.72);
 	CLEARCOAT_ROUGHNESS = 0.26;
 }

@@ -9,7 +9,9 @@ static var _bead_shape: SphereMesh
 
 const POOL_SHADER := """
 shader_type spatial;
-render_mode cull_back, diffuse_burley, specular_schlick_ggx;
+render_mode cull_back, diffuse_burley, specular_schlick_ggx, depth_draw_always;
+#include "res://shaders/world_honey_optics.gdshaderinc"
+uniform sampler2D honey_scene : hint_screen_texture, filter_linear, repeat_disable;
 uniform sampler2D ripple_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 cave_anchor = vec3(-181.0,-58.5,-204.0);
 instance uniform float role = 0.0; // lake, side backwater, plunge bowl, wax sheet
@@ -81,7 +83,7 @@ void fragment() {
 	float shallow=smoothstep(0.54,0.98,shore+detail.x*0.071);
 	float folds=sin(p.x*1.13+p.y*0.54+sin(p.x*0.46-t*0.24)*0.49)*0.5+0.5;
 	float optical_depth=mix(0.35,1.51,depth)*(1.0-shallow*0.76)+max(0.0,height)*3.2;
-	vec3 amber=vec3(0.71,0.432,0.105)*exp2(-optical_depth*vec3(0.68,1.65,3.05));
+	vec3 amber=honey_body(optical_depth,shallow*.74);
 	float lip=smoothstep(0.61,0.78,shore)*(1.0-smoothstep(0.82,0.97,shore));
 	// One broad, elongated reflection of the existing roof beam. Keep a
 	// low residual fill so honey is not pitch black on Compatibility,
@@ -92,12 +94,15 @@ void fragment() {
 	float lit=exp(-length((world_p-cave_anchor-vec3(2.7,0.0,0.8)).xz)*0.042);
 	float shine=pow(max(0.0,1.0-dot(spread*spread,vec3(2.3,0.92,0.60))),20.0)*lit;
 	// Broad copper reflections from the lit room stay distinct from the
-	// deeper amber body; nothing here copies the screen on mobile.
+	// deeper amber body; shallow edges pass through some of the opaque bed.
 	float copper = film * fres * lit * (0.18 + folds * 0.21);
-	ALBEDO=mix(amber*(0.92+folds*0.095),vec3(0.39,0.19,0.066),copper)
-		+vec3(0.21,0.085,0.013)*lip;
-	EMISSION=vec3(0.92,0.446,0.046)*(0.134+0.064*shallow+0.036*lip+0.035*folds)
-		+vec3(0.96,0.76,0.43)*shine*(0.23+0.15*fres)*film;
+	float broken_ring = role > 1.5 && role < 2.5 ? honey_crescent(local_p*vec2(.94,1.12),t) : 0.0;
+	float clear = honey_transmission(optical_depth,fres)*shallow*.58;
+	ALBEDO=(mix(amber*(0.92+folds*0.095),vec3(0.43,0.21,0.076),copper)
+		+vec3(.19,.094,.022)*lip)*(1.0-clear);
+	EMISSION=vec3(.89,.43,.050)*(.110+.056*shallow+.031*lip+.025*folds)
+		+honey_cream_light(shine*(.175+.105*fres)*film+broken_ring*.43)
+		+textureLod(honey_scene,SCREEN_UV,0.0).rgb*honey_filter(optical_depth)*clear;
 	ROUGHNESS=mix(0.242,0.435,shallow)+depth*0.056;
 	SPECULAR=0.52+fres*0.17;
 	CLEARCOAT=mix(0.33,0.11,shallow);
@@ -107,7 +112,9 @@ void fragment() {
 
 const STREAM_SHADER := """
 shader_type spatial;
-render_mode cull_back, diffuse_burley, specular_schlick_ggx;
+render_mode cull_back, diffuse_burley, specular_schlick_ggx, depth_draw_always;
+#include "res://shaders/world_honey_optics.gdshaderinc"
+uniform sampler2D honey_scene : hint_screen_texture, filter_linear, repeat_disable;
 uniform sampler2D ripple_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 instance uniform float strand_length = 1.0;
 instance uniform float phase = 0.0;
@@ -137,10 +144,13 @@ void fragment() {
 	NORMAL=normalize(NORMAL+vec3(map.x*0.27,map.y*0.09,0.0));
 	float fres=pow(1.0-clamp(dot(NORMAL,VIEW),0.0,1.0),2.8);
 	float stripe=pow(max(0.0,1.0-abs(NORMAL.x-0.31)*1.67),5.0);
-	vec3 sap=mix(vec3(0.95,0.56,0.075),vec3(0.43,0.142,0.012),pulse*0.61+fres*0.26);
-	ALBEDO=sap*(0.92+map.y*0.10);
-	EMISSION=vec3(0.98,0.53,0.07)*(0.26+fres*0.18+pulse*0.114)
-		+vec3(1.0,0.77,0.40)*stripe*(0.10+pulse*0.15);
+	float seam = smoothstep(.1,.92,.48+map.x*.42);
+	float optical = .30+pulse*.87+(1.0-seam)*.24;
+	float clear = honey_transmission(optical,fres)*(.57+seam*.26);
+	ALBEDO=honey_body(optical,seam*.65)*(0.93+map.y*.13)*(1.0-clear);
+	EMISSION=vec3(.94,.47,.071)*(.171+fres*.17+pulse*.069)
+		+honey_cream_light(stripe*(.10+pulse*.14))
+		+textureLod(honey_scene,SCREEN_UV,0.0).rgb*honey_filter(optical)*clear;
 	ROUGHNESS=0.23-pulse*0.08;
 	SPECULAR=0.57;
 	CLEARCOAT=0.57;
@@ -152,6 +162,7 @@ void fragment() {
 const DRIP_SHADER := """
 shader_type spatial;
 render_mode blend_mix, cull_back, depth_draw_never, diffuse_burley, specular_schlick_ggx;
+#include "res://shaders/world_honey_optics.gdshaderinc"
 varying float strength;
 varying float crown;
 varying float stretch;
@@ -181,7 +192,7 @@ void vertex(){
 }
 void fragment(){
 	float fres=pow(1.0-clamp(dot(NORMAL,VIEW),0.0,1.0),2.35);
-	vec3 amber=mix(vec3(0.34,0.102,0.011),vec3(0.83,0.397,0.046),crown*0.53+fres*0.24);
+	vec3 amber=honey_body(.75+crown*.57,fres*.81);
 	ALBEDO=amber;
 	EMISSION=vec3(0.85,0.44,0.065)*(0.034+crown*0.073+fres*0.089+stretch*0.037)*strength;
 	ROUGHNESS=mix(0.24,0.12,crown);

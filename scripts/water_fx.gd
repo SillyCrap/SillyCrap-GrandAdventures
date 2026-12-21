@@ -9,7 +9,7 @@ class_name WaterFx
 ## Everything here is a CPUParticles3D or a shader on a quad: cheap enough to scatter about.
 
 const WATER := {"drop": Color(0.73, 0.87, 0.97, 0.74), "ring": Color(0.89, 0.95, 0.99), "speed": 1.0}
-const HONEY := {"drop": Color(1.0, 0.68, 0.12, 1.0), "ring": Color(1.0, 0.82, 0.35), "speed": 0.28}
+const HONEY := {"drop": Color(0.77, 0.38, 0.074, 1.0), "ring": Color(1.0, 0.88, 0.58), "speed": 0.28}
 
 var kind := "water"
 var width := 2.0
@@ -254,7 +254,8 @@ func _drop_material() -> Material:
 		m.roughness = 0.05 if kind == "honey" else 0.15
 		m.metallic_specular = 1.0 if kind == "honey" else 0.6
 		if kind == "honey":
-			m.emission_enabled = true; m.emission = Color(0.8, 0.45, 0.05); m.emission_energy_multiplier = 0.4
+			m.emission_enabled = true; m.emission = Color(0.86, 0.46, 0.098); m.emission_energy_multiplier = 0.16
+			m.clearcoat_enabled = true; m.clearcoat = 0.6; m.clearcoat_roughness = 0.12
 		else:
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_mats[key] = m
@@ -281,7 +282,12 @@ void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
 	float r = length(p);
 	float k = fract(TIME * speed * 0.55 + offset);              // how far this ring has spread
-	float ring = 1.0 - smoothstep(0.0, thick + k * 0.05, abs(r - k * 0.95));
+	float front = k*.95;
+	if (!water_foam) {
+		float a = atan(p.y,p.x);
+		front += .035*sin(a*3.0+k*4.2)+.015*cos(a*7.0-k*3.3);
+	}
+	float ring = 1.0 - smoothstep(0.0, thick + k * 0.05, abs(r - front));
 	float broken = smoothstep(0.25, 0.65, vn(vec2(atan(p.y, p.x) * 3.0, r * 6.0 - TIME * speed)));
 	float churn = (1.0 - smoothstep(0.0, 0.35, r)) * (0.5 + 0.5 * vn(p * 7.0 + TIME * speed * 2.0));   // white water right under it
 	ALBEDO = tint;
@@ -290,6 +296,9 @@ void fragment() {
 		// Break up the ring and feather its outside; honey keeps its dense ring.
 		rim *= mix(0.20, 0.86, broken);
 		churn *= mix(0.40, 0.78, broken);
+	} else {
+		rim *= .21+.86*broken;
+		churn *= .28;
 	}
 	ALPHA = clamp(rim + churn * 0.75, 0.0, 1.0) * (1.0 - smoothstep(0.85, 1.0, r));
 }

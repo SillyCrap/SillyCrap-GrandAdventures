@@ -34,7 +34,9 @@ const CAVE_ROCK := preload("res://scripts/cave_rock_finish.gd")
 
 const AMBER := """
 shader_type spatial;
-render_mode diffuse_burley,cull_disabled;
+render_mode diffuse_burley,cull_disabled,depth_draw_always;
+#include "res://shaders/world_honey_optics.gdshaderinc"
+uniform sampler2D honey_scene : hint_screen_texture, filter_linear, repeat_disable;
 varying vec3 local_p;
 void vertex(){
 	local_p=VERTEX;
@@ -49,12 +51,15 @@ void fragment(){
 	float grain=sin(local_p.x*3.8+local_p.z*8.1-TIME*.72)*0.5+0.5;
 	float f=pow(1.0-clamp(dot(NORMAL,VIEW),0.0,1.0),3.2);
 	float margin=smoothstep(.32,.98,side+(.5-eddy)*.19);
-	vec3 golden=mix(vec3(.37,.115,.009),vec3(.74,.343,.031),eddy);
-	ALBEDO=mix(golden,vec3(.91,.57,.106),margin)*(.88+thread*.12+grain*.054);
-	EMISSION=vec3(0.71,0.285,0.026)*(0.17+thread*0.092+f*0.16);
+	float optical = mix(.58+.78*eddy,.17,margin);
+	float clear = honey_transmission(optical,f)*(.24+.57*margin);
+	ALBEDO=honey_body(optical,margin*.65)*(.92+thread*.13+grain*.063)*(1.0-clear);
+	EMISSION=vec3(.75,.35,.051)*(.10+thread*.078+f*.13)
+		+honey_cream_light(pow(max(0.0,grain),12.0)*(.045+.10*f))
+		+textureLod(honey_scene,SCREEN_UV,0.0).rgb*honey_filter(optical)*clear;
 	NORMAL=normalize(NORMAL+vec3((grain-0.5)*0.11,(thread-0.5)*0.07,0.0));
-	ROUGHNESS=mix(.37,.52,margin)+eddy*.036;
-	SPECULAR=0.46;
+	ROUGHNESS=mix(.26,.14,margin)+eddy*.035;
+	SPECULAR=.56;
 }
 """
 

@@ -1235,14 +1235,18 @@ func _feeder_seep(level) -> void:
 	sh.code = """
 shader_type spatial;
 render_mode cull_disabled, blend_mix;
+#include "res://shaders/world_honey_optics.gdshaderinc"
 varying vec2 bank;
 void vertex() { bank = VERTEX.xz; }
 void fragment() {
 	float mottled = 0.52 + 0.27 * sin(bank.x * 0.51 + sin(bank.y * 0.28)) + 0.18 * sin(bank.y * 0.63 - bank.x * 0.21);
-	ALBEDO = mix(vec3(0.24, 0.155, 0.047), vec3(0.43, 0.27, 0.076), mottled);
-	ROUGHNESS = 0.67;
-	SPECULAR = 0.33;
-	ALPHA = COLOR.r * clamp(mottled + 0.29, 0.0, 1.0);
+	float creep = honey_fold(bank*.71,TIME*.34);
+	float fres = pow(1.0-abs(dot(normalize(NORMAL),normalize(VIEW))),2.6);
+	ALBEDO = honey_body(.37+.54*mottled,fres*.23)*vec3(.70,.67,.57);
+	ROUGHNESS = mix(.65,.28,creep*COLOR.r);
+	SPECULAR = .39+.14*fres;
+	EMISSION = honey_cream_light(fres*creep*.057)*COLOR.r;
+	ALPHA = COLOR.r*clamp(mottled+.16,.0,.81);
 }
 """
 	finish.shader = sh

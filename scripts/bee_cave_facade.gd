@@ -67,17 +67,8 @@ static func add_to(parent: Node3D, terrain: Terrain, mouth: Vector3) -> void:
 
 	# The stone carries most of the amber stain. Only a few of the thickest
 	# trails stand proud of the rock, with tapered ends rather than straight tubes.
-	var honey := StandardMaterial3D.new()
-	honey.albedo_color = Color(0.89, 0.54, 0.115)
-	honey.vertex_color_use_as_albedo = true
-	honey.roughness = 0.26
-	honey.emission_enabled = true
-	honey.emission = Color(0.97, 0.47, 0.062)
-	honey.emission_energy_multiplier = 0.155
-	honey.clearcoat_enabled = true
-	honey.clearcoat = 0.46
-	honey.clearcoat_roughness = 0.29
-	honey.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var honey := ShaderMaterial.new()
+	honey.shader = preload("res://shaders/world_honey_exterior.gdshader")
 	var trail := SurfaceTool.new()
 	trail.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for lip: Vector3 in [
@@ -151,7 +142,7 @@ static func _add_bog_source(st: SurfaceTool, terrain: Terrain, mouth: Vector3) -
 			var index := row * cols + col
 			for j in [index,index+1,index+cols,index+cols,index+1,index+cols+1]:
 				var bank := absf(feed_path.SHOULDER[j % cols])
-				st.set_color(Color(1.0,0.88,0.64).lerp(Color(0.50,0.28,0.12), bank*0.65))
+				st.set_color(Color(1.0,0.88,0.64).lerp(Color(0.50,0.28,0.12), bank*0.65) * Color(1.0,1.0,1.0,.54))
 				st.set_uv(Vector2(float(j % cols) / (cols - 1), float(j / cols) / (ROWS - 1)))
 				st.add_vertex(rows[j])
 
@@ -177,7 +168,7 @@ static func _add_honey_trail(st: SurfaceTool, terrain: Terrain, mouth: Vector3, 
 			var a := row * SIDES + col
 			var b := row * SIDES + (col + 1) % SIDES
 			for i: int in [a, b, a+SIDES, b, b+SIDES, a+SIDES]:
-				st.set_color(Color.WHITE)
+				st.set_color(Color(1.0,1.0,1.0,.70))
 				st.set_uv(Vector2(float(i % SIDES) / SIDES, float(i / SIDES) / (RINGS - 1)))
 				st.add_vertex(rows[i])
 
@@ -202,7 +193,7 @@ static func _add_hanging_drop(st: SurfaceTool, terrain: Terrain, mouth: Vector3,
 			var a := row*SIDES+side
 			var b := row*SIDES+(side+1)%SIDES
 			for i in [a,b,a+SIDES,b,b+SIDES,a+SIDES]:
-				st.set_color(Color(1.0,0.91,0.73).lerp(Color(0.84,0.59,0.30), float(i / SIDES) / (PROFILE.size()-1)))
+				st.set_color(Color(1.0,0.91,0.73).lerp(Color(0.84,0.59,0.30), float(i / SIDES) / (PROFILE.size()-1)) * Color(1.0,1.0,1.0,.60))
 				st.add_vertex(points[i])
 
 

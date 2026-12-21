@@ -1038,7 +1038,9 @@ static func goop_material() -> ShaderMaterial:
 	var sh := Shader.new()
 	sh.code = """
 shader_type spatial;
-render_mode cull_back;
+render_mode cull_back, depth_draw_always;
+#include "res://shaders/world_honey_optics.gdshaderinc"
+uniform sampler2D honey_scene : hint_screen_texture, filter_linear, repeat_disable;
 instance uniform float shift = 0.0;
 instance uniform float len = 0.0;
 instance uniform float lands = 1.0;                 // 1: it reaches the floor and piles out; 0: it hangs, ending in a drop
@@ -1046,6 +1048,7 @@ instance uniform float is_pool = 0.0;
 instance uniform float pool_depth = 0.0;
 varying float glob;
 varying float body;
+varying float wet_edge;
 varying vec2 pool_pos;
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -1053,6 +1056,7 @@ float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 void vertex() {
 	glob = 0.0;
 	body = COLOR.r;
+	wet_edge = COLOR.g;
 	pool_pos = VERTEX.xz;
 	if (is_pool > 0.5) {
 		float creep = vn(VERTEX.xz * 0.95 + vec2(TIME * 0.11, -TIME * 0.07)) - 0.5;
@@ -1079,45 +1083,29 @@ void vertex() {
 		glob = g;
 	} else {
 		float wob = vn(VERTEX.xz * 1.2 + TIME * 0.2);                        // the mound: slowly heaving
-		VERTEX.y += (wob - 0.5) * 0.18 * smoothstep(0.0, 1.0, VERTEX.y + 0.5);
+		VERTEX.y += (wob - 0.5) * 0.026 * smoothstep(0.0, 1.0, VERTEX.y + 0.5);
 		glob = wob;
 	}
 }
 void fragment() {
-	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
-	if (is_pool > 0.5) {
-		float drift = vn(pool_pos * 0.65 + vec2(TIME * 0.08, -TIME * 0.045));
-		float mound = smoothstep(0.12, 0.85, body);
-		vec3 thin_amber = vec3(0.64, 0.29, 0.054);
-		vec3 deep_amber = vec3(0.32, 0.105, 0.019);
-		ALBEDO = mix(thin_amber, deep_amber, mound) * (0.91 + drift * 0.18);
-		EMISSION = vec3(0.74, 0.26, 0.041) * (0.055 + fres * 0.045);
-		ROUGHNESS = mix(0.21, 0.34, mound) + drift * 0.028;
-		SPECULAR = 0.51;
-		CLEARCOAT = mix(0.58, 0.26, mound);
-		CLEARCOAT_ROUGHNESS = mix(0.14, 0.29, mound);
-		RIM = 0.42;
-		RIM_TINT = 0.34;
-	} else {
-	vec3 deep = vec3(0.6, 0.22, 0.0), light = vec3(1.0, 0.62, 0.08);
-	vec3 col = mix(light, deep, clamp(glob * 0.6 + fres * 0.5, 0.0, 1.0));
-	float redk = len > 0.0 ? 1.0 : 0.15;                                          // (the lake: only a touch)
-	col = mix(col, vec3(0.75, 0.12, 0.02), smoothstep(0.25, 0.9, fres) * 0.6 * redk);     // deep red round the edges
-	// the shine: a crisp wet streak down each rope (where it faces back at you a little off-centre), and glints
-	// riding on the globs
-	float streak = smoothstep(0.82, 0.97, 1.0 - abs(NORMAL.x - 0.35) * 2.2) * smoothstep(-0.2, 0.4, NORMAL.z);
-	float glint = smoothstep(0.75, 0.95, glob) * smoothstep(0.88, 0.98, 1.0 - abs(NORMAL.x + 0.25) * 2.0);
-	ALBEDO = col + vec3(0.96, 0.82, 0.61) * (streak * 0.27 + glint * 0.19);
-	// the glow: warm from inside, running to a deep red at the edges, where light comes through it
-	vec3 red = vec3(1.0, 0.22, 0.04);
-	EMISSION = mix(vec3(1.0, 0.55, 0.1), red, clamp((fres * 1.3 + glob * 0.3) * redk, 0.0, 1.0)) * (0.42 + fres * 0.36)
-		+ vec3(0.98, 0.83, 0.64) * streak * 0.14;
-	// Gloss follows the larger globs rather than making the whole honey surface a mirror.
-	ROUGHNESS = mix(0.13, 0.23, smoothstep(0.24, 0.82, glob));
-	SPECULAR = 0.59;
-	CLEARCOAT = 0.60; CLEARCOAT_ROUGHNESS = 0.17;
-	RIM = 0.6; RIM_TINT = 0.4;
-	}
+	float fres = pow(1.0-clamp(dot(NORMAL, VIEW),0.0,1.0),2.8);
+	float drift = honey_fold(pool_pos*.82+vec2(shift),TIME*.52);
+	float mound = smoothstep(.12,.85,body);
+	float outer = smoothstep(.54,.98,wet_edge);
+	float stream = len;
+	float seam = pow(.5+.5*sin(pool_pos.x*18.0+pool_pos.y*14.0+drift*1.8),7.0);
+	float optical = is_pool>.5 ? mix(.43+.79*mound,.14,outer)
+		: (stream>.001 ? .32+.74*glob : .68+drift*.32);
+	float clear = honey_transmission(optical,fres)*(is_pool>.5 ? .21+.40*outer : .52);
+	float streak = pow(max(0.0,1.0-abs(NORMAL.x-.29)*1.72),8.0)*(.28+.72*drift);
+	ALBEDO = honey_body(optical,outer*.63+fres*.44)*(1.0-clear);
+	EMISSION = vec3(.85,.38,.059)*(.052+.07*seam+.09*fres)
+		+honey_cream_light(streak*.155+seam*.063)
+		+textureLod(honey_scene,SCREEN_UV,0.0).rgb*honey_filter(optical)*clear;
+	ROUGHNESS = mix(.25,.09,streak*.70+fres*.21);
+	SPECULAR = .59;
+	CLEARCOAT = .42;
+	CLEARCOAT_ROUGHNESS = .20;
 }
 """
 	_goop = ShaderMaterial.new(); _goop.shader = sh

@@ -329,7 +329,7 @@ static func _vessel(root: Node3D,at: Vector3,r: float) -> void:
 	var glaze := MeshInstance3D.new()
 	var disk := CylinderMesh.new()
 	disk.top_radius=r*.81;disk.bottom_radius=r*.81;disk.height=.025
-	disk.material=Mats.honey()
+	disk.material=Valley.goop_material()
 	glaze.mesh=disk
 	glaze.position=at+Vector3.UP*(r*1.66)
 	root.add_child(glaze)
