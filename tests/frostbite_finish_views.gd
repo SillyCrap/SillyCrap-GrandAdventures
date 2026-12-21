@@ -71,6 +71,13 @@ func run() -> void:
 	high.add_child(camera)
 	camera.fov=57
 	camera.make_current()
+	if args.size()>1 and args[1]=="bell":
+		var bell:Node3D=towns.bell
+		var at:=bell.global_position
+		bell.set_physics_process(false)
+		await shot("courtyard-bell",at+Vector3(.61,1.51,4.06),at+Vector3(0.,2.12,.10))
+		quit()
+		return
 	var hall:=towns.houses[0] as Node3D
 	await shot("cloister-approach",Vector3(-70.2,high.land_face_y(-70.2,-760.3)+2.25,-760.3),
 		hall.global_position+Vector3(0,1.3,0))

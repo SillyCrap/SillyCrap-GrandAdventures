@@ -14,8 +14,8 @@ var bell: Node3D
 var sky: SkyLanterns
 var rising: SkyLanterns
 var bell_rings := 0
-var _bell_swing := 0.0
-var _rung_by := {}                      # pet -> its last interact time we answered
+
+const FROST_BELL := preload("res://scripts/frostbite_court_bell.gd")
 
 const MARKET_ROUTE := [
 	Vector2(-69.0, -410.2), Vector2(-72.6, -405.2), Vector2(-78.5, -403.5),
@@ -982,27 +982,15 @@ void fragment(){
 
 
 func _bell(at: Vector3) -> void:
-	bell = Node3D.new(); bell.name = "TempleBell"; bell.position = at
+	bell=FROST_BELL.new().build(at)
+	bell.rang.connect(_bell_rang)
 	add_child(bell)
-	for x in [-1.3, 1.3]:
-		for z in [-1.3, 1.3]:
-			var p := MeshInstance3D.new(); var pm := BoxMesh.new(); pm.size = Vector3(0.22, 3.6, 0.22); pm.material = Mats.lacquer()
-			p.mesh = pm; p.position = Vector3(x, 1.8, z)
-			bell.add_child(p)
-	var roof := Architecture.roof(3.4, 3.4, 0.9, 0.6, 0.45, FROST_FINISH.tile("gold"))
-	roof.position.y = 3.6
+	for x in [-1.3,1.3]:
+		for z in [-1.3,1.3]:
+			Architecture._box(bell,Vector3(.22,3.60,.22),Vector3(x,1.80,z),Mats.lacquer())
+	var roof := Architecture.roof(3.4,3.4,.9,.6,.45,FROST_FINISH.tile("gold"))
+	roof.position.y=3.6
 	bell.add_child(roof)
-	var hang := Node3D.new(); hang.name = "Hang"; hang.position.y = 3.4
-	bell.add_child(hang)
-	var b := MeshInstance3D.new(); var bm := CylinderMesh.new(); bm.top_radius = 0.55; bm.bottom_radius = 0.85; bm.height = 1.5
-	var bronze := StandardMaterial3D.new(); bronze.albedo_color = Color(0.55, 0.4, 0.2); bronze.metallic = 0.85; bronze.roughness = 0.35
-	bm.material = bronze; b.mesh = bm; b.position.y = -1.0
-	hang.add_child(b)
-	var body := StaticBody3D.new()
-	var cs := CollisionShape3D.new(); var cyl := CylinderShape3D.new(); cyl.radius = 0.8; cyl.height = 1.5
-	cs.shape = cyl; cs.position.y = 2.4
-	body.add_child(cs)
-	bell.add_child(body)
 	var frame:Dictionary={}
 	var wood:=Mats.dark_wood()
 	var brass:=Mats.gold()
@@ -1013,21 +1001,21 @@ func _bell(at: Vector3) -> void:
 			_reg_box(frame,brass,Vector3(.26,.075,.26),Vector3(side*1.30,0.22,z))
 			_reg_box(frame,wood,Vector3(.40,.14,.37),Vector3(side*1.30,3.37,z))
 	_install_regions(bell,frame,"BronzeBellFrame")
-	var plaque:=Label3D.new();plaque.text="( B )  RING BELL";plaque.font_size=42;plaque.pixel_size=.0028
+	var plaque:=Label3D.new();plaque.text="BUMP THE ROPE  /  B TO RING";plaque.font_size=42;plaque.pixel_size=.0021
 	plaque.modulate=Color("#f6dead");plaque.outline_size=4;plaque.position=Vector3(0,3.437,1.35)
 	bell.add_child(plaque)
 
 
-## Ring the bell: BONG, and it swings.
 func ring() -> void:
-	bell_rings += 1
-	_bell_swing = 1.0
-	var s = get_node_or_null("/root/Sfx")
-	if s:
-		s.play("bell", bell.global_position + Vector3(0, 2.4, 0), 6.0, randf_range(0.42, 0.5), 0.0)
-	var m = get_tree().root.get_node_or_null("Main")
+	if is_instance_valid(bell):
+		bell.push_ring(Vector3.FORWARD,false)
+
+
+func _bell_rang() -> void:
+	bell_rings+=1
+	var m=get_tree().root.get_node_or_null("Main")
 	if m and m.has_method("folk_note"):
-		m.folk_note("BONGGG...", bell.global_position)
+		m.folk_note("BONGGG…",bell.global_position)
 
 
 func _wheel(at: Vector3) -> Node3D:
@@ -1061,17 +1049,6 @@ func _process(dt: float) -> void:
 	var m = get_tree().root.get_node_or_null("Main")
 	if m == null or not m.has_method("all_pets"):
 		return
-	if bell:                                                            # B by the bell rings it
-		for p in m.all_pets():
-			if not is_instance_valid(p) or p.global_position.distance_to(bell.global_position) > 3.4:
-				continue
-			var t: float = p.last_interact_t
-			if p.power_t - t < 0.2 and _rung_by.get(p, -1.0) != t:
-				_rung_by[p] = t
-				ring()
-		_bell_swing = maxf(0.0, _bell_swing - dt * 0.25)
-		var hang := bell.get_node("Hang") as Node3D
-		hang.rotation.x = sin(Time.get_ticks_msec() * 0.004) * 0.25 * _bell_swing
 	for w in wheels:                                                    # walk past a prayer wheel: it spins
 		var spin: float = w.get_meta("spin")
 		for p in m.all_pets():
