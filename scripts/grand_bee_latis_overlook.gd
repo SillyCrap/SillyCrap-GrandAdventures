@@ -12,6 +12,7 @@ const SKYLINE := Color("#716149")
 var dev_gate_apron := false
 ## City arrival scene opts into this skyline without changing the earlier dev apron.
 @export var grand_arrival_art := false
+var honey_city_finish := false
 var _gate_mesh: MeshInstance3D
 var _gate_body: StaticBody3D
 var _gate_metal: SurfaceTool
@@ -56,6 +57,8 @@ func _surface() -> SurfaceTool:
 
 func _finish(st:SurfaceTool,n:String,r:float,emission:=0.0) -> void:
 	st.generate_normals()
+	if honey_city_finish and n=="HoneyCascades":
+		st.index()
 	var inst:=MeshInstance3D.new()
 	inst.name=n
 	inst.mesh=st.commit()
@@ -67,17 +70,29 @@ func _finish(st:SurfaceTool,n:String,r:float,emission:=0.0) -> void:
 		m.emission_enabled=true
 		m.emission=Color("#f9c883")
 		m.emission_energy_multiplier=emission
-	if grand_arrival_art and n in ["CaveFrameAndIslands","TieredEavesAndCarvedHoneycomb","HoneyCascades"]:
+	var honey_trim := honey_city_finish and n in ["CarvedComb","HoneyFinialsAndLanterns"]
+	if honey_city_finish and n=="HoneyCascades":
+		var syrup:=ShaderMaterial.new()
+		syrup.shader=preload("res://shaders/bee_latis_honey_fluid.gdshader")
+		inst.material_override=syrup
+	elif grand_arrival_art and (n in ["CaveFrameAndIslands","TieredEavesAndCarvedHoneycomb","HoneyCascades"] or honey_trim):
 		var coat:=ShaderMaterial.new()
 		coat.shader=preload("res://shaders/bee_city_surface.gdshader")
 		coat.set_shader_parameter("detail_map",preload("res://assets/textures/painted/rock.png") if n=="CaveFrameAndIslands" else preload("res://assets/textures/painted/timber.png"))
 		coat.set_shader_parameter("meters_to_uv",.33 if n=="CaveFrameAndIslands" else .69)
 		coat.set_shader_parameter("texture_strength",.87 if n=="CaveFrameAndIslands" else .62)
 		coat.set_shader_parameter("flowing_honey",n=="HoneyCascades")
+		coat.set_shader_parameter(&"honey_finish",honey_city_finish)
+		coat.set_shader_parameter(&"batch_finish",1 if n=="CaveFrameAndIslands" else (2 if honey_trim else 0))
+		coat.set_shader_parameter(&"surface_roughness",r if honey_city_finish else .88)
 		inst.material_override=coat
 	else:
 		inst.material_override=m
 	add_child(inst)
+
+func _honey(color: Color, material_id: float) -> Color:
+	return Color(color.r,color.g,color.b,material_id) if honey_city_finish else color
+
 
 func _tri(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,tint:Color) -> void:
 	st.set_color(tint)
@@ -236,9 +251,9 @@ func _roof(at:Vector3,r:float,h:float) -> void:
 	var lower:=_ring(at,Vector2.ONE*r,8,PI*.125)
 	for i in 8:
 		lower[i].y+=h*.23
-	_walls(_built,lower,mid,TILE.darkened(.06))
-	_walls(_built,mid,upper,TILE)
-	_cap(_built,at+Vector3.UP*h,upper,TILE.lightened(.12))
+	_walls(_built,lower,mid,_honey(TILE.darkened(.06),.44))
+	_walls(_built,mid,upper,_honey(TILE,.44))
+	_cap(_built,at+Vector3.UP*h,upper,_honey(TILE.lightened(.12),.44))
 	for i in 8:
 		var j:=(i+1)%8
 		var e:=lower[i].lerp(lower[j],.5)+Vector3.DOWN*h*.22
@@ -278,7 +293,7 @@ func _tower_gallery(base:Vector3,width:float,rise:float,tier:int,seed:int)->void
 		var lo_b:=floor_b.lerp(upper[j],.29)
 		var hi_a:=floor_a.lerp(upper[i],.78)
 		var hi_b:=floor_b.lerp(upper[j],.78)
-		var face:=LIME.lerp(LIME.darkened(.24),.44+.33*sin(seed+i*1.2))
+		var face:=_honey(LIME.lerp(LIME.darkened(.24),.44+.33*sin(seed+i*1.2)),.61)
 		_quad(_built,floor_a,floor_b,lo_b,lo_a,face)
 		_quad(_built,hi_a,hi_b,upper[j],upper[i],face)
 		if i in [5,6]:
@@ -319,6 +334,9 @@ func _comb(at:Vector3,r:float,seed:int) -> void:
 	_shaft(_warm,at+Vector3.UP*(r*2.80),Vector2.ONE*r*.12,r*.38,GOLD,.05,6)
 
 func _falling(at:Vector3,w:float,depth:float,seed:int) -> void:
+	if honey_city_finish:
+		preload("res://scripts/bee_latis_honey_cascade.gd").append(_fall,at,w,depth,seed)
+		return
 	for rib in 6:
 		var x:=at.x-w*.53+w*.212*rib
 		var alpha:=.65+.28*sin(rib*1.32+seed)
@@ -359,9 +377,9 @@ func _wax_cell(at:Vector3,r:float,depth:float,seed:int)->void:
 	for k in 6:
 		var q:=(k+1)%6
 		var tone:=Color("#cb8232").lerp(Color("#ffca6e"),.52+.28*sin(float(seed)+k*2.4))
-		_quad(_built,outer[k],outer[q],mouth[q],mouth[k],tone)
-		_quad(_built,mouth[k],mouth[q],back[q],back[k],tone.darkened(.28+.11*sin(k)))
-		_tri(_built,at-Vector3.BACK*depth,back[k],back[q],Color("#7e4425"))
+		_quad(_built,outer[k],outer[q],mouth[q],mouth[k],_honey(tone,.18))
+		_quad(_built,mouth[k],mouth[q],back[q],back[k],_honey(tone.darkened(.28+.11*sin(k)),.147))
+		_tri(_built,at-Vector3.BACK*depth,back[k],back[q],_honey(Color("#7e4425"),.07))
 
 func _wax_face(at:Vector3,r:float,cols:int,rows:int,seed:int)->void:
 	for col in cols:
@@ -370,7 +388,25 @@ func _wax_face(at:Vector3,r:float,cols:int,rows:int,seed:int)->void:
 			var x:=(col-(cols-1)*.5)*r*1.46
 			var y:=(row-(rows-1)*.5+(.5 if col%2==1 else 0.))*r*1.69
 			var z:=-.085*(x*x+y*y)+.06*sin(col+seed)
-			_wax_cell(at+Vector3(x,y,z),r,r*.38,seed+col*13+row*7)
+			var cell_pos:=at+Vector3(x,y,z)
+			_wax_cell(cell_pos,r,r*.38,seed+col*13+row*7)
+			if honey_city_finish and row==0 and r>.41 and (col+seed)%3==0:
+				_edge_honey(cell_pos+Vector3(.18*r,-.70*r,.025),r,seed+col)
+
+func _edge_honey(at: Vector3, r: float, seed: int) -> void:
+	# Short rounded drips grow directly from the recessed wax comb lip.
+	# Decorative faces keep their own silhouette; do not cover the stairs.
+	var span:=r*(.52+.26*absf(sin(float(seed))))
+	var neck:=_ring(at,Vector2(r*.20,r*.133),9,.19)
+	var waist:=_ring(at+Vector3(.039,-span*.56,.021),Vector2(r*.103,r*.095),9,.19)
+	var bead:=_ring(at+Vector3(.046,-span*.76,.032),Vector2(r*.116,r*.114),9,.19)
+	var rounded:=_ring(at+Vector3(.053,-span*.92,.028),Vector2(r*.065,r*.070),9,.19)
+	var syrup:=_honey(Color("#b46d1e"),.105)
+	_walls(_built,neck,waist,syrup,seed)
+	_walls(_built,waist,bead,syrup.lightened(.12),seed+1)
+	_walls(_built,bead,rounded,syrup.lightened(.17),seed+3)
+	_cap(_built,at+Vector3(.05,-span,.029),rounded,syrup.lightened(.25))
+
 
 func _hive_pod(at:Vector3,r:float,h:float,seed:int)->void:
 	# Woven radial courses, rounded high crown and lower lantern door.
@@ -381,7 +417,7 @@ func _hive_pod(at:Vector3,r:float,h:float,seed:int)->void:
 		var scale_:float=profile[i]
 		var recess:=_ring(at+Vector3.UP*(y-h*.056),Vector2.ONE*r*scale_*.975,16,.07)
 		var bead:=_ring(at+Vector3.UP*y,Vector2.ONE*r*scale_,16,.07)
-		var straw:=Color("#b68449").lerp(Color("#d4ab68"),.40+.18*sin(i*2.13+seed))
+		var straw:=_honey(Color("#b68449").lerp(Color("#d4ab68"),.40+.18*sin(i*2.13+seed)),.31)
 		_walls(_built,low,recess,straw,seed+i)
 		if i==7 and r>1.8:
 			_pod_windows(recess,bead,straw.lightened(.14))
@@ -398,7 +434,7 @@ func _hive_pod(at:Vector3,r:float,h:float,seed:int)->void:
 		else:
 			_walls(_built,recess,bead,straw.lightened(.14),seed+i)
 		low=bead
-	_cap(_built,at+Vector3.UP*h,low,Color("#c99654"))
+	_cap(_built,at+Vector3.UP*h,low,_honey(Color("#c99654"),.31))
 	var mouth:=at+Vector3(0,h*.27,r*.976)
 	_arch_window(mouth,.31*r,.30*r,Color("#523725"),Color("#e2af66"))
 
@@ -503,8 +539,8 @@ func _grand_city(walkable := false)->void:
 	_hive_pod(Vector3(12.14,-6.27,-48.0) if walkable else Vector3(10.98,-6.27,-44.2),1.65,4.14,8)
 	_wax_face(Vector3(-6.8,-8.30,-36.8),.51,6,4,4)
 	_wax_face(Vector3(8.5,-8.50,-39.0),.54,7,4,8)
-	_falling(Vector3(-5.25,-6.25,-35.7),1.64,21.,3)
-	_falling(Vector3(8.05,-6.35,-36.75),1.39,20.,7)
+	_falling(Vector3(-5.25,-6.25,-35.7),1.64,17.68 if honey_city_finish else 21.,3)
+	_falling(Vector3(8.05,-6.35,-36.75),1.39,17.67 if honey_city_finish else 20.,7)
 
 	# Contrasting island neighborhoods: large woven hives, tall comb lofts,
 	# and terraced pagodas at varying heights with real suspension spans.

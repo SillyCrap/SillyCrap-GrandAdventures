@@ -1,0 +1,27 @@
+# Bee-latis honey material and waterfalls
+
+The live district uses six opaque architectural finishes. Recessed comb
+cells have dark glossy centers and porous wax rims; rounded hives have
+streaked wax bands; pagodas have wax paneling under amber-glazed jade
+tiles. Timber stays dry along walking surfaces. Rock picks up warm
+mineral bands without turning the entire city orange. Cast decorations
+have a smoother amber finish. Existing windows, cave portal, lighting
+gates, bridges, and collision still behave as before.
+
+The central honeyfalls use rounded thick curtains and thinner overflow
+strands instead of squared strips. Both streams land in their existing
+catch pools. The opaque material uses slow flow, darker amber cores,
+brighter moving ridges, and damped pool rings. Each main stream piles into
+a small raised syrup coil, with interrupted, focused light arcs at the
+contact point. Darker thick syrup contrasts with gold edges and warm-white
+highlights. These are stylized optics in one opaque material, not traced
+refraction. This adapts the staged
+[Honey Sluice rendering ideas](../tools/prototypes/honey_sluice/README.md),
+not the full water solver. Waterfalls and honey areas outside Bee-latis
+are unchanged. No new climbable, slippery, or physical surfaces.
+The nearby cloud crowns stay below the bowls so the impacts are visible.
+
+The honey material QA checks tagged geometry, the campaign-only switch,
+and a native matching-angle visual comparison. The cascade QA checks
+the stream endpoints, pooling, real rendered movement and no collision.
+Native renders use Godot Compatibility.

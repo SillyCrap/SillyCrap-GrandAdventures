@@ -16,6 +16,7 @@ var clock := 0.0
 var notes := 0
 
 func _ready() -> void:
+	honey_city_finish=true
 	_built = _surface()
 	_rock = _surface()
 	_warm = _surface()
@@ -117,6 +118,7 @@ func _guard(a: Vector3, b: Vector3) -> void:
 	for i in n+1:
 		var p := a.lerp(b,float(i)/n)
 		_beam(_built,p,p+Vector3.UP*1.34,0.17,0.17,RED)
+		_beam(_warm,p+Vector3.UP*.22,p+Vector3.UP*.30,.20,.20,GOLD.darkened(.29))
 		_shaft(_warm,p+Vector3.UP*1.32,Vector2.ONE*0.145,0.15,GOLD,0.17)
 	for h: float in [0.4,1.12]:
 		_beam(_built,a+Vector3.UP*h,b+Vector3.UP*h,0.12,0.12,CEDAR)
@@ -221,6 +223,31 @@ func _skyline() -> void:
 		_island(bowl,Vector2(4.26,3.82),6.3,6)
 		_shaft(_fall,bowl,Vector2(3.18,2.91),0.39,GOLD,1.07,14)
 		_falling(bowl+Vector3(0,0.34,2.91),0.81,7.4,5)
+		# The pool doesn't read as paint inside a dish. A wet film wraps the
+		# lip, and two short overflow strings cling to its near stone.
+		_wet_bowl_lip(bowl)
+
+func _wet_bowl_lip(at:Vector3) -> void:
+	var upper:=PackedVector3Array()
+	var lower:=PackedVector3Array()
+	for i in 14:
+		var a:=TAU*float(i)/14.0
+		var sx:=cos(a)
+		var sz:=sin(a)
+		var sag:=.18*(.5+.5*sin(a*3.0+.7))
+		upper.append(at+Vector3(sx*3.408,.386,sz*3.117))
+		lower.append(at+Vector3(sx*(3.29+sag*.27),.18-sag,sz*(3.087-sag*.36)))
+	_walls(_fall,lower,upper,Color("#db8d2a"),65)
+	# Real shallow cup-shaped wax cells on the outer stone, like a
+	# comb skirt under the overflowing rim. No meshes cross the pool.
+	for i in 5:
+		var x:=-1.31+float(i)*.655
+		var z:=3.21+.28*(1.0-absf(x)/1.40)
+		_wax_cell(at+Vector3(x,-.69-.10*cos(i*1.63),z),.31,.094,75+i*19)
+	for i in 2:
+		var x: float=[-1.25,1.74][i]
+		var z:=2.87-absf(x)*.22
+		_falling(at+Vector3(x,.28,z),.123+.032*float(i),.88+.42*float(i),24+i*13)
 
 func _cloud_sea() -> void:
 	# Opaque cloud banks under the bridges keep the lower world occluded
@@ -242,6 +269,9 @@ func _cloud_sea() -> void:
 		if absf(p.x)>39.0 or p.z < -107.0:
 			p.y += rng.randf_range(7,22)
 		var size := Vector3(rng.randf_range(10,16),rng.randf_range(4,11),rng.randf_range(12,16))
+		# Keep the catch bowls exposed but retain an uninterrupted cloud floor.
+		if absf(p.x)<=26.0 and p.z>=-56.0 and p.z<=-20.0:
+			p.y=minf(p.y,-26.5-size.y)
 		mm.set_instance_transform(i,Transform3D(Basis.from_scale(size),p))
 	var cloud := MultiMeshInstance3D.new()
 	cloud.multimesh = mm
