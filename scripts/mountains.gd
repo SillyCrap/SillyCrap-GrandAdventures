@@ -16,7 +16,11 @@ uniform vec3 haze : source_color = vec3(0.70, 0.74, 0.86);
 uniform float snowline = 85.0;
 uniform float base_y = -22.0;
 uniform float haze_far = 900.0;
-varying vec3 wpos;
+uniform sampler2D rock_scan : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D rock_relief : filter_linear_mipmap, repeat_enable;
+uniform float mountain_detail : hint_range(0.0, 1.0) = 1.0;
+uniform float mountain_normal_gain : hint_range(0.0, 1.0) = 1.0;
+varying highp vec3 wpos;
 varying vec3 wnorm;
 float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -40,11 +44,38 @@ void fragment() {
 	float lie = smoothstep(0.51, 0.79, up + (n-.5)*.44 + lee*.15);                            // snow lies where it's not too steep...
 	float high = smoothstep(snowline - 35.0, snowline + 4.0, h + n * 24.0);       // ...and above a ragged snowline
 	float cap = smoothstep(snowline + 12.0, snowline + 52.0, h) * smoothstep(0.33, 0.57, up + .22*(strata-.5));   // the very tops: mostly snow
-	c = mix(c, snow, clamp(lie * high + cap, 0.0, 1.0));
+	float snow_cover = clamp(lie * high + cap, 0.0, 1.0);
 	float d = length(wpos - CAMERA_POSITION_WORLD);
+	float footprint = max(length(dFdx(wpos)), length(dFdy(wpos)));
+	float rock_weight = mountain_detail * (1.0-snow_cover) * (1.0-forest)
+		* smoothstep(.12,.63,1.0-up) * (1.0-smoothstep(300.0,500.0,d));
+	// The procedural skyline meshes use the same basic scan as the
+	// playable mountain, at a broader scale. Parallax is separate.
+	highp vec2 ux = vec2(wpos.z,-wpos.y+.22*wpos.z)*.042 + vec2(n,strata)*.12;
+	highp vec2 uz = vec2(wpos.x,-wpos.y-.22*wpos.x)*.042 + vec2(strata,n)*.12;
+	vec2 xdx = dFdx(ux), xdy = dFdy(ux), zdx = dFdx(uz), zdy = dFdy(uz);
+	float rock_rough = .95;
+	if (rock_weight>.008) {
+		float facing = smoothstep(.24,.76,abs(nrm.x)/(abs(nrm.x)+abs(nrm.z)+.001));
+		vec3 scan = mix(textureGrad(rock_scan,uz,zdx,zdy).rgb,textureGrad(rock_scan,ux,xdx,xdy).rgb,facing);
+		c = mix(c,scan*vec3(.88,.94,1.05)*(.78+n*.34),rock_weight*.84);
+		float shape_detail = rock_weight * (1.0-smoothstep(.65,1.75,footprint))
+			* (1.0-smoothstep(190.0,350.0,d)) * mountain_normal_gain;
+		if (shape_detail>.012) {
+			vec3 rx = textureGrad(rock_relief,ux,xdx,xdy).rgb;
+			vec3 rz = textureGrad(rock_relief,uz,zdx,zdy).rgb;
+			vec2 a = rx.rg*2.0-1.0;
+			vec2 b = rz.rg*2.0-1.0;
+			vec3 relief = mix(vec3(b.x+.22*b.y,b.y,0.),vec3(0.,a.y,a.x-.22*a.y),facing);
+			relief -= nrm * dot(nrm,relief);
+			NORMAL = normalize((VIEW_MATRIX * vec4(normalize(nrm + relief * shape_detail * .90),0.0)).xyz);
+			rock_rough = mix(.95,clamp(mix(rz.b,rx.b,facing),.7,.97),shape_detail*.45);
+		}
+	}
+	c = mix(c, snow, snow_cover);
 	float a = smoothstep(150.0, haze_far, d);
 	ALBEDO = mix(c, haze, a * 0.6);                                               // aerial perspective
-	ROUGHNESS = 0.95;
+	ROUGHNESS = rock_rough;
 	SPECULAR = 0.2;
 }
 """
@@ -56,6 +87,8 @@ static func material() -> ShaderMaterial:
 	if _mat == null:
 		var sh := Shader.new(); sh.code = SHADER
 		_mat = ShaderMaterial.new(); _mat.shader = sh
+		_mat.set_shader_parameter("rock_scan", preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp"))
+		_mat.set_shader_parameter("rock_relief", preload("res://assets/textures/cloud_dock_stone/headwall_relief.webp"))
 	return _mat
 
 

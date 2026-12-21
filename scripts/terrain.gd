@@ -1043,6 +1043,7 @@ static func land_material() -> ShaderMaterial:
 		_land_mat.set_shader_parameter("regional_rock_color", preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp"))
 		_land_mat.set_shader_parameter("regional_rock_relief", preload("res://assets/textures/cloud_dock_stone/headwall_relief.webp"))
 		_land_mat.set_shader_parameter("regional_rock_strength", 1.0)
+		_land_mat.set_shader_parameter("mountain_detail", 1.0)
 	return _land_mat
 
 
@@ -1088,6 +1089,8 @@ uniform sampler2D regional_rock_color : source_color, filter_linear_mipmap, repe
 // Linear normal XY and roughness in B, deliberately not tagged as a Z normal.
 uniform sampler2D regional_rock_relief : filter_linear_mipmap, repeat_enable;
 uniform float regional_rock_strength : hint_range(0.0, 1.0) = 0.0;
+uniform float mountain_detail : hint_range(0.0, 1.0) = 0.0;
+uniform float mountain_normal_gain : hint_range(0.0, 1.0) = 1.0;
 uniform float snow_glint_gain : hint_range(0.0, 1.0) = 1.0;
 uniform bool marks = false;          // (the land itself: its vertex colours carry the paths, the ash, the bog's green)
 varying highp vec3 wpos;
@@ -1338,11 +1341,11 @@ void fragment() {
 	float local_snow=alpine*(1.0-local_ash-local_wet);
 	vec4 rock_zone=mix(vec4(local_snow,local_wet,local_ash,1.0-local_snow-local_wet-local_ash),
 		zone,map_extent_weight);
-	float rock_rollout = (marks ? regional_rock_strength : 0.0)
+	float exposed_rock = (marks ? regional_rock_strength : 0.0)
 		* smoothstep(.20,.64,1.0-max(face_up,upness*.74))
 		* (1.0-smoothstep(.20,.50,worn))
-		* (1.0-smoothstep(.22,.73,lie))
-		* (1.0-smoothstep(.42,1.48,meters_per_pixel));
+		* (1.0-smoothstep(.22,.73,lie));
+	float rock_rollout = exposed_rock * (1.0-smoothstep(.42,1.48,meters_per_pixel));
 	// Keep the authored Cloud Dock's lower-green tarn and thermal bog floor.
 	rock_rollout *= 1.0-smoothstep(.19,.72,heat)*(1.0-smoothstep(.40,.77,steep));
 	rock_rollout *= 1.0-.81*dock_hall;
@@ -1385,11 +1388,53 @@ void fragment() {
 			regional_rough=mix(.90,clamp(mix(b.b,a.b,side_weight),.68,.96),grit_span*.72);
 		}
 	}
+	// Alternate a broader bed of rock and a finer chipped face. Three
+	// projections keep the scan from smearing over slanted shoulders.
+	float alpine_rock = mountain_detail * exposed_rock * (1.0-dock_hall)
+		* (1.0-smoothstep(.16,.58,burnt)) * (1.0-smoothstep(.10,.42,heat))
+		* (1.0-smoothstep(.11,.42,worn)) * smoothstep(15.0,46.0,wpos.y);
+	float close_grain = alpine_rock * (1.0-smoothstep(.10,.55,meters_per_pixel));
+	highp vec2 ux = vec2(wpos.z,-wpos.y+wpos.z*.18)*.37+vec2(field,cross_field)*.28;
+	highp vec2 uz = vec2(wpos.x,-wpos.y-wpos.x*.18)*.37+vec2(cross_field,field)*.28;
+	highp vec2 uy = vec2(wpos.x,wpos.z)*.37+vec2(field+cross_field,band)*.28;
+	vec2 xdx = dFdx(ux), xdy = dFdy(ux), zdx = dFdx(uz), zdy = dFdy(uz);
+	vec2 ydx = dFdx(uy), ydy = dFdy(uy);
+	if (close_grain > .012) {
+		if (!handheld_materials) {
+			vec3 w = pow(abs(normalize(wnorm)),vec3(3.0));
+			w /= max(.001,dot(w,vec3(1.0)));
+			vec3 color = textureGrad(regional_rock_color,ux,xdx,xdy).rgb*w.x
+				+ textureGrad(regional_rock_color,uy,ydx,ydy).rgb*w.y
+				+ textureGrad(regional_rock_color,uz,zdx,zdy).rgb*w.z;
+			r = mix(r,color*vec3(.90,.94,1.02)*(.82+.33*band),close_grain*.88);
+			float resolved = close_grain * (1.0-smoothstep(.09,.33,meters_per_pixel));
+			if (resolved > .012) {
+				vec3 rx = textureGrad(regional_rock_relief,ux,xdx,xdy).rgb;
+				vec3 ry = textureGrad(regional_rock_relief,uy,ydx,ydy).rgb;
+				vec3 rz = textureGrad(regional_rock_relief,uz,zdx,zdy).rgb;
+				vec2 a = rx.rg*2.0-1.0;
+				vec2 b = ry.rg*2.0-1.0;
+				vec2 c = rz.rg*2.0-1.0;
+				vec3 chips = vec3(0.,a.y,a.x-.18*a.y)*w.x + vec3(b.x,0.,-b.y)*w.y
+					+ vec3(c.x+.18*c.y,c.y,0.)*w.z;
+				micro_slope = mix(micro_slope,chips*1.56,resolved*.92*mountain_normal_gain);
+				regional_rough = mix(regional_rough,clamp(dot(vec3(rx.b,ry.b,rz.b),w),.70,.97),resolved*.60);
+			}
+		} else {
+			// Strengthen the existing grain at the same sample budget.
+			micro_slope *= 1.0 + close_grain * .42 * mountain_normal_gain;
+		}
+	}
+	// Broader bedding remains after close grain mips away.
+	r *= 1.0 + alpine_rock * (.28*(band-.52)+.12*(cross_field-.48)-.11*seam);
 	micro_slope -= wnorm * dot(wnorm, micro_slope);
 	vec3 physical_bed = vec3(0.0);
 	if (!handheld_materials && rock_mask>.035 && weather_band>.02) {
 		float span = clamp(meters_per_pixel*.72,.075,.29);
-		physical_bed = rock_mask * wr_gradient(wpos,wnorm,geology,span,weather_band*.72,weather_chip*.58);
+		// Where the scan resolves, let its fractures lead rather than
+		// stacking a strong repeating procedural ridge over the same rock.
+		physical_bed = rock_mask * (1.0-close_grain*.64)
+			* wr_gradient(wpos,wnorm,geology,span,weather_band*.72,weather_chip*.58);
 	}
 	vec3 detailed_normal = normalize(wnorm + micro_slope * normal_detail - physical_bed);
 	NORMAL = normalize((VIEW_MATRIX * vec4(detailed_normal, 0.0)).xyz);
