@@ -83,3 +83,21 @@ the playable cave turtle is unchanged.
 fallback switch, unloaded texture references and both original causeways.
 `tests/cloud_turtle_impostor_qa.gd` verifies all eight silhouettes, no
 collision, original path/bob continuity and material inputs.
+
+### Real photographed ridges and cloud footing at Alf’s
+
+Alf’s close skyline now uses native 4096×942 and 3072×1603 images cut
+from the credited National Park Service originals. The near crags and far
+snow range occupy different world depths. In the usual lookout view the
+new images replace the bare distant peaks while the original shelf,
+retaining walls and pathways draw in front. Far-side and oblique views
+retain their 3D fallback. Photos are shaded by the same dusk and weather
+as the live valley and resident only near the lookout. No landforms
+used for collision were edited.
+
+A continuous opaque cloud core, rather than individual disconnected
+puffs, covers the turtle’s complete oval. Only the outer cloud edge
+feathers. The turtle’s head and upper shell keep their detail while its
+low silhouette has no visual gap below. The orbit, motion, and windows
+of the towns are unchanged. The full-orbit QA samples 5,184 coverage
+points, and eight equally spaced phases were checked in native renders.

@@ -30,6 +30,8 @@ func run() -> void:
 	vista._game=game
 	level.add_child(vista)
 	var photos: Node3D=vista.add_fold_cards(level,false)
+	var ridges: Node3D=load("res://scripts/alf_east_parallax.gd").install(level)
+	assert(ridges and ridges.get_child_count()==2)
 	assert(photos.get_child_count()==4)
 	var cam:=Camera3D.new()
 	cam.fov=35.

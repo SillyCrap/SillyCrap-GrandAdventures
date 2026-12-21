@@ -51,6 +51,13 @@ void fragment(){
 }
 """
 
+# A solid core under the whole orbit, including the fore- and background
+# around each revealed leg. Only its outside halo can ever become thin.
+const TURTLE_RADII := Vector2(107.0,89.0)
+const TURTLE_SOLID := .71
+const TURTLE_TOP := -.31
+const SHELF := preload("res://shaders/turtle_cloud_support.gdshader")
+
 const DRIFTS := [
 	Vector4(294,33,-540,1.29),Vector4(307,35,-489,1.36),
 	Vector4(327,32,-436,1.36),Vector4(338,31,-577,1.13),
@@ -61,6 +68,7 @@ const DRIFTS := [
 ]
 var _mats: Array[ShaderMaterial] = []
 var _puff_mat: ShaderMaterial
+var _support: MeshInstance3D
 var _billows: MultiMeshInstance3D
 
 
@@ -86,7 +94,9 @@ func build(turtle_bank := Vector3.INF, bank_axis := Vector3.RIGHT) -> Node3D:
 		bank.material_override=m
 		add_child(bank)
 		_mats.append(m)
-	_make_billows(turtle_bank, bank_axis)
+	_make_billows()
+	if turtle_bank.is_finite():
+		_make_turtle_support(turtle_bank,bank_axis)
 	return self
 
 
@@ -96,7 +106,43 @@ func weather(air:Color, toward_sun:Vector3) -> void:
 		m.set_shader_parameter("sunward",toward_sun)
 
 
-func _make_billows(turtle_bank: Vector3, bank_axis: Vector3) -> void:
+## Conservative opaque footprint used by QA. The shader can extend the
+## feather, but is not allowed to erode this world-space core.
+static func under_turtle_core(at: Vector3, center: Vector3, long_axis: Vector3) -> bool:
+	if not center.is_finite():
+		return false
+	var axis:=Vector2(long_axis.x,long_axis.z).normalized()
+	var cross:=Vector2(-axis.y,axis.x)
+	var rel:=Vector2(at.x-center.x,at.z-center.z)
+	return Vector2(rel.dot(axis)/TURTLE_RADII.x,rel.dot(cross)/TURTLE_RADII.y).length()<=TURTLE_SOLID
+
+
+func _make_turtle_support(center: Vector3, direction: Vector3) -> void:
+	var axis:=Vector3(direction.x,0.0,direction.z).normalized()
+	if axis.length_squared()<.001:
+		axis=Vector3.RIGHT
+	_support=MeshInstance3D.new()
+	_support.name="ContinuousTurtleCloudSupport"
+	var plane:=PlaneMesh.new()
+	plane.size=TURTLE_RADII*2.22
+	plane.subdivide_width=67
+	plane.subdivide_depth=55
+	_support.mesh=plane
+	_support.position=center+Vector3.UP*TURTLE_TOP
+	_support.rotation.y=atan2(-axis.z,axis.x)
+	_support.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_support.gi_mode=GeometryInstance3D.GI_MODE_DISABLED
+	var m:=ShaderMaterial.new()
+	m.shader=SHELF
+	m.set_shader_parameter(&"radii",TURTLE_RADII)
+	m.set_shader_parameter(&"core",TURTLE_SOLID)
+	m.render_priority=1
+	_support.material_override=m
+	_mats.append(m)
+	add_child(_support)
+
+
+func _make_billows() -> void:
 	var mesh := SphereMesh.new()
 	mesh.radius=.5
 	mesh.height=1.0
@@ -105,7 +151,7 @@ func _make_billows(turtle_bank: Vector3, bank_axis: Vector3) -> void:
 	var mm:=MultiMesh.new()
 	mm.transform_format=MultiMesh.TRANSFORM_3D
 	mm.mesh=mesh
-	mm.instance_count=DRIFTS.size()*10+(5 if turtle_bank.is_finite() else 0)
+	mm.instance_count=DRIFTS.size()*10
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=4413
 	var k:=0
@@ -117,17 +163,6 @@ func _make_billows(turtle_bank: Vector3, bank_axis: Vector3) -> void:
 			var at:=Vector3(band.x+dx,y,z)
 			var scale:=Vector3(rng.randf_range(29.,54.),rng.randf_range(14.,26.),rng.randf_range(27.,42.))*band.w
 			mm.set_instance_transform(k,Transform3D(Basis.from_scale(scale),at))
-			k+=1
-	if turtle_bank.is_finite():
-		# Lower shelf along the turtle's route. This is part of the existing
-		# cloud multimesh: move neither with the turtle nor the camera.
-		for i in 5:
-			var drift := bank_axis * (float(i)-2.0)*16.0
-			var eye_side := Vector3(bank_axis.z,0.,-bank_axis.x) * (10.0+2.2*sin(i*3.9))
-			var base_y := turtle_bank.y-6.35+sin(i*1.7)*1.05
-			var at := Vector3(turtle_bank.x,base_y,turtle_bank.z)+drift+eye_side
-			var extent := Vector3(31.0+sin(i*3.28)*3.0,13.25+cos(i*3.7)*1.4,30.0+cos(i*2.3)*3.5)
-			mm.set_instance_transform(k,Transform3D(Basis.from_scale(extent),at))
 			k+=1
 	_puff_mat=SkyClouds._puff_material()
 	_puff_mat.set_shader_parameter("opacity",.80)

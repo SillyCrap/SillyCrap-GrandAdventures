@@ -51,6 +51,7 @@ uniform bool alpine_legacy = false;
 uniform vec3 weather_tint : source_color = vec3(.58,.66,.76);
 uniform float weather_strength = 1.0;
 uniform vec3 sunward = vec3(-.53,.72,-.44);
+uniform sampler2D foothill_scan : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float photo_join = 0.0;
 varying vec3 world_at;
 varying vec3 world_n;
@@ -65,6 +66,31 @@ float field(vec2 p){
 void vertex(){
 	world_at=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	world_n=normalize(MODEL_NORMAL_MATRIX*NORMAL);
+	if(!rooftops && !alpine_legacy) {
+		// This is only the scenery mesh, past the last real hillside
+		// towns. Let the textured peaks show above their grounding rock
+		// without sinking the routes or the photographed hamlet shelves.
+		vec3 camera=CAMERA_POSITION_WORLD-vec3(204.,119.,-624.);
+		vec2 east=normalize(vec2(.724,.690));
+		vec2 delta=world_at.xz-vec2(194.,-634.);
+		float depth=dot(delta,east);
+		float across=dot(delta,vec2(east.y,-east.x));
+		float wing=abs(across);
+		float inside=(1.-smoothstep(34.,62.,length(camera.xz)))*
+			smoothstep(-16.,-8.,camera.y)*(1.-smoothstep(18.,32.,camera.y));
+		vec3 forward=normalize(-INV_VIEW_MATRIX[2].xyz);
+		float looks=smoothstep(.38,.66,dot(forward,vec3(east.x,0.,east.y)));
+		vec2 uv=vec2(across,depth);
+		float city_banks=min(min(distance(uv,vec2(-32.,246.)),distance(uv,vec2(109.,309.))),
+			min(distance(uv,vec2(-93.,293.)),distance(uv,vec2(40.,278.))));
+		float retain=smoothstep(21.,38.,city_banks);
+		float lowering=photo_join*inside*looks*smoothstep(264.,340.,depth)*retain*
+			(1.-smoothstep(263.,418.,wing));
+		float rolling_height=85.+8.*sin(across*.062)+5.5*sin(depth*.102)+4.*cos(across*.164-depth*.093);
+		float folding=max(0.,world_at.y-rolling_height)*lowering*.90;
+		VERTEX.y-=folding;
+		world_at.y-=folding;
+	}
 }
 void fragment(){
 	vec3 n=normalize(world_n);
@@ -89,6 +115,19 @@ void fragment(){
 		float fissure=smoothstep(.046,.21,abs(sin(world_at.y*.29+world_at.x*.061-world_at.z*.043+planes*5.92+shale*1.62)));
 		vec3 ledge=mix(vec3(.138,.164,.198),vec3(.365,.389,.404),fleck);
 		ledge*=.64+.30*shale+.105*fissure+.115*crumbled+.13*buttress;
+		// The retained close foothills take genuinely sampled rock detail,
+		// not the uniform blue that made the low ground look like foam.
+		if (!alpine_legacy) {
+			vec3 planes_weight=pow(abs(n)+vec3(.0001),vec3(3.0));
+			planes_weight/=dot(planes_weight,vec3(1.0));
+			vec3 q=world_at*vec3(.058,.073,.060)+vec3(fleck*.12,shale*.09,crumbled*.11);
+			vec3 rock=texture(foothill_scan,q.zy).rgb*planes_weight.x+
+				texture(foothill_scan,q.xz).rgb*planes_weight.y+
+				texture(foothill_scan,q.xy).rgb*planes_weight.z;
+			float stratum=dot(rock,vec3(.22,.67,.11));
+			float facing_detail=mix(.30,.75,1.0-smoothstep(.51,.9,n.y));
+			ledge*=mix(1.0,clamp(.49+stratum*1.70,.52,1.40),facing_detail);
+		}
 		float pine=(1.-smoothstep(49.,104.,world_at.y))*smoothstep(.42,.85,n.y);
 		float alp=smoothstep(108.,199.,world_at.y+42.*(fleck-.5)+crumbled*13.);
 		float snow=alp*smoothstep(.23,.74,n.y+planes*.19);
@@ -162,6 +201,7 @@ func build() -> Node3D:
 	shader.code = VIEW_SHADE
 	var hills := ShaderMaterial.new()
 	hills.shader = shader
+	hills.set_shader_parameter(&"foothill_scan",preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp"))
 	var houses := ShaderMaterial.new()
 	houses.shader = shader
 	houses.set_shader_parameter(&"rooftops",true)
@@ -291,6 +331,7 @@ func _process(dt: float) -> void:
 				surface.set_shader_parameter("valley_fog",env.fog_light_color)
 				surface.set_shader_parameter("valley_sun",light.light_color)
 				surface.set_shader_parameter("valley_haze",strength)
+				surface.set_shader_parameter(&"sun_dusk",_game.day.dusk() if _game.day else 0.)
 
 
 static func _xz(u: float, v: float) -> Vector2:

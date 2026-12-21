@@ -44,7 +44,7 @@ func run()->void:
 		var material:ShaderMaterial=layer.material_override
 		var tex:Texture2D=material.get_shader_parameter("ridge_image")
 		var d:float=(layer.global_position-origin).dot(forward)
-		if not check(tex and tex.get_size()==Vector2(1536,1024) and tex.get_image().has_mipmaps()
+		if not check(tex and tex.get_width()>=3072 and tex.get_image().has_mipmaps()
 				and d>turtle_forward+25. and layer.find_children("*","CollisionObject3D").is_empty(),
 				"Alf texture is incomplete, intrudes on the turtle's depth, or creates collision"):
 			return
@@ -86,7 +86,7 @@ func run()->void:
 		await process_frame
 	vista._process(.4)
 	var join_strength:float = vista._materials[0].get_shader_parameter("photo_join")
-	if not check(join_strength>.95 and depth[1]>415.0 and depth[0]>500.0,
+	if not check(join_strength>.95 and depth[1]>375.0 and depth[0]>570.0,
 			"Unexpected synchronized haze or photo depth: %.2f, near %.2f, far %.2f" % [join_strength,depth[1],depth[0]]):
 		return
 	# The supporting terrain is part of the original distant mesh, not a
@@ -111,7 +111,7 @@ func run()->void:
 	print("ALF FOOTHILLS PASS: ",raised," original terrain samples support the distant joins; settlement shelf unchanged")
 	print("ALF TERRAIN JOIN PASS: real valley palette and synchronized midground haze at the far depths")
 	print("ALF LIVE GRADE PASS: both photo layers follow the same valley fog and sunlight")
-	print("ALF EAST PHOTO PASS: original farm floor, turtle and cloud sea retained; complete desktop pair behind turtle; near/far parallax")
+	print("ALF EAST PHOTO PASS: original farm floor, turtle and cloud sea retained; both high-resolution photo layers behind turtle; near/far parallax")
 	g.queue_free()
 	await process_frame
 	quit()

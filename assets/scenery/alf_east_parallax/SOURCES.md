@@ -15,3 +15,18 @@ sky, terrain collisions, nor private reference art are included.
 Low clouds and per-depth rock fade hide the source photographs' lower
 foregrounds. The real valley, settlements, cloud turtle and gameplay
 stay 3D. The residency manager loads just the nearby desktop views.
+
+## High-resolution active Alf vista
+
+| Active layer | Native source | License |
+|---|---|---|
+| Alaska-Snowrange.webp (4096×942) | [Denali and the Alaska Range](https://commons.wikimedia.org/wiki/File:Denali_and_the_Alaska_Range_(9bb48405-142a-4f6d-af13-bf3fbc30ecb4).jpg), NPS Photo / Jacob W. Frank, 13410×3567 original | US public domain |
+| Teton-Slatewall.webp (3072×1603) | [The Grand Teton](https://commons.wikimedia.org/wiki/File:The_Grand_Teton_(53503519799).jpg), NPS Photo / T. Chavis, 6000×4000 original | US public domain |
+
+`tools/bake_alf_hd_ranges.py` uses those originals as `denali.jpg` and
+`teton.jpg`, traces only the mountain edges, and crops/downsamples without
+upscaling. Older `FarIsolation` and `NearTeton` files are historical
+assets, not the active overlook layers. The two new images are stored as
+mipped VRAM textures and streamed near Alf on desktop and handheld. Clouds,
+towns and walkable land remain separately depth-composited and are not baked
+into the mountain images.
