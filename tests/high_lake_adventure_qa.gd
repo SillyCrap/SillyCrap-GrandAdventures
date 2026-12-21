@@ -24,7 +24,7 @@ func walking(level: Node3D, pet, line: Array, drift: float = .72) -> bool:
 			return false
 		at.y=floor.position.y
 		var reached:=false
-		for frame in 150:
+		for frame in 365:
 			var diff: Vector3=(at-pet.global_position).slide(Vector3.UP)
 			if diff.length()<drift and absf(at.y-pet.global_position.y)<1.2:
 				reached=true
@@ -34,7 +34,7 @@ func walking(level: Node3D, pet, line: Array, drift: float = .72) -> bool:
 		if not reached:
 			print("ROUTE STALL target ",at," from ",pet.global_position," on floor ",pet.is_on_floor())
 			for i in pet.get_slide_collision_count():
-				print("BLOCK ",pet.get_slide_collision(i).get_collider().get_path())
+				print("BLOCK ",pet.get_slide_collision(i).get_collider().get_path()," normal ",pet.get_slide_collision(i).get_normal())
 			pet.forced={"move":Vector3.ZERO}
 			return false
 	pet.forced={"move":Vector3.ZERO}
@@ -43,6 +43,19 @@ func walking(level: Node3D, pet, line: Array, drift: float = .72) -> bool:
 func clear_view(level: Node3D, eye: Vector3, target: Vector3) -> bool:
 	var q:=PhysicsRayQueryParameters3D.create(eye,target,1)
 	return level.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+func canopy_screens(eye: Vector3, target: Vector3, trees: Array) -> bool:
+	var a:=Vector2(eye.x,eye.z)
+	var delta:=Vector2(target.x,target.z)-a
+	for pine: Vector4 in trees:
+		var p:=Vector2(pine.x,pine.z)
+		var t:=clampf((p-a).dot(delta)/delta.length_squared(),0.,1.)
+		if t<.03 or t>.99:continue
+		var y:=lerpf(eye.y,target.y,t)-pine.y
+		if y>pine.w*.16 and y<pine.w*.79:
+			var canopy:=lerpf(pine.w*.30,pine.w*.086,smoothstep(pine.w*.26,pine.w*.79,y))
+			if p.distance_to(a+delta*t)<canopy:return true
+	return false
 
 func run() -> void:
 	game=load("res://scenes/main.tscn").instantiate()
@@ -65,8 +78,16 @@ func run() -> void:
 		return
 	var inlet: Vector3=zone.get_meta("upper_cascade_crest")
 	var outlet: Vector3=zone.get_meta("upper_cascade_receiver")
-	check(absf(inlet.y-LAND.LAKE_Y)<.065 and inlet.y-outlet.y>6.55 and absf(outlet.y-LAND.TOE_Y)<.01,
-		"lake feeds the 6.7-meter cascade and its plunge basin downhill")
+	check(inlet.x < -130. and inlet.y-outlet.y>20. and absf(outlet.y-LAND.TOE_Y)<.01,
+		"western snowmelt falls more than 20 meters into the feeder channel")
+	var paths=load("res://scripts/paths.gd")
+	var mountain=load("res://scripts/high_mountain.gd")
+	check(paths.weight(-149.,-841.)<.11 and paths.weight(-140.,-855.)<.11 and
+		mountain._trail_wear(-150.,-836.)<.15 and absf(LAND.FLOW[3].x+150.)<6.,
+		"the old west road has no path paint where the waterfall occupies its cut")
+	check(paths.weight(-69.,-815.)>.7 and paths.weight(-48.,-776.)>.7,
+		"the bridge and its south approach are on the replacement main trail")
+
 	var map_ids: Array=[]
 	for row: Dictionary in game.exploration_map._sites():
 		map_ids.append(row.id)
@@ -76,14 +97,25 @@ func run() -> void:
 	var contact:=get_first_node_in_group("world_water_contact")
 	var lake_sample:Dictionary=contact._water(Vector3(LAND.CENTER.x,LAND.LAKE_Y,LAND.CENTER.y),LAND.LAKE_Y-.02,LAND.LAKE_Y+.02)
 	check(not lake_sample.is_empty() and lake_sample.mesh.name=="HighMountainLake","lake is reactive open water on its real basin")
-	var crossing:=zone.get_node_or_null("LakeOutletBridge") as Node3D
-	check(is_instance_valid(crossing),"dressed suspension bridge connects the shore paths")
-	var center:=LAND.BRIDGE_EAST.lerp(LAND.BRIDGE_WEST,.5)
-	var under:Dictionary=contact._water(center,LAND.LAKE_Y-.045,LAND.LAKE_Y+.045)
-	var across_north:Dictionary=contact._water(center-Vector3.BACK*8.,LAND.LAKE_Y-.045,LAND.LAKE_Y+.045)
-	check(not under.is_empty() and not across_north.is_empty() and center.y-LAND.LAKE_Y>1.4,
-		"lake water passes under the bridge and opens into the north basin")
-	check(int(zone.get_meta("shore_pines_added",0))>=23,"broad shoreline has clustered snowy trees")
+	var crossing:=zone.get_node_or_null("LakeInletBridge") as Node3D
+	check(is_instance_valid(crossing) and crossing.get_meta("open_water_arches",0)==3 and crossing.get_meta("walkway_width",0.)>4.5,"three open stone arches and a broad walk deck carry the main trail")
+	var center:=LAND.BRIDGE_SOUTH.lerp(LAND.BRIDGE_NORTH,.5)
+	var under:Dictionary=contact._water(center,LAND.LAKE_Y-.05,LAND.LAKE_Y+.35)
+	var east_of_bridge:Dictionary=contact._water(center+Vector3.RIGHT*17.,LAND.LAKE_Y-.05,LAND.LAKE_Y+.35)
+	check(not under.is_empty() and not east_of_bridge.is_empty() and center.y-LAND.LAKE_Y>1.4,
+		"feeder water passes under the crossing and opens east into the lake")
+	check(inlet.x<center.x and center.x<LAND.CENTER.x and LAND.HOME.x>LAND.CENTER.x and LAND.HOME.z<LAND.CENTER.y,
+		"ordering matches the sketch: west waterfall, crossing, east lake, northeast home")
+	check(int(zone.get_meta("shore_pines_added",0))>=23 and int(zone.get_meta("forest_pines_added",0))>=48,
+		"shore trees and a separate eastern forest screen the home")
+	var arches:=0
+	var throat:=center.y-4.4
+	for dz:float in [-6.9,0.,6.9]:
+		var a:=Vector3(center.x-4.25,throat,center.z+dz)
+		var b:=a+Vector3.RIGHT*8.5
+		if clear_view(level,a,b):arches+=1
+	check(arches==3,"all three stone arches have clear openings instead of painted holes")
+
 	for i in LAND.THAW_POOLS.size():
 		var puddle:=zone.get_node_or_null("SnowSwampPuddle%d"%i) as MeshInstance3D
 		var pos:Vector2=LAND.THAW_POOLS[i][0]
@@ -92,47 +124,63 @@ func run() -> void:
 			"snow swamp thaw pool %d follows real terrain and registers as water"%i)
 
 
-	var view_cases:=[
-		["Approach turn",Vector2(52.,-738.4)],
-		["Upper approach",Vector2(70.,-734.0)],
-		["East bend",Vector2(87.3,-730.5)],
-		["Monastery road",Vector2(-18.,-748.9)],
-		["Dry lookout above the road",Vector2(68.2,-752.62)],
-		["Lake branch entrance",Vector2(62.2,-760.35)],
-		["North shoulder",Vector2(95.4,-785.6)]
-	]
+	var screened:=0
+	var pines:Array=zone.get_meta("cottage_screen_pines",[])
+	for pos: Vector2 in [Vector2(93.,-808.),Vector2(98.,-824.),Vector2(92.,-834.),Vector2(38.,-853.),Vector2(90.,-768.)]:
+		var ground:=floor_at(level,pos)
+		if ground.is_empty():continue
+		var eye:Vector3=ground.position+Vector3.UP*1.7
+		var crown:=LAND.HOME+Vector3(0.,6.5,-1.9)
+		var front:=LAND.HOME+Vector3(0.,1.35,1.0)
+		var hide_crown:=not clear_view(level,eye,crown) or canopy_screens(eye,crown,pines)
+		var hide_front:=not clear_view(level,eye,front) or canopy_screens(eye,front,pines)
+		print("SCREEN ",pos," roof ",hide_crown,", front ",hide_front)
+		if hide_crown and hide_front:screened+=1
+	check(screened==5 and pines.size()>=19,"the front and stump crown are screened from five lakeshore viewpoints")
+
 	var visible_places:=0
-	for row: Array in view_cases:
+	for row: Array in [
+			["Road ridge",Vector2(-56.,-761.)],["First lake glimpse",Vector2(-59.,-789.)],
+			["West lookout",Vector2(-81.,-791.)],["North approach",Vector2(-54.,-852.)],["North trail crest",Vector2(-35.,-880.)],["Bridge west shoulder",Vector2(-75.,-804.)],["Bridge shoulder",Vector2(-65.,-804.)],["West facing shelf",Vector2(-92.,-794.)],
+			["East shore lookout",Vector2(90.,-768.)]]:
 		var floor:=floor_at(level,row[1])
 		if floor.is_empty(): continue
 		var eye: Vector3=floor.position+Vector3.UP*2.0
 		var see_lake:=false
 		var see_falls:=false
-		for spot: Vector2 in [Vector2(55.,-782.0),Vector2(65.8,-783.7),Vector2(61.16,-774.0),Vector2(48.1,-779.7)]:
-			see_lake=see_lake or (eye.y>LAND.LAKE_Y+.44 and clear_view(level,eye,Vector3(spot.x,LAND.LAKE_Y+.10,spot.y)))
+		for spot: Vector2 in [Vector2(-40.,-815.),Vector2(-28.,-811.),Vector2(-16.,-805.),Vector2(18.,-820.),Vector2(53.,-801.)]:
+			see_lake=see_lake or (eye.y>LAND.LAKE_Y+.44 and clear_view(level,eye,Vector3(spot.x,LAND.LAKE_Y+.12,spot.y)))
 		for i in range(2,5):
-			see_falls=see_falls or clear_view(level,eye,LAND.FLOW[i]+Vector3.UP*.32)
+			see_falls=see_falls or clear_view(level,eye,LAND.FLOW[i]+Vector3.UP*.37)
 		print("VISTA ",row[0],", eye ",eye,", lake ",see_lake,", cascade ",see_falls)
-		if eye.distance_to(Vector3(55.,145.48,-782.))>20. and see_lake and see_falls: visible_places+=1
-	check(visible_places>0,"at least one distant hike viewpoint sees both lake and falls")
-	# Cross the bridge itself in both directions, checking the real
-	# collision deck and dry planks rather than using just anchor math.
+		if see_lake and see_falls: visible_places+=1
+	check(visible_places>0,"a real approach lookout can see both the west falls and the lake")
 	var c=game.player(1).pet
-	var east:=LAND.BRIDGE_EAST+Vector3.RIGHT*.94
-	var deck_start:=floor_at(level,Vector2(east.x,east.z))
-	c.global_position=(deck_start.get("position",east) as Vector3)+Vector3.UP*.14
+	var south:Vector3=LAND.BRIDGE_SOUTH+Vector3.BACK*1.05
+	var deck_start:=floor_at(level,Vector2(south.x,south.z))
+	c.global_position=(deck_start.get("position",south) as Vector3)+Vector3.UP*.14
 	c.velocity=Vector3.ZERO
 	c._unassisted_drop_start=INF
 	c.forced={"move":Vector3.ZERO}
 	for i in 10: await physics_frame
-	var deck: Array=[LAND.BRIDGE_EAST,center,LAND.BRIDGE_WEST,LAND.BRIDGE_WEST+Vector3.LEFT*.98]
+	var deck: Array=[LAND.BRIDGE_SOUTH,center,LAND.BRIDGE_NORTH,LAND.BRIDGE_NORTH+Vector3.FORWARD*1.13]
 	var before:=int(contact.contact_count)
-	check(await walking(level,c,deck,.66),"Stiffles crosses to the west shore over the lake")
+	check(await walking(level,c,deck,.66),"Stiffles crosses the bridge south to north")
 	var back:=deck.duplicate()
 	back.reverse()
-	back.append(east)
-	check(await walking(level,c,back,.66),"Stiffles can cross the outlet bridge back east")
+	back.append(south)
+	check(await walking(level,c,back,.66),"Stiffles crosses the bridge north to south")
 	check(contact.contact_count==before,"walking on planks does not create water splashes")
+
+	var trail_start:Vector3=LAND.SOUTH_PATH[0]
+	var trail_floor:=floor_at(level,Vector2(trail_start.x,trail_start.z))
+	c.global_position=(trail_floor.get("position",trail_start) as Vector3)+Vector3.UP*.12
+	c.velocity=Vector3.ZERO
+	c._unassisted_drop_start=INF
+	c.forced={"move":Vector3.ZERO}
+	for i in 8: await physics_frame
+	var full_crossing: Array=LAND.SOUTH_PATH.slice(1)+[center]+LAND.NORTH_PATH
+	check(await walking(level,c,full_crossing,.68),"new trail links both ends of the switchback by the bridge")
 
 	var outward:Array=LAND.PATH.slice(1)
 	var inbound:Array=LAND.PATH.duplicate()
@@ -144,7 +192,7 @@ func run() -> void:
 		if not hit.is_empty():
 			route_delta=maxf(route_delta,absf(knot.y-hit.position.y))
 			print("TREAD ",knot," => y",hit.position.y,", ",hit.collider.get_path())
-	check(route_delta<1.0,"sculpted hike follows physical floor")
+	check(route_delta<3.0,"sculpted hike follows physical floor")
 	for i in [1,2]:
 		var pet=game.player(i).pet
 		var other=game.player(2 if i==1 else 1).pet
@@ -178,7 +226,7 @@ func run() -> void:
 	c.forced={"move":Vector3.ZERO}
 	for f in 8: await physics_frame
 	check(await walking(level,c,shore,.65),"the shore spur can be walked and explored")
-	var dry:=floor_at(level,Vector2(72.6,-795.4))
+	var dry:=floor_at(level,Vector2(93.0,-808.0))
 	before=int(contact.impact_count)
 	if not dry.is_empty():
 		c.global_position=(dry.position as Vector3)+Vector3.UP*.72

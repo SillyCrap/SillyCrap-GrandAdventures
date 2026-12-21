@@ -1,7 +1,7 @@
 extends Node3D
 const LAND := preload("res://scripts/high_lake_landform.gd")
 const WATER := preload("res://shaders/high_lake_water.gdshader")
-const UPWELL := Vector2(14.65,-832.05)
+const UPWELL := Vector2(-48.0,-813.0)
 var _terrain
 var _finish: ShaderMaterial
 
@@ -72,7 +72,8 @@ func _cascade() -> void:
 		course+=world.distance_to(from)
 		var steep:=smoothstep(.16,.86,-direction.y)
 		var pct:=float(i)/(rows.size()-1)
-		var width:=1.98+.20*sin(course*.45)+.70*steep
+		var bridge_fan:=1.0-smoothstep(9.5,23.,absf(world.x-LAND.BRIDGE_SOUTH.x))
+		var width:=lerpf(3.62+.26*sin(course*.36)+1.35*steep,9.60,bridge_fan)
 		for j in COLUMNS:
 			var u:=float(j)/(COLUMNS-1)
 			var offset:=u*2.0-1.0
@@ -80,7 +81,7 @@ func _cascade() -> void:
 			var bed:float=_terrain.land_face_y(p.x,p.z)
 			p.y=lerpf(p.y,minf(p.y,bed-.075),smoothstep(.75,1.,absf(offset)))
 			var blend:=smoothstep(.015,.105,pct)*(1.0-smoothstep(.88,1.0,pct))
-			var edge:=(1.0-smoothstep(.61,1.0,absf(offset)))*blend
+			var edge:=(1.0-smoothstep(.74,1.0,absf(offset)))*blend
 			mesh.set_uv(Vector2(u,course))
 			mesh.set_color(Color(.36,1.0,steep,edge))
 			mesh.add_vertex(p)
@@ -108,56 +109,8 @@ func _cascade() -> void:
 	set_meta("upper_cascade_receiver",landing)
 
 func _bridge() -> void:
-	var crossing:=RopeBridge.new().build(LAND.BRIDGE_EAST,LAND.BRIDGE_WEST,.49,true)
-	crossing.name="LakeOutletBridge"
-	add_child(crossing)
-	_landing_ramp(crossing,true)
-	_landing_ramp(crossing,false)
-
-func _landing_ramp(bridge: RopeBridge,east: bool) -> void:
-	# Extend the sloping approach across the otherwise vertical first
-	# deck edge. Feather each end BELOW the surface it transfers to;
-	# neither direction meets a solid rectangular riser.
-	var mouth:=bridge.a if east else bridge.b
-	var into:=((bridge.b-bridge.a) if east else (bridge.a-bridge.b)).slide(Vector3.UP).normalized()
-	var across:=into.cross(Vector3.UP).normalized()
-	var length:=bridge.a.distance_to(bridge.b)
-	var st:=SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var faces:=PackedVector3Array()
-	var rows:=PackedVector3Array()
-	for run:float in [-3.8,-2.4,-1.2,-.60,.0,.50,1.05,1.60,2.16]:
-		for side:float in [-1.0,1.0]:
-			var base:=mouth+into*run+across*side*.891
-			var terrain_y:float=_terrain.land_face_y(base.x,base.z)
-			var t:=clampf(run/length,0.,1.)
-			var deck_y:=bridge.point(t if east else 1.-t).y-.031
-			var eased:=smoothstep(-2.4,-.22,run)
-			var y:=lerpf(terrain_y-.058,deck_y+.046,eased)
-			y-=smoothstep(.65,2.16,run)*.092
-			rows.append(Vector3(base.x,y,base.z))
-	for i in rows.size()/2-1:
-		var a:=i*2
-		for j in [a,a+2,a+1,a+1,a+2,a+3]:
-			var at:=rows[j]
-			faces.append(at)
-			st.set_uv(Vector2(at.dot(across)*.36,at.dot(into)*.55))
-			st.add_vertex(at)
-	st.generate_normals()
-	var visible:=MeshInstance3D.new()
-	visible.mesh=st.commit()
-	visible.material_override=load("res://scripts/mats.gd").dark_wood()
-	visible.name="OutletLandingBoards"
-	add_child(visible)
-	var floor:=StaticBody3D.new()
-	floor.name="OutletDeckThreshold"
-	var collision:=CollisionShape3D.new()
-	var shape:=ConcavePolygonShape3D.new()
-	shape.backface_collision=true
-	shape.set_faces(faces)
-	collision.shape=shape
-	floor.add_child(collision)
-	add_child(floor)
+	var crossing=load("res://scripts/props/high_lake_stone_crossing.gd").new()
+	add_child(crossing.build(LAND.BRIDGE_SOUTH,LAND.BRIDGE_NORTH,_terrain))
 
 # Perspective grouping, not a ring of identical trees. Leave the outlet,
 # the southern viewing gap and the east bank approaches open.
@@ -238,7 +191,7 @@ func _snow_swamp() -> void:
 	# the main cottage approach and footway untouched.
 	var wood: Material=load("res://scripts/mats.gd").dark_wood()
 	for i in 6:
-		var p:=Vector2(94.07+sin(i*.57)*.35,-764.60-i*.70)
+		var p:=Vector2(LAND.HOME.x+3.07+sin(i*.57)*.35,LAND.HOME.z+5.40-i*.70)
 		var at:=_ground(p)+Vector3.UP*.037
 		var board:=MeshInstance3D.new()
 		var plank:=BoxMesh.new()
@@ -285,42 +238,69 @@ func _receiver() -> void:
 	draw.material_override=pool
 
 func _dress() -> void:
-	# Layered rock around the cascade and its receiver, away from the dry
-	# hiking forks. The outlet disappears into an actual sheltered crevice.
+	# Sidewall and boulder roof hide the origin but keep the face visible.
 	for row: Array in [
-			[Vector2(9.70,-831.65),"boulders",7.45,.48],[Vector2(12.85,-835.15),"rocks_b",7.6,1.91],[Vector2(18.54,-833.36),"rocks_d",5.3,.61],
-			[Vector2(30.4,-784.9),"rocks_d",5.7,.65],[Vector2(30.40,-777.30),"rocks_c",3.9,2.07],
-			[Vector2(62.9,-796.1),"rocks_d",4.22,.62],[Vector2(71.3,-788.94),"rocks_c",3.6,.36],
-			[Vector2(55.90,-769.38),"rocks_d",4.21,2.02],[Vector2(49.70,-770.64),"rocks_b",4.68,1.23],
-			[Vector2(50.98,-766.80),"rocks_c",4.15,.90],[Vector2(45.80,-768.83),"rocks_d",4.8,1.52],
-			[Vector2(48.16,-760.20),"rocks_c",3.15,1.63],[Vector2(42.85,-765.20),"rocks_d",4.42,.16],
-			[Vector2(49.86,-764.88),"rocks_d",3.76,1.61],[Vector2(44.36,-760.64),"rocks_c",2.32,.93],
-			[Vector2(37.49,-757.85),"rocks_b",3.47,1.28],[Vector2(35.25,-754.45),"rocks_c",4.28,1.57],
-			[Vector2(36.68,-753.24),"rocks_d",3.26,.95],[Vector2(42.23,-753.78),"rocks_d",3.19,2.18],
-			[Vector2(74.5,-758.06),"rocks_c",3.02,.86],[Vector2(82.25,-763.60),"rocks_d",4.4,1.3]]:
+			[Vector2(-140.5,-857.4),"boulders",12.4,.44],[Vector2(-146.5,-855.5),"rocks_b",8.1,1.91],
+			[Vector2(-136.7,-851.9),"rocks_d",8.4,.61],[Vector2(-154.4,-845.9),"rocks_d",7.7,.65],
+			[Vector2(-146.4,-837.5),"rocks_b",6.7,2.07],[Vector2(-157.2,-835.6),"rocks_b",7.2,.62],
+			[Vector2(-151.8,-819.4),"rocks_c",5.7,.90],[Vector2(-139.2,-828.3),"rocks_d",6.2,1.52],
+			[Vector2(-111.,-820.),"rocks_c",4.7,1.63],[Vector2(-88.,-807.),"rocks_d",4.42,.16],
+			[Vector2(-85.,-824.),"rocks_c",4.9,1.61],[Vector2(-54.,-821.),"rocks_d",4.4,.93]]:
 		var p:Vector2=row[0]
-		if p.y < -775. and p.x < 80. and p.distance_to(UPWELL)>4.9:
-			p=_dry_shore(p,1.02)
-		Kit.place(self,row[1],_seated(p,float(row[2])*.31)-Vector3.UP*.26,row[3],row[2],"",.79)
-	for entry: Array in [
-			[Vector2(24.5,-799.3),6.2],[Vector2(29.24,-805.7),5.8],[Vector2(37.3,-804.64),7.5],
-			[Vector2(51.7,-805.04),7.15],[Vector2(66.52,-801.43),5.65],[Vector2(73.2,-796.25),6.86],
-			[Vector2(84.4,-775.4),8.35],[Vector2(81.61,-773.65),7.9],[Vector2(84.46,-770.97),7.35],
-			[Vector2(80.13,-767.52),7.72],[Vector2(85.5,-764.85),6.88],[Vector2(98.90,-763.79),7.27],
-			[Vector2(101.04,-772.74),6.8],[Vector2(98.5,-776.8),8.85],[Vector2(90.03,-778.21),7.7],
-			[Vector2(101.50,-767.6),6.42],[Vector2(81.7,-782.02),6.0],[Vector2(56.70,-759.78),4.3]]:
-		var p:Vector2=entry[0]
-		if p.y < -775. and p.x < 78.:
-			p=_dry_shore(p,1.13)
-		Kit.place(self,"pines",_seated(p,.48)-Vector3.UP*.26,p.x*.79,entry[1])
-	for p:Vector2 in [Vector2(65.25,-761.13),Vector2(69.7,-757.75),Vector2(75.7,-756.9),
-			Vector2(79.94,-766.55),Vector2(72.8,-781.9),Vector2(78.7,-796.9),Vector2(63.9,-804.2)]:
-		var dry:=_dry_shore(p,1.065) if p.y < -775. and p.x<81. else p
-		Kit.place(self,"bush_snow",_ground(dry)-Vector3.UP*.18,dry.x*.83,1.66)
-	# Stone bars break up the long climb; there is no trail marker for the
-	# home itself. The handmade sign is readable only at the clearing.
-	for p:Vector2 in [Vector2(59.5,-752.86),Vector2(71.4,-761.28),Vector2(68.8,-769.43)]:
-		Kit.place(self,"rocks_d",_ground(p)-Vector3.UP*.24,p.y*.14,1.46,"",.68)
+		Kit.place(self,row[1],_seated(p,float(row[2])*.27)-Vector3.UP*.29,row[3],row[2],"",.79)
+	for n in 19:
+		var a:=lerpf(-1.55,1.55,float(n)/18.)
+		var p:=LAND.edge(a,1.14+.07*sin(n*.71))
+		if not LAND.clear_plants(p):
+			Kit.place(self,"bush_snow",_ground(p)-Vector3.UP*.18,p.x*.83,1.5+.45*sin(n*2.1))
+	_forest()
+
+func _forest() -> void:
+	var kit: Array=load("res://scripts/terrain.gd").pine_kit()
+	if kit.is_empty(): return
+	var trees: Array[Transform3D]=[]
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=43817
+	for j in 19:
+		for i in 9:
+			var z:float=-914.+float(j)*7.66+rng.randf_range(-2.85,2.85)
+			var x:float=103.+i*9.5+rng.randf_range(-3.2,3.2)+sin(z*.06)*5.2
+			var p:=Vector2(x,z)
+			if rng.randf()<.19 or LAND.clear_plants(p): continue
+			if p.distance_to(Vector2(LAND.HOME.x,LAND.HOME.z))<13.8:continue
+			if absf(_terrain.land_face_y(x-1.7,z)-_terrain.land_face_y(x+1.7,z))>5.6:continue
+			var at:=_seated(p,.88)-Vector3.UP*.21
+			var scale:float=float(kit[1])*rng.randf_range(5.0,9.6)
+			trees.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*scale),at))
+			if i%3==0 and j%3==0:
+				Kit.place(self,"bush_snow",at+Vector3(.95,.02,.69),j*.91,1.3)
+	# Staggered, full lower boughs on the lake-facing side of the clearing.
+	# Keep the crooked approach open; the view only opens up at its last bend.
+	var veil: Array[Vector4]=[]
+	for row in range(2):
+		for i in range(16):
+			var angle:float=lerpf(1.02,3.47,float(i)/15.)+row*.068
+			var radius:float=16.7+row*6.4
+			var p:=Vector2(LAND.HOME.x,LAND.HOME.z)+Vector2(cos(angle),sin(angle))*radius
+			if LAND.footway(p).x<3.45:continue
+			var at:=_seated(p,1.16)-Vector3.UP*.24
+			var height:float=rng.randf_range(8.4,11.6)
+			var scale:float=float(kit[1])*height
+			trees.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*scale),at))
+			veil.append(Vector4(at.x,at.y,at.z,height))
+	# Low overlapping boughs close the diagonal sightline from the south
+	# lookout without blocking the route around the back of these trees.
+	for p: Vector2 in [Vector2(129.0,-875.6),Vector2(131.2,-879.8),Vector2(128.0,-871.4)]:
+		var at:=_seated(p,.86)-Vector3.UP*.19
+		var height:=10.1
+		var scale:float=float(kit[1])*height
+		trees.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*scale),at))
+		veil.append(Vector4(at.x,at.y,at.z,height))
+		Kit.place(self,"bush_snow",_ground(p+Vector2(1.,.7))-Vector3.UP*.13,p.x*.12,1.75)
+	set_meta("cottage_screen_pines", veil)
+	if not trees.is_empty():
+		load("res://scripts/pine_render_chunks.gd").add_to(self,kit[0],trees,"EastSnowSwampForest",185.0)
+	set_meta("forest_pines_added",trees.size())
 
 func _ground(p: Vector2) -> Vector3:
 	return Vector3(p.x,_terrain.land_face_y(p.x,p.y),p.y)

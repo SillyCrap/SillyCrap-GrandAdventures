@@ -25,9 +25,18 @@ const TRAIL := [Vector3(0, -191, 13), Vector3(14, -232, 18), Vector3(70, -262, 2
 	Vector3(-90, -418, 69), Vector3(-140, -452, 76), Vector3(-158, -508, 86), Vector3(-120, -552, 95),
 	Vector3(-50, -570, 102), Vector3(-8, -576, 104),
 	Vector3(118, -612, 106), Vector3(150, -650, 114), Vector3(132, -705, 125), Vector3(70, -735, 135),
-	Vector3(-10, -748, 143), Vector3(-62, -758, 147),
-	Vector3(-110, -770, 152), Vector3(-160, -805, 160), Vector3(-140, -855, 171), Vector3(-75, -880, 181),
-	Vector3(-20, -896, 189), Vector3(0, -908, 192)]
+	Vector3(-10, -748, 143), Vector3(-45, -754, 146),
+	Vector3(-43, -765, 148.3), Vector3(-48, -776, 151), Vector3(-59, -789, 153.8),
+	Vector3(-66, -798, 157.34), Vector3(-69, -804, 158.35),
+	Vector3(-69, -826, 158.35), Vector3(-67, -831, 158.48), Vector3(-63, -839, 159.5),
+	Vector3(-55, -848, 162.4), Vector3(-48, -858, 165.6), Vector3(-42, -871, 171.5),
+	Vector3(-32, -883, 181.9), Vector3(-24, -895, 188.6), Vector3(0, -908, 192)]
+# Local access out of the monastery only. The abandoned loop north of
+# the mine no longer shapes, colors or places markers on the terrain.
+const MINE_SPUR := [Vector3(-45,-754,146),Vector3(-62,-758,147),
+	Vector3(-75,-762,148),Vector3(-110,-770,152),Vector3(-142,-789,156.8),
+	Vector3(-160,-800,159.7),Vector3(-176,-800,160)]
+
 ## places along the way: name -> [x, z, height, radius] (flat ground for them)
 const PADS := {
 	"lantern_pass": [-82.0, -418.0, 69.0, 24.0],
@@ -112,6 +121,7 @@ var alf_farm: AlfFarm
 func _cairns() -> void:
 	for i in range(1, TRAIL.size() - 1):
 		var p: Vector3 = TRAIL[i]
+		if p.y==-804. or p.y==-826.:continue
 		var prev: Vector3 = TRAIL[i - 1]; var nxt: Vector3 = TRAIL[i + 1]
 		var d0 := Vector2(p.x - prev.x, p.y - prev.y).normalized(); var d1 := Vector2(nxt.x - p.x, nxt.y - p.y).normalized()
 		var out := (d0 - d1)                                                # (the outside of the bend)
@@ -147,9 +157,11 @@ func height_at(x: float, z: float) -> float:
 	if not HIGH_LAKE.BOUNDS.has_point(at): return bed
 	var main_clear:=INF
 	for i: int in Paths.upper_segments(at):
+		if _bridged(i):continue
 		var a:=Vector2(TRAIL[i].x,TRAIL[i].y)
 		var b:=Vector2(TRAIL[i+1].x,TRAIL[i+1].y)
 		main_clear=minf(main_clear,at.distance_to(Geometry2D.get_closest_point_to_segment(at,a,b)))
+	main_clear=minf(main_clear,mine_spur_at(at).x)
 	return HIGH_LAKE.grade(at,bed,main_clear)
 
 
@@ -211,6 +223,9 @@ static func shape(x: float, z: float, h: float) -> float:
 		var dd2 := p.distance_to(a2.lerp(b2, t2))
 		if dd2 < best:
 			best = dd2; ty = lerpf(TRAIL[i].z, TRAIL[i + 1].z, t2)
+	var spur:=mine_spur_at(p)
+	if spur.x<best:
+		best=spur.x; ty=spur.y
 	if best < TRAIL_W * 3.2:
 		h = lerpf(h, ty, 1.0 - smoothstep(TRAIL_W, TRAIL_W * 3.2, best))
 	return MountGloomWharf.gorge_height(x, z, SPIRES_GORGE.grade(x,z,h))
@@ -218,12 +233,24 @@ static func shape(x: float, z: float, h: float) -> float:
 
 ## The stretch of trail from point [i] that the rope bridges carry (not carved: it's over the gorges).
 static func _bridged(i: int) -> bool:
-	return TRAIL[i].y == -576 and TRAIL[i + 1].y == -612
+	return (TRAIL[i].y == -576 and TRAIL[i + 1].y == -612) or (TRAIL[i].y == -804 and TRAIL[i + 1].y == -826)
+
+
+static func mine_spur_at(p: Vector2) -> Vector2:
+	var hit:=Vector2(INF,0.0)
+	if p.x < -189. or p.x > -34. or p.y < -812. or p.y > -743.:return hit
+	for i in MINE_SPUR.size()-1:
+		var a:Vector3=MINE_SPUR[i];var b:Vector3=MINE_SPUR[i+1]
+		var u:=Vector2(a.x,a.y);var v:=Vector2(b.x,b.y)-u
+		var f:=clampf((p-u).dot(v)/v.length_squared(),0.,1.)
+		var d:=p.distance_to(u+v*f)
+		if d<hit.x:hit=Vector2(d,lerpf(a.z,b.z,f))
+	return hit
 
 
 ## Is [x, z] on the trail or a pad (no trees)?
 static func clear(x: float, z: float) -> bool:
-	if AlfFarm.clear(x, z):
+	if AlfFarm.clear(x, z) or mine_spur_at(Vector2(x,z)).x<TRAIL_W*1.55:
 		return true
 	var p := Vector2(x, z)
 	for key in PADS:
@@ -278,7 +305,8 @@ static func _trail_wear(x:float,z:float)->float:
 	if old>0.0 and old<1.0:
 		var scuff:=sin(x*.17+z*.49)*.52+sin(x*.55-z*.23)*.34+sin(x*1.73+z*.88)*.14
 		worn=clampf(old-.11*sin(old*PI)+scuff*.19*sin(old*PI),0.0,1.0)
-	return maxf(worn,FORTRESS.path_ink(x,z))
+	var spur:=.78*(1.0-smoothstep(1.6,3.25,mine_spur_at(Vector2(x,z)).x))
+	return maxf(maxf(worn,spur),FORTRESS.path_ink(x,z))
 
 
 func _mesh() -> Array:

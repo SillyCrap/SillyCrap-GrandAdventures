@@ -645,10 +645,9 @@ func _pillar() -> void:
 	add_child(pillar_treat)
 
 
-## A rockfall across the trail past the monastery: no way on but the jadeite mine beside it.
+## The old rockfall remains a landmark beside the mine spur, not a blocker on the new lake crossing.
 func _rockfall() -> void:
-	var t: Array = HighMountain.TRAIL
-	var a := Vector3(t[21].x, t[21].z, t[21].y); var b := Vector3(t[22].x, t[22].z, t[22].y)
+	var a := Vector3(-185.,160.,-788.); var b := Vector3(-178.,161.,-783.)
 	var at := a.lerp(b, 0.3)
 	var dir := (b - a); dir.y = 0; dir = dir.normalized()
 	var across := Vector3(-dir.z, 0, dir.x)
@@ -661,7 +660,7 @@ func _rockfall() -> void:
 	for k in 7:
 		var off := across * (k - 3) * 1.6 + dir * (randf_range(-1.0, 1.0))
 		Kit.place(self, ["boulders", "rocks_a", "rocks_b", "rocks_c"][k % 4], at + off, k * 0.9, 3.0 + (k % 3), "")
-	var sign := Label3D.new(); sign.text = "ROCKFALL!\n<- try the old mine"; sign.font_size = 52; sign.pixel_size = 0.009
+	var sign := Label3D.new(); sign.text = "ROCKFALL!\nJADEITE MINE NEARBY"; sign.font_size = 52; sign.pixel_size = 0.009
 	sign.modulate = Color(1.0, 0.85, 0.5); sign.outline_size = 10; sign.position = at - dir * 3.0 + Vector3(0, 3.2, 0)
 	sign.rotation.y = atan2(-dir.x, -dir.z)
 	add_child(sign)

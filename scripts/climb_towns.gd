@@ -122,14 +122,14 @@ static func off_street(at: Vector3, half: float) -> bool:
 ## The trail through a place: points every [step] m inside [r] of [c], each with the way along.
 static func street(c: Vector3, r: float, step := 6.0) -> Array:
 	var out := []
-	var t: Array = HighMountain.TRAIL
-	for i in t.size() - 1:
-		var a := Vector3(t[i].x, c.y, t[i].y); var b := Vector3(t[i + 1].x, c.y, t[i + 1].y)
-		var n := maxi(1, int(a.distance_to(b) / step))
-		for k in n:
-			var p := a.lerp(b, float(k) / n)
-			if Vector2(p.x - c.x, p.z - c.z).length() < r:
-				out.append([p, (b - a).normalized()])
+	for t: Array in [HighMountain.TRAIL, HighMountain.MINE_SPUR]:
+		for i in t.size() - 1:
+			var a := Vector3(t[i].x, c.y, t[i].y); var b := Vector3(t[i + 1].x, c.y, t[i + 1].y)
+			var n := maxi(1, int(a.distance_to(b) / step))
+			for k in n:
+				var p := a.lerp(b, float(k) / n)
+				if Vector2(p.x - c.x, p.z - c.z).length() < r:
+					out.append([p, (b - a).normalized()])
 	return out
 
 

@@ -295,8 +295,10 @@ These are build notes, not placement approvals. Check each proposed footprint in
 **High Mountain exterior.** The owner chose the top-right of four circled
 open pockets on the aerial, on the stretch between the Spires and
 Frostbite Monastery. The [lake, waterfall and shore route](high-mountain-lake-and-home.md)
-draw players off the existing switchbacks. The house is past the shore,
-hidden by a wooded shoulder, with no map pin, automatic reveal or teleport.
+follow the marked-up map: from west to east, the falls feed water under the
+new path’s bridge into the lake. The house is in the snow swamp beyond
+the dense northeast pines, screened from the lake, with no map pin,
+automatic reveal or teleport.
 The stump, handmade sign, crooked crescent outhouse, unfinished fence and
 table with one honey pot are in the clearing. The existing Lantern Town
 home stays unchanged. This is the exterior; no new interior or quest hook.
