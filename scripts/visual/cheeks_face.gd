@@ -65,21 +65,22 @@ static func _build(source:ArrayMesh,head:int)->ArrayMesh:
 				shades*=smoothstep(.045,.105,p.z)*(1.-smoothstep(.212,.251,p.z))
 				shades*=1.-smoothstep(.231,.281,absf(p.x+.086))
 				var lift:=_jaw_lift(p)
-				if lift>.00012:
+				if absf(lift)>.00012:
 					touched+=1
-					var up:=Vector3(0.,1.,-.21)
+					var up:=Vector3(0.,1.,.09)
 					delta[i]=-up*lift
 					v[i]-=delta[i]
 					if i<normals.size():
-						var eps:=.0005
+						var old:=normals[i]
+						var eps:=.001
 						var g:=Vector3(
 							_jaw_lift(p+Vector3.RIGHT*eps)-_jaw_lift(p-Vector3.RIGHT*eps),
 							_jaw_lift(p+Vector3.UP*eps)-_jaw_lift(p-Vector3.UP*eps),
 							_jaw_lift(p+Vector3.BACK*eps)-_jaw_lift(p-Vector3.BACK*eps))/(2.*eps)
-						var old:=normals[i]
-						normals[i]=(old-g*(old.dot(up)/maxf(.42,1.+g.dot(up)))).normalized()
+						var fitted:=(old-g*(old.dot(up)/maxf(.55,1.+g.dot(up)))).normalized()
+						normals[i]=old.lerp(fitted,.48).normalized()
 						restore_normals[i]=old-normals[i]
-				var pin:=maxf(shades,smoothstep(.001,.038,lift))
+				var pin:=maxf(shades,smoothstep(.001,.038,absf(lift)))
 				if pin>.0001:
 					_pin_to_head(bones,weights,i*width,width,head,pin)
 		a[Mesh.ARRAY_VERTEX]=v
@@ -102,13 +103,19 @@ static func _build(source:ArrayMesh,head:int)->ArrayMesh:
 		out.surface_set_name(surface,source.surface_get_name(surface))
 	return out if touched>=15 else null
 
-# A smooth lower-jaw wedge behind the beak tip. The upper bill and mouth
-# corners hardly move; the baked lower lip is raised into the resting pose.
+# Close both bill surfaces toward their meeting line, using the scan's
+# front-depth contours so the glass frames and the cheeks stay out.
 static func _jaw_lift(p:Vector3)->float:
-	var center:=1.-smoothstep(.039,.122,absf(p.x+.087))
-	var forward:=smoothstep(.105,.198,p.z)
-	var height:=smoothstep(.494,.556,p.y)*(1.-smoothstep(.588,.719,p.y))
-	return .059*center*forward*height
+	var x:=absf(p.x+.087)
+	var center:=1.-smoothstep(.053,.087,x)
+	var underside:=smoothstep(.511,.563,p.y)
+	var lower_depth:=smoothstep(.134,.202,p.z)
+	var meet_y:=.706-.028*smoothstep(.020,.075,x)
+	var lower:=maxf(0.,meet_y-p.y)*center*underside*lower_depth
+	var upper_depth:=smoothstep(.201,.220,p.z)
+	var upper:=maxf(0.,p.y-meet_y)*.995*center*upper_depth*(1.-smoothstep(.754,.786,p.y))
+	return lower-upper
+
 
 static func _pin_to_head(bones:PackedInt32Array,w:PackedFloat32Array,i:int,width:int,head:int,mix:float)->void:
 	var head_slot:=-1

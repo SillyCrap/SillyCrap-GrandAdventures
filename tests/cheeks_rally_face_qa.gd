@@ -72,12 +72,27 @@ func rigid_shades(actor:Node,sk:Skeleton3D,body:MeshInstance3D)->bool:
 	var v:PackedVector3Array=fit[Mesh.ARRAY_VERTEX]
 	var original:PackedVector3Array=old[Mesh.ARRAY_VERTEX]
 	var keep:Dictionary={}
+	var upper:=Vector3.ZERO
+	var lower:=Vector3.ZERO
+	var upper_count:=0
+	var lower_count:=0
 	for i in v.size():
 		var p:=original[i]
+		var x:=absf(p.x+.087)
+		if x<.036:
+			if p.y>.730 and p.y<.759 and p.z>.227 and p.z<.27:
+				upper+=v[i]
+				upper_count+=1
+			elif p.y>.56 and p.y<.593 and p.z>.215 and p.z<.245:
+				lower+=v[i]
+				lower_count+=1
 		if p.y>=.715 and p.y<=.85 and p.z>=.106 and p.z<=.20 and absf(p.x+.086)<.225:
 			if p.distance_to(v[i])>.00001:return false # the beak did not drag the glasses
 			keep[i]=true
-	if keep.size()<80:return false
+	if keep.size()<80 or upper_count<2 or lower_count<2:return false
+	var gap:=absf(upper.y/upper_count-lower.y/lower_count)
+	print("CHEEKS CLOSED BILL: center contacts within ",gap," m")
+	if gap>.006:return false
 	sk.reset_bone_poses()
 	var neutral:=points(sk,body.skin,v,fit[Mesh.ARRAY_BONES],fit[Mesh.ARRAY_WEIGHTS],keep)
 	var head:=sk.find_bone("head")
