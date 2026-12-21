@@ -27,7 +27,7 @@ func run() -> void:
 	var track := player.stream as AudioStreamOggVorbis if player else null
 	var music_bus := AudioServer.get_bus_index(&"Music")
 	if not check(player!=null and player.playing and track!=null and track.loop and track.loop_offset==0.0
-			and absf(track.get_length()-21.8182)<.03 and music_bus>=0 and player.bus==&"Music"
+			and absf(track.get_length()-18.0)<.03 and music_bus>=0 and player.bus==&"Music"
 			and player.volume_db <= -10. and track.resource_path.is_empty(),
 			"Title did not start its complete loop on the dedicated music bus"):
 		return
@@ -51,7 +51,7 @@ func run() -> void:
 		await process_frame
 	if not check(not is_instance_valid(player) and g._title_front==null,"Music player remained in the gameplay scene"):
 		return
-	print("TITLE THEME PASS: 21.82-second loop, settings independence, music mute, gameplay stop and disposal")
+	print("TITLE THEME PASS: 18-second loop, settings independence, music mute, gameplay stop and disposal")
 	g.queue_free()
 	await process_frame
 	quit()

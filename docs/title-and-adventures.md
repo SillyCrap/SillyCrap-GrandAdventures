@@ -46,12 +46,12 @@ are added.
 
 ## Title theme
 
-**Beyond the Ridgeline** is an original 21.82-second, 132 BPM title
-loop. Its horn/flute hook rides over syncopated picked bass, dry drums
-and rim percussion rather than a slow pad. It plays quietly
-(-11 dB relative to the asset, before the player’s volume settings),
-continues in title Settings and stops on entering gameplay. Source:
-`tools/title/render_hilltop_theme.py`.
+**Beyond the Ridgeline** is an original 18-second, 160 BPM title
+loop played from recordings of Fender electric guitar, Yamaha picked
+bass and a live acoustic drum kit. It plays quietly (-11 dB relative
+to the asset, before the player's volume settings), continues in title
+Settings, and stops on entering gameplay. See the
+[instrument credits and render instructions](../assets/music/RIDGELINE_SOURCES.md).
 
 **Two Friends, One Bad Idea**, the earlier bouncy theme, now plays from
 Officer Brock’s moving Honey Patrol wagon instead of the title screen.
