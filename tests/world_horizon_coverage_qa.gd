@@ -26,24 +26,28 @@ func run() -> void:
 	var sites: Array=game.exploration_map._sites()
 	assert(sites.size()>=39)
 	var checks:=0
+	var min_cover:=1.0
 	for site: Dictionary in sites:
-		var eye:=Vector3(site.at)+Vector3.UP*2.0
-		for angle in 144:
-			var a:=float(angle)*TAU/144.
-			var ray:=Vector3(sin(a),0.,-cos(a))
-			assert(shell(ray,eye,2050.0).is_normalized())
-			var cover:=0.0
-			for entry in PHOTO_ARCS:
-				var projected:=shell(ray,eye,entry[2])
-				var bearing:=atan2(projected.x,-projected.z)
-				var relative:=absf(wrapf(bearing-float(entry[0]),-PI,PI)/float(entry[1]))
-				cover=maxf(cover,1.0-smoothstep(.37,.49,relative))
-			# Test the feathered arc support, not a false claim that every
-			# pixel of a mountain photograph (including open sky) is opaque.
-			assert(cover>.10,"Range arc gap at %s heading %s" % [site.id,angle])
-			checks+=1
-	print("WORLD HORIZON PASS: ",sites.size()," live atlas pins × 144 headings = ",checks,
-		" outdoor compass checks; both seats share it")
+		# Cover the actual arrival and a raised, offset camera like a
+		# nearby ridge or ferry. These are photo-support checks, not
+		# assertions that every pixel in a photo contains a mountain.
+		for offset: Vector3 in [Vector3.UP*2.,Vector3(22.,42.,-17.)]:
+			var eye:=Vector3(site.at)+offset
+			for angle in 144:
+				var a:=float(angle)*TAU/144.
+				var ray:=Vector3(sin(a),0.,-cos(a))
+				assert(shell(ray,eye,2050.0).is_normalized())
+				var cover:=0.0
+				for entry in PHOTO_ARCS:
+					var projected:=shell(ray,eye,entry[2])
+					var bearing:=atan2(projected.x,-projected.z)
+					var relative:=absf(wrapf(bearing-float(entry[0]),-PI,PI)/float(entry[1]))
+					cover=maxf(cover,1.0-smoothstep(.31,.49,relative))
+				assert(cover>.10,"Range arc gap at %s heading %s" % [site.id,angle])
+				min_cover=minf(min_cover,cover)
+				checks+=1
+	print("WORLD HORIZON PASS: ",sites.size()," live atlas pins × 2 viewpoints × 144 headings = ",checks,
+		" outdoor compass checks; minimum max feather coverage = ",min_cover,"; both seats share it")
 	game.queue_free()
 	await process_frame
 	quit()

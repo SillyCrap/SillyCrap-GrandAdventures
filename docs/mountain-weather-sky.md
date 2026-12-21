@@ -101,3 +101,20 @@ feathers. The turtle’s head and upper shell keep their detail while its
 low silhouette has no visual gap below. The orbit, motion, and windows
 of the towns are unchanged. The full-orbit QA samples 5,184 coverage
 points, and eight equally spaced phases were checked in native renders.
+
+### Mountain seam and depth pass
+
+The four existing photographs keep their own silhouettes and resolution.
+The western far image now sits behind the nearer glacial image at their
+overlap, both crop edges feather into the same air color, and the fill
+ridge shares the far shell rather than following the camera. A little
+erosion relief and a shallower bank handoff give the middle distance
+more form without adding geometry, textures or image memory. The top
+cloud field, day cycle and Bee-latis sky configuration are unchanged.
+
+The compass test checks the updated feather profile at both arrival and
+raised/offset viewpoints (39 pins × 2 × 144 = 11,232). This measures
+heading coverage, not photographic opacity or foreground occlusion.
+The Alf's Plateau fixture supplies separate desktop Compatibility views
+at day and sunset and the four cardinal directions. Phone and Steam
+Deck frame pacing are not measured by these checks.

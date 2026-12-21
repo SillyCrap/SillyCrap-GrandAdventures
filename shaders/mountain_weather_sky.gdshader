@@ -40,9 +40,10 @@ vec4 ridge(sampler2D photo, float a, float y, float center, float width,
 		float height, vec3 air, float fade, float mirror) {
 	float d=atan(sin(a-center),cos(a-center));
 	vec2 uv=vec2(.5+mirror*d/width, .35+(height-y)/.36);
-	float ends=1.0-smoothstep(.37,.49,abs(uv.x-.5));
+	float ends=1.0-smoothstep(.31,.49,abs(uv.x-.5));
 	vec4 tex=texture(photo,clamp(uv,vec2(.005),vec2(.995)));
-	float mask=tex.a*ends*smoothstep(.002,.04,uv.y)*(1.0-smoothstep(.68,.97,uv.y))*fade;
+	// Fade the actual crop margins before a fixed edge can show.
+	float mask=tex.a*ends*smoothstep(.006,.057,uv.y)*(1.0-smoothstep(.59,.94,uv.y))*fade;
 	float depth=smoothstep(.43,.93,uv.y);
 	vec3 stone=mix(tex.rgb,vec3(dot(tex.rgb,vec3(.2126,.7152,.0722))),.17);
 	stone*=mix(vec3(1.02,1.04,1.09),vec3(.47,.35,.50),dusk);
@@ -58,8 +59,7 @@ vec4 directions(vec2 heading) {
 	return w/max(.001,dot(w,vec4(1.0)));
 }
 
-vec4 foothill(vec3 ray, vec3 eye, vec3 air) {
-	vec3 near_ray=parallax_ray(ray,eye,2050.0);
+vec4 foothill(vec3 near_ray, vec3 air) {
 	vec2 heading=normalize(near_ray.xz+vec2(.00001,0.0));
 	vec4 dir=directions(heading);
 	float a=atan(heading.x,-heading.y);
@@ -70,13 +70,18 @@ vec4 foothill(vec3 ray, vec3 eye, vec3 air) {
 	float spine=clamp(cleft*.67+chipped*.33,0.0,1.0);
 	float crags=pow(spine,1.74);
 	float foothills=dot(dir,vec4(
-		-.066+spine*.083,
-		-.073+crags*.112,
-		-.095+spine*.063,
-		-.125+spine*.059))+.006*cos(a*15.0);
+		-.055+spine*.108,
+		-.067+crags*.131,
+		-.097+spine*.080,
+		-.126+spine*.070))+.004*cos(a*15.0);
+	float crest=foothills-h;
 	float mask=(1.0-smoothstep(foothills-.0015,foothills+.0015,h))*
 		smoothstep(-.28,-.10,h);
-	float foothill_shadow=.42+.38*beds;
+	// Make crest detail follow the hillside instead of its screen height.
+	float gullies=alpine_noise(heading*27.0+vec2(crest*35.0,-crest*14.0));
+	float strata=alpine_noise(heading*9.0+vec2(crest*17.0,crest*55.0));
+	float foothill_shadow=.40+.30*beds+.16*gullies;
+	float scree=smoothstep(.46,.76,strata)*smoothstep(-.003,.042,crest);
 	vec3 north=vec3(.34,.46,.59);
 	vec3 west=vec3(.245,.28,.35);
 	vec3 east=vec3(.238,.334,.347);
@@ -84,6 +89,7 @@ vec4 foothill(vec3 ray, vec3 eye, vec3 air) {
 	vec3 tint=north*dir.x+west*dir.y+east*dir.z+south*dir.w;
 	float thaw=smoothstep(.45,.72,beds)*smoothstep(-.10,.04,h);
 	vec3 rock=tint*foothill_shadow+vec3(.28,.31,.36)*thaw*dir.x*.34;
+	rock+=vec3(.055,.050,.044)*scree;
 	rock*=mix(1.0,.61,dusk);
 	float fade=.35+(1.0-smoothstep(-.24,-.11,h))*.32+overcast*.15;
 	return vec4(mix(rock,air,fade),mask*(.83-overcast*.65));
@@ -105,7 +111,6 @@ void sky() {
 		// cloud edges. Metal and snow get steady light, no flickering detail.
 		COLOR=mix(sky_color,storm,smoothstep(-.45,.02,-y)*.31);
 	} else {
-		float a=atan(ray.x,-ray.z);
 		vec4 coast=directions(normalize(ray.xz+vec2(.00001,0.0)));
 		float veils = alpine_noise(ray.xz*17.0+vec2(1.8,y*32.0))*.72+
 			alpine_noise(ray.xz*32.0-vec2(7.2,y*44.0))*.28;
@@ -123,47 +128,55 @@ void sky() {
 			vec4 cloud=cloud_layer(p,step_to_sun,smoothstep(.105,.255,y),pow(glow,3.0));
 			sky_color=mix(sky_color,cloud.rgb,cloud.a);
 		}
-		if (y < .30) {
+		// Grade the ridge bands in projected space, with a feathered
+		// camera-altitude guard so tall views cannot cut a straight line.
+		float range_view=1.0-smoothstep(.27,.43,y);
+		if (range_view>0.0) {
 			vec3 far_ray=parallax_ray(ray,POSITION,5250.0);
 			vec3 mid_ray=parallax_ray(ray,POSITION,3350.0);
 			float afar=atan(far_ray.x,-far_ray.z);
 			float amid=atan(mid_ray.x,-mid_ray.z);
-			// A low continuous skyline fills the gaps between the photo
-			// ranges. Composition is periodic and wraps while turning.
-			float peaks=.016+sin(a*5.0+.5)*.014+sin(a*11.0-.8)*.008+
-				sin(a*19.0+.7)*.005+sin(a*37.0)*.003;
-			float far_alpha=(1.0-smoothstep(peaks-.003,peaks+.002,y))*
-				smoothstep(-.23,-.03,y)*(.67-overcast*.48);
+			// Continuous support behind the photos. Anchor it to the far
+			// shell too, so it doesn't slide independently underneath them.
+			float peaks=.018+sin(afar*5.0+.5)*.014+sin(afar*11.0-.8)*.008+
+				sin(afar*19.0+.7)*.005+sin(afar*37.0)*.003;
+			float far_alpha=(1.0-smoothstep(peaks-.003,peaks+.002,far_ray.y))*
+				smoothstep(-.23,-.03,far_ray.y)*(.67-overcast*.48)*range_view;
 			sky_color=mix(sky_color,air*mix(.79,.58,dusk),far_alpha);
+			float active=range_view*(1.0-overcast*.79);
 			vec4 r=ridge(alpine,afar,far_ray.y,0.62,2.57,.123,air,.82,1.0);
-			sky_color=mix(sky_color,r.rgb,r.a*(1.0-overcast*.79));
-			r=ridge(glacier,amid,mid_ray.y,2.12,2.38,.095,air,.92,1.0);
-			sky_color=mix(sky_color,r.rgb,r.a*(1.0-overcast*.79));
+			sky_color=mix(sky_color,r.rgb,r.a*active);
 			if (four_ranges) {
 				r=ridge(western_crags,afar,far_ray.y,-2.63,2.49,.099,air,.86,1.0);
 			} else {
 				r=ridge(alpine,afar,far_ray.y,-2.63,2.49,.098,air,.77,-1.0);
 			}
-			sky_color=mix(sky_color,r.rgb,r.a*(1.0-overcast*.79));
+			sky_color=mix(sky_color,r.rgb,r.a*active);
+			// Composite both nearer photographs after both far ones. The
+			// far western range mustn't cover the near glacier at the join.
+			r=ridge(glacier,amid,mid_ray.y,2.12,2.38,.095,air,.92,1.0);
+			sky_color=mix(sky_color,r.rgb,r.a*active);
 			if (four_ranges) {
 				r=ridge(northern_ridge,amid,mid_ray.y,-1.03,2.47,.142,air,.87,1.0);
 			} else {
 				r=ridge(glacier,amid,mid_ray.y,-1.03,2.47,.153,air,.85,-1.0);
 			}
-			sky_color=mix(sky_color,r.rgb,r.a*(1.0-overcast*.79));
+			sky_color=mix(sky_color,r.rgb,r.a*active);
 		}
-		// Thin banks sit in front of the distant range bases rather than
-		// cutting them off into one blank fog-colored floor.
-		if (y<.055) {
-			vec4 foot=foothill(ray,POSITION,air);
-			sky_color=mix(sky_color,foot.rgb,foot.a);
+		float near_view=1.0-smoothstep(.09,.23,y);
+		if (near_view>0.0) {
+			vec3 near_ray=parallax_ray(ray,POSITION,2050.0);
+			vec4 foot=foothill(near_ray,air);
+			sky_color=mix(sky_color,foot.rgb,foot.a*near_view);
+			// A gentle, terrain-anchored bank covers the range bases. Its
+			// edge follows the shore profile, not a camera-height cutoff.
 			float ripple_scale=dot(coast,vec4(25.0,27.0,20.0,17.0));
-			vec2 p=ray.xz*ripple_scale+vec2(0.0,y*32.0);
+			vec2 p=near_ray.xz*ripple_scale+vec2(0.0,near_ray.y*32.0);
 			float sea=alpine_noise(p)*.70+alpine_noise(p*2.17)*.30;
 			float bank_top=dot(coast,vec4(-.014,-.044,.048,.005));
-			float bank=(1.0-smoothstep(-.235,bank_top,y+(sea-.5)*.091));
+			float bank=1.0-smoothstep(-.235,bank_top,near_ray.y+(sea-.5)*.091);
 			vec3 deck=mix(air,mix(vec3(.64,.73,.82),vec3(.375,.226,.275),dusk),sea*.69);
-			sky_color=mix(sky_color,deck,bank*.88);
+			sky_color=mix(sky_color,deck,bank*.88*near_view);
 		}
 		COLOR=sky_color;
 	}
