@@ -102,6 +102,7 @@ func smash(_charge := false) -> bool:
 		mi.mesh = m; c.add_child(mi)
 		var cs := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = m.size; cs.shape = b; c.add_child(cs)
 		c.collision_layer = 0; c.collision_mask = 1
+		c.add_to_group("open_water_debris")
 		parent.add_child(c)
 		c.global_position = global_position + Vector3(randf_range(-0.2, 0.2), randf_range(0.1, height), randf_range(-0.2, 0.2))
 		c.linear_velocity = Vector3(randf_range(-3, 3), randf_range(2, 5), randf_range(-3, 3))

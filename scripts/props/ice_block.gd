@@ -343,6 +343,7 @@ func _throw_shard(parent:Node, poly:PackedVector2Array, hit:Dictionary, rng:Rand
 	convex.points = hull
 	cs.shape = convex
 	c.add_child(cs)
+	c.add_to_group("open_water_debris")
 	parent.add_child(c)
 	c.global_transform = Transform3D(global_basis.orthonormalized(),to_global(offset)+global_basis.z*front*0.045)
 	var drift := (center_uv-(hit.uv as Vector2))*Vector2(size.x,size.y)

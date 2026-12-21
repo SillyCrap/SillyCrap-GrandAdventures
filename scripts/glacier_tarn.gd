@@ -439,6 +439,8 @@ func _water(st: SurfaceTool, label: String) -> void:
 		_finish = ShaderMaterial.new()
 		_finish.shader = Shader.new()
 		_finish.shader.code = WATER
+		preload("res://scripts/surface_optics.gd").track_river(_finish,
+			int(SaveGame.get_setting("fluid_refraction"))==1)
 	var draw := MeshInstance3D.new()
 	draw.name = label
 	draw.mesh = st.commit()
@@ -450,6 +452,7 @@ func _water(st: SurfaceTool, label: String) -> void:
 const WATER := """
 shader_type spatial;
 render_mode cull_disabled, blend_mix, depth_draw_always;
+// OPTICS_UNIFORM
 float hash_flow(highp vec2 p) {
 	highp vec3 q=fract(vec3(p.xyx)*vec3(0.1031,0.0973,0.1099));
 	q+=dot(q,q.yzx+23.33);
@@ -485,10 +488,14 @@ void fragment() {
 	float lower=length((UV-vec2(80.1,4.8))*vec2(1.0,1.0));
 	float rings=sin(min(inlet,lower)*5.0-TIME*3.2+shimmer*0.35)
 		* (1.0-smoothstep(0.2,3.1,min(inlet,lower))) * (1.0-creek);
+	float calm=1.0-creek;
+	float shelf=(1.0-smoothstep(.035,.42,COLOR.r))*calm;
 	vec3 bed=mix(vec3(0.12,0.43,0.35),vec3(0.034,0.245,0.31),COLOR.r);
-	// At the shore the bottom shows through and reflections are quieter.
+	bed=mix(bed,mix(vec3(.094,.247,.222),vec3(.027,.167,.223),COLOR.r),calm);
+	// Keep the visible rock at the lake edge without flattening the tarn
+	// into a uniform blue sheet. Creeks keep their earlier opacity.
 	float shallow=1.0-smoothstep(.015,.19,COLOR.r);
-	float wet_glass=1.0-shallow*(1.0-creek)*step(.2,rapid)*.74;
+	float wet_glass=1.0-shallow*calm*mix(.51,.72,step(.2,rapid));
 	vec3 water=mix(bed,vec3(0.18,0.40,0.46),sheen*0.58*wet_glass);
 	water=mix(water,vec3(0.29,0.50,0.55),rapid*creek*0.68);
 	ALBEDO=mix(water*(1.0+ripple*0.052+shimmer*0.041),vec3(0.64,0.78,0.83),foam*0.80);
@@ -509,9 +516,24 @@ void fragment() {
 	ALBEDO=mix(ALBEDO,vec3(0.39,0.60,0.60),lip*0.23);
 	vec2 tilt=vec2(cos(ph_a),cos(ph_b))*0.035*(1.0-creek);
 	vec3 perturbed=vec3(tilt.x-tilt.y*0.54,0.0,tilt.y+tilt.x*0.42);
-	NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(perturbed,0.0)).xyz);
+	vec3 wave_view=normalize(NORMAL+(VIEW_MATRIX*vec4(perturbed,0.0)).xyz);
+	float reflection=sheen;
+	float edge=COLOR.a*calm;
+	vec3 color=water;
+	// Broken caustics sit on the shallow side, not on aerated curtains.
+	// World-aligned phase and derivative fade keep them stable in motion.
+	vec2 p=UV*vec2(5.5,6.1);
+	float pixel=max(length(dFdx(p)),length(dFdy(p)));
+	float a=sin(p.x+sin(p.y*.94)+TIME*.58);
+	float b=sin(p.y+cos(p.x*.79)-TIME*.47);
+	float glint=pow(max(1.0-abs(a+b*.79)*3.0,0.0),2.6)*shelf
+		*smoothstep(.028,.11,COLOR.r)*COLOR.a*(1.0-sheen)*(1.0-churn)
+		*(1.0-smoothstep(.42,1.35,pixel));
+	EMISSION+=vec3(.06,.13,.115)*glint;
 	ROUGHNESS=mix(0.22,0.63,foam)+lip*0.065;
 	SPECULAR=0.31;
-	ALPHA=COLOR.a*(0.95+creek*0.02)*mix(.66,1.0,wet_glass);
+	ALPHA=COLOR.a*(0.95+creek*0.02)*mix(.48,1.0,wet_glass);
+	// OPTICS_LAYER
+	NORMAL=wave_view;
 }
 """

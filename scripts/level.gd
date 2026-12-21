@@ -209,6 +209,9 @@ func build() -> MountainLevel:
 	_pockets()
 	preload("res://scripts/trail_markets.gd").install(self)
 	_far_mountains()
+	var open_water: Node3D=load("res://scripts/world_water_contact.gd").new()
+	add_child(open_water)
+	open_water.install.call_deferred(self)
 	return self
 
 

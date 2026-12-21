@@ -216,14 +216,38 @@ func _mist() -> void:
 	var grad := Gradient.new(); grad.set_color(0, Color(1, 1, 1, 0.35)); grad.set_color(1, Color(1, 1, 1, 0.0))
 	mist.color_ramp = grad
 	var q := QuadMesh.new(); q.size = Vector2(1.0, 1.0)
-	var qm := StandardMaterial3D.new(); qm.albedo_color = Color(0.93, 0.97, 1.0, 0.32)
-	qm.vertex_color_use_as_albedo = true
-	qm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; qm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	qm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	qm.albedo_texture = _soft_dot()
-	q.material = qm; mist.mesh = q
+	q.material = _water_mist_material()
+	mist.mesh = q
+	mist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mist.position.y = 0.3
 	add_child(mist)
+
+
+static var _mist_finish: ShaderMaterial
+static func _water_mist_material() -> ShaderMaterial:
+	if not _mist_finish:
+		var shader:=Shader.new()
+		shader.code="""
+shader_type spatial;
+render_mode unshaded, cull_disabled, blend_mix, depth_draw_never, shadows_disabled, skip_vertex_transform;
+void vertex() {
+	// Face only the currently rendered viewport. Read scale and center
+	// from each CPU particle, without the engine's textured particle
+	// billboard variant that produced black disks in Compatibility.
+	vec3 center=MODELVIEW_MATRIX[3].xyz;
+	vec2 size=vec2(length(MODELVIEW_MATRIX[0].xyz),length(MODELVIEW_MATRIX[1].xyz));
+	VERTEX=center+vec3(VERTEX.xy*size,0.0);
+}
+void fragment() {
+	vec2 q=(UV-.5)*2.0;
+	float soft=1.0-smoothstep(.08,1.0,dot(q,q));
+	ALBEDO=vec3(.85,.92,.96);
+	ALPHA=soft*soft*COLOR.a*.14;
+}
+"""
+		_mist_finish=ShaderMaterial.new()
+		_mist_finish.shader=shader
+	return _mist_finish
 
 
 # ------------------------------------------------------------------ looks

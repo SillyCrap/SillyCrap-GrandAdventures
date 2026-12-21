@@ -1191,7 +1191,14 @@ func _physics_process(dt: float) -> void:
 	elif was_floor or not is_finite(_unassisted_drop_start):
 		_unassisted_drop_start = global_position.y
 	var flopped := _walter_from_jump and not was_floor
+	var previous_feet := global_position
 	move_and_slide()
+	var landed_in_water := false
+	if not was_floor and vy_before<-.95:
+		var contact := get_tree().get_first_node_in_group("world_water_contact")
+		if contact:
+			landed_in_water=contact.crossing(previous_feet,global_position,
+				Vector3(flat_before.x,vy_before,flat_before.y),get_rid())
 	if is_instance_valid(_casey_overdrive):
 		_casey_sprint_visual(bool(inp.get("sprint",false)),mv,dt)
 	# A vertical ledge face may stop horizontal travel, but flippers can lift him up it.
@@ -1201,8 +1208,9 @@ func _physics_process(dt: float) -> void:
 		_cancel_walter_flight()
 		squash = .24
 		land_t = .18
-		_snow().puff(global_position,.48)
-		_fx("snow_step",-7.0,.86)
+		if not landed_in_water:
+			_snow().puff(global_position,.48)
+			_fx("snow_step",-7.0,.86)
 
 	# Recover on actual impact. Check before enabling normal impact ragdoll,
 	# otherwise a very long fall and a minor tumble feel exactly the same.
@@ -1254,11 +1262,12 @@ func _physics_process(dt: float) -> void:
 		squash = clampf(-vy_before / 60.0, 0.1, 0.35)
 		land_t = 0.16                                           # soak it up with bent legs
 		_fx("thud", -10.0 + clampf(-vy_before - 8.0, 0.0, 14.0), 1.0, clampf((-vy_before - 8.0) / 18.0, 0.0, 0.9))
-		_fx("snow_step", -4.0, 0.8)
-		_snow().puff(global_position, clampf(-vy_before / 14.0, 0.5, 2.0))
-		_snow().footprint(global_position + Vector3(0.15, 0, 0), facing, true)
-		_snow().footprint(global_position - Vector3(0.15, 0, 0), facing, true)
-		_press(global_position, body_h * 0.45, 0.9, 0.6)              # a crater where they landed
+		if not landed_in_water:
+			_fx("snow_step", -4.0, 0.8)
+			_snow().puff(global_position, clampf(-vy_before / 14.0, 0.5, 2.0))
+			_snow().footprint(global_position + Vector3(0.15, 0, 0), facing, true)
+			_snow().footprint(global_position - Vector3(0.15, 0, 0), facing, true)
+			_press(global_position, body_h * 0.45, 0.9, 0.6)              # a crater where they landed
 	if is_on_floor() and _checkpoint_jump:
 		_checkpoint_jump = false
 		if not was_floor and vy_before < -2.0 and controlled and not menu_input_blocked:
@@ -1777,9 +1786,15 @@ func _snow_trail(dt: float) -> void:
 			step_dist = 0.0
 			step_left = not step_left
 			var side := Vector3(facing.z, 0, -facing.x) * (0.14 if step_left else -0.14)
-			var river := get_tree().get_first_node_in_group("glacier_river") as River
-			if river and river.hoof_contact(global_position + side, facing):
-				return  # water replaces the snow footprint and puff on this actual hoof step
+			var water := get_tree().get_first_node_in_group("world_water_contact")
+			if water:
+				if water.step(global_position+side,facing,get_rid()):
+					return
+			else:
+				# Keep isolated River fixtures and previews functional.
+				var river := get_tree().get_first_node_in_group("glacier_river") as River
+				if river and river.hoof_contact(global_position + side, facing):
+					return
 			_snow().footprint(global_position + side, facing, false, get_floor_normal())
 			_press(global_position + side, 0.13, 0.5, 0.2)          # each hoof sinks in
 			_fx("snow_step", -14.0 if flat < speed * 0.7 else -8.0, 1.15 if kit == "goat" else 0.95)
