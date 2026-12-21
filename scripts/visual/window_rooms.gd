@@ -16,12 +16,12 @@ static func material() -> ShaderMaterial:
 
 
 static func add_pane(stream: SurfaceTool, at: Vector3, width: float, height: float,
-		turn:=Basis.IDENTITY, tea:=false, phase:=.3) -> void:
+		turn:=Basis.IDENTITY, tea:=false, phase:=.3, honey:=false) -> void:
 	for uv:Vector2 in [Vector2(0,0),Vector2(0,1),Vector2(1,0),
 			Vector2(1,0),Vector2(0,1),Vector2(1,1)]:
 		stream.set_uv(uv)
 		stream.set_uv2(Vector2(width,height))
-		stream.set_color(Color(fposmod(phase,1.0),0.0 if tea else 1.0,0.0,1.0))
+		stream.set_color(Color(fposmod(phase,1.0),0.0 if tea else 1.0,1.0 if honey else 0.0,1.0))
 		stream.set_normal(turn.z.normalized())
 		stream.add_vertex(at+turn*Vector3((uv.x-.5)*width,(uv.y-.5)*height,0.0))
 

@@ -383,7 +383,8 @@ static func _frame(groups:Dictionary,wood:Material,edge:Material,paper:Material,
 	var inset := .013
 	var pos := at+turn*Vector3(0,0,inset)
 	WINDOWS.add_pane(_stream(groups,WINDOWS.material()),pos,w,h,turn,kind==1,
-		at.x*1.63+at.y*.39+at.z*.87+w*.64)
+		at.x*1.63+at.y*.39+at.z*.87+w*.64,
+		kind==1 and turn==Basis.IDENTITY and at.x>0. and at.y<2.8)
 	for side in [-1.0,1.0]:
 		var f:float=side
 		_box(groups,wood,Vector3(0.092,h+0.19,0.145),at+turn*Vector3(f*(w*0.5+0.037),0,0.048),false,turn)

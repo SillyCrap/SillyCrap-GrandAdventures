@@ -8,11 +8,13 @@ uniform sampler2D painted_rooms : source_color, filter_linear_mipmap, repeat_dis
 uniform float activity_preview = -1.0; // negative = normal clock; test only.
 
 varying flat vec2 pane_size;
-varying flat vec2 room_seed;
+varying flat vec3 room_seed;
+varying highp vec3 pane_world;
 
 void vertex() {
 	pane_size = UV2;
-	room_seed = COLOR.rg;
+	room_seed = COLOR.rgb;
+	pane_world = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz;
 }
 
 float rect_mask(vec2 p, vec2 lo, vec2 hi) {
@@ -30,6 +32,19 @@ vec3 room_wall(vec2 pos, float face, float depth) {
 		return mix(palette*vec3(1.24,1.14,1.03),vec3(.12,.072,.045),beam) * (1.0-depth*.42);
 	}
 	return palette*(.78+.11*seam);
+}
+
+float glass_hash(highp vec2 p) {
+	highp vec3 q = fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
+	q += dot(q,q.yzx+33.33);
+	return fract((q.x+q.y)*q.z);
+}
+
+float glass_noise(highp vec2 p) {
+	highp vec2 i = floor(p), f = fract(p);
+	f = f*f*(3.-2.*f);
+	return mix(mix(glass_hash(i),glass_hash(i+vec2(1.,0.)),f.x),
+		mix(glass_hash(i+vec2(0.,1.)),glass_hash(i+vec2(1.)),f.x),f.y);
 }
 
 void fragment() {
@@ -115,5 +130,31 @@ void fragment() {
 	lit = mix(lit,vec3(.21,.28,.32)*mix(1.0,.66,dusk),glancing*.71) + catchlight*(1.-dusk*.66);
 	vec2 edge = min(win,1.-win);
 	float seal = smoothstep(.013,.070,min(edge.x,edge.y));
+	// Glass weather lives ON the pane, not on the moving room picture.
+	// Lower towns get river grit; sustained high cold leaves snowy rims.
+	float alpine = smoothstep(29.,153.,pane_world.y);
+	float river = 1.-smoothstep(-19.,5.,pane_world.y);
+	vec2 seed_uv = vec2(glass_hash(floor(pane_world.xz*.39)),seed);
+	float blotch = glass_noise(win*vec2(8.,10.)+seed_uv*9.0);
+	float grains = glass_noise(win*vec2(53.,40.)+seed_uv*14.0);
+	float footprint = max(length(dFdx(win)),length(dFdy(win)));
+	grains = mix(grains,.50,smoothstep(.008,.033,footprint));
+	float grit = (1.-smoothstep(.018,.205,win.y-(blotch-.46)*.12))
+		* (.38+.62*grains) * (.20+.26*river);
+	lit = mix(lit,vec3(.225,.163,.107)*mix(1.0,.77,dusk),grit);
+	float edge_distance = min(edge.x,edge.y);
+	float cold_rim = 1.-smoothstep(.025,.154,edge_distance+(blotch-.52)*.126-win.y*.016);
+	float flake = smoothstep(.47,.77,grains*.57+blotch*.43);
+	float frost = alpine * cold_rim * (.36+.38*flake);
+	lit = mix(lit,mix(vec3(.62,.74,.79),vec3(.38,.39,.35),dusk),frost);
+	if (room_seed.z>.5) {
+		float strand = glass_noise(vec2(win.x*14.,win.y*2.6)+seed_uv*11.);
+		float drip = (1.-smoothstep(.018,.176,win.y-(strand-.40)*.16))
+			* smoothstep(.41,.74,blotch*.70+strand*.30);
+		float chip = smoothstep(.43,.72,grains*.76+strand*.24);
+		float residue = min(.66,drip*(.63+.40*chip))*(1.-frost);
+		vec3 honey = mix(vec3(.29,.106,.029),vec3(.63,.39,.102),chip);
+		lit = mix(lit,honey*(.86+.32*lamp_on),residue);
+	}
 	ALBEDO = lit*mix(.56,1.0,seal);
 }

@@ -32,6 +32,11 @@ func run()->void:
 	assert(found)
 	var arr:=pane.mesh.surface_get_arrays(0)
 	assert(arr[Mesh.ARRAY_TEX_UV].size()==arr[Mesh.ARRAY_TEX_UV2].size() and arr[Mesh.ARRAY_TEX_UV2][0].x>.45)
+	var honey_vertices:=0
+	for tint:Color in arr[Mesh.ARRAY_COLOR]:
+		if tint.b>.5:
+			honey_vertices+=1
+	assert(honey_vertices==6,"Only the selected gallery pane shows honey residue.")
 	var main=load("res://scripts/main.gd").new()
 	main._environment()
 	var hud:=CanvasLayer.new()
@@ -87,6 +92,15 @@ func run()->void:
 		await shot(args[0],"jade-windows-side")
 		cam.look_at_from_position(Vector3(9.49,1.68,2.65),Vector3(9.45,1.67,1.26))
 		await shot(args[0],"market-windows-dusk")
+		day.t=0.
+		day._apply()
+		cam.look_at_from_position(eye,at)
+		await shot(args[0],"weather-lowland")
+		# Move the real window and camera together to the Frostbite height;
+		# the art/camera are identical, only the world weather mask changes.
+		gallery.position.y+=152.
+		cam.look_at_from_position(eye+Vector3.UP*152.,at+Vector3.UP*152.)
+		await shot(args[0],"weather-alpine")
 		finish.set_shader_parameter("activity_preview",-1.0)
 	day.free()
 	hud.free()

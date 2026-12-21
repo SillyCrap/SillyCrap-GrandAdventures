@@ -23,6 +23,11 @@ for them.
   snow/blizzard adjustment. Day brings softer cool light; at dusk the
   shade glows and the room warms. Outside Jade tea galleries get one small,
   fading, shadow-free light per building, not a light per window.
+- Pane-local weather stays fixed to the glass when the room shifts.
+  Low river panes collect irregular soot and grit below the clear center.
+  At the monastery elevations the upper and side edges pick up frost.
+  One lower pane in each Jade tea gallery and the Lantern cookshop windows
+  can show dried amber honey rather than using that finish everywhere.
 - One shared authored SVG atlas with mipmaps; no secondary camera, viewport,
   transparency pass, or room geometry. Existing doors, collision, roofs
   and interior entry points are unchanged.

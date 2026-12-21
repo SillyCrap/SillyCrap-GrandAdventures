@@ -335,7 +335,7 @@ static func market_house(w: float, profile: String, tall_guard: bool) -> Node3D:
 			_market_window(batch,cube,tea_windows,timber,Vector3(0,2.71,front+.04),w*.50,.57,4)
 			_market_box(batch,cube,timber,Vector3(.14,1.50,.14),Vector3(w*.43,cap_y+.51,front+.04))
 		"Cookshop":
-			_market_window(batch,cube,tea_windows,timber,Vector3(-w*.12,1.65,front+.04),w*.58,1.06,4)
+			_market_window(batch,cube,tea_windows,timber,Vector3(-w*.12,1.65,front+.04),w*.58,1.06,4,true)
 			_market_box(batch,cube,timber,Vector3(w*.68,.15,.58),Vector3(-w*.12,1.07,front+.24))
 			_market_box(batch,cube,red,Vector3(w*.17,1.87,.09),Vector3(w*.35,1.17,front+.05))
 			# Masonry kitchen flue, not an identical chimney on every shop.
@@ -430,9 +430,9 @@ static func _market_surface(batch: Dictionary, mat: Material) -> SurfaceTool:
 	return batch[mat]
 
 
-static func _market_window(batch: Dictionary, cube: Array, tea: bool, frame: Material, pos: Vector3, w: float, h: float, divisions: int) -> void:
+static func _market_window(batch: Dictionary, cube: Array, tea: bool, frame: Material, pos: Vector3, w: float, h: float, divisions: int, honey:=false) -> void:
 	WINDOWS.add_pane(_market_surface(batch,WINDOWS.material()),pos+Vector3.BACK*.023,
-		w,h,Basis.IDENTITY,tea,pos.x*1.31+pos.y*.48+w*.54)
+		w,h,Basis.IDENTITY,tea,pos.x*1.31+pos.y*.48+w*.54,honey)
 	for i in divisions+1:
 		_market_box(batch,cube,frame,Vector3(.057,h+.09,.075),pos+Vector3(w*(float(i)/divisions-.5),0,.036))
 	for v in [-.5,.0,.5]:
