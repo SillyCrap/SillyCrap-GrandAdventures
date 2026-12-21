@@ -8,7 +8,7 @@ const DUSK_SPILL := preload("res://scripts/visual/dusk_spill.gd")
 const DAYLIGHT := preload("res://scripts/visual/daylight_grade.gd")
 const LENGTH := 420.0               # seconds in a day
 const HIGH := 38.0                  # the sun's highest (degrees above the horizon)
-const LOW := 3.0                    # ...and lowest: just about touching the peaks, then back up
+const LOW := 0.45                    # ...and lowest: just about touching the peaks, then back up
 const START := 0.12                 # (a game starts mid-morning)
 
 var main
@@ -19,17 +19,17 @@ var title: Label
 var _dipped := false
 var _last_spill := -1.0
 var _last_glass := -1.0
-var _sky: ProceduralSkyMaterial
-# [sky top, horizon, sun colour] at midday and at the low point
-const NOON := [Color(0.22, 0.31, 0.47), Color(1.0, 0.8, 0.58), Color(1.0, 0.86, 0.68)]   # (storm-blue over gold)
-const DUSK := [Color(0.24, 0.22, 0.5), Color(1.0, 0.55, 0.35), Color(1.0, 0.58, 0.32)]
+var _cloud_cover := -1.0
+var _sky: ShaderMaterial
+const NOON_KEY := Color(1.0, 0.96, 0.90)
+const DUSK_KEY := Color(1.0, 0.71, 0.54)
 
 
 func setup(main_, hud: CanvasLayer) -> DayCycle:
 	main = main_
 	name = "DayCycle"
 	if main.env and main.env.sky:
-		_sky = main.env.sky.sky_material as ProceduralSkyMaterial
+		_sky = main.env.sky.sky_material as ShaderMaterial
 	title = Label.new()
 	title.text = "The Very Next Day"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -55,7 +55,7 @@ func elevation() -> float:
 
 ## How golden it is: 0 most of the day, 1 at the low point.
 func dusk() -> float:
-	return smoothstep(14.0, LOW, elevation())
+	return 1.0 - smoothstep(LOW, 14.0, elevation())
 
 
 func _process(dt: float) -> void:
@@ -97,17 +97,27 @@ func _apply() -> void:
 	var warm: float = main.weather.sunny if main.weather else 0.0          # round on the sunny side
 	var az := -40.0 - t * 360.0                                       # round the whole sky in a day
 	var weather_kind: String = main.weather.kind if main.weather else "snow"
+	var sun_tilt := Basis.from_euler(Vector3(deg_to_rad(-e), deg_to_rad(az), 0.0))
 	if main.sun:
 		main.sun.rotation_degrees = Vector3(-e, az, 0)
-		var authored_key: Color=(NOON[2] as Color).lerp(Color(1.0,0.93,0.78),warm*.4).lerp(DUSK[2],g)
+		var authored_key: Color=NOON_KEY.lerp(Color(1.0,0.93,0.78),warm*.4).lerp(DUSK_KEY,g)
 		main.sun.light_color=DAYLIGHT.key_color(authored_key,weather_kind,warm)
-	light = lerpf(1.0, 0.62, g)
+	light = lerpf(1.0, 0.47, g)
 	if main.sun:
 		var base: float = main.weather.now()[4] if main.weather else 1.05
 		main.sun.light_energy = lerpf(main.sun.light_energy, base * light, 0.05)   # (eases: weather changes roll in)
 	if _sky:
-		_sky.sky_top_color = (NOON[0] as Color).lerp(Color(0.22, 0.48, 0.9), warm * 0.5).lerp(DUSK[0], g)
-		_sky.sky_horizon_color = (NOON[1] as Color).lerp(DUSK[1], g)
+		_sky.set_shader_parameter(&"sun_dir", sun_tilt.z)
+		_sky.set_shader_parameter(&"dusk", g)
+		var target_cover := .31 * (1.0-warm)
+		match weather_kind:
+			"blizzard": target_cover = .99
+			"clear": target_cover = .03
+			"diamond": target_cover = .13
+		_cloud_cover = target_cover if _cloud_cover < 0.0 else lerpf(_cloud_cover, target_cover, .065)
+		_sky.set_shader_parameter(&"overcast", _cloud_cover)
+		RenderingServer.global_shader_parameter_set(&"alpine_cloud_sun_weather",
+			Vector4(sun_tilt.z.x, sun_tilt.z.y, sun_tilt.z.z, _cloud_cover))
 	var spill:=DUSK_SPILL.amount(e)
 	# Window shaders only need the shared weather/light signal, never a
 	# shared camera. Each viewport casts its own view into the pane.
@@ -122,4 +132,4 @@ func _apply() -> void:
 		_last_spill=spill
 	if main.env:
 		DAYLIGHT.apply(main.env,weather_kind,warm,g,.075)
-		main.env.fog_light_color = Color(0.68, 0.7, 0.84).lerp(Color(0.9, 0.66, 0.6), g)
+		main.env.fog_light_color = Color(0.59, 0.68, 0.80).lerp(Color(0.58, 0.42, 0.51), g)

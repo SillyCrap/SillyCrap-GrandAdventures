@@ -1063,6 +1063,8 @@ render_mode diffuse_burley;
 ROCK_WEATHERING_INCLUDE
 SNOW_FACET_INCLUDE
 FROST_TREAD_INCLUDE
+ALPINE_CLOUD_INCLUDE
+global uniform vec4 alpine_cloud_sun_weather;
 uniform vec3 rock : source_color = vec3(0.3, 0.3, 0.35);
 uniform vec3 rock2 : source_color = vec3(0.5, 0.48, 0.5);
 uniform vec3 snow : source_color = vec3(0.88, 0.9, 0.98);
@@ -1934,10 +1936,23 @@ void fragment() {
 		EMISSION += vec3(.90,.97,1.0) * crystal.x * 1.22;
 	}
 
+	// Sample the visible cloud layer along the sun ray. Soft edges and a
+	// retained ambient floor keep shadows readable without dirtying snow.
+	float sun_cloud = smoothstep(.17,.49,alpine_cloud_sun_weather.y) *
+		(1.0-smoothstep(.60,.94,alpine_cloud_sun_weather.w));
+	if (marks && sun_cloud > .002) {
+		vec2 cloud_at = alpine_cloud_coord(wpos,alpine_cloud_sun_weather.xyz,TIME);
+		float cloud_edge = alpine_cloud_cutoff(alpine_cloud_sun_weather.w);
+		float shade_cloud = smoothstep(cloud_edge-.042,cloud_edge+.104,alpine_billows(cloud_at));
+		float cloud_mask = shade_cloud*sun_cloud*smoothstep(-52.0,-22.0,wpos.y);
+		ALBEDO *= mix(vec3(1.0),vec3(.76,.82,.92),cloud_mask);
+		EMISSION *= 1.0-cloud_mask*.65;
+	}
+
 	RIM_TINT = 0.23;
 }
 """
-		sh.code = base_code.replace("ROCK_WEATHERING_INCLUDE",Mats.WEATHERED_ROCK.code).replace("SNOW_FACET_INCLUDE",preload("res://shaders/snow_facet_glints.gdshaderinc").code).replace("FROST_TREAD_INCLUDE",preload("res://shaders/frostbite_stony_tread.gdshaderinc").code)
+		sh.code = base_code.replace("ROCK_WEATHERING_INCLUDE",Mats.WEATHERED_ROCK.code).replace("SNOW_FACET_INCLUDE",preload("res://shaders/snow_facet_glints.gdshaderinc").code).replace("FROST_TREAD_INCLUDE",preload("res://shaders/frostbite_stony_tread.gdshaderinc").code).replace("ALPINE_CLOUD_INCLUDE",preload("res://shaders/alpine_cloud_field.gdshaderinc").code)
 		_mat = ShaderMaterial.new()
 		_mat.shader = sh
 		_mat.set_shader_parameter("handheld_materials", Mats.handheld_materials_enabled())

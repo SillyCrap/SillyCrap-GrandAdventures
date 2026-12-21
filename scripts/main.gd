@@ -1141,12 +1141,12 @@ func _hint() -> void:
 func _environment() -> void:
 	env = Environment.new()
 	var sky := Sky.new()
-	var mat := ProceduralSkyMaterial.new()
-	mat.sky_top_color = Color(0.16, 0.29, 0.53)
-	mat.sky_horizon_color = Color(0.98, 0.75, 0.64)
-	mat.ground_horizon_color = Color(0.76, 0.80, 0.91)
-	mat.ground_bottom_color = Color(0.48, 0.57, 0.77)
-	mat.sun_angle_max = 20.0
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/mountain_weather_sky.gdshader")
+	mat.set_shader_parameter(&"alpine", load("res://assets/scenery/west_alpine_parallax/MountDeborah.webp"))
+	mat.set_shader_parameter(&"glacier", load("res://assets/scenery/glacier_parallax/FarTitlis.webp"))
+	sky.process_mode = Sky.PROCESS_MODE_REALTIME
+	sky.radiance_size = Sky.RADIANCE_SIZE_256
 	sky.sky_material = mat
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
@@ -1157,7 +1157,7 @@ func _environment() -> void:
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.64, 0.71, 0.86)
 	env.fog_density = 0.003
-	env.fog_sky_affect = 0.2
+	env.fog_sky_affect = 0.09
 	env.glow_enabled = true
 	env.glow_intensity = 0.19
 	env.glow_hdr_threshold = 1.36
