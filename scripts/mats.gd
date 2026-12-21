@@ -616,6 +616,8 @@ static func jade_slated_wall(small:bool = false) -> Material:
 		m.set_shader_parameter("detail_normal",preload("res://assets/textures/cloud_dock_stone/footing_normal.webp"))
 		m.set_shader_parameter("has_normal_map",true)
 		m.set_shader_parameter("parallax",.010)
+		m.set_shader_parameter("snow_tex",preload("res://assets/shared/world_detail/snow_02_color.webp"))
+		m.set_shader_parameter("has_snow_tex",true)
 		return m)
 
 
@@ -632,6 +634,8 @@ static func jade_watergate_stone(kind: String) -> ShaderMaterial:
 		m.set_shader_parameter("has_normal_map",true)
 		m.set_shader_parameter("river_slate",kind=="wet")
 		m.set_shader_parameter("parallax",.0)
+		m.set_shader_parameter("snow_tex",preload("res://assets/shared/world_detail/snow_02_color.webp"))
+		m.set_shader_parameter("has_snow_tex",true)
 		return m)
 
 

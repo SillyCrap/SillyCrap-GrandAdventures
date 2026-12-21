@@ -22,3 +22,14 @@ Sources already in the project: [stone](../assets/textures/cloud_dock_stone/SOUR
 - Fixed route views: `godot --rendering-method gl_compatibility --script res://tests/jade_texture_sweep_views.gd -- /absolute/output`.
   The fixture uses the live builders and cropped local terrain samples;
   it is not a screenshot of a complete running campaign.
+
+## Water Gate powder follow-up
+
+The market and runnel use an isolated terrain mask for the bank's Snow 02
+photo, normal and roughness maps. Wider drifts use soft directional relief;
+smaller grains fade before the mip detail sparkles. Near actual water height,
+damp snow softens and darkens in irregular pockets. The new finish fades out
+into the previous terrain and does not affect stone treads, the water surface,
+collision, footprints or any snow behavior elsewhere. Jade bridge caps and
+wall caps reuse the existing scan; other architecture keeps its prior snow.
+Verify material bindings with `tests/jade_watergate_snow_qa.gd`.
