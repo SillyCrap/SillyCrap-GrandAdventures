@@ -66,12 +66,25 @@ func run() -> void:
 	var right_poses: Array[Quaternion] = []
 	var left_places: Array[Vector3] = []
 	var right_places: Array[Vector3] = []
+	var left_elbow: Array[Quaternion] = []
+	var right_elbow: Array[Quaternion] = []
+	var chest_lift: Array[Vector3] = []
+	var e_left := sk.find_bone("forearm.L")
+	var e_right := sk.find_bone("forearm.R")
+	var spine := sk.find_bone("spine")
+	var face := a.model.find_children("Meshy_AI_Cheeks*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var mouth := face.find_blend_shape_by_name(&"CheeksShout")
+	var beak_open: Array[float] = []
 	var collect := func():
 		if motion.beat == 3:
 			left_poses.append(sk.get_bone_pose_rotation(left_foot))
 			right_poses.append(sk.get_bone_pose_rotation(right_foot))
 			left_places.append(sk.get_bone_global_pose(left_foot).origin)
 			right_places.append(sk.get_bone_global_pose(right_foot).origin)
+			left_elbow.append(sk.get_bone_pose_rotation(e_left))
+			right_elbow.append(sk.get_bone_pose_rotation(e_right))
+			chest_lift.append(sk.get_bone_pose_position(spine))
+			beak_open.append(face.get_blend_shape_value(mouth))
 	motion.modification_processed.connect(collect)
 	var squad := int(game.folk.all.filter(func(n): return n.role == "chick").size())
 	Input.action_press("p1_jump")
@@ -135,14 +148,24 @@ func run() -> void:
 	var max_r := 0.0
 	var travel_l := 0.0
 	var travel_r := 0.0
+	var elbow_l := 0.0
+	var elbow_r := 0.0
+	var lift := 0.0
 	for i in left_poses.size():
 		max_l = maxf(max_l, left_poses[0].angle_to(left_poses[i]))
 		max_r = maxf(max_r, right_poses[0].angle_to(right_poses[i]))
 		travel_l = maxf(travel_l, left_places[0].distance_to(left_places[i]))
 		travel_r = maxf(travel_r, right_places[0].distance_to(right_places[i]))
+		elbow_l = maxf(elbow_l, left_elbow[0].angle_to(left_elbow[i]))
+		elbow_r = maxf(elbow_r, right_elbow[0].angle_to(right_elbow[i]))
+		lift = maxf(lift, chest_lift[0].distance_to(chest_lift[i]))
 	if not check(max_l > .31 and max_r > .31 and travel_l > .035 and travel_r > .035 and motion.beat == 0,
 			"Both feet must articulate through the rebound, then release cleanly on landing."):
 		return
+	if not check(elbow_l > .30 and elbow_r > .30 and lift > .041 and float(beak_open.max()) < .02,
+			"Both elbows and the chain's chest anchor must move without opening the beak: %s" % [[elbow_l, elbow_r, lift, beak_open.max()]]):
+		return
+	print("CHEEKS REBOUND: elbows %.0f°, %.0f°; chest/chain anchor %.3fm; beak stayed shut." % [rad_to_deg(elbow_l), rad_to_deg(elbow_r), lift])
 	print("CHEEKS ANKLES: %.0f°, %.0f°; planted release after %.3fm, %.3fm of rig-space travel." %
 			[rad_to_deg(max_l), rad_to_deg(max_r), travel_l, travel_r])
 	motion.modification_processed.disconnect(collect)

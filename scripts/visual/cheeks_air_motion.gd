@@ -5,7 +5,7 @@ enum Beat { REST, HOP, GATHER, REBOUND, LAND, BABY_LEAP }
 var beat: Beat = Beat.REST
 var age := 0.0
 var legs: Array[Vector3i] = []
-var wings: Array[int] = []
+var wings: Array[Vector2i] = []
 var torso := -1
 var tail := -1
 
@@ -16,7 +16,7 @@ func _ready() -> void:
 	tail = sk.find_bone("tail")
 	for side: String in ["L", "R"]:
 		legs.append(Vector3i(sk.find_bone("thigh." + side), sk.find_bone("shin." + side), sk.find_bone("foot." + side)))
-		wings.append(sk.find_bone("upperarm." + side))
+		wings.append(Vector2i(sk.find_bone("upperarm." + side), sk.find_bone("forearm." + side)))
 
 
 func enter(next: Beat) -> void:
@@ -73,6 +73,7 @@ func _process_modification_with_delta(_delta: float) -> void:
 	var kick := 0.0
 	var paddle := 0.0
 	var wing := 0.0
+	var chain_lift := 0.0
 	match beat:
 		Beat.HOP:
 			tuck = .68 * _pulse(t, .035, .16, .36)
@@ -88,6 +89,9 @@ func _process_modification_with_delta(_delta: float) -> void:
 			tuck = .46 * _pulse(t, .12, .26, .48)
 			paddle = .52 * _pulse(t, .055, .16, .47)
 			wing = -.32 * _pulse(t, .0, .065, .17) + .35 * _pulse(t, .11, .26, .55)
+			# Move the chest and chin together: the necklace is fused into
+			# this scan. Do not bend the beak or peel the chain from its UVs.
+			chain_lift = .064 * _pulse(t, .025, .142, .33) - .014 * _pulse(t, .29, .38, .50)
 		Beat.LAND:
 			tuck = .68 * _pulse(t, .0, .048, .18)
 			wing = .15 * _pulse(t, .013, .055, .17)
@@ -95,7 +99,8 @@ func _process_modification_with_delta(_delta: float) -> void:
 			tuck = .59 * _pulse(t, .005, .05, .16)
 			kick = .65 * _pulse(t, .0, .024, .069)
 			wing = .32 * _pulse(t, .01, .057, .14)
-	_rotate(sk, torso, Vector3.RIGHT, .11 * tuck - .06 * kick)
+	_rotate(sk, torso, Vector3.RIGHT, .11 * tuck - .06 * kick - 2.0 * maxf(0.0, chain_lift))
+	_raise(sk, torso, chain_lift)
 	_rotate(sk, tail, Vector3.RIGHT, .24 * tuck + .23 * paddle * sin(t * TAU * 4.4 - .55))
 	for i in legs.size():
 		var chain := legs[i]
@@ -107,11 +112,41 @@ func _process_modification_with_delta(_delta: float) -> void:
 		_rotate(sk, chain.y, Vector3.RIGHT, -tuck * 1.01 + kick * .19 - paddle * .47 * sin(a + .32))
 		_rotate(sk, chain.z, Vector3.RIGHT, tuck * .25 - kick * .48 - paddle * .77 * lag)
 		_rotate(sk, chain.z, Vector3.UP, handed * (.14 * tuck + .15 * paddle * lag))
-		_rotate(sk, wings[i], Vector3.FORWARD, handed * (wing + .12 * paddle * sin(a - .25)))
+		var arm := wings[i]
+		_rotate(sk, arm.x, Vector3.FORWARD, handed * (wing + .12 * paddle * sin(a - .25)))
+		# One horn leads, the other catches up. Fold the actual elbows in
+		# the gather, open outward on the boost, and let the grips follow.
+		var lag_t := t - float(i) * .036
+		match beat:
+			Beat.HOP:
+				var turn := _pulse(lag_t,.0,.091,.31)
+				_rotate(sk, arm.x, Vector3.UP, handed * .18 * turn)
+				_rotate(sk, arm.y, Vector3.RIGHT, -.24 * turn)
+			Beat.GATHER:
+				var close := _pulse(lag_t,.0,.123,.23)
+				_rotate(sk, arm.x, Vector3.UP, handed * .24 * close)
+				_rotate(sk, arm.y, Vector3.RIGHT, -.43 * close)
+			Beat.REBOUND:
+				var up := _pulse(lag_t,.025,.155,.40)
+				var windup := _pulse(lag_t,.0,.057,.13)
+				var settle := _pulse(lag_t,.31,.42,.55)
+				_rotate(sk, arm.x, Vector3.UP, handed * (.27 * windup - .39 * up + .16 * settle))
+				_rotate(sk, arm.x, Vector3.FORWARD, -.31 * handed * up)
+				_rotate(sk, arm.y, Vector3.RIGHT, -.52 * up + .20 * windup + .19 * settle)
+			Beat.LAND:
+				_rotate(sk, arm.y, Vector3.RIGHT, -.21 * _pulse(lag_t,.0,.053,.18))
 
 
 static func _pulse(t: float, start: float, high: float, end: float) -> float:
 	return smoothstep(start, high, t) * (1.0 - smoothstep(high, end, t))
+
+
+func _raise(sk: Skeleton3D, bone: int, height: float) -> void:
+	if bone < 0 or absf(height) < .0001:
+		return
+	var parent := sk.get_bone_parent(bone)
+	var basis := sk.get_bone_global_pose(parent).basis.orthonormalized() if parent >= 0 else Basis.IDENTITY
+	sk.set_bone_pose_position(bone, sk.get_bone_pose_position(bone) + basis.transposed() * Vector3.UP * height)
 
 
 func _rotate(sk: Skeleton3D, bone: int, axis: Vector3, angle: float) -> void:
