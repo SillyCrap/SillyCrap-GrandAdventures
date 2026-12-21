@@ -30,7 +30,7 @@ func run() -> void:
 	var rig := candidate.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
 	print("Bones ",rig.get_bone_count(),"; custom wrist indices ",rig.find_bone("chef_wrist.L"),", ",rig.find_bone("chef_wrist.R"))
 	var body := candidate.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-	assert(body.skin.get_bind_count() == 22)
+	assert(body.skin.get_bind_count() == 82)
 	var face_bone := rig.find_bone("head")
 	var face_before := rig.get_bone_global_pose(face_bone)
 	var w_before := {}
@@ -56,9 +56,11 @@ func run() -> void:
 		var a := rig.get_bone_global_pose(shoulder).origin
 		var b := rig.get_bone_global_pose(elbow).origin
 		var c := rig.get_bone_global_pose(wrist).origin
-		assert(absf(a.y - c.y) < .02 and a.distance_to(b) > .105 and b.distance_to(c) > .080)
+		assert(absf(a.y - b.y) < .001 and absf(a.y - c.y) < .001 and a.distance_to(b) > .105 and b.distance_to(c) > .080)
 		w_before[side] = c
 
+	var coat = load("res://tools/rig/chef_jacket_cloth.gd").new()
+	assert(coat.setup(rig))
 	var dir := OS.get_environment("CHEF_NEUTRAL_DIR")
 	for i in 6:
 		var p := [Vector3(.067,.54,3.6),Vector3(2.24,.76,3.3),Vector3(-2.38,.65,3.2),Vector3(2.6,.7,3.45),Vector3(.88,.78,1.40),Vector3(.73,.08,1.45)][i] as Vector3
@@ -75,7 +77,7 @@ func run() -> void:
 				var after := rig.get_bone_global_pose(rig.find_bone("chef_wrist."+side)).origin
 				assert(after.distance_to(w_before[side]) > .04)
 			assert(rig.get_bone_global_pose(face_bone).is_equal_approx(face_before))
-			print("CHEF NEUTRAL PASS: 22 bound joints, real shoulder/elbow/wrist chains, wrists move while the head stays fixed. Weighted paw entries: ", wrist_vertices)
+			print("CHEF NEUTRAL PASS: 82 bound joints, real shoulder/elbow/wrist chains, wrists move while the head stays fixed. Weighted paw entries: ", wrist_vertices)
 		if i>=4:
 			for b: int in rig.get_bone_count():
 				rig.reset_bone_pose(b)
@@ -133,4 +135,64 @@ func run() -> void:
 	for side: String in ["L","R"]:
 		assert(rig.get_bone_pose_rotation(rig.find_bone("chef_fur1." + side)).angle_to(fur_bend[side]) < .005)
 	print("CHEF FUR PASS: stationary fur responds to both wind directions, relaxes in calm, and resets on teleport")
+	# Verify actual garment bind weights, not just motion in unused guides.
+	var hem_bone := rig.find_bone("chef_coat_00_01")
+	var hem_bind := -1
+	for b in body.skin.get_bind_count():
+		if body.skin.get_bind_name(b) == "chef_coat_00_01" or body.skin.get_bind_bone(b) == hem_bone:
+			hem_bind=b
+			break
+	assert(hem_bind>=0)
+	var fabric_vertices := 0
+	for si in body.mesh.get_surface_count():
+		var ar := body.mesh.surface_get_arrays(si)
+		for k in ar[Mesh.ARRAY_BONES].size():
+			if ar[Mesh.ARRAY_BONES][k] == hem_bind and float(ar[Mesh.ARRAY_WEIGHTS][k])>.05:
+				fabric_vertices+=1
+	assert(fabric_vertices>10)
+	# Reinitialize at current world location after the unrelated fur teleport test.
+	coat.step(.25,Vector3.ZERO)
+	var fabric_peak := 0.0
+	var worst_edge := 1.0
+	var anchor := rig.get_bone_pose_position(rig.find_bone("chef_coat_03_07"))
+	var wrist_pose := rig.get_bone_pose_rotation(rig.find_bone("chef_wrist.R"))
+	for k in 120:
+		var fw := Vector3(8.0,0.0,1.6) if k<42 else (Vector3(-8.0,0.0,-1.6) if k<78 else Vector3.ZERO)
+		if k<56:
+			candidate.rotation.y=sin(float(k)*.11)*.54
+		coat.step(1.0/60.0,fw)
+		fabric_peak=maxf(fabric_peak,coat.peak_offset())
+		worst_edge=maxf(worst_edge,coat.max_edge_ratio())
+		assert(rig.get_bone_pose_position(rig.find_bone("chef_coat_03_07")).is_equal_approx(anchor))
+		assert(rig.get_bone_pose_rotation(rig.find_bone("chef_wrist.R")).is_equal_approx(wrist_pose))
+	assert(fabric_peak>.032 and fabric_peak<.10 and worst_edge<1.35)
+	assert(coat.peak_offset()<.032)
+	var reset_before: int=coat.resets
+	candidate.position.x+=12.0
+	coat.step(1.0/60.0,Vector3.ZERO)
+	assert(coat.resets==reset_before+1 and coat.peak_offset()<.001)
+	print("CHEF CLOTH PASS: %d hem weights; %.3f m peak fabric travel, %.3fx peak seam length, anchored sleeves and teleport reset" % [fabric_vertices,fabric_peak,worst_edge])
+	var clip_dir := OS.get_environment("CHEF_CLOTH_CLIP_DIR")
+	if DisplayServer.get_name() != "headless" and not clip_dir.is_empty():
+		candidate.position=Vector3.ZERO
+		candidate.rotation=Vector3.ZERO
+		coat.step(.25,Vector3.ZERO)
+		fur.step(rig,1.0/60.0,Vector3.ZERO)
+		cam.size=.90
+		cam.look_at_from_position(Vector3(.80,.67,3.2),Vector3(.066,.53,.055))
+		for frame in 111:
+			for substep in 2:
+				var t := float(frame*2+substep)/60.0
+				var turn := .51*smoothstep(.34, .78, t)-.85*smoothstep(1.01,1.52,t)+.34*smoothstep(1.84,2.30,t)
+				candidate.rotation.y=turn
+				var chest := rig.find_bone("chest")
+				rig.set_bone_pose_rotation(chest,rig.get_bone_rest(chest).basis.get_rotation_quaternion()*Quaternion(Vector3.FORWARD,-.12*sin(turn*2.0)))
+				var wind := Vector3(0,0,1.2)
+				wind+=Vector3(-6.4,1.0,4.2)*sin(PI*smoothstep(.25,1.49,t))
+				wind+=Vector3(7.0,1.6,4.8)*sin(PI*smoothstep(1.32,2.61,t))
+				coat.step(1.0/60.0,wind)
+				fur.step(rig,1.0/60.0,wind)
+			await process_frame
+			await RenderingServer.frame_post_draw
+			assert(root.get_texture().get_image().save_png(clip_dir.path_join("frame-%04d.png"%frame))==OK)
 	quit()

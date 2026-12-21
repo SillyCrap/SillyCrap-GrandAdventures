@@ -109,12 +109,12 @@ sides={}
 paw_roll=Rotation.from_rotvec([1.00,0,0]).as_matrix()
 fur_origins=[np.array([.218,0,-.024]),np.array([.249,0,-.026])]
 def paw_space(p,sign,shoulder):
-    return (p@paw_roll.T)*[sign,1,1]+shoulder+[0,-.009,.026]
+    return (p@paw_roll.T)*[sign,1,1]+shoulder+[0,0.,.026]
 
 for side,sign in [('L',-1),('R',1)]:
     shoulder=np.array([.064+sign*.151,.493,.090])
-    elbow=shoulder+np.array([sign*.124,-.005,.008])
-    wrist=shoulder+np.array([sign*.223,-.009,.026])
+    elbow=shoulder+np.array([sign*.124,0.,.008])
+    wrist=shoulder+np.array([sign*.223,0.,.026])
     sides[side]=(sign,shoulder,elbow,wrist)
     upper=node_by_name['upperarm.'+side]; fore=node_by_name['forearm.'+side]; wristidx=len(j['nodes'])
     j['nodes'].append({'name':'chef_wrist.'+side})
@@ -130,6 +130,36 @@ for side,sign in [('L',-1),('R',1)]:
         g=changes[wristidx].copy()
         g[:3,3]=paw_space(local_root,sign,shoulder)
         changes[node]=g
+# Square the base without flattening the paws. The donor's right foot sat
+# about 8 cm behind the left; split that correction across the two feet.
+stance={'L':np.array([.025,0.,-.041]),'R':np.array([.044,0.,.042])}
+for side,delta_foot in stance.items():
+    for label,amount in [('foot',1.0),('shin',.20)]:
+        node=node_by_name[f'{label}.{side}']
+        g=world(node).copy()
+        g[:3,3]+=delta_foot*amount
+        changes[node]=g
+# A coarse 4x15 cloth lattice maps to the original tailored panel chart.
+# The top guide row ends exactly at the armhole, so sleeves keep their rig weights.
+CLOTH_ROWS,CLOTH_COLS=4,15
+def coat_shape(v,u):
+    opening=.305+.215*(1-v)**1.6+.23*np.exp(-((v-.98)/.22)**2)
+    t=opening+(2*np.pi-2*opening)*u
+    yy=.278+v*.267+.008*np.cos(t*2+.55)*(1-v)**3
+    rx=np.interp(v,[0,.27,.58,.78,1],[.181,.192,.182,.163,.129])
+    rz=np.interp(v,[0,.35,.67,.85,1],[.187,.215,.174,.151,.121])
+    fold=.0038*np.sin(t*9+v*6)+.0021*np.cos(t*13-v*8)
+    return np.array([.066+(rx+fold)*np.sin(t),yy,.07+(rz+fold)*np.cos(t)]),t
+chest_node=node_by_name['chest']
+for rr in range(CLOTH_ROWS):
+    for cc in range(CLOTH_COLS):
+        index=len(j['nodes'])
+        j['nodes'].append({'name':f'chef_coat_{rr:02d}_{cc:02d}'})
+        j['nodes'][chest_node].setdefault('children',[]).append(index)
+        rig_joints.append(index)
+        g=world(chest_node).copy()
+        g[:3,3]=coat_shape(.5*rr/(CLOTH_ROWS-1),cc/(CLOTH_COLS-1))[0]
+        changes[index]=g
 new_parent={c:i for i,d in enumerate(j['nodes']) for c in d.get('children',[])}
 for n,g in changes.items():
     par=new_parent[n]
@@ -373,6 +403,14 @@ def primitive(p,n,uv1,ids,w,f,mat,colors=None):
     if colors is not None:a['COLOR_0']=accessor(colors.astype(np.float32),'VEC3')
     z={'attributes':a,'indices':accessor(f.astype(np.uint32).reshape(-1),'SCALAR'),'material':mat}
     prims.append(z)
+def coat_weights(v,u):
+    y=np.clip(2*v,0,1)*(CLOTH_ROWS-1)
+    x=np.clip(u,0,1)*(CLOTH_COLS-1)
+    r=min(int(y),CLOTH_ROWS-2);c=min(int(x),CLOTH_COLS-2)
+    a=y-r;b=x-c
+    return ([newbind[f'chef_coat_{k:02d}_{l:02d}'] for k,l in ((r,c),(r,c+1),(r+1,c),(r+1,c+1))],
+            [(1-a)*(1-b),(1-a)*b,a*(1-b),a*b])
+
 def tailored_jacket():
     """One open-front bodice, sewn to both sleeve rings on shared vertices."""
     ny,na=22,56
@@ -400,29 +438,19 @@ def tailored_jacket():
         return [chest,*ii[0,:3]], [1-w,*(ww[0,:3]*w)]
     def quad(a,b,c,d,flip=False):
         faces.extend([[a,d,b],[b,d,c]] if flip else [[a,b,d],[b,c,d]])
-    def pose_bound(p):
-        i,w=bind(p)
-        return i,w
-    def bd(point,c):
-        i,w=pose_bound(point)
-        return push(point,c,i,w)
+    def follow(point,c,parent):
+        return push(point,c,gi[parent],gw[parent])
     ids={}
     for iy in range(ny+1):
         v=iy/ny
         for ia in range(na+1):
             u=ia/na
-            opening=.305+.215*(1-v)**1.6+.23*np.exp(-((v-.98)/.22)**2)
-            t=opening+(2*np.pi-2*opening)*u
-            yy=.278+v*.267+.008*np.cos(t*2+.55)*(1-v)**3
-            rx=np.interp(v,[0,.27,.58,.78,1],[.181,.192,.182,.163,.129])
-            rz=np.interp(v,[0,.35,.67,.85,1],[.187,.215,.174,.151,.121])
-            fold=.0038*np.sin(t*9+v*6)+.0021*np.cos(t*13-v*8)
-            p=np.array([center[0]+(rx+fold)*np.sin(t),yy,center[1]+(rz+fold)*np.cos(t)])
+            p,t=coat_shape(v,u)
             wt=0.;side=None
             for sid,(lo,hi,a,b) in holes.items():
                 if lo<=iy<=hi and a<=ia<=b and (iy in (lo,hi) or ia in (a,b)):
                     wt=.53;side=sid;break
-            i,w=bind(p,wt,side)
+            i,w=coat_weights(v,u) if v<.5 else bind(p,wt,side)
             trim=max(np.exp(-((u)/.034)**2),np.exp(-((1-u)/.034)**2),.76*np.exp(-(v/.052)**2))
             ids[iy,ia]=push(p,cloth_color(t,v,.55*trim),i,w)
     for yj in range(ny):
@@ -448,7 +476,7 @@ def tailored_jacket():
             row=[]
             for k,t in enumerate(theta):
                 seam=.004*np.sin(t*3+span*39)+.0018*np.cos(t*7-span*10)
-                ctr=shoulder+[sign*span,-.010-span*.021,.023*form]
+                ctr=shoulder+[sign*span,-.002*form,.023*form]
                 p=ctr+np.array([0,(ry+seam)*np.cos(t),(rz+seam)*np.sin(t)])
                 if form<1:
                     seam_target=cp[k].copy();seam_target[0]+=sign*(span+.021)
@@ -470,7 +498,7 @@ def tailored_jacket():
             p=np.array(pp[i]).copy()
             p[[0,2]]+=(center-p[[0,2]])*.058
             p[1]+=(.007 if ib==2 else (-.013 if ib==3 else 0))
-            folded.append(bd(p,np.array(cc[i])*.57))
+            folded.append(follow(p,np.array(cc[i])*.57,i))
         for k in range(len(border)-1):
             quad(border[k],border[k+1],folded[k+1],folded[k],ib in (1,2))
     edges=Counter(tuple(sorted((a,b))) for tri in faces for a,b in zip(tri,np.roll(tri,-1)))
@@ -489,14 +517,15 @@ def tailored_jacket():
     print('CHEF COAT PASS:',len(links),'connected cloth vertices')
     # Small light brass buttons: put the fastenings on the placket, not the fur.
     for iy in (4,8,12):
-        p=np.array(pp[ids[iy,na-2]])
+        anchor=ids[iy,na-2]
+        p=np.array(pp[anchor])
         p[2]+=.006
         start=len(pp)
         c=np.array([.425,.258,.116])
-        hub=bd(p+[0,0,.004],c*1.19)
+        hub=follow(p+[0,0,.004],c*1.19,anchor)
         for k in range(12):
             t=k*np.pi/6
-            bd(p+[np.sin(t)*.008,np.cos(t)*.008,0],c)
+            follow(p+[np.sin(t)*.008,np.cos(t)*.008,0],c,anchor)
         for k in range(12):faces.append([hub,start+1+k,start+1+(k+1)%12])
     f=np.asarray(faces)
     p=np.asarray(pp)
@@ -518,6 +547,20 @@ used, remap=np.unique(ix[keep],return_inverse=True)
 # Remove the baked coat silhouette without punching holes in the torso scan:
 # reshape only the connected colored coat area beneath the new tailored shell.
 body_pos=pos.copy()
+for side,delta_foot in stance.items():
+    bind_ids=[newbind[f'{n}.{side}'] for n in ['thigh','shin','foot']]
+    used_on_leg=(np.isin(ji,bind_ids)*jw).sum(1)
+    blend=np.clip((.222-pos[:,1])/.156,0,1)
+    blend=blend*blend*(3-2*blend)*np.clip(used_on_leg*1.9,0,1)
+    body_pos+=blend[:,None]*delta_foot
+feet_moved=np.linalg.norm(body_pos-pos,axis=1)>.001
+front=[]
+for side in ['L','R']:
+    paw=(pos[:,1]<.065) & ((pos[:,0]<.066) if side=='L' else (pos[:,0]>=.066))
+    front.append(float(np.quantile(body_pos[paw,2],.92)))
+assert abs(front[0]-front[1])<.027, 'toe fronts should land across the same plane'
+print('CHEF STANCE PASS: front toe difference %.3f m'%abs(front[0]-front[1]))
+
 cx,cz=.066,.07
 vx,vy,vz=pos.T
 vclr=paint(uv)
@@ -574,7 +617,7 @@ for loop in loops(keep,~keep):
 # Preserve unaffected normals and weld shading only on the reformed area.
 base_tri=remap.reshape(-1,3)
 reformed=np.any((coat|mask)[used][base_tri],axis=1)
-affected=np.unique(base_tri[reformed])
+affected=np.unique(base_tri[reformed | np.any(feet_moved[used][base_tri],axis=1)])
 body_n=nor[used].copy()
 normals_new=with_normal(body_pos[used],base_tri)
 body_n[affected]=normals_new[affected]

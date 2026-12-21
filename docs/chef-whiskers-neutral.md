@@ -5,8 +5,13 @@ prototype removes the fused paw from the cheek and closes the new cut
 boundaries. The hat, expression, tail and reusable body geometry retain
 their original textures. It is not a full-body remesh. The jacket replaces
 the old fused coat silhouette with a single sewn garment, including connected
-sleeve openings, turned cuffs, an open front and brass buttons. Bake/inspect
-both sleeve bends before switching the production scene.
+sleeve openings, turned cuffs, an open front and brass buttons. A 60-guide
+cloth mesh drives the lower bodice, lining and buttons. The shoulders and
+cuffs stay skinned to the rig. The hem and front lag behind a turn, flutter
+in wind and settle when it drops. A tapered chest collision proxy keeps
+the moving guides outside the torso. The test includes a teleport reset.
+The planted feet are stagger-corrected in the actual mesh and at their
+pivots, and both forelimbs now share a level shoulder-to-wrist rest line.
 
 Both shoulders, elbows and wrists can bend independently from the T-pose.
 Each paw has a new closed mesh with four rounded toes and a central pad.
@@ -30,12 +35,15 @@ CHEF_NEUTRAL=/tmp/chef_neutral.glb godot --headless --script res://tests/chef_ne
 ```
 
 For screenshots, omit `--headless` and set `CHEF_NEUTRAL_DIR` to an
-existing output directory. The generator rejects output inside assets
-and verifies the exact source scan. The native test checks all 22
+existing output directory. Set `CHEF_CLOTH_CLIP_DIR` to a second directory
+to capture 111 frames of a scripted 30 fps turn-and-gust preview. The generator rejects output inside assets
+and verifies the exact source scan. The native test checks all 82
 skin binds, independent arm motion, a fixed head during arm flex,
 weighted fur tips, opposing gusts on stationary paws, settling in calm,
-and a teleport reset. The mesh generator checks that both sleeves and
-the bodice share one connected cloth surface.
+and a teleport reset. The jacket test measured 7.7 cm of hem travel with
+a maximum seam-length ratio of 1.081 under its scripted gust and turn.
+The mesh generator checks that both sleeves and the bodice share one
+connected cloth surface.
 
 ## Before shipping
 
