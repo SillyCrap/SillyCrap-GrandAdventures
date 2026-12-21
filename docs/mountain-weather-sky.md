@@ -24,3 +24,26 @@ materials keep their ordinary direct shadows and window light.
 Validation:
 - `godot --headless --path . --rendering-method gl_compatibility -s tests/mountain_horizon_qa.gd` verifies real two-seat startup, that both views use the live sky, aligned sun and sky, low-sun window output, and blizzard coverage.
 - `tests/mountain_horizon_views.gd` generates matched views from cropped production location builders (not full-map gameplay captures). Pass an output directory after `--`. Actual phone and Steam Deck frame pacing remain unverified.
+
+## Four directions and the eastern foothills
+
+The desktop skyline uses four distinct credited alpine photographs, rather
+than relying on repeated silhouettes. Denali Buttress fills the western
+sector and the Spires far-range photograph fills the opposite shoulder;
+Mount Deborah and Far Titlis stay in their existing sectors. They share the
+same dusk, haze and grade. Two distant virtual depths make nearer ranges shift more than farther ones as the camera travels, instead of pinning the photos to the lens. The handheld starting tier keeps two source images
+for the background; it still wraps continuously rather than blanking a sector.
+
+Alf's eastern vista adds Frostfold Hamlet and fictional honeyweed terraces
+using two nearly 2K-wide alpha images. The cards are baked from the game's own
+detailed timber and snow assets, have fixed outward-facing angles and sit on
+their own shaped hillside shelves. No map changes, collision, crossing or
+harvestable objects. Both platforms use the existing proximity streamer so
+the new textures unload when all local cameras leave. A camera viewing the
+hillside at an oblique angle sees the original meshes rather than two cards
+swiveling together.
+
+`tests/eastern_folds_qa.gd` checks finite card placement, the two new
+footings, correct front orientation, no collision, texture residency and
+release, and keeps the older distant room geometry under the roofs rather than above the city. `tests/eastern_folds_views.gd` captures the production east vista at
+daylight and sunset and four compass headings from the same review point.

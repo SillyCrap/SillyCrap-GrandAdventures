@@ -1145,6 +1145,12 @@ func _environment() -> void:
 	mat.shader = preload("res://shaders/mountain_weather_sky.gdshader")
 	mat.set_shader_parameter(&"alpine", load("res://assets/scenery/west_alpine_parallax/MountDeborah.webp"))
 	mat.set_shader_parameter(&"glacier", load("res://assets/scenery/glacier_parallax/FarTitlis.webp"))
+	# Keep the two additional high-resolution scans off the handheld base
+	# budget; the field itself still renders at the active view resolution.
+	if not _mobile_mode() and not OS.has_feature("ios"):
+		mat.set_shader_parameter(&"western_crags", load("res://assets/scenery/west_alpine_parallax/DenaliButtress.webp"))
+		mat.set_shader_parameter(&"northern_ridge", load("res://assets/scenery/spires_parallax/FarRidgePhoto.webp"))
+		mat.set_shader_parameter(&"four_ranges", true)
 	sky.process_mode = Sky.PROCESS_MODE_REALTIME
 	sky.radiance_size = Sky.RADIANCE_SIZE_256
 	sky.sky_material = mat

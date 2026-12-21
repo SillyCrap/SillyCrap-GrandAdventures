@@ -24,6 +24,14 @@ const HALF_GRID := 108
 const GRID_ROWS := 144
 const GRID_BACK := 128.0
 const CITY_SITES := [Vector2(-32,246),Vector2(109,309)]
+# u, v, target ground, sprite width, trimmed aspect ratio. All are outside
+# the traversable east border, and offset from the two existing towns.
+const SCENIC_FOLDS := [
+	[Vector2(-93.0,293.0),68.0,39.0,2.66,"FrostfoldHamlet","Frostfold-Hamlet.webp"],
+	[Vector2(40.0,278.0),67.0,44.0,2.29,"HoneyweedTerraces","Honeyweed-Terraces.webp"],
+]
+const FOLD_TEXTURE_DIR := "res://assets/scenery/distant_folds/"
+const FOLD_SHADER := preload("res://shaders/eastern_fold_parallax.gdshader")
 const VIEW_SHADE := """
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
@@ -108,6 +116,7 @@ var _scree := FastNoiseLite.new()
 var _ravines := FastNoiseLite.new()
 var _materials: Array[ShaderMaterial] = []
 var _weather_timer := 0.0
+var fold_cards: Node3D
 var _game: Node
 var _cloud_sea: Node3D
 var _cloud_turtle: Node3D
@@ -144,6 +153,52 @@ func build() -> Node3D:
 	_cloud_turtle=CLOUD_TURTLE.new().build(TURTLE_ORBIT,Vector3(CROSS.x,0.,CROSS.y),TURTLE_VIEW,53.5,.47)
 	add_child(_cloud_turtle)
 	return self
+
+
+## A fixed-angle pair of photo cards, not sprites that swivel under the
+## player. Actual geometry depth and hillside footings keep them anchored.
+## Runtime streaming uses the same camera regions as the nearby ridge cards.
+func add_fold_cards(level: Node3D, stream := true) -> Node3D:
+	if fold_cards:
+		return fold_cards
+	var group:=Node3D.new()
+	group.name="EasternFoldParallaxCards"
+	var paths:=PackedStringArray()
+	for row in SCENIC_FOLDS:
+		var uv: Vector2=row[0]
+		var base:=_surface_at(uv.x,uv.y)
+		var face:=Vector3(TURTLE_VIEW.x-base.x,0.,TURTLE_VIEW.z-base.z).normalized()
+		var span:=float(row[2])
+		var height:=span/float(row[3])
+		var art:=ShaderMaterial.new()
+		art.shader=FOLD_SHADER
+		var card:=MeshInstance3D.new()
+		card.name=String(row[4])
+		card.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var plane:=QuadMesh.new()
+		plane.size=Vector2(span,height)
+		card.mesh=plane
+		card.transform=Transform3D(Basis(Vector3.UP.cross(face),Vector3.UP,face),
+			base+Vector3.UP*(height*.5-1.6)+face*.34)
+		card.material_override=art
+		group.add_child(card)
+		paths.append(FOLD_TEXTURE_DIR+String(row[5]))
+	add_child(group)
+	fold_cards=group
+	if stream:
+		var manager=load("res://scripts/photo_vista_residency.gd").for_level(level,true,true)
+		var enter:=Vector3(56.,25.,56.)
+		var keep:=Vector3(64.,31.,64.)
+		if manager and manager.register(group,paths,AABB(TURTLE_VIEW-enter,enter*2.0),AABB(TURTLE_VIEW-keep,keep*2.0)):
+			return group
+		group.visible=false
+	else:
+		for i in paths.size():
+			var card: MeshInstance3D=group.get_child(i)
+			var art:=card.material_override as ShaderMaterial
+			art.set_shader_parameter(&"ridge_image",load(paths[i]))
+			art.set_shader_parameter(&"photo_residency",1.0)
+	return group
 
 
 func dress_neighbor_ranges(scenery: Node3D) -> void:
@@ -183,6 +238,12 @@ func _process(dt: float) -> void:
 		mat.set_shader_parameter("weather_strength",strength)
 		mat.set_shader_parameter("sunward",light.global_basis.z.normalized())
 	var toward_sun := light.global_basis.z.normalized()
+	if fold_cards:
+		for panel: MeshInstance3D in fold_cards.get_children():
+			var art := panel.material_override as ShaderMaterial
+			art.set_shader_parameter(&"weather_tint",env.fog_light_color)
+			art.set_shader_parameter(&"weather_strength",strength)
+			art.set_shader_parameter(&"sun_dusk",_game.day.dusk() if _game.day else 0.0)
 	_cloud_sea.weather(env.fog_light_color,toward_sun)
 	_cloud_turtle.weather(env.fog_light_color,toward_sun)
 	# Both photographic layers use the same time-of-day air and cloud palette
@@ -265,6 +326,11 @@ func _elevation(u: float, v: float) -> float:
 		var shelf := 51.0 if i==0 else 68.0
 		var grade := shelf + (u-s.x)*.046+(v-s.y)*.13
 		backdrop = lerpf(backdrop,grade,1.0-smoothstep(27.0,55.0,sdist))
+	for fold in SCENIC_FOLDS:
+		var pad: Vector2 = fold[0]
+		var local := Vector2((u-pad.x)/1.29,v-pad.y)
+		var bank := 1.0-smoothstep(20.0,39.0,local.length())
+		backdrop=lerpf(backdrop,float(fold[1])+local.x*.025+local.y*.11,bank)
 	# No landscape intrudes into the playable eastern bounds or covers the
 	# cliff fall at the end of the farm. The silhouette has a buried skirt.
 	return lerpf(-70.0,backdrop,smoothstep(278.0,327.0,p.x)*smoothstep(128.0,181.0,v))
@@ -427,8 +493,8 @@ static func _house(st: SurfaceTool, p: Vector3, size: Vector3, wall: Color, tile
 		# One cheap shared room silhouette per story. From the overlook
 		# these windows are a few pixels; avoid spotlights and extra draws.
 		var tint:=Color(.43,.26,.13,0.) if k==0 else Color(.67,.45,.25,0.)
-		_box(st,p+Vector3(w*.10,y-.10,-d*.09),Vector3(w*.31,.68,d*.39),tint)
-		_box(st,p+Vector3(0,y-.39,0.),Vector3(w-.24,.11,d-.24),Color(.52,.33,.19,0.))
+		_box(st,Vector3(p.x+w*.10,y-.10,p.z-d*.09),Vector3(w*.31,.68,d*.39),tint)
+		_box(st,Vector3(p.x,y-.39,p.z),Vector3(w-.24,.11,d-.24),Color(.52,.33,.19,0.))
 	var lip:=p+Vector3(0,size.y+.03,0)
 	_roof(st,lip,Vector2(w+1.13,d+1.09),1.08+w*.17,tile)
 

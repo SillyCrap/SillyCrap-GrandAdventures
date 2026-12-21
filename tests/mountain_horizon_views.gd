@@ -57,7 +57,7 @@ func run() -> void:
 	crop.sample(field,Rect2(58.,-37.,67.,60.))
 	crop.free()
 	stage.add_child(load("res://scripts/glacier_tarn.gd").new().build(field))
-	await views(game,cam,"Glacier overlook",Vector3(73.45,27.0,0.6),Vector3(130.,29.,-68.),args[0])
+	await views(game,cam,"Glacier overlook",Vector3(74.1,43.8,4.3),Vector3(130.,43.0,-68.),args[0])
 	day.free()
 	hud.free()
 	game.free()

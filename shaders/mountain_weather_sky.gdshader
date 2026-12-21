@@ -6,6 +6,9 @@ shader_type sky;
 // never displacing the real terrain or landmark-specific parallax.
 uniform sampler2D alpine : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D glacier : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D western_crags : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D northern_ridge : source_color, filter_linear_mipmap, repeat_disable;
+uniform bool four_ranges = false;
 uniform vec3 sun_dir = vec3(-.54,.45,.71);
 uniform float dusk : hint_range(0.0, 1.0) = 0.0;
 uniform float overcast : hint_range(0.0, 1.0) = .28;
@@ -21,6 +24,16 @@ vec4 cloud_layer(vec2 p, vec2 sun_step, float mask, float warmth) {
 	vec3 day=mix(vec3(.235,.32,.43),vec3(1.15,1.18,1.20),shade);
 	vec3 red=mix(vec3(.025,.018,.042),mix(vec3(.58,.068,.067),vec3(1.25,.255,.072),warmth),shade*shade);
 	return vec4(mix(day,red,dusk),cover);
+}
+
+// Intersect a virtual sphere around the map, not a static view-direction
+// decal. A walk on the ridge produces less motion than a ferry, and the
+// nearer silhouettes shift more than the ranges behind them.
+vec3 parallax_ray(vec3 view, vec3 eye, float radius) {
+	vec3 offset=eye-vec3(0.0,62.0,-417.0);
+	float d=dot(offset,view);
+	float reach=-d+sqrt(max(1.0,d*d+radius*radius-dot(offset,offset)));
+	return normalize(offset+view*reach);
 }
 
 vec4 ridge(sampler2D photo, float a, float y, float center, float width,
@@ -69,7 +82,11 @@ void sky() {
 			vec4 cloud=cloud_layer(p,step_to_sun,smoothstep(.105,.255,y),pow(glow,3.0));
 			sky_color=mix(sky_color,cloud.rgb,cloud.a);
 		}
-		if (y < .26) {
+		if (y < .30) {
+			vec3 far_ray=parallax_ray(ray,POSITION,5250.0);
+			vec3 mid_ray=parallax_ray(ray,POSITION,3350.0);
+			float afar=atan(far_ray.x,-far_ray.z);
+			float amid=atan(mid_ray.x,-mid_ray.z);
 			// A low continuous skyline fills the gaps between the photo
 			// ranges. Composition is periodic and wraps while turning.
 			float peaks=.016+sin(a*5.0+.5)*.014+sin(a*11.0-.8)*.008+
@@ -77,13 +94,21 @@ void sky() {
 			float far_alpha=(1.0-smoothstep(peaks-.003,peaks+.002,y))*
 				smoothstep(-.23,-.03,y)*(.67-overcast*.48);
 			sky_color=mix(sky_color,air*mix(.79,.58,dusk),far_alpha);
-			vec4 r=ridge(alpine,a,y,0.62,2.57,.123,air,.82,1.0);
+			vec4 r=ridge(alpine,afar,far_ray.y,0.62,2.57,.123,air,.82,1.0);
 			sky_color=mix(sky_color,r.rgb,r.a*(1.0-overcast*.79));
-			r=ridge(glacier,a,y,2.12,2.38,.095,air,.92,1.0);
+			r=ridge(glacier,amid,mid_ray.y,2.12,2.38,.095,air,.92,1.0);
 			sky_color=mix(sky_color,r.rgb,r.a*(1.0-overcast*.79));
-			r=ridge(alpine,a,y,-2.63,2.49,.098,air,.77,-1.0);
+			if (four_ranges) {
+				r=ridge(western_crags,afar,far_ray.y,-2.63,2.49,.099,air,.86,1.0);
+			} else {
+				r=ridge(alpine,afar,far_ray.y,-2.63,2.49,.098,air,.77,-1.0);
+			}
 			sky_color=mix(sky_color,r.rgb,r.a*(1.0-overcast*.79));
-			r=ridge(glacier,a,y,-1.03,2.47,.153,air,.85,-1.0);
+			if (four_ranges) {
+				r=ridge(northern_ridge,amid,mid_ray.y,-1.03,2.47,.142,air,.87,1.0);
+			} else {
+				r=ridge(glacier,amid,mid_ray.y,-1.03,2.47,.153,air,.85,-1.0);
+			}
 			sky_color=mix(sky_color,r.rgb,r.a*(1.0-overcast*.79));
 		}
 		// Thin banks sit in front of the distant range bases rather than

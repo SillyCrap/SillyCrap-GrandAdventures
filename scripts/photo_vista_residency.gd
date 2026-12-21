@@ -1,5 +1,6 @@
 extends Node
-## Shared desktop-only residency for photographic vistas. A level owns one
+## Shared residency for photographic vistas. Existing mountain cards are
+## desktop-only; an individual small scenic zone can opt into mobile. A level owns one
 ## manager, and the game explicitly supplies each local rendering viewport.
 ## Movement and visibility remain owned by the existing range shaders.
 const NODE_NAME := "PhotoVistaResidency"
@@ -12,8 +13,8 @@ var _zones := {}       # instance id -> region description; never retains viewpo
 var _jobs := {}        # path -> one outstanding ResourceLoader request or its result
 var _elapsed := 0.0
 
-static func for_level(level: Node3D, enabled := true) -> Node:
-	if not enabled or OS.has_feature("android") or OS.has_feature("ios"):
+static func for_level(level: Node3D, enabled := true, allow_handheld := false) -> Node:
+	if not enabled or (not allow_handheld and (OS.has_feature("android") or OS.has_feature("ios"))):
 		return null
 	var manager := level.get_node_or_null(NODE_NAME)
 	if manager:
