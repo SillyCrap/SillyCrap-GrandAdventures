@@ -3,6 +3,7 @@ class_name CloudDock
 ## Timber terminal at the end of Ridge. The central boarding path and the east shrine exit stay open.
 
 const HARBOR_ART := preload("res://scripts/dock_harbor_art.gd")
+const CLOSED_MONITOR := preload("res://scripts/visual/closed_room.gd")
 const WINDOW_ROOMS := preload("res://scripts/visual/window_rooms.gd")
 const STONE_FINISH := preload("res://scripts/visual/atlas_stone_material.gd")
 const EAST_STONE_COLOR := preload("res://assets/textures/cloud_dock_stone/footing_albedo.webp")
@@ -584,11 +585,18 @@ func _freight_shelter(at: Vector3) -> void:
 	for z: float in [-2.06,-0.71,0.65,1.97]:
 		details.cloth_panel(Vector3(-2.46,3.18,z-0.34),Vector3(-2.46,3.18,z+0.42),0.30,
 			Color(0.65,0.19,0.12) if z<0.0 else Color(0.58,0.7,0.68))
+	var roof_monitor:=CLOSED_MONITOR.new()
 	for x: float in [-1.05,0.35]:
-		details.box(Vector3(x,4.61,0),Vector3(0.09,0.48,4.38),Mats.paper(0.62))
+		var side:=signf(x+.35)
+		roof_monitor.pane(Vector3(x-side*.041,4.61,0.),4.38,.48,false,Basis(Vector3.UP,side*PI*.5))
 		for z: float in [-2.13,-1.42,-0.71,0,0.71,1.42,2.13]:
 			details.box(Vector3(x,4.62,z),Vector3(0.17,0.60,0.11),dark)
 		details.box(Vector3(x,4.87,0),Vector3(0.18,0.16,4.58),cedar)
+	roof_monitor.furniture.box(Vector3(-.35,4.37,0.),Vector3(1.34,.075,4.40),Color("#927155"))
+	roof_monitor.furniture.box(Vector3(-.35,4.86,0.),Vector3(1.37,.075,4.41),Color("#644934"))
+	for z in [-1.90,-.69,.69,1.90]:
+		roof_monitor.furniture.box(Vector3(-.35,4.65,z),Vector3(1.35,.096,.17),Color("#ac784e"))
+	roof_monitor.install(body)
 	# Visible freight authority reads from the covered, uphill loading aisle.
 	var identity := Node3D.new()
 	identity.position = Vector3(-2.56,2.78,0)

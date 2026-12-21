@@ -69,6 +69,28 @@ func pane(at:Vector3,w:float,h:float,honey:=false,turn:=Basis.IDENTITY)->void:
 		panes.add_vertex(at+turn*Vector3((uv.x-.5)*w,(uv.y-.5)*h,0.))
 
 
+## Tall casements use the same header, frame radius and seven segments
+## as their masonry jambs. The containing wall has a rectangular cut,
+## then opaque corner spandrels fitted around this rounded head.
+func arch(at:Vector3,radius:float,height:float,honey:=false)->void:
+	var shaft:=height-radius
+	var center:=at+Vector3.UP*shaft
+	var verts:Array[Vector3]=[
+		at-Vector3.RIGHT*radius,center-Vector3.RIGHT*radius,at+Vector3.RIGHT*radius,
+		at+Vector3.RIGHT*radius,center-Vector3.RIGHT*radius,center+Vector3.RIGHT*radius,
+	]
+	for j in 7:
+		var t0:=PI*float(j)/7.
+		var t1:=PI*float(j+1)/7.
+		verts.append_array([center,center+radius*Vector3(cos(t0),sin(t0),0.),
+			center+radius*Vector3(cos(t1),sin(t1),0.)])
+	for pt in verts:
+		panes.set_color(Color(1. if honey else 0.,0.,0.,1.))
+		panes.set_normal(Vector3.BACK)
+		panes.set_uv(Vector2(.5+(pt.x-at.x)/(radius*2.),(pt.y-at.y)/height))
+		panes.add_vertex(pt)
+
+
 func furnish(mid:Vector3,size:Vector3,kind:int,side_windows:=false)->void:
 	var floor_y:=mid.y-size.y*.5+.055
 	var boards:=Color("#9f8064")

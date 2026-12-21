@@ -101,6 +101,14 @@ The largest woven hives also share one upper shelf alcove between paired opening
 The Brassworks' closed loft uses all twelve old openings into one store
 room; the playable workshop below has not been covered with fake glass.
 
+The Jade upper guilds, upper passage links and enclosed cedar annex now
+have shared interiors behind the original arches and timber divisions.
+The Crooked Main Street lofts use shared storage rooms while the already
+walkable workshops remain unchanged. Both faces of each Cloud Dock
+clerestory look through to the same roof framing. Imported models with
+baked-in windows (notably the Cat Cargo Shed) still need individual
+geometry inspection before cutting in a room.
+
 ## Checks
 
 `tests/window_room_qa.gd` checks the live templates' bindings and Dawn →

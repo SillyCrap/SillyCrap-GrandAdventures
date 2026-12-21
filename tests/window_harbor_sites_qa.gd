@@ -34,6 +34,10 @@ func run()->void:
 		push_error("Live harbors not loaded")
 		quit(3)
 		return
+	var monitor:=dock.get_node("RecessedClosedGlass") as MeshInstance3D
+	var shell:=monitor.mesh.surface_get_arrays(0)
+	assert(shell[Mesh.ARRAY_VERTEX].size()==12 and dock.has_node("SharedClosedInterior"))
+	assert(shell[Mesh.ARRAY_NORMAL][0].dot(shell[Mesh.ARRAY_NORMAL][6])<-.999)
 	var office:=dock.get_node("ParallaxRoomPanes") as MeshInstance3D
 	var refuge:=bear.find_child("ParallaxRoomPanes",true,false) as MeshInstance3D
 	for row in [[office,2,"Cloud Dock"],[refuge,3,"Bear Wharf"]]:

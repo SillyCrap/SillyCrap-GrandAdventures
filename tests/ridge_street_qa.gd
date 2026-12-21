@@ -20,6 +20,11 @@ func run() -> void:
 	if not street or street.doors.size()!=4:
 		quit(1)
 		return
+	for code in [1,3]:
+		var loft:=street.get_node("ClosedRidgeLoft%d"%code) as Node3D
+		assert(loft and loft.has_node("SharedClosedInterior"))
+		var glass:=loft.get_node("RecessedClosedGlass") as MeshInstance3D
+		assert(glass.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()==18)
 	var origin: Vector3 = street.global_position
 	var route := PackedVector3Array()
 	route.append(Vector3(-139.94,high.land_face_y(-139.94,-528.91),-528.91))

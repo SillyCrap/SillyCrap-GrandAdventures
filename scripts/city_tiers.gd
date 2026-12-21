@@ -1,5 +1,6 @@
 extends Node3D
 class_name CityTiers
+const CLOSED_ROOM_WINDOWS := preload("res://scripts/visual/closed_room.gd")
 ## Jade Valley grows up the hill (docs/refs/world_map.jpg: the great city climbing the mountain's foot): three
 ## walled terraces stepping up the valley's east slope above the city, each a street of limewashed guild houses and stone arcades behind a stone retaining wall, stone stairs up the middle, lanterns strung along the
 ## fronts, and on the top terrace a tall pagoda you can see from all over the valley.
@@ -229,12 +230,14 @@ func _guild_house(storeys: int, tier: int, plot: int) -> Node3D:
 	var d := 4.6
 	var hi := 3.20 if storeys == 1 else 5.89
 	_guild_solid(house, Vector3(5.25, 0.58, 4.9), Vector3(0, 0.29, 0), basalt)
-	_guild_solid(house, Vector3(w, hi - 0.58, 4.39), Vector3(0, (hi+0.58)*0.5, -0.08), plaster if plot % 2 == 0 else plaster_pale)
+	var room:=CLOSED_ROOM_WINDOWS.new()
+	var openings:Array[Rect2]=[]
+	var finish:Material=plaster if plot%2==0 else plaster_pale
 	# Taller guild halls add an off-centre upper bay against the cliff side.
 	if storeys == 2:
 		_guild_solid(house, Vector3(w+0.07, 0.18, d+0.02), Vector3(0, 3.0, -0.02), stone)
 		for side: float in [-1.0,1.0]:
-			_guild_arch(house, side * 1.02, 3.75, 0.41, 0.94, stone, lit, wood, 2.12, false)
+			_guild_arch(house, side * 1.02, 3.75, 0.41, 0.94, stone, lit, wood, 2.12, false, room, openings, finish)
 	# Ground floor: low streets have one deep gate and sandstone jambs.
 	# More public guilds have a two-bay arcade. The masonry backing and
 	# slender piers all fit inside the old solid building footprint.
@@ -248,7 +251,22 @@ func _guild_house(storeys: int, tier: int, plot: int) -> Node3D:
 			_gallery_box(house, Vector3(0.50 - 0.06*(j%2),0.12,0.51), Vector3(x,0.88+0.54*j,2.035),stone)
 	if centers.size() == 1:
 		for side: float in [-1.0,1.0]:
-			_guild_arch(house, side*1.66, 1.22, 0.40, 0.96, stone, lit, wood, 2.1, false)
+			_guild_arch(house, side*1.66, 1.22, 0.40, 0.96, stone, lit, wood, 2.1, false, room, openings, finish)
+
+	# Some two-door guilds only have a top row of glazing. Those without
+	# any window stay solid rather than gaining false entry points.
+	if not openings.is_empty():
+		for part:AABB in CLOSED_ROOM_WINDOWS.shell(Vector3(0,(hi+.58)*.5,-.08),Vector3(w,hi-.58,4.39),openings):
+			_gallery_box(house,part.size,part.get_center(),finish)
+		if centers.size()==1:
+			room.furnish(Vector3(0,1.79,-.08),Vector3(w,2.42,4.39),2)
+		if storeys==2:
+			room.furnish(Vector3(0,(3.09+hi)*.5,-.08),Vector3(w,hi-3.09,4.39),1)
+			if centers.size()!=1:
+				_gallery_box(house,Vector3(w-.12,.12,4.3),Vector3(0,3.06,-.08),wood)
+		room.install(house)
+	else:
+		_guild_solid(house,Vector3(w,hi-.58,4.39),Vector3(0,(hi+.58)*.5,-.08),finish)
 	# Huizhou-inspired horse-head firewalls alternate with side-ridged workshops,
 	# not the repeated four-corner pagoda form. Roofs are two planar quads.
 	var cross_gable := (plot + tier) % 3 == 1
@@ -346,7 +364,7 @@ func _guild_fabric(host: Node3D, tier: int, plot: int) -> void:
 
 
 func _guild_arch(host: Node3D, x: float, y: float, radius: float, tall: float,
-		mat: Material, lit: Material, dark: Material, z: float, entry: bool) -> void:
+		mat: Material, lit: Material, dark: Material, z: float, entry: bool, room=null, openings:=[], fill:Material=null) -> void:
 	var shaft := tall-radius
 	var thickness := 0.23 if entry else 0.12
 	for side: float in [-1.0,1.0]:
@@ -369,17 +387,31 @@ func _guild_arch(host: Node3D, x: float, y: float, radius: float, tall: float,
 		var outer_b := pivot+u*(radius+k)
 		_guild_quad(ring,inner_a,inner_b,outer_b,outer_a)
 		_guild_quad(ring,inner_b,inner_a,inner_a-Vector3(0,0,0.17),inner_b-Vector3(0,0,0.17))
-		_guild_triangle(inside,pane,pane+u*radius,pane+v*radius)
+		if room==null:
+			_guild_triangle(inside,pane,pane+u*radius,pane+v*radius)
+		elif fill:
+			var cap:=Vector3(x,y+shaft,2.115)
+			var va:=cap+v*radius
+			var vb:=cap+u*radius
+			_guild_quad(inside,va,vb,Vector3(vb.x,y+tall,cap.z),Vector3(va.x,y+tall,cap.z))
 	if entry:
 		_gallery_box(host,Vector3(2.0*radius,shaft,0.095),Vector3(x,y+shaft*0.5,z-0.03),dark)
 		_gallery_box(host,Vector3(0.065,shaft,0.10),Vector3(x,y+shaft*0.5,z+0.04),mat)
 	else:
-		_gallery_box(host,Vector3(2.0*radius,shaft,0.075),Vector3(x,y+shaft*0.5,z-0.02),lit)
+		if room==null:
+			_gallery_box(host,Vector3(2.0*radius,shaft,0.075),Vector3(x,y+shaft*0.5,z-0.02),lit)
+		else:
+			if fill:
+				openings.append(Rect2(x-radius,y,radius*2.,tall))
+			room.arch(Vector3(x,y,2.082 if fill else z-.045),radius,tall)
 		_gallery_box(host,Vector3(0.045,tall,0.06),Vector3(x,y+tall*0.5,z+0.06),dark)
 		for row: float in [0.26,0.52,0.71]:
 			_gallery_box(host,Vector3(radius*1.6,0.038,0.057),Vector3(x,y+tall*row,z+0.066),dark)
 	_guild_shell(host,ring,mat)
-	_guild_shell(host,inside,lit)
+	if room==null:
+		_guild_shell(host,inside,dark if entry else lit)
+	elif fill:
+		_guild_shell(host,inside,fill)
 
 
 func _guild_triangle(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
@@ -719,15 +751,22 @@ func _guild_walkway(at: Vector3, lamps: Array[Transform3D], yaw: float, rise: fl
 	var stone := Mats.snowy(Mats.stone_texture(),0.42,0.29,Color("#bd9b6d"),false,0.94,0.75)
 	var beams := Mats.dark_wood()
 	var glow := Mats.paper(0.93)
+	var connector_room:=CLOSED_ROOM_WINDOWS.new()
 	_guild_solid(link,Vector3(3.80,0.28,1.74),Vector3(0,3.75+rise,0),stone)
 	_guild_solid(link,Vector3(3.80,0.25,1.71),Vector3(0,5.69+rise,0),stone)
 	_gallery_box(link,Vector3(3.87,0.30,0.12),Vector3(0,5.91+rise,0.82),stone)
 	_gallery_box(link,Vector3(3.80,0.32,0.13),Vector3(0,3.99+rise,0.82),stone)
 	_gallery_box(link,Vector3(3.68,1.49,0.16),Vector3(0,4.74+rise,-0.71),beams)
 	for px: float in [-1.19,0.0,1.19]:
-		_guild_arch(link,px,4.13+rise,0.44,1.41,stone,glow,beams,0.70,false)
+		_guild_arch(link,px,4.13+rise,0.44,1.41,stone,glow,beams,0.70,false,connector_room)
 	for e: float in [-1.50,1.50]:
 		_gallery_box(link,Vector3(0.25,1.98,0.30),Vector3(e,4.77+rise,-0.48),stone)
+	# One enclosed passage behind all three windows. It is not a shop:
+	# only a handrail and shared timber floor are visible through the glass.
+	for y:float in [4.51+rise,5.27+rise]:
+		connector_room.furniture.box(Vector3(0,y,-.48),Vector3(3.35,.084,.14),Color("#957252"))
+	connector_room.furniture.box(Vector3(0,3.96+rise,-.08),Vector3(3.50,.07,1.31),Color("#8d755e"))
+	connector_room.install(link)
 	var light_pos := at + link.basis * Vector3(0,5.46+rise,1.11)
 	lamps.append(Transform3D(Basis.from_scale(Vector3(0.21,0.29,0.21)),light_pos))
 
@@ -797,13 +836,11 @@ func _cliff_annex(parent: Node3D, terrain: Terrain, surface: PackedVector3Array,
 	var cedar := Mats.wood()
 	var wall := Mats.snowy(Mats.plaster_texture(),0.52,0.05,Color(0.84,0.70,0.56),false,0.92,0.67)
 	var footing := Mats.snowy(Mats.stone_texture(),0.56,0.07,Color(0.62,0.57,0.51),false,0.94,0.59)
-	var paper := Mats.paper(0.91)
 	var open_lookout:=palette=="green"
 	_cliff_bench(wing,w,d)
 	_gallery_box(wing, Vector3(w+0.26,0.23,d+0.29),Vector3(0,0,0),beam)
 	_gallery_box(wing, Vector3(w+0.14,0.12,d+0.91),Vector3(0,0.13,0.32),cedar)
 	if not open_lookout:
-		_gallery_box(wing, Vector3(w-0.16,1.71,d-0.15),Vector3(0,1.01,0),wall)
 		_gallery_box(wing, Vector3(w+0.08,0.16,d+0.17),Vector3(0,1.91,0),beam)
 	for side: float in [-1.0,1.0]:
 		var sx := side*w*0.42
@@ -833,11 +870,21 @@ func _cliff_annex(parent: Node3D, terrain: Terrain, surface: PackedVector3Array,
 	var sill := d*0.5+0.42
 	_gallery_box(wing,Vector3(w+0.16,0.27,0.24),Vector3(0,-0.16,sill),beam)
 	if not open_lookout:
+		var room:=CLOSED_ROOM_WINDOWS.new()
+		var apertures:Array[Rect2]=[]
+		var mid:=Vector3(0,1.01,0)
+		var size:=Vector3(w-.16,1.71,d-.15)
 		for index in 3:
 			var xp := (float(index)-1.0)*w*0.262
-			_gallery_box(wing,Vector3(w*0.185,0.81,0.055),Vector3(xp,1.15,d*0.5-0.015),paper)
+			var p:=Vector3(xp,1.15,size.z*.5-.037)
+			apertures.append(CLOSED_ROOM_WINDOWS.aperture(p,w*.185,.81))
+			room.pane(p,w*.185,.81)
 			_gallery_box(wing,Vector3(0.044,0.85,0.078),Vector3(xp,1.15,d*0.5+0.02),beam)
 			_gallery_box(wing,Vector3(w*0.19,0.048,0.088),Vector3(xp,1.16,d*0.5+0.02),beam)
+		for part:AABB in CLOSED_ROOM_WINDOWS.shell(mid,size,apertures):
+			_gallery_box(wing,part.size,part.get_center(),wall)
+		room.furnish(mid,size,2)
+		room.install(wing)
 	for i in 5:
 		var xp := (float(i)-2.0)*w*0.223
 		_gallery_box(wing,Vector3(0.085,0.62,0.083),Vector3(xp,0.45,d*0.5+0.56),beam)

@@ -1,4 +1,5 @@
 extends StaticBody3D
+const CLOSED_LOFT := preload("res://scripts/visual/closed_room.gd")
 ## A detour between two points on Lantern Pass → Spires. Stations 3–6
 ## lead to walk-in homes. The last bend drops back to the lower switchback.
 const Art := preload("res://scripts/dock_harbor_art.gd")
@@ -212,11 +213,23 @@ func _house(high: Node3D, at: Vector3, i: int) -> void:
 	add_child(roof)
 	if i==1 or i==3:
 		var loft := p+Vector3(0,4.53,-.16)
-		art.box(loft,Vector3(3.44,2.46,2.92),plaster)
+		var room:=CLOSED_LOFT.new()
+		var openings:Array[Rect2]=[]
+		var shell:=Vector3(3.44,2.46,2.92)
 		for x in [-1.69,-.54,.54,1.69]:
 			art.box(loft+Vector3(x,0,1.47),Vector3(.16,2.49,.16),color)
 		for x in [-1.1,0.,1.1]:
-			_lattice(loft+Vector3(x,.31,1.48))
+			var aperture_at:=loft+Vector3(x,.31,1.48)
+			_lattice(aperture_at,true)
+			openings.append(CLOSED_LOFT.aperture(aperture_at,.94,1.15))
+			room.pane(aperture_at-Vector3.BACK*.052,.94,1.15)
+		for part:AABB in CLOSED_LOFT.shell(loft,shell,openings):
+			art.box(part.get_center(),part.size,plaster)
+		room.furnish(loft,shell,2)
+		var annex:=Node3D.new()
+		annex.name="ClosedRidgeLoft%d"%i
+		add_child(annex)
+		room.install(annex)
 		art.box(loft+Vector3(0,1.23,0),Vector3(3.82,.25,3.28),beam)
 		var top := Architecture.roof(3.79,3.22,1.69,.62,.48,Mats.roof(tile))
 		top.position=loft+Vector3.UP*1.35
@@ -266,8 +279,9 @@ func _visit(body: Node3D, i: int) -> void:
 			t.parallel().tween_property(lamps[j],"light_energy",1.2,.56).set_delay(.15)
 
 
-func _lattice(at: Vector3) -> void:
-	art.box(at,Vector3(.94,1.15,.06),Mats.paper(.86))
+func _lattice(at: Vector3, open_loft:=false) -> void:
+	if not open_loft:
+		art.box(at,Vector3(.94,1.15,.06),Mats.paper(.86))
 	for i in 4:
 		art.box(at+Vector3(.3*(i-1.5),0,.044),Vector3(.052,1.22,.05),beam)
 		art.box(at+Vector3(0,.39*(i-1.5),.044),Vector3(.99,.055,.05),beam)

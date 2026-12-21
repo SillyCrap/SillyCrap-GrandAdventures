@@ -3,6 +3,7 @@ extends RefCounted
 ## awning and stores are sheltered from spill and wind; the lane is unchanged.
 
 const ART := preload("res://scripts/dock_harbor_art.gd")
+const CLOSED_MONITOR := preload("res://scripts/visual/closed_room.gd")
 const WARM_SNOW := 0.22
 
 
@@ -11,7 +12,7 @@ static func transfer_canopy(body: Node3D, art: Node3D, oak: Material) -> void:
 	# mainland gables and the raised paper clerestory are landmarks from sea.
 	var red := Mats.lacquer()
 	var brass := Mats.gold()
-	var cream := Mats.paper(0.60)
+	var monitor:=CLOSED_MONITOR.new()
 	var mat := _tile("red",0.16)
 	var gold := _tile("gold",WARM_SNOW)
 	var base := Vector3(0.10,2.67,0.0)
@@ -39,7 +40,7 @@ static func transfer_canopy(body: Node3D, art: Node3D, oak: Material) -> void:
 		art.box(Vector3(x,3.18,0),Vector3(0.115,0.50,2.13),oak)
 		for z: float in [-1.01,1.01]:
 			art.box(Vector3(x,3.32,z),Vector3(0.13,0.76,0.11),red)
-		art.box(Vector3(x,3.56,0),Vector3(0.068,0.47,1.99),cream)
+		monitor.pane(Vector3(x-side*.032,3.56,0.),1.99,.47,false,Basis(Vector3.UP,side*PI*.5))
 		for z: float in [-1.01,-0.67,-0.33,0.0,0.33,0.67,1.01]:
 			art.box(Vector3(x+side*0.045,3.56,z),Vector3(0.09,0.55,0.052),red)
 		for y: float in [3.34,3.76]:
@@ -47,6 +48,11 @@ static func transfer_canopy(body: Node3D, art: Node3D, oak: Material) -> void:
 	for z: float in [-1.01,1.01]:
 		art.box(Vector3(0.16,3.19,z),Vector3(1.19,0.49,0.115),oak)
 	art.box(Vector3(0.12,4.45,0),Vector3(0.11,0.11,1.51),brass)
+	monitor.furniture.box(Vector3(.16,3.33,0.),Vector3(1.04,.07,2.02),Color("#99744f"))
+	monitor.furniture.box(Vector3(.16,3.78,0.),Vector3(1.05,.093,2.04),Color("#674634"))
+	for z in [-.84,0.,.84]:
+		monitor.furniture.box(Vector3(.16,3.55,z),Vector3(1.02,.091,.105),Color("#b58858"))
+	monitor.install(body)
 
 
 static func supply_canopy(parent: Node3D, foot: Vector3) -> void:
