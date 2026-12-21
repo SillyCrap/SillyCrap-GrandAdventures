@@ -230,6 +230,7 @@ static func _water_mist_material() -> ShaderMaterial:
 		shader.code="""
 shader_type spatial;
 render_mode unshaded, cull_disabled, blend_mix, depth_draw_never, shadows_disabled, skip_vertex_transform;
+uniform float mist_density : hint_range(0.,1.) = .14;
 void vertex() {
 	// Face only the currently rendered viewport. Read scale and center
 	// from each CPU particle, without the engine's textured particle
@@ -242,7 +243,7 @@ void fragment() {
 	vec2 q=(UV-.5)*2.0;
 	float soft=1.0-smoothstep(.08,1.0,dot(q,q));
 	ALBEDO=vec3(.85,.92,.96);
-	ALPHA=soft*soft*COLOR.a*.14;
+	ALPHA=soft*soft*COLOR.a*mist_density;
 }
 """
 		_mist_finish=ShaderMaterial.new()

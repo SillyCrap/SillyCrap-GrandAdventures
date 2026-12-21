@@ -11,6 +11,7 @@ func build(terrain) -> Node3D:
 	_finish=ShaderMaterial.new()
 	_finish.shader=WATER
 	_finish.set_shader_parameter("upwell",UPWELL)
+	preload("res://scripts/high_lake_photo_backdrop.gd").install(self)
 	_lake()
 	_receiver()
 	_cascade()
@@ -104,7 +105,10 @@ func _cascade() -> void:
 	fall.get_node("Droplets").amount=32
 	fall.get_node("Mist").amount=16
 	for node in fall.get_children():
-		if node is AudioStreamPlayer3D: node.volume_db=-15.0
+		if node is AudioStreamPlayer3D:
+			node.volume_db=-13.0
+			node.max_distance=82.0
+			node.unit_size=6.5
 	var lip:=WaterFx.current_spray(self,widest_lip+Vector3.UP*.02,1.54,Vector3(.7,0,.69),1.48)
 	lip.amount=8
 	var ledge: Vector3=LAND.FLOW[4]

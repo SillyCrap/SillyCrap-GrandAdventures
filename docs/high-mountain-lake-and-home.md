@@ -4,7 +4,9 @@ This is the top-right pocket on the owner's map. Use the marked-up
 north-up layout as the reference:
 
 - **Green:** Snowmelt rises behind the western rock shelf and drops over
-  34 m into a plunge pool, using the abandoned western road cut. The stream runs east from the pool.
+  34 m into a plunge pool. The drop is roughly 30 m closer to the bridge
+  than its previous position, with the broad face turned to the crossing.
+  The retired western road stays gone. The stream runs east from the pool.
 - **Yellow:** The main trail now crosses the feeder on a north–south
   watchtower-and-arch stone bridge, replacing the old western loop. An
   unmarked route reaches the monastery and Jadeite Mine from below the basin.
@@ -24,8 +26,13 @@ The roughly 40 m crossing bends over three open stone arches. Solid masonry
 runs through the full depth of the arch vaults, with continuous crenellated
 parapets and roofed gate towers above. The visible waterfall curtain fans out
 across the cliff behind it. A taller, layered mountain shoulder sits behind
-the source, outside the neighboring mine and Gloom Wharf approaches. The
-original channel still carries the water east.
+the source, outside the neighboring mine and Gloom Wharf approaches.
+A distant 2D layer reuses the NPS winter Grand Teton photograph already
+credited in [the scenic asset sources](../assets/scenery/alf_east_parallax/SOURCES.md).
+It has no collision; the 3D ridge, feeder, plunge pool and bridge stay real
+and depth-occlude it. A small wind-borne spray plume drifts to the bridge,
+and positional falls audio reaches the crossing. The bridge remains dry
+for gameplay; the under-bridge channel still carries water east.
 
 The cottage remains a discovery, not a map pin, checkpoint, fast-travel
 stop, new quest or house interior. Existing story state is unchanged.

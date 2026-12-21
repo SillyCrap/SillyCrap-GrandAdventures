@@ -3,7 +3,8 @@ extends Node3D
 ## channel under the crossing still belong to HighLakeAdventure.
 const LAND := preload("res://scripts/high_lake_landform.gd")
 const WATER := preload("res://shaders/high_lake_water.gdshader")
-const WIDTH := [0.90, 2.65, 7.65, 9.00, 8.00, 5.90, 4.05]
+const WIDTH := [0.90, 2.65, 9.35, 10.55, 9.40, 5.90, 4.05]
+const BRIDGE_FACING := Vector3(.986,0,.168)
 const ROWS := 18
 const COLS := 31
 
@@ -36,12 +37,11 @@ func build(terrain) -> Node3D:
 		var heading := rows[mini(rows.size()-1,i+1)]-prev
 		var crossflow := Vector3(-heading.z,0.,heading.x).normalized()
 		var steep := smoothstep(.27,.63,-heading.normalized().y)
-		# The lip fans along the ridge, not across the narrow feeder.
-		# Its broad face reads from the east bridge and lakeshore.
-		var right := crossflow.lerp(Vector3.FORWARD,.97*steep).normalized()
-		distance += at.distance_to(prev)
 		var p := float(i)/ROWS
-		var body := smoothstep(.35,1.97,p)*(1.0-smoothstep(4.88,6.0,p))
+		var full_face := smoothstep(1.50,2.16,p)*(1.-smoothstep(4.4,5.16,p))
+		var right := crossflow.lerp(BRIDGE_FACING.cross(Vector3.UP)*-1.0,full_face).normalized()
+		distance += at.distance_to(prev)
+		var body := smoothstep(.35,1.93,p)*(1.0-smoothstep(4.88,6.0,p))
 		var count := 0
 		for j in COLS:
 			var u := float(j)/(COLS-1)
@@ -51,8 +51,10 @@ func build(terrain) -> Node3D:
 			var q := at + right*x*w
 			# Convex water bulges forward on the drop. Displacement fades
 			# into the stock head/tail rather than doubling all the water.
-			q.x += body*steep*(.58+edge*1.27+2.55*sin(PI*clampf((p-1.78)/3.6,0.,1.)))
-			q.y += body*(.12+.48*steep)+sin(distance*.54+x*13.)*.07*steep
+			var bulge:=body*steep*(.82+edge*1.36+2.45*sin(PI*clampf((p-1.78)/3.6,0.,1.)))
+			q += BRIDGE_FACING*bulge
+			q.z += full_face*2.35
+			q.y += body*(.14+.49*steep)+sin(distance*.54+x*13.)*.08*steep
 			var bed: float = terrain.land_face_y(q.x,q.z)
 			var grounded := smoothstep(-.08,.49,q.y-bed)
 			var curtain := smoothstep(.51,.84,sin(x*8.0+sin(distance*.23)*.27)*.5+.5)
@@ -73,7 +75,7 @@ func build(terrain) -> Node3D:
 	finish.shader = WATER
 	finish.set_shader_parameter("whitewater_gain", 2.58)
 	finish.set_shader_parameter("meltwater_curtain", .94)
-	finish.set_shader_parameter("upwell", Vector2(-146.8,-823.3))
+	finish.set_shader_parameter("upwell", LAND.TOE)
 	finish.render_priority=1
 	var sheet := MeshInstance3D.new()
 	sheet.name="LuminousSnowmeltCurtain"
@@ -82,6 +84,7 @@ func build(terrain) -> Node3D:
 	sheet.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(sheet)
 	set_meta("wetted_rows",wetted_rows)
+	set_meta("front_toward_bridge",BRIDGE_FACING)
 	_rockwork(terrain)
 	_impact()
 	return self
@@ -143,6 +146,34 @@ func _impact() -> void:
 		mist.emission_box_extents=Vector3(3.0,.14,1.8)
 		mist.initial_velocity_min=.78
 		mist.initial_velocity_max=1.48
+	var drift:=WaterFx.splash(self,Vector3(-88.,155.35,-820.5),5.6,"water",BRIDGE_FACING,false)
+	drift.name="BridgewardMist"
+	# The drifting plume is a visual and audio cue, not a water collider.
+	for child:Node in drift.get_children():
+		if child.name!="Mist": child.queue_free()
+	var spray:=drift.get_node("Mist") as CPUParticles3D
+	spray.amount=23
+	spray.lifetime=5.4
+	spray.preprocess=5.4
+	var billow:=spray.mesh.duplicate() as QuadMesh
+	var haze:=billow.material.duplicate() as ShaderMaterial
+	haze.set_shader_parameter("mist_density",.32)
+	billow.material=haze
+	spray.mesh=billow
+	spray.direction=Vector3(.91,.40,.11).normalized()
+	spray.spread=16.0
+	spray.gravity=Vector3(0.,.09,0.)
+	spray.initial_velocity_min=3.3
+	spray.initial_velocity_max=4.9
+	spray.scale_amount_min=2.5
+	spray.scale_amount_max=5.5
+	spray.emission_box_extents=Vector3(2.3,.52,5.0)
+	var opacity:=Gradient.new()
+	opacity.set_color(0,Color(1.,1.,1.,.47))
+	opacity.add_point(.45,Color(1.,1.,1.,.63))
+	opacity.add_point(.80,Color(1.,1.,1.,.39))
+	opacity.set_color(opacity.get_point_count()-1,Color(1.,1.,1.,0.))
+	spray.color_ramp=opacity
 	for slot in ["Ring0","Ring1","Ring2"]:
 		var foam:=wake.get_node_or_null(slot) as Node3D
 		if foam: foam.hide() # do not stack a second landing ring on the stock wave

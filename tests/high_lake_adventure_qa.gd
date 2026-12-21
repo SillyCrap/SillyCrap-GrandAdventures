@@ -82,13 +82,13 @@ func run() -> void:
 		return
 	var inlet: Vector3=zone.get_meta("upper_cascade_crest")
 	var outlet: Vector3=zone.get_meta("upper_cascade_receiver")
-	check(inlet.x < -130. and inlet.y-outlet.y>34. and absf(outlet.y-LAND.TOE_Y)<.01,
+	check(inlet.x < -100. and LAND.BRIDGE_SOUTH.x-outlet.x<52. and inlet.y-outlet.y>34. and absf(outlet.y-LAND.TOE_Y)<.01,
 		"western snowmelt falls more than 34 meters into the feeder channel")
 	var paths=load("res://scripts/paths.gd")
 	var mountain=load("res://scripts/high_mountain.gd")
 	check(paths.weight(-149.,-841.)<.11 and paths.weight(-140.,-855.)<.11 and
-		mountain._trail_wear(-150.,-836.)<.15 and mountain._trail_wear(-105.,-769.)<.14 and absf(LAND.FLOW[3].x+150.)<6.,
-		"the old west road has no path paint where the waterfall occupies its cut")
+		mountain._trail_wear(-150.,-836.)<.15 and mountain._trail_wear(-105.,-769.)<.14 and LAND.FLOW[3].x < LAND.BRIDGE_SOUTH.x - 27.,
+		"the old west road stays removed while the falls move toward the crossing")
 	check(paths.weight(-68.,-815.)>.7 and paths.weight(-50.,-776.)>.7,
 		"the bridge and its south approach are on the replacement main trail")
 
@@ -116,6 +116,11 @@ func run() -> void:
 		"shore trees and a separate eastern forest screen the home")
 	var falls:=zone.get_node_or_null("GrandMeltwaterFace")
 	check(is_instance_valid(falls) and falls.get_meta("wetted_rows",0)>=64,"upper face has one broad visible water curtain")
+	var photo:=zone.get_node_or_null("HighLakePhotographicMassif") as MeshInstance3D
+	check(is_instance_valid(photo) and photo.position.x<-285. and photo.get_child_count()==0,"tall photographic massif sits behind playable terrain without collision")
+	check(is_instance_valid(falls) and falls.has_node("BridgewardMist/Mist") and
+		falls.get_meta("front_toward_bridge",Vector3.ZERO).dot((LAND.BRIDGE_SOUTH.lerp(LAND.BRIDGE_NORTH,.5)-inlet).slide(Vector3.UP).normalized())>.8,
+		"the curtain faces the bridge and the spray drifts into the crossing")
 	var lanterns:=zone.get_node_or_null("SnowyBridgePathLanterns")
 	check(is_instance_valid(lanterns) and lanterns.get_meta("path_lantern_count",0)>=12 and
 		lanterns.has_node("DriftedSnowAtThePathEdges"),"path lanterns and drift banks line both approaches")

@@ -6,7 +6,7 @@ const MARKET:=preload("res://scripts/high_lake_market_plan.gd")
 const CENTER := Vector2(16.,-812.)
 const RADII := Vector2(76.,47.)
 const LAKE_Y := 152.20
-const TOE := Vector2(-145.0,-823.6)
+const TOE := Vector2(-114.0,-823.6)
 const TOE_RADIUS := Vector2(9.4,6.20)
 const TOE_Y := 152.48
 const HOME := Vector3(137.,176.38,-899.)
@@ -38,19 +38,19 @@ const NORTH_PATH := [
 	Vector3(-31.6,183.7,-886.),Vector3(-24.,188.6,-895.)]
 const SOUTH_STONE_APPROACH := [BRIDGE_SOUTH,Vector3(-59.,156.01,-783.)]
 const NORTH_STONE_APPROACH := [BRIDGE_NORTH,Vector3(-59.2,163.6,-851.)]
-const WATERFALL_VIEW_CORRIDOR := [Vector3(-148.5,168.5,-832.),
-	Vector3(-137.,153.1,-824.),Vector3(-117.,153.4,-823.),
-	Vector3(-98.,153.2,-819.),Vector3(-84.,153.3,-816.)]
+const WATERFALL_VIEW_CORRIDOR := [Vector3(-116.5,169.5,-832.),
+	Vector3(-105.,153.1,-824.),Vector3(-97.,153.4,-822.),
+	Vector3(-90.,153.2,-819.),Vector3(-84.,153.3,-816.)]
 const VIEW_WEST := [
 	Vector3(-48.,151.0,-776.),Vector3(-68.,153.3,-782.),Vector3(-81.,156.2,-791.)]
 # A concealed snowmelt feeder behind the west shelf spills into a
 # holding pool and continues east beneath the bridge into the lake.
 const FLOW := [
-	Vector3(-140.2,188.65,-857.4),Vector3(-143.5,188.38,-850.0),
-	Vector3(-147.4,187.65,-846.0),Vector3(-151.5,176.8,-839.0),
-	Vector3(-151.6,163.2,-831.2),Vector3(-146.8,152.48,-823.3),
-	Vector3(-135.5,152.44,-819.7),Vector3(-121.0,152.41,-815.9),
-	Vector3(-107.,152.38,-814.0),Vector3(-90.,152.34,-813.5),
+	Vector3(-115.2,188.65,-857.0),Vector3(-117.5,188.38,-851.0),
+	Vector3(-119.4,187.65,-846.0),Vector3(-120.5,176.8,-839.0),
+	Vector3(-118.9,163.2,-831.2),Vector3(-115.0,152.48,-823.3),
+	Vector3(-105.5,152.44,-819.7),Vector3(-97.0,152.41,-816.2),
+	Vector3(-93.,152.38,-814.2),Vector3(-90.,152.34,-813.5),
 	Vector3(-76.,152.28,-815.0),Vector3(-66.,152.26,-815.0),
 	Vector3(-57.,152.23,-814.0),Vector3(-45.,152.22,-814.0),Vector3(-31.,152.208,-815.0)]
 const BOUNDS := Rect2(-177.,-937.,366.,222.)
@@ -107,18 +107,18 @@ static func grade(p: Vector2, h: float, clearance: float) -> float:
 	var outfall:=((p-TOE)/TOE_RADIUS).length()
 	var receiver:=TOE_Y-2.18+3.88*smoothstep(.48,1.18,outfall)
 	changed=lerpf(changed,receiver,1.0-smoothstep(.89,1.58,outfall))
-	var west_wall:=((p-Vector2(-148.4,-849.8))/Vector2(25.6,27.8)).length()
+	var west_wall:=((p-Vector2(-130.4,-852.2))/Vector2(27.6,27.8)).length()
 	var summit:=185.6-12.2*smoothstep(-853.6,-822.4,p.y)
 	changed=lerpf(changed,maxf(changed,summit),1.-smoothstep(.36,1.09,west_wall))
-	if p.x>-152. and p.x< -82.:
+	if p.x>-120. and p.x< -82.:
 		var v:=sample(p,WATERFALL_VIEW_CORRIDOR)
 		var k:float=(1.-smoothstep(12.8,29.5,v.x))*smoothstep(-151.,-143.8,p.x)*(1.-smoothstep(-91.,-82.,p.x))
 		changed=lerpf(changed,minf(changed,v.y+maxf(0.,v.x-8.)*.44),k)
 	# The exposed cliff face is broad across Z. Keep its stone behind
 	# the whitewater curtain, not halfway in front of it.
-	if p.x>-151.8 and p.x<-137.0 and p.y>-850. and p.y<-814.:
+	if p.x>-120.0 and p.x<-103.0 and p.y>-850. and p.y<-814.:
 		var face_ceiling:=lerpf(183.,151.1,smoothstep(-847.,-820.0,p.y))
-		var face_extent:=smoothstep(-151.8,-148.3,p.x)*(1.-smoothstep(-142.,-137.,p.x))
+		var face_extent:=smoothstep(-120.,-115.9,p.x)*(1.-smoothstep(-108.,-103.,p.x))
 		var lip_feather:=smoothstep(-850.,-843.,p.y)*(1.-smoothstep(-821.,-814.,p.y))
 		changed=lerpf(changed,minf(changed,face_ceiling),face_extent*lip_feather)
 	var water:=sample(p,FLOW)
@@ -206,7 +206,7 @@ static func grade(p: Vector2, h: float, clearance: float) -> float:
 	# Grade both full cells to the same level, just above the stone lip.
 	var landing_seal:float=(1.-smoothstep(4.04,7.85,absf(p.x-BRIDGE_SOUTH.x)))
 	landing_seal*=smoothstep(-804.,-800.,p.y)*(1.-smoothstep(-796.,-792.,p.y))
-	bed_result=lerpf(bed_result,160.64,landing_seal)
+	bed_result=lerpf(bed_result,160.579,landing_seal)
 	if p.y>-857. and p.y<-832. and p.x>-80. and p.x<-49.:
 		var north:=sample(p,NORTH_PATH.slice(0,4))
 		var cap:=lerpf(160.65,163.55,clampf((-p.y-836.)/15.,0.,1.))
