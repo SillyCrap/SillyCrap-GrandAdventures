@@ -117,7 +117,8 @@ func step(dt: float, speed: float, travel_sign: float, track_forward: Vector3, r
 			target = .15*load
 		_squeeze[i] = lerpf(_squeeze[i],target,1.0-exp(-tick*13.5))
 		_deform(i)
-	var demand := clampf((_brake*.84 + absf(_lateral)*.95 + hauling*.235 + pull*.105)*smoothstep(1.28,3.3,v),0.0,1.0)
+	var rush := smoothstep(10.0,17.0,v) * clampf(float(riders)*.55,0.0,1.0)
+	var demand := clampf((rush*.36+_brake*.84 + absf(_lateral)*.95 + hauling*.235 + pull*.105)*smoothstep(1.28,3.3,v),0.0,1.0)
 	_meter = minf(1.75,_meter+tick*pow(demand,1.30)*15.0) if moving and demand>.10 else 0.0
 	if moving and _meter>=1.0:
 		_meter-=1.0

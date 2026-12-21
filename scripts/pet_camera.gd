@@ -11,6 +11,8 @@ var target: Pet
 const MAX_SAMPLE_STEP_SQ := 0.45 * 0.45
 var _previous_target := Vector3.INF
 var _current_target := Vector3.INF
+var _rail_burst := 0.0
+var _rail_feel := 0.0
 ## Only the camera someone's looking through steers its pet.
 var active := true
 var menu_input_blocked := false
@@ -377,12 +379,30 @@ func _reset_target_sample(at: Vector3) -> void:
 func _physics_process(_dt: float) -> void:
 	if not is_instance_valid(target):
 		return
+	_rail_burst=_contact_rail_burst()
 	var at := target.global_position
-	if not _current_target.is_finite() or _current_target.distance_squared_to(at) > MAX_SAMPLE_STEP_SQ:
+	# Over 27 m/s is still continuous platform motion at 60 Hz, not a teleport.
+	var max_step_sq:=.74*.74 if _rail_burst>.01 else MAX_SAMPLE_STEP_SQ
+	if not _current_target.is_finite() or _current_target.distance_squared_to(at) > max_step_sq:
 		_reset_target_sample(at)       # respawn, scripted move or fast correction: do not sweep through walls
 		return
 	_previous_target = _current_target
 	_current_target = at
+
+
+func _contact_rail_burst() -> float:
+	if not target.is_on_floor() or target.fainted or target.frozen:
+		return 0.0
+	for i in target.get_slide_collision_count():
+		var hit:=target.get_slide_collision(i)
+		if hit.get_normal().dot(Vector3.UP)<.65:
+			continue
+		var body:=hit.get_collider() as AnimatableBody3D
+		if is_instance_valid(body) and body.name==&"RollingOreWagon":
+			var shuttle:=body.get_parent()
+			if is_instance_valid(shuttle) and shuttle.has_method("anime_intensity"):
+				return float(shuttle.anime_intensity())
+	return 0.0
 
 
 func _target_for_render() -> Vector3:
@@ -455,6 +475,7 @@ func _process(dt: float) -> void:
 		_speed_feel(dt, flat.length())
 	else:
 		cam.fov = VIEWS[view][5]
+	_floor_rush(dt,not is_instance_valid(_ride))
 	cam.fov = lerpf(cam.fov,65.0,_ride_mix)
 	if target.bubble_visit:
 		cam.fov = 71.0
@@ -491,6 +512,24 @@ func _speed_feel(dt: float, spd: float) -> void:
 	rush = lerpf(rush, want, minf(1.0, dt * (2.5 if want > rush else 1.2)))   # (quick to rush out, slow to settle)
 	distance = lerpf(CLOSE, FAR, clampf(rush, 0.0, 1.0))
 	cam.fov = lerpf(VIEWS[view][5], WIDE, clampf(rush, 0.0, 1.2))
+
+	_show_speed_lines(clampf((rush-0.65)/0.45,0.0,1.0),0.0)
+
+
+func _floor_rush(dt: float, allow_rail: bool) -> void:
+	var burst:=_rail_burst if allow_rail else 0.0
+	_rail_feel=lerpf(_rail_feel,burst,1.0-exp(-dt*(7.5 if burst>_rail_feel else 10.0)))
+	var is_adventure: bool=VIEWS[view][0]=="Adventure"
+	if _rail_feel>.001:
+		cam.fov=minf(cam.fov+12.0*_rail_feel,76.0)
+		if is_adventure:
+			distance+=.62*_rail_feel
+	_show_speed_lines(maxf(_rail_feel,clampf((rush-.65)/.45,0.0,1.0) if is_adventure else 0.0),_rail_feel)
+
+
+func _show_speed_lines(k: float, rail: float) -> void:
+	if speed_lines==null and k<=.01:
+		return
 	if speed_lines == null:
 		speed_lines = MeshInstance3D.new(); speed_lines.name = "SpeedLines"
 		var q := QuadMesh.new(); q.size = Vector2(4.0, 2.4)
@@ -502,9 +541,9 @@ func _speed_feel(dt: float, spd: float) -> void:
 		speed_lines.position = Vector3(0, 0, -0.6)
 		speed_lines.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		cam.add_child(speed_lines)
-	var k := clampf((rush - 0.65) / 0.45, 0.0, 1.0)
 	speed_lines.visible = k > 0.01
 	speed_lines.set_instance_shader_parameter("amount", k)
+	speed_lines.set_instance_shader_parameter("rail", rail)
 
 
 static var _lines: ShaderMaterial
@@ -516,6 +555,7 @@ static func _lines_material() -> ShaderMaterial:
 shader_type spatial;
 render_mode unshaded, blend_add, depth_test_disabled, cull_disabled, shadows_disabled;
 instance uniform float amount = 0.0;
+instance uniform float rail = 0.0;
 float h(float x) { return fract(sin(x * 127.1) * 43758.5453); }
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
@@ -523,11 +563,12 @@ void fragment() {
 	float r = length(p);
 	float a = atan(p.y, p.x);
 	float lane = floor(a * 40.0);
-	float streak = step(0.72, h(lane + floor(TIME * 14.0)));            // which lines are showing this instant
+	float streak = step(mix(0.72,0.54,rail), h(lane + floor(TIME * 14.0)));            // which lines are showing this instant
 	float along = fract(r * 1.5 - TIME * 3.0 + h(lane) * 7.0);
 	float line = streak * smoothstep(0.0, 0.25, along) * (1.0 - smoothstep(0.25, 0.9, along));
-	float edge = smoothstep(0.55, 1.15, r);                            // only round the edges: the middle stays clear
-	ALBEDO = vec3(1.0) * line * edge * amount * 0.55;
+	float edge = smoothstep(mix(0.55,0.68,rail), 1.15, r);                            // only round the edges: the middle stays clear
+	vec3 ink = mix(vec3(0.83,0.95,1.0),vec3(1.0,0.53,0.21),step(0.72,h(lane + 3.0)));
+	ALBEDO = mix(vec3(1.0),ink,rail) * line * edge * amount * mix(0.55,0.83,rail);
 }
 """
 	_lines = ShaderMaterial.new(); _lines.shader = sh

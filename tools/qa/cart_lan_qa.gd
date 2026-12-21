@@ -9,6 +9,7 @@ class TestWorld extends Node:
 	var weather
 	var folk
 	func all_pets() -> Array: return []
+	func player(_seat: int): return null
 
 func _ready() -> void: run.call_deferred()
 
@@ -43,6 +44,7 @@ func run() -> void:
 		var n:=SilentTestNet.new()
 		n.setup(world)
 		n.mode=NetCoop.Mode.HOST if local==0 else NetCoop.Mode.CLIENT
+		n.my_slot=1 if local==0 else 2 # exercise the post-handshake snapshot receiver
 		world.add_child(n)
 		n.set_process(false)
 		sides.append(branch);net.append(n);carts.append(c);peers.append(link)
@@ -55,17 +57,22 @@ func run() -> void:
 		OS.delay_msec(1)
 	assert(linked,"No local ENet connection")
 	assert(carts[0]._owned_simulation() and not carts[1]._owned_simulation())
-	carts[0]._depart(true)
-	for i in 360:
+	carts[0]._depart()
+	var host_peak:=0.0
+	var guest_peak:=0.0
+	for i in 550:
 		if i%3==0:net[0]._send_snapshot()
 		await ticks(1)
 		OS.delay_msec(1)
+		host_peak=maxf(host_peak,carts[0]._speed)
+		guest_peak=maxf(guest_peak,carts[1]._speed)
 		if carts[0].current_stop==1 and not carts[0].is_traveling:break
 	for i in 30:
 		if i%3==0:net[0]._send_snapshot()
 		await ticks(1);OS.delay_msec(1)
 	assert(net[1].snapshots>10 and carts[1]._distance>31.9 and carts[1].current_stop==1)
 	assert(not carts[1].is_traveling and carts[1].trips==0)
-	print("CART_LAN_PASS snapshots=",net[1].snapshots," guest_distance=",carts[1]._distance," guest_autonomous_trips=",carts[1].trips)
+	assert(guest_peak>11.0 and absf(host_peak-guest_peak)<.8,"Guest uses host speed for anime timing")
+	print("CART_LAN_PASS snapshots=",net[1].snapshots," guest_distance=",carts[1]._distance," guest_autonomous_trips=",carts[1].trips," peak_host/guest=",host_peak,"/",guest_peak)
 	for peer in peers: peer.close()
 	get_tree().quit()

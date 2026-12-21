@@ -6,9 +6,12 @@ extends Node3D
 const FINISH := preload("res://scripts/jade_worksite_finishes.gd")
 const CONTACT := preload("res://scripts/jade_wheel_contact.gd")
 const SEAT_Y := 0.68
-const MAX_SPEED := 8.0
-const ACCEL := 3.8
-const BRAKE := 5.0
+const MAX_SPEED := 17.5
+const DESCENT_SPEED := 27.0
+const ACCEL := 5.8
+const BRAKE := 6.4
+const PLATFORM_APPROACH := 7.0
+const PLATFORM_SPEED := 4.0
 const GROUP_SETTLE := 0.58
 const RETURN_WAIT := 14.0
 const CALL_SPEED := 13.0
@@ -76,6 +79,7 @@ func build(route: PackedVector3Array, station_a: Vector3 = Vector3.INF, station_
 	_cart.sync_to_physics = _level_deck
 	add_child(_cart)
 	_wagon()
+	express_profile()
 	_wheel_contact = CONTACT.new().configure(_cart, _wheels, .31, OS.has_feature("mobile") or Mats.handheld_materials_enabled())
 	_station_sign(station_a, 0)
 	_station_sign(station_b, 1)
@@ -188,11 +192,12 @@ func _guest_tick(dt:float) -> void:
 	current_stop = int(_guest_sample[3])
 	passenger_count = int(_guest_sample[4])
 	var last := _distance
+	var catch_up := maxf(3.0,_speed*.17)
 	# Normal 20 Hz world snapshots; reduce visual stepping, but snap if a
 	# client enters mid-trip rather than dragging a whole cart up the track.
-	_distance = target if absf(target-last)>3.0 else move_toward(last,target,dt*maxf(3.0,_speed*1.32))
+	_distance = target if absf(target-last)>catch_up else move_toward(last,target,dt*maxf(3.0,_speed*1.32))
 	if absf(_distance-last)>.00001:
-		_pose(0.0 if absf(target-last)>3.0 else _distance-last)
+		_pose(0.0 if absf(target-last)>catch_up else _distance-last)
 	_contact_tick(dt, _speed, (1.0 if current_stop==0 else -1.0) if is_traveling else 0.0, passenger_count)
 
 
@@ -263,41 +268,57 @@ func _depart(fetching := false) -> void:
 	_speed = 0.0
 
 
-## On long descents, run fast on the straight track. Limit the speed
-## at bends and crests so the live platform keeps contact with the rider.
-## Both passes use the wagon's braking distance, including on the return.
+## Build a two-way speed envelope: tight bends and vertical crests keep
+## the old lateral-load limit, and both directions brake for the platforms.
 func express_profile() -> void:
+	var ceiling := DESCENT_SPEED if _len>300.0 else MAX_SPEED
 	_limits.resize(_path.size())
-	_limits.fill(24.)
+	_limits.fill(ceiling)
 	for i in range(1,_path.size()-1):
 		var a := _path[i]-_path[i-1]
 		var b := _path[i+1]-_path[i]
 		var bend := (a.normalized()-b.normalized()).length()
 		if bend>.001:
-			_limits[i] = clampf(sqrt(3.55*(a.length()+b.length())/bend),5.5,23.5)
-	_limits[0] = 0.
-	_limits[-1] = 0.
+			_limits[i] = minf(ceiling,sqrt(3.55*(a.length()+b.length())/bend))
+	_limits[0]=0.0
+	_limits[-1]=0.0
 	for step in [1,-1]:
 		for i in range(1,_path.size()) if step==1 else range(_path.size()-2,-1,-1):
-			var j:int = i-step
-			var max_v := sqrt(_limits[j]*_limits[j]+1.86*BRAKE*absf(_marks[i]-_marks[j]))
-			_limits[i] = minf(_limits[i],max_v)
+			var j:int=i-step
+			var max_v:=sqrt(_limits[j]*_limits[j]+1.86*BRAKE*absf(_marks[i]-_marks[j]))
+			_limits[i]=minf(_limits[i],max_v)
+
+
+func _speed_target(direction: float, left: float, express: bool) -> float:
+	var brake:=CALL_BRAKE if express else BRAKE
+	var top:=CALL_SPEED if express else (DESCENT_SPEED if _len>300.0 else MAX_SPEED)
+	var desired:=minf(top,sqrt(2.0*brake*left))
+	# Crawl into the last seven metres, regardless of the sampling density.
+	# Begin bleeding off speed well ahead of the slow zone.
+	desired=minf(desired,sqrt(PLATFORM_SPEED*PLATFORM_SPEED+1.86*brake*maxf(0.0,left-PLATFORM_APPROACH)))
+	if not _limits.is_empty():
+		_sample(_distance) # _pose also samples either side of the axles.
+		var i:=_path_ix if direction>0 else _path_ix+1
+		var j:=i+1 if direction>0 else i-1
+		var approaching:=sqrt(_limits[j]*_limits[j]+1.86*brake*absf(_marks[j]-_distance))
+		var leaving:=sqrt(_limits[i]*_limits[i]+2.0*ACCEL*absf(_marks[i]-_distance))+.4
+		desired=minf(desired,minf(approaching,leaving))
+	return desired
+
+
+## Used by the rider's camera only after a real deck contact.
+func anime_intensity() -> float:
+	return smoothstep(9.5,16.5,_speed) if is_traveling else 0.0
 
 
 func _advance(dt: float, aboard: Array[CharacterBody3D]) -> void:
 	var target := _len if current_stop == 0 else 0.0
 	var direction := 1.0 if current_stop == 0 else -1.0
 	var left := absf(target - _distance)
-	# Never use the empty express profile with a rider aboard.
+	# Fetching is a separate, capped service; carrying a rider takes priority.
 	var express := _fetching and aboard.is_empty()
 	var brake := CALL_BRAKE if express else BRAKE
-	var desired := minf(CALL_SPEED if express else MAX_SPEED, sqrt(2.0 * brake * left))
-	if not _limits.is_empty():
-		_sample(_distance) # _pose also samples either side of the axles.
-		var i := _path_ix if direction>0 else _path_ix+1
-		var j := i+1 if direction>0 else i-1
-		desired = minf(sqrt(_limits[j]*_limits[j]+2.*brake*absf(_marks[j]-_distance)),
-				sqrt(_limits[i]*_limits[i]+2.*ACCEL*absf(_marks[i]-_distance))+.4)
+	var desired:=_speed_target(direction,left,express)
 	_speed = move_toward(_speed, desired, dt * ((CALL_ACCEL if express else ACCEL) if _speed < desired else brake))
 	var step := minf(left, _speed*dt)
 	_distance += direction * step
@@ -350,7 +371,7 @@ func _occupants() -> Array[CharacterBody3D]:
 		var seat := _cart.to_local(p.global_position)
 		# A steep express run can put an arriving rider on the rim.
 		# Keep the departure lock until they actually step off.
-		var returning := not _limits.is_empty() and (_locked_at_arrival or is_traveling)
+		var returning := _len>300.0 and (_locked_at_arrival or is_traveling)
 		if returning:
 			if absf(seat.x)>1.05 or absf(seat.z)>1.84 or absf(seat.y-SEAT_Y)>.44:
 				continue
