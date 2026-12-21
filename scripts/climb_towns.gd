@@ -401,6 +401,8 @@ func _monastery(pad: Array, mountain: HighMountain = null) -> void:
 		Decor.flags(self,pair[0],peg)
 	add_child(_spindrift(c, r))
 	add_child(preload("res://scripts/frostbite_snow_play.gd").new())
+	if mountain != null:
+		add_child(preload("res://scripts/frostbite_windgrass.gd").new().build(mountain))
 	for i in 6:                                                          # stone lanterns round the yard
 		var a := TAU * i / 6.0 + 0.5
 		var at := c + Vector3(cos(a), 0, sin(a)) * r * 0.6
