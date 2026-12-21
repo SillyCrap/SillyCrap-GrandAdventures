@@ -3,11 +3,13 @@ extends Node3D
 const RUN_TIME := 0.15
 const CONTACT_TIME := 0.23
 const FEATHER_TIME := 0.43
+const MOTION := preload("res://scripts/visual/cheeks_air_motion.gd")
 const CHICK := preload("res://assets/models/folk/chick.glb")
 var owner_pet: Node3D
 var side := Vector3.RIGHT
 var model: Node3D
 var anim: AnimationPlayer
+var motion: MOTION
 var marks: Array[MeshInstance3D] = []
 var feathers: Array[MeshInstance3D] = []
 var feather_velocity: Array[Vector3] = []
@@ -33,7 +35,12 @@ func _ready() -> void:
 	if not players.is_empty():
 		anim = players[0] as AnimationPlayer
 		if anim.has_animation(&"run"):
-			anim.play(&"run", 0.0, 2.65)
+			anim.play(&"run")
+			anim.pause()
+	var rigs := model.find_children("*", "Skeleton3D")
+	if not rigs.is_empty():
+		motion = MOTION.new()
+		(rigs[0] as Skeleton3D).add_child(motion)
 	# Baby's red cap, matching Cheeks without shrinking the adult rig.
 	var cap := SphereMesh.new()
 	cap.radial_segments = 14
@@ -82,7 +89,7 @@ func _piece(parent: Node3D, mesh: Mesh, color: Color, at: Vector3, flat := false
 func approach(age: float) -> void:
 	var run := clampf(age / RUN_TIME, 0.0, 1.0)
 	var hop := smoothstep(RUN_TIME, CONTACT_TIME, age)
-	var lateral := lerpf(1.64, .34, run)
+	var lateral := lerpf(1.64, .34, run * run * (1.46 - .46 * run))
 	lateral = lerpf(lateral, .10, hop)
 	var low := maxf(-1.02, ground_y - owner_pet.global_position.y + .015)
 	var y := lerpf(low, -.565, hop)
@@ -90,10 +97,18 @@ func approach(age: float) -> void:
 	y = maxf(y, ground_y - owner_pet.global_position.y)
 	position = side * lateral + Vector3.UP * y
 	model.rotation.y = atan2(-side.x, -side.z)
-	model.rotation.x = lerpf(.23, -.38, hop)
-	model.position.y = .025 * sin(run * TAU * 2.0) * (1.0 - hop)
-	if anim and age >= RUN_TIME and anim.is_playing():
-		anim.pause()
+	var stride := run * TAU * 1.42
+	var gather := smoothstep(.71, .98, run) * (1.0 - hop)
+	model.rotation.x = .27 + .11 * sin(stride) + .16 * gather if age < RUN_TIME \
+		else MOTION.body_pitch(MOTION.Beat.BABY_LEAP, age - RUN_TIME)
+	model.rotation.z = .12 * sin(stride + .4) * (1.0 - hop)
+	model.position.y = .088 * absf(sin(stride)) * (1.0 - hop) - .08 * gather
+	model.scale = Vector3(.57 + .045 * gather, .57 - .085 * gather + .058 * hop, .57 + .045 * gather)
+	if anim and anim.has_animation(&"run"):
+		var length := anim.get_animation(&"run").length
+		anim.seek(fposmod(run * length * 1.42, length), true)
+	if motion:
+		motion.sample(MOTION.Beat.BABY_LEAP if age >= RUN_TIME else MOTION.Beat.REST, age - RUN_TIME)
 	var angle := atan2(-side.z, side.x)
 	for i in marks.size():
 		var mark := marks[i]

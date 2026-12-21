@@ -56,6 +56,23 @@ func run() -> void:
 	var floor_y: float = a.global_position.y
 	if not check(a.is_on_floor() and b.is_on_floor() and a.jumps == 1 and b.jumps == 1, "Players never stood on the test deck."):
 		return
+	var motion = a.find_child("CheeksAirMotion", true, false)
+	if not check(is_instance_valid(motion) and motion.beat == 0, "Jump modifier should be quiet on the ground."):
+		return
+	var sk: Skeleton3D = motion.get_skeleton()
+	var left_foot := sk.find_bone("foot.L")
+	var right_foot := sk.find_bone("foot.R")
+	var left_poses: Array[Quaternion] = []
+	var right_poses: Array[Quaternion] = []
+	var left_places: Array[Vector3] = []
+	var right_places: Array[Vector3] = []
+	var collect := func():
+		if motion.beat == 3:
+			left_poses.append(sk.get_bone_pose_rotation(left_foot))
+			right_poses.append(sk.get_bone_pose_rotation(right_foot))
+			left_places.append(sk.get_bone_global_pose(left_foot).origin)
+			right_places.append(sk.get_bone_global_pose(right_foot).origin)
+	motion.modification_processed.connect(collect)
 	var squad := int(game.folk.all.filter(func(n): return n.role == "chick").size())
 	Input.action_press("p1_jump")
 	Input.action_press("p2_jump")
@@ -111,6 +128,24 @@ func run() -> void:
 			and game.folk.all.filter(func(n): return n.role == "chick").size() == squad,
 			"Landing must recharge the two jumps and leave the real NPC chicks intact."):
 		return
+	if not check(left_poses.size() > 4 and right_poses.size() > 4,
+			"Expected to sample both feet during the rebound; got %d poses." % left_poses.size()):
+		return
+	var max_l := 0.0
+	var max_r := 0.0
+	var travel_l := 0.0
+	var travel_r := 0.0
+	for i in left_poses.size():
+		max_l = maxf(max_l, left_poses[0].angle_to(left_poses[i]))
+		max_r = maxf(max_r, right_poses[0].angle_to(right_poses[i]))
+		travel_l = maxf(travel_l, left_places[0].distance_to(left_places[i]))
+		travel_r = maxf(travel_r, right_places[0].distance_to(right_places[i]))
+	if not check(max_l > .31 and max_r > .31 and travel_l > .035 and travel_r > .035 and motion.beat == 0,
+			"Both feet must articulate through the rebound, then release cleanly on landing."):
+		return
+	print("CHEEKS ANKLES: %.0f°, %.0f°; planted release after %.3fm, %.3fm of rig-space travel." %
+			[rad_to_deg(max_l), rad_to_deg(max_r), travel_l, travel_r])
+	motion.modification_processed.disconnect(collect)
 	# Repeat with actual horizontal steering and the standard 2.3m ledge.
 	var ledge := StaticBody3D.new()
 	ledge.position = Vector3(85.0, floor_y + 1.15, 64.0)

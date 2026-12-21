@@ -136,6 +136,8 @@ var _casey_dust_wait := 0.0
 
 var _carl_jump: SkeletonModifier3D
 const BABY_CHEEKS := preload("res://scripts/visual/baby_cheeks_boost.gd")
+const CHEEKS_AIR := preload("res://scripts/visual/cheeks_air_motion.gd")
+var _cheeks_air: CHEEKS_AIR
 var _baby_cheeks: BABY_CHEEKS
 var _cheeks_assist_age := -1.0
 var _cheeks_boost_air := false
@@ -413,6 +415,10 @@ func _ready() -> void:
 	add_to_group("pet")
 	var sk := _find_skeleton(model)
 	if sk:
+		if who == "cheeks":
+			_cheeks_air = CHEEKS_AIR.new()
+			_cheeks_air.name = "CheeksAirMotion"
+			sk.add_child(_cheeks_air)
 		if who == "belton":
 			preload("res://scripts/visual/belton_secondary_spring.gd").attach(model,self)
 		if who == "carl":
@@ -1120,6 +1126,8 @@ func _physics_process(dt: float) -> void:
 			_baby_cheeks.pop()
 			_cheeks_assist_age = -1.0
 			_cheeks_boost_air = true
+			if _cheeks_air:
+				_cheeks_air.enter(CHEEKS_AIR.Beat.REBOUND)
 			_jump(double_v)
 			_fx("pop", -10.0, 1.34)
 		else:
@@ -1127,6 +1135,8 @@ func _physics_process(dt: float) -> void:
 	elif buffer > 0.0 and (on_floor or coyote > 0.0):
 		_checkpoint_jump = controlled
 		_jump(jump_v)
+		if _cheeks_air and controlled:
+			_cheeks_air.enter(CHEEKS_AIR.Beat.HOP)
 		if _carl_jump and _allow_carl_jump():
 			_carl_jump.begin(true,velocity.y)
 		_walter_from_jump = who == "walter" and controlled
@@ -1893,6 +1903,8 @@ func _can_cheeks_assist() -> bool:
 func _begin_cheeks_assist() -> void:
 	_cancel_cheeks_assist()
 	_cheeks_assist_age = 0.0
+	if _cheeks_air:
+		_cheeks_air.enter(CHEEKS_AIR.Beat.GATHER)
 	var start := global_position + Vector3.UP * .18 + facing.cross(Vector3.UP) * .95
 	var ray := PhysicsRayQueryParameters3D.create(start, start - Vector3.UP * 1.36, 1, [get_rid()])
 	var floor_y := -INF
@@ -1908,6 +1920,8 @@ func _begin_cheeks_assist() -> void:
 func _cancel_cheeks_assist() -> void:
 	_cheeks_assist_age = -1.0
 	_cheeks_boost_air = false
+	if _cheeks_air:
+		_cheeks_air.enter(CHEEKS_AIR.Beat.REST)
 	if is_instance_valid(_baby_cheeks):
 		_baby_cheeks.hide()
 		_baby_cheeks.queue_free()
@@ -2000,6 +2014,8 @@ func can_return_to_checkpoint() -> bool:
 
 
 func respawn() -> void:
+	if _cheeks_air:
+		_cheeks_air.enter(CHEEKS_AIR.Beat.REST)
 	if _cheeks_assist_age >= 0.0 or is_instance_valid(_baby_cheeks):
 		_cancel_cheeks_assist()
 	_checkpoint_jump = false
@@ -2062,6 +2078,8 @@ func _animate(dt: float) -> void:
 	var llama := who == "larry"
 	var flat_speed := Vector2(velocity.x, velocity.z).length()
 	var on_ground := not bubble_visit and is_on_floor()
+	if _cheeks_air:
+		_cheeks_air.step(dt, on_ground and velocity.y < 0.8, flat_speed > 2.4, _can_cheeks_assist())
 	_guitar_tick(on_ground,flat_speed,dt)
 	var normal_gait := hero and on_ground and not frozen and not fainted and not celebrating \
 		and butt <= 0.0 and glide <= 0.0 and squish_t <= 0.0 and not winding and charging <= 0.0 \
@@ -2137,6 +2155,8 @@ func _animate(dt: float) -> void:
 	var ground_pose := _casey_overdrive.blend if is_instance_valid(_casey_overdrive) else 0.0
 	model_root.rotation.z = (lean+shake)*(1.0-ground_pose)
 	model_root.rotation.x = (tilt+shake*.32)*(1.0-ground_pose)
+	if _cheeks_air:
+		model_root.rotation.x += _cheeks_air.pitch()
 	land_t = maxf(0.0, land_t - dt)
 	_look()
 	if rig and rig.springs:                                         # tails, scarves and the bell in the wind
@@ -2185,6 +2205,9 @@ func _animate(dt: float) -> void:
 			and butt <= 0.0 and glide <= 0.0 and squish_t <= 0.0 and anim.has_animation("chick_rally") \
 			and power_t < maxf(float(get_meta("drill_pose_until", -1.0)), float(get_meta("cheeks_honk_pose_until", -1.0))):
 		want = "chick_rally"
+	elif _cheeks_air and _cheeks_air.beat != CHEEKS_AIR.Beat.REST and squish_t <= 0.0:
+		# Use the beak-safe quiet face as the base, not the old generic air loop.
+		want = "idle"
 	elif squish_t > 0.0:
 		want = "crouch"
 	elif winding:
