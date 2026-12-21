@@ -47,3 +47,5 @@ First references: Belton abdomen detail and tail; Stiffles ear tips and bell; La
 - Chef: `godot --headless --script tools/rig/bake_chef_gaits.gd` reads the original Chef and regenerates the playable-only clips.
 
 For the release sweep run neutral and isolated bends, actual Main walk → fast gait → turn → stop → jump/land → signature, then two same-roster seats and distinct-character seats. Check that a fall shake is visual-only and signature effects do not leak to the other seat. Retest Windows and Android builds once generated. NPCs follow the playable pass, starting with bee wing articulation.
+
+**Cheeks rally face follow-up:** The call now leans through the chest without pitching the head separately. Across 1,397 face/glasses edges at 24 times in the clip, mean length change dropped from 1.11% to 0.024%. Run `godot --headless --script res://tests/cheeks_rally_face_qa.gd` and `tests/cheeks_player_drill_qa.gd`. Neutral wing, cheek seams and horn separation are still an art pass, not part of this fix.

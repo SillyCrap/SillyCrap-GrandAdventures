@@ -3,10 +3,10 @@ extends RefCounted
 ## body so this never changes hoof contact, travel, or split-screen input.
 const DURATION:=.78
 const TIMES:=[0.,.11,.25,.42,.57,.78]
-# A quick inhale, a beak-forward call and two settling beats. The original
-# scan still has a welded large horn, so only the head/torso carry the beat.
-const HEAD:=[0.,10.,-13.,-6.,4.,0.]
-const CHEST:=[0.,-4.,7.,3.,-2.,0.]
+# Lean through the chest rather than counter-rotating the head. The scan
+# has shared face, glasses and horn weights across the upper-body bones;
+# moving them together prevents stretching without locking the feet.
+const CHEST:=[0.,-6.,9.,4.,-2.,0.]
 
 static func make(idle:Animation)->Animation:
 	if idle==null:return null
@@ -27,12 +27,11 @@ static func make(idle:Animation)->Animation:
 		var rest:Variant=idle.track_get_key_value(i,0)
 		clip.track_insert_key(t,0.0,rest)
 		var tail:=String(p.get_subname(p.get_subname_count()-1)) if p.get_subname_count()>0 else ""
-		if kind!=Animation.TYPE_ROTATION_3D or tail not in ["head","chest"]:
+		if kind!=Animation.TYPE_ROTATION_3D or tail!="chest":
 			clip.track_insert_key(t,DURATION,rest)
 			continue
-		var beats:Array=HEAD if tail=="head" else CHEST
 		for k in range(1,TIMES.size()):
-			var q:=((rest as Quaternion)*Quaternion(Vector3.RIGHT,deg_to_rad(beats[k]))).normalized()
+			var q:=((rest as Quaternion)*Quaternion(Vector3.RIGHT,deg_to_rad(CHEST[k]))).normalized()
 			clip.rotation_track_insert_key(t,TIMES[k],q)
 		acted+=1
-	return clip if acted==2 else null
+	return clip if acted==1 else null
