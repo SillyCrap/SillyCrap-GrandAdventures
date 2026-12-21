@@ -140,6 +140,16 @@ func run() -> void:
 		play.get_meta("fort_bricks",0)>=50 and play.get_meta("gate_clearance",0.)>1.8 and
 		play.has_node("Mittens") and play.has_node("Pebble"),
 		"snow fort, two children, and snowmen are assembled in the cleared yard")
+	var forms:Dictionary={}
+	var tiers:Dictionary={}
+	if is_instance_valid(play):
+		for model:Node in play.get_children():
+			if not model.has_meta("snow_form"):continue
+			forms[model.get_meta("snow_form")]=true
+			tiers[model.get_meta("snow_lobes")]=true
+	check(is_instance_valid(play) and forms.size()==play.get_meta("snowmen_count",0) and
+		tiers.has(2) and tiers.has(3) and tiers.has(4),
+		"every lakeshore snowman has its own form and the crowd mixes two to four lobes")
 	var lanterns:=zone.get_node_or_null("SnowyBridgePathLanterns")
 	check(is_instance_valid(lanterns) and lanterns.get_meta("path_lantern_count",0)>=12 and
 		lanterns.has_node("DriftedSnowAtThePathEdges"),"path lanterns and drift banks line both approaches")

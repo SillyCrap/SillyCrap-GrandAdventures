@@ -10,6 +10,24 @@ const FIGURES:=[
 	Vector3(108.9,-804.3,.94),Vector3(103.7,-805.0,.83),Vector3(105.6,-807.2,1.11),
 	Vector3(104.5,-788.5,.82),Vector3(108.1,-787.9,1.05),Vector3(110.2,-792.6,.72),
 	Vector3(100.8,-790.0,.77),Vector3(106.8,-785.6,.93)]
+# Each child's creation has its own hand-shaped profile. Height is not
+# just a scale roll: the number of lobes, offsets and pose also change.
+const CREATIONS:=[
+	["RoundMayor",[[0,0,.44,.38],[.0,0,.32,.25],[.03,0,.245,.22]],1.0,"mayor"],
+	["TallBeanpole",[[0,0,.34,.44],[-.09,0,.24,.35],[.045,0,.19,.30],[.17,0,.16,.20]],1.0,"bell"],
+	["WideTumbler",[[0,0,.60,.29],[.13,.05,.36,.25],[.35,.04,.24,.20]],.90,"lean"],
+	["SnowHare",[[0,0,.34,.27],[-.04,.08,.25,.23]],1.18,"hare"],
+	["TinyPebble",[[0,0,.25,.23],[.04,.04,.17,.16]],.86,"scale"],
+	["GiantGuard",[[0,0,.55,.40],[.0,0,.42,.37],[-.05,0,.31,.31]],1.0,"guard"],
+	["StarGazer",[[0,0,.36,.31],[.14,-.07,.255,.32],[-.06,-.18,.22,.25]],.96,"star"],
+	["SnowGoat",[[0,0,.40,.29],[-.17,.08,.25,.30]],.91,"goat"],
+	["TowerTwin",[[0,0,.36,.40],[.13,0,.25,.28],[.18,0,.19,.24]],1.13,"stack"],
+	["SledPenguin",[[0,0,.28,.42],[.03,.05,.21,.21]],.98,"bird"],
+	["SnowSlug",[[0,0,.61,.24],[-.36,.12,.25,.22]],1.04,"slug"],
+	["SnowDancer",[[0,0,.29,.32],[-.15,.06,.21,.23],[-.28,.08,.18,.19]],1.20,"dance"],
+	["MidRoll",[[0,0,.49,.36],[.22,.02,.23,.16]],.82,"roll"],
+	["SleepyBear",[[0,0,.46,.32],[.02,.07,.27,.255]],1.0,"bear"],
+]
 const CHILD_SCENE:="res://assets/models/folk/walter.glb"
 const TURN:=3.65
 const TOSS_START:=.86
@@ -101,32 +119,91 @@ func _fort()->void:
 	set_meta("gate_clearance",2.06)
 
 func _figure(pt:Vector2,size:float,i:int)->void:
-	var man:=Snowman.new().build(_ground(pt)-Vector3.UP*.045)
-	man.name="LakeshoreSnowman%02d"%i
-	man.work(1.0)
-	man.remove_child(man.body)
-	man.body.free()
-	man.body=null
-	man.scale=Vector3(size*(.92+.07*sin(i)),size,size)
-	var d:=Vector2(95.,-777.)-pt
-	man.rotation.y=atan2(d.x,d.y)+.48*sin(i*7.13)
-	for m:MeshInstance3D in man.balls:
-		m.material_override=snow
-		var ball:=m.mesh as SphereMesh
-		ball.radial_segments=14
-		ball.rings=7
-	if i%3!=1:
-		var scarf:=MeshInstance3D.new();var ring:=TorusMesh.new()
-		ring.inner_radius=.133;ring.outer_radius=.215;ring.rings=12;ring.ring_segments=6
-		scarf.mesh=ring;scarf.material_override=scarves[i%3];scarf.position.y=1.213
-		man.add_child(scarf)
-	if i%4==0:
-		Architecture._box(man,Vector3(.39,.067,.36),Vector3(0.,1.54,.02),twig)
-		Architecture._box(man,Vector3(.27,.17,.24),Vector3(.01,1.63,-.01),scarves[(i+1)%3])
+	var form:Array=CREATIONS[i]
+	var man:=Node3D.new()
+	man.name="LakeshoreSnowman%02d_%s"%[i,form[0]]
+	man.set_meta("snow_form",form[3])
+	man.scale=Vector3.ONE*(size*float(form[2]))
+	man.position=_ground(pt)-Vector3.UP*.065
+	var aim:=Vector2(95.,-777.)-pt
+	man.rotation.y=atan2(aim.x,aim.y)+.42*sin(i*7.13)
+	var last:=Vector3.ZERO
+	var torso:=Vector3.ZERO
+	var rlast:=Vector3.ZERO
+	var rtorso:=Vector3.ZERO
+	var ridge:=0.
+	var lobes:Array=form[1]
+	for j in lobes.size():
+		var row:Array=lobes[j]
+		var r:=Vector3(float(row[2]),float(row[3]),float(row[2])*(.88+.11*sin(i*1.42+j*1.7)))
+		var at:=Vector3(float(row[0]),ridge+r.y*.91,float(row[1]))
+		_ell(man,at,r,snow,.11*sin(i*.6+j*1.7))
+		last=at;rlast=r
+		if j==lobes.size()-2:
+			torso=at;rtorso=r
+		ridge+=r.y*1.62
+	man.set_meta("snow_lobes",lobes.size())
+	var coal:=scarves[1].duplicate() as StandardMaterial3D
+	coal.albedo_color=Color("#253035")
+	var carrot:=scarves[0].duplicate() as StandardMaterial3D
+	carrot.albedo_color=Color("#db7728")
+	var face:=String(form[3])
 	for side:float in [-1.,1.]:
-		var arm:=Architecture._box(man,Vector3(.39,.037,.040),Vector3(side*.345,.885+.04*sin(float(i)),.04),twig)
-		arm.rotation.z=side*(.28+.24*cos(i*1.53))
+		var eye:=last+Vector3(side*rlast.x*.35,rlast.y*(.19+.08*side*sin(i)),rlast.z*.91)
+		_ell(man,eye,Vector3(.026,.028,.019)*(1.21 if face=="bear" else 1.),coal)
+	var nose:=MeshInstance3D.new();var cone:=CylinderMesh.new()
+	cone.top_radius=0.;cone.bottom_radius=.031;cone.height=.14 if face!="slug" else .062
+	cone.radial_segments=9
+	nose.mesh=cone;nose.material_override=carrot
+	nose.position=last+Vector3(.02,0.,rlast.z+cone.height*.24)
+	nose.rotation=Vector3(PI*.5,.12*sin(i),.17*cos(i))
+	man.add_child(nose)
+	match face:
+		"hare","goat":
+			for side:float in [-1.,1.]:
+				var ears:=Vector3(.067,.19 if face=="hare" else .13,.061)
+				var crown:=last+Vector3(side*rlast.x*.56,rlast.y+ears.y*.49,0.)
+				_ell(man,crown,ears,snow,side*(.20 if face=="hare" else -.46))
+		"bear":
+			for side:float in [-1.,1.]:
+				_ell(man,last+Vector3(side*rlast.x*.74,rlast.y*.73,0.),Vector3(.087,.087,.067),snow)
+			_ell(man,last+Vector3(0.,-.06,rlast.z*.79),Vector3(.103,.066,.061),snow)
+		"slug":
+			for side:float in [-1.,1.]:
+				_ell(man,last+Vector3(side*.11,rlast.y*.94,0.),Vector3(.042,.112,.041),snow,side*.45)
+		"bird":
+			for side:float in [-1.,1.]:
+				_ell(man,torso+Vector3(side*rtorso.x*.83,.025,.025),Vector3(.086,.208,.07),snow,side*.35)
+				_ell(man,Vector3(side*.13,.06,.13),Vector3(.102,.085,.13),snow)
+		"roll":
+			_ell(man,Vector3(-.38,.12,.28),Vector3(.14,.12,.143),snow)
+		"stack","star":
+			_ell(man,last+Vector3(0.,rlast.y*1.12,0.),Vector3(.081,.093,.076),snow,.3)
+		_:
+			for side:float in [-1.,1.]:
+				var arm:=Architecture._box(man,Vector3(.33+float(i%3)*.065,.032,.038),torso+Vector3(side*(rtorso.x+.118),.02+.045*side,.04),twig)
+				arm.rotation.z=side*(.25+.22*cos(i*1.53)) if face!="dance" else side*1.03
+	if face in ["mayor","guard","bell"]:
+		var brim:=Architecture._box(man,Vector3(rlast.x*2.0,.051,rlast.x*1.82),last+Vector3(0.,rlast.y*.89,0.),twig)
+		brim.rotation.z=.075*sin(i+1.)
+		Architecture._box(man,Vector3(rlast.x*1.42,.159,rlast.x*1.30),last+Vector3(0.,rlast.y+.086,0.),scarves[i%3])
+	if face in ["mayor","lean","dance","scale"]:
+		var scarf:=MeshInstance3D.new();var ring:=TorusMesh.new()
+		ring.inner_radius=rlast.x*.73;ring.outer_radius=rlast.x*.98;ring.rings=13;ring.ring_segments=6
+		scarf.mesh=ring;scarf.material_override=scarves[i%3];scarf.position=last-Vector3.UP*(rlast.y*.66)
+		man.add_child(scarf)
+		for drop:float in [.06,.14]:
+			Architecture._box(man,Vector3(.069,.20+drop*.55,.039),scarf.position+Vector3(.09+drop*.39,-.062,rlast.z*.91),scarves[i%3]).rotation.z=drop*1.6
 	add_child(man)
+
+func _ell(parent:Node3D,pos:Vector3,radii:Vector3,mat:Material,tilt:=0.)->void:
+	var part:=MeshInstance3D.new()
+	var dome:=SphereMesh.new()
+	dome.radius=1.;dome.height=2.;dome.radial_segments=16;dome.rings=8
+	part.mesh=dome;part.material_override=mat
+	part.position=pos;part.scale=radii
+	part.rotation.z=tilt
+	parent.add_child(part)
 
 func _ready()->void:
 	_game=get_tree().root.get_node_or_null("Main")
