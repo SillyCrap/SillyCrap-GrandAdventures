@@ -12,9 +12,13 @@ folds in gusts while its stitched edge stays attached to the pole.
 The summit blends exposed bedding rock with wind-loaded drifts. It
 reuses the project’s Cliff and Gorge Town stone atlas derivatives,
 Cloud Dock rock scan and relief, and Snowbound Village rock/boulder
-pieces rather than importing another terrain pack. The wordmark uses
-the existing Cloud Dock rock scan for pitting and relief;
-the source mesh generator and font license are in `tools/title/`. Options appear at the
+pieces rather than importing another terrain pack. The summit wordmark
+is carved into 29 independently bedded glyphs, with **STIFFLES & LARRY**
+on the upper shelf and **GRAND ADVENTURES** below. Irregular bevels and
+non-repeating, grainy stone replace the earlier striped finish; the
+penultimate R still tilts toward the Y. Both actors plant their hooves on
+upper stones for the honey-jar gag. The mesh generator and font license are
+in `tools/title/`. Options appear at the
 end; A, Start, Enter, Space, or a click/tap can skip to the menu without
 selecting an option. The title loops a honey-jar gag afterward. The
 isolated stage is freed when the player enters the mountain and never

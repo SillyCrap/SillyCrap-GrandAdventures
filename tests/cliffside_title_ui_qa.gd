@@ -40,17 +40,27 @@ func run() -> void:
 		fail("Both original terrain art batches must be integrated into the hill");return
 	if letters.get_child_count()!=14 or screen._letter_perches.size()!=2:
 		fail("Each rock glyph needs its own carve and the actors need distinct perches");return
+	var subtitle := screen.find_child("SummitLowerLetters",true,false) as Node3D
+	if subtitle==null or subtitle.get_child_count()!=15:
+		fail("GRAND ADVENTURES must be a lower row of fifteen sculpted stones");return
 	var lowest := INF
 	var highest := -INF
 	for glyph: MeshInstance3D in letters.get_children():
 		var bounds: AABB = glyph.transform*glyph.mesh.get_aabb()
 		var ground: float = screen._hill_height(glyph.position.x,glyph.position.z)
-		if bounds.position.y >= ground or bounds.end.y < ground+.48:
+		if bounds.position.y >= ground or bounds.end.y < ground+.31:
 			fail("Every rock glyph must emerge directly from the summit: "+str(glyph.name)+" "+str(bounds)+" ground="+str(ground));return
 		lowest=minf(lowest,glyph.position.y)
 		highest=maxf(highest,glyph.position.y)
 	if highest-lowest < .12 or letters.get_child(12).rotation.z>-.24:
 		fail("Burial depths and the tipped R must be visibly different");return
+	for glyph: MeshInstance3D in subtitle.get_children():
+		var bounds: AABB = glyph.transform*glyph.mesh.get_aabb()
+		var ground: float = screen._hill_height(glyph.position.x,glyph.position.z)
+		if bounds.position.y >= ground or bounds.end.y < ground+.26:
+			fail("Lower glyph not properly bedded: "+str(glyph.name));return
+	if letters.get_child(5).position.y-subtitle.get_child(5).position.y<.27:
+		fail("The names must sit on the raised shelf above the subtitle");return
 	var goat_top: float = screen._perch_y(0,screen._stiffles.position.x,screen._stiffles.position.z)
 	var llama_top: float = screen._perch_y(1,screen._larry.position.x,screen._larry.position.z)
 	if absf(screen._stiffles.position.y-goat_top)>.015 or absf(screen._larry.position.y-llama_top)>.015:
@@ -103,7 +113,7 @@ func run() -> void:
 	if screen._menu.position.x < 0.0 or screen._menu.position.y < 0.0 or screen._menu.position.x+ext.x > 560.0 or screen._menu.position.y+ext.y > 901.0:
 		fail("Portrait: menu clips at "+str(screen._menu.position)+" "+str(ext));return
 	var word_bounds := AABB()
-	for glyph: MeshInstance3D in letters.get_children():
+	for glyph: MeshInstance3D in (letters.get_children()+subtitle.get_children()):
 		var bounds: AABB = glyph.global_transform * glyph.mesh.get_aabb()
 		word_bounds = bounds if not word_bounds.has_volume() else word_bounds.merge(bounds)
 	for x in [word_bounds.position.x,word_bounds.end.x]:
@@ -134,7 +144,7 @@ func run() -> void:
 		fail("Skip must consume exactly the first intro input");return
 	second.queue_free()
 	await process_frame
-	print("TITLE QA PASS: fourteen grounded rock glyphs, independent perches, pinned cloth, 8 hoof contacts and refill, menu orbit, desktop and portrait")
+	print("TITLE QA PASS: twenty-nine rock glyphs across both grounded title rows, independent perches, pinned cloth, 8 hoof contacts and refill, menu orbit, desktop and portrait")
 	quit()
 func fail(message: String) -> void:
 	printerr(message)

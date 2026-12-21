@@ -1,5 +1,5 @@
 """Bake portable beveled title lettering. Run with Blender --background --python."""
-import base64, bpy, math, re, struct, sys, zlib
+import base64, bpy, math, os, re, struct, sys, zlib
 from pathlib import Path
 FONT = Path("/usr/share/fonts/truetype/artifacts/montserrat/Montserrat_700Bold.ttf")
 if "--" in sys.argv:
@@ -8,15 +8,16 @@ if not FONT.is_file():
     raise RuntimeError("Pass the unmodified OFL Montserrat Bold TTF after --")
 bpy.ops.wm.read_factory_settings(use_empty=True)
 text = bpy.data.curves.new("Summit wordmark", "FONT")
-text.body = "STIFFLES & LARRY"
+lower = os.environ.get("TITLE_BAKE_LOWER") == "1"
+text.body = "GRAND ADVENTURES" if lower else "STIFFLES & LARRY"
 text.font = bpy.data.fonts.load(str(FONT))
 text.align_x = "CENTER"
-text.space_character = 1.15
+text.space_character = 1.20 if lower else 1.16
 text.size = 1.0
-text.extrude = .155
-text.bevel_depth = .0275
-text.bevel_resolution = 1
-text.resolution_u = 3
+text.extrude = .19
+text.bevel_depth = .026 if lower else .037
+text.bevel_resolution = 2
+text.resolution_u = 4
 text.fill_mode = 'BOTH'
 obj = bpy.data.objects.new("Summit wordmark", text)
 bpy.context.collection.objects.link(obj)
@@ -27,7 +28,7 @@ m = obj.data
 m.calc_loop_triangles()
 mins = [min(v.co[i] for v in m.vertices) for i in range(3)]
 maxs = [max(v.co[i] for v in m.vertices) for i in range(3)]
-sx, sy, sz = (6.65/(maxs[0]-mins[0]), .90/(maxs[1]-mins[1]), .82/(maxs[2]-mins[2]))
+sx, sy, sz = ((6.70 if lower else 6.65)/(maxs[0]-mins[0]), (.62 if lower else .90)/(maxs[1]-mins[1]), (.49 if lower else .82)/(maxs[2]-mins[2]))
 cx, cz = ((mins[0]+maxs[0])/2, (mins[2]+maxs[2])/2)
 keys = {}
 vertices, surfaces = [], [[],[],[]]
@@ -89,5 +90,5 @@ static func make() -> ArrayMesh:
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arr)
 	return mesh
 """
-Path("scripts/title_beveled_wordmark.gd").write_text(source)
+Path("scripts/title_lower_wordmark.gd" if lower else "scripts/title_beveled_wordmark.gd").write_text(source)
 print(f"TITLE WORDMARK: {len(vertices)} vertices, {[len(x)//3 for x in surfaces]} face/bevel/side triangles; generated {len(source)} bytes")
