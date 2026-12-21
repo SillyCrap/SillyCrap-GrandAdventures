@@ -4,12 +4,16 @@ class_name MountGloomWharf
 ## timber trestle with a tiered weighhouse and a side berth over the north edge.
 
 const HARBOR_ART := preload("res://scripts/dock_harbor_art.gd")
+const PLANK_BATCH := preload("res://scripts/gloom_wharf_plank_batch.gd")
+const FINISH := preload("res://scripts/gloom_wharf_finishes.gd")
 const VOLCANO_CENTER := Vector2(-205.0, -905.0)
 const OUT := Vector2(205.0, -20.0)
 const DECK_Y := 0.84
 
 var _wood: Material
 var _seared: Material
+var _deck_wood: Material
+var _deck_repaired: Material
 var _iron: StandardMaterial3D
 var _stone: StandardMaterial3D
 var _gold: StandardMaterial3D
@@ -48,10 +52,12 @@ func build(center: Vector3, destination: Vector3, lava: ShaderMaterial) -> Vecto
 	basis = Basis(side, Vector3.UP, forward)
 	_wood = Mats.snowy(Mats.wood_texture(),0.87,0.0,Color(0.61,0.55,0.50),false,0.96,0.76)
 	_seared = Mats.snowy(Mats.wood_texture(),0.90,0.0,Color(0.34,0.29,0.28),false,0.96,0.84)
-	_iron = _finish(Color(0.21, 0.17, 0.16), 0.62, 0.64)
-	_stone = _finish(Color(0.13, 0.10, 0.11), 0.96, 0.0)
+	_deck_wood=FINISH.deck_board()
+	_deck_repaired=FINISH.deck_board(true)
+	_iron=FINISH.fittings("iron")
+	_stone=FINISH.fittings("basalt")
 	_gold = _finish(Color(0.61, 0.27, 0.09), 0.49, 0.52)
-	_rope = _finish(Color(0.39, 0.23, 0.13), 1.0, 0.0)
+	_rope=FINISH.fittings("rope")
 	_fireglass = _finish(Color(1.0, 0.47, 0.14), 0.75, 0.0)
 	_fireglass.emission_enabled = true
 	_fireglass.emission = Color(1.0, 0.29, 0.05)
@@ -254,17 +260,17 @@ func _strut(root: Node3D, a: Vector3, b: Vector3, size: Vector2, mat: Material) 
 
 func _deck(body: StaticBody3D, x: float, width: float, start: float, end: float) -> void:
 	var length := end - start
-	var batch := HARBOR_ART.new()
+	var batch := PLANK_BATCH.new()
 	body.add_child(batch)
 	_collision(body, Vector3(x, DECK_Y - 0.16, (start + end) * 0.5), Vector3(width, 0.32, length))
 	var count := ceili(length / 0.43)
 	var run := length / count
 	for i in count:
 		batch.box( Vector3(x, DECK_Y - 0.08, start + (float(i) + 0.5) * run),
-			Vector3(width, 0.16, run - 0.013), _seared if i % 7 == 0 else _wood)
+			Vector3(width, 0.16, run - 0.013), _deck_repaired if i % 7 == 0 else _deck_wood)
 	for s in [-1.0, 1.0]:
 		batch.box( Vector3(x + float(s) * (width * 0.5 - 0.12), DECK_Y - 0.30, (start + end) * 0.5),
-			Vector3(0.24, 0.37, length), _seared)
+			Vector3(0.24, 0.37, length), _deck_repaired)
 	batch.flush("StormDeckPlankBatch")
 
 
@@ -274,12 +280,12 @@ func _span(body: StaticBody3D, a: Vector3, b: Vector3, width: float, guard: bool
 	var axes := Basis.looking_at(d, Vector3.UP)
 	var count := ceili(d.length() / 0.40)
 	var run := d.length() / count
-	var batch := HARBOR_ART.new()
+	var batch := PLANK_BATCH.new()
 	body.add_child(batch)
 	_collision(body, a.lerp(b, 0.5) - axes.y * 0.11, Vector3(width, 0.22, d.length() + 0.08), axes)
 	for i in count:
 		var mid := (float(i) + 0.5) / count
-		batch.box(a.lerp(b,mid)-axes.y*0.10,Vector3(width,0.20,run-0.012),_wood,axes)
+		batch.box(a.lerp(b,mid)-axes.y*0.10,Vector3(width,0.20,run-0.012),_deck_wood,axes)
 	batch.flush("StormGangwayPlankBatch")
 	for s in [-1.0, 1.0]:
 		var side := axes.x * (width * 0.5 - 0.08) * float(s)
