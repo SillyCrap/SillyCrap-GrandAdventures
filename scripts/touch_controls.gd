@@ -54,8 +54,8 @@ func _layout() -> void:
 		"pause": [Vector2(sz.x - r * 0.9, r * 0.9), r * 0.6, "II"],
 	}
 	var host = main.player(1) if main else null
-	if host and host.pet.who == "casey" and not main.guest and (not main.net or main.net.mode == NetCoop.Mode.OFF):
-		buttons["signature"] = [br + Vector2(-r * 2.38, -r * 1.72), r * .78, "Swig"]
+	if host and host.pet.who in ["casey", "cheeks"] and not main.guest and (not main.net or main.net.mode == NetCoop.Mode.OFF):
+		buttons["signature"] = [br + Vector2(-r * 2.38, -r * 1.72), r * .78, "Swig" if host.pet.who == "casey" else "Honk"]
 
 
 func _process(dt: float) -> void:

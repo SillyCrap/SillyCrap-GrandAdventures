@@ -1308,6 +1308,66 @@ func _press(at: Vector3, radius: float, strength: float, heap := 0.35) -> void:
 ## The tap / hold moves on ACTION (see the top of this file).
 var _chef_slap_until := 0.0
 var _chef_slap_ready := 0.0
+var _cheeks_honk_ready := 0.0
+var _cheeks_honk_fire := INF
+var _cheeks_honk_heading := Vector3.FORWARD
+
+
+## A directed shout on the existing signature control. The camp command on X
+## still rallies the real squad; the shout doesn't issue orders or take honey.
+func _cheeks_honk(inp: Dictionary, grounded: bool) -> void:
+	var posing := power_t < float(get_meta(&"cheeks_honk_pose_until", -1.0))
+	if not inp.get("signature", false) and not is_finite(_cheeks_honk_fire) and not posing:
+		return
+	var main = get_tree().get_first_node_in_group(GameGraphics.HOST_GROUP)
+	var offline: bool = main != null and not main.guest and (not main.net or main.net.mode == NetCoop.Mode.OFF)
+	var valid: bool = offline and not inp.action and grounded and controlled and not menu_input_blocked and can_return_to_checkpoint() \
+		and not _on_ride_surface(self) and not (rig and rig.ragdolling) and not celebrating \
+		and butt <= 0.0 and charging <= 0.0 and not winding and squish_t <= 0.0 \
+		and Vector2(velocity.x, velocity.z).length_squared() < 1.20 and velocity.y <= 0.1
+	if not valid:
+		if posing:
+			remove_meta(&"cheeks_honk_pose_until")
+		_cheeks_honk_fire = INF
+		return
+	if power_t >= _cheeks_honk_fire:
+		_cheeks_honk_fire = INF
+		_cheeks_honk_burst(main)
+	elif inp.get("signature", false) and power_t >= _cheeks_honk_ready:
+		_cheeks_honk_ready = power_t + 2.9
+		_cheeks_honk_fire = power_t + 0.20
+		_cheeks_honk_heading = facing
+		set_meta(&"cheeks_honk_pose_until", power_t + 0.78)
+
+
+func _cheeks_honk_burst(main) -> void:
+	play_sound("hey", 1.05)
+	Anime.emote(self, "shock", 0.65)
+	var from := global_position + Vector3.UP * 0.65
+	var best: Pet
+	var reach := 4.0
+	for slot in main.players:
+		var other: Pet = slot.pet
+		if other == self or slot.leaving or not other.controlled or other.menu_input_blocked \
+				or not other.can_return_to_checkpoint() or _on_ride_surface(other) or not other.is_on_floor() \
+				or (other.rig and other.rig.ragdolling) or other.squish_t > 0.0:
+			continue
+		var delta := other.global_position - global_position
+		var level := delta.slide(Vector3.UP)
+		var distance := level.length()
+		if absf(delta.y) > 0.75 or distance < 0.22 or distance >= reach or _cheeks_honk_heading.dot(level / distance) < 0.65:
+			continue
+		var ray := PhysicsRayQueryParameters3D.create(from, other.global_position + Vector3.UP * 0.53,
+			1, [get_rid(), other.get_rid()])
+		if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+			continue
+		best = other
+		reach = distance
+	if best:
+		# A small hop and shuffle, not a ragdoll or a sustained loss of input.
+		best.velocity += _cheeks_honk_heading * 3.8 + Vector3.UP * 1.6
+		best.squish()
+
 
 
 ## A close, aimed paw swipe in local co-op, not the NPC honey theft.
@@ -1499,6 +1559,8 @@ func _moves(inp: Dictionary, on_floor: bool, dt: float) -> void:
 		charging = 0.0
 		butt = 0.0
 		return
+	if who == "cheeks":
+		_cheeks_honk(inp, on_floor)
 	if who == "cheeks" and inp.action and controlled and not menu_input_blocked and not _on_ride_surface(self):
 		var main = get_tree().get_first_node_in_group(GameGraphics.HOST_GROUP)
 		if Specials.player_chick_drill(self,main,on_floor):
@@ -2062,7 +2124,9 @@ func _animate(dt: float) -> void:
 		want = "act"
 	elif who == "casey" and _casey_arc >= 0.0:
 		want = "act"
-	elif who=="cheeks" and on_ground and not fainted and not frozen and flat_speed<1.15 			and butt<=0.0 and glide<=0.0 and squish_t<=0.0 and anim.has_animation("chick_rally") 			and power_t<float(get_meta("drill_pose_until",-1.0)):
+	elif who == "cheeks" and on_ground and not fainted and not frozen and flat_speed < 1.15 \
+			and butt <= 0.0 and glide <= 0.0 and squish_t <= 0.0 and anim.has_animation("chick_rally") \
+			and power_t < maxf(float(get_meta("drill_pose_until", -1.0)), float(get_meta("cheeks_honk_pose_until", -1.0))):
 		want = "chick_rally"
 	elif squish_t > 0.0:
 		want = "crouch"
