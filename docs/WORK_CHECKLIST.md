@@ -325,6 +325,8 @@ These are build notes, not placement approvals. Check each proposed footprint in
 
 ### Boots and Pants Club · CLUB-01
 
+- **Requested club track:** [“The Kitty Cat Dance” by Steve Ibsen](https://www.youtube.com/watch?v=SaA_cs4WZHM). Status: permission for the recording and composition has not been confirmed; no audio file is bundled. If cleared and a source file is supplied, put it in the Boots & Pants jukebox rotation only, route it through the Music setting, and keep it from taking over other split-screen players’ music.
+
 - **Astra’s next club pass: match the supplied concept and build for a crowd.** The roughly 8 × 5 m first hall proves the route and doorway, not the final size. Keep the existing trail connection. Match the reference’s two-story timber mass, open barn doors, occupied upper wraparound gallery, generous cliff-side dance deck, deep X-braced supports, and strings of boots, trousers and warm lanterns. Keep the hall and balcony physically connected without a teleport.
 - **Scale and crowd check:** Try roughly 16 × 10 m of usable indoor dance space as a first sizing guide, plus a broad deck with its own circulation. Fit the terrain, not a hard dimension. In actual Godot shots and split-screen, stage a full five-player party plus at least two dozen dancers/spectators spread across the hall, balcony and deck. Keep the entry, stair, guardrails and through-path clear: players should be able to pass each other, circle the dance floor, and walk back out without dodging the whole crowd. Compare the approach and room to the owner’s image before calling the fidelity pass complete.
 - **Concept:** [Snowy cliff dance hall](landmark-placement.md#boots-and-pants-club), with a braced timber deck and strings of boots, trousers and lanterns.
