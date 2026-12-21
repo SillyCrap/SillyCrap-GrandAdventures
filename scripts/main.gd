@@ -303,7 +303,14 @@ func start(extra = 0, device := 0, lobby: Array = []) -> void:
 	state = State.PLAYING
 	narrator.beat("start")                                         # the story starts before anyone joins
 	starting = true
-	title_box.visible = false
+	if is_instance_valid(title_box):
+		title_box.hide()
+		title_box.queue_free()
+		title_box = null
+		_title_front = null
+	if is_instance_valid(_title_picker):
+		_title_picker.queue_free()
+		_title_picker = null
 	title_cam.current = false
 	_set_frozen(false)
 	join(1, device)

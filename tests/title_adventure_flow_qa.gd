@@ -73,6 +73,8 @@ func run() -> void:
 	if not check(g.is_playing() and g.players.size()==5 and [g.player(1).device,g.player(5).device]==[1,5],
 			"Starting the named adventure did not seat the lobby"):
 		return
+	if not check(g._title_front==null and g._title_picker==null,"The title theater stays resident in gameplay"):
+		return
 	var named: String = saves.active_slot()
 	if not check(named!="legacy" and saves.exists() and root.get_node("Game").gold==0,
 			"Named adventure inherited legacy state or missed its first save"):

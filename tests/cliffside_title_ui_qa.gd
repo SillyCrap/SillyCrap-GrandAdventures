@@ -19,8 +19,12 @@ func run() -> void:
 	for i in 109: await process_frame
 	var letters := screen.find_child("SummitTitleLetters",true,false) as MeshInstance3D
 	var grass := screen.find_child("WindCombedGrass",true,false) as MultiMeshInstance3D
-	if screen._menu.visible or screen._camera.position.distance_to(original_camera)<2. or letters==null or grass==null or grass.multimesh.instance_count!=136:
+	if screen._menu.visible or screen._camera.position.distance_to(original_camera)<2. or letters==null or grass==null or grass.multimesh.instance_count!=352:
 		fail("Missing 3D letters, grass, or camera sweep");return
+	if screen._powder_puffs.size()!=2 or screen._ground_flurry.amount!=28 or not screen._ground_flurry.emitting:
+		fail("Both launch puffs and the bounded ground-drift emitter must exist");return
+	if screen._peak_ground.get_shader_parameter("hoof_disturbance_0")!=1.0 or screen._peak_ground.get_shader_parameter("hoof_disturbance_1")!=1.0:
+		fail("Both launch pads must show hoof scuffs after the hops");return
 	var letter_top := (letters.global_transform*letters.mesh.get_aabb()).end.y
 	if absf(screen._stiffles.position.y-letter_top)>.015 or absf(screen._larry.position.y-letter_top)>.015:
 		fail("Both characters must finish the intro standing atop the text");return
@@ -65,7 +69,7 @@ func run() -> void:
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("title-intro-portrait.png")
 	screen.hide()
-	if screen._stage.render_target_update_mode != SubViewport.UPDATE_DISABLED or screen.is_processing():
+	if screen._stage.render_target_update_mode != SubViewport.UPDATE_DISABLED or screen.is_processing() or screen._stage.process_mode != Node.PROCESS_MODE_DISABLED:
 		fail("Title render keeps ticking after gameplay starts");return
 	screen.show()
 	if screen.skip_intro():

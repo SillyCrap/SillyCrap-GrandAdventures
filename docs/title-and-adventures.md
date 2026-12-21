@@ -1,11 +1,15 @@
 # Title screen and local adventures
 
 At launch, the title's independent Godot viewport shows a 2.18-second
-cliffside camera move. Grass bends in the wind, and the actual Stiffles
-and Larry models hop onto extruded title letters. Options appear at the
+cliffside camera move that rises from frosted meadow grass to the ledge.
+Stiffles and Larry kick up powder and leave cloven prints before hopping
+onto beveled sandstone title letters. Loose snow skims the ground. The
+wordmark uses the existing Cloud Dock rock scan for pitting and relief;
+the source mesh generator and font license are in `tools/title/`. Options appear at the
 end; A, Start, Enter, Space, or a click/tap can skip to the menu without
-selecting an option. The title loops a honey-jar gag afterward. It sleeps
-when the player enters the mountain and never moves the playable heroes.
+selecting an option. The title loops a honey-jar gag afterward. The
+isolated stage is freed when the player enters the mountain and never
+moves the playable heroes.
 
 - **New Game** makes a separate adventure under the name you enter.
 - **Load Game** lists named adventures, with a **Rename** button for each.
@@ -19,6 +23,17 @@ when the player enters the mountain and never moves the playable heroes.
   It must be released before it can open pause or trigger a leave again.
   P2's keyboard Backspace and the owning controller follow the same
   per-seat ownership. The lead seat can use **Game → Save & Return to Title**.
+
+## Photographic horizon
+
+The isolated title stage reuses the project’s
+[Mount Deborah photo](../assets/scenery/west_alpine_parallax/SOURCES.md)
+(National Park Service, U.S. public domain) and
+[Titlis photo](../assets/scenery/glacier_parallax/SOURCES.md)
+(Ricardo Gomez Angel, CC0). The original sky masks and credits are kept.
+A shared sunrise grade and low haze soften both cutout bases without
+moving or replacing any playable mountain terrain. No duplicate images
+are added.
 
 ## Validation
 
