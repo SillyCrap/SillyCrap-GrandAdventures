@@ -3,8 +3,10 @@
 Larry and Stiffles have bare hooves in the imported base models. Their
 authored gloves are separate prop scenes under `assets/models/props`.
 `Powers` mounts a pair on the front-hoof bones only while the timed
-boxing power is active. Other characters keep the shared glove power and
-its existing visuals. Refreshing the power replaces the pair, switching
+boxing power is active. All other selectable characters use separately
+fitted cuffs on their wrist, flipper or hoof bones; Super Slug uses his
+articulated forearms. Crowd NPCs keep their lightweight visual fallback.
+Refreshing the power replaces the pair, switching
 powers or expiring removes it immediately, and equipment is per pet.
 
 To regenerate the props, use the hero GLBs from commit
@@ -15,4 +17,4 @@ animations and attachments, including Larry's separate scarf. Godot's
 ordinary glTF scene import handles the separate equipment props.
 
 `tests/boxing_gloves_power_qa.gd` exercises the live grant and expiry
-logic in Main on all 12 playable bodies across five local seats.
+logic in Main across five local seats, plus the articulated Super Slug.

@@ -58,15 +58,22 @@ func run() -> void:
 		powers.grant(p,"gloves")
 		var pair:=gloves(p)
 		if not require(p.power=="gloves" and pair.size()==2 and gloves(buddy).is_empty(),label+" glove pickup or seat bleed"):return
-		if p.who in ["larry","stiffles"]:
-			var anchors:Array=p.model_root.get_meta("power_glove_anchors",[])
-			if not require(anchors.size()==2,label+" missing authored hoof attachments"):return
-			for i in anchors.size():
-				var anchor: BoneAttachment3D=anchors[i]
-				if not require(anchor.get_child_count()==1 and anchor.bone_name==["FL_hoof","FR_hoof"][i],label+" wrong hoof attachment"):return
-				var sk:=anchor.get_parent() as Skeleton3D
-				sk.force_update_all_bone_transforms()
-				if not require(anchor.transform.origin.distance_to(sk.get_bone_global_pose(anchor.bone_idx).origin)<.01,label+" glove doesn't track hoof bone"):return
+		var anchors: Array=p.model_root.get_meta("power_glove_anchors",[])
+		if not require(anchors.size()==2,label+" got placeholder gloves"):return
+		for i in anchors.size():
+			var anchor: BoneAttachment3D=anchors[i]
+			var glove := anchor.get_child(0) as MeshInstance3D
+			var sk:=anchor.get_parent() as Skeleton3D
+			if not require(glove!=null and glove.mesh.get_surface_count()==2 and anchor.bone_idx>=0,label+" missing separate cuff or valid bone"):return
+			if p.who in ["larry","stiffles"]:
+				if not require(anchor.bone_name==["FL_hoof","FR_hoof"][i],label+" wrong hoof attachment"):return
+			else:
+				if not require(String(anchor.bone_name).ends_with([".L",".R"][i]),label+" wrong side"):return
+			sk.force_update_all_bone_transforms()
+			var bone_pose := sk.get_bone_global_pose(anchor.bone_idx)
+			if not require(anchor.transform.origin.distance_to(bone_pose.origin)<.01,label+" glove doesn't track limb bone"):return
+			var expected := sk.to_global(bone_pose*glove.position)
+			if not require(glove.global_position.distance_to(expected)<.02,label+" glove fitting transform is detached"):return
 		powers.grant(p,"gloves")
 		if not require(gloves(p).size()==2,label+" duplicate glove power stacked meshes"):return
 		powers.grant(buddy,"gloves")
@@ -82,5 +89,22 @@ func run() -> void:
 	for i in range(4):
 		if not require(gloves(players[i].pet).is_empty(),"seat 5 equipment appeared on seat %d"%(i+1)):return
 	powers.end(players[4].pet)
-	print("BOXING POWER PASS: ",Characters.ALL.size()," characters across five local seats")
+	# The unlock is not forced or saved, but give the exact articulated
+	# Super Slug model the same equipment and exercise both animated elbows.
+	var slug_root:=Node3D.new()
+	root.add_child(slug_root)
+	var slug = load("res://scripts/honey_slug.gd").new().build(true)
+	slug_root.add_child(slug)
+	powers._gloves_on(slug_root,1.,slug,"super_slug")
+	var slug_gear: Array=slug_root.get_meta("power_glove_anchors",[])
+	if not require(slug_gear.size()==2,"Super Slug needs both fitted gloves"):return
+	for side in slug_gear.size():
+		if not require(slug_gear[side].get_parent()==slug.elbows[side] and slug_gear[side].get_child(0).mesh.get_surface_count()==2,
+				"Super Slug glove is not on its animated elbow"):return
+	var original: Vector3 = slug_gear[0].get_child(0).global_position
+	slug.pose(.37,3.2,1.,true)
+	if not require(original.distance_to(slug_gear[0].get_child(0).global_position)>.07,"Super Slug glove not following its hand"):return
+	powers._gloves_off(slug_root)
+	if not require(slug.elbows[0].get_node_or_null("SlugBoxingGear0")==null,"Super Slug glove didn't unequip"):return
+	print("BOXING POWER PASS: ",Characters.ALL.size()," roster definitions across five local seats plus articulated Super Slug")
 	quit()

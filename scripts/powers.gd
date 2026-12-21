@@ -19,6 +19,7 @@ const HERO_BOXING_GEAR := {
 	"stiffles": preload("res://assets/models/props/stiffles_boxing_gloves.glb"),
 	"larry": preload("res://assets/models/props/larry_boxing_gloves.glb"),
 }
+const GLOVE_FIT := preload("res://scripts/visual/boxing_glove_fit.gd")
 const PUNCH_LINES := ["Put 'em up!", "POW!", "Float like a butterfly...", "Who's next?!", "KA-POW!"]
 const HONEY_LINES := ["WHEEEEE!", "I can see sounds!", "Honey honey honey honey", "Why is everything SPINNING", "Hehehehehe!"]
 const GIANT_LINES := ["FEE FI FO FUM!", "I AM HUGE.", "Out of my way, tiny!", "*STOMP STOMP*"]
@@ -74,17 +75,24 @@ static func _pick(a: Array) -> String:
 	return a[randi() % a.size()]
 
 
-## A separate prop scene preserves each hero's authored mesh and hoof-local
-## fit. No glove node exists on the base model or before the power is granted.
-static func _mount_hoof_gear(at: Node3D, figure: Node3D, gear: PackedScene, raw_hoof_link: float) -> bool:
+## A separate prop scene mounts on the animated wrists, flipper tips or
+## hooves. No glove is visible until the power is granted.
+static func _mount_glove_gear(at: Node3D, figure: Node3D, model_key: String) -> bool:
 	var rigs := figure.find_children("*", "Skeleton3D", true, false)
 	if rigs.is_empty():
 		return false
 	var skeleton := rigs[0] as Skeleton3D
+	var hero_shape := HERO_BOXING_GEAR.has(model_key)
+	if not hero_shape and not GLOVE_FIT.PRESETS.has(model_key):
+		return false
+	var stem := "" if hero_shape else String(GLOVE_FIT.PRESETS[model_key][0])
 	var roots: Array[StringName] = [&"FL_hoof", &"FR_hoof"]
+	if not hero_shape:
+		roots.assign([StringName(stem+".L"), StringName(stem+".R")])
 	for bone in roots:
 		if skeleton.find_bone(bone) < 0:
 			return false
+	var gear := (HERO_BOXING_GEAR[model_key] if hero_shape else HERO_BOXING_GEAR["larry"]) as PackedScene
 	var kit := gear.instantiate()
 	var pieces: Array[MeshInstance3D] = [
 		kit.find_child("glove_L", true, false) as MeshInstance3D,
@@ -101,9 +109,12 @@ static func _mount_hoof_gear(at: Node3D, figure: Node3D, gear: PackedScene, raw_
 		anchor.name = "BoxingGear" + String(roots[i])
 		anchor.bone_name = roots[i]
 		glove.add_to_group("power_glove")
-		var ratio := skeleton.get_bone_rest(skeleton.find_bone(roots[i])).origin.length() / raw_hoof_link
-		glove.position *= ratio
-		glove.scale *= ratio
+		if hero_shape:
+			var ratio: float = skeleton.get_bone_rest(skeleton.find_bone(roots[i])).origin.length() / HERO_RAW_HOOF_LINK[model_key]
+			glove.position *= ratio
+			glove.scale *= ratio
+		else:
+			glove.transform = GLOVE_FIT.fit_for(model_key,i)
 		glove.get_parent().remove_child(glove)
 		anchor.add_child(glove)
 		skeleton.add_child(anchor)
@@ -113,11 +124,44 @@ static func _mount_hoof_gear(at: Node3D, figure: Node3D, gear: PackedScene, raw_
 	return true
 
 
+## Super Slug is articulated in code rather than skinned. His gloves
+## follow the same elbow joints as the existing hands and gold cuffs.
+static func _mount_slug_gear(at: Node3D, figure: Node3D) -> bool:
+	var elbows: Array = figure.get("elbows")
+	if elbows.size()!=2:
+		return false
+	var kit := (HERO_BOXING_GEAR["larry"] as PackedScene).instantiate()
+	var pieces := [kit.find_child("glove_L",true,false),kit.find_child("glove_R",true,false)]
+	if not pieces[0] is MeshInstance3D or not pieces[1] is MeshInstance3D:
+		kit.free()
+		return false
+	Anime.toonify(kit)
+	var holders: Array[Node3D] = []
+	for i in elbows.size():
+		var holder := Node3D.new()
+		holder.name = "SlugBoxingGear"+str(i)
+		elbows[i].add_child(holder)
+		var glove := pieces[i] as MeshInstance3D
+		glove.get_parent().remove_child(glove)
+		holder.add_child(glove)
+		var aim := Quaternion(GLOVE_FIT.GLOVE_AXIS.normalized(),Vector3.UP)
+		glove.transform = Transform3D(Basis(aim).scaled(Vector3(1.37,1.25,1.17)),Vector3(0,.337,.024))
+		glove.add_to_group("power_glove")
+		holders.append(holder)
+	kit.free()
+	at.set_meta("power_glove_anchors",holders)
+	return true
+
+
 static func _gloves_on(at: Node3D, h: float, figure: Node3D = null, model_key := "") -> void:
 	_gloves_off(at)
-	if figure and HERO_BOXING_GEAR.has(model_key):
-		if _mount_hoof_gear(at, figure, HERO_BOXING_GEAR[model_key], HERO_RAW_HOOF_LINK[model_key]):
+	if figure:
+		if model_key=="super_slug":
+			if _mount_slug_gear(at, figure):
+				return
+		elif _mount_glove_gear(at, figure, model_key):
 			return
+	# Leave the lightweight crowd-NPC fallback unchanged.
 	var m := StandardMaterial3D.new(); m.albedo_color = Color(0.85, 0.08, 0.08); m.roughness = 0.35
 	for side in [-1.0, 1.0]:
 		var g := MeshInstance3D.new(); var s := SphereMesh.new(); s.radius = 0.13 * maxf(h, 0.6); s.height = s.radius * 2.2
