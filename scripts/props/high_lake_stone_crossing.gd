@@ -10,6 +10,8 @@ const VAULT := 3.14
 const STONE_FACE := 3.02
 var _bins: Dictionary={}
 var _bridge_ground: Node3D
+var _deck_tracks:SnowGround
+var _weather_tracks:SnowGround
 var _stone: ShaderMaterial
 var _trim: ShaderMaterial
 var _wet: Material
@@ -52,6 +54,7 @@ func build(south:Vector3,north:Vector3,terrain) -> Node3D:
 		for s:float in [-1.,1.]:
 			_box(Vector3(s*(HALF+.10),-6.41,z),Vector3(.68,3.99,span*.65),_wet)
 	_pave()
+	_deck_powder()
 	_walls()
 	_gate(-9.24,true)
 	_gate(9.24,false)
@@ -80,6 +83,44 @@ func _pave() -> void:
 		_box(Vector3(side*3.81,-.41,0),Vector3(.26,.25,22.),_trim)
 		for j in range(-11,12):
 			_box(Vector3(side*3.71,-.60,j*.931),Vector3(.25,.29,.56),_stone)
+
+func _deck_powder()->void:
+	_deck_tracks=SnowGround.new(Rect2(-77.,-838.,18.,42.),true)
+	add_child(_deck_tracks)
+	_deck_tracks.material.set_shader_parameter("depth",.062)
+	var st:=_batch(_deck_tracks.material)
+	for side:float in [-1.,1.]:
+		for i in 108:
+			var a:float=-10.97+21.94*float(i)/108.
+			var b:float=-10.97+21.94*float(i+1)/108.
+			for band in 8:
+				var q:=PackedVector3Array()
+				for uv:Vector2 in [Vector2(band,a),Vector2(band+1,a),Vector2(band+1,b),Vector2(band,b)]:
+					var z:=uv.y
+					var t:=uv.x/8.
+					q.append(Vector3(side*(3.17-_bank_width(z,side)*t),.007-.023*pow(t,4.),z))
+				_quad(st,q[0],q[1],q[2],q[3],Vector3.UP)
+	set_meta("deck_edge_snow",true)
+
+func _bank_width(local_z:float,side:float)->float:
+	return .88+.31*sin(local_z*.91+side)+.13*sin(local_z*3.8+side*1.4)
+
+func _ready()->void:
+	if not is_instance_valid(_deck_tracks):return
+	add_to_group("regional_powder_patches")
+	_weather_tracks=get_tree().get_first_node_in_group("snowground") as SnowGround
+
+func _process(_dt:float)->void:
+	if is_instance_valid(_weather_tracks) and is_instance_valid(_deck_tracks):
+		_deck_tracks.fill=_weather_tracks.fill
+
+func stamp_if_snow(at:Vector3,radius:float,strength:float,heap:float)->void:
+	if not is_instance_valid(_deck_tracks) or absf(at.y-LAND.BRIDGE_SOUTH.y)>.29:return
+	if at.z<LAND.BRIDGE_NORTH.z or at.z>LAND.BRIDGE_SOUTH.z:return
+	var x:=at.x-LAND.bridge_center_x(at.z)
+	var z:float=(at.z-position.z)/STRETCH
+	if absf(x)>3.34 or absf(x)<3.17-_bank_width(z,signf(x))-.12:return
+	_deck_tracks.stamp(at,radius,strength,heap)
 
 func _walls() -> void:
 	for side:float in [-1.,1.]:

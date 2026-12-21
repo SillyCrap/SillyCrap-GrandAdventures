@@ -19,6 +19,8 @@ const BUTTRESSES := [
 	[Vector3(-126.2,178.5,-852.8),7.8,19.8,9.0,5.8,5.63],
 	[Vector3(-139.1,176.6,-874.8),11.2,24.1,10.0,6.0,4.20],
 	[Vector3(-87.7,162.3,-852.0),5.7,14.8,4.7,2.8,6.21],
+	[Vector3(-88.7,155.7,-843.1),5.2,21.0,5.0,2.3,8.70],
+	[Vector3(-94.1,160.9,-839.9),4.5,14.2,5.1,1.8,3.83],
 ]
 const TALUS := [
 	[Vector2(-100.1,-808.9),"rocks_a",4.9,.43],
@@ -54,12 +56,45 @@ func build(terrain) -> Node3D:
 	for row:Array in TALUS:
 		var p:Vector2=row[0]
 		if LAND.sample(p,LAND.FLOW).x<6.7 or LAND.footway(p).x<9.:continue
-		var at:=Vector3(p.x,terrain.land_face_y(p.x,p.y)-.16,p.y)
-		if Kit.place(self,row[1],at,row[3],row[2],"",.76):props+=1
+		if seat_rock(self,terrain,p,row[1],row[2],row[3],.76):props+=1
 	set_meta("rock_buttresses",BUTTRESSES.size())
 	set_meta("grounded_roots",buried)
 	set_meta("kit_talus_groups",props)
 	return self
+
+## Snowbank slopes are steeper than the imported group's footprint. Match
+## the slope, then seat the lower model vertices against the real triangles
+## instead of trusting the imported pivot or just one height sample.
+static func seat_rock(parent:Node3D,terrain,p:Vector2,asset:String,width:float,yaw:float,squash:float)->Node3D:
+	var root:=Kit.place(parent,asset,Vector3(p.x,terrain.land_face_y(p.x,p.y),p.y),yaw,width,"",squash)
+	if not root:return null
+	var reach:=clampf(width*.28,.48,2.65)
+	var dx:float=(terrain.land_face_y(p.x+reach,p.y)-terrain.land_face_y(p.x-reach,p.y))/(reach*2.)
+	var dz:float=(terrain.land_face_y(p.x,p.y+reach)-terrain.land_face_y(p.x,p.y-reach))/(reach*2.)
+	var up:=Vector3(-clampf(dx,-.67,.67),1.,-clampf(dz,-.67,.67)).normalized()
+	var forward:Vector3=(Basis(Vector3.UP,yaw)*Vector3.BACK).slide(up).normalized()
+	root.basis=Basis(up.cross(forward).normalized(),up,forward)
+	var bounds:=Kit._bounds(root)
+	var gaps:=PackedFloat32Array()
+	for mi:Node in root.find_children("*","MeshInstance3D",true,false):
+		var mesh:Mesh=(mi as MeshInstance3D).mesh
+		if not mesh:continue
+		var local:=Kit._xf_to(mi,root)
+		for face in mesh.get_surface_count():
+			var pts:PackedVector3Array=mesh.surface_get_arrays(face)[Mesh.ARRAY_VERTEX]
+			var stride:=maxi(1,ceili(float(pts.size())/640.))
+			for k in range(0,pts.size(),stride):
+				var v:=local*pts[k]
+				if v.y>bounds.position.y+bounds.size.y*.32:continue
+				var q:=root.transform*v
+				gaps.append(q.y-terrain.land_face_y(q.x,q.z))
+	var shift:=bounds.position.y
+	if not gaps.is_empty():
+		gaps.sort()
+		shift=maxf(gaps[floori((gaps.size()-1)*.86)],gaps[gaps.size()-1]-.20)
+	root.position.y-=shift+.23
+	root.set_meta("surface_contact_samples",gaps.size())
+	return root
 
 func _buttress(st:SurfaceTool,terrain,row:Array)->int:
 	var center:Vector3=row[0]
@@ -174,10 +209,10 @@ void fragment(){
 	rock=mix(rock,rock*.69,COLOR.r*.24);
 	float shelf=max(wn.y,0.);
 	float frost=field(vec2(wp.z*.49,wp.y*.34)+wp.x*.32);
-	float snow=smoothstep(.42,.79,shelf+(wind-.53)*.36+(COLOR.g-.43)*.15);
-	snow*=smoothstep(.35,.77,wind*.53+frost*.47);
-	float powder_catch=smoothstep(.48,.82,COLOR.b)*smoothstep(.25,.75,shelf+.23);
-	snow=max(snow,powder_catch*(.62+.38*frost));
+	float snow=smoothstep(.32,.68,shelf+(wind-.48)*.43+(COLOR.g-.40)*.23);
+	snow*=smoothstep(.28,.69,wind*.53+frost*.47);
+	float powder_catch=smoothstep(.25,.73,COLOR.b)*smoothstep(.18,.67,shelf+.30);
+	snow=max(snow,powder_catch*(.76+.24*frost));
 	float dust = texture(powder,wp.xz*.39).r;
 	ALBEDO=mix(rock,vec3(.75,.81,.89)*(.83+.18*dust),snow);
 	vec2 bump=texture(rock_relief,face).rg*2.-1.;

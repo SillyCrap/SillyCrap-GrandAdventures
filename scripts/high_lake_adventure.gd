@@ -256,7 +256,7 @@ func _dress() -> void:
 			[Vector2(-111.,-820.),"rocks_c",4.7,1.63],[Vector2(-88.,-807.),"rocks_d",4.42,.16],
 			[Vector2(-85.,-824.),"rocks_c",4.9,1.61],[Vector2(-54.,-821.),"rocks_d",4.4,.93]]:
 		var p:Vector2=row[0]
-		Kit.place(self,row[1],_seated(p,float(row[2])*.27)-Vector3.UP*.29,row[3],row[2],"",.79)
+		preload("res://scripts/high_lake_escarpment.gd").seat_rock(self,_terrain,p,row[1],row[2],row[3],.79)
 	for n in 19:
 		var a:=lerpf(-1.55,1.55,float(n)/18.)
 		var p:=LAND.edge(a,1.14+.07*sin(n*.71))
