@@ -6,11 +6,13 @@ var _previous: Dictionary = {}
 var _angles: Dictionary = {}
 var _velocity: Dictionary = {}
 var _rest: Dictionary = {}
+var _clock := 0.0
 
-func step(rig: Skeleton3D, frame_delta: float) -> void:
+func step(rig: Skeleton3D, frame_delta: float, wind_world: Vector3) -> void:
 	if frame_delta <= 0.0:
 		return
-	var dt := clampf(frame_delta, 1.0 / 240.0, 1.0 / 30.0)
+	var dt := minf(frame_delta, 1.0 / 30.0)
+	_clock += dt
 	for side: String in ["L", "R"]:
 		var wrist := rig.find_bone("chef_wrist." + side)
 		if wrist < 0:
@@ -31,8 +33,9 @@ func step(rig: Skeleton3D, frame_delta: float) -> void:
 				angle = Vector2.ZERO
 				velocity = Vector2.ZERO
 			else:
-				var local := pose.basis.orthonormalized().inverse() * delta / dt
-				var target := Vector2(-local.z, local.y) * (.33 + .13 * i)
+				var local := pose.basis.orthonormalized().inverse() * wind_world.limit_length(12.0)
+				var ripple := .84 + .16 * sin(_clock * 10.0 - float(i) * .9)
+				var target := Vector2(-local.z + .22 * local.x, local.y - .26 * local.x) * (.048 + .024 * i) * ripple
 				target = target.limit_length(.50)
 				velocity += ((target - angle) * (168.0 - 19.0 * i) - velocity * 13.0) * dt
 				angle = (angle + velocity * dt).limit_length(.53)

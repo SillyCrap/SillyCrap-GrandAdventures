@@ -105,21 +105,32 @@ func run() -> void:
 					tuft_tip_entries += 1
 		assert(tuft_tip_entries >= 20)
 		fur_bend[side] = rig.get_bone_pose_rotation(guide)
-	fur.step(rig, 1.0/60.0)
-	for k: int in 20:
-		candidate.position.z += .023
-		fur.step(rig, 1.0/60.0)
+	fur.step(rig, 1.0/60.0, Vector3.ZERO)
+	# Wind by itself moves both sets of fur while Chef stays planted.
+	var planted_at := candidate.position
+	var gust := Vector3(3.0, .7, 6.0)
+	for k: int in 30:
+		fur.step(rig, 1.0/60.0, gust)
+	var tilt := {}
 	for side: String in ["L","R"]:
 		var guide := rig.find_bone("chef_fur1." + side)
-		assert(rig.get_bone_pose_rotation(guide).angle_to(fur_bend[side]) > .07)
+		tilt[side] = fur_bend[side].inverse() * rig.get_bone_pose_rotation(guide)
+		assert((tilt[side] as Quaternion).get_angle() > .07)
+	assert(candidate.position.is_equal_approx(planted_at))
+	for k: int in 42:
+		fur.step(rig, 1.0/60.0, -gust)
+	for side: String in ["L","R"]:
+		var guide := rig.find_bone("chef_fur1." + side)
+		var reverse := (fur_bend[side] as Quaternion).inverse() * rig.get_bone_pose_rotation(guide)
+		assert(reverse.get_axis().dot((tilt[side] as Quaternion).get_axis()) < -.92)
 	for k: int in 90:
-		fur.step(rig, 1.0/60.0)
+		fur.step(rig, 1.0/60.0, Vector3.ZERO)
 	for side: String in ["L","R"]:
 		var guide := rig.find_bone("chef_fur1." + side)
 		assert(rig.get_bone_pose_rotation(guide).angle_to(fur_bend[side]) < .005)
 	candidate.position.z += 100.0
-	fur.step(rig, 1.0/60.0)
+	fur.step(rig, 1.0/60.0, Vector3.ZERO)
 	for side: String in ["L","R"]:
 		assert(rig.get_bone_pose_rotation(rig.find_bone("chef_fur1." + side)).angle_to(fur_bend[side]) < .005)
-	print("CHEF FUR PASS: both wrist guides lag under motion, settle at rest, and reset on teleport")
+	print("CHEF FUR PASS: stationary fur responds to both wind directions, relaxes in calm, and resets on teleport")
 	quit()

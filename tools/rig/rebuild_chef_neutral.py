@@ -320,7 +320,7 @@ def cap(boundary, p, side=None):
         k=(i+1)%n
         quad.extend([[i,k,n+i],[k,n+k,n+i],[n+i,n+k,2*n]])
     tri=np.asarray(quad)
-    c=paint(uv[boundary])
+    c=body_color[boundary].copy()
     if c.max()<=0:return
     c=np.vstack([c,c*.78+c.mean(0)*.22,c.mean(0)[None,:]])
     if side is None:
@@ -339,7 +339,9 @@ def cap(boundary, p, side=None):
         # The repair is under the new tailored sleeve. Give exposed cap
         # centres the deep coat colour instead of stretching old fold pixels.
         trim=(q[:,0]<.022)&(q[:,1]>.36)&(q[:,1]<.555)&(q[:,2]>.02)
-        c[trim]=c[trim]*.33+np.array([.256,.035,.024])*.67
+        c[trim]=c[trim]*.14+np.array([.473,.391,.276])*.86
+        breast=(q[:,2]>.16)&(q[:,1]<.522)&(np.abs(q[:,0]-.066)<.14)
+        c[breast]=c[breast]*.2+np.array([.655,.593,.465])*.80
     if side is None:
         idx,wt=np.zeros((len(q),4),int),np.zeros((len(q),4))
         f=np.clip((q[:,1]-.516)*17.,0.,1.)
@@ -348,8 +350,6 @@ def cap(boundary, p, side=None):
         sign,sh,_,_=sides[side]
         idx,wt=arm_weights((q[:,0]-sh[0])*sign,side)
     caps.append((q,with_normal(q,tri),c,idx,wt,tri))
-for loop in loops(keep,~keep):
-    cap(loop,pos[loop])
 prims=[]; binary=bytearray(b)
 def aligned(data):
     off=len(binary)
@@ -373,8 +373,215 @@ def primitive(p,n,uv1,ids,w,f,mat,colors=None):
     if colors is not None:a['COLOR_0']=accessor(colors.astype(np.float32),'VEC3')
     z={'attributes':a,'indices':accessor(f.astype(np.uint32).reshape(-1),'SCALAR'),'material':mat}
     prims.append(z)
+def tailored_jacket():
+    """One open-front bodice, sewn to both sleeve rings on shared vertices."""
+    ny,na=22,56
+    center=np.array([.066,.07])
+    red=(pixels[:,0]>pixels[:,1]*1.35)&(pixels[:,0]>pixels[:,2]*1.46)
+    swatch=paint(uv[ix[red&(y>.30)&(y<.49)&(z>.045)]].mean(1))
+    swatch=swatch[swatch[:,0]>np.quantile(swatch[:,0],.53)]
+    palette=np.quantile(swatch,[.20,.55,.82],axis=0)
+    palette=np.maximum(palette,np.array([.30,.041,.025]))
+    pp=[]; cc=[]; faces=[]
+    gi=[]; gw=[]
+    holes={'R':(11,18,6,21),'L':(11,18,35,50)}
+    def cloth_color(t,v,trim=0):
+        folds=.072*np.sin(13*t+v*7)+.061*np.cos(17*t-v*11)+.035*np.cos(31*t+v*4)
+        weave=.027*np.sin(v*219+t*114)+.024*np.cos(v*487-t*135)
+        choice=.56+folds+weave
+        color=palette[1]*(1+2.6*(choice-.5))
+        return color*(1-trim)+palette[0]*.91*trim
+    def push(p,c,i,w):
+        pp.append(p);cc.append(c);gi.append(i);gw.append(w)
+        return len(pp)-1
+    def bind(p,w=0,side=None,span=0):
+        if side is None:return [chest,0,0,0],[1,0,0,0]
+        ii,ww=arm_weights(np.array([span]),side)
+        return [chest,*ii[0,:3]], [1-w,*(ww[0,:3]*w)]
+    def quad(a,b,c,d,flip=False):
+        faces.extend([[a,d,b],[b,d,c]] if flip else [[a,b,d],[b,c,d]])
+    def pose_bound(p):
+        i,w=bind(p)
+        return i,w
+    def bd(point,c):
+        i,w=pose_bound(point)
+        return push(point,c,i,w)
+    ids={}
+    for iy in range(ny+1):
+        v=iy/ny
+        for ia in range(na+1):
+            u=ia/na
+            opening=.305+.215*(1-v)**1.6+.23*np.exp(-((v-.98)/.22)**2)
+            t=opening+(2*np.pi-2*opening)*u
+            yy=.278+v*.267+.008*np.cos(t*2+.55)*(1-v)**3
+            rx=np.interp(v,[0,.27,.58,.78,1],[.181,.192,.182,.163,.129])
+            rz=np.interp(v,[0,.35,.67,.85,1],[.187,.215,.174,.151,.121])
+            fold=.0038*np.sin(t*9+v*6)+.0021*np.cos(t*13-v*8)
+            p=np.array([center[0]+(rx+fold)*np.sin(t),yy,center[1]+(rz+fold)*np.cos(t)])
+            wt=0.;side=None
+            for sid,(lo,hi,a,b) in holes.items():
+                if lo<=iy<=hi and a<=ia<=b and (iy in (lo,hi) or ia in (a,b)):
+                    wt=.53;side=sid;break
+            i,w=bind(p,wt,side)
+            trim=max(np.exp(-((u)/.034)**2),np.exp(-((1-u)/.034)**2),.76*np.exp(-(v/.052)**2))
+            ids[iy,ia]=push(p,cloth_color(t,v,.55*trim),i,w)
+    for yj in range(ny):
+        for aj in range(na):
+            if any(lo<=yj<hi and a<=aj<b for lo,hi,a,b in holes.values()):continue
+            quad(ids[yj,aj],ids[yj,aj+1],ids[yj+1,aj+1],ids[yj+1,aj])
+    # Each sleeve starts at its bodice opening, using the actual mesh indices.
+    for side,(low,high,a,b) in holes.items():
+        sign,shoulder,_,_=sides[side]
+        cut=[ids[low,k] for k in range(a,b+1)]+[ids[k,b] for k in range(low+1,high+1)]
+        cut+=[ids[high,k] for k in range(b-1,a-1,-1)]+[ids[k,a] for k in range(high-1,low,-1)]
+        cp=np.array([pp[i] for i in cut])
+        # Angle on the arm's YZ plane sets a twist-free correspondance to the cuff.
+        mid=(cp[:,1:].min(0)+cp[:,1:].max(0))*.5
+        theta=np.arctan2(cp[:,2]-mid[1],cp[:,1]-mid[0])
+        ordered=np.unwrap(theta)
+        flip=sign*(ordered[1]-ordered[0])<0
+        last=cut
+        rings=[(.038,.059,.064,.39),(.071,.055,.057,.78),(.101,.049,.050,1),
+               (.129,.045,.047,1),(.141,.049,.049,1),(.156,.048,.048,1),
+               (.169,.044,.043,1),(.174,.038,.037,1),(.170,.031,.033,1),(.162,.025,.026,1)]
+        for r,(span,ry,rz,form) in enumerate(rings):
+            row=[]
+            for k,t in enumerate(theta):
+                seam=.004*np.sin(t*3+span*39)+.0018*np.cos(t*7-span*10)
+                ctr=shoulder+[sign*span,-.010-span*.021,.023*form]
+                p=ctr+np.array([0,(ry+seam)*np.cos(t),(rz+seam)*np.sin(t)])
+                if form<1:
+                    seam_target=cp[k].copy();seam_target[0]+=sign*(span+.021)
+                    p=p*form+seam_target*(1-form)
+                i,w=bind(p,1-.47*max(0,1-span/.072),side,span)
+                trim=.62 if r>=4 else .10
+                c=cloth_color(t,.5+span,trim)
+                row.append(push(p,c if r<7 else c*.84,i,w))
+            for k in range(len(last)):
+                n=(k+1)%len(last)
+                quad(last[k],last[n],row[n],row[k],flip)
+            last=row
+    # Sew an inward facing to each opening and the hem, with folded edges.
+    borders=[[ids[y,0] for y in range(ny+1)],[ids[y,na] for y in range(ny+1)],
+             [ids[0,k] for k in range(na+1)],[ids[ny,k] for k in range(na+1)]]
+    for ib,border in enumerate(borders):
+        folded=[]
+        for i in border:
+            p=np.array(pp[i]).copy()
+            p[[0,2]]+=(center-p[[0,2]])*.058
+            p[1]+=(.007 if ib==2 else (-.013 if ib==3 else 0))
+            folded.append(bd(p,np.array(cc[i])*.57))
+        for k in range(len(border)-1):
+            quad(border[k],border[k+1],folded[k+1],folded[k],ib in (1,2))
+    edges=Counter(tuple(sorted((a,b))) for tri in faces for a,b in zip(tri,np.roll(tri,-1)))
+    assert max(edges.values())<=2, "no overlapping/duplicate faces along sewn sleeve joins"
+    seen={faces[0][0]}
+    links=defaultdict(set)
+    for a,b in edges:
+        links[a].add(b)
+        links[b].add(a)
+    check=list(seen)
+    for a in check:
+        for b in links[a]-seen:
+            seen.add(b)
+            check.append(b)
+    assert len(seen)==len(links), "bodice, sleeves and facings must be one connected fabric mesh"
+    print('CHEF COAT PASS:',len(links),'connected cloth vertices')
+    # Small light brass buttons: put the fastenings on the placket, not the fur.
+    for iy in (4,8,12):
+        p=np.array(pp[ids[iy,na-2]])
+        p[2]+=.006
+        start=len(pp)
+        c=np.array([.425,.258,.116])
+        hub=bd(p+[0,0,.004],c*1.19)
+        for k in range(12):
+            t=k*np.pi/6
+            bd(p+[np.sin(t)*.008,np.cos(t)*.008,0],c)
+        for k in range(12):faces.append([hub,start+1+k,start+1+(k+1)%12])
+    f=np.asarray(faces)
+    p=np.asarray(pp)
+    # Orient sleeves and bodice outwards consistently across each sewn opening.
+    fcp=p[f].mean(1)
+    fn=np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]])
+    outward=fcp-np.column_stack([np.full(len(fcp),center[0]),fcp[:,1],np.full(len(fcp),center[1])])
+    for sign in (-1,1):
+        arm=(fcp[:,0]-center[0])*sign>.181
+        outward[arm,1]=fcp[arm,1]-.483
+        outward[arm,2]=fcp[arm,2]-.110
+        outward[arm,0]=0
+    outward[(fcp[:,2]>.15)&(np.abs(fcp[:,0]-center[0])<.09),2]=1
+    swap=np.einsum('ij,ij->i',fn,outward)<0
+    f[swap]=f[swap][:,::-1]
+    return p,with_normal(p,f),np.asarray(cc),np.asarray(gi),np.asarray(gw),f
+
 used, remap=np.unique(ix[keep],return_inverse=True)
-primitive(pos[used],nor[used],uv[used],ji[used],jw[used],remap.reshape(-1,3),0)
+# Remove the baked coat silhouette without punching holes in the torso scan:
+# reshape only the connected colored coat area beneath the new tailored shell.
+body_pos=pos.copy()
+cx,cz=.066,.07
+vx,vy,vz=pos.T
+vclr=paint(uv)
+red_verts=(vclr[:,0]>vclr[:,1]*1.82)&(vclr[:,0]>vclr[:,2]*1.74)
+coat_faces=(pixels[:,0]>pixels[:,1]*1.31)&(pixels[:,0]>pixels[:,2]*1.48)
+coat_faces &= (y>.248)&(y<.574)&(z>-.255)&(z<.322)&keep
+red_verts[np.unique(ix[coat_faces])]=True
+coat=red_verts&(vy>.247)&(vy<.572)&(vz>-.256)&(vz<.324)
+# Exclude the scarf/mouth region, and gather actual white belly / tabby fur.
+coat &= ~((vy>.507)&(vz>.205)&(np.abs(vx-cx)<.080))
+protected=(((ji==newbind['tail'])*jw).sum(1)>.24)&((vy<.327)|(vz<-.153))
+protected |= (vz<-.117)&(vx<-.102)&(vy<.333)
+protected |= (((ji==head)*jw).sum(1)>.30)&(vy>.485)
+protected |= (vy>.496)&(vz>.210)
+protected=(np.bincount(inv,weights=protected.astype(float))[inv]>0)
+tail_tris=np.any(protected[ix] & (vz[ix]<-.115) & (vx[ix]<-.105),axis=1)&(y<.338)
+protected[np.unique(ix[tail_tris])]=True
+protected=(np.bincount(inv,weights=protected.astype(float))[inv]>0)
+coat=(np.bincount(inv,weights=coat.astype(float))[inv]>0)&~protected
+donor=~red_verts&(vy>.246)&(vy<.489)&(vz>-.165)&(vclr[:,1]>.054)
+donor_ids=np.flatnonzero(donor)
+v=np.clip((vy[coat]-.296)/.244,0,1)
+p=body_pos[coat].copy()
+delta=p[:,[0,2]]-[cx,cz]
+radx=np.interp(v,[0,.27,.58,.78,1],[.164,.171,.156,.138,.104])
+radz=np.interp(v,[0,.35,.67,.85,1],[.163,.192,.147,.124,.090])
+scale=np.minimum(1.,1./np.maximum(1e-6,np.linalg.norm(delta/np.column_stack([radx,radz]),axis=1)))
+p[:,[0,2]]=[cx,cz]+delta*scale[:,None]
+body_pos[coat]=p
+q=p.copy()
+q[:,1]=np.clip(q[:,1],.277,.404)
+_,di=cKDTree(pos[donor_ids]).query(q)
+cream,tabby,dark=fur_palette()
+fore=np.clip((p[:,2]-.102)/.145,0,1)*np.clip((.155-np.abs(p[:,0]-cx))/.067,0,1)
+bars=.23+.29*np.sin(p[:,1]*91+p[:,0]*41)**6
+coat_fur=(tabby*(1-bars[:,None])+dark*bars[:,None])*(1-fore[:,None])+cream*fore[:,None]
+local_col=paint(uv[donor_ids[di]])
+body_color=vclr.copy()
+body_color[coat]=coat_fur*.87+local_col*.13
+# Bring connected underarm and shoulder remnants under the bodice.
+mask=(vy>.29)&(vy<.552)&((np.abs(vx-cx)>.132)|(vz<.145))
+mask &= (vz>-.26)
+mask=(np.bincount(inv,weights=mask.astype(float))[inv]>0)&~protected
+q=body_pos[mask].copy()
+d=q[:,[0,2]]-[cx,cz]
+vv=np.clip((q[:,1]-.278)/.267,0,1)
+rx=np.interp(vv,[0,.27,.58,.78,1],[.154,.164,.149,.137,.108])
+rz=np.interp(vv,[0,.35,.67,.85,1],[.157,.183,.144,.129,.097])
+m=np.minimum(1,1./np.maximum(1e-6,np.linalg.norm(d/np.column_stack([rx,rz]),axis=1)))
+q[:,[0,2]]=[cx,cz]+d*m[:,None]
+body_pos[mask]=q
+for loop in loops(keep,~keep):
+    cap(loop,body_pos[loop])
+# Preserve unaffected normals and weld shading only on the reformed area.
+base_tri=remap.reshape(-1,3)
+reformed=np.any((coat|mask)[used][base_tri],axis=1)
+affected=np.unique(base_tri[reformed])
+body_n=nor[used].copy()
+normals_new=with_normal(body_pos[used],base_tri)
+body_n[affected]=normals_new[affected]
+primitive(body_pos[used],body_n,uv[used],ji[used],jw[used],base_tri[~reformed],0)
+repair_ids,repair_tri=np.unique(base_tri[reformed],return_inverse=True)
+j['materials'].append({'name':'Tailored seams • sampled coat and fur','pbrMetallicRoughness':{'metallicFactor':0,'roughnessFactor':.91},'doubleSided':True})
+primitive(body_pos[used[repair_ids]],body_n[repair_ids],None,ji[used[repair_ids]],jw[used[repair_ids]],repair_tri.reshape(-1,3),len(j['materials'])-1,colors=body_color[used[repair_ids]])
 paw_p,paw_n,paw_color,paw_f=paw_mesh()
 fur_p,fur_n,fur_c,fur_f,fur_w,fur_g=paw_fur(paw_p,paw_n,paw_color)
 for side,(sign,shoulder,elbow,wrist) in sides.items():
@@ -393,25 +600,7 @@ for side,(sign,shoulder,elbow,wrist) in sides.items():
     gw[:,-1]=fur_w
     caps.append((gp,gn,fur_c,gi,gw,fur_f if sign==1 else fur_f[:,::-1]))
 
-    rings=[(-.035,.069,.065),(.008,.076,.069),(.043,.067,.064),(.097,.059,.056),
-           (.126,.059,.055),(.139,.063,.059),(.162,.057,.052),(.169,.052,.048),(.173,.045,.042),(.168,.034,.030),(.162,.026,.024)]
-    pp=[]; cc=[]; face=[]
-    for si,(span,ry,rz) in enumerate(rings):
-        for seg in range(24):
-            t=seg*np.pi/12
-            wrinkle=.0035*np.sin(3*t+si*.81)+.0015*np.cos(7*t)
-            pp.append(shoulder+[sign*span,np.cos(t)*(ry+wrinkle)-.015*span,np.sin(t)*(rz+wrinkle)+.052*span])
-            rim=si>=5
-            hue=np.array([.162,.022,.016]) if rim else np.array([.255,.037,.029])
-            light=.99+.22*np.sin(t+.25)+.095*np.cos(9*t+si)+.078*np.sin(17*t+si*1.40)
-            if si>=8: light*=.76
-            cc.append(np.clip(hue*light,0,1))
-            if si:
-                a=(si-1)*24+seg; b=(si-1)*24+(seg+1)%24;c=a+24;d=b+24
-                face += [[a,b,c],[b,d,c]] if sign==1 else [[a,c,b],[b,c,d]]
-    pp=np.asarray(pp);face=np.asarray(face)
-    ids,weights=arm_weights((pp[:,0]-shoulder[0])*sign,side)
-    caps.append((pp,with_normal(pp,face),np.asarray(cc),ids,weights,face))
+caps.append(tailored_jacket())
 j['materials'].append({'name':'Repaired seams • sampled original fur','pbrMetallicRoughness':{'metallicFactor':0,'roughnessFactor':.91}, 'doubleSided':True})
 cp=[];cn=[];cc=[];cj=[];cw=[];ci=[];off=0
 for p,n,c,x,w,f in caps:

@@ -1,9 +1,12 @@
-# Chef Whiskers: neutral mesh, paws, and fur proof
+# Chef Whiskers: neutral mesh, paws, jacket, and wind proof
 
 The playable chef and town NPCs still use their stock asset. This isolated
 prototype removes the fused paw from the cheek and closes the new cut
 boundaries. The hat, expression, tail and reusable body geometry retain
-their original textures. It is not a full-body remesh.
+their original textures. It is not a full-body remesh. The jacket replaces
+the old fused coat silhouette with a single sewn garment, including connected
+sleeve openings, turned cuffs, an open front and brass buttons. Bake/inspect
+both sleeve bends before switching the production scene.
 
 Both shoulders, elbows and wrists can bend independently from the T-pose.
 Each paw has a new closed mesh with four rounded toes and a central pad.
@@ -12,7 +15,10 @@ lab](https://vanat.ahc.umn.edu/carnLabs/Lab04/Img4-16.html) as a reference;
 its upright rest pose is stylized. The paw colors are sampled from the
 original scan's cream toes and dark tabby stripes. The short fur overlays
 the clean surface rather than defining its shape. Two spring guides per
-paw move the tuft tips, not the skin or paw pads.
+paw move the tuft tips in response to wind only. The jacket, skin and paw
+pads do not use the spring. The preview accepts a wind vector explicitly;
+the future in-game caller should pass the local `Wind.at(position)` vector
+so caves and interiors respect shelter.
 
 ## Reproduce
 
@@ -27,12 +33,14 @@ For screenshots, omit `--headless` and set `CHEF_NEUTRAL_DIR` to an
 existing output directory. The generator rejects output inside assets
 and verifies the exact source scan. The native test checks all 22
 skin binds, independent arm motion, a fixed head during arm flex,
-weighted fur tips, motion lag, settling, and a teleport reset.
+weighted fur tips, opposing gusts on stationary paws, settling in calm,
+and a teleport reset. The mesh generator checks that both sleeves and
+the bodice share one connected cloth surface.
 
 ## Before shipping
 
 The stock clips have not been retargeted. Next: finish the underlying
-body mesh and coat joins, extend the fur selectively to ears/cheeks and
-tail, and validate actual walk, run, jump and Honey Slap in split-screen.
+body mesh where needed, then validate actual walk, run, jump and
+Honey Slap in split-screen.
 Keep the original costume silhouette and tabby marking placement, and
 check Android/Steam Deck performance before enabling full-body fur.
