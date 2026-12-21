@@ -1668,7 +1668,13 @@ void fragment() {
 				textureGrad(regional_rock_color,rock_a,dFdx(rock_a),dFdy(rock_a)).rgb,wall_mix);
 			vec3 pale_fracture=mix(vec3(.86,.91,.95),vec3(1.19,1.15,1.07),bedding_ribs);
 			shale*=mix(pale_fracture,vec3(.40,.46,.51),damp)*(.88+.23*shale_breaks);
-			ALBEDO=mix(ALBEDO,mix(earth_read,shale,clamp(shale_mask*.88+damp*.28,0.0,.94)),slope_bank*.98);
+			// Sediment fans out as the last shallow reach loses grade.
+			vec2 toe_axis=(ground-vec2(83.1,3.1))/vec2(3.8,3.9);
+			float gravel_fan=(1.0-smoothstep(.36,1.08,length(toe_axis)+(moss_crumbs-.5)*.23))
+				*(1.0-smoothstep(21.7,23.8,wpos.y));
+			vec3 sorted_gravel=mix(dirt0,dirt1,.37)*vec3(.98,.94,.87);
+			vec3 bank_material=mix(earth_read,shale,clamp(shale_mask*.88+damp*.28,0.0,.94));
+			ALBEDO=mix(ALBEDO,mix(bank_material,sorted_gravel,gravel_fan*.73),slope_bank*.98);
 			float texture_range=1.0-smoothstep(.13,.91,meters_per_pixel);
 			if (texture_range>.012) {
 				vec2 soil_normal=textureGrad(frost_tread_normal,g1,dFdx(g1),dFdy(g1)).rg*2.0-1.0;

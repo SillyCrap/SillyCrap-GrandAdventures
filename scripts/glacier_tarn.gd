@@ -11,6 +11,7 @@ const OVERFLOW := [
 	Vector3(97.0, 32.31, -15.6), Vector3(94.2, 32.35, -14.0), Vector3(91.0, 32.30, -11.6),
 	Vector3(88.0, 31.8, -9.8), Vector3(85.7, 31.25, -7.8), Vector3(84.1, 26.80, -5.4),
 	Vector3(81.6, 21.45, -0.6), Vector3(80.1, 19.35, 4.8), Vector3(79.6, 19.30, 7.6)]
+const LANDFORM := preload("res://scripts/glacier_spillway_landform.gd")
 const FALL_COLUMNS := 9
 const UPPER_SIZE := Vector2(12.6, 9.2)
 const LOWER_SIZE := Vector2(5.65, 4.9)
@@ -82,7 +83,46 @@ static func shape(x: float, z: float, base: float) -> float:
 			# across a cliff gap. A steeper cheek hides the artificial trench.
 			var channel := lerpf(from.y, to.y, t) - 0.72 + smoothstep(1.45, 3.45, d) * 2.0
 			h = lerpf(h, minf(h,channel), 1.0-smoothstep(1.55, 5.0,d))
+	# Cut an irregular bedrock shoulder beside the fall. Work only
+	# outside the visible water and well east of the dry overlook.
+	h=spill_shoulders(p,h)
 	return lerpf(base, h, smoothstep(70.0,75.0,x)*(1.0-smoothstep(13.0,16.0,z)))
+
+
+static func spill_shoulders(p:Vector2,height:float)->float:
+	if p.x<78.8 or p.x>97.2 or p.y < -16.8 or p.y>6.2:
+		return height
+	var best:=INF
+	var signed_side:=0.0
+	var grade:=0.0
+	var step_:float=0.0
+	for i in range(2,OVERFLOW.size()-1):
+		var v:Vector3=OVERFLOW[i]
+		var w:Vector3=OVERFLOW[i+1]
+		var a:=Vector2(v.x,v.z)
+		var axis:=Vector2(w.x-v.x,w.z-v.z)
+		var t:=clampf((p-a).dot(axis)/axis.length_squared(),0.,1.)
+		var off:=p-a-axis*t
+		var d:=off.length()
+		if d<best:
+			best=d
+			signed_side=signf(axis.cross(off))
+			grade=lerpf(v.y,w.y,t)
+			step_=float(i)+t
+	# The water occupies up to 1.66 m either side; leave its bed and the
+	# measured rim alone. Rounded fans soften out well inside this valley.
+	var band:=smoothstep(1.70,2.35,best)*(1.0-smoothstep(4.25,6.1,best))
+	var along:=smoothstep(2.0,2.9,step_)*(1.0-smoothstep(6.65,7.6,step_))
+	var taper:=smoothstep(78.8,81.1,p.x)*(1.0-smoothstep(5.1,6.2,p.y))
+	var bedding:=sin(step_*4.65+best*.80+signed_side*.93)
+	var fractured:=sin(p.x*1.04+p.y*.81)*sin(p.y*.98+step_*.35)
+	var benches:=smoothstep(.02,.73,bedding*.73+fractured*.27)
+	var offset:=(benches*.82-.27)*band*along*taper
+	var toe:=smoothstep(6.23,6.85,step_)*band*taper
+	# At the bottom, a shallow apron grades into the existing catchpool
+	# bank rather than making the same tall ledge all the way down.
+	var toe_height:=lerpf(grade+.40,grade+.89,smoothstep(1.8,5.4,best))
+	return height+offset+clampf(toe_height-height,-.42,.63)*toe*.43
 
 
 static func bank_cover(x: float, z: float) -> float:
@@ -156,6 +196,7 @@ func build(terrain: Terrain) -> Node3D:
 	if not shore_poses.is_empty():
 		preload("res://scripts/pine_render_chunks.gd").add_to(self,shore_pines[0],shore_poses,"GroundedTarnShorePines")
 	_shore_geology(terrain,samples)
+	LANDFORM.build(self,terrain,samples,OVERFLOW)
 	preload("res://scripts/glacier_asset_banks.gd").cliff(self,terrain,samples)
 	if not load("res://scripts/glacier_procedural_dressing.gd").install(self,terrain,samples):
 		load("res://scripts/glacier_rough_ground.gd").install(self,terrain,samples)
