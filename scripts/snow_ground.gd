@@ -44,6 +44,8 @@ uniform sampler2DArray trail_pages : filter_linear, repeat_disable;
 uniform bool use_trail_pages = false;
 uniform vec4 page_layout; // full atlas width/height followed by page width/height
 uniform sampler2D stone : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D market_grit : source_color, filter_linear_mipmap, repeat_enable;
+uniform bool use_market_grit = false;
 uniform sampler2D powder_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool has_powder_normal = false;
 uniform bool smooth_compat_tracks = false;
@@ -192,6 +194,18 @@ void fragment() {
 	snow_col += vec3(.034,.036,.037) * smoothstep(.04,.26,t.b) * (1.0-smoothstep(.27,.47,t.b));
 	// a cleared walkway: flagstones, with snow lying in the joints and drifting in at the edges
 	vec3 flag = texture(stone, xz * 0.45).rgb * vec3(.82,.88,.965);
+	// Only the populated town route: retain the flagstones and stamped
+	// snow masks. Fine earth works into the grit between those stones.
+	if (use_market_grit && t.b>.02 && fine_visible>.015) {
+		float here = smoothstep(-19.0,-11.0,xz.y)*(1.0-smoothstep(60.0,67.0,xz.y));
+		if (here>.01) {
+			float spread = smoothstep(.25,.71,vnoise(xz*.46+vec2(4.8,9.2)));
+			vec3 dirt = texture(market_grit,xz*1.08+vec2(.22,-.18)*spread).rgb;
+			float grain = dot(dirt,vec3(.2126,.7152,.0722));
+			flag = mix(flag, flag * (.78+grain*1.7) + vec3(.057,.034,.014),
+				here*fine_visible*(.18+.36*spread));
+		}
+	}
 	float dust = clamp((1.0 - t.b) * 1.6 + leftover(xz) * 1.2 + (vnoise(xz * 2.3) - 0.62) * 0.9 + (vnoise(xz * 9.0) - 0.5) * 0.35, 0.0, 1.0);
 	dust = max(dust, 1.0 - smoothstep(0.20, 0.26, dot(flag, vec3(0.333))));   // snow packed into the dark joints
 	// the wind streaming powder over the surface: soft streaks racing downwind, more in a gust
@@ -240,6 +254,9 @@ func _init(region := TOWN_BOUNDS, regional := false) -> void:
 	material.set_shader_parameter("depth", DEPTH)
 	material.set_shader_parameter("smooth_compat_tracks", RenderingServer.get_current_rendering_method() == "gl_compatibility")
 	material.set_shader_parameter("stone", Mats.stone_texture())
+	if not regional:
+		material.set_shader_parameter("market_grit",preload("res://assets/shared/world_detail/stony_dirt_path_color.webp"))
+		material.set_shader_parameter("use_market_grit",true)
 	var grain := Mats.painted("snow_n")
 	if grain:
 		material.set_shader_parameter("powder_normal", grain)

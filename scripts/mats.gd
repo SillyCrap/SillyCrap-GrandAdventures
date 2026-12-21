@@ -170,6 +170,8 @@ uniform bool organic = false;
 uniform bool masonry_surface = false;
 uniform bool dressed_courses = false;
 uniform bool worn_footing = false;
+uniform int market_finish = 0;
+uniform sampler2D market_grain : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool river_slate = false;
 uniform bool wood_surface = false;
 uniform bool roof_surface = false;
@@ -333,6 +335,21 @@ void fragment() {
 	float detail = 1.0 - smoothstep(0.32, 1.9, meters_per_pixel);
 	vec3 bumped = normalize(nrm + slope * bump * detail);
 	col *= tint;
+	if (market_finish > 0 && meters_per_pixel < .27) {
+		float across = abs(nrm.z)>abs(nrm.x) ? wpos.x : wpos.z;
+		vec2 base_uv = nrm.y>.68 ? wpos.xz : vec2(across,wpos.y);
+		vec2 grain_uv = base_uv * (market_finish==2 ? vec2(1.8,.45) : vec2(.93));
+		vec3 weather = texture(market_grain,grain_uv+vec2(.19,.37)*vn_s(base_uv*.42)).rgb;
+		float luma = dot(weather,vec3(.2126,.7152,.0722));
+		float weight = 1.0-smoothstep(.08,.27,meters_per_pixel);
+		if (market_finish==1) {
+			// Infill retains the wood framing and unpainted joinery of
+			// each house, but the walls themselves catch light like lime.
+			float mineral = dot(col,vec3(.30,.56,.14));
+			col = mix(col, tint * (.53+.55*mineral), .42*weight);
+		}
+		col *= mix(1.0,clamp(.78+luma*.75,.81,1.19),weight);
+	}
 	float water_wear = 0.0;
 	if (dressed_courses) {
 		// Load-bearing pieces are laid in horizontal courses, not wrapped in
@@ -528,6 +545,63 @@ static func town_footing() -> ShaderMaterial:
 		m.set_shader_parameter("has_normal_map",true)
 		m.set_shader_parameter("parallax",.015)
 		return m)
+
+## Local variants for the walkable market, not global palette overrides.
+static func market_architecture(kind: String) -> ShaderMaterial:
+	return _cached("market_architecture_"+kind,func():
+		var source: ShaderMaterial
+		if kind=="lime":
+			source=snowy(preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp"),
+				.71,.19,Color("#fff0d6"),false,.91,.43)
+		elif kind=="weatherboard":
+			source=snowy(plaster_texture(),.49,.32,Color("#dec9ad"),false,.89,.71)
+		elif kind=="joinery":
+			source=dark_wood()
+		elif kind=="walkstone":
+			source=stone()
+		else:
+			source=roof(kind)
+		var m := source.duplicate() as ShaderMaterial
+		var finish := 1 if kind=="lime" else 2 if kind in ["joinery","weatherboard"] else 3
+		m.set_shader_parameter("market_finish",finish)
+		m.set_shader_parameter("market_grain",
+			preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp") if kind in ["lime","grey","green","red"] else
+			preload("res://assets/shared/world_detail/stony_dirt_path_color.webp"))
+		if kind=="lime":
+			m.set_shader_parameter("parallax",0.0)
+			m.set_shader_parameter("detail_normal",preload("res://assets/textures/cloud_dock_stone/headwall_relief.webp"))
+			m.set_shader_parameter("has_normal_map",true)
+		return m)
+
+
+## Vertex tints are the original lacquer, stone and metal palette. A single
+## photo-grain read gives the small mixed-material batch a worn surface.
+static func town_painted_fixture() -> ShaderMaterial:
+	return _cached("m_town_painted_fixture",func():
+		var sh := Shader.new()
+		sh.code = """
+shader_type spatial;
+uniform sampler2D patina : source_color, filter_linear_mipmap, repeat_enable;
+varying vec3 local_position;
+varying vec3 local_normal;
+void vertex(){
+	local_position=VERTEX;
+	local_normal=NORMAL;
+}
+void fragment(){
+	vec3 n=abs(normalize(local_normal));
+	vec2 face=n.y>.65 ? local_position.xz : (n.z>n.x ? local_position.xy : local_position.zy);
+	float grain=dot(texture(patina,face*vec2(2.4,1.6)).rgb,vec3(.2126,.7152,.0722));
+	float visible_grain=1.0-smoothstep(.043,.16,max(length(dFdx(local_position)),length(dFdy(local_position))));
+	ALBEDO=COLOR.rgb*mix(1.0,.78+grain*.79,visible_grain);
+	ROUGHNESS=clamp(.68+grain*.44,.74,.96);
+}
+"""
+		var m := ShaderMaterial.new()
+		m.shader=sh
+		m.set_shader_parameter("patina",preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp"))
+		return m)
+
 
 ## Fitted cliff masonry and native rock belong to different surfaces.
 ## Reuse the weathered slate maps rather than wrapping road pavers up walls.

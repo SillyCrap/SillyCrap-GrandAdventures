@@ -146,7 +146,7 @@ func _lane_paving() -> void:
 	base.name = "LowerTownContourLane"
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = surface
-	mesh.material_override = Mats.snow_feathered(Mats.stone())
+	mesh.material_override = Mats.snow_feathered(Mats.market_architecture("walkstone"))
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	base.add_child(mesh)
 	var collider:=CollisionShape3D.new()
@@ -256,12 +256,12 @@ static func market_house(w: float, profile: String, tall_guard: bool) -> Node3D:
 	house.name = "Market_" + profile
 	var batch: Dictionary = {}
 	var cube := BoxMesh.new().surface_get_arrays(0)
-	var timber := Mats.dark_wood()
+	var timber := Mats.market_architecture("joinery")
 	var red := Mats.lacquer()
-	var plaster := Mats.plaster()
-	var stone := Mats.stone()
+	var plaster := Mats.market_architecture("lime")
+	var stone := Mats.town_footing()
 	var metal := Mats.gold()
-	var slate := Mats.roof("grey")
+	var slate := Mats.market_architecture("grey")
 	var paper := Mats.paper(0.95)
 	var front := 1.25
 	var wh := 2.88
@@ -274,18 +274,19 @@ static func market_house(w: float, profile: String, tall_guard: bool) -> Node3D:
 	match profile:
 		"Teahouse":
 			wh=2.59; porch=2.78; cap_y=2.93; height=.94; lift=.49
-			tiles=Mats.roof("green")
+			tiles=Mats.market_architecture("green")
 		"Inn":
 			wh=2.86; porch=2.71; cap_y=3.06; height=1.05; lift=.43
-			tiles=Mats.roof("green")
+			tiles=Mats.market_architecture("green")
 		"Granary":
 			wh=3.52; front=1.82; porch=2.34; cap_y=3.82; height=2.20; lift=.08
 		"Cookshop":
 			wh=2.64; porch=2.42; cap_y=2.94; height=.70; lift=.17
-			tiles=Mats.roof("red")
+			tiles=Mats.market_architecture("red")
 		"Lodge":
 			wh=3.14; porch=2.50; cap_y=3.42; height=1.18; lift=.53
-	var wall_mat: Material = timber if profile in ["Granary","Lodge"] else plaster
+	var boards := Mats.market_architecture("weatherboard")
+	var wall_mat: Material = boards if profile in ["Granary","Lodge"] else plaster
 	var frame: Material = red if profile in ["Teahouse","Inn"] else timber
 	var wall_depth := front+2.25
 	var wall_centre := (front-2.25)*.5
@@ -352,7 +353,7 @@ static func market_house(w: float, profile: String, tall_guard: bool) -> Node3D:
 		var rez := -0.99
 		var d := 2.45
 		var y := cap_y+.24
-		_market_box(batch,cube,plaster if profile=="Inn" else timber,Vector3(upper,up,d),Vector3(off,y+up*.5,rez))
+		_market_box(batch,cube,plaster if profile=="Inn" else boards,Vector3(upper,up,d),Vector3(off,y+up*.5,rez))
 		_market_solid(house,Vector3(upper,up,d),Vector3(off,y+up*.5,rez))
 		var balcony := rez+d*.50+.49
 		_market_box(batch,cube,timber,Vector3(upper+.58,.16,1.20),Vector3(off,y+.62,balcony))
@@ -494,6 +495,8 @@ static func _market_cloth(house: Node3D,w: float,porch: float,y: float,profile: 
 		var shader := Shader.new()
 		shader.code="""shader_type spatial;
 render_mode cull_disabled;
+uniform sampler2D fiber : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D fiber_roughness : filter_linear_mipmap, repeat_enable;
 varying vec4 dye;
 void vertex(){
 	dye = COLOR;
@@ -503,12 +506,15 @@ void vertex(){
 }
 void fragment(){
 	float stitch = step(.948,UV.y)*.32 + step(.976,abs(UV.x*2.0-1.0))*.26;
-	float weave = sin(UV.x*185.0) * sin(UV.y*194.0) * .025;
-	ALBEDO = mix(dye.rgb * (1.0 + weave),vec3(.71,.39,.16),stitch);
-	ROUGHNESS = .94;
+	vec2 grain_uv=UV*vec2(2.6,1.8);
+	float thread=dot(texture(fiber,grain_uv).rgb,vec3(.2126,.7152,.0722));
+	ALBEDO = mix(dye.rgb * (.68+thread*.85),vec3(.71,.39,.16),stitch);
+	ROUGHNESS = mix(.78,.98,texture(fiber_roughness,grain_uv).r);
 }"""
 		_market_fabric=ShaderMaterial.new()
 		_market_fabric.shader=shader
+		_market_fabric.set_shader_parameter("fiber",preload("res://assets/shared/world_detail/wool_016_color.webp"))
+		_market_fabric.set_shader_parameter("fiber_roughness",preload("res://assets/shared/world_detail/wool_016_roughness.webp"))
 	var surf := SurfaceTool.new(); surf.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var lengths: Array[float]
 	var hues: Array[Color]
@@ -586,7 +592,7 @@ static func _lantern_post_meshes() -> void:
 		kit.beam(a,b,.065,.068,TILE)
 	kit.box(Vector3.UP*3.54,Vector3(.61,.104,.61),WOOD)
 	kit.box(Vector3.UP*3.8,Vector3(.084,.15,.084),GOLD)
-	_lamp_frame = kit.finish()
+	_lamp_frame = kit.finish(Mats.town_painted_fixture())
 	_lamp_paper = BoxMesh.new()
 	_lamp_paper.size = Vector3(.414,.49,.414)
 	_lamp_paper.material = Mats.lantern_paper()
@@ -642,7 +648,7 @@ func _lookout() -> void:
 		art.box(Vector3(x,1.,0),Vector3(.28,.095,.30),bronze)
 		art.box(Vector3(x,1.13,0),Vector3(.34,.16,.36),stone)
 		art.box(Vector3(x,1.24,0),Vector3(.36,.075,.38),snow)
-	art.install(b,"LookoutBalustrade",null,true)
+	art.install(b,"LookoutBalustrade",Mats.town_painted_fixture(),true)
 	var cs := CollisionShape3D.new(); var sh := BoxShape3D.new(); sh.size = Vector3(STREET_X * 2.0 + 12.0, 4.0, 0.6)
 	cs.shape = sh; cs.position.y = 2.0; b.add_child(cs)                        # (nobody falls off the end)
 	add_child(b)
