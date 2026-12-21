@@ -2,8 +2,10 @@ extends RefCounted
 ## Walk-in survey rooms beside the original chasm bridge. The central
 ## glide puzzle and its rewards, the original crossing, and walls are untouched.
 const ANCHORS := [Vector3(-9.85,8.36,-110.15),Vector3(-9.85,8.36,-128.35)]
+const FINISHES := preload("res://scripts/chasm_survey_finishes.gd")
 const COLORS := ["#a2744e","#43291d","#3f5154","#c8b88e","#b46a3f","#476b6d","#616669","#e6ba70"]
 const STONE := 6
+const SLOTS := ["planks","joinery","tile","lime","russet_wool","teal_wool","footing","paper"]
 const PLANK := 0
 const BEAM := 1
 const ROOF := 2
@@ -36,17 +38,10 @@ static func _house(group:Node3D, i:int) -> void:
 	house.collision_mask = 0
 	group.add_child(house)
 	var batch: Array[SurfaceTool] = []
-	for color in COLORS:
+	for kind in SLOTS:
 		var t:=SurfaceTool.new()
 		t.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var material := StandardMaterial3D.new()
-		material.albedo_color=Color(color)
-		material.roughness=.91
-		if color == COLORS[LIGHT]:
-			material.emission_enabled=true
-			material.emission=Color(color)
-			material.emission_energy_multiplier=.28
-		t.set_material(material)
+		t.set_material(FINISHES.get_finish(kind))
 		batch.append(t)
 	# Thin sill over the existing snow slab. Porch steps out onto the stock shoulder.
 	_solid(house,"ContinuousFloor",Vector3(-.534,.159,0),Vector3(2.48,.24,2.80))
@@ -139,7 +134,7 @@ static func _roof(batch:Array[SurfaceTool],p:Vector3,rx:float,rz:float,rise:floa
 			var pitch:=atan2(dir.y,dir.x) if side>0. else atan2(-dir.y,-dir.x)
 			_block(batch[ROOF],p+(one+two)*.50,Vector3(dir.length()+.065,.127,2.*rz),pitch)
 			for row in 9:
-				_block(batch[SHADE],p+(one+two)*.50+Vector3(0,.063,lerpf(-rz+.04,rz-.04,row/8.0)),Vector3(dir.length()+.066,.040,.047),pitch)
+				_block(batch[ROOF],p+(one+two)*.50+Vector3(0,.063,lerpf(-rz+.04,rz-.04,row/8.0)),Vector3(dir.length()+.066,.040,.047),pitch)
 	_block(batch[BEAM],p+Vector3.UP*(rise+.053),Vector3(.108,.119,2.*rz+.074))
 
 static func _panel(house:StaticBody3D,t:Array[SurfaceTool],n:String,at:Vector3,sz:Vector3) -> void:

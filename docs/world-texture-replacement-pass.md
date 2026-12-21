@@ -33,3 +33,27 @@ Compatibility; the controlled capture excludes the rest of the scene.
 Separately run `tests/frostbite_stony_tread_qa.gd` through the normal game
 entry for real trail traversal and five local seats. Full device frame time
 and wider texture replacement remain open.
+
+## Ice Canyon crossing: the two survey lodges and bell tower
+
+The two walk-in survey rooms no longer use flat swatches. Existing planks
+and tighter-grained timber distinguish the floorboards from the dark
+frames. Lime walls use the scanned mineral grain at a smaller scale, with
+storm-weathered tile and dressed-stone footings outside. Russet and teal
+hangings use the project's wool color, normal, and roughness maps. The
+tower now uses the same scanned lime, wool on the awning, textured rope,
+and photographed powder for its snow caps. The survey-room lights stay
+warm amber. The existing normal maps use stronger local relief on wood,
+roof tile, and lime; wool and powder also have their normal maps enabled. No geometry, collision, routes, or snow-stamp behavior changed.
+
+- [Texture bank sources](../assets/shared/world_detail/README.md) and
+  [Cloud Dock mineral maps](../assets/textures/cloud_dock_stone/SOURCES.md).
+- `tests/public_chasm_landmark_qa.gd -- --materials-only` checks the
+  installed finishes, floor support, bridge and flight clearance, and
+  guards in the live world. The older automated straight-line walk now
+  encounters the solid survey checkpoint bowl; this material pass does
+  not move that checkpoint or change traversal geometry.
+- `tests/chasm_texture_views.gd` renders the actual buildings and the
+  existing bridge from fixed views on neutral ground, without the full world or
+  time-of-day effects. It also renders the same lodge with the normal maps off
+  for a lighting-only check.

@@ -15,6 +15,26 @@ func run() -> void:
 			if g.level.snow_ground.cleared_at(anchor+p)<.9:
 				print("exposed powder below room",anchor+p); quit(7); return
 	if group==null or group.get_child_count()!=2 or g.player(2)==null: quit(1); return
+	for room in group.get_children():
+		var skin:=room.get_node("SurveyLodgeTimberAndPlaster") as MeshInstance3D
+		for kind in markers.SLOTS:
+			if kind=="russet_wool" and room.name=="SouthBankLookout":
+				continue
+			var used:=false
+			var finish: Material=markers.FINISHES.get_finish(kind)
+			for i in skin.mesh.get_surface_count():
+				used=used or skin.mesh.surface_get_material(i)==finish
+			if not used:
+				push_error("Missing survey room material: "+kind)
+				quit(16)
+				return
+	for kind in ["planks","joinery","tile","lime"]:
+		var finish: ShaderMaterial=markers.FINISHES.get_finish(kind)
+		if not finish.get_shader_parameter("has_normal_map") or float(finish.get_shader_parameter("bump"))<.55:
+			push_error("Missing or weak authored material relief: "+kind)
+			quit(18)
+			return
+	print("PUBLIC CHASM TEXTURES PASS: all expected finishes assigned to both survey rooms")
 	var space:=root.world_3d.direct_space_state
 	for anchor:Vector3 in markers.ANCHORS:
 		for corner:Vector3 in [Vector3.ZERO,Vector3(.72,0,.55),Vector3(-.72,0,.55),Vector3(.72,0,-.55),Vector3(-.72,0,-.55)]:
@@ -52,6 +72,14 @@ func run() -> void:
 		print("missing stone column in rendered geometry")
 		quit(14)
 		return
+	for kind in ["rope","powder","tower_lime","russet_wool","teal_wool"]:
+		var used:=false
+		for i in model.mesh.get_surface_count():
+			used=used or model.mesh.surface_get_material(i)==markers.FINISHES.get_finish(kind)
+		if not used:
+			push_error("Missing tower asset-bank finish: "+kind)
+			quit(17)
+			return
 	# Check both raised guards, the low rope's camera space and the original two flight lanes.
 	for side: float in [-1.,1.]:
 		for dz in [3.4, 6.1, 9., 12.]:
@@ -69,6 +97,10 @@ func run() -> void:
 				print("blocked corridor ",x,y)
 				quit(10)
 				return
+	if "--materials-only" in OS.get_cmdline_user_args():
+		print("PUBLIC CHASM MATERIAL AND CLEARANCE PASS: lodge floors, original bridge, tower guards and flight corridor")
+		quit()
+		return
 	for id in [1,2]:
 		var pet:CharacterBody3D=g.player(id).pet
 		var other:CharacterBody3D=g.player(3-id).pet

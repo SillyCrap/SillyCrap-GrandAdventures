@@ -2,6 +2,7 @@ extends StaticBody3D
 ## The public crossing. All coordinates below are relative to the floor of the
 ## through-room. Keep both flight corridors (world x=0 and x=8) wide open.
 const ART := preload("res://scripts/dock_harbor_art.gd")
+const FINISHES := preload("res://scripts/chasm_survey_finishes.gd")
 const CRAFT := preload("res://scripts/route_craft.gd")
 const CENTER := Vector3(-3.42, 12.60, -118.50)
 const BANK := 7.2
@@ -26,14 +27,14 @@ var art := TowerArt.new()
 var timber := Mats.wood()
 var oak := Mats.dark_wood()
 var stone := CRAFT.material("stone").duplicate() as ShaderMaterial
-var frost := ART._finish(Color("#dfecf4"), .95)
+var frost := FINISHES.get_finish("powder")
 var bronze := CRAFT.material("brass")
 var teal := CRAFT.material("jade")
 var tile := CRAFT.material("clay")
 var red := Mats.lacquer()
 var paper := Mats.lantern_paper()
-var lime := ART._finish(Color("#c6a576"), .94)
-var hemp := ART._finish(Color("#a67d49"), .93)
+var lime := FINISHES.get_finish("tower_lime")
+var hemp := FINISHES.get_finish("rope")
 var ink := ART._finish(Color("#221911"), .97)
 
 
@@ -256,7 +257,7 @@ func _terrace(side: float) -> void:
 			var a := p + Vector3(-1.34,2.88,(i-3)*.51)
 			var b := a+Vector3(1.72,-.56,0)
 			var c := b+Vector3(1.07,.11,0)
-			var cloth := [tile,lime,teal,lime][i%4] as Material
+			var cloth := [FINISHES.get_finish("russet_wool"),FINISHES.get_finish("teal_wool"),FINISHES.get_finish("teal_wool"),FINISHES.get_finish("russet_wool")][i%4] as Material
 			art.strut(a,b,Vector2(.515,.075),cloth)
 			art.strut(b,c,Vector2(.515,.075),cloth)
 			art.box(c+Vector3.DOWN*.13,Vector3(.07,.27,.515),cloth)
