@@ -193,7 +193,7 @@ These are the latest **recorded concept-art grades**, not progress percentages, 
 | Glacier Tarn, catchpool and overlook | **7.2** · provisional tarn/catchpool; overlook not graded separately | Walk around the lower basin and check how it reads from the overlook. |
 | Jade Valley terraces and waterfront | **7.5** | Improve the approach from alley to courtyard, bed the steps into rock and recheck path blockers. |
 | Medusa's Hollow / NPC retreat | Not graded | Review the playable retreat separately from the distant shrine. |
-| Hidden Shrine / Medusa Shrine spur | **6.6** · provisional | Walkable landing, rock joins and the quieter moss/timber palette. |
+| Hidden Shrine / Medusa Shrine spur | **7.0** · provisional (was 6.6) | The unmarked approach has mossy rubble and broken old curb stones, seated at 22 points on actual terrain. Both local players walked to the landing and back without jumping in Godot; art reviewed in matched scoped views. Blending the model’s plinth into the surrounding cliffs, a full gameplay camera pass, and handheld checks remain open. |
 | Cloud Dock | **8.1** · carried forward | Differentiate working berths and tie the meltwater channel into the cliff; keep boarding clear. |
 | Summit Camp and ferry landing | Not graded | Confirm the post-ferry uphill walk and both return directions; MAP-01. |
 | Watch Terrace | Not graded | Independent grade of the walk, rails, wind and vista. |

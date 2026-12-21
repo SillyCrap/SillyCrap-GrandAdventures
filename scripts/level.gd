@@ -163,6 +163,7 @@ func build() -> MountainLevel:
 	add_child(EastTerraceCliffs.new().build(terrain, terraces.bridge))
 	shrine = MedusaShrine.new().build()                                 # the abandoned shrine on the hidden ravine spur
 	add_child(shrine)
+	add_child(preload("res://scripts/props/hidden_shrine_approach.gd").new().build(terrain))
 	ridge = Ridge.new().build(self)
 	add_child(ridge)
 	preload("res://scripts/cloud_dock_range.gd").install(self,true,true)
