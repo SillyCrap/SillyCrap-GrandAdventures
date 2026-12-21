@@ -28,9 +28,11 @@ void fragment() {
 	float braid=(1.0-smoothstep(.025,.079,abs(bell_point.y+1.47+.037*cos(a*12.0))))*
 		smoothstep(-.4,.61,cos(a*12.0));
 	float high_relief=max(lip*.83,max(collar*.65,braid*.78));
+	float shoulder=(1.0-smoothstep(.08,.35,abs(bell_point.y+.69)))*.52;
+	float burnish=max(high_relief,shoulder*(1.0-tarnish*.53));
 	vec3 bronze=mix(vec3(.49,.29,.13),vec3(.19,.27,.21),tarnish*.76);
 	float sand=cast_grain(bell_point*52.0);
 	ALBEDO=mix(bronze,vec3(.63,.397,.193),high_relief)*(.88+.26*sand);
-	METALLIC=mix(.57,.81,high_relief);
-	ROUGHNESS=mix(.59+.12*tarnish,.33,high_relief);
+	METALLIC=mix(.59,.87,burnish);
+	ROUGHNESS=mix(.56+.16*tarnish,.265,burnish);
 }

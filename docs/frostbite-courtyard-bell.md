@@ -13,8 +13,14 @@ does. The original solid shell volume, walkway and roofing remain in
 place. Ringing uses one positional SFX voice with a shared cooldown, so
 two nearby players cannot layer repeated rings.
 
+The raised bronze and rim have a softer polish than the oxidized patches.
+One [Godot ReflectionProbe](https://docs.godotengine.org/en/stable/classes/class_reflectionprobe.html)
+captures only the nearby timber pavilion and court, not the bell itself
+or moving players. The probe affects only the bronze shell, updates once,
+and uses no shadow pass or screen-space reflections.
+
 - `tests/frostbite_court_bell_qa.gd`: starts the real game with two seats;
   verifies Interact, movement and attack contact, quiet wind sway,
   ringing cooldown, settling, and the original collider dimensions.
 - `tests/frostbite_finish_views.gd -- /absolute/output bell`: captures
-  the real courtyard builder on a cropped native Godot terrain view.
+  the real courtyard builder on a cropped native Godot terrain view, with a matched probe off/on comparison.

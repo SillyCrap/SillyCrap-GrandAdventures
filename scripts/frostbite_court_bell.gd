@@ -6,6 +6,10 @@ const BRONZE := preload("res://shaders/frostbite_bell_bronze.gdshader")
 const VOICE := preload("res://assets/sfx/bell_1.ogg")
 const HANDLE_AT := Vector3(0.,.97,.0)
 const COOLDOWN := 1.40
+# Keep the bake and its receivers on separate render layers. Original
+# camera/light masks remain intact: these bits are additive.
+const BELL_REFLECTION_LAYER := 1 << 16
+const PAVILION_CAPTURE_LAYER := 1 << 17
 const PROFILE := [
 	Vector2(.15,-.08),Vector2(.22,-.13),Vector2(.25,-.22),Vector2(.23,-.28),
 	Vector2(.35,-.31),Vector2(.48,-.43),Vector2(.55,-.55),Vector2(.57,-.59),
@@ -51,6 +55,7 @@ func build(at: Vector3) -> Node3D:
 	mesh.name="HollowCastBronze"
 	mesh.mesh=_shell()
 	mesh.material_override=metal
+	mesh.layers |= BELL_REFLECTION_LAYER
 	hang.add_child(mesh)
 	var iron:=StandardMaterial3D.new()
 	iron.albedo_color=Color("#514338")
@@ -122,6 +127,30 @@ func build(at: Vector3) -> Node3D:
 	voice.position.y=2.3
 	add_child(voice)
 	return self
+
+
+func install_reflection(court: MeshInstance3D) -> void:
+	# Only the already-built roof/frame/posts and court are captured.
+	# The bell and rope never enter their own cubemap and no actors bake in.
+	for model: MeshInstance3D in find_children("*","MeshInstance3D",true,false):
+		if not hang.is_ancestor_of(model):
+			model.layers |= PAVILION_CAPTURE_LAYER
+	if court:
+		court.layers |= PAVILION_CAPTURE_LAYER
+	var probe:=ReflectionProbe.new()
+	probe.name="CourtyardBronzeReflection"
+	probe.position=Vector3(0.,2.46,0.)
+	probe.size=Vector3(5.8,5.2,5.8)
+	probe.blend_distance=.7
+	probe.box_projection=true
+	probe.max_distance=9.0
+	probe.intensity=.70
+	probe.ambient_mode=ReflectionProbe.AMBIENT_DISABLED
+	probe.enable_shadows=false
+	probe.update_mode=ReflectionProbe.UPDATE_ONCE
+	probe.cull_mask=PAVILION_CAPTURE_LAYER
+	probe.reflection_mask=BELL_REFLECTION_LAYER
+	add_child(probe)
 
 
 func _ready() -> void:

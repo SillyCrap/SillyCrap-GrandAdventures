@@ -1004,6 +1004,7 @@ func _bell(at: Vector3) -> void:
 	var plaque:=Label3D.new();plaque.text="BUMP THE ROPE  /  B TO RING";plaque.font_size=42;plaque.pixel_size=.0021
 	plaque.modulate=Color("#f6dead");plaque.outline_size=4;plaque.position=Vector3(0,3.437,1.35)
 	bell.add_child(plaque)
+	bell.install_reflection(get_node_or_null("BentCloisterCourt") as MeshInstance3D)
 
 
 func ring() -> void:

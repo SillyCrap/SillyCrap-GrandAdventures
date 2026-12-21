@@ -75,7 +75,19 @@ func run() -> void:
 		var bell:Node3D=towns.bell
 		var at:=bell.global_position
 		bell.set_physics_process(false)
-		await shot("courtyard-bell",at+Vector3(.61,1.51,4.06),at+Vector3(0.,2.12,.10))
+		var eye:=at+Vector3(.61,1.51,4.06)
+		var target:=at+Vector3(0.,2.12,.10)
+		var probe:=bell.get_node("CourtyardBronzeReflection") as ReflectionProbe
+		var shell:=bell.get_node("Hang/HollowCastBronze") as MeshInstance3D
+		assert(probe.update_mode==ReflectionProbe.UPDATE_ONCE and not probe.enable_shadows)
+		assert((probe.cull_mask&shell.layers)==0 and (probe.reflection_mask&shell.layers)!=0)
+		assert((probe.cull_mask&court.layers)!=0 and (probe.reflection_mask&court.layers)==0)
+		probe.hide()
+		await shot("bell-without-courtyard-reflection",eye,target)
+		probe.show()
+		for i in 16:
+			await RenderingServer.frame_post_draw
+		await shot("courtyard-bell",eye,target)
 		quit()
 		return
 	var hall:=towns.houses[0] as Node3D
