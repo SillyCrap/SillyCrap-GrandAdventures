@@ -26,3 +26,9 @@ Hosts keep issuing legacy announcements on the old discovery port.
 - Not yet verified on two separate devices or on Android hardware. The
   existing snapshot is still large enough for ENet to warn about UDP
   fragmentation; packet-loss tuning is separate from listing and joining.
+
+Once a guest joins, a small colored corner roster shows the online herd and
+which seat is yours. The badge is hidden before anyone joins or when the
+session ends. It never takes focus from a controller or a touch button.
+The ordinary title-screen two-process test covers both players' badges;
+`tests/online_presence_qa.gd` also checks the five-slot overflow and hide/reset.

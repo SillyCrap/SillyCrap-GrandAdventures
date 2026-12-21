@@ -20,6 +20,7 @@ const MAGIC := "SillyCrapGA"
 const PROTO := 2
 const MAX_GUESTS := 4
 const JOIN_TIMEOUT_MS := 12000
+const PRESENCE_PANEL := preload("res://scripts/online_presence.gd")
 
 enum Mode { OFF, HOST, CLIENT }
 var mode := Mode.OFF
@@ -29,6 +30,7 @@ var finder: PacketPeerUDP           # host: fixed discovery port; guest: ephemer
 var beacon: PacketPeerUDP           # guest: optional listener for unsolicited hosting notices
 var _lobby_id := ""                 # collapses alternate interface replies for the same host
 var _bound_warning := ""
+var _presence: PRESENCE_PANEL
 var found := {}                     # "ip" -> {name, players, seen}
 var guests := {}                    # host: peer id -> {slot, jumps, actions, last}
 var my_slot := 0                    # client: which player we are in the host's world
@@ -62,6 +64,9 @@ func _ready() -> void:
 	multiplayer.connected_to_server.connect(func(): status = "Connected! Waiting for the host...")
 	multiplayer.connection_failed.connect(func(): status = "Couldn't reach that game."; stop())
 	multiplayer.server_disconnected.connect(func(): status = "The host left."; stop())
+	if is_instance_valid(main.get("hud")):
+		_presence=PRESENCE_PANEL.new()
+		main.hud.add_child(_presence)
 
 
 # ------------------------------------------------------------------ hosting
@@ -200,13 +205,32 @@ func _pick(char_name: String) -> void:
 			rpc_id(id, "_welcome", pl.slot, char_name)
 
 
+func _online_party() -> Array:
+	var result := []
+	var host = main.player(1)
+	if is_instance_valid(host) and is_instance_valid(host.pet):
+		result.append([1,host.pet.char_name])
+	for slot in range(2,MAX_GUESTS+2):
+		var pl = main.player(slot)
+		if is_instance_valid(pl) and pl.remote and not pl.leaving and is_instance_valid(pl.pet):
+			result.append([slot,pl.pet.char_name])
+	return result
+
+
 func _send_snapshot() -> void:
+	var party := _online_party()
+	if _presence:
+		_presence.update_party(party,1)
 	var pets: Array = []
 	for p in main.all_pets():
 		if not is_instance_valid(p):
 			continue
 		pets.append([p.char_name, p.global_position, p.model_root.rotation.y, p.cur_anim, p.visible,
 			p.speech.text if p.speech and p.speech.until > p.speech.clock else ""])
+	# Append to the existing record; older receivers use the first six
+	# fields and the RPC signature stays unchanged.
+	if not pets.is_empty():
+		pets[0].append(party)
 	var folk: Array = []
 	if main.folk:
 		for n in main.folk.all:
@@ -319,6 +343,12 @@ func _snapshot(pets: Array, folk: Array, weather: String, gold: int, carts: Arra
 	if not is_guest():
 		return
 	snapshots += 1
+	if _presence and not pets.is_empty():
+		var row: Array=pets[0]
+		if row.size()>6 and row[6] is Array:
+			_presence.update_party(row[6],my_slot)
+		else:
+			_presence.update_party([[1,"Host"],[my_slot,my_pet_name]],my_slot)
 	var shuttles := _minecarts()
 	for i in mini(shuttles.size(), carts.size()):
 		if carts[i] is Array:
@@ -407,6 +437,8 @@ func stop() -> void:
 		var pl = main.player(guests[id].slot)
 		if pl: main.leave(pl)
 	guests.clear()
+	if _presence:
+		_presence.update_party([],0)
 	_close_finder()
 	listen()
 	if main and main.is_inside_tree():
@@ -440,6 +472,8 @@ func _process(dt: float) -> void:
 			if send_t <= 0.0 and not guests.is_empty():
 				send_t = 0.05
 				_send_snapshot()
+			elif guests.is_empty() and _presence and _presence.visible:
+				_presence.update_party([],1)
 		Mode.CLIENT:
 			if my_slot == 0 and join_deadline_ms > 0 and Time.get_ticks_msec() >= join_deadline_ms:
 				status = "No reply from the host. Check the address and try again."

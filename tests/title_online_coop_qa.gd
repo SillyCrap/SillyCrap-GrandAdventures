@@ -73,9 +73,12 @@ func run() -> void:
 		g.pause.open(1)
 		g.pause._show("net")
 		if not check(g.pause.is_open() and not paused,"The host world stopped on the Network Play page."): return
+		if not check(not g.net._presence.visible,"The badge should not appear before a guest joins."): return
 		note("host-ready")
 		if not check(await awaits(func(): return g.net.guests.size()==1 and g.player(2)!=null and g.player(2).remote and g.net.snapshots>2,50000),
 				"No remote seat joined the actual host scene."): return
+		if not check(g.net._presence.visible and g.net._presence._title.text.contains("ONLINE") and g.net._presence.seat_text.contains("P2"),
+				"Host did not show the corner badge after the guest joined."): return
 		note("host-synced")
 		if not check(await awaits(func(): return FileAccess.file_exists(sync_dir.path_join("guest-passed")),20000),
 				"Guest did not finish its save isolation checks."): return
@@ -97,6 +100,8 @@ func run() -> void:
 		row.pressed.emit()
 		if not check(await awaits(func(): return g.is_playing() and g.guest and g.net.my_slot==2 and g.net.snapshots>0,16000),
 				"Selecting a discovered host did not enter the host world from title."): return
+		if not check(g.net._presence.visible and g.net._presence.seat_text.contains("P2") and g.net._presence.seat_text.contains("(you)"),
+				"Guest did not see their own slot in the online badge."): return
 		if not check(g.players.size()==1 and g.player(1).pet.char_name==g.net.my_pet_name and not g.pause.is_open(),
 				"Guest title root or seat was left in a bad state."): return
 		if not check(not saves.save(g) and FileAccess.get_file_as_bytes("user://save.json")==original,
