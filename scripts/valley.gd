@@ -387,7 +387,7 @@ func _city(field: Terrain = null) -> void:
 	_city_laundry(-109.6,-81.7,-79.0)
 	_city_laundry(-129.4,-51.8,-48.5)
 	QUAY_JOINERY.hang(self)
-	add_child(SkyLanterns.new().build(Vector3(-119.0, Y, -64.0)))
+	add_child(SkyLanterns.new().build(Vector3(-119.0, Y, -64.0)).with_near_spill(1))
 
 
 

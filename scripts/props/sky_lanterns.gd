@@ -6,6 +6,7 @@ class_name SkyLanterns
 const COUNT := 14
 const TINTS := [[Color(1.0, 0.75, 0.4, 0.85), Color(1.0, 0.55, 0.2)], [Color(1.0, 0.45, 0.35, 0.85), Color(1.0, 0.3, 0.15)],
 	[Color(1.0, 0.88, 0.5, 0.85), Color(1.0, 0.75, 0.3)], [Color(1.0, 0.6, 0.65, 0.85), Color(1.0, 0.4, 0.45)]]
+var _spill: Node3D
 var lanterns: Array = []           # [node, rise speed, phase]
 var _draft := PackedVector3Array()
 var _sampled := PackedVector3Array()
@@ -108,6 +109,15 @@ func build(at: Vector3, count := COUNT, spread_ := 10.0, hover_ := false, launch
 	return self
 
 
+## Only the real local launch packs opt in. Far skyline lanterns remain emissive.
+func with_near_spill(budget := 2) -> SkyLanterns:
+	if _spill == null:
+		_spill=preload("res://scripts/props/floating_lantern_spill.gd").new()
+		add_child(_spill)
+		_spill.configure(self,budget)
+	return self
+
+
 func _batch(mesh: Mesh, mat: Material, count: int) -> MultiMesh:
 	var node := MultiMeshInstance3D.new()
 	var mm := MultiMesh.new()
@@ -134,6 +144,8 @@ func _sync_mesh(i: int, anchor: Node3D) -> void:
 
 ## Send lantern [i] up from the village ([along] 0..1: how far along its flight to start it).
 func _launch(i: int, along := 0.0) -> void:
+	if _spill:
+		_spill.forget(i)
 	var n: Node3D = lanterns[i][0]
 	_draft[i] = Vector3.ZERO
 	if hover:

@@ -330,7 +330,7 @@ func _lantern_pass(pad: Array, mountain: HighMountain = null) -> void:
 			add_child(HangingLantern.new().build(anchor, .60, j % 3 == 0 and f < .5))
 	sky = SkyLanterns.new().build(c+Vector3(-8.0,0.0,1.6), 60, r * 0.95, true, PackedVector3Array(), true) # spaced over the pass, not a pile in one gust
 	add_child(sky)
-	rising = SkyLanterns.new().build(c, 20, r * 0.42, false, pass_release_lanes(c, mountain))
+	rising = SkyLanterns.new().build(c, 20, r * 0.42, false, pass_release_lanes(c, mountain)).with_near_spill()
 	add_child(rising)
 	for j in range(0, st.size() - 1, 2):                                 # prayer flags zigzag over the street
 		var p0: Vector3 = st[j][0]; var p1: Vector3 = st[j + 1][0]

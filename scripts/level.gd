@@ -434,7 +434,7 @@ func _town() -> void:
 		var eave: Vector3 = hs.get_meta("eave_anchor")
 		for sx in [-2.34, 2.34]:
 			add_child(HangingLantern.new().build(hs.transform * (eave+Vector3.RIGHT*sx), 0.35))
-	sky = SkyLanterns.new().build(Vector3(0, 0, 2))                # paper lanterns drifting up and away
+	sky = SkyLanterns.new().build(Vector3(0, 0, 2)).with_near_spill()                # paper lanterns drifting up and away
 	add_child(sky)
 	var hit_spots: Array = []                                       # what a stray bird might fly into
 	for hs in houses:
