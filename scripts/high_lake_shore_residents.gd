@@ -3,14 +3,11 @@ extends Node3D
 const MARKET_ROUTE:=[Vector2(-34.5,-779.3),Vector2(-33.4,-777.3),Vector2(-34.5,-775.2),
 	Vector2(-37.8,-774.6),Vector2(-39.7,-773.7),Vector2(-39.3,-771.9),Vector2(-40.2,-769.2),
 	Vector2(-36.5,-767.6),Vector2(-32.8,-769.8),Vector2(-31.4,-773.5),Vector2(-32.4,-778.2)]
-const CRUISE:=[Vector2(96.8,-777.2),Vector2(98.5,-779.0),Vector2(99.0,-782.0),
-	Vector2(96.9,-781.2),Vector2(96.4,-778.6)]
 const WATCH:=[Vector2(93.8,-769.4),Vector2(91.6,-769.1),Vector2(91.2,-771.3),Vector2(93.2,-771.8)]
 const ASSETS:=[
 	["Bramble","ratkid",.55,2.10,0.0,MARKET_ROUTE],
 	["Pip","ratkid",.49,2.10,1.13,MARKET_ROUTE],
 	["Button","ratkid",.46,2.10,2.40,MARKET_ROUTE],
-	["Mallow","cat_honey",1.05,.89,.31,CRUISE],
 	["BirchLookout","ram",1.16,.67,1.30,WATCH],
 ]
 var land

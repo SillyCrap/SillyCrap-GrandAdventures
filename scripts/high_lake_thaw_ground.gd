@@ -4,7 +4,9 @@ extends Node3D
 const LAND:=preload("res://scripts/high_lake_landform.gd")
 const AREA:=Rect2(83.,-830.,32.,69.)
 const SNOW_POCKETS:=[Vector4(95.,-775.,3.5,3.5),Vector4(99.4,-785.2,3.3,3.4),
-	Vector4(92.1,-802.3,3.1,4.4),Vector4(96.3,-818.6,3.9,3.4)]
+	Vector4(92.1,-802.3,3.1,4.4),Vector4(96.3,-818.6,3.9,3.4),
+	Vector4(104.9,-793.9,3.1,3.5),Vector4(105.0,-798.8,1.8,2.15),
+	Vector4(110.15,-796.1,2.7,2.20)]
 const MUD_POCKETS:=[Vector4(103.2,-776.5,2.8,2.1),Vector4(92.,-781.3,2.3,1.7),Vector4(89.4,-792.1,2.6,3.6),
 	Vector4(97.9,-808.9,3.35,2.4),Vector4(101.2,-823.2,2.9,3.0),Vector4(108.3,-791.3,2.25,1.64)]
 var powder:SnowGround

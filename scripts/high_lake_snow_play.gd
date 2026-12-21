@@ -32,6 +32,14 @@ const CHILD_SCENE:="res://assets/models/folk/walter.glb"
 const TURN:=3.65
 const TOSS_START:=.86
 const TOSS_END:=1.72
+const HEIST_LENGTH:=17.6
+const TAKE:=9.35
+const STASH:=12.25
+const FIX_START:=12.5
+const FIX_END:=15.15
+const CAT_HIDE:=Vector2(112.1,-796.1)
+const CAT_PEEK:=Vector2(110.0,-794.5)
+const CAT_GRAB:=Vector2(108.16,-797.30)
 var land
 var snow:Material
 var twig:Material
@@ -46,6 +54,16 @@ var _caught:=false
 var _polled:=0.
 var _running:=true
 var _game:Node
+var mallow:Node3D
+var mallow_clip:AnimationPlayer
+var wall_block:MeshInstance3D
+var hand_block:MeshInstance3D
+var _wall_home:Transform3D
+var _heist_time:=0.
+var _gait:=""
+var thefts:=0
+var repairs:=0
+var _last_step: Dictionary={}
 
 func build(terrain)->Node3D:
 	name="LakeshoreSnowPlay"
@@ -91,10 +109,11 @@ func _fort()->void:
 			var p:=start+Vector2(shift,0.) if long_x else start+Vector2(0.,shift)
 			var at:=_ground(p)
 			var sz:=Vector3(step+.02,1.02,w.w) if long_x else Vector3(w.z,1.02,step+.02)
+			var loose:bool=index==1 and j==floori(pieces*.5)
 			var col:=CollisionShape3D.new()
-			var bounds:=BoxShape3D.new();bounds.size=Vector3(sz.x,1.13,sz.z)
+			var bounds:=BoxShape3D.new();bounds.size=Vector3(sz.x,.77 if loose else 1.13,sz.z)
 			col.shape=bounds
-			col.position=at+Vector3.UP*.36
+			col.position=at+Vector3.UP*(.18 if loose else .36)
 			fort.add_child(col)
 			for row in 3:
 				var variation:=.072*sin(j*4.7+index*1.37+row*.6)
@@ -103,9 +122,19 @@ func _fort()->void:
 				var center:=at+Vector3(0.,row*.325+.045,0.)
 				center.x+=variation*(1.0 if long_x else .36)
 				center.z+=variation*(.36 if long_x else 1.0)
-				bricks.append_from(block,0,Transform3D(Basis(Vector3.UP,variation*.45),center))
+				var pose:=Transform3D(Basis(Vector3.UP,variation*.45),center)
+				if loose and row==2:
+					wall_block=MeshInstance3D.new()
+					wall_block.name="LooseTopSnowBlock"
+					wall_block.mesh=block
+					wall_block.material_override=snow
+					wall_block.transform=pose
+					_wall_home=pose
+					fort.add_child(wall_block)
+				else:
+					bricks.append_from(block,0,pose)
 				blocks+=1
-			if j%2==index%2:
+			if not loose and j%2==index%2:
 				var cap:=SphereMesh.new();cap.radius=.30;cap.height=.41
 				cap.radial_segments=10;cap.rings=5
 				bricks.append_from(cap,0,Transform3D(Basis.IDENTITY.scaled(Vector3(1.,.47,.96)),at+Vector3.UP*.826))
@@ -280,6 +309,7 @@ func _ready()->void:
 	snowball.mesh=ball;snowball.material_override=snow
 	add_child(snowball)
 	set_meta("playing_children",kids.size())
+	_build_thief()
 	set_process(true)
 
 func _process(dt:float)->void:
@@ -297,7 +327,18 @@ func _process(dt:float)->void:
 			kids[i].visible=close
 			if is_instance_valid(clips[i]):clips[i].active=close
 		snowball.visible=close
-	if _running:_play(dt)
+		if is_instance_valid(mallow):
+			mallow.visible=close
+			if is_instance_valid(mallow_clip):mallow_clip.active=close
+	if not _running:
+		if is_instance_valid(hand_block):hand_block.hide()
+		return
+	var old:=_heist_time
+	_heist_time=fposmod(_heist_time+dt,HEIST_LENGTH)
+	if _heist_time<FIX_START or _heist_time>=FIX_END:
+		snowball.show()
+		_play(dt)
+	if is_instance_valid(mallow):_heist(old,_heist_time)
 
 func _play(dt:float)->void:
 	var prev:=phase
@@ -331,3 +372,117 @@ func _play(dt:float)->void:
 		var fx:=get_tree().get_first_node_in_group("snowfx")
 		if is_instance_valid(fx):fx.puff(to+Vector3.UP*.28,.22)
 	snowball.position=a.lerp(b,t)+Vector3.UP*(sin(PI*t)*.87)
+
+## This is scenery shared by all players. The removable piece is the top
+## course only; the load-bearing wall and gate do not move or spawn bodies.
+func _build_thief()->void:
+	if not is_instance_valid(wall_block):return
+	var scene:=load("res://assets/models/folk/cat_frantic.glb") as PackedScene
+	if not scene:return
+	mallow=Node3D.new()
+	mallow.name="MallowTheSnowThief"
+	mallow.position=_ground(CAT_HIDE)
+	add_child(mallow)
+	var cat:=scene.instantiate() as Node3D
+	mallow.add_child(cat)
+	var bounds:=Kit._bounds(cat)
+	var scale_:float=.87/maxf(bounds.size.y,.15)
+	cat.scale=Vector3.ONE*scale_
+	cat.position.y=-bounds.position.y*scale_+.01
+	for actor in cat.find_children("*","AnimationPlayer",true,false):
+		mallow_clip=actor as AnimationPlayer
+		break
+	hand_block=MeshInstance3D.new()
+	hand_block.name="CarriedSnowBlock"
+	hand_block.mesh=wall_block.mesh
+	hand_block.material_override=snow
+	hand_block.hide()
+	add_child(hand_block)
+	set_meta("fort_has_thief",true)
+
+func _cat_anim(running:bool)->void:
+	if not is_instance_valid(mallow_clip):return
+	var group:=[&"run",&"walk",&"idle"] if running else [&"idle",&"stand"]
+	for clip:StringName in group:
+		if mallow_clip.has_animation(clip):
+			if _gait!=String(clip):
+				_gait=String(clip)
+				mallow_clip.play(clip,.12,1.32 if running else .88)
+			return
+
+func _heist(old:float,t:float)->void:
+	var point:=CAT_HIDE
+	var look:=CAT_PEEK-CAT_HIDE
+	var stride:=false
+	if t>=6.1 and t<8.15:
+		point=CAT_HIDE.lerp(CAT_PEEK,smoothstep(6.1,8.15,t))
+		stride=true
+	elif t>=8.15 and t<TAKE:
+		point=CAT_PEEK.lerp(CAT_GRAB,smoothstep(8.35,TAKE,t))
+		look=CAT_GRAB-CAT_PEEK
+		stride=t>8.35
+	elif t>=TAKE and t<STASH:
+		var retreat:=smoothstep(TAKE+.25,STASH,t)
+		point=CAT_GRAB.lerp(CAT_HIDE,retreat)
+		look=CAT_HIDE-CAT_GRAB if t>TAKE+.25 else CAT_GRAB-CAT_PEEK
+		stride=t>TAKE+.25
+	mallow.position=_ground(point)+Vector3.UP*(maxf(0.,sin(t*21.))*.051 if stride else 0.)
+	mallow.rotation.y=atan2(look.x,look.y)
+	mallow.rotation.z=.085*sin(t*11.) if stride else .015*sin(t*6.)
+	_cat_anim(stride)
+	if stride:_track(mallow.position,look,0)
+	if old<TAKE and t>=TAKE:
+		thefts+=1
+		_powder_at(_wall_home.origin)
+	if old<FIX_END and t>=FIX_END:
+		repairs+=1
+		_powder_at(_wall_home.origin)
+	wall_block.visible=t<TAKE or t>=FIX_END
+	hand_block.visible=t>=TAKE and t<STASH
+	if hand_block.visible:
+		var grip:=_cat_grip()
+		hand_block.position=_wall_home.origin.lerp(grip,smoothstep(TAKE,TAKE+.34,t))
+		hand_block.rotation.y=mallow.rotation.y+.13*sin(t*11.)
+	if t>=FIX_START and t<FIX_END:
+		_repair(t)
+
+func _cat_grip()->Vector3:
+	return mallow.position+mallow.basis.z*.38+Vector3.UP*.40
+
+func _repair(t:float)->void:
+	snowball.hide()
+	var wall:=Vector2(_wall_home.origin.x,_wall_home.origin.z)
+	var entry:=Vector2(105.0,-793.99)
+	# The kids circle outside the gate instead of walking through a wall.
+	for i in kids.size():
+		var from:Vector2=YARD_CHILDREN[i]
+		var stage:=Vector2(108.1+float(i)*.49,-793.85)
+		var finish:=wall+Vector2(.50+float(i)*.48,.54-float(i)*.79)
+		var u:=clampf((t-FIX_START-i*.12)/1.32,0.,1.)
+		var here:=from.lerp(entry,u*3.) if u<.3333 else (entry.lerp(stage,(u-.3333)*3.) if u<.6666 else stage.lerp(finish,(u-.6666)*3.))
+		kids[i].position=_ground(here)+Vector3.UP*(.036+.08*maxf(0.,sin(t*14.+i)))
+		kids[i].rotation.y=atan2(wall.x-here.x,wall.y-here.y)
+		kids[i].rotation.z=.11*sin(t*12.+i)
+		if u<1.:_track(kids[i].position,wall-here,i+1)
+	if t>FIX_START+1.35:
+		hand_block.show()
+		var foot:=kids[0].position
+		var lift:=smoothstep(FIX_START+1.62,FIX_END,t)
+		hand_block.position=(foot+Vector3(-.22,.27,-.26)).lerp(_wall_home.origin,lift)
+		hand_block.rotation.y=lerp_angle(.24*sin(t*11.),_wall_home.basis.get_euler().y,lift)
+
+func _powder_at(at:Vector3)->void:
+	var fx:=get_tree().get_first_node_in_group("snowfx")
+	if is_instance_valid(fx):fx.puff(to_global(at),.36)
+
+func _track(body_at:Vector3,heading:Vector2,key:int)->void:
+	var ground:=_ground(Vector2(body_at.x,body_at.z))
+	var previous:Vector3=_last_step.get(key,ground+Vector3.RIGHT*.55)
+	if ground.distance_to(previous)<.38:return
+	_last_step[key]=ground
+	var powder=get_parent().get_node_or_null("HighLakeLowerShore/HighLakeShoreThawGround")
+	if not powder or powder._in_snow(Vector2(ground.x,ground.z),ground.y)<.16:return
+	powder.stamp_if_snow(ground,.16,.44,.24)
+	var fx:=get_tree().get_first_node_in_group("snowfx")
+	if is_instance_valid(fx):
+		fx.footprint(to_global(ground),Vector3(heading.x,0.,heading.y).normalized(),false)
