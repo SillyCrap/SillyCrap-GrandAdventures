@@ -1,0 +1,101 @@
+extends SceneTree
+## Regression over three actual exterior building templates; optional
+## close-up follows two camera positions and the real DayCycle control.
+func _initialize()->void:
+	run.call_deferred()
+
+func run()->void:
+	var house_script=load("res://scripts/jade_quay_joinery.gd")
+	var town=load("res://scripts/town_ext.gd")
+	var houses=load("res://scripts/architecture.gd")
+	var art=load("res://scripts/visual/window_rooms.gd")
+	var gallery:Node3D=house_script.house(5.5,4.,1,1,.34)
+	root.add_child(gallery)
+	var market:Node3D=town.market_house(5.0,"Cookshop",false)
+	root.add_child(market)
+	market.position.x=10.
+	var home:Node3D=houses.house(4.,3.2,1,"grey",true,false,false,0,false)
+	root.add_child(home)
+	home.position.x=-10.
+	var enclosed:Node3D=houses.house(4.,3.2,1,"grey",true,true,false,0,false)
+	root.add_child(enclosed)
+	enclosed.position.x=-20.
+	var pane:=gallery.get_node("ParallaxRoomPanes") as MeshInstance3D
+	assert(pane!=null and pane.material_override==art.material())
+	assert(home.has_node("ParallaxRoomPanes") and not enclosed.has_node("ParallaxRoomPanes"))
+	assert(gallery.find_children("*","CollisionShape3D",true,false).size()==1)
+	var market_mesh:=market.get_node("MarketArchitectureBatch") as MeshInstance3D
+	var found:=false
+	for i in market_mesh.mesh.get_surface_count():
+		if market_mesh.mesh.surface_get_material(i)==art.material():
+			found=true
+	assert(found)
+	var arr:=pane.mesh.surface_get_arrays(0)
+	assert(arr[Mesh.ARRAY_TEX_UV].size()==arr[Mesh.ARRAY_TEX_UV2].size() and arr[Mesh.ARRAY_TEX_UV2][0].x>.45)
+	var main=load("res://scripts/main.gd").new()
+	main._environment()
+	var hud:=CanvasLayer.new()
+	var day=load("res://scripts/day_cycle.gd").new().setup(main,hud)
+	root.add_child(day)
+	day.process_mode=Node.PROCESS_MODE_DISABLED
+	day.t=0.
+	day._apply()
+	assert(day._last_glass<.18)
+	var dark_before:float=day._last_glass
+	var lit:=gallery.get_node("WindowLightOnSnow") as SpotLight3D
+	assert(gallery.find_children("*","SpotLight3D",true,false).size()==1)
+	var day_energy:=lit.light_energy
+	day.t=.50
+	day._apply()
+	assert(day._last_glass>.98 and lit.light_energy>day_energy and not lit.shadow_enabled)
+	day.t=.75
+	day._apply()
+	assert(absf(day._last_glass-dark_before)<.02 and is_equal_approx(lit.light_energy,day_energy))
+	print("WINDOW ROOMS PASS: shared home, market, Jade gallery; matched sun cycle, one small spill, original house collision")
+	var args:=OS.get_cmdline_user_args()
+	if not args.is_empty() and DisplayServer.get_name()!="headless":
+		root.content_scale_mode=Window.CONTENT_SCALE_MODE_DISABLED
+		root.size=Vector2i(960,540)
+		var cam:=Camera3D.new()
+		root.add_child(cam)
+		cam.fov=49.
+		var scene:=WorldEnvironment.new()
+		scene.environment=Environment.new()
+		scene.environment.background_mode=Environment.BG_COLOR
+		scene.environment.background_color=Color("#9bb3c8")
+		scene.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+		scene.environment.ambient_light_sky_contribution=0.
+		scene.environment.ambient_light_energy=.64
+		root.add_child(scene)
+		var sun:=DirectionalLight3D.new()
+		sun.rotation_degrees=Vector3(-33.,-23.,0.)
+		sun.light_energy=1.05
+		root.add_child(sun)
+		var finish:ShaderMaterial=art.material()
+		finish.set_shader_parameter("activity_preview",0.0)
+		var at:=Vector3(1.32,1.92,1.98)
+		var eye:=Vector3(1.32,1.93,3.28)
+		cam.look_at_from_position(eye,at)
+		await shot(args[0],"jade-windows-day")
+		day.t=.5
+		day._apply()
+		await shot(args[0],"jade-windows-dusk")
+		finish.set_shader_parameter("activity_preview",9.0)
+		await shot(args[0],"jade-windows-dusk-active")
+		finish.set_shader_parameter("activity_preview",0.0)
+		cam.look_at_from_position(eye+Vector3(.68,0.,-.12),at)
+		await shot(args[0],"jade-windows-side")
+		cam.look_at_from_position(Vector3(9.49,1.68,2.65),Vector3(9.45,1.67,1.26))
+		await shot(args[0],"market-windows-dusk")
+		finish.set_shader_parameter("activity_preview",-1.0)
+	day.free()
+	hud.free()
+	main.free()
+	quit()
+
+func shot(path:String,id:String)->void:
+	for i in 5:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	assert(root.get_texture().get_image().save_png(path.path_join(id+".png"))==OK)
+	print("WINDOW VIEW ",id)

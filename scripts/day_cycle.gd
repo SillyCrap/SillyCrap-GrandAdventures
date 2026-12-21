@@ -18,6 +18,7 @@ var light := 1.0                    # how bright the sun is (the weather multipl
 var title: Label
 var _dipped := false
 var _last_spill := -1.0
+var _last_glass := -1.0
 var _sky: ProceduralSkyMaterial
 # [sky top, horizon, sun colour] at midday and at the low point
 const NOON := [Color(0.22, 0.31, 0.47), Color(1.0, 0.8, 0.58), Color(1.0, 0.86, 0.68)]   # (storm-blue over gold)
@@ -108,6 +109,13 @@ func _apply() -> void:
 		_sky.sky_top_color = (NOON[0] as Color).lerp(Color(0.22, 0.48, 0.9), warm * 0.5).lerp(DUSK[0], g)
 		_sky.sky_horizon_color = (NOON[1] as Color).lerp(DUSK[1], g)
 	var spill:=DUSK_SPILL.amount(e)
+	# Window shaders only need the shared weather/light signal, never a
+	# shared camera. Each viewport casts its own view into the pane.
+	var cover:=.14 if weather_kind in ["blizzard","snow"] else 0.0
+	var glass:=clampf(spill+cover*(1.0-spill),0.0,1.0)
+	if absf(glass-_last_glass)>.005 or (glass!=_last_glass and (glass==0.0 or glass==1.0)):
+		RenderingServer.global_shader_parameter_set(&"window_dusk",glass)
+		_last_glass=glass
 	var at_endpoint:=spill<=.0001 or spill>=.9999
 	if is_inside_tree() and absf(spill-_last_spill)>(.0001 if at_endpoint else .012):
 		DUSK_SPILL.apply(get_tree(),spill)

@@ -291,13 +291,16 @@ func _hamlet(high:Node3D) -> void:
 
 ## Cow-folk buildings share a stone-and-oak language, not a common floorplan.
 ## Static pieces are combined per building/material, retaining independent culling.
+const WINDOW_ROOMS := preload("res://scripts/visual/window_rooms.gd")
+
 func _stock_house(w:float,d:float,index:int)->Node3D:
 	const NAMES := ["HoofkeepersCottage","UpperSignalHouse","RidgeWatchHouse","CloudButterDairy","WinterFeedStore"]
 	var home:=Node3D.new(); home.name=NAMES[index]
 	var batch:Dictionary={}
 	var wall:=Mats.snowy(Mats.stone_texture(),0.63,0.22,Color("#a3947d"),false,0.92,0.63)
 	var oak:=Mats.snowy(Mats.wood_texture(),0.67,0.3,Color("#896247"),false,0.88,0.42)
-	var paper:=Mats.paper(1.03)
+	var rooms:=SurfaceTool.new()
+	rooms.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var warm:=index in [0,3]
 	var roof_kind:="green" if index==1 else "grey"
 	var crest:=Mats.snowy(Mats.painted("tiles"),0.76,0.48 if index!=2 else 0.32,
@@ -335,7 +338,8 @@ func _stock_house(w:float,d:float,index:int)->Node3D:
 			var wide:=0.76 if warm else 0.56
 			var wy:=1.32 if index<3 else 1.49
 			_stock_box(batch,_wood,Vector3(off,wy,wz),Vector3(wide+0.19,1.03,0.13))
-			_stock_box(batch,paper,Vector3(off,wy,wz+0.07),Vector3(wide,0.76,0.04))
+			WINDOW_ROOMS.add_pane(rooms,Vector3(off,wy,wz+.091),wide,.76,
+				Basis.IDENTITY,warm,off*.94+float(index)*.26)
 			for x in [-0.18,0,0.18]:
 				_stock_box(batch,oak,Vector3(off+x,wy,wz+0.103),Vector3(0.055,0.79,0.055))
 			_stock_box(batch,wall,Vector3(off,wy-0.49,wz+0.10),Vector3(wide+0.23,0.15,0.27))
@@ -372,10 +376,12 @@ func _stock_house(w:float,d:float,index:int)->Node3D:
 	if index==0:
 		var loft_y:=h+0.54
 		_stock_box(batch,oak,Vector3(-0.43,loft_y,0.42),Vector3(1.90,1.11,1.61))
-		_stock_box(batch,paper,Vector3(-0.43,loft_y,1.249),Vector3(0.72,0.53,0.055))
+		WINDOW_ROOMS.add_pane(rooms,Vector3(-.43,loft_y,1.277),.72,.53,Basis.IDENTITY,false,.28)
 		_stock_box(batch,_wood,Vector3(-0.43,loft_y,1.285),Vector3(0.075,0.56,0.066))
 		_stock_roof(batch,Architecture.roof(1.82,1.60,0.44,0.31,0.20,crest),Vector3(-0.43,loft_y+0.63,0.42))
 	_stock_emit(home,batch)
+	if index!=4:
+		WINDOW_ROOMS.install(home,rooms)
 	return home
 
 func _stock_box(batch:Dictionary,mat:Material,at:Vector3,size:Vector3,lean:=0.0)->void:

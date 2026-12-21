@@ -4,6 +4,8 @@ extends RefCounted
 ## Dimensions and collision match each lot's previous Architecture.house.
 
 static var _materials: Dictionary = {}
+const WINDOWS := preload("res://scripts/visual/window_rooms.gd")
+const DUSK := preload("res://scripts/visual/dusk_spill.gd")
 
 # Shared small baked maps. A post is a single piece of wood: no
 # fence-plank seams crossing its broad face. Texture direction is chosen
@@ -162,6 +164,11 @@ static func house(w:float, d:float, levels:int, kind:int, bank_lift:float) -> No
 			root.add_child(canopy)
 		y+=0.18
 	_flush_joinery(root,groups)
+	if kind==1:
+		# One small pool per tea gallery, not one real light per pane.
+		var spill:=DUSK.window(root,Vector3(0.,1.72,d*.5+.20))
+		DUSK.tag(spill,.12,1.15,3.7)
+
 	var top_width:=w if levels==1 else w*0.87
 	var top_depth:=d if levels==1 else d*0.86
 	var roof_rise:=1.02 if kind==1 else (1.58 if kind==2 else 1.25)
@@ -373,7 +380,10 @@ static func _frame(groups:Dictionary,wood:Material,edge:Material,paper:Material,
 		for side in [-1.0,1.0]:
 			_box(groups,wood,Vector3(0.075,h+0.035,0.115),at+turn*Vector3(float(side)*w*0.5,0,0.056),false,turn)
 		return
-	_box(groups,paper,Vector3(w,h,0.032),at-turn*Vector3(0,0,.214 if turn==Basis.IDENTITY and kind!=1 else .051),false,turn)
+	var inset := .013
+	var pos := at+turn*Vector3(0,0,inset)
+	WINDOWS.add_pane(_stream(groups,WINDOWS.material()),pos,w,h,turn,kind==1,
+		at.x*1.63+at.y*.39+at.z*.87+w*.64)
 	for side in [-1.0,1.0]:
 		var f:float=side
 		_box(groups,wood,Vector3(0.092,h+0.19,0.145),at+turn*Vector3(f*(w*0.5+0.037),0,0.048),false,turn)
@@ -411,9 +421,13 @@ static func _board_plinth(groups:Dictionary,wood:Material,edge:Material,w:float,
 static func _flush_joinery(root:Node3D,groups:Dictionary)->void:
 	for mat:Material in groups:
 		var st:SurfaceTool=groups[mat]
+		var m:MeshInstance3D
+		if mat==WINDOWS.material():
+			WINDOWS.install(root,st)
+			continue
 		st.generate_normals()
 		st.generate_tangents()
-		var m:=MeshInstance3D.new();m.mesh=st.commit();m.material_override=mat
+		m=MeshInstance3D.new();m.mesh=st.commit();m.material_override=mat
 		m.name="QuayJoineryBatch"
 		root.add_child(m)
 

@@ -1,0 +1,119 @@
+shader_type spatial;
+// An opaque window plane: fake room depth, no transparency sorting,
+// scene capture, extra viewport, or per-player camera state.
+render_mode unshaded, cull_disabled, shadows_disabled;
+
+global uniform float window_dusk;
+uniform sampler2D painted_rooms : source_color, filter_linear_mipmap, repeat_disable;
+uniform float activity_preview = -1.0; // negative = normal clock; test only.
+
+varying flat vec2 pane_size;
+varying flat vec2 room_seed;
+
+void vertex() {
+	pane_size = UV2;
+	room_seed = COLOR.rg;
+}
+
+float rect_mask(vec2 p, vec2 lo, vec2 hi) {
+	vec2 v = max(lo-p,p-hi);
+	return 1.0 - smoothstep(-.006,.006,max(v.x,v.y));
+}
+
+vec3 room_wall(vec2 pos, float face, float depth) {
+	float y = floor(pos.y*11.0);
+	float seam = smoothstep(.04,.08,fract(pos.y*11.0));
+	float worn = .5+.5*sin(pos.x*17.0+sin(y*1.39));
+	vec3 palette = mix(vec3(.12,.086,.051),vec3(.45,.29,.145),worn*.52+seam*.14);
+	if (face<.5) {
+		float beam = rect_mask(pos,vec2(.10,.72),vec2(.90,.79));
+		return mix(palette*vec3(1.24,1.14,1.03),vec3(.12,.072,.045),beam) * (1.0-depth*.42);
+	}
+	return palette*(.78+.11*seam);
+}
+
+void fragment() {
+	vec3 wall_normal = normalize(NORMAL);
+	vec3 v_up = normalize((VIEW_MATRIX*vec4(0.,1.,0.,0.)).xyz);
+	vec3 v_right = normalize(cross(v_up,wall_normal));
+	float facing = abs(dot(wall_normal,VIEW));
+	vec2 win = clamp(UV,vec2(.0005),vec2(.9995));
+	vec3 eye = -normalize(VIEW);
+	// The virtual room is wider than the actual aperture. At oblique
+	// angles the same view-ray hits a side wall instead of sliding the art.
+	vec3 start = vec3(.13+win*.74,0.0);
+	float depth_m = mix(1.08,1.35,room_seed.y);
+	vec3 dir = vec3(dot(eye,v_right)/max(pane_size.x/.74,.25),
+		dot(eye,v_up)/max(pane_size.y/.74,.22),max(facing,.035)/depth_m);
+	vec2 signed_dir = sign(dir.xy) * max(abs(dir.xy),vec2(.0001));
+	signed_dir += vec2(1.-abs(sign(dir.x)),1.-abs(sign(dir.y)))*.0001;
+	vec2 axis_hit = (step(vec2(0.),dir.xy)-start.xy)/signed_dir;
+	float back_hit = 1./dir.z;
+	float hit = min(back_hit,min(axis_hit.x,axis_hit.y));
+	vec3 p = start+dir*hit;
+	float version = step(.50,room_seed.y);
+	vec2 art_uv = vec2(.5*version+.5*clamp(p.x,.006,.994),1.-clamp(p.y,.006,.994));
+	vec3 back = texture(painted_rooms,art_uv).rgb;
+	vec3 interior = back;
+	if (back_hit>min(axis_hit.x,axis_hit.y)) {
+		interior = axis_hit.x<axis_hit.y ? room_wall(p.zy,0.,p.z) : room_wall(p.xz,1.,p.z);
+	}
+	float dusk = smoothstep(.0,1.,window_dusk);
+	// A foreground screen and counter sit nearer than the back-wall art.
+	float counter_t = .34/dir.z;
+	if (counter_t<hit) {
+		vec2 f = start.xy+dir.xy*counter_t;
+		float counter = rect_mask(f,vec2(.17,.0),vec2(.83,.24));
+		float lip = rect_mask(f,vec2(.15,.225),vec2(.85,.257));
+		float panels = .78+.2*smoothstep(.04,.13,fract(f.x*7.0));
+		interior = mix(interior,vec3(.145,.073,.035)*panels,counter);
+		interior = mix(interior,vec3(.37,.19,.078),lip);
+	}
+	float seed = room_seed.x;
+	float time_local = activity_preview>=0. ? activity_preview+seed*4. : TIME+seed*26.;
+	float cycle = mod(time_local,26.);
+	float enter = smoothstep(4.,6.2,cycle);
+	float leave = 1.-smoothstep(13.8,16.4,cycle);
+	float move_amount = enter*leave*(1.-version);
+	float figure_t = .58/dir.z;
+	float shadow = 0.0;
+	if (figure_t<hit && move_amount>.001) {
+		vec2 f = start.xy+dir.xy*figure_t;
+		float across = mix(.05,.95,smoothstep(4.,16.4,cycle));
+		vec2 q = f-vec2(across,.38+.013*sin(time_local*3.7));
+		float head = 1.-smoothstep(.047,.060,length(q-vec2(.012,.239)));
+		float body = 1.-smoothstep(.068,.080,length((q-vec2(.0,.066))*vec2(1.05,.56)));
+		float ears = 1.-smoothstep(.015,.026,length((vec2(abs(q.x-.014)-.030,q.y-.292))*vec2(1.2,.67)));
+		head=max(head,ears*.92);
+		shadow = max(head,body)*move_amount*step(.245,f.y);
+		interior = mix(interior,vec3(.115,.077,.053),shadow*.83);
+	}
+	float lamp_wobble = .965+.020*sin(time_local*3.07)+.015*sin(time_local*5.13+seed*TAU);
+	float lamp = 1.-smoothstep(.10,.92,length((p.xy-vec2(.54,.66))*vec2(.80,1.1)));
+	float lamp_on = mix(.24,.98,dusk)*lamp_wobble*(1.-shadow*.31);
+	vec3 day_lit = interior*vec3(.91,1.02,1.18)*(.69+.16*p.y);
+	vec3 lamp_lit = interior*vec3(1.22,.79,.46)*(.57+.46*lamp)
+		+ vec3(.28,.12,.037)*lamp*lamp_on;
+	vec3 lit = mix(day_lit,lamp_lit,.17+.75*dusk);
+	// A visible shade sits nearer than the painting and swings gently.
+	float shade_t = .55/dir.z;
+	if (shade_t<hit) {
+		vec2 f = start.xy+dir.xy*shade_t;
+		vec2 shade_pos = vec2(.715+.012*sin(.87*time_local),.790);
+		vec2 l = f-shade_pos;
+		float housing = rect_mask(l,vec2(-.037,-.054),vec2(.037,.045));
+		float cord = rect_mask(l,vec2(-.003,.038),vec2(.003,.14));
+		float silk = rect_mask(l,vec2(-.030,-.044),vec2(.030,.034));
+		vec3 silk_color = mix(vec3(.38,.23,.12),vec3(1.24,.73,.28)*lamp_wobble,dusk);
+		lit=mix(lit,vec3(.11,.062,.039),max(housing,cord)*.93);
+		lit=mix(lit,silk_color,silk*.94);
+	}
+	// Thin milky glass takes over only at shallow views, keeping the frame
+	// crisp and the window readable without mirror-like screen reflections.
+	float glancing = 1.-smoothstep(.08,.43,facing);
+	float catchlight = exp(-pow((win.y-win.x*.46-.32)*23.,2.))*.035;
+	lit = mix(lit,vec3(.21,.28,.32)*mix(1.0,.66,dusk),glancing*.71) + catchlight*(1.-dusk*.66);
+	vec2 edge = min(win,1.-win);
+	float seal = smoothstep(.013,.070,min(edge.x,edge.y));
+	ALBEDO = lit*mix(.56,1.0,seal);
+}

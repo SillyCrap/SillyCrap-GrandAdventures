@@ -1,5 +1,7 @@
 extends RefCounted
 class_name Architecture
+const WINDOWS := preload("res://scripts/visual/window_rooms.gd")
+const WINDOW_SPILL := preload("res://scripts/visual/dusk_spill.gd")
 ## Chinese mountain-village buildings, built in code: houses on stone plinths with red pillars, lime-plaster
 ## walls and paper-lattice windows; roofs that sweep down and curl up at the corners; a paifang gateway;
 ## a pagoda. Everything wears Mats, so snow settles on whatever faces up.
@@ -99,8 +101,13 @@ static func _pillar(parent: Node3D, at: Vector3, height: float, radius := 0.17, 
 
 
 ## A paper-lattice window (glowing) set in a wall facing +Z.
-static func _window(parent: Node3D, at: Vector3, w: float, h: float, paper_glow := 1.4) -> void:
-	_box(parent, Vector3(w, h, 0.04), at, Mats.paper(paper_glow))
+static func _window(parent: Node3D, at: Vector3, w: float, h: float, paper_glow := 1.4,
+		panes: SurfaceTool = null, tea := false) -> void:
+	if panes:
+		WINDOWS.add_pane(panes,at+Vector3.BACK*.021,w,h,Basis.IDENTITY,tea,
+			at.x*1.37+at.y*.57+w*.43)
+	else:
+		_box(parent, Vector3(w, h, 0.04), at, Mats.paper(paper_glow))
 	# The eleven visual pieces used to be eleven separate draw submissions.
 	# Keep the paper and timber materials, but bake the ten static strips.
 	var key := Vector2(w, h)
@@ -156,6 +163,10 @@ static func house(w: float, d: float, storeys := 1, tiles := "grey", glow := tru
 	body.add_child(cs)
 	root.add_child(body)
 	_box(root, Vector3(w + 0.8, 0.4, d + 0.8), Vector3(0, 0.2, 0), Mats.town_footing())         # the fitted stone plinth
+	var panes:SurfaceTool
+	if not hollow:
+		panes=SurfaceTool.new()
+		panes.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var y := 0.4
 	for s in storeys:
 		var sw := w * (1.0 - s * 0.22); var sd := d * (1.0 - s * 0.22)
@@ -169,10 +180,10 @@ static func house(w: float, d: float, storeys := 1, tiles := "grey", glow := tru
 		_pillar(root, Vector3(sw / 6, y, sd / 2), wh, 0.17, beams, compact_pillars)
 		if s == 0:
 			_box(root, Vector3(1.1, 2.0, 0.08), Vector3(0, y + 1.0, sd / 2 - 0.06), Mats.dark_wood())   # the door
-			_window(root, Vector3(-sw / 3, y + 1.5, sd / 2 - 0.05), 1.1, 1.0, paper_glow)
-			_window(root, Vector3(sw / 3, y + 1.5, sd / 2 - 0.05), 1.1, 1.0, paper_glow)
+			_window(root, Vector3(-sw / 3, y + 1.5, sd / 2 - 0.05), 1.1, 1.0, paper_glow, panes, tiles=="green")
+			_window(root, Vector3(sw / 3, y + 1.5, sd / 2 - 0.05), 1.1, 1.0, paper_glow, panes, tiles=="green")
 		else:
-			_window(root, Vector3(0, y + 1.4, sd / 2 - 0.05), 1.4, 1.0, paper_glow)
+			_window(root, Vector3(0, y + 1.4, sd / 2 - 0.05), 1.4, 1.0, paper_glow, panes, tiles=="green")
 		y += wh + 0.3
 		var roof_rise := 1.3 if s == storeys - 1 else 0.7
 		if old_roof == 1:
@@ -192,6 +203,8 @@ static func house(w: float, d: float, storeys := 1, tiles := "grey", glow := tru
 		var ic := Crag.icicles(drips, 0.4)                              # (little ones, off a roof)
 		root.add_child(ic)
 		y += 0.5
+	if panes:
+		WINDOWS.install(root,panes)
 	# a chimney at the back, smoking (the wind leans the smoke over)
 	_box(root, Vector3(0.6, 1.6, 0.6), Vector3(w * 0.28, y - 0.2, -d * 0.2), Mats.stone())
 	if chimney_smoke:
@@ -202,6 +215,8 @@ static func house(w: float, d: float, storeys := 1, tiles := "grey", glow := tru
 		lt.light_energy = 0.70 if hollow else 0.8
 		lt.omni_range = 3.3 if hollow else 4.0
 		lt.position = Vector3(0, 1.6, d / 2 + 0.6)
+		if not hollow:
+			WINDOW_SPILL.tag(lt,.28,1.08,4.3)
 		root.add_child(lt)
 	return root
 

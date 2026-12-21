@@ -55,3 +55,8 @@ wind={
 "value": Vector3(0, 0, 0)
 }
 
+
+window_dusk={
+"type": "float",
+"value": 0.0
+}
