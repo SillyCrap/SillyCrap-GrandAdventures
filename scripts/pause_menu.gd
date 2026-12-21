@@ -117,24 +117,26 @@ func is_open() -> bool:
 var fit_rect := Rect2()
 var title_settings := false
 var title_device := -1
+var title_root_page := "settings"
 var by_slot := 1                    # the player who opened it (their view is the one "Send my view" moves)
 
-func open(slot := 1, from_title := false, device := -1) -> void:
+func open(slot := 1, from_title := false, device := -1, from_title_page := "settings") -> void:
 	if visible:
 		return
 	by_slot = slot
 	title_settings = from_title
 	title_device = device
+	title_root_page = from_title_page
 	split_stick = Vector2i.ZERO
 	opened += 1
 	visible = true
 	_fit_to_player()
-	main._refresh_menu_pause()
 	var five = main.player(5)
 	if slot != 5 and five and main.players.size() > 1 and main.narrator:      # (player 5's bubble sits in the middle: covered)
 		main.narrator.beat("blob%d" % clampi(slot, 1, 4), five.pet)
 	toast.text = ""
-	_show("settings" if title_settings else "main")
+	_show(title_root_page if title_settings else "main")
+	main._refresh_menu_pause()
 	_ui_sound("pop", -8.0, 0.8)
 
 
@@ -157,6 +159,8 @@ func _leave_page() -> void:
 		_dev_last_tap = -10000
 	elif page == "net" and main.net:
 		main.net.stop_looking()
+		if title_settings and main.net.mode == NetCoop.Mode.CLIENT and main.net.my_slot == 0:
+			main.net.stop() # Back cancels a pending title connection, not a successful join.
 	elif page == "map":
 		_map_generation+=1
 		_close_plate()
@@ -166,7 +170,7 @@ func _back() -> void:
 	if page == "map" and _plate_open:
 		_close_plate()
 		return
-	if page == "main" or (title_settings and page == "settings"):
+	if page == "main" or (title_settings and page == title_root_page):
 		close()
 	else:
 		_show(_dev_parent if page=="dev_cheats" else PAGE_PARENT.get(page, "main"), page)
@@ -1010,6 +1014,9 @@ func _cast_label() -> void:
 
 
 func _save() -> void:
+	if main.guest:
+		toast.text = "Only the host can save this adventure."
+		return
 	var session = main.get_node_or_null(DEV_CHEATS.SESSION_NAME)
 	if session and session.has_visitors():
 		toast.text = "Return from the test overlook before saving."
@@ -1297,6 +1304,12 @@ func _posters_page() -> Control:
 var net_status: Label
 var net_games: VBoxContainer
 var net_refresh_t := 0.0
+var _net_host_fresh: Button
+var _net_host_load: Button
+var _net_title_help: Label
+var _net_join_direct: Button
+var _net_manual_address: LineEdit
+var _net_cancel: Button
 
 ## Host a game for others on your network to join, or join one: the games found nearby are listed.
 func _net_page() -> Control:
@@ -1308,40 +1321,81 @@ func _net_page() -> Control:
 			_ui_sound("select", -8.0, 1.1)
 		_net_refresh())
 	hb.name = "HostButton"
+	_net_host_fresh = _button("Host New Game", col, func(): main._host_title_adventure(true))
+	_net_host_fresh.name = "HostNewAdventure"
+	_net_host_load = _button("Host Saved Game", col, func(): main._host_title_adventure(false))
+	_net_host_load.name = "HostSavedAdventure"
+	_net_title_help = Label.new()
+	_net_title_help.text = "Join a game on your Wi-Fi, or enter the host’s reachable IP address. No public matchmaking."
+	_net_title_help.custom_minimum_size.x = 420
+	_net_title_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(_net_title_help)
 	var info := Label.new(); info.text = "Games on your network:"
 	info.add_theme_font_size_override("font_size", 24)
 	col.add_child(info)
 	net_games = VBoxContainer.new(); net_games.name = "Games"
 	col.add_child(net_games)
 	var manual := HBoxContainer.new()                                  # (or type the host's address in)
-	var addr_in := LineEdit.new(); addr_in.placeholder_text = "or type the host's address (e.g. 192.168.1.20)"
-	addr_in.custom_minimum_size = Vector2(380, 44); addr_in.add_theme_font_size_override("font_size", 22)
-	manual.add_child(addr_in)
-	var jb := Button.new(); jb.text = "Join"; jb.add_theme_font_size_override("font_size", 22)
-	jb.pressed.connect(func():
-		var a := addr_in.text.strip_edges()
-		if a != "" and main.net and main.net.join(a):
-			_ui_sound("select", -8.0, 1.1)
-		_net_refresh())
-	manual.add_child(jb)
+	_net_manual_address = LineEdit.new()
+	_net_manual_address.name = "HostAddress"
+	_net_manual_address.placeholder_text = "Host IP address"
+	_net_manual_address.max_length = 253
+	_net_manual_address.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_net_manual_address.custom_minimum_size = Vector2(260, 44)
+	_net_manual_address.add_theme_font_size_override("font_size", 20)
+	manual.add_child(_net_manual_address)
+	_net_join_direct = Button.new()
+	_net_join_direct.name = "JoinAddress"
+	_net_join_direct.text = "Join"
+	_net_join_direct.add_theme_font_size_override("font_size", 22)
+	_net_join_direct.pressed.connect(func(): _join_network_address(_net_manual_address.text))
+	_net_manual_address.text_submitted.connect(_join_network_address)
+	manual.add_child(_net_join_direct)
 	col.add_child(manual)
 	net_status = Label.new(); net_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	net_status.custom_minimum_size = Vector2(420, 0)
 	net_status.add_theme_font_size_override("font_size", 22)
 	net_status.add_theme_color_override("font_color", Color(1, 0.92, 0.7))
 	col.add_child(net_status)
-	_button("Stop network play", col, func():
+	_net_cancel = _button("Stop network play", col, func():
 		if main.net:
 			main.net.stop()
+			main.net.status = "Connection canceled."
 		_net_refresh())
 	_button("Send my view to my phone / Deck", col, _cast_toggle).name = "CastButton"
 	_button("Back", col, _back)
 	return p
 
 
+func _join_network_address(address: String) -> void:
+	var clean := address.strip_edges()
+	if not main.net or main.net.mode != NetCoop.Mode.OFF:
+		return
+	if clean.is_empty():
+		main.net.status = "Enter the host’s IP address first."
+	elif main.net.join(clean):
+		_ui_sound("select", -8.0, 1.1)
+	_net_refresh()
+
+
 func _net_refresh() -> void:
 	if main.net == null or net_games == null:
 		return
+	var net_off: bool = main.net.mode == NetCoop.Mode.OFF
+	var title_online := title_settings and title_root_page == "net"
+	var host_button := pages.net.find_child("HostButton", true, false) as Button
+	host_button.visible = not title_online
+	host_button.disabled = not net_off
+	_net_host_fresh.visible = title_online
+	_net_host_fresh.disabled = not net_off
+	_net_host_load.visible = title_online
+	_net_host_load.disabled = not net_off or SaveGame.list_slots().is_empty()
+	_net_title_help.visible = title_online
+	(pages.net.find_child("CastButton", true, false) as Button).visible = not title_online
+	_net_cancel.visible = not title_online or not net_off
+	_net_cancel.text = "Cancel Connection" if title_online else "Stop network play"
+	_net_join_direct.disabled = not net_off
+	_net_manual_address.editable = net_off
 	net_status.text = main.net.status
 	var have := {}
 	for c in net_games.get_children():
@@ -1351,10 +1405,10 @@ func _net_refresh() -> void:
 			var g: Dictionary = main.net.found[ip]
 			var addr: String = ip
 			var b := _button("Join %s  (%s, %d playing)" % [g.name, addr, g.players], net_games, func():
-				if main.net.join(addr):
-					_ui_sound("select", -8.0, 1.1)
-				_net_refresh())
+				_join_network_address(addr))
 			b.set_meta("ip", ip)
+	for row in net_games.get_children():
+		(row as Button).disabled = not net_off
 	for ip in have:
 		if not main.net.found.has(ip):
 			have[ip].queue_free()

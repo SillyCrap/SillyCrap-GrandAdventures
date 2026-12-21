@@ -154,6 +154,9 @@ static func exists() -> bool:
 
 
 static func save(main, path := "") -> bool:
+	# A guest is viewing someone else's world, never an owner of this save.
+	if "guest" in main and main.guest:
+		return false
 	var session = main.get_node_or_null("DevelopmentSession")
 	if session and session.has_visitors():
 		return false

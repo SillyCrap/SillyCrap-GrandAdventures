@@ -18,6 +18,7 @@ const FIND_PORT := 47811            # where hosts announce themselves
 const MAGIC := "SillyCrapGA"
 const PROTO := 2
 const MAX_GUESTS := 4
+const JOIN_TIMEOUT_MS := 12000
 
 enum Mode { OFF, HOST, CLIENT }
 var mode := Mode.OFF
@@ -34,7 +35,8 @@ var send_t := 0.0
 var input_t := 0.0
 var jumps := 0                      # client: presses so far
 var actions := 0
-var status := ""                    # for the menu
+var status := ""
+var join_deadline_ms := 0                    # for the menu
 var ask_t := 0.0
 var invited := {}                   # hosts we've already popped up an invite for
 signal host_found(ip: String, name: String)
@@ -78,7 +80,7 @@ func host() -> bool:
 	if finder == null:                                                 # (couldn't bind: announce anyway)
 		finder = PacketPeerUDP.new()
 		finder.set_broadcast_enabled(true)
-	status = "Hosting on %s. Friends: Pause > Network play > Join." % my_address()
+	status = "Hosting on %s. Friends: Title > Online Co-op > Join." % my_address()
 	return true
 
 
@@ -226,6 +228,8 @@ func look() -> void:
 
 
 func join(address: String) -> bool:
+	if mode != Mode.OFF or address.strip_edges().is_empty():
+		return false
 	var session = main.get_node_or_null("DevelopmentSession")
 	if session and session.has_visitors():
 		status = "Return from the developer test overlook before using LAN."
@@ -240,6 +244,9 @@ func join(address: String) -> bool:
 		return false
 	multiplayer.multiplayer_peer = peer
 	mode = Mode.CLIENT
+	my_slot = 0
+	my_pet_name = ""
+	join_deadline_ms = Time.get_ticks_msec() + JOIN_TIMEOUT_MS
 	status = "Connecting to %s..." % address
 	return true
 
@@ -251,6 +258,9 @@ func stop_looking() -> void:
 ## (on a guest) We're in: which player we are, and who.
 @rpc("authority", "reliable")
 func _welcome(slot: int, char_name: String) -> void:
+	if mode != Mode.CLIENT:
+		return
+	join_deadline_ms = 0
 	my_slot = slot
 	my_pet_name = char_name
 	status = "Playing as P%d over the network." % slot
@@ -266,6 +276,8 @@ func _full() -> void:
 ## (on a guest) The host's world, as it is right now.
 @rpc("authority", "unreliable_ordered")
 func _snapshot(pets: Array, folk: Array, weather: String, gold: int, carts: Array) -> void:
+	if not is_guest():
+		return
 	snapshots += 1
 	var shuttles := _minecarts()
 	for i in mini(shuttles.size(), carts.size()):
@@ -348,6 +360,9 @@ func stop() -> void:
 	peer = null
 	var was := mode
 	mode = Mode.OFF
+	my_slot = 0
+	my_pet_name = ""
+	join_deadline_ms = 0
 	guests.clear()
 	if was == Mode.CLIENT and main:
 		main.stop_being_guest()
@@ -379,6 +394,10 @@ func _process(dt: float) -> void:
 				send_t = 0.05
 				_send_snapshot()
 		Mode.CLIENT:
+			if my_slot == 0 and join_deadline_ms > 0 and Time.get_ticks_msec() >= join_deadline_ms:
+				status = "No reply from the host. Check the address and try again."
+				stop()
+				return
 			input_t -= dt
 			if input_t <= 0.0 and my_slot > 0:
 				input_t = 1.0 / 30.0

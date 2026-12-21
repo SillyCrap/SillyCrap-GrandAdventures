@@ -43,6 +43,8 @@ var _motes: Array[MeshInstance3D] = []
 var _new_cb: Callable
 var _load_cb: Callable
 var _settings_cb: Callable
+var _online_cb: Callable
+var online_button: Button
 var _input_enabled := true
 var _save_available := false
 var _viewport_shown := false
@@ -100,10 +102,11 @@ func _start_theme() -> void:
 		_theme.play()
 
 
-func configure(new_cb: Callable, load_cb: Callable, settings_cb: Callable) -> void:
+func configure(new_cb: Callable, load_cb: Callable, settings_cb: Callable, online_cb: Callable = Callable()) -> void:
 	_new_cb = new_cb
 	_load_cb = load_cb
 	_settings_cb = settings_cb
+	_online_cb = online_cb
 
 func refresh_menu(has_save: bool, slots: PackedInt32Array) -> void:
 	_save_available = has_save
@@ -205,6 +208,8 @@ void fragment() {
 	play_button.name = "NewGame"
 	load_button = _button("Load Game", func(): if _load_cb.is_valid(): _load_cb.call())
 	load_button.name = "LoadGame"
+	online_button = _button("Online Co-op", func(): if _online_cb.is_valid(): _online_cb.call())
+	online_button.name = "OnlineCoop"
 	settings_button = _button("Settings", func(): if _settings_cb.is_valid(): _settings_cb.call())
 	settings_button.name = "Settings"
 	_menu.add_child(_text("LOCAL PARTY  /  UP TO 5 PLAYERS", 14, AMBER))

@@ -80,6 +80,7 @@ var title_box: Control
 const TITLE_SCREEN := preload("res://scripts/cliffside_title.gd")
 const TITLE_SAVE_PICKER := preload("res://scripts/title_save_picker.gd")
 const TITLE_PENDING := &"title_adventure_pending"
+var _title_host_picker := false
 var _title_front: TITLE_SCREEN
 var _title_picker: TITLE_SAVE_PICKER
 var _title_devices: Array[int] = []
@@ -382,6 +383,14 @@ var extra_pets: Array = []          # (guest) pets for the host's other players
 ## the pet called [char_name] in it.
 func become_guest(char_name: String) -> void:
 	guest = true
+	if state == State.TITLE:
+		# A title join has exactly one local seat. Joining never opens a local
+		# save picker or writes the host's progress into this device's save.
+		if pause.is_open():
+			pause.close()
+		loaded = false
+		start(0, int(_title_devices[0]) if not _title_devices.is_empty() else -1)
+
 	_sidekicks()
 	if level and level.town_ext:
 		level.town_ext.sky.next_straggle = INF                      # (their sky's their own business)
@@ -762,10 +771,10 @@ func _process(dt: float) -> void:
 				if pl.dark and pl.pet:
 					var want := 0.0 if pl.pet.has_meta("jade_incline_ride") else Passage.darkness(pl.pet.global_position)
 					pl.dark.color.a = lerpf(pl.dark.color.a, want, minf(1.0, dt * 10.0))
-			if players.size() == 1 and not players[0].leaving and not menu_for(players[0].slot) and Input.is_action_just_pressed("p%d_swap" % players[0].slot) \
+			if not guest and players.size() == 1 and not players[0].leaving and not menu_for(players[0].slot) and Input.is_action_just_pressed("p%d_swap" % players[0].slot) \
 					and players[0].pet.char_name in ["Stiffles","Larry"]:
 				_drive(larry if players[0].pet.char_name == "Stiffles" else stiffles)
-			if Input.is_action_just_pressed("p2_jump") and player(2) == null and players.size() < Characters.MAX_PLAYERS:
+			if not guest and Input.is_action_just_pressed("p2_jump") and player(2) == null and players.size() < Characters.MAX_PLAYERS:
 				join(2, -1)                                       # player 2 on the keyboard (arrows, Period)
 			for pl in players.duplicate():
 				if pl.leaving or menu_for(pl.slot):
@@ -822,7 +831,7 @@ func _input(e: InputEvent) -> void:
 	# A controller nobody's using presses A (or Start): they're in.
 	if not (e is InputEventJoypadButton and e.pressed and (e.button_index == JOY_BUTTON_A or e.button_index == JOY_BUTTON_START)):
 		return
-	if state != State.PLAYING or players.any(func(pl): return pl.device == e.device):
+	if state != State.PLAYING or guest or players.any(func(pl): return pl.device == e.device):
 		return
 	var s := free_slot()
 	if s > 0:
@@ -1253,10 +1262,10 @@ func _hud() -> void:
 	_title_front = TITLE_SCREEN.new()
 	title_box = _title_front
 	hud.add_child(_title_front)
-	_title_front.configure(_open_title_saves.bind(true), _open_title_saves.bind(false), _open_title_settings)
+	_title_front.configure(_open_title_saves.bind(true), _open_title_saves.bind(false), _open_title_settings, _open_title_online)
 	_title_picker = TITLE_SAVE_PICKER.new()
 	hud.add_child(_title_picker)
-	_title_picker.dismissed.connect(_title_unmodal)
+	_title_picker.dismissed.connect(_title_picker_dismissed)
 	_title_picker.chosen.connect(_pick_title_adventure)
 
 	win_box = CenterContainer.new()
@@ -1372,6 +1381,30 @@ func _open_title_settings() -> void:
 	pause.open(1, true, _title_devices[0] if not _title_devices.is_empty() else -1)
 
 
+func _open_title_online() -> void:
+	if state != State.TITLE or _title_loading or not net:
+		return
+	_title_front.set_menu_active(false)
+	pause.closed.connect(_title_unmodal, CONNECT_ONE_SHOT)
+	pause.open(1, true, _title_devices[0] if not _title_devices.is_empty() else -1, "net")
+
+
+func _host_title_adventure(fresh: bool) -> void:
+	if state != State.TITLE or _title_loading or net.mode != NetCoop.Mode.OFF:
+		return
+	pause.close()
+	_title_host_picker = true
+	_open_title_saves(fresh)
+
+
+func _title_picker_dismissed() -> void:
+	if _title_host_picker:
+		_title_host_picker = false
+		_open_title_online()
+	else:
+		_title_unmodal()
+
+
 func _title_unmodal() -> void:
 	if state == State.TITLE:
 		_title_front.set_menu_active(true)
@@ -1387,7 +1420,7 @@ func _pick_title_adventure(id: String, fresh: bool) -> void:
 	var devices := _title_devices.duplicate()
 	if devices.is_empty():
 		devices.append(-1)
-	Game.set_meta(TITLE_PENDING, {"fresh":fresh,"devices":devices})
+	Game.set_meta(TITLE_PENDING, {"fresh":fresh,"devices":devices,"host":_title_host_picker})
 	# A clean scene keeps picked-up items, weather, and quest state from the
 	# previous adventure out of this slot.
 	var error := get_tree().reload_current_scene()
@@ -1406,12 +1439,30 @@ func _finish_title_adventure(request: Dictionary) -> void:
 	if devices.is_empty():
 		devices.append(-1)
 	if not fresh and not loaded:
-		_flash("Could not read that save. It has not been changed.")
+		if bool(request.get("host", false)):
+			_title_host_error("Could not read that adventure. The save was not changed.")
+		else:
+			_flash("Could not read that save. It has not been changed.")
+		return
+	# Fail early if the existing ENet listener cannot bind. _ready and this
+	# entire start run synchronously before the next multiplayer poll.
+	if bool(request.get("host", false)) and not net.host():
+		_title_host_error(net.status)
 		return
 	start(0,int(devices[0]),devices)
+	if net.mode == NetCoop.Mode.HOST:
+		_flash("Hosting! Friends can join from Online Co-op.")
 	stiffles.play_sound("hello")
 	if fresh and not SaveGame.save(self):
 		_flash("Could not write the first save. Try Save Game from the pause menu.")
+
+
+func _title_host_error(reason: String) -> void:
+	_title_front.show()
+	_title_refresh()
+	_open_title_online()
+	net.status = reason
+	pause._net_refresh()
 
 
 ## Something heavy at [at] ([amount] 0..1): the controllers of players close by give the slightest tick, a bit more the closer
@@ -1754,7 +1805,10 @@ func _refresh_menu_pause() -> void:
 			pl.cam.menu_input_blocked = own_menu != null
 			if own_menu:
 				pl.cam.pending_drag = Vector2.ZERO
-	get_tree().paused = any_menu_open() and not local_split
+	# Title co-op must poll LAN discovery, ENet and the connection deadline.
+	# The title already freezes the campaign actors separately.
+	var title_network := state == State.TITLE and menu_for(1) != null and pause.page == "net"
+	get_tree().paused = any_menu_open() and not local_split and not title_network
 
 
 func any_menu_open() -> bool:
@@ -1817,7 +1871,7 @@ func folk_note(text: String, at = null) -> void:
 var invite: PanelContainer
 var invites := 0                    # (tests)
 func _invite(ip: String, who: String) -> void:
-	if net == null or net.mode != NetCoop.Mode.OFF:
+	if state == State.TITLE or net == null or net.mode != NetCoop.Mode.OFF:
 		return
 	invites += 1
 	if invite and is_instance_valid(invite):
