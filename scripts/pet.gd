@@ -135,6 +135,10 @@ var _casey_overdrive: CASEY_OVERDRIVE
 var _casey_dust_wait := 0.0
 
 var _carl_jump: SkeletonModifier3D
+const BABY_CHEEKS := preload("res://scripts/visual/baby_cheeks_boost.gd")
+var _baby_cheeks: BABY_CHEEKS
+var _cheeks_assist_age := -1.0
+var _cheeks_boost_air := false
 var model_root: Node3D
 var model: Node3D
 var face_pose: SkeletonModifier3D
@@ -957,6 +961,8 @@ func _ground_ahead(dir: Vector3) -> bool:
 # ------------------------------------------------------------------ physics
 
 func _physics_process(dt: float) -> void:
+	if _cheeks_assist_age >= 0.0 and not _can_cheeks_assist():
+		_cancel_cheeks_assist()
 	if _carl_jump and (not _allow_carl_jump() or is_instance_valid(_penguin_recovery)):
 		_carl_jump.cancel()
 	if is_instance_valid(_casey_overdrive):
@@ -1023,7 +1029,9 @@ func _physics_process(dt: float) -> void:
 	if on_floor:
 		coyote = 0.12
 		_cancel_walter_flight()
-		jumps = 1 if can_double else 0
+		jumps = 1 if can_double and _cheeks_assist_age < 0.0 else 0
+		if _cheeks_assist_age < 0.0:
+			_cheeks_boost_air = false
 		glide_used = false
 		bounced = false
 		in_air_t = 0.0
@@ -1101,7 +1109,22 @@ func _physics_process(dt: float) -> void:
 		velocity.y -= (WALTER_FLOP_GRAVITY if _walter_from_jump else GRAVITY) * dt
 
 	# jump: from the ground (a little late is fine), or a second jump in the air
-	if buffer > 0.0 and (on_floor or coyote > 0.0):
+	if _cheeks_assist_age >= 0.0:
+		# The second input already paid its jump. Hold the approach briefly
+		# so the little runner is visible before the cap touches the feet.
+		buffer = 0.0
+		coyote = 0.0
+		_cheeks_assist_age += dt
+		_baby_cheeks.approach(_cheeks_assist_age)
+		if _cheeks_assist_age >= BABY_CHEEKS.CONTACT_TIME:
+			_baby_cheeks.pop()
+			_cheeks_assist_age = -1.0
+			_cheeks_boost_air = true
+			_jump(double_v)
+			_fx("pop", -10.0, 1.34)
+		else:
+			velocity.y = clampf(velocity.y, -0.90, 1.15)
+	elif buffer > 0.0 and (on_floor or coyote > 0.0):
 		_checkpoint_jump = controlled
 		_jump(jump_v)
 		if _carl_jump and _allow_carl_jump():
@@ -1120,12 +1143,15 @@ func _physics_process(dt: float) -> void:
 		buffer = 0.0
 	elif buffer > 0.0 and not on_floor and jumps > 0 and coyote <= 0.0:
 		jumps -= 1
-		_jump(maxf(double_v, velocity.y + 2.0))            # preserve the existing second-jump feel
-		if _carl_jump and _allow_carl_jump():
-			_carl_jump.begin(false,velocity.y)
+		if who == "cheeks" and _can_cheeks_assist():
+			_begin_cheeks_assist()
+		else:
+			_jump(maxf(double_v, velocity.y + 2.0))        # preserve everyone else's second jump
+			if _carl_jump and _allow_carl_jump():
+				_carl_jump.begin(false,velocity.y)
 		buffer = 0.0
 	# let go early: a shorter hop (not off a bounce)
-	if held_before and not inp.hold and velocity.y > 4.0 and not bounced and walter_flight <= 0.0 and not _walter_from_jump:
+	if held_before and not inp.hold and velocity.y > 4.0 and not bounced and walter_flight <= 0.0 and not _walter_from_jump and not _cheeks_boost_air:
 		velocity.y *= 0.5
 	held_before = inp.hold
 	if who=="super_slug" and controlled and not menu_input_blocked and not on_floor and inp.hold:
@@ -1859,6 +1885,35 @@ func _shake_after_get_up() -> void:
 	event.emit("got_up")
 
 
+func _can_cheeks_assist() -> bool:
+	return controlled and not menu_input_blocked and can_return_to_checkpoint() and not _on_ride_surface(self) \
+		and not (rig and rig.ragdolling) and not celebrating
+
+
+func _begin_cheeks_assist() -> void:
+	_cancel_cheeks_assist()
+	_cheeks_assist_age = 0.0
+	var start := global_position + Vector3.UP * .18 + facing.cross(Vector3.UP) * .95
+	var ray := PhysicsRayQueryParameters3D.create(start, start - Vector3.UP * 1.36, 1, [get_rid()])
+	var floor_y := -INF
+	var floor_hit := get_world_3d().direct_space_state.intersect_ray(ray)
+	if not floor_hit.is_empty():
+		floor_y = (floor_hit.position as Vector3).y
+	_baby_cheeks = BABY_CHEEKS.new()
+	_baby_cheeks.setup(self, facing, floor_y)
+	add_child(_baby_cheeks)
+	velocity.y = clampf(velocity.y, -0.90, 1.15)
+
+
+func _cancel_cheeks_assist() -> void:
+	_cheeks_assist_age = -1.0
+	_cheeks_boost_air = false
+	if is_instance_valid(_baby_cheeks):
+		_baby_cheeks.hide()
+		_baby_cheeks.queue_free()
+	_baby_cheeks = null
+
+
 func _jump(v: float) -> void:
 	_recovery_shake_left = 0.0
 	velocity.y = v
@@ -1945,6 +2000,8 @@ func can_return_to_checkpoint() -> bool:
 
 
 func respawn() -> void:
+	if _cheeks_assist_age >= 0.0 or is_instance_valid(_baby_cheeks):
+		_cancel_cheeks_assist()
 	_checkpoint_jump = false
 	if _carl_jump:
 		_carl_jump.cancel()

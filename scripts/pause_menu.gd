@@ -1484,7 +1484,7 @@ func _char(i: int, dir: int) -> void:
 	elif d.name == "Casey" and not main.guest and (not main.net or main.net.mode == NetCoop.Mode.OFF):
 		moves = "X: Rope-bottle swing\nRB: Swig (keyboard: C / Num 7)"
 	elif d.name == "Cheeks" and not main.guest and (not main.net or main.net.mode == NetCoop.Mode.OFF):
-		moves = "X in Chick Camp: Rally the squad\nRB: Honk (keyboard: C / Num 7)"
+		moves = "A: Small hop · A again: Baby Cheeks boost\nX in Chick Camp: Rally the squad\nRB: Honk (keyboard: C / Num 7)"
 	char_info.text = "%s\n\n%s" % [BLURBS.get(d.name, ""), moves]
 	var pl = main.player(by_slot)
 	var mine: bool = pl != null and pl.pet.char_name == d.name

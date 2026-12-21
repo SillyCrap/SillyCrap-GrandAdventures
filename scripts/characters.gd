@@ -14,7 +14,7 @@ const STARTERS := [
 	{"name": "Belton", "model": "belton", "folk": true, "height": 1.55, "voice": "belton", "pitch": 0.9, "kit": "goat", "jump": 6.4, "follow_jump": 12.5, "color": Color(0.55, 0.3, 0.2)},
 	{"name": "Alf", "model": "alf", "folk": true, "height": 1.45, "voice": "alf", "pitch": 1.15, "kit": "llama", "jump": 9.0, "follow_jump": 10.8, "color": Color(0.7, 0.4, 0.95)},
 	{"name": "Casey", "model": "casey", "folk": true, "height": 1.75, "voice": "casey", "pitch": 0.95, "kit": "llama", "jump": 8.1, "follow_jump": 11.3, "color": Color(0.85, 0.6, 0.3)},
-	{"name": "Cheeks", "model": "cheeks", "folk": true, "height": 1.05, "voice": "chick", "pitch": 0.62, "kit": "goat", "jump": 9.8, "follow_jump": 10.0, "color": Color(1.0, 0.85, 0.2)},
+	{"name": "Cheeks", "model": "cheeks", "folk": true, "height": 1.05, "voice": "chick", "pitch": 0.62, "kit": "goat", "jump": 6.15, "follow_jump": 13.4, "color": Color(1.0, 0.85, 0.2)},
 	{"name": "Walter", "model": "walter", "folk": true, "height": 0.85, "voice": "walter", "pitch": 1.0, "kit": "llama", "jump": 4.7, "follow_jump": 0.0, "color": Color(0.3, 0.75, 0.85)},
 	{"name": "Granny Ram", "model": "ram", "folk": true, "height": 1.15, "voice": "ram", "pitch": 0.85, "kit": "goat", "jump": 9.4, "follow_jump": 10.4, "color": Color(0.85, 0.85, 0.8)},
 	{"name": "Ralph", "model": "ralph", "folk": true, "height": 0.9, "voice": "ralph", "pitch": 1.0, "kit": "goat", "jump": 11.6, "follow_jump": 8.9, "color": Color(0.45, 0.8, 0.3)},
