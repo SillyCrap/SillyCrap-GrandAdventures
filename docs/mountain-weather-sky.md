@@ -118,3 +118,23 @@ heading coverage, not photographic opacity or foreground occlusion.
 The Alf's Plateau fixture supplies separate desktop Compatibility views
 at day and sunset and the four cardinal directions. Phone and Steam
 Deck frame pacing are not measured by these checks.
+
+### Scene-specific outdoor profiles
+
+The shared far photos keep the world continuous. A fourth, nearer
+silhouette is weighted by each camera's world position and bearing:
+Lantern Town gets open rolling basin shoulders, Glacier Overlook a
+stepped glacial headwall, Mount Gloom a lower warm volcanic shoulder,
+and Bear's Peak paired snow spires. Radial and angular feathers keep
+approaches from snapping. The existing photo settings, playable
+geometry, fog volumes, colliders, and Bee-latis are unchanged. The
+extra silhouette uses no texture, mesh, camera, or draw call.
+
+Use `tests/regional_mountain_horizon_views.gd` under desktop
+Compatibility for separate day and sunset renders at the four
+coordinates. These are native scoped scenes: the lower two reuse
+their production vantage builders, while the upper two sample actual
+High Mountain terrain without their whole surrounding scene. An
+optional second argument takes the absolute path to a baseline
+mountain-weather shader for a matched comparison. No new device
+performance result is implied.

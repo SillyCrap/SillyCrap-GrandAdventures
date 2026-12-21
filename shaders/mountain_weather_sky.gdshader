@@ -95,6 +95,59 @@ vec4 foothill(vec3 near_ray, vec3 air) {
 	return vec4(mix(rock,air,fade),mask*(.83-overcast*.65));
 }
 
+// Each overlook borrows the same far horizon, but sees its own closer
+// landform. World-space gates feather over the approach, independently
+// for each split-screen camera. The bearings intentionally leave space
+// beside the landmark rather than building a solid wall around the map.
+vec4 regional_weight(vec2 eye) {
+	return vec4(
+		1.0-smoothstep(40.0,150.0,length(eye-vec2(-8.0,70.0))),
+		1.0-smoothstep(46.0,164.0,length(eye-vec2(76.0,-3.0))),
+		1.0-smoothstep(56.0,183.0,length(eye-vec2(-206.0,-907.0))),
+		1.0-smoothstep(63.0,208.0,length(eye-vec2(0.0,-925.0))));
+}
+
+float massif(float offset, float left_span, float right_span) {
+	float wing=abs(offset)/(offset<0.0?left_span:right_span);
+	return 1.0-smoothstep(.02,1.0,wing);
+}
+
+vec4 regional_ridge(vec3 ray, vec4 weights, vec3 air) {
+	vec2 heading=normalize(ray.xz+vec2(.00001,0.0));
+	// Dot these bearings in angle space so the silhouettes keep a
+	// continuous profile on both sides of the south compass seam.
+	float bearing=atan(heading.x,-heading.y);
+	vec4 angles=bearing-vec4(2.98,1.13,-1.56,-.17);
+	angles=atan(sin(angles),cos(angles));
+	vec4 support=(1.0-smoothstep(vec4(.29,.29,.26,.32),vec4(.96,1.03,.92,1.10),abs(angles)))*weights;
+	float a=angles.x, b=angles.y, c=angles.z, d=angles.w;
+	// Lantern's rolling basin, the stepped glacier headwall, Gloom's
+	// eroded volcanic shoulder, and Bear's split snow spires.
+	vec4 heights=vec4(
+		-.119+.101*max(massif(a+.42,.46,.53),.63*massif(a-.36,.51,.49)),
+		-.108+.185*max(massif(b+.23,.51,.39),.74*massif(b-.27,.32,.49)),
+		-.113+.223*max(massif(c+.16,.72,.35),.56*massif(c-.41,.36,.45)),
+		-.109+.249*max(massif(d+.21,.35,.27),.89*massif(d-.09,.22,.34)));
+	float sum=max(dot(support,vec4(1.0)),.0001);
+	vec4 w=support/sum;
+	float h=ray.y;
+	float broken=alpine_noise(heading*49.0+vec2(3.5,9.1));
+	float height=dot(heights,w)+(broken-.5)*dot(w,vec4(.008,.027,.020,.034));
+	float below=height-h;
+	float mask=smoothstep(-.002,.004,below)*smoothstep(-.24,-.085,h)*min(sum,1.0);
+	float gully=alpine_noise(heading*34.0+vec2(below*25.0,below*18.0));
+	float stratum=alpine_noise(heading*13.0+vec2(below*15.0,below*71.0));
+	float wear=.56+.31*gully+.15*stratum;
+	float crest=1.0-smoothstep(.015,.114,below+gully*.057);
+	float snow=crest*smoothstep(.38,.78,stratum)*(w.y*.69+w.w*.90);
+	vec3 lithology=vec3(.27,.34,.35)*w.x+vec3(.30,.41,.49)*w.y+
+		vec3(.34,.275,.259)*w.z+vec3(.25,.33,.42)*w.w;
+	vec3 stone=mix(lithology*wear,vec3(.60,.68,.74),snow);
+	stone*=mix(vec3(1.0),vec3(.75,.56,.61),dusk);
+	float haze=.36+smoothstep(.0,.22,below)*.48+overcast*.11;
+	return vec4(mix(stone,air,haze),mask*.87*(1.0-overcast*.71));
+}
+
 void sky() {
 	vec3 ray=EYEDIR;
 	float y=ray.y;
@@ -168,6 +221,11 @@ void sky() {
 			vec3 near_ray=parallax_ray(ray,POSITION,2050.0);
 			vec4 foot=foothill(near_ray,air);
 			sky_color=mix(sky_color,foot.rgb,foot.a*near_view);
+			vec4 regional=regional_weight(POSITION.xz);
+			if (dot(regional,vec4(1.0))>.001) {
+				vec4 landform=regional_ridge(parallax_ray(ray,POSITION,1540.0),regional,air);
+				sky_color=mix(sky_color,landform.rgb,landform.a*near_view);
+			}
 			// A gentle, terrain-anchored bank covers the range bases. Its
 			// edge follows the shore profile, not a camera-height cutoff.
 			float ripple_scale=dot(coast,vec4(25.0,27.0,20.0,17.0));
