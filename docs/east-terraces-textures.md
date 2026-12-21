@@ -37,3 +37,12 @@ texture is sampled with it Off, and the curtains remain screen-free either way.
 The original connected lip/receiver positions, drainage, impact emitters and
 scanned stone bed are retained. Verify production material bindings with
 `tests/east_terrace_water_qa.gd`.
+
+## Exposed ledge strips
+
+The original five snow-slab rims no longer render as uninterrupted pale
+bands. Scanned exposed stone runs underneath uneven thin snow; the
+water-facing center changes to damp mineral rock where the falls pass.
+Only the rim mesh's material changes: the snow stamp sheets, the exact
+slab collisions, and the cascades are not touched. The material check in
+`tests/east_terrace_texture_qa.gd` verifies all five rim assignments.

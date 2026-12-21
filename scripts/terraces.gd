@@ -12,6 +12,7 @@ const TIERS := [[41.0, 22.0, 49.0, 44.0, 3.0], [49.0, 23.0, 56.5, 43.0, 6.5], [5
 # up either side)
 const FALLS := [[71.5, 33.0, 4, 2.8], [64.0, 33.0, 3, 2.6], [56.5, 33.0, 2, 2.4], [49.0, 33.0, 1, 2.4], [41.0, 33.0, 0, 2.8]]
 const BRIDGE_LANDING := Vector3(55.0, 16.2, 5.5)
+const LEDGE_FINISH := preload("res://scripts/east_terrace_ledge_finish.gd")
 const STAIR_Z := [27.0, 39.5, 27.5, 38.5, 28.5]   # river -> tier 1, then tier to tier (zigzagging)
 
 var falls: Array = []               # (tests)
@@ -33,6 +34,7 @@ static func lay(level) -> void:
 			var visible_rock := piece as MeshInstance3D
 			if visible_rock and visible_rock.mesh:
 				visible_rock.material_override=Mats.east_terrace_face(visible_rock.mesh is BoxMesh)
+		LEDGE_FINISH.apply(level.get_child(level.get_child_count()-2) as StaticBody3D)
 
 
 func build(level) -> Terraces:

@@ -22,6 +22,18 @@ func run() -> void:
 			assert(n.material_override==mats.east_terrace_face(n.mesh is BoxMesh))
 			n_rock+=1
 	assert(n_rock==2)
+	var rims:=0
+	for child in level.get_children():
+		if child is StaticBody3D:
+			for part in child.get_children():
+				if not part is MeshInstance3D or not part.mesh is BoxMesh:
+					continue
+				var mat := part.material_override as ShaderMaterial
+				if mat and mat.shader.resource_path.ends_with("east_terrace_ledge.gdshader"):
+					assert(is_equal_approx(part.mesh.size.y,.26))
+					assert(mat.get_shader_parameter("snow_normal")!=null)
+					rims+=1
+	assert(rims==5)
 	var terraces: Node3D=terrace_type.new()
 	level.add_child(terraces)
 	var toe:=Vector3(43.8,3.0,39.5)
