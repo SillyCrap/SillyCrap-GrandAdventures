@@ -1811,7 +1811,10 @@ func _refresh_menu_pause() -> void:
 	# Title co-op must poll LAN discovery, ENet and the connection deadline.
 	# The title already freezes the campaign actors separately.
 	var title_network := state == State.TITLE and menu_for(1) != null and pause.page == "net"
-	get_tree().paused = any_menu_open() and not local_split and not title_network
+	# A host's world must keep moving for guests while their menu is open.
+	# Local input is still blocked above for the player who opened it.
+	var network_running: bool = net != null and net.mode != NetCoop.Mode.OFF
+	get_tree().paused = any_menu_open() and not local_split and not title_network and not network_running
 
 
 func any_menu_open() -> bool:

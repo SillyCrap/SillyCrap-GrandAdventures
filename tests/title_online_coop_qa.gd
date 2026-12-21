@@ -68,13 +68,18 @@ func run() -> void:
 		if not check(await awaits(func(): return g.is_playing() and g.net.mode==1 and g.players.size()==1,10000),
 				"Host did not start an existing ENet session after picking an adventure."): return
 		if not check(saves.active_slot()!="legacy" and saves.exists(),"Named host adventure was not saved."): return
+		if not check(g.net.finder!=null and g.net.finder.get_local_port()==g.net.FIND_PORT,
+				"Host's discovery socket failed to bind."): return
+		g.pause.open(1)
+		g.pause._show("net")
+		if not check(g.pause.is_open() and not paused,"The host world stopped on the Network Play page."): return
 		note("host-ready")
 		if not check(await awaits(func(): return g.net.guests.size()==1 and g.player(2)!=null and g.player(2).remote and g.net.snapshots>2,50000),
 				"No remote seat joined the actual host scene."): return
 		note("host-synced")
 		if not check(await awaits(func(): return FileAccess.file_exists(sync_dir.path_join("guest-passed")),20000),
 				"Guest did not finish its save isolation checks."): return
-		print("TITLE ONLINE HOST PASS: hosted a new named save from title and saw the remote seat")
+		print("TITLE ONLINE HOST PASS: hosted a new named save from title and served the remote seat while its network menu stayed open")
 	else:
 		if not check(await awaits(func(): return FileAccess.file_exists(sync_dir.path_join("host-ready")),55000),
 				"Host never started."): return
@@ -83,15 +88,19 @@ func run() -> void:
 		if not check(not g.pause.is_open() and not g.is_playing() and g.net.mode==0,
 				"Back did not cancel pending title connection."): return
 		g._title_front.online_button.pressed.emit()
-		var field: LineEdit=g.pause.find_child("HostAddress",true,false)
-		field.text="127.0.0.1"
-		field.text_submitted.emit(field.text)
+		if not check(g.net.finder!=null and g.net.finder.get_local_port()!=g.net.FIND_PORT,
+				"Guest used the host's fixed discovery port."): return
+		if not check(await awaits(func(): return g.pause.net_games.get_child_count()==1,12000),
+				"Host was not discovered and listed by the actual Nearby Games menu."): return
+		var row := g.pause.net_games.get_child(0) as Button
+		if not check(row.text.contains("1 playing") and not row.disabled,"The discovered lobby was not joinable."): return
+		row.pressed.emit()
 		if not check(await awaits(func(): return g.is_playing() and g.guest and g.net.my_slot==2 and g.net.snapshots>0,16000),
-				"Direct join did not enter the host world from title."): return
+				"Selecting a discovered host did not enter the host world from title."): return
 		if not check(g.players.size()==1 and g.player(1).pet.char_name==g.net.my_pet_name and not g.pause.is_open(),
 				"Guest title root or seat was left in a bad state."): return
 		if not check(not saves.save(g) and FileAccess.get_file_as_bytes("user://save.json")==original,
 				"Guest overwrote its own save or could write the host's adventure."): return
 		note("guest-passed")
-		print("TITLE ONLINE GUEST PASS: canceled a join, rejoined from title, received the host seat and preserved local save")
+		print("TITLE ONLINE GUEST PASS: canceled a manual join, discovered and joined the listed host from title, received the host seat and preserved local save")
 	quit()

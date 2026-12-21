@@ -1356,7 +1356,7 @@ func _net_page() -> Control:
 	_net_host_load = _button("Host Saved Game", col, func(): main._host_title_adventure(false))
 	_net_host_load.name = "HostSavedAdventure"
 	_net_title_help = Label.new()
-	_net_title_help.text = "Join a game on your Wi-Fi, or enter the host’s reachable IP address. No public matchmaking."
+	_net_title_help.text = "Nearby Games works on your home network. If the list is empty, enter the host’s IP address below. There’s no public matchmaking."
 	_net_title_help.custom_minimum_size.x = 420
 	_net_title_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(_net_title_help)
@@ -1463,15 +1463,18 @@ func _net_refresh() -> void:
 	var have := {}
 	for c in net_games.get_children():
 		have[c.get_meta("ip")] = c
+	if main.net.found.is_empty():
+		_net_info.text = "NO NEARBY GAMES YET" if title_online else "No nearby games found yet."
 	for ip in main.net.found:
-		if not have.has(ip):
-			var g: Dictionary = main.net.found[ip]
-			var addr: String = ip
-			var b := _button("Join %s  (%s, %d playing)" % [g.name, addr, g.players], net_games, func():
-				_join_network_address(addr))
+		var g: Dictionary = main.net.found[ip]
+		var addr: String = ip
+		var b: Button = have.get(ip)
+		if not b:
+			b=_button("", net_games, func(): _join_network_address(addr))
 			b.set_meta("ip", ip)
-	for row in net_games.get_children():
-		(row as Button).disabled = not net_off
+		var full: bool = int(g.players)>=NetCoop.MAX_GUESTS+1
+		b.text = "%s  (%s · %d playing%s)" % [g.name,addr,g.players," · Full" if full else ""]
+		b.disabled=not net_off or full
 	for ip in have:
 		if not main.net.found.has(ip):
 			have[ip].queue_free()

@@ -14,7 +14,8 @@ class_name NetCoop
 ##    pets and townsfolk are puppets that glide to where the host says (sky stuff is just local scenery).
 
 const PORT := 47810
-const FIND_PORT := 47811            # where hosts announce themselves
+const FIND_PORT := 47811            # where hosts answer discovery queries
+const BEACON_PORT := 47812          # passive announcements, independent of host/listener binding
 const MAGIC := "SillyCrapGA"
 const PROTO := 2
 const MAX_GUESTS := 4
@@ -24,7 +25,10 @@ enum Mode { OFF, HOST, CLIENT }
 var mode := Mode.OFF
 var main
 var peer: ENetMultiplayerPeer
-var finder: PacketPeerUDP           # host: announcing; client: listening
+var finder: PacketPeerUDP           # host: fixed discovery port; guest: ephemeral reply port
+var beacon: PacketPeerUDP           # guest: optional listener for unsolicited hosting notices
+var _lobby_id := ""                 # collapses alternate interface replies for the same host
+var _bound_warning := ""
 var found := {}                     # "ip" -> {name, players, seen}
 var guests := {}                    # host: peer id -> {slot, jumps, actions, last}
 var my_slot := 0                    # client: which player we are in the host's world
@@ -45,6 +49,9 @@ signal host_found(ip: String, name: String)
 func setup(main_) -> NetCoop:
 	main = main_
 	name = "NetCoop"
+	# In-game Network Play is a pause page. Discovery and join deadlines
+	# must keep ticking even before this device has joined a session.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	return self
 
 
@@ -69,18 +76,23 @@ func host() -> bool:
 	if main.has_mirror_assignments():
 		status = "Choose different characters before starting LAN play."
 		return false
-	peer = ENetMultiplayerPeer.new()
-	if peer.create_server(PORT, MAX_GUESTS) != OK:
-		status = "Couldn't open the game to the network."
+	var server := ENetMultiplayerPeer.new()
+	var err := server.create_server(PORT, MAX_GUESTS)
+	if err != OK:
+		status = "Couldn’t host on UDP %d: %s. Check whether another copy is hosting." % [PORT,error_string(err)]
 		return false
+	peer = server
 	multiplayer.multiplayer_peer = peer
 	mode = Mode.HOST
-	if finder == null:
-		listen()
-	if finder == null:                                                 # (couldn't bind: announce anyway)
-		finder = PacketPeerUDP.new()
-		finder.set_broadcast_enabled(true)
-	status = "Hosting on %s. Friends: Title > Online Co-op > Join." % my_address()
+	_lobby_id = str(OS.get_process_id())+"-"+str(Time.get_ticks_usec())+"-"+str(randi())
+	found.clear()
+	invited.clear()
+	_close_finder()
+	_open_finder(FIND_PORT)
+	_bound_warning = "" if finder else " Nearby discovery did not start; friends can join by address."
+	announce_t = 0.0
+	status = "Hosting on %s (UDP %d).%s" % [my_address(),PORT,_bound_warning]
+	main._refresh_menu_pause()
 	return true
 
 
@@ -91,9 +103,14 @@ func my_address() -> String:
 	return "this device"
 
 
-func _announce(to := "") -> void:
-	var msg := JSON.stringify({"game": MAGIC, "v": PROTO, "name": host_name(), "players": main.players.size(), "port": PORT})
-	_send(msg, to)
+func _announce(to := "", reply_port := FIND_PORT) -> void:
+	var msg := JSON.stringify({"game": MAGIC, "v": PROTO, "name": host_name(),
+		"players": main.players.size(), "port": PORT, "lobby": _lobby_id})
+	_send(msg, to, reply_port)
+	# Also announce proactively in case the host's Wi-Fi filters incoming
+	# probes. This leaves the old beacon on FIND_PORT compatible as well.
+	if to.is_empty():
+		_send(msg,"",BEACON_PORT)
 
 
 func host_name() -> String:
@@ -103,13 +120,17 @@ func host_name() -> String:
 
 ## Out to everyone: the all-ones broadcast and each of our networks' own broadcast address (some routers
 ## and phones drop one or the other); or, given [to], straight to that one address.
-func _send(msg: String, to := "") -> void:
+func _send(msg: String, to := "", port := FIND_PORT) -> void:
 	if finder == null:
 		return
 	var targets: Array = [to] if to != "" else broadcast_addresses()
+	# Also support two local instances without inventing a LAN address.
+	if to.is_empty() and mode==Mode.OFF:
+		targets.append("127.0.0.1")
+	var payload := msg.to_utf8_buffer()
 	for t in targets:
-		finder.set_dest_address(t, FIND_PORT)
-		finder.put_packet(msg.to_utf8_buffer())
+		if finder.set_dest_address(t, port)==OK:
+			finder.put_packet(payload)
 
 
 func broadcast_addresses() -> Array:
@@ -121,10 +142,6 @@ func broadcast_addresses() -> Array:
 			if not b in out:
 				out.append(b)
 	return out
-
-
-func _mine(ip: String) -> bool:
-	return ip in IP.get_local_addresses() or ip.begins_with("127.")
 
 
 func _on_peer_connected(id: int) -> void:
@@ -212,23 +229,41 @@ func _send_snapshot() -> void:
 ## Listen for games on the network (all the time: hosts are found and offered to you, the Join page lists
 ## them). We also ask, now and then, "anyone hosting?", and hosts answer us directly: a straight reply gets
 ## through where broadcasts don't (lots of phones and routers drop broadcasts).
+func _open_finder(port: int) -> void:
+	var socket := PacketPeerUDP.new()
+	socket.set_broadcast_enabled(true)
+	if socket.bind(port,"0.0.0.0")==OK:
+		finder=socket
+
+
+func _close_finder() -> void:
+	if finder:
+		finder.close()
+		finder=null
+	if beacon:
+		beacon.close()
+		beacon=null
+
+
 func listen() -> void:
-	if finder != null:
-		return
-	finder = PacketPeerUDP.new()
-	finder.set_broadcast_enabled(true)
-	if finder.bind(FIND_PORT) != OK:
-		finder = null
+	if finder==null and mode==Mode.OFF:
+		# Only a host reserves FIND_PORT. Joiners ask from their own reply
+		# port so they can listen without blocking a host on the same device.
+		_open_finder(0)
+		var listener := PacketPeerUDP.new()
+		if listener.bind(BEACON_PORT,"0.0.0.0")==OK:
+			beacon=listener
 
 
 func look() -> void:
 	listen()
 	ask_t = 0.0
-	status = "Looking for games on your network..." if finder else "Can't listen for games (is another copy open?)"
+	status = ("Looking for games on the same Wi-Fi or wired network. You can also enter the host’s address."
+		if finder else "Nearby discovery could not start. You can still enter the host’s address.")
 
 
 func join(address: String) -> bool:
-	if mode != Mode.OFF or address.strip_edges().is_empty():
+	if mode!=Mode.OFF:
 		return false
 	var session = main.get_node_or_null("DevelopmentSession")
 	if session and session.has_visitors():
@@ -238,16 +273,21 @@ func join(address: String) -> bool:
 		status = "Choose different characters before joining LAN play."
 		return false
 	stop_looking()
-	peer = ENetMultiplayerPeer.new()
-	if peer.create_client(address, PORT) != OK:
-		status = "Couldn't connect."
+	var client := ENetMultiplayerPeer.new()
+	var err := client.create_client(address, PORT)
+	if err != OK:
+		status = "Couldn’t connect to %s: %s." % [address,error_string(err)]
 		return false
+	peer=client
 	multiplayer.multiplayer_peer = peer
 	mode = Mode.CLIENT
 	my_slot = 0
 	my_pet_name = ""
+	jumps=0
+	actions=0
 	join_deadline_ms = Time.get_ticks_msec() + JOIN_TIMEOUT_MS
 	status = "Connecting to %s..." % address
+	main._refresh_menu_pause()
 	return true
 
 
@@ -363,9 +403,16 @@ func stop() -> void:
 	my_slot = 0
 	my_pet_name = ""
 	join_deadline_ms = 0
+	for id in guests.keys():
+		var pl = main.player(guests[id].slot)
+		if pl: main.leave(pl)
 	guests.clear()
-	if was == Mode.CLIENT and main:
-		main.stop_being_guest()
+	_close_finder()
+	listen()
+	if main and main.is_inside_tree():
+		main._refresh_menu_pause()
+		if was==Mode.CLIENT:
+			main.stop_being_guest()
 
 
 func is_guest() -> bool:
@@ -417,21 +464,42 @@ func _process(dt: float) -> void:
 ## What's come in on the finding port: hosts announcing (we note them, and offer the new ones), and
 ## (when we're the host) people asking, whom we answer directly.
 func _hear(hosting: bool) -> void:
-	if finder == null:
+	_read_discovery(finder,hosting)
+	if not hosting:
+		_read_discovery(beacon,false)
+
+
+func _read_discovery(socket: PacketPeerUDP, hosting: bool) -> void:
+	if socket == null:
 		return
-	while finder.get_available_packet_count() > 0:
-		var pkt := finder.get_packet()
-		var ip := finder.get_packet_ip()
+	# Bounded work per frame. The game's discovery packets are tiny JSON
+	# announcements; do not send to addresses or ports supplied in payloads.
+	for _packet in mini(socket.get_available_packet_count(),48):
+		var pkt := socket.get_packet()
+		var ip := socket.get_packet_ip()
+		var port := socket.get_packet_port()
+		if pkt.size()>768:
+			continue
 		var d = JSON.parse_string(pkt.get_string_from_utf8())
-		if not (d is Dictionary and d.get("game", "") == MAGIC and int(d.get("v", 0)) == PROTO):
+		if not (d is Dictionary and d.get("game", "") == MAGIC and d.get("v", 0) == PROTO):
 			continue
-		if d.get("ask", false):
-			if hosting:
-				_announce(ip)
+		if d.get("ask", false) == true:
+			if hosting and port>0:
+				# Legacy builds ask from FIND_PORT. Current guests use an
+				# ephemeral source port; answer exactly where they asked.
+				_announce(ip,port)
 			continue
-		if hosting or _mine(ip):                                       # (not ourselves)
+		if hosting or typeof(d.get("name"))!=TYPE_STRING or d.get("port",PORT)!=PORT:
 			continue
-		found[ip] = {"name": d.get("name", "?"), "players": d.get("players", 0), "seen": Time.get_ticks_msec()}
+		var lobby: String = str(d.get("lobby","")).left(96)
+		if not lobby.is_empty():
+			for candidate in found:
+				if found[candidate].get("lobby","")==lobby:
+					ip=candidate
+					break
+		var count = d.get("players",0)
+		var players := clampi(int(count),0,MAX_GUESTS+1) if count is float or count is int else 0
+		found[ip] = {"name": d.name.left(72), "players": players, "seen": Time.get_ticks_msec(), "lobby": lobby}
 		if not invited.has(ip):
 			invited[ip] = true
 			host_found.emit(ip, found[ip].name)
