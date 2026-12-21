@@ -603,18 +603,64 @@ void fragment(){
 		return m)
 
 
-## Fitted cliff masonry and native rock belong to different surfaces.
-## Reuse the weathered slate maps rather than wrapping road pavers up walls.
+## Fitted rockwork in Jade Valley uses the project's cliff-kit atlas,
+## with one readable mortar layout and the photo-derived grain/normal pair.
 static func jade_slated_wall(small:bool = false) -> Material:
 	return _cached("jade_dressed_small" if small else "jade_dressed_wall",func():
-		var tex := painted("rock")
-		if tex == null: return stone()
-		var m := snowy(tex,0.67 if small else 0.51,0.32 if small else 0.48,Color("#b7b7af"),false,0.92,0.46).duplicate() as ShaderMaterial
-		# No expensive natural cliff fracture pass on masonry.
-		m.set_shader_parameter("organic",false)
+		var tex := preload("res://assets/textures/cloud_dock_stone/footing_albedo.webp")
+		var m := snowy(tex,0.74 if small else 0.56,0.32 if small else 0.48,
+			Color("#b8c6b9"),false,0.93,0.59).duplicate() as ShaderMaterial
 		m.set_shader_parameter("masonry_surface",true)
 		m.set_shader_parameter("dressed_courses",true)
+		m.set_shader_parameter("worn_footing",true)
+		m.set_shader_parameter("detail_normal",preload("res://assets/textures/cloud_dock_stone/footing_normal.webp"))
+		m.set_shader_parameter("has_normal_map",true)
+		m.set_shader_parameter("parallax",.010)
 		return m)
+
+
+## Separate damp rock, dry scree and arch faces. Natural clasts and hand-cut
+## arch blocks don't get a printed brick seam across their silhouettes.
+static func jade_watergate_stone(kind: String) -> ShaderMaterial:
+	return _cached("jade_watergate_"+kind,func():
+		var tex := preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp")
+		var tint: Color = {"dry":Color("#dad4b8"),"wet":Color("#bfcac4"),
+			"arch":Color("#c9c8b4"),"coping":Color("#d2d4c2")}[kind]
+		var m := snowy(tex,.67 if kind=="arch" else .84,.30 if kind=="wet" else .60,
+			tint,false,.71 if kind=="wet" else .91,.73).duplicate() as ShaderMaterial
+		m.set_shader_parameter("detail_normal",preload("res://assets/textures/cloud_dock_stone/headwall_relief.webp"))
+		m.set_shader_parameter("has_normal_map",true)
+		m.set_shader_parameter("river_slate",kind=="wet")
+		m.set_shader_parameter("parallax",.0)
+		return m)
+
+
+static func jade_bridge_deck() -> ShaderMaterial:
+	return _cached("jade_worn_bridge_treads",func():
+		var m := snowy(stone_texture(),.78,.17,Color("#d5cbb0"),false,.92,.78).duplicate() as ShaderMaterial
+		m.set_shader_parameter("market_finish",3)
+		m.set_shader_parameter("market_grain",preload("res://assets/shared/world_detail/stony_dirt_path_color.webp"))
+		return m)
+
+
+## Rails, crystals and mine lighting stay independent of the worn mineral roadbed.
+static func jade_mine_tread() -> StandardMaterial3D:
+	return _cached("jade_mine_gravel",func():
+		var m := StandardMaterial3D.new()
+		m.albedo_color=Color("#d5c9ad")
+		m.albedo_texture=preload("res://assets/shared/world_detail/stony_dirt_path_color.webp")
+		m.normal_enabled=true
+		m.normal_texture=preload("res://assets/shared/world_detail/stony_dirt_path_normal.webp")
+		m.normal_scale=.62
+		m.roughness=.91
+		m.roughness_texture=preload("res://assets/shared/world_detail/stony_dirt_path_roughness.webp")
+		m.metallic_specular=.22
+		m.uv1_triplanar=true
+		m.uv1_world_triplanar=true
+		m.uv1_scale=Vector3.ONE*.83
+		m.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		return m)
+
 
 static func jade_river_slate() -> Material:
 	return _cached("jade_river_slate",func():

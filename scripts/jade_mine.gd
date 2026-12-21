@@ -53,7 +53,7 @@ func build(level) -> JadeMine:
 	_jade.uv1_scale = Vector3.ONE*0.68
 	_jade.emission_energy_multiplier *= 0.56
 	_jade.rim = 0.36
-	_dirt = StandardMaterial3D.new(); _dirt.albedo_color = Color(0.32, 0.26, 0.2); _dirt.roughness = 0.95
+	_dirt = Mats.jade_mine_tread()
 	line_hub=preload("res://scripts/jade_mine_hub.gd").new()
 	_rock = line_hub.hall_material()
 	_host = ShaderMaterial.new()
@@ -84,7 +84,7 @@ func _mouth(level) -> void:
 	var m := Vector3.ZERO
 	for p in [[Vector3(0.5, 0, -5.72), "rocks_b", 6.5], [Vector3(0.5, 0, 5.72), "rocks_c", 6.5], [Vector3(1.5, 5.0, 0), "rocks_a", 10.0]]:
 		Kit.place(gate, p[1], m + p[0], 0.0, p[2], "box")
-	var wood := Mats.dark_wood()
+	var wood := Mats.market_architecture("joinery")
 	for z in [-2.4, 2.4]:                                              # the timber frame
 		_gbeam(m + Vector3(-0.4, 2.1, z), Vector3(0.35, 4.2, 0.35), wood)
 	_gbeam(m + Vector3(-0.4, 4.3, 0), Vector3(0.45, 0.45, 5.6), wood)
@@ -114,7 +114,7 @@ func _mouth_siding(terrain: HighMountain) -> void:
 	var world: Vector3 = gate.transform * CART_BAY
 	var height := maxf(terrain.ground_y(world.x-0.88,world.z),terrain.ground_y(world.x+0.88,world.z))
 	var base := Vector3(CART_BAY.x,height-MOUTH.y+0.085,CART_BAY.z)
-	var wood := Mats.dark_wood()
+	var wood := Mats.market_architecture("joinery")
 	for k in 7:
 		var x := float(k-3)*0.49
 		var step := base + Vector3(x,-0.075,0)

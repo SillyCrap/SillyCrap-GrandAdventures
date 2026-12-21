@@ -60,8 +60,8 @@ static func clear(x:float,z:float)->bool:
 func build(terrain:Terrain)->Node3D:
 	name="JadeRiverMarket"
 	stone=Mats.jade_slated_wall()
-	trim=Mats.snowy(Mats.stone_texture(),0.69,0.16,Color("#e7d9bc"),false,0.94,0.44)
-	wood=Mats.dark_wood()
+	trim=Mats.jade_bridge_deck()
+	wood=Mats.market_architecture("joinery")
 	_runnel()
 	var shallows := preload("res://scripts/jade_shallow_water.gd").new()
 	add_child(shallows)
@@ -84,7 +84,7 @@ func build(terrain:Terrain)->Node3D:
 	_gate(Vector3(-93.75,-32,-74),"CLIFF STEPS","east")
 	# Two waterside pavilions, on the same bank as the causeway.
 	for p in [Vector3(-129.2,-31.94,-27.9),Vector3(-108.4,-31.94,-27.85)]:
-		var roof:=Architecture.roof(3.0,2.2,0.62,0.50,0.39,Mats.roof("green"))
+		var roof:=Architecture.roof(3.0,2.2,0.62,0.50,0.39,Mats.market_architecture("green"))
 		roof.position=p+Vector3.UP*2.7; add_child(roof)
 		for x in [-1.32,1.32]:
 			for z in [-0.77,0.77]:
@@ -107,7 +107,7 @@ func _dressed_water_edge(terrain: Terrain) -> void:
 	add_child(art)
 	art.set_process(false)
 	var samples := terrain.visual_surface_vertices()
-	var slate := Mats.snowy(Mats.stone_texture(),.81,.58,Color("#777d7b"),false,.90,.50)
+	var slate := Mats.jade_watergate_stone("coping")
 	var installed := 0
 	for i in 11:
 		if i == 4 or i == 8:continue
@@ -185,9 +185,9 @@ func _flagstones(terrain:Terrain,path:Array,half:float,label:String)->void:
 		var shader:=Shader.new()
 		shader.code=MARKET_LANES
 		_lane_material.shader=shader
-		var painted:=Mats.painted("rock")
-		if painted==null: painted=Mats.stone_texture()
-		_lane_material.set_shader_parameter("painted_stone",painted)
+		_lane_material.set_shader_parameter("painted_stone",preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp"))
+		_lane_material.set_shader_parameter("gravel",preload("res://assets/shared/world_detail/stony_dirt_path_color.webp"))
+		_lane_material.set_shader_parameter("gravel_roughness",preload("res://assets/shared/world_detail/stony_dirt_path_roughness.webp"))
 	var mesh:=MeshInstance3D.new()
 	mesh.name=label
 	mesh.mesh=st.commit()
@@ -199,6 +199,8 @@ const MARKET_LANES := """
 shader_type spatial;
 render_mode blend_mix,depth_draw_never,diffuse_burley;
 uniform sampler2D painted_stone : source_color,filter_linear_mipmap,repeat_enable;
+uniform sampler2D gravel : source_color,filter_linear_mipmap,repeat_enable;
+uniform sampler2D gravel_roughness : filter_linear_mipmap,repeat_enable;
 varying highp vec2 place;
 varying float pavement_tip;
 float chip_hash(vec2 p) {
@@ -265,9 +267,15 @@ void fragment() {
 	}
 	vec3 stone=mix(vec3(.40,.382,.329),vec3(.595,.565,.492),chipped*.69+patch*.31);
 	vec3 brush=texture(painted_stone,p*.36+vec2(melt*.13,patch*.17)).rgb;
-	stone=mix(stone,brush*vec3(.92,.87,.79),.24);
+	stone=mix(stone,brush*vec3(1.19,1.09,.93),.36);
+	stone*=.91+.18*patch;
 	stone*=.88+.12*inner;
 	vec3 fines=mix(vec3(.322,.302,.27),vec3(.402,.378,.331),melt);
+	vec2 detail_uv=p*1.23+vec2(melt,patch)*.14;
+	vec3 grit=texture(gravel,detail_uv).rgb;
+	float luma=dot(grit,vec3(.2126,.7152,.0722));
+	fines=mix(fines,grit*.87+vec3(.13,.117,.093),near_detail*.62);
+	stone*=mix(1.0,.89+luma*.95,near_detail*.48);
 	vec3 surface=mix(fines,stone,contact);
 	// Scalloped melt crests locally hide and reveal the last flags. Let
 	// the real terrain below show through: it retains the actual world snow.
@@ -286,7 +294,8 @@ void fragment() {
 	float damp = max(.34,near_bank)*smoothstep(.28,.72,tread)*smoothstep(.36,.67,melt)*(1.0-powder*.62);
 	surface = mix(surface,surface*vec3(.73,.84,.88),damp*.77);
 	ALBEDO=surface;
-	ROUGHNESS=mix(mix(.91,.79,contact*(1.0-powder)),.54,damp);
+	float worn_rough=mix(.91,texture(gravel_roughness,detail_uv).r,near_detail*.58);
+	ROUGHNESS=mix(mix(worn_rough,.79,contact*(1.0-powder)),.54,damp);
 	SPECULAR=.16;
 	ALPHA=clamp(cover*pavement_tip,0.0,1.0);
 }
@@ -428,7 +437,8 @@ func _landing(terrain:Terrain)->void:
 
 
 func _bank_relief(terrain:Terrain)->void:
-	var wet:=Mats.jade_river_slate()
+	var wet:=Mats.jade_watergate_stone("wet")
+	var dry:=Mats.jade_watergate_stone("dry")
 	var dry_scree:=SurfaceTool.new(); dry_scree.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var wet_scree:=SurfaceTool.new(); wet_scree.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in WAKE_ROCKS.size():
@@ -456,7 +466,7 @@ func _bank_relief(terrain:Terrain)->void:
 		stream.generate_normals()
 		var rock:=MeshInstance3D.new()
 		rock.name="LandBankRock" if j==0 else "WetChannelRock"
-		rock.mesh=stream.commit(); rock.material_override=wet
+		rock.mesh=stream.commit(); rock.material_override=dry if j==0 else wet
 		rock.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(rock)
 
@@ -546,7 +556,7 @@ func _cut_arch_ring(side:float)->void:
 	var m:=MeshInstance3D.new()
 	m.name="HandCutArchStonesEast" if side>0.0 else "HandCutArchStonesWest"
 	m.mesh=s.commit()
-	m.material_override=Mats.jade_river_slate()
+	m.material_override=Mats.jade_watergate_stone("arch")
 	add_child(m)
 
 func _arch_tri(s:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,side:float)->void:
