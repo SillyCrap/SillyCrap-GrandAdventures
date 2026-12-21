@@ -1,6 +1,8 @@
 extends StaticBody3D
 ## Lantern Town's west shoulder. Local +X faces the street. The entry
 ## threads the existing 1.75 m gap between the two masonry terraces.
+const WINDOW_ROOMS := preload("res://scripts/visual/window_rooms.gd")
+const SPILL := preload("res://scripts/visual/dusk_spill.gd")
 const ENTRY := Vector3(-19.4,5.28,35.52)
 const TOE := Vector3(11.25,-5.28,0)
 const DOOR := Vector3(-3.38,0,-4.08)
@@ -184,12 +186,18 @@ func _roof(p: Vector3, radius: float, depth: float) -> void:
 
 func _roost() -> void:
 	var center := Vector3(DOOR.x,0,-6.31)
+	var panes := SurfaceTool.new()
+	panes.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_solid(center+Vector3(0,1.43,-2.19),Vector3(5.70,2.86,.18),beam)
 	for s: float in [-1.,1.]:
 		_solid(center+Vector3(s*2.74,1.43,0),Vector3(.18,2.86,4.45),boards)
 		_solid(DOOR+Vector3(s*1.96,1.43,0),Vector3(1.73,2.86,.20),boards)
 		frame.box(DOOR+Vector3(s*1.11,1.28,0),Vector3(.19,2.56,.34),paint)
-		frame.box(DOOR+Vector3(s*1.96,1.48,.13),Vector3(1.04,.84,.09),glow)
+		# These front wall panels are solid; only the central doorway
+		# looks into the actual six-nest room.
+		var glass := DOOR+Vector3(s*1.96,1.48,.112)
+		WINDOW_ROOMS.surround(frame,glass,1.00,.81,Basis.IDENTITY,paint,.075,.084)
+		WINDOW_ROOMS.add_pane(panes,glass,1.00,.81,Basis.IDENTITY,false,.78+s*.17,false,WINDOW_ROOMS.ROOST)
 		for y: float in [1.05,1.45,1.91]:
 			frame.box(DOOR+Vector3(s*1.96,y,.19),Vector3(1.12,.065,.065),beam)
 		# Raised straw nests along both sides leave a full-height central aisle.
@@ -200,7 +208,15 @@ func _roost() -> void:
 			frame.box(nest+Vector3(s*.28,.42,0),Vector3(.35,.16,.75),powder)
 	_solid(DOOR+Vector3.UP*2.74,Vector3(5.73,.43,.27),paint)
 	_solid(center+Vector3.UP*2.98,Vector3(5.68,.18,4.55),beam)
+	WINDOW_ROOMS.install(self,panes)
 	frame.box(center+Vector3.UP*2.61,Vector3(.53,.51,.53),glow)
+	var lamp := OmniLight3D.new()
+	lamp.name = "RoostLamplight"
+	lamp.position = center+Vector3.UP*2.35
+	lamp.light_color = Color("#ffca8d")
+	lamp.omni_range = 2.5
+	SPILL.tag(lamp,.14,.96,3.25)
+	add_child(lamp)
 	_roof(center+Vector3.UP*3.08,3.27,5.26)
 
 

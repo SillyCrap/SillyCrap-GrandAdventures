@@ -375,8 +375,11 @@ func _shelter(frame: StaticBody3D, at: Vector3) -> void:
 	refuge_panes.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for x: float in [-1.68,1.68]:
 		art.box(Vector3(x,1.16,1.58),Vector3(1.49,2.18,0.11),beam)
-		WINDOW_ROOMS.add_pane(refuge_panes,Vector3(x,1.72,1.473),1.28,.85,
-			Basis(Vector3.UP,PI),false,x*.59,false,WINDOW_ROOMS.REFUGE)
+		var opening := Basis(Vector3.UP,PI)
+		var glass := Vector3(x,1.72,1.512)
+		WINDOW_ROOMS.surround(art,glass,1.20,.80,opening,beam)
+		WINDOW_ROOMS.add_pane(refuge_panes,glass,1.20,.80,
+			opening,false,x*.59,false,WINDOW_ROOMS.REFUGE)
 		for i in 4:
 			art.box(Vector3(x+0.36-float(i)*0.24,1.72,1.465),Vector3(0.037,0.9,0.055),copper)
 	WINDOW_ROOMS.install(art,refuge_panes)

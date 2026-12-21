@@ -76,8 +76,8 @@ void fragment() {
 	float back_hit = 1./dir.z;
 	float hit = min(back_hit,min(axis_hit.x,axis_hit.y));
 	vec3 p = start+dir*hit;
-	float version = clamp(floor(room_seed.y*3.+.5),0.,3.);
-	vec2 art_uv = vec2(.25*version+.25*clamp(p.x,.008,.992),1.-clamp(p.y,.006,.994));
+	float version = clamp(floor(room_seed.y*4.+.5),0.,4.);
+	vec2 art_uv = vec2(.20*version+.20*clamp(p.x,.008,.992),1.-clamp(p.y,.006,.994));
 	vec3 back = texture(painted_rooms,art_uv).rgb;
 	vec3 interior = back;
 	if (back_hit>min(axis_hit.x,axis_hit.y)) {
@@ -100,14 +100,15 @@ void fragment() {
 	float enter = smoothstep(4.,6.2,cycle);
 	float leave = 1.-smoothstep(13.8,16.4,cycle);
 	bool dock = version>1.5 && version<2.5;
-	bool bear = version>2.5;
-	float move_amount = enter*leave*(version<.5 || dock || bear ? 1.0 : 0.0);
+	bool bear = version>2.5 && version<3.5;
+	bool chick = version>3.5;
+	float move_amount = enter*leave*(version<.5 || dock || bear || chick ? 1.0 : 0.0);
 	float figure_t = .58/dir.z;
 	float shadow = 0.0;
 	if (figure_t<hit && move_amount>.001) {
 		vec2 f = start.xy+dir.xy*figure_t;
 		float working = smoothstep(7.2,8.1,cycle)*(1.-smoothstep(11.9,13.1,cycle));
-		float across = dock || bear ?
+		float across = dock || bear || chick ?
 			mix(mix(.03,.52,smoothstep(4.,8.1,cycle)),.97,smoothstep(12.2,16.4,cycle)) :
 			mix(.05,.95,smoothstep(4.,16.4,cycle));
 		vec2 q = f-vec2(across,.38+.013*sin(time_local*3.7)*(1.-working));
@@ -142,6 +143,17 @@ void fragment() {
 			coat=mix(vec3(.235,.29,.27),vec3(.44,.123,.079),scarf);
 			face=vec3(.31,.18,.114);
 			prop_tint=vec3(.60,.65,.49);
+		} else if (chick) {
+			// Round little cadet, bright comb and a quick wing salute.
+			head=soft_oval(q,vec2(.014,.175),vec2(.051,.049));
+			ears=0.;
+			body=soft_oval(q,vec2(-.011,.066),vec2(.076,.085));
+			vec2 tip=vec2(.078+.018*working,.070+.112*working);
+			arm=soft_arm(q,vec2(.023,.087),tip,.022);
+			prop=soft_oval(q,vec2(.036,.223),vec2(.018,.031));
+			coat=vec3(.69,.49,.23);
+			face=vec3(.78,.61,.28);
+			prop_tint=vec3(.61,.18,.13);
 		}
 		float clip_amount=move_amount*smoothstep(.239,.251,f.y);
 		shadow = max(max(head,ears),max(body,arm))*clip_amount;

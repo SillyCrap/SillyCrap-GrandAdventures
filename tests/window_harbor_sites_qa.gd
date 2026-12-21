@@ -45,9 +45,20 @@ func run()->void:
 		var points:PackedVector3Array=arr[Mesh.ARRAY_VERTEX]
 		assert(colors.size()==12 and points.size()==12)
 		for color:Color in colors:
-			assert(absf(color.g*3.-float(row[1]))<.03)
+			assert(absf(color.g*4.-float(row[1]))<.03)
 		assert(panes.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
-		print("HARBOR ROOM PASS ",row[2]," 2 panes, variant ",row[1]," at ",panes.global_position)
+		for p:Vector3 in points:
+			if row[1]==2:
+				assert(absf(p.x-2.225)<.001,"Cloud glass must sit behind the trim and mullions.")
+			else:
+				assert(absf(p.z-1.512)<.001,"Bear refuge glass must sit inside the reveal.")
+		print("HARBOR ROOM PASS ",row[2]," 2 recessed panes, variant ",row[1]," at ",panes.global_position)
+	var camp:=main.find_child("CheeksChickCamp",true,false) as Node3D
+	assert(camp and camp.has_node("ParallaxRoomPanes") and camp.has_node("RoostLamplight"))
+	var roost:=camp.get_node("ParallaxRoomPanes") as MeshInstance3D
+	var roost_data:=roost.mesh.surface_get_arrays(0)
+	var roost_colors:PackedColorArray=roost_data[Mesh.ARRAY_COLOR]
+	assert(roost_colors.size()==12 and roost_colors[0].g>.99)
 	if DisplayServer.get_name()!="headless":
 		DirAccess.make_dir_recursive_absolute(folder)
 		main.day.set_process(false)

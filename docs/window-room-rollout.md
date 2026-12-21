@@ -50,6 +50,18 @@ for them.
   captures each production harbor builder with a cropped terrain backdrop;
   those images are site previews rather than full-map screenshots.
 
+## Set the glass into the frame
+
+Cloud Dock, Bear Wharf and Chick Camp put the pane behind the timber
+surround. The physical reveal overlaps and hides the perimeter from
+oblique views; frost and grime stay inside it. This is render-only trim,
+not a door, collider, or change to the available aisle.
+
+At Cheeks's camp the backed front panels show straw nests, drill pennants,
+and a little cadet saluting. The middle door still looks into the real
+six-nest room. One small local lamp warms that room at dusk; it is not
+a room-sized light leaking over the camp.
+
 ## Checks
 
 `tests/window_room_qa.gd` checks the live templates' bindings and Dawn →

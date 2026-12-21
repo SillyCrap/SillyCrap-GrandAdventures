@@ -559,8 +559,11 @@ func _freight_shelter(at: Vector3) -> void:
 	office_panes.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for section: float in [-1.45,1.45]:
 		details.box(Vector3(2.31,1.20,section),Vector3(0.14,2.35,2.45),dark)
-		WINDOW_ROOMS.add_pane(office_panes,Vector3(2.182,1.79,section),1.77,.91,
-			Basis(Vector3.UP,-PI*.5),false,section*.41,false,WINDOW_ROOMS.FREIGHT)
+		var opening := Basis(Vector3.UP,-PI*.5)
+		var glass := Vector3(2.225,1.79,section)
+		WINDOW_ROOMS.surround(details,glass,1.70,.875,opening,cedar)
+		WINDOW_ROOMS.add_pane(office_panes,glass,1.70,.875,
+			opening,false,section*.41,false,WINDOW_ROOMS.FREIGHT)
 		for step in 5:
 			details.box(Vector3(2.169,1.79,section+(float(step)-2.0)*0.35),Vector3(0.075,0.98,0.045),cedar)
 		details.box(Vector3(2.171,1.79,section),Vector3(0.075,0.055,1.81),cedar)

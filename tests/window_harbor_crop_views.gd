@@ -80,9 +80,46 @@ func run()->void:
 	finish.set_shader_parameter("activity_preview",0.)
 	await shot("Bear Wharf - Summit Refuge",pos+Vector3(-4.95,3.85,-6.45),pos+Vector3(-.13,1.63,.63),56.)
 	finish.set_shader_parameter("activity_preview",8.85)
-	await close("Bear Wharf - Bear and Kettle",refuge)
-	finish.set_shader_parameter("activity_preview",-1.)
+	await close("Bear Wharf - Bear and Kettle",refuge,.58)
+	stage.queue_free()
 	high.free()
+	await process_frame
+	stage=Node3D.new()
+	root.add_child(stage)
+	var land=load("res://scripts/terrain.gd").new()
+	land.floors=[[-20.,-14.,20.,64.,0.]]
+	land.noise=FastNoiseLite.new()
+	land.noise.seed=9
+	land.noise.frequency=.018
+	land.noise.fractal_octaves=4
+	load("res://scripts/river.gd").levels(land._raw_height)
+	land.w=int((land.X1-land.X0)/land.STEP)+1
+	land.d=int((land.Z1-land.Z0)/land.STEP)+1
+	var camp_heights:=PackedFloat32Array()
+	camp_heights.resize(land.w*land.d)
+	for j in range(99,119):
+		for i in range(72,93):
+			camp_heights[j*land.w+i]=land.height_at(land.X0+i*land.STEP,land.Z0+j*land.STEP)
+	land.heights=camp_heights
+	stage.add_child(surface(land,Rect2(-38.,19.,47.,37.)))
+	var camp=load("res://scripts/chick_camp.gd").new()
+	camp.position=camp.ENTRY
+	stage.add_child(camp)
+	camp._yard(land)
+	camp._roost()
+	camp.frame.install(camp,"Palisade")
+	var roost:=camp.get_node("ParallaxRoomPanes") as MeshInstance3D
+	var light:=camp.get_node("RoostLamplight") as OmniLight3D
+	load("res://scripts/visual/dusk_spill.gd").apply(self,.88)
+	assert(light.light_energy>.80)
+	RenderingServer.global_shader_parameter_set(&"window_dusk",.88)
+	sun.rotation_degrees=Vector3(-30.,30.,0.)
+	finish.set_shader_parameter("activity_preview",8.50)
+	var loc:Vector3=camp.position+camp.DOOR
+	await shot("Chick Camp - Roost Entrance",loc+Vector3(5.,4.35,7.58),loc+Vector3(0.,1.26,.36),54.)
+	await close("Chick Camp - Salute Window",roost,.455)
+	finish.set_shader_parameter("activity_preview",-1.)
+	land.free()
 	quit()
 
 func surface(field, area:Rect2)->MeshInstance3D:
@@ -107,7 +144,7 @@ func surface(field, area:Rect2)->MeshInstance3D:
 	land.material_override=load("res://scripts/terrain.gd").land_material()
 	return land
 
-func close(label:String,pane:MeshInstance3D)->void:
+func close(label:String,pane:MeshInstance3D,side:=.44)->void:
 	var data:=pane.mesh.surface_get_arrays(0)
 	var vn:PackedVector3Array=data[Mesh.ARRAY_NORMAL]
 	var vv:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
@@ -115,7 +152,7 @@ func close(label:String,pane:MeshInstance3D)->void:
 	for i in 6:
 		at+=pane.to_global(vv[i])/6.
 	var outward:Vector3=pane.global_basis*vn[0]
-	await shot(label,at+outward*1.66+outward.cross(Vector3.UP)*.16,at,50.)
+	await shot(label,at+outward*1.66+outward.cross(Vector3.UP)*side,at,50.)
 
 func shot(label:String,eye:Vector3,at:Vector3,fov_:float)->void:
 	camera.fov=fov_
