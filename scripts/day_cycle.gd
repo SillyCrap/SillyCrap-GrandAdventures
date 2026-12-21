@@ -4,6 +4,7 @@ class_name DayCycle
 ## almost-sunset (pinks and oranges, long shadows), and then, instead of going down, it climbs again.
 ## Once it's a little way back up: "The Very Next Day", across the top, and the narrator says so.
 
+const DUSK_SPILL := preload("res://scripts/visual/dusk_spill.gd")
 const DAYLIGHT := preload("res://scripts/visual/daylight_grade.gd")
 const LENGTH := 420.0               # seconds in a day
 const HIGH := 38.0                  # the sun's highest (degrees above the horizon)
@@ -16,6 +17,7 @@ var days := 0                       # how many very-next-days there've been
 var light := 1.0                    # how bright the sun is (the weather multiplies this in)
 var title: Label
 var _dipped := false
+var _last_spill := -1.0
 var _sky: ProceduralSkyMaterial
 # [sky top, horizon, sun colour] at midday and at the low point
 const NOON := [Color(0.22, 0.31, 0.47), Color(1.0, 0.8, 0.58), Color(1.0, 0.86, 0.68)]   # (storm-blue over gold)
@@ -105,6 +107,11 @@ func _apply() -> void:
 	if _sky:
 		_sky.sky_top_color = (NOON[0] as Color).lerp(Color(0.22, 0.48, 0.9), warm * 0.5).lerp(DUSK[0], g)
 		_sky.sky_horizon_color = (NOON[1] as Color).lerp(DUSK[1], g)
+	var spill:=DUSK_SPILL.amount(e)
+	var at_endpoint:=spill<=.0001 or spill>=.9999
+	if is_inside_tree() and absf(spill-_last_spill)>(.0001 if at_endpoint else .012):
+		DUSK_SPILL.apply(get_tree(),spill)
+		_last_spill=spill
 	if main.env:
 		DAYLIGHT.apply(main.env,weather_kind,warm,g,.075)
 		main.env.fog_light_color = Color(0.68, 0.7, 0.84).lerp(Color(0.9, 0.66, 0.6), g)

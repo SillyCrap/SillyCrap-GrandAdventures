@@ -423,7 +423,11 @@ func _town() -> void:
 			var at := a.lerp(b, t) - Vector3(0, sin(t * PI) * 0.8, 0)
 			lines.beam(prev,at,.041,.041,HEMP)
 			prev = at
-			add_child(HangingLantern.new().build(at, randf_range(0.3, 0.7), k == 2))
+			var lighting:=HangingLantern.new().build(at,randf_range(.3,.7),k==2)
+			if lighting.lamp:
+				lighting.lamp.light_color=Color("#ffc58c")
+				preload("res://scripts/visual/dusk_spill.gd").tag(lighting.lamp,.94,2.6,6.65)
+			add_child(lighting)
 		lines.beam(prev,b,.041,.041,HEMP)
 	lines.install(self,"PlazaLanternLines")
 	for hs in houses:

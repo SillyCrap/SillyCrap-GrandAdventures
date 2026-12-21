@@ -393,10 +393,8 @@ static func market_house(w: float, profile: String, tall_guard: bool) -> Node3D:
 	house.set_meta("eave_anchor",Vector3(0,cap_y-.12,porch-.25))
 	house.set_meta("roof_ridge",ridge+.18)
 	if profile in ["Inn","Cookshop"]:
-		var glow := OmniLight3D.new()
-		glow.light_color=Color(1,.64,.36); glow.light_energy=.62; glow.omni_range=3.75
-		glow.position=Vector3(0,1.76,porch-.06)
-		house.add_child(glow)
+		var win_x:=w*(-.12 if profile=="Cookshop" else .27)
+		preload("res://scripts/visual/dusk_spill.gd").window(house,Vector3(win_x,1.64,front+.22))
 	return house
 
 
@@ -619,12 +617,9 @@ func _lamp_post(at: Vector3) -> void:
 	b.add_child(lamp)
 	var lt := OmniLight3D.new()
 	lt.light_color = Color(1,.55,.3)
-	lt.light_energy = .7
-	lt.omni_range = 5.
-	lt.distance_fade_enabled = true
-	lt.distance_fade_begin = 32.
-	lt.distance_fade_length = 10.
+	lt.omni_range = 5.0
 	lt.position.y = 3.28
+	preload("res://scripts/visual/dusk_spill.gd").tag(lt,.70,2.1,5.7)
 	b.add_child(lt)
 	add_child(b)
 

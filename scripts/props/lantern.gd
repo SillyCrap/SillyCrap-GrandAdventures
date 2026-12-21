@@ -3,6 +3,8 @@ class_name HangingLantern
 ## A red paper lantern hanging on a cord. It swings in the wind (a pendulum the wind pushes) and its light
 ## flickers a little. [light] gives it a real lamp (costly: only a few do).
 
+const DUSK_SPILL := preload("res://scripts/visual/dusk_spill.gd")
+
 var swing := Vector2.ZERO           # radians, towards x / z
 var swing_v := Vector2.ZERO
 var cord := 0.6
@@ -183,7 +185,7 @@ func _process(dt: float) -> void:
 	var wind_local := global_basis.orthonormalized().inverse() * _breeze
 	_step_swing(dt, Vector2(wind_local.x, wind_local.z))
 	if lamp:
-		lamp.light_energy = 0.94 + 0.10 * sin(_motion_clock * 13.0 + phase) + 0.06 * sin(_motion_clock * 7.3)
+		lamp.light_energy = DUSK_SPILL.with_flicker(lamp,.94,.10*sin(_motion_clock*13.0+phase)+.06*sin(_motion_clock*7.3))
 
 
 func _step_swing(dt: float, wind: Vector2) -> void:
