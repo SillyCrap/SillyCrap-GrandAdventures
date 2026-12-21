@@ -26,6 +26,10 @@ var nav := PackedVector3Array()
 var upper_nav := PackedVector3Array()
 var support_bottoms := PackedVector3Array()
 var pieces: Dictionary[Color,Array] = {}
+var upper_pieces: Dictionary[Color,Array] = {}
+var upper_art: Node3D
+var _animate_upper := false
+var _fixed_opening := false
 
 static func install(level: Node3D, high: Node) -> Node3D:
 	var prior := level.get_node_or_null("BootsAndPantsClub") as Node3D
@@ -48,7 +52,11 @@ func _build() -> void:
 	_platform(RIGHT-.04,-6.48,17.47,-4.68,UPPER,"UpperArrivalFloor")
 	_upper_walk()
 	_braced_foundation()
+	upper_art=preload("res://scripts/visual/boots_pants_roof_beat.gd").new()
+	add_child(upper_art)
+	_animate_upper=true
 	_hall()
+	_animate_upper=false
 	_entry_shed_and_glow()
 	_rails()
 	_lantern_line(Vector3(1.0,2.94,ENTRY+.58),Vector3(13.6,2.94,ENTRY+.58))
@@ -59,6 +67,9 @@ func _build() -> void:
 	var patrons := preload("res://scripts/visual/boots_pants_patrons.gd").new()
 	patrons.name = "DeckReel"
 	add_child(patrons)
+	var music := preload("res://scripts/boots_pants_music.gd").new()
+	add_child(music)
+	upper_art.follow(music)
 
 func _dance_border(a:Vector2,b:Vector2,level:float) -> void:
 	for z:float in [a.y,b.y]:
@@ -258,16 +269,20 @@ func _entry_shed_and_glow() -> void:
 
 
 func _wall_z(z:float,a:float,b:float,low:float,high:float,label:String) -> void:
+	_fixed_opening=label.begins_with("Lower") or label.begins_with("Upper")
 	var n:=ceili((high-low)/.37)
 	for i in n:
 		_piece(Vector3((a+b)*.5,lerpf(low,high,(i+.5)/n),z),Vector3(b-a,(high-low)/n-.005,.17),TRIM if i%7==4 else PLANK)
 	_solid(Vector3((a+b)*.5,(low+high)*.5,z),Vector3(b-a,high-low,.17),label)
+	_fixed_opening=false
 
 func _wall_x(x:float,a:float,b:float,low:float,high:float,label:String) -> void:
+	_fixed_opening=label.begins_with("EastUpper") or label=="EastDoorLintel"
 	var n:=ceili((high-low)/.37)
 	for i in n:
 		_piece(Vector3(x,lerpf(low,high,(i+.5)/n),(a+b)*.5),Vector3(.17,(high-low)/n-.005,b-a),TRIM if i%7==4 else PLANK)
 	_solid(Vector3(x,(low+high)*.5,(a+b)*.5),Vector3(.17,high-low,b-a),label)
+	_fixed_opening=false
 
 func _window(p:Vector3,w:float,h:float,yaw:=0.) -> void:
 	var orient:=Basis(Vector3.UP,yaw)
@@ -319,7 +334,7 @@ func _roof() -> void:
 		var snow:=MeshInstance3D.new()
 		snow.mesh=st.commit();snow.material_override=_material(SNOW)
 		snow.material_override.cull_mode=BaseMaterial3D.CULL_DISABLED
-		add_child(snow)
+		upper_art.add_child(snow)
 	_piece(Vector3(MID,top,loc_z),Vector3(.21,.232,ENTRY-REAR+1.76),FRAME)
 
 func _rails() -> void:
@@ -388,8 +403,11 @@ func _beam(a:Vector3,b:Vector3,width:float,color:Color) -> void:
 	_piece((a+b)*.5,Vector3(width,a.distance_to(b),width),color,Basis(x,y,x.cross(y)))
 
 func _piece(at:Vector3,size:Vector3,color:Color,basis:=Basis.IDENTITY) -> void:
-	if not pieces.has(color): pieces[color]=[]
-	pieces[color].append(Transform3D(basis.scaled_local(size),at))
+	var vertical_half:=.5*(absf(basis.x.y)*size.x+absf(basis.y.y)*size.y+absf(basis.z.y)*size.z)
+	var moves:=_animate_upper and not _fixed_opening and at.y-vertical_half>=UPPER-.015
+	var batch:=upper_pieces if moves else pieces
+	if not batch.has(color): batch[color]=[]
+	batch[color].append(Transform3D(basis.scaled_local(size),at))
 
 func _material(color:Color) -> StandardMaterial3D:
 	var m:=StandardMaterial3D.new();m.albedo_color=color;m.roughness=.92
@@ -405,10 +423,14 @@ func _solid(at:Vector3,size:Vector3,label:String,basis:=Basis.IDENTITY) -> void:
 	b.add_child(shape);add_child(b)
 
 func _flush() -> void:
-	for k in pieces:
+	_flush_batch(pieces,self)
+	_flush_batch(upper_pieces,upper_art)
+
+func _flush_batch(storage:Dictionary[Color,Array],parent:Node3D)->void:
+	for k in storage:
 		var draw:=MultiMeshInstance3D.new();var batch:=MultiMesh.new();var block:=BoxMesh.new()
 		block.size=Vector3.ONE;block.material=_material(k)
-		batch.mesh=block;batch.transform_format=MultiMesh.TRANSFORM_3D;batch.instance_count=pieces[k].size()
-		for i in batch.instance_count: batch.set_instance_transform(i,pieces[k][i])
-		draw.multimesh=batch;add_child(draw)
-	pieces.clear()
+		batch.mesh=block;batch.transform_format=MultiMesh.TRANSFORM_3D;batch.instance_count=storage[k].size()
+		for i in batch.instance_count: batch.set_instance_transform(i,storage[k][i])
+		draw.multimesh=batch;parent.add_child(draw)
+	storage.clear()

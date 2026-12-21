@@ -7,3 +7,21 @@ Three anonymous partygoers use two color-varied copies of the village rat rig an
 The party wakes within 17 m of a locally controlled hero on the same level or balcony, and unloads when both players are out of range (22 m exit distance). It has no collision, quest, input, or network traffic, and casts no dynamic shadows. While resident, the three base meshes total 25,402 triangles before model LOD. This pass doesn't add a music cue, full crowd, or player dance control.
 
 Native regression: `godot --headless --path . --script tests/boots_pants_party_qa.gd`.
+
+## Original club music
+
+The deck and both floors use an original 112 BPM track: 32 bars (68.57 s) with punchy kicks, claps, bass, syncopated chord stabs, a stripped-back middle, and descending drum fills. No commercial recording or samples. Rebuild with `python tools/bake_boots_pants_beat.py` (NumPy and FFmpeg).
+
+The track feeds the Music bus at −15 dB before the game's Music slider. One shared mix follows the strongest nearby local seat, never stacks louder when two arrive, ignores remote avatars, and fades/stops when everyone leaves. An online guest's own viewed character is eligible. It resumes its position on return. This is localized proximity-gating over shared machine speakers, not separate audio outputs for local split-screen players.
+
+Headless Godot test: `godot --headless --path . --script tests/boots_pants_music_qa.gd`. It checks the imported loop and Music bus, in-range second-seat activation, single-mix volume with two local seats, fade/stop away from the club, and guest-view eligibility with fixture seats. Actual device loudness and online gameplay are not covered by this fixture.
+
+### Building motion
+
+The upper walls, rear trim and roof stretch on the actual 112 BPM playback
+clock, with less lift in the breakdown and room to settle between kicks.
+The porch, deck, lower hall, visible door frames, railings, and all physics
+stay anchored. The animation uses one small visual transform for the upper
+art; no collision shapes or movement code follow it. The focused
+`tests/boots_pants_roof_beat_qa.gd` checks both entrances and floor support
+while the upper art is at full stretch.
