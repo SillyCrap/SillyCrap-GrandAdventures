@@ -103,7 +103,9 @@ func build(terrain: Terrain) -> River:
 	var wd := (wb - wa).normalized(); var wacross := Vector2(-wd.y, wd.x)
 	var wc := wa.lerp(wb, wt) + wacross * WIDTH * 0.95
 	var wy: float = lerpf(_levels[wi], _levels[wi + 1], wt)
-	wheel = Kit.place(self, "water_wheel", Vector3(wc.x, wy - 0.9, wc.y), atan2(-wd.y, wd.x), 3.2, "box")
+	wheel = preload("res://scripts/river_mill_wheel.gd").new().build(
+		Vector3(wc.x, wy - 0.9, wc.y), wd, _spray_speed[wi])
+	add_child(wheel)
 	if wheel:
 		(water.material_override as ShaderMaterial).set_shader_parameter("wheel_m", _course_m(wi, wt))
 	# White water where it drops fast, and the river's babble along its length.
