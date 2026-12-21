@@ -87,6 +87,8 @@ func run() -> void:
 	if called != ["online","load","new"]:
 		fail("New should use the real callback");return
 	var menu_start_camera := screen._camera.position
+	screen._shot_clock=9.0 # isolate the hop loop from Larry’s creek distraction
+	screen._larry_watch=0.0
 	screen._clock = 2.26
 	screen._process(.24)
 	if screen._stiffles.position.y <= goat_top+.15 or absf(screen._larry.position.y-llama_top)>.015:
@@ -130,6 +132,60 @@ func run() -> void:
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("title-intro-portrait.png")
+	var mark = screen._focus_mascot
+	screen.play_button.grab_focus()
+	mark._process(.20)
+	var notes: int = mark._notes
+	screen.settings_button.grab_focus()
+	mark._process(.015)
+	mark._process(.045)
+	if mark._notes!=notes+1 or absf(mark._doll.rotation)<.025 or mark._voice.bus!=&"Voice":
+		fail("Stiffles must follow changed focus, wiggle, and play one quiet voice cue");return
+	var mini_menu := VBoxContainer.new()
+	root.add_child(mini_menu)
+	var one := Button.new()
+	var two := Button.new()
+	one.text="Host"
+	two.text="Join"
+	mini_menu.add_child(one)
+	mini_menu.add_child(two)
+	var mini := load("res://scripts/title_menu_mascot.gd").new().setup(mini_menu,true) as Control
+	root.add_child(mini)
+	one.grab_focus()
+	mini._process(.2)
+	two.grab_focus()
+	mini._process(.03)
+	if mini._notes!=1 or mini._voice.stream.resource_path.find("larry_")<0 or (mini._joints["head"] as Node2D).get_child(0).texture.resource_path.find("larry_head")<0:
+		fail("Larry must use the authored 2D art and his own voice on submenu focus");return
+	mini.queue_free()
+	mini_menu.queue_free()
+	var front: MeshInstance3D=screen._letter_perches[0]
+	var base: Vector3=front.rotation
+	screen._tap_stone(front,.9,1.0)
+	for i in 8: screen._step_stones(1./60.)
+	if front.rotation.distance_to(base)<.010:
+		fail("Stone should rock visibly after landing");return
+	for i in 180: screen._step_stones(1./60.)
+	if front.rotation.distance_to(base)>.002:
+		fail("Stone should settle on its carved base");return
+	if screen.find_child("SkyAndSnowWindWhips",true,false)==null:
+		fail("The wind should use in-world strokes, not paint over the menu");return
+	var creek := screen.find_child("OneForegroundCreek",true,false) as MeshInstance3D
+	if creek==null or screen._hill_height(2.,screen._creek_z(2.))>=screen._creek_y(2.)-.09:
+		fail("Creek should sit in a carved channel rather than float over ground");return
+	screen._shot_clock=4.1
+	screen._creek_step(.20)
+	var ice_before: Vector3=screen._drift_ice.position
+	if not screen._drift_ice.visible or screen._larry_watch<.5:
+		fail("Larry should pause to watch the visible ice in the foreground");return
+	screen._shot_clock=5.2
+	screen._creek_step(.20)
+	if screen._drift_ice.position.x<=ice_before.x+1.0 or screen._drift_ice.position.y>=ice_before.y:
+		fail("Ice did not travel downhill in the creek");return
+	screen._shot_clock=9.5
+	for k in 6:screen._creek_step(.15)
+	if screen._drift_ice.visible or screen._larry_watch>.03:
+		fail("Larry must finish watching as the floater leaves");return
 	var before := float(screen._pennant_fabric.get_shader_parameter("gust_clock"))
 	screen._process(12.0)
 	if screen._peak_ground.get_shader_parameter("hoof_disturbance_0")>.02 or screen._peak_ground.get_shader_parameter("hoof_disturbance_1")>.02:
@@ -151,7 +207,7 @@ func run() -> void:
 		fail("Skip must consume exactly the first intro input");return
 	second.queue_free()
 	await process_frame
-	print("TITLE QA PASS: twenty-nine rock glyphs across both grounded title rows, independent perches, pinned cloth, 8 hoof contacts and refill, menu orbit, desktop and portrait")
+	print("TITLE QA PASS: twenty-nine rock glyphs across both grounded title rows, independent perches, pinned cloth, 8 hoof contacts and refill, menu orbit, living player cursor, dawn gusts, settled stone impacts, desktop and portrait")
 	quit()
 func fail(message: String) -> void:
 	printerr(message)

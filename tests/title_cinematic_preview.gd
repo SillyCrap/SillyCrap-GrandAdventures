@@ -10,6 +10,7 @@ func capture(dir: String, name: String) -> void:
 
 func run() -> void:
 	var dir := OS.get_environment("TITLE_CAPTURE_DIR")
+	var tight := OS.has_environment("TITLE_ONLY_WATCH")
 	if dir.is_empty() or DisplayServer.get_name()=="headless":
 		quit(1)
 		return
@@ -23,14 +24,25 @@ func run() -> void:
 	await process_frame
 	t.set_process(false)
 	for i in 15: t._process(.055)
-	await capture(dir,"The leap")
+	if not tight:await capture(dir,"The leap")
 	for i in 28: t._process(.055)
 	await create_timer(.32).timeout
-	await capture(dir,"Summit Trail")
-	root.size=Vector2i(534,900)
-	await process_frame
-	await process_frame
-	await capture(dir,"Portrait")
+	if not tight:await capture(dir,"Summit Trail")
+	for i in 32:t._process(.055)
+	await capture(dir,"Larry watches the ice")
+	if not tight:
+		root.size=Vector2i(534,900)
+		await process_frame
+		await process_frame
+		await capture(dir,"Portrait")
+	root.size=Vector2i(1120,630)
+	var saves = load("res://scripts/title_save_picker.gd").new()
+	root.add_child(saves)
+	t.set_menu_active(false)
+	saves.open_new()
+	for i in 5:await process_frame
+	await capture(dir,"Larry chooses a save")
+	saves.queue_free()
 	t.queue_free()
 	await process_frame
 	quit()

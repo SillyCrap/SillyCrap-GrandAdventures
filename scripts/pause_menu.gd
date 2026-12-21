@@ -107,6 +107,9 @@ func setup(main_) -> PauseMenu:
 	toast.offset_top = -80
 	toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root_box.add_child(toast)
+	_title_mascot = TITLE_MASCOT.new().setup(root_box,true)
+	root_box.add_child(_title_mascot)
+	_title_mascot.set_active(false)
 	visible = false
 	return self
 
@@ -119,6 +122,8 @@ var fit_rect := Rect2()
 var title_settings := false
 var title_device := -1
 var title_root_page := "settings"
+const TITLE_MASCOT := preload("res://scripts/title_menu_mascot.gd")
+var _title_mascot: TITLE_MASCOT
 var by_slot := 1                    # the player who opened it (their view is the one "Send my view" moves)
 
 func open(slot := 1, from_title := false, device := -1, from_title_page := "settings") -> void:
@@ -126,6 +131,7 @@ func open(slot := 1, from_title := false, device := -1, from_title_page := "sett
 		return
 	by_slot = slot
 	title_settings = from_title
+	_title_mascot.set_active(from_title)
 	title_device = device
 	title_root_page = from_title_page
 	_background_dim.color = Color(.045,.035,.032,.49) if from_title and from_title_page=="net" else Color(.04,.05,.07,.72)
@@ -147,6 +153,7 @@ func close() -> void:
 		return
 	_leave_page()
 	visible = false
+	_title_mascot.set_active(false)
 	title_settings = false
 	title_device = -1
 	main._refresh_menu_pause()
@@ -618,7 +625,7 @@ func _button(text: String, into: Control, f: Callable) -> Button:
 	b.pressed.connect(f)
 	b.focus_entered.connect(func():
 		remembered_focus = b
-		if visible:
+		if visible and not title_settings:
 			_ui_sound("pop", -18.0, 1.6))
 	into.add_child(b)
 	return b

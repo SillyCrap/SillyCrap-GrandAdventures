@@ -1,6 +1,8 @@
 extends Control
 ## Modal name entry and explicit save selection. Selecting a file never
 ## writes it; creation, and only creation, reserves a new profile.
+const MASCOT := preload("res://scripts/title_menu_mascot.gd")
+
 signal dismissed
 signal chosen(id: String, fresh: bool)
 
@@ -17,9 +19,9 @@ var _choices: Array[Control] = []
 func _ready() -> void:
 	name = "TitleSavePicker"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	theme = UiTheme.make()
+	theme = _trail_save_theme()
 	_shade = ColorRect.new()
-	_shade.color = Color(.025,.035,.06,.83)
+	_shade.color = Color(.039,.038,.035,.61)
 	add_child(_shade)
 	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var center := CenterContainer.new()
@@ -34,7 +36,34 @@ func _ready() -> void:
 	_stack = VBoxContainer.new()
 	_stack.add_theme_constant_override("separation",10)
 	margin.add_child(_stack)
+	add_child(MASCOT.new().setup(_stack,true))
 	hide()
+
+
+func _trail_save_theme() -> Theme:
+	var t := UiTheme.make()
+	var frame := StyleBoxFlat.new()
+	frame.bg_color=Color("#28231d")
+	frame.border_color=Color("#ae8152")
+	frame.set_border_width_all(1)
+	frame.set_corner_radius_all(11)
+	frame.shadow_color=Color(0,0,0,.40)
+	frame.shadow_size=15
+	t.set_stylebox("panel","PanelContainer",frame)
+	for state in ["normal","hover","focus","pressed","disabled"]:
+		var row := StyleBoxFlat.new()
+		row.bg_color=Color("#473728") if state in ["hover","focus","pressed"] else Color("#302923")
+		row.border_color=Color("#ecc28b") if state=="focus" else Color("#725637")
+		row.border_width_left=2 if state=="focus" else 1
+		row.border_width_bottom=1
+		row.corner_radius_top_right=7
+		row.corner_radius_bottom_right=7
+		row.content_margin_left=12
+		row.content_margin_right=42
+		t.set_stylebox(state,"Button",row)
+		if state in ["normal","focus"]:
+			t.set_stylebox(state,"LineEdit",row)
+	return t
 
 
 func open_new() -> void:
@@ -136,7 +165,7 @@ func _reset(heading: String) -> void:
 	var title := Label.new()
 	title.text = heading
 	title.add_theme_font_size_override("font_size",30)
-	title.add_theme_color_override("font_color",UiTheme.GOLD)
+	title.add_theme_color_override("font_color",Color("#f0cca0"))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_stack.add_child(title)
 	_status = Label.new()

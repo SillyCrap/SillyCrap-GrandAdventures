@@ -20,6 +20,34 @@ are [Spyro Reignited Trilogy](https://blog.activision.com/spyro/archives/the-spy
 and the [Mario/Cappy double act](https://supermario.nintendo.com/mario-cappy/);
 no borrowed artwork, controls, animation, or music.
 
+## Dawn, wind, and selection characters
+
+The cooler dawn replaces the orange sunset. The far sky stays cheap to
+draw: the cold grading and cloud bank sit in the sky material; the
+moving anime-style strokes are short, tapered world meshes in the sky and
+over the snow surface. Ground texture blends compressed damp soil, radial
+gravel and two directions of sampled footing to break up broad flat areas.
+Snow still records and gradually fills hoof scuffs. Gusts brush the powder
+surface and drive low strokes without moving the hill or its collision.
+
+One narrow title-only creek crosses the foreground. Its bed is cut into
+the snowbank mesh, the water has a continuous downhill grade, and a
+small piece of ice drifts out of view every so often. Larry slows his
+goofing off to follow the ice, then goes back to the idle loop. The creek
+and ice do not add gameplay objects or change saves.
+
+The title letters are anchored springs, not free rigid bodies. Landings
+tip their own stone and nudge the neighbors less; the letters damp back
+into the hill. Both characters continue to read their perches from the
+actual moving stones.
+
+The main menu uses the original [SillyPad Stiffles](https://github.com/SillyCrap/SillyPad/blob/main/app/src/main/java/com/sillypad/BuddyView.kt)
+paper-doll as its selection marker. The title's save, settings and
+co-op panels use the original Larry art from that same project. Both
+wiggle and play a short character voice on focus changes. The first focus
+is silent, fast navigation is rate-limited, audio honors the Voice setting,
+and neither cursor captures input.
+ 
 ## Reproduce
 - `godot --headless --fixed-fps 60 --script res://tests/cliffside_title_ui_qa.gd`
 - Set `TITLE_CAPTURE_DIR` to an existing directory and run

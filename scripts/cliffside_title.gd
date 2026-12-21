@@ -6,6 +6,7 @@ const LARRY := preload("res://assets/models/larry.glb")
 const HONEY := preload("res://assets/models/props/honey_jar.glb")
 const WORDMARK := preload("res://scripts/title_beveled_wordmark.gd")
 const LOWER_WORDMARK := preload("res://scripts/title_lower_wordmark.gd")
+const MASCOT := preload("res://scripts/title_menu_mascot.gd")
 const AMBER := Color("#ffd07e")
 const IVORY := Color("#f8ead2")
 const PALE := Color("#b8cee0")
@@ -36,8 +37,15 @@ var _trail_rule: ColorRect
 var _menu_badge: Label
 var _key_help: Label
 var _camp_glow: OmniLight3D
+var _wind_marks: ShaderMaterial
+var _creek_material: ShaderMaterial
+var _drift_ice: MeshInstance3D
+var _larry_watch := 0.0
+var _larry_was_watching := false
 var _playful_seat := -1
 var _playful_left := 0.0
+var _rock_states: Array[Dictionary] = []
+var _focus_mascot: MASCOT
 var _clock := 0.0
 var _beat := -1
 var _stiffles: Node3D
@@ -130,6 +138,8 @@ func refresh_menu(has_save: bool, slots: PackedInt32Array) -> void:
 func set_menu_active(active: bool) -> void:
 	_input_enabled = active
 	_menu.visible = active and _intro_done
+	if is_instance_valid(_focus_mascot):
+		_focus_mascot.set_active(_menu.visible)
 	if _menu.visible and is_visible_in_tree():
 		play_button.grab_focus()
 
@@ -265,6 +275,11 @@ void fragment() {
 		b.focus_neighbor_left = b.get_path_to(b)
 		b.focus_neighbor_right = b.get_path_to(b)
 
+	_focus_mascot = MASCOT.new().setup(_menu,false)
+	add_child(_focus_mascot)
+	_focus_mascot.set_active(false)
+
+
 func _text(s: String, px: int, tint: Color) -> Label:
 	var l := Label.new()
 	l.text = s
@@ -292,7 +307,7 @@ func _button(s: String, pictogram: String, cb: Callable) -> Button:
 	b.add_theme_constant_override("h_separation",15)
 	b.add_theme_stylebox_override("normal", _skin(Color("#2c2520"), Color("#a47a50"),.52))
 	b.add_theme_stylebox_override("hover", _skin(Color("#463429"), AMBER,.83))
-	b.add_theme_stylebox_override("focus", _skin(Color("#503726"), AMBER,.88, 3))
+	b.add_theme_stylebox_override("focus", _skin(Color("#503726"), AMBER,.77, 2))
 	b.add_theme_stylebox_override("pressed", _skin(Color("#654129"), AMBER,.9, 3))
 	b.add_theme_stylebox_override("disabled", _skin(Color("#272728"), Color("#977653"),.37))
 	b.add_theme_color_override("font_color", IVORY)
@@ -301,6 +316,9 @@ func _button(s: String, pictogram: String, cb: Callable) -> Button:
 	b.add_theme_color_override("font_disabled_color", Color("#b5a89b"))
 	b.add_theme_color_override("icon_disabled_color",Color(.7,.65,.62,.66))
 	b.pressed.connect(cb)
+	b.mouse_entered.connect(func():
+		if _input_enabled and _intro_done and not b.disabled:
+			b.grab_focus())
 	_menu.add_child(b)
 	_focus_order.append(b)
 	return b
@@ -348,8 +366,8 @@ func _layout() -> void:
 	_theater.stretch_shrink = maxi(1, ceili(maxf(size.x/1360.,size.y/900.)))
 	_end_fov = 44.5 if portrait else 38.0
 	var portrait_back := clampf(.625*17.15/maxf(.29,size.x/size.y),12.3,34.0)
-	_move_to = Vector3(3.32,3.68,portrait_back) if portrait else Vector3(.78,3.32,11.9)
-	_look_to = Vector3(3.32,-.82,.13) if portrait else Vector3(1.33,1.93,-.13)
+	_move_to = Vector3(3.32,3.68,portrait_back) if portrait else Vector3(.78,3.28,12.30)
+	_look_to = Vector3(3.32,-.82,.13) if portrait else Vector3(1.33,1.34,-.13)
 	_move_from = Vector3(2.52,2.84,portrait_back-1.25) if portrait else Vector3(-2.35,1.19,8.88)
 	_look_from = Vector3(3.18,-.48,.38) if portrait else Vector3(2.47,1.47,1.30)
 	_frame_camera(1.0 if _intro_done else clampf(_intro_elapsed/INTRO_SECONDS,0.,1.))
@@ -395,6 +413,7 @@ func _intro_step(dt: float) -> void:
 		if t>=1.0 and _jump_cues[i]==2:
 			_play(actor,&"happy")
 			_jump_cues[i]=3
+			_tap_stone(_letter_perches[i],.84,-1.0 if i==0 else 1.0)
 		actor.position = Vector3(x + (.77 if i==1 else -.68)*(1.0-t),
 			lerpf(.025,_perch_y(i,x,LETTER_Z),t) + sin(PI*t)*(.77+.21*i),lerpf(LAUNCH_Z,LETTER_Z,t))
 		actor.rotation.y = lerpf(-.71 if i==1 else .62,-.26 if i==1 else .34,t)
@@ -444,8 +463,8 @@ func _create_theater() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#a6badf")
-	env.ambient_light_energy = 0.62
+	env.ambient_light_color = Color("#b8d5ee")
+	env.ambient_light_energy = 0.72
 	var sky := Sky.new()
 	sky.radiance_size = Sky.RADIANCE_SIZE_64
 	sky.sky_material = _sky_material()
@@ -453,16 +472,16 @@ func _create_theater() -> void:
 	env_node.environment = env
 	world.add_child(env_node)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-32.,-41.,0.)
-	sun.light_color = Color("#ffdba8")
+	sun.rotation_degrees = Vector3(-36.,43.,0.)
+	sun.light_color = Color("#fff1d8")
 	sun.light_energy = 1.08
 	# The small coat details on the imported rigs remain readable on handheld.
 	sun.shadow_enabled = not OS.has_feature("android")
 	sun.directional_shadow_max_distance = 25.
 	world.add_child(sun)
 	var rim := DirectionalLight3D.new()
-	rim.rotation_degrees = Vector3(-19.,133.,0.)
-	rim.light_color = Color("#f0b98d")
+	rim.rotation_degrees = Vector3(-24.,-146.,0.)
+	rim.light_color = Color("#a9d4fd")
 	rim.light_energy = .26
 	world.add_child(rim)
 	_camera = Camera3D.new()
@@ -470,10 +489,12 @@ func _create_theater() -> void:
 	world.add_child(_camera)
 	_camera.current = true
 	_cliff(world)
+	_foreground_creek(world)
 	_peak_marker(world)
 	_title_sculpture(world)
 	_peak_grass(world)
 	_summit_snow(world)
+	_summit_wind_marks(world)
 	_stiffles = _actor(world, STIFFLES, Vector3(STIFFLES_HOME-.68,.025,LAUNCH_Z), .38, 1.61)
 	_larry = _actor(world, LARRY, Vector3(LARRY_HOME+.77,.025,LAUNCH_Z), -.36, 2.06)
 	_jar = _actor(world, HONEY, Vector3(3.28,_hill_height(3.28,.52)+.055,.52), .32, .47)
@@ -544,12 +565,21 @@ func _process(dt: float) -> void:
 	if not _viewport_shown:
 		return
 	_shot_clock += dt
+	_step_stones(dt)
 	_update_launch_tracks()
 	_pennant_fabric.set_shader_parameter("gust_clock",_shot_clock)
+	_wind_marks.set_shader_parameter("gust_clock",_shot_clock)
+	_peak_ground.set_shader_parameter("gust_clock",_shot_clock)
+	_creek_step(dt)
 	if not _intro_done:
 		_intro_step(dt)
 		return
+	var last_clock := _clock
 	_clock = fmod(_clock + dt, LOOP_TIME)
+	if last_clock < 2.84 and _clock >= 2.84:
+		_tap_stone(_letter_perches[0],.52,-1.0)
+	if last_clock < 4.88 and _clock >= 4.88:
+		_tap_stone(_letter_perches[1],.48,1.0)
 	var beat := 0
 	for i in TIMES.size():
 		if _clock >= TIMES[i]:
@@ -558,20 +588,28 @@ func _process(dt: float) -> void:
 		_beat = beat
 		if _playful_left<=0.0 or _playful_seat!=0:
 			_play(_stiffles,BEATS[beat][0])
-		if _playful_left<=0.0 or _playful_seat!=1:
+		if _larry_watch<.20 and (_playful_left<=0.0 or _playful_seat!=1):
 			_play(_larry,BEATS[beat][1])
 	# The two ledge-hops are intentionally small. Landings always return to
 	# the same crown plane of the sandstone wordmark, never off the edge.
 	var jar_beat := _cap_hop(2.63,.56)
 	var goat_hop := _cap_hop(2.28,.56)
-	var llama_hop := _cap_hop(4.29,.59)
+	var llama_hop := _cap_hop(4.29,.59)*(1.0-_larry_watch)
 	var prance := smoothstep(5.52,5.85,_clock)*(1.0-smoothstep(6.82,7.15,_clock))
 	var attention := smoothstep(.0,.53,_clock)*(1.0-smoothstep(1.9,2.26,_clock))
 	var wiggle := sin((_clock-5.42)*11.0)*prance
+	var larry_steps := wiggle*(1.0-_larry_watch)
 	_stiffles.position = Vector3(STIFFLES_HOME + goat_hop*.078 + wiggle*.042,_perch_y(0,STIFFLES_HOME+goat_hop*.078+wiggle*.042,LETTER_Z+.061*goat_hop+.030*wiggle)+goat_hop*.39,LETTER_Z + .061*goat_hop + .030*wiggle)
-	_larry.position = Vector3(LARRY_HOME - llama_hop*.096 - wiggle*.038,_perch_y(1,LARRY_HOME-llama_hop*.096-wiggle*.038,LETTER_Z-.043*llama_hop-.03*wiggle)+llama_hop*.33,LETTER_Z - .043*llama_hop - .03*wiggle)
+	_larry.position = Vector3(LARRY_HOME - llama_hop*.096 - larry_steps*.038,_perch_y(1,LARRY_HOME-llama_hop*.096-larry_steps*.038,LETTER_Z-.043*llama_hop-.03*larry_steps)+llama_hop*.33,LETTER_Z - .043*llama_hop - .03*larry_steps)
 	_stiffles.rotation.y = .22+.42*attention+.096*wiggle + .14*goat_hop
-	_larry.rotation.y = -.18-.47*attention-.075*wiggle-.11*llama_hop-.16*jar_beat
+	_larry.rotation.y = -.18-.47*attention-.075*larry_steps-.11*llama_hop-.16*jar_beat
+	if _larry_watch > .001:
+		var delta_to_ice := _drift_ice.position-_larry.position
+		var yaw := clampf(atan2(delta_to_ice.x,delta_to_ice.z),-.87,.74)
+		_larry.rotation.y=lerp_angle(_larry.rotation.y,yaw,_larry_watch)
+		_larry.rotation.x=_larry_watch*.055
+	else:
+		_larry.rotation.x=0.0
 	if _playful_left>0.0:
 		var t := 1.0-_playful_left/.73
 		var bounce := sin(t*PI)*.23
@@ -707,8 +745,53 @@ func _carve_glyph_row(words: Node3D, glyphs: ArrayMesh, material: ShaderMaterial
 		glyph.position = Vector3(x,_hill_height(x,row_z)-float(dents[variation])*(1.0 if upper else .47),row_z+float(setback[variation])*(1.0 if upper else .47))
 		glyph.set_instance_shader_parameter("quarry_seed",float(i+(0 if upper else 21))*.739)
 		words.add_child(glyph)
+		_rock_states.append({"glyph":glyph,"rest":glyph.rotation,"bend":Vector2.ZERO,
+			"rate":Vector2.ZERO,"upper":upper,"index":i,"tension":98.0+float(i%5)*11.0})
 		if upper and (i==4 or i==10):
 			_letter_perches.append(glyph)
+
+
+## Keep the stone base sunk in the hill. Each letter rocks on its own
+## foot under a small landing impulse and passes a weaker nudge along its row.
+func _tap_stone(hit: MeshInstance3D, strength: float, side: float) -> void:
+	var at := -1
+	for i in _rock_states.size():
+		if _rock_states[i].glyph == hit:
+			at=i
+			break
+	if at<0:
+		return
+	for i in _rock_states.size():
+		var state: Dictionary = _rock_states[i]
+		if state.upper!=_rock_states[at].upper:
+			continue
+		var distance: int = absi(state.index-_rock_states[at].index)
+		if distance>2:
+			continue
+		var falloff := [1.0,.31,.11][distance] as float
+		state.rate=(state.rate as Vector2)+Vector2(-.54*strength,.87*strength*side)*falloff
+
+
+func _step_stones(dt: float) -> void:
+	# Damped semi-implicit spring, clamped substeps for slow phones.
+	var time := minf(dt,.075)
+	var steps := maxi(1,ceili(time*120.0))
+	var step := time/steps
+	for s: Dictionary in _rock_states:
+		var bend: Vector2=s.bend
+		var rate: Vector2=s.rate
+		if bend.length_squared()<.00000004 and rate.length_squared()<.00000004:
+			if bend != Vector2.ZERO:
+				(s.glyph as MeshInstance3D).rotation=s.rest
+				s.bend=Vector2.ZERO
+				s.rate=Vector2.ZERO
+			continue
+		for i in steps:
+			rate+=(-bend*float(s.tension)-rate*8.7)*step
+			bend=(bend+rate*step).limit_length(.056)
+		s.bend=bend
+		s.rate=rate
+		(s.glyph as MeshInstance3D).rotation=(s.rest as Vector3)+Vector3(bend.x,0.0,bend.y)
 
 
 func _perch_y(seat: int, x: float, z: float) -> float:
@@ -970,6 +1053,153 @@ func _summit_snow(parent: Node3D) -> void:
 	_ground_flurry.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(_ground_flurry)
 
+## Tapered world-space ribbons; no sprites or dynamic sky cubemap.
+## Thin angular brushstrokes high up, broken powder strokes on the ground.
+func _summit_wind_marks(parent: Node3D) -> void:
+	var ink := Shader.new()
+	ink.code = """
+shader_type spatial;
+render_mode unshaded, cull_disabled, blend_mix, depth_draw_never, shadows_disabled;
+uniform float gust_clock = 0.;
+varying float seed;
+varying float high;
+void vertex() {
+	seed=UV2.x;
+	high=UV2.y;
+	float gust=sin(gust_clock*2.30-UV.x*6.24+seed*6.1);
+	VERTEX.y+=gust*mix(.023,.29,high);
+}
+void fragment() {
+	float p=fract(UV.x*.74-gust_clock*mix(.57,.32,high)+seed);
+	float pulse=smoothstep(.08,.26,p)*(1.-smoothstep(.57,.91,p));
+	float width=(1.-smoothstep(.08,.48,abs(UV.y-.50)));
+	float taper=smoothstep(.02,.19,UV.x)*(1.-smoothstep(.78,.99,UV.x));
+	float breaks=.52+.48*sin(UV.x*54.+seed*33.);
+	ALBEDO=mix(vec3(.83,.92,1.),vec3(.72,.91,1.0),high);
+	ALPHA=pulse*width*taper*mix(.54*(.63+.37*breaks),.50,high);
+}
+"""
+	_wind_marks=ShaderMaterial.new()
+	_wind_marks.shader=ink
+	var shape := SurfaceTool.new()
+	shape.begin(Mesh.PRIMITIVE_TRIANGLES)
+	shape.set_material(_wind_marks)
+	for strand in 15:
+		var high := strand<7
+		var seed := fposmod(float(strand)*.381966+.17,1.0)
+		for seg in 27:
+			for corner: Vector2 in [Vector2(0,0),Vector2(0,1),Vector2(1,0),Vector2(1,0),Vector2(0,1),Vector2(1,1)]:
+				var u := (float(seg)+corner.x)/27.0
+				var taper := pow(maxf(0.0,sin(PI*u)),.68)
+				var x := (-17.0+33.0*u+seed*8.0) if high else (-3.0+13.0*u+(seed-.5)*1.5)
+				var z := -14.0-float(strand)*2.1 if high else 3.03+float(strand-7)*.51+.24*sin(u*TAU+seed*5.)
+				var width := (.135+.044*seed) if high else (.064+.044*seed)
+				var y := (2.78+float(strand)*.66+1.13*sin(u*2.8+seed*5.0)+u*.73) if high else _hill_height(x,z)+.064+sin(u*3.7+seed*5.)*.024
+				y += (corner.y-.5)*taper*width
+				shape.set_uv(Vector2(u,corner.y))
+				shape.set_uv2(Vector2(seed,1.0 if high else 0.0))
+				shape.set_normal(Vector3.BACK)
+				shape.add_vertex(Vector3(x,y,z))
+	var marks := MeshInstance3D.new()
+	marks.name="SkyAndSnowWindWhips"
+	marks.mesh=shape.commit()
+	marks.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(marks)
+
+
+func _creek_z(x: float) -> float:
+	return 4.47+.25*sin((x-.45)*.49)-.087*sin(x*.99)
+
+
+func _creek_y(x: float) -> float:
+	return -.30-(x+1.25)*.029
+
+
+func _creek_width(x: float) -> float:
+	return .355+.063*sin(x*.88)+.041*sin(x*1.66+.7)
+
+
+func _foreground_creek(parent: Node3D) -> void:
+	var shader := Shader.new()
+	shader.code = """
+shader_type spatial;
+render_mode cull_disabled, diffuse_burley, depth_draw_never;
+uniform float flow_clock = 0.;
+void vertex() {
+	VERTEX.y += sin(UV.x*129.0 + UV.y*13.0 - flow_clock*3.5)*.008;
+}
+void fragment() {
+	float z=min(UV.y,1.-UV.y);
+	float a=sin(UV.x*262.0+3.1*sin(UV.y*15.+UV.x*8.)-flow_clock*5.7);
+	float b=sin(UV.x*192.0-UV.y*18.7-flow_clock*3.6);
+	float fine=pow(max(0.,a*.61+b*.39),5.);
+	float offset=sin(UV.x*181.-flow_clock*5.4)*.032;
+	float edge=(1.-smoothstep(.015,.155,z+offset))*(.36+.46*pow(max(0.,a),2.));
+	float end_fade=smoothstep(.0,.056,UV.x)*(1.-smoothstep(.942,1.,UV.x));
+	vec3 water=mix(vec3(.059,.24,.29),vec3(.21,.49,.56),.53-fine*.25);
+	ALBEDO=mix(water,vec3(.77,.90,.94),edge*.48+fine*.46);
+	ROUGHNESS=.23;
+	SPECULAR=.63;
+	NORMAL=normalize(NORMAL+vec3(a*.039,b*.012,b*.036));
+	ALPHA=end_fade*(.74+fine*.10+edge*.095);
+}
+"""
+	_creek_material=ShaderMaterial.new()
+	_creek_material.shader=shader
+	var water := SurfaceTool.new()
+	water.begin(Mesh.PRIMITIVE_TRIANGLES)
+	water.set_material(_creek_material)
+	for i in 97:
+		for offset: Vector2 in [Vector2(0,0),Vector2(0,1),Vector2(1,0),Vector2(1,0),Vector2(0,1),Vector2(1,1)]:
+			var u := (float(i)+offset.x)/97.0
+			var x := lerpf(-8.5,15.2,u)
+			water.set_uv(Vector2(u,offset.y))
+			water.set_normal(Vector3.UP)
+			water.add_vertex(Vector3(x,_creek_y(x),_creek_z(x)+(offset.y*2.-1.)*_creek_width(x)*.96))
+	var channel := MeshInstance3D.new()
+	channel.name = "OneForegroundCreek"
+	channel.mesh = water.commit()
+	channel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(channel)
+	var shard := SurfaceTool.new()
+	shard.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rim: Array[Vector3] = [Vector3(-.22,.007,-.12),Vector3(-.091,.012,-.191),Vector3(.19,.006,-.12),
+		Vector3(.221,.003,.069),Vector3(.081,.009,.156),Vector3(-.153,.014,.125)]
+	var crown := Vector3(-.024,.099,-.029)
+	for i in rim.size():
+		_face(shard, rim[i],rim[(i+1)%rim.size()],crown,Color("#a9cfe0").lerp(Color("#e2f5f6"),float(i%3)*.26))
+		_face(shard, Vector3(0,-.068,0),rim[(i+1)%rim.size()],rim[i],Color("#7ab2cc"))
+	shard.generate_normals()
+	var ice_mat := StandardMaterial3D.new()
+	ice_mat.vertex_color_use_as_albedo=true
+	ice_mat.albedo_color=Color("#c0e9ff")
+	ice_mat.roughness=.29
+	ice_mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+	_drift_ice=MeshInstance3D.new()
+	_drift_ice.name="DriftingCreekIce"
+	_drift_ice.mesh=shard.commit()
+	_drift_ice.material_override=ice_mat
+	_drift_ice.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_drift_ice.hide()
+	parent.add_child(_drift_ice)
+
+
+func _creek_step(dt: float) -> void:
+	_creek_material.set_shader_parameter("flow_clock",_shot_clock)
+	var pass_time := fposmod(_shot_clock+1.02,14.8)
+	_drift_ice.visible=pass_time<8.65
+	var x := lerpf(-8.15,14.85,clampf(pass_time/8.65,0.,1.))
+	_drift_ice.position=Vector3(x,_creek_y(x)+.028+.018*sin(pass_time*4.4),_creek_z(x)+.115*sin(pass_time*3.4))
+	_drift_ice.rotation=Vector3(.075*sin(pass_time*3.),pass_time*.87,.105*sin(pass_time*3.9+.6))
+	var look := _intro_done and _drift_ice.visible and x>2.05 and x<10.8 and _playful_left<=0.0
+	_larry_watch=lerpf(_larry_watch,1.0 if look else 0.0,1.0-exp(-6.3*dt))
+	if look and not _larry_was_watching:
+		_play(_larry,&"sniff")
+	elif not look and _larry_was_watching:
+		_beat=-1
+	_larry_was_watching=look
+
+
 func _hill_height(x: float, z: float) -> float:
 	var dx := x-3.25
 	var radial := Vector2(dx/7.3,(z+.45)/4.8).length()
@@ -990,7 +1220,16 @@ func _hill_height(x: float, z: float) -> float:
 	var rim := (1.-smoothstep(lip-.17,lip+.36,z))*smoothstep(-1.85,-.63,z)
 	var crown := .76+.048*cos(dx*.86)+.036*sin(dx*2.82)
 	var shelf := rim*crown*(1.-smoothstep(3.02,4.31,absf(dx)))
-	return -2.08*pow(slope,1.31)+guard*(contour+(slabs-cuts*.50)*strata+lee)+shelf
+	var raw := -2.08*pow(slope,1.31)+guard*(contour+(slabs-cuts*.50)*strata+lee)+shelf
+	var from_water := absf(z-_creek_z(x))
+	var width := _creek_width(x)
+	if x>-9.6 and x<16.3 and from_water<width+.68:
+		var wet_y := _creek_y(x)
+		var cut := smoothstep(width*.51,width+.19,from_water)
+		var bank := wet_y-.176+.26*cut
+		var side := (1.-smoothstep(width+.07,width+.68,from_water))*smoothstep(-9.6,-8.1,x)*(1.-smoothstep(14.7,16.3,x))
+		return lerpf(raw,bank,side)
+	return raw
 
 func _hill_normal(x: float, z: float) -> Vector3:
 	var dx := (_hill_height(x+.13,z)-_hill_height(x-.13,z))/.26
@@ -1001,7 +1240,7 @@ func _cliff(parent: Node3D) -> void:
 	# Denser summit samples preserve real steps and runoff cuts near the
 	# camera, then fan out to the same continuous mountain shoulders.
 	const SIDE_X := 91
-	const SIDE_Z := 91
+	const SIDE_Z := 117
 	const MID := 45.0
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
@@ -1015,7 +1254,7 @@ func _cliff(parent: Node3D) -> void:
 	for j in SIDE_Z:
 		for i in SIDE_X:
 			var u := (i-MID)/MID
-			var v := (j-MID)/MID
+			var v := (float(j)-58.0)/58.0
 			var x := 3.22 + 41.30*(u*.12+signf(u)*pow(absf(u),1.79)*.88)
 			var z := 40.02*(v*.12+signf(v)*pow(absf(v),1.79)*.88)
 			var y := _hill_height(x,z)
@@ -1096,6 +1335,8 @@ func _embed_rocks(parent: Node3D, art: PackedScene, plots: Array[Vector3], label
 	for i in plots.size():
 		var at := plots[i]
 		var width := at.z / maxf(model.get_aabb().size.x,model.get_aabb().size.z)
+		if absf(at.y-_creek_z(at.x))<_creek_width(at.x)+.090:
+			at.y=_creek_z(at.x)+_creek_width(at.x)+.21+(i%3)*.096
 		var slope := _hill_normal(at.x,at.y)
 		var r := Vector3.RIGHT.slide(slope).normalized()
 		var basis := Basis(r,slope,r.cross(slope)).rotated(slope,.53 + float(i%3)*.24)
@@ -1121,6 +1362,7 @@ shader_type spatial;
 render_mode cull_disabled;
 varying vec3 local_p;
 varying vec3 hill_n;
+uniform float gust_clock=0.;
 uniform float hoof_disturbance_0=0.;
 uniform float hoof_disturbance_1=0.;
 uniform vec4 prints_0_front=vec4(100.);
@@ -1175,23 +1417,40 @@ void fragment() {
 	vec3 footing=texture(footing_color,slip*.93).rgb;
 	vec3 rocky=mix(vec3(.098,.109,.128),vec3(.30,.27,.24),.41+.51*scan)*(.74+.24*bed+.21*stone_h);
 	rocky=mix(rocky,footing*.59,smoothstep(.25,.83,crevices)*.40);
-	vec3 soil=mix(vec3(.18,.145,.102),vec3(.37,.299,.19),wear*.67+crevices*.25);
+	// Blended broad loam, packed path and angular pea gravel with true relief.
+	vec2 across=vec2(-slip.y*.81+slip.x*.45,slip.x*.84+slip.y*.49);
+	vec3 crumb=texture(footing_color,across*2.38+vec2(.28,1.73)).rgb;
+	float grain=grit(across*37.);
+	float aggregate=grit(across*vec2(18.3,15.7))*.73+grit(slip*57.)*.27;
+	float stone_bits=smoothstep(.62,.82,aggregate)*smoothstep(.24,.63,grit(across*5.3));
+	float ruts=pow(.5+.5*sin(slip.y*5.9+grit(slip*vec2(.27,1.8))*3.9),3.);
+	float damp=smoothstep(.54,.81,grit(slip*vec2(1.8,.77))*.60+ruts*.40);
+	vec3 wet=mix(vec3(.061,.051,.045),vec3(.199,.167,.131),wear*.72+crevices*.20);
+	vec3 dry=mix(vec3(.149,.117,.086),vec3(.373,.312,.228),.29+wear*.48);
+	vec3 soil=mix(dry,wet,damp*.71)*(.65+.54*grain)+mix(footing,crumb,.44)*.17;
+	soil=mix(soil,rock_scan*vec3(.65,.65,.68),stone_bits*.82);
+	float dirt_relief=.026*stone_bits+.006*grain+dot(crumb,vec3(.27,.55,.18))*.028-.007*damp;
 	vec2 snow_coords=slip*vec2(1.18,1.64);
 	vec3 authored=texture(wind_snow_color,snow_coords).rgb;
 	float granules=texture(wind_snow_height,snow_coords).r;
 	vec3 powder=mix(vec3(.63,.70,.77),vec3(.82,.85,.90),wind)*(.87+.10*ripple+.05*crystal+.11*granules);
 	powder=mix(powder,authored*.91,.48);
 	float mulch = (1.-smoothstep(.20,.68,min(abs(p.z-1.16),abs(p.z-2.06))+.20*crevices))*smoothstep(-.22,.05,p.x)*(1.-smoothstep(6.59,6.88,p.x));
-	snow*=1.-mulch*.88;
-	soil=mix(soil,vec3(.14,.091,.057),mulch*.70);
+		float grain_edge=grit(across*13.1);
+	snow*=1.-mulch*(.67+.22*grain_edge);
+	soil=mix(soil,soil*.66+vec3(.025,.019,.015),mulch*.74);
+	float drift_flow=grit(vec2(slip.x*.73-gust_clock*.61,slip.y*7.8+gust_clock*.065));
+	float gust_gate=.51+.49*sin(gust_clock*1.93+slip.x*.72);
+	float drift=smoothstep(.64,.87,drift_flow)*gust_gate*upper*pow(snow,1.7);
+	powder=mix(powder,powder*1.17+vec3(.016,.023,.032),drift*.74);
 	vec3 live=mix(mix(rocky,soil,gravel*.79),powder,snow);
 	float print=tracks(p.xz,prints_0_front,prints_0_back,.38,1.)*hoof_disturbance_0+
 		tracks(p.xz,prints_1_front,prints_1_back,-.36,1.)*hoof_disturbance_1;
 	float rim=tracks(p.xz,prints_0_front,prints_0_back,.38,.73)*hoof_disturbance_0+
 		tracks(p.xz,prints_1_front,prints_1_back,-.36,.73)*hoof_disturbance_1;
 	ALBEDO=live*(1.-clamp(print*snow*.58,0.,.58))+vec3(.14,.155,.18)*snow*max(0.,rim-print);
-	ROUGHNESS=mix(.88,.97,snow);
-	float relief=mix(stone_h*.036+bed*.003,granules*.022+crystal*.0004+ripple*.0042,snow)-print*.015+max(0.,rim-print)*.003;
+	ROUGHNESS=mix(.95-damp*.29,.97,snow);
+	float relief=mix(stone_h*.021+bed*.003+dirt_relief,granules*.022+crystal*.0004+ripple*.0042,snow)-print*.015+max(0.,rim-print)*.003;
 	vec3 dx=dFdx(VERTEX),dy=dFdy(VERTEX),n=normalize(NORMAL);
 	vec3 sx=cross(dy,n), sy=cross(n,dx);
 	float det=dot(dx,sx);

@@ -29,26 +29,26 @@ vec4 ridge(sampler2D photo, vec2 uv, vec3 tint, vec3 haze, float opacity) {
 void sky() {
 	float azimuth=atan(EYEDIR.x,-EYEDIR.z);
 	float alt=EYEDIR.y;
-	vec3 light_dir=normalize(vec3(.55,.138,-.96));
+	vec3 light_dir=normalize(vec3(-.62,.19,-.78));
 	float toward=max(0.,dot(EYEDIR,light_dir));
 	float warm=pow(toward,8.);
 	float sun_disk=smoothstep(.99983,.99994,toward);
-	vec3 dusk=mix(vec3(.41,.48,.61),vec3(.95,.59,.40),warm*.73);
-	vec3 deep=vec3(.084,.158,.28);
+	vec3 dusk=mix(vec3(.52,.71,.84),vec3(.97,.86,.69),warm*.34);
+	vec3 deep=vec3(.13,.35,.56);
 	vec3 color=mix(dusk,deep,smoothstep(.03,.72,alt));
-	color+=vec3(.18,.092,.05)*pow(toward,14.);
+	color+=vec3(.12,.10,.078)*pow(toward,14.);
 	float filaments=mist_noise(vec2(azimuth*7.,alt*36.))*.66+
 		mist_noise(vec2(azimuth*17.,alt*58.))*.34;
 	float vapor=smoothstep(.43,.77,filaments)*smoothstep(.07,.15,alt)*
 		(1.0-smoothstep(.31,.52,alt))*.39;
-	color=mix(color,mix(vec3(.47,.54,.65),vec3(.84,.62,.53),warm*.75),vapor);
-	vec3 air=mix(vec3(.32,.40,.53),vec3(.65,.48,.46),warm*.51);
+	color=mix(color,mix(vec3(.67,.80,.90),vec3(.87,.83,.75),warm*.55),vapor);
+	vec3 air=mix(vec3(.55,.69,.82),vec3(.79,.76,.69),warm*.42);
 	// Deborah sits higher and lighter; the nearer Titlis crags remain crisp.
 	vec4 far=ridge(far_photo,vec2((azimuth-.36)/2.16+.50,(.284-alt)/.64),
 		vec3(.92,.98,1.08),air,.84);
 	color=mix(color,far.rgb,far.a);
 	vec4 near=ridge(near_photo,vec2((azimuth-.19)/2.31+.51,(.187-alt)/.61),
-		vec3(.78,.91,1.08),air,.98);
+		vec3(.79,.95,1.07),air,.98);
 	color=mix(color,near.rgb,near.a);
 	float sky_open=1.0-smoothstep(.015,.40,max(far.a,near.a));
 	color+=sun_disk*sky_open*vec3(.9,.76,.50);
