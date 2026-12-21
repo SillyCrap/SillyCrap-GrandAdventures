@@ -419,21 +419,21 @@ func _city() -> void:
 	# beyond the sealed gate; it has no collision or traversable connection.
 	_span(Vector3(0,-1.7,-7.0),Vector3(2.0,-4.4,-14.9),13)
 
-func _grand_city()->void:
+func _grand_city(walkable := false)->void:
 	var plaza:=Vector3(0,-6.20,-45.5)
 	_island(plaza,Vector2(16.1,12.0),18.5,5)
 	# Palace and lower court read together as one stepped landmark and stay
 	# several meters past the end of the walkable landing.
-	var palace:=Vector3(.25,-5.7,-50.3)
+	var palace:=Vector3(.25,-5.7,-51.6 if walkable else -50.3)
 	_shaft(_rock,palace-Vector3.UP*.70,Vector2(5.5,4.6),.64,STONE,1.,10)
-	_pagoda(palace,4.75,9,8)
+	_pagoda(palace,5.84 if walkable else 4.75,9,8)
 	_wax_face(palace+Vector3(0,1.95,3.25),.39,7,4,51)
-	_pagoda(Vector3(-7.78,-5.93,-46.7),2.78,5,12)
-	_pagoda(Vector3(8.60,-5.98,-47.6),2.55,5,17)
+	_pagoda(Vector3(-7.78,-5.93,-49.2 if walkable else -46.7),2.78,5,12)
+	_pagoda(Vector3(8.60,-5.98,-49.8 if walkable else -47.6),2.55,5,17)
 	_hive_pod(Vector3(-4.65,-6.10,-39.34),2.15,5.68,9)
-	_hive_pod(Vector3(6.75,-6.04,-41.55),2.33,6.12,6)
-	_hive_pod(Vector3(-9.9,-6.21,-40.87),1.56,3.74,11)
-	_hive_pod(Vector3(10.98,-6.27,-44.2),1.65,4.14,8)
+	_hive_pod(Vector3(8.05,-6.04,-38.65) if walkable else Vector3(6.75,-6.04,-41.55),2.33,6.12,6)
+	_hive_pod(Vector3(-9.9,-6.21,-39.2) if walkable else Vector3(-9.9,-6.21,-40.87),1.56,3.74,11)
+	_hive_pod(Vector3(12.14,-6.27,-48.0) if walkable else Vector3(10.98,-6.27,-44.2),1.65,4.14,8)
 	_wax_face(Vector3(-6.8,-8.30,-36.8),.51,6,4,4)
 	_wax_face(Vector3(8.5,-8.50,-39.0),.54,7,4,8)
 	_falling(Vector3(-5.25,-6.25,-35.7),1.64,21.,3)
@@ -441,7 +441,7 @@ func _grand_city()->void:
 
 	# Contrasting island neighborhoods: large woven hives, tall comb lofts,
 	# and terraced pagodas at varying heights with real suspension spans.
-	var west:=Vector3(-20.30,-2.1,-47.9)
+	var west:=Vector3(-20.30,-2.1,-52.8 if walkable else -47.9)
 	var east:=Vector3(20.90,-.9,-56.5)
 	var left_low:=Vector3(-16.5,-10.4,-31.8)
 	var far:=Vector3(-15.6,1.25,-68.2)
@@ -458,7 +458,7 @@ func _grand_city()->void:
 	_pagoda(left_low+Vector3(-.5,0,-1.02),2.63,4,12)
 	_hive_pod(left_low+Vector3(2.66,0,1.05),1.58,3.76,21)
 	_pagoda(far+Vector3(.2,0,-.6),2.18,5,48)
-	_span(Vector3(-11.5,-5.7,-47.1),west+Vector3(5.86,.2,1.04),19)
+	_span(Vector3(-11.5,-5.7,-50.9 if walkable else -47.1),west+Vector3(5.86,.2,1.04),19)
 	_span(Vector3(13.02,-5.65,-50.51),east+Vector3(-5.5,.19,2.90),18)
 	_span(Vector3(-9.0,-5.92,-39.5),left_low+Vector3(3.3,.36,-.8),18)
 	_span(west+Vector3(-1.05,.27,-4.3),far+Vector3(-.89,.22,3.6),18)

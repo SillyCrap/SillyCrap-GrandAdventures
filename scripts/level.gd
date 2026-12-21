@@ -196,7 +196,10 @@ func build() -> MountainLevel:
 	# The old north edge predates High Mountain. Its diagonal trail now
 	# crosses this strip from Summit Camp, where the Cloud Dock ferry lands.
 	# Keep the flank guards; leave the trail and its shoulders open.
-	wall(Vector3(-235, -60, -250), Vector3(10, 300, -235))
+	# A narrow, buried crossing for the enclosed Old Hive stair.
+	wall(Vector3(-235, -60, -250), Vector3(-205, 300, -235))
+	wall(Vector3(-205, -39, -250), Vector3(-190, 300, -235))
+	wall(Vector3(-190, -60, -250), Vector3(10, 300, -235))
 	wall(Vector3(57, -60, -250), Vector3(170, 300, -235))
 	_trees()
 	_details()
@@ -730,6 +733,14 @@ func _add_valley_backdrop() -> void:
 		Rect2(gap.position.x, -HALF, gap.size.x, gap.position.y + HALF),
 		Rect2(gap.position.x, gap.end.y, gap.size.x, HALF - gap.end.y),
 	]
+	# Keep the same UVs on both sides of the second buried crossing.
+	var stair := preload("res://scripts/bee_latis_path.gd").SNOW_CUT
+	stair.position -= Vector2(CENTER.x,CENTER.z)
+	var west: Rect2 = panels.pop_front()
+	panels.append(Rect2(west.position, Vector2(stair.position.x-west.position.x, west.size.y)))
+	panels.append(Rect2(stair.end.x, west.position.y, west.end.x-stair.end.x, west.size.y))
+	panels.append(Rect2(stair.position.x, west.position.y, stair.size.x, stair.position.y-west.position.y))
+	panels.append(Rect2(stair.position.x, stair.end.y, stair.size.x, west.end.y-stair.end.y))
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	surface.set_material(snow_mat)

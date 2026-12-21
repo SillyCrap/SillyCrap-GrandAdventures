@@ -62,6 +62,9 @@ func setup(points: PackedVector3Array, radius: float, full_depth: float, chamber
 
 
 func amount(at: Vector3) -> float:
+	var passage := preload("res://scripts/bee_latis_path.gd").shelter(at)
+	if passage > 0.0:
+		return passage
 	if _points.size() < 2 or not at.is_finite() or not _bounds.has_point(at):
 		return 0.0
 	# Reject positions in front of the portal; the radius never protrudes

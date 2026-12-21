@@ -23,6 +23,7 @@ const GLOOM := [
 	Vector3(-219,151,-857),Vector3(-246,168,-878),Vector3(-246,172,-901),
 	Vector3(-237.94,172,-901.786),Vector3(-227.59,172,-902.795)
 ]
+const ROYAL_PATH := preload("res://scripts/bee_latis_path.gd")
 const SECRET := preload("res://scripts/jade_secret_plan.gd")
 const SECRET_CUT_WINDOWS := [
 	Rect2(-261,-820,82,98),
@@ -168,14 +169,14 @@ static func _refit(a: Vector3,b: Vector3,c: Vector3,faces: PackedVector3Array,de
 		_refit(ab,b,bc,faces,depth-1)
 		_refit(ac,bc,c,faces,depth-1)
 		_refit(ab,bc,ac,faces,depth-1)
-	elif not contains(mid,true):
+	elif not contains(mid,true) and not ROYAL_PATH.inside(mid):
 		faces.append(a)
 		faces.append(b)
 		faces.append(c)
 
 
 static func _can_cut(where: Vector2) -> bool:
-	if CLEAR.has_point(where):
+	if CLEAR.has_point(where) or ROYAL_PATH.MOUNTAIN_CUT.has_point(where):
 		return true
 	for region: Rect2 in SECRET_CUT_WINDOWS:
 		if region.has_point(where):
@@ -184,6 +185,8 @@ static func _can_cut(where: Vector2) -> bool:
 
 
 static func _near(mid: Vector3,r: float) -> bool:
+	if ROYAL_PATH.inside(mid,r):
+		return true
 	if cells.is_empty():
 		_index()
 	var key := Vector2i(floori(mid.x/20.),floori(mid.z/20.))

@@ -39,12 +39,12 @@ static func dress(parent: Node3D, center: Vector3, junction: Vector3) -> void:
 	# Behind the lookout, irregular buttresses make it feel cut out of a ledge instead
 	# of floating as a room on a bridge. Keep the fronts open to the lake and turtle.
 	_outcrop(rock, BACK + Vector3(-2.76, -0.23, -1.23), Vector3(0.91, 4.45, 0.74), 5)
-	_outcrop(rock, BACK + Vector3(0.18, -0.42, -2.25), Vector3(1.27, 4.12, 1.05), 22)
+	_outcrop(rock, BACK + Vector3(-3.64, -0.42, -1.85), Vector3(0.76, 4.12, 0.65), 22)
 	_outcrop(rock, BACK + Vector3(2.04, -0.48, -1.94), Vector3(0.92, 4.60, 0.81), 31)
 	_outcrop(rock, FIRST + Vector3(0.51, -0.55, -1.30), Vector3(1.24, 2.56, 0.90), 17)
 	for p in [FIRST + Vector3(-0.4, 0.02, 1.4), FIRST + Vector3(1.91,0.02,-0.72),
 			BACK + Vector3(-2.23,0.02,0.93), BACK + Vector3(-2.51,0.02,-0.78),
-			BACK + Vector3(1.66,0.02,0.85), BACK + Vector3(-0.6,0.02,-1.28)]:
+			BACK + Vector3(1.66,0.02,0.85), BACK + Vector3(1.43,0.02,-1.43)]:
 		_fungi(rock, p, int(absf(p.x * 25.0)))
 	var shape := ConcavePolygonShape3D.new()
 	shape.backface_collision = false
@@ -61,7 +61,7 @@ static func dress(parent: Node3D, center: Vector3, junction: Vector3) -> void:
 	hemp.normal_scale = 0.78
 	SALVAGE._finish(root, ties, hemp, "RetiedRearHandlines")
 	_worn_shelves(root)
-	_station(root, junction + Vector3(1.17, 0.0, -0.75), "LOOKOUT", 0.19, false)
+	_station(root, junction + Vector3(1.17, 0.0, -0.75), "OLD HIVE", 0.19, false)
 	_station(root, FIRST + Vector3(1.92, 0.01, -0.59), "", 0.5, true)
 	_station(root, BACK + Vector3(-2.34, 0.04, -0.68), "OLD HIVE", -0.34, true)
 

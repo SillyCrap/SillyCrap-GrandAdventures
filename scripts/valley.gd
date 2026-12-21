@@ -43,6 +43,7 @@ var bog: HoneyBog
 var tiers: CityTiers
 var nest := Vector3.ZERO             # where the Queen Bee sits, on the turtle
 var queen_prompt: Label3D
+const ROYAL_PATH := preload("res://scripts/bee_latis_path.gd")
 const QUEEN_COURT := preload("res://scripts/bee_queen_court.gd")
 const CHAMBER_LIGHTS := preload("res://scripts/bee_chamber_lights.gd")
 const CHAMBER_FLOOR := preload("res://scripts/bee_chamber_floor.gd")
@@ -246,6 +247,8 @@ static func clear(x: float, z: float) -> bool:
 ## How far down you can go here before you've fallen off the world (the valley's lower than the town;
 ## the bee cave's far below everything).
 static func fall_limit(at: Vector3) -> float:
+	if ROYAL_PATH.inside(at, 3.0):
+		return ROYAL_PATH.ORIGIN.y - 8.0
 	if BeeCavePassage.protects_fall(at):
 		return CAVE.y - 10.0
 	if at.y < -150.0 or (at.y<0.0 and preload("res://scripts/jade_bores.gd").contains(at)):                                                   # independent underground spaces, e.g. Jadeite Mine
@@ -556,7 +559,20 @@ func _cavern() -> void:
 		var a := TAU * k / 16.0
 		var wcs := CollisionShape3D.new(); var wb := BoxShape3D.new(); wb.size = Vector3(12.5, 30.0, 2.0)
 		wcs.shape = wb; wcs.position = Vector3(cos(a) * (CAVE_R + 0.5), 14.0, sin(a) * (CAVE_R + 0.5)); wcs.rotation.y = -a + PI * 0.5
-		floor_.add_child(wcs)
+		if k == 11:
+			# Keep the solid wall above and beneath the Old Hive threshold.
+			for panel: Vector4 in [Vector4(-4.26,14,3.98,30),Vector4(4.26,14,3.98,30),
+					Vector4(0,3.5,4.56,9),Vector4(0,21.5,4.56,15)]:
+				var flank := CollisionShape3D.new()
+				var block := BoxShape3D.new()
+				block.size = Vector3(panel.z,panel.w,2)
+				flank.shape = block
+				flank.rotation = wcs.rotation
+				flank.position = wcs.position + wcs.basis * Vector3(panel.x,panel.y-14,0)
+				floor_.add_child(flank)
+			wcs.free()
+		else:
+			floor_.add_child(wcs)
 	cave_chamber.add_child(floor_)
 	_cavern_shell(c)
 	_chamber_threshold_rock(c)
@@ -670,6 +686,11 @@ func _cavern() -> void:
 	CHAMBER_BELLS.new().hang(cave_chamber,bell_anchors)
 	CHAMBER_FEEDERS.dress(cave_chamber,c,lake)
 	_mark_bee_cave_lighting(cave_chamber)
+	var gate := preload("res://scripts/bee_latis_gate.gd").new()
+	gate.name = "GrandBeeLatisGate"
+	gate.position = ROYAL_PATH.ORIGIN
+	gate.rotation.y = ROYAL_PATH.YAW
+	cave_chamber.add_child(gate)
 
 
 ## The cave's own light, like the concept: no sun down here (the cave is on its own light layer, CAVE_LAYER,
@@ -843,6 +864,8 @@ func _cavern_shell(center: Vector3) -> void:
 ## The continuous tunnel already supplies the ceiling in this collar; avoid
 ## drawing the back of the independent chamber shell through its passage.
 static func _emit_cavern_roof(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,center:Vector3)->void:
+	if ROYAL_PATH.behind_arch((a+b+c)/3.0):
+		return
 	var bank_z:=center.z+CAVE_R
 	var near:=minf(a.z,minf(b.z,c.z))
 	var far:=maxf(a.z,maxf(b.z,c.z))

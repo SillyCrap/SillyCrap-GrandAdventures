@@ -14,6 +14,8 @@ const STONE:=Color("#9b9277")
 const HALF_WIDTH:=1.88
 const RAIL_H:=1.62
 
+## Only the live city supplies a floor and onward spans beyond the last pier.
+var joins_plaza := false
 var _floor:=PackedVector3Array()
 var _tiles:SurfaceTool
 var _trim:SurfaceTool
@@ -93,7 +95,7 @@ func _segment(i:int)->void:
 		_beam(_stone,start+Vector3.DOWN*.23,end+Vector3.DOWN*.23,.20,.45,STONE.darkened(.24))
 		if not terminal:
 			_beam(_trim,start+Vector3.DOWN*.35,end+Vector3.DOWN*.92,.16,.21,GOLD.darkened(.31))
-	if i==ROUTE.size()-2:
+	if i==ROUTE.size()-2 and not joins_plaza:
 		_rail(bl,br)
 
 func _rail(a:Vector3,b:Vector3)->void:
