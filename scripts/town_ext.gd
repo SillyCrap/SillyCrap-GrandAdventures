@@ -101,6 +101,7 @@ func _street() -> void:
 	gate.position = Vector3(0, 0, STREET_Z0 + 1.5)
 	add_child(gate)
 	_lookout()
+	preload("res://scripts/props/lantern_lookout_nooks.gd").install(self)
 
 
 static func _lane_x(z: float) -> float:

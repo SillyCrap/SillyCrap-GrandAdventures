@@ -180,12 +180,14 @@ Apply the erosion pass across **all mountains and rocks**, not just the first sc
 
 ## Location ratings · 10/10 target for every area
 
+[Current grade breakdown and pass order](location-grade-evidence.md).
+
 These are the latest **recorded concept-art grades**, not progress percentages, and not necessarily grades of the pinned APK. **Provisional** means scoped or isolated evidence; **carried forward / historical** means it needs a fresh check. **Not graded** means there is no defensible score yet, not 0/10. Normal gameplay views, route logic, local construction and signs of life all count. Use the [scoring rubric and review evidence](https://github.com/SillyCrap/SillyCrap-GrandAdventures/blob/dot/post-preview23-fixes/docs/world-area-fidelity.md) to update this table after each pass.
 
 | Location | Current / 10 | What keeps it from 10/10 |
 | --- | --- | --- |
 | Lantern Town main hub / commons | **6.9** · provisional | Fresh commons approach; vary the retaining walls and cliff without closing lanes. |
-| Lantern Town playable lower street and lookout rail | Not graded | Walk the restored lower street and check the rail on the current revision. |
+| Lantern Town playable lower street and lookout rail | **7.4** · provisional | The real plaza-to-rail walk passed. Two off-lane rest nooks use seated benches, stone crate bases and pinned wind-tossed wool; three central approaches and guard rays passed. Scoped desktop views only; review interior links, NPC stops and handheld view next. |
 | Lantern Town south skyline | **7.4** · provisional, scenery | Break repeating roofs and parallel terraces; fit them into the rock. |
 | West Pass | Not graded | Review both directions, foot clearance and scenic framing. |
 | Ice Canyon | Not graded | Review ice, walkability and visible versus physical boundaries. |
