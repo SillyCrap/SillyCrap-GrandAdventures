@@ -3,6 +3,7 @@ class_name BearWharf
 ## The cold end of the Gloom crossing. The western end is a trestle, the eastern end
 ## bites into the north shoulder of Bear's Peak. Riders arrive here, not in the arena.
 const HARBOR_ART := preload("res://scripts/dock_harbor_art.gd")
+const WINDOW_ROOMS := preload("res://scripts/visual/window_rooms.gd")
 # Re-seat only the landing and working wharf toward the gorge. The old inland
 # trailhead is a stable anchor for both the existing summit path and save data.
 const ROCK_LEDGE_SHIFT := Vector3(-8.5, 0.0, -2.0)
@@ -370,11 +371,15 @@ func _shelter(frame: StaticBody3D, at: Vector3) -> void:
 	for z: float in [-1.64,1.64]:
 		art.box(Vector3(0,2.64,z),Vector3(5.17,0.24,0.28),beam)
 		art.box(Vector3(0,2.80,z),Vector3(5.26,0.09,0.30),copper)
+	var refuge_panes := SurfaceTool.new()
+	refuge_panes.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for x: float in [-1.68,1.68]:
 		art.box(Vector3(x,1.16,1.58),Vector3(1.49,2.18,0.11),beam)
-		art.box(Vector3(x,1.72,1.50),Vector3(1.28,0.85,0.05),Mats.paper(0.56))
+		WINDOW_ROOMS.add_pane(refuge_panes,Vector3(x,1.72,1.473),1.28,.85,
+			Basis(Vector3.UP,PI),false,x*.59,false,WINDOW_ROOMS.REFUGE)
 		for i in 4:
 			art.box(Vector3(x+0.36-float(i)*0.24,1.72,1.465),Vector3(0.037,0.9,0.055),copper)
+	WINDOW_ROOMS.install(art,refuge_panes)
 	for x: float in [-1.62,1.62]:
 		art.box(Vector3(x,0.42,1.08),Vector3(1.28,0.10,0.64),wood)
 		for z: float in [-0.84,0.84]:

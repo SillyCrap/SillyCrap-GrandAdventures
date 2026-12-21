@@ -3,6 +3,7 @@ class_name CloudDock
 ## Timber terminal at the end of Ridge. The central boarding path and the east shrine exit stay open.
 
 const HARBOR_ART := preload("res://scripts/dock_harbor_art.gd")
+const WINDOW_ROOMS := preload("res://scripts/visual/window_rooms.gd")
 const STONE_FINISH := preload("res://scripts/visual/atlas_stone_material.gd")
 const EAST_STONE_COLOR := preload("res://assets/textures/cloud_dock_stone/footing_albedo.webp")
 const EAST_STONE_NORMAL := preload("res://assets/textures/cloud_dock_stone/footing_normal.webp")
@@ -554,12 +555,16 @@ func _freight_shelter(at: Vector3) -> void:
 		details.box(Vector3(x, 3.09, 0), Vector3(0.29,0.22,6.03), cedar)
 	# Latticed freight-office wall on the uphill side, with a low service
 	# counter and two lit windows; no wall crosses the walking aisles.
+	var office_panes := SurfaceTool.new()
+	office_panes.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for section: float in [-1.45,1.45]:
 		details.box(Vector3(2.31,1.20,section),Vector3(0.14,2.35,2.45),dark)
-		details.box(Vector3(2.217,1.79,section),Vector3(0.065,0.91,1.77),Mats.paper(0.58))
+		WINDOW_ROOMS.add_pane(office_panes,Vector3(2.182,1.79,section),1.77,.91,
+			Basis(Vector3.UP,-PI*.5),false,section*.41,false,WINDOW_ROOMS.FREIGHT)
 		for step in 5:
 			details.box(Vector3(2.169,1.79,section+(float(step)-2.0)*0.35),Vector3(0.075,0.98,0.045),cedar)
 		details.box(Vector3(2.171,1.79,section),Vector3(0.075,0.055,1.81),cedar)
+	WINDOW_ROOMS.install(body,office_panes)
 	details.box(Vector3(1.89,1.02,0), Vector3(0.70,0.13,5.47), Mats.wood())
 	# Unequal gold freight slopes and a long lantern monitor. This is a
 	# cargo transfer shed, not a pagoda with crates placed underneath.

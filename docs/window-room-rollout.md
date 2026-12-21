@@ -12,7 +12,7 @@ for them.
   guild/tea/dry-goods joinery, Lantern Pass and Frostbite closed shelters,
   and the Wind-Bell stock-house template. Narrow stone vents and already
   opaque screens remain separate. Custom destinations still need a window
-  audit, including the tavern, club, handmade dock buildings, Bee-latis,
+  audit, including the tavern, club, Bee-latis,
   and the Spires interiors. No universal material swap.
 - One opaque shader on the window plane draws a side wall, floor, painted
   backdrop and foreground ledge. The view ray is per camera, so two seats
@@ -31,6 +31,24 @@ for them.
 - One shared authored SVG atlas with mipmaps; no secondary camera, viewport,
   transparency pass, or room geometry. Existing doors, collision, roofs
   and interior entry points are unchanged.
+
+## Custom windows: Cloud Dock and Bear Wharf
+
+- Cloud Dock's covered dispatch hall now looks into a freight clerk's room:
+  a painted dolphin crossing chart, route pins, manifest, drawers and a
+  loop of rope. A ram dispatcher inspired by Dockmaster Wu checks the chart; it’s an
+  ambient animation, not a new NPC or a change to Wu's route. The real public boarding aisle stays open. The high monitor
+  remains a glowing screen rather than showing a tiny duplicate room.
+- The Bear Wharf refuge's two existing backed windows show old practice
+  gloves, a kettle and a folded blanket. A bundled bear warms up with a mug.
+  Exterior frost is stronger here
+  than at the dispatch hall. The shelter and its access path remain real;
+  no sightline into the walkable shelter was filled in.
+- The art uses two additional panels in the same shared window atlas.
+  `tests/window_harbor_sites_qa.gd` verifies both room variants in the
+  playable world. For tighter render budgets, `tests/window_harbor_crop_views.gd`
+  captures each production harbor builder with a cropped terrain backdrop;
+  those images are site previews rather than full-map screenshots.
 
 ## Checks
 

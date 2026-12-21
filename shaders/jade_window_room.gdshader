@@ -47,6 +47,16 @@ float glass_noise(highp vec2 p) {
 		mix(glass_hash(i+vec2(0.,1.)),glass_hash(i+vec2(1.)),f.x),f.y);
 }
 
+float soft_oval(vec2 p, vec2 c, vec2 radius) {
+	return 1.0-smoothstep(.91,1.09,length((p-c)/radius));
+}
+
+float soft_arm(vec2 p, vec2 a, vec2 b, float r) {
+	vec2 ab=b-a;
+	float t=clamp(dot(p-a,ab)/max(.0001,dot(ab,ab)),0.,1.);
+	return 1.-smoothstep(r-.005,r+.006,length(p-mix(a,b,t)));
+}
+
 void fragment() {
 	vec3 wall_normal = normalize(NORMAL);
 	vec3 v_up = normalize((VIEW_MATRIX*vec4(0.,1.,0.,0.)).xyz);
@@ -66,8 +76,8 @@ void fragment() {
 	float back_hit = 1./dir.z;
 	float hit = min(back_hit,min(axis_hit.x,axis_hit.y));
 	vec3 p = start+dir*hit;
-	float version = step(.50,room_seed.y);
-	vec2 art_uv = vec2(.5*version+.5*clamp(p.x,.006,.994),1.-clamp(p.y,.006,.994));
+	float version = clamp(floor(room_seed.y*3.+.5),0.,3.);
+	vec2 art_uv = vec2(.25*version+.25*clamp(p.x,.008,.992),1.-clamp(p.y,.006,.994));
 	vec3 back = texture(painted_rooms,art_uv).rgb;
 	vec3 interior = back;
 	if (back_hit>min(axis_hit.x,axis_hit.y)) {
@@ -89,26 +99,64 @@ void fragment() {
 	float cycle = mod(time_local,26.);
 	float enter = smoothstep(4.,6.2,cycle);
 	float leave = 1.-smoothstep(13.8,16.4,cycle);
-	float move_amount = enter*leave*(1.-version);
+	bool dock = version>1.5 && version<2.5;
+	bool bear = version>2.5;
+	float move_amount = enter*leave*(version<.5 || dock || bear ? 1.0 : 0.0);
 	float figure_t = .58/dir.z;
 	float shadow = 0.0;
 	if (figure_t<hit && move_amount>.001) {
 		vec2 f = start.xy+dir.xy*figure_t;
-		float across = mix(.05,.95,smoothstep(4.,16.4,cycle));
-		vec2 q = f-vec2(across,.38+.013*sin(time_local*3.7));
-		float head = 1.-smoothstep(.047,.060,length(q-vec2(.012,.239)));
-		float body = 1.-smoothstep(.068,.080,length((q-vec2(.0,.066))*vec2(1.05,.56)));
-		float ears = 1.-smoothstep(.015,.026,length((vec2(abs(q.x-.014)-.030,q.y-.292))*vec2(1.2,.67)));
-		head=max(head,ears*.92);
-		shadow = max(head,body)*move_amount*step(.245,f.y);
-		interior = mix(interior,vec3(.115,.077,.053),shadow*.83);
+		float working = smoothstep(7.2,8.1,cycle)*(1.-smoothstep(11.9,13.1,cycle));
+		float across = dock || bear ?
+			mix(mix(.03,.52,smoothstep(4.,8.1,cycle)),.97,smoothstep(12.2,16.4,cycle)) :
+			mix(.05,.95,smoothstep(4.,16.4,cycle));
+		vec2 q = f-vec2(across,.38+.013*sin(time_local*3.7)*(1.-working));
+		float head = soft_oval(q,vec2(.012,.239),vec2(.052,.055));
+		float body = soft_oval(q,vec2(.0,.066),vec2(.078,.139));
+		float ears = soft_oval(vec2(abs(q.x-.014),q.y),vec2(.030,.292),vec2(.019,.030));
+		vec3 coat = vec3(.115,.077,.053);
+		vec3 face = coat;
+		float arm = 0.;
+		float prop = 0.;
+		vec3 prop_tint = vec3(.83,.64,.38);
+		if (dock) {
+			// Wu's curled horns, slate coat, and a hand at the chart.
+			vec2 hp = vec2(abs(q.x-.011),q.y);
+			ears = soft_oval(hp,vec2(.055,.267),vec2(.034,.042))
+				*(1.-soft_oval(hp,vec2(.063,.267),vec2(.017,.024)));
+			head=max(head,soft_oval(q,vec2(.052,.223),vec2(.041,.030)));
+			vec2 hand = vec2(.082+.069*working,.017+.203*working);
+			arm=soft_arm(q,vec2(.058,.14),hand,.022);
+			prop=rect_mask(q-hand,vec2(-.027,-.039),vec2(.031,.039))*working;
+			coat=vec3(.19,.29,.30);
+			face=vec3(.50,.43,.31);
+		} else if (bear) {
+			// A bundled guest: round bear ears, scarf and a raised mug.
+			head=soft_oval(q,vec2(.008,.229),vec2(.066,.065));
+			ears=soft_oval(vec2(abs(q.x-.008),q.y),vec2(.048,.279),vec2(.026,.031));
+			body=soft_oval(q,vec2(0.,.063),vec2(.102,.150));
+			vec2 paw=vec2(.105-.036*working,.015+.151*working);
+			arm=soft_arm(q,vec2(.074,.12),paw,.029);
+			prop=soft_oval(q,paw+vec2(.018,.030),vec2(.023,.029));
+			float scarf=rect_mask(q,vec2(-.075,.145),vec2(.077,.179));
+			coat=mix(vec3(.235,.29,.27),vec3(.44,.123,.079),scarf);
+			face=vec3(.31,.18,.114);
+			prop_tint=vec3(.60,.65,.49);
+		}
+		float clip_amount=move_amount*smoothstep(.239,.251,f.y);
+		shadow = max(max(head,ears),max(body,arm))*clip_amount;
+		interior=mix(interior,coat,max(body,arm)*clip_amount*.93);
+		interior=mix(interior,face,max(head,ears)*clip_amount*.94);
+		interior=mix(interior,prop_tint,prop*clip_amount*.88);
 	}
 	float lamp_wobble = .965+.020*sin(time_local*3.07)+.015*sin(time_local*5.13+seed*TAU);
 	float lamp = 1.-smoothstep(.10,.92,length((p.xy-vec2(.54,.66))*vec2(.80,1.1)));
 	float lamp_on = mix(.24,.98,dusk)*lamp_wobble*(1.-shadow*.31);
 	vec3 day_lit = interior*vec3(.91,1.02,1.18)*(.69+.16*p.y);
-	vec3 lamp_lit = interior*vec3(1.22,.79,.46)*(.57+.46*lamp)
-		+ vec3(.28,.12,.037)*lamp*lamp_on;
+	vec3 lamp_tint = version>2.5 ? vec3(1.23,.90,.61) :
+		(version>1.5 ? vec3(1.05,.87,.69) : vec3(1.22,.79,.46));
+	vec3 lamp_lit = interior*lamp_tint*(.57+.46*lamp)
+		+ lamp_tint*vec3(.23,.145,.07)*lamp*lamp_on;
 	vec3 lit = mix(day_lit,lamp_lit,.17+.75*dusk);
 	// A visible shade sits nearer than the painting and swings gently.
 	float shade_t = .55/dir.z;
