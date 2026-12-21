@@ -106,6 +106,11 @@ orig_bind={j['nodes'][n]['name']:i for i,n in enumerate(rig_joints)}
 node_by_name={n['name']:i for i,n in enumerate(j['nodes'])}
 changes={}
 sides={}
+paw_roll=Rotation.from_rotvec([1.00,0,0]).as_matrix()
+fur_origins=[np.array([.218,0,-.024]),np.array([.249,0,-.026])]
+def paw_space(p,sign,shoulder):
+    return (p@paw_roll.T)*[sign,1,1]+shoulder+[0,-.009,.026]
+
 for side,sign in [('L',-1),('R',1)]:
     shoulder=np.array([.064+sign*.151,.493,.090])
     elbow=shoulder+np.array([sign*.124,-.005,.008])
@@ -117,10 +122,18 @@ for side,sign in [('L',-1),('R',1)]:
     rig_joints.append(wristidx)
     for node,coord,basis in [(upper,shoulder,world(upper)[:3,:3]),(fore,elbow,world(fore)[:3,:3]),(wristidx,wrist,world(fore)[:3,:3])]:
         g=np.eye(4);g[:3,:3]=basis;g[:3,3]=coord;changes[node]=g
+    for fi,local_root in enumerate(fur_origins):
+        node=len(j['nodes'])
+        j['nodes'].append({'name':f'chef_fur{fi}.{side}'})
+        j['nodes'][wristidx].setdefault('children',[]).append(node)
+        rig_joints.append(node)
+        g=changes[wristidx].copy()
+        g[:3,3]=paw_space(local_root,sign,shoulder)
+        changes[node]=g
 new_parent={c:i for i,d in enumerate(j['nodes']) for c in d.get('children',[])}
 for n,g in changes.items():
     par=new_parent[n]
-    local=np.linalg.inv(changes.get(par,world(par)))@g
+    local=np.linalg.inv(changes[par] if par in changes else world(par))@g
     node=j['nodes'][n]
     for k in ['translation','rotation','scale','matrix']:node.pop(k,None)
     node['translation']=local[:3,3].tolist()
@@ -139,6 +152,17 @@ def paint(uv):
     ix=np.minimum((np.abs(uv)%1.0*np.array([tex.shape[1]-1,tex.shape[0]-1])).astype(int),[tex.shape[1]-1,tex.shape[0]-1])
     col=tex[ix[:,1],ix[:,0],:3].astype(float)/255
     return np.where(col<=.04045,col/12.92,((col+.055)/1.055)**2.4)
+def fur_palette():
+    fore=paint(uv[(pos[:,1]<.16)&(pos[:,2]>.14)])
+    feet=fore[(fore[:,0]>.37)&(fore[:,1]/np.maximum(.001,fore[:,0])>.63)]
+    body=paint(uv[(pos[:,0]<-.062)&(pos[:,1]>.145)&(pos[:,1]<.29)&(pos[:,2]>.06)])
+    body=body[(body[:,2]<body[:,1]*.91)&(body[:,1]>body[:,0]*.56)]
+    assert len(feet)>20 and len(body)>20
+    neutral=body.mean(1)
+    swatches=(np.median(feet,axis=0),np.median(body[neutral>=np.quantile(neutral,.62)],axis=0),
+              np.median(body[neutral<=np.quantile(neutral,.29)],axis=0))
+    return swatches
+
 def loops(selected, excluded):
     edges=defaultdict(list)
     for i,tri in enumerate(tri_w):
@@ -163,19 +187,6 @@ def loops(selected, excluded):
                 if len(path)>2:result.append(np.asarray(path))
                 break
     return result
-def transform(points,sign,shoulder):
-    seg,t,delta,_=nearest(points)
-    tang=segments[seg]/lens[seg,None]
-    world_x=np.array([1.,0.,0.])
-    radial=world_x-(tang@world_x)[:,None]*tang
-    radial/=np.linalg.norm(radial,axis=1)[:,None]
-    ortho=np.cross(tang,radial)
-    x=(cum[seg]+t*lens[seg])/(cum[-1])*0.275
-    # Keep each shell's thickness; use the donor's own fur and paw pads.
-    y=(delta*ortho).sum(axis=1)*.82
-    z=(delta*radial).sum(axis=1)*.86
-    dest=shoulder+np.column_stack([sign*x,y,z])
-    return dest,x
 def arm_weights(x,side):
     s=lambda t: np.clip(t,0,1)**2*(3-2*np.clip(t,0,1))
     blend=s((x-.095)/.067)
@@ -183,6 +194,112 @@ def arm_weights(x,side):
     js=np.tile([newbind['upperarm.'+side],newbind['forearm.'+side],newbind['chef_wrist.'+side],0],(len(x),1))
     ws=np.stack([1-blend,blend*(1-paw),blend*paw,np.zeros(len(x))],axis=1)
     return js,ws
+def paw_mesh():
+    """Build one closed paw, then mirror it. Local X follows the forearm.
+    Local Z faces the pads, rotated downward in the assembled neutral pose.
+    """
+    toes=np.array([-.034,-.012,.012,.034])
+    lengths=np.array([.285,.301,.303,.288])
+    def field(q):
+        def e(center, r):
+            r=np.asarray(r)
+            return (np.linalg.norm((q-center)/r,axis=-1)-1)*r.min()
+        def joint(a,b,k):
+            return np.minimum(a,b)-np.maximum(k-np.abs(a-b),0)**2/(4*k)
+        d=e([.180,0,0],[.057,.032,.030])
+        d=joint(d,e([.241,0,0],[.047,.045,.032]),.020)
+        for y,x in zip(toes,lengths):
+            d=joint(d,e([x,y,.004],[.029,.014,.021]),.007)
+        return d
+    step=.0048
+    axes=[np.arange(a,b,step) for a,b in ((.11137,.342),(-.06023,.062),(-.04761,.047))]
+    grid=np.stack(np.meshgrid(*axes,indexing='ij'),axis=-1)
+    dist=field(grid)
+    offsets=np.array([[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]])
+    tets=[(0,1,2,6),(0,2,3,6),(0,3,7,6),(0,7,4,6),(0,4,5,6),(0,5,1,6)]
+    cube=np.stack([dist[i:i+len(axes[0])-1,j:j+len(axes[1])-1,k:k+len(axes[2])-1]
+                   for i,j,k in offsets],axis=-1)
+    verts=[]; faces=[]; cache={}
+    for cell in np.argwhere((cube.min(-1)<0)&(cube.max(-1)>=0)):
+        coords=cell+offsets
+        points=grid[tuple(coords.T)]
+        keys=np.ravel_multi_index(coords.T,dist.shape)
+        vals=cube[tuple(cell)]
+        for tet in tets:
+            ins=[i for i in tet if vals[i]<0]; outs=[i for i in tet if vals[i]>=0]
+            if not ins or not outs:continue
+            def cross(i,j):
+                key=tuple(sorted([keys[i],keys[j]]))
+                if key not in cache:
+                    cache[key]=len(verts)
+                    verts.append(points[i]+(points[j]-points[i])*vals[i]/(vals[i]-vals[j]))
+                return cache[key]
+            if len(ins)==2:
+                a,b,c,d=[cross(i,j) for i in ins for j in outs]
+                faces.extend([[a,b,c],[b,d,c]])
+            else:
+                faces.append([cross(i,j) for i in ins for j in outs])
+    p=np.asarray(verts); f=np.asarray(faces)
+    ctr=p[f].mean(axis=1)
+    eps=np.eye(3)*.0002
+    grad=lambda p: np.stack([field(p+d)-field(p-d) for d in eps],axis=-1)
+    flip=(np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]])*grad(ctr)).sum(1)<0
+    f[flip]=f[flip][:,::-1]
+    n=grad(p); n/=np.maximum(1e-9,np.linalg.norm(n,axis=1)[:,None])
+    # Cream toe tips, tabby wrist, and four digital pads over one central pad.
+    x,y,z=p.T
+    q=np.clip((x-.231+.004*np.sin(y*159+z*66)+.002*np.sin(y*429-z*261))/.038,0,1)
+    q=q*q*(3-2*q)
+    cream,base,dark=fur_palette()
+    grain=1.03+.060*np.sin(y*413+z*512+x*125)+.046*np.cos(y*537-z*239+x*136)
+    stripe=.87*np.exp(-((x-.209+.007*np.sin(y*53+z*88)+.002*np.cos(y*360))/.008)**2)
+    tabby=base*(1-stripe[:,None])+dark*stripe[:,None]
+    c=(tabby*(1-q[:,None])+cream*q[:,None])*grain[:,None]
+    marks=[((x-.243)/.021)**2+(y/(.021+.003*np.cos((x-.243)*101)))**2]
+    marks += [((x-(u+.003))/.015)**2+((y-v)/.010)**2 for v,u in zip(toes,lengths)]
+    pad=np.clip((1.13-np.min(marks,axis=0))/.25,0,1)*np.clip((n[:,2]-.33)/.36,0,1)
+    c=c*(1-pad[:,None])+np.array([.38,.184,.185])*pad[:,None]*grain[:,None]
+    edges=Counter(tuple(sorted((u,v))) for tri in f for u,v in zip(tri,np.roll(tri,-1)))
+    assert set(edges.values())=={2}, 'paw shell must be closed'
+    assert np.min(np.linalg.norm(np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]]),axis=1))>1e-16
+    return p,n,c,f
+
+def paw_fur(p,n,color):
+    """Closed paw stays intact. Low-cost fur tips bend, roots keep their skin weights."""
+    candidates=np.flatnonzero((p[:,0]>.188)&(p[:,0]<.268)&(n[:,2]<-.16))
+    rng=np.random.default_rng(5129)
+    rng.shuffle(candidates)
+    chosen=[]
+    for i in candidates:
+        if any(np.linalg.norm(p[i]-p[j])<.0049 for j in chosen):continue
+        chosen.append(i)
+        if len(chosen)==128:break
+    out=[]; shades=[]; normals=[]; faces=[]; tip_weights=[]; guides=[]
+    for i in chosen:
+        r=p[i]
+        no=n[i]
+        u=np.cross(no,[1.,0.,0.])
+        u/=max(.01,np.linalg.norm(u))
+        v=np.cross(u,no)
+        length=rng.uniform(.0045,.0135)*(1-.35*np.clip((r[0]-.235)/.032,0,1))
+        width=rng.uniform(.0012,.0025)
+        root=r-no*.001
+        mid=r+no*length*.29+v*length*.38
+        tip=r+no*length*.46+v*length*.87
+        a=len(out)
+        # Two crossing, tapered ribbons for an oblique view, not billboard fuzz.
+        for across in (u,(u+v)*.707):
+            out += [root-across*width,root+across*width,mid-across*width*.57,
+                    mid+across*width*.57,tip]
+            tint=color[i]*rng.uniform(.91,1.10)
+            shades.extend([tint*.90,tint*.90,tint,tint,tint*1.09])
+            tip_weights.extend([0.,0.,.34,.34,.81])
+            guides.extend([int(r[0]>.234)]*5)
+            normals.extend([no]*5)
+            faces.extend([[a,a+1,a+2],[a+1,a+3,a+2],[a+2,a+3,a+4]])
+            a+=5
+    return tuple(map(np.asarray,(out,normals,shades,faces,tip_weights,guides)))
+
 def with_normal(p,f):
     n=np.zeros_like(p)
     face=np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]])
@@ -258,25 +375,26 @@ def primitive(p,n,uv1,ids,w,f,mat,colors=None):
     prims.append(z)
 used, remap=np.unique(ix[keep],return_inverse=True)
 primitive(pos[used],nor[used],uv[used],ji[used],jw[used],remap.reshape(-1,3),0)
+paw_p,paw_n,paw_color,paw_f=paw_mesh()
+fur_p,fur_n,fur_c,fur_f,fur_w,fur_g=paw_fur(paw_p,paw_n,paw_color)
 for side,(sign,shoulder,elbow,wrist) in sides.items():
-    used, remap=np.unique(ix[L],return_inverse=True)
-    p,x=transform(pos[used],sign,shoulder)
-    f=remap.reshape(-1,3)
-    # Re-tailor the folded shoulder. The mirrored fur and paw stay as the
-    # donor shell; a clean rolled cuff replaces the collapsed old cloth.
-    f=f[np.mean(x[f],axis=1)>.143]
-    if sign==1:f=f[:,[0,2,1]]
-    arm_used, arm_idx=np.unique(f,return_inverse=True)
-    ids, weights=arm_weights(x[arm_used],side)
-    pp=p[arm_used]
-    primitive(pp,with_normal(pp,arm_idx.reshape(-1,3)),uv[used[arm_used]],ids,weights,arm_idx.reshape(-1,3),0)
-    for loop in loops(L,~L):
-        q,tx=transform(pos[loop],sign,shoulder)
-        if tx.min()<.148:continue
-        if sign==1:loop=loop[::-1];q=q[::-1]
-        cap(loop,q,side)
+    # A paw, not an unbent scan mitten. Four sculpted toes and a palm are
+    # a closed shell; the forearm end slides under the sleeve roll.
+    pp=paw_space(paw_p,sign,shoulder)
+    nn=(paw_n@paw_roll.T)*[sign,1,1]
+    face=paw_f if sign==1 else paw_f[:,::-1]
+    ids,weights=arm_weights(paw_p[:,0],side)
+    caps.append((pp,nn,paw_color,ids,weights,face))
+    gp=paw_space(fur_p,sign,shoulder)
+    gn=(fur_n@paw_roll.T)*[sign,1,1]
+    gi,gw=arm_weights(fur_p[:,0],side)
+    gi[:,-1]=np.where(fur_g==0,newbind['chef_fur0.'+side],newbind['chef_fur1.'+side])
+    gw*=1-fur_w[:,None]
+    gw[:,-1]=fur_w
+    caps.append((gp,gn,fur_c,gi,gw,fur_f if sign==1 else fur_f[:,::-1]))
+
     rings=[(-.035,.069,.065),(.008,.076,.069),(.043,.067,.064),(.097,.059,.056),
-           (.126,.059,.055),(.139,.063,.059),(.162,.057,.052),(.169,.052,.048)]
+           (.126,.059,.055),(.139,.063,.059),(.162,.057,.052),(.169,.052,.048),(.173,.045,.042),(.168,.034,.030),(.162,.026,.024)]
     pp=[]; cc=[]; face=[]
     for si,(span,ry,rz) in enumerate(rings):
         for seg in range(24):
@@ -285,7 +403,8 @@ for side,(sign,shoulder,elbow,wrist) in sides.items():
             pp.append(shoulder+[sign*span,np.cos(t)*(ry+wrinkle)-.015*span,np.sin(t)*(rz+wrinkle)+.052*span])
             rim=si>=5
             hue=np.array([.162,.022,.016]) if rim else np.array([.255,.037,.029])
-            light=.93+.24*np.sin(t+.25)+.10*np.cos(9*t+si)
+            light=.99+.22*np.sin(t+.25)+.095*np.cos(9*t+si)+.078*np.sin(17*t+si*1.40)
+            if si>=8: light*=.76
             cc.append(np.clip(hue*light,0,1))
             if si:
                 a=(si-1)*24+seg; b=(si-1)*24+(seg+1)%24;c=a+24;d=b+24
@@ -305,4 +424,4 @@ data=json.dumps(j,separators=(',',':')).encode()
 data+=b' '*((-len(data))%4)
 out=args.output
 out.write_bytes(struct.pack('<4sII',b'glTF',2,28+len(data)+len(binary))+struct.pack('<I4s',len(data),b'JSON')+data+struct.pack('<I4s',len(binary),b'BIN\0')+binary)
-print('patched boundary loops',len(caps),'new skinned joints',len(rig_joints), 'prototype vertices', sum(j['accessors'][p['attributes']['POSITION']]['count'] for p in prims),out)
+print('repaired mesh pieces',len(caps),'new skinned joints',len(rig_joints), 'prototype vertices', sum(j['accessors'][p['attributes']['POSITION']]['count'] for p in prims),out)

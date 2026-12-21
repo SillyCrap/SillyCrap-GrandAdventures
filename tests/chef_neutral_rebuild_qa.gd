@@ -30,7 +30,7 @@ func run() -> void:
 	var rig := candidate.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
 	print("Bones ",rig.get_bone_count(),"; custom wrist indices ",rig.find_bone("chef_wrist.L"),", ",rig.find_bone("chef_wrist.R"))
 	var body := candidate.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-	assert(body.skin.get_bind_count() == 18)
+	assert(body.skin.get_bind_count() == 22)
 	var face_bone := rig.find_bone("head")
 	var face_before := rig.get_bone_global_pose(face_bone)
 	var w_before := {}
@@ -60,8 +60,8 @@ func run() -> void:
 		w_before[side] = c
 
 	var dir := OS.get_environment("CHEF_NEUTRAL_DIR")
-	for i in 4:
-		var p := [Vector3(.067,.54,3.6),Vector3(2.24,.76,3.3),Vector3(-2.38,.65,3.2),Vector3(2.6,.7,3.45)][i] as Vector3
+	for i in 6:
+		var p := [Vector3(.067,.54,3.6),Vector3(2.24,.76,3.3),Vector3(-2.38,.65,3.2),Vector3(2.6,.7,3.45),Vector3(.88,.78,1.40),Vector3(.73,.08,1.45)][i] as Vector3
 		if i==3:
 			for side in ["L","R"]:
 				var fore := rig.find_bone("forearm."+side)
@@ -75,11 +75,51 @@ func run() -> void:
 				var after := rig.get_bone_global_pose(rig.find_bone("chef_wrist."+side)).origin
 				assert(after.distance_to(w_before[side]) > .04)
 			assert(rig.get_bone_global_pose(face_bone).is_equal_approx(face_before))
-			print("CHEF NEUTRAL PASS: 18 bound joints, real shoulder/elbow/wrist chains, wrists move while the head stays fixed. Weighted paw entries: ", wrist_vertices)
-		cam.look_at_from_position(p,Vector3(.067,.53,.03))
+			print("CHEF NEUTRAL PASS: 22 bound joints, real shoulder/elbow/wrist chains, wrists move while the head stays fixed. Weighted paw entries: ", wrist_vertices)
+		if i>=4:
+			for b: int in rig.get_bone_count():
+				rig.reset_bone_pose(b)
+			cam.size = .34
+		cam.look_at_from_position(p,Vector3(.479,.488,.087) if i>=4 else Vector3(.067,.53,.03))
 		cam.make_current()
 		for k in 3:await process_frame
 		if DisplayServer.get_name() != "headless" and not dir.is_empty():
 			await RenderingServer.frame_post_draw
 			assert(root.get_texture().get_image().save_png(dir.path_join("Chef-%d.png"%i))==OK)
+	var fur = load("res://tools/rig/chef_fur_preview.gd").new()
+	var fur_bend := {}
+	for side: String in ["L","R"]:
+		var guide := rig.find_bone("chef_fur1." + side)
+		assert(guide >= 0 and rig.get_bone_parent(guide) == rig.find_bone("chef_wrist." + side))
+		var guide_bind := -1
+		for b in body.skin.get_bind_count():
+			if body.skin.get_bind_name(b) == "chef_fur1." + side or body.skin.get_bind_bone(b) == guide:
+				guide_bind = b
+				break
+		assert(guide_bind >= 0)
+		var tuft_tip_entries := 0
+		for surface in body.mesh.get_surface_count():
+			var arrays := body.mesh.surface_get_arrays(surface)
+			for k in arrays[Mesh.ARRAY_BONES].size():
+				if arrays[Mesh.ARRAY_BONES][k] == guide_bind and float(arrays[Mesh.ARRAY_WEIGHTS][k]) > .7:
+					tuft_tip_entries += 1
+		assert(tuft_tip_entries >= 20)
+		fur_bend[side] = rig.get_bone_pose_rotation(guide)
+	fur.step(rig, 1.0/60.0)
+	for k: int in 20:
+		candidate.position.z += .023
+		fur.step(rig, 1.0/60.0)
+	for side: String in ["L","R"]:
+		var guide := rig.find_bone("chef_fur1." + side)
+		assert(rig.get_bone_pose_rotation(guide).angle_to(fur_bend[side]) > .07)
+	for k: int in 90:
+		fur.step(rig, 1.0/60.0)
+	for side: String in ["L","R"]:
+		var guide := rig.find_bone("chef_fur1." + side)
+		assert(rig.get_bone_pose_rotation(guide).angle_to(fur_bend[side]) < .005)
+	candidate.position.z += 100.0
+	fur.step(rig, 1.0/60.0)
+	for side: String in ["L","R"]:
+		assert(rig.get_bone_pose_rotation(rig.find_bone("chef_fur1." + side)).angle_to(fur_bend[side]) < .005)
+	print("CHEF FUR PASS: both wrist guides lag under motion, settle at rest, and reset on teleport")
 	quit()
