@@ -139,13 +139,21 @@ func build(terrain: Terrain) -> Node3D:
 	River.CULVERT.place(self, outlet, Vector3(1,0,-0.15), 0.92, "TarnCatchpoolDrain")
 	for k in 3:
 		Kit.place(self,"rocks_b", outlet + Vector3(-0.48 * k,-0.35, -1.15+k*1.14), 0.4 + k * 0.65, 3.3+k*0.17)
+	var shore_pines:=Terrain.pine_kit()
+	var shore_poses:Array[Transform3D]=[]
 	for row: Array in [[Vector2(100,-31),4.3], [Vector2(92,-25),4.7], [Vector2(97,-30),5.3],
 			[Vector2(92,-17),4.1], [Vector2(115,-14),5.6], [Vector2(112,-10),4.1],
 			[Vector2(106,-8),3.2], [Vector2(86,4),4.6], [Vector2(77,12),3.7]]:
 		var p: Vector2 = row[0]
 		var h := terrain.visual_surface_y(p.x,p.y,samples)
-		if h > (TARN.y if p.y < 0.0 else RECEIVER.y) + 0.42:
-			Kit.place(self,"pines",Vector3(p.x,h-0.84,p.y), p.x * 0.49, row[1])
+		if not shore_pines.is_empty() and h>(TARN.y if p.y<0.0 else RECEIVER.y)+.42:
+			var size:float=shore_pines[1]*row[1]
+			var basis:=Basis(Vector3.UP,p.x*.49).scaled(Vector3.ONE*size)
+			var mesh:Mesh=shore_pines[0]
+			var seated:=terrain.glacier_pine_seat(Transform3D(basis,Vector3(p.x,h,p.y)),mesh.get_aabb().size.y,samples)
+			if seated.origin.is_finite():shore_poses.append(seated)
+	if not shore_poses.is_empty():
+		preload("res://scripts/pine_render_chunks.gd").add_to(self,shore_pines[0],shore_poses,"GroundedTarnShorePines")
 	_shore_geology(terrain,samples)
 	preload("res://scripts/glacier_asset_banks.gd").cliff(self,terrain,samples)
 	if not load("res://scripts/glacier_procedural_dressing.gd").install(self,terrain,samples):
@@ -253,8 +261,8 @@ func _lee_pines(terrain: Terrain, samples: PackedVector3Array) -> void:
 		var scale_: float=kit[1]*rng.randf_range(2.5,4.1)
 		var turn:=Basis(Vector3.UP,rng.randf_range(-PI,PI)).scaled(Vector3(scale_*.89,scale_,scale_*.89))
 		var tree: Mesh=kit[0]
-		var root_y:=tree.get_aabb().position.y*scale_
-		transforms.append(Transform3D(turn,Vector3(spot.x,y-root_y-0.19,spot.y)))
+		var seated:=terrain.glacier_pine_seat(Transform3D(turn,Vector3(spot.x,y,spot.y)),tree.get_aabb().size.y,samples)
+		if seated.origin.is_finite():transforms.append(seated)
 	if transforms.is_empty():
 		return
 	preload("res://scripts/pine_render_chunks.gd").add_to(self,kit[0],transforms,"TarnLeePineGrove")

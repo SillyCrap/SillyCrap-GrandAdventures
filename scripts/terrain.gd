@@ -35,6 +35,8 @@ var floors: Array = []              # [x0, z0, x1, z1, y]
 var noise: FastNoiseLite
 var trees: Node3D
 var bushes: Node3D
+var glacier_grounding := {"reseated":0,"culled":0,"pine_stands":0}
+const PROP_SEATING := preload("res://scripts/terrain_prop_seating.gd")
 var rocks: Node3D
 var plants := 0                     # (tests)
 
@@ -578,7 +580,7 @@ func _plant() -> void:
 		for i in bush_xf.size():
 			var xf: Transform3D = bush_xf[i]
 			bush_xf[i] = Transform3D(xf.basis.scaled(Vector3.ONE * (kb[1] as float) * 1.1), xf.origin)
-		bushes = _ground_cover(kb[0], bush_xf, "SnowyBushes")
+		bushes = _ground_cover(kb[0], _glacier_fit_batch(kb[0],bush_xf,jade_surface,true), "SnowyBushes")
 	else:
 		bushes = _instances(_bush_mesh(), bush_xf)
 	var kr := kit_mesh("boulders")
@@ -598,7 +600,7 @@ func _plant() -> void:
 		)
 		for i in rock_xf.size():
 			rock_xf[i] = _seat_jade_verge(rock_xf[i], rock_bounds, jade_surface, true)
-		rocks = _ground_cover(kr[0], rock_xf, "Boulders")
+		rocks = _ground_cover(kr[0], _glacier_fit_batch(kr[0],rock_xf,jade_surface), "Boulders")
 	else:
 		rocks = _instances(_rock_mesh(), rock_xf)
 	var extra_n := 0
@@ -609,6 +611,7 @@ func _plant() -> void:
 		var xfs: Array = []
 		for e in more[kit]:
 			xfs.append(Transform3D((e[0] as Basis).scaled(Vector3.ONE * (km[1] as float) * e[1]), e[2]))
+		xfs = _glacier_fit_batch(km[0],xfs,jade_surface,kit in ["cherry_tree","bamboo","flower_bush"],kit in ["grass_patch","flower_patch"])
 		if StringName(kit) in CULLED_SCATTER:
 			extras[kit] = _ground_cover(km[0], xfs, kit)
 		else:
@@ -685,7 +688,8 @@ func _plant_pine_groups(kit_pine: Array, candidates: Array, surface_vertices: Pa
 		# The clump GLB includes a single flat, wide molded snow shelf. It
 		# cannot follow the Jade pass shoulders or the Bee Cave scree.
 		var bee_scree := _bee_scree_pines(original.origin)
-		if use_clump and (bee_scree or _near_jade_pass(original.origin, 14.0)):
+		var glacier := _glacier_bank(original.origin)
+		if use_clump and (glacier or bee_scree or _near_jade_pass(original.origin, 14.0)):
 			use_clump = false
 		var width_factor := variety.randf_range(0.76, 1.0)
 		var height_factor := lerpf(0.88, 1.03, variety.randf()) if sunlit else lerpf(0.94, 1.04, variety.randf())
@@ -703,6 +707,10 @@ func _plant_pine_groups(kit_pine: Array, candidates: Array, surface_vertices: Pa
 		xf = _seat_jade_verge(xf, selected_mesh.get_aabb(), surface_vertices)
 		if bee_scree:
 			xf = _seat_bee_scree_pine(xf, selected_mesh.get_aabb().size.y, surface_vertices)
+		if glacier:
+			xf = glacier_pine_seat(xf, selected_mesh.get_aabb().size.y, surface_vertices)
+			if not xf.origin.is_finite():
+				continue
 		# Cull only final canopies overlapping the sluice; all random draws
 		# above still run so unrelated trees and ground cover do not change.
 		if GLACIER_TARN.RACE_CANOPY_CLEAR.intersects(xf * selected_mesh.get_aabb()):
@@ -718,6 +726,86 @@ func _plant_pine_groups(kit_pine: Array, candidates: Array, surface_vertices: Pa
 	if not clump_xf.is_empty():
 		_pine_grove(clump_mesh, clump_xf, "SnowyPineClumps")
 
+
+
+## The visible Tarn hillside only. This does not change the hillside height,
+## paths, physics or seeded placements outside the photographed area.
+static func _glacier_bank(at:Vector3)->bool:
+	return at.x>64.0 and at.x<125.0 and at.z>-35.5 and at.z<17.0 and at.y>17.0
+
+
+func glacier_pine_seat(initial:Transform3D, mesh_height:float, surface:PackedVector3Array)->Transform3D:
+	var xf:=initial
+	var height:=initial.basis.y.length()*mesh_height
+	# Try the original grove first, then small steps onto the nearest shelf.
+	# Changing only the stem spacing avoids burying the uphill canopy while
+	# preserving the scale of the tree line.
+	for ring in 4:
+		for i in (1 if ring==0 else 8):
+			var angle:=TAU*float(i)/8.0
+			xf.origin=initial.origin+Vector3(cos(angle),0.,sin(angle))*(.96*ring)
+			var y:=visual_surface_y(xf.origin.x,xf.origin.z,surface)
+			if not is_finite(y) or absf(y-initial.origin.y)>3.1:continue
+			for spread:float in [1.0,.84,.68,.55,.44]:
+				xf.basis=Basis(initial.basis.x*spread,initial.basis.y,initial.basis.z*spread)
+				if GLACIER_TARN.RACE_CANOPY_CLEAR.has_point(Vector3(xf.origin.x,24.,xf.origin.z)):continue
+				var lo:=INF
+				var hi:=-INF
+				var safe:=true
+				for foot:Vector3 in BEE_PINE_FEET:
+					var p:=xf*foot
+					if GLACIER_TARN.water_clear(p.x,p.z) or GLACIER_TARN.trail_sample(p.x,p.z).x<1.40:
+						safe=false
+						break
+					var ground:=visual_surface_y(p.x,p.z,surface)
+					if not is_finite(ground):safe=false;break
+					lo=minf(lo,ground-p.y)
+					hi=maxf(hi,ground-p.y)
+				if safe and hi-lo<=clampf(height*.16,.30,.82):
+					xf.origin.y+=lo-.055
+					glacier_grounding.reseated+=1
+					glacier_grounding.pine_stands+=1
+					return xf
+	glacier_grounding.culled+=1
+	return Transform3D(initial.basis,Vector3(INF,INF,INF))
+
+
+func _glacier_fit_batch(mesh:Mesh, source:Array, surface:PackedVector3Array, rooted:=false, mat:=false)->Array:
+	var result:Array=[]
+	var feet:=PackedVector3Array()
+	var height_at:=func(q:Vector2)->float:return visual_surface_y(q.x,q.y,surface)
+	for tf:Transform3D in source:
+		if not _glacier_bank(tf.origin):
+			result.append(tf)
+			continue
+		if feet.is_empty():feet=PROP_SEATING.supports(mesh,.21 if rooted or mat else .33)
+		var center:=tf.origin
+		var bounds:=mesh.get_aabb()
+		var world_height:float=bounds.size.y*tf.basis.y.length()
+		var candidate:=tf
+		if mat:
+			var dx:=visual_surface_y(center.x+.28,center.z,surface)-visual_surface_y(center.x-.28,center.z,surface)
+			var dz:=visual_surface_y(center.x,center.z+.28,surface)-visual_surface_y(center.x,center.z-.28,surface)
+			var normal:=Vector3(-dx,.56,-dz).normalized()
+			if normal.y<.74:
+				glacier_grounding.culled+=1
+				continue
+			candidate.basis=Basis(Quaternion(Vector3.UP,normal))*tf.basis
+		var fitted:=false
+		var basis:=candidate.basis
+		var origin:=candidate.origin
+		for width:float in [1.0,.82,.65,.52]:
+			candidate.basis=Basis(basis.x*width,basis.y,basis.z*width)
+			candidate.origin=origin
+			var fit:=PROP_SEATING.fit(candidate,feet,height_at,.04 if rooted else .023,clampf(world_height*.38,.16,.73),rooted)
+			if not is_finite(fit.x):continue
+			candidate.origin.y+=fit.x
+			fitted=true
+			glacier_grounding.reseated+=1
+			result.append(candidate)
+			break
+		if not fitted:glacier_grounding.culled+=1
+	return result
 
 
 ## The scarp above Bee Cave. Outside it, retain the original scatter and
