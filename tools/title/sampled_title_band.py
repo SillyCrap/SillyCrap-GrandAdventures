@@ -10,7 +10,7 @@ from scipy.signal import butter, sosfilt
 
 
 class SessionBand:
-    def __init__(self, directory, rate):
+    def __init__(self, directory, rate, instruments=("guitar", "bass", "drums")):
         self.rate = rate
         dll = C.CDLL(find_library("fluidsynth") or "libfluidsynth.so.3")
 
@@ -36,7 +36,7 @@ class SessionBand:
         self.render = wrap("fluid_synth_write_float", integer, handle, integer,
                            handle, integer, integer, handle, integer, integer)
         self.banks = {}
-        for key in ("guitar", "bass", "drums"):
+        for key in instruments:
             path = Path(directory, key + ".sf2")
             data = path.read_bytes()
             p = data.index(b"phdr")

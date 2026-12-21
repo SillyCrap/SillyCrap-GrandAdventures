@@ -10,7 +10,7 @@ Native regression: `godot --headless --path . --script tests/boots_pants_party_q
 
 ## Original club music
 
-The deck and both floors use an original 112 BPM track: 32 bars (68.57 s) with a deep kick and sub-bass, claps, quiet syncopated chord stabs, a stripped-back middle, and descending drum fills. No commercial recording or samples. Rebuild with `python tools/bake_boots_pants_beat.py` (NumPy and FFmpeg).
+The deck and both floors use an original 112 BPM groove: 32 bars (68.57 s), using just a recorded acoustic kit and electric bass. The deep kick leads, with quiet hats and descending floor-tom fills. No synthesized instruments or commercial samples. [Sources and rebuild instructions](../assets/music/BOOTS_PANTS_SOURCES.md).
 
 The track feeds the Music bus at −15 dB before the game's Music slider. Outside the hall it gradually fades in over the approach and passes through a 105 Hz low-pass filter, so players hear the bass through the walls. Entering either floor opens the filter smoothly without restarting the loop. The balcony and outdoor dance deck stay muffled. One shared mix follows the strongest nearby local seat, never stacks louder when two arrive, ignores remote avatars, and fades/stops when everyone leaves. An online guest's own viewed character is eligible. It resumes its position on return. This is localized proximity-gating over shared machine speakers, not separate audio outputs for local split-screen players.
 
