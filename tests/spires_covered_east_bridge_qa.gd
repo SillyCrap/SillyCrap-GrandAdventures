@@ -40,8 +40,11 @@ func run() -> void:
 		center.to_global(Vector3(11.03,2.3,-8.9))]
 	for t:float in [.12,.34,.52,.71,.88,1.0]:
 		route.append(bridge.route_point(t))
+	# End on East Homes' sheltered gallery. A straight segment to its
+	# lower terrain pad cuts through the existing solid checkpoint bowl
+	# and wall and is not part of the covered bridge walk.
 	for p:Vector3 in [Vector3(-10.42,2.3,-8.76),Vector3(-8.75,2.3,-8.21),
-		Vector3(0.,2.3,-8.21),Vector3.ZERO]:
+		Vector3(0.,2.3,-8.21)]:
 		route.append(east.to_global(p))
 	for id:int in [1,2]:
 		var hero:CharacterBody3D=game.player(id).pet
@@ -64,7 +67,7 @@ func run() -> void:
 					quit(7);return
 			if back:
 				route.reverse()
-		print("COVERED EAST BRIDGE PASS ",hero.char_name," walked from stock center pad to stock east pad and back")
+		print("COVERED EAST BRIDGE PASS ",hero.char_name," walked from the stock center pad to the East Homes gallery and back")
 	print("COVERED EAST BRIDGE PASS 303 floor samples, 42 guard rays, both original ropes and west wind markers")
 	game.queue_free()
 	await process_frame
