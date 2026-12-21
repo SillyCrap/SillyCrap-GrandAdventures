@@ -122,9 +122,12 @@ func build() -> MountainLevel:
 		campfires.append(c)
 	for p in [Vector3(-8.5, 1.2, 6.0), Vector3(12, 1.2, -6), Vector3(0, 2.4, -22), Vector3(-11, 3.8, -32),
 			Vector3(-3, SHELF_TOP - 2.0, CLIFF_Z + 1.0), Vector3(-4, 9.6, -66), Vector3(10, 9.6, -56),
-			Vector3(0, 10.6, -94), Vector3(9, 9.6, -108), Vector3(-2.5, 9.2, CHASM_Z1 - 2.5),
+			Vector3(9, 9.6, -108), Vector3(-2.5, 9.2, CHASM_Z1 - 2.5),
 			Vector3(-9, 9.6, -132), Vector3(0, 11.0, -155), Vector3(-8, 14.3, -184)]:
 		add_child(HoneyPot.new().build(p))
+	# Keep the reward after the ice, but not in the only straight walking lane.
+	# Its original positional key keeps prior collection state valid.
+	add_child(HoneyPot.new().build(Vector3(-2.05, 10.6, -94), "pot:0:-9400"))
 
 	_town()
 	town_ext = TownExt.new()                                       # the lower street, the valley city, cliff temples

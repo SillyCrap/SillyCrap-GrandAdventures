@@ -18,7 +18,8 @@ static func capture(main: Node) -> Dictionary:
 	for n in main.get_tree().get_nodes_in_group("honey"):
 		if n is HoneyPot and main.is_ancestor_of(n) and not n.is_queued_for_deletion():
 			snapshot[n.collectible_id] = "pot"
-			legacy.append([n.authored_world_site.x, n.authored_world_site.z])
+			var point := _legacy_point(n.collectible_id, n.authored_world_site)
+			legacy.append([point.x, point.y])
 	# A thief who already made it back to the den consumed the honey. If the
 	# chase was still active, restore one loose drop at the original pot.
 	for n in main.get_tree().get_nodes_in_group("folk"):
@@ -34,7 +35,8 @@ static func capture(main: Node) -> Dictionary:
 		if cargo.get("carrying", false) and sites.has(id) and snapshot[id] == "taken" and anchor is Vector3 and anchor.is_finite():
 			snapshot[id] = [anchor.x, anchor.y, anchor.z]
 			var origin: Vector3 = sites[id]
-			legacy.append([origin.x, origin.z])
+			var point := _legacy_point(id, origin)
+			legacy.append([point.x, point.y])
 	for n in main.get_tree().get_nodes_in_group("authored_honey_drop"):
 		if n is HoneyDrop and main.is_ancestor_of(n) and not n.collected and not n.is_queued_for_deletion():
 			var pos: Vector3 = (n.get_parent() as Node3D).to_global(n.persistence_position)
@@ -46,7 +48,8 @@ static func capture(main: Node) -> Dictionary:
 			# Old builds can at least restore an intact pot for a pending drop.
 			if sites.has(n.collectible_id):
 				var at: Vector3 = sites[n.collectible_id]
-				legacy.append([at.x, at.z])
+				var point := _legacy_point(n.collectible_id, at)
+				legacy.append([point.x, point.y])
 	for drop in main.get_tree().get_nodes_in_group("recoverable_pouch_honey"):
 		if drop is HoneyDrop and main.is_ancestor_of(drop) and not drop.collected and not drop.is_queued_for_deletion():
 			pouch_credit += 1
@@ -73,8 +76,16 @@ static func restore(main: Node, data: Dictionary) -> void:
 					var drop := HoneyDrop.new().build((n.get_parent() as Node3D).to_local(pos), n.collectible_id)
 					n.get_parent().add_child(drop)
 					_retire(n)
-		elif not legacy.any(func(xz): return Vector2(n.authored_world_site.x, n.authored_world_site.z).distance_to(Vector2(xz[0], xz[1])) < 0.5):
+		elif not legacy.any(func(xz): return _legacy_point(n.collectible_id, n.authored_world_site).distance_to(Vector2(xz[0], xz[1])) < 0.5):
 			_retire(n)
+
+# Coordinate IDs encode the original old-format honey_left key. Explicitly
+# retaining that ID when a pot is moved must also preserve legacy saves.
+static func _legacy_point(id: String, current_site: Vector3) -> Vector2:
+	var parts := id.split(":")
+	if parts.size() == 3 and parts[0] == "pot" and parts[1].is_valid_int() and parts[2].is_valid_int():
+		return Vector2(int(parts[1]), int(parts[2]))*.01
+	return Vector2(current_site.x, current_site.z)
 
 static func _retire(pot: HoneyPot) -> void:
 	pot.broken = true

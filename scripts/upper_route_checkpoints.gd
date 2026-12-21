@@ -14,7 +14,10 @@ const SITES := [
 	["GlacierOverlookSpurFire", Vector3(70.42, 22.735, 0.0186), 2.2, "glacier_overlook"],
 	["CloudDockApproachFire", Vector3(55, 32, -58), 3.0, "cloud_dock"],
 	["HiddenShrineSpurFire", Vector3(96.521, 37.135, -55.379), 2.4, "medusa_shrine"],
-	["IceCanyonApproachFire", Vector3(0.325, 8.4, -86.437), 2.3, "ice_canyon"],
+	# The fire's bowl is solid: tuck it right into the shoulder, where its
+	# trigger still reaches the worn centerline. Keep all five respawn pads
+	# together on the wide, open approach, short of the ice and the bowl.
+	["IceCanyonApproachFire", Vector3(2.08, 8.4, -83.95), 2.3, "ice_canyon", Vector3(0, 8.4, -81.7)],
 	["WindBellFortressFire", Vector3(-72, 79, -486), 2.5, "wind_bell"],
 	["SpiresCenterFire", Vector3(54.675, 105, -594.563), 2.8, "frost_spires"],
 	["AlfsPlateauFarmFire", Vector3(197, 115.45, -633.5), 2.8, "alfs_plateau"],
@@ -55,6 +58,9 @@ const LEGACY := [
 	["chasm_approach", Vector3(6, 8.4, -104), Vector3(6, 8.4, -104)],
 	["chasm_exit", Vector3(-6, 8.4, -140), Vector3(-6, 8.4, -140)],
 ]
+# Save files identify checkpoints by their old spawn-center coordinates.
+# Keep that center as an alias for the corrected Ice Canyon return pads.
+const OLD_ICE_CANYON_CENTER := Vector3(.325, 8.915, -86.437)
 const SOLID := 1
 const FIVE_FEET := [
 	Vector2(1.5, 0.45), Vector2(-1.5, 0.45), Vector2(-1.5, 1.98),
@@ -115,6 +121,8 @@ static func install(level: Node3D) -> void:
 		fire.use_summit_wisp = fire.name == &"SummitCampFire"
 		level.add_child(fire)
 		level.campfires.append(fire)
+		if fire.name == &"IceCanyonApproachFire":
+			Game.register_checkpoint_pads(OLD_ICE_CANYON_CENTER, pads)
 		if fire.name == &"SummitCampFire":
 			fire.add_child(preload("res://scripts/summit_flipper_warmers.gd").new())
 
