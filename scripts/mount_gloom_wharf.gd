@@ -63,8 +63,10 @@ func build(center: Vector3, destination: Vector3, lava: ShaderMaterial) -> Vecto
 	_deck(station, 0, 4.25, -7.93, 11.0)
 	_span(station, Vector3(0, -0.08, -11.5), Vector3(0, DECK_Y + 0.16, -7.88), 4.25, false)
 	_span(station, Vector3(0, DECK_Y - 0.03, 10.50), Vector3(0, -0.08, 14.3), 4.25, false)
-	for x in [-2.02, 2.02]:
-		_guard(station, Vector3(x, DECK_Y, -7.90), Vector3(x, DECK_Y, 9.8))
+	# Keep the original wharf guards except at the new Secret Chasm connector.
+	_guard(station, Vector3(2.02, DECK_Y, -7.90), Vector3(2.02, DECK_Y, 9.8))
+	_guard(station, Vector3(-2.02, DECK_Y, -7.90), Vector3(-2.02, DECK_Y, -7.44))
+	_guard(station, Vector3(-2.02, DECK_Y, -3.40), Vector3(-2.02, DECK_Y, 9.8))
 	_survey = HighMountain.new()
 	# The entire approach is walkable; the freight operations only occupy the left apron.
 	_span(station, Vector3(0, -0.08, 20.5), Vector3(0, DECK_Y + 0.17, 23.94), 4.8, false)

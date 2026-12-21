@@ -1,6 +1,5 @@
 extends Node3D
-## Optional foot route: Cliffworks -> Old Survey Walk -> Golden Honey Chasm -> Mount Gloom.
-## Do not replace the standard mine exit or remove the cart-side footway.
+## Optional physical route from Cliffworks and Mount Gloom into the secret rooms.
 const SURVEY := preload("res://scripts/golden_survey_room.gd")
 const CHASM := preload("res://scripts/golden_chasm_room.gd")
 const CHASM_OFFSET := Vector3(16.80,7.30,-107.90)
@@ -9,7 +8,7 @@ var mine
 var gloom
 var survey: Node3D
 var cavern: Node3D
-var stops := {}
+var secret_lines: Array[Node3D] = []
 var events: Array[Array] = []
 
 
@@ -38,15 +37,14 @@ func _connect_landings() -> void:
 	var c_turn := c_base+c_side*6.0
 	var g_turn := g_base+g_side*6.0
 	_landing(c_base+c_side*.75,c_turn+c_side*1.0)
-	_landing(g_base+g_side*1.0,g_turn+g_side*1.0)
-	var inside := POCKET+Vector3(0,0,-1.9)
 	var survey_out := POCKET+Vector3(0,0,-.64)
 	var chasm_tip := POCKET+CHASM_OFFSET+Vector3(24,14.20,-57)
 	var chasm_back := POCKET+CHASM_OFFSET+Vector3(21.0,13.45,-51.75)
-	_door("FromCliffworks",c_turn,c_side,inside,Vector3.FORWARD,"OLD SURVEY WALK")
-	_door("ToCliffworks",survey_out,Vector3.BACK,c_base+c_side*2.05,-c_side,"CLIFFWORKS")
-	_door("ToMountGloom",chasm_tip,Vector3(.49,0,-.87).normalized(),g_base+g_side*2.2,-g_side,"MOUNT GLOOM")
-	_door("FromMountGloom",g_turn,g_side,chasm_back,Vector3(-.49,0,.87).normalized(),"OLD SURVEY WALK")
+	# The Gloom ore trestle is 84cm above its approach. Run the short
+	# connector down from its walking level, and lap onto the actual
+	# Chasm ramp rather than putting a square lip across either path.
+	var wharf_link := g_base+g_side*1.14+Vector3.UP*.84
+	secret_lines = preload("res://scripts/jade_secret_link.gd").build(self,mine.line_hub,c_turn,g_turn,survey_out,chasm_tip,chasm_back,wharf_link)
 	_failsafe()
 	print("GOLDEN_ROUTE fitted from ",c_base," and ",g_base)
 
@@ -76,31 +74,6 @@ func _box(at:Vector3,size:Vector3,finish:Material) -> StaticBody3D:
 	body.add_child(visual)
 	add_child(body)
 	return body
-
-
-func _door(tag:String,world_floor:Vector3,out:Vector3,to:Vector3,face:Vector3,caption:String) -> void:
-	var a:=Area3D.new()
-	a.name=tag
-	a.position=to_local(world_floor)+Vector3.UP*1.32
-	a.rotation.y=atan2(out.x,out.z)
-	a.collision_layer=0
-	a.collision_mask=1
-	var col:=CollisionShape3D.new()
-	var door:=BoxShape3D.new()
-	door.size=Vector3(2.8,2.7,.83)
-	col.shape=door
-	a.add_child(col)
-	a.body_entered.connect(func(b):_transfer(b,tag,to,face))
-	add_child(a)
-	var label_:=Label3D.new()
-	label_.text=caption
-	label_.position=Vector3(0,1.05,0)
-	label_.pixel_size=.006
-	label_.font_size=44
-	label_.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y
-	label_.modulate=Color("#efbc62")
-	a.add_child(label_)
-	stops[tag]={"trigger":world_floor,"arrival":to,"look":face}
 
 
 func _transfer(b,tag:String,to:Vector3,face:Vector3) -> void:

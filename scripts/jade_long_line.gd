@@ -14,7 +14,7 @@ var track := PackedVector3Array()
 var lamps: StandardMaterial3D
 
 
-func build(knots: Array, tint: Color, trim := 0, ash := false) -> StaticBody3D:
+func build(knots: Array, tint: Color, trim := 0, ash := false, open_stations := false) -> StaticBody3D:
 	path = Plan.line(knots)
 	accent = tint
 	lamps = StandardMaterial3D.new()
@@ -37,13 +37,16 @@ func build(knots: Array, tint: Color, trim := 0, ash := false) -> StaticBody3D:
 		var p := path[i]
 		var forward := (path[mini(i+1,path.size()-1)]-path[maxi(0,i-1)]).slide(Vector3.UP).normalized()
 		var right := forward.cross(Vector3.UP)
-		var in_air := (knots==Plan.CLIFF and p.z< -714.) or (knots==Plan.GLOOM and p.x< -213. and p.z> -897.)
+		# Secret routes meet existing walkways from the side. Keep those
+		# level stations open; the enclosed profile resumes beyond the siding.
+		var station := open_stations and (distance<10.0 or p.distance_to(path[-1])<9.0)
+		var in_air := station or (knots==Plan.CLIFF and p.z< -714.) or (knots==Plan.GLOOM and p.x< -213. and p.z> -897.)
 		var span_depth := 0.
 		if p.y < 115. and i>12 and i<path.size()-12:
 			span_depth = smoothstep(-.6,.8,sin(distance*.043))*5.6
 		var profile := _profile(p,right,i,distance)
 		if in_air:
-			var boarding := i>path.size()-9
+			var boarding := station or i>path.size()-9
 			var width := 3.28 if boarding else 1.18
 			profile[0] = p-right*width
 			profile[-1] = p+right*width

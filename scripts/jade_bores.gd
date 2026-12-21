@@ -23,10 +23,17 @@ const GLOOM := [
 	Vector3(-219,151,-857),Vector3(-246,168,-878),Vector3(-246,172,-901),
 	Vector3(-237.94,172,-901.786),Vector3(-227.59,172,-902.795)
 ]
+const SECRET := preload("res://scripts/jade_secret_plan.gd")
+const SECRET_CUT_WINDOWS := [
+	Rect2(-261,-820,82,98),
+	Rect2(-262,-310,57,52),
+	Rect2(-222,-1000,260,114),
+]
 const CLEAR := Rect2(-256,-914,125,262)
 const HALF := 3.32
 static var lines := {}
 static var cells := {}
+static var secret_cells := {}
 
 
 static func line(knots: Array) -> PackedVector3Array:
@@ -53,7 +60,8 @@ static func line(knots: Array) -> PackedVector3Array:
 
 
 static func _index() -> void:
-	for route in [DESCENT,CLIFF,GLOOM]:
+	for route in [DESCENT,CLIFF,GLOOM,SECRET.WEST,SECRET.EAST]:
+		var bins := secret_cells if route in [SECRET.WEST,SECRET.EAST] else cells
 		var points := line(route)
 		for i in points.size()-1:
 			var a := points[i]
@@ -63,28 +71,34 @@ static func _index() -> void:
 			for x in range(lo.x,hi.x):
 				for z in range(lo.y,hi.y):
 					var key := Vector2i(x,z)
-					if not cells.has(key):
-						cells[key] = []
-					cells[key].append([a,b])
+					if not bins.has(key):
+						bins[key] = []
+					bins[key].append([a,b])
 
 
 static func contains(p: Vector3, carving := false) -> bool:
-	if carving and ((p.x > -174.4 and absf(p.z+800.)<7.) or (p.x> -227.7 and p.z< -895.)):
-		return false
-	if not carving and p.y>116. and (p.x< -196. or p.z< -889.):
-		return false
 	if cells.is_empty():
 		_index()
 	var key := Vector2i(floori(p.x/20.),floori(p.z/20.))
-	if not cells.has(key):
+	if secret_cells.has(key) and _contains_segments(secret_cells[key],p,carving):
+		return true
+	if carving and ((p.x > -174.4 and absf(p.z+800.)<7.) or (p.x > -227.7 and p.z< -895.)):
 		return false
+	if not carving and p.y>116. and (p.x< -196. or p.z< -889.):
+		return false
+	return cells.has(key) and _contains_segments(cells[key],p,carving)
+
+
+static func _contains_segments(segments: Array,p: Vector3,carving: bool)->bool:
 	var radius := HALF+.13 if carving else 5.3
-	for segment in cells[key]:
+	for segment in segments:
 		var a: Vector3 = segment[0]
 		if absf(p.y-a.y)>10.:
 			continue
 		var b: Vector3 = segment[1]
 		var d := (b-a).slide(Vector3.UP)
+		if d.length_squared()<.000001:
+			continue
 		var t := clampf((p-a).dot(d)/d.length_squared(),0.,1.)
 		var v := p-a.lerp(b,t)
 		if v.x*v.x+v.z*v.z>radius*radius:
@@ -108,7 +122,7 @@ static func carve(high: Node3D, surface: Array) -> PackedFloat32Array:
 	var masked := {}
 	for i in vertices.size():
 		var p := vertices[i]
-		if CLEAR.has_point(Vector2(p.x,p.z)) and _near(p,10.):
+		if _can_cut(Vector2(p.x,p.z)) and _near(p,10.):
 			masked[i] = true
 			heights[roundi((p.z-high.Z0)/high.STEP)*high.w+roundi((p.x-high.X0)/high.STEP)] = NAN
 	for i in range(0,old.size(),3):
@@ -160,13 +174,23 @@ static func _refit(a: Vector3,b: Vector3,c: Vector3,faces: PackedVector3Array,de
 		faces.append(c)
 
 
+static func _can_cut(where: Vector2) -> bool:
+	if CLEAR.has_point(where):
+		return true
+	for region: Rect2 in SECRET_CUT_WINDOWS:
+		if region.has_point(where):
+			return true
+	return false
+
+
 static func _near(mid: Vector3,r: float) -> bool:
 	if cells.is_empty():
 		_index()
 	var key := Vector2i(floori(mid.x/20.),floori(mid.z/20.))
-	if cells.has(key):
-		for pair in cells[key]:
+	var reach := pow(6.6+r,2)
+	for bins: Dictionary in [cells,secret_cells]:
+		for pair in bins.get(key,[]):
 			var a: Vector3 = pair[0]
-			if mid.distance_squared_to(a+Vector3.UP*2.6)<pow(6.6+r,2):
+			if mid.distance_squared_to(a+Vector3.UP*2.6)<reach:
 				return true
 	return false
