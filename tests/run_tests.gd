@@ -481,7 +481,10 @@ func test_split_screen_for_two() -> void:
 
 func test_springs_on_the_floppy_bits() -> void:
 	check(s.rig.spring_count() >= 3, "Stiffles: tail, tongue and bell swing (%d)" % s.rig.spring_count())
-	check(l.rig.spring_count() >= 4, "Larry: tail, tongue, scarf and mug swing (%d)" % l.rig.spring_count())
+	check(l.rig.spring_count() >= 3, "Larry: tail, tongue and mug swing (%d)" % l.rig.spring_count())
+	var cloth := l.model.find_child("LarryClothSolver",true,false) as Node3D
+	check(cloth!=null and cloth.get("_point_count")>0 and cloth.get("_current").size()==42,
+		"Larry: separate cloth scarf uses its pinned cage rather than the old baked spring")
 	check(s.rig.bodies.is_empty(), "no ragdoll until it's needed")
 	s.rig.ragdoll(Vector3.ZERO)
 	check(s.rig.bodies.size() >= 12, "built when they go limp (%d parts)" % s.rig.bodies.size())
@@ -604,7 +607,12 @@ func test_leaving_pumps_fires_faints_and_closes_the_view() -> void:
 	await frames(80)
 	var a = main.player(1).view; var c = main.player(3).view
 	check(c.position.x > 600 and a.size.x < 700, "the other two shift to side by side (%s, %s)" % [a.get_rect(), c.get_rect()])
-	check(not l.fainted and not l.controlled, "Larry is back as a sidekick")
+	check(l.roster_dormant and not l.visible and not l.controlled,
+		"Larry stays offstage while two players still share the screen")
+	main.leave(main.player(3))
+	await frames(60*5)
+	check(main.players.size()==1 and not l.roster_dormant and not l.fainted and not l.controlled,
+		"Larry returns as a sidekick when only one player remains")
 
 
 func test_someone_else_leaving_is_gone_for_good() -> void:
@@ -1003,14 +1011,19 @@ func test_the_high_mountain_climbs_on_up_to_the_bears_peak() -> void:
 
 func test_boxing_gloves_come_off_when_the_power_ends() -> void:
 	var pw = load("res://scripts/powers.gd")
-	var authored: Array = s.model_root.get_meta("authored_power_gloves", [])
-	check(authored.all(func(c): return not c.visible), "authored gloves start hidden")
-	pw.grant(s, "gloves", main)
-	var equipped: Array = authored.duplicate()
-	equipped.append_array(s.model_root.get_children().filter(func(c): return c.is_in_group("power_glove")))
-	check(equipped.size() == 2 and equipped.all(func(c): return c.is_visible_in_tree()), "a visible glove on each hoof")
+	var bare = s.model.find_children("glove_*","MeshInstance3D",true,false)
+	check(bare.is_empty() and not s.model_root.has_meta("power_glove_anchors"),"base hero has no gloves")
+	pw.grant(s,"gloves",main)
+	var attached: Array=s.model_root.get_meta("power_glove_anchors",[])
+	var equipped := []
+	for anchor in attached:
+		for c in anchor.get_children():
+			if c.is_in_group("power_glove"):
+				equipped.append(c)
+	check(equipped.size()==2 and equipped.all(func(c):return c.is_visible_in_tree()),"one visible glove on each animated hoof")
 	pw.end(s)
-	check(equipped.all(func(c): return not is_instance_valid(c) or not c.is_visible_in_tree()), "both gloves disappear when the power ends")
+	check(not s.model_root.has_meta("power_glove_anchors") and equipped.all(func(c):return not is_instance_valid(c) or not c.is_inside_tree()),
+		"both equipment props are removed when boxing ends")
 
 
 func test_the_jump_rope_stays_in_the_turners_hands() -> void:
