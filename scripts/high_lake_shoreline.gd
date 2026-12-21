@@ -12,6 +12,7 @@ func build(terrain)->Node3D:
 	_ice(terrain)
 	_shingle(terrain)
 	_copses(terrain)
+	add_child(preload("res://scripts/high_lake_thaw_ground.gd").new().build(terrain))
 	return self
 
 func _ice(terrain)->void:

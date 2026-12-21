@@ -17,7 +17,10 @@ north-up layout as the reference:
   staggered evergreens screen the clearing instead of forming a uniform
   ring around the lake. Smaller, slope-seated pines and snow shrubs make
   up the lower understory. Patchy shore ice rims the shallows without
-  obstructing the existing paths or changing water contact.
+  obstructing the existing paths or changing water contact. The southeast
+  walking route alternates snowdrifts, thawed mud, and sheltered tufts of
+  winter grass. The drifts share a small local snow map, so ordinary
+  footsteps compact a trail but mud and open water do not.
 - **Purple:** The cottage is tucked into the northeast snow swamp.
   The approach bends behind trees; the little handmade sign only appears
   at the clearing. Mud and two shallow thaw pools surround a dry doorstep,

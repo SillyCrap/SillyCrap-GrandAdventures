@@ -131,6 +131,10 @@ func run() -> void:
 		shore_art.get_meta("lower_shore_pines",0)>=10 and
 		shore_art.find_children("*","CollisionObject3D",true,false).is_empty(),
 		"the lake keeps real water contact under the nonblocking shore ice and understory")
+	var thaw:=shore_art.get_node_or_null("HighLakeShoreThawGround") if is_instance_valid(shore_art) else null
+	check(is_instance_valid(thaw) and thaw.get_meta("thawed_mud_patches",0)>=4 and
+		thaw.get_meta("sedge_clumps",0)>=18 and thaw.is_in_group("regional_powder_patches"),
+		"the lower shore has thawed mud, winter grass, and its own reactive snow")
 	var lanterns:=zone.get_node_or_null("SnowyBridgePathLanterns")
 	check(is_instance_valid(lanterns) and lanterns.get_meta("path_lantern_count",0)>=12 and
 		lanterns.has_node("DriftedSnowAtThePathEdges"),"path lanterns and drift banks line both approaches")
