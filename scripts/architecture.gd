@@ -1,6 +1,7 @@
 extends RefCounted
 class_name Architecture
 const WINDOWS := preload("res://scripts/visual/window_rooms.gd")
+const CLOSED_ROOM := preload("res://scripts/visual/closed_room.gd")
 const WINDOW_SPILL := preload("res://scripts/visual/dusk_spill.gd")
 ## Chinese mountain-village buildings, built in code: houses on stone plinths with red pillars, lime-plaster
 ## walls and paper-lattice windows; roofs that sweep down and curl up at the corners; a paifang gateway;
@@ -102,11 +103,11 @@ static func _pillar(parent: Node3D, at: Vector3, height: float, radius := 0.17, 
 
 ## A paper-lattice window (glowing) set in a wall facing +Z.
 static func _window(parent: Node3D, at: Vector3, w: float, h: float, paper_glow := 1.4,
-		panes: SurfaceTool = null, tea := false) -> void:
+		panes: SurfaceTool = null, tea := false, clear := false) -> void:
 	if panes:
 		WINDOWS.add_pane(panes,at+Vector3.BACK*.021,w,h,Basis.IDENTITY,tea,
 			at.x*1.37+at.y*.57+w*.43)
-	else:
+	elif not clear:
 		_box(parent, Vector3(w, h, 0.04), at, Mats.paper(paper_glow))
 	# The eleven visual pieces used to be eleven separate draw submissions.
 	# Keep the paper and timber materials, but bake the ten static strips.
@@ -163,15 +164,36 @@ static func house(w: float, d: float, storeys := 1, tiles := "grey", glow := tru
 	body.add_child(cs)
 	root.add_child(body)
 	_box(root, Vector3(w + 0.8, 0.4, d + 0.8), Vector3(0, 0.2, 0), Mats.town_footing())         # the fitted stone plinth
-	var panes:SurfaceTool
-	if not hollow:
-		panes=SurfaceTool.new()
-		panes.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var gallery = CLOSED_ROOM.new() if not hollow else null
 	var y := 0.4
 	for s in storeys:
 		var sw := w * (1.0 - s * 0.22); var sd := d * (1.0 - s * 0.22)
 		var wh := 2.7
-		_box(root, Vector3(sw - 0.2, wh, sd - 0.2), Vector3(0, y + wh * 0.5, 0), walls)   # walls
+		var mid:=Vector3(0.,y+wh*.5,0.)
+		var size:=Vector3(sw-.2,wh,sd-.2)
+		var at_y:=y+(1.5 if s==0 else 1.4)
+		var at_z:=sd*.5-.05
+		var win_size:=Vector2(1.10 if s==0 else 1.40,1.0)
+		var ends:=[-sw/3.,sw/3.] if s==0 else [0.]
+		if gallery:
+			var slots:Array[Rect2]=[]
+			for x in ends:
+				slots.append(CLOSED_ROOM.aperture(Vector3(x,at_y,at_z),win_size.x,win_size.y))
+				gallery.pane(Vector3(x,at_y,size.z*.5-.037),win_size.x,win_size.y)
+			var bricks:=SurfaceTool.new()
+			bricks.begin(Mesh.PRIMITIVE_TRIANGLES)
+			var segment:=BoxMesh.new()
+			for part:AABB in CLOSED_ROOM.shell(mid,size,slots):
+				segment.size=part.size
+				bricks.append_from(segment,0,Transform3D(Basis.IDENTITY,part.get_center()))
+			var wall_mesh:=MeshInstance3D.new()
+			wall_mesh.name="HouseShellWithOpenings"
+			wall_mesh.mesh=bricks.commit()
+			wall_mesh.material_override=walls
+			root.add_child(wall_mesh)
+			gallery.furnish(mid,size,1 if tiles=="green" else (0 if s else 2))
+		else:
+			_box(root,size,mid,walls)
 		_box(root, Vector3(sw + 0.1, 0.3, sd + 0.1), Vector3(0, y + wh + 0.15, 0), beams)  # the beam under the eaves
 		for px in [-sw / 2, sw / 2]:                                    # pillars at the corners and along the front
 			for pz in [-sd / 2, sd / 2]:
@@ -180,10 +202,8 @@ static func house(w: float, d: float, storeys := 1, tiles := "grey", glow := tru
 		_pillar(root, Vector3(sw / 6, y, sd / 2), wh, 0.17, beams, compact_pillars)
 		if s == 0:
 			_box(root, Vector3(1.1, 2.0, 0.08), Vector3(0, y + 1.0, sd / 2 - 0.06), Mats.dark_wood())   # the door
-			_window(root, Vector3(-sw / 3, y + 1.5, sd / 2 - 0.05), 1.1, 1.0, paper_glow, panes, tiles=="green")
-			_window(root, Vector3(sw / 3, y + 1.5, sd / 2 - 0.05), 1.1, 1.0, paper_glow, panes, tiles=="green")
-		else:
-			_window(root, Vector3(0, y + 1.4, sd / 2 - 0.05), 1.4, 1.0, paper_glow, panes, tiles=="green")
+		for x in ends:
+			_window(root,Vector3(x,at_y,at_z),win_size.x,win_size.y,paper_glow,null,false,gallery!=null)
 		y += wh + 0.3
 		var roof_rise := 1.3 if s == storeys - 1 else 0.7
 		if old_roof == 1:
@@ -203,8 +223,8 @@ static func house(w: float, d: float, storeys := 1, tiles := "grey", glow := tru
 		var ic := Crag.icicles(drips, 0.4)                              # (little ones, off a roof)
 		root.add_child(ic)
 		y += 0.5
-	if panes:
-		WINDOWS.install(root,panes)
+	if gallery:
+		gallery.install(root)
 	# a chimney at the back, smoking (the wind leans the smoke over)
 	_box(root, Vector3(0.6, 1.6, 0.6), Vector3(w * 0.28, y - 0.2, -d * 0.2), Mats.stone())
 	if chimney_smoke:

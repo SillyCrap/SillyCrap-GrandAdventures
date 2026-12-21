@@ -14,6 +14,17 @@ func run()->void:
 	var cast:=finish_material.get_shader_parameter("room_occupants") as Texture2D
 	assert(walls!=null and walls.get_size()==Vector2(1152,768))
 	assert(cast!=null and cast.get_size()==Vector2(512,512) and cast.get_image().detect_alpha()!=Image.ALPHA_NONE)
+	var room=load("res://scripts/visual/closed_room.gd")
+	var holes:Array[Rect2]=[Rect2(-2.,.7,1.02,1.08),Rect2(.63,.91,1.22,1.09)]
+	var wall:=Rect2(-3.,.21,6.,2.9)
+	var parts:Array[Rect2]=room.wall_panels(wall,holes)
+	var total:=0.
+	for panel in parts:
+		assert(wall.encloses(panel))
+		for aperture in holes:
+			assert(panel.intersection(aperture).get_area()<.0002)
+		total+=panel.get_area()
+	assert(is_equal_approx(total,wall.get_area()-holes[0].get_area()-holes[1].get_area()))
 	var gallery:Node3D=house_script.house(5.5,4.,1,1,.34)
 	root.add_child(gallery)
 	var market:Node3D=town.market_house(5.0,"Cookshop",false)
@@ -25,21 +36,22 @@ func run()->void:
 	var enclosed:Node3D=houses.house(4.,3.2,1,"grey",true,true,false,0,false)
 	root.add_child(enclosed)
 	enclosed.position.x=-20.
-	var pane:=gallery.get_node("ParallaxRoomPanes") as MeshInstance3D
-	assert(pane!=null and pane.material_override==art.material())
-	assert(home.has_node("ParallaxRoomPanes") and not enclosed.has_node("ParallaxRoomPanes"))
+	var pane:=gallery.get_node("RecessedClosedGlass") as MeshInstance3D
+	assert(pane!=null and pane.material_override==home.get_node("RecessedClosedGlass").material_override)
+	assert(home.has_node("RecessedClosedGlass") and not enclosed.has_node("RecessedClosedGlass"))
+	assert(home.has_node("SharedClosedInterior") and home.has_node("HouseShellWithOpenings"))
 	assert(gallery.find_children("*","CollisionShape3D",true,false).size()==1)
-	var market_mesh:=market.get_node("MarketArchitectureBatch") as MeshInstance3D
-	var found:=false
-	for i in market_mesh.mesh.get_surface_count():
-		if market_mesh.mesh.surface_get_material(i)==art.material():
-			found=true
-	assert(found)
+	var new_glass:=market.get_node("RecessedClosedGlass") as MeshInstance3D
+	assert(new_glass!=null and market.has_node("SharedClosedInterior"))
+	assert(new_glass.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()==6)
+	var shop_tint:PackedColorArray=new_glass.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	for flag in shop_tint:
+		assert(flag.r>.99,"Cookshop glass retains local honey residue.")
 	var arr:=pane.mesh.surface_get_arrays(0)
-	assert(arr[Mesh.ARRAY_TEX_UV].size()==arr[Mesh.ARRAY_TEX_UV2].size() and arr[Mesh.ARRAY_TEX_UV2][0].x>.45)
+	assert(arr[Mesh.ARRAY_VERTEX].size()==24 and arr[Mesh.ARRAY_NORMAL][0].length()>.99)
 	var honey_vertices:=0
 	for tint:Color in arr[Mesh.ARRAY_COLOR]:
-		if tint.b>.5:
+		if tint.r>.5:
 			honey_vertices+=1
 	assert(honey_vertices==6,"Only the selected gallery pane shows honey residue.")
 	var main=load("res://scripts/main.gd").new()

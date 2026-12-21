@@ -74,6 +74,25 @@ behind the ledge, and grades them together to fit the local palette and
 day cycle. Frost, grit and dried honey remain on the near glass. The
 temporary sets and cameras are not packaged with the game.
 
+## One room, multiple views
+
+Closed buildings should show a consistent layout through their windows, not
+independent copies of a room. The octagonal pagoda template now gives each
+floor a single gallery with one stair housing, one scroll cabinet and one
+ledger table. All eight panes look into that same physical set. Glass sits
+behind the joinery and picks up dirt or frost according to altitude.
+The transition uses the same world daylight value as the house windows.
+This applies to Lantern Town, Jade Valley, Honey Bog, the Terraces and the
+high city crown. It does not change the tower's routes or collision.
+The shared closed-house template and Lantern market facades now use one
+furnished interior per story too, as do the closed Lantern Pass and Frostbite shelters and Wind-Bell stock houses. Jade River's larger side casements and
+front windows see the same room (narrow granite vents are still vent
+blocks). Honey remains confined to the selected near panes. The interior
+is one small mesh and the glass one batch per building; no new colliders
+or per-window lights. The faux rooms are still used by other specialty
+builders, and need the same audit; a lit pane is not proof the room agrees
+with the other views.
+
 ## Checks
 
 `tests/window_room_qa.gd` checks the live templates' bindings and Dawn →

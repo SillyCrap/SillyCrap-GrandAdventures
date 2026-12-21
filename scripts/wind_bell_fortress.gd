@@ -291,7 +291,7 @@ func _hamlet(high:Node3D) -> void:
 
 ## Cow-folk buildings share a stone-and-oak language, not a common floorplan.
 ## Static pieces are combined per building/material, retaining independent culling.
-const WINDOW_ROOMS := preload("res://scripts/visual/window_rooms.gd")
+const CLOSED_ROOM := preload("res://scripts/visual/closed_room.gd")
 
 func _stock_house(w:float,d:float,index:int)->Node3D:
 	const NAMES := ["HoofkeepersCottage","UpperSignalHouse","RidgeWatchHouse","CloudButterDairy","WinterFeedStore"]
@@ -299,8 +299,8 @@ func _stock_house(w:float,d:float,index:int)->Node3D:
 	var batch:Dictionary={}
 	var wall:=Mats.snowy(Mats.stone_texture(),0.63,0.22,Color("#a3947d"),false,0.92,0.63)
 	var oak:=Mats.snowy(Mats.wood_texture(),0.67,0.3,Color("#896247"),false,0.88,0.42)
-	var rooms:=SurfaceTool.new()
-	rooms.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var gallery:=CLOSED_ROOM.new()
+	var holes:Array[Rect2]=[]
 	var warm:=index in [0,3]
 	var roof_kind:="green" if index==1 else "grey"
 	var crest:=Mats.snowy(Mats.painted("tiles"),0.76,0.48 if index!=2 else 0.32,
@@ -311,7 +311,7 @@ func _stock_house(w:float,d:float,index:int)->Node3D:
 	var collider:=StaticBody3D.new(); var shape:=CollisionShape3D.new(); var bounds:=BoxShape3D.new()
 	bounds.size=Vector3(w+0.4,6.8 if index in [0,1,3] else 3.6,d+0.4)
 	shape.shape=bounds; shape.position.y=bounds.size.y*0.5; collider.add_child(shape); home.add_child(collider)
-	_stock_box(batch,wall,Vector3(0,h*0.5,0),Vector3(w-0.12,h,d-0.12))
+
 	_stock_box(batch,_stone,Vector3(0,0.24,0),Vector3(w+0.24,0.43,d+0.28))
 	# Framed front stone bands, side pilasters, timber lintel.
 	for x in [-w*0.45,w*0.45]:
@@ -337,9 +337,11 @@ func _stock_house(w:float,d:float,index:int)->Node3D:
 		else:
 			var wide:=0.76 if warm else 0.56
 			var wy:=1.32 if index<3 else 1.49
-			_stock_box(batch,_wood,Vector3(off,wy,wz),Vector3(wide+0.19,1.03,0.13))
-			WINDOW_ROOMS.add_pane(rooms,Vector3(off,wy,wz+.091),wide,.76,
-				Basis.IDENTITY,warm,off*.94+float(index)*.26)
+			var at:=Vector3(off,wy,front-.095)
+			holes.append(CLOSED_ROOM.aperture(at,wide,.76))
+			gallery.pane(at,wide,.76)
+			for side:float in [-1.,1.]:
+				_stock_box(batch,_wood,Vector3(off+side*(wide*.5+.042),wy,wz),Vector3(.085,.97,.15))
 			for x in [-0.18,0,0.18]:
 				_stock_box(batch,oak,Vector3(off+x,wy,wz+0.103),Vector3(0.055,0.79,0.055))
 			_stock_box(batch,wall,Vector3(off,wy-0.49,wz+0.10),Vector3(wide+0.23,0.15,0.27))
@@ -375,13 +377,24 @@ func _stock_house(w:float,d:float,index:int)->Node3D:
 	# A broad, shallow upper loft only on the cottage.
 	if index==0:
 		var loft_y:=h+0.54
-		_stock_box(batch,oak,Vector3(-0.43,loft_y,0.42),Vector3(1.90,1.11,1.61))
-		WINDOW_ROOMS.add_pane(rooms,Vector3(-.43,loft_y,1.277),.72,.53,Basis.IDENTITY,false,.28)
+		var center:=Vector3(-.43,loft_y,.42)
+		var size:=Vector3(1.90,1.11,1.61)
+		var at:=Vector3(-.43,loft_y,1.193)
+		var opening:Array[Rect2]=[CLOSED_ROOM.aperture(at,.72,.53)]
+		for part:AABB in CLOSED_ROOM.shell(center,size,opening):
+			_stock_box(batch,oak,part.get_center(),part.size)
+		gallery.pane(at,.72,.53)
+		gallery.furnish(center,size,0)
 		_stock_box(batch,_wood,Vector3(-0.43,loft_y,1.285),Vector3(0.075,0.56,0.066))
 		_stock_roof(batch,Architecture.roof(1.82,1.60,0.44,0.31,0.20,crest),Vector3(-0.43,loft_y+0.63,0.42))
+	var mid:=Vector3(0.,h*.5,0.)
+	var size:=Vector3(w-.12,h,d-.12)
+	for part:AABB in CLOSED_ROOM.shell(mid,size,holes):
+		_stock_box(batch,wall,part.get_center(),part.size)
 	_stock_emit(home,batch)
 	if index!=4:
-		WINDOW_ROOMS.install(home,rooms)
+		gallery.furnish(mid,size,1 if warm else 2)
+		gallery.install(home)
 	return home
 
 func _stock_box(batch:Dictionary,mat:Material,at:Vector3,size:Vector3,lean:=0.0)->void:

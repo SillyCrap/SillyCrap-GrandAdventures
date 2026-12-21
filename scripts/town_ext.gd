@@ -251,7 +251,7 @@ func _shophouse(at: Vector3, yaw: float, w: float, profile: String) -> Node3D:
 ## A small set of distinct building forms around the snowy bazaar. Each house
 ## gets a local material batch, so the windows, posts and brackets are not
 ## individual draw calls, and an out-of-view house can still be culled.
-const WINDOWS := preload("res://scripts/visual/window_rooms.gd")
+const CLOSED_ROOM := preload("res://scripts/visual/closed_room.gd")
 
 static func market_house(w: float, profile: String, tall_guard: bool) -> Node3D:
 	var house := Node3D.new()
@@ -264,7 +264,6 @@ static func market_house(w: float, profile: String, tall_guard: bool) -> Node3D:
 	var stone := Mats.town_footing()
 	var metal := Mats.gold()
 	var slate := Mats.market_architecture("grey")
-	var tea_windows := profile in ["Teahouse","Cookshop","Inn"]
 	var front := 1.25
 	var wh := 2.88
 	var porch := 2.43
@@ -292,9 +291,12 @@ static func market_house(w: float, profile: String, tall_guard: bool) -> Node3D:
 	var frame: Material = red if profile in ["Teahouse","Inn"] else timber
 	var wall_depth := front+2.25
 	var wall_centre := (front-2.25)*.5
+	var gallery:=CLOSED_ROOM.new()
+	var ground_holes:Array[Rect2]=[]
+	var upper_holes:Array[Rect2]=[]
 	_market_box(batch,cube,stone,Vector3(w+.58,.29,4.87),Vector3(0,.045,.03))
 	_market_box(batch,cube,timber,Vector3(w+.2,.13,porch-front+.10),Vector3(0,.235,(porch+front)*.5))
-	_market_box(batch,cube,wall_mat,Vector3(w-.07,wh,wall_depth),Vector3(0,.21+wh*.5,wall_centre))
+	
 	_market_box(batch,cube,frame,Vector3(w+.22,.25,wall_depth+.11),Vector3(0,cap_y-.18,wall_centre))
 	# A deep front girder actually rests on the veranda posts, catches
 	# the curved soffit above, and carries the curtain rod below.
@@ -325,17 +327,17 @@ static func market_house(w: float, profile: String, tall_guard: bool) -> Node3D:
 	match profile:
 		"Teahouse":
 			for x in [-w*.31,0.0,w*.31]:
-				_market_window(batch,cube,tea_windows,frame,Vector3(x,1.65,front+.04),w*.24,1.39,2)
+				_market_window(batch,cube,gallery,ground_holes,frame,Vector3(x,1.65,front+.04),w*.24,1.39,2)
 			_market_box(batch,cube,timber,Vector3(w*.81,.125,.45),Vector3(0,1.07,front+.20))
 			_market_box(batch,cube,red,Vector3(w*.67,.19,.12),Vector3(0,cap_y-.48,porch-.22))
 		"Granary":
 			for x in [-w*.30,w*.30]:
 				_market_box(batch,cube,red,Vector3(w*.25,1.90,.09),Vector3(x,1.18,front+.07))
 				_market_box(batch,cube,timber,Vector3(w*.24,.13,.12),Vector3(x,1.18,front+.15),Basis(Vector3.FORWARD,-signf(x)*.33))
-			_market_window(batch,cube,tea_windows,timber,Vector3(0,2.71,front+.04),w*.50,.57,4)
+			_market_window(batch,cube,gallery,ground_holes,timber,Vector3(0,2.71,front+.04),w*.50,.57,4)
 			_market_box(batch,cube,timber,Vector3(.14,1.50,.14),Vector3(w*.43,cap_y+.51,front+.04))
 		"Cookshop":
-			_market_window(batch,cube,tea_windows,timber,Vector3(-w*.12,1.65,front+.04),w*.58,1.06,4,true)
+			_market_window(batch,cube,gallery,ground_holes,timber,Vector3(-w*.12,1.65,front+.04),w*.58,1.06,4,true)
 			_market_box(batch,cube,timber,Vector3(w*.68,.15,.58),Vector3(-w*.12,1.07,front+.24))
 			_market_box(batch,cube,red,Vector3(w*.17,1.87,.09),Vector3(w*.35,1.17,front+.05))
 			# Masonry kitchen flue, not an identical chimney on every shop.
@@ -343,9 +345,14 @@ static func market_house(w: float, profile: String, tall_guard: bool) -> Node3D:
 			_market_box(batch,cube,stone,Vector3(.69,2.88,.70),flue)
 			_market_box(batch,cube,stone,Vector3(.88,.17,.89),flue+Vector3.UP*1.42)
 		_:
-			_market_window(batch,cube,tea_windows,frame,Vector3(-w*.27,1.62,front+.04),w*.30,1.16,2)
-			_market_window(batch,cube,tea_windows,frame,Vector3(w*.27,1.62,front+.04),w*.30,1.16,2)
+			_market_window(batch,cube,gallery,ground_holes,frame,Vector3(-w*.27,1.62,front+.04),w*.30,1.16,2)
+			_market_window(batch,cube,gallery,ground_holes,frame,Vector3(w*.27,1.62,front+.04),w*.30,1.16,2)
 			_market_box(batch,cube,red,Vector3(w*.15,1.95,.08),Vector3(0,1.18,front+.055))
+	var mid:=Vector3(0,.21+wh*.5,wall_centre)
+	var size:=Vector3(w-.07,wh,wall_depth)
+	for part:AABB in CLOSED_ROOM.shell(mid,size,ground_holes):
+		_market_box(batch,cube,wall_mat,part.size,part.get_center())
+	gallery.furnish(mid,size,1 if profile in ["Cookshop","Teahouse"] else (2 if profile=="Granary" else 0))
 	# A few inns and lodges have stepped-back upper rooms. One with an
 	# asymmetrical transverse cap and one with a long skyline-facing gallery.
 	if profile in ["Inn","Lodge"]:
@@ -355,7 +362,7 @@ static func market_house(w: float, profile: String, tall_guard: bool) -> Node3D:
 		var rez := -0.99
 		var d := 2.45
 		var y := cap_y+.24
-		_market_box(batch,cube,plaster if profile=="Inn" else boards,Vector3(upper,up,d),Vector3(off,y+up*.5,rez))
+		
 		_market_solid(house,Vector3(upper,up,d),Vector3(off,y+up*.5,rez))
 		var balcony := rez+d*.50+.49
 		_market_box(batch,cube,timber,Vector3(upper+.58,.16,1.20),Vector3(off,y+.62,balcony))
@@ -364,7 +371,12 @@ static func market_house(w: float, profile: String, tall_guard: bool) -> Node3D:
 			var x := off+(-.49+i*.245)*upper
 			_market_box(batch,cube,frame,Vector3(.07,.76,.08),Vector3(x,y+1.03,balcony+.54))
 		for x in [-upper*.26,upper*.26]:
-			_market_window(batch,cube,tea_windows,frame,Vector3(off+x,y+up*.62,rez+d*.5+.04),upper*.31,.92,2)
+			_market_window(batch,cube,gallery,upper_holes,frame,Vector3(off+x,y+up*.62,rez+d*.5+.04),upper*.31,.92,2)
+		var upper_mid:=Vector3(off,y+up*.5,rez)
+		var upper_size:=Vector3(upper,up,d)
+		for part:AABB in CLOSED_ROOM.shell(upper_mid,upper_size,upper_holes):
+			_market_box(batch,cube,plaster if profile=="Inn" else boards,part.size,part.get_center())
+		gallery.furnish(upper_mid,upper_size,0)
 		var cap := 1.12 if profile=="Inn" else 1.66
 		var turn := PI*.5 if profile=="Lodge" else 0.0
 		var roof_span := upper+.64 if turn==0.0 else d+1.10
@@ -385,6 +397,7 @@ static func market_house(w: float, profile: String, tall_guard: bool) -> Node3D:
 		mesh.surface_set_material(mesh.get_surface_count()-1,mat)
 	var skin := MeshInstance3D.new(); skin.name="MarketArchitectureBatch"; skin.mesh=mesh
 	house.add_child(skin)
+	gallery.install(house)
 	_market_cloth(house,w,porch,cap_y,profile)
 	# Small props are the existing Town and Market / Signs and Camping kit.
 	# Keep them inside the shop frontage, not on the walking line.
@@ -430,9 +443,12 @@ static func _market_surface(batch: Dictionary, mat: Material) -> SurfaceTool:
 	return batch[mat]
 
 
-static func _market_window(batch: Dictionary, cube: Array, tea: bool, frame: Material, pos: Vector3, w: float, h: float, divisions: int, honey:=false) -> void:
-	WINDOWS.add_pane(_market_surface(batch,WINDOWS.material()),pos+Vector3.BACK*.023,
-		w,h,Basis.IDENTITY,tea,pos.x*1.31+pos.y*.48+w*.54,honey)
+static func _market_window(batch: Dictionary, cube: Array, gallery, holes:Array[Rect2], frame: Material, pos: Vector3, w: float, h: float, divisions: int, honey:=false) -> void:
+	holes.append(CLOSED_ROOM.aperture(pos,w,h))
+	gallery.pane(pos-Vector3.BACK*.074,w,h,honey)
+	for s:float in [-1.,1.]:
+		_market_box(batch,cube,frame,Vector3(.061,h+.098,.131),pos+Vector3(s*w*.5,0.,.002))
+		_market_box(batch,cube,frame,Vector3(w+.085,.061,.131),pos+Vector3(0.,s*h*.5,.002))
 	for i in divisions+1:
 		_market_box(batch,cube,frame,Vector3(.057,h+.09,.075),pos+Vector3(w*(float(i)/divisions-.5),0,.036))
 	for v in [-.5,.0,.5]:

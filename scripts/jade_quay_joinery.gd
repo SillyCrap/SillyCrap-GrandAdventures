@@ -5,6 +5,7 @@ extends RefCounted
 
 static var _materials: Dictionary = {}
 const WINDOWS := preload("res://scripts/visual/window_rooms.gd")
+const CLOSED_ROOM := preload("res://scripts/visual/closed_room.gd")
 const DUSK := preload("res://scripts/visual/dusk_spill.gd")
 
 # Shared small baked maps. A post is a single piece of wood: no
@@ -95,8 +96,8 @@ static func house(w:float, d:float, levels:int, kind:int, bank_lift:float) -> No
 	var timber := _finish("wood_worn" if kind==1 else "wood")
 	var paint := _finish("paint" if kind!=2 else "red")
 	var rubbed := _finish("edge")
-	var paper := Mats.paper(0.78+0.11*float(kind==1))
 	var groups:Dictionary={}
+	var gallery:=CLOSED_ROOM.new()
 	var y := 0.42
 	_footing(root,w,d,bank_lift)
 	for level in levels:
@@ -108,8 +109,9 @@ static func house(w:float, d:float, levels:int, kind:int, bank_lift:float) -> No
 		# Keep the rear and sides solid, but stop the backing short of the
 		# frontage. The outer shell below has real openings and jamb depth.
 		var back := -depth*.5+inset*.46
-		var interior := front-.345
-		_box(groups,pale,Vector3(width-.20,h,interior-back),Vector3(0,y+h*.5,(interior+back)*.5))
+		_box(groups,pale,Vector3(width-.20,h,.115),Vector3(0,y+h*.5,back+.0575))
+		gallery.furnish(Vector3(0,y+h*.5,(front+back)*.5),Vector3(width-.20,h,front-back),
+			1 if kind==1 else (2 if kind==2 else 0),kind!=0)
 		_screen_wall(groups,pale,timber,width,y,h,front,level,kind)
 		_box(groups,timber,Vector3(width+0.03,0.15,depth+0.015),Vector3(0,y+0.08,0),true)
 		var stile:float=width*0.443
@@ -122,10 +124,21 @@ static func house(w:float, d:float, levels:int, kind:int, bank_lift:float) -> No
 			# believable from the water and avoid a frontage-only mask.
 			var turn:=Basis(Vector3.UP,float(side)*PI*0.5)
 			var side_at:=plaster_window_center(turn,depth,width,y,h)
+			var side_w:=minf(depth*.32,1.25)
+			var side_h:=.69 if level>0 else .78
+			var side_holes:Array[Rect2]=[]
+			if kind!=0:
+				side_holes.append(CLOSED_ROOM.aperture(turn.inverse()*side_at,side_w,side_h))
+			var from_u:= -front if side>0. else back
+			var to_u:= -back if side>0. else front
+			for panel:Rect2 in CLOSED_ROOM.wall_panels(Rect2(from_u,y,to_u-from_u,h),side_holes):
+				var mid:=panel.get_center()
+				_box(groups,pale,Vector3(panel.size.x,panel.size.y,.115),
+					turn*Vector3(mid.x,mid.y,width*.5-.158),false,turn)
 			if kind==0:
 				_granite_light(groups,side_at,turn,level)
 			else:
-				_frame(groups,timber,rubbed,paper,side_at,minf(depth*0.32,1.25),0.69 if level>0 else 0.78,kind,turn)
+				_frame(groups,timber,rubbed,side_at,side_w,side_h,kind,gallery,turn)
 			var rear:=Vector3(px,y+h*0.5,-depth*0.5+0.12)
 			_beveled(groups,timber,rubbed,Vector3(0.21,h,0.23),rear)
 		_box(groups,timber,Vector3(width+0.07,0.24,0.21),Vector3(0,y+h-0.13,front-0.057),true)
@@ -138,23 +151,23 @@ static func house(w:float, d:float, levels:int, kind:int, bank_lift:float) -> No
 			_deep_door(groups,timber,paint,rubbed,Vector3(0,y+0.055,front),1.07,1.89)
 			_brick_door_cover(groups,Vector3(0,y+0.055,front),1.07,1.89,slate)
 			for side in [-1.0,1.0]:
-				_frame(groups,timber,rubbed,paper,Vector3(float(side)*width*0.27,y+1.53,front-0.016),0.71,0.85,kind)
+				_frame(groups,timber,rubbed,Vector3(float(side)*width*0.27,y+1.53,front-0.016),0.71,0.85,kind,gallery)
 		elif level==0 and kind==1:
-			_box(groups,timber,Vector3(width*0.78,1.43,0.14),Vector3(0,y+1.43,front-0.128),true)
+			_box(groups,timber,Vector3(width*.080,1.43,.14),Vector3(0,y+1.43,front-.128),true)
 			for side in [-1.0,1.0]:
-				_frame(groups,timber,rubbed,paper,Vector3(float(side)*width*0.21,y+1.51,front-0.062),
-					width*0.32,0.89,kind)
+				_frame(groups,timber,rubbed,Vector3(float(side)*width*0.21,y+1.51,front-0.062),
+					width*0.32,0.89,kind,gallery)
 			_box(groups,paint,Vector3(width*0.82,0.20,0.33),Vector3(0,y+0.84,front+0.013),true)
 			_box(groups,rubbed,Vector3(width*0.84,0.055,0.38),Vector3(0,y+0.953,front+0.035),true)
 		elif level==0:
 			_deep_door(groups,timber,paint,rubbed,Vector3(0,y+0.055,front),width*0.53,1.89)
 			for side in [-1.0,1.0]:
-				_frame(groups,timber,rubbed,paper,Vector3(float(side)*width*0.365,y+1.50,front-0.031),
-					0.37,0.76,kind)
+				_frame(groups,timber,rubbed,Vector3(float(side)*width*0.365,y+1.50,front-0.031),
+					0.37,0.76,kind,gallery)
 		else:
 			for side in [-1.0,1.0]:
-				_frame(groups,timber,rubbed,paper,Vector3(float(side)*width*0.185,y+1.39,front-0.021),
-					width*0.29,0.82,kind)
+				_frame(groups,timber,rubbed,Vector3(float(side)*width*0.185,y+1.39,front-0.021),
+					width*0.29,0.82,kind,gallery)
 		if kind==0 or level>0:
 			_board_plinth(groups,timber,rubbed,width,front,y)
 		y+=h
@@ -164,6 +177,7 @@ static func house(w:float, d:float, levels:int, kind:int, bank_lift:float) -> No
 			root.add_child(canopy)
 		y+=0.18
 	_flush_joinery(root,groups)
+	gallery.install(root)
 	if kind==1:
 		# One small pool per tea gallery, not one real light per pane.
 		var spill:=DUSK.window(root,Vector3(0.,1.72,d*.5+.20))
@@ -374,17 +388,9 @@ static func _bracket(groups:Dictionary,wood:Material,edge:Material,at:Vector3,si
 	_box(groups,edge,Vector3(0.075,0.075,0.025),at+Vector3(side*0.09,0.10,0.165))
 
 
-static func _frame(groups:Dictionary,wood:Material,edge:Material,paper:Material,at:Vector3,w:float,h:float,kind:int,turn:=Basis.IDENTITY)->void:
-	if w<0.44:
-		_box(groups,paper,Vector3(w-0.11,h-0.14,0.030),at-turn*Vector3(0,0,.20 if turn==Basis.IDENTITY else 0.0),false,turn)
-		for side in [-1.0,1.0]:
-			_box(groups,wood,Vector3(0.075,h+0.035,0.115),at+turn*Vector3(float(side)*w*0.5,0,0.056),false,turn)
-		return
-	var inset := .013
-	var pos := at+turn*Vector3(0,0,inset)
-	WINDOWS.add_pane(_stream(groups,WINDOWS.material()),pos,w,h,turn,kind==1,
-		at.x*1.63+at.y*.39+at.z*.87+w*.64,
-		kind==1 and turn==Basis.IDENTITY and at.x>0. and at.y<2.8)
+static func _frame(groups:Dictionary,wood:Material,edge:Material,at:Vector3,w:float,h:float,kind:int,gallery,turn:=Basis.IDENTITY)->void:
+	var pos := at-turn.z*.026
+	gallery.pane(pos,w,h,kind==1 and turn==Basis.IDENTITY and at.x>0. and at.y<2.8,turn)
 	for side in [-1.0,1.0]:
 		var f:float=side
 		_box(groups,wood,Vector3(0.092,h+0.19,0.145),at+turn*Vector3(f*(w*0.5+0.037),0,0.048),false,turn)

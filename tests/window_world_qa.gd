@@ -23,13 +23,15 @@ func run()->void:
 		if not mesh.mesh:
 			continue
 		for surface in mesh.mesh.get_surface_count():
-			if mesh.get_active_material(surface)!=mat:
+			if mesh.get_active_material(surface)!=mat and mesh.name not in [&"RecessedClosedGlass",&"RecessedGalleryGlass"]:
 				continue
 			buildings+=1
 			var arrays:=mesh.mesh.surface_get_arrays(surface)
 			panes+=arrays[Mesh.ARRAY_VERTEX].size()/6
 			var label:=String(mesh.get_parent().name)
-			if mesh.name.begins_with("BatchedStoneAndOak"):
+			if mesh.name=="RecessedGalleryGlass":
+				label="Pagoda galleries"
+			elif mesh.name.begins_with("BatchedStoneAndOak"):
 				label="Wind-Bell"
 			elif label.begins_with("Market_"):
 				label="Lantern market"

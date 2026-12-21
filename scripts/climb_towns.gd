@@ -513,14 +513,13 @@ func _shelf_house(row:Array,y:float,mountain:HighMountain,holy:bool)->void:
 
 ## These are different building types, not different colors of the same house.
 ## Visual components sharing a material are batched within each footprint.
-const WINDOW_ROOMS := preload("res://scripts/visual/window_rooms.gd")
+const CLOSED_ROOM := preload("res://scripts/visual/closed_room.gd")
 
 func _regional_shelter(w:float,d:float,levels:int,tiles:String,holy:bool)->Node3D:
 	var root:=Node3D.new()
 	var plaster:=FROST_FINISH.stone("hall") if holy else Mats.wood()
 	var timber:=Mats.dark_wood()
-	var windows:=SurfaceTool.new()
-	windows.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var gallery:=CLOSED_ROOM.new()
 	var trim:=FROST_FINISH.stone("trim") if holy else Mats.wood()
 	var tile:=Mats.painted("tiles")
 	var finish:=FROST_FINISH.tile(tiles) if holy else (Mats.snowy(tile,0.68,0.40,({"red":Color("#9d6654"),"green":Color("#648777"),"grey":Color("#7c8086")}.get(tiles,Color("#81776b")) as Color),true,0.76,0.68) if tile else Mats.roof(tiles))
@@ -535,13 +534,14 @@ func _regional_shelter(w:float,d:float,levels:int,tiles:String,holy:bool)->Node3
 		# Windward plank shutters almost fill the upper face; on the leeward
 		# side a long opening and a deep sloping awning shelter the counter.
 		var h:=3.75 if levels==2 else 2.66
-		_reg_box(groups,plaster,Vector3(w-0.10,h,d-0.20),Vector3(0,h*0.5,0))
+		var holes:Array[Rect2]=[]
 		for x in [-w*0.46,0.0,w*0.46]:
 			_reg_box(groups,timber,Vector3(0.18,h,0.19),Vector3(x,h*0.5,d*0.5-0.05))
 		for side in [-1.0,1.0]:
 			var x:float=side*w*0.24
-			WINDOW_ROOMS.add_pane(windows,Vector3(x,1.55,d*.5-.054),w*.38,.54,
-				Basis.IDENTITY,true,x*.74+d*.31)
+			var at:=Vector3(x,1.55,d*.5-.136)
+			holes.append(CLOSED_ROOM.aperture(at,w*.38,.54))
+			gallery.pane(at,w*.38,.54)
 			for k in [-1.0,0.0,1.0]:
 				_reg_box(groups,timber,Vector3(0.055,0.6,0.08),Vector3(x+k*w*0.10,1.55,d*0.5-0.035))
 		_reg_box(groups,timber,Vector3(w*0.86,0.145,0.31),Vector3(0,1.21,d*0.5+0.02))
@@ -552,6 +552,11 @@ func _regional_shelter(w:float,d:float,levels:int,tiles:String,holy:bool)->Node3
 			for x in [-w*0.29,0.0,w*0.29]:
 				_reg_box(groups,trim,Vector3(w*0.18,0.98,0.10),Vector3(x,2.99,d*0.5-0.055))
 				_reg_box(groups,timber,Vector3(w*0.20,0.075,0.13),Vector3(x,2.66,d*0.5-0.016))
+		var size:=Vector3(w-.10,h,d-.20)
+		var mid:=Vector3.UP*h*.5
+		for part:AABB in CLOSED_ROOM.shell(mid,size,holes):
+			_reg_box(groups,plaster,part.size,part.get_center())
+		gallery.furnish(mid,size,2)
 		_reg_roof(groups,finish,timber,w,d,h,false)
 		_region_cloth(root,w,d,h,false)
 	else:
@@ -564,7 +569,7 @@ func _regional_shelter(w:float,d:float,levels:int,tiles:String,holy:bool)->Node3
 			var sd:=(w if levels==4 else d)*(1.0-float(i)*0.15)
 			var h:=2.2 if levels==4 else (3.35 if i==0 else 2.38)
 			if i>0: y-=0.08
-			_reg_box(groups,plaster,Vector3(sw-0.15,h,sd-0.14),Vector3(0,y+h*0.5,0))
+			var holes:Array[Rect2]=[]
 			_reg_box(groups,trim,Vector3(sw+0.09,0.22,sd+0.09),Vector3(0,y+0.14,0))
 			_reg_box(groups,trim,Vector3(sw+0.17,0.32,sd+0.16),Vector3(0,y+h-0.08,0))
 			for x in [-sw*0.47,sw*0.47]:
@@ -575,12 +580,17 @@ func _regional_shelter(w:float,d:float,levels:int,tiles:String,holy:bool)->Node3
 				if w>=8.9 and i==0 and x==0.0: continue
 				var slit:=0.38 if sw>4.4 else 0.26
 				var aperture:=1.78 if i==0 and x==0.0 else 1.12
-				_reg_box(groups,timber,Vector3(slit+0.28,aperture+0.20,0.08),Vector3(x,y+h*0.48,front))
-				WINDOW_ROOMS.add_pane(windows,Vector3(x,y+h*.48,front+.081),slit,aperture,
-					Basis.IDENTITY,false,x*.74+y*.36)
+				var at:=Vector3(x,y+h*.48,sd*.5-.103)
+				holes.append(CLOSED_ROOM.aperture(at,slit,aperture))
+				gallery.pane(at,slit,aperture)
 				for side in [-1.0,1.0]:
 					_reg_box(groups,trim,Vector3(0.13,aperture+0.21,0.17),Vector3(x+side*(slit*0.5+0.067),y+h*0.48,front+0.06))
 				_reg_box(groups,trim,Vector3(slit+0.31,0.15,0.23),Vector3(x,y+h*0.48+aperture*0.5+0.07,front+0.07))
+			var size:=Vector3(sw-.15,h,sd-.14)
+			var mid:=Vector3(0,y+h*.5,0)
+			for part:AABB in CLOSED_ROOM.shell(mid,size,holes):
+				_reg_box(groups,plaster,part.size,part.get_center())
+			gallery.furnish(mid,size,0)
 			y+=h
 			if levels==4 or i==floors-1:
 				_reg_roof(groups,finish,trim,sw,sd,y,true)
@@ -589,7 +599,7 @@ func _regional_shelter(w:float,d:float,levels:int,tiles:String,holy:bool)->Node3
 		if levels>=2:
 			_region_cloth(root,w,d,3.35,true)
 	_install_regions(root,groups,"RegionalShelter")
-	WINDOW_ROOMS.install(root,windows)
+	gallery.install(root)
 	return root
 
 

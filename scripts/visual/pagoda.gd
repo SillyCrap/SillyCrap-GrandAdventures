@@ -8,14 +8,21 @@ const FIR := Color("#382029")
 const BRASS := Color("#e7a249")
 const JADE := Color("#246062")
 const SNOW := Color("#deebf4")
+const SPILL := preload("res://scripts/visual/dusk_spill.gd")
+const GALLERY := preload("res://shaders/closed_room_interior.gdshader")
+const WEATHER_GLASS := preload("res://shaders/closed_room_glass.gdshader")
 const SIDES := 8
 const HALF := PI / SIDES
 const STEPS := 6
 static var _light: StandardMaterial3D
 static var _cache := {}
+static var _room_material: ShaderMaterial
+static var _glass_material: ShaderMaterial
 
 var wood := Paint.new()
 var light := Paint.new()
+var room := Paint.new()
+var glass := SurfaceTool.new()
 
 
 func build(host: Node3D, base: float, tiers: int) -> void:
@@ -32,18 +39,25 @@ func build(host: Node3D, base: float, tiers: int) -> void:
 		skin.material_override = Mats.roof("green" if tier == tiers-1 else "grey")
 		eave.add_child(skin)
 		host.add_child(eave)
-	for i in 2:
+	for i in 4:
 		var mi := MeshInstance3D.new()
-		mi.name = "PaintedGalleries" if i == 0 else "LanternsAndScreens"
+		mi.name = ["PaintedGalleries","LanternsAndScreens","SharedGalleryInteriors","RecessedGalleryGlass"][i]
 		mi.mesh = meshes[tiers+i]
-		if i == 1:
+		if i != 0:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		host.add_child(mi)
+
+	# One short exterior pool per tower, not one light per pane.
+	var glow:=SPILL.window(host,Vector3(0.,1.72,base*.5+.34))
+	glow.light_color=Color("#ffb56c")
+	glow.spot_range=2.65
+	SPILL.tag(glow,.12,.93,3.15)
 
 
 func _build_meshes(base: float, tiers: int) -> Array:
 	var meshes := []
 	var y := .6
+	glass.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for t in tiers:
 		var r := base * .5 * (1.0 - t*.086)
 		var h := 2.4 - .15*t
@@ -69,6 +83,17 @@ func _build_meshes(base: float, tiers: int) -> Array:
 		_light.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	meshes.append(wood.finish())
 	meshes.append(light.finish(_light))
+	if _room_material==null:
+		_room_material=ShaderMaterial.new()
+		_room_material.shader=GALLERY
+		_room_material.set_shader_parameter("timber",Mats.wood_texture())
+	if _glass_material==null:
+		_glass_material=ShaderMaterial.new()
+		_glass_material.shader=WEATHER_GLASS
+	meshes.append(room.finish(_room_material))
+	var panes:=glass.commit()
+	panes.surface_set_material(0,_glass_material)
+	meshes.append(panes)
 	return meshes
 
 
@@ -83,7 +108,13 @@ func _band(y0: float, r0: float, y1: float, r1: float, color: Color) -> void:
 
 
 func _gallery(r: float, y: float, h: float, tier: int) -> void:
-	_band(y-.11,r+.08,y+h,r+.08,OX)
+	# The drum is closed to players, but its middle band is cut into
+	# real openings instead of glowing cards laid over an opaque wall.
+	var half_h:=h*.235
+	var aperture_y:=y+h*.51
+	_band(y-.11,r+.08,aperture_y-half_h,r+.08,OX)
+	_band(aperture_y+half_h,r+.08,y+h,r+.08,OX)
+	_gallery_room(r,y,h,tier)
 	var ledge := r + (.44 if tier else .24)
 	_band(y-.07,r+.07,y,ledge,FIR)
 	_band(y,ledge,y+.13,ledge,RED)
@@ -98,12 +129,14 @@ func _gallery(r: float, y: float, h: float, tier: int) -> void:
 		var post := frame.z*r-frame.x*bay+Vector3.UP*(y+h*.5)
 		wood.box(post+frame.z*.078, Vector3(.19,h,.24), RED, frame)
 		wood.box(post+Vector3.UP*(h*.5-.30)+frame.z*.14,Vector3(.36,.14,.40),BRASS,frame)
-		var half_h := h*.235
-		var x := frame.x*w*.5
-		var top := center+Vector3.UP*half_h
 		var sill := center-Vector3.UP*half_h
-		wood.box(center-frame.z*.012,Vector3(w+.17,half_h*2+.15,.022),FIR,frame)
-		light.quad(sill-x,top-x,top+x,sill+x,Color("#ffca76") if (i+tier)%3 else Color("#e78f46"))
+		var outer:= (r+.08)*tan(HALF)
+		for side:float in [-1.,1.]:
+			var pier:float=outer-w*.5
+			wood.box(frame.z*(r+.038)+Vector3.UP*aperture_y+frame.x*side*(outer+w*.5)*.5,
+				Vector3(pier+.007,2.*half_h,.083),OX,frame)
+			wood.box(center+frame.x*(w*.5)*side,Vector3(.068,2.*half_h+.078,.11),FIR,frame)
+		_add_glass(center-frame.z*.041,frame,w,h*.470)
 		for k in [-1,0,1]:
 			wood.box(center+frame.x*w*.25*k+frame.z*.022,Vector3(.047,h*.49,.045),FIR,frame)
 		wood.box(center+frame.z*.035,Vector3(w,.052,.048),FIR,frame)
@@ -115,6 +148,47 @@ func _gallery(r: float, y: float, h: float, tier: int) -> void:
 			wood.box(rail,Vector3(2*end+.04,.084,.09),RED,frame)
 			for k in [-1,0]:
 				wood.box(rail+frame.x*end*k-Vector3.UP*.135,Vector3(.073,.36,.074),OX,frame)
+
+
+func _add_glass(center:Vector3,frame:Basis,w:float,h:float)->void:
+	for uv:Vector2 in [Vector2(0,0),Vector2(0,1),Vector2(1,0),Vector2(1,0),Vector2(0,1),Vector2(1,1)]:
+		glass.set_color(Color(0.,0.,0.,1.))
+		glass.set_normal(frame.z)
+		glass.set_uv(uv)
+		glass.add_vertex(center+frame*Vector3((uv.x-.5)*w,(uv.y-.5)*h,0.))
+
+
+func _gallery_room(r:float,y:float,h:float,tier:int)->void:
+	# One actual octagonal room per floor. Its scroll cabinet, ledger
+	# table, lantern and central stair housing exist once, not per view.
+	var shell:=r+.03
+	var core:=r*.26
+	var ceiling:=y+h-.09
+	for i in SIDES:
+		var a:=Basis(Vector3.UP,i*TAU/SIDES)
+		var lhs:Vector3=a.z-a.x*tan(HALF)
+		var rhs:Vector3=a.z+a.x*tan(HALF)
+		room.tri(Vector3.UP*(y+.08),rhs*shell+Vector3.UP*(y+.08),lhs*shell+Vector3.UP*(y+.08),Color("#9b7358"))
+		room.tri(Vector3.UP*ceiling,lhs*shell+Vector3.UP*ceiling,rhs*shell+Vector3.UP*ceiling,Color("#584639"))
+		room.quad(lhs*core+Vector3.UP*y,lhs*core+Vector3.UP*ceiling,rhs*core+Vector3.UP*ceiling,
+			rhs*core+Vector3.UP*y,Color("#83614a") if i%2 else Color("#987058"))
+	var orient:=Basis(Vector3.UP,float(tier%4)*PI*.5+.30)
+	var loc:=orient*Vector3(r*.37,y,-r*.49)
+	var cabinet:=Color("#885544")
+	var frame:=Color("#533729")
+	room.box(loc+Vector3.UP*(h*.30),Vector3(r*.52,h*.43,r*.24),cabinet,orient)
+	for k in [-1,0,1]:
+		room.box(loc+Vector3.UP*(h*.30)+orient.z*(r*.125)+orient.x*k*r*.14,
+			Vector3(r*.088,h*.27,.035),Color("#b48b59"),orient)
+	room.box(loc+Vector3.UP*h*.54,Vector3(r*.59,.075,r*.29),frame,orient)
+	var table:=orient*Vector3(-r*.50,y,r*.33)
+	room.box(table+Vector3.UP*h*.31,Vector3(r*.48,.065,r*.34),Color("#ac7750"),orient)
+	for a:float in [-1.,1.]:
+		for b:float in [-1.,1.]:
+			room.box(table+orient*Vector3(a*r*.19,h*.165,b*r*.12),Vector3(.065,h*.30,.067),frame,orient)
+	# Scroll bundle and lamp stand give the same silhouette through two or more panes.
+	room.box(table+Vector3.UP*(h*.31+.065),Vector3(r*.29,.068,r*.19),Color("#dac297"),orient)
+	room.box(table+Vector3.UP*(h*.31+.17)+orient.x*r*.13,Vector3(.12,.24,.112),Color("#e5a552"),orient)
 
 
 func _roof(tiles: Paint, outer: float, inner: float, y: float, crown: bool) -> void:
