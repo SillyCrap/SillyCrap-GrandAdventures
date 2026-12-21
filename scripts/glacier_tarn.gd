@@ -149,6 +149,11 @@ func build(terrain: Terrain) -> Node3D:
 	_fall_contact(FEEDER[-2] + Vector3.UP*0.02,1.10)
 	_fall_contact(OVERFLOW[-2] + Vector3.UP*0.02,1.50)
 	preload("res://scripts/tarn_shore_life.gd").add_to(self, terrain, samples, RECEIVER, LOWER_SIZE, LOOKOUT)
+	# An optional race below the dry overlook path. Stock tarn, overflow,
+	# lower pool and paths retain their own separate terrain and water.
+	var side_sluice=preload("res://scripts/meltwater/world_sluice.gd").new()
+	add_child(side_sluice.configure(Vector3(73.20,22.60,.75),
+		Vector3(cos(deg_to_rad(12.0)),0,sin(deg_to_rad(12.0))),.40,1.00,-1.0,terrain))
 	return self
 
 
