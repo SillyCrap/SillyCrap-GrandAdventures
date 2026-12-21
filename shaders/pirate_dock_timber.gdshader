@@ -4,6 +4,10 @@ uniform sampler2D grain_color : source_color, filter_linear_mipmap_anisotropic, 
 uniform sampler2D grain_detail : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec4 shade : source_color;
 uniform float relief : hint_range(0.0, 1.6) = 0.96;
+// Legacy freight batches are unit cubes scaled by their instances.
+// Glacier's box dimensions are baked into the mesh instead.
+uniform vec3 box_dimensions = vec3(1.0);
+uniform float alpine_wear : hint_range(0.,1.) = 0.0;
 
 varying vec2 chart;
 varying vec3 across_view;
@@ -15,6 +19,8 @@ varying float end_face;
 
 void vertex() {
 	vec3 size = vec3(length(MODEL_MATRIX[0].xyz),length(MODEL_MATRIX[1].xyz),length(MODEL_MATRIX[2].xyz));
+	size *= box_dimensions;
+	vec3 cube = VERTEX / box_dimensions;
 	vec3 g = size.y >= max(size.x,size.z) ? vec3(0.,1.,0.) : (size.z >= size.x ? vec3(0.,0.,1.) : vec3(1.,0.,0.));
 	vec3 n = normalize(NORMAL);
 	end_face = abs(dot(n,g));
@@ -22,8 +28,8 @@ void vertex() {
 		g = abs(n.y) > .8 ? vec3(0.,0.,1.) : vec3(0.,1.,0.);
 	}
 	vec3 side = normalize(cross(g,n));
-	vec3 piece = VERTEX * size;
-	chart = vec2(dot(VERTEX,side)+.5,dot(piece,g));
+	vec3 piece = cube * size;
+	chart = vec2(dot(cube,side)+.5,dot(piece,g));
 	sample_edge = abs(chart.x-.5)*2.0;
 	across_view = normalize((MODELVIEW_MATRIX*vec4(side,0.)).xyz);
 	along_view = normalize((MODELVIEW_MATRIX*vec4(g,0.)).xyz);
@@ -44,7 +50,10 @@ void fragment() {
 	float salt = smoothstep(.84,.991,sample_edge)*smoothstep(.67,.94,up) * smoothstep(.39,.81,grain.r);
 	vec3 timber = grain * shade.rgb * (1.21 + .26 * whole_piece);
 	timber = mix(timber,timber*vec3(.72,.79,.87),damp*.55);
-	ALBEDO = mix(timber,vec3(.55,.51,.43),salt*.19);
+	float timber_value = dot(timber,vec3(.29,.58,.13));
+	vec3 bleached = vec3(timber_value)*vec3(1.03,1.01,.96);
+	timber = mix(timber,bleached,alpine_wear*.48);
+	ALBEDO = mix(timber,vec3(.55,.51,.43),salt*(.19+alpine_wear*.13));
 	NORMAL = normalize(NORMAL+(across_view*grain_normal.x+along_view*grain_normal.y)*relief*scale_fade*(1.0-end_face*.62));
 	ROUGHNESS = mix(.90,.64,damp);
 	SPECULAR = .28;

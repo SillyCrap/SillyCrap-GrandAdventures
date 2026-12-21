@@ -85,6 +85,17 @@ func go() -> void:
 	var area := g.find_child("EastGlacierTarn",true,false)
 	if not check(area!=null and area.get_node_or_null("GlacierTarn")!=null and area.get_node_or_null("ChasmCatchpool")!=null,
 		"existing stock waters missing"):return
+	var rail := area.get_node_or_null("GlacierOverlookRail")
+	var shoreline := area.get_node_or_null("BrokenWetShore") as MultiMeshInstance3D
+	var stone := shoreline.material_override as StandardMaterial3D if shoreline else null
+	if not check(rail!=null and rail.get_child_count()==8 and stone!=null
+			and stone.normal_enabled and stone.normal_texture!=null,"missing authored rail or scanned shoreline finish"):return
+	for i in [0,2,4,6,7]:
+		var piece := rail.get_child(i) as MeshInstance3D
+		var finish := piece.mesh.material as ShaderMaterial
+		if not check(finish!=null and finish.get_shader_parameter("grain_detail")!=null
+				and Vector3(finish.get_shader_parameter("box_dimensions")).distance_to(piece.mesh.size)<.002,
+				"wood grain not mapped to actual timber dimensions"):return
 	if not check(rim_follows_bank(area,g.level.terrain),"upper spillway still has a detached outer surface edge"):return
 	var station=area.get_node_or_null("GlacierMeltwaterSluice")
 	if not check(station!=null and not station.seated,"prototype woke before a player came near"):return

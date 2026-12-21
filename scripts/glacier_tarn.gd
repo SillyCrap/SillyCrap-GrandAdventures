@@ -11,6 +11,7 @@ const OVERFLOW := [
 	Vector3(97.0, 32.31, -15.6), Vector3(94.2, 32.35, -14.0), Vector3(91.0, 32.30, -11.6),
 	Vector3(88.0, 31.8, -9.8), Vector3(85.7, 31.25, -7.8), Vector3(84.1, 26.80, -5.4),
 	Vector3(81.6, 21.45, -0.6), Vector3(80.1, 19.35, 4.8), Vector3(79.6, 19.30, 7.6)]
+const FINISH := preload("res://scripts/glacier_finishes.gd")
 const LANDFORM := preload("res://scripts/glacier_spillway_landform.gd")
 const FALL_COLUMNS := 9
 const UPPER_SIZE := Vector2(12.6, 9.2)
@@ -275,6 +276,7 @@ func _shore_geology(terrain: Terrain, samples: PackedVector3Array) -> void:
 	var blocks:=MultiMeshInstance3D.new()
 	blocks.name="BrokenWetShore"
 	blocks.multimesh=mm
+	blocks.material_override=FINISH.shore_stone()
 	add_child(blocks)
 
 
@@ -318,12 +320,13 @@ func _lookout(terrain: Terrain, samples: PackedVector3Array) -> void:
 	for xy in [Vector2(75.48,-4.62),Vector2(76.81,-3.85),Vector2(77.12,-1.94)]:
 		var p := Vector3(xy.x,terrain.visual_surface_y(xy.x,xy.y,samples),xy.y)
 		skirt.append(p)
-		Architecture._box(deck, Vector3(.17,1.0,.17),p+Vector3.UP*.38,Mats.dark_wood())
-		Architecture._box(deck, Vector3(.28,.21,.28),p+Vector3.UP*.01,Mats.stone())
+		Architecture._box(deck, Vector3(.17,1.0,.17),p+Vector3.UP*.38,FINISH.timber(Vector3(.17,1.0,.17),true))
+		Architecture._box(deck, Vector3(.28,.21,.28),p+Vector3.UP*.01,FINISH.shore_stone())
 	for i in skirt.size()-1:
 		var a:Vector3=skirt[i]+Vector3.UP*.70
 		var b:Vector3=skirt[i+1]+Vector3.UP*.70
-		var beam:=Architecture._box(deck,Vector3(.12,(b-a).length()+.14,.11),(a+b)*.5,Mats.wood())
+		var dims:=Vector3(.12,(b-a).length()+.14,.11)
+		var beam:=Architecture._box(deck,dims,(a+b)*.5,FINISH.timber(dims))
 		beam.basis = Basis(Quaternion(Vector3.UP,(b-a).normalized()))
 
 
@@ -335,9 +338,9 @@ func _waypost(terrain: Terrain, samples: PackedVector3Array) -> void:
 	post.position=Vector3(at.x,h-.07,at.y)
 	post.rotation.y=-1.08
 	add_child(post)
-	Architecture._box(post,Vector3(.29,.23,.29),Vector3(0,.09,0),Mats.stone())
-	Architecture._box(post,Vector3(.12,1.71,.15),Vector3(0,.80,0),Mats.dark_wood())
-	Architecture._box(post,Vector3(1.29,.27,.14),Vector3(.15,1.42,0),Mats.wood())
+	Architecture._box(post,Vector3(.29,.23,.29),Vector3(0,.09,0),FINISH.shore_stone())
+	Architecture._box(post,Vector3(.12,1.71,.15),Vector3(0,.80,0),FINISH.timber(Vector3(.12,1.71,.15),true))
+	Architecture._box(post,Vector3(1.29,.27,.14),Vector3(.15,1.42,0),FINISH.timber(Vector3(1.29,.27,.14)))
 	var legend:=Label3D.new()
 	legend.text="GLACIER  ›"
 	legend.modulate=Color(.96,.87,.67)

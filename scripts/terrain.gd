@@ -1145,6 +1145,15 @@ float tarn_spill_distance(vec2 p) {
 		min(local_track(p,c,d),local_track(p,d,e)));
 }
 
+float glacier_pool_edge(vec2 p, float h, vec2 center, vec2 radii, float water_y, float fray) {
+	vec2 q = (p-center)/radii;
+	float a = atan(q.y,q.x+.00001);
+	float rim = length(q)/(1.0+sin(a*3.0+.62)*.105+cos(a*5.0-1.1)*.043);
+	float band = smoothstep(.66,.81,rim)*(1.0-smoothstep(1.10,1.29,rim+fray*.08));
+	float above = h-water_y;
+	return band*smoothstep(-.56,-.28,above)*(1.0-smoothstep(.52,1.62,above+fray*.48));
+}
+
 void fragment() {
 	highp float meters_per_pixel = max(length(dFdx(wpos)), length(dFdy(wpos)));
 	float normal_detail = 1.0 - smoothstep(0.62, 3.1, meters_per_pixel);
@@ -1743,6 +1752,36 @@ void fragment() {
 				NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(mineral_slope,0.)).xyz*texture_range*slope_bank*.92);
 			}
 			ROUGHNESS=mix(ROUGHNESS,mix(.92,.54,damp*.70),slope_bank);
+		}
+	}
+	// Washed grit and wet slate only at the two actual pool levels.
+	// The height/shore masks leave the overlook trail and upper snow intact.
+	if (marks && ground.x>71.0 && ground.x<119.5 && ground.y>-31.5 && ground.y<15.0) {
+		float fray = vn(ground*.55)*2.0-1.0;
+		bool upper = ground.y < -6.0;
+		float pool_y = upper ? 32.35 : 19.35;
+		float rim = upper ? glacier_pool_edge(ground,wpos.y,vec2(103.,-19.),vec2(12.6,9.2),pool_y,fray)
+			: glacier_pool_edge(ground,wpos.y,vec2(78.,8.),vec2(5.65,4.9),pool_y,fray);
+		if (rim>.01) {
+			float grain_break = vn(ground*vec2(.92,1.44)+vec2(1.7,5.0));
+			float wet = 1.0-smoothstep(.05,1.16,wpos.y-pool_y+fray*.20);
+			float shale = smoothstep(.38,.76,grain_break*.67+steep*.58);
+			vec2 guv = vec2(.82*ground.x+.57*ground.y,-.57*ground.x+.82*ground.y)*.66;
+			vec2 suv = ground*.43+vec2(.19,.37);
+			vec3 grit = textureGrad(frost_tread_color,guv,dFdx(guv),dFdy(guv)).rgb*vec3(.95,.92,.85);
+			vec3 slate = textureGrad(regional_rock_color,suv,dFdx(suv),dFdy(suv)).rgb*vec3(.67,.75,.83);
+			vec3 color = mix(grit,slate,shale);
+			ALBEDO = mix(ALBEDO,color*mix(1.18,.67,wet),rim*.93);
+			ROUGHNESS = mix(ROUGHNESS,mix(.91,.48,wet),rim*.87);
+			float detail = 1.0-smoothstep(.11,.64,meters_per_pixel);
+			if (detail>.01) {
+				vec2 g = textureGrad(frost_tread_normal,guv,dFdx(guv),dFdy(guv)).rg*2.0-1.0;
+				vec2 s = textureGrad(regional_rock_relief,suv,dFdx(suv),dFdy(suv)).rg*2.0-1.0;
+				vec2 bump = mix(vec2(.82*g.x-.57*g.y,.57*g.x+.82*g.y),s,shale);
+				vec3 tangent_bump = vec3(bump.x,0.,bump.y);
+				tangent_bump -= wnorm*dot(wnorm,tangent_bump);
+				NORMAL = normalize(NORMAL+(VIEW_MATRIX*vec4(tangent_bump,0.)).xyz*rim*detail*1.11);
+			}
 		}
 	}
 	// Carl's lower lee bench sits above the snowy valley but below the

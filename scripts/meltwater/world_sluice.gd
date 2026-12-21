@@ -5,6 +5,7 @@ const WATER := preload("meltwater_solver.gd")
 const CHANNEL := preload("channel_visual.gd")
 const DISPLACED := preload("displaced_stone.gd")
 const DRIFT_ICE := preload("drifting_ice.gd")
+const FINISH := preload("res://scripts/glacier_finishes.gd")
 const BANK_ART := preload("res://scripts/glacier_asset_banks.gd")
 const HOST_GROUP := &"stiffles_graphics_host"
 const PORTAL_Y := 2.10
@@ -46,7 +47,6 @@ var _landing_height := .90
 var _tailrace_end := Vector3(6.45,0.04,0)
 var _signs: Node3D
 var _terrain: Node
-var _wood: StandardMaterial3D
 var _iron: StandardMaterial3D
 var _rough: StandardMaterial3D
 
@@ -68,13 +68,6 @@ func configure(place: Vector3, flow_direction: Vector3, width_factor: float,
 
 
 func _ready() -> void:
-	_wood=_material("#8e633e",.82)
-	_wood.albedo_texture=preload("res://assets/textures/painted/timber.png")
-	_wood.uv1_triplanar=true
-	_wood.uv1_scale=Vector3(.84,.84,.84)
-	_wood.normal_enabled=true
-	_wood.normal_texture=preload("res://assets/textures/painted/timber_n.png")
-	_wood.normal_scale=.52
 	_iron=_material("#3d474e",.85)
 	_rough=_material("#5a686e",.91)
 	# Keep the surveyed natural approach as the only walking surface.
@@ -83,7 +76,7 @@ func _ready() -> void:
 	add_child(_signs)
 	for point in [_gate_at,_drop_at]:
 		_box(_signs,point+Vector3(0,.47,0),Vector3(.15,.94,.15),_iron)
-		_box(_signs,point+Vector3(.11,.92,0),Vector3(.27,.075,.09),_wood)
+		_box(_signs,point+Vector3(.11,.92,0),Vector3(.27,.075,.09),FINISH.timber(Vector3(.27,.075,.09)))
 	gate_text=_label(_gate_at+Vector3(0,1.26,0),"OPEN GATE · G / B")
 	drop_text=_label(_drop_at+Vector3(0,1.26,0),"DROP STONE · G / B")
 	gate_text.hide()
@@ -145,13 +138,13 @@ func _start_race() -> void:
 	gate_body.position=Vector3(gx,PORTAL_Y,0)
 	_shape(gate_body,Vector3(.19,1.89,2.05))
 	for i in 7:
-		_box(gate_body,Vector3(0,0,(i-3)*.29),Vector3(.22,1.89,.273),_wood)
+		_box(gate_body,Vector3(0,0,(i-3)*.29),Vector3(.22,1.89,.273),FINISH.timber(Vector3(.22,1.89,.273),true))
 	for y:float in [-.50,.51]:
 		_box(gate_body,Vector3(.12,y,0),Vector3(.088,.13,2.08),_iron)
 	add_child(gate_body)
 	for side: float in [-1.,1.]:
 		_box(self,Vector3(gx,2.61,side*1.17),Vector3(.25,2.91,.24),_iron)
-	_box(self,Vector3(gx,4.04,0),Vector3(.34,.23,2.57),_wood)
+	_box(self,Vector3(gx,4.04,0),Vector3(.34,.23,2.57),FINISH.timber(Vector3(.34,.23,2.57)))
 	wooden_float=RigidBody3D.new()
 	wooden_float.name="MeltwaterFloat"
 	wooden_float.mass=.24
@@ -164,7 +157,7 @@ func _start_race() -> void:
 	wooden_float.position=Vector3(-.10,model.head(0)+.07,-.09)
 	_shape(wooden_float,Vector3(.32,.065,.23))
 	for i in 3:
-		_box(wooden_float,Vector3(0,0,(i-1)*.076),Vector3(.34,.065,.069),_wood)
+		_box(wooden_float,Vector3(0,0,(i-1)*.076),Vector3(.34,.065,.069),FINISH.timber(Vector3(.34,.065,.069)))
 	for x:float in [-.128,.128]:
 		_box(wooden_float,Vector3(x,.038,0),Vector3(.036,.016,.235),_iron)
 	add_child(wooden_float)
