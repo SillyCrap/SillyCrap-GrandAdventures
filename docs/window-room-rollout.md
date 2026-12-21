@@ -114,6 +114,16 @@ installs its gallery meshes, not only the preview scene. Eastern Vale
 skyline houses use tiny, day-responsive shared interior silhouettes in
 their existing scenery batches; they're not separate map destinations.
 
+## The strip below Lantern Town
+
+The ten shops along the walkable lower street have 26 glazed openings
+into their existing shared interiors. The separate city below the south
+lookout now also has physical room silhouettes: 322 distant houses use
+one instanced shell and the five towers share a single interior batch.
+Each shell has open apertures on its four faces around one room. The
+small north Chasm signal loft also has an inset window into its loft;
+the real walk-in rooms beneath it were left alone.
+
 ## Coverage and intentional exceptions
 
 The current non-enterable window pass includes the imported Jade cottages,

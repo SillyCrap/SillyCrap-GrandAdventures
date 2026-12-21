@@ -2,6 +2,7 @@ extends RefCounted
 ## The distant city below the south lookout. All foundations sit beyond
 ## Terrain.Z1 and terminate in MountainLevel's snow plane. No physics here.
 const Paint := preload("res://scripts/visual/painted_mesh.gd")
+const LIGHTING := preload("res://shaders/south_city_rooms.gdshader")
 const FLOOR_Y := -36.5
 const STONE := Color("#72645c")
 const SNOW := Color("#e5ecf4")
@@ -27,6 +28,9 @@ const TOWERS := [
 const CROSSINGS := [-67.,-6.,59.]
 
 var blocks := Paint.new()
+var tower_rooms := Paint.new()
+static var _house_mesh: ArrayMesh
+static var _finish: ShaderMaterial
 var rng := RandomNumberGenerator.new()
 var roofs: Array[Transform3D] = []
 var washes: Array[Color] = []
@@ -42,6 +46,7 @@ func build(parent: Node3D) -> MultiMeshInstance3D:
 	_canal()
 	_flanks(parent)
 	blocks.install(parent,"SouthCityWallsAndSpires")
+	tower_rooms.install(parent,"SouthCityTowerInteriors",_room_finish())
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
@@ -177,12 +182,7 @@ func _tower(at: Vector3,s: float,tiers: int) -> void:
 		var half := 2.83-i*.205
 		var h := 2.44-.125*i
 		var center := at+Vector3.UP*s*(y+h*.5)
-		blocks.box(center,Vector3(half*2,h,half*2)*s,RED)
-		for turn in 4:
-			var b := Basis(Vector3.UP,turn*PI*.5)
-			for j: int in [-1,0,1]:
-				var p := center+(b.z*(half+.015)+b.x*half*.57*j)*s
-				blocks.box(p,Vector3(half*.33,h*.54,.045)*s,Color("#ffc563"),b)
+		_room(blocks,tower_rooms,center,Vector3(half*2,h,half*2)*s,RED,3)
 		y += h
 		var lip := half+1.22
 		_swept(at+Vector3.UP*s*y,lip*s,lip*s,(1.7 if i==tiers-1 else 1.07)*s,GOLD if tiers==7 or i==tiers-1 else TILE)
@@ -224,9 +224,52 @@ func _flanks(parent: Node3D) -> void:
 			parent.add_child(m)
 
 
+static func _room_finish()->ShaderMaterial:
+	if _finish==null:
+		_finish=ShaderMaterial.new()
+		_finish.shader=LIGHTING
+	return _finish
+
+
+# Several hundred houses still use one MultiMesh. Four actual cut faces and
+# one floor, divider and table per shell instead of solid glowing strips.
+# The houses and towers are only viewed across the ravine: no per-pane nodes.
+static func _room(shell,interior,center:Vector3,size:Vector3,wall:Color,count:int)->void:
+	var half_h:=size.y*.5
+	var low:=-size.y*.23
+	var high:=size.y*.23
+	for face in 4:
+		var pose:=Basis(Vector3.UP,face*PI*.5)
+		var span:float=size.x if face%2==0 else size.z
+		var depth:float=size.z*.5 if face%2==0 else size.x*.5
+		var pitch:=span/(count+1.)
+		var width:=pitch*.55
+		_panel(shell,center,pose,depth,-span*.5,span*.5,-half_h,low,wall)
+		_panel(shell,center,pose,depth,-span*.5,span*.5,high,half_h,wall)
+		var edge:=-span*.5
+		for i in count:
+			var x:float=(float(i)-(count-1)*.5)*pitch
+			_panel(shell,center,pose,depth,edge,x-width*.5,low,high,wall.darkened(.16))
+			edge=x+width*.5
+		_panel(shell,center,pose,depth,edge,span*.5,low,high,wall.darkened(.16))
+	# These are actual shapes in shared local space. Both the near view
+	# through one opening and the far side see the same floor and furniture.
+	interior.box(center+Vector3.DOWN*size.y*.31,Vector3(size.x*.97,size.y*.065,size.z*.97),Color(.59,.32,.13,0.))
+	interior.box(center+Vector3.UP*size.y*.37,Vector3(size.x*.97,size.y*.06,size.z*.97),Color(.46,.29,.16,0.))
+	interior.box(center+Vector3(-size.x*.08,0.,size.z*.014),Vector3(size.x*.28,size.y*.49,size.z*.22),Color(.43,.26,.12,0.))
+	interior.box(center+Vector3(size.x*.20,-size.y*.131,-size.z*.14),Vector3(size.x*.27,size.y*.28,size.z*.23),Color(.78,.48,.21,0.))
+
+
+static func _panel(out,center:Vector3,pose:Basis,depth:float,l:float,r:float,lo:float,hi:float,wall:Color)->void:
+	out.quad(center+pose*Vector3(l,lo,depth),center+pose*Vector3(l,hi,depth),
+		center+pose*Vector3(r,hi,depth),center+pose*Vector3(r,lo,depth),wall)
+
+
 static func house_mesh() -> ArrayMesh:
+	if _house_mesh!=null:
+		return _house_mesh
 	var kit := Paint.new()
-	kit.box(Vector3(0,.38,0),Vector3(.79,.76,.68),Color("#ad6243"))
+	_room(kit,kit,Vector3(0,.38,0),Vector3(.79,.76,.68),Color("#ad6243"),2)
 	for s: int in [-1,1]:
 		var z := Vector3.BACK*s
 		var x := Vector3.RIGHT*s
@@ -238,6 +281,5 @@ static func house_mesh() -> ArrayMesh:
 		kit.quad(a.lerp(left,.20),left,right,b.lerp(right,.20),TILE)
 		kit.tri(b,right,b-z,TILE)
 		kit.quad(a,a.lerp(left,.20),b.lerp(right,.20),b,SNOW)
-		var band := z*.342+Vector3.UP*.39
-		kit.quad(band-x*.28,band-x*.28+Vector3.UP*.17,band+x*.28+Vector3.UP*.17,band+x*.28,Color("#ffbc68"))
-	return kit.finish()
+	_house_mesh=kit.finish(_room_finish())
+	return _house_mesh

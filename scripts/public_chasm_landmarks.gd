@@ -1,6 +1,7 @@
 extends RefCounted
 ## Walk-in survey rooms beside the original chasm bridge. The central
 ## glide puzzle and its rewards, the original crossing, and walls are untouched.
+const SIGNAL_ROOM := preload("res://scripts/visual/closed_room.gd")
 const ANCHORS := [Vector3(-9.85,8.36,-110.15),Vector3(-9.85,8.36,-128.35)]
 const FINISHES := preload("res://scripts/chasm_survey_finishes.gd")
 const COLORS := ["#a2744e","#43291d","#3f5154","#c8b88e","#b46a3f","#476b6d","#616669","#e6ba70"]
@@ -102,7 +103,14 @@ static func _house(group:Node3D, i:int) -> void:
 		_block(batch[PLASTER],Vector3(-1.15,3.89,0),Vector3(.125,1.39,1.54))
 		for z in [-.58,.58]:
 			_block(batch[PLASTER],Vector3(.25,3.89,z),Vector3(.12,1.39,.42))
-		_block(batch[LIGHT],Vector3(.23,3.89,0),Vector3(.09,.62,.63))
+		# The upper signal box stays closed to player entry. Glaze the
+		# actual opening behind the mullions, not an illuminated solid.
+		for end:float in [-1.,1.]:
+			_block(batch[PLASTER],Vector3(.25,3.89+end*.5075,0.),Vector3(.12,.385,.744))
+		var room:=SIGNAL_ROOM.new()
+		room.pane(Vector3(.223,3.89,0.),.748,.62,false,Basis(Vector3.UP,PI*.5))
+		room.furnish(Vector3(-.45,3.89,0.),Vector3(1.23,1.36,1.40),2)
+		room.install(house)
 		for z in [-.25,0.,.25]:
 			_block(batch[BEAM],Vector3(.30,3.89,z),Vector3(.07,.64,.050))
 		_roof(batch,Vector3(-.43,4.60,0),1.09,1.19,.51)

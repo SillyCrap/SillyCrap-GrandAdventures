@@ -15,6 +15,11 @@ func run() -> void:
 			if g.level.snow_ground.cleared_at(anchor+p)<.9:
 				print("exposed powder below room",anchor+p); quit(7); return
 	if group==null or group.get_child_count()!=2 or g.player(2)==null: quit(1); return
+	var north:=group.get_node("NorthBankLookout") as Node3D
+	var south:=group.get_node("SouthBankLookout") as Node3D
+	var loft:=north.get_node("RecessedClosedGlass") as MeshInstance3D
+	assert(loft.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()==6)
+	assert(north.has_node("SharedClosedInterior") and not south.has_node("RecessedClosedGlass"))
 	for room in group.get_children():
 		var skin:=room.get_node("SurveyLodgeTimberAndPlaster") as MeshInstance3D
 		for kind in markers.SLOTS:
