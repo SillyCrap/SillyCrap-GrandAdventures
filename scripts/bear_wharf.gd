@@ -24,9 +24,12 @@ func build(high: HighMountain) -> BearWharf:
 	wood = Mats.wood()
 	beam = Mats.dark_wood()
 	copper = Mats.lacquer()
-	var frost := StandardMaterial3D.new()
-	frost.albedo_color = Color(0.76, 0.84, 0.89)
-	frost.roughness = 0.92
+	# The existing snow strips are visual only; use the photographed
+	# powder already shipped with the world instead of a flat blue fill.
+	var frost := Mats.world_powder_shell().duplicate() as StandardMaterial3D
+	frost.albedo_color = Color("#d9e3ec")
+	frost.uv1_scale = Vector3.ONE * 1.38
+	frost.normal_scale = .57
 	snow = frost
 	var frame := StaticBody3D.new()
 	frame.name = "BearLanding"

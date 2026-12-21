@@ -205,7 +205,17 @@ func _palette() -> void:
 	_ice_and_schist = _shader(CRAG_ICE_SCHIST)
 	_ice_and_schist.set_shader_parameter("rock_grain",Mats.painted("rock") if Mats.painted("rock") else Mats.stone_texture())
 	_frost = _finish(Color(0.78,0.85,0.89),0.91)
-	_shade = _finish(Color(0.20,0.26,0.29),0.92)
+	# The ear insets and broad snout are stone, not flat silhouette fills.
+	# Keep the separate dark void unshaded so the carved face reads afar.
+	_shade = _finish(Color("#758b95"),0.92)
+	_shade.albedo_texture = preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp")
+	_shade.normal_texture = preload("res://assets/textures/cloud_dock_stone/footing_normal.webp")
+	_shade.normal_enabled = true
+	_shade.normal_scale = .71
+	_shade.uv1_triplanar = true
+	_shade.uv1_world_triplanar = true
+	_shade.uv1_scale = Vector3.ONE * .18
+	_shade.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_cavity = _finish(Color(0.026,0.045,0.062),0.94)
 	_cavity.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 

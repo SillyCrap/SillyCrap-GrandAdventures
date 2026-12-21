@@ -33,9 +33,14 @@ func build(berth: Vector3, next_stop: Vector3, rock_surface: Terrain = null) -> 
 	_rock_surface = rock_surface
 	if rock_surface != null:
 		_rock_mesh_vertices = rock_surface.visual_surface_vertices()
-	_iron = _mat(Color(0.17, 0.20, 0.21), 0.53, 0.6)
-	_rope = _mat(Color(0.43, 0.28, 0.15), 0.96, 0.0)
-	_trim = _mat(Color(0.83, 0.51, 0.14), 0.49, 0.56)
+	# Existing material slots and batches: make the cargo fittings read
+	# as worked metal and the safety ropes as fiber rather than swatches.
+	_iron = _worn_fitting(Color("#687980"),0.59,0.60,0.74)
+	_rope = Mats.fiber_finish(true).duplicate() as StandardMaterial3D
+	_rope.uv1_triplanar = true
+	_rope.uv1_scale = Vector3.ONE * 3.2
+	_rope.normal_scale = .73
+	_trim = _worn_fitting(Color("#eec77e"),0.52,0.56,0.43)
 	dock = _deck("MainWharf", Vector3(58.15, MAIN_Y, -71.98), Vector2(12.1, 9.57))
 	_supports(dock, 5.73, 4.45, 8.6)
 	_rail(dock, Vector3(-5.83, 0, -4.68), Vector3(-5.83, 0, -1.45))
@@ -100,6 +105,19 @@ func _mat(color: Color, rough: float, metal: float) -> StandardMaterial3D:
 	m.metallic = metal
 	return m
 
+
+func _worn_fitting(tint: Color, rough: float, metal: float, relief: float) -> StandardMaterial3D:
+	var m := _mat(tint,rough,metal)
+	# Use the finer footing scan as a neutral pitting pattern, not the
+	# headwall's packed normal/roughness image as a three-channel normal.
+	m.albedo_texture = EAST_STONE_COLOR
+	m.normal_texture = EAST_STONE_NORMAL
+	m.normal_enabled = true
+	m.normal_scale = relief
+	m.uv1_triplanar = true
+	m.uv1_scale = Vector3.ONE * 2.1
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	return m
 
 func _static(label: String, at: Vector3) -> StaticBody3D:
 	var body := StaticBody3D.new()
