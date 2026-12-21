@@ -104,7 +104,9 @@ static var _snow_textures: Dictionary = {}
 var weather_snow_alpha := 0.85
 var weather_glint_color := Color(1.0, 1.0, 1.0, 0.85)
 var _outside_far := 0.0
+const SUBTERRANEAN_LIGHT := preload("res://scripts/subterranean_lighting.gd")
 var _cave_blend := 0.0
+var _mine_light_blend := 0.0
 var _cave_environment: Environment
 var _cave_source: Environment
 var _bog_blend := 0.0
@@ -225,7 +227,10 @@ func _gusts(dt: float) -> void:
 		cam.far = _outside_far
 		_outside_far = 0.0
 	var feet_cover: float = 1.0 if below else wind.shelter_at(target.global_position)
-	var eye_cover: float = 1.0 if Weather.underground(cam.global_position) else wind.shelter_at(cam.global_position)
+	var eye_below := Weather.underground(cam.global_position)
+	var eye_cover: float = 1.0 if eye_below else wind.shelter_at(cam.global_position)
+	var mine_target := (0.0 if not below else 0.76) + (0.24 if eye_below else 0.0)
+	_mine_light_blend = lerpf(_mine_light_blend, mine_target, 1.0 - exp(-dt * 5.0))
 	_cave_blend = lerpf(_cave_blend, feet_cover * 0.72 + eye_cover * 0.28, 1.0 - exp(-dt * 5.0))
 	var cover := smoothstep(0.14, 0.94, _cave_blend)
 	var foot_mist := HoneyBog.vapor_zone(target.global_position)
@@ -242,7 +247,7 @@ func _gusts(dt: float) -> void:
 	if canopy != null and cover < 0.45:
 		ash_cover=canopy.cover_at(target.global_position)*0.76+canopy.cover_at(cam.global_position)*0.24
 	_gloom_blend=lerpf(_gloom_blend,ash_cover,1.0-exp(-dt*2.75))
-	_local_view(cover, _bog_blend, _cliff_blend, _gloom_blend)
+	_local_view(cover, _bog_blend, _cliff_blend, _gloom_blend, _mine_light_blend)
 	var local_melt := Paths.thermal(target.global_position)
 	var air := (0.0 if target.bubble_visit else 1.0 - smoothstep(0.02, 0.64, _cave_blend)) * (1.0 - maxf(_gloom_blend * 0.97, maxf(_bog_blend * 0.94, local_melt * 0.91)))
 	for particle: CPUParticles3D in [flakes, haze, glints]:
@@ -265,8 +270,8 @@ func _gusts(dt: float) -> void:
 
 # Each camera has its own atmosphere; one player can be in the Bog while
 # another is outside or in the cave. No shared sky, weather or light gets mutated.
-func _local_view(blend: float, bog: float, cliff := 0.0, gloomy := 0.0) -> void:
-	if blend <= 0.001 and bog <= 0.001 and cliff <= 0.001 and gloomy <= 0.001:
+func _local_view(blend: float, bog: float, cliff := 0.0, gloomy := 0.0, mine := 0.0) -> void:
+	if blend <= 0.001 and bog <= 0.001 and cliff <= 0.001 and gloomy <= 0.001 and mine <= 0.001:
 		cam.environment = null
 		return
 	var world := cam.get_world_3d()
@@ -286,7 +291,7 @@ func _local_view(blend: float, bog: float, cliff := 0.0, gloomy := 0.0) -> void:
 		var rel := target.global_position - Valley.CAVE
 		deep_court = blend * (1.0-smoothstep(21.5,31.0,Vector2(rel.x,rel.z).length()))
 	Valley.CHAMBER_LIGHTS.apply_camera_fog(_cave_environment, target.global_position, blend)
-	_cave_environment.ambient_light_energy = outside.ambient_light_energy * lerpf(1.0, 0.46, blend) * lerpf(1.0,0.54,deep_court)
+	SUBTERRANEAN_LIGHT.apply(_cave_environment, outside, blend, mine, deep_court)
 	_cave_environment.tonemap_exposure = outside.tonemap_exposure * lerpf(1.0, 0.95, blend) * lerpf(1.0,0.94,deep_court)
 	_cave_environment.background_energy_multiplier = outside.background_energy_multiplier
 	_cave_environment.fog_enabled = outside.fog_enabled

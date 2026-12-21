@@ -9,6 +9,7 @@ class_name JadeMine
 ## Stinky Mine Bees: chipping at the jade to get the honey out, and farting. A lot. Stand too close and you'll
 ## keel over.
 
+const UNDERGROUND_LIGHT := preload("res://scripts/subterranean_lighting.gd")
 const Bores := preload("res://scripts/jade_bores.gd")
 const LongLine := preload("res://scripts/jade_long_line.gd")
 const PAINT := preload("res://scripts/visual/painted_mesh.gd")
@@ -73,6 +74,12 @@ func build(level) -> JadeMine:
 	_bees()
 	_install_seams()
 	return self
+
+
+func _ready() -> void:
+	# Run after the world has entered the tree so baked world-space geometry
+	# and locally offset fixtures are measured the same way.
+	UNDERGROUND_LIGHT.shield_deep_meshes(self, Valley.CAVE_LAYER)
 
 
 # ------------------------------------------------------------------ outside
@@ -197,13 +204,28 @@ func _shaft() -> void:
 			timbers.box(Vector3(0,6.1,z),Vector3(8.4,0.45,0.45),Color("#694128"))
 			var hook := Vector3(-3.2 if index%2 else 3.2,5.49,z+0.31)
 			timbers.beam(hook,Vector3(hook.x,6.13,z),0.07,0.07,Color("#593820"))
-			add_child(HangingLantern.new().build(anchor+hook,0.44,index%2==0))
+			var lantern := HangingLantern.new().build(anchor+hook,0.44,index%2==0)
+			if lantern.lamp:
+				lantern.lamp.name = "ShaftPathLantern"
+				lantern.lamp.omni_range = 6.7
+				lantern.lamp.light_energy = 1.16
+			add_child(lantern)
 		timbers.install(self,"TimberBents%d" % section).position = anchor
 	_rails(c + Vector3(0, 0, 0), c + Vector3(0, 0, -SHAFT + 0.22))
 	for k in 14:                                                       # jade growing out of the walls
 		var side := -1.0 if k % 2 else 1.0
 		var at := c + Vector3(side * 4.4, randf_range(0.8, 5.2), -3.0 - k * 2.7)
 		_cluster(at, Vector3(-side, randf_range(-0.2, 0.4), 0).normalized(), randf_range(0.5, 1.0))
+		if k % 3 == 1: # only selected clumps cast a small pool onto the rails
+			var bounce := OmniLight3D.new()
+			bounce.name = "ShaftJadeBounce%d" % k
+			bounce.position = at + Vector3(-side * .84, -.62, .14)
+			bounce.light_color = Color("#91ecc6")
+			bounce.light_energy = 1.78
+			bounce.omni_range = 7.5
+			bounce.omni_attenuation = 1.08
+			bounce.light_cull_mask = Valley.CAVE_LAYER | 1
+			add_child(bounce)
 	for k in 4:
 		_cart(c + Vector3(-2.65 if k%2 else 2.65,0,-8.0-k*8.0),0.0)
 	for k in 6:                                                        # barrels and crates along the sides
@@ -326,12 +348,15 @@ func _chamber() -> void:
 		gl.omni_attenuation = 0.71
 		gl.position = c + lamps[i]
 		add_child(gl)
+	# Bounce from the survey lantern into the adjacent walkway, not an
+	# overhead flood across all three platforms. Local jade lamps still lead.
 	var warm := OmniLight3D.new()
+	warm.name = "SurveyLanternBounce"
 	warm.light_color = Color("#ffce90")
-	warm.light_energy = 3.2
-	warm.omni_range = 34.0
-	warm.position = c + Vector3(0, 8.0, 3.0)
-	warm.omni_attenuation = 0.58
+	warm.light_energy = 0.65
+	warm.omni_range = 12.5
+	warm.position = c + Vector3(0, 4.2, 3.0)
+	warm.omni_attenuation = 1.04
 	warm.light_cull_mask = Valley.CAVE_LAYER | 1
 	add_child(warm)
 	add_child(_dust(c))
