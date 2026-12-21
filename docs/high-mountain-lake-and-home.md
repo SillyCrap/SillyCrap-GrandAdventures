@@ -20,8 +20,12 @@ north-up layout as the reference:
   with a few boards leading toward the outhouse. The stump house has warm
   windows, a half-built fence and a muddy table with one honey pot.
 
-The roughly 40 m crossing bends over three open stone arches, with crenellated parapets and roofed
-gate towers.
+The roughly 40 m crossing bends over three open stone arches. Solid masonry
+runs through the full depth of the arch vaults, with continuous crenellated
+parapets and roofed gate towers above. The visible waterfall curtain fans out
+across the cliff behind it. A taller, layered mountain shoulder sits behind
+the source, outside the neighboring mine and Gloom Wharf approaches. The
+original channel still carries the water east.
 
 The cottage remains a discovery, not a map pin, checkpoint, fast-travel
 stop, new quest or house interior. Existing story state is unchanged.
@@ -33,14 +37,18 @@ water surface, and the bridge deck does not trigger splashes.
 ## Lower rail and bridge markets
 
 The timber minecart trestle follows the lake-facing wall below the stone
-walkway. It leaves Cliffworks by a short transfer, runs through the timbered
-west bore, and emerges beside the arches. At the shore a separate siding
-keeps cart boarding off the pedestrian route. The view eases toward the
+walkway. It leaves Cliffworks by a short transfer and runs through the
+timbered west bore. It emerges from a rock portal next to the arches and
+dives into a second rock portal on the far side. Both boarding platforms
+are covered and separate from the pedestrian route. The view eases toward the
 falls only while an individual camera is on the moving wagon and idle;
 touch, stick or mouse input immediately takes priority.
 
 Each bridge approach has its own row of four storefronts, a stone sidewalk,
-two short connections to the road, and a snowy evergreen backdrop. Trail
+two short connections to the road, and a snowy evergreen backdrop. The
+fronts mix recessed lattice windows, deeper roof brackets, snowy eaves,
+varied upper storeys and chimneys. Lantern posts and irregular wind-packed
+drifts flank the path but stay out of the walking lane. Trail
 Treats, Slush Hut, Moss & Mugs and Cold Pickles have distinct keepers and
 wares. Buy with the existing interact button; the other shops are scenic.
 The vendors do not collide with players on the street.
@@ -48,3 +56,18 @@ The vendors do not collide with players on the street.
 `tests/high_lake_rail_qa.gd` checks the transfer, rider envelope and real
 cart arrival. `tests/high_lake_market_qa.gd` checks the shop rows, curb
 grades, grove coverage and one controller purchase at each staffed shop.
+
+## Bridge revision checklist
+
+- [x] Fill the bridge body with closed, full-depth masonry vaults while
+  keeping the three water openings clear.
+- [x] Build a wider whitewater curtain on the full drop behind the bridge.
+- [ ] Finish matching the waterfall to the concept from the main approach:
+  hide the feeder lip behind rock and keep the plunge pool easy to read
+  without changing the lake level or the existing channel.
+- [x] Enclose the minecart on both sides of the exposed lower trestle.
+- [x] Rebuild the eight shop fronts without moving the seller counters.
+- [x] Light the winding paths and bank deeper snow away from foot lanes.
+- [x] Reseat the pines and reject unstable or buried placements.
+- [ ] Walk the bridge and market approaches, check all four sellers, and
+  ride the cart through both mouths with the real Godot scene loaded.

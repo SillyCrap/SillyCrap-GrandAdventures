@@ -37,6 +37,7 @@ static var lines := {}
 static var cells := {}
 static var secret_cells := {}
 static var falls_cells := {}
+static var falls_cover_cells := {}
 
 
 static func line(knots: Array) -> PackedVector3Array:
@@ -63,12 +64,14 @@ static func line(knots: Array) -> PackedVector3Array:
 
 
 static func _index() -> void:
-	for route in [DESCENT,CLIFF,GLOOM,SECRET.WEST,SECRET.EAST,FALLS.ROCK]:
-		var bins := falls_cells if route==FALLS.ROCK else (secret_cells if route in [SECRET.WEST,SECRET.EAST] else cells)
+	for route in [DESCENT,CLIFF,GLOOM,SECRET.WEST,SECRET.EAST,FALLS.ROCK,FALLS.TRACK]:
+		var bins := falls_cells if route==FALLS.ROCK else (falls_cover_cells if route==FALLS.TRACK else (secret_cells if route in [SECRET.WEST,SECRET.EAST] else cells))
 		var points := line(route)
 		for i in points.size()-1:
 			var a := points[i]
 			var b := points[i+1]
+			if route==FALLS.TRACK and FALLS.is_open_bridge((a+b)*.50):
+				continue
 			var lo := Vector2i(floori((minf(a.x,b.x)-9.)/20.), floori((minf(a.z,b.z)-9.)/20.))
 			var hi := Vector2i(ceili((maxf(a.x,b.x)+9.)/20.),ceili((maxf(a.z,b.z)+9.)/20.))
 			for x in range(lo.x,hi.x):
@@ -83,7 +86,9 @@ static func contains(p: Vector3, carving := false) -> bool:
 	if cells.is_empty():
 		_index()
 	var key := Vector2i(floori(p.x/20.),floori(p.z/20.))
-	if falls_cells.has(key) and FALLS.CUT.has_point(Vector2(p.x,p.z)) and _contains_segments(falls_cells[key],p,carving,FALLS.PORTAL_RADIUS+.13):
+	if carving and falls_cells.has(key) and FALLS.CUT.has_point(Vector2(p.x,p.z)) and _contains_segments(falls_cells[key],p,carving,FALLS.PORTAL_RADIUS+.13):
+		return true
+	if not carving and not FALLS.is_open_bridge(p) and falls_cover_cells.has(key) and _contains_segments(falls_cover_cells[key],p,false,0.,3.18,4.28):
 		return true
 	if secret_cells.has(key) and _contains_segments(secret_cells[key],p,carving):
 		return true
@@ -94,8 +99,8 @@ static func contains(p: Vector3, carving := false) -> bool:
 	return cells.has(key) and _contains_segments(cells[key],p,carving)
 
 
-static func _contains_segments(segments: Array,p: Vector3,carving: bool,cut_radius:float=HALF+.13)->bool:
-	var radius := cut_radius if carving else 5.3
+static func _contains_segments(segments: Array,p: Vector3,carving: bool,cut_radius:float=HALF+.13,dry_radius:=5.3,dry_height:=6.4)->bool:
+	var radius := cut_radius if carving else dry_radius
 	for segment in segments:
 		var a: Vector3 = segment[0]
 		if absf(p.y-a.y)>10.:
@@ -111,7 +116,7 @@ static func _contains_segments(segments: Array,p: Vector3,carving: bool,cut_radi
 		if carving:
 			if v.y>-.13 and v.y<5.38:
 				return true
-		elif v.y> -2.4 and v.y<6.4:
+		elif v.y> -2.4 and v.y<dry_height:
 			return true
 	return false
 

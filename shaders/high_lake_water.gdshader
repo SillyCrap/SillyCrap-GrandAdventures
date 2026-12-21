@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, blend_mix, depth_draw_always;
 uniform vec2 upwell;
 uniform float whitewater_gain = 1.0;
+uniform float meltwater_curtain : hint_range(0.0,1.0) = 0.0;
 varying vec3 at;
 float h(vec2 p) {
 	vec3 q=fract(vec3(p.xyx)*.1031);
@@ -31,6 +32,8 @@ void fragment() {
 	nappe+=smoothstep(.65,.92,fine)*COLOR.b*spreading*.12;
 	float surface_bubbles=agitation*smoothstep(.57,.82,mid*.75+ring*.16+.12);
 	float foam=mix(surface_bubbles,min(.83,nappe*whitewater_gain),COLOR.g);
+	float curtain=meltwater_curtain*smoothstep(.17,.74,COLOR.b);
+	foam=max(foam,curtain*(.34+.42*weave+.24*fine));
 	float grazing=pow(1.0-clamp(abs(dot(NORMAL,VIEW)),0.0,1.0),4.0);
 	float depth=COLOR.r;
 	vec3 pool=mix(vec3(.125,.338,.362),vec3(.031,.195,.237),depth*.88);
@@ -40,7 +43,10 @@ void fragment() {
 	ALBEDO=mix(water,vec3(.80,.91,.94),foam*.84);
 	float beams=sin(w.x*6.42+sin(w.y*5.5)+TIME*.66)+sin(w.y*6.7-TIME*.41)*.79;
 	float caustic=pow(max(1.0-abs(beams)*3.8,0.0),2.2)*(1.0-depth)*COLOR.a*(1.0-COLOR.g);
-	EMISSION=vec3(.077,.16,.17)*caustic*.15+vec3(.51,.63,.69)*foam*.073;
+	vec3 illuminated_rapids=mix(vec3(.055,.25,.28),vec3(.69,.84,.88),
+		smoothstep(.28,.78,weave*.62+ribbon*.28+fine*.1));
+	EMISSION=vec3(.077,.16,.17)*caustic*.15+vec3(.51,.63,.69)*foam*.073+
+		illuminated_rapids*curtain*.84;
 	// Wind areas and wavelengths break up the gridlike glare of two
 	// constant waves on a large surface. Shore ice and whitewater stay lit.
 	float drift=field(w*.086+vec2(TIME*.068,-TIME*.047));
@@ -55,5 +61,5 @@ void fragment() {
 	SPECULAR=mix(.37,.24,foam);
 	float body=mix(.42+depth*.24+grazing*.18,mix(.51,.74,ribbon),COLOR.g);
 	body=mix(body,max(body,.68),clamp(whitewater_gain-1.0,0.0,1.0)*COLOR.g);
-	ALPHA=COLOR.a*mix(body,.94,foam);
+	ALPHA=COLOR.a*mix(mix(body,.94,foam),.98,curtain);
 }

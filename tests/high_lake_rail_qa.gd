@@ -65,6 +65,54 @@ func run()->void:
 		if absf(p.z+817.)<16.5 and offset>5.0 and offset<15.0 and p.y>LAND.LAKE_Y+1.4 and p.y+2.4<LAND.BRIDGE_SOUTH.y:
 			spans+=1
 	check(spans>=18,"lower rails stay beside the arches, below the pedestrian bridge and above the water")
+	var tubes:PackedByteArray=rail.get("tube_segments")
+	var mouths:PackedVector3Array=rail.get("mouths")
+	var reveal:Vector2=rail.get("exterior_reveal")
+	var covered:=0.
+	var uncovered:=0.
+	var wrong_side:=0
+	var roof_count:=0
+	var skylight_count:=0
+	var roof_gap:=0
+	var weather_errors:=0
+	var bore=load("res://scripts/jade_bores.gd")
+	for i in tubes.size():
+		var center:Vector3=(path[i]+path[i+1])*.5
+		var step:=path[i].distance_to(path[i+1])
+		if tubes[i]==1: covered+=step
+		else: uncovered+=step
+		var in_reveal:=center.x> -71. and center.z>=reveal.x and center.z<=reveal.y
+		if (tubes[i]==0)!=in_reveal: wrong_side+=1
+		if bore.contains(center+Vector3.UP*1.85)!=(tubes[i]==1):weather_errors+=1
+		if i%4==0:
+			var hit:=world.intersect_ray(PhysicsRayQueryParameters3D.create(center+Vector3.UP*2.5,center+Vector3.UP*5.25,1))
+			var rock:bool=not hit.is_empty() and hit.collider.name==&"EnclosedTunnelRock"
+			if tubes[i]==1:
+				if rock:roof_count+=1
+				else:roof_gap+=1
+			elif not rock:skylight_count+=1
+	check(tubes.size()==path.size()-1 and tubes[0]==1 and tubes[-1]==1 and covered>uncovered*3. and wrong_side==0,
+		"all other rail samples, including both loading platforms, run inside the tunnel")
+	check(mouths.size()==2 and absf(mouths[0].z-reveal.x)<2. and absf(mouths[1].z-reveal.y)<2.,
+		"two distinct stone mouths mark the short bridge-side reveal")
+	check(roof_count>=25 and roof_gap==0 and skylight_count>=5,"actual rock roofs cover the passage while the bridge trestle remains open to sky")
+	check(weather_errors==0,"weather treats the new tunnel as sheltered and the central trestle as outdoors")
+	var boards:PackedVector3Array=rail.get("boards")
+	var board_floors:=0
+	for b in boards:
+		var hit:=world.intersect_ray(PhysicsRayQueryParameters3D.create(b+Vector3.UP*1.60,b-Vector3.UP*.2,1))
+		if not hit.is_empty() and hit.collider.name==&"LakeTrestleWalkSupports" and absf(hit.position.y-b.y)<.08:
+			board_floors+=1
+	check(board_floors==2,"both covered transfer and siding platforms have clear grounded boarding space")
+	var public_obstacles:=0
+	for slope:Array in [LAND.SOUTH_STONE_APPROACH,LAND.NORTH_STONE_APPROACH]:
+		for i in 12:
+			var a:Vector3=slope[0].lerp(slope[1],float(i)/12.)
+			var b:Vector3=slope[0].lerp(slope[1],float(i+1)/12.)
+			for height:float in [.53,1.28,1.93]:
+				var hit:=world.intersect_ray(PhysicsRayQueryParameters3D.create(a+Vector3.UP*height,b+Vector3.UP*height,1))
+				if not hit.is_empty() and hit.collider.name==&"EnclosedTunnelRock":public_obstacles+=1
+	check(public_obstacles==0,"no tunnel-collider obstruction on either paved walking approach")
 	var pet=game.player(1).pet
 	quiet(game)
 	pet.set_physics_process(true)

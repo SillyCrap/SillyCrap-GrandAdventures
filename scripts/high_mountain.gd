@@ -156,6 +156,7 @@ func height_at(x: float, z: float) -> float:
 		h = lerpf(h, terrain.ground_y(x, -240.0), k)
 	var bed:=AlfFarm.shape(x, z, shape(x, z, FORTRESS.grade(x,z,h)))
 	var at:=Vector2(x,z)
+	bed=HIGH_LAKE.grade_backdrop(at,bed)
 	if not HIGH_LAKE.BOUNDS.has_point(at): return bed
 	var main_clear:=INF
 	for i: int in Paths.upper_segments(at):
@@ -456,7 +457,17 @@ func _plant() -> void:
 			continue
 		var transforms: Array[Transform3D] = []
 		for e: Array in kinds[kind]:
-			transforms.append(Transform3D((e[0] as Basis).scaled(Vector3.ONE * (km[1] as float) * e[1]), e[2]))
+			var at:Vector3=e[2]
+			var scale:float=float(km[1])*float(e[1])
+			if kind=="pines" and HIGH_LAKE.BOUNDS.has_point(Vector2(at.x,at.z)):
+				var h:=land_face_y(at.x,at.z)
+				var lo:=h;var hi:=h
+				for off:Vector2 in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN,Vector2(.71,.71),Vector2(-.71,-.71)]:
+					var y:=land_face_y(at.x+off.x,at.z+off.y)
+					lo=minf(lo,y);hi=maxf(hi,y)
+				if hi-lo>1.55 or hi-h>.86:continue
+				at.y=h-(km[0] as Mesh).get_aabb().position.y*scale-.053
+			transforms.append(Transform3D((e[0] as Basis).scaled(Vector3.ONE * scale), at))
 		plants += transforms.size()
 		# The approach spans several valleys. Let each viewport reject
 		# off-camera trees and boulders just as it does for the shrubs.

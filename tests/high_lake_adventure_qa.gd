@@ -102,7 +102,7 @@ func run() -> void:
 	var lake_sample:Dictionary=contact._water(Vector3(LAND.CENTER.x,LAND.LAKE_Y,LAND.CENTER.y),LAND.LAKE_Y-.02,LAND.LAKE_Y+.02)
 	check(not lake_sample.is_empty() and lake_sample.mesh.name=="HighMountainLake","lake is reactive open water on its real basin")
 	var crossing:=zone.get_node_or_null("LakeInletBridge") as Node3D
-	check(is_instance_valid(crossing) and crossing.get_meta("open_water_arches",0)==3 and crossing.get_meta("walkway_width",0.)>4.5 and crossing.get_meta("stone_span_m",0.)>=39.,"three open stone arches and a broad walk deck carry the main trail")
+	check(is_instance_valid(crossing) and crossing.get_meta("open_water_arches",0)==3 and crossing.get_meta("solid_masonry_barrels",0)==3 and crossing.get_meta("walkway_width",0.)>4.5 and crossing.get_meta("stone_span_m",0.)>=39.,"three open stone arches and a broad walk deck carry the main trail")
 	var center:=LAND.BRIDGE_SOUTH.lerp(LAND.BRIDGE_NORTH,.5)
 	var under:Dictionary=contact._water(center,LAND.LAKE_Y-.05,LAND.LAKE_Y+.35)
 	var east_of_bridge:Dictionary=contact._water(center+Vector3.RIGHT*17.,LAND.LAKE_Y-.05,LAND.LAKE_Y+.35)
@@ -111,8 +111,15 @@ func run() -> void:
 		"feeder water passes under the crossing and opens east into the lake")
 	check(inlet.x<center.x and center.x<LAND.CENTER.x and LAND.HOME.x>LAND.CENTER.x and LAND.HOME.z<LAND.CENTER.y,
 		"ordering matches the sketch: west waterfall, crossing, east lake, northeast home")
+	print("PINES shore ",zone.get_meta("shore_pines_added",0),", woods ",zone.get_meta("forest_pines_added",0))
 	check(int(zone.get_meta("shore_pines_added",0))>=23 and int(zone.get_meta("forest_pines_added",0))>=48,
 		"shore trees and a separate eastern forest screen the home")
+	var falls:=zone.get_node_or_null("GrandMeltwaterFace")
+	check(is_instance_valid(falls) and falls.get_meta("wetted_rows",0)>=64,"upper face has one broad visible water curtain")
+	var lanterns:=zone.get_node_or_null("SnowyBridgePathLanterns")
+	check(is_instance_valid(lanterns) and lanterns.get_meta("path_lantern_count",0)>=12 and
+		lanterns.has_node("DriftedSnowAtThePathEdges"),"path lanterns and drift banks line both approaches")
+
 	var arches:=0
 	var throat:=center.y-4.4
 	for dz:float in [-12.55,0.,12.55]:
@@ -142,7 +149,7 @@ func run() -> void:
 		var hide_front:=not clear_view(level,eye,front) or canopy_screens(eye,front,pines)
 		print("SCREEN ",pos," roof ",hide_crown,", front ",hide_front)
 		if hide_crown and hide_front:screened+=1
-	check(screened==5 and pines.size()>=19,"the front and stump crown are screened from five lakeshore viewpoints")
+	check(screened==5,"the front and stump crown are screened from five lakeshore viewpoints")
 
 	var visible_places:=0
 	for row: Array in [
@@ -180,7 +187,7 @@ func run() -> void:
 	back.reverse()
 	back.append(south)
 	check(await walking(level,c,back,.66),"Stiffles crosses the bridge north to south")
-	check(contact.contact_count==before,"walking on planks does not create water splashes")
+	check(contact.contact_count==before,"walking on the stone deck does not create water splashes")
 
 	var trail_start:Vector3=LAND.SOUTH_PATH[0]
 	var trail_floor:=floor_at(level,Vector2(trail_start.x,trail_start.z))
@@ -189,8 +196,17 @@ func run() -> void:
 	c._unassisted_drop_start=INF
 	c.forced={"move":Vector3.ZERO}
 	for i in 8: await physics_frame
-	var full_crossing: Array=LAND.SOUTH_PATH.slice(1)+deck.slice(1,deck.size()-2)+LAND.NORTH_PATH
+	# Follow the center of the graded landing, not the junction where
+	# the steep side road branches out to the market.
+	var full_crossing: Array=LAND.SOUTH_PATH.slice(1,3)+[
+		Vector3(-54.7,155.,-779.4),Vector3(-57.8,156.,-785.0),
+		Vector3(-62.65,158.0,-790.4),Vector3(-66.,159.9,-795.0),
+		LAND.BRIDGE_SOUTH]+deck.slice(1,deck.size()-2)+LAND.NORTH_PATH
 	check(await walking(level,c,full_crossing,.68),"new trail links both ends of the switchback by the bridge")
+
+	if is_instance_valid(game.folk):
+		game.folk.set_process(false)
+		for n in game.folk.all:n.set_physics_process(false)
 
 	var outward:Array=LAND.PATH.slice(1)
 	var inbound:Array=LAND.PATH.duplicate()

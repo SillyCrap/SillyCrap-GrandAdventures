@@ -23,8 +23,11 @@ func build(south:Vector3,north:Vector3,terrain) -> Node3D:
 	position=(south+north)*.5
 	_rng.seed=67211
 	_bridge_ground=terrain
-	_stone=Mats.snowy(Mats.stone_texture(),.42,.17,Color("#918a79"),false,.9,1.18)
-	_trim=Mats.snowy(Mats.stone_texture(),.56,.4,Color("#c1ac87"),false,.85,1.55)
+	_stone=Mats.town_footing().duplicate() as ShaderMaterial
+	_trim=Mats.town_footing().duplicate() as ShaderMaterial
+	_stone.set_shader_parameter("tint",Color("#a49a87"))
+	_trim.set_shader_parameter("tint",Color("#c6b8a1"))
+	_trim.set_shader_parameter("snow",.42)
 	_wet=Mats.jade_watergate_stone("wet")
 	for grade:ShaderMaterial in [_stone,_trim]:
 		grade.set_shader_parameter("detail_normal",preload("res://assets/textures/cloud_dock_stone/footing_normal.webp"))
@@ -34,7 +37,7 @@ func build(south:Vector3,north:Vector3,terrain) -> Node3D:
 	_wood=Mats.dark_wood()
 	_warm=Mats.lantern_paper()
 	_snow=Mats.world_powder_shell()
-	_box(Vector3(0,-.49,0),Vector3(WIDTH,.94,22.00),_stone)
+	_box(Vector3(0,-.46,0),Vector3(WIDTH,.91,22.00),_stone)
 	_solid("ContinuousStoneDeck",Vector3(0,-.34,0),Vector3(WIDTH,.68,22.0))
 	for i in 3:
 		var z:float=(i-1)*6.9
@@ -60,6 +63,7 @@ func build(south:Vector3,north:Vector3,terrain) -> Node3D:
 		part.material_override=material
 		add_child(part)
 	set_meta("open_water_arches",3)
+	set_meta("solid_masonry_barrels",3)
 	set_meta("walkway_width",4.74)
 	set_meta("stone_span_m",40.0)
 	set_meta("horizontal_bend_m",7.0)
@@ -72,10 +76,10 @@ func _pave() -> void:
 			var x:=(i-3)*.92+.16*float(j%2)
 			_box(Vector3(x,-.081,z),Vector3(.897,.158,.893),_trim if _rng.randf()<.31 else _stone)
 	for side:float in [-1.,1.]:
-		_box(Vector3(side*3.50,-1.06,0),Vector3(.39,.26,22.),_trim)
-		_box(Vector3(side*3.62,-.57,0),Vector3(.31,.21,22.),_wood)
+		_box(Vector3(side*3.67,-.67,0),Vector3(.25,.67,22.),_stone)
+		_box(Vector3(side*3.81,-.41,0),Vector3(.26,.25,22.),_trim)
 		for j in range(-11,12):
-			_box(Vector3(side*3.56,-.64,j*.931),Vector3(.37,.68,.192),_wood)
+			_box(Vector3(side*3.71,-.60,j*.931),Vector3(.25,.29,.56),_stone)
 
 func _walls() -> void:
 	for side:float in [-1.,1.]:
@@ -150,62 +154,83 @@ func _lamp(at:Vector3,hang:bool) -> void:
 		_box(at+Vector3.UP*.38,Vector3(.035,.35,.035),_wood)
 
 func _arc(z:float) -> void:
-	# Masonry faces, true intrados, and segmented voussoirs. The hollow
-	# beneath each barrel is air/water, not a dark texture painted on a box.
+	# A full solid section from edge to edge, with only the water opening
+	# cut out. Every spin of the vault has a closed convex stone volume.
 	var field:=_batch(_stone)
 	var barrel:=_batch(_wet)
-	var border:=_batch(Mats.jade_watergate_stone("arch"))
-	for j in range(16):
-		var a:=PI*float(j)/16.
-		var b:=PI*float(j+1)/16.
-		var za:=z+cos(a)*2.75
-		var zb:=z+cos(b)*2.75
-		var ya:=SPRING+sin(a)*VAULT
-		var yb:=SPRING+sin(b)*VAULT
-		_quad(barrel,Vector3(-HALF,ya,za),Vector3(HALF,ya,za),Vector3(HALF,yb,zb),Vector3(-HALF,yb,zb),Vector3(0.,-sin((a+b)*.5),-cos((a+b)*.5)))
-		for s:float in [-1.,1.]:
-			var x:=s*HALF
-			var outer_a:=Vector2(z+cos(a)*STONE_FACE,SPRING+sin(a)*(VAULT+.29))
-			var outer_b:=Vector2(z+cos(b)*STONE_FACE,SPRING+sin(b)*(VAULT+.29))
-			_quad(field,Vector3(x,outer_a.y,outer_a.x),Vector3(x,outer_b.y,outer_b.x),
-				Vector3(x,-.78,outer_b.x),Vector3(x,-.78,outer_a.x),Vector3(s,0,0))
-			x+=s*.055
-			_quad(border if j%3!=0 else field,Vector3(x,ya,za),Vector3(x,yb,zb),
-				Vector3(x,outer_b.y,outer_b.x),Vector3(x,outer_a.y,outer_a.x),Vector3(s,0,0))
-	for side:float in [-1.,1.]:
-		var ring:=_batch(Mats.jade_watergate_stone("coping"))
-		for i in 17:
-			var theta:=PI*(float(i)+.5)/17.
-			var center:=Vector3(side*(HALF+.145),SPRING+sin(theta)*(VAULT+.11),z+cos(theta)*2.87)
-			var tangent:=Vector3(0.,cos(theta)*VAULT,-sin(theta)*2.87).normalized()
+	var bond:=Mats.jade_watergate_stone("arch")
+	var body:=StaticBody3D.new()
+	body.name="FullDepthStoneVault"
+	add_child(body)
+	var profile:=PackedVector2Array([Vector2(z+3.48,-4.67)])
+	for j in range(21):
+		var a:=PI*float(j)/20.
+		profile.append(Vector2(z+cos(a)*2.60,SPRING+sin(a)*VAULT))
+	profile.append(Vector2(z-3.48,-4.67))
+	var upper:= -.24
+	for j in profile.size()-1:
+		var a:=profile[j];var b:=profile[j+1]
+		var za:=a.x;var zb:=b.x;var ya:=a.y;var yb:=b.y
+		_quad(barrel,Vector3(-HALF,ya,za),Vector3(HALF,ya,za),Vector3(HALF,yb,zb),Vector3(-HALF,yb,zb),Vector3.DOWN)
+		for dir:float in [-1.,1.]:
+			var x:=dir*HALF
+			_quad(field,Vector3(x,ya,za),Vector3(x,yb,zb),Vector3(x,upper,zb),Vector3(x,upper,za),Vector3(dir,0,0))
+		var corners:=PackedVector3Array()
+		for x:float in [-HALF,HALF]:
+			for p:Vector2 in [Vector2(ya,za),Vector2(yb,zb),Vector2(upper,za),Vector2(upper,zb)]:
+				corners.append(_warp(Vector3(x,p.x,p.y)))
+		var block:=ConvexPolygonShape3D.new()
+		block.points=corners
+		var col:=CollisionShape3D.new()
+		col.shape=block
+		body.add_child(col)
+	for dir:float in [-1.,1.]:
+		var ze:=z+dir*3.48
+		_quad(field,Vector3(-HALF,-4.67,ze),Vector3(HALF,-4.67,ze),Vector3(HALF,upper,ze),Vector3(-HALF,upper,ze),Vector3(0,0,dir))
+		var ring:=_batch(bond)
+		for i in 19:
+			var theta:=PI*(float(i)+.5)/19.
+			var center:=Vector3(dir*(HALF+.115),SPRING+sin(theta)*(VAULT+.22),z+cos(theta)*2.77)
+			var tangent:=Vector3(0.,cos(theta)*VAULT,-sin(theta)*2.77).normalized()
 			var radial:=tangent.cross(Vector3.RIGHT).normalized()
 			var basis:=Basis(Vector3.RIGHT,radial,tangent)
 			var brick:=BoxMesh.new()
-			brick.size=Vector3(.31,.56,.523+(1.0-absf(cos(theta)))*.037)
+			brick.size=Vector3(.25,.43,.49+(1.0-absf(cos(theta)))*.027)
 			ring.append_from(brick,0,Transform3D(basis,center))
-
-	for s:float in [-1.,1.]:
-		for end:float in [-1.,1.]:
-			_box(Vector3(s*(HALF-.10),-2.61,z+end*3.23),Vector3(.27,3.66,.46),_stone)
-			_box(Vector3(s*(HALF+.04),-4.43,z+end*2.91),Vector3(.31,.39,.54),_trim)
 
 func _approach_quad(route:Array,terrain) -> PackedVector3Array:
 	var a: Vector3=route[0]
 	var b: Vector3=route.back()
 	var direction:=(b-a).slide(Vector3.UP).normalized()
 	var q0:=a
-	var q1:=b+direction*.44
-	q1.y=terrain.land_face_y(q1.x,q1.z)-.03
-	# Copy the same end vertices into the collision strip that carries
-	# the curved bridge. There is no second body or vertical step here.
+	var q1:=b+direction*(3.65 if a.z==LAND.BRIDGE_SOUTH.z else .48)
+	var left:=q1-Vector3.RIGHT*HALF
+	var right:=q1+Vector3.RIGHT*HALF
+	# Both outside vertices follow the finished road grade at the toe.
+	# Share this exact strip with collision; no collision lip at the snow.
+	var end_grade:float=terrain.land_face_y(q1.x,q1.z)
+	left.y=clampf(terrain.land_face_y(left.x,left.z),end_grade-.17,end_grade+.17)+.055
+	right.y=clampf(terrain.land_face_y(right.x,right.z),end_grade-.17,end_grade+.17)+.055
 	return PackedVector3Array([q0+Vector3.RIGHT*HALF-position,
-		q0-Vector3.RIGHT*HALF-position,q1-Vector3.RIGHT*HALF-position,q1+Vector3.RIGHT*HALF-position])
+		q0-Vector3.RIGHT*HALF-position,left-position,right-position])
 
 func _approach(route:Array,terrain) -> void:
 	var points:=_approach_quad(route,terrain)
 	var top:=SurfaceTool.new()
 	top.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_quad(top,points[0],points[1],points[2],points[3],Vector3.UP)
+	# Stone courses conform to the physical ground for this landing.
+	for row in 24:
+		var t0:=float(row)/24.
+		var t1:=float(row+1)/24.
+		for col in 10:
+			var u0:=float(col)/10.
+			var u1:=float(col+1)/10.
+			var quad:=PackedVector3Array()
+			for uv:Vector2 in [Vector2(u0,t0),Vector2(u1,t0),Vector2(u1,t1),Vector2(u0,t1)]:
+				var q:=points[0].lerp(points[3],uv.y).lerp(points[1].lerp(points[2],uv.y),uv.x)
+				q.y=terrain.land_face_y(q.x+position.x,q.z+position.z)-position.y+.045
+				quad.append(q)
+			_quad(top,quad[0],quad[1],quad[2],quad[3],Vector3.UP)
 	var view:=MeshInstance3D.new()
 	view.mesh=top.commit()
 	view.material_override=_trim
@@ -246,13 +271,14 @@ func _solid(label:String,at:Vector3,size:Vector3) -> void:
 			var a:=at.z-size.z*.5+size.z*float(i)/22.
 			var b:=at.z-size.z*.5+size.z*float(i+1)/22.
 			var lo:=at.x-size.x*.5;var hi:=at.x+size.x*.5
-			for p:Vector3 in [Vector3(lo,top,a),Vector3(hi,top,b),Vector3(hi,top,a),Vector3(lo,top,a),Vector3(lo,top,b),Vector3(hi,top,b)]:
-				faces.append(_warp(p))
-		for route:Array in [LAND.SOUTH_STONE_APPROACH,LAND.NORTH_STONE_APPROACH]:
-			var q:=_approach_quad(route,_bridge_ground)
-			for index in [0,1,2,0,2,3]:faces.append(q[index])
+			var p:=_warp(Vector3(lo,top,a))
+			var q:=_warp(Vector3(hi,top,a))
+			var r:=_warp(Vector3(hi,top,b))
+			var s:=_warp(Vector3(lo,top,b))
+			_floor_triangle(faces,p,q,r)
+			_floor_triangle(faces,p,r,s)
 		var deck:=ConcavePolygonShape3D.new()
-		deck.backface_collision=true
+		deck.backface_collision=false
 		deck.set_faces(faces)
 		var col:=CollisionShape3D.new();col.shape=deck;node.add_child(col)
 	else:
@@ -269,6 +295,17 @@ func _solid(label:String,at:Vector3,size:Vector3) -> void:
 			var col:=CollisionShape3D.new();col.shape=shape;node.add_child(col)
 	add_child(node)
 
+func _floor_triangle(faces:PackedVector3Array,a:Vector3,b:Vector3,c:Vector3) -> void:
+	# Godot uses clockwise front faces. Make collisions one-sided so a
+	# back face cannot wrench a capsule into a seam when walking uphill.
+	faces.append(a)
+	if (c-a).cross(b-a).y>0.:
+		faces.append(b)
+		faces.append(c)
+	else:
+		faces.append(c)
+		faces.append(b)
+
 func _batch(mat:Material) -> SurfaceTool:
 	if not _bins.has(mat):
 		var tool:=SurfaceTool.new()
@@ -279,6 +316,10 @@ func _batch(mat:Material) -> SurfaceTool:
 func _box(at:Vector3,size:Vector3,mat:Material) -> void:
 	var b:=BoxMesh.new()
 	b.size=size
+	# A straight primitive spanning the entire bridge only has vertices
+	# at its ends. Subdivide its long faces before bending them, so the
+	# continuous stonework stays attached to every pier and parapet.
+	b.subdivide_depth=maxi(0,ceili(size.z/.65)-1)
 	_batch(mat).append_from(b,0,Transform3D(Basis.IDENTITY,at))
 
 func _quad(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,d:Vector3,normal:Vector3) -> void:

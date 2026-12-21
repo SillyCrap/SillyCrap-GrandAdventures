@@ -14,7 +14,9 @@ func build(terrain) -> Node3D:
 	_lake()
 	_receiver()
 	_cascade()
+	add_child(load("res://scripts/high_lake_grand_falls.gd").new().build(terrain))
 	_bridge()
+	add_child(load("res://scripts/high_lake_path_lanterns.gd").new().build(terrain))
 	var shops=load("res://scripts/props/high_lake_shops.gd").new().build(terrain)
 	add_child(shops)
 	_shop_groves()
@@ -131,10 +133,10 @@ func _pine_shore() -> void:
 			var p:=LAND.edge(a,rng.randf_range(1.066,1.240))
 			var d:=LAND.footway(p).x
 			if d<3.0 or LAND.sample(p,LAND.FLOW).x<5.4: continue
-			var at:=_seated(p,1.12)-Vector3.UP*.17
-			if at.y<LAND.LAKE_Y+.15:continue
-			if absf(_terrain.land_face_y(p.x+2.0,p.y)-_terrain.land_face_y(p.x-2.0,p.y))>6.7:continue
-			var scale:float=float(kit[1])*rng.randf_range(4.7,8.1)
+			var height:=rng.randf_range(4.7,8.1)
+			var scale:float=float(kit[1])*height
+			var at:=_shore_pine_landing(p,mesh,scale,height,i)
+			if not at.is_finite():continue
 			var basis:=Basis(Vector3.UP,a*5.8).scaled(Vector3.ONE*scale)
 			poses.append(Transform3D(basis,at))
 	if not poses.is_empty():
@@ -274,8 +276,10 @@ func _shop_groves() -> void:
 			var p:=Vector2(at.x,at.z)+Vector2(rng.randf_range(-.75,.75),rng.randf_range(-.75,.75))
 			if LAND.clear_plants(p):continue
 			if LAND.footway(p).x<4.2 or _terrain.land_face_y(p.x,p.y)<LAND.LAKE_Y+.38:continue
-			var foot:=_seated(p,.91)-Vector3.UP*.18
-			var tall:float=float(kit[1])*rng.randf_range(4.7,9.2)
+			var height:=rng.randf_range(4.7,9.2)
+			var tall:float=float(kit[1])*height
+			var foot:=_pine_seat(p,kit[0],tall,height)
+			if not foot.is_finite():continue
 			poses.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*tall),foot))
 			if j%3==0:Kit.place(self,"bush_snow",foot+Vector3(.5,.10,.71),i*.34,1.62)
 	if not poses.is_empty():
@@ -296,8 +300,24 @@ func _forest() -> void:
 			if rng.randf()<.19 or LAND.clear_plants(p): continue
 			if p.distance_to(Vector2(LAND.HOME.x,LAND.HOME.z))<13.8:continue
 			if absf(_terrain.land_face_y(x-1.7,z)-_terrain.land_face_y(x+1.7,z))>5.6:continue
-			var at:=_seated(p,.88)-Vector3.UP*.21
-			var scale:float=float(kit[1])*rng.randf_range(5.0,9.6)
+			var height:=rng.randf_range(5.0,9.6)
+			var scale:float=float(kit[1])*height
+			var at:=Vector3.INF
+			for offset:Vector2 in [Vector2.ZERO, Vector2(1.8,0), Vector2(-1.8,0), Vector2(0,2.1),
+				Vector2(0,-2.1), Vector2(2.6,1.9), Vector2(-2.6,-1.9)]:
+				var q:=p+offset
+				if LAND.clear_plants(q) or LAND.footway(q).x<4.1 or q.distance_to(Vector2(LAND.HOME.x,LAND.HOME.z))<13.8:continue
+				var candidate:=_pine_seat(q,kit[0],scale,height)
+				if not candidate.is_finite():continue
+				var clear:=true
+				for tree:Transform3D in trees:
+					if Vector2(tree.origin.x,tree.origin.z).distance_squared_to(q)<6.25:
+						clear=false
+						break
+				if clear:
+					at=candidate
+					break
+			if not at.is_finite():continue
 			trees.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*scale),at))
 			if i%3==0 and j%3==0:
 				Kit.place(self,"bush_snow",at+Vector3(.95,.02,.69),j*.91,1.3)
@@ -310,24 +330,72 @@ func _forest() -> void:
 			var radius:float=16.7+row*6.4
 			var p:=Vector2(LAND.HOME.x,LAND.HOME.z)+Vector2(cos(angle),sin(angle))*radius
 			if LAND.footway(p).x<3.45:continue
-			var at:=_seated(p,1.16)-Vector3.UP*.24
 			var height:float=rng.randf_range(8.4,11.6)
 			var scale:float=float(kit[1])*height
+			var at:=Vector3.INF
+			var radial:=Vector2(cos(angle),sin(angle))
+			var tangent:=Vector2(-radial.y,radial.x)
+			for offset:Vector2 in [Vector2.ZERO, radial*1.85, radial*-1.45, tangent*1.42, tangent*-1.68,
+				radial*2.7+tangent*1.5, radial*3.3-tangent*1.38]:
+				var q:=p+offset
+				if LAND.footway(q).x<3.45 or q.distance_to(Vector2(LAND.HOME.x,LAND.HOME.z))<14.5:continue
+				var candidate:=_pine_seat(q,kit[0],scale,height)
+				if not candidate.is_finite():continue
+				var clear:=true
+				for tree:Vector4 in veil:
+					if Vector2(tree.x,tree.z).distance_squared_to(q)<5.0:
+						clear=false
+						break
+				if clear:
+					at=candidate
+					break
+			if not at.is_finite():continue
 			trees.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*scale),at))
-			veil.append(Vector4(at.x,at.y,at.z,height))
+			veil.append(Vector4(at.x,at.y+(kit[0] as Mesh).get_aabb().position.y*scale,at.z,height))
 	# Low overlapping boughs close the diagonal sightline from the south
 	# lookout without blocking the route around the back of these trees.
-	for p: Vector2 in [Vector2(129.0,-875.6),Vector2(131.2,-879.8),Vector2(128.0,-871.4)]:
-		var at:=_seated(p,.86)-Vector3.UP*.19
+	for p: Vector2 in [Vector2(129.0,-875.6),Vector2(131.2,-879.8),Vector2(128.0,-871.4),
+		Vector2(109.9,-823.),Vector2(107.6,-820.),Vector2(108.6,-816.8)]:
 		var height:=10.1
 		var scale:float=float(kit[1])*height
+		var at:=_pine_seat(p,kit[0],scale,height)
+		if not at.is_finite():continue
 		trees.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*scale),at))
-		veil.append(Vector4(at.x,at.y,at.z,height))
+		veil.append(Vector4(at.x,at.y+(kit[0] as Mesh).get_aabb().position.y*scale,at.z,height))
 		Kit.place(self,"bush_snow",_ground(p+Vector2(1.,.7))-Vector3.UP*.13,p.x*.12,1.75)
 	set_meta("cottage_screen_pines", veil)
 	if not trees.is_empty():
 		load("res://scripts/pine_render_chunks.gd").add_to(self,kit[0],trees,"EastSnowSwampForest",185.0)
 	set_meta("forest_pines_added",trees.size())
+
+func _shore_pine_landing(p:Vector2,mesh:Mesh,scale:float,height:float,index:int) -> Vector3:
+	var radial:=(p-LAND.CENTER).normalized()
+	var tangent:=Vector2(-radial.y,radial.x)
+	var phase:=1.0 if index%2==0 else -1.0
+	for offset:Vector2 in [Vector2.ZERO,radial*1.8,radial*3.8,tangent*1.8*phase,tangent*-2.1*phase,
+		radial*5.6+tangent*2.1*phase,radial*6.8-tangent*2.8*phase]:
+		var q:=p+offset
+		if LAND.lake_r(q)<1.055 or LAND.clear_plants(q) or _terrain.land_face_y(q.x,q.y)<LAND.LAKE_Y+.22:continue
+		var at:=_pine_seat(q,mesh,scale,height)
+		if at.is_finite():return at
+	return Vector3.INF
+
+func _pine_seat(p:Vector2,mesh:Mesh,scale:float,height:float) -> Vector3:
+	var v:=_ground(p)
+	var low:=v.y
+	var high:=v.y
+	var rad:=minf(1.25,.36+.106*height)
+	for i in 8:
+		var a:=TAU*float(i)/8.0
+		var q:=p+Vector2(cos(a),sin(a))*rad
+		var y:float=_terrain.land_face_y(q.x,q.y)
+		low=minf(low,y)
+		high=maxf(high,y)
+	# Don't put trees into the banks of the grade cuts. Land-face sampling
+	# uses the actual rendered triangle, not the interpolated height grid.
+	if high-low>minf(1.64,height*.255) or high-v.y>.88:return Vector3.INF
+	v.y-=mesh.get_aabb().position.y*scale+.052
+	return v
 
 func _ground(p: Vector2) -> Vector3:
 	return Vector3(p.x,_terrain.land_face_y(p.x,p.y),p.y)

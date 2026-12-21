@@ -23,5 +23,10 @@ const ROCK := [Vector3(-167.1,158.39,-776.6),Vector3(-157.4,156.85,-791.5),
 	Vector3(-84.2,154.49,-847.2),Vector3(-72.4,154.48,-844.4),Vector3(-65.2,154.50,-840.8)]
 const CUT := Rect2(-172.,-861.,114.,92.)
 const PORTAL_RADIUS := 3.0
+const REVEAL := Vector2(-837.,-797.)
+
+static func is_open_bridge(p:Vector3)->bool:
+	return p.x> -71. and p.z>=REVEAL.x and p.z<=REVEAL.y
+
 const WEST_LABEL := "CLIFFWORKS TRANSFER"
 const EAST_LABEL := "FALLS ARCADE"

@@ -38,9 +38,9 @@ const NORTH_PATH := [
 	Vector3(-31.6,183.7,-886.),Vector3(-24.,188.6,-895.)]
 const SOUTH_STONE_APPROACH := [BRIDGE_SOUTH,Vector3(-59.,156.01,-783.)]
 const NORTH_STONE_APPROACH := [BRIDGE_NORTH,Vector3(-59.2,163.6,-851.)]
-const WATERFALL_VIEW_CORRIDOR := [Vector3(-149.,173.2,-842.),
-	Vector3(-136.,165.5,-837.),Vector3(-119.,162.6,-829.),
-	Vector3(-97.,157.1,-823.),Vector3(-84.,157.,-819.)]
+const WATERFALL_VIEW_CORRIDOR := [Vector3(-148.5,168.5,-832.),
+	Vector3(-137.,153.1,-824.),Vector3(-117.,153.4,-823.),
+	Vector3(-98.,153.2,-819.),Vector3(-84.,153.3,-816.)]
 const VIEW_WEST := [
 	Vector3(-48.,151.0,-776.),Vector3(-68.,153.3,-782.),Vector3(-81.,156.2,-791.)]
 # A concealed snowmelt feeder behind the west shelf spills into a
@@ -83,6 +83,22 @@ static func footway(p: Vector2) -> Vector3:
 		if test.x<best.x: best=test
 	return best
 
+static func grade_backdrop(p:Vector2,bed:float)->float:
+	# The source belongs to a real mountain shoulder behind the falls.
+	# Overlapping, asymmetrical spurs leave the low feeder cleft exposed
+	# only on its downstream side; the cart and paths lie below the fan.
+	if p.x<-151. and p.x>-205. and p.y<-842. and p.y>-897.:
+		var spur0:=((p-Vector2(-175.,-875.))/Vector2(35.,31.)).length()
+		var spur1:=((p-Vector2(-191.,-888.))/Vector2(28.,27.)).length()
+		var spur2:=((p-Vector2(-170.,-863.))/Vector2(25.,18.)).length()
+		var range_y:=maxf(229.-42.*pow(spur0,.93),maxf(221.-34.*pow(spur1,1.10),218.-36.*pow(spur2,1.16)))
+		range_y+=1.7*sin(p.x*.23+p.y*.32)+.85*sin(p.y*.84-p.x*.74)
+		var back:=1.-smoothstep(.69,1.22,minf(minf(spur0,spur1),spur2))
+		back*=smoothstep(-205.,-185.,p.x)*(1.-smoothstep(-162.,-151.,p.x))
+		back*=smoothstep(-897.,-885.,p.y)*(1.-smoothstep(-860.,-842.,p.y))
+		return lerpf(bed,maxf(bed,range_y),back)
+	return bed
+
 static func grade(p: Vector2, h: float, clearance: float) -> float:
 	if not BOUNDS.has_point(p): return h
 	var r:=lake_r(p)
@@ -94,10 +110,17 @@ static func grade(p: Vector2, h: float, clearance: float) -> float:
 	var west_wall:=((p-Vector2(-148.4,-849.8))/Vector2(25.6,27.8)).length()
 	var summit:=185.6-12.2*smoothstep(-853.6,-822.4,p.y)
 	changed=lerpf(changed,maxf(changed,summit),1.-smoothstep(.36,1.09,west_wall))
-	if p.x>-150. and p.x< -83.:
+	if p.x>-152. and p.x< -82.:
 		var v:=sample(p,WATERFALL_VIEW_CORRIDOR)
-		var k:float=(1.-smoothstep(11.1,23.6,v.x))*smoothstep(-150.,-141.,p.x)*(1.-smoothstep(-94.,-83.,p.x))
-		changed=lerpf(changed,minf(changed,v.y+maxf(0.,v.x-8.)*.66),k)
+		var k:float=(1.-smoothstep(12.8,29.5,v.x))*smoothstep(-151.,-143.8,p.x)*(1.-smoothstep(-91.,-82.,p.x))
+		changed=lerpf(changed,minf(changed,v.y+maxf(0.,v.x-8.)*.44),k)
+	# The exposed cliff face is broad across Z. Keep its stone behind
+	# the whitewater curtain, not halfway in front of it.
+	if p.x>-151.8 and p.x<-137.0 and p.y>-850. and p.y<-814.:
+		var face_ceiling:=lerpf(183.,151.1,smoothstep(-847.,-820.0,p.y))
+		var face_extent:=smoothstep(-151.8,-148.3,p.x)*(1.-smoothstep(-142.,-137.,p.x))
+		var lip_feather:=smoothstep(-850.,-843.,p.y)*(1.-smoothstep(-821.,-814.,p.y))
+		changed=lerpf(changed,minf(changed,face_ceiling),face_extent*lip_feather)
 	var water:=sample(p,FLOW)
 	var width:=lerpf(7.4,11.5,smoothstep(.26,.78,water.z))
 	var cut:=1.0-smoothstep(5.05,width,water.x)
@@ -119,6 +142,13 @@ static func grade(p: Vector2, h: float, clearance: float) -> float:
 		[MARKET.front(4),MARKET.front(5),MARKET.front(6),MARKET.front(7)]]:
 		var lane:=sample(p,route)
 		changed=lerpf(changed,lane.y-.06,1.-smoothstep(2.2,4.4,lane.x))
+	# A gently banked patch behind the woodland approach carries the low
+	# screen at the last bend without burying its conifers on a steep cut.
+	var screen:=((p-Vector2(129.1,-875.4))/Vector2(4.1,6.2)).length()
+	if screen<1.55 and walk.x>3.7:
+		var patch:=174.68+clampf((-p.y-875.4)*.22,-1.34,1.22)
+		changed=lerpf(changed,maxf(changed,patch),(1.-smoothstep(.58,1.55,screen))*smoothstep(3.7,6.0,walk.x))
+
 	var home:=(p-Vector2(HOME.x,HOME.z)).abs()
 	var clearing:=1.-smoothstep(1.0,1.68,maxf(home.x/8.38,home.y/6.7))
 	changed=lerpf(changed,HOME.y-.032,clearing)
@@ -144,8 +174,13 @@ static func grade(p: Vector2, h: float, clearance: float) -> float:
 		var delta:=p.y-start.z
 		if absf(delta)>24. or (start.z==BRIDGE_SOUTH.z and delta< -1.) or (start.z==BRIDGE_NORTH.z and delta>1.):continue
 		var track:=sample(p,approach)
-		var support:float=(1.-smoothstep(3.73,6.9,track.x))*(1.-smoothstep(.89,1.,track.z))
+		var support:float=(1.-smoothstep(4.55,8.15,track.x))*(1.-smoothstep(.95,1.,track.z))
 		bed_result=lerpf(bed_result,minf(bed_result,track.y-.19),support)
+	# Meet the southern stone ramp with an actual walkable ground grade.
+	# The old road base here had an abrupt depression before the stone lip.
+	var approach_ground:=sample(p,[SOUTH_PATH[2],Vector3(-58.7,156.08,-782.8)])
+	var road_feather:float=smoothstep(-790.,-783.3,p.y)*(1.-smoothstep(-778.,-772.,p.y))
+	bed_result=lerpf(bed_result,approach_ground.y-.045,(1.-smoothstep(2.6,5.7,approach_ground.x))*road_feather)
 	# Clear stone ramps after the protected-route blend so that no raw
 	# heightfield triangle can stand proud through a market curb.
 	if p.x>-81. and p.x<-35. and p.y>-870. and p.y<-766.:
@@ -158,6 +193,29 @@ static func grade(p: Vector2, h: float, clearance: float) -> float:
 		var portal:=smoothstep(-851.0,-843.7,p.y)*(1.-smoothstep(-835.,-831.,p.y))
 		var nick:=1.-smoothstep(lerpf(2.1,4.75,portal),lerpf(4.9,8.05,portal),slate.x)
 		bed_result=lerpf(bed_result,minf(bed_result,slate.y-.46),nick)
+	# South entrance is a ground-supported ramp, not a thin floating
+	# collider lying partly in the heightfield. Blend one graded tread
+	# into the deck and feather only outside the stone walking width.
+	if p.x>-80. and p.x<-48. and p.y>=-802. and p.y<-776.:
+		var support:=sample(p,SOUTH_STONE_APPROACH)
+		var fan:float=(1.-smoothstep(2.6,4.25,support.x))
+		fan*=smoothstep(-804.,-800.,p.y)*(1.-smoothstep(-783.1,-776.6,p.y))
+		var y:=lerpf(160.645,155.97,clampf((p.y+796.)/13.,0.,1.))
+		bed_result=lerpf(bed_result,y,fan)
+	# The 4 m terrain cells straddle the deck seam at z=-797.
+	# Grade both full cells to the same level, just above the stone lip.
+	var landing_seal:float=(1.-smoothstep(4.04,7.85,absf(p.x-BRIDGE_SOUTH.x)))
+	landing_seal*=smoothstep(-804.,-800.,p.y)*(1.-smoothstep(-796.,-792.,p.y))
+	bed_result=lerpf(bed_result,160.64,landing_seal)
+	if p.y>-857. and p.y<-832. and p.x>-80. and p.x<-49.:
+		var north:=sample(p,NORTH_PATH.slice(0,4))
+		var cap:=lerpf(160.65,163.55,clampf((-p.y-836.)/15.,0.,1.))
+		var brushed:float=(1.-smoothstep(2.63,4.5,north.x))*smoothstep(-857.,-850.,p.y)*(1.-smoothstep(-837.,-832.5,p.y))
+		bed_result=lerpf(bed_result,cap,brushed)
+		var join:float=(1.-smoothstep(4.04,7.85,absf(p.x-BRIDGE_NORTH.x)))
+		join*=smoothstep(-844.,-840.,p.y)*(1.-smoothstep(-832.,-828.,p.y))
+		var sill:=lerpf(160.535,160.645,smoothstep(-832.,-840.,p.y))
+		bed_result=lerpf(bed_result,sill,join)
 	return bed_result
 
 static func bridge_offset(t:float) -> float:
