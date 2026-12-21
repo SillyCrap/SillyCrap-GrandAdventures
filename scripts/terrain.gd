@@ -1136,6 +1136,13 @@ vec3 ground_relief(vec3 view_p, vec3 n, float height, float gain) {
 	vec3 g = sign(area) * (sx*dFdx(height) + sy*dFdy(height)) / max(abs(area),.0000003);
 	return normalize(n - gain*g / max(1.0,length(g)*.70));
 }
+float tarn_spill_distance(vec2 p) {
+	vec2 a=vec2(97.0,-15.6), b=vec2(88.0,-9.8);
+	vec2 c=vec2(85.7,-7.8), d=vec2(81.6,-.6), e=vec2(79.6,7.6);
+	return min(min(local_track(p,a,b),local_track(p,b,c)),
+		min(local_track(p,c,d),local_track(p,d,e)));
+}
+
 void fragment() {
 	highp float meters_per_pixel = max(length(dFdx(wpos)), length(dFdy(wpos)));
 	float normal_detail = 1.0 - smoothstep(0.62, 3.1, meters_per_pixel);
@@ -1554,6 +1561,8 @@ void fragment() {
 				textureGrad(regional_rock_color,uvx*1.61,xx*1.61,xy*1.61).rgb,smoothstep(.30,.68,abs(wnorm.x)));
 			ALBEDO=mix(ALBEDO,fractured_color*vec3(.53,.56,.60),fractured*.73);
 		}
+
+
 	}
 
 	ROUGHNESS=mix(ROUGHNESS,clamp(scan_rough,.5,.98),scan_coverage);
@@ -1615,6 +1624,59 @@ void fragment() {
 		tundra=mix(tundra,r*0.72,smoothstep(0.60,0.90,patch)*0.56);
 		ALBEDO=mix(ALBEDO,tundra,heath*0.92);
 		ROUGHNESS=mix(ROUGHNESS,0.83,heath);
+	}
+	// Apply the new scans after the old green wash, not underneath it.
+	if (marks && wpos.x>72.2 && wpos.x<116.0 && wpos.z>-29.0 && wpos.z<17.0 && wpos.y>19.85) {
+		// Replace the soft green color beside the authored spillway with
+		// scanned dirt and broken shale, not more tint on the old paint.
+		// Leave the spillway itself, trail and the snow-covered ground alone.
+		float bank_distance=tarn_spill_distance(ground);
+		float edge_fray=(vn(ground*.47)-.5)*2.15;
+		float splash_mask=smoothstep(.46,1.21,bank_distance)*(1.0-smoothstep(7.9,15.2,bank_distance+edge_fray));
+		float visible_bank = max(1.0-smoothstep(.48,.86,lie),smoothstep(.045,.26,green)*.96);
+		float slope_bank=splash_mask*smoothstep(72.2,77.6,ground.x)
+			*smoothstep(19.85,21.35,wpos.y)*visible_bank
+			*(1.0-smoothstep(.17,.53,pk));
+		if (slope_bank>.008) {
+			// The bank color follows several broad, broken erosion ribbons.
+			// Scanned grit breaks those ribbons into a material at close range.
+			vec2 grade_axis=vec2(ground.x*.64+ground.y*.77,ground.y*.64-ground.x*.77);
+			float gulley=vn(grade_axis*vec2(.26,.81)+vec2(4.6,1.8));
+			float shale_breaks=vn(grade_axis*vec2(.51,.29)+vec2(.2,9.4));
+			float moss_crumbs=vn(grade_axis*1.08+vec2(3.5,.8));
+			float shale_mask=smoothstep(.39,.77,.49*steep+.53*shale_breaks+.17*gulley);
+			float damp=(1.0-smoothstep(2.18,6.45,bank_distance))*(.64+.36*gulley);
+			vec2 g0=grade_axis*vec2(.28,.34)+vec2(gulley,shale_breaks)*.33;
+			vec2 g1=grade_axis.yx*vec2(.68,-.62)+vec2(2.1,.6);
+			vec3 dirt0=textureGrad(frost_tread_color,g0,dFdx(g0),dFdy(g0)).rgb;
+			vec3 dirt1=textureGrad(frost_tread_color,g1,dFdx(g1),dFdy(g1)).rgb;
+			float coarse_mix=smoothstep(.24,.75,shale_breaks*.85+moss_crumbs*.15);
+			vec3 earth_read=mix(dirt0,dirt1,coarse_mix*.76);
+			float soil_value=dot(earth_read,vec3(.32,.55,.13));
+			earth_read=mix(vec3(soil_value)*vec3(.96,1.0,1.03),earth_read,.38);
+			float moss_patch=smoothstep(.55,.87,moss_crumbs)*(.38+.62*gulley)*(1.0-shale_mask*.80);
+			earth_read*=mix(vec3(1.05,1.015,.94),vec3(.77,.87,.62),moss_patch*.80);
+			earth_read*=mix(.93+.23*gulley,.65+.11*moss_crumbs,damp*.69);
+			float wall_mix=smoothstep(.28,.73,abs(wnorm.x)/(abs(wnorm.x)+abs(wnorm.z)+.001));
+			vec2 rock_a=uvx*1.73+vec2(gulley*.19,shale_breaks*.16);
+			vec2 rock_b=uvz*1.73+vec2(shale_breaks*.21,gulley*.17);
+			vec3 shale=mix(textureGrad(regional_rock_color,rock_b,dFdx(rock_b),dFdy(rock_b)).rgb,
+				textureGrad(regional_rock_color,rock_a,dFdx(rock_a),dFdy(rock_a)).rgb,wall_mix);
+			shale*=mix(vec3(.87,.88,.86),vec3(.44,.49,.51),damp)*(.87+.18*shale_breaks);
+			ALBEDO=mix(ALBEDO,mix(earth_read,shale,clamp(shale_mask*.88+damp*.28,0.0,.94)),slope_bank*.98);
+			float texture_range=1.0-smoothstep(.13,.91,meters_per_pixel);
+			if (texture_range>.012) {
+				vec2 soil_normal=textureGrad(frost_tread_normal,g1,dFdx(g1),dFdy(g1)).rg*2.0-1.0;
+				vec2 ra=textureGrad(regional_rock_relief,rock_a,dFdx(rock_a),dFdy(rock_a)).rg*2.0-1.0;
+				vec2 rb=textureGrad(regional_rock_relief,rock_b,dFdx(rock_b),dFdy(rock_b)).rg*2.0-1.0;
+				vec3 grit_slope=vec3(.77*soil_normal.y+.64*soil_normal.x,0.,.64*soil_normal.y-.77*soil_normal.x);
+				vec3 shale_slope=mix(vec3(rb.x,rb.y,0.),vec3(0.,ra.y,ra.x),wall_mix);
+				vec3 mineral_slope=mix(grit_slope,shale_slope,shale_mask);
+				mineral_slope-=wnorm*dot(mineral_slope,wnorm);
+				NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(mineral_slope,0.)).xyz*texture_range*slope_bank*.92);
+			}
+			ROUGHNESS=mix(ROUGHNESS,mix(.92,.54,damp*.70),slope_bank);
+		}
 	}
 	// Carl's lower lee bench sits above the snowy valley but below the
 	// exposed bell yard. A compact damp meadow rolls back into snow.
