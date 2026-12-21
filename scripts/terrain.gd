@@ -1430,7 +1430,12 @@ void fragment() {
 		// Mineral grit exposes its own surface in the wind-scoured hollows;
 		// melt-stained crust sits between the grit and clean snow.
 		vec2 streak_uv = vec2(ground.x*.77-ground.y*.63,ground.y*.77+ground.x*.63);
-		float scour = vn(streak_uv*vec2(.15,.48)+vec2(1.2,.75));
+		// Same field as TerrainDressingLayout.pocket(): dirty exposed
+		// strips align loosely with the procedural grass and gravel.
+		float cover_a=sin(ground.x*.54-ground.y*.39)*cos(ground.y*.44+ground.x*.27);
+		float cover_b=sin(ground.x*.22+ground.y*.38)*cos(ground.y*.15-ground.x*.36);
+		float scatter_mix=clamp(.5+cover_a*.27+cover_b*.20,0.0,1.0);
+		float scour = mix(vn(streak_uv*vec2(.15,.48)+vec2(1.2,.75)),scatter_mix,.50);
 		float sediment = smoothstep(.47,.81,scour*.61+(1.0-drift)*.25+bank_noise*.14);
 		float transition = smoothstep(.17,.56,lie)*(1.0-smoothstep(.76,1.0,lie));
 		float blemish = sediment*local*(.47+.53*transition)*(1.0-pk*.85)*(1.0-smoothstep(.45,.83,steep));
