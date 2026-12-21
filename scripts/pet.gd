@@ -2062,6 +2062,8 @@ func _animate(dt: float) -> void:
 		want = "act"
 	elif who == "casey" and _casey_arc >= 0.0:
 		want = "act"
+	elif who=="cheeks" and on_ground and not fainted and not frozen and flat_speed<1.15 			and butt<=0.0 and glide<=0.0 and squish_t<=0.0 and anim.has_animation("chick_rally") 			and power_t<float(get_meta("drill_pose_until",-1.0)):
+		want = "chick_rally"
 	elif squish_t > 0.0:
 		want = "crouch"
 	elif winding:

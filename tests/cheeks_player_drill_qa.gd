@@ -70,11 +70,15 @@ func run() -> void:
 	await tap(&"p2_action")
 	if not ensure(squad.all(func(n): return n.extra.has("player_drill")) and not caller.winding and caller.charging<=0.0,
 		"seat 2 did not command its squad, or used the old charge"): return
+	if not ensure(caller.anim.has_animation("chick_rally") and caller.cur_anim=="chick_rally" and not p1.pet.has_meta("drill_pose_until"),
+		"only the caller should play the new rally animation"):return
+	var rally_end:float=caller.get_meta("drill_pose_until")
 	var ready: float = caller.get_meta("drill_ready_at")
 	await tap(&"p2_action")
 	if not ensure(ready==float(caller.get_meta("drill_ready_at")) and caller.charging<=0.0 and not caller.winding,
 		"cooldown retriggered or fell back to charge"): return
 	await ticks(145)
+	if not ensure(caller.cur_anim!="chick_rally","the short call pose did not release"):return
 	var reached := 0
 	for chick in squad:
 		var cmd: Dictionary = chick.extra.get("player_drill",{})

@@ -120,6 +120,7 @@ static func player_chick_drill(who, main, grounded: bool) -> bool:
 		var target := origin+Vector3(-5.15+.85*(slot%5),0,4.12+floorf(slot*.2)*1.2)
 		chick.extra["player_drill"] = {"caller":who,"until":who.power_t+7.5,"target":target}
 	who.set_meta("drill_ready_at",who.power_t+11.0)
+	who.set_meta("drill_pose_until",who.power_t+.78)
 	_say(who,"Chicks, form up!")
 	Anime.emote(who,"shock",1.1)
 	return true
