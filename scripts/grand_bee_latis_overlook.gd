@@ -10,6 +10,8 @@ const TILE := Color("#40534d")
 const SKYLINE := Color("#716149")
 
 var dev_gate_apron := false
+## City arrival scene opts into this skyline without changing the earlier dev apron.
+@export var grand_arrival_art := false
 var _gate_mesh: MeshInstance3D
 var _gate_body: StaticBody3D
 var _gate_metal: SurfaceTool
@@ -32,7 +34,10 @@ func _ready() -> void:
 	_gate_mesh = get_node("CarvedGateScreen") as MeshInstance3D
 	if dev_gate_apron:
 		_build_dev_apron()
-	_city()
+	if grand_arrival_art:
+		_grand_city()
+	else:
+		_city()
 	_cloudbanks()
 	_finish(_rock,"CaveFrameAndIslands",.98)
 	_finish(_built,"TieredEavesAndCarvedHoneycomb",.83)
@@ -59,7 +64,16 @@ func _finish(st:SurfaceTool,n:String,r:float,emission:=0.0) -> void:
 		m.emission_enabled=true
 		m.emission=Color("#f9c883")
 		m.emission_energy_multiplier=emission
-	inst.material_override=m
+	if grand_arrival_art and n in ["CaveFrameAndIslands","TieredEavesAndCarvedHoneycomb","HoneyCascades"]:
+		var coat:=ShaderMaterial.new()
+		coat.shader=preload("res://shaders/bee_city_surface.gdshader")
+		coat.set_shader_parameter("detail_map",preload("res://assets/textures/painted/rock.png") if n=="CaveFrameAndIslands" else preload("res://assets/textures/painted/timber.png"))
+		coat.set_shader_parameter("meters_to_uv",.33 if n=="CaveFrameAndIslands" else .69)
+		coat.set_shader_parameter("texture_strength",.87 if n=="CaveFrameAndIslands" else .62)
+		coat.set_shader_parameter("flowing_honey",n=="HoneyCascades")
+		inst.material_override=coat
+	else:
+		inst.material_override=m
 	add_child(inst)
 
 func _tri(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,tint:Color) -> void:
@@ -242,6 +256,11 @@ func _pagoda(at:Vector3,r:float,floors:int,seed:int) -> void:
 			var outward:=Vector3(cos(a),0,sin(a))
 			var p:=base+outward*width*.69+Vector3.UP*(rise*.47)
 			_beam(_warm,p,p+Vector3.UP*(rise*.23),width*.19,width*.17,GOLD.lightened(.07*float((k+seed)%3)))
+		if grand_arrival_art:
+			_arch_window(base+Vector3(0,rise*.21,width*.702),width*.107,rise*.24,Color("#59331f"),Color("#b58352"))
+			for sign_:float in [-1.,1.]:
+				var pier:=base+Vector3(sign_*width*.31,rise*.17,width*.697)
+				_beam(_built,pier,pier+Vector3.UP*rise*.7,width*.063,width*.058,Color("#6e4a29"))
 		_roof(base+Vector3.UP*rise,width,rise*.62)
 		# The next floor overlaps the roof core; divisions are not floating shells.
 		finial=base+Vector3.UP*(rise*1.61)
@@ -291,6 +310,82 @@ func _span(a:Vector3,b:Vector3,n:int) -> void:
 				_beam(_built,p+off,p+off+Vector3.UP*.49,.082,.09,BRONZE)
 		last=p
 
+# Open wax cells are real recessed bowls, not decals or detached yellow disks.
+func _wax_cell(at:Vector3,r:float,depth:float,seed:int)->void:
+	var outer:=PackedVector3Array()
+	var mouth:=PackedVector3Array()
+	var back:=PackedVector3Array()
+	for k in 6:
+		var a:=TAU*float(k)/6.
+		var p:=Vector3(cos(a),sin(a),0.)*r
+		outer.append(at+p)
+		mouth.append(at+p*.80+Vector3.BACK*.055*r)
+		back.append(at+p*.62-Vector3.BACK*depth)
+	for k in 6:
+		var q:=(k+1)%6
+		var tone:=Color("#cb8232").lerp(Color("#ffca6e"),.52+.28*sin(float(seed)+k*2.4))
+		_quad(_built,outer[k],outer[q],mouth[q],mouth[k],tone)
+		_quad(_built,mouth[k],mouth[q],back[q],back[k],tone.darkened(.28+.11*sin(k)))
+		_tri(_built,at-Vector3.BACK*depth,back[k],back[q],Color("#7e4425"))
+
+func _wax_face(at:Vector3,r:float,cols:int,rows:int,seed:int)->void:
+	for col in cols:
+		for row in rows:
+			if (col==0 or col==cols-1) and (row==0 or row==rows-1) and (row+col+seed)%3!=0:continue
+			var x:=(col-(cols-1)*.5)*r*1.46
+			var y:=(row-(rows-1)*.5+(.5 if col%2==1 else 0.))*r*1.69
+			var z:=-.085*(x*x+y*y)+.06*sin(col+seed)
+			_wax_cell(at+Vector3(x,y,z),r,r*.38,seed+col*13+row*7)
+
+func _hive_pod(at:Vector3,r:float,h:float,seed:int)->void:
+	# Woven radial courses, rounded high crown and lower lantern door.
+	var profile:=[.50,.69,.84,.95,1.,1.,.97,.92,.82,.71,.54,.33,.065]
+	var low:=_ring(at,Vector2.ONE*r*.48,16,.07)
+	for i in profile.size():
+		var y:=h*float(i+1)/profile.size()
+		var scale_:float=profile[i]
+		var recess:=_ring(at+Vector3.UP*(y-h*.056),Vector2.ONE*r*scale_*.975,16,.07)
+		var bead:=_ring(at+Vector3.UP*y,Vector2.ONE*r*scale_,16,.07)
+		var straw:=Color("#b68449").lerp(Color("#d4ab68"),.40+.18*sin(i*2.13+seed))
+		_walls(_built,low,recess,straw,seed+i)
+		_walls(_built,recess,bead,straw.lightened(.14),seed+i)
+		low=bead
+	_cap(_built,at+Vector3.UP*h,low,Color("#c99654"))
+	var mouth:=at+Vector3(0,h*.27,r*.976)
+	_arch_window(mouth,.31*r,.30*r,Color("#523725"),Color("#e2af66"))
+	var upper:=at+Vector3(-r*.30,h*.62,r*.83)
+	if r>1.8:_arch_window(upper,.12*r,.14*r,Color("#5f412a"),Color("#e3b978"))
+
+func _arch_window(at:Vector3,r:float,rise:float,shade:Color,edge:Color)->void:
+	var stem:=Vector3.UP*rise
+	_quad(_built,at+Vector3(-r,0,0),at+Vector3(r,0,0),at+Vector3(r,0,0)+stem,at+Vector3(-r,0,0)+stem,shade)
+	var last:=at+stem+Vector3.RIGHT*r
+	for k in range(1,9):
+		var a:=PI*float(k)/8.
+		var next:=at+stem+Vector3(cos(a)*r,sin(a)*r,0)
+		_tri(_built,at+stem,last,next,shade)
+		_beam(_built,last+Vector3.BACK*.018,next+Vector3.BACK*.018,r*.19,r*.15,edge)
+		last=next
+	for side in [-1.,1.]:
+		var rail:=at+Vector3(side*r,0,.018)
+		_beam(_built,rail,rail+stem,r*.18,r*.13,edge)
+
+func _cliff_screen(at:Vector3,side:float)->void:
+	# The approach opens between these two outlying honey cliffs. Neither
+	# screen overlaps the tested walkway, even at its widest entry bend.
+	var base:=at+Vector3.DOWN*4.0
+	_island(base,Vector2(5.1,3.4),14.0,14 if side>0 else 23)
+	for i in 4:
+		var b:=at+Vector3(side*(.24*sin(i*3.1)),-4.3+i*2.38,-.30*i)
+		_shaft(_rock,b,Vector2(3.45-.35*i,2.35-.12*i),3.9,Color("#66523b").lightened(.08*i),.88,11)
+	var face:=at+Vector3(-side*1.36,.40,2.82)
+	_wax_face(face,.57,5,6,31 if side>0 else 47)
+	_wax_face(face+Vector3(side*2.1,-4.4,-.08),.40,4,4,52)
+	_falling(face+Vector3(.23,-1.8,.11),.60,14.,42)
+	var pod:=at+Vector3(-side*3.34,-2.0,.0)
+	_hive_pod(pod,1.31,3.45,19)
+	_beam(_built,pod+Vector3.UP*3.4,pod+Vector3(side*1.37,4.10,-.34),.11,.11,BRONZE.darkened(.3))
+
 func _city() -> void:
 	var plaza:=Vector3(0,-6.2,-45.5)
 	_island(plaza,Vector2(14.2,10.5),14.3,5)
@@ -323,6 +418,53 @@ func _city() -> void:
 	# A broken departure span hints at the future crossing, anchored safely
 	# beyond the sealed gate; it has no collision or traversable connection.
 	_span(Vector3(0,-1.7,-7.0),Vector3(2.0,-4.4,-14.9),13)
+
+func _grand_city()->void:
+	var plaza:=Vector3(0,-6.20,-45.5)
+	_island(plaza,Vector2(16.1,12.0),18.5,5)
+	# Palace and lower court read together as one stepped landmark and stay
+	# several meters past the end of the walkable landing.
+	var palace:=Vector3(.25,-5.7,-50.3)
+	_shaft(_rock,palace-Vector3.UP*.70,Vector2(5.5,4.6),.64,STONE,1.,10)
+	_pagoda(palace,4.75,9,8)
+	_wax_face(palace+Vector3(0,1.95,3.25),.39,7,4,51)
+	_pagoda(Vector3(-7.78,-5.93,-46.7),2.78,5,12)
+	_pagoda(Vector3(8.60,-5.98,-47.6),2.55,5,17)
+	_hive_pod(Vector3(-4.65,-6.10,-39.34),2.15,5.68,9)
+	_hive_pod(Vector3(6.75,-6.04,-41.55),2.33,6.12,6)
+	_hive_pod(Vector3(-9.9,-6.21,-40.87),1.56,3.74,11)
+	_hive_pod(Vector3(10.98,-6.27,-44.2),1.65,4.14,8)
+	_wax_face(Vector3(-6.8,-8.30,-36.8),.51,6,4,4)
+	_wax_face(Vector3(8.5,-8.50,-39.0),.54,7,4,8)
+	_falling(Vector3(-5.25,-6.25,-35.7),1.64,21.,3)
+	_falling(Vector3(8.05,-6.35,-36.75),1.39,20.,7)
+
+	# Contrasting island neighborhoods: large woven hives, tall comb lofts,
+	# and terraced pagodas at varying heights with real suspension spans.
+	var west:=Vector3(-20.30,-2.1,-47.9)
+	var east:=Vector3(20.90,-.9,-56.5)
+	var left_low:=Vector3(-16.5,-10.4,-31.8)
+	var far:=Vector3(-15.6,1.25,-68.2)
+	for entry in [[west,Vector2(7.6,5.4),18.,21],[east,Vector2(8.1,6.2),19.,25],[left_low,Vector2(5.0,4.4),13.,15],[far,Vector2(5.7,4.45),13.5,34]]:
+		var at:Vector3=entry[0]
+		_island(at,entry[1],entry[2],entry[3])
+		_falling(at+Vector3(1.7,.05,3.55),.93,float(entry[2])+3.,entry[3])
+	for offset in [Vector3(-2.5,0,1.8),Vector3(2.55,0,.5),Vector3(.65,0,-2.1)]:
+		_hive_pod(west+offset,2.25 if offset.z>0. else 3.23,6.8 if offset.z>0. else 9.2,11)
+	_hive_pod(east+Vector3(-2.4,0,1.35),2.75,8.8,14)
+	_hive_pod(east+Vector3(2.85,0,-1.20),2.11,5.9,16)
+	_wax_face(east+Vector3(2.6,3.15,2.51),.64,6,7,64)
+	_wax_face(west+Vector3(-1.0,-2.0,4.51),.55,6,5,66)
+	_pagoda(left_low+Vector3(-.5,0,-1.02),2.63,4,12)
+	_hive_pod(left_low+Vector3(2.66,0,1.05),1.58,3.76,21)
+	_pagoda(far+Vector3(.2,0,-.6),2.18,5,48)
+	_span(Vector3(-11.5,-5.7,-47.1),west+Vector3(5.86,.2,1.04),19)
+	_span(Vector3(13.02,-5.65,-50.51),east+Vector3(-5.5,.19,2.90),18)
+	_span(Vector3(-9.0,-5.92,-39.5),left_low+Vector3(3.3,.36,-.8),18)
+	_span(west+Vector3(-1.05,.27,-4.3),far+Vector3(-.89,.22,3.6),18)
+	_cliff_screen(Vector3(-8.65,4.9,-17.5),-1.)
+	_cliff_screen(Vector3(12.1,5.0,-19.8),1.)
+
 
 func _cloudbanks() -> void:
 	# Three tiers of irregular rounded crests from one opaque shaded batch.

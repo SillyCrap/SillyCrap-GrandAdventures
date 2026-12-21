@@ -8,7 +8,21 @@ func run()->void:
 	var scene:=Node3D.new()
 	root.add_child(scene)
 	var stock:=load("res://scenes/grand_bee_latis_overlook.tscn").instantiate() as Node3D
+	stock.set("grand_arrival_art",true)
 	scene.add_child(stock)
+	var triangles:=0
+	var art_batches:=0
+	for meshes in stock.find_children("*","MeshInstance3D",true,false):
+		if meshes.mesh==null:continue
+		art_batches+=1
+		for surface in meshes.mesh.get_surface_count():
+			var indexed:Variant=meshes.mesh.surface_get_arrays(surface)[Mesh.ARRAY_INDEX]
+			triangles+=int(float(indexed.size() if indexed!=null and not indexed.is_empty() else meshes.mesh.surface_get_array_len(surface))/3.)
+	print("BEE-LATIS GRAND SKYLINE: ",triangles," triangles in ",art_batches," art batches")
+	if triangles>55000 or art_batches>8:
+		printerr("Bee-latis view exceeded its local preview geometry budget")
+		quit(1)
+		return
 	var deck:=ARRIVAL.new()
 	stock.add_child(deck)
 	await physics_frame

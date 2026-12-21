@@ -49,7 +49,15 @@ func _finish(st:SurfaceTool,label:String,roughness:float)->void:
 	m.vertex_color_use_as_albedo=true
 	m.roughness=roughness
 	m.cull_mode=BaseMaterial3D.CULL_DISABLED
-	mi.material_override=m
+	if label in ["Walkway and courtyard","Carved lattice"]:
+		var grain:=ShaderMaterial.new()
+		grain.shader=preload("res://shaders/bee_city_surface.gdshader")
+		grain.set_shader_parameter("detail_map",preload("res://assets/textures/painted/planks.png"))
+		grain.set_shader_parameter("meters_to_uv",.59)
+		grain.set_shader_parameter("texture_strength",.70)
+		mi.material_override=grain
+	else:
+		mi.material_override=m
 	add_child(mi)
 
 func _edge(i:int,side:float)->Vector3:

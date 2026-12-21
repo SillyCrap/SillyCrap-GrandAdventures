@@ -1,9 +1,9 @@
 extends SceneTree
-## Preview the stage-only city arrival with the gate screen hidden.
-## These are art cameras, not campaign player positions.
+## Preview the city-only gate and bridge. These are art cameras, not campaign spawn positions.
 func _initialize() -> void: run.call_deferred()
 func run() -> void:
 	var stage:=load("res://scenes/grand_bee_latis_overlook.tscn").instantiate() as Node3D
+	stage.set("grand_arrival_art",true)
 	root.add_child(stage)
 	stage.add_child(preload("res://scripts/grand_bee_latis_arrival.gd").new())
 	stage.get_node("CarvedGateScreen").hide()
@@ -17,8 +17,8 @@ func run() -> void:
 	sky_gradient.code="""shader_type sky;
 	void sky() {
 		float blend = smoothstep(-0.21, 0.28, EYEDIR.y);
-		vec3 zenith = vec3(0.35,0.56,0.69);
-		vec3 horizon = vec3(0.91,0.76,0.57);
+		vec3 zenith = vec3(0.38,0.51,0.62);
+		vec3 horizon = vec3(0.96,0.80,0.63);
 		COLOR = mix(horizon,zenith,blend);
 	}"""
 	p.shader=sky_gradient
@@ -37,7 +37,7 @@ func run() -> void:
 	var sun:=DirectionalLight3D.new()
 	sun.rotation_degrees=Vector3(-28,-34,-8)
 	sun.light_color=Color("#ffe7ca")
-	sun.light_energy=.94
+	sun.light_energy=.82
 	sun.shadow_enabled=true
 	sun.directional_shadow_max_distance=74
 	stage.add_child(sun)
@@ -46,9 +46,9 @@ func run() -> void:
 	cam.far=178.0
 	stage.add_child(cam)
 	cam.make_current()
-	var shots:=[["Grand Bee-latis - Crossing.png",Vector3(-6.9,3.5,-11.2),Vector3(3.1,-1.82,-33.5)],
+	var shots:=[["Grand Bee-latis - Crossing.png",Vector3(1.02,1.08,-7.8),Vector3(1.6,4.1,-43.5)],
 		["Grand Bee-latis - Landing.png",Vector3(2.6,-2.9,-35.1),Vector3(2.52,-3.85,-47.25)],
-		["Grand Bee-latis - Above the clouds.png",Vector3(8.9,2.85,-16.1),Vector3(2.0,-2.3,-44.5)]]
+		["Grand Bee-latis - Above the clouds.png",Vector3(2.76,1.84,-14.2),Vector3(1.15,4.2,-49.5)]]
 	for row in shots:
 		cam.look_at_from_position(row[1],row[2])
 		for j in 3:
@@ -56,5 +56,5 @@ func run() -> void:
 			await RenderingServer.frame_post_draw
 		var img:=root.get_texture().get_image()
 		assert(img.save_png("user://"+row[0])==OK)
-	print("BEE-LATIS CITY ARRIVAL rendered three staging views")
+	print("GRAND BEE-LATIS rendered three styled arrival views")
 	quit()
