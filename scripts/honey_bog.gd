@@ -1316,7 +1316,7 @@ func _wetland_groves(terrain) -> void:
 		Vector3(-188, -68, 0.8), Vector3(-159, -78, 0.8), Vector3(-178, -81, 0.82),
 		Vector3(-195, -86, 0.95), Vector3(-194, -96, 1.05), Vector3(-153, -93, 1.1),
 		Vector3(-199, -99, 0.9), Vector3(-211, -110, 0.83), Vector3(-207, -120, 0.65),
-		Vector3(-158, -112, 1.0), Vector3(-166, -125, 0.84), Vector3(-177, -130, 0.61),
+		Vector3(-158, -112, 1.0), Vector3(-166, -125, 0.84), Vector3(-170, -132, 0.61),
 		Vector3(-187, -132, 0.92), Vector3(-195, -121, 1.0), Vector3(-161, -136, 0.80)]:
 		var c := Vector2(cluster.x, cluster.y)
 		for k in 11:
@@ -1719,7 +1719,7 @@ static func _near_deck(p: Vector2, radius: float) -> bool:
 func _bank_groves() -> void:
 	# A few clustered banks and rocky bamboo fingers interrupt the long flat shores.
 	for patch in [[Vector2(-181, -111), 2.8], [Vector2(-169, -100), 3.1], [Vector2(-175, -80), 2.2],
-			[Vector2(-190, -60), 2.65], [Vector2(-157, -62), 2.30], [Vector2(-175, -128), 2.05]]:
+			[Vector2(-190, -60), 2.65], [Vector2(-157, -62), 2.30], [Vector2(-171, -127), 2.05]]:
 		var p: Vector2 = patch[0]
 		if trail_near(p) or _near_deck(p, 2.3):
 			continue

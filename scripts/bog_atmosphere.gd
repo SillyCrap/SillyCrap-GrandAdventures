@@ -557,6 +557,8 @@ static func dress_dry_approach(parent: Node3D, terrain, line: Array, widths: Arr
 				at += Vector2(2.1, -0.55)
 			elif cave and i == 0:
 				at += Vector2(-3.45,0.3)
+			if cave and at.distance_to(Vector2(-174.4,-130.0)) < 2.7:
+				at.x += 3.7
 			var height: float = terrain.ground_y(at.x, at.y)
 			if height < water_y - 0.05:
 				continue
