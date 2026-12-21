@@ -19,8 +19,8 @@ const INTRO_SECONDS := 2.18
 const LETTER_Z := 1.16
 const LAUNCH_Z := 2.11
 const LETTER_Y := .94
-const STIFFLES_HOME := 1.88
-const LARRY_HOME := 4.58
+const STIFFLES_HOME := 1.82
+const LARRY_HOME := 4.92
 var play_button: Button
 var load_button: Button
 var settings_button: Button
@@ -56,6 +56,7 @@ var _end_fov := 42.0
 var _shot_clock := 0.0
 var _portrait_stage := false
 var _carrier_track := Vector3.ZERO
+var _letter_perches: Array[MeshInstance3D] = []
 var _observed_ground: MeshInstance3D
 var _hoof_stamps: Array[PackedVector2Array] = [PackedVector2Array(),PackedVector2Array()]
 var _pushed_at := PackedFloat32Array([-1.,-1.])
@@ -155,8 +156,8 @@ func skip_intro() -> bool:
 func _end_intro() -> void:
 	_intro_done = true
 	_intro_elapsed = INTRO_SECONDS
-	_stiffles.position = Vector3(STIFFLES_HOME, LETTER_Y, LETTER_Z)
-	_larry.position = Vector3(LARRY_HOME, LETTER_Y, LETTER_Z)
+	_stiffles.position = Vector3(STIFFLES_HOME, _perch_y(0,STIFFLES_HOME,LETTER_Z), LETTER_Z)
+	_larry.position = Vector3(LARRY_HOME, _perch_y(1,LARRY_HOME,LETTER_Z), LETTER_Z)
 	_beat = -1
 	_clock = 0.0
 	_frame_camera(1.0)
@@ -328,7 +329,7 @@ func _intro_step(dt: float) -> void:
 			_play(actor,&"happy")
 			_jump_cues[i]=3
 		actor.position = Vector3(x + (.77 if i==1 else -.68)*(1.0-t),
-			lerpf(.025,LETTER_Y,t) + sin(PI*t)*.76,lerpf(LAUNCH_Z,LETTER_Z,t))
+			lerpf(.025,_perch_y(i,x,LETTER_Z),t) + sin(PI*t)*.76,lerpf(LAUNCH_Z,LETTER_Z,t))
 		actor.rotation.y = lerpf(-.36 if i==1 else .38,-.20 if i==1 else .27,t)
 	_follow_title_players(dt)
 	_frame_camera(_intro_elapsed/INTRO_SECONDS)
@@ -484,8 +485,8 @@ func _process(dt: float) -> void:
 	var prance := smoothstep(5.52,5.85,_clock)*(1.0-smoothstep(6.82,7.15,_clock))
 	var attention := smoothstep(.0,.53,_clock)*(1.0-smoothstep(1.9,2.26,_clock))
 	var wiggle := sin((_clock-5.42)*11.0)*prance
-	_stiffles.position = Vector3(STIFFLES_HOME + goat_hop*.078 + wiggle*.042,LETTER_Y+goat_hop*.39,LETTER_Z + .061*goat_hop + .030*wiggle)
-	_larry.position = Vector3(LARRY_HOME - llama_hop*.096 - wiggle*.038,LETTER_Y+llama_hop*.33,LETTER_Z - .043*llama_hop - .03*wiggle)
+	_stiffles.position = Vector3(STIFFLES_HOME + goat_hop*.078 + wiggle*.042,_perch_y(0,STIFFLES_HOME+goat_hop*.078+wiggle*.042,LETTER_Z+.061*goat_hop+.030*wiggle)+goat_hop*.39,LETTER_Z + .061*goat_hop + .030*wiggle)
+	_larry.position = Vector3(LARRY_HOME - llama_hop*.096 - wiggle*.038,_perch_y(1,LARRY_HOME-llama_hop*.096-wiggle*.038,LETTER_Z-.043*llama_hop-.03*wiggle)+llama_hop*.33,LETTER_Z - .043*llama_hop - .03*wiggle)
 	_stiffles.rotation.y = .18+.24*attention+.059*wiggle + .10*goat_hop
 	_larry.rotation.y = -.15-.32*attention-.048*wiggle-.11*llama_hop
 	_jar.rotation.z = sin(_clock*18.)*goat_hop*.14
@@ -511,26 +512,107 @@ func _follow_title_players(dt: float) -> void:
 	_carrier_track = _carrier_track.lerp(goal,1.0-exp(-2.25*dt))
 
 func _title_sculpture(parent: Node3D) -> void:
-	var words := MeshInstance3D.new()
+	var words := Node3D.new()
 	words.name = "SummitTitleLetters"
-	var letters := WORDMARK.make()
-	words.mesh = letters
-	words.position = Vector3(3.30,.04,LETTER_Z)
-	letters.surface_set_material(0,_sandstone_finish(Color("#a66031"),Color("#dfa75a")))
-	letters.surface_set_material(1,_sandstone_finish(Color("#ac753e"),Color("#e6bc79")))
-	letters.surface_set_material(2,_sandstone_finish(Color("#744629"),Color("#b27c49")))
 	parent.add_child(words)
-	# A partly snow-buried plinth keeps rounded and open glyphs grounded.
-	var base := MeshInstance3D.new()
-	var slate := BoxMesh.new()
-	slate.size = Vector3(6.92,.115,1.00)
-	var stone := StandardMaterial3D.new()
-	stone.albedo_color = Color("#554d4b")
-	stone.roughness = .93
-	slate.material = stone
-	base.position = Vector3(3.30,.011,LETTER_Z)
-	base.mesh = slate
-	parent.add_child(base)
+	var material := _sandstone_finish(Color("#815037"),Color("#c58b4e"))
+	var glyphs := WORDMARK.make()
+	var sources := []
+	for side in glyphs.get_surface_count():
+		sources.append(glyphs.surface_get_arrays(side))
+	var v: PackedVector3Array = sources[0][Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = sources[0][Mesh.ARRAY_NORMAL]
+	# Weld by position (not normal) to locate the 14 baked connected glyphs.
+	# It also splits the last R and Y, whose horizontal bounds overlap.
+	var groups := {}
+	var points := {}
+	for source: Array in sources:
+		var ix: PackedInt32Array = source[Mesh.ARRAY_INDEX]
+		for cursor in range(0,ix.size(),3):
+			for k in range(3):
+				var a := v[ix[cursor+k]]
+				var b := v[ix[cursor+(k+1)%3]]
+				if not points.has(a):
+					points[a]=[]
+				points[a].append(b)
+	var roots := []
+	for point: Vector3 in points:
+		if groups.has(point):
+			continue
+		var group := roots.size()
+		var pile: Array[Vector3] = [point]
+		groups[point] = group
+		var lo := point.x
+		while not pile.is_empty():
+			var current: Vector3 = pile.pop_back()
+			lo=minf(lo,current.x)
+			for other: Vector3 in points[current]:
+				if not groups.has(other):
+					groups[other]=group
+					pile.append(other)
+		roots.append([lo,group])
+	roots.sort_custom(func(a: Array,b: Array) -> bool: return a[0]<b[0])
+	var by_group := {}
+	for i in roots.size():
+		by_group[roots[i][1]]=i
+	var builders: Array[SurfaceTool] = []
+	var mins := PackedFloat32Array()
+	var maxes := PackedFloat32Array()
+	var bottoms := PackedFloat32Array()
+	for i in roots.size():
+		var build := SurfaceTool.new()
+		build.begin(Mesh.PRIMITIVE_TRIANGLES)
+		build.set_material(material)
+		builders.append(build)
+		mins.append(INF)
+		maxes.append(-INF)
+		bottoms.append(INF)
+	for point: Vector3 in points:
+		var i: int = by_group[groups[point]]
+		mins[i]=minf(mins[i],point.x)
+		maxes[i]=maxf(maxes[i],point.x)
+		bottoms[i]=minf(bottoms[i],point.y)
+	for source: Array in sources:
+		var ix: PackedInt32Array = source[Mesh.ARRAY_INDEX]
+		for id: int in ix:
+			var q := v[id]
+			var i: int = by_group[groups[q]]
+			var pivot := (mins[i]+maxes[i])*.5
+			# Preserve the readable carved outline while giving the front/back
+			# an uneven chiseled face across existing bevel subdivisions.
+			var chip := sin(q.x*37.4+q.y*24.1)*sin(q.y*16.4+q.z*38.3)
+			q.x -= pivot
+			q.y -= bottoms[i]
+			q.z += chip*.026
+			builders[i].set_color(Color(1.,1.,1.,1.))
+			builders[i].set_normal(n[id])
+			builders[i].add_vertex(q)
+	var dents := [.10,.038,.185,.12,.064,.17,.043,.13,.22,.082,.050,.095,.22,.145]
+	var sidelean := [-.105,.090,-.10,.117,-.052,.22,-.109,.10,-.16,.046,.044,-.040,-.263,.048]
+	var setback := [.084,-.122,.062,-.052,.026,.15,-.094,.155,.087,.12,-.024,.070,.128,-.050]
+	for i in builders.size():
+		var glyph := MeshInstance3D.new()
+		glyph.name = "QuarriedGlyph%02d" % i
+		glyph.mesh = builders[i].commit()
+		var x := (mins[i]+maxes[i])*.5+3.30+(i-6.5)*.019
+		# The second R has fallen rightward into the Y, with its root
+		# pitched toward the camera and sunk deeper than the rest.
+		if i==12:
+			x-=.14
+		if i==13:
+			x+=.065
+		glyph.rotation = Vector3(-.11 if i==12 else .028*sin(i*2.),.09*sin(i*5.),sidelean[i])
+		glyph.position = Vector3(x,_hill_height(x,LETTER_Z)-dents[i],LETTER_Z+setback[i])
+		glyph.set_instance_shader_parameter("quarry_seed",float(i)*.739)
+		words.add_child(glyph)
+		if i==4 or i==10:
+			_letter_perches.append(glyph)
+
+func _perch_y(seat: int, x: float, z: float) -> float:
+	var glyph := _letter_perches[seat]
+	var normal := glyph.basis.y.normalized()
+	var crown := glyph.position + glyph.basis.y*(glyph.mesh.get_aabb().end.y-.018)
+	return crown.y-(normal.x*(x-crown.x)+normal.z*(z-crown.z))/normal.y
 
 func _sandstone_finish(dark: Color, bright: Color) -> ShaderMaterial:
 	var weathered := Shader.new()
@@ -542,6 +624,7 @@ uniform sampler2D quarry_color : source_color, filter_linear_mipmap, repeat_enab
 uniform sampler2D quarry_relief : filter_linear_mipmap, repeat_enable;
 varying vec3 stone_pos;
 varying vec3 stone_normal;
+instance uniform float quarry_seed = 0.0;
 float h(vec2 u) { return fract(sin(dot(u,vec2(83.51,176.42)))*43758.5453); }
 float n(vec2 u) {
 	vec2 b=floor(u), f=fract(u);
@@ -550,7 +633,7 @@ float n(vec2 u) {
 }
 void vertex() { stone_pos=VERTEX; stone_normal=NORMAL; }
 void fragment() {
-	vec3 p=stone_pos;
+	vec3 p=stone_pos+vec3(quarry_seed*.71,0.,quarry_seed*.47);
 	vec2 slab=vec2(p.x + p.z*.62,p.y+p.z*.21);
 	float broad=n(slab*4.5);
 	float medium=n(slab*24.0+vec2(17.3,2.8));
@@ -561,20 +644,24 @@ void fragment() {
 	float pores=smoothstep(.79,.94,n(slab*112.0))*smoothstep(.25,.65,medium);
 	vec3 tri = pow(abs(normalize(stone_normal)),vec3(5.0));
 	tri /= max(.001,tri.x+tri.y+tri.z);
-	vec3 scan = texture(quarry_color,p.zy*1.39).rgb*tri.x+
-		texture(quarry_color,p.xz*1.39).rgb*tri.y+
-		texture(quarry_color,p.xy*1.39).rgb*tri.z;
+	vec3 scan = texture(quarry_color,p.zy*2.41).rgb*tri.x+
+		texture(quarry_color,p.xz*2.41).rgb*tri.y+
+		texture(quarry_color,p.xy*2.41).rgb*tri.z;
 	float scan_luma = dot(scan,vec3(.2126,.7152,.0722));
-	float photo_height = texture(quarry_relief,p.zy*1.39).r*tri.x+
-		texture(quarry_relief,p.xz*1.39).r*tri.y+
-		texture(quarry_relief,p.xy*1.39).r*tri.z;
+	float photo_height = texture(quarry_relief,p.zy*2.41).r*tri.x+
+		texture(quarry_relief,p.xz*2.41).r*tri.y+
+		texture(quarry_relief,p.xy*2.41).r*tri.z;
 	float ochre=clamp(.15+.36*broad+.18*medium+.13*bands+.28*smoothstep(.1,.58,scan_luma),0.,1.);
+	float crack = smoothstep(.80,.97,abs(sin(slab.x*27.0+slab.y*39.0+7.0*n(slab*4.7))))*smoothstep(.45,.76,n(slab*3.1));
+	float grime = (1.-smoothstep(.01,.28,stone_pos.y+n(slab*14.)*.09))*(.52+.40*medium);
 	vec3 stone=mix(warm_low.rgb,warm_high.rgb,ochre);
-	ALBEDO=stone*(.87+.10*dust+.10*bands-.12*seams-.23*pores+.17*photo_height);
+	stone=mix(stone,stone*(.58+1.2*scan_luma),.62);
+	stone=mix(stone,vec3(.122,.080,.059),grime*.81);
+	ALBEDO=stone*(.87+.10*dust+.10*bands-.12*seams-.30*pores-.23*crack+.17*photo_height);
 	METALLIC=0.0;
 	ROUGHNESS=.88+.10*dust;
 	SPECULAR=.21;
-	float relief = photo_height*.008 + dust*.00055 + medium*.0036 + bands*.0022 - pores*.0035 - seams*.002;
+	float relief = photo_height*.016 + dust*.00055 + medium*.0036 + bands*.0022 - pores*.0035 - seams*.003 - crack*.0042;
 	vec3 dx=dFdx(VERTEX);
 	vec3 dy=dFdy(VERTEX);
 	vec3 normal=normalize(NORMAL);
@@ -953,6 +1040,9 @@ void fragment() {
 	float granules=texture(wind_snow_height,snow_coords).r;
 	vec3 powder=mix(vec3(.63,.70,.77),vec3(.82,.85,.90),wind)*(.87+.10*ripple+.05*crystal+.11*granules);
 	powder=mix(powder,authored*.91,.48);
+	float mulch = (1.-smoothstep(.20,.68,abs(p.z-1.16)+.20*crevices))*smoothstep(-.22,.05,p.x)*(1.-smoothstep(6.59,6.88,p.x));
+	snow*=1.-mulch*.88;
+	soil=mix(soil,vec3(.14,.091,.057),mulch*.70);
 	vec3 live=mix(mix(rocky,soil,gravel*.79),powder,snow);
 	float print=tracks(p.xz,prints_0_front,prints_0_back,.38,1.)*hoof_disturbance_0+
 		tracks(p.xz,prints_1_front,prints_1_back,-.36,1.)*hoof_disturbance_1;
