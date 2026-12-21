@@ -1,4 +1,5 @@
 extends Node3D
+const OPTICS := preload("res://scripts/surface_optics.gd")
 ## Re-shades only the horizontal East Terrace water. Reuses the wet bed draw.
 var surfaces: Array[MeshInstance3D] = []
 var originals: Array[Material] = []
@@ -19,6 +20,9 @@ func install(terraces: Terraces, wet_bed: MeshInstance3D) -> void:
 	pool_mat.set_shader_parameter("pool", true)
 	var flow_mat := pool_mat.duplicate() as ShaderMaterial
 	flow_mat.set_shader_parameter("pool", false)
+	var refraction := int(SaveGame.get_setting("fluid_refraction")) == 1
+	OPTICS.track_river(pool_mat, refraction)
+	OPTICS.track_river(flow_mat, refraction)
 	for fall in terraces.falls:
 		var pool := fall.get_node_or_null("CascadeCatchpool") as MeshInstance3D
 		if pool: _add(pool, pool_mat)
@@ -48,32 +52,69 @@ static func _material(code: String) -> ShaderMaterial:
 
 const SURFACE := """
 shader_type spatial;
-render_mode cull_disabled,blend_mix,depth_draw_never;
+render_mode cull_disabled,blend_mix,depth_draw_never,diffuse_burley;
 uniform bool pool = false;
+// OPTICS_UNIFORM
 varying vec3 world_pos;
 void vertex() { world_pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
+float hash21(vec2 p) {
+	vec3 q=fract(vec3(p.xyx)*.1031);
+	q+=dot(q,q.yzx+33.33);
+	return fract((q.x+q.y)*q.z);
+}
+float field(vec2 p) {
+	vec2 i=floor(p),f=fract(p);
+	f=f*f*(3.-2.*f);
+	return mix(mix(hash21(i),hash21(i+vec2(1,0)),f.x),
+		mix(hash21(i+vec2(0,1)),hash21(i+1.),f.x),f.y);
+}
 void fragment() {
 	vec2 p=world_pos.xz;
-	float radial=length((UV-.5)*vec2(1.,1.25));
-	float ring=sin(radial*74.-TIME*3.9+.55*sin(p.y*5.));
-	float r1=sin(dot(p,vec2(4.1,3.7))+TIME*1.8);
-	float r2=sin(dot(p,vec2(2.3,-5.9))+TIME*1.3);
-	float rush=sin(UV.y*11.-TIME*4.3+cos(p.y*8.)*.85);
-	float fleck=cos(dot(p,vec2(9.4,11.1))-TIME*(pool?1.3:2.8));
-	vec2 slope=vec2(r1*.085+r2*.027,r2*.082+r1*.033);
-	slope+=pool?vec2(ring*.024,ring*.021):vec2(rush*.032,rush*.020);
-	vec3 up=normalize((VIEW_MATRIX*vec4(0.,1.,0.,0.)).xyz);
-	NORMAL=normalize((VIEW_MATRIX*vec4(slope.x,1.,slope.y,0.)).xyz);
-	float grazing=1.-clamp(dot(up,VIEW),0.,1.);
-	float shine=pow(clamp(fleck*.45+r1*.35+r2*.24,0.,1.),4.);
-	float churn=pool?(1.-smoothstep(.04,.19,radial))*smoothstep(.43,.96,ring*.69+fleck*.31):0.;
-	float edge=pool?1.-smoothstep(.28,.45,radial):smoothstep(0.,.12,min(UV.x,1.-UV.x));
-	vec3 blue=mix(vec3(.065,.34,.43),vec3(.25,.56,.68),grazing*.73+shine*.18);
-	ALBEDO=mix(blue,vec3(.87,.96,.99),churn*.56);
-	ROUGHNESS=.26+churn*.36;
-	SPECULAR=.50;
-	EMISSION=vec3(.20,.35,.40)*shine*.27;
-	ALPHA=edge*clamp(.27+grazing*.51+shine*.24+churn*.41,.27,.88);
+	vec2 from_impact=(UV-.5)*vec2(4.35,4.85);
+	float radius=length(from_impact);
+	float side=pool ? radius/1.76 : abs(UV.x*2.-1.);
+	float calm=smoothstep(.28,.96,side);
+	float shelf=smoothstep(.47,.96,side);
+	float detail=1.-smoothstep(.12,.38,max(length(dFdx(p)),length(dFdy(p))));
+	float broken=field(p*vec2(2.7,3.4)-vec2(TIME*.72,TIME*.16));
+	float edge=1.-smoothstep(.73,1.015,side+(broken-.5)*.105);
+	// Longitudinal UV grows toward the lip. Keep a slower current on both margins.
+	float phase=UV.y*22.-TIME*6.6;
+	float bank_phase=UV.y*11.-TIME*2.4;
+	float across=UV.x*12.+sin(UV.y*3.-TIME*.53)*.59;
+	float core=field(vec2(across,phase*.39));
+	float eddy=field(vec2(across*1.36,bank_phase*.74));
+	float riffle=sin(phase+core*2.4+sin(across*.53)*.82);
+	float cross_wave=sin(dot(p,vec2(4.9,6.3))+TIME*2.08);
+	float bank_wave=sin(bank_phase+eddy*2.32);
+	vec2 chop=mix(vec2(riffle*.078+cross_wave*.014,cross_wave*.047),
+		vec2(bank_wave*.029,cross_wave*.024),calm);
+	float ring=sin(radius*22.-TIME*7.4+(broken-.5)*1.2);
+	float ring_weight=smoothstep(.09,.31,radius)*(1.-smoothstep(1.01,1.55,radius));
+	if (pool) {
+		chop=vec2(cross_wave*.029,sin(dot(p,vec2(-5.1,2.3))+TIME*1.87)*.031);
+		chop+=from_impact/max(radius,.11)*ring*ring_weight*.074;
+	}
+	vec3 wave_view=normalize((VIEW_MATRIX*vec4(chop.x*detail,1.,chop.y*detail,0.)).xyz);
+	float grazing=1.-clamp(dot(wave_view,VIEW),0.,1.);
+	float reflection=.02+.98*pow(grazing,5.);
+	float crest=smoothstep(.72,.89,core*.72+.28*riffle);
+	float bank_foam=smoothstep(.69,.86,eddy)*smoothstep(.65,.83,side)*(1.-smoothstep(.86,.99,side));
+	float impact=(1.-smoothstep(.12,.58,radius))*smoothstep(.50,.83,.62*broken+.38*ring);
+	float drift=ring_weight*smoothstep(.63,.90,.61*ring+.39*broken)*.18;
+	float foam=(pool ? impact*.62+drift : crest*.30*(1.-.78*calm)+bank_foam*.24)*edge*detail;
+	vec3 color=mix(vec3(.024,.174,.217),vec3(.099,.349,.357),shelf*.78);
+	color*=.96+.09*broken;
+	color=mix(color,vec3(.35,.55,.65),reflection*.65*(1.-foam));
+	ALBEDO=mix(color,vec3(.78,.89,.91),foam);
+	EMISSION=vec3(.53,.72,.80)*foam*.042;
+	ROUGHNESS=mix(.209+calm*.048,.61,foam);
+	SPECULAR=mix(.48,.23,foam);
+	ALPHA=mix(mix(.59,.30,shelf)+reflection*.11,.94,foam)*edge;
+	// SurfaceOptics expects a smooth geometric normal for the refraction offset.
+	NORMAL=normalize((VIEW_MATRIX*vec4(0.,1.,0.,0.)).xyz);
+	// OPTICS_LAYER
+	NORMAL=wave_view;
 }
 """
 

@@ -1,5 +1,5 @@
 extends RefCounted
-## Replace only the four falls that end in catchpools, not the river outlet.
+## One suspended meltwater finish for the four pool falls and lower drain.
 var curtains: Array[MeshInstance3D] = []
 var previous: Array[Material] = []
 var finish: ShaderMaterial
@@ -10,12 +10,12 @@ func install(terraces: Terraces) -> void:
 	finish=ShaderMaterial.new()
 	finish.shader=shader
 	for fall in terraces.falls:
-		if not fall.has_node("CascadeCatchpool"): continue
 		var curtain:=fall.get_child(0) as MeshInstance3D
 		if not curtain or curtain.material_override != terraces._fall_material(): continue
 		var receiver:Vector3=fall.get_meta("water_receiver")
 		curtain.set_instance_shader_parameter("uv_span", maxf(.2,(fall.position.y-receiver.y+.053)*.25))
 		curtain.set_instance_shader_parameter("fall_phase",fall.position.x*.173)
+		curtain.set_instance_shader_parameter("pool_impact",fall.has_node("CascadeCatchpool"))
 		curtains.append(curtain)
 		previous.append(curtain.material_override)
 
@@ -28,6 +28,7 @@ shader_type spatial;
 render_mode cull_disabled,blend_mix,depth_draw_never;
 instance uniform float uv_span = .88;
 instance uniform float fall_phase = 0.;
+instance uniform bool pool_impact = true;
 float hash(vec2 p) {
 	vec3 r=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
 	r+=dot(r,r.yzx+33.33);
@@ -56,7 +57,8 @@ void fragment() {
 	float thick=n(vec2(UV.x*11.+fall_phase,adv*.88));
 	float split=smoothstep(.28,.88,y);
 	float streak=mix(strand,strand*.58+beads*.42,split);
-	float gap=smoothstep(.24,.55,streak+thick*.16);
+	float detail=1.-smoothstep(.18,.72,max(fwidth(lane),fwidth(run)));
+	float gap=smoothstep(.28,.67,mix(thick,streak,detail)+thick*.13);
 	// Retain the upper lip and foot. In between, sheeting coalesces into
 	// broad shoulders, thinner strips and short irregular see-through breaks.
 	float segmented = smoothstep(.12,.31,y)*(1.-smoothstep(.72,.94,y));
@@ -65,15 +67,16 @@ void fragment() {
 	float cut = segmented*break_pulse*(1.-smoothstep(.28,.49,cluster));
 	float shoulder = segmented*smoothstep(.46,.75,cluster);
 	float foam=smoothstep(.32,.96,y)*smoothstep(.35,.77,streak*.79+beads*.33);
-	float spray=smoothstep(.68,.98,y)*(.31+.39*thick);
+	float spray=smoothstep(.71,.99,y)*(.19+.35*thick)*(pool_impact?1.:.67);
 	float lip_crest=pow(beads,6.)*(1.-smoothstep(0.,.29,y));
-	vec3 core=mix(vec3(.083,.43,.54),vec3(.58,.81,.88),streak*.58+lip_crest*.42);
-	vec3 air=mix(vec3(.56,.78,.85),vec3(.92,.985,1.),.25+.75*beads);
-	ALBEDO=mix(core,air,clamp(foam*1.08+spray+shoulder*.17,0.,1.));
-	EMISSION=ALBEDO*(.32+.34*foam);
-	ROUGHNESS=mix(.28,.63,foam+spray*.2);
-	SPECULAR=.48;
-	float edge=smoothstep(0.,.088+y*.052,min(UV.x,1.-UV.x)+w*.022*y);
-	ALPHA=edge*clamp(.48+.40*gap-.11*split+spray*.43+shoulder*.135-cut*.27,.24,.96);
+	float froth=clamp(foam*.86+spray+shoulder*.12,0.,1.);
+	vec3 core=mix(vec3(.047,.263,.301),vec3(.42,.64,.69),streak*.62+lip_crest*.32);
+	vec3 air=mix(vec3(.53,.72,.77),vec3(.89,.95,.97),.33+.59*beads*detail);
+	ALBEDO=mix(core,air,froth);
+	EMISSION=ALBEDO*(.14+.22*froth);
+	ROUGHNESS=mix(.27,.64,froth);
+	SPECULAR=mix(.53,.26,froth);
+	float edge=smoothstep(0.,.106+y*.046,min(UV.x,1.-UV.x)+w*.025*y);
+	ALPHA=edge*clamp(.37+.39*gap-.16*split+spray*.41+shoulder*.126-cut*.30,.17,.94);
 }
 """
