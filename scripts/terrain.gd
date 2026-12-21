@@ -703,6 +703,10 @@ func _plant_pine_groups(kit_pine: Array, candidates: Array, surface_vertices: Pa
 		xf = _seat_jade_verge(xf, selected_mesh.get_aabb(), surface_vertices)
 		if bee_scree:
 			xf = _seat_bee_scree_pine(xf, selected_mesh.get_aabb().size.y, surface_vertices)
+		# Cull only final canopies overlapping the sluice; all random draws
+		# above still run so unrelated trees and ground cover do not change.
+		if GLACIER_TARN.RACE_CANOPY_CLEAR.intersects(xf * selected_mesh.get_aabb()):
+			continue
 		if use_clump:
 			clump_xf.append(xf)
 		elif sunlit:

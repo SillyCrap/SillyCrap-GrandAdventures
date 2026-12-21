@@ -118,6 +118,10 @@ static func water_clear(x: float, z: float) -> bool:
 	return false
 
 
+# Low branches cannot hang through the gate, race or immediate trail-side controls.
+# This is a foliage clearance, not a terrain or collision cut.
+const RACE_CANOPY_CLEAR := AABB(Vector3(72.15,22.52,-1.72),Vector3(7.16,4.77,5.97))
+
 static var _finish: ShaderMaterial
 func build(terrain: Terrain) -> Node3D:
 	name = "EastGlacierTarn"
