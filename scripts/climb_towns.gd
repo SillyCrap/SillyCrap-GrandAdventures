@@ -43,6 +43,7 @@ const PASS_SHELVES := [
 	[-91.8,-431.7,4.2,4.0,1,"red",205.0,3.2],
 	[-98.6,-433.6,4.6,4.2,2,"grey",213.0,3.2],
 ]
+const FROST_FINISH := preload("res://scripts/frostbite_finishes.gd")
 const CLOISTER_SHELVES := [
 	[-82.6,-777.2,9.0,5.6,2,"gold",-24.0,3.55],
 	[-91.0,-773.1,5.0,5.0,4,"gold",47.0,3.6],
@@ -460,8 +461,8 @@ func _shelf_house(row:Array,y:float,mountain:HighMountain,holy:bool)->void:
 				var land:=mountain.land_face_y(p.x,p.y)
 				low=minf(low,land)
 				floor_y=maxf(floor_y,land+0.33)
-	var rock:=Mats.snowy(Mats.stone_texture(),0.41,0.25,Color("#aaa99b"),false,0.94,0.60)
-	var cap:=Mats.snowy(Mats.stone_texture(),0.76,0.34,Color("#cfccbb"),false,0.93,0.53)
+	var rock:=FROST_FINISH.stone("trim") if holy else Mats.snowy(Mats.stone_texture(),0.41,0.25,Color("#aaa99b"),false,0.94,0.60)
+	var cap:=FROST_FINISH.stone("tread") if holy else Mats.snowy(Mats.stone_texture(),0.76,0.34,Color("#cfccbb"),false,0.93,0.53)
 	var root:=Node3D.new()
 	root.name = "RaisedCliffShelf"
 	root.position=Vector3(origin.x,floor_y,origin.y)
@@ -514,12 +515,12 @@ func _shelf_house(row:Array,y:float,mountain:HighMountain,holy:bool)->void:
 ## Visual components sharing a material are batched within each footprint.
 func _regional_shelter(w:float,d:float,levels:int,tiles:String,holy:bool)->Node3D:
 	var root:=Node3D.new()
-	var plaster:=Mats.snowy(Mats.stone_texture(),0.71,0.15,Color("#bfc4c4"),false,0.95,0.53) if holy else Mats.wood()
+	var plaster:=FROST_FINISH.stone("hall") if holy else Mats.wood()
 	var timber:=Mats.dark_wood()
 	var paper:=Mats.paper(1.06 if holy else 1.38)
-	var trim:=Mats.snowy(Mats.stone_texture(),0.46,0.25,Color("#91999b"),false,0.88,0.65) if holy else Mats.wood()
+	var trim:=FROST_FINISH.stone("trim") if holy else Mats.wood()
 	var tile:=Mats.painted("tiles")
-	var finish:=Mats.snowy(tile,0.68,0.55 if holy else 0.40,Color("#646f76") if holy else ({"red":Color("#9d6654"),"green":Color("#648777"),"grey":Color("#7c8086")}.get(tiles,Color("#81776b")) as Color),true,0.76,0.68) if tile else Mats.roof(tiles)
+	var finish:=FROST_FINISH.tile(tiles) if holy else (Mats.snowy(tile,0.68,0.40,({"red":Color("#9d6654"),"green":Color("#648777"),"grey":Color("#7c8086")}.get(tiles,Color("#81776b")) as Color),true,0.76,0.68) if tile else Mats.roof(tiles))
 	var groups:Dictionary={}
 	var body:=StaticBody3D.new()
 	var cb:=BoxShape3D.new(); var cs:=CollisionShape3D.new()
@@ -943,13 +944,13 @@ func _court_paving(y:float,mountain:HighMountain)->void:
 	_paint_vertex(st,c,y,mountain,1.0,0.91,0.079)
 	for k in edge.size():
 		for vi in [center,k,(k+1)%edge.size()]: st.add_index(vi)
-	_paving_mesh(st,"BentCloisterCourt")
+	_paving_mesh(st,"BentCloisterCourt",FROST_FINISH.court())
 
 
-func _paving_mesh(st:SurfaceTool,label:String)->void:
+func _paving_mesh(st:SurfaceTool,label:String,local_finish:Material=null)->void:
 	st.generate_normals()
 	var m:=MeshInstance3D.new();m.name=label;m.mesh=st.commit()
-	if not _edge_paving:
+	if not local_finish and not _edge_paving:
 		var sh:=Shader.new()
 		sh.code="""
 shader_type spatial;
@@ -975,7 +976,7 @@ void fragment(){
 """
 		_edge_paving=ShaderMaterial.new();_edge_paving.shader=sh
 		_edge_paving.set_shader_parameter("stone_tex",Mats.stone_texture())
-	m.material_override=_edge_paving
+	m.material_override=local_finish if local_finish else _edge_paving
 	m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(m)
 
@@ -988,7 +989,7 @@ func _bell(at: Vector3) -> void:
 			var p := MeshInstance3D.new(); var pm := BoxMesh.new(); pm.size = Vector3(0.22, 3.6, 0.22); pm.material = Mats.lacquer()
 			p.mesh = pm; p.position = Vector3(x, 1.8, z)
 			bell.add_child(p)
-	var roof := Architecture.roof(3.4, 3.4, 0.9, 0.6, 0.45, Mats.roof("gold"))
+	var roof := Architecture.roof(3.4, 3.4, 0.9, 0.6, 0.45, FROST_FINISH.tile("gold"))
 	roof.position.y = 3.6
 	bell.add_child(roof)
 	var hang := Node3D.new(); hang.name = "Hang"; hang.position.y = 3.4

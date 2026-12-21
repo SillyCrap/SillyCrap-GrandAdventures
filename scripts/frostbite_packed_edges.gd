@@ -146,7 +146,12 @@ func build(town: Node3D, paving_name := "BentCloisterCourt", area := BOUNDS,
 	shader.code=old_code.replace("void fragment(){",MIX_CODE+preload("res://shaders/snow_facet_glints.gdshaderinc").code+"\nvoid fragment(){").replace(OLD_MIX,NEW_MIX)
 	mixed_material=ShaderMaterial.new()
 	mixed_material.shader=shader
-	mixed_material.set_shader_parameter("stone_tex",old_material.get_shader_parameter("stone_tex"))
+	# Frostbite’s authored court extends the same paver template with
+	# three optional texture inputs. Lantern Pass uses the original.
+	for param in ["stone_tex","relief_map","mineral","grit"]:
+		var tex = old_material.get_shader_parameter(param)
+		if tex != null:
+			mixed_material.set_shader_parameter(param,tex)
 	mixed_material.set_shader_parameter("powder_tracks",powder.texture)
 	mixed_material.set_shader_parameter("atlas_bounds",Vector4(area.position.x,area.position.y,area.size.x,area.size.y))
 	mixed_material.set_shader_parameter("bank_a",bank_specs[0])

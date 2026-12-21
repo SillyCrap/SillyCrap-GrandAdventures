@@ -56,6 +56,23 @@ func run() -> void:
 		printerr("FROSTBITE TREAD FAIL: local scan missing or stamped onto unrelated non-terrain rock")
 		quit(14)
 		return
+	var towns: Node3D=game.level.high.towns
+	var court := towns.get_node("BentCloisterCourt") as MeshInstance3D
+	var margins: Node3D=towns.get_node("FrostbitePackedEdges")
+	assert(court.material_override==margins.mixed_material and margins.powder.texture!=null)
+	assert(margins.mixed_material.get_shader_parameter("has_paver_height") and
+		margins.mixed_material.get_shader_parameter("relief_map")!=null and
+		margins.mixed_material.get_shader_parameter("mineral")!=null and
+		margins.mixed_material.get_shader_parameter("grit")!=null,
+		"Frostbite court lost the scan, stone relief, or reactive snow joints")
+	var hall: Node3D=towns.houses.filter(func(h):return absf(h.position.x+82.6)<.05 and absf(h.position.z+777.2)<.05)[0]
+	var finishes=load("res://scripts/frostbite_finishes.gd")
+	var found: Array[Material]=[]
+	for item in hall.find_children("RegionalShelter_*","MeshInstance3D",true,false):
+		found.append(item.mesh.surface_get_material(0))
+	assert(finishes.stone("hall") in found and finishes.stone("trim") in found and finishes.tile("gold") in found)
+	assert(hall.get_node("CliffFoundation/FootingVolume").shape is BoxShape3D)
+	print("FROSTBITE FINISH MATERIALS PASS: hall masonry, ochre tiles and tracked court scan on the live level")
 	var pilot: Node3D=game.level.high.towns.get_node("FrostbiteWindgrass")
 	pilot_script=pilot.get_script()
 	assert(pilot.get_child_count()==3 and pilot.find_children("*","CollisionObject3D",true,false).is_empty())
