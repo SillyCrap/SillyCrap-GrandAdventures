@@ -6,7 +6,6 @@ const CHIMES := preload("res://scripts/cloud_berth_chimes.gd")
 const RED := Color("#aa482c")
 const CEDAR := Color("#68402d")
 const BRIDGE := preload("res://scripts/grand_bee_latis_arrival.gd")
-const HONEY_DOME := preload("res://scripts/bee_latis_honey_dome.gd")
 const PLAZA := Vector3(0,-5.77,-43.7)
 const BALCONIES := [Vector3(-26,-3.82,-43.7),Vector3(26,-2.22,-43.7)]
 var lamps: Array[OmniLight3D] = []
@@ -163,12 +162,7 @@ func _square() -> void:
 			_guard(court+Vector3(-4,0,k*4),court+Vector3(4,0,k*4))
 			_guard(court+Vector3(-side*4,0,k*4),court+Vector3(-side*4,0,k*1.62))
 		_guard(court+Vector3(side*4,0,4),court+Vector3(side*4,0,-4))
-		if side > 0.0:
-			var dome := HONEY_DOME.new()
-			dome.install(court)
-			add_child(dome)
-		else:
-			_canopy(court)
+		_canopy(court)
 		_chime(court,1 if side < 0 else 2)
 
 	_chime(PLAZA,0)
