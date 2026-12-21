@@ -30,7 +30,7 @@ func run() -> void:
 	var rig := candidate.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
 	print("Bones ",rig.get_bone_count(),"; custom wrist indices ",rig.find_bone("chef_wrist.L"),", ",rig.find_bone("chef_wrist.R"))
 	var body := candidate.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-	assert(body.skin.get_bind_count() == 84)
+	assert(body.skin.get_bind_count() == 85)
 	var face_bone := rig.find_bone("head")
 	var face_before := rig.get_bone_global_pose(face_bone)
 	var w_before := {}
@@ -77,7 +77,7 @@ func run() -> void:
 				var after := rig.get_bone_global_pose(rig.find_bone("chef_wrist."+side)).origin
 				assert(after.distance_to(w_before[side]) > .04)
 			assert(rig.get_bone_global_pose(face_bone).is_equal_approx(face_before))
-			print("CHEF NEUTRAL PASS: 84 bound joints, real shoulder/elbow/wrist chains, wrists move while the head stays fixed. Weighted paw entries: ", wrist_vertices)
+			print("CHEF NEUTRAL PASS: 85 bound joints, real shoulder/elbow/wrist chains, wrists move while the head stays fixed. Weighted paw entries: ", wrist_vertices)
 		if i>=4:
 			for b: int in rig.get_bone_count():
 				rig.reset_bone_pose(b)
@@ -206,6 +206,58 @@ func run() -> void:
 	tongue.step(1.0/60.0)
 	assert(tongue.resets==tongue_resets+1 and tongue.offset(2)<.0001)
 	print("CHEF TONGUE PASS: %d tip-weight entries, %.3f m of tip flop; mouth root pinned" %[tip_verts,flop])
+	var jaw = load("res://tools/rig/chef_jaw_preview.gd").new()
+	assert(jaw.setup(rig))
+	var jaw_node := rig.find_bone("chef_jaw")
+	assert(rig.get_bone_parent(rig.find_bone("chef_tongue_1"))==jaw_node)
+	var jaw_bind_index := -1
+	for b in body.skin.get_bind_count():
+		if body.skin.get_bind_name(b)=="chef_jaw" or body.skin.get_bind_bone(b)==jaw_node:
+			jaw_bind_index=b
+			break
+	assert(jaw_bind_index>=0)
+	var jaw_vertices := 0
+	for si in body.mesh.get_surface_count():
+		var ar := body.mesh.surface_get_arrays(si)
+		for k in ar[Mesh.ARRAY_BONES].size():
+			if ar[Mesh.ARRAY_BONES][k]==jaw_bind_index and float(ar[Mesh.ARRAY_WEIGHTS][k])>.82:
+				var stride := float(ar[Mesh.ARRAY_BONES].size())/float(ar[Mesh.ARRAY_VERTEX].size())
+				var p := ar[Mesh.ARRAY_VERTEX][floori(float(k)/stride)] as Vector3
+				assert(p.y<.563, "Upper mouth must not use mandible weights: "+str(p))
+				jaw_vertices+=1
+	assert(jaw_vertices>55)
+	var hold_head := rig.get_bone_global_pose(face_bone)
+	var skull_rest := rig.get_bone_global_rest(face_bone)
+	var hinge_start := rig.get_bone_global_pose(jaw_node).origin
+	var relative_tooth := rig.get_bone_global_rest(jaw_node).affine_inverse()*Vector3(.112,.531,.279)
+	var gap_before := 0.0
+	var gap_after := 0.0
+	var upper_tooth := Vector3(.112,.582,.278)
+	for k in 180:
+		jaw.step(1.0/60.0,1.0 if k>=90 else 0.0)
+		tongue.step(1.0/60.0)
+		var tooth := rig.get_bone_global_pose(jaw_node)*relative_tooth
+		var gap := upper_tooth.y-tooth.y
+		if k==80: gap_before=gap
+		if k==170: gap_after=gap
+		assert(gap>.018)
+		var into_skull := skull_rest*rig.get_bone_global_pose(face_bone).affine_inverse()*rig.get_bone_global_pose(jaw_node)
+		assert((into_skull*(tongue.points[1] as Vector3)).y<=.553)
+		assert((into_skull*(tongue.points[2] as Vector3)).y<=.536)
+		assert(rig.get_bone_global_pose(jaw_node).origin.distance_to(hinge_start)<.0001)
+		assert(rig.get_bone_global_pose(face_bone).is_equal_approx(hold_head))
+	assert(gap_after-gap_before>.018)
+	var wobble := 0.0
+	for k in 96:
+		var nod := sin(k*.19)*.37 if k<54 else 0.0
+		rig.set_bone_pose_rotation(face_bone,face_rest*Quaternion(Vector3.RIGHT,nod))
+		jaw.step(1.0/60.0,.50)
+		tongue.step(1.0/60.0)
+		if k>12 and k<54: wobble=maxf(wobble,absf(jaw.angle-.0495))
+		assert(jaw.angle>=-.097 and jaw.angle<=.208 and tongue.offset(2)<.030)
+	assert(wobble>.024 and wobble<.12)
+	assert(absf(jaw.angle-.0495)<.012)
+	print("CHEF JAW PASS: %d weighted jaw entries, %.3f m bite swing, %.1f deg damped flop, hinge and skull steady" % [jaw_vertices,gap_after-gap_before,rad_to_deg(wobble)])
 	var clip_dir := OS.get_environment("CHEF_CLOTH_CLIP_DIR")
 	if DisplayServer.get_name() != "headless" and not clip_dir.is_empty():
 		candidate.position=Vector3.ZERO
@@ -214,6 +266,7 @@ func run() -> void:
 		fur.step(rig,1.0/60.0,Vector3.ZERO)
 		cam.size=.69
 		cam.look_at_from_position(Vector3(.62,.70,3.2),Vector3(.066,.645,.085))
+		jaw.step(.25,.25)
 		tongue.step(.25)
 		for frame in 81:
 			for substep in 2:
@@ -226,6 +279,7 @@ func run() -> void:
 				wind+=Vector3(-6.4,1.0,4.2)*sin(PI*smoothstep(.25,1.49,t))
 				wind+=Vector3(7.0,1.6,4.8)*sin(PI*smoothstep(1.32,2.61,t))
 				rig.set_bone_pose_rotation(face_bone,face_rest*Quaternion(Vector3.RIGHT,.19*sin(9*t)*sin(PI*smoothstep(.07,2.50,t))))
+				jaw.step(1.0/60.0,.45+.41*sin(8.4*t))
 				tongue.step(1.0/60.0)
 				coat.step(1.0/60.0,wind)
 				fur.step(rig,1.0/60.0,wind)

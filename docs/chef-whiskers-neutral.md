@@ -1,4 +1,4 @@
-# Chef Whiskers: neutral mesh, jacket, wind, and tongue proof
+# Chef Whiskers: neutral mesh, soft jaw, and cloth proof
 
 The playable chef and town NPCs still use their stock asset. This isolated
 prototype removes the fused paw from the cheek and closes the new cut
@@ -26,10 +26,15 @@ the clean surface rather than defining its shape. Two spring guides per
 paw move the tuft tips in response to wind only. The jacket, skin and paw
 pads do not use the spring. The preview accepts a wind vector explicitly;
 the future in-game caller should pass the local `Wind.at(position)` vector
-so caves and interiors respect shelter. The original textured tongue has
-two weighted, length-constrained soft links, with the base pinned to the
-head. It flops a little with head movement and has a small inboard
-clearance limit. It does not animate the lips, teeth or jaw.
+so caves and interiors respect shelter.
+
+The lower jaw now uses a separate rear [feline-style hinge](https://behavior.vetmed.ucdavis.edu/sites/g/files/dgvnsk491/files/inline-files/Morgan%20Weed%20STAR%20Poster%20PDF.pdf#page=1).
+The lower teeth and chin follow it while the upper muzzle, eyes, and skull
+stay on the head. The jaw has a small constrained wobble under head motion,
+not an unrestricted ragdoll. The original tongue rides on the lower jaw
+with two soft links. Bounded tip travel and a skull-local upper bite
+clearance prevent the previous guide from swinging back into the mouth.
+
 
 ## Reproduce
 
@@ -43,13 +48,15 @@ CHEF_NEUTRAL=/tmp/chef_neutral.glb godot --headless --script res://tests/chef_ne
 For screenshots, omit `--headless` and set `CHEF_NEUTRAL_DIR` to an
 existing output directory. Set `CHEF_CLOTH_CLIP_DIR` to a second directory
 to capture 81 frames of a scripted 30 fps nod, turn and gust preview. The generator rejects output inside assets
-and verifies the exact source scan. The native test checks all 84
+and verifies the exact source scan. The native test checks all 85
 skin binds, independent arm motion, a fixed head during arm flex,
 weighted fur tips, opposing gusts on stationary paws, settling in calm,
 and a teleport reset. The jacket test measured 7.7 cm of hem travel with
 a maximum seam-length ratio of 1.081 under its scripted gust and turn.
 The mesh generator checks that both sleeves and the bodice share one
-connected cloth surface.
+connected cloth surface. The scripted mouth check moved the lower-tooth
+marker 23 mm, measured up to 4.7 degrees of damped hinge wobble, and
+verified that the upper head and hinge position stay put.
 
 ## Before shipping
 

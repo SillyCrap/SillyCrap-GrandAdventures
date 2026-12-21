@@ -2,8 +2,8 @@ extends RefCounted
 ## A pinned, two-link soft tongue. It responds to head motion, never drives the
 ## mouth, and keeps the original tongue UVs and the lips on the head joint.
 const STEP := 1.0 / 60.0
-const TIP_TRAVEL := .019
-const MIDDLE_TRAVEL := .010
+const TIP_TRAVEL := .016
+const MIDDLE_TRAVEL := .009
 const PIN := Vector3(.055,.558,.257)
 
 var rig: Skeleton3D
@@ -14,15 +14,20 @@ var points := PackedVector3Array()
 var old := PackedVector3Array()
 var rope := PackedFloat32Array()
 var bind_head: Transform3D
+var skull: int
+var skull_rest: Transform3D
 var frame: Transform3D
 var carried := 0.0
 var resets := 0
 
 func setup(skeleton: Skeleton3D) -> bool:
 	rig=skeleton
-	head=rig.find_bone("head")
+	head=rig.find_bone("chef_jaw")
 	if head<0: return false
 	bind_head=rig.get_bone_global_rest(head)
+	skull=rig.find_bone("head")
+	if skull<0: return false
+	skull_rest=rig.get_bone_global_rest(skull)
 	bind.append(bind_head.affine_inverse()*PIN)
 	for i in [1,2]:
 		var g := rig.find_bone("chef_tongue_%d"%i)
@@ -86,8 +91,17 @@ func _mouth_clearance(i: int,p: Vector3) -> Vector3:
 	p=bind[i]+(p-bind[i]).limit_length(MIDDLE_TRAVEL if i==1 else TIP_TRAVEL)
 	var local := bind_head*p
 	var base := bind_head*bind[i]
-	local.z=maxf(local.z,base.z-(.003 if i==1 else .008))
-	return bind_head.affine_inverse()*local
+	local.z=maxf(local.z,base.z-(.002 if i==1 else .005))
+	# Keep it under the upper bite line as the jaw swings toward the rest bite.
+	# Both jaws can move in the world; resolve this contact in skull-rest space.
+	var to_skull := skull_rest*rig.get_bone_global_pose(skull).affine_inverse()*rig.get_bone_global_pose(head)
+	var from_jaw := bind_head.affine_inverse()*local
+	var contact := to_skull*from_jaw
+	var ceiling := .551 if i==1 else .534
+	if contact.z>.259 and contact.y>ceiling:
+		contact.y=ceiling
+		return to_skull.affine_inverse()*contact
+	return from_jaw
 
 func _publish() -> void:
 	for i in [1,2]:

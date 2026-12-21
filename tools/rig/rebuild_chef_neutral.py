@@ -160,15 +160,24 @@ for rr in range(CLOTH_ROWS):
         g=world(chest_node).copy()
         g[:3,3]=coat_shape(.5*rr/(CLOTH_ROWS-1),cc/(CLOTH_COLS-1))[0]
         changes[index]=g
-# Two soft tongue guides under the head, with the actual mouth root pinned.
+# The mandible rotates around the rear condyle, not the chin or nose.
+# Tongue guides inherit that hinge and only add the small local soft flex.
+JAW_PIVOT=np.array([.081,.569,.163])
 TONGUE_RAIL=np.array([[.055,.558,.257],[.043,.533,.285],[.028,.501,.312]])
 parent=node_by_name['head']
+jaw_node=len(j['nodes'])
+j['nodes'].append({'name':'chef_jaw'})
+j['nodes'][parent].setdefault('children',[]).append(jaw_node)
+rig_joints.append(jaw_node)
+g=world(parent).copy()
+g[:3,3]=JAW_PIVOT
+changes[jaw_node]=g
 for k in (1,2):
     idx=len(j['nodes'])
     j['nodes'].append({'name':f'chef_tongue_{k}'})
-    j['nodes'][parent].setdefault('children',[]).append(idx)
+    j['nodes'][jaw_node].setdefault('children',[]).append(idx)
     rig_joints.append(idx)
-    g=world(parent).copy()
+    g=changes[jaw_node].copy()
     g[:3,3]=TONGUE_RAIL[k]
     changes[idx]=g
 new_parent={c:i for i,d in enumerate(j['nodes']) for c in d.get('children',[])}
@@ -205,11 +214,38 @@ local=pos[tongue]-TONGUE_RAIL[0]
 s=np.clip((local@direction)/(direction@direction),0,1)
 mix=np.clip((s-.14)/.80,0,1)*2.
 j1=newbind['chef_tongue_1'];j2=newbind['chef_tongue_2']
-ji[tongue]=[head,j1,j2,0]
+jaw_joint=newbind['chef_jaw']
+ji[tongue]=[jaw_joint,j1,j2,head]
 jw[tongue]=np.column_stack([np.clip(1.-mix,0,1),np.clip(1.-np.abs(mix-1.),0,1),np.clip(mix-1.,0,1),np.zeros(len(mix))])
+seam=np.clip((pos[tongue,1]-.553)/.012,0,1)
+seam=seam*seam*(3-2*seam)
+jw[tongue,:3]*=(1-seam[:,None])
+jw[tongue,3]=seam
+
 assert 20<len(tongue_weld)<100, 'weight the tongue only'
 assert np.count_nonzero(mix>1.55)>12, 'the visible tip must be driven'
 print('CHEF TONGUE SKIN:',len(tongue_weld),'welded tongue vertices')
+# Recover the mandible's fur, gum line and lower teeth from the fused scan.
+# Keep the upper muzzle pinned and taper across the throat/outer cheeks.
+vx,vy,vz=pos.T
+def soft(a,b,v):
+    n=np.clip((v-a)/(b-a),0.,1.)
+    return n*n*(3.-2.*n)
+side_v=np.abs(vx-.088)
+edge=.544+.024*np.exp(-((vz-.207)/.043)**2)-.025*soft(.138,.075,vz)
+back=soft(.145,.197,vz)
+side_guard=1-soft(.069,.105,side_v)
+jaw_w=back*side_guard*soft(.478,.519,vy)*(1-soft(edge-.009,edge+.010,vy))
+# Get the lower canines with their gum, but never upper teeth/fangs.
+front_tooth=(vz>.255)&(vy>.519)&(vy<.544)&(vx>.055)&(vx<.155)
+jaw_w[front_tooth]=np.maximum(jaw_w[front_tooth],.97)
+jaw_w[(vy>.562)|(vz<.145)]=0.
+jaw_w[jaw_w<.045]=0
+jaw_mask=(jaw_w>0)&~tongue
+ji[jaw_mask]=[head,jaw_joint,0,0]
+jw[jaw_mask]=np.column_stack([1-jaw_w[jaw_mask],jaw_w[jaw_mask],np.zeros((jaw_mask.sum(),2))])
+assert np.sum(jaw_w>.82)>55
+print('CHEF JAW SKIN:',int(np.sum(jaw_w>.82)),'high-influence lower jaw vertices')
 def paint(uv):
     ix=np.minimum((np.abs(uv)%1.0*np.array([tex.shape[1]-1,tex.shape[0]-1])).astype(int),[tex.shape[1]-1,tex.shape[0]-1])
     col=tex[ix[:,1],ix[:,0],:3].astype(float)/255
@@ -608,6 +644,8 @@ used, remap=np.unique(ix[keep],return_inverse=True)
 # Remove the baked coat silhouette without punching holes in the torso scan:
 # reshape only the connected colored coat area beneath the new tailored shell.
 body_pos=pos.copy()
+tip_clear=soft(.20,.88,s)
+body_pos[tongue]+=tip_clear[:,None]*[-.002,0.,.008]
 for side,delta_foot in stance.items():
     bind_ids=[newbind[f'{n}.{side}'] for n in ['thigh','shin','foot']]
     used_on_leg=(np.isin(ji,bind_ids)*jw).sum(1)
@@ -636,7 +674,7 @@ protected=(((ji==newbind['tail'])*jw).sum(1)>.24)&((vy<.327)|(vz<-.153))
 protected |= (vz<-.117)&(vx<-.102)&(vy<.333)
 protected |= (((ji==head)*jw).sum(1)>.30)&(vy>.485)
 protected |= (vy>.496)&(vz>.210)
-protected |= tongue
+protected |= tongue | jaw_mask
 # A few rear coat spikes have stray tail weighting in the scan. They sit
 # inside the upper torso's width, well above the tail's actual root.
 rear_coat=(vy>.342)&(vy<.483)&(vz<-.096)&(vx>-.116)&(vx<.237)
@@ -706,7 +744,7 @@ for loop in loops(keep,~keep):
 # Preserve unaffected normals and weld shading only on the reformed area.
 base_tri=remap.reshape(-1,3)
 reformed=np.any((coat|mask)[used][base_tri],axis=1)
-affected=np.unique(base_tri[reformed | np.any((feet_moved|repair_weld)[used][base_tri],axis=1)])
+affected=np.unique(base_tri[reformed | np.any((feet_moved|repair_weld|tongue)[used][base_tri],axis=1)])
 body_n=nor[used].copy()
 normals_new=with_normal(body_pos[used],base_tri)
 body_n[affected]=normals_new[affected]
