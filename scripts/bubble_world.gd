@@ -34,31 +34,63 @@ func contact(strike: bool, pet: Pet) -> void:
 	var pl = game.player(slot)
 	if not pl or pl.remote or pl.leaving or pl.pet != pet or pet.menu_input_blocked:
 		return
-	# Check against the brazier itself. Some walk-by save volumes span a whole trail.
-	var hit: Campfire
-	var nearest := 1.65 if strike else .88
-	for fire: Campfire in game.level.campfires:
-		var d := fire.global_position - pet.global_position
-		if absf(d.y) > .64:
-			continue
-		d.y = 0.0
-		var range_m := d.length()
-		if range_m > nearest or (strike and range_m > .53 and d.dot(pet.facing) < .46*range_m):
-			continue
-		nearest = range_m
-		hit = fire
+	var hit := _strike_target(pet) if strike else _landed_brazier(pet)
 	if not hit:
 		return
 	if strike:
 		pet.checkpoint_strike = true
-		pet.squash = .22
+	pet.squash = .22
+	hit.show_contact(pet.facing)
+	Sfx.play("bell",hit.global_position,-9.0,1.55)
 	if armed.get(slot) != hit:
 		armed[slot] = hit
 		game._show_local_notice(pl,"One more hit for Bubble World!")
-		Sfx.play("bell",hit.global_position,-9.0,1.55)
 		return
 	armed.erase(slot)
 	enter(pl)
+
+
+## A press can bonk the bowl from the nearby position where a pet's nose
+## reaches it. Keep aim, wall clearance and the save trigger independent.
+func _strike_target(pet: Pet) -> Campfire:
+	var nearest := 1.65
+	var origin := pet.global_position + Vector3.UP * .32
+	var aim := pet.facing.slide(Vector3.UP).normalized()
+	var space := pet.get_world_3d().direct_space_state
+	var target: Campfire
+	for fire: Campfire in game.level.campfires:
+		if not is_instance_valid(fire) or not is_instance_valid(fire.hitbox):
+			continue
+		var center := fire.hitbox.global_position + Vector3.UP * .25
+		var step := center - origin
+		if absf(step.y) > .54:
+			continue
+		var flat := step.slide(Vector3.UP)
+		var reach := flat.length()
+		if reach > nearest or (reach > .30 and flat.dot(aim) < .55 * reach):
+			continue
+		var ray := PhysicsRayQueryParameters3D.create(origin,center,1 | 8 | fire.hitbox.collision_layer,[pet.get_rid()])
+		if space.intersect_ray(ray).get("collider") != fire.hitbox:
+			continue
+		nearest = reach
+		target = fire
+	return target
+
+
+## Pet emits this path only after its own jump. The supporting contact must
+## be the actual bowl; hitting the ground inside the save area is not a hit.
+func _landed_brazier(pet: Pet) -> Campfire:
+	for i in pet.get_slide_collision_count():
+		var hit := pet.get_slide_collision(i)
+		if hit.get_normal().dot(pet.up_direction) < cos(pet.floor_max_angle):
+			continue
+		var body := hit.get_collider() as StaticBody3D
+		if not body:
+			continue
+		var fire := body.get_parent() as Campfire
+		if fire and fire.hitbox == body:
+			return fire
+	return null
 
 
 func _veil(pl) -> ColorRect:

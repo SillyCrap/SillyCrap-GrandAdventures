@@ -30,9 +30,18 @@ Tiny glowing honey droplets rise inside the puffs and clear with them.
 Within five metres of a player camera, up to two of the hottest droplets
 cast short-range amber light. The lights are shadowless and fade as the
 droplets cool.
-The slate, bowl and roll are decorative: the trigger and
-all five surveyed return pads are unchanged. The internal `Campfire`
-class and save keys retain their names for compatibility.
+Only the low bowl is solid to players. The slate pad, decorative pipe and
+smoke have no collision, and the wide save trigger and all five surveyed
+return pads are unchanged. The internal `Campfire` class and save keys
+retain their names for compatibility.
+
+## Bubble World
+
+Face the brazier and press the action button within striking range, or jump
+and land on top of the bowl. Walking past it still saves but does not count
+as a hit. Two deliberate contacts with the same bowl send only that player
+to Bubble World; passing another checkpoint clears the first hit. You can
+mix an action strike and a jump-on landing.
 
 ## Placement and validation
 
@@ -46,6 +55,8 @@ class and save keys retain their names for compatibility.
   `godot --headless --fixed-fps 60 --rendering-method gl_compatibility --script tests/five_player_checkpoints_qa.gd`.
   The behavior fixture exercises five actual seats and Area3D crossings on a
   controlled ground pad independently of the world-placement audit.
+- Run `tests/checkpoint_bonks_qa.gd` for the focused physics and per-seat
+  Bubble World regression; it needs no full-map load.
 - Leave network-device and controller hardware validation separate from these
   native local simulations.
 

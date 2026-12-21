@@ -1,12 +1,15 @@
 extends Area3D
 class_name Campfire
-## The last brazier each player passes is that seat's checkpoint. The prop
-## below is cosmetic and does not alter the surveyed trigger or landing pads.
+## The broad area saves a seat's checkpoint even when they miss the bowl.
+## Its small solid contact volume is only used by player movement and hits.
 
 const BRAZIER := preload("res://scripts/props/honey_tea_brazier.gd")
+const CHECKPOINT_HITBOX := preload("res://scripts/props/checkpoint_hitbox.gd")
 var lit := false
 var light: OmniLight3D
 var brazier: Node3D
+var hitbox: StaticBody3D
+var _impact: Tween
 var use_summit_wisp := false
 # Optional five world-space floor/clearance-surveyed character root points.
 var seat_pads := PackedVector3Array():
@@ -31,6 +34,8 @@ func build(at: Vector3, pass_radius := 0.0) -> Campfire:
 	trigger.shape = shape
 	trigger.position.y = 1.5
 	add_child(trigger)
+	hitbox = CHECKPOINT_HITBOX.new()
+	add_child(hitbox)
 	brazier = BRAZIER.new()
 	add_child(brazier)
 	light = OmniLight3D.new()
@@ -69,6 +74,16 @@ func light_up() -> void:
 	if use_summit_wisp:
 		brazier.set_summit_steam()
 	set_process(true)
+
+
+## Give accepted contact a small visual knock without moving the collider.
+func show_contact(direction: Vector3) -> void:
+	if _impact and _impact.is_valid():
+		_impact.kill()
+	brazier.rotation = Vector3.ZERO
+	_impact = brazier.create_tween()
+	_impact.tween_property(brazier,"rotation",Vector3(direction.z,0.0,-direction.x)*.105,.065)
+	_impact.tween_property(brazier,"rotation",Vector3.ZERO,.24).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 
 
 func checkpoint_position() -> Vector3:

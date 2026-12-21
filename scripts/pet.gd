@@ -19,6 +19,7 @@ signal respawned
 ## "honey", "smash", "fall", "got_up", "campfire", "splat" (the BanterDirector picks a line).
 signal event(kind: String)
 
+const CHECKPOINT_HITBOX := preload("res://scripts/props/checkpoint_hitbox.gd")
 const GRAVITY := 30.0
 const FATAL_DROP := 14.0            # metres below the takeoff surface; hops and short falls still survive
 const HARD_LANDING_SPEED := 19.0
@@ -247,7 +248,7 @@ func setup(kind, player_prefix: String) -> void:
 	sfx = AudioStreamPlayer.new()
 	sfx.bus = "Master"
 	add_child(sfx)
-	collision_mask |= 8                                         # (stall counters: see Folk.STALL_LAYER)
+	collision_mask |= 8 | CHECKPOINT_HITBOX.LAYER                # Stall counters and the brazier bowl.
 	floor_snap_length = 0.6                                       # (keeps them on the ground running downhill)
 	floor_max_angle = deg_to_rad(50)
 
