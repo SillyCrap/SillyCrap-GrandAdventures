@@ -55,10 +55,10 @@ static func build(dock: Node3D) -> StaticBody3D:
 			var p0:Vector3=p[0]
 			var p1:Vector3=p[1]
 			art.strut(p0-Vector3.UP*.20,p1-Vector3.UP*.20,Vector2(.27,.35),wood)
-			_rail(wharf,art,p0,p1,rope,iron,wood)
+			_rail(wharf,art,p0,p1,iron,wood)
 		if i in [1,3,5,7,9,11,12]:
 			_bent(dock,art,a.lerp(c,.41),b.lerp(d,.41),wood,iron)
-	_rail(wharf,art,_edge(PATH.size()-1,true),_edge(PATH.size()-1,false),rope,iron,wood)
+	_rail(wharf,art,_edge(PATH.size()-1,true),_edge(PATH.size()-1,false),iron,wood)
 	var floor := CollisionShape3D.new()
 	var shape := ConcavePolygonShape3D.new()
 	shape.set_faces(faces)
@@ -111,7 +111,7 @@ static func _solid(parent:StaticBody3D,at:Vector3,size:Vector3,basis:=Basis.IDEN
 	parent.add_child(n)
 
 
-static func _rail(parent:StaticBody3D,art,a:Vector3,b:Vector3,rope:Material,iron:Material,wood:Material)->void:
+static func _rail(parent:StaticBody3D,art,a:Vector3,b:Vector3,iron:Material,wood:Material)->void:
 	var count:=maxi(1,ceili(a.distance_to(b)/1.76))
 	for i in count:
 		var p:=a.lerp(b,float(i)/count)
@@ -121,9 +121,7 @@ static func _rail(parent:StaticBody3D,art,a:Vector3,b:Vector3,rope:Material,iron
 		for h:float in [.48,.85]:
 			var from:=p+Vector3.UP*h
 			var to:=q+Vector3.UP*h
-			var mid:=from.lerp(to,.5)-Vector3.UP*.14
-			art.strut(from,mid,Vector2(.039,.044),rope)
-			art.strut(mid,to,Vector2(.039,.044),rope)
+			art.laid_rope(from,to,.022,.14,ART.laid_rope_finish())
 	_solid(parent,(a+b)*.5+Vector3.UP*.48,Vector3(.16,.91,a.distance_to(b)+.035),Basis.looking_at(b-a,Vector3.UP))
 
 

@@ -16,7 +16,7 @@ later or at different quality settings are not covered by this snapshot.
 
 | Area | Confirmed or candidate |
 |---|---|
-| Cloud Dock | Confirmed flat rail/heave ropes and metal fittings. Their existing batches now use twisted fiber and worn metal color/normal detail. |
+| Cloud Dock | Rail ropes on the original decks, east cargo edges, and long pier now sag as round, three-lobed meshes. The smaller fibre normal follows the cylindrical UVs instead of cutting across the flat bars. Rail guards and boarding paths are unchanged. [Matched Godot close-up](../tests/cloud_rope_qa.gd); crane lines are not part of the rail mesh pass. |
 | Bear Wharf and summit crag | Confirmed flat rail/deck snow strips and empty stone shading on the giant snout and insets. Reused the shared powder and rock bank; retained the intentionally dark mouth, the cliff outline, and both ferry stops. |
 | Jade River Guild House / ceremonial gate | Next: isolate the large low-detail gables and trim from the already textured stone and timber. |
 | Jadeite Exchange / Cliffworks | Next: walk the exchange and distinguish bare rock banks or timber fittings from dark cavities, hardware, and effects. |

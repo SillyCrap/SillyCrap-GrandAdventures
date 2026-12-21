@@ -355,9 +355,7 @@ func _rail(root: Node3D, a: Vector3, b: Vector3) -> void:
 		for y in [0.46, 0.80]:
 			var start := p + Vector3.UP * float(y)
 			var end := q + Vector3.UP * float(y)
-			var mid := start.lerp(end, 0.5) - Vector3.UP * 0.07
-			batch.strut(start, mid, Vector2(0.037, 0.043), _rope)
-			batch.strut(mid, end, Vector2(0.037, 0.043), _rope)
+			batch.laid_rope(start,end,.0215,.07,HARBOR_ART.laid_rope_finish())
 	batch.flush("RopeRailVisualBatch")
 	var v := b - a
 	var rot := Basis.looking_at(v.normalized(), Vector3.UP)
@@ -713,9 +711,7 @@ func _east_rail(root:Node3D,batch,a:Vector3,b:Vector3)->void:
 		for h:float in [.46,.80]:
 			var start:=p+Vector3.UP*h
 			var end:=q+Vector3.UP*h
-			var mid:=start.lerp(end,.50)-Vector3.UP*.07
-			batch.strut(start,mid,Vector2(.037,.043),_rope)
-			batch.strut(mid,end,Vector2(.037,.043),_rope)
+			batch.laid_rope(start,end,.0215,.07,HARBOR_ART.laid_rope_finish())
 	var v:=b-a
 	_collider(root,Vector3(.14,.80,v.length()),(a+b)*.50+Vector3.UP*.42,
 		Basis.looking_at(v.normalized(),Vector3.UP))

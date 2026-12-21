@@ -2,6 +2,7 @@ extends Node3D
 ## Shared small-scale dock fittings from the docks/Cliff & Gorge Town sheets.
 ## Static pieces merge by material for a few draw calls per cluster. Signals are visual only.
 var _surfaces := {}
+var _rope_offsets := {}
 var _cloth: Node3D
 var _bell: Node3D
 var _time_offset := 0.0
@@ -70,6 +71,87 @@ func strut(a: Vector3, b: Vector3, size: Vector2, finish: Material) -> void:
 	box((a + b) * 0.5, Vector3(size.x, size.y, d.length()), finish, axes)
 
 
+static var _laid_rope: StandardMaterial3D
+
+
+static func laid_rope_finish() -> StandardMaterial3D:
+	if _laid_rope:
+		return _laid_rope
+	# The three major grooves come from the mesh. This small tile is only
+	# the finer fibres following those strands, with no high-contrast stripes.
+	const SIZE := 64
+	var grain := Image.create(SIZE,SIZE,false,Image.FORMAT_RGB8)
+	var height := Image.create(SIZE,SIZE,false,Image.FORMAT_RGBA8)
+	for y in SIZE:
+		var v := TAU*float(y)/SIZE
+		for x in SIZE:
+			var u := TAU*float(x)/SIZE
+			var fibre := .60*sin(13.*u+v+.25*sin(3.*v))+.26*sin(23.*u-2.*v)+.14*sin(8.*u+3.*v)
+			grain.set_pixel(x,y,Color("#a38050").lerp(Color("#b59a6e"),fibre*.5+.5))
+			var bump := .5+fibre*.14
+			height.set_pixel(x,y,Color(bump,bump,bump,1.0))
+	height.bump_map_to_normal_map(1.65)
+	grain.generate_mipmaps()
+	height.generate_mipmaps()
+	_laid_rope = _finish(Color.WHITE,.93)
+	_laid_rope.resource_name = "Three-strand dock hemp"
+	_laid_rope.albedo_texture = ImageTexture.create_from_image(grain)
+	_laid_rope.normal_texture = ImageTexture.create_from_image(height)
+	_laid_rope.normal_enabled = true
+	_laid_rope.normal_scale = .48
+	_laid_rope.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	return _laid_rope
+
+
+## One indexed tube with a physical three-lobed lay. The hollow ends sit
+## inside the posts so no end caps or separate prop nodes are needed.
+func laid_rope(a: Vector3, b: Vector3, radius: float, sag: float, finish: Material) -> void:
+	var span := b-a
+	var length_ := span.length()
+	if length_ <= .001:
+		return
+	const TWIST := .31
+	var cheap := Mats.handheld_materials_enabled()
+	var sides := 9 if cheap else 12
+	var count := maxi(3,ceili(length_/(.080 if cheap else .062)))
+	if not _surfaces.has(finish):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		st.set_material(finish)
+		_surfaces[finish] = st
+	var builder: SurfaceTool=_surfaces[finish]
+	# This slot is only used by laid rope. Build directly into the static
+	# batch; do not upload and read back a temporary mesh for each span.
+	var offset:int=_rope_offsets.get(finish,0)
+	var flank := span.normalized().cross(Vector3.UP).normalized()
+	for k in range(count+1):
+		var t := float(k)/count
+		var at := a.lerp(b,t)-Vector3.UP*(4.0*sag*t*(1.0-t))
+		var tangent := (span-Vector3.UP*(4.0*sag*(1.0-2.0*t))).normalized()
+		var cross := tangent.cross(flank)
+		var spin := TAU*t*length_/TWIST
+		for j in range(sides+1):
+			var u := float(j)/sides
+			var angle := TAU*u
+			var phase := angle+spin
+			var radial := flank*cos(phase)+cross*sin(phase)
+			var arc := -flank*sin(phase)+cross*cos(phase)
+			var r := radius*(.865+.135*cos(3.*angle))
+			var dr := -radius*.405*sin(3.*angle)
+			var around := arc*r+radial*dr
+			var along := tangent+arc*(r*TAU/TWIST)
+			builder.set_normal(around.cross(along).normalized())
+			builder.set_tangent(Plane(around.normalized(),1.0))
+			builder.set_uv(Vector2(u,t*length_/.22))
+			builder.add_vertex(at+radial*r)
+	for k in count:
+		for j in sides:
+			var v := offset+k*(sides+1)+j
+			for n in [v,v+sides+1,v+1,v+1,v+sides+1,v+sides+2]:
+				builder.add_index(n)
+	_rope_offsets[finish] = offset+(count+1)*(sides+1)
+
+
 func flush(label := "BatchedDockFittings") -> void:
 	var mesh := ArrayMesh.new()
 	for m in _surfaces:
@@ -80,6 +162,7 @@ func flush(label := "BatchedDockFittings") -> void:
 		instance.mesh = mesh
 		add_child(instance)
 	_surfaces.clear()
+	_rope_offsets.clear()
 
 
 ## A stone seat half-buried in the actual cliff with an iron shoe following
