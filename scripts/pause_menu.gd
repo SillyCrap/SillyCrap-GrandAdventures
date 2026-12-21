@@ -1016,7 +1016,7 @@ func _settings_page() -> Control:
 	var col: VBoxContainer = p.find_child("List", true, false)
 	col.add_child(p.get_meta("title"))
 	_page_button("Graphics", col, "graphics")
-	for e in [["Volume", "master"], ["Sound effects", "effects"], ["Voices", "voices"]]:
+	for e in [["Volume", "master"], ["Music", "music"], ["Sound effects", "effects"], ["Voices", "voices"]]:
 		var row := HBoxContainer.new()
 		var l := Label.new(); l.text = e[0]; l.custom_minimum_size = Vector2(200, 0)
 		l.add_theme_font_size_override("font_size", 26)

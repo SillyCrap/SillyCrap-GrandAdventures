@@ -35,11 +35,11 @@ func _ready() -> void:
 	storm = _loop("storm_loop", "Ambience", -40.0)
 
 
-## SFX, Ambience, Voice into Master (a gentle compressor holds it together); Sub: low-passed and boosted.
+## SFX, Ambience, Voice and Music into Master (a gentle compressor holds it together); Sub: low-passed and boosted.
 func _buses() -> void:
 	if AudioServer.get_bus_index("SFX") >= 0:
 		return
-	for b in ["SFX", "Ambience", "Voice", "Sub"]:
+	for b in ["SFX", "Ambience", "Voice", "Sub", "Music"]:
 		AudioServer.add_bus()
 		var i := AudioServer.bus_count - 1
 		AudioServer.set_bus_name(i, b)

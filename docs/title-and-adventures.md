@@ -35,6 +35,16 @@ A shared sunrise grade and low haze soften both cutout bases without
 moving or replacing any playable mountain terrain. No duplicate images
 are added.
 
+## Title theme
+
+**Two Friends, One Bad Idea** is an original 16-bar instrumental in 6/8:
+a mallet melody, plucked strings and a woodwind answer phrase. Its
+17.14-second loop continues in title Settings, follows the **Music** and
+master volume sliders, and stops on entering gameplay. The source score
+and offline synthesizer are in `tools/title/render_title_theme.py`.
+`title_theme_qa.gd` verifies the loop setting, independent volume bus,
+pause-menu behavior and disposal through the actual game scene.
+
 ## Validation
 
 Run tests with separate disposable data directories, never an actual

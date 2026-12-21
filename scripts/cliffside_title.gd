@@ -54,6 +54,7 @@ var _end_fov := 42.0
 var _peak_ground: ShaderMaterial
 var _powder_puffs: Array[CPUParticles3D] = []
 var _ground_flurry: CPUParticles3D
+var _theme: AudioStreamPlayer
 
 func _ready() -> void:
 	name = "CliffsideTitle"
@@ -61,12 +62,33 @@ func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	_create_theater()
 	_create_menu()
+	_create_theme()
 	resized.connect(_layout)
 	visibility_changed.connect(_update_rendering)
 	_layout()
 	_update_rendering()
 	refresh_menu(_save_available, PackedInt32Array())
 	_menu.hide()
+
+func _create_theme() -> void:
+	var song := load("res://assets/music/two_friends_one_bad_idea.ogg") as AudioStreamOggVorbis
+	if song == null:
+		return
+	_theme = AudioStreamPlayer.new()
+	_theme.name = "TwoFriendsTitleTheme"
+	_theme.process_mode = Node.PROCESS_MODE_ALWAYS
+	_theme.bus = &"Music"
+	_theme.volume_db = -4.0
+	var loop := song.duplicate() as AudioStreamOggVorbis
+	loop.loop = true
+	_theme.stream = loop
+	add_child(_theme)
+
+
+func _start_theme() -> void:
+	if is_instance_valid(_theme) and is_visible_in_tree() and not _theme.playing:
+		_theme.play()
+
 
 func configure(new_cb: Callable, load_cb: Callable, settings_cb: Callable) -> void:
 	_new_cb = new_cb
@@ -299,6 +321,13 @@ func _update_rendering() -> void:
 	_stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS if _viewport_shown else SubViewport.UPDATE_DISABLED
 	_stage.process_mode = Node.PROCESS_MODE_INHERIT if _viewport_shown else Node.PROCESS_MODE_DISABLED
 	set_process(_viewport_shown)
+	if _viewport_shown and is_instance_valid(_theme) and not _theme.playing:
+		# Start from the first processed title frame, not while Main is
+		# still constructing the level behind the initial cover.
+		if not get_tree().process_frame.is_connected(_start_theme):
+			get_tree().process_frame.connect(_start_theme, CONNECT_ONE_SHOT)
+	elif not _viewport_shown and is_instance_valid(_theme):
+		_theme.stop()
 	if not _viewport_shown:
 		for actor in [_stiffles, _larry]:
 			var anim := _anim(actor)

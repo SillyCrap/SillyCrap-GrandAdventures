@@ -12,7 +12,7 @@ const SLOT_DIR := "user://adventures"
 const SLOT_SCHEMA := 1
 const MAX_NAME_LENGTH := 32
 const SETTINGS := "user://settings.cfg"
-const DEFAULTS := {"master": 1.0, "effects": 1.0, "voices": 1.0, "narrator": true, "rumble": true, "fullscreen": false, "camera": 1,
+const DEFAULTS := {"master": 1.0, "effects": 1.0, "voices": 1.0, "music": .8, "narrator": true, "rumble": true, "fullscreen": false, "camera": 1,
 	"camera_p1": -1, "camera_p2": -1, "camera_p3": -1, "camera_p4": -1, "camera_p5": -1,
 	"render_scale": 100, "material_quality": 0, "texture_detail": 0, "shadow_quality": 2, "reflections": 0}   # (each player's own view; -1: the shared one)
 
@@ -301,6 +301,7 @@ static func apply_settings(apply_window := true) -> void:
 	_bus("SFX", settings.effects)
 	_bus("Ambience", settings.effects)
 	_bus("Voice", settings.voices)
+	_bus("Music", settings.music)
 	if apply_window and GameGraphics.can_set_window_resolution():
 		var fs := DisplayServer.WINDOW_MODE_FULLSCREEN if settings.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
 		if DisplayServer.window_get_mode() != fs:
