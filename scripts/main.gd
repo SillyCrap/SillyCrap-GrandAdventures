@@ -62,6 +62,7 @@ class Player:
 
 var state := State.TITLE
 var level: MountainLevel
+var bubble_world := preload("res://scripts/bubble_world.gd").new()
 var stiffles: Pet
 var larry: Pet
 var players: Array = []         # in seat order
@@ -148,6 +149,8 @@ func _ready() -> void:
 	level.campfires[0].light_up()
 	Game.set_checkpoint(level.campfires[0].checkpoint_position())
 	preload("res://scripts/upper_route_checkpoints.gd").install(level)
+	add_child(bubble_world)
+	bubble_world.setup(self)
 	sfx = AudioStreamPlayer.new()
 	add_child(sfx)
 	banter = BanterDirector.new().setup(self)                      # chatter, comments, reactions
@@ -265,6 +268,7 @@ func is_playing() -> bool:
 func _pet(def: Dictionary, at: Vector3) -> Pet:
 	var p := Pet.new()
 	p.setup(def, "p1_")
+	p.checkpoint_contact.connect(bubble_world.contact.bind(p))
 	p.position = at
 	p.controlled = false
 	add_child(p)
@@ -411,7 +415,7 @@ func join(slot: int, device := -1) -> Player:
 	if reserved.has(def.name):
 		def = Characters.next_free(def.name, reserved)
 	pl.def = def
-	var near: Vector3 = players[0].pet.global_position if not players.is_empty() else stiffles.global_position
+	var near: Vector3 = bubble_world.mountain_position(players[0].pet) if not players.is_empty() else stiffles.global_position
 	if not players.is_empty() and players[0].pet.has_meta("jade_incline_ride"):
 		# A newly joined player starts at the station, not in the buried incline.
 		var incline = players[0].pet.get_meta("jade_incline_ride")
@@ -453,6 +457,7 @@ func join(slot: int, device := -1) -> Player:
 func leave(pl: Player) -> void:
 	if pl == null or pl.leaving:
 		return
+	bubble_world.release(pl)
 	pl.leaving = true
 	narrator.said.erase("leave")
 	narrator.beat("leave", null, pl.pet.char_name)
@@ -498,7 +503,7 @@ func _gone(pl: Player) -> void:
 		get_tree().reload_current_scene()
 		return
 	if pl.pet == stiffles or pl.pet == larry:                      # needed for the puzzles: back as a sidekick
-		var near: Vector3 = players[0].pet.global_position
+		var near: Vector3 = bubble_world.mountain_position(players[0].pet)
 		var back: Pet = pl.pet
 		var tw := create_tween()
 		tw.tween_interval(1.0)
@@ -552,7 +557,7 @@ func _sidekicks() -> void:
 		p.friend = best if best else (larry if p == stiffles else stiffles)
 		if p.roster_dormant:
 			var flank := p.friend.facing.cross(Vector3.UP).normalized() * (1.7 if p == stiffles else -1.7)
-			var at := p.friend.global_position - p.friend.facing * 2.5 + flank + Vector3.UP * 0.45
+			var at := bubble_world.mountain_position(p.friend) - p.friend.facing * 2.5 + flank + Vector3.UP * 0.45
 			_wake_hero(p, at, p.friend)
 
 
@@ -585,7 +590,7 @@ func taken() -> Array:
 ## Explicit local picks may match; auto-joins still use distinct defaults.
 func play_as(pl: Player, n: String) -> bool:
 	var def := Characters.named(n)
-	if pl == null or def.is_empty() or pl.leaving or pl.pet.has_meta("jade_incline_ride"):
+	if pl == null or def.is_empty() or pl.leaving or pl.pet.bubble_visit or pl.pet.has_meta("jade_incline_ride"):
 		return false
 	var occupied := players.any(func(other): return other != pl and other.pet.char_name == n)
 	if occupied and not local_split_menu_mode():
@@ -635,7 +640,7 @@ func play_as(pl: Player, n: String) -> bool:
 ## Solo: swap between Stiffles and Larry.
 func _drive(p: Pet) -> void:
 	var pl: Player = players[0] if not players.is_empty() else null
-	if pl == null or _owned(p) or pl.pet.has_meta("jade_incline_ride") or p.has_meta("jade_incline_ride"):
+	if pl == null or _owned(p) or pl.pet.bubble_visit or pl.pet.has_meta("jade_incline_ride") or p.has_meta("jade_incline_ride"):
 		return
 	if pl.pet != stiffles and pl.pet != larry:                     # playing a townsperson: they go home
 		play_as(pl, p.char_name)
@@ -667,6 +672,9 @@ func _chart_walk(dt: float) -> void:
 		if pl.leaving or not is_instance_valid(pl.pet):
 			continue
 		var pet: Pet = pl.pet
+		if pet.bubble_visit:
+			pl.route_hint.hide()
+			continue
 		var tip := preload("res://scripts/jade_route.gd").hint(pet,level.mine.line_hub)
 		if pl.route_hint.text != tip:
 			pl.route_hint.text = tip

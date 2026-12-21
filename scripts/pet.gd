@@ -8,6 +8,11 @@ class_name Pet
 ##             hold on the ground = speed butt-scoot (low enough to slide under logs); tap = a hop and a glide.
 ##   Either one landing on the other bounces off much higher, and squishes them.
 
+signal checkpoint_contact(strike: bool)
+var bubble_visit: Node
+var _checkpoint_jump := false
+var checkpoint_strike := false
+
 signal squished
 signal respawned
 ## Something happened worth a word: "bounce", "squished", "charge", "bonk", "glide", "scoot", "knocked",
@@ -594,7 +599,7 @@ var _penguin_recovery: RESCUE
 
 func _follow() -> Dictionary:
 	var out := {"move": Vector3.ZERO, "jump": false, "hold": false, "action": false, "action_held": false}
-	if friend == null or frozen:
+	if friend == null or frozen or friend.bubble_visit:
 		return out
 	var solo := _solo_buddy()
 	# A passenger's world position isn't a walkable breadcrumb.
@@ -738,7 +743,7 @@ func _can_penguin_rescue() -> bool:
 	# existing follow code (including while a host is alone awaiting a guest).
 	if who != "larry" or controlled or puppet or fainted or frozen or not is_instance_valid(friend):
 		return false
-	if friend.puppet or friend.frozen or friend.fainted or not friend.controlled:
+	if friend.puppet or friend.bubble_visit or friend.frozen or friend.fainted or not friend.controlled:
 		return false
 	var game := get_tree().root.get_node_or_null("Main")
 	if not is_instance_valid(game) or game.guest or game.players.size() != 1:
@@ -959,6 +964,11 @@ func _physics_process(dt: float) -> void:
 		_casey_dust_wait = maxf(0.0,_casey_dust_wait-dt)
 		if is_instance_valid(_casey_bottle):
 			_casey_bottle.overdrive = _casey_overdrive.bottle_trail
+	if bubble_visit:
+		Powers.tick(self,dt)
+		bubble_visit.fly(self,_read_input(),dt)
+		_animate(dt)
+		return
 	if _casey_arc >= 0.0 and (not controlled or menu_input_blocked or not can_return_to_checkpoint()):
 		_casey_end_swing()
 	_penguin_wait = maxf(0.0, _penguin_wait - dt)
@@ -1092,6 +1102,7 @@ func _physics_process(dt: float) -> void:
 
 	# jump: from the ground (a little late is fine), or a second jump in the air
 	if buffer > 0.0 and (on_floor or coyote > 0.0):
+		_checkpoint_jump = controlled
 		_jump(jump_v)
 		if _carl_jump and _allow_carl_jump():
 			_carl_jump.begin(true,velocity.y)
@@ -1121,6 +1132,16 @@ func _physics_process(dt: float) -> void:
 		velocity.y = move_toward(velocity.y,5.1,54.*dt)
 		_unassisted_drop_start=INF
 
+	# A directed attack starts on a press, never once per held frame.
+	if controlled and on_floor and velocity.y <= .1 and inp.action and not menu_input_blocked:
+		checkpoint_contact.emit(true)
+		if bubble_visit:
+			return
+	# Keep a checkpoint strike from also sending Larry scooting away.
+	if checkpoint_strike:
+		checkpoint_strike = inp.action_held
+		inp.action = false
+		inp.action_held = false
 	_moves(inp, on_floor, dt)
 	butt = maxf(0.0, butt - dt)
 	squish_t = maxf(0.0, squish_t - dt)
@@ -1201,6 +1222,12 @@ func _physics_process(dt: float) -> void:
 		_snow().footprint(global_position + Vector3(0.15, 0, 0), facing, true)
 		_snow().footprint(global_position - Vector3(0.15, 0, 0), facing, true)
 		_press(global_position, body_h * 0.45, 0.9, 0.6)              # a crater where they landed
+	if is_on_floor() and _checkpoint_jump:
+		_checkpoint_jump = false
+		if not was_floor and vy_before < -2.0 and controlled and not menu_input_blocked:
+			checkpoint_contact.emit(false)
+			if bubble_visit:
+				return
 	_snow_trail(dt)
 	if rig:
 		if not was_floor and is_on_floor() and vy_before < -HARD_LANDING_SPEED:   # a hard but survivable drop: tumble and get up
@@ -1850,12 +1877,13 @@ func _allow_carl_jump() -> bool:
 
 
 func can_return_to_checkpoint() -> bool:
-	return not puppet and not fainted and not roster_dormant and not frozen \
+	return not bubble_visit and not puppet and not fainted and not roster_dormant and not frozen \
 		and not has_meta("passing") and not has_meta("dolphin_ride") and not has_meta("jade_cart_ride") \
 		and not has_meta("jade_incline_ride")
 
 
 func respawn() -> void:
+	_checkpoint_jump = false
 	if _carl_jump:
 		_carl_jump.cancel()
 	_recovery_shake_left = 0.0
@@ -1914,7 +1942,7 @@ func _animate(dt: float) -> void:
 	var hero := who in ["stiffles", "larry"]
 	var llama := who == "larry"
 	var flat_speed := Vector2(velocity.x, velocity.z).length()
-	var on_ground := is_on_floor()
+	var on_ground := not bubble_visit and is_on_floor()
 	_guitar_tick(on_ground,flat_speed,dt)
 	var normal_gait := hero and on_ground and not frozen and not fainted and not celebrating \
 		and butt <= 0.0 and glide <= 0.0 and squish_t <= 0.0 and not winding and charging <= 0.0 \
@@ -2048,6 +2076,8 @@ func _animate(dt: float) -> void:
 		want = "leap"
 	elif butt > 0.0:
 		want = "headbutt"; spd = 2.0
+	elif bubble_visit:
+		want = "crouch" if absf(velocity.y)<.5 else "air"
 	elif not is_on_floor() and (in_air_t > 0.25 or (in_air_t > 0.06 and velocity.y > 1.0)):
 		want = "air"                                          # (a jump; or really off the ground, not a bump at a run)
 	elif _recovery_shake_left > 0.0 and not moving and anim.has_animation("shake"):

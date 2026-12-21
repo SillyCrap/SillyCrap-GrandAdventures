@@ -215,7 +215,7 @@ func _gusts(dt: float) -> void:
 	# range, and release the shorter view well before the tunnel mouth.
 	var feet := target.global_position
 	var hive := feet.y < -42.0 and BeeCavePassage.protects_fall(feet)
-	var enclosed := below or hive
+	var enclosed := below or hive or target.bubble_visit != null
 	if enclosed and _outside_far == 0.0:
 		_outside_far = cam.far
 		cam.far = minf(cam.far,140.0)
@@ -242,7 +242,7 @@ func _gusts(dt: float) -> void:
 	_gloom_blend=lerpf(_gloom_blend,ash_cover,1.0-exp(-dt*2.75))
 	_local_view(cover, _bog_blend, _cliff_blend, _gloom_blend)
 	var local_melt := Paths.thermal(target.global_position)
-	var air := (1.0 - smoothstep(0.02, 0.64, _cave_blend)) * (1.0 - maxf(_gloom_blend * 0.97, maxf(_bog_blend * 0.94, local_melt * 0.91)))
+	var air := (0.0 if target.bubble_visit else 1.0 - smoothstep(0.02, 0.64, _cave_blend)) * (1.0 - maxf(_gloom_blend * 0.97, maxf(_bog_blend * 0.94, local_melt * 0.91)))
 	for particle: CPUParticles3D in [flakes, haze, glints]:
 		var layer_alpha := (weather_glint_color.a if particle == glints else weather_snow_alpha) * air
 		particle.emitting = layer_alpha > 0.025
@@ -456,6 +456,12 @@ func _process(dt: float) -> void:
 	else:
 		cam.fov = VIEWS[view][5]
 	cam.fov = lerpf(cam.fov,65.0,_ride_mix)
+	if target.bubble_visit:
+		cam.fov = 71.0
+		want -= ahead
+		want.y += .43
+		if speed_lines:
+			speed_lines.hide()
 	# The landing moves the pet from saddle to platform. Rebase the
 	# spring-arm origin there rather than dragging it through the dock wall.
 	if handed_off:
@@ -578,7 +584,7 @@ func _see_past() -> void:
 func _apply() -> void:
 	_see_past()
 	rotation = Vector3(pitch, yaw, 0)
-	arm.spring_length = distance + _ride_mix * 18.0  # same collision-aware arm, wider only for this rider
+	arm.spring_length = 5.9 if target.bubble_visit else distance + _ride_mix * 18.0  # same collision-aware arm, wider only for this rider
 	var lens_shift := 1.0 - _ride_mix
 	if shake_t > 0.0:
 		shake_t = maxf(0.0, shake_t - get_process_delta_time())
