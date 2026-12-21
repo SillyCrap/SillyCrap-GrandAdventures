@@ -1,9 +1,11 @@
 # Title screen and local adventures
 
-At launch, the title's independent Godot viewport plays a short honey-jar
-gag with the actual Stiffles and Larry models. It sleeps when the player
-enters the mountain. The title scene does not move, freeze, or swap the
-playable heroes to stage the gag.
+At launch, the title's independent Godot viewport shows a 2.18-second
+cliffside camera move. Grass bends in the wind, and the actual Stiffles
+and Larry models hop onto extruded title letters. Options appear at the
+end; A, Start, Enter, Space, or a click/tap can skip to the menu without
+selecting an option. The title loops a honey-jar gag afterward. It sleeps
+when the player enters the mountain and never moves the playable heroes.
 
 - **New Game** makes a separate adventure under the name you enter.
 - **Load Game** lists named adventures, with a **Rename** button for each.
@@ -29,7 +31,9 @@ P5's checkpoint and a failed write. Its `-- --reopen` pass reuses the
 disposable profile in a second Godot process. `escape_pause_qa.gd` uses
 real input events to verify press, hold, echo and release rather than
 calling the pause functions directly. The existing split-screen navigation
-suite still covers overlapping controller presses.
+suite still covers overlapping controller presses. `title_touch_qa.gd`
+checks that the pointer can skip the camera but cannot click through to
+New Game; a second pointer press opens the name field.
 
 The title was rendered in desktop Godot Compatibility at 1280×720 and
 560×900. This is not a Windows, Steam Deck, or Android hardware test.

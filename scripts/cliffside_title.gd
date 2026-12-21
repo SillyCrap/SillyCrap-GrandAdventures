@@ -13,6 +13,11 @@ const BEATS := [
 ]
 const TIMES := [0.0, 1.56, 1.87, 3.08, 4.8, 5.98]
 const LOOP_TIME := 8.85
+const INTRO_SECONDS := 2.18
+const LETTER_Z := 1.16
+const LETTER_Y := .82
+const STIFFLES_HOME := 1.88
+const LARRY_HOME := 4.58
 var play_button: Button
 var load_button: Button
 var settings_button: Button
@@ -36,6 +41,14 @@ var _settings_cb: Callable
 var _input_enabled := true
 var _save_available := false
 var _viewport_shown := false
+var _intro_elapsed := 0.0
+var _intro_done := false
+var _jump_cues := PackedByteArray([0,0])
+var _move_from := Vector3.ZERO
+var _look_from := Vector3.ZERO
+var _move_to := Vector3.ZERO
+var _look_to := Vector3.ZERO
+var _end_fov := 42.0
 
 func _ready() -> void:
 	name = "CliffsideTitle"
@@ -48,7 +61,7 @@ func _ready() -> void:
 	_layout()
 	_update_rendering()
 	refresh_menu(_save_available, PackedInt32Array())
-	play_button.grab_focus()
+	_menu.hide()
 
 func configure(new_cb: Callable, load_cb: Callable, settings_cb: Callable) -> void:
 	_new_cb = new_cb
@@ -61,7 +74,7 @@ func refresh_menu(has_save: bool, slots: PackedInt32Array) -> void:
 		return
 	var previous := get_viewport().gui_get_focus_owner()
 	load_button.disabled = not has_save
-	if previous == load_button and load_button.disabled:
+	if _menu.visible and previous == load_button and load_button.disabled:
 		play_button.grab_focus()
 	var joined := PackedStringArray()
 	for slot: int in range(1, 6):
@@ -70,12 +83,12 @@ func refresh_menu(has_save: bool, slots: PackedInt32Array) -> void:
 
 func set_menu_active(active: bool) -> void:
 	_input_enabled = active
-	_menu.visible = active
-	if active and is_visible_in_tree():
+	_menu.visible = active and _intro_done
+	if _menu.visible and is_visible_in_tree():
 		play_button.grab_focus()
 
 func activate_focused() -> void:
-	if not _input_enabled or not is_visible_in_tree():
+	if not _input_enabled or not _intro_done or not is_visible_in_tree():
 		return
 	var focused := get_viewport().gui_get_focus_owner() as Button
 	if not _focus_order.has(focused) or focused.disabled:
@@ -83,7 +96,7 @@ func activate_focused() -> void:
 	focused.pressed.emit()
 
 func navigate(step: int) -> void:
-	if not _input_enabled or not is_visible_in_tree():
+	if not _input_enabled or not _intro_done or not is_visible_in_tree():
 		return
 	var focused := get_viewport().gui_get_focus_owner()
 	var pos := _focus_order.find(focused)
@@ -95,6 +108,27 @@ func navigate(step: int) -> void:
 		if not _focus_order[pos].disabled:
 			_focus_order[pos].grab_focus()
 			return
+
+## True only for the single input which completes an in-progress intro.
+## The host consumes it before activating New, Load, or Settings.
+func skip_intro() -> bool:
+	if _intro_done or not is_visible_in_tree():
+		return false
+	_end_intro()
+	return true
+
+func _end_intro() -> void:
+	_intro_done = true
+	_intro_elapsed = INTRO_SECONDS
+	_stiffles.position = Vector3(STIFFLES_HOME, LETTER_Y, LETTER_Z)
+	_larry.position = Vector3(LARRY_HOME, LETTER_Y, LETTER_Z)
+	_beat = -1
+	_clock = 0.0
+	_frame_camera(1.0)
+	set_menu_active(_input_enabled)
+	if _menu.visible:
+		_menu.modulate.a = 0.0
+		create_tween().tween_property(_menu,"modulate:a",1.0,.18)
 
 func _create_menu() -> void:
 	_veil = ColorRect.new()
@@ -208,9 +242,44 @@ func _layout() -> void:
 	var height := _menu.get_combined_minimum_size().y*scale_ui
 	_menu.position = Vector2((size.x-480.*scale_ui)*.5,maxf(12.,size.y-height-28.)) if portrait else Vector2(size.x*.052,maxf(12.,(size.y-height)*.51))
 	_theater.stretch_shrink = maxi(1, ceili(maxf(size.x/1360.,size.y/900.)))
-	_camera.fov = 45.0 if portrait else 42.0
-	_camera.position = Vector3(3.3,3.1,11.35) if portrait else Vector3(1.4,2.9,11.8)
-	_camera.look_at(Vector3(3.3,-.82,-.34) if portrait else Vector3(1.25,1.62,-.45))
+	_end_fov = 45.0 if portrait else 41.0
+	var portrait_back := clampf(.625*17.15/maxf(.29,size.x/size.y),12.3,34.0)
+	_move_to = Vector3(3.32,3.68,portrait_back) if portrait else Vector3(1.38,3.22,11.8)
+	_look_to = Vector3(3.32,-.89,.13) if portrait else Vector3(1.33,1.87,-.12)
+	_move_from = Vector3(-.96,1.08,portrait_back*.69) if portrait else Vector3(-2.60,1.07,7.42)
+	_look_from = Vector3(3.10,1.30,.86) if portrait else Vector3(2.75,1.10,.74)
+	_frame_camera(1.0 if _intro_done else clampf(_intro_elapsed/INTRO_SECONDS,0.,1.))
+
+func _frame_camera(t: float) -> void:
+	var ease := t*t*(3.0-2.0*t)
+	_camera.position = _move_from.lerp(_move_to,ease) + Vector3.UP*sin(PI*t)*.31
+	_camera.fov = lerpf(_end_fov+4.,_end_fov,ease)
+	_camera.look_at(_look_from.lerp(_look_to,ease))
+
+func _intro_step(dt: float) -> void:
+	_intro_elapsed = minf(_intro_elapsed + dt, INTRO_SECONDS)
+	_frame_camera(_intro_elapsed/INTRO_SECONDS)
+	# Stagger the two jumps so Larry is still rising while Stiffles lands.
+	for i in 2:
+		var actor := _stiffles if i==0 else _larry
+		var x := STIFFLES_HOME if i==0 else LARRY_HOME
+		var delay := .61 + i*.22
+		var t := clampf((_intro_elapsed-delay)/.66,0.,1.)
+		if t==0.0 and _jump_cues[i]==0:
+			_play(actor,&"idle")
+			_jump_cues[i]=1
+		if t>0.0 and _jump_cues[i]<=1:
+			_play(actor,&"hop")
+			_jump_cues[i]=2
+		if t>=1.0 and _jump_cues[i]==2:
+			_play(actor,&"happy")
+			_jump_cues[i]=3
+		actor.position = Vector3(x + (.77 if i==1 else -.68)*(1.0-t),
+			lerpf(.025,LETTER_Y,t) + sin(PI*t)*.76,lerpf(-.53,LETTER_Z,t))
+		actor.rotation.y = lerpf(-.36 if i==1 else .38,-.20 if i==1 else .27,t)
+	if _intro_elapsed>=INTRO_SECONDS:
+		_end_intro()
+
 
 func _update_rendering() -> void:
 	if not is_instance_valid(_stage):
@@ -266,9 +335,11 @@ func _create_theater() -> void:
 	_camera.current = true
 	_cliff(world)
 	_peak_marker(world)
-	_stiffles = _actor(world, STIFFLES, Vector3(1.95,.02,.15), -.27, 1.72)
-	_larry = _actor(world, LARRY, Vector3(4.40,.021,-.22), .33, 2.20)
-	_jar = _actor(world, HONEY, Vector3(3.28,.055,.92), .32, .47)
+	_title_sculpture(world)
+	_peak_grass(world)
+	_stiffles = _actor(world, STIFFLES, Vector3(STIFFLES_HOME-.68,.025,-.53), .38, 1.61)
+	_larry = _actor(world, LARRY, Vector3(LARRY_HOME+.77,.025,-.53), -.36, 2.06)
+	_jar = _actor(world, HONEY, Vector3(3.28,.055,1.77), .32, .47)
 	for actor: Node3D in [_stiffles,_larry]:
 		var anim := _anim(actor)
 		if anim and anim.has_animation(&"idle"):
@@ -327,6 +398,10 @@ func _play(actor: Node3D, key: StringName) -> void:
 func _process(dt: float) -> void:
 	if not _viewport_shown:
 		return
+	_pennant.rotation.x = .07*sin((_clock+_intro_elapsed)*3.1)+.035*sin((_clock+_intro_elapsed)*6.9)
+	if not _intro_done:
+		_intro_step(dt)
+		return
 	_clock = fmod(_clock + dt, LOOP_TIME)
 	var beat := 0
 	for i in TIMES.size():
@@ -340,18 +415,108 @@ func _process(dt: float) -> void:
 	var shake := sin(_clock*24.)*sneeze
 	_jar.rotation.z = shake*.17
 	_jar.position.x = 3.28+sneeze*.14
-	_pennant.rotation.x = .07*sin(_clock*3.1)+.035*sin(_clock*6.9)
 	var look := smoothstep(.28,1.34,_clock)*(1.0-smoothstep(2.0,3.22,_clock))
 	_larry.rotation.y = -.30- .52*look
 	var recoil := smoothstep(1.74,1.94,_clock)*(1.0-smoothstep(2.0,2.52,_clock))
 	_stiffles.rotation.y = .31+.51*look-.16*recoil
-	_stiffles.position.x = 1.95-.15*recoil
+	_stiffles.position.x = STIFFLES_HOME-.10*recoil
 	for i in _motes.size():
 		var p := fposmod(_clock*.31+float(i)/_motes.size(),1.)
 		var s := sin(p*PI)
 		_motes[i].scale = Vector3.ONE*s*(.52+float(i%3)*.27)
 		_motes[i].position = Vector3(3.28+.49*sin(p*4.+i), .49+p*1.3,
-				.85+.32*cos(p*4.8+i))
+				1.64+.32*cos(p*4.8+i))
+
+func _title_sculpture(parent: Node3D) -> void:
+	var words := MeshInstance3D.new()
+	words.name = "SummitTitleLetters"
+	var letters := TextMesh.new()
+	letters.text = "STIFFLES & LARRY"
+	letters.font_size = 70
+	letters.pixel_size = .013
+	letters.depth = .84
+	letters.curve_step = .21
+	letters.font = ThemeDB.fallback_font
+	words.mesh = letters
+	var bounds := letters.get_aabb()
+	var factor := Vector3(6.62/maxf(.01,bounds.size.x),.78/maxf(.01,bounds.size.y),1.)
+	words.scale = factor
+	words.position = Vector3(3.30-bounds.get_center().x*factor.x,.04-bounds.position.y*factor.y,LETTER_Z-bounds.get_center().z)
+	var enamel := StandardMaterial3D.new()
+	enamel.albedo_color = Color("#eea63d")
+	enamel.metallic = .32
+	enamel.roughness = .43
+	words.material_override = enamel
+	parent.add_child(words)
+	# A partly snow-buried plinth keeps rounded and open glyphs grounded.
+	var base := MeshInstance3D.new()
+	var slate := BoxMesh.new()
+	slate.size = Vector3(6.92,.115,1.00)
+	var stone := StandardMaterial3D.new()
+	stone.albedo_color = Color("#6c5b57")
+	stone.roughness = .93
+	slate.material = stone
+	base.position = Vector3(3.30,.011,LETTER_Z)
+	base.mesh = slate
+	parent.add_child(base)
+
+func _peak_grass(parent: Node3D) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 54051
+	var art := SurfaceTool.new()
+	art.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 11:
+		var yaw := rng.randf_range(0.,TAU)
+		var forward := Vector3(cos(yaw),0.,sin(yaw))
+		var right := Vector3(-forward.z,0.,forward.x)
+		var blade := rng.randf_range(.15,.49)
+		var base := forward*rng.randf_range(.015,.16)
+		var middle := base+Vector3.UP*blade*.54+forward*blade*.22
+		var tip := base+Vector3.UP*blade+forward*blade*.53
+		var w := rng.randf_range(.012,.024)
+		var color := Color("#788856").lerp(Color("#b8a069"),rng.randf())
+		_face(art,base-right*w,middle-right*w*.63,base+right*w,color.darkened(.20))
+		_face(art,base+right*w,middle-right*w*.63,middle+right*w*.63,color)
+		_face(art,middle-right*w*.63,tip,middle+right*w*.63,color.lightened(.16))
+	art.generate_normals()
+	var grass_mesh := art.commit()
+	var grass_shader := Shader.new()
+	grass_shader.code = """
+shader_type spatial;
+render_mode cull_disabled, diffuse_burley;
+varying float blade_height;
+void vertex() {
+	blade_height = VERTEX.y;
+	vec3 at = MODEL_MATRIX[3].xyz;
+	float wave = sin(TIME*2.3+at.x*1.84+at.z*.87)+.4*sin(TIME*4.7+at.x*3.03);
+	VERTEX.x += wave*VERTEX.y*VERTEX.y*.8;
+	VERTEX.z += wave*VERTEX.y*VERTEX.y*.40;
+}
+void fragment() {
+	ALBEDO = COLOR.rgb * (.81 + blade_height*.38);
+	ROUGHNESS = .97;
+	BACKLIGHT = vec3(.09,.075,.031);
+}
+"""
+	var grass_mat := ShaderMaterial.new()
+	grass_mat.shader = grass_shader
+	grass_mesh.surface_set_material(0,grass_mat)
+	var stamps := MultiMesh.new()
+	stamps.transform_format = MultiMesh.TRANSFORM_3D
+	stamps.mesh = grass_mesh
+	stamps.instance_count = 136
+	for i in 136:
+		var theta := TAU*float(i)/136.+rng.randf_range(-.16,.16)
+		var radius := rng.randf_range(.72,.90)
+		var at := Vector3(3.16+cos(theta)*4.48*radius,.008,sin(theta)*2.98*radius)
+		var f := rng.randf_range(.42,1.22)
+		var basis := Basis(Vector3.UP,rng.randf_range(0.,TAU)).scaled(Vector3.ONE*f)
+		stamps.set_instance_transform(i,Transform3D(basis,at))
+	var batch := MultiMeshInstance3D.new()
+	batch.name = "WindCombedGrass"
+	batch.multimesh = stamps
+	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(batch)
 
 func _cliff(parent: Node3D) -> void:
 	var rng := RandomNumberGenerator.new()

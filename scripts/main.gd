@@ -1242,7 +1242,15 @@ func _title_input(e: InputEvent) -> void:
 	if pause.is_open(): # existing settings menu gets native GUI navigation
 		return
 	var picking := _title_picker.visible
+	if not picking and e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		if _title_front.skip_intro():
+			get_viewport().set_input_as_handled()
+			return # do not click through to a button that just appeared
 	if e is InputEventKey:
+		if not picking and e.is_pressed() and not e.is_echo() and (e.is_action_pressed("ui_accept") or e.is_action_pressed("ui_cancel")):
+			if _title_front.skip_intro():
+				get_viewport().set_input_as_handled()
+				return
 		if picking and e.is_action_pressed("ui_cancel"):
 			_title_picker.dismiss()
 			get_viewport().set_input_as_handled()
@@ -1259,12 +1267,17 @@ func _title_input(e: InputEvent) -> void:
 		return
 	if not (e is InputEventJoypadButton or e is InputEventJoypadMotion):
 		return
-	if e is InputEventJoypadButton and e.pressed and e.button_index in [JOY_BUTTON_A, JOY_BUTTON_START] 			and not _title_devices.has(e.device):
-		if _title_devices.size() < Characters.MAX_PLAYERS:
-			_title_devices.append(e.device)
-			_title_refresh()
-		get_viewport().set_input_as_handled()
-		return # joining is never also selecting New Game or Load Game
+	if e is InputEventJoypadButton and e.pressed and e.button_index in [JOY_BUTTON_A, JOY_BUTTON_START]:
+		var skipped := not picking and _title_front.skip_intro()
+		if not _title_devices.has(e.device):
+			if _title_devices.size() < Characters.MAX_PLAYERS:
+				_title_devices.append(e.device)
+				_title_refresh()
+			get_viewport().set_input_as_handled()
+			return # joining is never also selecting New Game or Load Game
+		if skipped:
+			get_viewport().set_input_as_handled()
+			return
 	if _title_devices.is_empty() or e.device != _title_devices[0]:
 		if not picking and e is InputEventJoypadButton and e.pressed and e.button_index in [JOY_BUTTON_BACK,JOY_BUTTON_B] 				and _title_devices.has(e.device):
 			_title_devices.erase(e.device)

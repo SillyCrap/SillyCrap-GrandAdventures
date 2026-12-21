@@ -27,19 +27,29 @@ func run() -> void:
 		quit(1)
 		return
 	var button: Button = g._title_front.play_button
-	for down in [true,false]:
-		var e := InputEventMouseButton.new()
-		e.button_index = MOUSE_BUTTON_LEFT
-		e.position = button.get_global_rect().get_center()
-		e.global_position = e.position
-		e.pressed = down
-		root.push_input(e,true)
+	click(button.get_global_rect().get_center())
+	await process_frame
+	if g._title_picker.visible or g.is_playing() or not button.is_visible_in_tree():
+		push_error("Skipping the cinematic also selected New Game, or did not reveal the button")
+		quit(2)
+		return
+	click(button.get_global_rect().get_center())
 	await process_frame
 	if not g._title_picker.visible or g.is_playing():
 		push_error("A GUI tap on New Game did not show the name field")
-		quit(2)
+		quit(3)
 		return
-	print("TITLE TOUCH PASS: background tap stays on title, gameplay layer hidden, GUI press opens name picker")
+	print("TITLE TOUCH PASS: no click-through on intro skip, gameplay layer hidden, second press opens the name picker")
 	g.queue_free()
 	await process_frame
 	quit()
+
+
+func click(at: Vector2) -> void:
+	for down in [true,false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.position = at
+		e.global_position = at
+		e.pressed = down
+		root.push_input(e,true)

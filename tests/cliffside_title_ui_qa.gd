@@ -10,45 +10,76 @@ func run() -> void:
 	root.add_child(screen)
 	root.size = Vector2i(1280,720)
 	await process_frame
-	if screen.load_button.disabled != true: fail("Load should need a save");return
-	if not screen.play_button.has_focus(): fail("New should receive initial focus");return
+	var original_camera := screen._camera.position
+	if screen._menu.visible or screen._intro_done:
+		fail("The cinematic must hide the menu");return
+	screen.activate_focused()
+	if not called.is_empty():
+		fail("Intro input reached the main options");return
+	for i in 109: await process_frame
+	var letters := screen.find_child("SummitTitleLetters",true,false) as MeshInstance3D
+	var grass := screen.find_child("WindCombedGrass",true,false) as MultiMeshInstance3D
+	if screen._menu.visible or screen._camera.position.distance_to(original_camera)<2. or letters==null or grass==null or grass.multimesh.instance_count!=136:
+		fail("Missing 3D letters, grass, or camera sweep");return
+	var letter_top := (letters.global_transform*letters.mesh.get_aabb()).end.y
+	if absf(screen._stiffles.position.y-letter_top)>.015 or absf(screen._larry.position.y-letter_top)>.015:
+		fail("Both characters must finish the intro standing atop the text");return
+	if DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("title-intro-top.png")
+	for i in 46: await process_frame
+	if not screen._intro_done or not screen._menu.visible or not screen.play_button.has_focus():
+		fail("The completed intro must reveal options with New focused");return
+	if not screen.load_button.disabled:
+		fail("Load should need a save");return
 	screen.navigate(1)
 	screen.activate_focused()
-	if called != ["settings"]: fail("Disabled load was not skipped");return
+	if called != ["settings"]:
+		fail("Disabled load was not skipped");return
 	screen.refresh_menu(true, PackedInt32Array([1,2,3,4,5]))
 	screen.navigate(-1)
 	screen.activate_focused()
-	if called != ["settings","load"] or not screen.seats.text.contains("P5 ✓"): fail("Save/party did not refresh");return
+	if called != ["settings","load"] or not screen.seats.text.contains("P5 ✓"):
+		fail("Save/party did not refresh");return
 	screen.navigate(-1)
 	screen.activate_focused()
-	if called != ["settings","load","new"]: fail("New should use the real callback");return
-	for i in 125: await process_frame
-	if screen._beat < 1 or screen._anim(screen._larry) == null:
-		fail("Authored character performance did not advance");return
+	if called != ["settings","load","new"]:
+		fail("New should use the real callback");return
+	if screen._anim(screen._larry) == null or screen._anim(screen._stiffles) == null:
+		fail("Both imported character performers must be present");return
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png("title-landscape.png")
-		screen._process(1.4)
-		screen._anim(screen._stiffles).seek(.39,true)
-		screen._anim(screen._larry).seek(.43,true)
-		await process_frame
-		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png("title-goof.png")
+		root.get_texture().get_image().save_png("title-intro-menu.png")
 	root.size = Vector2i(560,900)
 	await process_frame
 	await process_frame
 	var ext := screen._menu.get_combined_minimum_size()*screen._menu.scale
 	if screen._menu.position.x < 0.0 or screen._menu.position.y < 0.0 or screen._menu.position.x+ext.x > 560.0 or screen._menu.position.y+ext.y > 901.0:
 		fail("Portrait: menu clips at "+str(screen._menu.position)+" "+str(ext));return
+	var word_bounds := letters.global_transform * letters.mesh.get_aabb()
+	for x in [word_bounds.position.x,word_bounds.end.x]:
+		var placed := screen._camera.unproject_position(Vector3(x,word_bounds.get_center().y,word_bounds.end.z))
+		if placed.x < 4.0 or placed.x > screen._stage.size.x-4.0:
+			fail("Portrait: the 3D wordmark clips at "+str(placed));return
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png("title-portrait.png")
+		root.get_texture().get_image().save_png("title-intro-portrait.png")
 	screen.hide()
 	if screen._stage.render_target_update_mode != SubViewport.UPDATE_DISABLED or screen.is_processing():
 		fail("Title render keeps ticking after gameplay starts");return
-	print("TITLE QA PASS: new/load/settings, five seats, acting, portrait layout, and dormant viewport")
+	screen.show()
+	if screen.skip_intro():
+		fail("Returning focus must not replay the intro");return
 	screen.queue_free()
 	await process_frame
+	var second := MENU.new()
+	root.add_child(second)
+	await process_frame
+	if not second.skip_intro() or second.skip_intro() or not second._menu.visible:
+		fail("Skip must consume exactly the first intro input");return
+	second.queue_free()
+	await process_frame
+	print("TITLE QA PASS: 3D letter landing, grass, portrait and desktop, single skip, menu callbacks, five seats and dormant theater")
 	quit()
 func fail(message: String) -> void:
 	printerr(message)
