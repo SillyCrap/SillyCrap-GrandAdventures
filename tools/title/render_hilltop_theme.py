@@ -11,7 +11,7 @@ from scipy.io import wavfile
 from scipy.signal import butter, sosfilt
 
 SR = 44100
-T = 60 / 96
+T = 60 / 132
 BARS = 12
 N = round(SR*T*4*BARS)
 TAU = 2*np.pi
@@ -48,7 +48,8 @@ def smooth(a,b,x):
     return q*q*(3-2*q)
 
 def synth(patch,f,seconds):
-    tail={"bow":.41,"horn":.23,"pipe":.22,"drum":.52,"brush":.72}[patch]
+    tail={"bow":.32,"horn":.19,"pipe":.18,"drum":.33,"brush":.42,
+          "pick":.14,"snare":.18,"hat":.07,"tom":.22,"clack":.13}[patch]
     end=seconds+tail
     t=np.arange(round(end*SR))/SR
     if patch=="bow":
@@ -72,12 +73,28 @@ def synth(patch,f,seconds):
         phase=TAU*f*t+.105*np.sin(TAU*5.22*t)*smooth(.13,.39,t)
         air=sosfilt(butter(2,(2600,5400),btype="bandpass",fs=SR,output="sos"),RNG.normal(size=t.size))
         x=(.79*np.sin(phase)+.12*np.sin(2*phase)+.049*np.sin(3*phase)+.07*air)*env
-    elif patch=="drum":
-        start=smooth(0,.006,t)
-        sweep=48*t+64*.026*(1-np.exp(-t/.026))
-        skin=np.sin(TAU*sweep)*np.exp(-t/.14)+.19*np.sin(TAU*111*t)*np.exp(-t/.066)
-        breath=sosfilt(butter(2,615,btype="lowpass",fs=SR,output="sos"),RNG.normal(size=t.size))
-        x=(skin+.21*breath*np.exp(-t/.054))*start*(1-smooth(seconds+.18,end,t))
+    elif patch == "pick":
+        # Short plucked bass with a body note and quick finger transient.
+        phase = TAU*f*t
+        x = sum(np.sin(phase*h+.24*h)*np.exp(-t*(3.2+.81*h))/h**.82 for h in range(1,8))
+        x += .12*np.sin(TAU*92*t)*np.exp(-t/.035)
+        x *= smooth(0,.006,t)*(1-smooth(seconds,end,t))
+    elif patch in ("drum","tom"):
+        low = 46 if patch=="drum" else 68+f*.34
+        x = np.sin(TAU*(low*t+67*.023*(1-np.exp(-t/.023))))*np.exp(-t/(.114 if patch=="drum" else .083))
+        x += .14*np.sin(TAU*(low*2.35)*t)*np.exp(-t/.064)
+        knock = sosfilt(butter(2,(320,1700),btype="bandpass",fs=SR,output="sos"),RNG.normal(size=t.size))
+        x=(x+.31*knock*np.exp(-t/.038))*smooth(0,.003,t)*(1-smooth(seconds+.14,end,t))
+    elif patch == "snare":
+        rag=sosfilt(butter(2,(900,7600),btype="bandpass",fs=SR,output="sos"),RNG.normal(size=t.size))
+        skin=.43*np.sin(TAU*194*t)*np.exp(-t/.038)+.14*np.sin(TAU*323*t)*np.exp(-t/.021)
+        x=(rag*.63*np.exp(-t/.087)+skin)*smooth(0,.002,t)*(1-smooth(seconds,end,t))
+    elif patch in ("hat","clack"):
+        freq=(5600,13000) if patch=="hat" else (800,4300)
+        air=sosfilt(butter(2,freq,btype="bandpass",fs=SR,output="sos"),RNG.normal(size=t.size))
+        x=air*.83*smooth(0,.004,t)*np.exp(-t/(.038 if patch=="hat" else .082))*(1-smooth(seconds,end,t))
+        if patch=="clack":
+            x+=.17*np.sin(TAU*f*t)*np.exp(-t/.062)*smooth(0,.004,t)
     else:
         air=sosfilt(butter(2,(1800,5600),btype="bandpass",fs=SR,output="sos"),RNG.normal(size=t.size))
         x=air*smooth(0,.075,t)*np.exp(-t/.22)*(1-smooth(seconds,end,t))
@@ -96,23 +113,37 @@ def add(bar,beat,pitch,length,patch,level,pan):
 
 for bar,(base,chord) in enumerate(HARMONY):
     for voice,pitch in enumerate(chord):
-        add(bar,-.11+voice*.027,pitch,3.84,"bow",(.11,.10,.091,.083)[voice],(-.57,.49,-.37,.39)[voice])
-    add(bar,-.07,base,3.82,"bow",.22,-.04)
-    for step in [0,1.5,2.5,3.5]:
-        add(bar,step,base+12 if step in [1.5,3.5] else chord[1],.45,"bow",.107 + (.018 if bar>=8 else .0),-.24 if step<2 else .27)
-    add(bar,0,38,.54,"drum",.17 if bar<8 else .22,-.21)
-    if bar in [2,3,5,7,8,9,10,11]:
-        add(bar,2.48,42,.48,"drum",.10,.22)
+        add(bar,-.08+voice*.023,pitch,3.74,"bow",(.063,.054,.050,.043)[voice],(-.57,.49,-.37,.39)[voice])
+    add(bar,-.07,base,3.82,"bow",.083,-.04)
+    groove = [(0,base,.63,.255),(.76,base+12,.28,.145),(1.46,base+7,.41,.175),
+              (2.08,base,.49,.23),(2.76,base+7,.34,.17),(3.46,HARMONY[(bar+1)%12][0]+(1 if bar%3==2 else 0),.33,.16)]
+    for step,midi,length,gain in groove:
+        add(bar,step,midi,length,"pick",gain,-.065)
+    for step,pitch in [(0.49,chord[1]+12),(1.76,chord[2]+12),(2.51,chord[0]+12),(3.26,chord[3])]:
+        add(bar,step,pitch,.40,"clack",.105,-.39 if step<2 else .39)
+    for step,gain in [(0,.24),(1.77,.145),(2.53,.20)]:
+        add(bar,step,38,.29,"drum",gain,-.10)
+    add(bar,1.005,48,.17,"snare",.145,-.095)
+    add(bar,2.985,48,.16,"snare",.174,.11)
+    for i in range(8):
+        add(bar,.5*i + (.025 if i%2 else 0),48,.052,"hat",.056 if i%2 else .072,.37 if i%2 else -.29)
     if bar in [3,7,11]:
-        add(bar,3.1,50,.74,"brush",.11,.37)
-        add(bar,3.67,43,.26,"drum",.094,.18)
+        for step,pitch in [(3.0,62),(3.265,58),(3.50,55),(3.73,50)]:
+            add(bar,step,pitch,.16,"tom",.14,(step-3.4)*.7)
+        add(bar,3.07,48,.44,"brush",.062,.39)
+    elif bar in [0,4,8]:
+        add(bar,0,60,.48,"brush",.07,.31)
     for k,(beat,pitch,length,dynamic) in enumerate(MELODY[bar]):
         voice="pipe" if bar in [2,3,5,6] else "horn"
-        add(bar,beat,pitch,length,voice,(.28 if voice=="pipe" else .31)*dynamic,.09 if voice=="horn" else .29)
+        add(bar,beat,pitch,length*.94,voice,(.205 if voice=="pipe" else .237)*dynamic,.09 if voice=="horn" else .29)
         if k==0 and bar in [4,8,10,11]:
-            add(bar,beat+.038,pitch-12,length*.83,"horn",.065,-.34)
+            add(bar,beat+.026,pitch-12,length*.78,"horn",.068,-.34)
         if k in [1,3] and bar in [1,4,8,9]:
-            add(bar,beat+.025,pitch+12,length*.72,"pipe",.056,-.34)
+            add(bar,beat+.016,pitch+12,length*.60,"pipe",.061,-.34)
+    if bar in [1,3,6,9,11]:
+        # A three-note bassoon-ish answer under the sustained horn.
+        for step,midi in [(2.57,chord[1]),(3.05,chord[2]),(3.43,chord[1]+12)]:
+            add(bar,step,midi,.26,"pipe",.086,-.38)
 MIX=np.tanh(MIX*.96)
-MIX*=.71/np.max(np.abs(MIX))
+MIX*=.72/np.max(np.abs(MIX))
 wavfile.write(Path(sys.argv[1]), SR,np.round(MIX*32767).astype(np.int16))

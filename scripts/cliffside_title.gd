@@ -37,6 +37,7 @@ var _stiffles: Node3D
 var _larry: Node3D
 var _jar: Node3D
 var _pennant: MeshInstance3D
+var _pennant_fabric: ShaderMaterial
 var _motes: Array[MeshInstance3D] = []
 var _new_cb: Callable
 var _load_cb: Callable
@@ -56,6 +57,8 @@ var _shot_clock := 0.0
 var _portrait_stage := false
 var _carrier_track := Vector3.ZERO
 var _observed_ground: MeshInstance3D
+var _hoof_stamps: Array[PackedVector2Array] = [PackedVector2Array(),PackedVector2Array()]
+var _pushed_at := PackedFloat32Array([-1.,-1.])
 var _peak_ground: ShaderMaterial
 var _powder_puffs: Array[CPUParticles3D] = []
 var _ground_flurry: CPUParticles3D
@@ -307,10 +310,19 @@ func _intro_step(dt: float) -> void:
 		if t==0.0 and _jump_cues[i]==0:
 			_play(actor,&"idle")
 			_jump_cues[i]=1
+		if t==0.0 and _intro_elapsed>delay-.19 and _hoof_stamps[i].is_empty():
+			_lay_hoof_tracks(i,actor)
 		if t>0.0 and _jump_cues[i]<=1:
 			_play(actor,&"hop")
 			_jump_cues[i]=2
-			_peak_ground.set_shader_parameter("hoof_disturbance_%d" % i,1.0)
+			if _hoof_stamps[i].is_empty():
+				_lay_hoof_tracks(i,actor)
+			_pushed_at[i] = _shot_clock
+			var center := Vector2.ZERO
+			for hoof in _hoof_stamps[i]:
+				center += hoof
+			center /= maxf(1.,_hoof_stamps[i].size())
+			_powder_puffs[i].position = Vector3(center.x,_hill_height(center.x,center.y)+.11,center.y)
 			_powder_puffs[i].restart()
 		if t>=1.0 and _jump_cues[i]==2:
 			_play(actor,&"happy")
@@ -451,7 +463,8 @@ func _process(dt: float) -> void:
 	if not _viewport_shown:
 		return
 	_shot_clock += dt
-	_pennant.rotation.x = .07*sin((_clock+_intro_elapsed)*3.1)+.035*sin((_clock+_intro_elapsed)*6.9)
+	_update_launch_tracks()
+	_pennant_fabric.set_shader_parameter("gust_clock",_shot_clock)
 	if not _intro_done:
 		_intro_step(dt)
 		return
@@ -647,6 +660,36 @@ void fragment() {
 	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(batch)
 
+func _lay_hoof_tracks(seat: int, actor: Node3D) -> void:
+	var rigs := actor.find_children("*","Skeleton3D",true,false)
+	if rigs.is_empty():
+		return
+	var bones: Skeleton3D = rigs[0]
+	var stamp := PackedVector2Array()
+	for bone_name in [&"FL_hoof",&"FR_hoof",&"BL_hoof",&"BR_hoof"]:
+		var index := bones.find_bone(bone_name)
+		if index < 0:
+			return
+		var at := bones.to_global(bones.get_bone_global_pose(index).origin)
+		# The pose is sampled while the actor is still on the launch pad.
+		# Prevent any stray ungrounded point from reading as a snow contact.
+		if absf(at.y-_hill_height(at.x,at.z))>.35:
+			return
+		stamp.append(Vector2(at.x,at.z))
+	_hoof_stamps[seat]=stamp
+	_peak_ground.set_shader_parameter("prints_%d_front" % seat,Vector4(stamp[0].x,stamp[0].y,stamp[1].x,stamp[1].y))
+	_peak_ground.set_shader_parameter("prints_%d_back" % seat,Vector4(stamp[2].x,stamp[2].y,stamp[3].x,stamp[3].y))
+
+func _update_launch_tracks() -> void:
+	for i in 2:
+		if _hoof_stamps[i].size()!=4:
+			continue
+		var strength := .54
+		if _pushed_at[i]>=0.0:
+			var age := _shot_clock-_pushed_at[i]
+			strength=1.0-smoothstep(2.35,10.2,age)
+		_peak_ground.set_shader_parameter("hoof_disturbance_%d" % i,strength)
+
 func _summit_snow(parent: Node3D) -> void:
 	# A small soft billboard shared by both push-off wisps and wind on the ground.
 	# No world snow state, heightfield, collision, or snow simulation.
@@ -723,16 +766,30 @@ func _summit_snow(parent: Node3D) -> void:
 func _hill_height(x: float, z: float) -> float:
 	var dx := x-3.25
 	var radial := Vector2(dx/7.3,(z+.45)/4.8).length()
-	var slope := maxf(0.,radial-.82)
-	var contour := .57*sin(dx*.34-z*.27)*cos(z*.27)+.45*sin(dx*.21+z*.49)+.54*cos(dx*.32+z*.16)
-	return -2.11*pow(slope,1.33)+contour*smoothstep(0.0,1.27,slope)
+	var slope := maxf(0.,radial-.76)
+	var guard := smoothstep(0.0,.83,slope)
+	var contour := .56*sin(dx*.34-z*.27)*cos(z*.27)+.42*sin(dx*.21+z*.49)+.44*cos(dx*.32+z*.16)
+	# Oblique bedding planes cut through the west shoulder. Fractured faces
+	# and narrower runnels interrupt the natural continuous snowfall mantle.
+	var bedding := dx*.34+z*.57
+	var steps := floorf(bedding+.5*sin(z*.4)) + smoothstep(.30,.79,fposmod(bedding+.5*sin(z*.4),1.0))
+	var slabs := (steps-bedding)*.59 + .19*sin(dx*1.42-z*1.07)*cos(z*.56)
+	var cuts := pow(maxf(0.,cos(dx*.66+z*.41+.78*sin(z*.29))),5.)*.71
+	var strata := smoothstep(.5,3.5,absf(dx))+smoothstep(3.1,6.7,absf(z))*.58
+	var lee := smoothstep(-.50,.90,sin(dx*.46+z*.71))*smoothstep(.39,1.4,slope)*.39
+	return -2.08*pow(slope,1.31)+guard*(contour+(slabs-cuts*.50)*strata+lee)
+
+func _hill_normal(x: float, z: float) -> Vector3:
+	var dx := (_hill_height(x+.13,z)-_hill_height(x-.13,z))/.26
+	var dz := (_hill_height(x,z+.13)-_hill_height(x,z-.13))/.26
+	return Vector3(-dx,1.,-dz).normalized()
 
 func _cliff(parent: Node3D) -> void:
-	# One broad continuous massif, not an overhanging island. It fills the
-	# foreground out to the camera and falls away below the distant ranges.
-	const SIDE_X := 67
-	const SIDE_Z := 65
-	const STEP := 1.25
+	# Denser summit samples preserve real steps and runoff cuts near the
+	# camera, then fan out to the same continuous mountain shoulders.
+	const SIDE_X := 91
+	const SIDE_Z := 91
+	const MID := 45.0
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
@@ -740,19 +797,20 @@ func _cliff(parent: Node3D) -> void:
 	vertices.resize(SIDE_X*SIDE_Z)
 	normals.resize(vertices.size())
 	colors.resize(vertices.size())
-	var snow := Color("#e0d9d3")
-	var granite := Color("#7e7b87")
+	var snow := Color("#e1dad7")
+	var granite := Color("#77808c")
 	for j in SIDE_Z:
 		for i in SIDE_X:
-			var x := 3.22 + (i-33)*STEP
-			var z := (j-32)*STEP
+			var u := (i-MID)/MID
+			var v := (j-MID)/MID
+			var x := 3.22 + 41.30*(u*.12+signf(u)*pow(absf(u),1.79)*.88)
+			var z := 40.02*(v*.12+signf(v)*pow(absf(v),1.79)*.88)
 			var y := _hill_height(x,z)
-			var dx := (_hill_height(x+.17,z)-_hill_height(x-.17,z))/.34
-			var dz := (_hill_height(x,z+.17)-_hill_height(x,z-.17))/.34
+			var normal := _hill_normal(x,z)
 			var k := j*SIDE_X+i
 			vertices[k] = Vector3(x,y,z)
-			normals[k] = Vector3(-dx,1.,-dz).normalized()
-			colors[k] = snow.lerp(granite,.37*smoothstep(.18,1.15,Vector2(dx,dz).length()))
+			normals[k] = normal
+			colors[k] = granite.lerp(snow,smoothstep(.52,.97,normal.y))
 			if i+1<SIDE_X and j+1<SIDE_Z:
 				indices.append_array(PackedInt32Array([k,k+1,k+SIDE_X+1,k,k+SIDE_X+1,k+SIDE_X]))
 	var arr := []
@@ -770,32 +828,56 @@ func _cliff(parent: Node3D) -> void:
 	ground.material_override = _peak_ground
 	parent.add_child(ground)
 	_observed_ground = ground
+	# Reuse the actual authored rock art, split into two inexpensive batches.
+	# The larger outcrops follow the bedding line and are buried into the hill.
+	var slabs: Array[Vector3] = [
+		Vector3(-3.7,4.0,2.02),Vector3(-2.46,2.94,1.23),Vector3(7.83,3.85,1.84),
+		Vector3(8.90,2.49,1.45),Vector3(9.97,1.93,1.54),Vector3(-4.4,-3.9,1.55),
+		Vector3(-2.9,-4.62,1.19),Vector3(7.16,-2.49,1.20),Vector3(8.41,-3.18,1.56),
+		Vector3(7.15,6.88,1.35),Vector3(-4.27,6.48,1.50),
+	]
+	_embed_rocks(parent,preload("res://assets/models/kit/rocks_a.glb"),slabs,"LeewardBedrock",.81)
+	var chips: Array[Vector3] = []
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 4511
-	var rock_mat := StandardMaterial3D.new()
-	rock_mat.albedo_color = Color("#737c87")
-	rock_mat.roughness = .92
-	var rock_mesh := SphereMesh.new()
-	rock_mesh.radial_segments = 6
-	rock_mesh.rings = 3
+	rng.seed = 1809
+	for i in 39:
+		var at := float(i)*2.39996
+		var r := rng.randf_range(.62,1.75)
+		var x := 3.18+cos(at)*6.42*r
+		var z := sin(at)*4.78*r
+		if x > -.26 and x < 6.79 and z>-.88 and z<2.74:
+			continue
+		chips.append(Vector3(x,z,rng.randf_range(.39,1.10)))
+	_embed_rocks(parent,preload("res://assets/models/kit/boulders.glb"),chips,"EmbeddedSummitScree",1.0)
+
+func _embed_rocks(parent: Node3D, art: PackedScene, plots: Array[Vector3], label: String, tall: float) -> void:
+	var asset := art.instantiate()
+	var render := asset as MeshInstance3D
+	if not render:
+		var meshes := asset.find_children("*","MeshInstance3D",true,false)
+		if not meshes.is_empty():
+			render = meshes[0] as MeshInstance3D
+	if not render or not render.mesh:
+		asset.free()
+		return
+	var model := render.mesh
 	var scatter := MultiMesh.new()
 	scatter.transform_format = MultiMesh.TRANSFORM_3D
-	scatter.use_colors = true
-	scatter.mesh = rock_mesh
-	scatter.instance_count = 27
-	for i in 27:
-		var theta := TAU*float(i)/27.+rng.randf_range(-.23,.25)
-		var r := rng.randf_range(1.05,2.16)
-		var x := 3.18 + cos(theta)*5.9*r
-		var z := sin(theta)*3.7*r
-		var size := Vector3(.73,.45,.52)*rng.randf_range(.47,2.1)
-		var up := Basis.from_euler(Vector3(.12,theta,.13)).scaled(size)
-		scatter.set_instance_transform(i,Transform3D(up,Vector3(x,_hill_height(x,z)-size.y*.15,z)))
-		scatter.set_instance_color(i,Color.WHITE.lerp(Color("#9aa0b4"),rng.randf()))
+	scatter.mesh = model
+	scatter.instance_count = plots.size()
+	for i in plots.size():
+		var at := plots[i]
+		var width := at.z / maxf(model.get_aabb().size.x,model.get_aabb().size.z)
+		var slope := _hill_normal(at.x,at.y)
+		var r := Vector3.RIGHT.slide(slope).normalized()
+		var basis := Basis(r,slope,r.cross(slope)).rotated(slope,.53 + float(i%3)*.24)
+		basis = basis.scaled(Vector3(width,width*tall,width))
+		var embedded_y := _hill_height(at.x,at.y)- model.get_aabb().size.y*width*tall*.37
+		scatter.set_instance_transform(i,Transform3D(basis,Vector3(at.x,embedded_y,at.y)))
+	asset.free()
 	var stones := MultiMeshInstance3D.new()
-	stones.name = "EmbeddedSummitScree"
+	stones.name = label
 	stones.multimesh = scatter
-	stones.material_override = rock_mat
 	parent.add_child(stones)
 
 func _face(s: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, shade: Color) -> void:
@@ -813,47 +895,87 @@ varying vec3 local_p;
 varying vec3 hill_n;
 uniform float hoof_disturbance_0=0.;
 uniform float hoof_disturbance_1=0.;
+uniform vec4 prints_0_front=vec4(100.);
+uniform vec4 prints_0_back=vec4(100.);
+uniform vec4 prints_1_front=vec4(100.);
+uniform vec4 prints_1_back=vec4(100.);
+uniform sampler2D wind_snow_color: source_color,filter_linear_mipmap,repeat_enable;
+uniform sampler2D wind_snow_height: filter_linear_mipmap,repeat_enable;
+uniform sampler2D footing_color: source_color,filter_linear_mipmap,repeat_enable;
+uniform sampler2D stratum_color : source_color,filter_linear_mipmap,repeat_enable;
+uniform sampler2D stratum_relief : filter_linear_mipmap,repeat_enable;
 float hash(vec2 p) { return fract(sin(dot(p,vec2(120.0,317.0)))*43758.5); }
 float grit(vec2 p) {
 	vec2 c = floor(p), t = fract(p); t = t*t*(3.0-2.0*t);
 	return mix(mix(hash(c),hash(c+vec2(1,0)),t.x),mix(hash(c+vec2(0,1)),hash(c+vec2(1,1)),t.x),t.y);
 }
-float cloven(vec2 p, vec2 center, float yaw) {
-	vec2 d=p-center;
+float cloven(vec2 p, vec2 center, float yaw, float extra) {
+	vec2 d=(p-center)*extra;
 	d=vec2(d.x*cos(yaw)+d.y*sin(yaw),-d.x*sin(yaw)+d.y*cos(yaw));
-	float left=length(vec2((d.x-.028)/.026,(d.y+.002)/.083));
-	float right=length(vec2((d.x+.028)/.025,(d.y-.002)/.078));
-	return 1.-smoothstep(.66,1.15,min(left,right));
+	float left=length(vec2((d.x-.040)/.038,(d.y+.004)/.108));
+	float right=length(vec2((d.x+.040)/.038,(d.y-.005)/.098));
+	return 1.-smoothstep(.65,1.22,min(left,right));
 }
-float tracks(vec2 p,vec2 at,float yaw) {
-	vec2 along=vec2(sin(yaw),cos(yaw)), across=vec2(cos(yaw),-sin(yaw));
-	return max(max(cloven(p,at+along*.30+across*.20,yaw),cloven(p,at+along*.30-across*.20,yaw)),
-		max(cloven(p,at-along*.28+across*.20,yaw),cloven(p,at-along*.28-across*.20,yaw)));
+float tracks(vec2 p,vec4 front,vec4 back,float yaw,float outline) {
+	return max(max(cloven(p,front.xy,yaw,outline),cloven(p,front.zw,yaw,outline)),
+		max(cloven(p,back.xy,yaw,outline),cloven(p,back.zw,yaw,outline)));
 }
 void vertex(){ local_p=VERTEX; hill_n=NORMAL; }
 void fragment() {
-	vec3 base = pow(max(COLOR.rgb,vec3(.002)),vec3(2.1));
-	float shelf = smoothstep(-.42,-.015,local_p.y);
-	float ledge = smoothstep(.70,.966,normalize(hill_n).y);
-	float weather = grit(local_p.xz*.49);
-	float snow=clamp(shelf + (1.-shelf)*smoothstep(.16,.79,ledge*.78+weather*.34),0.,1.);
-	float fine = grit(local_p.xz*43. + local_p.y*18.0);
-	float ridge = grit(vec2(local_p.x * 2.7+local_p.z*3.7, local_p.y*10.4));
-	float large = grit(local_p.xz*2.2);
-	float worn = smoothstep(.52,.80,large)*smoothstep(.91,2.06,local_p.z);
-	float rock_chip = grit(vec2(local_p.x*3.2+local_p.z*4.3,local_p.z*4.8-local_p.y*1.1));
-	base = mix(vec3(.18,.19,.23)*(0.64+rock_chip*.66),base,snow);
-	float grit_amount = mix(.21,.09,snow);
-	base = mix(base,vec3(.45,.42,.39),worn*snow*.47);
-	float print = tracks(local_p.xz,vec2(1.20,2.11),.38)*hoof_disturbance_0+
-		tracks(local_p.xz,vec2(5.35,2.11),-.36)*hoof_disturbance_1;
-	ALBEDO = base*(.94+(fine-.50)*grit_amount+(ridge-.50)*mix(.39,.08,snow))*(1.-clamp(print*snow*.43,0.,.45));
-	ROUGHNESS = .91;
+	vec3 p=local_p;
+	vec3 norm=normalize(hill_n);
+	vec3 tri=pow(abs(norm),vec3(4.));
+	tri/=max(dot(tri,vec3(1.)),.001);
+	vec3 rock_scan=texture(stratum_color,p.zy*.77).rgb*tri.x+
+		texture(stratum_color,p.xz*.77).rgb*tri.y+texture(stratum_color,p.xy*.77).rgb*tri.z;
+	float stone_h=texture(stratum_relief,p.zy*.77).r*tri.x+
+		texture(stratum_relief,p.xz*.77).r*tri.y+texture(stratum_relief,p.xy*.77).r*tri.z;
+	vec2 slip=vec2(p.x*.91+p.z*.31,p.z*.93-p.x*.22);
+	float wind=grit(slip*vec2(.63,1.33));
+	float crevices=grit(slip*vec2(2.9,4.4));
+	float ripple=.5+.5*sin(slip.y*21.+grit(slip*2.1)*8.);
+	float crystal=grit(p.xz*63.);
+	float wear=grit(slip*.98);
+	float upper=smoothstep(.57,.95,norm.y);
+	float lee=smoothstep(.28,.70,wind)*smoothstep(.08,.64,crevices);
+	float snow=smoothstep(.42,.73,upper*.64+lee*.29+.13*stone_h);
+	// Shallow, wind-stripped mineral pockets stay sparse across the top.
+	float gravel=smoothstep(.61,.83,wear+crevices*.20)*smoothstep(.06,.30,norm.y);
+	snow *= 1.-gravel*.73;
+	float scan=dot(rock_scan,vec3(.2126,.7152,.0722));
+	float bed=.5+.5*sin((p.y*.71+p.x*.18-p.z*.12)*31.+stone_h*5.);
+	vec3 footing=texture(footing_color,slip*.93).rgb;
+	vec3 rocky=mix(vec3(.098,.109,.128),vec3(.30,.27,.24),.41+.51*scan)*(.74+.24*bed+.21*stone_h);
+	rocky=mix(rocky,footing*.59,smoothstep(.25,.83,crevices)*.40);
+	vec3 soil=mix(vec3(.18,.145,.102),vec3(.37,.299,.19),wear*.67+crevices*.25);
+	vec2 snow_coords=slip*vec2(1.18,1.64);
+	vec3 authored=texture(wind_snow_color,snow_coords).rgb;
+	float granules=texture(wind_snow_height,snow_coords).r;
+	vec3 powder=mix(vec3(.63,.70,.77),vec3(.82,.85,.90),wind)*(.87+.10*ripple+.05*crystal+.11*granules);
+	powder=mix(powder,authored*.91,.48);
+	vec3 live=mix(mix(rocky,soil,gravel*.79),powder,snow);
+	float print=tracks(p.xz,prints_0_front,prints_0_back,.38,1.)*hoof_disturbance_0+
+		tracks(p.xz,prints_1_front,prints_1_back,-.36,1.)*hoof_disturbance_1;
+	float rim=tracks(p.xz,prints_0_front,prints_0_back,.38,.73)*hoof_disturbance_0+
+		tracks(p.xz,prints_1_front,prints_1_back,-.36,.73)*hoof_disturbance_1;
+	ALBEDO=live*(1.-clamp(print*snow*.58,0.,.58))+vec3(.14,.155,.18)*snow*max(0.,rim-print);
+	ROUGHNESS=mix(.88,.97,snow);
+	float relief=mix(stone_h*.036+bed*.003,granules*.022+crystal*.0004+ripple*.0042,snow)-print*.015+max(0.,rim-print)*.003;
+	vec3 dx=dFdx(VERTEX),dy=dFdy(VERTEX),n=normalize(NORMAL);
+	vec3 sx=cross(dy,n), sy=cross(n,dx);
+	float det=dot(dx,sx);
+	NORMAL=normalize(max(abs(det),.000001)*n-sign(det)*(dFdx(relief)*sx+dFdy(relief)*sy));
 }
 """
 	var sm := ShaderMaterial.new()
 	sm.shader = sh
+	sm.set_shader_parameter("stratum_color",preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp"))
+	sm.set_shader_parameter("footing_color",preload("res://assets/textures/cloud_dock_stone/footing_albedo.webp"))
+	sm.set_shader_parameter("wind_snow_color",preload("res://assets/textures/painted/snow.png"))
+	sm.set_shader_parameter("wind_snow_height",preload("res://assets/textures/painted/snow_h.png"))
+	sm.set_shader_parameter("stratum_relief",preload("res://assets/textures/cloud_dock_stone/headwall_relief.webp"))
 	return sm
+
 
 func _peak_marker(parent: Node3D) -> void:
 	var marker := Node3D.new()
@@ -886,32 +1008,101 @@ func _peak_marker(parent: Node3D) -> void:
 	finial.position.y = 2.8
 	marker.add_child(finial)
 	_pennant = MeshInstance3D.new()
-	_pennant.position.y = 2.59
-	var face := SurfaceTool.new()
-	face.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var red := Color("#af483c")
-	var scarlet := Color("#dc6545")
-	var a := Vector3.ZERO
-	var b := Vector3(.46,-.046,.16)
-	var c := Vector3(.91,-.092,.035)
-	var d := Vector3(1.32,-.15,-.13)
-	var tail := Vector3(1.07,-.24,-.03)
-	var lower := Vector3(1.31,-.35,-.17)
-	var e := Vector3(.90,-.39,.025)
-	var f := Vector3(.45,-.43,.13)
-	var g := Vector3(0,-.52,0)
-	_face(face,a,g,b,red);_face(face,b,g,f,scarlet)
-	_face(face,b,f,c,scarlet);_face(face,c,f,e,red)
-	_face(face,c,e,tail,scarlet);_face(face,c,tail,d,red);_face(face,tail,e,lower,red)
-	face.generate_normals()
-	var fabric := StandardMaterial3D.new()
-	fabric.cull_mode = BaseMaterial3D.CULL_DISABLED
-	fabric.vertex_color_use_as_albedo = true
-	fabric.vertex_color_is_srgb = true
-	fabric.roughness = .94
-	_pennant.mesh = face.commit()
-	_pennant.material_override = fabric
+	_pennant.name = "PinnedWovenSummitPennant"
+	_pennant.position = Vector3(.038,2.64,0.)
+	var cloth := SurfaceTool.new()
+	cloth.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const COLS := 32
+	const ROWS := 12
+	for u in COLS:
+		for v in ROWS:
+			var a := Vector2(float(u)/COLS,float(v)/ROWS)
+			var b := Vector2(float(u+1)/COLS,float(v)/ROWS)
+			var c := Vector2(float(u+1)/COLS,float(v+1)/ROWS)
+			var d := Vector2(float(u)/COLS,float(v+1)/ROWS)
+			for uv: Vector2 in [a,b,c,a,c,d]:
+				cloth.set_uv(uv)
+				cloth.set_normal(Vector3.BACK)
+				cloth.add_vertex(Vector3(uv.x*1.65,-uv.y*.68,0.))
+	cloth.index()
+	_pennant.mesh = cloth.commit()
+	# GPU-style pinned cloth: the seam has zero displacement and gusts
+	# travel down the woven sheet as folds, not as a rigid transform.
+	_pennant_fabric = _woven_cloth()
+	_pennant.material_override = _pennant_fabric
+	_pennant.custom_aabb = AABB(Vector3(-.06,-1.18,-.74),Vector3(1.87,1.51,1.48))
 	marker.add_child(_pennant)
+	for y in [2.59,2.08]:
+		var lashing := MeshInstance3D.new()
+		var ring := TorusMesh.new()
+		ring.inner_radius = .039
+		ring.outer_radius = .061
+		ring.ring_segments = 12
+		ring.rings = 8
+		ring.material = wood
+		lashing.mesh = ring
+		lashing.position.y = y
+		marker.add_child(lashing)
+
+func _woven_cloth() -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode cull_disabled;
+uniform float gust_clock=0.;
+varying vec3 folds_world;
+float cloth_gust() {
+	return .59+.25*sin(gust_clock*2.09)+.14*sin(gust_clock*4.4+.7);
+}
+vec3 drape(vec2 uv) {
+	float u=uv.x, v=uv.y;
+	float wind=cloth_gust();
+	float env=u*u*(3.-2.*u);
+	float flag_edge=smoothstep(.73,1.,u);
+	float notch=(1.-abs(v*2.-1.))*.28*flag_edge;
+	float fold=sin(u*9.5-gust_clock*(4.8+wind*.75)+v*2.75)*(.078+.093*wind);
+	float hem=sin(u*24.7-gust_clock*8.47+v*4.6)*.042*flag_edge;
+	float pleat=.044*sin(u*18.1-gust_clock*5.8-v*8.5);
+	float x=1.67*u-notch - env*(1.-wind)*.23 - env*fold*fold*.93;
+	float y=-.68*v+env*(-.31+.28*wind)+flag_edge*.085*(v-.35) +
+		env*sin(u*8.3-gust_clock*4.25+v*2.6)*.105;
+	float z=env*(fold+hem+pleat+.043*sin(v*11.-gust_clock*3.1));
+	return vec3(x,y,z);
+}
+void vertex() {
+	vec2 st=UV;
+	vec3 p=drape(st);
+	vec3 du=drape(st+vec2(.002,0.))-drape(st-vec2(.002,0.));
+	vec3 dv=drape(st+vec2(0.,.002))-drape(st-vec2(0.,.002));
+	VERTEX=p;
+	NORMAL=normalize(cross(dv,du));
+	folds_world=p;
+}
+void fragment() {
+	float warp=sin(UV.x*628.318);
+	float weft=sin(UV.y*402.12);
+	float weave=warp*weft;
+	float fleck=.64+.36*sin(UV.x*341.8+sin(UV.y*287.2)*2.8);
+	vec3 wool=mix(vec3(.17,.036,.023),vec3(.56,.104,.044),.84+weave*.054);
+	float seam=1.-smoothstep(.006,.021,min(UV.y,1.-UV.y));
+	float luff=1.-smoothstep(.027,.054,UV.x);
+	float trim=1.-smoothstep(.009,.016,abs(UV.y-.10));
+	trim=max(trim,1.-smoothstep(.009,.016,abs(UV.y-.90)));
+	wool=mix(wool,vec3(.72,.40,.14),trim*.74);
+	wool*=1.-.24*seam-.18*luff;
+	float x=UV.x-.47;
+	float peak=.59-.69*(.38-abs(x));
+	float ridge=(1.-smoothstep(.007,.014,abs(UV.y-peak)))*(1.-smoothstep(.22,.24,abs(x)));
+	wool=mix(wool,vec3(.90,.59,.25),ridge*.77);
+	ALBEDO=wool*(.94+.07*fleck+.025*weave);
+	ROUGHNESS=.95;
+	SPECULAR=.17;
+	BACKLIGHT=vec3(.12,.036,.017);
+}
+"""
+	var cloth := ShaderMaterial.new()
+	cloth.shader = sh
+	return cloth
 
 func _sky_material() -> ShaderMaterial:
 	var material := ShaderMaterial.new()

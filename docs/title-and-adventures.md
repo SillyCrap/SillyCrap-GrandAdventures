@@ -4,9 +4,16 @@ At launch, the title's independent Godot viewport shows a 2.18-second
 camera reveal that rises gently out of the snow grass on a continuous
 82 × 80 m summit. The dolly keeps following both characters playing
 across the letters after the menu appears.
-Stiffles and Larry kick up powder and leave cloven prints before hopping
-onto beveled sandstone title letters. Loose snow skims the ground. The
-wordmark uses the existing Cloud Dock rock scan for pitting and relief;
+Stiffles and Larry’s actual hoof bones stamp the packed snow when
+they make contact, darken the marks on push-off, and never stamp the
+stone title. Wind gradually fills the prints. The subdivided pennant
+folds in gusts while its stitched edge stays attached to the pole.
+
+The summit blends exposed bedding rock with wind-loaded drifts. It
+reuses the project’s Cliff and Gorge Town stone atlas derivatives,
+Cloud Dock rock scan and relief, and Snowbound Village rock/boulder
+pieces rather than importing another terrain pack. The wordmark uses
+the existing Cloud Dock rock scan for pitting and relief;
 the source mesh generator and font license are in `tools/title/`. Options appear at the
 end; A, Start, Enter, Space, or a click/tap can skip to the menu without
 selecting an option. The title loops a honey-jar gag afterward. The
@@ -39,8 +46,9 @@ are added.
 
 ## Title theme
 
-**Beyond the Ridgeline** is an original 30-second title score with
-bowed strings, horn, flute and restrained drums. It plays quietly
+**Beyond the Ridgeline** is an original 21.82-second, 132 BPM title
+loop. Its horn/flute hook rides over syncopated picked bass, dry drums
+and rim percussion rather than a slow pad. It plays quietly
 (-11 dB relative to the asset, before the player’s volume settings),
 continues in title Settings and stops on entering gameplay. Source:
 `tools/title/render_hilltop_theme.py`.

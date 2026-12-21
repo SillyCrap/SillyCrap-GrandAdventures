@@ -23,11 +23,21 @@ func run() -> void:
 		fail("Missing 3D letters, grass, or camera sweep");return
 	if screen._powder_puffs.size()!=2 or screen._ground_flurry.amount!=28 or not screen._ground_flurry.emitting:
 		fail("Both launch puffs and the bounded ground-drift emitter must exist");return
-	if screen._peak_ground.get_shader_parameter("hoof_disturbance_0")!=1.0 or screen._peak_ground.get_shader_parameter("hoof_disturbance_1")!=1.0:
+	if screen._peak_ground.get_shader_parameter("hoof_disturbance_0")<.90 or screen._peak_ground.get_shader_parameter("hoof_disturbance_1")<.90:
 		fail("Both launch pads must show hoof scuffs after the hops");return
 	var hill := screen.find_child("ContinuousTitleHill",true,false) as MeshInstance3D
 	if hill==null or hill.mesh.get_aabb().size.x<70.0 or hill.mesh.get_aabb().size.z<65.0:
 		fail("Title ground must extend across the frame as one connected hillside");return
+	if screen._hoof_stamps[0].size()!=4 or screen._hoof_stamps[1].size()!=4:
+		fail("All eight distinct launch bones must register ground contacts");return
+	for stamps in screen._hoof_stamps:
+		if stamps[0].distance_to(stamps[3])<.25:
+			fail("Stamp centers must follow separated live hoof positions");return
+	var cloth := screen.find_child("PinnedWovenSummitPennant",true,false) as MeshInstance3D
+	if cloth==null or cloth.mesh.surface_get_array_len(0)!=(32+1)*(12+1):
+		fail("The title flag must be a subdivided woven cloth, not a rigid billboard");return
+	if screen.find_child("LeewardBedrock",true,false)==null or screen.find_child("EmbeddedSummitScree",true,false)==null:
+		fail("Both original terrain art batches must be integrated into the hill");return
 	var letter_top := (letters.global_transform*letters.mesh.get_aabb()).end.y
 	if absf(screen._stiffles.position.y-letter_top)>.015 or absf(screen._larry.position.y-letter_top)>.015:
 		fail("Both characters must finish the intro standing atop the text");return
@@ -86,6 +96,12 @@ func run() -> void:
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("title-intro-portrait.png")
+	var before := float(screen._pennant_fabric.get_shader_parameter("gust_clock"))
+	screen._process(12.0)
+	if screen._peak_ground.get_shader_parameter("hoof_disturbance_0")>.02 or screen._peak_ground.get_shader_parameter("hoof_disturbance_1")>.02:
+		fail("Wind renewal should gradually fill the impressions");return
+	if float(screen._pennant_fabric.get_shader_parameter("gust_clock"))<=before:
+		fail("Cloth gusts should keep moving past the menu reveal");return
 	screen.hide()
 	if screen._stage.render_target_update_mode != SubViewport.UPDATE_DISABLED or screen.is_processing() or screen._stage.process_mode != Node.PROCESS_MODE_DISABLED:
 		fail("Title render keeps ticking after gameplay starts");return
@@ -101,7 +117,7 @@ func run() -> void:
 		fail("Skip must consume exactly the first intro input");return
 	second.queue_free()
 	await process_frame
-	print("TITLE QA PASS: continuous hill, cinema carries into menu, on-letter antics, grass/powder, portrait and desktop, one-shot skip, all local seats and dormant theater")
+	print("TITLE QA PASS: eroded hill, asset rocks, 429-vertex pinned cloth, 8 real hoof contacts and refill, menu orbit, desktop and portrait")
 	quit()
 func fail(message: String) -> void:
 	printerr(message)
