@@ -3,6 +3,7 @@ extends RefCounted
 ## Keep the original gate footprints, passage width and physical columns.
 const ART := preload("res://scripts/dock_harbor_art.gd")
 const CRAFT := preload("res://scripts/route_craft.gd")
+const FINISH := preload("res://scripts/jade_worked_finishes.gd")
 
 static func gateway(span: float, height: float, title: String) -> Node3D:
 	var root := Node3D.new()
@@ -11,10 +12,10 @@ static func gateway(span: float, height: float, title: String) -> Node3D:
 	root.add_child(art)
 	art.set_process(false)
 	var stone := CRAFT.material("stone")
-	var timber := ART._finish(Color("#523733"),.88)
-	var oxblood := ART._finish(Color("#6b3f38"),.78)
-	var rubbed := ART._finish(Color("#9d7355"),.82)
-	var ink := ART._finish(Color("#2c443b"),.82)
+	var timber := FINISH.get_finish("lintel")
+	var oxblood := FINISH.get_finish("pillar")
+	var rubbed := FINISH.get_finish("rubbed")
+	var ink := FINISH.get_finish("plaque")
 	var roof_tile := Mats.roof("grey")
 	var xs := [-span/2.0,-span/6.0,span/6.0,span/2.0]
 	for i in 4:
@@ -92,13 +93,13 @@ static func _capital(art,at:Vector3,wood:Material,cut:Material,scale_:float)->vo
 ## and small raised ends. Slate ridges and white side walls follow the
 ## actual house section rather than piling unrelated boxes onto the roof.
 static func fire_gables(root: Node3D, w: float, d: float, eave: float,
-		rise: float, lime: Material, tile: Material) -> void:
+		rise: float, lime: Material, _tile: Material) -> void:
 	var art:=ART.new()
 	art.name = "CappedHorseHeadGables"
 	root.add_child(art)
 	art.set_process(false)
-	var soot := ART._finish(Color("#3d484c"),.87)
-	var mortar := ART._finish(Color("#a49d87"),.96)
+	var soot := FINISH.get_finish("cap")
+	var mortar := FINISH.get_finish("mortar")
 	var tiers:=[.56,1.08,rise+.35,1.08,.56]
 	for side:float in [-1,1]:
 		var x := side*(w*.50+.31)

@@ -27,7 +27,7 @@ const Bores := preload("res://scripts/jade_bores.gd")
 const Line := preload("res://scripts/jade_long_line.gd")
 var outside: Array[Node3D] = []
 const CAVE_ROCK := preload("res://scripts/cave_rock_finish.gd")
-var _rail: StandardMaterial3D
+const FINISH := preload("res://scripts/jade_worked_finishes.gd")
 
 
 func build(owner, high: HighMountain) -> Node3D:
@@ -469,20 +469,8 @@ func _cave_stone() -> ShaderMaterial:
 
 
 func _rails_mat() -> StandardMaterial3D:
-	if _rail == null:
-		_rail=StandardMaterial3D.new()
-		_rail.albedo_color=Color(0.42,0.35,0.28)
-		_rail.vertex_color_use_as_albedo=true
-		_rail.metallic=0.69
-		_rail.roughness=0.54
-		_rail.cull_mode=BaseMaterial3D.CULL_DISABLED
-	return _rail
+	return FINISH.get_finish("rail")
 
 
 func _tread() -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_texture=Mats.wood_texture()
-	m.roughness=0.86
-	m.cull_mode=BaseMaterial3D.CULL_DISABLED
-	m.vertex_color_use_as_albedo=true
-	return m
+	return FINISH.get_finish("sleepers")
