@@ -121,6 +121,11 @@ func run() -> void:
 	check(is_instance_valid(falls) and falls.has_node("BridgewardMist/Mist") and
 		falls.get_meta("front_toward_bridge",Vector3.ZERO).dot((LAND.BRIDGE_SOUTH.lerp(LAND.BRIDGE_NORTH,.5)-inlet).slide(Vector3.UP).normalized())>.8,
 		"the curtain faces the bridge and the spray drifts into the crossing")
+	var escarpment:=falls.get_node_or_null("HighLakeFracturedEscarpment") if is_instance_valid(falls) else null
+	check(is_instance_valid(escarpment) and escarpment.get_meta("rock_buttresses",0)>=8 and
+		escarpment.get_meta("grounded_roots",0)>=104 and escarpment.get_meta("kit_talus_groups",0)>=4 and
+		escarpment.find_children("*","CollisionObject3D",true,false).is_empty(),
+		"fractured foreground cliffs are rooted with reused talus and do not alter the playable route")
 	var lanterns:=zone.get_node_or_null("SnowyBridgePathLanterns")
 	check(is_instance_valid(lanterns) and lanterns.get_meta("path_lantern_count",0)>=12 and
 		lanterns.has_node("DriftedSnowAtThePathEdges"),"path lanterns and drift banks line both approaches")

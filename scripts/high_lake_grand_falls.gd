@@ -85,53 +85,9 @@ func build(terrain) -> Node3D:
 	add_child(sheet)
 	set_meta("wetted_rows",wetted_rows)
 	set_meta("front_toward_bridge",BRIDGE_FACING)
-	_rockwork(terrain)
+	add_child(preload("res://scripts/high_lake_escarpment.gd").new().build(terrain))
 	_impact()
 	return self
-
-func _rockwork(terrain) -> void:
-	var st:=SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# Dark downhill fracture on either side of the existing ice-fed head.
-	# These are rooted in the graded land, never in the crossing corridor.
-	for i in range(0,5):
-		var center:Vector3=LAND.FLOW[i]
-		var d:Vector3=LAND.FLOW[i+1]-center
-		var across:=Vector2(-d.z,d.x).normalized()
-		for side in [-1.,1.]:
-			var offset:=lerpf(5.6,10.8,smoothstep(0.,4.,float(i)))
-			var at:Vector2=Vector2(center.x,center.z)+across*float(side)*offset
-			if LAND.footway(at).x<12.0: continue
-			# Keep the broad eastern sightline open below the crest.
-			if i>1 and at.x>center.x+1.0:continue
-			_stack_rock(st,terrain,at,2.35+float(i)*.32,1.6+1.3*sin(float(i)*.83+1.0),i*2.8+side)
-	st.generate_normals()
-	var node:=MeshInstance3D.new()
-	node.name="SnowpackSourceShoulders"
-	node.mesh=st.commit()
-	node.material_override=Mats.snowy(Mats.stone_texture(),1.66,.44,Color("#a8adb4"),true,.91,.63)
-	add_child(node)
-
-func _stack_rock(st:SurfaceTool,terrain,at:Vector2,r:float,h:float,seed:float)->void:
-	const N:=9
-	var pts:=PackedVector3Array()
-	var y:float=terrain.land_face_y(at.x,at.y)
-	for ring in 3:
-		for j in N:
-			var a:=j*TAU/N
-			var radius:=r*(.84+.15*sin(j*4.21+seed))
-			var t:=float(ring)*.5
-			var p := at+Vector2(cos(a),sin(a))*radius*lerpf(1.20,.57,t)+Vector2(.43,-.38)*t
-			var ground:float=terrain.land_face_y(p.x,p.y)
-			var ry:=lerpf(ground-.47,maxf(ground+.07,y+h)+sin(j*2.61+seed)*.26,t)
-			pts.append(Vector3(p.x,ry,p.y))
-	var apex := Vector3(at.x+.33,y+h+.26,at.y-.33)
-	for j in N:
-		var n:=(j+1)%N
-		for k in [j,n,j+N,n,n+N,j+N,j+N,n+N,j+N*2,n+N,n+N*2,j+N*2]:
-			var v:=pts[k];st.set_uv(Vector2(v.x,v.z));st.add_vertex(v)
-		for v in [pts[j+N*2],pts[n+N*2],apex]:
-			st.set_uv(Vector2(v.x,v.z));st.add_vertex(v)
 
 func _impact() -> void:
 	var at:Vector3=LAND.FLOW[5]+Vector3(0.76,.18,.25)

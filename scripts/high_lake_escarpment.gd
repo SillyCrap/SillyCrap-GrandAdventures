@@ -1,0 +1,191 @@
+extends Node3D
+## World-space rock on either side of the meltwater cut. Use the same cues
+## as the winter mountain behind it: broken vertical slabs, uneven ledges,
+## and snow in shelves and gullies instead of a smooth white skin.
+const LAND := preload("res://scripts/high_lake_landform.gd")
+const STONE := preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp")
+const RELIEF := preload("res://assets/textures/cloud_dock_stone/headwall_relief.webp")
+const SNOW := preload("res://assets/shared/world_detail/snow_02_color.webp")
+const BANDS := [0.0,.17,.23,.38,.45,.57,.63,.81,.88,1.0]
+# East-facing front center, across half width, rise above the toe, back lean,
+# crown relief and seed. Stagger forms so joints do not line up like bricks.
+const BUTTRESSES := [
+	[Vector3(-111.0,157.4,-807.9),9.7,23.1,8.2,4.7,2.75],
+	[Vector3(-103.9,158.6,-800.7),10.3,17.2,6.0,3.9,7.10],
+	[Vector3(-112.9,158.2,-816.0),3.2,10.2,4.0,2.8,1.45],
+	[Vector3(-104.8,166.1,-850.1),8.3,22.1,7.2,4.0,4.70],
+	[Vector3(-105.0,162.7,-861.4),12.7,25.5,10.4,5.8,6.92],
+	[Vector3(-117.8,174.7,-851.4),4.2,17.4,7.3,4.2,11.20],
+	[Vector3(-126.2,178.5,-852.8),7.8,19.8,9.0,5.8,5.63],
+	[Vector3(-139.1,176.6,-874.8),11.2,24.1,10.0,6.0,4.20],
+	[Vector3(-87.7,162.3,-852.0),5.7,14.8,4.7,2.8,6.21],
+]
+const TALUS := [
+	[Vector2(-100.1,-808.9),"rocks_a",4.9,.43],
+	[Vector2(-97.4,-806.0),"rocks_c",3.7,1.5],
+	[Vector2(-104.6,-813.1),"rocks_b",3.4,2.8],
+	[Vector2(-102.4,-842.9),"rocks_d",3.1,.77],
+	[Vector2(-101.3,-846.6),"boulders",4.5,2.9],
+	[Vector2(-97.2,-854.3),"rocks_a",4.4,1.2],
+]
+
+func build(terrain) -> Node3D:
+	name="HighLakeFracturedEscarpment"
+	var stone:=SurfaceTool.new()
+	stone.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var buried:=0
+	for row:Array in BUTTRESSES:
+		buried+=_buttress(stone,terrain,row)
+	stone.index()
+	stone.generate_normals()
+	var body:=MeshInstance3D.new()
+	body.name="GlacialRockFaces"
+	body.mesh=stone.commit()
+	var sh:=Shader.new()
+	sh.code=SHADE
+	var finish:=ShaderMaterial.new()
+	finish.shader=sh
+	finish.set_shader_parameter("rock_scan",STONE)
+	finish.set_shader_parameter("rock_relief",RELIEF)
+	finish.set_shader_parameter("powder",SNOW)
+	body.material_override=finish
+	add_child(body)
+	var props:=0
+	for row:Array in TALUS:
+		var p:Vector2=row[0]
+		if LAND.sample(p,LAND.FLOW).x<6.7 or LAND.footway(p).x<9.:continue
+		var at:=Vector3(p.x,terrain.land_face_y(p.x,p.y)-.16,p.y)
+		if Kit.place(self,row[1],at,row[3],row[2],"",.76):props+=1
+	set_meta("rock_buttresses",BUTTRESSES.size())
+	set_meta("grounded_roots",buried)
+	set_meta("kit_talus_groups",props)
+	return self
+
+func _buttress(st:SurfaceTool,terrain,row:Array)->int:
+	var center:Vector3=row[0]
+	var width:float=row[1]
+	var rise:float=row[2]
+	var lean:float=row[3]
+	var broken:float=row[4]
+	var seed:float=row[5]
+	const COLS:=13
+	var rows:Array[PackedVector3Array]=[]
+	for j in BANDS.size():
+		var band:float=BANDS[j]
+		var section:=PackedVector3Array()
+		for i in COLS:
+			var u:=lerpf(-1.,1.,float(i)/float(COLS-1))
+			var off:=sin(i*2.21+seed)*.49+cos(i*1.32+seed)*.25
+			var z:=center.z+width*u*(1.-band*.24)+band*1.9*sin(seed)
+			var fracture:=cos(i*2.64+seed)*.74 + .41*sin(i*.92+seed)
+			var exposed:=sin(PI*float(i)/(COLS-1))
+			var step:=(.67+.68*sin(i*.96+j*1.12+seed)) if j in [1,3,5,7] else (-.36 if j in [2,4,6,8] else 0.)
+			var x:=center.x-lean*band+exposed*(2.55+fracture+step)-1.75*absf(u)
+			var y:=center.y+rise*band+(sin(i*.87+j*.23+seed)*1.45+off*.5)*smoothstep(0.,.23,band)
+			y+=pow(band,3.)*broken*(.58*cos(u*3.65+seed)+off*.12)
+			if j==0:
+				y=minf(y,terrain.land_face_y(x,z)-.85)
+			if i==0 or i==COLS-1:
+				x-=2.1
+				if j>0:y=lerpf(y,terrain.land_face_y(x,z)-.14,.50)
+			section.append(Vector3(x,y,z))
+		# Buried rear returns and an uneven crest, not an open billboard.
+		for index in [COLS-1,0]:
+			var v:=section[index]
+			v.x-=4.7+3.3*band
+			v.y=minf(v.y+.25,terrain.land_face_y(v.x,v.z)-.34)
+			section.append(v)
+		rows.append(section)
+	for j in rows.size()-1:
+		for i in rows[j].size():
+			var k:=(i+1)%rows[j].size()
+			var a:=rows[j][i]; var b:=rows[j][k]
+			var c:=rows[j+1][i];var d:=rows[j+1][k]
+			var front:=Vector3.RIGHT if i<COLS-1 else (Vector3.LEFT if i==COLS else (Vector3.BACK if i==COLS-1 else Vector3.FORWARD))
+			var crack:=.46+.54*sin(i*5.2+seed)*sin(j*.68+1.7)
+			var tint:=Color(clampf(crack,.0,1.),.76 if j in [1,3,5,7] else .18,0.,1.)
+			_fractured_face(st,a,b,c,front,tint)
+			_fractured_face(st,b,d,c,front,tint)
+	var crown:PackedVector3Array=rows.back()
+	var cap:=PackedVector3Array()
+	for i in COLS:
+		var p:=crown[i]
+		p.x-=.75+1.35*pow(absf(sin(seed+i*.54)),1.8)
+		p.y-=.49+.48*absf(cos(seed+i*.97))
+		cap.append(p)
+	for i in COLS-1:
+		var back:Vector3=cap[i].lerp(cap[i+1],.5)-Vector3(5.1,1.8,0.)
+		back.y=minf(back.y,terrain.land_face_y(back.x,back.z)-.4)
+		var cap_mask:=.28+.60*pow(absf(sin(seed+i*.64)),1.3)
+		var cap_tint:=Color(.3,.84,cap_mask,1.)
+		_fractured_face(st,crown[i],crown[i+1],cap[i],Vector3.UP,cap_tint)
+		_fractured_face(st,crown[i+1],cap[i+1],cap[i],Vector3.UP,cap_tint)
+		_tri(st,cap[i],cap[i+1],back,Vector3.UP,Color(.3,.94,0.,1.))
+	return COLS
+
+func _fractured_face(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,face:Vector3,tint:Color)->void:
+	if maxf(a.distance_to(b),maxf(a.distance_to(c),b.distance_to(c)))<1.1:
+		_tri(st,a,b,c,face,tint)
+		return
+	var edges:=[a,a.lerp(b,.5),b,b.lerp(c,.5),c,c.lerp(a,.5)]
+	var n:=(c-a).cross(b-a).normalized()
+	if n.dot(face)<0.:n=-n
+	var core:=(a+b+c)/3.
+	var seed:=core.x*.61+core.y*.78+core.z*.42
+	core+=n*(.20*sin(seed*2.7)+.13*cos(seed*.58))
+	for i in edges.size():
+		var v:=tint
+		v.r=clampf(v.r+.18*sin(float(i)*2.3+seed),0.,1.)
+		_tri(st,edges[i],edges[(i+1)%edges.size()],core,face,v)
+
+func _tri(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,face:Vector3,tint:Color)->void:
+	if (c-a).cross(b-a).dot(face)<0.:
+		var swap:=b;b=c;c=swap
+	st.set_smooth_group(-1)
+	for p:Vector3 in [a,b,c]:
+		st.set_color(tint)
+		st.add_vertex(p)
+
+const SHADE := """
+shader_type spatial;
+render_mode diffuse_burley,cull_disabled;
+uniform sampler2D rock_scan:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
+uniform sampler2D rock_relief:filter_linear_mipmap_anisotropic,repeat_enable;
+uniform sampler2D powder:source_color,filter_linear_mipmap,repeat_enable;
+varying vec3 wp;
+varying vec3 wn;
+float hashp(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.54); }
+float field(vec2 p) {
+	vec2 i=floor(p),f=fract(p);
+	f=f*f*(3.-2.*f);
+	return mix(mix(hashp(i),hashp(i+vec2(1,0)),f.x),mix(hashp(i+vec2(0,1)),hashp(i+1.),f.x),f.y);
+}
+void vertex(){wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;wn=normalize(MODEL_NORMAL_MATRIX*NORMAL);}
+void fragment(){
+	float wind=field(wp.xz*.21+vec2(wp.y*.079,2.1));
+	float stone=field(vec2(wp.z*.19,wp.y*.41));
+	vec3 weight=pow(abs(normalize(wn)),vec3(3.));
+	weight/=max(dot(weight,vec3(1.)),.001);
+	vec2 face=vec2(wp.z+wp.y*.25,-wp.y)*.19;
+	vec3 rock=texture(rock_scan,face).rgb*weight.x+
+		texture(rock_scan,wp.xz*.19).rgb*weight.y+texture(rock_scan,wp.xy*.19).rgb*weight.z;
+	float freckle=field(vec2(wp.z,wp.y)*1.9+wp.x*.51);
+	rock=rock*vec3(1.06,1.025,1.02)*(.82+stone*.35+freckle*.15);
+	rock=mix(rock,rock*.69,COLOR.r*.24);
+	float shelf=max(wn.y,0.);
+	float frost=field(vec2(wp.z*.49,wp.y*.34)+wp.x*.32);
+	float snow=smoothstep(.42,.79,shelf+(wind-.53)*.36+(COLOR.g-.43)*.15);
+	snow*=smoothstep(.35,.77,wind*.53+frost*.47);
+	float powder_catch=smoothstep(.48,.82,COLOR.b)*smoothstep(.25,.75,shelf+.23);
+	snow=max(snow,powder_catch*(.62+.38*frost));
+	float dust = texture(powder,wp.xz*.39).r;
+	ALBEDO=mix(rock,vec3(.75,.81,.89)*(.83+.18*dust),snow);
+	vec2 bump=texture(rock_relief,face).rg*2.-1.;
+	vec3 tangent=normalize(cross(vec3(0.,1.,0.),wn)+vec3(.0001));
+	vec3 across=normalize(cross(wn,tangent));
+	vec3 relief=tangent*bump.x+across*bump.y;
+	NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(relief*(1.-snow)*.31,0.)).xyz);
+	ROUGHNESS=mix(.84,.97,snow);
+	SPECULAR=mix(.26,.16,snow);
+}
+"""

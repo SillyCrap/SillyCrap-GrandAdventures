@@ -30,7 +30,11 @@ the source, outside the neighboring mine and Gloom Wharf approaches.
 A distant 2D layer reuses the NPS winter Grand Teton photograph already
 credited in [the scenic asset sources](../assets/scenery/alf_east_parallax/SOURCES.md).
 It has no collision; the 3D ridge, feeder, plunge pool and bridge stay real
-and depth-occlude it. A small wind-borne spray plume drifts to the bridge,
+and depth-occlude it. The exposed 3D walls use uneven bedrock shelves,
+fractured buttresses, patchy snow on ledges and reused rock-kit talus.
+Their scanned stone and powdered snow come from the existing asset bank.
+The new faces are render geometry, with the original terrain still governing
+collision. A small wind-borne spray plume drifts to the bridge,
 and positional falls audio reaches the crossing. The bridge remains dry
 for gameplay; the under-bridge channel still carries water east.
 
