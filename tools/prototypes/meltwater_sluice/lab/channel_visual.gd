@@ -1,7 +1,8 @@
 extends Node3D
 ## Draws the lab's sampled water as a surface separate from the conserved solver.
-const SOLVER := preload("res://meltwater_solver.gd")
-const WATER_SHADER := preload("res://moving_water.gdshader")
+const SOLVER := preload("meltwater_solver.gd")
+const WATER_SHADER := preload("moving_water.gdshader")
+const SUBMERGED_GRAVEL := preload("submerged_gravel.gdshader")
 const GATE := SOLVER.DX*.5
 const X_MIN := -1.1
 const X_MAX := 12.10
@@ -11,10 +12,17 @@ var held_surface: MeshInstance3D
 var reach_surface: MeshInstance3D
 var crossing_surface: MeshInstance3D
 var water_mat: ShaderMaterial
+var bed_mat: ShaderMaterial
 var water_clock := 0.0
 var flows_colored := 0
 var wet_reach := 0.0
 var gate_sheet := false
+var impact_origin:=Vector2.ZERO
+var impact_age:=10.0
+var impact_gain:=0.0
+var update_period:=1.0/24.0
+var bank_inner_extent:=1.89
+var bank_outer_extent:=1.89
 
 
 func build() -> void:
@@ -37,11 +45,25 @@ func _make_surface(label: String) -> MeshInstance3D:
 	return node
 
 
+func splash_at(hit: Vector3, strength: float) -> void:
+	impact_origin=Vector2(hit.x/scale.x,hit.z)
+	impact_age=0.0
+	impact_gain=clampf(strength,.15,1.0)
+
 func update(model, dt: float) -> void:
+	impact_age+=dt
+	water_mat.set_shader_parameter("impact_origin",impact_origin)
+	water_mat.set_shader_parameter("impact_age",impact_age)
+	water_mat.set_shader_parameter("impact_gain",impact_gain)
 	water_clock+=dt
-	if water_clock<1.0/24.0 and reach_surface.mesh.get_surface_count()>0:
+	if water_clock<update_period and reach_surface.mesh.get_surface_count()>0:
 		return
 	water_clock=0.0
+	var depth_a := Vector4(model.sample(0.).y,model.sample(model.cell_span).y,
+			model.sample(2.0*model.cell_span).y,model.sample(3.0*model.cell_span).y)
+	var depth_b := Vector4(model.sample(4.0*model.cell_span).y,model.sample(5.0*model.cell_span).y,0.0,0.0)
+	bed_mat.set_shader_parameter("depth_upper",depth_a)
+	bed_mat.set_shader_parameter("depth_lower",depth_b)
 	var gate_flow: float=absf(model.flow[0])
 	held_surface.visible=model.volume[0]>.03
 	gate_sheet=model.gate>.13 and gate_flow>.045 and model.volume[0]>.045
@@ -64,7 +86,7 @@ func _strip(node: MeshInstance3D, model, left: float, right: float, columns: int
 		var depth:=hydraulic.y
 		var current:=hydraulic.z
 		if mode==1 and depth>.025:
-			wet_reach=maxf(wet_reach,x-GATE)
+			wet_reach=maxf(wet_reach,(x-GATE)*scale.x)
 		for j in ROWS+1:
 			var t:=lerpf(-1.,1.,float(j)/ROWS)
 			var width:=_half_width(x,t)
@@ -99,15 +121,15 @@ func _state(model, x: float, mode: int) -> Vector3:
 		return model.sample(0.0)
 	if mode==2:
 		var high: Vector3=model.sample(0.0)
-		var low: Vector3=model.sample(SOLVER.DX)
+		var low: Vector3=model.sample(model.cell_span)
 		var t:=smoothstep(GATE-.048,GATE+.25,x)
 		var head:=lerpf(high.x,low.x,t)
 		return Vector3(head,lerpf(maxf(high.y,.03),maxf(low.y,.026),t),maxf(low.z,.5))
 	var i:=clampi(floori((x+.5*SOLVER.DX)/SOLVER.DX),1,SOLVER.N-1)
-	var a: Vector3=model.sample(i*SOLVER.DX)
+	var a: Vector3=model.sample(i*model.cell_span)
 	var offset:=x-i*SOLVER.DX
 	var j:=clampi(i+(-1 if offset<0. else 1),1,SOLVER.N-1)
-	var b: Vector3=model.sample(j*SOLVER.DX)
+	var b: Vector3=model.sample(j*model.cell_span)
 	# Preserve measured heads across the center of every cell. Blend the
 	# narrow boundary strips to hide the computational steps.
 	var buffer := .66 if minf(a.y,b.y)>.033 else .39
@@ -132,7 +154,7 @@ func _build_riverbed() -> void:
 		var k:=floori(at)
 		var h:=lerpf(SOLVER.BEDS[k],SOLVER.BEDS[mini(k+1,SOLVER.N-1)],at-k)
 		for j in ACROSS+1:
-			var z:=lerpf(-1.89,1.89,float(j)/ACROSS)
+			var z:=lerpf(-bank_inner_extent,bank_outer_extent,float(j)/ACROSS)
 			var edge:=absf(z)
 			var alpine:=smoothstep(.78,1.5,edge)
 			var front_gorge:=.78 if x<GATE else .46
@@ -144,13 +166,12 @@ func _build_riverbed() -> void:
 			st.add_vertex(Vector3(x,y,z))
 	_index_strip(st,LENGTH,ACROSS)
 	st.generate_normals()
-	var stone:=StandardMaterial3D.new()
-	stone.vertex_color_use_as_albedo=true
-	stone.roughness=.93
+	bed_mat=ShaderMaterial.new()
+	bed_mat.shader=SUBMERGED_GRAVEL
 	var land:=MeshInstance3D.new()
 	land.name="UnbrokenMeltwaterGravelBed"
 	land.mesh=st.commit()
-	land.material_override=stone
+	land.material_override=bed_mat
 	add_child(land)
 
 

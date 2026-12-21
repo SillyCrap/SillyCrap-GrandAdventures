@@ -2,6 +2,7 @@ extends Node3D
 ## Interactive isolated pilot. No shared world terrain, saves or navigation.
 const Water := preload("res://meltwater_solver.gd")
 const CHANNEL := preload("res://channel_visual.gd")
+const DISPLACED := preload("res://displaced_stone.gd")
 const GATE_X := Water.DX * 0.5
 const GATE_CLOSED_Y := 2.10
 const GATE_TRAVEL := 2.10
@@ -14,6 +15,7 @@ var gate_is_open := false
 var gate_body: AnimatableBody3D
 var wood: RigidBody3D
 var stream: Node3D
+var drops: Node3D
 var inlet: MeshInstance3D
 var outlet: MeshInstance3D
 var hud: Label
@@ -51,6 +53,8 @@ func _ready() -> void:
 	stream=CHANNEL.new()
 	add_child(stream)
 	stream.build()
+	drops=DISPLACED.new()
+	add_child(drops)
 	_solid(Vector3(-1.23,1.66,0),Vector3(.24,1.23,2.19),stone)
 	_solid(Vector3(12.21,.21,0),Vector3(.20,.57,2.22),stone)
 	_box(self,Vector3(-1.18,2.64,0),Vector3(.66,.52,.58),trim)
@@ -145,8 +149,11 @@ func _setup_float(wood_mat: Material, trim: Material) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_E:
-		toggle_gate()
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode==KEY_E:
+			toggle_gate()
+		elif event.keycode==KEY_R:
+			drops.drop(model)
 
 
 func _gate_click(_cam: Node, event: InputEvent, _at: Vector3, _normal: Vector3, _shape_id: int) -> void:
@@ -161,6 +168,7 @@ func toggle_gate() -> void:
 func _physics_process(dt: float) -> void:
 	model.gate = move_toward(model.gate,1.0 if gate_is_open else 0.0,dt*1.75)
 	gate_body.position.y = GATE_CLOSED_Y+model.gate*GATE_TRAVEL
+	drops.tick(model,stream,dt)
 	model.advance(dt)
 	_apply_float_forces()
 	_draw_water(dt)
@@ -197,5 +205,5 @@ func _draw_water(dt: float = 1.0/60.0) -> void:
 	inlet.scale.y = maxf(.01,2.55-source_bottom)
 	inlet.visible = model.inlet_now>0.0 and source_bottom<2.54
 	outlet.visible = model.volume[Water.N-1]>.03
-	hud.text = "MELTWATER SLUICE LAB    [ E / click gate ]\n%s   |   held %.2f m³   |   outlet %.2f m³" % [
+	hud.text = "MELTWATER SLUICE LAB   [ E gate · R drop stone ]\n%s   |   held %.2f m³   |   outlet %.2f m³" % [
 		"GATE OPEN" if gate_is_open else "GATE CLOSED", model.volume[0], model.outlet_total]

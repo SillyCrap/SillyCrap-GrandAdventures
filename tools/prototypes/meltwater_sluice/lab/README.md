@@ -36,3 +36,15 @@ recoverable roll/yaw instead of prescribing it. In desktop Godot 4.8:
 10.99 m wet reach, 7.93 m float travel, 13.70° roll and 15.26° yaw under
 the nudge, then upright settling; conservation error below 10⁻¹² m³.
 The lab does not establish live-map, phone frame-time, or LAN behavior.
+
+Press **R** to drop a granite stone into the headpool. A single impact
+emits a splash and ripple; the submerged stone displaces water without
+adding mass. Shallow water lets the bed and its moving caustics show through.
+
+```sh
+godot --headless --path tools/prototypes/meltwater_sluice/lab --fixed-fps 60 --script res://impact_qa.gd
+```
+
+The native test measured a 0.112 m rise, no change in water volume, and
+the original level after the stone was removed. The separate honey test
+project is an untuned copy, not a change to the game’s honey.
