@@ -87,7 +87,11 @@ static func laid_rope_finish() -> StandardMaterial3D:
 		for x in SIZE:
 			var u := TAU*float(x)/SIZE
 			var fibre := .60*sin(13.*u+v+.25*sin(3.*v))+.26*sin(23.*u-2.*v)+.14*sin(8.*u+3.*v)
-			grain.set_pixel(x,y,Color("#a38050").lerp(Color("#b59a6e"),fibre*.5+.5))
+			# Uneven dock grime darkens the hemp without making it black
+			# or painting obvious bands over the physical rope grooves.
+			var weather := .50+.25*sin(2.*v+sin(3.*u))+.15*cos(5.*u+3.*v)+.10*sin(u-4.*v)
+			var worn := clampf(.50+.36*fibre-.32*weather,.03,.89)
+			grain.set_pixel(x,y,Color("#443625").lerp(Color("#8b7758"),worn))
 			var bump := .5+fibre*.14
 			height.set_pixel(x,y,Color(bump,bump,bump,1.0))
 	height.bump_map_to_normal_map(1.65)
