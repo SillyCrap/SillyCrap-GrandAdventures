@@ -197,7 +197,7 @@ func _roost() -> void:
 		# looks into the actual six-nest room.
 		var glass := DOOR+Vector3(s*1.96,1.48,.112)
 		WINDOW_ROOMS.surround(frame,glass,1.00,.81,Basis.IDENTITY,paint,.075,.084)
-		WINDOW_ROOMS.add_pane(panes,glass,1.00,.81,Basis.IDENTITY,false,.78+s*.17,false,WINDOW_ROOMS.ROOST)
+		WINDOW_ROOMS.add_pane(panes,glass,1.00,.81,Basis.IDENTITY,false,.52,false,WINDOW_ROOMS.ROOST,s*1.96)
 		for y: float in [1.05,1.45,1.91]:
 			frame.box(DOOR+Vector3(s*1.96,y,.19),Vector3(1.12,.065,.065),beam)
 		# Raised straw nests along both sides leave a full-height central aisle.

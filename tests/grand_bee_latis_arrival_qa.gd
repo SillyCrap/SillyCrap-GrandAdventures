@@ -10,6 +10,9 @@ func run()->void:
 	var stock:=load("res://scenes/grand_bee_latis_overlook.tscn").instantiate() as Node3D
 	stock.set("grand_arrival_art",true)
 	scene.add_child(stock)
+	var glass:=stock.get_node("RecessedClosedGlass") as MeshInstance3D
+	assert(glass.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()==(28*6+7*2)*6)
+	assert(stock.has_node("SharedClosedInterior"))
 	var triangles:=0
 	var art_batches:=0
 	for meshes in stock.find_children("*","MeshInstance3D",true,false):

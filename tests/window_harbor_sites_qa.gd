@@ -27,6 +27,7 @@ func run()->void:
 		await physics_frame
 	view=main.players[0]
 	actor=main.stiffles
+	var windows=load("res://scripts/visual/window_rooms.gd")
 	var dock:=main.find_child("GoldRoofDispatchHall",true,false) as Node3D
 	var bear:=main.find_child("BearWharf",true,false) as Node3D
 	if dock==null or bear==null:
@@ -47,6 +48,11 @@ func run()->void:
 		for color:Color in colors:
 			assert(absf(color.g*4.-float(row[1]))<.03)
 		assert(panes.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+		var right:Vector3=Vector3.UP.cross(arr[Mesh.ARRAY_NORMAL][0])
+		var delta:Vector3=points[6]-points[0]
+		var span:float=windows.CONNECTED_SPANS[row[1]-2]
+		assert(absf((colors[6].a-colors[0].a)*span-right.dot(delta))<.024)
+		assert(is_equal_approx(colors[6].r,colors[0].r),"Both windows must show the same actor clock.")
 		for p:Vector3 in points:
 			if row[1]==2:
 				assert(absf(p.x-2.225)<.001,"Cloud glass must sit behind the trim and mullions.")
@@ -59,6 +65,13 @@ func run()->void:
 	var roost_data:=roost.mesh.surface_get_arrays(0)
 	var roost_colors:PackedColorArray=roost_data[Mesh.ARRAY_COLOR]
 	assert(roost_colors.size()==12 and roost_colors[0].g>.99)
+	assert(absf((roost_colors[6].a-roost_colors[0].a)*windows.CONNECTED_SPANS.z-3.92)<.024)
+	assert(is_equal_approx(roost_colors[6].r,roost_colors[0].r))
+	var loft:=main.find_child("BrassworksClosedLoft",true,false) as Node3D
+	assert(loft and loft.has_node("SharedClosedInterior"))
+	var upper:=loft.get_node("RecessedClosedGlass") as MeshInstance3D
+	assert(upper.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()==72)
+	assert(loft.find_children("*","CollisionShape3D",true,false).is_empty())
 	if DisplayServer.get_name()!="headless":
 		DirAccess.make_dir_recursive_absolute(folder)
 		main.day.set_process(false)

@@ -1,6 +1,7 @@
 extends RefCounted
 ## Belton's freight-side workshop. Coordinates use the existing ore crane
 ## and pier frame, with the bearing surface at MountGloomWharf.DECK_Y.
+const GALLERY := preload("res://scripts/visual/closed_room.gd")
 const BATCH := preload("res://scripts/dock_harbor_art.gd")
 const KILN := Vector3(-17.62,.84,40.46)
 const DOOR := Vector3(-23.,.84,37.38)
@@ -114,15 +115,37 @@ func _workshop() -> void:
 				Vector2(.91-radius,.25),Vector2(0,1.50),Vector2(radius-.91,.25),
 				Vector2(radius-.29,.15),Vector2(radius,.36)],2.92-.3*tier,slate,pier._seared,6)
 		if tier>0: break
-		art.box(roof+Vector3.UP*1.37,Vector3(4.66,1.66,3.61),pier._wood)
-		for i in 12:
-			var window:=roof+Vector3(-2.08+.378*i,1.60,-1.823)
-			art.box(window,Vector3(.26,.71,.06),glow)
-			art.box(window+Vector3(0,0,-.056),Vector3(.045,.71,.05),pier._seared)
+		_loft(roof)
 		art.box(roof+Vector3(0,1.09,-1.92),Vector3(4.96,.15,.55),trim)
 	for s:float in [-1.,1.]:
 		art.round_piece(p+Vector3(s*2.71,2.97,-.38),.20,.48,glow)
 		art.round_piece(p+Vector3(s*2.71,3.28,-.38),.23,.12,trim)
+
+
+func _loft(roof:Vector3)->void:
+	# One non-enterable loft. The real workshop and its open lower entry
+	# are untouched; all twelve small bays look at the same inventory room.
+	var turn:=Basis(Vector3.UP,PI)
+	var room_node:=Node3D.new()
+	room_node.name="BrassworksClosedLoft"
+	room_node.basis=turn
+	art.add_child(room_node)
+	var room:=GALLERY.new()
+	var mid:=turn.inverse()*(roof+Vector3.UP*1.37)
+	var size:=Vector3(4.66,1.66,3.61)
+	var holes:Array[Rect2]=[]
+	for i in 12:
+		var p:=roof+Vector3(-2.08+.378*i,1.60,-1.77)
+		var at:=turn.inverse()*p
+		holes.append(GALLERY.aperture(at,.26,.71))
+		room.pane(at,.26,.71)
+		art.box(p+Vector3(0,0,-.071),Vector3(.043,.74,.059),pier._seared)
+		for side:float in [-1.,1.]:
+			art.box(p+Vector3(side*.143,0,-.045),Vector3(.042,.79,.091),pier._seared)
+	for part:AABB in GALLERY.shell(mid,size,holes):
+		art.box(turn*part.get_center(),part.size,pier._wood,turn)
+	room.furnish(mid,size,2)
+	room.install(room_node)
 
 
 func _furnace() -> void:

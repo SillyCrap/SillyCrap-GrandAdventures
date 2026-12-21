@@ -563,7 +563,7 @@ func _freight_shelter(at: Vector3) -> void:
 		var glass := Vector3(2.225,1.79,section)
 		WINDOW_ROOMS.surround(details,glass,1.70,.875,opening,cedar)
 		WINDOW_ROOMS.add_pane(office_panes,glass,1.70,.875,
-			opening,false,section*.41,false,WINDOW_ROOMS.FREIGHT)
+			opening,false,.31,false,WINDOW_ROOMS.FREIGHT,section)
 		for step in 5:
 			details.box(Vector3(2.169,1.79,section+(float(step)-2.0)*0.35),Vector3(0.075,0.98,0.045),cedar)
 		details.box(Vector3(2.171,1.79,section),Vector3(0.075,0.055,1.81),cedar)

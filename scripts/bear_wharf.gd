@@ -379,7 +379,7 @@ func _shelter(frame: StaticBody3D, at: Vector3) -> void:
 		var glass := Vector3(x,1.72,1.512)
 		WINDOW_ROOMS.surround(art,glass,1.20,.80,opening,beam)
 		WINDOW_ROOMS.add_pane(refuge_panes,glass,1.20,.80,
-			opening,false,x*.59,false,WINDOW_ROOMS.REFUGE)
+			opening,false,.68,false,WINDOW_ROOMS.REFUGE,-x)
 		for i in 4:
 			art.box(Vector3(x+0.36-float(i)*0.24,1.72,1.465),Vector3(0.037,0.9,0.055),copper)
 	WINDOW_ROOMS.install(art,refuge_panes)

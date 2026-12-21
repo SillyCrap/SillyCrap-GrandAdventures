@@ -44,7 +44,7 @@ for them.
   Exterior frost is stronger here
   than at the dispatch hall. The shelter and its access path remain real;
   no sightline into the walkable shelter was filled in.
-- The art uses two additional panels in the same shared window atlas.
+- The art uses two additional panels in the same shared window atlas. Each pair of panes shares one set, with offsets derived from their actual spacing and the same clock for the passing figure. The Chick Camp facade panes use the same anchored scheme.
   `tests/window_harbor_sites_qa.gd` verifies both room variants in the
   playable world. For tighter render budgets, `tests/window_harbor_crop_views.gd`
   captures each production harbor builder with a cropped terrain backdrop;
@@ -89,9 +89,17 @@ furnished interior per story too, as do the closed Lantern Pass and Frostbite sh
 front windows see the same room (narrow granite vents are still vent
 blocks). Honey remains confined to the selected near panes. The interior
 is one small mesh and the glass one batch per building; no new colliders
-or per-window lights. The faux rooms are still used by other specialty
-builders, and need the same audit; a lit pane is not proof the room agrees
+or per-window lights. The remaining specialty windows still need the same audit; a lit pane is not proof the room agrees
 with the other views.
+
+## Specialty landmarks
+
+Bee-latis pagoda towers retain their wax-and-bronze eaves but no longer use
+emissive sticks for windows. Each tier has six inset windows into one
+furnished gallery; the skyline uses two batches for all of those rooms.
+The largest woven hives also share one upper shelf alcove between paired openings. Hive entrances and gate collisions are unchanged.
+The Brassworks' closed loft uses all twelve old openings into one store
+room; the playable workshop below has not been covered with fake glass.
 
 ## Checks
 

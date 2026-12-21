@@ -6,15 +6,18 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 global uniform float window_dusk;
 uniform sampler2D painted_rooms : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D room_occupants : source_color, filter_linear_mipmap, repeat_disable;
+uniform vec3 connected_spans = vec3(5.66, 5.28, 5.72);
 uniform float activity_preview = -1.0; // negative = normal clock; test only.
 
 varying flat vec2 pane_size;
 varying flat vec3 room_seed;
+varying flat float room_center;
 varying highp vec3 pane_world;
 
 void vertex() {
 	pane_size = UV2;
 	room_seed = COLOR.rgb;
+	room_center = COLOR.a;
 	pane_world = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz;
 }
 
@@ -54,9 +57,14 @@ void fragment() {
 	vec3 eye = -normalize(VIEW);
 	// The virtual room is wider than the actual aperture. At oblique
 	// angles the same view-ray hits a side wall instead of sliding the art.
-	vec3 start = vec3(.13+win*.74,0.0);
+	float version = clamp(floor(room_seed.y*4.+.5),0.,4.);
+	bool connected = room_center<.999 && version>=2.;
+	float span = connected ? (version<2.5 ? connected_spans.x :
+		(version<3.5 ? connected_spans.y : connected_spans.z)) : pane_size.x/.74;
+	float ray_x = connected ? room_center+(win.x-.5)*pane_size.x/span : .13+win.x*.74;
+	vec3 start = vec3(clamp(ray_x,.0005,.9995),.13+win.y*.74,0.);
 	float depth_m = mix(1.08,1.35,room_seed.y);
-	vec3 dir = vec3(dot(eye,v_right)/max(pane_size.x/.74,.25),
+	vec3 dir = vec3(dot(eye,v_right)/max(span,.25),
 		dot(eye,v_up)/max(pane_size.y/.74,.22),max(facing,.035)/depth_m);
 	vec2 signed_dir = sign(dir.xy) * max(abs(dir.xy),vec2(.0001));
 	signed_dir += vec2(1.-abs(sign(dir.x)),1.-abs(sign(dir.y)))*.0001;
@@ -64,7 +72,6 @@ void fragment() {
 	float back_hit = 1./dir.z;
 	float hit = min(back_hit,min(axis_hit.x,axis_hit.y));
 	vec3 p = start+dir*hit;
-	float version = clamp(floor(room_seed.y*4.+.5),0.,4.);
 	// Baked production furniture supplies the back wall; the last
 	// atlas tile is the real timber finish shared by the floor and reveals.
 	bool side_hit = back_hit>min(axis_hit.x,axis_hit.y);

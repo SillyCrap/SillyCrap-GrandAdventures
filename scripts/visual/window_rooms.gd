@@ -5,6 +5,9 @@ const ROOM := preload("res://shaders/jade_window_room.gdshader")
 const FREIGHT := 2
 const REFUGE := 3
 const ROOST := 4
+## Shared span in metres. Rooms with multiple front panes use the same
+## floor plan and animation clock; alpha stores each aperture's origin.
+const CONNECTED_SPANS := Vector3(5.66,5.28,5.72)
 const ART := preload("res://assets/textures/window_room_bakes.webp")
 const ACTORS := preload("res://assets/textures/window_occupant_bakes.webp")
 static var _material: ShaderMaterial
@@ -17,17 +20,21 @@ static func material() -> ShaderMaterial:
 		_material.shader=ROOM
 		_material.set_shader_parameter("painted_rooms",ART)
 		_material.set_shader_parameter("room_occupants",ACTORS)
+		_material.set_shader_parameter("connected_spans",CONNECTED_SPANS)
 	return _material
 
 
 static func add_pane(stream: SurfaceTool, at: Vector3, width: float, height: float,
-		turn:=Basis.IDENTITY, tea:=false, phase:=.3, honey:=false, room:=-1) -> void:
+		turn:=Basis.IDENTITY, tea:=false, phase:=.3, honey:=false, room:=-1, across:=INF) -> void:
 	var art_index := clampi(room,0,4) if room>=0 else (0 if tea else 1)
+	var center:=1.
+	if is_finite(across) and art_index in [FREIGHT,REFUGE,ROOST]:
+		center=clampf(.5+across/CONNECTED_SPANS[art_index-FREIGHT],.01,.99)
 	for uv:Vector2 in [Vector2(0,0),Vector2(0,1),Vector2(1,0),
 			Vector2(1,0),Vector2(0,1),Vector2(1,1)]:
 		stream.set_uv(uv)
 		stream.set_uv2(Vector2(width,height))
-		stream.set_color(Color(fposmod(phase,1.0),float(art_index)/4.,1.0 if honey else 0.0,1.0))
+		stream.set_color(Color(fposmod(phase,1.0),float(art_index)/4.,1.0 if honey else 0.0,center))
 		stream.set_normal(turn.z.normalized())
 		stream.add_vertex(at+turn*Vector3((uv.x-.5)*width,(uv.y-.5)*height,0.0))
 

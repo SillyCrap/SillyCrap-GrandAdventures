@@ -21,6 +21,8 @@ var _built:SurfaceTool
 var _warm:SurfaceTool
 var _fall:SurfaceTool
 var _cloud:SurfaceTool
+const CLOSED_ROOM:=preload("res://scripts/visual/closed_room.gd")
+var _sealed_galleries:=CLOSED_ROOM.new()
 
 func _ready() -> void:
 	_gate_metal=_surface()
@@ -39,6 +41,7 @@ func _ready() -> void:
 	else:
 		_city()
 	_cloudbanks()
+	_sealed_galleries.install(self)
 	_finish(_rock,"CaveFrameAndIslands",.98)
 	_finish(_built,"TieredEavesAndCarvedHoneycomb",.83)
 	_finish(_warm,"GlazedAmberAndWindowGlow",.59,.24)
@@ -249,18 +252,8 @@ func _pagoda(at:Vector3,r:float,floors:int,seed:int) -> void:
 	for tier in floors:
 		var width:=r*(1.0-.085*tier)
 		var rise:=maxf(.70,width*.49)
-		_shaft(_built,base,Vector2.ONE*width*.75,rise,LIME,.96,8)
+		_tower_gallery(base,width,rise,tier,seed)
 		_shaft(_built,base,Vector2.ONE*width*.83,.15,BRONZE,1.0,8)
-		for k in 5:
-			var a:float=(k+2)*PI*.25
-			var outward:=Vector3(cos(a),0,sin(a))
-			var p:=base+outward*width*.69+Vector3.UP*(rise*.47)
-			_beam(_warm,p,p+Vector3.UP*(rise*.23),width*.19,width*.17,GOLD.lightened(.07*float((k+seed)%3)))
-		if grand_arrival_art:
-			_arch_window(base+Vector3(0,rise*.21,width*.702),width*.107,rise*.24,Color("#59331f"),Color("#b58352"))
-			for sign_:float in [-1.,1.]:
-				var pier:=base+Vector3(sign_*width*.31,rise*.17,width*.697)
-				_beam(_built,pier,pier+Vector3.UP*rise*.7,width*.063,width*.058,Color("#6e4a29"))
 		_roof(base+Vector3.UP*rise,width,rise*.62)
 		# The next floor overlaps the roof core; divisions are not floating shells.
 		finial=base+Vector3.UP*(rise*1.61)
@@ -268,6 +261,48 @@ func _pagoda(at:Vector3,r:float,floors:int,seed:int) -> void:
 	var top:=finial
 	_shaft(_warm,top,Vector2.ONE*r*.16,r*.48,GOLD,.12,6)
 	_shaft(_warm,top+Vector3.UP*(r*.22),Vector2.ONE*r*.096,r*.66,GOLD,.055,6)
+
+
+func _tower_gallery(base:Vector3,width:float,rise:float,tier:int,seed:int)->void:
+	# Preserve the tapered octagonal drum, but give its six exposed
+	# bays actual sightlines into one wax-and-timber gallery.
+	var radius:=width*.75
+	var lower:=_ring(base,Vector2.ONE*radius,8)
+	var upper:=_ring(base+Vector3.UP*rise,Vector2.ONE*radius*.96,8)
+	_cap(_built,base+Vector3.UP*rise,upper,LIME)
+	for i in 8:
+		var j:=(i+1)%8
+		var floor_a:=lower[i]
+		var floor_b:=lower[j]
+		var lo_a:=floor_a.lerp(upper[i],.29)
+		var lo_b:=floor_b.lerp(upper[j],.29)
+		var hi_a:=floor_a.lerp(upper[i],.78)
+		var hi_b:=floor_b.lerp(upper[j],.78)
+		var face:=LIME.lerp(LIME.darkened(.24),.44+.33*sin(seed+i*1.2))
+		_quad(_built,floor_a,floor_b,lo_b,lo_a,face)
+		_quad(_built,hi_a,hi_b,upper[j],upper[i],face)
+		if i in [5,6]:
+			_quad(_built,lo_a,lo_b,hi_b,hi_a,face.darkened(.12))
+			continue
+		var a0:=lo_a.lerp(lo_b,.22)
+		var b0:=lo_a.lerp(lo_b,.78)
+		var a1:=hi_a.lerp(hi_b,.22)
+		var b1:=hi_a.lerp(hi_b,.78)
+		_quad(_built,lo_a,a0,a1,hi_a,face)
+		_quad(_built,b0,lo_b,hi_b,b1,face)
+		var direction:=((a0+b0)*.5-base).slide(Vector3.UP).normalized()
+		var axis:=Basis(Vector3.UP,atan2(direction.x,direction.z))
+		var ref:Vector3=(a0+a1+b0+b1)*.25
+		var inset:=minf(.048,width*.018)
+		_sealed_galleries.pane(ref-direction*inset,a1.distance_to(b1)-.005,.49*rise,
+			i==1 and tier<2,axis)
+		var jamb:=clampf(width*.043,.034,.21)
+		for e in [[a0,a1],[b0,b1],[a0,b0],[a1,b1]]:
+			_beam(_built,e[0]+direction*jamb*.29,e[1]+direction*jamb*.29,jamb,jamb*.89,BRONZE)
+		_beam(_built,a0.lerp(b0,.50)+direction*.025,a1.lerp(b1,.50)+direction*.025,
+			jamb*.67,jamb*.67,BRONZE.darkened(.21))
+	_sealed_galleries.furnish(base+Vector3.UP*(rise*.50),Vector3(width*.88,rise,width*.88),
+		2 if (tier+seed)%3==0 else 1)
 
 func _comb(at:Vector3,r:float,seed:int) -> void:
 	for i in 5:
@@ -348,13 +383,45 @@ func _hive_pod(at:Vector3,r:float,h:float,seed:int)->void:
 		var bead:=_ring(at+Vector3.UP*y,Vector2.ONE*r*scale_,16,.07)
 		var straw:=Color("#b68449").lerp(Color("#d4ab68"),.40+.18*sin(i*2.13+seed))
 		_walls(_built,low,recess,straw,seed+i)
-		_walls(_built,recess,bead,straw.lightened(.14),seed+i)
+		if i==7 and r>1.8:
+			_pod_windows(recess,bead,straw.lightened(.14))
+			# The visible upper alcove has one shelf and supply bench.
+			# Keep this cheap across the skyline; the hive entrance is unchanged.
+			var y0:=recess[0].y-.14
+			var core:=Vector3(at.x,y0,at.z)
+			var parts:=_sealed_galleries.furniture
+			parts.box(core,Vector3(r*1.04,.08,r*.92),Color("#a77b48"))
+			parts.box(core+Vector3(0,.22,-r*.29),Vector3(r*.95,.42,.28),Color("#966042"))
+			parts.box(core+Vector3(0,.49,-r*.29),Vector3(r*1.02,.085,.36),Color("#c89557"))
+			parts.box(core+Vector3(-r*.25,.65,-r*.30),Vector3(.25,.28,.23),Color("#dc9a43"))
+			parts.box(core+Vector3(r*.20,.56,-r*.27),Vector3(.36,.12,.28),Color("#d5b48a"))
+		else:
+			_walls(_built,recess,bead,straw.lightened(.14),seed+i)
 		low=bead
 	_cap(_built,at+Vector3.UP*h,low,Color("#c99654"))
 	var mouth:=at+Vector3(0,h*.27,r*.976)
 	_arch_window(mouth,.31*r,.30*r,Color("#523725"),Color("#e2af66"))
-	var upper:=at+Vector3(-r*.30,h*.62,r*.83)
-	if r>1.8:_arch_window(upper,.12*r,.14*r,Color("#5f412a"),Color("#e3b978"))
+
+
+func _pod_windows(lower:PackedVector3Array,upper:PackedVector3Array,straw:Color)->void:
+	for i in lower.size():
+		var j:=(i+1)%lower.size()
+		if i not in [3,5]:
+			_quad(_built,lower[i],lower[j],upper[j],upper[i],straw)
+			continue
+		var a:=lower[i].lerp(lower[j],.06)
+		var b:=lower[i].lerp(lower[j],.94)
+		var c:=upper[j].lerp(upper[i],.06)
+		var d:=upper[j].lerp(upper[i],.94)
+		_quad(_built,lower[i],a,d,upper[i],straw)
+		_quad(_built,b,lower[j],upper[j],c,straw)
+		var normal:=Vector3.UP.cross((b-a).normalized())
+		var axes:=Basis(Vector3.UP,atan2(normal.x,normal.z))
+		var p:=(a+b+c+d)*.25
+		_sealed_galleries.pane(p-normal*.026,minf(a.distance_to(b),c.distance_to(d)),c.y-b.y,true,axes)
+		for rim in [[a,b],[b,c],[c,d],[d,a]]:
+			_beam(_built,rim[0]+normal*.025,rim[1]+normal*.025,.052,.043,GOLD)
+
 
 func _arch_window(at:Vector3,r:float,rise:float,shade:Color,edge:Color)->void:
 	var stem:=Vector3.UP*rise
