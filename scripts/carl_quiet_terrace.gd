@@ -1,7 +1,6 @@
 extends Node3D
 ## A small lee-side fold below Wind-Bell, approached from its existing hoofway.
-## No companion actor or free-standing water feature: the stone swale is dry
-## until there is a defensible uphill source and downhill outflow.
+## A small local snowmelt race is fitted only if it can drain downhill.
 const ENTRY := Vector2(-92,-452)
 const ROUTE := [ENTRY,Vector2(-95.5,-452.5),Vector2(-99.5,-454.0),Vector2(-104.4,-455.1),Vector2(-107,-456.0)]
 const BENCH := Vector2(-104.0,-456.25)
@@ -77,6 +76,11 @@ func build(high:Node3D) -> Node3D:
 	sign.position=sign_pos+Vector3(0,1.02,.067)
 	add_child(sign)
 	_batch_props()
+	var melt := preload("res://scripts/visual/terrace_meltwater.gd").new()
+	if melt.build(_high):
+		add_child(melt)
+	else:
+		melt.free()
 	return self
 
 func _floor(p:Vector2) -> Vector3:
@@ -226,3 +230,4 @@ func _lean_to(p:Vector2) -> void:
 	for i in 3:
 		var hay:=_box(_floor(p+Vector2(-.73+i*.72,-.22))+Vector3.UP*.24,Vector3(.62,.49,.70),straw)
 		hay.rotation.y=(i-1)*.12
+
