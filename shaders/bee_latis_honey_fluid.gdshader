@@ -66,12 +66,20 @@ void fragment() {
 	vec3 gold = vec3(1.0,.86,.42);
 	if (wash) {
 		float down = UV.y-11.0;
+		// The meniscus already covers the top. A screen-color wash over
+		// it would sample through the syrup itself since screen copy is opaque-only.
+		if (down < .105) {
+			discard;
+		}
 		float u = UV.x;
 		float fine = syrup(vec2(u*42.0,down*8.0-t*.91));
 		float slow = syrup(vec2(u*23.0+fine*.40,down*4.7-t*.48));
-		float edge = smoothstep(.015,.108,u)*(1.0-smoothstep(.90,.985,u))
-			* smoothstep(.0,.14,down)*(1.0-smoothstep(.82,1.0,down));
+		float edge = smoothstep(.0,.135,u)*(1.0-smoothstep(.87,1.0,u))
+			* smoothstep(.0,.14,down)*(1.0-smoothstep(.77,1.0,down));
 		float body = smoothstep(.24,.79,.68*slow+.32*fine);
+		if (edge < .022) {
+			discard;
+		}
 		float coat = edge * (.56+.44*body);
 		float seam = pow(max(0.0,sin(u*111.0+fine*3.0)),9.0)*body;
 		ALBEDO = mix(amber,gold,.18+.30*seam);

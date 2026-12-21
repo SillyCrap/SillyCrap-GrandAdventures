@@ -20,6 +20,7 @@ func run() -> void:
 	var uv := arrays[Mesh.ARRAY_TEX_UV] as PackedVector2Array
 	assert(vertices.size() == uv.size())
 	var basin_vertices := 0
+	var rounded_rows := [{},{}]
 	var terminal := [0,0]
 	var coiled := [0,0]
 	var overflow_lips := [0,0]
@@ -32,6 +33,11 @@ func run() -> void:
 	for i in vertices.size():
 		if uv[i].y < 1.5:
 			basin_vertices += 1
+			var side := 0 if vertices[i].x < 0.0 else 1
+			var candidate := vertices[i]
+			if absf(candidate.y-COLLISION_CATCH_Y[side]) < .6 and absf(candidate.z-CENTERS[side].y) < 3.5:
+				var row := roundi(uv[i].y/.060)
+				rounded_rows[side][row] = rounded_rows[side].get(row,0)+1
 			continue
 		var p := vertices[i]
 		if uv[i].y >= 7.0:
@@ -59,6 +65,8 @@ func run() -> void:
 			if Vector2(p.x,p.z).distance_to(CENTERS[k]) < .9 and absf(p.y-COLLISION_CATCH_Y[k]) < .025:
 				terminal[k] += 1
 	for k in CENTERS.size():
+		for row in range(4,12):
+			assert(rounded_rows[k].get(row,0) >= 72)
 		assert(sheet_facets[k].y-sheet_facets[k].x > 3.8 and sheet_depth[k] > 2.1)
 		assert(overflow_lips[k] > 40 and overflow_faces[k] > 120 and droplets[k] > 40)
 	print("HONEY ROCK WASH PASS: ", sheet_facets, " lateral coverage; depths ", sheet_depth)
@@ -128,7 +136,7 @@ func native(out: String, fluid: MeshInstance3D) -> void:
 	c.fov=46.0
 	c.look_at_from_position(Vector3(-12.6,-23.8,-23.9),Vector3(-2.4,-25.7,-34.35))
 	await frames(5)
-	assert(v.get_texture().get_image().save_jpg(out.path_join("Bee-latis - Wide Honey Spill.jpg"),.96)==OK)
+	assert(v.get_texture().get_image().save_jpg(out.path_join("Bee-latis - Rounded Honey Spill.jpg"),.96)==OK)
 
 # A bright/dark opaque board behind the middle of a fall: neither the
 # opaque baseline nor any lighting changes can carry this color change into the syrup.

@@ -102,6 +102,46 @@ static func _coil_vertex(st: SurfaceTool, foot: Vector3, width: float, seed: int
 	st.add_vertex(p)
 
 
+# A shallow continuous meniscus instead of a polygon cap and separate skirt.
+# The visible shoulder rolls under itself; the center stays at the impact height.
+static func catch_pool(st: SurfaceTool, origin: Vector3) -> void:
+	const PROFILE := [
+		Vector2(0.0,.39),Vector2(.38,.39),Vector2(.76,.39),Vector2(.91,.393),
+		Vector2(.96,.387),Vector2(.986,.374),Vector2(.999,.347),Vector2(1.0,.315),
+		Vector2(.994,.280),Vector2(.976,.246),Vector2(.948,.216),Vector2(.909,.192),
+		Vector2(.85,.169),Vector2(.76,.142),Vector2(0.0,.095),
+	]
+	const SIDES := 72
+	st.set_smooth_group(4)
+	for j in PROFILE.size()-1:
+		for i in SIDES:
+			var a := TAU*float(i)/SIDES
+			var b := TAU*float((i+1)%SIDES)/SIDES
+			if j>0:
+				_pool_vertex(st,origin,a,PROFILE[j],j)
+				_pool_vertex(st,origin,b,PROFILE[j+1],j+1)
+				_pool_vertex(st,origin,b,PROFILE[j],j)
+			if j<PROFILE.size()-2:
+				_pool_vertex(st,origin,a,PROFILE[j],j)
+				_pool_vertex(st,origin,a,PROFILE[j+1],j+1)
+				_pool_vertex(st,origin,b,PROFILE[j+1],j+1)
+	st.set_smooth_group(-1)
+	st.set_uv(Vector2.ZERO)
+
+
+static func _pool_vertex(st: SurfaceTool, origin: Vector3, angle: float, profile: Vector2, row: int) -> void:
+	st.set_uv(Vector2(0.0,float(row)*.060))
+	st.set_color(Color(1.0,.71,.23))
+	st.add_vertex(_rim_point(origin, angle, profile.x, profile.y))
+
+
+static func _rim_point(origin: Vector3, angle: float, radius: float, height: float) -> Vector3:
+	var phase := .55 if origin.x < 0.0 else 2.44
+	var wobble := 1.0+.020*sin(angle*3.0+phase)+.009*cos(angle*7.0-phase)
+	var swell := (.022*sin(angle*5.0+phase)+.012*cos(angle*9.0))*smoothstep(.81,1.0,radius)
+	return origin+Vector3(cos(angle)*3.408*radius*wobble,height+swell,sin(angle)*3.117*radius*wobble)
+
+
 # A wide sticky wash on the rock, with thicker outlets tearing into slow drops.
 static func overflow(st: SurfaceTool, bowl: Vector3, rims: Array[PackedVector3Array]) -> void:
 	st.set_smooth_group(3)
@@ -115,12 +155,7 @@ static func overflow(st: SurfaceTool, bowl: Vector3, rims: Array[PackedVector3Ar
 		var angle := .31 + TAU * (facet+f)/13.0
 		var outward := Vector3(cos(angle),0,sin(angle))
 		var edge := (rims[0][(facet+1)%13]-rims[0][facet]).slide(Vector3.UP).normalized()
-		var j := floori(angle*14.0/TAU)
-		var g := angle*14.0/TAU-float(j)
-		var a := TAU*float(j)/14.0
-		var b := TAU*float(j+1)/14.0
-		var sill := bowl + Vector3(cos(a)*3.408,.39,sin(a)*3.117).lerp(
-			Vector3(cos(b)*3.408,.39,sin(b)*3.117),g)
+		var sill := _rim_point(bowl,angle,.981,.408)
 		var crown := rims[0][facet].lerp(rims[0][facet+1],f)
 		var ledge := rims[1][facet].lerp(rims[1][facet+1],f*.72+.10)
 		var shoulder := rims[2][facet].lerp(rims[2][facet+1],f*.66+.16)
@@ -224,22 +259,18 @@ static func _wash_vertex(st: SurfaceTool, bowl: Vector3, rims: Array[PackedVecto
 	var radial := .31 + TAU*side/13.0
 	var outward := Vector3(cos(radial),0.0,sin(radial))
 	var p := rims[0][f].lerp(rims[0][f+1],(side-floorf(side)))
-	var lip_sector := radial*14.0/TAU
-	var a0 := floorf(lip_sector)*TAU/14.0
-	var a1 := a0+TAU/14.0
-	var lip := bowl + Vector3(cos(a0)*3.408,.39,sin(a0)*3.117).lerp(
-		Vector3(cos(a1)*3.408,.39,sin(a1)*3.117),(lip_sector-floorf(lip_sector)))
+	var lip := _rim_point(bowl,radial,.978,.405)
 	if v < .25:
-		var start := lip.lerp(bowl+Vector3.UP*.39,.24+.10*sin(u*26.0+seed))
-		var crest := p + outward*.095
-		crest.y = maxf(lip.y,crest.y+.065)
+		var start := lip.lerp(bowl+Vector3.UP*.394,.072+.032*sin(u*26.0+seed))
+		var crest := p + outward*(.094+.021*sin(u*45.0+.25*18.0))
+		crest.y = maxf(lip.y,p.y)+.066
+		var control := lip + Vector3.UP*.073
 		var across := v/.25
-		p = start.lerp(lip,across*2.0) if across < .5 else lip.lerp(crest,across*2.0-1.0)
-		p.y += .018+.042*sin(v*PI/.25)
+		p = start.lerp(control,across).lerp(control.lerp(crest,across),across)
 	else:
 		# Lopsided lobes spread, merge and leave dry stone between the deeper runs.
-		var skirt := .52+.96*pow(.5+.5*sin(u*18.7+seed),2.0)
-		skirt += .35*pow(.5+.5*sin(u*39.0-seed),4.0)
+		var skirt := .54+.93*pow(.5+.5*sin(u*18.7+seed),1.85)
+		skirt += .30*pow(.5+.5*sin(u*37.0-seed),3.0)
 		skirt *= smoothstep(0.0,.16,u)*(1.0-smoothstep(.82,1.0,u))
 		var h := (v-.25)/.75 * skirt
 		var tier := mini(1,floori(h))

@@ -222,21 +222,12 @@ func _skyline() -> void:
 		_shaft(_fall,p-Vector3.UP*0.19,Vector2(1.82,1.52),0.22,GOLD,0.96,10)
 		var bowl := p+Vector3(0,-18.1,1)
 		var rock_rings := _island(bowl,Vector2(4.26,3.82),6.3,6)
-		_shaft(_fall,bowl,Vector2(3.18,2.91),0.39,GOLD,1.07,14)
-		_wet_bowl_lip(bowl)
-		preload("res://scripts/bee_latis_honey_cascade.gd").overflow(_fall,bowl,rock_rings)
+		const HONEY := preload("res://scripts/bee_latis_honey_cascade.gd")
+		HONEY.catch_pool(_fall,bowl)
+		_wax_bowl_apron(bowl)
+		HONEY.overflow(_fall,bowl,rock_rings)
 
-func _wet_bowl_lip(at:Vector3) -> void:
-	var upper:=PackedVector3Array()
-	var lower:=PackedVector3Array()
-	for i in 14:
-		var a:=TAU*float(i)/14.0
-		var sx:=cos(a)
-		var sz:=sin(a)
-		var sag:=.18*(.5+.5*sin(a*3.0+.7))
-		upper.append(at+Vector3(sx*3.408,.386,sz*3.117))
-		lower.append(at+Vector3(sx*(3.29+sag*.27),.18-sag,sz*(3.087-sag*.36)))
-	_walls(_fall,lower,upper,Color("#db8d2a"),65)
+func _wax_bowl_apron(at:Vector3) -> void:
 	# Real shallow cup-shaped wax cells on the outer stone, like a
 	# comb skirt under the overflowing rim. No meshes cross the pool.
 	for i in 5:
