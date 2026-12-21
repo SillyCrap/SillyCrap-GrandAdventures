@@ -8,6 +8,7 @@ class_name GoatShrine
 
 const TOP := Vector3(-31.0, 30.0, -32.0)     # the pillar's flat top (x, height, z)
 const R := 6.0
+const KNEEL := [Vector2(4.,1.28), Vector2(3.63,2.72), Vector2(2.97,4.08)]
 const BASE := Vector3(-31.0, 1.0, -19.5)     # the little clearing at the foot, where the lift comes down
 const BASE_R := 3.6
 const LIFT := Vector3(-31.0, 0.0, -23.0)     # the lift's column (x, -, z)
@@ -89,8 +90,30 @@ func build(level) -> GoatShrine:
 		offerings.append(hp)
 	add_child(Smoke.new().build(statue.position + Vector3(1.9, 0.3, 1.4), "incense"))
 	add_child(Smoke.new().build(statue.position + Vector3(-1.9, 0.3, 1.4), "incense"))
-	for a in [0.0, PI * 0.5, PI, PI * 1.5]:
-		Decor.flags(self, statue.position + Vector3(0, 6.6, 0), t + Vector3(cos(a), 0, sin(a)) * (R - 0.4) + Vector3(0, 1.6, 0))
+	# Fly the bunting off the eaves to four anchored poles. The central
+	# view from the lift stays clear, including a low shoulder camera.
+	var art := preload("res://scripts/dock_harbor_art.gd").new()
+	art.name = "PrayerCourt"
+	add_child(art)
+	var gold := Mats.gold()
+	var vermilion := Mats.lacquer()
+	for x in [-1.,1.]:
+		for z in [-1.,1.]:
+			var stake := t+Vector3(x*4.08,0,z*3.84)
+			var eave := statue.position+Vector3(x*2.61,5.32,z*2.48)
+			art.box(stake+Vector3.UP*1.52,Vector3(.13,3.14,.13),vermilion)
+			art.round_piece(stake+Vector3.UP*.14,.24,.35,Mats.stone(),.72)
+			art.round_piece(stake+Vector3.UP*3.15,.15,.21,gold,.15)
+			Decor.flags(self,eave,stake+Vector3.UP*2.99)
+			if z>0.:
+				var arm := stake+Vector3(-.43*x,2.82,0)
+				art.strut(arm,stake+Vector3(.16*x,2.82,0),Vector2(.1,.1),wood)
+				add_child(HangingLantern.new().build(arm,.36))
+		for seat: Vector2 in KNEEL:
+			var mat := statue.position+Vector3(seat.x*x,.015,seat.y)
+			art.round_piece(mat,.49,.041,gold)
+			art.round_piece(mat+Vector3.UP*.022,.447,.033,vermilion)
+	art.flush("PrayerMatsAndFinials")
 	var glow := OmniLight3D.new(); glow.light_color = Color(1.0, 0.8, 0.4); glow.light_energy = 1.8; glow.omni_range = 10.0
 	glow.position = statue.position + Vector3(0, 3.0, 2.0); add_child(glow)
 	return self

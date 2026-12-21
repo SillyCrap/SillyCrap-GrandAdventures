@@ -494,7 +494,13 @@ func _think(dt: float) -> Vector3:
 		"dockhand": return _dock_work()
 		"local": return _walk_authored_route(0.78) if extra.has("walking_route") else _wander(0.45)
 		"frog": return _bog_frog()
-		"goat": return _wander(0.4)
+		"goat":
+			# The six worshippers return to their places after an interruption.
+			if extra.has("faces"):
+				var to_altar: Vector3 = extra.faces - global_position
+				facing = atan2(to_altar.x,to_altar.z)
+				return _sit_by("Shrine")
+			return _wander(0.4)
 		"pass": return _wander(0.45)
 		"monk": return _wander(0.25)
 		"cop": return _cop()

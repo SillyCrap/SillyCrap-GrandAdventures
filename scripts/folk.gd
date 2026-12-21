@@ -374,14 +374,14 @@ func _ready() -> void:
 		var faithful := ["Brother Bleat", "Sister Nanny", "Kid Kidd", "Old Horns", "Billy", "Sister Grazey"]
 		# Two banks of worshippers. Leave the lift aisle, incense pots,
 		# brazier and all five return pads open even with everyone present.
-		var kneel := [Vector2(4.,1.28), Vector2(3.63,2.72), Vector2(2.97,4.08)]
 		for i in faithful.size():
-			var place: Vector2 = kneel[mini(i,5-i)]
+			var place: Vector2 = GoatShrine.KNEEL[mini(i,5-i)]
 			var at: Vector3 = gs.statue.position + Vector3(place.x if i<3 else -place.x, .3, place.y)
 			var n := _add({"name": faithful[i], "role": "goat", "model": "goat", "height": 0.8 * tints[i], "at": at, "voice": "ram",
 				"pitch": 1.3 * tints[i], "roam": 0.26, "speed": 0.5, "state": "sit"})
 			var to: Vector3 = gs.statue.position - at
-			n.rotation.y = atan2(to.x, to.z)                             # (facing her)
+			n.facing = atan2(to.x, to.z)
+			n.model_root.rotation.y = n.facing
 			n.extra["faces"] = gs.statue.position
 	var hm: Array = HighMountain.TRAIL
 	var herd := [["Craggy", 3], ["Nimble Nell", 6], ["Butters", 9], ["Ledge", 12], ["Scree", 16], ["Pebble", 19], ["Gruff", 24]]
