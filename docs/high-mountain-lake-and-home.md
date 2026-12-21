@@ -20,7 +20,10 @@ north-up layout as the reference:
   obstructing the existing paths or changing water contact. The southeast
   walking route alternates snowdrifts, thawed mud, and sheltered tufts of
   winter grass. The drifts share a small local snow map, so ordinary
-  footsteps compact a trail but mud and open water do not.
+  footsteps compact a trail but mud and open water do not. Off this trail,
+  a child-sized snow fort has solid walls, a walk-in gate, a little flag,
+  and a crowd of snowmen. Two young penguins take turns tossing a snowball;
+  the penguins and their snowmen do not block players.
 - **Purple:** The cottage is tucked into the northeast snow swamp.
   The approach bends behind trees; the little handmade sign only appears
   at the clearing. Mud and two shallow thaw pools surround a dry doorstep,

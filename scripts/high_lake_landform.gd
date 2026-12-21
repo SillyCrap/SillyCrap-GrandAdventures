@@ -242,6 +242,7 @@ static func wet_stone(p: Vector2) -> float:
 	return .84*(1.-smoothstep(3.1,6.9,c.x))*smoothstep(.01,.10,c.z)
 
 static func clear_plants(p: Vector2) -> bool:
+	if ((p-Vector2(105.5,-796.5))/Vector2(10.7,13.6)).length_squared()<1.0:return true
 	if BOUNDS.has_point(p):
 		if p.x>-80. and p.x<-24. and p.y>-850. and p.y<-780. and sample(p,RAIL.OPEN).x<2.5:return true
 		for row:Array in MARKET.MARKET_ROWS:

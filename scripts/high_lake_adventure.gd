@@ -24,6 +24,7 @@ func build(terrain) -> Node3D:
 	_dress()
 	_pine_shore()
 	add_child(preload("res://scripts/high_lake_shoreline.gd").new().build(terrain))
+	add_child(preload("res://scripts/high_lake_snow_play.gd").new().build(terrain))
 	_snow_swamp()
 	var house_path: String="res://scripts/props/stump_hidden_home.gd"
 	if ResourceLoader.exists(house_path):

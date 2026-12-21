@@ -135,6 +135,11 @@ func run() -> void:
 	check(is_instance_valid(thaw) and thaw.get_meta("thawed_mud_patches",0)>=4 and
 		thaw.get_meta("sedge_clumps",0)>=18 and thaw.is_in_group("regional_powder_patches"),
 		"the lower shore has thawed mud, winter grass, and its own reactive snow")
+	var play:=zone.get_node_or_null("LakeshoreSnowPlay")
+	check(is_instance_valid(play) and play.get_meta("snowmen_count",0)>=11 and
+		play.get_meta("fort_bricks",0)>=50 and play.get_meta("gate_clearance",0.)>1.8 and
+		play.has_node("Mittens") and play.has_node("Pebble"),
+		"snow fort, two children, and snowmen are assembled in the cleared yard")
 	var lanterns:=zone.get_node_or_null("SnowyBridgePathLanterns")
 	check(is_instance_valid(lanterns) and lanterns.get_meta("path_lantern_count",0)>=12 and
 		lanterns.has_node("DriftedSnowAtThePathEdges"),"path lanterns and drift banks line both approaches")
