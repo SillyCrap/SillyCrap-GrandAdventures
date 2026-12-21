@@ -52,7 +52,9 @@ def add(bar,beat,pitch,length,patch,level,pan):
     ids=(t+np.arange(sample.size))%N
     gains=np.sqrt(np.array([1-pan,1+pan])*.5)*level
     MIX[ids]+=sample[:,None]*gains
-    for time,atten in [(0.041,.11),(.074,.090),(.118,.074),(.205,.054),(.294,.035),(.449,.021),(.666,.012)]:
+    # Keep guitar pick attacks dry; use only a faint short room around the kit.
+    room = [(0.026,.08),(.043,.05),(.069,.04)] if patch in {"drum","tom","snare","crash","ghost"} else [(0.035,.07),(.064,.045),(.11,.03)]
+    for time,atten in room:
         MIX[(ids+round(time*SR))%N]+=sample[:,None]*(gains[::-1]*atten)
 
 for bar,(base,chord) in enumerate(HARMONY):
@@ -61,9 +63,6 @@ for bar,(base,chord) in enumerate(HARMONY):
               (3.03,base+12,.26,.17),(3.58,HARMONY[(bar+1)%12][0]+(1 if bar%3==2 else 0),.28,.22)]
     for step,midi,length,gain in groove:
         add(bar,step,midi,length,"pick",gain,-.065)
-    arp=(chord[0],chord[2],chord[1],chord[3],chord[1],chord[3],chord[0],chord[2])
-    for n,pitch in enumerate(arp):
-        add(bar,.26+.50*n,pitch+12,.21,"pluck",.069 if n%2 else .086,-.40 if n%2 else .33)
     # Short guitar chops, with single-note pickup runs in the answering bars.
     for step,gain in [(0,.097),(.52,.091),(1.56,.086),(2.02,.107),(2.77,.095),(3.06,.101)]:
         add(bar,step,base+12,.19,"electric",gain,-.34)
@@ -79,33 +78,32 @@ for bar,(base,chord) in enumerate(HARMONY):
     elif bar in (0,4,8):
         for step,pitch,length,_ in MELODY[bar][:3]:
             add(bar,step+.012,pitch-12,length*.74,"electric",.105,-.36)
-    for step,gain in [(0,.29),(.78,.144),(2.0,.24),(2.74,.19)]:
-        add(bar,step,38 if step in (0,2.0) else 39,.24,"drum",gain,-.09)
-    add(bar,1.005,48,.14,"snare",.205,-.095)
-    add(bar,2.985,49,.14,"snare",.215,.11)
+    # Hard backbeat, stick accents and fills. Small repeatable variations keep
+    # the kit out of quantized unison without dragging the 160 BPM pulse.
+    kicks=[(0,.35),(.77,.213),(1.52,.195),(2.025,.31),(2.71,.249)]
+    if bar in (1,5,8,10): kicks += [(3.47,.207),(3.76,.245)]
+    if bar in (3,7,11): kicks += [(3.66,.246)]
+    for n,(step,gain) in enumerate(kicks):
+        add(bar,step,38+(bar+n)%2,.24,"drum",gain,-.035)
+    add(bar,1.014+(bar%3)*.005,48+(bar%2),.14,"snare",(.284,.314,.301)[bar%3],-.06)
+    add(bar,3.012-(bar%3)*.006,49-(bar%2),.14,"snare",(.311,.339,.293)[bar%3],.04)
+    for beat in ([1.76,2.52] if bar%2 else [2.76]):
+        add(bar,beat,48,.14,"ghost",.069,.008)
     for i in range(8):
-        add(bar,.5*i + (.018 if i%2 else 0),48,.045,"hat",.072 if i%2 else .051,.37 if i%2 else -.29)
-    if bar%2:
-        for beat in [2.75,3.26,3.75]:
-            add(bar,beat,49,.048,"hat",.053,.26)
-    if bar in [3,7,11]:
-        for step,pitch in [(3.0,62),(3.265,58),(3.50,55),(3.73,50)]:
-            add(bar,step,pitch,.16,"tom",.14,(step-3.4)*.7)
-        add(bar,3.07,48,.44,"brush",.062,.39)
-    elif bar in [0,4,8]:
-        add(bar,0,60,.48,"brush",.07,.31)
+        if i>5 and bar in (3,7,11):
+            continue
+        add(bar,.5*i + (.014 if i%2 else -.006 if i else 0),48,.045,
+            "hat",([.045,.038,.052,.035,.048,.048,.055,.041][i]),.31)
+    if bar in (3,7,11):
+        for step,pitch,gain in [(2.79,62,.149),(3.14,58,.217),(3.40,55,.221),(3.67,50,.270)]:
+            add(bar,step,pitch,.16,"tom",gain,(step-3.22)*.64)
+        add(bar,3.83,49,.14,"snare",.132,.02)
+    if bar in (0,4,8,10):
+        add(bar,.024,60,.48,"crash",(.123 if bar==8 else .104),.28 if bar%4==0 else -.27)
     for k,(beat,pitch,length,dynamic) in enumerate(MELODY[bar]):
-        voice="pluck"
         add(bar,beat,pitch,length*.96,"electric",.198*dynamic,.075)
-        add(bar,beat+.015,pitch,length*.86,voice,.063*dynamic,-.24)
         if k==0 and bar in [4,8,10,11]:
-            add(bar,beat+.026,pitch-12,length*.78,"electric",.056,-.34)
-        if k in [1,3] and bar in [1,4,8,9]:
-            add(bar,beat+.016,pitch+12 if pitch<=74 else pitch-12,length*.60,"pluck",.048,-.34)
-    if bar in [1,3,6,9,11]:
-        # A three-note clean guitar answer under the clipped horn phrases.
-        for step,midi in [(2.57,chord[1]),(3.05,chord[2]),(3.43,chord[1]+12)]:
-            add(bar,step,midi,.26,"pluck",.066,-.38)
+            add(bar,beat+.026,pitch-12,length*.78,"electric",.052,-.34)
 MIX=np.tanh(MIX*.96)
 MIX*=.67/np.max(np.abs(MIX))
 wavfile.write(Path(sys.argv[1]), SR,np.round(MIX*32767).astype(np.int16))

@@ -64,9 +64,9 @@ class SessionBand:
 
     @lru_cache(maxsize=512)
     def note(self, patch, midi, sustain, velocity):
-        kind = "drums" if patch in {"drum", "tom", "snare", "hat", "brush"} else ("bass" if patch == "pick" else "guitar")
+        kind = "drums" if patch in {"drum", "tom", "snare", "hat", "crash", "ghost"} else ("bass" if patch == "pick" else "guitar")
         drum_note = {"drum":48 if midi==38 else 49,"snare":50 if midi==48 else 51,
-                     "hat":52 if midi==48 else 53,"brush":58,
+                     "hat":52 if midi==48 else 53,"crash":58,"ghost":65,
                      "tom":{62:61,58:62,55:63,50:64}.get(midi,63)}
         pitch = drum_note[patch] if kind == "drums" else midi
         if kind == "bass" and pitch > 46:
@@ -77,7 +77,7 @@ class SessionBand:
         if self.noteon(self.synth, ch, pitch, velocity) != 0:
             raise RuntimeError(f"Couldn't trigger {patch} at {pitch}")
         if kind == "drums":
-            held = round(self.rate * {"drum":.42,"tom":.47,"snare":.45,"hat":.26,"brush":.98}[patch])
+            held = round(self.rate * {"drum":.42,"tom":.47,"snare":.45,"hat":.26,"crash":.98,"ghost":.35}[patch])
         else:
             held = max(1, sustain)
         a = self._read(held)
@@ -91,6 +91,9 @@ class SessionBand:
             x = np.tanh(x / peak * 2.20)
             cabinet = butter(2, (125,4600), btype="bandpass", fs=self.rate, output="sos")
             x = sosfilt(cabinet,x)
+        elif patch in {"hat", "crash"}:
+            x = sosfilt(butter(2, 7900 if patch=="crash" else 6900, fs=self.rate, output="sos"),x)
+            x /= max(peak, np.abs(x).max())
         else:
             x /= peak
         fade = min(1100,len(x)//4)
