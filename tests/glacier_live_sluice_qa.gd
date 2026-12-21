@@ -41,6 +41,33 @@ func tap(p) -> void:
 	p.forced={"move":Vector3.ZERO}
 	await ticks(5)
 
+func rim_follows_bank(area:Node3D, terrain:Node)->bool:
+	var over:=area.get_node_or_null("TarnOverflow") as MeshInstance3D
+	if over==null or over.mesh==null:return false
+	var data:=over.mesh.surface_get_arrays(0)
+	var vertices:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
+	var tags:PackedVector2Array=data[Mesh.ARRAY_TEX_UV2]
+	if vertices.size()<20 or tags.size()!=vertices.size():return false
+	var points:PackedVector3Array=terrain.visual_surface_vertices()
+	var edges:=0
+	var center_rows:=0
+	var worst_gap:=-INF
+	for i in vertices.size():
+		var u:=absf(tags[i].x)
+		if u<.99 and u>.001:continue
+		var at:=over.to_global(vertices[i])
+		var ground:float=terrain.visual_surface_y(at.x,at.z,points)
+		if not is_finite(ground):return false
+		var gap:=at.y-ground
+		if u>=.99:
+			worst_gap=maxf(worst_gap,gap)
+			edges+=1
+		elif gap>.075:
+			center_rows+=1
+	print("TARN CONTACT ",edges," water edges, worst gap ",worst_gap,"; ",center_rows," wet center rows.")
+	return edges>=60 and center_rows>=12 and worst_gap<=-.035
+
+
 func go() -> void:
 	var g=(load("res://scenes/main.tscn") as PackedScene).instantiate()
 	g.force_mobile_budget=true
@@ -58,6 +85,7 @@ func go() -> void:
 	var area := g.find_child("EastGlacierTarn",true,false)
 	if not check(area!=null and area.get_node_or_null("GlacierTarn")!=null and area.get_node_or_null("ChasmCatchpool")!=null,
 		"existing stock waters missing"):return
+	if not check(rim_follows_bank(area,g.level.terrain),"upper spillway still has a detached outer surface edge"):return
 	var station=area.get_node_or_null("GlacierMeltwaterSluice")
 	if not check(station!=null and not station.seated,"prototype woke before a player came near"):return
 	var ignored: Array[RID]=[p.get_rid(),q.get_rid()]
@@ -70,6 +98,8 @@ func go() -> void:
 	await tap(q)
 	if not check(station.gate_commands==0,"interact away from Glacier toggled the sluice"):return
 	q.frozen=true
+	q.global_position=Vector3(65,21,-8.5)
+	q.velocity=Vector3.ZERO
 	p.global_position=original.position+Vector3.UP*.15
 	p.velocity=Vector3.ZERO
 	await ticks(20)

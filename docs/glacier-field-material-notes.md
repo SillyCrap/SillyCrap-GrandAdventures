@@ -8,3 +8,5 @@ This is a surface treatment, not a reconstruction of a real park. The reference 
 - [US Forest Service: alpine herb-sedge snowbeds](https://www.fs.usda.gov/pnw/pubs/pnw_gtr286.pdf#page=194). Late snow and its meltwater favor sheltered depressions. Preserve the existing pale snow in those pockets rather than painting the wet rock edge white.
 
 The implementation uses the existing bank’s scanned rock albedo, packed relief, and stony soil color, normal and roughness maps. The mask is tied to Glacier’s authored spillway, fade margins and terrain slope. Existing water, terrain heights, paths, collisions and foliage stay on their existing systems. These references describe the look, not a new physics simulation.
+
+Follow-up at the upper spillway: the rendered fall shoulders are tucked into the bank and the upper tarn's shallow rim loses its opaque sheen before the rock edge. The flow centerline, water level and gameplay collision are unchanged. The bank now breaks into distinct pale stone ribs, dark runoff streaks and dry grit pockets. The Glacier live QA checks that both edges tuck below the rendered terrain while the center stays above it.

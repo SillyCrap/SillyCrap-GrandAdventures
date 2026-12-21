@@ -1644,7 +1644,9 @@ void fragment() {
 			float gulley=vn(grade_axis*vec2(.26,.81)+vec2(4.6,1.8));
 			float shale_breaks=vn(grade_axis*vec2(.51,.29)+vec2(.2,9.4));
 			float moss_crumbs=vn(grade_axis*1.08+vec2(3.5,.8));
-			float shale_mask=smoothstep(.39,.77,.49*steep+.53*shale_breaks+.17*gulley);
+			float bedding_ribs=vn(vec2(wpos.y*.73+grade_axis.x*.103,grade_axis.x*.41));
+			float bed_pockets=smoothstep(.36,.76,shale_breaks*.58+bedding_ribs*.42);
+			float shale_mask=smoothstep(.31,.75,.38*steep+.52*bed_pockets+.18*gulley);
 			float damp=(1.0-smoothstep(2.18,6.45,bank_distance))*(.64+.36*gulley);
 			vec2 g0=grade_axis*vec2(.28,.34)+vec2(gulley,shale_breaks)*.33;
 			vec2 g1=grade_axis.yx*vec2(.68,-.62)+vec2(2.1,.6);
@@ -1656,13 +1658,16 @@ void fragment() {
 			earth_read=mix(vec3(soil_value)*vec3(.96,1.0,1.03),earth_read,.38);
 			float moss_patch=smoothstep(.55,.87,moss_crumbs)*(.38+.62*gulley)*(1.0-shale_mask*.80);
 			earth_read*=mix(vec3(1.05,1.015,.94),vec3(.77,.87,.62),moss_patch*.80);
-			earth_read*=mix(.93+.23*gulley,.65+.11*moss_crumbs,damp*.69);
+			float fine_sediment=smoothstep(.51,.83,coarse_mix*.70+(1.0-bedding_ribs)*.30);
+			earth_read*=mix(.98+.18*gulley,.69+.19*moss_crumbs,damp*.75);
+			earth_read=mix(earth_read,earth_read*vec3(1.18,1.10,.95),fine_sediment*(1.0-damp)*.58);
 			float wall_mix=smoothstep(.28,.73,abs(wnorm.x)/(abs(wnorm.x)+abs(wnorm.z)+.001));
 			vec2 rock_a=uvx*1.73+vec2(gulley*.19,shale_breaks*.16);
 			vec2 rock_b=uvz*1.73+vec2(shale_breaks*.21,gulley*.17);
 			vec3 shale=mix(textureGrad(regional_rock_color,rock_b,dFdx(rock_b),dFdy(rock_b)).rgb,
 				textureGrad(regional_rock_color,rock_a,dFdx(rock_a),dFdy(rock_a)).rgb,wall_mix);
-			shale*=mix(vec3(.87,.88,.86),vec3(.44,.49,.51),damp)*(.87+.18*shale_breaks);
+			vec3 pale_fracture=mix(vec3(.86,.91,.95),vec3(1.19,1.15,1.07),bedding_ribs);
+			shale*=mix(pale_fracture,vec3(.40,.46,.51),damp)*(.88+.23*shale_breaks);
 			ALBEDO=mix(ALBEDO,mix(earth_read,shale,clamp(shale_mask*.88+damp*.28,0.0,.94)),slope_bank*.98);
 			float texture_range=1.0-smoothstep(.13,.91,meters_per_pixel);
 			if (texture_range>.012) {

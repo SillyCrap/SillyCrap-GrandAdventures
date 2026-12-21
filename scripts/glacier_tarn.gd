@@ -11,6 +11,7 @@ const OVERFLOW := [
 	Vector3(97.0, 32.31, -15.6), Vector3(94.2, 32.35, -14.0), Vector3(91.0, 32.30, -11.6),
 	Vector3(88.0, 31.8, -9.8), Vector3(85.7, 31.25, -7.8), Vector3(84.1, 26.80, -5.4),
 	Vector3(81.6, 21.45, -0.6), Vector3(80.1, 19.35, 4.8), Vector3(79.6, 19.30, 7.6)]
+const FALL_COLUMNS := 9
 const UPPER_SIZE := Vector2(12.6, 9.2)
 const LOWER_SIZE := Vector2(5.65, 4.9)
 const LOOKOUT := Vector3(75.6, 25.1, -2.7)
@@ -318,9 +319,12 @@ func _lake(center: Vector3, radii: Vector2, label: String, terrain: Terrain, sam
 			var true_r := 1.0 + sin(a*3.0+0.62)*0.105 + cos(a*5.0-1.1)*0.043
 			var at := center + Vector3(cos(a)*radii.x,0,sin(a)*radii.y) * (f * true_r * 1.10)
 			var depth := center.y - terrain.visual_surface_y(at.x,at.z,samples)
+			# Upper tarn shore should read as shallow water over rock, not a
+			# solid turquoise slab at grazing angles. The lake level stays flat.
+			var contact := smoothstep(-.025,.25,depth) if label=="GlacierTarn" else smoothstep(-.14,.14,depth)
 			st.set_uv(Vector2(at.x,at.z))
 			st.set_uv2(Vector2(0.0,0.0))
-			st.set_color(Color(clampf(depth/3.4,0.0,1.0),0.0,0.0,smoothstep(-0.14,0.14,depth)))
+			st.set_color(Color(clampf(depth/3.4,0.0,1.0),0.0,.35 if label=="GlacierTarn" else 0.0,contact))
 			st.set_normal(Vector3.UP)
 			st.add_vertex(at)
 	for k in RINGS:
@@ -336,6 +340,7 @@ func _run(knots: Array, half: float, label: String, terrain: Terrain, samples: P
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var points := []
+	var columns:=FALL_COLUMNS if label=="TarnOverflow" else 5
 	for i in knots.size()-1:
 		var a: Vector3 = knots[i]
 		var b: Vector3 = knots[i+1]
@@ -352,11 +357,18 @@ func _run(knots: Array, half: float, label: String, terrain: Terrain, samples: P
 		var side := flow.cross(Vector3.UP).normalized()
 		var steep := smoothstep(0.16,0.80,-flow.y)
 		metres += a.distance_to(before)
-		for c in 5:
-			var u := float(c) * 0.5 - 1.0
+		for c in columns:
+			var u := float(c) * 2.0 / float(columns-1) - 1.0
 			var p := a + side*u*half*(1.0+sin(metres*1.45)*0.12)
 			# Terrain intersection at the margins, not raised floating borders.
 			var real := terrain.visual_surface_y(p.x,p.z,samples)
+			# Preserve the flow centerline and drape the sheet's visible
+			# shoulders into rendered rock. The far edge ends below the
+			# bank instead of hovering over the cut.
+			var overflow:=label=="TarnOverflow"
+			if overflow:
+				var shoulder:=smoothstep(.64,1.0,absf(u))
+				p.y=lerpf(p.y,minf(p.y,real-.055),shoulder)
 			var width_alpha := 1.0-smoothstep(0.57,1.0,absf(u))
 			var progress := float(i)/float(points.size()-1)
 			var flow_alpha := (1.0-smoothstep(0.89,1.0,progress))
@@ -364,15 +376,15 @@ func _run(knots: Array, half: float, label: String, terrain: Terrain, samples: P
 			# the moving current in before it crosses the scalloped bank.
 			if label=="TarnOverflow":
 				flow_alpha *= smoothstep(0.0,0.12,progress)
-			var met := smoothstep(0.02,0.27,p.y-real)
+			var met := smoothstep(0.014,0.20,p.y-real) if overflow else smoothstep(0.02,0.27,p.y-real)
 			st.set_uv(Vector2(p.x,p.z))
 			st.set_uv2(Vector2(u,metres))
 			st.set_color(Color(0.22,1.0,steep,width_alpha*flow_alpha*met))
 			st.add_vertex(p)
 	for i in points.size()-1:
-		for c in 4:
-			var n := i*5+c
-			for q in [n,n+5,n+1,n+1,n+5,n+6]:
+		for c in columns-1:
+			var n := i*columns+c
+			for q in [n,n+columns,n+1,n+1,n+columns,n+columns+1]:
 				st.add_index(q)
 	st.generate_normals()
 	_water(st,label)
@@ -430,7 +442,10 @@ void fragment() {
 	float rings=sin(min(inlet,lower)*5.0-TIME*3.2+shimmer*0.35)
 		* (1.0-smoothstep(0.2,3.1,min(inlet,lower))) * (1.0-creek);
 	vec3 bed=mix(vec3(0.12,0.43,0.35),vec3(0.034,0.245,0.31),COLOR.r);
-	vec3 water=mix(bed,vec3(0.18,0.40,0.46),sheen*0.58);
+	// At the shore the bottom shows through and reflections are quieter.
+	float shallow=1.0-smoothstep(.015,.19,COLOR.r);
+	float wet_glass=1.0-shallow*(1.0-creek)*step(.2,rapid)*.74;
+	vec3 water=mix(bed,vec3(0.18,0.40,0.46),sheen*0.58*wet_glass);
 	water=mix(water,vec3(0.29,0.50,0.55),rapid*creek*0.68);
 	ALBEDO=mix(water*(1.0+ripple*0.052+shimmer*0.041),vec3(0.64,0.78,0.83),foam*0.80);
 	EMISSION=vec3(0.027,0.066,0.071)*(1.0-creek)*(0.37+sheen*0.58+inset*0.22+rings*0.19);
@@ -453,6 +468,6 @@ void fragment() {
 	NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(perturbed,0.0)).xyz);
 	ROUGHNESS=mix(0.22,0.63,foam)+lip*0.065;
 	SPECULAR=0.31;
-	ALPHA=COLOR.a*(0.95+creek*0.02);
+	ALPHA=COLOR.a*(0.95+creek*0.02)*mix(.66,1.0,wet_glass);
 }
 """
