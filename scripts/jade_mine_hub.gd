@@ -89,6 +89,10 @@ func build(owner, high: HighMountain) -> Node3D:
 	_station(cliff_inside,ff,"CLIFFWORKS OUTSIDE",colors[1])
 	_shuttle(cliff.lower_to_middle,3)
 	_shuttle(cliff.middle_to_upper,4)
+	var falls_run=load("res://scripts/high_lake_rail_crossing.gd").new().build()
+	add_child(falls_run)
+	# The original shaft cart is appended after build(); keep its index.
+	shuttles.append.call_deferred(falls_run.shuttle)
 	GUIDE.install(self,north,ash)
 	return self
 

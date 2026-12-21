@@ -94,7 +94,7 @@ static func _rocks(land, art, center: Vector3, dir: Vector3, side: Vector3, seed
 		var pos := center + dir*(j*1.27-1.76) + side*(4.35+.49*sin(phase))
 		var floor_y: float = land.land_face_y(pos.x,pos.z)
 		var rise := floor_y-center.y
-		if rise < -.56 or rise > 10.0:
+		if rise < -.56 or rise > 10.0 or _market_curb(pos):
 			continue
 		var h := .39 + .45*(1.0+sin(phase*.82)) + minf(rise*.51,2.95)
 		pos.y = floor_y - maxf(0.0,rise)*.42
@@ -127,6 +127,29 @@ static func _near_turn(land, seat: Vector3) -> bool:
 	return false
 
 
+static func _market_curb(p:Vector3) -> bool:
+	if p.x< -81. or p.x> -35. or p.z< -870. or p.z> -766.:return false
+	var plan=load("res://scripts/high_lake_market_plan.gd")
+	var center:=Vector2(p.x,p.z)
+	for route:Array in plan.SOUTH_JOIN+plan.NORTH_JOIN:
+		for j in route.size()-1:
+			var a:Vector3=route[j];var b:Vector3=route[j+1]
+			if center.distance_to(Geometry2D.get_closest_point_to_segment(center,Vector2(a.x,a.z),Vector2(b.x,b.z)))<2.45:return true
+	return false
+
+
+static func _in_falls_train_clearance(p:Vector3) -> bool:
+	if p.x< -80. or p.x> -25. or p.z> -780. or p.z< -850.:return false
+	var plan=load("res://scripts/high_lake_rail_plan.gd")
+	for j in plan.OPEN.size()-1:
+		var a:Vector3=plan.OPEN[j];var b:Vector3=plan.OPEN[j+1]
+		var u:=Vector2(a.x,a.z);var d:=Vector2(b.x-a.x,b.z-a.z)
+		var t:=clampf((Vector2(p.x,p.z)-u).dot(d)/d.length_squared(),0.,1.)
+		var height:=lerpf(a.y,b.y,t)
+		if Vector2(p.x,p.z).distance_to(u+d*t)<2.75 and p.y>height-1.4 and p.y<height+2.8:return true
+	return false
+
+
 static func _rail(land, art, center: Vector3, dir: Vector3, side: Vector3, seed_: int,
 		guards: PackedVector3Array) -> void:
 	var prev := Vector3.INF
@@ -140,6 +163,9 @@ static func _rail(land, art, center: Vector3, dir: Vector3, side: Vector3, seed_
 			prev = Vector3.INF
 			continue
 		seat.y = foot
+		if _in_falls_train_clearance(seat) or _market_curb(seat):
+			prev=Vector3.INF
+			continue
 		var stem := Transform3D(Basis.looking_at(side),seat)
 		ledge(art,stem,.23,.32,.24,seed_+j,STONE[j],snow,true)
 		art.box(seat+Vector3.UP*.42,Vector3(.16,1.47,.16),wood,stem.basis)

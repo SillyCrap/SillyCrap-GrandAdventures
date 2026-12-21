@@ -1,6 +1,8 @@
 extends RefCounted
 ## The marked north-up layout: feeder falls, crossing, lake, then the
 ## eastern woods and hidden snowy wetland. Heights are world-space meters.
+const RAIL:=preload("res://scripts/high_lake_rail_plan.gd")
+const MARKET:=preload("res://scripts/high_lake_market_plan.gd")
 const CENTER := Vector2(16.,-812.)
 const RADII := Vector2(76.,47.)
 const LAKE_Y := 152.20
@@ -107,6 +109,16 @@ static func grade(p: Vector2, h: float, clearance: float) -> float:
 	changed=lerpf(changed,lerpf(minf(changed,bed),bed,upper),cut*fed)
 	var walk:=footway(p)
 	changed=lerpf(changed,walk.y,1.-smoothstep(5.2,11.45,walk.x))
+	for i in MARKET.MARKET_ROWS.size():
+		var row:Array=MARKET.MARKET_ROWS[i]
+		var pad:Vector3=row[0]
+		var d:=p.distance_to(Vector2(pad.x,pad.z))
+		changed=lerpf(changed,pad.y-.065,1.-smoothstep(2.8,5.2,d))
+	for route:Array in [MARKET.SOUTH_JOIN[0],MARKET.SOUTH_JOIN[1],MARKET.NORTH_JOIN[0],MARKET.NORTH_JOIN[1],
+		[MARKET.front(0),MARKET.front(1),MARKET.front(2),MARKET.front(3)],
+		[MARKET.front(4),MARKET.front(5),MARKET.front(6),MARKET.front(7)]]:
+		var lane:=sample(p,route)
+		changed=lerpf(changed,lane.y-.06,1.-smoothstep(2.2,4.4,lane.x))
 	var home:=(p-Vector2(HOME.x,HOME.z)).abs()
 	var clearing:=1.-smoothstep(1.0,1.68,maxf(home.x/8.38,home.y/6.7))
 	changed=lerpf(changed,HOME.y-.032,clearing)
@@ -134,6 +146,18 @@ static func grade(p: Vector2, h: float, clearance: float) -> float:
 		var track:=sample(p,approach)
 		var support:float=(1.-smoothstep(3.73,6.9,track.x))*(1.-smoothstep(.89,1.,track.z))
 		bed_result=lerpf(bed_result,minf(bed_result,track.y-.19),support)
+	# Clear stone ramps after the protected-route blend so that no raw
+	# heightfield triangle can stand proud through a market curb.
+	if p.x>-81. and p.x<-35. and p.y>-870. and p.y<-766.:
+		for route:Array in MARKET.SOUTH_JOIN+MARKET.NORTH_JOIN:
+			var ramp:=sample(p,route)
+			var apron:=1.0-smoothstep(2.55,4.78,ramp.x)
+			bed_result=lerpf(bed_result,minf(bed_result,ramp.y-.20),apron)
+	if p.x> -80. and p.x< -24. and p.y< -780. and p.y> -850.:
+		var slate:=sample(p,RAIL.OPEN)
+		var portal:=smoothstep(-851.0,-843.7,p.y)*(1.-smoothstep(-835.,-831.,p.y))
+		var nick:=1.-smoothstep(lerpf(2.1,4.75,portal),lerpf(4.9,8.05,portal),slate.x)
+		bed_result=lerpf(bed_result,minf(bed_result,slate.y-.46),nick)
 	return bed_result
 
 static func bridge_offset(t:float) -> float:
@@ -148,6 +172,9 @@ static func trail_ink(p: Vector2) -> float:
 	if not BOUNDS.has_point(p):return 0.
 	var d:=footway(p).x+.19*sin(p.x*2.6+p.y*1.27)
 	var grassway:=.72*(1.-smoothstep(.82,2.65,d))
+	for route:Array in [MARKET.SOUTH_JOIN[0],MARKET.SOUTH_JOIN[1],MARKET.NORTH_JOIN[0],MARKET.NORTH_JOIN[1]]:
+		var near:=sample(p,route).x
+		grassway=maxf(grassway,.42*(1.-smoothstep(.5,1.9,near)))
 	var muddy:=(p-Vector2(HOME.x,HOME.z+2.3))/Vector2(8.1,5.1)
 	return maxf(grassway,.98*(1.-smoothstep(.52,1.07,muddy.length()+.07*sin(p.x*1.61+p.y*.781))))
 
@@ -157,4 +184,9 @@ static func wet_stone(p: Vector2) -> float:
 	return .84*(1.-smoothstep(3.1,6.9,c.x))*smoothstep(.01,.10,c.z)
 
 static func clear_plants(p: Vector2) -> bool:
+	if BOUNDS.has_point(p):
+		if p.x>-80. and p.x<-24. and p.y>-850. and p.y<-780. and sample(p,RAIL.OPEN).x<2.5:return true
+		for row:Array in MARKET.MARKET_ROWS:
+			var at:Vector3=row[0]
+			if p.distance_to(Vector2(at.x,at.z))<4.2:return true
 	return BOUNDS.has_point(p) and (lake_r(p)<1.055 or ((p-TOE)/TOE_RADIUS).length()<1.18 or footway(p).x<3.40 or sample(p,FLOW).x<6.1 or Rect2(HOME.x-10.,HOME.z-7.9,20.,17.4).has_point(p))

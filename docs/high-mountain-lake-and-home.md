@@ -29,3 +29,22 @@ stop, new quest or house interior. Existing story state is unchanged.
 The lake, feeder, plunge pool and snow-swamp puddles use the existing
 water contact system. Steep falling water does not act as a standing
 water surface, and the bridge deck does not trigger splashes.
+
+## Lower rail and bridge markets
+
+The timber minecart trestle follows the lake-facing wall below the stone
+walkway. It leaves Cliffworks by a short transfer, runs through the timbered
+west bore, and emerges beside the arches. At the shore a separate siding
+keeps cart boarding off the pedestrian route. The view eases toward the
+falls only while an individual camera is on the moving wagon and idle;
+touch, stick or mouse input immediately takes priority.
+
+Each bridge approach has its own row of four storefronts, a stone sidewalk,
+two short connections to the road, and a snowy evergreen backdrop. Trail
+Treats, Slush Hut, Moss & Mugs and Cold Pickles have distinct keepers and
+wares. Buy with the existing interact button; the other shops are scenic.
+The vendors do not collide with players on the street.
+
+`tests/high_lake_rail_qa.gd` checks the transfer, rider envelope and real
+cart arrival. `tests/high_lake_market_qa.gd` checks the shop rows, curb
+grades, grove coverage and one controller purchase at each staffed shop.

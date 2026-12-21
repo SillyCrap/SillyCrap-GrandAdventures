@@ -15,6 +15,9 @@ func build(terrain) -> Node3D:
 	_receiver()
 	_cascade()
 	_bridge()
+	var shops=load("res://scripts/props/high_lake_shops.gd").new().build(terrain)
+	add_child(shops)
+	_shop_groves()
 	_dress()
 	_pine_shore()
 	_snow_swamp()
@@ -254,6 +257,30 @@ func _dress() -> void:
 		if not LAND.clear_plants(p):
 			Kit.place(self,"bush_snow",_ground(p)-Vector3.UP*.18,p.x*.83,1.5+.45*sin(n*2.1))
 	_forest()
+
+func _shop_groves() -> void:
+	var market=load("res://scripts/high_lake_market_plan.gd")
+	var kit:Array=load("res://scripts/terrain.gd").pine_kit()
+	if kit.is_empty():return
+	var poses:Array[Transform3D]=[]
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=20381
+	for i in market.MARKET_ROWS.size():
+		var row:Array=market.MARKET_ROWS[i]
+		var a:Vector3=row[0]
+		var forward:=Basis(Vector3.UP,float(row[1])).z
+		for j in 12:
+			var at:=a-forward*(6.4+floori(float(j)/4.)*2.8)+forward.cross(Vector3.UP)*(float(j%4)-1.5)*2.38
+			var p:=Vector2(at.x,at.z)+Vector2(rng.randf_range(-.75,.75),rng.randf_range(-.75,.75))
+			if LAND.clear_plants(p):continue
+			if LAND.footway(p).x<4.2 or _terrain.land_face_y(p.x,p.y)<LAND.LAKE_Y+.38:continue
+			var foot:=_seated(p,.91)-Vector3.UP*.18
+			var tall:float=float(kit[1])*rng.randf_range(4.7,9.2)
+			poses.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*tall),foot))
+			if j%3==0:Kit.place(self,"bush_snow",foot+Vector3(.5,.10,.71),i*.34,1.62)
+	if not poses.is_empty():
+		load("res://scripts/pine_render_chunks.gd").add_to(self,kit[0],poses,"SnowJungleMarketTreeCanopy",175.0)
+	set_meta("market_tree_count",poses.size())
 
 func _forest() -> void:
 	var kit: Array=load("res://scripts/terrain.gd").pine_kit()

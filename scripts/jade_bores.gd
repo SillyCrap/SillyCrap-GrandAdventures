@@ -31,10 +31,12 @@ const SECRET_CUT_WINDOWS := [
 	Rect2(-222,-1000,260,114),
 ]
 const CLEAR := Rect2(-256,-914,125,262)
+const FALLS := preload("res://scripts/high_lake_rail_plan.gd")
 const HALF := 3.32
 static var lines := {}
 static var cells := {}
 static var secret_cells := {}
+static var falls_cells := {}
 
 
 static func line(knots: Array) -> PackedVector3Array:
@@ -61,8 +63,8 @@ static func line(knots: Array) -> PackedVector3Array:
 
 
 static func _index() -> void:
-	for route in [DESCENT,CLIFF,GLOOM,SECRET.WEST,SECRET.EAST]:
-		var bins := secret_cells if route in [SECRET.WEST,SECRET.EAST] else cells
+	for route in [DESCENT,CLIFF,GLOOM,SECRET.WEST,SECRET.EAST,FALLS.ROCK]:
+		var bins := falls_cells if route==FALLS.ROCK else (secret_cells if route in [SECRET.WEST,SECRET.EAST] else cells)
 		var points := line(route)
 		for i in points.size()-1:
 			var a := points[i]
@@ -81,6 +83,8 @@ static func contains(p: Vector3, carving := false) -> bool:
 	if cells.is_empty():
 		_index()
 	var key := Vector2i(floori(p.x/20.),floori(p.z/20.))
+	if falls_cells.has(key) and FALLS.CUT.has_point(Vector2(p.x,p.z)) and _contains_segments(falls_cells[key],p,carving,FALLS.PORTAL_RADIUS+.13):
+		return true
 	if secret_cells.has(key) and _contains_segments(secret_cells[key],p,carving):
 		return true
 	if carving and ((p.x > -174.4 and absf(p.z+800.)<7.) or (p.x > -227.7 and p.z< -895.)):
@@ -90,8 +94,8 @@ static func contains(p: Vector3, carving := false) -> bool:
 	return cells.has(key) and _contains_segments(cells[key],p,carving)
 
 
-static func _contains_segments(segments: Array,p: Vector3,carving: bool)->bool:
-	var radius := HALF+.13 if carving else 5.3
+static func _contains_segments(segments: Array,p: Vector3,carving: bool,cut_radius:float=HALF+.13)->bool:
+	var radius := cut_radius if carving else 5.3
 	for segment in segments:
 		var a: Vector3 = segment[0]
 		if absf(p.y-a.y)>10.:
@@ -176,7 +180,7 @@ static func _refit(a: Vector3,b: Vector3,c: Vector3,faces: PackedVector3Array,de
 
 
 static func _can_cut(where: Vector2) -> bool:
-	if CLEAR.has_point(where) or ROYAL_PATH.MOUNTAIN_CUT.has_point(where):
+	if CLEAR.has_point(where) or FALLS.CUT.has_point(where) or ROYAL_PATH.MOUNTAIN_CUT.has_point(where):
 		return true
 	for region: Rect2 in SECRET_CUT_WINDOWS:
 		if region.has_point(where):
@@ -191,7 +195,7 @@ static func _near(mid: Vector3,r: float) -> bool:
 		_index()
 	var key := Vector2i(floori(mid.x/20.),floori(mid.z/20.))
 	var reach := pow(6.6+r,2)
-	for bins: Dictionary in [cells,secret_cells]:
+	for bins: Dictionary in [cells,secret_cells,falls_cells]:
 		for pair in bins.get(key,[]):
 			var a: Vector3 = pair[0]
 			if mid.distance_squared_to(a+Vector3.UP*2.6)<reach:

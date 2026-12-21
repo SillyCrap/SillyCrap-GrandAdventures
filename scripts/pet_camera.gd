@@ -397,7 +397,10 @@ func _physics_process(_dt: float) -> void:
 	_current_target = at
 
 
+var _waterfall_shuttle: Node3D
+
 func _contact_rail_burst() -> float:
+	_waterfall_shuttle=null
 	if not target.is_on_floor() or target.fainted or target.frozen:
 		return 0.0
 	for i in target.get_slide_collision_count():
@@ -408,6 +411,8 @@ func _contact_rail_burst() -> float:
 		if is_instance_valid(body) and body.name==&"RollingOreWagon":
 			var shuttle:=body.get_parent()
 			if is_instance_valid(shuttle) and shuttle.has_method("anime_intensity"):
+				if shuttle.has_meta("waterfall_show") and bool(shuttle.get("is_traveling")):
+					_waterfall_shuttle=shuttle
 				return float(shuttle.anime_intensity())
 	return 0.0
 
@@ -480,6 +485,18 @@ func _process(dt: float) -> void:
 	if not is_instance_valid(_ride) and idle_look > RECENTER_AFTER and flat.length() > 2.0:
 		var behind := atan2(-target.facing.x, -target.facing.z)
 		yaw = lerp_angle(yaw, behind, minf(1.0, 0.9 * dt))
+	# Brief, per-seat framing on the open trestle. Looking manually or
+	# leaving the wagon immediately restores the player's normal camera.
+	if not aimed and not has_grip and idle_look>.45 and is_instance_valid(_waterfall_shuttle) and not is_instance_valid(_ride):
+		var scene:Vector2=_waterfall_shuttle.get_meta("waterfall_section")
+		var z:=target.global_position.z
+		var blend:float=smoothstep(scene.x,scene.x+8.,z)*(1.-smoothstep(scene.y-8.,scene.y,z))
+		if blend>.01:
+			var focus:Vector3=_waterfall_shuttle.get_meta("waterfall_show")
+			var dir:=focus-(target.global_position+Vector3.UP*pivot_h)
+			var horizontal:=Vector2(dir.x,dir.z)
+			yaw=lerp_angle(yaw,atan2(-dir.x,-dir.z),1.-exp(-dt*1.65*blend))
+			pitch=lerpf(pitch,clampf(atan2(dir.y,horizontal.length()),-.14,.22),1.-exp(-dt*1.40*blend))
 	var want := _target_for_render() + Vector3(0, pivot_h + _ride_mix*2.8, 0)
 	if VIEWS[view][0] == "Adventure":                                    # looking a little ahead of where they're going
 		ahead = ahead.lerp(Vector3(flat.x, 0, flat.y) * AHEAD, minf(1.0, 2.0 * dt))
