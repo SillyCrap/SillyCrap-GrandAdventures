@@ -4,6 +4,7 @@ extends Node3D
 const ANCHOR := Vector3(176.,43.70,-336.)
 const RAMP := Vector2(172.5,-336.)
 const WIDTH := 2.65
+const FINISHES := preload("res://scripts/pirate_dock_finishes.gd")
 # Sightline opens after this shallow dogleg; the route never cuts the main track.
 const SWITCHBACK := [Vector3(147.7,43.24,-336.),Vector3(152.,45.59,-337.),
 	Vector3(156.,47.21,-337.),Vector3(160.,47.19,-334.5),Vector3(164.,45.02,-335.1),
@@ -203,8 +204,7 @@ func _dockhand() -> void:
 	for p in [Vector3(0.,.23,0.),Vector3(0.,.075,0.),Vector3(.214,.20,0.)]:
 		triangle.add_vertex(p)
 	triangle.generate_normals()
-	var fabric := _mat(Color("#e29a4b"))
-	fabric.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var fabric := FINISHES.finish("cloth",Color("#e29a4b"))
 	_signal = MeshInstance3D.new()
 	_signal.name = "FreightSignalPennant"
 	_signal.mesh = triangle.commit()
@@ -279,7 +279,7 @@ func _hoist() -> void:
 	parcel.radius = .58; parcel.height = .95
 	parcel.radial_segments = 9; parcel.rings = 4
 	ball.mesh = parcel
-	ball.material_override = _mat(Color("#65543e"))
+	ball.material_override = FINISHES.finish("cloth",Color("#65543e"))
 	ball.position = p-Vector3.UP*.3
 	add_child(ball)
 	for i in 7:
@@ -297,8 +297,7 @@ func _flag(at: Vector3,h: float) -> void:
 		flag_st.add_vertex(p)
 	flag_st.generate_normals()
 	flag.mesh = flag_st.commit()
-	flag.material_override = _mat(Color("#25272a"))
-	flag.material_override.cull_mode = BaseMaterial3D.CULL_DISABLED
+	flag.material_override = FINISHES.finish("cloth",Color("#25272a"))
 	flag.position = at+Vector3.UP*(h-.14)
 	add_child(flag)
 	# Two bright ears and a pale badge: legible cat silhouette, not a pirate skull.
@@ -365,14 +364,9 @@ func _piece(at: Vector3,size: Vector3,color: Color,basis := Basis.IDENTITY) -> v
 	if not _parts.has(color): _parts[color] = []
 	_parts[color].append(Transform3D(basis.scaled_local(size),at))
 
-func _mat(color: Color) -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	if color in WOOD or color == FRAME:
-		mat.albedo_texture = Mats.wood_texture()
-		mat.albedo_color = color.lightened(.56)
-	mat.roughness = .91
-	return mat
+func _mat(color: Color) -> Material:
+	var kind:="timber" if color in WOOD or color==FRAME else ("rope" if color==ROPE else ("iron" if color==IRON else "mark"))
+	return FINISHES.finish(kind,color)
 
 func _flush() -> void:
 	for shade in _parts:

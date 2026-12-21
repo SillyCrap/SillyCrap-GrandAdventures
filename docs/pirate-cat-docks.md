@@ -5,3 +5,22 @@
 - Gunmetal cat pennants, a timber cargo shed, a sling crane and the load-bearing cliff braces separate this site from the existing Cloud Dock passenger port. The freight dolphin is scenery, with no passenger trigger or connection to any ferry. Part II, postgame departure, the cloud cities, and the full pirate settlement remain deferred.
 - Update notes and the area score only against the real current map and a native viewpoint. The landmark does not add or reveal an atlas pin.
 - The unnamed freight watch now checks the cargo, walks to the rail, and signals the outbound dolphin with a pennant before returning. It can wake for either local player, stops animating when they leave the area, and adds no collision, quest, passenger trigger or new named character.
+
+## Freight surface pass
+
+The deck and approach boards sample grain along each piece's long axis.
+The finish samples a strip of the existing timber map rather than printing
+whole seams or nail heads onto each plank; seeded strip variation and
+mapped relief break repetition at walking distance. Local damp wear
+changes roughness; it is not new dynamic snow or water. Stanchions and
+braces stay darker than the handled deck boards.
+
+Existing twisted rope, wool, and mineral textures supply weave and wear on
+the guard lines, package canvas, cat flags, and iron bands. The imported
+shed and freight dolphin retain their original materials. Collision, route,
+hoist and dockhand animation, instancing and sailing behavior are unchanged.
+
+- `tests/pirate_cat_docks_qa.gd` checks fitted materials and the actual
+  walk to the guarded quay and back, plus non-boardable freight behavior.
+- `tests/pirate_dock_texture_views.gd` uses the actual dock builders on
+  a neutral cliff fixture for fixed-camera Compatibility comparisons.

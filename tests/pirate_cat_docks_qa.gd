@@ -12,6 +12,32 @@ func run() -> void:
 	var dock := level.get_node_or_null("PirateCatDocks") as Node3D
 	if dock==null:
 		printerr("No landmarked dock"); quit(1); return
+	var finishes:=load("res://scripts/pirate_dock_finishes.gd")
+	var record:=load("res://scripts/pirate_cat_docks.gd")
+	var inspected:=0
+	for kind: String in ["timber","iron","rope","cloth"]:
+		var finish: Material
+		match kind:
+			"timber": finish=finishes.finish(kind,record.WOOD[0])
+			"iron": finish=finishes.finish(kind,record.IRON)
+			"rope": finish=finishes.finish(kind,record.ROPE)
+			"cloth": finish=finishes.finish(kind,Color("#25272a"))
+		var used:=false
+		for piece in dock.get_children():
+			if piece is MultiMeshInstance3D and piece.multimesh.mesh.surface_get_material(0)==finish:
+				used=true
+			elif piece is MeshInstance3D and piece.material_override==finish:
+				used=true
+		if finish is ShaderMaterial:
+			assert(finish.get_shader_parameter("grain_detail")!=null)
+		elif finish is StandardMaterial3D:
+			assert(finish.normal_enabled and finish.normal_texture!=null)
+		if not used:
+			printerr("Missing dock surface ",kind)
+			quit(6)
+			return
+		inspected+=1
+	print("PIRATE FINISHES PASS: ",inspected," textured categories with normal maps installed in the real dock")
 	var high = level.get("high")
 	if game.player(2)==null: game.join(2,101)
 	for i in 5: await physics_frame
