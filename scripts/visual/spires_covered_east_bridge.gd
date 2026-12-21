@@ -7,6 +7,11 @@ const LIP := 11.7
 const Y := 2.3
 const WIDTH := OPENING_HALF * 2.0
 const N := 12
+const TIMBER_SHADER := preload("res://shaders/pirate_dock_timber.gdshader")
+const TIMBER_COLOR := preload("res://assets/textures/painted/timber.png")
+const TIMBER_NORMAL := preload("res://assets/textures/painted/timber_n.png")
+const STONE_COLOR := preload("res://assets/textures/cloud_dock_stone/footing_albedo.webp")
+const STONE_NORMAL := preload("res://assets/textures/cloud_dock_stone/footing_normal.webp")
 var _a: Vector3
 var _b: Vector3
 var _side: Vector3
@@ -165,14 +170,43 @@ func _chunk(key:String,p:Vector3,size:Vector3,b:=Basis.IDENTITY,solid:=false) ->
 		collider.transform=Transform3D(b,p)
 		add_child(collider)
 
+static func _timber(tint: Color, weather: float, relief: float) -> ShaderMaterial:
+	# Geometry already uses unit cubes scaled per MultiMesh instance:
+	# the scanned grain runs across a deck board, but along a post or rail.
+	var m:=ShaderMaterial.new()
+	m.shader=TIMBER_SHADER
+	m.set_shader_parameter("grain_color",TIMBER_COLOR)
+	m.set_shader_parameter("grain_detail",TIMBER_NORMAL)
+	m.set_shader_parameter("shade",tint)
+	m.set_shader_parameter("alpine_wear",weather)
+	m.set_shader_parameter("relief",relief)
+	return m
+
+
+static func _cut_stone() -> StandardMaterial3D:
+	var m:=StandardMaterial3D.new()
+	m.albedo_texture=STONE_COLOR
+	m.albedo_color=Color("#9ca6ab")
+	m.normal_texture=STONE_NORMAL
+	m.normal_enabled=true
+	m.normal_scale=.74
+	m.roughness=.94
+	m.uv1_triplanar=true
+	m.uv1_world_triplanar=true
+	m.uv1_scale=Vector3.ONE*.74
+	m.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	return m
+
+
 func _emit() -> void:
-	var palette:={"plank":Mats.wood(),"wood_edge":Mats.wood(),"frame":Mats.dark_wood(),
-		"red":Mats.lacquer(),"roof":Mats.roof("grey"),"foundation":preload("res://scripts/visual/spires_gorge.gd").stone_finish(true),
-		"stone_trim":Mats.plaster(),"gold":Mats.gold()}
-	var snow:=StandardMaterial3D.new()
-	snow.albedo_color=Color("#dbe4e9")
-	snow.roughness=.97
-	palette["snow"]=snow
+	var palette:={
+		"plank":_timber(Color("#aa927d"),.62,.95),
+		"wood_edge":_timber(Color("#d4bb9d"),.72,1.25),
+		"frame":_timber(Color("#99816a"),.58,.95),
+		"red":_timber(Color("#bd6857"),.14,.82),
+		"roof":Mats.roof("grey"),
+		"foundation":preload("res://scripts/visual/spires_gorge.gd").stone_finish(true),
+		"stone_trim":_cut_stone(),"gold":Mats.gold(),"snow":Mats.world_powder_shell()}
 	var block:=BoxMesh.new()
 	for key:String in _bits:
 		var mm:=MultiMesh.new()
