@@ -6,12 +6,12 @@ class_name Weather
 
 const KINDS := ["snow", "clear", "blizzard", "diamond"]
 const TITLE := {"snow": "Snowing", "clear": "Clear skies", "blizzard": "BLIZZARD", "diamond": "Diamond dust"}
-# wind power, gustiness, snow (0..1+), fog density, sun energy, ambient
+# wind power, gustiness, snow (0..1+), fog density, sun energy
 const SET := {
-	"snow": [1.0, 1.0, 1.0, 0.003, 1.05, 0.45],
-	"clear": [0.4, 0.2, 0.0, 0.0012, 1.5, 0.6],
-	"blizzard": [2.2, 2.0, 1.8, 0.014, 0.55, 0.35],
-	"diamond": [0.45, 0.3, 0.25, 0.002, 1.3, 0.55],
+	"snow": [1.0, 1.0, 1.0, 0.003, 1.05],
+	"clear": [0.4, 0.2, 0.0, 0.0012, 1.5],
+	"blizzard": [2.2, 2.0, 1.8, 0.014, 0.44],
+	"diamond": [0.45, 0.3, 0.25, 0.002, 1.3],
 }
 ## And by side of the mountain: the town's side is the snowy one; round to the east (the terraces, the
 ## shrine, Cloud Dock) it clears to sunshine, and down in Jade Valley it's milder too. The summit stays wild.
@@ -164,7 +164,8 @@ func apply(k := 1.0) -> void:
 		return
 	if main.env:
 		main.env.fog_density = lerpf(main.env.fog_density, v[3], k)
-		main.env.ambient_light_energy = lerpf(main.env.ambient_light_energy, v[5], k)
+		if main.day==null:
+			preload("res://scripts/visual/daylight_grade.gd").apply(main.env,kind,sunny,0.,k)
 	if main.sun:
 		if main.day == null:                                          # (the day cycle eases it, when there is one)
 			main.sun.light_energy = lerpf(main.sun.light_energy, v[4], k)

@@ -1150,8 +1150,7 @@ func _environment() -> void:
 	sky.sky_material = mat
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.44
+	preload("res://scripts/visual/daylight_grade.gd").configure(env)
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = 0.85
 	env.tonemap_white = 6.0
