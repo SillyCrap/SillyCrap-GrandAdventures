@@ -932,6 +932,12 @@ static func land_material() -> ShaderMaterial:
 		_land_mat = material().duplicate() as ShaderMaterial
 		_land_mat.set_shader_parameter("marks", true)
 		_land_mat.set_shader_parameter("path_stone", Mats.stone_texture())
+		# A true material replacement on one natural approach, not a tint
+		# over the stock painted flagstones. The authored court stays intact.
+		_land_mat.set_shader_parameter("frost_tread_color",preload("res://assets/shared/world_detail/stony_dirt_path_color.webp"))
+		_land_mat.set_shader_parameter("frost_tread_normal",preload("res://assets/shared/world_detail/stony_dirt_path_normal.webp"))
+		_land_mat.set_shader_parameter("frost_tread_roughness",preload("res://assets/shared/world_detail/stony_dirt_path_roughness.webp"))
+		_land_mat.set_shader_parameter("frost_tread_gain",1.0)
 		var placement=preload("res://scripts/visual/terrain_placement_map.gd")
 		_land_mat.set_shader_parameter("biome_placement_map", placement.lookup_texture())
 		_land_mat.set_shader_parameter("biome_map_origin", placement.ORIGIN)
@@ -959,6 +965,7 @@ shader_type spatial;
 render_mode diffuse_burley;
 ROCK_WEATHERING_INCLUDE
 SNOW_FACET_INCLUDE
+FROST_TREAD_INCLUDE
 uniform vec3 rock : source_color = vec3(0.3, 0.3, 0.35);
 uniform vec3 rock2 : source_color = vec3(0.5, 0.48, 0.5);
 uniform vec3 snow : source_color = vec3(0.88, 0.9, 0.98);
@@ -1318,6 +1325,11 @@ void fragment() {
 		float dry_brush = vn(dr*vec2(4.8,8.2)+vec2(bank_noise,drift));
 		pathc *= .96 + .075*grit_scale*dry_brush;
 	}
+	float frost_area = marks ? frost_approach_weight(ground,wpos.y) : 0.0;
+	vec2 frost_ground_dx=dFdx(ground), frost_ground_dy=dFdy(ground);
+	float scan_coverage = 0.0;
+	float scan_rough = .85;
+	vec2 scan_slope = vec2(0.0);
 	float shoulder = smoothstep(.13,.35,ragged)*(1.0-smoothstep(.44,.64,ragged))
 		* lie * mix(.18,.76,drift);
 	// On the cold through paths, stone is laid under the snow. Break the
@@ -1338,6 +1350,33 @@ void fragment() {
 		float reveal = smoothstep(.28,.76,ragged) * (1.0-.83*powdered);
 		vec3 tread = mix(slabs * vec3(.82,.88,.96), pathc, .28);
 		pathc = mix(pathc, mix(packed*vec3(.87,.92,1.0), tread, reveal), trail);
+		if (frost_area > .001) {
+			// Real gravel stays exposed in the compressed tread. Scanned
+			// color replaces the old slabs; wider drift pockets bury the edge.
+			vec2 uv_a = ground*.50+vec2(.21,.13);
+			mat2 turns = mat2(vec2(.48,.877),vec2(-.877,.48));
+			vec2 uv_b = turns*(ground*.43)+vec2(.62,.26);
+			vec2 grad_a_x=frost_ground_dx*.50, grad_a_y=frost_ground_dy*.50;
+			vec2 grad_b_x=turns*(frost_ground_dx*.43), grad_b_y=turns*(frost_ground_dy*.43);
+			float blend = smoothstep(.21,.78,vn(ground*.34)+.12*(bank_noise-.5));
+			vec3 scan=textureGrad(frost_tread_color,uv_a,grad_a_x,grad_a_y).rgb;
+			if (!handheld_materials) {
+				vec3 alt = textureGrad(frost_tread_color,uv_b,grad_b_x,grad_b_y).rgb;
+				scan=mix(scan,alt,blend*.84);
+			}
+			float clear = mix(.94,.36,powdered) * smoothstep(.28,.69,ragged);
+			vec3 compressed_scan = scan*mix(vec3(1.28,1.31,1.35),vec3(.94,.96,1.04),slate_gutter*.48);
+			vec3 banked = mix(packed*vec3(.94,.979,1.04),compressed_scan,clear);
+			pathc=mix(pathc,banked,frost_area);
+			scan_coverage=pk*clear*frost_area;
+			if (!handheld_materials && meters_per_pixel<.22) {
+				scan_rough=textureGrad(frost_tread_roughness,uv_a,grad_a_x,grad_a_y).r;
+				vec2 na=textureGrad(frost_tread_normal,uv_a,grad_a_x,grad_a_y).rg*2.0-1.0;
+				vec2 nb=textureGrad(frost_tread_normal,uv_b,grad_b_x,grad_b_y).rg*2.0-1.0;
+				vec2 tilt=mix(na,transpose(turns)*nb,blend*.84);
+				scan_slope=tilt*vec2(1.0,-1.0)*(1.0-smoothstep(.055,.22,meters_per_pixel));
+			}
+		}
 	}
 	ALBEDO = mix(ALBEDO,pathc,pk*.94);
 	ALBEDO = mix(ALBEDO,s*vec3(1.018,1.014,1.01),shoulder*.21);
@@ -1346,6 +1385,11 @@ void fragment() {
 	float top_height = mix(snow_body*snow_weight,track_height,pk);
 	float top_gain = (1.0-smoothstep(.13,.49,meters_per_pixel))*(1.0-smoothstep(.39,.72,steep));
 	NORMAL = ground_relief(VERTEX,NORMAL,top_height,top_gain*(handheld_materials ? .59 : .77));
+	if (scan_coverage > .001 && !handheld_materials) {
+		vec3 sample_tilt=vec3(scan_slope.x,0.0,scan_slope.y);
+		sample_tilt-=wnorm*dot(sample_tilt,wnorm);
+		NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(sample_tilt,0.0)).xyz*scan_coverage*.49);
+	}
 	// scorched: black ash and cinders (round Mount Gloom)
 	float ash = 0.0;
 	if (burnt > 0.0) {
@@ -1358,6 +1402,7 @@ void fragment() {
 	float fresh_cover = lie * (1.0 - pk * 0.83) * (1.0 - ash);
 	ROUGHNESS = mix(mix(0.92, 0.72, pk * lie), 0.973, fresh_cover);
 	ROUGHNESS = mix(ROUGHNESS,regional_rough,rock_rollout*(1.0-ash*.50)*(1.0-fresh_cover));
+	ROUGHNESS=mix(ROUGHNESS,clamp(scan_rough,.5,.98),scan_coverage);
 	SPECULAR = mix(0.27, 0.19, fresh_cover);
 	RIM = fresh_cover * 0.12;
 	// First the snow thins into slush around warm rock, then grit gives way
@@ -1525,7 +1570,7 @@ void fragment() {
 	RIM_TINT = 0.23;
 }
 """
-		sh.code = base_code.replace("ROCK_WEATHERING_INCLUDE",Mats.WEATHERED_ROCK.code).replace("SNOW_FACET_INCLUDE",preload("res://shaders/snow_facet_glints.gdshaderinc").code)
+		sh.code = base_code.replace("ROCK_WEATHERING_INCLUDE",Mats.WEATHERED_ROCK.code).replace("SNOW_FACET_INCLUDE",preload("res://shaders/snow_facet_glints.gdshaderinc").code).replace("FROST_TREAD_INCLUDE",preload("res://shaders/frostbite_stony_tread.gdshaderinc").code)
 		_mat = ShaderMaterial.new()
 		_mat.shader = sh
 		_mat.set_shader_parameter("handheld_materials", Mats.handheld_materials_enabled())
