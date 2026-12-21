@@ -24,18 +24,26 @@ vec2 vapor_coords(vec3 eye, vec3 d, float layer_y) {
 	return p + vec2(TIME * .00066, -TIME * .00023);
 }
 
-vec3 vapor_deck(vec3 eye, vec3 d, float layer_y, vec3 shadow, vec3 bright, float coverage, float thickness) {
+// A dense amber body with a pale curved shoulder and warm, thin
+// wings. Opacity is used to reveal the ivory sky, never the outer world.
+vec4 honey_deck(vec3 eye, vec3 d, float layer_y, float cut, float solar) {
 	vec2 p = vapor_coords(eye, d, layer_y);
-	// Advect both the broad body and the irregular outline; use a second
-	// lookup toward the sun to model self-shadowing without light spill.
-	vec2 distort = vec2(texture(billow, p * 1.31 + vec2(.21, .09)).r,
-		texture(billow, p * 1.17 + vec2(.76, .46)).r) - 0.5;
-	vec2 q = p + 0.094 * distort;
-	float mass = texture(billow, q).r * 0.78 + texture(billow, q * 3.26 + vec2(.24,.73)).r * 0.22;
-	float sun_mass = texture(billow, q + vec2(-0.023, -0.016)).r;
-	float edge = smoothstep(coverage - 0.19, coverage + 0.22, mass);
-	float flank = clamp(0.63 + (mass - sun_mass) * 3.5 - (mass - coverage) * 0.55, 0., 1.);
-	return mix(shadow, bright, flank) * (0.72 + edge * 0.28 * thickness);
+	vec2 warp = vec2(texture(billow,p*1.36+vec2(.19,.08)).r,
+		texture(billow,p*1.19+vec2(.73,.41)).r)-.5;
+	vec2 q = p + .069*warp;
+	float body = texture(billow,q).r*.83
+		+ texture(billow,q*3.08+vec2(.24,.73)).r*.17;
+	float sunward = texture(billow,q+vec2(-.028,-.018)).r;
+	float rounded = smoothstep(cut-.12,cut+.39,body);
+	float light = clamp(.45+(body-sunward)*3.8+.10*solar,0.0,1.0);
+	float rim = (1.0-smoothstep(cut+.01,cut+.22,body))*smoothstep(cut-.11,cut+.11,body);
+	vec3 deep = vec3(.54,.23,.045);
+	vec3 gold = vec3(.91,.54,.114);
+	vec3 lit = vec3(1.0,.74,.25);
+	vec3 cloud = mix(deep,gold,light);
+	cloud = mix(cloud,lit,rounded*light*.69+rim*.36);
+	cloud += vec3(.13,.067,.016)*rim*solar;
+	return vec4(cloud,smoothstep(cut-.13,cut+.13,body));
 }
 
 void fragment() {
@@ -53,18 +61,18 @@ void fragment() {
 	vec3 sun_dir = normalize(vec3(-0.62, 0.24, -0.73));
 	float solar = pow(max(0.0, dot(d, sun_dir)), 14.0);
 	float horizon = exp(-abs(d.y) * 10.0);
-	vec3 aerial = mix(vec3(.77,.48,.17), vec3(.99,.79,.45), horizon);
-	aerial += vec3(.12,.103,.053) * solar;
+	vec3 aerial = mix(vec3(.98,.953,.825), vec3(1.0,.984,.907), horizon);
+	aerial += vec3(.013,.014,.019) * solar;
 	if (d.y >= 0.0) {
-		vec3 clouds = vapor_deck(local_eye, d, 89.0,
-			vec3(.76,.53,.26), vec3(1.0,.93,.74), .54, .64);
-		float body = texture(billow, vapor_coords(local_eye, d, 89.0)).r;
-		float mask = smoothstep(.31,.61,body);
-		aerial = mix(aerial, clouds + vec3(.14,.106,.052)*solar, mask * smoothstep(.02,.17,d.y));
+		vec4 distant = honey_deck(local_eye,d,137.0,.575,solar);
+		vec4 near = honey_deck(local_eye,d,89.0,.548,solar);
+		float cloud_space = smoothstep(.035,.24,d.y);
+		aerial = mix(aerial,mix(distant.rgb,vec3(1.0,.82,.42),.22),distant.a*cloud_space*.63);
+		aerial = mix(aerial,near.rgb,near.a*cloud_space*.97);
 	} else {
-		vec3 sea = vapor_deck(local_eye, d, -57.0,
-			vec3(.73,.47,.2), vec3(1.0,.89,.66), .46, .7);
-		aerial = mix(aerial, sea + vec3(.13,.105,.057)*solar, smoothstep(.012,.20,-d.y));
+		vec4 lower = honey_deck(local_eye,d,-57.0,.40,solar);
+		float floor_blend = smoothstep(.015,.32,-d.y);
+		aerial = mix(aerial,mix(vec3(1.0,.77,.31),lower.rgb,.30+lower.a*.65),floor_blend);
 	}
-	ALBEDO = aerial;
+	ALBEDO = clamp(aerial,vec3(0.0),vec3(1.0));
 }

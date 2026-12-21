@@ -88,7 +88,27 @@ func run() -> void:
 	var cam := beauty.get_camera_3d()
 	cam.fov = 69.0
 	await frames()
-	assert(beauty.get_texture().get_image().save_jpg(args[0].path_join("Bee-latis - Honey Cloud Vista.jpg"),.96)==OK)
+	assert(beauty.get_texture().get_image().save_jpg(args[0].path_join("Bee-latis - Ivory Sky and Honey Clouds.jpg"),.96)==OK)
+	# Check the two-color separation on the same production shader without
+	# the foreground town or cloud geometry contributing to the histogram.
+	for n: MeshInstance3D in city.find_children("*","MeshInstance3D",true,false):
+		if n!=wrap:
+			n.hide()
+	city.get_node("CloudSea").hide()
+	cam.look_at_from_position(Vector3(0,1.8,-21),Vector3(-8,9,-64))
+	await frames()
+	var palette := beauty.get_texture().get_image()
+	var pale := 0
+	var honey := 0
+	for y in range(0,palette.get_height(),3):
+		for x in range(0,palette.get_width(),3):
+			var color := palette.get_pixel(x,y)
+			if color.r>.87 and color.g>.83 and color.b>.70:
+				pale+=1
+			if color.r>color.g+.13 and color.g>color.b+.20 and color.g>.26:
+				honey+=1
+	assert(pale > 1400 and honey > 600, "Sky and honey colors must read separately")
+	print("IVORY AND HONEY PALETTE PASS: ",pale," pale sky and ",honey," amber cloud samples")
 	quit()
 
 func spawn_view(eye: Vector3, aim: Vector3) -> SubViewport:

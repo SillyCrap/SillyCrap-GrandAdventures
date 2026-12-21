@@ -44,6 +44,15 @@ func layout() -> void:
 	assert(glaze[0] > 3000 and glaze[1] > 1300 and fluid.mesh.get_surface_count()==1)
 	print("HONEY DISTRICT GLAZE PASS: ",city.honey_glazed_homes," homes, ",city.honey_glazed_roofs,
 		" roof tiers, ",city.honey_glazed_rocks," rocks or islands, ",glaze," translucent mesh samples")
+	var stone_mesh := city.get_node("CaveFrameAndIslands") as MeshInstance3D
+	var stone_colors := stone_mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR] as PackedColorArray
+	var ochre := 0
+	for color in stone_colors:
+		if color.a > .14 and color.a < .20 and color.r > color.g * 1.4 and color.g > color.b * 1.7:
+			ochre += 1
+	assert(ochre > 850, "The orange grade should cover both cave shoulders and the lintel")
+	assert(city.get_node("CloudSea").material_override.shader.resource_path.ends_with("bee_latis_honey_cloud_sea.gdshader"))
+	print("ORANGE CAVE PALETTE PASS: ",ochre," tagged rock vertices")
 	assert(city.has_node("HoneyCloudWrap") and city.has_node("HoneycliffMassif"))
 	var preview:=load("res://scripts/grand_bee_latis_overlook.gd").new() as Node3D
 	assert(not preview.get("honey_city_finish") and preview.get("honey_glazed_homes")==0)
@@ -106,7 +115,7 @@ func captures(out: String) -> void:
 	cam.fov=61.0
 	cam.look_at_from_position(Vector3(4.9,2.5,-15.0),Vector3(1.2,5.9,7.1))
 	await frames()
-	assert(root.get_texture().get_image().save_jpg(out.path_join("Bee-latis - Glazed Cave Shoulders.jpg"),.95)==OK)
+	assert(root.get_texture().get_image().save_jpg(out.path_join("Bee-latis - Orange Cave Mouth.jpg"),.95)==OK)
 	game.free()
 
 func frames()->void:

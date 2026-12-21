@@ -18,8 +18,8 @@ void vertex() {
 
 vec3 shifted_photo(vec3 color) {
 	float gray=dot(color,vec3(.220,.666,.114));
-	vec3 stone=mix(vec3(gray),color,.64)*vec3(.98,.91,.82);
-	return mix(stone,vec3(.67,.39,.235),.09);
+	vec3 stone=mix(vec3(gray),color,.70)*vec3(1.0,.90,.74);
+	return mix(stone,vec3(.80,.45,.175),.22);
 }
 
 void fragment() {
@@ -46,7 +46,7 @@ void fragment() {
 		float dither=fract(52.9829189*fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))));
 		if (mask<max(.013,dither)) { discard; }
 		float rim=smoothstep(.58,.98,uv.y);
-		ALBEDO=mix(image_color,vec3(.76,.54,.32),.14+rim*.24);
+		ALBEDO=mix(image_color,vec3(.88,.55,.26),.10+rim*.35);
 	} else {
 		// The foot sinks into the honey layer instead of exposing the
 		// bottom edges of the scenic rock sheets over the lower cloud sea.
@@ -68,9 +68,9 @@ void fragment() {
 		float l=dot(rock,vec3(.24,.65,.11));
 		float stratum=.85+.15*sin(p.y*.88+p.x*.053+sin(p.x*.19+p.z*.26)*1.28);
 		float facing=.63+.37*max(.0,dot(n,normalize(vec3(-.48,.64,-.60))));
-		vec3 base=mix(vec3(.28,.19,.139),vec3(.75,.55,.37),smoothstep(.09,.64,l))*stratum*facing;
+		vec3 base=mix(vec3(.37,.157,.053),vec3(.89,.48,.164),smoothstep(.09,.64,l))*stratum*facing;
 		vec3 coat=mix(base,image_color,smoothstep(12.0,41.0,p.y)*atlas.a*.86);
 		float honey_mist=(1.0-smoothstep(-11.,10.,p.y))*.64;
-		ALBEDO=mix(coat,vec3(.64,.432,.264),.12+honey_mist);
+		ALBEDO=mix(coat,vec3(.85,.48,.174),.10+honey_mist*.88);
 	}
 }

@@ -87,7 +87,7 @@ func _lookout() -> void:
 			var foot:=_ring(near,Vector2(2.15+float(i)*.27,3.1),8, float(i)*.54)
 			var shoulder:=_ring(near.lerp(top,.68),Vector2(1.92+float(i)*.25,2.7),8,float(i)*.54)
 			var crown:=_ring(top,Vector2(1.24+float(i)*.21,2.03),8,float(i)*.54)
-			var earth:=Color("#9b7956").darkened(.10+.085*sin(float(i)*2.2+side))
+			var earth:=_honey(Color("#c97c35").darkened(.08+.088*sin(float(i)*2.2+side)),.17)
 			_walls(_rock,foot,shoulder,earth,67+i)
 			_walls(_rock,shoulder,crown,earth.darkened(.10),79+i)
 			_cap(_rock,top+Vector3.UP*.72,crown,earth.lightened(.03))
@@ -98,8 +98,8 @@ func _lookout() -> void:
 		add_child(HangingLantern.new().build(Vector3(side*2.47,4.45,-0.39),0.85,true))
 	var base:=_ring(Vector3(0.,5.86,6.05),Vector2(8.5,4.1),9,.33)
 	var crown:=_ring(Vector3(.67,12.9,10.23),Vector2(6.7,3.3),9,.33)
-	_walls(_rock,base,crown,Color("#9c805e"),325)
-	_cap(_rock,Vector3(-1.,14.4,10.8),crown,Color("#9d8260"))
+	_walls(_rock,base,crown,_honey(Color("#ce8139"),.17),325)
+	_cap(_rock,Vector3(-1.,14.4,10.8),crown,_honey(Color("#d69a53"),.17))
 	HONEY_FINISH.rock_glaze(_fall,[crown,base],112.0,false)
 	honey_glazed_rocks+=1
 	_beam(_built,Vector3(-6.6,5.75,0),Vector3(6.6,5.75,0),0.86,0.56,CEDAR)
@@ -270,16 +270,7 @@ func _cloud_sea() -> void:
 	cloud.name = "CloudSea"
 	cloud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var material := ShaderMaterial.new()
-	var shader := Shader.new()
-	shader.code = """
-shader_type spatial;
-render_mode unshaded;
-void fragment() {
-	vec3 n = mat3(INV_VIEW_MATRIX)*NORMAL;
-	float glow = smoothstep(-0.46,0.88,n.y + 0.38*n.x);
-	ALBEDO=mix(vec3(0.32,0.26,0.35),vec3(1.0,0.84,0.61),glow);
-}"""
-	material.shader = shader
+	material.shader = preload("res://shaders/bee_latis_honey_cloud_sea.gdshader")
 	cloud.material_override = material
 	add_child(cloud)
 

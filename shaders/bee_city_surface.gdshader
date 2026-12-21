@@ -94,6 +94,13 @@ void fragment() {
 				rough=mix(.91,.52,resin);
 				relief=(value-.44)*.026+resin*.007;
 				gloss=.25+resin*.11;
+				// Only the live city's cave opening uses the orange sandstone tag.
+				// Keep it warm in the arch shadow without relighting the city.
+				if (tag > .14 && tag < .20) {
+					vec3 ochre = vec3(.92,.45,.111);
+					base = mix(base,ochre*mix(.52,.97,value),.58+resin*.16);
+					lamp = base * vec3(.23,.176,.103) * (.63+macro*.36);
+				}
 			} else if (batch_finish==2) {
 				// Cast honey copper and tiny hard candy-like highlights on finials.
 				base=mix(base,custard,.23+macro*.28)*mix(.72,1.065,speck);
