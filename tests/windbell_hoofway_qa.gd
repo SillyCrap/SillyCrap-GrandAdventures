@@ -11,6 +11,20 @@ func run() -> void:
 	while not game.is_processing() or game.pause==null:
 		await process_frame
 	var fort:Node3D=game.find_child("WindBellFortress",true,false)
+	var walls := fort.get_node("HandLaidMasonry") as MultiMeshInstance3D
+	var blocks := walls.multimesh.mesh.material as StandardMaterial3D
+	assert(walls.multimesh.instance_count>200 and walls.multimesh.use_colors)
+	assert(blocks.uv1_world_triplanar and blocks.albedo_texture!=null and blocks.normal_enabled
+			and blocks.normal_texture!=null and blocks.normal_scale>=.9)
+	assert(walls.find_children("*","CollisionObject3D",true,false).is_empty())
+	var wool := fort.get_node("WorkingSpurCloth") as MeshInstance3D
+	var cloth_finish := wool.material_override as ShaderMaterial
+	assert(cloth_finish.get_shader_parameter("cloth_color")!=null
+			and cloth_finish.get_shader_parameter("cloth_relief")!=null
+			and cloth_finish.get_shader_parameter("cloth_rough")!=null)
+	assert(not (wool.mesh.surface_get_arrays(0)[Mesh.ARRAY_TANGENT] as PackedFloat32Array).is_empty())
+	assert(fort._masonry.normal_enabled and fort._snow.normal_enabled and fort._rope.normal_enabled)
+	print("WIND BELL MATERIALS: ",walls.multimesh.instance_count," scanned masonry blocks; pinned wool and snow caps retain detail maps")
 	var route:MeshInstance3D=fort.get_node("HoofwayFlagstones")
 	var high:Node3D=game.level.high
 	assert(route.get_child_count()==0)

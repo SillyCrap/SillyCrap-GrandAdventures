@@ -1,5 +1,14 @@
 extends Node3D
 
+const BLOCK_COLOR := preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp")
+const BLOCK_RELIEF := preload("res://assets/textures/cloud_dock_stone/headwall_relief.webp")
+const MORTAR_COLOR := preload("res://assets/textures/cloud_dock_stone/footing_albedo.webp")
+const MORTAR_RELIEF := preload("res://assets/textures/cloud_dock_stone/footing_normal.webp")
+const WOOL_COLOR := preload("res://assets/shared/world_detail/wool_016_color.webp")
+const WOOL_RELIEF := preload("res://assets/shared/world_detail/wool_016_normal.webp")
+const WOOL_ROUGHNESS := preload("res://assets/shared/world_detail/wool_016_roughness.webp")
+const SNOW_COLOR := preload("res://assets/shared/world_detail/snow_04_color.webp")
+const SNOW_RELIEF := preload("res://assets/shared/world_detail/snow_04_normal.webp")
 const QUIET_TERRACE := preload("res://scripts/carl_quiet_terrace.gd")
 const CENTER := Vector3(-72.0, 79.0, -486.0)
 # x, z, y altitude. This is a turn off the existing climb, not a replacement.
@@ -133,14 +142,18 @@ func build(high: Node3D) -> Node3D:
 	_wood = Mats.dark_wood()
 	_gold = Mats.gold()
 	_red = Mats.lacquer()
-	_snow = _finish(Color("#d4e2ec"),0.96)
-	_cloth = _finish(Color("#ae9873"),0.94)
+	_snow = _surface(SNOW_COLOR,SNOW_RELIEF,Color("#e4ebf2"),.91,.53,1.45)
+	_cloth = _surface(WOOL_COLOR,WOOL_RELIEF,Color("#c3ae88"),.94,.82,3.4,false)
+	_cloth.roughness_texture=WOOL_ROUGHNESS
 	_hay = _finish(Color("#94703d"),0.95)
-	_masonry=_finish(Color("#82786a"),0.93)
+	_masonry=_surface(MORTAR_COLOR,MORTAR_RELIEF,Color("#9e9385"),.95,.53,.78)
 	var cast_bronze:=StandardMaterial3D.new()
 	cast_bronze.albedo_color=Color("#a87f44"); cast_bronze.metallic=0.61; cast_bronze.roughness=0.42
 	_bronze=cast_bronze
-	_rope=_finish(Color("#ad8b62"),0.93)
+	_rope=Mats.fiber_finish(true).duplicate()
+	_rope.uv1_triplanar=true
+	_rope.uv1_scale=Vector3.ONE*2.7
+	_rope.normal_scale=.63
 	# Low masonry keeps the courtyard and wide gate usable by the herd.
 	# The west wall climbs in short bays to a corner embedded in the rock.
 	# The approach and the east gateway continue at their original openings.
@@ -429,12 +442,16 @@ func _wind_cloth()->void:
 	var cloth_:=MeshInstance3D.new()
 	cloth_.name="WorkingSpurCloth"
 	scene.generate_normals()
+	scene.generate_tangents()
 	cloth_.mesh=scene.commit()
 	var shader:=Shader.new()
 	shader.code="""
 shader_type spatial;
 render_mode cull_disabled;
 global uniform vec3 wind;
+uniform sampler2D cloth_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D cloth_relief : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D cloth_rough : filter_linear_mipmap, repeat_enable;
 void vertex(){
 	float hang=UV.y;
 	float phase=VERTEX.x*2.0+VERTEX.z*0.7;
@@ -445,13 +462,19 @@ void vertex(){
 }
 void fragment(){
 	float seam=smoothstep(0.025,0.075,min(UV.x,1.0-UV.x));
-	float weave=0.94+0.06*sin(UV.x*108.0)*sin(UV.y*155.0);
+	vec2 weave_uv=UV*vec2(2.0,3.4);
+	vec3 dyed_wool=COLOR.rgb*mix(vec3(.54),texture(cloth_color,weave_uv).rgb,.66)*1.43;
 	float border=1.0-smoothstep(0.063,0.13,abs(UV.y-0.80));
-	ALBEDO=mix(COLOR.rgb*weave,vec3(0.71,0.41,0.14),border*0.43)*mix(0.64,1.0,seam);
-	ROUGHNESS=0.93;
+	ALBEDO=mix(dyed_wool,vec3(0.71,0.41,0.14),border*0.36)*mix(0.68,1.0,seam);
+	NORMAL_MAP=texture(cloth_relief,weave_uv).rgb;
+	NORMAL_MAP_DEPTH=.83;
+	ROUGHNESS=mix(.78,1.0,texture(cloth_rough,weave_uv).r);
 }
 """
 	var mat:=ShaderMaterial.new(); mat.shader=shader
+	mat.set_shader_parameter("cloth_color",WOOL_COLOR)
+	mat.set_shader_parameter("cloth_relief",WOOL_RELIEF)
+	mat.set_shader_parameter("cloth_rough",WOOL_ROUGHNESS)
 	cloth_.material_override=mat
 	cloth_.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	cloth_.extra_cull_margin=0.5
@@ -710,13 +733,15 @@ func _flush_ashlar() -> void:
 	mm.transform_format=MultiMesh.TRANSFORM_3D
 	mm.use_colors=true
 	var cube:=BoxMesh.new(); cube.size=Vector3.ONE
-	var mat:=StandardMaterial3D.new(); mat.vertex_color_use_as_albedo=true; mat.roughness=0.91; cube.material=mat
+	var mat:=_surface(BLOCK_COLOR,BLOCK_RELIEF,Color("#d6d1c5"),.92,1.0,1.09)
+	mat.vertex_color_use_as_albedo=true
+	cube.material=mat
 	mm.mesh=cube
 	mm.instance_count=_stone_blocks.size()
 	for i in _stone_blocks.size():
 		mm.set_instance_transform(i,_stone_blocks[i])
-		var l:=0.59+fposmod(sin(float(i)*51.43)*11.65,0.19)
-		mm.set_instance_color(i,Color(l,l*0.94,l*0.84))
+		var l:=0.78+fposmod(sin(float(i)*51.43)*11.65,0.20)
+		mm.set_instance_color(i,Color(l,l*.979,l*.942))
 	var inst:=MultiMeshInstance3D.new(); inst.name="HandLaidMasonry"; inst.multimesh=mm
 	add_child(inst)
 
@@ -1012,6 +1037,21 @@ func _sign(at:Vector3,text_:String,width:float,h:float) -> void:
 	var l:=Label3D.new(); l.text=text_; l.font_size=47; l.pixel_size=0.008
 	l.modulate=Color("#ffe2a0"); l.outline_size=3
 	l.position=at+Vector3(0,0,0.079); add_child(l)
+
+static func _surface(color_map: Texture2D, detail: Texture2D, tint: Color,
+		rough: float, relief: float, density: float, world := true) -> StandardMaterial3D:
+	var mat:=StandardMaterial3D.new()
+	mat.albedo_color=tint
+	mat.albedo_texture=color_map
+	mat.normal_enabled=true
+	mat.normal_texture=detail
+	mat.normal_scale=relief
+	mat.roughness=rough
+	mat.uv1_triplanar=true
+	mat.uv1_world_triplanar=world
+	mat.uv1_scale=Vector3.ONE*density
+	mat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	return mat
 
 static func _finish(color:Color,rough:float) -> Material:
 	var m:=StandardMaterial3D.new(); m.albedo_color=color; m.roughness=rough
