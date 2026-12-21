@@ -25,32 +25,32 @@ const SHORE := [
 	Vector3(93.,154.6,-808.),Vector3(98.,155.2,-824.)]
 const VISTA_SPUR := [
 	Vector3(98.,153.,-782.),Vector3(95.,155.2,-775.),Vector3(90.,157.,-768.)]
-const BRIDGE_SOUTH := Vector3(-69.,158.35,-804.)
-const BRIDGE_NORTH := Vector3(-69.,158.35,-826.)
+const BRIDGE_SOUTH := Vector3(-68.,160.58,-797.)
+const BRIDGE_NORTH := Vector3(-68.,160.58,-837.)
 const SOUTH_PATH := [
-	Vector3(-45.,146.0,-754.),Vector3(-43.,148.3,-765.),Vector3(-48.,151.0,-776.),
-	Vector3(-59.,153.8,-789.),Vector3(-66.,157.34,-798.),BRIDGE_SOUTH]
+	Vector3(-45.,146.,-754.),Vector3(-43.,149.,-765.),Vector3(-50.,153.4,-776.),
+	Vector3(-58.,156.55,-784.),Vector3(-65.0,159.4,-792.),BRIDGE_SOUTH]
 const NORTH_PATH := [
-	BRIDGE_NORTH,Vector3(-67.,158.48,-831.),Vector3(-63.,159.5,-839.),
-	Vector3(-55.,162.4,-848.),Vector3(-48.,165.6,-858.),Vector3(-42.,171.5,-871.),
-	Vector3(-32.,181.9,-883.),Vector3(-24.,188.6,-895.)]
-const SOUTH_STONE_APPROACH := [BRIDGE_SOUTH,Vector3(-68.1,158.12,-801.2),
-	Vector3(-66.,157.35,-798.),Vector3(-62.75,156.24,-794.05),Vector3(-59.,153.80,-789.)]
-const NORTH_STONE_APPROACH := [BRIDGE_NORTH,Vector3(-68.5,158.41,-828.3),
-	Vector3(-67.,158.48,-831.),Vector3(-64.63,159.09,-835.5),Vector3(-63.,159.5,-839.),
-	Vector3(-59.,160.79,-843.6),Vector3(-55.,162.4,-848.)]
+	BRIDGE_NORTH,Vector3(-67.6,160.73,-842.),Vector3(-59.2,163.6,-851.),
+	Vector3(-49.8,170.0,-866.),Vector3(-40.6,175.8,-876.),
+	Vector3(-31.6,183.7,-886.),Vector3(-24.,188.6,-895.)]
+const SOUTH_STONE_APPROACH := [BRIDGE_SOUTH,Vector3(-59.,156.01,-783.)]
+const NORTH_STONE_APPROACH := [BRIDGE_NORTH,Vector3(-59.2,163.6,-851.)]
+const WATERFALL_VIEW_CORRIDOR := [Vector3(-149.,173.2,-842.),
+	Vector3(-136.,165.5,-837.),Vector3(-119.,162.6,-829.),
+	Vector3(-97.,157.1,-823.),Vector3(-84.,157.,-819.)]
 const VIEW_WEST := [
 	Vector3(-48.,151.0,-776.),Vector3(-68.,153.3,-782.),Vector3(-81.,156.2,-791.)]
 # A concealed snowmelt feeder behind the west shelf spills into a
 # holding pool and continues east beneath the bridge into the lake.
 const FLOW := [
-	Vector3(-140.2,174.35,-857.4),Vector3(-143.5,174.05,-850.0),
-	Vector3(-147.4,173.75,-846.0),Vector3(-151.5,166.6,-839.0),
-	Vector3(-151.6,158.0,-831.2),Vector3(-146.8,152.48,-823.3),
+	Vector3(-140.2,188.65,-857.4),Vector3(-143.5,188.38,-850.0),
+	Vector3(-147.4,187.65,-846.0),Vector3(-151.5,176.8,-839.0),
+	Vector3(-151.6,163.2,-831.2),Vector3(-146.8,152.48,-823.3),
 	Vector3(-135.5,152.44,-819.7),Vector3(-121.0,152.41,-815.9),
 	Vector3(-107.,152.38,-814.0),Vector3(-90.,152.34,-813.5),
 	Vector3(-76.,152.28,-815.0),Vector3(-66.,152.26,-815.0),
-	Vector3(-57.,152.23,-814.0),Vector3(-47.,152.20,-813.0)]
+	Vector3(-57.,152.23,-814.0),Vector3(-45.,152.22,-814.0),Vector3(-31.,152.208,-815.0)]
 const BOUNDS := Rect2(-177.,-937.,366.,222.)
 
 static func contour(a: float) -> float:
@@ -89,6 +89,13 @@ static func grade(p: Vector2, h: float, clearance: float) -> float:
 	var outfall:=((p-TOE)/TOE_RADIUS).length()
 	var receiver:=TOE_Y-2.18+3.88*smoothstep(.48,1.18,outfall)
 	changed=lerpf(changed,receiver,1.0-smoothstep(.89,1.58,outfall))
+	var west_wall:=((p-Vector2(-148.4,-849.8))/Vector2(25.6,27.8)).length()
+	var summit:=185.6-12.2*smoothstep(-853.6,-822.4,p.y)
+	changed=lerpf(changed,maxf(changed,summit),1.-smoothstep(.36,1.09,west_wall))
+	if p.x>-150. and p.x< -83.:
+		var v:=sample(p,WATERFALL_VIEW_CORRIDOR)
+		var k:float=(1.-smoothstep(11.1,23.6,v.x))*smoothstep(-150.,-141.,p.x)*(1.-smoothstep(-94.,-83.,p.x))
+		changed=lerpf(changed,minf(changed,v.y+maxf(0.,v.x-8.)*.66),k)
 	var water:=sample(p,FLOW)
 	var width:=lerpf(7.4,11.5,smoothstep(.26,.78,water.z))
 	var cut:=1.0-smoothstep(5.05,width,water.x)
@@ -114,7 +121,8 @@ static func grade(p: Vector2, h: float, clearance: float) -> float:
 	# Grade the air gap after the trail shoulder blend. This keeps the
 	# collision heightfield from lifting into the suspended planks.
 	var t:=clampf((BRIDGE_SOUTH.z-p.y)/(BRIDGE_SOUTH.z-BRIDGE_NORTH.z),0.,1.)
-	var under:float=(1.0-smoothstep(4.66,11.3,absf(p.x-BRIDGE_SOUTH.x)))*smoothstep(.015,.13,t)*(1.-smoothstep(.87,.985,t))
+	var river_span:=1.0-smoothstep(10.8,24.2,absf(p.x-bridge_center_x(p.y)))
+	var under:float=river_span*smoothstep(.015,.133,t)*(1.-smoothstep(.867,.985,t))
 	var bed_result:=lerpf(graded,minf(graded,LAKE_Y-1.15),under)
 	# Keep the entire paved, winding approach clear of heightfield seams.
 	# Lower, rather than raise, terrain below the stone span; its outer
@@ -127,6 +135,14 @@ static func grade(p: Vector2, h: float, clearance: float) -> float:
 		var support:float=(1.-smoothstep(3.73,6.9,track.x))*(1.-smoothstep(.89,1.,track.z))
 		bed_result=lerpf(bed_result,minf(bed_result,track.y-.19),support)
 	return bed_result
+
+static func bridge_offset(t:float) -> float:
+	# S bend returns square to the gate roads and has no sudden tangent.
+	return 3.8*sin(TAU*t)*sin(PI*t)
+
+static func bridge_center_x(z:float) -> float:
+	var t:=clampf((BRIDGE_SOUTH.z-z)/(BRIDGE_SOUTH.z-BRIDGE_NORTH.z),0.,1.)
+	return BRIDGE_SOUTH.x+bridge_offset(t)
 
 static func trail_ink(p: Vector2) -> float:
 	if not BOUNDS.has_point(p):return 0.

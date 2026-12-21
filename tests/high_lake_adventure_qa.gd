@@ -11,14 +11,18 @@ func check(ok: bool, label: String) -> void:
 	if ok: checks+=1
 	else: misses+=1
 
-func floor_at(level: Node3D, p: Vector2) -> Dictionary:
-	var ray:=PhysicsRayQueryParameters3D.create(Vector3(p.x,246.,p.y),Vector3(p.x,90.0,p.y),1)
+func floor_at(level: Node3D, p: Vector2, ceiling:float=246.) -> Dictionary:
+	var ray:=PhysicsRayQueryParameters3D.create(Vector3(p.x,ceiling,p.y),Vector3(p.x,90.0,p.y),1)
 	return level.get_world_3d().direct_space_state.intersect_ray(ray)
 
 func walking(level: Node3D, pet, line: Array, drift: float = .72) -> bool:
 	for point in line:
 		var at: Vector3=point
-		var floor:=floor_at(level,Vector2(at.x,at.z))
+		# Trace below the lintels when walking through the gate towers.
+		var cap:=246.
+		if at.z<LAND.BRIDGE_SOUTH.z+1.5 and at.z>LAND.BRIDGE_NORTH.z-1.5 and absf(at.x-LAND.bridge_center_x(at.z))<3.3:
+			cap=LAND.BRIDGE_SOUTH.y+1.65
+		var floor:=floor_at(level,Vector2(at.x,at.z),cap)
 		if floor.is_empty():
 			print("NO GROUND AT ",at)
 			return false
@@ -78,14 +82,14 @@ func run() -> void:
 		return
 	var inlet: Vector3=zone.get_meta("upper_cascade_crest")
 	var outlet: Vector3=zone.get_meta("upper_cascade_receiver")
-	check(inlet.x < -130. and inlet.y-outlet.y>20. and absf(outlet.y-LAND.TOE_Y)<.01,
-		"western snowmelt falls more than 20 meters into the feeder channel")
+	check(inlet.x < -130. and inlet.y-outlet.y>34. and absf(outlet.y-LAND.TOE_Y)<.01,
+		"western snowmelt falls more than 34 meters into the feeder channel")
 	var paths=load("res://scripts/paths.gd")
 	var mountain=load("res://scripts/high_mountain.gd")
 	check(paths.weight(-149.,-841.)<.11 and paths.weight(-140.,-855.)<.11 and
-		mountain._trail_wear(-150.,-836.)<.15 and absf(LAND.FLOW[3].x+150.)<6.,
+		mountain._trail_wear(-150.,-836.)<.15 and mountain._trail_wear(-105.,-769.)<.14 and absf(LAND.FLOW[3].x+150.)<6.,
 		"the old west road has no path paint where the waterfall occupies its cut")
-	check(paths.weight(-69.,-815.)>.7 and paths.weight(-48.,-776.)>.7,
+	check(paths.weight(-68.,-815.)>.7 and paths.weight(-50.,-776.)>.7,
 		"the bridge and its south approach are on the replacement main trail")
 
 	var map_ids: Array=[]
@@ -98,10 +102,11 @@ func run() -> void:
 	var lake_sample:Dictionary=contact._water(Vector3(LAND.CENTER.x,LAND.LAKE_Y,LAND.CENTER.y),LAND.LAKE_Y-.02,LAND.LAKE_Y+.02)
 	check(not lake_sample.is_empty() and lake_sample.mesh.name=="HighMountainLake","lake is reactive open water on its real basin")
 	var crossing:=zone.get_node_or_null("LakeInletBridge") as Node3D
-	check(is_instance_valid(crossing) and crossing.get_meta("open_water_arches",0)==3 and crossing.get_meta("walkway_width",0.)>4.5,"three open stone arches and a broad walk deck carry the main trail")
+	check(is_instance_valid(crossing) and crossing.get_meta("open_water_arches",0)==3 and crossing.get_meta("walkway_width",0.)>4.5 and crossing.get_meta("stone_span_m",0.)>=39.,"three open stone arches and a broad walk deck carry the main trail")
 	var center:=LAND.BRIDGE_SOUTH.lerp(LAND.BRIDGE_NORTH,.5)
 	var under:Dictionary=contact._water(center,LAND.LAKE_Y-.05,LAND.LAKE_Y+.35)
 	var east_of_bridge:Dictionary=contact._water(center+Vector3.RIGHT*17.,LAND.LAKE_Y-.05,LAND.LAKE_Y+.35)
+	print("CHANNEL ",under," east ",east_of_bridge)
 	check(not under.is_empty() and not east_of_bridge.is_empty() and center.y-LAND.LAKE_Y>1.4,
 		"feeder water passes under the crossing and opens east into the lake")
 	check(inlet.x<center.x and center.x<LAND.CENTER.x and LAND.HOME.x>LAND.CENTER.x and LAND.HOME.z<LAND.CENTER.y,
@@ -110,8 +115,9 @@ func run() -> void:
 		"shore trees and a separate eastern forest screen the home")
 	var arches:=0
 	var throat:=center.y-4.4
-	for dz:float in [-6.9,0.,6.9]:
-		var a:=Vector3(center.x-4.25,throat,center.z+dz)
+	for dz:float in [-12.55,0.,12.55]:
+		var z:=center.z+dz
+		var a:=Vector3(LAND.bridge_center_x(z)-4.25,throat,z)
 		var b:=a+Vector3.RIGHT*8.5
 		if clear_view(level,a,b):arches+=1
 	check(arches==3,"all three stone arches have clear openings instead of painted holes")
@@ -157,13 +163,17 @@ func run() -> void:
 	check(visible_places>0,"a real approach lookout can see both the west falls and the lake")
 	var c=game.player(1).pet
 	var south:Vector3=LAND.BRIDGE_SOUTH+Vector3.BACK*1.05
-	var deck_start:=floor_at(level,Vector2(south.x,south.z))
+	var deck_start:=floor_at(level,Vector2(south.x,south.z),LAND.BRIDGE_SOUTH.y+1.65)
 	c.global_position=(deck_start.get("position",south) as Vector3)+Vector3.UP*.14
 	c.velocity=Vector3.ZERO
 	c._unassisted_drop_start=INF
 	c.forced={"move":Vector3.ZERO}
 	for i in 10: await physics_frame
-	var deck: Array=[LAND.BRIDGE_SOUTH,center,LAND.BRIDGE_NORTH,LAND.BRIDGE_NORTH+Vector3.FORWARD*1.13]
+	var deck: Array=[LAND.BRIDGE_SOUTH]
+	for i in range(1,11):
+		var z:float=lerpf(LAND.BRIDGE_SOUTH.z,LAND.BRIDGE_NORTH.z,float(i)/10.)
+		deck.append(Vector3(LAND.bridge_center_x(z),center.y,z))
+	deck.append(LAND.BRIDGE_NORTH+Vector3.FORWARD*1.13)
 	var before:=int(contact.contact_count)
 	check(await walking(level,c,deck,.66),"Stiffles crosses the bridge south to north")
 	var back:=deck.duplicate()
@@ -179,7 +189,7 @@ func run() -> void:
 	c._unassisted_drop_start=INF
 	c.forced={"move":Vector3.ZERO}
 	for i in 8: await physics_frame
-	var full_crossing: Array=LAND.SOUTH_PATH.slice(1)+[center]+LAND.NORTH_PATH
+	var full_crossing: Array=LAND.SOUTH_PATH.slice(1)+deck.slice(1,deck.size()-2)+LAND.NORTH_PATH
 	check(await walking(level,c,full_crossing,.68),"new trail links both ends of the switchback by the bridge")
 
 	var outward:Array=LAND.PATH.slice(1)

@@ -4,10 +4,12 @@ extends Node3D
 const LAND:=preload("res://scripts/high_lake_landform.gd")
 const HALF := 3.68
 const WIDTH := 7.36
+const STRETCH := 40.0/22.0
 const SPRING := -4.45
 const VAULT := 3.14
 const STONE_FACE := 3.02
 var _bins: Dictionary={}
+var _bridge_ground: Node3D
 var _stone: ShaderMaterial
 var _trim: ShaderMaterial
 var _wet: Material
@@ -20,6 +22,7 @@ func build(south:Vector3,north:Vector3,terrain) -> Node3D:
 	name="LakeInletBridge"
 	position=(south+north)*.5
 	_rng.seed=67211
+	_bridge_ground=terrain
 	_stone=Mats.snowy(Mats.stone_texture(),.42,.17,Color("#918a79"),false,.9,1.18)
 	_trim=Mats.snowy(Mats.stone_texture(),.56,.4,Color("#c1ac87"),false,.85,1.55)
 	_wet=Mats.jade_watergate_stone("wet")
@@ -32,7 +35,7 @@ func build(south:Vector3,north:Vector3,terrain) -> Node3D:
 	_warm=Mats.lantern_paper()
 	_snow=Mats.world_powder_shell()
 	_box(Vector3(0,-.49,0),Vector3(WIDTH,.94,22.00),_stone)
-	_solid("ContinuousStoneDeck",Vector3(0,-.34,0),Vector3(WIDTH,.68,22.05))
+	_solid("ContinuousStoneDeck",Vector3(0,-.34,0),Vector3(WIDTH,.68,22.0))
 	for i in 3:
 		var z:float=(i-1)*6.9
 		_arc(z)
@@ -53,11 +56,13 @@ func build(south:Vector3,north:Vector3,terrain) -> Node3D:
 	_approach(LAND.NORTH_STONE_APPROACH,terrain)
 	for material: Material in _bins:
 		var part:=MeshInstance3D.new()
-		part.mesh=(_bins[material] as SurfaceTool).commit()
+		part.mesh=_curve_mesh((_bins[material] as SurfaceTool).commit())
 		part.material_override=material
 		add_child(part)
 	set_meta("open_water_arches",3)
 	set_meta("walkway_width",4.74)
+	set_meta("stone_span_m",40.0)
+	set_meta("horizontal_bend_m",7.0)
 	return self
 
 func _pave() -> void:
@@ -133,7 +138,8 @@ func _gate(z:float,tall:bool) -> void:
 
 func _roof(at:Vector3,width:float,depth:float,rise:float,over:float) -> void:
 	var roof:=Architecture.roof(width,depth,rise,over,.43)
-	roof.position=at
+	roof.position=_warp(at)
+	roof.scale.z=1.46
 	add_child(roof)
 
 func _lamp(at:Vector3,hang:bool) -> void:
@@ -148,7 +154,7 @@ func _arc(z:float) -> void:
 	# beneath each barrel is air/water, not a dark texture painted on a box.
 	var field:=_batch(_stone)
 	var barrel:=_batch(_wet)
-	var border:=_batch(_trim)
+	var border:=_batch(Mats.jade_watergate_stone("arch"))
 	for j in range(16):
 		var a:=PI*float(j)/16.
 		var b:=PI*float(j+1)/16.
@@ -166,61 +172,101 @@ func _arc(z:float) -> void:
 			x+=s*.055
 			_quad(border if j%3!=0 else field,Vector3(x,ya,za),Vector3(x,yb,zb),
 				Vector3(x,outer_b.y,outer_b.x),Vector3(x,outer_a.y,outer_a.x),Vector3(s,0,0))
+	for side:float in [-1.,1.]:
+		var ring:=_batch(Mats.jade_watergate_stone("coping"))
+		for i in 17:
+			var theta:=PI*(float(i)+.5)/17.
+			var center:=Vector3(side*(HALF+.145),SPRING+sin(theta)*(VAULT+.11),z+cos(theta)*2.87)
+			var tangent:=Vector3(0.,cos(theta)*VAULT,-sin(theta)*2.87).normalized()
+			var radial:=tangent.cross(Vector3.RIGHT).normalized()
+			var basis:=Basis(Vector3.RIGHT,radial,tangent)
+			var brick:=BoxMesh.new()
+			brick.size=Vector3(.31,.56,.523+(1.0-absf(cos(theta)))*.037)
+			ring.append_from(brick,0,Transform3D(basis,center))
+
 	for s:float in [-1.,1.]:
 		for end:float in [-1.,1.]:
 			_box(Vector3(s*(HALF-.10),-2.61,z+end*3.23),Vector3(.27,3.66,.46),_stone)
 			_box(Vector3(s*(HALF+.04),-4.43,z+end*2.91),Vector3(.31,.39,.54),_trim)
 
+func _approach_quad(route:Array,terrain) -> PackedVector3Array:
+	var a: Vector3=route[0]
+	var b: Vector3=route.back()
+	var direction:=(b-a).slide(Vector3.UP).normalized()
+	var q0:=a
+	var q1:=b+direction*.44
+	q1.y=terrain.land_face_y(q1.x,q1.z)-.03
+	# Copy the same end vertices into the collision strip that carries
+	# the curved bridge. There is no second body or vertical step here.
+	return PackedVector3Array([q0+Vector3.RIGHT*HALF-position,
+		q0-Vector3.RIGHT*HALF-position,q1-Vector3.RIGHT*HALF-position,q1+Vector3.RIGHT*HALF-position])
+
 func _approach(route:Array,terrain) -> void:
-	var axis:=PackedVector3Array()
-	var origin:Vector3=route[0]
-	var into:Vector3=(route[1]-origin).slide(Vector3.UP).normalized()
-	axis.append(origin-into*.63-Vector3.UP*.038)
-	for j in route.size()-1:
-		var a:Vector3=route[j];var b:Vector3=route[j+1]
-		var n:=ceili(a.distance_to(b)/.72)
-		for k in n:axis.append(a.lerp(b,float(k)/n))
-	axis.append(route.back())
-	var last:Vector3=route.back()
-	var extra:Vector3=(last-route[-2]).slide(Vector3.UP).normalized()
-	axis.append(last+extra*.78)
-	var rows:=PackedVector3Array()
-	var span:=3.52
-	for i in axis.size():
-		var p:=axis[i]
-		var direction:=(axis[mini(i+1,axis.size()-1)]-axis[maxi(i-1,0)]).slide(Vector3.UP).normalized()
-		var across:=direction.cross(Vector3.UP)
-		for s:float in [-1.,1.]:
-			var at:=p+across*span*s
-			if i>=axis.size()-2:
-				var ty:float=terrain.land_face_y(at.x,at.z)
-				at.y=lerpf(p.y,ty-.042,.38 if i==axis.size()-2 else 1.)
-			rows.append(at-position)
-	var mesh:=_batch(_trim)
-	var faces:=PackedVector3Array()
-	for k in axis.size()-1:
-		var i:=k*2
-		var a:=rows[i];var b:=rows[i+1];var c:=rows[i+3];var d:=rows[i+2]
-		_quad(mesh,a,b,c,d,Vector3.UP)
-		for v:Vector3 in [a,b,c,a,c,d]:faces.append(v)
-	var walk:=StaticBody3D.new()
-	walk.name="GradedStoneApproach"
-	var shape:=ConcavePolygonShape3D.new()
-	shape.backface_collision=true
-	shape.set_faces(faces)
-	var col:=CollisionShape3D.new()
-	col.shape=shape
-	walk.add_child(col)
-	add_child(walk)
+	var points:=_approach_quad(route,terrain)
+	var top:=SurfaceTool.new()
+	top.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_quad(top,points[0],points[1],points[2],points[3],Vector3.UP)
+	var view:=MeshInstance3D.new()
+	view.mesh=top.commit()
+	view.material_override=_trim
+	add_child(view)
+
+func _warp(p:Vector3) -> Vector3:
+	var t:=clampf((11.-p.z)/22.,0.,1.)
+	return Vector3(p.x+LAND.bridge_offset(t),p.y,p.z*STRETCH)
+
+func _curve_mesh(in_mesh:ArrayMesh) -> ArrayMesh:
+	var curved:=ArrayMesh.new()
+	for i in in_mesh.get_surface_count():
+		var data:=in_mesh.surface_get_arrays(i)
+		var verts:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
+		var normals:PackedVector3Array=data[Mesh.ARRAY_NORMAL]
+		var uv:PackedVector2Array=data[Mesh.ARRAY_TEX_UV] if data[Mesh.ARRAY_TEX_UV]!=null else PackedVector2Array()
+		for j in verts.size():
+			var p:=verts[j]
+			var jac:float=(_warp(p+Vector3.BACK*.015).x-_warp(p-Vector3.BACK*.015).x)/.03
+			verts[j]=_warp(p)
+			if j<normals.size():
+				var n:=normals[j]
+				normals[j]=Vector3(n.x,n.y,(n.z-n.x*jac)/STRETCH).normalized()
+			if j<uv.size():uv[j].x*=1.18
+		data[Mesh.ARRAY_VERTEX]=verts
+		data[Mesh.ARRAY_NORMAL]=normals
+		if not uv.is_empty():data[Mesh.ARRAY_TEX_UV]=uv
+		curved.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
+	return curved
 
 func _solid(label:String,at:Vector3,size:Vector3) -> void:
 	var node:=StaticBody3D.new()
 	node.name=label
-	node.position=at
-	var col:=CollisionShape3D.new()
-	var shape:=BoxShape3D.new();shape.size=size
-	col.shape=shape
-	node.add_child(col)
+	if label=="ContinuousStoneDeck":
+		var faces:=PackedVector3Array()
+		var top:=at.y+size.y*.5
+		for i in 22:
+			var a:=at.z-size.z*.5+size.z*float(i)/22.
+			var b:=at.z-size.z*.5+size.z*float(i+1)/22.
+			var lo:=at.x-size.x*.5;var hi:=at.x+size.x*.5
+			for p:Vector3 in [Vector3(lo,top,a),Vector3(hi,top,b),Vector3(hi,top,a),Vector3(lo,top,a),Vector3(lo,top,b),Vector3(hi,top,b)]:
+				faces.append(_warp(p))
+		for route:Array in [LAND.SOUTH_STONE_APPROACH,LAND.NORTH_STONE_APPROACH]:
+			var q:=_approach_quad(route,_bridge_ground)
+			for index in [0,1,2,0,2,3]:faces.append(q[index])
+		var deck:=ConcavePolygonShape3D.new()
+		deck.backface_collision=true
+		deck.set_faces(faces)
+		var col:=CollisionShape3D.new();col.shape=deck;node.add_child(col)
+	else:
+		var pieces:=ceili(size.z/1.1) if label=="StoneParapet" else 1
+		for i in pieces:
+			var z0:=at.z-size.z*.5+size.z*float(i)/pieces
+			var z1:=at.z-size.z*.5+size.z*float(i+1)/pieces
+			var corners:=PackedVector3Array()
+			for x:float in [at.x-size.x*.5,at.x+size.x*.5]:
+				for y:float in [at.y-size.y*.5,at.y+size.y*.5]:
+					for z:float in [z0,z1]:corners.append(_warp(Vector3(x,y,z)))
+			var shape:=ConvexPolygonShape3D.new()
+			shape.points=corners
+			var col:=CollisionShape3D.new();col.shape=shape;node.add_child(col)
 	add_child(node)
 
 func _batch(mat:Material) -> SurfaceTool:

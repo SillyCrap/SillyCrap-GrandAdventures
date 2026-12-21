@@ -72,8 +72,8 @@ func _cascade() -> void:
 		course+=world.distance_to(from)
 		var steep:=smoothstep(.16,.86,-direction.y)
 		var pct:=float(i)/(rows.size()-1)
-		var bridge_fan:=1.0-smoothstep(9.5,23.,absf(world.x-LAND.BRIDGE_SOUTH.x))
-		var width:=lerpf(3.62+.26*sin(course*.36)+1.35*steep,9.60,bridge_fan)
+		var bridge_fan:=1.0-smoothstep(11.8,28.,absf(world.x-LAND.BRIDGE_SOUTH.x))
+		var width:=lerpf(3.62+.26*sin(course*.36)+2.35*steep,17.6,bridge_fan)
 		for j in COLUMNS:
 			var u:=float(j)/(COLUMNS-1)
 			var offset:=u*2.0-1.0
