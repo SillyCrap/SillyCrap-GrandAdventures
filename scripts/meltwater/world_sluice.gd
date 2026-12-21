@@ -5,6 +5,7 @@ const WATER := preload("meltwater_solver.gd")
 const CHANNEL := preload("channel_visual.gd")
 const DISPLACED := preload("displaced_stone.gd")
 const DRIFT_ICE := preload("drifting_ice.gd")
+const BANK_ART := preload("res://scripts/glacier_asset_banks.gd")
 const HOST_GROUP := &"stiffles_graphics_host"
 const PORTAL_Y := 2.10
 const GATE_TRAVEL := 2.10
@@ -68,6 +69,12 @@ func configure(place: Vector3, flow_direction: Vector3, width_factor: float,
 
 func _ready() -> void:
 	_wood=_material("#8e633e",.82)
+	_wood.albedo_texture=preload("res://assets/textures/painted/timber.png")
+	_wood.uv1_triplanar=true
+	_wood.uv1_scale=Vector3(.84,.84,.84)
+	_wood.normal_enabled=true
+	_wood.normal_texture=preload("res://assets/textures/painted/timber_n.png")
+	_wood.normal_scale=.52
 	_iron=_material("#3d474e",.85)
 	_rough=_material("#5a686e",.91)
 	# Keep the surveyed natural approach as the only walking surface.
@@ -117,16 +124,18 @@ func _start_race() -> void:
 		stream.update_period=1.0/12.0
 	add_child(stream)
 	stream.build()
+	if BANK_ART.race(stream,span/model.span_scale):
+		stream.get_node("WeatheredBankStones").hide()
 	if OS.has_feature("mobile") or bool(_host.get("force_mobile_budget")):
 		stream.bed_mat.set_shader_parameter("caustic_strength",.24)
 	drops=DISPLACED.new()
 	add_child(drops)
 	ice=DRIFT_ICE.new()
 	add_child(ice)
-	_static_box(Vector3(-span*.56,1.51,0),Vector3(.18,1.34,2.18),_rough)
-	_static_box(Vector3(5.53*span,.26,0),Vector3(.15,.62,2.18),_rough)
-	_box(self,Vector3(-span*.45,2.55,0),Vector3(.48,.29,.50),_rough)
-	_box(self,_tailrace_end,Vector3(.62,.31,.61),_rough)
+	_static_box(Vector3(-span*.56,1.51,0),Vector3(.18,1.34,2.18),BANK_ART.finish())
+	_static_box(Vector3(5.53*span,.26,0),Vector3(.15,.62,2.18),BANK_ART.finish())
+	_box(self,Vector3(-span*.45,2.55,0),Vector3(.48,.29,.50),BANK_ART.finish())
+	_box(self,_tailrace_end,Vector3(.62,.31,.61),BANK_ART.finish())
 	var water:=_material("#80aabd",.31)
 	inlet_water=_box(self,Vector3(-span*.37,2.43,0),Vector3(.16,.43,.24),water)
 	outlet_water=_box(self,_tailrace_end+Vector3(.21,-.09,0),Vector3(.18,.24,.23),water)
@@ -312,7 +321,7 @@ func _support_column(top: Vector3, size: Vector2) -> void:
 	var at:=to_global(top)
 	var ground:float=_terrain.ground_y(at.x,at.z)
 	var height:=clampf(at.y-ground+.09,.07,2.65)
-	_box(self,top-Vector3.UP*height*.5,Vector3(size.x,height,size.y),_rough)
+	_box(self,top-Vector3.UP*height*.5,Vector3(size.x,height,size.y),BANK_ART.finish())
 
 
 func _material(hex: String, roughness: float) -> StandardMaterial3D:

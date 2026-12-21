@@ -147,6 +147,7 @@ func build(terrain: Terrain) -> Node3D:
 		if h > (TARN.y if p.y < 0.0 else RECEIVER.y) + 0.42:
 			Kit.place(self,"pines",Vector3(p.x,h-0.84,p.y), p.x * 0.49, row[1])
 	_shore_geology(terrain,samples)
+	preload("res://scripts/glacier_asset_banks.gd").cliff(self,terrain,samples)
 	_lee_pines(terrain,samples)
 	_lookout(terrain,samples)
 	_waypost(terrain,samples)

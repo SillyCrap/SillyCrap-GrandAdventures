@@ -942,6 +942,8 @@ static func land_material() -> ShaderMaterial:
 		_land_mat.set_shader_parameter("frost_tread_normal",preload("res://assets/shared/world_detail/stony_dirt_path_normal.webp"))
 		_land_mat.set_shader_parameter("frost_tread_roughness",preload("res://assets/shared/world_detail/stony_dirt_path_roughness.webp"))
 		_land_mat.set_shader_parameter("frost_tread_gain",1.0)
+		_land_mat.set_shader_parameter("tarn_snow_color",preload("res://assets/shared/world_detail/snow_02_color.webp"))
+		_land_mat.set_shader_parameter("tarn_snow_normal",preload("res://assets/shared/world_detail/snow_02_normal.webp"))
 		var placement=preload("res://scripts/visual/terrain_placement_map.gd")
 		_land_mat.set_shader_parameter("biome_placement_map", placement.lookup_texture())
 		_land_mat.set_shader_parameter("biome_map_origin", placement.ORIGIN)
@@ -977,6 +979,8 @@ uniform vec3 shade : source_color = vec3(0.72, 0.76, 0.92);
 uniform sampler2D rock_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D path_stone : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D snow_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D tarn_snow_color : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D tarn_snow_normal : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform bool painted = false;
 uniform sampler2D rock_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D snow_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -1406,6 +1410,31 @@ void fragment() {
 	float fresh_cover = lie * (1.0 - pk * 0.83) * (1.0 - ash);
 	ROUGHNESS = mix(mix(0.92, 0.72, pk * lie), 0.973, fresh_cover);
 	ROUGHNESS = mix(ROUGHNESS,regional_rough,rock_rollout*(1.0-ash*.50)*(1.0-fresh_cover));
+	// Glacier: use the bank's scanned powder rather than the painted base.
+	// The region and slope masks leave the riverbed, trail and other areas alone.
+	if (marks && wpos.x>59.0 && wpos.x<121.0 && wpos.z>-32.0 && wpos.z<16.0 && wpos.y>19.55) {
+		float local = smoothstep(59.0,68.0,wpos.x)*(1.0-smoothstep(111.0,121.0,wpos.x));
+		local *= smoothstep(-32.0,-24.0,wpos.z)*(1.0-smoothstep(10.0,16.0,wpos.z));
+		float powder = local*smoothstep(.29,.72,lie)*(1.0-pk*.83);
+		float granules = 1.0-smoothstep(.13,.64,meters_per_pixel);
+		vec2 snow_uv_a = ground*vec2(.40,.50)+vec2(bank_noise,drift)*.19;
+		vec2 snow_uv_b = ground.yx*vec2(.78,-.68)+vec2(.22,.43);
+		vec3 soft = textureGrad(tarn_snow_color,snow_uv_a,dFdx(snow_uv_a),dFdy(snow_uv_a)).rgb;
+		vec3 fine = textureGrad(tarn_snow_color,snow_uv_b,dFdx(snow_uv_b),dFdy(snow_uv_b)).rgb;
+		vec3 powder_color = mix(soft,fine,granules*.46)*mix(vec3(.74,.805,.89),vec3(.97,.99,1.0),drift);
+		ALBEDO=mix(ALBEDO,powder_color,powder*.92);
+		vec2 snow_push = (textureGrad(tarn_snow_normal,snow_uv_b,dFdx(snow_uv_b),dFdy(snow_uv_b)).rg*2.0-1.0)*granules;
+		vec3 nx = vec3(snow_push.y,0.,snow_push.x);
+		NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(nx,0.)).xyz*powder*.50);
+		ROUGHNESS=mix(ROUGHNESS,.96,powder);
+		float fractured = local*(1.0-smoothstep(.36,.72,lie))*(1.0-smoothstep(.18,.45,pk));
+		if (fractured>.01 && wpos.y>20.3 && face_up<.88) {
+			vec3 fractured_color = mix(textureGrad(regional_rock_color,uvz*1.61,zx*1.61,zy*1.61).rgb,
+				textureGrad(regional_rock_color,uvx*1.61,xx*1.61,xy*1.61).rgb,smoothstep(.30,.68,abs(wnorm.x)));
+			ALBEDO=mix(ALBEDO,fractured_color*vec3(.44,.49,.56),fractured*.62);
+		}
+	}
+
 	ROUGHNESS=mix(ROUGHNESS,clamp(scan_rough,.5,.98),scan_coverage);
 	SPECULAR = mix(0.27, 0.19, fresh_cover);
 	RIM = fresh_cover * 0.12;
