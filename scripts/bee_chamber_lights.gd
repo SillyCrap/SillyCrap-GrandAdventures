@@ -198,7 +198,7 @@ static func install(chamber: Node3D, center: Vector3) -> void:
 		var ceiling := world_slot-Vector3.UP*0.78
 		var tint: Color = TINTS[i]
 		_sleeve(rig,world_slot,slot.z,i,tint)
-		_spot(rig,ceiling,land,tint,5.20 if i==0 else 4.35,17.0 if i==0 else 15.0,"RoofFissureSpot_%d"%i,true)
+		_spot(rig,ceiling,land,tint,9.60 if i==0 else 6.35,22.0 if i==0 else 17.0,"RoofFissureSpot_%d"%i,true)
 		var near := slot.z * 0.85
 		var far := 4.9 if i == 0 else 4.05
 		var ray_start := ceiling + Vector3.UP * 0.22
@@ -207,6 +207,10 @@ static func install(chamber: Node3D, center: Vector3) -> void:
 		_shaft(rig,material,ray_start,land,near,far,tint,i,volumetric)
 		_dust(rig,ceiling.lerp(land,0.38),tint,i)
 		_roof_mist(rig,ceiling-Vector3.UP*0.57,tint,slot.z,i)
+	# Daylight reflected from the comb dais and the shallow east pool.
+	# Restrict the bounce to the sleeper, leaving the entrance in shadow.
+	_spot(rig,center+Vector3(8.4,12.7,11.5),center+Vector3(4.35,3.45,4.8),
+		Color(1.0,0.86,0.64),5.6,34.0,"TurtleShellBounce",false)
 	# Very local edge spill from wax lanterns keeps the path readable, with
 	# unlit rock between it and the colder spot on the eastern shore.
 	_spot(rig,center+Vector3(1.8,4.0,12.6),center+Vector3(0.65,0.24,11.15),
@@ -323,7 +327,7 @@ static func _shaft(rig: Node3D, shader: Shader, from: Vector3, to: Vector3,
 	finish.set_shader_parameter("radius_start",near)
 	finish.set_shader_parameter("radius_end",far)
 	finish.set_shader_parameter("tint",tint)
-	var strength := 0.44 if i == 0 else 0.30
+	var strength := 0.82 if i == 0 else 0.43
 	finish.set_shader_parameter("intensity", strength * (0.43 if volumetric else 1.0))
 	finish.set_shader_parameter("seed",float(i)*5.13)
 	var wi := MeshInstance3D.new()

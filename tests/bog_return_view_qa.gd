@@ -62,8 +62,7 @@ func run() -> void:
 	perspective = game.player(1)
 	var pet: CharacterBody3D = perspective.pet
 	scene_view = perspective.vp
-	perspective.view.stretch = false
-	scene_view.size = Vector2i(800,450)
+	perspective.view.set_cast_size(Vector2i(800,450))
 	scene_view.scaling_3d_scale = .75
 	var initial := ground(BOG[0], -31.0)
 	if initial.is_empty():

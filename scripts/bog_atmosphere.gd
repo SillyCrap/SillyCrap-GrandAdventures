@@ -21,6 +21,7 @@ void vertex() {
 }
 void fragment() {
 	ALBEDO = COLOR.rgb;
+	EMISSION = COLOR.rgb * (0.045 + 0.16 * smoothstep(0.74, 0.94, COLOR.r));
 	ROUGHNESS = 0.54;
 }
 """
@@ -69,7 +70,8 @@ void fragment() {
 	float roll = smoothstep(0.19, 0.83, h*0.33+0.50);
 	float sky_glaze = warm_fresnel * mix(0.29,0.63,roll) * calm_edge;
 	vec3 reflected = reflect(-normalize(mat3(INV_VIEW_MATRIX)*VIEW), normalize(mat3(INV_VIEW_MATRIX)*NORMAL));
-	float sky_band = exp(-pow((reflected.y - 0.40 - h * 0.085)*3.85,2.0));
+	float tilt = (reflected.y - 0.40 - h * 0.085)*3.85;
+	float sky_band = exp(-tilt * tilt);
 	float streak = sin(p.x*1.15 + sin(p.y*0.58 + t*0.16)*0.8 + h*.86);
 	float long_gloss = (0.25 + sky_band * 0.75) * mix(0.25,0.84,smoothstep(-0.43,0.91,streak))
 		* calm_edge * (1.0-shallows*.52);
@@ -82,11 +84,12 @@ void fragment() {
 	float ripple = cos(46.0*bank + 1.4*h - t*0.53 + 0.55*streak);
 	float rim = smoothstep(0.91,1.0,ripple)*smoothstep(0.45,0.84,bank)*(1.0-shallows);
 	surface *= 1.0 - edge*0.27;
-	ALBEDO = mix(surface,vec3(0.85,0.65,0.34),sky_glaze*0.53+long_gloss*0.42+seam_gloss*0.32+rim*0.28);
-	EMISSION = vec3(0.81, 0.52, 0.18) * (highlight * 0.61 + sky_glaze*0.050 + long_gloss*0.052)
+	ALBEDO = mix(surface,vec3(0.87,0.51,0.14),sky_glaze*0.36+long_gloss*0.27+seam_gloss*0.32+rim*0.28);
+	EMISSION = vec3(0.138,0.046,0.002) * (1.0 - 0.79*edge) * (0.82 + 0.22*h)
+		+ vec3(0.81, 0.52, 0.18) * (highlight * 0.61 + sky_glaze*0.050 + long_gloss*0.052)
 		+ vec3(0.91,0.72,0.46) * (seam_gloss * 0.34 + rim * 0.18);
 	ROUGHNESS = mix(0.36, 0.215, thick) + (1.0 - warm_fresnel) * 0.05 + shallows*0.21;
-	SPECULAR = 0.39 + sky_glaze * 0.21;
+	SPECULAR = 0.23 + sky_glaze * 0.13;
 	CLEARCOAT = mix(0.16, 0.37, thick) * (1.0 - shallows*0.72);
 	CLEARCOAT_ROUGHNESS = 0.26;
 }

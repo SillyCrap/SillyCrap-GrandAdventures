@@ -163,7 +163,12 @@ static func wetland_planting(x: float, z: float) -> bool:
 static func vapor_zone(at: Vector3) -> float:
 	var edge := ((Vector2(at.x, at.z) - Vector2(-178.0, -91.0)) / Vector2(38.0, 53.0)).length()
 	var height := at.y - Valley.Y
-	return (1.0 - smoothstep(0.76, 1.17, edge)) * smoothstep(-1.7, -0.75, height) \
+	# Keep the distant ground mist. Deck-height air is much clearer,
+	# especially on the long sightline from the pagoda up to the seep.
+	var height_mix := smoothstep(-0.16, 1.18, height)
+	var channel := 1.0 - smoothstep(4.0, 13.0, absf(at.x + 173.0))
+	var density := lerpf(0.87, 0.52 - 0.19 * channel, height_mix)
+	return density * (1.0 - smoothstep(0.76, 1.17, edge)) * smoothstep(-1.7, -0.75, height) \
 		* (1.0 - smoothstep(5.5, 11.0, height))
 
 
@@ -1854,6 +1859,28 @@ func _bank_stones(terrain: Terrain, profiles: Array[PackedFloat32Array]) -> void
 	_multi(slate.finish(),stones,"MossyBankSlate")
 
 
+## Two tiers of cupped petals, blush outside and cream inside. Reuse the
+## pad shader so both halves ride exactly the same swell in each basin.
+static func _lotus(finish: Material) -> ArrayMesh:
+	var flower := preload("res://scripts/visual/painted_mesh.gd").new()
+	for layer in 2:
+		var count := 8 if layer == 0 else 5
+		for k in count:
+			var a := TAU * (k + 0.31 * layer) / count
+			var ray := Vector3(cos(a), 0, sin(a))
+			var side := ray.cross(Vector3.UP) * (0.067 - 0.02 * layer)
+			var mid := ray * (0.126 - 0.04 * layer) + Vector3.UP * (0.077 + 0.044 * layer)
+			var tip := ray * (0.206 - 0.073 * layer) + Vector3.UP * (0.152 + 0.064 * layer)
+			var fold := mid - Vector3.UP * 0.026
+			for wing: float in [-1.0, 1.0]:
+				var edge := mid + side * wing
+				flower.tri(Vector3.UP * 0.02, edge, fold, Color("#f07573") if layer == 0 else Color("#ffbc72"))
+				flower.tri(fold, edge, tip, Color("#ffcab8") if layer == 0 else Color("#fff3c8"))
+			var seed := ray * 0.035 + Vector3.UP * 0.148
+			flower.tri(Vector3.ZERO, seed - side * 0.31, seed + side * 0.31, Color("#ffb123"))
+	return flower.finish(finish)
+
+
 ## A cupped leaf with a cut to the center and a pale edge. Use the same
 ## wave equation as the pool so the leaves ride the surface near the deck.
 func _lily_pads(profiles: Array[PackedFloat32Array]) -> void:
@@ -1870,21 +1897,34 @@ func _lily_pads(profiles: Array[PackedFloat32Array]) -> void:
 	shader.code = BogAtmosphere.LEAF_SHADER
 	finish.shader = shader
 	var mesh := leaf.finish(finish)
+	var flower := _lotus(finish)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4417
 	for key in POOLS.size():
 		var p: Vector3 = POOLS[key]
 		var xs: Array = []
-		for i in int(p.z * 2.4):
+		var blooms: Array = []
+		for i in int(p.z * 3.9):
 			var a := rng.randf()*TAU
 			var r := sqrt(rng.randf()) * profiles[key][int(a*SHORE_SAMPLES/TAU)] * 0.86
 			var at := Vector3(cos(a)*r,0,sin(a)*r)
 			var s := rng.randf_range(0.65,1.42)
-			xs.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3(s,1,s)),at))
+			var center := Vector2(p.x + at.x, p.y + at.z)
+			if _near_deck(center, 1.46):
+				continue
+			var turn := Basis(Vector3.UP, rng.randf() * TAU)
+			xs.append(Transform3D(turn.scaled(Vector3(s,1,s)), at))
+			if i % 3 == 0:
+				blooms.append(Transform3D(turn.scaled(Vector3.ONE * s), at))
 		var pads := _multi(mesh,xs,"LilyPads%d" % key)
 		pads.position = Vector3(p.x,y-SURFACE+0.063,p.y)
 		pads.set_instance_shader_parameter("pool_origin",Vector3(p.x,key*3.1,p.y))
 		pads.extra_cull_margin = 0.06
+		if not blooms.is_empty():
+			var lotus := _multi(flower, blooms, "HoneyLotus%d" % key)
+			lotus.position = pads.position
+			lotus.set_instance_shader_parameter("pool_origin", Vector3(p.x,key*3.1,p.y))
+			lotus.extra_cull_margin = 0.06
 
 
 ## Reeds (cattails) round the pools' edges.

@@ -96,8 +96,8 @@ void fragment() {
 	float copper = film * fres * lit * (0.18 + folds * 0.21);
 	ALBEDO=mix(amber*(0.92+folds*0.095),vec3(0.39,0.19,0.066),copper)
 		+vec3(0.21,0.085,0.013)*lip;
-	EMISSION=vec3(0.79,0.387,0.057)*(0.047+0.035*shallow+0.023*lip)
-		+vec3(0.96,0.76,0.43)*shine*(0.105+0.075*fres)*film;
+	EMISSION=vec3(0.92,0.446,0.046)*(0.134+0.064*shallow+0.036*lip+0.035*folds)
+		+vec3(0.96,0.76,0.43)*shine*(0.23+0.15*fres)*film;
 	ROUGHNESS=mix(0.242,0.435,shallow)+depth*0.056;
 	SPECULAR=0.52+fres*0.17;
 	CLEARCOAT=mix(0.33,0.11,shallow);
@@ -139,7 +139,7 @@ void fragment() {
 	float stripe=pow(max(0.0,1.0-abs(NORMAL.x-0.31)*1.67),5.0);
 	vec3 sap=mix(vec3(0.95,0.56,0.075),vec3(0.43,0.142,0.012),pulse*0.61+fres*0.26);
 	ALBEDO=sap*(0.92+map.y*0.10);
-	EMISSION=vec3(0.98,0.53,0.07)*(0.15+fres*0.18+pulse*0.086)
+	EMISSION=vec3(0.98,0.53,0.07)*(0.26+fres*0.18+pulse*0.114)
 		+vec3(1.0,0.77,0.40)*stripe*(0.10+pulse*0.15);
 	ROUGHNESS=0.23-pulse*0.08;
 	SPECULAR=0.57;
