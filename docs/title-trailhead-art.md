@@ -32,7 +32,7 @@ surface and drive low strokes without moving the hill or its collision.
 
 One narrow title-only creek crosses the foreground. Its bed is cut into
 the snowbank mesh, the water has a continuous downhill grade, and a
-small piece of ice drifts out of view every so often. Larry slows his
+small piece of ice drifts out of view every so often. Rounded gravel is shaded into the banks; it darkens at the waterline and gives way to patchy snow uphill, without loose rock props. Larry slows his
 goofing off to follow the ice, then goes back to the idle loop. The creek
 and ice do not add gameplay objects or change saves.
 

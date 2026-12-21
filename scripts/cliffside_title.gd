@@ -1379,6 +1379,35 @@ float grit(vec2 p) {
 	vec2 c = floor(p), t = fract(p); t = t*t*(3.0-2.0*t);
 	return mix(mix(hash(c),hash(c+vec2(1,0)),t.x),mix(hash(c+vec2(0,1)),hash(c+vec2(1,1)),t.x),t.y);
 }
+// Rounded, partially submerged stones cut into the existing terrain material.
+// Return pebble silhouette, pebble relief, and a stable per-stone tint.
+vec3 bank_pebbles(vec2 p) {
+	vec2 cell=floor(p);
+	vec2 local=fract(p);
+	float closest=8.;
+	float shade=.5;
+	for (int j=-1; j<=1; j++) {
+		for (int i=-1; i<=1; i++) {
+			vec2 offset=vec2(float(i),float(j));
+			vec2 key=cell+offset;
+			float a=hash(key+vec2(13.1,71.4));
+			float b=hash(key+vec2(53.6,6.7));
+			vec2 delta=local-offset-vec2(.23+.54*a,.23+.54*b);
+			float angle=a*6.2831853;
+			delta=vec2(cos(angle)*delta.x+sin(angle)*delta.y,
+			          -sin(angle)*delta.x+cos(angle)*delta.y);
+			float size_scale=.78+.38*hash(key+vec2(5.4,19.7));
+			float d=length(delta*vec2(.87,1.19))/size_scale;
+			if (d<closest) {
+				closest=d;
+				shade=hash(key+vec2(48.9,23.1));
+			}
+		}
+	}
+	float shape=1.-smoothstep(.32,.49,closest);
+	float crown=pow(1.-smoothstep(.05,.48,closest),.81);
+	return vec3(shape,crown,shade);
+}
 float cloven(vec2 p, vec2 center, float yaw, float extra) {
 	vec2 d=(p-center)*extra;
 	d=vec2(d.x*cos(yaw)+d.y*sin(yaw),-d.x*sin(yaw)+d.y*cos(yaw));
@@ -1430,6 +1459,31 @@ void fragment() {
 	vec3 soil=mix(dry,wet,damp*.71)*(.65+.54*grain)+mix(footing,crumb,.44)*.17;
 	soil=mix(soil,rock_scan*vec3(.65,.65,.68),stone_bits*.82);
 	float dirt_relief=.026*stone_bits+.006*grain+dot(crumb,vec3(.27,.55,.18))*.028-.007*damp;
+	// Same bend and width as the foreground water and the bank cut above.
+	float creek_z=4.47+.25*sin((p.x-.45)*.49)-.087*sin(p.x*.99);
+	float creek_half=.355+.063*sin(p.x*.88)+.041*sin(p.x*1.66+.7);
+	float edge=abs(p.z-creek_z)-creek_half*.96;
+	float wet_bank=0.;
+	float creek_gravel=0.;
+	if (edge>-.21 && edge<.81 && p.x>-8.8 && p.x<15.5) {
+		float active_end=smoothstep(-8.8,-7.2,p.x)*(1.-smoothstep(13.9,15.5,p.x));
+		float patches=.60*grit(vec2(p.x*.79,p.z*2.9))+.40*grit(slip*4.4);
+		float inner=smoothstep(-.21,-.045,edge);
+		float outer=1.-smoothstep(.18,.61,edge-(patches-.50)*.29);
+		creek_gravel=inner*outer*active_end*(.64+.36*patches);
+		wet_bank=(1.-smoothstep(.035,.33,edge))*inner*active_end;
+		vec3 stone=bank_pebbles(vec2(p.x,edge)*9.2+vec2(32.87,12.94));
+		float small=grit(slip*vec2(46.2,43.8));
+		float rough=grit(slip*19.0);
+		vec3 rounded=mix(vec3(.103,.141,.160),vec3(.47,.478,.443),stone.z);
+		rounded=mix(rounded,rock_scan*.94+crumb*.18,.33);
+		rounded*=.83+.26*small+.20*stone.y;
+		vec3 interstitial=mix(soil*.74,vec3(.229,.215,.184)*(.68+.52*small),.56+.22*rough);
+		vec3 shingle=mix(interstitial,rounded,stone.x*(.75+.24*patches));
+		soil=mix(soil,shingle*(1.-wet_bank*.32),creek_gravel);
+		dirt_relief+=creek_gravel*(.032*stone.y+.008*(small-.5));
+	}
+
 	vec2 snow_coords=slip*vec2(1.18,1.64);
 	vec3 authored=texture(wind_snow_color,snow_coords).rgb;
 	float granules=texture(wind_snow_height,snow_coords).r;
@@ -1438,6 +1492,7 @@ void fragment() {
 	float mulch = (1.-smoothstep(.20,.68,min(abs(p.z-1.16),abs(p.z-2.06))+.20*crevices))*smoothstep(-.22,.05,p.x)*(1.-smoothstep(6.59,6.88,p.x));
 		float grain_edge=grit(across*13.1);
 	snow*=1.-mulch*(.67+.22*grain_edge);
+	snow*=1.-creek_gravel*(.44+.39*wet_bank)*(.71+.29*grain_edge);
 	soil=mix(soil,soil*.66+vec3(.025,.019,.015),mulch*.74);
 	float drift_flow=grit(vec2(slip.x*.73-gust_clock*.61,slip.y*7.8+gust_clock*.065));
 	float gust_gate=.51+.49*sin(gust_clock*1.93+slip.x*.72);
@@ -1449,7 +1504,7 @@ void fragment() {
 	float rim=tracks(p.xz,prints_0_front,prints_0_back,.38,.73)*hoof_disturbance_0+
 		tracks(p.xz,prints_1_front,prints_1_back,-.36,.73)*hoof_disturbance_1;
 	ALBEDO=live*(1.-clamp(print*snow*.58,0.,.58))+vec3(.14,.155,.18)*snow*max(0.,rim-print);
-	ROUGHNESS=mix(.95-damp*.29,.97,snow);
+	ROUGHNESS=mix(.95-damp*.29-wet_bank*.31,.97,snow);
 	float relief=mix(stone_h*.021+bed*.003+dirt_relief,granules*.022+crystal*.0004+ripple*.0042,snow)-print*.015+max(0.,rim-print)*.003;
 	vec3 dx=dFdx(VERTEX),dy=dFdy(VERTEX),n=normalize(NORMAL);
 	vec3 sx=cross(dy,n), sy=cross(n,dx);
