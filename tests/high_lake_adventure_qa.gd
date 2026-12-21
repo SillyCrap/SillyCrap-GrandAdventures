@@ -150,6 +150,14 @@ func run() -> void:
 	check(is_instance_valid(play) and forms.size()==play.get_meta("snowmen_count",0) and
 		tiers.has(2) and tiers.has(3) and tiers.has(4),
 		"every lakeshore snowman has its own form and the crowd mixes two to four lobes")
+	var residents:=zone.get_node_or_null("HighLakeMarketAndShoreResidents")
+	check(is_instance_valid(residents) and residents.get_meta("market_rat_kids",0)==3 and
+		residents.get_child_count()==5 and residents.get_node("Bramble").position.distance_to(LAND.HOME)>150.,
+		"the three rat kids play by the shops, not by the hidden home")
+	var hats:=0
+	if is_instance_valid(play):
+		hats=play.find_children("HandmadeHat_*","Node3D",true,false).size()
+	check(hats>=6,"the snow play area has distinctive modeled hats")
 	var lanterns:=zone.get_node_or_null("SnowyBridgePathLanterns")
 	check(is_instance_valid(lanterns) and lanterns.get_meta("path_lantern_count",0)>=12 and
 		lanterns.has_node("DriftedSnowAtThePathEdges"),"path lanterns and drift banks line both approaches")

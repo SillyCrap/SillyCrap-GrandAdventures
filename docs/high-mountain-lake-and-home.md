@@ -23,7 +23,11 @@ north-up layout as the reference:
   footsteps compact a trail but mud and open water do not. Off this trail,
   a child-sized snow fort has solid walls, a walk-in gate, a little flag,
   and a crowd of snowmen. Two young penguins take turns tossing a snowball;
-  the penguins and their snowmen do not block players.
+  the penguins and their snowmen do not block players. Snowmen wear a mix
+  of felt brims, knit beanies and a snow-dusted top hat. Three rat pups
+  chase each other out of the woods near the south shops and back again,
+  well away from the hidden home. A cat walks along the east shore and
+  a ram visits the lake lookout.
 - **Purple:** The cottage is tucked into the northeast snow swamp.
   The approach bends behind trees; the little handmade sign only appears
   at the clearing. Mud and two shallow thaw pools surround a dry doorstep,

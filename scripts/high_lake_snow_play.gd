@@ -183,10 +183,8 @@ func _figure(pt:Vector2,size:float,i:int)->void:
 			for side:float in [-1.,1.]:
 				var arm:=Architecture._box(man,Vector3(.33+float(i%3)*.065,.032,.038),torso+Vector3(side*(rtorso.x+.118),.02+.045*side,.04),twig)
 				arm.rotation.z=side*(.25+.22*cos(i*1.53)) if face!="dance" else side*1.03
-	if face in ["mayor","guard","bell"]:
-		var brim:=Architecture._box(man,Vector3(rlast.x*2.0,.051,rlast.x*1.82),last+Vector3(0.,rlast.y*.89,0.),twig)
-		brim.rotation.z=.075*sin(i+1.)
-		Architecture._box(man,Vector3(rlast.x*1.42,.159,rlast.x*1.30),last+Vector3(0.,rlast.y+.086,0.),scarves[i%3])
+	if face in ["mayor","guard","bell","star","bird"]:
+		_hat(man,last+Vector3(0.,rlast.y*.83,0.),rlast.x,face,i)
 	if face in ["mayor","lean","dance","scale"]:
 		var scarf:=MeshInstance3D.new();var ring:=TorusMesh.new()
 		ring.inner_radius=rlast.x*.73;ring.outer_radius=rlast.x*.98;ring.rings=13;ring.ring_segments=6
@@ -195,6 +193,57 @@ func _figure(pt:Vector2,size:float,i:int)->void:
 		for drop:float in [.06,.14]:
 			Architecture._box(man,Vector3(.069,.20+drop*.55,.039),scarf.position+Vector3(.09+drop*.39,-.062,rlast.z*.91),scarves[i%3]).rotation.z=drop*1.6
 	add_child(man)
+
+func _felt(tint:Color)->StandardMaterial3D:
+	var m:=StandardMaterial3D.new()
+	m.albedo_color=tint
+	m.albedo_texture=preload("res://assets/shared/world_detail/wool_016_color.webp")
+	m.normal_enabled=true
+	m.normal_texture=preload("res://assets/shared/world_detail/wool_016_normal.webp")
+	m.normal_scale=.30
+	m.roughness=.93
+	return m
+
+func _felt_ring(parent:Node3D,at:Vector3,bottom:float,top:float,height:float,mat:Material)->void:
+	var visor:=MeshInstance3D.new()
+	var mesh:=CylinderMesh.new()
+	mesh.bottom_radius=bottom;mesh.top_radius=top;mesh.height=height
+	mesh.radial_segments=22;mesh.rings=2
+	visor.mesh=mesh;visor.position=at;visor.material_override=mat
+	parent.add_child(visor)
+
+func _hat(parent:Node3D,at:Vector3,r:float,style:String,i:int)->void:
+	var root:=Node3D.new()
+	root.name="HandmadeHat_"+style
+	root.position=at
+	root.rotation.z=.14*sin(i+1.)
+	parent.add_child(root)
+	var coal:=_felt(Color("#312e38"))
+	var teal:=_felt(Color("#407a83"))
+	var red:=_felt(Color("#a93431"))
+	var trim:Material=scarves[(i+1)%3]
+	if style=="mayor":
+		_felt_ring(root,Vector3.ZERO,r*1.39,r*1.33,.047,coal)
+		_felt_ring(root,Vector3.UP*r*.54,r*.91,r*.82,r*1.04,coal)
+		_felt_ring(root,Vector3.UP*r*.145,r*.935,r*.926,r*.16,trim)
+		Architecture._box(root,Vector3(r*.25,r*.17,.018),Vector3(0.,r*.14,r*.93),scarves[2])
+		_ell(root,Vector3(-r*.19,r*1.05,-r*.14),Vector3(r*.45,.024,r*.48),snow)
+	elif style=="guard":
+		_ell(root,Vector3.UP*r*.24,Vector3(r*1.02,r*.57,r*.92),teal)
+		_felt_ring(root,Vector3.UP*r*.055,r*1.05,r*1.02,r*.23,coal)
+		for side:float in [-1.,1.]:
+			_ell(root,Vector3(side*r*.81,-r*.13,.015),Vector3(r*.27,r*.38,r*.31),coal,side*.21)
+		_ell(root,Vector3.UP*r*.73,Vector3.ONE*r*.24,trim)
+	elif style=="bell":
+		_felt_ring(root,Vector3.ZERO,r*1.25,r*1.17,.045,red)
+		_ell(root,Vector3.UP*r*.21,Vector3(r*.88,r*.66,r*.88),red)
+		_felt_ring(root,Vector3.UP*r*.10,r*.96,r*.92,r*.16,trim)
+		_ell(root,Vector3(r*.23,r*.76,0),Vector3(r*.43,.024,r*.36),snow)
+	else:
+		var wool:=teal if i%2 else red
+		_ell(root,Vector3.UP*r*.24,Vector3(r*.95,r*.63,r*.91),wool)
+		_felt_ring(root,Vector3.UP*r*.03,r*1.01,r*.98,r*.21,trim)
+		_ell(root,Vector3.UP*r*.82,Vector3.ONE*r*.24,trim)
 
 func _ell(parent:Node3D,pos:Vector3,radii:Vector3,mat:Material,tilt:=0.)->void:
 	var part:=MeshInstance3D.new()
@@ -223,8 +272,7 @@ func _ready()->void:
 				clip.play("idle")
 				break
 		clips.append(clip)
-		var cap:=Architecture._box(child,Vector3(.26,.074,.25),Vector3(0.,.79,.036),scarves[i])
-		cap.rotation.z=.10 if i==0 else -.11
+		_hat(child,Vector3(0.,.75,.036),.125,"beanie",i)
 	snowball=MeshInstance3D.new()
 	snowball.name="PlaySnowball"
 	var ball:=SphereMesh.new()
