@@ -1,4 +1,5 @@
 extends RefCounted
+const SEAT:=preload("res://scripts/terrain_prop_seating.gd")
 const LAYOUT:=preload("res://scripts/terrain_dressing_layout.gd")
 const STONE:=preload("res://scripts/glacier_asset_banks.gd")
 const SNOW:=preload("res://assets/shared/world_detail/snow_04_color.webp")
@@ -51,7 +52,14 @@ static func install(parent:Node3D,terrain:Terrain,points:PackedVector3Array)->bo
 	var blade:Mesh=load("res://scripts/frostbite_windgrass.gd")._blade_mesh(6)
 	var meshes:Dictionary={&"grass":blade,&"gravel":grit[0],&"rock":rocks[0],&"snow":drift,&"tree":pine[0],&"snow_bush":bush[0]}
 	var budget:Dictionary={&"tree":7,&"rock":29,&"snow":48,&"gravel":77,&"grass":194,&"snow_bush":20}
+	var footprints:Dictionary={}
+	for f:StringName in meshes:
+		if f!=&"grass":
+			footprints[f]=SEAT.supports(meshes[f],.17 if f in [&"tree",&"snow_bush"] else .34)
+	var surface:=func(p:Vector2)->float:return terrain.visual_surface_y(p.x,p.y,points)
 	var count:Dictionary={}
+	var seated:=0
+	var rejected:=0
 	var blocks:Dictionary={}
 	for row:Dictionary in rows:
 		var f:StringName=row.family
@@ -62,25 +70,37 @@ static func install(parent:Node3D,terrain:Terrain,points:PackedVector3Array)->bo
 		var extent:=mesh.get_aabb()
 		var d:=extent.size
 		var shape:=Vector3.ONE
-		var offset:=0.0
+
 		match f:
-			&"grass":shape=Vector3.ONE*lerpf(.68,1.42,s);offset=-.025
-			&"gravel":shape=Vector3(.26,.12,.21)*lerpf(.65,1.55,s)/d;offset=-.041
-			&"rock":shape=Vector3(1.34,.76,1.08)*lerpf(.58,1.28,s)/d;offset=-.23
-			&"snow":shape=Vector3(1.10,.26,.81)*lerpf(.59,1.31,s)/d;offset=-.081
-			&"tree":shape=Vector3(1.35,2.45,1.35)*lerpf(.75,1.28,s)/d;offset=-.16
-			&"snow_bush":shape=Vector3(1.10,.71,.93)*lerpf(.62,1.19,s)/d;offset=-.09
+			&"grass":shape=Vector3.ONE*lerpf(.68,1.42,s)
+			&"gravel":shape=Vector3(.26,.12,.21)*lerpf(.65,1.55,s)/d
+			&"rock":shape=Vector3(1.34,.76,1.08)*lerpf(.58,1.28,s)/d
+			&"snow":shape=Vector3(1.10,.26,.81)*lerpf(.59,1.31,s)/d
+			&"tree":shape=Vector3(1.35,2.45,1.35)*lerpf(.75,1.28,s)/d
+			&"snow_bush":shape=Vector3(1.10,.71,.93)*lerpf(.62,1.19,s)/d
 		var b:=Basis(Vector3.UP,row.yaw).scaled(shape)
 		# Broad low clumps follow the terrain tangent so they taper into
 		# sloping ground instead of hanging off it like flat discs.
-		if f==&"snow" or f==&"gravel":
+		if f in [&"snow",&"gravel",&"rock"]:
 			var dx:=terrain.visual_surface_y(p.x+.34,p.z,points)-terrain.visual_surface_y(p.x-.34,p.z,points)
 			var dz:=terrain.visual_surface_y(p.x,p.z+.34,points)-terrain.visual_surface_y(p.x,p.z-.34,points)
 			var n:=Vector3(-dx,.68,-dz).normalized()
-			b=Basis(Quaternion(Vector3.UP,n))*b
+			b=Basis(Quaternion.IDENTITY.slerp(Quaternion(Vector3.UP,n),.68 if f==&"rock" else 1.0))*b
 		var contact:=extent.get_center() if f!=&"grass" else Vector3.ZERO
 		if f==&"tree" or f==&"snow_bush":contact.y=extent.position.y
-		p+=Vector3.UP*offset-b*contact
+		p-=b*contact
+		if f==&"grass":
+			p.y-=.008
+		else:
+			var rooted:=f in [&"tree",&"snow_bush"]
+			var embed:=.047 if rooted else (.075 if f==&"rock" else .017)
+			var limit:=.42 if f==&"rock" else (.34 if rooted else .22)
+			var fit:=SEAT.fit(Transform3D(b,p),footprints[f],surface,embed,limit,rooted)
+			if not is_finite(fit.x):
+				rejected+=1
+				continue
+			p.y+=fit.x
+			seated+=1
 		var key:=Vector2i(floori(p.x/14.0),floori(p.z/14.0))
 		if not blocks.has(key):blocks[key]={}
 		var group:Dictionary=blocks[key]
@@ -108,4 +128,5 @@ static func install(parent:Node3D,terrain:Terrain,points:PackedVector3Array)->bo
 			if f==&"rock":inst.material_override=STONE.finish()
 			if f==&"tree":inst.visibility_range_end=48.
 	cover.set_meta("counts",count)
+	cover.set_meta("seating",Vector2i(seated,rejected))
 	return true

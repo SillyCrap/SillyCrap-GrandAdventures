@@ -3,6 +3,7 @@ Glacier Overlook is the first live region. Authored trails, gate, rivers, struct
 
 - `TerrainDressingLayout.plan` takes region bounds in world XZ, a seed, a terrain sampling function, a footprint-clearance function, a cap and an optional bank callback. Supply a separate seed and clearance rules per authored site. Sampling returns height and the normal's up component; unavailable ground returns a non-finite value.
 - Sparse tree crowns, sheltered snow bushes, elongated snow clumps, larger rock and small gravel are separate placement families. Grass and grit share the same ground-variation field; the Glacier terrain shader uses that field to color dirt and snow without a decal surface. Near a bank the classifier runs extra candidate lanes. The water is still excluded, not filled with props.
+- Ground fitting probes the lower vertices of each mesh against the visible terrain. Props whose footprint crosses a cliff step are dropped rather than buried or balanced on an edge.
 - Keep pedestrian routes, fall sheets, docks, stairs, landmarks and puzzle elements clear. Changes are batched and camera-culled by cell instead of added as individual physics bodies. Place major collision rocks and structures by hand.
 - Verify a matched trail/shore camera and live approaches before enabling another region. The first pilot does not establish phone or Steam Deck frame time.
 

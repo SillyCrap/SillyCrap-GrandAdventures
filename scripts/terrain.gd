@@ -944,6 +944,7 @@ static func land_material() -> ShaderMaterial:
 		_land_mat.set_shader_parameter("frost_tread_gain",1.0)
 		_land_mat.set_shader_parameter("tarn_snow_color",preload("res://assets/shared/world_detail/snow_02_color.webp"))
 		_land_mat.set_shader_parameter("tarn_snow_normal",preload("res://assets/shared/world_detail/snow_02_normal.webp"))
+		_land_mat.set_shader_parameter("tarn_snow_roughness",preload("res://assets/shared/world_detail/snow_02_roughness.webp"))
 		var placement=preload("res://scripts/visual/terrain_placement_map.gd")
 		_land_mat.set_shader_parameter("biome_placement_map", placement.lookup_texture())
 		_land_mat.set_shader_parameter("biome_map_origin", placement.ORIGIN)
@@ -981,6 +982,7 @@ uniform sampler2D path_stone : source_color, filter_linear_mipmap, repeat_enable
 uniform sampler2D snow_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D tarn_snow_color : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D tarn_snow_normal : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D tarn_snow_roughness : filter_linear_mipmap, repeat_enable;
 uniform bool painted = false;
 uniform sampler2D rock_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D snow_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -1416,7 +1418,7 @@ void fragment() {
 		float local = smoothstep(59.0,68.0,wpos.x)*(1.0-smoothstep(111.0,121.0,wpos.x));
 		local *= smoothstep(-32.0,-24.0,wpos.z)*(1.0-smoothstep(10.0,16.0,wpos.z));
 		float powder = local*smoothstep(.29,.72,lie)*(1.0-pk*.83);
-		float granules = 1.0-smoothstep(.13,.64,meters_per_pixel);
+		float granules = 1.0-smoothstep(.11,.77,meters_per_pixel);
 		vec2 snow_uv_a = ground*vec2(.40,.50)+vec2(bank_noise,drift)*.19;
 		vec2 snow_uv_b = ground.yx*vec2(.78,-.68)+vec2(.22,.43);
 		vec3 soft = textureGrad(tarn_snow_color,snow_uv_a,dFdx(snow_uv_a),dFdy(snow_uv_a)).rgb;
@@ -1425,8 +1427,14 @@ void fragment() {
 		ALBEDO=mix(ALBEDO,powder_color,powder*.92);
 		vec2 snow_push = (textureGrad(tarn_snow_normal,snow_uv_b,dFdx(snow_uv_b),dFdy(snow_uv_b)).rg*2.0-1.0)*granules;
 		vec3 nx = vec3(snow_push.y,0.,snow_push.x);
-		NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(nx,0.)).xyz*powder*.50);
-		ROUGHNESS=mix(ROUGHNESS,.96,powder);
+		NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(nx,0.)).xyz*powder*.72);
+		float crust_rough=textureGrad(tarn_snow_roughness,snow_uv_a,dFdx(snow_uv_a),dFdy(snow_uv_a)).r;
+		ROUGHNESS=mix(ROUGHNESS,clamp(crust_rough,.77,.98),powder*.93);
+		float scale_break = vn(ground * vec2(.183,.271)+vec2(.27,.61));
+		float crust_seam = smoothstep(.38,.64,drift*.61+scale_break*.39);
+		float small_h = (soft.r-.56)*.18+(fine.r-.53)*.105*granules;
+		NORMAL=ground_relief(VERTEX,NORMAL,small_h*powder,granules*.86);
+		ALBEDO*=mix(1.0,mix(.83,1.08,crust_seam),powder*.63);
 		// Mineral grit exposes its own surface in the wind-scoured hollows;
 		// melt-stained crust sits between the grit and clean snow.
 		vec2 streak_uv = vec2(ground.x*.77-ground.y*.63,ground.y*.77+ground.x*.63);
@@ -1447,12 +1455,16 @@ void fragment() {
 				gravel*vec3(.74,.78,.78),transition*.64+specks*.30);
 			ALBEDO=mix(ALBEDO,dirty_snow,blemish*.79);
 			ROUGHNESS=mix(ROUGHNESS,mix(.78,.90,specks),blemish*.49);
+			vec2 grit_n=textureGrad(frost_tread_normal,small_uv,dFdx(small_uv),dFdy(small_uv)).rg*2.0-1.0;
+			vec3 texture_grit=vec3(.77*grit_n.x+.63*grit_n.y,0.,-.63*grit_n.x+.77*grit_n.y);
+			texture_grit-=wnorm*dot(wnorm,texture_grit);
+			NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(texture_grit,0.)).xyz*blemish*granules*.94);
 		}
 		float fractured = local*(1.0-smoothstep(.36,.72,lie))*(1.0-smoothstep(.18,.45,pk));
 		if (fractured>.01 && wpos.y>20.3 && face_up<.88) {
 			vec3 fractured_color = mix(textureGrad(regional_rock_color,uvz*1.61,zx*1.61,zy*1.61).rgb,
 				textureGrad(regional_rock_color,uvx*1.61,xx*1.61,xy*1.61).rgb,smoothstep(.30,.68,abs(wnorm.x)));
-			ALBEDO=mix(ALBEDO,fractured_color*vec3(.44,.49,.56),fractured*.62);
+			ALBEDO=mix(ALBEDO,fractured_color*vec3(.53,.56,.60),fractured*.73);
 		}
 	}
 
