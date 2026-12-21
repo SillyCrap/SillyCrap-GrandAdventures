@@ -50,7 +50,7 @@ func run() -> void:
 	pack.set_process(false)
 	root.add_child(pack)
 	var anchor: Node3D=pack.lanterns[0][0]
-	anchor.position=Vector3(1.4,5.45,.3)
+	anchor.position=Vector3(1.4,1.65,.3)
 	pack._sync_mesh(0,anchor)
 	var pool=pack.get_node("FloatingLanternLightPool")
 	pool.set_physics_process(false)
@@ -69,6 +69,11 @@ func run() -> void:
 	pack._sync_mesh(0,anchor)
 	pool._update(1.0,3.)
 	await shot("pool-follows-the-lantern")
+	anchor.position.y=4.0
+	pack._sync_mesh(0,anchor)
+	pool._update(1.0,3.)
+	assert(not pool._lamps[0].visible)
+	await shot("above-spill-height")
 	quit()
 
 

@@ -2,8 +2,9 @@ extends Node3D
 ## A fixed pool, not one real light per glowing mesh. Only selected airborne
 ## lanterns close to a locally viewed surface get to light the scene.
 const ATTACH_RANGE := 27.0
-const LOW_MAX := 10.8
-const GROUND_FADE := 6.1
+const LOW_MAX := 3.45
+const GROUND_FADE := 1.85
+const WICK_RANGE := 3.6
 const SAMPLE_TIME := .24
 const MAX_PROBES := 8
 const DUSK := preload("res://scripts/visual/dusk_spill.gd")
@@ -23,8 +24,8 @@ func configure(pack: Node3D, budget: int) -> void:
 		lamp.name="LanternPool%d"%i
 		lamp.light_color=Color("#ffd19a")
 		lamp.light_energy=0.0
-		lamp.omni_attenuation=.68
-		lamp.omni_range=11.8
+		lamp.omni_attenuation=1.35
+		lamp.omni_range=WICK_RANGE
 		lamp.distance_fade_enabled=true
 		lamp.distance_fade_begin=19.0
 		lamp.distance_fade_length=8.0
@@ -111,8 +112,8 @@ func _update(dt: float, elevation: float) -> void:
 			var anchor: Node3D=flock.lanterns[idx][0]
 			var p:=anchor.global_position-anchor.global_basis.y.normalized()*.22
 			var h:=p.y-_surfaces[slot]
-			var reach:=smoothstep(.7,2.0,h)* (1.0-smoothstep(GROUND_FADE,LOW_MAX-.30,h))
+			var reach:=smoothstep(.52,1.12,h)* (1.0-smoothstep(GROUND_FADE,LOW_MAX-.30,h))
 			lamp.global_position=p
-			desired=reach*lerpf(.92,2.35,low_sun) * (0.97+.03*sin(flock._clock*9.1+idx*2.4))
+			desired=reach*lerpf(.18,.50,low_sun) * (0.97+.03*sin(flock._clock*9.1+idx*2.4))
 		lamp.light_energy=lerpf(lamp.light_energy,desired,1.0-exp(-dt*5.0))
 		lamp.visible=lamp.light_energy>.018
