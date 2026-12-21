@@ -7,10 +7,11 @@ uniform vec4 catch_centers = vec4(-5.25,-34.7,8.05,-35.75);
 // Sample the opaque scene in this player's viewport without alpha-blending
 // the many overlapping syrup surfaces against one another.
 uniform sampler2D scene_color : hint_screen_texture, repeat_disable, filter_linear;
-uniform float clarity : hint_range(0.0, 1.0) = .85;
+uniform float clarity : hint_range(0.0, 1.0) = 1.0;
 uniform float flow_speed : hint_range(.15, 3.0) = 1.02;
 varying vec3 local_point;
 varying vec3 local_normal;
+varying float drip_age;
 
 float hash21(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * .1031);
@@ -34,6 +35,14 @@ void vertex() {
 		float drift = sin(VERTEX.y * .94 + TIME * flow_speed * 1.7) * .024;
 		float bulge = sin(VERTEX.y * 1.45 + TIME * flow_speed * 2.2 + UV.x * 6.28318) * .017;
 		VERTEX.xz += (vec2(drift,drift*.37) + NORMAL.xz * bulge) * held;
+	} else if (UV.y >= 9.0) {
+		drip_age = fract(TIME * .54 + UV2.x);
+		VERTEX.y = UV2.y + (VERTEX.y-UV2.y)*mix(.65,1.25,drip_age)
+			- .12 - 1.72 * drip_age * drip_age;
+	} else if (UV.y >= 7.0) {
+		float sag = UV.y-7.0;
+		float free = smoothstep(.62,.97,sag)*(1.0-smoothstep(.965,.999,sag));
+		VERTEX += NORMAL*.036*free*sin(sag*21.0-TIME*flow_speed*2.1+UV2.x);
 	} else if (UV.y > 5.05) {
 		float rope = smoothstep(5.1,5.28,UV.y) * (1.0-smoothstep(5.9,6.1,UV.y));
 		VERTEX += NORMAL * sin(UV.y*17.0-TIME*flow_speed*2.1) * (.017*rope);
@@ -41,6 +50,8 @@ void vertex() {
 }
 
 void fragment() {
+	bool bead = UV.y >= 9.0;
+	bool spill = UV.y >= 7.0 && UV.y < 8.1;
 	bool curtain = UV.y > 1.5 && UV.y < 3.1;
 	bool mound = UV.y > 3.5;
 	float mound_strength = UV.y >= 5.05 ? 1.0 : (mound ? 1.0-smoothstep(4.63,4.99,UV.y) : 0.0);
@@ -51,7 +62,20 @@ void fragment() {
 	vec3 dark = vec3(.18,.063,.013);
 	vec3 amber = vec3(.93,.54,.089);
 	vec3 gold = vec3(1.0,.86,.42);
-	if (curtain) {
+	if (bead || spill) {
+		if (bead && (drip_age < .055 || drip_age > .94)) {
+			discard;
+		}
+		float bright = syrup(vec2(local_point.x*14.5, local_point.y*3.8+t*1.6));
+		float sheen = pow(max(0.0,cos(UV.x*18.85+bright*.9)),9.0);
+		float strand = smoothstep(.43,.82,bright);
+		ALBEDO = mix(dark,amber,.41+strand*.42);
+		ALBEDO = mix(ALBEDO,gold,rim*.32+sheen*.09);
+		ROUGHNESS = mix(.19,.07,sheen*.52+rim*.23);
+		SPECULAR = .62;
+		EMISSION = gold*(.052+strand*.11+rim*.16) + vec3(1.0,.93,.75)*sheen*.16;
+		transmission = mix(.63,.28,strand) * (1.0-.57*rim);
+	} else if (curtain) {
 		float cross_strip = local_point.x + local_point.z*.24;
 		vec2 p = vec2(cross_strip*9.2, local_point.y*.52+t);
 		float fold = syrup(vec2(p.x, p.y*.58));
@@ -65,7 +89,7 @@ void fragment() {
 		ALBEDO = mix(dark, amber, mass);
 		ALBEDO = mix(ALBEDO, gold, rim*.52+glint*.18+lip*.08);
 		// Clearer seams, but keep the thick folds and shiny grazing edges.
-		transmission = mix(.29,.095,smoothstep(.27,.82,mass))
+		transmission = mix(.55,.16,smoothstep(.34,.86,mass))
 			* (1.0-.69*rim) * (1.0-.64*lip) * (1.0-.42*satin);
 		ROUGHNESS = mix(.25,.06,glint*.52+rim*.29+satin*.12);
 		SPECULAR = .64;
@@ -107,7 +131,7 @@ void fragment() {
 		ROUGHNESS = mix(.28,.065,clamp(coat,0.0,1.0));
 		SPECULAR = .63;
 		// The landing coil stays dense and keeps its bright curved highlights.
-		transmission = mix(.22,.055,mound_strength)
+		transmission = mix(.45,.09,max(mound_strength,.64*impact))
 			* (1.0-.72*rim) * (1.0-.47*clamp(caustic,0.0,1.0));
 		EMISSION = amber*(.065+broad*.052+pulse*.047)
 			+ vec3(1.0,.95,.81)*(curl*.18 + caustic*.58 + mound_strength*rim*.19);
@@ -115,5 +139,5 @@ void fragment() {
 	float through = transmission * clarity;
 	vec3 background = textureLod(scene_color, SCREEN_UV, 0.0).rgb;
 	ALBEDO *= 1.0-through;
-	EMISSION += background * vec3(1.0,.79,.43) * through;
+	EMISSION += background * vec3(1.0,.84,.52) * through;
 }

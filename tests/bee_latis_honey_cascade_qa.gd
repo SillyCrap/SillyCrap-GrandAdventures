@@ -22,11 +22,26 @@ func run() -> void:
 	var basin_vertices := 0
 	var terminal := [0,0]
 	var coiled := [0,0]
+	var overflow_lips := [0,0]
+	var overflow_faces := [0,0]
+	var droplets := [0,0]
+	var uv2 := arrays[Mesh.ARRAY_TEX_UV2] as PackedVector2Array
+	assert(uv2.size() == uv.size())
 	for i in vertices.size():
 		if uv[i].y < 1.5:
 			basin_vertices += 1
 			continue
 		var p := vertices[i]
+		if uv[i].y >= 7.0:
+			var side := 0 if p.x < 0.0 else 1
+			var radius := Vector2(p.x,p.z).distance_to(CENTERS[side])
+			if uv[i].y >= 9.0 and p.y < COLLISION_CATCH_Y[side]-4.0:
+				droplets[side] += 1
+			elif absf(p.y-COLLISION_CATCH_Y[side]) < .15 and radius > 2.35:
+				overflow_lips[side] += 1
+			elif p.y < COLLISION_CATCH_Y[side]-2.0 and uv[i].y < 8.1:
+				overflow_faces[side] += 1
+			continue
 		if uv[i].y > 5.09:
 			for k in CENTERS.size():
 				if Vector2(p.x,p.z).distance_to(CENTERS[k]) < 1.55 and p.y > COLLISION_CATCH_Y[k]:
@@ -36,6 +51,10 @@ func run() -> void:
 		for k in CENTERS.size():
 			if Vector2(p.x,p.z).distance_to(CENTERS[k]) < .9 and absf(p.y-COLLISION_CATCH_Y[k]) < .025:
 				terminal[k] += 1
+	for k in CENTERS.size():
+		assert(overflow_lips[k] > 40 and overflow_faces[k] > 120 and droplets[k] > 40)
+	print("HONEY OVERFLOW GEOMETRY PASS: ", overflow_lips, " lip, ", overflow_faces,
+		" rock face, ", droplets, " drip vertices")
 	assert(coiled[0] >= 180 and coiled[1] >= 180)
 	assert(basin_vertices >= 120 and terminal[0] >= 24 and terminal[1] >= 24)
 	print("HONEY CASCADE GEOMETRY PASS: ",vertices.size()," visual vertices; ",basin_vertices," catch/feed pool vertices; both drops meet caps (",terminal,"); raised syrup coils (",coiled,")")
@@ -97,6 +116,10 @@ func native(out: String, fluid: MeshInstance3D) -> void:
 	c.look_at_from_position(Vector3(-8.25,-21.63,-31.63),Vector3(-5.20,-23.40,-34.65))
 	await frames(5)
 	assert(v.get_texture().get_image().save_jpg(out.path_join("Bee-latis - Syrup Coil Close-up.jpg"),.96)==OK)
+	c.fov=46.0
+	c.look_at_from_position(Vector3(-12.6,-23.8,-23.9),Vector3(-2.4,-25.7,-34.35))
+	await frames(5)
+	assert(v.get_texture().get_image().save_jpg(out.path_join("Bee-latis - Honey Over the Rocks.jpg"),.96)==OK)
 
 # A bright/dark opaque board behind the middle of a fall: neither the
 # opaque baseline nor any lighting changes can carry this color change into the syrup.
@@ -115,7 +138,7 @@ func check_transmission(v: SubViewport, c: Camera3D, fluid: MeshInstance3D) -> v
 	board.global_position = target - Vector3(0,0,1.9)
 	var material := fluid.material_override as ShaderMaterial
 	var samples := []
-	for setting in [0.0,.85]:
+	for setting in [0.0,1.0]:
 		material.set_shader_parameter("clarity", setting)
 		for value in [.02,.98]:
 			sample.albedo_color = Color(value,value,value)
@@ -128,7 +151,7 @@ func check_transmission(v: SubViewport, c: Camera3D, fluid: MeshInstance3D) -> v
 			var p1: Color = samples[1].get_pixel(x,y)
 			var p2: Color = samples[2].get_pixel(x,y)
 			var p3: Color = samples[3].get_pixel(x,y)
-			if delta(p0,p1) < .08 and p3.r-p2.r > .045 and p3.g-p2.g > .028:
+			if delta(p0,p1) < .08 and p3.r-p2.r > .09 and p3.g-p2.g > .056:
 				passed += 1
 	assert(passed > 55, "Honey should pick up opaque detail from behind: %d" % passed)
 	print("HONEY TRANSMISSION PASS: ", passed, " covered samples let part of the background through")

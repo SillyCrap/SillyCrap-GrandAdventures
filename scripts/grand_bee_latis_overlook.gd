@@ -225,7 +225,7 @@ func _hex_badge(at:Vector3,r:float,c:Color) -> void:
 	for i in 6:
 		_beam(_gate_metal,poly[i],poly[(i+1)%6],r*.12,.06,BRONZE)
 
-func _island(at:Vector3,r:Vector2,h:float,seed:int) -> void:
+func _island(at:Vector3,r:Vector2,h:float,seed:int) -> Array[PackedVector3Array]:
 	var ring_a:=_ring(at,r,13,.31)
 	var ring_lip:=_ring(at+Vector3(.28,-h*.17,.08),r*.91,13,.31)
 	var ring_b:=_ring(at+Vector3(.13,-h*.49,0),r*.76,13,.31)
@@ -244,6 +244,7 @@ func _island(at:Vector3,r:Vector2,h:float,seed:int) -> void:
 	_walls(_rock,ring_b,ring_lip,STONE,seed+3)
 	_walls(_rock,ring_c,ring_b,SKYLINE.darkened(.12),seed)
 	_cap(_rock,at,ring_a,STONE.lightened(.16))
+	return [ring_a,ring_lip,ring_b,ring_c]
 
 func _roof(at:Vector3,r:float,h:float) -> void:
 	var upper:=_ring(at+Vector3.UP*h,Vector2.ONE*r*.58,8,PI*.125)

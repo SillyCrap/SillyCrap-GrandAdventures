@@ -21,6 +21,7 @@ func _ready() -> void:
 	_rock = _surface()
 	_warm = _surface()
 	_fall = _surface()
+	_fall.set_uv2(Vector2.ZERO)
 	_gate_metal = _surface()
 	_lookout()
 	grand_arrival_art = true
@@ -220,12 +221,10 @@ func _skyline() -> void:
 		_shaft(_rock,p-Vector3.UP*1.02,Vector2(2.14,1.62),0.83,STONE,1.13,10)
 		_shaft(_fall,p-Vector3.UP*0.19,Vector2(1.82,1.52),0.22,GOLD,0.96,10)
 		var bowl := p+Vector3(0,-18.1,1)
-		_island(bowl,Vector2(4.26,3.82),6.3,6)
+		var rock_rings := _island(bowl,Vector2(4.26,3.82),6.3,6)
 		_shaft(_fall,bowl,Vector2(3.18,2.91),0.39,GOLD,1.07,14)
-		_falling(bowl+Vector3(0,0.34,2.91),0.81,7.4,5)
-		# The pool doesn't read as paint inside a dish. A wet film wraps the
-		# lip, and two short overflow strings cling to its near stone.
 		_wet_bowl_lip(bowl)
+		preload("res://scripts/bee_latis_honey_cascade.gd").overflow(_fall,bowl,rock_rings)
 
 func _wet_bowl_lip(at:Vector3) -> void:
 	var upper:=PackedVector3Array()
@@ -244,10 +243,7 @@ func _wet_bowl_lip(at:Vector3) -> void:
 		var x:=-1.31+float(i)*.655
 		var z:=3.21+.28*(1.0-absf(x)/1.40)
 		_wax_cell(at+Vector3(x,-.69-.10*cos(i*1.63),z),.31,.094,75+i*19)
-	for i in 2:
-		var x: float=[-1.25,1.74][i]
-		var z:=2.87-absf(x)*.22
-		_falling(at+Vector3(x,.28,z),.123+.032*float(i),.88+.42*float(i),24+i*13)
+
 
 func _cloud_sea() -> void:
 	# Opaque cloud banks under the bridges keep the lower world occluded
@@ -271,7 +267,7 @@ func _cloud_sea() -> void:
 		var size := Vector3(rng.randf_range(10,16),rng.randf_range(4,11),rng.randf_range(12,16))
 		# Keep the catch bowls exposed but retain an uninterrupted cloud floor.
 		if absf(p.x)<=26.0 and p.z>=-56.0 and p.z<=-20.0:
-			p.y=minf(p.y,-26.5-size.y)
+			p.y=minf(p.y,-29.3-size.y if absf(p.x)<22.0 else -26.5-size.y)
 		mm.set_instance_transform(i,Transform3D(Basis.from_scale(size),p))
 	var cloud := MultiMeshInstance3D.new()
 	cloud.multimesh = mm

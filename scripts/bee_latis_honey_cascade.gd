@@ -100,3 +100,94 @@ static func _coil_vertex(st: SurfaceTool, foot: Vector3, width: float, seed: int
 	st.set_uv(Vector2(u,5.1+t))
 	st.set_color(Color(.99,.80,.33))
 	st.add_vertex(p)
+
+
+# Three outlets per basin. Follow the actual rock rims down so the flow
+# wets the face before it pulls away into threads instead of hanging in air.
+static func overflow(st: SurfaceTool, bowl: Vector3, rims: Array[PackedVector3Array]) -> void:
+	st.set_smooth_group(2)
+	for lane in 3:
+		var facet := [3,2,1][lane] as int
+		var f := [.43,.56,.73][lane] as float
+		if bowl.x > 0.0:
+			f = 1.0-f*.81
+		var angle := .31 + TAU * (facet+f)/13.0
+		var outward := Vector3(cos(angle),0,sin(angle))
+		var edge := (rims[0][(facet+1)%13]-rims[0][facet]).slide(Vector3.UP).normalized()
+		var j := floori(angle*14.0/TAU)
+		var g := angle*14.0/TAU-float(j)
+		var a := TAU*float(j)/14.0
+		var b := TAU*float(j+1)/14.0
+		var sill := bowl + Vector3(cos(a)*3.408,.39,sin(a)*3.117).lerp(
+			Vector3(cos(b)*3.408,.39,sin(b)*3.117),g)
+		var crown := rims[0][facet].lerp(rims[0][facet+1],f)
+		var ledge := rims[1][facet].lerp(rims[1][facet+1],f*.72+.10)
+		var shoulder := rims[2][facet].lerp(rims[2][facet+1],f*.66+.16)
+		var toe := rims[3][facet].lerp(rims[3][facet+1],f*.70+.16)
+		var seed := (lane + .23) if bowl.x < 0.0 else (lane + 1.07)
+		var width := [0.17,0.46,0.23][lane] as float
+		var release := shoulder.lerp(toe,.32 if lane==1 else .14) + outward*.15
+		var tip := release + Vector3.DOWN*(.45 + float(lane)*.11) + outward*.10
+		var points := PackedVector3Array([
+			sill-outward*.58+Vector3.UP*.012, sill-outward*.22+Vector3.UP*.036,
+			sill+Vector3.UP*.028, crown+Vector3.UP*.105+outward*.06,
+			crown.lerp(ledge,.33)+Vector3.UP*.035+outward*.10,
+			ledge+outward*.12, ledge.lerp(shoulder,.47)+outward*.13,
+			shoulder+outward*.12, release, tip,
+		])
+		var breadth := PackedFloat32Array([.30,.79,1.04,.93,.76,.82,.54,.42,.26,.028])
+		_spill(st,points,breadth,edge,width,seed)
+		for drop in (2 if lane==1 else 1):
+			_drip(st,tip+outward*.025,width*(.16-float(drop)*.026),seed*.27+float(drop)*.58)
+	st.set_smooth_group(-1)
+	st.set_uv(Vector2.ZERO)
+	st.set_uv2(Vector2.ZERO)
+
+
+static func _spill(st: SurfaceTool, points: PackedVector3Array, breadth: PackedFloat32Array,
+		across: Vector3, width: float, seed: float) -> void:
+	for j in points.size()-1:
+		var from := points[maxi(0,j-1)]
+		var to := points[mini(points.size()-1,j+2)]
+		var n0 := across.cross(points[j+1]-from).normalized()
+		var n1 := across.cross(to-points[j]).normalized()
+		for k in 4:
+			var v := float(k)/4.0
+			var vn := float(k+1)/4.0
+			for x in 8:
+				var u := float(x)/8.0
+				var un := float(x+1)/8.0
+				_spill_vertex(st,points,breadth,across,n0.lerp(n1,v).normalized(),width,seed,j,v,u)
+				_spill_vertex(st,points,breadth,across,n0.lerp(n1,vn).normalized(),width,seed,j,vn,un)
+				_spill_vertex(st,points,breadth,across,n0.lerp(n1,v).normalized(),width,seed,j,v,un)
+				_spill_vertex(st,points,breadth,across,n0.lerp(n1,v).normalized(),width,seed,j,v,u)
+				_spill_vertex(st,points,breadth,across,n0.lerp(n1,vn).normalized(),width,seed,j,vn,u)
+				_spill_vertex(st,points,breadth,across,n0.lerp(n1,vn).normalized(),width,seed,j,vn,un)
+
+
+static func _spill_vertex(st: SurfaceTool, points: PackedVector3Array, breadth: PackedFloat32Array,
+		across: Vector3, normal: Vector3, width: float, seed: float, j: int, v: float, u: float) -> void:
+	var t := (float(j)+v)/float(points.size()-1)
+	var theta := TAU*u
+	var size := width*lerpf(breadth[j],breadth[j+1],v)
+	var profile := 1.0+.10*sin(t*42.0+theta*3.0+seed)
+	var p := points[j].lerp(points[j+1],v)
+	p += profile*size*(across*cos(theta)+normal*sin(theta)*lerpf(.19,.48,smoothstep(.67,1.0,t)))
+	st.set_uv(Vector2(u, 7.0+t))
+	st.set_uv2(Vector2(seed,t))
+	st.set_color(Color(1.0,.68,.21))
+	st.add_vertex(p)
+
+
+static func _drip(st: SurfaceTool, tip: Vector3, width: float, phase: float) -> void:
+	for j in 8:
+		for i in 8:
+			for corner in [[0,0],[1,1],[1,0],[0,0],[0,1],[1,1]]:
+				var u := float(i+corner[0])/8.0
+				var v := float(j+corner[1])/8.0
+				var a := TAU*u
+				var radius := sin(PI*v)*width*(.58+.51*v)
+				st.set_uv(Vector2(u,9.0+v))
+				st.set_uv2(Vector2(phase,tip.y))
+				st.set_color(Color(1.0,.73,.25))
+				st.add_vertex(tip+Vector3(radius*cos(a),lerpf(.13,-.24,v)*width/.10,radius*sin(a)))

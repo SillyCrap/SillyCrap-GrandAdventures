@@ -15,7 +15,9 @@ brighter moving ridges, and damped pool rings. Each main stream piles into
 a small raised syrup coil, with interrupted, focused light arcs at the
 contact point. Darker thick syrup contrasts with gold edges and warm-white
 highlights. Thin seams and shallow pool edges show some of the scene
-behind them through an amber tint. Thick folds and the landing coil
+behind them through an amber tint. Three uneven spills on each main
+basin cross the liquid lip, hug the actual rock faces, and shed slow
+droplets into the cloud bank. Thick folds and the landing coil
 stay denser, with no change to the caustic accents. This is a per-view
 scene-color blend, not traced refraction. This adapts the staged
 [Honey Sluice rendering ideas](../tools/prototypes/honey_sluice/README.md),
@@ -25,5 +27,6 @@ The nearby cloud crowns stay below the bowls so the impacts are visible.
 
 The honey material QA checks tagged geometry, the campaign-only switch,
 and a native matching-angle visual comparison. The cascade QA checks
-the stream endpoints, pooling, real rendered movement and no collision.
+the stream endpoints, pooling, face runoff, droplets, transmitted
+background detail, rendered movement, and no collision.
 Native renders use Godot Compatibility.
