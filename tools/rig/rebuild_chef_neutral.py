@@ -160,6 +160,17 @@ for rr in range(CLOTH_ROWS):
         g=world(chest_node).copy()
         g[:3,3]=coat_shape(.5*rr/(CLOTH_ROWS-1),cc/(CLOTH_COLS-1))[0]
         changes[index]=g
+# Two soft tongue guides under the head, with the actual mouth root pinned.
+TONGUE_RAIL=np.array([[.055,.558,.257],[.043,.533,.285],[.028,.501,.312]])
+parent=node_by_name['head']
+for k in (1,2):
+    idx=len(j['nodes'])
+    j['nodes'].append({'name':f'chef_tongue_{k}'})
+    j['nodes'][parent].setdefault('children',[]).append(idx)
+    rig_joints.append(idx)
+    g=world(parent).copy()
+    g[:3,3]=TONGUE_RAIL[k]
+    changes[idx]=g
 new_parent={c:i for i,d in enumerate(j['nodes']) for c in d.get('children',[])}
 for n,g in changes.items():
     par=new_parent[n]
@@ -178,6 +189,27 @@ for i,v in enumerate(pos):
     for z in range(jw.shape[1]):
         if ji[i,z] in arm_ids:
             ji[i,z]=head if v[1]>.57 else chest
+# Identify the dangling pink tongue, not the nearby lower lip or teeth.
+front=(x>.002)&(x<.081)&(y>.489)&(y<.565)&(z>.252)&keep
+pink=(pixels[:,0]>1.23*pixels[:,1])&(pixels[:,2]>.87*pixels[:,1])&(pixels[:,0]>115)
+near=ctr-TONGUE_RAIL[0]
+direction=TONGUE_RAIL[2]-TONGUE_RAIL[0]
+centerline=np.clip((near@direction)/(direction@direction),0,1)
+cross=near-centerline[:,None]*direction
+region=front&pink&(np.linalg.norm(cross,axis=1)<.030)
+groups=components(region)
+assert groups
+tongue_weld=np.unique(inv[ix[groups[0]]])
+tongue=np.isin(inv,tongue_weld)
+local=pos[tongue]-TONGUE_RAIL[0]
+s=np.clip((local@direction)/(direction@direction),0,1)
+mix=np.clip((s-.14)/.80,0,1)*2.
+j1=newbind['chef_tongue_1'];j2=newbind['chef_tongue_2']
+ji[tongue]=[head,j1,j2,0]
+jw[tongue]=np.column_stack([np.clip(1.-mix,0,1),np.clip(1.-np.abs(mix-1.),0,1),np.clip(mix-1.,0,1),np.zeros(len(mix))])
+assert 20<len(tongue_weld)<100, 'weight the tongue only'
+assert np.count_nonzero(mix>1.55)>12, 'the visible tip must be driven'
+print('CHEF TONGUE SKIN:',len(tongue_weld),'welded tongue vertices')
 def paint(uv):
     ix=np.minimum((np.abs(uv)%1.0*np.array([tex.shape[1]-1,tex.shape[0]-1])).astype(int),[tex.shape[1]-1,tex.shape[0]-1])
     col=tex[ix[:,1],ix[:,0],:3].astype(float)/255
@@ -422,7 +454,7 @@ def tailored_jacket():
     palette=np.maximum(palette,np.array([.30,.041,.025]))
     pp=[]; cc=[]; faces=[]
     gi=[]; gw=[]
-    holes={'R':(11,18,6,21),'L':(11,18,35,50)}
+    holes={'R':(11,19,7,20),'L':(11,19,36,49)}
     def cloth_color(t,v,trim=0):
         folds=.072*np.sin(13*t+v*7)+.061*np.cos(17*t-v*11)+.035*np.cos(31*t+v*4)
         weave=.027*np.sin(v*219+t*114)+.024*np.cos(v*487-t*135)
@@ -539,8 +571,37 @@ def tailored_jacket():
         outward[arm,2]=fcp[arm,2]-.110
         outward[arm,0]=0
     outward[(fcp[:,2]>.15)&(np.abs(fcp[:,0]-center[0])<.09),2]=1
-    swap=np.einsum('ij,ij->i',fn,outward)<0
-    f[swap]=f[swap][:,::-1]
+    # Propagate consistent winding at the sleeve join. Looking at each face
+    # separately flips alternating triangles along a bent/rolled seam.
+    emap=defaultdict(list)
+    for i,tri in enumerate(f):
+        for a,b in zip(tri,np.roll(tri,-1)):
+            emap[tuple(sorted((a,b)))].append((i,a<b))
+    adjacent=defaultdict(list)
+    for e in emap.values():
+        if len(e)==2:
+            (a,da),(b,db)=e
+            same=da==db
+            adjacent[a].append((b,same))
+            adjacent[b].append((a,same))
+    done={}
+    for start in range(len(f)):
+        if start in done:continue
+        done[start]=False
+        queue=[start]
+        for face in queue:
+            for dst,flip in adjacent[face]:
+                desired=done[face]^flip
+                if dst not in done:
+                    done[dst]=desired
+                    queue.append(dst)
+                else:
+                    assert done[dst]==desired, "tailored surface must be orientable"
+        flips=np.array([done[i] for i in queue])
+        score=np.einsum('ij,ij->i',fn[queue],outward[queue])
+        if np.sum(score*np.where(flips,-1,1))<0:flips=~flips
+        reverse=np.array(queue)[flips]
+        f[reverse]=f[reverse][:,::-1]
     return p,with_normal(p,f),np.asarray(cc),np.asarray(gi),np.asarray(gw),f
 
 used, remap=np.unique(ix[keep],return_inverse=True)
@@ -575,6 +636,11 @@ protected=(((ji==newbind['tail'])*jw).sum(1)>.24)&((vy<.327)|(vz<-.153))
 protected |= (vz<-.117)&(vx<-.102)&(vy<.333)
 protected |= (((ji==head)*jw).sum(1)>.30)&(vy>.485)
 protected |= (vy>.496)&(vz>.210)
+protected |= tongue
+# A few rear coat spikes have stray tail weighting in the scan. They sit
+# inside the upper torso's width, well above the tail's actual root.
+rear_coat=(vy>.342)&(vy<.483)&(vz<-.096)&(vx>-.116)&(vx<.237)
+protected &= ~rear_coat
 protected=(np.bincount(inv,weights=protected.astype(float))[inv]>0)
 tail_tris=np.any(protected[ix] & (vz[ix]<-.115) & (vx[ix]<-.105),axis=1)&(y<.338)
 protected[np.unique(ix[tail_tris])]=True
@@ -612,12 +678,35 @@ rz=np.interp(vv,[0,.35,.67,.85,1],[.157,.183,.144,.129,.097])
 m=np.minimum(1,1./np.maximum(1e-6,np.linalg.norm(d/np.column_stack([rx,rz]),axis=1)))
 q[:,[0,2]]=[cx,cz]+d*m[:,None]
 body_pos[mask]=q
+# Relax the welded undercoat repair, not the original fur, face or tail.
+# UV and cut-cap vertices that share a position use the same displacement.
+repair_weld=np.bincount(inv,weights=(coat|mask).astype(float))[inv]>0
+repair_weld&=~protected
+affected_welds=set(inv[repair_weld])
+neighbours=defaultdict(set)
+for tri in tri_w[keep]:
+    for i in range(3):
+        a,b,c=tri[i],tri[(i+1)%3],tri[(i+2)%3]
+        if a in affected_welds:neighbours[a].update((b,c))
+old_shell=body_pos.copy()
+_,represent=np.unique(inv,return_index=True)
+ids=np.asarray(sorted(affected_welds))
+for _ in range(3):
+    ref=body_pos[represent]
+    target=ref.copy()
+    for a in ids:
+        ring=sorted(neighbours[a]-{a})
+        if ring:
+            d=(ref[ring].mean(0)-ref[a])*.36
+            target[a]+=d*min(1.,.006/max(1e-8,np.linalg.norm(d)))
+    body_pos[repair_weld]=target[inv[repair_weld]]
+assert np.array_equal(old_shell[protected],body_pos[protected]), 'no silhouette repair on protected parts'
 for loop in loops(keep,~keep):
     cap(loop,body_pos[loop])
 # Preserve unaffected normals and weld shading only on the reformed area.
 base_tri=remap.reshape(-1,3)
 reformed=np.any((coat|mask)[used][base_tri],axis=1)
-affected=np.unique(base_tri[reformed | np.any(feet_moved[used][base_tri],axis=1)])
+affected=np.unique(base_tri[reformed | np.any((feet_moved|repair_weld)[used][base_tri],axis=1)])
 body_n=nor[used].copy()
 normals_new=with_normal(body_pos[used],base_tri)
 body_n[affected]=normals_new[affected]

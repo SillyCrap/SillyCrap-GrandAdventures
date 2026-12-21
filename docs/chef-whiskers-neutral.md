@@ -1,9 +1,12 @@
-# Chef Whiskers: neutral mesh, paws, jacket, and wind proof
+# Chef Whiskers: neutral mesh, jacket, wind, and tongue proof
 
 The playable chef and town NPCs still use their stock asset. This isolated
 prototype removes the fused paw from the cheek and closes the new cut
 boundaries. The hat, expression, tail and reusable body geometry retain
-their original textures. It is not a full-body remesh. The jacket replaces
+their original textures. The underlying chest and shoulder repair was
+relaxed across welded seams, and the sleeve openings now sit higher and
+narrower. Face, tongue, tail and paws are excluded from the torso edits.
+It is not a full-body remesh. The jacket replaces
 the old fused coat silhouette with a single sewn garment, including connected
 sleeve openings, turned cuffs, an open front and brass buttons. A 60-guide
 cloth mesh drives the lower bodice, lining and buttons. The shoulders and
@@ -23,7 +26,10 @@ the clean surface rather than defining its shape. Two spring guides per
 paw move the tuft tips in response to wind only. The jacket, skin and paw
 pads do not use the spring. The preview accepts a wind vector explicitly;
 the future in-game caller should pass the local `Wind.at(position)` vector
-so caves and interiors respect shelter.
+so caves and interiors respect shelter. The original textured tongue has
+two weighted, length-constrained soft links, with the base pinned to the
+head. It flops a little with head movement and has a small inboard
+clearance limit. It does not animate the lips, teeth or jaw.
 
 ## Reproduce
 
@@ -36,8 +42,8 @@ CHEF_NEUTRAL=/tmp/chef_neutral.glb godot --headless --script res://tests/chef_ne
 
 For screenshots, omit `--headless` and set `CHEF_NEUTRAL_DIR` to an
 existing output directory. Set `CHEF_CLOTH_CLIP_DIR` to a second directory
-to capture 111 frames of a scripted 30 fps turn-and-gust preview. The generator rejects output inside assets
-and verifies the exact source scan. The native test checks all 82
+to capture 81 frames of a scripted 30 fps nod, turn and gust preview. The generator rejects output inside assets
+and verifies the exact source scan. The native test checks all 84
 skin binds, independent arm motion, a fixed head during arm flex,
 weighted fur tips, opposing gusts on stationary paws, settling in calm,
 and a teleport reset. The jacket test measured 7.7 cm of hem travel with

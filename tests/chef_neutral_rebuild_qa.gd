@@ -30,7 +30,7 @@ func run() -> void:
 	var rig := candidate.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
 	print("Bones ",rig.get_bone_count(),"; custom wrist indices ",rig.find_bone("chef_wrist.L"),", ",rig.find_bone("chef_wrist.R"))
 	var body := candidate.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-	assert(body.skin.get_bind_count() == 82)
+	assert(body.skin.get_bind_count() == 84)
 	var face_bone := rig.find_bone("head")
 	var face_before := rig.get_bone_global_pose(face_bone)
 	var w_before := {}
@@ -77,7 +77,7 @@ func run() -> void:
 				var after := rig.get_bone_global_pose(rig.find_bone("chef_wrist."+side)).origin
 				assert(after.distance_to(w_before[side]) > .04)
 			assert(rig.get_bone_global_pose(face_bone).is_equal_approx(face_before))
-			print("CHEF NEUTRAL PASS: 82 bound joints, real shoulder/elbow/wrist chains, wrists move while the head stays fixed. Weighted paw entries: ", wrist_vertices)
+			print("CHEF NEUTRAL PASS: 84 bound joints, real shoulder/elbow/wrist chains, wrists move while the head stays fixed. Weighted paw entries: ", wrist_vertices)
 		if i>=4:
 			for b: int in rig.get_bone_count():
 				rig.reset_bone_pose(b)
@@ -172,15 +172,50 @@ func run() -> void:
 	coat.step(1.0/60.0,Vector3.ZERO)
 	assert(coat.resets==reset_before+1 and coat.peak_offset()<.001)
 	print("CHEF CLOTH PASS: %d hem weights; %.3f m peak fabric travel, %.3fx peak seam length, anchored sleeves and teleport reset" % [fabric_vertices,fabric_peak,worst_edge])
+	var tongue = load("res://tools/rig/chef_tongue_cloth.gd").new()
+	assert(tongue.setup(rig))
+	var tip := rig.find_bone("chef_tongue_2")
+	var tip_bind := -1
+	for b in body.skin.get_bind_count():
+		if body.skin.get_bind_name(b)=="chef_tongue_2" or body.skin.get_bind_bone(b)==tip:
+			tip_bind=b
+			break
+	assert(tip_bind>=0)
+	var tip_verts := 0
+	for si in body.mesh.get_surface_count():
+		var arr := body.mesh.surface_get_arrays(si)
+		for k in arr[Mesh.ARRAY_BONES].size():
+			if arr[Mesh.ARRAY_BONES][k]==tip_bind and float(arr[Mesh.ARRAY_WEIGHTS][k])>.18:
+				tip_verts+=1
+				var stride := float(arr[Mesh.ARRAY_BONES].size())/float(arr[Mesh.ARRAY_VERTEX].size())
+				var v := arr[Mesh.ARRAY_VERTEX][floori(float(k)/stride)] as Vector3
+				assert(v.y<.574 and v.z>.233 and v.x<.108, str(v))
+	assert(tip_verts>=16)
+	var face_rest := rig.get_bone_rest(face_bone).basis.get_rotation_quaternion()
+	var flop := 0.0
+	for k in 90:
+		var q := 0.0 if k>=48 else sin(float(k)*.23)*.39
+		rig.set_bone_pose_rotation(face_bone,face_rest*Quaternion(Vector3.RIGHT,q))
+		tongue.step(1.0/60.0)
+		assert(rig.get_bone_pose_rotation(face_bone).is_equal_approx(face_rest*Quaternion(Vector3.RIGHT,q)))
+		assert((tongue.points[0] as Vector3).is_equal_approx(tongue.bind[0]))
+		flop=maxf(flop,tongue.offset(2))
+	assert(flop>.008 and flop<.022 and tongue.offset(2)<.009)
+	var tongue_resets: int=tongue.resets
+	candidate.position.x+=8.0
+	tongue.step(1.0/60.0)
+	assert(tongue.resets==tongue_resets+1 and tongue.offset(2)<.0001)
+	print("CHEF TONGUE PASS: %d tip-weight entries, %.3f m of tip flop; mouth root pinned" %[tip_verts,flop])
 	var clip_dir := OS.get_environment("CHEF_CLOTH_CLIP_DIR")
 	if DisplayServer.get_name() != "headless" and not clip_dir.is_empty():
 		candidate.position=Vector3.ZERO
 		candidate.rotation=Vector3.ZERO
 		coat.step(.25,Vector3.ZERO)
 		fur.step(rig,1.0/60.0,Vector3.ZERO)
-		cam.size=.90
-		cam.look_at_from_position(Vector3(.80,.67,3.2),Vector3(.066,.53,.055))
-		for frame in 111:
+		cam.size=.69
+		cam.look_at_from_position(Vector3(.62,.70,3.2),Vector3(.066,.645,.085))
+		tongue.step(.25)
+		for frame in 81:
 			for substep in 2:
 				var t := float(frame*2+substep)/60.0
 				var turn := .51*smoothstep(.34, .78, t)-.85*smoothstep(1.01,1.52,t)+.34*smoothstep(1.84,2.30,t)
@@ -190,6 +225,8 @@ func run() -> void:
 				var wind := Vector3(0,0,1.2)
 				wind+=Vector3(-6.4,1.0,4.2)*sin(PI*smoothstep(.25,1.49,t))
 				wind+=Vector3(7.0,1.6,4.8)*sin(PI*smoothstep(1.32,2.61,t))
+				rig.set_bone_pose_rotation(face_bone,face_rest*Quaternion(Vector3.RIGHT,.19*sin(9*t)*sin(PI*smoothstep(.07,2.50,t))))
+				tongue.step(1.0/60.0)
 				coat.step(1.0/60.0,wind)
 				fur.step(rig,1.0/60.0,wind)
 			await process_frame
