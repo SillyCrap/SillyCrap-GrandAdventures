@@ -1,4 +1,4 @@
-# World windows: painted room depth and light
+# World windows: baked room depth and light
 
 Direction: give buildings responsive windows across the world. Use a fake
 room only when a building is a closed shell. If a window already looks into
@@ -14,11 +14,11 @@ for them.
   opaque screens remain separate. Custom destinations still need a window
   audit, including the tavern, club, Bee-latis,
   and the Spires interiors. No universal material swap.
-- One opaque shader on the window plane draws a side wall, floor, painted
+- One opaque shader on the window plane draws a side wall, floor, baked
   backdrop and foreground ledge. The view ray is per camera, so two seats
   do not overwrite each other's perspective. Existing frames and lattice
-  stay in front. The tea variant has a brief passing silhouette, not a
-  new NPC actor. A hanging lantern sways and its light lifts at dusk.
+  stay in front. A passing shopkeeper briefly appears behind the ledge; it is not a
+  new NPC. A soft light inside the room lifts at dusk.
 - The actual DayCycle low sun drives the color of the room, with a small
   snow/blizzard adjustment. Day brings softer cool light; at dusk the
   shade glows and the room warms. Outside Jade tea galleries get one small,
@@ -28,19 +28,19 @@ for them.
   At the monastery elevations the upper and side edges pick up frost.
   One lower pane in each Jade tea gallery and the Lantern cookshop windows
   can show dried amber honey rather than using that finish everywhere.
-- One shared authored SVG atlas with mipmaps; no secondary camera, viewport,
-  transparency pass, or room geometry. Existing doors, collision, roofs
+- The room and occupant atlases have mipmaps; no secondary camera, viewport,
+  transparency pass, or room geometry runs in the game. Existing doors, collision, roofs
   and interior entry points are unchanged.
 
 ## Custom windows: Cloud Dock and Bear Wharf
 
 - Cloud Dock's covered dispatch hall now looks into a freight clerk's room:
-  a painted dolphin crossing chart, route pins, manifest, drawers and a
-  loop of rope. A ram dispatcher inspired by Dockmaster Wu checks the chart; it’s an
-  ambient animation, not a new NPC or a change to Wu's route. The real public boarding aisle stays open. The high monitor
+  a crossing chart, timber shelves, a crate and a coil of rope. A ram
+  dispatcher inspired by Dockmaster Wu passes by the chart; it is baked
+  art in motion, not a new NPC or a change to Wu's route. The real public boarding aisle stays open. The high monitor
   remains a glowing screen rather than showing a tiny duplicate room.
-- The Bear Wharf refuge's two existing backed windows show old practice
-  gloves, a kettle and a folded blanket. A bundled bear warms up with a mug.
+- The Bear Wharf refuge's two existing backed windows show a practice belt, a cook pot, a pack and a bedroll. A bear moves
+  through the room.
   Exterior frost is stronger here
   than at the dispatch hall. The shelter and its access path remain real;
   no sightline into the walkable shelter was filled in.
@@ -57,10 +57,22 @@ surround. The physical reveal overlaps and hides the perimeter from
 oblique views; frost and grime stay inside it. This is render-only trim,
 not a door, collider, or change to the available aisle.
 
-At Cheeks's camp the backed front panels show straw nests, drill pennants,
-and a little cadet saluting. The middle door still looks into the real
+At Cheeks's camp the backed front panels show textured bunks, drill pennants,
+and a passing cadet. The middle door still looks into the real
 six-nest room. One small local lamp warms that room at dusk; it is not
 a room-sized light leaking over the camp.
+
+## Stage the rooms once, light them in the world
+
+The backgrounds are Godot renders of separate sets built with existing
+wood, stone and fabric materials and real in-game furniture. Each set
+has its own dressing: ceramics, dry-goods boxes, a dispatch chart, a
+refuge stove, or the roost bunks. Occupants are separately baked from the
+existing animal models under the same neutral light. The shader gives
+the walls, ledge and occupants different depths, occludes the occupants
+behind the ledge, and grades them together to fit the local palette and
+day cycle. Frost, grit and dried honey remain on the near glass. The
+temporary sets and cameras are not packaged with the game.
 
 ## Checks
 

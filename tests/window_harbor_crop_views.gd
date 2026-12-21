@@ -116,7 +116,7 @@ func run()->void:
 	sun.rotation_degrees=Vector3(-30.,30.,0.)
 	finish.set_shader_parameter("activity_preview",8.50)
 	var loc:Vector3=camp.position+camp.DOOR
-	await shot("Chick Camp - Roost Entrance",loc+Vector3(5.,4.35,7.58),loc+Vector3(0.,1.26,.36),54.)
+	await shot("Chick Camp - Roost Entrance",loc+Vector3(-1.9,2.8,7.1),loc+Vector3(0.,1.26,.36),54.)
 	await close("Chick Camp - Salute Window",roost,.455)
 	finish.set_shader_parameter("activity_preview",-1.)
 	land.free()

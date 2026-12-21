@@ -5,7 +5,8 @@ const ROOM := preload("res://shaders/jade_window_room.gdshader")
 const FREIGHT := 2
 const REFUGE := 3
 const ROOST := 4
-const ART := preload("res://assets/textures/jade_window_rooms.svg")
+const ART := preload("res://assets/textures/window_room_bakes.webp")
+const ACTORS := preload("res://assets/textures/window_occupant_bakes.webp")
 static var _material: ShaderMaterial
 
 
@@ -15,6 +16,7 @@ static func material() -> ShaderMaterial:
 		_material.resource_name="Parallax room windows"
 		_material.shader=ROOM
 		_material.set_shader_parameter("painted_rooms",ART)
+		_material.set_shader_parameter("room_occupants",ACTORS)
 	return _material
 
 

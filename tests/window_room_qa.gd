@@ -9,6 +9,11 @@ func run()->void:
 	var town=load("res://scripts/town_ext.gd")
 	var houses=load("res://scripts/architecture.gd")
 	var art=load("res://scripts/visual/window_rooms.gd")
+	var finish_material:ShaderMaterial=art.material()
+	var walls:=finish_material.get_shader_parameter("painted_rooms") as Texture2D
+	var cast:=finish_material.get_shader_parameter("room_occupants") as Texture2D
+	assert(walls!=null and walls.get_size()==Vector2(1152,768))
+	assert(cast!=null and cast.get_size()==Vector2(512,512) and cast.get_image().detect_alpha()!=Image.ALPHA_NONE)
 	var gallery:Node3D=house_script.house(5.5,4.,1,1,.34)
 	root.add_child(gallery)
 	var market:Node3D=town.market_house(5.0,"Cookshop",false)
