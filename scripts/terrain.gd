@@ -1427,6 +1427,22 @@ void fragment() {
 		vec3 nx = vec3(snow_push.y,0.,snow_push.x);
 		NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(nx,0.)).xyz*powder*.50);
 		ROUGHNESS=mix(ROUGHNESS,.96,powder);
+		// Mineral grit exposes its own surface in the wind-scoured hollows;
+		// melt-stained crust sits between the grit and clean snow.
+		vec2 streak_uv = vec2(ground.x*.77-ground.y*.63,ground.y*.77+ground.x*.63);
+		float scour = vn(streak_uv*vec2(.15,.48)+vec2(1.2,.75));
+		float sediment = smoothstep(.47,.81,scour*.61+(1.0-drift)*.25+bank_noise*.14);
+		float transition = smoothstep(.17,.56,lie)*(1.0-smoothstep(.76,1.0,lie));
+		float blemish = sediment*local*(.47+.53*transition)*(1.0-pk*.85)*(1.0-smoothstep(.45,.83,steep));
+		if (blemish>.015 && meters_per_pixel<1.20) {
+			vec2 small_uv = streak_uv*vec2(.54,.70)+vec2(.14,.62);
+			vec3 gravel = textureGrad(frost_tread_color,small_uv,dFdx(small_uv),dFdy(small_uv)).rgb;
+			float specks = smoothstep(.53,.79,vn(streak_uv*2.37));
+			vec3 dirty_snow = mix(powder_color*vec3(.74,.77,.79),
+				gravel*vec3(.74,.78,.78),transition*.64+specks*.30);
+			ALBEDO=mix(ALBEDO,dirty_snow,blemish*.79);
+			ROUGHNESS=mix(ROUGHNESS,mix(.78,.90,specks),blemish*.49);
+		}
 		float fractured = local*(1.0-smoothstep(.36,.72,lie))*(1.0-smoothstep(.18,.45,pk));
 		if (fractured>.01 && wpos.y>20.3 && face_up<.88) {
 			vec3 fractured_color = mix(textureGrad(regional_rock_color,uvz*1.61,zx*1.61,zy*1.61).rgb,
