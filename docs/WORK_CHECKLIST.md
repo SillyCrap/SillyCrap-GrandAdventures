@@ -265,6 +265,7 @@ These are build notes, not placement approvals. Check each proposed footprint in
 ### Casey's Tumbledown Tavern expansion · ART-04
 - **Concept:** [Tumbledown Tavern reference](https://drive.google.com/file/d/1az9yPckaHhDjIDGcawm_TC7P39qAuiYz/view?usp=drivesdk). Start from the existing tavern. Fit a rock overhang, a weathered waterwheel, and a lower river landing to terrain that supports them.
 - **Gameplay rule:** Keep the tavern and its ordinary approach usable. The wheel needs a visible upstream feed, a channel past it and a downhill outlet. Don't add a wheel to a dry site just to match the illustration.
+- **Bank survey · Dec 20:** Desktop Godot sampled 2,173 collision points from the town to the live Glacier River. Keep the existing wheel at `(30.47, 2.74, 37.75)` and both footbridges. The best lower delivery-deck candidate is the west bank immediately downstream, around `(30, 4.39, 41)`. The straight plaza cuts hit town fixtures; use the existing east Lower Market terrace route toward `(10.18, 1.86, 41.05)` and grade a short exit from its outer edge before dressing the streamside approach. The landing is a work in progress, not included in the `v0.4.0` preview builds.
 - **First check:** Trace the stream and check the ground approach and landing before committing the footprint.
 
 ### Belton's Brassworks · ART-04
