@@ -226,6 +226,9 @@ static func flags(parent: Node3D, a: Vector3, b: Vector3) -> void:
 		var mat := ShaderMaterial.new()
 		mat.shader = Shader.new()
 		mat.shader.code = FLAG_SHADER
+		mat.set_shader_parameter("cloth_color",preload("res://assets/shared/world_detail/wool_016_color.webp"))
+		mat.set_shader_parameter("cloth_normal",preload("res://assets/shared/world_detail/wool_016_normal.webp"))
+		mat.set_shader_parameter("cloth_roughness",preload("res://assets/shared/world_detail/wool_016_roughness.webp"))
 		_flag.material = mat
 	var colours := [Color("#355791"),Color("#ece0c3"),Color("#bb3629"),Color("#298368"),Color("#dda338")]
 	var span := MultiMesh.new()
@@ -264,6 +267,9 @@ const FLAG_SHADER := """
 shader_type spatial;
 render_mode cull_disabled;
 global uniform vec3 wind;
+uniform sampler2D cloth_color : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D cloth_normal : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D cloth_roughness : filter_linear_mipmap, repeat_enable;
 void vertex() {
 	float hang = clamp((0.25-VERTEX.y)*2.0,0.0,1.0);
 	vec3 w = transpose(mat3(MODEL_MATRIX))*wind;
@@ -283,8 +289,15 @@ void fragment() {
 	vec2 q = abs(UV-0.5);
 	float stamp = 1.0-smoothstep(0.024,0.051,abs(q.x+q.y*1.2-0.205));
 	float detail = 1.0-smoothstep(0.042,0.12,fwidth(UV.x)+fwidth(UV.y));
-	vec3 dye = COLOR.rgb;
-	ALBEDO = mix(dye,vec3(0.91,0.70,0.33),detail*max(ink,stamp)*0.69);
-	ROUGHNESS = 0.88;
+	vec2 weave_uv = UV*vec2(1.62,1.94);
+	vec3 cloth=texture(cloth_color,weave_uv).rgb;
+	float fiber = dot(cloth,vec3(.2126,.7152,.0722));
+	float fibers=clamp(.68+.57*fiber,.69,1.01);
+	float edge_wear=(1.0-smoothstep(.012,.099,min(edge.x,edge.y)))*detail;
+	vec3 dye = mix(COLOR.rgb*fibers,vec3(.69,.61,.49)*fibers,edge_wear*.17);
+	ALBEDO = mix(dye,vec3(.91,.70,.33)*fibers,detail*max(ink,stamp)*.63);
+	NORMAL_MAP = texture(cloth_normal,weave_uv).rgb;
+	NORMAL_MAP_DEPTH=.34*detail;
+	ROUGHNESS=mix(.92,clamp(texture(cloth_roughness,weave_uv).r,.58,1.0),.66);
 }
 """

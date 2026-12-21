@@ -55,3 +55,6 @@ and neither cursor captures input.
   for the reveal and landscape/portrait screens.
 - `sh tests/title_online_coop_qa.sh` checks that the restyled lobby still
   hosts or joins two actual game instances.
+
+- Capture the native 5.8-second opener and early creek loop:
+  `godot --rendering-method gl_compatibility --fixed-fps 30 --write-movie /tmp/summit-trail.avi --script res://tests/title_creek_clip.gd`. The movie uses the shipped scene and normal spring strength.

@@ -481,6 +481,39 @@ static func snowy(tex: Texture2D, scale: float, snow_amount := 0.6, tint := Colo
 		return m)
 
 
+## Photo-sourced powder for older snow shells, wallsides, and decorative drifts.
+## The playable terrain still runs its separate slope, trail and print masks.
+static func world_powder_shell() -> StandardMaterial3D:
+	return _cached("m_world_powder_photo",func():
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color("#eef1f7")
+		m.albedo_texture = preload("res://assets/shared/world_detail/snow_02_color.webp")
+		m.normal_enabled = true
+		m.normal_texture = preload("res://assets/shared/world_detail/snow_02_normal.webp")
+		m.normal_scale = .37
+		m.roughness = .98
+		m.roughness_texture = preload("res://assets/shared/world_detail/snow_02_roughness.webp")
+		m.metallic_specular = .22
+		m.uv1_triplanar = true
+		m.uv1_world_triplanar = true
+		m.uv1_scale = Vector3.ONE * .63
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		return m)
+
+
+## Fitted house foundations use the existing terrain kit's photographed
+## stone atlas crop, not the worn plaza cobbles tiled up a vertical face.
+static func town_footing() -> ShaderMaterial:
+	return _cached("m_town_atlas_footing",func():
+		var color := preload("res://assets/textures/cloud_dock_stone/footing_albedo.webp")
+		var m := snowy(color,.91,.30,Color("#c1bbb1"),false,.93,.46).duplicate() as ShaderMaterial
+		m.set_shader_parameter("masonry_surface",true)
+		m.set_shader_parameter("dressed_courses",true)
+		m.set_shader_parameter("detail_normal",preload("res://assets/textures/cloud_dock_stone/footing_normal.webp"))
+		m.set_shader_parameter("has_normal_map",true)
+		m.set_shader_parameter("parallax",.015)
+		return m)
+
 ## Fitted cliff masonry and native rock belong to different surfaces.
 ## Reuse the weathered slate maps rather than wrapping road pavers up walls.
 static func jade_slated_wall(small:bool = false) -> Material:

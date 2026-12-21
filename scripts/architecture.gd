@@ -155,7 +155,7 @@ static func house(w: float, d: float, storeys := 1, tiles := "grey", glow := tru
 	cs.shape = bx; cs.position.y = bx.size.y * 0.5
 	body.add_child(cs)
 	root.add_child(body)
-	_box(root, Vector3(w + 0.8, 0.4, d + 0.8), Vector3(0, 0.2, 0), Mats.stone())                # the plinth
+	_box(root, Vector3(w + 0.8, 0.4, d + 0.8), Vector3(0, 0.2, 0), Mats.town_footing())         # the fitted stone plinth
 	var y := 0.4
 	for s in storeys:
 		var sw := w * (1.0 - s * 0.22); var sd := d * (1.0 - s * 0.22)

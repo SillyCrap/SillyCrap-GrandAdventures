@@ -221,17 +221,7 @@ func _materials() -> void:
 		rock_mat = Mats.snowy(painted_rock, 0.22, 0.75, Color.WHITE, false, 1.0, 1.4, 0.32)
 	else:
 		rock_mat = Mats.snowy(tex, 0.25, 0.75, Color(0.62, 0.58, 0.6), false, 1.0, 1.4, 0.32)   # weathered, displaced, snow on the ledges
-	snow_mat = StandardMaterial3D.new()
-	snow_mat.albedo_color = Color(0.8, 0.84, 0.92)
-	snow_mat.roughness = 0.95
-	snow_mat.rim_enabled = true; snow_mat.rim = 0.15
-	var powder_detail := Mats.painted("snow_n")
-	if powder_detail:
-		snow_mat.uv1_triplanar = true
-		snow_mat.uv1_scale = Vector3.ONE * 0.35
-		snow_mat.normal_enabled = true
-		snow_mat.normal_texture = powder_detail
-		snow_mat.normal_scale = 0.24
+	snow_mat = Mats.world_powder_shell()
 	wood_mat = StandardMaterial3D.new()
 	wood_mat.albedo_color = Color(0.42, 0.26, 0.16)
 	wood_mat.roughness = 0.88
@@ -486,15 +476,15 @@ func _seat_town_house(house: Node3D) -> void:
 	base.name="PlazaHouseMasonry"
 	var size:=Vector3(6.91,height+.68,5.12)
 	var centre:=Vector3(0,-size.y*.5,.02)
-	Architecture._box(base,size,centre,Mats.stone())
+	Architecture._box(base,size,centre,Mats.town_footing())
 	var cs:=CollisionShape3D.new()
 	var shape:=BoxShape3D.new();shape.size=size
 	cs.shape=shape;cs.position=centre
 	base.add_child(cs)
 	# A sill under the upper wall and individual buttress ends read from street level.
-	Architecture._box(base,Vector3(6.95,.19,.24),Vector3(0,-.22,2.58),Mats.stone())
+	Architecture._box(base,Vector3(6.95,.19,.24),Vector3(0,-.22,2.58),Mats.town_footing())
 	for x in [-2.82, 2.62]:
-		Architecture._box(base,Vector3(.33,height+.09,.23),Vector3(x,-height*.52,2.62),Mats.stone())
+		Architecture._box(base,Vector3(.33,height+.09,.23),Vector3(x,-height*.52,2.62),Mats.town_footing())
 	house.add_child(base)
 
 
