@@ -11,6 +11,7 @@ class_name HighMountain
 
 const SPIRES_GORGE := preload("res://scripts/visual/spires_gorge.gd")
 const FORTRESS := preload("res://scripts/wind_bell_fortress.gd")
+const HIGH_LAKE := preload("res://scripts/high_lake_landform.gd")
 
 const X0 := -260.0
 const X1 := 260.0
@@ -100,6 +101,7 @@ func build(level) -> HighMountain:
 	alf_farm = AlfFarm.new().build(self)
 	add_child(alf_farm)
 	level.weed = alf_farm.weed
+	add_child(load("res://scripts/high_lake_adventure.gd").new().build(self))
 	return self
 
 
@@ -140,7 +142,15 @@ func height_at(x: float, z: float) -> float:
 	if z > -300.0 and terrain:                                                # the seam: into the town's terrain
 		var k := smoothstep(-300.0, -244.0, z)
 		h = lerpf(h, terrain.ground_y(x, -240.0), k)
-	return AlfFarm.shape(x, z, shape(x, z, FORTRESS.grade(x,z,h)))
+	var bed:=AlfFarm.shape(x, z, shape(x, z, FORTRESS.grade(x,z,h)))
+	var at:=Vector2(x,z)
+	if not HIGH_LAKE.BOUNDS.has_point(at): return bed
+	var main_clear:=INF
+	for i: int in Paths.upper_segments(at):
+		var a:=Vector2(TRAIL[i].x,TRAIL[i].y)
+		var b:=Vector2(TRAIL[i+1].x,TRAIL[i+1].y)
+		main_clear=minf(main_clear,at.distance_to(Geometry2D.get_closest_point_to_segment(at,a,b)))
+	return HIGH_LAKE.grade(at,bed,main_clear)
 
 
 
@@ -278,8 +288,9 @@ func _mesh() -> Array:
 		for i in w:
 			# Alpha is Terrain's geothermal channel, not opacity. The
 			# upper mountain is cold; Gloom's soot is independent.
-			st.set_color(Color(_trail_wear(X0 + i * STEP, Z0 + j * STEP),
-				Paths.scorch(X0 + i * STEP, Z0 + j * STEP), 0.0, 0.0))
+			var at:=Vector2(X0+i*STEP,Z0+j*STEP)
+			st.set_color(Color(maxf(maxf(_trail_wear(at.x,at.y),HIGH_LAKE.trail_ink(at)),HIGH_LAKE.wet_stone(at)*.55),
+				Paths.scorch(at.x,at.y),0.0,0.0))
 			st.add_vertex(Vector3(X0 + i * STEP, heights[j * w + i], Z0 + j * STEP))
 	for j in d - 1:
 		for i in w - 1:
@@ -405,6 +416,8 @@ func _plant() -> void:
 		# Reject after drawing the height and rotation to preserve the seeded
 		# trees and rocks everywhere beyond the street and return walkway.
 		if preload("res://scripts/ridge_main_street.gd").planting_clear(Vector2(x,z)):
+			continue
+		if HIGH_LAKE.clear_plants(Vector2(x,z)):
 			continue
 		if not ClimbTowns.market_clear(x, z) and not ClimbTowns.shelves_clear(x,z) and not FORTRESS.clear(x,z):
 			kinds[kind].append([orientation, hgt, Vector3(x, y - hgt * 0.04, z)])

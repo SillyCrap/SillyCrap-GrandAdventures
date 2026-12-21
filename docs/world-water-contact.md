@@ -2,8 +2,9 @@
 
 The Glacier River, the two Glacier basins and their traversable inlet/outlet
 shelves, Jade Market, the ridge meltwater gully, four East Terraces
-catchpools and five spillways, Carl's exposed garden race, and the riverhead basin and spillway are
-registered from 19 actual water meshes. A spatial grid only considers nearby
+catchpools and five spillways, Carl's exposed garden race, the riverhead basin and spillway, and the
+High Mountain lake, cascade, plunge pool and two snow-swamp puddles
+are registered from 24 actual water meshes. A spatial grid only considers nearby
 triangles and tests the same shoreline and crop masks as their materials.
 Steep falling sheets still use continuous waterfall foam, not a landing
 surface. Ground-height rays keep splash origins off bridges and dry ledges.
@@ -26,7 +27,7 @@ lake levels, waterfalls, and gate layout were not moved.
 controlled Stiffles and Larry in the four terrace pools, Jade Market,
 the Glacier catchpool, and the main river. It also checks a real wet walk,
 a dry landing, bridge rejection, a rigid drop, excessive displacement,
-19 registrations, the live spring-to-river join, and the Glacier refraction toggle. Run with
+24 registrations, the live spring-to-river join, and the Glacier refraction toggle. Run with
 `godot --headless --rendering-method gl_compatibility --path . -s tests/world_water_contact_qa.gd`.
 The Glacier finish and a rigid drop into an East Terraces catchpool were
 also rendered in cropped Godot Compatibility scenes. This is not a

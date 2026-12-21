@@ -84,7 +84,7 @@ func run() -> void:
 		if item.name==&"CascadeCatchpool": pools.append(item)
 		elif item.get_parent()==level.terraces: sheets+=1
 	check(pools.size()==4 and sheets==5,"all four catchpools and five spillways registered")
-	check(contacts._surfaces.size()==19,"19 authored surfaces, including the head spring; ice, honey and the sluice stay separate")
+	check(contacts._surfaces.size()==24,"24 authored surfaces, including the High Mountain lake and swamp puddles; ice, honey and the sluice stay separate")
 	var optics: Script=load("res://scripts/surface_optics.gd")
 	var tarn: MeshInstance3D=level.find_child("GlacierTarn",true,false)
 	optics.apply(true)
