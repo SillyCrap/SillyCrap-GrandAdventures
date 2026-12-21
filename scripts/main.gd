@@ -1307,6 +1307,9 @@ func _title_input(e: InputEvent) -> void:
 		if _title_front.skip_intro():
 			get_viewport().set_input_as_handled()
 			return # do not click through to a button that just appeared
+		if _title_front.poke_performer(e.position):
+			get_viewport().set_input_as_handled()
+			return
 	if e is InputEventKey:
 		if not picking and e.is_pressed() and not e.is_echo() and (e.is_action_pressed("ui_accept") or e.is_action_pressed("ui_cancel")):
 			if _title_front.skip_intro():

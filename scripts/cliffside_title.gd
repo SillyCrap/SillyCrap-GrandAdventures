@@ -32,6 +32,12 @@ var _camera: Camera3D
 var _stage: SubViewport
 var _theater: SubViewportContainer
 var _veil: ColorRect
+var _trail_rule: ColorRect
+var _menu_badge: Label
+var _key_help: Label
+var _camp_glow: OmniLight3D
+var _playful_seat := -1
+var _playful_left := 0.0
 var _clock := 0.0
 var _beat := -1
 var _stiffles: Node3D
@@ -157,6 +163,33 @@ func skip_intro() -> bool:
 	_end_intro()
 	return true
 
+## Poke the performers without selecting anything. Stage-space points are
+## mapped to the Control so portrait and reduced render density both work.
+func poke_performer(pixel: Vector2) -> bool:
+	if not _intro_done or not _input_enabled or not _viewport_shown or size.x<1.0:
+		return false
+	if _menu.get_global_rect().has_point(pixel):
+		return false
+	var stage_point := (pixel-global_position)/size*Vector2(_stage.size)
+	var best := INF
+	var hit := -1
+	for i in 2:
+		var actor := _stiffles if i==0 else _larry
+		var at := actor.global_position+Vector3.UP*(.95 if i==0 else 1.12)
+		if _camera.is_position_behind(at):
+			continue
+		var d := _camera.unproject_position(at).distance_to(stage_point)
+		if d<best and d<float(_stage.size.y)*.083:
+			best=d
+			hit=i
+	if hit<0:
+		return false
+	_playful_seat=hit
+	_playful_left=.73
+	_play(_stiffles if hit==0 else _larry,&"startled" if hit==0 else &"laugh")
+	return true
+
+
 func _end_intro() -> void:
 	_intro_done = true
 	_intro_elapsed = INTRO_SECONDS
@@ -168,7 +201,11 @@ func _end_intro() -> void:
 	set_menu_active(_input_enabled)
 	if _menu.visible:
 		_menu.modulate.a = 0.0
-		create_tween().tween_property(_menu,"modulate:a",1.0,.18)
+		var arrival := _menu.position
+		_menu.position += Vector2(0.0,8.0)
+		var reveal := create_tween().set_parallel(true)
+		reveal.tween_property(_menu,"modulate:a",1.0,.24)
+		reveal.tween_property(_menu,"position",arrival,.30).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 func _create_menu() -> void:
 	_veil = ColorRect.new()
@@ -179,9 +216,9 @@ func _create_menu() -> void:
 shader_type canvas_item;
 uniform bool portrait = false;
 void fragment() {
-	float fade = portrait ? smoothstep(.25, .95, UV.y) : pow(1.0 - UV.x, 2.55);
-	float edges = smoothstep(.47, .79, length((UV-.5)*vec2(1.0,.8)))*.28;
-	COLOR = vec4(.026,.058,.105, clamp(fade*.91+edges,0.0,.96));
+	float fade = portrait ? smoothstep(.53, .96, UV.y) : pow(1.0 - UV.x, 4.2)*smoothstep(.26,.80,UV.y);
+	float edges = smoothstep(.43, .77, length((UV-.5)*vec2(1.1,.9)))*.28;
+	COLOR = vec4(.045,.048,.064, clamp(fade*.76+edges,0.0,.78));
 }"""
 	var mat := ShaderMaterial.new()
 	mat.shader = shade
@@ -192,32 +229,35 @@ void fragment() {
 	_menu.mouse_filter = MOUSE_FILTER_IGNORE
 	_menu.add_theme_constant_override("separation", 9)
 	add_child(_menu)
-	var tag := _text("THE GRAND ADVENTURES OF", 19, PALE)
-	_menu.add_child(tag)
-	var heading := _text("STIFFLES & LARRY", 44, AMBER)
-	heading.name = "TitleWordmark"
-	_menu.add_child(heading)
-	var tagline := _text("Two friends. One very bad idea.", 19, IVORY)
-	_menu.add_child(tagline)
-	var divider := ColorRect.new()
-	divider.color = Color(AMBER, .56)
-	divider.custom_minimum_size.y = 2
-	divider.mouse_filter = MOUSE_FILTER_IGNORE
-	_menu.add_child(divider)
-	play_button = _button("New Game", func(): if _new_cb.is_valid(): _new_cb.call())
+	_menu_badge = _text("◆    SUMMIT TRAIL", 16, AMBER)
+	_menu_badge.name = "TrailMarker"
+	_menu.add_child(_menu_badge)
+	_trail_rule = ColorRect.new()
+	_trail_rule.color = Color("#bf8f54")
+	_trail_rule.color.a = .78
+	_trail_rule.custom_minimum_size.y = 1
+	_trail_rule.mouse_filter = MOUSE_FILTER_IGNORE
+	_menu.add_child(_trail_rule)
+	play_button = _button("New Game", "new", func(): if _new_cb.is_valid(): _new_cb.call())
 	play_button.name = "NewGame"
-	load_button = _button("Load Game", func(): if _load_cb.is_valid(): _load_cb.call())
+	load_button = _button("Load Game", "load", func(): if _load_cb.is_valid(): _load_cb.call())
 	load_button.name = "LoadGame"
-	online_button = _button("Online Co-op", func(): if _online_cb.is_valid(): _online_cb.call())
+	online_button = _button("Online Co-op", "coop", func(): if _online_cb.is_valid(): _online_cb.call())
 	online_button.name = "OnlineCoop"
-	settings_button = _button("Settings", func(): if _settings_cb.is_valid(): _settings_cb.call())
+	settings_button = _button("Settings", "gear", func(): if _settings_cb.is_valid(): _settings_cb.call())
 	settings_button.name = "Settings"
-	_menu.add_child(_text("LOCAL PARTY  /  UP TO 5 PLAYERS", 14, AMBER))
+	var party_rule := ColorRect.new()
+	party_rule.color = Color("#bf8f54")
+	party_rule.color.a = .50
+	party_rule.custom_minimum_size.y = 1
+	party_rule.mouse_filter = MOUSE_FILTER_IGNORE
+	_menu.add_child(party_rule)
+	_menu.add_child(_text("LOCAL PARTY", 13, AMBER))
 	seats = _text("", 17, IVORY)
 	seats.name = "JoinedSeats"
 	_menu.add_child(seats)
-	_menu.add_child(_text("A to join · P1 chooses the adventure", 14, PALE))
-	_menu.add_child(_text("↑ ↓  Select   ·   Enter  Confirm", 13, PALE))
+	_key_help = _text("A joins a seat   •   P1 leads", 13, PALE)
+	_menu.add_child(_key_help)
 	for i in _focus_order.size():
 		var b := _focus_order[i]
 		b.focus_neighbor_top = b.get_path_to(_focus_order[posmod(i-1,_focus_order.size())])
@@ -240,33 +280,56 @@ func _text(s: String, px: int, tint: Color) -> Label:
 		l.add_theme_font_override("font", font)
 	return l
 
-func _button(s: String, cb: Callable) -> Button:
+func _button(s: String, pictogram: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = s
+	b.icon = _marker_icon(pictogram)
+	b.expand_icon = true
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.custom_minimum_size.y = 48
-	b.add_theme_font_size_override("font_size", 22)
-	b.add_theme_stylebox_override("normal", _skin(Color("#17263d"), Color("#507183")))
-	b.add_theme_stylebox_override("hover", _skin(Color("#294458"), AMBER))
-	b.add_theme_stylebox_override("focus", _skin(Color("#294458"), AMBER, 3))
-	b.add_theme_stylebox_override("pressed", _skin(Color("#6c482d"), AMBER, 3))
-	b.add_theme_stylebox_override("disabled", _skin(Color("#152439"), Color("#354959")))
+	b.custom_minimum_size.y = 49
+	b.add_theme_font_size_override("font_size", 26)
+	b.add_theme_constant_override("icon_max_width",28)
+	b.add_theme_constant_override("h_separation",15)
+	b.add_theme_stylebox_override("normal", _skin(Color("#2c2520"), Color("#a47a50"),.52))
+	b.add_theme_stylebox_override("hover", _skin(Color("#463429"), AMBER,.83))
+	b.add_theme_stylebox_override("focus", _skin(Color("#503726"), AMBER,.88, 3))
+	b.add_theme_stylebox_override("pressed", _skin(Color("#654129"), AMBER,.9, 3))
+	b.add_theme_stylebox_override("disabled", _skin(Color("#272728"), Color("#977653"),.37))
 	b.add_theme_color_override("font_color", IVORY)
-	b.add_theme_color_override("font_focus_color", AMBER)
-	b.add_theme_color_override("font_disabled_color", Color("#7b91a8"))
+	b.add_theme_color_override("font_focus_color", Color("#ffdb97"))
+	b.add_theme_color_override("font_hover_color", Color("#ffdb97"))
+	b.add_theme_color_override("font_disabled_color", Color("#b5a89b"))
+	b.add_theme_color_override("icon_disabled_color",Color(.7,.65,.62,.66))
 	b.pressed.connect(cb)
 	_menu.add_child(b)
 	_focus_order.append(b)
 	return b
 
-func _skin(fill: Color, edge: Color, width := 1) -> StyleBoxFlat:
+
+func _marker_icon(kind: String) -> Texture2D:
+	var paths := {
+		"new":"M3 22l8-14 4 7 3-5 7 12M9 13l2 2 2-2",
+		"load":"M5 6h16v16H5zM8 6V3h10v3M9 11h8m-8 5h8",
+		"coop":"M7 10a4 4 0 1 0 0-8a4 4 0 1 0 0 8Zm14 0a4 4 0 1 0 0-8a4 4 0 1 0 0 8ZM1 22c1-11 11-11 13 0m0 0c2-11 12-11 13 0",
+		"gear":"M14 3v5m0 12v5M3 14h5m12 0h5M6 6l4 4m8 8l4 4M6 22l4-4m8-8l4-4M14 8a6 6 0 1 0 0 12 6 6 0 0 0 0-12Z",
+	}
+	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><path fill="none" stroke="#eed2a1" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="%s"/></svg>' % str(paths[kind])
+	var img := Image.new()
+	if img.load_svg_from_string(svg,1.5)!=OK:
+		return null
+	return ImageTexture.create_from_image(img)
+
+
+func _skin(fill: Color, edge: Color, alpha: float, lead := 1) -> StyleBoxFlat:
 	var m := StyleBoxFlat.new()
-	m.bg_color = fill
-	m.border_color = edge
-	m.set_border_width_all(width)
-	m.set_corner_radius_all(11)
-	m.content_margin_left = 19
-	m.content_margin_right = 14
+	m.bg_color = Color(fill,alpha)
+	m.border_color = Color(edge,.8 if lead>1 else .43)
+	m.border_width_left = lead
+	m.border_width_bottom = 1
+	m.corner_radius_top_right = 8
+	m.corner_radius_bottom_right = 8
+	m.content_margin_left = 12
+	m.content_margin_right = 17
 	return m
 
 func _layout() -> void:
@@ -275,22 +338,20 @@ func _layout() -> void:
 	var portrait := size.x / size.y < 1.13
 	_portrait_stage = portrait
 	(_veil.material as ShaderMaterial).set_shader_parameter("portrait", portrait)
-	var heading: Label = _menu.get_node("TitleWordmark")
-	var width := minf(510.0, size.x*.352) if not portrait else minf(size.x*.91, 510.0)
-	var scale_ui := clampf(minf(size.y / (760.0 if portrait else 480.0), width/490.),.5,1.0)
-	heading.add_theme_font_size_override("font_size", 44)
+	var width := minf(330.0, size.x*.255) if not portrait else minf(size.x*.76, 350.0)
+	var scale_ui := clampf(minf(size.y / (760.0 if portrait else 540.0), width/320.),.44,1.0)
 	_menu.scale = Vector2.ONE * scale_ui
-	_menu.custom_minimum_size.x = 480.
-	_menu.size.x = 480.
+	_menu.custom_minimum_size.x = 320.
+	_menu.size.x = 320.
 	var height := _menu.get_combined_minimum_size().y*scale_ui
-	_menu.position = Vector2((size.x-480.*scale_ui)*.5,maxf(12.,size.y-height-28.)) if portrait else Vector2(size.x*.052,maxf(12.,(size.y-height)*.51))
+	_menu.position = Vector2((size.x-320.*scale_ui)*.5,maxf(12.,size.y-height-24.)) if portrait else Vector2(size.x*.044,maxf(12.,size.y-height-size.y*.063))
 	_theater.stretch_shrink = maxi(1, ceili(maxf(size.x/1360.,size.y/900.)))
-	_end_fov = 45.0 if portrait else 41.0
+	_end_fov = 44.5 if portrait else 38.0
 	var portrait_back := clampf(.625*17.15/maxf(.29,size.x/size.y),12.3,34.0)
-	_move_to = Vector3(3.32,3.68,portrait_back) if portrait else Vector3(.87,3.29,12.22)
-	_look_to = Vector3(3.32,-.82,.13) if portrait else Vector3(.48,1.88,-.07)
-	_move_from = Vector3(2.52,2.84,portrait_back-1.25) if portrait else Vector3(-.72,2.08,10.34)
-	_look_from = Vector3(3.18,-.48,.38) if portrait else Vector3(1.69,1.58,.40)
+	_move_to = Vector3(3.32,3.68,portrait_back) if portrait else Vector3(.78,3.32,11.9)
+	_look_to = Vector3(3.32,-.82,.13) if portrait else Vector3(1.33,1.93,-.13)
+	_move_from = Vector3(2.52,2.84,portrait_back-1.25) if portrait else Vector3(-2.35,1.19,8.88)
+	_look_from = Vector3(3.18,-.48,.38) if portrait else Vector3(2.47,1.47,1.30)
 	_frame_camera(1.0 if _intro_done else clampf(_intro_elapsed/INTRO_SECONDS,0.,1.))
 
 func _frame_camera(t: float) -> void:
@@ -299,9 +360,9 @@ func _frame_camera(t: float) -> void:
 	var blend := t*t*(3.0-2.0*t)
 	var wave := _shot_clock*.37
 	var accent := .62 if _portrait_stage else 1.0
-	var orbit := Vector3(.96*sin(wave)*accent,.18*sin(wave*.62),.35*(1.0-cos(wave)))
+	var orbit := Vector3(.86*sin(wave)*accent,.15*sin(wave*.62),.32*(1.0-cos(wave)))
 	_camera.position = _move_from.lerp(_move_to,blend)+orbit
-	_camera.fov = lerpf(_end_fov+4.,_end_fov,blend)
+	_camera.fov = lerpf(_end_fov+8.,_end_fov,blend)
 	_camera.look_at(_look_from.lerp(_look_to,blend)+Vector3(
 		.21*(1.0-blend)*sin(wave),0.,0.)+_carrier_track+Vector3(.30*orbit.x,0.,0.))
 	_camera.rotate_object_local(Vector3.BACK,.022*(1.0-blend)+.010*sin(wave))
@@ -312,7 +373,7 @@ func _intro_step(dt: float) -> void:
 	for i in 2:
 		var actor := _stiffles if i==0 else _larry
 		var x := STIFFLES_HOME if i==0 else LARRY_HOME
-		var delay := .61 + i*.22
+		var delay := .54 + i*.25
 		var t := clampf((_intro_elapsed-delay)/.66,0.,1.)
 		if t==0.0 and _jump_cues[i]==0:
 			_play(actor,&"idle")
@@ -335,8 +396,8 @@ func _intro_step(dt: float) -> void:
 			_play(actor,&"happy")
 			_jump_cues[i]=3
 		actor.position = Vector3(x + (.77 if i==1 else -.68)*(1.0-t),
-			lerpf(.025,_perch_y(i,x,LETTER_Z),t) + sin(PI*t)*.76,lerpf(LAUNCH_Z,LETTER_Z,t))
-		actor.rotation.y = lerpf(-.36 if i==1 else .38,-.20 if i==1 else .27,t)
+			lerpf(.025,_perch_y(i,x,LETTER_Z),t) + sin(PI*t)*(.77+.21*i),lerpf(LAUNCH_Z,LETTER_Z,t))
+		actor.rotation.y = lerpf(-.71 if i==1 else .62,-.26 if i==1 else .34,t)
 	_follow_title_players(dt)
 	_frame_camera(_intro_elapsed/INTRO_SECONDS)
 	if _intro_elapsed>=INTRO_SECONDS:
@@ -383,8 +444,8 @@ func _create_theater() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#b5cced")
-	env.ambient_light_energy = 0.58
+	env.ambient_light_color = Color("#a6badf")
+	env.ambient_light_energy = 0.62
 	var sky := Sky.new()
 	sky.radiance_size = Sky.RADIANCE_SIZE_64
 	sky.sky_material = _sky_material()
@@ -392,13 +453,18 @@ func _create_theater() -> void:
 	env_node.environment = env
 	world.add_child(env_node)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48.,-35.,0.)
-	sun.light_color = Color("#ffdfb0")
-	sun.light_energy = 1.35
+	sun.rotation_degrees = Vector3(-32.,-41.,0.)
+	sun.light_color = Color("#ffdba8")
+	sun.light_energy = 1.08
 	# The small coat details on the imported rigs remain readable on handheld.
 	sun.shadow_enabled = not OS.has_feature("android")
 	sun.directional_shadow_max_distance = 25.
 	world.add_child(sun)
+	var rim := DirectionalLight3D.new()
+	rim.rotation_degrees = Vector3(-19.,133.,0.)
+	rim.light_color = Color("#f0b98d")
+	rim.light_energy = .26
+	world.add_child(rim)
 	_camera = Camera3D.new()
 	_camera.name = "PeakCamera"
 	world.add_child(_camera)
@@ -411,6 +477,14 @@ func _create_theater() -> void:
 	_stiffles = _actor(world, STIFFLES, Vector3(STIFFLES_HOME-.68,.025,LAUNCH_Z), .38, 1.61)
 	_larry = _actor(world, LARRY, Vector3(LARRY_HOME+.77,.025,LAUNCH_Z), -.36, 2.06)
 	_jar = _actor(world, HONEY, Vector3(3.28,_hill_height(3.28,.52)+.055,.52), .32, .47)
+	_camp_glow = OmniLight3D.new()
+	_camp_glow.name = "HoneyBounce"
+	_camp_glow.light_color = Color("#ffd18a")
+	_camp_glow.light_energy = .48
+	_camp_glow.omni_range = 2.75
+	_camp_glow.omni_attenuation = 1.7
+	_camp_glow.position = Vector3(3.28,.87,1.93)
+	world.add_child(_camp_glow)
 	for actor: Node3D in [_stiffles,_larry]:
 		var anim := _anim(actor)
 		if anim and anim.has_animation(&"idle"):
@@ -482,10 +556,13 @@ func _process(dt: float) -> void:
 			beat = i
 	if beat != _beat:
 		_beat = beat
-		_play(_stiffles,BEATS[beat][0])
-		_play(_larry,BEATS[beat][1])
+		if _playful_left<=0.0 or _playful_seat!=0:
+			_play(_stiffles,BEATS[beat][0])
+		if _playful_left<=0.0 or _playful_seat!=1:
+			_play(_larry,BEATS[beat][1])
 	# The two ledge-hops are intentionally small. Landings always return to
 	# the same crown plane of the sandstone wordmark, never off the edge.
+	var jar_beat := _cap_hop(2.63,.56)
 	var goat_hop := _cap_hop(2.28,.56)
 	var llama_hop := _cap_hop(4.29,.59)
 	var prance := smoothstep(5.52,5.85,_clock)*(1.0-smoothstep(6.82,7.15,_clock))
@@ -493,9 +570,19 @@ func _process(dt: float) -> void:
 	var wiggle := sin((_clock-5.42)*11.0)*prance
 	_stiffles.position = Vector3(STIFFLES_HOME + goat_hop*.078 + wiggle*.042,_perch_y(0,STIFFLES_HOME+goat_hop*.078+wiggle*.042,LETTER_Z+.061*goat_hop+.030*wiggle)+goat_hop*.39,LETTER_Z + .061*goat_hop + .030*wiggle)
 	_larry.position = Vector3(LARRY_HOME - llama_hop*.096 - wiggle*.038,_perch_y(1,LARRY_HOME-llama_hop*.096-wiggle*.038,LETTER_Z-.043*llama_hop-.03*wiggle)+llama_hop*.33,LETTER_Z - .043*llama_hop - .03*wiggle)
-	_stiffles.rotation.y = .18+.24*attention+.059*wiggle + .10*goat_hop
-	_larry.rotation.y = -.15-.32*attention-.048*wiggle-.11*llama_hop
-	_jar.rotation.z = sin(_clock*18.)*goat_hop*.14
+	_stiffles.rotation.y = .22+.42*attention+.096*wiggle + .14*goat_hop
+	_larry.rotation.y = -.18-.47*attention-.075*wiggle-.11*llama_hop-.16*jar_beat
+	if _playful_left>0.0:
+		var t := 1.0-_playful_left/.73
+		var bounce := sin(t*PI)*.23
+		var pet := _stiffles if _playful_seat==0 else _larry
+		pet.position.y+=bounce
+		pet.rotation.y+=sin(t*TAU)*.19
+		_playful_left=maxf(0.0,_playful_left-dt)
+		if _playful_left==0.0:
+			_beat=-1
+	_jar.rotation.z = sin(_clock*18.)*goat_hop*.11+sin(_clock*21.)*jar_beat*.12
+	_camp_glow.light_energy = .46 + .13*jar_beat + .035*sin(_shot_clock*4.)
 	_jar.position.x = 3.28+.06*goat_hop
 	_follow_title_players(dt)
 	_frame_camera(1.0)
@@ -521,12 +608,12 @@ func _title_sculpture(parent: Node3D) -> void:
 	var words := Node3D.new()
 	words.name = "SummitTitleLetters"
 	parent.add_child(words)
-	var material := _sandstone_finish(Color("#715a41"),Color("#b88b54"))
+	var material := _sandstone_finish(Color("#675444"),Color("#be935b"))
 	_carve_glyph_row(words,WORDMARK.make(),material,true)
 	var below := Node3D.new()
 	below.name = "SummitLowerLetters"
 	parent.add_child(below)
-	_carve_glyph_row(below,LOWER_WORDMARK.make(),_sandstone_finish(Color("#776347"),Color("#c19f6c")),false)
+	_carve_glyph_row(below,LOWER_WORDMARK.make(),_sandstone_finish(Color("#71563b"),Color("#c7a577")),false)
 
 func _carve_glyph_row(words: Node3D, glyphs: ArrayMesh, material: ShaderMaterial, upper: bool) -> void:
 	var sources := []
@@ -923,7 +1010,7 @@ func _cliff(parent: Node3D) -> void:
 	vertices.resize(SIDE_X*SIDE_Z)
 	normals.resize(vertices.size())
 	colors.resize(vertices.size())
-	var snow := Color("#e1dad7")
+	var snow := Color("#dedee4")
 	var granite := Color("#77808c")
 	for j in SIDE_Z:
 		for i in SIDE_X:
@@ -975,6 +1062,21 @@ func _cliff(parent: Node3D) -> void:
 			continue
 		chips.append(Vector3(x,z,rng.randf_range(.39,1.10)))
 	_embed_rocks(parent,preload("res://assets/models/kit/boulders.glb"),chips,"EmbeddedSummitScree",1.0)
+	# Three snow-catching clusters, including nearer silhouettes to make the
+	# dolly reveal real depth. Keep the footholds and both carved rows clear.
+	var scrub: Array[Vector3] = [
+		Vector3(-1.63,4.44,1.03),Vector3(-2.50,3.91,1.22),Vector3(-.94,4.78,.70),
+		Vector3(7.25,4.06,1.11),Vector3(7.88,3.76,1.24),Vector3(7.97,2.86,.71),
+		Vector3(1.32,-2.02,.75),Vector3(2.14,-2.22,.65),Vector3(5.06,-2.42,.91),
+	]
+	_embed_rocks(parent,preload("res://assets/models/kit/bush_snow.glb"),scrub,"SnowCatchingSummitScrub",.78)
+	var grit_bank: Array[Vector3] = []
+	for k in 39:
+		var side := -1.0 if k%2==0 else 1.0
+		var x := 3.25 + side*rng.randf_range(2.15,5.22)
+		var z := rng.randf_range(2.99,6.80)
+		grit_bank.append(Vector3(x,z,rng.randf_range(.14,.49)))
+	_embed_rocks(parent,preload("res://assets/models/kit/rocks_c.glb"),grit_bank,"MeltEdgeGravel",.72)
 
 func _embed_rocks(parent: Node3D, art: PackedScene, plots: Array[Vector3], label: String, tall: float) -> void:
 	var asset := art.instantiate()

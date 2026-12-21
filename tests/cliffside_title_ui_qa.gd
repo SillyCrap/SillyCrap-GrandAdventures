@@ -4,7 +4,7 @@ var called: Array[String] = []
 func _initialize() -> void: run.call_deferred()
 func run() -> void:
 	var screen := MENU.new()
-	screen.configure(func(): called.append("new"), func(): called.append("load"), func(): called.append("settings"))
+	screen.configure(func(): called.append("new"), func(): called.append("load"), func(): called.append("settings"), func(): called.append("online"))
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.content_scale_size = Vector2i.ZERO
 	root.add_child(screen)
@@ -75,16 +75,16 @@ func run() -> void:
 		fail("Load should need a save");return
 	screen.navigate(1)
 	screen.activate_focused()
-	if called != ["settings"]:
+	if called != ["online"]:
 		fail("Disabled load was not skipped");return
 	screen.refresh_menu(true, PackedInt32Array([1,2,3,4,5]))
 	screen.navigate(-1)
 	screen.activate_focused()
-	if called != ["settings","load"] or not screen.seats.text.contains("P5 ✓"):
+	if called != ["online","load"] or not screen.seats.text.contains("P5 ✓"):
 		fail("Save/party did not refresh");return
 	screen.navigate(-1)
 	screen.activate_focused()
-	if called != ["settings","load","new"]:
+	if called != ["online","load","new"]:
 		fail("New should use the real callback");return
 	var menu_start_camera := screen._camera.position
 	screen._clock = 2.26
@@ -103,6 +103,13 @@ func run() -> void:
 		fail("Camera stopped or took focus after the options appeared");return
 	if screen._anim(screen._larry) == null or screen._anim(screen._stiffles) == null:
 		fail("Both imported character performers must be present");return
+	var hat := screen._camera.unproject_position(screen._larry.global_position+Vector3.UP*1.12)
+	var click := hat/Vector2(screen._stage.size)*screen.size+screen.global_position
+	if not screen.poke_performer(click) or screen._playful_seat!=1:
+		fail("In-world performer gag not reachable after reveal");return
+	if screen.poke_performer(screen.online_button.get_global_rect().get_center()):
+		fail("Gag overlaps actual menu controls");return
+	screen._playful_left=0.0
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("title-intro-menu.png")

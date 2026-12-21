@@ -82,6 +82,7 @@ func setup(main_) -> PauseMenu:
 	root_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(root_box)
 	var dim := ColorRect.new()
+	_background_dim = dim
 	dim.color = Color(0.04, 0.05, 0.07, 0.72)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root_box.add_child(dim)
@@ -127,6 +128,7 @@ func open(slot := 1, from_title := false, device := -1, from_title_page := "sett
 	title_settings = from_title
 	title_device = device
 	title_root_page = from_title_page
+	_background_dim.color = Color(.045,.035,.032,.49) if from_title and from_title_page=="net" else Color(.04,.05,.07,.72)
 	split_stick = Vector2i.ZERO
 	opened += 1
 	visible = true
@@ -1310,12 +1312,33 @@ var _net_title_help: Label
 var _net_join_direct: Button
 var _net_manual_address: LineEdit
 var _net_cancel: Button
+var _trail_net_board: PanelContainer
+var _trail_net_theme: Theme
+var _net_info: Label
+var _background_dim: ColorRect
+var _net_rule: ColorRect
 
 ## Host a game for others on your network to join, or join one: the games found nearby are listed.
 func _net_page() -> Control:
 	var p := _panel("NETWORK PLAY")
 	var col: VBoxContainer = p.find_child("List", true, false)
-	col.add_child(p.get_meta("title"))
+	var center := col.get_parent()
+	center.remove_child(col)
+	_trail_net_board = PanelContainer.new()
+	center.add_child(_trail_net_board)
+	var margin := MarginContainer.new()
+	for edge in ["left","right","top","bottom"]:
+		margin.add_theme_constant_override("margin_"+edge,20)
+	_trail_net_board.add_child(margin)
+	margin.add_child(col)
+	var heading := p.get_meta("title") as Label
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	col.add_child(heading)
+	_net_rule = ColorRect.new()
+	_net_rule.color = Color("#8c6947")
+	_net_rule.custom_minimum_size.y = 1
+	_net_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(_net_rule)
 	var hb := _button("Host a game on this network", col, func():
 		if main.net and main.net.host():
 			_ui_sound("select", -8.0, 1.1)
@@ -1330,9 +1353,9 @@ func _net_page() -> Control:
 	_net_title_help.custom_minimum_size.x = 420
 	_net_title_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(_net_title_help)
-	var info := Label.new(); info.text = "Games on your network:"
-	info.add_theme_font_size_override("font_size", 24)
-	col.add_child(info)
+	_net_info = Label.new(); _net_info.text = "Games on your network:"
+	_net_info.add_theme_font_size_override("font_size", 20)
+	col.add_child(_net_info)
 	net_games = VBoxContainer.new(); net_games.name = "Games"
 	col.add_child(net_games)
 	var manual := HBoxContainer.new()                                  # (or type the host's address in)
@@ -1364,6 +1387,27 @@ func _net_page() -> Control:
 		_net_refresh())
 	_button("Send my view to my phone / Deck", col, _cast_toggle).name = "CastButton"
 	_button("Back", col, _back)
+	_trail_net_theme = UiTheme.make()
+	var plate := StyleBoxFlat.new()
+	plate.bg_color = Color("#25211d")
+	plate.border_color = Color("#af8756")
+	plate.border_width_left = 2
+	plate.border_width_bottom = 1
+	plate.set_corner_radius_all(13)
+	plate.shadow_color = Color(0.,0.,0.,.39)
+	plate.shadow_size = 12
+	_trail_net_theme.set_stylebox("panel","PanelContainer",plate)
+	for state in ["normal","hover","focus","pressed","disabled"]:
+		var row := StyleBoxFlat.new()
+		row.bg_color = Color("#4a3527") if state in ["focus","hover","pressed"] else Color("#302922")
+		row.border_color = Color("#eed1a1") if state in ["focus","hover"] else Color("#6d513a")
+		row.border_width_left = 3 if state=="focus" else 1
+		row.border_width_bottom = 1
+		row.corner_radius_top_right = 6
+		row.corner_radius_bottom_right = 6
+		row.content_margin_left = 13
+		row.content_margin_right = 10
+		_trail_net_theme.set_stylebox(state,"Button",row)
 	return p
 
 
@@ -1383,6 +1427,18 @@ func _net_refresh() -> void:
 		return
 	var net_off: bool = main.net.mode == NetCoop.Mode.OFF
 	var title_online := title_settings and title_root_page == "net"
+	var heading := pages.net.get_meta("title") as Label
+	heading.text = "◆   ONLINE CO-OP" if title_online else "NETWORK PLAY"
+	heading.add_theme_font_size_override("font_size",30 if title_online else 46)
+	heading.add_theme_color_override("font_color",Color("#f1cca0") if title_online else UiTheme.TEXT)
+	heading.add_theme_constant_override("outline_size",3 if title_online else 8)
+	_trail_net_board.theme = _trail_net_theme if title_online else null
+	if not title_online and not _trail_net_board.has_theme_stylebox_override("panel"):
+		_trail_net_board.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	elif title_online and _trail_net_board.has_theme_stylebox_override("panel"):
+		_trail_net_board.remove_theme_stylebox_override("panel")
+	_net_rule.visible = title_online
+	_net_info.text = "NEARBY GAMES  /  JOIN A FRIEND" if title_online else "Games on your network:"
 	var host_button := pages.net.find_child("HostButton", true, false) as Button
 	host_button.visible = not title_online
 	host_button.disabled = not net_off
