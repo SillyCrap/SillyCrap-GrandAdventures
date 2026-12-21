@@ -39,7 +39,9 @@ func record() -> void:
 	cam.look_at_from_position(hall.position+Vector3(-6.0,7.9,21.1),hall.position+Vector3(6.2,4.45,-.3))
 	cam.current=true
 	for frame in 102:
-		art.transform=art.beat_pose(41.66+float(frame)/24.0,1.0)
+		var seconds:=41.66+float(frame)/24.0
+		art.transform=art.beat_pose(seconds,1.0)
+		art.powder_material.set_shader_parameter("puff",art.snow_puff(seconds,1.0))
 		await process_frame
 		await RenderingServer.frame_post_draw
 		assert(root.get_texture().get_image().save_png(output.path_join("%04d.png"%frame))==OK)

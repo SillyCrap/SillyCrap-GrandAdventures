@@ -26,6 +26,14 @@ func run() -> void:
 	var quiet: Transform3D=art.beat_pose((17.*4.+.23)*art.SECONDS_PER_BEAT,1.)
 	assert(strong.basis.y.y>1.045 and quiet.basis.y.y<1.016)
 	assert((strong*Vector3(2,3.35,-5)).is_equal_approx(Vector3(2,3.35,-5)))
+	assert(hall.get_node("StretchingUpperHall/RoofPowderWest").material_override == art.powder_material)
+	assert(hall.get_node("StretchingUpperHall/RoofPowderEast").material_override == art.powder_material)
+	assert(art.snow_puff((9.*4.+.19)*art.SECONDS_PER_BEAT,1.0)>.98)
+	assert(art.snow_puff((9.*4.+.81)*art.SECONDS_PER_BEAT,1.0)<.01)
+	assert(art.snow_puff((17.*4.+1.19)*art.SECONDS_PER_BEAT,1.0)==0.0)
+	assert(art.snow_puff((17.*4.+.19)*art.SECONDS_PER_BEAT,1.0)<.4)
+	assert(art.snow_puff((9.*4.+.19)*art.SECONDS_PER_BEAT,0.0)==0.0)
+	art.powder_material.set_shader_parameter("puff",1.0)
 	art.transform=strong
 	await physics_frame
 	for stored in stairs:

@@ -41,12 +41,26 @@ func _test() -> void:
 	_check(player.stream == null and not player.playing, "Remote and leaving seats shouldn't activate")
 	second.leaving = false
 	player._update_audio(1.0, [local,second])
-	_check(player.playing and player.bus == &"Music" and is_equal_approx(player.volume_db,-15.0), "P2 triggers the music independently")
+	_check(player.playing and AudioServer.get_bus_send(AudioServer.get_bus_index(player.bus)) == &"Music" and is_equal_approx(player.volume_db,-19.0), "P2 triggers the music independently")
 	if player.stream:
 		_check(player.stream.loop and absf(player.stream.get_length()-68.571429)<.01, "Original 32-bar loop imports")
 	local.remote = false
 	player._update_audio(1.0, [local,second])
-	_check(is_equal_approx(player.volume_db,-15.0), "Two local seats don't stack the volume")
+	_check(is_equal_approx(player.volume_db,-19.0) and is_equal_approx(player._filter.cutoff_hz,105.0), "Outdoor seats hear only the bass mix and do not stack")
+	var start_position: float=player.get_playback_position()
+	hero.global_position=hall.to_global(Vector3(5,.15,2.05))
+	player._update_audio(.04,[local,second])
+	_check(player._filter.cutoff_hz>105.0 and player._filter.cutoff_hz<19000.0, "Doorway transition is smoothed")
+	player._update_audio(1.0,[local,second])
+	_check(is_equal_approx(player._filter.cutoff_hz,19000.0) and is_equal_approx(player.volume_db,-15.0), "Indoor seat gets the full mix without adding a second stream")
+	_check(player.get_playback_position()>=start_position, "Entering does not restart the beat")
+	_check(player.room_openness(Vector3(5,3.55,-2))>.99 and player.room_openness(Vector3(5,3.55,4))==0.0, "Upstairs room is inside but its balcony is not")
+	hero.global_position=hall.to_global(Vector3(5,0,17.0))
+	player._update_audio(1.0,[local])
+	var far_gain: float=player.volume_db
+	hero.global_position=hall.to_global(Vector3(5,0,13.0))
+	player._update_audio(1.0,[local])
+	_check(player.volume_db>far_gain+5.0 and player.volume_db<-19.0, "The bass fades in as the player approaches")
 	hero.global_position += Vector3(0,-25,0)
 	friend.global_position += Vector3(0,0,25)
 	player._update_audio(1.0, [local,second])
@@ -60,7 +74,9 @@ func _test() -> void:
 		print("Boots & Pants local music playback checks passed")
 	player.stop()
 	player.stream = null
+	var club_bus: StringName=player.bus
 	hall.free()
+	_check(AudioServer.get_bus_index(club_bus)==-1, "Hall frees its isolated effect bus")
 	hero.free()
 	friend.free()
 	await create_timer(0.15).timeout

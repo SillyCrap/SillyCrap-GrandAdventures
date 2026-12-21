@@ -328,12 +328,22 @@ func _roof() -> void:
 			var w1:=6.11+.82*sin((i+1)*.69)+.25*sin((i+1)*2.9)
 			var p:=a+Vector3(0,0,z0)+up*.188
 			var q:=a+Vector3(0,0,z1)+up*.188
-			var r:=p+cross*w0;var t:=q+cross*w1
-			for v in ([p,q,t,p,t,r] if side>0 else [p,t,q,p,r,t]): st.add_vertex(v)
+			for j in 10:
+				var u0:=j/10.
+				var u1:=(j+1)/10.
+				var v0:=i/21.
+				var v1:=(i+1)/21.
+				var verts: Array[Vector3]=[p+cross*w0*u0,q+cross*w1*u0,q+cross*w1*u1,p+cross*w0*u1]
+				var uvs: Array[Vector2]=[Vector2(u0,v0),Vector2(u0,v1),Vector2(u1,v1),Vector2(u1,v0)]
+				for k in ([0,1,2,0,2,3] if side>0 else [0,2,1,0,3,2]):
+					st.set_uv(uvs[k])
+					st.add_vertex(verts[k])
 		st.generate_normals()
 		var snow:=MeshInstance3D.new()
-		snow.mesh=st.commit();snow.material_override=_material(SNOW)
-		snow.material_override.cull_mode=BaseMaterial3D.CULL_DISABLED
+		snow.name="RoofPowderWest" if side<0 else "RoofPowderEast"
+		snow.mesh=st.commit()
+		snow.extra_cull_margin=0.8
+		snow.material_override=upper_art.powder_material
 		upper_art.add_child(snow)
 	_piece(Vector3(MID,top,loc_z),Vector3(.21,.232,ENTRY-REAR+1.76),FRAME)
 
