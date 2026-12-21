@@ -30,6 +30,10 @@ window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
+[input_devices]
+
+sensors/enable_gravity=true
+
 [physics]
 
 common/physics_ticks_per_second=60

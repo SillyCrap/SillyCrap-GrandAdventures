@@ -85,6 +85,8 @@ var _title_picker: TITLE_SAVE_PICKER
 var _title_devices: Array[int] = []
 var _title_axis := 0
 var _title_loading := false
+var _startup_root_draw_suspended := false
+var _root_3d_was_disabled := false
 var win_box: Control
 var win_label: Label
 var _bear_victory_screen := false
@@ -112,6 +114,7 @@ var quests: Quests
 var touch: TouchControls
 var cast: Cast                     # a player's view on their own phone / Steam Deck (SillyPad second screen)
 const MOBILE_BUDGET := preload("res://scripts/mobile_play_budget.gd")
+const STARTUP_PROGRESS := preload("res://scripts/startup_progress.gd")
 var _mobile_budget = MOBILE_BUDGET.new()
 var force_mobile_budget := false   # native QA can exercise shipping Android behavior
 var force_touch := false           # (tests: show the touch controls without a touchscreen)
@@ -123,21 +126,27 @@ const POWER_SPOTS := [Vector3(-7, 0, 1), Vector3(7, 0, 5), Vector3(2, 0, -9), Ve
 
 
 func _ready() -> void:
-	var boot_cover: CanvasLayer
-	if _mobile_mode() and DisplayServer.get_name() != "headless":
-		# Present an actual loading frame before the existing synchronous world
-		# construction. Play and saves aren't available until the world is ready.
+	var boot_cover: STARTUP_PROGRESS
+	if DisplayServer.get_name() != "headless":
 		set_process(false)
 		set_process_input(false)
-		boot_cover = MOBILE_BUDGET.cover(self)
-		await get_tree().process_frame
-		await RenderingServer.frame_post_draw
+		# Avoid drawing the whole world behind the opaque loading panel.
+		_root_3d_was_disabled = get_viewport().disable_3d
+		get_viewport().disable_3d = true
+		_startup_root_draw_suspended = true
+		SaveGame.load_settings()
+		SaveGame.apply_settings(false)
+		boot_cover = STARTUP_PROGRESS.new()
+		add_child(boot_cover)
+		await boot_cover.show_phase(0, "Building the mountain…")
 	get_tree().root.theme = UiTheme.make()                              # one look for every menu and panel
 	Game.reset()
 	_environment()
 	add_child(SnowFx.new())                                        # footprints, puffs, breath
 	level = MountainLevel.new().build()
 	add_child(level)
+	if boot_cover:
+		await boot_cover.show_phase(1, "Preparing the players…")
 	if level.shrine and level.shrine.courtyard != Vector3.ZERO:
 		exploration_map.set_anchor("medusa_shrine", level.shrine.courtyard)
 	if level.valley:
@@ -146,6 +155,8 @@ func _ready() -> void:
 	larry = _pet(Characters.of(2), Vector3(-1.6, 0.6, 4.0))
 	stiffles.friend = larry
 	larry.friend = stiffles
+	if boot_cover:
+		_set_frozen(true)
 	level.campfires[0].light_up()
 	Game.set_checkpoint(level.campfires[0].checkpoint_position())
 	preload("res://scripts/upper_route_checkpoints.gd").install(level)
@@ -158,6 +169,10 @@ func _ready() -> void:
 	_screens()
 	_snow()
 	_hud()
+	if boot_cover:
+		# Pause both the cinematic and its own viewport/music while covered.
+		_title_front.hide()
+		await boot_cover.show_phase(2, "Setting up towns and trails…")
 	narrator = Narrator.new().setup(self, hud)                      # the big storybook voice
 	narrator.process_mode = Node.PROCESS_MODE_ALWAYS                 # (he talks over the pause menu too)
 	add_child(narrator)
@@ -223,20 +238,40 @@ func _ready() -> void:
 	cast = Cast.new().setup(self)
 	add_child(cast)
 	exploration_map.register_landmarks(level)
+	if boot_cover:
+		await boot_cover.show_phase(3, "Reading your adventure…")
 	loaded = SaveGame.load_into(self)                               # apply the selected save to this fresh world
 	Input.joy_connection_changed.connect(_title_device_changed)
 	_title_refresh()
+	_set_frozen(true)
+	if _mobile_mode():
+		_mobile_budget.tick(self,0.0,true)
+	if boot_cover:
+		if not Game.has_meta(STARTUP_PROGRESS.WARMED) and "--skip-shader-warmup" not in OS.get_cmdline_user_args():
+			await boot_cover.show_phase(4, "Preparing nearby graphics…")
+			var drawn := await boot_cover.draw_material_sample(get_viewport(), [Terrain.material(), Mats.wood(), Mats.lantern_paper()])
+			if drawn:
+				Game.set_meta(STARTUP_PROGRESS.WARMED, true)
+		await boot_cover.show_phase(5, "Ready")
+		boot_cover.queue_free()
+		if not Game.has_meta(TITLE_PENDING):
+			_title_front.show()
+		set_process(true)
+		set_process_input(true)
 	if Game.has_meta(TITLE_PENDING):
 		var request: Dictionary = Game.get_meta(TITLE_PENDING)
 		Game.remove_meta(TITLE_PENDING)
 		_finish_title_adventure.call_deferred(request)
-	_set_frozen(true)
-	if _mobile_mode():
-		_mobile_budget.tick(self,0.0,true)
-	if is_instance_valid(boot_cover):
-		boot_cover.queue_free()
-		set_process(true)
-		set_process_input(true)
+
+
+func _restore_root_3d() -> void:
+	if _startup_root_draw_suspended:
+		get_viewport().disable_3d = _root_3d_was_disabled
+		_startup_root_draw_suspended = false
+
+
+func _exit_tree() -> void:
+	_restore_root_3d()
 
 
 func _mobile_mode() -> bool:
@@ -316,6 +351,8 @@ func start(extra = 0, device := 0, lobby: Array = []) -> void:
 		_title_picker.queue_free()
 		_title_picker = null
 	title_cam.current = false
+	# The title has its own 3D theater. Resume the campaign viewport only for play.
+	_restore_root_3d()
 	_set_frozen(false)
 	join(1, device)
 	for i in range(1, mini(lobby.size(), Characters.MAX_PLAYERS)):
