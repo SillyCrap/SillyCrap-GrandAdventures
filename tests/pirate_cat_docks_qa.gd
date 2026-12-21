@@ -12,6 +12,9 @@ func run() -> void:
 	var dock := level.get_node_or_null("PirateCatDocks") as Node3D
 	if dock==null:
 		printerr("No landmarked dock"); quit(1); return
+	var shed:=dock.get_node("CatCargoShed")
+	assert(shed.has_node("SharedClosedInterior") and shed.get_node("RecessedClosedGlass").mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()==108)
+	assert(dock.get_node("FreightShedWall").get_child(0).shape.size.is_equal_approx(Vector3(4.28,1.85,2.15)))
 	var finishes:=load("res://scripts/pirate_dock_finishes.gd")
 	var record:=load("res://scripts/pirate_cat_docks.gd")
 	var inspected:=0

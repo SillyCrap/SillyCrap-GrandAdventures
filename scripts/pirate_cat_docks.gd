@@ -10,6 +10,7 @@ const SWITCHBACK := [Vector3(147.7,43.24,-336.),Vector3(152.,45.59,-337.),
 	Vector3(156.,47.21,-337.),Vector3(160.,47.19,-334.5),Vector3(164.,45.02,-335.1),
 	Vector3(168.8,42.64,-336.),Vector3(172.5,42.85,-336.)]
 const DECK := Rect2(0.,-4.8,14.,9.6)
+const CARGO_SHED := preload("res://scripts/visual/cargo_shed_interior.gd")
 const FILL := preload("res://assets/models/kit/cliff_house.glb")
 const CAT := preload("res://assets/models/folk/cat_honey.glb")
 const DOLPHIN := preload("res://assets/models/sky/dolphin_seraphic.glb")
@@ -176,6 +177,7 @@ func _warehouse() -> void:
 	house.scale = Vector3.ONE*4.15
 	house.rotation.y = -.08
 	add_child(house)
+	CARGO_SHED.install(house)
 	_collider(Vector3(4.75,.92,-3.25),Vector3(4.28,1.85,2.15),Basis.IDENTITY,"FreightShedWall")
 	for v: Vector3 in [Vector3(8.1,.35,-2.96),Vector3(8.89,.33,-3.23),Vector3(8.67,.31,-2.43),Vector3(9.55,.43,3.45),Vector3(11.81,.27,3.39)]:
 		_piece(v,Vector3(.62,v.y*2.,.58),WOOD[1],Basis(Vector3.UP,v.x*.09))

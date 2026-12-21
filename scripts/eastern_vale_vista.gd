@@ -18,6 +18,7 @@ const MASSIFS := [
 	Vector4(-326.0,587.0,164.0,135.0), Vector4(-184.0,582.0,194.0,121.0),
 	Vector4(59.0,613.0,185.0,131.0), Vector4(250.0,616.0,171.0,155.0)
 ]
+const ROOM_SLOT := preload("res://scripts/visual/closed_room.gd")
 const GRID_STEP := 4.25
 const HALF_GRID := 108
 const GRID_ROWS := 144
@@ -26,6 +27,7 @@ const CITY_SITES := [Vector2(-32,246),Vector2(109,309)]
 const VIEW_SHADE := """
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
+global uniform float window_dusk;
 uniform bool rooftops = false;
 uniform bool alpine_legacy = false;
 uniform vec3 weather_tint : source_color = vec3(.58,.66,.76);
@@ -91,7 +93,12 @@ void fragment(){
 		smoothstep(65.0,106.0,world_at.y) * (1.0-smoothstep(143.0,176.0,world_at.y));
 	float join = rooftops ? 0.0 : photo_join*from_rim*looks_east*shoulder*.15;
 	float mist=clamp(distance_haze+sink+join,0.,.86);
-	ALBEDO=mix(ink*sun,air,mist);
+	vec3 exterior=ink*sun;
+	if(rooftops && COLOR.a<.50){
+		// distant interior stage remains stable as the camera moves
+		exterior=ink*mix(vec3(.63,.74,.89),vec3(1.65,1.09,.56),window_dusk);
+	}
+	ALBEDO=mix(exterior,air,mist);
 }
 """
 
@@ -396,16 +403,34 @@ static func _house(st: SurfaceTool, p: Vector3, size: Vector3, wall: Color, tile
 	var w := size.x if not rotate else size.z
 	var d := size.z if not rotate else size.x
 	_box(st,p-Vector3.UP*2.25,Vector3(w*1.04,5.7,d*1.04),wall.darkened(.36))
-	_box(st,p+Vector3(0,size.y*.48-.48,0),Vector3(w,size.y+1.18,d),wall)
-	var lip := p+Vector3(0,size.y+.03,0)
-	_roof(st,lip,Vector2(w+1.13,d+1.09),1.08+w*.17,tile)
-	# Tiny dark window openings with sparse warm silk-paper catches.
-	var slot := Color(.24,.22,.19)
-	var lamps := Color(.74,.55,.29)
+	var mid:=p.y+size.y*.48-.48
+	var height:=size.y+1.18
+	const THICK:=.115
+	_box(st,Vector3(p.x,mid,p.z+d*.5-THICK*.5),Vector3(w,height,THICK),wall)
+	_box(st,Vector3(p.x+w*.5-THICK*.5,mid,p.z),Vector3(THICK,height,d),wall)
+	for face in 2:
+		var holes:Array[Rect2]=[]
+		var span:=w if face==0 else d
+		var across:=p.x-w*.21 if face==0 else p.z+d*.18
+		var center_u:=p.x if face==0 else p.z
+		for k in 2:
+			var y:=p.y+size.y*(.43+float(k)*.29)
+			holes.append(Rect2(across-.31,y-.267,.62,.534))
+		for part:Rect2 in ROOM_SLOT.wall_panels(Rect2(center_u-span*.5,mid-height*.5,span,height),holes):
+			var c:=part.get_center()
+			if face==0:
+				_box(st,Vector3(c.x,c.y,p.z-d*.5+THICK*.5),Vector3(part.size.x,part.size.y,THICK),wall)
+			else:
+				_box(st,Vector3(p.x-w*.5+THICK*.5,c.y,c.x),Vector3(THICK,part.size.y,part.size.x),wall)
 	for k in 2:
-		var y := size.y*(.43+float(k)*.29)
-		_box(st,p+Vector3(-w*.21,y,-d*.5-.058),Vector3(.60,.57,.11),slot if k==0 else lamps)
-		_box(st,p+Vector3(-w*.5-.052,y,d*.18),Vector3(.115,.53,.63),slot)
+		var y:=p.y+size.y*(.43+float(k)*.29)
+		# One cheap shared room silhouette per story. From the overlook
+		# these windows are a few pixels; avoid spotlights and extra draws.
+		var tint:=Color(.43,.26,.13,0.) if k==0 else Color(.67,.45,.25,0.)
+		_box(st,p+Vector3(w*.10,y-.10,-d*.09),Vector3(w*.31,.68,d*.39),tint)
+		_box(st,p+Vector3(0,y-.39,0.),Vector3(w-.24,.11,d-.24),Color(.52,.33,.19,0.))
+	var lip:=p+Vector3(0,size.y+.03,0)
+	_roof(st,lip,Vector2(w+1.13,d+1.09),1.08+w*.17,tile)
 
 
 static func _pagoda(st: SurfaceTool, base: Vector3, layers: int) -> void:

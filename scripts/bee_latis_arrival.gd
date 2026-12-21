@@ -37,10 +37,11 @@ func _ready() -> void:
 			add_child(HangingLantern.new().build(tip,0.22,false))
 	_square()
 	_skyline()
+	_sealed_galleries.install(self)
 	_finish(_rock,"CaveFrameAndIslands",0.94)
 	_finish(_built,"TieredEavesAndCarvedHoneycomb",0.78)
 	_finish(_gate_metal,"CarvedComb",0.48,0.08)
-	_finish(_warm,"GoldenWindows",0.52,0.38)
+	_finish(_warm,"HoneyFinialsAndLanterns",0.52,0.38)
 	_finish(_fall,"HoneyCascades",0.27,0.56)
 	_cloud_sea()
 	# Two pairs of worker bees fly between the chime balconies.

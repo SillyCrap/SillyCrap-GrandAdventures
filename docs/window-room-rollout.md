@@ -89,8 +89,7 @@ furnished interior per story too, as do the closed Lantern Pass and Frostbite sh
 front windows see the same room (narrow granite vents are still vent
 blocks). Honey remains confined to the selected near panes. The interior
 is one small mesh and the glass one batch per building; no new colliders
-or per-window lights. The remaining specialty windows still need the same audit; a lit pane is not proof the room agrees
-with the other views.
+or per-window lights. A lit pane alone is not proof the room agrees with the other views.
 
 ## Specialty landmarks
 
@@ -105,9 +104,34 @@ The Jade upper guilds, upper passage links and enclosed cedar annex now
 have shared interiors behind the original arches and timber divisions.
 The Crooked Main Street lofts use shared storage rooms while the already
 walkable workshops remain unchanged. Both faces of each Cloud Dock
-clerestory look through to the same roof framing. Imported models with
-baked-in windows (notably the Cat Cargo Shed) still need individual
-geometry inspection before cutting in a room.
+clerestory look through to the same roof framing. The Cat Cargo Shed's eighteen openings are cut in the original imported
+mesh material using a surveyed depth and outline for each window. Its
+roof, balcony, stone base, texture and collision are retained. Jade’s imported cottage and tall house also keep their roofs, textures and physics, with one actual furnished room per floor. The cargo panes
+look into one timber cargo room from all four sides. The All-Seeing Eye's
+twelve slit windows now look into three shared watch galleries without
+altering the eye or collision. The live Bee-latis arrival explicitly
+installs its gallery meshes, not only the preview scene. Eastern Vale
+skyline houses use tiny, day-responsive shared interior silhouettes in
+their existing scenery batches; they're not separate map destinations.
+
+## Coverage and intentional exceptions
+
+The current non-enterable window pass includes the imported Jade cottages,
+Cat Cargo Shed and the All-Seeing Eye as well as the authored towns.
+The Cloud Dock chandlery is an open-sided stall with no windows. Ridge
+Post, 2 Spoons, lower Ridge workshops, the penguin houses, tavern and club
+are open or walk-in, not closed buildings for this pass. Shrine screens,
+furnace openings, granite vents and lanterns are not clear glass and keep
+their intended appearance. The distant Eastern Vale houses retain a
+single scenery batch per settlement and have real shared room silhouettes
+behind their tiny windows rather than per-window lights.
+
+The assembled mountain regression detected 651 installed window planes
+at startup with two local seats; the live Bee-latis arrival separately
+checks its 314 windows. The native checks also preserve the Eye and cargo
+colliders, compare imported mesh/texture identity, and traverse the
+existing Ridge workshop approaches. Godot Compatibility is verified;
+Android handset frame rate is not part of this check.
 
 ## Checks
 

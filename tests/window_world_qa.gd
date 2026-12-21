@@ -40,6 +40,10 @@ func run()->void:
 			elif label.begins_with("@"):
 				label="Shared home / shelter"
 			families[label]=int(families.get(label,0))+1
+	var dressing:Node=game.get("dressing")
+	for tag in ["Kit_house_sunny","Kit_house_sunny_tall"]:
+		var kit:=dressing.find_child(tag,false,false) as Node3D
+		assert(kit and kit.get_child(0).has_node("SharedClosedInterior"),"Missed live Jade outskirts house: "+tag)
 	var day=game.day
 	day.set_process(false)
 	day.t=0.
