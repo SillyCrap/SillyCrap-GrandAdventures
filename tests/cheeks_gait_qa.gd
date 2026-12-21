@@ -60,6 +60,9 @@ func run() -> void:
 	if not check(p2!=null and g.play_as(p1,"Cheeks") and g.play_as(p2,"Cheeks"),"need two distinct Cheeks players"):return
 	var p = p1.pet
 	var q = p2.pet
+	var prop_p := (p.model as Node3D).find_child("CheeksIndependentAirHorn",true,false) as MeshInstance3D
+	var prop_q := (q.model as Node3D).find_child("CheeksIndependentAirHorn",true,false) as MeshInstance3D
+	if not check(prop_p!=null and prop_q!=null and prop_p!=prop_q and prop_p.skin!=null and prop_q.skin!=null,"two playable rigs must each mount the separated skinned horn"):return
 	if not check(p!=q and p.anim.get_animation("walk")==GAIT.WALK and q.anim.get_animation("run")==GAIT.RUN,"live portraits didn't mount independent players"):return
 	var slab := StaticBody3D.new()
 	var col := CollisionShape3D.new()

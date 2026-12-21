@@ -176,6 +176,8 @@ func setup(kind, player_prefix: String) -> void:
 	var rig_path := "res://assets/models/folk/casey_overdrive.glb" if who=="casey" else path
 	if who == "walter":
 		rig_path = "res://assets/models/folk/walter_playable.glb"
+	if who == "cheeks":
+		rig_path = "res://assets/models/folk/cheeks_playable_airhorn.glb"
 	if who == "super_slug":
 		model = preload("res://scripts/honey_slug.gd").new().build(true)
 	else:
