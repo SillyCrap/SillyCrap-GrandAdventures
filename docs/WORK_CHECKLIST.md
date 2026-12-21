@@ -17,6 +17,14 @@ For third-party rendering ideas, start with the [shared Godot shader shortlist](
 
 **Quick access:** [Refresh the atlas flyover screenshots](ATLAS_SCREENSHOTS.md) from the current game checkout after a world change.
 
+## New gameplay ideas · Dec 20
+
+| ID | Status | Item | Acceptance |
+|---|---|---|---|
+| BUBBLE-01 | P1 · Open | Bubble World, the one teleport destination | Getting too high on honey after jumping on or striking **the same checkpoint twice in a row** sends only that player into Bubble World. A checkpoint walk-by is not a hit. Stay for five minutes, then fade back to the exact safe spot and facing where that player left. Other split-screen seats and their checkpoints stay in the main world; this does not change regular checkpoint saves. |
+| BUBBLE-02 | P1 · Open | Cloud trampoline and bubble pinball arena | Float inside one giant enclosing bubble with real bounds and a cloud-filled skybox. Cloud platforms bounce like trampolines; rainbows arc through the space. Touching a smaller bubble pops it and kicks the player sideways or upward like pinball. No fall out of the arena. Check bounce feel, five-minute exit and two simultaneous seats before marking done. |
+| TOWN-KEEPIE-01 | P2 · In progress (Dot) | Keepie-uppie balloon game | Three or four original local kids chase a balloon and tap it back up as it drifts through one town. A small Bluey nod in the game itself, without importing show assets or copying its characters. Keep public paths clear; park the loop when no players are nearby. |
+
 ## Character rig-first workflow
 
 1. **Reference and neutral pose:** gather anatomy and side/front motion references. Use a clean T-pose for humanoids or a square, level stance for quadrupeds.
