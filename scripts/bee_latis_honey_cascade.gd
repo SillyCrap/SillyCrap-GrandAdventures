@@ -137,9 +137,13 @@ static func _pool_vertex(st: SurfaceTool, origin: Vector3, angle: float, profile
 
 static func _rim_point(origin: Vector3, angle: float, radius: float, height: float) -> Vector3:
 	var phase := .55 if origin.x < 0.0 else 2.44
-	var wobble := 1.0+.020*sin(angle*3.0+phase)+.009*cos(angle*7.0-phase)
+	var wobble := 1.0+.115*sin(angle*2.0+phase)+.091*cos(angle*3.0-phase)
+	wobble += .052*sin(angle*5.0+phase)+.021*cos(angle*8.0)
 	var swell := (.022*sin(angle*5.0+phase)+.012*cos(angle*9.0))*smoothstep(.81,1.0,radius)
-	return origin+Vector3(cos(angle)*3.408*radius*wobble,height+swell,sin(angle)*3.117*radius*wobble)
+	var spread := Vector3(cos(angle)*3.408,0.0,sin(angle)*3.117)*radius*wobble
+	spread.x += .28*radius*radius*cos(phase)
+	spread.z += .22*radius*radius*sin(phase)
+	return origin+spread+Vector3.UP*(height+swell)
 
 
 # A wide sticky wash on the rock, with thicker outlets tearing into slow drops.
@@ -282,4 +286,75 @@ static func _wash_vertex(st: SurfaceTool, bowl: Vector3, rims: Array[PackedVecto
 	st.set_uv(Vector2(u,11.0+v))
 	st.set_uv2(Vector2(seed,0.0))
 	st.set_color(Color(1.0,.67,.24))
+	st.add_vertex(p)
+
+
+static func hive_glaze(st: SurfaceTool, crown: PackedVector3Array, seed: float, scale: float,
+		is_eave: bool = false) -> void:
+	st.set_smooth_group(5)
+	var sides := crown.size()
+	for lane in (2 if is_eave else 3):
+		var i := posmod((floori(sides/8.0) if is_eave else floori(sides/8.0)+1) + lane*maxi(2,floori(sides/4.0))
+			+ (0 if lane==0 else roundi(seed)%2),sides)
+		var next := (i+1)%sides
+		var across := (crown[next]-crown[i]).slide(Vector3.UP).normalized()
+		var outward := Vector3.UP.cross(across).normalized()
+		var f := .48+.19*sin(seed*.7+lane*3.23)
+		var root := crown[i].lerp(crown[next],f)+outward*.045
+		var width := clampf(scale*(.12+.048*sin(seed+lane*2.3)),.035,.44)
+		var reach := clampf(scale*(.40+.21*cos(seed*.6+lane*2.73)),.12,1.27)
+		for row in 9:
+			for col in 8:
+				for corner in [Vector2i(0,0),Vector2i(1,1),Vector2i(1,0),
+						Vector2i(0,0),Vector2i(0,1),Vector2i(1,1)]:
+					var u := float(col+corner.x)/8.0
+					var v := float(row+corner.y)/9.0
+					var theta := u*TAU
+					var skirt := width*lerpf(.98,.016,pow(v,.83))
+					var sag := v*reach
+					var p := root + across*(skirt*cos(theta)+width*.38*sin(v*2.8+lane)*v)
+					p += Vector3.DOWN*sag + outward*(skirt*.57*sin(theta)+width*.20*sin(v*PI))
+					_district_vertex(st,p,u,v,13.0,seed+lane)
+	st.set_smooth_group(-1)
+	st.set_uv(Vector2.ZERO)
+	st.set_uv2(Vector2.ZERO)
+
+
+static func rock_glaze(st: SurfaceTool, rims: Array[PackedVector3Array], seed: float,
+		broad: bool) -> void:
+	st.set_smooth_group(6)
+	var n := rims[0].size()
+	for lane in (3 if broad else 2):
+		var facet := posmod(roundi(float(n)*(.19+float(lane)*.29))
+			+ (0 if lane==0 else roundi(seed)%2),n)
+		var a := rims[0][facet]
+		var b := rims[0][(facet+1)%n]
+		var normal := Vector3.UP.cross((b-a).slide(Vector3.UP)).normalized()
+		var center := float(facet) + .45+.18*sin(seed+lane*4.07)
+		var span := minf(.81,lerpf(.44,.69,.5+.5*sin(seed*.47+lane*2.7)))
+		for row in 12:
+			for col in 14:
+				for corner in [Vector2i(0,0),Vector2i(1,1),Vector2i(1,0),
+						Vector2i(0,0),Vector2i(0,1),Vector2i(1,1)]:
+					var u := float(col+corner.x)/14.0
+					var v := float(row+corner.y)/12.0
+					var q := fposmod(center+(u-.5)*span*(1.0+.19*sin(v*7.5+seed)),float(n))
+					var scallop := pow(maxf(0.0,sin(PI*u)),.60)*(.63+.37*pow(.5+.5*sin(u*15.8+seed),2.0))
+					var max_drop := lerpf(.66,1.65,.5+.5*cos(seed+lane*2.3)) if broad else .82
+					var h := v*scallop*max_drop
+					var tier := mini(rims.size()-2,floori(h))
+					var p := _face(rims[tier],rims[tier+1],q,h-float(tier))
+					var lift := (.043+.025*sin(u*14.0+v*6.3))*sin(PI*u)
+					p += normal*(.035+lift) + Vector3.UP*(.032*(1.0-v))
+					_district_vertex(st,p,u,v,15.0,seed+lane)
+	st.set_smooth_group(-1)
+	st.set_uv(Vector2.ZERO)
+	st.set_uv2(Vector2.ZERO)
+
+
+static func _district_vertex(st: SurfaceTool, p: Vector3, u: float, v: float,
+		tag: float, seed: float) -> void:
+	st.set_uv(Vector2(u,tag+v))
+	st.set_uv2(Vector2(seed,0.0))
+	st.set_color(Color(1.0,.69,.24))
 	st.add_vertex(p)

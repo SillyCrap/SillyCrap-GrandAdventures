@@ -51,7 +51,10 @@ void vertex() {
 
 void fragment() {
 	bool bead = UV.y >= 9.0 && UV.y < 10.1;
-	bool wash = UV.y >= 11.0;
+	bool wash = UV.y >= 11.0 && UV.y < 12.1;
+	bool home_glaze = UV.y >= 13.0 && UV.y < 14.1;
+	bool rock_glaze = UV.y >= 15.0;
+	bool district_glaze = home_glaze || rock_glaze;
 	bool spill = UV.y >= 7.0 && UV.y < 8.1;
 	bool curtain = UV.y > 1.5 && UV.y < 3.1;
 	bool mound = UV.y > 3.5;
@@ -64,7 +67,25 @@ void fragment() {
 	vec3 dark = vec3(.18,.063,.013);
 	vec3 amber = vec3(.93,.54,.089);
 	vec3 gold = vec3(1.0,.86,.42);
-	if (wash) {
+	if (district_glaze) {
+		float down = UV.y - (home_glaze ? 13.0 : 15.0);
+		float lane = UV.x;
+		float gloss = syrup(vec2(lane*14.0+UV2.x,down*7.5-t*.43));
+		float weight = home_glaze ? mix(1.0,.43,down) :
+			smoothstep(.01,.18,lane)*(1.0-smoothstep(.82,.99,lane))
+				*smoothstep(.0,.12,down)*(1.0-smoothstep(.79,1.0,down));
+		if (weight < .04) {
+			discard;
+		}
+		float thread = pow(max(0.0,sin(lane*27.0+gloss*2.1)),7.0);
+		ALBEDO = mix(dark,amber,.49+gloss*.32);
+		ALBEDO = mix(ALBEDO,gold,.18*rim+.17*thread);
+		ROUGHNESS = mix(.21,.07,weight*(.35+.36*thread));
+		SPECULAR = .60*weight;
+		EMISSION = mix(amber,gold,.65)*weight*(.06+.12*thread+.11*rim);
+		transmission = mix(1.0,.56-.17*gloss,weight);
+		filter_tint = mix(vec3(1.0),vec3(1.0,.81,.47),weight);
+	} else if (wash) {
 		float down = UV.y-11.0;
 		// The meniscus already covers the top. A screen-color wash over
 		// it would sample through the syrup itself since screen copy is opaque-only.
@@ -131,7 +152,9 @@ void fragment() {
 		float horizontal = smoothstep(.38,.77,abs(normalize(local_normal).y));
 		float dist = length(delta);
 		float impact = (1.0-smoothstep(.4,2.85,dist))*impact_depth*horizontal;
-		float rolling = (dist+.045*(broad-.5))*8.2-t*4.2;
+		float skew = (.16*sin(delta.x*1.4+.45*delta.y)+.10*sin(delta.y*2.24))
+			*smoothstep(.45,1.8,dist);
+		float rolling = (dist+.055*(broad-.5)+skew)*8.2-t*4.2;
 		float pulse = pow(.5+.5*cos(rolling),6.0)*impact;
 		// Compressed ivory caustics on the folded surface: uneven, broken
 		// arcs near the drip, not concentric emissive outline circles.

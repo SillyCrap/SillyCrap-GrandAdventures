@@ -21,6 +21,7 @@ func run() -> void:
 	assert(vertices.size() == uv.size())
 	var basin_vertices := 0
 	var rounded_rows := [{},{}]
+	var long_edge := [Vector2(INF,-INF),Vector2(INF,-INF)]
 	var terminal := [0,0]
 	var coiled := [0,0]
 	var overflow_lips := [0,0]
@@ -38,8 +39,14 @@ func run() -> void:
 			if absf(candidate.y-COLLISION_CATCH_Y[side]) < .6 and absf(candidate.z-CENTERS[side].y) < 3.5:
 				var row := roundi(uv[i].y/.060)
 				rounded_rows[side][row] = rounded_rows[side].get(row,0)+1
+				if row==7:
+					var radius := ((Vector2(candidate.x,candidate.z)-Vector2(CENTERS[side]))/Vector2(3.408,3.117)).length()
+					var span: Vector2 = long_edge[side]
+					long_edge[side] = Vector2(minf(radius,span.x),maxf(radius,span.y))
 			continue
 		var p := vertices[i]
+		if uv[i].y >= 13.0:
+			continue
 		if uv[i].y >= 7.0:
 			var side := 0 if p.x < 0.0 else 1
 			var radius := Vector2(p.x,p.z).distance_to(CENTERS[side])
@@ -65,6 +72,7 @@ func run() -> void:
 			if Vector2(p.x,p.z).distance_to(CENTERS[k]) < .9 and absf(p.y-COLLISION_CATCH_Y[k]) < .025:
 				terminal[k] += 1
 	for k in CENTERS.size():
+		assert(long_edge[k].y-long_edge[k].x > .28, "The pool must have an uneven outline")
 		for row in range(4,12):
 			assert(rounded_rows[k].get(row,0) >= 72)
 		assert(sheet_facets[k].y-sheet_facets[k].x > 3.8 and sheet_depth[k] > 2.1)
@@ -136,7 +144,7 @@ func native(out: String, fluid: MeshInstance3D) -> void:
 	c.fov=46.0
 	c.look_at_from_position(Vector3(-12.6,-23.8,-23.9),Vector3(-2.4,-25.7,-34.35))
 	await frames(5)
-	assert(v.get_texture().get_image().save_jpg(out.path_join("Bee-latis - Rounded Honey Spill.jpg"),.96)==OK)
+	assert(v.get_texture().get_image().save_jpg(out.path_join("Bee-latis - Irregular Honey Spill.jpg"),.96)==OK)
 
 # A bright/dark opaque board behind the middle of a fall: neither the
 # opaque baseline nor any lighting changes can carry this color change into the syrup.

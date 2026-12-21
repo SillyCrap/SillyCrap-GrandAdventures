@@ -32,9 +32,21 @@ func layout() -> void:
 		var mesh:=city.get_node(label) as MeshInstance3D
 		var coat:=mesh.material_override as ShaderMaterial
 		assert(coat and coat.get_shader_parameter(&"honey_finish"))
+	var fluid := city.get_node("HoneyCascades") as MeshInstance3D
+	var uv := fluid.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV] as PackedVector2Array
+	var glaze := [0,0]
+	for q in uv:
+		if q.y >= 15.0:
+			glaze[1]+=1
+		elif q.y >= 13.0:
+			glaze[0]+=1
+	assert(city.honey_glazed_homes == 12 and city.honey_glazed_roofs >= 40 and city.honey_glazed_rocks >= 16)
+	assert(glaze[0] > 3000 and glaze[1] > 1300 and fluid.mesh.get_surface_count()==1)
+	print("HONEY DISTRICT GLAZE PASS: ",city.honey_glazed_homes," homes, ",city.honey_glazed_roofs,
+		" roof tiers, ",city.honey_glazed_rocks," rocks or islands, ",glaze," translucent mesh samples")
 	assert(city.has_node("HoneyCloudWrap") and city.has_node("HoneycliffMassif"))
 	var preview:=load("res://scripts/grand_bee_latis_overlook.gd").new() as Node3D
-	assert(not preview.get("honey_city_finish"))
+	assert(not preview.get("honey_city_finish") and preview.get("honey_glazed_homes")==0)
 	preview.free()
 	print("HONEY CITY MATERIAL PASS: ",count," tagged verts across six opaque finishes; only active city opted in")
 	city.queue_free()
@@ -85,12 +97,12 @@ func captures(out: String) -> void:
 	assert(count>1800,"Material changes should register from the actual entrance framing.")
 	print("HONEY CITY RENDER PASS: ",count," visibly changed sampled pixels")
 	assert(before.save_jpg(out.path_join("Bee-latis - Previous Materials.jpg"),.94)==OK)
-	assert(after.save_jpg(out.path_join("Bee-latis - Amber and Wax.jpg"),.94)==OK)
+	assert(after.save_jpg(out.path_join("Bee-latis - Glazed District.jpg"),.94)==OK)
 	for mat in mats:
 		mat.set_shader_parameter(&"honey_finish",true)
-	cam.look_at_from_position(Vector3(3.4,-1.3,-11.1),Vector3(9.,4.2,-19.2))
+	cam.look_at_from_position(Vector3(-4.1,-2.1,-28.2),Vector3(-2.0,-2.5,-49.5))
 	await frames()
-	assert(root.get_texture().get_image().save_jpg(out.path_join("Bee-latis - Carved Wax Detail.jpg"),.95)==OK)
+	assert(root.get_texture().get_image().save_jpg(out.path_join("Bee-latis - Honey on Homes and Eaves.jpg"),.95)==OK)
 	game.free()
 
 func frames()->void:

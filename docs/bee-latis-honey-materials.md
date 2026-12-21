@@ -16,7 +16,7 @@ a small raised syrup coil, with interrupted, focused light arcs at the
 contact point. Darker thick syrup contrasts with gold edges and warm-white
 highlights. Thin seams and shallow pool edges show some of the scene
 behind them through an amber tint. A broad, uneven sheet on each main
-basin spreads over a rounded liquid lip and the rock ledges. Heavier runs split off at
+basin spreads over an irregular, lobed pool edge and the rock ledges. Heavier runs split off at
 different heights and shed slow droplets into the cloud bank. Thick folds and the landing coil
 stay denser, with no change to the caustic accents. This is a per-view
 scene-color blend, not traced refraction. This adapts the staged
@@ -24,6 +24,10 @@ scene-color blend, not traced refraction. This adapts the staged
 not the full water solver. Waterfalls and honey areas outside Bee-latis
 are unchanged. No new climbable, slippery, or physical surfaces.
 The nearby cloud crowns stay below the bowls so the impacts are visible.
+The same thin amber runs appear below hive ribs and eaves and along
+exposed rock ledges across the live city. Houses, roofs, and stone get
+different coverage so windows, doorways, and paths stay readable.
+The materials and all visible runoff still use the existing batches.
 
 The honey material QA checks tagged geometry, the campaign-only switch,
 and a native matching-angle visual comparison. The cascade QA checks

@@ -13,6 +13,10 @@ var dev_gate_apron := false
 ## City arrival scene opts into this skyline without changing the earlier dev apron.
 @export var grand_arrival_art := false
 var honey_city_finish := false
+const HONEY_FINISH := preload("res://scripts/bee_latis_honey_cascade.gd")
+var honey_glazed_homes := 0
+var honey_glazed_roofs := 0
+var honey_glazed_rocks := 0
 var _gate_mesh: MeshInstance3D
 var _gate_body: StaticBody3D
 var _gate_metal: SurfaceTool
@@ -123,7 +127,11 @@ func _cap(st:SurfaceTool,mid:Vector3,points:PackedVector3Array,tint:Color) -> vo
 func _shaft(st:SurfaceTool,at:Vector3,r:Vector2,h:float,c:Color,top_scale:=1.0,sides:=6) -> void:
 	var mid:=at+Vector3.UP*h
 	var roof:=_ring(mid,r*top_scale,sides)
-	_walls(st,_ring(at,r,sides),roof,c)
+	var foot:=_ring(at,r,sides)
+	_walls(st,foot,roof,c)
+	if honey_city_finish and st==_rock:
+		HONEY_FINISH.rock_glaze(_fall,[roof,foot],at.x*.83+at.z*.37,false)
+		honey_glazed_rocks+=1
 	_cap(st,mid,roof,c.lightened(.08))
 
 func _beam(st:SurfaceTool,a:Vector3,b:Vector3,w:float,d:float,c:Color,cap_ends:=true) -> void:
@@ -225,7 +233,7 @@ func _hex_badge(at:Vector3,r:float,c:Color) -> void:
 	for i in 6:
 		_beam(_gate_metal,poly[i],poly[(i+1)%6],r*.12,.06,BRONZE)
 
-func _island(at:Vector3,r:Vector2,h:float,seed:int) -> Array[PackedVector3Array]:
+func _island(at:Vector3,r:Vector2,h:float,seed:int,catch_bowl:=false) -> Array[PackedVector3Array]:
 	var ring_a:=_ring(at,r,13,.31)
 	var ring_lip:=_ring(at+Vector3(.28,-h*.17,.08),r*.91,13,.31)
 	var ring_b:=_ring(at+Vector3(.13,-h*.49,0),r*.76,13,.31)
@@ -244,7 +252,12 @@ func _island(at:Vector3,r:Vector2,h:float,seed:int) -> Array[PackedVector3Array]
 	_walls(_rock,ring_b,ring_lip,STONE,seed+3)
 	_walls(_rock,ring_c,ring_b,SKYLINE.darkened(.12),seed)
 	_cap(_rock,at,ring_a,STONE.lightened(.16))
-	return [ring_a,ring_lip,ring_b,ring_c]
+	var rims: Array[PackedVector3Array] = [ring_a,ring_lip,ring_b,ring_c]
+	if honey_city_finish:
+		if not catch_bowl:
+			HONEY_FINISH.rock_glaze(_fall,rims,float(seed)+at.x*.075+at.z*.19,true)
+		honey_glazed_rocks+=1
+	return rims
 
 func _roof(at:Vector3,r:float,h:float) -> void:
 	var upper:=_ring(at+Vector3.UP*h,Vector2.ONE*r*.58,8,PI*.125)
@@ -261,6 +274,14 @@ func _roof(at:Vector3,r:float,h:float) -> void:
 		_beam(_built,lower[i],e,.08*r,.055*r,BRONZE,false)
 		_beam(_built,e,lower[j],.08*r,.055*r,BRONZE,false)
 		_beam(_built,lower[i],mid[i],.055*r,.050*r,BRONZE,false)
+
+	if honey_city_finish and r >= .67:
+		# Hang from the visible trim between corners, not through windows.
+		var eaves := lower.duplicate()
+		for i in eaves.size():
+			eaves[i].y -= .105*h
+		HONEY_FINISH.hive_glaze(_fall,eaves,at.x*.31+at.y*1.63+at.z*.74,r*.80,true)
+		honey_glazed_roofs+=1
 
 func _pagoda(at:Vector3,r:float,floors:int,seed:int) -> void:
 	var base:=at
@@ -418,6 +439,9 @@ func _hive_pod(at:Vector3,r:float,h:float,seed:int)->void:
 		var scale_:float=profile[i]
 		var recess:=_ring(at+Vector3.UP*(y-h*.056),Vector2.ONE*r*scale_*.975,16,.07)
 		var bead:=_ring(at+Vector3.UP*y,Vector2.ONE*r*scale_,16,.07)
+		if honey_city_finish and i==5:
+			HONEY_FINISH.hive_glaze(_fall,bead,float(seed)+at.x*.14+at.z*.23,r)
+			honey_glazed_homes+=1
 		var straw:=_honey(Color("#b68449").lerp(Color("#d4ab68"),.40+.18*sin(i*2.13+seed)),.31)
 		_walls(_built,low,recess,straw,seed+i)
 		if i==7 and r>1.8:

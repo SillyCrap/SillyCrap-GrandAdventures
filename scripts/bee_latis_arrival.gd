@@ -221,7 +221,7 @@ func _skyline() -> void:
 		_shaft(_rock,p-Vector3.UP*1.02,Vector2(2.14,1.62),0.83,STONE,1.13,10)
 		_shaft(_fall,p-Vector3.UP*0.19,Vector2(1.82,1.52),0.22,GOLD,0.96,10)
 		var bowl := p+Vector3(0,-18.1,1)
-		var rock_rings := _island(bowl,Vector2(4.26,3.82),6.3,6)
+		var rock_rings := _island(bowl,Vector2(4.26,3.82),6.3,6,true)
 		const HONEY := preload("res://scripts/bee_latis_honey_cascade.gd")
 		HONEY.catch_pool(_fall,bowl)
 		_wax_bowl_apron(bowl)
