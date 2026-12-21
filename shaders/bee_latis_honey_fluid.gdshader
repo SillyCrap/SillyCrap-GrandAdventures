@@ -35,34 +35,52 @@ void vertex() {
 		float drift = sin(VERTEX.y * .94 + TIME * flow_speed * 1.7) * .024;
 		float bulge = sin(VERTEX.y * 1.45 + TIME * flow_speed * 2.2 + UV.x * 6.28318) * .017;
 		VERTEX.xz += (vec2(drift,drift*.37) + NORMAL.xz * bulge) * held;
-	} else if (UV.y >= 9.0) {
+	} else if (UV.y >= 9.0 && UV.y < 10.1) {
 		drip_age = fract(TIME * .54 + UV2.x);
 		VERTEX.y = UV2.y + (VERTEX.y-UV2.y)*mix(.65,1.25,drip_age)
 			- .12 - 1.72 * drip_age * drip_age;
-	} else if (UV.y >= 7.0) {
+	} else if (UV.y >= 7.0 && UV.y < 8.1) {
 		float sag = UV.y-7.0;
 		float free = smoothstep(.62,.97,sag)*(1.0-smoothstep(.965,.999,sag));
 		VERTEX += NORMAL*.036*free*sin(sag*21.0-TIME*flow_speed*2.1+UV2.x);
-	} else if (UV.y > 5.05) {
+	} else if (UV.y > 5.05 && UV.y < 6.2) {
 		float rope = smoothstep(5.1,5.28,UV.y) * (1.0-smoothstep(5.9,6.1,UV.y));
 		VERTEX += NORMAL * sin(UV.y*17.0-TIME*flow_speed*2.1) * (.017*rope);
 	}
 }
 
 void fragment() {
-	bool bead = UV.y >= 9.0;
+	bool bead = UV.y >= 9.0 && UV.y < 10.1;
+	bool wash = UV.y >= 11.0;
 	bool spill = UV.y >= 7.0 && UV.y < 8.1;
 	bool curtain = UV.y > 1.5 && UV.y < 3.1;
 	bool mound = UV.y > 3.5;
 	float mound_strength = UV.y >= 5.05 ? 1.0 : (mound ? 1.0-smoothstep(4.63,4.99,UV.y) : 0.0);
 	float transmission = 0.0;
+	vec3 filter_tint = vec3(1.0,.84,.52);
 	float t = TIME * flow_speed;
 	vec3 normal = normalize(FRONT_FACING ? NORMAL : -NORMAL);
 	float rim = pow(1.0 - abs(dot(normal, normalize(VIEW))), 2.5);
 	vec3 dark = vec3(.18,.063,.013);
 	vec3 amber = vec3(.93,.54,.089);
 	vec3 gold = vec3(1.0,.86,.42);
-	if (bead || spill) {
+	if (wash) {
+		float down = UV.y-11.0;
+		float u = UV.x;
+		float fine = syrup(vec2(u*42.0,down*8.0-t*.91));
+		float slow = syrup(vec2(u*23.0+fine*.40,down*4.7-t*.48));
+		float edge = smoothstep(.015,.108,u)*(1.0-smoothstep(.90,.985,u))
+			* smoothstep(.0,.14,down)*(1.0-smoothstep(.82,1.0,down));
+		float body = smoothstep(.24,.79,.68*slow+.32*fine);
+		float coat = edge * (.56+.44*body);
+		float seam = pow(max(0.0,sin(u*111.0+fine*3.0)),9.0)*body;
+		ALBEDO = mix(amber,gold,.18+.30*seam);
+		ROUGHNESS = mix(.30,.13,coat);
+		SPECULAR = .63*edge;
+		EMISSION = gold*(.061+seam*.17+rim*.08)*edge;
+		transmission = 1.0-coat*(.41+.20*body);
+		filter_tint = mix(vec3(1.0),vec3(1.0,.80,.48),coat);
+	} else if (bead || spill) {
 		if (bead && (drip_age < .055 || drip_age > .94)) {
 			discard;
 		}
@@ -139,5 +157,5 @@ void fragment() {
 	float through = transmission * clarity;
 	vec3 background = textureLod(scene_color, SCREEN_UV, 0.0).rgb;
 	ALBEDO *= 1.0-through;
-	EMISSION += background * vec3(1.0,.84,.52) * through;
+	EMISSION += background * filter_tint * through;
 }

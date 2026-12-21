@@ -25,6 +25,8 @@ func run() -> void:
 	var overflow_lips := [0,0]
 	var overflow_faces := [0,0]
 	var droplets := [0,0]
+	var sheet_facets := [Vector2(INF,-INF),Vector2(INF,-INF)]
+	var sheet_depth := [0.0,0.0]
 	var uv2 := arrays[Mesh.ARRAY_TEX_UV2] as PackedVector2Array
 	assert(uv2.size() == uv.size())
 	for i in vertices.size():
@@ -35,7 +37,12 @@ func run() -> void:
 		if uv[i].y >= 7.0:
 			var side := 0 if p.x < 0.0 else 1
 			var radius := Vector2(p.x,p.z).distance_to(CENTERS[side])
-			if uv[i].y >= 9.0 and p.y < COLLISION_CATCH_Y[side]-4.0:
+			if uv[i].y >= 11.0:
+				if p.y < COLLISION_CATCH_Y[side]-.45:
+					var span: Vector2 = sheet_facets[side]
+					sheet_facets[side] = Vector2(minf(span.x,p.x),maxf(span.y,p.x))
+					sheet_depth[side] = maxf(sheet_depth[side],COLLISION_CATCH_Y[side]-p.y)
+			elif uv[i].y >= 9.0 and p.y < COLLISION_CATCH_Y[side]-4.0:
 				droplets[side] += 1
 			elif absf(p.y-COLLISION_CATCH_Y[side]) < .15 and radius > 2.35:
 				overflow_lips[side] += 1
@@ -52,7 +59,9 @@ func run() -> void:
 			if Vector2(p.x,p.z).distance_to(CENTERS[k]) < .9 and absf(p.y-COLLISION_CATCH_Y[k]) < .025:
 				terminal[k] += 1
 	for k in CENTERS.size():
+		assert(sheet_facets[k].y-sheet_facets[k].x > 3.8 and sheet_depth[k] > 2.1)
 		assert(overflow_lips[k] > 40 and overflow_faces[k] > 120 and droplets[k] > 40)
+	print("HONEY ROCK WASH PASS: ", sheet_facets, " lateral coverage; depths ", sheet_depth)
 	print("HONEY OVERFLOW GEOMETRY PASS: ", overflow_lips, " lip, ", overflow_faces,
 		" rock face, ", droplets, " drip vertices")
 	assert(coiled[0] >= 180 and coiled[1] >= 180)
@@ -119,7 +128,7 @@ func native(out: String, fluid: MeshInstance3D) -> void:
 	c.fov=46.0
 	c.look_at_from_position(Vector3(-12.6,-23.8,-23.9),Vector3(-2.4,-25.7,-34.35))
 	await frames(5)
-	assert(v.get_texture().get_image().save_jpg(out.path_join("Bee-latis - Honey Over the Rocks.jpg"),.96)==OK)
+	assert(v.get_texture().get_image().save_jpg(out.path_join("Bee-latis - Wide Honey Spill.jpg"),.96)==OK)
 
 # A bright/dark opaque board behind the middle of a fall: neither the
 # opaque baseline nor any lighting changes can carry this color change into the syrup.

@@ -15,9 +15,9 @@ brighter moving ridges, and damped pool rings. Each main stream piles into
 a small raised syrup coil, with interrupted, focused light arcs at the
 contact point. Darker thick syrup contrasts with gold edges and warm-white
 highlights. Thin seams and shallow pool edges show some of the scene
-behind them through an amber tint. Three uneven spills on each main
-basin cross the liquid lip, hug the actual rock faces, and shed slow
-droplets into the cloud bank. Thick folds and the landing coil
+behind them through an amber tint. A broad, uneven sheet on each main
+basin spreads over the lip and rock ledges. Heavier runs split off at
+different heights and shed slow droplets into the cloud bank. Thick folds and the landing coil
 stay denser, with no change to the caustic accents. This is a per-view
 scene-color blend, not traced refraction. This adapts the staged
 [Honey Sluice rendering ideas](../tools/prototypes/honey_sluice/README.md),
