@@ -84,7 +84,7 @@ func run() -> void:
 		if item.name==&"CascadeCatchpool": pools.append(item)
 		elif item.get_parent()==level.terraces: sheets+=1
 	check(pools.size()==4 and sheets==5,"all four catchpools and five spillways registered")
-	check(contacts._surfaces.size()==17,"17 authored surfaces, excluding ice, honey and the sluice")
+	check(contacts._surfaces.size()==19,"19 authored surfaces, including the head spring; ice, honey and the sluice stay separate")
 	var optics: Script=load("res://scripts/surface_optics.gd")
 	var tarn: MeshInstance3D=level.find_child("GlacierTarn",true,false)
 	optics.apply(true)
@@ -115,6 +115,17 @@ func run() -> void:
 	var lower: MeshInstance3D=level.find_child("ChasmCatchpool",true,false)
 	check(await try_landing(la,jade),"Larry enters Jade Market runnel")
 	check(await try_landing(st,lower),"Stiffles enters Glacier catchpool")
+	var source: Node3D = level.river.get_node("GlacierMeltwaterSource")
+	var spring: MeshInstance3D=source.get_node("HeadSpringBasin")
+	var start: Vector3=source.get_meta("upwell")
+	var crest: Vector3=source.get_meta("crest")
+	var toe: Vector3=source.get_meta("receiver")
+	var join: Vector3=source.get_meta("river_join")
+	check(absf(start.y-crest.y)<.003 and crest.y-toe.y>2.0 and toe.y>=join.y,
+		"upwelling, crest, and waterfall feed the real river downhill")
+	check(absf(join.y-level.river._levels[0]-.086)<.002,
+		"new spring flow meets the original river head at its existing height")
+	check(await try_landing(la,spring),"Larry enters the new spring pool")
 	var river: MeshInstance3D=level.river.water
 	check(await try_landing(st,river),"Stiffles enters the main Glacier River")
 	var dry_at:=Vector3(8.1,1.6,3.8)

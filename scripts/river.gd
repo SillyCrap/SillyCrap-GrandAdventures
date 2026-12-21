@@ -8,6 +8,7 @@ class_name River
 const POINTS := [Vector2(45, -6), Vector2(40, 8), Vector2(35.5, 20), Vector2(34, 32), Vector2(33, 44),
 	Vector2(30.5, 56), Vector2(25, 68), Vector2(16, 80), Vector2(6, 94), Vector2(-4, 108)]
 const CULVERT := preload("res://scripts/stream_culvert.gd")
+const SPRING := preload("res://scripts/river_head_spring.gd")
 const MELTWATER_LENGTH := 3.3
 const WIDTH := 3.2                  # half the water's width
 const DEPTH := 1.3                  # the bed, below the water
@@ -58,11 +59,18 @@ static func carve(x: float, z: float, h: float) -> float:
 		return h
 	var n := nearest(x, z)
 	var d: float = n[0]
-	if d > WIDTH * 2.6:
-		return h
-	var bed: float = n[1] - DEPTH
-	var bank: float = bed + maxf(0.0, d - WIDTH * 0.55) * 1.1               # (sloping up out of the water)
-	return lerpf(h, minf(h, bank), 1.0 - smoothstep(WIDTH * 1.3, WIDTH * 2.6, d))
+	var shaped := h
+	if d <= WIDTH * 2.6:
+		var bed: float = n[1] - DEPTH
+		var bank: float = bed + maxf(0.0, d - WIDTH * 0.55) * 1.1
+		shaped=lerpf(h, minf(h, bank), 1.0-smoothstep(WIDTH*1.3,WIDTH*2.6,d))
+	# Keep the source graded behind the old head and off the live stair,
+	# shrine bridge and trails. The existing downstream river is unchanged.
+	if x>36.0 and x<52.0 and z>-28.0 and z<-7.0:
+		var up := (Vector2(POINTS[0])-Vector2(POINTS[1])).normalized()
+		var delta := Vector2(x,z)-Vector2(POINTS[0])
+		shaped=SPRING.grade(Vector2(delta.dot(up.orthogonal()),delta.dot(up)),shaped,_levels[0])
+	return shaped
 
 
 # A display scale, not a claim of measured discharge in the stylized game channel.
@@ -164,23 +172,12 @@ func build(terrain: Terrain) -> River:
 	return self
 
 
-## The first sheet narrows under snow-packed rock. At the lower world rim,
-## stonework swallows the last visible row instead of drawing a square cutoff.
+## The upstream spring spills into the first row. The lower stone drain
+## still swallows the last visible row at the world rim.
 func _anchor_ends(terrain: Terrain) -> void:
 	var a: Vector2 = POINTS[0]
 	var upstream := (a - Vector2(POINTS[1])).normalized()
-	var at := a + upstream * (MELTWATER_LENGTH - 0.4)
-	var y := _levels[0] + 0.083
-	var side := Vector2(-upstream.y, upstream.x)
-	var source := Node3D.new()
-	source.name = "GlacierMeltwaterSource"
-	add_child(source)
-	for entry in [[side * 1.45, 3.0], [-side * 1.65, 3.3], [upstream * 1.28, 3.6]]:
-		var rock: Vector2 = at + Vector2(entry[0])
-		Kit.place(source,"boulders",Vector3(rock.x,terrain.ground_y(rock.x, rock.y)-0.34,rock.y),
-			0.88 + rock.x * 0.14, entry[1])
-	WaterFx.current_spray(source, Vector3(at.x, y, at.y), 0.95,
-		Vector3(-upstream.x,0,-upstream.y), 1.25)
+	add_child(SPRING.new().build(terrain,a,upstream,_levels[0]))
 	var last: Vector2 = POINTS[-1]
 	var downstream := (last - Vector2(POINTS[-2])).normalized()
 	var lip := last - downstream * 0.54

@@ -974,14 +974,7 @@ func _mound(at: Vector3, size: Vector3, turn: float, mat: Material, whole := fal
 
 ## A frozen pond: clear ice over dark water, the snow packed flat round it and heaped at the rim.
 func _pond(at: Vector3, r: Vector2) -> void:
-	pond = Node3D.new(); pond.name = "Pond"; pond.position = at
-	var water := MeshInstance3D.new(); var wm := CylinderMesh.new(); wm.top_radius = 1.0; wm.bottom_radius = 1.0; wm.height = 0.02
-	var dark := StandardMaterial3D.new(); dark.albedo_color = Color(0.08, 0.16, 0.26)
-	wm.material = dark; water.mesh = wm; water.scale = Vector3(r.x, 1, r.y); water.position.y = 0.01
-	pond.add_child(water)
-	var ice := MeshInstance3D.new(); var im := CylinderMesh.new(); im.top_radius = 1.0; im.bottom_radius = 1.0; im.height = 0.04
-	im.material = Mats.ice(); ice.mesh = im; ice.scale = Vector3(r.x, 1, r.y); ice.position.y = 0.05
-	pond.add_child(ice)
+	pond = load("res://scripts/lantern_frozen_pond.gd").build(at, r)
 	add_child(pond)
 	var g = level.snow_ground
 	if g:                                                                       # no snow on the ice

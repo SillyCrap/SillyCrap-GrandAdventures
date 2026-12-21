@@ -33,6 +33,10 @@ func install(level: Node3D) -> void:
 	var river: Node=level.get("river")
 	if river:
 		_add(river.water,"river")
+		var source := river.get_node_or_null("GlacierMeltwaterSource")
+		if source:
+			_add(source.get_node_or_null("HeadSpringBasin") as MeshInstance3D,"tarn")
+			_add(source.get_node_or_null("HeadSpringSpill") as MeshInstance3D,"tarn")
 	var jade := level.find_child("JadeRiverMarket",true,false)
 	if jade: _add(jade.get_node_or_null("MarketMeltwater") as MeshInstance3D,"jade")
 	var finish := level.get_node_or_null("TerraceShallowWaterFinish")
