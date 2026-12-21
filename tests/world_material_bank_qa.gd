@@ -14,6 +14,7 @@ func run() -> void:
 	assert(snow.albedo_texture.resource_path.ends_with("snow_02_color.webp"))
 	var footing := mats.town_footing() as ShaderMaterial
 	assert(footing.get_shader_parameter("has_normal_map") and footing.get_shader_parameter("masonry_surface"))
+	assert(footing.get_shader_parameter("worn_footing"))
 	var house := arch.house(4.0,3.2,1,"grey",false,false,false,0,false) as Node3D
 	world.add_child(house)
 	var footings := 0

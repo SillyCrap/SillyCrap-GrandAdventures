@@ -24,7 +24,7 @@ func run() -> void:
 	await process_frame
 	t.set_process(false)
 	for i in 15: t._process(.055)
-	if not tight:await capture(dir,"The leap")
+	if not tight:await capture(dir,"The chase")
 	for i in 28: t._process(.055)
 	await create_timer(.32).timeout
 	if not tight:await capture(dir,"Summit Trail")

@@ -169,6 +169,7 @@ uniform bool has_normal_map = false;
 uniform bool organic = false;
 uniform bool masonry_surface = false;
 uniform bool dressed_courses = false;
+uniform bool worn_footing = false;
 uniform bool river_slate = false;
 uniform bool wood_surface = false;
 uniform bool roof_surface = false;
@@ -212,12 +213,21 @@ void vertex() {
 // No visible tiling: each lookup is blended with a second one, turned and at another scale, the mix
 // wandering over the surface in slow noise; and the whole thing drifts in tone over metres.
 float vn_s(highp vec2 p) { return vn2(p); }
+highp vec2 masonry_uv(highp vec2 uv) {
+	vec2 age = vec2(vn_s(uv*.37),vn_s(uv*.43+vec2(9.5,3.1)))-.5;
+	if (worn_footing) {
+		// Slowly change which part of the photograph each neighboring block
+		// uses. One sample, synchronized for color and relief.
+		vec2 drift=vec2(vn_s(uv*.19+vec2(7.,3.)),vn_s(uv*.27+vec2(19.,5.)))-.5;
+		return uv+age*.38+drift*.94;
+	}
+	return uv+age*.24;
+}
 vec4 untiled(sampler2D t, highp vec2 uv) {
 	if (masonry_surface) {
 		// Keep mortar joints coherent. Blending two differently phased
 		// cobbles doubles the outline and makes the stone look printed.
-		vec2 age = vec2(vn_s(uv*.37),vn_s(uv*.43+vec2(9.5,3.1)))-.5;
-		return texture(t,uv+age*.24);
+		return texture(t,masonry_uv(uv));
 	}
 	float k = smoothstep(0.3, 0.7, vn_s(uv * 0.23));
 	highp vec2 uv2 = organic ? mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * uv * 0.71 + vec2(0.37, 0.71)
@@ -266,8 +276,7 @@ vec2 normal_slope(sampler2D map, highp vec2 uv) {
 }
 vec2 untilted_slope(highp vec2 uv) {
 	if (masonry_surface) {
-		vec2 age=vec2(vn_s(uv*.37),vn_s(uv*.43+vec2(9.5,3.1)))-.5;
-		return normal_slope(detail_normal,uv+age*.24);
+		return normal_slope(detail_normal,masonry_uv(uv));
 	}
 	float k = smoothstep(0.3, 0.7, vn_s(uv * 0.23));
 	vec2 first = normal_slope(detail_normal, uv);
@@ -336,6 +345,10 @@ void fragment() {
 		y += (wander-.5)*.35 + .16*sin(wpos.y*5.8+.3);
 		float row = floor(y);
 		float x = along*1.57+mod(row,2.0)*.54 + (vn_s(vec2(along*1.53,row*.97))-.5)*.87;
+		if (worn_footing) {
+			x = along*mix(1.21,1.74,vh(vec2(row,8.2)))+vh(vec2(row,22.1))
+				+ (vn_s(vec2(along*.69,row*.81))-.5)*.91;
+		}
 		vec2 block = vec2(floor(x),row);
 		float grain = vh(block+vec2(15.0,3.0));
 		// Swap some long slabs for a pair of short blocks, leaving a few
@@ -353,7 +366,8 @@ void fragment() {
 		float split_face = (1.0-smoothstep(.012,.041,hair))*smoothstep(.17,.32,mortar)
 			*step(.78,grain)*(1.0-smoothstep(.05,.12,meters_per_pixel));
 		col *= mix(vec3(1.0),hue*(.89+.24*grain),face*(.47+readable*.53));
-		col = mix(col,col*vec3(.65,.69,.73),seam*readable*face*.76);
+		float mortar_weight = worn_footing ? mix(.23,.62,vn_s(vec2(along*.86,wpos.y*1.92))) : .76;
+		col = mix(col,col*vec3(.65,.69,.73),seam*readable*face*mortar_weight);
 		col *= 1.0+face*(bevel*.115*readable-split_face*.23);
 	}
 	if (river_slate) {
@@ -509,6 +523,7 @@ static func town_footing() -> ShaderMaterial:
 		var m := snowy(color,.91,.30,Color("#c1bbb1"),false,.93,.46).duplicate() as ShaderMaterial
 		m.set_shader_parameter("masonry_surface",true)
 		m.set_shader_parameter("dressed_courses",true)
+		m.set_shader_parameter("worn_footing",true)
 		m.set_shader_parameter("detail_normal",preload("res://assets/textures/cloud_dock_stone/footing_normal.webp"))
 		m.set_shader_parameter("has_normal_map",true)
 		m.set_shader_parameter("parallax",.015)

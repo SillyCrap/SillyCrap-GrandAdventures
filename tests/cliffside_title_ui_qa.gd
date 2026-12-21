@@ -11,6 +11,8 @@ func run() -> void:
 	root.size = Vector2i(1280,720)
 	await process_frame
 	var original_camera := screen._camera.position
+	var opening_goat := screen._stiffles.position
+	var opening_llama := screen._larry.position
 	if screen._menu.visible or screen._intro_done:
 		fail("The cinematic must hide the menu");return
 	screen.activate_focused()
@@ -21,18 +23,16 @@ func run() -> void:
 	var grass := screen.find_child("WindCombedGrass",true,false) as MultiMeshInstance3D
 	if screen._menu.visible or screen._camera.position.distance_to(original_camera)<.9 or letters==null or grass==null or grass.multimesh.instance_count!=544:
 		fail("Missing 3D letters, grass, or camera sweep");return
-	if screen._powder_puffs.size()!=2 or screen._ground_flurry.amount!=28 or not screen._ground_flurry.emitting:
-		fail("Both launch puffs and the bounded ground-drift emitter must exist");return
-	if screen._peak_ground.get_shader_parameter("hoof_disturbance_0")<.90 or screen._peak_ground.get_shader_parameter("hoof_disturbance_1")<.90:
-		fail("Both launch pads must show hoof scuffs after the hops");return
+	if screen._ground_flurry.amount!=28 or not screen._ground_flurry.emitting:
+		fail("The bounded snow-drift emitter must exist");return
 	var hill := screen.find_child("ContinuousTitleHill",true,false) as MeshInstance3D
 	if hill==null or hill.mesh.get_aabb().size.x<70.0 or hill.mesh.get_aabb().size.z<65.0:
 		fail("Title ground must extend across the frame as one connected hillside");return
-	if screen._hoof_stamps[0].size()!=4 or screen._hoof_stamps[1].size()!=4:
-		fail("All eight distinct launch bones must register ground contacts");return
-	for stamps in screen._hoof_stamps:
-		if stamps[0].distance_to(stamps[3])<.25:
-			fail("Stamp centers must follow separated live hoof positions");return
+	if screen._stiffles.position.distance_to(opening_goat)<.85 or screen._larry.position.distance_to(opening_llama)<.85:
+		fail("Both characters should actually travel during the opening");return
+	for actor in [screen._stiffles,screen._larry]:
+		if absf(actor.position.y-screen._hill_height(actor.position.x,actor.position.z)-.033)>.02:
+			fail("There should not be a mandatory opening jump");return
 	var cloth := screen.find_child("PinnedWovenSummitPennant",true,false) as MeshInstance3D
 	if cloth==null or cloth.mesh.surface_get_array_len(0)!=(32+1)*(12+1):
 		fail("The title flag must be a subdivided woven cloth, not a rigid billboard");return
@@ -61,10 +61,6 @@ func run() -> void:
 			fail("Lower glyph not properly bedded: "+str(glyph.name));return
 	if letters.get_child(5).position.y-subtitle.get_child(5).position.y<.27:
 		fail("The names must sit on the raised shelf above the subtitle");return
-	var goat_top: float = screen._perch_y(0,screen._stiffles.position.x,screen._stiffles.position.z)
-	var llama_top: float = screen._perch_y(1,screen._larry.position.x,screen._larry.position.z)
-	if absf(screen._stiffles.position.y-goat_top)>.015 or absf(screen._larry.position.y-llama_top)>.015:
-		fail("Both characters must finish the intro standing atop the text");return
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("title-intro-top.png")
@@ -87,22 +83,24 @@ func run() -> void:
 	if called != ["online","load","new"]:
 		fail("New should use the real callback");return
 	var menu_start_camera := screen._camera.position
-	screen._shot_clock=9.0 # isolate the hop loop from Larry’s creek distraction
-	screen._larry_watch=0.0
-	screen._clock = 2.26
-	screen._process(.24)
-	if screen._stiffles.position.y <= goat_top+.15 or absf(screen._larry.position.y-llama_top)>.015:
-		fail("Stiffles must hop while Larry stays on his letter");return
-	screen._clock = 4.23
-	screen._process(.27)
-	if screen._larry.position.y <= llama_top+.15 or absf(screen._stiffles.position.y-goat_top)>.015:
-		fail("Larry must get the next hop, with Stiffles on his letter");return
-	screen._clock = 6.1
-	screen._process(.17)
-	if absf(screen._larry.position.y-llama_top)>.015 or absf(screen._stiffles.position.y-goat_top)>.015:
-		fail("Both characters should land back on the supporting crown");return
+	var loose: MeshInstance3D=screen._loose_stone
+	var tipped_from: Vector3=loose.rotation
+	for i in 138: screen._process(1./60.)
+	if screen._jui_round!=0 or screen._prank_count!=1 or screen._jui_berry.visible:
+		fail("Stiffles must collect the title berry and prank Larry");return
+	if screen.find_children("SummitJuiJuiBush","Node3D",true,false).size()!=1:
+		fail("The title needs exactly one jui jui bush");return
+	if not screen._tipped_once or absf(loose.rotation.z-tipped_from.z)<1.0:
+		fail("The loose outer stone must visibly fall during the chase");return
 	if screen._camera.position.distance_to(menu_start_camera)<.12 or not screen.play_button.has_focus():
 		fail("Camera stopped or took focus after the options appeared");return
+	screen._patrol[0]=5.58
+	screen._process(.055)
+	var goat_pos: Vector3=screen._stiffles.position
+	if goat_pos.y<=screen._hill_height(goat_pos.x,goat_pos.z)+.18:
+		fail("The optional little hop should live inside the chase, after the opening");return
+	screen._patrol[0]=6.13
+	screen._process(.016)
 	if screen._anim(screen._larry) == null or screen._anim(screen._stiffles) == null:
 		fail("Both imported character performers must be present");return
 	var hat := screen._camera.unproject_position(screen._larry.global_position+Vector3.UP*1.12)
@@ -188,6 +186,8 @@ func run() -> void:
 		fail("Larry must finish watching as the floater leaves");return
 	var before := float(screen._pennant_fabric.get_shader_parameter("gust_clock"))
 	screen._process(12.0)
+	screen._shot_clock+=20.0
+	screen._update_launch_tracks()
 	if screen._peak_ground.get_shader_parameter("hoof_disturbance_0")>.02 or screen._peak_ground.get_shader_parameter("hoof_disturbance_1")>.02:
 		fail("Wind renewal should gradually fill the impressions");return
 	if float(screen._pennant_fabric.get_shader_parameter("gust_clock"))<=before:
@@ -207,7 +207,7 @@ func run() -> void:
 		fail("Skip must consume exactly the first intro input");return
 	second.queue_free()
 	await process_frame
-	print("TITLE QA PASS: twenty-nine rock glyphs across both grounded title rows, independent perches, pinned cloth, 8 hoof contacts and refill, menu orbit, living player cursor, dawn gusts, settled stone impacts, desktop and portrait")
+	print("TITLE QA PASS: twenty-nine rock glyphs across both grounded title rows, independent perches, pinned cloth, grounded chase, one toppling letter and snow refill, menu orbit, living player cursor, dawn gusts, settled stone impacts, desktop and portrait")
 	quit()
 func fail(message: String) -> void:
 	printerr(message)

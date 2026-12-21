@@ -36,10 +36,15 @@ small piece of ice drifts out of view every so often. Rounded gravel is shaded i
 goofing off to follow the ice, then goes back to the idle loop. The creek
 and ice do not add gameplay objects or change saves.
 
-The title letters are anchored springs, not free rigid bodies. Landings
-tip their own stone and nudge the neighbors less; the letters damp back
-into the hill. Both characters continue to read their perches from the
-actual moving stones.
+Stiffles and Larry run around the title from the start. A passing chunk of
+ice can distract Larry. A separate, grounded sweep of the chase puts
+Stiffles into the loose outer S, which tips and stays down. Adjacent glyphs
+are damped springs, so they rock without taking down the whole wordmark.
+
+There is one jui jui bush. Its berry lands ahead of a performer, who
+picks it up without player input. Honey Rush, Giant Mode and Boxing
+Gloves take turns; both actors get to start trouble and retaliate. The
+short buffs and impacts are title choreography, not gameplay or save data.
 
 The main menu uses the original [SillyPad Stiffles](https://github.com/SillyCrap/SillyPad/blob/main/app/src/main/java/com/sillypad/BuddyView.kt)
 paper-doll as its selection marker. The title's save, settings and
@@ -57,4 +62,4 @@ and neither cursor captures input.
   hosts or joins two actual game instances.
 
 - Capture the native 5.8-second opener and early creek loop:
-  `godot --rendering-method gl_compatibility --fixed-fps 30 --write-movie /tmp/summit-trail.avi --script res://tests/title_creek_clip.gd`. The movie uses the shipped scene and normal spring strength.
+  `godot --rendering-method gl_compatibility --fixed-fps 30 --write-movie /tmp/summit-trail.avi --script res://tests/title_creek_clip.gd`. The movie uses the shipped scene and normal spring strength. The three power-up variants can be checked with `godot --headless --fixed-fps 60 --script res://tests/title_jui_qa.gd`.

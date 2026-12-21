@@ -4,22 +4,17 @@ extends Control
 const STIFFLES := preload("res://assets/models/stiffles.glb")
 const LARRY := preload("res://assets/models/larry.glb")
 const HONEY := preload("res://assets/models/props/honey_jar.glb")
+const JUI_BUSH := preload("res://assets/models/props/jui_bush.glb")
+const JUI_BERRY := preload("res://assets/models/props/jui_berry.glb")
+const TITLE_POWERS := ["honey", "giant", "gloves"]
 const WORDMARK := preload("res://scripts/title_beveled_wordmark.gd")
 const LOWER_WORDMARK := preload("res://scripts/title_lower_wordmark.gd")
 const MASCOT := preload("res://scripts/title_menu_mascot.gd")
 const AMBER := Color("#ffd07e")
 const IVORY := Color("#f8ead2")
 const PALE := Color("#b8cee0")
-const BEATS := [
-	[&"playbow",&"sniff"],[&"happy",&"laugh"],[&"hop",&"startled"],
-	[&"laugh",&"playbow"],[&"happy",&"hop"],[&"dance",&"dance"],
-	[&"playbow",&"laugh"],[&"idle",&"sniff"],
-]
-const TIMES := [0.,1.18,2.28,3.22,4.29,5.42,7.02,8.12]
-const LOOP_TIME := 9.65
 const INTRO_SECONDS := 2.18
 const LETTER_Z := 1.16
-const LAUNCH_Z := 3.21
 const LETTER_Y := 1.48
 const STIFFLES_HOME := 1.82
 const LARRY_HOME := 4.92
@@ -46,8 +41,26 @@ var _playful_seat := -1
 var _playful_left := 0.0
 var _rock_states: Array[Dictionary] = []
 var _focus_mascot: MASCOT
-var _clock := 0.0
-var _beat := -1
+var _patrol := PackedFloat32Array([0.,0.])
+var _actor_clips: Array[StringName] = [&"", &""]
+var _next_track := PackedFloat32Array([.32,.63])
+var _loose_stone: MeshInstance3D
+var _loose_origin: Vector3
+var _tipped_once := false
+var _stumble := 0.0
+var _jui_bush: Node3D
+var _jui_berry: Node3D
+var _jui_start: Vector3
+var _jui_target: Vector3
+var _jui_round := -1
+var _jui_seat := 0
+var _jui_thrown := -1.0
+var _buff := ""
+var _buff_started := -1.0
+var _prank_at := -1.0
+var _prank_push := Vector3.ZERO
+var _prank_count := 0
+var _jui_sparks: CPUParticles3D
 var _stiffles: Node3D
 var _larry: Node3D
 var _jar: Node3D
@@ -64,7 +77,6 @@ var _save_available := false
 var _viewport_shown := false
 var _intro_elapsed := 0.0
 var _intro_done := false
-var _jump_cues := PackedByteArray([0,0])
 var _move_from := Vector3.ZERO
 var _look_from := Vector3.ZERO
 var _move_to := Vector3.ZERO
@@ -79,6 +91,7 @@ var _hoof_stamps: Array[PackedVector2Array] = [PackedVector2Array(),PackedVector
 var _pushed_at := PackedFloat32Array([-1.,-1.])
 var _peak_ground: ShaderMaterial
 var _powder_puffs: Array[CPUParticles3D] = []
+var _landing_dust: Array[CPUParticles3D] = []
 var _ground_flurry: CPUParticles3D
 var _theme: AudioStreamPlayer
 
@@ -203,10 +216,6 @@ func poke_performer(pixel: Vector2) -> bool:
 func _end_intro() -> void:
 	_intro_done = true
 	_intro_elapsed = INTRO_SECONDS
-	_stiffles.position = Vector3(STIFFLES_HOME, _perch_y(0,STIFFLES_HOME,LETTER_Z), LETTER_Z)
-	_larry.position = Vector3(LARRY_HOME, _perch_y(1,LARRY_HOME,LETTER_Z), LETTER_Z)
-	_beat = -1
-	_clock = 0.0
 	_frame_camera(1.0)
 	set_menu_active(_input_enabled)
 	if _menu.visible:
@@ -365,7 +374,7 @@ func _layout() -> void:
 	_menu.position = Vector2((size.x-320.*scale_ui)*.5,maxf(12.,size.y-height-24.)) if portrait else Vector2(size.x*.044,maxf(12.,size.y-height-size.y*.063))
 	_theater.stretch_shrink = maxi(1, ceili(maxf(size.x/1360.,size.y/900.)))
 	_end_fov = 44.5 if portrait else 38.0
-	var portrait_back := clampf(.625*17.15/maxf(.29,size.x/size.y),12.3,34.0)
+	var portrait_back := clampf(.625*18.3/maxf(.29,size.x/size.y),12.3,34.0)
 	_move_to = Vector3(3.32,3.68,portrait_back) if portrait else Vector3(.78,3.28,12.30)
 	_look_to = Vector3(3.32,-.82,.13) if portrait else Vector3(1.33,1.34,-.13)
 	_move_from = Vector3(2.52,2.84,portrait_back-1.25) if portrait else Vector3(-2.35,1.19,8.88)
@@ -384,44 +393,6 @@ func _frame_camera(t: float) -> void:
 	_camera.look_at(_look_from.lerp(_look_to,blend)+Vector3(
 		.21*(1.0-blend)*sin(wave),0.,0.)+_carrier_track+Vector3(.30*orbit.x,0.,0.))
 	_camera.rotate_object_local(Vector3.BACK,.022*(1.0-blend)+.010*sin(wave))
-
-func _intro_step(dt: float) -> void:
-	_intro_elapsed = minf(_intro_elapsed + dt, INTRO_SECONDS)
-	# Stagger the two jumps so Larry is still rising while Stiffles lands.
-	for i in 2:
-		var actor := _stiffles if i==0 else _larry
-		var x := STIFFLES_HOME if i==0 else LARRY_HOME
-		var delay := .54 + i*.25
-		var t := clampf((_intro_elapsed-delay)/.66,0.,1.)
-		if t==0.0 and _jump_cues[i]==0:
-			_play(actor,&"idle")
-			_jump_cues[i]=1
-		if t==0.0 and _intro_elapsed>delay-.19 and _hoof_stamps[i].is_empty():
-			_lay_hoof_tracks(i,actor)
-		if t>0.0 and _jump_cues[i]<=1:
-			_play(actor,&"hop")
-			_jump_cues[i]=2
-			if _hoof_stamps[i].is_empty():
-				_lay_hoof_tracks(i,actor)
-			_pushed_at[i] = _shot_clock
-			var center := Vector2.ZERO
-			for hoof in _hoof_stamps[i]:
-				center += hoof
-			center /= maxf(1.,_hoof_stamps[i].size())
-			_powder_puffs[i].position = Vector3(center.x,_hill_height(center.x,center.y)+.11,center.y)
-			_powder_puffs[i].restart()
-		if t>=1.0 and _jump_cues[i]==2:
-			_play(actor,&"happy")
-			_jump_cues[i]=3
-			_tap_stone(_letter_perches[i],.84,-1.0 if i==0 else 1.0)
-		actor.position = Vector3(x + (.77 if i==1 else -.68)*(1.0-t),
-			lerpf(.025,_perch_y(i,x,LETTER_Z),t) + sin(PI*t)*(.77+.21*i),lerpf(LAUNCH_Z,LETTER_Z,t))
-		actor.rotation.y = lerpf(-.71 if i==1 else .62,-.26 if i==1 else .34,t)
-	_follow_title_players(dt)
-	_frame_camera(_intro_elapsed/INTRO_SECONDS)
-	if _intro_elapsed>=INTRO_SECONDS:
-		_end_intro()
-
 
 func _update_rendering() -> void:
 	if not is_instance_valid(_stage):
@@ -495,9 +466,10 @@ func _create_theater() -> void:
 	_peak_grass(world)
 	_summit_snow(world)
 	_summit_wind_marks(world)
-	_stiffles = _actor(world, STIFFLES, Vector3(STIFFLES_HOME-.68,.025,LAUNCH_Z), .38, 1.61)
-	_larry = _actor(world, LARRY, Vector3(LARRY_HOME+.77,.025,LAUNCH_Z), -.36, 2.06)
+	_stiffles = _actor(world, STIFFLES, Vector3(-.50,_hill_height(-.50,3.02)+.03,3.02), .38, 1.61)
+	_larry = _actor(world, LARRY, Vector3(6.43,_hill_height(6.43,3.44)+.03,3.44), -.36, 2.06)
 	_jar = _actor(world, HONEY, Vector3(3.28,_hill_height(3.28,.52)+.055,.52), .32, .47)
+	_title_jui(world)
 	_camp_glow = OmniLight3D.new()
 	_camp_glow.name = "HoneyBounce"
 	_camp_glow.light_color = Color("#ffd18a")
@@ -571,69 +543,224 @@ func _process(dt: float) -> void:
 	_wind_marks.set_shader_parameter("gust_clock",_shot_clock)
 	_peak_ground.set_shader_parameter("gust_clock",_shot_clock)
 	_creek_step(dt)
-	if not _intro_done:
-		_intro_step(dt)
-		return
-	var last_clock := _clock
-	_clock = fmod(_clock + dt, LOOP_TIME)
-	if last_clock < 2.84 and _clock >= 2.84:
-		_tap_stone(_letter_perches[0],.52,-1.0)
-	if last_clock < 4.88 and _clock >= 4.88:
-		_tap_stone(_letter_perches[1],.48,1.0)
-	var beat := 0
-	for i in TIMES.size():
-		if _clock >= TIMES[i]:
-			beat = i
-	if beat != _beat:
-		_beat = beat
-		if _playful_left<=0.0 or _playful_seat!=0:
-			_play(_stiffles,BEATS[beat][0])
-		if _larry_watch<.20 and (_playful_left<=0.0 or _playful_seat!=1):
-			_play(_larry,BEATS[beat][1])
-	# The two ledge-hops are intentionally small. Landings always return to
-	# the same crown plane of the sandstone wordmark, never off the edge.
-	var jar_beat := _cap_hop(2.63,.56)
-	var goat_hop := _cap_hop(2.28,.56)
-	var llama_hop := _cap_hop(4.29,.59)*(1.0-_larry_watch)
-	var prance := smoothstep(5.52,5.85,_clock)*(1.0-smoothstep(6.82,7.15,_clock))
-	var attention := smoothstep(.0,.53,_clock)*(1.0-smoothstep(1.9,2.26,_clock))
-	var wiggle := sin((_clock-5.42)*11.0)*prance
-	var larry_steps := wiggle*(1.0-_larry_watch)
-	_stiffles.position = Vector3(STIFFLES_HOME + goat_hop*.078 + wiggle*.042,_perch_y(0,STIFFLES_HOME+goat_hop*.078+wiggle*.042,LETTER_Z+.061*goat_hop+.030*wiggle)+goat_hop*.39,LETTER_Z + .061*goat_hop + .030*wiggle)
-	_larry.position = Vector3(LARRY_HOME - llama_hop*.096 - larry_steps*.038,_perch_y(1,LARRY_HOME-llama_hop*.096-larry_steps*.038,LETTER_Z-.043*llama_hop-.03*larry_steps)+llama_hop*.33,LETTER_Z - .043*llama_hop - .03*larry_steps)
-	_stiffles.rotation.y = .22+.42*attention+.096*wiggle + .14*goat_hop
-	_larry.rotation.y = -.18-.47*attention-.075*larry_steps-.11*llama_hop-.16*jar_beat
-	if _larry_watch > .001:
-		var delta_to_ice := _drift_ice.position-_larry.position
-		var yaw := clampf(atan2(delta_to_ice.x,delta_to_ice.z),-.87,.74)
-		_larry.rotation.y=lerp_angle(_larry.rotation.y,yaw,_larry_watch)
-		_larry.rotation.x=_larry_watch*.055
-	else:
-		_larry.rotation.x=0.0
-	if _playful_left>0.0:
-		var t := 1.0-_playful_left/.73
-		var bounce := sin(t*PI)*.23
-		var pet := _stiffles if _playful_seat==0 else _larry
-		pet.position.y+=bounce
-		pet.rotation.y+=sin(t*TAU)*.19
-		_playful_left=maxf(0.0,_playful_left-dt)
-		if _playful_left==0.0:
-			_beat=-1
-	_jar.rotation.z = sin(_clock*18.)*goat_hop*.11+sin(_clock*21.)*jar_beat*.12
-	_camp_glow.light_energy = .46 + .13*jar_beat + .035*sin(_shot_clock*4.)
-	_jar.position.x = 3.28+.06*goat_hop
+	_walkaround(dt)
+	_jui_step(dt)
 	_follow_title_players(dt)
-	_frame_camera(1.0)
+	if not _intro_done:
+		_intro_elapsed=minf(INTRO_SECONDS,_intro_elapsed+dt)
+		_frame_camera(_intro_elapsed/INTRO_SECONDS)
+		if _intro_elapsed>=INTRO_SECONDS:
+			_end_intro()
+	else:
+		_frame_camera(1.0)
 	for i in _motes.size():
-		var p := fposmod(_clock*.31+float(i)/_motes.size(),1.)
-		var s := sin(p*PI)
-		_motes[i].scale = Vector3.ONE*s*(.52+float(i%3)*.27)
-		_motes[i].position = Vector3(3.28+.49*sin(p*4.+i), 1.15+p*1.3,
-				.52+.32*cos(p*4.8+i))
+		var p := fposmod(_shot_clock*.31+float(i)/_motes.size(),1.)
+		var scale := sin(PI*p)*(.52+float(i%3)*.27)
+		_motes[i].scale = Vector3.ONE*scale
+		_motes[i].position = Vector3(3.28+.49*sin(p*4.+i),1.15+p*1.3,.52+.32*cos(p*4.8+i))
 
-func _cap_hop(begin: float, span: float) -> float:
-	var t := clampf((_clock-begin)/span,0.0,1.0)
-	return sin(t*PI)
+
+func _title_jui(world: Node3D) -> void:
+	var at := Vector3(.22,_hill_height(.22,4.01),4.01)
+	_jui_bush=_actor(world,JUI_BUSH,at,-.36,1.23)
+	_jui_bush.name="SummitJuiJuiBush"
+	_jui_berry=_actor(world,JUI_BERRY,at,0.0,.32)
+	_jui_berry.name="TitleJuiPowerup"
+	_jui_berry.hide()
+	_jui_sparks=CPUParticles3D.new()
+	_jui_sparks.name="TitlePowerImpact"
+	_jui_sparks.emitting=false
+	_jui_sparks.one_shot=true
+	_jui_sparks.amount=18
+	_jui_sparks.lifetime=.53
+	_jui_sparks.explosiveness=.96
+	_jui_sparks.spread=105.0
+	_jui_sparks.direction=Vector3.UP
+	_jui_sparks.initial_velocity_min=.95
+	_jui_sparks.initial_velocity_max=2.9
+	_jui_sparks.gravity=Vector3(0.0,-3.7,0.0)
+	var fleck := StandardMaterial3D.new()
+	fleck.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	fleck.vertex_color_use_as_albedo=true
+	var chip := BoxMesh.new()
+	chip.size=Vector3(.07,.026,.026)
+	chip.material=fleck
+	_jui_sparks.mesh=chip
+	world.add_child(_jui_sparks)
+
+
+func _power_burst(at: Vector3, tint: Color) -> void:
+	_jui_sparks.position=at
+	_jui_sparks.color=tint
+	_jui_sparks.restart()
+
+
+func _jui_step(dt: float) -> void:
+	# A closed title vignette, not a game PowerUp: no save, input, or session side effects.
+	var round_index := floori(_shot_clock/8.5)
+	var phase := fposmod(_shot_clock,8.5)
+	if round_index!=_jui_round and phase>=.55 and _buff.is_empty():
+		_jui_round=round_index
+		_jui_seat=round_index%2
+		var t := float(_patrol[_jui_seat])
+		var guessed := _patrol_point(_jui_seat,t+.61*(1.0-(.96*_larry_watch if _jui_seat==1 else 0.0)))
+		_jui_target=Vector3(guessed.x,_hill_height(guessed.x,guessed.y)+.14,guessed.y)
+		_jui_start=_jui_bush.position+Vector3(.08,.96,-.11)
+		_jui_thrown=_shot_clock
+		_jui_berry.show()
+		_jui_berry.position=_jui_start
+		_jui_berry.rotation=Vector3.ZERO
+	var flight := _shot_clock-_jui_thrown
+	var rustle := sin(flight*23.0)*.14*exp(-flight*4.7) if flight>=0.0 and _jui_round>=0 else 0.0
+	_jui_bush.rotation.z=.024*sin(_shot_clock*2.0)+rustle
+	var lead := _stiffles if _jui_seat==0 else _larry
+	var other := _larry if _jui_seat==0 else _stiffles
+	if _jui_berry.visible:
+		var u := clampf(flight/.56,0.,1.)
+		_jui_berry.position=_jui_start.lerp(_jui_target,u)+Vector3.UP*(sin(PI*u)*.48)
+		_jui_berry.rotation+=Vector3(4.3,2.9,.8)*dt
+		var distance := (_jui_berry.position-lead.position)*Vector3(1.0,0.0,1.0)
+		if u>.90 and distance.length()<.43:
+			_jui_berry.hide()
+			_buff=TITLE_POWERS[_jui_round%TITLE_POWERS.size()]
+			_buff_started=_shot_clock
+			_prank_at=-1.0
+			if _buff=="gloves":
+				var powers: Script = load("res://scripts/powers.gd")
+				powers._mount_glove_gear(lead,lead.get_child(0),"stiffles" if _jui_seat==0 else "larry")
+			_power_burst(lead.position+Vector3.UP*.75,Color("#ffd064") if _buff=="honey" else Color("#a1d6ff") if _buff=="giant" else Color("#ff8d6b"))
+		elif flight>1.65:
+			_jui_berry.hide()
+	if _buff.is_empty():
+		return
+	var age := _shot_clock-_buff_started
+	var gap := (other.position-lead.position)*Vector3(1.0,0.0,1.0)
+	if _intro_done and age>.36 and age<1.85 and _prank_at<0. and gap.length()<1.62:
+		_prank_at=_shot_clock
+		_prank_push=gap.normalized() if gap.length()>.01 else Vector3.RIGHT
+		_prank_count+=1
+		_power_burst((lead.position+other.position)*.5+Vector3.UP*.76,Color("#fff1d0"))
+	if _prank_at>=0.0:
+		var hit := _shot_clock-_prank_at
+		if hit<.73:
+			var lunge := sin(PI*clampf(hit/.55,0,1))
+			var recoil := sin(PI*clampf((hit-.065)/.65,0,1))
+			lead.rotation.y=lerp_angle(lead.rotation.y,atan2(_prank_push.x,_prank_push.z),lunge)
+			lead.rotation.x+=lunge*.49
+			lead.position+=_prank_push*lunge*.31
+			other.position+=_prank_push*recoil*.51+Vector3.UP*recoil*.22
+			other.rotation.z+=recoil*.83
+		elif hit<1.24:
+			var payback := sin(PI*clampf((hit-.73)/.51,0,1))
+			other.rotation.y=lerp_angle(other.rotation.y,atan2(-_prank_push.x,-_prank_push.z),payback)
+			other.rotation.x+=payback*.42
+			other.position-=_prank_push*payback*.23
+			lead.rotation.z-=payback*.55
+			lead.position.y+=payback*.19
+	if age>2.36:
+		if _buff=="gloves":
+			var powers: Script = load("res://scripts/powers.gd")
+			powers._gloves_off(lead)
+		_buff=""
+
+
+func _patrol_point(i: int, seconds: float) -> Vector2:
+	var phase := seconds*TAU/(8.5 if i==0 else 8.8)
+	if i==0:
+		var right := smoothstep(.81,.98,-cos(phase))
+		var x := 3.02-3.52*cos(phase)
+		var z := 3.10-.33*sin(phase)
+		if is_instance_valid(_loose_stone) and seconds<8.5:
+			z=lerpf(z,_loose_origin.z+.46,right*.93)
+			x=lerpf(x,_loose_origin.x-.15,right*.87)
+		return Vector2(x,z)
+	return Vector2(3.43+2.98*cos(phase+.14),3.35+.28*sin(phase+.14))
+
+
+func _walkaround(dt: float) -> void:
+	for i in 2:
+		var actor := _stiffles if i==0 else _larry
+		var watch := _larry_watch if i==1 and _buff.is_empty() else 0.0
+		var poke := _playful_left>0.0 and i==_playful_seat
+		var pace := (1.0-.96*watch)*(.33 if poke else 1.0)
+		if i==0 and _stumble>0.0:
+			pace*=.71
+		var powered := i==_jui_seat and not _buff.is_empty()
+		if powered and _buff=="honey":
+			pace*=1.32
+		_patrol[i]+=dt*pace
+		var t := float(_patrol[i])
+		var at := _patrol_point(i,t)
+		var direction := (_patrol_point(i,t+.038)-_patrol_point(i,t-.038))/.076
+		if i==0 and not _tipped_once and t>3.55 and at.distance_to(Vector2(_loose_origin.x,_loose_origin.z))<.62:
+			_topple_loose_stone()
+		var hop_t := fposmod(t,8.5)
+		var optional_hop := sin(PI*clampf((hop_t-5.36)/.48,0.0,1.0))*.28 if i==0 else 0.0
+		var cover_ground := _hill_height(at.x,at.y)
+		actor.position=Vector3(at.x,cover_ground+.033+optional_hop,at.y)
+		var moving_yaw := atan2(direction.x,direction.y)
+		if watch>.005:
+			var ice := _drift_ice.position-actor.position
+			moving_yaw=lerp_angle(moving_yaw,atan2(ice.x,ice.z),watch)
+		actor.rotation.y=lerp_angle(actor.rotation.y,moving_yaw,1.0-exp(-11.4*dt))
+		actor.rotation.x=.078*minf(1.0,direction.length()/2.8)*(1.0-watch)+watch*.091
+		actor.rotation.z=.12*sin(t*1.25)*(1.0-watch)
+		actor.scale=Vector3.ONE
+		if powered:
+			var age := _shot_clock-_buff_started
+			var weight := smoothstep(0.0,.22,age)*(1.0-smoothstep(1.85,2.36,age))
+			if _buff=="giant":
+				actor.scale=Vector3.ONE*(1.0+.55*weight)
+			elif _buff=="honey":
+				if _intro_done: actor.position.y+=absf(sin(age*12.0))*.14*weight
+				actor.rotation.z+=sin(age*12.0)*.23*weight
+		var clip: StringName = &"run" if direction.length()>1.45 else &"walk"
+		if watch>.42:clip=&"sniff"
+		elif i==0 and _stumble>0.0:
+			clip=&"startled"
+			var recoil := sin(PI*clampf(_stumble/.65,0.0,1.0))
+			actor.rotation.z+=recoil*.63
+			actor.position.y+=.14*recoil
+		elif optional_hop>.012:clip=&"hop"
+		var gag_age := _shot_clock-_prank_at
+		if _prank_at>=0.0 and not _buff.is_empty() and gag_age<1.24:
+			if gag_age<.65:
+				clip=(&"jab" if _buff=="gloves" else &"headbutt") if powered else &"startled"
+			elif gag_age>.73:
+				clip=&"startled" if powered else &"headbutt"
+		if not poke and clip!=_actor_clips[i]:
+			_play(actor,clip)
+			_actor_clips[i]=clip
+		if poke:
+			var t_poke := 1.0-_playful_left/.73
+			actor.position.y+=sin(t_poke*PI)*.23
+			actor.rotation.y+=sin(t_poke*TAU)*dt*1.8
+			_actor_clips[i]=&""
+		if t>=_next_track[i] and watch<.45 and optional_hop<.01:
+			_lay_hoof_tracks(i,actor)
+			if not _hoof_stamps[i].is_empty():
+				_pushed_at[i]=_shot_clock
+			_next_track[i]=t+1.58
+	_stumble=maxf(0.0,_stumble-dt)
+	_playful_left=maxf(0.0,_playful_left-dt)
+	_jar.rotation.z=sin(_shot_clock*2.8)*.033
+	_camp_glow.light_energy=.46+.035*sin(_shot_clock*4.0)
+
+
+func _topple_loose_stone() -> void:
+	if not is_instance_valid(_loose_stone):
+		return
+	_tipped_once=true
+	_stumble=.65
+	_tap_stone(_loose_stone,1.30,1.0)
+	for state in _rock_states:
+		if state.glyph==_loose_stone:
+			state.fall_age=.0
+			break
+	if _landing_dust.size()>0:
+		_landing_dust[0].position=_loose_stone.position+Vector3(.13,.20,.06)
+		_landing_dust[0].restart()
+
 
 func _follow_title_players(dt: float) -> void:
 	var midpoint := (_stiffles.position+_larry.position)*.5
@@ -746,7 +873,11 @@ func _carve_glyph_row(words: Node3D, glyphs: ArrayMesh, material: ShaderMaterial
 		glyph.set_instance_shader_parameter("quarry_seed",float(i+(0 if upper else 21))*.739)
 		words.add_child(glyph)
 		_rock_states.append({"glyph":glyph,"rest":glyph.rotation,"bend":Vector2.ZERO,
-			"rate":Vector2.ZERO,"upper":upper,"index":i,"tension":98.0+float(i%5)*11.0})
+			"rate":Vector2.ZERO,"origin":glyph.position,"sink":0.0,"vertical":0.0,
+			"upper":upper,"index":i,"tension":70.0+float(i%5)*8.5})
+		if not upper and i==builders.size()-1:
+			_loose_stone=glyph
+			_loose_origin=glyph.position
 		if upper and (i==4 or i==10):
 			_letter_perches.append(glyph)
 
@@ -768,8 +899,9 @@ func _tap_stone(hit: MeshInstance3D, strength: float, side: float) -> void:
 		var distance: int = absi(state.index-_rock_states[at].index)
 		if distance>2:
 			continue
-		var falloff := [1.0,.31,.11][distance] as float
-		state.rate=(state.rate as Vector2)+Vector2(-.54*strength,.87*strength*side)*falloff
+		var falloff := [1.0,.42,.15][distance] as float
+		state.rate=(state.rate as Vector2)+Vector2(-1.12*strength,1.52*strength*side)*falloff
+		state.vertical=float(state.vertical)-1.46*strength*falloff
 
 
 func _step_stones(dt: float) -> void:
@@ -780,18 +912,37 @@ func _step_stones(dt: float) -> void:
 	for s: Dictionary in _rock_states:
 		var bend: Vector2=s.bend
 		var rate: Vector2=s.rate
-		if bend.length_squared()<.00000004 and rate.length_squared()<.00000004:
-			if bend != Vector2.ZERO:
+		var sink := float(s.sink)
+		var vertical := float(s.vertical)
+		if s.has("fall_age"):
+			var age := minf(float(s.fall_age)+time,1.3)
+			s.fall_age=age
+			var progress := smoothstep(.02,.65,age)
+			var bounce := sin(clampf((age-.64)/.26,0.,1.)*PI)*.105
+			var stone := s.glyph as MeshInstance3D
+			stone.rotation=(s.rest as Vector3)+Vector3(.19*progress,0.0,-1.27*progress+bounce)
+			stone.position=(s.origin as Vector3)+Vector3(.18*progress,.067*progress+.045*bounce,.08*progress)
+			continue
+		if bend.length_squared()+rate.length_squared()+sink*sink+vertical*vertical<.00000004:
+			if bend != Vector2.ZERO or sink != 0.0:
 				(s.glyph as MeshInstance3D).rotation=s.rest
+				(s.glyph as MeshInstance3D).position=s.origin
 				s.bend=Vector2.ZERO
 				s.rate=Vector2.ZERO
+				s.sink=0.0
+				s.vertical=0.0
 			continue
 		for i in steps:
-			rate+=(-bend*float(s.tension)-rate*8.7)*step
-			bend=(bend+rate*step).limit_length(.056)
+			rate+=(-bend*float(s.tension)-rate*6.6)*step
+			bend=(bend+rate*step).limit_length(.122)
+			vertical+=(-sink*121.0-vertical*7.4)*step
+			sink=clampf(sink+vertical*step,-.123,.039)
 		s.bend=bend
 		s.rate=rate
+		s.sink=sink
+		s.vertical=vertical
 		(s.glyph as MeshInstance3D).rotation=(s.rest as Vector3)+Vector3(bend.x,0.0,bend.y)
+		(s.glyph as MeshInstance3D).position=(s.origin as Vector3)+Vector3(0.0,sink,.10*bend.x)
 
 
 func _perch_y(seat: int, x: float, z: float) -> float:
@@ -1025,10 +1176,32 @@ func _summit_snow(parent: Node3D) -> void:
 		puff.scale_amount_max = 1.28
 		puff.color_ramp = age
 		puff.mesh = quad
-		puff.position = Vector3(1.20 if i==0 else 5.35,.11,LAUNCH_Z)
+		puff.position = Vector3(1.20 if i==0 else 5.35,.11,3.21)
 		puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(puff)
 		_powder_puffs.append(puff)
+	for seat in 2:
+		var dust := CPUParticles3D.new()
+		dust.name = "StoneLandingFlurry%d" % seat
+		dust.amount = 12
+		dust.one_shot = true
+		dust.emitting = false
+		dust.explosiveness = .97
+		dust.lifetime = .42
+		dust.mesh = quad
+		dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		dust.emission_box_extents = Vector3(.24,.020,.18)
+		dust.direction = Vector3(.75,.44,.16)
+		dust.gravity = Vector3(.22,-1.15,0.0)
+		dust.spread = 47.0
+		dust.initial_velocity_min = .52
+		dust.initial_velocity_max = 1.18
+		dust.scale_amount_min = .29
+		dust.scale_amount_max = .61
+		dust.color_ramp = age
+		dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(dust)
+		_landing_dust.append(dust)
 	var wind_age := Gradient.new()
 	wind_age.colors = PackedColorArray([Color(1.,1.,1.,0.),Color(1.,1.,1.,.17),Color(1.,1.,1.,.12),Color(1.,1.,1.,0.)])
 	wind_age.offsets = PackedFloat32Array([0.,.16,.54,1.])
@@ -1196,7 +1369,7 @@ func _creek_step(dt: float) -> void:
 	if look and not _larry_was_watching:
 		_play(_larry,&"sniff")
 	elif not look and _larry_was_watching:
-		_beat=-1
+		_actor_clips[1]=&""
 	_larry_was_watching=look
 
 
