@@ -1,14 +1,21 @@
 # Offline developer cheats
 
-Opt in for this launch only. In Godot, pass `--dev-cheats` as a **user
+Opt in while playing offline: as Player 1, open **Pause → Settings**
+and tap or select **Game Version** seven times in a row. Developer Cheats
+opens immediately and stays available in Settings until you return to the
+title or quit. This works with touch, keyboard or controller. The hidden
+shortcut is not available in LAN or from the title settings.
+
+The desktop launch flag still works. In Godot, pass `--dev-cheats` as a **user
 argument** (after the standalone `--`). On a Windows export, launch
 `"Grand Adventures.exe" -- --dev-cheats`. In Steam's launch options on
 Steam Deck, enter `-- --dev-cheats`. From a Linux shell, use
 `./GrandAdventures.x86_64 -- --dev-cheats` with your actual filename.
 `GRAND_ADVENTURES_DEV_CHEATS=1` is an alternative for local development.
-Launch normally to hide the menu.
+Launch normally to keep the cheat menu hidden until you opt in.
 
-Open **Pause → Game / Save & Quit → Developer Cheats** while playing offline.
+After opting in, open **Pause → Settings → Developer Cheats** while offline.
+The old Game / Save & Quit shortcut also works.
 You can type a code or use the named code button with a controller. Codes
 aren't case-sensitive.
 

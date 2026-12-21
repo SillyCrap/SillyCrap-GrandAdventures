@@ -8,6 +8,7 @@ const GATE_CODE := "BEELANTIS"
 const ORIGIN := Vector3(1300, 470, -1300)
 const OVERLOOK_PATH := "res://scenes/grand_bee_latis_overlook.tscn"
 const SESSION_NAME := "DevelopmentSession"
+const MENU_OPT_IN := &"dev_cheats_opted_in"
 
 var main
 var force_roster := false
@@ -19,8 +20,19 @@ static func enabled() -> bool:
 	return OS.get_cmdline_user_args().has(ENABLE_ARG) or OS.get_environment("GRAND_ADVENTURES_DEV_CHEATS") == "1"
 
 
+static func opt_in(owner, slot: int) -> bool:
+	if not _is_local_offline(owner,slot) or owner.players.is_empty() or owner.players[0].slot != slot:
+		return false
+	owner.set_meta(MENU_OPT_IN,true)
+	return true
+
+
 static func available(owner, slot: int) -> bool:
-	if not enabled() or owner.guest or (owner.net and owner.net.mode != NetCoop.Mode.OFF):
+	return (enabled() or owner.get_meta(MENU_OPT_IN,false)) and _is_local_offline(owner,slot)
+
+
+static func _is_local_offline(owner, slot: int) -> bool:
+	if owner.guest or (owner.net and owner.net.mode != NetCoop.Mode.OFF):
 		return false
 	var seat = owner.player(slot)
 	return seat != null and not seat.remote and not seat.leaving

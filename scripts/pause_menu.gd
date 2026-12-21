@@ -3,6 +3,13 @@ class_name PauseMenu
 
 const DEV_CHEATS := preload("res://scripts/dev_cheats.gd")
 var dev_button: Button
+var _dev_settings_button: Button
+var _dev_version_button: Button
+var _dev_version_taps := 0
+var _dev_last_tap := -10000
+var _dev_parent := "game"
+const DEV_TAPS := 7
+const DEV_TAP_GAP_MSEC := 2000
 var dev_code: LineEdit
 var dev_status: Label
 var dev_visit: Button
@@ -83,8 +90,6 @@ func setup(main_) -> PauseMenu:
 	pages.journal = _journal_page()
 	pages.game = _game_page()
 	pages.confirm = _confirm_page()
-	if DEV_CHEATS.enabled():
-		pages.dev_cheats = _dev_cheats_page()
 	pages.settings = _settings_page()
 	pages.graphics = _graphics_page()
 	pages.posters = _posters_page()
@@ -147,6 +152,9 @@ func close() -> void:
 func _leave_page() -> void:
 	if page == "posters":
 		_clear_posters()
+	elif page == "settings":
+		_dev_version_taps = 0
+		_dev_last_tap = -10000
 	elif page == "net" and main.net:
 		main.net.stop_looking()
 	elif page == "map":
@@ -161,12 +169,19 @@ func _back() -> void:
 	if page == "main" or (title_settings and page == "settings"):
 		close()
 	else:
-		_show(PAGE_PARENT.get(page, "main"), page)
+		_show(_dev_parent if page=="dev_cheats" else PAGE_PARENT.get(page, "main"), page)
 
 
 func _show(which: String, from := "") -> void:
-	if which == "dev_cheats" and not DEV_CHEATS.available(main,by_slot):
-		return
+	if which == "dev_cheats":
+		if title_settings or not DEV_CHEATS.available(main,by_slot):
+			return
+		_dev_parent = "settings" if page=="settings" else "game"
+		if not pages.has("dev_cheats"):
+			var panel:=_dev_cheats_page()
+			pages.dev_cheats=panel
+			root_box.add_child(panel)
+			_track_focus(panel)
 	if page != which:
 		_leave_page()
 	page = which
@@ -182,6 +197,8 @@ func _show(which: String, from := "") -> void:
 			_play_as_label()
 		"graphics":
 			_refresh_graphics()
+		"settings":
+			_dev_settings_button.visible = not title_settings and DEV_CHEATS.available(main,by_slot)
 		"game":
 			var seat = main.player(by_slot)
 			checkpoint_button.visible = seat != null and not seat.remote and not main.guest
@@ -890,9 +907,9 @@ func _game_page() -> Control:
 	var col: VBoxContainer = p.find_child("List", true, false)
 	col.add_child(p.get_meta("title"))
 	_button("Save Game", col, _save)
-	if DEV_CHEATS.enabled():
-		dev_button = _page_button("Developer Cheats",col,"dev_cheats")
-		dev_button.name = "DeveloperCheatsButton"
+	dev_button = _page_button("Developer Cheats",col,"dev_cheats")
+	dev_button.name = "DeveloperCheatsButton"
+	dev_button.hide()
 	checkpoint_button = _button("Return to Checkpoint", col, _return_to_checkpoint)
 	_button("Back to Title", col, func(): close(); main.get_tree().reload_current_scene())
 	if not OS.has_feature("web"):
@@ -1060,8 +1077,27 @@ func _settings_page() -> Control:
 			if key2 == "narrator" and main.narrator:
 				main.narrator.speak = on)
 		col.add_child(c)
+	_dev_settings_button = _button("Developer Cheats",col,func():_show("dev_cheats"))
+	_dev_settings_button.hide()
+	var build_version:=str(ProjectSettings.get_setting("application/config/version",""))
+	_dev_version_button = _button("Game Version "+build_version,col,_tap_dev_version)
+	_dev_version_button.name = "GameVersion"
 	_button("Back", col, _back)
 	return p
+
+
+func _tap_dev_version() -> void:
+	if title_settings or page!="settings" or not visible:
+		return
+	var now:=Time.get_ticks_msec()
+	if now-_dev_last_tap>DEV_TAP_GAP_MSEC:_dev_version_taps=0
+	_dev_last_tap=now
+	_dev_version_taps+=1
+	if _dev_version_taps<DEV_TAPS:return
+	_dev_version_taps=0
+	if DEV_CHEATS.opt_in(main,by_slot):
+		_show("dev_cheats")
+		dev_status.text="Offline developer mode enabled for this session."
 
 
 ## Kept inside the normal pause panel so the same fit, scroll, controller

@@ -46,12 +46,35 @@ func run() -> void:
 	var menu = scene.menu_for(5)
 	menu.call("_show","game")
 	if not DEV.enabled():
-		if not expect(menu.dev_button == null and not menu.pages.has("dev_cheats"),"ordinary launches must not expose developer UI"): return
+		if not expect(not menu.dev_button.visible and not menu.pages.has("dev_cheats"),"ordinary launches must not expose developer UI"): return
 		if not expect(DEV.run_code(scene,5,DEV.GATE_CODE).contains("opt-in"),"ordinary launch cannot bypass UI"): return
-		if not expect(not scene.has_node(DEV.SESSION_NAME),"ordinary launch has no dev world"): return
-		print("DEV CHEATS DISABLED PASS")
-		quit()
-		return
+		menu.call("_show","settings")
+		var version_5 := menu.pages.settings.find_child("GameVersion",true,false) as Button
+		for i in 7:version_5.pressed.emit()
+		if not expect(menu.page=="settings" and not DEV.available(scene,5),"secondary seat cannot enable developer mode"):return
+		menu.close()
+		scene.open_menu(1)
+		var primary=scene.menu_for(1)
+		primary.call("_show","settings")
+		var version_1 := primary.pages.settings.find_child("GameVersion",true,false) as Button
+		scene.net.mode=1
+		for i in 7:version_1.pressed.emit()
+		if not expect(primary.page=="settings" and not scene.has_meta(DEV.MENU_OPT_IN),"version shortcut cannot enable LAN cheats"):return
+		scene.net.mode=0
+		version_1.pressed.emit()
+		primary.set("_dev_last_tap",Time.get_ticks_msec()-2200)
+		for i in 6:version_1.pressed.emit()
+		if not expect(primary.page=="settings" and not scene.has_meta(DEV.MENU_OPT_IN),"partial or stale taps cannot opt in"):return
+		version_1.pressed.emit()
+		if not expect(primary.page=="dev_cheats" and DEV.available(scene,5),"seven primary taps must open offline developer settings"):return
+		primary.call("_back")
+		if not expect(primary.page=="settings" and primary.get("_dev_settings_button").visible,"Back must return to Settings with the shortcut available"): return
+		primary.close()
+		if not expect(not scene.has_node(DEV.SESSION_NAME),"enabling menu cannot create the test world"):return
+		scene.open_menu(5)
+		menu=scene.menu_for(5)
+		menu.call("_show","game")
+		print("DEV CHEATS IN-GAME OPT-IN PASS")
 	if not expect(menu.dev_button.visible,"Game menu has dev button"): return
 	menu.dev_button.pressed.emit()
 	if not expect(menu.page == "dev_cheats","actual developer page opened"): return
