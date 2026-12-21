@@ -89,6 +89,7 @@ func native(out: String, fluid: MeshInstance3D) -> void:
 	assert(affected > 900 and animated > 140)
 	assert(a.save_jpg(out.path_join("Bee-latis - Viscous Honey Cascades.jpg"),.96)==OK)
 	print("HONEY CASCADE RENDER PASS: ",affected," material samples, ",animated," visibly moving")
+	await check_transmission(v, c, fluid)
 	c.look_at_from_position(Vector3(-10.7,-20.9,-27.7),Vector3(-5.20,-23.37,-34.7))
 	await frames(5)
 	assert(v.get_texture().get_image().save_jpg(out.path_join("Bee-latis - Honey Catch Basin.jpg"),.96)==OK)
@@ -96,6 +97,43 @@ func native(out: String, fluid: MeshInstance3D) -> void:
 	c.look_at_from_position(Vector3(-8.25,-21.63,-31.63),Vector3(-5.20,-23.40,-34.65))
 	await frames(5)
 	assert(v.get_texture().get_image().save_jpg(out.path_join("Bee-latis - Syrup Coil Close-up.jpg"),.96)==OK)
+
+# A bright/dark opaque board behind the middle of a fall: neither the
+# opaque baseline nor any lighting changes can carry this color change into the syrup.
+func check_transmission(v: SubViewport, c: Camera3D, fluid: MeshInstance3D) -> void:
+	var old_transform := c.global_transform
+	var target := Vector3(-5.25,-15.05,-34.7)
+	c.look_at_from_position(target + Vector3(0,0,4.0), target)
+	var board := MeshInstance3D.new()
+	var plane := QuadMesh.new()
+	plane.size = Vector2(4.0,4.0)
+	board.mesh = plane
+	var sample := StandardMaterial3D.new()
+	sample.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	board.material_override = sample
+	root.add_child(board)
+	board.global_position = target - Vector3(0,0,1.9)
+	var material := fluid.material_override as ShaderMaterial
+	var samples := []
+	for setting in [0.0,.85]:
+		material.set_shader_parameter("clarity", setting)
+		for value in [.02,.98]:
+			sample.albedo_color = Color(value,value,value)
+			await frames(4)
+			samples.append(v.get_texture().get_image())
+	var passed := 0
+	for x in range(530,750,3):
+		for y in range(280,440,3):
+			var p0: Color = samples[0].get_pixel(x,y)
+			var p1: Color = samples[1].get_pixel(x,y)
+			var p2: Color = samples[2].get_pixel(x,y)
+			var p3: Color = samples[3].get_pixel(x,y)
+			if delta(p0,p1) < .08 and p3.r-p2.r > .045 and p3.g-p2.g > .028:
+				passed += 1
+	assert(passed > 55, "Honey should pick up opaque detail from behind: %d" % passed)
+	print("HONEY TRANSMISSION PASS: ", passed, " covered samples let part of the background through")
+	board.free()
+	c.global_transform = old_transform
 
 func frames(count: int) -> void:
 	for i in count:

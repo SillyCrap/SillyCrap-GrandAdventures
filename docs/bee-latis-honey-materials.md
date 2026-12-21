@@ -10,12 +10,14 @@ gates, bridges, and collision still behave as before.
 
 The central honeyfalls use rounded thick curtains and thinner overflow
 strands instead of squared strips. Both streams land in their existing
-catch pools. The opaque material uses slow flow, darker amber cores,
+catch pools. The material uses slow flow, darker amber cores,
 brighter moving ridges, and damped pool rings. Each main stream piles into
 a small raised syrup coil, with interrupted, focused light arcs at the
 contact point. Darker thick syrup contrasts with gold edges and warm-white
-highlights. These are stylized optics in one opaque material, not traced
-refraction. This adapts the staged
+highlights. Thin seams and shallow pool edges show some of the scene
+behind them through an amber tint. Thick folds and the landing coil
+stay denser, with no change to the caustic accents. This is a per-view
+scene-color blend, not traced refraction. This adapts the staged
 [Honey Sluice rendering ideas](../tools/prototypes/honey_sluice/README.md),
 not the full water solver. Waterfalls and honey areas outside Bee-latis
 are unchanged. No new climbable, slippery, or physical surfaces.

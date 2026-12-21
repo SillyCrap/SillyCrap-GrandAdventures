@@ -1,9 +1,13 @@
 shader_type spatial;
-render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+render_mode cull_disabled, depth_draw_always, diffuse_burley, specular_schlick_ggx;
 
 // The city uses authored basins, not a second game-wide fluid simulation.
 // Round, damped impacts adapt the Honey Sluice lab's ring-and-flow treatment.
 uniform vec4 catch_centers = vec4(-5.25,-34.7,8.05,-35.75);
+// Sample the opaque scene in this player's viewport without alpha-blending
+// the many overlapping syrup surfaces against one another.
+uniform sampler2D scene_color : hint_screen_texture, repeat_disable, filter_linear;
+uniform float clarity : hint_range(0.0, 1.0) = .85;
 uniform float flow_speed : hint_range(.15, 3.0) = 1.02;
 varying vec3 local_point;
 varying vec3 local_normal;
@@ -40,6 +44,7 @@ void fragment() {
 	bool curtain = UV.y > 1.5 && UV.y < 3.1;
 	bool mound = UV.y > 3.5;
 	float mound_strength = UV.y >= 5.05 ? 1.0 : (mound ? 1.0-smoothstep(4.63,4.99,UV.y) : 0.0);
+	float transmission = 0.0;
 	float t = TIME * flow_speed;
 	vec3 normal = normalize(FRONT_FACING ? NORMAL : -NORMAL);
 	float rim = pow(1.0 - abs(dot(normal, normalize(VIEW))), 2.5);
@@ -59,6 +64,9 @@ void fragment() {
 			* smoothstep(.27,.73,strand);
 		ALBEDO = mix(dark, amber, mass);
 		ALBEDO = mix(ALBEDO, gold, rim*.52+glint*.18+lip*.08);
+		// Clearer seams, but keep the thick folds and shiny grazing edges.
+		transmission = mix(.29,.095,smoothstep(.27,.82,mass))
+			* (1.0-.69*rim) * (1.0-.64*lip) * (1.0-.42*satin);
 		ROUGHNESS = mix(.25,.06,glint*.52+rim*.29+satin*.12);
 		SPECULAR = .64;
 		EMISSION = mix(amber,gold,.55) * (.055+wave*.081+rim*.13+glint*.09)
@@ -98,7 +106,14 @@ void fragment() {
 		float coat = mix(pulse*.32+rim*.22, .26 + rim*.45 + curl*.17 + caustic*.28, mound_strength);
 		ROUGHNESS = mix(.28,.065,clamp(coat,0.0,1.0));
 		SPECULAR = .63;
+		// The landing coil stays dense and keeps its bright curved highlights.
+		transmission = mix(.22,.055,mound_strength)
+			* (1.0-.72*rim) * (1.0-.47*clamp(caustic,0.0,1.0));
 		EMISSION = amber*(.065+broad*.052+pulse*.047)
 			+ vec3(1.0,.95,.81)*(curl*.18 + caustic*.58 + mound_strength*rim*.19);
 	}
+	float through = transmission * clarity;
+	vec3 background = textureLod(scene_color, SCREEN_UV, 0.0).rgb;
+	ALBEDO *= 1.0-through;
+	EMISSION += background * vec3(1.0,.79,.43) * through;
 }
