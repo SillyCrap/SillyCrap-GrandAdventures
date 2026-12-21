@@ -49,6 +49,12 @@ void fragment() {
 		illuminated_rapids*curtain*.84;
 	// Wind areas and wavelengths break up the gridlike glare of two
 	// constant waves on a large surface. Shore ice and whitewater stay lit.
+	// Read the lake as a shallow shelf and a deeper basin, rather than
+	// one cyan color. Stock streams keep their existing whitewater.
+	float sheltered=(1.0-COLOR.g)*(1.0-smoothstep(.09,.48,depth));
+	float beds=field(w*.26)+field(w*.63+vec2(6.9,1.5))*.57;
+	ALBEDO=mix(ALBEDO,vec3(.20,.36,.39)+vec3(.082,.108,.093)*beds,sheltered*.52);
+	EMISSION+=vec3(.098,.205,.218)*caustic*sheltered*.28;
 	float drift=field(w*.086+vec2(TIME*.068,-TIME*.047));
 	float gust=field(w*.235-vec2(TIME*.29,TIME*.10));
 	float along=dot(w,vec2(1.58,.48))+TIME*.85+drift*5.2;

@@ -126,6 +126,11 @@ func run() -> void:
 		escarpment.get_meta("grounded_roots",0)>=104 and escarpment.get_meta("kit_talus_groups",0)>=4 and
 		escarpment.find_children("*","CollisionObject3D",true,false).is_empty(),
 		"fractured foreground cliffs are rooted with reused talus and do not alter the playable route")
+	var shore_art:=zone.get_node_or_null("HighLakeLowerShore")
+	check(is_instance_valid(shore_art) and shore_art.get_meta("ice_shelves",0)==5 and
+		shore_art.get_meta("lower_shore_pines",0)>=10 and
+		shore_art.find_children("*","CollisionObject3D",true,false).is_empty(),
+		"the lake keeps real water contact under the nonblocking shore ice and understory")
 	var lanterns:=zone.get_node_or_null("SnowyBridgePathLanterns")
 	check(is_instance_valid(lanterns) and lanterns.get_meta("path_lantern_count",0)>=12 and
 		lanterns.has_node("DriftedSnowAtThePathEdges"),"path lanterns and drift banks line both approaches")

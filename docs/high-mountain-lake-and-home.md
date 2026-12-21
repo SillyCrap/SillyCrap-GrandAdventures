@@ -15,7 +15,9 @@ north-up layout as the reference:
   the far side of the road. The Glacier River spring elsewhere is unchanged.
 - **Red:** A layered snow-pine forest rises beyond the east shore. Dense
   staggered evergreens screen the clearing instead of forming a uniform
-  ring around the lake.
+  ring around the lake. Smaller, slope-seated pines and snow shrubs make
+  up the lower understory. Patchy shore ice rims the shallows without
+  obstructing the existing paths or changing water contact.
 - **Purple:** The cottage is tucked into the northeast snow swamp.
   The approach bends behind trees; the little handmade sign only appears
   at the clearing. Mud and two shallow thaw pools surround a dry doorstep,
