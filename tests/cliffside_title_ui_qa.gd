@@ -19,12 +19,15 @@ func run() -> void:
 	for i in 109: await process_frame
 	var letters := screen.find_child("SummitTitleLetters",true,false) as MeshInstance3D
 	var grass := screen.find_child("WindCombedGrass",true,false) as MultiMeshInstance3D
-	if screen._menu.visible or screen._camera.position.distance_to(original_camera)<2. or letters==null or grass==null or grass.multimesh.instance_count!=352:
+	if screen._menu.visible or screen._camera.position.distance_to(original_camera)<.9 or letters==null or grass==null or grass.multimesh.instance_count!=544:
 		fail("Missing 3D letters, grass, or camera sweep");return
 	if screen._powder_puffs.size()!=2 or screen._ground_flurry.amount!=28 or not screen._ground_flurry.emitting:
 		fail("Both launch puffs and the bounded ground-drift emitter must exist");return
 	if screen._peak_ground.get_shader_parameter("hoof_disturbance_0")!=1.0 or screen._peak_ground.get_shader_parameter("hoof_disturbance_1")!=1.0:
 		fail("Both launch pads must show hoof scuffs after the hops");return
+	var hill := screen.find_child("ContinuousTitleHill",true,false) as MeshInstance3D
+	if hill==null or hill.mesh.get_aabb().size.x<70.0 or hill.mesh.get_aabb().size.z<65.0:
+		fail("Title ground must extend across the frame as one connected hillside");return
 	var letter_top := (letters.global_transform*letters.mesh.get_aabb()).end.y
 	if absf(screen._stiffles.position.y-letter_top)>.015 or absf(screen._larry.position.y-letter_top)>.015:
 		fail("Both characters must finish the intro standing atop the text");return
@@ -49,6 +52,21 @@ func run() -> void:
 	screen.activate_focused()
 	if called != ["settings","load","new"]:
 		fail("New should use the real callback");return
+	var menu_start_camera := screen._camera.position
+	screen._clock = 2.26
+	screen._process(.24)
+	if screen._stiffles.position.y <= letter_top+.15 or absf(screen._larry.position.y-letter_top)>.015:
+		fail("Stiffles must hop while Larry stays on his letter");return
+	screen._clock = 4.23
+	screen._process(.27)
+	if screen._larry.position.y <= letter_top+.15 or absf(screen._stiffles.position.y-letter_top)>.015:
+		fail("Larry must get the next hop, with Stiffles on his letter");return
+	screen._clock = 6.1
+	screen._process(.17)
+	if absf(screen._larry.position.y-letter_top)>.015 or absf(screen._stiffles.position.y-letter_top)>.015:
+		fail("Both characters should land back on the supporting crown");return
+	if screen._camera.position.distance_to(menu_start_camera)<.12 or not screen.play_button.has_focus():
+		fail("Camera stopped or took focus after the options appeared");return
 	if screen._anim(screen._larry) == null or screen._anim(screen._stiffles) == null:
 		fail("Both imported character performers must be present");return
 	if DisplayServer.get_name() != "headless":
@@ -83,7 +101,7 @@ func run() -> void:
 		fail("Skip must consume exactly the first intro input");return
 	second.queue_free()
 	await process_frame
-	print("TITLE QA PASS: 3D letter landing, grass, portrait and desktop, single skip, menu callbacks, five seats and dormant theater")
+	print("TITLE QA PASS: continuous hill, cinema carries into menu, on-letter antics, grass/powder, portrait and desktop, one-shot skip, all local seats and dormant theater")
 	quit()
 func fail(message: String) -> void:
 	printerr(message)

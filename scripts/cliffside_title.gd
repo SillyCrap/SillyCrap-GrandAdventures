@@ -9,11 +9,12 @@ const AMBER := Color("#ffd07e")
 const IVORY := Color("#f8ead2")
 const PALE := Color("#b8cee0")
 const BEATS := [
-	[&"idle", &"sniff"], [&"idle", &"sneeze"], [&"startled", &"idle"],
-	[&"playbow", &"laugh"], [&"hop", &"happy"], [&"idle", &"idle"],
+	[&"playbow",&"sniff"],[&"happy",&"laugh"],[&"hop",&"startled"],
+	[&"laugh",&"playbow"],[&"happy",&"hop"],[&"dance",&"dance"],
+	[&"playbow",&"laugh"],[&"idle",&"sniff"],
 ]
-const TIMES := [0.0, 1.56, 1.87, 3.08, 4.8, 5.98]
-const LOOP_TIME := 8.85
+const TIMES := [0.,1.18,2.28,3.22,4.29,5.42,7.02,8.12]
+const LOOP_TIME := 9.65
 const INTRO_SECONDS := 2.18
 const LETTER_Z := 1.16
 const LAUNCH_Z := 2.11
@@ -51,6 +52,10 @@ var _look_from := Vector3.ZERO
 var _move_to := Vector3.ZERO
 var _look_to := Vector3.ZERO
 var _end_fov := 42.0
+var _shot_clock := 0.0
+var _portrait_stage := false
+var _carrier_track := Vector3.ZERO
+var _observed_ground: MeshInstance3D
 var _peak_ground: ShaderMaterial
 var _powder_puffs: Array[CPUParticles3D] = []
 var _ground_flurry: CPUParticles3D
@@ -71,14 +76,14 @@ func _ready() -> void:
 	_menu.hide()
 
 func _create_theme() -> void:
-	var song := load("res://assets/music/two_friends_one_bad_idea.ogg") as AudioStreamOggVorbis
+	var song := load("res://assets/music/beyond_the_ridgeline.ogg") as AudioStreamOggVorbis
 	if song == null:
 		return
 	_theme = AudioStreamPlayer.new()
-	_theme.name = "TwoFriendsTitleTheme"
+	_theme.name = "RidgelineTitleTheme"
 	_theme.process_mode = Node.PROCESS_MODE_ALWAYS
 	_theme.bus = &"Music"
-	_theme.volume_db = -4.0
+	_theme.volume_db = -11.0
 	var loop := song.duplicate() as AudioStreamOggVorbis
 	loop.loop = true
 	_theme.stream = loop
@@ -258,9 +263,10 @@ func _layout() -> void:
 	if not is_instance_valid(_camera) or size.x < 20.0 or size.y < 20.0:
 		return
 	var portrait := size.x / size.y < 1.13
+	_portrait_stage = portrait
 	(_veil.material as ShaderMaterial).set_shader_parameter("portrait", portrait)
 	var heading: Label = _menu.get_node("TitleWordmark")
-	var width := minf(510.0, size.x*.45) if not portrait else minf(size.x*.91, 510.0)
+	var width := minf(510.0, size.x*.40) if not portrait else minf(size.x*.91, 510.0)
 	var scale_ui := clampf(minf(size.y / (760.0 if portrait else 480.0), width/490.),.5,1.0)
 	heading.add_theme_font_size_override("font_size", 44)
 	_menu.scale = Vector2.ONE * scale_ui
@@ -271,25 +277,27 @@ func _layout() -> void:
 	_theater.stretch_shrink = maxi(1, ceili(maxf(size.x/1360.,size.y/900.)))
 	_end_fov = 45.0 if portrait else 41.0
 	var portrait_back := clampf(.625*17.15/maxf(.29,size.x/size.y),12.3,34.0)
-	_move_to = Vector3(3.32,3.68,portrait_back) if portrait else Vector3(1.38,3.47,11.8)
-	_look_to = Vector3(3.32,-.89,.13) if portrait else Vector3(1.33,1.87,-.12)
-	_move_from = Vector3(-2.15,.54,portrait_back*.64) if portrait else Vector3(-3.42,.46,6.96)
-	_look_from = Vector3(3.1,1.17,1.0) if portrait else Vector3(2.81,1.0,.94)
+	_move_to = Vector3(3.32,3.68,portrait_back) if portrait else Vector3(1.34,3.25,11.95)
+	_look_to = Vector3(3.32,-.82,.13) if portrait else Vector3(1.32,1.80,-.07)
+	_move_from = Vector3(2.52,2.84,portrait_back-1.25) if portrait else Vector3(-.72,2.08,10.34)
+	_look_from = Vector3(3.18,-.48,.38) if portrait else Vector3(1.69,1.58,.40)
 	_frame_camera(1.0 if _intro_done else clampf(_intro_elapsed/INTRO_SECONDS,0.,1.))
 
 func _frame_camera(t: float) -> void:
-	var ease := t*t*(3.0-2.0*t)
-	var lift := smoothstep(.14,.96,t)
-	var swoop := sin(PI*t)
-	_camera.position = _move_from.lerp(_move_to,ease) + Vector3(-.40*swoop,.0,.74*swoop)
-	_camera.position.y = lerpf(_move_from.y,_move_to.y,lift)+swoop*.46
-	_camera.fov = lerpf(_end_fov+7.,_end_fov,ease)
-	_camera.look_at(_look_from.lerp(_look_to,ease))
-	_camera.rotate_object_local(Vector3.BACK,.085*(1.0-ease)-.022*swoop)
+	# Ease into the same gentle orbit used after the options appear; there is
+	# no locked reverse angle, cut, or camera stall at the reveal.
+	var blend := t*t*(3.0-2.0*t)
+	var wave := _shot_clock*.37
+	var accent := .62 if _portrait_stage else 1.0
+	var orbit := Vector3(.96*sin(wave)*accent,.18*sin(wave*.62),.35*(1.0-cos(wave)))
+	_camera.position = _move_from.lerp(_move_to,blend)+orbit
+	_camera.fov = lerpf(_end_fov+4.,_end_fov,blend)
+	_camera.look_at(_look_from.lerp(_look_to,blend)+Vector3(
+		.21*(1.0-blend)*sin(wave),0.,0.)+_carrier_track+Vector3(.30*orbit.x,0.,0.))
+	_camera.rotate_object_local(Vector3.BACK,.022*(1.0-blend)+.010*sin(wave))
 
 func _intro_step(dt: float) -> void:
 	_intro_elapsed = minf(_intro_elapsed + dt, INTRO_SECONDS)
-	_frame_camera(_intro_elapsed/INTRO_SECONDS)
 	# Stagger the two jumps so Larry is still rising while Stiffles lands.
 	for i in 2:
 		var actor := _stiffles if i==0 else _larry
@@ -310,6 +318,8 @@ func _intro_step(dt: float) -> void:
 		actor.position = Vector3(x + (.77 if i==1 else -.68)*(1.0-t),
 			lerpf(.025,LETTER_Y,t) + sin(PI*t)*.76,lerpf(LAUNCH_Z,LETTER_Z,t))
 		actor.rotation.y = lerpf(-.36 if i==1 else .38,-.20 if i==1 else .27,t)
+	_follow_title_players(dt)
+	_frame_camera(_intro_elapsed/INTRO_SECONDS)
 	if _intro_elapsed>=INTRO_SECONDS:
 		_end_intro()
 
@@ -440,6 +450,7 @@ func _play(actor: Node3D, key: StringName) -> void:
 func _process(dt: float) -> void:
 	if not _viewport_shown:
 		return
+	_shot_clock += dt
 	_pennant.rotation.x = .07*sin((_clock+_intro_elapsed)*3.1)+.035*sin((_clock+_intro_elapsed)*6.9)
 	if not _intro_done:
 		_intro_step(dt)
@@ -453,21 +464,38 @@ func _process(dt: float) -> void:
 		_beat = beat
 		_play(_stiffles,BEATS[beat][0])
 		_play(_larry,BEATS[beat][1])
-	var sneeze := smoothstep(1.58,1.84,_clock)*(1.0-smoothstep(1.95,2.73,_clock))
-	var shake := sin(_clock*24.)*sneeze
-	_jar.rotation.z = shake*.17
-	_jar.position.x = 3.28+sneeze*.14
-	var look := smoothstep(.28,1.34,_clock)*(1.0-smoothstep(2.0,3.22,_clock))
-	_larry.rotation.y = -.30- .52*look
-	var recoil := smoothstep(1.74,1.94,_clock)*(1.0-smoothstep(2.0,2.52,_clock))
-	_stiffles.rotation.y = .31+.51*look-.16*recoil
-	_stiffles.position.x = STIFFLES_HOME-.10*recoil
+	# The two ledge-hops are intentionally small. Landings always return to
+	# the same crown plane of the sandstone wordmark, never off the edge.
+	var goat_hop := _cap_hop(2.28,.56)
+	var llama_hop := _cap_hop(4.29,.59)
+	var prance := smoothstep(5.52,5.85,_clock)*(1.0-smoothstep(6.82,7.15,_clock))
+	var attention := smoothstep(.0,.53,_clock)*(1.0-smoothstep(1.9,2.26,_clock))
+	var wiggle := sin((_clock-5.42)*11.0)*prance
+	_stiffles.position = Vector3(STIFFLES_HOME + goat_hop*.078 + wiggle*.042,LETTER_Y+goat_hop*.39,LETTER_Z + .061*goat_hop + .030*wiggle)
+	_larry.position = Vector3(LARRY_HOME - llama_hop*.096 - wiggle*.038,LETTER_Y+llama_hop*.33,LETTER_Z - .043*llama_hop - .03*wiggle)
+	_stiffles.rotation.y = .18+.24*attention+.059*wiggle + .10*goat_hop
+	_larry.rotation.y = -.15-.32*attention-.048*wiggle-.11*llama_hop
+	_jar.rotation.z = sin(_clock*18.)*goat_hop*.14
+	_jar.position.x = 3.28+.06*goat_hop
+	_follow_title_players(dt)
+	_frame_camera(1.0)
 	for i in _motes.size():
 		var p := fposmod(_clock*.31+float(i)/_motes.size(),1.)
 		var s := sin(p*PI)
 		_motes[i].scale = Vector3.ONE*s*(.52+float(i%3)*.27)
 		_motes[i].position = Vector3(3.28+.49*sin(p*4.+i), .49+p*1.3,
 				1.64+.32*cos(p*4.8+i))
+
+func _cap_hop(begin: float, span: float) -> float:
+	var t := clampf((_clock-begin)/span,0.0,1.0)
+	return sin(t*PI)
+
+func _follow_title_players(dt: float) -> void:
+	var midpoint := (_stiffles.position+_larry.position)*.5
+	var mark_center := Vector3((STIFFLES_HOME+LARRY_HOME)*.5,LETTER_Y,LETTER_Z)
+	var offset := midpoint-mark_center
+	var goal := Vector3(clampf(offset.x,-.38,.38)*.35,clampf(offset.y,-.7,.52)*.21,clampf(offset.z,-.75,.77)*.19)
+	_carrier_track = _carrier_track.lerp(goal,1.0-exp(-2.25*dt))
 
 func _title_sculpture(parent: Node3D) -> void:
 	var words := MeshInstance3D.new()
@@ -599,15 +627,18 @@ void fragment() {
 	var stamps := MultiMesh.new()
 	stamps.transform_format = MultiMesh.TRANSFORM_3D
 	stamps.mesh = grass_mesh
-	stamps.instance_count = 352
-	for i in 352:
+	stamps.instance_count = 544
+	for i in 544:
 		var theta := TAU*float(i%176)/176.+rng.randf_range(-.047,.047)
 		var radius := rng.randf_range(.72,.925) if i<176 else rng.randf_range(.55,.86)
 		var at := Vector3(3.16+cos(theta)*4.48*radius,.008,sin(theta)*2.98*radius)
+		if i>=352:
+			var outer := rng.randf_range(1.01,2.65)
+			at = Vector3(3.16+cos(theta)*4.54*outer,0.,sin(theta)*3.22*outer)
+		at.y = _hill_height(at.x,at.z)+.035
 		var f := rng.randf_range(.44,1.28)
-		# Shorter and lighter at the front so the gilded letters stay readable.
 		if at.z>1.64 and at.x>-.06 and at.x<6.67:
-			f *= .48
+			f *= .48 if at.z<3.2 else .9
 		var basis := Basis(Vector3.UP,rng.randf_range(0.,TAU)).scaled(Vector3.ONE*f)
 		stamps.set_instance_transform(i,Transform3D(basis,at))
 	var batch := MultiMeshInstance3D.new()
@@ -689,57 +720,83 @@ func _summit_snow(parent: Node3D) -> void:
 	_ground_flurry.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(_ground_flurry)
 
+func _hill_height(x: float, z: float) -> float:
+	var dx := x-3.25
+	var radial := Vector2(dx/7.3,(z+.45)/4.8).length()
+	var slope := maxf(0.,radial-.82)
+	var contour := .57*sin(dx*.34-z*.27)*cos(z*.27)+.45*sin(dx*.21+z*.49)+.54*cos(dx*.32+z*.16)
+	return -2.11*pow(slope,1.33)+contour*smoothstep(0.0,1.27,slope)
+
 func _cliff(parent: Node3D) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 4511
-	var rings: Array[PackedVector3Array] = []
-	for j in 4:
-		var ring := PackedVector3Array()
-		for i in 19:
-			var angle := TAU*float(i)/19.
-			var rib := 1. + rng.randf_range(-.075,.08)
-			var scale_factor: float = [1.0,1.055,.92,.72][j]
-			ring.append(Vector3(3.16+cos(angle)*4.48*rib*scale_factor + float(j)*.21,
-				[0.,-.54,-1.6,-4.0][j] + (0.0 if j==0 else rng.randf_range(-.21,.21)),
-				sin(angle)*2.98*rib*scale_factor-float(j)*.14))
-		rings.append(ring)
-	var art := SurfaceTool.new()
-	art.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rock := Color("#655565")
-	var shadow := Color("#242739")
-	for i in 19:
-		var j := (i+1)%19
-		var snow := Color("#e4d3c2").lerp(Color("#b6cddf"),rng.randf_range(.22,.78))
-		_face(art,Vector3(3.16,0.,0.),rings[0][i],rings[0][j],snow)
-		for k in 3:
-			var color := snow.darkened(.25) if k==0 and i%4!=0 else rock.lerp(shadow,rng.randf_range(.05,.7))
-			_face(art,rings[k][i],rings[k+1][i],rings[k][j],color)
-			_face(art,rings[k][j],rings[k+1][i],rings[k+1][j],color.darkened(.13))
-	art.generate_normals()
+	# One broad continuous massif, not an overhanging island. It fills the
+	# foreground out to the camera and falls away below the distant ranges.
+	const SIDE_X := 67
+	const SIDE_Z := 65
+	const STEP := 1.25
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
+	vertices.resize(SIDE_X*SIDE_Z)
+	normals.resize(vertices.size())
+	colors.resize(vertices.size())
+	var snow := Color("#e0d9d3")
+	var granite := Color("#7e7b87")
+	for j in SIDE_Z:
+		for i in SIDE_X:
+			var x := 3.22 + (i-33)*STEP
+			var z := (j-32)*STEP
+			var y := _hill_height(x,z)
+			var dx := (_hill_height(x+.17,z)-_hill_height(x-.17,z))/.34
+			var dz := (_hill_height(x,z+.17)-_hill_height(x,z-.17))/.34
+			var k := j*SIDE_X+i
+			vertices[k] = Vector3(x,y,z)
+			normals[k] = Vector3(-dx,1.,-dz).normalized()
+			colors[k] = snow.lerp(granite,.37*smoothstep(.18,1.15,Vector2(dx,dz).length()))
+			if i+1<SIDE_X and j+1<SIDE_Z:
+				indices.append_array(PackedInt32Array([k,k+1,k+SIDE_X+1,k,k+SIDE_X+1,k+SIDE_X]))
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX]=vertices
+	arr[Mesh.ARRAY_NORMAL]=normals
+	arr[Mesh.ARRAY_COLOR]=colors
+	arr[Mesh.ARRAY_INDEX]=indices
+	var hill := ArrayMesh.new()
+	hill.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arr)
 	var ground := MeshInstance3D.new()
-	ground.mesh = art.commit()
+	ground.name = "ContinuousTitleHill"
+	ground.mesh = hill
 	_peak_ground = _cliff_material()
 	ground.material_override = _peak_ground
 	parent.add_child(ground)
-	# Rough, low rim stones; the actual actors are unobstructed.
-	for i in 17:
-		var at := TAU*float(i)/17.
-		var point := Vector3(3.06 + cos(at)*4.02, -.105, sin(at)*2.48)
-		if point.z > .45 and point.x > .7:
-			continue
-		var stone := MeshInstance3D.new()
-		var rock_mesh := SphereMesh.new()
-		rock_mesh.radial_segments = 5
-		rock_mesh.rings = 2
-		stone.mesh = rock_mesh
-		var stone_mat := StandardMaterial3D.new()
-		stone_mat.albedo_color = Color("#697385").lerp(Color("#908783"),rng.randf())
-		stone_mat.roughness = .92
-		stone.material_override = stone_mat
-		stone.scale = Vector3(.54,.32,.48)*rng.randf_range(.52,2.0)
-		stone.position = point
-		stone.rotation = Vector3(.14,at,.19)
-		parent.add_child(stone)
+	_observed_ground = ground
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4511
+	var rock_mat := StandardMaterial3D.new()
+	rock_mat.albedo_color = Color("#737c87")
+	rock_mat.roughness = .92
+	var rock_mesh := SphereMesh.new()
+	rock_mesh.radial_segments = 6
+	rock_mesh.rings = 3
+	var scatter := MultiMesh.new()
+	scatter.transform_format = MultiMesh.TRANSFORM_3D
+	scatter.use_colors = true
+	scatter.mesh = rock_mesh
+	scatter.instance_count = 27
+	for i in 27:
+		var theta := TAU*float(i)/27.+rng.randf_range(-.23,.25)
+		var r := rng.randf_range(1.05,2.16)
+		var x := 3.18 + cos(theta)*5.9*r
+		var z := sin(theta)*3.7*r
+		var size := Vector3(.73,.45,.52)*rng.randf_range(.47,2.1)
+		var up := Basis.from_euler(Vector3(.12,theta,.13)).scaled(size)
+		scatter.set_instance_transform(i,Transform3D(up,Vector3(x,_hill_height(x,z)-size.y*.15,z)))
+		scatter.set_instance_color(i,Color.WHITE.lerp(Color("#9aa0b4"),rng.randf()))
+	var stones := MultiMeshInstance3D.new()
+	stones.name = "EmbeddedSummitScree"
+	stones.multimesh = scatter
+	stones.material_override = rock_mat
+	parent.add_child(stones)
 
 func _face(s: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, shade: Color) -> void:
 	s.set_color(shade)
@@ -753,6 +810,7 @@ func _cliff_material() -> ShaderMaterial:
 shader_type spatial;
 render_mode cull_disabled;
 varying vec3 local_p;
+varying vec3 hill_n;
 uniform float hoof_disturbance_0=0.;
 uniform float hoof_disturbance_1=0.;
 float hash(vec2 p) { return fract(sin(dot(p,vec2(120.0,317.0)))*43758.5); }
@@ -772,14 +830,19 @@ float tracks(vec2 p,vec2 at,float yaw) {
 	return max(max(cloven(p,at+along*.30+across*.20,yaw),cloven(p,at+along*.30-across*.20,yaw)),
 		max(cloven(p,at-along*.28+across*.20,yaw),cloven(p,at-along*.28-across*.20,yaw)));
 }
-void vertex(){ local_p=VERTEX; }
+void vertex(){ local_p=VERTEX; hill_n=NORMAL; }
 void fragment() {
 	vec3 base = pow(max(COLOR.rgb,vec3(.002)),vec3(2.1));
-	float snow = smoothstep(-.40,-.02,local_p.y);
+	float shelf = smoothstep(-.42,-.015,local_p.y);
+	float ledge = smoothstep(.70,.966,normalize(hill_n).y);
+	float weather = grit(local_p.xz*.49);
+	float snow=clamp(shelf + (1.-shelf)*smoothstep(.16,.79,ledge*.78+weather*.34),0.,1.);
 	float fine = grit(local_p.xz*43. + local_p.y*18.0);
 	float ridge = grit(vec2(local_p.x * 2.7+local_p.z*3.7, local_p.y*10.4));
 	float large = grit(local_p.xz*2.2);
-	float worn = smoothstep(.48,.79,large)*smoothstep(.45,.92,local_p.z);
+	float worn = smoothstep(.52,.80,large)*smoothstep(.91,2.06,local_p.z);
+	float rock_chip = grit(vec2(local_p.x*3.2+local_p.z*4.3,local_p.z*4.8-local_p.y*1.1));
+	base = mix(vec3(.18,.19,.23)*(0.64+rock_chip*.66),base,snow);
 	float grit_amount = mix(.21,.09,snow);
 	base = mix(base,vec3(.45,.42,.39),worn*snow*.47);
 	float print = tracks(local_p.xz,vec2(1.20,2.11),.38)*hoof_disturbance_0+

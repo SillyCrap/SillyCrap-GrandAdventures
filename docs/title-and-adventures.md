@@ -1,7 +1,9 @@
 # Title screen and local adventures
 
 At launch, the title's independent Godot viewport shows a 2.18-second
-cliffside camera move that rises from frosted meadow grass to the ledge.
+camera reveal that rises gently out of the snow grass on a continuous
+82 × 80 m summit. The dolly keeps following both characters playing
+across the letters after the menu appears.
 Stiffles and Larry kick up powder and leave cloven prints before hopping
 onto beveled sandstone title letters. Loose snow skims the ground. The
 wordmark uses the existing Cloud Dock rock scan for pitting and relief;
@@ -37,13 +39,22 @@ are added.
 
 ## Title theme
 
-**Two Friends, One Bad Idea** is an original 16-bar instrumental in 6/8:
-a mallet melody, plucked strings and a woodwind answer phrase. Its
-17.14-second loop continues in title Settings, follows the **Music** and
-master volume sliders, and stops on entering gameplay. The source score
-and offline synthesizer are in `tools/title/render_title_theme.py`.
-`title_theme_qa.gd` verifies the loop setting, independent volume bus,
-pause-menu behavior and disposal through the actual game scene.
+**Beyond the Ridgeline** is an original 30-second title score with
+bowed strings, horn, flute and restrained drums. It plays quietly
+(-11 dB relative to the asset, before the player’s volume settings),
+continues in title Settings and stops on entering gameplay. Source:
+`tools/title/render_hilltop_theme.py`.
+
+**Two Friends, One Bad Idea**, the earlier bouncy theme, now plays from
+Officer Brock’s moving Honey Patrol wagon instead of the title screen.
+It is a soft positional source (-21 dB ceiling), fades before 24 m,
+and stops when parked. Each local player's distance is evaluated
+independently. The shared speaker mix uses the strongest nearby gain
+once, so Player 2 can hear it without Player 1 and nearby seats do not
+stack volume. Remote players do not start the local radio. Both
+songs obey the independent **Music** and master-volume controls.
+`title_theme_qa.gd` and `patrol_theme_qa.gd` verify the sources in the
+actual game scenes, including fade, second-seat audibility, no stacking, mute and title/game transitions.
 
 ## Validation
 

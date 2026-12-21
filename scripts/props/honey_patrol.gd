@@ -16,6 +16,10 @@ const SHAFT := 3.7                   # the yak walks this far ahead of the wagon
 const PACE := 1.5                    # m/s on patrol
 const PARK_AT := 3.0                 # (metres along the loop: at the top of the street, by the gate)
 const BEAT := Vector2(70.0, 110.0)   # how long they stay parked (s)
+const RADIO_RANGE := 24.0            # the tune is a prop on the real wagon, not a town-wide music bed
+const RADIO_VOLUME_DB := -21.0
+const RADIO_THEME := "res://assets/music/two_friends_one_bad_idea.ogg"
+
 
 var main
 var wagon: Node3D
@@ -27,7 +31,9 @@ var phase := "beat"                  # beat, boarding, patrol
 var phase_until := 0.0
 var clock := 0.0
 var loops := 0                       # (tests)
-var _len: Array = []                 # cumulative lengths along the loop
+var _len: Array = []
+var patrol_radio: AudioStreamPlayer
+var _radio_mix := 0.0                 # cumulative lengths along the loop
 
 
 func build(main_, cop_: Npc, yak_: Npc) -> HoneyPatrol:
@@ -45,6 +51,7 @@ func build(main_, cop_: Npc, yak_: Npc) -> HoneyPatrol:
 	seat = Node3D.new(); seat.name = "Seat"
 	seat.position = Vector3(-LENGTH * 0.36, LENGTH * 0.26, 0.0)          # up front, on the driver's bench
 	wagon.add_child(seat)
+	_add_patrol_radio()
 	_place()
 	if cop:
 		cop.home = wagon.position + Vector3(0, 0, 3.0)
@@ -132,9 +139,50 @@ func _physics_process(dt: float) -> void:
 			if fposmod(before - PARK_AT, total()) > fposmod(s - PARK_AT, total()):   # back round at the stand
 				park()
 			_place()
+	_tick_radio(dt)
 	yak.extra["pull_to"] = at(s + SHAFT)
 	var ahead := at(s + SHAFT + 1.0) - at(s + SHAFT)
 	yak.extra["face"] = atan2(ahead.x, ahead.z)
+
+
+func _add_patrol_radio() -> void:
+	patrol_radio = AudioStreamPlayer.new()
+	patrol_radio.name = "PatrolWagonRadio"
+	patrol_radio.bus = &"Music"
+	patrol_radio.volume_db = -70.0
+	patrol_radio.max_polyphony = 1
+	wagon.add_child(patrol_radio)
+
+
+func _tick_radio(dt: float) -> void:
+	if not is_instance_valid(patrol_radio):
+		return
+	var target := 0.0
+	if phase == "patrol" and main.is_playing() and not main.guest:
+		# The speakers are shared, but each local seat has an independent
+		# distance check. Use one mono/stereo stream at the strongest local
+		# gain rather than stacking copies or favoring seat 1's 3D listener.
+		var source_at := wagon.to_global(Vector3(-.81,1.06,.19))
+		for pl in main.players:
+			if pl.remote or pl.leaving or not is_instance_valid(pl.pet):
+				continue
+			var d: float = source_at.distance_to(pl.pet.global_position)
+			target = maxf(target, 1.0 - smoothstep(7.0, RADIO_RANGE, d))
+	_radio_mix = move_toward(_radio_mix,target,dt*(2.9 if target > _radio_mix else 2.2))
+	if _radio_mix > .012:
+		if patrol_radio.stream == null:
+			var source := load(RADIO_THEME) as AudioStreamOggVorbis
+			if source == null:
+				return
+			var loop := source.duplicate() as AudioStreamOggVorbis
+			loop.loop = true
+			patrol_radio.stream = loop
+		if not patrol_radio.playing:
+			patrol_radio.play()
+		patrol_radio.volume_db = RADIO_VOLUME_DB + linear_to_db(_radio_mix)
+	elif patrol_radio.playing:
+		patrol_radio.stop()
+		patrol_radio.stream = null # parked and unvisited routes don't retain another decoder
 
 
 ## Brock's up on the seat: off they go.
