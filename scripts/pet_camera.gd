@@ -43,6 +43,7 @@ var arm: SpringArm3D
 var cam: Camera3D
 var ahead := Vector3.ZERO
 const LANTERN_AIR = preload("res://scripts/props/lantern_air.gd")
+const BEE_VIEW := preload("res://scripts/bee_latis_view_access.gd")
 const BANTER := preload("res://scripts/companion_banter.gd")
 var _banter: CanvasLayer
 var _banter_check := 0.0
@@ -117,6 +118,7 @@ var _gloom_blend := 0.0
 func _snowfall() -> void:
 	var layer := LANTERN_AIR.private_layer(prefix)
 	cam.cull_mask = (cam.cull_mask & ~LANTERN_AIR.PRIVATE_MASK) | layer
+	cam.set_cull_mask_value(BEE_VIEW.LAYER, false)
 	# Tighter staggered depth bands read denser without more active flakes.
 	flakes = _flakes(252, Vector3(11.5, 1.9, 11.5), 0.061, 1.22)
 	flakes.position.y = 6.6
@@ -418,7 +420,12 @@ func _target_for_render() -> Vector3:
 	return _previous_target.lerp(_current_target, Engine.get_physics_interpolation_fraction())
 
 
+func sync_bee_latis_view() -> void:
+	BEE_VIEW.apply_view(cam,target)
+
+
 func _process(dt: float) -> void:
+	sync_bee_latis_view()
 	if not is_instance_valid(target):
 		return
 	if not active:

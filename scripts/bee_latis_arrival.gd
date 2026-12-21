@@ -5,6 +5,7 @@ const WORKERS := preload("res://scripts/bog_reed_bees.gd")
 const CHIMES := preload("res://scripts/cloud_berth_chimes.gd")
 const RED := Color("#aa482c")
 const CEDAR := Color("#68402d")
+const BEE_VIEW := preload("res://scripts/bee_latis_view_access.gd")
 const BRIDGE := preload("res://scripts/grand_bee_latis_arrival.gd")
 const PLAZA := Vector3(0,-5.77,-43.7)
 const BALCONIES := [Vector3(-26,-3.82,-43.7),Vector3(26,-2.22,-43.7)]
@@ -56,6 +57,18 @@ func _ready() -> void:
 		node.visibility_range_end = 154.0
 		node.visibility_range_end_margin = 8.0
 
+	# Far backdrop nodes have their own camera-local visibility gate and
+	# depth; don't apply the nearby architecture's draw range to them.
+	add_to_group(BEE_VIEW.GROUP)
+	var massif := preload("res://scripts/bee_latis_massif.gd").new()
+	add_child(massif)
+	for mesh: GeometryInstance3D in massif.find_children("*","GeometryInstance3D",true,false):
+		mesh.layers = BEE_VIEW.MASK
+	var wrap := preload("res://scripts/bee_latis_cloud_wrap.gd").new()
+	wrap.name = "HoneyCloudWrap"
+	wrap.layers = BEE_VIEW.MASK
+	add_child(wrap)
+
 func _lookout() -> void:
 	_deck(Vector3(0,0,-0.14),Vector2(10,4.38))
 	_island(Vector3(0,-0.57,1),Vector2(9.0,10.0),17,8)
@@ -63,13 +76,26 @@ func _lookout() -> void:
 		_guard(Vector3(side*1.88,0,-2.3),Vector3(side*5,0,-2.3))
 		_guard(Vector3(side*5,0,-2.3),Vector3(side*5,0,2))
 		_guard(Vector3(side*5,0,2),Vector3(side*2.14,0,2))
-		for i in 6:
-			var foot := Vector3(side*(7.6+0.56*sin(i)),i*2.84-3.0,7.95+cos(i))
-			_shaft(_rock,foot,Vector2(4.9,8.6),4.92,STONE.darkened(0.09+0.1*sin(i)),0.91,8)
+		# Eroded cliff sill around the real arch instead of six stacked
+		# octagonal drums. The stone never crosses the travel opening.
+		for i in 4:
+			var x:=side*(5.15+float(i)*1.60)
+			var near:=Vector3(x,-1.76,3.8+float(i)*1.40)
+			var top:=near+Vector3(side*(.39*sin(i*1.13)),9.8+float(i)*1.59,3.4+float(i)*.36)
+			var foot:=_ring(near,Vector2(2.15+float(i)*.27,3.1),8, float(i)*.54)
+			var shoulder:=_ring(near.lerp(top,.68),Vector2(1.92+float(i)*.25,2.7),8,float(i)*.54)
+			var crown:=_ring(top,Vector2(1.24+float(i)*.21,2.03),8,float(i)*.54)
+			var earth:=Color("#9b7956").darkened(.10+.085*sin(float(i)*2.2+side))
+			_walls(_rock,foot,shoulder,earth,67+i)
+			_walls(_rock,shoulder,crown,earth.darkened(.10),79+i)
+			_cap(_rock,top+Vector3.UP*.72,crown,earth.lightened(.03))
 		_beam(_built,Vector3(side*3.26,0,0),Vector3(side*3.26,6.3,0),0.61,0.56,RED)
 		_beam(_built,Vector3(side*3.26,3.67,0),Vector3(side*1.2,5.68,0),0.29,0.32,CEDAR)
 		add_child(HangingLantern.new().build(Vector3(side*2.47,4.45,-0.39),0.85,true))
-	_shaft(_rock,Vector3(0,5.82,7),Vector2(11,9),6.6,STONE,0.89,9)
+	var base:=_ring(Vector3(0.,5.86,6.05),Vector2(8.5,4.1),9,.33)
+	var crown:=_ring(Vector3(.67,12.9,10.23),Vector2(6.7,3.3),9,.33)
+	_walls(_rock,base,crown,Color("#9c805e"),325)
+	_cap(_rock,Vector3(-1.,14.4,10.8),crown,Color("#9d8260"))
 	_beam(_built,Vector3(-6.6,5.75,0),Vector3(6.6,5.75,0),0.86,0.56,CEDAR)
 	_beam(_built,Vector3(-2.45,4.55,1.64),Vector3(2.45,4.55,1.64),0.49,0.62,CEDAR)
 	_label("BEE CAVE",Vector3(0,4.52,1.35),true)
