@@ -40,7 +40,7 @@ func layout() -> void:
 			glaze[1]+=1
 		elif q.y >= 13.0:
 			glaze[0]+=1
-	assert(city.honey_glazed_homes == 12 and city.honey_glazed_roofs >= 40 and city.honey_glazed_rocks >= 16)
+	assert(city.honey_glazed_homes == 12 and city.honey_glazed_roofs >= 40 and city.honey_glazed_rocks == 36)
 	assert(glaze[0] > 3000 and glaze[1] > 1300 and fluid.mesh.get_surface_count()==1)
 	print("HONEY DISTRICT GLAZE PASS: ",city.honey_glazed_homes," homes, ",city.honey_glazed_roofs,
 		" roof tiers, ",city.honey_glazed_rocks," rocks or islands, ",glaze," translucent mesh samples")
@@ -103,6 +103,10 @@ func captures(out: String) -> void:
 	cam.look_at_from_position(Vector3(-4.1,-2.1,-28.2),Vector3(-2.0,-2.5,-49.5))
 	await frames()
 	assert(root.get_texture().get_image().save_jpg(out.path_join("Bee-latis - Honey on Homes and Eaves.jpg"),.95)==OK)
+	cam.fov=61.0
+	cam.look_at_from_position(Vector3(4.9,2.5,-15.0),Vector3(1.2,5.9,7.1))
+	await frames()
+	assert(root.get_texture().get_image().save_jpg(out.path_join("Bee-latis - Glazed Cave Shoulders.jpg"),.95)==OK)
 	game.free()
 
 func frames()->void:

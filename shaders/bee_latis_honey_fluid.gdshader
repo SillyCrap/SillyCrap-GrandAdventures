@@ -72,7 +72,7 @@ void fragment() {
 		float lane = UV.x;
 		float gloss = syrup(vec2(lane*14.0+UV2.x,down*7.5-t*.43));
 		float weight = home_glaze ? mix(1.0,.43,down) :
-			smoothstep(.01,.18,lane)*(1.0-smoothstep(.82,.99,lane))
+			smoothstep(.01,.14,lane)*(1.0-smoothstep(.86,.99,lane))
 				*smoothstep(.0,.12,down)*(1.0-smoothstep(.79,1.0,down));
 		if (weight < .04) {
 			discard;
@@ -83,7 +83,7 @@ void fragment() {
 		ROUGHNESS = mix(.21,.07,weight*(.35+.36*thread));
 		SPECULAR = .60*weight;
 		EMISSION = mix(amber,gold,.65)*weight*(.06+.12*thread+.11*rim);
-		transmission = mix(1.0,.56-.17*gloss,weight);
+		transmission = mix(1.0,(home_glaze ? .56 : .49)-.17*gloss,weight);
 		filter_tint = mix(vec3(1.0),vec3(1.0,.81,.47),weight);
 	} else if (wash) {
 		float down = UV.y-11.0;

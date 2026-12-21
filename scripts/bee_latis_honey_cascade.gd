@@ -104,7 +104,7 @@ static func _coil_vertex(st: SurfaceTool, foot: Vector3, width: float, seed: int
 
 # A shallow continuous meniscus instead of a polygon cap and separate skirt.
 # The visible shoulder rolls under itself; the center stays at the impact height.
-static func catch_pool(st: SurfaceTool, origin: Vector3) -> void:
+static func catch_pool(st: SurfaceTool, origin: Vector3, crown: PackedVector3Array) -> void:
 	const PROFILE := [
 		Vector2(0.0,.39),Vector2(.38,.39),Vector2(.76,.39),Vector2(.91,.393),
 		Vector2(.96,.387),Vector2(.986,.374),Vector2(.999,.347),Vector2(1.0,.315),
@@ -118,32 +118,38 @@ static func catch_pool(st: SurfaceTool, origin: Vector3) -> void:
 			var a := TAU*float(i)/SIDES
 			var b := TAU*float((i+1)%SIDES)/SIDES
 			if j>0:
-				_pool_vertex(st,origin,a,PROFILE[j],j)
-				_pool_vertex(st,origin,b,PROFILE[j+1],j+1)
-				_pool_vertex(st,origin,b,PROFILE[j],j)
+				_pool_vertex(st,origin,crown,a,PROFILE[j],j)
+				_pool_vertex(st,origin,crown,b,PROFILE[j+1],j+1)
+				_pool_vertex(st,origin,crown,b,PROFILE[j],j)
 			if j<PROFILE.size()-2:
-				_pool_vertex(st,origin,a,PROFILE[j],j)
-				_pool_vertex(st,origin,a,PROFILE[j+1],j+1)
-				_pool_vertex(st,origin,b,PROFILE[j+1],j+1)
+				_pool_vertex(st,origin,crown,a,PROFILE[j],j)
+				_pool_vertex(st,origin,crown,a,PROFILE[j+1],j+1)
+				_pool_vertex(st,origin,crown,b,PROFILE[j+1],j+1)
 	st.set_smooth_group(-1)
 	st.set_uv(Vector2.ZERO)
 
 
-static func _pool_vertex(st: SurfaceTool, origin: Vector3, angle: float, profile: Vector2, row: int) -> void:
+static func _pool_vertex(st: SurfaceTool, origin: Vector3, crown: PackedVector3Array, angle: float, profile: Vector2, row: int) -> void:
 	st.set_uv(Vector2(0.0,float(row)*.060))
 	st.set_color(Color(1.0,.71,.23))
-	st.add_vertex(_rim_point(origin, angle, profile.x, profile.y))
+	st.add_vertex(_rim_point(origin,crown,angle,profile.x,profile.y))
 
 
-static func _rim_point(origin: Vector3, angle: float, radius: float, height: float) -> Vector3:
+# The wet perimeter is derived from the actual island's top ring rather
+# than from an ellipse; undercut facets stay exposed and the pool stays
+# at landing height at its center. Sector rotation matches _island().
+static func _rim_point(origin: Vector3, crown: PackedVector3Array,
+		angle: float, radius: float, height: float) -> Vector3:
 	var phase := .55 if origin.x < 0.0 else 2.44
-	var wobble := 1.0+.115*sin(angle*2.0+phase)+.091*cos(angle*3.0-phase)
-	wobble += .052*sin(angle*5.0+phase)+.021*cos(angle*8.0)
-	var swell := (.022*sin(angle*5.0+phase)+.012*cos(angle*9.0))*smoothstep(.81,1.0,radius)
-	var spread := Vector3(cos(angle)*3.408,0.0,sin(angle)*3.117)*radius*wobble
-	spread.x += .28*radius*radius*cos(phase)
-	spread.z += .22*radius*radius*sin(phase)
-	return origin+spread+Vector3.UP*(height+swell)
+	var q := fposmod((angle-.31)/TAU,1.0)*crown.size()
+	var f := floori(q)
+	var cliff := crown[f].lerp(crown[(f+1)%crown.size()],q-float(f))
+	# Wet crevices reach the rim; exposed shoulder facets hold the drier gaps.
+	var spread := radius*(.94+.055*sin(angle*3.0+phase)+.031*cos(angle*7.0-phase))
+	var p := origin.lerp(cliff,spread)
+	var swell := (.018*sin(angle*5.0+phase)+.010*cos(angle*9.0))*smoothstep(.80,1.0,radius)
+	p.y = origin.y + height + (cliff.y-origin.y-.24)*smoothstep(.46,1.0,radius)+swell
+	return p
 
 
 # A wide sticky wash on the rock, with thicker outlets tearing into slow drops.
@@ -159,7 +165,7 @@ static func overflow(st: SurfaceTool, bowl: Vector3, rims: Array[PackedVector3Ar
 		var angle := .31 + TAU * (facet+f)/13.0
 		var outward := Vector3(cos(angle),0,sin(angle))
 		var edge := (rims[0][(facet+1)%13]-rims[0][facet]).slide(Vector3.UP).normalized()
-		var sill := _rim_point(bowl,angle,.981,.408)
+		var sill := _rim_point(bowl,rims[0],angle,.981,.408)
 		var crown := rims[0][facet].lerp(rims[0][facet+1],f)
 		var ledge := rims[1][facet].lerp(rims[1][facet+1],f*.72+.10)
 		var shoulder := rims[2][facet].lerp(rims[2][facet+1],f*.66+.16)
@@ -244,6 +250,15 @@ static func _face(upper: PackedVector3Array, lower: PackedVector3Array, side: fl
 	return upper[n]*(1.0-t)+lower[f]*(1.0-s)+lower[n]*(s+t-1.0)
 
 
+static func _face_normal(upper: PackedVector3Array, lower: PackedVector3Array,
+		side: float, t: float, outward: Vector3) -> Vector3:
+	var f := floori(side)
+	var n := (f+1)%upper.size()
+	var left := upper[f] if side-float(f)+t <= 1.0 else lower[n]
+	var fit := (upper[n]-left).cross(lower[f]-left).normalized()
+	return fit if fit.dot(outward)>=0.0 else -fit
+
+
 static func _wash(st: SurfaceTool, bowl: Vector3, rims: Array[PackedVector3Array], seed: float) -> void:
 	const ACROSS := 48
 	const DOWN := 26
@@ -263,10 +278,10 @@ static func _wash_vertex(st: SurfaceTool, bowl: Vector3, rims: Array[PackedVecto
 	var radial := .31 + TAU*side/13.0
 	var outward := Vector3(cos(radial),0.0,sin(radial))
 	var p := rims[0][f].lerp(rims[0][f+1],(side-floorf(side)))
-	var lip := _rim_point(bowl,radial,.978,.405)
+	var lip := _rim_point(bowl,rims[0],radial,.978,.405)
 	if v < .25:
 		var start := lip.lerp(bowl+Vector3.UP*.394,.072+.032*sin(u*26.0+seed))
-		var crest := p + outward*(.094+.021*sin(u*45.0+.25*18.0))
+		var crest := p + _face_normal(rims[0],rims[1],side,0.0,outward)*(.032+.012*sin(u*45.0+.25*18.0))
 		crest.y = maxf(lip.y,p.y)+.066
 		var control := lip + Vector3.UP*.073
 		var across := v/.25
@@ -279,7 +294,8 @@ static func _wash_vertex(st: SurfaceTool, bowl: Vector3, rims: Array[PackedVecto
 		var h := (v-.25)/.75 * skirt
 		var tier := mini(1,floori(h))
 		p = _face(rims[tier],rims[tier+1],side,h-float(tier))
-		p += outward*(.094+.021*sin(u*45.0+v*18.0)) + Vector3.UP*(.066*(1.0-smoothstep(.25,.38,v)))
+		var normal := _face_normal(rims[tier],rims[tier+1],side,h-float(tier),outward)
+		p += normal*(.032+.012*sin(u*45.0+v*18.0)) + Vector3.UP*(.066*(1.0-smoothstep(.25,.38,v)))
 		if v < .37:
 			p.y += maxf(0.0,lip.y-rims[0][f].lerp(rims[0][f+1],(side-floorf(side))).y)*(
 				1.0-smoothstep(.25,.37,v))
@@ -324,14 +340,14 @@ static func rock_glaze(st: SurfaceTool, rims: Array[PackedVector3Array], seed: f
 		broad: bool) -> void:
 	st.set_smooth_group(6)
 	var n := rims[0].size()
-	for lane in (3 if broad else 2):
-		var facet := posmod(roundi(float(n)*(.19+float(lane)*.29))
+	for lane in (4 if broad else 3):
+		var facet := posmod(roundi(float(n)*(.19+float(lane)*.242))
 			+ (0 if lane==0 else roundi(seed)%2),n)
 		var a := rims[0][facet]
 		var b := rims[0][(facet+1)%n]
 		var normal := Vector3.UP.cross((b-a).slide(Vector3.UP)).normalized()
 		var center := float(facet) + .45+.18*sin(seed+lane*4.07)
-		var span := minf(.81,lerpf(.44,.69,.5+.5*sin(seed*.47+lane*2.7)))
+		var span := lerpf(.68,1.19,.5+.5*sin(seed*.47+lane*2.7)) if broad else lerpf(.48,.88,.5+.5*cos(seed+lane))
 		for row in 12:
 			for col in 14:
 				for corner in [Vector2i(0,0),Vector2i(1,1),Vector2i(1,0),
@@ -344,8 +360,9 @@ static func rock_glaze(st: SurfaceTool, rims: Array[PackedVector3Array], seed: f
 					var h := v*scallop*max_drop
 					var tier := mini(rims.size()-2,floori(h))
 					var p := _face(rims[tier],rims[tier+1],q,h-float(tier))
-					var lift := (.043+.025*sin(u*14.0+v*6.3))*sin(PI*u)
-					p += normal*(.035+lift) + Vector3.UP*(.032*(1.0-v))
+					var fit := _face_normal(rims[tier],rims[tier+1],q,h-float(tier),normal)
+					var lift := (.019+.010*sin(u*14.0+v*6.3))*sin(PI*u)
+					p += fit*(.022+lift)
 					_district_vertex(st,p,u,v,15.0,seed+lane)
 	st.set_smooth_group(-1)
 	st.set_uv(Vector2.ZERO)

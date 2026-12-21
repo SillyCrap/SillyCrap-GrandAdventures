@@ -91,6 +91,8 @@ func _lookout() -> void:
 			_walls(_rock,foot,shoulder,earth,67+i)
 			_walls(_rock,shoulder,crown,earth.darkened(.10),79+i)
 			_cap(_rock,top+Vector3.UP*.72,crown,earth.lightened(.03))
+			HONEY_FINISH.rock_glaze(_fall,[crown,shoulder,foot], 97.0+side*11.0+float(i)*7.0,true)
+			honey_glazed_rocks+=1
 		_beam(_built,Vector3(side*3.26,0,0),Vector3(side*3.26,6.3,0),0.61,0.56,RED)
 		_beam(_built,Vector3(side*3.26,3.67,0),Vector3(side*1.2,5.68,0),0.29,0.32,CEDAR)
 		add_child(HangingLantern.new().build(Vector3(side*2.47,4.45,-0.39),0.85,true))
@@ -98,6 +100,8 @@ func _lookout() -> void:
 	var crown:=_ring(Vector3(.67,12.9,10.23),Vector2(6.7,3.3),9,.33)
 	_walls(_rock,base,crown,Color("#9c805e"),325)
 	_cap(_rock,Vector3(-1.,14.4,10.8),crown,Color("#9d8260"))
+	HONEY_FINISH.rock_glaze(_fall,[crown,base],112.0,false)
+	honey_glazed_rocks+=1
 	_beam(_built,Vector3(-6.6,5.75,0),Vector3(6.6,5.75,0),0.86,0.56,CEDAR)
 	_beam(_built,Vector3(-2.45,4.55,1.64),Vector3(2.45,4.55,1.64),0.49,0.62,CEDAR)
 	_label("BEE CAVE",Vector3(0,4.52,1.35),true)
@@ -223,17 +227,18 @@ func _skyline() -> void:
 		var bowl := p+Vector3(0,-18.1,1)
 		var rock_rings := _island(bowl,Vector2(4.26,3.82),6.3,6,true)
 		const HONEY := preload("res://scripts/bee_latis_honey_cascade.gd")
-		HONEY.catch_pool(_fall,bowl)
-		_wax_bowl_apron(bowl)
+		HONEY.catch_pool(_fall,bowl,rock_rings[0])
+		_wax_bowl_apron(rock_rings)
 		HONEY.overflow(_fall,bowl,rock_rings)
 
-func _wax_bowl_apron(at:Vector3) -> void:
+func _wax_bowl_apron(rings: Array[PackedVector3Array]) -> void:
 	# Real shallow cup-shaped wax cells on the outer stone, like a
 	# comb skirt under the overflowing rim. No meshes cross the pool.
 	for i in 5:
-		var x:=-1.31+float(i)*.655
-		var z:=3.21+.28*(1.0-absf(x)/1.40)
-		_wax_cell(at+Vector3(x,-.69-.10*cos(i*1.63),z),.31,.094,75+i*19)
+		var u := 3.38-float(i)*.40
+		var p := HONEY_FINISH._face(rings[0],rings[1],u,.63+.08*cos(i*1.63))
+		p.z += .071
+		_wax_cell(p,.26,.098,75+i*19)
 
 
 func _cloud_sea() -> void:

@@ -1,5 +1,6 @@
 extends SceneTree
 
+const HONEY := preload("res://scripts/bee_latis_honey_cascade.gd")
 const ARRIVAL := "res://scripts/bee_latis_arrival.gd"
 const MATERIAL := "res://shaders/bee_latis_honey_fluid.gdshader"
 const CENTERS := [Vector2(-5.25,-34.7),Vector2(8.05,-35.75)]
@@ -9,6 +10,7 @@ func _initialize() -> void:
 	run.call_deferred()
 
 func run() -> void:
+	check_rim_fit()
 	var city := load(ARRIVAL).new() as Node3D
 	city.process_mode = Node.PROCESS_MODE_DISABLED
 	root.add_child(city)
@@ -36,7 +38,7 @@ func run() -> void:
 			basin_vertices += 1
 			var side := 0 if vertices[i].x < 0.0 else 1
 			var candidate := vertices[i]
-			if absf(candidate.y-COLLISION_CATCH_Y[side]) < .6 and absf(candidate.z-CENTERS[side].y) < 3.5:
+			if absf(candidate.y-COLLISION_CATCH_Y[side]) < 1.4 and Vector2(candidate.x,candidate.z).distance_to(CENTERS[side]) < 5.4:
 				var row := roundi(uv[i].y/.060)
 				rounded_rows[side][row] = rounded_rows[side].get(row,0)+1
 				if row==7:
@@ -86,6 +88,20 @@ func run() -> void:
 	if OS.get_cmdline_user_args().size() > 0 and DisplayServer.get_name() != "headless":
 		await native(OS.get_cmdline_user_args()[0], fluid)
 	quit()
+
+func check_rim_fit() -> void:
+	var crown := PackedVector3Array()
+	for i in 13:
+		var a := .31 + TAU*float(i)/13.0
+		crown.append(Vector3(cos(a)*(3.8+.36*sin(i)),.30*sin(i*1.7),sin(a)*3.4))
+	for i in 13:
+		var a := .31 + TAU*(float(i)+.4)/13.0
+		var stone := crown[i].lerp(crown[(i+1)%13],.4)
+		var honey := HONEY._rim_point(Vector3.ZERO,crown,a,1.0,.315)
+		assert(Vector2(honey.x,honey.z).distance_to(Vector2(stone.x,stone.z)) < .63)
+		assert(honey.y-stone.y > .04 and honey.y-stone.y < .11)
+	assert(HONEY._rim_point(Vector3.ZERO,crown,0.0,0.0,.39).is_equal_approx(Vector3.UP*.39))
+	print("HONEY RIM FIT PASS: ledge footprint and height, stable landing center")
 
 func native(out: String, fluid: MeshInstance3D) -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
@@ -144,7 +160,7 @@ func native(out: String, fluid: MeshInstance3D) -> void:
 	c.fov=46.0
 	c.look_at_from_position(Vector3(-12.6,-23.8,-23.9),Vector3(-2.4,-25.7,-34.35))
 	await frames(5)
-	assert(v.get_texture().get_image().save_jpg(out.path_join("Bee-latis - Irregular Honey Spill.jpg"),.96)==OK)
+	assert(v.get_texture().get_image().save_jpg(out.path_join("Bee-latis - Rock-Fitted Honey.jpg"),.96)==OK)
 
 # A bright/dark opaque board behind the middle of a fall: neither the
 # opaque baseline nor any lighting changes can carry this color change into the syrup.
