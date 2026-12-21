@@ -30,7 +30,7 @@ const CODE := """
 	}
 """
 static func apply(stair:StaticBody3D) -> ShaderMaterial:
-	var original := Mats.stone()
+	var original := Mats.east_terrace_tread()
 	var material := ShaderMaterial.new()
 	if _shared_tread_shader==null:
 		_shared_tread_shader = Shader.new()

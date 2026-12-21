@@ -22,7 +22,17 @@ var bridge: RopeBridge
 ## The tiers are ground, laid before the land is shaped round them (the terrain sits under floors).
 static func lay(level) -> void:
 	for t in TIERS:
+		var before: int=level.get_child_count()
 		level.ground(Vector3(t[0], t[4], t[1]), Vector3(t[2], t[4], t[3]))
+		# The first child from ground() is the solid rock carrier with
+		# its own visual crags. The separate snow sheet stays untouched.
+		var footing := level.get_child(before) as StaticBody3D
+		if not footing:
+			continue
+		for piece in footing.get_children():
+			var visible_rock := piece as MeshInstance3D
+			if visible_rock and visible_rock.mesh:
+				visible_rock.material_override=Mats.east_terrace_face(visible_rock.mesh is BoxMesh)
 
 
 func build(level) -> Terraces:
@@ -182,6 +192,16 @@ func _kitchen_gardens(terrain: Terrain) -> void:
 		mat.vertex_color_is_srgb = true
 		mat.roughness = 0.86
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		if pair[1]=="Loam":
+			mat.albedo_color=Color("#e6dacf")
+			mat.albedo_texture=preload("res://assets/shared/world_detail/stony_dirt_path_color.webp")
+			mat.normal_enabled=true
+			mat.normal_texture=preload("res://assets/shared/world_detail/stony_dirt_path_normal.webp")
+			mat.normal_scale=.43
+			mat.roughness_texture=preload("res://assets/shared/world_detail/stony_dirt_path_roughness.webp")
+			mat.uv1_triplanar=true
+			mat.uv1_world_triplanar=true
+			mat.uv1_scale=Vector3.ONE*.94
 		var mi := MeshInstance3D.new()
 		mi.name=pair[1]
 		mi.mesh=batch.commit()
@@ -280,7 +300,8 @@ func _stairs(a: Vector3, b: Vector3, w: float, exact_contact := false) -> void:
 	root.set_meta("stair_target", b)
 	root.add_child(cs)
 	var n := maxi(3, int(rise / 0.32))
-	var stone := Mats.stone()
+	var stone := Mats.east_terrace_tread()
+	var cheek := Mats.east_terrace_tread(true)
 	for k in n:                                                          # the steps
 		var m := MeshInstance3D.new(); var bm := BoxMesh.new()
 		var y0 := rise * k / n; var z0 := length * k / n
@@ -291,7 +312,7 @@ func _stairs(a: Vector3, b: Vector3, w: float, exact_contact := false) -> void:
 		root.add_child(m)
 	for side in [-1.0, 1.0]:                                             # low stone walls either side
 		var wall := MeshInstance3D.new(); var wm := BoxMesh.new()
-		wm.size = Vector3(0.3, 0.5, slope.length()); wm.material = stone
+		wm.size = Vector3(0.3, 0.5, slope.length()); wm.material = cheek
 		wall.mesh = wm
 		wall.position = slope * 0.5 + Vector3(side * (w * 0.5 + 0.15), 0.3, 0)
 		wall.rotation.x = -atan2(rise, length)

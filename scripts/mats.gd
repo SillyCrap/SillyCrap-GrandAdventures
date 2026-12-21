@@ -666,6 +666,37 @@ static func jade_mine_tread() -> StandardMaterial3D:
 		return m)
 
 
+## Quarried step blocks for the East Terraces, without road-shaped
+## cobbles printed across each tread. The reactive snow shader copies this
+## same set of parameters rather than reverting to stock flagstones.
+static func east_terrace_tread(cheek := false) -> ShaderMaterial:
+	return _cached("east_terrace_cheek" if cheek else "east_terrace_tread",func():
+		var tex := preload("res://assets/textures/cloud_dock_stone/footing_albedo.webp")
+		var tint := Color("#c6c5b7") if cheek else Color("#e0d6c3")
+		var m := snowy(tex,.87 if cheek else .72,.46 if cheek else .15,tint,false,.92,.63).duplicate() as ShaderMaterial
+		m.set_shader_parameter("masonry_surface",true)
+		m.set_shader_parameter("dressed_courses",cheek)
+		m.set_shader_parameter("worn_footing",true)
+		m.set_shader_parameter("detail_normal",preload("res://assets/textures/cloud_dock_stone/footing_normal.webp"))
+		m.set_shader_parameter("has_normal_map",true)
+		m.set_shader_parameter("snow_tex",preload("res://assets/shared/world_detail/snow_02_color.webp"))
+		m.set_shader_parameter("parallax",.008)
+		return m)
+
+
+## Existing rendered tier faces: only the rock carrier gets its previous
+## shader displacement. The overlaid crags preserve their sculpted shape.
+static func east_terrace_face(carrier := false) -> ShaderMaterial:
+	return _cached("east_terrace_rock_carrier" if carrier else "east_terrace_crags",func():
+		var tex := preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp")
+		var m := snowy(tex,.43,.62,Color("#c6ccca"),false,.94,.76,.32 if carrier else .0).duplicate() as ShaderMaterial
+		m.set_shader_parameter("detail_normal",preload("res://assets/textures/cloud_dock_stone/headwall_relief.webp"))
+		m.set_shader_parameter("has_normal_map",true)
+		m.set_shader_parameter("snow_tex",preload("res://assets/shared/world_detail/snow_02_color.webp"))
+		m.set_shader_parameter("parallax",.0)
+		return m)
+
+
 static func jade_river_slate() -> Material:
 	return _cached("jade_river_slate",func():
 		var tex := painted("rock")

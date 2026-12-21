@@ -33,12 +33,16 @@ func install(level: Node3D) -> void:
 			var shader := Shader.new()
 			var code:=source.shader.code.replace("varying vec3 world_pos;", "varying vec3 world_pos;\n"+MASK)
 			code=code.replace("highp vec2 xz = world_pos.xz;", "highp vec2 xz = world_pos.xz;\n\tif (terrace_water_gap(xz)) discard;")
+			code=code.replace("ALBEDO = mix(flag, snow_col, dust);", SURFACE_POWDER+"\n\tALBEDO = mix(flag, snow_col, dust);")
 			shader.code=code
 			variant.shader=shader
 			for u in source.shader.get_shader_uniform_list():
 				var key:StringName=u["name"]
 				var value=source.get_shader_parameter(key)
 				if value != null: variant.set_shader_parameter(key,value)
+			variant.set_shader_parameter("shelf_snow_photo",preload("res://assets/shared/world_detail/snow_02_color.webp"))
+			variant.set_shader_parameter("powder_normal",preload("res://assets/shared/world_detail/snow_02_normal.webp"))
+			variant.set_shader_parameter("has_powder_normal",true)
 			variant.set_shader_parameter("stream_axis",CONNECTORS[i])
 			variant.set_shader_parameter("stream_edges", Vector2(BASIN[i],LIP[i]))
 			sheets.append(sheet)
@@ -91,6 +95,7 @@ static func _bed(st:SurfaceTool,line:Vector4,y:float,pool:float,lip:float,key:in
 			st.add_vertex(p)
 
 const MASK := """
+uniform sampler2D shelf_snow_photo : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec4 stream_axis;
 uniform vec2 stream_edges;
 bool terrace_water_gap(vec2 p) {
@@ -108,4 +113,21 @@ bool terrace_water_gap(vec2 p) {
 	float chip=.044*sin(p.x*13.5+p.y*6.3)+.060*sin(p.y*10.2);
 	return x > -1.58 && x < len+.15 && abs(y)<width+chip;
 }
+"""
+
+const SURFACE_POWDER := """
+	// Only installed on the five East Terrace snow sheets. Same stamps,
+	// mesh heights, and meltwater discard; the surface pigment is new.
+	vec2 powder_pos=vec2(.89*xz.x+.456*xz.y,.89*xz.y-.456*xz.x);
+	float drift_crest=smoothstep(.24,.76,.63*vnoise(powder_pos*vec2(.26,.51))+.37*vnoise(powder_pos*.91));
+	vec2 grain_uv=powder_pos*vec2(.70,.81)+vec2(drift_crest*.18,.23);
+	float photo=dot(texture(shelf_snow_photo,grain_uv).rgb,vec3(.2126,.7152,.0722));
+	vec2 axis_delta=stream_axis.zw-stream_axis.xy;
+	vec2 axis_point=stream_axis.xy+axis_delta*clamp(dot(xz-stream_axis.xy,axis_delta)/dot(axis_delta,axis_delta),0.,1.);
+	float side=length(xz-axis_point);
+	float moist=(1.0-smoothstep(1.43,3.08,side+(vnoise(xz*.88)-.50)*.68))*.82;
+	vec3 granular=mix(vec3(.68,.73,.80),vec3(.86,.896,.92),drift_crest)*clamp(.51+photo*.95,.65,1.04);
+	granular=mix(granular,granular*vec3(.72,.78,.82),moist*.57);
+	snow_col=mix(snow_col,granular*(1.0-.18*compressed)+vec3(.033)*lip,
+		.86*(.82+.18*loose));
 """

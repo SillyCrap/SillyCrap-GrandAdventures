@@ -12,6 +12,9 @@ func install(terraces: Terraces, wet_bed: MeshInstance3D) -> void:
 	bed = wet_bed
 	original_bed = bed.material_override
 	finish_bed = _material(BED)
+	finish_bed.set_shader_parameter("wetted_rock",preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp"))
+	finish_bed.set_shader_parameter("packed_relief",preload("res://assets/textures/cloud_dock_stone/headwall_relief.webp"))
+	finish_bed.set_shader_parameter("grit",preload("res://assets/shared/world_detail/stony_dirt_path_color.webp"))
 	var pool_mat := _material(SURFACE)
 	pool_mat.set_shader_parameter("pool", true)
 	var flow_mat := pool_mat.duplicate() as ShaderMaterial
@@ -76,6 +79,9 @@ void fragment() {
 
 const BED := """
 shader_type spatial;
+uniform sampler2D wetted_rock : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D packed_relief : filter_linear_mipmap, repeat_enable;
+uniform sampler2D grit : source_color, filter_linear_mipmap, repeat_enable;
 varying vec3 world_pos;
 float h(vec2 p) {
 	vec3 a=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
@@ -108,9 +114,16 @@ void fragment() {
 	vec2 w=p*vec2(6.2,7.2)+vec2(TIME*.63,-TIME*.22);
 	float bands=sin(w.x+.72*sin(w.y*.91))+sin(w.y+.63*cos(w.x*1.17)+TIME*.19)*.68;
 	float caustic=pow(max(1.-abs(bands)*3.2,0.),2.5)*detail;
-	ALBEDO=mix(earth,stones,rock);
+	vec2 uv = vec2(.83*p.x+.557*p.y,.83*p.y-.557*p.x)*vec2(.91,.76);
+	vec3 strata=texture(wetted_rock,uv).rgb;
+	vec3 gravel=texture(grit,p*1.42+vec2(.35,.09)).rgb;
+	vec3 photo_bed=mix(strata*vec3(1.02,1.04,.96),gravel*vec3(.91,.98,.95),clamp(.18+silt*.33,0.,.58));
+	ALBEDO=mix(photo_bed,mix(earth,stones,rock),.32);
+	vec3 relief=texture(packed_relief,uv).rgb;
+	vec2 tilt=(relief.rg*2.0-1.0)*detail*.51;
+	NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(.83*tilt.x+.557*tilt.y,0.,.557*tilt.x-.83*tilt.y,0.)).xyz);
 	EMISSION=vec3(.33,.54,.51)*caustic*.34;
-	ROUGHNESS=.81;
+	ROUGHNESS=mix(.82,clamp(relief.b,.64,.92),detail*.73);
 	SPECULAR=.16;
 }
 """
