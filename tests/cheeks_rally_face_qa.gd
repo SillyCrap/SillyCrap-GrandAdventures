@@ -58,8 +58,38 @@ func run()->void:
 		printerr("Cheeks face or glasses stretched during the squad call")
 		quit(1)
 		return
+	if not rigid_shades(actor,sk,body):quit(1);return
 	print("CHEEKS RALLY FACE STRAIN PASS")
+	actor.queue_free()
+	await process_frame
 	quit()
+func rigid_shades(actor:Node,sk:Skeleton3D,body:MeshInstance3D)->bool:
+	var source:=body.mesh
+	var attached:=preload("res://scripts/visual/cheeks_face.gd").attach(actor)
+	if attached!=body or attached.find_blend_shape_by_name(&"CheeksShout")!=0:return false
+	var old:=source.surface_get_arrays(0)
+	var fit:=body.mesh.surface_get_arrays(0)
+	var v:PackedVector3Array=fit[Mesh.ARRAY_VERTEX]
+	var original:PackedVector3Array=old[Mesh.ARRAY_VERTEX]
+	var keep:Dictionary={}
+	for i in v.size():
+		var p:=original[i]
+		if p.y>=.715 and p.y<=.85 and p.z>=.106 and p.z<=.20 and absf(p.x+.086)<.225:
+			if p.distance_to(v[i])>.00001:return false # the beak did not drag the glasses
+			keep[i]=true
+	if keep.size()<80:return false
+	sk.reset_bone_poses()
+	var neutral:=points(sk,body.skin,v,fit[Mesh.ARRAY_BONES],fit[Mesh.ARRAY_WEIGHTS],keep)
+	var head:=sk.find_bone("head")
+	sk.set_bone_pose_rotation(head,sk.get_bone_pose_rotation(head)*Quaternion(Vector3.RIGHT,.26))
+	var angled:=points(sk,body.skin,v,fit[Mesh.ARRAY_BONES],fit[Mesh.ARRAY_WEIGHTS],keep)
+	var first:int=keep.keys()[0]
+	var max_drift:=0.
+	for k:int in keep:
+		max_drift=maxf(max_drift,absf(angled[k].distance_to(angled[first])-neutral[k].distance_to(neutral[first])))
+	print("CHEEKS GLASSES: ",keep.size()," rigid vertices; deviation ",max_drift," m under head tilt")
+	return max_drift<.0001
+
 func points(sk:Skeleton3D,skin:Skin,verts:PackedVector3Array,bones:PackedInt32Array,w:PackedFloat32Array,ids:Dictionary)->Dictionary:
 	sk.force_update_all_bone_transforms()
 	var xfs:Array[Transform3D]=[]

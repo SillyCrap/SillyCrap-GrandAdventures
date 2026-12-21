@@ -38,6 +38,15 @@ func run() -> void:
 	var p2 = game.join(2,1)
 	if not ensure(p2 != null and game.play_as(p2,"Cheeks"),"slot 2 could not play as Cheeks"): return
 	var caller = p2.pet
+	var face:=caller.model.find_children("Meshy_AI_Cheeks*","MeshInstance3D",true,false)[0] as MeshInstance3D
+	if not ensure(face.find_blend_shape_by_name(&"CheeksShout")==0,"missing playable mouth shape"):return
+	# Advance an actual imported animation, then interrupt it with a gait.
+	caller.anim.play("chick_rally")
+	caller.anim.seek(.22,true)
+	if not ensure(face.get_blend_shape_value(0)>.85,"shout does not open the lower beak"):return
+	caller.anim.play("walk",.1)
+	for i in 20:caller.anim.advance(1./60.)
+	if not ensure(absf(face.get_blend_shape_value(0))<.02,"interrupting the shout left the beak open"):return
 	var boss = game.folk.by_name["Cheeks"]
 	var origin: Vector3 = boss.extra.get("chick_drill_origin",Vector3.INF)
 	if not ensure(origin.is_finite() and boss.hidden_for_player and not boss.visible,"real camp and hidden NPC required"): return
@@ -72,13 +81,14 @@ func run() -> void:
 		"seat 2 did not command its squad, or used the old charge"): return
 	if not ensure(caller.anim.has_animation("chick_rally") and caller.cur_anim=="chick_rally" and not p1.pet.has_meta("drill_pose_until"),
 		"only the caller should play the new rally animation"):return
-	var rally_end:float=caller.get_meta("drill_pose_until")
+	await ticks(11)
+	if not ensure(face.get_blend_shape_value(0)>.26,"actual action did not animate the beak"):return
 	var ready: float = caller.get_meta("drill_ready_at")
 	await tap(&"p2_action")
 	if not ensure(ready==float(caller.get_meta("drill_ready_at")) and caller.charging<=0.0 and not caller.winding,
 		"cooldown retriggered or fell back to charge"): return
 	await ticks(145)
-	if not ensure(caller.cur_anim!="chick_rally","the short call pose did not release"):return
+	if not ensure(caller.cur_anim!="chick_rally" and absf(face.get_blend_shape_value(0))<.02,"the short call pose did not release"):return
 	var reached := 0
 	for chick in squad:
 		var cmd: Dictionary = chick.extra.get("player_drill",{})
