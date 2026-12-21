@@ -44,6 +44,21 @@ func run() -> void:
 	root.add_child(camera)
 	camera.current=true
 	rng.seed=389334
+	if args.size()>1 and args[1]=="villages":
+		env.environment.ambient_light_energy=.50
+		sun.light_energy=.87
+		fill.light_energy=.11
+		for region in ["Hearthgate","Farfold"]:
+			stage=Node3D.new()
+			root.add_child(stage)
+			village(region=="Hearthgate")
+			camera.size=56.2 if region=="Hearthgate" else 53.0
+			camera.look_at_from_position(Vector3(-7.0 if region=="Hearthgate" else 9.0,18.8,64.0),Vector3(0.,6.7,-1.8))
+			await bake(args[0].path_join(region+"-District.webp"))
+			stage.queue_free()
+			await process_frame
+		quit()
+		return
 	stage=Node3D.new()
 	root.add_child(stage)
 	hamlet()
@@ -82,6 +97,48 @@ func hamlet() -> void:
 		var x:=lerpf(-5.0,4.9,float(i)/20.0)
 		var p:=Vector3(x,.21,3.51-.95*sin(float(i)*.11))
 		stone(p,Vector3(.66,.083,.92),false,140+i)
+
+func village(hearth: bool) -> void:
+	var plate:=Vector2(48.0,20.4) if hearth else Vector2(43.0,21.6)
+	ledge(Vector3(0.,-.30,-.5),plate,1.12,true)
+	ledge(Vector3(2.8,1.32,-3.2),Vector2(plate.x*.87,14.2),.86,true)
+	ledge(Vector3(-3.3,2.77,-7.1),Vector2(plate.x*.73,10.5),.96,true)
+	var library: GDScript=load("res://scripts/town_ext.gd")
+	var arch: GDScript=load("res://scripts/architecture.gd")
+	var base_profiles:=["Cookshop","Lodge","Teahouse","Granary","Inn"] if hearth else ["Lodge","Granary","Inn","Cookshop","Lodge"]
+	var towers:=[Vector3(3.3,3.40,-7.8)] if hearth else [Vector3(-9.4,3.40,-7.5),Vector3(13.8,1.80,-4.)]
+	for i in towers.size():
+		var tower: Node3D=arch.pagoda((5.8 if hearth else 4.9)-float(i)*1.05,4 if hearth else (3-i))
+		tower.position=towers[i]
+		tower.rotation.y=.13 if hearth else .24
+		if not hearth:
+			tower.scale=Vector3(.94,.92,.94)
+		stage.add_child(tower)
+	for row in 3:
+		var length:=plate.x*(.85-float(row)*.12)
+		var count:=6 if row==0 else 5
+		var gap:=length/float(count)
+		for col in count:
+			var x:=(-.5*float(count-1)+float(col))*gap+sin(float(row)*2.11+.4)*2.5
+			var z:=6.2-float(row)*6.95+sin(float(col)*1.22+float(row))*.68
+			var seat:=.24 if row==0 else (1.76 if row==1 else 3.37)
+			if (hearth and row==2 and absf(x-3.3)<5.) or (not hearth and row>0 and
+					(absf(x+9.4)<4.5 and row==2 or absf(x-13.8)<3.9 and row==1)):
+				continue
+			var profile: String=base_profiles[(row*3+col+(1 if hearth else 3))%base_profiles.size()]
+			var width:=gap*rng.randf_range(.62,.83)
+			var house: Node3D=library.market_house(width,profile,row==2 and col%2==0)
+			house.position=Vector3(x,seat,z)
+			house.rotation.y=rng.randf_range(-.19,.19)+(-.11 if not hearth else .01)
+			stage.add_child(house)
+	# Irregular embedded stone courses along the terraces, not a simple row
+	# of identical prefabs. The original real walkway remains in-game below.
+	for row in 3:
+		for k in 26:
+			var x:=lerpf(-.43*plate.x,.43*plate.x,float(k)/25.0)*(1.0-float(row)*.10)
+			var z:=8.2-float(row)*5.31+sin(float(k)*.27+row)*.55
+			stone(Vector3(x,float(row)*1.23+.15,z),Vector3(rng.randf_range(.90,1.78),.26,.51),true,row*31+k)
+
 
 func honeyweed() -> void:
 	var farm: Node3D=load("res://scripts/town_ext.gd").market_house(4.0,"Granary",false)

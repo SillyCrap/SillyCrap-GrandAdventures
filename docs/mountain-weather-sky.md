@@ -61,3 +61,25 @@ actual outdoor player view; cave and special-scene lighting are not changed.
 two-seat environment. These are analytical extent/seam checks. Separate
 native compass renders visually check transitions, not every angle at
 every landmark or the occluders in front of the sky.
+
+### Alf’s detailed district and turtle bakes
+
+Hearthgate and Farfold now swap their distant building silhouettes for
+separate roughly 2K-wide bakes of the game's detailed market roofs, pagodas,
+timber and snow. The original routes and retaining walls remain 3D scenery.
+The old town materials stay available until the replacement textures are
+resident. Inside the lookout's sightline, both versions use the same
+switch condition; haze is a color grade and never makes whole buildings
+transparent. Nearby clouds still cover low foundations naturally.
+
+The visiting cloud turtle uses eight alpha views baked from the actual
+high-detail cave turtle with its Ultra normal map, on a single mipmapped
+4096×2048 atlas and a two-triangle camera-facing render mesh. It keeps its
+previous orbit, cadence and bob. Its solid shell does not cross-fade into
+the sky between views. Clouds still naturally obscure the lower portion;
+the playable cave turtle is unchanged.
+
+`tests/eastern_folds_qa.gd` also verifies all four scenic cards, the paired
+fallback switch, unloaded texture references and both original causeways.
+`tests/cloud_turtle_impostor_qa.gd` verifies all eight silhouettes, no
+collision, original path/bob continuity and material inputs.

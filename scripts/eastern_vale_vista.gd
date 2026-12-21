@@ -30,6 +30,12 @@ const SCENIC_FOLDS := [
 	[Vector2(-93.0,293.0),68.0,39.0,2.66,"FrostfoldHamlet","Frostfold-Hamlet.webp"],
 	[Vector2(40.0,278.0),67.0,44.0,2.29,"HoneyweedTerraces","Honeyweed-Terraces.webp"],
 ]
+# Two replacement city sprites use the existing town shelf coordinates.
+# The separate causeways and retaining walls remain geometry.
+const CITY_CARDS := [
+	[CITY_SITES[0],51.0,57.8,2.198,"HearthgateDistrict","Hearthgate-District.webp"],
+	[CITY_SITES[1],68.0,55.8,2.294,"FarfoldDistrict","Farfold-District.webp"],
+]
 const FOLD_TEXTURE_DIR := "res://assets/scenery/distant_folds/"
 const FOLD_SHADER := preload("res://shaders/eastern_fold_parallax.gdshader")
 const VIEW_SHADE := """
@@ -37,6 +43,10 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
 global uniform float window_dusk;
 uniform bool rooftops = false;
+uniform bool city_card_fallback = false;
+uniform float photo_residency = 0.0;
+uniform bool has_card = false;
+uniform float sun_dusk = 0.0;
 uniform bool alpine_legacy = false;
 uniform vec3 weather_tint : source_color = vec3(.58,.66,.76);
 uniform float weather_strength = 1.0;
@@ -64,7 +74,9 @@ void fragment(){
 	float distance_haze=(1.-exp(-distance_to_eye*.00182))*weather_strength;
 	float vapor=field(world_at.xz*.011+vec2(TIME*.012,-TIME*.008));
 	float sink=lower*mix(.12,.37,vapor)*weather_strength;
-	vec3 air=mix(vec3(.295,.425,.57),weather_tint,.27);
+	vec3 day_air=mix(vec3(.295,.425,.57),weather_tint,.27);
+	vec3 dusk_air=mix(vec3(.29,.243,.36),weather_tint,.36);
+	vec3 air=mix(day_air,dusk_air,sun_dusk);
 	float sun=.52+.48*max(dot(n,normalize(sunward)),0.);
 	vec3 ink=COLOR.rgb;
 	if(!rooftops){
@@ -96,6 +108,14 @@ void fragment(){
 	vec3 rim_eye = CAMERA_POSITION_WORLD - vec3(204.0,119.0,-624.0);
 	float from_rim = (1.0-smoothstep(36.0,66.0,length(rim_eye.xz))) *
 		smoothstep(-19.0,-9.0,rim_eye.y) * (1.0-smoothstep(21.0,40.0,rim_eye.y));
+	// Preserve opaque towns until their replacements are loaded. A stable
+	// cutout swap happens at the viewing margin instead of alpha-fading
+	// both towns into the background.
+	if(city_card_fallback && has_card && photo_residency>=.52) {
+		vec3 view_gate=CAMERA_POSITION_WORLD-vec3(204.0,119.0,-624.0);
+		bool inside=length(view_gate.xz)<54.5 && view_gate.y>-14.0 && view_gate.y<21.0;
+		if(inside) { discard; }
+	}
 	float looks_east = smoothstep(.31,.60,dot(normalize(-INV_VIEW_MATRIX[2].xyz),normalize(vec3(.724,0.,.690))));
 	float shoulder = smoothstep(218.0,405.0,distance_to_eye) *
 		smoothstep(65.0,106.0,world_at.y) * (1.0-smoothstep(143.0,176.0,world_at.y));
@@ -117,6 +137,7 @@ var _ravines := FastNoiseLite.new()
 var _materials: Array[ShaderMaterial] = []
 var _weather_timer := 0.0
 var fold_cards: Node3D
+var _city_fallback: ShaderMaterial
 var _game: Node
 var _cloud_sea: Node3D
 var _cloud_turtle: Node3D
@@ -143,8 +164,10 @@ func build() -> Node3D:
 	hills.shader = shader
 	var houses := ShaderMaterial.new()
 	houses.shader = shader
-	houses.set_shader_parameter("rooftops",true)
-	_materials.assign([hills,houses])
+	houses.set_shader_parameter(&"rooftops",true)
+	_city_fallback=houses.duplicate() as ShaderMaterial
+	_city_fallback.set_shader_parameter(&"city_card_fallback",true)
+	_materials.assign([hills,houses,_city_fallback])
 	_terrain(hills)
 	for i in CITY_SITES.size():
 		_settlement(CITY_SITES[i],i,houses)
@@ -164,7 +187,7 @@ func add_fold_cards(level: Node3D, stream := true) -> Node3D:
 	var group:=Node3D.new()
 	group.name="EasternFoldParallaxCards"
 	var paths:=PackedStringArray()
-	for row in SCENIC_FOLDS:
+	for row in SCENIC_FOLDS + CITY_CARDS:
 		var uv: Vector2=row[0]
 		var base:=_surface_at(uv.x,uv.y)
 		var face:=Vector3(TURTLE_VIEW.x-base.x,0.,TURTLE_VIEW.z-base.z).normalized()
@@ -172,6 +195,7 @@ func add_fold_cards(level: Node3D, stream := true) -> Node3D:
 		var height:=span/float(row[3])
 		var art:=ShaderMaterial.new()
 		art.shader=FOLD_SHADER
+		art.set_shader_parameter(&"city_replacement",row in CITY_CARDS)
 		var card:=MeshInstance3D.new()
 		card.name=String(row[4])
 		card.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -179,7 +203,7 @@ func add_fold_cards(level: Node3D, stream := true) -> Node3D:
 		plane.size=Vector2(span,height)
 		card.mesh=plane
 		card.transform=Transform3D(Basis(Vector3.UP.cross(face),Vector3.UP,face),
-			base+Vector3.UP*(height*.5-1.6)+face*.34)
+			base+Vector3.UP*(height*.5-1.6)+face*(2.2 if row in CITY_CARDS else .34))
 		card.material_override=art
 		group.add_child(card)
 		paths.append(FOLD_TEXTURE_DIR+String(row[5]))
@@ -187,9 +211,10 @@ func add_fold_cards(level: Node3D, stream := true) -> Node3D:
 	fold_cards=group
 	if stream:
 		var manager=load("res://scripts/photo_vista_residency.gd").for_level(level,true,true)
-		var enter:=Vector3(56.,25.,56.)
-		var keep:=Vector3(64.,31.,64.)
-		if manager and manager.register(group,paths,AABB(TURTLE_VIEW-enter,enter*2.0),AABB(TURTLE_VIEW-keep,keep*2.0)):
+		var enter:=Vector3(75.,28.,75.)
+		var keep:=Vector3(84.,34.,84.)
+		var backups: Array[ShaderMaterial]=[_city_fallback]
+		if manager and manager.register(group,paths,AABB(TURTLE_VIEW-enter,enter*2.0),AABB(TURTLE_VIEW-keep,keep*2.0),backups):
 			return group
 		group.visible=false
 	else:
@@ -198,6 +223,8 @@ func add_fold_cards(level: Node3D, stream := true) -> Node3D:
 			var art:=card.material_override as ShaderMaterial
 			art.set_shader_parameter(&"ridge_image",load(paths[i]))
 			art.set_shader_parameter(&"photo_residency",1.0)
+		_city_fallback.set_shader_parameter(&"has_card",true)
+		_city_fallback.set_shader_parameter(&"photo_residency",1.0)
 	return group
 
 
@@ -237,6 +264,7 @@ func _process(dt: float) -> void:
 		mat.set_shader_parameter("weather_tint",env.fog_light_color)
 		mat.set_shader_parameter("weather_strength",strength)
 		mat.set_shader_parameter("sunward",light.global_basis.z.normalized())
+		mat.set_shader_parameter(&"sun_dusk",_game.day.dusk() if _game.day else 0.)
 	var toward_sun := light.global_basis.z.normalized()
 	if fold_cards:
 		for panel: MeshInstance3D in fold_cards.get_children():
@@ -448,10 +476,15 @@ func _settlement(site: Vector2, key: int, mat: Material) -> void:
 			_house(st,p,Vector3(w,h,d),walls[(row+col)%walls.size()],tiles[rng.randi_range(0,tiles.size()-1)],(row+col)%3==0)
 	var plaza := _surface_at(site.x+4.0,site.y+12.0)
 	_pagoda(st,plaza,3 if key==0 else 4)
+	var gate := _surface_at(site.x+3.7,site.y-16.8)
+	_house(st,gate,Vector3(8.4,7.0,5.1),Color(.50,.43,.34),Color(.37,.25,.19),false)
+	_finish(st,_city_fallback,"HearthgateSilhouette" if key==0 else "FarfoldSilhouette")
+	st=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
 	for i in 8:
 		var boundary := _surface_at(site.x-27.0+float(i)*7.0,site.y-15.8)
 		_box(st,boundary+Vector3(0,-.88,0),Vector3(6.7,7.06,4.6),Color(.37,.37,.32))
-	var gate := _surface_at(site.x+3.7,site.y-16.8)
 	for i in 16:
 		var v0 := site.y-20.0-float(i)*3.4
 		var p := site.x+5.5+sin(float(i)*.21)*11.0
@@ -461,8 +494,7 @@ func _settlement(site: Vector2, key: int, mat: Material) -> void:
 		var c := _surface_at(e+1.15,v0-3.4)+Vector3.UP*.13
 		var d := _surface_at(e-1.15,v0-3.4)+Vector3.UP*.13
 		_quad(st,a,b,c,d,Color(.35,.34,.26))
-	_house(st,gate,Vector3(8.4,7.0,5.1),Color(.50,.43,.34),Color(.37,.25,.19),false)
-	_finish(st,mat,"HearthgateSilhouette" if key==0 else "FarfoldSilhouette")
+	_finish(st,mat,"HearthgateCauseway" if key==0 else "FarfoldCauseway")
 
 
 static func _house(st: SurfaceTool, p: Vector3, size: Vector3, wall: Color, tile: Color, rotate: bool) -> void:

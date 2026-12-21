@@ -26,10 +26,11 @@ func run() -> void:
 	weather.process_mode=Node.PROCESS_MODE_DISABLED
 	root.add_child(weather)
 	var vista=load("res://scripts/eastern_vale_vista.gd").new().build()
+	vista._cloud_turtle.set_process(false)
 	vista._game=game
 	level.add_child(vista)
 	var photos: Node3D=vista.add_fold_cards(level,false)
-	assert(photos.get_child_count()==2)
+	assert(photos.get_child_count()==4)
 	var cam:=Camera3D.new()
 	cam.fov=35.
 	level.add_child(cam)
@@ -68,6 +69,5 @@ func run() -> void:
 		print("MOUNTAIN COMPASS VIEW: ",angle," · ",compass.get_size())
 	day.free()
 	hud.free()
-	weather.free()
 	game.free()
 	quit()
