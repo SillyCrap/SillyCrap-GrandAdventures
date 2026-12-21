@@ -1,0 +1,200 @@
+extends Control
+## Modal name entry and explicit save selection. Selecting a file never
+## writes it; creation, and only creation, reserves a new profile.
+signal dismissed
+signal chosen(id: String, fresh: bool)
+
+var _shade: ColorRect
+var _stack: VBoxContainer
+var _scroll: ScrollContainer
+var _rows: VBoxContainer
+var _name_box: LineEdit
+var _status: Label
+var _editing_id := ""
+var _choices: Array[Control] = []
+
+
+func _ready() -> void:
+	name = "TitleSavePicker"
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	theme = UiTheme.make()
+	_shade = ColorRect.new()
+	_shade.color = Color(.025,.035,.06,.83)
+	add_child(_shade)
+	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var center := CenterContainer.new()
+	add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var panel := PanelContainer.new()
+	center.add_child(panel)
+	var margin := MarginContainer.new()
+	panel.add_child(margin)
+	for side in ["top","bottom","left","right"]:
+		margin.add_theme_constant_override("margin_" + side,16)
+	_stack = VBoxContainer.new()
+	_stack.add_theme_constant_override("separation",10)
+	margin.add_child(_stack)
+	hide()
+
+
+func open_new() -> void:
+	_reset("NAME YOUR ADVENTURE")
+	var names := SaveGame.list_slots()
+	var label := Label.new()
+	label.text = "This creates a new save. Your other adventures stay put."
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size.x = _width()
+	_stack.add_child(label)
+	var n := names.size() + 1
+	var taken := names.map(func(row): return str(row.get("name","")).to_lower())
+	while taken.has(("Adventure %d" % n).to_lower()):
+		n += 1
+	_name_editor("Adventure %d" % n,_create)
+	_button("Begin Adventure", _stack, _create)
+	_button("Cancel", _stack, dismiss)
+	show()
+	_name_box.grab_focus.call_deferred()
+
+
+func open_load() -> void:
+	_reset("LOAD GAME")
+	var rows := SaveGame.list_slots()
+	if rows.is_empty():
+		_status.text = "No saved adventures yet."
+	else:
+		_scroll = ScrollContainer.new()
+		_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		_scroll.follow_focus = true
+		_scroll.custom_minimum_size = Vector2(_width(), minf(260, maxf(58,get_viewport_rect().size.y * .37)))
+		_stack.add_child(_scroll)
+		_rows = VBoxContainer.new()
+		_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_scroll.add_child(_rows)
+		for row in rows:
+			var data: Dictionary = row
+			var id := str(data["id"])
+			var fresh := not bool(data.get("has_save",false))
+			var unavailable := fresh and id == "legacy"
+			var suffix := "  ·  Unreadable" if unavailable else ("  ·  New" if fresh else "")
+			var line := HBoxContainer.new()
+			line.add_theme_constant_override("separation",8)
+			_rows.add_child(line)
+			var entry := _button(str(data["name"]) + suffix,line,func(): _choose(id,fresh))
+			entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			entry.custom_minimum_size.x = 150
+			if unavailable:
+				entry.disabled = true
+				_choices.erase(entry)
+			if id != "legacy":
+				var rename := _button("Rename",line,_open_rename.bind(id,str(data["name"])))
+				rename.custom_minimum_size.x = 90
+	_button("Back", _stack, dismiss)
+	show()
+	_choices[0].grab_focus.call_deferred()
+
+
+func _open_rename(id: String, current: String) -> void:
+	_reset("RENAME ADVENTURE")
+	_editing_id = id
+	_name_editor(current,_rename)
+	_button("Save Name",_stack,_rename)
+	_button("Back to Saves",_stack,open_load)
+	show()
+	_name_box.grab_focus.call_deferred()
+
+
+func _name_editor(initial: String, submit: Callable) -> void:
+	_name_box = LineEdit.new()
+	_name_box.name = "AdventureName"
+	_name_box.max_length = 32
+	_name_box.placeholder_text = "Adventure name"
+	_name_box.text = initial
+	_name_box.select_all_on_focus = true
+	_name_box.custom_minimum_size.y = 48
+	_stack.add_child(_name_box)
+	_choices.append(_name_box)
+	_name_box.text_submitted.connect(func(_text): submit.call())
+
+
+func _rename() -> void:
+	if not visible or not is_instance_valid(_name_box):
+		return
+	var result := SaveGame.rename_slot(_editing_id,_name_box.text)
+	if result.has("error"):
+		_status.text = str(result["error"])
+	else:
+		open_load()
+
+
+func _reset(heading: String) -> void:
+	for child in _stack.get_children():
+		_stack.remove_child(child)
+		child.queue_free()
+	_choices.clear()
+	_name_box = null
+	_editing_id = ""
+	var title := Label.new()
+	title.text = heading
+	title.add_theme_font_size_override("font_size",30)
+	title.add_theme_color_override("font_color",UiTheme.GOLD)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_stack.add_child(title)
+	_status = Label.new()
+	_status.custom_minimum_size.x = _width()
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_stack.add_child(_status)
+
+
+func _width() -> float:
+	return clampf(get_viewport_rect().size.x - 80.0,235.0,420.0)
+
+
+func _button(text: String, parent: Control, callback: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	button.custom_minimum_size = Vector2(_width(),46.0)
+	button.pressed.connect(callback)
+	parent.add_child(button)
+	_choices.append(button)
+	return button
+
+
+func _create() -> void:
+	if not visible or not is_instance_valid(_name_box):
+		return
+	var result := SaveGame.create_slot(_name_box.text)
+	if result.has("error"):
+		_status.text = str(result["error"])
+		return
+	_choose(str(result["id"]),true)
+
+
+func _choose(id: String, fresh: bool) -> void:
+	if visible:
+		hide()
+		chosen.emit(id,fresh)
+
+
+func dismiss() -> void:
+	if visible:
+		hide()
+		dismissed.emit()
+
+
+func navigate(step: int) -> void:
+	if not _choices.is_empty():
+		var index := _choices.find(get_viewport().gui_get_focus_owner())
+		_choices[posmod(index+step,_choices.size())].grab_focus()
+
+
+func activate_focused() -> void:
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus is Button and _choices.has(focus) and not focus.disabled:
+		focus.pressed.emit()
+	elif focus == _name_box and is_instance_valid(_name_box):
+		# A gamepad can accept the suggested name without a physical keyboard.
+		if _editing_id.is_empty():
+			_create()
+		else:
+			_rename()

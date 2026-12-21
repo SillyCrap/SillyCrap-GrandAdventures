@@ -37,7 +37,6 @@ var _plate_entries:Dictionary={}
 var _plate_index:=0
 var _plate_open:=false
 var _map_generation:=0
-var reset_mode := ""
 var reset_prompt: Label
 var menu_buttons := {}
 var posters_back: Button
@@ -111,12 +110,16 @@ func is_open() -> bool:
 
 
 var fit_rect := Rect2()
+var title_settings := false
+var title_device := -1
 var by_slot := 1                    # the player who opened it (their view is the one "Send my view" moves)
 
-func open(slot := 1) -> void:
+func open(slot := 1, from_title := false, device := -1) -> void:
 	if visible:
 		return
 	by_slot = slot
+	title_settings = from_title
+	title_device = device
 	split_stick = Vector2i.ZERO
 	opened += 1
 	visible = true
@@ -126,7 +129,7 @@ func open(slot := 1) -> void:
 	if slot != 5 and five and main.players.size() > 1 and main.narrator:      # (player 5's bubble sits in the middle: covered)
 		main.narrator.beat("blob%d" % clampi(slot, 1, 4), five.pet)
 	toast.text = ""
-	_show("main")
+	_show("settings" if title_settings else "main")
 	_ui_sound("pop", -8.0, 0.8)
 
 
@@ -135,6 +138,8 @@ func close() -> void:
 		return
 	_leave_page()
 	visible = false
+	title_settings = false
+	title_device = -1
 	main._refresh_menu_pause()
 	closed.emit()
 
@@ -153,7 +158,7 @@ func _back() -> void:
 	if page == "map" and _plate_open:
 		_close_plate()
 		return
-	if page == "main":
+	if page == "main" or (title_settings and page == "settings"):
 		close()
 	else:
 		_show(PAGE_PARENT.get(page, "main"), page)
@@ -180,6 +185,8 @@ func _show(which: String, from := "") -> void:
 		"game":
 			var seat = main.player(by_slot)
 			checkpoint_button.visible = seat != null and not seat.remote and not main.guest
+			return_to_title_button.visible = not main.players.is_empty() and main.players[0].slot == by_slot
+			return_to_title_button.text = "Return to Title" if main.guest else "Save & Return to Title"
 			if dev_button:
 				dev_button.visible = DEV_CHEATS.available(main,by_slot)
 		"dev_cheats":
@@ -326,7 +333,7 @@ func _split_input(e: InputEvent) -> void:
 		close()
 		return
 	if e.is_action_pressed("ui_cancel") or e.is_action_pressed("p%d_leave" % by_slot):
-		_back()
+		_back_from_event(e)
 		return
 
 	var dir := Vector2i.ZERO
@@ -471,9 +478,15 @@ func _input(e: InputEvent) -> void:
 	if main.local_split_menu_mode():
 		_split_input(e)
 		return
+	if e is InputEventKey and (e.is_action("ui_cancel") or e.is_action("p%d_leave" % by_slot)):
+		# Catch Esc on the original edge, even while GUI focus is in a field.
+		get_viewport().set_input_as_handled()
+		if e.is_pressed() and not e.is_echo():
+			_back_from_event(e)
+		return
 	if not (e is InputEventJoypadButton or e is InputEventJoypadMotion):
 		return
-	var owner_slot := 0
+	var owner_slot := by_slot if title_settings and title_device == e.device else 0
 	for pl in main.players:
 		if pl.device == e.device:
 			owner_slot = pl.slot
@@ -506,10 +519,11 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func _menu_navigation(e: InputEvent) -> bool:
-	if e.is_action_pressed("ui_cancel") or (e is InputEventKey and e.is_action_pressed("p%d_leave" % by_slot)):
-		_back()
+	if e.is_action_pressed("ui_cancel") or e.is_action_pressed("p%d_leave" % by_slot):
+		_back_from_event(e)
 		return true
 	if _is_start(e):
+		main.menu_start_guard[by_slot] = Engine.get_process_frames() + 1
 		close()
 		return true
 	if page == "chars" or page == "posters" or (page == "map" and _plate_open):
@@ -523,6 +537,12 @@ func _menu_navigation(e: InputEvent) -> bool:
 				_poster(poster_i + dir, dir)
 			return true
 	return false
+
+
+func _back_from_event(e: InputEvent) -> void:
+	if e.is_action_pressed("p%d_leave" % by_slot):
+		main.consume_menu_back(by_slot)
+	_back()
 
 
 func _is_start(e: InputEvent) -> bool:
@@ -801,6 +821,7 @@ func _journal_page() -> Control:
 
 
 var checkpoint_button: Button
+var return_to_title_button: Button
 
 func _return_to_checkpoint() -> void:
 	var seat = main.player(by_slot)
@@ -919,8 +940,8 @@ func _game_page() -> Control:
 		show_it.call()
 	else:
 		ub.hide()
-	_button("New Game…", col, func(): _ask_reset("new"))
-	_button("Start Over…", col, func(): _ask_reset("start"))
+	return_to_title_button = _button("Save & Return to Title", col, _return_to_title)
+	_button("Start Over…", col, _ask_reset)
 	_button("Back", col, _back)
 	return p
 
@@ -936,19 +957,13 @@ func _confirm_page() -> Control:
 	col.add_child(reset_prompt)
 	_button("Keep my progress", col, _back)
 	_button("Erase my progress", col, func():
-		var mode := reset_mode
-		reset_mode = ""
-		if mode == "start":
-			close()
-			main.start_over()
-		elif mode == "new":
-			_new_game())
+		close()
+		main.start_over())
 	return p
 
 
-func _ask_reset(mode: String) -> void:
-	reset_mode = mode
-	reset_prompt.text = ("Start Over" if mode == "start" else "New Game") + " erases your saved adventure. This cannot be undone."
+func _ask_reset() -> void:
+	reset_prompt.text = "Start Over erases progress in the currently loaded adventure. Other saves are not changed."
 	_show("confirm")
 
 
@@ -986,8 +1001,12 @@ func _save() -> void:
 	toast.text = "Saved! Progress and checkpoints kept." if ok else "Couldn't save, sorry."
 
 
-func _new_game() -> void:
-	SaveGame.wipe()
+func _return_to_title() -> void:
+	if main.players.is_empty() or main.players[0].slot != by_slot:
+		return
+	if not main.guest and not SaveGame.save(main):
+		toast.text = "Could not save. Your adventure is still open."
+		return
 	close()
 	main.get_tree().reload_current_scene()
 
@@ -1136,6 +1155,8 @@ func _available_graphics_values(key: String) -> Array:
 
 
 func _refresh_graphics() -> void:
+	if is_instance_valid(frame_test_button):
+		frame_test_button.visible = not title_settings
 	var player = main.player(by_slot)
 	var ssr_supported := GameGraphics.supports_screen_reflections()
 	frame_test_button.disabled = player == null

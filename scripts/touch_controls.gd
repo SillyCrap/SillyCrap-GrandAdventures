@@ -3,7 +3,7 @@ class_name TouchControls
 ## On-screen controls for phones and tablets with no controller: a thumbstick on the left (it appears where
 ## your thumb lands), Jump / Action / Swap on the right, drag anywhere else on the right to turn the camera,
 ## and a pause button top-right. They drive player 1's actions, so everything else works as with a pad.
-## On the title screen a tap starts the game. They hide when a controller is plugged in.
+## Title buttons receive ordinary GUI touches. Gameplay controls appear only in play.
 
 const PREFIX := "p1_"
 var main
@@ -59,7 +59,7 @@ func _layout() -> void:
 
 
 func _process(dt: float) -> void:
-	var want: bool = wanted() or main.get("force_touch") == true
+	var want: bool = main.is_playing() and (wanted() or main.get("force_touch") == true)
 	active = want
 	if want != shown:
 		shown = want
@@ -92,7 +92,7 @@ func _axis(a: String, strength: float) -> void:
 
 
 func _input(e: InputEvent) -> void:
-	if not shown or buttons.is_empty():
+	if not shown or buttons.is_empty() or not main.is_playing():
 		return
 	if e is InputEventScreenTouch:
 		_touch(e.index, e.position, e.pressed and not e.canceled)
@@ -108,9 +108,6 @@ func _input(e: InputEvent) -> void:
 func _touch(i: int, pos: Vector2, down: bool) -> void:
 	if down:
 		taps += 1
-		if main and main.get("state") == 0:                          # the title screen: a tap starts it
-			main.start(0, 0)
-			return
 		if main and main.menu_for(1):
 			return                                                    # (the menu's own buttons take the tap)
 		for a in buttons:
@@ -164,7 +161,7 @@ func _release_all() -> void:
 func _draw_controls() -> void:
 	if buttons.is_empty():
 		_layout()
-	if not shown or (main and main.menu_for(1)):
+	if not shown or not main.is_playing() or main.menu_for(1):
 		return
 	var font := ThemeDB.fallback_font
 	for a in buttons:

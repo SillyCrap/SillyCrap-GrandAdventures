@@ -76,6 +76,14 @@ var hint_label: Label
 var _initial_hint_left := 0.0
 var banner: Label
 var title_box: Control
+const TITLE_SCREEN := preload("res://scripts/cliffside_title.gd")
+const TITLE_SAVE_PICKER := preload("res://scripts/title_save_picker.gd")
+const TITLE_PENDING := &"title_adventure_pending"
+var _title_front: TITLE_SCREEN
+var _title_picker: TITLE_SAVE_PICKER
+var _title_devices: Array[int] = []
+var _title_axis := 0
+var _title_loading := false
 var win_box: Control
 var win_label: Label
 var _bear_victory_screen := false
@@ -212,7 +220,13 @@ func _ready() -> void:
 	cast = Cast.new().setup(self)
 	add_child(cast)
 	exploration_map.register_landmarks(level)
-	loaded = SaveGame.load_into(self)                               # pick up where you left off
+	loaded = SaveGame.load_into(self)                               # apply the selected save to this fresh world
+	Input.joy_connection_changed.connect(_title_device_changed)
+	_title_refresh()
+	if Game.has_meta(TITLE_PENDING):
+		var request: Dictionary = Game.get_meta(TITLE_PENDING)
+		Game.remove_meta(TITLE_PENDING)
+		_finish_title_adventure.call_deferred(request)
 	_set_frozen(true)
 	if _mobile_mode():
 		_mobile_budget.tick(self,0.0,true)
@@ -233,6 +247,9 @@ func _notification(what: int) -> void:
 		# notification. Only the actual per-device event may navigate a
 		# split-screen menu; touch still has its own pause controls.
 		if local_split_menu_mode():
+			return
+		if state == State.TITLE and is_instance_valid(_title_picker) and _title_picker.visible:
+			_title_picker.dismiss()
 			return
 		var menu := menu_for(1)
 		if menu:
@@ -278,7 +295,7 @@ func all_pets() -> Array:
 # ------------------------------------------------------------------ joining and leaving
 
 ## Start playing: player 1 (Stiffles) on [device]; then [extra] more join (tests, and quick starts).
-func start(extra = 0, device := 0) -> void:
+func start(extra = 0, device := 0, lobby: Array = []) -> void:
 	if extra is bool:
 		extra = 1 if extra else 0
 	if state != State.PLAYING:
@@ -290,6 +307,8 @@ func start(extra = 0, device := 0) -> void:
 	title_cam.current = false
 	_set_frozen(false)
 	join(1, device)
+	for i in range(1, mini(lobby.size(), Characters.MAX_PLAYERS)):
+		join(i + 1, int(lobby[i]))
 	for i in int(extra):
 		join(players.size() + 1, 100 + i)                       # pretend controllers
 	_flash("Welcome back! Picking up where you left off." if loaded else "Climb to the summit!")
@@ -454,6 +473,8 @@ func _gone(pl: Player) -> void:
 	if cast:
 		cast.stop(pl, true)
 	var own_menu := menu_for(pl.slot)
+	_menu_leave_guard.erase(pl.slot)
+	menu_start_guard.erase(pl.slot)
 	players.erase(pl)
 	if own_menu:
 		own_menu.close()
@@ -682,10 +703,6 @@ func _show_local_notice(pl: Player, message: String) -> void:
 
 func _process(dt: float) -> void:
 	match state:
-		State.TITLE:
-			if Input.is_action_just_pressed("p1_jump") or Input.is_action_just_pressed("p1_start"):
-				start(0, 0)
-				stiffles.play_sound("hello")
 		State.PLAYING:
 			_tick_initial_hint(dt)
 			_chart_walk(dt)
@@ -704,6 +721,10 @@ func _process(dt: float) -> void:
 				if Input.is_action_just_pressed("p%d_start" % pl.slot) 						and Engine.get_process_frames() > int(menu_start_guard.get(pl.slot, -1)):
 					open_menu(pl.slot)                                 # Start: pause (that player's menu)
 					break
+				if _menu_leave_guard.has(pl.slot):
+					if not Input.is_action_pressed("p%d_leave" % pl.slot):
+						_menu_leave_guard.erase(pl.slot)
+					continue # never turn the consumed release into a fresh tap
 				if Input.is_action_just_released("p%d_leave" % pl.slot) and pl.hold > 0.0 and pl.hold < 0.3:
 					pl.hold = 0.0
 					pl.note.text = ""
@@ -735,6 +756,9 @@ func _process(dt: float) -> void:
 
 
 func _input(e: InputEvent) -> void:
+	if state == State.TITLE:
+		_title_input(e)
+		return
 	# Player cameras live in separate SubViewports. The root gets the desktop
 	# mouse, while the view containers ignore pointer picking for the HUD.
 	if e is InputEventMouseMotion:
@@ -745,11 +769,6 @@ func _input(e: InputEvent) -> void:
 		return
 	# A controller nobody's using presses A (or Start): they're in.
 	if not (e is InputEventJoypadButton and e.pressed and (e.button_index == JOY_BUTTON_A or e.button_index == JOY_BUTTON_START)):
-		return
-	if state == State.TITLE:
-		start(0, e.device)
-		stiffles.play_sound("hello")
-		get_viewport().set_input_as_handled()
 		return
 	if state != State.PLAYING or players.any(func(pl): return pl.device == e.device):
 		return
@@ -1179,28 +1198,14 @@ func _hud() -> void:
 	banner.modulate.a = 0.0
 	hud.add_child(banner)
 
-	title_box = CenterContainer.new()                                  # the title: a card in the game's (the Bridge's) look
-	title_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	title_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	title_box.theme = UiTheme.make()
-	hud.add_child(title_box)
-	var card := PanelContainer.new(); card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	title_box.add_child(card)
-	var col := VBoxContainer.new(); col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 6)
-	card.add_child(col)
-	var press := _label("Press  A   (or Space)   to play", 30, UiTheme.GOLD)
-	for l in [_label("THE GRAND ADVENTURES OF", 30, UiTheme.DIM),
-			_label("STIFFLES & LARRY", 84, Color(1.0, 0.8, 0.38)),
-			_label("MOUNTAIN MAYHEM", 38, UiTheme.TEXT),
-			_label(" ", 16),
-			press,
-			_label("Friends can join any time: press A on another controller (up to 5 players)", 20, UiTheme.DIM)]:
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		col.add_child(l)
-	var pulse := press.create_tween().set_loops()                     # (the prompt breathes, so the eye finds it)
-	pulse.tween_property(press, "modulate:a", 0.45, 0.9).set_trans(Tween.TRANS_SINE)
-	pulse.tween_property(press, "modulate:a", 1.0, 0.9).set_trans(Tween.TRANS_SINE)
+	_title_front = TITLE_SCREEN.new()
+	title_box = _title_front
+	hud.add_child(_title_front)
+	_title_front.configure(_open_title_saves.bind(true), _open_title_saves.bind(false), _open_title_settings)
+	_title_picker = TITLE_SAVE_PICKER.new()
+	hud.add_child(_title_picker)
+	_title_picker.dismissed.connect(_title_unmodal)
+	_title_picker.chosen.connect(_pick_title_adventure)
 
 	win_box = CenterContainer.new()
 	win_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1213,6 +1218,135 @@ func _hud() -> void:
 	win_label = _label("", 46, Color(1, 0.86, 0.45))
 	win_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	win_card.add_child(win_label)
+
+
+func _title_refresh() -> void:
+	if not is_instance_valid(_title_front):
+		return
+	var slots := PackedInt32Array()
+	for i in _title_devices.size():
+		slots.append(i+1)
+	_title_front.refresh_menu(not SaveGame.list_slots().is_empty(),slots)
+
+
+func _title_device_changed(device: int, connected: bool) -> void:
+	if state == State.TITLE and not connected and _title_devices.has(device):
+		_title_devices.erase(device)
+		_title_axis = 0
+		_title_refresh()
+
+
+func _title_input(e: InputEvent) -> void:
+	if not is_instance_valid(_title_front) or not is_instance_valid(pause) or _title_loading:
+		return
+	if pause.is_open(): # existing settings menu gets native GUI navigation
+		return
+	var picking := _title_picker.visible
+	if e is InputEventKey:
+		if picking and e.is_action_pressed("ui_cancel"):
+			_title_picker.dismiss()
+			get_viewport().set_input_as_handled()
+		elif not picking and e.is_pressed() and not e.is_echo():
+			if e.physical_keycode in [KEY_PERIOD,KEY_KP_0] and _title_devices.size() < 2:
+				if _title_devices.is_empty():
+					_title_devices.append(-1) # reserve the keyboard host first
+				_title_devices.append(-1) # the second keyboard seat uses arrows/Period
+				_title_refresh()
+				get_viewport().set_input_as_handled()
+			elif _title_devices.is_empty() and e.keycode in [KEY_UP,KEY_DOWN,KEY_ENTER,KEY_SPACE]:
+				_title_devices.append(-1)
+				_title_refresh()
+		return
+	if not (e is InputEventJoypadButton or e is InputEventJoypadMotion):
+		return
+	if e is InputEventJoypadButton and e.pressed and e.button_index in [JOY_BUTTON_A, JOY_BUTTON_START] 			and not _title_devices.has(e.device):
+		if _title_devices.size() < Characters.MAX_PLAYERS:
+			_title_devices.append(e.device)
+			_title_refresh()
+		get_viewport().set_input_as_handled()
+		return # joining is never also selecting New Game or Load Game
+	if _title_devices.is_empty() or e.device != _title_devices[0]:
+		if not picking and e is InputEventJoypadButton and e.pressed and e.button_index in [JOY_BUTTON_BACK,JOY_BUTTON_B] 				and _title_devices.has(e.device):
+			_title_devices.erase(e.device)
+			_title_refresh()
+		get_viewport().set_input_as_handled()
+		return # other seats cannot drive the host's focus
+	var menu = _title_picker if picking else _title_front
+	if e is InputEventJoypadMotion and e.axis == JOY_AXIS_LEFT_Y:
+		if absf(e.axis_value) < .31:
+			_title_axis = 0
+		elif absf(e.axis_value) > .56 and int(signf(e.axis_value)) != _title_axis:
+			_title_axis = int(signf(e.axis_value))
+			menu.navigate(_title_axis)
+	elif e is InputEventJoypadButton and e.pressed:
+		match e.button_index:
+			JOY_BUTTON_DPAD_UP: menu.navigate(-1)
+			JOY_BUTTON_DPAD_DOWN: menu.navigate(1)
+			JOY_BUTTON_A, JOY_BUTTON_START: menu.activate_focused()
+			JOY_BUTTON_B, JOY_BUTTON_BACK:
+				if picking:
+					_title_picker.dismiss()
+	get_viewport().set_input_as_handled()
+
+
+func _open_title_saves(fresh: bool) -> void:
+	if state != State.TITLE or _title_loading:
+		return
+	_title_front.set_menu_active(false)
+	if fresh:
+		_title_picker.open_new()
+	else:
+		_title_picker.open_load()
+
+
+func _open_title_settings() -> void:
+	if state != State.TITLE or _title_loading:
+		return
+	_title_front.set_menu_active(false)
+	pause.closed.connect(_title_unmodal, CONNECT_ONE_SHOT)
+	pause.open(1, true, _title_devices[0] if not _title_devices.is_empty() else -1)
+
+
+func _title_unmodal() -> void:
+	if state == State.TITLE:
+		_title_front.set_menu_active(true)
+		_title_refresh()
+
+
+func _pick_title_adventure(id: String, fresh: bool) -> void:
+	if _title_loading or not SaveGame.activate_slot(id):
+		_title_unmodal()
+		_flash("Could not open that adventure.")
+		return
+	_title_loading = true
+	var devices := _title_devices.duplicate()
+	if devices.is_empty():
+		devices.append(-1)
+	Game.set_meta(TITLE_PENDING, {"fresh":fresh,"devices":devices})
+	# A clean scene keeps picked-up items, weather, and quest state from the
+	# previous adventure out of this slot.
+	var error := get_tree().reload_current_scene()
+	if error != OK:
+		Game.remove_meta(TITLE_PENDING)
+		_title_loading = false
+		_title_unmodal()
+		_flash("Could not start that adventure.")
+
+
+func _finish_title_adventure(request: Dictionary) -> void:
+	if state != State.TITLE:
+		return
+	var fresh := bool(request.get("fresh",false))
+	var devices: Array = request.get("devices",[])
+	if devices.is_empty():
+		devices.append(-1)
+	if not fresh and not loaded:
+		_flash("Could not read that save. It has not been changed.")
+		return
+	start(0,int(devices[0]),devices)
+	stiffles.play_sound("hello")
+	if fresh and not SaveGame.save(self):
+		_flash("Could not write the first save. Try Save Game from the pause menu.")
 
 
 ## Something heavy at [at] ([amount] 0..1): the controllers of players close by give the slightest tick, a bit more the closer
@@ -1489,6 +1623,19 @@ func pass_through(p: Pet, to: Vector3, look := Vector3.ZERO) -> void:
 ## that player’s controls; a solo/offline menu still pauses the world.
 var menus := {}
 var menu_start_guard := {}
+var _menu_leave_guard := {}
+
+
+## Input consumption only stops event propagation. The movement loop still
+## sees the global action, so swallow this physical press *and* its release.
+func consume_menu_back(slot: int) -> void:
+	_menu_leave_guard[slot] = true
+	var owner := player(slot)
+	if owner:
+		owner.hold = 0.0
+		if owner.note and not owner.leaving:
+			owner.note.text = ""
+
 func open_menu(slot: int) -> void:
 	if menu_for(slot):
 		return

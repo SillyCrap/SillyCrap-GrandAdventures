@@ -1,24 +1,159 @@
 extends RefCounted
 class_name SaveGame
-## Saving and loading the adventure (user://save.json), and the settings (user://settings.cfg).
-## The save holds what you've done: honey found (and which pots), each controller seat’s latest campfire, the ice wall smashed.
-## Starting the game picks up where you left off; "New game" in the pause menu wipes it.
+## Local adventure saves. Older builds' user://save.json remains a separate
+## Legacy Adventure. Named slots store their label and progress together,
+## while settings stay shared across all adventures.
 
 const HONEY_PICKUPS := preload("res://scripts/honey_collectible_save.gd")
-const SAVE := "user://save.json"
+const SAVE := "user://save.json" # Legacy path; still usable explicitly.
+const LEGACY_SLOT := "legacy"
+const LEGACY_NAME := "Legacy Adventure"
+const SLOT_DIR := "user://adventures"
+const SLOT_SCHEMA := 1
+const MAX_NAME_LENGTH := 32
 const SETTINGS := "user://settings.cfg"
 const DEFAULTS := {"master": 1.0, "effects": 1.0, "voices": 1.0, "narrator": true, "rumble": true, "fullscreen": false, "camera": 1,
 	"camera_p1": -1, "camera_p2": -1, "camera_p3": -1, "camera_p4": -1, "camera_p5": -1,
 	"render_scale": 100, "material_quality": 0, "texture_detail": 0, "shadow_quality": 2, "reflections": 0}   # (each player's own view; -1: the shared one)
 
 static var settings := {}
+static var _active_slot := LEGACY_SLOT
+
+
+## Records are display-only. No user-provided names become filenames.
+static func list_slots() -> Array[Dictionary]:
+	var slots: Array[Dictionary] = []
+	var folder := DirAccess.open(SLOT_DIR)
+	if folder:
+		for file: String in folder.get_files():
+			if not file.ends_with(".json"):
+				continue
+			var id := file.trim_suffix(".json")
+			if not _valid_id(id):
+				continue
+			var record := _slot_record(id)
+			if not record.is_empty():
+				slots.append({"id": id, "name": record.name, "has_save": record.progress is Dictionary})
+	slots.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.name.naturalnocasecmp_to(b.name) < 0)
+	if FileAccess.file_exists(SAVE):
+		slots.push_front({"id": LEGACY_SLOT, "name": LEGACY_NAME, "has_save": _read_json(SAVE) is Dictionary})
+	return slots
+
+
+## Create an empty, independent slot. Selection and entering the game are
+## separate so an invalid name never changes the running save destination.
+static func create_slot(title: String) -> Dictionary:
+	var clean := title.strip_edges()
+	var validation := _name_error(clean)
+	if not validation.is_empty():
+		return {"error": validation}
+	if DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SLOT_DIR)) != OK:
+		return {"error": "Couldn’t open the adventure folder."}
+	var id := ""
+	for attempt in 8:
+		id = "slot_%08x%08x" % [randi(), randi()]
+		if not FileAccess.file_exists(_slot_path(id)):
+			break
+		id = ""
+	if id.is_empty() or not _write_json(_slot_path(id), {"schema": SLOT_SCHEMA, "name": clean, "progress": null}):
+		return {"error": "Couldn’t create the adventure. Your other saves are unchanged."}
+	return {"id": id, "name": clean, "has_save": false}
+
+
+static func rename_slot(id: String, title: String) -> Dictionary:
+	var data := _slot_record(id)
+	if data.is_empty():
+		return {"error": "That adventure can’t be renamed."}
+	var clean := title.strip_edges()
+	var validation := _name_error(clean, id)
+	if not validation.is_empty():
+		return {"error": validation}
+	data.name = clean
+	if not _write_json(_slot_path(id), data):
+		return {"error": "Couldn’t rename the adventure."}
+	return {"id": id, "name": clean, "has_save": data.progress is Dictionary}
+
+
+static func activate_slot(id: String) -> bool:
+	if id != LEGACY_SLOT and _slot_record(id).is_empty():
+		return false
+	_active_slot = id
+	return true
+
+
+static func active_slot() -> String:
+	return _active_slot
+
+
+static func _name_error(clean: String, except_id := "") -> String:
+	if clean.is_empty() or clean.length() > MAX_NAME_LENGTH:
+		return "Use an adventure name from 1 to %d characters." % MAX_NAME_LENGTH
+	for i in clean.length():
+		var code := clean.unicode_at(i)
+		if code < 32 or (code >= 127 and code <= 159) or code in [0x2028, 0x2029, 0x200e, 0x200f, 0x061c] or (code >= 0x202a and code <= 0x202e) or (code >= 0x2066 and code <= 0x2069):
+			return "Use a single line without control characters."
+	if clean.nocasecmp_to(LEGACY_NAME) == 0 or clean.nocasecmp_to("Legacy") == 0:
+		return "That name is reserved for older saves."
+	for slot in list_slots():
+		if slot.id != except_id and clean.nocasecmp_to(slot.name) == 0:
+			return "An adventure already has that name."
+	return ""
+
+
+static func _valid_id(id: String) -> bool:
+	if not id.begins_with("slot_") or id.length() != 21:
+		return false
+	for i in range(5, id.length()):
+		if not "0123456789abcdef".contains(id[i]):
+			return false
+	return true
+
+
+static func _slot_path(id: String) -> String:
+	return SLOT_DIR.path_join(id + ".json")
+
+
+static func _slot_record(id: String) -> Dictionary:
+	if not _valid_id(id):
+		return {}
+	var data: Variant = _read_json(_slot_path(id))
+	if not data is Dictionary or data.get("schema") != SLOT_SCHEMA or not data.get("name") is String or not data.has("progress"):
+		return {}
+	if data.progress != null and not data.progress is Dictionary:
+		return {}
+	return data
+
+
+static func _read_json(path: String) -> Variant:
+	var file := FileAccess.open(path, FileAccess.READ)
+	return JSON.parse_string(file.get_as_text()) if file else null
+
+
+## Finish and close the replacement before renaming it in the same directory.
+## If writing or replacing fails, leave the last complete save untouched.
+static func _write_json(path: String, content: Dictionary) -> bool:
+	var temp := path + ".tmp"
+	var file := FileAccess.open(temp, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(JSON.stringify(content, "  "))
+	file.flush()
+	var written := file.get_error() == OK
+	file.close()
+	var temp_absolute := ProjectSettings.globalize_path(temp)
+	if written and DirAccess.rename_absolute(temp_absolute, ProjectSettings.globalize_path(path)) == OK:
+		return true
+	DirAccess.remove_absolute(temp_absolute)
+	return false
 
 
 static func exists() -> bool:
-	return FileAccess.file_exists(SAVE)
+	if _active_slot == LEGACY_SLOT:
+		return FileAccess.file_exists(SAVE)
+	return _slot_record(_active_slot).get("progress") is Dictionary
 
 
-static func save(main, path := SAVE) -> bool:
+static func save(main, path := "") -> bool:
 	var session = main.get_node_or_null("DevelopmentSession")
 	if session and session.has_visitors():
 		return false
@@ -49,20 +184,27 @@ static func save(main, path := SAVE) -> bool:
 		"side_jobs": main.quests.to_save() if main.quests else {},
 		"ice_smashed": main.level.ice == null or not is_instance_valid(main.level.ice) or main.level.ice.get("broken") == true,
 	}
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f == null:
-		return false
-	f.store_string(JSON.stringify(data, "  "))
-	return true
+	if not path.is_empty():
+		return _write_json(path, data) # Explicit paths preserve the original save format.
+	if _active_slot == LEGACY_SLOT:
+		return _write_json(SAVE, data)
+	var record := _slot_record(_active_slot)
+	if record.is_empty():
+		return false # A missing/corrupted active slot must not overwrite Legacy.
+	record.progress = data
+	return _write_json(_slot_path(_active_slot), record)
 
 
 ## Put a saved adventure back into a freshly built level. Returns true if there was one.
-static func load_into(main, path := SAVE) -> bool:
-	if not FileAccess.file_exists(path):
-		return false
-	var f := FileAccess.open(path, FileAccess.READ)
-	var data = JSON.parse_string(f.get_as_text()) if f else null
-	if not (data is Dictionary):
+static func load_into(main, path := "") -> bool:
+	var data: Variant
+	if not path.is_empty():
+		data = _read_json(path)
+	elif _active_slot == LEGACY_SLOT:
+		data = _read_json(SAVE)
+	else:
+		data = _slot_record(_active_slot).get("progress")
+	if not data is Dictionary:
 		return false
 	var g = main.get_node("/root/Game")
 	var golden = main.level.get_node_or_null("GoldenHoneyRoute")
@@ -102,9 +244,15 @@ static func load_into(main, path := SAVE) -> bool:
 	return true
 
 
-static func wipe() -> void:
-	if exists():
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))
+## Reset only the current adventure. A named slot keeps its label.
+static func wipe() -> bool:
+	if _active_slot == LEGACY_SLOT:
+		return not FileAccess.file_exists(SAVE) or DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE)) == OK
+	var record := _slot_record(_active_slot)
+	if record.is_empty():
+		return false
+	record.progress = null
+	return _write_json(_slot_path(_active_slot), record)
 
 
 # ------------------------------------------------------------------ settings
