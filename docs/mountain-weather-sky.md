@@ -47,3 +47,17 @@ swiveling together.
 footings, correct front orientation, no collision, texture residency and
 release, and keeps the older distant room geometry under the roofs rather than above the city. `tests/eastern_folds_views.gd` captures the production east vista at
 daylight and sunset and four compass headings from the same review point.
+
+## Whole-map compass coverage
+
+The close distant silhouette now varies continuously around the map as well:
+icy folded hills to the north, sharper slate breaks to the west, a softer
+east-facing cloud sea, and a lower, more open southern basin. This third
+depth layer has no collision or map footprint. The skybox stays with the
+actual outdoor player view; cave and special-scene lighting are not changed.
+
+`tests/world_horizon_coverage_qa.gd` loaded all live atlas pins and checked
+144 headings at each: 39 sites, 5,616 heading checks, including the moving
+two-seat environment. These are analytical extent/seam checks. Separate
+native compass renders visually check transitions, not every angle at
+every landmark or the occluders in front of the sky.

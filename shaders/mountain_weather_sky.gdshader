@@ -49,6 +49,46 @@ vec4 ridge(sampler2D photo, float a, float y, float center, float width,
 	return vec4(mix(stone,air,.26+depth*.58+overcast*.08),mask);
 }
 
+// Periodic compass weights; soft diagonal handoffs, no seam at south.
+// North is glacial and tall, west is broken slate, east has softer folded
+// shoulders, and the southern basin stays lower with room for the sky.
+vec4 directions(vec2 heading) {
+	vec4 w=max(vec4(-heading.y,-heading.x,heading.x,heading.y),vec4(0.0));
+	w*=w;
+	return w/max(.001,dot(w,vec4(1.0)));
+}
+
+vec4 foothill(vec3 ray, vec3 eye, vec3 air) {
+	vec3 near_ray=parallax_ray(ray,eye,2050.0);
+	vec2 heading=normalize(near_ray.xz+vec2(.00001,0.0));
+	vec4 dir=directions(heading);
+	float a=atan(heading.x,-heading.y);
+	float h=near_ray.y;
+	float cleft=alpine_noise(heading*6.7+vec2(4.0,-2.0));
+	float chipped=alpine_noise(heading*20.0+vec2(1.0,7.0));
+	float beds=alpine_noise(heading*12.0+vec2(h*21.0,2.1-h*38.0));
+	float spine=clamp(cleft*.67+chipped*.33,0.0,1.0);
+	float crags=pow(spine,1.74);
+	float foothills=dot(dir,vec4(
+		-.066+spine*.083,
+		-.073+crags*.112,
+		-.095+spine*.063,
+		-.125+spine*.059))+.006*cos(a*15.0);
+	float mask=(1.0-smoothstep(foothills-.0015,foothills+.0015,h))*
+		smoothstep(-.28,-.10,h);
+	float foothill_shadow=.42+.38*beds;
+	vec3 north=vec3(.34,.46,.59);
+	vec3 west=vec3(.245,.28,.35);
+	vec3 east=vec3(.238,.334,.347);
+	vec3 south=vec3(.34,.404,.418);
+	vec3 tint=north*dir.x+west*dir.y+east*dir.z+south*dir.w;
+	float thaw=smoothstep(.45,.72,beds)*smoothstep(-.10,.04,h);
+	vec3 rock=tint*foothill_shadow+vec3(.28,.31,.36)*thaw*dir.x*.34;
+	rock*=mix(1.0,.61,dusk);
+	float fade=.35+(1.0-smoothstep(-.24,-.11,h))*.32+overcast*.15;
+	return vec4(mix(rock,air,fade),mask*(.83-overcast*.65));
+}
+
 void sky() {
 	vec3 ray=EYEDIR;
 	float y=ray.y;
@@ -66,6 +106,7 @@ void sky() {
 		COLOR=mix(sky_color,storm,smoothstep(-.45,.02,-y)*.31);
 	} else {
 		float a=atan(ray.x,-ray.z);
+		vec4 coast=directions(normalize(ray.xz+vec2(.00001,0.0)));
 		float veils = alpine_noise(ray.xz*17.0+vec2(1.8,y*32.0))*.72+
 			alpine_noise(ray.xz*32.0-vec2(7.2,y*44.0))*.28;
 		float thin = smoothstep(.46,.79,veils)*smoothstep(.014,.073,y)*
@@ -114,9 +155,13 @@ void sky() {
 		// Thin banks sit in front of the distant range bases rather than
 		// cutting them off into one blank fog-colored floor.
 		if (y<.055) {
-			vec2 p=ray.xz*22.0+vec2(0.0,y*32.0);
+			vec4 foot=foothill(ray,POSITION,air);
+			sky_color=mix(sky_color,foot.rgb,foot.a);
+			float ripple_scale=dot(coast,vec4(25.0,27.0,20.0,17.0));
+			vec2 p=ray.xz*ripple_scale+vec2(0.0,y*32.0);
 			float sea=alpine_noise(p)*.70+alpine_noise(p*2.17)*.30;
-			float bank=(1.0-smoothstep(-.22,.052,y+(sea-.5)*.091));
+			float bank_top=dot(coast,vec4(-.014,-.044,.048,.005));
+			float bank=(1.0-smoothstep(-.235,bank_top,y+(sea-.5)*.091));
 			vec3 deck=mix(air,mix(vec3(.64,.73,.82),vec3(.375,.226,.275),dusk),sea*.69);
 			sky_color=mix(sky_color,deck,bank*.88);
 		}
