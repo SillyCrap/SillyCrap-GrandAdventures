@@ -221,6 +221,7 @@ func _ready() -> void:
 	add_child(rope)
 	rope.held_by(by_name["Squeak"], by_name["Nib"])                      # (the ends go where the turners' hands go)
 	by_name["Pip"].extra["job"] = "jump"; by_name["Pip"].extra["rope"] = rope
+	add_child(preload("res://scripts/visual/keepie_uppie.gd").new().configure(main))
 	by_name["Squeak"].extra["job"] = "turn"; by_name["Squeak"].extra["face"] = PI * 0.5
 	by_name["Nib"].extra["job"] = "turn"; by_name["Nib"].extra["face"] = -PI * 0.5
 	# the Honey Patrol: Officer Brock, Moo Shu the yak, and the police ice-cream wagon
