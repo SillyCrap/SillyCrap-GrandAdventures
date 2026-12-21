@@ -21,6 +21,10 @@ const BUTTRESSES := [
 	[Vector3(-87.7,162.3,-852.0),5.7,14.8,4.7,2.8,6.21],
 	[Vector3(-88.7,155.7,-843.1),5.2,21.0,5.0,2.3,8.70],
 	[Vector3(-94.1,160.9,-839.9),4.5,14.2,5.1,1.8,3.83],
+	# The rounded bank directly behind the north-facing bridge lantern.
+	# These faces wrap south, across the actual view from the deck.
+	[Vector3(-84.0,158.4,-834.0),5.7,13.0,3.3,1.5,6.02,-1.5707963],
+	[Vector3(-78.2,159.0,-833.3),4.6,12.4,3.4,1.45,1.87,-1.5707963],
 ]
 const TALUS := [
 	[Vector2(-100.1,-808.9),"rocks_a",4.9,.43],
@@ -103,6 +107,8 @@ func _buttress(st:SurfaceTool,terrain,row:Array)->int:
 	var lean:float=row[3]
 	var broken:float=row[4]
 	var seed:float=row[5]
+	var turn:=Basis(Vector3.UP,float(row[6]) if row.size()>6 else 0.)
+	var depth_axis:=turn*Vector3.RIGHT
 	const COLS:=13
 	var rows:Array[PackedVector3Array]=[]
 	for j in BANDS.size():
@@ -111,23 +117,23 @@ func _buttress(st:SurfaceTool,terrain,row:Array)->int:
 		for i in COLS:
 			var u:=lerpf(-1.,1.,float(i)/float(COLS-1))
 			var off:=sin(i*2.21+seed)*.49+cos(i*1.32+seed)*.25
-			var z:=center.z+width*u*(1.-band*.24)+band*1.9*sin(seed)
+			var lateral:=width*u*(1.-band*.24)+band*1.9*sin(seed)
 			var fracture:=cos(i*2.64+seed)*.74 + .41*sin(i*.92+seed)
 			var exposed:=sin(PI*float(i)/(COLS-1))
 			var step:=(.67+.68*sin(i*.96+j*1.12+seed)) if j in [1,3,5,7] else (-.36 if j in [2,4,6,8] else 0.)
-			var x:=center.x-lean*band+exposed*(2.55+fracture+step)-1.75*absf(u)
+			var depth:float=-lean*band+exposed*(2.55+fracture+step)-1.75*absf(u)
+			if i==0 or i==COLS-1:depth-=2.1
+			var point:=center+turn*Vector3(depth,0.,lateral)
 			var y:=center.y+rise*band+(sin(i*.87+j*.23+seed)*1.45+off*.5)*smoothstep(0.,.23,band)
 			y+=pow(band,3.)*broken*(.58*cos(u*3.65+seed)+off*.12)
 			if j==0:
-				y=minf(y,terrain.land_face_y(x,z)-.85)
-			if i==0 or i==COLS-1:
-				x-=2.1
-				if j>0:y=lerpf(y,terrain.land_face_y(x,z)-.14,.50)
-			section.append(Vector3(x,y,z))
-		# Buried rear returns and an uneven crest, not an open billboard.
+				y=minf(y,terrain.land_face_y(point.x,point.z)-.85)
+			elif i==0 or i==COLS-1:
+				y=lerpf(y,terrain.land_face_y(point.x,point.z)-.14,.50)
+			point.y=y
+			section.append(point)
 		for index in [COLS-1,0]:
-			var v:=section[index]
-			v.x-=4.7+3.3*band
+			var v:=section[index]-depth_axis*(4.7+3.3*band)
 			v.y=minf(v.y+.25,terrain.land_face_y(v.x,v.z)-.34)
 			section.append(v)
 		rows.append(section)
@@ -136,7 +142,7 @@ func _buttress(st:SurfaceTool,terrain,row:Array)->int:
 			var k:=(i+1)%rows[j].size()
 			var a:=rows[j][i]; var b:=rows[j][k]
 			var c:=rows[j+1][i];var d:=rows[j+1][k]
-			var front:=Vector3.RIGHT if i<COLS-1 else (Vector3.LEFT if i==COLS else (Vector3.BACK if i==COLS-1 else Vector3.FORWARD))
+			var front:=turn*(Vector3.RIGHT if i<COLS-1 else (Vector3.LEFT if i==COLS else (Vector3.BACK if i==COLS-1 else Vector3.FORWARD)))
 			var crack:=.46+.54*sin(i*5.2+seed)*sin(j*.68+1.7)
 			var tint:=Color(clampf(crack,.0,1.),.76 if j in [1,3,5,7] else .18,0.,1.)
 			_fractured_face(st,a,b,c,front,tint)
@@ -145,11 +151,11 @@ func _buttress(st:SurfaceTool,terrain,row:Array)->int:
 	var cap:=PackedVector3Array()
 	for i in COLS:
 		var p:=crown[i]
-		p.x-=.75+1.35*pow(absf(sin(seed+i*.54)),1.8)
+		p-=depth_axis*(.75+1.35*pow(absf(sin(seed+i*.54)),1.8))
 		p.y-=.49+.48*absf(cos(seed+i*.97))
 		cap.append(p)
 	for i in COLS-1:
-		var back:Vector3=cap[i].lerp(cap[i+1],.5)-Vector3(5.1,1.8,0.)
+		var back:Vector3=cap[i].lerp(cap[i+1],.5)-depth_axis*5.1-Vector3.UP*1.8
 		back.y=minf(back.y,terrain.land_face_y(back.x,back.z)-.4)
 		var cap_mask:=.28+.60*pow(absf(sin(seed+i*.64)),1.3)
 		var cap_tint:=Color(.3,.84,cap_mask,1.)
@@ -167,10 +173,10 @@ func _fractured_face(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,face:Vector3,t
 	if n.dot(face)<0.:n=-n
 	var core:=(a+b+c)/3.
 	var seed:=core.x*.61+core.y*.78+core.z*.42
-	core+=n*(.20*sin(seed*2.7)+.13*cos(seed*.58))
+	core+=n*(.071*sin(seed*2.7)+.049*cos(seed*.58))
 	for i in edges.size():
 		var v:=tint
-		v.r=clampf(v.r+.18*sin(float(i)*2.3+seed),0.,1.)
+		v.r=clampf(v.r+.052*sin(float(i)*2.3+seed),0.,1.)
 		_tri(st,edges[i],edges[(i+1)%edges.size()],core,face,v)
 
 func _tri(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,face:Vector3,tint:Color)->void:
