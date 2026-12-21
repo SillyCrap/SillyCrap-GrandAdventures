@@ -289,6 +289,8 @@ These are build notes, not placement approvals. Check each proposed footprint in
 
 ### HOME-SECRET · Stiffles and Larry’s hidden home
 
+**Owner’s visual reference:** [Snowy stump cottage](refs/stiffles-and-larry-hidden-home.webp). Nest the door and warm windows under the roots of a split stump; use a snow-heavy roof, muddy boot tracks through a tucked-away evergreen clearing, and a crooked crescent-door outhouse off to the side. Keep the hand-painted plank sign with crude crayon portraits.
+
 **Open; site undecided.** Make it a place to stumble on by exploring, never
 a map pin or automatic map reveal. A big pit of churned mud and patchy snow
 surrounds a Shrek-inspired, crooked swamp cottage. Outside: a stinky
