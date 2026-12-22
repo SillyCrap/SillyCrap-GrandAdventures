@@ -224,6 +224,7 @@ func build() -> MountainLevel:
 	wall(Vector3(57, -60, -250), Vector3(170, 300, -235))
 	_trees()
 	_details()
+	load("res://scripts/summit_waystation.gd").attach(self,snow_ground)
 	_pockets()
 	preload("res://scripts/trail_markets.gd").install(self)
 	_far_mountains()
