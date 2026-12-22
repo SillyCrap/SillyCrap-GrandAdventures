@@ -54,7 +54,7 @@ func _create_theme() -> void:
 		return
 	var title = fixture.new()
 	root.add_child(title)
-	title.configure(func(): commands.append("new"), func(): commands.append("load"), func(): commands.append("settings"), func(): commands.append("online"))
+	title.configure(func(): commands.append("new"), func(): commands.append("load"), func(): commands.append("settings"), func(): commands.append("online"), func(): commands.append("quit"))
 	title.bind_updater(updater, func(): return true)
 	title._intro_done = true
 	title.set_menu_active(true)
@@ -67,7 +67,12 @@ func _create_theme() -> void:
 		expect(not button.visible and not progress.visible and not status.visible, "no offer controls from " + state)
 	title.settings_button.grab_focus()
 	title.navigate(1)
-	expect(root.gui_get_focus_owner() == title.play_button, "controller skips hidden Update")
+	expect(root.gui_get_focus_owner() == title.quit_button, "controller skips hidden Update and reaches Quit")
+	title.activate_focused()
+	expect(commands == ["quit"], "Quit invokes configured title action")
+	commands.clear()
+	title.navigate(1)
+	expect(root.gui_get_focus_owner() == title.play_button, "Quit wraps to New Game")
 	var release := {"draft": false, "prerelease": false, "tag_name": "v0.5.0",
 		"assets": [{"name": "GrandAdventures.x86_64", "state": "uploaded", "size": 123456, "digest": ""}]}
 	updater._accept_release(release)

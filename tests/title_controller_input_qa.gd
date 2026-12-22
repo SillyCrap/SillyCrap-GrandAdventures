@@ -38,7 +38,10 @@ func run() -> void:
 	expect(root.gui_get_focus_owner() == title.settings_button, "held axis doesn't advance twice")
 	axis(PAD, 0.)
 	axis(PAD, .8)
-	expect(root.gui_get_focus_owner() == title.play_button, "neutral stick rearms; hidden updater is skipped")
+	expect(root.gui_get_focus_owner() == title.quit_button, "neutral stick rearms; hidden updater is skipped in favor of Quit")
+	axis(PAD, 0.)
+	axis(PAD, .8)
+	expect(root.gui_get_focus_owner() == title.play_button, "Quit wraps to New Game")
 	press(GUEST_PAD, JOY_BUTTON_A)
 	press(GUEST_PAD, JOY_BUTTON_DPAD_DOWN)
 	expect(g._title_devices == [PAD, GUEST_PAD] and root.gui_get_focus_owner() == title.play_button, "second pad joins without stealing focus")
@@ -50,14 +53,14 @@ func run() -> void:
 	press(PAD, JOY_BUTTON_B)
 	expect(not pick.visible and root.gui_get_focus_owner() == title.play_button, "B backs out of the picker")
 
-	# Begin a keyboard-hosted session, then switch input without losing the
-	# keyboard's existing gameplay seat.
+	# Begin a keyboard-hosted session, then switch input without creating a second
+	# gameplay seat; keyboard and first controller share Player 1.
 	g._title_device_changed(PAD, false)
 	key(KEY_DOWN)
 	expect(g._title_devices == [-1] and root.gui_get_focus_owner() == title.online_button, "keyboard navigation owns its gameplay seat")
 	press(PAD, JOY_BUTTON_A)
 	await process_frame
-	expect(g.pause.is_open() and g.pause.page == "net" and g._title_devices == [-1, PAD], "first pad can join and open Host/Join after keyboard use")
+	expect(g.pause.is_open() and g.pause.page == "net" and g._title_devices == [PAD], "first pad takes P1 and opens Host/Join after keyboard use")
 	var original := root.gui_get_focus_owner()
 	press(GUEST_PAD, JOY_BUTTON_DPAD_DOWN)
 	expect(root.gui_get_focus_owner() == original, "another pad can't steer the online menu")
@@ -65,6 +68,7 @@ func run() -> void:
 	expect(root.gui_get_focus_owner() != original, "D-pad reaches online menu controls on nonzero device")
 	press(PAD, JOY_BUTTON_B)
 	expect(not g.pause.is_open() and root.gui_get_focus_owner() == title.play_button, "B closes Host/Join")
+	key(KEY_UP)
 	key(KEY_UP)
 	key(KEY_ENTER)
 	await process_frame

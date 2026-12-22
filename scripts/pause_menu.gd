@@ -215,8 +215,13 @@ func _show(which: String, from := "") -> void:
 		"game":
 			var seat = main.player(by_slot)
 			checkpoint_button.visible = seat != null and not seat.remote and not main.guest
-			return_to_title_button.visible = not main.players.is_empty() and main.players[0].slot == by_slot
+			var owns_game := _owns_game()
+			back_to_title_button.visible = owns_game
+			return_to_title_button.visible = owns_game
 			return_to_title_button.text = "Return to Title" if main.guest else "Save & Return to Title"
+			reset_game_button.visible = owns_game and not main.guest
+			quit_game_button.visible = _may_leave_local() or (owns_game and not OS.has_feature("web"))
+			quit_game_button.text = "Quit Game" if owns_game else "Quit Player %d" % by_slot
 			if dev_button:
 				dev_button.visible = DEV_CHEATS.available(main,by_slot)
 		"dev_cheats":
@@ -868,7 +873,31 @@ func _journal_page() -> Control:
 
 
 var checkpoint_button: Button
+var back_to_title_button: Button
+var quit_game_button: Button
 var return_to_title_button: Button
+var reset_game_button: Button
+
+
+## A secondary local menu must never end or reset the shared session.
+## P1 owns the game; every other local seat can leave only itself.
+func _owns_game() -> bool:
+	var seat = main.player(by_slot)
+	return not title_settings and by_slot == 1 and seat != null and not seat.remote and not seat.leaving
+
+
+func _back_to_title() -> void:
+	if not _owns_game():
+		return
+	close()
+	main.get_tree().reload_current_scene()
+
+
+func _quit_game() -> void:
+	if _may_leave_local():
+		_leave_local()
+	elif _owns_game() and not OS.has_feature("web"):
+		main.get_tree().quit()
 
 func _return_to_checkpoint() -> void:
 	var seat = main.player(by_slot)
@@ -941,11 +970,14 @@ func _game_page() -> Control:
 	dev_button.name = "DeveloperCheatsButton"
 	dev_button.hide()
 	checkpoint_button = _button("Return to Checkpoint", col, _return_to_checkpoint)
-	_button("Back to Title", col, func(): close(); main.get_tree().reload_current_scene())
-	if not OS.has_feature("web"):
-		_button("Quit Game", col, func(): main.get_tree().quit())
+	back_to_title_button = _button("Back to Title", col, _back_to_title)
+	back_to_title_button.name = "BackToTitleButton"
+	quit_game_button = _button("Quit Game", col, _quit_game)
+	quit_game_button.name = "QuitGameButton"
 	return_to_title_button = _button("Save & Return to Title", col, _return_to_title)
-	_button("Start Over…", col, _ask_reset)
+	return_to_title_button.name = "SaveReturnToTitleButton"
+	reset_game_button = _button("Start Over…", col, _ask_reset)
+	reset_game_button.name = "ResetGameButton"
 	_button("Back", col, _back)
 	return p
 
@@ -961,12 +993,15 @@ func _confirm_page() -> Control:
 	col.add_child(reset_prompt)
 	_button("Keep my progress", col, _back)
 	_button("Erase my progress", col, func():
-		close()
-		main.start_over())
+		if _owns_game() and not main.guest:
+			close()
+			main.start_over())
 	return p
 
 
 func _ask_reset() -> void:
+	if not _owns_game() or main.guest:
+		return
 	reset_prompt.text = "Start Over erases progress in the currently loaded adventure. Other saves are not changed."
 	_show("confirm")
 
@@ -1009,7 +1044,7 @@ func _save() -> void:
 
 
 func _return_to_title() -> void:
-	if main.players.is_empty() or main.players[0].slot != by_slot:
+	if not _owns_game():
 		return
 	if not main.guest and not SaveGame.save(main):
 		toast.text = "Could not save. Your adventure is still open."

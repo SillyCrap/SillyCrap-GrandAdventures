@@ -1,6 +1,6 @@
 extends Control
 ## Modal name entry and explicit save selection. Selecting a file never
-## writes it; creation, and only creation, reserves a new profile.
+## writes it; creation reserves a new profile. Deletion has its own confirmation.
 const MASCOT := preload("res://scripts/title_menu_mascot.gd")
 
 signal dismissed
@@ -13,6 +13,7 @@ var _rows: VBoxContainer
 var _name_box: LineEdit
 var _status: Label
 var _editing_id := ""
+var _deleting_id := ""
 var _choices: Array[Control] = []
 
 
@@ -105,18 +106,24 @@ func open_load() -> void:
 			var fresh := not bool(data.get("has_save",false))
 			var unavailable := fresh and id == "legacy"
 			var suffix := "  ·  Unreadable" if unavailable else ("  ·  New" if fresh else "")
-			var line := HBoxContainer.new()
-			line.add_theme_constant_override("separation",8)
-			_rows.add_child(line)
-			var entry := _button(str(data["name"]) + suffix,line,func(): _choose(id,fresh))
+			# Stack a full-width, selectable save name above compact actions.
+			# Long names remain readable, and narrow/mobile title screens fit.
+			var record := VBoxContainer.new()
+			record.add_theme_constant_override("separation",4)
+			_rows.add_child(record)
+			var entry := _button(str(data["name"]) + suffix,record,func(): _choose(id,fresh))
+			entry.tooltip_text = str(data["name"]) + suffix
 			entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			entry.custom_minimum_size.x = 150
+			entry.custom_minimum_size.x = 0
 			if unavailable:
 				entry.disabled = true
 				_choices.erase(entry)
+			var actions := HBoxContainer.new()
+			actions.add_theme_constant_override("separation",8)
+			record.add_child(actions)
 			if id != "legacy":
-				var rename := _button("Rename",line,_open_rename.bind(id,str(data["name"])))
-				rename.custom_minimum_size.x = 90
+				_small_button("Rename",actions,_open_rename.bind(id,str(data["name"])))
+			_small_button("Delete",actions,_open_delete.bind(id,str(data["name"])))
 	_button("Back", _stack, dismiss)
 	show()
 	_choices[0].grab_focus.call_deferred()
@@ -130,6 +137,28 @@ func _open_rename(id: String, current: String) -> void:
 	_button("Back to Saves",_stack,open_load)
 	show()
 	_name_box.grab_focus.call_deferred()
+
+
+func _open_delete(id: String, current: String) -> void:
+	_reset("DELETE ADVENTURE?")
+	_deleting_id = id
+	_status.text = "Permanently delete “%s” and all progress in it? Other adventures will be unchanged." % current
+	# No destructive default. A second Accept without changing focus cancels.
+	var cancel := _button("Cancel",_stack,open_load)
+	_button("Delete Permanently",_stack,_delete)
+	show()
+	cancel.grab_focus()
+
+
+func _delete() -> void:
+	if not visible or _deleting_id.is_empty():
+		return
+	var result := SaveGame.delete_slot(_deleting_id)
+	if result.has("error"):
+		_status.text = str(result["error"])
+	else:
+		open_load()
+		_status.text = "Adventure deleted." if SaveGame.list_slots().size() > 0 else "Adventure deleted. No saved adventures remain."
 
 
 func _name_editor(initial: String, submit: Callable) -> void:
@@ -162,8 +191,11 @@ func _reset(heading: String) -> void:
 	_choices.clear()
 	_name_box = null
 	_editing_id = ""
+	_deleting_id = ""
 	var title := Label.new()
 	title.text = heading
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.custom_minimum_size.x = _width()
 	title.add_theme_font_size_override("font_size",30)
 	title.add_theme_color_override("font_color",Color("#f0cca0"))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -189,6 +221,19 @@ func _button(text: String, parent: Control, callback: Callable) -> Button:
 	return button
 
 
+func _small_button(text: String, parent: Control, callback: Callable) -> Button:
+	var button := _button(text,parent,callback)
+	button.custom_minimum_size = Vector2(0,42)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.add_theme_font_size_override("font_size",20)
+	for state in ["normal","hover","focus","pressed","disabled"]:
+		var compact := theme.get_stylebox(state,"Button").duplicate() as StyleBoxFlat
+		compact.content_margin_left = 8
+		compact.content_margin_right = 8
+		button.add_theme_stylebox_override(state,compact)
+	return button
+
+
 func _create() -> void:
 	if not visible or not is_instance_valid(_name_box):
 		return
@@ -206,6 +251,9 @@ func _choose(id: String, fresh: bool) -> void:
 
 
 func dismiss() -> void:
+	if visible and not _deleting_id.is_empty():
+		open_load() # B / Escape backs out of the confirmation, not the whole picker.
+		return
 	if visible:
 		hide()
 		dismissed.emit()

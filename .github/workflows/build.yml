@@ -54,7 +54,13 @@ jobs:
           ./godot --headless --path . --fixed-fps 60 --script tests/title_controller_input_qa.gd 2>&1 | tee title-controller-tests.log
           XDG_DATA_HOME="$(mktemp -d)" ./godot --headless --path . --fixed-fps 60 --script tests/title_newgame_controller_qa.gd 2>&1 | tee title-newgame-tests.log
           XDG_DATA_HOME="$(mktemp -d)" ./godot --headless --path . --fixed-fps 60 --script tests/title_adventure_flow_qa.gd 2>&1 | tee title-adventure-tests.log
-          if grep -qE '^[[:space:]]*SCRIPT ERROR:' title-update-tests.log player-seat-tests.log title-controller-tests.log title-newgame-tests.log title-adventure-tests.log; then exit 1; fi
+          XDG_DATA_HOME="$(mktemp -d)" ./godot --headless --path . --fixed-fps 60 --script tests/player_one_controller_qa.gd 2>&1 | tee player-one-controller-tests.log
+          XDG_DATA_HOME="$(mktemp -d)" ./godot --headless --path . --fixed-fps 60 --script tests/title_quit_game_qa.gd 2>&1 | tee title-quit-tests.log
+          grep -q 'TITLE QUIT actual controller invokes app exit' title-quit-tests.log
+          XDG_DATA_HOME="$(mktemp -d -t save-delete-qa.XXXXXX)" ./godot --headless --path . --fixed-fps 60 --script tests/title_save_delete_qa.gd 2>&1 | tee title-save-delete-tests.log
+          XDG_DATA_HOME="$(mktemp -d -t save-delete-qa.XXXXXX)" ./godot --headless --path . --fixed-fps 60 --script tests/title_save_delete_qa.gd -- --main 2>&1 | tee title-save-delete-main-tests.log
+          XDG_DATA_HOME="$(mktemp -d)" ./godot --headless --path . --fixed-fps 60 --script tests/local_split_quit_qa.gd 2>&1 | tee local-split-quit-tests.log
+          if grep -qE '^[[:space:]]*SCRIPT ERROR:' title-update-tests.log player-seat-tests.log title-controller-tests.log title-newgame-tests.log title-adventure-tests.log player-one-controller-tests.log title-quit-tests.log title-save-delete-tests.log title-save-delete-main-tests.log local-split-quit-tests.log; then exit 1; fi
       - name: Network co-op test (host + guest over localhost)
         run: tests/net_test.sh ./godot
       - name: Stamp the version from the tag (so an updated game knows it's up to date)

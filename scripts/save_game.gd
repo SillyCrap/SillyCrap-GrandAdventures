@@ -74,6 +74,26 @@ static func rename_slot(id: String, title: String) -> Dictionary:
 	return {"id": id, "name": clean, "has_save": data.progress is Dictionary}
 
 
+## Permanent deletion is only called after explicit UI confirmation. Names
+## never become paths, and deleting an active save must not redirect future
+## writes to an unrelated adventure (especially Legacy).
+static func delete_slot(id: String) -> Dictionary:
+	var path: String
+	if id == LEGACY_SLOT:
+		path = SAVE
+	elif _valid_id(id) and not _slot_record(id).is_empty():
+		path = _slot_path(id)
+	else:
+		return {"error": "That adventure could not be found."}
+	if not FileAccess.file_exists(path):
+		return {"error": "That adventure no longer exists."}
+	if DirAccess.remove_absolute(ProjectSettings.globalize_path(path)) != OK:
+		return {"error": "Couldn’t delete the adventure. Your other saves are unchanged."}
+	if _active_slot == id:
+		_active_slot = "" # require a new explicit selection before saving
+	return {"id": id}
+
+
 static func activate_slot(id: String) -> bool:
 	if id != LEGACY_SLOT and _slot_record(id).is_empty():
 		return false
@@ -154,6 +174,9 @@ static func exists() -> bool:
 
 
 static func save(main, path := "") -> bool:
+	# A confirmed deletion of the active slot leaves no implicit destination.
+	if path.is_empty() and _active_slot.is_empty():
+		return false
 	# A guest is viewing someone else's world, never an owner of this save.
 	if "guest" in main and main.guest:
 		return false

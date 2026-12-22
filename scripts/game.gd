@@ -154,7 +154,8 @@ func setup_input() -> void:
 	_key("p1_look_left", KEY_Q); _key("p1_look_right", KEY_E); _key("p1_look_up", KEY_R); _key("p1_look_down", KEY_V)
 	_key("p2_look_left", KEY_BRACKETLEFT); _key("p2_look_right", KEY_BRACKETRIGHT)
 	_key("p2_look_left", KEY_KP_4); _key("p2_look_right", KEY_KP_6); _key("p2_look_up", KEY_KP_8); _key("p2_look_down", KEY_KP_5)
-	bind_pad(1, 0)
+	# Main assigns the first real controller to P1 on adventure start.
+	bind_pad(1, -1)
 	# menus with a controller: Godot's menu actions only had the keyboard for "press" and "back"
 	for pair in [["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B], ["ui_cancel", JOY_BUTTON_BACK]]:
 		var has := false
@@ -170,6 +171,8 @@ func setup_input() -> void:
 func bind_pad(slot: int, device: int) -> void:
 	var p := "p%d_" % slot
 	for a in ACTIONS:
+		# Clear held input from a disconnected or previously mapped controller.
+		Input.action_release(p+a)
 		for e in InputMap.action_get_events(p + a):
 			if e is InputEventJoypadButton or e is InputEventJoypadMotion:
 				InputMap.action_erase_event(p + a, e)

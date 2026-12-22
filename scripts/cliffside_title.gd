@@ -22,6 +22,7 @@ var play_button: Button
 var load_button: Button
 var settings_button: Button
 var update_button: Button
+var quit_button: Button
 var _update_note: Label
 var _update_progress: ProgressBar
 var _updater: Updater
@@ -76,6 +77,7 @@ var _new_cb: Callable
 var _load_cb: Callable
 var _settings_cb: Callable
 var _online_cb: Callable
+var _quit_cb: Callable
 var online_button: Button
 var _input_enabled := true
 var _save_available := false
@@ -134,11 +136,12 @@ func _start_theme() -> void:
 		_theme.play()
 
 
-func configure(new_cb: Callable, load_cb: Callable, settings_cb: Callable, online_cb: Callable = Callable()) -> void:
+func configure(new_cb: Callable, load_cb: Callable, settings_cb: Callable, online_cb: Callable = Callable(), quit_cb: Callable = Callable()) -> void:
 	_new_cb = new_cb
 	_load_cb = load_cb
 	_settings_cb = settings_cb
 	_online_cb = online_cb
+	_quit_cb = quit_cb
 
 func bind_updater(service: Updater, can_restart: Callable) -> void:
 	if is_instance_valid(_updater) and _updater.changed.is_connected(_refresh_update_offer):
@@ -352,6 +355,8 @@ void fragment() {
 	_update_progress.mouse_filter = MOUSE_FILTER_IGNORE
 	_update_progress.hide()
 	_menu.add_child(_update_progress)
+	quit_button = _button("Quit Game", "quit", func(): if _quit_cb.is_valid(): _quit_cb.call())
+	quit_button.name = "QuitGame"
 	var party_rule := ColorRect.new()
 	party_rule.color = Color("#bf8f54")
 	party_rule.color.a = .50
@@ -422,6 +427,7 @@ func _marker_icon(kind: String) -> Texture2D:
 		"load":"M5 6h16v16H5zM8 6V3h10v3M9 11h8m-8 5h8",
 		"coop":"M7 10a4 4 0 1 0 0-8a4 4 0 1 0 0 8Zm14 0a4 4 0 1 0 0-8a4 4 0 1 0 0 8ZM1 22c1-11 11-11 13 0m0 0c2-11 12-11 13 0",
 		"update":"M14 3v15m-6-6l6 6 6-6M4 20v4h20v-4",
+		"quit":"M12 3H5v22h7M14 14h12m-6-6 6 6-6 6",
 		"gear":"M14 3v5m0 12v5M3 14h5m12 0h5M6 6l4 4m8 8l4 4M6 22l4-4m8-8l4-4M14 8a6 6 0 1 0 0 12 6 6 0 0 0 0-12Z",
 	}
 	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><path fill="none" stroke="#eed2a1" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="%s"/></svg>' % str(paths[kind])
@@ -450,7 +456,9 @@ func _layout() -> void:
 	_portrait_stage = portrait
 	(_veil.material as ShaderMaterial).set_shader_parameter("portrait", portrait)
 	var width := minf(330.0, size.x*.255) if not portrait else minf(size.x*.76, 350.0)
-	var scale_ui := clampf(minf(size.y / (760.0 if portrait else 540.0), width/320.),.44,1.0)
+	var max_menu_height := maxf(120., size.y - (48. if portrait else size.y*.12))
+	var fit_height := max_menu_height / maxf(1., _menu.get_combined_minimum_size().y)
+	var scale_ui := clampf(minf(minf(size.y / (760.0 if portrait else 540.0), width/320.),fit_height),.25,1.0)
 	_menu.scale = Vector2.ONE * scale_ui
 	_menu.custom_minimum_size.x = 320.
 	_menu.size.x = 320.

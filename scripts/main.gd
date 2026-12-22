@@ -392,7 +392,7 @@ func become_guest(char_name: String) -> void:
 			pause.close()
 		loaded = false
 		_title_save_resolved = true # never apply a local adventure to a remote guest
-		start(0, int(_title_devices[0]) if not _title_devices.is_empty() else -1)
+		start(0, _resolved_title_devices()[0])
 
 	_sidekicks()
 	if level and level.town_ext:
@@ -457,7 +457,7 @@ func join(slot: int, device := -1) -> Player:
 	var resumes_seat := device < 300 and (loaded or not starting) and Game.has_seat_checkpoint(slot)
 	Game.seed_checkpoint_for(slot)
 	pl.device = device
-	if device >= 0 and device < 100:
+	if device < 100:
 		Game.bind_pad(slot, device)
 	var def := Characters.of(slot)
 	var reserved := players.map(func(other): return other.pet.char_name)
@@ -831,10 +831,20 @@ func _input(e: InputEvent) -> void:
 			if keyboard != null and not keyboard.remote and not keyboard.leaving and is_instance_valid(keyboard.cam) and keyboard.cam.active:
 				keyboard.cam.pending_drag += e.relative
 		return
-	# A controller nobody's using presses A (or Start): they're in.
-	if not (e is InputEventJoypadButton and e.pressed and (e.button_index == JOY_BUTTON_A or e.button_index == JOY_BUTTON_START)):
+	# P1 owns the first unused gamepad, even when a mouse or keyboard opened
+	# the adventure. A different pad must never accidentally create P2 while
+	# the host's pad is unassigned.
+	if state != State.PLAYING or not (e is InputEventJoypadButton or e is InputEventJoypadMotion):
 		return
-	if state != State.PLAYING or guest or players.any(func(pl): return pl.device == e.device):
+	if players.any(func(pl): return pl.device == e.device):
+		return
+	var deliberate: bool = (e is InputEventJoypadButton and e.pressed) or (e is InputEventJoypadMotion and absf(e.axis_value) > .56)
+	if deliberate and _claim_primary_pad(e.device):
+		# Consume the claiming edge so it cannot also join another player.
+		get_viewport().set_input_as_handled()
+		return
+	# Additional controllers explicitly press A or Start to join another seat.
+	if guest or not (e is InputEventJoypadButton and e.pressed and e.button_index in [JOY_BUTTON_A, JOY_BUTTON_START]):
 		return
 	var s := free_slot()
 	if s > 0:
@@ -1273,7 +1283,7 @@ func _hud() -> void:
 	# The updater is shared for the session; never create one in the UI.
 	# There is no live campaign on the title, so restarting leaves saved slots untouched.
 	_title_front.bind_updater(updater, func(): return state == State.TITLE and not _title_loading and players.is_empty())
-	_title_front.configure(_open_title_saves.bind(true), _open_title_saves.bind(false), _open_title_settings, _open_title_online)
+	_title_front.configure(_open_title_saves.bind(true), _open_title_saves.bind(false), _open_title_settings, _open_title_online, _quit_from_title)
 	_title_picker = TITLE_SAVE_PICKER.new()
 	hud.add_child(_title_picker)
 	_title_picker.dismissed.connect(_title_picker_dismissed)
@@ -1302,20 +1312,68 @@ func _title_refresh() -> void:
 
 
 func _title_device_changed(device: int, connected: bool) -> void:
-	if state == State.TITLE and not connected and _title_devices.has(device):
-		if device == _title_menu_device():
-			_title_axis = 0
-		_title_devices.erase(device)
-		_title_refresh()
+	if state == State.TITLE:
+		if not connected and _title_devices.has(device):
+			if device == _title_menu_device():
+				_title_axis = 0
+			_title_devices.erase(device)
+			_title_refresh()
+		return
+	if state != State.PLAYING:
+		return
+	var primary := player(1)
+	if not connected and primary and primary.device == device:
+		Game.bind_pad(1,-1)
+		primary.device = -1
+	elif connected:
+		# A reconnect with the same ID restores its original seat. An unused
+		# controller can reclaim the unassigned host without spawning a pet.
+		for pl in players:
+			if pl.device == device and not pl.remote and not pl.leaving:
+				Game.bind_pad(pl.slot,device)
+				return
+		if Input.get_connected_joypads().size() <= 1:
+			_claim_primary_pad(device)
 
 
-# Gameplay seats and title focus are separate: a keyboard P1 must not make the
-# first gamepad unable to use the menu. Other joined gamepads still cannot steal focus.
+func _claim_primary_pad(device: int) -> bool:
+	if device < 0 or device >= 100 or players.any(func(pl):return pl.device == device):
+		return false
+	var primary := player(1)
+	if primary == null or primary.remote or primary.leaving:
+		return false
+	if primary.device >= 0:
+		var connected := Input.get_connected_joypads()
+		if not connected.has(device) or connected.has(primary.device):
+			return false
+	primary.device = device
+	Game.bind_pad(1,device)
+	return true
+
+
+# Keyboard/mouse and the first controller share P1. Only extra controllers
+# deliberately joining the title party get independent gameplay seats.
 func _title_menu_device() -> int:
 	for device in _title_devices:
 		if device >= 0:
 			return device
 	return -1
+
+
+func _resolved_title_devices() -> Array[int]:
+	var devices := _title_devices.duplicate()
+	if devices.is_empty():
+		devices.append(-1)
+	if devices[0] < 0:
+		var candidates: Array[int] = []
+		for device: int in Input.get_connected_joypads():
+			if not devices.has(device):
+				candidates.append(device)
+		# A virtual bridge can enumerate neutral/dummy pads alongside a real
+		# controller. Never pick arbitrarily when several are available.
+		if candidates.size() == 1:
+			devices[0] = candidates[0]
+	return devices
 
 
 func title_menu_accepts_pad(e: InputEvent) -> bool:
@@ -1325,8 +1383,11 @@ func title_menu_accepts_pad(e: InputEvent) -> bool:
 				JOY_BUTTON_A, JOY_BUTTON_START, JOY_BUTTON_B, JOY_BUTTON_BACK,
 				JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]) \
 			or (e is InputEventJoypadMotion and e.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y] and absf(e.axis_value) > .56)
-		if deliberate and _title_devices.size() < Characters.MAX_PLAYERS:
-			_title_devices.append(e.device)
+		if deliberate:
+			if _title_devices.is_empty():
+				_title_devices.append(e.device)
+			else:
+				_title_devices[0] = e.device
 			_title_refresh()
 			owner = e.device
 	return owner >= 0 and e.device == owner
@@ -1410,6 +1471,11 @@ func _title_input(e: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
+func _quit_from_title() -> void:
+	if state == State.TITLE and not _title_loading:
+		get_tree().quit()
+
+
 func _open_title_saves(fresh: bool) -> void:
 	if state != State.TITLE or _title_loading:
 		return
@@ -1466,9 +1532,7 @@ func _pick_title_adventure(id: String, fresh: bool) -> void:
 		_flash("Could not open that adventure.")
 		return
 	_title_loading = true
-	var devices := _title_devices.duplicate()
-	if devices.is_empty():
-		devices.append(-1)
+	var devices := _resolved_title_devices()
 	# Do not detach Main while the viewport is dispatching this input. The
 	# initial world is already pristine, so no second scene load is needed.
 	_finish_title_adventure.call_deferred({"fresh":fresh,"devices":devices,"host":_title_host_picker})
