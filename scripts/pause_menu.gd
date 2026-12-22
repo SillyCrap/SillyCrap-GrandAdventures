@@ -516,7 +516,7 @@ func _input(e: InputEvent) -> void:
 		return
 	if not (e is InputEventJoypadButton or e is InputEventJoypadMotion):
 		return
-	var owner_slot := by_slot if title_settings and title_device == e.device else 0
+	var owner_slot := by_slot if title_settings and main.title_menu_accepts_pad(e) else 0
 	for pl in main.players:
 		if pl.device == e.device:
 			owner_slot = pl.slot
@@ -534,6 +534,23 @@ func _input(e: InputEvent) -> void:
 		remembered_focus = current
 	elif is_instance_valid(remembered_focus) and remembered_focus.is_visible_in_tree():
 		remembered_focus.grab_focus()
+	if title_settings and e is InputEventJoypadMotion:
+		# Use edge-triggered stick steps on the title's modal pages too, rather
+		# than relying on the viewport's gamepad repeat and directional focus.
+		get_viewport().set_input_as_handled()
+		if e.axis != JOY_AXIS_LEFT_X and e.axis != JOY_AXIS_LEFT_Y:
+			return
+		var axis := 0 if e.axis == JOY_AXIS_LEFT_X else 1
+		if absf(e.axis_value) < .38:
+			split_stick[axis] = 0
+		elif absf(e.axis_value) > .57 and int(signf(e.axis_value)) != split_stick[axis]:
+			split_stick[axis] = int(signf(e.axis_value))
+			var direction := Vector2i.ZERO
+			direction[axis] = split_stick[axis]
+			_split_move(_split_selection(), direction)
+			if _split_focus_valid(remembered_focus, pages[page]):
+				remembered_focus.grab_focus()
+		return
 	if _menu_navigation(e):
 		get_viewport().set_input_as_handled()
 

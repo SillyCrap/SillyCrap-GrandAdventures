@@ -1300,9 +1300,33 @@ func _title_refresh() -> void:
 
 func _title_device_changed(device: int, connected: bool) -> void:
 	if state == State.TITLE and not connected and _title_devices.has(device):
+		if device == _title_menu_device():
+			_title_axis = 0
 		_title_devices.erase(device)
-		_title_axis = 0
 		_title_refresh()
+
+
+# Gameplay seats and title focus are separate: a keyboard P1 must not make the
+# first gamepad unable to use the menu. Other joined gamepads still cannot steal focus.
+func _title_menu_device() -> int:
+	for device in _title_devices:
+		if device >= 0:
+			return device
+	return -1
+
+
+func title_menu_accepts_pad(e: InputEvent) -> bool:
+	var owner := _title_menu_device()
+	if owner < 0:
+		var deliberate: bool = (e is InputEventJoypadButton and e.pressed and e.button_index in [
+				JOY_BUTTON_A, JOY_BUTTON_START, JOY_BUTTON_B, JOY_BUTTON_BACK,
+				JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]) \
+			or (e is InputEventJoypadMotion and e.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y] and absf(e.axis_value) > .56)
+		if deliberate and _title_devices.size() < Characters.MAX_PLAYERS:
+			_title_devices.append(e.device)
+			_title_refresh()
+			owner = e.device
+	return owner >= 0 and e.device == owner
 
 
 func _title_input(e: InputEvent) -> void:
@@ -1339,24 +1363,30 @@ func _title_input(e: InputEvent) -> void:
 		return
 	if not (e is InputEventJoypadButton or e is InputEventJoypadMotion):
 		return
+	var drives_menu := title_menu_accepts_pad(e)
 	if e is InputEventJoypadButton and e.pressed and e.button_index in [JOY_BUTTON_A, JOY_BUTTON_START]:
-		var skipped := not picking and _title_front.skip_intro()
 		if not _title_devices.has(e.device):
 			if _title_devices.size() < Characters.MAX_PLAYERS:
 				_title_devices.append(e.device)
 				_title_refresh()
 			get_viewport().set_input_as_handled()
 			return # joining is never also selecting New Game or Load Game
-		if skipped:
+		if drives_menu and not picking and _title_front.skip_intro():
 			get_viewport().set_input_as_handled()
 			return
-	if _title_devices.is_empty() or e.device != _title_devices[0]:
+	if not drives_menu:
 		if not picking and e is InputEventJoypadButton and e.pressed and e.button_index in [JOY_BUTTON_BACK,JOY_BUTTON_B] 				and _title_devices.has(e.device):
 			_title_devices.erase(e.device)
 			_title_refresh()
 		get_viewport().set_input_as_handled()
 		return # other seats cannot drive the host's focus
 	var menu = _title_picker if picking else _title_front
+	if not picking and (e.is_action_pressed("ui_up") or e.is_action_pressed("ui_down")) and _title_front.skip_intro():
+		# Reveal the menu without also stepping focus. Latch a held stick until neutral.
+		if e is InputEventJoypadMotion:
+			_title_axis = int(signf(e.axis_value))
+		get_viewport().set_input_as_handled()
+		return
 	if e is InputEventJoypadMotion and e.axis == JOY_AXIS_LEFT_Y:
 		if absf(e.axis_value) < .31:
 			_title_axis = 0
@@ -1389,7 +1419,7 @@ func _open_title_settings() -> void:
 		return
 	_title_front.set_menu_active(false)
 	pause.closed.connect(_title_unmodal, CONNECT_ONE_SHOT)
-	pause.open(1, true, _title_devices[0] if not _title_devices.is_empty() else -1)
+	pause.open(1, true, _title_menu_device())
 
 
 func _open_title_online() -> void:
@@ -1397,7 +1427,7 @@ func _open_title_online() -> void:
 		return
 	_title_front.set_menu_active(false)
 	pause.closed.connect(_title_unmodal, CONNECT_ONE_SHOT)
-	pause.open(1, true, _title_devices[0] if not _title_devices.is_empty() else -1, "net")
+	pause.open(1, true, _title_menu_device(), "net")
 
 
 func _host_title_adventure(fresh: bool) -> void:
