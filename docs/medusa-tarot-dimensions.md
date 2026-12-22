@@ -53,4 +53,55 @@ The owner uploaded the current card set to [Tarots](https://drive.google.com/dri
 - [24 The Ring Tyrant Slug](https://drive.google.com/file/d/1w_g8WJETWsZuQLZZXtPjY4Edsq3olKAr/view?usp=drivesdk)
 - [Shared Tarot back](https://drive.google.com/file/d/11ogFjQNTPj1uPDFHKP271NxXlJxcTFWy/view?usp=drivesdk)
 
-**Implementation next:** inspect the current face artwork and make a quest/portal/superboss/Honey Pot mapping for every confirmed card. Resolve number 16 only when the owner supplies or clarifies it. No boss, card item, portal or required reward count is shipped by this documentation.
+## What's on the cards — read from the artwork, Dec 22
+
+Every card but **0 The Fool** is headed REVERSED (逆): somebody you already know, gone wrong. 0 is the one upright card (Stiffles, red lanterns).
+
+They share one look, which is what the other dimension looks like: **purple lanterns instead of red**, cracked jade frames, frayed red rope and knots,
+wax seals dripping honey, violet-black smoky sky with embers, cracked dark stone, bloodshot eyes, honey that still glows. The back is a honey pot mirrored
+right way up and upside down: two worlds.
+
+Each card prints a boss and two moves, one clean and one honey-high. The last column is **only a suggestion** (where that character lives now), not a decision.
+
+| Card | Who | The two moves printed on it | Home today |
+|---|---|---|---|
+| -1 | Feral Stiffles, burrs, bells and a honeycomb pack | Ravaged Herd / Venomous Rampage | Stump House |
+| 0 | The Fool: Stiffles himself, bindle and green hat | Chaotic Leap / Unstoppable Headbutt Frenzy | none; perhaps the first card |
+| 1 | Spore-Rot Alchemist, a red panda with a cracked green brew | Toxic Brew / Caustic Fumigation | nobody in the game yet |
+| 2 | Venom-Coil Medusa, coiled in dark water | Venomous Gaze / Toxic Serpent Strike | Medusa's Hollow |
+| 3 | Swarm-Blight Queen on a comb throne | Blight Swarm Tyranny / Venomous Sting Harvest | Bee Cave |
+| 4 | The Emperor: Tyrant Sergeant Cheeks, spiked megaphone | Despotic Platoon Shield / Cruel Sprint Barrage | Chick Camp |
+| 5 | Larry, spiked bishop's hat and lantern staff | False Doctrine / Toxic Jingle Rampage | Lantern Pass or a monastery |
+| 6 | The Lovers: Corrupted Carl and a broken comb heart | Toxic Attraction Aggro / Unstoppable Heartbroken Rampage | Wind-Bell |
+| 7 | Cinder-Draught Casey, on fire with a mug | Hellfire Brew / Scorched Rampage | Tumbledown Tavern or the city brewery |
+| 8 | Strength: Blood-Mad Boxer Bear | Blood-Cracked Fists / Unstoppable Berserker Fury | Bear's Peak |
+| 9 | Rot-Carapace Turtle, spiked mossy shell | Venom-Moss Chill / Predatory Maw | Honey Bog, or the turtle court |
+| 10 | The Beast: Volcanic Behemoth, horned lava beast with a bell | Abyssal Magma Eruption / Cataclysmic Void Caramel Split | Mount Gloom |
+| 11 | The Leapfrog: Walter with torn canvas wings | Uncontrolled Abyss Dive / Wild Corrupted Launch | The Spires |
+| 12 | Dread-Chord Alpaca: Alf, hanging upside down with a spiked guitar | Cursed Strum / Sonic Discord | Alf's farm |
+| 13 | Tyrant Belton the Bull, broken scales and caged chicks | Unjust Chick Smash / Brutal Haymaker Frenzy | the card shows a ruined temple yard; he works at Gloom's brassworks |
+| 14 | Iron-Horn Crone, an old ram on a stone throne | Iron Chime Curse / Tyrannical Decree | Granny Ram's chime lane |
+| 15 | The Devil: the Stinky Mine Bees, trident and lamps | Noxious Honey Cloud / Swarm Dive-Bomb Apocalypse | Jadeite Mine |
+| 16 | *no card; don't invent one* | | |
+| 17 | The Star: Dark Gomez by a barrel fire | Cold Ashes Chill / Void Starlight Haze | the card shows a snowy town at night; his stop is at Lantern Pass |
+| 18 | Feral Honey-Thief Cats, rooftops under a blood moon | Toxic Honey Heist / Chaotic Rooftop Ambush | Pirate Cat Docks, or the city roofs |
+| 19 | Plague-Swarm Village Rats, a market street and a barbed rope | Plague Town Blight / Chaotic Rat Swarm Frenzy | Lantern Town |
+| 20 | Riot-Croak Ralph, punk with tadpoles | Riot Croak / Venomous Disdain | Honey Bog |
+| 21 | Black-Siren Patrol, spiked prison wagon and yak | Iron-Warrant Seizure / Tyrannical Pursuit | 2 Spoons Honey Patrol |
+| 22 | Berry-Mad Jui Jui, a horned berry guard | Feral Berry Guard / Vengeful Harvest | the berry terraces |
+| 23 | Shadow-Ferry Dolphin, black wings and a thorn halo | Abyssal Ferry / Void Slipstream | Cloud Dock |
+| 24 | The Ring-Tyrant Slug, a temple on a burning shell | Tyrant Coil / Omnipotent Ring Overdrive | the ring island |
+
+## Dungeons — an open idea, nothing decided
+
+**Owner, Dec 22:** wants dungeons in the game, and hasn't developed the idea fully yet. **So nobody builds one until the owner has said what they are.**
+This is only what's already lying about that might suit, for the owner to take or leave:
+
+- **The other side of each Tarot card.** A place you know, turned dark and rearranged, with that card's boss at the bottom. The land and building tools could make
+  the dark version from the same plan as the real place.
+- **The mansion.** Four walk-in floors, and the owner's notes give it Diyu (the courts of the Chinese underworld) and four monsters: Hundun, Qiongqi, Taowu, Taotie. One to a floor.
+- **Small ones off the road**, no story needed: old mine workings, an ice cave behind a fall, a cellar under a brewery. Ten minutes and a silly prize.
+
+Still the owner's to answer: which of these (or something else); how many; fighting, puzzles or both; what you come out with; whether the story needs them.
+
+**Implementation next:** the owner settles the mapping above card by card, with its quest, way in and Honey Pots. Resolve number 16 only when the owner supplies or clarifies it. No boss, card item, portal or required reward count is shipped by this documentation.
