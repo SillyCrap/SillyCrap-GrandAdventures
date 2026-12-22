@@ -31,4 +31,13 @@ pulls strings of honey up with their feet, and splashes if they jump in. Drips l
   height and slope, and call `Liquid.tell(its_material)` once. High Lake, the river spring, the swamp puddles, the land tool's rivers and the
   honey bog do this.
 
+**How it looks real.** `shaders/liquid_light.gdshaderinc` does the light: what's behind is seen through it, bent and coloured by how far the light had to
+come (`through`), and what's in front is mirrored on it by following a ray across the screen (`mirrored`). The ripples, the light they throw on the bottom
+and the foam come out of a simulation: `python3 tools/liquid/paint_liquid.py`. A mesh of your own for `running_water.gdshader` needs COLOR, UV and UV2 as the
+top of that file says, and `Liquid.fill_in(material)` for its textures.
+
+**Look at it in both renderers.** A PC draws with Forward+, a phone with Compatibility, and they don't treat colour the same way. Something that looks fine in one
+can look like paint in the other. With no graphics card, `apt-get install mesa-vulkan-drivers` and `--rendering-method forward_plus --rendering-driver vulkan`
+draws what a PC would.
+
 Test: `godot --headless --path . --script res://tests/liquid_qa.gd`

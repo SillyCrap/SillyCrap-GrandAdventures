@@ -164,8 +164,12 @@ static func drop_paint(kind: String) -> Material:
 	return _paints["drop " + kind]
 
 
+## The ripples, the foam: for anything whose shader has them (shaders/running_water.gdshader).
+static func fill_in(m: ShaderMaterial) -> ShaderMaterial: m.set_shader_parameter("waves", load("res://assets/textures/liquid/waves.png")); m.set_shader_parameter("foam_tex", load("res://assets/textures/liquid/foam.png")); return m
+
+
 static func paint(kind: String) -> ShaderMaterial:
-	if not _paints.has(kind): var m := ShaderMaterial.new(); m.shader = load("res://shaders/honey_pool.gdshader" if kind == "honey" else "res://shaders/running_water.gdshader"); _paints[kind] = m; tell(m)
+	if not _paints.has(kind): var m := ShaderMaterial.new(); m.shader = load("res://shaders/honey_pool.gdshader" if kind == "honey" else "res://shaders/running_water.gdshader"); _paints[kind] = m; fill_in(m); tell(m)
 	return _paints[kind]
 
 

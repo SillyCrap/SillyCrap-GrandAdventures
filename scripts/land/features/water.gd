@@ -90,24 +90,27 @@ static func surface(land, root: Node3D) -> void:
 static func _node(mesh: ArrayMesh, name: String, cold := 0.0) -> MeshInstance3D:
 	var m := MeshInstance3D.new(); m.name = name; m.mesh = mesh; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.add_to_group("land_water")
 	cold = snappedf(cold, 0.1)
-	if not _paints.has(cold): var p := ShaderMaterial.new(); p.shader = load("res://shaders/running_water.gdshader"); p.set_shader_parameter("cold", cold); _paints[cold] = p; load("res://scripts/liquid/liquid.gd").tell(p)
+	if not _paints.has(cold): var p := ShaderMaterial.new(); p.shader = load("res://shaders/running_water.gdshader"); p.set_shader_parameter("cold", cold); load("res://scripts/liquid/liquid.gd").fill_in(p); _paints[cold] = p; load("res://scripts/liquid/liquid.gd").tell(p)
 	m.material_override = _paints[cold]; return m
 
 
 static var _paints := {}
 
 
-## COLOR: how fast (r), how white (g), how near the bank (b), how deep (a). UV: across and along, in metres.
+## COLOR: how fast (r), how white (g), how near the bank (b), how deep (a). UV: across and along, in metres. UV2: how long the water's been on its way,
+## counted as metres at 1.25 a second (so its pattern's drawn out where it's quick), and 1 for "it's going somewhere".
 static func _ribbon(r: Dictionary) -> ArrayMesh:
-	var line = r.line; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var rows := 0; var n: int = line.at.size(); var gone := 0.0; const ACROSS := [-1.0, -0.62, -0.2, 0.2, 0.62, 1.0]
+	var line = r.line; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var rows := 0; var n: int = line.at.size(); var gone := 0.0; var took := 0.0; const ACROSS := [-1.0, -0.62, -0.2, 0.2, 0.62, 1.0]
 	for i in n:
 		var drop: float = line.y[i] - line.y[mini(i + 1, n - 1)]; var steps := [[0.0, 0.0]]
-		if drop > 0.35: steps = [[0.0, 0.0], [0.30, 0.10], [0.48, 0.42], [0.56, 0.78], [0.62, 1.0]]       # (over the edge, and down)
+		if drop > 0.35: steps = [[0.0, 0.0], [0.14, 0.015], [0.26, 0.06], [0.36, 0.16], [0.44, 0.32], [0.51, 0.54], [0.57, 0.78], [0.61, 1.0]]       # (over the edge, and down)
 		for q in steps:
-			var way: Vector2 = line.way(i); var at: Vector2 = line.at[i] + way * PATH.SHORT * q[0]; var y: float = line.y[i] - drop * q[1]; var side := way.orthogonal(); var white := clampf(drop * 1.4, 0.0, 1.0) if q[1] > 0.0 else clampf((line.y[maxi(i - 2, 0)] - line.y[i]) * 0.8, 0.0, 0.8); var fast := clampf(0.35 + (line.y[maxi(i - 6, 0)] - line.y[mini(i + 6, n - 1)]) * 0.35, 0.25, 1.0); var over: float = 1.5 if q[1] == 0.0 or q[1] == 1.0 else 0.2
-			gone = line.run[i] + PATH.SHORT * q[0] + (line.y[0] - y)
+			var way: Vector2 = line.way(i); var at: Vector2 = line.at[i] + way * PATH.SHORT * q[0]; var y: float = line.y[i] - drop * q[1]; var side := way.orthogonal(); var white := 0.0; for k in 5: white = maxf(white, clampf((line.y[maxi(i - k - 1, 0)] - line.y[maxi(i - k, 0)] - 0.1) * 1.2, 0.0, 0.92) * (1.0 - k * 0.2))
+			if q[1] > 0.0: white = maxf(white * (1.0 - q[1]), clampf(drop * 1.4, 0.0, 1.0) * smoothstep(0.0, 0.4, q[1]))
+			white = maxf(white, clampf(drop * 0.8, 0.0, 0.35)) if drop > 0.35 else white;  var fast := clampf(0.35 + (line.y[maxi(i - 6, 0)] - line.y[mini(i + 6, n - 1)]) * 0.35, 0.25, 1.0); var over: float = 1.5 if q[1] == 0.0 or q[1] == 1.0 else 0.2
+			var here: float = line.run[i] + PATH.SHORT * q[0] + (line.y[0] - y); took += (here - gone) * 1.25 / maxf(lerpf(0.6, 2.4, fast), sqrt(20.0 * drop * q[1])); gone = here
 			for e in ACROSS:
-				var off: float = e * (r.half[i] + over); st.set_color(Color(fast, white, smoothstep(0.55, 1.0, absf(off) / (r.half[i] + 0.3)), 1.0 - absf(e) * 0.8)); st.set_uv(Vector2(off, gone)); st.set_normal(Vector3.UP if drop < 0.35 or q[1] == 0.0 or q[1] == 1.0 else Vector3(way.x, 0.35, way.y).normalized()); st.add_vertex(Vector3(at.x + side.x * off, y, at.y + side.y * off))
+				var off: float = e * (r.half[i] + over); st.set_color(Color(fast, white, smoothstep(0.55, 1.0, absf(off) / (r.half[i] + 0.3)), 1.0 - absf(e) * 0.8)); st.set_uv(Vector2(off, gone)); st.set_uv2(Vector2(took, 1.0)); st.set_normal(Vector3.UP if drop < 0.35 or q[1] == 0.0 or q[1] == 1.0 else Vector3(way.x * minf(q[1] * 6.0, 1.0), 0.35 + maxf(1.0 - q[1] * 6.0, 0.0), way.y * minf(q[1] * 6.0, 1.0)).normalized()); st.add_vertex(Vector3(at.x + side.x * off, y, at.y + side.y * off))
 			rows += 1
 	for j in rows - 1: for i in ACROSS.size() - 1: var a := j * ACROSS.size() + i; var b := a + ACROSS.size(); for k in [a, a + 1, b, a + 1, b + 1, b]: st.add_index(k)
 	return st.commit()
