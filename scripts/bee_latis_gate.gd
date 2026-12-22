@@ -41,7 +41,7 @@ func _ready() -> void:
 	_finish(_rock,"FlankingSpurs",0.95)
 	_finish(_built,"OldHivePortico",0.83)
 	_finish(_warm,"GiltCaps",0.5,0.26)
-	_sign("GRAND BEE-LATIS",Vector3(0,3.62,-1.51),0.007)
+	preload("res://scripts/bee_latis_stone_inscription.gd").install(self,Vector3(0,3.63,-1.51))
 	plaque = _sign("Feed the bear at the summit",Vector3(0,0.71,-2.0),0.0041)
 	var glow := OmniLight3D.new()
 	glow.position = Vector3(0,2.92,0.51)
@@ -52,6 +52,9 @@ func _ready() -> void:
 	for child in get_children():
 		if child is VisualInstance3D:
 			child.layers = 2
+	# The inscription is nested masonry, but belongs to the cave layer.
+	for visual:VisualInstance3D in get_node("BeeLantisStoneInscription").find_children("*","VisualInstance3D",true,false):
+		visual.layers=2
 
 func _sign(title: String, at: Vector3, scale_: float) -> Label3D:
 	var label := Label3D.new()

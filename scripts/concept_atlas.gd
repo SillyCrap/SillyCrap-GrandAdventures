@@ -47,7 +47,7 @@ const RESERVED := {
 	"casey_tavern": {"title":"Casey’s Tumbledown Tavern","kind":"town","uv":Vector2(0.380, 0.913),"parent":"lantern_town","r":3.25,"h":3.2},
 	"brassworks": {"title":"Belton’s Brassworks","kind":"town","uv":Vector2(0.238, 0.367),"parent":"gloom_wharf","r":5.4,"h":3.6},
 	"chasm_settlements": {"title":"Chasm Settlements","kind":"town","uv":Vector2(0.592, 0.531),"parent":"ice_canyon","r":4.4,"h":2.6},
-	"grand_bee_latis": {"title":"Grand Bee-latis","kind":"town","uv":Vector2(0.075, 0.617),"parent":"bee_cave","r":5.6,"h":3.1,"secret":true},
+	"grand_bee_latis": {"title":"Grand Bee-lantis","kind":"town","uv":Vector2(0.075, 0.617),"parent":"bee_cave","r":5.6,"h":3.1,"secret":true},
 }
 
 

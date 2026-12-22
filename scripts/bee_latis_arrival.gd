@@ -105,7 +105,7 @@ func _lookout() -> void:
 	_beam(_built,Vector3(-6.6,5.75,0),Vector3(6.6,5.75,0),0.86,0.56,CEDAR)
 	_beam(_built,Vector3(-2.45,4.55,1.64),Vector3(2.45,4.55,1.64),0.49,0.62,CEDAR)
 	_label("BEE CAVE",Vector3(0,4.52,1.35),true)
-	_label("GRAND BEE-LATIS",Vector3(0,4.52,1.93),false)
+	preload("res://scripts/bee_latis_stone_inscription.gd").install(self,Vector3(0,4.55,1.92))
 
 func _deck(at: Vector3, size: Vector2) -> void:
 	_solid_box("Plaza",at-Vector3.UP*0.29,Vector3(size.x,0.58,size.y))
