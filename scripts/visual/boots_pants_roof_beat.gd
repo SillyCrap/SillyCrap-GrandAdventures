@@ -3,6 +3,7 @@ extends Node3D
 ## every physics body remain in the grounded hall at their original poses.
 const SECONDS_PER_BEAT := 60.0/112.0
 const PIVOT := Vector3(6.55,3.35,-2.44)
+var pivot:=PIVOT
 var music: AudioStreamPlayer
 var powder_material := ShaderMaterial.new()
 var _snow_puff := 0.0
@@ -23,7 +24,7 @@ func _process(dt: float) -> void:
 	if is_instance_valid(music):
 		var seconds: float = music.beat_seconds
 		var strength:=clampf(float(music.visual_strength),0.0,1.0)
-		pose=beat_pose(seconds,strength)
+		pose=beat_pose(seconds,strength,pivot)
 		target_puff=snow_puff(seconds,strength)
 	var k := 1.0-exp(-22.0*dt)
 	_snow_puff=lerpf(_snow_puff,target_puff,k)
@@ -57,7 +58,7 @@ static func snow_puff(seconds: float, strength: float) -> float:
 	return envelope*accent*section*strength
 
 
-static func beat_pose(seconds: float, strength: float) -> Transform3D:
+static func beat_pose(seconds: float, strength: float, pivot_:Vector3=PIVOT) -> Transform3D:
 	var beat:=seconds/SECONDS_PER_BEAT
 	var index:=floori(beat)
 	var bar:=posmod(index/4,32)
@@ -79,4 +80,4 @@ static func beat_pose(seconds: float, strength: float) -> Transform3D:
 	var side:=sin(beat*PI*.50)*(.052*lift+.009)*weight
 	var fore:=cos(beat*PI)*.024*lift*weight
 	var b:=Basis(Vector3.RIGHT,Vector3(side,vertical,fore),Vector3.BACK)
-	return Transform3D(b,PIVOT-b*PIVOT)
+	return Transform3D(b,pivot_-b*pivot_)

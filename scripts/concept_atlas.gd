@@ -36,7 +36,7 @@ const RESERVED := {
 	"gomez_stop": {"title":"Gomez’s Warming Stop","kind":"camp","uv":Vector2(.408,.520),"parent":"lantern_pass","r":3.6,"h":2.1},
 	"goat_shrine": {"title":"Goat Shrine","kind":"shrine","uv":Vector2(.260,.703),"parent":"lantern_town","r":5.6,"h":2.0,"secret":true},
 	"chick_camp": {"title":"Cheeks’s Chick Camp","kind":"camp","uv":Vector2(.620,.435),"parent":"lantern_pass","r":8.0,"h":2.8},
-	"boots_club": {"title":"Boots and Pants Club","kind":"town","uv":Vector2(.453,.602),"parent":"summit_camp","r":8.6,"h":4.0},
+	"boots_club": {"title":"Boots and Pants Club","kind":"town","uv":Vector2(.514,.312),"parent":"frost_spires","r":12.0,"h":6.0},
 	"snowy_ridge_outpost": {"title":"Snowy Ridge Outpost","kind":"trail","uv":Vector2(.334,.353),"parent":"lantern_pass","r":5.1,"h":2.8},
 	"cliffworks": {"title":"Cliffworks","kind":"trail","uv":Vector2(.234,.547),"parent":"jade_mine","r":6.0,"h":3.0},
 	"honeyvein_lower": {"title":"Honeyvein Lower Works","kind":"cave","uv":Vector2(.155,.494),"parent":"jade_mine","r":7.5,"h":3.2},

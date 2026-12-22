@@ -21,9 +21,9 @@ func run() -> void:
 	for i in 32: await physics_frame
 	if party.get_child_count() != 0:
 		printerr("Party active outside the deck");quit(1);return
-	pet2.global_position = club.to_global(Vector3(7.04,.20,6.50))
+	pet2.global_position = club.to_global(Vector3(45,.20,15.))
 	for i in 40: await physics_frame
-	if party.get_child_count() != 3 or not party.find_children("*","CollisionObject3D",true,false).is_empty():
+	if party.get_child_count() != 20 or not party.find_children("*","CollisionObject3D",true,false).is_empty():
 		printerr("P2 wake, imported crop or collision failure");quit(2);return
 	var first := party.get_children()
 	var first_positions: Array[Vector3] = []
@@ -33,8 +33,9 @@ func run() -> void:
 		max_move.append(0.)
 		if item.find_children("*","Skeleton3D",true,false).is_empty():
 			printerr("Patron has no actual rig ", item);quit(3);return
-	pet1.global_position = club.to_global(Vector3(10.38,.20,7.07))
-	var observed_clips := [{},{},{}]
+	pet1.global_position = club.to_global(Vector3(15,.20,1.))
+	var observed_clips:Array=[]
+	for _i in first.size():observed_clips.append({})
 	var space := club.get_world_3d().direct_space_state
 	for frame in 286:
 		await physics_frame
@@ -47,7 +48,7 @@ func run() -> void:
 			observed_clips[i][ap.assigned_animation] = true
 			var at := animal.global_position
 			var floor := space.intersect_ray(PhysicsRayQueryParameters3D.create(at+Vector3.UP*.2,at-Vector3.UP*.2,1))
-			if not floor.has("collider") or floor.collider.name != &"OutdoorDanceDeck":
+			if not floor.has("collider") or floor.collider.name not in [&"MainDanceHallFloor",&"FrontArrivalPatio",&"EastGorgeDeck",&"UpperWestFloor",&"UpperEastFloor",&"UpperFrontGallery",&"SkyLounge",&"SkyLookout"]:
 				printerr("Dance moved outside its own deck ",animal.position);quit(5);return
 	for i in first.size():
 		if not observed_clips[i].has("walk") or not observed_clips[i].has("act") or max_move[i] < .3:
@@ -60,9 +61,9 @@ func run() -> void:
 	for i in 40: await physics_frame
 	if party.get_child_count() != 0:
 		printerr("Both players gone but cast kept processing");quit(8);return
-	pet1.global_position = club.to_global(Vector3(7.04,.20,6.50))
+	pet1.global_position = club.to_global(Vector3(45,.20,15.))
 	for i in 40: await physics_frame
-	if party.get_child_count() != 3:
+	if party.get_child_count() != 20:
 		printerr("P1 could not wake party after P2 carried it");quit(9);return
-	print("CLUB PARTY PASS three real rigs, both seats, no duplicate/collision, both clips per patron, ",286*3," floor samples, unload/re-entry")
+	print("CLUB PARTY PASS twenty real rigs, both seats, no duplicate/collision, both clips per patron, ",286*20," floor samples, unload/re-entry")
 	quit()

@@ -9,8 +9,9 @@ const INSIDE_CUTOFF := 19000.0
 const OUTSIDE_GAIN_DB := -4.0
 # Both floors share the enclosed timber shell. The front deck and upstairs
 # balcony are outside, even when they're closer to the speaker.
-const ROOM_MIN := Vector3(-1.72,-0.15,-7.60)
-const ROOM_MAX := Vector3(14.82,6.40,2.84)
+const PLAN:=preload("res://scripts/boots_pants_plan.gd")
+const ROOM_MIN := PLAN.ROOM_MIN
+const ROOM_MAX := PLAN.ROOM_MAX
 const FADE_DISTANCE := 11.0
 # A visitor sees the hall dance before the bass is audible. Use one musical
 # timeline for the building and patrons, including quiet approach frames.
@@ -53,7 +54,11 @@ static func room_openness(at: Vector3) -> float:
 	var upper:=ROOM_MAX-at
 	var margin:=minf(minf(lower.x,upper.x),minf(lower.y+.15,upper.y))
 	margin=minf(margin,minf(lower.z,upper.z))
-	return smoothstep(-.10,.26,margin)
+	var lower_s:=at-PLAN.SKY_MIN
+	var upper_s:=PLAN.SKY_MAX-at
+	var sky_margin:=minf(minf(lower_s.x,upper_s.x),minf(lower_s.y+.15,upper_s.y))
+	sky_margin=minf(sky_margin,minf(lower_s.z,upper_s.z))
+	return smoothstep(-.10,.26,maxf(margin,sky_margin))
 
 func _process(delta: float) -> void:
 	var game = get_tree().get_first_node_in_group(&"stiffles_graphics_host")
@@ -78,10 +83,10 @@ func _update_audio(delta: float, seats: Array, guest := false) -> void:
 			continue
 		var at := (get_parent() as Node3D).to_local(pet.global_position)
 		# Fade outside the building/deck footprint, including above and below.
-		var near := at.clamp(Vector3(-1.42,-0.4,-7.70),Vector3(15.0,4.50,9.60))
+		var near := at.clamp(Vector3(0.,-.4,-21.),Vector3(52.,12.6,22.))
 		var proximity:=1.0-smoothstep(0.55,FADE_DISTANCE,at.distance_to(near))
 		target=maxf(target,proximity)
-		var sight_near := at.clamp(Vector3(-1.85,-3.0,-8.09),Vector3(17.67,9.23,9.60))
+		var sight_near := at.clamp(PLAN.VIS_MIN,PLAN.VIS_MAX)
 		visual_target=maxf(visual_target,1.0-smoothstep(19.0,VISTA_DISTANCE,at.distance_to(sight_near)))
 		room_target=maxf(room_target,room_openness(at)*proximity)
 	visual_strength=move_toward(visual_strength,visual_target,delta*2.4)

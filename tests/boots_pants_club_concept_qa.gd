@@ -1,93 +1,58 @@
-extends SceneTree
-func _initialize() -> void: run.call_deferred()
-func run() -> void:
-	var game := (load("res://scenes/main.tscn") as PackedScene).instantiate()
-	game.set("force_mobile_budget",true)
-	root.add_child(game);current_scene=game
-	while game.pause==null or not game.is_processing(): await process_frame
-	game.start(0,0)
-	for i in 7: await physics_frame
-	var level:Node3D=game.get("level")
-	var club:=level.get_node_or_null("BootsAndPantsClub") as Node3D
-	var high=level.get("high")
-	if club==null or not club.has_node("UpperRoomFloor"):
-		printerr("Missing concept-scale club");quit(1);return
-	var space:=level.get_world_3d().direct_space_state
-	var checked:=0
-	for cell in [[-1.31,14.41,-7.21,2.31,0.,"LowerHallDeck"],[-.90,14.35,3.72,9.05,0.,"OutdoorDanceDeck"],[-1.34,14.40,-7.21,2.28,3.35,"UpperRoomFloor"],[-1.29,14.42,3.32,5.00,3.35,"FrontBalconyFloor"]]:
-		var n:=8; var h:=5
-		for x in n:
-			for z in h:
-				var p:=Vector3(lerpf(cell[0],cell[1],float(x)/(n-1)),cell[4],lerpf(cell[2],cell[3],float(z)/(h-1)))
-				var a:=club.to_global(p)
-				var down:=PhysicsRayQueryParameters3D.create(a+Vector3.UP*.11,a-Vector3.UP*.19,1)
-				var up:=PhysicsRayQueryParameters3D.create(a+Vector3.UP*.11,a+Vector3.UP*2.35,1)
-				var floor_hit:=space.intersect_ray(down)
-				if not floor_hit.has("collider") or floor_hit.collider.name!=cell[5] or not space.intersect_ray(up).is_empty():
-					printerr("Floor or headroom fault at ",p," ",floor_hit);quit(2);return
-				checked+=1
-		print("CLUB CONCEPT FLOOR PASS ",cell[5]," clear ",snappedf(cell[1]-cell[0],.01)," x ",snappedf(cell[3]-cell[2],.01))
-	var anchors:=0
-	var deep:=0.0
-	for leg in club.support_bottoms:
-		var p:Vector3=club.to_global(leg)
-		var below:float=high.land_face_y(p.x,p.z)-p.y
-		if below<.30:
-			printerr("Suspended pier bottom ",p," embeds only ",below);quit(3);return
-		anchors+=1;deep=maxf(deep,-leg.y)
-	print("CLUB CONCEPT FOUNDATIONS PASS ",anchors," ends pierce bedrock, deepest ",snappedf(deep,.1)," m")
-	if game.player(2)==null: game.join(2,101)
-	for i in 5: await physics_frame
-	var entry:=PackedVector3Array()
-	entry.append(Vector3(-8.12,-2.44,10.02))
-	entry.append_array(club.nav)
-	var deck_path:=PackedVector3Array([Vector3(6.,0.,-1.78),Vector3(2.35,0.,1.45),Vector3(2.35,0.,4.51),Vector3(8.15,0.,6.95),Vector3(13.45,0.,8.59)])
-	var up_path:=PackedVector3Array(club.upper_nav)
-	var down:=up_path.duplicate();down.reverse()
-	var back:=entry.duplicate();back.reverse()
-	for slot in [1,2]:
-		var p:CharacterBody3D=game.player(slot).pet
-		var other:CharacterBody3D=game.player(3-slot).pet
-		other.global_position=Vector3(130.,35.,-291.);other.frozen=true
-		var start:=Vector2(94.8,-371.98)
-		p.global_position=Vector3(start.x,high.land_face_y(start.x,start.y)+.12,start.y)
-		p.velocity=Vector3.ZERO;p.frozen=false
-		for i in 8: await physics_frame
-		for local in entry.slice(1)+deck_path+up_path+down.slice(1)+PackedVector3Array([Vector3(13.45,0.,8.59),Vector3(8.15,0.,6.95),Vector3(2.35,0.,4.51),Vector3(-.15,0.,3.58)])+back.slice(back.size()-5):
-			var world:=club.to_global(local)
-			if not await walk(p,Vector2(world.x,world.z),world.y):
-				printerr("P",slot," failed ",local," goal ",world," at ",p.global_position);quit(4);return
-		print("CLUB CONCEPT WALK P",slot," PASS original trail, lower hall, dance deck, upper room, balcony, and return without jumps")
-	# Original Summit Camp → Lantern Pass traverse, in both directions.
-	var host:CharacterBody3D=game.player(1).pet
-	var visitor:CharacterBody3D=game.player(2).pet
-	visitor.frozen=true;visitor.global_position=Vector3(132,35,-291)
-	var trail := [Vector2(105.25,-365.12),Vector2(95,-372),Vector2(86.3,-374.32)]
-	host.global_position=Vector3(trail[0].x,high.land_face_y(trail[0].x,trail[0].y)+.13,trail[0].y)
-	host.velocity=Vector3.ZERO;host.frozen=false
-	for i in 7: await physics_frame
-	for goal: Vector2 in [trail[1],trail[2],trail[1],trail[0]]:
-		if not await walk(host,goal,high.land_face_y(goal.x,goal.y)):
-			printerr("Original climb hit a new blocker at ",goal);quit(5);return
-	print("CLUB CONCEPT MAIN TRAIL PASS both directions")
-	for pair in [[Vector3(16.97,.49,7.8),Vector3(18.18,.49,7.8)],[Vector3(6.9,3.88,4.11),Vector3(6.9,3.88,5.84)]]:
-		var q:=PhysicsRayQueryParameters3D.create(club.to_global(pair[0]),club.to_global(pair[1]),1)
-		var collide:=space.intersect_ray(q)
-		if not collide.has("collider") or collide.collider.get_parent()!=club:
-			printerr("Drop edge unguarded ",pair," ",collide);quit(6);return
-	print("CLUB CONCEPT GUARDS PASS outside deck and open balcony")
-	quit()
-func walk(p:CharacterBody3D,goal:Vector2,y:float)->bool:
-	for i in 700:
-		await physics_frame
-		var v:=goal-Vector2(p.position.x,p.position.z)
-		if v.length()<.22:
-			p.set("forced",{"move":Vector3.ZERO})
-			return p.is_on_floor() and absf(p.global_position.y-y)<.44
-		var aim:=v.normalized()*clampf(v.length()*.54,.33,.80)
-		p.set("forced",{"move":Vector3(aim.x,0.,aim.y)})
-	for i in p.get_slide_collision_count():
-		var h:=p.get_slide_collision(i)
-		print("CONTACT ",h.get_collider()," ",h.get_normal())
-	p.set("forced",{"move":Vector3.ZERO})
-	return false
+extends "res://tests/boots_pants_labyrinth_scope_qa.gd"
+## Actual assembled Main: both real local heroes walk the pre-existing
+## Spires→Alf public trail and the full new club maze, then return.
+func run()->void:
+	var game=load("res://scenes/main.tscn").instantiate()
+	game.force_mobile_budget=true;root.add_child(game);current_scene=game
+	while game.pause==null or not game.is_processing():await process_frame
+	game.start(1,0)
+	for i in 12:await physics_frame
+	var scene:Node3D=game.level
+	var hall:Node3D=scene.get_node("BootsAndPantsClub")
+	var high:Node3D=scene.high
+	var space:=hall.get_world_3d().direct_space_state
+	var checks:=0;var deepest:=0.
+	for cell:Array in [[6.,23.5,-4.7,6.5,0.,"MainDanceHallFloor"],[37.,40.0,-5.,10.,0.,"EastGorgeDeck"],[11.,23.5,5.,9.5,4.6,"UpperFrontGallery"],[17.,23.,-3.,3.,8.8,"SkyLounge"]]:
+		for x in 7:
+			for z in 5:
+				var p:Vector3=hall.to_global(Vector3(lerpf(cell[0],cell[1],x/6.),cell[4],lerpf(cell[2],cell[3],z/4.)))
+				var floor:=space.intersect_ray(PhysicsRayQueryParameters3D.create(p+Vector3.UP*.14,p-Vector3.UP*.18,1))
+				var head:=space.intersect_ray(PhysicsRayQueryParameters3D.create(p+Vector3.UP*.14,p+Vector3.UP*2.1,1))
+				if floor.is_empty() or floor.collider.name!=cell[5] or not head.is_empty():
+					print("CLUB ACTUAL FLOOR FAIL ",cell[5]," ",hall.to_local(p)," floor ",floor," head ",head);quit(2);return
+				checks+=1
+	for p:Vector3 in hall.support_bottoms:
+		var w:Vector3=hall.to_global(p);var embed:float=high.land_face_y(w.x,w.z)-w.y
+		if embed<.30:print("CLUB SUPPORT FLOAT ",w,embed);quit(3);return
+		deepest=maxf(deepest,-p.y)
+	if deepest<35.:print("CLUB overhang too shallow ",deepest);quit(3);return
+	print("CLUB ACTUAL FLOOR PASS ",checks," native clear-floor samples; ",hall.support_bottoms.size()," seated bents, deepest ",deepest,"m")
+	for q:Array in [[Vector3(51.,.55,2.),Vector3(53.,.55,2.)],[Vector3(9.,5.15,0.),Vector3(11.,5.15,0.)],[Vector3(31.,9.35,0.),Vector3(33.,9.35,0.)]]:
+		var hit:=space.intersect_ray(PhysicsRayQueryParameters3D.create(hall.to_global(q[0]),hall.to_global(q[1]),1))
+		if hit.is_empty():print("CLUB GUARD missing ",q);quit(4);return
+	if not scene.has_node("FormerClubTurnout") or not scene.has_node("BootsAndPantsHallFire") or not scene.has_node("BootsAndPantsSpiresFire"):
+		print("CLUB CHECKPOINT missing ",scene.has_node("FormerClubTurnout"),scene.has_node("BootsAndPantsHallFire"),scene.has_node("BootsAndPantsSpiresFire"));quit(5);return
+	print("CLUB CHECKPOINT old safe turnout and new club checkpoint present")
+	var junction:Array=[]
+	for world:Vector2 in [Vector2(118,-612),Vector2(124,-613.72),Vector2(130,-615.43),Vector2(134,-617.2),Vector2(133.3,-622),Vector2(133.0,-627),Vector2(134,-631),Vector2(140,-638.1),Vector2(145,-644)]:
+		junction.append(hall.to_local(Vector3(world.x,high.land_face_y(world.x,world.y),world.y)))
+	var line:=route(hall)
+	var pets:Array=[game.player(1).pet,game.player(2).pet]
+	var seats:Array=[0,1]
+	if "--seat1" in OS.get_cmdline_user_args():seats=[0]
+	if "--seat2" in OS.get_cmdline_user_args():seats=[1]
+	for k in seats:
+		var p=pets[k];var other=pets[1-k]
+		other.global_position=Vector3(6,1,2);other.velocity=Vector3.ZERO;other.forced={"move":Vector3.ZERO}
+		p.global_position=hall.to_global(junction[0])+Vector3.UP*.15;p.velocity=Vector3.ZERO;p.forced={"move":Vector3.ZERO}
+		for i in 12:await physics_frame
+		if not await walk(p,hall,junction,"P%d ORIGINAL Spires-Alf forward"%(k+1)):quit(6);return
+		var rev:=junction.duplicate();rev.reverse()
+		if not await walk(p,hall,rev,"P%d ORIGINAL Spires-Alf reverse"%(k+1)):quit(7);return
+		if not await walk(p,hall,junction.slice(0,6),"P%d turn to club"%(k+1)):quit(8);return
+		if not await walk(p,hall,line,"P%d CLUB outgoing"%(k+1)):quit(9);return
+		var back:=line.duplicate();back.reverse()
+		if not await walk(p,hall,back,"P%d CLUB return"%(k+1)):quit(10);return
+		print("CLUB ACTUAL P",k+1," PASS all three storeys, both exterior ramps, backstage, upper gallery, sky overlook, existing Alf road and exit")
+	print("CLUB ACTUAL COMPLETE ",seats.size()," live Main hero(es), no jump or teleport")
+	game.queue_free();await process_frame;quit()

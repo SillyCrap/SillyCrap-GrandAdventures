@@ -29,6 +29,7 @@ const SITES := [
 	["BearPeakTrailFire", Vector3(-0.325, 192, -924.437), 2.8, "bears_peak"],
 	["TwoSpoonsApproachFire", Vector3(-160.478, -32, -37.129), 2.6, "two_spoons"],
 	["BootsAndPantsHallFire", Vector3(103.65, 54.65, -382), 2.6, "boots_club"],
+	["BootsAndPantsSpiresFire", Vector3(157.4,131.5,-566.8), 2.6, "boots_club", Vector3(157.4,131.5,-565.9)],
 	["CheeksChickCampFire", preload("res://scripts/chick_camp_landform.gd").FIRE, 2.3, "chick_camp"],
 	["SouthBankSurveyFire", Vector3(-6.676, 8.4, -110.849), 2.5, "chasm_settlements"],
 	["NorthBankSurveyFire", Vector3(-6.6, 8.4, -128.35), 2.6, "chasm_north_bank"],
