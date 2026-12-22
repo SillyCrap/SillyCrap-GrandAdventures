@@ -51,6 +51,7 @@ func build(ground:Node)->Node3D:
 	_paved_walks()
 	_spiral_retaining()
 	_arch_mountain()
+	add_child(load("res://scripts/pit_coliseum_crystal_canopy.gd").new().build(self))
 	_gate()
 	_staff_and_banners()
 	_rim_foliage()

@@ -101,6 +101,13 @@ func run()->void:
   crest_max=maxf(crest_max,absf(v.y-high.land_face_y(v.x,v.z)))
  art_ok=art_ok and crest_vertices.size()==7*6*6 and crest_max<.18
  print("PIT ART fixed opposing signs and honeycomb crest ",art_ok," vertices ",crest_vertices.size()," max offset ",crest_max)
- var failed:bool=misses!=0 or support<60 or walkable!=64 or arena.banner_count<20 or seated!=12 or seats.size()!=5 or clipped!=0 or avg_top<.3 or not art_ok
+ var canopy=arena.get_node("CrystalCanopyAndHoneyLanterns")
+ var sky:=space.intersect_ray(PhysicsRayQueryParameters3D.create(P.CENTER+Vector3.UP*2.0,P.CENTER+Vector3.UP*100.,1))
+ var canopy_ok:bool=canopy.shoulders.size()==2 and canopy.anchors.size()==4 and canopy.lamps.size()>=16 and canopy.crystals>=9 and sky.is_empty()
+ for a:Vector3 in canopy.anchors:
+  var q=space.intersect_ray(PhysicsRayQueryParameters3D.create(a-Vector3.UP*1.3,a+Vector3.UP*.3,1))
+  if q.is_empty() or q.position.distance_to(a)>.10:canopy_ok=false
+ print("PIT CANOPY ",canopy_ok," ",canopy.shoulders.size()," stone overhangs ",canopy.anchors.size()," fitted rope anchors ",canopy.lamps.size()," lanterns ",canopy.crystals," embedded crystals central sky clear=",sky.is_empty())
+ var failed:bool=misses!=0 or support<60 or walkable!=64 or arena.banner_count<20 or seated!=12 or seats.size()!=5 or clipped!=0 or avg_top<.3 or not art_ok or not canopy_ok
  high.queue_free();await process_frame
  quit(1 if failed else 0)
