@@ -44,6 +44,7 @@ static var falls_cover_cells := {}
 static var falls_portal_cells := {}
 static var market_cells := {}
 static var market_south_cells := {}
+static var market_south_exit:Array=[]
 
 
 static func line(knots: Array) -> PackedVector3Array:
@@ -103,6 +104,10 @@ static func contains(p: Vector3, carving := false) -> bool:
 		if _market_passage_air(market_cells[key],p,carving):return true
 	if SOUTH_WET.BOUNDS.has_point(Vector2(p.x,p.z)) and market_south_cells.has(key):
 		if _market_passage_air(market_south_cells[key],p,carving,2.55,2.16,4.13,3.74):return true
+		# The open exit turns sharply into the market. Cut its actual
+		# rounded apron too, otherwise a leftover heightfield triangle
+		# spans the mouth and blocks a wider player capsule.
+		if carving and _south_wet_exit_air(p):return true
 	if carving and _portal_bank(Vector2(p.x,p.z)) and falls_portal_cells.has(key) and _portal_air(falls_portal_cells[key],p):
 		return true
 	if carving and falls_cells.has(key) and FALLS.CUT.has_point(Vector2(p.x,p.z)) and _contains_segments(falls_cells[key],p,carving,FALLS.PORTAL_RADIUS+.13):
@@ -134,6 +139,22 @@ static func _market_passage_air(segments:Array,p:Vector3,carving:bool,carve_widt
 		var width:=carve_width if carving else weather_width
 		if absf(v.x*v.x+v.z*v.z)<width*width:return true
 	return false
+
+
+## Extend only the collision/render mesh's air cut, not the vault,
+## weather zone or mine tunnels. The same authored apron has a continuous
+## supported paving strip; rock above it is the stray obstruction.
+static func _south_wet_exit_air(p:Vector3)->bool:
+	if market_south_exit.is_empty():
+		var curve:=MARKET.rounded_join(MARKET.SOUTH_JOIN[0].slice(5))
+		var run:=0.
+		for i in curve.size()-1:
+			var a:Vector3=curve[i]
+			var b:Vector3=curve[i+1]
+			market_south_exit.append([a,b])
+			run+=a.distance_to(b)
+			if run>=6.0:break
+	return _market_passage_air(market_south_exit,p,true,2.60,2.16,4.10,3.74)
 
 
 static func _portal_bank(p:Vector2) -> bool:

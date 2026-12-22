@@ -26,7 +26,7 @@ const TRAIL := [Vector3(0, -191, 13), Vector3(14, -232, 18), Vector3(70, -262, 2
 	Vector3(-90, -418, 69), Vector3(-140, -452, 76), Vector3(-158, -508, 86), Vector3(-120, -552, 95),
 	Vector3(-50, -570, 102), Vector3(-8, -576, 104),
 	Vector3(118, -612, 106), Vector3(150, -650, 114), Vector3(132, -705, 125), Vector3(70, -735, 135),
-	Vector3(-10, -748, 143), Vector3(-45, -754, 146),
+	Vector3(-10, -742, 143), Vector3(-24, -739, 144.4), Vector3(-40, -743, 145.5), Vector3(-45, -754, 146),
 	Vector3(-43, -765, 149), Vector3(-50, -776, 153.4),
 	Vector3(-58, -784, 156.55), Vector3(-65, -792, 159.4),
 	Vector3(-68, -797, 160.58), Vector3(-68, -837, 160.58),
@@ -35,7 +35,7 @@ const TRAIL := [Vector3(0, -191, 13), Vector3(14, -232, 18), Vector3(70, -262, 2
 	Vector3(-31.6, -886, 183.7), Vector3(-24, -895, 188.6), Vector3(0, -908, 192)]
 # Separate unmarked access below the basin, not a branch along the old
 # shoreline. The monastery and mine remain approachable from the south.
-const MINE_SPUR := [Vector3(-26,-750.8,144.2),Vector3(-45,-736.8,144.9),
+const MINE_SPUR := [Vector3(-40,-743,145.5),Vector3(-45,-736.8,144.9),
 	Vector3(-66,-740.,145.5),Vector3(-75,-753.,148.),Vector3(-88,-752.,149.0),
 	Vector3(-117,-747.,152.),Vector3(-148,-755.,154.1),Vector3(-164,-772.,157.),
 	Vector3(-174,-800.,160.)]
@@ -166,7 +166,25 @@ func height_at(x: float, z: float) -> float:
 		var b:=Vector2(TRAIL[i+1].x,TRAIL[i+1].y)
 		main_clear=minf(main_clear,at.distance_to(Geometry2D.get_closest_point_to_segment(at,a,b)))
 	main_clear=minf(main_clear,mine_spur_at(at).x)
-	return CIRCUIT_DOCKS.grade(x,z,HIGH_LAKE.grade(at,bed,main_clear))
+	return CIRCUIT_DOCKS.grade(x,z,_market_approach_grade(at,HIGH_LAKE.grade(at,bed,main_clear)))
+
+
+## The old hiking line crossed the higher market ramp's terrain cells.
+## Separate the public hiking approach from the raised arcade without
+## changing either entrance height or the mine spur. Keep the four-metre
+## heightfield cells across the lower walking bench at their road datum.
+static func _market_approach_grade(p:Vector2,bed:float)->float:
+	if p.x < -58. or p.x > -14. or p.y < -775. or p.y > -728.:
+		return bed
+	var route:Array=[Vector3(-24.,144.4,-739.),Vector3(-40.,145.5,-743.),Vector3(-45.,146.,-754.),Vector3(-43.,149.,-765.)]
+	var low:=HIGH_LAKE.sample(p,route)
+	var raised:=HIGH_LAKE.sample(p,HIGH_LAKE.MARKET.SOUTH_JOIN[0])
+	var bend:=1.-smoothstep(4.8,8.8,low.x)
+	bend*=smoothstep(-775.,-769.,p.y)*(1.-smoothstep(-22.,-14.,p.x))
+	# Near the fork both surfaces start at 149m. Beyond it retain the
+	# arcade's higher grade where it is closer than the hiking lane.
+	bend*=1.-smoothstep(0.3,3.6,low.x-raised.x)*smoothstep(.06,.22,raised.z)
+	return lerpf(bed,low.y,bend)
 
 
 
