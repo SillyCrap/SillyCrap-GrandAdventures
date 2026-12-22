@@ -251,7 +251,7 @@ These are the latest **recorded concept-art grades**, not progress percentages, 
 
 | Location | Current / 10 | What keeps it from 10/10 |
 | --- | --- | --- |
-| Lantern Town main hub / commons | **6.9** · provisional | Fresh commons approach; vary the retaining walls and cliff without closing lanes. |
+| Lantern Town main hub / commons | **6.9** · prior provisional area grade; focused ascent verified | [Pass-gate ascent](lantern-commons-ascent.md): three dressed stone flights connect the existing plaza and upper terrace without required jumps; original gate, five-seat fire, tracked snow and honey collectible key retained. Broader cliff treatment and full-area visual grade remain open. |
 | Lantern Town playable lower street and lookout rail | **7.4** · provisional | The real plaza-to-rail walk passed. Two off-lane rest nooks use seated benches, stone crate bases and pinned wind-tossed wool; three central approaches and guard rays passed. Scoped desktop views only; review interior links, NPC stops and handheld view next. |
 | Lantern Town south skyline | **7.4** · provisional, scenery | Break repeating roofs and parallel terraces; fit them into the rock. |
 | West Pass | Both directions walked · focused route/art verified | [Public descent and guideposts](west-pass-guides.md): the road skirts the market lodge, honey counter and tavern corner, crosses the central Jade gate, and leaves Captain Hu on the shoulder. Both native heroes walked both ways; 12 grounded lanterns, 3 scanned rock formations. Broad cliff/vegetation and full gameplay camera grade remain open. |

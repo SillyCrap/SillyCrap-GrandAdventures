@@ -125,12 +125,17 @@ func build() -> MountainLevel:
 			Vector3(-3, SHELF_TOP - 2.0, CLIFF_Z + 1.0), Vector3(-4, 9.6, -66), Vector3(10, 9.6, -56),
 			Vector3(9, 9.6, -108), Vector3(-2.5, 9.2, CHASM_Z1 - 2.5),
 			Vector3(-9, 9.6, -132), Vector3(0, 11.0, -155), Vector3(-8, 14.3, -184)]:
-		add_child(HoneyPot.new().build(p))
+		if p == Vector3(0,2.4,-22):
+			# Keep the original collectible/save key, but free the new central stair approach.
+			add_child(HoneyPot.new().build(Vector3(2.15,2.4,-22.0),"pot:0:-2200"))
+		else:
+			add_child(HoneyPot.new().build(p))
 	# Keep the reward after the ice, but not in the only straight walking lane.
 	# Its original positional key keeps prior collection state valid.
 	add_child(HoneyPot.new().build(Vector3(-2.05, 10.6, -94), "pot:0:-9400"))
 
 	_town()
+	preload("res://scripts/lantern_commons_ascent.gd").install(self,snow_ground)
 	town_ext = TownExt.new()                                       # the lower street, the valley city, cliff temples
 	add_child(town_ext)
 	town_ext.build(self)
