@@ -22,7 +22,7 @@ const SITES := [
 	{"id": "wind_bell", "title": "Wind-Bell Fortress", "kind": "town", "at": Vector3(-72, 79, -486), "r": 13.0, "h": 5.5, "uv": Vector2(0.719, 0.309), "links": []},
 	{"id": "frost_spires", "title": "The Spires", "kind": "peak", "at": Vector3(55, 105, -594), "r": 69.0, "h": 16.0, "uv": Vector2(0.416, 0.306), "links": ["monastery", "alfs_plateau"]},
 	{"id": "alfs_plateau", "title": "Alf’s Plateau Farm", "kind": "trail", "at": Vector3(197, 115.53, -633.5), "r": 13.0, "h": 6.0, "uv": Vector2(0.837, 0.833), "links": []},
-	{"id": "monastery", "title": "Frostbite Monastery", "kind": "town", "at": Vector3(-75, 148, -762), "r": 34.0, "h": 15.0, "uv": Vector2(0.654, 0.371), "links": ["jade_mine", "bears_peak"]},
+	{"id": "monastery", "title": "Frostbite Monastery", "kind": "town", "at": Vector3(-75, 185, -762), "r": 34.0, "h": 15.0, "uv": Vector2(0.654, 0.371), "links": ["jade_mine", "bears_peak"]},
 	{"id": "jade_mine", "title": "Jadeite Mine", "kind": "cave", "at": Vector3(-174, 160, -800), "r": 14.0, "h": 8.0, "uv": Vector2(0.318, 0.518), "links": ["mount_gloom"]},
 	{"id": "mount_gloom", "title": "Mount Gloom", "kind": "volcano", "at": Vector3(-205, 172, -905), "r": 34.0, "h": 14.0, "uv": Vector2(0.111, 0.213), "links": ["gloom_wharf"]},
 	{"id": "gloom_wharf", "title": "Mount Gloom Wharf", "kind": "dock", "at": Vector3(-168.5, 172.84, -908.6), "r": 11.5, "h": 4.0, "uv": Vector2(0.174, 0.405), "links": [], "ferry_links": ["bear_wharf"]},

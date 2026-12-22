@@ -6,7 +6,7 @@ const SITES := [
 	["CloudDock", "gloves", Vector3(59.7, 32.2, -65.0), Vector2(1.0, 0.10)],
 	["WestSpires", "gloves", Vector3(-8.0, 104.0, -576.0), Vector2(0.14, 1.0)],
 	["AlfsPlateau", "honey", Vector3(197.0, 115.53, -633.5), Vector2(-1.0, 0.20)],
-	["Frostbite", "giant", Vector3(-75.0, 148.0, -762.0), Vector2(0.1, 1.0)],
+	["Frostbite", "giant", Vector3(-75.0, 185.0, -762.0), Vector2(0.1, 1.0)],
 	["JadeiteExchange", "gloves", Vector3(-46.0, -205.0, -125.0), Vector2(-0.1, 1.0)],
 	["GoldenHoneyChasm", "gloves", Vector3(264.8, -203.0, -268.9), Vector2(-0.8, -0.6)],
 	["GloomWharf", "gloves", Vector3(-168.5, 172.84, -908.6), Vector2(-1.0, 0.20)],

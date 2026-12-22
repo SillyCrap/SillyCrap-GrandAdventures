@@ -75,7 +75,7 @@ const LINES := {
 	"pass": ["Lanterns! Get your lanterns!", "Long way up still. Have a bun first.", "The monks? Up past the blizzard. Bring a scarf.",
 		"Every lantern's a wish. Mine's for a bigger house.", "*puffs on a honey pipe*", "Warm Mug's got soup. And honey. Mostly honey."],
 	"monk": ["Om... om... is that a goat?", "The bell is not a toy. ...Ring it again.", "Stillness. STILLNESS.", "I have meditated for forty winters. I am still cold.",
-		"Spin the wheels as you pass, friend.", "The bear above sleeps. Let us keep it so."],
+		"Spin the wheels as you pass, friend.", "The bear above sleeps. Let us keep it so.", "I vowed to give up honey. Then I vowed to give up making vows."],
 	"goat": ["Ommm... Stiffles...", "Baaa.", "She sees all. She eats all.", "Have you brought an offering? Honey. She likes honey.",
 		"*chews a hat*", "Blessed be the hoof.", "Baaaa-men.", "I came for the view. I stayed for the goat."],
 	"walker": ["...so I says to him, I says...", "Lovely day for it.", "Did you hear about Ralph?", "Cheese prices, I tell ya."],
@@ -447,8 +447,13 @@ func _ready() -> void:
 			var d: Array = people[i]
 			var a := TAU * i / people.size() + 0.4
 			var at := Vector3(pd[0] + cos(a) * pd[3] * 0.32, pd[2] + 0.3, pd[1] + sin(a) * pd[3] * 0.32)
-			_add({"name": d[0], "role": e[1], "model": d[1], "height": d[2], "at": at, "voice": d[3], "pitch": d[4],
-				"roam": 5.0 if e[1] == "pass" else 3.0, "speed": 0.9 if e[1] == "pass" else 0.6})
+			if e[1]=="monk":
+				var q:Vector2=preload("res://scripts/frostbite_monastery_plan.gd").RESIDENTS[i]
+				at=Vector3(q.x,main.level.high.land_face_y(q.x,q.y)+.15,q.y)
+			var resident:=_add({"name": d[0], "role": e[1], "model": d[1], "height": d[2], "at": at, "voice": d[3], "pitch": d[4],
+				"roam": 5.0 if e[1] == "pass" else 1.15, "speed": 0.9 if e[1] == "pass" else 0.95})
+			if e[1]=="monk":
+				resident.routine=[[at,"sit",6.0], [at+Vector3(.7,0,.6),"smoke" if i==0 else ("work" if i==2 else "chat"),5.0], [at+Vector3(-.6,0,.8),"sit",4.5]]
 	# Jade Valley, round the other side and down: its people; and the Queen Bee, at home in the bee cave
 	var val = main.level.valley if main and main.level and "valley" in main.level else null
 	if val:

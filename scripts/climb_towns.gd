@@ -15,6 +15,8 @@ var sky: SkyLanterns
 var rising: SkyLanterns
 var bell_rings := 0
 
+const FROST_PLAN := preload("res://scripts/frostbite_monastery_plan.gd")
+const FROST_EDGE := preload("res://scripts/frostbite_packed_edges.gd")
 const FROST_BELL := preload("res://scripts/frostbite_court_bell.gd")
 
 const MARKET_ROUTE := [
@@ -377,12 +379,12 @@ func _monastery(pad: Array, mountain: HighMountain = null) -> void:
 	var c: Vector3 = pad[0]; var r: float = pad[1]
 	# The old circular plaza gives way to an irregular forecourt beneath the hall.
 	_court_paving(c.y,mountain)
-	add_child(preload("res://scripts/frostbite_packed_edges.gd").new().build(self))
+	add_child(FROST_EDGE.new().build(self,"BentCloisterCourt",FROST_EDGE.BOUNDS,FROST_EDGE.BANKS,FROST_EDGE.ANGLES,c.y))
 	for row in CLOISTER_SHELVES:
 		_shelf_house(row,c.y,mountain,true)
 	_town_toe_drifts(mountain,c.y,true)
 	_sign(Vector3(-82.6,c.y+14.7,-777.2), "FROSTBITE MONASTERY", Color(0.85, 0.92, 1.0), 0.0)
-	var bat := Vector3(CLOISTER_BELL.x, c.y, CLOISTER_BELL.y)
+	var bat := Vector3(CLOISTER_BELL.x, mountain.land_face_y(CLOISTER_BELL.x,CLOISTER_BELL.y) if mountain else c.y, CLOISTER_BELL.y)
 	_bell(bat)
 
 	# The prayer wheels trace the public edge of the forecourt. They remain
@@ -398,7 +400,8 @@ func _monastery(pad: Array, mountain: HighMountain = null) -> void:
 	for pair in [[Vector3(-81.9,c.y+11.2,-774.0),Vector3(-73.8,c.y+5.4,-769.2)],
 			[Vector3(-85.25,c.y+11.2,-774.8),Vector3(-90.1,c.y+5.0,-768.1)]]:
 		var peg: Vector3=pair[1]
-		_post(Vector3(peg.x,c.y,peg.z),peg.y-c.y)
+		var foot_y:=mountain.land_face_y(peg.x,peg.z) if mountain else c.y
+		_post(Vector3(peg.x,foot_y,peg.z),peg.y-foot_y)
 		Decor.flags(self,pair[0],peg)
 	add_child(_spindrift(c, r))
 	add_child(preload("res://scripts/frostbite_snow_play.gd").new())
@@ -408,8 +411,57 @@ func _monastery(pad: Array, mountain: HighMountain = null) -> void:
 		var a := TAU * i / 6.0 + 0.5
 		var at := c + Vector3(cos(a), 0, sin(a)) * r * 0.6
 		if off_street(at, 0.6):
+			at.y=mountain.land_face_y(at.x,at.z) if mountain else c.y
 			_stone_lantern(at)
+	if mountain:
+		_frost_entry(mountain)
 
+
+func _frost_entry(mountain:HighMountain)->void:
+	var road:Array=FROST_PLAN.ROAD
+	var branch:=Vector2(-133.,-756.2)
+	var base:=_path_point(branch,FROST_PLAN.Y,mountain,0.)
+	_post(base,2.3)
+	_sign(base+Vector3.UP*2.45,"FROSTBITE MONASTERY  ↑",Color("#ffe3a1"),-PI*.16)
+	# Ceramic roof gate: both columns flank the broad court approach and
+	# the player crosses an unobstructed 4.8m middle opening.
+	var at:=Vector2(-93.,-765.)
+	var center:=_path_point(at,FROST_PLAN.Y,mountain,0.)
+	var gate:=Node3D.new();gate.name="PilgrimGate";gate.position=center;gate.rotation.y=PI*.5;add_child(gate)
+	for side in [-1.,1.]:
+		var x:float=side*2.75
+		Architecture._box(gate,Vector3(.83,.5,.83),Vector3(x,.25,0),FROST_FINISH.stone("trim"))
+		Architecture._box(gate,Vector3(.40,3.78,.4),Vector3(x,2.2,0),Mats.lacquer())
+		Architecture._box(gate,Vector3(.76,.22,.66),Vector3(x,3.88,0),Mats.gold())
+		Architecture._box(gate,Vector3(.40,.50,.38),Vector3(x+side*.50,2.84,.15),Mats.paper(2.0))
+	Architecture._box(gate,Vector3(6.45,.38,.52),Vector3(0,4.02,0),Mats.dark_wood())
+	var roof:=Architecture.roof(7.1,2.9,.98,.62,.42,FROST_FINISH.tile("gold"));roof.position.y=4.15;gate.add_child(roof)
+	var plaque:=Label3D.new();plaque.text="FROSTBITE  /  COURT OF THE QUIET BELL";plaque.font_size=52;plaque.pixel_size=.006;plaque.modulate=Color("#ffe8af");plaque.outline_size=8;plaque.position=Vector3(0,3.72,-.34);plaque.rotation.y=PI;gate.add_child(plaque)
+	# The approach carries the same scanned stone lantern family, seated
+	# exactly on triangular terrain. Keep the center open for large pets.
+	for i in range(1,road.size()-2):
+		var p:Vector3=road[i];var d:Vector3=(road[i+1]-road[i-1]).slide(Vector3.UP).normalized()
+		var q:=Vector2(p.x-d.z*3.85,p.z+d.x*3.85)
+		_stone_lantern(_path_point(q,FROST_PLAN.Y,mountain,0.))
+	# A sparse grove of snow-laden pines shelters the rear of the temple,
+	# without covering the bell forecourt or blocking the signed road.
+	var kit:=Terrain.kit_mesh("pines")
+	if not kit.is_empty():
+		var mesh:Mesh=kit[0]
+		var grove:=MultiMesh.new();grove.transform_format=MultiMesh.TRANSFORM_3D;grove.mesh=mesh
+		var points:Array[Vector2]=[Vector2(-95,-751),Vector2(-88,-752),Vector2(-82,-754),Vector2(-67,-753),Vector2(-67,-758),Vector2(-69,-762),Vector2(-95,-778),Vector2(-87,-783),Vector2(-78,-781),Vector2(-71,-781)]
+		var xfs:Array[Transform3D]=[]
+		for i in points.size():
+			var q:=points[i]
+			if FROST_PLAN.LAKE.sample(q,FROST_PLAN.ROAD).x<4.2:continue
+			var y:=mountain.land_face_y(q.x,q.y)
+			var height:=4.6+float(i%4)*.9
+			var scale:=float(kit[1])*height
+			if absf(mountain.land_face_y(q.x+.7,q.y)-y)>1.2 or absf(mountain.land_face_y(q.x,q.y+.7)-y)>1.2:continue
+			xfs.append(Transform3D(Basis(Vector3.UP,float(i)*1.7).scaled(Vector3.ONE*scale),Vector3(q.x,y-mesh.get_aabb().position.y*scale-.09,q.y)))
+		grove.instance_count=xfs.size()
+		for i in xfs.size():grove.set_instance_transform(i,xfs[i])
+		var pines:=MultiMeshInstance3D.new();pines.name="FrostbiteShelterGrove";pines.multimesh=grove;pines.visibility_range_end=165.;add_child(pines)
 
 
 ## Raise rock only under the carved shelves. Protect the existing paired
@@ -487,16 +539,17 @@ func _shelf_house(row:Array,y:float,mountain:HighMountain,holy:bool)->void:
 	# Solid stairs with a matching continuous ramp collider so hoof IK
 	# never snags on the individual stone treads.
 	var run:=6.0 if holy and row[2]==9.0 else float(row[7])*1.65+1.55
-	var toe_local:=Vector3(0,0,d*0.5+run+0.63)
+	var hall_landing:=1.22 if holy and w>=8.9 else 0.0
+	var toe_local:=Vector3(0,0,d*0.5+run+0.63+hall_landing*1.35)
 	var toe:=root.transform*toe_local
 	var bottom:=mountain.land_face_y(toe.x,toe.z) if mountain else y
-	var front := root.transform*Vector3(0,0,d*0.5+0.58)
+	var front := root.transform*Vector3(0,0,d*0.5+0.58+hall_landing)
 	var approach_open := true
 	for j in 8:
 		var a := front.lerp(toe,float(j)/7.0)
 		var q := Vector2(a.x,a.z)
 		if holy:
-			if _seg_dist(q,Vector2(-62,-758),Vector2(-110,-770))<3.1 or q.distance_to(CLOISTER_BELL)<2.25:
+			if FROST_PLAN.LAKE.sample(q,FROST_PLAN.ROAD).x<(1.3 if hall_landing>0. else 2.6) or q.distance_to(CLOISTER_BELL)<2.25:
 				approach_open=false
 		else:
 			if minf(_seg_dist(q,Vector2(-55,-405),Vector2(-90,-418)),_seg_dist(q,Vector2(-90,-418),Vector2(-140,-452)))<2.9:
@@ -508,7 +561,14 @@ func _shelf_house(row:Array,y:float,mountain:HighMountain,holy:bool)->void:
 				if q.distance_to(at)<2.3:
 					approach_open=false
 	if approach_open and bottom<floor_y-0.22 and floor_y-bottom<run*0.70:
-		_shelf_stair(root,Vector3(0,0,d*0.5+0.58),Vector3(0,bottom-floor_y+0.04,toe_local.z),cap)
+		if hall_landing>0.:
+			var landing:=StaticBody3D.new();landing.name="TempleHallLanding"
+			var landing_z:=d*.5+.48+hall_landing*.5
+			var landing_depth:=hall_landing+.25
+			Architecture._box(landing,Vector3(2.9,.32,landing_depth),Vector3(0,-.16,landing_z),cap)
+			var lshape:=BoxShape3D.new();lshape.size=Vector3(2.9,.32,landing_depth)
+			var lcol:=CollisionShape3D.new();lcol.shape=lshape;lcol.position=Vector3(0,-.16,landing_z);landing.add_child(lcol);root.add_child(landing)
+		_shelf_stair(root,Vector3(0,0,d*0.5+0.58+hall_landing),Vector3(0,bottom-floor_y+0.04,toe_local.z),cap,hall_landing>0.)
 
 
 ## These are different building types, not different colors of the same house.
@@ -793,16 +853,25 @@ func _rock_footing(root:Node3D,w:float,d:float,h:float,mat:Material,mountain:Hig
 	root.add_child(m)
 
 
-func _shelf_stair(root:Node3D,a:Vector3,b:Vector3,mat:Material)->void:
+func _shelf_stair(root:Node3D,a:Vector3,b:Vector3,mat:Material,hall_access:=false)->void:
 	var n:=maxi(3,ceili(absf(a.y-b.y)/0.21))
+	var visible_top:=a+Vector3(0,0,.53 if hall_access else 0.)
+	if hall_access:
+		Architecture._box(root,Vector3(1.92,.22,.85),a+Vector3(0,-.11,.13),mat)
 	for i in n:
-		var from:=a.lerp(b,float(i)/n)
-		var to:=a.lerp(b,float(i+1)/n)
+		var from:=visible_top.lerp(b,float(i)/n)
+		var to:=visible_top.lerp(b,float(i+1)/n)
 		Architecture._box(root,Vector3(1.92,0.43,to.z-from.z+0.065),Vector3(0,from.y-0.215,(from.z+to.z)*0.5),mat)
 	var body:=StaticBody3D.new(); body.name="ShelfAccessRamp"
 	var ramp:=SurfaceTool.new(); ramp.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var foot:=b+Vector3(0,(b.y-a.y)/(b.z-a.z)*0.73,0.73)
-	var top:=a+Vector3(0,0.018,-0.14)
+	var top:=a+Vector3(0,0.018,.53 if hall_access else -.14)
+	# The hall's top two treads become a real level landing one body
+	# length before the old foundation. No vertical edge at hoof height.
+	if hall_access:
+		var at:=a+Vector3(0,.018,-.29)
+		var line:=[top+Vector3.LEFT*.95,top+Vector3.RIGHT*.95,at+Vector3.LEFT*.95,at+Vector3.RIGHT*.95]
+		for i in [0,2,1,1,2,3]:ramp.add_vertex(line[i])
 	var ends:=[foot+Vector3.LEFT*0.95,foot+Vector3.RIGHT*0.95,
 		top+Vector3.LEFT*0.95,top+Vector3.RIGHT*0.95]
 	for i in [0,2,1,1,2,3]:
@@ -1033,6 +1102,11 @@ func _bell_rang() -> void:
 	var m=get_tree().root.get_node_or_null("Main")
 	if m and m.has_method("folk_note"):
 		m.folk_note("BONGGG…",bell.global_position)
+		if is_instance_valid(m.folk) and m.folk.by_name.has("Brother Tenzo"):
+			var monk=m.folk.by_name["Brother Tenzo"]
+			if monk.global_position.distance_to(bell.global_position)<30.:
+				monk.say("A vow of silence, not a vow of MORE BELL!",true)
+				monk.play_act()
 
 
 func _wheel(at: Vector3) -> Node3D:

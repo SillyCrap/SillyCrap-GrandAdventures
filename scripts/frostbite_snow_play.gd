@@ -90,7 +90,7 @@ static func _fit(space: PhysicsDirectSpaceState3D,a: Vector2,b: Vector2) -> Pack
 	for u in 7:
 		var spot := a.lerp(b,float(u)/6.)
 		for dz: float in [-.32,0.,.32]:
-			var q := Vector3(spot.x,148.,spot.y+dz)
+			var q := Vector3(spot.x,preload("res://scripts/frostbite_monastery_plan.gd").Y,spot.y+dz)
 			var floor := PhysicsRayQueryParameters3D.create(q+Vector3.UP*.72,q-Vector3.UP*.76,1)
 			var hit := space.intersect_ray(floor)
 			if hit.is_empty() or hit.normal.y < .94:

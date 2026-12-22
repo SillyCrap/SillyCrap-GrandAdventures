@@ -5,6 +5,7 @@ const SITES := [
 	["SummitCampFire", Vector3(2.28, 13, -181.5), 3.3, "summit_camp"],
 	["LanternPassFire", Vector3(-80, 69, -411.9), 3.6, "lantern_pass", Vector3(-80.325, 69, -411.3371)],
 	["FrostbiteTrailFire", Vector3(-76.5, 146.9387, -741.), 3.9, "monastery", Vector3(-76.5, 146.7725, -738.)],
+	["FrostbiteCourtFire",Vector3(-80.,185.,-759.),3.6,"monastery_court",Vector3(-84.,185.,-759.)],
 	["GreatWallLakeshoreFire", Vector3(-22.56635, 154.0449, -861.0826), 4.05, "great_wall_lakeshore", Vector3(-25.56635, 153.9711, -862.0826)],
 	["GreatWallPlayShoreFire", Vector3(95.01982, 153.728, -789.738), 3.85, "great_wall_play_shore", Vector3(92.01982, 154.0574, -791.738)],
 	["WestPassTurnoutFire", Vector3(-76.054, -29.491, -40.066), 3.0, "west_pass"],

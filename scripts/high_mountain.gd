@@ -14,6 +14,7 @@ const FORTRESS := preload("res://scripts/wind_bell_fortress.gd")
 const HIGH_LAKE := preload("res://scripts/high_lake_landform.gd")
 const CIRCUIT_DOCKS := preload("res://scripts/circuit_dock_landform.gd")
 const CHICK_CAMP := preload("res://scripts/chick_camp_landform.gd")
+const FROSTBITE:=preload("res://scripts/frostbite_monastery_plan.gd")
 const MANSION:=preload("res://scripts/scary_mansion_plan.gd")
 const SNOW_CITY:=preload("res://scripts/snow_city_plan.gd")
 const BOOTS_CLUB:=preload("res://scripts/boots_pants_plan.gd")
@@ -54,7 +55,7 @@ const PADS := {
 	"spire_a": [-8.0, -576.0, 104.0, 9.0],
 	"spire_b": [55.0, -594.0, 105.0, 8.0],
 	"spire_c": [118.0, -612.0, 106.0, 9.0],
-	"monastery": [-75.0, -762.0, 148.0, 22.0],
+	"monastery": [-75.0, -762.0, FROSTBITE.Y, 22.0],
 	"bear_peak": [0.0, -925.0, 192.0, 26.0],
 	"mine_gate": [-178.0, -800.0, 160.0, 9.0],                       # the jadeite mine's mouth, by the rockfall
 	"gloom": [-205.0, -905.0, 172.0, 28.0],                          # Mount Gloom, where the mine comes out
@@ -178,7 +179,7 @@ func height_at(x: float, z: float) -> float:
 		var b:=Vector2(TRAIL[i+1].x,TRAIL[i+1].y)
 		main_clear=minf(main_clear,at.distance_to(Geometry2D.get_closest_point_to_segment(at,a,b)))
 	main_clear=minf(main_clear,mine_spur_at(at).x)
-	return PIT_COLISEUM.grade(x,z,MANSION.grade(x,z,CIRCUIT_DOCKS.grade(x,z,_market_approach_grade(at,_mine_spur_approach_grade(at,HIGH_LAKE.grade(at,bed,main_clear))))))
+	return FROSTBITE.grade(at,PIT_COLISEUM.grade(x,z,MANSION.grade(x,z,CIRCUIT_DOCKS.grade(x,z,_market_approach_grade(at,_mine_spur_approach_grade(at,HIGH_LAKE.grade(at,bed,main_clear)))))))
 
 
 ## Keep a walkable 4m-grid shoulder along the signed south bench. Exclude
@@ -258,6 +259,7 @@ static func shape(x: float, z: float, h: float) -> float:
 	var p := Vector2(x, z)
 	for key in PADS:                                                          # flat ground for the places
 		var pd: Array = PADS[key]
+		if key == "monastery": pd=[pd[0],pd[1],148.0,pd[3]]
 		var dd := p.distance_to(Vector2(pd[0], pd[1]))
 		if dd < pd[3] * 1.7:
 			var k := 1.0 - smoothstep(pd[3], pd[3] * 1.7, dd)
@@ -378,7 +380,7 @@ func _mesh() -> Array:
 			# Alpha is Terrain's geothermal channel, not opacity. The
 			# upper mountain is cold; Gloom's soot is independent.
 			var at:=Vector2(X0+i*STEP,Z0+j*STEP)
-			st.set_color(Color(maxf(MANSION.ink(at),maxf(SNOW_CITY.ink(at),maxf(BOOTS_CLUB.ink(at),maxf(maxf(_trail_wear(at.x,at.y),HIGH_LAKE.trail_ink(at)),HIGH_LAKE.wet_stone(at)*.55)))),
+			st.set_color(Color(maxf(maxf(FROSTBITE.ink(at),MANSION.ink(at)),maxf(SNOW_CITY.ink(at),maxf(BOOTS_CLUB.ink(at),maxf(maxf(_trail_wear(at.x,at.y),HIGH_LAKE.trail_ink(at)),HIGH_LAKE.wet_stone(at)*.55)))),
 				Paths.scorch(at.x,at.y),0.0,0.0))
 			st.add_vertex(Vector3(X0 + i * STEP, heights[j * w + i], Z0 + j * STEP))
 	for j in d - 1:
@@ -506,7 +508,7 @@ func _plant() -> void:
 		# trees and rocks everywhere beyond the street and return walkway.
 		if preload("res://scripts/ridge_main_street.gd").planting_clear(Vector2(x,z)):
 			continue
-		if HIGH_LAKE.clear_plants(Vector2(x,z)) or CIRCUIT_DOCKS.clear_plants(Vector2(x,z)) or CHICK_CAMP.clear_plants(Vector2(x,z)) or BOOTS_CLUB.clear(Vector2(x,z)) or SNOW_CITY.clear(Vector2(x,z)) or MANSION.clear(Vector2(x,z)) or PIT_COLISEUM.clear(Vector2(x,z)):
+		if HIGH_LAKE.clear_plants(Vector2(x,z)) or CIRCUIT_DOCKS.clear_plants(Vector2(x,z)) or CHICK_CAMP.clear_plants(Vector2(x,z)) or BOOTS_CLUB.clear(Vector2(x,z)) or SNOW_CITY.clear(Vector2(x,z)) or MANSION.clear(Vector2(x,z)) or PIT_COLISEUM.clear(Vector2(x,z)) or FROSTBITE.clear(Vector2(x,z)):
 			continue
 		if not ClimbTowns.market_clear(x, z) and not ClimbTowns.shelves_clear(x,z) and not FORTRESS.clear(x,z):
 			kinds[kind].append([orientation, hgt, Vector3(x, y - hgt * 0.04, z)])

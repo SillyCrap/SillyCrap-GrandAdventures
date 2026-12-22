@@ -25,7 +25,7 @@ func run() -> void:
 		for i in high.w:
 			var x:float=high.X0+i*high.STEP
 			var z:float=high.Z0+j*high.STEP
-			if x>=-143. and x<=-42. and z>=-833. and z<=-704.:
+			if x>=-159. and x<=-36. and z>=-843. and z<=-696.:
 				high.heights[j*high.w+i]=high.height_at(x,z)
 	root.add_child(high)
 	var surface:Array=high._mesh()
@@ -37,7 +37,7 @@ func run() -> void:
 	var indices:PackedInt32Array=surface[Mesh.ARRAY_INDEX]
 	for base in range(0,indices.size(),3):
 		var at:=v[indices[base]]
-		if at.x < -136. or at.x > -49. or at.z < -825. or at.z > -712.:
+		if at.x < -152. or at.x > -43. or at.z < -835. or at.z > -704.:
 			continue
 		for j in 3:
 			var i:=indices[base+j]
@@ -91,6 +91,8 @@ func run() -> void:
 		quit()
 		return
 	var hall:=towns.houses[0] as Node3D
+	await shot("frostbite-reopened-overview",Vector3(-127.,207.,-735.),Vector3(-82.,188.,-769.))
+	await shot("frostbite-pilgrim-gate",Vector3(-105.,high.land_face_y(-105.,-780.)+3.1,-780.),Vector3(-90.,188.,-766.))
 	await shot("cloister-approach",Vector3(-70.2,high.land_face_y(-70.2,-760.3)+2.25,-760.3),
 		hall.global_position+Vector3(0,1.3,0))
 	await shot("cloister-court",Vector3(-82.2,high.land_face_y(-82.2,-764.6)+1.85,-764.6),
