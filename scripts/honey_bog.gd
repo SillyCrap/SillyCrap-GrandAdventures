@@ -460,6 +460,7 @@ func _bank_hamlet(terrain: Terrain) -> void:
 			_dry_bank_ramp(house,terrain,width,porch,back,sill)
 			# Original asset-pack tub: a wet-tool wash basin in the open bay.
 			Kit.place(house,"wash_tub",Vector3(1.19,sill,0.20),0.24,0.50,"")
+			house.add_child(load("res://scripts/bog_wax_workshop.gd").new().build())
 		else:
 			# No route marker or speculative lower stair through the steep bank.
 			_hamlet_porch_surface(house,Vector3(0,sill-0.04,(porch+back)*0.5),

@@ -536,6 +536,10 @@ func _ready() -> void:
 	var freight=main.level.find_child("MountGloomWharf",true,false)
 	if freight!=null:
 		add_child(preload("res://scripts/brassworks_crew.gd").new().build(self,freight))
+	if is_instance_valid(main.level.valley) and is_instance_valid(main.level.valley.bog):
+		var wax_house=main.level.valley.bog.get_node_or_null("WillowBankHamlet/WaxWeighHouse")
+		if is_instance_valid(wax_house):
+			add_child(load("res://scripts/bog_wax_workers.gd").new().build(self,wax_house))
 	# The original five named Frostbite monks retain their courtyard
 	# routines. One anonymous goat kin tends the new actual temple hall.
 	if main.level.high and is_instance_valid(main.level.high.towns):
