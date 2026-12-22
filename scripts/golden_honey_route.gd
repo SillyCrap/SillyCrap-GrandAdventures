@@ -23,7 +23,7 @@ func build(level) -> Node3D:
 	cavern.position = CHASM_OFFSET
 	add_child(cavern)
 	_box(Vector3(3.8,12.30,-88.04),Vector3(2.82,.34,1.62),Mats.dark_wood()).collision_layer = 0
-	call_deferred("_connect_landings")
+	preload("res://scripts/after_build.gd").do(_connect_landings)
 	return self
 
 

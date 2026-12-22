@@ -1186,7 +1186,7 @@ func _settings_page() -> Control:
 	crow.add_child(cs)
 	crow.add_child(cname)
 	col.add_child(crow)
-	for e in [["Narrator's voice", "narrator"], ["Controller rumble", "rumble"], ["Fullscreen", "fullscreen"]]:
+	for e in [["Narrator's voice", "narrator"], ["Opening film", "intro_film"], ["Controller rumble", "rumble"], ["Fullscreen", "fullscreen"]]:
 		var c := CheckButton.new()
 		c.text = e[0]
 		c.add_theme_font_size_override("font_size", 26)

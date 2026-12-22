@@ -219,7 +219,8 @@ func take(who: Node3D) -> void:
 			who.speech.say(["Ugh. BAD jui jui...", "That tasted... funny.", "Uh oh. Bad one."][randi() % 3])
 		Powers.grant(who, kind, main)
 		if who is Pet:
-			Narrator.tell(self, "badjui", who)
+			if not Narrator.tell(self, "badjui", who):                 # (that, the first time; then a word on each power)
+				Narrator.tell(self, "power_" + kind, who)
 	else:
 		eaten_plain += 1
 		Anime.emote(who, "hearts", 1.0)

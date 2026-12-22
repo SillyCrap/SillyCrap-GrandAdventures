@@ -502,10 +502,10 @@ func _ready() -> void:
 			qb.home = val.nest
 			qb.position = val.nest
 			qb.target = val.nest
-	# the Jui Jui Herder, who looks after the jui jui bushes (with a stick)
+	# Ja-Wu (say "Jaw-Woo"), who looks after the jui jui bushes (with a stick)
 	var grove = main.level.jui if main and main.level and main.level.jui else null
 	if grove:
-		var h := _add({"name": "Jui Jui Herder", "role": "herder", "model": "jui_herder", "height": 1.15,
+		var h := _add({"name": "Ja-Wu", "role": "herder", "model": "jui_herder", "height": 1.15,
 			"at": grove.bushes[0] + Vector3(1.5, 0.2, 0), "voice": "ram", "pitch": 1.35, "speed": 1.5, "roam": 2.0})
 		h.extra["grove"] = grove
 	# Casey's beer bottle, on a rope

@@ -28,13 +28,40 @@ Asked for by the owner. Claimed by Claude; everything is pushed to `main` in sma
 | ID | Status | Work | Notes |
 | --- | --- | --- | --- |
 | BUILD-MINUTES | Done | GitHub builds run only on version tags or by hand | Free plan: 2,000 minutes a month, all used by Dec 17, so every build since was refused. Not a code failure. Test locally before pushing. |
-| PERF-02 | In progress | Start-up time, draw calls, memory, far-off townsfolk | Against 86b0137 on the same machine: start-up 10 → 38 s, draws from the plaza 4,681 → 9,174, graphics memory 699 → 1,193 MB. First step: the terrain look-ups (same land, checked by fingerprint). |
-| VOICE-01 | In progress | Narrator, voices and audio | One narrator voice throughout, lines for every new place, voices for the characters. Jui Jui is said "Jew Jew"; the berry guard is **Ja-Wu** ("Jaw-Woo"). |
-| MEDUSA-MOVE | In progress | Medusa and her hut to somewhere else entirely | The hut blocks the rope bridge. Keep the ridge route to Cloud Dock working. |
-| LAND-GAPS | In progress | Places where you can see under the land or have to jump a lip | |
-| UPDATE-FREE | In progress | Update button, and updates for a free public game | No source in public. |
-| INTRO-VIDEO | In progress | The owner's intro video while the world loads, with Skip | **Later: replace the video itself** (the owner's asked for a better one). |
-| MENUS-SAVES | In progress | Better menus and saves; a support (GoFundMe) link | |
+| PERF-02 | On main; device numbers wanted | Start-up time, draw calls, memory, far-off townsfolk | See "What was slow" below. Draws now: plaza 16,460 → 7,409 (two players), gorge 1,205 → 856, city 11,705 → 6,533, valley 8,088 → 4,511. |
+| LAND-GAPS | On main; device retest wanted | Seeing under the land; having to jump a lip | Three causes found and fixed: (1) nobody could step over even a 2 cm edge (`scripts/step_up.gd`: they now climb up to 34 cm in stride); (2) the town's land and the high mountain's disagreed by up to 10 m along z = −240, beside the trail (`HighMountain._meet_the_town`, `scripts/land_seam.gd`); (3) the terrace rope bridge's end plate. |
+| BRIDGE-FIRES | Done | The rope bridge over the chasm was walled off at both ends | `SouthBankSurveyFire` and `NorthBankSurveyFire` stood in its mouths. Moved beside the way, wider reach, old saves still land there. |
+| MEDUSA-MOVE | Checked | The hut on the terrace bridge | That was v0.3.3 (the temple at 52, 4). Since v0.3.4 it's up behind Cloud Dock, and Medusa's own hut is in her hollow off the Jade Valley pass; nothing of hers is within 60 m of a bridge. |
+| CAMERA-CLIP | On main; device retest wanted | The camera must never go inside or through the land | `PetCamera._place_eye` replaces the spring arm: sweeps chest → pivot → shoulder → back, then checks the ground *as drawn*. `scripts/camera_walls.gd` gives painted-only rock a wall only cameras feel. Check: `tests/camera_clear_qa.gd`. 5,840 shots round the world: none inside the land. |
+| VOICE-01 | Narrator on main; character voices next | Narrator, voices and audio | The old narrator voice (Piper "ryan") is licensed for non-commercial use only, so **all** his lines are being re-recorded with Kokoro-82M (Apache 2.0, free). One voice throughout, lines for every new place, voices for the characters. Jui Jui is said "Jew Jew"; the berry guard is **Ja-Wu** ("Jaw-Woo"). **New line = one row in `scripts/narrator_lines.gd`, then `python3 tools/voices/record.py`** (see `tools/voices/README.md`); release builds record anything missing. Local-seat check: `tests/local_narration_qa.gd`. |
+| UPDATE-FREE | In progress | Update button, and updates for a free public game | It can't work for players while the builds are in this private repo. Plan: a public repo with builds only, no source. Needs the owner to create it. |
+| INTRO-VIDEO | On main; device retest wanted | The owner's intro video while the world loads, with Skip | `assets/video/intro.ogv`. The world is built on a thread (`scripts/after_build.gd` holds what used to be `call_deferred`). **Later: replace the video itself** (the owner's asked for a better one). |
+| MENUS-SAVES | In progress | Better menus and saves; a support (GoFundMe, $1.10) link | Needs the owner's GoFundMe address. |
+| TOOL-BUILDINGS | In progress | A generator for Chinese (animal-owned) buildings with plug-in pieces | `scripts/buildings/`. For anyone's use once it's on main: ten styles, shops with trades, yards, shapes, streets. |
+| TOOL-LAND | To do | Shape the land by drawing on it: rivers, roads, caves | A river carves its bed downhill, a road cuts and fills to a walkable grade, a cave bores through. Each is a plug-in; new kinds can be added. |
+| TOOL-MOUNTAIN | To do | Quick, realistic mountains and painted textures | `tools/worldkit/`. Also repaints the six tiled source textures (`assets/textures/painted`), which look repeated everywhere. |
+| HONEY-WATER | To do | Rebuild how honey and water move and look | Owner request, Dec 22. |
+| SNOW-CLUMPS | To do | Replace all snow with one clump/physics system | Owner request, Dec 22: real thickness, slides, gets kicked and ploughed. |
+| DOT-PRS | To do | Land what's left of drafts #70, #67, #66, #18, #11 | |
+
+### What was slow (measured Dec 22 against 86b0137, the version before the 967 commits)
+
+- Start-up 10 → 38 s; draws from the plaza 4,681 → 9,174 (16,460 with both views); graphics memory 699 → 1,193 MB; CPU 15 → 26 ms a frame.
+- **Draws**: 19,420 of 20,433 surfaces had no view distance, and most were tiny separate pieces (915 `BatchedWindowLattice`, thousands of nameless beams). `scripts/world_budget.gd` runs once when the world's built: merges still, nameless pieces that share a material, splits groves into patches, gives everything a view distance by its size, fades far lamps. Draws halve; the pictures match.
+  - It never merges anything with a script, a name, a group, or that a script holds on to. **So: name what you need to find, leave the rest nameless, and share materials** (don't make a new material per piece).
+- **CPU**: 207 townsfolk, 375 lanterns, 55 fires and 37 trees all ran at full rate everywhere. `scripts/far_rest.gd` rests whatever's far from every player.
+- **Memory**: 215 model textures were stored uncompressed. New 3D textures need `compress/mode=2` in their `.import`.
+- **Start-up**: terrain and road look-ups searched everything for every point; now they skip what can't be near.
+- Out of sight, townsfolk still get on with their day (`far_rest.gd` moves them from stop to stop where nobody can see).
+- Building new things: `Terrain.visual_surface_y` is cheap now; `HighLake.footway` and `SnowCity.nearest` skip far roads by their boxes. Keep it that way when adding routes.
+
+### Ideas from the owner's notes (Dec 22), to be planned
+
+- Main quest: Punk Bear took the honey; why the bee asked Stiffles; go town to town before the arena and the final honey pot.
+- Medusa sends you for the first tarot card and wakes it; take it to a named town; the cards open other dimensions with bosses (rewards to be decided).
+- The mansion fell out of another dimension; someone there lets you see its ghosts (yaoguai). It follows Diyu, with Hundun, Qiongqi, Taowu and Taotie.
+- Small tasks unlock playable characters.
+- Money: each character has their own way to gold (rat kids throw snowballs, thief cats steal, bribe the cop). Shops sell goofy things that break (a trampoline, a punching glove). Needs an inventory.
 
 ## New gameplay ideas · Dec 20
 

@@ -78,7 +78,11 @@ func _run() -> void:
 		_check(pl.view.get_global_rect().grow(1).encloses(name_box),"Tag outside its view")
 		_check(pl.view.get_global_rect().grow(1).encloses(notice),"Notice outside its view")
 		_check(notice.position.y >= name_box.end.y+2.0,"Discovery overlaps player name")
-	_check(main._mobile_budget.count() == 0, "Remote players' neighbors were parked")
+	main.far_rest.tick(main, 0.0, true)
+	for n in main.folk.all:                                          # (only those far from every player rest)
+		if not n.is_physics_processing():
+			for pl in main.players:
+				_check(n.global_position.distance_to(pl.pet.global_position) > 78.0, "A neighbour of P%d is resting" % pl.slot)
 	if rendered:
 		RenderingServer.render_loop_enabled = true
 		for frame in 3:

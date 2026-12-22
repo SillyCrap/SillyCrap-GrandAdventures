@@ -107,6 +107,8 @@ const SCOOT_HEIGHT := 0.62
 var fx: SnowFx
 var ground: SnowGround
 var path_dist := 0.0
+const STEP_UP := preload("res://scripts/step_up.gd")
+var _step_rise := 0.0                 # how much of a step up is still to be shown (m)
 var step_dist := 0.0
 var step_left := false
 var spray_t := 0.0
@@ -1197,6 +1199,11 @@ func _physics_process(dt: float) -> void:
 	var flopped := _walter_from_jump and not was_floor
 	var previous_feet := global_position
 	move_and_slide()
+	if was_floor and vy_before <= 0.0 and not gliding_this_step:
+		_step_rise += STEP_UP.over(self, flat_before, col.shape.size.x * 0.5, dt)
+	if _step_rise > 0.0:                                          # (the body's up at once; the picture of them climbs it)
+		_step_rise = maxf(0.0, _step_rise - dt * 2.6)
+		model_root.position.y = -_step_rise
 	var landed_in_water := false
 	if not was_floor and vy_before<-.95:
 		var contact := get_tree().get_first_node_in_group("world_water_contact")

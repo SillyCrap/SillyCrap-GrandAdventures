@@ -206,6 +206,7 @@ func _take(k: String, p, giver) -> void:
 	carrier_seat[k] = CARRIER_SEATS.owner(main, p)
 	_sync_carriers()
 	giver.say(j.ask)
+	Narrator.tell(p, "job_" + k, p)
 	_refresh_hat()
 	_note("New job: " + ("carry the honey to Abbot Gyal (%d gold)" if k == "delivery" else "find Old Wen's hat at the Spires (%d gold)") % j.pay, p)
 
@@ -227,6 +228,7 @@ func _pick_up_hat(p) -> void:
 	_refresh_hat()
 	if p.speech:
 		p.speech.say("Found it! ...It's a bit chewed.")
+	Narrator.tell(p, "job_hat_found", p)
 	_note("You found Old Wen's hat: take it back to Lantern Pass", p)
 
 
@@ -235,6 +237,7 @@ func _finish(k: String, p, to) -> void:
 	state[k] = "done"
 	done_count += 1
 	to.say(j.done)
+	Narrator.tell(p, "job_%s_done" % k, p)
 	carrier.erase(k)
 	carrier_seat.erase(k)
 	if k == "delivery":

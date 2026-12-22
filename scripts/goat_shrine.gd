@@ -42,7 +42,7 @@ func build(level) -> GoatShrine:
 	lift = Mover.new().build(Vector3(LIFT.x, BASE.y - 0.25, LIFT.z), Vector3(3.0, 0.5, 3.0), Vector3(LIFT.x, TOP.y - 0.25, LIFT.z), true, Color(0.5, 0.36, 0.2))
 	lift.ride = 9.0; lift.wait = 3.0
 	add_child(lift)
-	lift.start.call_deferred()
+	preload("res://scripts/after_build.gd").do(lift.start)
 	var wood := Mats.dark_wood()
 	for x in [-1.8, 1.8]:                                               # its frame, up the rock
 		var post := MeshInstance3D.new(); var pm := BoxMesh.new(); pm.size = Vector3(0.25, TOP.y - BASE.y + 4.0, 0.25); pm.material = wood

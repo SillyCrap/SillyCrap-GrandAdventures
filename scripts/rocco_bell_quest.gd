@@ -156,6 +156,7 @@ func _talk(p: Pet) -> void:
 	match stage:
 		Stage.OFFER:
 			stage=Stage.FIND
+			Narrator.tell(p, "job_bell", p)
 			referee.say("No clapper, no ding. The wind blew it onto the east shelf. Look for my red ribbon. Five gold if you bring it back.")
 			_note("Rocco's Missing Bell: look for a red ribbon on the east shelf.",p)
 			_refresh()
@@ -182,6 +183,7 @@ func _pickup(p: Pet) -> void:
 func _finish(p: Pet) -> void:
 	stage=Stage.DONE
 	reward_count+=1
+	Narrator.tell(p, "job_bell_done", p)
 	_clear_carried()
 	carrier=null
 	referee.say("Ding ding! Clean fight, please. That includes the wind.")

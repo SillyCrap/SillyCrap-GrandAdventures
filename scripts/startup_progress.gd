@@ -78,6 +78,9 @@ func _track(color: Color) -> StyleBoxFlat:
 
 
 func _process(dt: float) -> void:
+	if film:
+		_film_t += dt
+		_skip.modulate.a = clampf(_film_t - 0.8, 0.0, 0.85)
 	var walking := absf(bar.value - _last_value) > 0.001
 	var gravity := Input.get_gravity() if OS.has_feature("android") or OS.has_feature("ios") else Vector3.ZERO
 	var tilt := _goat.pose(dt, gravity, walking)
@@ -105,6 +108,78 @@ func show_phase(completed: int, label: String) -> void:
 	# Permit a frame without hanging on a GPU signal when minimized.
 	await get_tree().process_frame
 	await get_tree().process_frame
+
+
+# ------------------------------------------------------------------ the opening film
+
+const FILM := "res://assets/video/intro.ogv"
+signal film_done
+var film: VideoStreamPlayer
+var _skip: Label
+var _film_t := 0.0
+
+
+## Play the opening film over the loading screen (once each time the game's started). Any button skips it.
+func roll_film() -> bool:
+	if Game.has_meta(WARMED) or not SaveGame.get_setting("intro_film") or not ResourceLoader.exists(FILM) \
+			or "--no-film" in OS.get_cmdline_user_args():
+		return false
+	var stream := load(FILM) as VideoStream
+	if stream == null:
+		return false
+	var dark := ColorRect.new()
+	dark.name = "Film"
+	dark.color = Color.BLACK
+	dark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(dark)
+	var frame := AspectRatioContainer.new()
+	frame.ratio = 16.0 / 9.0
+	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dark.add_child(frame)
+	film = VideoStreamPlayer.new()
+	film.stream = stream
+	film.expand = true
+	film.bus = &"Master"
+	film.finished.connect(_end_film)
+	frame.add_child(film)
+	_skip = Label.new()
+	_skip.text = "Any button to skip"
+	_skip.add_theme_font_size_override("font_size", 18)
+	_skip.add_theme_color_override("font_color", Color("#ffe3b0"))
+	_skip.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
+	_skip.add_theme_constant_override("outline_size", 6)
+	_skip.modulate.a = 0.0
+	dark.add_child(_skip)
+	_skip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 26)
+	_film_t = 0.0
+	film.play()
+	return true
+
+
+func film_over() -> void:
+	if film:
+		await film_done
+
+
+func _input(e: InputEvent) -> void:
+	if film == null or _film_t < 0.6:                                      # (not the press that started the game)
+		return
+	var pressed: bool = (e is InputEventKey or e is InputEventMouseButton or e is InputEventJoypadButton or e is InputEventScreenTouch) and e.is_pressed()
+	if pressed and not e.is_echo():
+		get_viewport().set_input_as_handled()
+		_end_film()
+
+
+func _end_film() -> void:
+	if film == null:
+		return
+	film.stop()
+	var dark := get_node("Film") as Control
+	film = null
+	var out := create_tween()
+	out.tween_property(dark, "modulate:a", 0.0, 0.35)
+	out.tween_callback(dark.queue_free)
+	film_done.emit()
 
 
 func draw_material_sample(world_view: Viewport, materials: Array[Material]) -> bool:

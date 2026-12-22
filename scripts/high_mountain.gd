@@ -82,6 +82,7 @@ func build(level) -> HighMountain:
 	for j in d:
 		for i in w:
 			heights[j * w + i] = height_at(X0 + i * STEP, Z0 + j * STEP)
+	_meet_the_town()
 	# Reuse the CPU samples for the outer spurs and partition the same triangles
 	# for per-view culling. Keep the original heightfield for all gameplay.
 	var surface := _mesh()
@@ -96,6 +97,7 @@ func build(level) -> HighMountain:
 		mi.material_override = Terrain.land_material()
 		land.add_child(mi)
 	_add_outer_spurs(surface)
+	add_child(preload("res://scripts/land_seam.gd").new().build(terrain, self))
 	preload("res://scripts/land_cover.gd").install(self, heights, w, d, Vector2(X0, Z0), STEP, 4, 0.5, bores.CLEAR)
 	var body := StaticBody3D.new(); body.name = "Ground"
 	var cs := CollisionShape3D.new(); var hm := HeightMapShape3D.new()
@@ -126,6 +128,23 @@ func build(level) -> HighMountain:
 	add_child(load("res://scripts/high_lake_adventure.gd").new().build(self))
 	add_child(load("res://scripts/pit_coliseum.gd").new().build(self))
 	return self
+
+
+## The town's land and this one are two height grids that meet at z = -240. Each cuts the trail for itself, and the two
+## cuts didn't agree: up to ten metres of open air beside the trail. The first row takes the town's own heights, and the
+## difference eases out over the next few rows. (land_seam.gd then closes what's left between their different spacings.)
+const SEAM_ROWS := 6
+func _meet_the_town() -> void:
+	if not terrain:
+		return
+	var last := (d - 1) * w
+	for i in w:
+		var x := X0 + i * STEP
+		if x < Terrain.X0 or x > Terrain.X1:
+			continue
+		var off: float = terrain.ground_y(x, Z1) - heights[last + i]
+		for back in SEAM_ROWS:
+			heights[last - back * w + i] += off * (1.0 - smoothstep(0.0, 1.0, float(back) / SEAM_ROWS))
 
 
 ## Stone cairns at the trail's bends, on the outside: you can see the next one from the last.

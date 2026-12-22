@@ -40,8 +40,10 @@ const SITES := [
 	["HauntedMansionFire",Vector3(-20.5,159.,-690.),3.6,"haunted_mansion",Vector3(-21.,159.,-695.)],
 	["ThreeLanternCityFire", preload("res://scripts/snow_city_plan.gd").FIRE, 2., "three_lantern_city"],
 	["CheeksChickCampFire", preload("res://scripts/chick_camp_landform.gd").FIRE, 2.3, "chick_camp"],
-	["SouthBankSurveyFire", Vector3(-6.676, 8.4, -110.849), 2.5, "chasm_settlements"],
-	["NorthBankSurveyFire", Vector3(-6.6, 8.4, -128.35), 2.6, "chasm_north_bank"],
+	# These two stood in the mouths of the rope bridge and walled it off at both ends. Beside the way to it, now,
+	# with a reach wide enough that crossing still lights them.
+	["SouthBankSurveyFire", Vector3(1.2, 8.4, -109.9), 4.2, "chasm_settlements"],
+	["NorthBankSurveyFire", Vector3(1.0, 8.4, -130.5), 4.6, "chasm_north_bank"],
 	["SnowyRidgeOutpostFire", Vector3(-142.236, 90.91792, -533.694), 2.4, "snowy_ridge_outpost", Vector3(-140.236, 91.36907, -531.694)],
 	["CarlsQuietTerraceFire", Vector3(-104, 71.8, -456), 2.4, "carl_terrace"],
 	["BrassworksYardFire", Vector3(-169.7177, 172.84, -891.8928), 2.65, "brassworks", Vector3(-167.7177, 172.84, -893.8928)],
@@ -72,6 +74,7 @@ const LEGACY := [
 # Save files identify checkpoints by their old spawn-center coordinates.
 # Keep that center as an alias for the corrected Ice Canyon return pads.
 const OLD_ICE_CANYON_CENTER := Vector3(.325, 8.915, -86.437)
+const MOVED := {"SouthBankSurveyFire": Vector3(-6.676, 8.415, -110.849), "NorthBankSurveyFire": Vector3(-6.6, 8.415, -128.35)}
 const SOLID := 1
 const FIVE_FEET := [
 	Vector2(1.5, 0.45), Vector2(-1.5, 0.45), Vector2(-1.5, 1.98),
@@ -84,7 +87,6 @@ const PAD_NUDGES := {
 	"wind_bell": {0: Vector2(-0.099289, -0.261810), 3: Vector2(0.000000, -0.250000), 4: Vector2(-0.559998, 0.969940)},
 	"jade_mine": {1: Vector2(0.098999, 0.098999)},
 	"bear_watch_terrace": {1: Vector2(0.279999, 0.000000), 2: Vector2(0.139999, 0.000000)},
-	"chasm_settlements": {2: Vector2(0.159059, -0.230438)},
 	"old_survey_walk": {4: Vector2(-0.140015, 0.000000)},
 	"golden_chasm": {2: Vector2(-0.098999, 0.098999), 3: Vector2(0.159058, 0.230438)},
 }
@@ -156,6 +158,8 @@ static func install(level: Node3D) -> void:
 		if row[3] in ["monastery","brassworks","cliffworks","snowy_ridge_outpost"]:
 			if not Game.register_restored_checkpoint_alias(row[3],fire.checkpoint_position()):
 				push_warning("Restored checkpoint alias rejected: " + String(row[0]))
+		if MOVED.has(row[0]):                                       # (a save made at the old spot comes back to the new one)
+			Game.register_checkpoint_pads(MOVED[row[0]] + fire.checkpoint_position() - fire.global_position, pads)
 		if fire.name == &"IceCanyonApproachFire":
 			Game.register_checkpoint_pads(OLD_ICE_CANYON_CENTER, pads)
 		if fire.name == &"SummitCampFire":

@@ -94,12 +94,18 @@ func _physics_process(dt: float) -> void:
 				SaveGame.save(game)
 				save_interval=0.
 		return
+	if not occupied and not clock.unlocked:
+		for seat in game.players:
+			if is_instance_valid(seat.pet) and to_local(seat.pet.global_position).length()<62.:
+				Narrator.tell(self,"slug",seat.pet)
+				break
 	occupied=true
 	if not clock.unlocked:
 		save_interval+=dt
 	if clock.advance(dt,count):
 		awards+=1
 		Characters.set_slug(true)
+		Narrator.tell(self,"slug_won")
 		game._flash("Super Slug unlocked!  •  Pause to play")
 		SaveGame.save(game)
 		save_interval=0.

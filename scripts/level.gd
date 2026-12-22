@@ -64,6 +64,19 @@ const SUMMIT := Vector3(0, 13.0, -178.0)
 const WALL_TOP := 32.0
 
 
+
+## The ground as you see it at [x, z] (not the smoother solid shape under it). -INF off the edge of the map.
+var _drawn := PackedVector3Array()
+func drawn_ground_y(x: float, z: float) -> float:
+	if z >= terrain.Z0 and z <= terrain.Z1 and x >= terrain.X0 and x <= terrain.X1:
+		if _drawn.is_empty():
+			_drawn = terrain.visual_surface_vertices()
+		return terrain.visual_surface_y(x, z, _drawn)
+	if high and z < high.Z1 and z > high.Z0 and x > high.X0 and x < high.X1:
+		return high.land_face_y(x, z)
+	return -INF
+
+
 func build() -> MountainLevel:
 	Passage.zones.clear()
 	_materials()
@@ -180,7 +193,7 @@ func build() -> MountainLevel:
 	preload("res://scripts/cloud_dock_headwall.gd").install(self,terrain)
 	valley = Valley.new().build(self)
 	add_child(valley)
-	preload("res://scripts/two_spoons_station.gd").install.call_deferred(self,terrain)
+	preload("res://scripts/after_build.gd").do(preload("res://scripts/two_spoons_station.gd").install.bind(self,terrain))
 	hollow = MedusaHollow.new().build(terrain)                          # Medusa's own nook, off the pass
 	add_child(hollow)
 	goat_shrine = GoatShrine.new().build(self)                          # Stiffles' secret shrine, up its pillar
@@ -200,7 +213,7 @@ func build() -> MountainLevel:
 	passenger_network=load("res://scripts/passenger_dolphin_network.gd").new().build(self)
 	add_child(passenger_network)
 	_rockfall()
-	Valley.cave_layers.call_deferred(mine)                              # (no sunshine down the mine)
+	preload("res://scripts/after_build.gd").do(Valley.cave_layers.bind(mine))                              # (no sunshine down the mine)
 	_guru(Vector3(10.6, TERRACE_TOP, -32.0))                            # Stiffles, meditating, where she used to be
 	for b in [[Vector3(-235, -60, -250), Vector3(-218, 300, 120)],
 			[Vector3(-235, -60, 105), Vector3(170, 300, 120)]]:
@@ -236,7 +249,8 @@ func build() -> MountainLevel:
 	_far_mountains()
 	var open_water: Node3D=load("res://scripts/world_water_contact.gd").new()
 	add_child(open_water)
-	open_water.install.call_deferred(self)
+	preload("res://scripts/after_build.gd").do(open_water.install.bind(self))
+	preload("res://scripts/camera_walls.gd").install(self)
 	return self
 
 

@@ -76,6 +76,9 @@ func setup(t: Pet, player_prefix: String) -> PetCamera:
 	cam.fov = 62.0
 	cam.add_to_group("player_cam")                                         # (speech bubbles size themselves to these)
 	arm.add_child(cam)                                                    # (set_view sets the lens)
+	arm.set_physics_process_internal(false)                               # (_place_eye puts the camera where it goes: the arm just holds it)
+	_eye_probe.radius = EYE_ROOM
+	_eye_query.shape = _eye_probe
 	set_view(int(SaveGame.get_setting("camera")))
 	_snowfall()
 	return self
@@ -376,6 +379,9 @@ func snap() -> void:
 		global_position = target.global_position + Vector3(0, pivot_h, 0)
 		yaw = atan2(-target.facing.x, -target.facing.z)
 		_apply()
+		_eye_reach = INF; _eye_side = INF
+		if is_inside_tree() and cam:
+			_place_eye(0.0)
 
 
 func _reset_target_sample(at: Vector3) -> void:
@@ -521,6 +527,8 @@ func _process(dt: float) -> void:
 	_gusts(dt)
 	_apply()
 	_ferry_camera_clearance()
+	if not _ride_sweeping:
+		_place_eye(dt)
 	target.view_yaw = yaw
 	_show_peripheral_banter(dt)
 
@@ -658,10 +666,10 @@ func _apply() -> void:
 	var lens_shift := 1.0 - _ride_mix
 	if shake_t > 0.0:
 		shake_t = maxf(0.0, shake_t - get_process_delta_time())
-		cam.h_offset = (side + frame_offset.x)*lens_shift + randf_range(-0.25, 0.25) * shake_t
+		cam.h_offset = frame_offset.x*lens_shift + randf_range(-0.25, 0.25) * shake_t
 		cam.v_offset = frame_offset.y*lens_shift + randf_range(-0.25, 0.25) * shake_t
 	else:
-		cam.h_offset = (side + frame_offset.x)*lens_shift
+		cam.h_offset = frame_offset.x*lens_shift
 		cam.v_offset = frame_offset.y*lens_shift
 
 
@@ -672,7 +680,7 @@ func _ferry_camera_clearance() -> void:
 	var sweeping := is_instance_valid(_ride) or _ride_mix > .012
 	if sweeping != _ride_sweeping:
 		_ride_sweeping = sweeping
-		arm.set_physics_process_internal(not sweeping)
+		_eye_reach = maxf(_eye_reach, cam.global_position.distance_to(global_position))
 		if sweeping:
 			_ride_safe_eye = cam.global_position
 			var exclusions: Array[RID] = [target.get_rid()]
@@ -712,3 +720,94 @@ func _ferry_camera_clearance() -> void:
 	cam.global_position = from + back*available
 	_ride_safe_eye = cam.global_position
 
+
+# ------------------------------------------------------------------ keeping the camera out of the mountain
+
+const CAMERA_WALLS := preload("res://scripts/camera_walls.gd")
+const EYE_ROOM := 0.27                 # clear air wanted all round the lens (m)
+const EYE_LIFT := 0.6                  # over a bump in the ground this high, rise; over anything more, come in closer
+var _eye_query := PhysicsShapeQueryParameters3D.new()
+var _eye_probe := SphereShape3D.new()
+var _eye_reach := INF                  # how far back it is now (comes in at once, eases back out)
+var _eye_side := INF                   # and how far to the side
+var _eye_crowd := -1
+var _land: Node
+
+
+## Where the camera goes: from the pet's chest up to the point it looks from, out over the shoulder, then back; each leg
+## swept through the solid world with a ball of clear air round it, so nothing it passes can end up between you and the
+## pet, or round the lens. Then the ground as it's DRAWN: the crags stand up to a metre proud of the solid shape.
+func _place_eye(dt: float) -> void:
+	var world := get_world_3d()
+	if world == null or not is_instance_valid(target):
+		return
+	var space := world.direct_space_state
+	_eye_query.collision_mask = arm.collision_mask | CAMERA_WALLS.LAYER
+	var crowd := get_tree().get_node_count_in_group("pet") + get_tree().get_node_count_in_group("invisible_traversal_wall")
+	if crowd != _eye_crowd:
+		_eye_crowd = crowd
+		var skip: Array[RID] = []
+		for group in ["pet", "invisible_traversal_wall"]:
+			for n in get_tree().get_nodes_in_group(group):
+				if n is CollisionObject3D:
+					skip.append(n.get_rid())
+		_eye_query.exclude = skip
+	var chest := _target_for_render() + Vector3.UP * clampf(target.body_h * 0.55, 0.35, 1.1)
+	var pivot := _reach_out(space, chest, global_position)
+	var right := global_basis.x.normalized()
+	var aside := _reach_out(space, pivot, pivot + right * side)
+	var got := (aside - pivot).dot(right)
+	_eye_side = got if absf(got) < absf(_eye_side) or not is_finite(_eye_side) else move_toward(_eye_side, got, dt * 2.0)
+	var from := pivot + right * _eye_side
+	var back := global_basis.z.normalized()
+	var eye := _clear_of_the_land(from, _reach_out(space, from, from + back * arm.spring_length))
+	var room := eye.distance_to(from)
+	_eye_reach = room if room < _eye_reach else minf(room, lerpf(_eye_reach, room, 1.0 - exp(-dt * 6.0)))
+	cam.global_position = from + (eye - from) * (_eye_reach / room if room > 0.01 else 1.0)
+	cam.rotation = Vector3.ZERO
+
+
+## Straight to where it'd be from here, without easing (a cut, a respawn, the tests).
+func place_now() -> void:
+	global_position = _target_for_render() + Vector3.UP * pivot_h
+	_apply()
+	_eye_reach = INF; _eye_side = INF
+	_place_eye(0.0)
+
+
+func _reach_out(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> Vector3:
+	var way := to - from
+	var far := way.length()
+	if far < 0.005:
+		return from
+	_eye_query.transform = Transform3D(Basis.IDENTITY, from)
+	_eye_query.motion = way
+	var safe := space.cast_motion(_eye_query)
+	return from + way * maxf(0.0, safe[0] - 0.02 / far) if safe and safe[0] < 1.0 else to
+
+
+## Out of the drawn ground: up over a small bump, or in closer until it's clear. (Not when the pet's under the land
+## itself: in a cave or the mine, the hill overhead isn't in the way.)
+func _clear_of_the_land(from: Vector3, eye: Vector3) -> Vector3:
+	var here := _drawn_land(from)
+	if here > from.y + 0.2 or here == -INF:
+		return eye
+	var under := _drawn_land(eye) + EYE_ROOM - eye.y
+	if under <= 0.0:
+		return eye
+	if under < EYE_LIFT:
+		return eye + Vector3.UP * under
+	for k in range(7, 0, -1):
+		var p := from.lerp(eye, k / 8.0)
+		if p.y >= _drawn_land(p) + EYE_ROOM:
+			return p
+	return from
+
+
+func _drawn_land(p: Vector3) -> float:
+	if _land == null or not is_instance_valid(_land):
+		var main := get_tree().root.get_node_or_null("Main")
+		_land = main.level if main and "level" in main else null
+		if _land == null:
+			return -INF
+	return _land.drawn_ground_y(p.x, p.z)

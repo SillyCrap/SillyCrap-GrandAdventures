@@ -92,7 +92,7 @@ func build(owner, high: HighMountain) -> Node3D:
 	var falls_run=load("res://scripts/high_lake_rail_crossing.gd").new().build(high)
 	add_child(falls_run)
 	# The original shaft cart is appended after build(); keep its index.
-	shuttles.append.call_deferred(falls_run.shuttle)
+	preload("res://scripts/after_build.gd").do((func(): shuttles.append(falls_run.shuttle)))
 	GUIDE.install(self,north,ash)
 	return self
 

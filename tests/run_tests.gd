@@ -870,11 +870,17 @@ func test_the_narrator_sets_the_scene_and_larry_answers() -> void:
 	check(answered, "and Larry answers back")
 	check(n.recorded > 0 and n.player.stream != null, "in the recorded narrator's voice")
 	var missing := []
+	var names: Array = load("res://scripts/narrator_lines.gd").NAMES
+	for d in load("res://scripts/characters.gd").STARTERS:
+		check(d.name in names, "%s has a line for turning up" % d.name)
 	for k in n.LINES:
-		var keys: Array = [k] if not "%s" in n.LINES[k][0] else ["%s_Stiffles" % k, "%s_Carl" % k]
+		var keys: Array = [k] if not "%s" in n.LINES[k][0] else names.map(func(w): return "%s_%s" % [k, w])
 		for kk in keys:
 			if not ResourceLoader.exists("res://assets/narrator/%s.ogg" % kk):
 				missing.append(kk)
+	for site in main.exploration_map._sites():
+		if not n.PLACE_BEATS.has(site.id):
+			check(n.LINES.has("at_" + site.id), "%s gets a line when it's found" % site.title)
 	check(missing.is_empty(), "every line is recorded (missing: %s)" % [missing])
 
 
@@ -887,11 +893,15 @@ func test_the_narrator_notices_where_they_get_to() -> void:
 	var pr: Rect2 = lv.weed.plot
 	put(s, Vector3(pr.get_center().x, lv.high.ground_y(pr.get_center().x, pr.get_center().y) + 0.8, pr.get_center().y)); await frames(10)
 	check(n.said.has("patch"), "so does Alf's patch")
+	var quiet := func(): n.queue.clear(); n.local_queue.clear(); n.busy_until = 0.0          # (asides wait for a gap: see narrator.gd QUIPS)
 	lv.town_ext.dolphins.swoop(0)
+	check(not n.said.has("dolphin"), "an aside doesn't cut across a story line")
+	quiet.call(); lv.town_ext.dolphins.swoop(0)
 	check(n.said.has("dolphin"), "and a dolphin coming down low")
 	var pots = main.get_tree().get_nodes_in_group("honeypot")
 	if not pots.is_empty():
-		pots[0].smash()
+		put(s, pots[0].global_position + Vector3(1.6, 0.6, 0)); await frames(5)      # (nobody there to see it, nothing to say)
+		quiet.call(); pots[0].smash()
 		check(n.said.has("pot1"), "and the first honey pot smashed")
 
 
@@ -1496,7 +1506,7 @@ func test_the_town_goes_about_its_day() -> void:
 	var start := {}
 	for nm in who:
 		start[nm] = f.by_name[nm].global_position
-	await frames(60 * 40)
+	await frames(60 * 40)                                 # (out of sight they carry on too: far_rest.gd)
 	var moved := 0
 	var stops := 0
 	for nm in who:
@@ -1817,7 +1827,7 @@ func test_jui_jui_the_herder_and_the_cats() -> void:
 	s.power = ""
 	await frames(5)
 	# the herder: wander in among the bushes and he's after you with his stick
-	var h = main.folk.by_name["Jui Jui Herder"]
+	var h = main.folk.by_name["Ja-Wu"]
 	var b: Vector3 = g.bushes[1]
 	var knocked := [false]
 	s.rig.ragdoll_started.connect(func(): knocked[0] = true)

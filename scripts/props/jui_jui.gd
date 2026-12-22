@@ -1,6 +1,6 @@
 extends Node3D
 class_name JuiGrove
-## Jui jui bushes, scattered over the land round town. They're the Jui Jui Herder's: wander too close and
+## Jui jui bushes, scattered over the land round town. They're Ja-Wu's: wander too close and
 ## he comes at you with his stick. Now and then a gust shakes a berry loose and the wind carries it off;
 ## where it lands, it lies (see PowerUp). Most jui jui are just berries. A bad jui jui does things to you.
 

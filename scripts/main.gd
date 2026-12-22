@@ -120,7 +120,10 @@ const TITLE_VACANT := -2
 var cast: Cast                     # a player's view on their own phone / Steam Deck (SillyPad second screen)
 const MOBILE_BUDGET := preload("res://scripts/mobile_play_budget.gd")
 const STARTUP_PROGRESS := preload("res://scripts/startup_progress.gd")
-var _mobile_budget = MOBILE_BUDGET.new()
+const AFTER_BUILD := preload("res://scripts/after_build.gd")
+const WORLD_BUDGET := preload("res://scripts/world_budget.gd")
+var budget: RefCounted
+var far_rest = preload("res://scripts/far_rest.gd").new()
 var force_mobile_budget := false   # native QA can exercise shipping Android behavior
 var force_touch := false           # (tests: show the touch controls without a touchscreen)
 var loaded := false
@@ -128,6 +131,40 @@ var powerups: Array = []
 const REGIONAL_POWER_UPS := preload("res://scripts/regional_power_ups.gd")
 const POWER_SPOTS := [Vector3(-7, 0, 1), Vector3(7, 0, 5), Vector3(2, 0, -9), Vector3(-11, 0, 11), Vector3(11.5, 0, -4),
 	Vector3(0, 2.4, -20), Vector3(4, 8.4, -60), Vector3(4, 8.4, -101)]
+
+
+## The mountain, built and made cheap to draw. Not in the game yet: safe on any thread.
+func _build_world() -> MountainLevel:
+	var made: MountainLevel = MountainLevel.new().build()
+	if "--no-budget" not in OS.get_cmdline_user_args():                 # (to compare against)
+		budget = WORLD_BUDGET.tidy(made, _mobile_mode())              # merge, split and range it: the same world, far cheaper to draw
+	return made
+
+
+## The same, on a thread of its own, so the film (or the loading goat) keeps moving. Building asks the renderer things
+## all the time, and only this thread can answer it: so spend most of each frame answering.
+func _build_apart() -> MountainLevel:
+	var hand := Thread.new()
+	get_tree().auto_accept_quit = false                                # (closing the window now: see _leave_mid_build)
+	_building_apart = true
+	hand.start(_build_world)
+	var view := get_viewport().get_viewport_rid()
+	while hand.is_alive():
+		var until := Time.get_ticks_usec() + 11000
+		while Time.get_ticks_usec() < until and hand.is_alive():
+			RenderingServer.viewport_get_measured_render_time_cpu(view)      # (any question flushes what's waiting)
+			OS.delay_usec(60)
+		await get_tree().process_frame
+	_building_apart = false
+	get_tree().auto_accept_quit = true
+	return hand.wait_to_finish()
+
+
+var _building_apart := false
+## Closed during the opening film: stop at once. (Nothing's been played yet, so there's nothing to save; and an
+## ordinary exit would pull the engine out from under the thread that's still building, which looks like a crash.)
+func _leave_mid_build() -> void:
+	OS.kill(OS.get_process_id())
 
 
 func _ready() -> void:
@@ -148,8 +185,14 @@ func _ready() -> void:
 	Game.reset()
 	_environment()
 	add_child(SnowFx.new())                                        # footprints, puffs, breath
-	level = MountainLevel.new().build()
+	if boot_cover and not "--no-thread" in OS.get_cmdline_user_args():
+		boot_cover.roll_film()                                          # (the opening film, while the mountain's built behind it)
+		level = await _build_apart()
+		await boot_cover.film_over()
+	else:
+		level = _build_world()
 	add_child(level)
+	AFTER_BUILD.run()
 	if boot_cover:
 		await boot_cover.show_phase(1, "Preparing the players…")
 	if level.shrine and level.shrine.courtyard != Vector3.ZERO:
@@ -196,6 +239,8 @@ func _ready() -> void:
 	dressing = Dressing.new().build(self)                           # the kit packs' furniture, round the mountain
 	add_child(dressing)
 	dressing.lay()
+	if budget:
+		WORLD_BUDGET.tidy(dressing, _mobile_mode())
 	weather = Weather.new().setup(self)                             # Medusa changes it, for gold
 	add_child(weather)
 	if level.get("gloom") and level.gloom.ferry:
@@ -255,8 +300,8 @@ func _ready() -> void:
 	Input.joy_connection_changed.connect(_title_device_changed)
 	_title_refresh()
 	_set_frozen(true)
-	if _mobile_mode():
-		_mobile_budget.tick(self,0.0,true)
+	far_rest.gather(level)
+	far_rest.tick(self,0.0,true)
 	if boot_cover:
 		if not Game.has_meta(STARTUP_PROGRESS.WARMED) and "--skip-shader-warmup" not in OS.get_cmdline_user_args():
 			await boot_cover.show_phase(4, "Preparing nearby graphics…")
@@ -286,6 +331,8 @@ func _mobile_mode() -> bool:
 
 ## Android's Back button (and B on many pads, which Android turns into Back): the pause menu, never "quit".
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and _building_apart:
+		_leave_mid_build()
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and pause:
 		# Android can mirror a controller B press as this device-less Back
 		# notification. Only the actual per-device event may navigate a
@@ -379,8 +426,8 @@ func start(extra = 0, device := 0, lobby: Array = []) -> void:
 			if not _owned(p) and not p.roster_dormant:
 				p.global_position = Game.checkpoint + Vector3(-1.5,0.5,1.98)
 	starting = false
+	far_rest.tick(self,0.0,true)
 	if _mobile_mode():
-		_mobile_budget.tick(self,0.0,true)
 		_mobile_title_weather()
 
 
@@ -740,6 +787,7 @@ func _chart_walk(dt: float) -> void:
 		# Don't reveal spots just by flying, falling past them, or riding by.
 		var feet := not pet.frozen and pet.is_on_floor()
 		if exploration_map.observe(pl.slot, pet.global_position, feet):
+			narrator.arrived(exploration_map.marker(pl.slot), pet)
 			if players.size() == 1:
 				_flash("New place marked on the World Map")
 			else:
@@ -756,6 +804,7 @@ func _checkpoint_notice(slot: int, _pos: Vector3) -> void:
 	var pl := player(slot)
 	if not pl or pl.leaving or pl.remote:
 		return
+	narrator.beat("fire1", pl.pet)
 	if local_split_menu_mode():
 		_show_local_notice(pl,"Checkpoint updated")
 	else:
@@ -820,8 +869,8 @@ func _process(dt: float) -> void:
 					get_tree().reload_current_scene()
 	_speed_lines(dt)
 	_blob(dt)
+	far_rest.tick(self,dt)
 	if _mobile_mode():
-		_mobile_budget.tick(self,dt)
 		_mobile_title_weather()
 	if snow and snow.visible:
 		var c: Node3D = players[0].cam if not players.is_empty() else title_cam

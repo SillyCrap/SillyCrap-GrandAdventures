@@ -7,6 +7,10 @@ const PAINT := preload("res://scripts/visual/painted_mesh.gd")
 const STONE := [Color("#465769"), Color("#686a70"), Color("#41495c"), Color("#786f67")]
 
 
+const CAMERA_WALLS := preload("res://scripts/camera_walls.gd")
+static var _lumps := PackedVector3Array()      # this stretch's rocks, as the camera feels them
+
+
 static func ledge(art, xf: Transform3D, width: float, height: float, depth: float,
 		seed_: int, base: Color, cap: Color, snowy := false) -> void:
 	var last := PackedVector3Array()
@@ -74,6 +78,9 @@ static func mountain(land) -> void:
 			groups += 1
 		if groups >= 12 or (groups > 0 and i == land.TRAIL.size()-2):
 			batch.install(land,"GlacialCut%d"%i)
+			if not _lumps.is_empty():
+				land.add_child(CAMERA_WALLS.body(_lumps))
+				_lumps = PackedVector3Array()
 			if not guards.is_empty():
 				_install_guards(land,guards,i)
 				guards = PackedVector3Array()
@@ -102,6 +109,8 @@ static func _rocks(land, art, center: Vector3, dir: Vector3, side: Vector3, seed
 		pos.y = floor_y - maxf(0.0,rise)*.42
 		ledge(art, Transform3D(basis,pos), .98+.36*cos(phase), h, .81+.18*sin(phase),
 			seed_+j, STONE[(seed_+j)%4], Color("#edf5ff"), true)
+		if h > .9:                                                  # (tall enough to get between you and the pet)
+			CAMERA_WALLS.box(Transform3D(basis,pos+Vector3.UP*h*.36), Vector3((.98+.36*cos(phase))*1.75,h*1.3,(.81+.18*sin(phase))*1.75), _lumps)
 
 
 # One double-sided strip per visible span, grouped by the same runs as

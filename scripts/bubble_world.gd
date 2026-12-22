@@ -125,6 +125,7 @@ func enter(pl) -> void:
 		"cushion":-1, "dash":0.0, "pops":0, "bounces":0, "combo":0, "chain":0.0, "best":0}
 	visits[pet] = s
 	pet.bubble_visit = self
+	Narrator.tell(pet, "bubble_world", pet)
 	pet._cancel_walter_flight()
 	pet.land_t = .0
 	pet._unassisted_drop_start = INF

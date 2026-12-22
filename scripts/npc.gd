@@ -69,6 +69,8 @@ var power := ""
 var power_until := 0.0
 var power_t := 0.0
 var col: CollisionShape3D
+const STEP_UP := preload("res://scripts/step_up.gd")
+var _step_rise := 0.0
 var anim: AnimationPlayer           # the rig's cycles: idle, walk, run, act
 var cur_anim := ""
 var act_until := 0.0                     # role odds and ends
@@ -436,7 +438,11 @@ func _physics_process(dt: float) -> void:
 	else:
 		velocity.y -= g * dt
 	var was_air := not is_on_floor()
+	var going := Vector2(velocity.x, velocity.z)
 	move_and_slide()
+	if not was_air and state != "flung" and gait != "hover" and is_on_wall():
+		_step_rise += STEP_UP.over(self, going, clampf(height * 0.28, 0.12, 1.0), dt)
+	_step_rise = maxf(0.0, _step_rise - dt * 1.8)
 	_unstuck()
 	_tracks()
 	if was_air and is_on_floor() and velocity.y <= 0.0:
@@ -1167,7 +1173,7 @@ func _tend_patch() -> Vector3:
 	return Vector3.ZERO
 
 
-# ---------------------------------------------------------------- the Jui Jui Herder
+# ---------------------------------------------------------------- Ja-Wu, who guards the jui jui (say "Jaw-Woo")
 
 var whacks := 0                     # (tests)
 
@@ -2431,7 +2437,7 @@ func _animate(dt: float) -> void:
 		model_root.rotation.x += spin if state == "flung" else 0.0
 		if power == "honey":
 			model_root.rotation.y += spin
-	model_root.position.y = bob
+	model_root.position.y = bob - _step_rise
 	var at_stall: bool = role == "alf" and Vector2(global_position.x - 7.4, global_position.z - 40.0).length() < 3.0
 	if guitar_visual:
 		guitar_visual.tick(state == "play", dt)

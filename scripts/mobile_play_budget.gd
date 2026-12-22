@@ -1,11 +1,6 @@
 extends RefCounted
-## Android budget for effects that are duplicated per view and offscreen NPC
-## thinking. The visible world, its colliders and quest/object identities stay loaded.
-const AMBIENT := ["local", "pass", "monk", "frog", "dockhand"]
-const PARK_DISTANCE_SQ := 105.0*105.0
-const WAKE_DISTANCE_SQ := 89.0*89.0
-var _parked := {}
-var _scan_in := 0.0
+## Android budget for effects that are duplicated per view. (Resting whoever's far away is for every device now:
+## see far_rest.gd.)
 
 
 static func cover(parent: Node) -> CanvasLayer:
@@ -47,44 +42,3 @@ static func trim_camera(camera: PetCamera) -> void:
 		var quad := camera.haze.mesh as QuadMesh
 		if quad:
 			quad.size *= 1.13
-
-
-func tick(main, dt: float, immediate := false) -> void:
-	var solo: bool = main.players.size() <= 1
-	if not solo or (main.net and main.net.mode != NetCoop.Mode.OFF):
-		if not _parked.is_empty():
-			restore_all()
-		return
-	_scan_in -= dt
-	if _scan_in > 0.0 and not immediate:
-		return
-	_scan_in = 0.45
-	var viewer: Pet = main.stiffles if main.players.is_empty() else main.players[0].pet
-	if not is_instance_valid(viewer) or not is_instance_valid(main.folk):
-		return
-	var at := viewer.global_position
-	for n: Npc in main.folk.all:
-		if not is_instance_valid(n) or n.role not in AMBIENT or n.puppet:
-			continue
-		var distance := n.global_position.distance_squared_to(at)
-		if _parked.has(n):
-			if distance <= WAKE_DISTANCE_SQ:
-				_restore(n)
-		elif distance >= PARK_DISTANCE_SQ and n.is_physics_processing() and n.riding == null and n.power.is_empty() and n.state not in ["flung","down"]:
-			_parked[n] = true
-			n.set_physics_process(false)
-
-
-func _restore(n: Npc) -> void:
-	_parked.erase(n)
-	if is_instance_valid(n):
-		n.set_physics_process(true)
-
-
-func restore_all() -> void:
-	for n in _parked.keys():
-		_restore(n)
-
-
-func count() -> int:
-	return _parked.size()

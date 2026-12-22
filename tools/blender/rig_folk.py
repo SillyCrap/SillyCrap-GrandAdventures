@@ -475,7 +475,7 @@ if kind in ("biped", "rear"):
                 rot("thigh." + side, x=-0.2 * k); rot("shin." + side, x=0.35 * k)
             if has("hips"): pb["hips"].location = (0, -0.03 * k + 0.012 * shake, 0)
         key("laugh", 48, laugh)
-    if WHO == "herder":                          # the jui jui herder: up goes the stick, WHACK
+    if WHO == "herder":                          # Ja-Wu: up goes the stick, WHACK
         def act(t):
             up = S(min(1.0, t / 0.45) * math.pi * 0.5)                   # wind up over his head...
             down = S(max(0.0, min(1.0, (t - 0.45) / 0.15)) * math.pi * 0.5)  # ...and bring it down hard

@@ -12,7 +12,7 @@ const SLOT_DIR := "user://adventures"
 const SLOT_SCHEMA := 1
 const MAX_NAME_LENGTH := 32
 const SETTINGS := "user://settings.cfg"
-const DEFAULTS := {"master": 1.0, "effects": 1.0, "voices": 1.0, "music": .8, "narrator": true, "rumble": true, "fullscreen": false, "camera": 1,
+const DEFAULTS := {"master": 1.0, "effects": 1.0, "voices": 1.0, "music": .8, "narrator": true, "intro_film": true, "rumble": true, "fullscreen": false, "camera": 1,
 	"camera_p1": -1, "camera_p2": -1, "camera_p3": -1, "camera_p4": -1, "camera_p5": -1,
 	"render_scale": 100, "material_quality": 0, "texture_detail": 0, "shadow_quality": 2, "reflections": 0}   # (each player's own view; -1: the shared one)
 
@@ -204,6 +204,7 @@ static func save(main, path := "") -> bool:
 		"seat_checkpoints": g.secondary_checkpoints_to_save(),
 		"story_map_scraps": main.story.save_map() if main.get("story") else 0,
 		"bear_ending_completed": main.story.beaten if main.get("story") else false,
+		"narrated": main.narrator.to_save() if main.get("narrator") else [],
 		"explored_places": main.exploration_map.to_save() if main.get("exploration_map") else [],
 		"rocco_bell_quest": main.quests.rocco_job.to_save() if main.quests and main.quests.rocco_job else 0,
 		"rocco_bell_carrier": main.quests.rocco_job.carrier_seat if main.quests and main.quests.rocco_job else 1,
@@ -237,6 +238,8 @@ static func load_into(main, path := "") -> bool:
 	var slug_state = data.get("ring_island",{})
 	if golden:
 		golden.cavern.keeper.restore(slug_state if slug_state is Dictionary else {})
+	if main.get("narrator"):
+		main.narrator.restore(data.get("narrated", []))
 	if main.get("exploration_map"):
 		main.exploration_map.restore(data.get("explored_places", []))
 	if main.get("story"):

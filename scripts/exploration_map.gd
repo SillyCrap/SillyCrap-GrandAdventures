@@ -204,6 +204,11 @@ func _mine_center(x: Vector3) -> Vector3:
 	return Vector3(entry.x,entry.y,clampf(x.z,edge,entry.z))
 
 
+## Where [slot] is on the chart ("" for nowhere in particular).
+func marker(slot: int) -> String:
+	return String(_markers.get(slot, ""))
+
+
 func snapshot(slot: int) -> Dictionary:
 	var paper: Array[Dictionary] = []
 	var rumors: Array[Vector2] = []

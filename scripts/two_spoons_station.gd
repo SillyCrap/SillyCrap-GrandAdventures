@@ -282,7 +282,7 @@ func _label(parent: Node3D, message: String, at: Vector3, size: float, color: Co
 func _counter() -> void:
 	_label(self,"2 SPOONS ICE CREAM\nHONEY MILK STOP",Vector3(.12,2.74,2.02),.004,Color("#ffe1a3"))
 	var service=preload("res://scripts/police_counter_service.gd").install(self)
-	_register_chart.call_deferred(service.counter_point())
+	preload("res://scripts/after_build.gd").do(_register_chart.bind(service.counter_point()))
 
 func _register_chart(world: Vector3) -> void:
 	var main=get_tree().get_first_node_in_group(GameGraphics.HOST_GROUP)

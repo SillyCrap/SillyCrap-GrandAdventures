@@ -243,7 +243,7 @@ func _shophouse(at: Vector3, yaw: float, w: float, profile: String) -> Node3D:
 	var lantern_count := 2 if profile in ["Inn","Teahouse"] else 1
 	for i in lantern_count:
 		var sx := w*.3*(i*2-1) if lantern_count==2 else -w*.33
-		add_child.call_deferred(HangingLantern.new().build(root.transform*(eave+Vector3.RIGHT*sx),.34))
+		preload("res://scripts/after_build.gd").do(add_child.bind(HangingLantern.new().build(root.transform*(eave+Vector3.RIGHT*sx),.34)))
 	add_child(root)
 	return root
 

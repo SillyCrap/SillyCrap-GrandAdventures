@@ -76,7 +76,7 @@ func build(center: Vector3, r: float) -> Node3D:
 
 func _ready() -> void:
 	add_to_group(GROUP)
-	_bind_sun.call_deferred()
+	preload("res://scripts/after_build.gd").do(_bind_sun)
 
 
 func _seed_jade_storm() -> void:
