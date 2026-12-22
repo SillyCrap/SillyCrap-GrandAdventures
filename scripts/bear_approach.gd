@@ -134,6 +134,7 @@ func _watch_terrace()->void:
 	_mesh(boards,FINISH.planks(),"Fan-Cut Terrace Planks",true)
 	_mesh(dark,FINISH.planks(true),"Replaced Weathered Boards",true)
 	preload("res://scripts/bear_watch_wind.gd").attach(self,ledge[-3].lerp(DECK[-3],0.18)+Vector3.UP*0.012,DECK[-3])
+	load("res://scripts/watch_terrace_scope.gd").install(self,DECK,ledge)
 
 
 func _terrace_corbel(art, ledge:Vector3, rim:Vector3, along:Vector3)->void:

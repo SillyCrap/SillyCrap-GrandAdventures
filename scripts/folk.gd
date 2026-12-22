@@ -540,6 +540,10 @@ func _ready() -> void:
 		var wax_house=main.level.valley.bog.get_node_or_null("WillowBankHamlet/WaxWeighHouse")
 		if is_instance_valid(wax_house):
 			add_child(load("res://scripts/bog_wax_workers.gd").new().build(self,wax_house))
+	# Local lookout keeper has no named/network roster entry.
+	var weather_scope=main.level.find_child("HoneyHorizonScope",true,false)
+	if is_instance_valid(weather_scope):
+		add_child(load("res://scripts/watch_terrace_keeper.gd").new().build(self,weather_scope))
 	# The original five named Frostbite monks retain their courtyard
 	# routines. One anonymous goat kin tends the new actual temple hall.
 	if main.level.high and is_instance_valid(main.level.high.towns):

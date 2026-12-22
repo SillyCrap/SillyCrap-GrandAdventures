@@ -263,7 +263,7 @@ These are the latest **recorded concept-art grades**, not progress percentages, 
 | Hidden Shrine / Medusa Shrine spur | **7.0** · provisional (was 6.6) | The unmarked approach has mossy rubble and broken old curb stones, seated at 22 points on actual terrain. Both local players walked to the landing and back without jumping in Godot; art reviewed in matched scoped views. Blending the model’s plinth into the surrounding cliffs, a full gameplay camera pass, and handheld checks remain open. |
 | Cloud Dock | **8.1** · carried forward | Differentiate working berths and tie the meltwater channel into the cliff; keep boarding clear. |
 | Summit Camp and ferry landing | Not graded | Confirm the post-ferry uphill walk and both return directions; MAP-01. |
-| Watch Terrace | Not graded | Independent grade of the walk, rails, wind and vista. |
+| Watch Terrace | Focused access and lookout verified · full grade pending | [Cloud inspector lookout](watch-terrace-lookout.md): the actual wharf, shoulder and deck walk both ways; fixed honey-funded brass telescope, local animated penguin and distance sleep. Preserve five-seat fire and rails; distant silhouettes/cloud blend and hardware views remain open. |
 | Wind-Bell Fortress | **8.0** | Seat the west rampart in the rock; check Carl and the paths that link the house levels. |
 | Lantern Pass | **7.8** | Fit the market to the slope and verify the inn interior and daily routines. |
 | The Spires | Rebuilt · grade pending | Both original ropes walked in both directions. Check the view from the lower streets and launch in motion. |
