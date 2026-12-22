@@ -1275,6 +1275,27 @@ void fragment() {
 		if (!handheld_materials) {
 			brush = mix(brush,texture(snow_tex,ground.yx*.041+vec2(.49,.13)).rgb,k*.74);
 		}
+		// High Lake's near-vertical snow shelves cannot use the old XZ
+		// paint alone; the texture stretches into long blue streaks.
+		// Project the same fine snow scan along the actual wall axes,
+		// with the normal gradients transformed back into world space.
+		float slope_snow=cirque*smoothstep(.08,.56,steep)*smoothstep(.12,.42,lie);
+		if (slope_snow>.005) {
+			float wall_weight=smoothstep(.18,.82,abs(wnorm.x)/(abs(wnorm.x)+abs(wnorm.z)+.001));
+			vec2 frost_x=vec2(wpos.z+wpos.y*.13,-wpos.y+wpos.z*.09)*.43+vec2(n*.18,band*.26);
+			vec2 frost_z=vec2(wpos.x-wpos.y*.14,-wpos.y-wpos.x*.08)*.43+vec2(band*.21,n*.17);
+			vec3 snow_scan=mix(texture(tarn_snow_color,frost_z).rgb,texture(tarn_snow_color,frost_x).rgb,wall_weight);
+			brush=mix(brush,snow_scan,slope_snow*.95);
+			float resolved=1.-smoothstep(.09,.53,meters_per_pixel);
+			if (resolved>.02) {
+				vec2 raw_x=texture(tarn_snow_normal,frost_x).rg*2.0-1.0;
+				vec2 raw_z=texture(tarn_snow_normal,frost_z).rg*2.0-1.0;
+				vec2 nx=raw_x*vec2(1.0,-1.0)/sqrt(max(1.0-dot(raw_x,raw_x),.09));
+				vec2 nz=raw_z*vec2(1.0,-1.0)/sqrt(max(1.0-dot(raw_z,raw_z),.09));
+				vec3 scoured_snow=mix(vec3(nz.x,-nz.y,0.),vec3(0.,-nx.y,nx.x),wall_weight);
+				micro_slope+=scoured_snow*slope_snow*resolved*.39;
+			}
+		}
 		s *= mix(vec3(.96),brush*1.05,.34);
 		if (has_rock_normal && lie < .999 && normal_detail > .01) {
 			vec3 near_rock = rock_slope(q * .095,bw);
@@ -1307,7 +1328,7 @@ void fragment() {
 	float cut = smoothstep(.25,.64,steep) * alpine;
 	vec3 glacial = mix(vec3(.21,.255,.32),vec3(.47,.445,.414),smoothstep(.24,.81,band*.69+grit*.31));
 	r = mix(r, (r*vec3(.72,.81,.94)+glacial)*.53 * (1.0-.47*seam), cut);
-	s *= mix(vec3(1.0), vec3(.78,.864,.95), alpine * smoothstep(.055,.52,steep));
+	s *= mix(vec3(1.0), mix(vec3(.78,.864,.95),vec3(.91,.95,.99),cirque), alpine * smoothstep(.055,.52,steep));
 	// Cloud Dock is cut into broken glacial slate, not the generic
 	// repeating rock face. This mask is isolated from other mountains.
 	if (wpos.x > 76.0 && wpos.x < 159.0 && wpos.z > -83.0 && wpos.z < -45.0) {

@@ -3,6 +3,7 @@ extends RefCounted
 ## eastern woods and hidden snowy wetland. Heights are world-space meters.
 const RAIL:=preload("res://scripts/high_lake_rail_plan.gd")
 const MARKET:=preload("res://scripts/high_lake_market_plan.gd")
+const SOUTH_WET:=preload("res://scripts/high_lake_south_wet_plan.gd")
 const CENTER := Vector2(16.,-812.)
 const RADII := Vector2(76.,47.)
 const LAKE_Y := 152.20
@@ -335,7 +336,7 @@ static func grade(p: Vector2, h: float, clearance: float) -> float:
 		road_lane*=smoothstep(5.0,7.8,sample(p,LAKE_DESCENT).x)
 		road_lane*=smoothstep(2.5,4.2,sample(p,MARKET.PASSAGE).x)
 		bed_result=lerpf(bed_result,high_road.y-.045,road_lane)
-	return bed_result
+	return SOUTH_WET.grade(p,bed_result)
 
 static func _market_passage_terrain(p:Vector2,bed:float)->float:
 	var route:Array=MARKET.PASSAGE
@@ -423,7 +424,7 @@ static func _market_shelves(p:Vector2,bed:float,r:float)->float:
 	result=lerpf(result,lane,shoulder)
 	var connects:=MARKET.NORTH_JOIN if north else MARKET.SOUTH_JOIN
 	for route:Array in connects:
-		var seam:=sample(p,route)
+		var seam:=sample(p,MARKET.rounded_join(route))
 		var join:=1.-smoothstep(3.45,6.15,seam.x)
 		var ramp_height:=seam.y-.30
 		if seam.z<.07 and route[0].y==MARKET.DECK_Y:ramp_height=MARKET.DECK_Y-.035

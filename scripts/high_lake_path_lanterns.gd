@@ -1,6 +1,7 @@
 extends Node3D
 const LAND:=preload("res://scripts/high_lake_landform.gd")
 const MARKET:=preload("res://scripts/high_lake_market_plan.gd")
+const SOUTH_WET:=preload("res://scripts/high_lake_south_wet_plan.gd")
 const PAINT:=preload("res://scripts/visual/painted_mesh.gd")
 const LANTERN:=preload("res://scripts/props/lantern.gd")
 const DUSK:=preload("res://scripts/visual/dusk_spill.gd")
@@ -27,6 +28,10 @@ func build(terrain) -> Node3D:
 	for i in sites.size():
 		var at:=sites[i]
 		var p:=Vector2(at.x,at.z)
+		var wet_entry:=SOUTH_WET.profile(p)
+		# The tunnel carries its own sheltered warm lamps. Do not leave
+		# open-air posts buried inside the new mountain above it.
+		if i<first_market and SOUTH_WET.BOUNDS.has_point(p) and wet_entry.x<8.0 and wet_entry.z>.05 and wet_entry.z<.95:continue
 		if LAND.lake_r(p)<1.0 or LAND.sample(p,LAND.FLOW).x<4.8:continue
 		at.y=terrain.land_face_y(at.x,at.z)
 		var toward:=_facing_path(p)

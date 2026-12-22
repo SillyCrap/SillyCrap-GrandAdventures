@@ -27,8 +27,17 @@ func walking(level: Node3D, pet, line: Array, drift: float = .72) -> bool:
 			cap=minf(cap,upper_market_portal.y+1.35)
 		var floor:=floor_at(level,Vector2(at.x,at.z),cap)
 		if floor.is_empty():
-			print("NO GROUND AT ",at)
-			return false
+			# A ray exactly on a shared triangle edge can miss both meshes.
+			# Check 4 cm each side, never a different walking lane. Actual
+			# CharacterBody still has to cross the exact requested point.
+			var nearby:Array[Dictionary]=[]
+			for offset:Vector2 in [Vector2(.04,0),Vector2(-.04,0),Vector2(0,.04),Vector2(0,-.04)]:
+				var beside:=floor_at(level,Vector2(at.x,at.z)+offset,cap)
+				if not beside.is_empty():nearby.append(beside)
+			if nearby.size()<2:
+				print("NO GROUND AT ",at)
+				return false
+			floor=nearby[0]
 		at.y=floor.position.y
 		var reached:=false
 		for frame in 365:
@@ -39,7 +48,7 @@ func walking(level: Node3D, pet, line: Array, drift: float = .72) -> bool:
 			pet.forced={"move":diff.normalized()}
 			await physics_frame
 		if not reached:
-			print("ROUTE STALL target ",at," from ",pet.global_position," on floor ",pet.is_on_floor())
+			print("ROUTE STALL target ",at," from ",pet.global_position," on floor ",pet.is_on_floor()," velocity ",pet.velocity," floor ",pet.get_floor_normal())
 			for i in pet.get_slide_collision_count():
 				print("BLOCK ",pet.get_slide_collision(i).get_collider().get_path()," normal ",pet.get_slide_collision(i).get_normal())
 			pet.forced={"move":Vector3.ZERO}
@@ -85,8 +94,11 @@ func run() -> void:
 	c.velocity=Vector3.ZERO
 	c._unassisted_drop_start=INF
 	for f in 8:await physics_frame
+	# The real sidewalk now uses the tangent-filleted centerline.
+	# Follow that exact course rather than forcing sharp old control corners.
 	var south:Array=[LAND.SOUTH_PATH[0]]
-	south.append_array(M.SOUTH_JOIN[0])
+	south.append_array(M.SOUTH_JOIN[0].slice(0,3))
+	south.append_array(M.rounded_join(M.SOUTH_JOIN[0].slice(3)))
 	var street:Array=M.sidewalk(0)
 	for i in range(0,street.size(),2):south.append(street[i])
 	if south.back()!=street.back():south.append(street.back())

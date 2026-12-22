@@ -95,14 +95,15 @@ func _gravel_skin() -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	const COLS := 11
 	var centers := PackedVector2Array()
-	for i in LAND.LAKE_DESCENT.size()-1:
-		var a: Vector3 = LAND.LAKE_DESCENT[i]
-		var b: Vector3 = LAND.LAKE_DESCENT[i+1]
+	var curved:Array[Vector3]=MARKET_PLAN.rounded_join(LAND.LAKE_DESCENT,.88)
+	for i in curved.size()-1:
+		var a: Vector3 = curved[i]
+		var b: Vector3 = curved[i+1]
 		var steps := ceili(a.distance_to(b)*3.8)
 		for j in steps:
 			var q := a.lerp(b,float(j)/steps)
 			centers.append(Vector2(q.x,q.z))
-	var end: Vector3 = LAND.LAKE_DESCENT.back()
+	var end: Vector3 = curved.back()
 	centers.append(Vector2(end.x,end.z))
 	for i in centers.size():
 		var mid := centers[i]

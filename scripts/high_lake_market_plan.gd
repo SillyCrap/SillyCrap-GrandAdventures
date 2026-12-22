@@ -49,7 +49,10 @@ const SOUTH_WALK_OFFSET := 3.77
 const SOUTH_JOIN := [
 	[Vector3(-43.,149.,-765.0),Vector3(-36.5,154.0,-754.0),Vector3(-24.8,157.5,-754.60),
 		Vector3(-17.6,160.4,-760.2),Vector3(-18.8,163.65,-770.7),Vector3(-23.5,166.15,-777.8),
-		Vector3(-33.33,DECK_Y,-771.86)],
+		# Exit the wet passage along its own tangent before curling into
+		# the first lantern stalls. No immediate right-angle step/lip.
+		Vector3(-24.85,166.67,-779.85),Vector3(-27.9,167.18,-779.25),
+		Vector3(-30.55,167.76,-776.55),Vector3(-33.33,DECK_Y,-771.86)],
 	[Vector3(-68.,DECK_Y,-796.85),Vector3(-68.,DECK_Y,-792.0),Vector3(-62.8,DECK_Y,-795.1),
 		Vector3(-55.9,DECK_Y,-797.65),Vector3(-50.80,DECK_Y,-796.7),Vector3(-49.31,DECK_Y,-791.25)]]
 # A public pedestrian bore loops northeast under the far market shoulder.
@@ -64,6 +67,44 @@ const NORTH_JOIN := [
 		Vector3(-72.43,DECK_Y,-841.0)],
 	[PASSAGE[0],Vector3(-60.4,DECK_Y,-866.73),
 		Vector3(-60.48,DECK_Y,-864.83)]]
+
+static var _rounded_cache:Dictionary={}
+
+## Metre-scale tangent fillets, keeping every authored connection and
+## grade. Reuse these samples for the road skin, physical collider, snow
+## edges and ground grading instead of overlaying angular strip corners.
+static func rounded_join(route:Array,radius:=1.35)->Array[Vector3]:
+	var key:Array=[route,radius]
+	if _rounded_cache.has(key):return _rounded_cache[key]
+	var out:Array[Vector3]=[]
+	if route.size()<2:return out
+	out.append(route[0])
+	for i in range(1,route.size()-1):
+		var a:Vector3=route[i-1]
+		var b:Vector3=route[i]
+		var c:Vector3=route[i+1]
+		var dir_in:Vector3=(b-a).slide(Vector3.UP).normalized()
+		var dir_out:Vector3=(c-b).slide(Vector3.UP).normalized()
+		var angle:float=rad_to_deg(dir_in.angle_to(dir_out))
+		var wide:float=1.+.9*smoothstep(55.,125.,angle)
+		var reach:=minf(radius*wide,minf(a.distance_to(b),c.distance_to(b))*.40)
+		var enter:=b.move_toward(a,reach)
+		var leave:=b.move_toward(c,reach)
+		_append_line(out,enter,.85)
+		var slices:=maxi(maxi(5,ceili(reach*5.0)),ceili(angle/6.5)*2)
+		for j in range(1,slices+1):
+			var t:=float(j)/slices
+			out.append(enter.lerp(b,t).lerp(b.lerp(leave,t),t))
+	_append_line(out,route[-1],.96)
+	_rounded_cache[key]=out
+	return out
+
+static func _append_line(points:Array[Vector3],endpoint:Vector3,spacing:float)->void:
+	var start:Vector3=points.back()
+	var count:=maxi(1,ceili(start.distance_to(endpoint)/spacing))
+	for j in range(1,count+1):
+		var p:=start.lerp(endpoint,float(j)/count)
+		if points.back().distance_squared_to(p)>.00001:points.append(p)
 
 static func front(index:int) -> Vector3:
 	var row: Array=MARKET_ROWS[index]

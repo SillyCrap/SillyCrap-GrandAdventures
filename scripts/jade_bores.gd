@@ -33,6 +33,7 @@ const SECRET_CUT_WINDOWS := [
 const CLEAR := Rect2(-256,-914,125,262)
 const FALLS := preload("res://scripts/high_lake_rail_plan.gd")
 const MARKET := preload("res://scripts/high_lake_market_plan.gd")
+const SOUTH_WET := preload("res://scripts/high_lake_south_wet_plan.gd")
 const HALF := 3.32
 static var lines := {}
 static var cells := {}
@@ -41,6 +42,7 @@ static var falls_cells := {}
 static var falls_cover_cells := {}
 static var falls_portal_cells := {}
 static var market_cells := {}
+static var market_south_cells := {}
 
 
 static func line(knots: Array) -> PackedVector3Array:
@@ -67,9 +69,10 @@ static func line(knots: Array) -> PackedVector3Array:
 
 
 static func _index() -> void:
-	for route in [DESCENT,CLIFF,GLOOM,SECRET.WEST,SECRET.EAST,FALLS.ROCK,FALLS.TRACK,MARKET.PASSAGE]:
+	for route in [DESCENT,CLIFF,GLOOM,SECRET.WEST,SECRET.EAST,FALLS.ROCK,FALLS.TRACK,MARKET.PASSAGE,SOUTH_WET.KNOTS]:
 		var bins := falls_cells if route==FALLS.ROCK else (falls_cover_cells if route==FALLS.TRACK else (secret_cells if route in [SECRET.WEST,SECRET.EAST] else cells))
 		if route==MARKET.PASSAGE:bins=market_cells
+		if route==SOUTH_WET.KNOTS:bins=market_south_cells
 		var points := line(route)
 		for i in points.size()-1:
 			var a := points[i]
@@ -96,6 +99,8 @@ static func contains(p: Vector3, carving := false) -> bool:
 	var key := Vector2i(floori(p.x/20.),floori(p.z/20.))
 	if MARKET.PASSAGE_BOUNDS.has_point(Vector2(p.x,p.z)) and market_cells.has(key):
 		if _market_passage_air(market_cells[key],p,carving):return true
+	if SOUTH_WET.BOUNDS.has_point(Vector2(p.x,p.z)) and market_south_cells.has(key):
+		if _market_passage_air(market_south_cells[key],p,carving,2.55,2.16,4.13,3.74):return true
 	if carving and _portal_bank(Vector2(p.x,p.z)) and falls_portal_cells.has(key) and _portal_air(falls_portal_cells[key],p):
 		return true
 	if carving and falls_cells.has(key) and FALLS.CUT.has_point(Vector2(p.x,p.z)) and _contains_segments(falls_cells[key],p,carving,FALLS.PORTAL_RADIUS+.13):
@@ -111,7 +116,7 @@ static func contains(p: Vector3, carving := false) -> bool:
 	return cells.has(key) and _contains_segments(cells[key],p,carving)
 
 
-static func _market_passage_air(segments:Array,p:Vector3,carving:bool)->bool:
+static func _market_passage_air(segments:Array,p:Vector3,carving:bool,carve_width:=2.14,weather_width:=1.75,carve_top:=3.55,weather_top:=3.35)->bool:
 	for pair:Array in segments:
 		var a:Vector3=pair[0]
 		var b:Vector3=pair[1]
@@ -123,8 +128,8 @@ static func _market_passage_air(segments:Array,p:Vector3,carving:bool)->bool:
 		var reach:float=.42/d.length()
 		if t< -reach or t>1.+reach:continue
 		var v:Vector3=p-a.lerp(b,clampf(t,0.,1.))
-		if v.y<(-.20 if carving else -.36) or v.y>(3.55 if carving else 3.35):continue
-		var width:=2.14 if carving else 1.75
+		if v.y<(-.20 if carving else -.36) or v.y>(carve_top if carving else weather_top):continue
+		var width:=carve_width if carving else weather_width
 		if absf(v.x*v.x+v.z*v.z)<width*width:return true
 	return false
 
@@ -200,7 +205,7 @@ static func carve(high: Node3D, surface: Array) -> PackedFloat32Array:
 		var c := old[i+2]
 		if masked.has(a) or masked.has(b) or masked.has(c):
 			var mid:Vector3=(vertices[a]+vertices[b]+vertices[c])/3.
-			var precise:bool=(mid.z>-805. and _portal_bank(Vector2(mid.x,mid.z))) or MARKET.PASSAGE_BOUNDS.has_point(Vector2(mid.x,mid.z))
+			var precise:bool=(mid.z>-805. and _portal_bank(Vector2(mid.x,mid.z))) or MARKET.PASSAGE_BOUNDS.has_point(Vector2(mid.x,mid.z)) or SOUTH_WET.BOUNDS.has_point(Vector2(mid.x,mid.z))
 			_refit(vertices[a],vertices[b],vertices[c],apron,4 if precise else 3)
 		else:
 			keep.append(a)
@@ -246,7 +251,7 @@ static func _refit(a: Vector3,b: Vector3,c: Vector3,faces: PackedVector3Array,de
 
 
 static func _can_cut(where: Vector2) -> bool:
-	if MARKET.PASSAGE_BOUNDS.has_point(where) or CLEAR.has_point(where) or FALLS.CUT.has_point(where) or _portal_bank(where) or ROYAL_PATH.MOUNTAIN_CUT.has_point(where):
+	if MARKET.PASSAGE_BOUNDS.has_point(where) or (SOUTH_WET.BOUNDS.has_point(where) and SOUTH_WET.profile(where).x<4.9) or CLEAR.has_point(where) or FALLS.CUT.has_point(where) or _portal_bank(where) or ROYAL_PATH.MOUNTAIN_CUT.has_point(where):
 		return true
 	for region: Rect2 in SECRET_CUT_WINDOWS:
 		if region.has_point(where):
@@ -265,7 +270,7 @@ static func _near(mid: Vector3,r: float) -> bool:
 		for pair:Array in falls_portal_cells.get(key,[]):
 			var a:Vector3=pair[0]
 			if mid.distance_squared_to(a+Vector3.UP*2.6)<reach:return true
-	for bins: Dictionary in [cells,secret_cells,falls_cells,market_cells]:
+	for bins: Dictionary in [cells,secret_cells,falls_cells,market_cells,market_south_cells]:
 		for pair in bins.get(key,[]):
 			var a: Vector3 = pair[0]
 			if mid.distance_squared_to(a+Vector3.UP*2.6)<reach:

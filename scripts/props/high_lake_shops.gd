@@ -4,6 +4,7 @@ extends Node3D
 const MATERIALS := preload("res://scripts/mats.gd")
 ## [Pad position, yaw (local +Z is storefront), display sign, goods].
 const PLAN:=preload("res://scripts/high_lake_market_plan.gd")
+const SOUTH_WET:=preload("res://scripts/high_lake_south_wet_plan.gd")
 const MARKET_ROWS:=PLAN.MARKET_ROWS
 const LANTERN:=preload("res://scripts/props/lantern.gd")
 const DUSK:=preload("res://scripts/visual/dusk_spill.gd")
@@ -56,6 +57,7 @@ func build(terrain) -> Node3D:
 	add_child(load("res://scripts/props/high_lake_market_passage.gd").new().build(terrain))
 	add_child(load("res://scripts/props/high_lake_market_ledge.gd").new().build(terrain))
 	add_child(load("res://scripts/props/high_lake_market_architecture.gd").new().build(terrain))
+	add_child(load("res://scripts/props/high_lake_south_wet_passage.gd").new().build(terrain))
 	for material: Material in _batch:
 		var mesh:=MeshInstance3D.new()
 		mesh.mesh=(_batch[material] as SurfaceTool).commit()
@@ -539,39 +541,100 @@ func _walk(_terrain,first:int)->void:
 
 func _winding_joins(terrain) -> void:
 	var mat:=MATERIALS.snowy(MATERIALS.stone_texture(),.62,.31,Color("#c6b8a6"),true,.88,.98)
+	var damp_mat:=MATERIALS.jade_watergate_stone("wet")
 	for route:Array in PLAN.SOUTH_JOIN+PLAN.NORTH_JOIN:
+		var line:Array[Vector3]=PLAN.rounded_join(route).duplicate()
+		if route==PLAN.SOUTH_JOIN[0]:
+			# Preserve the surveyed public approach at its original
+			# physical joins. Fillet the tunnel and the market reveal.
+			line.assign(route.slice(0,3))
+			line.append_array(PLAN.rounded_join(route.slice(3)))
 		var mesh:=SurfaceTool.new()
 		mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var damp:=SurfaceTool.new()
+		damp.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var retaining:=SurfaceTool.new()
+		retaining.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var retaining_faces:=0
+		var wet_faces:=0
 		var faces:=PackedVector3Array()
 		var sides:=PackedVector3Array()
-		for j in route.size():
-			var knot:Vector3=route[j]
-			var a:Vector3=route[maxi(0,j-1)]
-			var b:Vector3=route[mini(route.size()-1,j+1)]
+		var distances:=PackedFloat32Array()
+		var run:=0.0
+		for j in line.size():
+			if j>0:run+=line[j-1].slide(Vector3.UP).distance_to(line[j].slide(Vector3.UP))
+			distances.append(run)
+			var knot:Vector3=line[j]
+			var a:Vector3=line[maxi(0,j-1)]
+			var b:Vector3=line[mini(line.size()-1,j+1)]
 			var near:float=terrain.land_face_y(knot.x,knot.z)
-			if (j==0 or j==route.size()-1) and not is_equal_approx(knot.y,PLAN.DECK_Y):
+			if (j==0 or j==line.size()-1) and not is_equal_approx(knot.y,PLAN.DECK_Y):
 				knot.y=clampf(near,knot.y-.10,knot.y+.10)+.009
 			var side:Vector3=(b-a).slide(Vector3.UP).normalized().cross(Vector3.UP)
-			sides.append(knot-side*1.33)
-			sides.append(knot+side*1.33)
-		for j in route.size()-1:
+			var width:=1.33
+			if route==PLAN.SOUTH_JOIN[0] and j==3:
+				# Match the first vault floor ring exactly: no overlapping
+				# coplanar collision and no lip across the entrance.
+				side=(SOUTH_WET.KNOTS[1]-SOUTH_WET.KNOTS[0]).slide(Vector3.UP).normalized().cross(Vector3.UP)
+				width=2.06
+			for s:float in [-1.0,1.0]:
+				var edge:=knot+side*width*s
+				if route==PLAN.SOUTH_JOIN[0] and j>=4:
+					# Open terrain road uses the native collision floor.
+					# Only the cave has a separate paving collider, because
+					# its original heightfield ground has been cut away.
+					var wet_profile:=SOUTH_WET.profile(Vector2(knot.x,knot.z))
+					var ground:float=terrain.land_face_y(edge.x,edge.z)
+					var before:=Vector2(knot.x,knot.z).distance_to(Vector2(-17.6,-760.2))<1.4 or wet_profile.z<.001
+					if before:
+						sides.append(edge)
+						continue
+					var mouth_blend:float=smoothstep(.62,2.1,wet_profile.x)
+					if ground<knot.y+1.0:
+						edge.y=lerpf(edge.y,ground+.025,mouth_blend)
+					if wet_profile.x>2.1:
+						edge.y=ground+.025
+				sides.append(edge)
+		for j in line.size()-1:
 			var a:=j*2
 			var q:=[sides[a],sides[a+1],sides[a+3],sides[a+2]]
 			if (q[2]-q[0]).cross(q[1]-q[0]).dot(Vector3.UP)<0.:q=[q[0],q[3],q[2],q[1]]
+			var middle:Vector3=line[j].lerp(line[j+1],.5)
+			var wet:=SOUTH_WET.profile(Vector2(middle.x,middle.z))
+			var in_wet_passage:bool=route==PLAN.SOUTH_JOIN[0] and wet.x<1.27 and wet.z>.001 and wet.z<.999
+			var coat:SurfaceTool=damp if in_wet_passage else mesh
+			var physical:bool=route!=PLAN.SOUTH_JOIN[0] or j<3
 			for k in [0,1,2,0,2,3]:
 				var p:Vector3=q[k]
-				faces.append(p)
-				mesh.set_uv(Vector2(p.x,p.z)*.54);mesh.add_vertex(p)
-			for side:int in [0,1]:
-				var at:Vector3=(sides[a+side]+sides[a+side+2])*.5
-				var depth:float=maxf(.34,at.y-terrain.land_face_y(at.x,at.z))
-				_box(at-Vector3.UP*depth*.5,Vector3(.36,depth,.45),_stone)
+				if physical:faces.append(p)
+				coat.set_uv(Vector2(p.x,p.z)*.54);coat.add_vertex(p)
+				if in_wet_passage:wet_faces+=1
+			if route!=PLAN.SOUTH_JOIN[0] and j%4==0 and not in_wet_passage:
+				for side:int in [0,1]:
+					var at:Vector3=(sides[a+side]+sides[a+side+2])*.5
+					var depth:float=maxf(.34,at.y-terrain.land_face_y(at.x,at.z))
+					_box(at-Vector3.UP*depth*.5,Vector3(.36,depth,.45),_stone)
 		mesh.generate_normals()
 		var display:=MeshInstance3D.new()
 		display.name="StoneMarketSidewalkConnector"
 		display.mesh=mesh.commit()
 		display.material_override=mat
 		add_child(display)
+		if wet_faces>0:
+			damp.generate_normals()
+			var wet_view:=MeshInstance3D.new()
+			wet_view.name="WetTunnelPaving"
+			wet_view.mesh=damp.commit()
+			wet_view.material_override=damp_mat
+			wet_view.visible=false # the vault owns the single wet floor
+			add_child(wet_view)
+		if retaining_faces>0:
+			retaining.generate_normals()
+			var footing:=MeshInstance3D.new()
+			footing.name="CurvedRoadStoneBed"
+			footing.mesh=retaining.commit()
+			footing.material_override=MATERIALS.snowy(MATERIALS.stone_texture(),.64,.18,Color("#a49b8e"),false,.89,.65)
+			add_child(footing)
 		var body:=StaticBody3D.new()
 		body.name="StoneMarketSidewalkFloor"
 		var col:=CollisionShape3D.new()
@@ -581,6 +644,7 @@ func _winding_joins(terrain) -> void:
 		col.shape=slab
 		body.add_child(col)
 		add_child(body)
+
 
 func _post(at:Vector3,height:float,width:float)->void:
 	_box(at+Vector3.UP*.11,Vector3(width+.16,.22,width+.18),_slate)
@@ -825,3 +889,4 @@ func _paint(tint:Color)->StandardMaterial3D:
 	mat.roughness=.86
 	_palette[tint]=mat
 	return mat
+
