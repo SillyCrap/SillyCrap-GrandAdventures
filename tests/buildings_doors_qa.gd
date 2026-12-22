@@ -82,7 +82,9 @@ func _bells() -> void:
 		for i in 60 * 30: await physics_frame
 		rung.append(body.rung)
 	ok(rung[0] <= 1 and rung[1] in range(2, 16) and rung[2] > rung[1] * 3, "in half a minute: %d in still air, %d in a breeze, %d in a gale" % rung)
-	w.position = Vector3(0, 0.1, 90); body.rung = 0
+	w.position = Vector3(0, 0.1, 90)
+	for i in 60 * 3: await physics_frame                                  # (they swing on for a bit)
+	body.rung = 0
 	for i in 60 * 10: await physics_frame
 	ok(body.rung == 0, "and nobody about: %d" % body.rung)
 	var q: Dictionary = body.bells[0]; body.smash_at(true, n.to_global(q.box.get_center()), Vector3.BACK); ok(body.rung == 1 and body.state[q.id] < 0.9, "a butt rings it, and doesn't break it")

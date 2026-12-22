@@ -24,6 +24,7 @@ const MOST := 240
 const DROP := 14.0                       # (a bit less than the pets fall at: it reads better)
 
 class Bit:
+	var was := Vector3.INF                    # where it was when it last looked
 	var at: Vector3
 	var going: Vector3
 	var turn := Basis.IDENTITY
@@ -173,7 +174,12 @@ func _move(b: Bit, dt: float, space: PhysicsDirectSpaceState3D, q: PhysicsRayQue
 		return
 	var low := minf(b.size.x, b.size.y) * 0.5; var ahead := b.going * dt * 3.0 + (-b.on if b.on != Vector3.ZERO else Vector3.ZERO) * (low + 0.16)
 	q.from = b.at + (b.on * 0.12 if b.on != Vector3.ZERO else -ahead * 0.5); q.to = b.at + ahead + (ahead.normalized() * low if ahead.length() > 0.001 else Vector3.DOWN * low)
-	var hit := space.intersect_ray(q)
+	var hit := {}
+	if b.on != Vector3.ZERO and b.on.y < 0.93:                             # down a roof or a wall: mind what's at the bottom of it
+		var side := q.to; q.to = q.from + b.going * dt * 3.0 + Vector3.DOWN * (low + 0.05); hit = space.intersect_ray(q); q.to = side
+	if hit.is_empty(): hit = space.intersect_ray(q)
+	if hit.is_empty() and b.was != Vector3.INF and b.was.distance_squared_to(b.at) > 0.0001: q.from = b.was; q.to = b.at; hit = space.intersect_ray(q)      # (and nothing it went right through)
+	b.was = b.at
 	if hit.is_empty():
 		if b.on != Vector3.ZERO: b.on = Vector3.ZERO                       # over the edge
 		return
@@ -181,7 +187,7 @@ func _move(b: Bit, dt: float, space: PhysicsDirectSpaceState3D, q: PhysicsRayQue
 	if b.snow and hard > 2.0 and hit.collider is CharacterBody3D:
 		_on_the_head(hit.collider, b)
 		return
-	b.at = hit.position + n * low
+	b.at = hit.position + n * low; b.was = b.at
 	if b.snow or hard < 1.2 or b.like.bounce <= 0.0:
 		b.on = n
 		b.going -= n * b.going.dot(n)
