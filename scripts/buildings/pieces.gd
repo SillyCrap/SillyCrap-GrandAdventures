@@ -21,7 +21,7 @@ static var _looked := false
 static func register(slot: String, name: String, make: Callable, about := {}) -> void:
 	if not _all.has(slot):
 		_all[slot] = {}
-	var p := {"name": name, "make": make, "styles": [], "weight": 1.0}
+	var p := {"name": name, "slot": slot, "make": make, "styles": [], "weight": 1.0}
 	p.merge(about, true)
 	_all[slot][name] = p
 
@@ -70,8 +70,36 @@ static func pick(slot: String, style: String, r: RandomNumberGenerator, want: Va
 
 
 static func draw(p: Dictionary, s, size: Vector3, r: RandomNumberGenerator, look: Dictionary) -> void:
-	if not p.is_empty():
-		p.make.call(s, size, r, look)
+	if p.is_empty():
+		return
+	var was: Dictionary = s.begin() if s.watch != null else {}; var place: int = s.watch.size() if s.watch != null else 0
+	var about: Array = COMES_OFF.get(p.slot, [])
+	var up: float = s.over() if p.slot == "hanging" and s.open else 0.0             # (from the roof over it, however far up that is)
+	if not about.is_empty() and about[1] > 0.0: s.hang(up, 0.0, about[1])           # (what hangs, swings)
+	if not about.is_empty() and about[0] != "": s.loosen(about[0] if not p.name in SOFT else "bush", {"rings": p.name} if p.name in RINGS else {})
+	if up > 0.02 and not s.low: s.tube(PackedVector3Array([Vector3(0, up + 0.03, 0), Vector3(0, -0.01, 0)]), 0.018 if p.name == "rope_tassel" else 0.009, "rope" if p.name in ["rope_tassel", "chime"] else "dark", 4)
+	var grew: bool = s.alive
+	if p.slot in GROWS: s.alive = true; s.root = s._now.origin.y
+	p.make.call(s, size, r, look)
+	s.alive = grew
+	if not about.is_empty(): s.fixed(); s.unhang()
+	if s.watch != null: s.watch.insert(place, {"slot": p.slot, "name": p.name, "box": s.reach(was), "at": s._now, "own": s.reach(was, s._now), "tris": s.triangles() - _count(was)})
+
+
+static func _count(was: Dictionary) -> int:
+	var n := 0
+	for f in was.f: n += was.f[f] / 3
+	return n
+
+
+## Slots whose pieces come off whole when they're hit, and swing: slot -> [made of, how much it gives for each metre down]
+const COMES_OFF := {"hanging": ["lantern", 1.0], "sill": ["clay", 0.0], "strung": ["", 0.0], "drape": ["", 0.0], "plant": ["clay", 0.0]}
+## What rings: in the wind, a little, and when it's knocked. (scripts/buildings/stir.gd)
+const RINGS := ["bell", "chime"]
+## Slots with something growing in them: it stirs, bends out of your way, and drops its snow.
+const GROWS := ["plant", "vine", "sill", "crop"]
+## And plants with no pot: they'll grow round a post, and there's nothing to break.
+const SOFT := ["shrub", "snowy_bush", "grass_clump", "flowers", "ferns", "climber", "twining"]
 
 
 static func _gather() -> void:
@@ -146,7 +174,6 @@ const MODELS := {
 		"wash_tub": {"path": KIT + "wash_tub.glb", "size": [0.9, 0.7, 0.9], "solid": true, "styles": ["house", "stilt"]},
 	},
 	"plant": {
-		"snowy_bush": {"path": KIT + "bush_snow.glb", "size": [1.3, 0.95, 1.3], "snow": [0.3, 1.0], "weight": 1.5},
 		"grass_clump": {"path": KIT + "grass_patch.glb", "size": [1.5, 0.6, 1.5], "snow": [0.0, 0.15]},
 		"flowers": {"path": KIT + "flower_patch.glb", "size": [1.4, 0.6, 1.4], "snow": [0.0, 0.15], "weight": 2},
 		"rocks": {"path": KIT + "rocks_a.glb", "size": [1.5, 0.9, 1.5], "weight": 0.6},
@@ -168,12 +195,12 @@ const PIECES := {
 	"bracket": {"simple": [3.0], "stacked": [3.0, "temple", "pagoda", "gatehouse", "teahouse"]},
 	"ridge_end": {"curl": [3.0], "dragon": [3.0, "temple", "pagoda", "gatehouse"], "plain": [2.0, "workshop", "stilt", "dock"]},
 	"finial": {"gourd": [3.0], "spire": [3.0, "pagoda"]},
-	"hanging": {"round_lantern": [4.0], "long_lantern": [2.0], "bell": [2.0, "temple", "pagoda"], "rope_tassel": [1.5], "lantern_stack": [2.0]},
+	"hanging": {"round_lantern": [4.0], "long_lantern": [2.0], "bell": [2.0, "temple", "pagoda"], "rope_tassel": [1.5], "lantern_stack": [2.0], "chime": [0.0]},
 	"sign": {"board": [3.0], "flag": [2.0, "shop", "teahouse", "workshop"]},
 	"awning": {"cloth": [3.0], "tiled": [2.0]},
 	"chimney": {"brick": [3.0], "pipe": [2.0, "workshop"]},
-	"plant": {"bamboo_pot": [2.0], "bonsai": [2.0], "shrub": [1.5]},
-	"vine": {"climber": [2.0]},
+	"plant": {"bamboo_pot": [2.0], "bonsai": [2.0], "shrub": [3.0]},
+	"vine": {"climber": [2.0], "twining": [0.0]},
 	"charm": {"couplets": [3.0], "chillies": [2.0, "house", "shop", "stilt", "workshop", "dock"], "firecrackers": [1.5]},
 	"sill": {"flower_box": [3.0], "herb_pots": [2.0], "bamboo_pots": [1.0]},
 	"shingle": {"hung": [3.0], "banner_down": [2.0]},
@@ -258,10 +285,12 @@ static func _steps_timber(s, size: Vector3, _r, _look) -> void:
 
 
 static func _post_round(s, size: Vector3, _r, look) -> void:
-	var rad := size.x * 0.5
-	if not s.low and look.get("storey", 0) == 0:
-		s.turned(PackedVector2Array([Vector2(rad * 1.75, 0), Vector2(rad * 1.9, 0.07), Vector2(rad * 1.35, 0.2), Vector2(rad * 1.0, 0.2)]), Vector3.ZERO, "trim_stone", 14)
-	s.post(Vector3.ZERO, size.y, rad, "post", 14)
+	var rad := size.x * 0.5; var foot := 0.0
+	if not s.low and look.get("storey", 0) == 0:                               # a drum of stone to stand on: a square plinth, a belly, a lip
+		var b := rad * 1.62; foot = 0.27
+		s.stand(Vector3(rad * 3.5, 0.06, rad * 3.5), Vector3.ZERO, "trim_stone")
+		s.turned(PackedVector2Array([Vector2(b * 0.92, 0.06), Vector2(b * 1.02, 0.12), Vector2(b * 0.98, 0.18), Vector2(b * 0.80, 0.215), Vector2(b * 0.84, 0.245), Vector2(b * 0.80, foot), Vector2(rad * 0.9, foot)]), Vector3.ZERO, "trim_stone", 16)
+	s.post(Vector3(0, foot, 0), size.y - foot, rad, "post", 18)
 
 
 static func _post_square(s, size: Vector3, _r, _look) -> void:
@@ -381,13 +410,14 @@ static func _door_curtain(s, size: Vector3, _r, look) -> void:
 		s.box(Vector3(way.x, head, 0.04), Vector3(0, head * 0.5, -0.5), "dark"); s.solid(Vector3(way.x, head, size.z), Vector3(0, head * 0.5, 0))
 	var drop := maxf(0.34, head - way.y)
 	for k in 4:
-		s.box(Vector3(way.x / 4.0 - 0.035, drop, 0.02), Vector3((k - 1.5) * way.x / 4.0, head - 0.06 - drop * 0.5, 0.06 + 0.012 * (k % 2)), "cloth")
-	s.beam(Vector3(-way.x * 0.5, head - 0.05, 0.06), Vector3(way.x * 0.5, head - 0.05, 0.06), 0.035, 0.035, "wood")
+		s.hang(head - 0.06, 0.0, 0.9); s.box(Vector3(way.x / 4.0 - 0.035, drop, 0.02), Vector3((k - 1.5) * way.x / 4.0, head - 0.06 - drop * 0.5, 0.06 + 0.012 * (k % 2)), "cloth")
+	s.unhang(); s.beam(Vector3(-way.x * 0.5, head - 0.05, 0.06), Vector3(way.x * 0.5, head - 0.05, 0.06), 0.035, 0.035, "wood")
 	if s.low: return
+	s.hang(head - 0.06, 0.0, 0.9)
 	var was: Transform3D = s.at
 	s.at = was * Transform3D(Basis.IDENTITY, Vector3(0, head - 0.06 - drop * 0.52, 0.085))
 	GOODS.picture(s, GOODS.TRADES[look.trade].sign if GOODS.TRADES.has(look.get("trade", "")) else "hoof", drop * 0.72)
-	s.at = was
+	s.unhang(); s.at = was
 
 
 static func _doorway(s, size: Vector3, wide: float, head: float) -> void:
@@ -401,16 +431,18 @@ static func _doorway(s, size: Vector3, wide: float, head: float) -> void:
 	s.socket("door", Vector3(0, 0, 0.5))
 
 
-# two leaves hung in a doorway: shut, or (a building you can go into) folded back against the wall
+# two leaves hung in a doorway: shut for good or (a building you can go into) on hinges: swing_door.gd
 static func _leaves(s, size: Vector3, wide: float, head: float, look: Dictionary, leaf: Callable) -> void:
 	var open: bool = look.get("walk_in", false)
-	var was: Transform3D = s.at
+	var was: Transform3D = s.at; var ajar: float = look.get("ajar", 0.0) if open else 0.0; var out: bool = s.open
+	s.open = out and not open                                          # (no snow settles on a door that's in use)
 	for k in [-1.0, 1.0]:
-		var hinge := Vector3(k * (wide * 0.5 - 0.06), 0.03, size.z * 0.5 if open else 0.0)
-		var turn := Basis(Vector3.UP, (PI + k * 0.3 if k > 0 else -0.3 * -k) if open else (0.0 if k < 0 else PI))
-		s.at = was * Transform3D(turn, hinge)
+		var hinge := Transform3D(Basis(Vector3.UP, 0.0 if k < 0 else PI), Vector3(k * (wide * 0.5 - 0.06), 0.03, 0.0)); var rest: float = -k * ajar * (1.0 if k < 0 else 0.8)
+		s.at = was * hinge * Transform3D(Basis(Vector3.UP, rest if s.low else 0.0), Vector3.ZERO); var drawn: Dictionary = s.begin()
 		leaf.call(wide * 0.5 - 0.07, head - 0.13)
-	s.at = was
+		if open and not s.low: s.door(drawn, wide * 0.5 - 0.07, head - 0.13, rest)
+	s.at = was; s.open = out
+	if open: s.take(AABB(Vector3(-wide * 0.5, 0, -wide * 0.5), Vector3(wide, head, wide)), "door")
 	if not open:
 		s.solid(Vector3(wide, head, size.z), Vector3(0, head * 0.5, 0))
 
@@ -423,19 +455,35 @@ static func _opening(s, size: Vector3, r, look, pattern: Callable) -> void:
 	for k in [-1.0, 1.0]:
 		s.stand(Vector3(side, head - sill, size.z), Vector3(k * (size.x - side) * 0.5, sill, 0), "wall")
 		s.stand(Vector3(0.1, head - sill, size.z + 0.08), Vector3(k * wide * 0.5, sill, 0), "wood")
-	s.box(Vector3(wide, head - sill, 0.03), Vector3(0, (sill + head) * 0.5, -0.02), "paper" if r.randf() < look.get("lit", 0.7) else "paper_dark")
-	s.solid(size, Vector3(0, size.y * 0.5, 0))
+	var glass: int = s.pane(Vector2(wide, head - sill), Vector3(0, (sill + head) * 0.5, -0.02), "paper" if r.randf() < look.get("lit", 0.7) else "paper_dark")
+	_window_solid(s, size, look, Rect2(-wide * 0.5, sill - 0.10, wide, minf(head - sill + 0.26, size.y - sill)), s.loose.size() + 1 if glass > 0 else 0)
+	if not s.low:
+		var here: Transform3D = s.at; s.at = here * Transform3D(Basis.IDENTITY, Vector3(0, (sill + head) * 0.5, 0.03))
+		s.loosen("bars", {"pane": glass}); pattern.call(wide, head - sill); s.fixed()
+		s.at = here
 	if look.get("sill") and not look.sill.is_empty() and s.spare.randf() < look.get("green", 0.5):      # something growing on it
 		var there: Transform3D = s.at
 		s.at = there * Transform3D(Basis.IDENTITY, Vector3(0, sill + 0.05, size.z * 0.5 + 0.13))
-		draw(look.sill, s, Vector3(wide * 0.92, 0.2, 0.22), s.spare, look)
+		var was_: Dictionary = s.begin(); var seen: int = s.watch.size() if s.watch != null else 0; draw(look.sill, s, Vector3(wide * 0.92, 0.2, 0.22), s.spare, look)
+		if not s.low:                                                          # (not where a door swings, or into the one round the corner)
+			var box: AABB = s.reach(was_)
+			if s.meets(box, ["base", "way"] + (["wall"] if look.get("round", false) else []), 0.09) != "":
+				s.undo(was_)
+				if s.watch != null: s.watch.resize(seen)
+			else: s.taken.append([box, "sill"])
 		s.at = there
-	if s.low:
+
+
+## The wall round a window you can't walk through, and the window, which you can jump through once it's out ([bars]: what
+## has to go first). Not if there's no room behind it.
+static func _window_solid(s, size: Vector3, look: Dictionary, hole: Rect2, bars: int) -> void:
+	if bars == 0 or not look.get("walk_in", false):
+		s.solid(size, Vector3(0, size.y * 0.5, 0))
 		return
-	var was: Transform3D = s.at
-	s.at = was * Transform3D(Basis.IDENTITY, Vector3(0, (sill + head) * 0.5, 0.03))
-	pattern.call(wide, head - sill)
-	s.at = was
+	var side := (size.x - hole.size.x) * 0.5
+	s.solid(Vector3(size.x, hole.position.y, size.z), Vector3(0, hole.position.y * 0.5, 0)); s.solid(Vector3(size.x, size.y - hole.end.y, size.z), Vector3(0, (size.y + hole.end.y) * 0.5, 0))
+	for k in [-1.0, 1.0]: s.solid(Vector3(side, hole.size.y, size.z), Vector3(k * (size.x - side) * 0.5, hole.get_center().y, 0))
+	s.solid(Vector3(hole.size.x, hole.size.y, size.z), Vector3(0, hole.get_center().y, 0), bars)
 
 
 static func _bar(s, a: Vector2, b: Vector2, thick := 0.035) -> void:
@@ -514,15 +562,16 @@ static func _window_round(s, size: Vector3, r, look) -> void:
 	var rad := minf(size.x * 0.34, size.y * 0.27); var mid := Vector2(0, size.y * 0.56)
 	_round_hole(s, size, mid, rad, "wall")
 	_ring(s, Vector3(mid.x, mid.y, 0), rad, size.z + 0.1, "wood")
-	s.box(Vector3(rad * 1.96, rad * 1.96, 0.03), Vector3(mid.x, mid.y, -size.z * 0.3), "paper" if r.randf() < look.get("lit", 0.7) else "paper_dark")
-	s.solid(size, Vector3(0, size.y * 0.5, 0))
+	var glass: int = s.pane(Vector2(rad, rad) * 1.96, Vector3(mid.x, mid.y, -size.z * 0.3), "paper" if r.randf() < look.get("lit", 0.7) else "paper_dark", true)
+	_window_solid(s, size, look, Rect2(mid - Vector2(rad, rad) * 0.92, Vector2(rad, rad) * 1.9), s.loose.size() + 1 if glass > 0 else 0)
 	if s.low:
 		return
 	var was: Transform3D = s.at
-	s.at = was * Transform3D(Basis.IDENTITY, Vector3(mid.x, mid.y, 0))
+	s.at = was * Transform3D(Basis.IDENTITY, Vector3(mid.x, mid.y, 0)); s.loosen("bars", {"pane": glass})
 	for k in range(-2, 3):
 		var x: float = rad * k / 3.0; var e := sqrt(rad * rad - x * x)
 		_bar(s, Vector2(x, -e), Vector2(x, e)); _bar(s, Vector2(-e, x), Vector2(e, x))
+	s.fixed()
 	s.at = was
 
 
@@ -708,26 +757,53 @@ static func _finial_spire(s, size: Vector3, _r, _look) -> void:
 		s.turned(PackedVector2Array([Vector2(0.09, 0), Vector2(w, 0.05), Vector2(w, 0.1), Vector2(0.09, 0.15)]), Vector3(0, h * (0.17 + 0.085 * k), 0), "gold", 12)
 
 
-## Hung from the origin, downwards.
+## Hung from the origin, downwards: a loop, a cap, paper stretched over split bamboo, a cap, a knot and a tassel.
 static func _hanging_round_lantern(s, _size: Vector3, _r, look) -> void:
-	s.box(Vector3(0.02, 0.24, 0.02), Vector3(0, -0.12, 0), "dark")
-	s.turned(PackedVector2Array([Vector2(0.12, 0), Vector2(0.22, 0.07), Vector2(0.27, 0.19), Vector2(0.22, 0.31), Vector2(0.12, 0.38)]), Vector3(0, -0.64, 0), look.get("lantern", "lantern"), 12)
-	s.turned(PackedVector2Array([Vector2(0, 0), Vector2(0.13, 0), Vector2(0.13, 0.05), Vector2(0, 0.05)]), Vector3(0, -0.28, 0), "gold", 10)
-	s.turned(PackedVector2Array([Vector2(0, 0), Vector2(0.13, 0), Vector2(0.13, 0.05), Vector2(0, 0.05)]), Vector3(0, -0.68, 0), "gold", 10)
-	if not s.low:
-		s.turned(PackedVector2Array([Vector2(0.05, 0), Vector2(0.02, 0.24)]), Vector3(0, -0.92, 0), "post", 6)
+	_lantern(s, look, 0.24, PackedVector2Array([Vector2(0.115, 0), Vector2(0.175, 0.025), Vector2(0.232, 0.075), Vector2(0.262, 0.135), Vector2(0.272, 0.195), Vector2(0.262, 0.255), Vector2(0.232, 0.315), Vector2(0.175, 0.365), Vector2(0.115, 0.39)]), 20)
 
 
 static func _hanging_long_lantern(s, _size: Vector3, _r, look) -> void:
-	s.box(Vector3(0.02, 0.2, 0.02), Vector3(0, -0.1, 0), "dark")
-	s.turned(PackedVector2Array([Vector2(0.13, 0), Vector2(0.17, 0.05), Vector2(0.17, 0.6), Vector2(0.13, 0.65)]), Vector3(0, -0.88, 0), look.get("lantern", "lantern"), 10)
-	for y in [-0.24, -0.92]:
-		s.turned(PackedVector2Array([Vector2(0, 0), Vector2(0.14, 0), Vector2(0.14, 0.05), Vector2(0, 0.05)]), Vector3(0, y, 0), "dark", 8)
+	_lantern(s, look, 0.18, PackedVector2Array([Vector2(0.115, 0), Vector2(0.158, 0.018), Vector2(0.176, 0.06), Vector2(0.178, 0.32), Vector2(0.176, 0.58), Vector2(0.158, 0.622), Vector2(0.115, 0.64)]), 18)
+
+
+static func _lantern(s, look: Dictionary, drop: float, side: PackedVector2Array, sides: int) -> void:
+	var tall := side[-1].y; var foot := -drop - tall
+	if s.low:
+		s.turned(PackedVector2Array([side[0], side[side.size() / 2], side[-1]]), Vector3(0, foot, 0), look.get("lantern", "lantern"), 6)
+		return
+	s.tube(PackedVector3Array([Vector3.ZERO, Vector3(0, -drop, 0)]), 0.007, "dark", 4)
+	s.turned(side, Vector3(0, foot, 0), look.get("lantern", "lantern"), sides)
+	for y in [-drop - 0.012, foot - 0.040]:                                   # the caps: a rim, a step, a knob
+		s.turned(PackedVector2Array([Vector2(0.098, 0.0), Vector2(0.126, 0.004), Vector2(0.130, 0.018), Vector2(0.124, 0.040), Vector2(0.096, 0.052)]), Vector3(0, y, 0), "gold", 14)
+	s.turned(PackedVector2Array([Vector2(0.10, 0.0), Vector2(0.035, 0.022), Vector2(0.016, 0.05)]), Vector3(0, -drop + 0.038, 0), "gold", 10)
+	s.turned(PackedVector2Array([Vector2(0, 0), Vector2(0.022, 0.012), Vector2(0.027, 0.028), Vector2(0.018, 0.046), Vector2(0, 0.055)]), Vector3(0, foot - 0.098, 0), "gold", 8)
+	for k in 9:                                                               # the tassel: strands, not a stick
+		var a := TAU * k / 9.0; var top := Vector3(0, foot - 0.09, 0)
+		s.leaf(top, top + Vector3(sin(a) * 0.036, -0.24 - 0.02 * (k % 3), cos(a) * 0.036), 0.024, "red_paint")
 
 
 static func _hanging_bell(s, _size: Vector3, _r, _look) -> void:
 	s.box(Vector3(0.015, 0.12, 0.015), Vector3(0, -0.06, 0), "dark")
-	s.turned(PackedVector2Array([Vector2(0.09, 0), Vector2(0.065, 0.05), Vector2(0.055, 0.13), Vector2(0, 0.17)]), Vector3(0, -0.29, 0), "gold", 9)
+	s.turned(PackedVector2Array([Vector2(0.075, 0.015), Vector2(0.092, 0), Vector2(0.082, 0.03), Vector2(0.066, 0.07), Vector2(0.058, 0.13), Vector2(0.036, 0.165), Vector2(0, 0.175)]), Vector3(0, -0.29, 0), "gold", 9 if s.low else 14)
+	if s.low: return
+	s.tube(PackedVector3Array([Vector3(0, -0.20, 0), Vector3(0, -0.33, 0)]), 0.006, "dark", 4)                 # the clapper, and a leaf of brass on it to catch the wind
+	s.turned(PackedVector2Array([Vector2(0, 0), Vector2(0.018, 0.012), Vector2(0.018, 0.028), Vector2(0, 0.04)]), Vector3(0, -0.325, 0), "gold", 7)
+	s.box(Vector3(0.085, 0.10, 0.006), Vector3(0, -0.40, 0), "gold", Basis(Vector3.BACK, PI * 0.25))
+
+
+## Wind chimes: brass tubes round a wooden ring, a clapper in the middle, and a sail under it.
+static func _hanging_chime(s, _size: Vector3, _r, look) -> void:
+	var top := -0.20
+	s.turned(PackedVector2Array([Vector2(0.03, 0), Vector2(0.125, 0.004), Vector2(0.125, 0.026), Vector2(0.03, 0.032)]), Vector3(0, top, 0), "wood", 8 if s.low else 16)
+	for k in 3:
+		var a := TAU * k / 3.0; s.tube(PackedVector3Array([Vector3.ZERO, Vector3(sin(a) * 0.10, top + 0.02, cos(a) * 0.10)]), 0.005, "rope", 3)
+	for k in (3 if s.low else 7):
+		var a := TAU * k / (3.0 if s.low else 7.0); var at := Vector3(sin(a) * 0.095, top - 0.06, cos(a) * 0.095); var long := 0.26 + 0.045 * k
+		s.tube(PackedVector3Array([at + Vector3(0, 0.06, 0), at]), 0.004, "rope", 3); s.tube(PackedVector3Array([at, at - Vector3(0, long, 0)]), 0.017, "gold", 4 if s.low else 8)
+	if s.low: return
+	s.tube(PackedVector3Array([Vector3(0, top, 0), Vector3(0, top - 0.66, 0)]), 0.004, "rope", 3)
+	s.turned(PackedVector2Array([Vector2(0, 0), Vector2(0.052, 0.006), Vector2(0.052, 0.026), Vector2(0, 0.032)]), Vector3(0, top - 0.24, 0), "wood", 12)
+	s.box(Vector3(0.12, 0.17, 0.010), Vector3(0, top - 0.74, 0), look.get("bloom", "red_paint") if look.get("bloom", "") != "flower" else "red_paint", Basis(Vector3.BACK, PI * 0.25))
 
 
 ## Over the door: the box is the board's size.
@@ -745,7 +821,7 @@ static func _sign_board(s, size: Vector3, _r, _look) -> void:
 
 static func _sign_flag(s, size: Vector3, _r, _look) -> void:
 	s.beam(Vector3(-size.x * 0.5, size.y, -0.1), Vector3(-size.x * 0.5, size.y + 0.15, 1.0), 0.06, 0.06, "wood")
-	s.box(Vector3(0.03, 1.25, 0.62), Vector3(-size.x * 0.5, size.y - 0.55, 0.62), "cloth")
+	s.hang(size.y + 0.08, 0.0, 0.4); s.box(Vector3(0.03, 1.25, 0.62), Vector3(-size.x * 0.5, size.y - 0.55, 0.62), "cloth"); s.unhang()
 	s.box(Vector3(0.05, 0.06, 0.7), Vector3(-size.x * 0.5, size.y + 0.08, 0.62), "wood")
 	s.socket("sign", Vector3(-size.x * 0.5, size.y - 0.55, 0.62))
 
@@ -794,23 +870,23 @@ static func _chimney_pipe(s, size: Vector3, _r, _look) -> void:
 
 static func _yard_barrels(s, _size: Vector3, r, _look) -> void:
 	for k in 3:
-		var foot = Vector3(k * 0.62 - 0.6, 0, r.randf_range(-0.15, 0.15))
+		var foot = Vector3(k * 0.62 - 0.6, 0, r.randf_range(-0.15, 0.15)); s.loosen("wood")
 		s.turned(PackedVector2Array([Vector2(0.23, 0), Vector2(0.29, 0.2), Vector2(0.3, 0.38), Vector2(0.24, 0.72), Vector2(0, 0.72)]), foot, "door", 12)
 		if not s.low:
 			for y in [0.14, 0.54]:
 				s.turned(PackedVector2Array([Vector2(0.285, 0), Vector2(0.3, 0.05)]), foot + Vector3(0, y, 0), "dark", 12)
-		s.cushion(Vector2(0.44, 0.44), foot + Vector3(0, 0.71, 0), s.snow * 0.2)
+		s.cushion(Vector2(0.44, 0.44), foot + Vector3(0, 0.71, 0), s.snow * 0.2); s.fixed()
 	s.solid(Vector3(1.9, 0.75, 0.7), Vector3(0, 0.37, 0))
 
 
 static func _yard_crates(s, _size: Vector3, r, _look) -> void:
 	for q in [[-0.4, 0.0, 0.6], [0.3, 0.0, 0.5], [-0.3, 0.6, 0.42]]:
-		var b: float = q[2]; var turn = Basis(Vector3.UP, r.randf_range(-0.3, 0.3))
+		var b: float = q[2]; var turn = Basis(Vector3.UP, r.randf_range(-0.3, 0.3)); s.loosen("wood")
 		s.box(Vector3.ONE * b, Vector3(q[0], q[1] + b * 0.5, 0), "door", turn)
 		if not s.low:
 			for y in [0.1, 0.9]:
 				s.box(Vector3(b + 0.05, b * 0.12, b + 0.05), Vector3(q[0], q[1] + b * y, 0), "wood", turn)
-		s.cushion(Vector2(b, b) * 0.96, Vector3(q[0], q[1] + b * 0.96, 0), s.snow * 0.15, turn)
+		s.cushion(Vector2(b, b) * 0.96, Vector3(q[0], q[1] + b * 0.96, 0), s.snow * 0.15, turn); s.fixed()
 	s.solid(Vector3(1.4, 1.0, 0.65), Vector3(-0.05, 0.5, 0))
 
 
@@ -842,9 +918,9 @@ static func _yard_firewood(s, _size: Vector3, r, _look) -> void:
 
 static func _yard_jars(s, _size: Vector3, r, _look) -> void:
 	for k in 4:
-		var j = r.randf_range(0.75, 1.25)
+		var j = r.randf_range(0.75, 1.25); s.loosen("clay")
 		s.turned(PackedVector2Array([Vector2(0.14, 0) * j, Vector2(0.27, 0.2) * j, Vector2(0.26, 0.42) * j, Vector2(0.13, 0.56) * j, Vector2(0.16, 0.62) * j, Vector2(0, 0.62) * j]),
-			Vector3(k * 0.5 - 0.75, 0, r.randf_range(-0.2, 0.2)), "jar", 12)
+			Vector3(k * 0.5 - 0.75, 0, r.randf_range(-0.2, 0.2)), "jar", 12); s.fixed()
 	s.solid(Vector3(2.0, 0.6, 0.6), Vector3(0, 0.3, 0))
 
 
@@ -867,7 +943,7 @@ static func _plant_bamboo_pot(s, size: Vector3, r, _look) -> void:
 		for j in 6:
 			var t := j / 5.0
 			pts.append(foot + Vector3(0, tall * t, 0) + lean * t * t)
-		s.tube(pts, 0.017, "leaf2", 5)
+		s.grow(0.3); s.tube(pts, 0.017, "leaf2", 5); s.unhang()
 		for j in 13:
 			var t = r.randf_range(0.35, 1.0); var from: Vector3 = pts[int(t * 5.0)].lerp(pts[mini(5, int(t * 5.0) + 1)], fposmod(t * 5.0, 1.0)); var a = r.randf() * TAU
 			s.leaf(from, from + Vector3(cos(a) * 0.24, r.randf_range(-0.16, 0.06), sin(a) * 0.24), 0.055)
@@ -889,22 +965,38 @@ static func _plant_bonsai(s, size: Vector3, r, _look) -> void:
 
 
 static func _plant_shrub(s, size: Vector3, r, _look) -> void:
-	for k in 3:
-		var wide: float = size.x * [0.42, 0.33, 0.27][k]; var mid := Vector3([0.0, 0.42, -0.36][k] * size.x, wide * 0.72, [0.0, 0.16, 0.2][k] * size.x)
-		_foliage(s, mid, Vector3(wide, wide * 0.8, wide), 14 if s.low else 95, 0.12, r, 0.0 if s.snow > 0.05 else 0.09)
-		s.cushion(Vector2(wide, wide) * 1.55, mid + Vector3(0, wide * 0.66, 0), s.snow * 0.24)
+	for k in 4:
+		var wide: float = size.x * [0.40, 0.31, 0.27, 0.23][k]; var mid := Vector3([0.0, 0.40, -0.37, 0.10][k] * size.x, wide * [0.80, 0.70, 0.72, 0.66][k], [0.0, 0.15, 0.18, 0.40][k] * size.x)
+		_foliage(s, mid, Vector3(wide, wide * [0.92, 0.80, 0.85, 0.75][k], wide), 14 if s.low else 74 - k * 8, 0.13, r, 0.0 if s.snow > 0.05 else 0.09)
+		s.cushion(Vector2(wide, wide) * 1.42, mid + Vector3(0, wide * [0.74, 0.62, 0.66, 0.58][k], 0), s.snow * 0.24)
 
 
-# leaves all over an egg-shaped clump
+# leaves all over an egg-shaped clump: dark in the middle, a spray of two or three at the end of every twig
 static func _foliage(s, mid: Vector3, size: Vector3, many: int, long: float, r, flowers := 0.0) -> void:
 	if s.low:
 		long *= 2.6
 	else:
-		s.turned(PackedVector2Array([Vector2(size.x * 0.4, -size.y * 0.6), Vector2(size.x * 0.72, 0), Vector2(size.x * 0.5, size.y * 0.55), Vector2(0, size.y * 0.75)]), mid, "leaf", 8)
+		s.grow(); s.turned(PackedVector2Array([Vector2(size.x * 0.32, -size.y * 0.66), Vector2(size.x * 0.66, -size.y * 0.1), Vector2(size.x * 0.58, size.y * 0.35), Vector2(size.x * 0.32, size.y * 0.62), Vector2(0, size.y * 0.70)]), mid, "leaf_dark", 9); s.unhang()
 	for k in many:
-		var a: float = r.randf() * TAU; var h: float = r.randf_range(-0.7, 1.0); var ring := sqrt(1.0 - h * h * 0.96)
-		var out := Vector3(cos(a) * ring, h, sin(a) * ring); var from := mid + out * size * 0.8
-		s.leaf(from, from + (out + Vector3(r.randf_range(-0.5, 0.5), 0.35, r.randf_range(-0.5, 0.5))) * long, long * 0.42, "flower" if r.randf() < flowers else ("leaf2" if r.randf() < 0.25 else "leaf"))
+		var h: float = -0.75 + 1.72 * (k + r.randf()) / many; var a: float = k * 2.39996 + r.randf_range(-0.35, 0.35); var ring := sqrt(maxf(0.0, 1.0 - h * h * 0.96))      # (spread evenly, not in clots)
+		var out := Vector3(cos(a) * ring, h, sin(a) * ring); var deep: float = r.randf_range(0.70, 0.98); var from := mid + out * size * deep; var c: String = "flower" if r.randf() < flowers else "leaf2" if r.randf() < 0.22 else "leaf"
+		var tip := (out + Vector3(r.randf_range(-0.5, 0.5), 0.30, r.randf_range(-0.5, 0.5))).normalized(); var across := tip.cross(Vector3.UP).normalized() * 0.62
+		for e in ([0.0] if s.low else [-1.0, 0.0, 1.0]):
+			var way: Vector3 = tip + across * e - Vector3(0, 0.16 * absf(e), 0); s.leaf(from, from + way * long * (1.0 if e == 0.0 else 0.78), long * 0.46, c)
+
+
+## Round and round a post, from the ground up: the box is the post's.
+static func _vine_twining(s, size: Vector3, r, look) -> void:
+	var rad := size.x * 0.5 + 0.02; var turns := 2.6; var from: float = r.randf() * TAU; var n := 10 if s.low else 44; var white: bool = look.get("snow", 0.0) > 0.05
+	for stem in (1 if s.low else 2):
+		var pts := PackedVector3Array(); var top: float = size.y * (0.92 if stem == 0 else r.randf_range(0.45, 0.7))
+		for i in n + 1:
+			var t := float(i) / n; var a: float = from + stem * 2.6 + (turns * TAU * t) * (1.0 if stem == 0 else -0.8); pts.append(Vector3(sin(a) * rad, top * t, cos(a) * rad))
+		s.tube(pts, 0.020, "bark", 4)
+		for i in (n * 1 if s.low else n * 3):
+			var at: Vector3 = pts[mini(n, i * n / (n * 1 if s.low else n * 3))]; var out := Vector3(at.x, 0, at.z).normalized(); var big: float = (0.12 if not s.low else 0.3) * r.randf_range(0.7, 1.25); var side: Vector3 = out.cross(Vector3.UP) * r.randf_range(-0.8, 0.8)
+			var base := at + out * 0.015 + Vector3(0, r.randf_range(-0.06, 0.06), 0)
+			s.leaf(base, base + (out * r.randf_range(0.45, 0.9) + side + Vector3(0, r.randf_range(-0.5, 0.35), 0)).normalized() * big, big * 0.62, ("leaf" if i % 4 else "leaf2") if i % 9 or white else look.get("bloom", "flower"))
 
 
 ## Up the wall and along under the eaves. The box is the bit of wall it has, facing +Z.
@@ -991,21 +1083,22 @@ static func _sill_bamboo_pots(s, size: Vector3, r, _look) -> void:
 static func _shingle_hung(s, size: Vector3, _r, look) -> void:
 	s.beam(Vector3(0, size.y, 0), Vector3(0, size.y, 0.98), 0.05, 0.05, "wood")
 	s.beam(Vector3(0, size.y - 0.32, 0.02), Vector3(0, size.y, 0.4), 0.035, 0.035, "wood")
-	var was: Transform3D = s.at; var mid := Vector3(0, size.y - 0.45, 0.58)
+	var was: Transform3D = s.at; var mid := Vector3(0, size.y - 0.45, 0.58); s.hang(size.y, 0.0, 0.22)
 	for k in [-0.22, 0.22]:
 		s.box(Vector3(0.012, 0.14, 0.012), mid + Vector3(0, 0.38, k), "dark")
 	s.box(Vector3(0.05, 0.66, 0.66), mid, "sign")
 	for k in [-1.0, 1.0]:
+		s.at = was
 		s.box(Vector3(0.065, 0.04, 0.70), mid + Vector3(0, k * 0.33, 0), "gold"); s.box(Vector3(0.065, 0.66, 0.04), mid + Vector3(0, 0, k * 0.33), "gold")
 		s.at = was * Transform3D(Basis(Vector3.UP, k * PI * 0.5), mid + Vector3(k * 0.026, 0, 0))
 		GOODS.picture(s, GOODS.TRADES.get(look.get("trade", "general"), GOODS.TRADES.general).sign, 0.58)
-	s.at = was
+	s.unhang(); s.at = was
 	s.cushion(Vector2(0.10, 0.66), mid + Vector3(0, 0.35, 0), s.snow * 0.14)
 
 
 static func _shingle_banner_down(s, size: Vector3, _r, look) -> void:
 	s.beam(Vector3(0, size.y, 0), Vector3(0, size.y + 0.05, 0.92), 0.045, 0.045, "wood")
-	s.box(Vector3(0.02, 1.35, 0.52), Vector3(0, size.y - 0.70, 0.55), "cloth")
+	s.hang(size.y, 0.0, 0.35); s.box(Vector3(0.02, 1.35, 0.52), Vector3(0, size.y - 0.70, 0.55), "cloth")
 	s.box(Vector3(0.035, 0.04, 0.58), Vector3(0, size.y - 1.38, 0.55), "wood")
 	var was: Transform3D = s.at
 	for k in [-1.0, 1.0]:
@@ -1013,7 +1106,7 @@ static func _shingle_banner_down(s, size: Vector3, _r, look) -> void:
 			s.at = was * Transform3D(Basis(Vector3.UP, k * PI * 0.5), Vector3(k * 0.012, size.y - y, 0.55))
 			if y < 0.5 or not s.low:
 				GOODS.picture(s, GOODS.TRADES.get(look.get("trade", "general"), GOODS.TRADES.general).sign, 0.42)
-	s.at = was
+	s.unhang(); s.at = was
 
 
 # ------------------------------------------------------------------ out on the street. Each about [size] big, facing +Z
@@ -1114,14 +1207,14 @@ static func _guard_drum_stones(s, _size: Vector3, _r, _look) -> void:
 
 static func _charm_firecrackers(s, size: Vector3, r, _look) -> void:
 	for k in [-1.0, 1.0]:
-		var x: float = k * (size.x * 0.5 - 0.1); var top := minf(size.y - 0.35, 2.4)
+		var x: float = k * (size.x * 0.5 - 0.1); var top := minf(size.y - 0.35, 2.4); s.hang(top, 0.0, 0.3)
 		s.box(Vector3(0.16, 0.10, 0.10), Vector3(x, top, 0.07), "gold")
 		for j in (3 if s.low else 22):
 			var y: float = top - 0.09 - 1.15 * j / (3.0 if s.low else 22.0); var side := -1.0 if j % 2 else 1.0
 			s.beam(Vector3(x, y, 0.07), Vector3(x + side * 0.085, y - 0.055, 0.07 + r.randf_range(-0.02, 0.05)), 0.032 if not s.low else 0.12, 0.032 if not s.low else 0.3, "red_paint")
 			if j % 6 == 0 and not s.low:
 				s.box(Vector3(0.03, 0.03, 0.03), Vector3(x, y, 0.09), "gold")
-		s.box(Vector3(0.09, 0.09, 0.05), Vector3(x, top - 1.32, 0.07), "red_paint", Basis(Vector3.BACK, PI * 0.25))
+		s.box(Vector3(0.09, 0.09, 0.05), Vector3(x, top - 1.32, 0.07), "red_paint", Basis(Vector3.BACK, PI * 0.25)); s.unhang()
 
 
 # ------------------------------------------------------------------ made for hooves, paws, horns and tails
@@ -1291,21 +1384,29 @@ static func _door_stable(s, size: Vector3, r, look) -> void:
 	s.stand(Vector3(wide, size.y - tall, size.z), Vector3(0, tall, 0), "wall"); s.box(Vector3(wide + 0.24, 0.14, size.z + 0.1), Vector3(0, tall, 0), "wood")
 	s.socket("door", Vector3(0, 0, 0.8))
 	var was: Transform3D = s.at; var inside: bool = look.get("walk_in", false)
-	if inside:                                                         # both halves folded back, so you can get in
+	var ajar: float = look.get("ajar", 0.0); var leaf := Transform3D.IDENTITY; var drawn := {}; var out: bool = s.open; s.open = out and not inside
+	if inside:                                                         # a top half and a bottom half, on the same hinges
 		for k in [-1.0, 1.0]: s.solid(Vector3((size.x - wide) * 0.5, size.y, size.z), Vector3(k * (size.x + wide) * 0.25, size.y * 0.5, 0))
-		s.at = was * Transform3D(Basis(Vector3.UP, PI + 0.25), Vector3(-wide * 0.5 - 0.02, 0, 0.16)) * Transform3D(Basis.IDENTITY, Vector3(wide * 0.5, 0, 0))
+		s.take(AABB(Vector3(-wide * 0.5, 0, -wide), Vector3(wide, tall, wide * 2.0)), "door")
+		leaf = Transform3D(Basis.IDENTITY, Vector3(-wide * 0.5 + 0.05, 0.02, 0)); s.at = was * leaf * Transform3D(Basis(Vector3.UP, ajar if s.low else 0.0), Vector3(0, 0, 0)); drawn = s.begin()
+		s.at = s.at * Transform3D(Basis.IDENTITY, Vector3(wide * 0.5 - 0.05, 0, 0))
 	else:
 		s.stand(Vector3(wide - 0.1, tall * 0.52, 0.03), Vector3(0, tall * 0.47, -0.30), "dark"); s.solid(size, Vector3(0, size.y * 0.5, 0))
-	s.stand(Vector3(wide - 0.1, tall * 0.46, 0.08), Vector3(0, 0, 0.02), "door"); s.box(Vector3(wide, 0.06, 0.16), Vector3(0, tall * 0.47, 0.04), "wood")
+	s.stand(Vector3(wide - 0.1, tall * 0.46, 0.08), Vector3(0, 0, 0.0 if inside else 0.02), "door"); s.box(Vector3(wide - (0.1 if inside else 0.0), 0.06, 0.16), Vector3(0, tall * 0.47, 0.0 if inside else 0.04), "wood")
 	if s.low:
-		s.at = was
+		s.at = was; s.open = out
 		return
 	for k in [-1.0, 1.0]:
 		s.beam(Vector3(k * (wide * 0.5 - 0.1), 0.06, 0.07), Vector3(0, tall * 0.42, 0.07), 0.07, 0.03, "wood")
-	s.at = was                                                         # the top half, folded back against the wall
-	s.at = was * Transform3D(Basis(Vector3.UP, -0.22), Vector3(wide * 0.5 + 0.06, tall * 0.50, 0.14))
-	s.stand(Vector3(wide * 0.5, tall * 0.47, 0.05), Vector3(wide * 0.25, 0, 0), "door")
-	s.at = was
+	if inside:
+		s.at = was * leaf; s.door(drawn, wide - 0.1, tall * 0.5, ajar)
+		s.at = was * leaf * Transform3D(Basis.IDENTITY, Vector3(0, tall * 0.51, 0)); drawn = s.begin(); s.stand(Vector3(wide - 0.1, tall * 0.46, 0.06), Vector3(wide * 0.5 - 0.05, 0, 0), "door")
+		for y in [0.10, 0.82]: s.box(Vector3(wide - 0.12, 0.08, 0.10), Vector3(wide * 0.5 - 0.05, tall * 0.46 * y, 0), "wood")
+		s.door(drawn, wide - 0.1, tall * 0.46, 1.1 if ajar < 0.6 else ajar)
+	else:                                                              # the top half, folded back against the wall
+		s.at = was * Transform3D(Basis(Vector3.UP, -0.22), Vector3(wide * 0.5 + 0.06, tall * 0.50, 0.14))
+		s.stand(Vector3(wide * 0.5, tall * 0.47, 0.05), Vector3(wide * 0.25, 0, 0), "door")
+	s.at = was; s.open = out
 	for k in (0 if inside else 5):                                                        # chewed, along the top. Everybody does it
 		s.box(Vector3(0.05 + 0.04 * r.randf(), 0.03, 0.17), Vector3(r.randf_range(-0.4, 0.4) * wide, tall * 0.505, 0.04), "straw", Basis(Vector3.UP, r.randf() - 0.5))
 	var horn := PackedVector3Array()                                   # a horseshoe, the right way up
@@ -1791,7 +1892,7 @@ static func _strung_lanterns(s, size: Vector3, r, look) -> void:
 	for i in n:
 		var u := (i + 0.5) / n; var p: Vector3 = at.call(u); _give(s, p, u, 0.4); var b: float = r.randf_range(0.5, 0.72) if i % 3 else r.randf_range(0.75, 0.95)
 		s.at = was * Transform3D(Basis.from_scale(Vector3.ONE * b), p)
-		_hanging_round_lantern(s, Vector3.ONE, r, look.merged({"lantern": "red_lantern" if (i + r.randi() % 2) % 3 else "lantern"}, true))
+		s.loosen("lantern"); _hanging_round_lantern(s, Vector3.ONE, r, look.merged({"lantern": "red_lantern" if (i + r.randi() % 2) % 3 else "lantern"}, true)); s.fixed()
 	s.at = was
 
 
@@ -1872,14 +1973,14 @@ static func _strung_washing(s, size: Vector3, r, _look) -> void:
 
 static func _drape_blanket(s, size: Vector3, r, _look) -> void:
 	var w: float = minf(size.x * 0.8, r.randf_range(0.7, 1.2)); var c: String = ["cloth", "cloth_blue", "straw", "pink_paint", "cloth_green"][r.randi() % 5]; var long: float = r.randf_range(0.6, 0.95)
-	s.box(Vector3(w, long, 0.03), Vector3(0, size.y + 0.05 - long * 0.5, 0.10), c); s.box(Vector3(w, 0.03, 0.2), Vector3(0, size.y + 0.05, 0), c); s.box(Vector3(w, long * 0.4, 0.03), Vector3(0, size.y + 0.05 - long * 0.2, -0.10), c)
+	s.hang(size.y, 0.0, 0.3); s.box(Vector3(w, long, 0.03), Vector3(0, size.y + 0.05 - long * 0.5, 0.10), c); s.box(Vector3(w, 0.03, 0.2), Vector3(0, size.y + 0.05, 0), c); s.box(Vector3(w, long * 0.4, 0.03), Vector3(0, size.y + 0.05 - long * 0.2, -0.10), c)
 	for k in (0 if s.low else 3): s.box(Vector3(w + 0.004, 0.05, 0.036), Vector3(0, size.y - long * (0.25 + 0.27 * k), 0.10), "cream" if k % 2 else "dark")
 	for k in (0 if s.low else 8): s.leaf(Vector3((k / 7.0 - 0.5) * w * 0.96, size.y + 0.05 - long, 0.10), Vector3((k / 7.0 - 0.5) * w * 0.96, size.y - 0.04 - long, 0.10), 0.02, "cream")
 
 
 static func _drape_banner(s, size: Vector3, r, look) -> void:
 	var w := minf(size.x * 0.6, 0.62); var long: float = r.randf_range(1.4, 2.1); var c: String = ["cloth", "cloth_blue", "cloth_green"][r.randi() % 3]
-	s.box(Vector3(w + 0.12, 0.05, 0.05), Vector3(0, size.y, 0.12), "wood"); s.box(Vector3(w, long, 0.02), Vector3(0, size.y - long * 0.5, 0.13), c)
+	s.box(Vector3(w + 0.12, 0.05, 0.05), Vector3(0, size.y, 0.12), "wood"); s.hang(size.y, 0.0, 0.35); s.box(Vector3(w, long, 0.02), Vector3(0, size.y - long * 0.5, 0.13), c)
 	for k in [1.0, -1.0]: s.tri(Vector3(-w * 0.5 * k, size.y - long, 0.13), Vector3(0, size.y - long - 0.22, 0.13), Vector3(w * 0.5 * k, size.y - long, 0.13), c)
 	if s.low: return
 	for x in [-0.45, 0.45]: s.box(Vector3(0.03, long, 0.026), Vector3(x * w, size.y - long * 0.5, 0.13), "gold")
@@ -1892,7 +1993,7 @@ static func _drape_rope_coil(s, size: Vector3, r, _look) -> void:
 		var loop := PackedVector3Array(); var big: float = r.randf_range(0.17, 0.22)
 		for k in 13: var a := TAU * k / 12.0; loop.append(Vector3(sin(a) * big * 0.7, size.y - big * 1.3 + cos(a) * big * 1.4, 0.10 + j * 0.03))
 		s.tube(loop, 0.02 if not s.low else 0.05, "rope", 5)
-	s.tube(PackedVector3Array([Vector3(0.1, size.y - 0.3, 0.12), Vector3(0.13, size.y - 0.9, 0.11), Vector3(0.10, size.y - 1.4, 0.12)]), 0.018, "rope", 4)
+	s.hang(size.y - 0.3, 0.0, 0.4); s.tube(PackedVector3Array([Vector3(0.1, size.y - 0.3, 0.12), Vector3(0.13, size.y - 0.9, 0.11), Vector3(0.10, size.y - 1.4, 0.12)]), 0.018, "rope", 4)
 
 
 static func _hanging_rope_tassel(s, _size: Vector3, r, _look) -> void:
@@ -1930,10 +2031,10 @@ static func _room_nest(s, _size: Vector3, r, _look) -> void:
 	s.box(Vector3(0.9, 0.05, 0.7), Vector3(0.12, 0.22, 0.12), ["cloth", "cloth_blue", "pink_paint"][r.randi() % 3], Basis(Vector3.UP, 0.4)); s.socket("bed", Vector3(0, 0.3, 0))
 
 
-static func _room_stove(s, _size: Vector3, _r, _look) -> void:
+static func _room_stove(s, _size: Vector3, _r, look) -> void:
 	s.stand(Vector3(1.2, 0.66, 0.7), Vector3.ZERO, "brick"); s.stand(Vector3(1.28, 0.07, 0.78), Vector3(0, 0.66, 0), "trim_stone"); s.box(Vector3(0.36, 0.28, 0.03), Vector3(0, 0.28, 0.35), "red_lantern"); s.solid(Vector3(1.28, 0.8, 0.78), Vector3(0, 0.4, 0))
-	for x in [-0.3, 0.3]: s.turned(PackedVector2Array([Vector2(0.10, 0), Vector2(0.23, 0.10), Vector2(0.25, 0.20), Vector2(0.21, 0.20), Vector2(0.19, 0.14), Vector2(0, 0.14)]), Vector3(x, 0.72, 0), "dark", 12)
-	s.stand(Vector3(0.30, 2.2, 0.30), Vector3(0.42, 0.7, -0.3), "brick"); s.socket("cook", Vector3(0, 0, 0.9))
+	for x in [-0.36, 0.06]: s.turned(PackedVector2Array([Vector2(0.10, 0), Vector2(0.19, 0.10), Vector2(0.21, 0.20), Vector2(0.17, 0.20), Vector2(0.15, 0.14), Vector2(0, 0.14)]), Vector3(x, 0.72, 0), "dark", 12)
+	s.stand(Vector3(0.30, look.get("ceiling", 2.8) - 0.74, 0.30), Vector3(0.44, 0.7, -0.10), "brick"); s.socket("cook", Vector3(0, 0, 0.9))
 
 
 static func _room_casks(s, _size: Vector3, _r, _look) -> void:

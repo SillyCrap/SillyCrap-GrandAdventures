@@ -9,6 +9,7 @@ var at := Transform3D.IDENTITY:      # where the next piece goes...
 var home := Transform3D.IDENTITY:    # ...in the wing being built (an L-shaped house is two of them)
 	set(v): home = v; _now = v * at
 var _now := Transform3D.IDENTITY
+var watch = null                      # (tests: every piece drawn, and the box it fills)
 var low := false                     # building the far-off version: leave out whatever nobody could see from there
 var snow := 0.0                      # how much is lying (0..1)
 var lumps := FastNoiseLite.new()     # where it's lying thicker
@@ -24,6 +25,16 @@ var levels: Array = []               # every floor above the ground: where a bri
 var ties: Array[Vector3] = []        # where a rope could be tied
 var route := PackedVector3Array()    # the way in and up through every floor, a step at a time
 var sockets := {}                    # named spots, for whoever placed the building: "door", "counter", "chimney"...
+
+var loose: Array = []                # what can come off: {id, kind, at, size, finish...} (building_body.gd does the breaking)
+const MOST := 510                    # (as many as the shader keeps track of)
+var _id := 0                         # the loose thing being drawn, 0 if it's part of the building
+var _was := {}
+var _nest := 0
+var _hung := Vector3.ZERO            # what's being drawn hangs from here: (height, how much it gives there, and more for each metre down)
+var _hangs := false
+var alive := false                   # what's being drawn grows: its leaves stir in the wind, and give when somebody pushes through
+var root := 0.0                      # (from this height up)
 
 var _v := {}                         # finish -> its corners
 var _n := {}
@@ -47,9 +58,13 @@ func another() -> void:
 
 func _rest(finish: String, points: PackedVector3Array) -> void:
 	var m: PackedVector2Array = _more[finish]; var d: PackedFloat32Array = _dice[finish]
-	var o := 0.5 if open else 0.0
-	for p in points:
-		m.append(Vector2(o, clampf((p.y - floor_y) / storey, -1.0, 2.0))); d.append(_d)
+	var o := (0.5 if open else 0.0) + 32.0 * _id
+	if _hangs:
+		for p in points:
+			m.append(Vector2(o, 10.0 + clampf(_hung.y + _hung.z * (_hung.x - p.y), 0.0, 3.0 if _hung.z >= 0.0 else 0.6))); d.append(_d)
+	else:
+		for p in points:
+			m.append(Vector2(o, clampf((p.y - floor_y) / storey, -1.0, 2.0))); d.append(_d)
 	_more[finish] = m; _dice[finish] = d
 
 
@@ -216,7 +231,8 @@ func post(foot: Vector3, high: float, radius: float, finish: String, sides := 12
 
 ## A curved sheet: [rows] of points, each row the same length, facing up out of (along the row) x (up the rows).
 ## [lay]: the same shape as [rows], where each point is on the finish (metres; tiles want columns across). Else measured.
-func sheet(rows: Array, finish: String, flip := false, lay := []) -> void:
+## [ids]: which loose patch each point belongs to, if any (patch()).
+func sheet(rows: Array, finish: String, flip := false, lay := [], ids := []) -> void:
 	_to(finish); another()
 	var h := rows.size(); var w: int = rows[0].size()
 	var normals := []
@@ -254,13 +270,28 @@ func sheet(rows: Array, finish: String, flip := false, lay := []) -> void:
 				uv.append_array(PackedVector2Array([lay[j][i], lay[j + 1][i + 1], lay[j][i + 1], lay[j][i], lay[j + 1][i], lay[j + 1][i + 1]]))
 	_v[finish] = v; _n[finish] = nn; _uv[finish] = uv
 	_rest(finish, v.slice(first))
+	if not ids.is_empty():
+		var m: PackedVector2Array = _more[finish]; var k := first
+		for j in h - 1:
+			for i in w - 1:
+				var a: int = ids[j][i]; var b: int = ids[j][i + 1]; var c: int = ids[j + 1][i + 1]; var d: int = ids[j + 1][i]
+				for q in ([a, b, c, a, c, d] if flip else [a, c, b, a, d, c]): m[k].x = fposmod(m[k].x, 32.0) + 32.0 * q; k += 1
+		_more[finish] = m
 
 
-## A bendy tube through [points], [radius] thick (one number, or one for each point).
-func tube(points: PackedVector3Array, radius: Variant, finish: String, sides := 6) -> void:
+## Where a bit of loose snow goes to when it's gone: from where it's drawn ([from]) in under the tiles ([to]), along
+## [out] and down. (The shader reads this off UV: how far down, then which way and how far across.)
+func away(from: Vector3, to: Vector3, out: Vector3) -> Vector2:
+	var way := _now.basis * out; var step := floorf(fposmod(atan2(way.x, way.z) / TAU * 24.0 + 0.5, 24.0)); var gap := to - from
+	return Vector2(-gap.y, step * 4.0 + 2.0 + clampf(gap.dot(out), -1.9, 1.9))
+
+
+## A bendy tube through [points], [radius] thick (one number, or one for each point). [ids]: the loose patch each point
+## belongs to, if any; [into] is how far under the line it hides when it's gone.
+func tube(points: PackedVector3Array, radius: Variant, finish: String, sides := 6, ids := PackedInt32Array(), into := 0.0) -> void:
 	if low:
 		sides = 3
-	var rows := []
+	var rows := []; var lay := []; var whose := []
 	for i in points.size():
 		var along := (points[mini(i + 1, points.size() - 1)] - points[maxi(i - 1, 0)]).normalized()
 		var side := along.cross(Vector3.UP)
@@ -272,7 +303,11 @@ func tube(points: PackedVector3Array, radius: Variant, finish: String, sides := 
 			var a := TAU * k / sides
 			ring.append(points[i] + (side * cos(a) + up * sin(a)) * r)
 		rows.append(ring)
-	sheet(rows, finish, true)
+		if not ids.is_empty():
+			var on := PackedVector2Array(); var its := PackedInt32Array(); var flat := Vector3(side.x, 0, side.z).normalized()
+			for q in ring: on.append(away(q, points[i] - Vector3(0, into, 0), flat)); its.append(ids[i])
+			lay.append(on); whose.append(its)
+	sheet(rows, finish, true, lay, whose)
 
 
 ## A whole model (a .glb you dropped in, or any scene), as it stands. It keeps its own materials, unless [dress]
@@ -323,28 +358,72 @@ func cushion(size: Vector2, mid: Vector3, deep: float, turn := Basis.IDENTITY) -
 	var nx := clampi(int(size.x / 0.28), 3, 14); var nz := clampi(int(size.y / 0.28), 3, 14)
 	if low:
 		nx = 2; nz = 2
-	var rows := []
+	var rows := []; var lay := []; var ids := []; var its := 0
+	if alive and not low:                                                 # on a plant: it comes off when the plant's shaken
+		var top := _now * (mid + Vector3(0, deep * 0.5, 0)); its = patch({"kind": "snow", "bush": true, "at": top, "eave": top, "deep": deep * 0.8, "down": Vector3(0, -1, 0), "size": size, "row": 3, "on": _id})
 	for j in nz + 1:
-		var line := PackedVector3Array(); var z := float(j) / nz * 2.0 - 1.0
+		var line := PackedVector3Array(); var z := float(j) / nz * 2.0 - 1.0; var on := PackedVector2Array(); var whose := PackedInt32Array()
 		for i in nx + 1:
 			var x := float(i) / nx * 2.0 - 1.0
 			var round_ := (1.0 - pow(absf(x), 5.0)) * (1.0 - pow(absf(z), 5.0))
 			var lump := 0.75 + 0.5 * sin(x * 5.1 + mid.x * 3.0 + mid.y) * sin(z * 4.3 + mid.z * 2.0 + mid.x)
 			line.append(mid + turn * Vector3(x * size.x * 0.5, deep * round_ * lump - 0.015 * (1.0 - round_), -z * size.y * 0.5))
+			if its > 0: on.append(Vector2(line[-1].y - mid.y + 0.08, 2.0)); whose.append(its)
 		rows.append(line)
-	sheet(rows, "snow")
+		if its > 0: lay.append(on); ids.append(whose)
+	sheet(rows, "snow", false, lay, ids)
 
 
 ## A leaf, seen from both sides: from [foot] to [tip], [wide] across.
 func leaf(foot: Vector3, tip: Vector3, wide: float, finish := "leaf") -> void:
 	another()
+	var still := alive and not _hangs
+	if still: _hangs = true; _hung = Vector3(root, 0.10, -0.42)
 	var along := tip - foot; var side := along.cross(Vector3(0.3, 1.0, 0.2)).normalized() * wide * 0.5; var mid := foot + along * 0.45 + Vector3(0, wide * 0.12, 0)
 	quad(foot, mid + side, tip, mid - side, finish); quad(foot, mid - side, tip, mid + side, finish)
+	if still: _hangs = false
 
 
-## You can't walk through here.
-func solid(size: Vector3, mid: Vector3) -> void:
-	solids.append([_now * Transform3D(Basis.IDENTITY, mid), size])
+## What follows is a stem: rooted at the bottom, and giving more the higher it goes. Call unhang() after.
+func grow(more := 0.42) -> void:
+	_hangs = true; _hung = Vector3(root, 0.0, -more)
+
+
+## Whatever's been drawn since [was] and would go through a post goes round it.
+func wrap(was: Dictionary) -> void:
+	var posts := taken.filter(func(t): return t[1] == "post")
+	for f in _v:
+		var v: PackedVector3Array = _v[f]; var changed := false
+		for i in range(was.f.get(f, 0), v.size()):
+			for t in posts:
+				var b: AABB = t[0]
+				if not b.has_point(v[i]): continue
+				var mid := b.get_center(); var out := Vector2(v[i].x - mid.x, v[i].z - mid.z); var r := b.size.x * 0.5
+				if out.length() < r: out = (out.normalized() if out.length() > 0.001 else Vector2(0, 1)) * (r + 0.01); v[i] = Vector3(mid.x + out.x, v[i].y, mid.z + out.y); changed = true
+		if changed: _v[f] = v
+
+
+## You can't walk through here. [until]: the loose thing that has to be gone before you can.
+func solid(size: Vector3, mid: Vector3, until := 0) -> void:
+	solids.append([_now * Transform3D(Basis.IDENTITY, mid), size] if until == 0 else [_now * Transform3D(Basis.IDENTITY, mid), size, until])
+
+
+## A pane in a window, seen from both sides: it cracks from wherever it's hit, then goes, all but what's stuck in the
+## frame. (UV says how far across and up it is, -1 to 1; + 4 if it's a round one.) Its number, or 0.
+func pane(size: Vector2, mid: Vector3, finish: String, round_ := false) -> int:
+	if low:
+		box(Vector3(size.x, size.y, 0.02), mid, finish)
+		return 0
+	loosen("glass"); var its := _id; another()
+	var o := Vector2(4, 4) if round_ else Vector2.ZERO; var x := Vector3(size.x * 0.5, 0, 0); var y := Vector3(0, size.y * 0.5, 0)
+	for side in [1.0, -1.0]:
+		quad(mid - x * side - y, mid + x * side - y, mid + x * side + y, mid - x * side + y, finish)
+		var uv: PackedVector2Array = _uv[finish]; var v: PackedVector3Array = _v[finish]; var back := (_now * Transform3D(Basis.IDENTITY, mid)).affine_inverse()
+		for i in range(v.size() - 6, v.size()):
+			var q := back * v[i]; uv[i] = Vector2(signf(q.x), signf(q.y)) + o
+		_uv[finish] = uv
+	fixed()
+	return its
 
 
 ## A slope you can walk up, from [a] (the bottom, in the middle) to [b], [wide] across.
@@ -369,10 +448,128 @@ func tie(place: Vector3) -> void:
 	ties.append(_now * place)
 
 
-## What follows hangs from [top] and swings: [give] at the top, and [more] for every metre below it. (Only things made
-## with a swaying surface: strings of lanterns and so on.)
+## What follows hangs from [top] and swings in the wind and when somebody barges past: [give] at the top, and [more] for
+## every metre below it. Call unhang() after.
 func hang(top: float, give: float, more := 0.5) -> void:
-	storey = -1.0 / more; floor_y = top + give / more
+	_hangs = true; _hung = Vector3((_now * Vector3(0, top, 0)).y, give, more)
+
+
+## How far above where we're drawing the roof is, to hang something from it: 0 if there's none within [most] metres.
+var slopes := []                     # every slope of roof so far: [a, b, c, d, a way back to flat] (building_maker.gd, _slope)
+func over(most := 1.5) -> float:
+	var here := _now.origin; var best := most + 1.0
+	for q in slopes:
+		var a: Vector3 = q[0]; var b: Vector3 = q[1]; var c: Vector3 = q[2]; var d: Vector3 = q[3]
+		var along := b - a; var wide := along.length(); along /= wide; var up := along.cross(Vector3.UP) * -1.0; var from := here - a; from.y = 0.0
+		var long := absf((d - a).dot(up)); var t := from.dot(up) / maxf(long, 0.01)
+		if t < 0.0 or t > 1.0: continue
+		var left := (d - a).dot(along) * t; var right := lerpf(wide, (c - a).dot(along), t); var x := from.dot(along)
+		if x < left or x > right: continue
+		var y: float = q[4].call(clampf((x - left) / maxf(right - left, 0.01), 0.0, 1.0), t).y - here.y - 0.13
+		if y > 0.0: best = minf(best, y)
+	return best if best <= most else 0.0
+
+
+func unhang() -> void:
+	_hangs = false
+
+
+## What follows can come off in one go: [kind] is what it's made of ("glass", "clay", "wood", "lantern", "cloth", "leaf"),
+## which decides how hard it is to break and what the bits look like. Finish with fixed().
+func loosen(kind: String, about := {}) -> void:
+	_nest += 1
+	if low or _nest > 1 or loose.size() >= MOST:                       # (part of something bigger that comes off whole)
+		return
+	_id = loose.size() + 1; _was = {"kind": kind, "about": about}
+	for f in _v: _was[f] = _v[f].size()
+
+
+func fixed() -> void:
+	_nest -= 1
+	if _id == 0 or _nest > 0:
+		return
+	var box := AABB(); var first := true; var most := 0; var finish := "wood"
+	for f in _v:
+		var v: PackedVector3Array = _v[f]; var from: int = _was.get(f, 0)
+		for i in range(from, v.size()):
+			if first: box = AABB(v[i], Vector3.ZERO); first = false
+			else: box = box.expand(v[i])
+		if v.size() - from > most and not f in ["snow", "ice"]: most = v.size() - from; finish = f
+	loose.append({"id": _id, "kind": _was.kind, "box": box, "finish": finish, "out": _now.basis.z.normalized()})
+	loose[-1].merge(_was.about); _id = 0
+
+
+## A patch of snow (or anything else that slides) with an id of its own, for sheet()'s [ids].
+func patch(about: Dictionary) -> int:
+	if low or loose.size() >= MOST:
+		return 0
+	about["id"] = loose.size() + 1; loose.append(about)
+	return about.id
+
+
+## What's been drawn since [was] (begin()) is a door leaf: hinged at the origin of where it was drawn, [wide] along +x, and
+## hanging at [rest] radians. It's taken out of the building and hung as a thing of its own (swing_door.gd).
+var doors := []
+
+func door(was: Dictionary, wide: float, high: float, rest: float) -> void:
+	var leaf = get_script().new(); var back := _now.affine_inverse(); var turn := back.basis.orthonormalized(); leaf._own = _own
+	for f in _v:
+		var n: int = was.f.get(f, 0)
+		if _v[f].size() == n: continue
+		var pick := func(from): return from[f].slice(n)
+		var v: PackedVector3Array = pick.call(_v); var m: PackedVector3Array = pick.call(_n)
+		for i in v.size(): v[i] = back * v[i]; m[i] = turn * m[i]
+		leaf._v[f] = v; leaf._n[f] = m; leaf._uv[f] = pick.call(_uv); leaf._more[f] = pick.call(_more); leaf._dice[f] = pick.call(_dice)
+	undo(was); doors.append({"leaf": leaf, "at": _now, "size": Vector2(wide, high), "rest": rest})
+
+
+## Trying things for size. begin() before drawing something; reach(that) is the box it really fills (in the building's own
+## space, whatever drew it); undo(that) takes it all back.
+func begin() -> Dictionary:
+	var was := {"solids": solids.size(), "ramps": ramps.size(), "hulls": hulls.size(), "lamps": lamps.size(), "loose": loose.size(), "sockets": sockets.duplicate(), "f": {}, "d": _d}
+	for f in _v: was.f[f] = _v[f].size()
+	return was
+
+
+func reach(was: Dictionary, seen_from := Transform3D.IDENTITY) -> AABB:
+	var by := seen_from.affine_inverse()
+	var box := AABB(); var first := true
+	for f in _v:
+		var v: PackedVector3Array = _v[f]
+		for i in range(was.f.get(f, 0), v.size()):
+			var q := by * v[i]
+			if first: box = AABB(q, Vector3.ZERO); first = false
+			else: box = box.expand(q)
+	return box
+
+
+func undo(was: Dictionary) -> void:
+	for f in _v:
+		var n: int = was.f.get(f, 0)
+		if _v[f].size() == n: continue
+		for all in [_v, _n, _uv, _more, _dice]:
+			var a = all[f]; a.resize(n); all[f] = a
+	solids.resize(was.solids); ramps.resize(was.ramps); hulls.resize(was.hulls); lamps.resize(was.lamps); loose.resize(was.loose); sockets = was.sockets; _d = was.d
+
+
+## Space that's spoken for: [box, what for]. ("post", "way" to walk through, "wall", or whatever stands there.)
+var taken: Array = []
+var chosen: Array = []               # which spot each thing ended up in (the far-off version puts them in the same ones)
+var _next := 0
+var _next_in := 0
+
+
+func take(box: AABB, what: String) -> void:
+	taken.append([_now * box, what])
+
+
+## Is there anything there already, apart from [but]? "" if not.
+func meets(box: AABB, but: Array = [], slack := 0.05) -> String:
+	for t in taken:
+		if t[1] in but: continue
+		var over: Vector3 = box.intersection(t[0]).size if box.intersects(t[0]) else Vector3.ZERO
+		if over.x > slack and over.y > slack and over.z > slack: return t[1]
+	return ""
 
 
 func socket(name: String, place: Vector3) -> void:

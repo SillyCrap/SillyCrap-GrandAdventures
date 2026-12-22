@@ -26,7 +26,7 @@ static func pick_name(trade: String, r: RandomNumberGenerator) -> String:
 static func put(s, trade: String, at: Vector3, r) -> void:
 	var sells: Array = TRADES.get(trade, TRADES.general).sells + (["lucky_cat"] if r.randf() < 0.25 else [])
 	var here = load("res://scripts/buildings/goods.gd")
-	Callable(here, "_" + sells[r.randi() % sells.size()]).call(s, at, r)
+	s.loosen("clay"); Callable(here, "_" + sells[r.randi() % sells.size()]).call(s, at, r); s.fixed()
 
 
 ## Three shelves of it, against a wall [size] wide and high, facing +Z from the origin.

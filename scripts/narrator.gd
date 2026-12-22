@@ -11,7 +11,7 @@ class_name Narrator
 ## Somewhere new is never skipped; a quip about a fall or a bonk is, if he's busy (it'd be stale by the time he got to it).
 
 const LINES := preload("res://scripts/narrator_lines.gd").LINES
-const AGAIN := {"blob1": 120.0, "blob2": 120.0, "blob3": 120.0, "blob4": 120.0, "fall": 45.0, "bonk": 40.0, "idle": 90.0, "knocked": 50.0,
+const AGAIN := {"blob1": 120.0, "blob2": 120.0, "blob3": 120.0, "blob4": 120.0, "fall": 45.0, "bonk": 40.0, "idle": 90.0, "knocked": 50.0, "doored": 70.0, "dived": 90.0,
 	"hint_map0": 1.0, "hint_map1": 1.0, "hint_map2": 1.0, "hint_summit": 1.0, "hint_far": 1.0,     # (the guide
 	"hint_nudge": 1.0, "hint_sigh": 1.0, "hint_sulk": 1.0}                                          # paces these)
 const AREAS := ["terrace", "cliff", "ice", "chasm", "summit_way", "terraces_top", "shrine", "cloud_dock", "jade_valley",
@@ -24,7 +24,7 @@ const HINT_GAP := 75.0               # and again, crosser each time, while still
 const PARTY_BEATS := ["start", "dolphin", "join", "leave", "map1", "map3", "win", "bear", "bearwin", "honey1", "nextday", "heist", "night1", "storm1",
 	"gold10", "slug_won"]
 # Only worth saying right now: skipped if he's in the middle of something.
-const QUIPS := ["fall", "bonk", "idle", "knocked", "squish3", "scoot1", "charge1", "glide1", "dolphin", "fire1"]
+const QUIPS := ["fall", "bonk", "idle", "knocked", "doored", "dived", "squish3", "scoot1", "charge1", "glide1", "dolphin", "fire1"]
 const STALE := 45.0                  # a place he didn't get round to for this long: they've moved on
 # places the map knows that he's already got a line for (or that say nothing: home, and a couple with their own scenes)
 const PLACE_BEATS := {"lantern_town": "", "jade_valley": "jade_valley", "honey_bog": "honey_bog", "bee_cave": "bee_cave",
@@ -417,6 +417,8 @@ func on_event(kind: String, p) -> void:
 		"fall": beat("fall", p)
 		"bonk": beat("bonk", p)
 		"knocked": beat("knocked", p)
+		"doored": beat("doored", p)
+		"dived": beat("dived", p)
 		"honey": beat("honey1", p)
 		"scoot": beat("scoot1", p)
 		"charge": beat("charge1", p)

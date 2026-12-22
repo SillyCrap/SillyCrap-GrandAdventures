@@ -29,6 +29,8 @@ const LINES := {
 	"join": ["And then, out of nowhere, %s turned up. Nobody was quite sure who'd invited them.", "", "Hi!"],
 	"leave": ["%s has left the adventure. Abruptly. With a bang.", "", ""],
 	"idle": ["Our heroes stood perfectly still, admiring the snow. For a very, very long time.", "Stiffles", "...are we waiting for something?"],
+	"doored": ["Our hero has been defeated... by a door.", "Stiffles", "It started it."],
+	"dived": ["There was a door. Right there. It was open.", "Larry", "Doors are for people with patience."],
 	"knocked": ["Friendship, it turns out, can be measured in head-butts.", "Larry", "Unfriended."],
 	"map1": ["A scrap of old paper, flapping in the snow. A piece of a map. Maps, as everyone knows, lead to treasure.", "Stiffles", "Or snacks!"],
 	"map3": ["The map was whole at last. And right at the top, someone had drawn a bear. A very big, very grumpy bear.", "Larry", "I hate this map."],

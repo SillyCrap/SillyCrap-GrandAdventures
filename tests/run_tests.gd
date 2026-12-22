@@ -117,6 +117,7 @@ func _run() -> void:
 		"test_trodden_paths_fill_in_only_when_it_snows",
 		"test_everyone_works_their_own_shop",
 		"test_pots_smash_and_come_back",
+		"test_a_building_takes_a_beating",
 		"test_the_map_the_cave_and_the_bear",
 		"test_honey_thief_cats",
 		"test_anime_reaction_cut_ins",
@@ -801,6 +802,42 @@ func test_the_washing_blows_in_the_wind() -> void:
 	await frames(240)
 	check(line != null and line.started, "pegged out")
 	check(line.billow() > 0.08, "billowing out (%.2f m)" % line.billow())
+
+
+## One from the building maker: jump on its roof, butt its door and get it back, and dive through its window.
+func test_a_building_takes_a_beating() -> void:
+	var up := Vector3(0, 90, 0); var ground := StaticBody3D.new(); var c := CollisionShape3D.new(); var b := BoxShape3D.new()
+	b.size = Vector3(60, 1, 60); c.shape = b; c.position.y = -0.5; ground.add_child(c); lv.add_child(ground); ground.global_position = up
+	var n: Node3D = load("res://scripts/buildings/building_maker.gd").make({"style": "house", "seed": 1, "shape": "plain", "walk_in": true, "ajar": 0.0, "porch_rail": false, "green": 0.0, "snow": 0.9,
+		"has": {"plant": false, "street": false, "yard": false, "guard": false, "vine": false}})
+	lv.add_child(n); n.global_position = up
+	var body = n.get_node("Body"); var size: Vector3 = n.get_meta("size"); park(l); await frames(4)
+	put(s, up + Vector3(1.5, size.y + 3.0, 1.2)); await frames(150)
+	check(s.is_on_floor() and s.global_position.y > up.y + 2.5, "landed on the roof (%.1f up)" % (s.global_position.y - up.y))
+	check(body.slides > 0, "and the snow went")
+	# the door
+	var doors := []
+	for d in get_nodes_in_group("swing_door"):
+		if n.is_ancestor_of(d) and d.global_basis.x.normalized().dot(Vector3.RIGHT) > 0.7: doors.append(d)
+	check(not doors.is_empty(), "it's got doors")
+	if not doors.is_empty():
+		var d = doors[0]; var mid: Vector3 = d.to_global(Vector3(d.size.x * 0.5, 0, 0)); var got := []; var heard := func(what): got.append(what)
+		s.event.connect(heard); put(s, Vector3(mid.x, up.y + 0.6, mid.z + 1.5)); await frames(20)
+		s.forced = {"move": NORTH, "action": true}; await frames(2); s.forced = {}
+		await frames(100)
+		s.event.disconnect(heard); check("doored" in got, "butted the door, and it came back at them (%s)" % [got])
+	# the window
+	var hole: CollisionShape3D
+	for k in body.panes:
+		if body.panes[k].global_basis.z.z > 0.8 and (hole == null or body.panes[k].global_position.y < hole.global_position.y): hole = body.panes[k]
+	check(hole != null, "it's got a window")
+	if hole != null:
+		var at := hole.global_position; await frames(200); var was: int = body.broken
+		put(s, Vector3(at.x, up.y + 0.6, at.z + 4.2)); await frames(60)
+		s.forced = {"move": NORTH, "action": true, "action_held": true}; await frames(30)
+		s.forced = {"move": NORTH}; await frames(8); s.forced = {"move": NORTH, "jump": true}; await frames(45); s.forced = {}; await frames(30)
+		check(body.broken > was and s.global_position.z < at.z - 0.3, "dived in through the window (%d broken, %.1f m past it)" % [body.broken - was, at.z - s.global_position.z])
+	n.queue_free(); ground.queue_free(); park(s); await frames(20)
 
 
 func test_the_walkways_are_swept_to_stone() -> void:

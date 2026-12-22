@@ -81,6 +81,7 @@ var _recovery_shake_left := 0.0
 var walter_flight := 0.0
 var _walter_from_jump := false
 var butt := 0.0
+var shoved_t := 0.0                    # caught by a door: how long till they've got their feet under them
 var squash := 0.0
 var squish_t := 0.0
 var bounced := false
@@ -1097,6 +1098,8 @@ func _physics_process(dt: float) -> void:
 		accel = 30.0
 	if squish_t > 0.0:
 		target *= 0.2
+	if shoved_t > 0.0:                                       # (sent backwards: not much they can do about it for a moment)
+		shoved_t -= dt; target *= 0.25; accel = 9.0
 	var flat := Vector2(velocity.x, velocity.z).move_toward(Vector2(target.x, target.z), accel * dt)
 	velocity.x = flat.x
 	velocity.z = flat.y
@@ -1236,6 +1239,11 @@ func _physics_process(dt: float) -> void:
 		var c := get_slide_collision(i)
 		var o := c.get_collider()
 		var head_on := c.get_normal().dot(facing) < -0.5
+		if o != null and o.has_method("trod") and c.get_normal().y > 0.35:   # up on a roof: the snow gives, and may go
+			if not was_floor and vy_before < -2.5:
+				o.landed(c.get_position(), -vy_before, 5.0 if power == "giant" else 1.6 if body_h > 1.5 else 1.0)
+			elif flat_before.length() > 0.5:
+				o.trod(c.get_position())
 		if o != null and o.has_method("get_hit") and not (o is Pet):
 			_hit_folk(o, flat_before.length())
 		elif o is Pet and c.get_normal().y > 0.6 and vy_before < -3.0:
@@ -1243,6 +1251,10 @@ func _physics_process(dt: float) -> void:
 		elif o != null and o.has_method("smash") and (o is HoneyPot or o is Smashable) and c.get_normal().y > 0.6 and vy_before < -3.0:
 			o.smash(true)                                       # stomped on it from a jump
 			velocity.y = jump_v * 0.6
+		elif not was_floor and head_on and flat_before.length() > 6.0 and power != "giant" and o != null and o.has_method("dive_at") \
+				and o.dive_at(c.get_position(), c.get_normal()):   # took a run at a window: straight through it, frame and all
+			velocity.x = flat_before.x * 0.9; velocity.z = flat_before.y * 0.9; squash = 0.2
+			event.emit("dived")
 		elif charging > 0.0 and head_on:
 			_charge_hit(o, flat_before.length(), c.get_position(), c.get_normal())
 		elif o is Smashable and (power == "giant" or flat_before.length() > 8.0):
@@ -1738,6 +1750,8 @@ func _charge_hit(o: Object, speed_: float, at := Vector3.INF, normal := Vector3.
 func _smash_contact(o: Object, charged: bool, at: Vector3, normal: Vector3) -> bool:
 	if o is IceBlock:
 		return (o as IceBlock).smash(charged, at, normal)
+	if o.has_method("smash_at"):                                 # a building: whatever's breakable near where it was hit
+		return o.smash_at(charged, at, normal)
 	return o.smash(charged)
 
 
@@ -1887,6 +1901,19 @@ func knocked(dir: Vector3, big := false) -> void:
 		event.emit("knocked_hard")                              # a charge, a gloved punch: the impact frame
 	Anime.emote(self, "anger")
 	_fx("thud", -4.0, 1.0, 0.4)
+
+
+## A door's come back at them (scripts/buildings/swing_door.gd): sent backwards, or right off their feet if it was going.
+func swatted(dir: Vector3, fast: float) -> void:
+	if frozen or fainted or has_meta("dolphin_ride"):
+		return
+	winding = false; charging = 0.0; butt = 0.0
+	if fast > 5.4:
+		knocked(dir * 1.1)
+	else:
+		shoved_t = 0.42; velocity = Vector3(dir.x, 0, dir.z) * clampf(fast * 1.5, 4.0, 8.0) + Vector3.UP * 2.4
+		squash = 0.28; play_sound("hey", randf_range(0.95, 1.1)); Anime.emote(self, "sweat")
+	event.emit("doored")
 
 
 ## While limp, the body (and so the camera) stays with the hips; when getting up it turns the way they lie.

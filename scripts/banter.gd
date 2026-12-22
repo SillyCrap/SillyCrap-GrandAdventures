@@ -73,6 +73,8 @@ const REACT := {
 	"glide": {"Larry": ["Brace for gas!", "Superman? More like Superfart.", "Fart, don't fail me now!"], "*": ["Wheee!"]},
 	"scoot": {"Larry": ["Bum mode: ENGAGED!", "Scoot scoot scoot scoot!", "Zero to sixty, bum first!"], "*": ["Scooting!"]},
 	"knocked": {"Larry": ["OI! Llama abuse!", "Not the face!"], "Stiffles": ["Hey! I'm the one who head-butts!"], "*": ["Ow!"]},
+	"doored": {"Stiffles": ["That door head-butted ME.", "Respect.", "Rude."], "Larry": ["Who trained that door?!", "Right in the hat!"], "*": ["Ow! Stupid door!"]},
+	"dived": {"Larry": ["Coming THROUGH!", "Knock knock!"], "Stiffles": ["I was too lazy for the door.", "Glass. Everywhere. Worth it."], "*": ["Woohoo!"]},
 	"honey": {"*": ["Sticky!", "Honey get!", "Into the bag it goes."]},
 	"smash": {"Stiffles": ["Smashy smashy!", "Horns of glory!"], "*": ["Smash!"]},
 	"fall": {"*": ["This is fine!", "AAAAAAA", "Not again!"]},

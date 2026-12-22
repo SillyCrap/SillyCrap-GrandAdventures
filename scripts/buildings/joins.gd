@@ -33,7 +33,7 @@ static func join(parent: Node3D, made: Array, how := {}) -> Array[Node3D]:
 	for q in bridges:
 		var a: Vector3 = q.a.at; var b: Vector3 = q.b.at; var flat := Vector3(b.x - a.x, 0, b.z - a.z); var long := flat.length() + 0.3; var x := flat.normalized()
 		var kind: String = how.get("bridge", ["covered", "covered", "arched", "rope"][r.randi() % 4] if long > 3.4 else "arched" if long > 1.9 else "plank")
-		var n: Node3D = maker.piece("bridge", kind, Vector3(snappedf(long, 0.05), snappedf(b.y - a.y, 0.05), 1.9), how.get("order", {}).merged({"seed": r.randi() % 50, "style": "teahouse"}), 0.0, 110.0)
+		var n: Node3D = maker.piece("bridge", kind, Vector3(snappedf(long, 0.05), snappedf(b.y - a.y, 0.05), 1.9), how.get("order", {}).merged({"seed": r.randi() % 50, "style": "teahouse"}), 110.0)
 		n.transform = Transform3D(Basis(x, Vector3.UP, x.cross(Vector3.UP)), (a + b) * 0.5); n.set_meta("ends", PackedVector3Array([a, b])); parent.add_child(n, true); out.append(n)
 	return out
 
@@ -107,6 +107,6 @@ static func _strings(maker, parent: Node3D, a: Node3D, b: Node3D, r: RandomNumbe
 ## One of them, from [a] to [b], swaying: "lanterns", "flags", "prayer_flags", "cloths", "ropes" or "washing".
 static func string(maker, a: Vector3, b: Vector3, what: String, seed_ := 0, order := {}) -> Node3D:
 	var flat := Vector3(b.x - a.x, 0, b.z - a.z); var long := maxf(flat.length(), 0.1); var x := flat / long
-	var n: Node3D = maker.piece("strung", what, Vector3(snappedf(long, 0.1), snappedf(0.25 + long * 0.075, 0.05), snappedf(b.y - a.y, 0.1)), order.merged({"seed": seed_, "style": "house"}), 1.0, 80.0)
+	var n: Node3D = maker.piece("strung", what, Vector3(snappedf(long, 0.1), snappedf(0.25 + long * 0.075, 0.05), snappedf(b.y - a.y, 0.1)), order.merged({"seed": seed_, "style": "house"}), 80.0)
 	n.transform = Transform3D(Basis(x * (long / snappedf(long, 0.1)), Vector3.UP, x.cross(Vector3.UP)), (a + b) * 0.5)
 	return n
