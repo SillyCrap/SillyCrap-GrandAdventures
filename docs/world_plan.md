@@ -1,5 +1,7 @@
 # The mountain: world plan
 
+**Where everything goes from here on: [WORLD_ROUTE.md](WORLD_ROUTE.md) (Dec 22).** This page is the older plan, kept for its notes.
+
 The journey wraps round one great mountain, from the bottom to the top, with lots to explore on the way.
 It is built from the concept images and models in Drive.
 
