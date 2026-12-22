@@ -62,10 +62,9 @@ mix an action strike and a jump-on landing.
 
 ### Current map coverage
 
-50 fires cover all 39 live atlas pins, the old low-route fires, and additional
-walkable stops. The latest map pass added:
+55 physical fires cover all 44 live atlas pins, the old low-route fires, and additional walkable stops. The December 22 density pass removed three clustered duplicate braziers: Casey’s tavern shares Lantern Town, Granny Ram shares the upper plaza, and Gomez shares Lantern Pass. Old serialized center keys still resolve to the retained five slots. The distant West Switchback Harbor gains one off-lane checkpoint (nearest earlier fire was 65.5 m away). Net count 57 → 55. The earlier map pass added:
 - Pirate Docks' upper freight quay (not the unused departure platform).
-- Granny Ram's Charm Lane and Gomez's warming porch.
+- Granny Ram's Charm Lane and Gomez's warming porch (now shared as described above).
 - The Ice Canyon bell-tower room, with five pads along the room and railed
   span instead of across the doorway.
 - The west Honey Market and east Cliff Homes at the Spires, in addition to
@@ -86,3 +85,6 @@ wider avatar collision box. Pass `-- --walk` to the same test to also walk
 the new stops and five existing live approaches, including respawns for each seat. Northbound Glacier
 Overlook uses the approach spur; West Pass uses the dry turnout; Watch
 Terrace uses its existing deck.
+
+
+Density QA: `tests/checkpoint_shared_routes_qa.gd` physically walked Stiffles and Larry from all three retired centers to the kept checkpoint and checked all five historical return seats for each. Both characters completed 25, 16 and 17 sampled points respectively. Full assembled Main coverage `tests/checkpoint_coverage_qa.gd` exited 0 with 55 physical fires, 44 live atlas pins, 50 traversable authored approaches and 17,355 checks. The old Boots & Pants turnout keeps its physical fire/coordinate but no longer duplicates the relocated club's coverage identity. West Switchback's new bowl sits off the passenger lanes on the surveyed north apron.

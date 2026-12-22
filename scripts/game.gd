@@ -110,6 +110,34 @@ func register_restored_checkpoint_alias(site: String, verified_center: Vector3) 
 	return true
 
 
+## Nearby same-grade venues deliberately share one public checkpoint.
+## Old serialized centers remain valid for every local player.
+const SHARED_CHECKPOINT_CENTERS := {
+	"casey_tavern": [Vector3(-7.332,.515,7.967), "lantern_town", 14.0],
+	"granny_ram": [Vector3(-3.46,2.915,-34.64), "plaza_steps", 11.0],
+	"gomez_stop": [Vector3(-85.64,69.51509,-408.26), "lantern_pass", 8.0],
+}
+
+func register_shared_checkpoint_alias(retired: String, retained: String, verified_center: Vector3) -> bool:
+	if not SHARED_CHECKPOINT_CENTERS.has(retired) or not verified_center.is_finite():
+		return false
+	var old: Array=SHARED_CHECKPOINT_CENTERS[retired]
+	var previous: Vector3=old[0]
+	if retained != old[1] or absf(previous.y-verified_center.y)>.6:
+		return false
+	if (previous-verified_center).slide(Vector3.UP).length()>float(old[2]):
+		return false
+	var key := Vector3i((verified_center*10.).round())
+	if not _checkpoint_site_pads.has(key):
+		return false
+	var pads: PackedVector3Array=_checkpoint_site_pads[key]
+	var legacy_key:=Vector3i((previous*10.).round())
+	if _checkpoint_site_pads.has(legacy_key) and _checkpoint_site_pads[legacy_key]!=pads:
+		return false
+	_checkpoint_site_pads[legacy_key]=pads.duplicate()
+	return true
+
+
 func seed_checkpoint_for(slot: int) -> void:
 	if slot > 1 and slot <= CHECKPOINT_PADS.size() and not _seat_checkpoints.has(slot):
 		_seat_checkpoints[slot] = checkpoint

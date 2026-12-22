@@ -7,6 +7,7 @@ var approach_sites := 0
 # Kept independent from SITES so removing a recently opened landmark's row
 # can't make the coverage test pass by quietly forgetting that landmark.
 const NEWLY_SURVEYED := {
+	"west_switchback_dock": Vector3(-188.0,84.0,-502.5),
 	"pirate_docks": Vector3(180.0,43.7,-336.0),
 	"granny_ram": Vector3(-4.85,2.4,-34.4),
 	"gomez_stop": Vector3(-85.4,69.0,-408.5),
@@ -113,14 +114,26 @@ func run() -> void:
 						var bounds: Vector3 = child.shape.size * .5 + Vector3(.46, 1.0, .46)
 						check(d.x > bounds.x or d.y > bounds.y or d.z > bounds.z,
 								"seat at " + site_id + " overlaps " + other_id + " trigger")
+	# Explicit, narrowly scoped shared checkpoints. Keep map pins and
+	# validate every old serialized center against the real retained pads.
+	var aliases: Dictionary=state.SHARED_CHECKPOINT_CENTERS
+	for id in aliases:
+		var row: Array=aliases[id]
+		check(not by_site.has(id),"redundant brazier still present: "+id)
+		check(by_site.has(row[1]),"shared checkpoint missing: "+id)
+		if not by_site.has(row[1]):continue
+		var old_key:=Vector3i((Vector3(row[0])*10.).round())
+		check(state._checkpoint_site_pads.get(old_key,PackedVector3Array())==by_site[row[1]].seat_pads,
+			"old checkpoint must share the retained five pads: "+id)
 	for map_site in game.exploration_map._sites():
-		check(by_site.has(map_site.id), "no campfire for live atlas location " + String(map_site.id))
+		check(by_site.has(map_site.id) or aliases.has(map_site.id), "no campfire for live atlas location " + String(map_site.id))
 	for key: String in NEWLY_SURVEYED:
-		check(by_site.has(key), "no checkpoint at playable stop " + key)
+		check(by_site.has(key) or aliases.has(key), "no checkpoint at playable stop " + key)
 		if by_site.has(key):
 			check(by_site[key].global_position.distance_to(NEWLY_SURVEYED[key]) < 4.0,
 				"checkpoint too far from playable arrival " + key)
 	for row: Array in placements.SITES:
+		if aliases.has(row[3]):continue
 		var fire = by_site.get(row[3])
 		check(is_instance_valid(fire), "missing authored campfire " + String(row[3]))
 		if not is_instance_valid(fire):

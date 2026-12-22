@@ -16,6 +16,10 @@ const SITES := [
 	["EastTerracesFire", Vector3(53.769, 6.5, 31.6486), 2.6, "east_terraces"],
 	["GlacierOverlookSpurFire", Vector3(70.42, 22.735, 0.0186), 2.2, "glacier_overlook"],
 	["CloudDockApproachFire", Vector3(55, 32, -58), 3.0, "cloud_dock"],
+	# West harbor is a full ferry destination, over 65 m from the nearest
+	# existing fire. The bowl and five pads occupy its surveyed north
+	# apron, not the two passenger boarding lanes or the mountain walk.
+	["WestSwitchbackHarborFire", Vector3(-188.0,84.0,-502.5), 3.2, "west_switchback_dock"],
 	["HiddenShrineSpurFire", Vector3(96.521, 37.135, -55.379), 2.4, "medusa_shrine"],
 	# The fire's bowl is solid: tuck it right into the shoulder, where its
 	# trigger still reaches the worn centerline. Keep all five respawn pads
@@ -31,7 +35,7 @@ const SITES := [
 	["WatchTerraceFire", Vector3(-32.75, 193.25, -939.58), 1.8, "bear_watch_terrace"],
 	["BearPeakTrailFire", Vector3(-0.325, 192, -924.437), 2.8, "bears_peak"],
 	["TwoSpoonsApproachFire", Vector3(-160.478, -32, -37.129), 2.6, "two_spoons"],
-	["BootsAndPantsHallFire", Vector3(103.65, 54.65, -382), 2.6, "boots_club"],
+	["BootsAndPantsHallFire", Vector3(103.65, 54.65, -382), 2.6, "boots_old_turnout"],
 	["BootsAndPantsSpiresFire", Vector3(157.4,131.5,-566.8), 2.6, "boots_club", Vector3(157.4,131.5,-565.9)],
 	["HauntedMansionFire",Vector3(-20.5,159.,-690.),3.6,"haunted_mansion",Vector3(-21.,159.,-695.)],
 	["ThreeLanternCityFire", preload("res://scripts/snow_city_plan.gd").FIRE, 2., "three_lantern_city"],
@@ -87,6 +91,7 @@ const PAD_NUDGES := {
 # The signal room is narrow, so its two outer seats use the railed bridge
 # instead of forcing the same five-across pattern onto the door.
 const PAD_LAYOUTS := {
+	"west_switchback_dock": [Vector2(1.5,-.6),Vector2(-1.5,-.6),Vector2(-1.5,-2.1),Vector2(0.,-2.1),Vector2(1.5,-2.1)],
 	"cliffworks": [Vector2(.45,-1.5),Vector2(.45,1.5),Vector2(1.98,1.5),Vector2(1.98,0.),Vector2(1.98,-1.5)],
 	"brassworks": [Vector2(-1.5,-.45),Vector2(1.5,-.45),Vector2(1.5,-1.98),Vector2(0.,-1.98),Vector2(-1.5,-1.98)],
 	"great_wall_lakeshore": [Vector2(-.45,1.5),Vector2(-.45,-1.5),Vector2(-1.98,-1.5),Vector2(-1.98,0.),Vector2(-1.98,1.5)],
@@ -123,6 +128,18 @@ static func install(level: Node3D) -> void:
 	for row: Array in SITES:
 		if level.has_node(row[0]):
 			continue
+		# Suppress a redundant visible brazier only after the nearby retained
+		# one exists and its five physical return pads are registered.
+		var shared: Array=Game.SHARED_CHECKPOINT_CENTERS.get(row[3],[])
+		if not shared.is_empty():
+			var registered:=false
+			for retained in level.campfires:
+				if String(retained.get_meta("checkpoint_site",""))==shared[1]:
+					registered=Game.register_shared_checkpoint_alias(row[3],shared[1],retained.checkpoint_position())
+					break
+			if registered:
+				continue
+			push_warning("Preserving redundant fire because retained site was not verified: "+String(row[3]))
 		var point := _floor_at(space, row[1], .78)
 		var pad_center: Vector3 = row[4] if row.size() > 4 else row[1]
 		var pads := _seat_pads(space, pad_center, PAD_NUDGES.get(row[3], {}), PAD_LAYOUTS.get(row[3], FIVE_FEET))
