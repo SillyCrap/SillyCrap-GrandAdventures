@@ -1,16 +1,15 @@
 shader_type spatial;
 // Ice that's hung or frozen where it fell. COLOR: dice, how high up it (1 at the top), how thick.
-render_mode diffuse_burley, cull_back;
+render_mode blend_mix, depth_draw_always, diffuse_burley, specular_schlick_ggx, cull_back;
+#include "res://shaders/ice_light.gdshaderinc"
 varying highp vec3 at;
-varying vec3 lay;
-float h1(highp vec2 p) { highp vec3 f = fract(vec3(p.xyx) * 0.1031); f += dot(f, f.yzx + 33.33); return fract((f.x + f.y) * f.z); }
-float vn(highp vec2 p) { highp vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
-void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; lay = normalize(MODEL_NORMAL_MATRIX * NORMAL); }
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
-	vec3 n = normalize(lay); highp float across = at.x * 0.8 + at.z * 0.6 + COLOR.r * 9.0; float far = max(length(dFdx(at)), length(dFdy(at)));
-	float ribs = vn(vec2(across * 7.0, at.y * 0.8)), fine = vn(vec2(across * 23.0, at.y * 3.1)); float cloud = vn(vec2(across * 1.6, at.y * 1.1 + 4.0));
-	float frost = clamp(smoothstep(0.35, 0.8, cloud * 0.6 + ribs * 0.4 + 0.25 * COLOR.g + 0.3 * n.y) + 0.25 * (fine - 0.5) * (1.0 - smoothstep(0.03, 0.12, far)), 0.0, 1.0);
-	vec3 col = mix(mix(vec3(0.33, 0.52, 0.62), vec3(0.50, 0.69, 0.77), ribs), vec3(0.72, 0.79, 0.84), frost); col = mix(vec3(0.62, 0.76, 0.83), col, mix(0.4, 1.0, COLOR.b));
-	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0); col = mix(col, vec3(0.78, 0.89, 0.95), rim * 0.55);
-	ALBEDO = OUTPUT_IS_SRGB ? col : pow(col, vec3(2.2)); ROUGHNESS = mix(0.16, 0.7, frost); SPECULAR = mix(0.7, 0.35, frost); EMISSION = (OUTPUT_IS_SRGB ? col : pow(col, vec3(2.2))) * 0.06;
+	vec3 n = normalize(NORMAL); highp float across = at.x * 0.8 + at.z * 0.6 + COLOR.r * 9.0; float away = max(length(dFdx(at)), length(dFdy(at))), near = 1.0 - smoothstep(0.02, 0.12, away), face = clamp(dot(n, VIEW), 0.0, 1.0);
+	vec4 run = texture(ice_tex, vec2(across * 0.9, at.y * 0.07)), fine = texture(ice_tex, vec2(across * 1.7, at.y * 0.35 + 0.4)); float ribs = run.b, vein = fine.r * near, air = fine.g * near;
+	// ridged where one run froze over another; milky at the root and where the wind got at it
+	vec3 lean = normalize(cross(n, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz) + 1e-4); n = normalize(n + lean * (texture(ice_tex, vec2(across * 0.9 + 0.012, at.y * 0.07)).b - ribs) * 3.2 * near); float milky = clamp(smoothstep(0.55, 1.0, ribs * 0.55 + fine.b * 0.35 + 0.30 * COLOR.g) * 0.75 + vein * 0.5 + air * 0.4 + 0.10, 0.0, 1.0);
+	float thick = (0.05 + 0.55 * COLOR.b) * (0.35 + 0.65 * face); highp vec3 there; vec4 under = through(VERTEX, n, SCREEN_UV, 0.45, 2.0, INV_PROJECTION_MATRIX, there); vec3 left = exp(-ICE_EATS * thick * 1.4); float graze = 0.03 + 0.97 * pow(1.0 - clamp(dot(n, VIEW), 0.14, 1.0), 5.0);
+	float deep = 1.0 - exp(-thick * 4.0); vec3 own = mix(ICE_OWN * deep * 1.5, FROST, milky); vec3 see = under.rgb * left * (1.0 - milky * 0.85) * (1.0 - 0.35 * deep) * (1.0 - graze) * (1.0 + 0.35 * exp(-pow((face - 0.35) / 0.15, 2.0)));
+	ALBEDO = out_(own); EMISSION = OUTPUT_IS_SRGB ? max(out_(see + own * 0.7) - out_(own * 0.7), vec3(0.0)) : see; NORMAL = n; ROUGHNESS = mix(0.07, 0.55, milky); SPECULAR = 0.45; BACKLIGHT = out_(ICE_OWN);
 }

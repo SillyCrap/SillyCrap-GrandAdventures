@@ -256,6 +256,7 @@ static func punch(who: Node3D, dir: Vector3) -> Node3D:
 		tw.tween_property(who.model_root, "position:z", 0.25, 0.06)
 		tw.tween_property(who.model_root, "position:z", 0.0, 0.12)
 	Sfx.play("whoosh", who.global_position, -10.0, 1.6)
+	preload("res://scripts/land/life.gd").swipe(who.get_tree(), who.global_position + dir * 0.9 + Vector3.UP * 0.5, dir, 1.3)      # (a tree or a bush gets it too)
 	if best == null:                                                 # nobody there: a pot will do
 		for o in who.get_tree().get_nodes_in_group("smashable"):
 			var d2: Vector3 = o.global_position - who.global_position; d2.y = 0

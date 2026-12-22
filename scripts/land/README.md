@@ -32,7 +32,8 @@ They know about each other. A river cuts its valley and always runs down. A road
 bridge over water and drops and a tunnel where the hill is in the way, and has snow banks and ruts. It never crosses itself: a stop it can
 only reach by doubling back is left out, and it says so. Beside it (`wayside.gd`) go lantern posts, a chain along the drop with ribbons and
 padlocks, prayer flags, a shrine, piled stones, and steps where it is steep: `{"beside": {"lamps": 26.0, "shrines": 1}}`, or `false`.
-In the cold, falls freeze from the sides in, slow water skins over and a lake can be walked on (`ice.gd`). A cave cuts its way in, opens a
+In the cold, rivers carry broken sheets of ice (`ice_sheets.gd`: solid, they tip under whoever's on them, and break; `"sheets": 6` on the order sets how many),
+falls freeze from the sides in, slow water skins over and a lake can be walked on (`ice.gd`). A cave cuts its way in, opens a
 mouth and makes sure there is hill on top. A yard can have a building from the building maker put on it.
 
 ## Land that is already there
@@ -59,7 +60,8 @@ lichen) and `paint_plants.py` (leaves, bark). Free to use: it is all painted by 
   tread on it, or land hard near it, and it breaks off and falls; now and then a bit goes by itself. It builds up again.
 - **Mud** takes deep prints with a rim, squelches and spatters, holds on to your feet (`underfoot`), and closes up again.
 - **Grass and plants** lean with the wind, part round you and lie down where you have been, then get up. Bushes and boughs drop their snow.
-- **Trees** swing when they are hit and lose their snow; it comes back.
+- **Trees** swing when they are hit and lose their snow; it comes back. So do bushes, though they aren't solid: whatever swings at something calls
+  `Life.swipe(tree, where, which way)` (gloves, head-butts and Casey's bottle do). Over grass or open snow it flattens the one and throws up the other.
 
 ## Looking at it
 

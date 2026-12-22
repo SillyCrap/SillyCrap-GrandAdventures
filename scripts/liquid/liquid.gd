@@ -165,7 +165,7 @@ static func drop_paint(kind: String) -> Material:
 
 
 ## The ripples, the foam: for anything whose shader has them (shaders/running_water.gdshader).
-static func fill_in(m: ShaderMaterial) -> ShaderMaterial: m.set_shader_parameter("waves", load("res://assets/textures/liquid/waves.png")); m.set_shader_parameter("foam_tex", load("res://assets/textures/liquid/foam.png")); return m
+static func fill_in(m: ShaderMaterial) -> ShaderMaterial: m.set_shader_parameter("waves", load("res://assets/textures/liquid/waves.png")); m.set_shader_parameter("foam_tex", load("res://assets/textures/liquid/foam.png")); m.set_shader_parameter("ice_tex", load("res://assets/textures/liquid/ice.png")); return m
 
 
 static func paint(kind: String) -> ShaderMaterial:

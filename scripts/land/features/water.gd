@@ -4,6 +4,7 @@ extends RefCounted
 ##
 ##   {"add": "river", "through": [Vector2(0, -90), Vector2(20, 0), Vector2(-10, 90)]}      by way of these
 ##   {"add": "river", "from": Vector2(30, -70)}                                            from a spring, wherever the ground takes it
+##       (in the cold both freeze from their banks in, and carry ice: "sheets", see scripts/land/ice_sheets.gd)
 ##       wide 7.0   deep 1.3   wander 6.0 (metres it strays from the line)   step 1.3 (how high a fall is, at least)   source 0.45 (how wide it starts)
 ##   {"add": "lake", "at": Vector2(0, 20), "radius": 18.0}      level (as high as its lowest bank)   deep 3.0   ragged 0.25
 
@@ -82,6 +83,7 @@ static func surface(land, root: Node3D) -> void:
 		for f in r.falls:
 			_spray(root, f)
 			if cold > 0.15 and f.at.y - f.to > 1.2: root.add_child(ice.fall(land, f, cold))
+	if cold > 0.2 or land.order.has("sheets"): load("res://scripts/land/ice_sheets.gd").afloat(land, root, cold)
 	for l in land.lakes:
 		var m := _node(_sheet(l), "Lake", cold); root.add_child(m)
 		if cold > 0.75: var b := StaticBody3D.new(); var c := CollisionShape3D.new(); c.shape = m.mesh.create_trimesh_shape(); b.add_child(c); m.add_child(b)      # (you can walk on it)

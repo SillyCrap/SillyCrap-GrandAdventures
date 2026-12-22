@@ -44,4 +44,18 @@ def foam():
         d, i = spots(n, 0)[1].query(np.stack([z, x], -1).reshape(-1, 2)); d = (d / r).reshape(M, M); bub = np.maximum(bub, np.where(d < 1, 0.35 + 0.65 * d ** 3, 0) * 0.9)
     gather = soft(4); gather = (gather - gather.min()) / np.ptp(gather); Image.fromarray((np.dstack([order, bub, gather]) * 255 + 0.5).astype(np.uint8), "RGB").save(os.path.join(OUT, "foam.png"))
 
-os.makedirs(OUT, exist_ok=True); waves(); foam()
+def ice():
+    """Lake ice, 4 m of it: r where it's cracked, g air frozen in, b how cloudy, a scuffs and blown snow (which way the wind went)."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "land")); import paint_ground as P; n = P.N
+    def split(count, seed, wide, warp, some):                                  # sharp on one side, feathered on the other, like a real one
+        h, e, who = P.chips(count, seed, 0.3, 1.0, warp); here = P.step(some, some + 0.3, P.noise(3, seed + 5, 3)); line = np.exp(-(e / wide) ** 1.2); lean = np.random.default_rng(seed).uniform(0.0, 1.0, who.max() + 1)[who]; veil = np.exp(-e / (0.05 + 0.22 * lean)) * 0.34 * lean; return np.maximum(line, veil * P.step(-0.4, 0.5, P.noise(24, seed + 6, 3))) * here
+    crack = np.maximum.reduce([split(9, 81, 0.012, 0.10, -0.5), split(40, 82, 0.020, 0.07, -0.15) * 0.75, split(210, 83, 0.035, 0.04, 0.05) * 0.5])
+    r = np.random.default_rng(84); air = np.zeros((n, n), np.float32); y, x = np.mgrid[-16:17, -16:17]; where = np.argwhere(P.noise(4, 85, 3) + 0.35 * P.noise(11, 86, 2) > 0.22)
+    for _ in range(2400):
+        c = where[r.integers(len(where))] + r.integers(-6, 7, 2); rad = 1.4 + 11 * r.uniform() ** 5; d = np.hypot(x, y) / rad; disc = np.clip((1.05 - d) * rad, 0, 1) * (0.42 + 0.5 * np.clip(d, 0, 1) ** 4) * r.uniform(0.5, 1.0); iy, ix = np.ix_((y[:, 0] + c[0]) % n, (x[0] + c[1]) % n); air[iy, ix] = np.maximum(air[iy, ix], disc)
+    cloud = P.noise(3, 87, 6, 0.58); cloud = np.argsort(np.argsort(cloud.ravel())).reshape(n, n) / (n * n - 1.0); scuff = P.norm(P.noise(5, 88, 5, 0.6, (0.6, 3.0)) + 0.5 * P.noise(4, 89, 4)); Image.fromarray((np.clip(np.dstack([crack, air, cloud, scuff]), 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save(os.path.join(OUT, "ice.png"))
+
+
+os.makedirs(OUT, exist_ok=True)
+if "ice" in sys.argv[1:]: ice()                                                # (just the ice)
+else: waves(); foam(); ice()

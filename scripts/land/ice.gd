@@ -6,7 +6,7 @@ static var _paint: ShaderMaterial
 
 
 static func paint() -> ShaderMaterial:
-	if _paint == null: _paint = ShaderMaterial.new(); _paint.shader = load("res://shaders/land_ice.gdshader")
+	if _paint == null: _paint = ShaderMaterial.new(); _paint.shader = load("res://shaders/land_ice.gdshader"); _paint.set_shader_parameter("ice_tex", load("res://assets/textures/liquid/ice.png"))
 	return _paint
 
 
@@ -38,7 +38,8 @@ static func icicles(seed_: int) -> ArrayMesh:
 static func fall(land, f: Dictionary, much: float) -> MeshInstance3D:
 	var r := R._dice(int(f.at.x * 13.0 + f.at.z * 7.0) + land.seed_); var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var tall: float = f.at.y - f.to; var way := Vector3(f.way.x, 0, f.way.y); var side := way.cross(Vector3.UP); var half: float = f.wide * 0.5 + 0.7; var open := half * clampf(1.05 - much * 0.85, 0.0, 1.0); var gap := clampf(tall * 0.07, 0.34, 0.8); var n := int(half * 2.0 / gap)
 	for i in n + 1:
-		var x := -half + i * gap + r.randf_range(-0.1, 0.1); var shut := smoothstep(open - 0.6, open + 0.9, absf(x) + r.randf_range(-0.4, 0.4))
+		var x := -half + i * gap + r.randf_range(-0.1, 0.1); var shut := smoothstep(open - 0.6, open + 0.9, absf(x) + r.randf_range(-0.4, 0.4)); var root: Vector3 = f.at + side * x + way * 0.7
+		if absf(x) > f.wide * 0.5 + (0.2 if land.g.height(root.x, root.z) < f.at.y - 0.1 else 0.4): continue                 # (nothing there to hang from)
 		for k in 2:
 			var thick := gap * r.randf_range(0.42, 0.72) * (1.0 if k == 0 else 0.6); var out := 0.55 + (0.35 if k == 0 else 0.75) * r.randf_range(0.7, 1.3); var stands: bool = shut > 0.55 and k == 0; var long := tall * (1.04 if stands else r.randf_range(0.15, 0.55) * maxf(shut, 0.35)); _drip(st, side * x + way * out + Vector3.UP * 0.10, long, thick, r, stands, way * 0.03)
 	st.index(); var m := MeshInstance3D.new(); m.name = "FrozenFall"; m.mesh = st.commit(); m.material_override = paint(); m.position = f.at; m.visibility_range_end = 260.0; return m

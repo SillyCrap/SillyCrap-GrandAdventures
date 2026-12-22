@@ -3,6 +3,7 @@ extends Node
 ## their footprints, grass lies down behind them; mud holds on to their feet; loose snow gives way at the edge of a drop.
 ##
 ##   poke(where, which way)      sets a tree swinging, from anywhere
+##   swipe(tree, where, which way)   a punch at whatever grows there
 ##   under(tree, where)          what's underfoot: {} off the land, or {"snow", "mud", "wet", "green", "road", "land", "things"}
 ##   A pet's meta "underfoot" says how fast it can go there (pet.gd), and is_on(p) whether the land's looking after its footprints.
 
@@ -34,11 +35,27 @@ static func poke(where: Vector3, shove: Vector3) -> void:
 	_me.at[i] = where; _me.speed[i] += shove * 5.0; _me._still = false
 
 
+## Somebody's swung at what grows there, solid or not: a punch, a butt, a bottle. Trees and bushes shake and lose their snow; ferns, reeds and grass
+## are knocked flat for a moment and what's lying round them flies up. True if there was a tree or a bush.
+static func swipe(tree: SceneTree, where: Vector3, way: Vector3, hard := 1.0, reach := 1.3) -> bool:
+	var hit := false; way = Vector3(way.x, 0, way.z).normalized() * hard
+	for t in tree.get_nodes_in_group("land_things"):
+		for i in t.around(where, reach): t.knock(i, way * 0.6); hit = true
+	if hit: return true
+	var u := under(tree, where)
+	if u.is_empty() or (u.snow < 0.1 and u.green < 0.1): return false
+	poke(where, way * 0.5); var bits = load("res://scripts/effects/bits.gd").of(u.things); var low := where; low.y = u.y
+	if u.snow > 0.15:
+		for k in 6: bits.throw(low + Vector3(randf_range(-0.4, 0.4), 0.15, randf_range(-0.4, 0.4)), way * randf_range(0.8, 2.2) + Vector3.UP * randf_range(1.0, 2.4), Vector3.ONE * randf_range(0.05, 0.13), Color(0.93, 0.955, 0.99), "snow")
+	else: bits.burst(low + Vector3.UP * 0.3, "leaf", Color("55703c"), 5, way + Vector3.UP, Vector3.ONE * 0.3, 1.6)
+	return false
+
+
 static func under(tree: SceneTree, where: Vector3) -> Dictionary:
 	for t in tree.get_nodes_in_group("land_things"):
 		var here: Vector3 = t.to_local(where); var g = t.land.g
 		if not g.box().has_point(Vector2(here.x, here.z)) or absf(here.y - g.height(here.x, here.z)) > 1.6: continue
-		var out := {"land": t.land, "things": t}
+		var out := {"land": t.land, "things": t, "y": t.to_global(Vector3(here.x, g.height(here.x, here.z), here.z)).y}
 		for l in ["snow", "mud", "wet", "green", "road"]: out[l] = g.read(g.layer(l), here.x, here.z)
 		return out
 	return {}

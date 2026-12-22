@@ -63,10 +63,21 @@ func nearest(where: Vector3, reach: float) -> int:
 	return best
 
 
+## Everything that grows within reach of a swing.
+func around(where: Vector3, reach: float) -> Array:
+	var here := to_local(where); var out := []; var c := Vector2i(floori(here.x / 8.0), floori(here.z / 8.0))
+	for z in range(-1, 2):
+		for x in range(-1, 2):
+			for i in _grid.get(c + Vector2i(x, z), []):
+				var t: Array = list[i]; if t[0].get("rock", false) or here.y < t[4].origin.y - 1.0 or here.y > t[4].origin.y + 6.0 or out.has(i): continue
+				if Vector2(t[4].origin.x - here.x, t[4].origin.z - here.z).length() < reach + (0.0 if t[0].has("trees") else 0.35 * t[4].basis.x.length()): out.append(i)
+	return out
+
+
 ## It shakes; and down comes what's on it.
 func knock(i: int, shove: Vector3) -> void:
 	var t: Array = list[i]; var at := to_global(t[4].origin); LIFE.poke(at, Vector3(shove.x, 0, shove.z)); var tree: bool = t[0].has("trees"); var s: float = t[4].basis.x.length(); var bits = load("res://scripts/effects/bits.gd")
-	if is_inside_tree() and t[5] < 0.15 and not t[0].name in ["snag"]: bits.of(self).burst(at + Vector3.UP * (2.2 if tree else 0.5) * s, "leaf", Color("e79fb0") if t[0].name == "blossom" else Color("55703c"), 9 if tree else 6, Vector3.UP, Vector3.ONE * (1.4 if tree else 0.4) * s, 1.5)
+	if is_inside_tree() and (t[5] < 0.15 or t[6] > 0.0) and not t[0].name in ["snag"] and not t[0].get("rock", false): bits.of(self).burst(at + Vector3.UP * (2.2 if tree else 0.5) * s, "leaf", Color("e79fb0") if t[0].name == "blossom" else Color("55703c"), 9 if tree else 6, Vector3.UP, Vector3.ONE * (1.4 if tree else 0.4) * s, 1.5)
 	shed(i)
 
 

@@ -1577,7 +1577,8 @@ func _casey_actions(inp: Dictionary, on_floor: bool, dt: float) -> bool:
 
 
 func _casey_strike(at: Vector3) -> void:
-	if _casey_contacts.size()>=3:
+	if not _casey_contacts.has(-1) and _casey_arc > CASEY_SWING_TIME * .4: _casey_contacts[-1] = true; preload("res://scripts/land/life.gd").swipe(get_tree(), at, _casey_bottle.strike_heading, 1.0)
+	if _casey_contacts.size()-int(_casey_contacts.has(-1))>=3:
 		return
 	if _casey_hit_shape == null:
 		_casey_hit_shape = SphereShape3D.new()
@@ -1612,7 +1613,7 @@ func _casey_strike(at: Vector3) -> void:
 		elif o is RigidBody3D and not o.freeze:
 			o.apply_central_impulse((dir+Vector3.UP*.25)*o.mass*1.65)
 		_fx("punch",-8.0,1.3,.35)
-		if _casey_contacts.size()>=3:
+		if _casey_contacts.size()-int(_casey_contacts.has(-1))>=3:
 			break
 
 
@@ -1692,7 +1693,7 @@ func _moves(inp: Dictionary, on_floor: bool, dt: float) -> void:
 
 func _quick_butt() -> void:
 	if butt <= 0.0:
-		butt = BUTT_TIME
+		butt = BUTT_TIME; preload("res://scripts/land/life.gd").swipe(get_tree(), global_position + facing * 0.9 + Vector3.UP * 0.5, facing, 1.0)
 		play_sound("hey", 1.1)
 
 

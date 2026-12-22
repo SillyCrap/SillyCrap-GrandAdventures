@@ -89,10 +89,10 @@ class Sheet:
 
 	func _half(i: int, j: int) -> int:
 		var p := v[i]; var q := v[j]; var up := (n[i].y + n[j].y) * 0.5
-		if p.distance_to(q) < fine * lerpf(1.0, 2.6, smoothstep(0.55, 0.85, up)): return -1
+		if p.distance_to(q) < fine * minf(lerpf(1.0, 2.6, smoothstep(0.55, 0.85, up)), lerpf(2.6, 0.55, smoothstep(0.04, 0.16, 1.0 - n[i].dot(n[j])))): return -1      # (more where it's steep, and where it folds)
 		var key := Vector2i(mini(i, j), maxi(i, j))
 		if _mid.has(key): return _mid[key]
-		var m := (p + q) * 0.5; var nn := (n[i] + n[j]).normalized(); var held := maxf(still[i], still[j]); var was: Vector3 = (skin.push(p, n[i], fine) + skin.push(q, n[j], fine)) * 0.5
+		var m := (p + q) * 0.5; m -= (n[i] * (m - p).dot(n[i]) + n[j] * (m - q).dot(n[j])) * 0.3; var nn := (n[i] + n[j]).normalized(); var held := maxf(still[i], still[j]); var was: Vector3 = (skin.push(p, n[i], fine) + skin.push(q, n[j], fine)) * 0.5
 		m += (skin.push(m, nn, fine) - was) * 0.8 * (1.0 - held); v.append(m); n.append(nn); a.append(a[i].lerp(a[j], 0.5)); b.append((b[i] + b[j]) * 0.5); c.append((c[i] + c[j]) * 0.5); still.append(held); _mid[key] = v.size() - 1; return v.size() - 1
 
 	func done(real := true) -> ArrayMesh:

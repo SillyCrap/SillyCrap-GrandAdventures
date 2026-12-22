@@ -60,6 +60,18 @@ func _go() -> void:
 		if what in ["Lamp", "Shrine", "Cairn"]: for r in land.roads: for i in r.line.at.size(): inway += int(r.line.at[i].distance_to(Vector2(n.position.x, n.position.z)) < r.half - 0.1)
 	check("roads have lamps, a shrine and steps", beside.get("Lamp", 0) > 6 and beside.get("Shrine", 0) > 0 and beside.get("Steps", 0) > 0, str(beside)); check("and none of it's in the way", inway == 0); check("the falls have frozen, and there's mist", made.find_child("FrozenFall", true, false) != null and made.find_child("SeaOfCloud", true, false) != null)
 
+	# ice afloat
+	var ice = made.find_child("IceSheets", true, false); check("there are ice sheets on the river", ice != null and ice.sheets.size() > 0, "%d" % (ice.sheets.size() if ice else 0))
+	if ice:
+		var began: float = ice.sheets[0].where; var astray := 0; var floe: Dictionary = ice.sheets[0]
+		for k in 240:
+			ice._awake = 1.0; ice._physics_process(1.0 / 60.0)
+			for piece in ice.sheets:
+				if piece.gone > 0.0 or piece.drop > 0.0: continue
+				var lies: Vector3 = piece.body.position; var bank: Vector3 = piece.v.line.near(Vector2(lies.x, lies.z)); astray += int(bank.x > piece.v.half[int(bank.y)] + 0.3 or absf(lies.y - piece.v.line.level(bank.y)) > 0.6)
+		check("they go with the river, on it and between its banks", floe.where > began + 0.5 or floe.gone > 0.0 or floe.where < began, "%.1f to %.1f" % [began, floe.where]); check("none's aground", astray == 0, "%d" % astray)
+		floe = ice.sheets[-1]; ice.shatter(floe); check("one can be broken", floe.gone > 0.0 and not floe.body.visible); ice._awake = 1.0; ice._physics_process(13.0); check("and another comes down after it", floe.gone <= 0.0 and floe.body.visible)
+
 	# snow
 	made.queue_free(); await _wait(2); order = {"form": "pillars", "seed": 3, "high": 60.0, "size": Vector2(120, 120), "place": "snowfield", "with": [{"add": "road", "through": [Vector2(-50, 40), Vector2(40, 45)]}]}; made = maker.make(order); world.add_child(made); things = made.get_node("Things"); land = things.land; await _wait(4); var loose := -1; var tree := -1
 	for i in things.list.size():
@@ -71,6 +83,12 @@ func _go() -> void:
 	things.shaken(things.to_global(things.list[loose][4].origin), 1.0); await _wait(30); check("a thump brings it down", things.fallen > 0, "%d pieces" % things.fallen); check("and it's gone from the edge", things.list[loose][7] < 0.05)
 	things.list[loose][6] = 0.4; await _wait(70); check("then it builds up again", things.list[loose][7] > 0.3)
 	var q: Array = things.list[tree]; var where: Vector3 = things.to_global(q[4].origin); check("you can hit a tree", things.smash_at(true, where + Vector3(0.5, 1.0, 0), Vector3.RIGHT)); check("and the snow comes off it", q[8] < 0.1); await _wait(6); check("while it swings", life._me.off[0].length() + life._me.speed[0].length() > 0.05)
+	# a swing at what isn't solid
+	var bush := -1; for i in things.list.size(): if things.list[i][0].has("bush") and things.list[i][5] > 0.3 and things.list[i][6] <= 0.0: bush = i; break
+	check("there's a snowy bush", bush >= 0)
+	if bush >= 0: var b: Vector3 = things.to_global(things.list[bush][4].origin); check("a punch finds a bush", life.swipe(self, b + Vector3(-0.8, 0.5, 0), Vector3.RIGHT)); check("and the snow comes off it", things.list[bush][8] < 0.1)
+	var bare_ := Vector3.INF; for x in range(-40, 41, 4): for z in range(-40, 41, 4): var spot := Vector3(x, land.g.height(x, z), z); if bare_ == Vector3.INF and things.around(things.to_global(spot), 2.5).is_empty() and land.g.read(land.g.layer("snow"), x, z) > 0.4: bare_ = things.to_global(spot)
+	check("a swing over open snow hits nothing, but it does fly up", bare_ != Vector3.INF and not life.swipe(self, bare_ + Vector3.UP * 0.6, Vector3.RIGHT) and life._me.speed[(life._me._next + 7) % 8].length() + life._me.off[(life._me._next + 7) % 8].length() > 0.5)
 	print("LAND ", "PASS" if bad == 0 else "%d BAD" % bad); quit(bad)
 
 
