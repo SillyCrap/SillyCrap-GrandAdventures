@@ -1086,8 +1086,20 @@ func _keeper() -> Vector3:
 	facing = lerp_angle(facing, extra.get("face", 0.0), 0.05)
 	_serve(extra.get("calls", ""))
 	if clock > next_line and not speech.speaking():
-		_ambient_say(Folk.pick(CALLS.get(extra.get("calls", ""), Folk.LINES["keeper"])))
+		if has_meta("high_lake_merchant"):
+			_ambient_say(Folk.SHOP.get(extra.get("calls",""),{}).get("pitch","Shops open!"))
+		else:
+			_ambient_say(Folk.pick(CALLS.get(extra.get("calls", ""), Folk.LINES["keeper"])))
 	var to := home - global_position; to.y = 0
+	if has_meta("high_lake_merchant") and to.length()<=.2 and _nearest_pet(30.)!=null and clock>=act_until and clock>=float(extra.get("market_next_work",0.)):
+		var sequence:Array=extra.get("market_gestures",["fidget"])
+		var index:int=extra.get("market_work_count",0)
+		var clip:String=sequence[index%sequence.size()]
+		if anim!=null and anim.has_animation(clip):
+			var duration:float=anim.get_animation(clip).length
+			hold(clip,duration+(.22 if clip=="crouch" else .02))
+			extra["market_work_count"]=index+1
+			extra["market_next_work"]=clock+duration+2.0+fposmod(float(extra.get("market_index",0))*1.13,2.1)
 	return to * 2.0 if to.length() > 0.2 else Vector3.ZERO
 
 

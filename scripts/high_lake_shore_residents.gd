@@ -36,6 +36,13 @@ var _active:Array[bool]=[]
 var _routes:Array=[]
 var _next_track:Array[float]=[]
 var _distance:Array[float]=[]
+var _along:Array[float]=[]
+var _local_time:Array[float]=[]
+var _next_gesture:Array[float]=[]
+var _gesture_until:Array[float]=[]
+var _gesture_count:Array[int]=[]
+var _gesture_clip:Array[String]=[]
+const WALK_CLIPS:=preload("res://scripts/character_walk.gd")
 
 func build(terrain)->Node3D:
 	name="HighLakeMarketAndShoreResidents"
@@ -58,7 +65,13 @@ func build(terrain)->Node3D:
 		for i in route.size():
 			length+=(route[i] as Vector2).distance_to(route[(i+1)%route.size()])
 		_distance.append(length)
-		actor.position=_foot(_point(route,fposmod(float(info[4])*float(info[3]),length)))
+		_along.append(fposmod(float(info[4])*float(info[3]),length))
+		_local_time.append(0.)
+		_next_gesture.append(3.8+fposmod(float(_actors.size())*1.71,5.0))
+		_gesture_until.append(0.)
+		_gesture_count.append(0)
+		_gesture_clip.append("")
+		actor.position=_foot(_point(route,_along.back()))
 	set_meta("market_rat_kids",3)
 	set_meta("market_walkers",MARKET_WALKERS.size())
 	set_meta("market_runners",4)
@@ -100,13 +113,51 @@ func _fit(i:int)->void:
 		(mesh as GeometryInstance3D).cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for item in model.find_children("*","AnimationPlayer",true,false):
 		var ap:=item as AnimationPlayer
-		var running:=i<3 or (i>=ASSETS.size() and float(info[3])>1.3)
-		for hint:String in (["run","jog","walk","idle"] if running else ["walk","idle"]):
-			if ap.has_animation(hint):
-				ap.play(hint,.12,1.23 if running else .84)
-				_clips[i]=ap
-				break
-		if is_instance_valid(_clips[i]):break
+		if not ap.has_animation("walk"):continue
+		# Imported Godot GLB clips are LOOP_NONE by default. Each scenic
+		# inhabitant gets its own cyclic clips, so only these local actors
+		# are affected, and movement never becomes a frozen end pose.
+		WALK_CLIPS.apply(ap,String(info[1]))
+		var own:=ap.get_animation_library(&"").duplicate() as AnimationLibrary
+		for key:String in ["idle","walk","run"]:
+			if own.has_animation(key):
+				var cycle:=own.get_animation(key).duplicate() as Animation
+				cycle.loop_mode=Animation.LOOP_LINEAR
+				own.remove_animation(key)
+				own.add_animation(key,cycle)
+		ap.remove_animation_library(&"")
+		ap.add_animation_library(&"",own)
+		_clips[i]=ap
+		var wanted:=_gait_clip(i)
+		ap.play(wanted,.0,_gait_rate(i,wanted))
+		ap.seek(ap.get_animation(wanted).length*fposmod(float(i)*.271,.93),true)
+		break
+
+func _gait_clip(i:int)->String:
+	var ap:=_clips[i]
+	return "run" if float(_cast[i][3])>1.3 and ap.has_animation("run") else "walk"
+
+func _gait_rate(i:int,clip:String)->float:
+	var cycle:=_clips[i].get_animation(clip)
+	var stride:=float(_cast[i][2])*(1.1 if clip=="walk" else 1.60)
+	return clampf(float(_cast[i][3])*cycle.length/maxf(stride,.32),.56,2.35)
+
+func _cycle(i:int,clip:String)->void:
+	var ap:=_clips[i]
+	if not is_instance_valid(ap) or not ap.has_animation(clip):return
+	if ap.current_animation!=clip or not ap.is_playing():
+		ap.play(clip,.14)
+	ap.speed_scale=_gait_rate(i,clip) if clip in ["walk","run"] else 1.
+
+func _actor_gesture(i:int)->String:
+	# Imported species-specific fidgets: rats wave or tumble, rams adjust
+	# their scarf, cats fuss and gesture, penguins shake their head.
+	# Keep the prop-free gestures short, in place, and out of the kids' tag.
+	var info:Array=_cast[i]
+	if info[1]=="walter":return "fidget"
+	if i>=ASSETS.size() and float(info[3])>1.30:return "fidget"
+	if _gesture_count[i]%2==0:return "fidget"
+	return "idle" if info[1] in ["ram","gomez"] else "fidget"
 
 func _foot(p:Vector2)->Vector3:
 	return Vector3(p.x,land.land_face_y(p.x,p.y),p.y)
@@ -135,14 +186,33 @@ func _process(dt:float)->void:
 			_active[i]=close
 			if close:_fit(i)
 			_actors[i].visible=close
-			if is_instance_valid(_clips[i]):_clips[i].active=close
+			if is_instance_valid(_clips[i]):
+				_clips[i].active=close
+				if close and not _clips[i].is_playing() and _local_time[i]>=_gesture_until[i]:_cycle(i,_gait_clip(i))
 	for i in _actors.size():
 		if not _active[i]:continue
 		var info:Array=_cast[i]
 		var route:Array=_routes[i]
 		var rate:float=info[3]
 		var offset:float=info[4]
-		var lane:=fposmod(clock*rate+offset*rate,_distance[i])
+		_local_time[i]+=dt
+		var local:=_local_time[i]
+		var ap:=_clips[i]
+		# The local clock only advances while visible. Return to the same
+		# spot and gait phase after an offscreen stop, including split-screen.
+		if i>=ASSETS.size() and is_instance_valid(ap) and local>=_next_gesture[i]:
+			var gesture:=_actor_gesture(i)
+			if ap.has_animation(gesture):
+				_gesture_count[i]+=1
+				_gesture_clip[i]=gesture
+				_gesture_until[i]=local+minf(ap.get_animation(gesture).length,2.1)
+				_next_gesture[i]=_gesture_until[i]+5.4+fposmod(float(i)*1.7,4.1)
+				_actors[i].set_meta("resident_gestures",_gesture_count[i])
+				_cycle(i,gesture)
+		var resting:=local<_gesture_until[i]
+		if is_instance_valid(ap) and not resting:_cycle(i,_gait_clip(i))
+		if not resting:_along[i]=fposmod(_along[i]+dt*rate,_distance[i])
+		var lane:=_along[i]
 		var p:=_point(route,lane)
 		var aim:=_point(route,fposmod(lane+.24,_distance[i]))-p
 		var target:=_foot(p)
@@ -150,7 +220,7 @@ func _process(dt:float)->void:
 			var market:Node=get_parent().get_node_or_null("HighLakeSnowJungleShops/CliffsideMarketTerrace")
 			if is_instance_valid(market):target.y=maxf(target.y,market.bridge_deck_at(p)+.015)
 		target.y+=maxf(0.,sin(clock*9.2+offset*2.5))*.061 if i<3 else 0.
-		if i>=ASSETS.size() and rate>1.3:
+		if i>=ASSETS.size() and rate>1.3 and not resting:
 			target.y+=maxf(0.,sin(clock*9.4+offset))*.044
 			if clock>=_next_track[i]:
 				_next_track[i]=clock+.23
@@ -159,5 +229,15 @@ func _process(dt:float)->void:
 					var foot:=target+Vector3(aim.y,0.,-aim.x).normalized()*.23*sin(clock*13.+offset)
 					snow.stamp_if_snow(foot,.146,.42,.28)
 		_actors[i].position=target
+		if resting and rate<1.3:
+			# Look at the nearby merchandise rather than gesturing into empty
+			# space. No step off the vetted sidewalk.
+			var closest:=4.2
+			for row:int in range(MARKET.PRICE.size()):
+				var counter:Vector3=MARKET.counter(row)[0]
+				var toward:=Vector2(counter.x,counter.z)-p
+				if toward.length()<closest:
+					closest=toward.length()
+					aim=toward
 		_actors[i].rotation.y=lerp_angle(_actors[i].rotation.y,atan2(aim.x,aim.y),minf(1.,9.*dt))
-		_actors[i].rotation.z=.085*sin(clock*8.1+offset) if i<3 else .015*sin(clock*4.3)
+		_actors[i].rotation.z=.085*sin(clock*8.1+offset) if i<3 else (.015*sin(clock*4.3) if not resting else 0.)

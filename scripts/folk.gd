@@ -507,8 +507,27 @@ func _high_lake_sellers() -> void:
 		at.y=plan.DECK_Y+.014
 		var merchant:=_add({"name":spec[0],"role":"keeper","model":spec[1],"voice":spec[2],"calls":spec[3],
 			"height":spec[4],"at":at,"face":float(row[1]),"roam":.18,"speed":.72,"vary":false})
-		merchant.collision_layer=0 # The four vendors don't pinch controller travel.
+		merchant.collision_layer=0 # Vendors do not pinch controller travel.
 		merchant.set_meta("high_lake_merchant",true)
+		merchant.extra["market_index"]=j
+		# Awake near customers: the stock-specific stall routines use each
+		# species' rig rather than waiting for the generic 9–20s idle fidget.
+		merchant.extra["market_gestures"]=[
+			["fidget","crouch"], # chestnuts: wave, check the roast
+			["crouch","fidget"], # ice seller: crouch, show the cup
+			["fidget","crouch"], # mug seller: fuss, fetch a mug
+			["fidget","crouch"], # pickle penguin: head wag, check jar
+			["crouch","fidget"], # fernkeeper: tend a plant
+			["fidget","fidget","crouch"], # bellkeeper: make a show
+			["crouch","fidget"], # wraps: reach down and fuss
+			["fidget","crouch"], # lamp cat: fuss with the stock
+			["fidget","crouch"], # cider: greet, check kettle
+			["crouch","fidget"], # rice cakes: check griddle
+			["fidget","fidget","crouch"], # map cat: confused gestures
+			["crouch","fidget"], # pottery: inspect a mug
+		][j]
+		merchant.extra["market_next_work"]=1.5+fposmod(float(j)*.93,3.2)
+		merchant.next_fidget=INF
 
 
 func _farm_scene() -> void:
