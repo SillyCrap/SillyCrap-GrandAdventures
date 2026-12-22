@@ -1221,6 +1221,9 @@ void fragment() {
 	// rock here, while leaving bridge masonry and other biomes unchanged.
 	float cirque= (marks ? 1.0 : 0.0)*smoothstep(-154.,-134.,wpos.x)*(1.-smoothstep(110.,134.,wpos.x))
 		*smoothstep(-887.,-870.,wpos.z)*(1.-smoothstep(-757.,-741.,wpos.z))*smoothstep(148.,155.,wpos.y);
+	// Extend the cirque's triplanar slope treatment to the hidden woods.
+	float house_rock=(marks ? 1.0 : 0.0)*(1.-smoothstep(.56,1.,length((wpos.xz-vec2(137.,-899.))/vec2(37.,33.))));
+	cirque=max(cirque,house_rock);
 	float seam = max(joint.x,joint.y)*(1.-smoothstep(.08,.52,meters_per_pixel));
 	float winding_crack=abs(fract((strike.y+.48*crosscut.x+field*1.3+cross_field*.81)*.177)-.5);
 	float natural_joint=(1.-smoothstep(.011,.071,winding_crack))
@@ -1719,14 +1722,24 @@ void fragment() {
 	RIM = fresh_cover * 0.12;
 	// First the snow thins into slush around warm rock, then grit gives way
 	// to dark peat and moss. Break the authored gradient into irregular tongues.
-	if (heat > 0.015) {
+	// The hidden cottage is a muddy snow-swamp, not a paved town square.
+	// World-space mask leaves the rest of the road and snow systems alone.
+	float cottage_mud = 0.0;
+	if (marks && wpos.x>126.0 && wpos.x<148.0 && wpos.z>-904.0 && wpos.z<-888.0) {
+		vec2 yard=(wpos.xz-vec2(137.0,-896.7))/vec2(8.3,5.6);
+		float scuff=vn(wpos.xz*.77)*.29-.12;
+		cottage_mud=(1.-smoothstep(.43,1.04,length(yard)+scuff))
+			*(.67+.25*vn(wpos.xz*.37));
+	}
+	float thaw_heat=max(heat,cottage_mud);
+	if (thaw_heat > 0.015) {
 		vec2 p = wpos.xz;
 		float noise1 = vn(p * 0.34);
 		float noise2 = vn(p * 1.21 + vec2(17.7,-5.4));
 		float fine = vn(p * 8.3);
 		float pooling = vn(p*vec2(0.54,0.21) + vec2(5.6,-4.1));
-		float thaw = clamp(heat + (noise1-0.48)*0.32 + (noise2-0.49)*0.14,0.0,1.0);
-		float exposed = smoothstep(0.13,0.62,thaw) * (1.0-smoothstep(0.45,0.93,steep)) * smoothstep(0.015,0.28,heat);
+		float thaw = clamp(thaw_heat + (noise1-0.48)*0.32 + (noise2-0.49)*0.14,0.0,1.0);
+		float exposed = smoothstep(0.13,0.62,thaw) * (1.0-smoothstep(0.45,0.93,steep)) * smoothstep(0.015,0.28,thaw_heat);
 		float snow_pockets = smoothstep(0.43,0.85,noise2*0.60+pooling*0.40)
 			* smoothstep(0.21,0.47,thaw) * (1.0-smoothstep(0.53,0.73,thaw));
 		float wet = smoothstep(0.46,0.93,thaw);

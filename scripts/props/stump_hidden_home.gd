@@ -1,6 +1,7 @@
 extends Node3D
 ## Unplaced woodland cottage. Local +Z is the approach; parent provides graded
 ## terrain, trees and the route. No map registration, portal, or save state.
+const ROOMS:=preload("res://scripts/visual/window_rooms.gd")
 var bark: ShaderMaterial
 var snow: StandardMaterial3D
 var oak: StandardMaterial3D
@@ -8,6 +9,7 @@ var trim: StandardMaterial3D
 var stone: StandardMaterial3D
 var soot: StandardMaterial3D
 var gold: StandardMaterial3D
+var house_glass: ShaderMaterial
 
 func build() -> Node3D:
 	name="StifflesAndLarryHiddenHome"
@@ -15,7 +17,8 @@ func build() -> Node3D:
 	bs.code=BARK
 	bark=ShaderMaterial.new()
 	bark.shader=bs
-	bark.set_shader_parameter("bark_scan",load("res://assets/textures/painted/planks.png"))
+	bark.set_shader_parameter("bark_scan",load("res://assets/textures/painted/timber.png"))
+	bark.set_shader_parameter("bark_normal",load("res://assets/textures/painted/timber_n.png"))
 	snow=_paint(Color("#e5edf0"),.84)
 	snow.albedo_texture=load("res://assets/shared/world_detail/snow_02_color.webp")
 	snow.normal_enabled=true
@@ -23,10 +26,16 @@ func build() -> Node3D:
 	snow.normal_scale=.46
 	oak=_paint(Color("#6e4c33"),.88)
 	oak.albedo_texture=load("res://assets/textures/painted/planks.png")
+	oak.normal_enabled=true
+	oak.normal_texture=load("res://assets/textures/painted/planks_n.png")
+	oak.normal_scale=.72
 	trim=oak.duplicate()
 	trim.albedo_color=Color("#bd9060")
 	stone=_paint(Color("#6e6961"),.92)
 	stone.albedo_texture=load("res://assets/textures/cloud_dock_stone/headwall_albedo.webp")
+	stone.normal_enabled=true
+	stone.normal_texture=load("res://assets/textures/cloud_dock_stone/footing_normal.webp")
+	stone.normal_scale=.63
 	soot=_paint(Color("#282820"),.96)
 	gold=_paint(Color("#ffb258"),.38)
 	gold.emission_enabled=true
@@ -37,6 +46,7 @@ func build() -> Node3D:
 	_sign()
 	_table()
 	_fence()
+	_yard_details()
 	_bake_opaque()
 	return self
 
@@ -113,8 +123,8 @@ func _beam(a:Vector3,b:Vector3,width:float,mat:Material) -> void:
 	p.quaternion=Quaternion(Vector3.UP,(b-a).normalized())
 
 func _root(points:Array[Vector3],thickness:Array[float],salt:float,frost:bool) -> void:
-	const R:=11
-	const STEPS:=5
+	const R:=19
+	const STEPS:=8
 	var st:=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var track:=PackedVector3Array()
@@ -139,7 +149,7 @@ func _root(points:Array[Vector3],thickness:Array[float],salt:float,frost:bool) -
 		var t:=float(j)/STEPS
 		for i in R:
 			var a:=TAU*float(i)/R
-			var spiral:=1.0+.15*sin(a*3.0+salt+t*.44)+.08*cos(a*5.0-salt)
+			var spiral:=1.0+.20*sin(a*3.0+salt+t*.44)+.10*cos(a*5.0-salt)+.048*sin(a*11.+t*.71+salt)
 			var r:float=section[j]*spiral
 			var top:=maxf(0.,up.y*sin(a))
 			var wool:=.09+.70*top*top+.14*sin(t*2.36+salt)+.10*cos(a*5.0-t*2.65)
@@ -152,6 +162,7 @@ func _root(points:Array[Vector3],thickness:Array[float],salt:float,frost:bool) -
 			var b:=j*R+(i+1)%R
 			for k in [a,b,a+R,b,b+R,a+R]: st.add_index(k)
 	st.generate_normals()
+	st.generate_tangents()
 	_part(st.commit(),bark,Vector3.ZERO)
 
 func _cottage() -> void:
@@ -162,13 +173,13 @@ func _cottage() -> void:
 		[4.62,1.05,.83],[5.29,.89,.76],[6.1,.86,.69]]
 	var st:=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	const N:=52
+	const N:=80
 	for j in profile.size():
 		var row: Array=profile[j]
 		for i in N:
 			var a:=TAU*float(i)/N
-			var rib:=1.0+.088*sin(a*7.0+j*.13)+.041*cos(a*13.0-j*.27)+.049*sin(a*3.0-.2)
-			var jag:=pow(.5+.5*sin(a*3.+.5),1.7)*.96+sin(a*13.0)*.21
+			var rib:=1.0+.11*sin(a*7.0+j*.13)+.055*cos(a*13.0-j*.27)+.057*sin(a*3.0-.2)+.022*cos(a*27.+j*.49)
+			var jag:=pow(.5+.5*sin(a*3.+.5),1.7)*1.17+sin(a*13.0)*.14+sin(a*23.)*.07
 			var y:float=float(row[0])+.07*sin(a*5.)+.04*cos(a*11.)+(jag if j==profile.size()-1 else 0.)
 			var snow_ink:=clampf((1.0-absf(float(j)-5.85)*.40)*(.99+.18*cos(a*4.+.7))+.10*sin(a*11.),0.,1.)
 			st.set_uv(Vector2(float(i)/N, y*.23))
@@ -180,6 +191,7 @@ func _cottage() -> void:
 			var b:=j*N+(i+1)%N
 			for k in [a,a+N,b,b,a+N,b+N]: st.add_index(k)
 	st.generate_normals()
+	st.generate_tangents()
 	_part(st.commit(),bark,Vector3.ZERO)
 	_ellipsoid(trunk+Vector3.UP*5.84,Vector3(.76,.12,.61),soot)
 	_block(trunk+Vector3(0,1.21,0),Vector3(4.55,2.42,3.81),"CottageCore")
@@ -193,9 +205,12 @@ func _cottage() -> void:
 			[.19,.35,.39,.39,.33,.36,.045],i*4.5,true)
 		_root([Vector3(i*1.43,2.88,-2.58),Vector3(i*2.94,1.81,-3.04),Vector3(i*3.74,.74,-3.31),
 			Vector3(i*4.41,.04,-3.43)],[.31,.44,.41,.048],i*2.4,true)
-		for g in 7:
-			var a:=float(g)*.27
-			_ellipsoid(Vector3(i*(1.05+a*.76),2.84-a*.20,.30+a*.27),Vector3(.41,.15,.28),snow)
+		# Irregular snow is part of the continuous roof mantle, not
+		# a row of white pebbles pasted on the roots.
+		for g in 3:
+			var a:=float(g)*.37
+			_ellipsoid(Vector3(i*(2.30+a*.38),2.32-a*.60,1.10+a*.21),Vector3(.32,.075,.20),snow)
+	_snow_mantle(trunk)
 	_window(Vector3(-1.94,1.42,.54),.89,1.05,-.16)
 	_window(Vector3(1.92,1.42,.54),.89,1.05,.16)
 	_door(Vector3(0,0.09,1.10),1.28,2.03,false)
@@ -209,6 +224,50 @@ func _cottage() -> void:
 	_ellipsoid(chim+Vector3.UP*2.18,Vector3(.49,.07,.35),snow)
 	_wisp(chim+Vector3.UP*2.18,Color("#bfced0"),1.30)
 	_lamp(Vector3(.99,1.98,1.16),.51)
+
+# Deep, continuous snow draped over the stump's shoulder, with a
+# scalloped lip and thin real icicles. No new walking collision.
+func _snow_mantle(trunk:Vector3)->void:
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const SPOKES:=72
+	const RINGS:=7
+	for j in range(RINGS+2):
+		var t:=minf(float(j)/RINGS,1.)
+		for k in SPOKES:
+			var a:=TAU*float(k)/SPOKES
+			var scallop:=1.+.045*sin(a*7.+.7)+.035*cos(a*11.)+.026*sin(a*17.)
+			var radius:=lerpf(.96,3.63,t)*scallop
+			var zradius:=lerpf(.78,2.72,t)*scallop
+			var y:=lerpf(3.53,2.63,pow(t,1.23))+.11*sin(a*5.+t*2.0)+.07*cos(a*9.-t*1.7)
+			if j==RINGS+1:
+				y-=.20+.065*sin(a*7.)
+				radius*=.985
+				zradius*=.985
+			var q:=trunk+Vector3(cos(a)*radius,y,sin(a)*zradius)
+			st.set_uv(Vector2(q.x,q.z)*.48)
+			st.add_vertex(q)
+	for j in RINGS+1:
+		for k in SPOKES:
+			var a:=j*SPOKES+k
+			var b:=j*SPOKES+(k+1)%SPOKES
+			for v in [a,a+SPOKES,b,b,a+SPOKES,b+SPOKES]:st.add_index(v)
+	st.generate_normals()
+	st.generate_tangents()
+	var cap:=_part(st.commit(),snow,Vector3.ZERO)
+	cap.name="DeepScallopedStumpSnow"
+	var ice:=_paint(Color("#d3e7ed"),.25)
+	ice.metallic=.08
+	for k in 14:
+		var a:=.34+float(k)*.174
+		var h:=.11+.23*pow(.5+.5*sin(k*4.31),1.5)
+		var cone:=CylinderMesh.new()
+		cone.top_radius=.028+.021*absf(sin(k*2.1))
+		cone.bottom_radius=.005
+		cone.height=h
+		cone.radial_segments=7
+		var at:=trunk+Vector3(cos(a)*3.60,2.46+.085*sin(a*5.)-h*.5,sin(a)*2.68)
+		_part(cone,ice,at)
 
 func _door(at:Vector3,w:float,h:float,privy:bool) -> void:
 	_box(at+Vector3(0,h*.51,-.02),Vector3(w+.16,h+.11,.13),soot)
@@ -233,8 +292,21 @@ func _window(at:Vector3,w:float,h:float,yaw:float) -> void:
 	holder.rotation.y=yaw
 	holder.position=at
 	add_child(holder)
-	var pane:=_box(Vector3.ZERO,Vector3(w,h,.056),gold)
-	reparent_local(pane,holder)
+	var glass:=SurfaceTool.new()
+	glass.begin(Mesh.PRIMITIVE_TRIANGLES)
+	ROOMS.add_pane(glass,Vector3(0,0,.035),w,h,Basis.IDENTITY,false,.23,false,ROOMS.REFUGE,at.x)
+	var pane:=ROOMS.install(holder,glass)
+	if house_glass==null:
+		var warm_shader:=Shader.new()
+		warm_shader.code=ROOMS.ROOM.code.replace(
+			"vec3 lit = mix(day_lit,lamp_lit,.17+.75*dusk);",
+			"vec3 lit = mix(day_lit*1.12,lamp_lit*1.55+vec3(.19,.072,.022),.69+.26*dusk);")
+		house_glass=ShaderMaterial.new()
+		house_glass.shader=warm_shader
+		house_glass.set_shader_parameter("painted_rooms",ROOMS.ART)
+		house_glass.set_shader_parameter("room_occupants",ROOMS.ACTORS)
+		house_glass.set_shader_parameter("connected_spans",ROOMS.CONNECTED_SPANS)
+	pane.material_override=house_glass
 	for x in [-w*.5,0.,w*.5]:
 		reparent_local(_box(Vector3(x,0,.061),Vector3(.091,h+.13,.12),trim),holder)
 	for y in [-h*.5,0.,h*.5]:
@@ -278,6 +350,30 @@ func _privy() -> void:
 	_wisp(c+Vector3(.43,.45,.98),Color("#9ba94b"),.78)
 	_wisp(c+Vector3(.61,1.26,.84),Color("#a1a65a"),.49)
 
+func _yard_details()->void:
+	# These are tucked beside the root and porch, outside the walking
+	# lane. Real wood grain, exposed end cuts and a crooked repair plank.
+	var endgrain:=_paint(Color("#9c805f"),.94)
+	endgrain.albedo_texture=load("res://assets/textures/painted/timber.png")
+	for k in 8:
+		var x:float=-3.20+float(k%4)*.325
+		var y:float=.17+floorf(float(k)/4.)*.26
+		var z:float=-.05+.11*sin(k*2.5)
+		var cylinder:=CylinderMesh.new()
+		cylinder.top_radius=.13+.024*cos(k*1.32)
+		cylinder.bottom_radius=.145
+		cylinder.height=.76+.13*sin(k*2.3)
+		cylinder.radial_segments=11
+		var log:=_part(cylinder,oak,Vector3(x,y,z))
+		log.rotation_degrees=Vector3(90,0,12*sin(k*.65))
+		var disk:=CylinderMesh.new()
+		disk.top_radius=.115;disk.bottom_radius=.115;disk.height=.012;disk.radial_segments=11
+		var cut:=_part(disk,endgrain,Vector3(x,y,z+cylinder.height*.5+.004))
+		cut.rotation_degrees.x=90.
+	_box(Vector3(4.77,.40,-.06),Vector3(.12,.84,.24),oak,Vector3(.20,0,-.26))
+	for k in 4:
+		_ellipsoid(Vector3(-.86+float(k)*.57,.015,1.80+.08*sin(k*1.9)),Vector3(.28,.12,.20),stone)
+
 func _fence() -> void:
 	for side in [-1.0,1.0]:
 		var k:float=side
@@ -313,20 +409,24 @@ func _table() -> void:
 func _sign() -> void:
 	var at:=Vector3(-4.51,1.70,4.03)
 	_box(at+Vector3(0,-.79,-.12),Vector3(.21,1.77,.23),oak,Vector3(0,0,-.10))
+	var signwood:=trim.duplicate() as StandardMaterial3D
+	signwood.albedo_color=Color("#d0b68d")
+	signwood.roughness=.95
 	for i in 4:
 		_box(at+Vector3(.033*sin(i*1.9),(float(i)-1.5)*.232,-.048),Vector3(1.84+.11*sin(i*2.),.236,.15),
-			trim,Vector3(0,0,.026*sin(i+1)))
-	var label:=Label3D.new()
-	label.text="Stiffles and Larry"
-	label.font_size=51
-	label.pixel_size=.00352
-	label.outline_size=2
-	label.modulate=Color("#624029")
-	label.outline_modulate=Color("#d9a566")
-	label.position=at+Vector3(0,.214,.048)
-	label.rotation.z=-.042
-	add_child(label)
-	_decal(at+Vector3(0,-.117,.049),Vector2(1.68,.49),CHARACTERS)
+			signwood,Vector3(0,0,.026*sin(i+1)))
+	for row:Array in [["STIFFLES",.235,Color("#a82924")],["AND LARRY",-.008,Color("#2d5b42")]]:
+		var label:=Label3D.new()
+		label.text=row[0]
+		label.font_size=59
+		label.pixel_size=.0033
+		label.outline_size=4
+		label.modulate=row[2]
+		label.outline_modulate=Color("#ead2a6")
+		label.position=at+Vector3(0,row[1],.105)
+		label.rotation.z=-.042 if row[1]>.1 else .021
+		add_child(label)
+	_decal(at+Vector3(0,-.248,.109),Vector2(1.62,.36),CHARACTERS)
 	_ellipsoid(at+Vector3(.05,.485,-.03),Vector3(.89,.105,.13),snow)
 	_ellipsoid(at+Vector3(-.53,.47,-.01),Vector3(.34,.082,.16),snow)
 
@@ -370,27 +470,39 @@ const BARK := """
 shader_type spatial;
 render_mode cull_disabled;
 uniform sampler2D bark_scan:source_color,filter_linear_mipmap,repeat_enable;
+uniform sampler2D bark_normal:hint_normal,filter_linear_mipmap,repeat_enable;
 varying vec3 local_at;
 void vertex(){ local_at=VERTEX; }
 float h(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1121,.1376));q+=dot(q,q.yzx+31.3);return fract((q.x+q.y)*q.z);}
-float n(vec2 p){ vec2 i=floor(p),a=fract(p);a=a*a*(3.-2.*a);return mix(mix(h(i),h(i+vec2(1,0)),a.x),mix(h(i+vec2(0,1)),h(i+1.),a.x),a.y);}
-void fragment(){
-	float twist=.58*sin(UV.y*7.0+UV.x*27.0)+.78*n(vec2(UV.x*21.,UV.y*6.9))
-		+.24*n(vec2(UV.x*42.0,UV.y*23.));
-	float grain=UV.x*72.+twist+sin(local_at.y*2.0)*.15;
-	float hard=pow(.5+.5*sin(grain*6.2832),9.);
-	float grain_field=.71+.21*n(vec2(grain*.57,UV.y*3.0))-.41*hard;
-	vec3 scan=texture(bark_scan,vec2(UV.x*7.+twist*.10,UV.y*2.4)).rgb;
-	float salt=n(local_at.xz*5.8);
-	float melt=smoothstep(.48,.84,COLOR.b+(salt-.44)*.29);
-	vec3 wood=mix(vec3(.205,.115,.060),vec3(.54,.35,.21),COLOR.r*.69+.095)*grain_field;
-	wood*=.80+scan*.37;
-	vec3 crust=mix(vec3(.64,.73,.78),vec3(.91,.93,.94),salt);
-	float moss=smoothstep(.36,.56,COLOR.b)*(.82-melt)*smoothstep(.32,.87,salt);
-	wood=mix(wood,vec3(.25,.29,.16),moss*.64);
-	ALBEDO=mix(wood,crust,melt);
-	ROUGHNESS=mix(.88,.79,melt);
+float n(vec2 p){vec2 i=floor(p),a=fract(p);a=a*a*(3.-2.*a);return mix(mix(h(i),h(i+vec2(1,0)),a.x),mix(h(i+vec2(0,1)),h(i+1.),a.x),a.y);}
+float bark_height(vec2 uv){
+	float warp=n(uv*vec2(17.,4.7))*.34+n(uv*vec2(31.,13.))*.095;
+	vec2 q=vec2(uv.x*46.+warp*17.,uv.y*6.7);
+	float plates=n(q)*.62+n(q*vec2(2.3,1.44))*.25+n(q*vec2(6.8,4.1))*.13;
+	float fissure=pow(1.-abs(sin((q.x+n(q*.36)*1.6)*3.14159)),9.);
+	return plates-.37*fissure;
 }
+void fragment(){
+	float ridges=bark_height(UV);
+	vec2 scan_uv=vec2(UV.x*8.2+n(UV*vec2(10.,3.))*.27,UV.y*3.7);
+	vec3 scan=texture(bark_scan,scan_uv).rgb;
+	vec3 wood=mix(vec3(.11,.081,.052),vec3(.40,.32,.238),smoothstep(.16,.75,ridges));
+	wood*=.60+scan*.78;
+	float salt=n(local_at.xz*5.8);
+	float melt=smoothstep(.40,.84,COLOR.b+(salt-.44)*.27);
+	float moss=(1.-melt)*smoothstep(.52,.83,n(local_at.xz*1.6+vec2(3.0,.4)))*smoothstep(.10,.52,COLOR.b);
+	wood=mix(wood,vec3(.22,.27,.12),moss*.53);
+	vec3 crust=mix(vec3(.62,.70,.76),vec3(.91,.94,.96),salt);
+	ALBEDO=mix(wood,crust,melt);
+	ROUGHNESS=mix(.91,.79,melt);
+	float dx=(bark_height(UV+vec2(.0016,0.))-ridges);
+	float dy=(bark_height(UV+vec2(0.,.0036))-ridges);
+	vec2 scan_normal=texture(bark_normal,scan_uv).rg*2.-1.;
+	vec2 slope=clamp(vec2(-dx*2.9,-dy*2.9)+scan_normal*.31,vec2(-.76),vec2(.76))*(1.-melt*.89);
+	NORMAL_MAP=vec3(slope*.5+.5,.92);
+	NORMAL_MAP_DEPTH=.86;
+}
+
 """
 const WISP := """
 shader_type spatial;

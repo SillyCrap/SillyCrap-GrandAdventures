@@ -12,8 +12,8 @@ const TOE_RADIUS := Vector2(9.4,6.20)
 const TOE_Y := 163.36
 const HOME := Vector3(137.,176.38,-899.)
 const THAW_POOLS := [
-	[Vector2(130.03,-897.0),Vector2(3.2,3.33)],
-	[Vector2(144.7,-895.1),Vector2(3.10,3.42)]]
+	[Vector2(127.7,-896.9),Vector2(3.2,3.33)],
+	[Vector2(147.5,-894.7),Vector2(3.10,3.42)]]
 const THAW_Y := 176.10
 const PATH := [
 	Vector3(100.,130.3,-722.7),Vector3(111.,139.7,-744.),
@@ -168,7 +168,15 @@ static func grade(p: Vector2, h: float, clearance: float) -> float:
 		var patch:=174.68+clampf((-p.y-875.4)*.22,-1.34,1.22)
 		changed=lerpf(changed,maxf(changed,patch),(1.-smoothstep(.58,1.55,screen))*smoothstep(3.7,6.0,walk.x))
 
-	var home:=(p-Vector2(HOME.x,HOME.z)).abs()
+	# A tucked woodland bowl rather than a sheer rock wall immediately
+	# behind the cottage. A soft bank seats trees around the clearing.
+	var offset:=p-Vector2(HOME.x,HOME.z)
+	var bowl:float=Vector2(offset.x/20.5,offset.y/17.5).length()
+	var rear:float=1.-smoothstep(-14.,1.5,offset.y)
+	var bank_y:float=HOME.y-.032+rear*1.8*smoothstep(.30,.82,bowl)
+	var home_bank:float=1.-smoothstep(.64,1.12,bowl)
+	changed=lerpf(changed,bank_y,home_bank)
+	var home:=offset.abs()
 	var clearing:=1.-smoothstep(1.0,1.68,maxf(home.x/8.38,home.y/6.7))
 	changed=lerpf(changed,HOME.y-.032,clearing)
 	for row: Array in THAW_POOLS:

@@ -1,0 +1,5 @@
+# Hidden home exterior refinement
+
+Retains the hidden northeast snowy clearing and owner reference. Real stump bark relief with scanned timber micro-normals, irregular roots, continuous scalloped roof snow, icicles, warm parallax windows, colored hand-painted sign and a small woodpile. The yard is damp woodland rather than a paved plaza. Separate thaw pools keep their reactive water, offset from house, table and outhouse foundations. Graded woodland bowl and closer pine ring keep the original discovery trail and screening; supported planks reach the outhouse.
+
+Native Main QA: 7/7. Home and all four prop bases surveyed at y=176.348m; two window panes present; both thaw pools register water; five lakeshore views hide the home; live goat walks to the front and back without jumping. Native Compatibility render of the actual terrain, forest, swamp and house checked for shader errors. This is an exterior and art refinement, not a 10/10 final grade; device performance and further mountain-detail polish remain open.

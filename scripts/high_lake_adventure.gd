@@ -306,6 +306,17 @@ func _snow_swamp() -> void:
 		board.position=at
 		board.rotation.y=.19*cos(i*.91)
 		add_child(board)
+		for side:float in [-1.,1.]:
+			var base:Vector3=at+Basis(Vector3.UP,board.rotation.y)*Vector3(side*.35,-.045,0.)
+			var y:float=_terrain.land_face_y(base.x,base.z)
+			var depth:float=maxf(.10,base.y-y+.09)
+			var peg:=MeshInstance3D.new()
+			var stake:=BoxMesh.new()
+			stake.material=wood
+			stake.size=Vector3(.115,depth,.115)
+			peg.mesh=stake
+			peg.position=Vector3(base.x,base.y-depth*.5,base.z)
+			add_child(peg)
 
 func _surface(mesh: SurfaceTool, label: String) -> MeshInstance3D:
 	var node:=MeshInstance3D.new()
@@ -487,6 +498,21 @@ func _forest() -> void:
 			trees.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*scale),at))
 			if i%3==0 and j%3==0:
 				Kit.place(self,"bush_snow",at+Vector3(.95,.02,.69),j*.91,1.3)
+	# Closer sheltering pines around the back and sides of the stump.
+	# Leave the main discovery lane and both thaw basins open.
+	for row in 2:
+		for i in 12:
+			var a:=lerpf(3.21,6.23,float(i)/11.)+row*.085
+			var radius:=10.6+row*4.25
+			var p:=Vector2(LAND.HOME.x,LAND.HOME.z)+Vector2(cos(a),sin(a))*radius
+			if LAND.footway(p).x<3.6:continue
+			if LAND.THAW_POOLS.any(func(pool:Array)->bool:return p.distance_to(Vector2(pool[0]))<4.5):continue
+			var height:=rng.randf_range(7.2,10.8)
+			var scale:float=float(kit[1])*height
+			var at:=_pine_seat(p,kit[0],scale,height)
+			if not at.is_finite():continue
+			if trees.any(func(prior:Transform3D)->bool:return Vector2(prior.origin.x,prior.origin.z).distance_squared_to(p)<7.3):continue
+			trees.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*scale),at))
 	# Staggered, full lower boughs on the lake-facing side of the clearing.
 	# Keep the crooked approach open; the view only opens up at its last bend.
 	var veil: Array[Vector4]=[]
@@ -579,7 +605,7 @@ func _pine_seat(p:Vector2,mesh:Mesh,scale:float,height:float) -> Vector3:
 	# Don't put trees into the banks of the grade cuts. Land-face sampling
 	# uses the actual rendered triangle, not the interpolated height grid.
 	if high-low>minf(1.64,height*.255) or high-v.y>.88:return Vector3.INF
-	v.y-=mesh.get_aabb().position.y*scale+.052
+	v.y-=mesh.get_aabb().position.y*scale+maxf(.12,v.y-low+.14)
 	return v
 
 func _ground(p: Vector2) -> Vector3:

@@ -317,6 +317,8 @@ The stump, handmade sign, crooked crescent outhouse, unfinished fence and
 table with one honey pot are in the clearing. The existing Lantern Town
 home stays unchanged. This is the exterior; no new interior or quest hook.
 
+**High Lake exterior refinement, Dec 21:** more organic ridged bark with normal detail; continuous deep scalloped snow mantle and icicles; connected warm parallax windows, colored handmade sign, firewood; broadened woodland bowl with seated closer pines, muddy ground and supported footboards. Thaw pools shifted off prop foundations. Native Godot `high_lake_hidden_home_qa`: 7/7, including 4 prop base heights, two water contacts, five screened views, both trail directions. Compatibility preview checked. No map unlock, new interior, or device-performance claim.
+
 ### Cat Burglar Pirate Docks · DOCK-02 / ART-04
 - **Concept:** [Pirate hideout reference](https://drive.google.com/file/d/1HBJf0uDQnnskbajE5QmqpIPQPIl-fPgA/view?usp=drivesdk). Hide tiered timber decks on a cloud-facing cliff spur. Use cargo nets, cranes and pirate pennants to distinguish it from a passenger port.
 - **Part I gameplay rule:** The dolphins are scenery only. No call, mount, board, transfer, or ferry-map stop. They should launch visibly and disappear into the clouds. Keep that flight path clear of the playable passenger circuit. A separate story departure with the pirate cats is deferred to [Part II](#part-ii--last-on-the-checklist), not a Part I ferry.
@@ -424,6 +426,13 @@ Each row covers the named fix on `main`. Broader acceptance checks stay under th
 | ART-04 · rope decks | Batched the planks by finish and limited sag under five players. | [db98b50](https://github.com/SillyCrap/SillyCrap-GrandAdventures/commit/db98b50412b0be3a13805e0319f4ec68b91db010) · `tests/bridge_party_qa.gd` ran headless and in Compatibility. Both test decks used two batches for 71 boards. The chasm and Medusa bridge walks passed. |
 | ATLAS-01 · landmark arrivals | Added 16 grounded pins, five original plates and tap or hover priority for crowded names. Preserved hidden paths and the ending gate. | [80e85c8](https://github.com/SillyCrap/SillyCrap-GrandAdventures/commit/80e85c804fa5555f2a01cbf8570be5fe61ea7d56) · Desktop Godot 4.8. `illustrated_atlas_main_qa` checked floors, menus and split discovery. `checkpoint_coverage_qa -- --walk` passed 14,645 checks for 50 fires, 39 sites and 45 approaches. A temporary five-seat cold-save probe reopened all 39 IDs from disk. Desktop pointer and touch input were simulated. No phone run. |
 | ATLAS-01 · split discoveries | Localized the notification and extended the mine pin through the Exchange. | [401ed35](https://github.com/SillyCrap/SillyCrap-GrandAdventures/commit/401ed352460c2b9e036d67c53effe101d309ae9d) and [7a52331](https://github.com/SillyCrap/SillyCrap-GrandAdventures/commit/7a523316e67d0ff6a881d61ed00e7e6df8d0e7d5) · Five-player tests passed headless and in Compatibility. Verified the shared discovery, independent town and mine markers, notice bounds, no name overlap and notice expiry. |
+
+
+## v0.4.1 release gate (owner request, Dec 21)
+
+- [ ] `UPDATE-TITLE`: title-screen-only Update button appears only for a verified newer build; remove update controls everywhere else. Keep verified download/progress/restart and platform safety. No offer on an unverified store check.
+- [ ] `PLAYER-ID`: player-only overhead character name and/or distinct stable seat-color indicator; distinguish active players from NPCs, including local mirrors and multiplayer. Test joins, leaves, swaps, split layouts.
+- [ ] `RELEASE-041`: once hidden home and both UI items are verified, align in-game and export version metadata to 0.4.1, run release regression, prepare requested release artifacts. Do not claim a store/live release before publishing is confirmed.
 
 ## Part II · Last on the checklist
 
