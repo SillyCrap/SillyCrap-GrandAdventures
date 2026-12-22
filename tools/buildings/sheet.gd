@@ -29,13 +29,7 @@ func _go() -> void:
 	view.msaa_3d = Viewport.MSAA_4X; view.own_world_3d = true
 	root.add_child(view)
 	var world := Node3D.new(); view.add_child(world)
-	var env := WorldEnvironment.new(); var e := Environment.new(); var night: bool = opt.night == "1"
-	e.background_mode = Environment.BG_COLOR; e.background_color = Color("10182c") if night else Color("b9cfe0")
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color("5a6a9a") if night else Color("aebfd6"); e.ambient_light_energy = 0.5 if night else 0.55
-	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC; e.tonemap_white = 3.0; e.tonemap_exposure = 1.0
-	env.environment = e; world.add_child(env)
-	var sun := DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-42, -38, 0); sun.light_color = Color("8fa8e0") if night else Color("ffe3bf"); sun.light_energy = (0.25 if night else 0.7) * float(opt.light)
-	sun.shadow_enabled = true; sun.directional_shadow_max_distance = 160.0; world.add_child(sun)
+	var night: bool = opt.night == "1"; var sun: DirectionalLight3D = load("res://tools/game_light.gd").on(world, "night" if night else ""); sun.light_energy *= float(opt.light); var e: Environment = (world.get_child(0) as WorldEnvironment).environment
 	var ground := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(400, 400); ground.mesh = pm
 	var gm := StandardMaterial3D.new(); gm.albedo_color = Color("8f9aa8") if opt.snow != "0" else Color("8d8a6c"); gm.roughness = 1.0; ground.material_override = gm; world.add_child(ground)
 	var order: Dictionary = JSON.parse_string(opt.order) if opt.order != "{}" else {}
@@ -46,8 +40,8 @@ func _go() -> void:
 		var here: Dictionary = load("res://scripts/buildings/places.gd").of(order.place); var c := Color("8d8a6c")
 		for q in [["green", "6f8048", 0.9], ["wet", "5d6a45", 0.5], ["rock", "85817b", 0.8], ["mud", "4d3a29", 1.0], ["water", "35525a", 1.6], ["ash", "3c3835", 1.0], ["dark", "3a3634", 1.0], ["snow", "8f9aa8", 1.6]]: c = c.lerp(Color(q[1]), minf(1.0, here.get(q[0], 0.0) * q[2]))
 		gm.albedo_color = c; gm.roughness = 0.15 if here.get("water", 0.0) > 0.7 else 0.6 if here.get("mud", 0.0) > 0.5 else 1.0
-		if here.get("ash", 0.0) > 0.5: e.background_color = Color("7a6358"); e.ambient_light_color = Color("a88f84"); sun.light_color = Color("ffb58a")
-		if here.get("dark", 0.0) > 0.5: e.background_color = Color("0c0b0e"); e.ambient_light_color = Color("5a5870"); e.ambient_light_energy = 0.45; sun.light_energy = 0.12
+		if here.get("ash", 0.0) > 0.5: e.background_mode = Environment.BG_COLOR; e.background_color = Color("7a6358"); e.ambient_light_color = Color("a88f84"); sun.light_color = Color("ffb58a")
+		if here.get("dark", 0.0) > 0.5: e.background_mode = Environment.BG_COLOR; e.background_color = Color("0c0b0e"); e.ambient_light_color = Color("5a5870"); e.ambient_light_energy = 0.45; sun.light_energy = 0.12
 	var cam := Camera3D.new(); cam.fov = 32.0; world.add_child(cam)
 	var made := []; var wide := 0.0; var tall := 0.0; var deep := 0.0; var rows := 1
 	if opt.dock != "":                                     # a whole dock: dock=6 (metres to the ground), dock=cliff (hung off one)

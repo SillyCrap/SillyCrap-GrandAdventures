@@ -105,7 +105,7 @@ func _apply() -> void:
 	light = lerpf(1.0, 0.47, g)
 	if main.sun:
 		var base: float = main.weather.now()[4] if main.weather else 1.05
-		main.sun.light_energy = lerpf(main.sun.light_energy, base * light, 0.05)   # (eases: weather changes roll in)
+		main.sun.light_energy = lerpf(main.sun.light_energy, DAYLIGHT.sun(base * light), 0.05)   # (eases: weather changes roll in)
 	if _sky:
 		_sky.set_shader_parameter(&"sun_dir", sun_tilt.z)
 		_sky.set_shader_parameter(&"dusk", g)

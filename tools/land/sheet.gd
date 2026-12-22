@@ -21,11 +21,7 @@ func _go() -> void:
 		if m.visibility_range_begin == 0.0 and m.mesh is ArrayMesh:
 			for s in m.mesh.get_surface_count(): tris += maxi(m.mesh.surface_get_array_index_len(s), 0 if m.mesh.surface_get_array_index_len(s) else m.mesh.surface_get_array_len(s)) / 3
 	print("LAND planned in %d ms, built in %d ms, %d triangles close up; rivers %d, roads %d, bridges %d, mouths %d" % [t1 - t, t2 - t1, tris, land.rivers.size(), land.roads.size(), land.bridges.size(), land.mouths.size()])
-	var env := WorldEnvironment.new(); env.environment = Environment.new(); var e := env.environment; var night: bool = a.get("time", "") == "night"
-	e.background_mode = Environment.BG_COLOR; e.background_color = Color("10182c") if night else Color("b4cbde"); e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color("5a6a9a") if night else Color("aebfd6"); e.ambient_light_energy = 0.5 if night else 0.55
-	var sky := ProceduralSkyMaterial.new(); sky.sky_top_color = e.background_color.darkened(0.25); sky.sky_horizon_color = e.background_color; sky.ground_horizon_color = e.background_color; sky.ground_bottom_color = e.background_color.darkened(0.4); e.sky = Sky.new(); e.sky.sky_material = sky; e.background_mode = Environment.BG_SKY; e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY      # (water needs a sky to mirror)
-	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC; e.tonemap_white = 3.0; e.fog_enabled = true; e.fog_light_color = e.background_color; e.fog_density = 0.0011; world.add_child(env)
-	var sun := DirectionalLight3D.new(); var way: String = a.get("sun", "-36,-48"); sun.rotation_degrees = Vector3(float(way.get_slice(",", 0)), float(way.get_slice(",", 1)), 0); sun.light_color = Color("8fa8e0") if night else Color("ffe3bf"); sun.light_energy = 0.25 if night else 0.75; sun.shadow_enabled = true; sun.directional_shadow_max_distance = 220.0; world.add_child(sun)
+	var way: String = a.get("sun", "-27,-40"); load("res://tools/game_light.gd").on(world, a.get("time", ""), Vector2(float(way.get_slice(",", 0)), float(way.get_slice(",", 1))))
 	var cam := Camera3D.new(); cam.fov = float(a.get("fov", "55")); cam.far = 1500.0; world.add_child(cam); cam.make_current(); var n := 0
 	if views.is_empty(): views = ["0,%s,%s,0,%s,0" % [float(order.get("high", 60.0)) * 1.25, order.get("size", Vector2(200, 200)).y * 0.72, float(order.get("high", 60.0)) * 0.25]]
 	if a.has("walk"):                                                            # walk=x,z,x,z: somebody's been that way

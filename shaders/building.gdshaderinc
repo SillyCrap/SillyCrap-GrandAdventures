@@ -230,7 +230,7 @@ void fragment() {
 	} else if (kind < 8.5) {                                                       // 8 paper with a light behind it
 		float even = 0.62 + 0.55 * texture(weather, p * 0.21 + dice).r;
 		float fibre = 0.93 + 0.14 * texture(weather, p * vec2(1.7, 0.9)).a;
-		col = paint * 0.72 * fibre; light = paint * vec3(1.0, 0.80, 0.52) * even * fibre * glow; rough = 0.95;
+		col = paint * vec3(0.55, 0.42, 0.26) * fibre; light = pow(paint, vec3(1.35)) * vec3(0.92, 0.50, 0.17) * even * fibre * glow; rough = 0.95;
 	} else if (kind < 9.5) {                                                       // 9 ice
 		col = paint * (0.85 + 0.3 * fine.r); rough = 0.12; light = paint * 0.06;
 	} else if (kind < 10.5) {                                                      // 10 one dressed slab: steps, kerbs, plinths
@@ -365,6 +365,8 @@ void fragment() {
 		vec3 white = mix(vec3(0.66, 0.76, 0.90), vec3(0.90, 0.93, 0.97), 0.35 + 0.65 * fine.r); if (ash > 0.5) { white = mix(vec3(0.075, 0.070, 0.066), vec3(0.20, 0.188, 0.178), fine.r); dust *= 0.86; }
 		col = mix(col, white, dust); rough = mix(rough, 0.92, dust); metal *= 1.0 - dust; relief = mix(relief, fine.r * 0.012, dust);
 	}
+	col = max(col, vec3(0.0)); float grey = dot(col, vec3(0.30, 0.55, 0.15)); col = mix(col * mix(0.62, 1.0, smoothstep(0.0, 0.55, grey)), col, smoothstep(0.45, 0.75, grey));      // (deeper, all but the snow and the plaster: the mountain light washes paint out)
+	if (OUTPUT_IS_SRGB) { col = pow(col, vec3(0.4545)); light = pow(max(light, vec3(0.0)), vec3(0.4545)) * 0.72; }      // (all of the above is in linear light; phones want it as it'll be shown)
 	ALBEDO = col;
 	ROUGHNESS = rough; METALLIC = metal; SPECULAR = 0.4;
 	EMISSION = light;

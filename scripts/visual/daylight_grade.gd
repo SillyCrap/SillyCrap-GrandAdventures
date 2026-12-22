@@ -10,6 +10,14 @@ const KEY_SNOW := Color("#f1f4fa")
 const KEY_STORM := Color("#d9e2f0")
 
 
+## Phones and handhelds use the Compatibility renderer, which adds light to colours as they're shown, not as they are: shade comes out nearly
+## black there and snow burns out, for the same numbers. So there: more light from all round, less from the sun.
+static var phones := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+
+
+static func sun(energy: float) -> float: return energy * (0.74 if phones else 1.0)
+
+
 static func configure(env: Environment) -> void:
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_BG
 	apply(env,"snow",0.,0.,1.)
@@ -42,6 +50,7 @@ static func apply(env: Environment, kind: String, sunny: float, dusk: float, wei
 		color=color.lerp(DUSK,gold*.76)
 		energy*=lerpf(1.0,.84,gold)
 		sky_mix*=lerpf(1.0,.74,gold)
+	if phones: energy*=1.6
 	var k:=clampf(weight,0.,1.)
 	env.ambient_light_color=env.ambient_light_color.lerp(color,k)
 	env.ambient_light_energy=lerpf(env.ambient_light_energy,energy,k)

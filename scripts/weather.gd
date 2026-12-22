@@ -171,7 +171,7 @@ func apply(k := 1.0) -> void:
 			preload("res://scripts/visual/daylight_grade.gd").apply(main.env,kind,sunny,0.,k)
 	if main.sun:
 		if main.day == null:                                          # (the day cycle eases it, when there is one)
-			main.sun.light_energy = lerpf(main.sun.light_energy, v[4], k)
+			main.sun.light_energy = lerpf(main.sun.light_energy, preload("res://scripts/visual/daylight_grade.gd").sun(v[4]), k)
 	var snow_a: float = v[2] + (0.6 if flurry > 0.0 else 0.0) * (1.0 - sunny)
 	for pl in main.players:
 		var cam = pl.cam

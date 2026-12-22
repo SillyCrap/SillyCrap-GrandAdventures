@@ -52,7 +52,17 @@ fun at each stop. `x, z, height` are targets, to be moved if the ground says so.
 | Alf's farm | past the Spires | A sunny shelf |
 | Rider-Waite mansion | the bare shoulder before Frostbite | It fell out of another dimension: broken ground, jade in the cracks, the bubble over it. Nothing grows near |
 | High Lake | east of the mansion | The river starts here, so the lake moves east, over the gorges |
-| Bee-latis | through the Bee Cave, after the ending | As planned |
+
+## Secrets
+
+Owner, Dec 22. Both work today, and **both need improving**.
+
+- **Bee-latis** is a secret. Beating the bear finishes the Queen Bee's quest, and that opens the gate at the back of her cave (as it does now;
+  keep that rule). To improve: today the bars just vanish and a sign on them tells you what to do. Make it something you'd never guess was a door:
+  no sign, nothing on the map, then the wax seal melts, honey runs out of the comb and the doors swing, with the Queen there to show you in.
+  The city behind it gets rebuilt from its concept picture with the finished tools: tiers of honeycomb towers above the clouds, honeyfalls, bridges you can walk.
+- **Bubble World** is the silly one: bother the same checkpoint too many times and you're too high on honey to stay on the ground. Only the player who
+  did it goes, and lands back where they were. It's the one place you're whisked off to. To improve: the look, the bounce, and more to do in it.
 
 ## Getting about
 
@@ -89,6 +99,7 @@ One piece at a time, from the bottom up, each playable and on `main` before the 
 4. **Forest and pass**: Monk Forest, Wind-Bell, Lantern Pass, Coliseum (8-9)
 5. **Spires**: penguin town, Alf, mansion, High Lake (10)
 6. **Top**: Frostbite, mine, Gloom, peak (11-14)
+7. **Secrets**: the gate and Bee-latis, Bubble World
 
 The pieces meet where you can't see far: a gorge, a gate, a pass, a tunnel. So each can be shaped by itself, and later be put away on a phone when
 nobody is near. All land comes from `LandMaker`, buildings from `BuildingMaker`, water and honey from `Liquid`, loose snow from `Snow`.
