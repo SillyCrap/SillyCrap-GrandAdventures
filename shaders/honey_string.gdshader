@@ -1,6 +1,7 @@
 shader_type spatial;
 // A string of honey between something and what it's stuck to. The instance's y axis is the string. INSTANCE_CUSTOM: how long (m), 0..1 since it snapped, how fat.
-render_mode diffuse_lambert_wrap, specular_schlick_ggx;
+render_mode blend_mix, depth_draw_always, diffuse_burley, specular_schlick_ggx;
+#include "res://shaders/honey_light.gdshaderinc"
 varying float fat;
 void vertex() {
 	float len = INSTANCE_CUSTOM.x, gone = INSTANCE_CUSTOM.y, size = INSTANCE_CUSTOM.z, a = UV.x * 6.2832, t = UV.y; float thin = 1.0 / (1.0 + len * 3.2); float r = size * (thin * 0.55 + 1.1 * exp(-t * 9.0) + 0.45 * exp(-(1.0 - t) * 12.0)); 
@@ -8,4 +9,4 @@ void vertex() {
 	r *= sqrt(clamp(UV.y * 14.0, 0.0, 1.0) * clamp((1.0 - UV.y) * 14.0, 0.0, 1.0));
 	vec3 out_ = vec3(cos(a), 0.0, sin(a)); VERTEX = out_ * r + vec3(0.0, t * len, 0.0) + (inverse(mat3(MODEL_MATRIX)) * vec3(0.0, -1.0, 0.0)) * 0.16 * len * len * t * (1.0 - t) * 4.0 * 0.35; NORMAL = out_; fat = r / max(size, 0.001);
 }
-void fragment() { float face = clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0); vec3 col = mix(vec3(0.76, 0.51, 0.15), vec3(0.54, 0.25, 0.037), clamp(fat * face, 0.0, 1.0)); col = mix(col, vec3(0.93, 0.68, 0.30), pow(1.0 - face, 2.0) * 0.5); ALBEDO = OUTPUT_IS_SRGB ? col : pow(col, vec3(2.2)); ROUGHNESS = 0.08; SPECULAR = 0.65; vec3 warm = vec3(0.05, 0.012, 0.002); EMISSION = OUTPUT_IS_SRGB ? warm : pow(warm, vec3(2.2)); BACKLIGHT = vec3(0.40, 0.16, 0.03); }
+void fragment() { vec3 n = normalize(NORMAL), a, l; vec4 m; honey(VERTEX, n, VIEW, SCREEN_UV, 0.07 + 0.07 * fat * clamp(dot(n, VIEW), 0.0, 1.0), false, 0.0, PROJECTION_MATRIX, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX, a, l, m); ALBEDO = a; EMISSION = l; RADIANCE = m; NORMAL = n; ROUGHNESS = 0.06; SPECULAR = 0.5; BACKLIGHT = out_(vec3(0.30, 0.085, 0.004)); }

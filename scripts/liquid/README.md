@@ -32,7 +32,8 @@ pulls strings of honey up with their feet, and splashes if they jump in. Drips l
   honey bog do this.
 
 **How it looks real.** `shaders/liquid_light.gdshaderinc` does the light: what's behind is seen through it, bent and coloured by how far the light had to
-come (`through`), and what's in front is mirrored on it by following a ray across the screen (`mirrored`). The ripples, the light they throw on the bottom
+come (`through`), and what's in front is mirrored on it by following a ray across the screen (`mirrored`). `shaders/honey_light.gdshaderinc` is honey on top of that: gold where
+it's thin, red amber where it's deep, wet and shiny. Every honey shader calls its `honey()`, so all of it is the same honey. The ripples, the light they throw on the bottom
 and the foam come out of a simulation: `python3 tools/liquid/paint_liquid.py`. A mesh of your own for `running_water.gdshader` needs COLOR, UV and UV2 as the
 top of that file says, and `Liquid.fill_in(material)` for its textures.
 

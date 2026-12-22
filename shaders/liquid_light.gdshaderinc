@@ -2,7 +2,7 @@
 #define LIQUID_LIGHT_INCLUDED
 // How light goes about in water and honey: what's behind it seen through it, bent and coloured by how much of it there is to see through;
 // what's in front of it mirrored on top. Both renderers: colours in here are linear light, out() puts them the way the renderer wants them.
-uniform sampler2D seen_tex : hint_screen_texture, filter_linear, repeat_disable;
+uniform sampler2D seen_tex : hint_screen_texture, filter_linear_mipmap, repeat_disable;
 uniform highp sampler2D far_tex : hint_depth_texture, filter_nearest, repeat_disable;
 
 vec3 lin(vec3 c) { return OUTPUT_IS_SRGB ? pow(max(c, vec3(0.0)), vec3(2.2)) : c; }
@@ -21,11 +21,11 @@ highp vec3 spot(highp vec2 uv, highp mat4 inv) {
 }
 highp vec2 onto(highp vec3 p, highp mat4 proj) { highp vec4 o = proj * vec4(p, 1.0); return o.xy / o.w * 0.5 + 0.5; }
 
-// The far side, seen through the surface at [from] that faces [n]: rgb what's there, a how far the light came through it (m).
-vec4 through(highp vec3 from, vec3 n, highp vec2 uv, float bend, highp mat4 inv, out highp vec3 where) {
+// The far side, seen through the surface at [from] that faces [n]: rgb what's there, a how far the light came through it (m). [blur]: how cloudy, a doubling a time.
+vec4 through(highp vec3 from, vec3 n, highp vec2 uv, float bend, float blur, highp mat4 inv, out highp vec3 where) {
 	where = spot(uv, inv); float straight = max(length(where - from), 0.0); highp vec2 to = uv + n.xy * vec2(1.0, -1.0) * bend * clamp(straight, 0.0, 1.0) / max(-from.z, 0.4);
-	to = clamp(to, vec2(0.002), vec2(0.998)); highp vec3 there = spot(to, inv); if (there.z < from.z + 0.01) { where = there; return vec4(lin(textureLod(seen_tex, to, 0.0).rgb), length(there - from)); }      // (not something standing in front of it)
-	return vec4(lin(textureLod(seen_tex, uv, 0.0).rgb), straight);
+	to = clamp(to, vec2(0.002), vec2(0.998)); highp vec3 there = spot(to, inv); if (there.z < from.z + 0.01) { where = there; return vec4(lin(textureLod(seen_tex, to, blur).rgb), length(there - from)); }      // (not something standing in front of it)
+	return vec4(lin(textureLod(seen_tex, uv, blur).rgb), straight);
 }
 
 // What it mirrors: a ray from [from] along [way] till it gets behind something on the screen. a: 0 if it never does (then it's the sky).
@@ -44,5 +44,7 @@ vec4 mirrored(highp vec3 from, vec3 way, highp mat4 proj, highp mat4 inv, float 
 	}
 	return vec4(0.0);
 }
+// A rounded edge can seem to face away while you still see it. Then it would mirror the sky like glass paper: turn it to the eye a little.
+vec3 facing(vec3 n, vec3 look, float least) { float d = dot(n, look); return d < least ? normalize(n + look * (least - d) * 1.4) : n; }
 float dithered(highp vec2 px) { return fract(52.9829189 * fract(dot(px, vec2(0.06711056, 0.00583715)))); }
 #endif

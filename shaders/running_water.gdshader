@@ -18,21 +18,21 @@ vec4 rippled(highp vec2 p, highp float t) { t = fract(t / 3.2) * 32.0; float a =
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; if (COLOR.g < 0.3) VERTEX.y += clamp(ripples(at.xz).x * 0.5, -0.07, 0.07) * (1.0 - COLOR.b); }
 void fragment() {
 	float fast = COLOR.r, white = COLOR.g, bank = COLOR.b; highp vec2 u = UV; highp float now = mod(TIME, 480.0);      // (everything in here comes round in that time)
-	 vec3 n0 = normalize(NORMAL);
+	vec3 n0 = normalize(NORMAL);
 	// which way is across and which along, here
 	highp vec3 px = dFdx(VERTEX), py = dFdy(VERTEX); highp vec2 ux = dFdx(UV), uy = dFdy(UV); highp float turn = ux.x * uy.y - ux.y * uy.x; turn = abs(turn) < 1e-9 ? 1e-9 : turn; vec3 across = normalize((px * uy.y - py * ux.y) / turn), along = normalize((py * ux.x - px * uy.x) / turn);
 	// The pattern goes along with it: drawn out where the water's quick, bunched up where it's slow.
 	float away = length(px) + length(py); highp vec2 go = UV2.y > 0.5 ? vec2(u.x, UV2.x - now * 1.25) : u; float lake = UV2.y > 0.5 ? 0.0 : 1.0;
 	vec4 big = rippled(go * 0.24, now), small = rippled(go.yx * 0.61 + 0.3, now * 1.2);
 	vec2 lean = (big.xy - 0.5) * 1.4 * (0.45 + 1.1 * fast + 1.2 * white) + (small.yx - 0.5) * 1.4 * (0.35 + 0.9 * fast + 0.8 * white); lean *= 1.0 / (1.0 + away * 3.0); vec3 rung = ripples(at.xz);
-	vec3 n = normalize(n0 - across * lean.x * 0.42 - along * lean.y * 0.42 - (VIEW_MATRIX * vec4(clamp(rung.y, -0.5, 0.5), 0.0, clamp(rung.z, -0.5, 0.5), 0.0)).xyz * 0.9); if (dot(n, VIEW) < 0.05) n = normalize(n + VIEW * (0.05 - dot(n, VIEW)));
+	vec3 n = normalize(n0 - across * lean.x * 0.42 - along * lean.y * 0.42 - (VIEW_MATRIX * vec4(clamp(rung.y, -0.5, 0.5), 0.0, clamp(rung.z, -0.5, 0.5), 0.0)).xyz * 0.9); n = facing(n, VIEW, 0.16);
 	// the bottom
-	highp vec3 bed; vec4 under = through(VERTEX, (n - n0) * 1.0, SCREEN_UV, 0.62, INV_PROJECTION_MATRIX, bed); highp vec3 bed_at = (INV_VIEW_MATRIX * vec4(bed, 1.0)).xyz; float sunk = max(at.y - bed_at.y, 0.0); float shore = smoothstep(0.0, 0.05, min(under.a, sunk + 0.4 * white + 0.02 * bank));
+	highp vec3 bed; vec4 under = through(VERTEX, (n - n0) * 1.0, SCREEN_UV, 0.62, 0.0, INV_PROJECTION_MATRIX, bed); highp vec3 bed_at = (INV_VIEW_MATRIX * vec4(bed, 1.0)).xyz; float sunk = max(at.y - bed_at.y, 0.0); float shore = smoothstep(0.0, 0.05, min(under.a, sunk + 0.4 * white + 0.02 * bank));
 	float net = rippled(bed_at.xz * 0.36 + vec2(0.0, 0.0), now * 0.8).a * 4.0, lit = smoothstep(0.02, 0.35, bright(under.rgb)); under.rgb *= 1.0 + (min(net, 3.2) - 0.92) * 0.55 * smoothstep(0.03, 0.25, sunk) * exp(-sunk * 0.7) * lit * (1.0 - white);
 	under.rgb *= mix(1.0, 0.72, shore);                         // (wet things are darker)
 	vec3 left = exp(-drinks * min(under.a + sunk * 0.6, 30.0) * (1.0 + 0.6 * fast)); float cloudy = 1.0 - exp(-min(under.a, 30.0) * (0.20 + 0.5 * fast));
 	// foam: where it falls, where it's fast, where it runs up against something
-	float rough = clamp(white * 1.05 + 0.40 * smoothstep(0.35, 0.95, fast) * (0.35 + big.b) + fast * 0.75 * smoothstep(0.32, 0.03, sunk) + 0.10 * bank * fast, 0.0, 1.0); rough = max(rough, smoothstep(0.03, 0.10, rung.x) * 0.55 + smoothstep(0.02, 0.0, sunk - 0.012) * 0.0);
+	float rough = clamp(white * 1.05 + 0.40 * smoothstep(0.35, 0.95, fast) * (0.35 + big.b) + fast * 0.75 * smoothstep(0.32, 0.03, sunk) + 0.10 * bank * fast, 0.0, 1.0); rough = max(rough, smoothstep(0.05, 0.16, rung.x) * 0.5);
 	vec3 f0 = texture(foam_tex, go * 0.42 + lean * 0.03).rgb, f1 = texture(foam_tex, vec2(go.x * 1.13 + 0.4, go.y) * vec2(-0.62, 0.62) + lean * 0.05).rgb; float order = mix(f0.r, f1.r, 0.3 + 0.3 * big.b), gather = texture(foam_tex, go * 0.12).b, bubbly = f1.g; float share = rough * (0.55 + 0.9 * gather); float foam = smoothstep(share + 0.10, share - 0.16, order) * smoothstep(0.03, 0.16, rough);
 	foam = max(foam, white * smoothstep(0.35, 0.9, white) * (0.55 + 0.45 * smoothstep(0.9, 0.3, order))); float thin = foam * (0.62 + 0.38 * smoothstep(0.0, 0.25, share - order));
 	vec3 froth = vec3(0.80, 0.845, 0.87) * (0.72 + 0.28 * mix(bubbly, 0.6, clamp(away * 6.0, 0.0, 1.0))) * (0.86 + 0.28 * smoothstep(0.9, 0.2, order));
@@ -41,8 +41,8 @@ void fragment() {
 	if (cold > 0.05) { float wide = vn(at.xz * 0.45), mid = vn(at.xz * 1.7), tiny = vn(at.xz * 7.0); float lip = cold * 1.15 - 1.12 * (1.0 - bank) - 0.9 * fast * (1.0 - bank * 0.6) - white + 0.75 * (wide - 0.5) + 0.2 * (mid - 0.5) + (fast < 0.01 ? 0.75 : 0.0); skin = smoothstep(0.0, 0.05, lip); dust = smoothstep(0.45, 0.7, mid * 0.6 + tiny * 0.25 + 0.3 * bank + 0.15 * wide);
 		ice = mix(mix(vec3(0.27, 0.44, 0.52), vec3(0.47, 0.64, 0.71), mid * 0.6 + tiny * 0.4), vec3(0.76, 0.81, 0.86), dust); ice = mix(ice, vec3(0.82, 0.90, 0.94), (1.0 - smoothstep(0.05, 0.16, lip)) * 0.6); ice += 0.16 * (1.0 - smoothstep(0.0, 0.035, abs(wide - 0.5 + 0.12 * (mid - 0.5)))) * (1.0 - dust); n = normalize(mix(n, n0, skin)); thin *= 1.0 - skin; }
 	// put together. What's seen through it is light already; what's in it and on it gets lit.
-	float graze = 0.02 + 0.98 * pow(1.0 - clamp(dot(n, VIEW), 0.0, 1.0), 5.0); vec3 see = under.rgb * left * (1.0 - graze) * (1.0 - thin) * (1.0 - skin * 0.97); vec3 own = milk * cloudy * (1.0 - thin); vec3 top = mix(own + pow(froth, vec3(2.2)) * thin, pow(max(ice, vec3(0.0)), vec3(2.2)), skin * 0.97);
+	float graze = 0.02 + 0.98 * pow(1.0 - clamp(dot(n, VIEW), 0.12, 1.0), 5.0); vec3 see = under.rgb * left * (1.0 - graze) * (1.0 - thin) * (1.0 - skin * 0.97); vec3 own = milk * cloudy * (1.0 - thin); vec3 top = mix(own + pow(froth, vec3(2.2)) * thin, pow(max(ice, vec3(0.0)), vec3(2.2)), skin * 0.97);
 	ALBEDO = out_(top); EMISSION = OUTPUT_IS_SRGB ? max(out_(see + top * 0.7) - out_(top * 0.7), vec3(0.0)) : see;
-	if (graze > 0.035 && thin < 0.8) { vec4 m = mirrored(VERTEX, reflect(-VIEW, normalize(mix(n, n0, clamp(away * 4.0, 0.0, 0.7)))), PROJECTION_MATRIX, INV_PROJECTION_MATRIX, 0.5); RADIANCE = vec4(out_(m.rgb), m.a * (1.0 - skin * dust)); }
+	if (graze > 0.035 && thin < 0.8) { vec3 way = reflect(-VIEW, normalize(mix(n, n0, clamp(away * 4.0, 0.0, 0.7)))); way += n0 * max(0.0, 0.04 - dot(way, n0)) * 2.0; vec4 m = mirrored(VERTEX, normalize(way), PROJECTION_MATRIX, INV_PROJECTION_MATRIX, 0.5); RADIANCE = vec4(out_(m.rgb), m.a * (1.0 - skin * dust)); }
 	NORMAL = n; ALPHA = max(shore, skin); ROUGHNESS = mix(mix(0.045 + clamp(away * 0.6, 0.0, 0.18), 0.75, thin), mix(0.14, 0.75, dust), skin); SPECULAR = mix(0.36, 0.25, max(thin, skin));
 }
