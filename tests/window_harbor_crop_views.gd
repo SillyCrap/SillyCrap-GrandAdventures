@@ -86,22 +86,16 @@ func run()->void:
 	await process_frame
 	stage=Node3D.new()
 	root.add_child(stage)
-	var land=load("res://scripts/terrain.gd").new()
-	land.floors=[[-20.,-14.,20.,64.,0.]]
-	land.noise=FastNoiseLite.new()
-	land.noise.seed=9
-	land.noise.frequency=.018
-	land.noise.fractal_octaves=4
-	load("res://scripts/river.gd").levels(land._raw_height)
+	var land=load("res://scripts/high_mountain.gd").new()
 	land.w=int((land.X1-land.X0)/land.STEP)+1
 	land.d=int((land.Z1-land.Z0)/land.STEP)+1
 	var camp_heights:=PackedFloat32Array()
 	camp_heights.resize(land.w*land.d)
-	for j in range(99,119):
-		for i in range(72,93):
+	for j in range(int((-530.-land.Z0)/land.STEP),int((-455.-land.Z0)/land.STEP)+2):
+		for i in range(int((25.-land.X0)/land.STEP),int((102.-land.X0)/land.STEP)+2):
 			camp_heights[j*land.w+i]=land.height_at(land.X0+i*land.STEP,land.Z0+j*land.STEP)
 	land.heights=camp_heights
-	stage.add_child(surface(land,Rect2(-38.,19.,47.,37.)))
+	stage.add_child(surface(land,Rect2(25.,-530.,77.,75.)))
 	var camp=load("res://scripts/chick_camp.gd").new()
 	camp.position=camp.ENTRY
 	stage.add_child(camp)

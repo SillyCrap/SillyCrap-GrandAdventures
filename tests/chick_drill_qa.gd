@@ -1,67 +1,51 @@
 extends SceneTree
-## Use real collision and movement from the existing south drill stop.
-## Isolate this leg from combat, the wagon and random civilian errands.
-
-func _initialize() -> void:
-	run.call_deferred()
-
-
-func run() -> void:
+func _initialize()->void: run.call_deferred()
+func run()->void:
 	seed(49)
-	var game = load("res://scenes/main.tscn").instantiate()
-	game.force_mobile_budget = true
+	var game=load("res://scenes/main.tscn").instantiate()
+	game.force_mobile_budget=true
 	root.add_child(game)
-	current_scene = game
-	while not game.is_processing():
-		await process_frame
-	game.start(1)
-	for i in 8: await physics_frame
-	var boss = game.folk.by_name["Cheeks"]
-	var squad: Array = game.folk.all.filter(func(n): return n.role=="chick")
-	boss.routine_i = 2
-	boss.extra.clear()
-	boss.velocity = Vector3.ZERO
-	boss.position = boss.routine[1][0] + Vector3.UP*.12
-	boss.victim = null
-	paused = true
+	current_scene=game
+	while not game.is_processing() or game.pause==null:await process_frame
+	game.start(0,0)
+	for i in 15:await physics_frame
+	var boss=game.folk.by_name["Cheeks"]
+	var squad:Array=game.folk.all.filter(func(n):return n.role=="chick" and n.leader==boss)
+	var plan=load("res://scripts/chick_camp_landform.gd")
+	if squad.size()!=10 or boss.home.distance_to(plan.START)>.1:
+		printerr("Missing original ten-squad or new home");quit(1);return
+	# Freeze unrelated traffic while existing physical routines execute.
+	paused=true
 	PhysicsServer3D.set_active(true)
-	boss.process_mode = Node.PROCESS_MODE_ALWAYS
-	for c in squad:
-		c.position = boss.position + Vector3(cos(c.extra.slot),0,sin(c.extra.slot))*.95
-		c.velocity = Vector3.ZERO
-		c.process_mode = Node.PROCESS_MODE_ALWAYS
-	var previous := 1
-	var assembled := 0
-	var returned := 0
-	var ok := squad.size()==10
-	for i in 10500:
+	boss.process_mode=Node.PROCESS_MODE_ALWAYS
+	boss.victim=null
+	for c in squad:c.process_mode=Node.PROCESS_MODE_ALWAYS
+	var counts:Dictionary={}
+	var arrived:Dictionary={}
+	var completed:=false
+	for i in 19000:
 		await physics_frame
-		if not boss.extra.get("at_stop",false):
-			continue
-		if boss.routine_i in [5,11] and i%12 == 0:
-			var near := 0
-			for c in squad:
-				if c.global_position.distance_to(boss.global_position)<3.0:
-					near += 1
-			if boss.routine_i == 5:
-				assembled = maxi(assembled,near)
-			else:
-				returned = maxi(returned,near)
-		if boss.routine_i != previous:
-			var distance: float = boss.global_position.distance_to(boss.routine[boss.routine_i][0])
-			print("Drill stop ",boss.routine_i," distance ",distance)
-			ok = ok and boss.routine_i == previous+1 and distance < 1.05
-			previous = boss.routine_i
-		if previous == 11 and returned == 10:
-			break
-	paused = false
-	for i in 45: await physics_frame
-	print("Drill followers ",assembled,"/10 assembled, ",returned,"/10 returned")
+		if not boss.extra.get("at_stop",false):continue
+		var slot:int=boss.routine_i
+		var target:Vector3=boss.routine[slot][0]
+		if boss.global_position.distance_to(target)>.95:
+			printerr("Boss failed real stop ",slot," at ",boss.global_position," vs ",target);quit(2);return
+		if not arrived.has(slot):
+			arrived[slot]=true
+			print("CAMP DRILL STOP ",slot," ",boss.global_position)
+		if boss.routine[slot][1]=="drill":
+			var near:=0
+			for chick in squad:
+				var center:Vector3=plan.DRILL if slot==0 else target-plan.ORIGIN+Vector3(0,0,2.2)
+				var mark:Vector3=plan.ORIGIN+plan.formation(chick.extra["drill_slot"],center)
+				if chick.global_position.distance_to(mark)<.42 and chick.is_on_floor():near+=1
+			counts[slot]=maxi(counts.get(slot,0),near)
+		if arrived.size()==boss.routine.size() and slot==0 and counts.get(0,0)==10 and counts.get(4,0)==10 and counts.get(6,0)==10:
+			completed=true;break
+	paused=false
+	print("CAMP DRILL COUNTS ",counts," stops ",arrived.size())
 	game.queue_free()
 	await process_frame
-	if not ok or previous != 11 or assembled != 10 or returned != 10:
-		push_error("Incomplete drill detour or squad")
-		quit(1)
-		return
-	print("CHICK DRILL PASS")
-	quit()
+	if not completed:quit(3);return
+	print("CHICK DRILL PASS original ten chicks complete new parade, mess, second drill, obstacle-side drill and return")
+	quit(0)

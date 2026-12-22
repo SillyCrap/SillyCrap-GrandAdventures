@@ -118,13 +118,13 @@ func restore_checkpoints(primary: Variant, secondary: Variant) -> void:
 	_seat_checkpoints.clear()
 	var host := _parse_checkpoint(primary)
 	if host.is_finite():
-		checkpoint = host
+		checkpoint = preload("res://scripts/chick_camp_landform.gd").migrate_checkpoint(host)
 	if not secondary is Dictionary:
 		return
 	for slot in range(2,CHECKPOINT_PADS.size()+1):
 		var local := _parse_checkpoint(secondary.get(str(slot)))
 		if local.is_finite():
-			_seat_checkpoints[slot] = local
+			_seat_checkpoints[slot] = preload("res://scripts/chick_camp_landform.gd").migrate_checkpoint(local)
 
 
 func _parse_checkpoint(value: Variant) -> Vector3:

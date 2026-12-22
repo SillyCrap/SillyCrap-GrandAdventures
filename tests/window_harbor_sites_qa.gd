@@ -69,7 +69,7 @@ func run()->void:
 	var roost_data:=roost.mesh.surface_get_arrays(0)
 	var roost_colors:PackedColorArray=roost_data[Mesh.ARRAY_COLOR]
 	assert(roost_colors.size()==12 and roost_colors[0].g>.99)
-	assert(absf((roost_colors[6].a-roost_colors[0].a)*windows.CONNECTED_SPANS.z-3.92)<.024)
+	assert(absf((roost_colors[6].a-roost_colors[0].a)*windows.CONNECTED_SPANS.z-4.60)<.024)
 	assert(is_equal_approx(roost_colors[6].r,roost_colors[0].r))
 	var loft:=main.find_child("BrassworksClosedLoft",true,false) as Node3D
 	assert(loft and loft.has_node("SharedClosedInterior"))

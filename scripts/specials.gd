@@ -84,7 +84,7 @@ static func drink(who: Node3D, main) -> void:
 ## Only the fenced drill yard is included; no picking other seats as targets.
 static func in_chick_yard(at: Vector3, origin: Vector3) -> bool:
 	var p := at-origin
-	return p.x >= -6.35 and p.x <= -.65 and p.z >= -3.45 and p.z <= 7.05 and absf(p.y) < .8
+	return p.x >= -22. and p.x <= 20. and p.z >= -16. and p.z <= 16. and absf(p.y) < 1.0
 
 
 static func player_chick_drill(who, main, grounded: bool) -> bool:
@@ -117,7 +117,7 @@ static func player_chick_drill(who, main, grounded: bool) -> bool:
 	boss.victim = null
 	for chick in enrolled:
 		var slot: int = chick.extra.get("drill_slot",0)
-		var target := origin+Vector3(-5.15+.85*(slot%5),0,4.12+floorf(slot*.2)*1.2)
+		var target := origin+preload("res://scripts/chick_camp_landform.gd").formation(slot)
 		chick.extra["player_drill"] = {"caller":who,"until":who.power_t+7.5,"target":target}
 	who.set_meta("drill_ready_at",who.power_t+11.0)
 	who.set_meta("drill_pose_until",who.power_t+.78)

@@ -4,6 +4,7 @@ class_name Folk
 ## happen between them (Alf's guitar stopping everyone nearby, Cheeks' squad, Belton coming to help).
 
 const WALKING_ROUTES := preload("res://scripts/walking_routes.gd")
+const CHICK_CAMP_PLAN := preload("res://scripts/chick_camp_landform.gd")
 
 const GUITAR_REACH := 14.0
 var main
@@ -35,7 +36,7 @@ const CAST := [
 	{"name": "Belton", "role": "belton", "model": "belton", "height": 1.55, "at": Vector3(-3.5, 0, -11.0), "voice": "belton", "pitch": 0.9, "speed": 1.5, "roam": 2.5},
 	{"name": "Alf", "role": "alf", "model": "alf", "height": 1.45, "at": Vector3(-8.0, 2.4, -36.0), "voice": "alf", "pitch": 1.15, "speed": 1.1, "roam": 2.5},
 	{"name": "Casey", "role": "casey", "model": "casey", "height": 1.75, "at": Vector3(-10.0, 0, 9.0), "voice": "casey", "pitch": 0.95, "gait": "stagger", "roam": 3.5},
-	{"name": "Cheeks", "role": "cheeks", "model": "cheeks", "height": 0.8, "at": Vector3(9.0, 0, 3.0), "voice": "chick", "pitch": 0.62, "gait": "waddle", "roam": 3.5, "speed": 1.3},
+	{"name": "Cheeks", "role": "cheeks", "model": "cheeks", "height": 0.8, "at": CHICK_CAMP_PLAN.START, "voice": "chick", "pitch": 0.62, "gait": "waddle", "roam": 3.5, "speed": 1.3},
 	{"name": "Gomez", "role": "gomez", "model": "gomez", "height": 1.25, "at": Vector3(-9.0, 0, -10.6), "voice": "gomez", "pitch": 1.0},
 	{"name": "Walter", "role": "walter", "model": "walter", "height": 0.85, "at": Vector3(-6.0, 2.4, -29.0), "voice": "walter", "pitch": 1.0, "gait": "waddle", "roam": 4.0, "speed": 0.9},
 	{"name": "Granny Ram", "role": "ram", "model": "ram", "height": 1.15, "at": Vector3(4.0, 2.4, -41.0), "voice": "ram", "pitch": 0.85, "roam": 4.0, "speed": 0.7},
@@ -56,7 +57,7 @@ const LINES := {
 	"belton": ["Anybody bothering you, you tell Belton.", "Hrmph.", "I punch things. For good."],
 	"alf": ["*whistles*", "Duuude. The snow is, like, breathing.", "Found some good... herbs. On the farm.", "Everything's connected, man."],
 	"casey": ["Anybody got a drink? *hic*", "I'm not drunk, the mountain's wobbly.", "Booooze. Where's the booze.", "Whose hooves are these?"],
-	"cheeks": ["This is MY plaza.", "Nobody walks here without paying the Cheeks tax.", "Chicks! Formation!"],
+	"cheeks": ["This is MY boot camp!", "Nobody walks here without paying the Cheeks tax.", "Chicks! Formation!"],
 	"chick": ["Peep!", "PEEP PEEP!", "Yes boss!"],
 	"gomez": ["Spare a nugget, pal?", "This barrel's got the best fire in town.", "I used to be a sled dog. Don't ask.", "*warms paws*"],
 	"walter": ["I can fly, you know. I just don't want to.", "*waddle waddle*", "Penguins are birds. Look it up."],
@@ -101,8 +102,7 @@ const ROUTINES := {
 		[Vector3(-9.4, 0, 9.5), "drink", 12.0, -PI * 0.5], [Vector3(1.5, 0, 19.5), "view", 8.0, PI]],
 	"Alf": [[Vector3(7.4, 0, 40), "sell", 30.0, -PI * 0.5, "song"], [Vector3(1.6, 0, 40), "busk", 26.0, -PI * 0.5],
 		[Vector3(2, 0, 55), "busk", 22.0, PI], [Vector3(3.0, 0, 52.5), "smoke", 14.0, PI]],
-	"Cheeks": [[Vector3(-10.4, 0, -7), "sell", 35.0, PI * 0.5, "eggs"], [Vector3(-4, 0, 24), "drill", 6.0],
-		[Vector3(-4, 0, 46), "drill", 6.0], [Vector3(4, 0, 46), "drill", 6.0], [Vector3(4, 0, 24), "drill", 6.0]],
+	"Cheeks": CHICK_CAMP_PLAN.STOPS,
 	"Ralph": [[Vector3(10.4, 0, -8), "sell", 40.0, -PI * 0.5, "insult"], [Vector3(6, 0, 32), "view", 10.0],
 		[Vector3(-6, 0, 44), "chat", 10.0], [Vector3(0, 0, 58), "view", 10.0, 0.0]],
 }
@@ -215,6 +215,13 @@ func _ready() -> void:
 		# The surrounding chicks must not pin their own leader at a turn.
 		c.add_collision_exception_with(c.leader)
 		c.leader.add_collision_exception_with(c)
+		# Formation lanes are visual ranks, not ten mutually blocking
+		# rigid obstacles. Preserve every chick's player/world contacts,
+		# but let squadmates pass one another while reforming.
+		for m in range(k):
+			var mate:Npc=by_name["Chick %d"%(m+1)]
+			c.add_collision_exception_with(mate)
+			mate.add_collision_exception_with(c)
 		c.extra["drill_slot"] = k
 		c.extra["slot"] = k * TAU / 10.0 + (k % 2) * 0.3
 		c.extra["row"] = 0.35 * (k % 2)
@@ -244,7 +251,7 @@ func _ready() -> void:
 		by_name["Officer Brock"].ice_cream(true)
 		WALKING_ROUTES.assign(by_name["Officer Brock"], WALKING_ROUTES.BROCK, main.level.terrain)
 	# Cheeks' crate (his soapbox, now its own prop) where he drills his chicks
-	var box := Kit.place(self, "cheeks_crate", Vector3(-4.0, 0.0, 25.4), 0.3, 0.55, "box")
+	var box := Kit.place(self, "cheeks_crate", CHICK_CAMP_PLAN.ORIGIN+Vector3(-3.3,.75,-13.8), 0.3, 0.55, "box")
 	if box:
 		box.name = "CheeksCrate"
 	# Walter leads a line of penguins round the plaza (the rest of his lot fly in the flock overhead)
@@ -289,7 +296,13 @@ func _ready() -> void:
 	for nm in ROUTINES:
 		if by_name.has(nm):
 			by_name[nm].routine = ROUTINES[nm]
-	main.level.add_child(preload("res://scripts/chick_camp.gd").new().build(main.level.terrain,by_name["Cheeks"]))
+	main.level.add_child(preload("res://scripts/chick_camp.gd").new().build(main.level.high,by_name["Cheeks"]))
+	# Separate trainers and visiting cadets, not extra copies of the
+	# original ten commanded chicks. Their patrol never blocks a course.
+	for def:Array in CHICK_CAMP_PLAN.TRAINING.TRAINERS:
+		var stops:Array=def[2]
+		_dockhand(def[0],"chick",def[1],"chick",1.08,stops)
+
 	var alf: Npc = by_name["Alf"]                                      # (Alf busks down on the street now)
 	alf.home = ROUTINES["Alf"][0][0]
 	alf.position = alf.home
