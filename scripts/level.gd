@@ -225,6 +225,7 @@ func build() -> MountainLevel:
 	_trees()
 	_details()
 	load("res://scripts/summit_waystation.gd").attach(self,snow_ground)
+	load("res://scripts/summit_cliff_relief.gd").install(self,terrain)
 	_pockets()
 	preload("res://scripts/trail_markets.gd").install(self)
 	_far_mountains()

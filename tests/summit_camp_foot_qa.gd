@@ -65,6 +65,11 @@ func run()->void:
   if not is_instance_valid(sign_node):printerr("SUMMIT retired ferry sign absent");quit(2);return
   print("SUMMIT WAYSTATION PASS ",feet," planted foot rays, no old-ferry claim")
 
+ if "--cliff" in OS.get_cmdline_user_args():
+  var cliff=game.level.get_node_or_null("SummitEastCliffRelief")
+  if not is_instance_valid(cliff) or cliff.get_meta("vertices",PackedVector3Array()).size()<3000 or not cliff.find_children("*","StaticBody3D",true,false).is_empty():
+   printerr("SUMMIT CLIFF actual integrated relief missing or colliding");quit(2);return
+  print("SUMMIT CLIFF actual production beds ",cliff.get_meta("vertices",PackedVector3Array()).size()," connected visual samples, no new colliders")
  var anchors:Array=[Vector3(4,13,-171),Vector3(1,13,-178),Vector3(.85,13,-184),Vector3(.14,13,-190.4),Vector3(1.7,13.6,-196),Vector3(4.8,14.7,-205),Vector3(10.2,16.7,-221),Vector3(14,18,-232)]
  var points:Array[Vector3]=[]
  for i in anchors.size()-1:

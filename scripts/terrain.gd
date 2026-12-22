@@ -1045,6 +1045,7 @@ static func land_material() -> ShaderMaterial:
 		_land_mat.set_shader_parameter("regional_rock_relief", preload("res://assets/textures/cloud_dock_stone/headwall_relief.webp"))
 		_land_mat.set_shader_parameter("regional_rock_strength", 1.0)
 		_land_mat.set_shader_parameter("mountain_detail", 1.0)
+		_land_mat.set_shader_parameter("summit_cliff_detail", 1.0)
 	return _land_mat
 
 
@@ -1094,6 +1095,7 @@ uniform sampler2D regional_rock_relief : filter_linear_mipmap, repeat_enable;
 uniform float regional_rock_strength : hint_range(0.0, 1.0) = 0.0;
 uniform float brassworks_basalt_gain : hint_range(0.0, 1.0) = 1.0;
 uniform float mountain_detail : hint_range(0.0, 1.0) = 0.0;
+uniform float summit_cliff_detail : hint_range(0.0, 1.0) = 0.0;
 uniform float mountain_normal_gain : hint_range(0.0, 1.0) = 1.0;
 uniform float snow_glint_gain : hint_range(0.0, 1.0) = 1.0;
 uniform bool marks = false;          // (the land itself: its vertex colours carry the paths, the ash, the bog's green)
@@ -1226,6 +1228,15 @@ void fragment() {
 	// Extend the cirque's triplanar slope treatment to the hidden woods.
 	float house_rock=(marks ? 1.0 : 0.0)*(1.-smoothstep(.56,1.,length((wpos.xz-vec2(137.,-899.))/vec2(37.,33.))));
 	cirque=max(cirque,house_rock);
+	// Local east wall above Summit Camp, outside the playable slab. Reuse
+	// the existing scan projections rather than stretching snow down
+	// the newly broken steep beds. No texture samples elsewhere change.
+	float summit_bounded=(marks ? summit_cliff_detail : 0.0)
+		*smoothstep(13.2,15.0,wpos.x)*(1.0-smoothstep(21.7,24.0,wpos.x))
+		*smoothstep(-191.0,-186.0,wpos.z)*(1.0-smoothstep(-166.5,-162.0,wpos.z))
+		*smoothstep(14.4,17.0,wpos.y);
+	float summit_face=summit_bounded*smoothstep(.19,.62,steep);
+	cirque=max(cirque,summit_face);
 	float seam = max(joint.x,joint.y)*(1.-smoothstep(.08,.52,meters_per_pixel));
 	float winding_crack=abs(fract((strike.y+.48*crosscut.x+field*1.3+cross_field*.81)*.177)-.5);
 	float natural_joint=(1.-smoothstep(.011,.071,winding_crack))
@@ -1256,6 +1267,7 @@ void fragment() {
 	float ledge_snow = smoothstep(.39,.86,deposit_up + wind_shelter*.20)
 		* smoothstep(.12,.35,deposit_up);
 	lie = mix(lie, ledge_snow, white_ground*.59);
+	lie *= 1.0-summit_face*.85*(1.0-smoothstep(.29,.67,deposit_up));
 	vec3 s = mix(shade, snow, smoothstep(0.75, 0.98, wnorm.y));                          // blue-ish where it tilts
 	vec3 micro_slope = vec3(0.0);
 	if (painted) {                                                    // the painted rock, three ways on (triplanar)
@@ -2073,6 +2085,58 @@ void fragment() {
 			vec3 local_n=normalize((VIEW_MATRIX*vec4(n,0.)).xyz);
 			if(dot(local_n,NORMAL)<0.) local_n=-local_n;
 			NORMAL=normalize(mix(NORMAL,local_n,wall*.91));
+		}
+	}
+
+	// The new east-cliff skin and the original surroundings share this
+	// geographically bounded scan finish. Sample the actual wall planes
+	// in world metres; never smear the town's XZ snow paint along a face.
+	if (summit_bounded>.005) {
+		vec3 face=normalize(cross(dFdx(wpos),dFdy(wpos)));
+		if(dot(face,wnorm)<0.) face=-face;
+		vec3 rock_n=normalize(mix(wnorm,face,.38));
+		vec3 weights=pow(abs(rock_n),vec3(3.0));
+		weights/=max(.001,dot(weights,vec3(1.0)));
+		vec2 ux=vec2(wpos.z*.94+wpos.y*.34,-wpos.z*.34+wpos.y*.94)*.47;
+		vec2 uz=vec2(wpos.x*.92-wpos.y*.39,wpos.x*.39+wpos.y*.92)*.47;
+		vec2 uy=vec2(wpos.x,wpos.z)*.47;
+		vec3 mineral=textureGrad(regional_rock_color,ux,dFdx(ux),dFdy(ux)).rgb*weights.x
+			+textureGrad(regional_rock_color,uy,dFdx(uy),dFdy(uy)).rgb*weights.y
+			+textureGrad(regional_rock_color,uz,dFdx(uz),dFdy(uz)).rgb*weights.z;
+		float bedding=vn(vec2(wpos.z*.24,wpos.y*.23+.07*wpos.z));
+		float grit=vn(vec2(wpos.z*.73,wpos.y*.82));
+		if(!handheld_materials) {
+			vec2 broad_x=vec2(wpos.z*.91-wpos.y*.42,wpos.z*.42+wpos.y*.91)*.26+vec2(.27,.62);
+			vec2 broad_z=vec2(wpos.x*.89+wpos.y*.45,-wpos.x*.45+wpos.y*.89)*.26+vec2(.46,.13);
+			vec3 alternate=textureGrad(regional_rock_color,broad_x,dFdx(broad_x),dFdy(broad_x)).rgb*weights.x
+				+textureGrad(regional_rock_color,uy*.55,dFdx(uy)*.55,dFdy(uy)*.55).rgb*weights.y
+				+textureGrad(regional_rock_color,broad_z,dFdx(broad_z),dFdy(broad_z)).rgb*weights.z;
+			mineral=mix(mineral,alternate,smoothstep(.2,.8,bedding)*.62);
+		}
+		mineral*=vec3(.91,.97,1.05)*mix(.72,1.19,smoothstep(.18,.84,bedding*.75+grit*.25));
+		float physically_up=min(rock_n.y,face.y+.09);
+		float cap=smoothstep(.54,.82,physically_up+(bedding-.5)*.12);
+		// The high rim catches wind-packed powder, but the steep cut
+		// remains bare. Keep a few connected snowy crest lengths.
+		float rim=smoothstep(32.5,35.1,wpos.y)*smoothstep(.21,.55,physically_up)
+			*smoothstep(.28,.67,bedding+.12);
+		cap=max(cap,rim);
+		vec3 snow_scan=textureGrad(tarn_snow_color,uy*1.2,dFdx(uy)*1.2,dFdy(uy)*1.2).rgb;
+		ALBEDO=mix(ALBEDO,mix(mineral,snow_scan*vec3(.91,.95,1.0),cap),summit_bounded*.95);
+		ROUGHNESS=mix(ROUGHNESS,mix(.86,.95,cap),summit_bounded*.9);
+		SPECULAR=mix(SPECULAR,.21,summit_bounded);
+		fresh_cover=mix(fresh_cover,cap,summit_bounded);
+		float close=1.0-smoothstep(.13,.53,meters_per_pixel);
+		if(close>.014) {
+			vec2 a=textureGrad(regional_rock_relief,ux,dFdx(ux),dFdy(ux)).rg*2.0-1.0;
+			vec2 b=textureGrad(regional_rock_relief,uy,dFdx(uy),dFdy(uy)).rg*2.0-1.0;
+			vec2 c=textureGrad(regional_rock_relief,uz,dFdx(uz),dFdy(uz)).rg*2.0-1.0;
+			vec3 detail=vec3(0.,a.y,a.x)*weights.x+vec3(b.x,0.,b.y)*weights.y+vec3(c.x,c.y,0.)*weights.z;
+			detail-=rock_n*dot(rock_n,detail);
+			vec3 fine=normalize(rock_n+detail*.76*close*(1.0-cap));
+			vec3 local_n=normalize((VIEW_MATRIX*vec4(fine,0.)).xyz);
+			if(dot(local_n,NORMAL)<0.)local_n=-local_n;
+			NORMAL=normalize(mix(NORMAL,local_n,summit_bounded*.9));
 		}
 	}
 
