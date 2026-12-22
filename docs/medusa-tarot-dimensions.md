@@ -2,6 +2,8 @@
 
 **Owner decision — Dec 21, 2026. Design approved; current card files received; detailed mechanics pending.**
 
+**Owner, Dec 22:** the Tarot is a boss fight in another dimension that you get through Medusa. Still to be figured out: what that looks like. Dungeons are a separate idea, not this.
+
 ## Core progression
 1. Discover Medusa in **Medusa’s Hollow**, her existing hidden retreat, not the separate Hidden Shrine.
 2. Complete one of Medusa’s quests to earn a Tarot card.
@@ -57,9 +59,9 @@ The owner uploaded the current card set to [Tarots](https://drive.google.com/dri
 
 Every card but **0 The Fool** is headed REVERSED (逆): somebody you already know, gone wrong. 0 is the one upright card (Stiffles, red lanterns).
 
-They share one look, which is what the other dimension looks like: **purple lanterns instead of red**, cracked jade frames, frayed red rope and knots,
-wax seals dripping honey, violet-black smoky sky with embers, cracked dark stone, bloodshot eyes, honey that still glows. The back is a honey pot mirrored
-right way up and upside down: two worlds.
+**What the other dimension looks like isn't decided: the owner is still working it out (Dec 22). Don't build it from this.** For reference, what the cards
+themselves have in common: purple lanterns instead of red, cracked jade frames, frayed red rope and knots, wax seals dripping honey, a violet-black smoky sky
+with embers, cracked dark stone, bloodshot eyes, honey that still glows. The back is a honey pot mirrored right way up and upside down.
 
 Each card prints a boss and two moves, one clean and one honey-high. The last column is **only a suggestion** (where that character lives now), not a decision.
 
@@ -92,16 +94,4 @@ Each card prints a boss and two moves, one clean and one honey-high. The last co
 | 23 | Shadow-Ferry Dolphin, black wings and a thorn halo | Abyssal Ferry / Void Slipstream | Cloud Dock |
 | 24 | The Ring-Tyrant Slug, a temple on a burning shell | Tyrant Coil / Omnipotent Ring Overdrive | the ring island |
 
-## Dungeons — an open idea, nothing decided
-
-**Owner, Dec 22:** wants dungeons in the game, and hasn't developed the idea fully yet. **So nobody builds one until the owner has said what they are.**
-This is only what's already lying about that might suit, for the owner to take or leave:
-
-- **The other side of each Tarot card.** A place you know, turned dark and rearranged, with that card's boss at the bottom. The land and building tools could make
-  the dark version from the same plan as the real place.
-- **The mansion.** Four walk-in floors, and the owner's notes give it Diyu (the courts of the Chinese underworld) and four monsters: Hundun, Qiongqi, Taowu, Taotie. One to a floor.
-- **Small ones off the road**, no story needed: old mine workings, an ice cave behind a fall, a cellar under a brewery. Ten minutes and a silly prize.
-
-Still the owner's to answer: which of these (or something else); how many; fighting, puzzles or both; what you come out with; whether the story needs them.
-
-**Implementation next:** the owner settles the mapping above card by card, with its quest, way in and Honey Pots. Resolve number 16 only when the owner supplies or clarifies it. No boss, card item, portal or required reward count is shipped by this documentation.
+**Next:** the owner settles what the other dimension looks like, then each card's quest, way in, boss and Honey Pots. Resolve number 16 only when the owner supplies or clarifies it. No boss, card item, portal or required reward count is shipped by this documentation.

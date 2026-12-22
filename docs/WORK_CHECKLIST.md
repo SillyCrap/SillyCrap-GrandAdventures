@@ -61,7 +61,7 @@ Asked for by the owner. Claimed by Claude; everything is pushed to `main` in sma
 - Main quest: Punk Bear took the honey; why the bee asked Stiffles; go town to town before the arena and the final honey pot.
 - Medusa sends you for the first tarot card and wakes it; take it to a named town; the cards open other dimensions with bosses (rewards to be decided).
 - The mansion fell out of another dimension; someone there lets you see its ghosts (yaoguai). It follows Diyu, with Hundun, Qiongqi, Taowu and Taotie.
-- **Dungeons: wanted, but the owner is still working the idea out. Don't build any yet.** What we have that might suit is in [Tarot cards and dungeons](medusa-tarot-dimensions.md#dungeons--an-open-idea-nothing-decided).
+- **Dungeons: wanted, but the owner is still working the idea out. Don't build any yet.** Separate from the Tarot fights below and from the mansion, unless the owner says otherwise. Open: how many and where, fighting or puzzles, what you come out with.
 - Small tasks unlock playable characters.
 - Money: each character has their own way to gold (rat kids throw snowballs, thief cats steal, bribe the cop). Shops sell goofy things that break (a trampoline, a punching glove). Needs an inventory.
 
