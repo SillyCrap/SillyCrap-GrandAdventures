@@ -80,13 +80,14 @@ func register_checkpoint_pads(center: Vector3, world_pads: PackedVector3Array) -
 	_checkpoint_site_pads[Vector3i((center*10.0).round())] = world_pads.duplicate()
 
 
-## Only these three formerly advertised checkpoints have moved because
+## Only these authored formerly advertised checkpoints have moved because
 ## their old floor/pad fit no longer exists. Keep their serialized
 ## decimeter center keys without permitting arbitrary long-range aliases.
 const RESTORED_CHECKPOINT_CENTERS := {
 	"monastery": [Vector3(-73.5, 148.515, -758.9), 25.0],
 	"brassworks": [Vector3(-168.152, 173.355, -891.292), 7.0],
 	"cliffworks": [Vector3(-194.067, 160.323, -777.808), 7.0],
+	"snowy_ridge_outpost": [Vector3(-142.236, 91.086, -533.694), 1.0],
 }
 
 func register_restored_checkpoint_alias(site: String, verified_center: Vector3) -> bool:

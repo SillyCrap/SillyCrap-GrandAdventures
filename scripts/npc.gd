@@ -133,6 +133,8 @@ func setup(def: Dictionary, folk_) -> Npc:
 	var path := "res://assets/models/folk/%s.glb" % def.model
 	if def.model == "goat":
 		path = "res://assets/models/stiffles.glb"                     # (goats: Stiffles' kin, each a little different)
+	elif def.model == "llama":
+		path = "res://assets/models/larry.glb"                         # Anonymous Larry kin, not player avatars
 	if ResourceLoader.exists(path):
 		model = (load(path) as PackedScene).instantiate()
 	else:
@@ -142,6 +144,14 @@ func setup(def: Dictionary, folk_) -> Npc:
 	if def.model == "goat":                            # (Stiffles' model: 1.05 m tall, sitting on its middle)
 		model.scale = Vector3.ONE * height / 1.05
 		model.position.y = 0.5 * height                  # (stand it on its hooves)
+	elif def.model == "llama":
+		var bounds:Array=[null]
+		_kin_bounds(model,Transform3D.IDENTITY,bounds,true)
+		if bounds[0]!=null:
+			var a:AABB=bounds[0]
+			var scale_:float=height/maxf(a.size.y,.01)
+			model.scale=Vector3.ONE*scale_
+			model.position=Vector3(-(a.position.x+a.size.x*.5)*scale_,-a.position.y*scale_,-(a.position.z+a.size.z*.5)*scale_)
 	Anime.toonify(model)
 	_tint(def)
 	if def.model == "queenbee":
@@ -2466,3 +2476,13 @@ func _unstuck() -> void:
 		global_position.y = hit.position.y + 0.05
 		velocity.y = 0.0
 
+
+## Larry kin use the player mesh's real import bounds rather than the
+## generic one-meter NPC model convention.
+func _kin_bounds(n:Node,xf:Transform3D,acc:Array,top:=false)->void:
+	var t:=xf
+	if n is Node3D and not top:t=xf*(n as Node3D).transform
+	if n is MeshInstance3D:
+		var b:AABB=t*(n as MeshInstance3D).get_aabb()
+		acc[0]=b if acc[0]==null else (acc[0] as AABB).merge(b)
+	for c in n.get_children():_kin_bounds(c,t,acc)

@@ -33,10 +33,11 @@ const SITES := [
 	["BootsAndPantsHallFire", Vector3(103.65, 54.65, -382), 2.6, "boots_club"],
 	["BootsAndPantsSpiresFire", Vector3(157.4,131.5,-566.8), 2.6, "boots_club", Vector3(157.4,131.5,-565.9)],
 	["HauntedMansionFire",Vector3(-20.5,159.,-690.),3.6,"haunted_mansion",Vector3(-21.,159.,-695.)],
+	["ThreeLanternCityFire", preload("res://scripts/snow_city_plan.gd").FIRE, 2., "three_lantern_city"],
 	["CheeksChickCampFire", preload("res://scripts/chick_camp_landform.gd").FIRE, 2.3, "chick_camp"],
 	["SouthBankSurveyFire", Vector3(-6.676, 8.4, -110.849), 2.5, "chasm_settlements"],
 	["NorthBankSurveyFire", Vector3(-6.6, 8.4, -128.35), 2.6, "chasm_north_bank"],
-	["SnowyRidgeOutpostFire", Vector3(-142.236, 90.571, -533.694), 2.4, "snowy_ridge_outpost"],
+	["SnowyRidgeOutpostFire", Vector3(-142.236, 90.91792, -533.694), 2.4, "snowy_ridge_outpost", Vector3(-140.236, 91.36907, -531.694)],
 	["CarlsQuietTerraceFire", Vector3(-104, 71.8, -456), 2.4, "carl_terrace"],
 	["BrassworksYardFire", Vector3(-169.7177, 172.84, -891.8928), 2.65, "brassworks", Vector3(-167.7177, 172.84, -893.8928)],
 	["CaseysTavernFootpathFire", Vector3(-7.332, 0, 7.967), 2.4, "casey_tavern"],
@@ -54,6 +55,7 @@ const SITES := [
 	["SpiresWestHoneyMarketFire", Vector3(-8.0, 104, -577.2), 2.05, "spires_west", Vector3(-8, 104, -576)],
 	["SpiresEastCliffHomesFire", Vector3(118.0, 106, -613.2), 2.05, "spires_east", Vector3(118, 106, -612)],
 	["GoatShrineSummitFire", Vector3(-31.96, 30, -30.8), 1.7, "goat_shrine", Vector3(-30.96, 30, -30.0)],
+	["PitColiseumFire",preload("res://scripts/pit_coliseum_plan.gd").FIRE,2.5,"pit_coliseum"],
 ]
 const LEGACY := [
 	["lantern_town", Vector3(4, 0, 2), Vector3(4.65, 0, 2)],
@@ -133,7 +135,7 @@ static func install(level: Node3D) -> void:
 		fire.use_summit_wisp = fire.name == &"SummitCampFire"
 		level.add_child(fire)
 		level.campfires.append(fire)
-		if row[3] in ["monastery","brassworks","cliffworks"]:
+		if row[3] in ["monastery","brassworks","cliffworks","snowy_ridge_outpost"]:
 			if not Game.register_restored_checkpoint_alias(row[3],fire.checkpoint_position()):
 				push_warning("Restored checkpoint alias rejected: " + String(row[0]))
 		if fire.name == &"IceCanyonApproachFire":

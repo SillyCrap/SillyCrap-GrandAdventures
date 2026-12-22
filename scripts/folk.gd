@@ -526,6 +526,8 @@ func _ready() -> void:
 		preload("res://scripts/jade_quay_porters.gd").build(self, main.level.terrain)
 
 	_high_lake_sellers()
+	if main.level.high and main.level.high.has_node("Three Lantern City"):
+		add_child(preload("res://scripts/snow_city_locals.gd").new().build(self,main.level.high.get_node("Three Lantern City"),main.level.high))
 
 func _high_lake_sellers() -> void:
 	var high=main.level.high

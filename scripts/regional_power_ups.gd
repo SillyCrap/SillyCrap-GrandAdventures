@@ -11,6 +11,20 @@ const SITES := [
 	["GoldenHoneyChasm", "gloves", Vector3(264.8, -203.0, -268.9), Vector2(-0.8, -0.6)],
 	["GloomWharf", "gloves", Vector3(-168.5, 172.84, -908.6), Vector2(-1.0, 0.20)],
 	["BearSummit", "giant", Vector3(2.0, 192.0, -918.0), Vector2(1.0, 0.10)],
+	# Fixed player-only berries regenerate using the normal 25s timer.
+	# Spread around the flat fight floor and sheltered arrival shoulder.
+	["PitGlovesWest", "gloves", Vector3(-170.,109.,-644.),Vector2(-1.,0.)],
+	["PitGlovesEast", "gloves", Vector3(-150.,109.,-644.),Vector2(1.,0.)],
+	["PitGlovesNorth", "gloves", Vector3(-160.,109.,-655.),Vector2(0.,-1.)],
+	["PitHoneySouthWest","honey",Vector3(-167.,109.,-636.),Vector2(-1.,.5)],
+	["PitHoneySouthEast","honey",Vector3(-153.,109.,-636.),Vector2(1.,.5)],
+	["PitHoneyNorthWest","honey",Vector3(-167.,109.,-652.),Vector2(-.8,-.45)],
+	["PitHoneyNorthEast","honey",Vector3(-153.,109.,-652.),Vector2(.8,-.45)],
+	["PitGiantWest","giant",Vector3(-167.,109.,-644.),Vector2(0.,-1.)],
+	["PitGiantEast","giant",Vector3(-153.,109.,-644.),Vector2(0.,1.)],
+	["PitArrivalGloves","gloves",Vector3(-159.,112.7,-584.),Vector2(-1.,0.)],
+	["PitTierGloves","gloves",Vector3(-181.8,116.5,-645.),Vector2(-1.,0.)],
+	["PitTierHoney","honey",Vector3(-184.3,117.32,-649.4),Vector2(0.,-1.)],
 ]
 const SOLIDS := 1 | 8
 
@@ -77,6 +91,16 @@ static func install(main) -> void:
 			continue
 		var pu := PowerUp.new().build(at, main, row[1])
 		pu.name = "RegionalBerry" + row[0]
+		# The fight pit is a deliberate power-up playground. Its fixed
+		# pickups display the same existing ability icon above the berry,
+		# allowing competitors to choose their route. It hides with the
+		# berry and returns unchanged when the normal respawn completes.
+		if String(row[0]).begins_with("Pit"):
+			pu.icon.texture=PowerUp.icon_texture(row[1])
+			pu.icon.pixel_size=.007
+			pu.icon.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+			pu.icon.position=Vector3.UP*.92
+			pu.icon.visible=true
 		pu.add_to_group("regional_powerup")
 		main.add_child(pu)
 		main.powerups.append(pu)

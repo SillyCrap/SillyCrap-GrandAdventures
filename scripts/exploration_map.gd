@@ -79,12 +79,14 @@ func register_landmarks(level: Node3D) -> void:
 		["granny_ram","GrannyRamCharmLane", Vector3(0,0,.72)],
 		["gomez_stop","GomezWarmingStop", Vector3(0,0,.69)],
 		["casey_tavern","CaseysTumbledownTavern", Vector3(-.72,.28,.6)],
+		["three_lantern_city","HighMountain/Three Lantern City/Arrival",Vector3.ZERO],
 		["chick_camp","CheeksChickCamp", Vector3(0,0,12.0)],
 		["chasm_settlements","ChasmBellTower", Vector3.ZERO],
 		["pirate_docks","PirateCatDocks", Vector3(5,0,0)],
 		["haunted_mansion","ScaryMansion",Vector3(0,0,16.0)],
 		["boots_club","BootsAndPantsClub", Vector3(5.0,0,17.0)],
 		["snowy_ridge_outpost","HighMountain/SnowyRidgeOutpost", Vector3(0,0,1.35)],
+		["pit_coliseum","HighMountain/PitColiseum/Arrival",Vector3.ZERO],
 		["carl_terrace","HighMountain/WindBellFortress/CarlQuietTerrace", Vector3(-104,71.8,-456)],
 		["brassworks","MountGloom/MountGloomWharf/OreTransferTrestle/BeltonsBrassworks", Vector3(-17.62,.84,36.34)],
 	]:
@@ -92,9 +94,9 @@ func register_landmarks(level: Node3D) -> void:
 		if place:
 			_register_arrival(row[0],place.to_global(row[2]))
 	if _built.has("haunted_mansion"):
-		# Two real hiking connections, one from the lower Spires highway
-		# and another from the upper Frostbite approach.
 		_built.haunted_mansion.links=["frost_spires","monastery"]
+	if _built.has("three_lantern_city"):
+		_built.three_lantern_city.links=["summit_camp","lantern_pass"]
 	if level.goat_shrine:
 		_register_arrival("goat_shrine",level.goat_shrine.TOP+Vector3.BACK*2.)
 	if _built.has("chasm_settlements"):

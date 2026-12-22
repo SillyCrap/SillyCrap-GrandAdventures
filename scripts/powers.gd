@@ -115,6 +115,7 @@ static func _mount_glove_gear(at: Node3D, figure: Node3D, model_key: String) -> 
 			glove.scale *= ratio
 		else:
 			glove.transform = GLOVE_FIT.fit_for(model_key,i)
+		glove.owner=null # detached runtime prop no longer belongs to the imported kit scene
 		glove.get_parent().remove_child(glove)
 		anchor.add_child(glove)
 		skeleton.add_child(anchor)
@@ -308,5 +309,9 @@ static func _everyone(who: Node3D) -> Array:
 			for n in main.folk.all:
 				if n != who and n.visible and not n.hidden_for_player:
 					out.append(n)
+	# Opt-in arena opponents are deliberately not global Folk or network
+	# actors. Gloves and giant stomps can target them only during a bout.
+	for n in who.get_tree().get_nodes_in_group("pit_sparrer"):
+		if is_instance_valid(n) and n!=who and n.can_be_hit_by(who):out.append(n)
 	return out
 

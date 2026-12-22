@@ -1,6 +1,7 @@
 extends RefCounted
 ## Build a broken ledge along a local strike. The lowest ring is buried
 ## in the bed. The offset face and narrower crown make a fractured lip.
+const CITY := preload("res://scripts/snow_city_plan.gd")
 const LAKE := preload("res://scripts/high_lake_landform.gd")
 const PAINT := preload("res://scripts/visual/painted_mesh.gd")
 const STONE := [Color("#465769"), Color("#686a70"), Color("#41495c"), Color("#786f67")]
@@ -95,7 +96,7 @@ static func _rocks(land, art, center: Vector3, dir: Vector3, side: Vector3, seed
 		var pos := center + dir*(j*1.27-1.76) + side*(4.35+.49*sin(phase))
 		var floor_y: float = land.land_face_y(pos.x,pos.z)
 		var rise := floor_y-center.y
-		if rise < -.56 or rise > 10.0 or _market_curb(pos) or _in_lake_descent(pos):
+		if rise < -.56 or rise > 10.0 or _market_curb(pos) or _in_lake_descent(pos) or _city_open(land,pos):
 			continue
 		var h := .39 + .45*(1.0+sin(phase*.82)) + minf(rise*.51,2.95)
 		pos.y = floor_y - maxf(0.0,rise)*.42
@@ -171,7 +172,7 @@ static func _rail(land, art, center: Vector3, dir: Vector3, side: Vector3, seed_
 			prev = Vector3.INF
 			continue
 		seat.y = foot
-		if _in_falls_train_clearance(seat) or _market_curb(seat) or _in_lake_descent(seat):
+		if _in_falls_train_clearance(seat) or _market_curb(seat) or _in_lake_descent(seat) or _city_open(land,seat):
 			prev=Vector3.INF
 			continue
 		var stem := Transform3D(Basis.looking_at(side),seat)
@@ -179,7 +180,7 @@ static func _rail(land, art, center: Vector3, dir: Vector3, side: Vector3, seed_
 		art.box(seat+Vector3.UP*.42,Vector3(.16,1.47,.16),wood,stem.basis)
 		art.box(seat+Vector3.UP*1.08,Vector3(.19,.16,.19),Color("#a73820"),stem.basis)
 		art.box(seat+Vector3.UP*1.19,Vector3(.21,.08,.21),snow,stem.basis)
-		if prev.is_finite():
+		if prev.is_finite() and not _city_open(land,prev.lerp(seat,.5)):
 			var lip := Vector3.UP*1.04
 			var a := prev-Vector3.UP*.12
 			var b := seat-Vector3.UP*.12
@@ -191,3 +192,15 @@ static func _rail(land, art, center: Vector3, dir: Vector3, side: Vector3, seed_
 			if j == 2:
 				art.beam(prev+top*.44,seat+top*.91,.075,.081,wood)
 		prev = seat
+
+## The new real city streets cross a few old switchback shoulders. Open
+## only guard panels whose seats sit on the actual safe new-road grade;
+## the exposed original mountain rails outside those junctions stay.
+static func _city_open(land,p:Vector3)->bool:
+	var at:=Vector2(p.x,p.z)
+	if not CITY.BOUNDS.has_point(at) or CITY.nearest(at).x>4.55:return false
+	var y:float=land.land_face_y(p.x,p.z)
+	# Do not remove edge guards if the shoulder is still a steep cliff.
+	for off in [Vector2(.72,0),Vector2(-.72,0),Vector2(0,.72),Vector2(0,-.72)]:
+		if absf(land.land_face_y(p.x+off.x,p.z+off.y)-y)>.70:return false
+	return true

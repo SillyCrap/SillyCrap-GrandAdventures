@@ -31,6 +31,8 @@ const RUMOR_FROM := {
 # exists until that location's live builder registers a verified walking anchor.
 # The city is always secret until physical discovery, even after its gate unlocks.
 const RESERVED := {
+	"pit_coliseum": {"title":"Pit Coliseum","kind":"town","uv":Vector2(.264,.291),"parent":"snowy_ridge_outpost","r":11.0,"h":5.0},
+	"three_lantern_city": {"title":"Three Lantern City","kind":"town","uv":Vector2(.57,.57),"parent":"summit_camp","r":11.,"h":6.0},
 	"two_spoons": {"title":"2 Spoons Ice Cream","kind":"town","uv":Vector2(.402,.802),"parent":"jade_valley","r":4.3,"h":3.0},
 	"granny_ram": {"title":"Granny Ram’s Chime Lane","kind":"town","uv":Vector2(.475,.719),"parent":"lantern_town","r":3.6,"h":2.1},
 	"gomez_stop": {"title":"Gomez’s Warming Stop","kind":"camp","uv":Vector2(.408,.520),"parent":"lantern_pass","r":3.6,"h":2.1},

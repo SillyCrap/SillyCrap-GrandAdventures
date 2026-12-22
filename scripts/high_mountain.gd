@@ -15,7 +15,9 @@ const HIGH_LAKE := preload("res://scripts/high_lake_landform.gd")
 const CIRCUIT_DOCKS := preload("res://scripts/circuit_dock_landform.gd")
 const CHICK_CAMP := preload("res://scripts/chick_camp_landform.gd")
 const MANSION:=preload("res://scripts/scary_mansion_plan.gd")
+const SNOW_CITY:=preload("res://scripts/snow_city_plan.gd")
 const BOOTS_CLUB:=preload("res://scripts/boots_pants_plan.gd")
+const PIT_COLISEUM:=preload("res://scripts/pit_coliseum_plan.gd")
 
 const X0 := -260.0
 const X1 := 260.0
@@ -115,11 +117,13 @@ func build(level) -> HighMountain:
 	towns = ClimbTowns.new().build(level,self)                                      # Lantern Pass, the monastery
 	add_child(towns)
 	add_child(FORTRESS.new().build(self))
+	add_child(load("res://scripts/snow_city.gd").new().build(self))
 	add_child(preload("res://scripts/snowy_ridge_outpost.gd").new().build(self))
 	alf_farm = AlfFarm.new().build(self)
 	add_child(alf_farm)
 	level.weed = alf_farm.weed
 	add_child(load("res://scripts/high_lake_adventure.gd").new().build(self))
+	add_child(load("res://scripts/pit_coliseum.gd").new().build(self))
 	return self
 
 
@@ -163,9 +167,10 @@ func height_at(x: float, z: float) -> float:
 		h = lerpf(h, terrain.ground_y(x, -240.0), k)
 	var bed:=AlfFarm.shape(x, z, shape(x, z, FORTRESS.grade(x,z,h)))
 	var at:=Vector2(x,z)
+	bed=SNOW_CITY.grade(x,z,bed)
 	bed=CHICK_CAMP.grade(x,z,bed)
 	bed=HIGH_LAKE.grade_backdrop(at,bed)
-	if not HIGH_LAKE.BOUNDS.has_point(at): return MANSION.grade(x,z,BOOTS_CLUB.grade(x,z,CIRCUIT_DOCKS.grade(x,z,bed)))
+	if not HIGH_LAKE.BOUNDS.has_point(at): return PIT_COLISEUM.grade(x,z,MANSION.grade(x,z,BOOTS_CLUB.grade(x,z,CIRCUIT_DOCKS.grade(x,z,bed))))
 	var main_clear:=INF
 	for i: int in Paths.upper_segments(at):
 		if _bridged(i):continue
@@ -173,7 +178,7 @@ func height_at(x: float, z: float) -> float:
 		var b:=Vector2(TRAIL[i+1].x,TRAIL[i+1].y)
 		main_clear=minf(main_clear,at.distance_to(Geometry2D.get_closest_point_to_segment(at,a,b)))
 	main_clear=minf(main_clear,mine_spur_at(at).x)
-	return MANSION.grade(x,z,CIRCUIT_DOCKS.grade(x,z,_market_approach_grade(at,_mine_spur_approach_grade(at,HIGH_LAKE.grade(at,bed,main_clear)))))
+	return PIT_COLISEUM.grade(x,z,MANSION.grade(x,z,CIRCUIT_DOCKS.grade(x,z,_market_approach_grade(at,_mine_spur_approach_grade(at,HIGH_LAKE.grade(at,bed,main_clear))))))
 
 
 ## Keep a walkable 4m-grid shoulder along the signed south bench. Exclude
@@ -362,7 +367,7 @@ static func _trail_wear(x:float,z:float)->float:
 		worn=clampf(old-.11*sin(old*PI)+scuff*.19*sin(old*PI),0.0,1.0)
 	# Paint the public mine and relocated camp trails onto the same terrain.
 	var mine_wear := .92*(1.-smoothstep(2.75,5.15,mine_spur_at(Vector2(x,z)).x))
-	return maxf(CHICK_CAMP.ink(Vector2(x,z)),maxf(mine_wear,maxf(maxf(worn*(1.-HIGH_LAKE.retired_road_mask(Vector2(x,z))),FORTRESS.path_ink(x,z)),CIRCUIT_DOCKS.ink(Vector2(x,z)))))
+	return maxf(PIT_COLISEUM.ink(Vector2(x,z)),maxf(CHICK_CAMP.ink(Vector2(x,z)),maxf(mine_wear,maxf(maxf(worn*(1.-HIGH_LAKE.retired_road_mask(Vector2(x,z))),FORTRESS.path_ink(x,z)),CIRCUIT_DOCKS.ink(Vector2(x,z))))))
 
 
 func _mesh() -> Array:
@@ -373,7 +378,7 @@ func _mesh() -> Array:
 			# Alpha is Terrain's geothermal channel, not opacity. The
 			# upper mountain is cold; Gloom's soot is independent.
 			var at:=Vector2(X0+i*STEP,Z0+j*STEP)
-			st.set_color(Color(maxf(MANSION.ink(at),maxf(BOOTS_CLUB.ink(at),maxf(maxf(_trail_wear(at.x,at.y),HIGH_LAKE.trail_ink(at)),HIGH_LAKE.wet_stone(at)*.55))),
+			st.set_color(Color(maxf(MANSION.ink(at),maxf(SNOW_CITY.ink(at),maxf(BOOTS_CLUB.ink(at),maxf(maxf(_trail_wear(at.x,at.y),HIGH_LAKE.trail_ink(at)),HIGH_LAKE.wet_stone(at)*.55)))),
 				Paths.scorch(at.x,at.y),0.0,0.0))
 			st.add_vertex(Vector3(X0 + i * STEP, heights[j * w + i], Z0 + j * STEP))
 	for j in d - 1:
@@ -501,7 +506,7 @@ func _plant() -> void:
 		# trees and rocks everywhere beyond the street and return walkway.
 		if preload("res://scripts/ridge_main_street.gd").planting_clear(Vector2(x,z)):
 			continue
-		if HIGH_LAKE.clear_plants(Vector2(x,z)) or CIRCUIT_DOCKS.clear_plants(Vector2(x,z)) or CHICK_CAMP.clear_plants(Vector2(x,z)) or BOOTS_CLUB.clear(Vector2(x,z)) or MANSION.clear(Vector2(x,z)):
+		if HIGH_LAKE.clear_plants(Vector2(x,z)) or CIRCUIT_DOCKS.clear_plants(Vector2(x,z)) or CHICK_CAMP.clear_plants(Vector2(x,z)) or BOOTS_CLUB.clear(Vector2(x,z)) or SNOW_CITY.clear(Vector2(x,z)) or MANSION.clear(Vector2(x,z)) or PIT_COLISEUM.clear(Vector2(x,z)):
 			continue
 		if not ClimbTowns.market_clear(x, z) and not ClimbTowns.shelves_clear(x,z) and not FORTRESS.clear(x,z):
 			kinds[kind].append([orientation, hgt, Vector3(x, y - hgt * 0.04, z)])
