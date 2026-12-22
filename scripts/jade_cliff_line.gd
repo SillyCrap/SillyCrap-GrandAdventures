@@ -101,8 +101,8 @@ func build(high: HighMountain) -> Node3D:
 	_buildings.name = "CliffworksDaylightStops"
 	add_child(_buildings)
 	_station(5,lower_portal,"LINE 2 • EXCHANGE",true)
-	_station(_mid,middle_portal,"CLIFFWORKS • GREAT HALL",true)
-	_station(route.size()-1,upper_portal,"MOUNT GLOOM • LINE 3",true)
+	_station(_mid,middle_portal,"CLIFFWORKS • TRANSFER",true)
+	_station(route.size()-1,upper_portal,"MOUNT GLOOM • UPPER STOP",true)
 	_railhead_waymark()
 	_wayfinding_notices()
 	_foreman_lookouts()
@@ -713,9 +713,9 @@ func _station(i: int, at: Vector3, title: String, arch: bool) -> void:
 			for y in [-.159,.159]:
 				Architecture._box(plank_root,Vector3(2.45,.035,.020),Vector3(0,y,side*.058),Mats.lacquer())
 			var sign:=Label3D.new()
-			sign.text="ASH ADIT" if title.begins_with("ASH ADIT") else "GREAT HALL"
+			sign.text=title
 			sign.font_size=41
-			sign.pixel_size=.0041
+			sign.pixel_size=.0035
 			sign.outline_size=5
 			sign.modulate=Color(.91,.82,.58)
 			sign.position=Vector3(0,.005,side*.075)

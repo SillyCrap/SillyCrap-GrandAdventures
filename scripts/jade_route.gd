@@ -14,7 +14,19 @@ const BRASS := Color("#cd8846")
 ## A cart can be on a return trip, waiting, or carrying a different player.
 static func hint(pet: Pet, hub: Node3D) -> String:
 	var at := pet.global_position
-	if at.y > -150.0 or pet.has_meta("passing") or pet.fainted:
+	if pet.has_meta("passing") or pet.fainted:
+		return ""
+	if at.y > -150.0:
+		if at.y>=135.0 and at.y<=166.0:
+			var p:=Vector2(at.x,at.z)
+			var fork: Vector3=HighMountain.MINE_SPUR[0]
+			var mouth: Vector3=hub.mine.MOUTH
+			if p.distance_to(Vector2(mouth.x,mouth.z))<12.0 and absf(at.y-mouth.y)<5.0:
+				return "Jadeite Mine  •  Enter the timber tunnel and board the Exchange cart"
+			if p.distance_to(Vector2(fork.x,fork.y))<15.0:
+				return "Jadeite Mine  •  Take the jade-signed spur before Frostbite"
+			if HighMountain.mine_spur_at(p).x<5.1:
+				return "Jadeite Mine  •  Follow the worn path and green-tipped signs"
 		return ""
 	var cart = hub.shuttles[2]
 	var bay: Vector3 = hub.routes[2][0]

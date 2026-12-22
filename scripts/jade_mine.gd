@@ -73,6 +73,7 @@ func build(level) -> JadeMine:
 	preload("res://scripts/jade_excavation_relief.gd").dress(self,line_hub.routes)
 	_bees()
 	_install_seams()
+	preload("res://scripts/mine_wayfinding.gd").install(self,level.high)
 	return self
 
 
@@ -105,6 +106,9 @@ func _mouth(level) -> void:
 		_gbeam(m + Vector3(-1.5 - k * 1.2, 0.05, 0), Vector3(0.25, 0.1, 2.0), wood)
 	for z in [-0.6, 0.6]:
 		_gbeam(m + Vector3(-4.5, 0.14, z), Vector3(7.5, 0.08, 0.08), _steel())
+	# A low, beveled stone sill makes the original bore floor and outdoor
+	# pad continuous in both directions. Its top stays below the rail datum.
+	_mouth_threshold()
 	# The old display wagon sat across the only straight way in.
 	# Park it on a short loading siding beyond the walking lane.
 	_mouth_siding(level.high)
@@ -112,6 +116,40 @@ func _mouth(level) -> void:
 		_gcrystal(m + Vector3(-2.5 - k * 1.7, 0, -3.2 + (k % 2) * 6.4), Vector3.UP, 0.5 + (k % 3) * 0.25)
 	gate.add_child(Smoke.new().build(m + Vector3(-0.6, 3.6, 0), "chimney"))  # (the smell, wafting out)
 	mouth_end = Bores.DESCENT[1]
+
+
+func _mouth_threshold() -> void:
+	const SECTION := [Vector2(-4.2,-.015),Vector2(-3.0,.052),Vector2(3.0,.052),Vector2(4.2,-.015)]
+	const HALF_WIDTH := 2.28
+	var body:=StaticBody3D.new()
+	body.name="BeveledMineThreshold"
+	gate.add_child(body)
+	var verts:=PackedVector3Array()
+	for row:Vector2 in SECTION:
+		for side:float in [-1.,1.]:
+			verts.append(Vector3(row.x,row.y,side*HALF_WIDTH))
+			verts.append(Vector3(row.x,-.19,side*HALF_WIDTH))
+	var col:=CollisionShape3D.new()
+	var shape:=ConvexPolygonShape3D.new()
+	shape.points=verts
+	col.shape=shape
+	body.add_child(col)
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in SECTION.size()-1:
+		var row:Vector2=SECTION[i]
+		var nxt:Vector2=SECTION[i+1]
+		var a:=Vector3(row.x,row.y,-HALF_WIDTH)
+		var b:=Vector3(row.x,row.y,HALF_WIDTH)
+		var c:=Vector3(nxt.x,nxt.y,-HALF_WIDTH)
+		var d:=Vector3(nxt.x,nxt.y,HALF_WIDTH)
+		for v:Vector3 in [a,c,b,b,c,d]:
+			st.add_vertex(v)
+	st.generate_normals()
+	var mesh:=MeshInstance3D.new()
+	mesh.mesh=st.commit()
+	mesh.material_override=Mats.jade_mine_tread()
+	body.add_child(mesh)
 
 
 func _mouth_siding(terrain: HighMountain) -> void:

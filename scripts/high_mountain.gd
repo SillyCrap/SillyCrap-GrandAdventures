@@ -33,11 +33,14 @@ const TRAIL := [Vector3(0, -191, 13), Vector3(14, -232, 18), Vector3(70, -262, 2
 	Vector3(-67.6, -842, 160.73), Vector3(-59.2, -851, 163.6),
 	Vector3(-49.8, -866, 170), Vector3(-40.6, -876, 175.8),
 	Vector3(-31.6, -886, 183.7), Vector3(-24, -895, 188.6), Vector3(0, -908, 192)]
-# Separate unmarked access below the basin, not a branch along the old
-# shoreline. The monastery and mine remain approachable from the south.
+# The public mine route bends around the south foot of Frostbite's
+# mountain, rather than climbing through the steep lake-side backdrop.
 const MINE_SPUR := [Vector3(-40,-743,145.5),Vector3(-45,-736.8,144.9),
-	Vector3(-66,-740.,145.5),Vector3(-75,-753.,148.),Vector3(-88,-752.,149.0),
-	Vector3(-117,-747.,152.),Vector3(-148,-755.,154.1),Vector3(-164,-772.,157.),
+	Vector3(-66,-738.,145.5),Vector3(-80,-737.5,147.2),Vector3(-94,-738.5,149.0),
+	Vector3(-110,-741.5,151.2),Vector3(-117,-747.,152.),Vector3(-134,-750.,155.3),
+	Vector3(-147,-757.,159.0),Vector3(-154,-766.,162.8),Vector3(-160,-775.,166.6),
+	Vector3(-168,-784.,165.85),Vector3(-170,-789.,163.9),
+	Vector3(-169,-794.,161.45),Vector3(-167,-798.,160.25),Vector3(-168,-800.,160.),
 	Vector3(-174,-800.,160.)]
 
 ## places along the way: name -> [x, z, height, radius] (flat ground for them)
@@ -166,7 +169,33 @@ func height_at(x: float, z: float) -> float:
 		var b:=Vector2(TRAIL[i+1].x,TRAIL[i+1].y)
 		main_clear=minf(main_clear,at.distance_to(Geometry2D.get_closest_point_to_segment(at,a,b)))
 	main_clear=minf(main_clear,mine_spur_at(at).x)
-	return CIRCUIT_DOCKS.grade(x,z,_market_approach_grade(at,HIGH_LAKE.grade(at,bed,main_clear)))
+	return CIRCUIT_DOCKS.grade(x,z,_market_approach_grade(at,_mine_spur_approach_grade(at,HIGH_LAKE.grade(at,bed,main_clear))))
+
+
+## Keep a walkable 4m-grid shoulder along the signed south bench. Exclude
+## the shared market fork (x >= -45), the actual mine cut, and the steep
+## Frostbite mountain itself; the new route runs below its southern face.
+static func _mine_spur_approach_grade(p:Vector2,bed:float)->float:
+	if p.x>=-45. or p.x<-179. or p.y<-807. or p.y>-727.:
+		return bed
+	var spur:=mine_spur_at(p)
+	var shoulder:=1.-smoothstep(4.35,8.2,spur.x)
+	shoulder*=smoothstep(-179.,-174.,p.x)*(1.-smoothstep(-50.,-45.,p.x))
+	# Keep the final approach on the real mountain ABOVE the intact Falls
+	# rail tunnel, not under its solid descending stone cheeks. Its crest
+	# clears the crown; the road then descends gently to the original mouth.
+	# The western Falls transfer is open before the actual cut begins
+	# at x=-172. Never raise the hill into those rail air-envelope cells;
+	# the overpass crosses farther east, where the real bore is carved.
+	var rail:=HIGH_LAKE.sample(p,HIGH_LAKE.RAIL.TRACK)
+	var transfer_keep:float=(1.-smoothstep(4.1,7.9,rail.x))*(1.-smoothstep(-172.,-169.8,p.x))
+	shoulder*=1.-transfer_keep
+	var graded:=lerpf(bed,spur.y,shoulder)
+	# The existing mouth and loading lane are at exactly 160m. Feather
+	# the descending roof path into the whole pad before its carved edge.
+	var threshold:float=(1.-smoothstep(3.8,6.8,absf(p.y+800.)))*(1.-smoothstep(-165.,-160.,p.x))
+	threshold*=smoothstep(-183.,-178.,p.x)
+	return lerpf(graded,160.,threshold)
 
 
 ## The old hiking line crossed the higher market ramp's terrain cells.
@@ -327,7 +356,10 @@ static func _trail_wear(x:float,z:float)->float:
 	if old>0.0 and old<1.0:
 		var scuff:=sin(x*.17+z*.49)*.52+sin(x*.55-z*.23)*.34+sin(x*1.73+z*.88)*.14
 		worn=clampf(old-.11*sin(old*PI)+scuff*.19*sin(old*PI),0.0,1.0)
-	return maxf(maxf(worn*(1.-HIGH_LAKE.retired_road_mask(Vector2(x,z))),FORTRESS.path_ink(x,z)),CIRCUIT_DOCKS.ink(Vector2(x,z)))
+	# Paint the public mine spur onto the same terrain, not just an
+	# invisible height profile. Four-metre vertex cells soften the edges.
+	var mine_wear := .92*(1.-smoothstep(2.75,5.15,mine_spur_at(Vector2(x,z)).x))
+	return maxf(mine_wear,maxf(maxf(worn*(1.-HIGH_LAKE.retired_road_mask(Vector2(x,z))),FORTRESS.path_ink(x,z)),CIRCUIT_DOCKS.ink(Vector2(x,z))))
 
 
 func _mesh() -> Array:

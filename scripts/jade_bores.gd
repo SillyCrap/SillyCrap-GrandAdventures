@@ -210,7 +210,7 @@ static func _contains_segments(segments: Array,p: Vector3,carving: bool,cut_radi
 
 ## Cut only where rock actually intersects the tunnels. NaN removes
 ## adjacent triangles, so rebuild their shoulders in both meshes.
-static func carve(high: Node3D, surface: Array) -> PackedFloat32Array:
+static func carve(high: Node3D, surface: Array, preserve_public_approach := true) -> PackedFloat32Array:
 	var heights: PackedFloat32Array = high.heights.duplicate()
 	var vertices: PackedVector3Array = surface[Mesh.ARRAY_VERTEX]
 	var old: PackedInt32Array = surface[Mesh.ARRAY_INDEX]
@@ -222,14 +222,44 @@ static func carve(high: Node3D, surface: Array) -> PackedFloat32Array:
 		if _can_cut(Vector2(p.x,p.z)) and _near(p,10.):
 			masked[i] = true
 			heights[roundi((p.z-high.Z0)/high.STEP)*high.w+roundi((p.x-high.X0)/high.STEP)] = NAN
+	if preserve_public_approach: # false only used by regression to compare old collision
+		# The conservative 10m bore survey marked ordinary mine approach
+		# vertices even when their surface triangles contained no tunnel air.
+		# Internal edges of that needless concave refit snagged both real pets.
+		# Preserve normal heightfield ONLY when every incident triangle is
+		# provably uncut by the EXACT original refit recursion. This is crucial
+		# here: the Falls Arcade track really crosses higher in this hillside.
+		var candidates: Dictionary = {}
+		const PUBLIC_APPROACH := Rect2(-179.,-811.,34.,68.)
+		for vertex: int in masked:
+			var p := vertices[vertex]
+			if PUBLIC_APPROACH.has_point(Vector2(p.x,p.z)):
+				candidates[vertex] = true
+		for i in range(0,old.size(),3):
+			var a := old[i]
+			var b := old[i+1]
+			var c := old[i+2]
+			if not (candidates.has(a) or candidates.has(b) or candidates.has(c)):
+				continue
+			var va := vertices[a]
+			var vb := vertices[b]
+			var vc := vertices[c]
+			if _refit_cuts_air(va,vb,vc,_refit_depth((va+vb+vc)/3.)):
+				candidates.erase(a)
+				candidates.erase(b)
+				candidates.erase(c)
+		for vertex: int in candidates:
+			var p := vertices[vertex]
+			var cell: int = roundi((p.z-high.Z0)/high.STEP)*high.w+roundi((p.x-high.X0)/high.STEP)
+			heights[cell] = high.heights[cell]
+			masked.erase(vertex)
 	for i in range(0,old.size(),3):
 		var a := old[i]
 		var b := old[i+1]
 		var c := old[i+2]
 		if masked.has(a) or masked.has(b) or masked.has(c):
 			var mid:Vector3=(vertices[a]+vertices[b]+vertices[c])/3.
-			var precise:bool=(mid.z>-805. and _portal_bank(Vector2(mid.x,mid.z))) or MARKET.PASSAGE_BOUNDS.has_point(Vector2(mid.x,mid.z)) or SOUTH_WET.BOUNDS.has_point(Vector2(mid.x,mid.z)) or FALLS_LIFT.MASK.has_point(Vector2(mid.x,mid.z))
-			_refit(vertices[a],vertices[b],vertices[c],apron,4 if precise else 3)
+			_refit(vertices[a],vertices[b],vertices[c],apron,_refit_depth(mid))
 		else:
 			keep.append(a)
 			keep.append(b)
@@ -255,6 +285,24 @@ static func carve(high: Node3D, surface: Array) -> PackedFloat32Array:
 	body.add_child(rock)
 	high.add_child(body)
 	return heights
+
+
+static func _refit_depth(mid: Vector3) -> int:
+	var p:=Vector2(mid.x,mid.z)
+	var precise:bool=(mid.z>-805. and _portal_bank(p)) or MARKET.PASSAGE_BOUNDS.has_point(p) or SOUTH_WET.BOUNDS.has_point(p) or FALLS_LIFT.MASK.has_point(p)
+	return 4 if precise else 3
+
+
+## Same subdivision and exclusion conditions as _refit. Returning false
+## means restoring this triangle's coarse ground cannot close any bore.
+static func _refit_cuts_air(a: Vector3,b: Vector3,c: Vector3,depth: int) -> bool:
+	var mid := (a+b+c)/3.
+	if depth>0 and _near(mid, maxf(a.distance_to(mid),maxf(b.distance_to(mid),c.distance_to(mid)))):
+		var ab := (a+b)*.5
+		var ac := (a+c)*.5
+		var bc := (b+c)*.5
+		return _refit_cuts_air(a,ab,ac,depth-1) or _refit_cuts_air(ab,b,bc,depth-1) or _refit_cuts_air(ac,bc,c,depth-1) or _refit_cuts_air(ab,bc,ac,depth-1)
+	return contains(mid,true) or ROYAL_PATH.inside(mid)
 
 
 static func _refit(a: Vector3,b: Vector3,c: Vector3,faces: PackedVector3Array,depth: int) -> void:

@@ -1,6 +1,7 @@
 extends Control
 class_name TreasureMapInk
-## Parchment survey sketch. Routes and landmarks are only inked after a visit.
+## Parchment survey sketch. Routes and discoveries are inked after a visit.
+## The signed public mine entrance is a waypoint, not a discovered landmark.
 ## Projected positions are authored by the map data, not live GPS coordinates.
 
 signal plate_selected(id:String)
@@ -70,6 +71,8 @@ const RELIEF := [
 	Vector4(0.67, 0.40, 0.16, 0.136), Vector4(0.42, 0.46, 0.23, 0.147),
 	Vector4(0.72, 0.67, 0.145, 0.12), Vector4(0.16, 0.60, 0.13, 0.115)]
 
+
+const PUBLIC_MINE := {"id":"jade_mine", "title":"Jadeite Mine entrance", "kind":"cave", "uv":Vector2(.318,.518)}
 
 var _entries: Array[Dictionary] = []
 var _known := {}
@@ -284,6 +287,8 @@ func _draw()->void:
 			var sub_size := maxi(9,_type_size-3)
 			_text(subtitle,Vector2(_page.end.x-11.-_width(subtitle,sub_size),_page.position.y+float(_type_size)+5.),sub_size,FRAME)
 		_labeled.clear()
+		if not _known.has("jade_mine"):
+			_public_mine_pin(_at(WORLD_LABELS["jade_mine"]))
 		for site_id:String in WORLD_LABELS:
 			if not _known.has(site_id):
 				continue
@@ -304,6 +309,8 @@ func _draw()->void:
 		var p:=_at(entry["uv"])
 		_labeled.append(Rect2(p-Vector2.ONE*(9.0*_pen),Vector2.ONE*(18.0*_pen)))
 		_pin(entry,p)
+	if not _known.has("jade_mine"):
+		_public_mine_pin(_at(PUBLIC_MINE.uv))
 	if _known.has(_inspected):
 		_caption(_known[_inspected],_at(_known[_inspected].uv))
 	if _known.has(_here) and _here!=_inspected:
@@ -460,6 +467,17 @@ func _pin(entry: Dictionary, at: Vector2) -> void:
 		draw_colored_polygon(PackedVector2Array([at + Vector2(-3.8, 0) * _pen,
 			at + Vector2(0, -3.8) * _pen, at + Vector2(3.8, 0) * _pen,
 			at + Vector2(0, 3.8) * _pen]), SEPIA)
+
+
+## Named public landmark, not selectable, counted, unlocked or saved as a
+## discovery. The only pre-discovery named pin is the ordinary mine entrance.
+func _public_mine_pin(at: Vector2) -> void:
+	var r := 6.8*_pen
+	draw_circle(at,r,Color(PAPER,.94),true,-1.,true)
+	draw_arc(at,r,0.,TAU,24,TRACK,1.8*_pen,true)
+	draw_arc(at+Vector2(0,1.5*_pen),3.9*_pen,PI,TAU,12,TRACK,1.3*_pen,true)
+	_labeled.append(Rect2(at-Vector2.ONE*r,Vector2.ONE*r*2.))
+	_caption(PUBLIC_MINE,at)
 
 
 func _caption(entry: Dictionary, at: Vector2) -> void:
