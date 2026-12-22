@@ -86,3 +86,33 @@ then releases the meshes, rigs and voices after 12 seconds. Native scope
 validated 20 seated spectators + one official, 44 actual cheering gestures,
 20–36 genuine fidget skeletal samples per fan, local speech, and distant
 pause and release. No extra collisions or changed combat logic.
+
+## Snow-crown and tournament art pass
+
+The eroded mountain arch now has a much stronger native slope-driven snow
+cover. Its original grounded shoulder locations, mesh geometry, collider,
+and opening are unchanged. Warm weathered rock remains exposed on the
+steeper vertical faces. The taller existing flags, larger wall standards
+and individual shader wind phases make the venue easier to recognize from
+its approach. The entrance has two fixed, outward-facing timber nameplates
+with gold trim instead of intersecting billboard labels. A low-relief
+amber-stone seven-cell honeycomb tournament emblem and contrasting stone
+scoring rings sit on the existing packed fight floor, and do not affect
+the player collision surface or scoring.
+
+Native scene crop rendered all five camera angles (overview, entrance,
+fight floor, grandstand and honeycomb crest). Native scoped geometry check
+passed 4,935 route samples without obstructions, 64/64 walkable fight points,
+five checkpoint pads, 12/12 power-up shelves, no clipped seating vertices,
+and 252 crest vertices at maximum 0.094 m above the native fight floor.
+The two fixed entrance label planes face opposite directions and clear
+their support beam. No gameplay changes, new release, or hardware FPS claim.
+
+Final assembled Main regression (same working forest component draft,
+no terrain changes): one uninterrupted two-player run passed all 28 required
+checks, including the real public road, descent, side tier and return, both
+heroes taking power-ups, voluntary gong interaction, both action punches,
+opponent retaliation, six-hit victory, actual honey regeneration and
+walk-back to the original road. One optional contested north glove pickup
+did not collect on Stiffles' first attempt; Larry collected north and
+Stiffles collected west. The required results all passed (exit 0).

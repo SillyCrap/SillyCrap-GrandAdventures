@@ -64,13 +64,16 @@ func run()->void:
  var views:=[["Pit-Coliseum-Native-Overview",Vector3(-197,184,-567),Vector3(-160,142,-646)],
   ["Pit-Coliseum-Native-Entrance",Vector3(-185,139.,-596),Vector3(-152,137,-646)],
   ["Pit-Coliseum-Native-Floor",Vector3(-147,112.5,-634),Vector3(-161,114.5,-650)],
-  ["Pit-Coliseum-Native-Grandstand",Vector3(-148.5,117.3,-641.5),Vector3(-176.3,120.5,-650.)]]
+  ["Pit-Coliseum-Native-Grandstand",Vector3(-148.5,117.3,-641.5),Vector3(-176.3,120.5,-650.)],
+  ["Pit-Coliseum-Native-Honeycomb-Crest",Vector3(-148.7,117.6,-632.7),Vector3(-160,109.1,-644.)]]
  for view in views:
   camera.position=view[1];camera.look_at(view[2])
   for i in 10:await process_frame
   await RenderingServer.frame_post_draw
   var image:=root.get_texture().get_image()
-  var filename:="/tmp/"+String(view[0])+".jpg"
+  var output:=OS.get_cmdline_user_args()[0] if not OS.get_cmdline_user_args().is_empty() else "/tmp"
+  DirAccess.make_dir_recursive_absolute(output)
+  var filename:=output.path_join(String(view[0])+".jpg")
   image.save_jpg(filename,.91)
   print("PIT VIEW ",filename," ",image.get_size())
  quit()

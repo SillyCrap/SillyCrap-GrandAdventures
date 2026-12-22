@@ -87,6 +87,20 @@ func run()->void:
   print("PIT PICKUP ",row[0]," ",at)
   if at.is_finite():seated+=1
  print("PIT POWERUP shelves ",seated,"/12")
- var failed:bool=misses!=0 or support<60 or walkable!=64 or arena.banner_count<20 or seated!=12 or seats.size()!=5 or clipped!=0 or avg_top<.3
+ # Fixed sign plaques have two independent faces, outward label planes
+ # and no added collision. The crest is a thin mesh seated on the real floor.
+ var sign_front:Label3D=arena.get_node("ColiseumGateLabelFront")
+ var sign_back:Label3D=arena.get_node("ColiseumGateLabelBack")
+ var crest:MeshInstance3D=arena.get_node("HoneycombChampionshipCrest")
+ var art_ok:=sign_front.text=="PIT COLISEUM" and sign_back.text==sign_front.text
+ art_ok=art_ok and sign_front.billboard==BaseMaterial3D.BILLBOARD_DISABLED and sign_back.billboard==BaseMaterial3D.BILLBOARD_DISABLED
+ art_ok=art_ok and sign_front.basis.z.dot(sign_back.basis.z)<-.99 and sign_front.position.distance_to(sign_back.position)>1.8
+ var crest_vertices:PackedVector3Array=crest.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+ var crest_max:=0.
+ for v in crest_vertices:
+  crest_max=maxf(crest_max,absf(v.y-high.land_face_y(v.x,v.z)))
+ art_ok=art_ok and crest_vertices.size()==7*6*6 and crest_max<.18
+ print("PIT ART fixed opposing signs and honeycomb crest ",art_ok," vertices ",crest_vertices.size()," max offset ",crest_max)
+ var failed:bool=misses!=0 or support<60 or walkable!=64 or arena.banner_count<20 or seated!=12 or seats.size()!=5 or clipped!=0 or avg_top<.3 or not art_ok
  high.queue_free();await process_frame
  quit(1 if failed else 0)

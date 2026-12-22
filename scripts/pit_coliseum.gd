@@ -42,7 +42,7 @@ func build(ground:Node)->Node3D:
 	packed_floor.normal_enabled=true;packed_floor.normal_texture=preload("res://assets/shared/world_detail/stony_dirt_path_normal.webp");packed_floor.normal_scale=.48
 	packed_floor.roughness_texture=preload("res://assets/shared/world_detail/stony_dirt_path_roughness.webp")
 	packed_floor.roughness=.97;packed_floor.uv1_triplanar=true;packed_floor.uv1_world_triplanar=true;packed_floor.uv1_scale=Vector3.ONE*.51
-	rock=Mats.snowy(preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp"),.43,.49,Color("#888681"),false,.94,.96).duplicate()
+	rock=Mats.snowy(preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp"),.43,.96,Color("#aeaaa3"),false,.94,.96).duplicate()
 	rock.set_shader_parameter("organic",true)
 	rock.set_shader_parameter("parallax",.018)
 	rock.set_shader_parameter("detail_normal",preload("res://assets/textures/cloud_dock_stone/headwall_relief.webp"))
@@ -167,10 +167,10 @@ func _build_tiers()->void:
 			# facing the arena, in addition to the free-standing rim flags.
 			if row in [2,4] and i%10==(row*2)%10:
 				var anchor:=_ring(inner-.36,mid,level-.17)
-				_banner(anchor,mid,1.16,1.65,100+row*100+i)
+				_banner(anchor,mid,1.75,2.18,100+row*100+i)
 				var across:=Basis(Vector3.UP,mid).x
 				var inward:=Vector3(sin(mid),0.,cos(mid))
-				for s:float in [-.47,.47]:_beam(anchor+across*s,anchor+across*s+inward*.37,.055,timber)
+				for s:float in [-.72,.72]:_beam(anchor+across*s,anchor+across*s+inward*.37,.055,timber)
 	_mesh(st,masonry,self,"TierRetainingStone",true)
 	_mesh(tops,paving,self,"TierStoneSeating",true)
 	_mesh(snow_edges,pale,self,"TierWindpackedSnow",false)
@@ -306,8 +306,15 @@ func _gate()->void:
 	_box(p+Vector3.UP*5.8,Vector3(10.1,.36,1.0),red,false,axes)
 	_roof(p+Vector3.UP*6.05,12.1,2.5,1.8,yaw,"red")
 	_roof(p+Vector3.UP*7.62,4.6,1.5,1.05,yaw,"gold")
-	_sign(p+axes*Vector3(0,5.35,1.0),"PIT COLISEUM",.025)
-	_sign(p+axes*Vector3(0,5.35,-1.0),"PIT COLISEUM",.025)
+	for face:float in [-1.,1.]:
+		var plaque:=p+axes*Vector3(0,5.60,face*.82)
+		_box(plaque,Vector3(6.25,1.08,.22),timber,false,axes)
+		_box(plaque+axes*Vector3(0,.55,face*.04),Vector3(6.44,.10,.27),gold,false,axes)
+		_box(plaque+axes*Vector3(0,-.55,face*.04),Vector3(6.44,.10,.27),gold,false,axes)
+		var sign_:=_sign(plaque+axes*Vector3(0,0,face*.14),"PIT COLISEUM",.018)
+		sign_.name="ColiseumGateLabel"+("Front" if face>0. else "Back")
+		sign_.billboard=BaseMaterial3D.BILLBOARD_DISABLED
+		sign_.rotation.y=yaw+(PI if face<0. else 0.)
 	# Two spectators' sheltered rim pavilions on separate rocky shoulders.
 	for pair in [[Vector2(-184.,-616.),.52],[Vector2(-182.,-674.),2.5]]:
 		var a:=_seat(Vector3(pair[0].x,0.,pair[0].y))
@@ -349,11 +356,11 @@ func _staff_and_banners()->void:
 		var p:=_seat(_ring(37.2,a,0.))
 		if not PLAN.seating_clear(Vector2(p.x,p.z)):continue
 		if p.x<-190. and p.z<-654.:continue # don't plant poles inside arch roots
-		var height:=4.6+float(i%3)*.6
+		var height:=6.1+float(i%3)*.6
 		_box(p+Vector3.UP*.23,Vector3(.55,.46,.55),masonry,true)
 		_beam(p,p+Vector3.UP*height,.15,timber)
 		_box(p+Vector3.UP*height,Vector3(.26,.18,.26),gold)
-		_banner(p+Vector3.UP*(height-.2),a,1.35+float(i%2)*.24,2.6+float(i%3)*.24,i)
+		_banner(p+Vector3.UP*(height-.2),a,2.0+float(i%2)*.28,3.65+float(i%3)*.36,i)
 	for i in 12:
 		var a:=TAU*float(i)/12.+.2
 		var p:=_ring(16.3,a,PLAN.FLOOR_Y)
@@ -402,7 +409,23 @@ func _arena_floor()->void:
 			if r==15.1 and i%7==0:continue
 			var a:=TAU*float(i)/94.;var b:=TAU*float(i+1)/94.
 			_quad(st,_ring(r,a,PLAN.FLOOR_Y+.085),_ring(r,b,PLAN.FLOOR_Y+.085),_ring(r+.13,b,PLAN.FLOOR_Y+.085),_ring(r+.13,a,PLAN.FLOOR_Y+.085))
-	_mesh(st,trim_stone,self,"ArenaInlaidCircles",false)
+	_mesh(st,_stone_finish(Color("#b39a6b"),.54),self,"ArenaInlaidCircles",false)
+	# Honeycomb championship crest, pale amber stone set into the dirt
+	# rather than a raised object that alters contact or hides pickups.
+	var crest:=SurfaceTool.new();crest.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cell_radius:=.93
+	for cell in 7:
+		var cell_center:=PLAN.CENTER+Vector3.UP*.094
+		if cell>0:
+			var angle:=TAU*float(cell-1)/6.+PI/6.
+			cell_center+=Vector3(sin(angle),0.,cos(angle))*cell_radius*sqrt(3.)
+		for edge in 6:
+			var a:=TAU*float(edge)/6.;var b:=TAU*float(edge+1)/6.
+			var v:=Vector3(sin(a),0.,cos(a));var w:=Vector3(sin(b),0.,cos(b))
+			_quad(crest,cell_center+v*(cell_radius-.115),cell_center+w*(cell_radius-.115),cell_center+w*cell_radius,cell_center+v*cell_radius)
+	var honey_inlay:=_stone_finish(Color("#d1a353"),.44)
+	honey_inlay.normal_scale=.30
+	_mesh(crest,honey_inlay,self,"HoneycombChampionshipCrest",false)
 	# Wooden gong frame outside the scoring circle, not across the entry.
 	var p:=PLAN.GONG
 	for sx:float in [-1.,1.]:
