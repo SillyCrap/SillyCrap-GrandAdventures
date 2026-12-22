@@ -1,0 +1,47 @@
+shader_type spatial;
+// Everything that grows. It leans with the wind, moves out of the way of whoever comes through, shakes when it's hit, and holds snow.
+// COLOR: tint, and what it is (alpha: 0 bark, 0.5 a plain blade, 1 cut out of the sheet of leaves). UV2: how far it can bend (0 at the
+// root), how much it flutters. INSTANCE_CUSTOM: dice, snow on it, how dry it is, how stiff.
+render_mode world_vertex_coords, cull_disabled, diffuse_burley;
+uniform sampler2D leaves : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D bark : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec4 movers[8];              // whoever's about: where, and how wide (0: nobody)
+uniform vec3 stirs[8];               // knocks: where
+uniform vec3 shoves[8];              // and which way it's swinging now
+uniform bool stirred = false;
+uniform sampler2DArray tread_pages : filter_linear, repeat_disable;
+uniform sampler2D tread_where : filter_nearest, repeat_enable;
+uniform bool trodden = false;
+global uniform vec3 wind;
+varying vec4 own;
+varying highp vec3 at;
+varying vec3 out_;
+float h1(highp vec2 p) { highp vec3 f = fract(vec3(p.xyx) * 0.1031); f += dot(f, f.yzx + 33.33); return fract((f.x + f.y) * f.z); }
+float vn(highp vec2 p) { highp vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
+void vertex() {
+	highp vec3 root = MODEL_MATRIX[3].xyz; own = INSTANCE_CUSTOM; float high = max(VERTEX.y - root.y, 0.0); float stiff = own.w; float bend = UV2.x, loose = UV2.y;
+	float blow = length(wind.xz); vec2 way = blow > 0.01 ? wind.xz / blow : vec2(1.0, 0.0);
+	// Gusts cross the land as waves: neighbours lean one after another.
+	float wave = vn(root.xz * 0.09 - way * TIME * (0.6 + blow * 0.16)); float push = blow * (0.35 + 1.3 * wave * wave); float sway = sin(TIME * (1.1 + 1.6 * (1.0 - stiff)) + root.x * 0.7 + root.z * 0.5 + own.x * 6.0);
+	float lean = bend * high * (push * 0.045 + sway * 0.012 * (0.4 + push * 0.25)) * mix(1.0, 0.16, stiff); vec3 go = vec3(way.x, 0.0, way.y) * lean;
+	go += (vec3(sin(TIME * 5.3 + VERTEX.x * 3.0 + VERTEX.y * 2.0), cos(TIME * 6.1 + VERTEX.z * 3.4), sin(TIME * 4.7 + VERTEX.y * 3.1 + 2.0)) * (0.006 + 0.007 * push)) * loose;
+	if (stirred) {
+		for (int i = 0; i < 8; i++) {
+			if (movers[i].w > 0.0) { highp vec3 d = VERTEX - movers[i].xyz; float gone = length(vec3(d.x, d.y * 0.55, d.z)); float r = movers[i].w * 1.7; if (gone < r) { vec2 o = length(d.xz) > 0.02 ? normalize(d.xz) : vec2(1.0, 0.0); float k = 1.0 - gone / r; go += vec3(o.x, -0.55, o.y) * k * k * r * bend * mix(1.15, 0.30, stiff); } }
+			float s = dot(shoves[i], shoves[i]); if (s > 0.0001) { highp float d = length((stirs[i] - root).xz); float near = 1.0 - smoothstep(0.7, 2.6, d); go += shoves[i] * near * bend * (0.25 + 0.10 * high) * (0.7 + 0.3 * sin(high * 1.4 + TIME * 9.0)); go += shoves[i].yxz * near * loose * 0.12 * sin(TIME * 21.0 + VERTEX.x * 5.0 + VERTEX.z * 4.0); }
+		}
+	}
+	if (trodden && stiff < 0.5) {                                                                      // flattened a while, and then up again
+		highp vec2 g = root.xz / 16.0; vec4 p = texelFetch(tread_where, ivec2(mod(floor(g), 64.0)), 0); if (p.r > 0.0) { vec4 t = textureLod(tread_pages, vec3((fract(g) * 254.0 + 1.0) / 256.0, floor(p.r * 255.0 + 0.5) - 1.0), 0.0); float age = mod(TIME - t.g * 255.0, 256.0); float flat_ = t.r * (1.0 - smoothstep(2.0, 14.0 + 8.0 * own.x, age)); vec2 to = t.ba * 2.0 - 1.0; go += vec3(to.x * 0.8, -0.80, to.y * 0.8) * high * flat_ * bend; } }
+	VERTEX += go; VERTEX.y = max(VERTEX.y, root.y - 0.4 + min(high, 0.4)); at = VERTEX; out_ = NORMAL;
+}
+void fragment() {
+	vec3 col; float a = 1.0; float up = out_.y; float small = vn(at.xz * 4.0 + at.y * 3.0);
+	if (COLOR.a > 0.75) { vec4 t = texture(leaves, UV); float mip = max(length(dFdx(UV)), length(dFdy(UV))) * 2048.0; a = t.a * (1.0 + clamp(log2(max(mip, 1.0)), 0.0, 5.0) * 0.32); col = t.rgb * COLOR.rgb; col *= 0.80 + 0.40 * clamp(up * 0.5 + 0.5, 0.0, 1.0); col = mix(col, vec3(dot(col, vec3(0.35, 0.5, 0.15))) * vec3(1.35, 1.10, 0.72), own.z * 0.7); }
+	else if (COLOR.a > 0.25) { float big = vn(at.xz * 0.05 + 4.0); col = COLOR.rgb * (0.82 + 0.36 * own.x); col = mix(col, vec3(dot(col, vec3(0.35, 0.5, 0.15))) * vec3(1.45, 1.20, 0.74), clamp(own.z * 0.8 + 0.5 * smoothstep(0.5, 0.85, big) * UV2.x, 0.0, 0.9)); }
+	else { col = texture(bark, UV).rgb * COLOR.rgb; }
+	col *= 0.86 + 0.28 * own.x;
+	float snow = smoothstep(0.42, 0.66, own.y * 0.62 + 0.42 * (up - 0.45) + 0.55 * (small - 0.5) + (COLOR.a > 0.75 ? 0.35 * (dot(col, vec3(0.33)) * 2.6 - 0.5) : 0.0)) * step(0.02, own.y); if (COLOR.a > 0.25 && COLOR.a < 0.75) snow *= smoothstep(0.4, 1.0, UV2.x) * 0.8;
+	col = mix(col, vec3(0.70, 0.745, 0.80) * (0.88 + 0.18 * small), snow);
+	ALPHA = a; ALPHA_SCISSOR_THRESHOLD = 0.45; vec3 n = normalize((VIEW_MATRIX * vec4(out_, 0.0)).xyz); NORMAL = n; ROUGHNESS = mix(0.85, 0.75, snow); SPECULAR = 0.2; vec3 c = OUTPUT_IS_SRGB ? col : pow(max(col, vec3(0.0)), vec3(2.2)); ALBEDO = c; if (COLOR.a > 0.25) BACKLIGHT = c * 0.35 * (1.0 - snow);
+}

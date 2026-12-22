@@ -1,0 +1,103 @@
+extends RefCounted
+## The ground you see and stand on, made from the numbers. Steep ground gets more triangles than the grid has, pushed about so that
+## cliffs have ledges, cracks and overhangs; what you see is exactly what you bump into. Cut in cells, each with a plainer one for far away.
+
+const CAVE := preload("res://scripts/land/features/cave.gd")
+const CELL := 24                          # squares to a cell
+const FINEST := 1.7                       # metres: an edge longer than this on steep ground gets split
+
+static var _rock: FastNoiseLite
+static var _split: FastNoiseLite
+static var _column: FastNoiseLite
+
+
+static func material(place: Dictionary, kind: String, inside: bool, order: Dictionary) -> Material:
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/land.gdshader")
+	m.set_shader_parameter("ground", load("res://assets/textures/land/ground.webp")); m.set_shader_parameter("ground_n", load("res://assets/textures/land/ground_n.webp"))
+	var tint: Color = {"ice": Color(1.05, 1.30, 1.45), "jade": Color(0.80, 1.18, 0.98), "honey": Color(1.60, 1.05, 0.50), "lava": Color(0.62, 0.52, 0.52)}.get(kind, order.get("stone", Color.WHITE)); m.set_shader_parameter("paved", order.get("paved", 0.0))
+	m.set_shader_parameter("stone", tint); m.set_shader_parameter("snowy", 0.0 if inside else place.get("snow", 0.0)); m.set_shader_parameter("inside", 1.0 if inside else 0.0); m.set_shader_parameter("lush", clampf(place.get("green", 0.0) + 0.5 * place.get("wet", 0.0) - 0.5 * place.get("cold", 0.0), 0.0, 1.0)); return m
+
+
+static func cover(land, root: Node3D) -> void:
+	var g = land.g; _rock = FastNoiseLite.new(); _rock.seed = land.seed_ + 51; _rock.frequency = 0.11; _rock.fractal_octaves = 3; _split = FastNoiseLite.new(); _split.seed = land.seed_ + 52; _split.noise_type = FastNoiseLite.TYPE_CELLULAR; _split.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB; _split.frequency = 0.16; _split.fractal_type = FastNoiseLite.FRACTAL_NONE; _column = _split.duplicate(); _column.cellular_return_type = FastNoiseLite.RETURN_CELL_VALUE
+	var me: GDScript = load("res://scripts/land/skin.gd"); var body := StaticBody3D.new(); body.name = "Ground"; body.add_to_group("land"); root.add_child(body); var skin: Material = land.skin(); var n: int = g.w * g.d
+	# Each point: where it is, how it lies, what's on it.
+	var at := PackedVector3Array(); at.resize(n); var nor := PackedVector3Array(); nor.resize(n); var a := PackedColorArray(); a.resize(n); var b := PackedVector2Array(); b.resize(n); var c := PackedVector2Array(); c.resize(n)
+	var road: PackedFloat32Array = g.layer("road"); var wet: PackedFloat32Array = g.layer("wet"); var snow: PackedFloat32Array = g.layer("snow"); var green: PackedFloat32Array = g.layer("green"); var mud: PackedFloat32Array = g.layer("mud"); var scree: PackedFloat32Array = g.layer("scree"); var ash: PackedFloat32Array = g.layer("ash"); var field: PackedFloat32Array = g.layer("field"); var kept: PackedFloat32Array = g.layer("kept"); var h: PackedFloat32Array = g.h; var w: int = g.w; var d: int = g.d; var step: float = g.step
+	for j in d:
+		for i in w:
+			var k := j * w + i; var nn := Vector3(h[j * w + maxi(i - 1, 0)] - h[j * w + mini(i + 1, w - 1)], step * 2.0, h[maxi(j - 1, 0) * w + i] - h[mini(j + 1, d - 1) * w + i]).normalized(); var p := Vector3(g.from.x + i * step, h[k], g.from.y + j * step)
+			at[k] = p + push(p, nn, step) * (1.0 - kept[k]) if i > 0 and j > 0 and i < w - 1 and j < d - 1 else p; nor[k] = nn; a[k] = Color(road[k], wet[k], snow[k], green[k]); b[k] = Vector2(mud[k], scree[k]); c[k] = Vector2(ash[k], field[k])
+	for cz in range(0, d - 1, CELL):
+		for cx in range(0, w - 1, CELL):
+			var s := Sheet.new(); s.skin = me; s.fine = minf(FINEST, step * 0.85); var ez := mini(cz + CELL, d - 1); var ex := mini(cx + CELL, w - 1); var mids: Array = land.mouths.filter(func(m): return Rect2(g.from + Vector2(cx, cz) * step, Vector2(ex - cx, ez - cz) * step).grow(6.0 + m.half).has_point(m.at))
+			for j in range(cz, ez + 1):
+				for i in range(cx, ex + 1): var k := j * w + i; s.v.append(at[k]); s.n.append(nor[k]); s.a.append(a[k]); s.b.append(b[k]); s.c.append(c[k]); s.still.append(kept[k])
+			var across := ex - cx + 1
+			for j in ez - cz:
+				for i in ex - cx:
+					var k := j * across + i
+					for t in [[k, k + 1, k + across], [k + 1, k + across + 1, k + across]]:
+						var out := false
+						for m in mids: out = out or CAVE.gone(m, s.v[t[0]], s.v[t[1]], s.v[t[2]], step)
+						if not out: s.cut(t[0], t[1], t[2], 0)
+			if s.idx.is_empty(): continue
+			var mesh: ArrayMesh = s.done(); var near := MeshInstance3D.new(); near.mesh = mesh; near.material_override = skin; root.add_child(near)
+			var shape := CollisionShape3D.new(); var solid := ConcavePolygonShape3D.new(); solid.set_faces(mesh.get_faces()); shape.shape = solid; body.add_child(shape)
+			var far := _far(at, nor, a, b, c, w, cx, cz, ex, ez, skin); root.add_child(far); var room := CELL * step; near.visibility_range_end = room * 2.6; far.visibility_range_begin = room * 2.6
+
+
+## Which way, and how far, a bit of steep ground is pushed: into blocks and beds.
+static func push(p: Vector3, n: Vector3, step: float) -> Vector3:
+	var steep := smoothstep(0.80, 0.45, n.y)
+	if steep <= 0.0: return Vector3.ZERO
+	var lump := _rock.get_noise_3dv(p); var tall := Vector3(p.x + lump * 1.5, p.y * 0.20, p.z - lump * 1.5); var column := _column.get_noise_3dv(tall); var crack := clampf((_split.get_noise_3dv(tall) + 1.0) * 4.0, 0.0, 1.0) - 0.75
+	var ledge := fposmod((p.y + column * 9.0 + lump * 1.2) / 5.2, 1.0); return Vector3(n.x, 0.1 * lump, n.z).normalized() * (0.55 * column + 0.45 * crack + 0.35 * lump + 0.75 * (0.5 - ledge)) * steep * step * 0.46      # (columns, each broken off at heights of its own)
+
+
+static func _far(at, nor, a, b, c, w: int, cx: int, cz: int, ex: int, ez: int, skin: Material) -> MeshInstance3D:
+	var s := Sheet.new(); s.fine = INF; var xs := []; var zs := []; var i := cx; var j := cz
+	while i < ex: xs.append(i); i += 2
+	xs.append(ex)
+	while j < ez: zs.append(j); j += 2
+	zs.append(ez); xs.push_front(cx); xs.append(ex); zs.push_front(cz); zs.append(ez)      # (a skirt all round, so there's no gap to the next one)
+	for q in zs.size():
+		for p in xs.size(): var k: int = zs[q] * w + xs[p]; var rim: bool = p == 0 or q == 0 or p == xs.size() - 1 or q == zs.size() - 1; s.v.append(at[k] - Vector3(0, 4.0 if rim else 0.0, 0)); s.n.append(nor[k]); s.a.append(a[k]); s.b.append(b[k]); s.c.append(c[k])
+	var n := xs.size()
+	for q in zs.size() - 1: for p in n - 1: var k := q * n + p; s.idx.append_array([k, k + 1, k + n, k + 1, k + n + 1, k + n])
+	var m := MeshInstance3D.new(); m.mesh = s.done(false); m.material_override = skin; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; return m
+
+
+class Sheet:
+	var skin: GDScript                         # (this file: a class in it can't see its functions by itself)
+	var v := PackedVector3Array(); var n := PackedVector3Array(); var a := PackedColorArray(); var b := PackedVector2Array(); var c := PackedVector2Array(); var still := PackedFloat32Array(); var idx := PackedInt32Array(); var fine := 1.7; var _mid := {}
+
+	## A triangle, or the four it's better as. Whether an edge is split depends on the edge alone, so neighbours always agree.
+	func cut(i: int, j: int, k: int, deep: int) -> void:
+		var x := _half(i, j) if deep < 3 else -1; var y := _half(j, k) if deep < 3 else -1; var z := _half(k, i) if deep < 3 else -1; var many := int(x >= 0) + int(y >= 0) + int(z >= 0)
+		if many == 0: idx.append_array([i, j, k])
+		elif many == 3: cut(i, x, z, deep + 1); cut(x, j, y, deep + 1); cut(z, y, k, deep + 1); cut(x, y, z, deep + 1)
+		elif many == 1:
+			if x >= 0: cut(i, x, k, deep + 1); cut(x, j, k, deep + 1)
+			elif y >= 0: cut(i, j, y, deep + 1); cut(i, y, k, deep + 1)
+			else: cut(i, j, z, deep + 1); cut(z, j, k, deep + 1)
+		else:
+			if x < 0: cut(z, y, k, deep + 1); cut(i, j, y, deep + 1); cut(i, y, z, deep + 1)
+			elif y < 0: cut(i, x, z, deep + 1); cut(x, j, k, deep + 1); cut(x, k, z, deep + 1)
+			else: cut(x, j, y, deep + 1); cut(i, x, y, deep + 1); cut(i, y, k, deep + 1)
+
+	func _half(i: int, j: int) -> int:
+		var p := v[i]; var q := v[j]; var up := (n[i].y + n[j].y) * 0.5
+		if p.distance_to(q) < fine * lerpf(1.0, 2.6, smoothstep(0.55, 0.85, up)): return -1
+		var key := Vector2i(mini(i, j), maxi(i, j))
+		if _mid.has(key): return _mid[key]
+		var m := (p + q) * 0.5; var nn := (n[i] + n[j]).normalized(); var held := maxf(still[i], still[j]); var was: Vector3 = (skin.push(p, n[i], fine) + skin.push(q, n[j], fine)) * 0.5
+		m += (skin.push(m, nn, fine) - was) * 0.8 * (1.0 - held); v.append(m); n.append(nn); a.append(a[i].lerp(a[j], 0.5)); b.append((b[i] + b[j]) * 0.5); c.append((c[i] + c[j]) * 0.5); still.append(held); _mid[key] = v.size() - 1; return v.size() - 1
+
+	func done(real := true) -> ArrayMesh:
+		if real:                                                              # which way it really faces, now that it's been pushed about
+			var nn := PackedVector3Array(); nn.resize(v.size())
+			for t in range(0, idx.size(), 3): var o := v[idx[t]]; var f := (v[idx[t + 2]] - o).cross(v[idx[t + 1]] - o); nn[idx[t]] += f; nn[idx[t + 1]] += f; nn[idx[t + 2]] += f
+			for i in nn.size(): var steep := smoothstep(0.88, 0.65, n[i].y); n[i] = n[i].lerp(nn[i].normalized(), steep * 0.85).normalized()
+		var arrays := []; arrays.resize(Mesh.ARRAY_MAX); arrays[Mesh.ARRAY_VERTEX] = v; arrays[Mesh.ARRAY_NORMAL] = n; arrays[Mesh.ARRAY_COLOR] = a; arrays[Mesh.ARRAY_TEX_UV2] = b; arrays[Mesh.ARRAY_TEX_UV] = c; arrays[Mesh.ARRAY_INDEX] = idx
+		var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays); return mesh

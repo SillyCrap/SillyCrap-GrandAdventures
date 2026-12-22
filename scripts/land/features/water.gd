@@ -1,0 +1,124 @@
+extends RefCounted
+## Rivers and lakes. A river always runs downhill: it cuts through what's in its way, digs steeper banks on the outside of its
+## bends and leaves gravel on the inside, and goes over in falls where the ground drops away.
+##
+##   {"add": "river", "through": [Vector2(0, -90), Vector2(20, 0), Vector2(-10, 90)]}      by way of these
+##   {"add": "river", "from": Vector2(30, -70)}                                            from a spring, wherever the ground takes it
+##       wide 7.0   deep 1.3   wander 6.0 (metres it strays from the line)   step 1.3 (how high a fall is, at least)   source 0.45 (how wide it starts)
+##   {"add": "lake", "at": Vector2(0, 20), "radius": 18.0}      level (as high as its lowest bank)   deep 3.0   ragged 0.25
+
+const PATH := preload("res://scripts/land/path.gd")
+const CANYON := 2.6                       # how steep rock stands above a river
+
+
+static func river(land, f: Dictionary) -> void:
+	var g = land.g; var line; var points: Array = f.get("through", [])
+	if points.size() < 2: points = downhill(land, f.get("from", points[0] if points.size() else Vector2.ZERO), int(f.get("most", 400)))
+	if points.size() < 2: push_warning("Land: a river needs somewhere to go"); return
+	line = PATH.through(points, f.get("wander", 6.0 if f.has("through") else 1.5), land.dice.randi()); var n: int = line.at.size(); var wide: float = f.get("wide", 7.0); var deep: float = f.get("deep", 1.3); var half := PackedFloat32Array(); half.resize(n)
+	for i in n: half[i] = wide * 0.5 * lerpf(f.get("source", 0.45), 1.0, smoothstep(0.0, 0.6, float(i) / n)) * (1.0 + 0.18 * land.noise.get_noise_1d(line.run[i] * 1.7 + 50.0))
+	# How high the water is. It can never go up again; and it goes down in steps, each one cut back into the ground above it.
+	var want := PackedFloat32Array(); want.resize(n); var most := INF
+	for i in n:
+		var side: Vector2 = line.way(i).orthogonal() * half[i]; var p: Vector2 = line.at[i]; var low := minf(g.height(p.x, p.y), minf(g.height(p.x + side.x, p.y + side.y), g.height(p.x - side.x, p.y - side.y)))
+		most = minf(most - 0.006 * (line.run[i] - line.run[maxi(i - 1, 0)]), low - 0.45); want[i] = most
+	if f.has("ends"): for i in n: want[i] = maxf(want[i], f.ends)             # (into a lake that's this high)
+	var step: float = f.get("step", 1.3); var level := want[n - 1]; line.y.resize(n)
+	for i in range(n - 1, -1, -1):
+		if want[i] - level > step and (i == 0 or want[i - 1] - want[i] < 0.9 * PATH.SHORT): level = want[i] - 0.15          # (up to the top of a steep bit in one go)
+		level = minf(level + 0.006 * PATH.SHORT, maxf(level, want[i])); line.y[i] = minf(level, want[i])
+	var tall := 0.0
+	for i in n: var p: Vector2 = line.at[i]; for q in [6.0, 14.0]: for s in [-1.0, 1.0]: var o: Vector2 = p + line.way(i).orthogonal() * s * q; tall = maxf(tall, g.height(o.x, o.y) - line.y[i])
+	var reach := wide * 0.6 + 7.0 + clampf(tall / CANYON, 0.0, 34.0); line.ready(reach); var wet: PackedFloat32Array = g.layer("wet"); var scree: PackedFloat32Array = g.layer("scree"); var green: PackedFloat32Array = g.layer("green"); var kept: PackedFloat32Array = g.layer("kept"); var mud: PackedFloat32Array = g.layer("mud"); var muddy: float = land.place.get("mud", 0.0)
+	for k in land.within(line.at, reach):
+		var p: Vector2 = g.spot(k); var q: Vector3 = line.near(p)
+		if q.x == INF: continue
+		var y: float = line.level(q.y); var w := lerpf(half[int(q.y)], half[mini(int(q.y) + 1, n - 1)], fmod(q.y, 1.0)); var bend: float = line.bend(q.y) * q.z; var rough: float = land.noise.get_noise_2d(p.x * 3.0, p.y * 3.0); var t := q.x - w + rough * 0.7
+		if t < 0.0:
+			var share := clampf(-t / w, 0.0, 1.0); g.h[k] = y - deep * (0.25 + 0.75 * pow(share, 0.7)) * (1.0 - 0.35 * bend) + rough * 0.25; wet[k] = 1.0; scree[k] = maxf(scree[k], 0.55 + 0.4 * rough); kept[k] = 1.0; green[k] = 0.0; continue
+		var beach := clampf(0.55 + 0.6 * bend, 0.12, 1.0) * (1.0 + 0.5 * rough); var rise := lerpf(1.5, 0.14, beach); var strip := 1.5 + 5.0 * beach
+		var bank: float = y + 0.12 + rise * minf(t, strip) + CANYON * (0.75 + 0.6 * rough) * maxf(t - strip, 0.0)      # nothing stands higher than this
+		var lip: float = y + 0.28 - maxf(t - 2.0, 0.0) * 0.55; g.h[k] = clampf(g.h[k], lip, maxf(bank, lip))              # and nothing lower
+		var damp := 1.0 - smoothstep(0.0, 2.6, t); wet[k] = maxf(wet[k], damp * 0.8); kept[k] = maxf(kept[k], 1.0 - smoothstep(0.8, 2.0, t))
+		scree[k] = maxf(scree[k], smoothstep(0.35, 0.8, beach) * (1.0 - smoothstep(strip * 0.6, strip * 1.2, t)) * 0.9); mud[k] = maxf(mud[k], muddy * (1.0 - smoothstep(1.0, 6.0, t))); green[k] = maxf(green[k], (1.0 - smoothstep(3.0, 13.0, t)) * smoothstep(0.6, 2.2, t) * 0.55 * land.grows)
+	var falls := []
+	for i in n - 1: if line.y[i] - line.y[i + 1] > 0.8: falls.append({"at": Vector3(line.at[i].x, line.y[i], line.at[i].y), "to": line.y[i + 1], "wide": half[i] * 2.0, "way": line.way(i)})
+	land.rivers.append({"line": line, "half": half, "falls": falls, "deep": deep, "order": f})
+
+
+## Where water would go from here, over the ground as it is. It fills hollows till it can get out.
+static func downhill(land, from: Vector2, most := 400) -> Array:
+	var g = land.g; var step: float = g.step * 2.0; var out := [from]; var p := from; var way := Vector2.ZERO; var box: Rect2 = g.box().grow(-g.step * 0.5)
+	for k in most:
+		var best := INF; var to := p
+		for i in 16:
+			var dir := Vector2.from_angle(TAU * i / 16.0); var q := p + dir * step
+			if way != Vector2.ZERO and dir.dot(way) < -0.1: continue             # (it doesn't turn back on itself)
+			var y: float = g.height(q.x, q.y) - 0.35 * step * (dir.dot(way) if way != Vector2.ZERO else 0.0) * 0.4
+			if y < best: best = y; to = q
+		way = (way * 0.5 + (to - p).normalized()).normalized(); p = to; out.append(p)
+		if not box.has_point(p): break
+		for l in land.lakes: if p.distance_to(l.at) < l.radius * 0.9: return out
+	return out
+
+
+static func lake(land, f: Dictionary) -> void:
+	var g = land.g; var at: Vector2 = f.at; var radius: float = f.get("radius", 16.0); var ragged: float = f.get("ragged", 0.25); var deep: float = f.get("deep", 3.0); var low := INF; var ring := []
+	for i in 40:
+		var a := TAU * i / 40.0; var r: float = radius * (1.0 + ragged * 1.6 * land.noise.get_noise_2d(cos(a) * 45.0 + at.x, sin(a) * 45.0 + at.y)); ring.append(r); var p := at + Vector2.from_angle(a) * r; low = minf(low, g.height(p.x, p.y))
+	var y: float = f.get("level", low - 0.3); var line := PackedVector2Array([at]); var wet: PackedFloat32Array = g.layer("wet"); var kept: PackedFloat32Array = g.layer("kept"); var scree: PackedFloat32Array = g.layer("scree"); var mud: PackedFloat32Array = g.layer("mud"); var green: PackedFloat32Array = g.layer("green")
+	for k in land.within(line, radius * (1.0 + ragged) + 26.0):
+		var p: Vector2 = g.spot(k) - at; var a := fposmod(p.angle(), TAU) / TAU * 40.0; var r := lerpf(ring[int(a) % 40], ring[(int(a) + 1) % 40], fmod(a, 1.0)); var t := p.length() - r; var rough: float = land.noise.get_noise_2d(p.x * 3.0, p.y * 3.0)
+		if t < 0.0: g.h[k] = y - deep * smoothstep(0.0, radius * 0.6, -t) - 0.12 + rough * 0.2; wet[k] = 1.0; kept[k] = 1.0; scree[k] = 0.5; green[k] = 0.0; continue
+		var lip := y + 0.3 - maxf(t - 3.0, 0.0) * 0.5; g.h[k] = clampf(g.h[k], lip, maxf(lip, y + 0.15 + 0.22 * minf(t, 4.0) + 1.7 * maxf(t - 4.0, 0.0))); wet[k] = maxf(wet[k], 1.0 - smoothstep(0.0, 3.0, t)); mud[k] = maxf(mud[k], land.place.get("mud", 0.0) * (1.0 - smoothstep(2.0, 8.0, t))); green[k] = maxf(green[k], 0.6 * land.grows * smoothstep(1.0, 3.0, t) * (1.0 - smoothstep(5.0, 14.0, t))); kept[k] = maxf(kept[k], 1.0 - smoothstep(0.5, 2.0, t))
+	land.lakes.append({"at": at, "radius": radius * (1.0 + ragged), "y": y, "ring": ring, "order": f})
+
+
+## The water itself: a sheet that follows the bed, hangs down over the falls and runs in under the banks.
+static func surface(land, root: Node3D) -> void:
+	for r in land.rivers:
+		root.add_child(_node(_ribbon(r), "River"))
+		for f in r.falls: _spray(root, f)
+	for l in land.lakes: root.add_child(_node(_sheet(l), "Lake"))
+
+
+static func _node(mesh: ArrayMesh, name: String) -> MeshInstance3D:
+	var m := MeshInstance3D.new(); m.name = name; m.mesh = mesh; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.add_to_group("land_water")
+	if _paint == null: _paint = ShaderMaterial.new(); _paint.shader = load("res://shaders/running_water.gdshader")
+	m.material_override = _paint; return m
+
+
+static var _paint: ShaderMaterial
+
+
+## COLOR: how fast (r), how white (g), how near the bank (b), how deep (a). UV: across and along, in metres.
+static func _ribbon(r: Dictionary) -> ArrayMesh:
+	var line = r.line; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var rows := 0; var n: int = line.at.size(); var gone := 0.0; const ACROSS := [-1.0, -0.62, -0.2, 0.2, 0.62, 1.0]
+	for i in n:
+		var drop: float = line.y[i] - line.y[mini(i + 1, n - 1)]; var steps := [[0.0, 0.0]]
+		if drop > 0.35: steps = [[0.0, 0.0], [0.30, 0.10], [0.48, 0.42], [0.56, 0.78], [0.62, 1.0]]       # (over the edge, and down)
+		for q in steps:
+			var way: Vector2 = line.way(i); var at: Vector2 = line.at[i] + way * PATH.SHORT * q[0]; var y: float = line.y[i] - drop * q[1]; var side := way.orthogonal(); var white := clampf(drop * 1.4, 0.0, 1.0) if q[1] > 0.0 else clampf((line.y[maxi(i - 2, 0)] - line.y[i]) * 0.8, 0.0, 0.8); var fast := clampf(0.35 + (line.y[maxi(i - 6, 0)] - line.y[mini(i + 6, n - 1)]) * 0.35, 0.25, 1.0); var over: float = 1.5 if q[1] == 0.0 or q[1] == 1.0 else 0.2
+			gone = line.run[i] + PATH.SHORT * q[0] + (line.y[0] - y)
+			for e in ACROSS:
+				var off: float = e * (r.half[i] + over); st.set_color(Color(fast, white, smoothstep(0.55, 1.0, absf(off) / (r.half[i] + 0.3)), 1.0 - absf(e) * 0.8)); st.set_uv(Vector2(off, gone)); st.set_normal(Vector3.UP if drop < 0.35 or q[1] == 0.0 or q[1] == 1.0 else Vector3(way.x, 0.35, way.y).normalized()); st.add_vertex(Vector3(at.x + side.x * off, y, at.y + side.y * off))
+			rows += 1
+	for j in rows - 1: for i in ACROSS.size() - 1: var a := j * ACROSS.size() + i; var b := a + ACROSS.size(); for k in [a, a + 1, b, a + 1, b + 1, b]: st.add_index(k)
+	return st.commit()
+
+
+static func _sheet(l: Dictionary) -> ArrayMesh:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); const RINGS := [0.0, 0.35, 0.65, 0.88, 1.0]
+	for r in RINGS:
+		for i in 40:
+			var p: Vector2 = Vector2.from_angle(TAU * i / 40.0) * (l.ring[i] * r + (2.0 if r == 1.0 else 0.0)); st.set_color(Color(0.0, 0.0, smoothstep(0.80, 1.0, r), 1.0 - r * 0.85)); st.set_uv(p); st.set_normal(Vector3.UP); st.add_vertex(Vector3(l.at.x + p.x, l.y, l.at.y + p.y))
+	for j in RINGS.size() - 1: for i in 40: var a := j * 40 + i; var b := j * 40 + (i + 1) % 40; for k in [a, a + 40, b, b, a + 40, b + 40]: st.add_index(k)
+	return st.commit()
+
+
+## Mist off the foot of a fall.
+static func _spray(root: Node3D, f: Dictionary) -> void:
+	if f.at.y - f.to < 1.6: return
+	var p := CPUParticles3D.new(); p.amount = clampi(int((f.at.y - f.to) * 2.2 + f.wide), 8, 26); p.lifetime = 2.2; p.position = Vector3(f.at.x + f.way.x, f.to + 0.2, f.at.z + f.way.y); p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; p.emission_box_extents = Vector3(f.wide * 0.35, 0.1, f.wide * 0.35); p.direction = Vector3.UP; p.spread = 50.0; p.gravity = Vector3(0, -0.5, 0); p.initial_velocity_min = 0.5; p.initial_velocity_max = 1.7; p.scale_amount_min = 1.0; p.scale_amount_max = 2.6
+	var q := QuadMesh.new(); q.size = Vector2(1.6, 1.6); var m := StandardMaterial3D.new(); m.albedo_texture = load("res://assets/textures/weather/smoke_billow.png"); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; m.billboard_keep_scale = true; m.albedo_color = Color(0.92, 0.96, 1.0, 0.20); m.vertex_color_use_as_albedo = true; q.material = m; p.mesh = q
+	var fade := Gradient.new(); fade.set_color(0, Color(1, 1, 1, 0)); fade.set_color(1, Color(1, 1, 1, 0)); fade.add_point(0.25, Color(1, 1, 1, 1)); p.color_ramp = fade; p.visibility_range_end = 120.0; root.add_child(p)
