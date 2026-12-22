@@ -176,7 +176,9 @@ func _city_sign(p:Vector3,txt:String)->void:
   batch.box(foot+Vector3.UP*.15,Vector3(.48,.30,.49),brick)
  for side in [-1.,1.]:
   var l:=Label3D.new();l.text=txt;l.font_size=58;l.pixel_size=.0058;l.outline_size=5;l.modulate=Color("#ffe0a0")
-  l.position=board+Vector3(0.,0.,side*.112);l.rotation.y=PI if side<0. else 0.;add_child(l)
+  # Keep the lettering ahead of both the .20m board and .23m posts;
+  # their physical front face previously masked the first/last letters.
+  l.position=board+Vector3(0.,0.,side*.155);l.rotation.y=PI if side<0. else 0.;add_child(l)
 
 func _meltwater_rill()->void:
  # Spring cistern at the middle ward feeds a short aqueduct over the
