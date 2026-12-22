@@ -7,6 +7,9 @@ const KEEP := 31.0
 const WAKE := 26.0
 var land: Node3D
 var snowman: Node3D
+var patrol_lane: Node3D
+var cart_active:=false
+var _cart_clear:Array[float]=[0.,0.]
 var _kids: Array[Node3D] = []
 var _anim: Array[AnimationPlayer] = []
 var _clip: Array[StringName] = []
@@ -38,7 +41,7 @@ func _process(dt: float) -> void:
 	if _reset_left > 0.0:
 		_reset_left -= dt
 	elif snowman.progress < 1.0:
-		snowman.work(dt*.195)
+		if can_work():snowman.work(dt*.195)
 	elif main:
 		_check_contact(main)
 	_clock = fposmod(_clock+dt, 30.0)
@@ -102,6 +105,7 @@ func _sleep() -> void:
 		remove_child(k)
 		k.queue_free()
 	_kids.clear()
+	_cart_clear=[0.,0.]
 	_anim.clear()
 	_clip.clear()
 	if is_instance_valid(snowman):
@@ -112,13 +116,13 @@ func _sleep() -> void:
 
 func _seat(p: Vector3) -> Vector3:
 	var w := to_global(p)
-	w.y=land.land_face_y(w.x,w.z)+.035
+	w.y=maxf(land.land_face_y(w.x,w.z),patrol_lane.floor_at(w) if is_instance_valid(patrol_lane) else -INF)+.035
 	return w
 
 
 func _pose(i: int) -> void:
 	var cycle := fposmod(_clock + float(i)*2.13, 6.0)
-	var work: bool = snowman.progress < 1.0 and _reset_left <= 0.0
+	var work: bool = snowman.progress < 1.0 and _reset_left <= 0.0 and can_work()
 	var side := -1.0 if i==0 else 1.0
 	var outer := CENTER + Vector3(side*1.64,0,-.35 if i==0 else .62)
 	var inner := CENTER + Vector3(side*.79,0,.11 if i==0 else .45)
@@ -129,7 +133,17 @@ func _pose(i: int) -> void:
 		if cycle > 1.67 and cycle < 3.77: desired = &"act"
 		elif (cycle > .55 and cycle < 1.67) or (cycle > 3.77 and cycle < 4.97): desired = &"walk"
 	var kid := _kids[i]
-	kid.global_position = _seat(outer.lerp(inner,t))
+	if is_instance_valid(patrol_lane):
+		# Both kids stay on the inner refuge, well inside the wagon track.
+		var refuge := Vector3(-149.65 if i==0 else -151.0,0,-525.0)
+		var nearer := Vector3(-148.66 if i==0 else -149.02,0,-525.97 if i==0 else -526.03)
+		var safe:bool=patrol_lane.rebuild_safe(snowman.global_position)
+		_cart_clear[i]=move_toward(_cart_clear[i],1.0 if safe else 0.,.11)
+		var world:=refuge.lerp(nearer,t*_cart_clear[i])
+		world.y=patrol_lane.floor_at(world)+.035
+		kid.global_position=world
+	else:
+		kid.global_position = _seat(outer.lerp(inner,t))
 	var toward := snowman.global_position-kid.global_position
 	kid.global_rotation = Vector3(0,atan2(toward.x,toward.z),0)
 	if _clip[i]!=desired or (desired==&"act" and not _anim[i].is_playing()):
@@ -148,3 +162,14 @@ func _check_contact(main) -> void:
 			snowman.knock_down()
 			_reset_left = 1.15
 			return
+
+
+func crush_from_patrol() -> bool:
+	if not is_instance_valid(snowman) or snowman.progress<.99 or _reset_left>0.:return false
+	snowman.knock_down()
+	_reset_left=1.15
+	return true
+
+
+func can_work()->bool:
+	return not is_instance_valid(patrol_lane) or not is_instance_valid(snowman) or patrol_lane.rebuild_safe(snowman.global_position)

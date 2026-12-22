@@ -21,9 +21,11 @@ func build(high: Node3D) -> Node3D:
 	_hut()
 	_stoop()
 	_snow_yard_marker()
+	_roadside_wayfinding()
 	preload("res://scripts/visual/ridge_snow_surface.gd").install(self,high)
 	preload("res://scripts/visual/ridge_snow_yard.gd").install(self,high)
 	preload("res://scripts/ridge_main_street.gd").install(self,high)
+	preload("res://scripts/ridge_patrol_lane.gd").install(self,high)
 	return self
 
 func _terrain(w: Vector3) -> float:
@@ -140,6 +142,17 @@ func _snow_yard_marker() -> void:
 	placard.font_size=32
 	placard.modulate=Color("#f5eacc")
 	add_child(placard)
+
+func _roadside_wayfinding() -> void:
+	var at:=Vector3(1.72,0,6.2)
+	var w:=_point(at);at.y=_terrain(w)-position.y
+	var post:=_part(at+Vector3.UP*.91,Vector3(.12,1.82,.12),Mats.dark_wood())
+	post.name="HoneyPatrolTrailSign"
+	var marker:=Label3D.new();marker.text="HONEY PATROL RIDGE POST\nCROOKED STREET • SNOW YARD"
+	marker.position=at+Vector3.UP*1.81;marker.pixel_size=.005;marker.font_size=35
+	marker.modulate=Color("ffdd9e");marker.outline_size=7
+	marker.billboard=BaseMaterial3D.BILLBOARD_ENABLED;marker.visibility_range_end=32.
+	add_child(marker)
 
 func _push_floor(faces: PackedVector3Array,a: Vector3,b: Vector3,c: Vector3,d: Vector3) -> void:
 	faces.append_array(PackedVector3Array([a,c,b,b,c,d]))

@@ -9,6 +9,10 @@ func run()->void:
 	var high = game.level.high
 	var site = high.get_node("SnowyRidgeOutpost")
 	var yard = site.get_node("RidgeSnowYard")
+	# This regression isolates the original player-driven knocks; the full
+	# police acceptance checks normal autonomous cart crushes separately.
+	var patrol=site.get_node_or_null("RidgeSnowPatrolLoop")
+	if patrol:patrol.set_physics_process(false)
 	for i in 28: await physics_frame
 	assert(yard.snowman==null)
 	var p1 = game.player(1).pet

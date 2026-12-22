@@ -29,7 +29,7 @@ func _capture(name_:String)->void:
 
 
 func _arrivals(live) -> bool:
-	var sites := ["granny_ram","gomez_stop","goat_shrine","chick_camp","boots_club","snowy_ridge_outpost","casey_tavern",
+	var sites := ["two_spoons","granny_ram","gomez_stop","goat_shrine","chick_camp","boots_club","snowy_ridge_outpost","casey_tavern",
 		"chasm_settlements","pirate_docks","carl_terrace","brassworks","cliffworks",
 		"honeyvein_lower","ash_adit","old_survey_walk","golden_chasm"]
 	var old := ["lantern_town","ice_canyon","summit_camp","jade_mine","mount_gloom"]
@@ -55,11 +55,11 @@ func _arrivals(live) -> bool:
 		if plate: plates+=1
 	var saved: Array = live.to_save()
 	live.restore(saved)
-	if not _check(live.to_save()==saved and live.take_atlas_reveal(2)=="" and plates==5,"save and resume 16 landmarks"):return false
+	if not _check(live.to_save()==saved and live.take_atlas_reveal(2)=="" and plates==5,"save and resume 17 landmarks"):return false
 	if not _check(_site(live.snapshot(1),"golden_chasm").links.has("old_survey_walk"),"secret path connected after visit"):return false
 	live.restore(old)
 	if not _check(not live.observe(1,Vector3(8,8.4,-118.5),true) and live.observe(1,Vector3(-7,8.4,-118.5),true) and live.snapshot(1).marker_id=="chasm_settlements","lower crossing, separate from the prize pillar"):return false
-	print("PASS 16 floor-backed locations, 5 illustrations, save, lower crossing and flight exclusion.")
+	print("PASS 17 floor-backed locations, 5 illustrations, save, lower crossing and flight exclusion.")
 	return true
 
 
@@ -75,7 +75,7 @@ func run()->void:
 	if not _check(before.rumors.size()>=2 and before.rumors[0] is Vector2,"rumors are only anonymous chart coordinates"):return
 	var plans:Array=model.planning_snapshot()
 	if not _check(plans.size()>=8 and not str(plans).contains("concept_atlas"),"proposed spots carry no art and stay off live snapshot"):return
-	if not _check(str(plans).contains("Sealed postgame district") and not str(plans).contains("Grand Bee-latis"),"unbuilt postgame marker is still anonymous"):return
+	if not _check(str(plans).contains("Sealed postgame district") and not str(plans).contains("Grand Bee-lantis"),"unbuilt postgame marker is still anonymous"):return
 	if not _check(not model.observe(1,Vector3(-181.,-30.,-134.8),false),"flyby rejected"):return
 	if not _check(model.observe(2,Vector3(-181.,-30.,-134.8),true),"grounded co-op player discovers Bee Cave"):return
 	if not _check(not _site(model.snapshot(1),"bee_cave").plate.is_empty(),"share only unlocked completed artwork"):return

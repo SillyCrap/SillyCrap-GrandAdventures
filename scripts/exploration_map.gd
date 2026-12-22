@@ -67,6 +67,9 @@ func _sites() -> Array:
 ## Main calls this after the town, folk and mine floors are assembled, before
 ## restoring discoveries. A standalone chart has no access to these areas.
 func register_landmarks(level: Node3D) -> void:
+	var counter:=level.get_node_or_null("TwoSpoonsIceCream/LocalHoneyCounterService")
+	if counter:
+		_register_arrival("two_spoons",counter.counter_point())
 	if is_instance_valid(level.passenger_network):
 		var ferry=level.passenger_network
 		for i in ferry.SITE_IDS.size():

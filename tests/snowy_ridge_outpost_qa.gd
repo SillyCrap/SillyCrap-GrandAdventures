@@ -34,7 +34,7 @@ func run()->void:
 			if not await walk(p,goal):
 				printerr("Outpost through-path P",slot," blocked toward ",goal);quit(4);return
 		print("RIDGE POST P",slot," PASS trail → inside shelter → trail, no jump; original climb intact")
-	print("RIDGE POST supports PASS five native floor contacts, no named character or activity added")
+	print("RIDGE POST supports PASS five native floor contacts, original shelter and named town patrol unaffected")
 	quit()
 func walk(p:CharacterBody3D, goal:Vector3)->bool:
 	for i in 240:

@@ -31,6 +31,8 @@ var lit := 0
 static func planting_clear(at: Vector2) -> bool:
 	if not Rect2(-177.,-539.,39.,24.).has_point(at):
 		return false
+	# Only the fitted patrol court and its joining spur; preserve every other seed.
+	if Rect2(-156.1,-529.3,11.3,7.7).has_point(at):return true
 	for i in BENDS.size()-1:
 		if at.distance_squared_to(Geometry2D.get_closest_point_to_segment(at,BENDS[i],BENDS[i+1]))<7.29:
 			return true

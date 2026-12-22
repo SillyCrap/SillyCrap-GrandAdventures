@@ -1,7 +1,7 @@
 extends Node3D
 ## Bog-side Honey Patrol counter, deliberately not the separate snowy outpost.
 ## The existing trail, Honey Bog boardwalk, and playable Brock/Moo Shu remain
-## unchanged. The parked wagon and shop attendant are scenic station dressing.
+## unchanged. The parked wagon and local attendant serve the counter's paid gag.
 const ASSET := "res://assets/scenery/two_spoons/"
 const SITE := Vector3(-162.0,-31.15,-40.0)
 const APPROACH := [
@@ -41,6 +41,7 @@ func _assemble(scene: PackedScene, poster: Texture2D) -> void:
 	_solid(Vector3(0,.32,1.74),Vector3(1.67,1.05,.59),"PumpFront")
 	_install_spur()
 	_billboard(poster)
+	_roadside_wayfinding()
 	_notice()
 	_wagon_and_attendant()
 	_counter()
@@ -159,6 +160,17 @@ func _billboard(art: Texture2D) -> void:
 	key.position = Vector3(0,dims.y*.5+.02,.63)
 	board.add_child(key)
 
+func _roadside_wayfinding() -> void:
+	# At the side-spur junction, not at the storefront. Leave the real
+	# boardwalk lane collision-free and make the stop visible to hikers.
+	var at := Vector3(-154.1,terrain.ground_y(-154.1,-39.65),-39.65)
+	var marker:=Node3D.new();marker.name="TwoSpoonsTrailSign";add_child(marker);marker.global_position=at
+	_box(marker,Vector3(0,.96,0),Vector3(.14,1.92,.14),TIMBER)
+	_box(marker,Vector3(0,1.64,0),Vector3(1.70,.55,.13),TIMBER)
+	var label:=_label(marker,"2 SPOONS ICE CREAM\nHONEY MILK • SIDE SPUR",Vector3(0,1.65,.08),.004,Color("ffe7aa"))
+	label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	label.visibility_range_end=27.
+
 func _notice() -> void:
 	var art := load(ASSET+"karlson_photo.jpg") as Texture2D
 	if art == null: return
@@ -268,6 +280,11 @@ func _label(parent: Node3D, message: String, at: Vector3, size: float, color: Co
 	return label
 
 func _counter() -> void:
-	# The player can walk right up to the counter. Keep the first install a
-	# scenic stop; the purchase/arrest sequence needs a separate gameplay pass.
 	_label(self,"2 SPOONS ICE CREAM\nHONEY MILK STOP",Vector3(.12,2.74,2.02),.004,Color("#ffe1a3"))
+	var service=preload("res://scripts/police_counter_service.gd").install(self)
+	_register_chart.call_deferred(service.counter_point())
+
+func _register_chart(world: Vector3) -> void:
+	var main=get_tree().get_first_node_in_group(GameGraphics.HOST_GROUP)
+	if main!=null and main.get("exploration_map")!=null:
+		main.exploration_map.register_atlas_site("two_spoons",world,"jade_valley")
