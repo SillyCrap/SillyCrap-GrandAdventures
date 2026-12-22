@@ -116,3 +116,11 @@ opponent retaliation, six-hit victory, actual honey regeneration and
 walk-back to the original road. One optional contested north glove pickup
 did not collect on Stiffles' first attempt; Larry collected north and
 Stiffles collected west. The required results all passed (exit 0).
+
+## Owner's December 22 concept target
+
+The new coliseum reference keeps the arena visibly open to the sky while dramatic irregular rock overhangs extend across the top and frame the view. The existing 98 m erosional arch is a starting point, not a reason to cover the opening or build an indoor dome. Keep steep natural rock shoulders and visibly embedded green jadeite veins, with suspended amber honey lanterns, ropes, cloth pennants and hanging honey medallions supported by real rock/wood attachment points. Preserve open sky through the central gap and actual mountain vistas.
+
+The circular stone pit has several levels of busy stands and terraced market concessions. Add distinctive honey-vendor shelters, guarded ramps and timber watch platforms without cutting off the existing curling descent or reward recess. Distinctive spectators should move, cheer, drink and be silly; use real rigged creatures near the player and sleeping/batched background life as needed. Honey flows visibly from shaped wall spouts into catch basins, with thin golden spill paths and isolated barrels/honeycomb obstacles outside the main sparring lanes. The pictured floor is honey-soaked, but the first visual pass must preserve verified fight footing, voluntary gong, 12 real pickups, independent multiplayer participation, the six-hit practice and return routes. If actual sticky terrain is later added, test combat, pickup access and both mobility profiles rather than replacing the dry collider blindly.
+
+Acceptance: native views down from the rim and from below the rock canopy must show the sky gap, grounded rock, rich lantern canopy, layered seating and honey-centric silhouettes; use actual two-hero descent/rim return and practice combat regression after any geometry, collision or gameplay change. All changes to main in tested increments, no release. The original reference was supplied in the owner's conversation and remains there; this brief captures the direction without publishing the artwork.
