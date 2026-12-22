@@ -493,6 +493,7 @@ func _think(dt: float) -> Vector3:
 		"queenbee": return _wander(0.6)
 		"dockhand": return _dock_work()
 		"local": return _walk_authored_route(0.78) if extra.has("walking_route") else _wander(0.45)
+		"cowfolk": return _routine(0.86)
 		"frog": return _bog_frog()
 		"goat":
 			# The six worshippers return to their places after an interruption.
@@ -754,6 +755,15 @@ func _doing(what: String) -> void:
 		"smoke":
 			state = "idle"
 			_smoking()
+		"cow_feed", "cow_mill":
+			state = "idle"
+			if clock > extra.get("next_act",0.0):
+				extra["next_act"] = clock + randf_range(3.0,5.0)
+				if what == "cow_feed":
+					chew()
+				# The ordinary Carl action is a big comic attack, not work.
+				# Bend to inspect the feed sack or millstone, then stand idle.
+				hold("crouch",1.25)
 		"graze", "train", "work", "drill":
 			state = "idle"
 			if clock > extra.get("next_act", 0.0):
@@ -842,6 +852,10 @@ func _on_the_way(_what: String) -> void:
 
 
 func _chatter() -> void:
+	if role == "cowfolk":
+		# The fortress rotates their individually authored local lines.
+		# Never substitute a generic species "..." after a trade greeting.
+		return
 	if clock > next_line and not speech.speaking():
 		_ambient_say(Folk.line(role))
 

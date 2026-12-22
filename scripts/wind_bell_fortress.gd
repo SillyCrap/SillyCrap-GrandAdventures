@@ -12,9 +12,13 @@ const SNOW_RELIEF := preload("res://assets/shared/world_detail/snow_04_normal.we
 const QUIET_TERRACE := preload("res://scripts/carl_quiet_terrace.gd")
 const CENTER := Vector3(-72.0, 79.0, -486.0)
 # x, z, y altitude. This is a turn off the existing climb, not a replacement.
-const TRAIL := [Vector3(-108.0, -430.24, 71.52), Vector3(-98, -436, 72.4),
-	Vector3(-93, -449, 74.9), Vector3(-85, -461, 77.7), Vector3(-76, -470, 79.0),
-	Vector3(-72, -476, 79.0), Vector3(-72, -483, 79.0)]
+# Skirt the west/downhill side of Lantern Pass's last raised cliff
+# foundation and its stair. The old chord passed through the stone footing.
+const TRAIL := [Vector3(-108.0,-430.24,71.52), Vector3(-109.8,-435.4,72.0),
+	Vector3(-111.0,-441.8,73.1), Vector3(-108.0,-446.8,73.7),
+	Vector3(-102.0,-447.9,74.2), Vector3(-93.0,-449.0,74.9), Vector3(-85, -461, 77.7), Vector3(-76, -470, 79.0),
+	Vector3(-72,-476,79.0), Vector3(-72,-478.65,79.0),
+	Vector3(-72.65,-480.6,79.0), Vector3(-72.85,-483,79.0)]
 const EAST_LANE := [Vector2(4.7,1.9), Vector2(11.5,1.7), Vector2(16.9,2.62), Vector2(22.1,1.45), Vector2(26.8,0.55), Vector2(30.3,1.3), Vector2(34.0,1.1)]
 # Plans follow the individual benches, with different shoreline-like frontages.
 # location, width, depth, storeys, tile, angle, bench height, bench radii.
@@ -27,14 +31,36 @@ const HOMES := [
 ]
 const UPPER_LANE := [Vector2(18.4,1.52),Vector2(19.8,-3.8),Vector2(22.0,-6.4),Vector2(26.5,-7.5),Vector2(32.0,-7.2)]
 const LOWER_LANE := [Vector2(23.1,1.4),Vector2(24.4,5.4),Vector2(27.8,8.35),Vector2(34.2,8.4)]
+# Named homes, jobs and short reversible rounds on the measured terraces.
+# Each stop is [fortress-relative XZ, activity, seconds, facing, optional sale].
+# The original four locals retain their names and town dialogue.
+const COW_FINISH := preload("res://scripts/visual/wind_bell_cow_finish.gd")
 const RESIDENTS := [
-	["Bellkeeper Baozi", Vector3(4.9, 0, 0.2), 1.70, Color("#c6a87a"), "We ring the big bell for fog. The little ones are just for gossip."],
-	["Auntie Buttercup", Vector3(28.3, 0, 7.8), 1.55, Color("#e4c3a0"), "Wide ramps, warm hay, and no stairs before breakfast."],
-	["Moss Hoof", Vector3(26.1, 0, -6.9), 1.82, Color("#8e7863"), "I sent the first batch of cloud butter down to Lantern Town."],
-	["Copper Nose", Vector3(34.0,0,1.8), 1.58, Color("#a47f57"), "The little path is steep, but at least it isn’t stairs."]
+	{"name":"Bellkeeper Baozi","job":"bellkeeper","height":1.57,"pitch":.81,"line":"We ring the big bell for fog. The little ones are just for gossip.",
+		"round":[[Vector2(6.8,.5),"cow_mill",6.,PI],[Vector2(8.1,1.1),"view",3.0,PI/2],[Vector2(6.8,.5),"view",2.0,PI]]},
+	{"name":"Auntie Buttercup","job":"dairy farmer","height":1.42,"pitch":1.10,"line":"Wide ramps, warm hay, and no stairs before breakfast.",
+		"round":[[Vector2(28.3,7.8),"cow_feed",6.,.55],[Vector2(30.,7.8),"view",1.,PI/2],[Vector2(32.3,8.),"cow_feed",4.,.0],[Vector2(30.,7.8),"view",1.,PI]]},
+	{"name":"Moss Hoof","job":"upper miller","height":1.68,"pitch":.74,"line":"I sent the first batch of cloud butter down to Lantern Town.",
+		"round":[[Vector2(26.1,-6.9),"cow_mill",5.,PI],[Vector2(28.,-6.2),"view",1.0,-PI/2],[Vector2(31.6,-6.6),"cow_mill",4.0,PI],[Vector2(28.,-6.2),"view",1.0,PI/2]]},
+	{"name":"Copper Nose","job":"ridge trader","height":1.46,"pitch":.95,"line":"The little path is steep, but at least it isn’t stairs.",
+		"round":[[Vector2(34.,1.8),"sell",13.,PI,"market_bells"],[Vector2(35.5,1.3),"view",3.,PI/2],[Vector2(36.6,1.2),"view",3.0,PI/2],[Vector2(35.5,1.3),"view",1.0,-PI/2]]},
+	{"name":"Flour Sack Bo","job":"courtyard miller","height":1.61,"pitch":.83,"line":"A wind from the south means extra flour and a very dusty snout.",
+		"round":[[Vector2(-7.4,1.2),"cow_mill",5.,PI],[Vector2(-8.3,2.),"cow_mill",2.,-PI/2],[Vector2(-6.4,3.1),"view",3.,0.],[Vector2(-5.8,2.3),"cow_mill",4.,PI]]},
+	{"name":"Juniper Turnip","job":"mill apprentice","height":1.24,"pitch":1.26,"line":"I oil the cogs, not the sail. Learned that the hard way.",
+		"round":[[Vector2(18.2,-2.4),"cow_mill",4.,PI],[Vector2(19.,-3.8),"view",2.,PI],[Vector2(20.5,-4.6),"cow_mill",5.,PI],[Vector2(19.,-3.8),"view",1.,0.]]},
+	{"name":"Poppy Haybale","job":"feed farmer","height":1.38,"pitch":1.14,"line":"We store the dry feed high, and keep the freshest hay for the calves.",
+		"round":[[Vector2(20.2,6.4),"cow_feed",6.,0.],[Vector2(22.5,7.),"view",1.5,PI/2],[Vector2(23.5,8.6),"cow_feed",4.,0.],[Vector2(22.5,7.),"view",1.,PI]]},
+	{"name":"Cloud Cream Mei","job":"milk trader","height":1.48,"pitch":1.03,"line":"Hot milk and cloud butter! Wind-Bell's best, just ask the bellkeeper.",
+		"round":[[Vector2(17.1,4.9),"sell",15.,PI,"milk"],[Vector2(18.2,4.8),"view",3.,PI/2],[Vector2(16.2,5.3),"view",3.,-PI/2]]},
+	{"name":"Rough Oats Rui","job":"quiet terrace gardener","height":1.44,"pitch":.91,"line":"The snowmelt waters these winter roots. Little gardens, big mountains.",
+		"round":[[Vector2(-31.5,30.9),"cow_feed",5.,PI],[Vector2(-29.6,30.7),"view",2.,PI/2],[Vector2(-30.5,31.5),"cow_feed",4.,0.]]},
+	{"name":"Slatehorn Tala","job":"dairy porter","height":1.70,"pitch":.72,"line":"Dairy crates need a steady hoof. There's no rushing a mountain.",
+		"round":[[Vector2(35.8,7.1),"cow_mill",5.,0.],[Vector2(36.6,4.9),"view",4.,PI],[Vector2(35.8,7.1),"cow_feed",3.,0.]]}
 ]
 
 var casts: Array[Npc] = []
+var _population_ready := false
+var _population_retry := 0.0
 var _wheel: Node3D
 var _bell: Node3D
 var _clapper: Node3D
@@ -214,8 +240,8 @@ func build(high: Node3D) -> Node3D:
 	_route_mark(high)
 	add_child(QUIET_TERRACE.new().build(high))
 	get_node("CarlQuietTerrace").position=-CENTER
-	if is_instance_valid(high):
-		_populate.call_deferred()
+	# In graphical boots Main yields several frames before Folk is attached.
+	# Wait for the actual assembled host instead of a one-shot deferred call.
 	return self
 
 
@@ -706,19 +732,85 @@ func _route_mark(high: Node3D) -> void:
 	_box(self,p+Vector3(0,0.8,0),Vector3(0.18,1.6,0.18),_wood)
 	_sign(p+Vector3(0,1.64,0.11),"WIND-BELL FORTRESS →",3.2,0.51)
 
-func _populate() -> void:
-	# Run after Folk's existing cast is ready, leaving all original residents
-	# (including Moo Shu at the mixed hub) and their spawn order unchanged.
-	var main := get_tree().get_first_node_in_group(GameGraphics.HOST_GROUP)
-	if not main or not is_instance_valid(main.folk):
+func _population_tick(dt: float) -> void:
+	if _population_ready:
 		return
-	for entry in RESIDENTS:
-		var home:Vector3 = CENTER+entry[1]
-		home.y=get_parent().ground_y(home.x,home.z)
-		var n: Npc = main.folk._add({"name":entry[0],"role":"local","model":"yak","height":entry[2],
-			"at":home,"voice":"ram","pitch":0.56,"speed":0.68,"roam":1.65,
-			"color":entry[3],"vary":false})
+	_population_retry -= dt
+	if _population_retry > 0.0:
+		return
+	_population_retry = .25
+	var host := get_tree().get_first_node_in_group(GameGraphics.HOST_GROUP)
+	if not is_instance_valid(host) or not is_instance_valid(host.folk):
+		return
+	_populate(host)
+	_population_ready = true
+
+
+## Ray onto the real collider (including raised timber lane strips). Never
+## place an actor using the analytical terrain height alone, or on scenery.
+func _resident_floor(q: Vector2, height: float, excludes: Array[RID]) -> Vector3:
+	var x := CENTER.x+q.x
+	var z := CENTER.z+q.y
+	var land: float = get_parent().land_face_y(x,z)
+	var space := get_world_3d().direct_space_state
+	var ray := PhysicsRayQueryParameters3D.create(Vector3(x,land+3,z),Vector3(x,land-1.5,z),1,excludes)
+	var hit := space.intersect_ray(ray)
+	if hit.is_empty() or hit.normal.y < .72 or absf(hit.position.y-land)>.65:
+		return Vector3.INF
+	var p: Vector3 = hit.position
+	var cap := CapsuleShape3D.new()
+	cap.radius = height*.28
+	cap.height = height
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = cap
+	query.transform = Transform3D(Basis.IDENTITY,p+Vector3.UP*(height*.5+.095))
+	query.collision_mask = 1
+	query.exclude = excludes
+	if not space.intersect_shape(query,1).is_empty():
+		return Vector3.INF
+	return p
+
+
+func _populate(host: Node) -> void:
+	# Preserve Folk.CAST, names, quest actors and their existing ordering.
+	# These local extras are named individually, never the playable Carl.
+	var excludes: Array[RID] = []
+	for n in get_tree().get_nodes_in_group("folk"):
+		if n is CollisionObject3D: excludes.append(n.get_rid())
+	for n in get_tree().get_nodes_in_group("pet"):
+		if n is CollisionObject3D: excludes.append(n.get_rid())
+	for look in RESIDENTS.size():
+		var entry: Dictionary = RESIDENTS[look]
+		if host.folk.by_name.has(entry.name):
+			continue
+		var round_: Array = []
+		for stop: Array in entry.round:
+			var p := _resident_floor(stop[0],entry.height,excludes)
+			if not p.is_finite():
+				push_warning("Wind-Bell skipped unsuitable stop for %s: %s"%[entry.name,stop[0]])
+				continue
+			var work := stop.duplicate()
+			work[0] = p
+			round_.append(work)
+		if round_.is_empty():
+			push_warning("Wind-Bell no walkable resident stop for "+entry.name)
+			continue
+		var home: Vector3 = round_[0][0]
+		var n: Npc = host.folk._add({"name":entry.name,"role":"cowfolk","model":"carl","height":entry.height,
+			"at":home,"voice":"carl","pitch":entry.pitch,"speed":.95 + .14*float(look%3),
+			"roam":0.0,"vary":false,"face":round_[0][3]})
+		# Their physics capsule still contacts landscape, floors and walls.
+		# A passerby can never be wedged between an NPC and a narrow railing,
+		# and proximity dialogue and trading still work (body bumps deferred).
+		n.collision_layer=0
+		n.routine=round_
+		n.extra["windbell_job"]=entry.job
+		n.extra["windbell_line"]=entry.line
+		n.extra["routine_reach"]=.46
+		n.set_meta("windbell_cow",true)
 		n.next_line=INF
+		COW_FINISH.apply(n.model,look)
+		COW_FINISH.attach_job_wear(n.model,entry.job,look)
 		casts.append(n)
 
 func _wall(a:Vector3,b:Vector3,h:float) -> void:
@@ -914,7 +1006,8 @@ func _build_bell_reach(at:Vector3)->void:
 	_bell_voice.position=at+Vector3(0,7.30,0); add_child(_bell_voice)
 
 
-func _physics_process(_dt:float)->void:
+func _physics_process(dt:float)->void:
+	_population_tick(dt)
 	if not _bell_reach:
 		return
 	for body in _bell_reach.get_overlapping_bodies():
@@ -1011,11 +1104,19 @@ func _process(dt:float) -> void:
 	_resident_clock-=dt
 	if _resident_clock<0.0 and not casts.is_empty():
 		_resident_clock=1.5
-		var n:=casts[_next_line]
-		for pet in get_tree().get_nodes_in_group("pet"):
-			if n.is_inside_tree() and pet.global_position.distance_squared_to(n.global_position)<82.0:
-				n.say(RESIDENTS[_next_line][4]); n.next_line=INF
-				_next_line=(_next_line+1)%casts.size()
+		for offset in casts.size():
+			var index:=(_next_line+offset)%casts.size()
+			var n:=casts[index]
+			if not is_instance_valid(n) or not n.is_inside_tree() or n.speech.speaking():
+				continue
+			var nearby:=false
+			for pet in get_tree().get_nodes_in_group("pet"):
+				if pet.global_position.distance_squared_to(n.global_position)<82.0:
+					nearby=true
+					break
+			if nearby:
+				n.say(n.extra.get("windbell_line","The wind's singing today.")); n.next_line=INF
+				_next_line=(index+1)%casts.size()
 				_resident_clock=13.0
 				break
 	if _wind_clock>0.20:
