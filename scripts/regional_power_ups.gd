@@ -61,8 +61,13 @@ static func _shelf(space: PhysicsDirectSpaceState3D, anchor: Vector3, toward: Ve
 
 static func install(main) -> void:
 	# Wait until the terrain, decks and authored cave floor are in the physics space.
-	await main.get_tree().physics_frame
-	await main.get_tree().physics_frame
+	if not is_instance_valid(main) or not main.is_inside_tree():
+		return
+	var tree: SceneTree = main.get_tree()
+	await tree.physics_frame
+	if not is_instance_valid(main) or not main.is_inside_tree():
+		return
+	await tree.physics_frame
 	if not is_instance_valid(main) or main.guest or not main.is_inside_tree():
 		return
 	var space: PhysicsDirectSpaceState3D = main.get_world_3d().direct_space_state

@@ -84,6 +84,7 @@ var _title_host_picker := false
 var _title_front: TITLE_SCREEN
 var _title_picker: TITLE_SAVE_PICKER
 var _title_devices: Array[int] = []
+var _title_focus_device := -1
 var _title_axis := 0
 var _title_loading := false
 var _startup_root_draw_suspended := false
@@ -113,6 +114,9 @@ var exploration_map := ExplorationMap.new()
 var _chart_clock := 0.0
 var quests: Quests
 var touch: TouchControls
+var sillypad_seats: Node
+const SILLYPAD_SEATS := preload("res://scripts/sillypad_seat_map.gd")
+const TITLE_VACANT := -2
 var cast: Cast                     # a player's view on their own phone / Steam Deck (SillyPad second screen)
 const MOBILE_BUDGET := preload("res://scripts/mobile_play_budget.gd")
 const STARTUP_PROGRESS := preload("res://scripts/startup_progress.gd")
@@ -238,6 +242,8 @@ func _ready() -> void:
 	add_child(touch)
 	cast = Cast.new().setup(self)
 	add_child(cast)
+	sillypad_seats = SILLYPAD_SEATS.new()
+	add_child(sillypad_seats)
 	exploration_map.register_landmarks(level)
 	if boot_cover:
 		await boot_cover.show_phase(3, "Checking adventures…")
@@ -359,7 +365,8 @@ func start(extra = 0, device := 0, lobby: Array = []) -> void:
 	_set_frozen(false)
 	join(1, device)
 	for i in range(1, mini(lobby.size(), Characters.MAX_PLAYERS)):
-		join(i + 1, int(lobby[i]))
+		if int(lobby[i]) != TITLE_VACANT:
+			join(i + 1, int(lobby[i]))
 	for i in int(extra):
 		join(players.size() + 1, 100 + i)                       # pretend controllers
 	_flash("Welcome back! Picking up where you left off." if loaded else "Climb to the summit!")
@@ -392,7 +399,7 @@ func become_guest(char_name: String) -> void:
 			pause.close()
 		loaded = false
 		_title_save_resolved = true # never apply a local adventure to a remote guest
-		start(0, _resolved_title_devices()[0])
+		start(0, _title_menu_device() if _title_menu_device()>=0 else _resolved_title_devices()[0])
 
 	_sidekicks()
 	if level and level.town_ext:
@@ -836,9 +843,20 @@ func _input(e: InputEvent) -> void:
 	# the host's pad is unassigned.
 	if state != State.PLAYING or not (e is InputEventJoypadButton or e is InputEventJoypadMotion):
 		return
+	var deliberate: bool = (e is InputEventJoypadButton and e.pressed) or (e is InputEventJoypadMotion and absf(e.axis_value) > .56)
+	var bridge_slot := _bridge_slot(e.device)
+	if bridge_slot < 0:
+		return # a resolved inactive/dummy bridge controller cannot take a seat
+	if bridge_slot > 0 and not guest:
+		var target := player(bridge_slot)
+		if target and target.device==e.device:
+			return
+		if deliberate and (target!=null or (e is InputEventJoypadButton and e.pressed and e.button_index in [JOY_BUTTON_A,JOY_BUTTON_START])):
+			if _assign_bridge_seat(e.device,bridge_slot):
+				get_viewport().set_input_as_handled()
+		return
 	if players.any(func(pl): return pl.device == e.device):
 		return
-	var deliberate: bool = (e is InputEventJoypadButton and e.pressed) or (e is InputEventJoypadMotion and absf(e.axis_value) > .56)
 	if deliberate and _claim_primary_pad(e.device):
 		# Consume the claiming edge so it cannot also join another player.
 		get_viewport().set_input_as_handled()
@@ -1307,8 +1325,64 @@ func _title_refresh() -> void:
 		return
 	var slots := PackedInt32Array()
 	for i in _title_devices.size():
-		slots.append(i+1)
+		if _title_devices[i]!=TITLE_VACANT:slots.append(i+1)
 	_title_front.refresh_menu(not SaveGame.list_slots().is_empty(),slots)
+
+
+func _bridge_slot(device:int)->int:
+	return int(sillypad_seats.slot_for_device(device)) if is_instance_valid(sillypad_seats) else 0
+
+
+func _assign_bridge_seat(device:int,slot:int)->bool:
+	if slot<1 or slot>Characters.MAX_PLAYERS:return false
+	var target:=player(slot)
+	if target and (target.remote or target.leaving):return false
+	# If the identity arrived after fallback assignment, never keep a second
+	# local player silently attached to the same pad.
+	for pl in players.duplicate():
+		if pl.device==device and pl.slot!=slot and not pl.remote:
+			Game.bind_pad(pl.slot,-1)
+			pl.device=-1
+			if pl.slot>1 and not pl.leaving:leave(pl)
+			break
+	if target:
+		target.device=device
+		Game.bind_pad(slot,device)
+		return true
+	return join(slot,device)!=null
+
+
+func _trim_title_seats()->void:
+	while not _title_devices.is_empty() and _title_devices[-1]==TITLE_VACANT:
+		_title_devices.pop_back()
+	if not _title_devices.is_empty() and _title_devices[0]==TITLE_VACANT:
+		_title_devices[0]=-1
+
+
+func _remove_title_pad(device:int)->void:
+	var i:=_title_devices.find(device)
+	if i>=0:
+		_title_devices[i]=TITLE_VACANT
+		if _title_focus_device==device:_title_focus_device=-1
+		_trim_title_seats()
+
+
+func _register_title_pad(device:int,requested:int=0)->bool:
+	if device<0 or requested<0:return false
+	var existing:=_title_devices.find(device)
+	if requested==0:
+		if existing>=0:return true
+		var hole:=_title_devices.find(TITLE_VACANT)
+		requested=hole+1 if hole>=0 else _title_devices.size()+1
+	if requested>Characters.MAX_PLAYERS:return false
+	while _title_devices.size()<requested:_title_devices.append(TITLE_VACANT)
+	if existing>=0 and existing!=requested-1:
+		_title_devices[existing]=TITLE_VACANT
+	_title_devices[requested-1]=device
+	if requested==1 or _title_focus_device<0 or not _title_devices.has(_title_focus_device):
+		_title_focus_device=device
+	_trim_title_seats()
+	return true
 
 
 func _title_device_changed(device: int, connected: bool) -> void:
@@ -1316,7 +1390,7 @@ func _title_device_changed(device: int, connected: bool) -> void:
 		if not connected and _title_devices.has(device):
 			if device == _title_menu_device():
 				_title_axis = 0
-			_title_devices.erase(device)
+			_remove_title_pad(device)
 			_title_refresh()
 		return
 	if state != State.PLAYING:
@@ -1332,7 +1406,7 @@ func _title_device_changed(device: int, connected: bool) -> void:
 			if pl.device == device and not pl.remote and not pl.leaving:
 				Game.bind_pad(pl.slot,device)
 				return
-		if Input.get_connected_joypads().size() <= 1:
+		if Input.get_connected_joypads().size() <= 1 and _bridge_slot(device) in [0,1]:
 			_claim_primary_pad(device)
 
 
@@ -1354,9 +1428,12 @@ func _claim_primary_pad(device: int) -> bool:
 # Keyboard/mouse and the first controller share P1. Only extra controllers
 # deliberately joining the title party get independent gameplay seats.
 func _title_menu_device() -> int:
+	if not _title_devices.is_empty() and _title_devices[0]>=0:
+		return _title_devices[0]
+	if _title_focus_device>=0 and _title_devices.has(_title_focus_device):
+		return _title_focus_device
 	for device in _title_devices:
-		if device >= 0:
-			return device
+		if device>=0:return device
 	return -1
 
 
@@ -1367,7 +1444,7 @@ func _resolved_title_devices() -> Array[int]:
 	if devices[0] < 0:
 		var candidates: Array[int] = []
 		for device: int in Input.get_connected_joypads():
-			if not devices.has(device):
+			if not devices.has(device) and _bridge_slot(device) in [0,1]:
 				candidates.append(device)
 		# A virtual bridge can enumerate neutral/dummy pads alongside a real
 		# controller. Never pick arbitrarily when several are available.
@@ -1377,20 +1454,23 @@ func _resolved_title_devices() -> Array[int]:
 
 
 func title_menu_accepts_pad(e: InputEvent) -> bool:
+	var requested:=_bridge_slot(e.device)
+	if requested<0:return false
 	var owner := _title_menu_device()
-	if owner < 0:
-		var deliberate: bool = (e is InputEventJoypadButton and e.pressed and e.button_index in [
-				JOY_BUTTON_A, JOY_BUTTON_START, JOY_BUTTON_B, JOY_BUTTON_BACK,
-				JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]) \
-			or (e is InputEventJoypadMotion and e.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y] and absf(e.axis_value) > .56)
-		if deliberate:
-			if _title_devices.is_empty():
-				_title_devices.append(e.device)
-			else:
-				_title_devices[0] = e.device
-			_title_refresh()
-			owner = e.device
-	return owner >= 0 and e.device == owner
+	var deliberate: bool = (e is InputEventJoypadButton and e.pressed and e.button_index in [
+			JOY_BUTTON_A, JOY_BUTTON_START, JOY_BUTTON_B, JOY_BUTTON_BACK,
+			JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]) \
+		or (e is InputEventJoypadMotion and e.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y] and absf(e.axis_value) > .56)
+	var existing:=_title_devices.find(e.device)
+	if deliberate and requested>0 and (requested==1 or existing>=0) and existing!=requested-1:
+		_register_title_pad(e.device,requested)
+		_title_refresh()
+		owner=_title_menu_device()
+	if owner<0 and deliberate:
+		_register_title_pad(e.device,requested if requested>0 else 1)
+		_title_refresh()
+		owner=_title_menu_device()
+	return owner>=0 and e.device==owner
 
 
 func _title_input(e: InputEvent) -> void:
@@ -1415,10 +1495,11 @@ func _title_input(e: InputEvent) -> void:
 			_title_picker.dismiss()
 			get_viewport().set_input_as_handled()
 		elif not picking and e.is_pressed() and not e.is_echo():
-			if e.physical_keycode in [KEY_PERIOD,KEY_KP_0] and _title_devices.size() < 2:
+			if e.physical_keycode in [KEY_PERIOD,KEY_KP_0] and (_title_devices.size() < 2 or _title_devices[1]==TITLE_VACANT):
 				if _title_devices.is_empty():
 					_title_devices.append(-1) # reserve the keyboard host first
-				_title_devices.append(-1) # the second keyboard seat uses arrows/Period
+				if _title_devices.size()<2:_title_devices.append(-1)
+				else:_title_devices[1]=-1 # the second keyboard seat uses arrows/Period
 				_title_refresh()
 				get_viewport().set_input_as_handled()
 			elif _title_devices.is_empty() and e.keycode in [KEY_UP,KEY_DOWN,KEY_ENTER,KEY_SPACE]:
@@ -1427,11 +1508,14 @@ func _title_input(e: InputEvent) -> void:
 		return
 	if not (e is InputEventJoypadButton or e is InputEventJoypadMotion):
 		return
+	var requested := _bridge_slot(e.device)
+	if requested<0:
+		get_viewport().set_input_as_handled()
+		return
 	var drives_menu := title_menu_accepts_pad(e)
 	if e is InputEventJoypadButton and e.pressed and e.button_index in [JOY_BUTTON_A, JOY_BUTTON_START]:
 		if not _title_devices.has(e.device):
-			if _title_devices.size() < Characters.MAX_PLAYERS:
-				_title_devices.append(e.device)
+			if _register_title_pad(e.device,requested):
 				_title_refresh()
 			get_viewport().set_input_as_handled()
 			return # joining is never also selecting New Game or Load Game
@@ -1440,7 +1524,7 @@ func _title_input(e: InputEvent) -> void:
 			return
 	if not drives_menu:
 		if not picking and e is InputEventJoypadButton and e.pressed and e.button_index in [JOY_BUTTON_BACK,JOY_BUTTON_B] 				and _title_devices.has(e.device):
-			_title_devices.erase(e.device)
+			_remove_title_pad(e.device)
 			_title_refresh()
 		get_viewport().set_input_as_handled()
 		return # other seats cannot drive the host's focus

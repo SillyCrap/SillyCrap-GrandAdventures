@@ -27,7 +27,7 @@ Stiffles and Larry stay on as sidekicks when nobody's playing them (every puzzle
 | Jump | Space / A | Period / A |
 | Action | F / X | Slash / X |
 
-SillyPad phones and Steam Decks show up as Xbox controllers, so each phone is a player.
+SillyPad phones and Steam Decks show up as Xbox controllers, so each phone is a player. The first actively used ordinary controller shares Player 1 with the keyboard. An updated Windows SillyPad Bridge reports logical seats through PADMAP, so a requested seat is honored regardless of device registration order; legacy bridges and unsupported controller types retain deliberate local joining.
 
 ## Building
 

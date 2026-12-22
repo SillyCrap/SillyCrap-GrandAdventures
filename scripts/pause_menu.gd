@@ -48,7 +48,7 @@ var reset_prompt: Label
 var menu_buttons := {}
 var posters_back: Button
 var remembered_focus: Control
-const PAGE_PARENT := {"posters": "journal", "confirm": "game", "graphics": "settings", "dev_cheats": "game"}
+const PAGE_PARENT := {"posters": "journal", "confirm": "game", "discard": "game", "graphics": "settings", "dev_cheats": "game"}
 const GRAPHICS_CHOICES := {
 	"output_resolution": ["Output Resolution"],
 	"render_scale": ["3D Render Scale", [50, 65, 75, 85, 100], ["50%", "65%", "75%", "85%", "100%"]],
@@ -69,7 +69,7 @@ var poster_i := 0
 var poster_holder: Control
 var toast: Label
 var opened := 0
-var leave_local_button: Button
+var game_page_button: Button
 
 
 func setup(main_) -> PauseMenu:
@@ -91,6 +91,7 @@ func setup(main_) -> PauseMenu:
 	pages.journal = _journal_page()
 	pages.game = _game_page()
 	pages.confirm = _confirm_page()
+	pages.discard = _discard_page()
 	pages.settings = _settings_page()
 	pages.graphics = _graphics_page()
 	pages.posters = _posters_page()
@@ -205,7 +206,9 @@ func _show(which: String, from := "") -> void:
 	var focus: Control
 	match which:
 		"main":
-			leave_local_button.visible = _may_leave_local()
+			var seat = main.player(by_slot)
+			checkpoint_button.visible = seat != null and not seat.remote and not seat.leaving and not main.guest
+			game_page_button.text = "Save & Exit" if _owns_game() and not main.guest else ("Exit Game" if main.guest else "Save / Leave Player %d" % by_slot)
 			_show_me()
 			_play_as_label()
 		"graphics":
@@ -213,15 +216,16 @@ func _show(which: String, from := "") -> void:
 		"settings":
 			_dev_settings_button.visible = not title_settings and DEV_CHEATS.available(main,by_slot)
 		"game":
-			var seat = main.player(by_slot)
-			checkpoint_button.visible = seat != null and not seat.remote and not main.guest
 			var owns_game := _owns_game()
-			back_to_title_button.visible = owns_game
+			var seat = main.player(by_slot)
+			save_game_button.visible = seat != null and not seat.remote and not seat.leaving and not main.guest
+			back_to_title_button.visible = owns_game and not main.guest
 			return_to_title_button.visible = owns_game
 			return_to_title_button.text = "Return to Title" if main.guest else "Save & Return to Title"
 			reset_game_button.visible = owns_game and not main.guest
 			quit_game_button.visible = _may_leave_local() or (owns_game and not OS.has_feature("web"))
-			quit_game_button.text = "Quit Game" if owns_game else "Quit Player %d" % by_slot
+			quit_game_button.text = ("Quit Game" if main.guest else "Save & Quit Game") if owns_game else "Quit Player %d" % by_slot
+			(pages.game.get_meta("title") as Label).text = "EXIT GAME" if main.guest else ("SAVE & EXIT" if owns_game else "SAVE & LEAVE")
 			if dev_button:
 				dev_button.visible = DEV_CHEATS.available(main,by_slot)
 		"dev_cheats":
@@ -247,6 +251,9 @@ func _show(which: String, from := "") -> void:
 					char_i = k
 			_char(char_i, 0)
 			focus = pick_button
+	# Visibility is seat-specific; fit after refreshing the page’s options.
+	if visible and which in ["main", "game"]:
+		_fit_to_player()
 	if not from.is_empty() and menu_buttons.has(from):
 		var returning := menu_buttons[from] as Control
 		if returning.is_visible_in_tree():
@@ -310,8 +317,11 @@ func _first_focus(n: Node) -> Control:
 	if n == null:
 		return null
 	for c in n.get_children():
-		if c is Control and (c as Control).focus_mode == Control.FOCUS_ALL:
-			return c
+		if c is Control:
+			if not c.is_visible_in_tree():
+				continue
+			if c.focus_mode == Control.FOCUS_ALL and not (c is BaseButton and c.disabled):
+				return c
 		var inner := _first_focus(c)
 		if inner:
 			return inner
@@ -680,16 +690,18 @@ func _main_page() -> Control:
 	var col: VBoxContainer = p.find_child("List", true, false)
 	col.add_child(_me_box())
 	col.add_child(p.get_meta("title"))
-	_button("Resume", col, close)
-	leave_local_button = _button("Leave Split-Screen", col, _leave_local)
-	leave_local_button.name = "LeaveSplitScreenButton"
-	leave_local_button.hide()
+	_button("Resume", col, close).name = "ResumeButton"
+	checkpoint_button = _button("Return to Checkpoint", col, _return_to_checkpoint)
+	checkpoint_button.name = "ReturnToCheckpointButton"
+	col.add_child(HSeparator.new())
 	_page_button("World Map", col, "map")
-	_page_button("Journal / Wanted", col, "journal")
+	_page_button("Journal & Wanted", col, "journal")
 	_page_button("Character", col, "chars").name = "PlayAsButton"
+	col.add_child(HSeparator.new())
 	_page_button("Multiplayer", col, "net")
 	_page_button("Settings", col, "settings")
-	_page_button("Game / Save & Quit", col, "game")
+	game_page_button = _page_button("Save & Exit", col, "game")
+	game_page_button.name = "SaveExitButton"
 	return p
 
 
@@ -873,7 +885,10 @@ func _journal_page() -> Control:
 
 
 var checkpoint_button: Button
+var save_game_button: Button
 var back_to_title_button: Button
+var discard_cancel_button: Button
+var discard_confirm_button: Button
 var quit_game_button: Button
 var return_to_title_button: Button
 var reset_game_button: Button
@@ -887,16 +902,25 @@ func _owns_game() -> bool:
 
 
 func _back_to_title() -> void:
-	if not _owns_game():
+	if not _owns_game() or main.guest:
+		return
+	_show("discard")
+
+
+func _discard_and_return() -> void:
+	if not _owns_game() or main.guest or page != "discard":
 		return
 	close()
-	main.get_tree().reload_current_scene()
+	main.get_tree().reload_current_scene.call_deferred()
 
 
 func _quit_game() -> void:
 	if _may_leave_local():
 		_leave_local()
 	elif _owns_game() and not OS.has_feature("web"):
+		if not main.guest and not SaveGame.save(main):
+			toast.text = "Could not save. Your adventure is still open."
+			return
 		main.get_tree().quit()
 
 func _return_to_checkpoint() -> void:
@@ -962,23 +986,41 @@ func _dev_travel(enter: bool) -> void:
 
 
 func _game_page() -> Control:
-	var p := _panel("GAME")
+	var p := _panel("SAVE & EXIT")
 	var col: VBoxContainer = p.find_child("List", true, false)
 	col.add_child(p.get_meta("title"))
-	_button("Save Game", col, _save)
+	save_game_button = _button("Save Game", col, _save)
+	save_game_button.name = "SaveGameButton"
+	return_to_title_button = _button("Save & Return to Title", col, _return_to_title)
+	return_to_title_button.name = "SaveReturnToTitleButton"
+	quit_game_button = _button("Save & Quit Game", col, _quit_game)
+	quit_game_button.name = "QuitGameButton"
+	back_to_title_button = _button("Discard & Return to Title…", col, _back_to_title)
+	back_to_title_button.name = "BackToTitleButton"
+	back_to_title_button.tooltip_text = "Return to the title without saving new progress."
+	reset_game_button = _button("Start Adventure Over…", col, _ask_reset)
+	reset_game_button.name = "ResetGameButton"
 	dev_button = _page_button("Developer Cheats",col,"dev_cheats")
 	dev_button.name = "DeveloperCheatsButton"
 	dev_button.hide()
-	checkpoint_button = _button("Return to Checkpoint", col, _return_to_checkpoint)
-	back_to_title_button = _button("Back to Title", col, _back_to_title)
-	back_to_title_button.name = "BackToTitleButton"
-	quit_game_button = _button("Quit Game", col, _quit_game)
-	quit_game_button.name = "QuitGameButton"
-	return_to_title_button = _button("Save & Return to Title", col, _return_to_title)
-	return_to_title_button.name = "SaveReturnToTitleButton"
-	reset_game_button = _button("Start Over…", col, _ask_reset)
-	reset_game_button.name = "ResetGameButton"
 	_button("Back", col, _back)
+	return p
+
+
+func _discard_page() -> Control:
+	var p := _panel("DISCARD CHANGES?")
+	var col: VBoxContainer = p.find_child("List", true, false)
+	col.add_child(p.get_meta("title"))
+	var explanation := Label.new()
+	explanation.text = "Return to the title without saving? Changes since your last save will be lost. Your saved adventure will be kept."
+	explanation.custom_minimum_size.x = 420
+	explanation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	explanation.add_theme_font_size_override("font_size", 24)
+	col.add_child(explanation)
+	discard_cancel_button = _button("Keep Playing", col, _back)
+	discard_cancel_button.name = "DiscardCancelButton"
+	discard_confirm_button = _button("Return Without Saving", col, _discard_and_return)
+	discard_confirm_button.name = "DiscardConfirmButton"
 	return p
 
 
@@ -1050,7 +1092,7 @@ func _return_to_title() -> void:
 		toast.text = "Could not save. Your adventure is still open."
 		return
 	close()
-	main.get_tree().reload_current_scene()
+	main.get_tree().reload_current_scene.call_deferred()
 
 
 func _settings_page() -> Control:

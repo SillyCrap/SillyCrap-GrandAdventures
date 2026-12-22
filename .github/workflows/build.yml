@@ -60,7 +60,10 @@ jobs:
           XDG_DATA_HOME="$(mktemp -d -t save-delete-qa.XXXXXX)" ./godot --headless --path . --fixed-fps 60 --script tests/title_save_delete_qa.gd 2>&1 | tee title-save-delete-tests.log
           XDG_DATA_HOME="$(mktemp -d -t save-delete-qa.XXXXXX)" ./godot --headless --path . --fixed-fps 60 --script tests/title_save_delete_qa.gd -- --main 2>&1 | tee title-save-delete-main-tests.log
           XDG_DATA_HOME="$(mktemp -d)" ./godot --headless --path . --fixed-fps 60 --script tests/local_split_quit_qa.gd 2>&1 | tee local-split-quit-tests.log
-          if grep -qE '^[[:space:]]*SCRIPT ERROR:' title-update-tests.log player-seat-tests.log title-controller-tests.log title-newgame-tests.log title-adventure-tests.log player-one-controller-tests.log title-quit-tests.log title-save-delete-tests.log title-save-delete-main-tests.log local-split-quit-tests.log; then exit 1; fi
+          XDG_DATA_HOME="$(mktemp -d)" ./godot --headless --path . --fixed-fps 60 --script tests/sillypad_seat_map_qa.gd 2>&1 | tee sillypad-seat-map-tests.log
+          XDG_DATA_HOME="$(mktemp -d)" ./godot --headless --path . --fixed-fps 60 --script tests/pause_organization_qa.gd 2>&1 | tee pause-organization-tests.log
+          XDG_DATA_HOME="$(mktemp -d)" ./godot --headless --path . --fixed-fps 60 --script tests/early_title_teardown_qa.gd 2>&1 | tee early-title-teardown-tests.log
+          if grep -qE '^[[:space:]]*SCRIPT ERROR:' title-update-tests.log player-seat-tests.log title-controller-tests.log title-newgame-tests.log title-adventure-tests.log player-one-controller-tests.log title-quit-tests.log title-save-delete-tests.log title-save-delete-main-tests.log local-split-quit-tests.log sillypad-seat-map-tests.log pause-organization-tests.log early-title-teardown-tests.log; then exit 1; fi
       - name: Network co-op test (host + guest over localhost)
         run: tests/net_test.sh ./godot
       - name: Stamp the version from the tag (so an updated game knows it's up to date)

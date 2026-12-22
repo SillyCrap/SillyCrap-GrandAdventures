@@ -89,8 +89,13 @@ const EDGE_SAMPLES := [Vector2(.38, 0), Vector2(-.38, 0), Vector2(0, .38), Vecto
 
 static func install(level: Node3D) -> void:
 	# Wait for the assembled floors, including deferred terrain spurs and decks.
-	await level.get_tree().physics_frame
-	await level.get_tree().physics_frame
+	if not is_instance_valid(level) or not level.is_inside_tree():
+		return
+	var tree: SceneTree = level.get_tree()
+	await tree.physics_frame
+	if not is_instance_valid(level) or not level.is_inside_tree():
+		return
+	await tree.physics_frame
 	if not is_instance_valid(level) or not level.is_inside_tree():
 		return
 	var space := level.get_world_3d().direct_space_state

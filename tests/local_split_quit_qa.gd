@@ -43,7 +43,7 @@ func run() -> void:
 	game.open_menu(1)
 	var m1 = game.menu_for(1)
 	m1._show("game")
-	if not require(m1.quit_game_button.visible and m1.quit_game_button.text == "Quit Game" and m1.back_to_title_button.visible and m1.return_to_title_button.visible and m1.reset_game_button.visible, "primary still owns Quit Game, title and reset controls"): return
+	if not require(m1.quit_game_button.visible and m1.quit_game_button.text == "Save & Quit Game" and m1.back_to_title_button.visible and m1.return_to_title_button.visible and m1.reset_game_button.visible, "primary still owns Quit Game, title and reset controls"): return
 	game.open_menu(2)
 	var m2 = game.menu_for(2)
 	m2._show("game")
@@ -71,7 +71,7 @@ func run() -> void:
 	game.open_menu(1)
 	m1 = game.menu_for(1)
 	m1._show("game")
-	if not require(m1.quit_game_button.text == "Quit Game" and m1.back_to_title_button.visible, "menu reused by P1 restores host actions"): return
+	if not require(m1.quit_game_button.text == "Save & Quit Game" and m1.back_to_title_button.visible, "menu reused by P1 restores host actions"): return
 	print("LOCAL SPLIT QUIT PASS")
 	game.queue_free()
 	await process_frame

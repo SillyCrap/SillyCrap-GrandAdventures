@@ -87,7 +87,7 @@ func run() -> void:
 	p2.pet.remove_meta("jade_cart_ride")
 	game.open_menu(2)
 	var menu = game.menu_for(2)
-	menu._show("game")
+	menu._show("main")
 	menu.checkpoint_button.pressed.emit()
 	if not require(observed == [1,1] and p2.pet.global_position.distance_to(root.get_node("Game").checkpoint) < 4.0
 			and game.menu_for(2) == null, "Manual checkpoint recovery should affect only the requesting seat"):

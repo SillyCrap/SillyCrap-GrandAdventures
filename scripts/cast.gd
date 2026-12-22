@@ -79,7 +79,17 @@ func start(pl) -> bool:
 	if not _connected():
 		main._flash("Run SillyPad Bridge on this PC to send a view to a phone or Steam Deck")
 		return false
-	cast[pl.slot] = bridge_player(pl)
+	var destination := bridge_player(pl)
+	if is_instance_valid(main.sillypad_seats) and main.sillypad_seats.supported:
+		var mapped:int=main.sillypad_seats.slot_for_device(pl.device)
+		if mapped>0:
+			destination=mapped
+		elif main.sillypad_seats.slot_connected(pl.slot):
+			destination=pl.slot
+		else:
+			main._flash("No connected SillyPad device for Player %d"%pl.slot)
+			return false
+	cast[pl.slot] = destination
 	_send(1, cast[pl.slot], PackedByteArray([1]))
 	pl.view.visible = false                                 # off the big screen...
 	pl.view.set_cast_size(Vector2i(WIDTH, HEIGHT))                    # ...still rendering, at a size made for a handheld

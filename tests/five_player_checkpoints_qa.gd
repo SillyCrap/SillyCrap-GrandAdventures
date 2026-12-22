@@ -80,7 +80,7 @@ func run() -> void:
 	session.open_menu(3)
 	session.open_menu(4)
 	var own_menu = session.menu_for(3)
-	own_menu.call("_show","game")
+	own_menu.call("_show","main")
 	own_menu.checkpoint_button.pressed.emit()
 	if not check(session.menu_for(3)==null and session.menu_for(4)!=null,"Return closed another seat’s menu"):return
 	session.menu_for(4).close()
