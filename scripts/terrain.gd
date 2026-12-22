@@ -563,7 +563,7 @@ func _plant() -> void:
 	# Filter after sampling to keep all unrelated placements on the same RNG stream.
 	var keep := func(at: Vector3) -> bool:
 		var p := Vector2(at.x, at.z)
-		return not MedusaShrine.AREA.has_point(p) and MedusaShrine.trail_at(p).x >= 3.4 and not HoneyBog.wetland_planting(at.x, at.z)
+		return not MedusaShrine.AREA.has_point(p) and MedusaShrine.trail_at(p).x >= 3.4 and not HoneyBog.wetland_planting(at.x, at.z) and GLACIER_TARN.LOWER_WALK.distance(p)>=1.65
 	bush_xf = bush_xf.filter(func(xf: Transform3D) -> bool: return keep.call(xf.origin))
 	rock_xf = rock_xf.filter(func(xf: Transform3D) -> bool: return keep.call(xf.origin))
 	for key in more:
@@ -748,13 +748,13 @@ func glacier_pine_seat(initial:Transform3D, mesh_height:float, surface:PackedVec
 			if not is_finite(y) or absf(y-initial.origin.y)>3.1:continue
 			for spread:float in [1.0,.84,.68,.55,.44]:
 				xf.basis=Basis(initial.basis.x*spread,initial.basis.y,initial.basis.z*spread)
-				if GLACIER_TARN.RACE_CANOPY_CLEAR.has_point(Vector3(xf.origin.x,24.,xf.origin.z)):continue
+				if GLACIER_TARN.RACE_CANOPY_CLEAR.has_point(Vector3(xf.origin.x,24.,xf.origin.z)) or GLACIER_TARN.LOWER_WALK.distance(Vector2(xf.origin.x,xf.origin.z))<2.2:continue
 				var lo:=INF
 				var hi:=-INF
 				var safe:=true
 				for foot:Vector3 in BEE_PINE_FEET:
 					var p:=xf*foot
-					if GLACIER_TARN.water_clear(p.x,p.z) or GLACIER_TARN.trail_sample(p.x,p.z).x<1.40:
+					if GLACIER_TARN.water_clear(p.x,p.z) or GLACIER_TARN.trail_sample(p.x,p.z).x<1.40 or GLACIER_TARN.LOWER_WALK.distance(Vector2(p.x,p.z))<1.65:
 						safe=false
 						break
 					var ground:=visual_surface_y(p.x,p.z,surface)

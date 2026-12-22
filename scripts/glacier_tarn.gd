@@ -13,6 +13,7 @@ const OVERFLOW := [
 	Vector3(81.6, 21.45, -0.6), Vector3(80.1, 19.35, 4.8), Vector3(79.6, 19.30, 7.6)]
 const FINISH := preload("res://scripts/glacier_finishes.gd")
 const LANDFORM := preload("res://scripts/glacier_spillway_landform.gd")
+const LOWER_WALK := preload("res://scripts/glacier_lower_walk.gd")
 const FALL_COLUMNS := 9
 const UPPER_SIZE := Vector2(12.6, 9.2)
 const LOWER_SIZE := Vector2(5.65, 4.9)
@@ -179,8 +180,12 @@ func build(terrain: Terrain) -> Node3D:
 		boulder.name = "SnowpackSourceRock"
 	var outlet := Vector3(74.45, RECEIVER.y - 0.015, 10.15)
 	River.CULVERT.place(self, outlet, Vector3(1,0,-0.15), 0.92, "TarnCatchpoolDrain")
-	for k in 3:
-		Kit.place(self,"rocks_b", outlet + Vector3(-0.48 * k,-0.35, -1.15+k*1.14), 0.4 + k * 0.65, 3.3+k*0.17)
+	# The original giant decorative rocks overlapped the new dry walk.
+	# Fit two smaller shoulders on the water side; the actual drain stays put.
+	for row:Array in [[75.10,8.98,1.55],[75.48,10.63,1.22]]:
+		var p:=Vector2(row[0],row[1])
+		var y:=terrain.visual_surface_y(p.x,p.y,samples)
+		Kit.place(self,"rocks_b",Vector3(p.x,y-.12,p.y),.48+row[2],row[2])
 	var shore_pines:=Terrain.pine_kit()
 	var shore_poses:Array[Transform3D]=[]
 	for row: Array in [[Vector2(100,-31),4.3], [Vector2(92,-25),4.7], [Vector2(97,-30),5.3],
@@ -188,7 +193,7 @@ func build(terrain: Terrain) -> Node3D:
 			[Vector2(106,-8),3.2], [Vector2(86,4),4.6], [Vector2(77,12),3.7]]:
 		var p: Vector2 = row[0]
 		var h := terrain.visual_surface_y(p.x,p.y,samples)
-		if not shore_pines.is_empty() and h>(TARN.y if p.y<0.0 else RECEIVER.y)+.42:
+		if not shore_pines.is_empty() and LOWER_WALK.distance(p)>2.25 and h>(TARN.y if p.y<0.0 else RECEIVER.y)+.42:
 			var size:float=shore_pines[1]*row[1]
 			var basis:=Basis(Vector3.UP,p.x*.49).scaled(Vector3.ONE*size)
 			var mesh:Mesh=shore_pines[0]
@@ -203,6 +208,7 @@ func build(terrain: Terrain) -> Node3D:
 		load("res://scripts/glacier_rough_ground.gd").install(self,terrain,samples)
 	_lee_pines(terrain,samples)
 	_lookout(terrain,samples)
+	LOWER_WALK.install(self,terrain,samples)
 	_waypost(terrain,samples)
 	_fall_contact(FEEDER[-2] + Vector3.UP*0.02,1.10)
 	_fall_contact(OVERFLOW[-2] + Vector3.UP*0.02,1.50)
@@ -257,7 +263,7 @@ func _shore_geology(terrain: Terrain, samples: PackedVector3Array) -> void:
 					var w: Vector3=current[nseg+1]
 					var hit := Geometry2D.get_closest_point_to_segment(p,Vector2(q.x,q.z),Vector2(w.x,w.z))
 					stream_distance=minf(stream_distance,p.distance_to(hit))
-			if stream_distance<2.05:
+			if stream_distance<2.05 or (center==RECEIVER and LOWER_WALK.distance(p)<1.55):
 				continue
 			var y:=terrain.visual_surface_y(p.x,p.y,samples)
 			if y<center.y-.36 or y>center.y+2.9:
@@ -292,7 +298,7 @@ func _lee_pines(terrain: Terrain, samples: PackedVector3Array) -> void:
 	for spot: Vector2 in [Vector2(101,-26),Vector2(108,-30),Vector2(113,-27),Vector2(116,-20),
 		Vector2(120,-16),Vector2(116,-6),Vector2(110,-4),Vector2(104,-4),Vector2(98,-6),
 		Vector2(93,-5),Vector2(88,-3),Vector2(87,1),Vector2(84,9),Vector2(87,12)]:
-		if water_clear(spot.x,spot.y) or trail_sample(spot.x,spot.y).x<3.0:
+		if water_clear(spot.x,spot.y) or trail_sample(spot.x,spot.y).x<3.0 or LOWER_WALK.distance(spot)<2.25:
 			continue
 		var y:=terrain.visual_surface_y(spot.x,spot.y,samples)
 		if not is_finite(y):

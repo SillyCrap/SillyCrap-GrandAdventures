@@ -23,6 +23,7 @@ static func install(parent:Node3D,terrain:Terrain,points:PackedVector3Array)->bo
 		return Vector2(y,Vector3(-dx,.68,-dz).normalized().y)
 	var clear:=func(p:Vector2,radius:float)->bool:
 		if Paths.weight(p.x,p.y)>.04:return false
+		if preload("res://scripts/glacier_lower_walk.gd").distance(p)<1.18+radius:return false
 		if float(tarn.trail_sample(p.x,p.y).x)<1.7+radius:return false
 		if tarn.RACE_CANOPY_CLEAR.grow(radius+.30).has_point(Vector3(p.x,24.,p.y)):return false
 		for off:Vector2 in [Vector2.ZERO,Vector2.UP,Vector2.DOWN,Vector2.LEFT,Vector2.RIGHT]:

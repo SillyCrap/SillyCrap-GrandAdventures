@@ -59,6 +59,7 @@ static func cliff(parent:Node3D,terrain:Terrain,samples:PackedVector3Array)->voi
 		var x:float=row[0]
 		var z:float=row[1]
 		var h:float=row[2]
+		if preload("res://scripts/glacier_lower_walk.gd").distance(Vector2(x,z))<1.60:continue
 		var y:=terrain.visual_surface_y(x,z,samples)
 		if not is_finite(y) or y<19.55:continue
 		var b:=Basis(Vector3.UP,x*.57).rotated(Vector3.FORWARD,-.20).scaled(Vector3(.77,1.10,.80)*(h*float(kit[1])))
