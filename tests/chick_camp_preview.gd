@@ -74,6 +74,13 @@ func run()->void:
 		coach.scale=Vector3.ONE*float(trainer[1])
 		coach.position=p
 		level.add_child(coach)
+	for gi in plan.TRAINING.SQUADS.size():
+		for slot in 10:
+			var model:Node3D=(load("res://assets/models/folk/chick.glb") as PackedScene).instantiate()
+			model.scale=Vector3.ONE*(.43+float((slot*3+gi)%5)*.026)
+			model.position=plan.TRAINING.mark(gi,0,slot)
+			model.rotation.y=0.
+			level.add_child(model)
 	var camera:=Camera3D.new()
 	level.add_child(camera)
 	camera.fov=53.
@@ -100,6 +107,18 @@ func run()->void:
 	await RenderingServer.frame_post_draw
 	var fourth:=args[0].path_join("Cheeks Highland Camp - site overview.png")
 	root.get_texture().get_image().save_png(fourth)
-	print("CAMP PREVIEW ",first," ",second," ",third," ",fourth)
+	camera.fov=57.
+	camera.look_at_from_position(Vector3(33.,96.,-491.),Vector3(21.5,82.5,-481.))
+	for i in 4:await process_frame
+	await RenderingServer.frame_post_draw
+	var fifth:=args[0].path_join("Cheeks Snow Guard - western drill.png")
+	root.get_texture().get_image().save_png(fifth)
+	camera.fov=55.
+	camera.look_at_from_position(Vector3(77.,98.,-524.),Vector3(66.,92.8,-534.5))
+	for i in 4:await process_frame
+	await RenderingServer.frame_post_draw
+	var sixth:=args[0].path_join("Cheeks Ridge Runners - north drill.png")
+	root.get_texture().get_image().save_png(sixth)
+	print("CAMP PREVIEW ",first," ",second," ",third," ",fourth," ",fifth," ",sixth)
 	boss.free()
 	quit(0)

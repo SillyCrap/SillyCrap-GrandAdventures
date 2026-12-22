@@ -59,6 +59,7 @@ const LINES := {
 	"casey": ["Anybody got a drink? *hic*", "I'm not drunk, the mountain's wobbly.", "Booooze. Where's the booze.", "Whose hooves are these?"],
 	"cheeks": ["This is MY boot camp!", "Nobody walks here without paying the Cheeks tax.", "Chicks! Formation!"],
 	"chick": ["Peep!", "PEEP PEEP!", "Yes boss!"],
+	"camp_chick": ["Left, left, PEEP!", "Yes, sergeant!", "Ten-hut!"],
 	"gomez": ["Spare a nugget, pal?", "This barrel's got the best fire in town.", "I used to be a sled dog. Don't ask.", "*warms paws*"],
 	"walter": ["I can fly, you know. I just don't want to.", "*waddle waddle*", "Penguins are birds. Look it up."],
 	"ram": ["Listen... the chimes.", "When I was a lamb, the snow was deeper.", "Slow down, dearie. The mountain isn't going anywhere."],
@@ -302,7 +303,26 @@ func _ready() -> void:
 	for def:Array in CHICK_CAMP_PLAN.TRAINING.TRAINERS:
 		var stops:Array=def[2]
 		_dockhand(def[0],"chick",def[1],"chick",1.08,stops)
-
+	# Two additional independent full squads, not duplicates of the
+	# ten-command squad. Each follows one real named instructor.
+	var camp_groups:Array=[]
+	for group_i in CHICK_CAMP_PLAN.TRAINING.SQUADS.size():
+		var plan:Dictionary=CHICK_CAMP_PLAN.TRAINING.SQUADS[group_i]
+		var instructor:Npc=by_name[plan["leader"]]
+		var members:Array=[]
+		for i in plan["members"].size():
+			var pos:Vector3=CHICK_CAMP_PLAN.TRAINING.mark(group_i,0,i)
+			var chick:=_add({"name":plan["members"][i],"role":"camp_chick","model":"chick",
+				"height":.43+float((i*3+group_i)%5)*.026,"at":pos,"voice":"chick",
+				"pitch":1.04+float(i%4)*.055,"gait":"waddle","speed":1.78})
+			chick.leader=instructor
+			chick.collision_layer=0
+			chick.extra["drill_slot"]=i
+			chick.extra["slot"]=i*TAU/10.
+			chick.extra["row"]=float(i%2)*.22
+			members.append(chick)
+		camp_groups.append({"leader":instructor,"members":members})
+	add_child(preload("res://scripts/chick_camp_recruits.gd").new().setup(main,camp_groups))
 	var alf: Npc = by_name["Alf"]                                      # (Alf busks down on the street now)
 	alf.home = ROUTINES["Alf"][0][0]
 	alf.position = alf.home

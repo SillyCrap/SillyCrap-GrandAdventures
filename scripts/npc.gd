@@ -479,7 +479,7 @@ func _think(dt: float) -> Vector3:
 		"farm_cat": return _farm_cat()
 		"casey": return _casey()
 		"cheeks": return _cheeks()
-		"chick": return _chick(dt)
+		"chick", "camp_chick": return _chick(dt)
 		"rat": return _rat()
 		"ratkid": return _ratkid()
 		"ram": return _ram(dt)

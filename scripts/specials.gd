@@ -134,7 +134,7 @@ static func swarm(who: Node3D, main) -> void:
 		return
 	var best: Node3D = null; var bd := 12.0
 	for o in near(main, who.global_position, 12.0, who):
-		if o is Npc and o.role in ["chick", "cheeks"]:
+		if o is Npc and o.role in ["chick", "cheeks", "camp_chick"]:
 			continue
 		var d: float = o.global_position.distance_to(who.global_position)
 		if d < bd:

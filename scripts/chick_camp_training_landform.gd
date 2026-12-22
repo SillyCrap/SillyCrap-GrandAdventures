@@ -36,15 +36,48 @@ const CLIMB_TOP:=Vector3(110.,88.3,-510.)
 const CLIMB_DECK_END:=Vector3(113.4,88.3,-510.)
 const CLIMB_DESCENT_START:=Vector3(113.4,88.3,-511.2)
 const CLIMB_EXIT:=Vector3(113.4,86.,-518.4)
+# Independent platoons share the physical instructor patrols below. Each
+# group uses its own ten unique chick rigs and marked drill stations.
+const WEST_PATROL:=[
+	[Vector3(21.5,82.0,-478.),"drill",12.,PI],
+	[Vector3(16.,82.0,-485.),"walk",.20],
+	[Vector3(14.3,82.,-492.),"walk",.20],
+	[Vector3(14.,82.,-502.),"walk",.20],
+	[Vector3(14.4,82.,-509.),"drill",11.,PI],
+	[Vector3(14.,82.,-502.),"walk",.20],
+	[Vector3(14.3,82.,-492.),"walk",.20],
+	[Vector3(16.,82.,-485.),"walk",.20]
+]
+const NORTH_PATROL:=[
+	[Vector3(66.,92.,-531.5),"drill",14.,PI],
+	[Vector3(73.,92.,-532.),"walk",.20],
+	[Vector3(79.,92.,-533.5),"walk",.20],
+	[Vector3(79.,92.,-537.),"drill",13.,PI],
+	[Vector3(74.,92.,-539.),"walk",.20],
+	[Vector3(69.,92.,-539.),"drill",10.,0.],
+	[Vector3(66.,92.,-531.5),"walk",.20]
+]
+const SQUADS:=[
+	{"name":"Snow Guard","leader":"Sergeant Peep","members":["Recruit Noodle","Recruit Dumpling","Recruit Biscuit","Recruit Pepper","Recruit Miso","Recruit Pickles","Recruit Waffles","Recruit Nugget","Recruit Cocoa","Recruit Sprout"],
+		"stops":WEST_PATROL,"marks":{0:Vector3(21.5,82.,-481.),4:Vector3(14.,82.,-511.)}},
+	{"name":"Ridge Runners","leader":"Range Marshal","members":["Recruit Snowball","Recruit Mochi","Recruit Pudding","Recruit Ginger","Recruit Popcorn","Recruit Sesame","Recruit Peanut","Recruit Clover","Recruit Marshmallow","Recruit Tater"],
+		"stops":NORTH_PATROL,"marks":{0:Vector3(66.,92.,-534.),3:Vector3(79.,92.,-539.),5:Vector3(69.,92.,-536.3)}}
+]
 const TRAINERS:=[
-		["Sergeant Peep",.64,[[Vector3(12.7,82,-483),"train",11.],[Vector3(12.7,82,-501),"view",8.]]],
-		["Cadet Buttons",.46,[[Vector3(13.8,82,-509),"train",9.],[Vector3(14.2,82,-486),"view",7.]]],
-		["Coach Cluck",.68,[[Vector3(111.5,86,-468.5),"train",11.],[Vector3(111.8,86,-482),"walk",.2],[Vector3(114.7,86,-486),"walk",.2],
-			[Vector3(115.1,86,-500),"view",8.],[Vector3(114.7,86,-486),"walk",.2],[Vector3(111.8,86,-482),"walk",.2]]],
-		["Cadet Pancake",.49,[[Vector3(98.5,86,-480),"view",7.],[Vector3(98.5,86,-498),"train",9.]]],
-		["Range Marshal",.66,[[Vector3(64.0,92,-532),"train",13.],[Vector3(81.0,92,-532),"view",8.]]],
-		["Cadet Cricket",.48,[[Vector3(64.5,92,-538),"train",7.],[Vector3(80,92,-538),"train",8.]]]
-	]
+	["Sergeant Peep",.64,WEST_PATROL],
+	["Cadet Buttons",.46,[[Vector3(13.8,82,-509),"train",9.],[Vector3(14.2,82,-486),"view",7.]]],
+	["Coach Cluck",.68,[[Vector3(111.5,86,-468.5),"train",11.],[Vector3(111.8,86,-482),"walk",.2],[Vector3(114.7,86,-486),"walk",.2],
+		[Vector3(115.1,86,-500),"view",8.],[Vector3(114.7,86,-486),"walk",.2],[Vector3(111.8,86,-482),"walk",.2]]],
+	["Cadet Pancake",.49,[[Vector3(98.5,86,-480),"view",7.],[Vector3(98.5,86,-498),"train",9.]]],
+	["Range Marshal",.66,NORTH_PATROL],
+	["Cadet Cricket",.48,[[Vector3(64.5,92,-538),"train",7.],[Vector3(80,92,-538),"train",8.]]]
+]
+static func mark(group:int,station:int,slot:int)->Vector3:
+	var data:Dictionary=SQUADS[group]
+	var center:Vector3=data["marks"][station]
+	var direction:float=-1. if station!=5 or group==0 else 1.
+	return center+Vector3(-2.20+float(slot%5)*1.10,0.,direction*float(floori(slot/5.))*1.24)
+
 static var _lines:Array[PackedVector3Array]=[]
 
 static func routes()->Array[PackedVector3Array]:
@@ -110,3 +143,4 @@ static func ink(p:Vector2)->float:
 	if EAST.has_point(p):
 		worn=maxf(worn,.64*(1.-smoothstep(1.2,3.2,absf(p.x-107.))))
 	return worn
+
