@@ -927,49 +927,6 @@ func _game_page() -> Control:
 	_button("Back to Title", col, func(): close(); main.get_tree().reload_current_scene())
 	if not OS.has_feature("web"):
 		_button("Quit Game", col, func(): main.get_tree().quit())
-	var ub := _button("Check for updates", col, func():
-		var u = main.updater
-		if not u:
-			return
-		if u.state == "available":
-			u.update()
-		elif u.state == "ready":
-			u.install_and_restart(func(): return SaveGame.save(main))
-		elif u.state == "store":
-			u.open_releases()
-		else:
-			u.check())
-	ub.name = "UpdateButton"
-	if main.updater and main.updater.can_update():
-		var update_note := Label.new()
-		update_note.name = "UpdateStatus"
-		update_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		update_note.custom_minimum_size.x = 380
-		col.add_child(update_note)
-		var update_progress := ProgressBar.new()
-		update_progress.name = "UpdateProgress"
-		update_progress.min_value = 0.0
-		update_progress.max_value = 1.0
-		update_progress.show_percentage = true
-		col.add_child(update_progress)
-		var releases := _button("Open GitHub Releases", col, func(): main.updater.open_releases())
-		releases.name = "UpdateReleases"
-		var show_it := func():
-			var u = main.updater
-			ub.text = {"available": "Download v%s" % u.offer.get("version", "?"),
-				"checking": "Looking for updates…", "downloading": "Downloading…",
-				"verifying": "Verifying…", "ready": "Save and Restart",
-				"restarting": "Restarting…", "store": "Check Google Play"}.get(u.state, "Check for updates")
-			ub.disabled = u.state in ["checking", "downloading", "verifying", "restarting"]
-			update_note.text = u.note
-			update_note.visible = not u.note.is_empty()
-			update_progress.visible = u.state in ["downloading", "verifying", "ready", "restarting"]
-			update_progress.value = u.progress
-			releases.visible = not u.uses_play_store() and (u.state in ["manual", "failed"] or OS.get_name() == "Android")
-		main.updater.changed.connect(show_it)
-		show_it.call()
-	else:
-		ub.hide()
 	return_to_title_button = _button("Save & Return to Title", col, _return_to_title)
 	_button("Start Over…", col, _ask_reset)
 	_button("Back", col, _back)

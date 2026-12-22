@@ -21,6 +21,11 @@ const LARRY_HOME := 4.92
 var play_button: Button
 var load_button: Button
 var settings_button: Button
+var update_button: Button
+var _update_note: Label
+var _update_progress: ProgressBar
+var _updater: Updater
+var _can_restart: Callable
 var seats: Label
 var _menu: VBoxContainer
 var _focus_order: Array[Button] = []
@@ -135,12 +140,77 @@ func configure(new_cb: Callable, load_cb: Callable, settings_cb: Callable, onlin
 	_settings_cb = settings_cb
 	_online_cb = online_cb
 
+func bind_updater(service: Updater, can_restart: Callable) -> void:
+	if is_instance_valid(_updater) and _updater.changed.is_connected(_refresh_update_offer):
+		_updater.changed.disconnect(_refresh_update_offer)
+	_updater = service
+	_can_restart = can_restart
+	if is_instance_valid(_updater):
+		_updater.changed.connect(_refresh_update_offer)
+	_refresh_update_offer()
+
+
+func _refresh_update_offer() -> void:
+	if not is_instance_valid(update_button):
+		return
+	var stage := _updater.state if is_instance_valid(_updater) else ""
+	var show_offer := is_instance_valid(_updater) and not _updater.uses_play_store() \
+		and not _updater.offer.is_empty() and stage in ["available", "downloading", "verifying", "ready", "restarting", "failed", "manual"]
+	var had_focus := get_viewport().gui_get_focus_owner() == update_button
+	update_button.visible = show_offer
+	update_button.disabled = not show_offer or stage in ["downloading", "verifying", "restarting"]
+	if show_offer:
+		update_button.text = {
+			"available": "Update to v%s" % _updater.offer.get("version", "?"),
+			"downloading": "Downloading…",
+			"verifying": "Verifying…",
+			"ready": "Restart to Update",
+			"restarting": "Restarting…",
+			"failed": "Retry Update",
+			"manual": "Get Update on GitHub",
+		}[stage]
+		_update_note.text = _updater.note
+		_update_progress.value = _updater.progress
+	_update_note.visible = show_offer and stage != "available" and not _update_note.text.is_empty()
+	_update_progress.visible = show_offer and stage in ["downloading", "verifying", "ready", "restarting"]
+	if had_focus and update_button.disabled and _menu.is_visible_in_tree():
+		settings_button.grab_focus()
+	_link_menu_focus()
+	_layout.call_deferred()
+
+
+func _run_update_action() -> void:
+	if not is_instance_valid(_updater) or not update_button.is_visible_in_tree() or update_button.disabled:
+		return
+	match _updater.state:
+		"available", "failed":
+			_updater.update()
+		"ready":
+			_updater.install_and_restart(_can_restart)
+		"manual":
+			_updater.open_releases()
+
+
+func _link_menu_focus() -> void:
+	var active: Array[Button] = []
+	for button in _focus_order:
+		if button.visible and not button.disabled:
+			active.append(button)
+	for i in active.size():
+		var b := active[i]
+		b.focus_neighbor_top = b.get_path_to(active[posmod(i-1, active.size())])
+		b.focus_neighbor_bottom = b.get_path_to(active[posmod(i+1, active.size())])
+		b.focus_neighbor_left = b.get_path_to(b)
+		b.focus_neighbor_right = b.get_path_to(b)
+
+
 func refresh_menu(has_save: bool, slots: PackedInt32Array) -> void:
 	_save_available = has_save
 	if not is_instance_valid(load_button):
 		return
 	var previous := get_viewport().gui_get_focus_owner()
 	load_button.disabled = not has_save
+	_link_menu_focus()
 	if _menu.visible and previous == load_button and load_button.disabled:
 		play_button.grab_focus()
 	var joined := PackedStringArray()
@@ -160,7 +230,7 @@ func activate_focused() -> void:
 	if not _input_enabled or not _intro_done or not is_visible_in_tree():
 		return
 	var focused := get_viewport().gui_get_focus_owner() as Button
-	if not _focus_order.has(focused) or focused.disabled:
+	if not _focus_order.has(focused) or focused.disabled or not focused.is_visible_in_tree():
 		focused = play_button
 	focused.pressed.emit()
 
@@ -174,7 +244,7 @@ func navigate(step: int) -> void:
 		return
 	for i in _focus_order.size():
 		pos = posmod(pos + step, _focus_order.size())
-		if not _focus_order[pos].disabled:
+		if not _focus_order[pos].disabled and _focus_order[pos].is_visible_in_tree():
 			_focus_order[pos].grab_focus()
 			return
 
@@ -265,6 +335,23 @@ void fragment() {
 	online_button.name = "OnlineCoop"
 	settings_button = _button("Settings", "gear", func(): if _settings_cb.is_valid(): _settings_cb.call())
 	settings_button.name = "Settings"
+	update_button = _button("Update", "update", _run_update_action)
+	update_button.name = "UpdateButton"
+	update_button.hide()
+	_update_note = _text("", 14, PALE)
+	_update_note.name = "UpdateStatus"
+	_update_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_update_note.hide()
+	_menu.add_child(_update_note)
+	_update_progress = ProgressBar.new()
+	_update_progress.name = "UpdateProgress"
+	_update_progress.max_value = 1.
+	_update_progress.step = .001
+	_update_progress.show_percentage = true
+	_update_progress.custom_minimum_size.y = 21.
+	_update_progress.mouse_filter = MOUSE_FILTER_IGNORE
+	_update_progress.hide()
+	_menu.add_child(_update_progress)
 	var party_rule := ColorRect.new()
 	party_rule.color = Color("#bf8f54")
 	party_rule.color.a = .50
@@ -277,12 +364,8 @@ void fragment() {
 	_menu.add_child(seats)
 	_key_help = _text("A joins a seat   •   P1 leads", 13, PALE)
 	_menu.add_child(_key_help)
-	for i in _focus_order.size():
-		var b := _focus_order[i]
-		b.focus_neighbor_top = b.get_path_to(_focus_order[posmod(i-1,_focus_order.size())])
-		b.focus_neighbor_bottom = b.get_path_to(_focus_order[posmod(i+1,_focus_order.size())])
-		b.focus_neighbor_left = b.get_path_to(b)
-		b.focus_neighbor_right = b.get_path_to(b)
+	_link_menu_focus()
+	_refresh_update_offer()
 
 	_focus_mascot = MASCOT.new().setup(_menu,false)
 	add_child(_focus_mascot)
@@ -338,6 +421,7 @@ func _marker_icon(kind: String) -> Texture2D:
 		"new":"M3 22l8-14 4 7 3-5 7 12M9 13l2 2 2-2",
 		"load":"M5 6h16v16H5zM8 6V3h10v3M9 11h8m-8 5h8",
 		"coop":"M7 10a4 4 0 1 0 0-8a4 4 0 1 0 0 8Zm14 0a4 4 0 1 0 0-8a4 4 0 1 0 0 8ZM1 22c1-11 11-11 13 0m0 0c2-11 12-11 13 0",
+		"update":"M14 3v15m-6-6l6 6 6-6M4 20v4h20v-4",
 		"gear":"M14 3v5m0 12v5M3 14h5m12 0h5M6 6l4 4m8 8l4 4M6 22l4-4m8-8l4-4M14 8a6 6 0 1 0 0 12 6 6 0 0 0 0-12Z",
 	}
 	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><path fill="none" stroke="#eed2a1" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="%s"/></svg>' % str(paths[kind])

@@ -96,7 +96,8 @@ func check() -> void:
 		_start(["api", "--hostname", "github.com", "repos/%s/releases/latest" % REPO], 25)
 
 func update() -> void:
-	if state != "available" or platform() == "Android":
+	# A failed attempt may retry the same validated release and checksum.
+	if state not in ["available", "failed"] or offer.is_empty() or platform() == "Android" or not can_update():
 		return
 	var exe := _exe()
 	var parent := DirAccess.open(exe.get_base_dir())
@@ -160,7 +161,7 @@ func _process(delta: float) -> void:
 		if verified and apply_now:
 			_install_verified()
 		elif verified:
-			_status("ready", "v%s verified. Save and restart when you're ready." % offer.version, 1.0)
+			_status("ready", "v%s verified. Restart when you're ready." % offer.version, 1.0)
 		else:
 			_cleanup()
 			_status("failed", "The download didn't match GitHub's checksum or expected game file. Your install was not changed.")

@@ -7,6 +7,7 @@ var _key := ""
 var _count := 0
 var _pop: Tween
 var seat_text := ""
+var _seats_by_actor: Dictionary = {}
 
 func _ready() -> void:
 	name="OnlinePresence"
@@ -41,8 +42,15 @@ func _ready() -> void:
 	hide()
 
 
+func seat_for_actor(actor:String) -> int:
+	return int(_seats_by_actor.get(actor,0))
+
+
 func update_party(rows: Array, local_slot: int) -> void:
 	var valid: Array=[]
+	var actual: Dictionary = {}
+	var repeated: Dictionary = {}
+	var used_seats: Dictionary = {}
 	var keys:=PackedStringArray()
 	for row in rows.slice(0,5):
 		if not row is Array or row.size()!=2 or not row[0] is int or not row[1] is String:
@@ -50,9 +58,22 @@ func update_party(rows: Array, local_slot: int) -> void:
 		var seat: int=row[0]
 		if seat<1 or seat>5:
 			continue
-		var actor: String=row[1].left(18)
+		var actor_id: String=row[1]
+		var actor: String=actor_id.left(18)
+		if not actor_id.is_empty() and actor_id.length()<=64:
+			if actual.has(actor_id):
+				repeated[actor_id]=true
+			elif used_seats.has(seat):
+				repeated[used_seats[seat]]=true
+				repeated[actor_id]=true
+			else:
+				actual[actor_id]=seat
+				used_seats[seat]=actor_id
 		valid.append([seat,actor])
 		keys.append("%d:%s" % [seat,actor])
+	for ambiguous in repeated:
+		actual.erase(ambiguous)
+	_seats_by_actor = actual
 	if valid.size()<2:
 		if _pop and _pop.is_valid(): _pop.kill()
 		scale=Vector2.ONE

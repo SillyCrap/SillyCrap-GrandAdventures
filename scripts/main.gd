@@ -1267,6 +1267,9 @@ func _hud() -> void:
 	_title_front = TITLE_SCREEN.new()
 	title_box = _title_front
 	hud.add_child(_title_front)
+	# The updater is shared for the session; never create one in the UI.
+	# There is no live campaign on the title, so restarting leaves saved slots untouched.
+	_title_front.bind_updater(updater, func(): return state == State.TITLE and not _title_loading and players.is_empty())
 	_title_front.configure(_open_title_saves.bind(true), _open_title_saves.bind(false), _open_title_settings, _open_title_online)
 	_title_picker = TITLE_SAVE_PICKER.new()
 	hud.add_child(_title_picker)

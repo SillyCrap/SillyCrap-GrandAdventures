@@ -19,6 +19,7 @@ signal respawned
 ## "honey", "smash", "fall", "got_up", "campfire", "splat" (the BanterDirector picks a line).
 signal event(kind: String)
 
+const SEAT_MARKERS := preload("res://scripts/player_seat_markers.gd")
 const CHECKPOINT_HITBOX := preload("res://scripts/props/checkpoint_hitbox.gd")
 const GRAVITY := 30.0
 const FATAL_DROP := 14.0            # metres below the takeoff surface; hops and short falls still survive
@@ -414,6 +415,9 @@ func revive(at: Vector3) -> void:
 
 func _ready() -> void:
 	add_to_group("pet")
+	var world_host := get_parent()
+	if world_host and world_host.has_method("all_pets") and world_host.has_method("_make_view"):
+		SEAT_MARKERS.ensure.call_deferred(world_host)
 	var sk := _find_skeleton(model)
 	if sk:
 		if who == "cheeks":
