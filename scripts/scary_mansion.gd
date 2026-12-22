@@ -100,7 +100,8 @@ func _build()->void:
 	_nav()
 	_flush()
 	_install_windows()
-	preload("res://scripts/rider_waite_anomalies.gd").install(self,high)
+	var anomaly=preload("res://scripts/rider_waite_anomalies.gd").install(self,high)
+	add_child(load("res://scripts/rider_waite_boundary.gd").new().build(high,anomaly))
 
 func _path()->void:
 	_road_mesh(PLAN.ROAD,10,"RiderWaiteFrostbiteApproach",15)
@@ -441,7 +442,18 @@ func _facade_layers()->void:
 	# decorative snowmelt basins outside the walking aisle.
 	for s:float in [-1.,1.]:
 		var q:=Vector3(s*10.8,-.22,40.0)
-		q.y=high.land_face_y(q.x+PLAN.CENTER.x,q.z+PLAN.CENTER.z)-PLAN.CENTER.y+.17
+		var lo:=INF;var hi:=-INF
+		for x in [-3.45,0.,3.45]:
+			for z in [-1.8,0.,1.8]:
+				var g:float=high.land_face_y(q.x+x+PLAN.CENTER.x,q.z+z+PLAN.CENTER.z)-PLAN.CENTER.y
+				lo=minf(lo,g);hi=maxf(hi,g)
+		# Fit the decorative basin to the whole rocky shoulder, not just
+		# its center. A deep stone seat meets the native slope at every corner.
+		q.y=hi+.17
+		var bottom:float=lo-.24
+		_piece(Vector3(q.x,(q.y-.20+bottom)*.5,q.z),Vector3(6.75,q.y-.20-bottom,3.45),BRICK)
+		for x in [-3.35,3.35]:
+			for z in [-1.68,1.68]:support_bottoms.append(Vector3(q.x+x,bottom,q.z+z))
 		_piece(q,Vector3(6.9,.46,3.6),STONE)
 		_pool_surface(q+Vector3.UP*.26)
 		for z:float in [-1.54,1.54]:_piece(q+Vector3(0,.27,z),Vector3(6.75,.38,.38),BRICK)
