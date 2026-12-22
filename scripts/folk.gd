@@ -757,7 +757,7 @@ func _replacements(dt: float) -> void:
 		# If brought to the field, the original Alf can still whistle up the rows.
 		if town_alf and not town_alf.hidden_for_player and town_alf.global_position.distance_to(weed.centre) < local_alf.global_position.distance_to(weed.centre):
 			local_alf = town_alf
-		var nearby: bool = not local_alf.hidden_for_player and absf(local_alf.global_position.y - weed.centre.y) < 4.0 \
+		var nearby: bool = local_alf.is_physics_processing() and not local_alf.hidden_for_player and absf(local_alf.global_position.y - weed.centre.y) < 4.0 \
 			and local_alf.global_position.distance_to(weed.centre) <= 27.0
 		weed.remote_recovery = not nearby
 		var sneaking := farm_cats.any(func(cat): return is_instance_valid(cat) and cat.extra.get("farm_phase", "") == "sneak")

@@ -121,7 +121,8 @@ func _run() -> void:
 		"test_the_map_the_cave_and_the_bear",
 		"test_honey_thief_cats",
 		"test_anime_reaction_cut_ins",
-		"test_alfs_patch_and_the_honey_blunt", "test_alf_farm_always_has_local_cast_and_cat_repairs_are_reversible", "test_alf_farm_can_be_walked_both_ways",
+		"test_alfs_patch_and_the_honey_blunt",
+		"test_a_building_suits_where_it_stands", "test_alf_farm_always_has_local_cast_and_cat_repairs_are_reversible", "test_alf_farm_can_be_walked_both_ways",
 		"test_jui_jui_the_herder_and_the_cats",
 		"test_the_midnight_sun_and_the_very_next_day",
 		"test_townsfolk_have_their_own_fidgets",
@@ -1765,7 +1766,7 @@ func test_alfs_patch_and_the_honey_blunt() -> void:
 	check(leaning > 0, "plants lean away from Stiffles (%d)" % leaning)
 	await walk(s, Vector3(1, 0, 0), 60 * 2)
 	check(w.trampled() >= 4, "walking through flattens a trail (%d)" % w.trampled())
-	put(s, Vector3(10, 0.6, 8))
+	var off: Vector3 = w.centre + Vector3(-14.0, 0, 0); put(s, Vector3(off.x, lv.high.ground_y(off.x, off.z) + 0.6, off.z))      # (he rests when there's nobody about: far_rest.gd)
 	var field_alf = main.folk.farm_alf
 	field_alf.global_position = w.centre + Vector3(-3.0, 0.2, 0)
 	field_alf.extra.erase("next_tend")
@@ -1776,6 +1777,19 @@ func test_alfs_patch_and_the_honey_blunt() -> void:
 			break
 	check(w.whistled > 0, "Alf comes and whistles at his patch")
 	check(w.trampled() == 0, "and it all springs back up")
+	put(s, Vector3(10, 0.6, 8)); put(l, Vector3(12, 0.6, 8)); await frames(150)
+	check(w.remote_recovery, "and with nobody about it comes up by itself")
+
+
+## Buildings made on the spot suit the spot (scripts/buildings/places.gd, here).
+func test_a_building_suits_where_it_stands() -> void:
+	var places = load("res://scripts/buildings/places.gd"); var maker = load("res://scripts/buildings/building_maker.gd"); var at := {}
+	for q in main.exploration_map.SITES: at[q.id] = q.at
+	var town: Dictionary = places.here(lv, at.lantern_town); var bog: Dictionary = places.here(lv, at.honey_bog); var mine: Dictionary = places.here(lv, at.jade_mine); var gloom: Dictionary = places.here(lv, at.mount_gloom); var peak: Dictionary = places.here(lv, at.bears_peak)
+	check(town.snow >= 0.5 and town.dark == 0.0, "snow in town: %s" % town); check(bog.wet >= 0.8 and bog.snow < 0.3, "the bog's wet: %s" % bog); check(mine.jade >= 0.9 and mine.dark == 1.0, "jade in the mine: %s" % mine); check(gloom.ash >= 0.9, "ash on Gloom: %s" % gloom); check(peak.cold >= 0.8 and peak.wind >= 0.8, "cold up top: %s" % peak)
+	for id in ["lantern_town", "honey_bog", "mount_gloom", "bears_peak", "jade_mine"]:
+		var b: Node3D = maker.put(lv, at[id] + Vector3(4, 0, 0), 0.4, {"seed": 5}); check(b.is_inside_tree() and absf(b.global_position.y - at[id].y) < 9.0, "%s: a %s goes up there (%.1f, the ground's about %.1f)" % [id, b.get_meta("order").style, b.global_position.y, at[id].y]); b.queue_free()
+	await frames(2)
 
 
 func test_alf_farm_can_be_walked_both_ways() -> void:

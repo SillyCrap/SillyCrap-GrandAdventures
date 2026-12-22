@@ -1,0 +1,110 @@
+# The building maker
+
+It makes Chinese buildings while the game runs, and the docks, streets, walls and furniture that go with them. You say what
+you want in a few words; whatever you leave out, it decides for itself.
+
+**How it works, in short.** Think of a very quick builder with a big box of parts and a pair of dice.
+
+1. You give it an *order*: "a teahouse, number 7".
+2. It rolls its dice for everything you didn't say: how many floors, which roof, what's in the windows. Number 7 always rolls
+   the same, so the same order always gives the same teahouse. For a different one, change the number (the *seed*).
+3. It looks at the *place*, and changes its mind to suit: steep roofs in deep snow, stone in the rocks, legs over water.
+4. It takes parts from the box (doors, windows, lanterns, bins, honey pots...) and puts them where there's room.
+5. It joins everything up into one model that's quick to draw, with a plainer one for far away, floors and stairs to walk on, and
+   a list of what can break, swing, ring or slide off.
+
+There are no saved models of buildings. The code *is* the building.
+
+## Using it
+
+```gdscript
+BuildingMaker.put(level, Vector3(12, 0, -40), PI)                          # one that suits that spot in the game's world: it looks round for itself
+BuildingMaker.put(level, at, yaw, {"style": "shop", "trade": "honey"})     # the same, but you've decided some of it
+
+add_child(BuildingMaker.make({"style": "teahouse", "seed": 7}))            # just make one; you put it somewhere
+add_child(BuildingMaker.make({"style": "house", "seed": 3, "place": "marsh", "storeys": 4}))
+
+BuildingMaker.street(parent, path, seed)                                   # a row of them along a line of points
+BuildingMaker.lane(parent, path, seed)                                     # both sides of a street, with bridges and lanterns across it
+BuildingMaker.join(parent, made)                                           # bridges and strings of things between buildings you've already got
+BuildingMaker.fence(parent, path, "bamboo", "moon_gate")
+BuildingMaker.piece("street", "vending")                                   # one part, on its own
+```
+
+Everything an order can say is listed at the top of `building_maker.gd`.
+
+| Ask for | What there is |
+|---|---|
+| `style` | house, shop, teahouse, temple, pagoda, gatehouse, workshop, dock, stilt, pavilion, roundhouse, stone_hut, cliff |
+| `place` | town, snowfield, peak, crag, mire, marsh, river, rainforest, valley, ashland, cave, tunnel, mountainside, jade_mine, or numbers: `{"mud": 0.8, "wind": 0.5}` |
+| `trade` | what a shop sells: honey, booze, magazines, tea, noodles, hats, boots, hay, weed, general |
+
+`plot(plan)` says how much ground one needs, and `bore(plan)` what has to be dug out of the hill for a cliff house.
+
+## Docks
+
+For the flying dolphins, so they hang in the air off a cliff. Room for the dolphin comes first: it's 31 m long, 32 m across the
+wings and hangs 20 m down, and nothing on a dock is ever in its way.
+
+```gdscript
+const DOCKS := preload("res://scripts/buildings/harbour.gd")
+var made := DOCKS.harbour(level, at, seed, {"place": "peak"}, ground)      # {"berths": 2} for two dolphins at once
+for b in DOCKS.berths(made): ...                                          # {"saddle", "land", "yaw"}: what DolphinFerry.build_circuit wants
+```
+
+`downdraft.gd` blows the snow off when a dolphin comes in, leaves or goes by. For a deck that wasn't made here:
+`DOWNDRAFT.on(parent, at, Vector2(12, 8), 0.8)`. Anything with wings joins in once it's in the group `dolphin`.
+
+## Adding to it
+
+You never have to change the maker itself.
+
+- **A model of your own.** Drop a `.glb` in `assets/building_parts/<slot>/` (say `door/`). It's in the box. A `.json` beside it with the
+  same name can say more: `{"styles": ["shop"], "weight": 2, "fit": "stretch", "turn": 180}`.
+- **A part drawn in code.** Origin at its foot, facing +Z, in metres:
+  ```gdscript
+  const PIECES := preload("res://scripts/buildings/pieces.gd")
+  PIECES.register("yard", "milk_churn", func(s, size, r, look):
+      s.turned(PackedVector2Array([Vector2(0.2, 0), Vector2(0.22, 0.5), Vector2(0.1, 0.62), Vector2(0.12, 0.7)]), Vector3.ZERO, "bronze"),
+      {"weight": 2.0, "styles": ["shop", "workshop"]})
+  ```
+  `s` is the drawing kit (`shape.gd`): `box`, `beam`, `post`, `turned`, `tube`, `sheet`, and `solid` for what you bump into. Wrap it in
+  `s.loosen("clay")` ... `s.fixed()` and it breaks; `s.hang(top)` ... `s.unhang()` and it swings.
+- **A place.** `PLACES.register("orchard", {"green": 1.0, "wet": 0.2})`. `PLACES.regions["my_site"] = "orchard"` ties it to a site on the game's chart.
+- **A rule.** What a place does to a building: `PLACES.rule("wind", func(plan, k, r): plan.eaves -= 0.2 * k)`.
+- **Something else altogether.** `BuildingMaker.own(key, order, func(s, r, look, plan): ...)` gives you the same drawing kit, near and far
+  versions, things to bump into and sharing, for anything you like. The docks are made with it.
+
+The slots: `base steps post door window wall rail bracket ridge_end finial hanging sign awning chimney yard plant vine charm sill
+shingle street guard fence gate crop backyard strung room` and, for some places only, `path spout buttress roof_weight dock`.
+
+## House rules
+
+- **Everybody here is an animal.** Doors, steps and handles are for hooves, paws and horns. Nothing should need fingers.
+- **Everyone fits.** Ways through are made for Casey in a hat (2.25 m). The yak stays outside, and Bear's a boss.
+- **Rocks belong on the ground**, never on roofs. Stone houses have stone roofs, not tiles.
+- **Painted look**, no black outlines. If it repeats, it needs dirt, cracks or a second version.
+
+## Looking and testing
+
+```
+godot --path . --script res://tools/buildings/sheet.gd -- style=teahouse seeds=1-6 place=crag out=/tmp/a.png      a picture
+godot --path . --script res://tools/buildings/sheet.gd -- dock=cliff seeds=2 out=/tmp/d.png                       a dock, with its dolphin
+
+godot --headless --path . --script res://tests/buildings_fit_qa.gd -- seeds=1-4 'order={"place":"marsh"}'         does anything grow through anything?
+godot --headless --path . --fixed-fps 60 --script res://tests/buildings_qa.gd -- lane=0 tall= seeds=1-4          can Casey get everywhere?
+godot --headless --path . --fixed-fps 60 --script res://tests/buildings_docks_qa.gd -- seeds=0-3 berths=1        does a dolphin fit?
+godot --headless --path . --fixed-fps 60 --script res://tests/buildings_doors_qa.gd                              doors, bells
+godot --headless --path . --fixed-fps 60 --script res://tests/buildings_knock_qa.gd                              does it break properly?
+```
+
+| File | What's in it |
+|---|---|
+| `building_maker.gd` | orders, styles, floors, roofs, walls: how it all goes together |
+| `pieces.gd`, `goods.gd`, `place_pieces.gd` | the box of parts; what shops sell; parts only some places need |
+| `places.gd` | what the ground and weather do to a building |
+| `rock.gd` | stone huts, cliff fronts, tunnel houses, jadeite |
+| `harbour.gd`, `downdraft.gd` | sky docks; the wind off a dolphin's wings |
+| `joins.gd` | bridges and strings of lanterns between buildings |
+| `building_body.gd`, `stir.gd`, `swing_door.gd` | breaking, sliding snow, swinging, doors |
+| `shape.gd` | the drawing kit |

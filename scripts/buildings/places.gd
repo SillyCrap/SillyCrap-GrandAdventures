@@ -9,6 +9,7 @@ extends RefCounted
 ##     BuildingMaker.make({"style": "house", "place": {"mud": 0.8, "wind": 0.5}})        or your own numbers
 ##     BuildingMaker.make({"style": "house", "place": ["marsh", {"snow": 0.4}]})         or some of each (the larger number wins)
 ##     BuildingMaker.street(parent, path, 3, "", 0.5, {"place": func(at): return ...})   or worked out for each plot
+##     BuildingMaker.put(level, at, yaw, {"seed": 7})                                    or let it look round for itself: here()
 ##
 ## A new place:        PLACES.register("orchard", {"green": 1.0, "wet": 0.2})
 ## A new rule:         PLACES.rule("green", func(p, k, r): p.pieces["street"] = {"fruit_stall": 1.0})
@@ -51,6 +52,40 @@ static func styles(place: Variant) -> Array:
 	if here.get("mud", 0.0) > 0.6 or here.get("wet", 0.0) > 0.7: return ["stilt", "stilt", "house", "shop", "roundhouse"]
 	if here.get("slope", 0.0) > 0.7: return ["stilt", "cliff", "house"]
 	return []
+
+
+## Which place each part of the game's own mountain is (the ids are the chart's: exploration_map.gd). Add yours here, or
+## PLACES.regions["my_new_site"] = "mire".
+static var regions := {
+	"lantern_town": "town", "west_pass": "mountainside", "medusa_hollow": "mire", "jade_valley": "valley", "honey_bog": "marsh", "bee_cave": "cave",
+	"east_terraces": {"rock": 0.5, "slope": 0.4, "snow": 0.2, "green": 0.4}, "glacier_overlook": {"snow": 0.5, "cold": 0.8, "rock": 0.5}, "cloud_dock": {"rock": 0.7, "wind": 0.8, "snow": 0.4, "cold": 0.4}, "medusa_shrine": {"rock": 0.6, "green": 0.5},
+	"ice_canyon": {"snow": 0.9, "cold": 1.0, "rock": 0.6}, "summit_camp": "snowfield", "lantern_pass": {"snow": 0.8, "cold": 0.7, "wind": 0.5, "rock": 0.4}, "west_switchback_dock": {"rock": 0.7, "wind": 0.8, "snow": 0.6, "cold": 0.6}, "wind_bell": {"wind": 1.0, "rock": 0.7, "snow": 0.6, "cold": 0.7},
+	"frost_spires": "peak", "alfs_plateau": {"green": 0.8, "snow": 0.2, "wind": 0.3}, "monastery": {"snow": 0.9, "cold": 0.9, "rock": 0.5}, "jade_mine": "jade_mine", "mount_gloom": "ashland", "gloom_wharf": "ashland", "bear_wharf": "peak", "bear_watch_terrace": "peak", "bears_peak": "peak",
+}
+
+## What sort of place [at] is, in the game's own world: the nearest part of the chart, how steep the ground is, which side
+## of the mountain it's on, and whether it's under it.
+static func here(level: Node3D, at: Vector3) -> Dictionary:
+	var best := ""; var least := INF; var second := ""; var next := INF
+	for q in load("res://scripts/exploration_map.gd").SITES:
+		var far: float = maxf(0.0, (at - q.at).length() - q.r * 0.6) / (20.0 + q.r)
+		if far < least: second = best; next = least; best = q.id; least = far
+		elif far < next: second = q.id; next = far
+	var out := of(regions.get(best, "town")); var other := of(regions.get(second, "town")); var share := clampf(0.5 * least / maxf(next, 0.001), 0.0, 0.5) if least > 0.0 else 0.0      # (halfway between two it's half and half)
+	for k in NUMBERS: out[k] = lerpf(out.get(k, 0.0), other.get(k, 0.0), share)
+	var under: bool = load("res://scripts/weather.gd").underground(at) or regions.get(best) is String and regions[best] in ["cave", "tunnel", "jade_mine"] and least <= 0.0
+	if under: out.dark = 1.0; out.rock = maxf(out.rock, 0.8); out.snow = 0.0; out.wind = 0.0; out.green = minf(out.green, 0.3)
+	else:
+		out.dark = 0.0; out.jade *= 0.5; out.snow *= 1.0 - 0.6 * load("res://scripts/weather.gd").sunniness(at)
+		var a := ground(level, at + Vector3(3, 0, 0)); var b := ground(level, at - Vector3(3, 0, 0)); var c := ground(level, at + Vector3(0, 0, 3)); var d := ground(level, at - Vector3(0, 0, 3)); out.slope = clampf(Vector2(a - b, c - d).length() / 6.0 / 0.7, 0.0, 1.0)      # (0.7 up for 1 along is as steep as it gets)
+	return of(out)
+
+
+## How high the ground is there.
+static func ground(level: Node3D, at: Vector3) -> float:
+	var land = level.get("terrain"); var up = level.get("high")
+	if land and (at.z > -240.0 or up == null): return land.ground_y(at.x, at.z)
+	return up.ground_y(at.x, at.z) if up else at.y
 
 
 static func rule(number: String, what: Callable) -> void:

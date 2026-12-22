@@ -1626,6 +1626,26 @@ static func _body(root: Node3D, built: Dictionary, near: MeshInstance3D = null) 
 	root.add_child(body)
 
 
+## Make one where it's to stand in the game's world, and it suits itself to what's there: snow, rock, mud, a slope, a cave...
+## (places.gd, here). [level] is the game's level; [at] the middle of its plot; its front faces [yaw]. What style, if you
+## don't say, is whatever they'd build there. On a slope it's set at the height of the ground at its door, with legs below.
+static func put(level: Node3D, at: Vector3, yaw := 0.0, order := {}) -> Node3D:
+	var o: Dictionary = order.duplicate(true); var seed_: int = o.get("seed", hash(at.snappedf(0.1)) % 10000); o["seed"] = seed_
+	if not o.has("place"): o["place"] = PLACES.here(level, at)
+	if not o.has("style"):
+		var those := PLACES.styles(o.place)
+		if those.is_empty(): those = ["shop", "house", "house", "teahouse"]
+		o["style"] = those[seed_ % those.size()]
+	var p := roll(o); var g := plot(p); var turn := Transform3D(Basis(Vector3.UP, yaw), at); var level_ := at.y; var under: bool = PLACES.of(o.place).get("dark", 0.0) > 0.5
+	if not under and not o.get("keep_height", false):
+		level_ = PLACES.ground(level, turn * Vector3(0, 0, g.end.y - 0.5)); var least := level_
+		for x in [g.position.x, 0.0, g.end.x]:
+			for z in [g.position.y, 0.0, g.end.y]: least = minf(least, PLACES.ground(level, turn * Vector3(x, 0, z)))
+		if level_ - least > 0.25: o["legs"] = maxf(p.legs, snappedf(p.base + level_ - least + 0.4, 0.1)); p = roll(o)
+	var it := make(p); it.transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(at.x, level_, at.z)); level.add_child(it)
+	return it
+
+
 ## Any piece on its own, to stand wherever you like: piece("street", "vending"), piece("gate", "moon_gate", Vector3(2.4, 2, 0.3)),
 ## piece("crop", "cabbages", Vector3(6, 0.5, 3)). An empty name takes one at random. [order] sets colours, trade, snow and seed.
 static func piece(slot: String, name := "", size := Vector3(1.4, 1.8, 1.0), order := {}, far_off := 60.0) -> Node3D:

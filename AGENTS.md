@@ -6,3 +6,4 @@
 - Verify the commit and changed files on remote `main`, then post its link and test results on the checklist item. If a push is blocked, say which revision is still local or on a branch.
 - Keep isolated prototypes, integrated fixes, and verification on a physical device distinct. Don't close an item based on source inspection or screenshots alone when it requires a live test.
 - This file doesn't grant permission to merge features, publish builds, or write over someone else's work.
+- Need a building, street, dock or anything to furnish one? Use the [building maker](scripts/buildings/README.md) instead of modelling it by hand: `BuildingMaker.put(level, at, yaw)` makes one that suits the spot. Add parts to it rather than around it.
