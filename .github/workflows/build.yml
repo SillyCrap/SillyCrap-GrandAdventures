@@ -51,7 +51,8 @@ jobs:
           set -o pipefail
           ./godot --headless --path . --fixed-fps 60 --script tests/title_update_offer_qa.gd 2>&1 | tee title-update-tests.log
           ./godot --headless --path . --fixed-fps 60 --script tests/player_seat_markers_qa.gd 2>&1 | tee player-seat-tests.log
-          if grep -qE '^[[:space:]]*SCRIPT ERROR:' title-update-tests.log player-seat-tests.log; then exit 1; fi
+          ./godot --headless --path . --fixed-fps 60 --script tests/title_controller_input_qa.gd 2>&1 | tee title-controller-tests.log
+          if grep -qE '^[[:space:]]*SCRIPT ERROR:' title-update-tests.log player-seat-tests.log title-controller-tests.log; then exit 1; fi
       - name: Network co-op test (host + guest over localhost)
         run: tests/net_test.sh ./godot
       - name: Stamp the version from the tag (so an updated game knows it's up to date)
