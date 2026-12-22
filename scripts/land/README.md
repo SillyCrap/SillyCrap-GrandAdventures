@@ -48,7 +48,8 @@ LandMaker.scatter("toadstool", {"make": func(seed, land): return my_mesh, "likes
 
 `dress.gd` lists everything that is scattered, what sort of ground each likes and what the settings mean. Rocks are made in `rocks.gd`,
 plants in `plants.gd`. A mesh of your own (a .glb) will do just as well: return it from `make`.
-Textures: `python3 tools/land/paint_ground.py` (rock, earth, grass, mud, snow...) and `paint_plants.py` (leaves, bark). Free to use: it is all painted by the scripts.
+Textures: `python3 tools/land/paint_ground.py` (rock, earth, grass, mud, snow...), `paint_stone.py` (the same from close by: broken stone, river stone, moss,
+lichen) and `paint_plants.py` (leaves, bark). Free to use: it is all painted by the scripts.
 
 ## It notices you
 

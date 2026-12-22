@@ -31,7 +31,7 @@ vec4 through(highp vec3 from, vec3 n, highp vec2 uv, float bend, float blur, hig
 // What it mirrors: a ray from [from] along [way] till it gets behind something on the screen. a: 0 if it never does (then it's the sky).
 vec4 mirrored(highp vec3 from, vec3 way, highp mat4 proj, highp mat4 inv, float dither) {
 	if (way.z > 0.5) return vec4(0.0);
-	highp float go = 0.10 + 0.022 * -from.z, along = go * (0.55 + 0.45 * dither), was = 0.0;
+	highp float go = 0.10 + 0.022 * -from.z, along = go * (0.55 + 0.45 * dither), was = 0.0; highp vec2 last = vec2(-1.0);
 	for (int i = 0; i < 26; i++) {
 		highp vec3 p = from + way * along; if (p.z > -0.05) break; highp vec2 uv = onto(p, proj); uv.x = uv.x < 0.0 ? -uv.x : uv.x > 1.0 ? 2.0 - uv.x : uv.x;      // (past the side of the screen: more of the same, the other way round)
 		if (uv.y < 0.0 || uv.y > 1.0) { uv = clamp(uv, vec2(0.005), vec2(0.995)); return spot(uv, inv).z < -900.0 ? vec4(0.0) : vec4(lin(textureLod(seen_tex, uv, 2.0).rgb), 0.85 * smoothstep(0.5, 0.1, way.z)); }
@@ -39,10 +39,11 @@ vec4 mirrored(highp vec3 from, vec3 way, highp mat4 proj, highp mat4 inv, float 
 		if (under > 0.0 && under < (along - was) * 2.0 + 0.3) {
 			highp float a = was, b = along; for (int k = 0; k < 5; k++) { highp float m = (a + b) * 0.5; highp vec3 q = from + way * m; highp vec2 w = onto(q, proj); w.x = w.x < 0.0 ? -w.x : w.x > 1.0 ? 2.0 - w.x : w.x; if (spot(w, inv).z > q.z) b = m; else a = m; }
 			highp vec3 q = from + way * b; uv = onto(q, proj); uv.x = uv.x < 0.0 ? -uv.x : uv.x > 1.0 ? 2.0 - uv.x : uv.x; float off = spot(uv, inv).z - q.z;
-			if (off < 0.25 + 0.03 * -q.z + (along - was) * 0.3) { return vec4(lin(textureLod(seen_tex, uv, 0.0).rgb), smoothstep(0.5, 0.1, way.z)); } }
+			if (off < 0.25 + 0.03 * -q.z + (along - was) * 0.3) { return vec4(lin(textureLod(seen_tex, uv, 0.0).rgb), smoothstep(0.5, 0.1, way.z)); } last = uv; }
+		else if (under > 0.0) last = uv; else last.x = -1.0;
 		was = along; go *= 1.22; along += go;
 	}
-	return vec4(0.0);
+	return last.x < 0.0 || spot(last, inv).z < -900.0 ? vec4(0.0) : vec4(lin(textureLod(seen_tex, last, 1.0).rgb), 0.9 * smoothstep(0.5, 0.1, way.z));      // (behind something when the ray ran out)
 }
 // A rounded edge can seem to face away while you still see it. Then it would mirror the sky like glass paper: turn it to the eye a little.
 vec3 facing(vec3 n, vec3 look, float least) { float d = dot(n, look); return d < least ? normalize(n + look * (least - d) * 1.4) : n; }

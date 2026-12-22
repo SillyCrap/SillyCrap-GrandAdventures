@@ -31,11 +31,11 @@ static func _start() -> void:
 	var P = load("res://scripts/land/plants.gd"); var R = load("res://scripts/land/rocks.gd")
 	kinds = {
 		# rock
-		"crag": {"foot": 1.6, "make": func(s, l): return R.crag(s), "kinds": 5, "rock": true, "solid": "rock", "likes": {"steep": [0.55, 0.95], "road": [0.15, 0.0], "kept": [0.4, 0.1], "wet": [0.5, 0.2], "clump": [0.36, 0.66]}, "per": 0.0075, "apart": 4.0, "size": [0.7, 3.4], "small": 1.7, "sink": 0.35, "out": true, "far": 420.0},
-		"spire": {"foot": 0.9, "make": func(s, l): return R.spire(s), "kinds": 4, "rock": true, "solid": "rock", "likes": {"foot": [0.25, 0.7], "steep": [0.9, 0.5], "road": [0.1, 0.0], "kept": [0.3, 0.0], "wet": [0.5, 0.2], "clump": [0.40, 0.62]}, "per": 0.006, "apart": 6.0, "size": [0.5, 1.5], "lean": 0.15, "far": 260.0},
-		"boulder": {"foot": 0.7, "make": func(s, l): return R.boulder(s), "kinds": 6, "rock": true, "solid": "rock", "likes": {"foot": [0.0, 0.55], "steep": [0.9, 0.55], "road": [0.12, 0.0], "kept": [0.3, 0.0], "clump": [0.3, 0.6]}, "per": 0.020, "apart": 2.6, "size": [0.35, 2.0], "small": 2.2, "lean": 0.5, "far": 170.0},
-		"bank stone": {"foot": 0.5, "make": func(s, l): return R.boulder(s + 20, 4), "kinds": 4, "rock": true, "solid": "rock", "likes": {"shore": [0.35, 0.8], "road": [0.1, 0.0]}, "per": 0.14, "apart": 1.5, "size": [0.3, 1.2], "small": 1.8, "lean": 0.3, "far": 120.0, "wet": 0.6},
-		"slab": {"foot": 1.0, "make": func(s, l): return R.slab(s), "kinds": 4, "rock": true, "solid": "rock", "likes": {"steep": [0.75, 0.35], "road": [0.12, 0.0], "kept": [0.3, 0.0], "brink": [0.05, 0.5]}, "per": 0.015, "apart": 3.0, "size": [0.6, 1.5], "lean": 0.9, "far": 140.0},
+		"crag": {"foot": 1.6, "make": func(s, l): return R.crag(s), "plain": func(s, l): return R.crag(s, true), "kinds": 5, "swap": 45.0, "rock": true, "solid": "rock", "likes": {"steep": [0.55, 0.95], "road": [0.15, 0.0], "kept": [0.4, 0.1], "wet": [0.5, 0.2], "clump": [0.36, 0.66]}, "per": 0.0075, "apart": 4.0, "size": [0.7, 3.4], "small": 1.7, "sink": 0.35, "out": true, "far": 420.0},
+		"spire": {"foot": 0.9, "make": func(s, l): return R.spire(s), "plain": func(s, l): return R.spire(s, true), "kinds": 4, "swap": 38.0, "rock": true, "solid": "rock", "likes": {"foot": [0.25, 0.7], "steep": [0.9, 0.5], "road": [0.1, 0.0], "kept": [0.3, 0.0], "wet": [0.5, 0.2], "clump": [0.40, 0.62]}, "per": 0.006, "apart": 6.0, "size": [0.5, 1.5], "lean": 0.15, "far": 260.0},
+		"boulder": {"foot": 0.7, "make": func(s, l): return R.boulder(s), "plain": func(s, l): return R.boulder(s, true), "kinds": 6, "swap": 26.0, "rock": true, "solid": "rock", "likes": {"foot": [0.0, 0.55], "steep": [0.9, 0.55], "road": [0.12, 0.0], "kept": [0.3, 0.0], "clump": [0.3, 0.6]}, "per": 0.020, "apart": 2.6, "size": [0.35, 2.0], "small": 2.2, "lean": 0.85, "sink": 0.04, "far": 170.0},
+		"bank stone": {"foot": 0.5, "make": func(s, l): return R.bank(s), "plain": func(s, l): return R.bank(s, true), "kinds": 4, "swap": 24.0, "rock": true, "solid": "rock", "likes": {"shore": [0.35, 0.8], "steep": [0.75, 0.40], "road": [0.1, 0.0]}, "per": 0.14, "apart": 1.5, "size": [0.3, 1.2], "small": 1.8, "lean": 0.85, "sink": 0.05, "far": 120.0, "wet": 0.6},
+		"slab": {"foot": 1.0, "make": func(s, l): return R.slab(s), "plain": func(s, l): return R.slab(s, true), "kinds": 4, "swap": 26.0, "rock": true, "solid": "rock", "likes": {"steep": [0.75, 0.35], "road": [0.12, 0.0], "kept": [0.3, 0.0], "brink": [0.05, 0.5]}, "per": 0.015, "apart": 3.0, "size": [0.6, 1.5], "lean": 0.9, "far": 140.0},
 		# trees
 		"pine": {"make": func(s, l): return P.pine(s), "plain": func(s, l): return P.pine(s, true), "kinds": 5, "swap": 55.0, "solid": 0.30, "likes": {"steep": [1.0, 0.6], "road": [0.06, 0.0], "kept": [0.15, 0.0], "wet": [0.4, 0.15], "clump": [0.38, 0.60], "high": [1.0, 0.72], "ash": [0.4, 0.1]}, "per": 0.024, "apart": 4.0, "size": [0.45, 1.15], "sink": 0.02, "far": 520.0, "stiff": 0.75, "trees": true},
 		"leaning pine": {"make": func(s, l): return P.leaner(s), "plain": func(s, l): return P.leaner(s, true), "kinds": 5, "swap": 45.0, "solid": 0.22, "likes": {"brink": [0.10, 0.45], "road": [0.1, 0.0], "kept": [0.3, 0.0], "wet": [0.4, 0.15], "ash": [0.4, 0.1]}, "per": 0.020, "apart": 5.0, "size": [0.7, 1.4], "out": true, "yaw": -PI * 0.5, "far": 260.0, "stiff": 0.8, "trees": true},
@@ -59,10 +59,10 @@ static func _start() -> void:
 		"flowers": {"make": func(s, l): return P.stand(s, P.MEADOW, 0.62), "kinds": 3, "near": true, "likes": {"green": [0.4, 0.75], "road": [0.2, 0.0], "steep": [0.7, 0.3], "clump": [0.55, 0.72]}, "per": 0.35, "size": [0.7, 1.2], "far": 34.0, "stiff": 0.0},
 		"plumes": {"make": func(s, l): return P.stand(s, P.PLUMES, 1.15), "kinds": 3, "near": true, "likes": {"green": [0.1, 0.5], "road": [0.15, 0.0], "steep": [0.9, 0.5], "clump": [0.34, 0.24]}, "per": 0.30, "size": [0.7, 1.3], "far": 42.0, "stiff": 0.0},
 		"fern": {"make": func(s, l): return P.fern(s), "kinds": 3, "near": true, "likes": {"green": [0.25, 0.6], "shade": [0.02, 0.3], "road": [0.12, 0.0], "steep": [1.0, 0.6], "wet": [0.8, 0.5]}, "per": 0.22, "size": [0.6, 1.3], "far": 38.0, "stiff": 0.1},
-		"reeds": {"make": func(s, l): return P.reeds(s), "kinds": 3, "near": true, "likes": {"shore": [0.45, 0.85], "steep": [0.6, 0.3], "snow": [0.6, 0.2], "clump": [0.42, 0.56]}, "per": 0.9, "size": [0.7, 1.2], "far": 42.0, "stiff": 0.1},
-		"stones": {"make": func(s, l): return R.stones(s), "kinds": 4, "near": true, "rock": true, "likes": {"scree": [0.05, 0.45], "steep": [1.1, 0.7], "road": [0.5, 0.1]}, "per": 0.55, "size": [0.5, 1.5], "lean": 0.8, "far": 44.0},
-		"pebbles": {"make": func(s, l): return R.stones(s + 7), "kinds": 3, "near": true, "rock": true, "likes": {"steep": [0.9, 0.5], "kept": [0.9, 0.3], "clump": [0.5, 0.75]}, "per": 0.10, "size": [0.35, 0.9], "lean": 0.8, "far": 36.0},
-		"cobbles": {"make": func(s, l): return R.cobbles(s), "kinds": 4, "near": true, "rock": true, "likes": {"shore": [0.30, 0.65], "road": [0.5, 0.1]}, "per": 0.9, "size": [0.5, 1.3], "lean": 0.7, "far": 44.0, "wet": 0.8},
+		"reeds": {"make": func(s, l): return P.reeds(s), "kinds": 3, "near": true, "likes": {"shore": [0.45, 0.85], "steep": [0.6, 0.3], "snow": [0.6, 0.2], "clump": [0.42, 0.56]}, "per": 0.9, "sink": 0.14, "size": [0.7, 1.2], "far": 42.0, "stiff": 0.1},
+		"stones": {"foot": 0.55, "make": func(s, l): return R.stones(s), "plain": func(s, l): return R.stones(s, true), "kinds": 4, "swap": 14.0, "near": true, "rock": true, "likes": {"scree": [0.05, 0.45], "steep": [0.85, 0.5], "road": [0.5, 0.1]}, "per": 0.55, "size": [0.5, 1.5], "lean": 1.0, "far": 44.0},
+		"pebbles": {"foot": 0.55, "make": func(s, l): return R.stones(s + 7), "plain": func(s, l): return R.stones(s + 7, true), "kinds": 3, "swap": 12.0, "near": true, "rock": true, "likes": {"steep": [0.9, 0.5], "kept": [0.9, 0.3], "clump": [0.5, 0.75]}, "per": 0.10, "size": [0.35, 0.9], "lean": 1.0, "far": 36.0},
+		"cobbles": {"foot": 0.60, "make": func(s, l): return R.cobbles(s), "plain": func(s, l): return R.cobbles(s, true), "kinds": 4, "swap": 14.0, "near": true, "rock": true, "likes": {"shore": [0.30, 0.65], "steep": [0.62, 0.35], "road": [0.5, 0.1]}, "per": 1.5, "size": [0.5, 1.3], "lean": 1.0, "sink": 0.02, "far": 44.0, "wet": 0.8},
 		"litter": {"make": func(s, l): return P.flat(P.LITTER, 1.3), "kinds": 1, "near": true, "likes": {"green": [0.2, 0.5], "clump": [0.42, 0.58], "steep": [0.7, 0.3], "wet": [0.6, 0.2]}, "per": 0.22, "size": [0.7, 1.3], "lean": 1.0, "far": 26.0, "stiff": 1.0},
 	}
 
@@ -127,7 +127,10 @@ static func strew(land, k: Dictionary, box: Rect2, where := [], thin := 1.0) -> 
 			var y: float = g.height(x, z); var s := lerpf(lo, hi, pow(big, small)) * lerpf(0.75, 1.0, like); var up := Vector3.UP; var n := Vector3.UP
 			if lean > 0.0 or faces: n = g.normal(x, z); up = Vector3.UP.lerp(n, lean).normalized()
 			if faces: turn = atan2(n.x, n.z) + k.get("yaw", 0.0) + (dice - 0.5) * 0.7
-			if foot > 0.0: var f := foot * s; y = minf(y, minf(minf(g.height(x + f, z), g.height(x - f, z)), minf(g.height(x, z + f), g.height(x, z - f))) * (1.0 - lean) + y * lean)      # (no daylight under it on a slope)
+			if foot > 0.0:                                                             # (no daylight under it: down till every side of its foot's in the ground)
+				var f := foot * s; var air := 0.0
+				for d: Vector2 in [Vector2(f, 0), Vector2(-f, 0), Vector2(0, f), Vector2(0, -f)]: air = minf(air, g.height(x + d.x, z + d.y) - (y - (up.x * d.x + up.z * d.y) / maxf(up.y, 0.2)))
+				y += air * 0.55
 			var b := Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, turn) if lean > 0.0 else Basis(Vector3.UP, turn); b = b.scaled(Vector3.ONE * s); y -= sink * s; var snow := clampf(maxf(snows[at] * 1.1, cold * 0.55 * smoothstep(0.05, 0.4, snows[at] + cold * 0.35)), 0.0, 1.0)
 			out.append_array(PackedFloat32Array([b.x.x, b.y.x, b.z.x, x, b.x.y, b.y.y, b.z.y, y, b.x.z, b.y.z, b.z.z, z, 1.0, 1.0, 1.0, 1.0, dice, k.get("white", snow), clampf(wets[at] * k.get("wet", 0.3), 0.0, 1.0) if rock else k.get("dry", clampf(0.55 - greens[at] * 0.6 + 0.3 * (dice - 0.5), 0.0, 1.0)), clampf(greens[at] * 0.8 + 0.25 * land.place.get("green", 0.0), 0.0, 1.0) * (1.0 - snow) if rock else k.get("stiff", 0.4)]))
 			where.append([Transform3D(b, Vector3(x, y, z)), snow])
@@ -167,7 +170,7 @@ static func dress(land, root: Node3D) -> void:
 					var other: MultiMesh = null
 					if swap > 0.0: other = many(meshes(land, k, true)[kind], some); var b := _show(other, paint, root, k.name); b.visibility_range_begin = swap + CELL * 0.7; b.visibility_range_end = far + CELL * 0.7; if far < 300.0: b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 					var n := 0
-					for i in range(q, where.size(), sorts): things.add(k, mm, other, n, where[i][0], where[i][1], meshes(land, k)[kind]); n += 1
+					for i in range(q, where.size(), sorts): things.add(k, mm, other, n, where[i][0], where[i][1], meshes(land, k, k.get("rock", false) and k.has("plain"))[kind]); n += 1
 	var lawn = load("res://scripts/land/lawn.gd").new(); lawn.name = "Lawn"; lawn.land = land; lawn.kinds = all.filter(func(k): return k.get("near", false)); root.add_child(lawn)
 
 
