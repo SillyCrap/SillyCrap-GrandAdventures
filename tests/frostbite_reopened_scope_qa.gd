@@ -42,7 +42,9 @@ func run()->void:
     var toe:Vector3=house.to_global(stair.get_meta("toe"))
     var top:Vector3=house.to_global(stair.get_meta("top"))
     print("FROST HALL STAIRS ",toe," to ",top)
-    hall_test=[Vector3(-84.,mountain.land_face_y(-84.,-763.),-763.),Vector3(toe.x+(toe.x-top.x)*.27,mountain.land_face_y(toe.x+(toe.x-top.x)*.27,toe.z+(toe.z-top.z)*.27),toe.z+(toe.z-top.z)*.27),toe,top,toe,Vector3(-84.,mountain.land_face_y(-84.,-763.),-763.)]
+    var entry:Vector3=house.to_global(Vector3(0,.015,3.12))
+    var inside:Vector3=house.get_node("ShelfHouse/QuietHallCenter").global_position
+    hall_test=[Vector3(-84.,mountain.land_face_y(-84.,-763.),-763.),Vector3(toe.x+(toe.x-top.x)*.27,mountain.land_face_y(toe.x+(toe.x-top.x)*.27,toe.z+(toe.z-top.z)*.27),toe.z+(toe.z-top.z)*.27),toe,top,entry,inside,entry,top,toe,Vector3(-84.,mountain.land_face_y(-84.,-763.),-763.)]
 
  for i in 2:
   var p=load("res://scripts/pet.gd").new()

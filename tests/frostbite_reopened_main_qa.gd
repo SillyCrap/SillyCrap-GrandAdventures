@@ -38,7 +38,12 @@ func run()->void:
  var toe:Vector3=hall.to_global(stair.get_meta("toe"))
  var top:Vector3=hall.to_global(stair.get_meta("top"))
  print("FROSTBITE MAIN STAIR ",toe," ",top)
- var court_test:=[Vector3(-84.,mountain.land_face_y(-84.,-763.),-763.),Vector3(toe.x+(toe.x-top.x)*.27,mountain.land_face_y(toe.x+(toe.x-top.x)*.27,toe.z+(toe.z-top.z)*.27),toe.z+(toe.z-top.z)*.27),toe,top,toe,Vector3(-84.,mountain.land_face_y(-84.,-763.),-763.)]
+ var entry:Vector3=hall.to_global(Vector3(0,.015,3.12))
+ var inside:Vector3=hall.get_node("ShelfHouse/QuietHallCenter").global_position
+ var quiet=game.folk.by_name.get("Brother Hush")
+ if quiet==null or quiet.anim==null or quiet.routine.size()!=3 or quiet.collision_layer!=0:
+  print("FROST QUIET HALL MONK missing or not a real nonblocking rig");quit(13);return
+ var court_test:=[Vector3(-84.,mountain.land_face_y(-84.,-763.),-763.),Vector3(toe.x+(toe.x-top.x)*.27,mountain.land_face_y(toe.x+(toe.x-top.x)*.27,toe.z+(toe.z-top.z)*.27),toe.z+(toe.z-top.z)*.27),toe,top,entry,inside,entry,top,toe,Vector3(-84.,mountain.land_face_y(-84.,-763.),-763.)]
  # The game may retain another player near the previous checkpoint; stage
  # each independently ONCE, then use real movement and interact only.
  var p1=game.player(1).pet
@@ -62,8 +67,12 @@ func run()->void:
    print("FROSTBITE real penguin action cycles ",stage.catches," active ",stage.active)
    if not stage.active or stage.catches<1:print("FROSTBITE snowball action failed");quit(12);return
   if not await walk(p,game,path.slice(bell_i+1),"FROST MAIN P%d courtyard"%(i+1)):quit(2);return
-  if not await walk(p,game,court_test,"FROST MAIN P%d hall stairs"%(i+1)):quit(3);return
+  if not await walk(p,game,court_test,"FROST MAIN P%d hall stairs and interior"%(i+1)):quit(3);return
+  var q:Vector3=hall.to_local(quiet.global_position)
+  if not quiet.is_on_floor() or absf(q.y)>.3 or absf(q.x)>4.1 or absf(q.z)>2.4:
+   print("FROST QUIET HALL MONK left room ",q);quit(13);return
+  print("FROST HALL MONK PASS ",quiet.cur_anim," grounded inside ",q)
   var back:=path.duplicate();back.reverse()
   if not await walk(p,game,back,"FROST MAIN P%d downhill"%(i+1)):quit(4);return
- print("FROSTBITE REOPENED MAIN PASS both real Pets both ways, original interactive bell, court hall stairs, five named routines, both five-seat checkpoints")
+ print("FROSTBITE REOPENED MAIN PASS both real Pets both ways, original interactive bell, court and walk-in hall, five named routines plus Brother Hush, both five-seat checkpoints")
  game.queue_free();await process_frame;quit()

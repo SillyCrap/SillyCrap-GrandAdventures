@@ -91,6 +91,12 @@ func run() -> void:
 		quit()
 		return
 	var hall:=towns.houses[0] as Node3D
+	if args.size()>1 and args[1]=="hall":
+		await shot("Frostbite - open temple entrance",hall.to_global(Vector3(.12,1.85,7.0)),hall.to_global(Vector3(0,1.62,1.5)))
+		await shot("Frostbite - honey offering hall",hall.to_global(Vector3(0,1.59,3.0)),hall.to_global(Vector3(0,1.18,-2.18)))
+		await shot("Frostbite - interior towards court",hall.to_global(Vector3(2.20,1.55,-.8)),hall.to_global(Vector3(-.6,1.4,3.45)))
+		quit()
+		return
 	await shot("frostbite-reopened-overview",Vector3(-127.,207.,-735.),Vector3(-82.,188.,-769.))
 	await shot("frostbite-pilgrim-gate",Vector3(-105.,high.land_face_y(-105.,-780.)+3.1,-780.),Vector3(-90.,188.,-766.))
 	await shot("cloister-approach",Vector3(-70.2,high.land_face_y(-70.2,-760.3)+2.25,-760.3),

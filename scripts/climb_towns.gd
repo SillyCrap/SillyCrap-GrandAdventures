@@ -562,12 +562,11 @@ func _shelf_house(row:Array,y:float,mountain:HighMountain,holy:bool)->void:
 					approach_open=false
 	if approach_open and bottom<floor_y-0.22 and floor_y-bottom<run*0.70:
 		if hall_landing>0.:
-			var landing:=StaticBody3D.new();landing.name="TempleHallLanding"
-			var landing_z:=d*.5+.48+hall_landing*.5
-			var landing_depth:=hall_landing+.25
+			var landing:=Node3D.new();landing.name="TempleHallLanding"
+			var landing_z:=d*.5+.48+hall_landing*.5+.265
+			var landing_depth:=hall_landing+.25+.53
 			Architecture._box(landing,Vector3(2.9,.32,landing_depth),Vector3(0,-.16,landing_z),cap)
-			var lshape:=BoxShape3D.new();lshape.size=Vector3(2.9,.32,landing_depth)
-			var lcol:=CollisionShape3D.new();lcol.shape=lshape;lcol.position=Vector3(0,-.16,landing_z);landing.add_child(lcol);root.add_child(landing)
+			root.add_child(landing)
 		_shelf_stair(root,Vector3(0,0,d*0.5+0.58+hall_landing),Vector3(0,bottom-floor_y+0.04,toe_local.z),cap,hall_landing>0.)
 
 
@@ -584,12 +583,21 @@ func _regional_shelter(w:float,d:float,levels:int,tiles:String,holy:bool)->Node3
 	var tile:=Mats.painted("tiles")
 	var finish:=FROST_FINISH.tile(tiles) if holy else (Mats.snowy(tile,0.68,0.40,({"red":Color("#9d6654"),"green":Color("#648777"),"grey":Color("#7c8086")}.get(tiles,Color("#81776b")) as Color),true,0.76,0.68) if tile else Mats.roof(tiles))
 	var groups:Dictionary={}
+	var open_hall:=holy and w>=8.9 and levels==2
 	var body:=StaticBody3D.new()
-	var cb:=BoxShape3D.new(); var cs:=CollisionShape3D.new()
-	cb.size=Vector3(w+0.4,3.0 if levels==4 else 3.2*levels+0.4,(w if levels==4 else d)+0.4)
-	if levels==4: cb.size.x=w+0.6; cb.size.z=w+0.6
-	cs.shape=cb; cs.position.y=cb.size.y*0.5
-	body.add_child(cs); root.add_child(body)
+	body.name="RegionalShelterCollision"
+	root.add_child(body)
+	if open_hall:
+		# Only the principal courtyard hall opens. Keep the upper story
+		# sealed and the other cloister houses and pagoda untouched.
+		_hall_collision(body,w,d)
+		root.set_meta("open_cloister",true)
+	else:
+		var cb:=BoxShape3D.new(); var cs:=CollisionShape3D.new()
+		cb.size=Vector3(w+0.4,3.0 if levels==4 else 3.2*levels+0.4,(w if levels==4 else d)+0.4)
+		if levels==4: cb.size.x=w+0.6; cb.size.z=w+0.6
+		cs.shape=cb; cs.position.y=cb.size.y*0.5
+		body.add_child(cs)
 	if not holy:
 		# Windward plank shutters almost fill the upper face; on the leeward
 		# side a long opening and a deep sloping awning shelter the counter.
@@ -630,7 +638,13 @@ func _regional_shelter(w:float,d:float,levels:int,tiles:String,holy:bool)->Node3
 			var h:=2.2 if levels==4 else (3.35 if i==0 else 2.38)
 			if i>0: y-=0.08
 			var holes:Array[Rect2]=[]
-			_reg_box(groups,trim,Vector3(sw+0.09,0.22,sd+0.09),Vector3(0,y+0.14,0))
+			if open_hall and i==0:
+				# An actual smooth floor at the stair landing; don't leave
+				# the older decorative .25m tall stone sill across the door.
+				_reg_box(groups,trim,Vector3(sw-.19,.046,sd-.12),Vector3(0,-.023,0))
+				holes.append(Rect2(Vector2(-1.33,-.02),Vector2(2.66,2.75)))
+			else:
+				_reg_box(groups,trim,Vector3(sw+0.09,0.22,sd+0.09),Vector3(0,y+0.14,0))
 			_reg_box(groups,trim,Vector3(sw+0.17,0.32,sd+0.16),Vector3(0,y+h-0.08,0))
 			for x in [-sw*0.47,sw*0.47]:
 				for z in [-sd*0.47,sd*0.47]:
@@ -650,11 +664,14 @@ func _regional_shelter(w:float,d:float,levels:int,tiles:String,holy:bool)->Node3
 			var mid:=Vector3(0,y+h*.5,0)
 			for part:AABB in CLOSED_ROOM.shell(mid,size,holes):
 				_reg_box(groups,plaster,part.size,part.get_center())
-			gallery.furnish(mid,size,0)
+			if not (open_hall and i==0):gallery.furnish(mid,size,0)
 			y+=h
 			if levels==4 or i==floors-1:
 				_reg_roof(groups,finish,trim,sw,sd,y,true)
-		if w>=8.9:
+		if open_hall:
+			_cloister_open_front(groups,w,d)
+			_cloister_interior(root,groups,body,w,d)
+		elif w>=8.9:
 			_cloister_hall_front(groups,w,d)
 		if levels>=2:
 			_region_cloth(root,w,d,3.35,true)
@@ -666,6 +683,114 @@ func _regional_shelter(w:float,d:float,levels:int,tiles:String,holy:bool)->Node3
 ## An axial timber and bronze entrance gives the monastery a single
 ## focal point. Pilgrims reach it by the already playable hall stair.
 ## The panels sit inside the existing facade collision.
+func _hall_box_collision(body:StaticBody3D,at:Vector3,size:Vector3)->void:
+	var box:=BoxShape3D.new();box.size=size
+	var cs:=CollisionShape3D.new();cs.shape=box;cs.position=at;body.add_child(cs)
+
+func _hall_collision(body:StaticBody3D,w:float,d:float)->void:
+	# Containing walls, solid windows, overhead second story and a 2.66m
+	# by 2.73m real unobstructed entrance. The stone shelf is the floor.
+	var half:=w*.5
+	for side in [-1.,1.]:
+		_hall_box_collision(body,Vector3(side*(half-.15),1.675,0),Vector3(.30,3.35,d))
+		var panel_width:=half-1.33
+		_hall_box_collision(body,Vector3(side*(1.33+panel_width*.5),1.675,d*.5-.14),Vector3(panel_width,3.35,.28))
+	_hall_box_collision(body,Vector3(0,1.675,-d*.5+.15),Vector3(w,3.35,.30))
+	_hall_box_collision(body,Vector3(0,3.04,d*.5-.14),Vector3(2.66,.62,.28))
+	_hall_box_collision(body,Vector3(0,4.49,0),Vector3(w+.1,2.42,d+.1))
+
+func _cloister_open_front(groups:Dictionary,w:float,d:float)->void:
+	var timber:=Mats.dark_wood()
+	var vermilion:=Mats.snowy(Mats.wood_texture(),.52,.08,Color("#785042"),false,.95,.27)
+	var bronze:=Mats.gold()
+	var z:=d*.5+.022
+	# Heavy timber jambs, opened doors resting flush against the side
+	# wall, carved brackets, and a gilt lintel; no fake door in the aisle.
+	for side in [-1.,1.]:
+		var x:float=side*1.46
+		_reg_box(groups,vermilion,Vector3(.24,2.94,.28),Vector3(x,1.46,z+.06))
+		_reg_box(groups,timber,Vector3(.32,.28,.45),Vector3(x,.14,z+.05))
+		for j in 3:
+			var jh:=float(j)
+			_reg_box(groups,timber,Vector3(.33+.16*jh,.105,.19+.18*jh),Vector3(x,2.58+jh*.1,z+.12))
+		for j in 4:
+			var lx:float=side*(1.64+float(j)*.255)
+			_reg_box(groups,vermilion,Vector3(.243,2.27,.12),Vector3(lx,1.16,z+.078))
+			for ny in [.44,1.16,1.89]:
+				_reg_box(groups,bronze,Vector3(.06,.06,.037),Vector3(lx,ny,z+.163))
+	_reg_box(groups,vermilion,Vector3(4.42,.18,.27),Vector3(0,2.94,z+.15))
+	_reg_box(groups,timber,Vector3(2.65,.26,.16),Vector3(0,3.09,z+.15))
+	_reg_box(groups,bronze,Vector3(2.45,.042,.19),Vector3(0,3.23,z+.15))
+
+func _cloister_interior(root:Node3D,groups:Dictionary,body:StaticBody3D,w:float,d:float)->void:
+	var timber:=Mats.dark_wood();var painted:=Mats.lacquer();var gold:=Mats.gold()
+	var stone:=FROST_FINISH.stone("tread")
+	# True walk-in room, center aisle 2.7m, shelves and low offering table
+	# rooted in the stone floor. Both sides retain real lit window apertures.
+	_reg_box(groups,timber,Vector3(w-.27,.028,d-.30),Vector3(0,.014,0))
+	for side in [-1.,1.]:
+		var x:float=side*3.30
+		for zz in [-1.2,.75]:
+			_reg_box(groups,painted,Vector3(.21,3.14,.21),Vector3(x,1.57,zz))
+			_reg_box(groups,gold,Vector3(.33,.16,.33),Vector3(x,2.92,zz))
+		_reg_box(groups,timber,Vector3(.65,.13,2.7),Vector3(x,.46,-.05))
+		for zz in [-1.08,.98]:
+			_reg_box(groups,timber,Vector3(.51,.39,.20),Vector3(x,.22,zz))
+		_hall_box_collision(body,Vector3(x,.27,-.05),Vector3(.65,.54,2.7))
+		for j in 2:
+			var at:=Vector3(side*(1.86+float(j)*.66),.037,.48+float(j)*.70)
+			_reg_box(groups,painted,Vector3(.67,.035,.62),at)
+		_reg_box(groups,painted,Vector3(.14,.43,1.12),Vector3(side*2.98,2.64,-1.21))
+	# A honey offering altar, off the walkable path.
+	_reg_box(groups,stone,Vector3(2.7,.18,.74),Vector3(0,.09,-2.23))
+	_reg_box(groups,timber,Vector3(2.20,.76,.61),Vector3(0,.56,-2.23))
+	_reg_box(groups,painted,Vector3(2.47,.12,.82),Vector3(0,1.02,-2.23))
+	_hall_box_collision(body,Vector3(0,.54,-2.23),Vector3(2.70,1.12,.82))
+	# Real imported honey jar art, set down as decorations; no duplicate
+	# collectable IDs, false gold or changes to campaign completion.
+	for i in 4:
+		var jar:Node3D=preload("res://assets/models/props/honey_jar.glb").instantiate()
+		jar.name="TempleOfferingJar%d"%(i+1)
+		jar.position=Vector3((float(i)-1.5)*.53,1.08,-2.23)
+		jar.scale=Vector3.ONE*[.40,.49,.56,.43][i]
+		jar.rotation.y=float(i)*.41
+		root.add_child(jar)
+	# Recessed red-and-black wooden lattice behind the honey altar, in
+	# front of the actual stone wall. Discreet gold carvings and paper
+	# lanterns break up the blank room without narrowing the center aisle.
+	_reg_box(groups,timber,Vector3(4.38,2.52,.09),Vector3(0,1.34,-d*.5+.18))
+	_reg_box(groups,painted,Vector3(3.86,2.19,.057),Vector3(0,1.38,-d*.5+.235))
+	for x in [-2.05,-1.46,1.46,2.05]:
+		_reg_box(groups,gold,Vector3(.065,2.25,.08),Vector3(x,1.39,-d*.5+.286))
+	for y in [.32,2.46]:
+		_reg_box(groups,gold,Vector3(4.14,.055,.08),Vector3(0,y,-d*.5+.286))
+	var halo:=TorusMesh.new();halo.inner_radius=.53;halo.outer_radius=.59;halo.rings=40;halo.ring_segments=10
+	_reg_batch(groups,gold,halo,Transform3D(Basis(Vector3.RIGHT,PI*.5),Vector3(0,1.87,-d*.5+.32)))
+	for i in 8:
+		var a:=TAU*float(i)/8.
+		_reg_box(groups,gold,Vector3(.10,.28,.055),Vector3(sin(a)*.79,1.87+cos(a)*.79,-d*.5+.315),Basis(Vector3.BACK,-a))
+	for z in [-1.90,-.35,1.55]:
+		_reg_box(groups,timber,Vector3(w-.37,.17,.18),Vector3(0,3.15,z))
+	for side in [-1.,1.]:
+		var x:float=side*2.77
+		_reg_box(groups,timber,Vector3(.18,.16,d-.31),Vector3(x,3.04,0))
+		for z in [-1.3,1.0]:
+			_reg_box(groups,painted,Vector3(.38,.08,.38),Vector3(x,2.75,z))
+			_reg_box(groups,Mats.paper(1.5),Vector3(.29,.42,.29),Vector3(x,2.48,z))
+			_reg_box(groups,painted,Vector3(.35,.07,.35),Vector3(x,2.22,z))
+			for j in [-1.,1.]:
+				_reg_box(groups,timber,Vector3(.028,.43,.035),Vector3(x+j*.151,2.48,z+.15))
+		# Decorative honey-gold strips around the two side meditation mats.
+		for j in 2:
+			var at:=Vector3(side*(1.86+float(j)*.66),.053,.48+float(j)*.70)
+			for q in [-1.,1.]:
+				_reg_box(groups,gold,Vector3(.66,.009,.027),at+Vector3(0,0,q*.29))
+	for x in [-1.29,1.29]:
+		var lamp:=OmniLight3D.new();lamp.position=Vector3(x,1.98,-1.64);lamp.light_color=Color("#ffcf88");lamp.light_energy=.62;lamp.omni_range=4.6;lamp.shadow_enabled=false;root.add_child(lamp)
+	var plaque:=Label3D.new();plaque.text="QUIET PLEASE • HONEY EXCEPTIONS APPLY";plaque.font_size=44;plaque.pixel_size=.0044;plaque.outline_size=5;plaque.modulate=Color("#ffdf9c");plaque.position=Vector3(0,2.82,-d*.5+.30);root.add_child(plaque)
+	# In-world real view, from the open threshold and same interior through front slit windows.
+	var interior:=Marker3D.new();interior.name="QuietHallCenter";interior.position=Vector3(0,.015,.20);root.add_child(interior)
+
 func _cloister_hall_front(groups:Dictionary,w:float,d:float)->void:
 	var timber:=Mats.dark_wood()
 	var red:=Mats.snowy(Mats.wood_texture(),0.52,0.08,Color("#785042"),false,0.95,0.27)
@@ -865,12 +990,12 @@ func _shelf_stair(root:Node3D,a:Vector3,b:Vector3,mat:Material,hall_access:=fals
 	var body:=StaticBody3D.new(); body.name="ShelfAccessRamp"
 	var ramp:=SurfaceTool.new(); ramp.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var foot:=b+Vector3(0,(b.y-a.y)/(b.z-a.z)*0.73,0.73)
-	var top:=a+Vector3(0,0.018,.53 if hall_access else -.14)
-	# The hall's top two treads become a real level landing one body
-	# length before the old foundation. No vertical edge at hoof height.
+	var top:=a+Vector3(0,.018,.53 if hall_access else -.14)
+	# Continuous single collision mesh from the existing foundation up
+	# to the ramp, no overlapping box/ramp faces or tiny vertical lip.
 	if hall_access:
-		var at:=a+Vector3(0,.018,-.29)
-		var line:=[top+Vector3.LEFT*.95,top+Vector3.RIGHT*.95,at+Vector3.LEFT*.95,at+Vector3.RIGHT*.95]
+		var inner:=Vector3(0.,0.,a.z-1.25)
+		var line:=[top+Vector3.LEFT*.95,top+Vector3.RIGHT*.95,inner+Vector3.LEFT*1.45,inner+Vector3.RIGHT*1.45]
 		for i in [0,2,1,1,2,3]:ramp.add_vertex(line[i])
 	var ends:=[foot+Vector3.LEFT*0.95,foot+Vector3.RIGHT*0.95,
 		top+Vector3.LEFT*0.95,top+Vector3.RIGHT*0.95]

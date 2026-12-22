@@ -536,6 +536,21 @@ func _ready() -> void:
 	var freight=main.level.find_child("MountGloomWharf",true,false)
 	if freight!=null:
 		add_child(preload("res://scripts/brassworks_crew.gd").new().build(self,freight))
+	# The original five named Frostbite monks retain their courtyard
+	# routines. One anonymous goat kin tends the new actual temple hall.
+	if main.level.high and is_instance_valid(main.level.high.towns):
+		for shelf in main.level.high.towns.houses:
+			var interior=shelf.get_node_or_null("ShelfHouse/QuietHallCenter")
+			if interior==null:continue
+			var at:Vector3=shelf.to_global(Vector3(-1.85,.03,.38))
+			var mend:Vector3=shelf.to_global(Vector3(-1.85,.03,-.88))
+			var monk:=MountainLocals.Resident.new()
+			monk.setup({"name":"Brother Hush","role":MountainLocals.RESIDENT_ROLE,"model":"goat","height":1.01,"at":at,"voice":"ram","speed":.65,"roam":0.,"vary":false},self)
+			monk.lines.assign(["Silence, please. The honey can make as much noise as it wants.","I was meditating on the meaning of life. Turns out it's a honey pot."])
+			monk.routine=[[at,"sit",9.,shelf.rotation.y],[mend,"work",4.,shelf.rotation.y+PI],[at,"sit",6.,shelf.rotation.y]]
+			monk.collision_layer=0
+			add_child(monk);all.append(monk);by_name[monk.char_name]=monk
+			break
 
 func _high_lake_sellers() -> void:
 	var high=main.level.high

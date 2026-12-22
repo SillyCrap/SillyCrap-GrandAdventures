@@ -42,9 +42,22 @@ real Pet bodies over the restored road and chapel courtyard, with a five-seat
 court checkpoint drop test and stair landing. frostbite_reopened_main_qa.gd
 checks the assembled Main with the actual NPC/bronze bell/checkpoint nodes.
 
-The enclosed hall and pagoda retain their existing furnished-window shells;
-this pass restores the public court, gate, exterior stair and bell rather than
-claiming complete walk-in monastery interiors. A future interior pass can use
-the verified landing without rebuilding the mountain again.
+The principal hall is now **a real walk-in ground-level temple**, connected
+to the original exterior staircase and court. The upper story, pagoda and
+other cloister houses retain their furnished-window shells. A single continuous
+level landing/ramp collision replaces the old overlapping raised triangle that
+caught player bodies on exit. The hall uses an actual open framed doorway and
+separate solid walls, preserving the existing solid upper story. Its center
+aisle reaches a honey offering altar with four existing imported jar models,
+red-gold lattice and a honey-sun medallion, warm lanterns and benches with
+meditation mats. The jars are decorative, not new required collectibles.
+
+Brother Hush, an anonymous real goat kin using the existing animation rig,
+sits and tends the altar with honey-themed local dialogue. He is nonblocking
+and remains inside the hall; the original five monks and their routines stay
+unchanged. Both heroes physically entered the hall to its center and returned
+down the stairs after the same approach and bell interaction. Native scoped
+render of the actual temple confirms the front doorway and altar; the real
+actor is verified in the assembled Main, not in the cropped art fixture.
 
 Final actual Main acceptance: both real heroes walked existing mine road to the raised court, rang the original bell, walked up/down the physical hall staircase and returned; five named monks, three animated penguin catches and both five-seat checkpoint fires observed. Native GL cropped scene rendered the road shader and court without shader errors. Final integrated Snowy Ridge checkpoint rerun 31/31, no skipped-checkpoint warnings. Terrace art remains a first pass: blend the angular buttress into natural layered rock, improve masonry footings and interiors without narrowing the verified walking route.
