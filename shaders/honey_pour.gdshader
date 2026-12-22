@@ -21,6 +21,6 @@ void vertex() {
 	else { t = t * t * 0.5 + t * 0.5; vec3 n = cross(mound(a + 0.05, max(t, 0.02), now) - mound(a - 0.05, max(t, 0.02), now), mound(a, t + e, now) - mound(a, max(t - e, 0.0), now)); VERTEX = mound(a, t, now); NORMAL = normalize(n.y < 0.0 ? -n : n); if (t < 0.01) NORMAL = vec3(0.0, 1.0, 0.0); fat = 0.0; }
 }
 void fragment() {
-	vec3 n = normalize(NORMAL); vec3 a, l; vec4 m; honey(VERTEX, n, VIEW, SCREEN_UV, heap > 0.5 ? 0.0 : 0.03 + 3.2 * fat * clamp(dot(n, VIEW), 0.0, 1.0), heap > 0.5, 0.0, PROJECTION_MATRIX, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX, a, l, m);
+	vec3 n = normalize(NORMAL); vec3 a, l; vec4 m; honey(VERTEX, n, VIEW, SCREEN_UV, heap > 0.5 ? 0.0 : 0.03 + 3.2 * fat * clamp(dot(n, VIEW), 0.0, 1.0), heap > 0.5, heap > 0.5 ? 0.0 : -mod(liquid_now, 628.318) * 0.7, PROJECTION_MATRIX, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX, a, l, m);
 	ALBEDO = a; EMISSION = l; RADIANCE = m; NORMAL = n; ROUGHNESS = 0.06; SPECULAR = 0.5; BACKLIGHT = out_(vec3(0.30, 0.085, 0.004));
 }

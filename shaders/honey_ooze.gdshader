@@ -10,6 +10,6 @@ float lumps(vec2 p) { float t = mod(liquid_now, 3600.0); return hvn(vec2(p.x * 3
 void vertex() { down = UV; fat = COLOR.a; float slow = sin(mod(liquid_now, 628.318) * 0.35 + UV.x * 3.1) * 0.035 * UV2.x; VERTEX.y -= UV.y * slow; VERTEX += normalize(vec3(NORMAL.x, 0.0, NORMAL.z) + 0.0001) * (lumps(UV) - 0.45) * 0.05 * smoothstep(0.15, 0.35, UV2.x) * (1.0 - smoothstep(0.85, 1.0, UV2.x)) * (1.0 - UV2.y * UV2.y); }
 void fragment() {
 	float e = 0.03, l = lumps(down); vec2 g = vec2(lumps(down + vec2(e, 0.0)) - l, lumps(down + vec2(0.0, e)) - l) / e * 0.055; vec3 n = normalize(NORMAL + (g.x * -TANGENT + g.y * (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz) * 1.2); if (!FRONT_FACING) n = NORMAL; NORMAL = n;
-	vec3 a, l_; vec4 m; float face = clamp(dot(n, VIEW), 0.15, 1.0); honey(VERTEX, n, VIEW, SCREEN_UV, clamp(fat * 0.09 * (0.6 + 0.8 * l) / face, 0.01, 0.4), false, 0.0, PROJECTION_MATRIX, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX, a, l_, m); 
+	vec3 a, l_; vec4 m; float face = clamp(dot(n, VIEW), 0.15, 1.0); honey(VERTEX, n, VIEW, SCREEN_UV, clamp(fat * 0.09 * (0.6 + 0.8 * l) / face, 0.01, 0.4), false, -mod(liquid_now, 3600.0) * 0.02, PROJECTION_MATRIX, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX, a, l_, m); 
 	ALBEDO = a; EMISSION = l_; RADIANCE = m; NORMAL = n; ROUGHNESS = 0.06; SPECULAR = 0.5; BACKLIGHT = out_(vec3(0.30, 0.085, 0.004)); 
 }
