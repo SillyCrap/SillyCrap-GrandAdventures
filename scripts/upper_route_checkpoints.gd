@@ -5,6 +5,8 @@ const SITES := [
 	["SummitCampFire", Vector3(2.28, 13, -181.5), 3.3, "summit_camp"],
 	["LanternPassFire", Vector3(-80, 69, -411.9), 3.6, "lantern_pass", Vector3(-80.325, 69, -411.3371)],
 	["FrostbiteTrailFire", Vector3(-73.5, 148, -758.9), 3.6, "monastery"],
+	["GreatWallLakeshoreFire", Vector3(-22.56635, 154.0449, -861.0826), 4.05, "great_wall_lakeshore", Vector3(-25.56635, 153.9711, -862.0826)],
+	["GreatWallPlayShoreFire", Vector3(95.01982, 153.728, -789.738), 3.85, "great_wall_play_shore", Vector3(92.01982, 154.0574, -791.738)],
 	["WestPassTurnoutFire", Vector3(-76.054, -29.491, -40.066), 3.0, "west_pass"],
 	["MedusaHollowFire", Vector3(-50, -12, -33), 2.4, "medusa_hollow"],
 	["JadeValleyMarketFire", Vector3(-120, -32, -64), 3.2, "jade_valley"],
@@ -82,6 +84,8 @@ const PAD_NUDGES := {
 # The signal room is narrow, so its two outer seats use the railed bridge
 # instead of forcing the same five-across pattern onto the door.
 const PAD_LAYOUTS := {
+	"great_wall_lakeshore": [Vector2(-.45,1.5),Vector2(-.45,-1.5),Vector2(-1.98,-1.5),Vector2(-1.98,0.),Vector2(-1.98,1.5)],
+	"great_wall_play_shore": [Vector2(-.45,1.5),Vector2(-.45,-1.5),Vector2(-1.98,-1.5),Vector2(-1.98,0.),Vector2(-1.98,1.5)],
 	"chasm_bell_tower": [Vector2(0, -3.8), Vector2(0, -1.8),
 		Vector2(-.70, 0), Vector2(0, 1.8), Vector2(0, 3.8)],
 }

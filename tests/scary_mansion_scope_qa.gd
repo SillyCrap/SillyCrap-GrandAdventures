@@ -10,7 +10,7 @@ class Mountain extends Node3D:
 		return a+(b-a)*u+(c-a)*v if u+v<=1. else d+(c-d)*(1.-u)+(b-d)*(1.-v)
 	func build()->void:
 		source=load("res://scripts/high_mountain.gd").new()
-		var width:=33;var depth:=27
+		var width:=33;var depth:=50
 		var values:=PackedFloat32Array()
 		for z in depth:
 			for x in width:values.append(source.height_at(-80.+4.*x,-760.+4.*z))
@@ -31,7 +31,18 @@ func run()->void:
 	if fire_hit.is_empty() or not cp._standing_clear(space,fire_hit.position) or pads.size()!=5:
 		print("MANSION SCOPE CHECKPOINT FAIL ",fire_hit," pads=",pads);quit(2);return
 	print("MANSION SCOPE CHECKPOINT PASS five full-body spawn pads")
-	var line:Array=manor.nav.duplicate()
+	var line:Array=extended_route(manor)
+	var worst:float=-INF;var terrain_samples:=0
+	for rect:Rect2 in [Rect2(-21.7,-17.7,43.4,35.4),Rect2(8.3,18.0,13.4,8.7),Rect2(-21.7,18.,13.4,6.7)]:
+		for xi in ceili(rect.size.x)+1:
+			for zi in ceili(rect.size.y)+1:
+				var x:float=lerpf(rect.position.x,rect.end.x,float(xi)/ceili(rect.size.x))
+				var z:float=lerpf(rect.position.y,rect.end.y,float(zi)/ceili(rect.size.y))
+				var world:Vector3=manor.to_global(Vector3(x,0,z))
+				var dh:float=ground.land_face_y(world.x,world.z)-world.y;worst=maxf(worst,dh);terrain_samples+=1
+				if dh>-.18:
+					print("MANSION TERRAIN INTRUSION ",world," delta ",dh);quit(3);return
+	print("MANSION TERRAIN CLEAR ",terrain_samples," interior/wing terrain points, max ",worst)
 	var junction:Array=[]
 	for pt:Vector2 in [Vector2(46,-737.1),Vector2(39,-737.7),Vector2(32,-738.325),Vector2(25,-739),Vector2(18,-739.5),Vector2(10,-740.25)]:
 		junction.append(manor.to_local(Vector3(pt.x,ground.land_face_y(pt.x,pt.y),pt.y)))
@@ -59,3 +70,19 @@ func run()->void:
 		pet.queue_free();await process_frame
 	print("MANSION SCOPE PASS both real Pets, road both directions, four flights and both rooftop overlooks")
 	quit()
+
+func extended_route(manor:Node3D)->Array:
+	var line:Array=manor.nav.duplicate()
+	# Existing central itinerary plus full real door traversal into the
+	# new open veranda and both rooms in the projecting east wing.
+	var k0:=line.find(Vector3(0,0,15.))
+	if k0>=0:
+		line.insert(k0+1,Vector3(-12,0,15.));line.insert(k0+2,Vector3(-12,0,21.));line.insert(k0+3,Vector3(-12,0,15.));line.insert(k0+4,Vector3(0,0,15.))
+		line.insert(k0+5,Vector3(10.8,0,15.));line.insert(k0+6,Vector3(10.8,0,22.5));line.insert(k0+7,Vector3(10.8,0,15.));line.insert(k0+8,Vector3(0,0,15.))
+	# Upper east wing connects from its south gallery via the other
+	# end of the ring. Walk around the central open court, never across it.
+	var k1:=line.find(Vector3(0,8,-15.))
+	if k1>=0:
+		var detour:Array=[Vector3(8.8,8.,-15.),Vector3(8.8,8.,0.),Vector3(8.8,8.,15.),Vector3(10.8,8.,22.5),Vector3(8.8,8.,15.),Vector3(8.8,8.,0.),Vector3(8.8,8.,-15.),Vector3(0.,8.,-15.)]
+		for i in detour.size():line.insert(k1+1+i,detour[i])
+	return line

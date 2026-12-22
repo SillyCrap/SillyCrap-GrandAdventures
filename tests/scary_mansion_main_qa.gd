@@ -44,7 +44,7 @@ func run()->void:
 	var junction:Array=[]
 	for pt:Vector2 in [Vector2(46,-737.1),Vector2(39,-737.7),Vector2(32,-738.325),Vector2(25,-739),Vector2(18,-739.5),Vector2(10,-740.25)]:
 		junction.append(manor.to_local(Vector3(pt.x,mountain.land_face_y(pt.x,pt.y),pt.y)))
-	var line:Array=manor.nav.duplicate()
+	var line:Array=extended_route(manor)
 	var seats:Array=[0,1]
 	if "--seat1" in OS.get_cmdline_user_args():seats=[0]
 	if "--seat2" in OS.get_cmdline_user_args():seats=[1]

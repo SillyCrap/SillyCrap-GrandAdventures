@@ -91,6 +91,10 @@ func register_landmarks(level: Node3D) -> void:
 		var place := level.get_node_or_null(row[1]) as Node3D
 		if place:
 			_register_arrival(row[0],place.to_global(row[2]))
+	if _built.has("haunted_mansion"):
+		# Two real hiking connections, one from the lower Spires highway
+		# and another from the upper Frostbite approach.
+		_built.haunted_mansion.links=["frost_spires","monastery"]
 	if level.goat_shrine:
 		_register_arrival("goat_shrine",level.goat_shrine.TOP+Vector3.BACK*2.)
 	if _built.has("chasm_settlements"):
