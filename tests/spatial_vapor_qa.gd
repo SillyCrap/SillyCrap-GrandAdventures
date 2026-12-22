@@ -45,7 +45,7 @@ func run() -> void:
 	screen.hide()
 	var incense := SOURCE.new().build(Vector3(-2.0,.3,0), "incense")
 	root.add_child(incense)
-	assert(incense.mesh == null and incense.get_node("VaporVolume").mesh is BoxMesh)
+	assert(incense.mesh == null and incense.plume != null and not incense.emitting)      # (what it does: smoke_qa.gd)
 	var site = load("res://scripts/props/campfire.gd").new()
 	site.use_summit_wisp = true
 	root.add_child(site.build(Vector3(2,0,0)))
@@ -111,11 +111,11 @@ func run() -> void:
 	site.brazier.set_ignited(true)
 	var exhale := SOURCE.new().build(Vector3(0.0,1.0,0.0), "exhale")
 	root.add_child(exhale)
-	exhale.set_process(false)
-	exhale._process(.28)
-	assert(float(exhale._volume_material.get_shader_parameter("density"))>1.0)
-	exhale._process(2.15)
-	assert(exhale.is_queued_for_deletion(),"Mouth vapor did not clean up")
+	var breath: Node3D = exhale.plume
+	for _i in 20: await physics_frame
+	assert(breath._alive > 3, "A breath should show")
+	for _i in 200: await physics_frame
+	assert(not is_instance_valid(exhale),"Mouth vapor did not clean up")
 	var route := OS.get_environment("SPATIAL_VAPOR_PROOF")
 	if not route.is_empty():
 		cam.look_at_from_position(Vector3(-.3, 2.4, 7.5),Vector3(0,1.6,0))

@@ -52,6 +52,11 @@ var made := DOCKS.harbour(level, at, seed, {"place": "peak"}, ground)      # {"b
 for b in DOCKS.berths(made): ...                                          # {"saddle", "land", "yaw"}: what DolphinFerry.build_circuit wants
 ```
 
+Every berth gets a signal post (`berth_signal.gd`): red smoke and the upper lantern while there's nothing to get on, green smoke and
+the lower one while a dolphin's in and taking passengers, blinking when she's about to go. Nothing to wire up. It asks whatever's in the
+group `dolphin` whether it `boards(there)`. For a dock that wasn't made here: `SIGNAL.beside(parent, saddle_transform)`, and it finds its
+own spot. Other lamps on docks aren't red, so that red always means wait.
+
 `downdraft.gd` blows the snow off when a dolphin comes in, leaves or goes by. For a deck that wasn't made here:
 `DOWNDRAFT.on(parent, at, Vector2(12, 8), 0.8)`. Anything with wings joins in once it's in the group `dolphin`.
 
@@ -104,7 +109,7 @@ godot --headless --path . --fixed-fps 60 --script res://tests/buildings_knock_qa
 | `pieces.gd`, `goods.gd`, `place_pieces.gd` | the box of parts; what shops sell; parts only some places need |
 | `places.gd` | what the ground and weather do to a building |
 | `rock.gd` | stone huts, cliff fronts, tunnel houses, jadeite |
-| `harbour.gd`, `downdraft.gd` | sky docks; the wind off a dolphin's wings |
+| `harbour.gd`, `downdraft.gd`, `berth_signal.gd` | sky docks; the wind off a dolphin's wings; red and green smoke |
 | `joins.gd` | bridges and strings of lanterns between buildings |
 | `building_body.gd`, `stir.gd`, `swing_door.gd` | breaking, sliding snow, swinging, doors |
 | `shape.gd` | the drawing kit |

@@ -122,7 +122,7 @@ func _run() -> void:
 		"test_honey_thief_cats",
 		"test_anime_reaction_cut_ins",
 		"test_alfs_patch_and_the_honey_blunt",
-		"test_a_building_suits_where_it_stands", "test_alf_farm_always_has_local_cast_and_cat_repairs_are_reversible", "test_alf_farm_can_be_walked_both_ways",
+		"test_a_building_suits_where_it_stands", "test_the_smoke_says_when_to_board", "test_alf_farm_always_has_local_cast_and_cat_repairs_are_reversible", "test_alf_farm_can_be_walked_both_ways",
 		"test_jui_jui_the_herder_and_the_cats",
 		"test_the_midnight_sun_and_the_very_next_day",
 		"test_townsfolk_have_their_own_fidgets",
@@ -1779,6 +1779,22 @@ func test_alfs_patch_and_the_honey_blunt() -> void:
 	check(w.trampled() == 0, "and it all springs back up")
 	put(s, Vector3(10, 0.6, 8)); put(l, Vector3(12, 0.6, 8)); await frames(150)
 	check(w.remote_recovery, "and with nobody about it comes up by itself")
+
+
+## Red smoke at a dock while there's nothing to get on, green while there is (scripts/buildings/berth_signal.gd).
+func test_the_smoke_says_when_to_board() -> void:
+	var net = lv.passenger_network; put(s, net.landings[0] + Vector3.UP * 0.2); await frames(60)
+	var posts: Array = net.find_children("BerthSignal*", "Node3D", true, false); check(posts.size() == 4, "a signal at each of the four docks (%d)" % posts.size())
+	for i in net.saddles.size():
+		var b: Node3D = net.ferries[0]; var sig: Node3D = null
+		for q in posts: if q.global_position.distance_to(net.saddles[i]) < 14.0: sig = q
+		check(sig != null and sig.visible, "dock %d: it's found somewhere to stand" % i)
+		if sig == null: continue
+		put(s, net.landings[i] + Vector3.UP * 0.2); put(l, net.landings[i] + Vector3(0.8, 0.2, 0))
+		for f in net.ferries: f.at_stop = (i + 2) % 4; f.flying = -1.0; f.cooldown = 60.0
+		await frames(30); check(not sig.open and sig.smoke._alive > 5, "dock %d: red with no dolphin in" % i)
+		b.at_stop = i; b.cooldown = 60.0; await frames(30); check(sig.open == net._is_open(i), "dock %d: %s with one in (stood at %s)" % [i, "green" if net._is_open(i) else "still red, it's not open yet,", sig.get_meta("spot", "?")]); print("     dock %d: %s, %s" % [i, sig.get_meta("spot", "?"), "green" if sig.open else "red"])
+	put(s, Vector3(10, 0.6, 8)); put(l, Vector3(12, 0.6, 8)); await frames(5)
 
 
 ## Buildings made on the spot suit the spot (scripts/buildings/places.gd, here).

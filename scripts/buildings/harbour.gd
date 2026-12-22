@@ -31,7 +31,7 @@ static func _maker(): return load("res://scripts/buildings/building_maker.gd")
 
 
 static func add() -> void:
-	for q in [["crane", _crane, 1.5, 0.0], ["lamp", _lamp, 0.5, 0.0], ["bell_post", _bell_post, 0.7, 1.0], ["bollards", _bollards, 0.8, 1.0], ["cargo", _cargo, 1.0, 5.0], ["honey", _honey, 0.9, 2.0], ["stall", _stall, 1.6, 0.0], ["net_rack", _net_rack, 1.1, 1.5], ["coil", _coil, 0.6, 1.5], ["feed", _feed, 1.1, 2.0], ["harness", _harness, 1.5, 1.6]]:
+	for q in [["crane", _crane, 1.5, 0.0], ["lamp", _lamp, 0.5, 0.0], ["signal", _signal, 0.5, 0.0], ["bell_post", _bell_post, 0.7, 1.0], ["bollards", _bollards, 0.8, 1.0], ["cargo", _cargo, 1.0, 5.0], ["honey", _honey, 0.9, 2.0], ["stall", _stall, 1.6, 0.0], ["net_rack", _net_rack, 1.1, 1.5], ["coil", _coil, 0.6, 1.5], ["feed", _feed, 1.1, 2.0], ["harness", _harness, 1.5, 1.6]]:
 		PIECES.register("dock", q[0], q[1], {"room": q[2], "weight": q[3]})
 	PIECES.register("bracket", "knee", _knee, {"weight": 0.0}); PIECES.register("roof_weight", "patches", _patches, {"weight": 0.0})
 
@@ -58,7 +58,8 @@ static func harbour(parent: Node3D, at: Transform3D, seed_ := 0, order := {}, gr
 		var m: Node3D = MAKER.make(p); m.transform = at * Transform3D(Basis.IDENTITY, Vector3(x - g.position.x, 0.02, 0.35 - g.position.y)); parent.add_child(m); out.append(m); x += g.size.x + r.randf_range(1.2, 3.0)
 	for k in many:                                                            # the gangways, long enough for a tail to hang clear of the cliff
 		var long := snappedf(maxf(r.randf_range(8.0, 10.0), 16.5 - d), 0.5); var root := at * Transform3D(Basis.IDENTITY, Vector3(first + k * ABREAST, 0, d)); var saddle := root * Vector3(0, 0, long + 2.7); var yaw := at.basis.get_euler().y
-		var way := wharf(parent, root, Vector2(GANGWAY, long), seed_ + 1 + k, o.merged({"dock": {"cranes": 0, "lamps": 2, "cargo": 0.0, "stall": false, "open": [], "rail": "rope", "gaps": [["front", 0.0, 4.3]], "front_of": true}}), ground); out.append(way)
+		var way := wharf(parent, root, Vector2(GANGWAY, long), seed_ + 1 + k, o.merged({"dock": {"cranes": 0, "lamps": 2, "cargo": 0.0, "stall": false, "open": [], "rail": "rope", "gaps": [["front", 0.0, 4.3]], "front_of": true, "signal": hand}}), ground); out.append(way)
+		load("res://scripts/buildings/berth_signal.gd").on(way, Transform3D(Basis(Vector3.UP, 0.0 if hand > 0.0 else PI), Vector3(hand * (GANGWAY * 0.5 - 0.38), 0, long - 0.95)), Vector3(0, 0, long + 2.7), {}, false)      # (may you board?)
 		if clear(Transform3D(at.basis, saddle), ground): way.set_meta("berth", {"saddle": saddle, "land": root * Vector3(0, 0, long - 3.5), "yaw": yaw})
 		else: push_warning("Dock at %s: not enough air under its gangway for a dolphin (it needs 21 m)." % at.origin)
 	var down := snappedf(r.randf_range(2.2, 3.4), 0.1); var lw := snappedf(r.randf_range(10.0, 13.0), 0.5); var ld := snappedf(r.randf_range(8.0, 10.0), 0.5)       # the lower wharf, past the side of the first, and the stairs down
@@ -163,6 +164,8 @@ static func _wharf(s, r, look: Dictionary, size: Vector2, legs: Array, how: Dict
 	if how.front_of:                                                          # rope bolsters for the saddle to nudge up against, and a light each side to steer by
 		corners = [Vector3(-w * 0.5 + 0.38, 0, d - 0.95), Vector3(w * 0.5 - 0.38, 0, d - 0.95)]
 		for i in (0 if s.low else 5): var bx := (i - 2) * w * 0.19; s.tube(PackedVector3Array([Vector3(bx, -0.12, d + 0.0), Vector3(bx, -0.28, d + 0.02), Vector3(bx, -0.80, d + 0.02), Vector3(bx, -0.94, d + 0.0)]), PackedFloat32Array([0.03, 0.13, 0.13, 0.03]), "rope", 8)
+	if how.get("signal", 0.0) != 0.0:                                          # (its lights and its smoke: berth_signal.gd)
+		var by: float = how.signal; _stand(s, r, look, "signal", taken, [Vector3(by * (w * 0.5 - 0.38), 0, d - 0.95)], 0.0 if by > 0.0 else PI); corners = [Vector3(-by * (w * 0.5 - 0.38), 0, d - 0.95)]; lamps = mini(lamps, 1)
 	for k in lamps: _stand(s, r, look, "lamp", taken, corners.slice(k), (PI if corners[k].x > 0.0 else 0.0))
 	if how.stall if how.stall != null else (w > 9.0 and how.keep.is_empty() and r.randf() < 0.6): _stand(s, r, look, "stall", taken, [Vector3(-w * 0.28, 0, 1.5), Vector3(w * 0.28, 0, 1.5)], 0.0)
 	var spots := []                                                            # the rest wherever there's room round the edges, with a way through the middle
@@ -349,13 +352,29 @@ static func _honey(s, _size: Vector3, r, _look: Dictionary) -> void:
 	s.solid(Vector3(0.9, 0.45, 0.9), Vector3(0, 0.22, 0))
 
 
-## A post with an arm each side and a red lantern on each.
+## A post with an arm each side and a lantern on each. (Not red ones: on a dock red means wait. See _signal.)
 static func _lamp(s, _size: Vector3, r, look: Dictionary) -> void:
 	var up := 3.1; s.post(Vector3(0, -0.4, 0), up + 0.4, 0.075, "bark", 8); s.solid(Vector3(0.2, up, 0.2), Vector3(0, up * 0.5, 0)); s.beam(Vector3(-0.62, up - 0.18, 0), Vector3(0.62, up - 0.18, 0), 0.07, 0.09, "wood"); s.cushion(Vector2(1.2, 0.12), Vector3(0, up - 0.13, 0), s.snow * 0.12)
 	for k in [-1.0, 1.0]:
 		if not s.low: s.beam(Vector3(0, up - 0.62, 0), Vector3(k * 0.42, up - 0.22, 0), 0.05, 0.06, "wood")
-		var was: Transform3D = s.at; s.at = was * Transform3D(Basis.IDENTITY, Vector3(k * 0.54, up - 0.22, 0)); PIECES.draw(PIECES.pick("hanging", "", r, "round_lantern"), s, Vector3(0.5, 0.7, 0.5), r, look.merged({"lantern": "red_lantern"}, true)); s.at = was
+		var was: Transform3D = s.at; s.at = was * Transform3D(Basis.IDENTITY, Vector3(k * 0.54, up - 0.22, 0)); PIECES.draw(PIECES.pick("hanging", "", r, "round_lantern"), s, Vector3(0.5, 0.7, 0.5), r, look.merged({"lantern": "lantern"}, true)); s.at = was
 	s.lamp(Vector3(0, up - 0.75, 0))
+
+
+## Red smoke or green: a fire bowl on a post, two lantern cages on an arm, and the jars the powder comes out of. What's alight is
+## berth_signal.gd's business, so TOP and LAMPS there have to agree with this.
+static func _signal(s, _size: Vector3, r, _look: Dictionary) -> void:
+	var up := 3.42; s.post(Vector3(0, -0.4, 0), up + 0.4, 0.10, "bark", 9); s.solid(Vector3(0.26, up, 0.26), Vector3(0, up * 0.5, 0))
+	for y in [0.45, 1.75, 3.05]: s.turned(PackedVector2Array([Vector2(0.10, 0), Vector2(0.122, 0.015), Vector2(0.122, 0.075), Vector2(0.10, 0.09)]), Vector3(0, y, 0), "bronze", 9)
+	s.turned(PackedVector2Array([Vector2(0.05, 0), Vector2(0.09, 0.03), Vector2(0.07, 0.08), Vector2(0.24, 0.17), Vector2(0.34, 0.33), Vector2(0.36, 0.36), Vector2(0.31, 0.36), Vector2(0.27, 0.27), Vector2(0.0, 0.25)]), Vector3(0, up - 0.04, 0), "bronze", 12)
+	for i in (3 if s.low else 9): var a: float = i * 2.4; var far: float = 0.17 * sqrt(i / 9.0); s.box(Vector3(0.10, 0.07, 0.09), Vector3(cos(a) * far, up + 0.24 + 0.03 * r.randf(), sin(a) * far), "dark")
+	s.beam(Vector3(0, up - 0.10, 0), Vector3(0.62, up - 0.06, 0), 0.07, 0.09, "wood"); s.cushion(Vector2(0.6, 0.10), Vector3(0.34, up - 0.02, 0), s.snow * 0.08)
+	if not s.low: s.beam(Vector3(0, up - 0.62, 0), Vector3(0.40, up - 0.12, 0), 0.05, 0.06, "wood"); s.tube(PackedVector3Array([Vector3(0.52, up - 0.10, 0), Vector3(0.52, 2.16, 0)]), 0.012, "rope", 4)
+	for y in [3.02, 2.46]:
+		for k in [0.155, -0.185]: s.turned(PackedVector2Array([Vector2(0.0, 0), Vector2(0.115, 0), Vector2(0.13, 0.03) if k < 0.0 else Vector2(0.10, 0.03), Vector2(0.0, 0.045)]), Vector3(0.52, y + k, 0), "dark", 9)
+		for i in (0 if s.low else 5): var a := TAU * i / 5.0; var out := Vector3(cos(a), 0, sin(a)); s.tube(PackedVector3Array([Vector3(0.52, y - 0.155, 0) + out * 0.11, Vector3(0.52, y, 0) + out * 0.172, Vector3(0.52, y + 0.165, 0) + out * 0.11]), 0.009, "dark", 4)
+	for k in ([] if s.low else [["red_paint", -0.10], ["cloth_green", 0.17]]):          # the powder
+		var at := Vector3(0.10 + absf(k[1]) * 0.3, 0, k[1] * 1.5 + 0.02); s.turned(PackedVector2Array([Vector2(0.07, 0), Vector2(0.115, 0.10), Vector2(0.10, 0.19), Vector2(0.075, 0.22), Vector2(0.09, 0.24)]), at, "jar", 9); s.turned(PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.10, 0.0), Vector2(0.085, 0.045), Vector2(0.0, 0.06)]), at + Vector3(0, 0.235, 0), k[0], 9)
 
 
 ## For fog, and for dinner: a guyed post with a bell to pull, and a windsock to see what the wind's up to.

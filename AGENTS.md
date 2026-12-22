@@ -7,3 +7,4 @@
 - Keep isolated prototypes, integrated fixes, and verification on a physical device distinct. Don't close an item based on source inspection or screenshots alone when it requires a live test.
 - This file doesn't grant permission to merge features, publish builds, or write over someone else's work.
 - Need a building, street, dock or anything to furnish one? Use the [building maker](scripts/buildings/README.md) instead of modelling it by hand: `BuildingMaker.put(level, at, yaw)` makes one that suits the spot. Add parts to it rather than around it.
+- Need smoke? `SmokePlume.new().build(at, "chimney")` ([smoke_plume.gd](scripts/props/smoke_plume.gd)): signal, chimney, campfire, incense, kiln, exhale, or add a kind. It's simulated: wind, ceilings, passers-by and dolphins all move it. `SmokePlume.disturb(at, push)` shoves whatever's there.

@@ -41,6 +41,7 @@ func _go() -> void:
 		var long: float = 0.0
 		for c in walk.find_children("*", "CollisionShape3D", true, false): long = maxf(long, (walk.global_transform.affine_inverse() * c.global_transform * c.shape.get_debug_mesh().get_aabb()).end.z)
 		_say(_path(space, who, walk.global_transform * Vector3(0, 0, -1.6), walk.global_transform * Vector3(0, 0, 0)), "%d: a way onto the stairs" % i)
+		if berths: await _signals(world, made, berths[0], turn, i)
 		if berths and i % 3 > 0: await _wings(world, made, berths[0], turn, i)
 		n += 1; world.free()
 	print("BUILDINGS DOCKS %s: %d docks, %d problems" % ["FAIL" if bad else "PASS", n, bad]); quit(1 if bad else 0)
@@ -60,6 +61,23 @@ func _wings(world: Node3D, made: Array, berth: Dictionary, turn: Basis, i: int) 
 	await go.call(s, s + out * 90.0 + Vector3(0, 20, 0), 3.0); _say(top[0] > 0.5, "%d: setting off blows it about (%.2f)" % [i, top[0]])
 	await go.call(s + out * 24.0 - side * 120.0, s + out * 24.0 + side * 120.0, 5.0); _say(top[0] > 0.3, "%d: so does going by (%.2f)" % [i, top[0]])
 	pet.global_position += Vector3(500, 0, 0); await go.call(s + out * 90.0, s, 1.5); _say(top[0] < 0.35 and way.blow < 0.02, "%d: nobody there to see it: nothing happens" % i)
+
+
+## Red smoke with nobody there, green when she's in and boarding, red again once she's off.
+func _signals(world: Node3D, made: Array, berth: Dictionary, turn: Basis, i: int) -> void:
+	var pet := Node3D.new(); pet.add_to_group("pet"); world.add_child(pet); pet.global_position = berth.land; var post: Node = null
+	for m in made:
+		if m.has_node("BerthSignal") and m.has_meta("berth") and m.get_meta("berth") == berth: post = m.get_node("BerthSignal")
+	_say(post != null, "%d: a signal at the gangway" % i)
+	if post == null: return
+	var script := GDScript.new(); script.source_code = "extends Node3D\nvar ready_ := false\nvar secs := 9.0\nfunc boards(at): return ready_ and global_position.distance_to(at) < 3.0\nfunc goes_in(): return secs\n"; script.reload()
+	var fly := Node3D.new(); fly.set_script(script); fly.add_to_group("dolphin"); world.add_child(fly); fly.global_position = berth.saddle + turn * Vector3(0, 10, 60)
+	var wait := func() -> void: for k in 30: await physics_frame; await process_frame
+	await wait.call(); _say(not post.open and post.smoke._alive > 10 and post.smoke.tint == post.TINT[false], "%d: red with nobody there" % i)
+	fly.global_position = berth.saddle; await wait.call(); _say(not post.open, "%d: red while she's not taking anybody" % i)
+	fly.ready_ = true; await wait.call(); _say(post.open and post.smoke.tint == post.TINT[true] and post.changes == 1, "%d: green when she is" % i)
+	fly.ready_ = false; await wait.call(); _say(not post.open and post.changes == 2, "%d: and red again" % i)
+	pet.global_position += Vector3(900, 0, 0); await wait.call(); var were: int = post.smoke.steps; await wait.call(); _say(post.smoke.steps == were, "%d: nobody there to see it: no smoke" % i); fly.free(); pet.free()
 
 
 ## Room for them all the way along, and boards underfoot.

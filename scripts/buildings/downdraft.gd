@@ -52,6 +52,7 @@ func _spray(many: int, long: float, big: Vector2, thick: float, tint: Color) -> 
 
 
 func _ready() -> void:
+	add_to_group("downdraft")
 	if get_parent() is Node3D:
 		for l in get_parent().find_children("*", "OmniLight3D", true, false): _lights.append((l as Node3D).position)
 

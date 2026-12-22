@@ -3,12 +3,8 @@ class_name Smoke
 ## Soft smoke (chimneys, incense, campfires) that rises and leans over with the wind.
 ## Smoke and warm embers; campfires use a lighter, staggered spark layer.
 
-const VAPOR := preload("res://shaders/spatial_vapor.gdshader")
-static var _volume_mesh: BoxMesh
-var _volume: MeshInstance3D
-var _volume_material: ShaderMaterial
-var _wind_clock := 0.0
-var _exhale_age := 0.0
+const PLUME := preload("res://scripts/props/smoke_plume.gd")
+var plume: SmokePlume                      # chimneys, fires, incense, kilns and breath: simulated (smoke_plume.gd)
 
 var kind := "chimney"
 var lift := 1.0
@@ -17,8 +13,11 @@ var lift := 1.0
 func build(at: Vector3, k := "chimney") -> Smoke:
 	kind = k
 	position = at
-	if kind in ["chimney", "campfire", "incense", "summit_campfire", "kiln", "exhale"]:
-		_build_volume()
+	var soft := "campfire" if kind == "summit_campfire" else kind
+	if PLUME.KINDS.has(soft):
+		emitting = false
+		plume = PLUME.new().build(Vector3.ZERO, soft); add_child(plume)
+		if plume.how.has("burst"): plume.tree_exited.connect(queue_free)
 		return self
 	local_coords = false
 	var q := QuadMesh.new()
@@ -65,95 +64,9 @@ func build(at: Vector3, k := "chimney") -> Smoke:
 	return self
 
 
-func _build_volume() -> void:
-	emitting = false
-	if _volume_mesh == null:
-		_volume_mesh = BoxMesh.new()
-		_volume_mesh.size = Vector3.ONE
-	var extent := Vector3(2.8, 5.2, 2.8)
-	var shade := Color("#68727d")
-	var tint := Color("#d8dbe0")
-	var strength := 3.0
-	var speed := 1.55
-	var distance := 56.0
-	match kind:
-		"kiln":
-			extent = Vector3(4.5,7.2,4.5)
-			shade = Color("#504339")
-			tint = Color("#baa68f")
-			strength = 2.8
-			speed = 1.2
-			distance = 76.0
-		"exhale":
-			extent = Vector3(.68,1.38,.68)
-			shade = Color("#a08c75")
-			tint = Color("#e0d7bc")
-			strength = 0.0
-			speed = 3.3
-			distance = 19.0
-		"incense":
-			extent = Vector3(.64, 2.0, .64)
-			shade = Color("#88808b")
-			tint = Color("#dbd3e2")
-			strength = 2.5
-			speed = 2.0
-			distance = 18.0
-		"campfire", "summit_campfire":
-			extent = Vector3(1.42, 2.65, 1.42)
-			shade = Color("#6f6f74")
-			tint = Color("#c5c3c4")
-			strength = 1.76
-			speed = 1.4
-			distance = 34.0
-			if kind == "summit_campfire":
-				speed = .95
-				distance = 39.0
-	_volume_material = ShaderMaterial.new()
-	_volume_material.shader = VAPOR
-	_volume_material.set_shader_parameter("shade",shade)
-	_volume_material.set_shader_parameter("light_tint",tint)
-	_volume_material.set_shader_parameter("density",strength)
-	_volume_material.set_shader_parameter("rise",speed)
-	_volume_material.set_shader_parameter("view_end",distance)
-	_volume = MeshInstance3D.new()
-	_volume.name = "VaporVolume"
-	_volume.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_volume.mesh = _volume_mesh
-	_volume.material_override = _volume_material
-	_volume.visibility_range_end = distance
-	_volume.scale = extent
-	_volume.position.y = extent.y * .5 - .025
-	add_child(_volume)
-
-
-func _ready() -> void:
-	if _volume_material != null:
-		_volume_material.set_shader_parameter("seed",fposmod(global_position.dot(Vector3(1.37,2.51,.79)),61.0))
-		# Static volumes use the local breeze and only poll eight times a second.
-		_wind_clock = .13
-
-
-func _process(dt: float) -> void:
-	if _volume != null:
-		if kind == "exhale":
-			_exhale_age += dt
-			if _exhale_age >= 2.35:
-				queue_free()
-				return
-			var travel := smoothstep(0.0,1.0,_exhale_age)
-			var swell := lerpf(.22,1.0,travel)
-			_volume.scale = Vector3(.68,1.38,.68)*swell
-			_volume.position.y = .69*swell + _exhale_age*.24
-			var alpha := smoothstep(0.0,.18,_exhale_age)*(1.0-smoothstep(.62,2.35,_exhale_age))
-			_volume_material.set_shader_parameter("density",2.6*alpha)
-		_wind_clock += dt
-		if _wind_clock < .125:
-			return
-		_wind_clock = 0.0
-		var wind = get_node_or_null("/root/Wind")
-		var breeze: Vector3 = wind.at(global_position) if wind else Vector3.ZERO
-		var local_breeze := global_basis.orthonormalized().inverse() * breeze
-		_volume_material.set_shader_parameter("drift", Vector2(local_breeze.x,local_breeze.z).limit_length(3.0)*.087)
+func _process(_dt: float) -> void:
+	if plume != null:
+		set_process(false)
 		return
 	var wind = get_node_or_null("/root/Wind")
 	var w: Vector3 = wind.at(global_position) if wind else Vector3.ZERO

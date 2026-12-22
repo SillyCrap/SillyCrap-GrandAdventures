@@ -41,6 +41,7 @@ var _cruise_speed := 31.0
 var _dwell := 6.0
 var _ride_duration := FLIGHT
 var _can_board := Callable()
+var _open := Callable()               # is that stop open yet, never mind who's asking (nothing: they all are)
 var _berth_offset := Callable()
 
 
@@ -112,6 +113,7 @@ func build_circuit(main_, saddles: PackedVector3Array, landings: PackedVector3Ar
 	_cruise_speed = speed
 	_dwell = dwell
 	_can_board = gate
+	_open = options.get("open", Callable())
 	_berth_offset=motion
 	at_stop = posmod(int(options.get("start_stop", 0)), stops.size())
 	name = "DolphinCircuitFerry"
@@ -320,6 +322,16 @@ func _physics_process(dt: float) -> void:
 		pet.facing = Vector3(forward.x, 0.0, forward.z).normalized()
 	if flying >= 1.0:
 		_land()
+
+
+## Would she take somebody from the saddle at [at], just now? (The berth's lights ask: buildings/berth_signal.gd)
+func boards(at: Vector3) -> bool:
+	return flying < 0.0 and is_physics_processing() and (_circuit or at_stop == 0) and global_position.distance_to(at) < 3.0 and (not _open.is_valid() or _open.call(at_stop))
+
+
+## How long till she's off, if she keeps to a timetable.
+func goes_in() -> float:
+	return maxf(cooldown, 0.0) if _circuit else INF
 
 
 func _wait_at_dock(dt: float) -> void:

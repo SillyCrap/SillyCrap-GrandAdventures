@@ -87,7 +87,7 @@ func build(level:Node)->Node3D:
     "air_leads":[220.,215.,230.,215.],
     "berth_offset":_motion_offset,
     "cruise_speed":CRUISE,"dwell":DWELL,"start_stop":origin,
-    "can_board":_can_board})
+    "can_board":_can_board,"open":_is_open})
   if not is_instance_valid(boat):push_error("Passenger circuit authoring rejected");continue
   boat.name="PassengerDolphin%d"%ferries.size()
   ferries.append(boat)
@@ -98,6 +98,9 @@ func build(level:Node)->Node3D:
  for i in saddles.size():
   var berth:=Transform3D(Basis(Vector3.UP,yaws[i]),saddles[i])*Transform3D(Basis.IDENTITY,Vector3(0,0,-19.0))
   preload("res://scripts/buildings/downdraft.gd").on(self,berth,Vector2(11.0,16.4),0.8,i==2)
+  # Red smoke or green: may you board? (The island bobs, and its post with it.)
+  var isle:Node3D=islands._island_body if i==0 else self
+  preload("res://scripts/buildings/berth_signal.gd").beside(isle,Transform3D(Basis(Vector3.UP,yaws[i]),saddles[i]),{"snow":0.0 if i==2 else 0.6})
  if ferries.size()==2:
   level.ridge.ferry=ferries[0]
   level.gloom.ferry=ferries[1]
@@ -116,14 +119,18 @@ func activate(main:Node)->void:
 func _motion_offset(stop:int)->Vector3:
  return island_harbor.bob_offset() if stop==0 and is_instance_valid(island_harbor) else Vector3.ZERO
 
+func _is_open(from:int)->bool:
+ if from!=1:return true
+ if not is_instance_valid(_main):return false
+ var seen:Array=_main.exploration_map.to_save()
+ return seen.has("mount_gloom") or seen.has("gloom_wharf")
+
 func _can_board(_pet:Node,from:int,_to:int)->bool:
  # Preserve the first discovery of Jadeite Mine and Mount Gloom; the old
  # first ferry was a shortcut to Summit Camp, not straight into Gloom.
  # The volcanic-to-summit service remains available once physically there.
- if from!=1:return true
+ if _is_open(from):return true
  if not is_instance_valid(_main):return false
- var seen:Array=_main.exploration_map.to_save()
- if seen.has("mount_gloom") or seen.has("gloom_wharf"):return true
  if Time.get_ticks_msec()>_discovery_notice_at:
   _discovery_notice_at=Time.get_ticks_msec()+4000
   if _main.has_method("_flash"):_main._flash("Reach Mount Gloom through the Jadeite Mine first.")

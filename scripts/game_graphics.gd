@@ -254,5 +254,6 @@ static func reflection_settings(env: Environment, quality: int) -> void:
 static func material_settings(quality: int) -> void:
 	var light := quality == 1 or (quality == 0 and OS.has_feature("android"))
 	Mats.set_handheld_materials(light)
+	SmokePlume.light = light
 	Terrain.set_handheld_materials(light)
 
