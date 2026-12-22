@@ -21,6 +21,21 @@ For third-party rendering ideas, start with the [shared Godot shader shortlist](
 
 Honey is the central identity and reward of the world. The tarot-card quest system opens the alternate dimensions and introduces the painful superboss challenges; Rider–Waite is its otherworldly atmospheric soul, while Medusa remains the quest giver. Stay true to the silly character personalities: animate each population with actual appropriate rigs and motions, local funny behaviors, environmental gags and honey-themed interactions. Improve visual fidelity and swap weak assets when better project assets exist; make each destination unique, naturally connected, traversable and populated. Push verified source work progressively to main; no new releases until the owner asks.
 
+## Overhaul in progress · Claude · Dec 22
+
+Asked for by the owner. Claimed by Claude; everything is pushed to `main` in small commits as it passes. Please don't work on these at the same time; pick something else from the list, or leave a note here.
+
+| ID | Status | Work | Notes |
+| --- | --- | --- | --- |
+| BUILD-MINUTES | Done | GitHub builds run only on version tags or by hand | Free plan: 2,000 minutes a month, all used by Dec 17, so every build since was refused. Not a code failure. Test locally before pushing. |
+| PERF-02 | In progress | Start-up time, draw calls, memory, far-off townsfolk | Against 86b0137 on the same machine: start-up 10 → 38 s, draws from the plaza 4,681 → 9,174, graphics memory 699 → 1,193 MB. First step: the terrain look-ups (same land, checked by fingerprint). |
+| VOICE-01 | In progress | Narrator, voices and audio | One narrator voice throughout, lines for every new place, voices for the characters. Jui Jui is said "Jew Jew"; the berry guard is **Ja-Wu** ("Jaw-Woo"). |
+| MEDUSA-MOVE | In progress | Medusa and her hut to somewhere else entirely | The hut blocks the rope bridge. Keep the ridge route to Cloud Dock working. |
+| LAND-GAPS | In progress | Places where you can see under the land or have to jump a lip | |
+| UPDATE-FREE | In progress | Update button, and updates for a free public game | No source in public. |
+| INTRO-VIDEO | In progress | The owner's intro video while the world loads, with Skip | **Later: replace the video itself** (the owner's asked for a better one). |
+| MENUS-SAVES | In progress | Better menus and saves; a support (GoFundMe) link | |
+
 ## New gameplay ideas · Dec 20
 
 | ID | Status | Item | Acceptance |

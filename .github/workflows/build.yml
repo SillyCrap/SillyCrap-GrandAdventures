@@ -1,10 +1,13 @@
 name: build
 
+# Only for version tags, or when started by hand from the Actions page. The project is on GitHub's free plan
+# (2,000 build minutes a month): building on every push used the whole of December's by the 17th.
+# Run the tests on your own machine before pushing to main:
+#   godot --headless --path . --fixed-fps 60 --script tests/run_tests.gd
 on:
   push:
-    branches: [main]
     tags: ["v*"]
-  pull_request:
+  workflow_dispatch:
 
 # A new commit supersedes older validation of that same PR or branch.
 concurrency:

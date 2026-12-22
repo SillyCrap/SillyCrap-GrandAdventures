@@ -445,6 +445,15 @@ func ground_y(x: float, z: float) -> float:
 	return lerpf(lerpf(a, b, tx), lerpf(c, e, tx), tz)
 
 
+var _over := {}                      # small square of ground -> the drawn triangles over it (see visual_surface_y)
+var _over_src := PackedVector3Array()
+
+
+static func _touches(box: Rect2, a: Vector3, b: Vector3, c: Vector3) -> bool:
+	return maxf(a.x, maxf(b.x, c.x)) >= box.position.x and minf(a.x, minf(b.x, c.x)) <= box.end.x \
+		and maxf(a.z, maxf(b.z, c.z)) >= box.position.y and minf(a.z, minf(b.z, c.z)) <= box.end.y
+
+
 ## Shoreline builders can seat timber in the rock that is actually drawn. Crag relief
 ## offsets that mesh horizontally, so sample the local triangles, not just the collider grid.
 func visual_surface_y(x: float, z: float, vertices: PackedVector3Array) -> float:
@@ -455,14 +464,28 @@ func visual_surface_y(x: float, z: float, vertices: PackedVector3Array) -> float
 	var step := STEP / SUB
 	var ix := floori((x - X0) / step)
 	var iz := floori((z - Z0) / step)
-	var radius := ceili(1.6 / step) + 1
+	if not is_same(vertices, _over_src):
+		_over_src = vertices
+		_over = {}
+	var cell := Vector2i(ix, iz)
+	var near = _over.get(cell)
+	if near == null:                                             # the few triangles that lie over this little square
+		near = PackedVector3Array()
+		var radius := ceili(1.6 / step) + 1
+		var box := Rect2(X0 + ix * step, Z0 + iz * step, step, step).grow(0.02)
+		for j in range(maxi(0, iz - radius), mini(rd - 1, iz + radius + 1)):
+			for i in range(maxi(0, ix - radius), mini(rw - 1, ix + radius + 1)):
+				var n := j * rw + i
+				var a := vertices[n]; var b := vertices[n + 1]; var c := vertices[n + rw]; var e := vertices[n + rw + 1]
+				if _touches(box, a, b, c):
+					near.append(a); near.append(b); near.append(c)
+				if _touches(box, b, e, c):
+					near.append(b); near.append(e); near.append(c)
+		_over[cell] = near
 	var point := Vector2(x, z)
 	var top := -INF
-	for j in range(maxi(0, iz - radius), mini(rd - 1, iz + radius + 1)):
-		for i in range(maxi(0, ix - radius), mini(rw - 1, ix + radius + 1)):
-			var a := j * rw + i
-			top = maxf(top, _triangle_y(point, vertices[a], vertices[a + 1], vertices[a + rw]))
-			top = maxf(top, _triangle_y(point, vertices[a + 1], vertices[a + rw + 1], vertices[a + rw]))
+	for k in range(0, near.size(), 3):
+		top = maxf(top, _triangle_y(point, near[k], near[k + 1], near[k + 2]))
 	return top if is_finite(top) else ground_y(x, z)
 
 

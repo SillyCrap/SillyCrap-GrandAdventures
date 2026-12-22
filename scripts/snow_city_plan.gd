@@ -142,10 +142,22 @@ static func _footprint(p:Vector2,w:float,d:float,yaw:float)->PackedVector2Array:
   poly.append(p+q.rotated(angle))
  return poly
 
+static var _boxes:Array[Rect2]=[]
+## A street can't be nearer than its bounding box: skip it when that's already too far.
+static func _off(p:Vector2,li:int)->float:
+ if _boxes.is_empty():
+  for line in routes():
+   var r:=Rect2(line[0].x,line[0].z,0.,0.)
+   for v in line:r=r.expand(Vector2(v.x,v.z))
+   _boxes.append(r)
+ var box:=_boxes[li]
+ return p.distance_to(p.clamp(box.position,box.end))-.001
+
 static func nearest(p:Vector2,old_only:=false)->Vector2:
  var best:=Vector2(INF,0.)
  var source:=routes()
  for li in (5 if old_only else source.size()):
+  if _off(p,li)>best.x:continue
   var line:PackedVector3Array=source[li]
   for i in line.size()-1:
    var a:=Vector2(line[i].x,line[i].z);var b:=Vector2(line[i+1].x,line[i+1].z)
@@ -225,6 +237,7 @@ static func ink(p:Vector2)->float:
  var minor:=INF
  var arterial:=INF
  for li in all.size():
+  if _off(p,li)>5.25:continue                                    # (too far to leave a mark)
   var line:PackedVector3Array=all[li]
   var best:=INF
   for i in line.size()-1:

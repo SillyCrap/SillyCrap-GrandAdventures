@@ -96,10 +96,24 @@ static func sample(p: Vector2, route: Array) -> Vector3:
 			best=Vector3(dist,lerpf(a.y,b.y,t),(float(i)+t)/(route.size()-1))
 	return best
 
+## How far [p] is from a route's bounding box: the route itself can't be nearer than that.
+static func _box(route: Array) -> Rect2:
+	var r:=Rect2(route[0].x,route[0].z,0.,0.)
+	for v: Vector3 in route:r=r.expand(Vector2(v.x,v.z))
+	return r
+
+static func _off(p: Vector2, r: Rect2) -> float:
+	return p.distance_to(p.clamp(r.position,r.end))-.001
+
+static var _walks: Array=[]
+
 static func footway(p: Vector2, include_descent: bool=true) -> Vector3:
+	if _walks.is_empty():
+		for route: Array in [SHORE,VISTA_SPUR,SOUTH_PATH,NORTH_PATH,VIEW_WEST]:_walks.append([route,_box(route)])
 	var best:=sample(p,PATH)
-	for route: Array in [SHORE,VISTA_SPUR,SOUTH_PATH,NORTH_PATH,VIEW_WEST]:
-		var test:=sample(p,route)
+	for walk: Array in _walks:
+		if _off(p,walk[1])>best.x:continue
+		var test:=sample(p,walk[0])
 		if test.x<best.x: best=test
 	if include_descent and DESCENT_BOUNDS.has_point(p):
 		var descent:=sample(p,LAKE_DESCENT)
@@ -490,16 +504,23 @@ static func bridge_center_x(z:float) -> float:
 ## paint. Physical slopes and protective footprints remain unchanged.
 ## The verified new through-route is the southern market, bridge and
 ## northern pedestrian tunnel; don't direct players down blocked spurs.
+static var _retired:Array=[]
+static var _kept:Array=[]
 static func retired_road_mask(p:Vector2)->float:
 	if p.x< -91. or p.x> -35. or p.y< -878. or p.y> -755.:return 0.
-	var old_s:Array=[Vector3(-43.,149.,-765.),Vector3(-50.,153.4,-776.),Vector3(-58.,156.55,-784.),Vector3(-65.,159.4,-792.),BRIDGE_SOUTH]
-	var old_n:Array=[BRIDGE_NORTH,Vector3(-67.6,160.73,-842.),Vector3(-59.2,163.6,-851.),Vector3(-49.8,170.,-866.),MARKET.PASSAGE[-1]]
-	var old_gap:=minf(minf(sample(p,old_s).x,sample(p,SOUTH_PATH.slice(2,8)).x),minf(sample(p,old_n).x,sample(p,NORTH_PATH.slice(1,5)).x))
+	if _retired.is_empty():                                      # (worked out once: it's asked a couple of hundred thousand times)
+		var old_s:Array=[Vector3(-43.,149.,-765.),Vector3(-50.,153.4,-776.),Vector3(-58.,156.55,-784.),Vector3(-65.,159.4,-792.),BRIDGE_SOUTH]
+		var old_n:Array=[BRIDGE_NORTH,Vector3(-67.6,160.73,-842.),Vector3(-59.2,163.6,-851.),Vector3(-49.8,170.,-866.),MARKET.PASSAGE[-1]]
+		for route:Array in [old_s,SOUTH_PATH.slice(2,8),old_n,NORTH_PATH.slice(1,5)]:_retired.append([route,_box(route)])
+		for route:Array in [SOUTH_PATH.slice(0,2),MARKET.SOUTH_JOIN[0],MARKET.SOUTH_JOIN[1],MARKET.NORTH_JOIN[0],MARKET.NORTH_JOIN[1],MARKET.sidewalk(0),MARKET.sidewalk(4),NORTH_PATH.slice(4,8),LAKE_DESCENT]:_kept.append([route,_box(route)])
+	var old_gap:=6.01                                            # (past 6 it makes no difference)
+	for it:Array in _retired:
+		if _off(p,it[1])<old_gap:old_gap=minf(old_gap,sample(p,it[0]).x)
 	var retired:=1.-smoothstep(3.2,6.0,old_gap)
 	if retired<.001:return 0.
-	var keep:=INF
-	for route:Array in [SOUTH_PATH.slice(0,2),MARKET.SOUTH_JOIN[0],MARKET.SOUTH_JOIN[1],MARKET.NORTH_JOIN[0],MARKET.NORTH_JOIN[1],MARKET.sidewalk(0),MARKET.sidewalk(4),NORTH_PATH.slice(4,8),LAKE_DESCENT]:
-		keep=minf(keep,sample(p,route).x)
+	var keep:=5.41                                               # (nor past 5.4 here)
+	for it:Array in _kept:
+		if _off(p,it[1])<keep:keep=minf(keep,sample(p,it[0]).x)
 	retired*=smoothstep(2.8,5.4,keep)
 	var deck_range:=smoothstep(5.0,8.0,p.distance_to(Vector2(BRIDGE_SOUTH.x,BRIDGE_SOUTH.z)))*smoothstep(5.0,8.0,p.distance_to(Vector2(BRIDGE_NORTH.x,BRIDGE_NORTH.z)))
 	return retired*deck_range
