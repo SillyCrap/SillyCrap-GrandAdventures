@@ -85,3 +85,7 @@ The first 23 rows follow the core map pins; the rest are named districts and sid
 | Bubble World | **Pinball Post:** use bubble bounces to deliver a letter to a cloud mailbox. | **The Rainbow That Went Out:** bounce through three dim cloud pockets to return their color. | **Find the Cloudlings:** track giggles through the giant bubble; the quest never strands anyone or extends the original five-minute visit. |
 
 Each prototype should have a specific item or local mechanic, a visible payoff on return, and either gold, a useful honey item, or a lasting change in the area. Do not introduce compulsory escort quests on travel routes. Use the SQ references rather than creating duplicate objectives. For the first location trio, prototype **Lantern Town**: a low-stakes balloon rally, a creepy lookout mystery, and a search where kids come home to the same plaza.
+
+
+### Medusa’s Tarot rewards (owner update, Dec 21)
+Medusa’s quests are the entry point to Tarot progression. Upon completing a designated quest, the player earns the corresponding Tarot card, which acts as a key to a unique alternate dimension anchored at an existing world location. The dimension has a superboss with a Honey Pot reward required for completing the game. The sample Medusa quests above are candidate ideas, not locked card assignments. Final card art, names, quests, portal locations, boss designs and pot requirements are pending the owner’s uploads. Preserve the Medusa’s Hollow/Hidden Shrine distinction. See [Tarot progression](medusa-tarot-dimensions.md).

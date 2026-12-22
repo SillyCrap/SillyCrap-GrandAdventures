@@ -31,8 +31,11 @@ delighted.
 3. **Cheeks** harass you. Shake them off, or get Belton to punch them away.
 4. Short on honey? **Buy it** in town with gold.
 5. Help the townsfolk (Casey, Alf, Carl) for gold, honey or **map pieces**.
-6. Put the **map** together and the **bear's cave** opens.
-7. **Bear fight**, using honey. Win, and the bee queen celebrates.
+6. Find **Medusa** in her hidden hollow and complete Tarot quests. Each earned card is a key to an alternate dimension at a different location.
+7. Defeat each alternate-dimension **superboss** to obtain additional Honey Pots that are required to complete the game. The number and exact endgame gate are not decided yet.
+8. Put the **map** together to open the **bear's cave**; meet the endgame's Honey Pot requirements and fight the bear. Win, and the bee queen celebrates.
+
+See [Medusa's Tarot progression](docs/medusa-tarot-dimensions.md) for the owner-approved structure and pending card art.
 
 ## Moves (built)
 - Jump, Stiffles' second jump, and bouncing off each other's backs (squish!).
