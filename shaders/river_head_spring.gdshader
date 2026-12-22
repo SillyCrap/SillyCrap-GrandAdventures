@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, blend_mix, depth_draw_always;
 uniform vec2 upwell;
 varying vec3 at;
+#include "res://shaders/liquid_rings.gdshaderinc"
 float h(vec2 p) {
 	vec3 q=fract(vec3(p.xyx)*.1031);
 	q+=dot(q,q.yzx+33.33);
@@ -42,6 +43,10 @@ void fragment() {
 	EMISSION=vec3(.077,.16,.17)*caustic*.15+vec3(.51,.63,.69)*foam*.073;
 	vec2 tilts=vec2(cos(w.x*4.5+w.y*2.05+TIME*1.6),cos(w.y*5.2-w.x*.95-TIME*.82))*.045;
 	tilts+=(w-upwell)/max(radius,.12)*ring*agitation*.075;
+	vec3 stirred=ripples(w)*(1.0-COLOR.g*.7);
+	tilts-=clamp(stirred.yz,-.5,.5)*1.15;
+	foam=max(foam,smoothstep(.025,.085,stirred.x)*.62);
+	ALBEDO=mix(ALBEDO*(1.0+clamp(stirred.x*4.0,-.25,.25)),vec3(.84,.93,.96),smoothstep(.025,.085,stirred.x)*.5);
 	NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(tilts.x,0.,tilts.y,0.)).xyz);
 	ROUGHNESS=mix(.19,.66,foam);
 	SPECULAR=mix(.49,.24,foam);

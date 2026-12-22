@@ -11,6 +11,7 @@ const POOL_SHADER := """
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx, depth_draw_always;
 #include "res://shaders/world_honey_optics.gdshaderinc"
+#include "res://shaders/liquid_rings.gdshaderinc"
 uniform sampler2D honey_scene : hint_screen_texture, filter_linear, repeat_disable;
 uniform sampler2D ripple_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 cave_anchor = vec3(-181.0,-58.5,-204.0);
@@ -58,7 +59,7 @@ void vertex() {
 	thick=COLOR.r;
 	shore=COLOR.g;
 	float body=1.0-smoothstep(0.72,0.995,shore);
-	float rise=swell(world_p.xz,local_p,TIME+phase)*body*0.86;
+	float rise=(swell(world_p.xz,local_p,TIME+phase)*0.86+dents(world_p.xz).x)*body;
 	VERTEX.y+=rise;
 	world_p.y+=rise;
 }
@@ -69,6 +70,10 @@ void fragment() {
 	float height=swell(p,local_p,t);
 	vec2 gx=vec2(0.046,0.0); vec2 gz=vec2(0.0,0.046);
 	vec2 slope=vec2(swell(p+gx,local_p+gx,t)-height,swell(p+gz,local_p+gz,t)-height)*17.0;
+	// Everybody who wades: a dent each step, slow to close.
+	vec3 dent=dents(p);
+	slope+=dent.yz;
+	height+=dent.x;
 	vec2 rot=vec2(p.x*0.89+p.y*0.455,p.y*0.89-p.x*0.455);
 	vec2 wave1=texture(ripple_normal,rot*0.69+vec2(-t*0.025,t*0.012)).rg*2.0-1.0;
 	vec2 wave2=texture(ripple_normal,p*1.37+vec2(t*0.018,-t*0.023)).rg*2.0-1.0;
@@ -286,6 +291,7 @@ static func _bounce(parent: Node3D, at: Vector3, tint: Color, energy: float, rad
 static func set_pool(mesh: MeshInstance3D, role: int, seed: int) -> void:
 	if _pool == null:
 		_pool = _material(POOL_SHADER)
+		Liquid.tell(_pool)
 	_pool.set_shader_parameter("cave_anchor",Valley.CAVE)
 	mesh.material_override=_pool
 	mesh.set_instance_shader_parameter("role",float(role))

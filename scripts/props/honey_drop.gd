@@ -24,10 +24,7 @@ func build(at: Vector3, persistent_id := "") -> HoneyDrop:
 	var col := CollisionShape3D.new(); var s := SphereShape3D.new(); s.radius = 0.55
 	col.shape = s
 	add_child(col)
-	blob = MeshInstance3D.new()
-	var sm := SphereMesh.new(); sm.radius = 0.2; sm.height = 0.34
-	sm.material = Mats.honey()
-	blob.mesh = sm
+	blob = Liquid.blob(0.2)
 	add_child(blob)
 	var glow := OmniLight3D.new(); glow.light_color = Color(1.0, 0.7, 0.2); glow.light_energy = 0.35; glow.omni_range = 2.1
 	add_child(glow)
@@ -43,7 +40,7 @@ func pop(dir: Vector3) -> void:
 	var tw := create_tween()
 	tw.tween_property(self, "position", position.lerp(to, 0.5) + Vector3.UP * 0.8, 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tw.tween_property(self, "position", to, 0.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	tw.tween_callback(func(): base_y = position.y; landing = false)
+	tw.tween_callback(func(): base_y = position.y; landing = false; Liquid.puddle(get_parent(), global_position, 0.32, 20.0))
 
 
 func _process(dt: float) -> void:

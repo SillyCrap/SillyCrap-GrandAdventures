@@ -1,0 +1,34 @@
+# Honey and water
+
+One tool, `Liquid` (liquid.gd), for any honey or water you want somewhere. It draws it, makes it move, and makes it notice people.
+
+```gdscript
+add_child(Liquid.pool({"kind": "honey", "radius": 2.4, "at": Vector3(3, 0, 1)}))   # a fat puddle on the ground
+add_child(Liquid.pool({"kind": "water", "outline": points, "at": top}))            # filling a hollow you've made: "at" is the top of it
+add_child(Liquid.drips([Vector3(0, 3, 0)], 0.0, "honey"))                          # from each point down to that height
+add_child(Liquid.ooze(a, b, 1.2, Vector3.BACK, 0.0))                               # over the edge from a to b, in tongues up to 1.2 m, facing BACK, dripping to 0.0
+add_child(Liquid.pour(Vector3(0, 3, 0), 0.4))                                      # a rope of honey, and the coils it lands in
+add_child(Liquid.blob(0.2))                                                        # a wobbling lump
+Liquid.puddle(parent, where, 0.7, 30.0)                                            # spilt: spreads, stays sticky for 30 s, soaks away
+Liquid.splash(where, 0.6, "water")                                                 # something's gone in (0..1)
+```
+
+| `pool` option | what it does |
+|---|---|
+| `kind` | `"honey"` or `"water"` |
+| `radius` or `outline` | round (and a bit lumpy: `ragged`), or your own shape in x, z |
+| `deep` | how high honey stands up off the ground |
+| `filled` | honey that fills something, level with `at`, with no fat edge |
+| `seed` | same number, same shape |
+
+**What it does by itself.** Anybody in the groups `pet` or `folk` who walks into a pool is slowed (honey more than water), leaves dents or rings,
+pulls strings of honey up with their feet, and splashes if they jump in. Drips leave a mark where they land.
+
+**Honey or water that's made some other way** (a river, the bog):
+
+- `Liquid.sea(node, func(at): return ["honey", how_high_its_top_is] if it_is_there else [])` makes it notice people.
+- `#include "res://shaders/liquid_rings.gdshaderinc"` in its shader, use `ripples(world.xz)` (water) or `dents(world.xz)` (honey), each giving
+  height and slope, and call `Liquid.tell(its_material)` once. High Lake, the river spring, the swamp puddles, the land tool's rivers and the
+  honey bog do this.
+
+Test: `godot --headless --path . --script res://tests/liquid_qa.gd`

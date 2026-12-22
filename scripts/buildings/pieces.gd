@@ -810,7 +810,7 @@ static func _hanging_chime(s, _size: Vector3, _r, look) -> void:
 
 
 ## Over the door: the box is the board's size.
-static func _sign_board(s, size: Vector3, _r, _look) -> void:
+static func _sign_board(s, size: Vector3, _r, look) -> void:
 	var was: Transform3D = s.at
 	s.at = was * Transform3D(Basis(Vector3.RIGHT, 0.16), Vector3.ZERO)
 	s.stand(Vector3(size.x, size.y, 0.07), Vector3.ZERO, "sign")
@@ -819,6 +819,7 @@ static func _sign_board(s, size: Vector3, _r, _look) -> void:
 			s.stand(Vector3(0.07, size.y + 0.1, 0.12), Vector3(k * size.x * 0.5, -0.05, 0), "gold")
 			s.box(Vector3(size.x + 0.07, 0.07, 0.12), Vector3(0, size.y * (0.5 + 0.5 * k), 0), "gold")
 	s.socket("sign", Vector3(0, size.y * 0.5, 0.06))
+	if look.get("trade", "") == "honey": s.socket("drip_from", Vector3(-size.x * 0.47, 0.02, 0.055)); s.socket("drip_to", Vector3(size.x * 0.47, 0.02, 0.055))      # (it runs over the bottom of the board)
 	s.at = was
 
 

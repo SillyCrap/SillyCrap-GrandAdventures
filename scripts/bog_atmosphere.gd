@@ -31,7 +31,9 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx, cull_back, depth_draw_always;
 #include "res://shaders/world_honey_optics.gdshaderinc"
 uniform sampler2D honey_scene : hint_screen_texture, filter_linear, repeat_disable;
+#include "res://shaders/liquid_rings.gdshaderinc"
 instance uniform float seed = 0.0;
+varying highp vec2 where;
 varying vec2 ground_xy;
 varying float bank;
 varying float basin;
@@ -43,7 +45,8 @@ void vertex() {
 	basin = COLOR.r;
 	shallows = COLOR.b;
 	float h = swell(ground_xy + vec2(seed * 0.23), TIME);
-	VERTEX.y += h * 0.048 * (1.0 - smoothstep(0.73, 1.0, bank));
+	where = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+	VERTEX.y += (h * 0.048 + dents(where).x) * (1.0 - smoothstep(0.73, 1.0, bank));
 }
 void fragment() {
 	vec2 p = ground_xy + vec2(seed * 0.23);
@@ -55,6 +58,10 @@ void fragment() {
 	vec2 da = vec2(1.12,0.87+0.3819*cos(p.y*0.57-t*0.11));
 	vec2 db = vec2(0.53+0.3074*cos(p.x*0.58+t*0.15),-1.16);
 	vec2 slope = (cos(a)*(0.51+0.11*cos(b))*da - sin(b)*(0.38+0.11*sin(a))*db)*0.071;
+	// Whoever's been through it: scripts/liquid/liquid.gd.
+	vec3 dent = dents(where);
+	slope += dent.yz;
+	h += dent.x * 1.6;
 	float calm_edge = 1.0 - smoothstep(0.72, 0.99, bank);
 	vec3 perturb = (VIEW_MATRIX * vec4(-slope.x * calm_edge, 0.0, -slope.y * calm_edge, 0.0)).xyz;
 	NORMAL = normalize(NORMAL + perturb);
@@ -334,6 +341,7 @@ static var _mist_finish: ShaderMaterial
 static func pool_material() -> ShaderMaterial:
 	if _pool_finish == null:
 		_pool_finish = _material(POOL_SHADER)
+		Liquid.tell(_pool_finish)
 	return _pool_finish
 
 

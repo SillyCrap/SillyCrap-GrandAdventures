@@ -5,6 +5,7 @@ uniform float whitewater_gain = 1.0;
 uniform float meltwater_curtain : hint_range(0.0,1.0) = 0.0;
 uniform vec4 lower_spill = vec4(-1e4, -1e4, 0.0, 0.0); // crest xz, crest and receiver Y
 varying vec3 at;
+#include "res://shaders/liquid_rings.gdshaderinc"
 float h(vec2 p) {
 	vec3 q=fract(vec3(p.xyx)*.1031);
 	q+=dot(q,q.yzx+33.33);
@@ -83,6 +84,10 @@ void fragment() {
 	float quiet=mix(.012,.045,drift);
 	vec2 tilts=vec2(cos(along)*.72+cos(cross_wake)*.23,sin(cross_wake)*.55+sin(along)*.33)*quiet;
 	tilts+=(w-upwell)/max(radius,.12)*ring*agitation*.047;
+	vec3 stirred=ripples(w)*(1.0-COLOR.g*.7);
+	tilts-=clamp(stirred.yz,-.5,.5)*1.15;
+	foam=max(foam,smoothstep(.025,.085,stirred.x)*.62);
+	ALBEDO=mix(ALBEDO*(1.0+clamp(stirred.x*4.0,-.25,.25)),vec3(.84,.93,.96),smoothstep(.025,.085,stirred.x)*.5);
 	NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(tilts.x,0.,tilts.y,0.)).xyz);
 	ROUGHNESS=mix(.25+drift*.09,.66,foam);
 	SPECULAR=mix(.37,.24,foam);

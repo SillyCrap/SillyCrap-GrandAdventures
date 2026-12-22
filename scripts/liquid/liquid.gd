@@ -4,6 +4,7 @@ class_name Liquid extends Node
 ##
 ##   add_child(Liquid.pool({"kind": "honey", "radius": 2.4, "at": Vector3(3, 0, 1)}))     or "outline": PackedVector2Array([...]); "deep" 0.5
 ##   add_child(Liquid.drips([Vector3(0, 3, 0), ...], 0.0, "honey"))                        from each of these down to that height
+##   add_child(Liquid.ooze(a, b, 1.2, Vector3.BACK, 0.0))                                  come over the edge from a to b, hanging down in tongues
 ##   add_child(Liquid.pour(Vector3(0, 3, 0), 0.4))                                         a rope of honey, and the heap it makes
 ##   Liquid.splash(where, how hard 0..1, "water")                                          something's gone in
 ##   Liquid.wade(who, how deep, "water", level, dt)                                        every tick, for somebody who's in it (pools do it for you)
@@ -17,8 +18,9 @@ static var _paints := {}
 static var _told: Array[ShaderMaterial] = []
 var rings := PackedVector4Array()
 var now := 0.0
-var _next := 0
-var _count := 0
+var _live: Array[Vector4] = []
+var _count := 0                          # (how many there have been)
+var seas := []                            # [node, func(at) -> [kind, how high its top is] or []]: honey and water the game already had
 var _changed := false
 var steps := {}                           # who -> [how far since the last step, which foot, was in the air, fell how fast, the last time]
 var strings := []                         # [who, where on them, where it's stuck, how long since it snapped, how fat, how old, which way it last went]
@@ -31,6 +33,13 @@ static func one() -> Node:
 	return _me
 
 
+static func _sfx() -> Node: return (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Sfx")
+
+
+## Honey or water that's already there some other way: [where] is asked about everybody's feet, and says ["honey", how high its top is], or [].
+static func sea(who: Node, where: Callable) -> void: one().seas.append([who, where])
+
+
 static func tell(m: ShaderMaterial) -> void: one(); if not m in _told: _told.append(m); _me._changed = true
 
 
@@ -39,20 +48,26 @@ func _init() -> void: rings.resize(MOST); process_priority = 5
 
 ## A ring in water, or a dent in honey, [hard] about 0.02 (a drop) to 0.3 (a yak).
 static func ring(where: Vector3, hard: float) -> void:
-	var me = one(); me.rings[me._next] = Vector4(where.x, where.z, me.now, hard); me._next = (me._next + 1) % MOST; me._count = mini(me._count + 1, MOST); me._changed = true
+	var me = one(); me._live.append(Vector4(where.x, where.z, me.now, hard)); me._count += 1; me._changed = true
+	if me._live.size() > MOST: me._live.pop_front()
 
 
 func _process(dt: float) -> void:
 	now = fposmod(now + dt, 3600.0); RenderingServer.global_shader_parameter_set("liquid_now", now)
+	while not _live.is_empty() and fposmod(now - _live[0].z, 3600.0) > 7.0: _live.pop_front(); _changed = true
 	if _changed:
-		_changed = false
-		for m in _told: m.set_shader_parameter("rings", rings); m.set_shader_parameter("ringing", _count)
+		_changed = false; var where := Vector4(INF, INF, -INF, -INF)
+		for i in _live.size(): var q := _live[i]; rings[i] = q; where = Vector4(minf(where.x, q.x), minf(where.y, q.y), maxf(where.z, q.x), maxf(where.w, q.y))
+		for m in _told:
+			m.set_shader_parameter("wet_count", _live.size())
+			if not _live.is_empty(): m.set_shader_parameter("wet_rings", rings); m.set_shader_parameter("wet_where", where)
 	if not strings.is_empty(): _pull(dt)
 
 
 func _physics_process(dt: float) -> void:
 	var pools := get_tree().get_nodes_in_group("liquid_pool")
-	if pools.is_empty(): return
+	seas = seas.filter(func(s): return is_instance_valid(s[0]))
+	if pools.is_empty() and seas.is_empty(): return
 	for p in get_tree().get_nodes_in_group("pet") + get_tree().get_nodes_in_group("folk"):
 		if not p is CharacterBody3D or not p.is_visible_in_tree(): continue
 		var here := false
@@ -60,7 +75,11 @@ func _physics_process(dt: float) -> void:
 			var at: Vector3 = pool.to_local(p.global_position)
 			if absf(at.y) > 2.5 or at.length() > pool.get_meta("reach") + 0.5: continue
 			var into: float = pool.get_meta("level") - at.y
-			if into > -0.12 and Geometry2D.is_point_in_polygon(Vector2(at.x, at.z), pool.get_meta("outline")): here = true; wade(p, maxf(into, 0.06), pool.get_meta("kind"), pool.global_position.y + pool.get_meta("level"), dt); break
+			if into > -0.12 and Geometry2D.is_point_in_polygon(Vector2(at.x, at.z), pool.get_meta("outline")): here = true; wade(p, maxf(into, 0.06), pool.get_meta("kind"), pool.to_global(Vector3(at.x, pool.get_meta("level"), at.z)).y, dt); break
+		if not here:
+			for s in seas:
+				var q: Array = s[1].call(p.global_position)
+				if not q.is_empty() and q[1] - p.global_position.y > -0.12: here = true; wade(p, maxf(q[1] - p.global_position.y, 0.06), q[0], q[1], dt, false); break
 		if not here and steps.has(p) and now - steps[p][4] > 0.1: _out(p)
 
 
@@ -69,10 +88,10 @@ func _physics_process(dt: float) -> void:
 static func _tall(p: Node) -> float: return p.body_h if "body_h" in p else p.height if "height" in p else 1.2
 
 
-static func wade(p: CharacterBody3D, deep: float, kind: String, level: float, dt: float) -> void:
+static func wade(p: CharacterBody3D, deep: float, kind: String, level: float, dt: float, drags := true) -> void:
 	var me = one(); var tall := _tall(p)
 	if not me.steps.has(p): me.steps[p] = [9.0, false, true, minf(p.velocity.y, 0.0), me.now]; p.tree_exited.connect(func(): me.steps.erase(p), CONNECT_ONE_SHOT)
-	var s: Array = me.steps[p]; var v := p.velocity; var flat := Vector2(v.x, v.z); var at := Vector3(p.global_position.x, level, p.global_position.z); var sticky := kind == "honey"; s[4] = me.now; p.set_meta(&"wading", 1.0 - (0.62 if sticky else 0.42) * smoothstep(0.0, tall * 0.45, deep + (0.10 if sticky else 0.0)))
+	var s: Array = me.steps[p]; var v := p.velocity; var flat := Vector2(v.x, v.z); var at := Vector3(p.global_position.x, level, p.global_position.z); var sticky := kind == "honey"; s[4] = me.now; p.set_meta(&"wading", 1.0 - (0.62 if sticky else 0.42) * smoothstep(0.0, tall * 0.45, deep + (0.10 if sticky else 0.0)) if drags else 1.0)
 	if not p.is_on_floor() and v.y < -0.5: s[2] = true; s[3] = minf(s[3], v.y); return
 	if s[2]:
 		s[2] = false; var hard := clampf(-s[3] / 13.0, 0.0, 1.0); s[3] = 0.0
@@ -80,7 +99,7 @@ static func wade(p: CharacterBody3D, deep: float, kind: String, level: float, dt
 	if v.y > 1.5 and sticky and s[0] > 0.2: s[0] = 0.0; for i in 3: me._stick(p, at + Vector3(randf_range(-0.25, 0.25), 0, randf_range(-0.25, 0.25)) * tall, tall)      # (jumping out of it)
 	s[0] += flat.length() * dt
 	if s[0] < tall * (0.40 if sticky else 0.30): return
-	s[0] = 0.0; s[1] = not s[1]; var ahead := flat.normalized(); var foot := at + Vector3(ahead.y, 0, -ahead.x) * tall * (0.13 if s[1] else -0.13); ring(foot, clampf(0.05 * tall, 0.03, 0.12) * (1.6 if sticky else 0.6 + 0.12 * flat.length())); var sfx = me.get_tree().root.get_node_or_null("Sfx")
+	s[0] = 0.0; s[1] = not s[1]; var ahead := flat.normalized(); var foot := at + Vector3(ahead.y, 0, -ahead.x) * tall * (0.13 if s[1] else -0.13); ring(foot, clampf(0.05 * tall, 0.03, 0.12) * (1.6 if sticky else 0.6 + 0.12 * flat.length())); var sfx = _sfx()
 	if sticky:
 		me._stick(p, foot, tall); if sfx: sfx.play("squish", foot, -13.0, randf_range(0.5, 0.68))
 	else:
@@ -96,7 +115,7 @@ func _out(p: Node) -> void:
 
 func _stick(p: Node3D, foot: Vector3, tall: float) -> void:
 	if strings.size() >= STRINGS: strings.pop_front()
-	strings.append([p, p.to_local(foot + Vector3.UP * 0.05), foot, 0.0, clampf(0.022 * tall, 0.012, 0.045) * randf_range(0.7, 1.2), 0.0, Vector3.UP * 0.05])
+	strings.append([p, p.to_local(foot + Vector3.UP * 0.07) * Vector3(0.55, 1.0, 0.55), foot, 0.0, clampf(0.022 * tall, 0.012, 0.045) * randf_range(0.7, 1.2), 0.0, Vector3.UP * 0.05])
 
 
 func _pull(dt: float) -> void:
@@ -118,11 +137,11 @@ func _pull(dt: float) -> void:
 # ---------------------------------------------------------------- splashes
 
 static func splash(where: Vector3, hard: float, kind := "water") -> void:
-	var me = one(); ring(where, 0.05 + 0.22 * hard); me._burst(where, hard, kind); var sfx = me.get_tree().root.get_node_or_null("Sfx") if me.is_inside_tree() else null
+	var me = one(); ring(where, 0.05 + 0.22 * hard); me._burst(where, hard, kind); var sfx = _sfx()
 	if kind == "honey":
 		if sfx: sfx.play("squish", where, -7.0 + 5.0 * hard, 0.55)
 	else:
-		me.get_tree().create_timer(0.16).timeout.connect(func(): ring(where, 0.04 + 0.10 * hard))      # (what it throws up comes down again)
+		(Engine.get_main_loop() as SceneTree).create_timer(0.16).timeout.connect(func(): ring(where, 0.04 + 0.10 * hard))      # (what it throws up comes down again)
 		if sfx: sfx.play("plop", where, -8.0 + 8.0 * hard, 1.05 - 0.4 * hard)
 
 
@@ -167,7 +186,7 @@ static func pool(o := {}) -> Node3D:
 	var put := func(t: float, i: int) -> void:
 		var p := mid.lerp(line[i], t); var edge := 1.0 - t; var y := high; var n_ := Vector3.UP; var out := (line[i] - mid).normalized()
 		if not filled: var lip := clampf(edge * (line[i] - mid).length() / maxf(high * 1.3, 0.01), 0.0, 1.0); y = high * sqrt(maxf(1.0 - pow(1.0 - lip, 2.0), 0.0)) - 0.015; n_ = Vector3(out.x * (1.0 - lip) * 1.2, 0.08 + lip, out.y * (1.0 - lip) * 1.2).normalized()
-		st.set_color(Color(0.0, 0.0, smoothstep(0.80, 1.0, t), 1.0 - t * t * 0.9)); st.set_uv(p); st.set_normal(n_); st.add_vertex(Vector3(p.x, y, p.y))
+		st.set_color(Color(0.0, 0.0 if filled or not honey else 1.0, smoothstep(0.80, 1.0, t), 1.0 - t * t * 0.9)); st.set_uv(p); st.set_normal(n_); st.add_vertex(Vector3(p.x, y, p.y))
 	put.call(0.0, 0); for t in across: for i in n: put.call(t, i)
 	for i in n: st.add_index(0); st.add_index(1 + i if _turns(line) else 1 + (i + 1) % n); st.add_index(1 + (i + 1) % n if _turns(line) else 1 + i)
 	for j in across.size() - 1:
@@ -176,6 +195,62 @@ static func pool(o := {}) -> Node3D:
 
 
 static func _turns(line: PackedVector2Array) -> bool: return not Geometry2D.is_polygon_clockwise(line)
+
+
+## Honey that's come over an edge: from [a] to [b] along it, down at most [far], in tongues of different lengths, against whatever's
+## behind (away from [out]). The longest ones drip, down to [ground] (leave it out if there's nothing below for it to land on).
+static func ooze(a: Vector3, b: Vector3, far: float, out: Vector3, ground := INF, seed_ := 1, thick := 0.09) -> Node3D:
+	var r := RandomNumberGenerator.new(); r.seed = seed_; var node := Node3D.new(); node.name = "HoneyOoze"; var long := a.distance_to(b); var along := (b - a) / maxf(long, 0.001); out = (out - along * out.dot(along)); out.y = 0.0; out = out.normalized(); var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var tongues := []; var x := r.randf_range(0.0, 0.12)
+	while x < long:
+		var w := r.randf_range(0.07, 0.17) * (1.0 + 0.25 * far); var l := far * (0.12 + 0.6 * pow(r.randf(), 1.8))
+		if r.randf() < 0.24: l = far * r.randf_range(0.85, 1.0)
+		tongues.append([x + w * 0.6, w, l]); x += w * r.randf_range(1.1, 2.2)
+	var inside := tongues.filter(func(t): return t[0] + t[1] < long)      # (one of them goes all the way)
+	(inside if not inside.is_empty() else tongues)[r.randi() % maxi(inside.size(), 1)][2] = far
+	var cols := clampi(int(long / 0.035), 8, 260); const LIP := 4; const ROWS := 18; var tall := PackedFloat32Array(); var full := PackedFloat32Array()      # (how far down each column goes, how full it is)
+	for i in cols + 1:
+		var u := long * i / cols; var l := 0.09 + 0.04 * sin(u * 7.0 + seed_); var f := 0.45
+		for t in tongues:
+			var q: float = absf(u - t[0]) / t[1]
+			if q < 1.0: var c := sqrt(1.0 - q * q); l = maxf(l, t[2] * pow(c, 0.7)); f = maxf(f, 0.35 + 0.65 * c)
+		tall.append(l * minf(1.0, sqrt(minf(u, long - u) / 0.12 + 0.03))); full.append(f)
+	for k in 2:
+		for i in range(1, cols): tall[i] = (tall[i - 1] + tall[i] * 2.0 + tall[i + 1]) / 4.0; full[i] = (full[i - 1] + full[i] * 2.0 + full[i + 1]) / 4.0
+	var at := PackedVector3Array(); var bodies := PackedFloat32Array(); var wide := cols + 1
+	for j in ROWS + 1:
+		for i in wide:
+			var u := long * i / cols; var t := maxf(j - LIP, 0.0) / (ROWS - LIP); var y := tall[i] * t; var low := smoothstep(0.02, 0.30, y); var ends := minf(1.0, sqrt(minf(u, long - u) / 0.06 + 0.02)); var body := thick * lerpf(0.55 + 0.25 * full[i], full[i], low) * ends * (1.0 + 0.7 * exp(-pow((tall[i] - y - thick * 1.1) / (thick * 1.2), 2.0)) * smoothstep(0.15, 0.4, tall[i])) * sqrt(maxf(1.0 - pow(maxf(t - 0.80, 0.0) / 0.20, 2.0), 0.0)); var p := a + along * u
+			if j < LIP: p += [out * -0.24 + Vector3.DOWN * 0.01, out * -0.17 + Vector3.UP * body * 0.75, out * -0.05 + Vector3.UP * body, out * body * 0.6 + Vector3.UP * body * 0.72][j]
+			else: p += out * body - Vector3.UP * y
+			at.append(p); bodies.append(body)
+	for j in ROWS + 1:
+		for i in wide: var k := j * wide + i; var n := (at[k + 1 if i < cols else k] - at[k - 1 if i > 0 else k]).cross(at[k - wide if j > 0 else k] - at[k + wide if j < ROWS else k]).normalized(); st.set_uv(Vector2(long * i / cols, maxf(a.y - at[k].y, 0.0))); st.set_uv2(Vector2(float(j) / ROWS, 1.0 - full[i])); st.set_color(Color(1, 1, 1, bodies[k] / 0.09)); st.set_normal(n); st.set_tangent(Plane(along, 1.0)); st.add_vertex(at[k])
+	for j in ROWS: for i in cols: var k := j * wide + i; for q in [k, k + wide, k + 1, k + 1, k + wide, k + wide + 1]: st.add_index(q)
+	var m := MeshInstance3D.new(); m.mesh = st.commit(); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not _paints.has("ooze"): var paint_ := ShaderMaterial.new(); paint_.shader = load("res://shaders/honey_ooze.gdshader"); _paints["ooze"] = paint_
+	m.material_override = _paints["ooze"]; m.visibility_range_end = 60.0; node.add_child(m)
+	if ground != INF:
+		var ends_ := []; for t in tongues: if t[2] > far * 0.55 and t[0] < long: ends_.append(a + along * t[0] + out * thick * 0.6 + Vector3.DOWN * (t[2] * 0.93 - 0.07))
+		ends_ = ends_.filter(func(e): return e.y > ground + 0.2)
+		if not ends_.is_empty(): node.add_child(drips(ends_, ground, "honey", seed_))
+	one(); return node
+
+
+## A lump of it: it wobbles and sags. [size] is its radius.
+static func blob(size: float) -> MeshInstance3D:
+	var m := MeshInstance3D.new(); var ball := SphereMesh.new(); ball.radius = size; ball.height = size * 2.0; ball.radial_segments = 20; ball.rings = 12; m.mesh = ball
+	if not _paints.has("blob"): var p := ShaderMaterial.new(); p.shader = load("res://shaders/honey_blob.gdshader"); _paints["blob"] = p
+	m.material_override = _paints["blob"]; m.set_instance_shader_parameter("size", size); one(); return m
+
+
+## Honey spilt on whatever's under [where]: it spreads, lies there being sticky for [lasts] seconds, and soaks away.
+static func puddle(parent: Node3D, where: Vector3, radius := 0.7, lasts := 30.0, not_: Array[RID] = []) -> Node3D:
+	if not parent.is_inside_tree(): return null
+	var hit := parent.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(where + Vector3.UP * 0.5, where + Vector3.DOWN * 4.0, 1, not_))
+	if hit.is_empty() or hit.normal.y < 0.7: return null
+	var old := parent.get_tree().get_nodes_in_group("honey_puddle"); if old.size() >= 6: old[0].remove_from_group("honey_puddle"); old[0].queue_free()
+	var p := pool({"kind": "honey", "radius": radius, "deep": clampf(radius * 0.11, 0.04, 0.12), "ragged": 0.3, "seed": randi() % 1000}); p.add_to_group("honey_puddle"); parent.add_child(p); var up: Vector3 = hit.normal; var side := up.cross(Vector3.BACK).normalized(); var turned := Basis(side, up, side.cross(up)); p.global_transform = Transform3D(turned.scaled_local(Vector3(0.25, 1.4, 0.25)), hit.position); var t := p.create_tween()
+	t.tween_property(p, "scale", Vector3.ONE, 1.8).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT); t.tween_interval(lasts); t.tween_property(p, "scale", Vector3(0.7, 0.05, 0.7), 5.0).set_trans(Tween.TRANS_SINE); t.tween_callback(p.queue_free); return p
 
 
 ## Drips from each of [from] down to [to].
@@ -196,7 +271,7 @@ static func _landing(m: Node3D, lands: Array, kind: String) -> void:
 	for q in lands:
 		var honey := kind == "honey"; var go := 0.80 if honey else 0.62; var fall: float = q[0].y - q[1]; var reach: float = minf(0.42 if honey else 0.05, fall * 0.7) + q[4] * 0.8; var t: float = fposmod(_me.now / q[2] + q[3], 1.0) * q[2] - go * q[2] - sqrt(maxf(fall - reach, 0.0) / 4.9); var turn := int(_me.now / q[2] + q[3])
 		if t < 0.0 or t > 0.3 or q[5] == turn: continue
-		q[5] = turn; var at := m.to_global(Vector3(q[0].x, q[1], q[0].z)); ring(at, q[4] * (1.6 if honey else 1.5)); var sfx = m.get_tree().root.get_node_or_null("Sfx")
+		q[5] = turn; var at := m.to_global(Vector3(q[0].x, q[1], q[0].z)); ring(at, q[4] * (1.6 if honey else 1.5)); var sfx = _sfx()
 		if sfx: sfx.play("plop" if honey else "drip", at, -24.0 if honey else -17.0, randf_range(0.6, 0.8) if honey else randf_range(0.9, 1.4))
 
 

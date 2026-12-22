@@ -1,6 +1,9 @@
 shader_type spatial;
 render_mode cull_disabled,blend_mix,depth_draw_never;
 uniform bool puddle = false;
+#include "res://shaders/liquid_rings.gdshaderinc"
+varying highp vec2 where;
+void vertex() { where = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz; }
 uniform sampler2D mud_scan : source_color, filter_linear_mipmap, repeat_enable;
 float h(vec2 p) {
 	vec3 q=fract(vec3(p.xyx)*.1031);
@@ -23,6 +26,9 @@ void fragment() {
 	ALBEDO=mix(earth*mix(.65,1.16,clay),bog,puddle?1.0:0.0);
 	if(puddle) {
 		vec2 ripple=vec2(cos(p.x*3.9+p.y*1.94+TIME*.79+stirred),sin(p.y*2.6-TIME*.64+clay))*.018;
+		vec3 rung=ripples(where);
+		ripple-=clamp(rung.yz,-.5,.5);
+		ALBEDO=mix(ALBEDO,vec3(.46,.50,.44),smoothstep(.02,.09,rung.x)*.6);
 		NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(ripple.x,0.,ripple.y,0.)).xyz);
 		ALPHA=COLOR.a*(.64+COLOR.r*.22+shine*.12);
 		ROUGHNESS=.38+.19*clay;

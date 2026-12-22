@@ -3,9 +3,11 @@ extends RefCounted
 ## it, prayer flags strung across where it tops a rise or comes to a bridge, a little shrine on a bend, piled stones, steps where it's steep.
 ## All of it's made of the building maker's stuff, so it swings, breaks and takes the snow like everything else.
 ##
-## On a road: {"beside": {"lamps": 26.0, "rail": true, "flags": 2, "shrines": 1, "cairns": 3}}, or false for a bare road.
+## Where there's snow, it's been ploughed into banks you can wade through (scripts/snow).
+##
+## On a road: {"beside": {"lamps": 26.0, "rail": true, "flags": 2, "shrines": 1, "cairns": 3, "banks": 5}}, or false for a bare road.
 
-const USUAL := {"lamps": 26.0, "rail": true, "flags": 2, "shrines": 1, "cairns": 3}
+const USUAL := {"lamps": 26.0, "rail": true, "flags": 2, "shrines": 1, "cairns": 3, "banks": 5}
 
 
 static func build(land, root: Node3D) -> void:
@@ -58,6 +60,15 @@ static func _road(land, road: Dictionary, want: Dictionary, root: Node3D) -> voi
 	for k in want.cairns:
 		var i := r.randi_range(4, maxi(n - 5, 4)); var p: Vector3 = beside.call(mini(i, n - 1), -1.0 if r.randf() < 0.5 else 1.0, r.randf_range(0.8, 1.6))
 		if clear.call(mini(i, n - 1), 1) and free.call(p, 3.0) and absf(p.y - line.y[mini(i, n - 1)]) < 1.0: _put(land, root, "Cairn", "cairn", _cairn, p - Vector3.UP * 0.05, r.randf() * TAU, 4); used.append(p)
+	# snow ploughed to the side
+	if not land.g.lies.has("snow"): want.banks = 0
+	for k in want.banks * 3:
+		if want.banks <= 0: break
+		var i := r.randi_range(6, maxi(n - 7, 6)); var side := -1.0 if r.randf() < 0.5 else 1.0; var long := r.randf_range(4.0, 6.5); var wide := r.randf_range(1.3, 1.8)
+		if i >= n or not clear.call(i, 4): continue
+		var p: Vector3 = beside.call(i, side, wide * 0.5 + 0.1)
+		if not free.call(p, long * 0.5 + 0.9) or absf(p.y - line.y[i]) > 0.8 or land.g.read(land.g.layer("snow"), p.x, p.z) < 0.45 or absf(line.bend(i)) > 0.12: continue
+		var way: Vector2 = line.way(i); var yaw := atan2(-way.y, way.x); var turn := Basis(Vector3.UP, yaw); var heap: Node3D = load("res://scripts/snow/snow.gd").bank({"size": Vector2(long, wide), "high": r.randf_range(0.45, 0.70), "seed": r.randi() % 999, "at": p, "yaw": yaw, "on": func(x: float, z: float) -> float: var q := p + turn * Vector3(x, 0, z); return land.height(q.x, q.z) - p.y - 0.01}); heap.add_to_group("wayside"); heap.set_meta("what", "Bank"); root.add_child(heap); used.append(p); want.banks -= 1
 	# a rail along the drop
 	if want.rail:
 		for side in [1.0, -1.0]:

@@ -85,6 +85,7 @@ func smash(_charge := false) -> bool:
 	if s:
 		s.play("ice_shatter", global_position, -2.0, 0.75, 0.25)
 		s.play("squish", global_position, -4.0, 0.9)
+	Liquid.splash(global_position + Vector3.UP * 0.15, 0.75, "honey"); Liquid.puddle(parent, global_position, 0.75, 40.0)      # (and you can stand in it)
 	var drop := HoneyDrop.new().build((parent as Node3D).to_local(global_position + Vector3(0, 0.5, 0)), collectible_id)
 	parent.add_child(drop)
 	drop.pop(Vector3(randf_range(-1.0, 1.0), 0, randf_range(-1.0, 1.0)))

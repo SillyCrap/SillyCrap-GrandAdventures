@@ -308,6 +308,9 @@ func _slab(q: Dictionary) -> void:
 	if q.has("ice"):
 		for z in loose:
 			if z.id == q.ice: shatter(z, Vector3.DOWN)
+	if q.get("row", 1) == 0 and q.has("eave"):                              # and it lies in a heap under the eaves
+		var where := to_global(q.eave) + Vector3(down.x, 0, down.z) * 0.5; var much: float = q.size.x * q.size.y * deep * 0.45
+		get_tree().create_timer(0.75).timeout.connect(func(): if is_instance_valid(self) and is_inside_tree(): Snow.fall(self, where, much))
 
 
 # ------------------------------------------------------------------------------------------------- and in time

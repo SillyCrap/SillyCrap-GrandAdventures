@@ -311,6 +311,7 @@ func build(level) -> HoneyBog:
 	y = Valley.Y
 	_willow_plan=load("res://scripts/bog_willow_village.gd")
 	var goop := BogAtmosphere.pool_material()
+	Liquid.sea(self, func(at: Vector3) -> Array: return ["honey", y - SURFACE + 0.051] if sticky(at) else [])
 	var wet_lines: Array[PackedFloat32Array] = []
 	for i in POOLS.size():
 		var pool: Vector3 = POOLS[i]

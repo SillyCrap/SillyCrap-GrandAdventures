@@ -1724,6 +1724,7 @@ static func _node(p: Dictionary, built: Dictionary) -> Node3D:
 		l.pixel_size = minf(0.0062, p.bay * 0.76 / (0.5 * 60.0 * p.name.length())); l.position = built.sockets.sign + Vector3(0, 0.0, 0.03); l.rotation.x = 0.16
 		l.visibility_range_end = 45.0; l.visibility_range_end_margin = 4.0; l.shaded = true; l.double_sided = false
 		root.add_child(l)
+	if p.trade == "honey" and built.sockets.has("drip_from"): root.add_child(Liquid.ooze(built.sockets.drip_from, built.sockets.drip_to, 0.42, Vector3.BACK, p.base, p.seed + 1, 0.045))
 	var size := footprint(p); var swap := clampf(size.length() * 3.4, 38.0, 90.0)
 	var near := MeshInstance3D.new(); near.name = "Near"; near.mesh = built.near
 	near.visibility_range_end = swap            # (no margins: with one, a thing first seen from just that far off isn't drawn at all)

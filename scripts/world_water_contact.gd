@@ -97,7 +97,15 @@ func _add(surface: MeshInstance3D, kind: StringName) -> void:
 					if not _grid.has(key): _grid[key]=[]
 					_grid[key].append(triangle)
 			count+=1
-	if count>0: _surfaces[surface]=count
+	if count>0:
+		_surfaces[surface]=count
+		var paint := _paint(surface)
+		if paint: Liquid.tell(paint)
+
+## Its material, if that one shows Liquid's rings.
+static func _paint(surface: MeshInstance3D) -> ShaderMaterial:
+	var paint := surface.get_active_material(0) as ShaderMaterial
+	return paint if paint and paint.shader and "liquid_rings" in paint.shader.code else null
 
 static func _cell(p: Vector2) -> Vector2i:
 	return Vector2i(floori(p.x/CELL),floori(p.y/CELL))
@@ -185,6 +193,11 @@ func _emit(wet: Dictionary, face: Vector3, energy: float, impact: bool) -> void:
 	else: step_count+=1
 	last_surface=wet.mesh.name
 	if not _visuals: return
+	if _paint(wet.mesh):
+		# Water that can ring by itself, and throw its own drops up.
+		if impact: Liquid.splash(wet.point,energy,"water")
+		else: Liquid.ring(wet.point,.05); Liquid.one()._burst(wet.point,.16,"water")
+		return
 	var jet := {}
 	for slot: Dictionary in _jets:
 		if slot.age>=.60:

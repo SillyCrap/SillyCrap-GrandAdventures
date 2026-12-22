@@ -631,6 +631,7 @@ func _cavern() -> void:
 		CHAMBER_HONEY.set_pool(pond,1,QUEEN_COURT.SIDE_SEED+key)
 		_queen_pools.append(pond)
 		cave_chamber.add_child(pond)
+	Liquid.sea(self, func(at: Vector3) -> Array: var deep := cave_honey(at); return ["honey", at.y + deep * 0.35] if deep > 0.1 else [])
 	for k in QUEEN_COURT.SPILLS:
 		var a := CHAMBER_LIGHTS.honey_angle(k)
 		var orient := Vector2(cos(a),sin(a))

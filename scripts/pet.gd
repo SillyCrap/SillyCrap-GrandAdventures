@@ -1099,7 +1099,7 @@ func _physics_process(dt: float) -> void:
 	if squish_t > 0.0:
 		target *= 0.2
 	if on_floor and butt <= 0.0:
-		target *= get_meta(&"underfoot", 1.0) * get_meta(&"wading", 1.0)      # (deep mud and snow: scripts/land/life.gd; honey and water: scripts/liquid/liquid.gd)
+		target *= get_meta(&"underfoot", 1.0) * get_meta(&"wading", 1.0) * get_meta(&"snowed", 1.0)      # (mud: scripts/land/life.gd; honey and water: scripts/liquid; heaps of snow: scripts/snow)
 	if shoved_t > 0.0:                                       # (sent backwards: not much they can do about it for a moment)
 		shoved_t -= dt; target *= 0.25; accel = 9.0
 	var flat := Vector2(velocity.x, velocity.z).move_toward(Vector2(target.x, target.z), accel * dt)
@@ -1786,6 +1786,7 @@ func _room_to_stand() -> bool:
 func _snow_trail(dt: float) -> void:
 	if not is_on_floor():
 		return
+	if has_meta(&"wading"): return                             # (honey and water look after their own: scripts/liquid/liquid.gd)
 	if has_meta(&"underfoot"):                                # (new land looks after its own footprints: scripts/land/life.gd)
 		return
 	var flat := Vector2(velocity.x, velocity.z).length()

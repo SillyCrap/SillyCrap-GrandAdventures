@@ -1,6 +1,6 @@
 shader_type spatial;
 // Honey lying in something, or on something: fat and rounded, deep amber with a red glow in the thick of it, and very shiny.
-// COLOR: 1 where it's moving (r), how near the edge (b), how deep (a).
+// COLOR: 1 if it lies on top of something and can't be pushed down through it (g), how near the edge (b), how deep (a).
 render_mode diffuse_lambert_wrap, specular_schlick_ggx, cull_back;
 #include "res://shaders/liquid_rings.gdshaderinc"
 uniform vec4 tint = vec4(1.0);
@@ -10,7 +10,7 @@ varying vec3 lay;
 varying float dented;
 float h1(highp vec2 p) { highp vec3 f = fract(vec3(p.xyx) * 0.1031); f += dot(f, f.yzx + 33.33); return fract((f.x + f.y) * f.z); }
 float vn(highp vec2 p) { highp vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
-void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; lay = normalize(MODEL_NORMAL_MATRIX * NORMAL); dented = 0.0; if (lay.y > 0.4) { dented = dents(at.xz).x; VERTEX.y += dented * (1.0 - COLOR.b); } }
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; lay = normalize(MODEL_NORMAL_MATRIX * NORMAL); dented = 0.0; if (lay.y > 0.4) { dented = dents(at.xz).x; float was = VERTEX.y; VERTEX.y += dented * (1.0 - COLOR.b); if (COLOR.g > 0.5) VERTEX.y = max(VERTEX.y, was * 0.3); } }
 // a slow roll over the top of it, never quite level
 float swell(highp vec2 p) { float t = liquid_now * 0.10; return vn(p * 0.8 + vec2(t, -t * 0.7)) * 0.65 + vn(p * 1.9 - vec2(t * 1.3, t * 0.4)) * 0.35; }
 void fragment() {
