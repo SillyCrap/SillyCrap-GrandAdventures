@@ -33,6 +33,7 @@ void fragment() {
 	vec3 plain = textureLod(ground, vec3(0.5, 0.5, 0.0), 9.0).rgb;
 	if (kind < 0.25) rock = wrapped(ground, ground_n, q * 0.14, w, 0.0, lean, more);
 	else { rock = wrapped(close, close_n, q * 0.36, w, 0.0, lean, more); rock.rgb = plain * vec3(0.86, 0.865, 0.875) * mix(vec3(1.0), rock.rgb * 2.0, 0.85); if (kind > 0.9) { lean *= 0.25; more.y = mix(more.y, 1.0, 0.75); rock.rgb = mix(plain, rock.rgb, 0.4); } }
+	rock.rgb = mix(vec3(dot(rock.rgb, vec3(0.32, 0.56, 0.12))) * vec3(0.955, 1.0, 1.055), rock.rgb, kind > 0.9 ? 0.75 : 0.38);      // (cool, like the ground: land.gdshader)
 	vec3 col = rock.rgb * stone.rgb; float rough = 0.88, shiny = 0.35, open_ = more.y, high = rock.a;
 	if (kind > 0.7) col *= dice < 0.42 ? vec3(0.96, 0.985, 1.03) : dice < 0.60 ? vec3(1.22, 1.18, 1.10) : dice < 0.76 ? vec3(0.68, 0.70, 0.73) : dice < 0.90 ? vec3(1.20, 1.03, 0.82) : vec3(0.92, 1.00, 0.88);
 	else col *= mix(0.86, 1.14, fract(COLOR.r * 7.3 + own.x)) * mix(vec3(0.91, 0.94, 0.99), vec3(1.00, 0.97, 0.92), fract(COLOR.r * 3.1));

@@ -7,7 +7,7 @@ extends RefCounted
 ##
 ## On a road: {"beside": {"lamps": 26.0, "rail": true, "flags": 2, "shrines": 1, "cairns": 3, "banks": 5}}, or false for a bare road.
 
-const USUAL := {"lamps": 26.0, "rail": true, "flags": 2, "shrines": 1, "cairns": 3, "banks": 5}
+const USUAL := {"lamps": 26.0, "rail": true, "flags": 2, "shrines": 1, "cairns": 3, "banks": 5, "kerb": 0.5}      # (kerb: how much of its edge has stones along it)
 
 
 static func build(land, root: Node3D) -> void:
@@ -79,6 +79,7 @@ static func _road(land, road: Dictionary, want: Dictionary, root: Node3D) -> voi
 				if falls: run.append(beside.call(i, side, 0.05)); continue
 				if run.size() >= 3: _rail(land, root, run)
 				run = []
+	if want.get("kerb", 0.5) > 0.0 and road.kind != "stairs": _kerb(land, root, road, want.kerb)
 	# steps where it's steep
 	var i := 0
 	while i < n - 1:
@@ -95,13 +96,49 @@ static func _rail(land, root: Node3D, run: Array) -> void:
 		_put(land, root, "Rail", "rail " + str(hash(pts)), _chain.bind(pts), at, 0.0, 5)
 
 
+## Real stairs: you climb the blocks, not a ramp underneath them.
 static func _steps(land, root: Node3D, road: Dictionary, a: int, b: int) -> void:
-	var line = road.line; var from := Vector3(line.at[a].x, line.y[a], line.at[a].y); var treads := []; var long: float = line.run[b] - line.run[a]; var n := maxi(1, int(long / 0.62)); var i := a
+	var line = road.line; var long: float = line.run[b] - line.run[a]; var tall: float = absf(line.y[b] - line.y[a]); var n := maxi(maxi(1, int(long / 0.66)), ceili(tall / 0.27)); var i := a; var r := RandomNumberGenerator.new(); r.seed = land.seed_ * 131 + a; var white: float = land.place.get("snow", 0.0)
+	var body := StaticBody3D.new(); body.name = "Steps"; body.add_to_group("wayside"); body.add_to_group("land"); body.set_meta("what", "Steps"); var from := Vector3(line.at[a].x, line.y[a], line.at[a].y); body.position = from; root.add_child(body); var box := BoxShape3D.new(); var wide: float = road.half * 1.76; box.size = Vector3(wide, 0.5, 0.86); var lots := [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]; var last := -1
 	for k in n + 1:
 		var s: float = line.run[a] + long * k / n
 		while i < b and line.run[i + 1] < s: i += 1
-		var where: float = i + (s - line.run[i]) / maxf(line.run[mini(i + 1, b)] - line.run[i], 0.01) if i < b else float(b); var p: Vector2 = line.spot(where); var way: Vector2 = line.way(where); treads.append([Vector3(p.x, line.level(where), p.y) - from, atan2(way.x, way.y)])
-	_put(land, root, "Steps", "steps " + str(hash(treads)), _treads.bind(treads, road.half), from, 0.0, 1)
+		var where: float = i + (s - line.run[i]) / maxf(line.run[mini(i + 1, b)] - line.run[i], 0.01) if i < b else float(b); var p: Vector2 = line.spot(where); var way: Vector2 = line.way(where); var up: float = line.level(minf(where + 0.4, b)) - line.level(maxf(where - 0.4, a))
+		var at := Transform3D(Basis(Vector3.UP, atan2(way.x, way.y) + (PI if up > 0.0 else 0.0)), Vector3(p.x, line.level(where) + tall / n * 0.5 + 0.10, p.y) - from); var hard := CollisionShape3D.new(); hard.shape = box; hard.transform = at * Transform3D(Basis.IDENTITY, Vector3(0, -0.25, 0)); body.add_child(hard)
+		var sort := (last + r.randi_range(1, 2)) % 3; last = sort; if r.randf() < 0.5: at.basis = at.basis * Basis(Vector3.UP, PI)
+		var q := at.basis; lots[sort].append_array(PackedFloat32Array([q.x.x, q.y.x, q.z.x, at.origin.x, q.x.y, q.y.y, q.z.y, at.origin.y, q.x.z, q.y.z, q.z.z, at.origin.z, 1.0, 1.0, 1.0, 1.0, r.randf(), white * r.randf_range(0.22, 0.62), 0.25 * land.place.get("wet", 0.0), 0.5 * land.place.get("green", 0.0)]))
+	for q in 3: _stones(land, body, ["step", wide], lots[q], q, 26.0, 110.0)
+
+
+## Stones along the edge of a road, in runs, with gaps where they've gone missing.
+static func _kerb(land, root: Node3D, road: Dictionary, much: float) -> void:
+	var line = road.line; var n: int = line.at.size(); var r := RandomNumberGenerator.new(); r.seed = land.seed_ * 77 + n; var lots := {}; var white: float = land.place.get("snow", 0.0)
+	for side in [-1.0, 1.0]:
+		var s := 0.6
+		while s < line.long() - 0.6:
+			var i := 0; i = clampi(line.run.bsearch(s) - 1, 0, n - 2); var where: float = i + clampf((s - line.run[i]) / maxf(line.run[i + 1] - line.run[i], 0.01), 0.0, 1.0); s += r.randf_range(0.75, 1.25)
+			if road.how[i] != 0 or road.how[i + 1] != 0 or land.noise.get_noise_2d(s * 2.3 + side * 90.0, 7.0) * 0.9 + 0.5 > much: continue
+			var way: Vector2 = line.way(where); var p: Vector2 = line.spot(where) + way.orthogonal() * side * (road.half + r.randf_range(0.0, 0.22)); var y: float = land.height(p.x, p.y)
+			if not land.g.box().grow(-1.0).has_point(p) or absf(y - line.level(where)) > 0.5: continue
+			var big := r.randf_range(0.7, 1.15); var q := Basis(Vector3.UP, atan2(-way.y, way.x) + r.randf_range(-0.25, 0.25)).scaled(Vector3.ONE * big); var key := Vector2i(i / 36, r.randi() % 4)
+			if not lots.has(key): lots[key] = PackedFloat32Array()
+			lots[key].append_array(PackedFloat32Array([q.x.x, q.y.x, q.z.x, p.x, q.x.y, q.y.y, q.z.y, y, q.x.z, q.y.z, q.z.z, p.y, 1.0, 1.0, 1.0, 1.0, r.randf(), white * r.randf_range(0.5, 1.0), 0.2 * land.place.get("wet", 0.0), 0.6 * land.place.get("green", 0.0)]))
+	for key in lots: _stones(land, root, ["kerb"], lots[key], key.y, 16.0, 70.0)
+
+
+static func _stones(land, root: Node3D, what: Array, lot: PackedFloat32Array, sort: int, swap: float, far: float) -> void:
+	if lot.is_empty(): return
+	var R = load("res://scripts/land/rocks.gd"); var D = load("res://scripts/land/dress.gd"); var middle := Vector3.ZERO; var many := lot.size() / 20
+	for k in many: middle += Vector3(lot[k * 20 + 3], lot[k * 20 + 7], lot[k * 20 + 11]) / many
+	for k in many: lot[k * 20 + 3] -= middle.x; lot[k * 20 + 7] -= middle.y; lot[k * 20 + 11] -= middle.z      # (it's how far off its middle is that decides which one you see)
+	for plain in [false, true]:
+		var key := str(what, sort, plain)
+		if not _made.has(key): _made[key] = R.step(sort, what[1], plain) if what[0] == "step" else R.call(what[0], sort, plain)
+		var m := MultiMeshInstance3D.new(); m.multimesh = D.many(_made[key], lot); m.material_override = R.paint(land.place, land.order.get("stone", Color.WHITE)); m.position = middle; m.name = what[0].capitalize(); root.add_child(m)
+		if plain: m.visibility_range_begin = swap; m.visibility_range_end = far; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		else: m.visibility_range_end = swap
+
+static var _made := {}
 
 
 # ---------------------------------------------------------------- drawing them (buildings/shape.gd). They face +z, the road.
@@ -177,12 +214,3 @@ static func _chain(s, r, _look, p, pts: PackedVector3Array) -> void:
 				last = q
 			s.unhang()
 		var turn := Transform3D(Basis(Vector3.UP, atan2(b.x - a.x, b.z - a.z)), (a + b) * 0.5); var was: Transform3D = s.at; s.at = was * turn; s.solid(Vector3(0.10, 0.9 + absf(b.y - a.y), Vector2(b.x - a.x, b.z - a.z).length()), Vector3(0, 0.5, 0)); s.at = was
-
-
-static func _treads(s, r, _look, p, treads: Array, half: float) -> void:
-	var was: Transform3D = s.at
-	for q in treads:
-		s.at = was * Transform3D(Basis(Vector3.UP, q[1]), q[0]); var x := -half * 0.82
-		while x < half * 0.7: var w: float = minf(r.randf_range(0.7, 1.4), half * 0.82 - x); s.box(Vector3(w - 0.03, 0.46, 0.62), Vector3(x + w * 0.5, -0.15 + r.randf_range(-0.015, 0.015), r.randf_range(-0.02, 0.02)), "trim_stone" if r.randf() < 0.6 else "stone"); x += w
-		if p.snow > 0.3: for e in [-1.0, 1.0]: s.cushion(Vector2(half * 0.45, 0.6), Vector3(e * half * 0.62, 0.05, 0), 0.05 + 0.05 * r.randf())
-	s.at = was

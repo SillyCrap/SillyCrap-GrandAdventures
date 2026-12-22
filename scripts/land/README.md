@@ -31,10 +31,11 @@ The same order always makes the same land. Another `seed`, another mountain.
 They know about each other. A river cuts its valley and always runs down. A road finds its own way at a slope you can walk, takes a
 bridge over water and drops and a tunnel where the hill is in the way, and has snow banks and ruts. It never crosses itself: a stop it can
 only reach by doubling back is left out, and it says so. Beside it (`wayside.gd`) go lantern posts, a chain along the drop with ribbons and
-padlocks, prayer flags, a shrine, piled stones, and steps where it is steep: `{"beside": {"lamps": 26.0, "shrines": 1}}`, or `false`.
+padlocks, prayer flags, a shrine, piled stones, a broken line of kerb stones (`"kerb": 0.5`, 0 for none), and steps where it is steep:
+`{"beside": {"lamps": 26.0, "shrines": 1}}`, or `false`. The steps are real blocks, climbed one by one (`step_up.gd`), never over 0.34 m.
 In the cold, rivers carry broken sheets of ice (`ice_sheets.gd`: solid, they tip under whoever's on them, and break; `"sheets": 6` on the order sets how many),
-falls freeze from the sides in, slow water skins over and a lake can be walked on (`ice.gd`). A cave cuts its way in, opens a
-mouth and makes sure there is hill on top. A yard can have a building from the building maker put on it.
+falls freeze from the sides in (one skin of ice over the edge, swelling over ledges, icicles under each), slow water skins over and a lake can be walked on (`ice.gd`). A cave cuts its way in, opens a
+mouth and makes sure there is hill on top; the hillside is cut right along the mouth (`Sheet.bore` in `skin.gd`), so rock and hill meet with no gap. A yard can have a building from the building maker put on it.
 
 ## Land that is already there
 

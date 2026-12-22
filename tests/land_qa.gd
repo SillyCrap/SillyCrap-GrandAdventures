@@ -6,8 +6,10 @@ extends SceneTree
 class Walker extends CharacterBody3D:
 	var body_h := 1.2
 	var go := Vector3.ZERO
+	var steps := false
 	func _physics_process(dt: float) -> void:
 		velocity.x = go.x * get_meta(&"underfoot", 1.0); velocity.z = go.z * get_meta(&"underfoot", 1.0); velocity.y -= 25.0 * dt; move_and_slide()
+		if steps and is_on_floor(): load("res://scripts/step_up.gd").over(self, Vector2(go.x, go.z), 0.3, dt)
 
 var bad := 0
 
@@ -53,6 +55,13 @@ func _go() -> void:
 		check("and wide enough for a yak all the way", shut == 0 and line.size() > 4, "%d of %d places shut" % [shut, line.size()])
 
 		var weather = load("res://scripts/weather.gd"); check("it doesn't snow in there, and does outside", weather.underground(line[line.size() / 2] + Vector3.UP) and not weather.underground(Vector3(0, g.height(0, 0) + 1.0, 0)))
+	# and the hillside and the rock meet all round the way in: nothing to see through, nothing to fall through
+	for m in land.mouths:
+		var see := made.get_world_3d().direct_space_state; var gaps := 0; var tried := 0; var side: Vector2 = m.way.orthogonal()
+		for i in range(-10, 21): for k in range(-16, 17):
+			var q: Vector2 = m.at + m.way * i * 0.35 + side * k * 0.35; var ask := PhysicsRayQueryParameters3D.create(Vector3(q.x, m.y + 60.0, q.y), Vector3(q.x, m.y - 9.0, q.y), 1); ask.hit_back_faces = false; tried += 1; gaps += int(see.intersect_ray(ask).is_empty())
+			if absf(k * 0.35) < m.half * 0.7 and i % 4 == 0: ask = PhysicsRayQueryParameters3D.create(Vector3(q.x, m.y + 1.2, q.y), Vector3(q.x, m.y - 9.0, q.y), 1); var hit := see.intersect_ray(ask); gaps += int(hit.is_empty() or absf(hit.position.y - m.y) > 0.45)
+		check("no gaps round the cave's mouth", gaps == 0, "%d of %d" % [gaps, tried])
 	# what stands beside the roads
 	made.queue_free(); await _wait(2); land = maker.plan({"form": "peaks", "seed": 5, "high": 85.0, "with": [{"add": "river", "through": [Vector2(-10, -45), Vector2(20, 20), Vector2(30, 98)]}, {"add": "road", "through": [Vector2(-95, 90), Vector2(95, 70)]}, {"add": "road", "kind": "stairs", "through": [Vector2(-40, 72), Vector2(-20, 10)]}]}); made = land.build(); world.add_child(made); await _wait(2); var beside := {}; var inway := 0
 	for n in get_nodes_in_group("wayside"):
@@ -60,6 +69,18 @@ func _go() -> void:
 		if what in ["Lamp", "Shrine", "Cairn"]: for r in land.roads: for i in r.line.at.size(): inway += int(r.line.at[i].distance_to(Vector2(n.position.x, n.position.z)) < r.half - 0.1)
 	check("roads have lamps, a shrine and steps", beside.get("Lamp", 0) > 6 and beside.get("Shrine", 0) > 0 and beside.get("Steps", 0) > 0, str(beside)); check("and none of it's in the way", inway == 0); check("the falls have frozen, and there's mist", made.find_child("FrozenFall", true, false) != null and made.find_child("SeaOfCloud", true, false) != null)
 
+	# up the steps, on foot
+	var flight: Node3D = null; var tallest := 0.0
+	for n in get_nodes_in_group("wayside"): if n.get_meta("what") == "Steps" and (flight == null or n.get_child_count() > flight.get_child_count()): flight = n
+	var blocks := flight.get_children().filter(func(q): return q is CollisionShape3D); if blocks[0].position.y > blocks[-1].position.y: blocks.reverse()
+	for i in blocks.size() - 1: tallest = maxf(tallest, blocks[i + 1].position.y - blocks[i].position.y)
+	check("no step's too tall for a kid", tallest < 0.33 and blocks.size() > 6, "%.2f m, %d steps" % [tallest, blocks.size()])
+	var up := Walker.new(); up.steps = true; var body := CollisionShape3D.new(); body.shape = BoxShape3D.new(); body.shape.size = Vector3(0.6, 1.1, 0.6); body.position.y = 0.55; up.add_child(body); up.position = flight.position + blocks[0].position + Vector3.UP * 0.6; world.add_child(up); var next := 1; var spent := 0
+	while next < blocks.size() and spent < 900:
+		var to: Vector3 = flight.position + blocks[next].position - up.position; to.y = 0.0
+		if to.length() < 0.35: next += 1; continue
+		up.go = to.normalized() * 2.6; await physics_frame; spent += 1
+	check("and you can walk up them", next == blocks.size(), "%d of %d in %.1f s" % [next, blocks.size(), spent / 60.0]); up.queue_free()
 	var blocked := 0
 	for t in made.get_node("Things").list:
 		if not t[0].has("wide"): continue

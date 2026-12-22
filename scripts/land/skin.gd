@@ -39,9 +39,8 @@ static func cover(land, root: Node3D) -> void:
 				for i in ex - cx:
 					var k := j * across + i
 					for t in [[k, k + 1, k + across], [k + 1, k + across + 1, k + across]]:
-						var out := false
-						for m in mids: out = out or CAVE.gone(m, s.v[t[0]], s.v[t[1]], s.v[t[2]], step)
-						if not out: s.cut(t[0], t[1], t[2], 0)
+						s.cut(t[0], t[1], t[2], 0)
+			for m in mids: s.bore(CAVE.hole(m, step))
 			if s.idx.is_empty(): continue
 			var mesh: ArrayMesh = s.done(); var near := MeshInstance3D.new(); near.mesh = mesh; near.material_override = skin; root.add_child(near)
 			var shape := CollisionShape3D.new(); var solid := ConcavePolygonShape3D.new(); solid.set_faces(mesh.get_faces()); shape.shape = solid; body.add_child(shape)
@@ -94,6 +93,28 @@ class Sheet:
 		if _mid.has(key): return _mid[key]
 		var m := (p + q) * 0.5; m -= (n[i] * (m - p).dot(n[i]) + n[j] * (m - q).dot(n[j])) * 0.3; var nn := (n[i] + n[j]).normalized(); var held := maxf(still[i], still[j]); var was: Vector3 = (skin.push(p, n[i], fine) + skin.push(q, n[j], fine)) * 0.5
 		m += (skin.push(m, nn, fine) - was) * 0.8 * (1.0 - held); v.append(m); n.append(nn); a.append(a[i].lerp(a[j], 0.5)); b.append((b[i] + b[j]) * 0.5); c.append((c[i] + c[j]) * 0.5); still.append(held); _mid[key] = v.size() - 1; return v.size() - 1
+
+	## Cuts out whatever's between these walls, right along them.
+	func bore(walls: Array) -> void:
+		var was := idx; idx = PackedInt32Array(); var made := {}
+		for t in range(0, was.size(), 3):
+			var some := [was[t], was[t + 1], was[t + 2]]; var clear := false
+			for w: Plane in walls: if w.distance_to(v[some[0]]) >= 0.0 and w.distance_to(v[some[1]]) >= 0.0 and w.distance_to(v[some[2]]) >= 0.0: clear = true; break
+			if clear: idx.append_array(some); continue
+			for q in walls.size():
+				var w: Plane = walls[q]; var out := []; var left := []
+				for e in some.size():
+					var i: int = some[e]; var j: int = some[(e + 1) % some.size()]; var di := w.distance_to(v[i]); var dj := w.distance_to(v[j])
+					if di >= 0.0: out.append(i)
+					else: left.append(i)
+					if (di >= 0.0) != (dj >= 0.0): var x := _on(i, j, di / (di - dj), q, made); out.append(x); left.append(x)
+				for e in range(1, out.size() - 1): if (v[out[e]] - v[out[0]]).cross(v[out[e + 1]] - v[out[0]]).length_squared() > 1e-8: idx.append_array([out[0], out[e], out[e + 1]])
+				some = left; if some.size() < 3: break
+
+	func _on(i: int, j: int, t: float, wall: int, made: Dictionary) -> int:
+		var key := Vector3i(mini(i, j), maxi(i, j), wall)
+		if not made.has(key): v.append(v[i].lerp(v[j], t)); n.append(n[i].lerp(n[j], t).normalized()); a.append(a[i].lerp(a[j], t)); b.append(b[i].lerp(b[j], t)); c.append(c[i].lerp(c[j], t)); still.append(lerpf(still[i], still[j], t)); made[key] = v.size() - 1
+		return made[key]
 
 	func done(real := true) -> ArrayMesh:
 		if real:                                                              # which way it really faces, now that it's been pushed about

@@ -137,6 +137,22 @@ static func cobbles(seed_: int, plain := false) -> ArrayMesh:
 	return mesh(l, 0.9)
 
 
+## One step of a stair, [wide] metres across: two or three rough blocks, side by side, tops at y = 0, their fronts to +z. Worn, chipped, none quite level.
+static func step(seed_: int, wide: float, plain := false) -> ArrayMesh:
+	var r := _dice(seed_ + 3600); var l := []; var x := -wide * 0.5; var many := maxi(1, roundi(wide / 1.25)); var cuts_ := []
+	for i in many: cuts_.append(r.randf_range(0.7, 1.3))
+	var all := 0.0; for q in cuts_: all += q
+	for q in cuts_:
+		var o := _own(r); var w: float = wide * q / all; var deep_ := o.randf_range(0.86, 0.98)
+		l.append([lump(o, Vector3(w * 1.24, 0.62, deep_ * 1.25), 3, 2 if plain else 6, 0.94, 0.025, Vector2(0.92, 1.08), 0.12), _at(Vector3(x + w * 0.5, -0.255 + o.randf_range(-0.02, 0.012), o.randf_range(-0.03, 0.03)), Vector3(o.randf_range(-0.012, 0.012), o.randf_range(-0.03, 0.03), o.randf_range(-0.018, 0.018))), o.randf()]); x += w
+	return mesh(l, 0.12)
+
+
+## A stone set by the side of a road, a third of it in the ground.
+static func kerb(seed_: int, plain := false) -> ArrayMesh:
+	var r := _dice(seed_ + 4000); return mesh([[lump(r, Vector3(r.randf_range(0.5, 0.9), r.randf_range(0.36, 0.55), r.randf_range(0.36, 0.5)), 8, 2 if plain else 5, r.randf_range(0.5, 0.85), 0.05, Vector2(0.66, 0.95), 0.25), _at(Vector3(0, 0.06, 0), Vector3(r.randf_range(-0.12, 0.12), r.randf_range(-0.2, 0.2), r.randf_range(-0.12, 0.12))), r.randf()]], 0.2)
+
+
 ## A flat one, half buried; good to sit on.
 static func slab(seed_: int, plain := false) -> ArrayMesh:
 	var r := _dice(seed_ + 1200); var l := []; var y := 0.0; var fine := 3 if plain else 7
@@ -164,15 +180,38 @@ static func spire(seed_: int, plain := false) -> ArrayMesh:
 	return mesh(l, 0.12, 0.0)
 
 
-## Wind-packed snow that's crept out over an edge: rounded on top, undercut in front (+z), about 2 m along.
-static func cornice(seed_: int) -> ArrayMesh:
-	var r := _dice(seed_ + 2400); var l := []
-	for i in 4: var x := -0.9 + i * 0.6 + r.randf_range(-0.12, 0.12); var s := Vector3(r.randf_range(0.9, 1.3), r.randf_range(0.42, 0.66), r.randf_range(1.1, 1.7)); l.append([lump(r, s, 3, 4, 0.12, 0.10, Vector2(0.80, 0.98), 0.7), _at(Vector3(x, 0.10, r.randf_range(0.05, 0.35)), Vector3(r.randf_range(0.10, 0.28), r.randf_range(-0.2, 0.2), 0)), r.randf()])
-	return mesh(l, 0.95)
+## Snow built out over a drop: flush with the ground behind, a round lip in front, curling back underneath, and nothing at either end, so one runs into
+## the next. The edge is along x and the drop's at +z. About 2.8 m of it.
+static func cornice(seed_: int, plain := false) -> ArrayMesh:
+	var r := _dice(seed_ + 2400); var n := FastNoiseLite.new(); n.seed = r.randi() % 9999; n.frequency = 0.55; n.fractal_octaves = 3; var rows := []; var many := 8 if plain else 20
+	for i in many + 1:
+		var u := float(i) / many * 2.0 - 1.0; var x := u * 1.4; var ends := smoothstep(0.0, 0.75, 1.0 - absf(u)); var a := n.get_noise_1d(x * 1.6); var b := n.get_noise_1d(x * 3.4 + 40.0); var out: float = ends * (0.52 + 0.55 * a + 0.16 * b); var up: float = ends * (0.30 + 0.20 * b); var low := (1.0 - ends) * 0.22; var row := []
+		for q in [[-1.55, -0.20], [-1.15, -0.05], [-0.72, up * 0.30], [-0.30, up * 0.68], [0.08 + out * 0.15, up * 0.95], [out * 0.62, up], [out * 0.92, up * 0.80], [out * 1.04, up * 0.42], [out * 0.98, up * 0.04], [out * 0.74, -0.10 * ends], [out * 0.36, -0.20 * ends], [0.02, -0.42], [-0.12, -0.75]]: row.append(Vector3(x + 0.06 * b, q[1] - low, q[0]))
+		rows.append(row)
+	return _snow(rows, r.randf())
 
 
-## A heap of it: along a road, against a rock.
-static func heap(seed_: int) -> ArrayMesh:
-	var r := _dice(seed_ + 2800); var l := []
-	for i in r.randi_range(3, 5): var s := Vector3(r.randf_range(0.7, 1.4), r.randf_range(0.4, 0.75), r.randf_range(0.6, 1.0)); l.append([lump(r, s, 4, 4, 0.15, 0.10, Vector2(0.78, 0.98), 0.7), _at(Vector3(r.randf_range(-0.8, 0.8), 0.05, r.randf_range(-0.2, 0.2)), Vector3(0, r.randf_range(-0.5, 0.5), 0)), r.randf()])
-	return mesh(l, 0.9)
+## Snow the wind's left: long, low, steeper on the lee side, running out to nothing all round.
+static func heap(seed_: int, plain := false) -> ArrayMesh:
+	var r := _dice(seed_ + 2800); var n := FastNoiseLite.new(); n.seed = r.randi() % 9999; n.frequency = 0.6; n.fractal_octaves = 3; var rows := []; var many := 8 if plain else 18; var over := 4 if plain else 9; var long := r.randf_range(1.5, 2.0); var wide := r.randf_range(0.8, 1.15); var high := r.randf_range(0.34, 0.55); var lee := r.randf_range(0.15, 0.45)
+	for i in many + 1:
+		var u := float(i) / many * 2.0 - 1.0; var x := u * long; var row := []; var bow := 0.35 * u * u + 0.25 * n.get_noise_1d(x + 70.0); var girth: float = wide * sqrt(maxf(1.0 - u * u, 0.0)) * (1.0 + 0.4 * n.get_noise_1d(x * 1.3)) + 0.02
+		for j in over + 3:
+			var v := (j - 1.0) / over * 2.0 - 1.0; var rim := j == 0 or j == over + 2; v = clampf(v, -1.0, 1.0); var z := v * girth + bow; var w := v - lee * (1.0 - v * v); var h: float = high * pow(maxf(1.0 - w * w, 0.0), 1.35) * pow(maxf(1.0 - u * u, 0.0), 0.9) * (1.0 + 0.55 * n.get_noise_2d(x * 1.2, z * 1.6))
+			row.append(Vector3(x, h - 0.05 if not rim else -0.34, z + (0.16 * signf(v) if rim else 0.0)))
+		rows.append(row)
+	return _snow(rows, r.randf())
+
+
+## Rows of points as one smooth skin of snow, painted the way mesh() above does.
+static func _snow(rows: Array, dice: float) -> ArrayMesh:
+	var v := PackedVector3Array(); var n := PackedVector3Array(); var c := PackedColorArray(); var uv := PackedVector2Array(); var idx := PackedInt32Array(); var many: int = rows[0].size(); var hi := 0.01
+	for row in rows: for p: Vector3 in row: v.append(p); hi = maxf(hi, p.y)
+	n.resize(v.size())
+	for i in rows.size() - 1: for j in many - 1: var k := i * many + j; idx.append_array([k, k + many, k + 1, k + many, k + many + 1, k + 1])
+	for t in range(0, idx.size(), 3): var o := v[idx[t]]; var f := (v[idx[t + 2]] - o).cross(v[idx[t + 1]] - o); for q in 3: n[idx[t + q]] += f
+	var most := 0.0
+	for p in n: most += p.y
+	if most < 0.0: idx.reverse(); for i in n.size(): n[i] = -n[i]
+	for i in v.size(): n[i] = n[i].normalized() if n[i].length_squared() > 1e-12 else Vector3.UP; c.append(Color(dice, clampf(v[i].y / hi, 0.0, 1.0), clampf(n[i].y, 0.0, 1.0))); uv.append(Vector2(0.95, 0.5))
+	var arrays := []; arrays.resize(Mesh.ARRAY_MAX); arrays[Mesh.ARRAY_VERTEX] = v; arrays[Mesh.ARRAY_NORMAL] = n; arrays[Mesh.ARRAY_COLOR] = c; arrays[Mesh.ARRAY_TEX_UV] = uv; arrays[Mesh.ARRAY_INDEX] = idx; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays); return m
