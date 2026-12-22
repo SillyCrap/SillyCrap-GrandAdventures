@@ -9,7 +9,7 @@ static var _paint: ShaderMaterial
 
 
 static func paint() -> ShaderMaterial:
-	if _paint == null: _paint = ShaderMaterial.new(); _paint.shader = load("res://shaders/land_plant.gdshader"); _paint.set_shader_parameter("leaves", load("res://assets/textures/land/plants.webp")); _paint.set_shader_parameter("bark", load("res://assets/textures/land/bark.webp"))
+	if _paint == null: _paint = ShaderMaterial.new(); _paint.shader = load("res://shaders/land_plant.gdshader"); _paint.set_shader_parameter("leaves", load("res://assets/textures/land/plants.webp")); _paint.set_shader_parameter("bark", load("res://assets/textures/land/bark.webp")); load("res://scripts/land/tread.gd").tell(_paint)
 	return _paint
 
 

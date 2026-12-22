@@ -1098,6 +1098,8 @@ func _physics_process(dt: float) -> void:
 		accel = 30.0
 	if squish_t > 0.0:
 		target *= 0.2
+	if on_floor and butt <= 0.0:
+		target *= get_meta(&"underfoot", 1.0)                 # (deep mud, deep snow: scripts/land/life.gd)
 	if shoved_t > 0.0:                                       # (sent backwards: not much they can do about it for a moment)
 		shoved_t -= dt; target *= 0.25; accel = 9.0
 	var flat := Vector2(velocity.x, velocity.z).move_toward(Vector2(target.x, target.z), accel * dt)
@@ -1783,6 +1785,8 @@ func _room_to_stand() -> bool:
 ## Footprints as they walk, a groove where Larry scoots, snow thrown up, and breath in the cold.
 func _snow_trail(dt: float) -> void:
 	if not is_on_floor():
+		return
+	if has_meta(&"underfoot"):                                # (new land looks after its own footprints: scripts/land/life.gd)
 		return
 	var flat := Vector2(velocity.x, velocity.z).length()
 	# the body's way through the powder: a path that stays (wide and deep for a scoot or a charge)

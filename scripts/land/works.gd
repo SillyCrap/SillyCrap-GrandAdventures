@@ -17,6 +17,7 @@ var bridges := []
 var caves := []
 var mouths := []
 var flats := []
+var after_roads := []                      # side tracks the roads have asked for
 var banks := {}                           # where the snow off a road is pushed
 var _after: Array[Callable] = []
 var _skins := {}
@@ -84,6 +85,16 @@ func skin(kind := "", inside := false) -> Material:
 func build() -> Node3D:
 	var root := Node3D.new(); root.name = "Land"; load("res://scripts/land/skin.gd").cover(self, root); load("res://scripts/land/features/water.gd").surface(self, root)
 	for b in bridges: load("res://scripts/land/bridge.gd").build(self, b, root)
-	if order.get("dress", true): load("res://scripts/land/dress.gd").dress(self, root)
+	if order.get("dress", true):
+		load("res://scripts/land/dress.gd").dress(self, root); load("res://scripts/land/wayside.gd").build(self, root)
+		load("res://scripts/land/mist.gd").build(self, root, order.get("mist", {"pillars": 0.24, "peaks": 0.20, "range": 0.20}.get(order.get("form", ""), 0.0) if order.get("form", "") is String else 0.0))
 	for how in _after: how.call(root)
-	root.set_meta("land", self); return root
+	root.set_meta("land", self)
+	if not caves.is_empty(): var weather = load("res://scripts/weather.gd"); root.tree_entered.connect(func(): weather.caves.append(root)); root.tree_exiting.connect(func(): weather.caves.erase(root))      # (it doesn't snow in there)
+	return root
+
+
+## Is that (in the land's own metres) in one of its caves?
+func under(at: Vector3) -> bool:
+	for c in caves: if load("res://scripts/land/features/cave.gd").inside(c, at): return true
+	return false

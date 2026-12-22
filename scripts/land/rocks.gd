@@ -30,7 +30,8 @@ static func lump(r: RandomNumberGenerator, size: Vector3, cuts: int, fine: int, 
 	return pts
 
 
-## Lumps [[points, where, dice], ...] as one mesh: broken faces stay flat, with their edges just softened.
+## Lumps [[points, where, dice], ...] as one mesh: broken faces stay flat, with their edges just softened. Colour: dice, how high up it, how much it faces the sky
+## (the same for every face that meets there, so the snow on top has no gaps).
 static func mesh(lumps: Array, soft := 0.32) -> ArrayMesh:
 	var v := PackedVector3Array(); var n := PackedVector3Array(); var c := PackedColorArray(); var hi := 0.01
 	for l in lumps: for p in l[0]: hi = maxf(hi, (l[1] * p).y)
@@ -38,8 +39,8 @@ static func mesh(lumps: Array, soft := 0.32) -> ArrayMesh:
 		var at := {}; var first := v.size(); var pts: PackedVector3Array = l[0]; var face := PackedVector3Array()
 		for t in range(0, pts.size(), 3):
 			var a: Vector3 = l[1] * pts[t]; var b: Vector3 = l[1] * pts[t + 1]; var d: Vector3 = l[1] * pts[t + 2]; var out := (d - a).cross(b - a)
-			for p in [a, b, d]: v.append(p); face.append(out.normalized()); var key: Vector3i = Vector3i(p * 400.0); at[key] = at.get(key, Vector3.ZERO) + out; c.append(Color(l[2], clampf(p.y / hi, 0.0, 1.0), 0.0))
-		for i in range(first, v.size()): n.append(face[i - first].lerp((at[Vector3i(v[i] * 400.0)] as Vector3).normalized(), soft).normalized())
+			for p in [a, b, d]: v.append(p); face.append(out.normalized()); var key: Vector3i = Vector3i((p * 120.0 + Vector3.ONE * 0.37).round()); at[key] = at.get(key, Vector3.ZERO) + out; c.append(Color(l[2], clampf(p.y / hi, 0.0, 1.0), 0.0))
+		for i in range(first, v.size()): var all := (at[Vector3i((v[i] * 120.0 + Vector3.ONE * 0.37).round())] as Vector3).normalized(); n.append(face[i - first].lerp(all, soft).normalized()); c[i].b = clampf(all.y, 0.0, 1.0)
 	var arrays := []; arrays.resize(Mesh.ARRAY_MAX); arrays[Mesh.ARRAY_VERTEX] = v; arrays[Mesh.ARRAY_NORMAL] = n; arrays[Mesh.ARRAY_COLOR] = c; var st := SurfaceTool.new(); st.create_from_arrays(arrays); st.index(); return st.commit()
 
 
@@ -95,3 +96,17 @@ static func spire(seed_: int, fine := 3) -> ArrayMesh:
 	var r := _dice(seed_ + 2000); var l := []
 	for i in r.randi_range(2, 4): var a := r.randf() * TAU; var q := 0.0 if i == 0 else r.randf_range(0.5, 0.95); var high := r.randf_range(3.2, 5.2) * (1.0 if i == 0 else r.randf_range(0.3, 0.7)); var s := Vector3(r.randf_range(0.9, 1.4), high + 1.0, r.randf_range(0.8, 1.3)) * Vector3(1.0 if i == 0 else 0.8, 1, 1); l.append([lump(r, s, 11, fine, 0.75, 0.04, Vector2(0.74, 1.02)), _at(Vector3(cos(a) * q, high * 0.5 - 0.7, sin(a) * q), Vector3(r.randf_range(-0.1, 0.1), r.randf() * 6.0, r.randf_range(-0.1, 0.1))), r.randf()])
 	return mesh(l, 0.25)
+
+
+## Wind-packed snow that's crept out over an edge: rounded on top, undercut in front (+z), about 2 m along.
+static func cornice(seed_: int) -> ArrayMesh:
+	var r := _dice(seed_ + 2400); var l := []
+	for i in 4: var x := -0.9 + i * 0.6 + r.randf_range(-0.12, 0.12); var s := Vector3(r.randf_range(0.9, 1.3), r.randf_range(0.42, 0.66), r.randf_range(1.1, 1.7)); l.append([lump(r, s, 3, 4, 0.12, 0.10, Vector2(0.80, 0.98)), _at(Vector3(x, 0.10, r.randf_range(0.05, 0.35)), Vector3(r.randf_range(0.10, 0.28), r.randf_range(-0.2, 0.2), 0)), r.randf()])
+	return mesh(l, 0.95)
+
+
+## A heap of it: along a road, against a rock.
+static func heap(seed_: int) -> ArrayMesh:
+	var r := _dice(seed_ + 2800); var l := []
+	for i in r.randi_range(3, 5): var s := Vector3(r.randf_range(0.7, 1.4), r.randf_range(0.4, 0.75), r.randf_range(0.6, 1.0)); l.append([lump(r, s, 4, 4, 0.15, 0.10, Vector2(0.78, 0.98)), _at(Vector3(r.randf_range(-0.8, 0.8), 0.05, r.randf_range(-0.2, 0.2)), Vector3(0, r.randf_range(-0.5, 0.5), 0)), r.randf()])
+	return mesh(l, 0.9)

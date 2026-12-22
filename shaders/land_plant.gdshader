@@ -13,6 +13,7 @@ uniform sampler2DArray tread_pages : filter_linear, repeat_disable;
 uniform sampler2D tread_where : filter_nearest, repeat_enable;
 uniform bool trodden = false;
 global uniform vec3 wind;
+global uniform float tread_now;
 varying vec4 own;
 varying highp vec3 at;
 varying vec3 out_;
@@ -32,7 +33,7 @@ void vertex() {
 		}
 	}
 	if (trodden && stiff < 0.5) {                                                                      // flattened a while, and then up again
-		highp vec2 g = root.xz / 16.0; vec4 p = texelFetch(tread_where, ivec2(mod(floor(g), 64.0)), 0); if (p.r > 0.0) { vec4 t = textureLod(tread_pages, vec3((fract(g) * 254.0 + 1.0) / 256.0, floor(p.r * 255.0 + 0.5) - 1.0), 0.0); float age = mod(TIME - t.g * 255.0, 256.0); float flat_ = t.r * (1.0 - smoothstep(2.0, 14.0 + 8.0 * own.x, age)); vec2 to = t.ba * 2.0 - 1.0; go += vec3(to.x * 0.8, -0.80, to.y * 0.8) * high * flat_ * bend; } }
+		highp vec2 g = root.xz / 16.0; vec4 p = texelFetch(tread_where, ivec2(mod(floor(g), 64.0)), 0); if (p.r > 0.0) { vec4 t = textureLod(tread_pages, vec3((fract(g) * 254.0 + 1.0) / 256.0, floor(p.r * 255.0 + 0.5) - 1.0), 0.0); float age = mod(tread_now - t.g * 255.0, 256.0); float flat_ = t.r * (1.0 - smoothstep(2.0, 14.0 + 8.0 * own.x, age)); vec2 to = t.ba * 2.0 - 1.0; go += vec3(to.x * 0.8, -0.80, to.y * 0.8) * high * flat_ * bend; } }
 	VERTEX += go; VERTEX.y = max(VERTEX.y, root.y - 0.4 + min(high, 0.4)); at = VERTEX; out_ = NORMAL;
 }
 void fragment() {
@@ -41,7 +42,8 @@ void fragment() {
 	else if (COLOR.a > 0.25) { float big = vn(at.xz * 0.05 + 4.0); col = COLOR.rgb * (0.82 + 0.36 * own.x); col = mix(col, vec3(dot(col, vec3(0.35, 0.5, 0.15))) * vec3(1.45, 1.20, 0.74), clamp(own.z * 0.8 + 0.5 * smoothstep(0.5, 0.85, big) * UV2.x, 0.0, 0.9)); }
 	else { col = texture(bark, UV).rgb * COLOR.rgb; }
 	col *= 0.86 + 0.28 * own.x;
-	float snow = smoothstep(0.42, 0.66, own.y * 0.62 + 0.42 * (up - 0.45) + 0.55 * (small - 0.5) + (COLOR.a > 0.75 ? 0.35 * (dot(col, vec3(0.33)) * 2.6 - 0.5) : 0.0)) * step(0.02, own.y); if (COLOR.a > 0.25 && COLOR.a < 0.75) snow *= smoothstep(0.4, 1.0, UV2.x) * 0.8;
-	col = mix(col, vec3(0.70, 0.745, 0.80) * (0.88 + 0.18 * small), snow);
+	float edge = COLOR.a > 0.75 ? abs(fract(UV.x * 4.0) - 0.5) * 2.0 : 0.0; float tipward = COLOR.a > 0.75 ? 1.0 - fract(UV.y * 4.0) : 0.0;      // (it lies along the bough; the needles at the sides and the tip stay clear)
+	float snow = smoothstep(0.42, 0.66, -0.62 * edge * edge - 0.22 * tipward + 0.16 + own.y * 0.62 + 0.42 * (up - 0.45) + 0.55 * (small - 0.5) + (COLOR.a > 0.75 ? 0.35 * (dot(col, vec3(0.33)) * 2.6 - 0.5) : 0.0)) * step(0.02, own.y); if (COLOR.a > 0.25 && COLOR.a < 0.75) snow *= smoothstep(0.4, 1.0, UV2.x) * 0.8;
+	col = mix(col, vec3(0.655, 0.70, 0.76) * (0.88 + 0.18 * small), snow);
 	ALPHA = a; ALPHA_SCISSOR_THRESHOLD = 0.45; vec3 n = normalize((VIEW_MATRIX * vec4(out_, 0.0)).xyz); NORMAL = n; ROUGHNESS = mix(0.85, 0.75, snow); SPECULAR = 0.2; vec3 c = OUTPUT_IS_SRGB ? col : pow(max(col, vec3(0.0)), vec3(2.2)); ALBEDO = c; if (COLOR.a > 0.25) BACKLIGHT = c * 0.35 * (1.0 - snow);
 }

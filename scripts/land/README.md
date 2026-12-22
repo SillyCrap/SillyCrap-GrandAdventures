@@ -1,0 +1,68 @@
+# The land maker
+
+Makes land while the game runs: mountains worn by rain, with rivers, roads, bridges, caves and yards that reshape the ground they are in,
+and real rocks, trees, snow and grass on it that react to whoever is there. You write down what you want (an *order*); it does the sums.
+The look to aim for is **China's snow mountains**: tall split granite, snow on the ledges, pines hanging off the cliffs. See the concept art.
+
+```gdscript
+add_child(LandMaker.make({"form": "pillars", "seed": 3, "size": Vector2(240, 240), "high": 95.0, "place": "snowfield", "with": [
+    {"add": "river", "from": Vector2(10, -100)},
+    {"add": "flat", "at": Vector2(-30, 20), "building": {"style": "teahouse"}},
+    {"add": "road", "through": [Vector2(-110, 90), Vector2(-30, 28), Vector2(90, -80)]},
+    {"add": "cave", "at": Vector2(60, 10), "kind": "jade"}]}))
+```
+
+The same order always makes the same land. Another `seed`, another mountain.
+
+## The order
+
+| | |
+|---|---|
+| `form` | (`pillars`) `peaks range hills valley plateau cliff volcano flat`, or a function of your own (`forms.gd`) |
+| `size` `high` `step` | metres each way, metres up, metres between points (2) |
+| `wear` `blocky` | how much rain it has had, how much the rock breaks in ledges |
+| `place` | (`snowfield`) what it is like there, as for buildings: `"valley"`, `"snowfield"`, or `["valley", {"snow": 0.4, "mud": 0.7}]` (`scripts/buildings/places.gd`) |
+| `with` | what is done to the ground, in any order (below) |
+| `scatter` | changes to what lies about: `{"pine": {"share": 0.3}, "boulder": false, "fern": {"per": 0.4}}` |
+| `mist` `frozen` | how far up the sea of cloud comes (a share of the height; 0 for none), how frozen the water is; it works both out for itself |
+| `dress` | `false` for bare ground |
+
+**What can be done to it** (`features/`, each explained at the top of its file): `river lake road gorge flat hill terraces cave`.
+They know about each other. A river cuts its valley and always runs down. A road finds its own way at a slope you can walk, takes a
+bridge over water and drops and a tunnel where the hill is in the way, and has snow banks and ruts. It never crosses itself: a stop it can
+only reach by doubling back is left out, and it says so. Beside it (`wayside.gd`) go lantern posts, a chain along the drop with ribbons and
+padlocks, prayer flags, a shrine, piled stones, and steps where it is steep: `{"beside": {"lamps": 26.0, "shrines": 1}}`, or `false`.
+In the cold, falls freeze from the sides in, slow water skins over and a lake can be walked on (`ice.gd`). A cave cuts its way in, opens a
+mouth and makes sure there is hill on top. A yard can have a building from the building maker put on it.
+
+## Land that is already there
+
+`LandMaker.on(ground, [features], order)` does the same to any grid of heights (`ground.gd`), and returns the land; `.build()` gives the node.
+
+## Adding to it
+
+```gdscript
+LandMaker.register("crater", func(land, f): ...)     # change land.g.h and land.g.layer("mud"); land.within(line, metres) says which points
+LandMaker.scatter("toadstool", {"make": func(seed, land): return my_mesh, "likes": {"green": [0.3, 0.7]}, "per": 0.02, "near": true})
+```
+
+`dress.gd` lists everything that is scattered, what sort of ground each likes and what the settings mean. Rocks are made in `rocks.gd`,
+plants in `plants.gd`. A mesh of your own (a .glb) will do just as well: return it from `make`.
+Textures: `python3 tools/land/paint_ground.py` (rock, earth, grass, mud, snow...) and `paint_plants.py` (leaves, bark). Free to use: it is all painted by the scripts.
+
+## It notices you
+
+`life.gd` looks after anyone in the groups `pet` and `folk`. Nothing needs setting up.
+
+- **Snow** takes footprints and troughs, which fill in again over three minutes. On an edge, by a road and at the foot of a rock it lies loose:
+  tread on it, or land hard near it, and it breaks off and falls; now and then a bit goes by itself. It builds up again.
+- **Mud** takes deep prints with a rim, squelches and spatters, holds on to your feet (`underfoot`), and closes up again.
+- **Grass and plants** lean with the wind, part round you and lie down where you have been, then get up. Bushes and boughs drop their snow.
+- **Trees** swing when they are hit and lose their snow; it comes back.
+
+## Looking at it
+
+    godot --path . --script res://tools/land/sheet.gd -- 'order={"form":"peaks","seed":5,"place":"snowfield"}' eye=0,60,150 look=0,10,0 out=/tmp/a.png
+    godot --headless --path . --script res://tests/land_qa.gd        rivers run down, roads can be walked, prints fill in, loose snow falls
+
+`view=x,+3,z,x,+2,z` adds a view from 3 m above the ground; `walk=x,z,x,z` leaves footprints.

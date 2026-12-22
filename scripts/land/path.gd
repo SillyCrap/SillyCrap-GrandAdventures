@@ -43,6 +43,42 @@ func even(rounds := 0) -> void:
 	at = out; _measure(); y.resize(at.size()); _near.clear()
 
 
+## Where it doubles back so sharply that it folds, let the fold run back till there's room for a proper bend.
+func unfold() -> void:
+	for turn_ in 60:
+		var tight := []
+		for i in range(2, at.size() - 2): if (at[i] - at[i - 2]).normalized().dot((at[i + 2] - at[i]).normalized()) < 0.25: tight.append(i)
+		if tight.is_empty(): return
+		var was := at.duplicate()
+		for i in tight:
+			for k in range(maxi(i - 3, 1), mini(i + 4, at.size() - 1)): at[k] = (was[k - 1] + was[k] + was[k + 1]) / 3.0
+		even()
+
+
+## Where one stretch passes close by another (the two arms of a hairpin), push them [gap] metres apart: the ground between needs room to
+## step up from one to the other.
+func spread(gap: float) -> void:
+	for turn_ in 24:
+		var push := PackedVector2Array(); push.resize(at.size()); var tight := false; var cells := {}
+		for i in at.size():
+			var c := Vector2i((at[i] / gap).floor())
+			if not cells.has(c): cells[c] = PackedInt32Array()
+			cells[c].append(i)
+		for i in range(1, at.size() - 1):
+			var c := Vector2i((at[i] / gap).floor()); var best := gap; var from := -1
+			for z in range(-1, 2):
+				for x in range(-1, 2):
+					for k: int in cells.get(c + Vector2i(x, z), PackedInt32Array()):
+						if absf(run[k] - run[i]) < gap * 1.9: continue
+						var d := at[i].distance_to(at[k])
+						if d < best: best = d; from = k
+			if from >= 0: push[i] = (at[i] - at[from]).normalized() * (gap - best) * 0.35 if best > 0.05 else way(i).orthogonal() * 0.5; tight = tight or gap - best > 0.4
+		if not tight: return
+		for i in range(1, at.size() - 1): at[i] += (push[i - 1] + push[i] * 2.0 + push[i + 1]) * 0.25
+		for i in range(1, at.size() - 1): at[i] = at[i] * 0.8 + (at[i - 1] + at[i + 1]) * 0.1
+		even()
+
+
 func _measure() -> void:
 	run.resize(at.size()); run[0] = 0.0
 	for i in range(1, at.size()): run[i] = run[i - 1] + at[i].distance_to(at[i - 1])

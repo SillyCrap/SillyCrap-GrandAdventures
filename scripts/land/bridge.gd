@@ -26,7 +26,7 @@ static func _side(pts: PackedVector3Array, i: int) -> Vector3:
 static func _stone(s, r, _look, p, pts: PackedVector3Array, at: PackedInt32Array, feet: PackedFloat32Array, wide: float) -> void:
 	var half := wide * 0.5; var deck := []; var under := []; var left := []; var right := []; const THICK := 0.62
 	for i in pts.size(): var q := _side(pts, i); deck.append([pts[i] - q * half, pts[i] - q * half * 0.4 + Vector3.UP * 0.05, pts[i] + q * half * 0.4 + Vector3.UP * 0.05, pts[i] + q * half])
-	s.sheet(deck, "flag")
+	s.sheet(deck, "flag" if p.snow < 0.3 else "packed")
 	for k in at.size() - 1:                                                     # an arch from each pier to the next
 		var a := at[k]; var b := at[k + 1]; var rise := clampf(pts[a].distance_to(pts[b]) * 0.42, 0.6, 4.2); var n := maxi(b - a, 1) * 2; var soffit := []; var faces := [[], []]
 		for j in n + 1:
@@ -51,6 +51,10 @@ static func _wood(s, r, _look, p, pts: PackedVector3Array, at: PackedInt32Array,
 		while next < long + step: var c := pts[i].lerp(pts[i + 1], (next - long) / step); var q: Vector3 = _side(pts, i) * (half + r.randf_range(-0.10, 0.12)); var sag: Vector3 = Vector3.UP * r.randf_range(-0.07, -0.03); s.beam(c - q + sag, c + q + sag, 0.31, 0.09, "floor"); next += 0.34
 		long += step
 		for e in [-0.38, 0.38]: s.beam(pts[i] + _side(pts, i) * e * wide + Vector3.DOWN * 0.24, pts[i + 1] + _side(pts, i + 1) * e * wide + Vector3.DOWN * 0.24, 0.22, 0.30, "under")
+	if p.snow > 0.3:                                                             # (trodden snow down the middle)
+		var path := []
+		for i in pts.size(): var q := _side(pts, i); var a: float = half * r.randf_range(0.62, 0.86); var b: float = half * r.randf_range(0.62, 0.86); path.append([pts[i] - q * a - Vector3.UP * 0.02, pts[i] - q * a * 0.5 + Vector3.UP * 0.045, pts[i] + q * b * 0.5 + Vector3.UP * 0.045, pts[i] + q * b - Vector3.UP * 0.02])
+		s.sheet(path, "packed")
 	for k in at.size():
 		var i := at[k]; var q := _side(pts, i)
 		for e in [-1.0, 1.0]:

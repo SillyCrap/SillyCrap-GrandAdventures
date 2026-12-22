@@ -76,19 +76,25 @@ static func lake(land, f: Dictionary) -> void:
 
 ## The water itself: a sheet that follows the bed, hangs down over the falls and runs in under the banks.
 static func surface(land, root: Node3D) -> void:
+	var ice = load("res://scripts/land/ice.gd"); var cold: float = ice.cold(land)
 	for r in land.rivers:
-		root.add_child(_node(_ribbon(r), "River"))
-		for f in r.falls: _spray(root, f)
-	for l in land.lakes: root.add_child(_node(_sheet(l), "Lake"))
+		root.add_child(_node(_ribbon(r), "River", cold))
+		for f in r.falls:
+			_spray(root, f)
+			if cold > 0.15 and f.at.y - f.to > 1.2: root.add_child(ice.fall(land, f, cold))
+	for l in land.lakes:
+		var m := _node(_sheet(l), "Lake", cold); root.add_child(m)
+		if cold > 0.75: var b := StaticBody3D.new(); var c := CollisionShape3D.new(); c.shape = m.mesh.create_trimesh_shape(); b.add_child(c); m.add_child(b)      # (you can walk on it)
 
 
-static func _node(mesh: ArrayMesh, name: String) -> MeshInstance3D:
+static func _node(mesh: ArrayMesh, name: String, cold := 0.0) -> MeshInstance3D:
 	var m := MeshInstance3D.new(); m.name = name; m.mesh = mesh; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.add_to_group("land_water")
-	if _paint == null: _paint = ShaderMaterial.new(); _paint.shader = load("res://shaders/running_water.gdshader")
-	m.material_override = _paint; return m
+	cold = snappedf(cold, 0.1)
+	if not _paints.has(cold): var p := ShaderMaterial.new(); p.shader = load("res://shaders/running_water.gdshader"); p.set_shader_parameter("cold", cold); _paints[cold] = p
+	m.material_override = _paints[cold]; return m
 
 
-static var _paint: ShaderMaterial
+static var _paints := {}
 
 
 ## COLOR: how fast (r), how white (g), how near the bank (b), how deep (a). UV: across and along, in metres.
@@ -120,5 +126,5 @@ static func _sheet(l: Dictionary) -> ArrayMesh:
 static func _spray(root: Node3D, f: Dictionary) -> void:
 	if f.at.y - f.to < 1.6: return
 	var p := CPUParticles3D.new(); p.amount = clampi(int((f.at.y - f.to) * 2.2 + f.wide), 8, 26); p.lifetime = 2.2; p.position = Vector3(f.at.x + f.way.x, f.to + 0.2, f.at.z + f.way.y); p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; p.emission_box_extents = Vector3(f.wide * 0.35, 0.1, f.wide * 0.35); p.direction = Vector3.UP; p.spread = 50.0; p.gravity = Vector3(0, -0.5, 0); p.initial_velocity_min = 0.5; p.initial_velocity_max = 1.7; p.scale_amount_min = 1.0; p.scale_amount_max = 2.6
-	var q := QuadMesh.new(); q.size = Vector2(1.6, 1.6); var m := StandardMaterial3D.new(); m.albedo_texture = load("res://assets/textures/weather/smoke_billow.png"); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; m.billboard_keep_scale = true; m.albedo_color = Color(0.92, 0.96, 1.0, 0.20); m.vertex_color_use_as_albedo = true; q.material = m; p.mesh = q
+	var q := QuadMesh.new(); q.size = Vector2(1.6, 1.6); var m := StandardMaterial3D.new(); var soft := GradientTexture2D.new(); soft.width = 64; soft.height = 64; soft.fill = GradientTexture2D.FILL_RADIAL; soft.fill_from = Vector2(0.5, 0.5); soft.fill_to = Vector2(0.98, 0.5); soft.gradient = Gradient.new(); soft.gradient.set_color(0, Color.WHITE); soft.gradient.set_color(1, Color(1, 1, 1, 0)); soft.gradient.add_point(0.5, Color(1, 1, 1, 0.36)); m.albedo_texture = soft; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; m.billboard_keep_scale = true; m.albedo_color = Color(0.92, 0.96, 1.0, 0.20); m.vertex_color_use_as_albedo = true; q.material = m; p.mesh = q
 	var fade := Gradient.new(); fade.set_color(0, Color(1, 1, 1, 0)); fade.set_color(1, Color(1, 1, 1, 0)); fade.add_point(0.25, Color(1, 1, 1, 1)); p.color_ramp = fade; p.visibility_range_end = 120.0; root.add_child(p)

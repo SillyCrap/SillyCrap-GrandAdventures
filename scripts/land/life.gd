@@ -1,19 +1,29 @@
 extends Node
-## Tells everything that grows who's about: leaves part round them, and trees that have been knocked swing till they've had enough.
-## (shaders/land_plant.gdshader does the moving.)      poke(where, which way) sets one swinging, from anywhere.
+## Makes the land notice who's on it. Leaves part round them and trees they've knocked swing till they've had enough; snow and mud take
+## their footprints, grass lies down behind them; mud holds on to their feet; loose snow gives way at the edge of a drop.
+##
+##   poke(where, which way)      sets a tree swinging, from anywhere
+##   under(tree, where)          what's underfoot: {} off the land, or {"snow", "mud", "wet", "green", "road", "land", "things"}
+##   A pet's meta "underfoot" says how fast it can go there (pet.gd), and is_on(p) whether the land's looking after its footprints.
 
+const TREAD := preload("res://scripts/land/tread.gd")
 static var _me: Node
 var at := PackedVector3Array()
 var off := PackedVector3Array()
 var speed := PackedVector3Array()
 var movers := PackedVector4Array()
+var steps := {}                           # who -> [how far since the last step, which foot, how far since the last bit of trail, was in the air, fell how fast]
 var _next := 0
 var _still := false
 var _t := 0.0
+var _creak := 12.0
 
 
 static func wake(tree: SceneTree) -> void:
 	if not is_instance_valid(_me): _me = new(); _me.name = "LandLife"; tree.root.add_child.call_deferred(_me)
+
+
+static func is_on(p: Node) -> bool: return is_instance_valid(_me) and p.has_meta(&"underfoot")
 
 
 static func poke(where: Vector3, shove: Vector3) -> void:
@@ -24,22 +34,85 @@ static func poke(where: Vector3, shove: Vector3) -> void:
 	_me.at[i] = where; _me.speed[i] += shove * 5.0; _me._still = false
 
 
+static func under(tree: SceneTree, where: Vector3) -> Dictionary:
+	for t in tree.get_nodes_in_group("land_things"):
+		var here: Vector3 = t.to_local(where); var g = t.land.g
+		if not g.box().has_point(Vector2(here.x, here.z)) or absf(here.y - g.height(here.x, here.z)) > 1.6: continue
+		var out := {"land": t.land, "things": t}
+		for l in ["snow", "mud", "wet", "green", "road"]: out[l] = g.read(g.layer(l), here.x, here.z)
+		return out
+	return {}
+
+
 func _init() -> void: at.resize(8); off.resize(8); speed.resize(8); movers.resize(8)
 
 
 func _physics_process(dt: float) -> void:
-	var m := load("res://scripts/land/plants.gd").paint() as ShaderMaterial; var most := 0.0; var k := 0; _t += dt; var look := _t > 0.12
+	var m := load("res://scripts/land/plants.gd").paint() as ShaderMaterial; var most := 0.0; var k := 0; _t += dt; var look := _t > 0.10; TREAD.one().turn(dt)
 	if look: _t = 0.0
 	for i in 8:
 		speed[i] += (-off[i] * 46.0 - speed[i] * 1.6) * dt; off[i] = (off[i] + speed[i] * dt).limit_length(0.8); most = maxf(most, off[i].length() + speed[i].length() * 0.1); movers[i] = Vector4.ZERO
-	var things: Array = get_tree().get_nodes_in_group("land_things") if look else ([] as Array[Node])
-	for p in get_tree().get_nodes_in_group("pet") + get_tree().get_nodes_in_group("folk"):
-		if k >= 8 or not p is CharacterBody3D or not p.is_visible_in_tree(): continue
-		var tall: float = p.body_h if "body_h" in p else p.height if "height" in p else 1.2; var where: Vector3 = p.global_position; movers[k] = Vector4(where.x, where.y + tall * 0.35, where.z, tall * 0.40); k += 1
-		if look and p.velocity.length() > 1.2:
-			for t in things:                                                     # (brushing past a bush, or a low bough: the snow comes off)
-				var i: int = t.nearest(where + Vector3.UP * 0.3, 0.5 + tall * 0.45); if i >= 0: t.shed(i); if p.velocity.length() > 5.0: poke(t.to_global(t.list[i][4].origin), p.velocity.limit_length(9.0) * 0.05)
+	var things: Array = get_tree().get_nodes_in_group("land_things")
+	if not things.is_empty():
+		for p in get_tree().get_nodes_in_group("pet") + get_tree().get_nodes_in_group("folk"):
+			if not p is CharacterBody3D or not p.is_visible_in_tree(): continue
+			var tall: float = p.body_h if "body_h" in p else p.height if "height" in p else 1.2; var where: Vector3 = p.global_position; var near := false
+			for t in things: near = near or t.land.g.box().grow(2.0).has_point(Vector2(t.to_local(where).x, t.to_local(where).z))
+			if not near:
+				if p.has_meta(&"underfoot"): p.remove_meta(&"underfoot")
+				continue
+			if k < 8: movers[k] = Vector4(where.x, where.y + tall * 0.35, where.z, tall * 0.40); k += 1
+			_tread(p, tall, dt)
+			if look and p.velocity.length() > 1.2:
+				for t in things:                                                  # (brushing past a bush, or a low bough: the snow comes off)
+					var i: int = t.nearest(where + Vector3.UP * 0.3, 0.5 + tall * 0.45)
+					if i < 0: continue
+					t.shed(i); if p.velocity.length() > 5.0: poke(t.to_global(t.list[i][4].origin), p.velocity.limit_length(9.0) * 0.05)
+		_creak -= dt
+		if _creak < 0.0: _creak = randf_range(9.0, 26.0); things.pick_random().creak()
 	if k == 0 and most < 0.01:
 		if not _still: _still = true; m.set_shader_parameter("stirred", false)
 		return
 	_still = false; m.set_shader_parameter("stirred", true); m.set_shader_parameter("movers", movers); m.set_shader_parameter("stirs", at); m.set_shader_parameter("shoves", off)
+
+
+## Somebody's feet.
+func _tread(p: CharacterBody3D, tall: float, dt: float) -> void:
+	if not steps.has(p): steps[p] = [0.0, false, 0.0, false, 0.0]; p.tree_exited.connect(func(): steps.erase(p), CONNECT_ONE_SHOT)
+	var s: Array = steps[p]; var v := p.velocity; var flat := Vector2(v.x, v.z); var where := p.global_position
+	if not p.is_on_floor(): s[3] = true; s[4] = minf(s[4], v.y); return
+	var landed: bool = s[3] and s[4] < -3.0; var hard := clampf(-s[4] / 12.0, 0.0, 1.0); s[3] = false; s[4] = 0.0; s[0] += flat.length() * dt; s[2] += flat.length() * dt
+	var stride := tall * (0.42 if flat.length() < 4.0 else 0.6)
+	if s[0] < stride and s[2] < 0.2 and not landed: return
+	var u := under(get_tree(), where)
+	if u.is_empty():
+		if p.has_meta(&"underfoot"): p.remove_meta(&"underfoot")
+		s[0] = 0.0; s[2] = 0.0; return
+	var mud: float = u.mud * (1.0 - u.snow); p.set_meta(&"underfoot", 1.0 - 0.42 * smoothstep(0.3, 0.8, mud) - 0.16 * smoothstep(0.5, 1.0, u.snow)); var tread = TREAD.one(); var way := flat.limit_length(4.0) / 4.0; var ahead := flat.normalized() if flat.length() > 0.3 else Vector2(0, 1); var fx := get_tree().get_first_node_in_group("snowfx"); var sfx = get_tree().root.get_node_or_null("Sfx"); var slide: bool = p.get("scooting") == true
+	if s[2] >= 0.2:                                                              # their way through: a trough in the snow, a parting in the grass
+		s[2] = 0.0; tread.press(where, tall * (0.34 if slide else 0.20), 0.85 if slide else 0.34, way)
+	if landed:
+		tread.press(where, tall * (0.26 + 0.22 * hard), 0.75 + 0.25 * hard, Vector2.ZERO)
+		if mud > 0.35:
+			_splat(p, where, 5 + int(9 * hard), 1.4 + 2.2 * hard)
+			if sfx: sfx.play("squish", where, -4.0, 0.7)
+		elif u.snow > 0.3 and fx: fx.puff(where, 0.5 + hard)
+		u.things.shaken(where, hard)
+	if s[0] < stride: return
+	s[0] = 0.0; s[1] = not s[1]; var foot := where + Vector3(ahead.y, 0, -ahead.x) * tall * (0.12 if s[1] else -0.12); u.things.trod(foot, tall)
+	if slide: return
+	tread.press(foot, tall * 0.085, 1.0, way, 1.35)
+	if mud > 0.35:
+		if sfx: sfx.play("squish", foot, -15.0 if flat.length() < 4.0 else -9.0, randf_range(0.65, 0.9))
+		_splat(p, foot, 1 if flat.length() < 4.0 else 4, 0.8 + flat.length() * 0.18)
+	elif u.wet > 0.7:
+		if sfx: sfx.play("plop", foot, -14.0, 1.2)
+	elif u.snow > 0.3:
+		if sfx: sfx.play("snow_step", foot, -14.0 if flat.length() < 4.0 else -8.0, clampf(1.5 - tall * 0.35, 0.7, 1.3))
+		if fx and flat.length() > 4.0: fx.puff(foot, 0.4, -Vector3(ahead.x, 0, ahead.y))
+	elif sfx and flat.length() > 1.0: sfx.play("snow_step", foot, -21.0, 1.7)
+
+
+func _splat(p: Node3D, where: Vector3, many: int, hard: float) -> void:
+	var bits = load("res://scripts/effects/bits.gd").of(p)
+	for i in many: bits.throw(where + Vector3(randf_range(-0.1, 0.1), 0.06, randf_range(-0.1, 0.1)), Vector3(randf_range(-0.7, 0.7), randf_range(0.8, 1.6), randf_range(-0.7, 0.7)) * hard, Vector3.ONE * randf_range(0.03, 0.08), Color("4a3423").darkened(randf() * 0.3), "mud")

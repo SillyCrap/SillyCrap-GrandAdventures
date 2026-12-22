@@ -17,6 +17,7 @@ const STUFF := {
 	"wood": {"bounce": 0.2, "grip": 4.0, "stay": 10.0, "from": Vector3(0.03, 0.025, 0.12), "to": Vector3(0.07, 0.04, 0.42), "spin": 8.0, "sound": ["punch", -6.0, 0.75]},
 	"lantern": {"bounce": 0.1, "grip": 5.0, "stay": 6.0, "from": Vector3(0.05, 0.01, 0.06), "to": Vector3(0.20, 0.012, 0.18), "spin": 6.0, "shard": true, "sound": ["pop", -6.0, 0.8]},
 	"leaf": {"bounce": 0.0, "grip": 8.0, "stay": 6.0, "from": Vector3(0.03, 0.006, 0.05), "to": Vector3(0.05, 0.008, 0.12), "spin": 5.0, "drag": 2.6},
+	"mud": {"bounce": 0.0, "grip": 14.0, "stay": 7.0, "from": Vector3(0.03, 0.025, 0.03), "to": Vector3(0.08, 0.05, 0.08), "spin": 2.0},
 	"snow": {"bounce": 0.0, "grip": 0.7, "stay": 26.0, "from": Vector3(0.10, 0.09, 0.10), "to": Vector3(0.24, 0.20, 0.24), "spin": 3.0},
 }
 const MOST := 240

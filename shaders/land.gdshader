@@ -10,6 +10,10 @@ uniform float inside = 0.0;          // the walls of a cave
 uniform float snowy = 0.0;           // how much lies on ledges too small to be on the map
 uniform float lush = 0.6;            // how green the green is
 uniform bool plain = false;          // for handhelds: the same picture with fewer looks at it
+uniform sampler2DArray tread_pages : filter_linear, repeat_disable;      // who's walked here (scripts/land/tread.gd)
+uniform sampler2D tread_where : filter_nearest, repeat_enable;
+uniform bool trodden = false;
+global uniform float tread_now;
 varying highp vec3 at;
 varying vec3 lay;
 varying vec2 more;
@@ -23,6 +27,11 @@ vec4 lying(float i, highp vec2 p, float size, float tear, out vec4 way) {
 	if (!plain) { highp vec2 v = vec2(u.x * 0.545 - u.y * 0.485, u.x * 0.485 + u.y * 0.545) + 0.37; vec4 d = texture(ground, vec3(v, i)); float k = smoothstep(0.42, 0.58, tear + 0.45 * (d.a - c.a)); if (k > 0.004) { vec4 e = texture(ground_n, vec3(v, i)); e.xy = e.xy * 2.0 - 1.0; e.xy = vec2(e.x * 0.75 - e.y * 0.66, e.x * 0.66 + e.y * 0.75); c = mix(c, d, k); way = mix(way, e, k); } }
 	return c;
 }
+// How hard it's pressed at p, less what's filled in since. It stands up round the edge of a print and goes down in the middle.
+float pressed(highp vec2 p, float page, highp vec2 cell, float over) {
+	vec4 t = textureLod(tread_pages, vec3((p / 16.0 - cell) * (254.0 / 256.0) + 1.0 / 256.0, page), 0.0); float age = mod(tread_now - floor(t.g * 255.0 + 0.5), 256.0); return t.r * (1.0 - smoothstep(over * 0.25, over, age));
+}
+float dent(float p) { return smoothstep(0.03, 0.20, p) * (1.0 - smoothstep(0.22, 0.42, p)) * 0.35 - smoothstep(0.24, 0.80, p); }
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; lay = MODEL_NORMAL_MATRIX * NORMAL; more = UV2; }
 
 void fragment() {
@@ -30,6 +39,11 @@ void fragment() {
 	vec3 n = normalize(lay); vec3 face = normalize(cross(py, px)); face *= sign(dot(face, n)); float steep = 1.0 - n.y;
 	float big = vn(at.xz * 0.035 + at.y * 0.02), some = vn(at.xz * 0.21 + 3.7), small = vn(at.xz * 1.15 - 8.1), tear = vn(at.xz * 0.33 + 11.3) * 0.7 + small * 0.3;
 	float road = COLOR.r, wet = COLOR.g, snow = COLOR.b, green = COLOR.a, mud = more.x, scree = more.y, ash = UV.x, field = UV.y; vec4 t; vec4 way;
+
+	// Footprints.
+	float print = 0.0, rim = 0.0; vec2 dip = vec2(0.0);
+	if (trodden && far < 0.12 && inside < 0.5) { highp vec2 cell = floor(at.xz / 16.0); float page = texelFetch(tread_where, ivec2(mod(cell, 64.0)), 0).r * 255.0 - 1.0;
+		if (page > -0.5) { float over = mix(200.0, 110.0, smoothstep(0.2, 0.5, mud)); const float e = 0.055; float soft = clamp(max(snow * 1.4, mud * 1.3), 0.15, 1.0); highp vec3 look = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz); float p = pressed(at.xz, page, cell, over); highp vec2 z = at.xz + look.xz / max(look.y, 0.35) * dent(p) * 0.10 * soft; p = pressed(z, page, cell, over); float h = dent(p); dip = vec2(dent(pressed(z + vec2(e, 0.0), page, cell, over)) - h, dent(pressed(z + vec2(0.0, e), page, cell, over)) - h) * soft * 2.1 * (1.0 - smoothstep(0.05, 0.12, far)); print = max(-h, 0.0) * soft; rim = max(h, 0.0) * soft; } }
 
 	// Rock, seen three ways on so that it never smears down a cliff; and again much bigger, for the shape of the whole face.
 	vec3 w = pow(abs(n), vec3(5.0)); w /= w.x + w.y + w.z; highp vec3 q = at + (vec3(big, some, big) - 0.5) * vec3(2.4, 0.8, 2.4); const float s = 0.120; vec4 rock = vec4(0.0); vec3 lean = vec3(0.0); float open_ = 0.0;
@@ -56,15 +70,15 @@ void fragment() {
 
 	// Wet: darker, and it shines. Mud: slumped, sticky, with water standing in the low bits of it.
 	float damp = smoothstep(0.15, 0.75, wet + 0.35 * (small - 0.5)); float slop = smoothstep(0.24, 0.48, mud + 0.30 * (small - 0.5) + 0.2 * (some - 0.5)); float pool = 0.0;
-	if (slop > 0.01) { t = lying(5.0, at.xz, 3.2, tear, way); slop = smoothstep(0.25, 0.60, slop + 0.4 * (t.a - up)); col = mix(col, t.rgb, slop); lean = mix(lean, vec3(way.x, 0.0, -way.y), slop); up = mix(up, t.a, slop); open_ = mix(open_, way.a, slop); rough = mix(rough, way.b, slop); shiny = mix(shiny, 0.55, slop); cover = max(cover, slop); pool = smoothstep(0.02, 0.16, mud * 0.42 + 0.3 * (wet - 0.3) + 0.12 * some - t.a) * slop; }
+	if (slop > 0.01) { t = lying(5.0, at.xz, 3.2, tear, way); slop = smoothstep(0.25, 0.60, slop + 0.4 * (t.a - up)); col = mix(col, t.rgb, slop); lean = mix(lean, vec3(way.x, 0.0, -way.y), slop); up = mix(up, t.a, slop); open_ = mix(open_, way.a, slop); rough = mix(rough, way.b, slop); shiny = mix(shiny, 0.55, slop); cover = max(cover, slop); pool = smoothstep(0.02, 0.16, mud * 0.42 + 0.3 * (wet - 0.3) + 0.12 * some - t.a) * slop; pool = max(pool, smoothstep(0.55, 0.95, print) * slop * smoothstep(0.2, 0.6, mud)); col *= 1.0 - 0.30 * print * slop; col *= 1.0 + 0.5 * rim * slop; }
 	col *= 1.0 - 0.36 * damp * (1.0 - 0.8 * slop); rough = mix(rough, 0.34, damp * 0.75 * (1.0 - slop)); shiny = mix(shiny, 0.5, damp); col = mix(col, vec3(0.16, 0.165, 0.17), pool * 0.6); rough = mix(rough, 0.06, pool); lean *= 1.0 - pool; open_ = mix(open_, 1.0, pool);
 
 	// Snow, last: it lies thick with a clean edge, and stops short where something sticks out of it.
-	float shelf = snowy * smoothstep(0.30, 0.62, n.y + 0.55 * (up - 0.5) + 0.3 * (small - 0.5) + 0.2 * (some - 0.5)) * smoothstep(0.15, 0.40, steep) * (1.0 - cover); float grip = max(snow * 1.25 - 0.55 * smoothstep(0.35, 0.62, steep), shelf * 0.95) + 0.26 * (some - 0.5) + 0.20 * (small - 0.5) - 0.50 * (up - 0.45); float white = smoothstep(0.34, 0.40 + far * 0.3, grip), deep = smoothstep(0.34, 0.66, grip);
-	if (white > 0.01) { t = lying(6.0, at.xz + n.xz * 1.5, 7.0, tear, way); vec3 c = t.rgb * mix(vec3(0.60, 0.655, 0.735), vec3(0.79, 0.80, 0.815), clamp(0.15 + 0.6 * some + 0.5 * big - 0.9 * steep + 0.3 * (small - 0.5), 0.0, 1.0)); c = mix(c, c * vec3(0.80, 0.77, 0.74), clamp(road * 0.6 * (0.5 + small), 0.0, 1.0)); col = mix(col, c * mix(0.90, 1.0, deep), white); lean = mix(lean, vec3(way.x, 0.0, -way.y) * 1.3 * (1.0 - smoothstep(0.08, 0.35, steep)) + vec3(vn(at.xz * 0.55 + 3.0) - vn(at.xz * 0.55 + vec2(3.35, 3.0)), 0.0, vn(at.xz * 0.55 + 3.0) - vn(at.xz * 0.55 + vec2(3.0, 3.35))) * 0.8, white); open_ = mix(open_, 1.0, white * 0.8); rough = mix(rough, 0.72, white); shiny = mix(shiny, 0.4, white);
-		vec3 ax = cross(py, n), ay = cross(n, px); float area = dot(px, ax); vec3 lip = (ax * dFdx(deep) + ay * dFdy(deep)) * sign(area) / max(abs(area), 1e-6) * 0.10; n = normalize(n - clamp(lip, -0.8, 0.8) * mid * white); }
+	float shelf = snowy * smoothstep(0.30, 0.62, n.y + 0.55 * (up - 0.5) + 0.3 * (small - 0.5) + 0.2 * (some - 0.5)) * smoothstep(0.15, 0.40, steep) * (1.0 - cover); float grip = max(snow * 1.25 - 0.55 * smoothstep(0.35, 0.62, steep), shelf * 0.95) + 0.26 * (some - 0.5) + 0.20 * (small - 0.5) - 0.50 * (up - 0.45) - print * mix(0.62, 0.10, smoothstep(0.35, 0.8, snow)) + rim * 0.3; float white = smoothstep(0.34, 0.40 + far * 0.3, grip), deep = smoothstep(0.34, 0.66, grip);
+	if (white > 0.01) { t = lying(6.0, at.xz + n.xz * 1.5, 7.0, tear, way); vec3 c = t.rgb * mix(vec3(0.545, 0.605, 0.69), vec3(0.725, 0.735, 0.755), clamp(0.15 + 0.6 * some + 0.5 * big - 0.9 * steep + 0.3 * (small - 0.5), 0.0, 1.0)); c = mix(c, c * vec3(0.80, 0.77, 0.74), clamp(road * 0.6 * (0.5 + small), 0.0, 1.0)); c *= mix(vec3(1.0), vec3(0.72, 0.80, 0.92), print); col = mix(col, c * mix(0.90, 1.0, deep), white); lean = mix(lean, vec3(way.x, 0.0, -way.y) * 1.3 * (1.0 - smoothstep(0.08, 0.35, steep)) + vec3(vn(at.xz * 0.55 + 3.0) - vn(at.xz * 0.55 + vec2(3.35, 3.0)), 0.0, vn(at.xz * 0.55 + 3.0) - vn(at.xz * 0.55 + vec2(3.0, 3.35))) * 0.8, white); open_ = mix(open_, 1.0, white * 0.8); rough = mix(rough, 0.72, white); shiny = mix(shiny, 0.4, white);
+		vec3 ax = cross(py, n), ay = cross(n, px); float area = dot(px, ax); float edge = smoothstep(0.30, 0.72, grip + 0.50 * (up - 0.45)); vec3 lip = (ax * dFdx(edge) + ay * dFdy(edge)) * sign(area) / max(abs(area), 1e-6) * 0.10; n = normalize(n - clamp(lip, -0.35, 0.35) * mid * white * (1.0 - smoothstep(0.05, 0.25, far))); }
 
-	vec3 nn = normalize(mix(n, face, 0.22 * smoothstep(0.25, 0.5, steep) * (1.0 - white))); nn = normalize(nn + lean * mix(0.35, 1.0, mid)); NORMAL = normalize((VIEW_MATRIX * vec4(nn, 0.0)).xyz);
+	vec3 nn = normalize(mix(n, face, 0.22 * smoothstep(0.25, 0.5, steep) * (1.0 - white))); nn = normalize(nn + lean * mix(0.35, 1.0, mid) * (1.0 - 0.7 * print) - vec3(dip.x, 0.0, dip.y)); NORMAL = normalize((VIEW_MATRIX * vec4(nn, 0.0)).xyz);
 	col *= mix(1.0, 0.45 + 0.55 * open_, 0.7 * mid); if (inside > 0.5) col *= mix(0.62, 0.9, clamp(n.y, 0.0, 1.0));
 	ALBEDO = OUTPUT_IS_SRGB ? col : pow(max(col, vec3(0.0)), vec3(2.2)); ROUGHNESS = rough; SPECULAR = shiny; METALLIC = 0.0;
 }

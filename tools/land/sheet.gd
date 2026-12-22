@@ -2,7 +2,7 @@ extends SceneTree
 ## Pictures of the land maker's work.
 ##   godot --path . --script res://tools/land/sheet.gd -- 'order={"form":"peaks","seed":5}' eye=0,60,150 look=0,10,0 out=/tmp/a.png size=900x560
 ##   more views of the same land: view=x,y,z,x,y,z (as often as you like: a_1.png ...); an eye height of "+3" is 3 m over the ground there
-##   file=res://my_order.gd  (a script with `static func order(): return {...}`)      sun=-35,40      time=evening      only=map (from straight above)
+##   walk=x,z,x,z  footprints from there to there        file=res://my_order.gd  (a script with `static func order(): return {...}`)      sun=-35,40      time=evening      only=map (from straight above)
 
 func _initialize() -> void: _go.call_deferred()
 
@@ -27,6 +27,10 @@ func _go() -> void:
 	var sun := DirectionalLight3D.new(); var way: String = a.get("sun", "-36,-48"); sun.rotation_degrees = Vector3(float(way.get_slice(",", 0)), float(way.get_slice(",", 1)), 0); sun.light_color = Color("8fa8e0") if night else Color("ffe3bf"); sun.light_energy = 0.25 if night else 0.75; sun.shadow_enabled = true; sun.directional_shadow_max_distance = 220.0; world.add_child(sun)
 	var cam := Camera3D.new(); cam.fov = float(a.get("fov", "55")); cam.far = 1500.0; world.add_child(cam); cam.make_current(); var n := 0
 	if views.is_empty(): views = ["0,%s,%s,0,%s,0" % [float(order.get("high", 60.0)) * 1.25, order.get("size", Vector2(200, 200)).y * 0.72, float(order.get("high", 60.0)) * 0.25]]
+	if a.has("walk"):                                                            # walk=x,z,x,z: somebody's been that way
+		var q: PackedStringArray = a.walk.split(","); var from := Vector2(float(q[0]), float(q[1])); var to := Vector2(float(q[2]), float(q[3])); var go := (to - from).normalized(); var tread = load("res://scripts/land/tread.gd").one(); var foot := 1.0; var d := 0.0
+		while d < from.distance_to(to): var p := from + go * d + go.orthogonal() * 0.2 * foot; tread.press(Vector3(from.x + go.x * d, 0, from.y + go.y * d), 0.30, 0.34, go); tread.press(Vector3(p.x, 0, p.y), 0.13, 1.0, go, 1.35); d += 0.5; foot = -foot
+		tread.turn(0.01)
 	for v in views:
 		var q: PackedStringArray = v.split(","); var p := []
 		for i in 6: p.append(land.height(float(q[i - i % 3]), float(q[i - i % 3 + 2])) + float(q[i].substr(1)) if q[i].begins_with("+") else float(q[i]))

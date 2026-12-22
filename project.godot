@@ -50,6 +50,14 @@ anti_aliasing/quality/msaa_3d=2
 
 [shader_globals]
 
+liquid_now={
+"type": "float",
+"value": 0.0
+}
+tread_now={
+"type": "float",
+"value": 0.0
+}
 alpine_cloud_sun_weather={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)

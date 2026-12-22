@@ -15,11 +15,17 @@ const CLEAR := 2.1                        # a bridge is at least this far over t
 static func road(land, f: Dictionary) -> void:
 	var g = land.g; var points: Array = f.through; var kind: String = f.get("kind", "road"); var steep: float = f.get("steep", {"road": 0.16, "track": 0.24, "stairs": 0.62}[kind]); var wide: float = f.get("wide", {"road": 5.0, "track": 3.4, "stairs": 3.6}[kind]); var half := wide * 0.5; var way := points
 	if f.get("find", true):
-		way = [points[0]]
-		for i in points.size() - 1: var leg := find(land, _flat(points[i]), _flat(points[i + 1]), steep, wide, f); way.append_array(leg.slice(1) if leg.size() > 1 else [points[i + 1]])
+		var by := points.duplicate()
+		while true:                                                             # (a stop it can only get to by doubling back is left out)
+			way = [by[0]]
+			for i in by.size() - 1: var leg := find(land, _flat(by[i]), _flat(by[i + 1]), steep, wide, f, way); way.append_array(leg.slice(1) if leg.size() > 1 else [by[i + 1]])
+			var lost: Variant = _unloop(land, way, wide + 5.5, steep, by)
+			if lost == null: break
+			by.erase(lost); push_warning("Land: the road can't go by %s without doubling back, so it doesn't" % lost)
+			for yard in land.flats: if yard.at.distance_to(_flat(lost)) < yard.reach: land.after_roads.append([yard, lost, minf(wide, 3.4)])
 	var line = PATH.through(way, f.get("wander", 0.0), land.dice.randi())
 	if line.at.size() < 3: push_warning("Land: a road needs two ends"); return
-	line.even(14 if f.get("find", true) else 2); var n: int = line.at.size(); var ground := PackedFloat32Array(); ground.resize(n); var over := PackedFloat32Array(); over.resize(n); over.fill(-INF)
+	line.even(14 if f.get("find", true) else 2); line.unfold(); line.spread(wide + 5.5); line.unfold(); var n: int = line.at.size(); var ground := PackedFloat32Array(); ground.resize(n); var over := PackedFloat32Array(); over.resize(n); over.fill(-INF)
 	for i in n: ground[i] = g.height(line.at[i].x, line.at[i].y)
 	for w in land.rivers + land.lakes:                                          # what it has to get over
 		for i in n:
@@ -46,7 +52,7 @@ static func road(land, f: Dictionary) -> void:
 		if over[i] > -INF: how[i] = 1
 		elif line.y[i] - ground[i] > fill_most: how[i] = 1
 		elif ground[i] - line.y[i] > cut_most: how[i] = 2
-	_tidy(how, line.run, 2, 9.0); _tidy(how, line.run, 1, 3.0); var spans := _spans(how); var reach := half + 26.0; line.ready(reach)
+	_tidy(how, line.run, 2, 9.0); _tidy(how, line.run, 1, 7.0, over); var spans := _spans(how); var reach := half + 26.0; line.ready(reach)
 	var road_: PackedFloat32Array = g.layer("road"); var snow: PackedFloat32Array = g.layer("snow"); var green: PackedFloat32Array = g.layer("green"); var scree: PackedFloat32Array = g.layer("scree"); var kept: PackedFloat32Array = g.layer("kept"); var mud: PackedFloat32Array = g.layer("mud"); var wet: PackedFloat32Array = g.layer("wet"); var muddy: float = clampf(land.place.get("mud", 0.0) + 0.35 * land.place.get("wet", 0.0) + (0.25 if kind == "track" else 0.0), 0.0, 1.0)
 	for k in land.within(line.at, reach):
 		var p: Vector2 = g.spot(k); var q: Vector3 = line.near(p)
@@ -70,6 +76,29 @@ static func road(land, f: Dictionary) -> void:
 		else: land.lay({"add": "cave", "through": _part(line, a, b), "both": true, "wide": wide + 0.6, "kind": f.get("tunnel", "")})
 
 
+## Take out any loop it makes. If that's because of somewhere it was sent, say where instead.
+static func _unloop(land, way: Array, gap: float, steep: float, by: Array) -> Variant:
+	var i := 0
+	while i < way.size() - 3:
+		var far := 0.0; var cut := -1; var a := _flat(way[i])
+		for k in range(i + 1, way.size()):
+			var b := _flat(way[k]); far += b.distance_to(_flat(way[k - 1])); var off := a.distance_to(b)
+			if far > gap * 1.9 and (off < gap * 0.6 or _over(way, i, k)) or far > gap * 2.2 and off < gap and absf(land.height(a.x, a.y) - land.height(b.x, b.y)) < 0.8 + off * steep * 1.5: cut = k
+		if cut > 0:
+			for q in by.slice(1, -1): for k in range(i, cut + 1): if _flat(q).distance_to(_flat(way[k])) < 0.5: return q
+			var rest := way.slice(cut); way.resize(i + 1); way.append_array(rest)
+		i += 1
+	return null
+
+
+## A track from the nearest road to a yard it couldn't go through.
+static func side_track(land, yard: Dictionary, to, wide: float) -> void:
+	var best := INF; var from := Vector2.ZERO
+	for r in land.roads: for i in r.line.at.size(): if r.how[i] == 0 and r.line.at[i].distance_to(yard.at) < best: best = r.line.at[i].distance_to(yard.at); from = r.line.at[i]
+	if best < INF and best > yard.reach: road(land, {"add": "road", "through": [from, _flat(to)], "kind": "track", "wide": wide, "beside": false})
+
+
+static func _over(way: Array, i: int, k: int) -> bool: return k < way.size() - 1 and Geometry2D.segment_intersects_segment(_flat(way[i]), _flat(way[i + 1]), _flat(way[k]), _flat(way[k + 1])) != null
 static func _flat(p) -> Vector2: return Vector2(p.x, p.z) if p is Vector3 else p
 
 
@@ -80,14 +109,14 @@ static func _part(line, a: int, b: int) -> Array:
 
 
 ## A bridge or tunnel shorter than [least] isn't worth it; two with a sliver of ground between them are one.
-static func _tidy(how: PackedByteArray, run: PackedFloat32Array, what: int, least: float) -> void:
+static func _tidy(how: PackedByteArray, run: PackedFloat32Array, what: int, least: float, over := PackedFloat32Array()) -> void:
 	for turn in 2:
 		var i := 0
 		while i < how.size():
 			var on := how[i] == what; var j := i
 			while j < how.size() - 1 and (how[j + 1] == what) == on: j += 1
 			var far := run[j] - run[i]
-			if on and turn == 1 and far < least and what == 2: for k in range(i, j + 1): how[k] = 0
+			if on and turn == 1 and far < least and (over.is_empty() or Array(over.slice(i, j + 1)).max() == -INF): for k in range(i, j + 1): how[k] = 0
 			elif not on and turn == 0 and i > 0 and j < how.size() - 1 and far < 5.0: for k in range(i, j + 1): how[k] = what
 			i = j + 1
 
@@ -103,7 +132,7 @@ static func _spans(how: PackedByteArray) -> Array:
 
 
 ## The easiest way from [a] to [b] that isn't too steep: it goes round things, along valleys, and back and forth up a hillside.
-static func find(land, a: Vector2, b: Vector2, steep: float, wide: float, f := {}) -> Array:
+static func find(land, a: Vector2, b: Vector2, steep: float, wide: float, f := {}, been := []) -> Array:
 	var g = land.g; var cell: float = maxf(g.step * 2.0, 4.0); var box: Rect2 = g.box().grow(-g.step); var w := int(box.size.x / cell) + 1; var d := int(box.size.y / cell) + 1; var n := w * d; var h := PackedFloat32Array(); h.resize(n); var toll := PackedFloat32Array(); toll.resize(n)
 	for i in n:
 		var p := box.position + Vector2(i % w, i / w) * cell; h[i] = g.height(p.x, p.y); toll[i] = 1.0
@@ -111,6 +140,11 @@ static func find(land, a: Vector2, b: Vector2, steep: float, wide: float, f := {
 		for q in land.lakes: if p.distance_to(q.at) < q.radius + 2.0: toll[i] = 9.0
 		for q in land.flats: if p.distance_to(q.at) < q.reach - 1.0: toll[i] = maxf(toll[i], 2.5)
 		if i % w < 2 or i / w < 2 or i % w > w - 3 or i / w > d - 3: toll[i] *= 2.0
+	for q in been:                                                             # (not back over the way it's come)
+		var p := _flat(q); var c := ((p - box.position) / cell).round(); var r := ceili((wide + 5.0) / cell)
+		if p.distance_to(a) < (wide + 5.0) * 1.3: continue
+		for z in range(maxi(int(c.y) - r, 0), mini(int(c.y) + r + 1, d)):
+			for x in range(maxi(int(c.x) - r, 0), mini(int(c.x) + r + 1, w)): if Vector2(x, z).distance_to(c) * cell < wide + 5.0: toll[z * w + x] = maxf(toll[z * w + x], 14.0)
 	var from := _cell(a, box, cell, w, d); var to := _cell(b, box, cell, w, d); var best := PackedFloat32Array(); best.resize(n); best.fill(INF); var came := PackedInt32Array(); came.resize(n); came.fill(-1); best[from] = 0.0; var heap := [[0.0, from]]
 	var moves := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1), Vector2i(2, 1), Vector2i(1, 2), Vector2i(-2, 1), Vector2i(-1, 2), Vector2i(2, -1), Vector2i(1, -2), Vector2i(-2, -1), Vector2i(-1, -2)]
 	var bridge: float = f.get("most_bridge", 48.0); var tunnel: float = f.get("most_tunnel", 60.0); var hop := maxf(steep, 0.12)

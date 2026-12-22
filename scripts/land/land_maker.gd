@@ -10,12 +10,13 @@ class_name LandMaker extends RefCounted
 ##       {"add": "cave", "at": Vector2(60, 10)}]}))
 ##
 ## An order:
-##   form    hills peaks range pillars valley plateau cliff volcano flat (forms.gd)       seed 0
+##   form    pillars peaks range hills valley plateau cliff volcano flat (forms.gd)       seed 0
 ##   size    Vector2(200, 200) metres      high 60.0      step 2.0 (metres between points)      wear 0.65 (how much rain it's had)
 ##   blocky  0.5 (how much the rock breaks in ledges)      edge 0.0 (metres over which the rim comes down to nothing)
 ##   place   what it's like there: the same places and numbers the building maker has (buildings/places.gd): snow, mud, wet, green, ash...
 ##   with    what's done to it, in any order (see register, and the top of each file in features/)
-##   dress   true (rocks, trees, grass)
+##   dress   true (rocks, trees, grass, what stands beside the roads)      mist 0.0 .. 1.0 (how far up the sea of cloud comes)      frozen 0.0 .. 1.0
+## Say nothing and you get the snow mountains of China: split granite pillars, pines on the ledges, cloud between them.
 ##
 ## To do the same to land that's already there: on(ground, features). To add a kind of feature: register(). README.md says more.
 
@@ -51,8 +52,8 @@ static func make(order := {}) -> Node3D:
 
 ## Everything but the scenery itself: the ground's numbers, where the water, roads and mouths are.
 static func plan(order := {}) -> RefCounted:
-	var size: Vector2 = order.get("size", Vector2(200, 200)); var seed_: int = order.get("seed", 0); var high: float = order.get("high", 60.0); var step: float = order.get("step", 2.0); var half := size * 0.5
-	var coarse: float = maxf(step, sqrt(size.x * size.y / 5000.0)); var g = GROUND.new(-half, size, coarse); var n = FORMS.Noises.new(seed_, minf(size.x, size.y)); var form: Variant = order.get("form", "hills"); var how: Callable = form if form is Callable else FORMS.of(form); var edge: float = order.get("edge", 0.0)
+	order = {"form": "pillars", "place": "snowfield"}.merged(order, true); var size: Vector2 = order.get("size", Vector2(200, 200)); var seed_: int = order.get("seed", 0); var high: float = order.get("high", 60.0); var step: float = order.get("step", 2.0); var half := size * 0.5
+	var coarse: float = maxf(step, sqrt(size.x * size.y / 5000.0)); var g = GROUND.new(-half, size, coarse); var n = FORMS.Noises.new(seed_, minf(size.x, size.y)); var form: Variant = order.get("form", "pillars"); var how: Callable = form if form is Callable else FORMS.of(form); var edge: float = order.get("edge", 0.0)
 	for i in g.h.size():
 		var p: Vector2 = g.spot(i); g.h[i] = how.call(p, half, n) * high
 		if edge > 0.0: g.h[i] *= smoothstep(0.0, edge, minf(half.x - absf(p.x), half.y - absf(p.y)))
@@ -66,6 +67,7 @@ static func on(g, with: Array, order := {}) -> RefCounted:
 	var jobs := with.duplicate(); var turns := {}; for i in jobs.size(): turns[i] = _features.get(jobs[i].get("add", ""), [null, 35])[1]
 	var first := range(jobs.size()); first.sort_custom(func(a, b): return turns[a] < turns[b] or turns[a] == turns[b] and a < b)
 	for i in first: land.lay(jobs[i].duplicate())
+	while not land.after_roads.is_empty(): var q: Array = land.after_roads.pop_front(); load("res://scripts/land/features/road.gd").side_track(land, q[0], q[1], q[2])
 	land.settle(); return land
 
 
