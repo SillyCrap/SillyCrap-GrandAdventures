@@ -24,7 +24,7 @@ func run() -> void:
 		await physics_frame
 	var strong: Transform3D=art.beat_pose((9.*4.+.23)*art.SECONDS_PER_BEAT,1.)
 	var quiet: Transform3D=art.beat_pose((17.*4.+.23)*art.SECONDS_PER_BEAT,1.)
-	assert(strong.basis.y.y>1.045 and quiet.basis.y.y<1.016)
+	assert(strong.basis.y.y>1.145 and quiet.basis.y.y<1.030)
 	assert((strong*Vector3(2,3.35,-5)).is_equal_approx(Vector3(2,3.35,-5)))
 	assert(hall.get_node("StretchingUpperHall/RoofPowderWest").material_override == art.powder_material)
 	assert(hall.get_node("StretchingUpperHall/RoofPowderEast").material_override == art.powder_material)
@@ -40,7 +40,9 @@ func run() -> void:
 		assert(stored[0].global_transform==stored[1])
 	var space:=hall.get_world_3d().direct_space_state
 	for opening in [[Vector3(2.35,.71,4.19),Vector3(2.35,.71,1.44)],
-			[Vector3(16.16,4.30,-4.7),Vector3(13.63,4.30,-4.7)]]:
+			[Vector3(16.16,4.30,-4.7),Vector3(13.63,4.30,-4.7)],
+			[Vector3(4.05,4.30,4.5),Vector3(4.05,4.30,1.5)],
+			[Vector3(9.02,4.30,4.5),Vector3(9.02,4.30,1.5)]]:
 		var ray:=PhysicsRayQueryParameters3D.create(hall.to_global(opening[0]),hall.to_global(opening[1]),1)
 		assert(space.intersect_ray(ray).is_empty(),"Doorway no longer clear while the roof stretches")
 	for p: Vector3 in [Vector3(2.35,0,1.48),Vector3(14.2,3.35,-4.7)]:

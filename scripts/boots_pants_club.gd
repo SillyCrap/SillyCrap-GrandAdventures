@@ -70,6 +70,7 @@ func _build() -> void:
 	var music := preload("res://scripts/boots_pants_music.gd").new()
 	add_child(music)
 	upper_art.follow(music)
+	patrons.music=music
 
 func _dance_border(a:Vector2,b:Vector2,level:float) -> void:
 	for z:float in [a.y,b.y]:
@@ -301,6 +302,12 @@ func _roof() -> void:
 	var eave:=6.5
 	var top:=9.23
 	var loc_z:=(REAR+ENTRY)*.5
+	# The moving eave must overlap the fixed upper door/wall tops even at
+	# the largest kick. A deep timber fascia hides the sliding seam.
+	for z:float in [REAR,ENTRY]:
+		_piece(Vector3(MID,6.29,z),Vector3(RIGHT-LEFT,.88,.70),FRAME)
+	for x:float in [LEFT,RIGHT]:
+		_piece(Vector3(x,6.29,loc_z),Vector3(.70,.88,ENTRY-REAR),FRAME)
 	for z:float in [REAR,ENTRY]:
 		for i in 21:
 			var x:=lerpf(LEFT,RIGHT,(i+.5)/21.)

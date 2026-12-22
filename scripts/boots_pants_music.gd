@@ -12,14 +12,22 @@ const OUTSIDE_GAIN_DB := -4.0
 const ROOM_MIN := Vector3(-1.72,-0.15,-7.60)
 const ROOM_MAX := Vector3(14.82,6.40,2.84)
 const FADE_DISTANCE := 11.0
+# A visitor sees the hall dance before the bass is audible. Use one musical
+# timeline for the building and patrons, including quiet approach frames.
+const SECONDS_PER_BEAT := 60.0 / 112.0
+const LOOP_SECONDS := SECONDS_PER_BEAT * 128.0
+const VISTA_DISTANCE := 42.0
+var beat_seconds := 0.0
+var visual_strength := 0.0
+var _last_playback_sample := -1.0
 var _mix := 0.0
-var _resume := 0.0
 var _room_mix := 0.0
 var _filter := AudioEffectLowPassFilter.new()
 var _club_bus: StringName
 
 func _ready() -> void:
 	name = "DeckMusic"
+	process_priority = -10
 	_club_bus=StringName("BootsAndPants_%s"%get_instance_id())
 	AudioServer.add_bus()
 	var index:=AudioServer.bus_count-1
@@ -58,6 +66,7 @@ func _process(delta: float) -> void:
 func _update_audio(delta: float, seats: Array, guest := false) -> void:
 	var target := 0.0
 	var room_target := 0.0
+	var visual_target := 0.0
 	var index:=AudioServer.get_bus_index(_club_bus)
 	if index>0 and AudioServer.get_bus_index(&"Music")>=0 and AudioServer.get_bus_send(index)!=&"Music":
 		AudioServer.set_bus_send(index,&"Music")
@@ -72,7 +81,21 @@ func _update_audio(delta: float, seats: Array, guest := false) -> void:
 		var near := at.clamp(Vector3(-1.42,-0.4,-7.70),Vector3(15.0,4.50,9.60))
 		var proximity:=1.0-smoothstep(0.55,FADE_DISTANCE,at.distance_to(near))
 		target=maxf(target,proximity)
+		var sight_near := at.clamp(Vector3(-1.85,-3.0,-8.09),Vector3(17.67,9.23,9.60))
+		visual_target=maxf(visual_target,1.0-smoothstep(19.0,VISTA_DISTANCE,at.distance_to(sight_near)))
 		room_target=maxf(room_target,room_openness(at)*proximity)
+	visual_strength=move_toward(visual_strength,visual_target,delta*2.4)
+	if visual_strength > SILENCE:
+		beat_seconds=fposmod(beat_seconds+delta,LOOP_SECONDS)
+		# Follow the audible stream when its mixer clock is available. The
+		# continuous visual clock still advances in a silent/muted mixer.
+		if playing and DisplayServer.get_name() != "headless":
+			var sample:=get_playback_position()
+			if sample != _last_playback_sample and sample>0.0:
+				var audible:=fposmod(sample+AudioServer.get_time_since_last_mix()-AudioServer.get_output_latency(),LOOP_SECONDS)
+				var error:=fposmod(audible-beat_seconds+LOOP_SECONDS*.5,LOOP_SECONDS)-LOOP_SECONDS*.5
+				beat_seconds=fposmod(beat_seconds+error*(1.0 if absf(error)>.30 else minf(delta*9.0,1.0)),LOOP_SECONDS)
+			_last_playback_sample=sample
 	_mix = move_toward(_mix,target,delta*(1.85 if target > _mix else 1.5))
 	_room_mix=move_toward(_room_mix,room_target,delta*3.3)
 	_filter.cutoff_hz=OUTSIDE_CUTOFF*pow(INSIDE_CUTOFF/OUTSIDE_CUTOFF,_room_mix)
@@ -86,10 +109,10 @@ func _update_audio(delta: float, seats: Array, guest := false) -> void:
 			stream = loop
 		volume_db = GAIN_DB + lerpf(OUTSIDE_GAIN_DB,0.0,_room_mix) + linear_to_db(_mix)
 		if not playing:
-			play(_resume)
+			_last_playback_sample=-1.0
+			play(beat_seconds)
 	else:
 		if playing:
-			_resume = get_playback_position()
 			stop()
 			stream = null
 		volume_db = -80.0

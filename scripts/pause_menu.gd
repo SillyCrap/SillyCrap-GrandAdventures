@@ -14,6 +14,8 @@ var dev_code: LineEdit
 var dev_status: Label
 var dev_visit: Button
 var dev_return: Button
+var dev_enable_info: Label
+var dev_enable_button: Button
 ## The pause menu (Start on a controller; Enter or a quick tap of Esc on the keyboard). The world stops
 ## while it's up. Explore the map, browse the journal, or manage your game.
 ## Works with a controller (d-pad/stick + A/B), the keyboard (arrows, Enter, Esc) or the mouse.
@@ -48,7 +50,7 @@ var reset_prompt: Label
 var menu_buttons := {}
 var posters_back: Button
 var remembered_focus: Control
-const PAGE_PARENT := {"posters": "journal", "confirm": "game", "discard": "game", "graphics": "settings", "dev_cheats": "game"}
+const PAGE_PARENT := {"posters": "journal", "confirm": "game", "discard": "game", "graphics": "settings", "dev_enable": "settings", "dev_cheats": "game"}
 const GRAPHICS_CHOICES := {
 	"output_resolution": ["Output Resolution"],
 	"render_scale": ["3D Render Scale", [50, 65, 75, 85, 100], ["50%", "65%", "75%", "85%", "100%"]],
@@ -93,6 +95,7 @@ func setup(main_) -> PauseMenu:
 	pages.confirm = _confirm_page()
 	pages.discard = _discard_page()
 	pages.settings = _settings_page()
+	pages.dev_enable = _dev_enable_page()
 	pages.graphics = _graphics_page()
 	pages.posters = _posters_page()
 	pages.chars = _chars_page()
@@ -183,14 +186,20 @@ func _back() -> void:
 	if page == "main" or (title_settings and page == title_root_page):
 		close()
 	else:
-		_show(_dev_parent if page=="dev_cheats" else PAGE_PARENT.get(page, "main"), page)
+		_show(_dev_parent if page in ["dev_cheats","dev_enable"] else PAGE_PARENT.get(page, "main"), page)
 
 
 func _show(which: String, from := "") -> void:
+	if which == "dev_enable":
+		if title_settings:
+			return
+		if page in ["settings","game"]:
+			_dev_parent = page
 	if which == "dev_cheats":
 		if title_settings or not DEV_CHEATS.available(main,by_slot):
 			return
-		_dev_parent = "settings" if page=="settings" else "game"
+		if page in ["settings","game"]:
+			_dev_parent = page
 		if not pages.has("dev_cheats"):
 			var panel:=_dev_cheats_page()
 			pages.dev_cheats=panel
@@ -214,7 +223,16 @@ func _show(which: String, from := "") -> void:
 		"graphics":
 			_refresh_graphics()
 		"settings":
-			_dev_settings_button.visible = not title_settings and DEV_CHEATS.available(main,by_slot)
+			# Visible on every device; permission is still a deliberate local-session opt-in.
+			_dev_settings_button.visible = not title_settings
+		"dev_enable":
+			dev_enable_button.visible = DEV_CHEATS.can_opt_in(main,by_slot)
+			if dev_enable_button.visible:
+				dev_enable_info.text = "Player 1 can enable offline cheat codes for this adventure session. Cheats are temporary and are not saved. Online play will not use them."
+			elif main.guest or (main.net and main.net.mode != NetCoop.Mode.OFF):
+				dev_enable_info.text = "Cheat codes are unavailable during online play. Return to an offline adventure to enable them."
+			else:
+				dev_enable_info.text = "The primary player can enable cheat codes for all local players. Ask them to open Pause → Settings → Cheat Codes."
 		"game":
 			var owns_game := _owns_game()
 			var seat = main.player(by_slot)
@@ -254,6 +272,8 @@ func _show(which: String, from := "") -> void:
 	# Visibility is seat-specific; fit after refreshing the page’s options.
 	if visible and which in ["main", "game"]:
 		_fit_to_player()
+	if which == "settings" and from in ["dev_cheats","dev_enable"] and _dev_settings_button.is_visible_in_tree():
+		focus = _dev_settings_button
 	if not from.is_empty() and menu_buttons.has(from):
 		var returning := menu_buttons[from] as Control
 		if returning.is_visible_in_tree():
@@ -933,15 +953,51 @@ func _return_to_checkpoint() -> void:
 	pet.respawn()
 
 
+func _open_cheat_codes() -> void:
+	if title_settings:
+		return
+	_show("dev_cheats" if DEV_CHEATS.available(main,by_slot) else "dev_enable")
+
+
+func _enable_cheat_codes() -> void:
+	if title_settings or page != "dev_enable":
+		return
+	if DEV_CHEATS.opt_in(main,by_slot):
+		_show("dev_cheats")
+		dev_status.text = "Offline cheat codes enabled for this session."
+	else:
+		_show("dev_enable")
+
+
+func _dev_enable_page() -> Control:
+	var p := _panel("CHEAT CODES")
+	var col: VBoxContainer = p.find_child("List", true, false)
+	col.add_child(p.get_meta("title"))
+	dev_enable_info = Label.new()
+	dev_enable_info.name = "CheatCodeAvailability"
+	dev_enable_info.custom_minimum_size.x = 420
+	dev_enable_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dev_enable_info.add_theme_font_size_override("font_size", 24)
+	col.add_child(dev_enable_info)
+	# Safe focus initially; opt-in is a separate intentional action.
+	_button("Back", col, _back).name = "CheatOptInBack"
+	dev_enable_button = _button("Enable for This Session", col, _enable_cheat_codes)
+	dev_enable_button.name = "EnableCheatCodes"
+	return p
+
+
 func _dev_cheats_page() -> Control:
-	var p := _panel("DEVELOPER CHEATS")
+	var p := _panel("CHEAT CODES")
 	var col: VBoxContainer = p.find_child("List",true,false)
 	col.add_child(p.get_meta("title"))
-	_button("Enter ROSTERALL",col,func(): _dev_apply(DEV_CHEATS.ROSTER_CODE)).name = "RosterCode"
-	_button("Enter BEELANTIS",col,func(): _dev_apply(DEV_CHEATS.GATE_CODE)).name = "GateCode"
+	# Named actions work directly with touch, keyboard and controller; the
+	# text field is optional, so a platform without a keyboard is not blocked.
+	_button("ROSTERALL — Unlock Roster",col,func(): _dev_apply(DEV_CHEATS.ROSTER_CODE)).name = "RosterCode"
+	_button("BEELANTIS — Open Test Gate",col,func(): _dev_apply(DEV_CHEATS.GATE_CODE)).name = "GateCode"
 	dev_code = LineEdit.new()
 	dev_code.name = "DevCodeEntry"
 	dev_code.placeholder_text = "Or type a code"
+	dev_code.virtual_keyboard_enabled = true
 	dev_code.max_length = 24
 	dev_code.custom_minimum_size.y = 48
 	dev_code.text_submitted.connect(_dev_apply)
@@ -1000,7 +1056,8 @@ func _game_page() -> Control:
 	back_to_title_button.tooltip_text = "Return to the title without saving new progress."
 	reset_game_button = _button("Start Adventure Over…", col, _ask_reset)
 	reset_game_button.name = "ResetGameButton"
-	dev_button = _page_button("Developer Cheats",col,"dev_cheats")
+	dev_button = _button("Cheat Codes",col,_open_cheat_codes)
+	menu_buttons["dev_cheats"] = dev_button
 	dev_button.name = "DeveloperCheatsButton"
 	dev_button.hide()
 	_button("Back", col, _back)
@@ -1144,7 +1201,9 @@ func _settings_page() -> Control:
 			if key2 == "narrator" and main.narrator:
 				main.narrator.speak = on)
 		col.add_child(c)
-	_dev_settings_button = _button("Developer Cheats",col,func():_show("dev_cheats"))
+	_dev_settings_button = _button("Cheat Codes",col,_open_cheat_codes)
+	_dev_settings_button.name = "CheatCodesButton"
+	_dev_settings_button.tooltip_text = "Temporary offline cheat codes. The primary player must enable them for this session."
 	_dev_settings_button.hide()
 	var build_version:=str(ProjectSettings.get_setting("application/config/version",""))
 	_dev_version_button = _button("Game Version "+build_version,col,_tap_dev_version)

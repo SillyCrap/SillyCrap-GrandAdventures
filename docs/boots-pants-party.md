@@ -29,3 +29,18 @@ while the upper art is at full stretch.
 The two snow panels use a pin-edged vertex deformation with a kick-timed swell.
 Snow rises most on the strong beats, settles between hits, and sits quieter in
 the breakdown. Roof, doors, and walking collision are unchanged by the snow.
+
+## December 21 motion repair
+
+The building and patrons now use a shared beat clock which advances during
+the silent approach, then follows the playing music. Strong kicks stretch the
+upper artwork by a nominal 15.5%; fascia overlaps the static structure, and
+the roof snow visibly swells. The three stage patrons use more expressive
+side-steps and gestures synchronized to the same beat. The physical lower
+hall, four openings, rails and walking floors remain fixed.
+
+Live native regression (`tests/boots_pants_live_beat_qa.gd`) measured 9.54%
+roof stretch before audio became audible, over 10.1% at audible proximity,
+and snow swell 0.863. It verified three active imported dancer rigs, bass
+outside, full mix inside, fixed bodies, and unload when away. Separate roof
+and audio suites passed. Physical device/GPU review remains open.

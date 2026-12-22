@@ -1,9 +1,10 @@
 extends Node3D
 ## The first informal deck reel. Anonymous visual patrons: no Folk entry,
 ## quest, body, passenger, or new player input. Two local seats share one cast.
-const ENTER := 17.0
-const LEAVE := 22.0
-const BEAT := 0.54
+const ENTER := 32.0
+const LEAVE := 38.0
+const BEAT := 60.0/112.0
+var music: AudioStreamPlayer
 const POSITIONS := [
 	Vector3(5.54,0.03,7.04),Vector3(8.49,0.03,5.48),Vector3(11.17,0.03,7.42)
 ]
@@ -22,24 +23,27 @@ func _process(delta: float) -> void:
 	if _scan <= 0.0:
 		_scan = .36
 		var game = get_tree().get_first_node_in_group(&"stiffles_graphics_host")
-		var active := _near(game.players if game else [], LEAVE if not _models.is_empty() else ENTER)
+		var seats: Array = game.players if game and game.is_playing() else []
+		var guest_here: bool = game != null and game.guest and game.net != null and game.net.is_guest()
+		if guest_here and not seats.is_empty(): seats = [seats[0]]
+		var active := _near(seats, LEAVE if not _models.is_empty() else ENTER, guest_here)
 		if active and _models.is_empty():
 			_wake()
 		elif not active and not _models.is_empty():
 			_sleep()
 	if not _models.is_empty():
-		_clock = fposmod(_clock + delta, 16.0 * BEAT)
+		_clock = fposmod(music.beat_seconds if is_instance_valid(music) else _clock + delta, 16.0 * BEAT)
 		_pose()
 
-func _near(seats: Array, radius: float) -> bool:
+func _near(seats: Array, radius: float, guest := false) -> bool:
 	var deck := to_global(Vector3(8.45,0.0,6.72))
 	for seat in seats:
 		var pet: Node3D = seat.pet if seat else null
 		if not is_instance_valid(pet) or seat.remote or seat.leaving:
 			continue
-		if not pet.controlled or pet.puppet or pet.roster_dormant or not pet.is_visible_in_tree():
+		if (not guest and (not pet.controlled or pet.puppet)) or pet.roster_dormant or not pet.is_visible_in_tree():
 			continue
-		if absf(deck.y-pet.global_position.y) <= 6.0 and deck.distance_squared_to(pet.global_position) <= radius*radius:
+		if absf(deck.y-pet.global_position.y) <= 15.0 and deck.distance_squared_to(pet.global_position) <= radius*radius:
 			return true
 	return false
 
@@ -105,12 +109,12 @@ func _pose() -> void:
 		# All steps stay within the inset party patch, away from the main lane.
 		var kick := pow(maxf(sin(count * TAU),0.0),2.0)
 		var celebratory := count >= 6.0
-		var step := .25 if slot == 2 else .43
+		var step := .44 if slot == 2 else .63
 		var side := Vector3(cos(facing),0,-sin(facing))
 		var out := Vector3(sin(facing),0,cos(facing))
 		model.position = center + side*sway*step + out*(1.0-cos(count*PI))*.075
-		model.position.y += kick*(.035 if slot == 2 else .06)
-		model.rotation = Vector3(-.10*kick, facing+.27*sway, .115*sway)
+		model.position.y += kick*(.12 if slot == 2 else .15)
+		model.rotation = Vector3(-.14*kick, facing+.43*sway, .21*sway)
 		var clip := &"act" if celebratory else &"walk"
 		if _clips[n] != clip:
 			var anim := _players[n]

@@ -20,8 +20,12 @@ static func enabled() -> bool:
 	return OS.get_cmdline_user_args().has(ENABLE_ARG) or OS.get_environment("GRAND_ADVENTURES_DEV_CHEATS") == "1"
 
 
+static func can_opt_in(owner, slot: int) -> bool:
+	return _is_local_offline(owner,slot) and not owner.players.is_empty() and owner.players[0].slot == slot
+
+
 static func opt_in(owner, slot: int) -> bool:
-	if not _is_local_offline(owner,slot) or owner.players.is_empty() or owner.players[0].slot != slot:
+	if not can_opt_in(owner,slot):
 		return false
 	owner.set_meta(MENU_OPT_IN,true)
 	return true

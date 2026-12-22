@@ -20,9 +20,9 @@ func follow(playback: AudioStreamPlayer) -> void:
 func _process(dt: float) -> void:
 	var pose := Transform3D.IDENTITY
 	var target_puff := 0.0
-	if is_instance_valid(music) and music.playing:
-		var seconds := fposmod(music.get_playback_position()+AudioServer.get_time_since_last_mix()-AudioServer.get_output_latency(),SECONDS_PER_BEAT*128.)
-		var strength:=clampf(float(music.get("_mix")),0.0,1.0)
+	if is_instance_valid(music):
+		var seconds: float = music.beat_seconds
+		var strength:=clampf(float(music.visual_strength),0.0,1.0)
 		pose=beat_pose(seconds,strength)
 		target_puff=snow_puff(seconds,strength)
 	var k := 1.0-exp(-22.0*dt)
@@ -73,10 +73,10 @@ static func beat_pose(seconds: float, strength: float) -> Transform3D:
 	var lift: float=(smoothstep(.035,.22,fraction)*(1.0-smoothstep(.22,.74,fraction))) if kicks else 0.0
 	var settle: float=(smoothstep(.62,.83,fraction)*(1.0-smoothstep(.83,1.0,fraction))) if kicks else 0.0
 	var weight:=strength*makeup
-	var vertical:=1.0+(.057*lift-.017*settle)*weight
+	var vertical:=1.0+(.155*lift-.032*settle)*weight
 	# Gentle sideways lean goes up with the roof and fades to zero at the
 	# upper deck. Never translate the ground line or rotate a doorway.
-	var side:=sin(beat*PI*.50)*(.028*lift+.006)*weight
-	var fore:=cos(beat*PI)*.014*lift*weight
+	var side:=sin(beat*PI*.50)*(.052*lift+.009)*weight
+	var fore:=cos(beat*PI)*.024*lift*weight
 	var b:=Basis(Vector3.RIGHT,Vector3(side,vertical,fore),Vector3.BACK)
 	return Transform3D(b,PIVOT-b*PIVOT)
