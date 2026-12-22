@@ -1,9 +1,8 @@
 extends Node3D
 class_name DolphinFerry
-## The dolphin ferry: an enormous sky dolphin in harness, a howdah deck of crates on its back, waiting off
-## the end of the cargo dock at Cloud Dock, its back level with the planks. Step aboard and it carries
-## everyone up and away in a big arc over the mountain to the summit (the other way up, round the climb's
-## puzzles), hovers high over it while you drop down, then swims back through the sky to the dock.
+## An enormous sky dolphin with a walk-on saddle. Legacy shuttles keep
+## their original outbound trip and empty return. A passenger circuit
+## visits every berth on a timetable, even when nobody is on board.
 
 const SIZE := 20.0                   # the model is made 1 m tall (~1.4 m long): ~28 m long. Blue whale size.
 const FLIGHT := 11.0                 # seconds, end to end
@@ -33,6 +32,16 @@ var cutscene := 0.0                  # > 0: letterbox bars and a big moment, thi
 var main
 var _departure_bob := 0.0
 var _dock_age := DOCK_TURN
+var _circuit := false
+var _arc_heights := PackedFloat32Array()
+var _mid_offsets := PackedVector3Array()
+var _berth_yaws := PackedFloat32Array()
+var _air_leads := PackedFloat32Array()
+var _cruise_speed := 31.0
+var _dwell := 6.0
+var _ride_duration := FLIGHT
+var _can_board := Callable()
+var _berth_offset := Callable()
 
 
 func build(main_, dock: Vector3, summit: Vector3, dock_land: Vector3, summit_land: Vector3) -> DolphinFerry:
@@ -40,6 +49,80 @@ func build(main_, dock: Vector3, summit: Vector3, dock_land: Vector3, summit_lan
 	name = "DolphinFerry"
 	stops = [dock, summit]
 	lands = [dock_land, summit_land]
+	_build_dolphin(dock.x)
+	position = stops[0]
+	return self
+
+
+## Author one saddle and one nearby solid player landing per port, ordered
+## clockwise. Each leg uses a smooth arc; clearance is the caller's job.
+## `mid_offsets` slides the middle of a leg laterally around a ridge;
+## `berth_yaws` anchors the physical deck to each actual gangway.
+## `can_board(pet, source, destination)` can keep story-gated legs closed
+## to a given passenger without breaking the empty ferry timetable.
+func build_circuit(main_, saddles: PackedVector3Array, landings: PackedVector3Array,
+		options := {}) -> DolphinFerry:
+	if saddles.size() < 4 or saddles.size() != landings.size():
+		push_error("Passenger circuit needs four or more saddle/landing pairs.")
+		return null
+	for i in saddles.size():
+		var gap := landings[i] - saddles[i]
+		if not saddles[i].is_finite() or not landings[i].is_finite() \
+				or Vector2(gap.x, gap.z).length() > 14.0 or absf(gap.y) > 4.0:
+			push_error("Passenger circuit landing %d must be within its physical dock." % i)
+			return null
+		for j in i:
+			if saddles[i].distance_squared_to(saddles[j]) < 4.0 \
+					or landings[i].distance_squared_to(landings[j]) < 4.0:
+				push_error("Passenger circuit dock %d duplicates dock %d." % [i, j])
+				return null
+	var speed := float(options.get("cruise_speed", 31.0))
+	var dwell := float(options.get("dwell", 6.0))
+	var arc_heights: Array = Array(options.get("arc_heights", []))
+	var mid_offsets: Array = Array(options.get("mid_offsets", []))
+	var berth_yaws: Array = Array(options.get("berth_yaws", []))
+	var air_leads: Array = Array(options.get("air_leads", []))
+	var gate: Variant = options.get("can_board", Callable())
+	var motion: Variant=options.get("berth_offset",Callable())
+	if not is_finite(speed) or speed < 1.0 or not is_finite(dwell) or dwell < DOCK_TURN \
+			or typeof(gate) != TYPE_CALLABLE or typeof(motion)!=TYPE_CALLABLE \
+			or not arc_heights.size() in [0, saddles.size()] \
+			or not mid_offsets.size() in [0, saddles.size()] \
+			or not berth_yaws.size() in [0, saddles.size()] \
+			or not air_leads.size() in [0, saddles.size()]:
+		push_error("Invalid passenger circuit speed, dwell, or per-stop options.")
+		return null
+	for i in saddles.size():
+		var arc := float(arc_heights[i]) if not arc_heights.is_empty() else 60.0
+		var offset: Vector3 = mid_offsets[i] if not mid_offsets.is_empty() else Vector3.ZERO
+		var yaw := float(berth_yaws[i]) if not berth_yaws.is_empty() else 0.0
+		var lead := float(air_leads[i]) if not air_leads.is_empty() else 0.0
+		if not is_finite(arc) or arc < 0.0 or not offset.is_finite() or not is_finite(yaw) or not is_finite(lead) or lead<0.:
+			push_error("Invalid passenger circuit clearance or orientation at dock %d." % i)
+			return null
+		_arc_heights.append(arc)
+		_mid_offsets.append(offset)
+		_air_leads.append(lead)
+		if not berth_yaws.is_empty():
+			_berth_yaws.append(yaw)
+	main = main_
+	stops = Array(saddles)
+	lands = Array(landings)
+	_circuit = true
+	_cruise_speed = speed
+	_dwell = dwell
+	_can_board = gate
+	_berth_offset=motion
+	at_stop = posmod(int(options.get("start_stop", 0)), stops.size())
+	name = "DolphinCircuitFerry"
+	position = dock_saddle(at_stop)
+	rotation.y = _dock_face(at_stop)
+	cooldown = _dwell
+	_build_dolphin(position.x)
+	return self
+
+
+func _build_dolphin(dock_x: float) -> void:
 	var path := "res://assets/models/sky/dolphin_seraphic.glb"
 	if ResourceLoader.exists(path):
 		body = (load(path) as PackedScene).instantiate()
@@ -48,15 +131,13 @@ func build(main_, dock: Vector3, summit: Vector3, dock_land: Vector3, summit_lan
 		body.position.y = -SIZE * 0.9                               # (its back just under the saddle)
 		Anime.toonify(body, 0.008 / SIZE)
 		add_child(body)
-		face = preload("res://scripts/props/dolphin_expression.gd").attach(body, 1.1 if dock.x >= 0.0 else 3.6)
+		face = preload("res://scripts/props/dolphin_expression.gd").attach(body, 1.1 if dock_x >= 0.0 else 3.6)
 		anim = _anim_in(body)
 		if anim and anim.has_animation("fly"):
 			anim.get_animation("fly").loop_mode = Animation.LOOP_LINEAR
 			anim.play("fly")
 			anim.speed_scale = 0.4
 	_saddle()
-	position = stops[0]
-	return self
 
 
 ## A saddle of crates and a rope harness on its back.
@@ -65,16 +146,38 @@ func _saddle() -> void:
 	var seat := MeshInstance3D.new(); var sm := BoxMesh.new(); sm.size = Vector3(6.0, 0.3, 5.0); sm.material = dark
 	seat.mesh = sm; seat.position = Vector3(0, -0.15, 0); add_child(seat)
 	var deck := AnimatableBody3D.new(); deck.name = "Saddle"                # (stand on it to climb aboard)
+	# The circuit profile drives the parent transform directly during physics,
+	# rather than animating this body. With sync_to_physics enabled Jolt kept
+	# its collision at the spawn port even though the child rendered correctly.
+	deck.sync_to_physics = not _circuit
 	var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = Vector3(6.0, 0.3, 5.0)
 	cs.shape = bs; cs.position = Vector3(0, -0.15, 0); deck.add_child(cs)
-	for side in [-1.0, 1.0]:                                             # rails along its sides (open front and back)
-		var rail := MeshInstance3D.new(); var rmh := BoxMesh.new(); rmh.size = Vector3(6.0, 0.12, 0.12); rmh.material = dark
-		rail.mesh = rmh; rail.position = Vector3(0, 0.9, side * 2.45); add_child(rail)
-		var rcs := CollisionShape3D.new(); var rbs := BoxShape3D.new(); rbs.size = Vector3(6.0, 0.9, 0.15)
-		rcs.shape = rbs; rcs.position = Vector3(0, 0.45, side * 2.45); deck.add_child(rcs)
-		for px in [-2.8, 0.0, 2.8]:
-			var post := MeshInstance3D.new(); var pmh := BoxMesh.new(); pmh.size = Vector3(0.14, 0.95, 0.14); pmh.material = dark
-			post.mesh = pmh; post.position = Vector3(px, 0.45, side * 2.45); add_child(post)
+	for side in [-1.0, 1.0]:
+		# New ports use the front/back gangway openings at local Z ±2.5.
+		# The old shuttles keep their original rail placements and exits.
+		var rail_at := Vector3(side * 2.95, 0, 0) if _circuit else Vector3(0, 0, side * 2.45)
+		var rail := MeshInstance3D.new()
+		var rail_mesh := BoxMesh.new()
+		rail_mesh.size = Vector3(0.12, 0.12, 5.0) if _circuit else Vector3(6.0, 0.12, 0.12)
+		rail_mesh.material = dark
+		rail.mesh = rail_mesh
+		rail.position = rail_at + Vector3.UP * 0.9
+		add_child(rail)
+		var barrier := CollisionShape3D.new()
+		var barrier_box := BoxShape3D.new()
+		barrier_box.size = Vector3(0.15, 0.9, 5.0) if _circuit else Vector3(6.0, 0.9, 0.15)
+		barrier.shape = barrier_box
+		barrier.position = rail_at + Vector3.UP * 0.45
+		deck.add_child(barrier)
+		for end: float in [-1.0, 0.0, 1.0]:
+			var post := MeshInstance3D.new()
+			var post_mesh := BoxMesh.new()
+			post_mesh.size = Vector3(0.14, 0.95, 0.14)
+			post_mesh.material = dark
+			post.mesh = post_mesh
+			post.position = rail_at + Vector3.UP * 0.45 \
+				+ (Vector3.BACK * 2.3 if _circuit else Vector3.RIGHT * 2.8) * end
+			add_child(post)
 	add_child(deck)
 	for c in [[Vector3(-2.2, 0.45, -1.6), 0.9], [Vector3(2.1, 0.4, -1.7), 0.8], [Vector3(-2.3, 0.4, 1.7), 0.8], [Vector3(2.4, 0.35, 1.5), 0.7]]:
 		var m := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3.ONE * c[1]; bm.material = wood
@@ -168,63 +271,171 @@ func _anim_in(n: Node) -> AnimationPlayer:
 func _physics_process(dt: float) -> void:
 	if face:
 		face.attentive = flying < 0.0 or flying > 0.84
-	var t := Time.get_ticks_msec() / 1000.0
 	if flying < 0.0:
-		cooldown -= dt
-		_dock_age = minf(DOCK_TURN, _dock_age + dt)
-		var bob := sin(t * 1.1) * 0.15 * smoothstep(0.0, 0.9, _dock_age)
-		position = stops[at_stop] + Vector3(0, bob, 0)
-		rotation.y = _face(at_stop)
-		# A 180° saddle flip leaves the exact existing symmetrical collider
-		# footprint. Turn only the dolphin artwork to avoid a dockside sweep.
-		if body:
-			body.rotation.y = PI * (1.0 - smoothstep(0.12, DOCK_TURN, _dock_age))
-			cradle.rotation.y = body.rotation.y
-		if anim:
-			anim.speed_scale = lerpf(anim.speed_scale, 0.4, 1.0 - exp(-dt * 3.5))
-		if at_stop == 1:                                                 # (the summit: it doesn't wait up there)
-			if cooldown <= 0.0:
-				_begin_flight()
-			return
-		if cooldown <= 0.0 and main:
-			var aboard: Array = []
-			for p in main.all_pets():
-				if is_instance_valid(p) and not p.puppet and not p.fainted:
-					var d: Vector3 = p.global_position - global_position
-					if Vector2(d.x, d.z).length() < boarding_reach and d.y > -0.6 and d.y < 2.5:
-						aboard.append(p)
-			if not aboard.is_empty():
-				_take_off(aboard)
+		_wait_at_dock(dt)
 		return
-	flying += dt / FLIGHT
+	flying += dt / _ride_duration
 	var k := minf(flying, 1.0)
 	var phase := _travel_phase(k)
-	var from: Vector3 = stops[at_stop]; var to: Vector3 = stops[1 - at_stop]
-	var delta := to - from
-	var e := phase * phase * (3.0 - 2.0 * phase)
 	var arc := sin(phase * PI)
-	# Re-time the original spatial arc instead of making the dolphin fly
-	# lower over a cliff. Blend the old idle bob out as it leaves the dock.
-	position = from.lerp(to, e) + Vector3.UP * (arc * 60.0
-		+ _departure_bob * (1.0 - smoothstep(0.0, 0.19, phase)))
-	var tangent := delta * (6.0 * phase * (1.0 - phase)) + Vector3.UP * (cos(phase * PI) * PI * 60.0)
+	var from: Vector3 = stops[at_stop]
+	var to: Vector3 = stops[_next_stop(at_stop)]
+	var delta := to - from
+	var bump := _arc_heights[at_stop] if _circuit else 60.0
+	var offset := _mid_offsets[at_stop] if _circuit else Vector3.ZERO
+	position = _path_point(at_stop, phase) + Vector3.UP * (_departure_bob * (1.0 - smoothstep(0.0, 0.19, phase)))
+	var tangent := _path_tangent(at_stop,phase)
 	var underway := smoothstep(0.0, 0.18, phase) * (1.0 - smoothstep(0.82, 1.0, phase))
-	rotation.y = _face(at_stop)
+	if _circuit:
+		var heading := atan2(tangent.x, tangent.z) if tangent.x * tangent.x + tangent.z * tangent.z > .000001 else _face(at_stop)
+		# Do all yaw correction away from the pier. Takeoff and landing
+		# remain aligned to real dock gangways without sweeping a saddle on it.
+		rotation.y = lerp_angle(_dock_face(at_stop), heading, smoothstep(0.0, 0.27, phase)) if phase < 0.5 \
+			else lerp_angle(_dock_face(_next_stop(at_stop)), heading, 1.0 - smoothstep(0.73, 1.0, phase))
+	else:
+		rotation.y = _face(at_stop)
 	rotation.x = -atan2(tangent.y, Vector2(tangent.x, tangent.z).length()) * 0.53 * underway
 	rotation.z = sin(phase * TAU) * 0.115 * underway
 	if anim:
-		# A slow wings-out glide across the top, a few firmer strokes as
-		# the ferry climbs or comes in to dock. No animated rider offsets.
 		var stroke := 0.33 + 0.23 * (1.0 - arc * arc)
 		anim.speed_scale = lerpf(anim.speed_scale, stroke, 1.0 - exp(-dt * 3.5))
-	for r in riders:
-		if is_instance_valid(r[0]):
-			r[0].global_position = global_transform * (r[1] as Vector3)
-			r[0].velocity = Vector3.ZERO
-			var forward := global_basis.z
-			r[0].facing = Vector3(forward.x,0.0,forward.z).normalized()
+	for i in range(riders.size() - 1, -1, -1):
+		var r: Array = riders[i]
+		var pet = r[0]
+		if not is_instance_valid(pet) or pet.is_queued_for_deletion() or not pet.is_inside_tree():
+			_release_passenger(pet)
+			riders.remove_at(i)
+			continue
+		if _circuit and (pet.fainted or pet.puppet or pet.roster_dormant or not pet.frozen \
+				or pet.get_meta("dolphin_ride", null) != self):
+			# A leaving/respawned pet must never get pulled back into the
+			# air after Main recovers it, or stay frozen on an obsolete seat.
+			_release_passenger(pet)
+			riders.remove_at(i)
+			continue
+		pet.global_position = global_transform * (r[1] as Vector3)
+		pet.velocity = Vector3.ZERO
+		var forward := global_basis.z
+		pet.facing = Vector3(forward.x, 0.0, forward.z).normalized()
 	if flying >= 1.0:
 		_land()
+
+
+func _wait_at_dock(dt: float) -> void:
+	cooldown -= dt
+	_dock_age = minf(DOCK_TURN, _dock_age + dt)
+	var now := Time.get_ticks_msec() / 1000.0
+	# Circuit gangways need a flush floor: the legacy idle bob can
+	# leave a tiny but impassable vertical step at a real boarding pier.
+	var bob := 0.0 if _circuit else sin(now * 1.1) * 0.15 * smoothstep(0.0, 0.9, _dock_age)
+	position = dock_saddle(at_stop) + Vector3(0, bob, 0)
+	rotation.y = _dock_face(at_stop)
+	if body:
+		# The legacy return flips only its artwork on the existing
+		# symmetrical collider. A circuit instead turns during flight.
+		body.rotation.y = 0.0 if _circuit else PI * (1.0 - smoothstep(0.12, DOCK_TURN, _dock_age))
+		cradle.rotation.y = body.rotation.y
+	if anim:
+		anim.speed_scale = lerpf(anim.speed_scale, 0.4, 1.0 - exp(-dt * 3.5))
+	if cooldown > 0.0:
+		return
+	if not _circuit and at_stop == 1:
+		_begin_flight()
+		return
+	var aboard: Array = []
+	if is_instance_valid(main):
+		for pet in main.all_pets():
+			if not is_instance_valid(pet) or not pet.can_return_to_checkpoint():
+				continue
+			var d: Vector3 = pet.global_position - global_position
+			if Vector2(d.x, d.z).length() >= boarding_reach or d.y <= -0.6 or d.y >= 2.5:
+				continue
+			if _circuit and _can_board.is_valid() and not _can_board.call(pet, at_stop, _next_stop(at_stop)):
+				# Someone may walk onto the unlocked physical saddle before
+				# the story gate checks their ticket. Put them on the safe dock.
+				_set_on_dock(pet, Vector3.ZERO)
+				continue
+			if aboard.size() < SEATS_COOP.size():
+				aboard.append(pet)
+			elif _circuit:
+				_set_on_dock(pet, Vector3.ZERO)
+	if not aboard.is_empty():
+		_take_off(aboard)
+	elif _circuit:
+		_begin_flight()
+
+
+func _port_offset(stop:int)->Vector3:
+	if _circuit and _berth_offset.is_valid():
+		var offset:Variant=_berth_offset.call(stop)
+		if offset is Vector3 and offset.is_finite():return offset
+	return Vector3.ZERO
+
+func dock_saddle(stop:int)->Vector3:return stops[stop]+_port_offset(stop)
+func dock_landing(stop:int)->Vector3:return lands[stop]+_port_offset(stop)
+
+
+func _next_stop(from_stop: int) -> int:
+	return (from_stop + 1) % stops.size() if _circuit else 1 - from_stop
+
+
+## The source-local flight center, excluding the tiny fading departure bob.
+## Sample normalized time 0..1 to clearance-check this exact authored leg.
+func circuit_point(from_stop: int, time: float) -> Vector3:
+	return _path_point(from_stop, _travel_phase(clampf(time, 0.0, 1.0)))
+
+
+## Same bank and berth alignment as live flight. Used for rendered-hull QA
+## rather than treating its whole bounding box as solid.
+func circuit_pose(from_stop:int,time:float)->Transform3D:
+	var phase:=_travel_phase(clampf(time,0.0,1.0))
+	var delta:Vector3=dock_saddle(_next_stop(from_stop))-dock_saddle(from_stop)
+	var arc:float=_arc_heights[from_stop]
+	var offset:Vector3=_mid_offsets[from_stop]
+	var tangent:=_path_tangent(from_stop,phase)
+	var underway:=smoothstep(0.0,0.18,phase)*(1.0-smoothstep(0.82,1.0,phase))
+	var heading:=atan2(tangent.x,tangent.z) if Vector2(tangent.x,tangent.z).length_squared()>.000001 else _face(from_stop)
+	var yaw:=lerp_angle(_dock_face(from_stop),heading,smoothstep(0.0,0.27,phase)) if phase<.5 else lerp_angle(_dock_face(_next_stop(from_stop)),heading,1.0-smoothstep(.73,1.0,phase))
+	var pitch:=-atan2(tangent.y,Vector2(tangent.x,tangent.z).length())*.53*underway
+	var roll:=sin(phase*TAU)*.115*underway
+	return Transform3D(Basis.from_euler(Vector3(pitch,yaw,roll)),_path_point(from_stop,phase))
+
+
+func _path_point(from_stop: int, phase: float) -> Vector3:
+	var a: Vector3 = dock_saddle(from_stop)
+	var b: Vector3 = dock_saddle(_next_stop(from_stop))
+	var eased := phase * phase * (3.0 - 2.0 * phase)
+	var arc := sin(phase * PI)
+	var bump := _arc_heights[from_stop] if _circuit else 60.0
+	var offset := _mid_offsets[from_stop] if _circuit else Vector3.ZERO
+	return a.lerp(b, eased) + Vector3.UP * (arc * bump) + offset * (arc * arc) + _dock_clearance_lead(from_stop,phase,false)
+
+
+## At each berth first fly OUT into open sky, then climb. Mirrored on arrival.
+## Smooth cutoff preserves the original mid-route curve and its tangent.
+func _dock_clearance_lead(from_stop:int,phase:float,derivative:bool)->Vector3:
+	if not _circuit or _air_leads.is_empty():return Vector3.ZERO
+	var out:=Vector3.ZERO
+	for i in 2:
+		var stop:=from_stop if i==0 else _next_stop(from_stop)
+		var u:=phase if i==0 else 1.-phase
+		if u>=.27:continue
+		var axis:=Basis(Vector3.UP,_dock_face(stop)).z
+		var strength:=_air_leads[stop]
+		var v:=clampf((u-.045)/(.27-.045),0.,1.)
+		var gate:=1.-smoothstep(.045,.27,u)
+		var amount:=sin(PI*u)*gate
+		if derivative:
+			var slope:=6.*v*(1.-v)/(.27-.045)
+			amount=(PI*cos(PI*u)*gate-sin(PI*u)*slope)*(1. if i==0 else -1.)
+		out+=axis*strength*amount
+	return out
+
+func _path_tangent(from_stop:int,phase:float)->Vector3:
+	var delta:Vector3=dock_saddle(_next_stop(from_stop))-dock_saddle(from_stop)
+	var bump:=_arc_heights[from_stop] if _circuit else 60.
+	var off:=_mid_offsets[from_stop] if _circuit else Vector3.ZERO
+	return delta*6.*phase*(1.-phase)+Vector3.UP*cos(PI*phase)*PI*bump+off*sin(phase*TAU)*PI+_dock_clearance_lead(from_stop,phase,true)
 
 
 ## Smooth velocity at both ends with a mostly steady clock in between.
@@ -240,14 +451,35 @@ static func _travel_phase(t: float) -> float:
 
 
 func _begin_flight() -> void:
-	_departure_bob = position.y - float(stops[at_stop].y)
+	_departure_bob = 0.0 if _circuit else position.y - float(stops[at_stop].y)
+	_ride_duration = FLIGHT
+	if _circuit:
+		# Measure the same actual 3D curve ridden by the dolphin; longer
+		# legs aren't squeezed into the first shuttle's 11 seconds.
+		var length := 0.0
+		var point: Vector3 = stops[at_stop]
+		for i in range(1, 25):
+			var next := _path_point(at_stop, i / 24.0)
+			length += point.distance_to(next)
+			point = next
+		_ride_duration = maxf(5.5, length / _cruise_speed)
 	flying = 0.0
 
 
 func _face(stop: int) -> float:
-	var d: Vector3 = stops[1 - stop] - stops[stop]
+	var d: Vector3 = stops[_next_stop(stop)] - stops[stop]
 	return atan2(d.x, d.z)
 
+
+func _dock_face(stop: int) -> float:
+	return _berth_yaws[stop] if not _berth_yaws.is_empty() else _face(stop)
+
+
+func departure_beat(stop:int)->String:
+	return "gloom_ride" if _circuit and stop==2 else beat_name
+
+func departure_cutscene(stop:int)->float:
+	return 9.0 if _circuit and stop==2 else cutscene
 
 func _take_off(aboard: Array) -> void:
 	_begin_flight()
@@ -261,6 +493,9 @@ func _take_off(aboard: Array) -> void:
 			local=SEATS_TWO[i]
 		elif aboard.size()>2 and i<SEATS_COOP.size():
 			local=SEATS_COOP[i]
+		# End an existing topple before taking ownership of the rider.
+		if p.rig:
+			p.rig.stop_now()
 		p.set_meta("dolphin_ride",self)
 		riders.append([p, local])
 		p.frozen = true
@@ -269,38 +504,53 @@ func _take_off(aboard: Array) -> void:
 	var s = get_node_or_null("/root/Sfx")
 	if s:
 		s.play("whoosh", global_position, 0.0, 0.7)
-	if main and main.narrator:
-		main.narrator.beat(beat_name, aboard[0])
-	if main and cutscene > 0.0 and main.has_method("cutscene"):
-		main.cutscene(cutscene,aboard)
+	if is_instance_valid(main) and main.get("narrator"):
+		main.narrator.beat(departure_beat(at_stop), aboard[0])
+	var dramatic:=departure_cutscene(at_stop)
+	if is_instance_valid(main) and dramatic > 0.0 and main.has_method("cutscene"):
+		main.cutscene(dramatic,aboard)
 
 
 func _land() -> void:
 	flying = -1.0
-	at_stop = 1 - at_stop
-	position = stops[at_stop]
-	rotation = Vector3(0, _face(at_stop), 0)
+	at_stop = _next_stop(at_stop)
+	position = dock_saddle(at_stop)
+	rotation = Vector3(0, _dock_face(at_stop), 0)
 	_dock_age = 0.0
 	if body:
-		body.rotation.y = PI   # smooth visual reversal after physics has docked
+		body.rotation.y = 0.0 if _circuit else PI
 		cradle.rotation.y = body.rotation.y
-	for i in riders.size():                                             # off, onto the ground beside it
-		var p = riders[i][0]
-		if is_instance_valid(p):
-			p.frozen = false
-			p.remove_meta("dolphin_ride")
-			# Distinct landing marks on the existing platform; don't drop
-			# both players into the same random half-square.
-			var seat := (riders[i][1] as Vector3) if riders.size()>1 else Vector3.ZERO
-			var foot := global_basis.x * (seat.x*.73) + global_basis.z * (seat.z*.76)
-			p.global_position = lands[at_stop] + foot + Vector3.UP*.6
+	for r: Array in riders:
+		var pet = r[0]
+		if not is_instance_valid(pet) or pet.get_meta("dolphin_ride", null) != self:
+			continue
+		_release_passenger(pet)
+		if not pet.is_queued_for_deletion() and not (_circuit and (pet.fainted or pet.roster_dormant or pet.puppet)):
+			_set_on_dock(pet, r[1] if riders.size() > 1 else Vector3.ZERO)
 	riders.clear()
-	cooldown = 4.0                                                        # (time to get off; then back it goes)
+	cooldown = _dwell if _circuit else 4.0
+
+
+func _set_on_dock(pet: Pet, seat: Vector3) -> void:
+	# A delayed physics effect must not pull a traveller off the safe pad.
+	if pet.rig:
+		pet.rig.stop_now()
+	# Distinct short dismounts onto physical platforms, preserving the
+	# five-seat arrangement even if another rider has already left.
+	var foot := global_basis.x * (seat.x * (1.33 if _circuit else .73)) \
+		+ global_basis.z * (seat.z * (1.33 if _circuit else .76))
+	var landing: Vector3 = dock_landing(at_stop)
+	var parent_3d := get_parent_node_3d()
+	pet.global_position = (parent_3d.to_global(landing) if parent_3d else landing) + foot + Vector3.UP * .6
+	pet.velocity = Vector3.ZERO
+
+
+func _release_passenger(pet) -> void:
+	if is_instance_valid(pet) and pet.get_meta("dolphin_ride", null) == self:
+		pet.remove_meta("dolphin_ride")
+		pet.frozen = false
 
 
 func _exit_tree() -> void:
-	for rider in riders:
-		var pet := rider[0] as Pet
-		if is_instance_valid(pet) and pet.get_meta("dolphin_ride",null)==self:
-			pet.remove_meta("dolphin_ride")
-			pet.frozen=false
+	for rider: Array in riders:
+		_release_passenger(rider[0])

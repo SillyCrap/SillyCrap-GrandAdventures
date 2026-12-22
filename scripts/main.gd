@@ -202,6 +202,8 @@ func _ready() -> void:
 		level.gloom.ferry.main = self                               # (Mount Gloom's dolphin, up to the Bear)
 	if level.ridge and level.ridge.ferry:
 		level.ridge.ferry.main = self                               # (the dolphin ferry needs to know who's riding)
+	if level.passenger_network:
+		level.passenger_network.activate(self)
 	if updater == null:
 		updater = Updater.new()                                     # GitHub stable releases; Play handles Android store installs
 	add_child(updater)

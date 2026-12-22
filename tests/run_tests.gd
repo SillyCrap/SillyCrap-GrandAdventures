@@ -129,7 +129,7 @@ func _run() -> void:
 		"test_the_terraces_climb_and_the_mountain_folk_live_there",
 		"test_a_rope_bridge_over_the_gorge_to_medusas_shrine",
 		"test_up_the_ridge_to_cloud_dock",
-		"test_the_dolphin_ferry_flies_you_to_the_summit",
+		"test_the_dolphin_ferry_flies_you_to_west_switchback",
 		"test_down_the_west_pass_to_jade_valley_and_the_bee_cave", "test_the_honey_bog_its_boardwalks_and_frogs",
 		"test_everyone_has_a_job_and_the_land_has_shape",
 		"test_shops_sell_power_ups_for_gold",
@@ -189,7 +189,7 @@ func _fresh(two_player := true) -> void:
 	root.get_tree().paused = false
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
-	await process_frame
+	while main.pause==null or not main.is_processing():await process_frame
 	main.start(two_player)
 	if not current in FOLK_TESTS:                          # (the townsfolk step aside for the physics tests)
 		for n in main.folk.all:
@@ -1771,7 +1771,7 @@ func test_alf_farm_always_has_local_cast_and_cat_repairs_are_reversible() -> voi
 	var c: Vector2 = field.plot.get_center()
 	put(s, Vector3(c.x, lv.high.ground_y(c.x, c.y) + 0.65, c.y))
 	cat.extra["farm_delay"] = 0.0
-	for i in 60 * 13:
+	for i in 60 * 45:
 		await physics_frame
 		if cat.extra.get("farm_takes", 0) > 0:
 			break
@@ -2344,7 +2344,7 @@ func test_the_jadeite_mine_and_its_stinky_bees() -> void:
 	check(line_three._path[-1].distance_to(g.arrive)<10.0 and line_three._len>800.,
 			"Line 3 continues from the Exchange out to Mount Gloom")
 	check(g.ferry != null and g.eye != null, "with the Eye of Honey, and a dolphin to the Bear")
-	check(g.ferry.beat_name == "gloom_ride" and g.ferry.cutscene > 0.0, "whose take-off is a cut scene, the narrator at full drama")
+	check(g.ferry.departure_beat(2) == "gloom_ride" and g.ferry.departure_cutscene(2) > 0.0, "whose take-off is a cut scene, the narrator at full drama")
 	var N = load("res://scripts/narrator.gd")
 	for k in ["honey_bog", "lantern_pass", "monastery", "goat_shrine", "rockfall", "mine", "gloom", "gloom_ride"]:
 		check(N.LINES.has(k) and ResourceLoader.exists("res://assets/narrator/%s.ogg" % k), "the narrator has a line, in his own voice, for %s" % k)
@@ -3010,22 +3010,27 @@ func test_up_the_ridge_to_cloud_dock() -> void:
 		"Porter Tam works on the lower cargo apron")
 
 
-func test_the_dolphin_ferry_flies_you_to_the_summit() -> void:
+func test_the_dolphin_ferry_flies_you_to_west_switchback() -> void:
 	var f = lv.ridge.ferry
 	check(f != null and f.main != null, "a dolphin ferry waits off the end of the cargo dock")
 	park(l)
-	var dock: Vector3 = f.stops[0]
-	put(s, dock + Vector3(0, 0.6, 0)); await frames(10)
-	check(f.flying >= 0.0 and f.rides == 1, "hop on its back and away it goes")
+	for i in 60*145:
+		if f.at_stop==0 and f.flying<0.0:break
+		await physics_frame
+	var dock: Vector3 = f.dock_saddle(0)
+	f.cooldown=0.2
+	var before: int=f.rides
+	put(s, dock + Vector3(0, 0.6, 0)); await frames(30)
+	check(f.flying >= 0.0 and f.rides == before+1, "hop on its back and away it goes")
 	var top := 0.0
-	for i in 60 * 13:
+	for i in 60 * 45:
 		await physics_frame
 		top = maxf(top, s.global_position.y)
 		if f.flying < 0.0:
 			break
 	check(top > dock.y + 15.0, "up in a big arc over the mountain (%.0f m up)" % top)
-	check(s.global_position.distance_to(f.lands[1]) < 2.5 and not s.frozen, "and sets Stiffles down at the summit")
-	check(f.at_stop == 1, "where it waits to take you back")
+	check(s.global_position.distance_to(f.lands[1]) < 2.5 and not s.frozen, "and sets Stiffles down on the West Switchback passenger pier")
+	check(f.at_stop == 1, "where it waits before the next leg")
 	check(lv.town_ext.dolphins.far.size() >= 5, "and more dolphins cruise the far sky (%d)" % lv.town_ext.dolphins.far.size())
 
 

@@ -10,17 +10,17 @@ const PATH := [
 	Vector2(88.4,-71.30), Vector2(94.1,-71.89), Vector2(101.2,-72.25),
 	Vector2(109.3,-72.66), Vector2(116.1,-73.41), Vector2(123.8,-73.59),
 	Vector2(132.1,-73.28), Vector2(138.5,-72.77), Vector2(144.4,-72.26),
-	Vector2(147.1,-72.12), Vector2(148.6,-72.07)
+	Vector2(147.1,-72.12)
 ]
-const NORTH_WIDTH := [1.51,1.52,1.76,2.87,3.63,3.12,2.41,2.23,2.81,3.59,3.57,2.93,2.01,0.67]
-const SOUTH_WIDTH := [1.51,1.63,2.04,2.42,2.69,2.44,2.22,2.36,2.48,2.55,2.45,2.14,1.48,0.65]
+const NORTH_WIDTH := [1.51,1.52,1.76,2.87,3.63,3.12,2.41,2.23,2.81,3.59,3.57,2.93,1.90]
+const SOUTH_WIDTH := [1.51,1.63,2.04,2.42,2.69,2.44,2.22,2.36,2.48,2.55,2.45,2.14,1.90]
 const FREIGHT := [
 	Vector3(101.7,33.44,-96.50),
 	Vector3(138.5,33.44,-96.50)
 ]
 
 
-static func build(dock: Node3D) -> StaticBody3D:
+static func build(dock: Node3D, island_connection := false) -> StaticBody3D:
 	var wharf := StaticBody3D.new()
 	wharf.name = "CloudDockLongPier"
 	dock.add_child(wharf)
@@ -58,7 +58,8 @@ static func build(dock: Node3D) -> StaticBody3D:
 			_rail(wharf,art,p0,p1,iron,wood)
 		if i in [1,3,5,7,9,11,12]:
 			_bent(dock,art,a.lerp(c,.41),b.lerp(d,.41),wood,iron)
-	_rail(wharf,art,_edge(PATH.size()-1,true),_edge(PATH.size()-1,false),iron,wood)
+	if not island_connection:
+		_rail(wharf,art,_edge(PATH.size()-1,true),_edge(PATH.size()-1,false),iron,wood)
 	var floor := CollisionShape3D.new()
 	var shape := ConcavePolygonShape3D.new()
 	shape.set_faces(faces)
@@ -75,6 +76,17 @@ static func build(dock: Node3D) -> StaticBody3D:
 		mount.rotation.y=0.17 if w.x<80.0 else -0.14
 	preload("res://scripts/cloud_quay_roofcraft.gd").supply_canopy(wharf,Vector3(130.8,HEIGHT,-71.24))
 	_badges_and_moorings(wharf,art,rope,wood)
+	if island_connection:
+		for x in [88.,121.,144.2]:
+			var at:=Vector3(x,HEIGHT,_north_rim_z(x)+.32)
+			art.box(at+Vector3.UP*.93,Vector3(.16,1.86,.16),wood)
+			art.box(at+Vector3.UP*1.64,Vector3(.12,.46,1.88),wood)
+			var sign:=Label3D.new()
+			sign.text="ISLAND FERRY  →"
+			sign.font_size=48;sign.pixel_size=.0035;sign.outline_size=5
+			sign.modulate=Color("#efcc88");sign.rotation.y=-PI*.5
+			sign.position=at+Vector3(-.07,1.64,0.)
+			wharf.add_child(sign)
 	art.flush("PinnedTrestlesAndMooringLines")
 	for i in FREIGHT.size():
 		_moored_dolphin(wharf,FREIGHT[i],i)

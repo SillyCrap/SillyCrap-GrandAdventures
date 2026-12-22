@@ -12,6 +12,7 @@ class_name HighMountain
 const SPIRES_GORGE := preload("res://scripts/visual/spires_gorge.gd")
 const FORTRESS := preload("res://scripts/wind_bell_fortress.gd")
 const HIGH_LAKE := preload("res://scripts/high_lake_landform.gd")
+const CIRCUIT_DOCKS := preload("res://scripts/circuit_dock_landform.gd")
 
 const X0 := -260.0
 const X1 := 260.0
@@ -157,7 +158,7 @@ func height_at(x: float, z: float) -> float:
 	var bed:=AlfFarm.shape(x, z, shape(x, z, FORTRESS.grade(x,z,h)))
 	var at:=Vector2(x,z)
 	bed=HIGH_LAKE.grade_backdrop(at,bed)
-	if not HIGH_LAKE.BOUNDS.has_point(at): return bed
+	if not HIGH_LAKE.BOUNDS.has_point(at): return CIRCUIT_DOCKS.grade(x,z,bed)
 	var main_clear:=INF
 	for i: int in Paths.upper_segments(at):
 		if _bridged(i):continue
@@ -165,7 +166,7 @@ func height_at(x: float, z: float) -> float:
 		var b:=Vector2(TRAIL[i+1].x,TRAIL[i+1].y)
 		main_clear=minf(main_clear,at.distance_to(Geometry2D.get_closest_point_to_segment(at,a,b)))
 	main_clear=minf(main_clear,mine_spur_at(at).x)
-	return HIGH_LAKE.grade(at,bed,main_clear)
+	return CIRCUIT_DOCKS.grade(x,z,HIGH_LAKE.grade(at,bed,main_clear))
 
 
 
@@ -308,7 +309,7 @@ static func _trail_wear(x:float,z:float)->float:
 	if old>0.0 and old<1.0:
 		var scuff:=sin(x*.17+z*.49)*.52+sin(x*.55-z*.23)*.34+sin(x*1.73+z*.88)*.14
 		worn=clampf(old-.11*sin(old*PI)+scuff*.19*sin(old*PI),0.0,1.0)
-	return maxf(worn*(1.-HIGH_LAKE.retired_road_mask(Vector2(x,z))),FORTRESS.path_ink(x,z))
+	return maxf(maxf(worn*(1.-HIGH_LAKE.retired_road_mask(Vector2(x,z))),FORTRESS.path_ink(x,z)),CIRCUIT_DOCKS.ink(Vector2(x,z)))
 
 
 func _mesh() -> Array:
@@ -447,7 +448,7 @@ func _plant() -> void:
 		# trees and rocks everywhere beyond the street and return walkway.
 		if preload("res://scripts/ridge_main_street.gd").planting_clear(Vector2(x,z)):
 			continue
-		if HIGH_LAKE.clear_plants(Vector2(x,z)):
+		if HIGH_LAKE.clear_plants(Vector2(x,z)) or CIRCUIT_DOCKS.clear_plants(Vector2(x,z)):
 			continue
 		if not ClimbTowns.market_clear(x, z) and not ClimbTowns.shelves_clear(x,z) and not FORTRESS.clear(x,z):
 			kinds[kind].append([orientation, hgt, Vector3(x, y - hgt * 0.04, z)])

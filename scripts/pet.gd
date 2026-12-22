@@ -1864,6 +1864,8 @@ func fade(k: float) -> void:
 ## Knocked over along [dir]. Ordinarily that's a topple where they stand; [big] (a power-up: gloves, a giant)
 ## really sends them.
 func knocked(dir: Vector3, big := false) -> void:
+	if frozen and has_meta("dolphin_ride") and not fainted:
+		return
 	if rig:
 		if big:
 			rig.ragdoll(dir * 8.0 + Vector3.UP * 4.5, Vector3(dir.z, 0, -dir.x) * 7.0)

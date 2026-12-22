@@ -24,7 +24,7 @@ var _ow := {}                        # pet -> when it last got burned
 
 
 func build(level, arrival_saddle := HighMountain.PEAK + Vector3(0, 18.0, 6.0),
-		arrival_land := HighMountain.PEAK + Vector3(4.0, 0, 4.0)) -> MountGloom:
+		arrival_land := HighMountain.PEAK + Vector3(4.0, 0, 4.0), circuit := false) -> MountGloom:
 	name = "MountGloom"
 	var pd: Array = HighMountain.PADS[PAD]
 	c = Vector3(pd[0], pd[2], pd[1]); r = pd[3]
@@ -61,7 +61,7 @@ func build(level, arrival_saddle := HighMountain.PEAK + Vector3(0, 18.0, 6.0),
 	# The wharf extends over the east gorge. Start the same trip from the open side of the saddle.
 	var top: Vector3 = arrival_saddle
 	var wharf := MountGloomWharf.new()
-	var berth := wharf.build(c, top, lava_material())
+	var berth := wharf.build(c, top, lava_material(), circuit)
 	add_child(wharf)
 	ferry = DolphinFerry.new().build(null, berth, top, c + to_peak * 26.0 + Vector3.UP * 0.84, arrival_land)
 	ferry.beat_name = "gloom_ride"; ferry.cutscene = 9.0

@@ -231,6 +231,11 @@ func _ragdoll(who: String) -> void:
 
 ## Go limp: [push] is added to every part's speed (m/s), [spin] to their turning (rad/s).
 func ragdoll(push: Vector3, spin := Vector3.ZERO, at_least := 1.4) -> void:
+	# The ferry owns the passenger transform. Detached physical bones would
+	# otherwise fall independently in flight and pull the player into the void
+	# on arrival. A genuine leave/faint is deliberately still permitted.
+	if pet.frozen and pet.has_meta("dolphin_ride") and not pet.fainted:
+		return
 	if ragdolling:                                                 # already down: just another shove
 		for pb in bodies.values():
 			pb.linear_velocity += push

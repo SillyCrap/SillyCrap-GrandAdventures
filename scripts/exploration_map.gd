@@ -13,11 +13,12 @@ const SITES := [
 	{"id": "bee_cave", "title": "Bee Cave", "kind": "cave", "at": Vector3(-181, -30.02, -134.8), "r": 5.2, "h": 5.3, "uv": Vector2(0.078, 0.736), "links": []},
 	{"id": "east_terraces", "title": "East Terraces", "kind": "trail", "at": Vector3(57, 8.5, 32), "r": 26.0, "h": 13.0, "uv": Vector2(0.735, 0.646), "links": ["glacier_overlook", "cloud_dock"]},
 	{"id": "glacier_overlook", "title": "Glacier Overlook", "kind": "lake", "at": Vector3(75.6, 25.1, -2.7), "r": 7.8, "h": 3.1, "uv": Vector2(0.878, 0.438), "links": []},
-	{"id": "cloud_dock", "title": "Cloud Dock", "kind": "dock", "at": Vector3(55, 32, -58), "r": 19.0, "h": 8.0, "uv": Vector2(0.900, 0.609), "links": ["medusa_shrine"], "ferry_links": ["summit_camp"]},
+	{"id": "cloud_dock", "title": "Cloud Dock", "kind": "dock", "at": Vector3(55, 32, -58), "r": 19.0, "h": 8.0, "uv": Vector2(0.900, 0.609), "links": ["medusa_shrine"], "ferry_links": ["west_switchback_dock"]},
 	{"id": "medusa_shrine", "title": "Hidden Shrine", "kind": "shrine", "at": Vector3(100.9, 36.2, -54), "r": 5.3, "h": 3.8, "uv": Vector2(0.936, 0.547), "links": []},
 	{"id": "ice_canyon", "title": "Ice Canyon", "kind": "ice", "at": Vector3(0, 8.4, -87), "r": 19.0, "h": 5.0, "uv": Vector2(0.560, 0.463), "links": ["summit_camp"]},
 	{"id": "summit_camp", "title": "Summit Camp", "kind": "camp", "at": Vector3(0, 13, -182), "r": 29.0, "h": 8.0, "uv": Vector2(0.579, 0.608), "links": ["lantern_pass", "wind_bell"]},
-	{"id": "lantern_pass", "title": "Lantern Pass", "kind": "town", "at": Vector3(-82, 69, -418), "r": 30.0, "h": 12.0, "uv": Vector2(0.435, 0.449), "links": ["frost_spires"]},
+	{"id": "lantern_pass", "title": "Lantern Pass", "kind": "town", "at": Vector3(-82, 69, -418), "r": 30.0, "h": 12.0, "uv": Vector2(0.435, 0.449), "links": ["frost_spires","west_switchback_dock"]},
+	{"id": "west_switchback_dock", "title": "West Switchback Harbor", "kind": "dock", "at": Vector3(-198,84,-500), "r": 15.0, "h": 5.0, "uv": Vector2(0.280,0.421), "links": ["lantern_pass"], "ferry_links": ["gloom_wharf"]},
 	{"id": "wind_bell", "title": "Wind-Bell Fortress", "kind": "town", "at": Vector3(-72, 79, -486), "r": 13.0, "h": 5.5, "uv": Vector2(0.719, 0.309), "links": []},
 	{"id": "frost_spires", "title": "The Spires", "kind": "peak", "at": Vector3(55, 105, -594), "r": 69.0, "h": 16.0, "uv": Vector2(0.416, 0.306), "links": ["monastery", "alfs_plateau"]},
 	{"id": "alfs_plateau", "title": "Alf’s Plateau Farm", "kind": "trail", "at": Vector3(197, 115.53, -633.5), "r": 13.0, "h": 6.0, "uv": Vector2(0.837, 0.833), "links": []},
@@ -25,7 +26,7 @@ const SITES := [
 	{"id": "jade_mine", "title": "Jadeite Mine", "kind": "cave", "at": Vector3(-174, 160, -800), "r": 14.0, "h": 8.0, "uv": Vector2(0.318, 0.518), "links": ["mount_gloom"]},
 	{"id": "mount_gloom", "title": "Mount Gloom", "kind": "volcano", "at": Vector3(-205, 172, -905), "r": 34.0, "h": 14.0, "uv": Vector2(0.111, 0.213), "links": ["gloom_wharf"]},
 	{"id": "gloom_wharf", "title": "Mount Gloom Wharf", "kind": "dock", "at": Vector3(-168.5, 172.84, -908.6), "r": 11.5, "h": 4.0, "uv": Vector2(0.174, 0.405), "links": [], "ferry_links": ["bear_wharf"]},
-	{"id": "bear_wharf", "title": "Bear Wharf", "kind": "dock", "at": BearWharf.LAND, "r": 9.5, "h": 6.0, "uv": Vector2(0.511, 0.343), "links": ["bears_peak", "bear_watch_terrace"]},
+	{"id": "bear_wharf", "title": "Bear East Quay", "kind": "dock", "at": Vector3(65,205,-966), "r": 15.0, "h": 6.0, "uv": Vector2(0.681, 0.217), "links": ["bears_peak"], "ferry_links": ["cloud_dock"]},
 	{"id": "bear_watch_terrace", "title": "Watch Terrace", "kind": "trail", "at": BearWharf.WATCH_TERRACE, "r": 3.7, "h": 1.70, "uv": Vector2(0.538, 0.382), "links": []},
 	{"id": "bears_peak", "title": "Bear’s Peak", "kind": "peak", "at": Vector3(0, 192, -925), "r": 36.0, "h": 12.0, "uv": Vector2(0.586, 0.262), "links": []},
 ]
@@ -35,6 +36,7 @@ const ATLAS := preload("res://scripts/concept_atlas.gd")
 var _seen: Dictionary = {START_ID: true}
 var _markers: Dictionary = {}
 var _real_anchors: Dictionary = {}
+var _passenger_arrivals: Dictionary = {}
 var _built: Dictionary = {}
 var _active: Array = SITES.duplicate()
 var _lower_bridge: Vector3
@@ -65,6 +67,10 @@ func _sites() -> Array:
 ## Main calls this after the town, folk and mine floors are assembled, before
 ## restoring discoveries. A standalone chart has no access to these areas.
 func register_landmarks(level: Node3D) -> void:
+	if is_instance_valid(level.passenger_network):
+		var ferry=level.passenger_network
+		for i in ferry.SITE_IDS.size():
+			_passenger_arrivals[ferry.SITE_IDS[i]]=ferry.landings[i]
 	# Offsets are in the buildings' own frames, including the angled porch.
 	for row in [
 		["granny_ram","GrannyRamCharmLane", Vector3(0,0,.72)],
@@ -143,6 +149,9 @@ func observe(slot: int, at: Vector3, footing: bool) -> bool:
 		# Quest entrances can have a very different underground Y. Interior anchors share the
 		# same chart pin, but the shrine only reveals from its little outdoor landing.
 		var center: Vector3 = _mine_center(at) if id == "jade_mine" else _real_anchors.get(id, entry["at"])
+		if _passenger_arrivals.has(id):
+			var berth:Vector3=_passenger_arrivals[id]
+			if at.distance_squared_to(berth)<at.distance_squared_to(center):center=berth
 		# The lower bridge and the tower share a drawing. Follow the planks
 		# to both bank rooms without catching a landing on the prize pillar.
 		if id == "chasm_settlements" and _lower_bridge != Vector3.ZERO and at.y < center.y-2.1:

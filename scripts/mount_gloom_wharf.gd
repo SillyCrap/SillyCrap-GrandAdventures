@@ -43,7 +43,7 @@ static func gorge_height(x: float, z: float, original: float) -> float:
 	return lerpf(h,minf(h,169.7),shop)
 
 
-func build(center: Vector3, destination: Vector3, lava: ShaderMaterial) -> Vector3:
+func build(center: Vector3, destination: Vector3, lava: ShaderMaterial, circuit := false) -> Vector3:
 	name = "MountGloomWharf"
 	position = center
 	var axis := OUT.normalized()
@@ -86,8 +86,13 @@ func build(center: Vector3, destination: Vector3, lava: ShaderMaterial) -> Vecto
 	_guard(station, Vector3(-8.35, DECK_Y, 36.00), Vector3(-8.35, DECK_Y, 43.4))
 	_ore_yard(station)
 	preload("res://scripts/brassworks.gd").new().install(self,station)
-	_guard(station, Vector3(-8.35, DECK_Y, 43.4), Vector3(4.55, DECK_Y, 43.4))
-	_guard(station, Vector3(4.55, DECK_Y, 40.1), Vector3(4.55, DECK_Y, 43.4))
+	if circuit:
+		# The old wharf is freight-only; elevated lightning passenger lift is separate.
+		_guard(station, Vector3(-8.35, DECK_Y, 43.4), Vector3(4.55, DECK_Y, 43.4))
+		_guard(station, Vector3(4.55, DECK_Y, 36.0), Vector3(4.55, DECK_Y, 43.4))
+	else:
+		_guard(station, Vector3(-8.35, DECK_Y, 43.4), Vector3(4.55, DECK_Y, 43.4))
+		_guard(station, Vector3(4.55, DECK_Y, 40.1), Vector3(4.55, DECK_Y, 43.4))
 	_trestle(station)
 	_weighhouse(station)
 	_crane(station)
@@ -109,7 +114,8 @@ func build(center: Vector3, destination: Vector3, lava: ShaderMaterial) -> Vecto
 	# the seam even when a different arrival point changes the saddle yaw.
 	var top := berth - open_side * 7.43
 	top.y = center.y + DECK_Y - 0.091
-	_span(station, basis.inverse() * (top - center), basis.inverse() * (tip - center), 2.2, true)
+	if not circuit:
+		_span(station, basis.inverse() * (top - center), basis.inverse() * (tip - center), 2.2, true)
 	return berth
 
 

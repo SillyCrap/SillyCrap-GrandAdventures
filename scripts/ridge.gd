@@ -136,7 +136,7 @@ func build(level) -> Terraces:
 	var y: float = PEAK[4]
 	var berth := Vector3(58.0, y + 0.15, PEAK[1] - 9.0)
 	var destination := Vector3(2.0, MountainLevel.SUMMIT.y + 17.0, -172.0)
-	terminal = CloudDock.new().build(berth, destination, level.terrain)
+	terminal = CloudDock.new().build(berth, destination, level.terrain, true)
 	add_child(terminal)
 	tower = terminal.tower
 	dock = terminal.dock

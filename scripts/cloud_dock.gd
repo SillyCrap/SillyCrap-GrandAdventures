@@ -30,7 +30,7 @@ var _rock_surface: Terrain
 var _rock_mesh_vertices := PackedVector3Array()
 
 
-func build(berth: Vector3, next_stop: Vector3, rock_surface: Terrain = null) -> CloudDock:
+func build(berth: Vector3, next_stop: Vector3, rock_surface: Terrain = null, circuit := false) -> CloudDock:
 	name = "CloudDockTerminal"
 	_rock_surface = rock_surface
 	if rock_surface != null:
@@ -49,7 +49,7 @@ func build(berth: Vector3, next_stop: Vector3, rock_surface: Terrain = null) -> 
 	_rail(dock, Vector3(5.83, 0, -4.68), Vector3(5.83, 0, -3.29))
 	_rail(dock, Vector3(5.83, 0, 0.02), Vector3(5.83, 0, 2.49))
 	_east_cargo_spur()
-	preload("res://scripts/cloud_long_quay.gd").build(self)
+	preload("res://scripts/cloud_long_quay.gd").build(self,circuit)
 	preload("res://scripts/cloud_quay_vapor.gd").attach(self,_rock_surface)
 	# The three low scenic banks are baked and separately culled; existing
 	# narrow wind ribbons remain, and no collider/weather effect is added.
@@ -61,7 +61,7 @@ func build(berth: Vector3, next_stop: Vector3, rock_surface: Terrain = null) -> 
 	preload("res://scripts/cloud_far_geology.gd").attach(self,_rock_surface)
 	preload("res://scripts/cloud_far_pier_rows.gd").attach(self,_rock_surface,_rock_mesh_vertices)
 	# Leave the narrow north-west opening for the gangway and the rest of the front protected.
-	_rail(dock, Vector3(-1.30, 0, -4.69), Vector3(5.83, 0, -4.69))
+	_rail(dock, Vector3(-5.83 if circuit else -1.30, 0, -4.69), Vector3(5.83, 0, -4.69))
 	var lower := _deck("LowerLoadingApron", Vector3(49.65, LOWER_Y, -76.92), Vector2(8.8, 6.0))
 	_supports(lower, 4.09, 2.64, 7.6)
 	# Continue onto a full-width handling apron instead of ending at the crane.
@@ -88,8 +88,8 @@ func build(berth: Vector3, next_stop: Vector3, rock_surface: Terrain = null) -> 
 	_freight_shelter(Vector3(61.55, MAIN_Y, -63.5))
 	crane = _crane_at(Vector3(62.35, MAIN_Y, -72.0), 1.0, -0.68)
 	_crane_at(Vector3(44.0, LOWER_Y, -78.03), 0.72, 0.60)
-	_gangway(berth, next_stop)
-	_passenger_markers()
+	_gangway(berth, next_stop, not circuit)
+	_passenger_markers(circuit)
 	for p in [Vector3(57.24, MAIN_Y, -73.65), Vector3(59.4, MAIN_Y, -72.5), Vector3(62.1, MAIN_Y, -74.65), Vector3(45.9, LOWER_Y, -74.9),
 			Vector3(52.15, LOWER_Y, -78.4), Vector3(57.13, MAIN_Y, -65.55)]:
 		_crate(p)
@@ -306,7 +306,7 @@ func _stair(label: String, a: Vector3, b: Vector3, width: float) -> void:
 	_planked_link(label, a, b, width, true)
 
 
-func _gangway(berth: Vector3, next_stop: Vector3) -> void:
+func _gangway(berth: Vector3, next_stop: Vector3, install_deck := true) -> void:
 	var cruise := next_stop - berth
 	var yaw := atan2(cruise.x, cruise.z)
 	# The saddle has ropes on local +/-Z but is open across +/-X. Approach the plateau-facing X side.
@@ -316,7 +316,7 @@ func _gangway(berth: Vector3, next_stop: Vector3) -> void:
 	gangway_end.y = MAIN_Y + 0.59
 	gangway_in = gangway_end + out * 1.85
 	gangway_in.y = MAIN_Y + 0.02
-	_planked_link("FerryGangway", gangway_in, gangway_end, 2.42, true, 0.48)
+	if install_deck:_planked_link("FerryGangway", gangway_in, gangway_end, 2.42, true, 0.48)
 
 
 func _planked_link(label: String, a: Vector3, b: Vector3, width: float, guarded: bool, rail_start := 0.0) -> void:
@@ -498,7 +498,7 @@ func _eave_fittings(fittings, at: Vector3, w: float, d: float, over: float, lift
 ## Readable from the summit gate before the wharf drops into view.
 ## Both boards stay beyond the passenger centerline. Their base timbers
 ## run down through the powder and are pinned into surface stone.
-func _passenger_markers() -> void:
+func _passenger_markers(circuit := false) -> void:
 	var way := HARBOR_ART.new()
 	way.name = "CedarPassengerWayfinding"
 	add_child(way)
@@ -506,9 +506,9 @@ func _passenger_markers() -> void:
 	var dark := _cedar(true)
 	var paint := _mat(Color(0.64,0.38,0.14),0.87,0.0)
 	var rows := [
-		[Vector3(56.58,MAIN_Y,-58.27),-0.23, "FERRY   ↖"],
-		[Vector3(56.94,MAIN_Y,-67.20),-0.08, "01 · FERRY   ↖"],
-		[Vector3(64.40,MAIN_Y,-60.63),0.16, "EAST FREIGHT   →"],
+		[Vector3(56.58,MAIN_Y,-58.27),-0.23, "FERRY EAST →" if circuit else "FERRY   ↖"],
+		[Vector3(56.94,MAIN_Y,-67.20),-0.08, "ISLANDS →" if circuit else "01 · FERRY   ↖"],
+		[Vector3(64.40,MAIN_Y,-60.63),0.16, "ISLAND FERRY →" if circuit else "EAST FREIGHT   →"],
 	]
 	for row: Array in rows:
 		var o: Vector3 = row[0]
@@ -527,10 +527,12 @@ func _passenger_markers() -> void:
 		_route_text(base,row[2],Vector3(0,1.51,0.102),0.0036,Color(1.0,0.78,0.34))
 	# Two small painted-inlaid boarding arrows at the only break in the north rail.
 	# Keep them on the fixed wharf. Nothing is added to the moving gangway or dolphin.
+	var direction:=Vector3.RIGHT if circuit else Vector3.FORWARD
+	var cross:=direction.cross(Vector3.UP)
 	for p: Vector3 in [Vector3(55.11,MAIN_Y+0.013,-70.47),Vector3(54.55,MAIN_Y+0.013,-73.20)]:
-		way.strut(p+Vector3(0,0,0.41),p+Vector3(0,0,-0.35),Vector2(0.091,0.015),paint)
+		way.strut(p-direction*.41,p+direction*.35,Vector2(0.091,0.015),paint)
 		for side: float in [-1.0,1.0]:
-			way.strut(p+Vector3(side*0.19,0,-0.08),p+Vector3(0,0,-0.36),Vector2(0.081,0.015),paint)
+			way.strut(p+cross*side*.19+direction*.08,p+direction*.36,Vector2(0.081,0.015),paint)
 	way.flush("PostsNamedAndAnchored")
 
 

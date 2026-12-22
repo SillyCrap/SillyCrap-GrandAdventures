@@ -36,6 +36,7 @@ var hollow: MedusaHollow
 var goat_shrine: GoatShrine
 var mine: JadeMine
 var gloom: MountGloom
+var passenger_network: Node3D
 var high: HighMountain
 var floors: Array = []              # every ground() laid: [x0, z0, x1, z1, top] (the terrain fits round them)
 ## The fallen log's gap: Larry scooting (0.62 m) fits under, nobody standing does.
@@ -186,16 +187,32 @@ func build() -> MountainLevel:
 	mine = JadeMine.new().build(self)                                   # the rockfall, and the way on: the jadeite mine
 	add_child(mine)
 	preload("res://scripts/route_landmarks.gd").install(self,terrain,high)
-	gloom = MountGloom.new().build(self, BearWharf.SADDLE, BearWharf.LAND)                                # and out the other side, Mount Gloom
+	gloom = MountGloom.new().build(self, BearWharf.SADDLE, BearWharf.LAND, true)                                # and out the other side, Mount Gloom
 	add_child(gloom)
 	add_child(preload("res://scripts/golden_honey_route.gd").new().build(self))
 	add_child(BearWharf.new().build(high))
+	passenger_network=load("res://scripts/passenger_dolphin_network.gd").new().build(self)
+	add_child(passenger_network)
 	_rockfall()
 	Valley.cave_layers.call_deferred(mine)                              # (no sunshine down the mine)
 	_guru(Vector3(10.6, TERRACE_TOP, -32.0))                            # Stiffles, meditating, where she used to be
-	for b in [[Vector3(-235, -60, -250), Vector3(-218, 300, 120)], [Vector3(155, -60, -250), Vector3(170, 300, 120)],
+	for b in [[Vector3(-235, -60, -250), Vector3(-218, 300, 120)],
 			[Vector3(-235, -60, 105), Vector3(170, 300, 120)]]:
 		wall(b[0], b[1])                                            # (the edge of the world, unseen)
+	# The new floating harbor crosses the former east edge x=155..170.
+	# Follow its rounded guarded causeway with three local openings, not an
+	# unguarded breach in the world perimeter. Bounds cover the mitered deck
+	# plus both pet footprints and all 4.4m of the hinged bridge's bob; the
+	# rest of the original side wall remains solid above, below and alongside.
+	for gate in [[155.,160.,-84.,-72.],[160.,165.,-84.,-69.],[165.,170.,-82.,-61.]]:
+		var x0:float=gate[0]
+		var x1:float=gate[1]
+		var z0:float=gate[2]
+		var z1:float=gate[3]
+		wall(Vector3(x0,-60.,-250.),Vector3(x1,300.,z0))
+		wall(Vector3(x0,-60.,z1),Vector3(x1,300.,120.))
+		wall(Vector3(x0,-60.,z0),Vector3(x1,30.,z1))
+		wall(Vector3(x0,43.,z0),Vector3(x1,300.,z1))
 	# The old north edge predates High Mountain. Its diagonal trail now
 	# crosses this strip from Summit Camp, where the Cloud Dock ferry lands.
 	# Keep the flank guards; leave the trail and its shoulders open.

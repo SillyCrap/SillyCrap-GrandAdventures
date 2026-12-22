@@ -2,7 +2,7 @@ extends SceneTree
 var game:Node
 var screenshot_dir:=""
 const HONEY:=Vector3(-166.,-30.8,-94.)
-const COUNT_NEW:=23
+const COUNT_NEW:=24
 func _initialize()->void:
 	call_deferred("run")
 

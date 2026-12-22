@@ -1,5 +1,5 @@
 extends SceneTree
-## Cloud Dock to Summit Camp route regression, using the real ferry and both pets.
+## Cloud Dock to West Switchback ferry and Summit Camp pedestrian regression, using the real ferry and both pets.
 ## Use a disposable XDG_DATA_HOME. Run: godot --headless --fixed-fps 60 --script tests/summit_ferry_qa.gd
 var game:Node
 const CAMP := [Vector2(1,-184),Vector2(.14,-190.4),Vector2(1.7,-196)]
@@ -40,30 +40,31 @@ func run()->void:
 	game.set("force_mobile_budget",true)
 	root.add_child(game)
 	current_scene=game
-	for i in 8:await physics_frame
-	game.call("start",1)
+	while game.pause==null or not game.is_processing():await process_frame
+	game.call("start",1,0)
 	for i in 8:await physics_frame
 	var goat:CharacterBody3D=game.get("stiffles")
 	var llama:CharacterBody3D=game.get("larry")
 	var level:Node=game.get("level")
 	print("LIVE boot and Play; goat=",goat.position," llama=",llama.position)
 	var ferry:Node3D=level.get("ridge").get("ferry")
-	var start:Vector3=ferry.get("stops")[0]
+	var start:Vector3=ferry.dock_saddle(0)
 	place(goat,start+Vector3(-.66,.38,0))
 	place(llama,start+Vector3(.66,.38,0))
-	for i in 2200:
+	for i in 4200:
 		await physics_frame
 		if ferry.get("at_stop")==1 and not goat.has_meta("dolphin_ride"):break
 	if ferry.get("rides") < 1 or ferry.get("at_stop") != 1 or goat.has_meta("dolphin_ride") or llama.has_meta("dolphin_ride"):
 		push_error("Cloud Dock ferry did not deliver both riders")
 		quit(1)
 		return
-	if goat.position.distance_to(llama.position) < 0.6 or llama.position.distance_to(Vector3(4, 13, -171)) > 4.0:
-		push_error("Summit Camp riders did not land in distinct positions")
+	if goat.position.distance_to(llama.position) < 0.6 or llama.position.distance_to(ferry.lands[1]) > 4.0:
+		push_error("West Switchback riders did not land in distinct positions")
 		quit(1)
 		return
 	print("LIVE actual ferry ride completed; goat=",goat.position," llama=",llama.position)
-	var starts:=[goat.position,llama.position]
+	# Independently keep checking the old Summit Camp pedestrian path.
+	var starts:=[Vector3(4-.76,13.2,-171),Vector3(4+.76,13.2,-171)]
 	var lanes:Array=[goat,llama]
 	for k in 2:
 		var rider:CharacterBody3D=lanes[k]
@@ -80,7 +81,7 @@ func run()->void:
 				if not await walk(rider,target,"Camp %s reverse=%s"%[k,run]):
 					quit(2)
 					return
-		print("PASS live rider ",k," both ways from Cloud Dock ferry")
+		print("PASS live rider ",k," both ways on Summit Camp pedestrian path")
 	game.queue_free()
 	await process_frame
 	quit()

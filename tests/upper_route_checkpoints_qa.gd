@@ -36,19 +36,20 @@ func run() -> void:
 		print("UPPER FIRE GROUND/HEADROOM FIT ",f.name," ",f.global_position)
 	var pets := [game.player(1).pet,game.player(2).pet]
 	var ferry: Node3D = level.ridge.ferry
-	var departure: Vector3 = ferry.stops[0]
+	var departure: Vector3 = ferry.dock_saddle(0)
 	place(pets[0],departure+Vector3(-.66,.38,0))
 	place(pets[1],departure+Vector3(.66,.38,0))
-	for _i in 2200:
+	for _i in 4200:
 		await physics_frame
 		if ferry.at_stop == 1 and not pets[0].has_meta("dolphin_ride"): break
 	if not require(ferry.rides > 0 and ferry.at_stop == 1 and not pets[0].has_meta("dolphin_ride") and not pets[1].has_meta("dolphin_ride"),"Actual ferry failed"):
 		return
-	if not require(pets[0].global_position.distance_to(pets[1].global_position) > .6 and pets[1].global_position.distance_to(Vector3(4,13,-171)) < 4.0,
+	if not require(pets[0].global_position.distance_to(pets[1].global_position) > .6 and pets[1].global_position.distance_to(ferry.lands[1]) < 4.0,
 			"Campfire installation interfered with distinct normal ferry landing"):
 		return
 	print("UPPER CAMP FERRY completed normally")
-	var starts := [pets[0].position,pets[1].position]
+	# Summit Camp remains a pedestrian destination; the ferry now arrives
+	# at West Switchback. Test each upper fire on its own real road approach.
 	for n in 3:
 		var row: Array = SITES[n]
 		var fire = level.get_node(row[0])
@@ -56,12 +57,9 @@ func run() -> void:
 			var pet: CharacterBody3D = pets[k]
 			var other: CharacterBody3D = pets[1-k]
 			place(other,Vector3(7.5,13.16,-174.5))
-			if n == 0:
-				place(pet,starts[k])
-			else:
-				var a: Vector2 = row[1]
-				var y: float = level.high.land_face_y(a.x,a.y)
-				place(pet,Vector3(a.x,y+.06,a.y+(.62 if k==1 else -.62)))
+			var a: Vector2 = row[1]
+			var y: float = level.high.land_face_y(a.x,a.y)
+			place(pet,Vector3(a.x,y+.06,a.y+(.62 if k==1 else -.62)))
 			await spin(4)
 			if not require(not g.checkpoint_for(k+1).is_equal_approx(fire.checkpoint_position()),"Site triggered before walking into approach: "+row[0]):
 				return
