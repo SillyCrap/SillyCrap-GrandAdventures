@@ -84,7 +84,16 @@ static func sides(a: Vector3, b: Vector3, amp := 0.9, band := BAND, under := fal
 				var p := Vector3(lerpf(a.x, b.x, float(i) / (nx - 1)), a.y, lerpf(a.z, b.z, float(j) / (nz - 1)))
 				var q := Vector2((p.x - c.x) / hx, (p.z - c.z) / hz)
 				var edge := 1.0 - maxf(pow(absf(q.x), 8.0), pow(absf(q.y), 8.0))
+				# The side's bottom vertices are displaced outward too. The
+				# original underside stopped on the unwarped rectangle and
+				# exposed a literal strip of sky along both lower rock lips.
+				# Stitch its perimeter to the identical side displacement,
+				# tapering horizontally inward without lowering headroom.
+				var out := Vector3(signf(q.x) * pow(absf(q.x), 8.0), 0, signf(q.y) * pow(absf(q.y), 8.0)).normalized()
+				var rim := smoothstep(0.62, 1.0, maxf(absf(q.x), absf(q.y)))
+				var d := bulge(p, amp, b.y, band)
 				p.y -= amp * (0.4 + 0.6 * (n.get_noise_3d(p.x * 1.2, 7.0, p.z * 1.2) * 0.5 + 0.5)) * edge
+				p += out * d * rim
 				st.set_uv(Vector2(i * 0.25, j * 0.25))
 				st.add_vertex(p - c)
 		for j in nz - 1:
@@ -156,3 +165,53 @@ static func lip_points(a: Vector3, b: Vector3, amp: float) -> Array:
 				out.append(p + (f[3] as Vector3) * (d + 0.02))
 			u += rng.randf_range(0.25, 0.7)
 	return out
+
+## The arch has visible frost hanging off its measured stone edges.
+## Roots are the very same bottom-row points used by sides(), not an
+## approximate line floating beneath the boulder. Clear center headroom.
+static func arch_frost(a:Vector3,b:Vector3,amp:float)->MultiMeshInstance3D:
+	var center:=(a+b)*.5
+	var nx:=ceili((b.x-a.x)/SPACING)+1
+	var hx:float=(b.x-a.x)*.5
+	var hz:float=(b.z-a.z)*.5
+	var rng:=RandomNumberGenerator.new();rng.seed=2973
+	var roots:=PackedVector3Array()
+	var tips:=PackedVector3Array()
+	var transforms:Array[Transform3D]=[]
+	for side:float in [-1.,1.]:
+		for i in nx:
+			var x:=lerpf(a.x,b.x,float(i)/(nx-1))
+			if absf(x-center.x)>3.35:continue
+			# Clumps are stronger toward the fissure edges, not a perfectly
+			# spaced curtain of teeth across the walking route.
+			if rng.randf()<(.37 if absf(x-center.x)<1.4 else .18):continue
+			var p:=Vector3(x,a.y,center.z+side*hz)
+			var q:=Vector2((p.x-center.x)/hx,(p.z-center.z)/hz)
+			var out:=Vector3(signf(q.x)*pow(absf(q.x),8.0),0.,signf(q.y)*pow(absf(q.y),8.0)).normalized()
+			p+=out*bulge(p,amp,b.y,1000.)
+			var length:=rng.randf_range(.10,.34)*(1.22 if absf(x-center.x)>2.1 else .77)
+			length=minf(length,a.y-10.68)
+			var radius:=rng.randf_range(.028,.064)
+			roots.append(p);tips.append(p-Vector3.UP*length)
+			transforms.append(Transform3D(Basis.from_scale(Vector3(radius,length,radius)),p+Vector3.UP*.025))
+	var profile:=SurfaceTool.new();profile.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rings:=[Vector2(0.,1.),Vector2(-.15,.83),Vector2(-.47,.59),Vector2(-.78,.30),Vector2(-1.,0.)]
+	for j in rings.size()-1:
+		for i in 10:
+			var u:=TAU*float(i)/10.;var v:=TAU*float(i+1)/10.
+			var ra:Vector2=rings[j];var rb:Vector2=rings[j+1]
+			var p:=Vector3(cos(u)*ra.y,ra.x,sin(u)*ra.y)
+			var q:=Vector3(cos(v)*ra.y,ra.x,sin(v)*ra.y)
+			var r:=Vector3(cos(u)*rb.y,rb.x,sin(u)*rb.y)
+			var s:=Vector3(cos(v)*rb.y,rb.x,sin(v)*rb.y)
+			for point in [p,r,q,q,r,s]:profile.add_vertex(point)
+	profile.generate_normals()
+	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D
+	mm.mesh=profile.commit();mm.instance_count=transforms.size()
+	for i in transforms.size():mm.set_instance_transform(i,transforms[i])
+	var node:=MultiMeshInstance3D.new();node.name="IceArchAttachedFrost";node.multimesh=mm
+	var mat:=ice_material().duplicate() as StandardMaterial3D
+	mat.albedo_color=Color(.68,.86,.95,.87);mat.roughness=.15
+	node.material_override=mat;node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.set_meta("native_roots",roots);node.set_meta("native_tips",tips)
+	return node

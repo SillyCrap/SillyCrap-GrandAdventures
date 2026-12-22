@@ -370,7 +370,19 @@ func rock(a: Vector3, b: Vector3, arch := false) -> void:
 		var crag := MeshInstance3D.new()
 		crag.mesh = Crag.sides(a, b, amp, 1000.0 if arch else Crag.BAND, arch)
 		crag.material_override = Terrain.material()
+		if arch:
+			# Native close-up stone scan: the terrain palette remains on the
+			# surrounding cliff, but the fitted lintel uses a real relief map.
+			# No shader displacement here; the stitched edge cannot reopen.
+			var finish:=Mats.snowy(preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp"),.54,.78,Color("#bcbfc3"),false,.94,.80).duplicate() as ShaderMaterial
+			finish.set_shader_parameter("organic",true)
+			finish.set_shader_parameter("detail_normal",preload("res://assets/textures/cloud_dock_stone/headwall_relief.webp"))
+			finish.set_shader_parameter("has_normal_map",true)
+			finish.set_shader_parameter("parallax",.014)
+			crag.material_override=finish
 		sb.add_child(crag)
+		if arch:
+			add_child(Crag.arch_frost(a,b,amp))
 		if not arch and size.x > 2.5 and size.z > 2.5:              # icicles off the lip
 			var pts := Crag.lip_points(a, b, amp)
 			if not pts.is_empty():

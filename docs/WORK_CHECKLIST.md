@@ -255,7 +255,7 @@ These are the latest **recorded concept-art grades**, not progress percentages, 
 | Lantern Town playable lower street and lookout rail | **7.4** · provisional | The real plaza-to-rail walk passed. Two off-lane rest nooks use seated benches, stone crate bases and pinned wind-tossed wool; three central approaches and guard rays passed. Scoped desktop views only; review interior links, NPC stops and handheld view next. |
 | Lantern Town south skyline | **7.4** · provisional, scenery | Break repeating roofs and parallel terraces; fit them into the rock. |
 | West Pass | Not graded | Review both directions, foot clearance and scenic framing. |
-| Ice Canyon | Both directions walked · art grade pending | [Crossing and save checks](ice-canyon-crossing.md): the solid checkpoint bowl and optional jar no longer block the centerline. Review the rock arch and canyon walls from the full gameplay camera before grading. |
+| Ice Canyon | Both directions walked · focused gateway art verified | [Crossing and arch seam](ice-canyon-crossing.md): the solid checkpoint bowl and optional jar remain clear, 118 arch rim gaps stitched; 21 attached frost formations and scanned stone relief. Broader canyon walls and full art grade still open. |
 | East Gorge / East Terraces | **7.8** · provisional | Break up rock bands and waterfall/bank edges from a walking camera. |
 | Glacier Tarn, catchpool and overlook | **7.2** · provisional tarn/catchpool; overlook not graded separately | Walk around the lower basin and check how it reads from the overlook. |
 | Jade Valley terraces and waterfront | **7.5** | Improve the approach from alley to courtyard, bed the steps into rock and recheck path blockers. |
