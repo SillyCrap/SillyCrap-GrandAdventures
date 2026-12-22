@@ -4,6 +4,8 @@ extends Node3D
 const PAINT := preload("res://scripts/visual/painted_mesh.gd")
 const LANTERN := preload("res://scripts/props/lantern.gd")
 const PLAN := preload("res://scripts/high_lake_lift_plan.gd")
+const MARKET := preload("res://scripts/high_lake_market_plan.gd")
+const LAND := preload("res://scripts/high_lake_landform.gd")
 const STROKE_SECONDS := 5.0
 const BOARD_SECONDS := 1.15
 const DEPARTURE_DELAY := .36
@@ -33,7 +35,7 @@ var brass: Material
 var trim: Material
 var _turnout: MeshInstance3D
 
-func build() -> Node3D:
+func build(terrain = null) -> Node3D:
 	name = "FallsArcadeMarketLift"
 	# Match the shuttle's ordering: platform motion is settled before Pet.
 	process_physics_priority = -40
@@ -47,6 +49,8 @@ func build() -> Node3D:
 
 	_landing_paths()
 	_shaft()
+	if terrain != null:
+		_mountain_pocket(terrain)
 	deck = AnimatableBody3D.new()
 	deck.name = "CableLiftDeck"
 	deck.sync_to_physics = true
@@ -326,6 +330,85 @@ func _curved_roof(y: float) -> void:
 	for sign_:float in [-1.,1.]:
 		cap.beam(Vector3(0.,y+.97,sign_*1.0),Vector3(0.,y+1.12,sign_*1.23),.14,.14,Color("#ae8655"))
 	cap.install(self,"HandLaidLiftEaveTiles",null,true)
+
+# A continuous half-cirque sits over the existing market bench. It is a
+# closed hill shoulder, not loose boulders stacked above the actual slope.
+# The west approach and lift shaft are intentionally outside the rock volume.
+func _mountain_pocket(terrain) -> void:
+	const SLICES := 35
+	const ROWS := 8
+	var rows: Array[PackedVector3Array] = []
+	var protected_routes: Array = [MARKET.sidewalk(0), MARKET.SOUTH_JOIN[0], MARKET.SOUTH_JOIN[1]]
+	for i in SLICES + 1:
+		var u := float(i)/SLICES
+		var turn := lerpf(-2.28,2.24,u)
+		var d := Vector2(cos(turn),sin(turn))
+		var end_taper := smoothstep(0.,.17,minf(u,1.-u))
+		# Factor the radius against the shaft/roof footprint instead of
+		# allowing corner chords to cut through its clear box.
+		var clearance := minf(3.06/maxf(absf(d.x),.001),3.02/maxf(absf(d.y),.001))
+		var rift := .14*sin(i*1.21)+.10*cos(i*2.43)
+		var row := PackedVector3Array()
+		for j in ROWS:
+			var span: float = [0.,.03,.19,.38,.91,2.42,4.38,6.67][j]
+			var height_: float = [0.,.15,.39,.68,1.,.82,.42,0.][j]
+			# A broad back slope carries the mountain but the side returns
+			# stop short of the actual shop lane.
+			var breadth := lerpf(.48,1.,smoothstep(.12,.83,d.x))
+			var r := clearance+.48+span*lerpf(.36,1.,end_taper)*breadth+rift*float(j!=0 and j!=7)
+			var bend := Vector2(.14*sin(float(j)*1.16+turn*3.1),.10*cos(float(j)*1.71+turn*2.3))
+			var p := d*r+bend*float(j!=0 and j!=7)
+			var ground: float = terrain.land_face_y(PLAN.CENTER.x+p.x,PLAN.CENTER.y+p.y)
+			var peak := (6.12+3.06*pow(maxf(d.x,.0),2.)+.80*sin(turn*3.4)+.37*sin(i*.92))*end_taper
+			var dy := peak*height_
+			if j==0 or j==ROWS-1:
+				dy=-.58
+			elif j<ROWS-1:
+				dy+=.17*sin(float(j)*2.1+turn*9.)*end_taper
+			# Keep the collision-backed rock below the surveyed sidewalk
+			# and both approach connectors. Their native walk QA found an
+			# infringement from the original southeast shoulder return.
+			var world_xz:=PLAN.CENTER+p
+			var nearest:=Vector3(INF,0.,0.)
+			for route:Array in protected_routes:
+				var path_hit:=LAND.sample(world_xz,route)
+				if path_hit.x<nearest.x:nearest=path_hit
+			var clear:=smoothstep(3.05,5.20,nearest.x)
+			var y:=lerpf(minf(ground-.70,nearest.y-.40),ground+dy,clear)
+			row.append(Vector3(p.x,y,p.y))
+		rows.append(row)
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var faces := PackedVector3Array()
+	for i in SLICES:
+		for j in ROWS-1:
+			var a := rows[i][j]
+			var b := rows[i+1][j]
+			var c := rows[i+1][j+1]
+			var d := rows[i][j+1]
+			# Alternate diagonals so ledges break like strata rather than
+			# reading as a repeated fan of sharp triangles.
+			var pair := [a,c,b,a,d,c] if (i+j)%2==0 else [a,d,b,d,c,b]
+			for p: Vector3 in pair:
+				surface.set_uv(Vector2(p.x+p.z,p.y)*.54)
+				surface.add_vertex(p)
+				faces.append(p)
+	surface.generate_normals()
+	var finish := Mats.snowy(Mats.stone_texture(),.83,.61,Color("#83898e"),true,.91,1.28)
+	var rock := MeshInstance3D.new()
+	rock.name = "BeddedFallsLiftRockShoulder"
+	rock.mesh = surface.commit()
+	rock.material_override = finish
+	add_child(rock)
+	var body := StaticBody3D.new()
+	body.name = "FallsLiftMountainRock"
+	var hit := CollisionShape3D.new()
+	var collider := ConcavePolygonShape3D.new()
+	collider.backface_collision = true
+	collider.set_faces(faces)
+	hit.shape = collider
+	body.add_child(hit)
+	add_child(body)
 
 func _local_pets() -> Array[Node3D]:
 	var out: Array[Node3D] = []

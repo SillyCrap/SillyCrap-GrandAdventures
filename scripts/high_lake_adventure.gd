@@ -28,7 +28,7 @@ func build(terrain) -> Node3D:
 	add_child(load("res://scripts/high_lake_path_lanterns.gd").new().build(terrain))
 	var shops=load("res://scripts/props/high_lake_shops.gd").new().build(terrain)
 	add_child(shops)
-	add_child(load("res://scripts/props/high_lake_falls_lift.gd").new().build())
+	add_child(load("res://scripts/props/high_lake_falls_lift.gd").new().build(terrain))
 	_shop_groves()
 	add_child(preload("res://scripts/high_lake_shore_residents.gd").new().build(terrain))
 	_dress()
