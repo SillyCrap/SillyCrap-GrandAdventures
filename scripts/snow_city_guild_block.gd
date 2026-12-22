@@ -295,7 +295,7 @@ func _roof()->void:
  # One distinct projecting lower arcade roof instead of repeating the
  # pagoda tier at every floor.
  var hood:=Architecture.roof(w*.96,1.25,.48,.30,.33,Mats.roof("grey" if tile=="green" else "green"))
- hood.position=Vector3(0.,LEVEL+.13,d*.5+.39);add_child(hood)
+ hood.name="MarketArcadeRoof";hood.position=Vector3(0.,LEVEL+.13,d*.5+.39);add_child(hood)
  for sx in [-1.,1.]:
   art.box(Vector3(sx*w*.46,LEVEL*.50,d*.5+.30),Vector3(.23,LEVEL,.23),trim)
   art.box(Vector3(sx*w*.46,LEVEL-.22,d*.5+.30),Vector3(.49,.27,.46),dark)
@@ -316,9 +316,10 @@ func _front_detail()->void:
  var board:=Vector3(0.,2.47,d*.5+.29)
  art.box(board,Vector3(w*.73,.44,.15),dark)
  var sign_=Label3D.new();sign_.text=hall_name;sign_.font_size=57;sign_.pixel_size=.0068;sign_.outline_size=5;sign_.modulate=Color("#ffe0a3");sign_.position=board+Vector3.BACK*.085;add_child(sign_)
- for sx in [-1.,1.]:
-  art.box(Vector3(sx*w*.34,2.12,d*.5+.50),Vector3(.33,.55,.33),glow)
-  art.box(Vector3(sx*w*.34,2.43,d*.5+.50),Vector3(.41,.10,.41),dark)
+ if not shop:
+  for sx in [-1.,1.]:
+   art.box(Vector3(sx*w*.34,2.12,d*.5+.50),Vector3(.33,.55,.33),glow)
+   art.box(Vector3(sx*w*.34,2.43,d*.5+.50),Vector3(.41,.10,.41),dark)
 
 func _flat_tread(at:Vector3,size:Vector2,mat:Material)->void:
  # Deck nose cannot be a solid vertical box face overlapping a ramp.

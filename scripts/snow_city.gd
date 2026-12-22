@@ -30,6 +30,7 @@ func build(ground:Node)->Node3D:
  body=StaticBody3D.new();body.name="CitySolidFoundations";add_child(body)
  snow.albedo_color=Color("#e3eaf1");snow.roughness=.88
  _urban_blocks()
+ add_child(load("res://scripts/snow_city_honey_fronts.gd").new().build(self))
  _street_directions()
  # Central pagoda and market gates at nonblocking district margins.
  var tower:=Architecture.pagoda(7.0,5);tower.position=_seat(Vector2(-31.,-363.));add_child(tower)
