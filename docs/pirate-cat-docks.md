@@ -24,3 +24,7 @@ hoist and dockhand animation, instancing and sailing behavior are unchanged.
   walk to the guarded quay and back, plus non-boardable freight behavior.
 - `tests/pirate_dock_texture_views.gd` uses the actual dock builders on
   a neutral cliff fixture for fixed-camera Compatibility comparisons.
+
+## Reserved Part II berth (post-v0.4.1)
+
+Walkable expanded timber quay, supported on the actual cliff slope, reserved black-sailed flying junk, and captain cat at its guarded boarding side. Proximity line is exactly ‘Another time Meowtee’; this is a teaser only, not a ferry, teleport, departure or map stop. Native actual Main test pirate_reserved_berth_qa.gd: Stiffles and Larry each walked the existing trail to the reserved berth and back without jumping, heard exactly one captain line per approach, guard physically blocks access, ship cannot board, scenic freight dolphin still flies out of the quay and clears. The full Part II adventure remains deferred.

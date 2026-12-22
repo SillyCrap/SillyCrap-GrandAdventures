@@ -4,6 +4,13 @@ extends Node3D
 const ANCHOR := Vector3(176.,43.70,-336.)
 const RAMP := Vector2(172.5,-336.)
 const WIDTH := 2.65
+const SHIP := preload("res://scripts/pirate_reserved_ship.gd")
+const CAPTAIN := preload("res://assets/models/folk/cat_frantic.glb")
+const SPEECH := preload("res://scripts/speech.gd")
+const REPLY := "Another time Meowtee"
+const QUAY_JADE := Color("#324f48")
+const CAPTAIN_FEET := Vector3(10.42,.02,11.55)
+const MOORED_HULL := Vector3(10.5,.76,21.2)
 const FINISHES := preload("res://scripts/pirate_dock_finishes.gd")
 # Sightline opens after this shallow dogleg; the route never cuts the main track.
 const SWITCHBACK := [Vector3(147.7,43.24,-336.),Vector3(152.,45.59,-337.),
@@ -29,6 +36,12 @@ const WATCH_RADIUS := 58.
 const MOBILE_WATCH_RADIUS := 32.
 const AT_CRATE := Vector3(8.55,.02,2.64)
 const AT_SIGNAL := Vector3(11.6,.02,2.03)
+var _captain: Node3D
+var _captain_speech: Node3D
+var _captain_idle: AnimationPlayer
+var _captain_inside := false
+var _moored_ship: Node3D
+var _mooring_pulse := 0.0
 var _crew: Node3D
 var _crew_anim: AnimationPlayer
 var _crew_rig: Skeleton3D
@@ -53,11 +66,13 @@ func _make() -> void:
 	_deck(Vector3(0,0,0),Vector3(14,0,0),DECK.size.y,"MainFreightDeck")
 	_guard(Vector3(.06,0,-4.65),Vector3(13.85,0,-4.65))
 	_guard(Vector3(13.85,0,-4.65),Vector3(13.85,0,4.65))
-	_guard(Vector3(13.85,0,4.65),Vector3(.06,0,4.65))
+	_guard(Vector3(13.85,0,4.65),Vector3(7.62,0,4.65))
+	_guard(Vector3(4.38,0,4.65),Vector3(.06,0,4.65))
 	for side in [-1.,1.]:
 		_guard(Vector3(.06,0,side*4.65),Vector3(.06,0,side*1.36))
 		_guard(_nav[_nav.size()-4]+Vector3(.4,0,side*1.28),Vector3(0,0,side*1.28))
 	_piers()
+	_ship_quay()
 	_warehouse()
 	_hoist()
 	_flag(Vector3(10.8,0,-3.6),4.6)
@@ -71,6 +86,101 @@ func _make() -> void:
 	add_child(_fly)
 	_move_dolphin(0.)
 	_flush()
+
+func _ship_quay() -> void:
+	# Only the quay is walkable. The two rope lines are moorings, never a gangway.
+	_deck(Vector3(6,0,4.52),Vector3(6,0,8.48),3.24,"ShipQuayGangway")
+	_deck(Vector3(3.22,0,10.85),Vector3(13.05,0,10.85),4.84,"ReservedBerthApron")
+	for x in [4.38,7.62]:
+		_guard(Vector3(x,0,4.65),Vector3(x,0,8.43))
+	_guard(Vector3(3.24,0,8.45),Vector3(4.38,0,8.45))
+	_guard(Vector3(7.62,0,8.45),Vector3(13.02,0,8.45))
+	_guard(Vector3(3.24,0,8.45),Vector3(3.24,0,13.20))
+	_guard(Vector3(13.02,0,8.45),Vector3(13.02,0,13.20))
+	_guard(Vector3(3.24,0,13.20),Vector3(13.02,0,13.20))
+	for x: float in [3.75,6.55,9.35,12.64]:
+		var post_depths: Array[float] = []
+		for z: float in [8.75,12.74]:
+			var p := Vector3(x,-.14,z)
+			var y := minf(-.73,terrain.land_face_y(ANCHOR.x+x,ANCHOR.z+z)-ANCHOR.y-.46)
+			_beam(p,Vector3(x,y,z),.48,FRAME)
+			post_depths.append(y)
+			var inboard := z-3.8
+			var y2 := minf(-.66,terrain.land_face_y(ANCHOR.x+x,ANCHOR.z+inboard)-ANCHOR.y-.39)
+			_beam(p,Vector3(x,y2,inboard),.20,FRAME)
+		var shared_foot := maxf(post_depths[0],post_depths[1])
+		var bracing := clampi(ceili(-shared_foot/4.2),1,7)
+		for bay in bracing:
+			var top := lerpf(-.65,shared_foot+.4,bay/float(bracing))
+			var bottom := lerpf(-.65,shared_foot+.4,(bay+1.)/bracing)
+			_beam(Vector3(x,top,8.75),Vector3(x,top,12.74),.23,FRAME)
+			_beam(Vector3(x,top,8.75),Vector3(x,bottom,12.74),.19,WOOD[1])
+			_beam(Vector3(x,top,12.74),Vector3(x,bottom,8.75),.19,WOOD[1])
+		_beam(Vector3(x,-.32,8.52),Vector3(x,-.32,13.05),.28,FRAME)
+	# Warm markers and a tiny wind shelter with a swept tiled roof.
+	for x in [3.65,12.65]:
+		Kit.place(self,"lantern_post",Vector3(x,0.,12.65),0.,1.6)
+	for x: float in [3.72,5.45]:
+		for z: float in [8.76,10.22]:
+			_beam(Vector3(x,0.,z),Vector3(x,2.10,z),.14,FRAME)
+	for row in 13:
+		var x := 3.48+row*.183
+		for side: float in [-1.,1.]:
+			for j in 6:
+				var u := j/6.
+				var v := (j+1)/6.
+				var edge := .12*pow(absf((x-4.57)/1.14),4.)
+				var a := Vector3(x,2.51-.36*sin(u*1.9)+edge*u,9.49+side*u*1.04)
+				var b := Vector3(x,2.51-.36*sin(v*1.9)+edge*v,9.49+side*v*1.04)
+				var roof_basis := Basis(Vector3.RIGHT,-atan2(b.y-a.y,b.z-a.z))
+				_piece((a+b)*.5,Vector3(.184,.056,a.distance_to(b)+.017),QUAY_JADE,roof_basis)
+				if j==0 or (j==1 and row%4==1):
+					_piece((a+b)*.5+Vector3.UP*.037,Vector3(.186,.036,a.distance_to(b)+.012),Color("#dae3ee"),roof_basis)
+	_beam(Vector3(3.42,2.56,9.49),Vector3(5.78,2.56,9.49),.12,WOOD[0])
+	_sign("RESERVED BERTH",Vector3(6.06,1.49,13.09),PI,.0075)
+	for x in [5.09,7.03]:
+		_beam(Vector3(x,0.,13.08),Vector3(x,1.67,13.08),.11,FRAME)
+	for x: float in [4.1,12.5]:
+		var cleat := Vector3(x,.37,12.94)
+		_beam(cleat-Vector3.UP*.32,cleat+Vector3.UP*.11,.21,FRAME)
+		var end := MOORED_HULL+Vector3(x-10.5,1.5,-2.24)
+		var middle := cleat.lerp(end,.53)-Vector3.UP*.57
+		_beam(cleat,middle,.056,ROPE)
+		_beam(middle,end,.056,ROPE)
+	_moored_ship=SHIP.new().build(MOORED_HULL)
+	add_child(_moored_ship)
+	_captain=CAPTAIN.instantiate() as Node3D
+	_captain.name="ReservedBerthCaptain"
+	_captain.position=CAPTAIN_FEET
+	_captain.rotation.y=PI
+	_captain.scale=Vector3.ONE*.90
+	add_child(_captain)
+	for n: AnimationPlayer in _captain.find_children("*","AnimationPlayer",true,false):
+		if n.has_animation("idle"):
+			n.play("idle")
+			n.active=false
+			_captain_idle=n
+			break
+	_captain.hide()
+	_captain_speech=SPEECH.new().setup(1.05,null,1.15)
+	_captain_speech.name="CaptainDialogue"
+	_captain_speech.position+=CAPTAIN_FEET
+	add_child(_captain_speech)
+
+func _check_reserved_captain(game: Node) -> void:
+	var nearby := false
+	if game and game.get("players") is Array:
+		for seat in game.players:
+			if seat.remote or seat.leaving or not is_instance_valid(seat.pet):continue
+			var p: Vector3 = to_local(seat.pet.global_position)
+			if p.z < 8.45 or p.z > 13.28 or absf(p.y) > 1.75:continue
+			if p.distance_squared_to(CAPTAIN_FEET)<8.0:
+				nearby=true
+				break
+	if nearby and not _captain_inside:
+		# Ambient presentation uses private nearby camera layers and depth.
+		_captain_speech.say(REPLY,true)
+	_captain_inside=nearby
 
 func _deck(a: Vector3,b: Vector3,width: float,label: String) -> void:
 	var length := a.distance_to(b)
@@ -314,18 +424,23 @@ func _process(delta: float) -> void:
 		_check_time = .41
 		_watching = false
 		var game := get_tree().current_scene
+		_check_reserved_captain(game)
 		if game and game.get("players") is Array:
 			var radius := MOBILE_WATCH_RADIUS if game.call("_mobile_mode") else WATCH_RADIUS
 			for seat in game.players:
 				if not seat.remote and not seat.leaving and is_instance_valid(seat.pet) and seat.pet.global_position.distance_squared_to(global_position) < radius*radius:
 					_watching = true
 					break
+		_captain.visible=_watching
+		if _captain_idle: _captain_idle.active=_watching
 		if _watching and not is_instance_valid(_crew): _dockhand()
 		if is_instance_valid(_crew):
 			_crew.visible = _watching
 			# Skinning and clip advance both stop once the last local seat leaves.
 			if _crew_anim: _crew_anim.active = _watching
 	if not _watching: return
+	_mooring_pulse=fposmod(_mooring_pulse+delta*.63,TAU)
+	_moored_ship.position.y=MOORED_HULL.y+sin(_mooring_pulse)*.095
 	_launch_time = fmod(_launch_time+delta,37.)
 	_move_dolphin(_launch_time)
 	_watch_freight(_launch_time,delta)
@@ -367,7 +482,7 @@ func _piece(at: Vector3,size: Vector3,color: Color,basis := Basis.IDENTITY) -> v
 	_parts[color].append(Transform3D(basis.scaled_local(size),at))
 
 func _mat(color: Color) -> Material:
-	var kind:="timber" if color in WOOD or color==FRAME else ("rope" if color==ROPE else ("iron" if color==IRON else "mark"))
+	var kind:="timber" if color in WOOD or color==FRAME or color==QUAY_JADE else ("rope" if color==ROPE else ("iron" if color==IRON else "mark"))
 	return FINISHES.finish(kind,color)
 
 func _flush() -> void:
