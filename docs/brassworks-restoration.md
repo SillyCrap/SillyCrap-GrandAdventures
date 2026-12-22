@@ -27,5 +27,5 @@ playable Belton’s original lower-town schedule is not replaced.
   freight route, furnace detour, open workshop and return through the full
   public apron. No jumps or teleports along the route. All 3 crew rigs moved
   and acted; 181 hoist poses passed. No skipped checkpoint warning.
-- Cropped native Compatibility render of the restored deck, furnace and entrance passes; no shader error. The high buttress has stretched terrain texture at steep angles and needs layered basalt dressing in a dedicated art pass. Full device performance and playtest remain open.
+- Cropped native Compatibility render of the restored deck, furnace and entrance passes; no shader error. A follow-up bounded mineral shader replaced the highly stretched wall pattern with world-aligned scanned basalt at two scales, subdued ash, fracture bedding and projected relief; it does not alter geometry or route surfaces. Identical-camera native A/B: 25,083 of 39,100 cliff-region pixels changed by >3/255; the sampled 6,175 deck pixels were identical. The furnace is animated and not a static difference control. Within the local wall mask only, extra relief fades at distance. Further physical rock layering, lighting and full device performance review remain open.
 - No new release. Existing progression and rewards unchanged.

@@ -66,6 +66,10 @@ func run() -> void:
 	root.add_child(camera)
 	camera.current=true
 	await shot(wharf,"Brassworks - mountain shelf",Vector3(24.,31.,20.),Vector3(-18.,2.,38.))
+	var stone=skin.material_override
+	stone.set_shader_parameter("brassworks_basalt_gain",0.)
+	await shot(wharf,"Brassworks - old wall mapping",Vector3(-7.,5.0,32.),Vector3(-22.,2.1,40.))
+	stone.set_shader_parameter("brassworks_basalt_gain",1.)
 	await shot(wharf,"Brassworks - recovered apron",Vector3(-7.,5.0,32.),Vector3(-22.,2.1,40.))
 	await shot(wharf,"Brassworks - workshop entrance",Vector3(-14.5,2.7,34.1),Vector3(-23.,1.9,38.4))
 	quit()

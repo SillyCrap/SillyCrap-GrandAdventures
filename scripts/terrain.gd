@@ -1091,6 +1091,7 @@ uniform sampler2D regional_rock_color : source_color, filter_linear_mipmap, repe
 // Linear normal XY and roughness in B, deliberately not tagged as a Z normal.
 uniform sampler2D regional_rock_relief : filter_linear_mipmap, repeat_enable;
 uniform float regional_rock_strength : hint_range(0.0, 1.0) = 0.0;
+uniform float brassworks_basalt_gain : hint_range(0.0, 1.0) = 1.0;
 uniform float mountain_detail : hint_range(0.0, 1.0) = 0.0;
 uniform float mountain_normal_gain : hint_range(0.0, 1.0) = 1.0;
 uniform float snow_glint_gain : hint_range(0.0, 1.0) = 1.0;
@@ -2021,6 +2022,56 @@ void fragment() {
 				terrain_bump-=wnorm*dot(wnorm,terrain_bump);
 				NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(terrain_bump,0.)).xyz*near_pixels*mineral_cover*.65);
 			}
+		}
+	}
+
+	// Brassworks mountain wall: world-aligned scanned mineral instead of
+	// warped heightfield paint. Keep the walking deck, trails and lake out.
+	if (marks && brassworks_basalt_gain > .001 && wpos.x > -200. && wpos.x < -141.
+			&& wpos.z > -923. && wpos.z < -857. && wpos.y > 170.5) {
+		vec2 rel=ground-vec2(-205.,-905.);
+		vec2 axis=normalize(vec2(205.,-20.));
+		float along=dot(rel,axis), across=dot(rel,vec2(axis.y,-axis.x));
+		float bounded=smoothstep(-46.,-40.,across)*(1.-smoothstep(-9.,-4.,across))
+			*smoothstep(17.,24.,along)*(1.-smoothstep(53.,61.,along));
+		float wall=brassworks_basalt_gain*bounded*smoothstep(170.5,174.5,wpos.y)
+			*smoothstep(.24,.68,steep)*(1.-smoothstep(.09,.45,worn));
+		if (wall>.005) {
+			vec3 face=normalize(cross(dFdx(wpos),dFdy(wpos)));
+			if (dot(face,wnorm)<0.) face=-face;
+			vec3 rock_n=normalize(mix(wnorm,face,.48));
+			float blend=pow(abs(rock_n.x),3.)/max(pow(abs(rock_n.x),3.)+pow(abs(rock_n.z),3.),.0001);
+			float bands=vn(vec2(wpos.y*.29+along*.047,across*.17));
+			float broad=vn(vec2(along*.18,across*.13+wpos.y*.08));
+			vec2 xwall=vec2(wpos.z,wpos.y+wpos.z*.075)*.28;
+			vec2 zwall=vec2(wpos.x,wpos.y-wpos.x*.063)*.28;
+			vec3 a=textureGrad(regional_rock_color,xwall,dFdx(xwall),dFdy(xwall)).rgb;
+			vec3 b=textureGrad(regional_rock_color,zwall,dFdx(zwall),dFdy(zwall)).rgb;
+			vec3 mineral=mix(b,a,blend);
+			vec2 xwide=xwall*.53+vec2(.13,.41), zwide=zwall*.53+vec2(.47,.09);
+			vec3 seam_tex=mix(textureGrad(regional_rock_color,zwide,dFdx(zwide),dFdy(zwide)).rgb,
+				textureGrad(regional_rock_color,xwide,dFdx(xwide),dFdy(xwide)).rgb,blend);
+			mineral=mix(mineral,seam_tex,smoothstep(.28,.75,broad)*.52);
+			float strat=wpos.y*.21+across*.043+along*.028+bands*.25;
+			float seam=(1.-smoothstep(.03,max(.12,fwidth(strat)*1.35),abs(fract(strat)-.23)));
+			mineral*=mix(vec3(.65,.59,.55),vec3(1.03,.91,.81),smoothstep(.15,.88,broad))*(1.-seam*.24);
+			mineral+=vec3(.037,.021,.011)*smoothstep(.56,.87,bands);
+			ALBEDO=mix(ALBEDO,mineral,wall*.93);
+			ROUGHNESS=mix(ROUGHNESS,.94,wall);
+			SPECULAR=mix(SPECULAR,.19,wall);
+			fresh_cover*=1.-wall;
+			vec3 n=rock_n;
+			float close=1.-smoothstep(.16,.80,meters_per_pixel);
+			if(close>.012) {
+				vec2 nx=textureGrad(regional_rock_relief,xwall,dFdx(xwall),dFdy(xwall)).rg*2.-1.;
+				vec2 nz=textureGrad(regional_rock_relief,zwall,dFdx(zwall),dFdy(zwall)).rg*2.-1.;
+				vec3 slopes=mix(vec3(nz.x,nz.y,0.),vec3(0.,nx.y,nx.x),blend);
+				slopes-=rock_n*dot(slopes,rock_n);
+				n=normalize(rock_n+slopes*close*.69);
+			}
+			vec3 local_n=normalize((VIEW_MATRIX*vec4(n,0.)).xyz);
+			if(dot(local_n,NORMAL)<0.) local_n=-local_n;
+			NORMAL=normalize(mix(NORMAL,local_n,wall*.91));
 		}
 	}
 
