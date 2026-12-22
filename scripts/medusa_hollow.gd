@@ -56,20 +56,29 @@ func build(terrain) -> MedusaHollow:
 	_hut_mark(hut)
 	add_child(hut)
 	home = c + Vector3(0.8, 0.3, -0.6)
-	# the cauldron, bubbling green
-	if Kit.place(self, "cook_pot", c + Vector3(-2.6, 0, 0.6), 0.4, 1.4) == null:
+	# The original pot is a campfire kit (its tallest vertices are the
+	# hanging sticks, not the vessel rim). Fit the brew to the actual
+	# measured inner lip (.525m above ground, ~.24m radius).
+	var pot_root:=Kit.place(self, "cook_pot", c + Vector3(-2.6, 0, 0.6), 0.4, 1.4)
+	var brew_center:=c+Vector3(-2.6,.775,.6)
+	var brew_radius:=.42
+	if pot_root != null:
+		brew_center=pot_root.transform*Vector3(.04,.505,.018)
+		brew_radius=.235
+	else:
 		var pot := MeshInstance3D.new(); var pm := CylinderMesh.new(); pm.top_radius = 0.6; pm.bottom_radius = 0.45; pm.height = 0.8
 		var iron := StandardMaterial3D.new(); iron.albedo_color = Color(0.19, 0.20, 0.18)
 		iron.metallic = 0.52; iron.roughness = 0.69
 		pm.material = iron; pot.mesh = pm; pot.position = c + Vector3(-2.6, 0.4, 0.6)
 		add_child(pot)
-	var brew := MeshInstance3D.new(); var bm := CylinderMesh.new(); bm.top_radius = 0.42; bm.bottom_radius = 0.42; bm.height = 0.04
-	var gm := StandardMaterial3D.new(); gm.albedo_color = Color(0.17, 0.57, 0.30); gm.emission_enabled = true
-	gm.emission = Color(0.17, 0.64, 0.32); gm.emission_energy_multiplier = 0.93
-	gm.roughness = 0.32
-	bm.material = gm; brew.mesh = bm; brew.position = c + Vector3(-2.6, 0.78, 0.6)
-	add_child(brew)
-	add_child(_bubbles(c + Vector3(-2.6, 0.85, 0.6)))
+	var brew := MeshInstance3D.new();brew.name="FittedCauldronBrew"
+	var bm := CylinderMesh.new();bm.top_radius=brew_radius;bm.bottom_radius=brew_radius;bm.height=.016
+	var gm := StandardMaterial3D.new();gm.albedo_color=Color(.18,.34,.12);gm.emission_enabled=true
+	gm.emission=Color(.12,.30,.09);gm.emission_energy_multiplier=.24;gm.roughness=.21
+	bm.material=gm;brew.mesh=bm;brew.position=brew_center
+	brew.set_meta("rim_height",.525 if pot_root!=null else .80);add_child(brew)
+	var bubbles:=_bubbles(brew_center+Vector3.UP*.031)
+	bubbles.emission_sphere_radius=brew_radius*.72;add_child(bubbles)
 	var glow := OmniLight3D.new(); glow.light_color = Color(0.43, 0.86, 0.57); glow.light_energy = 0.84; glow.omni_range = 4.1
 	glow.position = c + Vector3(-2.6, 1.4, 0.6)
 	add_child(glow)
@@ -80,9 +89,21 @@ func build(terrain) -> MedusaHollow:
 		add_child(post)
 		add_child(HangingLantern.new().build(c + k + Vector3(0, 2.5, 0.3), 0.35, false))
 	# folk who looked her in the eye
-	var stone := Mats.stone()
-	for st in [[Vector3(3.2, 0, 2.6), 0.9, 0.6], [Vector3(-4.6, 0, 3.4), 1.2, -0.4], [Vector3(5.4, 0, -3.4), 0.7, 2.0]]:
-		statues.append(_statue(c + st[0], st[1], st[2], stone))
+	# A honey thief caught reaching, a frantic cat mid-swat, and a ram
+	# interrupted during a dramatic gesture. These are decorative stone
+	# versions of existing villagers, not player characters or quest NPCs.
+	for st in [[Vector3(3.2, 0, 2.6), 0.9, 0.6,"cat_frantic","act",.4], [Vector3(-3.9, 0, 2.2), 1.2, -0.4,"ram","fidget",.65], [Vector3(4.6, 0, -2.6), 0.7, 2.0,"rat","crouch",.55]]:
+		var at:Vector3=c+st[0]
+		var support_depth:=.025
+		if terrain!=null:
+			var ground:PackedVector3Array=terrain.visual_surface_vertices() if terrain is Terrain else PackedVector3Array()
+			at.y=terrain.visual_surface_y(at.x,at.z,ground) if terrain is Terrain else terrain.ground_y(at.x,at.z)
+			for i in 12:
+				var u:=Vector2.from_angle(float(i)*TAU/12.)*float(st[1])*.52
+				var g:float=terrain.visual_surface_y(at.x+u.x,at.z+u.y,ground) if terrain is Terrain else terrain.ground_y(at.x+u.x,at.z+u.y)
+				support_depth=maxf(support_depth,at.y-g+.025)
+		statues.append(_stone_guest(at,st[1],st[2],st[3],st[4],st[5],support_depth))
+	_guest_offerings(c)
 	# rocks round the rim, and pines either side of the way in (they hide it from the trail)
 	for k in 5:                                                         # (round the back only: the front's open)
 		var a := PI * 1.12 + k * PI * 0.19
@@ -134,37 +155,76 @@ func _hut_mark(hut: Node3D) -> void:
 		plaque.add_child(segment)
 
 
-## A stone figure, frozen mid-surprise: a body, a head, arms up.
-func _statue(at: Vector3, size: float, turn: float, stone: Material) -> Node3D:
-	var b := StaticBody3D.new(); b.position = at; b.rotation.y = turn
-	var parts := [[CapsuleMesh.new(), Vector3(0, 0.55, 0), Vector3(0.32, 0.55, 0.32)], [SphereMesh.new(), Vector3(0, 1.25, 0.05), Vector3(0.24, 0.24, 0.24)],
-		[CapsuleMesh.new(), Vector3(0.32, 1.15, 0), Vector3(0.08, 0.3, 0.08)], [CapsuleMesh.new(), Vector3(-0.32, 1.15, 0), Vector3(0.08, 0.3, 0.08)],
-		[CylinderMesh.new(), Vector3(0, 0.08, 0), Vector3(0.5, 0.08, 0.5)]]
-	for p in parts:
-		var m: PrimitiveMesh = p[0]
-		if m is CapsuleMesh:
-			(m as CapsuleMesh).radius = 1.0; (m as CapsuleMesh).height = 4.0
-		elif m is SphereMesh:
-			(m as SphereMesh).radius = 1.0; (m as SphereMesh).height = 2.0
-		elif m is CylinderMesh:
-			(m as CylinderMesh).top_radius = 1.0; (m as CylinderMesh).bottom_radius = 1.0; (m as CylinderMesh).height = 2.0
-		m.material = stone
-		var mi := MeshInstance3D.new(); mi.mesh = m
-		mi.position = (p[1] as Vector3) * size; mi.scale = (p[2] as Vector3) * size * Vector3(1, 0.5, 1) if m is CapsuleMesh else (p[2] as Vector3) * size
-		b.add_child(mi)
-	var cs := CollisionShape3D.new(); var cap := CapsuleShape3D.new(); cap.radius = 0.35 * size; cap.height = 1.5 * size
-	cs.shape = cap; cs.position.y = 0.75 * size
-	b.add_child(cs)
-	add_child(b)
-	return b
+## Sculpted animal guests: baked native poses and textured stone on solid
+## real stone plinths. Original capsule collider sizes are unchanged.
+func _stone_guest(at:Vector3,size:float,turn:float,kind:String,clip:String,phase:float,support_depth:float)->Node3D:
+	var body:=StaticBody3D.new()
+	body.name="Petrified_"+kind;body.position=at;body.rotation.y=turn
+	var stone:=StandardMaterial3D.new()
+	stone.albedo_texture=preload("res://assets/textures/painted/rock.png")
+	stone.normal_enabled=true;stone.normal_texture=preload("res://assets/textures/painted/rock_n.png")
+	stone.normal_scale=.34;stone.albedo_color=Color(1.14,1.17,1.13) if kind=="rat" else (Color(1.16,1.13,1.08) if kind=="ram" else Color(1.20,1.16,1.12))
+	stone.roughness=.94;stone.uv1_triplanar=true;stone.uv1_scale=Vector3.ONE*2.6
+	var foot:=MeshInstance3D.new();var base:=CylinderMesh.new()
+	base.top_radius=.46*size;base.bottom_radius=.52*size;base.height=.19+support_depth;base.radial_segments=12
+	foot.mesh=base;foot.material_override=Mats.town_footing();foot.position.y=(.19-support_depth)*.5
+	body.set_meta("support_depth",support_depth)
+	body.add_child(foot)
+	var rim:=MeshInstance3D.new();var cap:=CylinderMesh.new()
+	cap.top_radius=.43*size;cap.bottom_radius=.46*size;cap.height=.055;cap.radial_segments=12
+	rim.mesh=cap;rim.material_override=stone;rim.position.y=.1825;body.add_child(rim)
+	var col:=CollisionShape3D.new();var shape:=CapsuleShape3D.new()
+	shape.radius=.35*size;shape.height=1.5*size;col.shape=shape;col.position.y=.75*size
+	body.add_child(col)
+	body.ready.connect(func():
+		var ok:bool=load("res://scripts/petrified_guest.gd").build(body,kind,clip,phase,1.38*size,.78*size,stone)
+		body.set_meta("petrified_ready",ok)
+		if not ok:push_warning("Medusa statue could not bake: "+kind)
+	)
+	add_child(body)
+	return body
+
+
+## Set aside offerings to the diviner: these are ordinary scenic jars, not
+## collectible Honey Pots, card inventory, or an implemented Tarot quest.
+func _guest_offerings(c:Vector3)->void:
+	var at:=c+Vector3(-3.8,0,-.7)
+	var base:=StaticBody3D.new();base.name="DivinerOfferingBench";base.position=at;add_child(base)
+	for x:float in [-.54,.54]:
+		for z:float in [-.25,.25]:
+			var leg:=MeshInstance3D.new();var lm:=BoxMesh.new()
+			lm.size=Vector3(.11,.64,.11);lm.material=Mats.dark_wood();leg.mesh=lm;leg.position=Vector3(x,.32,z);base.add_child(leg)
+	var slab:=MeshInstance3D.new();var sm:=BoxMesh.new()
+	sm.size=Vector3(1.34,.14,.74);sm.material=Mats.dark_wood();slab.mesh=sm;slab.position.y=.71;base.add_child(slab)
+	var hit:=CollisionShape3D.new();var shape:=BoxShape3D.new()
+	shape.size=Vector3(1.34,.78,.74);hit.shape=shape;hit.position.y=.39;base.add_child(hit)
+	var notice:=MeshInstance3D.new();var board:=BoxMesh.new()
+	board.size=Vector3(.85,.30,.055);board.material=Mats.dark_wood();notice.mesh=board
+	notice.position=Vector3(0,.53,.375);base.add_child(notice)
+	var label:=Label3D.new();label.name="NoRefunds";label.text="NO REFUNDS\nON STONING"
+	label.font_size=36;label.pixel_size=.003;label.outline_size=5;label.modulate=Color("#ead3a1")
+	label.position=Vector3(0,.53,.411);label.billboard=BaseMaterial3D.BILLBOARD_DISABLED;base.add_child(label)
+	var linen:=MeshInstance3D.new();var cloth:=BoxMesh.new()
+	cloth.size=Vector3(.52,.018,.67);var dye:=StandardMaterial3D.new();dye.albedo_color=Color("#574762");dye.roughness=.96;cloth.material=dye
+	linen.mesh=cloth;linen.position=Vector3(0,.79,0);base.add_child(linen)
+	for row in [[-.42,.15,.38],[.41,-.10,.31]]:
+		var jar:Node3D=preload("res://assets/models/props/honey_jar.glb").instantiate()
+		var bounds:=Kit._bounds(jar);var scale_:float=row[2]/maxf(.02,bounds.size.y)
+		jar.scale=Vector3.ONE*scale_;jar.position=Vector3(row[0],.79-bounds.position.y*scale_,row[1]);base.add_child(jar)
+	# Plain cloth-backed divining tokens hint at the future quest role
+	# without displaying an invented owner card, name, power or unlock.
+	for i in 3:
+		var token:=MeshInstance3D.new();var card:=BoxMesh.new()
+		card.size=Vector3(.14,.012,.22);var ink:=StandardMaterial3D.new();ink.albedo_color=Color("#b8a061");ink.roughness=.94;card.material=ink
+		token.mesh=card;token.position=Vector3(-.12+float(i)*.12,.81,.035*float(i%2));token.rotation.y=-.32+float(i)*.28;base.add_child(token)
 
 
 func _bubbles(at: Vector3) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.position = at; p.amount = 14; p.lifetime = 1.6
-	var q := SphereMesh.new(); q.radius = 0.06; q.height = 0.12
-	var m := StandardMaterial3D.new(); m.albedo_color = Color(0.5, 1.0, 0.4, 0.8); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.emission_enabled = true; m.emission = Color(0.29, 0.73, 0.40); m.emission_energy_multiplier = 0.72
+	var q := SphereMesh.new(); q.radius = 0.035; q.height = 0.07
+	var m := StandardMaterial3D.new(); m.albedo_color = Color(0.46, 0.85, 0.39, 0.62); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.emission_enabled = true; m.emission = Color(0.29, 0.73, 0.40); m.emission_energy_multiplier = 0.31
 	q.material = m; p.mesh = q
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; p.emission_sphere_radius = 0.3
 	p.direction = Vector3.UP; p.spread = 15.0; p.gravity = Vector3(0, 0.6, 0)
