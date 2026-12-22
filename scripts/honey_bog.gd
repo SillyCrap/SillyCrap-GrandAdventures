@@ -26,6 +26,10 @@ const WALKS := [
 	[Vector2(-171, -108), Vector2(-171, -114)],
 	[Vector2(-171, -114), Vector2(-172, -121)],
 	[Vector2(-172, -121), Vector2(-176, -127)],
+	# A short actual sloped boardwalk ties the relocated village to the
+	# original dry entry, crossing the coarse bank seam without a jump.
+	[Vector2(-158.,-45.5),Vector2(-154.,-44.85)],
+	[Vector2(-154.,-44.85),Vector2(-150.4,-44.5)],
 ]
 const DECK_Y := {
 	Vector2(-154, -47): 0.34,
@@ -46,6 +50,9 @@ const DECK_Y := {
 	Vector2(-171, -114): 1.68,
 	Vector2(-172, -121): 1.8,
 	Vector2(-176, -127): 1.92,
+	Vector2(-158.,-45.5): .17,
+	Vector2(-154.,-44.85): .42,
+	Vector2(-150.4,-44.5): .70,
 }
 const CAVE_SPINE := [Vector3(-176, 1.92, -127), Vector3(-178.7, 2.04, -131.0),
 	Vector3(-181, 2.0, -134.8), Vector3(-181, 1.97, -135.65)]
@@ -59,16 +66,22 @@ const DRY_TRAILS := [
 	[Vector3(-164, 1.32, -102.5), Vector3(-155, 0.95, -104), Vector3(-146, 0.54, -103), Vector3(-134, 0.24, -98), Vector3(-125, 0.02, -95), Vector3(-119, 0, -93.3)],
 	CAVE_SPINE,
 	[Vector3(-194.3, 1.36, -87.8), Vector3(-199.3, 2.20, -91.0), Vector3(-204.7, 3.17, -92.8), Vector3(-208.1, 3.56, -94.0)],
+	# Willow village lane rises gently toward the original dry-bank entry,
+	# rather than meeting the side of the boardwalk rail or coarse terrain lip.
+	[Vector3(-162.2,.06,-45.4),Vector3(-158.,.17,-45.5)],
+	[Vector3(-150.4,.70,-44.5),Vector3(-149.,1.18,-40.2),Vector3(-147.7,1.82,-35.)],
 ]
 const SHORE_JOINS := [Vector2(-154, -47), Vector2(-190, -77), Vector2(-166, -78.6),
-	Vector2(-167, -97.5), Vector2(-188, -91), Vector2(-180, -105), Vector2(-171, -108), Vector2(-176, -127)]
+	Vector2(-167, -97.5), Vector2(-188, -91), Vector2(-180, -105), Vector2(-171, -108), Vector2(-176, -127), Vector2(-158.,-45.5), Vector2(-150.4,-44.5)]
 const WALK_W := 2.12
 # Keep a pair of huts at the western footpath, not one building on each pool.
-const HOUSES := [Vector3(-188.6, -83.8, -1.34), Vector3(-200.4, -84.8, 2.78)]
+const HOUSES := [Vector3(-188.6, -83.8, -1.34)]  # the other house moved to WillowBankVillage
 const PAGODA := Vector2(-187.0, -119.0)
 
 var walks: Array = []                # the boardwalk bodies (tests)
 var y := 0.0
+var willow_village:Node3D
+var _willow_plan: GDScript
 
 const SHORE := """
 shader_type spatial;
@@ -296,6 +309,7 @@ static func sticky(at: Vector3) -> bool:
 func build(level) -> HoneyBog:
 	name = "HoneyBog"
 	y = Valley.Y
+	_willow_plan=load("res://scripts/bog_willow_village.gd")
 	var goop := BogAtmosphere.pool_material()
 	var wet_lines: Array[PackedFloat32Array] = []
 	for i in POOLS.size():
@@ -330,6 +344,8 @@ func build(level) -> HoneyBog:
 	_fog_lanterns(level.terrain)
 	_geothermal_margin(level.terrain)
 	_bank_hamlet(level.terrain)
+	willow_village=_willow_plan.new().build(level.terrain)
+	add_child(willow_village)
 	var pg := Architecture.pagoda(4.65, 6)
 	pg.position = Vector3(PAGODA.x, shape(PAGODA.x, PAGODA.y, y), PAGODA.y)
 	add_child(pg)
@@ -351,7 +367,7 @@ func build(level) -> HoneyBog:
 	for i in 14:                                                       # bamboo round the edge, and a few cherry trees
 		var k := i / 14.0
 		var at := Vector3(-196.0 + (i % 2) * 1.5, y, -132.0 + k * 90.0)
-		if not trail_near(Vector2(at.x, at.z)):
+		if not trail_near(Vector2(at.x, at.z)) and not _willow_plan.clear_plant(Vector2(at.x,at.z),1.1):
 			at.y = shape(at.x, at.z, y)
 			Kit.place(self, "bamboo", at, i * 1.3, 3.2 + (i % 3) * 0.8)
 	for s in [Vector2(-160.0, -96.0), Vector2(-176.0, -110.0), Vector2(-170.0, -62.0), Vector2(-186.0, -78.0)]:
@@ -1067,7 +1083,7 @@ func _geothermal_margin(terrain) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 50712
 	var vents := [Vector3(-129.4,-33.5,2.05), Vector3(-147.6,-40.1,2.0),
-		Vector3(-160.5,-48.7,2.75), Vector3(-153.0,-96.4,2.35), Vector3(-200.0,-125.1,2.8)]
+		Vector3(-159.1,-50.2,2.75), Vector3(-153.0,-96.4,2.35), Vector3(-200.0,-125.1,2.8)]
 	for i in vents.size():
 		var mark: Vector3 = vents[i]
 		var p := Vector2(mark.x,mark.y)
@@ -1305,7 +1321,7 @@ func _wetland_groves(terrain) -> void:
 		Vector3(-151, -75, 5.7), Vector3(-172, -50, 4.5), Vector3(-196, -101, 5.3),
 		Vector3(-153, -112, 6.3), Vector3(-154, -64, 4.8), Vector3(-162, -127, 6.2)]:
 		var p := Vector2(spec.x, spec.y)
-		if trail_near(p, 2.95) or _near_deck(p, 2.83):
+		if trail_near(p, 2.95) or _near_deck(p, 2.83) or (_willow_plan and _willow_plan.clear_plant(p,2.0)):
 			continue
 		var ground_y: float = terrain.ground_y(p.x, p.y)
 		if ground_y > y - 0.34 and ground_y < y + 4.4:
@@ -1328,7 +1344,7 @@ func _wetland_groves(terrain) -> void:
 			var a := rng.randf() * TAU
 			var r := sqrt(rng.randf()) * (2.2 if k < 5 else 3.65)
 			var p := c + Vector2(cos(a), sin(a)) * r
-			if trail_near(p, 1.55) or _near_deck(p, 1.72):
+			if trail_near(p, 1.55) or _near_deck(p, 1.72) or (_willow_plan and _willow_plan.clear_plant(p,1.1)):
 				continue
 			var gy: float = terrain.ground_y(p.x, p.y)
 			if absf(gy - y) > 4.4:
@@ -1726,7 +1742,7 @@ func _bank_groves() -> void:
 	for patch in [[Vector2(-181, -111), 2.8], [Vector2(-169, -100), 3.1], [Vector2(-175, -80), 2.2],
 			[Vector2(-190, -60), 2.65], [Vector2(-157, -62), 2.30], [Vector2(-171, -127), 2.05]]:
 		var p: Vector2 = patch[0]
-		if trail_near(p) or _near_deck(p, 2.3):
+		if trail_near(p) or _near_deck(p, 2.3) or (_willow_plan and _willow_plan.clear_plant(p,2.0)):
 			continue
 		var yy := shape(p.x, p.y, y)
 		Kit.place(self, "rocks_a", Vector3(p.x, yy - 0.24, p.y), p.x * 0.17, patch[1])
