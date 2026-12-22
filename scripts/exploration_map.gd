@@ -82,6 +82,7 @@ func register_landmarks(level: Node3D) -> void:
 		["chick_camp","CheeksChickCamp", Vector3(0,0,12.0)],
 		["chasm_settlements","ChasmBellTower", Vector3.ZERO],
 		["pirate_docks","PirateCatDocks", Vector3(5,0,0)],
+		["haunted_mansion","ScaryMansion",Vector3(0,0,16.0)],
 		["boots_club","BootsAndPantsClub", Vector3(5.0,0,17.0)],
 		["snowy_ridge_outpost","HighMountain/SnowyRidgeOutpost", Vector3(0,0,1.35)],
 		["carl_terrace","HighMountain/WindBellFortress/CarlQuietTerrace", Vector3(-104,71.8,-456)],

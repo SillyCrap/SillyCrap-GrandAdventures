@@ -184,6 +184,7 @@ func build() -> MountainLevel:
 	add_child(high)
 	preload("res://scripts/pirate_cat_docks.gd").install(self,high)
 	preload("res://scripts/boots_pants_club.gd").install(self,high)
+	preload("res://scripts/scary_mansion.gd").install(self,high)
 	mine = JadeMine.new().build(self)                                   # the rockfall, and the way on: the jadeite mine
 	add_child(mine)
 	preload("res://scripts/route_landmarks.gd").install(self,terrain,high)

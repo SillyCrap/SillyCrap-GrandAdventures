@@ -14,6 +14,7 @@ const FORTRESS := preload("res://scripts/wind_bell_fortress.gd")
 const HIGH_LAKE := preload("res://scripts/high_lake_landform.gd")
 const CIRCUIT_DOCKS := preload("res://scripts/circuit_dock_landform.gd")
 const CHICK_CAMP := preload("res://scripts/chick_camp_landform.gd")
+const MANSION:=preload("res://scripts/scary_mansion_plan.gd")
 const BOOTS_CLUB:=preload("res://scripts/boots_pants_plan.gd")
 
 const X0 := -260.0
@@ -164,7 +165,7 @@ func height_at(x: float, z: float) -> float:
 	var at:=Vector2(x,z)
 	bed=CHICK_CAMP.grade(x,z,bed)
 	bed=HIGH_LAKE.grade_backdrop(at,bed)
-	if not HIGH_LAKE.BOUNDS.has_point(at): return BOOTS_CLUB.grade(x,z,CIRCUIT_DOCKS.grade(x,z,bed))
+	if not HIGH_LAKE.BOUNDS.has_point(at): return MANSION.grade(x,z,BOOTS_CLUB.grade(x,z,CIRCUIT_DOCKS.grade(x,z,bed)))
 	var main_clear:=INF
 	for i: int in Paths.upper_segments(at):
 		if _bridged(i):continue
@@ -172,7 +173,7 @@ func height_at(x: float, z: float) -> float:
 		var b:=Vector2(TRAIL[i+1].x,TRAIL[i+1].y)
 		main_clear=minf(main_clear,at.distance_to(Geometry2D.get_closest_point_to_segment(at,a,b)))
 	main_clear=minf(main_clear,mine_spur_at(at).x)
-	return CIRCUIT_DOCKS.grade(x,z,_market_approach_grade(at,_mine_spur_approach_grade(at,HIGH_LAKE.grade(at,bed,main_clear))))
+	return MANSION.grade(x,z,CIRCUIT_DOCKS.grade(x,z,_market_approach_grade(at,_mine_spur_approach_grade(at,HIGH_LAKE.grade(at,bed,main_clear)))))
 
 
 ## Keep a walkable 4m-grid shoulder along the signed south bench. Exclude
@@ -372,7 +373,7 @@ func _mesh() -> Array:
 			# Alpha is Terrain's geothermal channel, not opacity. The
 			# upper mountain is cold; Gloom's soot is independent.
 			var at:=Vector2(X0+i*STEP,Z0+j*STEP)
-			st.set_color(Color(maxf(BOOTS_CLUB.ink(at),maxf(maxf(_trail_wear(at.x,at.y),HIGH_LAKE.trail_ink(at)),HIGH_LAKE.wet_stone(at)*.55)),
+			st.set_color(Color(maxf(MANSION.ink(at),maxf(BOOTS_CLUB.ink(at),maxf(maxf(_trail_wear(at.x,at.y),HIGH_LAKE.trail_ink(at)),HIGH_LAKE.wet_stone(at)*.55))),
 				Paths.scorch(at.x,at.y),0.0,0.0))
 			st.add_vertex(Vector3(X0 + i * STEP, heights[j * w + i], Z0 + j * STEP))
 	for j in d - 1:
@@ -500,7 +501,7 @@ func _plant() -> void:
 		# trees and rocks everywhere beyond the street and return walkway.
 		if preload("res://scripts/ridge_main_street.gd").planting_clear(Vector2(x,z)):
 			continue
-		if HIGH_LAKE.clear_plants(Vector2(x,z)) or CIRCUIT_DOCKS.clear_plants(Vector2(x,z)) or CHICK_CAMP.clear_plants(Vector2(x,z)) or BOOTS_CLUB.clear(Vector2(x,z)):
+		if HIGH_LAKE.clear_plants(Vector2(x,z)) or CIRCUIT_DOCKS.clear_plants(Vector2(x,z)) or CHICK_CAMP.clear_plants(Vector2(x,z)) or BOOTS_CLUB.clear(Vector2(x,z)) or MANSION.clear(Vector2(x,z)):
 			continue
 		if not ClimbTowns.market_clear(x, z) and not ClimbTowns.shelves_clear(x,z) and not FORTRESS.clear(x,z):
 			kinds[kind].append([orientation, hgt, Vector3(x, y - hgt * 0.04, z)])
