@@ -90,7 +90,7 @@ static func surface(land, root: Node3D) -> void:
 static func _node(mesh: ArrayMesh, name: String, cold := 0.0) -> MeshInstance3D:
 	var m := MeshInstance3D.new(); m.name = name; m.mesh = mesh; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.add_to_group("land_water")
 	cold = snappedf(cold, 0.1)
-	if not _paints.has(cold): var p := ShaderMaterial.new(); p.shader = load("res://shaders/running_water.gdshader"); p.set_shader_parameter("cold", cold); _paints[cold] = p
+	if not _paints.has(cold): var p := ShaderMaterial.new(); p.shader = load("res://shaders/running_water.gdshader"); p.set_shader_parameter("cold", cold); _paints[cold] = p; load("res://scripts/liquid/liquid.gd").tell(p)
 	m.material_override = _paints[cold]; return m
 
 
@@ -128,3 +128,13 @@ static func _spray(root: Node3D, f: Dictionary) -> void:
 	var p := CPUParticles3D.new(); p.amount = clampi(int((f.at.y - f.to) * 2.2 + f.wide), 8, 26); p.lifetime = 2.2; p.position = Vector3(f.at.x + f.way.x, f.to + 0.2, f.at.z + f.way.y); p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; p.emission_box_extents = Vector3(f.wide * 0.35, 0.1, f.wide * 0.35); p.direction = Vector3.UP; p.spread = 50.0; p.gravity = Vector3(0, -0.5, 0); p.initial_velocity_min = 0.5; p.initial_velocity_max = 1.7; p.scale_amount_min = 1.0; p.scale_amount_max = 2.6
 	var q := QuadMesh.new(); q.size = Vector2(1.6, 1.6); var m := StandardMaterial3D.new(); var soft := GradientTexture2D.new(); soft.width = 64; soft.height = 64; soft.fill = GradientTexture2D.FILL_RADIAL; soft.fill_from = Vector2(0.5, 0.5); soft.fill_to = Vector2(0.98, 0.5); soft.gradient = Gradient.new(); soft.gradient.set_color(0, Color.WHITE); soft.gradient.set_color(1, Color(1, 1, 1, 0)); soft.gradient.add_point(0.5, Color(1, 1, 1, 0.36)); m.albedo_texture = soft; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; m.billboard_keep_scale = true; m.albedo_color = Color(0.92, 0.96, 1.0, 0.20); m.vertex_color_use_as_albedo = true; q.material = m; p.mesh = q
 	var fade := Gradient.new(); fade.set_color(0, Color(1, 1, 1, 0)); fade.set_color(1, Color(1, 1, 1, 0)); fade.add_point(0.25, Color(1, 1, 1, 1)); p.color_ramp = fade; p.visibility_range_end = 120.0; root.add_child(p)
+
+
+## How deep the water is there (0: dry), and how high its top is: Vector2(deep, level).
+static func depth(land, at: Vector3) -> Vector2:
+	var p := Vector2(at.x, at.z); var level := -INF
+	for r in land.rivers:
+		var q: Vector3 = r.line.near(p)
+		if q.x < r.half[int(q.y)] + 0.8: level = maxf(level, r.line.level(q.y))
+	for l in land.lakes: if p.distance_to(l.at) < l.ring[int(fposmod((p - l.at).angle(), TAU) / TAU * 40.0) % 40] + 0.5: level = maxf(level, l.y)
+	return Vector2(maxf(level - at.y, 0.0), level)

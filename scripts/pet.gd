@@ -1099,7 +1099,7 @@ func _physics_process(dt: float) -> void:
 	if squish_t > 0.0:
 		target *= 0.2
 	if on_floor and butt <= 0.0:
-		target *= get_meta(&"underfoot", 1.0)                 # (deep mud, deep snow: scripts/land/life.gd)
+		target *= get_meta(&"underfoot", 1.0) * get_meta(&"wading", 1.0)      # (deep mud and snow: scripts/land/life.gd; honey and water: scripts/liquid/liquid.gd)
 	if shoved_t > 0.0:                                       # (sent backwards: not much they can do about it for a moment)
 		shoved_t -= dt; target *= 0.25; accel = 9.0
 	var flat := Vector2(velocity.x, velocity.z).move_toward(Vector2(target.x, target.z), accel * dt)

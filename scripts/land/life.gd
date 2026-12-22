@@ -62,7 +62,14 @@ func _physics_process(dt: float) -> void:
 				if p.has_meta(&"underfoot"): p.remove_meta(&"underfoot")
 				continue
 			if k < 8: movers[k] = Vector4(where.x, where.y + tall * 0.35, where.z, tall * 0.40); k += 1
-			_tread(p, tall, dt)
+			var wet := false
+			for t in things:
+				if t.land.rivers.is_empty() and t.land.lakes.is_empty(): continue
+				var q: Vector2 = load("res://scripts/land/features/water.gd").depth(t.land, t.to_local(where))
+				if q.x > 0.06: wet = true; load("res://scripts/liquid/liquid.gd").wade(p, q.x, "water", t.to_global(Vector3(0, q.y, 0)).y, dt)
+			if not wet:
+				if p.has_meta(&"wading"): p.remove_meta(&"wading")
+				_tread(p, tall, dt)
 			if look and p.velocity.length() > 1.2:
 				for t in things:                                                  # (brushing past a bush, or a low bough: the snow comes off)
 					var i: int = t.nearest(where + Vector3.UP * 0.3, 0.5 + tall * 0.45)

@@ -1,0 +1,227 @@
+class_name Liquid extends Node
+## Honey and water that behave like it. Honey's fat, slow and sticky: it dents, holds on to your feet, pulls out in strings, drips on a
+## thread and coils where it's poured. Water's quick: it rings, splashes, and drips with a plink. Make some and put it in the level:
+##
+##   add_child(Liquid.pool({"kind": "honey", "radius": 2.4, "at": Vector3(3, 0, 1)}))     or "outline": PackedVector2Array([...]); "deep" 0.5
+##   add_child(Liquid.drips([Vector3(0, 3, 0), ...], 0.0, "honey"))                        from each of these down to that height
+##   add_child(Liquid.pour(Vector3(0, 3, 0), 0.4))                                         a rope of honey, and the heap it makes
+##   Liquid.splash(where, how hard 0..1, "water")                                          something's gone in
+##   Liquid.wade(who, how deep, "water", level, dt)                                        every tick, for somebody who's in it (pools do it for you)
+##
+## Anything drawn with liquid_rings.gdshaderinc shows the rings: Liquid.tell(material).
+
+const MOST := 24
+const STRINGS := 20
+static var _me: Node
+static var _paints := {}
+static var _told: Array[ShaderMaterial] = []
+var rings := PackedVector4Array()
+var now := 0.0
+var _next := 0
+var _count := 0
+var _changed := false
+var steps := {}                           # who -> [how far since the last step, which foot, was in the air, fell how fast, the last time]
+var strings := []                         # [who, where on them, where it's stuck, how long since it snapped, how fat, how old, which way it last went]
+var _strung: MultiMeshInstance3D
+var _bursts := []
+
+
+static func one() -> Node:
+	if not is_instance_valid(_me): _me = load("res://scripts/liquid/liquid.gd").new(); _me.name = "Liquid"; (Engine.get_main_loop() as SceneTree).root.add_child.call_deferred(_me)
+	return _me
+
+
+static func tell(m: ShaderMaterial) -> void: one(); if not m in _told: _told.append(m); _me._changed = true
+
+
+func _init() -> void: rings.resize(MOST); process_priority = 5
+
+
+## A ring in water, or a dent in honey, [hard] about 0.02 (a drop) to 0.3 (a yak).
+static func ring(where: Vector3, hard: float) -> void:
+	var me = one(); me.rings[me._next] = Vector4(where.x, where.z, me.now, hard); me._next = (me._next + 1) % MOST; me._count = mini(me._count + 1, MOST); me._changed = true
+
+
+func _process(dt: float) -> void:
+	now = fposmod(now + dt, 3600.0); RenderingServer.global_shader_parameter_set("liquid_now", now)
+	if _changed:
+		_changed = false
+		for m in _told: m.set_shader_parameter("rings", rings); m.set_shader_parameter("ringing", _count)
+	if not strings.is_empty(): _pull(dt)
+
+
+func _physics_process(dt: float) -> void:
+	var pools := get_tree().get_nodes_in_group("liquid_pool")
+	if pools.is_empty(): return
+	for p in get_tree().get_nodes_in_group("pet") + get_tree().get_nodes_in_group("folk"):
+		if not p is CharacterBody3D or not p.is_visible_in_tree(): continue
+		var here := false
+		for pool in pools:
+			var at: Vector3 = pool.to_local(p.global_position)
+			if absf(at.y) > 2.5 or at.length() > pool.get_meta("reach") + 0.5: continue
+			var into: float = pool.get_meta("level") - at.y
+			if into > -0.12 and Geometry2D.is_point_in_polygon(Vector2(at.x, at.z), pool.get_meta("outline")): here = true; wade(p, maxf(into, 0.06), pool.get_meta("kind"), pool.global_position.y + pool.get_meta("level"), dt); break
+		if not here and steps.has(p) and now - steps[p][4] > 0.1: _out(p)
+
+
+# ---------------------------------------------------------------- somebody in it
+
+static func _tall(p: Node) -> float: return p.body_h if "body_h" in p else p.height if "height" in p else 1.2
+
+
+static func wade(p: CharacterBody3D, deep: float, kind: String, level: float, dt: float) -> void:
+	var me = one(); var tall := _tall(p)
+	if not me.steps.has(p): me.steps[p] = [9.0, false, true, minf(p.velocity.y, 0.0), me.now]; p.tree_exited.connect(func(): me.steps.erase(p), CONNECT_ONE_SHOT)
+	var s: Array = me.steps[p]; var v := p.velocity; var flat := Vector2(v.x, v.z); var at := Vector3(p.global_position.x, level, p.global_position.z); var sticky := kind == "honey"; s[4] = me.now; p.set_meta(&"wading", 1.0 - (0.62 if sticky else 0.42) * smoothstep(0.0, tall * 0.45, deep + (0.10 if sticky else 0.0)))
+	if not p.is_on_floor() and v.y < -0.5: s[2] = true; s[3] = minf(s[3], v.y); return
+	if s[2]:
+		s[2] = false; var hard := clampf(-s[3] / 13.0, 0.0, 1.0); s[3] = 0.0
+		if hard > 0.12: splash(at, hard * clampf(tall / 1.6, 0.3, 1.0), kind); if sticky: for i in 3: me._stick(p, at + Vector3(randf_range(-0.3, 0.3), 0, randf_range(-0.3, 0.3)) * tall, tall)
+	if v.y > 1.5 and sticky and s[0] > 0.2: s[0] = 0.0; for i in 3: me._stick(p, at + Vector3(randf_range(-0.25, 0.25), 0, randf_range(-0.25, 0.25)) * tall, tall)      # (jumping out of it)
+	s[0] += flat.length() * dt
+	if s[0] < tall * (0.40 if sticky else 0.30): return
+	s[0] = 0.0; s[1] = not s[1]; var ahead := flat.normalized(); var foot := at + Vector3(ahead.y, 0, -ahead.x) * tall * (0.13 if s[1] else -0.13); ring(foot, clampf(0.05 * tall, 0.03, 0.12) * (1.6 if sticky else 0.6 + 0.12 * flat.length())); var sfx = me.get_tree().root.get_node_or_null("Sfx")
+	if sticky:
+		me._stick(p, foot, tall); if sfx: sfx.play("squish", foot, -13.0, randf_range(0.5, 0.68))
+	else:
+		if sfx: sfx.play("plop" if deep > 0.25 * tall else "drip", foot, -15.0 + minf(flat.length(), 6.0), randf_range(0.8, 1.15))
+		if flat.length() > 3.0: me._burst(foot + Vector3(ahead.x, 0, ahead.y) * 0.2, 0.10 + 0.04 * flat.length(), kind)
+
+
+func _out(p: Node) -> void:
+	steps.erase(p); p.remove_meta(&"wading")
+
+
+# ---------------------------------------------------------------- strings
+
+func _stick(p: Node3D, foot: Vector3, tall: float) -> void:
+	if strings.size() >= STRINGS: strings.pop_front()
+	strings.append([p, p.to_local(foot + Vector3.UP * 0.05), foot, 0.0, clampf(0.022 * tall, 0.012, 0.045) * randf_range(0.7, 1.2), 0.0, Vector3.UP * 0.05])
+
+
+func _pull(dt: float) -> void:
+	if _strung == null:
+		_strung = MultiMeshInstance3D.new(); var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = true; m.mesh = tube(12, 6); m.instance_count = STRINGS; _strung.multimesh = m; _strung.top_level = true; _strung.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _strung.custom_aabb = AABB(Vector3.ONE * -4000, Vector3.ONE * 8000); var paint := ShaderMaterial.new(); paint.shader = load("res://shaders/honey_string.gdshader"); _strung.material_override = paint; add_child(_strung)
+	var n := 0; var k := 0
+	while k < strings.size():
+		var s: Array = strings[k]; s[5] += dt
+		if s[3] > 0.0: s[3] += dt * 2.2
+		elif not is_instance_valid(s[0]): s[3] = 0.01
+		else: var to: Vector3 = s[0].to_global(s[1]); to.y = maxf(to.y, s[2].y + 0.02); s[6] = to - s[2]
+		var way: Vector3 = s[6]; var long := way.length()
+		if s[3] <= 0.0 and (long > 1.5 or s[5] > 0.35 and long < 0.12): s[3] = 0.01 if long > 0.12 else 1.0      # (it's snapped, or never came to anything)
+		if s[3] >= 1.0: strings.remove_at(k); continue
+		var up := way / maxf(long, 0.001); var side := up.cross(Vector3.RIGHT if absf(up.x) < 0.9 else Vector3.FORWARD).normalized(); _strung.multimesh.set_instance_transform(n, Transform3D(Basis(side, up, side.cross(up)), s[2])); _strung.multimesh.set_instance_color(n, Color.WHITE); _strung.multimesh.set_instance_custom_data(n, Color(long, s[3], s[4], 0.0)); n += 1; k += 1
+	_strung.multimesh.visible_instance_count = n
+
+
+# ---------------------------------------------------------------- splashes
+
+static func splash(where: Vector3, hard: float, kind := "water") -> void:
+	var me = one(); ring(where, 0.05 + 0.22 * hard); me._burst(where, hard, kind); var sfx = me.get_tree().root.get_node_or_null("Sfx") if me.is_inside_tree() else null
+	if kind == "honey":
+		if sfx: sfx.play("squish", where, -7.0 + 5.0 * hard, 0.55)
+	else:
+		me.get_tree().create_timer(0.16).timeout.connect(func(): ring(where, 0.04 + 0.10 * hard))      # (what it throws up comes down again)
+		if sfx: sfx.play("plop", where, -8.0 + 8.0 * hard, 1.05 - 0.4 * hard)
+
+
+## Drops thrown up in a crown: water high and quick, honey low, slow and in lumps.
+func _burst(where: Vector3, hard: float, kind: String) -> void:
+	if not is_inside_tree() or hard < 0.05: return
+	var p: CPUParticles3D
+	for q in _bursts: if q[1] == kind and not q[0].emitting: p = q[0]
+	if p == null:
+		if _bursts.size() >= 10: return
+		var sticky := kind == "honey"; p = CPUParticles3D.new(); p.one_shot = true; p.emitting = false; p.explosiveness = 0.95; p.lifetime = 0.9; p.top_level = true; p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING; p.emission_ring_axis = Vector3.UP; p.emission_ring_height = 0.02; p.direction = Vector3.UP; p.gravity = Vector3.DOWN * (9.0 if sticky else 11.0); p.particle_flag_align_y = true; p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var ball := SphereMesh.new(); ball.radius = 0.5; ball.height = 1.5; ball.radial_segments = 6; ball.rings = 4; ball.material = drop_paint(kind); p.mesh = ball; var small := Curve.new(); small.add_point(Vector2(0, 0.7)); small.add_point(Vector2(0.3, 1.0)); small.add_point(Vector2(1, 0.0)); p.scale_amount_curve = small; add_child(p); _bursts.append([p, kind])
+	var honey := kind == "honey"; p.global_position = where + Vector3.UP * 0.03; p.amount = clampi(int((8 if honey else 14) + 26 * hard), 6, 40); p.emission_ring_radius = 0.10 + 0.45 * hard; p.emission_ring_inner_radius = p.emission_ring_radius * 0.7; p.spread = 24.0 if honey else 32.0; p.initial_velocity_min = (0.8 + 1.4 * hard) * (0.8 if honey else 1.2); p.initial_velocity_max = p.initial_velocity_min * 2.1; p.radial_accel_min = 1.0; p.radial_accel_max = 4.0; p.scale_amount_min = 0.03 if honey else 0.010; p.scale_amount_max = (0.06 if honey else 0.026) * (1.0 + hard); p.restart()
+
+
+static func drop_paint(kind: String) -> Material:
+	if not _paints.has("drop " + kind):
+		var m := StandardMaterial3D.new(); m.roughness = 0.08; m.metallic_specular = 0.65; m.albedo_color = Color(0.66, 0.30, 0.05) if kind == "honey" else Color(0.62, 0.78, 0.86, 0.62); m.emission_enabled = kind == "honey"; m.emission = Color(0.4, 0.12, 0.015); m.emission_energy_multiplier = 0.15; m.backlight_enabled = true; m.backlight = Color(0.6, 0.3, 0.08) if kind == "honey" else Color(0.3, 0.35, 0.38)
+		if kind != "honey": m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_paints["drop " + kind] = m
+	return _paints["drop " + kind]
+
+
+static func paint(kind: String) -> ShaderMaterial:
+	if not _paints.has(kind): var m := ShaderMaterial.new(); m.shader = load("res://shaders/honey_pool.gdshader" if kind == "honey" else "res://shaders/running_water.gdshader"); _paints[kind] = m; tell(m)
+	return _paints[kind]
+
+
+# ---------------------------------------------------------------- making some
+
+## Lying in something, or (honey) in a fat puddle on the ground. Its top is [deep] over "at" for a puddle; for something that's full, "at" is the top.
+static func pool(o := {}) -> Node3D:
+	var kind: String = o.get("kind", "honey"); var honey := kind == "honey"; var line: PackedVector2Array = o.get("outline", PackedVector2Array()); var r := RandomNumberGenerator.new(); r.seed = o.get("seed", 1); var filled: bool = o.get("filled", not honey)
+	if line.is_empty():
+		var radius: float = o.get("radius", 2.0); var a := r.randf() * TAU; var b := r.randf() * TAU; var lumpy: float = o.get("ragged", 0.16)
+		for i in 40: var t := TAU * i / 40.0; line.append(Vector2.from_angle(t) * radius * (1.0 + lumpy * (sin(t * 2.0 + a) * 0.6 + sin(t * 3.0 + b) * 0.5 + sin(t * 5.0 + a * 3.0) * 0.25)))
+	var mid := Vector2.ZERO; for p in line: mid += p / line.size()
+	var reach := 0.0; for p in line: reach = maxf(reach, p.length())
+	var high: float = 0.0 if filled else o.get("deep", clampf(reach * 0.09, 0.10, 0.34)); var node := Node3D.new(); node.name = "Honey" if honey else "Water"; node.position = o.get("at", Vector3.ZERO); node.add_to_group("liquid_pool"); node.set_meta("kind", kind); node.set_meta("outline", line); node.set_meta("reach", reach); node.set_meta("level", high)
+	# rings from the middle out; near the edge they're closer, and roll over it
+	var n := line.size(); var many := clampi(int(reach / 0.32), 4, 16); var across := []; for k in many: across.append((k + 1.0) / (many + 1.0) * 0.90)
+	across.append_array([0.94, 0.975, 1.0] if not filled else [0.95, 1.0]); var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var put := func(t: float, i: int) -> void:
+		var p := mid.lerp(line[i], t); var edge := 1.0 - t; var y := high; var n_ := Vector3.UP; var out := (line[i] - mid).normalized()
+		if not filled: var lip := clampf(edge * (line[i] - mid).length() / maxf(high * 1.3, 0.01), 0.0, 1.0); y = high * sqrt(maxf(1.0 - pow(1.0 - lip, 2.0), 0.0)) - 0.015; n_ = Vector3(out.x * (1.0 - lip) * 1.2, 0.08 + lip, out.y * (1.0 - lip) * 1.2).normalized()
+		st.set_color(Color(0.0, 0.0, smoothstep(0.80, 1.0, t), 1.0 - t * t * 0.9)); st.set_uv(p); st.set_normal(n_); st.add_vertex(Vector3(p.x, y, p.y))
+	put.call(0.0, 0); for t in across: for i in n: put.call(t, i)
+	for i in n: st.add_index(0); st.add_index(1 + i if _turns(line) else 1 + (i + 1) % n); st.add_index(1 + (i + 1) % n if _turns(line) else 1 + i)
+	for j in across.size() - 1:
+		for i in n: var a := 1 + j * n + i; var b := 1 + j * n + (i + 1) % n; for k in ([a, b, a + n, b, b + n, a + n] if not _turns(line) else [b, a, a + n, b, a + n, b + n]): st.add_index(k)
+	var m := MeshInstance3D.new(); m.mesh = st.commit(); m.material_override = paint(kind); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.extra_cull_margin = 0.5; node.add_child(m); one(); return node
+
+
+static func _turns(line: PackedVector2Array) -> bool: return not Geometry2D.is_polygon_clockwise(line)
+
+
+## Drips from each of [from] down to [to].
+static func drips(from: Array, to: float, kind := "honey", seed_ := 1) -> Node3D:
+	var r := RandomNumberGenerator.new(); r.seed = seed_; var m := MultiMeshInstance3D.new(); m.name = "Drips"; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = _drop_mesh(); mm.instance_count = from.size(); var lands := []; var box := AABB(from[0], Vector3.ZERO)
+	for i in from.size():
+		var at: Vector3 = from[i]; var turn := r.randf_range(4.5, 9.0) if kind == "honey" else r.randf_range(1.3, 4.0); var dice := r.randf(); var fat := r.randf_range(0.035, 0.065) if kind == "honey" else r.randf_range(0.012, 0.020)
+		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, at)); mm.set_instance_color(i, Color.WHITE); mm.set_instance_custom_data(i, Color(dice, at.y - to, fat, turn)); box = box.expand(at).expand(Vector3(at.x, to, at.z)); lands.append([at, to, turn, dice, fat, -1])
+	m.multimesh = mm; m.custom_aabb = box.grow(0.3); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.visibility_range_end = 45.0
+	if not _paints.has("drip " + kind): var p := ShaderMaterial.new(); p.shader = load("res://shaders/liquid_drip.gdshader"); p.set_shader_parameter("thick", 1.0 if kind == "honey" else 0.0); _paints["drip " + kind] = p
+	m.material_override = _paints["drip " + kind]; var ear := Timer.new(); ear.wait_time = 0.06; ear.autostart = true; m.add_child(ear); ear.timeout.connect(_landing.bind(m, lands, kind)); one(); return m
+
+
+## When a drop lands it leaves a ring (if there's anything there to leave it in), and plinks.
+static func _landing(m: Node3D, lands: Array, kind: String) -> void:
+	var cam := m.get_viewport().get_camera_3d() if m.get_viewport() else null; var near := cam == null or cam.global_position.distance_to(m.to_global(m.custom_aabb.get_center())) < 25.0
+	if not near: return
+	for q in lands:
+		var honey := kind == "honey"; var go := 0.80 if honey else 0.62; var fall: float = q[0].y - q[1]; var reach: float = minf(0.42 if honey else 0.05, fall * 0.7) + q[4] * 0.8; var t: float = fposmod(_me.now / q[2] + q[3], 1.0) * q[2] - go * q[2] - sqrt(maxf(fall - reach, 0.0) / 4.9); var turn := int(_me.now / q[2] + q[3])
+		if t < 0.0 or t > 0.3 or q[5] == turn: continue
+		q[5] = turn; var at := m.to_global(Vector3(q[0].x, q[1], q[0].z)); ring(at, q[4] * (1.6 if honey else 1.5)); var sfx = m.get_tree().root.get_node_or_null("Sfx")
+		if sfx: sfx.play("plop" if honey else "drip", at, -24.0 if honey else -17.0, randf_range(0.6, 0.8) if honey else randf_range(0.9, 1.4))
+
+
+## A rope of honey from [from] down to [to], coiling where it lands.
+static func pour(from: Vector3, to: float, fat := 0.09) -> Node3D:
+	var node := Node3D.new(); node.name = "HoneyPour"; node.position = from
+	for heap in 2:
+		var m := MeshInstance3D.new(); m.mesh = tube(44 if heap == 0 else 30, 9 if heap == 0 else 28); var p := ShaderMaterial.new(); p.shader = load("res://shaders/honey_pour.gdshader"); p.set_shader_parameter("fall", from.y - to); p.set_shader_parameter("size", fat); p.set_shader_parameter("heap", float(heap)); m.material_override = p; m.custom_aabb = AABB(Vector3(-0.8, to - from.y - 0.1, -0.8), Vector3(1.6, from.y - to + 0.3, 1.6)); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; node.add_child(m)
+	one(); return node
+
+
+# ---------------------------------------------------------------- shapes the shaders pull about
+
+static var _shapes := {}
+static func tube(rows: int, sides: int) -> ArrayMesh:
+	var key := "%d %d" % [rows, sides]
+	if not _shapes.has(key): var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); _tube(st, rows, sides, 0.0, 0); _shapes[key] = st.commit()
+	return _shapes[key]
+
+
+static func _tube(st: SurfaceTool, rows: int, sides: int, which: float, first: int) -> void:
+	for j in rows + 1: for i in sides + 1: var a := TAU * i / sides; st.set_uv(Vector2(float(i) / sides, float(j) / rows)); st.set_uv2(Vector2(which, 0)); st.set_normal(Vector3(cos(a), 0, sin(a))); st.add_vertex(Vector3(cos(a) * 0.05, -float(j) / rows, sin(a) * 0.05))
+	for j in rows: for i in sides: var a := first + j * (sides + 1) + i; var b := a + sides + 1; for k in [a, b, a + 1, a + 1, b, b + 1]: st.add_index(k)
+
+
+static func _drop_mesh() -> ArrayMesh:
+	if not _shapes.has("drop"): var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); _tube(st, 12, 8, 0.0, 0); _tube(st, 9, 8, 1.0, 13 * 9); _shapes["drop"] = st.commit()
+	return _shapes["drop"]
