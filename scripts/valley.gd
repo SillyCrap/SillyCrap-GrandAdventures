@@ -10,6 +10,7 @@ class_name Valley
 # The way down isn't built, it's the land: a trail winding down the pass from the plaza, and the valley
 # floor, both shaped into the terrain (see shape()). Trail points: (x, z, height).
 const RIVER_MARKET := preload("res://scripts/jade_river_market.gd")
+const NORTH_WARD := preload("res://scripts/jade_north_ward.gd")
 
 const Y := -32.0                     # well down below the town: you look out over it from the pass
 const TRAIL := [Vector3(-17.0, -5.0, 0.0), Vector3(-30.0, -6.0, -3.0), Vector3(-42.0, -3.5, -7.0), Vector3(-53.0, -8.0, -12.0),
@@ -126,7 +127,7 @@ static func shape(x: float, z: float, h: float) -> float:
 	var across := absf(x - MOUTH.x)
 	var bore := (1.0 - smoothstep(2.39, 3.30, across)) * smoothstep(MOUTH.z - 12.7, MOUTH.z - 11.1, z) * (1.0 - smoothstep(MOUTH.z - 0.65, MOUTH.z + 0.12, z))
 	h = _pass_camp_seam(x, z, h)
-	return RIVER_MARKET.grade(x,z,_old_town_benches(x,z,lerpf(h, minf(h, MOUTH.y - 0.30), bore)))
+	return NORTH_WARD.grade(x,z,RIVER_MARKET.grade(x,z,_old_town_benches(x,z,lerpf(h, minf(h, MOUTH.y - 0.30), bore))))
 
 
 
@@ -305,6 +306,7 @@ func build(level) -> Terraces:
 	preload("res://scripts/jade_survey_perch.gd").attach(self, level.terrain)
 	_city(level.terrain)
 	add_child(RIVER_MARKET.new().build(level.terrain))
+	add_child(NORTH_WARD.new().build(level.terrain))
 	_forest(level.terrain)
 	add_child(preload("res://scripts/bog_cliff_shelves.gd").new().build(level.terrain))
 	_mouth(level.terrain)
@@ -494,7 +496,7 @@ func _lantern(p: Vector3) -> void:
 
 # ------------------------------------------------------------------ the forest
 
-func _forest(terrain) -> void:
+func _forest(terrain, north_ward_clear := true) -> void:
 	var rng := RandomNumberGenerator.new(); rng.seed = 909
 	var xfs: Array = []
 	for k in 120:
@@ -504,7 +506,7 @@ func _forest(terrain) -> void:
 			continue                                                      # both cave approaches stay open
 		var s := rng.randf_range(4.5, 9.0)
 		var angle := rng.randf() * TAU
-		if HoneyBog.wetland_planting(x, z):
+		if HoneyBog.wetland_planting(x, z) or (north_ward_clear and NORTH_WARD.clear_forest(Vector2(x,z))):
 			continue
 		xfs.append(Transform3D(Basis(Vector3.UP, angle).scaled(Vector3(s * 0.9, s, s * 0.9)), Vector3(x, Y - 0.2, z)))
 	var kit := Terrain.pine_kit()
@@ -527,7 +529,12 @@ func _forest(terrain) -> void:
 		add_child(mi)
 	for k in 9:                                                          # stepping stones along the forest walk
 		var z := CITY.position.y - 4.0 - k * 4.4 - (3.0 if k == 0 else 0.0)
-		Kit.place(self, "rocks_d" if k % 3 else "boulders", Vector3(-119.0 + (3.6 if k % 2 else -3.6), Y, z), k * 0.7, 2.2, "box")
+		var x := -119.0 + (3.6 if k % 2 else -3.6)
+		var y:=Y
+		if north_ward_clear and NORTH_WARD.clear_forest(Vector2(x,z)):
+			x=-125.6
+			y=terrain.ground_y(x,z)
+		Kit.place(self, "rocks_d" if k % 3 else "boulders", Vector3(x, y, z), k * 0.7, 2.2, "box")
 
 
 # ------------------------------------------------------------------ the bee cave

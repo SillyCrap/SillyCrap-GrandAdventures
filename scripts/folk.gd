@@ -529,6 +529,8 @@ func _ready() -> void:
 	# Quay workers are cosmetic and separate from the network actor roster.
 	if val and main.level.terrain:
 		preload("res://scripts/jade_quay_porters.gd").build(self, main.level.terrain)
+		var north_ward=val.get_node_or_null("JadeNorthWard")
+		if north_ward:add_child(load("res://scripts/jade_north_ward_locals.gd").new().build(self,north_ward,main.level.terrain))
 
 	_high_lake_sellers()
 	if main.level.high and main.level.high.has_node("Three Lantern City"):
