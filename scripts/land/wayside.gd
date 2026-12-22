@@ -128,15 +128,16 @@ static func _kerb(land, root: Node3D, road: Dictionary, much: float) -> void:
 
 static func _stones(land, root: Node3D, what: Array, lot: PackedFloat32Array, sort: int, swap: float, far: float) -> void:
 	if lot.is_empty(): return
-	var R = load("res://scripts/land/rocks.gd"); var D = load("res://scripts/land/dress.gd"); var middle := Vector3.ZERO; var many := lot.size() / 20
+	var R = load("res://scripts/land/rocks.gd"); var D = load("res://scripts/land/dress.gd"); var F = load("res://scripts/visual/how_fine.gd"); swap = F.swap(swap, 9.0); var near: MultiMeshInstance3D; var middle := Vector3.ZERO; var many := lot.size() / 20
 	for k in many: middle += Vector3(lot[k * 20 + 3], lot[k * 20 + 7], lot[k * 20 + 11]) / many
 	for k in many: lot[k * 20 + 3] -= middle.x; lot[k * 20 + 7] -= middle.y; lot[k * 20 + 11] -= middle.z      # (it's how far off its middle is that decides which one you see)
 	for plain in [false, true]:
 		var key := str(what, sort, plain)
 		if not _made.has(key): _made[key] = R.step(sort, what[1], plain) if what[0] == "step" else R.call(what[0], sort, plain)
-		var m := MultiMeshInstance3D.new(); m.multimesh = D.many(_made[key], lot); m.material_override = R.paint(land.place, land.order.get("stone", Color.WHITE)); m.position = middle; m.name = what[0].capitalize(); root.add_child(m)
-		if plain: m.visibility_range_begin = swap; m.visibility_range_end = far; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		else: m.visibility_range_end = swap
+		var m := MultiMeshInstance3D.new(); m.multimesh = D.many(_made[key], lot); m.material_override = R.paint(land.place, land.order.get("stone", Color.WHITE)); m.position = middle; m.name = what[0].capitalize(); m.set_meta(&"kind", m.name); root.add_child(m)
+		if not plain: m.visibility_range_end = swap; near = m; continue
+		m.visibility_range_begin = swap; m.visibility_range_end = far; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var shade = F.shade(near, m.multimesh)
+		if shade: root.add_child(shade)
 
 static var _made := {}
 

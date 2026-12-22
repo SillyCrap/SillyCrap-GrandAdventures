@@ -70,3 +70,12 @@ lichen) and `paint_plants.py` (leaves, bark). Free to use: it is all painted by 
     godot --headless --path . --script res://tests/land_qa.gd        rivers run down, roads can be walked, prints fill in, loose snow falls
 
 `view=x,+3,z,x,+2,z` adds a view from 3 m above the ground; `walk=x,z,x,z` leaves footprints.
+
+## Phones and handhelds
+
+`scripts/visual/how_fine.gd` decides how finely land and buildings are drawn. On a phone the plain shapes take over sooner and cast the shadows,
+and the grass is thinner; what's there, what's solid and what happens stay the same. So give anything heavy a `plain` shape. What a place costs:
+
+    godot --rendering-method gl_compatibility --path . --script res://tools/how_heavy.gd -- file=my_order.gd view=x,+1.6,z,x,+1.6,z what=1 lite=1
+
+A view from the ground should stay under about 600,000 triangles with `lite=1`. `LIGHT_WORLD=1` in the environment runs the game or a test that way on a PC.

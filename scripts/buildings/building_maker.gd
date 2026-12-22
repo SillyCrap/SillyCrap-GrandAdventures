@@ -20,6 +20,7 @@ const STIR := preload("res://scripts/buildings/stir.gd")               # (who's 
 const BODY := preload("res://scripts/buildings/building_body.gd")      # (what breaks, slides and gets knocked over)
 const DOOR := preload("res://scripts/buildings/swing_door.gd")
 const ROCK := preload("res://scripts/buildings/rock.gd")              # (what's built of it, or into it)
+const FINE := preload("res://scripts/visual/how_fine.gd")             # (a PC's, or a phone's)
 const PLACES := preload("res://scripts/buildings/places.gd")          # (what the ground and the weather do to it)
 
 ## What an order can say:
@@ -1671,12 +1672,14 @@ static func own(key: String, order: Dictionary, draw: Callable, far_off := 60.0)
 			if not far:
 				built.merge({"solids": s.solids, "ramps": s.ramps, "hulls": s.hulls, "lamps": s.lamps, "triangles": s.triangles(), "sockets": s.sockets, "loose": _tinted(s.loose, finishes(p))})
 		_kept[key] = built
-	var b: Dictionary = _kept[key]; var root := Node3D.new()
+	var b: Dictionary = _kept[key]; var root := Node3D.new(); var gone := FINE.swap(far_off * 0.4, 14.0)
 	for far in [false, true]:
 		var m := MeshInstance3D.new(); m.name = "Far" if far else "Near"; m.mesh = b.far if far else b.near
-		m.visibility_range_begin = far_off * 0.4 if far else 0.0; m.visibility_range_end = far_off * (2.4 if far else 0.4)
+		m.visibility_range_begin = gone if far else 0.0; m.visibility_range_end = far_off * 2.4 if far else gone
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if far else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		root.add_child(m)
+	var shade := FINE.shade(root.get_node("Near"), b.far)
+	if shade: root.add_child(shade)
 	_body(root, b, root.get_node("Near")); _lights(root, b.lamps); root.set_meta("sockets", b.sockets); root.set_meta("triangles", b.triangles)
 	return root
 
@@ -1725,7 +1728,7 @@ static func _node(p: Dictionary, built: Dictionary) -> Node3D:
 		l.visibility_range_end = 45.0; l.visibility_range_end_margin = 4.0; l.shaded = true; l.double_sided = false
 		root.add_child(l)
 	if p.trade == "honey" and built.sockets.has("drip_from"): root.add_child(Liquid.ooze(built.sockets.drip_from, built.sockets.drip_to, 0.42, Vector3.BACK, p.base, p.seed + 1, 0.045))
-	var size := footprint(p); var swap := clampf(size.length() * 3.4, 38.0, 90.0)
+	var size := footprint(p); var swap := FINE.swap(clampf(size.length() * 3.4, 38.0, 90.0), size.length() * 0.7 + 14.0)
 	var near := MeshInstance3D.new(); near.name = "Near"; near.mesh = built.near
 	near.visibility_range_end = swap            # (no margins: with one, a thing first seen from just that far off isn't drawn at all)
 	root.add_child(near)
@@ -1733,6 +1736,8 @@ static func _node(p: Dictionary, built: Dictionary) -> Node3D:
 	far.visibility_range_begin = swap
 	far.visibility_range_end = maxf(420.0, size.length() * 60.0)
 	root.add_child(far)
+	var shade := FINE.shade(near, built.far)
+	if shade: root.add_child(shade)
 	_body(root, built, near)
 	for d in built.doors: DOOR.hang(root, d.mesh, d.at, d.size, d.rest, swap)
 	_lights(root, built.lamps)

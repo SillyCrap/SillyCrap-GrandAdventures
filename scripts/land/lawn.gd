@@ -3,8 +3,9 @@ extends Node3D
 ## done on other threads. fill(where) does it there and then (for pictures and tests).
 
 const DRESS := preload("res://scripts/land/dress.gd")
+const FINE := preload("res://scripts/visual/how_fine.gd")
 const SIDE := 8.0
-static var thick := 1.0                   # how much of it: 1 as ordered; less for handhelds or when there are four of you
+static var thick := FINE.thick()                   # how much of it: 1 as ordered; less for handhelds or when there are four of you
 
 var land
 var kinds := []
@@ -18,7 +19,7 @@ var _reach := 0.0
 
 func _ready() -> void:
 	add_to_group("land_lawn")
-	for k in kinds: _reach = maxf(_reach, k.get("far", 40.0)); k["_mesh"] = DRESS.meshes(land, k); k["_plain"] = DRESS.meshes(land, k, true) if k.has("plain") else []; k["_paint"] = DRESS.material(land, k)
+	for k in kinds: k["far"] = FINE.reach(k.get("far", 40.0)); k["swap"] = FINE.swap(k.get("swap", 0.0)); _reach = maxf(_reach, k.far); k["_mesh"] = DRESS.meshes(land, k); k["_plain"] = DRESS.meshes(land, k, true) if k.has("plain") else []; k["_paint"] = DRESS.material(land, k)
 
 
 func _exit_tree() -> void:

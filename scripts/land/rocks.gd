@@ -3,6 +3,7 @@ extends RefCounted
 ## Each is a mesh in metres that stands on y = 0 with a third of it below; the same seed always gives the same one. COLOR: a dice for
 ## each lump (r) and how high up it is (g). What they look like is shaders/land_rock.gdshader. [plain] is the same one with fewer faces, for further off.
 
+const FINE := preload("res://scripts/visual/how_fine.gd")
 static var _paints := {}
 
 
@@ -82,14 +83,14 @@ static func _dice(seed_: int) -> RandomNumberGenerator: var r := RandomNumberGen
 
 ## About a metre and a half across, with what's come off it lying round its foot. [plain]: for further off.
 static func boulder(seed_: int, plain := false) -> ArrayMesh:
-	var r := _dice(seed_); var l := []; var fine := 4 if plain else 9; var big := Vector3(r.randf_range(1.2, 2.0), r.randf_range(0.9, 1.6), r.randf_range(1.1, 1.7)); var flat := r.randf_range(0.35, 0.65); l.append([lump(r, big, 13, fine, flat, 0.06), _at(Vector3(0, big.y * 0.18, 0), Vector3(r.randf_range(-0.25, 0.25), 0, r.randf_range(-0.25, 0.25))), r.randf()])
-	for i in r.randi_range(1, 3): var a := r.randf() * TAU; var s := r.randf_range(0.28, 0.6); l.append([lump(r, big * s * Vector3(1, r.randf_range(0.7, 1.1), 1), 11, 3 if plain else 6, r.randf_range(0.3, 0.7), 0.06), _at(Vector3(cos(a) * big.x * 0.56, big.y * s * 0.12, sin(a) * big.z * 0.56), Vector3(r.randf_range(-0.6, 0.6), r.randf() * 6.0, r.randf_range(-0.4, 0.4))), r.randf()])
+	var r := _dice(seed_); var l := []; var fine := 4 if plain else FINE.cuts(9); var big := Vector3(r.randf_range(1.2, 2.0), r.randf_range(0.9, 1.6), r.randf_range(1.1, 1.7)); var flat := r.randf_range(0.35, 0.65); l.append([lump(r, big, 13, fine, flat, 0.06), _at(Vector3(0, big.y * 0.18, 0), Vector3(r.randf_range(-0.25, 0.25), 0, r.randf_range(-0.25, 0.25))), r.randf()])
+	for i in r.randi_range(1, 3): var a := r.randf() * TAU; var s := r.randf_range(0.28, 0.6); l.append([lump(r, big * s * Vector3(1, r.randf_range(0.7, 1.1), 1), 11, 3 if plain else FINE.cuts(6), r.randf_range(0.3, 0.7), 0.06), _at(Vector3(cos(a) * big.x * 0.56, big.y * s * 0.12, sin(a) * big.z * 0.56), Vector3(r.randf_range(-0.6, 0.6), r.randf() * 6.0, r.randf_range(-0.4, 0.4))), r.randf()])
 	_rubble(r, l, Vector2(big.x, big.z) * 0.5, r.randi_range(6, 11), plain); return mesh(l, 0.12)
 
 
 ## One the river's been at: rounded, but you can still see where it was broken. Cobbles have washed up against it.
 static func bank(seed_: int, plain := false) -> ArrayMesh:
-	var r := _dice(seed_ + 300); var l := []; var big := Vector3(r.randf_range(1.2, 1.9), r.randf_range(0.7, 1.15), r.randf_range(1.0, 1.5)); l.append([lump(r, big, 7, 4 if plain else 9, r.randf_range(0.2, 0.5), 0.08, Vector2(0.66, 0.95), 0.55), _at(Vector3(0, big.y * 0.10, 0), Vector3(r.randf_range(-0.2, 0.2), 0, r.randf_range(-0.2, 0.2))), r.randf(), 0.8])
+	var r := _dice(seed_ + 300); var l := []; var big := Vector3(r.randf_range(1.2, 1.9), r.randf_range(0.7, 1.15), r.randf_range(1.0, 1.5)); l.append([lump(r, big, 7, 4 if plain else FINE.cuts(9), r.randf_range(0.2, 0.5), 0.08, Vector2(0.66, 0.95), 0.55), _at(Vector3(0, big.y * 0.10, 0), Vector3(r.randf_range(-0.2, 0.2), 0, r.randf_range(-0.2, 0.2))), r.randf(), 0.8])
 	_rubble(r, l, Vector2(big.x, big.z) * 0.5, r.randi_range(5, 9), plain, 1.0); return mesh(l, 0.35)
 
 
@@ -100,7 +101,7 @@ static func _rubble(r: RandomNumberGenerator, l: Array, reach: Vector2, many: in
 		var o := _own(r); a += TAU / many * o.randf_range(0.3, 1.7); var s := 0.09 + 0.30 * pow(o.randf(), 2.2); var out := o.randf_range(0.92, 1.12) + s * 0.4
 		if plain and s < 0.17: continue
 		var tilt := 0.5 * (1.0 - worn); var where := _at(Vector3(cos(a) * reach.x * out, -s * 0.02, sin(a) * reach.y * out), Vector3(o.randf_range(-tilt, tilt), o.randf() * 6.0, o.randf_range(-tilt, tilt))); var size := Vector3(s * o.randf_range(1.0, 1.6), s * o.randf_range(0.6, 0.95), s)
-		l.append([lump(o, size, 3 if worn > 0.5 else 8, 2 if plain else (4 if s > 0.18 else 3), 0.2 if worn > 0.5 else 0.5, 0.05, Vector2(0.62, 0.92), worn), where, o.randf(), 1.0 if worn > 0.5 else 0.5])
+		l.append([lump(o, size, 3 if worn > 0.5 else 8, 2 if plain else FINE.cuts(4 if s > 0.18 else 3), 0.2 if worn > 0.5 else 0.5, 0.05, Vector2(0.62, 0.92), worn), where, o.randf(), 1.0 if worn > 0.5 else 0.5])
 
 
 # Room for stones: big ones first, then smaller, each up against the ones that are there. Gives [[where, size], ...].
@@ -123,7 +124,7 @@ static func stones(seed_: int, plain := false) -> ArrayMesh:
 	for q in _packed(r, r.randi_range(7, 12), 0.05, 0.36, 0.85):
 		var s: float = q[1]; var o := _own(r)
 		if plain and s < 0.11: continue
-		l.append([lump(o, Vector3(s * o.randf_range(0.9, 1.5), s * o.randf_range(0.55, 0.9), s), 8, 2 if plain or s < 0.10 else 4, 0.5, 0.05), _at(Vector3(q[0].x, s * 0.06, q[0].y), Vector3(o.randf_range(-0.5, 0.5), o.randf() * 6.0, o.randf_range(-0.5, 0.5))), o.randf()])
+		l.append([lump(o, Vector3(s * o.randf_range(0.9, 1.5), s * o.randf_range(0.55, 0.9), s), 8, (2 if s > 0.22 else 1) if plain else 2 if s < 0.10 else FINE.cuts(4), 0.5, 0.05), _at(Vector3(q[0].x, s * 0.06, q[0].y), Vector3(o.randf_range(-0.5, 0.5), o.randf() * 6.0, o.randf_range(-0.5, 0.5))), o.randf()])
 	return mesh(l, 0.1)
 
 
@@ -133,7 +134,7 @@ static func cobbles(seed_: int, plain := false) -> ArrayMesh:
 	for q in _packed(r, r.randi_range(10, 16), 0.06, 0.52, 1.0):
 		var s: float = q[1]; var o := _own(r)
 		if plain and s < 0.13: continue
-		l.append([lump(o, Vector3(s * o.randf_range(0.95, 1.45), s * o.randf_range(0.45, 0.8), s * o.randf_range(0.85, 1.1)), o.randi_range(2, 5), 2 if plain or s < 0.10 else 5 if s > 0.3 else 4, o.randf_range(0.0, 0.35), 0.10, Vector2(0.62, 0.92), 1.0), _at(Vector3(q[0].x, s * 0.03, q[0].y), Vector3(o.randf_range(-0.25, 0.25), o.randf() * 6.0, o.randf_range(-0.25, 0.25))), o.randf(), 1.0])
+		l.append([lump(o, Vector3(s * o.randf_range(0.95, 1.45), s * o.randf_range(0.45, 0.8), s * o.randf_range(0.85, 1.1)), o.randi_range(2, 5), (2 if s > 0.24 else 1) if plain else 2 if s < 0.10 else FINE.cuts(5 if s > 0.3 else 4), o.randf_range(0.0, 0.35), 0.10, Vector2(0.62, 0.92), 1.0), _at(Vector3(q[0].x, s * 0.03, q[0].y), Vector3(o.randf_range(-0.25, 0.25), o.randf() * 6.0, o.randf_range(-0.25, 0.25))), o.randf(), 1.0])
 	return mesh(l, 0.9)
 
 
@@ -144,18 +145,18 @@ static func step(seed_: int, wide: float, plain := false) -> ArrayMesh:
 	var all := 0.0; for q in cuts_: all += q
 	for q in cuts_:
 		var o := _own(r); var w: float = wide * q / all; var deep_ := o.randf_range(0.86, 0.98)
-		l.append([lump(o, Vector3(w * 1.24, 0.62, deep_ * 1.25), 3, 2 if plain else 6, 0.94, 0.025, Vector2(0.92, 1.08), 0.12), _at(Vector3(x + w * 0.5, -0.255 + o.randf_range(-0.02, 0.012), o.randf_range(-0.03, 0.03)), Vector3(o.randf_range(-0.012, 0.012), o.randf_range(-0.03, 0.03), o.randf_range(-0.018, 0.018))), o.randf()]); x += w
+		l.append([lump(o, Vector3(w * 1.24, 0.62, deep_ * 1.25), 3, 2 if plain else FINE.cuts(6), 0.94, 0.025, Vector2(0.92, 1.08), 0.12), _at(Vector3(x + w * 0.5, -0.255 + o.randf_range(-0.02, 0.012), o.randf_range(-0.03, 0.03)), Vector3(o.randf_range(-0.012, 0.012), o.randf_range(-0.03, 0.03), o.randf_range(-0.018, 0.018))), o.randf()]); x += w
 	return mesh(l, 0.12)
 
 
 ## A stone set by the side of a road, a third of it in the ground.
 static func kerb(seed_: int, plain := false) -> ArrayMesh:
-	var r := _dice(seed_ + 4000); return mesh([[lump(r, Vector3(r.randf_range(0.5, 0.9), r.randf_range(0.36, 0.55), r.randf_range(0.36, 0.5)), 8, 2 if plain else 5, r.randf_range(0.5, 0.85), 0.05, Vector2(0.66, 0.95), 0.25), _at(Vector3(0, 0.06, 0), Vector3(r.randf_range(-0.12, 0.12), r.randf_range(-0.2, 0.2), r.randf_range(-0.12, 0.12))), r.randf()]], 0.2)
+	var r := _dice(seed_ + 4000); return mesh([[lump(r, Vector3(r.randf_range(0.5, 0.9), r.randf_range(0.36, 0.55), r.randf_range(0.36, 0.5)), 8, 2 if plain else FINE.cuts(5), r.randf_range(0.5, 0.85), 0.05, Vector2(0.66, 0.95), 0.25), _at(Vector3(0, 0.06, 0), Vector3(r.randf_range(-0.12, 0.12), r.randf_range(-0.2, 0.2), r.randf_range(-0.12, 0.12))), r.randf()]], 0.2)
 
 
 ## A flat one, half buried; good to sit on.
 static func slab(seed_: int, plain := false) -> ArrayMesh:
-	var r := _dice(seed_ + 1200); var l := []; var y := 0.0; var fine := 3 if plain else 7
+	var r := _dice(seed_ + 1200); var l := []; var y := 0.0; var fine := 3 if plain else FINE.cuts(7)
 	for i in r.randi_range(1, 3): var s := Vector3(r.randf_range(1.5, 2.6), r.randf_range(0.32, 0.55), r.randf_range(1.1, 1.9)) * (1.0 - 0.18 * i); l.append([lump(r, s * Vector3(1, 1.3, 1), 12, fine, 0.8), _at(Vector3(r.randf_range(-0.3, 0.3), y + s.y * 0.2, r.randf_range(-0.3, 0.3)), Vector3(r.randf_range(-0.06, 0.06), r.randf_range(-0.5, 0.5), r.randf_range(-0.06, 0.06))), r.randf()]); y += s.y * 0.58
 	_rubble(r, l, Vector2(1.0, 0.75), r.randi_range(3, 7), plain); return mesh(l, 0.12)
 
@@ -163,7 +164,7 @@ static func slab(seed_: int, plain := false) -> ArrayMesh:
 ## Part of a cliff: blocks split off from one another, wide and narrow, each broken off at its own height, steps at their feet. It looks
 ## out along +z; its back goes in the hill. About 5 m across and up to 5 high.
 static func crag(seed_: int, plain := false) -> ArrayMesh:
-	var r := _dice(seed_ + 1600); var fine := 3 if plain else 6; var l := []; var x := -2.6; var peak := r.randf_range(-1.6, 1.6); var tip := r.randf_range(-0.10, 0.10)
+	var r := _dice(seed_ + 1600); var fine := 3 if plain else FINE.cuts(6); var l := []; var x := -2.6; var peak := r.randf_range(-1.6, 1.6); var tip := r.randf_range(-0.10, 0.10)
 	while x < 2.4:
 		var wide := r.randf_range(0.7, 1.2) if r.randf() < 0.4 else r.randf_range(1.4, 2.7); var high := r.randf_range(3.4, 5.2) * (1.0 - 0.20 * absf(x + wide * 0.5 - peak)); var z := r.randf_range(-0.7, 0.3)
 		for k in r.randi_range(1, 3):
@@ -175,7 +176,7 @@ static func crag(seed_: int, plain := false) -> ArrayMesh:
 
 ## A tall one on its own, or a few together.
 static func spire(seed_: int, plain := false) -> ArrayMesh:
-	var r := _dice(seed_ + 2000); var fine := 3 if plain else 6; var l := []
+	var r := _dice(seed_ + 2000); var fine := 3 if plain else FINE.cuts(6); var l := []
 	for i in r.randi_range(2, 4): var a := r.randf() * TAU; var q := 0.0 if i == 0 else r.randf_range(0.5, 0.95); var high := r.randf_range(3.2, 5.2) * (1.0 if i == 0 else r.randf_range(0.3, 0.7)); var s := Vector3(r.randf_range(0.9, 1.4), high + 1.0, r.randf_range(0.8, 1.3)) * Vector3(1.0 if i == 0 else 0.8, 1, 1); l.append([lump(r, s, 11, fine, 0.75, 0.04, Vector2(0.74, 1.02)), _at(Vector3(cos(a) * q, high * 0.5 - 0.7, sin(a) * q), Vector3(r.randf_range(-0.1, 0.1), r.randf() * 6.0, r.randf_range(-0.1, 0.1))), r.randf()])
 	return mesh(l, 0.12, 0.0)
 

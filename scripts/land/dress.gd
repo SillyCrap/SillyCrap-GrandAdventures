@@ -22,6 +22,7 @@ extends RefCounted
 ##   near    true: small stuff, only there near the players       dry stiff mossy  0..1 how it's drawn
 ## An order's "scatter" changes any of it for one land: {"pine": {"share": 0.3}, "boulder": false, "fern": {"per": 0.4}}
 
+const FINE := preload("res://scripts/visual/how_fine.gd")
 const CELL := 48.0
 static var kinds := {}
 
@@ -49,9 +50,9 @@ static func _start() -> void:
 		"dry bush": {"make": func(s, l): return P.bush(s, P.TWIGS), "kinds": 4, "likes": {"snow": [0.15, 0.5], "steep": [0.9, 0.5], "road": [0.08, 0.0], "kept": [0.3, 0.0], "clump": [0.40, 0.60]}, "per": 0.018, "apart": 1.8, "size": [0.6, 1.3], "far": 70.0, "stiff": 0.5, "bush": true},
 		"vines": {"make": func(s, l): return P.vines(s), "kinds": 3, "likes": {"green": [0.0, 0.3], "brink": [0.35, 0.7], "road": [0.1, 0.0]}, "per": 0.03, "apart": 2.0, "size": [0.8, 1.5], "out": true, "far": 70.0, "stiff": 0.2},
 		# snow that's only just holding on (things.gd lets it go)
-		"cornice": {"make": func(s, l): return R.cornice(s), "kinds": 4, "rock": true, "white": 3.0, "likes": {"snow": [0.12, 0.45], "brink": [0.22, 0.55], "road": [0.6, 0.3], "wet": [0.5, 0.2]}, "per": 0.10, "apart": 1.6, "size": [0.8, 1.7], "out": true, "lean": 0.75, "sink": 0.02, "far": 130.0, "loose": true, "off": 1.3},
-		"snow bank": {"foot": 0.12, "make": func(s, l): return R.heap(s), "kinds": 4, "rock": true, "white": 3.0, "likes": {"snow": [0.2, 0.5], "side": [0.45, 0.8], "steep": [0.8, 0.4]}, "per": 0.16, "apart": 1.4, "size": [0.6, 1.3], "lean": 1.0, "far": 80.0, "loose": true, "off": 1.3},
-		"drift": {"foot": 0.15, "make": func(s, l): return R.heap(s + 5), "kinds": 3, "rock": true, "white": 3.0, "likes": {"snow": [0.35, 0.7], "foot": [0.05, 0.4], "road": [0.12, 0.0], "steep": [0.8, 0.45]}, "per": 0.05, "apart": 2.0, "size": [0.8, 2.2], "lean": 1.0, "sink": 0.03, "far": 90.0, "loose": true, "off": 1.3},
+		"cornice": {"make": func(s, l): return R.cornice(s), "plain": func(s, l): return R.cornice(s, true), "swap": 30.0, "kinds": 4, "rock": true, "white": 3.0, "likes": {"snow": [0.12, 0.45], "brink": [0.22, 0.55], "road": [0.6, 0.3], "wet": [0.5, 0.2]}, "per": 0.10, "apart": 1.6, "size": [0.8, 1.7], "out": true, "lean": 0.75, "sink": 0.02, "far": 130.0, "loose": true, "off": 1.3},
+		"snow bank": {"foot": 0.12, "make": func(s, l): return R.heap(s), "plain": func(s, l): return R.heap(s, true), "swap": 22.0, "kinds": 4, "rock": true, "white": 3.0, "likes": {"snow": [0.2, 0.5], "side": [0.45, 0.8], "steep": [0.8, 0.4]}, "per": 0.16, "apart": 1.4, "size": [0.6, 1.3], "lean": 1.0, "far": 80.0, "loose": true, "off": 1.3},
+		"drift": {"foot": 0.15, "make": func(s, l): return R.heap(s + 5), "plain": func(s, l): return R.heap(s + 5, true), "swap": 26.0, "kinds": 3, "rock": true, "white": 3.0, "likes": {"snow": [0.35, 0.7], "foot": [0.05, 0.4], "road": [0.12, 0.0], "steep": [0.8, 0.45]}, "per": 0.05, "apart": 2.0, "size": [0.8, 2.2], "lean": 1.0, "sink": 0.03, "far": 90.0, "loose": true, "off": 1.3},
 		"icicles": {"make": func(s, l): return load("res://scripts/land/ice.gd").icicles(s), "kinds": 4, "material": load("res://scripts/land/ice.gd").paint(), "bits": "ice", "likes": {"snow": [0.10, 0.4], "brink": [0.30, 0.6], "road": [0.3, 0.0]}, "per": 0.09, "apart": 1.3, "size": [0.6, 1.6], "out": true, "far": 70.0, "loose": true, "off": 1.0, "hang": 0.75, "sink": 0.22},
 		# small stuff, near by
 		"grass": {"make": func(s, l): return P.tuft(s), "plain": func(s, l): return P.tuft(s, 5, 2, 0.42, 0.055), "kinds": 1, "near": true, "swap": 15.0, "likes": {"green": [0.12, 0.5], "road": [0.42, 0.12], "wet": [0.75, 0.45], "steep": [1.0, 0.6]}, "per": 6.0, "size": [0.6, 1.35], "far": 44.0, "stiff": 0.0},
@@ -169,7 +170,7 @@ static func dress(land, root: Node3D) -> void:
 	var all := chosen(land); var box: Rect2 = land.g.box(); var things = load("res://scripts/land/things.gd").new(); things.name = "Things"; things.land = land; root.add_child(things)
 	for k in all:
 		if k.get("near", false): continue
-		var kinds_: int = k.get("kinds", 3); var paint := material(land, k); var far: float = k.get("far", 120.0); var swap: float = k.get("swap", 0.0) if k.has("plain") else 0.0
+		var kinds_: int = k.get("kinds", 3); var paint := material(land, k); var far: float = k.get("far", 120.0); var swap: float = FINE.swap(k.get("swap", 0.0)) if k.has("plain") else 0.0
 		for cz in ceili(box.size.y / CELL):
 			for cx in ceili(box.size.x / CELL):
 				var where := []; var cell := Rect2(box.position + Vector2(cx, cz) * CELL, Vector2.ONE * CELL); var buffer := strew(land, k, cell, where)
@@ -181,10 +182,12 @@ static func dress(land, root: Node3D) -> void:
 					var mm := many(meshes(land, k)[kind], some); var a := _show(mm, paint, root, k.name); a.visibility_range_end = swap + CELL * 0.7 if swap > 0.0 else far + CELL * 0.7
 					var other: MultiMesh = null
 					if swap > 0.0: other = many(meshes(land, k, true)[kind], some); var b := _show(other, paint, root, k.name); b.visibility_range_begin = swap + CELL * 0.7; b.visibility_range_end = far + CELL * 0.7; if far < 300.0: b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					var shade := FINE.shade(a, null if k.has("loose") else other) if other else null      # (snow lying about would only darken itself)
+					if shade: root.add_child(shade)
 					var n := 0
 					for i in range(q, where.size(), sorts): things.add(k, mm, other, n, where[i][0], where[i][1], meshes(land, k, k.get("rock", false) and k.has("plain"))[kind]); n += 1
 	var lawn = load("res://scripts/land/lawn.gd").new(); lawn.name = "Lawn"; lawn.land = land; lawn.kinds = all.filter(func(k): return k.get("near", false)); root.add_child(lawn)
 
 
 static func _show(mm: MultiMesh, paint: Material, root: Node3D, name: String) -> MultiMeshInstance3D:
-	var i := MultiMeshInstance3D.new(); i.multimesh = mm; i.material_override = paint; i.name = name.capitalize(); root.add_child(i); return i
+	var i := MultiMeshInstance3D.new(); i.multimesh = mm; i.material_override = paint; i.name = name.capitalize(); i.set_meta(&"kind", name.capitalize()); root.add_child(i); return i

@@ -3,6 +3,7 @@ extends RefCounted
 ## cliffs have ledges, cracks and overhangs; what you see is exactly what you bump into. Cut in cells, each with a plainer one for far away.
 
 const CAVE := preload("res://scripts/land/features/cave.gd")
+const FINE := preload("res://scripts/visual/how_fine.gd")
 const CELL := 24                          # squares to a cell
 const FINEST := 1.7                       # metres: an edge longer than this on steep ground gets split
 
@@ -44,7 +45,7 @@ static func cover(land, root: Node3D) -> void:
 			if s.idx.is_empty(): continue
 			var mesh: ArrayMesh = s.done(); var near := MeshInstance3D.new(); near.mesh = mesh; near.material_override = skin; root.add_child(near)
 			var shape := CollisionShape3D.new(); var solid := ConcavePolygonShape3D.new(); solid.set_faces(mesh.get_faces()); shape.shape = solid; body.add_child(shape)
-			var far := _far(at, nor, a, b, c, w, cx, cz, ex, ez, skin); root.add_child(far); var room := CELL * step; near.visibility_range_end = room * 2.6; far.visibility_range_begin = room * 2.6
+			var far := _far(at, nor, a, b, c, w, cx, cz, ex, ez, skin); root.add_child(far); var room := FINE.swap(CELL * step * 2.6, CELL * step * 1.4); near.visibility_range_end = room; far.visibility_range_begin = room
 
 
 ## Which way, and how far, a bit of steep ground is pushed: into blocks and beds.
