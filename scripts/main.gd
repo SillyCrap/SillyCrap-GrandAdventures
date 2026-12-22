@@ -79,7 +79,7 @@ var banner: Label
 var title_box: Control
 const TITLE_SCREEN := preload("res://scripts/cliffside_title.gd")
 const TITLE_SAVE_PICKER := preload("res://scripts/title_save_picker.gd")
-const TITLE_PENDING := &"title_adventure_pending"
+var _title_save_resolved := false
 var _title_host_picker := false
 var _title_front: TITLE_SCREEN
 var _title_picker: TITLE_SAVE_PICKER
@@ -240,8 +240,10 @@ func _ready() -> void:
 	add_child(cast)
 	exploration_map.register_landmarks(level)
 	if boot_cover:
-		await boot_cover.show_phase(3, "Reading your adventure…")
-	loaded = SaveGame.load_into(self)                               # apply the selected save to this fresh world
+		await boot_cover.show_phase(3, "Checking adventures…")
+	# Keep this world pristine until an explicit save choice is made.
+	# Loading at boot and rebuilding it a second time used twice the work.
+	loaded = false
 	Input.joy_connection_changed.connect(_title_device_changed)
 	_title_refresh()
 	_set_frozen(true)
@@ -255,14 +257,9 @@ func _ready() -> void:
 				Game.set_meta(STARTUP_PROGRESS.WARMED, true)
 		await boot_cover.show_phase(5, "Ready")
 		boot_cover.queue_free()
-		if not Game.has_meta(TITLE_PENDING):
-			_title_front.show()
+		_title_front.show()
 		set_process(true)
 		set_process_input(true)
-	if Game.has_meta(TITLE_PENDING):
-		var request: Dictionary = Game.get_meta(TITLE_PENDING)
-		Game.remove_meta(TITLE_PENDING)
-		_finish_title_adventure.call_deferred(request)
 
 
 func _restore_root_3d() -> void:
@@ -340,6 +337,11 @@ func start(extra = 0, device := 0, lobby: Array = []) -> void:
 		extra = 1 if extra else 0
 	if state != State.PLAYING:
 		_initial_hint_left = INITIAL_HINT_SECONDS
+		# Compatibility for direct programmatic starts (the explicit title
+		# path resolves its selected slot before reaching this method).
+		if not _title_save_resolved:
+			loaded = SaveGame.load_into(self)
+			_title_save_resolved = true
 	state = State.PLAYING
 	narrator.beat("start")                                         # the story starts before anyone joins
 	starting = true
@@ -389,6 +391,7 @@ func become_guest(char_name: String) -> void:
 		if pause.is_open():
 			pause.close()
 		loaded = false
+		_title_save_resolved = true # never apply a local adventure to a remote guest
 		start(0, int(_title_devices[0]) if not _title_devices.is_empty() else -1)
 
 	_sidekicks()
@@ -1394,6 +1397,8 @@ func _title_input(e: InputEvent) -> void:
 			_title_axis = int(signf(e.axis_value))
 			menu.navigate(_title_axis)
 	elif e is InputEventJoypadButton and e.pressed:
+		# Consume first: a menu callback may remove or change the active view.
+		get_viewport().set_input_as_handled()
 		match e.button_index:
 			JOY_BUTTON_DPAD_UP: menu.navigate(-1)
 			JOY_BUTTON_DPAD_DOWN: menu.navigate(1)
@@ -1401,6 +1406,7 @@ func _title_input(e: InputEvent) -> void:
 			JOY_BUTTON_B, JOY_BUTTON_BACK:
 				if picking:
 					_title_picker.dismiss()
+		return
 	get_viewport().set_input_as_handled()
 
 
@@ -1453,7 +1459,9 @@ func _title_unmodal() -> void:
 
 
 func _pick_title_adventure(id: String, fresh: bool) -> void:
-	if _title_loading or not SaveGame.activate_slot(id):
+	if _title_loading:
+		return
+	if not SaveGame.activate_slot(id):
 		_title_unmodal()
 		_flash("Could not open that adventure.")
 		return
@@ -1461,15 +1469,9 @@ func _pick_title_adventure(id: String, fresh: bool) -> void:
 	var devices := _title_devices.duplicate()
 	if devices.is_empty():
 		devices.append(-1)
-	Game.set_meta(TITLE_PENDING, {"fresh":fresh,"devices":devices,"host":_title_host_picker})
-	# A clean scene keeps picked-up items, weather, and quest state from the
-	# previous adventure out of this slot.
-	var error := get_tree().reload_current_scene()
-	if error != OK:
-		Game.remove_meta(TITLE_PENDING)
-		_title_loading = false
-		_title_unmodal()
-		_flash("Could not start that adventure.")
+	# Do not detach Main while the viewport is dispatching this input. The
+	# initial world is already pristine, so no second scene load is needed.
+	_finish_title_adventure.call_deferred({"fresh":fresh,"devices":devices,"host":_title_host_picker})
 
 
 func _finish_title_adventure(request: Dictionary) -> void:
@@ -1479,18 +1481,44 @@ func _finish_title_adventure(request: Dictionary) -> void:
 	var devices: Array = request.get("devices",[])
 	if devices.is_empty():
 		devices.append(-1)
+	var hosting := bool(request.get("host",false))
+	var previous_poll := get_tree().multiplayer_poll
+	if hosting:
+		# Reserve the port before discarding the menu, but do not let incoming
+		# peers join seats while the host is waiting for the title render target.
+		get_tree().multiplayer_poll = false
+		if not net.host():
+			get_tree().multiplayer_poll = previous_poll
+			_title_host_error(net.status)
+			return
+	loaded = false if fresh else SaveGame.load_into(self)
 	if not fresh and not loaded:
-		if bool(request.get("host", false)):
+		if hosting:
+			net.stop()
+			get_tree().multiplayer_poll = previous_poll
 			_title_host_error("Could not read that adventure. The save was not changed.")
 		else:
+			_title_loading = false
+			_title_unmodal()
 			_flash("Could not read that save. It has not been changed.")
 		return
-	# Fail early if the existing ENet listener cannot bind. _ready and this
-	# entire start run synchronously before the next multiplayer poll.
-	if bool(request.get("host", false)) and not net.host():
-		_title_host_error(net.status)
-		return
+	_title_save_resolved = true
+	# Stop the title world, release its own viewport and render targets, then
+	# allocate player viewports on a later frame. Avoid two active theatre/world
+	# allocations during GPU handover on handhelds.
+	if is_instance_valid(title_box):
+		title_box.hide()
+		title_box.queue_free()
+		title_box = null
+		_title_front = null
+	if is_instance_valid(_title_picker):
+		_title_picker.queue_free()
+		_title_picker = null
+	await get_tree().process_frame
+	await get_tree().process_frame
 	start(0,int(devices[0]),devices)
+	if hosting:
+		get_tree().multiplayer_poll = previous_poll
 	if net.mode == NetCoop.Mode.HOST:
 		_flash("Hosting! Friends can join from Online Co-op.")
 	stiffles.play_sound("hello")
@@ -1499,6 +1527,8 @@ func _finish_title_adventure(request: Dictionary) -> void:
 
 
 func _title_host_error(reason: String) -> void:
+	_title_loading = false
+	_title_host_picker = false
 	_title_front.show()
 	_title_refresh()
 	_open_title_online()

@@ -73,6 +73,7 @@ func _write(main, state) -> void:
 	quit()
 
 func _read(main, state) -> void:
+	main.start(0,0)
 	var trace := FileAccess.open(TRACE,FileAccess.READ)
 	if not check(trace!=null and main.loaded,"separate process did not Continue from a save"):return
 	var expected = JSON.parse_string(trace.get_as_text())
@@ -90,7 +91,6 @@ func _read(main, state) -> void:
 		"repeatable nugget came back immediately or is missing"):return
 	# Continue is solo at first. Reconnect four controllers through the regular
 	# join entry, rather than the synthetic start-with-extras shortcut.
-	main.start(0,0)
 	for slot in range(1,6):
 		var seat = main.player(1) if slot==1 else main.join(slot,100+slot)
 		var p = expected.pads[slot-1]

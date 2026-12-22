@@ -63,9 +63,9 @@ func run() -> void:
 		var old: int=g.get_instance_id()
 		name_box.text="Co-op Ridge"
 		name_box.text_submitted.emit(name_box.text)
-		g=await game_after(old)
-		if not check(is_instance_valid(g),"Host did not reload into the new adventure."): return
-		if not check(await awaits(func(): return g.is_playing() and g.net.mode==1 and g.players.size()==1,10000),
+		if not check(await awaits(func(): return is_instance_valid(g) and g.is_playing()),"Host did not start the new adventure."): return
+		if not check(g.get_instance_id()==old,"Host unnecessarily rebuilt the campaign."): return
+		if not check(await awaits(func(): return g.is_playing() and g.net.mode==1 and g.players.size()==1 and multiplayer_poll,10000),
 				"Host did not start an existing ENet session after picking an adventure."): return
 		if not check(saves.active_slot()!="legacy" and saves.exists(),"Named host adventure was not saved."): return
 		if not check(g.net.finder!=null and g.net.finder.get_local_port()==g.net.FIND_PORT,

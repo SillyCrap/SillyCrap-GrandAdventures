@@ -66,10 +66,10 @@ func run() -> void:
 		return
 	entry.text="Cloud Picnic"
 	var old: int = g.get_instance_id()
-	entry.text_submitted.emit(entry.text)
-	g=await game_after(old)
-	for i in 4:
+	send_pad(1,JOY_BUTTON_A)
+	for i in 6:
 		await process_frame
+	if not check(g.get_instance_id()==old,"Title selection incorrectly rebuilt the campaign"):return
 	if not check(g.is_playing() and g.players.size()==5 and [g.player(1).device,g.player(5).device]==[1,5],
 			"Starting the named adventure did not seat the lobby"):
 		return
@@ -122,10 +122,11 @@ func run() -> void:
 	if not check(is_instance_valid(legacy_button),"Legacy save was missing from Load"):
 		return
 	old=g.get_instance_id()
-	legacy_button.pressed.emit()
-	g=await game_after(old)
-	for i in 4:
+	legacy_button.grab_focus()
+	send_pad(1,JOY_BUTTON_A)
+	for i in 6:
 		await process_frame
+	if not check(g.get_instance_id()==old,"Title selection incorrectly rebuilt the campaign"):return
 	if not check(g.is_playing() and saves.active_slot()=="legacy" and root.get_node("Game").gold==17
 			and FileAccess.get_file_as_bytes("user://save.json")==original,
 			"Loading the original save changed it or restored the wrong profile"):

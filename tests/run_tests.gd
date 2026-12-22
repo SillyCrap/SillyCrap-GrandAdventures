@@ -2217,6 +2217,7 @@ func test_saving_and_picking_up_where_you_left_off() -> void:
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
+	main.start(true)
 	check(main.loaded, "it picks up the save")
 	check(g.honey == 1, "the honey's still counted")
 	var still := false
@@ -2225,7 +2226,6 @@ func test_saving_and_picking_up_where_you_left_off() -> void:
 			still = true
 	check(not still, "and the pot you found isn't back")
 	SG.wipe()
-	main.start(true)
 	lv = main.level; s = main.stiffles; l = main.larry
 	await frames(10)
 

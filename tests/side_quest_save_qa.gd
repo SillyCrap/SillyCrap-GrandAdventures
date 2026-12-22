@@ -39,8 +39,8 @@ func run() -> void:
 	var bo = game.folk.by_name.get("Innkeeper Bo")
 	var abbot = game.folk.by_name.get("Abbot Gyal")
 	if not need(wen != null and bo != null and abbot != null, "real quest NPCs"): return
-	var balance: int = root.get_node("Game").gold
 	game.start(0,0)
+	var balance: int = root.get_node("Game").gold
 	q.set_process(false)
 	var p1 = game.player(1).pet
 	if phase == "finish":
