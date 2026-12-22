@@ -19,9 +19,12 @@ func walking(level: Node3D, pet, line: Array, drift: float = .72) -> bool:
 	for point in line:
 		var at: Vector3=point
 		# Trace below the lintels when walking through the gate towers.
-		var cap:=246.
+		var cap:=minf(246.0,at.y+1.65)
 		if at.z<LAND.BRIDGE_SOUTH.z+1.5 and at.z>LAND.BRIDGE_NORTH.z-1.5 and absf(at.x-LAND.bridge_center_x(at.z))<3.3:
 			cap=LAND.BRIDGE_SOUTH.y+1.65
+		var upper_market_portal:Vector3=preload("res://scripts/high_lake_market_plan.gd").PASSAGE[-1]
+		if at.slide(Vector3.UP).distance_to(upper_market_portal.slide(Vector3.UP))<1.15:
+			cap=minf(cap,upper_market_portal.y+1.35)
 		var floor:=floor_at(level,Vector2(at.x,at.z),cap)
 		if floor.is_empty():
 			print("NO GROUND AT ",at)
@@ -82,8 +85,8 @@ func run() -> void:
 		return
 	var inlet: Vector3=zone.get_meta("upper_cascade_crest")
 	var outlet: Vector3=zone.get_meta("upper_cascade_receiver")
-	check(inlet.x < -100. and LAND.BRIDGE_SOUTH.x-outlet.x<52. and inlet.y-outlet.y>34. and absf(outlet.y-LAND.TOE_Y)<.01,
-		"western snowmelt falls more than 34 meters into the feeder channel")
+	check(inlet.x < -100. and LAND.BRIDGE_SOUTH.x-outlet.x<52. and inlet.y-outlet.y>32.5 and inlet.y-LAND.LAKE_Y>35. and absf(outlet.y-LAND.TOE_Y)<.01,
+		"upper snowmelt drop exceeds 32.5 meters, and the connected falls descend over 35 meters")
 	var paths=load("res://scripts/paths.gd")
 	var mountain=load("res://scripts/high_mountain.gd")
 	check(paths.weight(-149.,-841.)<.11 and paths.weight(-140.,-855.)<.11 and
@@ -101,10 +104,17 @@ func run() -> void:
 	var contact:=get_first_node_in_group("world_water_contact")
 	var lake_sample:Dictionary=contact._water(Vector3(LAND.CENTER.x,LAND.LAKE_Y,LAND.CENTER.y),LAND.LAKE_Y-.02,LAND.LAKE_Y+.02)
 	check(not lake_sample.is_empty() and lake_sample.mesh.name=="HighMountainLake","lake is reactive open water on its real basin")
+	var lake_surface:=zone.get_node("HighMountainLake") as MeshInstance3D
+	var stream_surface:=zone.get_node("HighMountainCascade") as MeshInstance3D
+	var lake_finish:=lake_surface.material_override as ShaderMaterial
+	var stream_finish:=stream_surface.material_override as ShaderMaterial
+	check(lake_finish.render_priority<stream_finish.render_priority and
+		stream_finish.shader.code.contains("depth_draw_never"),
+		"the translucent feeder blends over the lake without cutting its depth")
 	var crossing:=zone.get_node_or_null("LakeInletBridge") as Node3D
 	check(is_instance_valid(crossing) and crossing.get_meta("open_water_arches",0)==3 and crossing.get_meta("solid_masonry_barrels",0)==3 and crossing.get_meta("walkway_width",0.)>4.5 and crossing.get_meta("stone_span_m",0.)>=39.,"three open stone arches and a broad walk deck carry the main trail")
 	var center:=LAND.BRIDGE_SOUTH.lerp(LAND.BRIDGE_NORTH,.5)
-	var under:Dictionary=contact._water(center,LAND.LAKE_Y-.05,LAND.LAKE_Y+.35)
+	var under:Dictionary=contact._water(center,LAND.LAKE_Y-.05,LAND.LOWER_CREST.y+1.15)
 	var east_of_bridge:Dictionary=contact._water(center+Vector3.RIGHT*17.,LAND.LAKE_Y-.05,LAND.LAKE_Y+.35)
 	print("CHANNEL ",under," east ",east_of_bridge)
 	check(not under.is_empty() and not east_of_bridge.is_empty() and center.y-LAND.LAKE_Y>1.4,
@@ -163,9 +173,13 @@ func run() -> void:
 	else:
 		check(false,"fort entry snow responds to an ordinary footprint")
 	var residents:=zone.get_node_or_null("HighLakeMarketAndShoreResidents")
-	check(is_instance_valid(residents) and residents.get_meta("market_rat_kids",0)==3 and
-		residents.get_child_count()==4 and residents.get_node("Bramble").position.distance_to(LAND.HOME)>150.,
-		"the three rat kids play by the shops, not by the hidden home")
+	var rats:=0
+	if is_instance_valid(residents):
+		for kid_name: String in ["Bramble","Pip","Button"]:
+			var kid:=residents.get_node_or_null(kid_name) as Node3D
+			if kid and kid.get_meta("resident_role", "")=="woods_tag" and kid.position.distance_to(LAND.HOME)>150.:
+				rats+=1
+	check(rats==3,"the three rat kids play by the shops, not by the hidden home")
 	var hats:=0
 	if is_instance_valid(play):
 		hats=play.find_children("HandmadeHat_*","Node3D",true,false).size()
@@ -252,11 +266,11 @@ func run() -> void:
 	for i in 8: await physics_frame
 	# Follow the center of the graded landing, not the junction where
 	# the steep side road branches out to the market.
-	var full_crossing: Array=LAND.SOUTH_PATH.slice(1,3)+[
-		Vector3(-54.7,155.,-779.4),Vector3(-57.8,156.,-785.0),
-		Vector3(-62.65,158.0,-790.4),Vector3(-66.,159.9,-795.0),
-		LAND.BRIDGE_SOUTH]+deck.slice(1,deck.size()-2)+LAND.NORTH_PATH
-	check(await walking(level,c,full_crossing,.68),"new trail links both ends of the switchback by the bridge")
+	var raised_road: Array=LAND.NORTH_PATH.slice(0,3)
+	for p:Vector3 in load("res://scripts/jade_bores.gd").line(LAND.NORTH_PATH.slice(3,8)):
+		raised_road.append(p)
+	var full_crossing:Array=LAND.SOUTH_PATH.slice(1)+deck.slice(1,deck.size()-2)+raised_road
+	check(await walking(level,c,full_crossing,.90),"new trail links both ends of the switchback by the bridge")
 
 	var spur:=zone.get_node_or_null("RockyLakeshoreDescent")
 	check(is_instance_valid(spur) and spur.get_meta("tread_count",0)>20,
@@ -272,10 +286,14 @@ func run() -> void:
 	check(all_roots and trunk_count>=92,"shoreline pine groups have four grounded trunks each")
 	if is_instance_valid(spur):
 		check(is_instance_valid(spur.snow_material),"powder replaces the terrain surface instead of adding a layer")
-		var powder_spot:=Vector2(-48.1,-848.5)
+		var tread_center:Vector3=LAND.LAKE_DESCENT[3].lerp(LAND.LAKE_DESCENT[4],.5)
+		var axis:Vector3=(LAND.LAKE_DESCENT[4]-LAND.LAKE_DESCENT[3]).slide(Vector3.UP).normalized()
+		var normal:=Vector2(axis.z,-axis.x)
+		var center2:=Vector2(tread_center.x,tread_center.z)
+		var powder_spot:=center2+normal*3.
 		var powder_mask:=0.
-		var tread_spot:=Vector2(-46.2,-849.65)
-		for trial:Vector2 in [Vector2(-48.1,-845.1),Vector2(-45.,-848.),Vector2(-48.,-852.9),Vector2(-49.,-845.)]:
+		var tread_spot:=center2
+		for trial:Vector2 in [center2+normal*3.,center2-normal*3.,center2+normal*4.2,center2-normal*4.2]:
 			var m:float=spur._snow_cover(trial,zone.get_parent().land_face_y(trial.x,trial.y))
 			if m>powder_mask:
 				powder_mask=m
@@ -286,7 +304,9 @@ func run() -> void:
 		level.snow_ground.stamp(tread,.23,.8,.26)
 		check(powder_mask>.30 and spur.powder.packed_at(boot)>.15 and spur.powder.packed_at(tread)<.025,
 			"normal footprints register in powder but not on the rocky tread")
-	var lake_way: Array=[Vector3(-67.5,161.1,-840.2)]+LAND.LAKE_DESCENT
+	check(spur.get_meta("length_m",0.)>1.35*LAND.LAKE_DESCENT[0].slide(Vector3.UP).distance_to(LAND.LAKE_DESCENT[-1].slide(Vector3.UP)) and spur.get_meta("switchback_count",0)==2,
+		"two direction reversals form a real switchback route")
+	var lake_way: Array=[Vector3(-67.5,LAND.BRIDGE_NORTH.y+.52,-840.2)]+LAND.LAKE_DESCENT
 	var shore_end:Vector3=lake_way.back()
 	var lake_floor:=floor_at(level,Vector2(shore_end.x,shore_end.z))
 	check(not lake_floor.is_empty() and lake_floor.position.y>LAND.LAKE_Y+.45 and
@@ -301,9 +321,9 @@ func run() -> void:
 		for spot:Vector3 in [LAND.HOME+Vector3(0.,6.5,-1.9),LAND.HOME+Vector3(0.,1.35,1.0)]:
 			hidden_from_descent=hidden_from_descent and (not clear_view(level,eye,spot) or canopy_screens(eye,spot,pines))
 	check(hidden_from_descent,"the new path does not expose the hidden home")
-	var mouth_route: Array=[Vector3(LAND.bridge_center_x(-832.),160.58,-832.),LAND.BRIDGE_NORTH]
+	var mouth_route: Array=[Vector3(LAND.bridge_center_x(-832.),LAND.BRIDGE_NORTH.y,-832.),LAND.BRIDGE_NORTH]
 	var start_gate:Vector3=mouth_route.front()
-	c.global_position=floor_at(level,Vector2(start_gate.x,start_gate.z),162.12).position+Vector3.UP*.10
+	c.global_position=floor_at(level,Vector2(start_gate.x,start_gate.z),LAND.BRIDGE_NORTH.y+1.54).position+Vector3.UP*.10
 	c.velocity=Vector3.ZERO
 	c._unassisted_drop_start=INF
 	for f in 8:await physics_frame

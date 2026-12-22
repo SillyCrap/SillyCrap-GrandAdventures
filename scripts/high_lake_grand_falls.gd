@@ -102,7 +102,9 @@ func _impact() -> void:
 		mist.emission_box_extents=Vector3(3.0,.14,1.8)
 		mist.initial_velocity_min=.78
 		mist.initial_velocity_max=1.48
-	var drift:=WaterFx.splash(self,Vector3(-88.,155.35,-820.5),5.6,"water",BRIDGE_FACING,false)
+	# The feeder was raised eight metres. Attach the drifting mist above
+	# the new water surface rather than under the channel.
+	var drift:=WaterFx.splash(self,Vector3(-88.,LAND.TOE_Y+.30,-817.0),5.6,"water",BRIDGE_FACING,false)
 	drift.name="BridgewardMist"
 	# The drifting plume is a visual and audio cue, not a water collider.
 	for child:Node in drift.get_children():

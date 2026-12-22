@@ -308,7 +308,7 @@ static func _trail_wear(x:float,z:float)->float:
 	if old>0.0 and old<1.0:
 		var scuff:=sin(x*.17+z*.49)*.52+sin(x*.55-z*.23)*.34+sin(x*1.73+z*.88)*.14
 		worn=clampf(old-.11*sin(old*PI)+scuff*.19*sin(old*PI),0.0,1.0)
-	return maxf(worn,FORTRESS.path_ink(x,z))
+	return maxf(worn*(1.-HIGH_LAKE.retired_road_mask(Vector2(x,z))),FORTRESS.path_ink(x,z))
 
 
 func _mesh() -> Array:

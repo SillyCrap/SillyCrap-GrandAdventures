@@ -127,8 +127,16 @@ const SHOP := {
 	"flying": {"treat": "flight", "price": 2, "item": "A flying lesson", "pitch": "Flying lessons! Two gold. Watch and learn."},
 	"market_chestnut": {"treat":"warm","price":1,"item":"Candied chestnuts","pitch":"Candied chestnuts. Crunch like a snowshoe. One gold!"},
 	"market_slush": {"treat":"happy","price":1,"item":"Pine ice","pitch":"Pine ice! Green snow, not yellow. One gold."},
-	"market_tea": {"treat":"warm","price":1,"item":"Honey tea","pitch":"Hot honey tea. Still hot up here, somehow. One gold."},
+	"market_tea": {"treat":"warm","price":1,"item":"Honey hot cocoa","pitch":"Hot cocoa with a drizzle of honey. Thaws your whiskers for one gold!"},
 	"market_pickle": {"treat":"happy","price":2,"item":"Pickled mountain roots","pitch":"Two gold for pickled roots. They'll wake up your face."},
+	"market_fern": {"treat":"happy","price":1,"item":"Pocket fern","pitch":"One gold for a fern with more layers than my winter coat."},
+	"market_bells": {"treat":"market_chime","price":2,"item":"Trail bell","pitch":"Two gold. Give it a ring; the whole cliff will hear you."},
+	"market_wrap": {"treat":"warm","price":2,"item":"Wool trail wrap","pitch":"Two gold for a wrap. Can be worn as a scarf or a very confident belt."},
+	"market_lantern": {"treat":"market_glow","price":2,"item":"Pocket lantern","pitch":"Two gold. A little light for the road."},
+	"market_cider": {"treat":"warm","price":1,"item":"Hot ginger cider","pitch":"One gold for a cider. It'll warm up parts you didn't know were cold."},
+	"market_rice_cake": {"treat":"happy","price":2,"item":"Honey rice cake","pitch":"Hot honey rice cakes. The sticky bit is the point. Two gold."},
+	"market_map": {"treat":"happy","price":2,"item":"Pocket trail map","pitch":"Two gold for a pocket trail map. The doodle in the corner isn't to scale."},
+	"market_ceramic": {"treat":"warm","price":3,"item":"Warm glazed mug","pitch":"A warm glazed mug straight from the kiln. Three gold."},
 }
 ## Who sells what (and the sign over their shop).
 const SIGNS := {"milk": ["MILK BAR", Color(0.95, 0.95, 1.0)], "gloves": ["GLOVES", Color(0.25, 0.35, 0.85)],
@@ -490,15 +498,13 @@ func _high_lake_sellers() -> void:
 	var high=main.level.high
 	if high==null or not high.has_node("HighLakeAdventure/HighLakeSnowJungleShops"):return
 	var plan=load("res://scripts/high_lake_market_plan.gd")
-	var defs:=[["Tilly Fir","rat","rat","market_chestnut",1.05],
-		["Juniper","ram","ram","market_slush",1.11],["Mugsy","gomez","gomez","market_tea",1.21],
-		["Pipkin","walter","walter","market_pickle",1.01]]
+	var defs:Array=plan.VENDORS
 	for j in defs.size():
 		var index:int=plan.MARKET_SELLERS[j]
 		var spec:Array=defs[j]
-		var row:Array=plan.MARKET_ROWS[index]
+		var row:Array=plan.counter(index)
 		var at:Vector3=plan.seller(index)
-		at.y=maxf(at.y,high.land_face_y(at.x,at.z))+.135
+		at.y=plan.DECK_Y+.014
 		var merchant:=_add({"name":spec[0],"role":"keeper","model":spec[1],"voice":spec[2],"calls":spec[3],
 			"height":spec[4],"at":at,"face":float(row[1]),"roam":.18,"speed":.72,"vary":false})
 		merchant.collision_layer=0 # The four vendors don't pinch controller travel.
@@ -608,6 +614,13 @@ func _treat(kind: String, seller: Npc, who: Node3D, g) -> void:
 			var fx := get_tree().get_first_node_in_group("snowfx")
 			if fx:
 				fx.puff(who.global_position + Vector3.UP * 0.8, 0.3)
+		"market_chime":
+			seller.say("Now that's a proper trail bell.")
+			Anime.emote(who,"sparkle",1.4)
+			Sfx.play("bell",who.global_position,-12.0,.84)
+		"market_glow":
+			seller.say("Mind the wick. It gets excited.")
+			Anime.emote(who,"sparkle",2.6)
 		"song":
 			seller.start_guitar(14.0)
 		"flip":

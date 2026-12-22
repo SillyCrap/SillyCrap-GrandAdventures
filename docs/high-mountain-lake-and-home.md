@@ -65,18 +65,34 @@ water surface, and the bridge deck does not trigger splashes.
 The timber minecart trestle follows the lake-facing wall below the stone
 walkway. It leaves Cliffworks by a short transfer and runs through the
 timbered west bore. It emerges from a rock portal next to the arches and
-dives into a second rock portal on the far side. Both boarding platforms
+drops into a low cut under the existing south market hillside. The
+approach drops through an underground bend so the far siding cannot be
+seen straight through the opening. The north entrance remains carved into
+its existing mountain bank. Both boarding platforms
 are covered and separate from the pedestrian route. The view eases toward the
 falls only while an individual camera is on the moving wagon and idle;
 touch, stick or mouse input immediately takes priority.
 
-Each bridge approach has its own row of four storefronts, a stone sidewalk,
-two short connections to the road, and a snowy evergreen backdrop. The
+Each bridge approach has four storefronts, a winding stone sidewalk and a
+snowy mountain shoulder. Both rows sit on the bridge's 160.58 m deck
+datum. Flat connectors lead from the bridge towers to each row, while the
+remote approaches slope back to the original mountain roads. The
 fronts mix recessed lattice windows, deeper roof brackets, snowy eaves,
 varied upper storeys and chimneys. Lantern posts and irregular wind-packed
 drifts flank the path but stay out of the walking lane. Trail
-Treats, Slush Hut, Moss & Mugs and Cold Pickles have distinct keepers and
-wares. Buy with the existing interact button; the other shops are scenic.
+Treats, Slush Hut, Moss & Mugs and Cold Pickles each have a keeper, as do
+Frost & Frond, Snowbell Supply, Pine Post and The Sleepy Lantern. Each open
+counter has its own stock, gold price and purchase response. Moss & Mugs
+serves honey hot cocoa. Six walkers and couriers move at each end, and
+sixteen hanging paper lanterns frame both rows. Warm light spills only
+from a few lanterns at dusk. Footsteps pack the snow beside both sidewalks,
+but not the stone or the timber crossing decks.
+The terrain supports both market terraces. Textured, terrain-seated GLB
+outcrops break up the exposed cliff shelves on both sides, and scanned
+rock and relief textures are projected in world space rather than
+stretched across the rock faces.
+A narrow, curved sidewalk crosses two visible snowmelt rills on small
+wooden bridges; the rills disappear into stone drains downhill.
 The vendors do not collide with players on the street.
 
 `tests/high_lake_rail_qa.gd` checks the transfer, rider envelope and real

@@ -32,12 +32,15 @@ const SECRET_CUT_WINDOWS := [
 ]
 const CLEAR := Rect2(-256,-914,125,262)
 const FALLS := preload("res://scripts/high_lake_rail_plan.gd")
+const MARKET := preload("res://scripts/high_lake_market_plan.gd")
 const HALF := 3.32
 static var lines := {}
 static var cells := {}
 static var secret_cells := {}
 static var falls_cells := {}
 static var falls_cover_cells := {}
+static var falls_portal_cells := {}
+static var market_cells := {}
 
 
 static func line(knots: Array) -> PackedVector3Array:
@@ -64,28 +67,37 @@ static func line(knots: Array) -> PackedVector3Array:
 
 
 static func _index() -> void:
-	for route in [DESCENT,CLIFF,GLOOM,SECRET.WEST,SECRET.EAST,FALLS.ROCK,FALLS.TRACK]:
+	for route in [DESCENT,CLIFF,GLOOM,SECRET.WEST,SECRET.EAST,FALLS.ROCK,FALLS.TRACK,MARKET.PASSAGE]:
 		var bins := falls_cells if route==FALLS.ROCK else (falls_cover_cells if route==FALLS.TRACK else (secret_cells if route in [SECRET.WEST,SECRET.EAST] else cells))
+		if route==MARKET.PASSAGE:bins=market_cells
 		var points := line(route)
 		for i in points.size()-1:
 			var a := points[i]
 			var b := points[i+1]
-			if route==FALLS.TRACK and FALLS.is_open_bridge((a+b)*.50):
-				continue
+			var covered:bool=route!=FALLS.TRACK or not FALLS.is_open_bridge((a+b)*.50)
+			var approach:bool=route==FALLS.TRACK and _portal_bank(Vector2((a.x+b.x)*.5,(a.z+b.z)*.5))
+			if not covered and not approach:continue
 			var lo := Vector2i(floori((minf(a.x,b.x)-9.)/20.), floori((minf(a.z,b.z)-9.)/20.))
 			var hi := Vector2i(ceili((maxf(a.x,b.x)+9.)/20.),ceili((maxf(a.z,b.z)+9.)/20.))
 			for x in range(lo.x,hi.x):
 				for z in range(lo.y,hi.y):
 					var key := Vector2i(x,z)
-					if not bins.has(key):
-						bins[key] = []
-					bins[key].append([a,b])
+					if covered:
+						if not bins.has(key):bins[key]=[]
+						bins[key].append([a,b])
+					if approach:
+						if not falls_portal_cells.has(key):falls_portal_cells[key]=[]
+						falls_portal_cells[key].append([a,b])
 
 
 static func contains(p: Vector3, carving := false) -> bool:
 	if cells.is_empty():
 		_index()
 	var key := Vector2i(floori(p.x/20.),floori(p.z/20.))
+	if MARKET.PASSAGE_BOUNDS.has_point(Vector2(p.x,p.z)) and market_cells.has(key):
+		if _market_passage_air(market_cells[key],p,carving):return true
+	if carving and _portal_bank(Vector2(p.x,p.z)) and falls_portal_cells.has(key) and _portal_air(falls_portal_cells[key],p):
+		return true
 	if carving and falls_cells.has(key) and FALLS.CUT.has_point(Vector2(p.x,p.z)) and _contains_segments(falls_cells[key],p,carving,FALLS.PORTAL_RADIUS+.13):
 		return true
 	if not carving and not FALLS.is_open_bridge(p) and falls_cover_cells.has(key) and _contains_segments(falls_cover_cells[key],p,false,0.,3.18,4.28):
@@ -97,6 +109,53 @@ static func contains(p: Vector3, carving := false) -> bool:
 	if not carving and p.y>116. and (p.x< -196. or p.z< -889.):
 		return false
 	return cells.has(key) and _contains_segments(cells[key],p,carving)
+
+
+static func _market_passage_air(segments:Array,p:Vector3,carving:bool)->bool:
+	for pair:Array in segments:
+		var a:Vector3=pair[0]
+		var b:Vector3=pair[1]
+		var d:Vector3=(b-a).slide(Vector3.UP)
+		if d.length_squared()<.0001:continue
+		var t:float=(p-a).slide(Vector3.UP).dot(d)/d.length_squared()
+		# Correctly feather a threshold cut rather than losing four-metre
+		# triangles where the path enters/exits the sloping hillside.
+		var reach:float=.42/d.length()
+		if t< -reach or t>1.+reach:continue
+		var v:Vector3=p-a.lerp(b,clampf(t,0.,1.))
+		if v.y<(-.20 if carving else -.36) or v.y>(3.55 if carving else 3.35):continue
+		var width:=2.14 if carving else 1.75
+		if absf(v.x*v.x+v.z*v.z)<width*width:return true
+	return false
+
+
+static func _portal_bank(p:Vector2) -> bool:
+	for bounds:Rect2 in FALLS.PORTAL_CARVE:
+		if bounds.has_point(p):return true
+	return false
+
+
+static func _portal_air(segments:Array,p:Vector3) -> bool:
+	for pair:Array in segments:
+		var a:Vector3=pair[0]
+		var b:Vector3=pair[1]
+		var delta:=(b-a).slide(Vector3.UP)
+		if delta.length_squared()<.000001:continue
+		var ratio:=(p-a).slide(Vector3.UP).dot(delta)/delta.length_squared()
+		# Slightly overrun a boundary so the coarse terrain has no
+		# one-triangle curtain hanging across the masonry opening.
+		var end:float=.72/delta.length()
+		if ratio < -end or ratio > 1.+end:continue
+		var v:=p-a.lerp(b,clampf(ratio,0.,1.))
+		var y:float=v.y
+		if y<-.31 or y>4.05:continue
+		var radius:float=2.83*sqrt(maxf(.018,1.-pow(maxf(0.,y-.12)/4.10,2.)))
+		if p.z>-806.:
+			# Preserve the natural shoulders below and alongside this
+			# downhill adit; carve the wagon envelope, not a box-shaped hole.
+			radius*=lerpf(.68,.94,smoothstep(.06,1.54,y))
+		if v.slide(Vector3.UP).length_squared()<radius*radius:return true
+	return false
 
 
 static func _contains_segments(segments: Array,p: Vector3,carving: bool,cut_radius:float=HALF+.13,dry_radius:=5.3,dry_height:=6.4)->bool:
@@ -140,7 +199,9 @@ static func carve(high: Node3D, surface: Array) -> PackedFloat32Array:
 		var b := old[i+1]
 		var c := old[i+2]
 		if masked.has(a) or masked.has(b) or masked.has(c):
-			_refit(vertices[a],vertices[b],vertices[c],apron,3)
+			var mid:Vector3=(vertices[a]+vertices[b]+vertices[c])/3.
+			var precise:bool=(mid.z>-805. and _portal_bank(Vector2(mid.x,mid.z))) or MARKET.PASSAGE_BOUNDS.has_point(Vector2(mid.x,mid.z))
+			_refit(vertices[a],vertices[b],vertices[c],apron,4 if precise else 3)
 		else:
 			keep.append(a)
 			keep.append(b)
@@ -185,7 +246,7 @@ static func _refit(a: Vector3,b: Vector3,c: Vector3,faces: PackedVector3Array,de
 
 
 static func _can_cut(where: Vector2) -> bool:
-	if CLEAR.has_point(where) or FALLS.CUT.has_point(where) or ROYAL_PATH.MOUNTAIN_CUT.has_point(where):
+	if MARKET.PASSAGE_BOUNDS.has_point(where) or CLEAR.has_point(where) or FALLS.CUT.has_point(where) or _portal_bank(where) or ROYAL_PATH.MOUNTAIN_CUT.has_point(where):
 		return true
 	for region: Rect2 in SECRET_CUT_WINDOWS:
 		if region.has_point(where):
@@ -200,7 +261,11 @@ static func _near(mid: Vector3,r: float) -> bool:
 		_index()
 	var key := Vector2i(floori(mid.x/20.),floori(mid.z/20.))
 	var reach := pow(6.6+r,2)
-	for bins: Dictionary in [cells,secret_cells,falls_cells]:
+	if _portal_bank(Vector2(mid.x,mid.z)):
+		for pair:Array in falls_portal_cells.get(key,[]):
+			var a:Vector3=pair[0]
+			if mid.distance_squared_to(a+Vector3.UP*2.6)<reach:return true
+	for bins: Dictionary in [cells,secret_cells,falls_cells,market_cells]:
 		for pair in bins.get(key,[]):
 			var a: Vector3 = pair[0]
 			if mid.distance_squared_to(a+Vector3.UP*2.6)<reach:

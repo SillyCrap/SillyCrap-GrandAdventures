@@ -86,15 +86,47 @@ func run()->void:
 		if bore.contains(center+Vector3.UP*1.85)!=(tubes[i]==1):weather_errors+=1
 		if i%4==0:
 			var hit:=world.intersect_ray(PhysicsRayQueryParameters3D.create(center+Vector3.UP*2.5,center+Vector3.UP*5.25,1))
-			var rock:bool=not hit.is_empty() and hit.collider.name==&"EnclosedTunnelRock"
+			var rock:bool=not hit.is_empty() and hit.collider.name in [&"EnclosedTunnelRock",&"RockAroundMine",&"Ground"]
 			if tubes[i]==1:
 				if rock:roof_count+=1
-				else:roof_gap+=1
+				else:
+					roof_gap+=1
+					print("ROOF GAP near ",center," actual hit ",hit.get("collider"))
 			elif not rock:skylight_count+=1
 	check(tubes.size()==path.size()-1 and tubes[0]==1 and tubes[-1]==1 and covered>uncovered*3. and wrong_side==0,
 		"all other rail samples, including both loading platforms, run inside the tunnel")
 	check(mouths.size()==2 and absf(mouths[0].z-reveal.x)<2. and absf(mouths[1].z-reveal.y)<2.,
 		"two distinct stone mouths mark the short bridge-side reveal")
+	var mountain_cover:=0
+	var portals=load("res://scripts/high_lake_rail_plan.gd").PORTAL_MOUNTAIN
+	for form:Array in portals:
+		var mouth:Vector3=form[0]
+		var axis:Vector2=form[1]
+		var anchored:=0
+		for offset:Vector2 in [axis*2.7,axis*3.1+axis.orthogonal()*2.1,axis*3.1-axis.orthogonal()*2.1]:
+			var above:=mouth+Vector3(offset.x,0.,offset.y)
+			var roof:=world.intersect_ray(PhysicsRayQueryParameters3D.create(above+Vector3.UP*21.,above+Vector3.UP*4.75,1))
+			var actual:float=level.high.land_face_y(above.x,above.z)
+			var cover_type:="none" if roof.is_empty() else String(roof.collider.name)
+			print("MOUNTAIN COLLAR ",above," terrain crown ",actual," top hit ",cover_type)
+			# land_face_y is the authored triangle mesh fed straight into
+			# the native ground collider / its refined mine-cut faces.
+			if actual>mouth.y+4.83 and cover_type in ["Ground","RockAroundMine"]:
+				anchored+=1
+		if anchored>=2:mountain_cover+=1
+	check(mountain_cover==1,"the northern mouth is enclosed by the actual mountain heightfield")
+	var southern_mouth:Vector3=mouths[1]
+	var lowest:=INF
+	var buried:=0.
+	for i in range(path.size()-1):
+		var here:Vector3=path[i]
+		if here.z<-793. or here.x<-64. or here.x>-36. or here.y>LAND.BRIDGE_SOUTH.y-8.8:continue
+		lowest=minf(lowest,here.y)
+		if tubes[i]==1 and level.high.land_face_y(here.x,here.z)>here.y+4.55:
+			buried+=here.distance_to(path[i+1])
+	print("SOUTH DIVE mouth ",southern_mouth,", bottom ",lowest,", actual buried run ",buried)
+	check(southern_mouth.y<LAND.BRIDGE_SOUTH.y-7.2 and lowest<LAND.BRIDGE_SOUTH.y-10.6 and LAND.BRIDGE_SOUTH.y-lowest>10.5 and buried>19.,
+		"southbound cart descends under the real market terrain, not through a rock arch")
 	check(roof_count>=25 and roof_gap==0 and skylight_count>=5,"actual rock roofs cover the passage while the bridge trestle remains open to sky")
 	check(weather_errors==0,"weather treats the new tunnel as sheltered and the central trestle as outdoors")
 	var boards:PackedVector3Array=rail.get("boards")
@@ -104,6 +136,21 @@ func run()->void:
 		if not hit.is_empty() and hit.collider.name==&"LakeTrestleWalkSupports" and absf(hit.position.y-b.y)<.08:
 			board_floors+=1
 	check(board_floors==2,"both covered transfer and siding platforms have clear grounded boarding space")
+	# Compare the actual lake-facing boarding stop with the open reveal
+	# beneath the bridge. Scenic rays must terminate in earth, not a
+	# cosmetic black mask or a second visible collar at the terminal.
+	var shielded:=0
+	var attempts:=0
+	var landing:Vector3=path[-1]
+	for eye:Vector3 in [Vector3(1.5,195.3,-819.),Vector3(-10.,154.40,-803.),
+			Vector3(-8.,154.40,-780.),Vector3(27.,155.,-812.)]:
+		for mark:Vector3 in [landing+Vector3.UP*3.7,boards[1]+Vector3.UP*1.5,landing+Vector3.UP*.2]:
+			var hit:=world.intersect_ray(PhysicsRayQueryParameters3D.create(eye,mark,1))
+			attempts+=1
+			if not hit.is_empty() and hit.collider.name in [&"Ground",&"RockAroundMine"]:
+				shielded+=1
+			else:print("TERMINAL EXPOSED ",eye," facing ",mark," hit ",hit.get("collider"))
+	check(shielded==attempts,"the actual mountain hides the far-end terminal from the lake and overlook")
 	var public_obstacles:=0
 	for slope:Array in [LAND.SOUTH_STONE_APPROACH,LAND.NORTH_STONE_APPROACH]:
 		for i in 12:

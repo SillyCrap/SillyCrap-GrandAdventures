@@ -1216,7 +1216,16 @@ void fragment() {
 			smoothstep(.23,.69,cross_field*.73+(1.0-grit)*.27));
 		joint = mix(joint,broken*.83,fractured_exterior);
 	}
+	// The High Lake cirque is exposed folded stone, not regular quarried
+	// ashlar. Break up procedural horizontal/mineral grid lines on natural
+	// rock here, while leaving bridge masonry and other biomes unchanged.
+	float cirque= (marks ? 1.0 : 0.0)*smoothstep(-154.,-134.,wpos.x)*(1.-smoothstep(110.,134.,wpos.x))
+		*smoothstep(-887.,-870.,wpos.z)*(1.-smoothstep(-757.,-741.,wpos.z))*smoothstep(148.,155.,wpos.y);
 	float seam = max(joint.x,joint.y)*(1.-smoothstep(.08,.52,meters_per_pixel));
+	float winding_crack=abs(fract((strike.y+.48*crosscut.x+field*1.3+cross_field*.81)*.177)-.5);
+	float natural_joint=(1.-smoothstep(.011,.071,winding_crack))
+		*smoothstep(.34,.77,field*.69+cross_field*.31)*(1.-smoothstep(.23,1.35,meters_per_pixel));
+	seam=mix(seam,natural_joint*.36,cirque);
 	vec3 r = mix(rock,rock2,smoothstep(.15,.85,band));
 	r *= mix(1.,.73+grit*.40,steep);
 	float lee = dot(wnorm.xz,vec2(.74,.67));
@@ -1315,6 +1324,13 @@ void fragment() {
 	r = mix(r, r * vec3(0.78, 0.86, 0.62), lich * 0.6);
 	r *= 1.0-smoothstep(.62,.87,cross_field)*.26*steep;
 	r *= .88+grit*.21;
+	// Dapple the great bare faces with irregular erosion ribbons at the
+	// metre scale; stay continuous across the native mesh triangles.
+	float gully=vn(vec2(strike.x*.19,strike.y*.058)+vec2(6.4,7.8));
+	float strata_roll=vn(vec2(crosscut.x*.115,crosscut.y*.24)+vec2(3.1,5.2));
+	float broken_bed=smoothstep(.27,.77,gully*.66+strata_roll*.34);
+	r*=mix(vec3(1.),mix(vec3(.73,.78,.83),vec3(1.24,1.17,1.10),broken_bed),
+		cirque*smoothstep(.32,.77,steep)*(1.-lie)*.72);
 	// A few uneven broad wind-packed drifts, not a repeated sine ripple.
 	// Connected lee-side banks get a rounded shoulder and warmer thin crests.
 	vec2 dr = vec2(ground.x*.79+ground.y*.61,ground.y*.79-ground.x*.61);
@@ -1924,6 +1940,54 @@ void fragment() {
 		vec3 powder_edge = mix(vec3(.61,.63,.67),vec3(.78,.79,.81),vn(ground*1.28));
 		ALBEDO=mix(ALBEDO,powder_edge,mix_in);
 		ROUGHNESS=mix(ROUGHNESS,.96,mix_in);
+	}
+
+	// High Lake: a snow-covered alpine basin is not a uniformly white
+	// painted surface. Snow settles into lee pockets and the rocky toe
+	// exposes mineral deposits and meltwater streaks. Scope to the raised
+	// ravine only; preserve existing route paint, other biomes and geometry.
+	if (marks && wpos.x > -147.0 && wpos.x < 125.0 && wpos.z > -878.0 && wpos.z < -750.0 && wpos.y > 150.0) {
+		float lake_local = smoothstep(-147.0,-130.0,wpos.x)*(1.0-smoothstep(110.,125.,wpos.x))
+			*smoothstep(-878.,-866.,wpos.z)*(1.0-smoothstep(-763.,-750.,wpos.z));
+		float route_clear = 1.0-smoothstep(.13,.58,worn);
+		vec2 qlake=(ground-vec2(16.,-812.))/vec2(76.,47.);
+		float theta=atan(qlake.y,qlake.x);
+		float contour=1.0+.081*sin(theta*3.0+.58)+.065*cos(theta*5.0-1.6)+.040*sin(theta*9.0);
+		float radius=length(qlake)/contour;
+		float lee_fold=vn(dr*vec2(.13,.37)+vec2(5.7,8.6));
+		float granular=vn(dr*vec2(.61,1.17)+bank_noise*.7);
+		float break_up=.6*lee_fold+.4*granular;
+		float skim=1.0-smoothstep(.38,.72,face_up+lee_fold*.17);
+		float frost_bank=lake_local*route_clear*smoothstep(.26,.69,lie);
+		// Granular powder retains cool reflections rather than blue paint
+		// on every slope. Soft patches stay attached to their lee side.
+		float powder_tone=.91+.13*smoothstep(.25,.81,break_up);
+		ALBEDO=mix(ALBEDO,ALBEDO*vec3(powder_tone*1.014,powder_tone*1.005,powder_tone*.98),frost_bank*.83);
+		float waterline=smoothstep(.956,1.005,radius)*(1.0-smoothstep(1.09,1.17,radius));
+		waterline*=smoothstep(152.0,152.30,wpos.y)*(1.0-smoothstep(154.2,156.8,wpos.y));
+		float ashfree=1.0-smoothstep(.06,.36,burnt);
+		float wind_scour=frost_bank*skim*smoothstep(.61,.82,break_up)*.68;
+		float thaw_bank=waterline*lake_local*route_clear*ashfree*smoothstep(.30,.64,break_up);
+		float mineral_cover=clamp(max(wind_scour,thaw_bank),0.,.72);
+		if (mineral_cover>.006) {
+			vec2 pebble_uv=dr*vec2(.43,.61)+vec2(lee_fold*.25,granular*.29);
+			vec3 sediment=textureGrad(frost_tread_color,pebble_uv,dFdx(pebble_uv),dFdy(pebble_uv)).rgb;
+			float saturated=waterline*(1.0-smoothstep(152.45,154.05,wpos.y));
+			vec3 soil=sediment*mix(vec3(1.05,1.02,.94),vec3(.72,.79,.81),saturated);
+			float gravel=skim*smoothstep(.43,.78,granular);
+			vec3 stone=textureGrad(regional_rock_color,uvz,zx,zy).rgb*vec3(.85,.89,.91);
+			ALBEDO=mix(ALBEDO,mix(soil,stone,gravel),mineral_cover);
+			ROUGHNESS=mix(ROUGHNESS,mix(.91,.60,saturated),mineral_cover*.89);
+			SPECULAR=mix(SPECULAR,mix(.25,.36,saturated),mineral_cover*.82);
+			fresh_cover*=1.0-mineral_cover;
+			float near_pixels=1.0-smoothstep(.11,.54,meters_per_pixel);
+			if (near_pixels>.02) {
+				vec2 bump=textureGrad(frost_tread_normal,pebble_uv,dFdx(pebble_uv),dFdy(pebble_uv)).rg*2.0-1.0;
+				vec3 terrain_bump=vec3(.79*bump.x-.61*bump.y,0.,.61*bump.x+.79*bump.y);
+				terrain_bump-=wnorm*dot(wnorm,terrain_bump);
+				NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(terrain_bump,0.)).xyz*near_pixels*mineral_cover*.65);
+			}
+		}
 	}
 
 	// Surface-only highlight: exposed earth, thaw, ash and distant slopes

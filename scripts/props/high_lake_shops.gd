@@ -2,16 +2,17 @@ extends Node3D
 ## Curved open-front market rows, with load-bearing porches and native terrain sidewalks.
 ## Shop metadata supplies the seller anchors; the shops are not inventory vendors.
 const MATERIALS := preload("res://scripts/mats.gd")
-const BUILDINGS := preload("res://scripts/architecture.gd")
 ## [Pad position, yaw (local +Z is storefront), display sign, goods].
 const PLAN:=preload("res://scripts/high_lake_market_plan.gd")
 const MARKET_ROWS:=PLAN.MARKET_ROWS
-const MARKET_SELLERS:=PLAN.MARKET_SELLERS
+const LANTERN:=preload("res://scripts/props/lantern.gd")
+const DUSK:=preload("res://scripts/visual/dusk_spill.gd")
 const SELLER_LOCAL:=PLAN.SELLER_LOCAL
 const WALK_OFFSET:=PLAN.WALK_OFFSET
 var _batch := {}
 var _palette := {}
 var _roof_finish := {}
+var _roof_shell_colors := {}
 var _slate:Material
 var _plaster:Material
 var _glow_glass:Material
@@ -22,6 +23,13 @@ var _stone: Material
 var _leaf: Material
 var _snow: Material
 var _lit: Material
+var _display_kinds:PackedStringArray
+var _native_planters:Array[Transform3D]=[]
+static var _weft_normal:ImageTexture
+static var _weft_color:ImageTexture
+const DISPLAY_TYPES:=[&"fern_pots",&"chestnut_roasting",&"trail_bells",&"pine_ice",
+	&"honey_teapot",&"wrapped_wool",&"pickling_jars",&"paper_lanterns"]
+const LAMP_STOCK:=[0,2,4,6]
 
 func build(terrain) -> Node3D:
 	name="HighLakeSnowJungleShops"
@@ -39,35 +47,198 @@ func build(terrain) -> Node3D:
 	_glow_glass.emission_energy_multiplier=.37
 	for i in MARKET_ROWS.size():
 		_place(terrain,MARKET_ROWS[i],i)
+	for i in PLAN.POPUPS.size():
+		_popup(terrain,PLAN.counter(i+MARKET_ROWS.size()),i)
 	_frame=Transform3D.IDENTITY
 	_walk(terrain,0)
 	_walk(terrain,4)
 	_winding_joins(terrain)
+	add_child(load("res://scripts/props/high_lake_market_passage.gd").new().build(terrain))
+	add_child(load("res://scripts/props/high_lake_market_ledge.gd").new().build(terrain))
+	add_child(load("res://scripts/props/high_lake_market_architecture.gd").new().build(terrain))
 	for material: Material in _batch:
 		var mesh:=MeshInstance3D.new()
 		mesh.mesh=(_batch[material] as SurfaceTool).commit()
 		mesh.material_override=material
 		add_child(mesh)
 	_batch.clear()
+	_install_native_planters()
+	set_meta("distinct_counter_displays",_display_kinds)
+	set_meta("priced_counter_count",PLAN.PRICE.size())
 	return self
+
+func _popup(terrain,row:Array,index:int)->void:
+	var pad:Vector3=row[0]
+	_frame=Transform3D(Basis(Vector3.UP,float(row[1])),Vector3(pad.x,PLAN.DECK_Y,pad.z))
+	var awning:Color=[Color("#693d32"),Color("#396366"),Color("#4f5c37"),Color("#795d42")][index]
+	var binding:=_paint(Color("#d9b779"))
+	var clay:=_paint(Color("#577c72"))
+	var food:=_paint(Color("#c98d4b"))
+	var chalk:=_paint(Color("#d2c4a1"))
+	_box(Vector3(0.,-.13,.14),Vector3(2.07,.26,1.96),_wood)
+	_solid("HillsideBoothFloor",Vector3(0.,-.13,.14),Vector3(2.07,.26,1.96))
+	for x:float in [-.82,.82]:
+		for z:float in [-.61,.84]:
+			var p:=Vector3(x,0.,z)
+			var at:=_frame*p
+			var depth:float=maxf(.26,at.y-terrain.land_face_y(at.x,at.z)+.15)
+			_box(p-Vector3.UP*depth*.5,Vector3(.38,depth,.39),_slate)
+			var h:float=2.32-z*.10
+			_box(p+Vector3.UP*(h*.49),Vector3(.105,h,.11),_edge)
+	_box(Vector3(0.,2.286,.11),Vector3(2.32,.115,1.98),_wood,-.10)
+	_box(Vector3(0.,2.402,.09),Vector3(2.30,.043,1.81),_snow,-.10)
+	_fabric_hem(2.22,2.22,1.045,awning,index+8,.185)
+	for x:float in [-.91,.91]:
+		_bar(Vector3(x,2.08,.78),Vector3(x,2.31,1.04),.055,binding)
+	_box(Vector3(0.,1.84,-.565),Vector3(1.67,.26,.11),_edge)
+	_label(Vector3(0.,1.856,-.505),str(row[2]),.0090,Color("#edd6a6"))
+	_box(Vector3(0.,.43,.69),Vector3(1.82,.83,.37),_wood)
+	_box(Vector3(0.,.864,.69),Vector3(1.93,.084,.48),_edge)
+	_solid("HillsideBoothCounter",Vector3(0.,.44,.69),Vector3(1.82,.87,.39))
+	_label(Vector3(0.,.64,.903),str(row[3]),.0062,Color("#e4c999"))
+	_label(Vector3(0.,.40,.899),"%d GOLD"%PLAN.PRICE[index+8],.0072,Color("#efc879"))
+	_box(Vector3(.04,.89,.68),Vector3(1.16,.025,.34),binding)
+	match index:
+		0: # Copper cider kettles and a squat row of cups.
+			_pot(Vector3(-.47,1.021,.69),.18,.225,food,true)
+			for k in 4:_pot(Vector3(-.13+.18*k,.954,.70),.064,.126,clay,false)
+		1: # Honey cakes line two grill trays, including their browned edges.
+			for k in 5:
+				var p:=Vector3(-.64+.29*k,.923,.69)
+				_disc(p,.118,.037,food)
+				_disc(p+Vector3.UP*.021,.085,.016,binding)
+		2: # Folded directions, a large trail sheet and a tiny brass compass.
+			for k in 4:_box(Vector3(-.53+.29*k,.933,.695),Vector3(.23,.04,.28),chalk,.06*sin(k))
+			_disc(Vector3(.61,.956,.69),.083,.038,binding)
+		3: # Porcelain and celadon mugs don't need a new heavy house mesh.
+			for k in 5:
+				var p:=Vector3(-.58+.28*k,.996,.69)
+				_pot(p,.083,.16,clay if k%2 else chalk,false)
+				_bar(p+Vector3(.067,.04,0.),p+Vector3(.12,.015,0.),.024,clay)
+				_bar(p+Vector3(.12,.015,0.),p+Vector3(.067,-.035,0.),.024,clay)
+	var lamp:=LANTERN.new().build(_frame*Vector3(.88,2.263,1.039),.23,index in [0,3])
+	lamp.name="WorkingBoothPaperLantern%d"%index
+	lamp.scale=Vector3.ONE*.49
+	add_child(lamp)
+	if lamp.lamp:
+		lamp.lamp.shadow_enabled=false
+		lamp.lamp.omni_range=4.7
+		DUSK.tag(lamp.lamp,.085,.72,3.6)
+	_display_kinds.append(str([&"cider_kettles",&"griddled_rice_cakes",&"trail_map_folds",&"kiln_glazed_mugs"][index]))
+
+func _cloth_finish(tint:Color)->StandardMaterial3D:
+	if _palette.has("cloth_"+tint.to_html()):return _palette["cloth_"+tint.to_html()]
+	if _weft_normal==null:_woven_maps()
+	var fabric:=StandardMaterial3D.new()
+	fabric.albedo_texture=_weft_color
+	fabric.normal_texture=_weft_normal
+	fabric.normal_enabled=true
+	fabric.albedo_color=tint
+	fabric.roughness=.96
+	fabric.normal_scale=.72
+	fabric.cull_mode=BaseMaterial3D.CULL_DISABLED
+	_palette["cloth_"+tint.to_html()]=fabric
+	return fabric
+
+static func _woven_maps()->void:
+	# One small shared diffuse/normal pair, not a wood texture tinted
+	# to pass as cloth. Warp and weft take alternating crossings.
+	const SIZE:=64
+	var albedo:=Image.create(SIZE,SIZE,false,Image.FORMAT_RGBA8)
+	var high:=Image.create(SIZE,SIZE,false,Image.FORMAT_RGBA8)
+	for y in SIZE:
+		for x in SIZE:
+			var u:=float(x)*TAU/8.
+			var v:=float(y)*TAU/8.
+			var wax:=pow(.5+.5*cos(u),2.0)
+			var weft:=pow(.5+.5*cos(v),2.0)
+			var across:float=.63 if (floori(float(x)/8.0)+floori(float(y)/8.0))%2==0 else .37
+			var h:float=lerpf(wax,weft,across)*.72+.28*maxf(wax,weft)
+			var dye:=.68+.29*h+.018*sin(u*3.4+v*5.3)
+			albedo.set_pixel(x,y,Color(dye,dye,dye))
+			high.set_pixel(x,y,Color(h,h,h))
+	high.bump_map_to_normal_map(2.0)
+	high.generate_mipmaps()
+	albedo.generate_mipmaps()
+	_weft_normal=ImageTexture.create_from_image(high)
+	_weft_color=ImageTexture.create_from_image(albedo)
+
+func _fabric_hem(width:float,height:float,z:float,color:Color,seed_:int,drop:float)->void:
+	var cloth:=SurfaceTool.new()
+	cloth.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const S:=22
+	const H:=4
+	var pts:=PackedVector3Array()
+	for i in range(S+1):
+		var u:=float(i)/S
+		for j in range(H+1):
+			var t:=float(j)/H
+			var length:=drop*(.92+.18*sin(u*TAU*4.+float(seed_)*.38)+.085*sin(u*TAU*9.))
+			var hang:=Vector3((u-.5)*width,height-length*t,z+.05*sin(u*TAU*5.+seed_)*t+.035*t*t)
+			pts.append(hang)
+	for i in S:
+		for j in H:
+			var k:=i*(H+1)+j
+			for idx in [k,k+1,k+H+1,k+1,k+H+2,k+H+1]:
+				cloth.set_uv(Vector2(float(floori(float(idx)/(H+1)))*.5,float(idx%(H+1))*.43))
+				cloth.add_vertex(pts[idx])
+	cloth.generate_normals()
+	_append(cloth.commit(),_cloth_finish(color),Transform3D.IDENTITY)
+	var edge:=_cloth_finish(color.lightened(.22))
+	for i in range(0,S,2):
+		var p:=pts[i*(H+1)+H]
+		var q:=pts[(i+1)*(H+1)+H]
+		_bar(p,q,.012,edge)
 
 func _place(terrain,row:Array,index:int)->void:
 	var pad:Vector3=row[0]
 	var yaw:float=row[1]
 	var north:=index>=4
-	var actual:float=terrain.land_face_y(pad.x,pad.z)
-	var floor_y:float=maxf(pad.y,actual)+.12
+	var floor_y:float=PLAN.DECK_Y
 	_frame=Transform3D(Basis(Vector3.UP,yaw),Vector3(pad.x,floor_y,pad.z))
 	var w:float=[4.21,4.45,3.78,4.65,4.95,4.05,4.30,4.1][index]
 	var d:float=[3.28,3.18,3.47,3.21,3.45,3.56,3.07,3.32][index]
 	# Planks on four load-bearing stone footings, each fitted to the grade.
 	_box(Vector3(0.,-.17,.35),Vector3(w+.52,.34,d+1.42),_wood)
 	_solid("ShopPorch",Vector3(0.,-.17,.35),Vector3(w+.52,.34,d+1.42))
+	# Frost & Frond sits on the outside of the hillside bend. Retain the
+	# lower public road and build a real closed masonry bearing beneath the
+	# shop, rather than raising the entire terrain cell into the road.
+	if index==0:
+		var bottom:=floor_y-.38
+		for x:float in [-1.95,0.,1.95]:
+			for z:float in [-1.35,.25,1.85]:
+				var foot:=_frame*Vector3(x,0.,z)
+				bottom=minf(bottom,terrain.land_face_y(foot.x,foot.z)-.22)
+		var rise:=floor_y-.33-bottom
+		var size:=Vector3(w-.16,rise,d+.02)
+		var center:=Vector3(0.,-.33-rise*.5,.25)
+		_box(center,size,_slate)
+		_solid("FrostFrondMasonryBearing",center,size)
+		for course in range(1,ceili(rise/.54)):
+			var y:float=-.33-float(course)*.54
+			_box(Vector3(0.,y,.25),Vector3(size.x+.035,.026,size.z+.035),_stone)
 	for x:float in [-1.9,1.9]:
 		for z:float in [-1.24,1.88]:
 			var at:=_frame*Vector3(x,0.,z)
 			var depth:float=maxf(.36,floor_y-terrain.land_face_y(at.x,at.z)+.10)
 			_box(Vector3(x,-.22-depth*.5,z),Vector3(.53,depth,.66),_stone)
+	# On the high north bench the exposed porch lip needs a real bearing,
+	# not a floating edge in front of the old cut above the mine.
+	if north:
+		_box(Vector3(0.,-.29,2.19),Vector3(w+.48,.34,.46),_slate)
+		for k in 5:
+			var x:float=(k-2)*(w-.45)*.23
+			var z:=2.19
+			var foot:=_frame*Vector3(x,0.,z)
+			var bottom:float=terrain.land_face_y(foot.x,foot.z)
+			var rise:=floor_y-bottom-.20
+			if rise<.29:continue
+			if load("res://scripts/high_lake_landform.gd").sample(Vector2(foot.x,foot.z),
+				load("res://scripts/high_lake_rail_plan.gd").OPEN).x<3.3:continue
+			_box(Vector3(x,-.27-rise*.5,z),Vector3(.66,rise+.13,.57),_slate)
+			for course in range(1,ceili(rise/.49)):
+				_box(Vector3(x,-.27-course*.49,z+.292),Vector3(.66,.023,.026),_stone)
 	for j in 3:
 		var z:=2.43+.25*j
 		var at:=_frame*Vector3(0.,0.,z)
@@ -91,13 +262,10 @@ func _place(terrain,row:Array,index:int)->void:
 	_box(Vector3(0.,.92,1.19),Vector3(w-.65,.13,.81),_edge)
 	_solid("ServiceCounter",Vector3(0.,.48,1.18),Vector3(w-.66,.96,.76))
 	_shop_crown(w,d,index)
-	var cloth:=_paint(Color(["#50736d","#a76c36","#7e4830","#365e53","#a45931","#b69c66","#755246","#6b7a56"][index]))
+	var cloth:=Color(["#50736d","#a76c36","#7e4830","#365e53","#a45931","#b69c66","#755246","#6b7a56"][index])
 	if index in [1,3,5,6]:
-		_box(Vector3(0.,2.41,2.00),Vector3(w-.24,.076,1.18),cloth,-.16)
-		for k in 8:
-			var x:float=(k-3.5)*(w-.24)/8.
-			var hem:float=.145+.052*cos(k*1.17+index)
-			_box(Vector3(x,2.34-hem*.5,2.57+.018*sin(k*.88)),Vector3((w-.24)/8.-.02,hem,.059),cloth)
+		_box(Vector3(0.,2.41,2.00),Vector3(w-.24,.062,1.18),_cloth_finish(cloth),-.16)
+		_fabric_hem(w-.25,2.375,2.57,cloth,index,.225)
 	else:
 		# Projecting, tiled lower canopy: supported by stepped timber brackets.
 		_roof(Vector3(.0,2.28,2.12),w-.30,.95,.26,.17,"green" if index%2==0 else "grey")
@@ -113,8 +281,8 @@ func _place(terrain,row:Array,index:int)->void:
 	_box(Vector3(1.55,1.23,1.59),Vector3(.71,.70,.12),_edge)
 	var goods:String=row[3]
 	_label(Vector3(1.55,1.23,1.66),goods.replace(" ","\n"),.0037,Color("#ffdc9a"))
-	_lantern(Vector3(-w*.42,2.01,2.46),index in MARKET_SELLERS)
-	_lantern(Vector3(w*.42,2.08,2.46),false)
+	_lantern(Vector3(-w*.42,2.79,2.38),index in LAMP_STOCK,index)
+	_lantern(Vector3(w*.42,2.72,2.38),false,index+8)
 	var colors: Array[Material]=[_paint(Color("#9c612f")),_paint(Color("#b87947")),_paint(Color("#567964")),_paint(Color("#cfb06a"))]
 	# Distinct warm, cluttered counter silhouettes plus a back-wall product rack.
 	for shelf in 3:
@@ -128,80 +296,208 @@ func _place(terrain,row:Array,index:int)->void:
 				_box(Vector3(x,y+.06+h*.5,rear+.31),Vector3(.20,h,.20),m)
 			else:
 				_pot(Vector3(x,y+.06+h*.5,rear+.31),.10,h,m,true)
-	for i in 5:
-		var x:=float(i)*.40-1.3
-		var tray:=Vector3(x,1.09,1.19)
-		match index:
-			0:
-				_pot(tray,.11,.16,colors[1],false)
-				_boughs(tray+Vector3.UP*.08,.30+.06*i,false)
-			1:
-				_box(tray,Vector3(.28,.15,.28),colors[0])
-				for j in 3:
-					_pot(tray+Vector3((j-1)*.057,.11,.02),.034,.076,colors[(i+1)%4],false)
-			2:
-				_pot(tray,.13,.16,colors[3],false)
-				_pot(tray+Vector3.UP*.12,.026,.098,_edge,false)
-			3:
-				_pot(tray,.12,.17,colors[(i+1)%4],true)
-				_box(tray+Vector3.UP*.17,Vector3(.045,.17,.04),_wood,.28)
-			4:
-				_pot(tray,.15,.21,colors[i%4],false)
-				_box(tray+Vector3(.14,.015,0.),Vector3(.103,.10,.060),colors[i%4])
-			5:
-				_box(tray,Vector3(.27,.13,.27),colors[i%4],.10)
-				_box(tray+Vector3.UP*.079,Vector3(.27,.032,.27),colors[(i+1)%4],-.15)
-			6:
-				_pot(tray,.13,.19,colors[(i+2)%4],true)
-			7:
-				_pot(tray,.108,.20,_lit,false)
-				_pot(tray+Vector3.UP*.12,.071,.047,_edge,false)
-	# Local planted pots and tiered broad evergreens frame the windows without
-	# putting any collision in the trail. Snow clings above the darker foliage.
+	_counter_display(index,w)
+	_box(Vector3(-1.22,.74,1.577),Vector3(.69,.24,.027),_edge)
+	_label(Vector3(-1.22,.74,1.597),"%d GOLD"%PLAN.PRICE[index],.00345,Color("#fff0c9"))
+	# Use the original textured snowy nursery mesh, not the old flat
+	# polygon boughs. Keep the garden pots on the house margins and
+	# rely on the separately surveyed native groves for tall trees.
 	for side:float in [-1.,1.]:
 		for j in 2:
 			var base:=Vector3(side*(w*.5+.39),.19,1.70-j*2.49)
-			_pot(base,.29,.39,colors[(j+2)%4],false)
-			_boughs(base+Vector3.UP*.18,.97+j*.47,north)
-		_boughs(Vector3(side*(w*.5+.27),2.32,.26),.77,north)
-		for j in 5:
-			var at:=Vector3(side*(w*.5+.32),1.61-j*.23,1.12+.14*sin(j*1.13))
-			_leaf_blade(at,.38+.04*j,side*.28+j*.44,j%3==0)
+			_planter(base,.29,.39,Color("#697d69") if (index+j)%3==0 else Color("#986849"))
+			_native_pot_plant(base+Vector3.UP*.182,.72+j*.22,side*.65+index*.42+j*.9)
 
-	# An evergreen layer over the eaves gives these shops their own little
-	# woodland canopy; keep trunks behind the porch and branches off the road.
-	var grove_side:= -1.0 if north else 1.0
-	for k in 2:
-		var p:=Vector3(grove_side*(3.38-k*.44),0.,-1.27-k*.91)
-		var world:=_frame*p
-		p.y=terrain.land_face_y(world.x,world.z)-world.y
-		_boughs(p,3.85-k*.51,k%2==0)
-		for limb in 4:
-			var q:=p+Vector3(-grove_side*(.21+.27*limb),2.87+.20*sin(limb*.75),.14+.35*limb)
-			_leaf_blade(q,1.38-.12*limb,limb*.86,limb%2==0)
+func _planter(at:Vector3,radius:float,height:float,tint:Color)->void:
+	var clay:=MATERIALS.snowy(MATERIALS.plaster_texture(),2.0,.05,tint,false,.78,.27)
+	var rim:=MATERIALS.snowy(MATERIALS.plaster_texture(),2.8,.06,tint.lightened(.16),false,.70,.23)
+	var shape:=CylinderMesh.new()
+	shape.top_radius=radius
+	shape.bottom_radius=radius*.72
+	shape.height=height
+	shape.radial_segments=24
+	shape.rings=2
+	_append(shape,clay,Transform3D(Basis.IDENTITY,at))
+	var top:=CylinderMesh.new()
+	top.top_radius=radius*1.045
+	top.bottom_radius=radius*1.025
+	top.height=.05
+	top.radial_segments=24
+	_append(top,rim,Transform3D(Basis.IDENTITY,at+Vector3.UP*(height*.48)))
+	var foot:=CylinderMesh.new()
+	foot.top_radius=radius*.81
+	foot.bottom_radius=radius*.77
+	foot.height=.055
+	foot.radial_segments=24
+	_append(foot,rim,Transform3D(Basis.IDENTITY,at-Vector3.UP*(height*.44)))
+
+func _native_pot_plant(at:Vector3,height:float,yaw:float)->void:
+	var asset:Array=Terrain.kit_mesh("bush_snow")
+	if asset.is_empty():
+		_boughs(at,height,false)
+		return
+	var mesh:Mesh=asset[0]
+	var box:=mesh.get_aabb()
+	var sy:=height/box.size.y
+	var spread:=minf(sy,.59/maxf(box.size.x,box.size.z))
+	var xf:=Basis(Vector3.UP,yaw).scaled(Vector3(spread,sy,spread))
+	_native_planters.append(_frame*Transform3D(xf,at-Vector3.UP*box.position.y*sy))
+
+func _install_native_planters()->void:
+	var asset:Array=Terrain.kit_mesh("bush_snow")
+	if asset.is_empty() or _native_planters.is_empty():return
+	var multi:=MultiMesh.new()
+	multi.transform_format=MultiMesh.TRANSFORM_3D
+	multi.mesh=asset[0]
+	multi.instance_count=_native_planters.size()
+	for i in _native_planters.size():multi.set_instance_transform(i,_native_planters[i])
+	var node:=MultiMeshInstance3D.new()
+	node.name="TexturedWinterNurseryPots"
+	node.multimesh=multi
+	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	set_meta("textured_nursery_pots",_native_planters.size())
+
+## Silhouettes read first at walking distance: trays, lanterns, knobs,
+## and a clear gap in front of the seller. All stock is cosmetic.
+func _counter_display(shop:int,w:float)->void:
+	_display_kinds.append(String(DISPLAY_TYPES[shop]))
+	var clay:=_paint(Color("#a75d43"))
+	var brass:=_paint(Color("#b58d48"))
+	var oxblood:=_paint(Color("#793533"))
+	var enameled:=_paint(Color("#537f72"))
+	var porcelain:=_paint(Color("#ded8b7"))
+	var charcoal:=_paint(Color("#404548"))
+	var basket:=_paint(Color("#9d744c"))
+	var ledger:=_paint(Color("#bd8d52"))
+	var left:float=-w*.30
+	var right:float=w*.30
+	# A folded runner tucked fully on the worktop; leave both porch and counter collision unchanged.
+	_box(Vector3(-.43,.995,1.23),Vector3(.67,.025,.60),oxblood if shop%2==0 else enameled)
+	match shop:
+		0: # Frost & Frond: a nursery shelf, not a generic jar display.
+			for i in 4:
+				var at:=Vector3(left+i*.39,1.10,1.25)
+				_pot(at,.157,.21,clay,false)
+				_disc(at+Vector3.UP*.109,.139,.018,_edge)
+				_boughs(at+Vector3.UP*.11,.27+.14*sin(i*1.2+.4),false)
+				for leaf in 4:
+					var bend:=TAU*float(leaf)/4.+i*.66
+					_leaf_blade(at+Vector3(sin(bend)*.09,.16,cos(bend)*.09),.30,bend,leaf==1)
+			_box(Vector3(right,1.06,1.21),Vector3(.48,.13,.42),basket)
+			_boughs(Vector3(right,1.11,1.21),.29,false)
+		1: # Chestnuts: a black iron roaster and a shallow heap of nuts.
+			var pan:=Vector3(left+.12,1.10,1.21)
+			_disc(pan,.31,.16,charcoal)
+			_radial(pan+Vector3.UP*.083,.29,.245,.060,charcoal)
+			_box(pan+Vector3(-.38,.03,0.),Vector3(.23,.068,.064),_edge)
+			for k in 13:
+				var a:=float(k)*2.4
+				var r:=sqrt(float(k)/13.)*.21
+				_orb(pan+Vector3(cos(a)*r,.098+absf(sin(k*.7))*.048,sin(a)*r),
+					Vector3(.073,.059,.067),[clay,basket,_edge][k%3])
+			for k in 3:
+				var bag:=Vector3(right-.16+float(k)*.18,1.073,1.24)
+				_radial(bag,.067,.084,.16,ledger)
+				_radial(bag+Vector3.UP*.083,.074,.027,.036,porcelain)
+		2: # Three cast bells on a small wooden display frame.
+			for x in [left-.09,right+.12]:_box(Vector3(x,1.36,1.16),Vector3(.073,.76,.076),_edge)
+			_box(Vector3(.04,1.72,1.16),Vector3(w*.64,.079,.09),_wood)
+			for k in 4:
+				var q:=Vector3(-.73+k*.48,1.47+sin(k*.93)*.045,1.16)
+				var r:=.105+.021*k
+				_disc(q+Vector3.UP*.176,.022,.18,charcoal)
+				_radial(q,r,.056,.23,brass)
+				_disc(q-Vector3.UP*.11,r*1.05,.042,brass)
+				_orb(q-Vector3.UP*.154,Vector3(.037,.043,.037),charcoal)
+		3: # Pine ice: a mound of shaved ice in a wooden tub, with two scoops ready.
+			var tub:=Vector3(left+.06,1.117,1.23)
+			_radial(tub,.28,.31,.24,basket)
+			_disc(tub+Vector3.UP*.09,.305,.039,brass)
+			for k in 7:
+				var at:=tub+Vector3((k%3-1)*.135,.147+sin(k*2.37)*.021,(k/3.-.8)*.127)
+				_orb(at,Vector3(.136,.119,.128),porcelain if k%3==0 else enameled)
+			_box(Vector3(right,1.15,1.22),Vector3(.063,.29,.065),_wood,-.63)
+			_orb(Vector3(right,1.24,1.08),Vector3(.094,.055,.114),brass)
+		4: # Honey tea: rounded kettle, bamboo handle and a pair of saucers.
+			var kettle:=Vector3(left+.09,1.22,1.18)
+			_orb(kettle,Vector3(.29,.228,.252),enameled)
+			_disc(kettle+Vector3.UP*.206,.178,.062,enameled)
+			_orb(kettle+Vector3.UP*.25,Vector3(.045,.045,.045),brass)
+			_bar(kettle+Vector3(.20,-.02,0.),kettle+Vector3(.43,.113,.022),.077,enameled)
+			_bar(kettle+Vector3(.40,.091,.021),kettle+Vector3(.52,.139,.069),.049,enameled)
+			var high:=kettle+Vector3.UP*.38
+			_bar(kettle+Vector3(-.16,.07,0.),high+Vector3.LEFT*.12,.031,basket)
+			_bar(high+Vector3.LEFT*.12,high+Vector3.RIGHT*.12,.031,basket)
+			_bar(high+Vector3.RIGHT*.12,kettle+Vector3(.16,.09,0.),.031,basket)
+			for k in 3:
+				var at:=Vector3(right-.24+k*.19,1.029,1.31-.09*(k%2))
+				_disc(at,.097,.026,porcelain)
+				_radial(at+Vector3.UP*.059,.047,.068,.091,porcelain)
+				_disc(at+Vector3.UP*.102,.059,.011,brass)
+		5: # Dyed wool folded with deliberately uneven edges and a tied roll.
+			var wool:=_paint(Color("#6d828d"))
+			for i in 4:
+				var at:=Vector3(left+.16*sin(i*.64),1.038+i*.076,1.22-.019*i)
+				_box(at,Vector3(.58-.05*i,.079,.36),[wool,oxblood,enameled][i%3],.052*cos(i))
+				_box(at+Vector3(.14,.002,.0),Vector3(.036,.086,.365),porcelain,.052*cos(i))
+			for k in 2:
+				var at:=Vector3(right-.18+k*.26,1.081,1.22)
+				_orb(at,Vector3(.13,.091,.229),wool)
+				_box(at+Vector3(.005,.075,0.),Vector3(.21,.035,.045),ledger)
+		6: # Pickled roots: crock lids, fabric seals and a cut-root tasting board.
+			var lidcloth:=_paint(Color("#b4a67a"))
+			for k in 4:
+				var at:=Vector3(left+k*.355,1.16,1.19+.058*(k%2))
+				_orb(at,Vector3(.156,.163+.025*(k%2),.145),[enameled,clay,porcelain][k%3])
+				_radial(at+Vector3.UP*.16,.111,.13,.061,lidcloth)
+				_disc(at+Vector3.UP*.133,.117,.025,brass)
+				_box(at+Vector3(.0,-.006,.135),Vector3(.104,.075,.012),ledger,.1)
+			var board:=Vector3(right,1.022,1.23)
+			_box(board,Vector3(.34,.054,.34),_wood)
+			for k in 4:
+				_orb(board+Vector3(-.11+k*.069,.050,sin(k*2.1)*.092),Vector3(.049,.026,.042),clay)
+		7: # Lantern repair: two belly lanterns and a row of dry paper shades.
+			for k in 2:
+				var q:=Vector3(left+k*.48,1.275+.045*k,1.16)
+				_orb(q,Vector3(.177,.245,.176),_lit)
+				_disc(q+Vector3.UP*.232,.093,.043,_edge)
+				_disc(q-Vector3.UP*.225,.10,.045,_edge)
+				_bar(q+Vector3.UP*.26,q+Vector3.UP*.34,.020,brass)
+			for k in 3:
+				_radial(Vector3(right,1.061+k*.061,1.27),.214,.176,.061,porcelain)
+
+func _disc(at:Vector3,r:float,h:float,mat:Material)->void:
+	_radial(at,r,r,h,mat)
+
+func _radial(at:Vector3,bottom:float,top:float,h:float,mat:Material)->void:
+	var shape:=CylinderMesh.new()
+	shape.bottom_radius=bottom
+	shape.top_radius=top
+	shape.height=h
+	shape.radial_segments=14
+	shape.rings=0
+	_append(shape,mat,Transform3D(Basis.IDENTITY,at))
+
+func _orb(at:Vector3,scale:Vector3,mat:Material)->void:
+	var shape:=SphereMesh.new()
+	shape.radius=1.
+	shape.height=2.
+	shape.radial_segments=12
+	shape.rings=6
+	_append(shape,mat,Transform3D(Basis.IDENTITY.scaled(scale),at))
+
+func _bar(a:Vector3,b:Vector3,r:float,mat:Material)->void:
+	var shape:=BoxMesh.new()
+	shape.size=Vector3(r*2.,r*2.,a.distance_to(b))
+	_append(shape,mat,Transform3D(Basis.looking_at(b-a,Vector3.BACK if absf((b-a).normalized().dot(Vector3.RIGHT))>.94 else Vector3.RIGHT),(a+b)*.5))
 
 ## The stone sidewalk winds past the entries independently of the main trail.
 ## Every vertex follows the native height field. No new collision steps.
-func _walk(terrain,first:int)->void:
-	var points:Array[Vector3]=[]
-	for i in range(first,first+4):
-		var r:Array=MARKET_ROWS[i]
-		var at:Vector3=r[0]
-		var f:=Basis(Vector3.UP,float(r[1]))*Vector3.BACK
-		points.append(at+f*WALK_OFFSET)
-	# Extend past the first and last front so the ribbon tapers into snow.
-	points.push_front(points[0]+(points[0]-points[1]).normalized()*2.25)
-	points.append(points[-1]+(points[-1]-points[-2]).normalized()*2.25)
-	var centerline:Array[Vector3]=[]
-	for k in range(points.size()-1):
-		var a:=points[maxi(0,k-1)]
-		var b:=points[k]
-		var c:=points[k+1]
-		var d:=points[mini(k+2,points.size()-1)]
-		var n:=ceili(b.distance_to(c)/.58)
-		for j in n:
-			centerline.append(b.cubic_interpolate(c,a,d,float(j)/n))
-	centerline.append(points[-1])
+func _walk(_terrain,first:int)->void:
+	var centerline:=PLAN.sidewalk(first)
+	centerline.push_front(centerline[0]+(centerline[0]-centerline[1]).normalized()*2.25)
+	centerline.append(centerline[-1]+(centerline[-1]-centerline[-2]).normalized()*2.25)
 	var walk:=SurfaceTool.new()
 	walk.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var vertices:=PackedVector3Array()
@@ -212,13 +508,17 @@ func _walk(terrain,first:int)->void:
 		var taper:=smoothstep(0.,3.,minf(i,centerline.size()-1-i))
 		for j in 5:
 			var at:=Vector2(p.x,p.z)+edge*(float(j-2)*.48*(taper*.88+.12)+.04*cos(float(i)*.51+j))
-			var h:float=terrain.land_face_y(at.x,at.y)
-			vertices.append(Vector3(at.x,h+.037,at.y))
+			vertices.append(Vector3(at.x,PLAN.DECK_Y+.014,at.y))
+	var stone_faces:=PackedVector3Array()
 	for i in range(centerline.size()-1):
+		var timber_surface:bool=first==4 and PLAN.water_crossings().any(func(c:Vector3)->bool:
+			return centerline[i].lerp(centerline[i+1],.5).slide(Vector3.UP).distance_to(c.slide(Vector3.UP))<.76)
 		for j in 4:
 			var k:=i*5+j
 			for index in [k,k+1,k+5,k+1,k+6,k+5]:
 				var p:=vertices[index]
+				stone_faces.append(p)
+				if timber_surface:continue
 				walk.set_uv(Vector2(p.x,p.z)*.57)
 				walk.add_vertex(p)
 	walk.generate_normals()
@@ -228,6 +528,14 @@ func _walk(terrain,first:int)->void:
 	mi.material_override=MATERIALS.snowy(MATERIALS.stone_texture(),.68,.28,Color("#c9b7a4"),true,.87,1.11)
 	mi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+	var body:=StaticBody3D.new()
+	body.name="NorthMarketPaving" if first==4 else "SouthMarketPaving"
+	var collision:=CollisionShape3D.new()
+	var shape:=ConcavePolygonShape3D.new()
+	shape.set_faces(stone_faces)
+	collision.shape=shape
+	body.add_child(collision)
+	add_child(body)
 
 func _winding_joins(terrain) -> void:
 	var mat:=MATERIALS.snowy(MATERIALS.stone_texture(),.62,.31,Color("#c6b8a6"),true,.88,.98)
@@ -241,7 +549,7 @@ func _winding_joins(terrain) -> void:
 			var a:Vector3=route[maxi(0,j-1)]
 			var b:Vector3=route[mini(route.size()-1,j+1)]
 			var near:float=terrain.land_face_y(knot.x,knot.z)
-			if j==0 or j==route.size()-1:
+			if (j==0 or j==route.size()-1) and not is_equal_approx(knot.y,PLAN.DECK_Y):
 				knot.y=clampf(near,knot.y-.10,knot.y+.10)+.009
 			var side:Vector3=(b-a).slide(Vector3.UP).normalized().cross(Vector3.UP)
 			sides.append(knot-side*1.33)
@@ -359,20 +667,61 @@ func _roof(at:Vector3,w:float,d:float,rise:float,hang:float,tiles:="green")->voi
 	if not _roof_finish.has(tiles):
 		_roof_finish[tiles]=MATERIALS.roof(tiles)
 	var tile:Material=_roof_finish[tiles]
-	var roof:=BUILDINGS.roof(w,d,rise,hang,.39,tile)
-	# Bake the shared Architecture roof's tile, underlay and ornaments into
-	# each material batch rather than keeping dozens of small draw calls.
-	for node in roof.get_children():
-		var part:=node as MeshInstance3D
-		if not part or not part.mesh:continue
-		var mat:Material=part.get_active_material(0)
-		if mat is ShaderMaterial and mat!=tile:
-			mat=_edge if part.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF else tile
-		_append(part.mesh,mat,Transform3D(Basis.IDENTITY,at)*part.transform)
-	roof.free()
 	var width:float=w+hang*2.
 	var depth:float=d+hang*2.
 	var ridge:float=maxf(width-depth,width*.25)
+	var half_r:=ridge*.5
+	var spans:=[
+		[Vector3(-width*.5,0.,depth*.5),Vector3(width*.5,0.,depth*.5),-half_r,half_r],
+		[Vector3(width*.5,0.,-depth*.5),Vector3(-width*.5,0.,-depth*.5),half_r,-half_r],
+		[Vector3(-width*.5,0.,-depth*.5),Vector3(-width*.5,0.,depth*.5),-half_r,-half_r],
+		[Vector3(width*.5,0.,depth*.5),Vector3(width*.5,0.,-depth*.5),half_r,half_r]]
+	var shell:=SurfaceTool.new()
+	shell.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for face:Array in spans:
+		var grid:=PackedVector3Array()
+		for j in 10:
+			var v:=float(j)/9.
+			for i in 18:
+				var u:=float(i)/17.
+				var p:Vector3=(face[0] as Vector3).lerp(face[1],u).lerp(Vector3(lerpf(face[2],face[3],u),rise,0.),v)
+				p.y=rise*pow(v,1.8)+.39*pow(absf(u*2.-1.),5.)*pow(1.-v,2.)
+				grid.append(p+at)
+		for j in 9:
+			for i in 17:
+				var a0:=j*18+i
+				for indices:Array in [[a0,a0+18,a0+1],[a0+1,a0+18,a0+19]]:
+					var p:Vector3=grid[indices[0]]
+					var q:Vector3=grid[indices[1]]
+					var r:Vector3=grid[indices[2]]
+					var raw:Vector3=(r-p).cross(q-p)
+					if raw.length_squared()<.000002:continue
+					var flip:=raw.y<0.
+					for value:Vector3 in [p,r,q] if flip else [p,q,r]:
+						shell.set_uv(Vector2(value.x,value.z)*.58)
+						shell.add_vertex(value)
+	shell.generate_normals()
+	# Keep the shell's coherent triangles independent of the tile/block
+	# batches: this is the weather skin, not the loft's flat ceiling.
+	var cover:=MeshInstance3D.new()
+	cover.name="CurvedTiledRoof"
+	cover.mesh=shell.commit()
+	cover.transform=_frame
+	if not _roof_shell_colors.has(tiles):
+		var solid:=StandardMaterial3D.new()
+		solid.cull_mode=BaseMaterial3D.CULL_DISABLED
+		solid.albedo_texture=MATERIALS.painted("tiles")
+		solid.albedo_color=Color("#719789") if tiles=="green" else Color("#78858d")
+		solid.normal_texture=MATERIALS.painted("tiles_n")
+		solid.normal_enabled=solid.normal_texture!=null
+		solid.normal_scale=.6
+		solid.roughness=.83
+		_roof_shell_colors[tiles]=solid
+	cover.material_override=_roof_shell_colors[tiles]
+	add_child(cover,true)
+	_box(at+Vector3.UP*(rise+.059),Vector3(ridge+.36,.13,.20),tile)
+	for side:float in [-1.,1.]:
+		_radial(at+Vector3(side*(half_r+.14),rise+.18,0.),.058,.026,.25,_edge)
 	var strips:=maxi(5,roundi(width/.38))
 	for side:float in [-1.,1.]:
 		var z:float=side*depth*.5
@@ -401,19 +750,19 @@ func _label(at:Vector3,line:String,size:float,tint:Color)->void:
 	label.transform=_frame*Transform3D(Basis.IDENTITY,at)
 	add_child(label)
 
-func _lantern(at:Vector3,glow:bool)->void:
-	_box(at+Vector3.UP*.30,Vector3(.044,.41,.04),_edge)
-	_pot(at,.18,.32,_lit,false)
-	for h in [-.179,.179]:
-		_pot(at+Vector3.UP*h,.096,.065,_edge,false)
-	if glow:
-		var light:=OmniLight3D.new()
-		light.position=_frame*(at-Vector3.FORWARD*.14)
-		light.light_color=Color("#ffac52")
-		light.light_energy=.72
-		light.omni_range=4.7
-		light.shadow_enabled=false
-		add_child(light)
+func _lantern(at:Vector3,glow:bool,index:int)->void:
+	_box(at+Vector3(0.,.065,-.19),Vector3(.065,.098,.43),_edge)
+	var cord:=.22+float(index%3)*.061
+	var lamp:=LANTERN.new().build(_frame*at,cord,glow)
+	lamp.name="SwingingMarketPaperLantern%d"%index
+	var size:float=.53+.115*float(index%4)
+	lamp.scale=Vector3(size,1.0,size)
+	add_child(lamp)
+	if lamp.lamp:
+		lamp.lamp.shadow_enabled=false
+		lamp.lamp.omni_range=4.35
+		lamp.lamp.omni_attenuation=1.60
+		DUSK.tag(lamp.lamp,.13,.95,4.35)
 
 func _boughs(at:Vector3,height:float,pine:bool)->void:
 	_pot(at+Vector3.UP*(height*.48),.024,height,_edge,false)
@@ -428,8 +777,8 @@ func _leaf_blade(at:Vector3,size:float,yaw:float,frost:bool)->void:
 	var leaf:=SphereMesh.new()
 	leaf.radius=.5
 	leaf.height=1.
-	leaf.radial_segments=6
-	leaf.rings=3
+	leaf.radial_segments=10
+	leaf.rings=5
 	var turn:=Basis.from_euler(Vector3(.29,yaw,-.26))
 	_append(leaf,_leaf,Transform3D(turn.scaled_local(Vector3(size,.14*size,.42*size)),at))
 	if frost:
@@ -445,7 +794,7 @@ func _pot(at:Vector3,radius:float,height:float,mat:Material,lid:bool)->void:
 	jar.top_radius=radius*.89
 	jar.bottom_radius=radius
 	jar.height=height
-	jar.radial_segments=10
+	jar.radial_segments=18
 	jar.rings=0
 	_append(jar,mat,Transform3D(Basis.IDENTITY,at))
 	if lid:

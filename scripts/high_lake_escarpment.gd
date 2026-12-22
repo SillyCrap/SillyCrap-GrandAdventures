@@ -6,7 +6,7 @@ const LAND := preload("res://scripts/high_lake_landform.gd")
 const STONE := preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp")
 const RELIEF := preload("res://assets/textures/cloud_dock_stone/headwall_relief.webp")
 const SNOW := preload("res://assets/shared/world_detail/snow_02_color.webp")
-const BANDS := [0.0,.17,.23,.38,.45,.57,.63,.81,.88,1.0]
+var _rock_group:=0
 # East-facing front center, across half width, rise above the toe, back lean,
 # crown relief and seed. Stagger forms so joints do not line up like bricks.
 const BUTTRESSES := [
@@ -25,6 +25,19 @@ const BUTTRESSES := [
 	# These faces wrap south, across the actual view from the deck.
 	[Vector3(-84.0,158.4,-834.0),5.7,13.0,3.3,1.5,6.02,-1.5707963],
 	[Vector3(-78.2,159.0,-833.3),4.6,12.4,3.4,1.45,1.87,-1.5707963],
+	# Surveyed from bridge eye: these higher, north-east-facing ledges
+	# mask the formerly blank native slab behind the northern watchtower.
+	# Feet sit above the market shelf; the fronts stay away from the
+	# actual bridge/rail and the upper crowns lean back into native rock.
+	[Vector3(-83.8,171.2,-843.9),5.4,15.0,3.1,2.0,8.31,0.0,true],
+	[Vector3(-81.5,173.0,-852.5),6.8,18.0,4.0,2.5,12.47,0.0,true],
+	[Vector3(-81.0,174.2,-861.7),6.0,16.7,4.0,2.2,4.65,0.0,true],
+	# The overview camera sees the tall bare south market shoulder.
+	# Anchors were sampled on native rock, well above the old trail.
+	[Vector3(-77.9,176.5,-772.5),5.5,19.0,3.4,2.5,3.82,0.0,true],
+	[Vector3(-81.2,170.6,-779.0),5.1,18.0,3.9,2.2,8.95,0.0,true],
+	[Vector3(-75.4,179.5,-767.4),5.0,15.5,3.0,2.1,15.61,0.0,true],
+
 ]
 const TALUS := [
 	[Vector2(-100.1,-808.9),"rocks_a",4.9,.43],
@@ -101,91 +114,95 @@ static func seat_rock(parent:Node3D,terrain,p:Vector2,asset:String,width:float,y
 	return root
 
 func _buttress(st:SurfaceTool,terrain,row:Array)->int:
+	# A rounded, layered glacial buttress with a broad crown, not the
+	# previous jagged triangle grid. Loft asymmetric rock sections into
+	# the actual mountain; each base is sunk and the back is buried.
 	var center:Vector3=row[0]
 	var width:float=row[1]
 	var rise:float=row[2]
 	var lean:float=row[3]
-	var broken:float=row[4]
-	var seed:float=row[5]
+	var crown:float=row[4]
+	var seed_:float=row[5]
 	var turn:=Basis(Vector3.UP,float(row[6]) if row.size()>6 else 0.)
-	var depth_axis:=turn*Vector3.RIGHT
-	const COLS:=13
-	var rows:Array[PackedVector3Array]=[]
-	for j in BANDS.size():
-		var band:float=BANDS[j]
+	var tall_slab:bool=row.size()>7 and bool(row[7])
+	const RINGS:=28
+	const SIDES:=52
+	var rings:Array[PackedVector3Array]=[]
+	var colors:Array[PackedColorArray]=[]
+	for j in RINGS+1:
+		var t:=float(j)/RINGS
 		var section:=PackedVector3Array()
-		for i in COLS:
-			var u:=lerpf(-1.,1.,float(i)/float(COLS-1))
-			var off:=sin(i*2.21+seed)*.49+cos(i*1.32+seed)*.25
-			var lateral:=width*u*(1.-band*.24)+band*1.9*sin(seed)
-			var fracture:=cos(i*2.64+seed)*.74 + .41*sin(i*.92+seed)
-			var exposed:=sin(PI*float(i)/(COLS-1))
-			var step:=(.67+.68*sin(i*.96+j*1.12+seed)) if j in [1,3,5,7] else (-.36 if j in [2,4,6,8] else 0.)
-			var depth:float=-lean*band+exposed*(2.55+fracture+step)-1.75*absf(u)
-			if i==0 or i==COLS-1:depth-=2.1
-			var point:=center+turn*Vector3(depth,0.,lateral)
-			var y:=center.y+rise*band+(sin(i*.87+j*.23+seed)*1.45+off*.5)*smoothstep(0.,.23,band)
-			y+=pow(band,3.)*broken*(.58*cos(u*3.65+seed)+off*.12)
-			if j==0:
-				y=minf(y,terrain.land_face_y(point.x,point.z)-.85)
-			elif i==0 or i==COLS-1:
-				y=lerpf(y,terrain.land_face_y(point.x,point.z)-.14,.50)
-			point.y=y
-			section.append(point)
-		for index in [COLS-1,0]:
-			var v:=section[index]-depth_axis*(4.7+3.3*band)
-			v.y=minf(v.y+.25,terrain.land_face_y(v.x,v.z)-.34)
+		var tones:=PackedColorArray()
+		# The upper beds recede into a wide irregular cap. A short,
+		# curved shoulder rounds the crown rather than tapering to a tip.
+		var taper:=1.-.19*t
+		var shoulder:=smoothstep(.83 if tall_slab else .75,1.0,t)
+		taper*=lerpf(1.,.46 if tall_slab else .22,shoulder)
+		var bed:=.36*sin(t*TAU*5.2+seed_)+.17*sin(t*TAU*11.1+seed_*.3)
+		var ledge:=smoothstep(.31,.70,absf(sin(t*TAU*4.2+seed_)))
+		for i in SIDES:
+			var angle:=TAU*float(i)/SIDES
+			var cs:=cos(angle)
+			var sn:=sin(angle)
+			# A shallow superellipse keeps broad stone faces, while the
+			# smaller staggered ribs follow real rock weathering.
+			var sx:=signf(cs)*pow(absf(cs),.60)
+			var sz:=signf(sn)*pow(absf(sn),.72)
+			var ribs:float=(.49 if tall_slab else .36)*sin(angle*7.0+t*4.7+seed_)+.19*sin(angle*13.0-t*7.2+seed_*.6)
+			var chipped:=.11*sin(angle*23.0+t*21.5+seed_)
+			var depth:= -3.2-lean*t + taper*(5.3*sx + maxf(0.,cs)*(bed+ribs+chipped))
+			var lateral:=width*taper*sz*(.91+.047*sin(angle*5.0+seed_+t*4.1)) + t*.96*sin(seed_)
+			var y:=center.y+rise*t+sin(angle*3.0+seed_+t*2.4)*.62*smoothstep(0.,.20,t)
+			y+=crown*.21*sin(angle*2.0+seed_)*shoulder
+			y-=shoulder*.63*(.64+.36*cos(angle*4.0+seed_))
+			var v:=center+turn*Vector3(depth,0.,lateral)
+			# Retain the old mountain bounds: the visible front never
+			# extends farther into the waterfall than the former face.
+			var land:float=terrain.land_face_y(v.x,v.z)
+			if j==0:y=minf(y,land-.68)
+			elif cs<-.48:
+				y=lerpf(y,minf(y,land-.24),smoothstep(.48,.99,-cs)*.81)
+			if j==RINGS:
+				y=minf(y,center.y+rise+crown*.12)
+			v.y=y
 			section.append(v)
-		rows.append(section)
-	for j in rows.size()-1:
-		for i in rows[j].size():
-			var k:=(i+1)%rows[j].size()
-			var a:=rows[j][i]; var b:=rows[j][k]
-			var c:=rows[j+1][i];var d:=rows[j+1][k]
-			var front:=turn*(Vector3.RIGHT if i<COLS-1 else (Vector3.LEFT if i==COLS else (Vector3.BACK if i==COLS-1 else Vector3.FORWARD)))
-			var crack:=.46+.54*sin(i*5.2+seed)*sin(j*.68+1.7)
-			var tint:=Color(clampf(crack,.0,1.),.76 if j in [1,3,5,7] else .18,0.,1.)
-			_fractured_face(st,a,b,c,front,tint)
-			_fractured_face(st,b,d,c,front,tint)
-	var crown:PackedVector3Array=rows.back()
-	var cap:=PackedVector3Array()
-	for i in COLS:
-		var p:=crown[i]
-		p-=depth_axis*(.75+1.35*pow(absf(sin(seed+i*.54)),1.8))
-		p.y-=.49+.48*absf(cos(seed+i*.97))
-		cap.append(p)
-	for i in COLS-1:
-		var back:Vector3=cap[i].lerp(cap[i+1],.5)-depth_axis*5.1-Vector3.UP*1.8
-		back.y=minf(back.y,terrain.land_face_y(back.x,back.z)-.4)
-		var cap_mask:=.28+.60*pow(absf(sin(seed+i*.64)),1.3)
-		var cap_tint:=Color(.3,.84,cap_mask,1.)
-		_fractured_face(st,crown[i],crown[i+1],cap[i],Vector3.UP,cap_tint)
-		_fractured_face(st,crown[i+1],cap[i+1],cap[i],Vector3.UP,cap_tint)
-		_tri(st,cap[i],cap[i+1],back,Vector3.UP,Color(.3,.94,0.,1.))
-	return COLS
+			var fissure:=.5+.5*sin(angle*5.+seed_+t*3.1)
+			tones.append(Color(fissure,lerpf(.20,.73,ledge),shoulder*.68,.55 if tall_slab else 1.))
+		rings.append(section)
+		colors.append(tones)
+	_rock_group+=1
+	for j in RINGS:
+		for i in SIDES:
+			var k:=(i+1)%SIDES
+			var a:Vector3=rings[j][i]
+			var b:Vector3=rings[j][k]
+			var c:Vector3=rings[j+1][i]
+			var d:Vector3=rings[j+1][k]
+			var angle:=TAU*(float(i)+.5)/SIDES
+			var outward:=turn*Vector3(cos(angle),.24,sin(angle))
+			_loft_face(st,a,b,c,colors[j][i],colors[j][k],colors[j+1][i],outward)
+			_loft_face(st,b,d,c,colors[j][k],colors[j+1][k],colors[j+1][i],outward)
+	var crest:Vector3=Vector3.ZERO
+	for v:Vector3 in rings.back():crest+=v
+	crest/=SIDES
+	crest.y+=.27
+	for i in SIDES:
+		var k:=(i+1)%SIDES
+		_loft_face(st,rings.back()[i],rings.back()[k],crest,colors.back()[i],colors.back()[k],Color(.4,.8,.76,.55 if tall_slab else 1.),Vector3.UP)
+	return SIDES
 
-func _fractured_face(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,face:Vector3,tint:Color)->void:
-	if maxf(a.distance_to(b),maxf(a.distance_to(c),b.distance_to(c)))<1.1:
-		_tri(st,a,b,c,face,tint)
-		return
-	var edges:=[a,a.lerp(b,.5),b,b.lerp(c,.5),c,c.lerp(a,.5)]
-	var n:=(c-a).cross(b-a).normalized()
-	if n.dot(face)<0.:n=-n
-	var core:=(a+b+c)/3.
-	var seed:=core.x*.61+core.y*.78+core.z*.42
-	core+=n*(.071*sin(seed*2.7)+.049*cos(seed*.58))
-	for i in edges.size():
-		var v:=tint
-		v.r=clampf(v.r+.052*sin(float(i)*2.3+seed),0.,1.)
-		_tri(st,edges[i],edges[(i+1)%edges.size()],core,face,v)
-
-func _tri(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,face:Vector3,tint:Color)->void:
-	if (c-a).cross(b-a).dot(face)<0.:
-		var swap:=b;b=c;c=swap
-	st.set_smooth_group(-1)
-	for p:Vector3 in [a,b,c]:
-		st.set_color(tint)
-		st.add_vertex(p)
+func _loft_face(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,ca:Color,cb:Color,cc:Color,outward:Vector3)->void:
+	if (c-a).cross(b-a).dot(outward)<0.:
+		var swap:=b
+		b=c
+		c=swap
+		var shade:=cb
+		cb=cc
+		cc=shade
+	st.set_smooth_group(_rock_group)
+	st.set_color(ca);st.add_vertex(a)
+	st.set_color(cb);st.add_vertex(b)
+	st.set_color(cc);st.add_vertex(c)
 
 const SHADE := """
 shader_type spatial;
@@ -211,8 +228,13 @@ void fragment(){
 	vec3 rock=texture(rock_scan,face).rgb*weight.x+
 		texture(rock_scan,wp.xz*.19).rgb*weight.y+texture(rock_scan,wp.xy*.19).rgb*weight.z;
 	float freckle=field(vec2(wp.z,wp.y)*1.9+wp.x*.51);
-	rock=rock*vec3(1.06,1.025,1.02)*(.82+stone*.35+freckle*.15);
-	rock=mix(rock,rock*.69,COLOR.r*.24);
+	float bed = (wp.y+wp.x*.19-wp.z*.10)*.25+field(wp.xz*.106)*2.03+wind*.48;
+	float strata = (1.-smoothstep(.036,.17,abs(fract(bed)-.5)))*smoothstep(.34,.77,stone*.55+wind*.45);
+	float fractures = 1.-smoothstep(.03,.14,abs(fract(wp.z*.30+wp.x*.27+field(vec2(wp.y*.13,wp.z*.09))*.81)-.5));
+	fractures*=smoothstep(.31,.69,field(vec2(wp.y*.42,wp.z*.095)));
+	rock=rock*vec3(1.08,1.045,1.00)*(.82+stone*.33+freckle*.15)*(1.-.14*strata-.11*fractures);
+	rock=mix(rock,rock*.75,COLOR.r*.21);
+	rock=rock*mix(vec3(.82,.92,1.03),vec3(1.23,1.18,1.10),smoothstep(.52,1.,COLOR.a))+vec3(.025,.018,.012)*(0.7+stone*.6);
 	float shelf=max(wn.y,0.);
 	float frost=field(vec2(wp.z*.49,wp.y*.34)+wp.x*.32);
 	float snow=smoothstep(.32,.68,shelf+(wind-.48)*.43+(COLOR.g-.40)*.23);

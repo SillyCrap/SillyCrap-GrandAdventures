@@ -4,18 +4,25 @@ const WATER := preload("res://shaders/high_lake_water.gdshader")
 const UPWELL := Vector2(-48.0,-813.0)
 var _terrain
 var _finish: ShaderMaterial
+var _market_tree_lanes:Array=[]
+var _market_tree_pads:Array[Vector3]=[]
 
 func build(terrain) -> Node3D:
 	name="HighLakeAdventure"
 	_terrain=terrain
 	_finish=ShaderMaterial.new()
 	_finish.shader=WATER
+	# Draw broad standing water before the translucent feeder. Writing
+	# depth from the feeder's transparent tail cuts a rectangular hole
+	# in the lake when the two surfaces overlap.
+	_finish.render_priority=-3
 	_finish.set_shader_parameter("upwell",UPWELL)
 	preload("res://scripts/high_lake_photo_backdrop.gd").install(self)
 	_lake()
 	_receiver()
 	_cascade()
 	add_child(load("res://scripts/high_lake_grand_falls.gd").new().build(terrain))
+	add_child(load("res://scripts/visual/high_lake_cliff_detail.gd").new().build(terrain))
 	_bridge()
 	add_child(preload("res://scripts/high_lake_descent.gd").new().build(terrain))
 	add_child(load("res://scripts/high_lake_path_lanterns.gd").new().build(terrain))
@@ -25,6 +32,7 @@ func build(terrain) -> Node3D:
 	add_child(preload("res://scripts/high_lake_shore_residents.gd").new().build(terrain))
 	_dress()
 	_pine_shore()
+	add_child(load("res://scripts/visual/high_lake_forest_detail.gd").new().build(terrain,self))
 	add_child(preload("res://scripts/high_lake_shoreline.gd").new().build(terrain))
 	add_child(preload("res://scripts/high_lake_snow_play.gd").new().build(terrain))
 	_snow_swamp()
@@ -84,6 +92,12 @@ func _cascade() -> void:
 		var pct:=float(i)/(rows.size()-1)
 		var bridge_fan:=1.0-smoothstep(11.8,28.,absf(world.x-LAND.BRIDGE_SOUTH.x))
 		var width:=lerpf(3.62+.26*sin(course*.36)+2.35*steep,17.6,bridge_fan)
+		if world.x > -111.0 and world.x < -46.0:
+			var lip_fan:=1.0-smoothstep(.7,7.1,absf(world.x-LAND.LOWER_CREST.x))
+			width=lerpf(3.32,LAND.LOWER_WIDTH,lip_fan)
+			width=lerpf(width,9.5,smoothstep(-56.8,-46.0,world.x))
+		if world.x > -118.5 and world.x < -110.0 and world.y<156.0:
+			width = lerpf(width,3.47,smoothstep(-117.5,-110.0,world.x))
 		for j in COLUMNS:
 			var u:=float(j)/(COLUMNS-1)
 			var offset:=u*2.0-1.0
@@ -92,8 +106,13 @@ func _cascade() -> void:
 			p.y=lerpf(p.y,minf(p.y,bed-.075),smoothstep(.75,1.,absf(offset)))
 			var blend:=smoothstep(.015,.105,pct)*(1.0-smoothstep(.88,1.0,pct))
 			var edge:=(1.0-smoothstep(.74,1.0,absf(offset)))*blend
+			if world.x > -114.0 and world.x < -54.0:
+				edge*=smoothstep(-.09,.31,p.y-bed)
+			# The low stepped sill aerates much more strongly than the
+			# feeder above; the standing lake still draws first.
+			var lower:=smoothstep(-62.7,-60.0,world.x)*(1.0-smoothstep(-55.65,-52.8,world.x))
 			mesh.set_uv(Vector2(u,course))
-			mesh.set_color(Color(.36,1.0,steep,edge))
+			mesh.set_color(Color(.36,1.0,maxf(steep,lower*.91),edge))
 			mesh.add_vertex(p)
 	for i in rows.size()-1:
 		for j in COLUMNS-1:
@@ -103,6 +122,8 @@ func _cascade() -> void:
 	var fall_surface:=_surface(mesh,"HighMountainCascade")
 	var brighter:=_finish.duplicate() as ShaderMaterial
 	brighter.set_shader_parameter("whitewater_gain",1.56)
+	brighter.set_shader_parameter("lower_spill",Vector4(LAND.LOWER_CREST.x,LAND.LOWER_CREST.z,LAND.LOWER_CREST.y,LAND.LAKE_Y))
+	brighter.render_priority=-1
 	fall_surface.material_override=brighter
 	var landing: Vector3=LAND.FLOW[5]
 	var fall:=WaterFx.splash(self,landing+Vector3.UP*.05,2.65,"water",Vector3(.62,0,.78),true)
@@ -120,6 +141,75 @@ func _cascade() -> void:
 	bounce.amount=11
 	set_meta("upper_cascade_crest",LAND.FLOW[1])
 	set_meta("upper_cascade_receiver",landing)
+	_lower_falls_finish()
+
+func _lower_falls_finish() -> void:
+	var root:=Node3D.new()
+	root.name="TrestleLowerSpill"
+	add_child(root)
+	_lower_slate_sill(root)
+	var toe:Vector3=LAND.LOWER_TOE
+	var splash:=WaterFx.splash(root,toe+Vector3(1.11,.03,0),8.8,"water",Vector3.RIGHT,false)
+	var drops:=splash.get_node("Droplets") as CPUParticles3D
+	drops.amount=23
+	drops.emission_box_extents=Vector3(.71,.11,3.85)
+	drops.initial_velocity_min=.59
+	drops.initial_velocity_max=1.72
+	drops.lifetime=.65
+	var mist:=splash.get_node("Mist") as CPUParticles3D
+	mist.amount=19
+	mist.lifetime=2.0
+	mist.emission_box_extents=Vector3(.92,.11,3.56)
+	mist.initial_velocity_min=.43
+	mist.initial_velocity_max=.98
+	mist.direction=Vector3(.62,.60,0).normalized()
+	for k in 3:
+		var ring:=splash.get_node("Ring%d"%k) as MeshInstance3D
+		ring.scale=Vector3(.29,1.,.64)
+	# The cream-tinted broad face and real aeration stay on the registry's
+	# main water mesh. The rock lip is the authored terrain underneath.
+	root.set_meta("crest",LAND.LOWER_CREST)
+	root.set_meta("receiver",LAND.LOWER_TOE)
+	root.set_meta("lake_level",LAND.LAKE_Y)
+
+# Local rock nose, deliberately under rail height. Its entire base is
+# buried in the existing land. Water rolls off its top into the lake.
+func _lower_slate_sill(root:Node3D) -> void:
+	var rock:=SurfaceTool.new()
+	rock.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const SEGMENTS:=20
+	# Anchor the nose behind the curtain, never down through its face.
+	const PROFILE:=[Vector2(-4.05,-.88),Vector2(-2.91,-.29),
+		Vector2(-1.40,-.15),Vector2(-.55,-.20),Vector2(-.76,-1.34),Vector2(-1.88,-1.72)]
+	var points:=PackedVector3Array()
+	var crest:Vector3=LAND.LOWER_CREST
+	for i in range(SEGMENTS+1):
+		var u:=float(i)/SEGMENTS*2.0-1.0
+		var z:=crest.z+u*7.4
+		var wave:=.17*sin(u*8.4)+.12*cos(u*19.2)
+		var shoulder:=smoothstep(.53,.87,absf(u))
+		var margin:=1.0-smoothstep(.78,1.0,absf(u))
+		for j in PROFILE.size():
+			var line:Vector2=PROFILE[j]
+			var x:=crest.x+line.x+wave*(.65+.22*j)
+			var floor:float=_terrain.land_face_y(x,z)-.14
+			var y:=lerpf(floor,crest.y+line.y+margin*shoulder*.19,margin)
+			if j==0:y=minf(y,floor)
+			elif j==PROFILE.size()-1:y=minf(y,floor+.08)
+			points.append(Vector3(x,y,z))
+	for i in SEGMENTS:
+		for j in PROFILE.size()-1:
+			var n:=i*PROFILE.size()+j
+			for k in [n,n+1,n+PROFILE.size(),n+1,n+PROFILE.size()+1,n+PROFILE.size()]:
+				var v:=points[k]
+				rock.set_uv(Vector2(v.z,v.y)*.3)
+				rock.add_vertex(v)
+	rock.generate_normals()
+	var sill:=MeshInstance3D.new()
+	sill.name="TrestleSlateWaterLip"
+	sill.mesh=rock.commit()
+	sill.material_override=Mats.snowy(Mats.stone_texture(),2.10,.01,Color("#515d61"),true,.88,.70)
+	root.add_child(sill)
 
 func _bridge() -> void:
 	var crossing=load("res://scripts/props/high_lake_stone_crossing.gd").new()
@@ -134,7 +224,8 @@ func _pine_shore() -> void:
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=6741
 	var mesh:Mesh=kit[0]
-	for arc in [[-.98,-.31,13],[-2.98,-1.84,19],[2.44,3.68,19],[1.86,2.38,7]]:
+	for arc in [[-.98,-.31,13],[-2.98,-1.84,19],[2.44,3.68,19],[1.86,2.38,7],
+			[-1.61,-1.05,15],[.12,.98,17]]:
 		var n:int=arc[2]
 		for i in n:
 			var a:=lerpf(arc[0],arc[1],float(i)/maxi(n-1,1))+rng.randf_range(-.061,.061)
@@ -145,9 +236,10 @@ func _pine_shore() -> void:
 			var scale:float=float(kit[1])*height
 			var pose:=_shore_pine_landing(p,a*5.8,scale,height,i)
 			if not pose.origin.is_finite():continue
+			if poses.any(func(prior:Transform3D)->bool:return Vector2(prior.origin.x,prior.origin.z).distance_squared_to(Vector2(pose.origin.x,pose.origin.z))<7.5):continue
 			poses.append(pose)
 	if not poses.is_empty():
-		load("res://scripts/pine_render_chunks.gd").add_to(self,mesh,poses,"BackcountrySnowPineStands",180.0)
+		load("res://scripts/pine_render_chunks.gd").add_to(self,mesh,poses,"BackcountrySnowPineStands",41.0)
 	set_meta("shore_pines_added",poses.size())
 	set_meta("shore_pine_seats",poses)
 
@@ -247,6 +339,7 @@ func _receiver() -> void:
 			for k in [a,a+W,b,b,a+W,b+W]: st.add_index(k)
 	var draw:=_surface(st,"HighMountainPlungePool")
 	var pool:=_finish.duplicate() as ShaderMaterial
+	pool.render_priority=-2
 	pool.set_shader_parameter("upwell",Vector2(LAND.FLOW[5].x,LAND.FLOW[5].z))
 	draw.material_override=pool
 
@@ -273,26 +366,91 @@ func _shop_groves() -> void:
 	var kit:Array=load("res://scripts/terrain.gd").pine_kit()
 	if kit.is_empty():return
 	var poses:Array[Transform3D]=[]
+	_market_tree_lanes=[market.sidewalk(0),market.sidewalk(4),market.PASSAGE]+market.NORTH_JOIN+market.SOUTH_JOIN
+	for k in market.MARKET_ROWS.size()+market.POPUPS.size():
+		_market_tree_pads.append(market.counter(k)[0])
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=20381
 	for i in market.MARKET_ROWS.size():
 		var row:Array=market.MARKET_ROWS[i]
 		var a:Vector3=row[0]
 		var forward:=Basis(Vector3.UP,float(row[1])).z
-		for j in 12:
-			var at:=a-forward*(6.4+floori(float(j)/4.)*2.8)+forward.cross(Vector3.UP)*(float(j%4)-1.5)*2.38
+		for j in 38:
+			var at:=a-forward*(5.6+floori(float(j)/4.)*2.5)+forward.cross(Vector3.UP)*(float(j%4)-1.5)*2.38
 			var p:=Vector2(at.x,at.z)+Vector2(rng.randf_range(-.75,.75),rng.randf_range(-.75,.75))
-			if LAND.clear_plants(p):continue
+			if _market_canopy_clear(p,1.4):continue
 			if LAND.footway(p).x<4.2 or _terrain.land_face_y(p.x,p.y)<LAND.LAKE_Y+.38:continue
-			var height:=rng.randf_range(4.7,9.2)
+			var height:=rng.randf_range(4.2,8.0)
 			var tall:float=float(kit[1])*height
-			var foot:=_pine_seat(p,kit[0],tall,height)
-			if not foot.is_finite():continue
-			poses.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*tall),foot))
-			if j%3==0:Kit.place(self,"bush_snow",foot+Vector3(.5,.10,.71),i*.34,1.62)
+			var yaw:=rng.randf()*TAU
+			var seated:=_fit_market_pine(p,yaw,tall,height)
+			if not seated.origin.is_finite():continue
+			if poses.any(func(prior:Transform3D)->bool:return Vector2(prior.origin.x,prior.origin.z).distance_squared_to(Vector2(seated.origin.x,seated.origin.z))<6.25):continue
+			var foot:=seated.origin
+			poses.append(seated)
+			var shrub:=Vector2(foot.x+.5,foot.z+.71)
+			if j%3==0 and not _market_canopy_clear(shrub,.40):
+				Kit.place(self,"bush_snow",_ground(shrub)-Vector3.UP*.12,i*.34,1.62)
+	var previous_count:=poses.size()
+	# Extend groves onto the snowy benches above the market and into
+	# pockets between the lake trail's traverses, not a uniform grid.
+	for patch:Array in [
+		[Rect2(-111.,-889.,30.,48.),18,6.2,10.4],
+		[Rect2(-92.,-810.,30.,48.),16,5.5,9.2],
+		[Rect2(-62.,-880.,45.,36.),18,3.3,5.9],
+		[Rect2(-60.,-794.,34.,36.),12,4.4,7.7]]:
+		var bounds:Rect2=patch[0]
+		var target:int=patch[1]
+		var added:=0
+		for try_index in range(target*16):
+			if added>=target:break
+			var p:=bounds.position+Vector2(rng.randf(),rng.randf())*bounds.size
+			var height:=rng.randf_range(patch[2],patch[3])
+			var scale:float=kit[1]*height
+			var ground:float=_terrain.land_face_y(p.x,p.y)
+			if ground<LAND.LAKE_Y+.65 or _market_canopy_clear(p,minf(2.5,height*.35)):continue
+			if poses.any(func(prior:Transform3D)->bool:return Vector2(prior.origin.x,prior.origin.z).distance_squared_to(p)<16.):continue
+			var seated:=_fit_market_pine(p,rng.randf()*TAU,scale,height)
+			if not seated.origin.is_finite():continue
+			poses.append(seated)
+			added+=1
 	if not poses.is_empty():
-		load("res://scripts/pine_render_chunks.gd").add_to(self,kit[0],poses,"SnowJungleMarketTreeCanopy",175.0)
+		load("res://scripts/pine_render_chunks.gd").add_to(self,kit[0],poses,"SnowJungleMarketTreeCanopy",32.0)
 	set_meta("market_tree_count",poses.size())
+	set_meta("market_tree_seats",poses)
+	set_meta("market_tree_extension_count",poses.size()-previous_count)
+
+func _market_canopy_clear(p:Vector2,radius:float)->bool:
+	if LAND.clear_plants(p) or LAND.footway(p).x<3.05+radius:return true
+	for pad:Vector3 in _market_tree_pads:
+		if p.distance_to(Vector2(pad.x,pad.z))<3.30+radius:return true
+	for lane:Array in _market_tree_lanes:
+		if LAND.sample(p,lane).x<2.1+radius:return true
+	if p.x>-80. and p.x<-24. and p.y>-850. and p.y<-780.:
+		if LAND.sample(p,LAND.RAIL.OPEN).x<4.0+radius:return true
+	return false
+
+func _fit_market_pine(p:Vector2,yaw:float,scale:float,height:float) -> Transform3D:
+	var basis:=Basis(Vector3.UP,yaw).scaled(Vector3.ONE*scale)
+	var feet:Array=load("res://scripts/terrain.gd").BEE_PINE_FEET
+	var spot:=_ground(p)
+	for spread:float in [1.,.78,.60,.46,.32]:
+		var pose:=Transform3D(Basis(basis.x*spread,basis.y,basis.z*spread),spot)
+		var low:=INF
+		var high:=-INF
+		for foot:Vector3 in feet:
+			var base:=pose*foot
+			var q:=Vector2(base.x,base.z)
+			if _market_canopy_clear(q,.15) or _terrain.land_face_y(q.x,q.y)<LAND.LAKE_Y+.38:
+				low=INF
+				break
+			var delta:float=_terrain.land_face_y(q.x,q.y)-base.y
+			low=minf(low,delta)
+			high=maxf(high,delta)
+		if is_finite(low) and high-low<=minf(1.36,height*.20):
+			pose.origin.y+=low-.15
+			return pose
+	return Transform3D(basis,Vector3.INF)
 
 func _forest() -> void:
 	var kit: Array=load("res://scripts/terrain.gd").pine_kit()

@@ -50,6 +50,13 @@ func build(south:Vector3,north:Vector3,terrain) -> Node3D:
 		_box(Vector3(0,-4.25,z),Vector3(WIDTH,.38,span+.21),_trim)
 		_box(Vector3(0,-7.93,z),Vector3(WIDTH+.29,.79,span+.45),_wet)
 		_solid("ArchPier",Vector3(0,-6.19,z),Vector3(WIDTH,4.97,span))
+		var foot_world:=position+_warp(Vector3(0.,0.,z))
+		var foot_y: float=_bridge_ground.land_face_y(foot_world.x,foot_world.z)-.4
+		var bottom:=minf(-8.56,foot_y-position.y)
+		var height:=(-7.77-bottom)
+		_box(Vector3(0.,bottom+height*.5,z),Vector3(WIDTH+.18,height,span+.16),_wet)
+		_box(Vector3(0.,bottom+.25,z),Vector3(WIDTH+.45,.6,span+.52),_wet)
+		_solid("DeepArchPier",Vector3(0.,bottom+height*.5,z),Vector3(WIDTH+.18,height,span+.16))
 		# Cutwaters are flush to the piers, never across the open channel.
 		for s:float in [-1.,1.]:
 			_box(Vector3(s*(HALF+.10),-6.41,z),Vector3(.68,3.99,span*.65),_wet)
@@ -70,6 +77,8 @@ func build(south:Vector3,north:Vector3,terrain) -> Node3D:
 	set_meta("walkway_width",4.74)
 	set_meta("stone_span_m",40.0)
 	set_meta("horizontal_bend_m",7.0)
+	add_child(load("res://scripts/props/high_lake_bridge_ornament.gd").new().build(self))
+	add_child(load("res://scripts/props/high_lake_gate_detail.gd").new().build(self))
 	return self
 
 func _pave() -> void:
@@ -98,12 +107,18 @@ func _deck_powder()->void:
 				for uv:Vector2 in [Vector2(band,a),Vector2(band+1,a),Vector2(band+1,b),Vector2(band,b)]:
 					var z:=uv.y
 					var t:=uv.x/8.
-					q.append(Vector3(side*(3.17-_bank_width(z,side)*t),.007-.023*pow(t,4.),z))
+					# Wind banks powder against the parapet and leaves a
+					# broken toe across the paving. The unchanged track
+					# shader still packs/pushes the same snow under feet.
+					var drift:float=.054+.045*pow(.5+.5*sin(z*1.86+side*.7),1.5)
+					drift+=.017*sin(z*6.3+side*2.1)*sin(t*PI)
+					var mound:=drift*pow(1.-t,1.64)+.016*sin(t*PI)*(.65+.35*cos(z*4.5))
+					q.append(Vector3(side*(3.17-_bank_width(z,side)*t),.006+mound-.029*pow(t,4.),z))
 				_quad(st,q[0],q[1],q[2],q[3],Vector3.UP)
 	set_meta("deck_edge_snow",true)
 
 func _bank_width(local_z:float,side:float)->float:
-	return .88+.31*sin(local_z*.91+side)+.13*sin(local_z*3.8+side*1.4)
+	return .79+.36*sin(local_z*.91+side)+.16*sin(local_z*3.8+side*1.4)+.07*sin(local_z*7.4+side*.6)
 
 func _ready()->void:
 	if not is_instance_valid(_deck_tracks):return

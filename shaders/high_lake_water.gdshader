@@ -1,8 +1,9 @@
 shader_type spatial;
-render_mode cull_disabled, blend_mix, depth_draw_always;
+render_mode cull_disabled, blend_mix, depth_draw_never;
 uniform vec2 upwell;
 uniform float whitewater_gain = 1.0;
 uniform float meltwater_curtain : hint_range(0.0,1.0) = 0.0;
+uniform vec4 lower_spill = vec4(-1e4, -1e4, 0.0, 0.0); // crest xz, crest and receiver Y
 varying vec3 at;
 float h(vec2 p) {
 	vec3 q=fract(vec3(p.xyx)*.1031);
@@ -34,19 +35,39 @@ void fragment() {
 	float foam=mix(surface_bubbles,min(.83,nappe*whitewater_gain),COLOR.g);
 	float curtain=meltwater_curtain*smoothstep(.17,.74,COLOR.b);
 	foam=max(foam,curtain*(.34+.42*weave+.24*fine));
+	// A bright, aerated vertical sheet under the trestle. It joins
+	// gravity-fed water, not the shore vegetation or the broad lake.
+	float lower_band=smoothstep(-.28,.34,w.x-lower_spill.x)*
+		(1.0-smoothstep(3.6,5.1,w.x-lower_spill.x));
+	lower_band*=smoothstep(lower_spill.w+.02,lower_spill.w+.82,at.y)*
+		(1.0-smoothstep(lower_spill.z-.18,lower_spill.z+.09,at.y));
+	lower_band*=smoothstep(.34,.96,COLOR.b)*COLOR.g;
+	foam=max(foam,lower_band*(.53+.31*weave+.15*fine));
+	// Steep curtains carry long, broken ribbons of entrained air from
+	// the head to the toe. The fine channels drift at a different speed
+	// from the broad lanes. Keep this strictly on the two lake cascades.
+	float drop_mask=max(curtain,lower_band);
+	float long_run=field(vec2(UV.x*35.0+field(vec2(UV.x*6.0,flow*.13))*2.1,flow*.19));
+	float torn_foam=field(vec2(UV.x*71.0+long_run*.69,flow*.29+2.8));
+	float froth_lane=smoothstep(.29,.72,long_run*.48+torn_foam*.32+weave*.20);
+	float droplets=smoothstep(.65,.91,field(vec2(UV.x*116.0,flow*.78)));
+	float aerated=clamp(.31+.54*froth_lane+.16*droplets,.0,.96);
+	foam=max(foam,drop_mask*aerated);
 	float grazing=pow(1.0-clamp(abs(dot(NORMAL,VIEW)),0.0,1.0),4.0);
 	float depth=COLOR.r;
 	vec3 pool=mix(vec3(.125,.338,.362),vec3(.031,.195,.237),depth*.88);
 	vec3 sheet=mix(vec3(.034,.235,.276),vec3(.33,.55,.60),COLOR.b*.57+weave*.25);
 	vec3 water=mix(pool,sheet,COLOR.g);
 	water=mix(water,vec3(.39,.57,.65),grazing*.70);
-	ALBEDO=mix(water,vec3(.80,.91,.94),foam*.84);
+	ALBEDO=mix(water,vec3(.81,.91,.94),foam*.84);
+	ALBEDO=mix(ALBEDO,mix(vec3(.19,.39,.44),vec3(.86,.94,.96),froth_lane),drop_mask*.48);
 	float beams=sin(w.x*6.42+sin(w.y*5.5)+TIME*.66)+sin(w.y*6.7-TIME*.41)*.79;
 	float caustic=pow(max(1.0-abs(beams)*3.8,0.0),2.2)*(1.0-depth)*COLOR.a*(1.0-COLOR.g);
 	vec3 illuminated_rapids=mix(vec3(.055,.25,.28),vec3(.69,.84,.88),
 		smoothstep(.28,.78,weave*.62+ribbon*.28+fine*.1));
 	EMISSION=vec3(.077,.16,.17)*caustic*.15+vec3(.51,.63,.69)*foam*.073+
-		illuminated_rapids*curtain*.84;
+		mix(illuminated_rapids,vec3(.82,.91,.94),froth_lane*.82)*curtain*.65+
+		lower_band*mix(vec3(.26,.39,.43),vec3(.80,.92,.95),smoothstep(.23,.78,weave*.68+ribbon*.32))*.60;
 	// Wind areas and wavelengths break up the gridlike glare of two
 	// constant waves on a large surface. Shore ice and whitewater stay lit.
 	// Read the lake as a shallow shelf and a deeper basin, rather than
@@ -67,5 +88,5 @@ void fragment() {
 	SPECULAR=mix(.37,.24,foam);
 	float body=mix(.42+depth*.24+grazing*.18,mix(.51,.74,ribbon),COLOR.g);
 	body=mix(body,max(body,.68),clamp(whitewater_gain-1.0,0.0,1.0)*COLOR.g);
-	ALPHA=COLOR.a*mix(mix(body,.94,foam),.98,curtain);
+	ALPHA=COLOR.a*mix(mix(body,.94,foam),.98,max(curtain,lower_band));
 }

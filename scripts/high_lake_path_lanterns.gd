@@ -13,8 +13,10 @@ func build(terrain) -> Node3D:
 	var drift:=SurfaceTool.new()
 	drift.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var sites:Array[Vector3]=[]
-	_lighting_sites(sites,LAND.SOUTH_PATH,[-1.0,1.,-1.,-1.,1.],4.32)
-	_lighting_sites(sites,LAND.NORTH_PATH,[1.,-1.,1.,1.,-1.,1.],4.40)
+	_lighting_sites(sites,LAND.SOUTH_PATH.slice(0,2),[-1.0],4.32)
+	_lighting_sites(sites,MARKET.SOUTH_JOIN[0],[-1.,1.,-1.,-1.,1.],3.35)
+	_lighting_sites(sites,LAND.NORTH_PATH.slice(4,8),[1.,-1.,1.],4.10)
+	var first_market:=sites.size()
 	for i in range(0,8):
 		var row:Array=MARKET.MARKET_ROWS[i]
 		var near:Vector3=MARKET.front(i)
@@ -28,8 +30,8 @@ func build(terrain) -> Node3D:
 		if LAND.lake_r(p)<1.0 or LAND.sample(p,LAND.FLOW).x<4.8:continue
 		at.y=terrain.land_face_y(at.x,at.z)
 		var toward:=_facing_path(p)
-		if i>=11:
-			var row:Array=MARKET.MARKET_ROWS[i-11]
+		if i>=first_market:
+			var row:Array=MARKET.MARKET_ROWS[i-first_market]
 			toward=Basis(Vector3.UP,float(row[1])).z
 		var y:=2.55+random.randf_range(-.19,.15)
 		_post(frame,at,toward,y)
@@ -37,8 +39,10 @@ func build(terrain) -> Node3D:
 		lamp.name="MarketTrailLantern%02d"%i
 		add_child(lamp)
 		if lamp.lamp:
-			lamp.lamp.omni_range=3.5
-			DUSK.tag(lamp.lamp,.09,.95,4.2)
+			lamp.lamp.shadow_enabled=false
+			lamp.lamp.omni_range=4.45
+			lamp.lamp.omni_attenuation=1.55
+			DUSK.tag(lamp.lamp,.115,.96,4.45)
 		for n in 3:
 			var pos:=p-Vector2(toward.x,toward.z)*(1.08+n*.81)+Vector2(toward.z,-toward.x)*random.randf_range(-1.55,1.55)
 			if LAND.footway(pos).x<2.8 or LAND.lake_r(pos)<1.02:continue
@@ -46,7 +50,7 @@ func build(terrain) -> Node3D:
 			_drift(drift,terrain,pos,Vector2(random.randf_range(.78,1.31),random.randf_range(.43,.84)),
 				random.randf_range(.21,.53),float(i+n))
 		built+=1
-	frame.install(self,"SnowCappedLanternPosts",null,true)
+	frame.install(self,"SnowCappedLanternPosts",_post_finish(),true)
 	var powder:=MeshInstance3D.new()
 	powder.name="DriftedSnowAtThePathEdges"
 	drift.generate_normals()
@@ -57,16 +61,58 @@ func build(terrain) -> Node3D:
 	set_meta("path_lantern_count",built)
 	return self
 
+# Keep the hand-painted palette, but give the timber and stone visible
+# grain and weathering instead of flat blocks. Existing native textures
+# are shared with the market and rail, with no extra overlay meshes.
+func _post_finish()->ShaderMaterial:
+	var material:=ShaderMaterial.new()
+	var shader:=Shader.new()
+	shader.code=POST_FINISH
+	material.shader=shader
+	material.set_shader_parameter("timber",Mats.wood_texture())
+	material.set_shader_parameter("stone",Mats.stone_texture())
+	return material
+
+const POST_FINISH:="""
+shader_type spatial;
+render_mode diffuse_burley;
+uniform sampler2D timber : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D stone : source_color, filter_linear_mipmap, repeat_enable;
+varying vec3 wp;
+varying vec3 wn;
+void vertex(){
+	wp=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
+	wn=normalize(MODEL_NORMAL_MATRIX*NORMAL);
+}
+void fragment(){
+	vec3 weights=pow(abs(wn),vec3(3.0));
+	weights/=max(.001,dot(weights,vec3(1.0)));
+	vec3 palette=COLOR.rgb;
+	float wood=smoothstep(.035,.12,palette.r-palette.b)*smoothstep(.24,.44,palette.r);
+	float capped=smoothstep(.62,.88,min(palette.r,min(palette.g,palette.b)));
+	vec3 scan=texture(timber,vec2(wp.z*2.7,wp.y*.72)).rgb*weights.x+
+		texture(timber,wp.xz*1.8).rgb*weights.y+
+		texture(timber,vec2(wp.x*2.7,wp.y*.72)).rgb*weights.z;
+	vec3 masonry=texture(stone,wp.zy*1.4).rgb*weights.x+
+		texture(stone,wp.xz*1.4).rgb*weights.y+
+		texture(stone,wp.xy*1.4).rgb*weights.z;
+	vec3 texture_color=mix(masonry,scan,wood);
+	ALBEDO=mix(palette,mix(palette*.58,texture_color*.94,.58),.68*(1.0-capped));
+	ROUGHNESS=.87;
+	SPECULAR=.21;
+}
+"""
+
 func _lighting_sites(sites:Array[Vector3],path:Array,signs:Array,side_offset:float) -> void:
 	for i in path.size()-1:
 		var a:Vector3=path[i];var b:Vector3=path[i+1]
 		var direction:=(b-a).slide(Vector3.UP).normalized()
-		sites.append(a.lerp(b,.5)+Vector3.UP.cross(direction)*side_offset*float(signs[i]))
+		sites.append(a.lerp(b,.5)+Vector3.UP.cross(direction)*side_offset*float(signs[i%signs.size()]))
 
 func _facing_path(at:Vector2) -> Vector3:
 	var best:=INF
 	var goal:=at+Vector2.RIGHT
-	for path:Array in [LAND.SOUTH_PATH,LAND.NORTH_PATH]:
+	for path:Array in [LAND.SOUTH_PATH.slice(0,2),MARKET.SOUTH_JOIN[0],LAND.NORTH_PATH.slice(4,8)]:
 		for i in path.size()-1:
 			var a:Vector3=path[i];var b:Vector3=path[i+1]
 			var found:=Geometry2D.get_closest_point_to_segment(at,Vector2(a.x,a.z),Vector2(b.x,b.z))
@@ -84,6 +130,16 @@ func _post(frame,at:Vector3,toward:Vector3,h:float) -> void:
 	frame.beam(up+toward*-.14,up+toward*.91,.17,.21,timber)
 	frame.beam(up-Vector3.UP*.71,up+toward*.51,.118,.14,dark)
 	frame.beam(up+Vector3.UP*.10-toward*.13,up+Vector3.UP*.10+toward*.90,.13,.062,rim)
+	# Recessed bronze plates, timber pegs and a curved hanging hook make
+	# the post read as joinery; all detail remains batched and non-solid.
+	var side:=toward.cross(Vector3.UP).normalized()
+	for wall:float in [-1.,1.]:
+		var plate:=up-Vector3.UP*.28+toward*.022+side*.103*wall
+		frame.box(plate,Vector3(.115,.34,.08),Color("#846441"),Basis.looking_at(toward))
+		for peg:float in [-.09,.09]:
+			frame.box(plate+Vector3.UP*peg+side*.02*wall,Vector3(.043,.054,.046),Color("#5b4736"))
+	var hook:=up+toward*.74
+	frame.beam(hook+Vector3.UP*.10,hook-Vector3.UP*.14,.055,.052,Color("#534535"))
 	frame.box(up+Vector3.UP*.16,Vector3(.21,.067,.20),rim)
 
 func _drift(st:SurfaceTool,terrain,center:Vector2,radii:Vector2,height:float,phase:float) -> void:
