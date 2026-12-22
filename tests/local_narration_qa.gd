@@ -44,7 +44,34 @@ func run() -> void:
 	n._tick_seat_panels()
 	if not check(not bog.panel.visible and gloom.panel.visible, "Pause affected another seat's narration"):
 		return
-	print("LOCAL NARRATION PASS: P2 Bog and P3 Mount Gloom stay on their views; P1 gets neither; party story still queues")
+	game.menu_for(2).close()
+	# he's one voice: both places get said aloud, one after the other, each with its words on its own player's view
+	n.queue.clear()
+	n.local_queue = n.local_queue.filter(func(e): return e.beat in ["honey_bog","gloom"])
+	n.recorded = 0
+	var heard: Array[String] = []
+	for i in 60 * 40:
+		await process_frame
+		for b in ["honey_bog","gloom"]:
+			if n.voiced.has(b) and not b in heard:
+				heard.append(b)
+				if not check(n.busy_until > n.clock and heard.size() == n.recorded, "Two lines at once, or one with no voice (%s)" % b):
+					return
+		if heard.size() == 2:
+			break
+	if not check(heard.size() == 2, "A place was never said aloud in split screen: %s" % [heard]):
+		return
+	# the next player to get there reads it, but he doesn't say it all again
+	p1.pet.global_position = p2.pet.global_position
+	if not check(n.beat("honey_bog",p1.pet), "The second player to arrive got no words"):
+		return
+	for i in 60 * 20:
+		await process_frame
+		if n.local_queue.is_empty() and n.clock > n.busy_until + 1.0:
+			break
+	if not check(n.voiced.honey_bog < n.clock - 1.0 and n.local_panels.has(1), "The second player to arrive got no words"):
+		return
+	print("LOCAL NARRATION PASS: P2 Bog and P3 Mount Gloom stay on their views; P1 gets neither; both are said aloud, one at a time; party story still queues")
 	game.queue_free()
 	await process_frame
 	quit()

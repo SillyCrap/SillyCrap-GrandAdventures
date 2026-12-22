@@ -1,0 +1,12 @@
+{
+  "narrator": {"voice": "am_fenrir", "lang": "en-us", "speed": 0.88, "pitch": 0.90, "tempo": 1.08, "echo": "0.8:0.5:40:0.12"},
+
+  "say_it_like": {
+    "Jui Jui": "Jew Jew",
+    "Ja-Wu": "Jaw-Woo",
+    "Bee-lantis": "Bee-lantiss",
+    "Rider and Waite": "Rider and Wait",
+    "Gomez's": "Go-mez's",
+    "Hmph": "Humph"
+  }
+}

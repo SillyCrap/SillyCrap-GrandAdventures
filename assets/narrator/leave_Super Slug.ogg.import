@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://dgoh0jdycyd4t"
+path="res://.godot/imported/leave_Super Slug.ogg-d52cc44bf65ce1ba6daed7f4bffed19e.oggvorbisstr"
+
+[deps]
+
+source_file="res://assets/narrator/leave_Super Slug.ogg"
+dest_files=["res://.godot/imported/leave_Super Slug.ogg-d52cc44bf65ce1ba6daed7f4bffed19e.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

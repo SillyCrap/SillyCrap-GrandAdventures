@@ -37,6 +37,12 @@ jobs:
           mkdir -p ~/.local/share/godot/export_templates/$V
           unzip -q t.tpz "templates/linux_release.x86_64" "templates/windows_release_x86_64.exe" "templates/android_debug.apk" "templates/android_release.apk" "templates/version.txt" -d tt
           mv tt/templates/* ~/.local/share/godot/export_templates/$V/ && rm -rf t.tpz tt
+      - name: Record any narrator lines that are new or changed (nothing to do if they're all in the repo)
+        run: |
+          if ! python3 tools/voices/record.py --check; then
+            command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -yq ffmpeg)
+            python3 tools/voices/record.py
+          fi
       - name: Import
         run: ./godot --headless --path . --import
       - name: Gameplay tests

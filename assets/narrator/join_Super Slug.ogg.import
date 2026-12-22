@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://cjku2ugaag1bn"
+path="res://.godot/imported/join_Super Slug.ogg-0b1779ad14856bb1c3a71213394258f0.oggvorbisstr"
+
+[deps]
+
+source_file="res://assets/narrator/join_Super Slug.ogg"
+dest_files=["res://.godot/imported/join_Super Slug.ogg-0b1779ad14856bb1c3a71213394258f0.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4
