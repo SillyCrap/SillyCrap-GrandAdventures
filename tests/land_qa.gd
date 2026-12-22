@@ -60,6 +60,12 @@ func _go() -> void:
 		if what in ["Lamp", "Shrine", "Cairn"]: for r in land.roads: for i in r.line.at.size(): inway += int(r.line.at[i].distance_to(Vector2(n.position.x, n.position.z)) < r.half - 0.1)
 	check("roads have lamps, a shrine and steps", beside.get("Lamp", 0) > 6 and beside.get("Shrine", 0) > 0 and beside.get("Steps", 0) > 0, str(beside)); check("and none of it's in the way", inway == 0); check("the falls have frozen, and there's mist", made.find_child("FrozenFall", true, false) != null and made.find_child("SeaOfCloud", true, false) != null)
 
+	var blocked := 0
+	for t in made.get_node("Things").list:
+		if not t[0].has("wide"): continue
+		for r in land.roads:
+			var q: Vector3 = r.line.near(Vector2(t[4].origin.x, t[4].origin.z)); if q.x != INF and r.how[int(q.y)] == 0 and q.x < r.half * 0.8 + t[0].wide * t[4].basis.x.length() * 0.6: blocked += 1
+	check("no big rock stands on a road", blocked == 0, "%d" % blocked)
 	# ice afloat
 	var ice = made.find_child("IceSheets", true, false); check("there are ice sheets on the river", ice != null and ice.sheets.size() > 0, "%d" % (ice.sheets.size() if ice else 0))
 	if ice:
