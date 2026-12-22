@@ -67,6 +67,7 @@ func run()->void:
 		# Exact production forest/park only, scoped to avoid retaining
 		# all 64 distant guild blocks on a software GPU.
 		city.terrain=high
+		if "--legacy-forest" in args:city.set_meta("legacy_forest_preview",true)
 		city.body=StaticBody3D.new();city.add_child(city.body)
 		city.snow.albedo_color=Color("#e3eaf1");city.snow.roughness=.88
 		city._park();city._monk_grove()
@@ -121,10 +122,22 @@ func run()->void:
 			[Vector3(-59.,82.,-461.),Vector3(-54.,79.,-453.),67.,"Stiffles Monk Forest - Cedar Rest.png"],
 			[Vector3(-14.,65.,-363.),Vector3(-19.4,62.6,-360.),65.,"Willow Lantern Park - meditation circle.png"]
 		]
+	if "--tree-check" in args:
+		# Identical native crop before/after; report engine geometry,
+		# draw counts and software-render elapsed time after warmup.
+		shots=[shots[0],shots[2],shots[3]]
 	for shot in shots:
 		camera.fov=shot[2];camera.look_at_from_position(shot[0],shot[1])
 		for i in 5:await process_frame
 		await RenderingServer.frame_post_draw
+		if "--tree-check" in args:
+			var samples:Array[float]=[]
+			for f in 6:
+				var started:=Time.get_ticks_usec()
+				await RenderingServer.frame_post_draw
+				samples.append((Time.get_ticks_usec()-started)/1000.)
+			samples.sort()
+			print("FOREST RENDER ",shot[3]," median_ms=",samples[3]," primitives=",Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)," draw_calls=",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 		root.get_texture().get_image().save_png(args[0].path_join(shot[3]))
 		print("CITY PREVIEW ",shot[3])
 	quit(0)

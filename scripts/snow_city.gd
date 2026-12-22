@@ -315,7 +315,12 @@ func _monk_grove()->void:
   var kind:="pines" if fraction<.31 else "pine_clump" if fraction<.53 else "bamboo" if fraction<.73 else "bush_snow" if fraction<.90 else "rocks_b"
   var h:=rng.randf_range(4.1,7.8) if kind in ["pines","pine_clump"] else rng.randf_range(2.2,4.4) if kind=="bamboo" else rng.randf_range(.55,1.5)
   by_kind[kind].append([q,h,rng.randf()*TAU])
+ var root_records:Array=[]
+ var pine_stats:Dictionary={}
  for kind in by_kind:
+  if kind in ["pines","pine_clump"] and not has_meta("legacy_forest_preview"):
+   pine_stats[kind]=preload("res://scripts/monk_pine_components.gd").plant(grove,terrain,PLAN,kind,by_kind[kind],shrine,root_records)
+   continue
   var kit:=Terrain.kit_mesh(kind)
   if kit.is_empty() or by_kind[kind].is_empty():continue
   var mesh:Mesh=kit[0];var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.mesh=mesh;mm.instance_count=by_kind[kind].size()
@@ -323,6 +328,8 @@ func _monk_grove()->void:
    var data:Array=by_kind[kind][i];var q:Vector3=data[0];var scale:float=kit[1]*data[1];q.y-=mesh.get_aabb().position.y*scale+.05
    mm.set_instance_transform(i,Transform3D(Basis(Vector3.UP,float(data[2])).scaled(Vector3.ONE*scale),q))
   var mi:=MultiMeshInstance3D.new();mi.multimesh=mm;mi.name="Grove_"+kind;grove.add_child(mi)
+ grove.set_meta("pine_root_records",root_records)
+ grove.set_meta("pine_root_stats",pine_stats)
  var roof:=Architecture.roof(4.6,4.1,1.4,.65,.44,Mats.roof("green"));roof.position=shrine+Vector3.UP*3.0;grove.add_child(roof)
  _base(shrine,4.9,4.4,0.)
  for sx in [-1.,1.]:

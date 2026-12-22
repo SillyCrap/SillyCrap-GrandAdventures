@@ -34,18 +34,31 @@ func run()->void:
  for n in game.folk.all:
   if not locals.residents.has(n) and n.global_position.distance_to(Vector3(45.,59.,-366.))>190.:
    n.process_mode=Node.PROCESS_MODE_DISABLED
+ if "--forest-both" in OS.get_cmdline_user_args():
+  var grove:=city.get_node("StifflesMonkForest") as Node3D
+  var roots:Array=grove.get_meta("pine_root_records",[])
+  if roots.size()<400:printerr("CITY Main forest root production records missing");quit(9);return
+  for r in roots:
+   for q:Vector3 in r.contacts:
+    var pos:Vector3=r.root+r.basis*(q*r.scale)
+    if pos.y-high.land_face_y(pos.x,pos.z)>.002:printerr("CITY Main forest floating root ",pos);quit(9);return
+  print("CITY MAIN actual grounded production components ",roots.size())
  var pets:Array=[game.player(1).pet,game.player(2).pet]
  if not await compact_main_route(high,city,pets,plan):
   quit(6);return
- if not locals.awake or movers.size()<37 or not game.exploration_map._seen.has("three_lantern_city"):
+ # The forest-only run stages on the previously verified high street and
+ # deliberately bypasses the discovery radius at the lower city gate.
+ # Full city mode must still discover its physical pin.
+ var forest_only:bool="--forest-both" in OS.get_cmdline_user_args()
+ if not locals.awake or movers.size()<37 or (not forest_only and not game.exploration_map._seen.has("three_lantern_city")):
   printerr("City residents or discovery failed ",movers.size()," ",locals.awake);quit(7);return
- print("CITY MAIN PASS physical city pin discovered, preserved Cheeks/old turnout checkpoints, ",locals.residents.size()," real rigged residents ",locals.vendors.size()," vendor stations, ",movers.size()," walkers moved")
+ print("CITY MAIN PASS " + ("forest route bypasses discovery gate, " if forest_only else "physical city pin discovered, ") + "preserved Cheeks/old turnout checkpoints, ",locals.residents.size()," real rigged residents ",locals.vendors.size()," vendor stations, ",movers.size()," walkers moved")
  for pet in pets:
   pet.frozen=true;pet.global_position=Vector3(2.,1.,3.)
  for i in 65:await process_frame
  if locals.awake or not locals.residents.all(func(n):return not n.visible and not n.anim.active):
   printerr("City far-away crowd did not unload");quit(8);return
- print("CITY MAIN PASS local activation, two real heroes, 2 lifts each both directions, all gates and high ward")
+ print("CITY MAIN PASS local activation, two real heroes, final forest both ways and east exit" if "--forest-both" in OS.get_cmdline_user_args() else "CITY MAIN PASS local activation, two real heroes, 2 lifts each both directions, all gates and high ward")
  game.queue_free();await process_frame;quit(0)
 func walk_one(p:CharacterBody3D,goal:Vector2,index:int)->bool:
  var result:=await super.walk_one(p,goal,index)
@@ -67,10 +80,10 @@ func compact_main_route(high:Node,city:Node,pets:Array,plan)->bool:
   p.frozen=false;p.global_position=Vector3(95.,52.24,-372.);p.velocity=Vector3.ZERO
   for i in 15:await physics_frame
   var side:=1. if k==0 else -1.
-  if "--forest-recovery" in OS.get_cmdline_user_args() and k==0:
+  if "--forest-both" in OS.get_cmdline_user_args() or ("--forest-recovery" in OS.get_cmdline_user_args() and k==0):
    # Prior assembled Main already verified Stiffles through the city and
    # the old fence gap; stage at that verified high street to recheck
-   # the rerouted forest. Larry starts at the original public road.
+   # the rerouted forest. In full city mode Larry starts at the original public road.
    p.global_position=Vector3(24.,high.land_face_y(24.,-400.)+.24,-400.)
    p.velocity=Vector3.ZERO
    for frame in 16:await physics_frame
@@ -120,7 +133,7 @@ func compact_main_route(high:Node,city:Node,pets:Array,plan)->bool:
   if not await route_slice(p,routes[8],Vector2(-40,-400),Vector2(117,-411),side,3):return false
   if not await route_slice(p,routes[10],Vector2(117,-411),Vector2(101,-326),0.,-1):return false
   if not await goals(p,[Vector2(109,-334),Vector2(121,-335),Vector2(129,-337),Vector2(138,-339),Vector2(145,-338)]):return false
-  if "--forest-recovery" in OS.get_cmdline_user_args() and k==0:
+  if "--forest-both" in OS.get_cmdline_user_args() or ("--forest-recovery" in OS.get_cmdline_user_args() and k==0):
    print("CITY ACTUAL FOREST RECOVERY PASS ",p.char_name," high street, rerouted forest and both spurs, east exit")
   else:
    print("CITY ACTUAL COMPACT PASS ",p.char_name," old highway/fork, both lifts both directions, all four sidewalks, alleys, park and forest, east exit")
