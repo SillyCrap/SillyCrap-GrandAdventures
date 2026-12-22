@@ -70,6 +70,33 @@ func run()->void:
   if not is_instance_valid(cliff) or cliff.get_meta("vertices",PackedVector3Array()).size()<3000 or not cliff.find_children("*","StaticBody3D",true,false).is_empty():
    printerr("SUMMIT CLIFF actual integrated relief missing or colliding");quit(2);return
   print("SUMMIT CLIFF actual production beds ",cliff.get_meta("vertices",PackedVector3Array()).size()," connected visual samples, no new colliders")
+ if "--spruce" in OS.get_cmdline_user_args():
+  var count:=0;var triangles:=0;var cards:=0;var roots:=0
+  var variants:Dictionary={}
+  var sample
+  for tree in game.level.get_children():
+   if not tree.has_meta("summit_conifer"):continue
+   count+=1;sample=tree
+   variants[tree.get_meta("summit_conifer")]=true
+   triangles+=int(tree.get_meta("base_triangles"));cards+=int(tree.get_meta("needle_cards"))
+   var body:StaticBody3D=tree
+   var hits:=space.intersect_ray(PhysicsRayQueryParameters3D.create(body.global_position+Vector3.UP*.14,body.global_position-Vector3.UP*.5,1,[body.get_rid()]))
+   var mesh=tree.top.get_child(0)
+   if hits.is_empty() or absf(hits.position.y-body.global_position.y)>.015 or mesh.mesh.get_aabb().position.y*tree.h>-.02:
+    printerr("SUMMIT SPRUCE suspect root ",body.global_position," ",hits);quit(2);return
+   roots+=1
+   var shape:CylinderShape3D
+   for child in tree.get_children():
+    if child is CollisionShape3D:shape=child.shape
+   if shape==null or absf(shape.radius-tree.h*.12)>.001 or absf(shape.height-tree.h*.6)>.001 or mesh.mesh.get_surface_count()<2:
+    printerr("SUMMIT SPRUCE changed collision or missing foliage ",body.position);quit(2);return
+  if count<4 or variants.size()<2 or roots!=count or triangles>62000 or cards<1000:
+   printerr("SUMMIT SPRUCE unexpected count ",count," variants ",variants.size()," cards ",cards," tris ",triangles);quit(2);return
+  var prior:Vector2=sample.lean_v
+  sample.shake()
+  if sample.lean_v.distance_to(prior)<.1:
+   printerr("SUMMIT SPRUCE lost original tree bump spring");quit(2);return
+  print("SUMMIT SPRUCE ",count," planted individual trees ",variants.size()," variants ",cards," textured bough cards ",triangles," triangles; existing trunk collisions and shake intact")
  var anchors:Array=[Vector3(4,13,-171),Vector3(1,13,-178),Vector3(.85,13,-184),Vector3(.14,13,-190.4),Vector3(1.7,13.6,-196),Vector3(4.8,14.7,-205),Vector3(10.2,16.7,-221),Vector3(14,18,-232)]
  var points:Array[Vector3]=[]
  for i in anchors.size()-1:

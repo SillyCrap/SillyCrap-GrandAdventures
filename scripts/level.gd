@@ -554,7 +554,7 @@ func _walkways() -> void:
 		g.sweep(Vector3(tread.x, SUMMIT.y, tread.y), 2.4 if tread.y < -184.0 else 2.1)
 
 
-func _trees() -> void:
+func _trees(summit_detail := true) -> void:
 	var pine := StandardMaterial3D.new(); pine.albedo_color = Color(0.13, 0.32, 0.22); pine.roughness = 0.9
 	var rng := RandomNumberGenerator.new(); rng.seed = 7
 	var spots := []
@@ -572,7 +572,7 @@ func _trees() -> void:
 	for at in [Vector3(-16, 0, -11), Vector3(16, 0, -11), Vector3(-16.5, 0, 15), Vector3(16.5, 0, 15)]:   # the plaza corners
 		spots.append(at)
 	for at in spots:
-		add_child(PineTree.new().build(at, rng.randf_range(3.0, 5.5), pine, snow_mat))
+		add_child(PineTree.new().build(at, rng.randf_range(3.0, 5.5), pine, snow_mat, summit_detail and at.z < -165.5 and at.z > -190. and absf(at.y-SUMMIT.y)<.01))
 
 
 ## The little things: rock outcrops on the walls, drifts at their feet, icicles, fences, prayer flags.

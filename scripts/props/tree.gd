@@ -13,7 +13,7 @@ var phase := 0.0
 var drop_t := 0.0
 
 
-func build(at: Vector3, height: float, pine: Material, snow: Material) -> PineTree:
+func build(at: Vector3, height: float, pine: Material, snow: Material, summit_detail := false) -> PineTree:
 	h = height
 	position = at
 	top = Node3D.new()
@@ -25,6 +25,8 @@ func build(at: Vector3, height: float, pine: Material, snow: Material) -> PineTr
 		m.position.y = -h * 0.03                                    # (roots just into the ground)
 		m.rotation.y = at.x * 1.7 + at.z
 		top.add_child(m)
+		if summit_detail:
+			upgrade_summit()
 		var cs0 := CollisionShape3D.new(); var cyl0 := CylinderShape3D.new(); cyl0.radius = h * 0.12; cyl0.height = h * 0.6
 		cs0.shape = cyl0; cs0.position.y = h * 0.3
 		add_child(cs0)
@@ -53,6 +55,22 @@ func build(at: Vector3, height: float, pine: Material, snow: Material) -> PineTr
 	phase = at.x * 0.37 + at.z * 0.21
 	return self
 
+
+## Preserve the original tree body, root, height, wind and bump reaction;
+## exchange only the rendered canopy for one individual detailed spruce.
+func upgrade_summit() -> void:
+	if not is_instance_valid(top) or has_meta("summit_conifer"):return
+	for old in top.get_children():
+		top.remove_child(old);old.queue_free()
+	var id:=posmod(int(round(position.x*13.+position.z*7.)),4)
+	var model:Mesh=load("res://scripts/summit_conifer.gd").variant(id)
+	var mi:=MeshInstance3D.new();mi.mesh=model
+	mi.scale=Vector3.ONE*h
+	mi.rotation.y=position.x*1.7+position.z
+	top.add_child(mi)
+	set_meta("summit_conifer",id)
+	set_meta("base_triangles",model.get_meta("full_triangles",0))
+	set_meta("needle_cards",model.get_meta("individual_cards",0))
 
 func _process(dt: float) -> void:
 	var wind = get_node_or_null("/root/Wind")
