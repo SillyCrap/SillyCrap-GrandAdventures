@@ -153,7 +153,7 @@ func _tick(dt: float, careful: bool) -> void:
 			_vel[i] = up * how.up * _r.randf_range(0.85, 1.15) * (1.0 + 0.35 * _surge) + side * how.up * 0.12; _pos[i] = from + side * how.from * 0.45 * _r.randf() + _vel[i] * late; _was[i] = _pos[i]; _age[i] = late; _rad[i] = how.from * breath * _r.randf_range(0.9, 1.25) * (1.0 + 0.45 * _surge)
 			_hot[i] = breath * (1.0 + 0.3 * _surge); _own[i] = _r.randf(); _turn[i] = _r.randf() * TAU; _col[i] = tint; _wall_for[i] = 0.0; _grew[i] = 0.0
 
-	var life: float = how.life; var lean := wind + wash; var curls: float = how.stir * (0.55 + 0.16 * hard + 0.1 * wash.length()); var drift := lean * _t * 0.35; var lo := Vector3.INF; var hi := -Vector3.INF; _alive = 0
+	var life: float = how.life; var lean := wind + wash; var curls: float = how.stir * (0.55 + 0.16 * hard + 0.1 * wash.length()); var drift := lean * _t * 0.35; var lo := Vector3.INF; var hi := -Vector3.INF; _alive = 0; var asks := clampi(int(0.42 / dt), 1, 9)
 	for i in n:
 		var a := _age[i] + dt
 		if a >= life or _age[i] == INF: _age[i] = INF; continue
@@ -167,9 +167,11 @@ func _tick(dt: float, careful: bool) -> void:
 			var gap: Vector3 = p - s[0]; var far: float = gap.length() / (s[2] + r * 0.6)
 			if far < 1.0: var k: float = (1.0 - far) * minf(1.0, dt * 14.0); v += (s[1] + gap.normalized() * s[1].length() * 0.35 - v) * k; r += k * 0.10; hot *= 1.0 - k * 0.3
 		var rub := (v - lean * open).length(); var was_r := _rad[i]; r += dt * (how.grow + how.mix * rub * (0.35 + 0.65 * minf(a, 1.0))); hot *= exp(-dt * (how.cool + 0.10 * rub / (0.4 + how.from * 3.0)))
-		if careful and _probe == i % 9 and a > 0.35:                          # is there anything in its way? (each asks about twice a second)
-			var ray := PhysicsRayQueryParameters3D.create(p, p + v * 0.55 + v.normalized() * r * 0.5, 1); var hit := get_world_3d().direct_space_state.intersect_ray(ray)
-			if hit and hit.normal != Vector3.ZERO: _wall[i] = hit.normal; _wall_at[i] = hit.normal.dot(hit.position); _wall_for[i] = 0.9
+		if careful and i % asks == _probe % asks and a > 0.35:                          # is there anything in its way? (each asks about twice a second)
+			var space := get_world_3d().direct_space_state; var hit := {}
+			if _wall_for[i] > 0.0: hit = space.intersect_ray(PhysicsRayQueryParameters3D.create(p, p - _wall[i] * (r + 0.7), 1))      # (still up against the same thing? sliding along it, it isn't what's ahead)
+			if hit.is_empty(): hit = space.intersect_ray(PhysicsRayQueryParameters3D.create(p, p + v * 0.55 + v.normalized() * r * 0.5, 1))
+			if not hit.is_empty() and hit.normal != Vector3.ZERO: _wall[i] = hit.normal; _wall_at[i] = hit.normal.dot(hit.position); _wall_for[i] = 0.9
 		var to := p + v * dt
 		if _wall_for[i] > 0.0:
 			_wall_for[i] -= dt; var w := _wall[i]; var gap := w.dot(to) - _wall_at[i] - r * 0.55
@@ -178,7 +180,7 @@ func _tick(dt: float, careful: bool) -> void:
 				if into < 0.0:                                                 # it spreads along it, away from where it's coming up
 					var out_ := to - from; out_ -= w * out_.dot(w); v += -w * into - out_.normalized() * into * 0.55; r -= into * dt * 0.10
 		_was[i] = p; _pos[i] = to; _vel[i] = v; _grew[i] = (r - was_r) / dt; _rad[i] = r; _hot[i] = hot; _turn[i] += dt * (_own[i] - 0.5) * (0.6 + 1.1 * rub) / (0.5 + r); lo = lo.min(to); hi = hi.max(to)
-	_probe = (_probe + 1) % 9
+	_probe += 1
 	box = AABB(lo, hi - lo) if _alive else AABB(from, Vector3.ZERO)
 	if DisplayServer.get_name() == "headless": return
 
