@@ -33,6 +33,7 @@ const SECRET_CUT_WINDOWS := [
 const CLEAR := Rect2(-256,-914,125,262)
 const FALLS := preload("res://scripts/high_lake_rail_plan.gd")
 const MARKET := preload("res://scripts/high_lake_market_plan.gd")
+const FALLS_LIFT := preload("res://scripts/high_lake_lift_plan.gd")
 const SOUTH_WET := preload("res://scripts/high_lake_south_wet_plan.gd")
 const HALF := 3.32
 static var lines := {}
@@ -94,6 +95,7 @@ static func _index() -> void:
 
 
 static func contains(p: Vector3, carving := false) -> bool:
+	if carving and FALLS_LIFT.shaft_air(p):return true
 	if cells.is_empty():
 		_index()
 	var key := Vector2i(floori(p.x/20.),floori(p.z/20.))
@@ -205,7 +207,7 @@ static func carve(high: Node3D, surface: Array) -> PackedFloat32Array:
 		var c := old[i+2]
 		if masked.has(a) or masked.has(b) or masked.has(c):
 			var mid:Vector3=(vertices[a]+vertices[b]+vertices[c])/3.
-			var precise:bool=(mid.z>-805. and _portal_bank(Vector2(mid.x,mid.z))) or MARKET.PASSAGE_BOUNDS.has_point(Vector2(mid.x,mid.z)) or SOUTH_WET.BOUNDS.has_point(Vector2(mid.x,mid.z))
+			var precise:bool=(mid.z>-805. and _portal_bank(Vector2(mid.x,mid.z))) or MARKET.PASSAGE_BOUNDS.has_point(Vector2(mid.x,mid.z)) or SOUTH_WET.BOUNDS.has_point(Vector2(mid.x,mid.z)) or FALLS_LIFT.MASK.has_point(Vector2(mid.x,mid.z))
 			_refit(vertices[a],vertices[b],vertices[c],apron,4 if precise else 3)
 		else:
 			keep.append(a)
@@ -251,6 +253,7 @@ static func _refit(a: Vector3,b: Vector3,c: Vector3,faces: PackedVector3Array,de
 
 
 static func _can_cut(where: Vector2) -> bool:
+	if FALLS_LIFT.MASK.has_point(where):return true
 	if MARKET.PASSAGE_BOUNDS.has_point(where) or (SOUTH_WET.BOUNDS.has_point(where) and SOUTH_WET.profile(where).x<4.9) or CLEAR.has_point(where) or FALLS.CUT.has_point(where) or _portal_bank(where) or ROYAL_PATH.MOUNTAIN_CUT.has_point(where):
 		return true
 	for region: Rect2 in SECRET_CUT_WINDOWS:
@@ -260,6 +263,7 @@ static func _can_cut(where: Vector2) -> bool:
 
 
 static func _near(mid: Vector3,r: float) -> bool:
+	if FALLS_LIFT.shaft_air(mid,r + .21):return true
 	if ROYAL_PATH.inside(mid,r):
 		return true
 	if cells.is_empty():
