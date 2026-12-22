@@ -44,7 +44,7 @@ func _ready() -> void:
 	if not loose.is_empty():
 		add_to_group("breakable_building"); STIR.wake(get_tree())
 		for q in loose:
-			_bushes = _bushes or q.has("bush")
+			_bushes = _bushes or (q.has("bush") and not q.get("drift", false))
 			if q.has("rings"): bells.append(q)
 
 
@@ -203,7 +203,7 @@ func shatter(q: Dictionary, out := Vector3.UP) -> void:
 func brushed(here: Vector3, reach := 0.75) -> bool:
 	var any := false
 	for q in loose:
-		if not q.has("bush") or q.deep < 0.02 or here.distance_to(q.at) > reach + q.size.x * 0.5: continue
+		if not q.has("bush") or q.get("drift", false) or q.deep < 0.02 or here.distance_to(q.at) > reach + q.size.x * 0.5: continue
 		if not state.is_empty() and state[q.id] > 0.5: continue
 		_own(); state[q.id] = 1.0; q["bare"] = randf_range(10.0, 30.0); _filling[q.id] = q; _changed = true; any = true; set_process(true)
 		var fx := get_tree().get_first_node_in_group("snowfx"); var at := to_global(q.at)
@@ -215,6 +215,21 @@ func brushed(here: Vector3, reach := 0.75) -> bool:
 	return any
 
 
+## Wind off a dolphin's wings, [from] out there somewhere: the drifts thin out, the near ones first. (scripts/buildings/downdraft.gd)
+func blown(from: Vector3, hard: float, dt: float) -> void:
+	if loose.is_empty(): return
+	_own(); var here := to_local(from)
+	for q in loose:
+		if not q.get("drift", false) or state[q.id] >= 1.0: continue
+		state[q.id] = minf(1.0, state[q.id] + dt * hard * (0.25 + 9.0 / maxf(here.distance_to(q.at), 10.0))); q["bare"] = randf_range(6.0, 16.0); _filling[q.id] = q; _changed = true; set_process(true)
+
+
+## How much there is lying on everything else.
+func dusted(snow: float) -> void:
+	_own()
+	if _mat: _mat.set_shader_parameter("snow", snow)
+
+
 # ------------------------------------------------------------------------------------------------- the roof
 
 ## Somebody's feet, on the snow.
@@ -224,9 +239,10 @@ func trod(where: Vector3, deep := 0.8) -> void:
 	_last = where; _own()
 	var here := to_local(where)
 	for q in loose:
-		if q.kind == "snow" and not q.has("bush") and state[q.id] < 0.7 and absf(here.y - q.at.y) < 1.8 and Vector2(here.x - q.at.x, here.z - q.at.z).length() < 1.6:
+		if q.kind == "snow" and (not q.has("bush") or q.get("drift", false)) and state[q.id] < 0.7 and absf(here.y - q.at.y) < 1.8 and Vector2(here.x - q.at.x, here.z - q.at.z).length() < 1.6:
 			dents[_next_dent] = Vector4(here.x, here.y, here.z, deep); _next_dent = (_next_dent + 1) % 12; _changed = true; _dented = true; set_process(true)
 			if not q.get("going", false) and state[q.id] > DEEPEST and not _filling.has(q.id): q["bare"] = 0.0; _filling[q.id] = q
+			if q.get("drift", false): return
 			q["loosened"] = q.get("loosened", 0.0) + 0.05
 			if q.loosened > 0.5 and randf() < 0.25: slide(q)                # (tread on it enough and it goes from under you)
 			return

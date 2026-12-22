@@ -26,7 +26,7 @@ func build() -> SkyDolphins:
 		if not ResourceLoader.exists(MODELS[i]):
 			continue
 		var w := Node3D.new()
-		w.name = "Dolphin%d" % (i + 1)
+		w.name = "Dolphin%d" % (i + 1); w.add_to_group("dolphin"); w.set_meta("wingspan", SCALE * 1.6)
 		add_child(w)
 		var body := (load(MODELS[i]) as PackedScene).instantiate() as Node3D
 		body.scale = Vector3.ONE * SCALE

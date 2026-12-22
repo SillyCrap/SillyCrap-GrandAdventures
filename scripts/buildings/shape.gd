@@ -17,6 +17,8 @@ var spare := RandomNumberGenerator.new()   # dice for trimmings, so they don't u
 var open := true                     # out in the weather: snow lies on it, moss grows on it
 var floor_y := 0.0                   # the storey being built: its floor, and how tall (dirt gathers at the foot of a wall,
 var storey := 3.0                    # and the eaves shade the top of it)
+var cover := "snow"                 # what lies about here: "snow", or "ash"
+var roofing := "grey"                # what's on the roof (building_maker.gd, tiles)
 var lamps: Array[Vector3] = []       # where a light belongs
 var solids: Array = []               # what you bump into: [Transform3D, size]
 var ramps: Array = []                # what you walk up: [Transform3D, size]
@@ -33,6 +35,7 @@ var _was := {}
 var _nest := 0
 var _hung := Vector3.ZERO            # what's being drawn hangs from here: (height, how much it gives there, and more for each metre down)
 var _hangs := false
+var drift := false                   # snow put down now is a drift lying on a deck
 var alive := false                   # what's being drawn grows: its leaves stir in the wind, and give when somebody pushes through
 var root := 0.0                      # (from this height up)
 
@@ -95,6 +98,12 @@ func tri(a: Vector3, b: Vector3, c: Vector3, finish: String) -> void:
 
 
 ## A box [size], its middle at [mid].
+func facets(points: PackedVector3Array, normals: PackedVector3Array, uvs: PackedVector2Array, finish: String) -> void:
+	if points.is_empty(): return
+	_to(finish); another(); var turned_ := Transform3D(_now.basis, Vector3.ZERO); var placed := _now * points
+	_v[finish].append_array(placed); _n[finish].append_array(turned_ * normals); _uv[finish].append_array(uvs); _rest(finish, placed)
+
+
 func box(size: Vector3, mid: Vector3, finish: String, turn := Basis.IDENTITY) -> void:
 	another()
 	var x := turn.x * size.x * 0.5; var y := turn.y * size.y * 0.5; var z := turn.z * size.z * 0.5
@@ -359,8 +368,8 @@ func cushion(size: Vector2, mid: Vector3, deep: float, turn := Basis.IDENTITY) -
 	if low:
 		nx = 2; nz = 2
 	var rows := []; var lay := []; var ids := []; var its := 0
-	if alive and not low:                                                 # on a plant: it comes off when the plant's shaken
-		var top := _now * (mid + Vector3(0, deep * 0.5, 0)); its = patch({"kind": "snow", "bush": true, "at": top, "eave": top, "deep": deep * 0.8, "down": Vector3(0, -1, 0), "size": size, "row": 3, "on": _id})
+	if (alive or drift) and not low:                                      # on a plant: it comes off when the plant's shaken. A drift on a deck: when a dolphin's wings blow it off
+		var top := _now * (mid + Vector3(0, deep * 0.5, 0)); its = patch({"kind": "snow", "bush": true, "drift": drift, "at": top, "eave": top, "deep": deep * 0.8, "down": Vector3(0, -1, 0), "size": size, "row": 3, "on": _id})
 	for j in nz + 1:
 		var line := PackedVector3Array(); var z := float(j) / nz * 2.0 - 1.0; var on := PackedVector2Array(); var whose := PackedInt32Array()
 		for i in nx + 1:
@@ -465,9 +474,14 @@ func over(most := 1.5) -> float:
 		if t < 0.0 or t > 1.0: continue
 		var left := (d - a).dot(along) * t; var right := lerpf(wide, (c - a).dot(along), t); var x := from.dot(along)
 		if x < left or x > right: continue
-		var y: float = q[4].call(clampf((x - left) / maxf(right - left, 0.01), 0.0, 1.0), t).y - here.y - 0.13
+		var y: float = q[4].call(clampf((x - left) / maxf(right - left, 0.01), 0.0, 1.0), t).y - here.y - thick()
 		if y > 0.0: best = minf(best, y)
 	return best if best <= most else 0.0
+
+
+## How thick the roof is, and whether it's proper round tiles in rows.
+func thick() -> float: return 0.34 if roofing == "thatch" else 0.13
+func tiled() -> bool: return not roofing in ["thatch", "slate", "iron"]
 
 
 func unhang() -> void:

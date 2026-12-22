@@ -12,6 +12,8 @@ extends RefCounted
 const GOODS := preload("res://scripts/buildings/goods.gd")
 const FOLDER := "res://assets/building_parts/"
 const SLOTS := ["base", "steps", "post", "door", "window", "wall", "rail", "bracket", "ridge_end", "finial", "hanging", "sign", "awning", "chimney", "yard", "plant", "vine", "charm", "sill", "shingle", "street", "guard", "fence", "gate", "crop", "backyard", "bridge", "strung", "drape", "room"]
+## Slots only some places fill (places.gd): from the steps out; from the eaves to the ground; against the walls; on the roof.
+const MORE := ["path", "spout", "buttress", "roof_weight", "dock"]
 
 ## slot -> name -> {make, styles ([] = any), weight}
 static var _all := {}
@@ -117,7 +119,8 @@ static func _gather() -> void:
 			var about: Dictionary = {"weight": 1.0, "styles": [], "fit": "keep"}; about.merge(MODELS[slot][name], true)
 			if ResourceLoader.exists(about.path) and not _all.get(slot, {}).has(name):
 				register(slot, name, _model.bind(about.path, about), about)
-	for slot: String in SLOTS:
+	load("res://scripts/buildings/place_pieces.gd").add(); load("res://scripts/buildings/rock.gd").add(); load("res://scripts/buildings/harbour.gd").add()
+	for slot: String in SLOTS + MORE:
 		for file: String in ResourceLoader.list_directory(FOLDER + slot):
 			var kind := file.get_extension().to_lower()
 			if not kind in ["glb", "gltf", "tscn", "scn", "mesh", "res", "obj"]:

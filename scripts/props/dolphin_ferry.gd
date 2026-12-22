@@ -123,6 +123,7 @@ func build_circuit(main_, saddles: PackedVector3Array, landings: PackedVector3Ar
 
 
 func _build_dolphin(dock_x: float) -> void:
+	add_to_group("dolphin"); set_meta("wingspan", SIZE * 1.6)               # (docks feel it go by: buildings/downdraft.gd)
 	var path := "res://assets/models/sky/dolphin_seraphic.glb"
 	if ResourceLoader.exists(path):
 		body = (load(path) as PackedScene).instantiate()

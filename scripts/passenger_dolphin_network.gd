@@ -94,6 +94,10 @@ func build(level:Node)->Node3D:
   add_child(boat)
   # Wait for the assembled actual Main before starting the timetable.
   boat.set_physics_process(false)
+ # Their wings blow the snow (at Gloom, the ash) off the boards as they come and go.
+ for i in saddles.size():
+  var berth:=Transform3D(Basis(Vector3.UP,yaws[i]),saddles[i])*Transform3D(Basis.IDENTITY,Vector3(0,0,-19.0))
+  preload("res://scripts/buildings/downdraft.gd").on(self,berth,Vector2(11.0,16.4),0.8,i==2)
  if ferries.size()==2:
   level.ridge.ferry=ferries[0]
   level.gloom.ferry=ferries[1]

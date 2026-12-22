@@ -19,6 +19,8 @@ const GOODS := preload("res://scripts/buildings/goods.gd")
 const STIR := preload("res://scripts/buildings/stir.gd")               # (who's brushing past what hangs)
 const BODY := preload("res://scripts/buildings/building_body.gd")      # (what breaks, slides and gets knocked over)
 const DOOR := preload("res://scripts/buildings/swing_door.gd")
+const ROCK := preload("res://scripts/buildings/rock.gd")              # (what's built of it, or into it)
+const PLACES := preload("res://scripts/buildings/places.gd")          # (what the ground and the weather do to it)
 
 ## What an order can say:
 ##   style, seed
@@ -28,9 +30,14 @@ const DOOR := preload("res://scripts/buildings/swing_door.gd")
 ##   gaps: {"0:1": [0]} a way out onto a bridge: part 0, floor 1, face 0 front 1 right 2 back 3 left (join() works these out)
 ##   sides: 0 for an oblong; 6, 8, 12 for a many-sided one (a tower, a pavilion, a roundhouse)
 ##   garden: metres of fenced ground behind (0 none), with crops, a gate and whatever they keep out there      crops: ["cabbages", "honey_melons", ...]
-##   roof: "gable" "hip" "hip_gable" "pyramid"      tiles: "grey" "green" "gold" "red"
+##   roof: "gable" "hip" "hip_gable" "pyramid"      tiles: "grey" "green" "gold" "red" "slate" "thatch" "iron"
 ##   porch: metres the front wall's set back behind its posts (0 none)     shrink: how much narrower each storey is
 ##   base: how high the floor is        legs: how far a deck's legs reach down (for a slope or water)
+##   place: where it stands: "snowfield" "crag" "mire" "marsh" "river"..., or numbers of your own: {"mud": 0.8, "wind": 0.5}. See places.gd
+##   eaves: how far the roof reaches out, metres      pitch: how steep it is (1 is usual)      lift: how far its corners curl up
+##   stone: true, and it's rock from the ground to the eaves      rocks: what sort: "granite" "basalt" "sandstone" "jade" (jadeite in every wall)
+##   cliff: metres of mountain round it: only its front shows, set in a rock face. {"style": "cliff"}, or any style: {"style": "temple", "cliff": 3}.
+##          A gatehouse with a cliff is the mouth of a tunnel. What has to be dug out of the hill behind it: bore().
 ##   snow: 0..1      age: 0 new .. 1 falling to bits (dirt, cracks, chipped paint)      lit: how many windows are lit, 0..1      rich: gilding       walk_in: rooms inside, with stairs between the floors
 ##   fits: how tall somebody you want to be able to get about in it, metres (2.25 does everyone who goes indoors, up to Casey in a hat; 2.6 for the yak)
 ##   trade: "honey" "booze" "magazines" "tea" "noodles" "hats" "boots" "hay" "weed" "general" (what a shop sells: goods.gd)      name: over the door
@@ -54,12 +61,24 @@ const STYLES := {
 		"chimney": 1.0, "awning": 0.5, "yard": 1.0, "high": [3.0, 3.6]},
 	"stilt": {"walk_in": 0.6, "shapes": ["plain", "stepped"], "bays": [3], "deep": [2], "storeys": [1, 2], "roof": ["gable", "hip_gable"], "tiles": ["grey"], "porch": [1.2, 1.5], "base": [1.7, 2.6], "hang": 0.8, "yard": 0.3,
 		"base_piece": "timber_deck", "steps_piece": "timber", "porch_rail": true},
-	"dock": {"walk_in": 0.5, "shapes": ["plain", "ell", "stepped"], "bays": [3, 5], "deep": [2], "storeys": [1], "roof": ["gable"], "tiles": ["grey"], "porch": [0.0, 1.2], "base": [0.5, 0.9], "hang": 0.7, "yard": 1.0, "sign": 0.5,
-		"base_piece": "timber_deck", "steps_piece": "timber", "awning": 0.5},
+	"dock": {"walk_in": 0.7, "shapes": ["plain", "plain", "ell", "stepped"], "bays": [2, 3, 3], "deep": [2], "storeys": [1, 1, 1, 2], "roof": ["gable", "gable", "hip_gable"], "tiles": ["grey", "slate", "grey"], "porch": [0.0, 0.0, 1.3], "base": [0.5, 0.9], "hang": 0.9, "yard": 1.0, "sign": 0.5,
+		"base_piece": "timber_deck", "steps_piece": "timber", "awning": 0.8, "patched": 0.7, "bracket_piece": "knee", "plant_piece": {"bamboo_pot": 2.0, "shrub": 1.0},
+		"finishes": {"wood": "8a6343", "floor": "9a7350", "bark": "7a5a3e", "under": "5c4230", "rope": "c2a26c"}},
 	"pavilion": {"sides": [0, 6, 8], "bays": [1, 3], "deep": [1], "storeys": [1, 1, 2], "roof": ["pyramid", "pyramid", "hip_gable"], "tiles": ["grey", "green"], "porch": [0.0], "square": true, "open": true,
 		"base": [0.4, 0.7], "hang": 1.0, "rich": 0.5, "bay": [3.0, 3.6]},
 	"roundhouse": {"walk_in": 1.0, "bays": [3], "deep": [3], "storeys": [1, 2, 3], "roof": ["pyramid"], "tiles": ["grey"], "porch": [0.0], "square": true, "sides": [12, 12, 8], "shrink": [0.06, 0.12],
 		"base": [0.4, 0.7], "hang": 0.7, "bay": [2.4, 3.1], "garden": [0.0, 8.0], "yard": 0.8},
+	"stone_hut": {"walk_in": 0.9, "shapes": ["plain", "plain", "stepped", "ell"], "sides": [0, 0, 0, 0, 10], "bays": [2, 3, 3], "deep": [2], "storeys": [1, 1, 1, 2], "roof": ["slabs", "slabs", "flat"], "porch": [0.0],
+		"base": [0.2, 0.4], "hang": 0.4, "chimney": 1.0, "yard": 0.8, "garden": [0.0, 0.0, 7.0], "stone": 1.0, "plant_piece": {"rocks": 2.0, "shrub": 2.0}},
+	"cliff": {"walk_in": 0.6, "bays": [3, 3, 5], "deep": [2], "storeys": [1, 1, 2], "porch": [0.0, 1.3, 1.5], "base": [0.3, 0.6], "high": [3.15, 3.45], "hang": 0.9, "sign": 0.6, "rich": 0.3, "stone": 1.0, "cliff": [2.4, 3.0, 3.6],
+		"plant_piece": {"rocks": 3.0, "shrub": 1.0, "bonsai": 1.0}},
+}
+## What it's cut from, or built of, where it's built of rock (order: "rocks").
+const ROCKS := {
+	"": {}, "granite": {},
+	"basalt": {"stone": Color("55524f"), "trim_stone": Color("6a6562"), "rubble": Color("5a5552"), "cliff": Color("5a5552"), "hewn": Color("524d4a"), "flag": Color("4e4c4c"), "quoin": Color("625d59"), "brick": Color("5c504a"), "earth": Color("3a3432")},
+	"sandstone": {"stone": Color("b08c62"), "trim_stone": Color("c8a87c"), "rubble": Color("b08a5e"), "cliff": Color("c09a6c"), "hewn": Color("b58e60"), "flag": Color("a08058"), "quoin": Color("c2a076"), "brick": Color("a06c4a"), "earth": Color("8a6844")},
+	"jade": {"stone": Color("7f8a80"), "trim_stone": Color("98a696"), "rubble": Color("858c82"), "cliff": Color("8f978c"), "hewn": Color("858e84"), "flag": Color("6f7a74"), "quoin": Color("8d998c"), "earth": Color("4a4c40")},
 }
 ## Colours a style's walls and woodwork are drawn from: [wall, post, trim, trim2, door, cloth]
 const COLOURS := {
@@ -83,8 +102,8 @@ static func make(order := {}) -> Node3D:
 		var near = _put_together(plan, false)
 		var far = _put_together(plan, true, null, near.chosen)
 		var fin := finishes(plan)
-		var built := {"near": near.mesh(fin, KIND, surface(plan)), "far": far.mesh(fin, KIND, surface(plan)), "solids": near.solids, "ramps": near.ramps, "lamps": near.lamps, "hulls": near.hulls, "levels": near.levels, "ties": near.ties, "route": near.route, "loose": _tinted(near.loose, fin),
-			"doors": near.doors.map(func(d): return {"mesh": d.leaf.mesh(fin, KIND, surface(plan)), "at": d.at, "size": d.size, "rest": d.rest}),
+		var built := {"near": near.mesh(fin, kinds(plan), surface(plan)), "far": far.mesh(fin, kinds(plan), surface(plan)), "solids": near.solids, "ramps": near.ramps, "lamps": near.lamps, "hulls": near.hulls, "levels": near.levels, "ties": near.ties, "route": near.route, "loose": _tinted(near.loose, fin),
+			"doors": near.doors.map(func(d): return {"mesh": d.leaf.mesh(fin, kinds(plan), surface(plan)), "at": d.at, "size": d.size, "rest": d.rest}),
 			"sockets": near.sockets, "triangles": near.triangles(), "far_triangles": far.triangles()}
 		if key == "":
 			return _node(plan, built)
@@ -101,7 +120,8 @@ static func roll(order := {}) -> Dictionary:
 	if not STYLES.has(style):
 		if style != "":
 			push_warning("Buildings: no style called %s; there's %s" % [style, ", ".join(STYLES.keys())])
-		style = ["house", "shop", "teahouse", "workshop"][r.randi() % 4]
+		var pool: Array = PLACES.styles(order.get("place", {})) if not order.get("place", {}) is Callable else []
+		style = pool[r.randi() % pool.size()] if not pool.is_empty() else ["house", "shop", "teahouse", "workshop"][r.randi() % 4]
 	var st: Dictionary = STYLES[style]
 	var one := func(k: String, other: Array): var a: Array = st.get(k, other); return a[r.randi() % a.size()]
 	var span := func(k: String, a: float, b: float): var q: Array = st.get(k, [a, b]); return snappedf(r.randf_range(q[0], q[-1]), 0.01)
@@ -117,6 +137,7 @@ static func roll(order := {}) -> Dictionary:
 		"has": {"hanging": maybe.call("hang"), "sign": maybe.call("sign"), "awning": maybe.call("awning"), "chimney": maybe.call("chimney"), "yard": maybe.call("yard"),
 			"plant": r.randf() < 0.75, "vine": r.randf() < 0.4, "street": r.randf() < 0.8, "guard": r.randf() < (0.95 if style in ["temple", "gatehouse"] else 0.35), "charm": r.randf() < 0.7, "bank": true},
 		"colours": {}, "finishes": {}, "pieces": {}, "crops": [], "gaps": {}, "stairs": r.randf() < 0.6,
+		"place": {}, "eaves": 0.95, "cover": "snow", "mud": 0.0, "moss": 0.0, "rocks": "", "dressed": false, "stone": hash("stone %d" % seed_) % 100 < 100.0 * st.get("stone", 0.0), "cliff": st.get("cliff", [0.0])[hash("cliff %d" % seed_) % st.get("cliff", [0.0]).size()],
 	}
 	p["shape"] = one.call("shapes", ["plain"]); p["sides"] = one.call("sides", [0]); p["garden"] = one.call("garden", [0.0]); p["hand"] = [-1, 1][r.randi() % 2]
 	p["wing_bays"] = 2 + r.randi() % 2; p["wing_low"] = r.randf() < 0.7
@@ -131,12 +152,18 @@ static func roll(order := {}) -> Dictionary:
 	var c: Array = palettes[r.randi() % palettes.size()]
 	for i in 6:
 		p.colours[["wall", "post", "trim", "trim2", "door", "cloth"][i]] = Color(c[i])
-	for slot in ["base", "steps"]:
+	for slot in ["base", "steps", "plant", "bracket"]:
 		if st.has(slot + "_piece"):
 			p.pieces[slot] = st[slot + "_piece"]
 	if st.get("square", false):
 		p.deep = p.bays
+	for what in ["path", "spout", "buttress", "roof_weight"]: p.has[what] = false
+	if hash("patched %d" % seed_) % 100 < 100.0 * st.get("patched", 0.0): p.has.roof_weight = true; p.pieces["roof_weight"] = "patches"
+	var place: Variant = order.get("place", {})
+	if place is Callable: place = place.call(Vector3.ZERO)                  # (street() and lane() ask it about each plot)
+	if not PLACES.of(place).is_empty(): PLACES.suit(p, place, seed_)
 	for k in order:
+		if k == "place": continue
 		if k in ["colours", "pieces", "finishes", "has"]:
 			p[k].merge(order[k], true)
 		else:
@@ -155,6 +182,15 @@ static func roll(order := {}) -> Dictionary:
 		p.legs = p.base
 	if p.sides > 0:
 		p.sides = maxi(5, int(p.sides)); p.shape = "plain"; p.porch = 0.0; p.roof = "pyramid"
+	if p.cliff > 0.0:                                                    # in the side of a mountain: there's only a front to it
+		p.sides = 0; p.shape = "plain"; p.garden = 0.0; p.airy = false; p.roof = "cliff"; p.porch = 0.0 if p.through else p.porch; p.stone = true; p.storeys = mini(p.storeys, 2); p.eaves = 0.75
+		for what in ["chimney", "bank", "vine", "yard", "buttress", "roof_weight", "spout"]: p.has[what] = false
+	if p.stone and p.cliff <= 0.0 and not p.roof in ["slabs", "flat"]: p.roof = "beehive" if p.sides > 0 else "slabs" if hash("roof %d" % seed_) % 3 < 2 else "flat"
+	if p.stone:                                                           # it's rock, so none of what goes with timber: no curly roof, no brackets, no painted posts
+		p.balcony = false; p.shrink = 0.0; p.has.awning = false; p.eaves = minf(p.eaves, 0.75 if p.cliff > 0.0 else 0.55); p.porch = p.porch if p.cliff > 0.0 else 0.0
+		for q in [["wall", "hewn" if p.cliff > 0.0 else "rubble"], ["post", "pier" if p.cliff > 0.0 else "quoins"], ["window", "arched" if p.cliff > 0.0 and hash("arch %d" % seed_) % 3 < 2 else "deep"], ["door", "arch" if p.cliff > 0.0 or hash("arch %d" % seed_) % 3 == 0 else "stone"],
+				["bracket", "none"], ["base", "boulders"], ["steps", "rough"], ["fence", "drystone"]]:
+			if not order.get("pieces", {}).has(q[0]) and not (q[0] in ["base", "steps"] and p.pieces.get("base", "") is String and p.pieces.get("base", "") == "timber_deck"): p.pieces[q[0]] = q[1]
 	return p
 
 
@@ -175,6 +211,7 @@ static func street(parent: Node3D, path: PackedVector3Array, seed_: int, styles:
 	while along < curve.get_baked_length():
 		var o: Dictionary = order.duplicate(true)
 		o["style"] = bag[r.randi() % bag.size()]; o["seed"] = r.randi() % 24           # (few enough that they get reused)
+		if order.get("place") is Callable: o.place = PLACES.of(order.place.call(parent.global_transform * curve.sample_baked(along) if parent.is_inside_tree() else curve.sample_baked(along)))
 		var plan := roll(o); var size := footprint(plan)
 		if last == var_to_str(plan) or along + size.x > curve.get_baked_length() + size.x * 0.25:
 			if last == var_to_str(plan):
@@ -220,7 +257,7 @@ static func _wings(p: Dictionary) -> Array:
 	var main := _spans(p); var W: float = main.w; var D: float = main.d
 	var sub: Dictionary = p.duplicate(true)
 	sub.merge({"shape": "plain", "garden": 0.0, "bays": p.wing_bays, "deep": 2, "bay": p.bay * 0.94, "depth": minf(D * 0.82, p.bay * 1.75), "storeys": 1 if p.wing_low else p.storeys, "porch": 0.0, "walk_in": false,
-		"high": p.high * (0.9 if p.wing_low or p.storeys == 1 else 0.86), "roof": "gable", "through": false, "open_front": false, "balcony": false, "part": true}, true)
+		"high": p.high * (0.9 if p.wing_low or p.storeys == 1 else 0.86), "roof": "gable" if not p.stone else p.roof, "through": false, "open_front": false, "balcony": false, "part": true}, true)
 	sub.pieces["door"] = p.pieces.get("door", {"panelled": 2.0, "lattice": 2.0, "stable": 3.0})
 	if p.style == "gatehouse":
 		sub.open = false
@@ -250,9 +287,15 @@ static func plot(p: Dictionary) -> Rect2:
 		var n := _spans(q[1]); var turned: bool = absf(q[0].basis.x.x) < 0.5
 		var size := Vector2(n.d if turned else n.w, n.w if turned else n.d) + Vector2(0.9, 0.9)
 		out = out.merge(Rect2(Vector2(q[0].origin.x, q[0].origin.z) - size * 0.5, size))
+	if p.cliff > 0.0: out = out.grow_individual(p.cliff * 0.8, 0.0 if p.through else 0.6, p.cliff * 0.8, 0.0)
 	if p.garden > 0.0:
 		out = out.merge(Rect2(out.position.x, out.position.y - p.garden, out.size.x, p.garden))
 	return out
+
+
+## The room it needs inside the hill (its own space, y 0 at the foot of its steps): whatever ground is in there has to go.
+static func bore(p: Dictionary) -> AABB:
+	var m := _spans(p); return AABB(Vector3(-m.w * 0.5 - 0.3, minf(0.0, p.base - p.legs), -m.d * 0.5 - 0.3), Vector3(m.w + 0.6, p.legs + p.high * p.storeys * 1.12 + 1.1 * p.storeys, m.d + 4.0))
 
 
 static func _spans(p: Dictionary) -> Dictionary:
@@ -275,12 +318,14 @@ static func _lines(total: float, n: int, wide_middle: bool) -> PackedFloat32Arra
 static func _put_together(p: Dictionary, far: bool, watch = null, chosen := []):
 	var s = SHAPE.new()
 	s.low = far; s.watch = watch; s.chosen = chosen
-	s.snow = p.snow; s.lumps.seed = p.seed * 7 + 3; s.lumps.frequency = 0.42; s.lumps.fractal_octaves = 2
+	s.snow = p.snow; s.cover = p.cover; s.roofing = p.tiles; s.lumps.seed = p.seed * 7 + 3; s.lumps.frequency = 0.42; s.lumps.fractal_octaves = 2
 	s.spare.seed = hash("trimmings %d" % p.seed)
 	var r := RandomNumberGenerator.new(); r.seed = hash("pieces %d %s" % [p.seed, p.style])
 	var got := {}                                                  # one choice for the whole building, where it should match
 	for slot in PIECES.SLOTS:
 		got[slot] = PIECES.pick(slot, p.style, r, p.pieces.get(slot), p.snow)
+	var r2 := RandomNumberGenerator.new(); r2.seed = r.seed + 1
+	for slot in PIECES.MORE: got[slot] = PIECES.pick(slot, p.style, r2, p.pieces.get(slot), p.snow) if p.has.get(slot, false) else {}
 	_claim(s, p, got)
 	for q in _wings(p):
 		s.home = q[0]; _claim(s, q[1], got)
@@ -321,11 +366,13 @@ static func _claim(s, p: Dictionary, got: Dictionary) -> void:
 		var z0: float = front - 0.45 - p.porch; var z1: float = front + run + 0.7
 		s.take(AABB(Vector3(mid - wide * 0.5, 0, minf(z0 * face, z1 * face)), Vector3(wide, 2.1, z1 - z0)), "way")
 	if p.sides == 0 and _ways(p, 1).has(2) and p.balcony:                     # the stairs up the back
-		var up: float = p.base + p.high + 0.6; var z := -(D * 0.5 + OUT + 0.5 + 0.95 + 0.25); s.take(AABB(Vector3(minf(-1.0 * p.hand, p.hand * (1.0 + up / 0.72)), 0, z - 1.0), Vector3(2.0 + up / 0.72, up, 2.0)), "way")
+		var up: float = p.base + p.high + 0.6; var z: float = -(D * 0.5 + p.eaves + 0.5 + 0.95 + 0.25); s.take(AABB(Vector3(minf(-1.0 * p.hand, p.hand * (1.0 + up / 0.72)), 0, z - 1.0), Vector3(2.0 + up / 0.72, up, 2.0)), "way")
 	if p.garden > 0.0 and not p.through:
 		var bx := _back_door(p); s.take(AABB(Vector3(bx - 0.9, 0, -front - p.garden - 1.0), Vector3(1.8, 2.0, p.garden + 1.4)), "way")
 
 
+	if p.cliff > 0.0:                                                       # the rock, both sides
+		for e in [-1.0, 1.0]: s.take(AABB(Vector3(e * (W * 0.5 + 0.35 + p.cliff * 0.5) - p.cliff * 0.5, -9.0, -front), Vector3(p.cliff, 9.0 + high, front + D * 0.5 + 0.25)), "wall")
 	var floors := _floors(p, got); var stout := _stout(p)                     # and, floor by floor, its posts and the rails of its balconies
 	for k in floors.size():
 		var f: Dictionary = floors[k]; var tall := Vector3(stout * 2.0, f.h, stout * 2.0); var spots := PackedVector2Array(); var under: float = 0.0 if k == 0 else f.y - 0.3
@@ -468,6 +515,7 @@ static func _outline(w: float, d: float, sides := 0) -> PackedVector2Array:
 static func _way_out(p: Dictionary, floors: Array, k: int) -> int:
 	if p.shape != "plain" and p.shape != "tee" and k > 0 and floors[k].open and p.balcony:       # (there's a roof in the way at the sides)
 		return -1 if not floors[k].stairs.is_empty() else 0 if k % 2 == 1 else 2
+	if p.cliff > 0.0 and k > 0 and not p.through: return 0                 # (out onto the walk)
 	if k == 0 or not floors[k].open or not p.balcony:
 		return -1
 	if p.sides > 0:
@@ -522,7 +570,7 @@ static func _room(s, p, got, r, look, f: Dictionary, k: int, before: Dictionary)
 		s.at = Transform3D.IDENTITY; s.open = true
 		return
 	look = look.merged({"ceiling": f.h}, true); var trade: String = p.trade; var outside: Array = s.taken; var hush := []; var things := func(want: Variant) -> Dictionary: return PIECES.pick("room", p.style, r, want)
-	s.taken = outside.filter(func(t): return t[1] in ["post", "door"]).map(func(t): return [t[0].grow(0.12 if t[1] == "post" else 0.0), t[1]]); s.at = Transform3D.IDENTITY                              # (indoors is its own world: the walls, the ways through, the stairs)
+	s.taken = outside.filter(func(t): return t[1] in ["post", "door"]).map(func(t): return [t[0].grow((0.3 if p.stone else 0.12) if t[1] == "post" else 0.0), t[1]]); s.at = Transform3D.IDENTITY                              # (indoors is its own world: the walls, the ways through, the stairs)
 	var tall: float = f.h; var far_: float = 40.0
 	for q in [Vector3(hx + far_, 0, 0), Vector3(-hx - far_, 0, 0), Vector3(0, 0, hz - porch + far_), Vector3(0, 0, -hz - far_)]: s.take(AABB(q + Vector3(-far_, y, -far_), Vector3(far_ * 2.0, tall, far_ * 2.0)), "wall")
 	if p.sides > 0:                                                        # (its corners are cut off)
@@ -603,7 +651,7 @@ static func _one(s, p: Dictionary, got: Dictionary, r: RandomNumberGenerator) ->
 	var span := _spans(p)
 	var look := {"style": p.style, "storey": 0, "lit": p.lit, "walk_in": p.walk_in, "rich": p.rich, "legs": p.legs, "snow": p.snow,
 		"trade": p.trade if p.trade != "" else "general", "sill": got.sill, "green": p.green, "fits": p.fits, "ajar": p.ajar, "bloom": p.bloom, "lantern": p.lanterns, "drape": got.drape if p.has.drape else {}}
-	var W: float = span.w; var D: float = span.d
+	var W: float = span.w; var D: float = span.d; p["slopes_from"] = s.slopes.size()
 	var y: float = p.base
 	# the ground it stands on
 	s.at = Transform3D(Basis.IDENTITY, Vector3.ZERO)
@@ -615,7 +663,7 @@ static func _one(s, p: Dictionary, got: Dictionary, r: RandomNumberGenerator) ->
 		s.prism(p.sides, far_ - 0.06, -under, p.base - 0.12, "stone"); s.prism(p.sides, far_ + 0.03, p.base - 0.14, p.base, "trim_stone")
 		_round_solid(s, p.sides, foot.z * 0.5, -under, p.base)
 	else:
-		if under > 0.01 and got.base.name != "timber_deck":
+		if under > 0.01 and not got.base.name in ["timber_deck", "staddles"]:
 			s.stand(Vector3(foot.x - 0.06, under, foot.z - 0.06), Vector3(0, -under, 0), "stone")
 		PIECES.draw(got.base, s, foot, r, look)
 		s.solid(Vector3(foot.x, p.base + under, foot.z), Vector3(0, (p.base - under) * 0.5, 0))
@@ -628,7 +676,7 @@ static func _one(s, p: Dictionary, got: Dictionary, r: RandomNumberGenerator) ->
 	s.at = Transform3D.IDENTITY
 	if not p.get("part", false):
 		s.socket("steps", Vector3(0, 0, foot.z * 0.5 + p.base * 1.55 + 0.6))
-	if p.has.bank and got.base.name != "timber_deck":
+	if p.has.bank and not got.base.name in ["timber_deck", "staddles"]:
 		_bank(s, p, foot)
 	if p.sides > 0:
 		_round(s, p, got, r, look, D)
@@ -666,7 +714,12 @@ static func _one(s, p: Dictionary, got: Dictionary, r: RandomNumberGenerator) ->
 			_roof(s, p, got, r, look, w, d, y)
 		else:
 			var deck: bool = p.balcony and not got.rail.is_empty() and nw > 2.5; var ways := _ways(p, k + 1)
-			_skirt(s, p, got, w, d, nw, nd, y, f.up, OUT + (0.5 if deck else 0.0))
+			if p.stone:                                                  # straight up: a band of the wall, and (in a cliff) a walk along the front of the next floor
+				for e in [-1.0, 1.0]: s.box(Vector3(w + 0.2, f.up + 0.1, 0.2), Vector3(0, y + f.up * 0.5, e * d * 0.5), "masonry"); s.box(Vector3(0.2, f.up + 0.1, d - 0.2), Vector3(e * w * 0.5, y + f.up * 0.5, 0), "masonry")
+				if p.cliff > 0.0:
+					if p.porch > 0.0: s.box(Vector3(w, f.up + f.rim + 0.1, p.porch + 0.1), Vector3(0, y + (f.up - f.rim) * 0.5, d * 0.5 - p.porch * 0.5), "masonry")
+					if not p.through: ROCK.gallery(s, got.rail, w - 0.1, d * 0.5 + 0.08, f.next, r, look)
+			else: _skirt(s, p, got, w, d, nw, nd, y, f.up, p.eaves + (0.5 if deck else 0.0))
 			y = f.next
 			s.at = Transform3D.IDENTITY
 			s.slab(_outline(nw + 0.3, nd + 0.3), y - 0.16, y, "wood", hole, true)
@@ -683,7 +736,7 @@ static func _one(s, p: Dictionary, got: Dictionary, r: RandomNumberGenerator) ->
 						var x: float = (float(i) / p.bays - 0.5) * nw; s.beam(Vector3(x, y - 0.55, e * nd * 0.5), Vector3(x, y - 0.18, e * (nd * 0.5 + DECK - 0.15)), 0.09, 0.12, "wood")
 				if k == 0 and ways.has(2) and _ways(p.merged({"gaps": {}}, true), 1).has(2):
 					_stairs(s, p, d, nd, y)
-			if nw > 2.2 and not p.through:
+			if nw > 2.2 and not p.through and p.cliff <= 0.0:
 				s.levels.append({"floor": k + 1, "part": p.get("index", 0), "at": s.home * Transform3D(Basis.IDENTITY, Vector3(0, y, 0)), "half": Vector2(nw, nd) * 0.5 + Vector2.ONE * (DECK if deck else 0.14), "sides": 0, "deck": deck, "inside": floors[k + 1].open})
 				if floors[k + 1].open and deck:
 					var face := _way_out(p, floors, k + 1); var turn := Basis(Vector3.UP, PI * 0.5 * face)
@@ -743,23 +796,27 @@ static func _round(s, p, got, r, look, _across: float) -> void:
 		for i in n:
 			var turn := Basis(Vector3.UP, TAU * i / n)
 			s.at = Transform3D(turn, turn * Vector3(0, 0, flat) + Vector3(0, y, 0))
+			if p.stone: s.box(Vector3(side + 0.1, 0.3 + rim + (0.0 if k == floors.size() - 1 else f.up), 0.2), Vector3(0, -0.1 + (rim + (0.0 if k == floors.size() - 1 else f.up)) * 0.5, 0), "masonry"); continue
 			s.box(Vector3(side + 0.1, 0.3, 0.24), Vector3(0, -0.1, 0), "trim" if not s.low else "post")
 			if not s.low and got.bracket:
-				for u in ([-0.5, 0.0] if side > 1.6 else [-0.5]):
+				for u in ([] if p.stone else [-0.5, 0.0] if side > 1.6 else [-0.5]):
 					s.at = Transform3D(turn, turn * Vector3(u * side, 0, flat) + Vector3(0, y + 0.02, 0))
 					PIECES.draw(got.bracket, s, Vector3(0.5, rim, 0.55), r, look)
 		s.at = Transform3D.IDENTITY; s.open = true
 		y += rim
 		var top: bool = k == floors.size() - 1; var next: float = 0.02 if top else f.nd * 0.5; var deck: bool = not top and p.balcony and not got.rail.is_empty() and next > 1.6
-		var out: float = OUT + (0.5 if deck else 0.0); var up: float = (flat + OUT) * 0.62 * p.pitch * 1.25 if top else f.up
+		var out: float = p.eaves + (0.5 if deck else 0.0); var up: float = (flat + p.eaves) * 0.62 * p.pitch * 1.25 if top else f.up
+		if p.stone and top:
+			ROCK.beehive(s, n, far_, y, r)
+			continue
 		var o := []; var inner := []
-		for i in n:
+		for i in (0 if p.stone else n):
 			var a := TAU * (i - 0.5) / n; var u := Vector3(sin(a), 0, cos(a)) / cos(PI / n)
 			o.append(u * (flat + out) + Vector3(0, y, 0)); inner.append(u * (next + 0.06) + Vector3(0, y + up, 0))
-		for i in n:
+		for i in o.size():
 			var j := (i + 1) % n
 			_slope(s, o[i], o[j], inner[j], inner[i], p.lift * 0.7, Vector2.ONE, 5)
-		for i in n:
+		for i in o.size():
 			_hip(s, o[i], inner[i], p.lift * 0.7, false)
 		if top:
 			if got.finial:
@@ -802,7 +859,15 @@ static func _storey(s, p, got, r, look, f: Dictionary, k: int, hole: PackedVecto
 	var thick := 0.2; var stout := _stout(p)
 	var porch: float = p.porch if k == 0 else 0.0; var ways := _ways(p, k)
 	s.at = Transform3D.IDENTITY
-	for x in xs:                                                    # the posts: all round, and the porch's own front row
+	if got.post.get("name", "") == "quoins":                            # (stone: only its corners are different)
+		for x in [xs[0], xs[-1]]:
+			for z in [zs[0], zs[-1]]: s.at = Transform3D(Basis.IDENTITY, Vector3(x, y, z)); PIECES.draw(got.post, s, Vector3(stout * 2.0, h, stout * 2.0), r, look)
+		s.at = Transform3D.IDENTITY
+		for x in xs.slice(1, -1):
+			for e in [-1.0, 1.0]: s.stand(Vector3(stout * 1.3, h, thick), Vector3(x, y, e * d * 0.5), "masonry")
+		for z in zs.slice(1, -1):
+			for e in [-1.0, 1.0]: s.stand(Vector3(thick, h, stout * 1.3), Vector3(e * w * 0.5, y, z), "masonry")
+	for x in (xs if got.post.get("name", "") != "quoins" else PackedFloat32Array()):      # the posts: all round, and the porch's own front row
 		for z in ([zs[0], zs[-1]] if x != xs[0] and x != xs[-1] else Array(zs)):
 			s.at = Transform3D(Basis.IDENTITY, Vector3(x, y, z))
 			PIECES.draw(got.post, s, Vector3(stout * 2.0, h, stout * 2.0), r, look)
@@ -835,9 +900,9 @@ static func _storey(s, p, got, r, look, f: Dictionary, k: int, hole: PackedVecto
 			if k > 0 and middle and ways.has(face):
 				door = true; PIECES.draw(PIECES.pick("door", p.style, r, "lattice"), s, size, r, look)
 			elif k > 0 and middle and way == face:
-				door = true; PIECES.draw(PIECES.pick("door", p.style, r, {"lattice": 2.0, "panelled": 1.0}), s, size, r, look)
+				door = true; PIECES.draw(PIECES.pick("door", p.style, r, {"lattice": 2.0, "panelled": 1.0}) if not p.stone else got.door, s, size, r, look)
 			elif k == 0 and back and p.garden > 0.0 and not p.through and i == (n / 2 if absf(_back_door(p)) < 0.1 else (0 if p.hand > 0 else n - 1)):
-				door = true; PIECES.draw(PIECES.pick("door", p.style, r, {"panelled": 1.0, "stable": 2.0}), s, size, r, look)
+				door = true; PIECES.draw(PIECES.pick("door", p.style, r, {"panelled": 1.0, "stable": 2.0} if not p.stone else "stone"), s, size, r, look)
 			elif k == 0 and middle and (front or (back and p.through)):
 				if p.through:
 					s.stand(Vector3(size.x, 0.4, thick), Vector3(0, h - 0.4, 0), "post")   # a way through, no doors
@@ -913,8 +978,8 @@ static func _ways(p: Dictionary, k: int) -> Array:
 ## Up the back, to the first balcony.
 static func _stairs(s, p, d: float, nd: float, y: float) -> void:
 	var wide := 1.9; var half := wide * 0.5
-	var k: float = p.hand; var z := -(d * 0.5 + OUT + 0.5 + half + 0.25); var edge := -(nd * 0.5 + DECK - 0.1); var run := y / 0.72; var foot := Vector3(k * (half + run), 0, z); var head := Vector3(k * half, y - 0.02, z)
-	var deep := edge - z + half + 0.05; var mid := Vector3(0, y - 0.08, z - half + deep * 0.5)
+	var k: float = p.hand; var z: float = -(d * 0.5 + p.eaves + 0.5 + half + 0.25); var edge := -(nd * 0.5 + DECK - 0.1); var run := y / 0.72; var foot := Vector3(k * (half + run), 0, z); var head := Vector3(k * half, y - 0.02, z)
+	var deep: float = edge - z + half + 0.05; var mid := Vector3(0, y - 0.08, z - half + deep * 0.5)
 	s.box(Vector3(wide + 0.3, 0.12, deep), mid, "floor"); s.solid(Vector3(wide + 0.3, 0.12, deep), mid)
 	s.ramp(foot, head, wide)
 	for x in [-half, half]:
@@ -942,7 +1007,9 @@ static func _eaves(s, p, got, r, look, w: float, d: float, y: float, rim: float,
 
 
 static func _under_eaves(s, p, got, r, look, w: float, d: float, y: float, rim: float, hole: PackedVector2Array) -> void:
-	for face in [-1.0, 1.0]:
+	if p.stone:                                                          # (a course of the wall, up to the roof or the next floor)
+		for face in [-1.0, 1.0]: s.box(Vector3(w + 0.2, rim + 0.30, 0.2), Vector3(0, y + rim * 0.5 - 0.10, face * d * 0.5), "masonry"); s.box(Vector3(0.2, rim + 0.30, d - 0.2), Vector3(face * w * 0.5, y + rim * 0.5 - 0.10, 0), "masonry")
+	for face in ([-1.0, 1.0] if not p.stone else []):
 		s.box(Vector3(w + 0.3, 0.3, 0.24), Vector3(0, y - 0.1, face * d * 0.5), "trim" if not s.low else "post")
 		s.box(Vector3(0.24, 0.3, d + 0.3), Vector3(face * w * 0.5, y - 0.1, 0), "trim" if not s.low else "post")
 	s.slab(_outline(w - 0.1, d - 0.1), y - 0.05, y + rim + 0.05, "under", hole)
@@ -962,7 +1029,8 @@ static func _under_eaves(s, p, got, r, look, w: float, d: float, y: float, rim: 
 
 # ------------------------------------------------------------------------------------------------- roofs
 
-const OUT := 0.95                        # how far the eaves reach
+const OUT := 0.95                        # how far the eaves reach, usually (p.eaves)
+const STRAIGHT := Vector2(-1, -1)         # (as [curl]: a slope that doesn't, and isn't curved either)
 static func _curve(t: float) -> float:
 	return 0.55 * t + 0.45 * t * t       # a hanging curve: shallow at the eaves, steep at the ridge
 
@@ -986,7 +1054,7 @@ static func _slope(s, a: Vector3, b: Vector3, c: Vector3, d: Vector3, lift: floa
 	var below := []
 	for line: PackedVector3Array in grid:
 		var l := PackedVector3Array()
-		for q in line: l.append(q - Vector3(0, 0.13, 0))
+		for q in line: l.append(q - Vector3(0, s.thick(), 0))
 		below.append(l)
 	s.sheet(below, "under", true)
 	for i in across:
@@ -996,7 +1064,7 @@ static func _slope(s, a: Vector3, b: Vector3, c: Vector3, d: Vector3, lift: floa
 		_blanket(s, a, b, c, d, lift, curl, wide, long)
 	if s.low:
 		return
-	for i in ribs:                                                           # rows of round tiles, ending in little discs
+	for i in (ribs if s.tiled() else 0):                                     # rows of round tiles, ending in little discs
 		var u := (i + 0.5) / ribs
 		var pts := PackedVector3Array()
 		for j in 5:
@@ -1009,7 +1077,7 @@ static func _slope(s, a: Vector3, b: Vector3, c: Vector3, d: Vector3, lift: floa
 	var n := int(wide / 0.42)
 	for i in n:                                                              # rafters under them
 		var u := (i + 0.5) / n
-		var e := _on_slope(a, b, c, d, lift, curl, u, 0.02) - Vector3(0, 0.17, 0); var f := _on_slope(a, b, c, d, lift, curl, u, 0.34) - Vector3(0, 0.17, 0)
+		var e := _on_slope(a, b, c, d, lift, curl, u, 0.02) - Vector3(0, s.thick() + 0.04, 0); var f := _on_slope(a, b, c, d, lift, curl, u, 0.34) - Vector3(0, s.thick() + 0.04, 0)
 		s.beam(f, e, 0.075, 0.09, "wood")
 	s.open = true
 
@@ -1061,7 +1129,7 @@ static func _blanket(s, a: Vector3, b: Vector3, c: Vector3, d: Vector3, lift: fl
 	for q in patches.values(): q.at /= q.n; q.deep /= q.n
 	if not s.low: under.push_front(tuck); ids.push_front(ids[0].duplicate())
 	s.sheet(grid, "snow", false, under, ids)
-	if s.low or s.snow < 0.3:
+	if s.low or s.snow < 0.3 or s.cover != "snow":
 		return
 	var over := -1
 	for i in int(wide / 0.34):                                                # icicles, where there's snow above to feed them
@@ -1079,7 +1147,8 @@ static func _blanket(s, a: Vector3, b: Vector3, c: Vector3, d: Vector3, lift: fl
 
 static func _on_slope(a: Vector3, b: Vector3, c: Vector3, d: Vector3, lift: float, curl: Vector2, u: float, t: float) -> Vector3:
 	var low := a.lerp(b, u); var high := d.lerp(c, u)
-	var p := low.lerp(high, t); p.y = lerpf(low.y, high.y, _curve(t))
+	var p := low.lerp(high, t); p.y = lerpf(low.y, high.y, _curve(t) if curl.x >= 0.0 else t)
+	if curl.x < 0.0: return p
 	var k := pow(maxf(0.0, 1.0 - u * 2.6), 2.2) * curl.x + pow(maxf(0.0, 1.0 - (1.0 - u) * 2.6), 2.2) * curl.y
 	k *= (1.0 - t) * (1.0 - t)
 	var out := (b - a).cross(Vector3.UP).normalized()
@@ -1157,13 +1226,29 @@ static func _skirt(s, p, _got, w: float, d: float, nw: float, nd: float, y: floa
 
 static func _roof(s, p, got, r, look, w: float, d: float, y: float) -> void:
 	s.at = Transform3D.IDENTITY
-	var lift: float = p.lift; var up: float = (d * 0.5 + OUT) * 0.62 * p.pitch
+	var lift: float = p.lift; var up: float = (d * 0.5 + p.eaves) * 0.62 * p.pitch
 	var kind: String = p.roof
 	var ridge := 0.0
 	match kind:
+		"cliff":
+			if p.porch > 0.0 and p.storeys == 1: s.box(Vector3(w, 0.4, p.porch + 0.1), Vector3(0, y - 0.1, d * 0.5 - p.porch * 0.5), "masonry")
+			ROCK.crag(s, p, w, d, y + 0.02)
+			return
+		"flat":
+			ROCK.flat(s, w, d, y, r)
+			return
+		"beehive":
+			ROCK.beehive(s, p.sides, d * 0.5 / cos(PI / p.sides) + 0.1, y, r)
+			return
+		"slabs":
+			for q in ROCK.slabs(s, w, d, y, d * 0.5 * 0.52 * p.pitch, 0.34, p.eaves, r):
+				var wide: float = q[0].distance_to(q[1]); var long: float = q[0].distance_to(q[3]); var here: Transform3D = s._now
+				s.slopes.append([here * q[0], here * q[1], here * q[2], here * q[3], func(u: float, t: float) -> Vector3: return here * _on_slope(q[0], q[1], q[2], q[3], 0.0, STRAIGHT, u, t)])
+				if s.snow > 0.05: _blanket(s, q[0], q[1], q[2], q[3], 0.0, STRAIGHT, wide, long)
+			return
 		"pyramid":
 			up *= 1.25
-			_hipped(s, w, d, y, 0.02, maxf(0.02, d - w), up, lift)
+			_hipped(s, w, d, y, 0.02, maxf(0.02, d - w), up, lift, p.eaves)
 			if got.finial:
 				s.at = Transform3D(Basis.IDENTITY, Vector3(0, y + up - 0.12, 0))
 				PIECES.draw(got.finial, s, Vector3(0.8, clampf(w * 0.24, 1.0, 2.2), 0.8), r, look)
@@ -1171,14 +1256,14 @@ static func _roof(s, p, got, r, look, w: float, d: float, y: float) -> void:
 			return
 		"hip":
 			ridge = maxf(w - d * 0.7, w * 0.3)
-			_hipped(s, w, d, y, ridge, 0.02, up, lift)
+			_hipped(s, w, d, y, ridge, 0.02, up, lift, p.eaves)
 		"hip_gable":
 			var iw := w * 0.84; var id := d * 0.62; var part := up * 0.36
-			_hipped(s, w, d, y, iw, id, part, lift)
+			_hipped(s, w, d, y, iw, id, part, lift, p.eaves)
 			_gable(s, iw, id, y + part, up - part, 0.12, 0.0)
 			ridge = iw + 0.24
 		_:
-			_gable(s, w, d + OUT * 1.7, y, up, 0.55, lift * 0.5)
+			_gable(s, w, d + p.eaves * 1.7, y, up, 0.55 if p.eaves > 0.8 else 0.38, lift * 0.5)
 			ridge = w + 1.1
 	# the ridge: a course of tiles, a cap, and something at each end
 	var top := y + up + 0.1; var n := 3 if s.low else 9
@@ -1286,26 +1371,26 @@ static func _extras(s, p, got, r, look, W: float, D: float) -> void:
 		if got.plant and rng.randf() < 0.6:
 			s.floor_y = -1.0; _place(s, got.plant, Vector3(0.9, 1.3, 0.9), _spots([-W * 0.3, W * 0.3, -W * 0.45, W * 0.45], [foot + 0.55, foot + 0.9]), look)
 		return
-	var hi := ["wall", "post", "base"]; var clear := ["base", "way"]; var eave: float = p.base + h
+	var reach := minf(0.62, p.eaves - 0.2); var hi := ["wall", "post", "base"]; var clear := ["base", "way"]; var eave: float = p.base + h
 	# up under the eaves: a line of something from end to end, or lanterns, one at a time
 	var line: bool = p.has.hung and got.strung and p.sides == 0 and not p.has.awning and not p.through
 	if line:
-		line = _place(s, got.strung, Vector3(W + 0.6, 0.42, 0), _spots([0.0], [front + 0.55, front + 0.75], eave - 0.05) + _spots([0.0], [front + 0.75], eave + 0.10), look.merged({"short": true}), clear) >= 0
+		line = _place(s, got.strung, Vector3(W + 0.6, 0.42, 0), _spots([0.0], [front + reach - 0.07, front + reach + 0.13], eave - 0.05) + _spots([0.0], [front + reach + 0.13], eave + 0.10), look.merged({"short": true}), clear) >= 0
 	if p.has.hanging and got.hanging and p.sides > 0:
 		for i in p.sides:
 			if p.sides < 9 or i % 2 == 0:
-				var a: float = TAU * (i + 0.5) / p.sides; var far_: float = (front + 0.6) / cos(PI / p.sides)
+				var a: float = TAU * (i + 0.5) / p.sides; var far_: float = (front + reach - 0.02 + (0.32 if p.stone else 0.0)) / cos(PI / p.sides)
 				_place(s, got.hanging, Vector3(0.5, 0.7, 0.5), [Transform3D(Basis(Vector3.UP, a), Vector3(sin(a) * far_, eave + 0.12, cos(a) * far_))], look, clear + ["wall"])
 	elif p.has.hanging and got.hanging and (not line or got.hanging.name == "bell"):
 		for x in ([-0.5, 0.5] if p.bays < 3 else [-0.5, -0.17, 0.17, 0.5]):
-			_place(s, got.hanging, Vector3(0.5, 0.7, 0.5), _spots([x * (W + 0.5)], [front + 0.62, front + 0.78], eave + 0.12, rng.randf() * 0.6), look, clear)
+			_place(s, got.hanging, Vector3(0.5, 0.7, 0.5), _spots([x * (W + (0.8 if p.stone else 0.5))], [front + reach + (0.30 if p.stone else 0.0), front + reach + 0.16 + (0.26 if p.stone else 0.0)], eave + 0.12, rng.randf() * 0.6), look, clear)
 		if got.hanging.name != "bell":
 			s.lamp(Vector3(0, eave - 0.5, front + 0.7))
 	elif line and got.strung.name == "lanterns":
 		s.lamp(Vector3(0, eave - 0.5, front + 0.7))
 	if p.has.chime and p.sides == 0:                                  # wind chimes, at one end of the eaves
 		var k: float = rng.randi() % 2 * 2 - 1
-		_place(s, PIECES.pick("hanging", p.style, rng, "chime"), Vector3(0.3, 0.9, 0.3), _spots([k * W * 0.40, -k * W * 0.40, k * W * 0.5, -k * W * 0.5, k * W * 0.27, -k * W * 0.27], [front + 0.62, front + 0.45, front + 0.80], eave + 0.10), look, clear)
+		_place(s, PIECES.pick("hanging", p.style, rng, "chime"), Vector3(0.3, 0.9, 0.3), _spots([k * W * 0.40, -k * W * 0.40, k * W * 0.5, -k * W * 0.5, k * W * 0.27, -k * W * 0.27], [front + reach, front + reach - 0.17, front + reach + 0.18], eave + 0.10), look, clear)
 	if p.has.sign and got.sign:
 		_place(s, got.sign, Vector3(p.bay * 0.82, 0.55, 0.1) if got.sign.name != "flag" else Vector3(W * 0.96, 0.4, 0.1), _spots([0.0], [front + 0.3, front + 0.26], eave - 0.42) + _spots([0.0], [front + 0.3], eave - 0.12), look, clear + ["door", "post"])
 	if p.has.awning and got.awning and porch < 0.5 and p.storeys < 4 and not p.through:
@@ -1352,7 +1437,21 @@ static func _extras(s, p, got, r, look, W: float, D: float) -> void:
 		for k in ([-1.0, 1.0] if p.bays > 1 else [-1.0]):                        # a pair, one each side of the way in
 			s.floor_y = -1.0; var on := porch > 0.9; var turn := rng.randf() * TAU; var out := _spots([k * (steps + 0.6), k * (steps + 0.95), k * W * 0.36, k * W * 0.46, k * (W * 0.5 + 0.7)], [foot + 0.6, foot + 0.85], 0.0, turn)
 			_place(s, got.plant, Vector3(0.9, 1.3, 0.9), (_spots([k * p.bay * 0.88, k * p.bay * 1.05, k * p.bay * 1.3, k * p.bay * 1.6, k * W * 0.42], [front - porch * 0.5, front - porch + 0.55], p.base, turn) if on else []) + out, look)
-	if p.has.bank and p.snow > 0.05 and got.base.name != "timber_deck": _heaps(s, p, foot, run, steps)
+	# what the place calls for (places.gd): stones on the roof, piers against the walls, a chain for the rain, boards over the mud
+	s.floor_y = 0.0; s.storey = maxf(2.0, eave)
+	if got.roof_weight:
+		s.floor_y = -9.0; PIECES.draw(got.roof_weight, s, Vector3.ONE, rng, look.merged({"slopes": s.slopes.slice(p.get("slopes_from", 0))}))
+	if got.buttress and not p.open and not p.through:
+		for q in [[Vector3(-W * 0.5 - 0.10, 0, 0), -PI * 0.5, D], [Vector3(W * 0.5 + 0.10, 0, 0), PI * 0.5, D], [Vector3(0, 0, -front - 0.10), PI, W]]:
+			for k in [-0.30, 0.30]:
+				var turn := Basis(Vector3.UP, q[1]); _place(s, got.buttress, Vector3(0.66, eave * 0.74, 0.86), [Transform3D(turn, q[0] + turn * Vector3(k * q[2], 0, 0)), Transform3D(turn, q[0] + turn * Vector3(k * q[2] * 0.6, 0, 0))], look, ["wall", "base", "post"])
+	if got.spout and p.sides == 0:
+		var x: float = W * 0.5 + maxf(0.82, p.eaves * 0.82) if p.roof != "gable" else W * 0.5 + 0.42; var z: float = front + maxf(0.82, p.eaves * 0.80)
+		_place(s, got.spout, Vector3(0.6, eave + 0.1, 0.6), _spots([side * x, -side * x], [z, z - 0.12], eave + 0.1), look, ["base"])
+	if got.path:
+		var from: float = foot + run + 0.06
+		s.at = Transform3D(Basis.IDENTITY, Vector3(_door_at(p), 0, from)); PIECES.draw(got.path, s, Vector3(steps * 1.5, 0.1, 2.9), rng, look)
+	if p.has.bank and p.snow > 0.05 and not got.base.name in ["timber_deck", "staddles"]: _heaps(s, p, foot, run, steps)
 	s.at = Transform3D.IDENTITY
 
 
@@ -1378,7 +1477,7 @@ static func _grounds(s, p, got, r) -> void:
 		for q in _wings(p):
 			ends.append(absf(q[0].origin.x))
 		var half: float = ends[0]; var z: float = g.end.y - 0.7
-		_fence(s, PIECES.pick("fence", p.style, r, p.pieces.get("wall_round", "tiled_wall")), PIECES.pick("gate", p.style, r, p.pieces.get("court_gate", {"moon_gate": 2.0, "roofed": 2.0})), Vector3(-half, 0, z), Vector3(half, 0, z), 2.3, r, look, true)
+		_fence(s, PIECES.pick("fence", p.style, r, p.pieces.get("wall_round", "tiled_wall")), PIECES.pick("gate", p.style, r, p.pieces.get("court_gate", {"moon_gate": 1.0} if p.stone else {"moon_gate": 2.0, "roofed": 2.0})), Vector3(-half, 0, z), Vector3(half, 0, z), 2.3, r, look, true)
 		s.socket("gate", Vector3(0, 0, z + 1.0))
 	if p.garden <= 0.0:
 		return
@@ -1450,14 +1549,24 @@ static func _fence(s, fence: Dictionary, gate: Dictionary, a: Vector3, b: Vector
 const KIND := {"post": 0, "trim": 0, "trim2": 0, "door": 1, "wood": 1, "floor": 1, "under": 1, "bark": 1, "wall": 2, "stone": 3, "roof": 4, "ridge": 4, "brick": 5, "gold": 6,
 	"snow": 7, "paper": 8, "lantern": 8, "ice": 9, "trim_stone": 10, "cap": 10, "bronze": 6, "leaf": 11, "leaf_dark": 11, "leaf2": 11, "flower": 11, "cloth": 12, "banner": 12, "paper_dark": 16,
 	"sign": 13, "dark": 13, "jar": 13, "honey": 13, "chilli": 13, "earth": 14, "packed": 15, "gravel": 15, "straw": 12, "rope": 12, "cloth_blue": 12, "cloth_green": 12, "bud": 12, "smoke": 9, "wool": 12, "honey_lit": 8, "red_lantern": 8,
-	"red_paint": 13, "blue_paint": 13, "pink_paint": 12, "green_glass": 13, "brown_glass": 13, "cream": 12, "fur": 12, "bamboo": 12}
+	"red_paint": 13, "blue_paint": 13, "pink_paint": 12, "green_glass": 13, "brown_glass": 13, "cream": 12, "fur": 12, "bamboo": 12,
+	"rubble": 19, "cliff": 22, "flag": 22, "quoin": 22, "hewn": 23, "glow": 8, "glow2": 8, "jade": 13, "water": 13}
+const ROOFS := {"thatch": 17, "slate": 18, "iron": 20}              # what's on the roof, if it isn't tiles
+
+static func kinds(p: Dictionary) -> Dictionary:
+	if not ROOFS.has(p.tiles) and not p.stone: return KIND
+	var out := KIND.duplicate()
+	if ROOFS.has(p.tiles): out.roof = ROOFS[p.tiles]; out.ridge = 17 if p.tiles == "thatch" else 3 if p.tiles == "slate" else 13
+	if p.stone: out.masonry = 23 if p.cliff > 0.0 else 3 if p.dressed else 19; out.brick = out.masonry
+	return out
+
 
 
 ## Every finish a piece can ask for, for this plan: a Color, or a Material of your own (order: "finishes").
 static func finishes(p: Dictionary) -> Dictionary:
 	var out := {
-		"roof": {"grey": Color("6f7787"), "green": Color("4c8a70"), "gold": Color("c9963a"), "red": Color("a9543f")}[p.tiles],
-		"ridge": {"grey": Color("626a7a"), "green": Color("3f7560"), "gold": Color("a97a2c"), "red": Color("8a4233")}[p.tiles], "cap": Color("6a7080"),
+		"roof": {"grey": Color("6f7787"), "green": Color("4c8a70"), "gold": Color("c9963a"), "red": Color("a9543f"), "slate": Color("5c6672"), "thatch": Color("a08a5c"), "iron": Color("6e5348")}[p.tiles],
+		"ridge": {"grey": Color("626a7a"), "green": Color("3f7560"), "gold": Color("a97a2c"), "red": Color("8a4233"), "slate": Color("7c8088"), "thatch": Color("8c7446"), "iron": Color("4a3a34")}[p.tiles], "cap": Color("6a7080"),
 		"floor": Color("80593a"), "wood": Color("5f4330"), "under": Color("47331f"), "bark": Color("5a4636"),
 		"stone": Color("9a9a9c"), "trim_stone": Color("b3aea3"), "brick": Color("80828a"), "earth": Color("6a543c"),
 		"paper": Color("ffdca6"), "paper_dark": Color("6e6250"), "lantern": Color("ff9a4c"), "gold": Color("dba83f"), "honey": Color("d98a1e"),
@@ -1465,21 +1574,34 @@ static func finishes(p: Dictionary) -> Dictionary:
 		"sign": Color("2f1d15"), "dark": Color("17120f"), "jar": Color("80553a"), "banner": Color("b8261e"), "packed": Color.WHITE, "gravel": Color("9a8a6c"), "straw": Color("d9b45c"), "rope": Color("a98a58"), "cloth_blue": Color("3a6d92"), "cloth_green": Color("5c8a52"), "bud": Color("7fa045"), "smoke": Color("bcd8cf"), "wool": Color("e8ddca"),
 		"honey_lit": Color("f2a01e"), "red_lantern": Color("ff4a30"), "red_paint": Color("b8322a"), "blue_paint": Color("2f6a9a"), "pink_paint": Color("e07a9a"),
 		"green_glass": Color("3f8a55"), "brown_glass": Color("7a4a22"), "cream": Color("f2e6cc"), "fur": Color("cfa57a"), "bamboo": Color("d0b070"), "bronze": Color("7d6a3e"),
+		"rubble": Color("9a958c"), "cliff": Color("c9c5bb"), "hewn": Color("beb8ab"), "flag": Color("a3a5a8"), "quoin": Color("b9b5ab"), "glow": Color("58ffd0"), "glow2": Color("9a8cff"), "jade": Color("4aa877"), "water": Color("2c4a52"),
 	}
+	out.merge(ROCKS.get(p.rocks, {}), true)
+	if p.cover == "ash": out.merge({"snow": Color("4a4643"), "packed": Color("4a4643")}, true)
+	for k in STYLES.get(p.style, {}).get("finishes", {}): out[k] = Color(STYLES[p.style].finishes[k])
 	out.merge(p.colours, true)
+	if p.stone: out.masonry = out.hewn if p.cliff > 0.0 else out.quoin if p.dressed else out.rubble; out.brick = out.masonry
 	out.merge(p.finishes, true)
 	return out
 
 
 static func surface(p: Dictionary) -> Material:
-	var key := "%.1f %.1f" % [p.snow, p.age]
+	var key := "%.1f %.1f %.1f %.1f %s %s" % [p.snow, p.age, p.mud, p.moss, p.cover, p.rocks == "jade"]
 	if not _finish.has(key):
 		var m := ShaderMaterial.new(); m.shader = load("res://shaders/building.gdshader")
 		m.set_shader_parameter("weather", load("res://assets/textures/weather/weather.png"))
 		m.set_shader_parameter("snow", snappedf(p.snow, 0.1)); m.set_shader_parameter("age", snappedf(p.age, 0.1))
+		m.set_shader_parameter("mud", p.mud); m.set_shader_parameter("mossy", p.moss); m.set_shader_parameter("jade", 1.0 if p.rocks == "jade" else 0.0); m.set_shader_parameter("ash", 1.0 if p.cover == "ash" else 0.0)
 		m.set_shader_parameter("plain", Mats.handheld_materials_enabled())
 		_finish[key] = m; STIR.materials.append(m)
 	return _finish[key]
+
+
+static func _lights(root: Node3D, lamps: Array) -> void:
+	for at in lamps:
+		var l := OmniLight3D.new(); l.light_color = Color(1.0, 0.62, 0.32); l.light_energy = 1.1; l.omni_range = 5.6; l.position = at
+		l.distance_fade_enabled = true; l.distance_fade_begin = 32.0; l.distance_fade_length = 10.0
+		root.add_child(l)
 
 
 ## (What colour the bits are.)
@@ -1507,26 +1629,35 @@ static func _body(root: Node3D, built: Dictionary, near: MeshInstance3D = null) 
 ## Any piece on its own, to stand wherever you like: piece("street", "vending"), piece("gate", "moon_gate", Vector3(2.4, 2, 0.3)),
 ## piece("crop", "cabbages", Vector3(6, 0.5, 3)). An empty name takes one at random. [order] sets colours, trade, snow and seed.
 static func piece(slot: String, name := "", size := Vector3(1.4, 1.8, 1.0), order := {}, far_off := 60.0) -> Node3D:
-	var p := roll(order); var key := "%s %s %s %s" % [slot, name, size, var_to_str(p)]
+	var root := own("%s %s %s" % [slot, name, size], order, func(s, r, look: Dictionary, p: Dictionary): PIECES.draw(PIECES.pick(slot, p.style, r, name if name != "" else null, p.snow), s, size, r, look), far_off)
+	root.name = "%s_%s" % [slot.capitalize(), name]
+	return root
+
+
+## Anything else you'd like made of the same stuff: [draw](s, r, look, plan) draws it with shape.gd's tools, and it comes back
+## with its far-off version, what you bump into, what breaks and what sways all seen to. [key] says what makes it different
+## from the next one (two with the same key and order share a mesh). The docks are made this way: harbour.gd.
+static func own(key: String, order: Dictionary, draw: Callable, far_off := 60.0) -> Node3D:
+	var p := roll(order); key += " " + var_to_str(p)
 	if not _kept.has(key):
 		var built := {}
 		for far in [false, true]:
 			var s = SHAPE.new(); s.low = far; s.snow = p.snow; s.lumps.seed = p.seed * 7 + 3; s.lumps.frequency = 0.42; s.spare.seed = p.seed + 5; s.floor_y = -3.0; s.storey = 12.0
-			var r := RandomNumberGenerator.new(); r.seed = hash("%s %d" % [slot, p.seed])
+			var r := RandomNumberGenerator.new(); r.seed = hash("%s %d" % [key.left(24), p.seed])
 			var look := {"style": p.style, "storey": 0, "lit": 1.0, "walk_in": false, "rich": p.rich, "legs": p.legs, "snow": p.snow, "trade": p.trade if p.trade != "" else "general", "sill": {}, "green": p.green, "bloom": p.bloom, "lantern": p.lanterns}
 			look.merge(order.get("look", {}), true)
-			PIECES.draw(PIECES.pick(slot, p.style, r, name if name != "" else null, p.snow), s, size, r, look)
-			built["far" if far else "near"] = s.mesh(finishes(p), KIND, surface(p))
+			draw.call(s, r, look, p)
+			built["far" if far else "near"] = s.mesh(finishes(p), kinds(p), surface(p))
 			if not far:
-				built.merge({"solids": s.solids, "ramps": s.ramps, "sockets": s.sockets, "loose": _tinted(s.loose, finishes(p))})
+				built.merge({"solids": s.solids, "ramps": s.ramps, "hulls": s.hulls, "lamps": s.lamps, "triangles": s.triangles(), "sockets": s.sockets, "loose": _tinted(s.loose, finishes(p))})
 		_kept[key] = built
-	var b: Dictionary = _kept[key]; var root := Node3D.new(); root.name = "%s_%s" % [slot.capitalize(), name]
+	var b: Dictionary = _kept[key]; var root := Node3D.new()
 	for far in [false, true]:
 		var m := MeshInstance3D.new(); m.name = "Far" if far else "Near"; m.mesh = b.far if far else b.near
-		m.visibility_range_begin = far_off * 0.4 if far else 0.0; m.visibility_range_begin_margin = 2.0 if far else 0.0; m.visibility_range_end = far_off * (2.4 if far else 0.4); m.visibility_range_end_margin = 2.0
+		m.visibility_range_begin = far_off * 0.4 if far else 0.0; m.visibility_range_end = far_off * (2.4 if far else 0.4)
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if far else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		root.add_child(m)
-	_body(root, b, root.get_node("Near")); root.set_meta("sockets", b.sockets)
+	_body(root, b, root.get_node("Near")); _lights(root, b.lamps); root.set_meta("sockets", b.sockets); root.set_meta("triangles", b.triangles)
 	return root
 
 
@@ -1575,18 +1706,15 @@ static func _node(p: Dictionary, built: Dictionary) -> Node3D:
 		root.add_child(l)
 	var size := footprint(p); var swap := clampf(size.length() * 3.4, 38.0, 90.0)
 	var near := MeshInstance3D.new(); near.name = "Near"; near.mesh = built.near
-	near.visibility_range_end = swap; near.visibility_range_end_margin = 4.0
+	near.visibility_range_end = swap            # (no margins: with one, a thing first seen from just that far off isn't drawn at all)
 	root.add_child(near)
 	var far := MeshInstance3D.new(); far.name = "Far"; far.mesh = built.far
-	far.visibility_range_begin = swap; far.visibility_range_begin_margin = 4.0
+	far.visibility_range_begin = swap
 	far.visibility_range_end = maxf(420.0, size.length() * 60.0)
 	root.add_child(far)
 	_body(root, built, near)
 	for d in built.doors: DOOR.hang(root, d.mesh, d.at, d.size, d.rest, swap)
-	for at in built.lamps:
-		var l := OmniLight3D.new(); l.light_color = Color(1.0, 0.62, 0.32); l.light_energy = 1.1; l.omni_range = 5.6; l.position = at
-		l.distance_fade_enabled = true; l.distance_fade_begin = 32.0; l.distance_fade_length = 10.0
-		root.add_child(l)
-	root.set_meta("size", size); root.set_meta("order", p); root.set_meta("sockets", built.sockets); root.set_meta("levels", built.levels); root.set_meta("ties", built.ties); root.set_meta("route", built.route)
+	_lights(root, built.lamps)
+	root.set_meta("size", size); root.set_meta("order", p); root.set_meta("sockets", built.sockets); root.set_meta("levels", built.levels); root.set_meta("bore", bore(p)); root.set_meta("ties", built.ties); root.set_meta("route", built.route)
 	root.set_meta("triangles", Vector2i(built.triangles, built.far_triangles))
 	return root

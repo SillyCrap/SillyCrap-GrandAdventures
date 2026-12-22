@@ -87,7 +87,7 @@ func setup(main_: Node, hud: CanvasLayer) -> Narrator:
 static func tell(from: Node, beat_: String, about = null) -> bool:
 	if from == null or not from.is_inside_tree() or not is_instance_valid(here) or not here.is_inside_tree():
 		return false
-	return here.beat(beat_, about)
+	return here.beat(beat_, about, "", from)
 
 
 ## [who] has just found a place on the World Map ([id] in exploration_map.gd): say so.
@@ -98,11 +98,11 @@ func arrived(id: String, who: Node3D) -> bool:
 
 ## Narrate [beat] (once; or again after a while, for the ones in AGAIN). [about] is who it's about
 ## (they answer, unless the line names someone else). [fill] goes into a %s.
-func beat(beat_: String, about = null, fill := "") -> bool:
+func beat(beat_: String, about = null, fill := "", from: Node = null) -> bool:
 	if not LINES.has(beat_):
 		return false
 	if main.local_split_menu_mode() and beat_ not in PARTY_BEATS:
-		return _seat_beat(beat_, about, fill)
+		return _seat_beat(beat_, about if about != null else from, fill)          # (about nobody: whoever is nearest to it)
 	var last: float = said.get(beat_, -1e9)
 	if said.has(beat_) and (not AGAIN.has(beat_) or clock - last < AGAIN[beat_]):
 		return false

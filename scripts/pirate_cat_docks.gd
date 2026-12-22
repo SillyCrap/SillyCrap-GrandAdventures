@@ -83,6 +83,8 @@ func _make() -> void:
 	_fly = DOLPHIN.instantiate() as Node3D
 	_fly.name = "OutboundFreightDolphin"
 	_fly.scale = Vector3.ONE*2.7
+	_fly.add_to_group("dolphin"); _fly.set_meta("wingspan", 12.0)
+	preload("res://scripts/buildings/downdraft.gd").on(self, Transform3D(Basis.IDENTITY, Vector3(7.0, 0.0, -4.6)), Vector2(13.6, 9.2), 0.7)
 	add_child(_fly)
 	_move_dolphin(0.)
 	_flush()

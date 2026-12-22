@@ -11,6 +11,10 @@
 uniform sampler2D weather : filter_linear_mipmap_anisotropic, repeat_enable;   // clouds, grit, cracks, grain
 uniform float snow : hint_range(0.0, 1.0) = 0.6;
 uniform float age : hint_range(0.0, 1.0) = 0.6;             // how knocked about it is
+uniform float mud : hint_range(0.0, 1.0) = 0.0;              // splashed up the walls
+uniform float mossy : hint_range(0.0, 1.0) = 0.0;             // how damp it is
+uniform float jade = 0.0;                                   // 1: there's jadeite in the stone
+uniform float ash = 0.0;                                    // 1: that's not snow
 uniform float glow = 1.25;                                  // the lit windows
 #ifdef HURT                                                  // (only what's been knocked about pays for this: building_hurt.gdshader)
 uniform vec4 state[128];                                    // each loose thing: 0 whole .. 1 gone (glass cracks on the way, snow sinks; below 0 it's piled up deeper)
@@ -105,6 +109,19 @@ vec2 courses(vec2 p, float tall, float lengthy, float ragged, out float row) {
 	return vec2(min(min(fx, 1.0 - fx) * mine, min(fy, 1.0 - fy) * tall), id);
 }
 
+// Stones as they come: how far (metres) to the nearest gap, and that stone's own dice.
+vec2 stones(vec2 p, vec2 size) {
+	vec2 q = p / size; vec2 cell = floor(q); float one = 9.0; float two = 9.0; float id = 0.0;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 c = cell + vec2(float(x), float(y)); float dice_ = h2(c + 3.1);
+			vec2 d = (c + vec2(0.5) + (vec2(dice_, fract(dice_ * 7.77)) - 0.5) * 0.80 - q) * size; float far = max(length(d), max(abs(d.x), abs(d.y)) * 1.12) - size.y * 0.22 * fract(dice_ * 3.3);
+			if (far < one) { two = one; one = far; id = fract(dice_ * 5.71); } else if (far < two) { two = far; }
+		}
+	}
+	return vec2((two - one) * 0.5, id);
+}
+
 void fragment() {
 	vec3 paint = pow(COLOR.rgb, vec3(2.2));
 	vec3 n = normalize(facing);
@@ -122,7 +139,7 @@ void fragment() {
 	float rough = 0.86; float metal = 0.0; vec3 light = vec3(0.0);
 	float wall = 1.0 - smoothstep(0.35, 0.75, a.y);                                // upright?
 	float low = (1.0 - smoothstep(0.0, 0.24, high + (broad.r - 0.5) * 0.22)) * wall;  // splashed from the ground
-	float drips = 0.0;
+	float drips = 0.0; float gem = 0.0;
 
 	if (kind < 1.5) {                                                              // 0 lacquer, 1 bare timber
 		vec2 uv = UV + dice * vec2(23.0, 7.0);
@@ -174,7 +191,7 @@ void fragment() {
 		col = mix(paint * vec3(0.34, 0.33, 0.30), stone, joint);
 		float moss = smoothstep(0.56, 0.74, broad.r * 0.55 + (1.0 - joint) * 0.26 + fine.r * 0.22 + low * 0.1) * open;
 		col = mix(col, vec3(0.085, 0.115, 0.045) * (0.7 + 0.6 * grit), moss * 0.42 * age);
-		relief = joint * 0.022 + smoothstep(0.02, 0.10, b.x) * 0.010 + fine.r * 0.010 + b.y * 0.008;
+		relief = joint * 0.022 + smoothstep(0.02, 0.10, b.x) * 0.010 + fine.r * 0.010 + b.y * 0.008; gem = jade * joint * step(0.84, fract(b.y * 11.3));
 	} else if (kind < 4.5) {                                                       // 4 roof tiles
 		float column = UV.x; float course = UV.y / 0.23 + 0.5 * step(0.5, fract(floor(column) * 0.5)) * 0.0;
 		float lane = fract(column); float across = abs(lane - 0.5) * 2.0;             // 0 on the round tile, 1 in the gutter
@@ -204,6 +221,7 @@ void fragment() {
 	} else if (kind < 7.5) {                                                       // 7 lying snow
 		float hollow = texture(weather, p * 0.31).r; float ripple = texture(weather, p * vec2(0.75, 0.42)).r;
 		col = mix(vec3(0.60, 0.71, 0.87), vec3(0.90, 0.93, 0.97), 0.28 + 0.52 * hollow + 0.35 * ripple);
+		if (ash > 0.5) { col = mix(vec3(0.070, 0.066, 0.063), vec3(0.215, 0.203, 0.192), 0.15 + 0.5 * hollow + 0.4 * ripple); }
 		col *= 0.965 + 0.06 * grit;
 		relief = hollow * 0.030 + ripple * 0.016 + grit * 0.0016;
 		rough = 0.9 - 0.18 * step(0.93, grit) * close;
@@ -230,6 +248,45 @@ void fragment() {
 		col = paint * weave * (0.80 + 0.32 * broad.r); col = mix(col, vec3(dot(col, vec3(0.33))), 0.18 * age); rough = 0.96;
 	} else if (kind < 13.5) {                                                      // 13 glaze, iron, dark places
 		col = paint * (0.82 + 0.32 * fine.r); rough = 0.36 + 0.3 * broad.r;
+	} else if (kind > 21.5) {                                                      // 22 a block of rock (UV: how far from its edges, how open to the sky), 23 rock cut flat
+		float flat_ = kind < 22.5 ? clamp(UV.x, 0.0, 1.0) : 1.0; float sky = kind < 22.5 ? clamp(UV.y, 0.0, 1.0) : 1.0; float edge = (1.0 - flat_) * (kind < 22.5 ? 1.0 : 0.0);
+		vec4 slow = texture(weather, p * 0.043 + dice * 7.0); float crack = texture(weather, p * 0.115 + dice * 3.0).b; float pit = texture(weather, p * 0.83).r;
+		col = paint * mix(vec3(0.90, 0.95, 1.04), vec3(1.10, 1.00, 0.84), smoothstep(0.30, 0.70, slow.r)) * mix(0.84, 1.12, dice) * (0.80 + 0.24 * broad.r + 0.18 * fine.r + 0.10 * (grit - 0.5));
+		col = mix(col, paint * vec3(0.92, 0.66, 0.40), smoothstep(0.60, 0.82, slow.g * 0.6 + fine.r * 0.4) * 0.22);                    // rust, out of the joints
+		float wept = smoothstep(0.50, 0.85, texture(weather, vec2(p.x * 0.11 + dice, p.y * 0.034)).g) * wall; col *= 1.0 - 0.16 * wept * age;   // where the water runs down
+		col *= mix(1.0, 0.50 + 0.50 * crack, 0.75) * (1.0 - 0.10 * smoothstep(0.55, 0.75, pit) * mid);
+		col *= 1.0 + 0.30 * smoothstep(0.30, 0.95, edge) * (0.5 + 0.8 * fine.r);                                                        // edges, worn pale
+		col *= mix(vec3(0.20, 0.17, 0.15), vec3(1.0), sky);
+		col = mix(col, vec3(0.115, 0.125, 0.060) * (0.7 + 0.7 * grit), smoothstep(0.60, 0.78, broad.r * 0.45 + fine.r * 0.40 + 0.18 * (1.0 - sky)) * 0.45 * age * open);     // lichen
+		relief = broad.r * 0.030 + fine.r * 0.012 + crack * 0.006; rough = 0.93;
+		if (kind > 22.5) {                                                         // the marks of the chisel
+			float bite = abs(fract((p.x * 0.8 + p.y) * 5.5 + (texture(weather, p * 0.21).r - 0.5) * 1.6) - 0.5); col *= 0.96 + 0.08 * bite; relief += bite * 0.004;
+		}
+		if (jade > 0.5) {
+			float vein = abs(texture(weather, p * vec2(0.050, 0.075) + 0.17 + dice).r - 0.5 + (broad.r - 0.5) * 0.12); float wide = 0.010 + 0.085 * smoothstep(0.45, 0.70, texture(weather, p * 0.021 + 0.6 + dice).r);
+			gem = max(1.0 - smoothstep(wide * 0.75, wide, vein), step(0.88, fract(dice * 9.7)) * step(kind, 22.5)) * (0.35 + 0.65 * sky);
+		}
+	} else if (kind > 19.5) {                                                      // 20 sheets of iron, rusting
+		float ridge = abs(fract(UV.x * 2.0) - 0.5) * 2.0; float lap = fract(UV.y / 1.1); float sheet_ = h2(vec2(floor(UV.x * 0.5), floor(UV.y / 1.1)));
+		float rust = smoothstep(0.35, 0.75, broad.r * 0.6 + fine.r * 0.35 + (1.0 - lap) * 0.12 + (sheet_ - 0.5) * 0.3);
+		col = mix(vec3(0.115, 0.118, 0.125), paint * (0.7 + 0.7 * grit), rust) * mix(0.8, 1.2, sheet_) * (0.72 + 0.35 * ridge); col *= 0.5 + 0.5 * smoothstep(0.0, 0.05, lap);
+		relief = ridge * 0.022 + (1.0 - lap) * 0.006; rough = mix(0.45, 0.92, rust); metal = 0.35 * (1.0 - rust);
+	} else if (kind > 18.5) {                                                      // 19 rubble: field stones, any shape
+		vec2 b = stones(p + (vec2(broad.r, fine.r) - 0.5) * 0.06, vec2(0.46, 0.31)); float joint = smoothstep(0.004, 0.020 + 0.012 * fine.r, b.x + (grit - 0.5) * 0.008);
+		vec3 stone = mix(vec3(0.88, 0.94, 1.05), vec3(1.10, 1.0, 0.84), fract(b.y * 5.3)) * paint * mix(0.56, 1.26, b.y) * (0.72 + 0.36 * fine.r + 0.22 * (grit - 0.5));
+		stone *= 0.55 + 0.45 * texture(weather, p * 0.41 + b.y * 3.0).b;
+		col = mix(paint * vec3(0.20, 0.19, 0.175), stone * (0.72 + 0.28 * smoothstep(0.01, 0.07, b.x)), joint);
+		relief = joint * 0.026 + smoothstep(0.0, 0.10, b.x) * 0.034 + fine.r * 0.012; rough = 0.95; gem = jade * joint * step(0.74, fract(b.y * 11.3));
+	} else if (kind > 17.5) {                                                      // 18 slates, whatever width they split
+		float row; vec2 b = courses(vec2(UV.x * 0.36, UV.y), 0.26, 0.34, 0.12, row); float lap = fract(UV.y / 0.26);
+		col = paint * mix(0.62, 1.22, b.y) * mix(vec3(0.92, 0.98, 1.08), vec3(1.10, 1.0, 0.92), fract(b.y * 7.1)) * (0.80 + 0.36 * fine.r) * (0.94 + 0.12 * grit);
+		col *= mix(1.0, 0.35 + 0.65 * smoothstep(0.004, 0.022, b.x), mid); relief = b.y * 0.010 + smoothstep(0.0, 0.02, b.x) * 0.012 + (1.0 - lap) * 0.012; rough = 0.66 + 0.2 * broad.r;
+		col = mix(col, vec3(0.19, 0.20, 0.12) * (0.6 + 0.8 * grit), smoothstep(0.62, 0.80, broad.r * 0.55 + fine.r * 0.40) * 0.45 * age);          // lichen
+	} else if (kind > 16.5) {                                                      // 17 thatch
+		vec2 uv = vec2(UV.x * 0.36, UV.y); float straws = texture(weather, vec2(uv.y * 0.22, uv.x * 3.1)).a; float fine_ = texture(weather, vec2(uv.y * 0.55, uv.x * 9.0) + 0.3).a;
+		float row = uv.y / 0.55 + (texture(weather, uv * vec2(0.4, 0.1)).r - 0.5) * 0.35; float lap = fract(row);
+		col = paint * (0.52 + 0.55 * straws + 0.42 * (fine_ - 0.5) * mid) * mix(0.82, 1.14, h1(floor(row))) * (0.58 + 0.42 * smoothstep(0.0, 0.16, lap));
+		col = mix(col, vec3(dot(col, vec3(0.33))) * vec3(1.02, 1.0, 0.94), 0.25 + 0.4 * broad.r); relief = straws * 0.022 + fine_ * 0.008 + (1.0 - lap) * 0.030; rough = 0.98;
 	} else if (kind > 15.5) {                                                      // 16 a pane with nobody in behind it
 		col = paint * (0.55 + 0.35 * broad.r) * (0.93 + 0.14 * texture(weather, p * vec2(1.7, 0.9)).a); rough = 0.35;
 	} else if (kind > 14.5) {                                                      // 15 packed snow: trodden flat, a bit icy
@@ -276,17 +333,36 @@ void fragment() {
 	}
 #endif
 
+	if (gem > 0.01) {                                                              // jadeite: cloudy green, polished, light gets a little way in
+		float cloud = texture(weather, p * 0.37 + 0.2).r * 0.6 + fine.r * 0.4; vec3 stone = mix(vec3(0.020, 0.135, 0.070), vec3(0.23, 0.50, 0.33), smoothstep(0.30, 0.75, cloud));
+		col = mix(col, stone * (0.9 + 0.2 * grit), gem); rough = mix(rough, 0.24 + 0.2 * fine.r, gem); light += stone * 0.16 * gem;
+	}
+	bool lit_ = kind == 8.0 || kind == 16.0 || kind == 7.0 || kind == 11.0;
+	if (mossy > 0.02 && !lit_ && kind != 6.0 && kind != 12.0 && kind != 15.0) {                     // green with damp: in the joints, along the foot, and all over a roof
+		float up = normalize(MODEL_NORMAL_MATRIX * n).y; bool roof_ = kind == 4.0 || kind > 16.5;
+		float grown = smoothstep(0.50, 0.68, broad.r * 0.55 + fine.r * 0.28 + low * 0.30 + max(up, 0.0) * 0.14 + (roof_ ? 0.10 : 0.0) - (kind < 2.5 ? 0.10 : 0.0) + (mossy - 0.8) * 0.25) * open * mossy;
+		col = mix(col, mix(vec3(0.055, 0.085, 0.022), vec3(0.135, 0.175, 0.045), fine.r) * (0.7 + 0.6 * grit), grown * 0.82); relief += grown * (0.012 + 0.012 * grit); rough = mix(rough, 0.97, grown); metal *= 1.0 - grown;
+		float damp = max(low, smoothstep(0.52, 0.85, texture(weather, vec2(p.x * 0.42, p.y * 0.03) + 0.6).g) * wall * smoothstep(0.2, 0.9, high)) * open * mossy;
+		col *= 1.0 - 0.38 * damp; rough = mix(rough, rough * 0.72, damp);
+	}
+	if (mud > 0.02 && !lit_) {                                                     // and splashed: solid at the bottom, then in spots
+		float top = mud * (0.22 + 0.80 * broad.r + 0.30 * fine.r); float splash = (1.0 - smoothstep(top * 0.55, top, own.y)) * open;
+		float spots = smoothstep(0.60, 0.70, fine.g * 0.5 + grit * 0.5 + 0.18 * (1.0 - own.y / (mud * 1.7))) * (1.0 - smoothstep(mud * 0.7, mud * 1.7, own.y)) * open;
+		float coat = clamp(max(splash, spots * 0.85), 0.0, 1.0); col = mix(col, mix(vec3(0.052, 0.034, 0.019), vec3(0.125, 0.088, 0.052), fine.r * 0.7 + broad.r * 0.3), coat * 0.92);
+		rough = mix(rough, 0.55 + 0.4 * broad.r, coat); relief = mix(relief, fine.r * 0.014, coat); metal *= 1.0 - coat;
+	}
+
 	// shade under the eaves and at the foot of things, which no light in the game is fine enough to give
-	if (kind < 13.5 && kind != 8.0 && kind != 7.0) {
+	if ((kind < 13.5 || kind > 18.5) && kind != 8.0 && kind != 7.0) {
 		col *= mix(1.0, 0.74, smoothstep(0.82, 1.02, high) * wall);
 	}
 	// a dusting on whatever faces up out in the open, thinning at the edges
-	if (snow > 0.02 && kind != 7.0 && kind != 8.0 && (kind < 14.5) && kind != 16.0) {
+	if (snow > 0.02 && kind != 7.0 && kind != 8.0 && kind != 15.0 && kind != 16.0) {
 		float up = normalize(MODEL_NORMAL_MATRIX * n).y;
-		float lie = smoothstep(0.52, 0.80, up + (fine.r - 0.5) * 0.45 + (broad.r - 0.5) * 0.35) * smoothstep(0.0, 0.45, snow) * open;
+		float lie = smoothstep(0.52, 0.80, up + ((fine.r - 0.5) * 0.45 + (broad.r - 0.5) * 0.35) * (kind > 21.5 ? 1.7 : 1.0)) * smoothstep(0.0, 0.45, snow) * open;
 		float blown = wall * open * smoothstep(0.62, 0.92, (1.0 - smoothstep(0.0, 0.12, high)) * 0.7 + fine.r * 0.5) * snow;   // blown against the foot
 		float dust = max(lie * (kind == 11.0 ? 0.75 : 0.92), blown * 0.8);
-		vec3 white = mix(vec3(0.66, 0.76, 0.90), vec3(0.90, 0.93, 0.97), 0.35 + 0.65 * fine.r);
+		vec3 white = mix(vec3(0.66, 0.76, 0.90), vec3(0.90, 0.93, 0.97), 0.35 + 0.65 * fine.r); if (ash > 0.5) { white = mix(vec3(0.075, 0.070, 0.066), vec3(0.20, 0.188, 0.178), fine.r); dust *= 0.86; }
 		col = mix(col, white, dust); rough = mix(rough, 0.92, dust); metal *= 1.0 - dust; relief = mix(relief, fine.r * 0.012, dust);
 	}
 	ALBEDO = col;

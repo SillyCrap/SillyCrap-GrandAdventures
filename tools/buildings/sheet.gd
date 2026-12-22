@@ -4,12 +4,13 @@ extends SceneTree
 ##   godot --path . --script res://tools/buildings/sheet.gd -- style=teahouse seeds=1-6 out=/tmp/teahouses.png
 ##   godot --path . --script res://tools/buildings/sheet.gd -- style=all out=/tmp/all.png
 ##   ... order='{"roof": "hip", "tiles": "gold", "pieces": {"door": "moon"}}'      the same choices for every one
+##   ... place=crag    somewhere in particular (scripts/buildings/places.gd), or numbers: place='{"mud":0.8}'
 ##   ... street=60 lane=7      both sides of a street 7 m wide, with bridges and strings of lanterns across it
 ##   ... eye=0,1.7,20,0,3,0      stand at 0,1.7,20 and look at 0,3,0
 ##   ... street=60      a row of them, 60 m long, instead            size=1600x900   snow=0   night=1   turn=30 (from which side)   pitch=20 (from how high)   zoom=1   rows=24 (metres between rows)
 
 var MAKER                       # (loaded once the game's own singletons are up)
-var opt := {"style": "all", "seeds": "1-6", "out": "/tmp/buildings.png", "order": "{}", "size": "1600x900", "turn": "28", "snow": "", "street": "", "night": "0", "zoom": "1", "far": "0", "rows": "24", "pitch": "", "light": "1", "lane": "", "eye": ""}
+var opt := {"style": "all", "seeds": "1-6", "out": "/tmp/buildings.png", "order": "{}", "size": "1600x900", "turn": "28", "snow": "", "street": "", "dock": "", "night": "0", "zoom": "1", "far": "0", "rows": "24", "pitch": "", "light": "1", "lane": "", "eye": "", "place": ""}
 
 
 func _initialize() -> void:
@@ -40,9 +41,24 @@ func _go() -> void:
 	var order: Dictionary = JSON.parse_string(opt.order) if opt.order != "{}" else {}
 	if opt.snow != "":
 		order["snow"] = float(opt.snow)
+	if opt.place != "":                                    # what it looks like round there
+		order["place"] = opt.place if not opt.place.begins_with("{") else JSON.parse_string(opt.place)
+		var here: Dictionary = load("res://scripts/buildings/places.gd").of(order.place); var c := Color("8d8a6c")
+		for q in [["green", "6f8048", 0.9], ["wet", "5d6a45", 0.5], ["rock", "85817b", 0.8], ["mud", "4d3a29", 1.0], ["water", "35525a", 1.6], ["ash", "3c3835", 1.0], ["dark", "3a3634", 1.0], ["snow", "8f9aa8", 1.6]]: c = c.lerp(Color(q[1]), minf(1.0, here.get(q[0], 0.0) * q[2]))
+		gm.albedo_color = c; gm.roughness = 0.15 if here.get("water", 0.0) > 0.7 else 0.6 if here.get("mud", 0.0) > 0.5 else 1.0
+		if here.get("ash", 0.0) > 0.5: e.background_color = Color("7a6358"); e.ambient_light_color = Color("a88f84"); sun.light_color = Color("ffb58a")
+		if here.get("dark", 0.0) > 0.5: e.background_color = Color("0c0b0e"); e.ambient_light_color = Color("5a5870"); e.ambient_light_energy = 0.45; sun.light_energy = 0.12
 	var cam := Camera3D.new(); cam.fov = 32.0; world.add_child(cam)
 	var made := []; var wide := 0.0; var tall := 0.0; var deep := 0.0; var rows := 1
-	if opt.street != "":
+	if opt.dock != "":                                     # a whole dock: dock=6 (metres to the ground), dock=cliff (hung off one)
+		var DOCKS = load("res://scripts/buildings/harbour.gd"); var edge := float(opt.dock) if opt.dock != "cliff" else 30.0; var x := 0.0
+		for i in range(int(opt.seeds.split("-")[0]), int(opt.seeds.split("-")[-1]) + 1):
+			made.append_array(DOCKS.harbour(world, Transform3D(Basis.IDENTITY, Vector3(x, edge if opt.dock != "cliff" else 0.0, 0)), i, order, edge if opt.dock != "cliff" else func(_x, z): return -30.0 if z > 0.6 else 0.0)); x += 60.0
+		for b in DOCKS.berths(made): var f: Node3D = load("res://assets/models/sky/dolphin_seraphic.glb").instantiate(); f.scale = Vector3.ONE * 20.0; f.position = b.saddle - Vector3(0, 18, 0); f.rotation.y = b.yaw; world.add_child(f); var seat := MeshInstance3D.new(); seat.mesh = BoxMesh.new(); seat.mesh.size = Vector3(6, 0.3, 5); seat.position = b.saddle - Vector3(0, 0.15, 0); world.add_child(seat)     # (as props/dolphin_ferry.gd has it)
+		made = made.filter(func(n): return n.has_meta("triangles")); wide = 40.0; tall = 9.0; deep = 20.0
+		if opt.dock == "cliff": ground.position.y = -30.0
+		if opt.dock == "cliff": var rock := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(120, 30, 30); rock.mesh = bm; rock.position = Vector3(0, -15.02, -15); rock.material_override = gm; world.add_child(rock)
+	elif opt.street != "":
 		var styles: Variant = opt.style.split(",") if opt.style != "all" else {"shop": 3, "house": 2, "teahouse": 1, "workshop": 1}
 		var far := float(opt.street)
 		made = MAKER.street(world, PackedVector3Array([Vector3(-far * 0.5, 0, 0), Vector3(0, 0, -2), Vector3(far * 0.5, 0, 0)]), int(opt.seeds.split("-")[0]), styles, 0.5, order)
@@ -71,6 +87,10 @@ func _go() -> void:
 				for q in line: q.position.x -= x * 0.5
 				wide = maxf(wide, x); x = 0.0; row += 1; line = []
 	for n: Node3D in made:
+		if not n.has_meta("order"):
+			print("%s: %d triangles near" % [n.name, n.get_meta("triangles")])
+			if n.has_node("Near"): n.get_node("Near").visibility_range_end = 0.0; n.get_node("Far").visible = false
+			continue
 		var t: Vector2i = n.get_meta("triangles"); var p: Dictionary = n.get_meta("order")
 		print("%-10s seed %-3d %d bays, %d storeys, %s roof: %d triangles near, %d far, %d draws" % [p.style, p.seed, p.bays, p.storeys, p.roof, t.x, t.y, n.get_node("Near").mesh.get_surface_count()])
 		if opt.far == "1":                                     # what they look like from a long way off
