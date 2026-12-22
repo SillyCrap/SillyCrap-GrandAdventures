@@ -43,6 +43,20 @@ static func gorge_height(x: float, z: float, original: float) -> float:
 	return lerpf(h,minf(h,169.7),shop)
 
 
+## Preserve the actual 12.72m-wide workshop deck after later mountain
+## backdrop grading. The 4m native mesh needs all four adjacent samples
+## below the wooden floor; the outside feather keeps the high massif.
+static func freight_clearance(x:float,z:float,base:float)->float:
+	var axis:=OUT.normalized()
+	var rel:=Vector2(x,z)-VOLCANO_CENTER
+	var across:=rel.dot(Vector2(axis.y,-axis.x))
+	var along:=rel.dot(axis)
+	if across< -37.0 or across> -6.0 or along< 22.0 or along> 54.0:return base
+	var flat:=Vector2(maxf(0.0,maxf(-30.5-across,across+12.0)),maxf(0.0,maxf(28.0-along,along-47.5)))
+	var cut:=1.0-smoothstep(0.0,6.0,flat.length())
+	return lerpf(base,minf(base,169.70),cut)
+
+
 func build(center: Vector3, destination: Vector3, lava: ShaderMaterial, circuit := false) -> Vector3:
 	name = "MountGloomWharf"
 	position = center

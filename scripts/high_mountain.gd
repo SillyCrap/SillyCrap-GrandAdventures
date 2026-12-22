@@ -171,7 +171,7 @@ func height_at(x: float, z: float) -> float:
 	bed=SNOW_CITY.grade(x,z,bed)
 	bed=CHICK_CAMP.grade(x,z,bed)
 	bed=HIGH_LAKE.grade_backdrop(at,bed)
-	if not HIGH_LAKE.BOUNDS.has_point(at): return PIT_COLISEUM.grade(x,z,MANSION.grade(x,z,BOOTS_CLUB.grade(x,z,CIRCUIT_DOCKS.grade(x,z,bed))))
+	if not HIGH_LAKE.BOUNDS.has_point(at): return MountGloomWharf.freight_clearance(x,z,PIT_COLISEUM.grade(x,z,MANSION.grade(x,z,BOOTS_CLUB.grade(x,z,CIRCUIT_DOCKS.grade(x,z,bed)))))
 	var main_clear:=INF
 	for i: int in Paths.upper_segments(at):
 		if _bridged(i):continue
@@ -179,7 +179,7 @@ func height_at(x: float, z: float) -> float:
 		var b:=Vector2(TRAIL[i+1].x,TRAIL[i+1].y)
 		main_clear=minf(main_clear,at.distance_to(Geometry2D.get_closest_point_to_segment(at,a,b)))
 	main_clear=minf(main_clear,mine_spur_at(at).x)
-	return FROSTBITE.grade(at,PIT_COLISEUM.grade(x,z,MANSION.grade(x,z,CIRCUIT_DOCKS.grade(x,z,_market_approach_grade(at,_mine_spur_approach_grade(at,HIGH_LAKE.grade(at,bed,main_clear)))))))
+	return MountGloomWharf.freight_clearance(x,z,FROSTBITE.grade(at,PIT_COLISEUM.grade(x,z,MANSION.grade(x,z,CIRCUIT_DOCKS.grade(x,z,_market_approach_grade(at,_mine_spur_approach_grade(at,HIGH_LAKE.grade(at,bed,main_clear))))))))
 
 
 ## Keep a walkable 4m-grid shoulder along the signed south bench. Exclude

@@ -533,6 +533,9 @@ func _ready() -> void:
 	_high_lake_sellers()
 	if main.level.high and main.level.high.has_node("Three Lantern City"):
 		add_child(preload("res://scripts/snow_city_locals.gd").new().build(self,main.level.high.get_node("Three Lantern City"),main.level.high))
+	var freight=main.level.find_child("MountGloomWharf",true,false)
+	if freight!=null:
+		add_child(preload("res://scripts/brassworks_crew.gd").new().build(self,freight))
 
 func _high_lake_sellers() -> void:
 	var high=main.level.high
