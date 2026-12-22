@@ -222,11 +222,11 @@ func height_at(x: float, z: float) -> float:
 		if z > -54.5 and z < -46.5 and x > 63.0 and x <= 66.0:
 			var guide := smoothstep(63.0, 65.0, x) * (1.0 - smoothstep(2.5, 4.0, absf(z + 50.5)))
 			return lerpf(h, 31.97, guide)
-		return h
+		return Valley.west_entry_grade(x,z,h)
 	h = HighMountain.shape(x, z, Valley.shape(x, z, _gorges(x, z, River.carve(x, z, h))))
 	var shaped := GLACIER_TARN.shape(x, z, MedusaShrine.shape_land(x, z, Ridge.shape_landing(x, z, h)))
 	shaped = Ridge.meltwater_grade(x,z,GLACIER_TARN.trail_grade(x,z,shaped))
-	return Ridge.stair_terrain_grade(x,z,shaped + _cloud_dock_escarpment(x,z))
+	return Valley.west_entry_grade(x,z,Ridge.stair_terrain_grade(x,z,shaped + _cloud_dock_escarpment(x,z)))
 
 
 ## One connected headwall behind the east quay, sampled by both terrain
@@ -848,9 +848,10 @@ func _seat_bee_scree_pine(xf: Transform3D, mesh_height: float, surface: PackedVe
 static func _jade_pass_foot(p: Vector2) -> Vector2:
 	var closest := p
 	var dist := INF
-	for i in Valley.TRAIL.size() - 1:
-		var a: Vector3 = Valley.TRAIL[i]
-		var b: Vector3 = Valley.TRAIL[i + 1]
+	var trail:=Valley.public_trail()
+	for i in trail.size() - 1:
+		var a: Vector3 = trail[i]
+		var b: Vector3 = trail[i + 1]
 		var q := Geometry2D.get_closest_point_to_segment(p, Vector2(a.x, a.y), Vector2(b.x, b.y))
 		var d := p.distance_squared_to(q)
 		if d < dist:

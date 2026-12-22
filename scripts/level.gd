@@ -533,6 +533,10 @@ func _walkways() -> void:
 	var g := snow_ground
 	g.walkway([Vector3(0, 0, 14), Vector3(0, 0, 4), Vector3(0, 0, -12), Vector3(0, 0.8, -17), Vector3(0, 1.6, -23), Vector3(0, TERRACE_TOP, -30)], 2.6)
 	g.walkway([Vector3(-11, 0, 5), Vector3(11, 0, 5)], 2.2)
+	# The actual western exit skirts the solid market counter and lodge.
+	# Sweep only the snow along the verified public alley; terrain grade
+	# then continues the route across the plaza's outer lip.
+	g.walkway([Vector3(-8.8,0,6.75),Vector3(-13.4,0,6.75),Vector3(-15.8,0,5.65),Vector3(-17.6,0,5.35),Vector3(-18.5,0,5.50)],1.35)
 	g.walkway([Vector3(-11, 0, -4), Vector3(0, 0, -4), Vector3(9, 0, -6)], 2.0)
 	g.walkway([Vector3(0, TERRACE_TOP, -30), Vector3(7, TERRACE_TOP, -37), Vector3(11, TERRACE_TOP, -41.5)], 2.0)   # to the rock path
 	g.walkway([Vector3(-8, SHELF_TOP, -47), Vector3(-2, SHELF_TOP, -54), Vector3(0, SHELF_TOP, -64), Vector3(0, SHELF_TOP, CANYON_Z0)], 2.2)

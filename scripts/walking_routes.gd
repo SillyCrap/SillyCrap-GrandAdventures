@@ -6,7 +6,9 @@ const BROCK := [
 	Vector2(0.75, 11.0), Vector2(0.5, 7.3),
 ]
 const GATE := [
-	Vector2(-91.8, -43.0), Vector2(-94.2, -43.0), Vector2(-97.0, -43.0), Vector2(-99.5, -43.0),
+	# Patrol inside the rampart, alongside (not across) the central gate bay.
+	# Captain Hu is large enough to block the complete public lane otherwise.
+	Vector2(-96.5, -45.7), Vector2(-98.5, -45.7), Vector2(-101.0, -45.7), Vector2(-103.5, -45.7),
 ]
 const FOREST := [
 	Vector2(-119.0, -86.0), Vector2(-119.0, -92.0), Vector2(-119.0, -95.0),

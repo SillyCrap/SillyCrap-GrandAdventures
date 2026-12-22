@@ -47,14 +47,14 @@ static func weight(x: float, z: float) -> float:
 	var p := Vector2(x, z)
 	var key := _cell(p)
 	if _valley.is_empty():
-		_valley = _index(Valley.TRAIL, Valley.TRAIL_W * 0.7 + 2.0, true)
+		_valley = _index(Valley.public_trail(), Valley.TRAIL_W * 0.7 + 2.0, true)
 		_hollow = _index(MedusaHollow.PATH, MedusaHollow.PATH_W * 0.7 + 2.0, false)
 	var w := 0.0
 	var near := upper_segments(p)
 	if not near.is_empty():
 		w = _along(p, HighMountain.TRAIL, near, HighMountain.TRAIL_W * 0.75, 1.0, true)
 	if _valley.has(key):
-		w = maxf(w, _along(p, Valley.TRAIL, _valley[key], Valley.TRAIL_W * 0.7, 1.0, true))
+		w = maxf(w, _along(p, Valley.public_trail(), _valley[key], Valley.TRAIL_W * 0.7, 1.0, true))
 	if _hollow.has(key):
 		w = maxf(w, _along(p, MedusaHollow.PATH, _hollow[key], MedusaHollow.PATH_W * 0.7, 0.45, false))
 	var hidden := MedusaShrine.trail_at(p).x

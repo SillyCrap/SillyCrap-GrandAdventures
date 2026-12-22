@@ -15,6 +15,42 @@ const Y := -32.0                     # well down below the town: you look out ov
 const TRAIL := [Vector3(-17.0, -5.0, 0.0), Vector3(-30.0, -6.0, -3.0), Vector3(-42.0, -3.5, -7.0), Vector3(-53.0, -8.0, -12.0),
 	Vector3(-61.0, -18.0, -17.6), Vector3(-66.0, -30.0, -23.6), Vector3(-73.0, -40.0, -28.8), Vector3(-86.0, -44.0, -32.0),
 	Vector3(-97.0, -44.0, -32.0)]
+# The original height profile remains for the hillside, but the actual
+# public entry turns through the clear southern alley rather than the
+# former straight line through the Market Lodge's solid foundation.
+const WEST_ENTRY := [Vector3(-9.5,6.75,0.), Vector3(-13.4,6.75,0.), Vector3(-15.8,5.65,0.),Vector3(-17.6,5.35,0.),
+	Vector3(-19.2,5.55,-.07), Vector3(-21.5,4.5,-.30),
+	Vector3(-23.5,.75,-.80), Vector3(-26.,-3.,-1.8)]
+static var _public_trail:Array=[]
+static func public_trail()->Array:
+	if _public_trail.is_empty():
+		# Enter the actual central ceremonial gate bay at z=-43. The
+		# former z=-44 centerline led straight into its inner stone column.
+		_public_trail=WEST_ENTRY+TRAIL.slice(1,TRAIL.size()-1)+[Vector3(-90.,-43.,-32.),Vector3(-97.,-43.,-32.)]
+	return _public_trail
+
+## A narrow, continuous terrace-to-road blend. The plaza slab stays at
+## y=0, while its hidden underlying terrain meets the curving new route
+## just below the lip, preventing a one-way drop at the western edge.
+static func west_entry_grade(x:float,z:float,h:float)->float:
+	if x>-16.0 or x<-32.5 or z<-9.5 or z>10.2:return h
+	var points:Array=public_trail()
+	var p:=Vector2(x,z)
+	var best:=INF;var target:=h
+	for i in WEST_ENTRY.size():
+		var a:Vector3=points[i];var b:Vector3=points[i+1]
+		var u:Vector2=Vector2(a.x,a.y);var v:Vector2=Vector2(b.x,b.y)
+		var f:=clampf((p-u).dot(v-u)/maxf(.001,(v-u).length_squared()),0.,1.)
+		var dist:=p.distance_to(u.lerp(v,f))
+		if dist<best:best=dist;target=lerpf(a.z,b.z,f)
+	if best>4.25:return h
+	var weight:=1.-smoothstep(1.75,4.25,best)
+	target=minf(target,-.065)
+	# Match the plaza collider with a tiny rise rather than a vertical lip.
+	# The deformation snow covers this narrow buried transition.
+	target=lerpf(target,.022,smoothstep(-22.,-20.,x))
+	return lerpf(h,target,weight)
+
 const TRAIL_W := 3.6                 # half its width
 const OPEN := 30.0                   # how far out the hills ease down to the trail (an open pass)
 const CAMP := Vector3(-44.0, -7.6, -13.5)  # a flat clearing off the trail, where somebody's camped (x, y, z)
@@ -236,8 +272,9 @@ static func clear(x: float, z: float) -> bool:
 	var p := Vector2(x, z)
 	if p.distance_to(Vector2(CAMP.x, CAMP.z)) < CAMP_R + 1.0:
 		return true
-	for i in TRAIL.size() - 1:
-		var a := Vector2(TRAIL[i].x, TRAIL[i].y); var b := Vector2(TRAIL[i + 1].x, TRAIL[i + 1].y)
+	var trail:=public_trail()
+	for i in trail.size() - 1:
+		var a := Vector2(trail[i].x, trail[i].y); var b := Vector2(trail[i + 1].x, trail[i + 1].y)
 		var t := clampf((p - a).dot(b - a) / (b - a).length_squared(), 0.0, 1.0)
 		if p.distance_to(a.lerp(b, t)) < TRAIL_W * 1.6:
 			return true
@@ -282,21 +319,10 @@ func build(level) -> Terraces:
 ## Along the trail down: lantern posts at the bends, a few rocks and pines from the kit, a signpost.
 func _trail_dressing(terrain) -> void:
 	var buildup := CONTACT_SNOW.new().start(terrain)
-	for i in range(1, TRAIL.size() - 1, 2):
-		var p: Vector3 = TRAIL[i]
-		_lantern(Vector3(p.x + TRAIL_W + 0.6, terrain.ground_y(p.x + TRAIL_W + 0.6, p.y), p.y))
-	for i in range(2, TRAIL.size() - 1, 2):
-		var p: Vector3 = TRAIL[i]
-		# The pass runs predominantly west, so a westward offset puts these
-		# props directly on the next segment. Set them on the local verge.
-		var prev: Vector3 = TRAIL[i - 1]
-		var next: Vector3 = TRAIL[i + 1]
-		var along := Vector2(next.x - prev.x, next.y - prev.y).normalized()
-		var edge := Vector2(p.x, p.y) + Vector2(along.y, -along.x) * (TRAIL_W + 4.15)
-		var foot:=Vector3(edge.x, terrain.ground_y(edge.x, edge.y) - 0.30, edge.y)
-		Kit.place(self,"rocks_c",foot,i*.9,3.0,"box")
-		if i < 7:
-			buildup.against_rock(foot,2.6,i)
+	add_child(load("res://scripts/west_pass_guides.gd").new().build(terrain,public_trail(),Vector2(CAMP.x,CAMP.z),TRAIL))
+	var seated=load("res://scripts/west_pass_rocks.gd").install(self,terrain,TRAIL,public_trail())
+	for row in seated.get_meta("root_records",[]):
+		buildup.against_rock(row.root,2.2,int(row.root.x))
 	buildup.install(self,"SnowGatheredAtPassBoulders")
 
 
