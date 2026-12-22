@@ -4,7 +4,7 @@ extends RefCounted
 const SITES := [
 	["SummitCampFire", Vector3(2.28, 13, -181.5), 3.3, "summit_camp"],
 	["LanternPassFire", Vector3(-80, 69, -411.9), 3.6, "lantern_pass", Vector3(-80.325, 69, -411.3371)],
-	["FrostbiteTrailFire", Vector3(-73.5, 148, -758.9), 3.6, "monastery"],
+	["FrostbiteTrailFire", Vector3(-76.5, 146.9387, -741.), 3.9, "monastery", Vector3(-76.5, 146.7725, -738.)],
 	["GreatWallLakeshoreFire", Vector3(-22.56635, 154.0449, -861.0826), 4.05, "great_wall_lakeshore", Vector3(-25.56635, 153.9711, -862.0826)],
 	["GreatWallPlayShoreFire", Vector3(95.01982, 153.728, -789.738), 3.85, "great_wall_play_shore", Vector3(92.01982, 154.0574, -791.738)],
 	["WestPassTurnoutFire", Vector3(-76.054, -29.491, -40.066), 3.0, "west_pass"],
@@ -31,20 +31,20 @@ const SITES := [
 	["BearPeakTrailFire", Vector3(-0.325, 192, -924.437), 2.8, "bears_peak"],
 	["TwoSpoonsApproachFire", Vector3(-160.478, -32, -37.129), 2.6, "two_spoons"],
 	["BootsAndPantsHallFire", Vector3(103.65, 54.65, -382), 2.6, "boots_club"],
-	["HauntedMansionFire",Vector3(-20.5,159.,-690.),3.6,"haunted_mansion",Vector3(-21.,159.,-695.)],
 	["BootsAndPantsSpiresFire", Vector3(157.4,131.5,-566.8), 2.6, "boots_club", Vector3(157.4,131.5,-565.9)],
+	["HauntedMansionFire",Vector3(-20.5,159.,-690.),3.6,"haunted_mansion",Vector3(-21.,159.,-695.)],
 	["CheeksChickCampFire", preload("res://scripts/chick_camp_landform.gd").FIRE, 2.3, "chick_camp"],
 	["SouthBankSurveyFire", Vector3(-6.676, 8.4, -110.849), 2.5, "chasm_settlements"],
 	["NorthBankSurveyFire", Vector3(-6.6, 8.4, -128.35), 2.6, "chasm_north_bank"],
 	["SnowyRidgeOutpostFire", Vector3(-142.236, 90.571, -533.694), 2.4, "snowy_ridge_outpost"],
 	["CarlsQuietTerraceFire", Vector3(-104, 71.8, -456), 2.4, "carl_terrace"],
-	["BrassworksYardFire", Vector3(-168.152, 172.84, -891.292), 2.3, "brassworks"],
+	["BrassworksYardFire", Vector3(-169.7177, 172.84, -891.8928), 2.65, "brassworks", Vector3(-167.7177, 172.84, -893.8928)],
 	["CaseysTavernFootpathFire", Vector3(-7.332, 0, 7.967), 2.4, "casey_tavern"],
 	["OldSurveyWalkFire", Vector3(261.615, -213.442, -191.964), 2.4, "old_survey_walk"],
 	["GoldenChasmUpperFire", Vector3(296.625, -196.0345, -329.716), 1.8, "golden_chasm"],
 	["JadeExchangeHallFire", Vector3(-40, -205, -116), 2.8, "jade_exchange"],
 	["HoneyveinLowerWorksFire", Vector3(-102, -215, -123), 2.3, "honeyvein_lower"],
-	["CliffworksDryDeckFire", Vector3(-194.067, 159.808, -777.808), 2.2, "cliffworks"],
+	["CliffworksDryDeckFire", Vector3(-194.8002, 193.8882, -780.7477), 3.7, "cliffworks", Vector3(-194.8002, 193.3027, -777.7477)],
 	["AshAditFire", Vector3(-39.35, -195, -197), 2.5, "ash_adit"],
 	["BeeCaveDryFloorFire", Vector3(-181.352, -58.5, -197.51), 2.2, "bee_cave_interior"],
 	["PirateDocksQuayFire", Vector3(180.0, 43.70, -337.3), 1.85, "pirate_docks", Vector3(180, 43.70, -336)],
@@ -84,6 +84,8 @@ const PAD_NUDGES := {
 # The signal room is narrow, so its two outer seats use the railed bridge
 # instead of forcing the same five-across pattern onto the door.
 const PAD_LAYOUTS := {
+	"cliffworks": [Vector2(.45,-1.5),Vector2(.45,1.5),Vector2(1.98,1.5),Vector2(1.98,0.),Vector2(1.98,-1.5)],
+	"brassworks": [Vector2(-1.5,-.45),Vector2(1.5,-.45),Vector2(1.5,-1.98),Vector2(0.,-1.98),Vector2(-1.5,-1.98)],
 	"great_wall_lakeshore": [Vector2(-.45,1.5),Vector2(-.45,-1.5),Vector2(-1.98,-1.5),Vector2(-1.98,0.),Vector2(-1.98,1.5)],
 	"great_wall_play_shore": [Vector2(-.45,1.5),Vector2(-.45,-1.5),Vector2(-1.98,-1.5),Vector2(-1.98,0.),Vector2(-1.98,1.5)],
 	"chasm_bell_tower": [Vector2(0, -3.8), Vector2(0, -1.8),
@@ -131,6 +133,9 @@ static func install(level: Node3D) -> void:
 		fire.use_summit_wisp = fire.name == &"SummitCampFire"
 		level.add_child(fire)
 		level.campfires.append(fire)
+		if row[3] in ["monastery","brassworks","cliffworks"]:
+			if not Game.register_restored_checkpoint_alias(row[3],fire.checkpoint_position()):
+				push_warning("Restored checkpoint alias rejected: " + String(row[0]))
 		if fire.name == &"IceCanyonApproachFire":
 			Game.register_checkpoint_pads(OLD_ICE_CANYON_CENTER, pads)
 		if fire.name == &"SummitCampFire":

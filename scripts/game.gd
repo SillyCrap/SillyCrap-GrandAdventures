@@ -80,6 +80,35 @@ func register_checkpoint_pads(center: Vector3, world_pads: PackedVector3Array) -
 	_checkpoint_site_pads[Vector3i((center*10.0).round())] = world_pads.duplicate()
 
 
+## Only these three formerly advertised checkpoints have moved because
+## their old floor/pad fit no longer exists. Keep their serialized
+## decimeter center keys without permitting arbitrary long-range aliases.
+const RESTORED_CHECKPOINT_CENTERS := {
+	"monastery": [Vector3(-73.5, 148.515, -758.9), 25.0],
+	"brassworks": [Vector3(-168.152, 173.355, -891.292), 7.0],
+	"cliffworks": [Vector3(-194.067, 160.323, -777.808), 7.0],
+}
+
+func register_restored_checkpoint_alias(site: String, verified_center: Vector3) -> bool:
+	if not RESTORED_CHECKPOINT_CENTERS.has(site) or not verified_center.is_finite():
+		return false
+	var old: Array = RESTORED_CHECKPOINT_CENTERS[site]
+	var previous: Vector3 = old[0]
+	if (previous-verified_center).slide(Vector3.UP).length() > float(old[1]):
+		return false
+	# A current site must already have passed its normal five-pad
+	# registration, which bounds every finite pad to its physical center.
+	var key:=Vector3i((verified_center*10.).round())
+	if not _checkpoint_site_pads.has(key):
+		return false
+	var pads: PackedVector3Array = _checkpoint_site_pads[key]
+	var legacy_key := Vector3i((previous*10.).round())
+	if _checkpoint_site_pads.has(legacy_key) and _checkpoint_site_pads[legacy_key] != pads:
+		return false
+	_checkpoint_site_pads[legacy_key] = pads.duplicate()
+	return true
+
+
 func seed_checkpoint_for(slot: int) -> void:
 	if slot > 1 and slot <= CHECKPOINT_PADS.size() and not _seat_checkpoints.has(slot):
 		_seat_checkpoints[slot] = checkpoint
