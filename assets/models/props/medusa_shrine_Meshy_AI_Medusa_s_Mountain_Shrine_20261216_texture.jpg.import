@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cfff7t7m71n8e"
-path="res://.godot/imported/medusa_shrine_Meshy_AI_Medusa_s_Mountain_Shrine_20261216_texture.jpg-8de74b186797e2863a12947f91dfdbd3.ctex"
+path.s3tc="res://.godot/imported/medusa_shrine_Meshy_AI_Medusa_s_Mountain_Shrine_20261216_texture.jpg-8de74b186797e2863a12947f91dfdbd3.s3tc.ctex"
+path.etc2="res://.godot/imported/medusa_shrine_Meshy_AI_Medusa_s_Mountain_Shrine_20261216_texture.jpg-8de74b186797e2863a12947f91dfdbd3.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "95b1f2f09c7f1ac60c6fd706fd0745c8"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/props/medusa_shrine_Meshy_AI_Medusa_s_Mountain_Shrine_20261216_texture.jpg"
-dest_files=["res://.godot/imported/medusa_shrine_Meshy_AI_Medusa_s_Mountain_Shrine_20261216_texture.jpg-8de74b186797e2863a12947f91dfdbd3.ctex"]
+dest_files=["res://.godot/imported/medusa_shrine_Meshy_AI_Medusa_s_Mountain_Shrine_20261216_texture.jpg-8de74b186797e2863a12947f91dfdbd3.s3tc.ctex", "res://.godot/imported/medusa_shrine_Meshy_AI_Medusa_s_Mountain_Shrine_20261216_texture.jpg-8de74b186797e2863a12947f91dfdbd3.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

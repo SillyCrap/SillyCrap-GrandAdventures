@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://kt2p45cgbvw5"
-path="res://.godot/imported/cliff_gate_k_cliff_gorge.jpg-0de7162b254ae22037ec40c19302d53d.ctex"
+path.s3tc="res://.godot/imported/cliff_gate_k_cliff_gorge.jpg-0de7162b254ae22037ec40c19302d53d.s3tc.ctex"
+path.etc2="res://.godot/imported/cliff_gate_k_cliff_gorge.jpg-0de7162b254ae22037ec40c19302d53d.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5e9585da9f348718ba3abb1b934513e5"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/kit/cliff_gate_k_cliff_gorge.jpg"
-dest_files=["res://.godot/imported/cliff_gate_k_cliff_gorge.jpg-0de7162b254ae22037ec40c19302d53d.ctex"]
+dest_files=["res://.godot/imported/cliff_gate_k_cliff_gorge.jpg-0de7162b254ae22037ec40c19302d53d.s3tc.ctex", "res://.godot/imported/cliff_gate_k_cliff_gorge.jpg-0de7162b254ae22037ec40c19302d53d.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

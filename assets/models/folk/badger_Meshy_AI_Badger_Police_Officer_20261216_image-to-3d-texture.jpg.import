@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c5xjtqnw0kl0k"
-path="res://.godot/imported/badger_Meshy_AI_Badger_Police_Officer_20261216_image-to-3d-texture.jpg-52f684ae71e8bd68f164af80ba9417f5.ctex"
+path.s3tc="res://.godot/imported/badger_Meshy_AI_Badger_Police_Officer_20261216_image-to-3d-texture.jpg-52f684ae71e8bd68f164af80ba9417f5.s3tc.ctex"
+path.etc2="res://.godot/imported/badger_Meshy_AI_Badger_Police_Officer_20261216_image-to-3d-texture.jpg-52f684ae71e8bd68f164af80ba9417f5.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c7280f2948e9d52ab3c327fd44e222fd"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/folk/badger_Meshy_AI_Badger_Police_Officer_20261216_image-to-3d-texture.jpg"
-dest_files=["res://.godot/imported/badger_Meshy_AI_Badger_Police_Officer_20261216_image-to-3d-texture.jpg-52f684ae71e8bd68f164af80ba9417f5.ctex"]
+dest_files=["res://.godot/imported/badger_Meshy_AI_Badger_Police_Officer_20261216_image-to-3d-texture.jpg-52f684ae71e8bd68f164af80ba9417f5.s3tc.ctex", "res://.godot/imported/badger_Meshy_AI_Badger_Police_Officer_20261216_image-to-3d-texture.jpg-52f684ae71e8bd68f164af80ba9417f5.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

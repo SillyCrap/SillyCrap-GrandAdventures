@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cv2luiaow23qq"
-path="res://.godot/imported/honey_blunt_honey_blunt.jpg-33ff9dbca56aab0d1d38a5f741ad0213.ctex"
+path.s3tc="res://.godot/imported/honey_blunt_honey_blunt.jpg-33ff9dbca56aab0d1d38a5f741ad0213.s3tc.ctex"
+path.etc2="res://.godot/imported/honey_blunt_honey_blunt.jpg-33ff9dbca56aab0d1d38a5f741ad0213.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f6ba861bac51bc1a01bfab4f3c5044f4"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/props/honey_blunt_honey_blunt.jpg"
-dest_files=["res://.godot/imported/honey_blunt_honey_blunt.jpg-33ff9dbca56aab0d1d38a5f741ad0213.ctex"]
+dest_files=["res://.godot/imported/honey_blunt_honey_blunt.jpg-33ff9dbca56aab0d1d38a5f741ad0213.s3tc.ctex", "res://.godot/imported/honey_blunt_honey_blunt.jpg-33ff9dbca56aab0d1d38a5f741ad0213.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

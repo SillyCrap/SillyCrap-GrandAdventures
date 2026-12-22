@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://rfs86p5v8ni7"
-path="res://.godot/imported/mooring_posts_k_cliff_gorge.jpg-b52ce6ff1db1780ed7b8dabdb0db0066.ctex"
+path.s3tc="res://.godot/imported/mooring_posts_k_cliff_gorge.jpg-b52ce6ff1db1780ed7b8dabdb0db0066.s3tc.ctex"
+path.etc2="res://.godot/imported/mooring_posts_k_cliff_gorge.jpg-b52ce6ff1db1780ed7b8dabdb0db0066.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5e9585da9f348718ba3abb1b934513e5"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/kit/mooring_posts_k_cliff_gorge.jpg"
-dest_files=["res://.godot/imported/mooring_posts_k_cliff_gorge.jpg-b52ce6ff1db1780ed7b8dabdb0db0066.ctex"]
+dest_files=["res://.godot/imported/mooring_posts_k_cliff_gorge.jpg-b52ce6ff1db1780ed7b8dabdb0db0066.s3tc.ctex", "res://.godot/imported/mooring_posts_k_cliff_gorge.jpg-b52ce6ff1db1780ed7b8dabdb0db0066.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c12ah2wcbyc20"
-path="res://.godot/imported/cat_honey_cat_honey.jpg-c37a5a0a51f3e27d7c42ff84080760f2.ctex"
+path.s3tc="res://.godot/imported/cat_honey_cat_honey.jpg-c37a5a0a51f3e27d7c42ff84080760f2.s3tc.ctex"
+path.etc2="res://.godot/imported/cat_honey_cat_honey.jpg-c37a5a0a51f3e27d7c42ff84080760f2.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c0a6444f38d45c395900beabfa428aaa"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/folk/cat_honey_cat_honey.jpg"
-dest_files=["res://.godot/imported/cat_honey_cat_honey.jpg-c37a5a0a51f3e27d7c42ff84080760f2.ctex"]
+dest_files=["res://.godot/imported/cat_honey_cat_honey.jpg-c37a5a0a51f3e27d7c42ff84080760f2.s3tc.ctex", "res://.godot/imported/cat_honey_cat_honey.jpg-c37a5a0a51f3e27d7c42ff84080760f2.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

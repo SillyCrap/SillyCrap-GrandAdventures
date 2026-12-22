@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b0btnewuqn48u"
-path="res://.godot/imported/honey_throne_k_bee_cave.jpg-5044c64b00477fef245390056adafe38.ctex"
+path.s3tc="res://.godot/imported/honey_throne_k_bee_cave.jpg-5044c64b00477fef245390056adafe38.s3tc.ctex"
+path.etc2="res://.godot/imported/honey_throne_k_bee_cave.jpg-5044c64b00477fef245390056adafe38.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "51eb8b8a72b8a44307e76561fc9c9129"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/kit/honey_throne_k_bee_cave.jpg"
-dest_files=["res://.godot/imported/honey_throne_k_bee_cave.jpg-5044c64b00477fef245390056adafe38.ctex"]
+dest_files=["res://.godot/imported/honey_throne_k_bee_cave.jpg-5044c64b00477fef245390056adafe38.s3tc.ctex", "res://.godot/imported/honey_throne_k_bee_cave.jpg-5044c64b00477fef245390056adafe38.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

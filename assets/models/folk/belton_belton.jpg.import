@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bp1bc51qc0qqv"
-path="res://.godot/imported/belton_belton.jpg-11072fc4dfaac928ac2dbffe2afd93ba.ctex"
+path.s3tc="res://.godot/imported/belton_belton.jpg-11072fc4dfaac928ac2dbffe2afd93ba.s3tc.ctex"
+path.etc2="res://.godot/imported/belton_belton.jpg-11072fc4dfaac928ac2dbffe2afd93ba.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "884f26dc558eda229e3b00ad1541f286"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/folk/belton_belton.jpg"
-dest_files=["res://.godot/imported/belton_belton.jpg-11072fc4dfaac928ac2dbffe2afd93ba.ctex"]
+dest_files=["res://.godot/imported/belton_belton.jpg-11072fc4dfaac928ac2dbffe2afd93ba.s3tc.ctex", "res://.godot/imported/belton_belton.jpg-11072fc4dfaac928ac2dbffe2afd93ba.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

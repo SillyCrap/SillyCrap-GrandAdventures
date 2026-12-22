@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://0viaqsklqdxk"
-path="res://.godot/imported/medusa_medusa.jpg-1d8d31393399fc416bfa1144b450d8cd.ctex"
+path.s3tc="res://.godot/imported/medusa_medusa.jpg-1d8d31393399fc416bfa1144b450d8cd.s3tc.ctex"
+path.etc2="res://.godot/imported/medusa_medusa.jpg-1d8d31393399fc416bfa1144b450d8cd.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "1e67418c1255234176304dde905c40ea"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/folk/medusa_medusa.jpg"
-dest_files=["res://.godot/imported/medusa_medusa.jpg-1d8d31393399fc416bfa1144b450d8cd.ctex"]
+dest_files=["res://.godot/imported/medusa_medusa.jpg-1d8d31393399fc416bfa1144b450d8cd.s3tc.ctex", "res://.godot/imported/medusa_medusa.jpg-1d8d31393399fc416bfa1144b450d8cd.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

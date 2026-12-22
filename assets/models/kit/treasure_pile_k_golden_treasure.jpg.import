@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://4xm0n3h47kcg"
-path="res://.godot/imported/treasure_pile_k_golden_treasure.jpg-efdfcb4450230667b88b5eac58431e9c.ctex"
+path.s3tc="res://.godot/imported/treasure_pile_k_golden_treasure.jpg-efdfcb4450230667b88b5eac58431e9c.s3tc.ctex"
+path.etc2="res://.godot/imported/treasure_pile_k_golden_treasure.jpg-efdfcb4450230667b88b5eac58431e9c.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e2a0117dceeacd46adcd1bb6c5578dd9"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/kit/treasure_pile_k_golden_treasure.jpg"
-dest_files=["res://.godot/imported/treasure_pile_k_golden_treasure.jpg-efdfcb4450230667b88b5eac58431e9c.ctex"]
+dest_files=["res://.godot/imported/treasure_pile_k_golden_treasure.jpg-efdfcb4450230667b88b5eac58431e9c.s3tc.ctex", "res://.godot/imported/treasure_pile_k_golden_treasure.jpg-efdfcb4450230667b88b5eac58431e9c.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

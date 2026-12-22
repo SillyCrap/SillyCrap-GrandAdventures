@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dosdm1cmlgvvt"
-path="res://.godot/imported/ratkid_ratkid.jpg-23c96c2d180a979ee35f3f46b2e1dcde.ctex"
+path.s3tc="res://.godot/imported/ratkid_ratkid.jpg-23c96c2d180a979ee35f3f46b2e1dcde.s3tc.ctex"
+path.etc2="res://.godot/imported/ratkid_ratkid.jpg-23c96c2d180a979ee35f3f46b2e1dcde.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f4ad93c9cd60ff3311aa303b794c9537"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/folk/ratkid_ratkid.jpg"
-dest_files=["res://.godot/imported/ratkid_ratkid.jpg-23c96c2d180a979ee35f3f46b2e1dcde.ctex"]
+dest_files=["res://.godot/imported/ratkid_ratkid.jpg-23c96c2d180a979ee35f3f46b2e1dcde.s3tc.ctex", "res://.godot/imported/ratkid_ratkid.jpg-23c96c2d180a979ee35f3f46b2e1dcde.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

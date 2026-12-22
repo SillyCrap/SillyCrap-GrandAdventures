@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bv7vtx0bwvmgk"
-path="res://.godot/imported/turtle_detail_normal.png-99996b5f6a875b97af0c24bc8d5246df.ctex"
+path.bptc="res://.godot/imported/turtle_detail_normal.png-99996b5f6a875b97af0c24bc8d5246df.bptc.ctex"
+path.astc="res://.godot/imported/turtle_detail_normal.png-99996b5f6a875b97af0c24bc8d5246df.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/props/turtle_detail_normal.png"
-dest_files=["res://.godot/imported/turtle_detail_normal.png-99996b5f6a875b97af0c24bc8d5246df.ctex"]
+dest_files=["res://.godot/imported/turtle_detail_normal.png-99996b5f6a875b97af0c24bc8d5246df.bptc.ctex", "res://.godot/imported/turtle_detail_normal.png-99996b5f6a875b97af0c24bc8d5246df.astc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

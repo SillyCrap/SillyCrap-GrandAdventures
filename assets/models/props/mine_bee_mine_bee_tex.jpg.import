@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c3rwcxljd05nd"
-path="res://.godot/imported/mine_bee_mine_bee_tex.jpg-d7f886cb1e319a3e393f46ff171e6c2a.ctex"
+path.s3tc="res://.godot/imported/mine_bee_mine_bee_tex.jpg-d7f886cb1e319a3e393f46ff171e6c2a.s3tc.ctex"
+path.etc2="res://.godot/imported/mine_bee_mine_bee_tex.jpg-d7f886cb1e319a3e393f46ff171e6c2a.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a0957bbafa069c8f5daf1016194b5519"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/props/mine_bee_mine_bee_tex.jpg"
-dest_files=["res://.godot/imported/mine_bee_mine_bee_tex.jpg-d7f886cb1e319a3e393f46ff171e6c2a.ctex"]
+dest_files=["res://.godot/imported/mine_bee_mine_bee_tex.jpg-d7f886cb1e319a3e393f46ff171e6c2a.s3tc.ctex", "res://.godot/imported/mine_bee_mine_bee_tex.jpg-d7f886cb1e319a3e393f46ff171e6c2a.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

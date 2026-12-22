@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://coaumn8pkf7ff"
-path="res://.godot/imported/Honeyweed-Terraces.webp-e240a4085561feade0be51ac4267ad29.ctex"
+path.s3tc="res://.godot/imported/Honeyweed-Terraces.webp-e240a4085561feade0be51ac4267ad29.s3tc.ctex"
+path.etc2="res://.godot/imported/Honeyweed-Terraces.webp-e240a4085561feade0be51ac4267ad29.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/scenery/distant_folds/Honeyweed-Terraces.webp"
-dest_files=["res://.godot/imported/Honeyweed-Terraces.webp-e240a4085561feade0be51ac4267ad29.ctex"]
+dest_files=["res://.godot/imported/Honeyweed-Terraces.webp-e240a4085561feade0be51ac4267ad29.s3tc.ctex", "res://.godot/imported/Honeyweed-Terraces.webp-e240a4085561feade0be51ac4267ad29.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

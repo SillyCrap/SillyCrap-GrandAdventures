@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dwyhvp7k2uj2a"
-path="res://.godot/imported/dolphin_angelwing_dolphin_b.jpg-1a8654796a1fce39d7146f11500ddc24.ctex"
+path.s3tc="res://.godot/imported/dolphin_angelwing_dolphin_b.jpg-1a8654796a1fce39d7146f11500ddc24.s3tc.ctex"
+path.etc2="res://.godot/imported/dolphin_angelwing_dolphin_b.jpg-1a8654796a1fce39d7146f11500ddc24.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "1bd6990d55e3860eec5fb2973e7c4886"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/sky/dolphin_angelwing_dolphin_b.jpg"
-dest_files=["res://.godot/imported/dolphin_angelwing_dolphin_b.jpg-1a8654796a1fce39d7146f11500ddc24.ctex"]
+dest_files=["res://.godot/imported/dolphin_angelwing_dolphin_b.jpg-1a8654796a1fce39d7146f11500ddc24.s3tc.ctex", "res://.godot/imported/dolphin_angelwing_dolphin_b.jpg-1a8654796a1fce39d7146f11500ddc24.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

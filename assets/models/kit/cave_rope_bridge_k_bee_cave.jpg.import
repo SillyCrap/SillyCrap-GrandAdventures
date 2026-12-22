@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d1b8wrmcuoe1f"
-path="res://.godot/imported/cave_rope_bridge_k_bee_cave.jpg-d912e7c225b7f93d6655a88f2780040f.ctex"
+path.s3tc="res://.godot/imported/cave_rope_bridge_k_bee_cave.jpg-d912e7c225b7f93d6655a88f2780040f.s3tc.ctex"
+path.etc2="res://.godot/imported/cave_rope_bridge_k_bee_cave.jpg-d912e7c225b7f93d6655a88f2780040f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "51eb8b8a72b8a44307e76561fc9c9129"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/kit/cave_rope_bridge_k_bee_cave.jpg"
-dest_files=["res://.godot/imported/cave_rope_bridge_k_bee_cave.jpg-d912e7c225b7f93d6655a88f2780040f.ctex"]
+dest_files=["res://.godot/imported/cave_rope_bridge_k_bee_cave.jpg-d912e7c225b7f93d6655a88f2780040f.s3tc.ctex", "res://.godot/imported/cave_rope_bridge_k_bee_cave.jpg-d912e7c225b7f93d6655a88f2780040f.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

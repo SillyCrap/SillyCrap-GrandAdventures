@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://jibt5vri70aq"
-path="res://.godot/imported/footbridge_k_town_market.jpg-2f34d4cafd585ad42d6d4f68500f9819.ctex"
+path.s3tc="res://.godot/imported/footbridge_k_town_market.jpg-2f34d4cafd585ad42d6d4f68500f9819.s3tc.ctex"
+path.etc2="res://.godot/imported/footbridge_k_town_market.jpg-2f34d4cafd585ad42d6d4f68500f9819.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "05e34f98b234247bfdf411c225e0fe4b"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/kit/footbridge_k_town_market.jpg"
-dest_files=["res://.godot/imported/footbridge_k_town_market.jpg-2f34d4cafd585ad42d6d4f68500f9819.ctex"]
+dest_files=["res://.godot/imported/footbridge_k_town_market.jpg-2f34d4cafd585ad42d6d4f68500f9819.s3tc.ctex", "res://.godot/imported/footbridge_k_town_market.jpg-2f34d4cafd585ad42d6d4f68500f9819.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

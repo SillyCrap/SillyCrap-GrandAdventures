@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b3fn36exp000c"
-path="res://.godot/imported/base_stone_Meshy_AI_Snowbound_Pagoda_Builder_Set_20261216_texture.jpg-86ca9dcfebe5971bb278e79d3eb7fda6.ctex"
+path.s3tc="res://.godot/imported/base_stone_Meshy_AI_Snowbound_Pagoda_Builder_Set_20261216_texture.jpg-86ca9dcfebe5971bb278e79d3eb7fda6.s3tc.ctex"
+path.etc2="res://.godot/imported/base_stone_Meshy_AI_Snowbound_Pagoda_Builder_Set_20261216_texture.jpg-86ca9dcfebe5971bb278e79d3eb7fda6.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b300576c9d52f9c1183db6a0bea8b2d6"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/kit/base_stone_Meshy_AI_Snowbound_Pagoda_Builder_Set_20261216_texture.jpg"
-dest_files=["res://.godot/imported/base_stone_Meshy_AI_Snowbound_Pagoda_Builder_Set_20261216_texture.jpg-86ca9dcfebe5971bb278e79d3eb7fda6.ctex"]
+dest_files=["res://.godot/imported/base_stone_Meshy_AI_Snowbound_Pagoda_Builder_Set_20261216_texture.jpg-86ca9dcfebe5971bb278e79d3eb7fda6.s3tc.ctex", "res://.godot/imported/base_stone_Meshy_AI_Snowbound_Pagoda_Builder_Set_20261216_texture.jpg-86ca9dcfebe5971bb278e79d3eb7fda6.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

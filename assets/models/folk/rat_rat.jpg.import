@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dx6j3w3d306bj"
-path="res://.godot/imported/rat_rat.jpg-19157e4f6a70ffff25fae8e1f126f097.ctex"
+path.s3tc="res://.godot/imported/rat_rat.jpg-19157e4f6a70ffff25fae8e1f126f097.s3tc.ctex"
+path.etc2="res://.godot/imported/rat_rat.jpg-19157e4f6a70ffff25fae8e1f126f097.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b6f9d325d119d0bacef644eb6d98dc8d"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/folk/rat_rat.jpg"
-dest_files=["res://.godot/imported/rat_rat.jpg-19157e4f6a70ffff25fae8e1f126f097.ctex"]
+dest_files=["res://.godot/imported/rat_rat.jpg-19157e4f6a70ffff25fae8e1f126f097.s3tc.ctex", "res://.godot/imported/rat_rat.jpg-19157e4f6a70ffff25fae8e1f126f097.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

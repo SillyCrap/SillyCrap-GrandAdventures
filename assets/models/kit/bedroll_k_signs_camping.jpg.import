@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bl8k1tdinlumj"
-path="res://.godot/imported/bedroll_k_signs_camping.jpg-cb7fb0f1e782607f569c27ed596114ec.ctex"
+path.s3tc="res://.godot/imported/bedroll_k_signs_camping.jpg-cb7fb0f1e782607f569c27ed596114ec.s3tc.ctex"
+path.etc2="res://.godot/imported/bedroll_k_signs_camping.jpg-cb7fb0f1e782607f569c27ed596114ec.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "cbacc1805e0bcf11defb08582b540cec"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/kit/bedroll_k_signs_camping.jpg"
-dest_files=["res://.godot/imported/bedroll_k_signs_camping.jpg-cb7fb0f1e782607f569c27ed596114ec.ctex"]
+dest_files=["res://.godot/imported/bedroll_k_signs_camping.jpg-cb7fb0f1e782607f569c27ed596114ec.s3tc.ctex", "res://.godot/imported/bedroll_k_signs_camping.jpg-cb7fb0f1e782607f569c27ed596114ec.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

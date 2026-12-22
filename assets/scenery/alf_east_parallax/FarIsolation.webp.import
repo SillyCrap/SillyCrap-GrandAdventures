@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cmsn57o301hk3"
-path="res://.godot/imported/FarIsolation.webp-eff8924a0305104d88c385ef58a1bda8.ctex"
+path.s3tc="res://.godot/imported/FarIsolation.webp-eff8924a0305104d88c385ef58a1bda8.s3tc.ctex"
+path.etc2="res://.godot/imported/FarIsolation.webp-eff8924a0305104d88c385ef58a1bda8.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/scenery/alf_east_parallax/FarIsolation.webp"
-dest_files=["res://.godot/imported/FarIsolation.webp-eff8924a0305104d88c385ef58a1bda8.ctex"]
+dest_files=["res://.godot/imported/FarIsolation.webp-eff8924a0305104d88c385ef58a1bda8.s3tc.ctex", "res://.godot/imported/FarIsolation.webp-eff8924a0305104d88c385ef58a1bda8.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

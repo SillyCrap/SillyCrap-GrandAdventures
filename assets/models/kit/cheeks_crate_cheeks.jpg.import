@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dmjiy1vrumtam"
-path="res://.godot/imported/cheeks_crate_cheeks.jpg-f3c163df77e78f7f5b6776033e722b94.ctex"
+path.s3tc="res://.godot/imported/cheeks_crate_cheeks.jpg-f3c163df77e78f7f5b6776033e722b94.s3tc.ctex"
+path.etc2="res://.godot/imported/cheeks_crate_cheeks.jpg-f3c163df77e78f7f5b6776033e722b94.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "620e2e321fa811d840323cffdf47615b"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/kit/cheeks_crate_cheeks.jpg"
-dest_files=["res://.godot/imported/cheeks_crate_cheeks.jpg-f3c163df77e78f7f5b6776033e722b94.ctex"]
+dest_files=["res://.godot/imported/cheeks_crate_cheeks.jpg-f3c163df77e78f7f5b6776033e722b94.s3tc.ctex", "res://.godot/imported/cheeks_crate_cheeks.jpg-f3c163df77e78f7f5b6776033e722b94.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

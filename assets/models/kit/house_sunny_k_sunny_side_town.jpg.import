@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://0vx8ua0btqva"
-path="res://.godot/imported/house_sunny_k_sunny_side_town.jpg-9a24edac5fe3e5991cb21aea19ea4613.ctex"
+path.s3tc="res://.godot/imported/house_sunny_k_sunny_side_town.jpg-9a24edac5fe3e5991cb21aea19ea4613.s3tc.ctex"
+path.etc2="res://.godot/imported/house_sunny_k_sunny_side_town.jpg-9a24edac5fe3e5991cb21aea19ea4613.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5644f96e5d0556e7a2f51f8545705c02"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/kit/house_sunny_k_sunny_side_town.jpg"
-dest_files=["res://.godot/imported/house_sunny_k_sunny_side_town.jpg-9a24edac5fe3e5991cb21aea19ea4613.ctex"]
+dest_files=["res://.godot/imported/house_sunny_k_sunny_side_town.jpg-9a24edac5fe3e5991cb21aea19ea4613.s3tc.ctex", "res://.godot/imported/house_sunny_k_sunny_side_town.jpg-9a24edac5fe3e5991cb21aea19ea4613.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://8nonnnrje8im"
-path="res://.godot/imported/yak_Meshy_AI_Harness_Yak_20261216_image-to-3d-texture.jpg-1658646945412f7594ef4c816a24e0ad.ctex"
+path.s3tc="res://.godot/imported/yak_Meshy_AI_Harness_Yak_20261216_image-to-3d-texture.jpg-1658646945412f7594ef4c816a24e0ad.s3tc.ctex"
+path.etc2="res://.godot/imported/yak_Meshy_AI_Harness_Yak_20261216_image-to-3d-texture.jpg-1658646945412f7594ef4c816a24e0ad.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a20bfef2d9c564234203a7c1fc1418a9"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/folk/yak_Meshy_AI_Harness_Yak_20261216_image-to-3d-texture.jpg"
-dest_files=["res://.godot/imported/yak_Meshy_AI_Harness_Yak_20261216_image-to-3d-texture.jpg-1658646945412f7594ef4c816a24e0ad.ctex"]
+dest_files=["res://.godot/imported/yak_Meshy_AI_Harness_Yak_20261216_image-to-3d-texture.jpg-1658646945412f7594ef4c816a24e0ad.s3tc.ctex", "res://.godot/imported/yak_Meshy_AI_Harness_Yak_20261216_image-to-3d-texture.jpg-1658646945412f7594ef4c816a24e0ad.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

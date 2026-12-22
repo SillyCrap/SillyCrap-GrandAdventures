@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dmhe7oq6ul3o2"
-path="res://.godot/imported/flower_bush_k_sunny_garden.jpg-5d67dc8acd747bbda2a6777b67200caf.ctex"
+path.s3tc="res://.godot/imported/flower_bush_k_sunny_garden.jpg-5d67dc8acd747bbda2a6777b67200caf.s3tc.ctex"
+path.etc2="res://.godot/imported/flower_bush_k_sunny_garden.jpg-5d67dc8acd747bbda2a6777b67200caf.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e2ec97ad2ef7a4272d48f7cb096bee0f"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/kit/flower_bush_k_sunny_garden.jpg"
-dest_files=["res://.godot/imported/flower_bush_k_sunny_garden.jpg-5d67dc8acd747bbda2a6777b67200caf.ctex"]
+dest_files=["res://.godot/imported/flower_bush_k_sunny_garden.jpg-5d67dc8acd747bbda2a6777b67200caf.s3tc.ctex", "res://.godot/imported/flower_bush_k_sunny_garden.jpg-5d67dc8acd747bbda2a6777b67200caf.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

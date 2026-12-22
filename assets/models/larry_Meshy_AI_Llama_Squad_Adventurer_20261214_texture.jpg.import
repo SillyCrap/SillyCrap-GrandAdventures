@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://damiack7k10h1"
-path="res://.godot/imported/larry_Meshy_AI_Llama_Squad_Adventurer_20261214_texture.jpg-a3309845d8f95ffa52de2f3c2c7431c6.ctex"
+path.s3tc="res://.godot/imported/larry_Meshy_AI_Llama_Squad_Adventurer_20261214_texture.jpg-a3309845d8f95ffa52de2f3c2c7431c6.s3tc.ctex"
+path.etc2="res://.godot/imported/larry_Meshy_AI_Llama_Squad_Adventurer_20261214_texture.jpg-a3309845d8f95ffa52de2f3c2c7431c6.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d1c488b8c9a041a081f9dee93deb3ea3"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/larry_Meshy_AI_Llama_Squad_Adventurer_20261214_texture.jpg"
-dest_files=["res://.godot/imported/larry_Meshy_AI_Llama_Squad_Adventurer_20261214_texture.jpg-a3309845d8f95ffa52de2f3c2c7431c6.ctex"]
+dest_files=["res://.godot/imported/larry_Meshy_AI_Llama_Squad_Adventurer_20261214_texture.jpg-a3309845d8f95ffa52de2f3c2c7431c6.s3tc.ctex", "res://.godot/imported/larry_Meshy_AI_Llama_Squad_Adventurer_20261214_texture.jpg-a3309845d8f95ffa52de2f3c2c7431c6.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

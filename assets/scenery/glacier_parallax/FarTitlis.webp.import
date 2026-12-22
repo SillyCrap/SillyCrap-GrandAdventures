@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dgr4c58ri3wyt"
-path="res://.godot/imported/FarTitlis.webp-f59b7fef1014161a25abaabb8cd78a16.ctex"
+path.s3tc="res://.godot/imported/FarTitlis.webp-f59b7fef1014161a25abaabb8cd78a16.s3tc.ctex"
+path.etc2="res://.godot/imported/FarTitlis.webp-f59b7fef1014161a25abaabb8cd78a16.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/scenery/glacier_parallax/FarTitlis.webp"
-dest_files=["res://.godot/imported/FarTitlis.webp-f59b7fef1014161a25abaabb8cd78a16.ctex"]
+dest_files=["res://.godot/imported/FarTitlis.webp-f59b7fef1014161a25abaabb8cd78a16.s3tc.ctex", "res://.godot/imported/FarTitlis.webp-f59b7fef1014161a25abaabb8cd78a16.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

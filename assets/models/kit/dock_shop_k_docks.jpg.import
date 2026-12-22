@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b71wbconyb4pg"
-path="res://.godot/imported/dock_shop_k_docks.jpg-691a411652c33994f2e218c6cf2fe7f5.ctex"
+path.s3tc="res://.godot/imported/dock_shop_k_docks.jpg-691a411652c33994f2e218c6cf2fe7f5.s3tc.ctex"
+path.etc2="res://.godot/imported/dock_shop_k_docks.jpg-691a411652c33994f2e218c6cf2fe7f5.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5557546e699d3b77c13a11085ea4f10d"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/kit/dock_shop_k_docks.jpg"
-dest_files=["res://.godot/imported/dock_shop_k_docks.jpg-691a411652c33994f2e218c6cf2fe7f5.ctex"]
+dest_files=["res://.godot/imported/dock_shop_k_docks.jpg-691a411652c33994f2e218c6cf2fe7f5.s3tc.ctex", "res://.godot/imported/dock_shop_k_docks.jpg-691a411652c33994f2e218c6cf2fe7f5.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://do4d37kgtea3y"
-path="res://.godot/imported/stiffles_guru_Meshy_AI_Stiffles_the_Goat_Guru_20261213_texture.jpg-f58dafd13e72bb6fffaa5d8b7535699b.ctex"
+path.s3tc="res://.godot/imported/stiffles_guru_Meshy_AI_Stiffles_the_Goat_Guru_20261213_texture.jpg-f58dafd13e72bb6fffaa5d8b7535699b.s3tc.ctex"
+path.etc2="res://.godot/imported/stiffles_guru_Meshy_AI_Stiffles_the_Goat_Guru_20261213_texture.jpg-f58dafd13e72bb6fffaa5d8b7535699b.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7ce8d13698b45ecbc16833a5346d733f"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/props/stiffles_guru_Meshy_AI_Stiffles_the_Goat_Guru_20261213_texture.jpg"
-dest_files=["res://.godot/imported/stiffles_guru_Meshy_AI_Stiffles_the_Goat_Guru_20261213_texture.jpg-f58dafd13e72bb6fffaa5d8b7535699b.ctex"]
+dest_files=["res://.godot/imported/stiffles_guru_Meshy_AI_Stiffles_the_Goat_Guru_20261213_texture.jpg-f58dafd13e72bb6fffaa5d8b7535699b.s3tc.ctex", "res://.godot/imported/stiffles_guru_Meshy_AI_Stiffles_the_Goat_Guru_20261213_texture.jpg-f58dafd13e72bb6fffaa5d8b7535699b.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

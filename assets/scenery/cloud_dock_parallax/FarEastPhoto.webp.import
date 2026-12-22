@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bff70tbkfj0yh"
-path="res://.godot/imported/FarEastPhoto.webp-bbb9c962c1d2f1274512035fde29b170.ctex"
+path.s3tc="res://.godot/imported/FarEastPhoto.webp-bbb9c962c1d2f1274512035fde29b170.s3tc.ctex"
+path.etc2="res://.godot/imported/FarEastPhoto.webp-bbb9c962c1d2f1274512035fde29b170.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/scenery/cloud_dock_parallax/FarEastPhoto.webp"
-dest_files=["res://.godot/imported/FarEastPhoto.webp-bbb9c962c1d2f1274512035fde29b170.ctex"]
+dest_files=["res://.godot/imported/FarEastPhoto.webp-bbb9c962c1d2f1274512035fde29b170.s3tc.ctex", "res://.godot/imported/FarEastPhoto.webp-bbb9c962c1d2f1274512035fde29b170.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
