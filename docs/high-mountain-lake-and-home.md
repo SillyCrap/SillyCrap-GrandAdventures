@@ -83,6 +83,18 @@ The vendors do not collide with players on the street.
 cart arrival. `tests/high_lake_market_qa.gd` checks the shop rows, curb
 grades, grove coverage and one controller purchase at each staffed shop.
 
+## Northwest lakeshore shortcut
+
+Just past the bridge's north gate, follow the small Lake Trail sign east
+onto a roughly 42-meter contour trail. The embedded stone slabs and scree
+are shallow, so the terrain under them stays the walkable surface. The
+trail bends down to a dry shelf beside the lake and does not point toward
+the hidden home or add a marker for it. The older east-bank approach remains.
+The ground material replaces the flat snow along this trail with scan-textured,
+wind-packed powder. Boots pack the powder,
+not the gravel. The shore trees are rooted after rotation by sampling each
+of the four trunks; stands that do not fit move to a dry shelf or are skipped.
+
 ## Bridge revision checklist
 
 - [x] Fill the bridge body with closed, full-depth masonry vaults while

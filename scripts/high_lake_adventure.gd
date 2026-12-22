@@ -17,6 +17,7 @@ func build(terrain) -> Node3D:
 	_cascade()
 	add_child(load("res://scripts/high_lake_grand_falls.gd").new().build(terrain))
 	_bridge()
+	add_child(preload("res://scripts/high_lake_descent.gd").new().build(terrain))
 	add_child(load("res://scripts/high_lake_path_lanterns.gd").new().build(terrain))
 	var shops=load("res://scripts/props/high_lake_shops.gd").new().build(terrain)
 	add_child(shops)
@@ -142,13 +143,13 @@ func _pine_shore() -> void:
 			if d<3.0 or LAND.sample(p,LAND.FLOW).x<5.4: continue
 			var height:=rng.randf_range(4.7,8.1)
 			var scale:float=float(kit[1])*height
-			var at:=_shore_pine_landing(p,mesh,scale,height,i)
-			if not at.is_finite():continue
-			var basis:=Basis(Vector3.UP,a*5.8).scaled(Vector3.ONE*scale)
-			poses.append(Transform3D(basis,at))
+			var pose:=_shore_pine_landing(p,a*5.8,scale,height,i)
+			if not pose.origin.is_finite():continue
+			poses.append(pose)
 	if not poses.is_empty():
 		load("res://scripts/pine_render_chunks.gd").add_to(self,mesh,poses,"BackcountrySnowPineStands",180.0)
 	set_meta("shore_pines_added",poses.size())
+	set_meta("shore_pine_seats",poses)
 
 func _snow_swamp() -> void:
 	var mush:=ShaderMaterial.new()
@@ -375,17 +376,36 @@ func _forest() -> void:
 		load("res://scripts/pine_render_chunks.gd").add_to(self,kit[0],trees,"EastSnowSwampForest",185.0)
 	set_meta("forest_pines_added",trees.size())
 
-func _shore_pine_landing(p:Vector2,mesh:Mesh,scale:float,height:float,index:int) -> Vector3:
+func _shore_pine_landing(p:Vector2,yaw:float,scale:float,height:float,index:int) -> Transform3D:
 	var radial:=(p-LAND.CENTER).normalized()
 	var tangent:=Vector2(-radial.y,radial.x)
 	var phase:=1.0 if index%2==0 else -1.0
+	var basis:=Basis(Vector3.UP,yaw).scaled(Vector3.ONE*scale)
 	for offset:Vector2 in [Vector2.ZERO,radial*1.8,radial*3.8,tangent*1.8*phase,tangent*-2.1*phase,
-		radial*5.6+tangent*2.1*phase,radial*6.8-tangent*2.8*phase]:
+		radial*5.6+tangent*2.1*phase,radial*6.8-tangent*2.8*phase,
+		radial*8.4+tangent*3.5*phase,radial*9.6-tangent*3.5*phase]:
 		var q:=p+offset
 		if LAND.lake_r(q)<1.055 or LAND.clear_plants(q) or _terrain.land_face_y(q.x,q.y)<LAND.LAKE_Y+.22:continue
-		var at:=_pine_seat(q,mesh,scale,height)
-		if at.is_finite():return at
-	return Vector3.INF
+		for spread:float in [1.0,.83,.67,.53,.44]:
+			var shape:=Basis(basis.x*spread,basis.y,basis.z*spread)
+			var pose:=Transform3D(shape,_ground(q))
+			var low:=INF
+			var high:=-INF
+			# This mesh has four trunks, not one at its AABB bottom.
+			# Place the actual feet after rotation and scaling.
+			for foot:Vector3 in load("res://scripts/terrain.gd").BEE_PINE_FEET:
+				var base:=pose*foot
+				var ground:float=_terrain.land_face_y(base.x,base.z)
+				var footprint:=Vector2(base.x,base.z)
+				if ground<LAND.LAKE_Y+.29 or LAND.footway(footprint).x<1.86:
+					low=INF
+					break
+				low=minf(low,ground-base.y)
+				high=maxf(high,ground-base.y)
+			if is_finite(low) and high-low<clampf(height*.245,.95,1.72):
+				pose.origin.y+=low-.14
+				return pose
+	return Transform3D(basis,Vector3.INF)
 
 func _pine_seat(p:Vector2,mesh:Mesh,scale:float,height:float) -> Vector3:
 	var v:=_ground(p)

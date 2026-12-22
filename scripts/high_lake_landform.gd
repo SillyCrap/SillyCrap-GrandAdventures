@@ -36,6 +36,14 @@ const NORTH_PATH := [
 	BRIDGE_NORTH,Vector3(-67.6,160.73,-842.),Vector3(-59.2,163.6,-851.),
 	Vector3(-49.8,170.0,-866.),Vector3(-40.6,175.8,-876.),
 	Vector3(-31.6,183.7,-886.),Vector3(-24.,188.6,-895.)]
+# A contour trail from the north gate to a dry shelf on the lake's
+# northwest bank. It rolls over the enclosed rail, not across its rails.
+const LAKE_DESCENT := [
+	Vector3(-67.6,160.645,-841.6),Vector3(-61.4,161.21,-844.0),
+	Vector3(-52.5,160.72,-846.3),Vector3(-46.2,159.6,-849.65),
+	Vector3(-41.1,158.20,-855.50),Vector3(-37.2,156.5,-859.1),
+	Vector3(-30.8,154.55,-856.3),Vector3(-28.8,153.75,-852.4)]
+const DESCENT_BOUNDS := Rect2(-76.,-869.,56.,38.)
 const SOUTH_STONE_APPROACH := [BRIDGE_SOUTH,Vector3(-59.,156.01,-783.)]
 const NORTH_STONE_APPROACH := [BRIDGE_NORTH,Vector3(-59.2,163.6,-851.)]
 const WATERFALL_VIEW_CORRIDOR := [Vector3(-116.5,169.5,-832.),
@@ -76,11 +84,14 @@ static func sample(p: Vector2, route: Array) -> Vector3:
 			best=Vector3(dist,lerpf(a.y,b.y,t),(float(i)+t)/(route.size()-1))
 	return best
 
-static func footway(p: Vector2) -> Vector3:
+static func footway(p: Vector2, include_descent: bool=true) -> Vector3:
 	var best:=sample(p,PATH)
 	for route: Array in [SHORE,VISTA_SPUR,SOUTH_PATH,NORTH_PATH,VIEW_WEST]:
 		var test:=sample(p,route)
 		if test.x<best.x: best=test
+	if include_descent and DESCENT_BOUNDS.has_point(p):
+		var descent:=sample(p,LAKE_DESCENT)
+		if descent.x<best.x:best=descent
 	return best
 
 static func grade_backdrop(p:Vector2,bed:float)->float:
@@ -130,7 +141,7 @@ static func grade(p: Vector2, h: float, clearance: float) -> float:
 	# attached instead of hanging off the ambient steep slope.
 	var upper:=1.-smoothstep(.17,.46,water.z)
 	changed=lerpf(changed,lerpf(minf(changed,bed),bed,upper),cut*fed)
-	var walk:=footway(p)
+	var walk:=footway(p,false)
 	changed=lerpf(changed,walk.y,1.-smoothstep(5.2,11.45,walk.x))
 	for i in MARKET.MARKET_ROWS.size():
 		var row:Array=MARKET.MARKET_ROWS[i]
@@ -216,6 +227,19 @@ static func grade(p: Vector2, h: float, clearance: float) -> float:
 		join*=smoothstep(-844.,-840.,p.y)*(1.-smoothstep(-832.,-828.,p.y))
 		var sill:=lerpf(160.535,160.645,smoothstep(-832.,-840.,p.y))
 		bed_result=lerpf(bed_result,sill,join)
+	# The 4m heightfield needs a broad shoulder for a 2-3m walking tread.
+	# Let the wear narrow separately, and leave the gate and waterline intact.
+	if DESCENT_BOUNDS.has_point(p):
+		var descent:=sample(p,LAKE_DESCENT)
+		var alpha:=1.-smoothstep(3.75,8.6,descent.x)
+		alpha*=smoothstep(-68.4,-64.2,p.x)*(1.-smoothstep(-845.2,-838.6,p.y))
+		alpha*=smoothstep(.964,1.022,r)
+		# Past the fork, don't let the lower bench cut into the uphill
+		# route. Protect the entire 4m grid around the uphill centerline.
+		if p.y < -846.:
+			var climb:=sample(p,NORTH_PATH)
+			alpha*=1.-(1.-smoothstep(5.2,9.4,climb.x))*(1.-smoothstep(-852.,-846.,p.y))
+		bed_result=lerpf(bed_result,descent.y,alpha)
 	return bed_result
 
 static func bridge_offset(t:float) -> float:
@@ -228,7 +252,7 @@ static func bridge_center_x(z:float) -> float:
 
 static func trail_ink(p: Vector2) -> float:
 	if not BOUNDS.has_point(p):return 0.
-	var d:=footway(p).x+.19*sin(p.x*2.6+p.y*1.27)
+	var d:=footway(p,false).x+.19*sin(p.x*2.6+p.y*1.27)
 	var grassway:=.72*(1.-smoothstep(.82,2.65,d))
 	for route:Array in [MARKET.SOUTH_JOIN[0],MARKET.SOUTH_JOIN[1],MARKET.NORTH_JOIN[0],MARKET.NORTH_JOIN[1]]:
 		var near:=sample(p,route).x

@@ -1,6 +1,7 @@
 extends RefCounted
 ## Build a broken ledge along a local strike. The lowest ring is buried
 ## in the bed. The offset face and narrower crown make a fractured lip.
+const LAKE := preload("res://scripts/high_lake_landform.gd")
 const PAINT := preload("res://scripts/visual/painted_mesh.gd")
 const STONE := [Color("#465769"), Color("#686a70"), Color("#41495c"), Color("#786f67")]
 
@@ -94,7 +95,7 @@ static func _rocks(land, art, center: Vector3, dir: Vector3, side: Vector3, seed
 		var pos := center + dir*(j*1.27-1.76) + side*(4.35+.49*sin(phase))
 		var floor_y: float = land.land_face_y(pos.x,pos.z)
 		var rise := floor_y-center.y
-		if rise < -.56 or rise > 10.0 or _market_curb(pos):
+		if rise < -.56 or rise > 10.0 or _market_curb(pos) or _in_lake_descent(pos):
 			continue
 		var h := .39 + .45*(1.0+sin(phase*.82)) + minf(rise*.51,2.95)
 		pos.y = floor_y - maxf(0.0,rise)*.42
@@ -138,6 +139,13 @@ static func _market_curb(p:Vector3) -> bool:
 	return false
 
 
+static func _in_lake_descent(at: Vector3) -> bool:
+	var p := Vector2(at.x,at.z)
+	# Cut the gate opening in the rail's artwork AND collider. The
+	# retained cliff-side panels away from this fork are unchanged.
+	return LAKE.DESCENT_BOUNDS.has_point(p) and LAKE.sample(p,LAKE.LAKE_DESCENT).x < 2.22
+
+
 static func _in_falls_train_clearance(p:Vector3) -> bool:
 	if p.x< -80. or p.x> -25. or p.z> -780. or p.z< -850.:return false
 	var plan=load("res://scripts/high_lake_rail_plan.gd")
@@ -163,7 +171,7 @@ static func _rail(land, art, center: Vector3, dir: Vector3, side: Vector3, seed_
 			prev = Vector3.INF
 			continue
 		seat.y = foot
-		if _in_falls_train_clearance(seat) or _market_curb(seat):
+		if _in_falls_train_clearance(seat) or _market_curb(seat) or _in_lake_descent(seat):
 			prev=Vector3.INF
 			continue
 		var stem := Transform3D(Basis.looking_at(side),seat)

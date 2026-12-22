@@ -258,6 +258,60 @@ func run() -> void:
 		LAND.BRIDGE_SOUTH]+deck.slice(1,deck.size()-2)+LAND.NORTH_PATH
 	check(await walking(level,c,full_crossing,.68),"new trail links both ends of the switchback by the bridge")
 
+	var spur:=zone.get_node_or_null("RockyLakeshoreDescent")
+	check(is_instance_valid(spur) and spur.get_meta("tread_count",0)>20,
+		"north landing has a rocky lake trail built in the world")
+	var all_roots:=true
+	var trunk_count:=0
+	for pose:Transform3D in zone.get_meta("shore_pine_seats",[]):
+		for foot:Vector3 in load("res://scripts/terrain.gd").BEE_PINE_FEET:
+			var base:=pose*foot
+			var ground:float=zone.get_parent().land_face_y(base.x,base.z)
+			all_roots=all_roots and base.y<ground-.08 and base.y>ground-1.92 and ground>LAND.LAKE_Y
+			trunk_count+=1
+	check(all_roots and trunk_count>=92,"shoreline pine groups have four grounded trunks each")
+	if is_instance_valid(spur):
+		check(is_instance_valid(spur.snow_material),"powder replaces the terrain surface instead of adding a layer")
+		var powder_spot:=Vector2(-48.1,-848.5)
+		var powder_mask:=0.
+		var tread_spot:=Vector2(-46.2,-849.65)
+		for trial:Vector2 in [Vector2(-48.1,-845.1),Vector2(-45.,-848.),Vector2(-48.,-852.9),Vector2(-49.,-845.)]:
+			var m:float=spur._snow_cover(trial,zone.get_parent().land_face_y(trial.x,trial.y))
+			if m>powder_mask:
+				powder_mask=m
+				powder_spot=trial
+		var boot:=Vector3(powder_spot.x,zone.get_parent().land_face_y(powder_spot.x,powder_spot.y),powder_spot.y)
+		var tread:=Vector3(tread_spot.x,zone.get_parent().land_face_y(tread_spot.x,tread_spot.y),tread_spot.y)
+		level.snow_ground.stamp(boot,.23,.8,.26)
+		level.snow_ground.stamp(tread,.23,.8,.26)
+		check(powder_mask>.30 and spur.powder.packed_at(boot)>.15 and spur.powder.packed_at(tread)<.025,
+			"normal footprints register in powder but not on the rocky tread")
+	var lake_way: Array=[Vector3(-67.5,161.1,-840.2)]+LAND.LAKE_DESCENT
+	var shore_end:Vector3=lake_way.back()
+	var lake_floor:=floor_at(level,Vector2(shore_end.x,shore_end.z))
+	check(not lake_floor.is_empty() and lake_floor.position.y>LAND.LAKE_Y+.45 and
+		lake_floor.position.y<LAND.LAKE_Y+1.65,"rocky descent ends on a dry shelf by the water")
+	var hidden_from_descent:=true
+	for point: Vector3 in [LAND.LAKE_DESCENT[1],LAND.LAKE_DESCENT[4],shore_end]:
+		var floor:=floor_at(level,Vector2(point.x,point.z))
+		if floor.is_empty():
+			hidden_from_descent=false
+			continue
+		var eye:Vector3=floor.position+Vector3.UP*1.7
+		for spot:Vector3 in [LAND.HOME+Vector3(0.,6.5,-1.9),LAND.HOME+Vector3(0.,1.35,1.0)]:
+			hidden_from_descent=hidden_from_descent and (not clear_view(level,eye,spot) or canopy_screens(eye,spot,pines))
+	check(hidden_from_descent,"the new path does not expose the hidden home")
+	var mouth_route: Array=[Vector3(LAND.bridge_center_x(-832.),160.58,-832.),LAND.BRIDGE_NORTH]
+	var start_gate:Vector3=mouth_route.front()
+	c.global_position=floor_at(level,Vector2(start_gate.x,start_gate.z),162.12).position+Vector3.UP*.10
+	c.velocity=Vector3.ZERO
+	c._unassisted_drop_start=INF
+	for f in 8:await physics_frame
+	check(await walking(level,c,mouth_route.slice(1)+lake_way,.55),
+		"walk from the bridge down the rocky descent without jumping")
+	lake_way.reverse()
+	check(await walking(level,c,lake_way.slice(1)+mouth_route.slice(1)+[start_gate],.73),
+		"walk from the lakeshore all the way back onto the bridge")
 	if is_instance_valid(game.folk):
 		game.folk.set_process(false)
 		for n in game.folk.all:n.set_physics_process(false)
