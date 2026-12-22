@@ -466,6 +466,11 @@ func _ready() -> void:
 		# Give two existing residents routes instead of adding more actors
 		# to the busy plaza/valley. Identity and network spawn order stay put.
 		WALKING_ROUTES.assign(by_name["Captain Hu"], WALKING_ROUTES.GATE, main.level.terrain, true)
+		# The existing two children keep their identity while playing in the
+		# former east tower square, away from the busy route to Cliff Steps.
+		var plays=preload("res://scripts/jade_play_court.gd").CHILD_LOOPS
+		WALKING_ROUTES.assign(by_name["Bao"],plays[0],main.level.terrain,true)
+		WALKING_ROUTES.assign(by_name["Mei Mei"],plays[1],main.level.terrain,true)
 		var forest: Array = WALKING_ROUTES.FOREST.duplicate()
 		forest.reverse()
 		WALKING_ROUTES.assign(by_name["Forest Monk Jin"], forest, main.level.terrain, true)

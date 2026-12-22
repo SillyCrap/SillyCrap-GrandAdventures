@@ -400,10 +400,17 @@ func _city(field: Terrain = null) -> void:
 		houses.append(h)
 		if buildup: buildup.against_house(h.transform,w,d,i)
 	if buildup: buildup.install(self,"SnowGatheredAtJadeFoundations")
-	for p in [[Vector3(-138.0, Y, -64.0), 5], [Vector3(-108.0, Y, -68.3), 4]]:   # two tall pagodas
-		var pg := Architecture.pagoda(4.5, p[1])
-		pg.position = p[0]
-		add_child(pg)
+	# West landmark remains. The east tower moves out of the center
+	# to give the children a real play court without narrowing the street.
+	var pg := Architecture.pagoda(4.5, 5)
+	pg.position = Vector3(-138.0, Y, -64.0)
+	add_child(pg)
+	if field:
+		add_child(preload("res://scripts/jade_play_court.gd").new().build(field))
+	else:
+		var east := Architecture.pagoda(4.5,4)
+		east.position=Vector3(-101.8,Y,-69.1)
+		add_child(east)
 	# Stalls sit in uneven groups along the market, leaving the gate spine open.
 	for p in [Vector3(-123.1,Y,-70.8),Vector3(-115.4,Y,-68.4),Vector3(-123.9,Y,-66.7),
 		Vector3(-114.9,Y,-60.3),Vector3(-124.0,Y,-58.8),Vector3(-115.3,Y,-55.1)]:
