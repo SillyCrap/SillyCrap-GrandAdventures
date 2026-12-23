@@ -12,7 +12,7 @@ Owner specifically asked for **all characters**, not just the 13 selectable ones
 | Casey playable overdrive | Verified original 75-joint source retained; elbow→belly leakage fixed, both-direction limb stress and two-seat overdrive passed; neck/mane overlap remains open |
 | Cheeks playable | Open: airhorn and chick movement, beak/wing/foot, existing signature |
 | Walter playable | Open: regular/playable beak/tongue detailed closure and flipper/toe articulation |
-| Granny Ram | In progress: existing cane/apron fix, proper pose/staff and hoof/face articulation |
+| Granny Ram | Heritage first source repair — 23 joints; fitted hooves, jaw, wrists, rigid cane and articulated chime; actual NPC/Pet and two-seat Main checks |
 | Ralph | 9e8159e7 — jaw, visible gesture, wrists and webbed toes; native actual gait/role |
 | Gomez | 0e39ab45 — independent jaw, paws, ears/tail; actual frog/dog movement regression |
 | Chef Whiskers | Verified first source pass — 28 joints, fitted elbow pivots, 8-weight skin, real duplicated player gait/jump/Honey Slap and NPC role |
@@ -23,7 +23,7 @@ Owner specifically asked for **all characters**, not just the 13 selectable ones
 | Honey cat variant | Verified first source pass — 27 joints, 8 weights, rigid shared pot and separate grips; actual thief swap, den route and four carry clips |
 | Cheeks base NPC | Open: evaluate shared airhorn/beak/wing/foot art and squad roles |
 | Chick/Baby Cheeks | Open: tiny bird anatomy, beak/wing/feet and squad/boost motion |
-| Jui herder | In progress: preserve hat, hands and gear/tail |
+| Jui herder | Heritage first source repair — 26 joints; real wrist/pipe grip, jaw/ears, toe pads and curved tail; actual Ja-Wu role checks |
 | Medusa | 33946884 — 47 joints, 12 separate snake branches, jaw/claws/coil, actual fidget/act + two hero walks |
 | Mountain Snail | 47341697 — actual 24-joint original, articulated snail foot and feelers, cave grounded |
 | Queen Bee | 33946884 — 43 joints, previous wing/cape weights/morphs exact, actual honey/seat/wings/progression tests |

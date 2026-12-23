@@ -13,6 +13,9 @@ static func install(body: Node3D) -> void:
 		var skeleton := part.get_node_or_null(part.skeleton) as Skeleton3D
 		if skeleton == null:
 			continue
+		# Source rig already includes its fitted cane grip and hoof controls.
+		if skeleton.find_bone("hand_cane.R") >= 0 and skeleton.find_bone("hoof.L") >= 0:
+			continue
 		var upperarm := _bind(part.skin, skeleton, &"upperarm.R")
 		var forearm := _bind(part.skin, skeleton, &"forearm.R")
 		var leg := [_bind(part.skin, skeleton, &"foot.R"),
