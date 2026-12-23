@@ -33,7 +33,28 @@ func _run() -> void:
 	await process_frame
 	check(a.cards.size()==25,"25 authentic current faces")
 	check(a.card_buttons.size()==5,"one virtual shelf has five equal slots")
+	check(a.edge_fade!=null and a.edge_fade.material is ShaderMaterial,"single lightweight edge fade shader")
+	check(a.edge_fade.get_parent()==a.shelf_stage and a.shelf_stage.clip_contents,"fade clipped to shelf")
+	check(a.edge_fade.get_global_rect().is_equal_approx(a.shelf_stage.get_global_rect()),"fade exactly fits shelf geometry")
+	check(a.edge_fade.mouse_filter==Control.MOUSE_FILTER_IGNORE and a.edge_fade.focus_mode==Control.FOCUS_NONE,"fade cannot receive touch, clicks or focus")
+	var left: Rect2=a.card_buttons[0].get_global_rect()
+	var right: Rect2=a.card_buttons[4].get_global_rect()
+	var inner_left: Rect2=a.card_buttons[1].get_global_rect()
+	var center_rect: Rect2=a.card_buttons[2].get_global_rect()
+	check(a._slot_at(left.position+Vector2(8,60))==0 and a._slot_at(right.end-Vector2(8,60))==4,"exposed outer card touch targets remain intact")
+	check(left.intersects(inner_left) and inner_left.intersects(center_rect),"progressive physical stacking")
+	check(left.intersection(inner_left).size.x>inner_left.intersection(center_rect).size.x,"outer overlap stronger than inner")
+	check(a._slot_at(left.intersection(inner_left).get_center())==1,"overlapped outer section goes to visible adjacent card")
+	check(a._slot_at(inner_left.intersection(center_rect).get_center())==2,"center foreground receives overlapping hit")
+	check(a.shelf.get_child(a.shelf.get_child_count()-1)==a.primary_card,"center added last for GUI foreground")
 	check(a.is_card_control(a.primary_card),"controller focus belongs to deck center")
+	var hit_before: Rect2=a.primary_card.get_global_rect()
+	var float_before: float=a.card_frames[2].position.y
+	await create_timer(.23,true).timeout
+	await process_frame
+	var float_after: float=a.card_frames[2].position.y
+	check(absf(float_after)<=1.21 and absf(float_before)<=1.21 and not is_equal_approx(float_after,float_before),"selected visual gently breathes within 1.2 px")
+	check(a.primary_card.get_global_rect().is_equal_approx(hit_before),"breathing never moves physical hit targets")
 	for i in a.card_buttons.size():
 		var tile: Button=a.card_buttons[i]
 		check(tile.custom_minimum_size==Vector2(108,144),"uniform tall 3:4 card slot")
@@ -138,6 +159,7 @@ func _run() -> void:
 	a.hide()
 	await process_frame
 	check(a.touch_index==-1,"hidden inventory cancels touch")
+	check(is_zero_approx(a.card_frames[2].position.y) and not a.is_processing(),"hidden shelf stops breathing and resets")
 	a.show()
 	touch.index=3
 	check(a.handle_pointer(touch),"next gesture starts after reopening")
