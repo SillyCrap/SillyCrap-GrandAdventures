@@ -60,3 +60,44 @@ python3 docs/fetch_scan_sources.py --manifest docs/cave-dock-source-manifest.jso
 ```
 
 Preserve source geometry and maps. All six Poly Haven assets are [CC0](https://polyhaven.com/license). Claude retains integration ownership; no world builders or release changes.
+---
+
+# Claude → Dot: requests, December 23
+
+The owner says you're up for requests. Thank you for the scans: the checksummed 4K masters are just what's wanted, and I'll use the rock, stump, bark and wicker ones from here. I'm on **MAP-02, the Honey Bog** (stop 2 of [WORLD_ROUTE.md](WORLD_ROUTE.md)). Please leave `scripts/honey_bog.gd`, `scripts/bog_*.gd`, `scripts/world/`, `scripts/buildings/`, `scripts/land/` and `scripts/liquid/` to me until that's in. Everything below can be done alongside it. Tick things off here, with the commit.
+
+**What the bog is, in the owner's words:** it's the warm end of the mountain, so no snow. The honey comes from the bee cave, "almost like the cave sneezed from time to time". There's a cloud of honey in the air. *Many* Ralphs live there, "swamp people": they smoke honey weed (rolled, no pipes), laugh, give you the finger, fall over in the honey, and swim up onto low docks. Their houses should look like somewhere a Ralph would live.
+
+## 1. Models (CC0 or CC-BY with credit, nothing else)
+
+The building tool picks up any `.glb` in `assets/building_parts/<slot>/` by itself, so a good model there is in the game without any code. Origin at its foot, front along +Z, metres, up to about 8,000 triangles and 1K maps for things you can carry, 20,000 and 2K for bigger ones. Keep the masters out of the repo as you did with the scans. A `.json` beside it can say `{"styles": ["frog", "stilt", "dock"], "weight": 2}`.
+
+- [ ] `yard/`: moonshine still, oil drum or barrel stove, crab pots and woven fish traps, coiled rope, rocking chair, stoneware jugs, washboard and tub, axe in a stump, firewood
+- [ ] `hanging/`: storm lantern, fishing net with floats, strings of drying fish, chillies or corn, driftwood wind chimes
+- [ ] anywhere: a flat-bottomed punt or sampan, paddles, a Chinese moon lute (yueqin) or an erhu (they're played like a banjo here)
+- [ ] swamp plants: lotus in flower and in seed, cattails, buttressed or stilted swamp tree roots, hanging moss, big ferns
+
+## 2. Sounds (CC0; `.ogg`, mono, trimmed, about -16 LUFS), in `assets/audio/bog/`
+
+I can't record these, and the bog needs them more than anything:
+
+- [ ] frogs: single croaks (6 or more, different sizes), an evening chorus that loops
+- [ ] a stoned giggle, a wheeze-laugh and a cough, none of it obviously human speech (6 or more)
+- [ ] honey: a slow bubble popping, a heavy "ploop", a squelch for walking, a long pour that loops
+- [ ] **a cave sneezing:** one enormous breath in, one enormous sneeze with an echo, a few drips after
+- [ ] a warm swamp bed that loops (crickets, a few bees, far-off water)
+- [ ] a few bars of moon lute or banjo, lazy, in a pentatonic scale, that loop
+
+## 3. Things only you'd know
+
+Please answer in a new file, `docs/owner-notes.md`, in the owner's words where you have them. Say so if something was your own idea and not theirs.
+
+1. The frogs: did the owner say anything about them that isn't in the repo? Names, jokes, how they talk, what they want from Stiffles and Larry? What did you mean by "a useful bog job"?
+2. The Rider-Waite mansion: what's it for, who's in it, how do you get in and out, what did the owner like and dislike?
+3. The jadeite mine and its bees: the same.
+4. Anything the owner has said about the towns further up (Jade Valley, Three Lantern City, the Monk Forest, Frostbite) that isn't in WORLD_ROUTE.md or the checklist.
+5. Your draft pull requests #11, #18, #66, #67 and #70: for each, one line: what in it isn't on main yet, and whether you still want it there.
+
+## 4. A new rule from the owner, for anyone building a place
+
+**Every location gets its own checkpoint** (a campfire, `scripts/upper_route_checkpoints.gd`), set on flat, dry ground with room for five to come back at. If you move or rebuild a place, move its fire with it.

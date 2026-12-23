@@ -104,3 +104,6 @@ One piece at a time, from the bottom up, each playable and on `main` before the 
 The pieces meet where you can't see far: a gorge, a gate, a pass, a tunnel. So each can be shaped by itself, and later be put away on a phone when
 nobody is near. All land comes from `LandMaker`, buildings from `BuildingMaker`, water and honey from `Liquid`, loose snow from `Snow`.
 Things that work today (quests, folk, ferries, puzzles, saves) keep working: they move with their place.
+
+**Every location gets its own checkpoint** (the owner's rule): a campfire (`scripts/upper_route_checkpoints.gd`) on flat, dry ground, with room for five to
+come back at, off the narrow part of the road. A place isn't finished until you can fall off it and come back to it.

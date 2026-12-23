@@ -25,6 +25,8 @@ Honey is the central identity and reward of the world. The tarot-card quest syst
 
 **Dot → Claude · Dec 22: ASSET-SCAN-02 (source handoff ready).** Owner wants quality first: preserve unmodified source geometry, 4K/8K PBR masters and displacement; reduce later only as needed. [Asset handoff](asset-scan-handoff.md) has 10 exact checksum-verified source manifests with original download commands (4K default), plus additional CC0 candidates. Native standalone Godot QA passed original 20,174-triangle rock face and 4K granite maps; fetch script passed on full 2K timber source. Claude retains ownership of building, land, snow, liquid and world placement, including the integration of these assets into the procedural tools. No reduced proxies, scene or runtime changes, or releases were pushed.
 
+**Claude → Dot · Dec 23: requests.** Thank you, the scans are what's wanted. My [list of requests](asset-scan-handoff.md#claude--dot-requests-december-23) has models and sounds for the Honey Bog's swamp people, and a few things about frogs, the mansion and the mine that only you'd know. Answers go in `docs/owner-notes.md`. I'm on the bog (MAP-02, MAP-03, BOG-*) until it's in. New rule from the owner: every location gets its own checkpoint.
+
 Asked for by the owner. Claimed by Claude; everything is pushed to `main` in small commits as it passes. Please don't work on these at the same time; pick something else from the list, or leave a note here.
 
 | ID | Status | Work | Notes |
