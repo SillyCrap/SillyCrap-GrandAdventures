@@ -1,0 +1,63 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS both actual source GLTF models load
+PASS all 27 original controls preserved
+PASS all original geometry, normals, winding and UV triangles unchanged
+PASS same single authentic native body material
+PASS all 8,479 triangles retained
+PASS native visible albedo, normals, roughness and all weighted controls normalized
+Raw native weighted 13631 textured 13631 used 26 max norm error 0.00006104260683 stride 8
+PASS actual FacePose old head and jaw articulation preserved
+PASS all native vertex rows correspond by exact geometry/UV
+PASS all eight original authored clips retained
+FRAME act 0.0 high 1.0 -> 1.0 max 1.74992954730988 -> 1.74992954730988
+FRAME act 0.125 high 2.0 -> 2.0 max 1.65164518356323 -> 1.65164518356323
+FRAME act 0.3 high 51.0 -> 45.0 max 2.44475412368774 -> 2.44475412368774
+FRAME act 0.53 high 1.0 -> 1.0 max 1.73568737506866 -> 1.73568737506866
+FRAME act 0.88 high 1.0 -> 1.0 max 1.74992954730988 -> 1.74992954730988
+FRAME act 1.0 high 1.0 -> 1.0 max 1.74992954730988 -> 1.74992954730988
+Actual authored clip act high 57.0 -> 51.0 max 2.44475412368774 -> 2.44475412368774
+Actual authored clip air high 170.0 -> 150.0 max 2.7357771396637 -> 2.7357771396637
+Actual authored clip crouch high 3.0 -> 3.0 max 1.65527200698853 -> 1.65527200698853
+FRAME fidget 0.0 high 0.0 -> 0.0 max 1.17650628089905 -> 1.17650628089905
+FRAME fidget 0.125 high 2.0 -> 2.0 max 1.72824764251709 -> 1.72824764251709
+FRAME fidget 0.3 high 124.0 -> 77.0 max 2.76613759994507 -> 2.76613759994507
+FRAME fidget 0.53 high 9.0 -> 9.0 max 2.1122739315033 -> 2.1122739315033
+FRAME fidget 0.88 high 0.0 -> 0.0 max 1.17650628089905 -> 1.17650628089905
+FRAME fidget 1.0 high 0.0 -> 0.0 max 1.17650628089905 -> 1.17650628089905
+Actual authored clip fidget high 135.0 -> 88.0 max 2.76613759994507 -> 2.76613759994507
+Actual authored clip idle high 64.0 -> 64.0 max 2.234703540802 -> 2.234703540802
+FRAME run 0.0 high 0.0 -> 0.0 max 1.45358109474182 -> 1.45358109474182
+FRAME run 0.125 high 0.0 -> 0.0 max 1.48956835269928 -> 1.48956835269928
+FRAME run 0.3 high 3.0 -> 3.0 max 1.6357616186142 -> 1.6357616186142
+FRAME run 0.53 high 0.0 -> 0.0 max 1.45354497432709 -> 1.45354497432709
+FRAME run 0.88 high 0.0 -> 0.0 max 1.46325767040253 -> 1.46325767040253
+FRAME run 1.0 high 0.0 -> 0.0 max 1.45358109474182 -> 1.45358109474182
+Actual authored clip run high 3.0 -> 3.0 max 1.6357616186142 -> 1.6357616186142
+Actual authored clip special high 496.0 -> 236.0 max 2.5970995426178 -> 2.5970995426178
+Actual authored clip walk high 0.0 -> 0.0 max 1.55533599853516 -> 1.55533599853516
+PASS 48 authored native poses preserve every original joint transform
+PASS actual full authored motion severe-edge aggregate does not rise
+Actual authored total 928.0 -> 595.0 original native transforms 0.0
+Signed actual local head high 79.0 -> 3.0 max 2.32247519493103 -> 1.76328325271606
+PASS true signed head deformation falls by at least 70 percent
+Signed actual local jaw high 26.0 -> 26.0 max 2.27169513702393 -> 2.27168488502502
+PASS original signed jaw deformation not worsened
+Signed actual local upperarm.R high 5.0 -> 5.0 max 1.90806210041046 -> 1.90806210041046
+PASS original signed upperarm.R deformation not worsened
+Signed actual local forearm.R high 4.0 -> 4.0 max 1.7208606004715 -> 1.7208606004715
+PASS original signed forearm.R deformation not worsened
+Signed actual local chest high 11.0 -> 11.0 max 2.04168820381165 -> 2.04168820381165
+PASS original signed chest deformation not worsened
+Signed actual local spine high 8.0 -> 8.0 max 1.99899470806122 -> 1.99899470806122
+PASS original signed spine deformation not worsened
+Native signed aggregate 133.0 -> 57.0
+PASS actual playable walk production gait installed
+Playable gait walk severe 9.0 -> 9.0 peak 1.72886371612549 -> 1.72886371612549
+PASS actual playable run production gait installed
+Playable gait run severe 86.0 -> 86.0 peak 2.05130004882812 -> 2.05130004882812
+PASS actual 26 playable gait poses preserve original joints and no aggregate added severe edges
+Playable gait aggregate 95.0 -> 95.0 transform parity 0.0
+PASS actual native speaking action preserves original mouth, head and jaw transforms
+Native mouth peak 0.31507335432126 exact speech error 0.0
+GOMEZ_CHEEK_NATIVE 21 passed, 0 failed

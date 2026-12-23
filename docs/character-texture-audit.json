@@ -3817,7 +3817,7 @@
       "visual_notes": "Source right pupil had physically folded ocular faces and wrong gray/white atlas islands; repaired 42 original iris faces using a continuous 194-triangle patch with 16 exact source contour welds. Local 384px albedo/roughness derived only from authentic existing left pupil/iris projected mirror and original right contour; original three embedded images untouched. Original left eye and robe retained; slight original brown iris creases left intact. No full-world/device retest."
     },
     "assets/models/folk/gomez.glb": {
-      "sha": "232af9fda24c106665932da6a866d77d0f1e6ff1",
+      "sha": "078df06011b56dbcce0129ce4eaa53e37e9df506",
       "images": [
         {
           "index": 0,
@@ -3932,8 +3932,8 @@
       ],
       "errors": [],
       "notes": [],
-      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
-      "visual_notes": "Intentionally ragged coat and fur preserved; inspect cuffs, tail and muzzle in gesture."
+      "visual": "actual native neutral, authored, playable gait and signed poses reviewed; original source textures untouched",
+      "visual_notes": "Authentic ragged trench coat, hat, pink pupils, whiskers, paws and tail retained. Right cheek/whisker arm authority localized and repaired; remaining jaw/coat geometry remains original."
     },
     "assets/models/folk/rat.glb": {
       "sha": "f64609be6c00c79501c5e2b3070ad57c8b6857dd",
