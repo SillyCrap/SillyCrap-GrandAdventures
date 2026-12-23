@@ -1,0 +1,69 @@
+{
+  "purpose": "Manual decorative driftwood chime outside procedural yard slots. No audio, wind, rigid body, collision, gameplay or scripts in the GLB.",
+  "sources": {
+    "bark": {
+      "page": "https://ambientcg.com/view?id=Bark014",
+      "credit": "ambientCG",
+      "license": "CC0",
+      "technique": "surface photogrammetry"
+    },
+    "endgrain": {
+      "page": "https://ambientcg.com/view?id=TreeEnd004",
+      "credit": "ambientCG",
+      "license": "CC0",
+      "technique": "surface photogrammetry"
+    }
+  },
+  "download_files": {
+    "TreeEnd004_4K-JPG.zip": {
+      "url": "https://ambientcg.com/get?file=TreeEnd004_4K-JPG.zip",
+      "size": 64082035,
+      "md5": "6cf88642d2cbe09424b717a0ee62fb6d",
+      "sha256": "370892c82346ab655a64d63785627a277ebfbd95e5ee96bbb3b0e208396c6c50"
+    },
+    "Bark014_4K-JPG.zip": {
+      "url": "https://ambientcg.com/get?file=Bark014_4K-JPG.zip",
+      "size": 109951227,
+      "md5": "e5bcc593a876434b3f3d94fcdea5a073",
+      "sha256": "2c0c279e7a154cadebc652c57ed2d1a78999b849aba302a6e1a2b5ab4f7a8d2c"
+    }
+  },
+  "original_art_notes": "Localized authentic bark from Bark014 blended into authored silver-gray driftwood grain; photographed TreeEnd004 end grain and authored normal-mapped hemp. Original modeled assembly.",
+  "runtime": {
+    "meters_godot": [
+      0.650111,
+      0.850402,
+      0.143195
+    ],
+    "triangles": 37236,
+    "mesh_nodes": 17,
+    "materials": [
+      "Hand-twisted rough cord",
+      "Sea-weathered grey wood \u00b7 longitudinal grain",
+      "CC0 TreeEnd004 radial rings"
+    ],
+    "embedded_image_count": 9,
+    "mount_node": "Mounting_Loop_Bridles_and_Ties",
+    "mount_pivot_godot_m": [
+      0.016,
+      0.851,
+      0.012
+    ],
+    "root_axis": "Godot +Y points up. Root is near sail bottom; snap the named mounting-loop pivot to a scene anchor.",
+    "assembly": "Six named bore/tone bars with separate top origins and child cords. Branch, top wraps, center striker and lower sail remain independent."
+  },
+  "rebuild": [
+    "Verify and extract original CC0 4K JPG archives into <source>/bark and <source>/end.",
+    "Run python maps.py <source> <workdir> (NumPy + Pillow).",
+    "Run blender -b -t 2 --python-exit-code 9 -P make_chime.py -- <workdir> (Blender 4.3 tested). It creates separate packed Blender master and GLB.",
+    "Run godot --rendering-method gl_compatibility --script render.gd -- <GLB> <output> from a minimal project with a display. Verifies bar/cord separation, real PBR and no collision."
+  ],
+  "artifact_sha256": {
+    "driftwood_chime.glb": "ff9011d698a4f4423da14a00901a5b9a33101979686f16f060db664c186cd5f7",
+    "driftwood_chime_master.blend": "8dad8b7b135579e0ec70b22745a9b4c47e090bde0c7795eed6e9ee3dd545c41e",
+    "make_chime.py": "70b9a5a0e4320254f6de446bde8871d5009c57309dd7aebf633b4b902356b502",
+    "maps.py": "dd1b97fdf69228fd69a91579a3ea7548ab227b4594ee79050d931fc68242151c",
+    "render.gd": "e4aebff6744df8c3fc50f09be05f7e8d95743e67fac1b6d7db0b79dc68e1caae"
+  },
+  "limits": "Close-view decorative candidate, not a mass-placement asset. No live-world attachment, physical-device performance, wind or sound claim."
+}
