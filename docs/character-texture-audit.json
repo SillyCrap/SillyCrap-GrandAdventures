@@ -5028,7 +5028,7 @@
       "visual_notes": "Seated authentic uniform and original hat/badge/cuffs preserved. Original raised-fist belt hump reduced; actual authored extreme moderate counts remain documented."
     },
     "assets/models/folk/ram.glb": {
-      "sha": "197f62d77fdd4b29ac93f59a6d731fec4e88a65f",
+      "sha": "47159a19650cc963455e954a9df3c7226a11f925",
       "images": [
         {
           "index": 0,
@@ -5305,8 +5305,8 @@
       ],
       "errors": [],
       "notes": [],
-      "visual": "Native actual close front/side, hidden, fitted spectacles lift and isolated eyewear reviewed",
-      "visual_notes": "114 original physical frame faces split from four actual face contacts; 15 contaminated frame patches and four wool ghost spots localized UV cleanup from authentic atlas; 8 actual nose contact vertices restored. Original embedded PBR texture bytes intact. Minor faceted nosebridge crease when hidden, no hole. Other close posed facial/idle work remains."
+      "visual": "Native actual idle/walk/act matched assembly, grip closeups and previous spectacles/cane/chime native independent checks",
+      "visual_notes": "114 original physical frame faces split from four actual face contacts; 15 contaminated frame patches and four wool ghost spots localized UV cleanup from authentic atlas; 8 actual nose contact vertices restored. Original embedded PBR texture bytes intact. Minor faceted nosebridge crease when hidden, no hole. Other close posed facial/idle work remains. Actual authored idle and walk cane support fit reviewed on nominal plane, preserves all original material and images byte-exact; only forearm rotation clips change. Grounded source stance, recovery lift and rigid hand grip verified; full Pet role/world uneven terrain remain open."
     },
     "assets/models/folk/jui_herder.glb": {
       "sha": "b4c528f7d2697445d28ba1af9b43173a1c308997",
@@ -6849,6 +6849,6 @@
       "visual_notes": "Intentional static sculpture; front, side and rear preserved. No character animation needed."
     }
   },
-  "snapshot": "f6b7c33012802398e56cc8bc6c0775d3ffc74de5",
-  "visual_method": "99 native Godot 4.8 GL Compatibility rendered neutral views, orthographic 3/4 front, side, rear; all 33 source models with 3 views. Two Cheeks variants additionally re-rendered after UV remediation at higher resolution, shaded and unshaded/clay diagnostics. Neutral view triage, NOT articulated/closeup complete. Carl ear tag candidate additionally rendered three actual native views and paired authored animation samples; image bytes verified against its previous source. Remaining Carl mouth/jaw and outer coat polish not certified. Ralph tongue close-ups also reviewed; original image bytes remain intact. Both Walter goggles reviewed native rest and ±63° flipper; identical image bytes and source geometry, no claim mouth fixed. Mini Walter belly specks individually retouched; actual flight and source visual reviewed. Alf rose-lens localized glare cleanup, both authentic forms posed; only affected original JPEG MCU region changed and extracted mobile/desktop import synced. Casey playable neck-cap visual comparison and isolated motion inspected; existing hat stripe stretch remains open. Casey playable hat/ear UV correction actual neutral and posed matched views; geometry unchanged, original hair/ear intersections remain open. Chef Whiskers actual 20-face source pupil UV correction with matched front/oblique/under/posed views; original geometry, 3 source images and authentic markings remain exact. Distinct Honey Chef actual matched front/oblique/under and signed/real act clip pupil repair, all original maps and geometry retained."
+  "snapshot": "7df55538fae6e64e750a67547f60fadef109cd89",
+  "visual_method": "99 native Godot 4.8 GL Compatibility rendered neutral views, orthographic 3/4 front, side, rear; all 33 source models with 3 views. Two Cheeks variants additionally re-rendered after UV remediation at higher resolution, shaded and unshaded/clay diagnostics. Neutral view triage, NOT articulated/closeup complete. Carl ear tag candidate additionally rendered three actual native views and paired authored animation samples; image bytes verified against its previous source. Remaining Carl mouth/jaw and outer coat polish not certified. Ralph tongue close-ups also reviewed; original image bytes remain intact. Both Walter goggles reviewed native rest and ±63° flipper; identical image bytes and source geometry, no claim mouth fixed. Mini Walter belly specks individually retouched; actual flight and source visual reviewed. Alf rose-lens localized glare cleanup, both authentic forms posed; only affected original JPEG MCU region changed and extracted mobile/desktop import synced. Casey playable neck-cap visual comparison and isolated motion inspected; existing hat stripe stretch remains open. Casey playable hat/ear UV correction actual neutral and posed matched views; geometry unchanged, original hair/ear intersections remain open. Chef Whiskers actual 20-face source pupil UV correction with matched front/oblique/under/posed views; original geometry, 3 source images and authentic markings remain exact. Distinct Honey Chef actual matched front/oblique/under and signed/real act clip pupil repair, all original maps and geometry retained. Granny actual source idle/walk support matched nominal-ground visuals and grip/act preservation; no image or rest surface changes."
 }
