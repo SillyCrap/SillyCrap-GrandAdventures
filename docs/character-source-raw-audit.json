@@ -1,5 +1,5 @@
 {
-  "main_snapshot": "0a6f3350c18b64e6913f44ce8d9f1c4815e07bc3",
+  "main_snapshot": "ec10bb60bc5ce72b17ab3182359c07bb67677cf6",
   "mode": "Godot 4.8 headless GLTFDocument.append_from_file directly from raw source; no compiled resource caches used; original model count 32 dynamic, 1 intentionally static guru. Not an actual map/device/animation performance test. Current Granny entry independently re-run after cloud reset; other 32 model hashes and prior original metrics unchanged, prior full roster regressions recorded on pre-spectacles sources. No new full roster role run claimed. Ralph tongue and Carl ear tag independently re-run in exact isolated source scopes; other poses and full prior roster role regressions remain historical. Ralph spectacles additionally scoped on the existing tongue rig; prior full live role runs remain historical. Carl mouth bouquet independently re-run; actual FacePose and CarlJump native scoped source/animation verified; live Pet and full Main not re-run. Both full-size Walter goggles weight corrections independently rerun in native raw scope, original form count and all aggregate totals unchanged; earlier complete Pet/NPC role checks remain historical. Carl bell/clapper independently re-run; actual scoped FacePose and CarlJump and persisted gait parity, no fresh live Pet/NPC or Main route run. Mini Walter source correction independently re-run; actual distant flock and rescue scoped tests separate, original historical full role checks unchanged. Alf lens localized albedo-only repair; source skin and geometry buffers exact, native both original and guitar-free model verified including desktop/mobile editor imports. Casey playable neck-cap source independently re-run; nine original authored clips and isolated signed neck/control movements verified in a raw fixture, not new live world/device tests. Carl collar/neck weight-only repair independently re-imported; actual native FacePose/CarlJump and original source plus installed saved gaits verified in scope; no fresh full world or roster role run. Casey hat/ear UV-only correction independently re-run: source raw totals exactly unchanged; all actual authored clip samples and local signed pose comparisons retain exact geometry; no fresh live role or device test. Carl's authentic bird extraction independently re-imported; native scoped source, FacePose/CarlJump and saved gait parity checked; no fresh full roster or world. Chef Whiskers actual playable source pupil UV repair independently re-run: all 29 controls and native 40 authored samples plus 36 signed local poses retain exact geometry. Material boundary adds 17 weighted/textured rows; no new whole-world role/device claims. Carl authentic right eye source UV repair independently raw re-imported, actual native FacePose/CarlJump and original authored motion parity; actual production-config editor import resolves all three extracted map assets. Prior full world/role tests not re-run. Belton left lower-belt/thigh/jiggle transition exact current raw source and authored clips independently rerun; actual original production secondary spring scoped on real CharacterBody stand/walk/run/jump/landing, no current full Pet/Npc or roster rerun. Distinct Honey Chef NPC source pupil UV correction independently re-run, 27 controls preserved and 40 source clips samples/48 local signed poses exact. Scoped editor import verifies unchanged UID and embedded texture handling. +22 material boundary rows; no new full live role/device claim. Officer Brock source waist-belt partial arm-weight repair independently re-imported; all eight authored clips and actual FacePose preserved; original live NPC/cart and full-world not rerun. Granny cane nominal-floor authored idle/walk support retimed via one existing elbow rotation channel in each clip. Independent raw source reimport totals unchanged; source geometry/weights/texture exact, native source clip/transition scoped checks. Live production Pet/full-world role fixture not completed; no device claim. Queen cape source actual geometry clearance and updated cloth contact samples independently raw/rôle tested; original control/form and aggregate totals unchanged, prior full Pet/NPC/world runs historical. Gomez genuine right cheek arm-weight cleanup independently re-imported; all eight original authored clips and exact production playable walk/run and actual FacePose scoped. No current full Pet/NPC/world run. Adult rat original distal tail ownership plus grounded floor and run-only lateral clearance scoped on exact native source; 400 dense nominal floor samples, 291 actual grounded geometry overlap samples, no current full live NPC/world/device.",
   "results": {
     "assets/models/stiffles.glb": {
@@ -255,7 +255,7 @@
       "max_weight_error": 0.00004579080269
     },
     "assets/models/folk/medusa.glb": {
-      "sha": "9d8e47eac9c660e55cd676bdff2b991b61c1b454",
+      "sha": "f215992960ff21015e41352c8e0afd6f0b856f67",
       "expected": 70,
       "bones": 70,
       "weighted_vertices": 16299,
@@ -317,7 +317,8 @@
     "assets/models/folk/gomez.glb": "078df06011b56dbcce0129ce4eaa53e37e9df506",
     "assets/models/folk/bear.glb": "527fafa012b8f15049703521692609c2449e4c03",
     "assets/models/props/mine_bee_rigged.glb": "9a6e0d04806d3b492a40012e63d263299379cd21",
-    "assets/models/folk/rat.glb": "471254a902f341fa41c422ee69e5a694b20cb37e"
+    "assets/models/folk/rat.glb": "471254a902f341fa41c422ee69e5a694b20cb37e",
+    "assets/models/folk/medusa.glb": "f215992960ff21015e41352c8e0afd6f0b856f67"
   },
   "totals": {
     "models": 33,
@@ -488,5 +489,12 @@
     "max_native_tip_rotation_delta_deg": 16.1335386675934,
     "max_solver_run_yaw_deg": 15,
     "residual": "Existing nominal-plane dips improved but nonzero; no continuous-time, uneven-terrain or airborne collision guarantee; old thigh/jaw strain remains."
+  },
+  "scoped_medusa_tail": {
+    "source_before": "9d8e47eac9c660e55cd676bdff2b991b61c1b454",
+    "source_after": "f215992960ff21015e41352c8e0afd6f0b856f67",
+    "raw_checks": "37/37 native actual source, 12 signed tail poses, 40 authored samples and 12 prior independent snake-jaw poses",
+    "compiled_import": "PASS unchanged UID; 70 controls, five source clips, original six independent snake jaws, three original texture maps",
+    "scope": "Native exact source/direct authored poses and synthetic signed range; no full live world/NPC quest/network/device/collision certification"
   }
 }

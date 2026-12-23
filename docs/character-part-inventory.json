@@ -1,5 +1,5 @@
 {
-  "parent_snapshot": "0a6f3350c18b64e6913f44ce8d9f1c4815e07bc3",
+  "parent_snapshot": "ec10bb60bc5ce72b17ab3182359c07bb67677cf6",
   "definition": "Welded topology per primitive; largest 16 shells by face count with bounds and weight shares. Skin names, mesh and material names only. Not a semantic accessory classifier or mirror approval; inspect all corresponding surfaces and visual/role reference before separating. No source edits.",
   "results": {
     "assets/models/stiffles.glb": {
@@ -5401,7 +5401,7 @@
       ]
     },
     "assets/models/folk/medusa.glb": {
-      "sha": "9d8e47eac9c660e55cd676bdff2b991b61c1b454",
+      "sha": "f215992960ff21015e41352c8e0afd6f0b856f67",
       "mesh_node_count": 1,
       "parts": [
         {
@@ -5445,7 +5445,7 @@
                     },
                     {
                       "joint": "tail",
-                      "share": 0.0625
+                      "share": 0.0646
                     },
                     {
                       "joint": "upperarm.L",

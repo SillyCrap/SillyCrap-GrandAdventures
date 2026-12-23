@@ -6534,7 +6534,7 @@
       "visual_notes": "Source upside-down/resting orientation as authored; shell/limb materials visible, runtime upright posture and underside to inspect."
     },
     "assets/models/folk/medusa.glb": {
-      "sha": "9d8e47eac9c660e55cd676bdff2b991b61c1b454",
+      "sha": "f215992960ff21015e41352c8e0afd6f0b856f67",
       "images": [
         {
           "index": 0,
@@ -6648,9 +6648,11 @@
         }
       ],
       "errors": [],
-      "notes": [],
-      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
-      "visual_notes": "Scale pattern and cloth intact; inspect six actual jaw interiors and snake/body intersections."
+      "notes": [
+        "All three original texture bytes, original geometry/normals/UV and authentic original source identity preserved; tail-only skin weight correction."
+      ],
+      "visual": "Native front, oblique, face and authored act/walk plus matched ±25° tail-mid native views reviewed; original false front coil slab lifting repaired.",
+      "visual_notes": "Scale pattern and cloth unchanged, actual original six open jaw interiors retained and signed jaw poses exact. Geodesic distal-tail weights corrected, no image or UV modifications; prior torso/head/forearm and snake/body intersections remain separate possible work."
     },
     "assets/models/folk/queenbee.glb": {
       "sha": "99f7db27dc9501689c5ee243a2dd7b241e4882b3",
@@ -7068,6 +7070,6 @@
       "visual_notes": "Intentional static sculpture; front, side and rear preserved. No character animation needed."
     }
   },
-  "snapshot": "0a6f3350c18b64e6913f44ce8d9f1c4815e07bc3",
+  "snapshot": "ec10bb60bc5ce72b17ab3182359c07bb67677cf6",
   "visual_method": "99 native Godot 4.8 GL Compatibility rendered neutral views, orthographic 3/4 front, side, rear; all 33 source models with 3 views. Two Cheeks variants additionally re-rendered after UV remediation at higher resolution, shaded and unshaded/clay diagnostics. Neutral view triage, NOT articulated/closeup complete. Carl ear tag candidate additionally rendered three actual native views and paired authored animation samples; image bytes verified against its previous source. Remaining Carl mouth/jaw and outer coat polish not certified. Ralph tongue close-ups also reviewed; original image bytes remain intact. Both Walter goggles reviewed native rest and ±63° flipper; identical image bytes and source geometry, no claim mouth fixed. Mini Walter belly specks individually retouched; actual flight and source visual reviewed. Alf rose-lens localized glare cleanup, both authentic forms posed; only affected original JPEG MCU region changed and extracted mobile/desktop import synced. Casey playable neck-cap visual comparison and isolated motion inspected; existing hat stripe stretch remains open. Casey playable hat/ear UV correction actual neutral and posed matched views; geometry unchanged, original hair/ear intersections remain open. Chef Whiskers actual 20-face source pupil UV correction with matched front/oblique/under/posed views; original geometry, 3 source images and authentic markings remain exact. Distinct Honey Chef actual matched front/oblique/under and signed/real act clip pupil repair, all original maps and geometry retained. Granny actual source idle/walk support matched nominal-ground visuals and grip/act preservation; no image or rest surface changes."
 }
