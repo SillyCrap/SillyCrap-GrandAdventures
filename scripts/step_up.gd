@@ -20,8 +20,15 @@ static func over(body: CharacterBody3D, want: Vector2, half: float, dt: float, h
 			break
 	if not facing_it:
 		return 0.0
-	# the hitbox is square to the world, so on a slant it's a corner of it that gets there first
-	var front := half * (absf(dir.x) + absf(dir.y)) + REACH
+	# The hitbox is square to the world. Straight ahead of the middle first; on a slant it's a corner of it that gets there before
+	# the middle does, so then as far as that reaches: but only on to something level (on rough ground that would hoist you into a hole).
+	var near := half / maxf(absf(dir.x), absf(dir.y)) + REACH
+	var far := half * (absf(dir.x) + absf(dir.y)) + REACH
+	var up := _up(body, want, dir, near, half, dt, height, 0.7)
+	return up if up > 0.0 or far - near < 0.01 else _up(body, want, dir, far, half, dt, height, 0.97)
+
+
+static func _up(body: CharacterBody3D, want: Vector2, dir: Vector2, front: float, half: float, dt: float, height: float, level: float) -> float:
 	var space := body.get_world_3d().direct_space_state
 	var feet := body.global_position
 	var top := -INF
@@ -31,7 +38,7 @@ static func over(body: CharacterBody3D, want: Vector2, half: float, dt: float, h
 		var from := feet + at + Vector3.UP * (height + 0.06)
 		var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * (height + 0.05), body.collision_mask, [body.get_rid()])
 		var hit := space.intersect_ray(q)
-		if hit and hit.normal.y > 0.7 and hit.collider is StaticBody3D:
+		if hit and hit.normal.y > level and hit.collider is StaticBody3D:
 			top = maxf(top, hit.position.y)
 	var rise := top - feet.y
 	if rise < 0.004 or rise > height:
