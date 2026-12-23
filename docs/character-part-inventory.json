@@ -3331,7 +3331,7 @@
       ]
     },
     "assets/models/folk/belton.glb": {
-      "sha": "35d3c89be0456192376bf32ca0902ee164f07c7a",
+      "sha": "e9daf54e9e5c922f4f582191098d6b49952f5322",
       "mesh_node_count": 1,
       "parts": [
         {
@@ -3371,7 +3371,7 @@
                     },
                     {
                       "joint": "chest",
-                      "share": 0.1833
+                      "share": 0.1834
                     },
                     {
                       "joint": "thigh.R",

@@ -3176,7 +3176,7 @@
       "visual_notes": "Original bright yellow feather art; inspect small dark flecks and mouth/root of separated blower during movement."
     },
     "assets/models/folk/belton.glb": {
-      "sha": "35d3c89be0456192376bf32ca0902ee164f07c7a",
+      "sha": "e9daf54e9e5c922f4f582191098d6b49952f5322",
       "images": [
         {
           "index": 0,
@@ -3291,8 +3291,8 @@
       ],
       "errors": [],
       "notes": [],
-      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
-      "visual_notes": "Red hide, champion belt, wraps intact; check torso/belt extreme and face under movement."
+      "visual": "native authored real clip and localized lower belt closeups reviewed: visually subtle bounded deformation improvement; rest shape unchanged, no new visible folds; residual extreme seam remains.",
+      "visual_notes": "Red hide, champion belt, wraps intact; check torso/belt extreme and face under movement. Original texture image bytes, UVs, normal/roughness and material exact; only 278 existing weight rows changed. No new texture repair claimed."
     },
     "assets/models/folk/ralph.glb": {
       "sha": "9a41d55eb76d0580077f69d1ef5d8f096fae80e7",

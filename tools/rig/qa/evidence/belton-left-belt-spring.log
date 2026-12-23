@@ -1,0 +1,10 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+BELTON_PASS actual original production secondary spring instances independent
+BELTON_PASS real native collision floor support
+ACTUAL SPRING MOVEMENT peak 0.02298855036497 idle 0.0 delta 0.0 edge peaks (10.98267, 9.20957) summed (3881.0, 3622.0) launched true landed true
+BELTON_PASS actual native spring follows movement without moving idle independent actor
+BELTON_PASS source and candidate actual production spring trajectory identical
+BELTON_PASS native CharacterBody jump/landing with original actual spring
+BELTON_PASS actual combined clip/spring poses no increased severe deformation
+BELTON SPRING SCOPED FINISH 6/6 failures=0
