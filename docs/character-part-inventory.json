@@ -1,5 +1,5 @@
 {
-  "parent_snapshot": "181e156a11d9a110b7813cd74341a8436d1a0548",
+  "parent_snapshot": "cee757f5dded1317b68143d9f35cc90c7bab87c3",
   "definition": "Welded topology per primitive; largest 16 shells by face count with bounds and weight shares. Skin names, mesh and material names only. Not a semantic accessory classifier or mirror approval; inspect all corresponding surfaces and visual/role reference before separating. No source edits.",
   "results": {
     "assets/models/stiffles.glb": {
@@ -2980,7 +2980,7 @@
       ]
     },
     "assets/models/folk/ralph.glb": {
-      "sha": "165d7f919af3f09151ee0486b2bce894e4c7c03e",
+      "sha": "9a41d55eb76d0580077f69d1ef5d8f096fae80e7",
       "mesh_node_count": 3,
       "parts": [
         {
@@ -2992,17 +2992,17 @@
               "index": 0,
               "material": "Material",
               "morph_targets": 0,
-              "triangles": 7664,
-              "source_rows": 9054,
-              "used_rows": 9054,
+              "triangles": 7622,
+              "source_rows": 9009,
+              "used_rows": 9009,
               "weld_grid": 0.000001,
               "shell_count": 1,
               "largest_shells": [
                 {
                   "component_id": 0,
-                  "triangles": 7664,
-                  "used_rows": 9054,
-                  "welded_vertices": 3791,
+                  "triangles": 7622,
+                  "used_rows": 9009,
+                  "welded_vertices": 3777,
                   "bounds_min": [
                     -0.3777799904346466,
                     0,
@@ -3016,19 +3016,19 @@
                   "weight_leads": [
                     {
                       "joint": "thigh.R",
-                      "share": 0.1414
+                      "share": 0.1421
                     },
                     {
                       "joint": "upperarm.L",
-                      "share": 0.1223
-                    },
-                    {
-                      "joint": "head",
-                      "share": 0.1188
+                      "share": 0.123
                     },
                     {
                       "joint": "thigh.L",
-                      "share": 0.1148
+                      "share": 0.1154
+                    },
+                    {
+                      "joint": "head",
+                      "share": 0.1145
                     }
                   ]
                 }
@@ -3075,6 +3075,48 @@
                     {
                       "joint": "chest",
                       "share": 0.0067
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "index": 2,
+              "material": "Ralph_RightEye_RepairedSourceIris",
+              "morph_targets": 0,
+              "triangles": 194,
+              "source_rows": 106,
+              "used_rows": 106,
+              "weld_grid": 1e-7,
+              "shell_count": 1,
+              "largest_shells": [
+                {
+                  "component_id": 0,
+                  "triangles": 194,
+                  "used_rows": 106,
+                  "welded_vertices": 106,
+                  "bounds_min": [
+                    0.13197000324726105,
+                    0.8832600116729736,
+                    0.08869999647140503
+                  ],
+                  "bounds_max": [
+                    0.20441000163555145,
+                    0.9710100293159485,
+                    0.15735000371932983
+                  ],
+                  "weight_leads": [
+                    {
+                      "joint": "head",
+                      "share": 0.9909
+                    },
+                    {
+                      "joint": "upperarm.R",
+                      "share": 0.0077
+                    },
+                    {
+                      "joint": "chest",
+                      "share": 0.0014
                     }
                   ]
                 }

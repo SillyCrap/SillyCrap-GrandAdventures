@@ -1,8 +1,8 @@
 {
-  "snapshot": "181e156a11d9a110b7813cd74341a8436d1a0548",
+  "snapshot": "cee757f5dded1317b68143d9f35cc90c7bab87c3",
   "candidate_changes": {
     "assets/models/folk/ram.glb": "197f62d77fdd4b29ac93f59a6d731fec4e88a65f",
-    "assets/models/folk/ralph.glb": "165d7f919af3f09151ee0486b2bce894e4c7c03e",
+    "assets/models/folk/ralph.glb": "9a41d55eb76d0580077f69d1ef5d8f096fae80e7",
     "assets/models/folk/carl.glb": "08ce0a93ef4c92b13246120aa7645aeaf9b206f7"
   },
   "definition": "Source-space signed ±25 degree XYZ axis rotation of each existing joint subtree about inverse-bind pivot; unique original indexed edges >0.8% of largest weighted primitive span; high strain >1.6x. No gameplay, cloth collision or anatomical range certification. Static sculpture exempt; procedural actors rely on separate native role tests. Counts summed over all six poses, not unique persistent defects. Do not compare directly to earlier differently scoped tests.",
@@ -2215,11 +2215,11 @@
       }
     },
     "assets/models/folk/ralph.glb": {
-      "sha": "165d7f919af3f09151ee0486b2bce894e4c7c03e",
+      "sha": "9a41d55eb76d0580077f69d1ef5d8f096fae80e7",
       "status": "screened",
       "weighted_source_span_m": 1,
       "min_edge_m": 0.008,
-      "indexed_edges": 16509,
+      "indexed_edges": 16720,
       "joint_probes": 150,
       "summed_high_edges": 15,
       "max_ratio": 1.8559855222702026,

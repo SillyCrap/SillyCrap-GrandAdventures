@@ -2733,7 +2733,7 @@
       "visual_notes": "Red hide, champion belt, wraps intact; check torso/belt extreme and face under movement."
     },
     "assets/models/folk/ralph.glb": {
-      "sha": "165d7f919af3f09151ee0486b2bce894e4c7c03e",
+      "sha": "9a41d55eb76d0580077f69d1ef5d8f096fae80e7",
       "images": [
         {
           "index": 0,
@@ -2782,6 +2782,42 @@
           "mean_rgb": [
             255,
             140.91,
+            255
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 3,
+          "name": "Ralph_RightEye_AuthenticIrisProjection",
+          "format": "PNG",
+          "width": 384,
+          "height": 384,
+          "mode": "RGB",
+          "sha256": "da2a2be32501b481bc45d34202f7509c17908b9a34e2e178a89df0d3c2d6269a",
+          "mean_rgb": [
+            134.29,
+            102.14,
+            39.06
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 4,
+          "name": "Ralph_RightEye_OriginalRoughnessProjection",
+          "format": "PNG",
+          "width": 384,
+          "height": 384,
+          "mode": "RGB",
+          "sha256": "1f5c0531153268bb0b8c8147a7678129a83a695f87ecbea9d6d10399a648c48e",
+          "mean_rgb": [
+            255,
+            136.2,
             255
           ],
           "alpha_range": [
@@ -2885,6 +2921,48 @@
               "uv_max": [
                 0.5782449841499329,
                 0.30273398756980896
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 0,
+          "primitive": 2,
+          "material": 1,
+          "name": "Ralph_RightEye_RepairedSourceIris",
+          "bindings": {
+            "albedo": {
+              "image": 3,
+              "uv_set": 0,
+              "uv_min": [
+                0.14613400399684906,
+                0.12476599961519241
+              ],
+              "uv_max": [
+                1.0504679679870605,
+                0.9412009716033936
+              ]
+            },
+            "metallic_roughness": {
+              "image": 4,
+              "uv_set": 0,
+              "uv_min": [
+                0.14613400399684906,
+                0.12476599961519241
+              ],
+              "uv_max": [
+                1.0504679679870605,
+                0.9412009716033936
               ]
             }
           },
@@ -3064,8 +3142,8 @@
       ],
       "errors": [],
       "notes": [],
-      "visual": "Native front/two three-quarter/two side neutral, hidden, isolated and manually lifted reconstructed glasses reviewed",
-      "visual_notes": "Physically damaged source frame isolated: left folded/open ring, absent right ring and bridge. Two source temple contacts closed, original gray-brown metal atlas material/embedded textures and all existing face/robe/roll identity preserved. Preexisting angular right pupil artifact remains and requires separate manual eye-surface repair; no claim of eye rebuild. No full role/device retest."
+      "visual": "Native front/two three-quarter/side neutral fitted and hidden spectacles, actual right-eye pupil/iris reconstruction reviewed",
+      "visual_notes": "Source right pupil had physically folded ocular faces and wrong gray/white atlas islands; repaired 42 original iris faces using a continuous 194-triangle patch with 16 exact source contour welds. Local 384px albedo/roughness derived only from authentic existing left pupil/iris projected mirror and original right contour; original three embedded images untouched. Original left eye and robe retained; slight original brown iris creases left intact. No full-world/device retest."
     },
     "assets/models/folk/gomez.glb": {
       "sha": "232af9fda24c106665932da6a866d77d0f1e6ff1",
@@ -5884,6 +5962,6 @@
       "visual_notes": "Intentional static sculpture; front, side and rear preserved. No character animation needed."
     }
   },
-  "snapshot": "181e156a11d9a110b7813cd74341a8436d1a0548",
+  "snapshot": "cee757f5dded1317b68143d9f35cc90c7bab87c3",
   "visual_method": "99 native Godot 4.8 GL Compatibility rendered neutral views, orthographic 3/4 front, side, rear; all 33 source models with 3 views. Two Cheeks variants additionally re-rendered after UV remediation at higher resolution, shaded and unshaded/clay diagnostics. Neutral view triage, NOT articulated/closeup complete. Carl ear tag candidate additionally rendered three actual native views and paired authored animation samples; image bytes verified against its previous source. Remaining Carl mouth/jaw and outer coat polish not certified. Ralph tongue close-ups also reviewed; original image bytes remain intact."
 }
