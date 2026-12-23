@@ -367,7 +367,7 @@ static func _ice_spray(parent:Node, at:Vector3, outward:Vector3, broken:bool) ->
 	dust.emitting = false
 	dust.one_shot = true
 	dust.amount = 26 if broken else 10
-	dust.explosiveness = 0.92
+	dust.explosiveness = 1.0
 	dust.lifetime = 0.84 if broken else 0.48
 	dust.direction = (outward+Vector3.UP*0.54).normalized()
 	dust.spread = 55.0

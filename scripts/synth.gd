@@ -37,6 +37,20 @@ static func whistle(hz: float, secs := 0.32) -> AudioStreamWAV:
 	return _cache[key]
 
 
+## Leaves being pushed aside: a run of little dry brushes, each its own length. [which] of four.
+static func rustle(which := 0) -> AudioStreamWAV:
+	var key := "rustle%d" % which
+	if _cache.has(key): return _cache[key]
+	var r := RandomNumberGenerator.new(); r.seed = 77 + which; var n := int(RATE * 0.46); var d := PackedFloat32Array(); d.resize(n)
+	for b in 11:
+		var from := int(r.randf() * 0.30 * RATE); var long := int(r.randf_range(0.03, 0.13) * RATE); var loud := r.randf_range(0.10, 0.34) * (1.0 - 0.6 * from / n); var bright := r.randf_range(0.25, 0.7); var low := 0.0; var lower := 0.0
+		for i in long:
+			if from + i >= n: break
+			var u := float(i) / long; low += (r.randf_range(-1, 1) - low) * bright; lower += (low - lower) * 0.12; d[from + i] += (low - lower) * loud * sin(PI * pow(u, 0.6)) * (0.6 + 0.4 * sin(u * 40.0 * bright))
+	_cache[key] = _wav(d)
+	return _cache[key]
+
+
 ## A plucked string (Karplus-Strong): a burst of noise round a delay line that dulls as it rings.
 static func pluck(hz: float, secs := 1.4) -> AudioStreamWAV:
 	var key := "p%d" % int(hz)

@@ -98,7 +98,7 @@ static func _puff(root: Node3D) -> void:
 	smoke.name = "VanishingInkPuff"
 	smoke.emitting = false
 	smoke.one_shot = true
-	smoke.explosiveness = 0.88
+	smoke.explosiveness = 1.0
 	smoke.amount = 9
 	smoke.lifetime = 0.43
 	smoke.mesh = _puff_quad

@@ -23,6 +23,9 @@ uniform vec4 dents[12];                                     // where somebody's 
 uniform vec4 blows[12];                                     // where a pane was hit: x, y, z, the pane's number
 varying flat float number;
 #endif
+#ifdef STRANDS                                               // (ivy.gdshader)
+uniform vec4 knots[KNOTS];                            // how far each strand's been pushed (metres), at a quarter, half, three quarters and all the way down
+#endif
 uniform bool stirred = false;                               // anybody barging about near something that hangs?
 uniform vec3 stirs[8];                                      // where (in the world)
 uniform vec3 shoves[8];                                     // and which way it's swinging, metres
@@ -87,7 +90,25 @@ void vertex() {
 			}
 			VERTEX.y -= clamp(down, -0.16, 0.26) * give; NORMAL = normalize(NORMAL + transpose(mat3(MODEL_MATRIX)) * vec3(slope.x, 0.0, slope.y) * give * 1.6 * max(NORMAL.y, 0.0));
 		}
-	} else if (high > 5.0 && harm < 0.9) {                                                // it hangs: the wind has it, and so does anybody going by
+	}
+#ifdef STRANDS
+	else if (high > 5.0) {                                                         // ivy: 0 where a strand leaves the rock .. 1 its end (scripts/props/ivy_life.gd says where it's been pushed)
+		float down = high - 10.0; high = 0.5; int id = int(code / 32.0 + 0.001) - 1; float mine = float(id) * 2.399;
+		vec3 there = (MODEL_MATRIX * vec4(own, 1.0)).xyz; float blow = length(wind); vec3 off = vec3(0.0);
+		if (id >= 0 && id < STRANDS) {
+			float t = clamp(down, 0.0, 1.12) * 4.0; int k = min(int(t), 3); float f = t - float(k); int first = id * 4;
+			vec3 b = k > 0 ? knots[first + k - 1].xyz : vec3(0.0); vec3 c = knots[first + k].xyz; vec3 a = k > 1 ? knots[first + k - 2].xyz : (k == 1 ? vec3(0.0) : -c); vec3 d = k < 3 ? knots[first + k + 1].xyz : 2.0 * c - b;
+			off = 0.5 * (2.0 * b + (c - a) * f + (2.0 * a - 5.0 * b + 4.0 * c - d) * f * f + (3.0 * b - a - 3.0 * c + d) * f * f * f);      // (a smooth line through where its four joints are)
+			vec3 heading = wind / max(blow, 0.1); float gust = 0.5 + 0.35 * sin(TIME * 1.25 - there.z * 0.62 - there.x * 0.5) + 0.15 * sin(TIME * 2.9 - there.z * 1.7 + mine);      // (a gust goes along it, strand after strand)
+			vec3 sway = heading * (min(blow, 9.0) * 0.105 * gust + 0.05) + vec3(-heading.z, 0.0, heading.x) * sin(TIME * (0.95 + 0.25 * sin(mine)) + mine) * (0.06 + 0.022 * blow);
+			sway += (heading * sin(TIME * 2.6 + mine * 1.7 - down * 4.2) + vec3(-heading.z, 0.0, heading.x) * cos(TIME * 2.1 + mine - down * 3.6)) * (0.016 + 0.008 * blow);          // (and a wriggle runs down each)
+			sway *= pow(clamp(down, 0.0, 1.2), 1.35); sway.y -= dot(sway, sway) * 0.16; off += sway;
+		}
+		if (kind == 11.0) { float mad = dice * 61.0; float quick = 3.4 + 2.6 * dice; off += (vec3(sin(mad), 0.0, cos(mad)) * sin(TIME * quick + mad) + vec3(0.0, 0.7, 0.0) * sin(TIME * quick * 1.31 + mad * 1.7)) * (0.008 + 0.0065 * min(blow, 9.0)) * (0.68 + 0.32 * sin(TIME * 1.25 - there.z * 0.62 - there.x * 0.5)); }      // every leaf flutters by itself
+		VERTEX += transpose(mat3(MODEL_MATRIX)) * off;
+	}
+#endif
+	else if (high > 5.0 && harm < 0.9) {                                                // it hangs: the wind has it, and so does anybody going by
 		float give = high - 10.0; high = 0.5;
 		mat3 turn = transpose(mat3(MODEL_MATRIX)); vec3 there = (MODEL_MATRIX * vec4(own, 1.0)).xyz;
 		vec3 air = wind * mix(0.30, 1.0, open);                                    // (indoors it's only a draught)

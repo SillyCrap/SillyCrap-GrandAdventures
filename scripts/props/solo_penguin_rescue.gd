@@ -230,7 +230,7 @@ static func mist(parent: Node3D, at: Vector3) -> void:
 	cloud.one_shot = true
 	cloud.lifetime = 1.0
 	cloud.amount = 9
-	cloud.explosiveness = 0.83
+	cloud.explosiveness = 1.0
 	cloud.direction = Vector3.UP
 	cloud.spread = 76.0
 	cloud.gravity = Vector3.ZERO
