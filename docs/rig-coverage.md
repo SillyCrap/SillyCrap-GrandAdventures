@@ -13,7 +13,7 @@ Owner specifically asked for **all characters**, not just the 13 selectable ones
 | Cheeks playable | Verified 18 controls; two fitted toe fans, exact independently skinned horn + original clips and beak morph; source/role and jump QA |
 | Walter playable | Verified first pass — 24 joints, actual jaw/tongue closure, flipper tips/web toes/scarf; 8/8 role and face, ground gait, weighted flight and rescue passed. |
 | Granny Ram | Heritage first source repair — 23 joints; fitted hooves, jaw, wrists, rigid cane and articulated chime; actual NPC/Pet and two-seat Main checks |
-| Ralph | 9e8159e7 — jaw, visible gesture, wrists and webbed toes; native actual gait/role |
+| Ralph | Verified second-pass 22 joints — actual raised fingertip, rigid head-held cigar, targeted eight-weight cuff/pocket/robe repair; native Pet/Npc and Belton regressions |
 | Gomez | 0e39ab45 — independent jaw, paws, ears/tail; actual frog/dog movement regression |
 | Chef Whiskers | Verified first source pass — 28 joints, fitted elbow pivots, 8-weight skin, real duplicated player gait/jump/Honey Slap and NPC role |
 | Super Slug | Authentic 42-joint source; ring/flight/sip/gloves verified; physically distinct wrist/belt surfaces unpinned, actual 40° flex without waist tearing, native source/pose and live ring passed; extreme shoulder, cloth and fine digits remain open |
