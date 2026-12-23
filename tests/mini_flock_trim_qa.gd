@@ -1,8 +1,9 @@
 extends SceneTree
 var checks:=0
+var fails:=0
 func _initialize():run.call_deferred()
 func need(ok:bool,label:String):
- if not ok:printerr("FAIL ",label);quit(1);return
+ if not ok:fails+=1;printerr("FAIL ",label);return
  checks+=1;print("PASS ",label)
 func take_model(src:String,dst:String)->PackedScene:
  var d=GLTFDocument.new();var s=GLTFState.new()
@@ -23,6 +24,7 @@ func skin(sk:Skeleton3D,mi:MeshInstance3D)->PackedVector3Array:
 func run():
  var p=take_model(OS.get_environment("CANDIDATE"),"res://assets/models/folk/walter_mini_rigged.glb")
  need(p!=null,"fresh exact raw candidate resource")
+ if p==null:quit(1);return
  var world=Node3D.new();root.add_child(world);current_scene=world
  var old_script=load("res://tests/fixtures/mini_flock_baseline.gd");var new_script=load("res://scripts/props/flock.gd")
  seed(125);var old=old_script.new().build(Vector3.ZERO,[])
@@ -65,4 +67,4 @@ func run():
  need(route_delta<.00001 and scale_ok,"exact original flight path/velocity and scale for all 18 actors over 120 native updates")
  need(Array(moved).min()>800,"all six existing trim anatomy controls animate on actual flock birds")
  need(high<=wing_high and peak<1.6,"combined actual wing/feet/scarf poses avoid high edge strain")
- print("MINI FLOCK TRIM QA ",checks);quit(0)
+ print("MINI FLOCK TRIM QA ",checks,"/",checks+fails);quit(int(fails>0))
