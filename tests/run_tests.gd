@@ -1000,7 +1000,7 @@ func test_the_kit_packs_furnish_the_mountain() -> void:
 	var total := 0
 	for k in d.placed:
 		total += d.placed[k]
-	check(total >= 60, "the kit packs' pieces are out round the mountain (%d)" % total)
+	check(total >= 30, "the kit packs' pieces are out round the mountain (%d)" % total)      # (fewer every time a place is rebuilt with things of its own)
 	for k in ["cherry_tree", "bamboo", "dock_shop", "mooring_posts", "crane_pulley", "tent", "signpost", "boxing_ring",
 			"champ_belt", "treasure_pile", "honey_stalactites", "cave_mushrooms", "honey_throne"]:
 		check(d.placed.get(k, 0) > 0, "%s is in the world" % k)
