@@ -4,7 +4,7 @@ Owner specifically asked for **all characters**, not just the 13 selectable ones
 
 | Asset role/form | Verified source or current focus |
 |---|---|
-| Stiffles | Verified 31 controls (29 original binds + two fitted ear roots), measured hind-thigh repair, independent ear role motion, actual two-seat gait/charge/airborne passed |
+| Stiffles | Verified 31 controls (29 original binds + two fitted ear roots), measured hind-thigh and fore-knee skin repair, independent ear role motion, actual two-seat gait/charge/airborne passed |
 | Larry | Verified 32 controls (28 original binds + two ear roots/tips), hind-thigh correction and independent ear role; actual gait plus five separate blink/scarf and foreleg tests passed |
 | Carl | b261dbeb — ear/tag leakage and fitted hoof controls; two-seat flip passed |
 | Belton | 9e8159e7 — prior boxer skin baked into source, extra jaw/hoof/ear/tail; role and strict stress passed |
@@ -55,3 +55,6 @@ All 32 known live authored source forms now have meaningful native-tested first 
 - Further source refinements: [Medusa serpent jaws and Super Slug shoulder](roster-rig-readiness.md#medusa-snake-jaws-and-super-slug-shoulder--independent-secondthird-source-refinements-dec-23); native targeted pose/skin tests and visual comparisons passed. Fine cloth, extreme opposite bends, additional role and physical device checks remain open.
 
 - Rat child localized shoulder/forearm correction: all four native stress tests zero high-strain edges, 16/16 source and 19/19 actual NPC role checks. See rig ledger; remaining extreme hips/tail/jaw/torso separate.
+
+- Stiffles fore-knee refinement: all 12 isolated ±25° lower-leg axis bends zero high-strain edges (>8 mm rest edges, >1.6×), 22/22 actual Pet source/independent seat checks; original 31 controls, ear and hind repairs preserved.
+- Fresh uncached raw Godot GLTFDocument import of all 33 exact forms (prior main plus final Stiffles candidate), 875 joint references, 855 visibly weighted controls, 759,268 weighted raw vertices, max weight-sum error 0.00010683. [Native raw audit fixture](../tests/all_character_forms_raw_qa.gd) / [source blob ledger](character-source-raw-audit.json). Raw generation count differs from the prior imported-scene count due to importer settings; no inferred mesh loss. Not a full current-world or platform run.
