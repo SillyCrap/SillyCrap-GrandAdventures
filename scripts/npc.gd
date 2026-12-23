@@ -28,6 +28,7 @@ var model: Node3D
 var queen_wing_lines: ShaderMaterial
 const QUEEN_WING_CADENCE := preload("res://scripts/queen_wing_cadence.gd")
 var _queen_wing_clock = null
+var _queen_body_motion = null
 var queen_honey_fx: Node3D
 var _queen_rest_y := INF
 var face_pose: SkeletonModifier3D
@@ -167,6 +168,7 @@ func setup(def: Dictionary, folk_) -> Npc:
 		queen_wing_lines = preload("res://scripts/queen_wing_lines.gd").add_to(model)
 		_queen_wing_clock = QUEEN_WING_CADENCE.new()
 		queen_honey_fx = preload("res://scripts/queen_honey_drip.gd").add_to(model)
+		_queen_body_motion = preload("res://scripts/queen_body_motion.gd").new().setup(_find_skeleton(model))
 	var model_key := path.get_file().get_basename()
 	face_pose = preload("res://scripts/face_pose.gd").on_model(model, float(String(char_name).hash() % 157) * 0.04, model_key, self)
 	has_walk_style = TOWN_WALK.STYLES.has(model_key)
@@ -2444,6 +2446,8 @@ func _queen_wing_state(resting: bool, dt: float) -> void:
 	if not is_instance_valid(anim) or anim.current_animation != &"idle":
 		return
 	_queen_wing_clock.tick(anim,resting,dt)
+	if _queen_body_motion!=null:
+		_queen_body_motion.tick(dt,resting)
 	queen_wing_lines.set_shader_parameter(&"phase", anim.current_animation_position / maxf(anim.current_animation_length,.001))
 	queen_wing_lines.set_shader_parameter(&"flight_blur", 0.0 if resting else (queen_honey_fx.wing_flight_weight() if queen_honey_fx != null else 1.0))
 
