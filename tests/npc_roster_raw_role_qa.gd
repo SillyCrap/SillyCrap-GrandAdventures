@@ -10,7 +10,7 @@ const SPECS = [
  ["Casey","casey","casey",25],["Cheeks","cheeks","cheeks",18],
  ["Gomez","gomez","gomez",27],["Walter","walter","walter",24],
  ["Granny Ram","ram","ram",23],["Rusty","rat","rat",27],["Pip","ratkid","ratkid",27],
- ["Ralph","ralph","ralph",22],["Medusa","medusa","medusa",70],
+ ["Ralph","ralph","ralph",23],["Medusa","medusa","medusa",70],
  ["Officer Brock","cop","badger",24],["Moo Shu","yak","yak",18],
  ["The Bear","bear","bear",22],["Queen Bee","queenbee","queenbee",43],
  ["Baby Cheeks","camp_chick","chick",21],["Chef Whiskers","cat","cat_frantic",28],

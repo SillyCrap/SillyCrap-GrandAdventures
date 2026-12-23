@@ -1,9 +1,8 @@
 {
-  "snapshot": "2b181688cbaf3ed71010e7df4c427f332acf7d32",
+  "snapshot": "3324d116c94f5d65ae772b1652c5f1d50c4de786",
   "candidate_changes": {
-    "assets/models/stiffles.glb": "cfee3af93a42cda5a64cda512517c203f68c048a",
-    "assets/models/folk/carl.glb": "7c02d23f1048c0cb62d31c8440a344c548db22ab",
-    "assets/models/folk/ram.glb": "0c5aeca6c2e0497c1c220186d111f9b71c975236"
+    "assets/models/folk/chick.glb": "68c6718652e4180901fd4eb29845bf5e0b5ad858",
+    "assets/models/folk/ralph.glb": "ea71803e1054d3ff46ffd700fb164cdb3309d14b"
   },
   "definition": "Source-space signed \u00b125 degree XYZ axis rotation of each existing joint subtree about inverse-bind pivot; unique original indexed edges >0.8% of largest weighted primitive span; high strain >1.6x. No gameplay, cloth collision or anatomical range certification. Static sculpture exempt; procedural actors rely on separate native role tests. Counts summed over all six poses, not unique persistent defects. Do not compare directly to earlier differently scoped tests.",
   "results": {
@@ -1851,11 +1850,11 @@
       }
     },
     "assets/models/folk/chick.glb": {
-      "sha": "9274ab8b6477b3d494bfd661b0574645d5901be9",
+      "sha": "68c6718652e4180901fd4eb29845bf5e0b5ad858",
       "status": "screened",
-      "weighted_source_span_m": 1.418684720993042,
-      "min_edge_m": 0.011349477767944337,
-      "indexed_edges": 13984,
+      "weighted_source_span_m": 0.9999999403953552,
+      "min_edge_m": 0.007999999523162842,
+      "indexed_edges": 14393,
       "joint_probes": 126,
       "summed_high_edges": 2,
       "max_ratio": 1.665930986404419,
@@ -1891,22 +1890,22 @@
           "worst_pose": "Y:+25"
         },
         {
-          "joint": "0:chick_party_blower",
-          "peak_ratio": 1.5424309968948364,
+          "joint": "0:head",
+          "peak_ratio": 1.5416395664215088,
           "summed_high_edges": 0,
           "worst_pose": "Y:+25"
+        },
+        {
+          "joint": "0:forearm.R",
+          "peak_ratio": 1.5391160249710083,
+          "summed_high_edges": 0,
+          "worst_pose": "Y:-25"
         },
         {
           "joint": "0:tail",
           "peak_ratio": 1.5366430282592773,
           "summed_high_edges": 0,
           "worst_pose": "X:+25"
-        },
-        {
-          "joint": "0:head",
-          "peak_ratio": 1.4869579076766968,
-          "summed_high_edges": 0,
-          "worst_pose": "Y:+25"
         }
       ],
       "all_joints": {
@@ -1932,7 +1931,7 @@
         },
         "0:head": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.486958,
+          "peak_ratio": 1.54164,
           "worst_pose": "Y:+25"
         },
         "0:upperarm.L": {
@@ -1952,7 +1951,7 @@
         },
         "0:forearm.R": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.415497,
+          "peak_ratio": 1.539116,
           "worst_pose": "Y:-25"
         },
         "0:thigh.L": {
@@ -2002,8 +2001,8 @@
         },
         "0:chick_party_blower": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.542431,
-          "worst_pose": "Y:+25"
+          "peak_ratio": 1.0,
+          "worst_pose": "X:+25"
         },
         "0:wing_tip.L": {
           "summed_high_edges": 0,
@@ -2210,12 +2209,12 @@
       }
     },
     "assets/models/folk/ralph.glb": {
-      "sha": "6b9f639e3de50f1c499bb7c6d6682f4ec5696a75",
+      "sha": "ea71803e1054d3ff46ffd700fb164cdb3309d14b",
       "status": "screened",
       "weighted_source_span_m": 1.0,
       "min_edge_m": 0.008,
-      "indexed_edges": 14781,
-      "joint_probes": 132,
+      "indexed_edges": 14830,
+      "joint_probes": 138,
       "summed_high_edges": 19,
       "max_ratio": 1.8559855222702026,
       "worst_by_count": [
@@ -2378,6 +2377,11 @@
           "summed_high_edges": 0,
           "peak_ratio": 1.192239,
           "worst_pose": "Z:+25"
+        },
+        "0:rolled_honey_weed": {
+          "summed_high_edges": 0,
+          "peak_ratio": 1.0,
+          "worst_pose": "X:+25"
         }
       }
     },

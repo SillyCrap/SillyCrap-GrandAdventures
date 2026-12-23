@@ -50,3 +50,5 @@ Start separating actual modeled accessories/body parts wherever this improves an
 Independently extract actual fused anatomy/props, reconstruct hidden geometry and correctly articulate rather than only name the existing materials; mirror actual damage only. Then refine unique character-specific walks and idles, then face animation for every character, including eyes, brows/blinks, mouth/beak, tongue, speech and distinct expressions. Native visual plus actual movement checks required. Keep character-dedicated world identities aligned with the Design Bible.
 
 **Concept, 06:05 CST:** owner suggested Jade Valley's dedicated character be the future mayor from the story. Existing `Mayor Ping` generic ram NPC code is not an approved final design. Name/species/appearance/personality/story beats are still open until approved.
+
+For working status of every source entity and procedural role, see [per-model character animation gates](character-animation-gates.md). This is a progress ledger, not a reason to alter identities. Actual repair evidence/failed prototypes recorded in the rig ledger.

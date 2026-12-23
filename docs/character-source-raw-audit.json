@@ -1,5 +1,5 @@
 {
-  "main_snapshot": "2b181688cbaf3ed71010e7df4c427f332acf7d32",
+  "main_snapshot": "3324d116c94f5d65ae772b1652c5f1d50c4de786",
   "mode": "Godot 4.8 headless GLTFDocument.append_from_file directly from raw source; no compiled resource caches used; original model count 32 dynamic, 1 intentionally static guru. Not an actual map/device/animation performance test.",
   "results": {
     "assets/models/stiffles.glb": {
@@ -84,11 +84,11 @@
       "max_weight_error": 4.581641406e-05
     },
     "assets/models/folk/chick.glb": {
-      "sha": "9274ab8b6477b3d494bfd661b0574645d5901be9",
+      "sha": "68c6718652e4180901fd4eb29845bf5e0b5ad858",
       "expected": 21,
       "bones": 21,
-      "weighted_vertices": 11617,
-      "textured_vertices": 11617,
+      "weighted_vertices": 11642,
+      "textured_vertices": 11642,
       "weighted_controls": 21,
       "max_weight_error": 4.581362009e-05
     },
@@ -102,12 +102,12 @@
       "max_weight_error": 6.106845103e-05
     },
     "assets/models/folk/ralph.glb": {
-      "sha": "6b9f639e3de50f1c499bb7c6d6682f4ec5696a75",
-      "expected": 22,
-      "bones": 22,
-      "weighted_vertices": 9442,
-      "textured_vertices": 9442,
-      "weighted_controls": 22,
+      "sha": "ea71803e1054d3ff46ffd700fb164cdb3309d14b",
+      "expected": 23,
+      "bones": 23,
+      "weighted_vertices": 9478,
+      "textured_vertices": 9478,
+      "weighted_controls": 23,
       "max_weight_error": 0.00010683084838
     },
     "assets/models/folk/gomez.glb": {
@@ -301,15 +301,14 @@
     }
   },
   "candidate_changes": {
-    "assets/models/stiffles.glb": "cfee3af93a42cda5a64cda512517c203f68c048a",
-    "assets/models/folk/carl.glb": "7c02d23f1048c0cb62d31c8440a344c548db22ab",
-    "assets/models/folk/ram.glb": "0c5aeca6c2e0497c1c220186d111f9b71c975236"
+    "assets/models/folk/chick.glb": "68c6718652e4180901fd4eb29845bf5e0b5ad858",
+    "assets/models/folk/ralph.glb": "ea71803e1054d3ff46ffd700fb164cdb3309d14b"
   },
   "totals": {
     "models": 33,
-    "joint_references": 876,
-    "weighted_controls": 856,
-    "weighted_vertices": 759391,
+    "joint_references": 877,
+    "weighted_controls": 857,
+    "weighted_vertices": 759452,
     "max_weight_error": 0.00010683084838
   },
   "scoped_playable_role_regression": {
@@ -335,7 +334,7 @@
   "source_stress_screen": {
     "test": "tools/rig/character_stress_inventory.py",
     "report": "docs/character-stress-inventory.json",
-    "joint_axis_probes": 5256,
+    "joint_axis_probes": 5262,
     "scope": "32 weighted source models, one sculpture excluded; no gameplay-pose or physical-device certification."
   },
   "part_inventory": {

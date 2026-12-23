@@ -15,8 +15,8 @@ func bend(sk:Skeleton3D,name_:String,axis:Vector3,angle:float)->void:
 	var r:=sk.get_bone_global_rest(i).basis.orthonormalized()
 	sk.set_bone_pose_rotation(i,sk.get_bone_rest(i).basis.get_rotation_quaternion()*Quaternion(r.inverse()*axis,deg_to_rad(angle)))
 	sk.force_update_all_bone_transforms()
-func sample(p:Node3D)->Dictionary:
-	var sk:=rig(p);var mi:=part(p);var a:=mi.mesh.surface_get_arrays(0)
+func sample_part(p:Node3D,mi:MeshInstance3D)->Dictionary:
+	var sk:=rig(p);var a:=mi.mesh.surface_get_arrays(0)
 	var v:PackedVector3Array=a[Mesh.ARRAY_VERTEX];var bones:PackedInt32Array=a[Mesh.ARRAY_BONES];var w:PackedFloat32Array=a[Mesh.ARRAY_WEIGHTS]
 	var matrices:Array[Transform3D]=[];var names:Array[String]=[]
 	for i in mi.skin.get_bind_count():
@@ -38,6 +38,14 @@ func sample(p:Node3D)->Dictionary:
 		posed[t]=point/total if total>0. else v[t]
 		maxrest=maxf(maxrest,posed[t].distance_to(v[t]))
 	return {"v":v,"posed":posed,"weights_ok":weights_ok,"count":count,"max_rest":maxrest}
+func sample(p:Node3D)->Dictionary:
+	var res:Dictionary={"v":PackedVector3Array(),"posed":PackedVector3Array(),"weights_ok":true,"count":{},"max_rest":0.}
+	for m:MeshInstance3D in p.find_children("*","MeshInstance3D",true,false):
+		if m.skin==null:continue
+		var one=sample_part(p,m)
+		res.v.append_array(one.v);res.posed.append_array(one.posed);res.weights_ok=res.weights_ok and one.weights_ok;res.max_rest=maxf(res.max_rest,one.max_rest)
+		for key in one.count:res.count[key]=int(res.count.get(key,0))+one.count[key]
+	return res
 func region_delta(data:Dictionary,selection:Callable)->Vector2:
 	var maxd:=0.;var mean:=0.;var n:=0
 	for i in data.v.size():
@@ -46,7 +54,12 @@ func region_delta(data:Dictionary,selection:Callable)->Vector2:
 	return Vector2(mean/maxi(n,1),maxd)
 func stress(actor:Node3D,name_:String,axis:Vector3)->bool:
 	var sk:=rig(actor)
-	var indices:PackedInt32Array=part(actor).mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
+	var indices:=PackedInt32Array();var offset:=0
+	for mi:MeshInstance3D in actor.find_children("*","MeshInstance3D",true,false):
+		if mi.skin==null:continue
+		var a=mi.mesh.surface_get_arrays(0);var ids:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+		for id in ids:indices.append(id+offset)
+		offset+=a[Mesh.ARRAY_VERTEX].size()
 	var worst:=1.
 	for angle:float in [15.,-15.]:
 		sk.reset_bone_poses()
@@ -63,6 +76,11 @@ func stress(actor:Node3D,name_:String,axis:Vector3)->bool:
 	return worst<1.60
 
 func run()->void:
+	var args=OS.get_cmdline_user_args();var cache:Array[PackedScene]=[]
+	if args.size()>=3:
+		for i in 3:
+			var model=["cheeks","cheeks_playable_airhorn","chick"][i];var doc=GLTFDocument.new();var state=GLTFState.new();assert(doc.append_from_file(args[i],state)==OK)
+			var n=doc.generate_scene(state);var p=PackedScene.new();p.pack(n);n.free();p.take_over_path("res://assets/models/folk/"+model+".glb");cache.append(p)
 	for model: String in ["cheeks","cheeks_playable_airhorn","chick"]:
 		var actor:Node3D=(load("res://assets/models/folk/"+model+".glb") as PackedScene).instantiate()
 		root.add_child(actor);actor.process_mode=Node.PROCESS_MODE_DISABLED
