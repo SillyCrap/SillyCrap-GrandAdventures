@@ -1,5 +1,5 @@
 {
-  "main_snapshot": "0e60fc6b700b87fd691702c66f6a4b09509d9e42",
+  "main_snapshot": "10f6fe64e3a1948b93c88b1896abfbcc65222ec1",
   "mode": "Godot 4.8 headless GLTFDocument.append_from_file directly from raw source; no compiled resource caches used; original model count 32 dynamic, 1 intentionally static guru. Not an actual map/device/animation performance test.",
   "results": {
     "assets/models/stiffles.glb": {
@@ -30,7 +30,7 @@
       "max_weight_error": 0.00004580616951
     },
     "assets/models/folk/carl.glb": {
-      "sha": "a6f312b338d14cb5fa495ea75eabe8b2c7d9db3a",
+      "sha": "eceb80ecd96eb4df57497e0fd2ddb76b61c6ac16",
       "expected": 17,
       "bones": 17,
       "weighted_vertices": 10723,
@@ -301,9 +301,7 @@
     }
   },
   "candidate_changes": {
-    "assets/models/folk/gomez.glb": "232af9fda24c106665932da6a866d77d0f1e6ff1",
-    "assets/models/folk/walter.glb": "7746660a892e1e86f5c39560183cff8d8f0d21d2",
-    "assets/models/folk/walter_playable.glb": "d3be006865d8023e72d144a4b00f09d2d9d34559"
+    "assets/models/folk/carl.glb": "eceb80ecd96eb4df57497e0fd2ddb76b61c6ac16"
   },
   "totals": {
     "models": 33,
