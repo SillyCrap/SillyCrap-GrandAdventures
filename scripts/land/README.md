@@ -27,6 +27,7 @@ The same order always makes the same land. Another `seed`, another mountain.
 | `mend` | `func(p, h) -> h`: a last word on the bare ground, after the rain and before anything's built |
 | `meets` | `func(p) -> Vector2(how high next door's land is there, how much of that to use)`: joins two pieces of land. See `scripts/world/stump_wood.gd` |
 | `scatter` | changes to what lies about: `{"pine": {"share": 0.3}, "boulder": false, "fern": {"per": 0.4}}` |
+| `put` | the ones you want in one particular spot: `{"boulder": [{"at": Vector2(3, 8), "size": 1.4, "turn": 0.5, "up": 2.0}]}` (`up`: off the ground; `lean`, `snow`, `moss` if you like) |
 | `mist` `frozen` | how far up the sea of cloud comes (a share of the height; 0 for none), how frozen the water is; it works both out for itself |
 | `dress` | `false` for bare ground |
 

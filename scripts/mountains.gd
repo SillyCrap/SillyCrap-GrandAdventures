@@ -155,7 +155,8 @@ static func mountain_mesh(rng_seed: int, size: float, height: float, ridge := 0.
 
 ## Would a range [size] across at [at] stand in Jade Valley (or the honey bog)?
 static func _over_valley(at: Vector3, size: float) -> bool:
-	var f: Array = Valley.FLOOR
+	var f: Array = Valley.FLOOR; var wood: Rect2 = preload("res://scripts/world/stump_wood.gd").BOX
+	if Rect2(wood.position - Vector2.ONE * size * 0.5, wood.size + Vector2.ONE * size).has_point(Vector2(at.x, at.z)): return true
 	var dx := maxf(maxf(f[0] - at.x, at.x - f[2]), 0.0); var dz := maxf(maxf(f[1] - at.z, at.z - f[3]), 0.0)
 	return Vector2(dx, dz).length() < size * 0.5 + Valley.BANK
 

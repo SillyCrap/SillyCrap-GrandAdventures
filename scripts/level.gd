@@ -14,6 +14,8 @@ class_name MountainLevel
 
 const SNOW := 0.3
 
+const STUMP_WOOD := preload("res://scripts/world/stump_wood.gd")
+var home: Node3D                     # Stiffles and Larry's (stump_home.gd)
 var bridge: RopeBridge
 var pillar_treat: Node3D               # (tests)
 var ice: IceBlock
@@ -68,10 +70,12 @@ const WALL_TOP := 32.0
 ## The ground as you see it at [x, z] (not the smoother solid shape under it). -INF off the edge of the map.
 var _drawn := PackedVector3Array()
 func drawn_ground_y(x: float, z: float) -> float:
+	var wood: float = STUMP_WOOD.ground_y(x, z) if home and STUMP_WOOD.has(x, z) else -INF
 	if z >= terrain.Z0 and z <= terrain.Z1 and x >= terrain.X0 and x <= terrain.X1:
 		if _drawn.is_empty():
 			_drawn = terrain.visual_surface_vertices()
-		return terrain.visual_surface_y(x, z, _drawn)
+		return maxf(wood, terrain.visual_surface_y(x, z, _drawn))
+	if wood > -INF: return wood
 	if high and z < high.Z1 and z > high.Z0 and x > high.X0 and x < high.X1:
 		return high.land_face_y(x, z)
 	return -INF
@@ -215,8 +219,8 @@ func build() -> MountainLevel:
 	_rockfall()
 	preload("res://scripts/after_build.gd").do(Valley.cave_layers.bind(mine))                              # (no sunshine down the mine)
 	_guru(Vector3(10.6, TERRACE_TOP, -32.0))                            # Stiffles, meditating, where she used to be
-	for b in [[Vector3(-235, -60, -250), Vector3(-218, 300, 120)],
-			[Vector3(-235, -60, 105), Vector3(170, 300, 120)]]:
+	var stump := preload("res://scripts/world/stump_home.gd"); home = stump.install(self)                                          # (somebody lives behind the bog)
+	for b in stump.edges() + [[Vector3(-235, -60, 105), Vector3(170, 300, 120)]]:
 		wall(b[0], b[1])                                            # (the edge of the world, unseen)
 	# The new floating harbor crosses the former east edge x=155..170.
 	# Follow its rounded guarded causeway with three local openings, not an

@@ -24,3 +24,9 @@ static func shade(near: GeometryInstance3D, plain: Resource) -> GeometryInstance
 	if plain is MultiMesh: s = MultiMeshInstance3D.new(); s.multimesh = plain
 	else: s = MeshInstance3D.new(); s.mesh = plain
 	s.name = "Shade"; s.material_override = near.material_override; s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; s.visibility_range_end = near.visibility_range_end; s.transform = near.transform; s.set_meta(&"kind", "Shade"); return s
+
+
+## Does this machine get the plainer materials? (mats.gd sets [handheld]: -1 whatever suits the machine, 0 no, 1 yes. It's kept here so the
+## tools can ask without loading the whole game.)
+static var handheld := -1
+static func plain_materials() -> bool: return OS.has_feature("android") if handheld < 0 else handheld == 1

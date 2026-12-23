@@ -9,6 +9,7 @@ class_name Valley
 
 # The way down isn't built, it's the land: a trail winding down the pass from the plaza, and the valley
 # floor, both shaped into the terrain (see shape()). Trail points: (x, z, height).
+const STUMP_WOOD := preload("res://scripts/world/stump_wood.gd")
 const RIVER_MARKET := preload("res://scripts/jade_river_market.gd")
 const NORTH_WARD := preload("res://scripts/jade_north_ward.gd")
 
@@ -127,7 +128,7 @@ static func shape(x: float, z: float, h: float) -> float:
 	var across := absf(x - MOUTH.x)
 	var bore := (1.0 - smoothstep(2.39, 3.30, across)) * smoothstep(MOUTH.z - 12.7, MOUTH.z - 11.1, z) * (1.0 - smoothstep(MOUTH.z - 0.65, MOUTH.z + 0.12, z))
 	h = _pass_camp_seam(x, z, h)
-	return NORTH_WARD.grade(x,z,RIVER_MARKET.grade(x,z,_old_town_benches(x,z,lerpf(h, minf(h, MOUTH.y - 0.30), bore))))
+	return STUMP_WOOD.notch(x,z,NORTH_WARD.grade(x,z,RIVER_MARKET.grade(x,z,_old_town_benches(x,z,lerpf(h, minf(h, MOUTH.y - 0.30), bore)))))
 
 
 
@@ -291,7 +292,7 @@ static func fall_limit(at: Vector3) -> float:
 		return CAVE.y - 10.0
 	if at.y < -150.0 or (at.y<0.0 and preload("res://scripts/jade_bores.gd").contains(at)):                                                   # independent underground spaces, e.g. Jadeite Mine
 		return -230.0
-	if at.x < -20.0 and at.z > -150.0 and at.z < 10.0:
+	if at.x < -20.0 and at.z > -150.0 and at.z < 10.0 or STUMP_WOOD.has(at.x, at.z):
 		return Y - 12.0
 	# The forest meets the low northern foothills before they rise to the ridge.
 	# The old z=-150 cutoff cuts through solid ground; keep real falls below the basin.

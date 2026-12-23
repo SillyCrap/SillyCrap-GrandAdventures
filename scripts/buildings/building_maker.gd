@@ -1550,7 +1550,7 @@ static func _fence(s, fence: Dictionary, gate: Dictionary, a: Vector3, b: Vector
 
 ## What sort of stuff each finish is; the numbers are building.gdshader's. A new finish: a name here, and a colour below.
 const KIND := {"post": 0, "trim": 0, "trim2": 0, "door": 1, "wood": 1, "floor": 1, "under": 1, "bark": 1, "wall": 2, "stone": 3, "roof": 4, "ridge": 4, "brick": 5, "gold": 6,
-	"snow": 7, "paper": 8, "lantern": 8, "ice": 9, "trim_stone": 10, "cap": 10, "bronze": 6, "leaf": 11, "leaf_dark": 11, "leaf2": 11, "flower": 11, "cloth": 12, "banner": 12, "paper_dark": 16,
+	"snow": 7, "paper": 8, "lantern": 8, "ice": 9, "trim_stone": 10, "cap": 10, "bronze": 6, "leaf": 11, "leaf_dark": 11, "leaf2": 11, "moss": 11, "flower": 11, "cloth": 12, "banner": 12, "paper_dark": 16,
 	"sign": 13, "dark": 13, "jar": 13, "honey": 13, "chilli": 13, "earth": 14, "packed": 15, "gravel": 15, "straw": 25, "rope": 25, "cloth_blue": 12, "cloth_green": 12, "bud": 12, "smoke": 9, "wool": 25, "quilt": 24, "knit": 21, "knit_blue": 21, "knit_green": 21, "knit_cream": 21, "knit_gold": 21, "knit_brown": 21, "honey_lit": 8, "red_lantern": 8,
 	"red_paint": 13, "blue_paint": 13, "pink_paint": 12, "green_glass": 13, "brown_glass": 13, "cream": 12, "fur": 25, "bamboo": 25, "hay": 26, "glass": 27,
 	"rubble": 19, "cliff": 22, "flag": 22, "quoin": 22, "hewn": 23, "glow": 8, "glow2": 8, "jade": 13, "water": 13}
@@ -1573,7 +1573,7 @@ static func finishes(p: Dictionary) -> Dictionary:
 		"floor": Color("80593a"), "wood": Color("5f4330"), "under": Color("47331f"), "bark": Color("5a4636"),
 		"stone": Color("9a9a9c"), "trim_stone": Color("b3aea3"), "brick": Color("80828a"), "earth": Color("6a543c"),
 		"paper": Color("ffdca6"), "paper_dark": Color("6e6250"), "lantern": Color("ff9a4c"), "gold": Color("dba83f"), "honey": Color("d98a1e"),
-		"snow": Color.WHITE, "ice": Color("cfe6f5"), "leaf": Color("56803c"), "leaf_dark": Color("2a4422"), "leaf2": Color("8a9440"), "flower": Color("d9607c"), "chilli": Color("c22a1a"),
+		"snow": Color.WHITE, "ice": Color("cfe6f5"), "leaf": Color("56803c"), "leaf_dark": Color("2a4422"), "leaf2": Color("8a9440"), "moss": Color("56602c"), "flower": Color("d9607c"), "chilli": Color("c22a1a"),
 		"sign": Color("2f1d15"), "dark": Color("17120f"), "jar": Color("80553a"), "banner": Color("b8261e"), "packed": Color.WHITE, "gravel": Color("9a8a6c"), "straw": Color("d9b45c"), "rope": Color("a98a58"), "cloth_blue": Color("3a6d92"), "cloth_green": Color("5c8a52"), "bud": Color("7fa045"), "smoke": Color("bcd8cf"), "wool": Color("e8ddca"),
 		"honey_lit": Color("f2a01e"), "red_lantern": Color("ff4a30"), "red_paint": Color("b8322a"), "blue_paint": Color("2f6a9a"), "pink_paint": Color("e07a9a"),
 		"green_glass": Color("3f8a55"), "brown_glass": Color("7a4a22"), "cream": Color("f2e6cc"), "fur": Color("cfa57a"), "bamboo": Color("d0b070"), "bronze": Color("7d6a3e"),
@@ -1595,7 +1595,7 @@ static var _shade: ShaderMaterial
 ## Glass you can see through: s.pane(size, mid, "glass").
 static func glass() -> ShaderMaterial:
 	if _glass == null:
-		_glass = ShaderMaterial.new(); _glass.shader = load("res://shaders/building_glass.gdshader"); _glass.set_shader_parameter("weather", load("res://assets/textures/weather/weather.png")); _glass.set_shader_parameter("plain", Mats.handheld_materials_enabled()); _glass.set_meta("coded", true)
+		_glass = ShaderMaterial.new(); _glass.shader = load("res://shaders/building_glass.gdshader"); _glass.set_shader_parameter("weather", load("res://assets/textures/weather/weather.png")); _glass.set_shader_parameter("plain", FINE.plain_materials()); _glass.set_meta("coded", true)
 	return _glass
 
 
@@ -1612,7 +1612,7 @@ static func surface(p: Dictionary) -> Material:
 		m.set_shader_parameter("weather", load("res://assets/textures/weather/weather.png"))
 		m.set_shader_parameter("snow", snappedf(p.snow, 0.1)); m.set_shader_parameter("age", snappedf(p.age, 0.1))
 		m.set_shader_parameter("mud", p.mud); m.set_shader_parameter("mossy", p.moss); m.set_shader_parameter("jade", 1.0 if p.rocks == "jade" else 0.0); m.set_shader_parameter("ash", 1.0 if p.cover == "ash" else 0.0)
-		m.set_shader_parameter("plain", Mats.handheld_materials_enabled())
+		m.set_shader_parameter("plain", FINE.plain_materials())
 		_finish[key] = m; STIR.materials.append(m)
 	return _finish[key]
 

@@ -152,6 +152,18 @@ static func strew(land, k: Dictionary, box: Rect2, where := [], thin := 1.0) -> 
 	return out
 
 
+## The ones somebody wants in one particular spot: the order's "put", {"boulder": [{"at": Vector2(3, 8), "size": 1.4, "turn": 0.5, "up": 0.0, "lean": Vector2.ZERO}]}.
+static func placed(land, k: Dictionary, list: Array, box: Rect2, where: Array) -> PackedFloat32Array:
+	var out := PackedFloat32Array(); var g = land.g
+	for i in list.size():
+		var q: Dictionary = list[i]; var p: Vector2 = q.at; if not box.has_point(p): continue
+		var s: float = q.get("size", 1.0); var tip: Vector2 = q.get("lean", Vector2.ZERO); var b := (Basis(Vector3.RIGHT, tip.y) * Basis(Vector3.BACK, -tip.x) * Basis(Vector3.UP, q.get("turn", i * 2.4))).scaled(Vector3.ONE * s); var y: float = g.height(p.x, p.y) + q.get("up", 0.0) - float(k.get("sink", 0.0)) * s
+		var dice := fposmod(i * 0.618 + 0.3, 1.0); var snow: float = clampf(g.read(g.layer("snow"), p.x, p.y) * 1.1, 0.0, 1.0) * q.get("snow", 1.0); var wet: float = g.read(g.layer("wet"), p.x, p.y); var green: float = g.read(g.layer("green"), p.x, p.y); var rock: bool = k.get("rock", false)
+		out.append_array(PackedFloat32Array([b.x.x, b.y.x, b.z.x, p.x, b.x.y, b.y.y, b.z.y, y, b.x.z, b.y.z, b.z.z, p.y, 1.0, 1.0, 1.0, 1.0, dice, snow, clampf(wet * k.get("wet", 0.3), 0.0, 1.0) if rock else k.get("dry", 0.4), clampf(green * 0.8 + 0.25 * land.place.get("green", 0.0) + q.get("moss", 0.0), 0.0, 1.0) * (1.0 - snow) if rock else k.get("stiff", 0.4)]))
+		where.append([Transform3D(b, Vector3(p.x, y, p.y)), snow])
+	return out
+
+
 static func meshes(land, k: Dictionary, plain := false) -> Array:
 	var kept: Dictionary = land.get_meta("meshes") if land.has_meta("meshes") else {}; var key := "%s %s" % [k.name, plain]
 	if not kept.has(key): var out := []; for i in k.get("kinds", 3): out.append(k["plain" if plain else "make"].call(i + (land.seed_ % 5) * 10, land)); kept[key] = out; land.set_meta("meshes", kept)
@@ -170,12 +182,14 @@ static func material(land, k: Dictionary) -> Material:
 ## The big things, all over the land, and a keeper for the small ones.
 static func dress(land, root: Node3D) -> void:
 	var all := chosen(land); var box: Rect2 = land.g.box(); var things = load("res://scripts/land/things.gd").new(); things.name = "Things"; things.land = land; root.add_child(things)
+	var mine: Dictionary = land.order.get("put", {})
 	for k in all:
 		if k.get("near", false): continue
 		var kinds_: int = k.get("kinds", 3); var paint := material(land, k); var far: float = k.get("far", 120.0); var swap: float = FINE.swap(k.get("swap", 0.0)) if k.has("plain") else 0.0
 		for cz in ceili(box.size.y / CELL):
 			for cx in ceili(box.size.x / CELL):
 				var where := []; var cell := Rect2(box.position + Vector2(cx, cz) * CELL, Vector2.ONE * CELL); var buffer := strew(land, k, cell, where)
+				if mine.has(k.name): buffer.append_array(placed(land, k, mine[k.name], cell, where))
 				if where.is_empty(): continue
 				var sorts := clampi(ceili(where.size() / 2.0), 1, mini(kinds_, 3)); var first := (cx * 3 + cz * 5 + int(k.n)) % kinds_
 				for q in sorts:

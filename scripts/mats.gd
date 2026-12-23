@@ -458,13 +458,13 @@ static var _handheld_material_override := -1
 
 
 static func handheld_materials_enabled() -> bool:
-	return OS.has_feature("android") if _handheld_material_override < 0 else _handheld_material_override == 1
+	return preload("res://scripts/visual/how_fine.gd").plain_materials()
 
 
 static func set_handheld_materials(enabled: bool) -> void:
 	if _handheld_material_override == int(enabled):
 		return
-	_handheld_material_override = int(enabled)
+	_handheld_material_override = int(enabled); preload("res://scripts/visual/how_fine.gd").handheld = int(enabled)
 	var shared = _cache.get("sh_snowy")
 	if shared == null:
 		return

@@ -28,6 +28,7 @@ static func order() -> Dictionary:
 	return {"form": _form, "high": 1.0, "at": BOX.get_center(), "size": BOX.size, "seed": 11, "step": 2.0, "wear": 0.32, "blocky": 0.7, "mend": _mend, "meets": _meets,
 		"place": {"snow": 0.85, "cold": 0.75, "wind": 0.15, "mud": 0.22, "green": 0.12}, "frozen": 0.8,
 		"scatter": {"tall pine": {"per": 0.0135}, "pine": {"per": 0.016, "size": [0.25, 0.85], "holds": 0.85}, "spire": false, "bush": {"per": 0.015}, "dry bush": {"per": 0.03}, "log": {"per": 0.005}, "stump": {"per": 0.004}, "bamboo": false, "blossom": false, "leafy": false},
+		"put": _stones(),
 		"with": [
 			{"add": "lake", "at": POND, "radius": POND_R, "deep": 1.6, "level": -30.6},
 			{"add": "river", "through": BROOK, "wide": 2.6, "deep": 0.55, "wander": 1.5, "step": 0.9, "source": 0.6, "ends": -30.7},
@@ -35,6 +36,18 @@ static func order() -> Dictionary:
 			{"add": "flat", "at": Vector2(PRIVY.x, PRIVY.z), "size": Vector2(5, 5), "level": FLOOR, "trodden": 0.5},
 			{"add": "road", "kind": "track", "through": TRACK, "find": false, "wide": 3.4, "ends": [FLOOR, GATE_Y], "bridge": "wood", "edge": "", "beside": false, "steep": 0.2, "walls": 3.4},
 		]}
+
+
+## The stones in the crack: one that came down and jammed (the ivy hangs off it), and what's fallen in along the foot of the walls.
+static func _stones() -> Dictionary:
+	var out := {"boulder": [{"at": Vector2(-206.2, -36.0), "size": 3.6, "turn": 0.4, "up": 6.6, "snow": 0.5, "moss": 0.5}, {"at": Vector2(-201.6, -30.6), "size": 0.9, "turn": 2.0, "snow": 0.2, "moss": 0.5}, {"at": Vector2(-201.2, -41.6), "size": 1.2, "turn": 4.0, "snow": 0.2, "moss": 0.5}], "crag": []}
+	var r := RandomNumberGenerator.new(); r.seed = 4
+	for i in range(CRACK, TRACK.size() - 1):
+		var a: Vector2 = TRACK[i]; var b: Vector2 = TRACK[i + 1]; var side := (b - a).normalized().orthogonal()
+		for k in 5:
+			var t := (k + r.randf()) / 5.0; var way := -1.0 if (k + i) % 2 else 1.0; var tall := r.randf() < 0.35; var s := r.randf_range(0.55, 0.95) if tall else r.randf_range(0.5, 1.15)
+			out["crag" if tall else "boulder"].append({"at": a.lerp(b, t) + side * way * ((3.3 if tall else 2.7) + s * 0.9), "size": s, "turn": r.randf() * TAU, "moss": 0.2})
+	return out
 
 
 ## The land, worked out once.
@@ -85,6 +98,10 @@ static func _meets(p: Vector2) -> Vector2:
 	if p.x < -234.0 or not _old.is_valid(): return Vector2.ZERO
 	var y: float = _old.call(maxf(p.x, -219.9), p.y); var t := _to_line(p, TRACK); var share := smoothstep(-234.0, -221.0, p.x) * smoothstep(8.0, 13.0, t.x); var mouth := smoothstep(0.90, 0.985, t.y)
 	return Vector2(y + lerpf(0.05, -1.6, smoothstep(-220.0, -215.5, p.x)), maxf(share, mouth))
+
+
+## The doorstep, on the bog side: nothing old gets planted in the way in.
+static func doorstep(p: Vector2) -> bool: return Rect2(-216, -46, 27, 17).has_point(p)
 
 
 ## The old land's half of that: how high it is once there's a way through (Valley.shape asks).

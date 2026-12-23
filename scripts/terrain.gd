@@ -22,6 +22,7 @@ const VALLEY_Y := -21.0
 
 
 const GLACIER_TARN := preload("res://scripts/glacier_tarn.gd")
+const STUMP_WOOD := preload("res://scripts/world/stump_wood.gd")
 
 const RENDER_CELL := 60.0
 # Preserve the full render samples for shoreline fitting and keep terrain
@@ -586,12 +587,12 @@ func _plant() -> void:
 	# Filter after sampling to keep all unrelated placements on the same RNG stream.
 	var keep := func(at: Vector3) -> bool:
 		var p := Vector2(at.x, at.z)
-		return not MedusaShrine.AREA.has_point(p) and MedusaShrine.trail_at(p).x >= 3.4 and not HoneyBog.wetland_planting(at.x, at.z) and GLACIER_TARN.LOWER_WALK.distance(p)>=1.65
+		return not MedusaShrine.AREA.has_point(p) and MedusaShrine.trail_at(p).x >= 3.4 and not HoneyBog.wetland_planting(at.x, at.z) and GLACIER_TARN.LOWER_WALK.distance(p)>=1.65 and not STUMP_WOOD.doorstep(p)
 	bush_xf = bush_xf.filter(func(xf: Transform3D) -> bool: return keep.call(xf.origin))
 	rock_xf = rock_xf.filter(func(xf: Transform3D) -> bool: return keep.call(xf.origin))
 	for key in more:
 		more[key] = more[key].filter(func(entry: Array) -> bool: return keep.call(entry[2]))
-	pine_xf = pine_xf.filter(func(xf: Transform3D) -> bool: return not HoneyBog.wetland_planting(xf.origin.x, xf.origin.z))
+	pine_xf = pine_xf.filter(func(xf: Transform3D) -> bool: return not HoneyBog.wetland_planting(xf.origin.x, xf.origin.z) and not STUMP_WOOD.doorstep(Vector2(xf.origin.x, xf.origin.z)))
 	var jade_surface := visual_surface_vertices()
 	var kit_pine := pine_kit()
 	if not kit_pine.is_empty():

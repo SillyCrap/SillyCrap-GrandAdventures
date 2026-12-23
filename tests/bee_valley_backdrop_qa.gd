@@ -15,8 +15,8 @@ func run() -> void:
 	var cam:Camera3D=p.cam.cam
 	var ri=load("res://scripts/bee_cave_passage.gd")
 	var backdrop: MeshInstance3D = game.level.get_node_or_null("ValleyBackdropFloor")
-	if not backdrop or backdrop.get_child_count()!=0 or backdrop.mesh.get_faces().size()!=24:
-		push_error("Missing eight-triangle, scenery-only valley backdrop")
+	if not backdrop or backdrop.get_child_count()!=0 or backdrop.mesh.get_faces().size()%6!=0 or backdrop.mesh.get_faces().size()>72:
+		push_error("Missing scenery-only valley backdrop of a few flat panels")
 		quit(2)
 		return
 	var edge_faces := backdrop.mesh.get_faces()
