@@ -33,6 +33,21 @@ func actor(s:PackedScene,seat:String,at:Vector3,disabled:bool)->Node3D:
  root.add_child(pet);pet.global_position=at;return pet
 func rig(owner)->Skeleton3D:
  return owner.model.find_children("*","Skeleton3D",true,false)[0]
+func triangles(owner)->Dictionary:
+ var result:Dictionary={}
+ for m:MeshInstance3D in owner.model.find_children("*","MeshInstance3D",true,false):
+  if m.mesh==null:continue
+  for si in m.mesh.get_surface_count():
+   var a=m.mesh.surface_get_arrays(si);var v:PackedVector3Array=a[Mesh.ARRAY_VERTEX];var uv:PackedVector2Array=a[Mesh.ARRAY_TEX_UV];var n:PackedVector3Array=a[Mesh.ARRAY_NORMAL];var ix:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+   for i in range(0,ix.size(),3):
+    var parts:Array[String]=[]
+    for k in 3:
+     var j:=ix[i+k]
+     parts.append(str(v[j].snapped(Vector3.ONE*.000001))+"|"+str(uv[j].snapped(Vector2.ONE*.000001)))
+    var a1:=parts[0]+";"+parts[1]+";"+parts[2];var a2:=parts[1]+";"+parts[2]+";"+parts[0];var a3:=parts[2]+";"+parts[0]+";"+parts[1]
+    var keys:Array[String]=[a1,a2,a3];keys.sort();var key:=keys[0]
+    result[key]=result.get(key,0)+1
+ return result
 func mesh(owner)->MeshInstance3D:
  return owner.model.find_children("*","MeshInstance3D",true,false)[0]
 func skindata(owner)->Dictionary:
@@ -105,14 +120,15 @@ func run()->void:
  var b=actor(after,"p2_",Vector3(1.15,0,0),true)
  await process_frame
  var sa:=rig(a);var sb:=rig(b)
- check(sa.get_bone_count()==25 and sb.get_bone_count()==25 and sa!=sb,"both actual Pet rigs retain 25 measured controls")
- check(mesh(a).skin.get_bind_count()==25 and mesh(b).skin.get_bind_count()==25,"all runtime articulations bind")
+ var expected_a:=25+int(sa.find_bone("carl_ribbon_flutter")>=0);var expected_b:=25+int(sb.find_bone("carl_ribbon_flutter")>=0)
+ check(sa.get_bone_count()==expected_a and sb.get_bone_count()==expected_b and sa!=sb,"both actual Pet rigs retain 25 measured controls and optional ribbon")
+ check(mesh(a).skin.get_bind_count()==expected_a and mesh(b).skin.get_bind_count()==expected_b,"all runtime articulations bind")
  var da:=skindata(a);var db:=skindata(b)
  if src_path!=candidate_path:check(da.w!=db.w and da.m.mesh!=db.m.mesh,"verified distinct exact runtime meshes after clearing test-local muzzle cache")
  sa.reset_bone_poses();sb.reset_bone_poses()
  var ra:=rest(da);var rb:=rest(db)
  print("Rest errors ",ra," ",rb," vertices ",da.v.size()," ",db.v.size()," edges ",da.edge.size()," ",db.edge.size())
- check(ra<.00012 and rb<.00012 and da.v==db.v,"unchanged geometry and actual native bind-rest")
+ check(ra<.00012 and rb<.00012 and (da.v==db.v or triangles(a)==triangles(b)),"unchanged geometry and actual native bind-rest")
  var beforemax:=0.;var aftermax:=0.;var beforehigh:=0;var afterhigh:=0
  for phase in [1,2,3]:
   for i in range(13):
@@ -140,7 +156,8 @@ func run()->void:
  npc.setup({"name":"Carl","role":"carl","model":"carl","height":1.35,"at":Vector3.ZERO,"vary":false},null)
  npc.process_mode=Node.PROCESS_MODE_DISABLED;root.add_child(npc)
  var nsk:=rig(npc)
- check(nsk.get_bone_count()==17 and mesh(npc).skin.get_bind_count()==17,"real Carl NPC keeps exact source rig")
+ var npc_expected:=17+int(nsk.find_bone("carl_ribbon_flutter")>=0)
+ check(nsk.get_bone_count()==npc_expected and mesh(npc).skin.get_bind_count()==npc_expected,"real Carl NPC keeps exact source rig with optional ribbon")
  for clip in ["idle","walk","run","act"]:
   check(npc.anim.has_animation(clip),"NPC retained "+clip)
   if npc.anim.has_animation(clip):

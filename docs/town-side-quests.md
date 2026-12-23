@@ -92,3 +92,5 @@ Medusa’s quests are the entry point to Tarot progression. Upon completing a de
 
 
 **Owner reaffirmed Dec 23:** city/town quests and dungeons should grow from the settlement's dedicated character or creature culture. Use the established associations in the [Design Bible](DESIGN_BIBLE.md#owner-direction--character-dedicated-settlements-dec-23-2026-cst); all new quest story/loot proposals remain concepts unless approved.
+
+**Jade Valley anchor concept (owner Dec 23 06:05 CST):** future story mayor; route any mayor-centered proposed errands through the eventual approved characterization. Existing generic Mayor Ping does not establish final character identity or canon quest.

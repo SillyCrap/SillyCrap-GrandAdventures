@@ -52,13 +52,13 @@ func run() -> void:
 	var other = q._carl_jump
 	if not check(rig!=null and other!=null and rig!=other and rig._limbs.size()==4,"rig missing or shared"):return
 	var sk: Skeleton3D = rig.get_skeleton()
-	for bone in ["frontcarpus.L","frontcarpus.R","backhock.L","backhock.R","frontfetlock.L","frontfetlock.R","backfetlock.L","backfetlock.R","carl_jaw","carl_tail_mid","carl_tail_tip"]:
+	for bone in ["frontcarpus.L","frontcarpus.R","backhock.L","backhock.R","frontfetlock.L","frontfetlock.R","backfetlock.L","backfetlock.R","carl_jaw","carl_tail_mid","carl_tail_tip","carl_ribbon_flutter"]:
 		if not check(sk.find_bone(bone)>=0,"missing named anatomical control: "+bone):return
-	if not check(sk.get_bone_count()==25,"unexpected duplicated or missing pivot"):return
+	if not check(sk.get_bone_count()==26,"unexpected duplicated or missing pivot"):return
 	var meshes: Array[Node] = p.model.find_children("*","MeshInstance3D",true,false)
 	var bound_hooves := false
 	for mesh in meshes:
-		if mesh.skin and mesh.skin.get_bind_count()>=25:
+		if mesh.skin and mesh.skin.get_bind_count()>=26:
 			bound_hooves = true
 	if not check(bound_hooves,"new joints not in skin"):return
 	# Exercise both new clips through the normal playable entry point, then
@@ -116,3 +116,4 @@ func run() -> void:
 	if not check(rig.phase==0 and p.model.position.is_equal_approx(rig.body_home),"respawn kept visual offset"):return
 	print("CARL_JUMP_OK bones=",sk.get_bone_count()," apex=",apex," pitch=",most_flip," hind_plant=",planted," short_tap=",tap_flip," short_tap_plant=",tap_plant)
 	quit()
+

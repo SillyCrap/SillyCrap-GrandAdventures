@@ -45,3 +45,8 @@ Update this file when the owner adds or corrects a character trait, name, role o
 
 ### Owner art direction — Dec 23, 2026: independent character assets
 Start separating actual modeled accessories/body parts wherever this improves animation and future outfits; mirror damaged anatomical counterparts only where necessary. Preserve distinctive asymmetric details, real art, joints, textures, and creature-specific movements. Reconstruct covered contact surfaces if an accessory is intended to be completely removable; do not sever continuous living meshes arbitrarily. The first checked batch and residual fused parts are tracked in [rig ledger](roster-rig-readiness.md#character-part-separation--first-audited-batch) and [topology inventory](character-part-inventory.json).
+
+### Owner animation quality sequence — Dec 23 05:56–05:58 CST
+Independently extract actual fused anatomy/props, reconstruct hidden geometry and correctly articulate rather than only name the existing materials; mirror actual damage only. Then refine unique character-specific walks and idles, then face animation for every character, including eyes, brows/blinks, mouth/beak, tongue, speech and distinct expressions. Native visual plus actual movement checks required. Keep character-dedicated world identities aligned with the Design Bible.
+
+**Concept, 06:05 CST:** owner suggested Jade Valley's dedicated character be the future mayor from the story. Existing `Mayor Ping` generic ram NPC code is not an approved final design. Name/species/appearance/personality/story beats are still open until approved.

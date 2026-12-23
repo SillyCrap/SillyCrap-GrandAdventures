@@ -1,20 +1,20 @@
 {
-  "snapshot": "a80a6e1c1962d3a147f7fa69f2b5d3a113b4f5aa",
+  "snapshot": "2b181688cbaf3ed71010e7df4c427f332acf7d32",
   "candidate_changes": {
-    "assets/models/stiffles.glb": "e372feb198cfd53718d084f5de3d5e63d6763c4d",
-    "assets/models/folk/casey_overdrive.glb": "8f297afd2a04a5c550d6b8550fadaee3ece1e833",
-    "assets/models/props/mine_bee_rigged.glb": "0479a5103a16adf656a5e5ee0ffb1ee93626e299"
+    "assets/models/stiffles.glb": "cfee3af93a42cda5a64cda512517c203f68c048a",
+    "assets/models/folk/carl.glb": "7c02d23f1048c0cb62d31c8440a344c548db22ab",
+    "assets/models/folk/ram.glb": "0c5aeca6c2e0497c1c220186d111f9b71c975236"
   },
   "definition": "Source-space signed \u00b125 degree XYZ axis rotation of each existing joint subtree about inverse-bind pivot; unique original indexed edges >0.8% of largest weighted primitive span; high strain >1.6x. No gameplay, cloth collision or anatomical range certification. Static sculpture exempt; procedural actors rely on separate native role tests. Counts summed over all six poses, not unique persistent defects. Do not compare directly to earlier differently scoped tests.",
   "results": {
     "assets/models/stiffles.glb": {
-      "sha": "e372feb198cfd53718d084f5de3d5e63d6763c4d",
+      "sha": "cfee3af93a42cda5a64cda512517c203f68c048a",
       "status": "screened",
       "weighted_source_span_m": 1.9009528160095215,
       "min_edge_m": 0.015207622528076172,
-      "indexed_edges": 24733,
+      "indexed_edges": 24860,
       "joint_probes": 186,
-      "summed_high_edges": 3790,
+      "summed_high_edges": 3678,
       "max_ratio": 6.0769453048706055,
       "worst_by_count": [
         {
@@ -98,19 +98,19 @@
           "worst_pose": "X:-25"
         },
         "0:tongue": {
-          "summed_high_edges": 129,
-          "peak_ratio": 5.723313,
-          "worst_pose": "X:-25"
+          "summed_high_edges": 74,
+          "peak_ratio": 3.757014,
+          "worst_pose": "Y:+25"
         },
         "0:tongue_2": {
-          "summed_high_edges": 59,
-          "peak_ratio": 3.932747,
-          "worst_pose": "X:-25"
+          "summed_high_edges": 17,
+          "peak_ratio": 2.64822,
+          "worst_pose": "X:+25"
         },
         "0:tongue_3": {
-          "summed_high_edges": 15,
-          "peak_ratio": 2.747688,
-          "worst_pose": "Z:+25"
+          "summed_high_edges": 0,
+          "peak_ratio": 1.471709,
+          "worst_pose": "X:-25"
         },
         "0:bell": {
           "summed_high_edges": 73,
@@ -619,12 +619,12 @@
       }
     },
     "assets/models/folk/carl.glb": {
-      "sha": "eceb80ecd96eb4df57497e0fd2ddb76b61c6ac16",
+      "sha": "7c02d23f1048c0cb62d31c8440a344c548db22ab",
       "status": "screened",
       "weighted_source_span_m": 1.331118106842041,
       "min_edge_m": 0.010648944854736329,
       "indexed_edges": 12624,
-      "joint_probes": 102,
+      "joint_probes": 108,
       "summed_high_edges": 846,
       "max_ratio": 2.8895976543426514,
       "worst_by_count": [
@@ -762,6 +762,11 @@
           "summed_high_edges": 0,
           "peak_ratio": 1.314692,
           "worst_pose": "X:-25"
+        },
+        "0:carl_ribbon_flutter": {
+          "summed_high_edges": 0,
+          "peak_ratio": 1.329785,
+          "worst_pose": "Z:+25"
         }
       }
     },
@@ -3721,50 +3726,20 @@
       }
     },
     "assets/models/folk/ram.glb": {
-      "sha": "009aeb7bf9df2e63acf4d835fcf3c27f63c0fcfb",
+      "sha": "0c5aeca6c2e0497c1c220186d111f9b71c975236",
       "status": "screened",
       "weighted_source_span_m": 0.9999999403953552,
       "min_edge_m": 0.007999999523162842,
-      "indexed_edges": 17239,
+      "indexed_edges": 17250,
       "joint_probes": 138,
-      "summed_high_edges": 485,
-      "max_ratio": 2.899031639099121,
+      "summed_high_edges": 229,
+      "max_ratio": 2.7839696407318115,
       "worst_by_count": [
         {
           "joint": "0:upperarm.R",
           "peak_ratio": 2.6009581089019775,
           "summed_high_edges": 81,
           "worst_pose": "Z:+25"
-        },
-        {
-          "joint": "0:hand_chime.L",
-          "peak_ratio": 2.899031639099121,
-          "summed_high_edges": 77,
-          "worst_pose": "Z:-25"
-        },
-        {
-          "joint": "0:chest",
-          "peak_ratio": 2.276027202606201,
-          "summed_high_edges": 58,
-          "worst_pose": "Z:-25"
-        },
-        {
-          "joint": "0:upperarm.L",
-          "peak_ratio": 2.483654260635376,
-          "summed_high_edges": 52,
-          "worst_pose": "X:-25"
-        },
-        {
-          "joint": "0:spine",
-          "peak_ratio": 2.1370010375976562,
-          "summed_high_edges": 46,
-          "worst_pose": "Z:-25"
-        },
-        {
-          "joint": "0:chime.hang",
-          "peak_ratio": 2.40588641166687,
-          "summed_high_edges": 43,
-          "worst_pose": "Z:-25"
         },
         {
           "joint": "0:forearm.R",
@@ -3775,8 +3750,38 @@
         {
           "joint": "0:thigh.L",
           "peak_ratio": 1.9625756740570068,
-          "summed_high_edges": 27,
+          "summed_high_edges": 19,
           "worst_pose": "X:-25"
+        },
+        {
+          "joint": "0:shin.R",
+          "peak_ratio": 2.1325414180755615,
+          "summed_high_edges": 17,
+          "worst_pose": "Z:-25"
+        },
+        {
+          "joint": "0:upperarm.L",
+          "peak_ratio": 2.483654260635376,
+          "summed_high_edges": 15,
+          "worst_pose": "X:+25"
+        },
+        {
+          "joint": "0:chest",
+          "peak_ratio": 2.276027202606201,
+          "summed_high_edges": 14,
+          "worst_pose": "X:+25"
+        },
+        {
+          "joint": "0:jaw",
+          "peak_ratio": 2.7839696407318115,
+          "summed_high_edges": 12,
+          "worst_pose": "Y:+25"
+        },
+        {
+          "joint": "0:spine",
+          "peak_ratio": 2.1370010375976562,
+          "summed_high_edges": 10,
+          "worst_pose": "X:+25"
         }
       ],
       "all_joints": {
@@ -3791,14 +3796,14 @@
           "worst_pose": "Z:+25"
         },
         "0:spine": {
-          "summed_high_edges": 46,
+          "summed_high_edges": 10,
           "peak_ratio": 2.137001,
-          "worst_pose": "Z:-25"
+          "worst_pose": "X:+25"
         },
         "0:chest": {
-          "summed_high_edges": 58,
+          "summed_high_edges": 14,
           "peak_ratio": 2.276027,
-          "worst_pose": "Z:-25"
+          "worst_pose": "X:+25"
         },
         "0:head": {
           "summed_high_edges": 5,
@@ -3806,14 +3811,14 @@
           "worst_pose": "X:+25"
         },
         "0:upperarm.L": {
-          "summed_high_edges": 52,
+          "summed_high_edges": 15,
           "peak_ratio": 2.483654,
-          "worst_pose": "X:-25"
+          "worst_pose": "X:+25"
         },
         "0:forearm.L": {
-          "summed_high_edges": 12,
-          "peak_ratio": 2.111972,
-          "worst_pose": "X:-25"
+          "summed_high_edges": 0,
+          "peak_ratio": 1.517147,
+          "worst_pose": "Y:-25"
         },
         "0:upperarm.R": {
           "summed_high_edges": 81,
@@ -3826,7 +3831,7 @@
           "worst_pose": "Y:-25"
         },
         "0:thigh.L": {
-          "summed_high_edges": 27,
+          "summed_high_edges": 19,
           "peak_ratio": 1.962576,
           "worst_pose": "X:-25"
         },
@@ -3837,8 +3842,8 @@
         },
         "0:foot.L": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.245423,
-          "worst_pose": "X:+25"
+          "peak_ratio": 1.011293,
+          "worst_pose": "Z:-25"
         },
         "0:thigh.R": {
           "summed_high_edges": 1,
@@ -3886,13 +3891,13 @@
           "worst_pose": "Z:-25"
         },
         "0:hand_chime.L": {
-          "summed_high_edges": 77,
-          "peak_ratio": 2.899032,
-          "worst_pose": "Z:-25"
+          "summed_high_edges": 0,
+          "peak_ratio": 1.408834,
+          "worst_pose": "X:+25"
         },
         "0:chime.hang": {
-          "summed_high_edges": 43,
-          "peak_ratio": 2.405886,
+          "summed_high_edges": 1,
+          "peak_ratio": 1.620761,
           "worst_pose": "Z:-25"
         }
       }

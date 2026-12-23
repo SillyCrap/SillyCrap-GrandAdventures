@@ -115,3 +115,5 @@ come back at, off the narrow part of the road. A place isn't finished until you 
 
 
 **Owner reaffirmed Dec 23 (06:04 CST):** each town/city should be dedicated to a character or character-led community. Use the known assignments and open questions in [Design Bible](DESIGN_BIBLE.md#owner-direction--character-dedicated-settlements-dec-23-2026-cst) when placing buildings, inhabitants, gags and quests. Do not invent unconfirmed anchors or silently change the route to impose uniformity.
+
+**Concept, Dec 23 06:05 CST:** proposed dedicated anchor for Jade Valley = the future story mayor (not a finalized cast design). Old generic Mayor Ping NPC is not the completed story character. Keep city civic architecture and populated streets compatible without committing unapproved story/dungeon choices.
