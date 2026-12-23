@@ -1,0 +1,60 @@
+{
+  "name": "Honey Bog copper honey-brew still",
+  "scope": "Original fantasy scenery, nonfunctional; manual placement only",
+  "fit": "keep",
+  "coordinate_system": "Godot meters, Y up; ground asset origin at floor center; seat entire assembled prop on a level deck, platform or floor; do not auto-fit or stretch",
+  "origin": {
+    "artwork": "Original project-owned authored geometry and procedural PBR textures; no external scans, images or embedded references.",
+    "toolchain": "Blender 4.3.2, generated maps via Python with NumPy and Pillow; no external textures.",
+    "source_scripts_sha256": {
+      "make_still.py": "cae5a849e41911763c1a60b7c547a5162aa91970e9364a4d90e77e1e2a6fe844",
+      "maps.py": "adc5b938fd2a8d41c513475a2376bb50802f79686c49ab711957c3a2dc51b184",
+      "render.gd": "97d18a4d222fd81e5b6cf192e4518883d363103c5d70f4e3787ee9dfebe60bfc",
+      "project.godot": "30528926d66a1ee81c2d0e89b522328a1a1e019f868adecae20f73a7c91ad8d1"
+    }
+  },
+  "artifacts": {
+    "assets/shared/world_detail/bog_props/honey_brew_still.glb": {
+      "git_blob": "2a3ffeb7e317e48433d190233f2f1a4490ab2a0f",
+      "sha256": "8b768393fe9610cf4a0e63cf65e4e04e4e80ee9f877a820ff8162c0c7dc634a8",
+      "bytes": 6305280
+    },
+    "tools/art/honey_brew_still_source/honey_brew_still_master.blend": {
+      "git_blob": "ae4c21e7258c1cdae7be891677d883ce0fadee64",
+      "sha256": "41604625716a649e149ab6b10741e41fb4db3a19825e751ead474636dc597399",
+      "bytes": 6561420
+    }
+  },
+  "native_review": {
+    "godot": "4.8 stable, OpenGL Compatibility / Mesa, isolated scenery visual fixture",
+    "dimensions_m": [
+      1.682966,
+      1.274132,
+      0.934029
+    ],
+    "floor_y_min_m": -0.000949,
+    "named_mesh_parts": [
+      "Hammered_Copper_Vessel_and_Seam_Bands",
+      "Sealed_Cloud_Dragon_Ornamental_Fitting",
+      "Four_Foot_Timber_Cradle",
+      "Celadon_Jar_with_Flared_Rim"
+    ],
+    "triangles": 58032,
+    "materials": 4,
+    "maps": "12 original 1024 px albedo/normal/roughness source maps; Blender exporter combines metallic/roughness as appropriate; actual texture bindings verified",
+    "views": [
+      "front three-quarter",
+      "rear three-quarter",
+      "raised front three-quarter",
+      "fitting detail"
+    ],
+    "limits": "Not placed in Main; no interactions, colliders, mobile performance or release claims"
+  },
+  "rebuild": [
+    "Create an isolated work directory with a shots subdirectory.",
+    "Copy make_still.py, maps.py, project.godot and render.gd there (keep the repository source directory ignored by Godot).",
+    "python3 maps.py \"$PWD\"",
+    "blender -b -t 2 -P make_still.py -- \"$PWD\"",
+    "godot --path \"$PWD\" --rendering-method gl_compatibility --audio-driver Dummy --script render.gd -- \"$PWD/honey_brew_still.glb\" \"$PWD/shots\""
+  ]
+}
