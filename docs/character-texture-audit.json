@@ -49,9 +49,9 @@
           "mode": "RGB",
           "sha256": "5f29521a9012393a35a1a066b9149e76c71c87707b38466a9c5ceef9a4bf0ce9",
           "mean_rgb": [
-            255.0,
+            255,
             201.24,
-            255.0
+            255
           ],
           "alpha_range": [
             255,
@@ -236,7 +236,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         },
@@ -380,7 +380,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         },
@@ -468,7 +468,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         },
@@ -556,7 +556,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         },
@@ -610,7 +610,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         },
@@ -724,7 +724,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         },
@@ -808,7 +808,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         },
@@ -896,9 +896,9 @@
           "mode": "RGB",
           "sha256": "f0df8da2b9ac48d37f0e9975d0766f7ac508306e1c8b60d137d98fe57393c17f",
           "mean_rgb": [
-            255.0,
+            255,
             202.2,
-            255.0
+            255
           ],
           "alpha_range": [
             255,
@@ -993,7 +993,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         },
@@ -1191,7 +1191,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         }
@@ -1249,9 +1249,9 @@
           "mode": "RGB",
           "sha256": "836cea4cacb20a44b59724f438d8470d3250d998003ea05a3138e58ae49a4071",
           "mean_rgb": [
-            255.0,
+            255,
             201.9,
-            255.0
+            255
           ],
           "alpha_range": [
             255,
@@ -1310,7 +1310,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         }
@@ -1368,9 +1368,9 @@
           "mode": "RGB",
           "sha256": "425179119d7b1a7fe1c019122df91bffea79e4dd0d708af378853430a80cb4fe",
           "mean_rgb": [
-            255.0,
+            255,
             203.12,
-            255.0
+            255
           ],
           "alpha_range": [
             255,
@@ -1429,7 +1429,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         },
@@ -1483,7 +1483,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         }
@@ -1541,9 +1541,9 @@
           "mode": "RGB",
           "sha256": "1c04a879cde14c12499f6c05fa0d933ec5b1d9319bfbc432fabffc88c1b86ccf",
           "mean_rgb": [
-            255.0,
+            255,
             203.77,
-            255.0
+            255
           ],
           "alpha_range": [
             255,
@@ -1602,7 +1602,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         }
@@ -1660,9 +1660,9 @@
           "mode": "RGB",
           "sha256": "f1186c4911283d4c5d776fa47cf1ebd05df4ebb200beb6a711d8c690d987069e",
           "mean_rgb": [
-            255.0,
+            255,
             192.41,
-            255.0
+            255
           ],
           "alpha_range": [
             255,
@@ -1721,7 +1721,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         }
@@ -1779,9 +1779,9 @@
           "mode": "RGB",
           "sha256": "f1186c4911283d4c5d776fa47cf1ebd05df4ebb200beb6a711d8c690d987069e",
           "mean_rgb": [
-            255.0,
+            255,
             192.41,
-            255.0
+            255
           ],
           "alpha_range": [
             255,
@@ -1833,9 +1833,9 @@
           "mode": "RGB",
           "sha256": "497bb299664c00c65ef12662e7ad0c63fb01cb5b7444a6101587c5ff5064247a",
           "mean_rgb": [
-            255.0,
+            255,
             220.46,
-            0.0
+            0
           ],
           "alpha_range": [
             255,
@@ -1912,7 +1912,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         },
@@ -1920,42 +1920,42 @@
           "mesh": 0,
           "primitive": 1,
           "material": 3,
-          "name": "Casey \u00b7 right foreleg and hoof",
+          "name": "Casey · right foreleg and hoof",
           "bindings": {
             "albedo": {
               "image": 4,
               "uv_set": 0,
               "uv_min": [
-                0.0,
-                0.0
+                0,
+                0
               ],
               "uv_max": [
-                1.0,
-                1.0
+                1,
+                1
               ]
             },
             "metallic_roughness": {
               "image": 5,
               "uv_set": 0,
               "uv_min": [
-                0.0,
-                0.0
+                0,
+                0
               ],
               "uv_max": [
-                1.0,
-                1.0
+                1,
+                1
               ]
             },
             "normal": {
               "image": 6,
               "uv_set": 0,
               "uv_min": [
-                0.0,
-                0.0
+                0,
+                0
               ],
               "uv_max": [
-                1.0,
-                1.0
+                1,
+                1
               ]
             }
           },
@@ -1993,9 +1993,9 @@
             0.81,
             0.78,
             0.73,
-            1.0
+            1
           ],
-          "metallic": 0.0,
+          "metallic": 0,
           "roughness": 0.94,
           "alpha": "OPAQUE",
           "double_sided": true
@@ -2025,7 +2025,7 @@
             1,
             1
           ],
-          "metallic": 0.0,
+          "metallic": 0,
           "roughness": 0.89,
           "alpha": "OPAQUE",
           "double_sided": true
@@ -2080,7 +2080,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         }
@@ -2138,9 +2138,9 @@
           "mode": "RGB",
           "sha256": "5d27d9e0c0f3f7922887e8528c2af931b5bcb5ac11175f2b9d7f80c9b54385f6",
           "mean_rgb": [
-            255.0,
+            255,
             175.8,
-            255.0
+            255
           ],
           "alpha_range": [
             255,
@@ -2199,7 +2199,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         }
@@ -2258,9 +2258,9 @@
           "mode": "RGB",
           "sha256": "5d27d9e0c0f3f7922887e8528c2af931b5bcb5ac11175f2b9d7f80c9b54385f6",
           "mean_rgb": [
-            255.0,
+            255,
             175.8,
-            255.0
+            255
           ],
           "alpha_range": [
             255,
@@ -2319,7 +2319,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         },
@@ -2373,7 +2373,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         }
@@ -2432,9 +2432,9 @@
           "mode": "RGB",
           "sha256": "02eaabaa0d767c3cde9fd13bd2f331ec97df2e9108d27e5272213914ffe0f767",
           "mean_rgb": [
-            255.0,
+            255,
             172.29,
-            255.0
+            255
           ],
           "alpha_range": [
             255,
@@ -2493,7 +2493,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         },
@@ -2547,7 +2547,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         }
@@ -2605,9 +2605,9 @@
           "mode": "RGB",
           "sha256": "32fd6892fb8c733824d57f5818701c5c056c7cd068655a349b319804d4b24017",
           "mean_rgb": [
-            255.0,
+            255,
             201.23,
-            255.0
+            255
           ],
           "alpha_range": [
             255,
@@ -2666,7 +2666,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         }
@@ -2724,9 +2724,9 @@
           "mode": "RGB",
           "sha256": "69078c4bd7a703b8b7187930dcda19eb10161d41f27975ad11a68ffd95ece0f3",
           "mean_rgb": [
-            255.0,
+            255,
             140.91,
-            255.0
+            255
           ],
           "alpha_range": [
             255,
@@ -2785,7 +2785,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         },
@@ -2839,7 +2839,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         },
@@ -2893,7 +2893,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         },
@@ -2947,7 +2947,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         }
@@ -3005,9 +3005,9 @@
           "mode": "RGB",
           "sha256": "61507a4c58ba2215ea73c1021fbe077d1b6e75367e7bb0643432da5ccc0525e0",
           "mean_rgb": [
-            255.0,
+            255,
             191.62,
-            255.0
+            255
           ],
           "alpha_range": [
             255,
@@ -3066,7 +3066,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         }
@@ -3124,9 +3124,9 @@
           "mode": "RGB",
           "sha256": "cfc9c74f3f70b589fa7960d0022645f8381bd87d41071a57a9c4b2e1053fc9bc",
           "mean_rgb": [
-            255.0,
-            193.0,
-            255.0
+            255,
+            193,
+            255
           ],
           "alpha_range": [
             255,
@@ -3185,7 +3185,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         }
@@ -3243,9 +3243,9 @@
           "mode": "RGB",
           "sha256": "88ba59f48c25184ec39ffa222218f885751bd5cbe455d853cad165dcfb97d9c8",
           "mean_rgb": [
-            255.0,
+            255,
             191.99,
-            255.0
+            255
           ],
           "alpha_range": [
             255,
@@ -3304,7 +3304,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         }
@@ -3362,9 +3362,9 @@
           "mode": "RGB",
           "sha256": "b72ca118738498b6deca4aa9bbcb4cfa5fafd76776b828c24f55c0f61bdc18ae",
           "mean_rgb": [
-            255.0,
+            255,
             192.14,
-            255.0
+            255
           ],
           "alpha_range": [
             255,
@@ -3423,7 +3423,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         },
@@ -3477,7 +3477,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         },
@@ -3531,7 +3531,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         },
@@ -3585,7 +3585,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         }
@@ -3643,9 +3643,9 @@
           "mode": "RGB",
           "sha256": "e6e583ab5575a33e6f5ef8d673219355827113998cb5de875f9972734097c5c4",
           "mean_rgb": [
-            255.0,
+            255,
             192.13,
-            255.0
+            255
           ],
           "alpha_range": [
             255,
@@ -3704,7 +3704,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         }
@@ -3762,9 +3762,9 @@
           "mode": "RGB",
           "sha256": "51fda7e4c91d67be8fbe8c0353080dde3f87ab63c3cfa81f7e9c701e24cbbc46",
           "mean_rgb": [
-            255.0,
+            255,
             192.26,
-            255.0
+            255
           ],
           "alpha_range": [
             255,
@@ -3823,7 +3823,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         }
@@ -3881,9 +3881,9 @@
           "mode": "RGB",
           "sha256": "57128612944a3d8d1d89389e8bc7dc87fa14b85ba152dae25cd880ea028b07bf",
           "mean_rgb": [
-            255.0,
+            255,
             188.4,
-            255.0
+            255
           ],
           "alpha_range": [
             255,
@@ -3942,7 +3942,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         }
@@ -4000,9 +4000,9 @@
           "mode": "RGB",
           "sha256": "d1bbdd900999aca43bd665d3670b7c775c4626f83f4c5345011537330f829208",
           "mean_rgb": [
-            255.0,
+            255,
             203.05,
-            255.0
+            255
           ],
           "alpha_range": [
             255,
@@ -4061,7 +4061,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         },
@@ -4115,7 +4115,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         },
@@ -4169,7 +4169,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         }
@@ -4227,9 +4227,9 @@
           "mode": "RGB",
           "sha256": "a8835834657354fabb1e914d638bf9af7126556331522357785196595337045e",
           "mean_rgb": [
-            255.0,
+            255,
             192.51,
-            255.0
+            255
           ],
           "alpha_range": [
             255,
@@ -4288,7 +4288,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         }
@@ -4346,9 +4346,9 @@
           "mode": "RGB",
           "sha256": "304759b4911ee977b890189bb8083b2f58dfa7c4a544920fe516cfecd5b1e3a5",
           "mean_rgb": [
-            255.0,
+            255,
             176.54,
-            255.0
+            255
           ],
           "alpha_range": [
             255,
@@ -4407,7 +4407,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         }
@@ -4465,9 +4465,9 @@
           "mode": "RGB",
           "sha256": "304759b4911ee977b890189bb8083b2f58dfa7c4a544920fe516cfecd5b1e3a5",
           "mean_rgb": [
-            255.0,
+            255,
             176.54,
-            255.0
+            255
           ],
           "alpha_range": [
             255,
@@ -4526,7 +4526,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         }
@@ -4584,9 +4584,9 @@
           "mode": "RGB",
           "sha256": "70beefa51b894dc2db523af670d5cec4a7d30248a7037ec93ccc2ca0a1d005d6",
           "mean_rgb": [
-            255.0,
+            255,
             160.94,
-            255.0
+            255
           ],
           "alpha_range": [
             255,
@@ -4605,36 +4605,36 @@
               "image": 1,
               "uv_set": 0,
               "uv_min": [
-                0.0,
-                0.0
+                0,
+                0
               ],
               "uv_max": [
-                1.0,
-                1.0
+                1,
+                1
               ]
             },
             "metallic_roughness": {
               "image": 2,
               "uv_set": 0,
               "uv_min": [
-                0.0,
-                0.0
+                0,
+                0
               ],
               "uv_max": [
-                1.0,
-                1.0
+                1,
+                1
               ]
             },
             "normal": {
               "image": 0,
               "uv_set": 0,
               "uv_min": [
-                0.0,
-                0.0
+                0,
+                0
               ],
               "uv_max": [
-                1.0,
-                1.0
+                1,
+                1
               ]
             }
           },
@@ -4703,9 +4703,9 @@
           "mode": "RGB",
           "sha256": "4373bad2ccaf9dd2e78590885807ce9033bc97514e84fb095de3ff47c9696993",
           "mean_rgb": [
-            255.0,
+            255,
             141.18,
-            255.0
+            255
           ],
           "alpha_range": [
             255,
@@ -4764,7 +4764,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         }
@@ -4822,9 +4822,9 @@
           "mode": "RGB",
           "sha256": "b2e27f3e5ea7015744c411c4271a13cdaf98c01885c06ce7bd3d6582669eb0f9",
           "mean_rgb": [
-            255.0,
+            255,
             141.56,
-            255.0
+            255
           ],
           "alpha_range": [
             255,
@@ -4883,7 +4883,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         }
@@ -4941,9 +4941,9 @@
           "mode": "RGB",
           "sha256": "481afd25a1d64bc6e2f929530c537831b08f45318f83ec874635c9d02f2ff132",
           "mean_rgb": [
-            255.0,
+            255,
             150.99,
-            255.0
+            255
           ],
           "alpha_range": [
             255,
@@ -5002,7 +5002,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         },
@@ -5056,7 +5056,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         }
@@ -5114,9 +5114,9 @@
           "mode": "RGB",
           "sha256": "e3e21f50427a38ff680248dc4be48d8af79557c3421965000f426680102338aa",
           "mean_rgb": [
-            255.0,
+            255,
             169.94,
-            255.0
+            255
           ],
           "alpha_range": [
             255,
@@ -5175,7 +5175,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         }
@@ -5233,9 +5233,9 @@
           "mode": "RGB",
           "sha256": "4439c62d5352ecf5b7abc4d0f15efa387b17d54ccecd72bf74843bad7984ffdb",
           "mean_rgb": [
-            255.0,
+            255,
             170.37,
-            255.0
+            255
           ],
           "alpha_range": [
             255,
@@ -5294,7 +5294,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         }
@@ -5352,9 +5352,9 @@
           "mode": "RGB",
           "sha256": "d53caf442c72e01b6cbda5ec411120ead54f36cc83bcf2921597f2255c3ea0fc",
           "mean_rgb": [
-            255.0,
+            255,
             150.31,
-            255.0
+            255
           ],
           "alpha_range": [
             255,
@@ -5431,7 +5431,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         },
@@ -5502,7 +5502,7 @@
             1
           ],
           "metallic": 0,
-          "roughness": 1.0,
+          "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
         },
@@ -5517,7 +5517,7 @@
               "uv_set": 0,
               "uv_min": [
                 0.03887299820780754,
-                0.0
+                0
               ],
               "uv_max": [
                 0.9434409737586975,
@@ -5531,7 +5531,7 @@
             1,
             1
           ],
-          "metallic": 0.0,
+          "metallic": 0,
           "roughness": 0.94,
           "alpha": "OPAQUE",
           "double_sided": false
@@ -5540,7 +5540,7 @@
       "errors": [],
       "notes": [],
       "visual": "neutral 3-view triage reviewed; close posed inspection pending",
-      "visual_notes": "Confirmed raw neutral rear cape has protruding dorsal-fur geometry (also present in untextured clay pass); not paint. Existing runtime contact solver must be verified/rebaked if changing mesh. Crown/wing/cloth and eye motion also need close QA."
+      "visual_notes": "Confirmed raw neutral rear cape has protruding dorsal-fur geometry (also present in untextured clay pass); not paint. Existing runtime contact solver must be verified/rebaked if changing mesh. Crown/wing/cloth and eye motion also need close QA. Exact current active cape solver 420-frame five-mode diagnostic: sampled mobile contacts zero, pinned collar exact, .199m hem travel, real rear turn/seat visibly remove central raw protrusion; remaining dark cloth marks/wing undersides and inactive rest transitions need review. Both columns active; old-vs-new scorer assertion intentionally not satisfied."
     },
     "assets/models/folk/mountain_snail.glb": {
       "sha": "901b087c0e76298110aa8d3544a3fbed45cb4572",
