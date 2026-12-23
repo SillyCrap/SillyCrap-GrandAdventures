@@ -22,10 +22,26 @@ func ticks(n: int) -> void:
 		await process_frame
 
 
+func settle(menu) -> void:
+	var deadline := Time.get_ticks_msec()+1500
+	while is_instance_valid(menu) and menu.page_flipping and Time.get_ticks_msec()<deadline:
+		await process_frame
+	for i in 3: await process_frame
+
+
+func open_codes(menu) -> void:
+	menu.call("_show","settings")
+	menu.menu_buttons.extras.pressed.emit()
+	await settle(menu)
+	menu.get("_dev_settings_button").pressed.emit()
+	await settle(menu)
+
+
 func run() -> void:
 	DEV = load("res://scripts/dev_cheats.gd")
 	var save_api := load("res://scripts/save_game.gd") as Script
 	var roster := load("res://scripts/characters.gd") as Script
+	save_api.set_setting("intro_film",false)
 	scene = load("res://scenes/main.tscn").instantiate()
 	scene.force_mobile_budget = true
 	root.add_child(scene)
@@ -34,6 +50,16 @@ func run() -> void:
 		if scene.pause != null and scene.is_processing(): break
 		await process_frame
 	if not expect(scene.pause != null,"Main loaded"): return
+	var title_deadline := Time.get_ticks_msec()+10000
+	while scene._title_loading and Time.get_ticks_msec()<title_deadline:await process_frame
+	scene._open_title_settings()
+	var title = scene.pause
+	if not expect(title.title_settings and title.page=="settings" and not title.get("_extras_button").is_visible_in_tree() and title.pages.settings.find_child("CheatCodesButton",true,false)==null,"title has no Extras or cheat entry"):return
+	title.call("_show","extras")
+	title.call("_show","dev_enable")
+	title.call("_show","dev_cheats")
+	if not expect(title.page=="settings" and not title.pages.has("dev_cheats"),"title direct navigation cannot open cheat pages"):return
+	title.close()
 	scene.start(4,0)
 	if not expect(scene.players.size() == 5,"five local seats"): return
 	await ticks(3)
@@ -45,13 +71,20 @@ func run() -> void:
 	scene.open_menu(5)
 	var menu = scene.menu_for(5)
 	menu.call("_show","game")
+	if not expect(menu.pages.game.find_child("DeveloperCheatsButton",true,false)==null and menu.pages.game.find_child("CheatCodesButton",true,false)==null,"Save & Exit never contains cheat controls"):return
 	if not DEV.enabled():
-		if not expect(not menu.dev_button.visible and not menu.pages.has("dev_cheats"),"ordinary launches must not expose developer UI"): return
+		if not expect(not menu.pages.has("dev_cheats"),"ordinary launches must not expose the active developer page"): return
 		if not expect(DEV.run_code(scene,5,DEV.GATE_CODE).contains("opt-in"),"ordinary launch cannot bypass UI"): return
 		menu.call("_show","settings")
 		var version_5 := menu.pages.settings.find_child("GameVersion",true,false) as Button
 		for i in 7:version_5.pressed.emit()
 		if not expect(menu.page=="settings" and not DEV.available(scene,5),"secondary seat cannot enable developer mode"):return
+		await open_codes(menu)
+		if not expect(menu.page=="dev_enable" and not menu.dev_enable_button.visible and menu.dev_enable_info.text.contains("Extras"),"secondary seat sees instructions but cannot opt in"):return
+		menu.call("_back"); await settle(menu)
+		if not expect(menu.page=="extras" and menu.remembered_focus==menu.get("_dev_settings_button"),"Back returns to Extras' only Cheat Codes row"):return
+		menu.call("_back"); await settle(menu)
+		if not expect(menu.page=="settings" and menu.remembered_focus==menu.menu_buttons.extras,"Extras Back restores Settings focus"):return
 		menu.close()
 		scene.open_menu(1)
 		var primary=scene.menu_for(1)
@@ -67,17 +100,25 @@ func run() -> void:
 		if not expect(primary.page=="settings" and not scene.has_meta(DEV.MENU_OPT_IN),"partial or stale taps cannot opt in"):return
 		version_1.pressed.emit()
 		if not expect(primary.page=="dev_cheats" and DEV.available(scene,5),"seven primary taps must open offline developer settings"):return
-		primary.call("_back")
-		if not expect(primary.page=="settings" and primary.get("_dev_settings_button").visible,"Back must return to Settings with the shortcut available"): return
+		primary.call("_back"); await settle(primary)
+		if not expect(primary.page=="extras" and primary.remembered_focus==primary.get("_dev_settings_button"),"legacy shortcut Back enters the single Extras location"): return
+		primary.call("_back"); await settle(primary)
+		if not expect(primary.page=="settings" and primary.remembered_focus==primary.menu_buttons.extras,"Extras Back restores Settings focus"):return
+		# Reset only the disposable test's opt-in before testing the visible
+		# flow independently; no code or world was activated by the shortcut.
+		scene.remove_meta(DEV.MENU_OPT_IN)
+		await open_codes(primary)
+		if not expect(primary.page=="dev_enable" and primary.dev_enable_button.visible and primary.remembered_focus.name=="CheatOptInBack","visible flow has explicit opt-in and safe initial Back"):return
+		primary.dev_enable_button.pressed.emit()
+		if not expect(primary.page=="dev_cheats" and DEV.available(scene,5),"visible primary opt-in activates only this offline session"):return
 		primary.close()
 		if not expect(not scene.has_node(DEV.SESSION_NAME),"enabling menu cannot create the test world"):return
 		scene.open_menu(5)
 		menu=scene.menu_for(5)
 		menu.call("_show","game")
 		print("DEV CHEATS IN-GAME OPT-IN PASS")
-	if not expect(menu.dev_button.visible,"Game menu has dev button"): return
-	menu.dev_button.pressed.emit()
-	if not expect(menu.page == "dev_cheats","actual developer page opened"): return
+	await open_codes(menu)
+	if not expect(menu.page == "dev_cheats" and not menu.pages.game.has_node("DeveloperCheatsButton"),"actual developer page opened exclusively through Extras"): return
 	if not expect(not DEV.can_select(scene,5,"Walter",false),"not-yet-unlocked policy starts closed"): return
 	menu.dev_code.text_submitted.emit("not a cheat")
 	if not expect(menu.dev_status.text.begins_with("Unknown") and not scene.has_node(DEV.SESSION_NAME),"unknown code is inert"): return
@@ -123,8 +164,7 @@ func run() -> void:
 	if not expect(pet.global_position.z < DEV.ORIGIN.z - 3.35 and pet.global_position.y > DEV.ORIGIN.y - .1,"native player walked through gate onto apron, at %s" % pet.global_position): return
 	scene.open_menu(5)
 	menu = scene.menu_for(5)
-	menu.call("_show","game")
-	menu.dev_button.pressed.emit()
+	await open_codes(menu)
 	menu.dev_return.pressed.emit()
 	if not expect(not dev.has_visitors() and pet.global_position.is_equal_approx(old),"return restores the owning seat's location"): return
 	if not expect(scene.story.beaten == ending,"no ending flag changes"): return

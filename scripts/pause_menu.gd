@@ -37,13 +37,11 @@ var fieldbook_resources: GridContainer
 const DEV_CHEATS := preload("res://scripts/dev_cheats.gd")
 const TAROT_ALBUM := preload("res://scripts/tarot_inventory.gd")
 var tarot_album
-var _inventory_tarot: Button
-var dev_button: Button
+var _extras_button: Button
 var _dev_settings_button: Button
 var _dev_version_button: Button
 var _dev_version_taps := 0
 var _dev_last_tap := -10000
-var _dev_parent := "game"
 const DEV_TAPS := 7
 const DEV_TAP_GAP_MSEC := 2000
 var dev_code: LineEdit
@@ -108,7 +106,7 @@ var reset_prompt: Label
 var menu_buttons := {}
 var posters_back: Button
 var remembered_focus: Control
-const PAGE_PARENT := {"tarot":"inventory","track_quest":"inventory","posters": "journal", "confirm": "game", "discard": "game", "graphics": "settings", "graphics_advanced": "graphics", "dev_enable": "settings", "dev_cheats": "game"}
+const PAGE_PARENT := {"track_quest":"inventory","posters": "journal", "confirm": "game", "discard": "game", "graphics": "settings", "graphics_advanced": "graphics", "extras": "settings", "dev_enable": "extras", "dev_cheats": "extras"}
 const GRAPHICS_CHOICES := {
 	"output_resolution": ["Output Resolution"],
 	"render_scale": ["3D Render Scale", [50, 65, 75, 85, 100, 125, 150, 200], ["50%", "65%", "75%", "85%", "100%", "125%", "150%", "200%"]],
@@ -176,12 +174,12 @@ func setup(main_) -> PauseMenu:
 	pages.map = _map_page()
 	pages.journal = _journal_page()
 	pages.inventory = _inventory_page()
-	pages.tarot = _tarot_page()
 	pages.track_quest = _track_quest_page()
 	pages.game = _game_page()
 	pages.confirm = _confirm_page()
 	pages.discard = _discard_page()
 	pages.settings = _settings_page()
+	pages.extras = _extras_page()
 	pages.dev_enable = _dev_enable_page()
 	pages.graphics = _graphics_page()
 	pages.graphics_advanced = _graphics_page(true)
@@ -283,23 +281,18 @@ func _back() -> void:
 	if page == "main" or (title_settings and page == title_root_page):
 		close()
 	else:
-		_navigate_page(_dev_parent if page in ["dev_cheats","dev_enable"] else PAGE_PARENT.get(page, "main"), page)
+		_navigate_page(PAGE_PARENT.get(page, "main"), page)
 
 
 func _show(which: String, from := "") -> void:
 	if page_flipping and not _flip_swapping:
 		_cancel_page_flip()
 	if which=="track_quest" and (_compass()==null or _compass().available_fragments(by_slot)<1 or main.guest): return
-	if which == "dev_enable":
-		if title_settings:
-			return
-		if page in ["settings","game"]:
-			_dev_parent = page
+	if title_settings and which in ["extras","dev_enable","dev_cheats"]:
+		return
 	if which == "dev_cheats":
-		if title_settings or not DEV_CHEATS.available(main,by_slot):
+		if not DEV_CHEATS.available(main,by_slot):
 			return
-		if page in ["settings","game"]:
-			_dev_parent = page
 		if not pages.has("dev_cheats"):
 			var panel:=_dev_cheats_page()
 			pages.dev_cheats=panel
@@ -325,16 +318,18 @@ func _show(which: String, from := "") -> void:
 			_refresh_adventure()
 		"inventory","journal":
 			_refresh_adventure()
-		"tarot":
-			_refresh_tarot()
 		"track_quest":
 			_refresh_track_chooser()
 		"graphics", "graphics_advanced":
 			_refresh_graphics()
 		"settings":
-			# Visible on every device; permission is still a deliberate local-session opt-in.
-			_dev_settings_button.visible = not title_settings
+			# Extras is an adventure-only category. The title has no cheat entry.
+			_extras_button.visible = not title_settings
 			_refresh_settings_sliders()
+		"extras":
+			# The single visible cheat entry remains the same regardless of
+			# opt-in state; the next page explains offline/player permissions.
+			_dev_settings_button.visible = not title_settings
 		"dev_enable":
 			dev_enable_button.visible = DEV_CHEATS.can_opt_in(main,by_slot)
 			if dev_enable_button.visible:
@@ -342,7 +337,7 @@ func _show(which: String, from := "") -> void:
 			elif main.guest or (main.net and main.net.mode != NetCoop.Mode.OFF):
 				dev_enable_info.text = "Cheat codes are unavailable during online play. Return to an offline adventure to enable them."
 			else:
-				dev_enable_info.text = "The primary player can enable cheat codes for all local players. Ask them to open Pause → Settings → Cheat Codes."
+				dev_enable_info.text = "The primary player can enable cheat codes for all local players. Ask them to open Pause → Settings → Extras → Cheat Codes."
 		"game":
 			var owns_game := _owns_game()
 			var seat = main.player(by_slot)
@@ -354,8 +349,6 @@ func _show(which: String, from := "") -> void:
 			quit_game_button.visible = _may_leave_local() or (owns_game and not OS.has_feature("web"))
 			quit_game_button.text = ("Quit Game" if main.guest else "Save & Quit Game") if owns_game else "Quit Player %d" % by_slot
 			(pages.game.get_meta("title") as Label).text = "EXIT GAME" if main.guest else ("SAVE & EXIT" if owns_game else "SAVE & LEAVE")
-			if dev_button:
-				dev_button.visible = DEV_CHEATS.available(main,by_slot)
 		"dev_cheats":
 			dev_code.clear()
 			dev_status.text = "Temporary codes; nothing is saved."
@@ -380,14 +373,14 @@ func _show(which: String, from := "") -> void:
 			_char(char_i, 0)
 			focus = char_back if pick_button.disabled else pick_button
 	# Visibility is seat-specific; fit after refreshing the page’s options.
-	if visible and which in ["main", "game", "journal", "inventory", "tarot", "track_quest", "settings", "graphics", "graphics_advanced"]:
+	if visible and which in ["main", "game", "journal", "inventory", "track_quest", "settings", "extras", "graphics", "graphics_advanced"]:
 		_fit_to_player()
-		if which in ["main","inventory","tarot","journal","track_quest"]:
+		if which in ["main","inventory","journal","track_quest"]:
 			_adventure_refresh=0.0
 			_fit_to_player.call_deferred()
-	if which == "settings" and from in ["dev_cheats","dev_enable"] and _dev_settings_button.is_visible_in_tree():
+	if which == "extras" and from in ["dev_cheats","dev_enable"] and _dev_settings_button.is_visible_in_tree():
 		focus = _dev_settings_button
-	if visible and which in ["settings", "graphics", "graphics_advanced"]:
+	if visible and which in ["settings", "extras", "graphics", "graphics_advanced"]:
 		_fit_to_player.call_deferred()
 	if from=="track_quest" and which=="inventory": focus=_fragment_use if not _fragment_use.disabled else null
 	if not from.is_empty() and menu_buttons.has(from):
@@ -415,9 +408,9 @@ func _navigate_page(which: String, from := "") -> void:
 		return
 	if which == "track_quest" and (_compass() == null or _compass().available_fragments(by_slot) < 1 or main.guest):
 		return
-	if which == "dev_enable" and title_settings:
+	if title_settings and which in ["extras","dev_enable","dev_cheats"]:
 		return
-	if which == "dev_cheats" and (title_settings or not DEV_CHEATS.available(main, by_slot)):
+	if which == "dev_cheats" and not DEV_CHEATS.available(main, by_slot):
 		return
 	_flip_source = page
 	_flip_target = which
@@ -600,7 +593,7 @@ func _fit_to_player() -> void:
 		var need := list.get_combined_minimum_size().y + 82.0
 		k = clampf(minf(k, r.size.y / need), 0.42, 1.0)
 		k = minf(k, r.size.x / (list.get_combined_minimum_size().x + safe_x))
-		if page in ["main","inventory","tarot","journal","track_quest","chars","settings","graphics","graphics_advanced"]:
+		if page in ["main","inventory","journal","track_quest","chars","settings","extras","graphics","graphics_advanced"]:
 			# Fit the content itself, not a 1280-wide reference screen. This
 			# recovers useful text size in portrait, split and P5 bubble seats.
 			k = minf(1.0,minf(r.size.y / need,r.size.x / (list.get_combined_minimum_size().x + safe_x)))
@@ -754,6 +747,9 @@ func _split_focus_valid(control: Control, pane: Control) -> bool:
 
 
 func _split_move(control: Control, dir: Vector2i) -> void:
+	if page=="inventory" and is_instance_valid(tarot_album) and dir.x!=0 and tarot_album.is_card_control(control):
+		tarot_album.cycle(dir.x)
+		return
 	if control==live_atlas and page=="map":
 		live_atlas.pan(Vector2(dir)); return
 	if dir.x:
@@ -839,6 +835,9 @@ func _input(e: InputEvent) -> void:
 		if _player_rect().has_point(e.position):
 			get_viewport().set_input_as_handled()
 			return
+	if not page_flipping and page=="inventory" and is_instance_valid(tarot_album) and tarot_album.handle_pointer(e):
+		get_viewport().set_input_as_handled()
+		return
 	if main.local_split_menu_mode():
 		_split_input(e)
 		return
@@ -850,7 +849,7 @@ func _input(e: InputEvent) -> void:
 		if e.is_pressed() and not e.is_echo():
 			_back_from_event(e)
 		return
-	if (page in ["chars", "settings"] or page in GRAPHICS_PAGES) and e is InputEventKey and not e.is_echo() and _menu_navigation(e):
+	if (page in ["chars", "settings", "inventory"] or page in GRAPHICS_PAGES) and e is InputEventKey and not e.is_echo() and _menu_navigation(e):
 		get_viewport().set_input_as_handled()
 		return
 	if not (e is InputEventJoypadButton or e is InputEventJoypadMotion):
@@ -875,7 +874,7 @@ func _input(e: InputEvent) -> void:
 		remembered_focus = current
 	elif is_instance_valid(remembered_focus) and remembered_focus.is_visible_in_tree():
 		remembered_focus.grab_focus()
-	if (title_settings or page in ["chars", "settings"] or page in GRAPHICS_PAGES) and e is InputEventJoypadMotion:
+	if (title_settings or page in ["chars", "settings", "inventory"] or page in GRAPHICS_PAGES) and e is InputEventJoypadMotion:
 		# Use edge-triggered stick steps on the title's modal pages too, rather
 		# than relying on the viewport's gamepad repeat and directional focus.
 		get_viewport().set_input_as_handled()
@@ -921,6 +920,9 @@ func _menu_navigation(e: InputEvent) -> bool:
 	if adjust != 0:
 		var focus := get_viewport().gui_get_focus_owner()
 		if _split_focus_valid(focus, pages[page]):
+			if page=="inventory" and is_instance_valid(tarot_album) and tarot_album.is_card_control(focus):
+				tarot_album.cycle(adjust)
+				return true
 			if page == "settings" and focus is HSlider:
 				focus.value += adjust * focus.step
 				return true
@@ -1324,9 +1326,9 @@ func _inventory_page() -> Control:
 	var col: VBoxContainer=p.find_child("List",true,false)
 	col.custom_minimum_size=Vector2(590,0); col.add_theme_constant_override("separation",7)
 	col.add_child(p.get_meta("title"))
-	_inventory_tarot=_page_button("Tarot Cards  •  Medusa’s Deck",col,"tarot")
-	_inventory_tarot.name="InventoryTarot"
-	ADVENTURE.button_style(_inventory_tarot,ADVENTURE.VIOLET)
+	tarot_album = TAROT_ALBUM.new()
+	col.add_child(tarot_album)
+	tarot_album.populate(self)
 	fieldbook_inventory_spread=BoxContainer.new()
 	fieldbook_inventory_spread.vertical=true
 	fieldbook_inventory_spread.add_theme_constant_override("separation",18)
@@ -1363,20 +1365,12 @@ func _inventory_page() -> Control:
 	ADVENTURE.card(planned,"dungeon","Dungeon loot",ADVENTURE.VIOLET)
 	var page_spacer:=Control.new();page_spacer.mouse_filter=Control.MOUSE_FILTER_IGNORE;page_spacer.size_flags_vertical=Control.SIZE_EXPAND_FILL;col.add_child(page_spacer)
 	_inventory_back=_button("Back",col,_back); _inventory_back.name="InventoryBack"; ADVENTURE.button_style(_inventory_back,ADVENTURE.BLUE)
-	_link_vertical(_inventory_tarot,_fragment_use)
+	if is_instance_valid(tarot_album.primary_card):
+		_link_vertical(tarot_album.primary_card,tarot_album.flip_button)
+		_link_vertical(tarot_album.flip_button,_fragment_use)
 	_link_vertical(_fragment_use,_fragment_stop); _link_vertical(_fragment_stop,_inventory_back)
 	_fragment_use.focus_neighbor_right=_fragment_use.get_path_to(_inventory_back)
 	_inventory_back.focus_neighbor_left=_inventory_back.get_path_to(_fragment_use)
-	return p
-
-func _tarot_page() -> Control:
-	var p := _panel("TAROT CARDS")
-	var col: VBoxContainer = p.find_child("List",true,false)
-	col.add_child(p.get_meta("title"))
-	tarot_album = TAROT_ALBUM.new()
-	col.add_child(tarot_album)
-	tarot_album.populate(self)
-	ADVENTURE.button_style(_button("Back",col,_back),ADVENTURE.BLUE)
 	return p
 
 func _refresh_tarot() -> void:
@@ -1447,6 +1441,7 @@ func _refresh_adventure() -> void:
 	_pause_summary.text="GOLD %s  •  HONEY %s" % [str(snap.gold) if snap.wallet_ready else "—",str(snap.honey) if snap.wallet_ready else "—"]
 	_pause_location.text=snap.where
 	if page=="inventory":
+		_refresh_tarot()
 		ADVENTURE.update(_inventory.honey,"Awaiting your wallet" if not snap.wallet_ready else "Personal pouch • collected from pots",str(snap.honey) if snap.wallet_ready else "—")
 		ADVENTURE.update(_inventory.gold,"Awaiting your wallet" if not snap.wallet_ready else "Owned by this player",str(snap.gold) if snap.wallet_ready else "—")
 		var compass=_compass()
@@ -1462,7 +1457,8 @@ func _refresh_adventure() -> void:
 		_fragment_stop.visible=not chosen.is_empty()
 		# Both landscape pages and the compact vertical menu keep Back reachable.
 		var successor: Button=_fragment_stop if _fragment_stop.visible else _inventory_back
-		_link_vertical(_inventory_tarot,_fragment_use if not _fragment_use.disabled else successor)
+		if is_instance_valid(tarot_album.flip_button):
+			_link_vertical(tarot_album.flip_button,_fragment_use if not _fragment_use.disabled else successor)
 		_link_vertical(_fragment_use,successor)
 		if _fragment_stop.visible: _link_vertical(_fragment_stop,_inventory_back)
 		var power_name: String={"honey":"Honey Rush","gloves":"Boxing Gloves","giant":"Giant Mode"}.get(snap.power,"None")
@@ -1538,7 +1534,7 @@ func _return_to_checkpoint() -> void:
 
 
 func _open_cheat_codes() -> void:
-	if title_settings:
+	if title_settings or page != "extras":
 		return
 	_navigate_page("dev_cheats" if DEV_CHEATS.available(main,by_slot) else "dev_enable")
 
@@ -1551,6 +1547,25 @@ func _enable_cheat_codes() -> void:
 		dev_status.text = "Offline cheat codes enabled for this session."
 	else:
 		_show("dev_enable")
+
+
+## Optional adventure tools live in one separate card. Save & Exit stays
+## focused on saving/leaving, while audio and graphics controls stay put.
+func _extras_page() -> Control:
+	var p := _panel("EXTRAS")
+	var col: VBoxContainer = p.find_child("List", true, false)
+	col.add_child(p.get_meta("title"))
+	var note := ADVENTURE.note("Optional tools for your adventure. Cheat codes are offline and temporary, and Player 1 must enable them for the session.", 20)
+	note.custom_minimum_size.x = 420
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(note)
+	_dev_settings_button = _button("Cheat Codes",col,_open_cheat_codes)
+	_dev_settings_button.name = "CheatCodesButton"
+	_dev_settings_button.tooltip_text = "Temporary offline cheat codes. The primary player must enable them for this session."
+	menu_buttons["dev_cheats"] = _dev_settings_button
+	menu_buttons["dev_enable"] = _dev_settings_button
+	_button("Back",col,_back).name = "ExtrasBack"
+	return p
 
 
 func _dev_enable_page() -> Control:
@@ -1641,10 +1656,6 @@ func _game_page() -> Control:
 	back_to_title_button.tooltip_text = "Return to the title without saving new progress."
 	reset_game_button = _button("Start Adventure Over…", col, _ask_reset)
 	reset_game_button.name = "ResetGameButton"
-	dev_button = _button("Cheat Codes",col,_open_cheat_codes)
-	menu_buttons["dev_cheats"] = dev_button
-	dev_button.name = "DeveloperCheatsButton"
-	dev_button.hide()
 	_button("Back", col, _back)
 	return p
 
@@ -1797,10 +1808,10 @@ func _settings_page() -> Control:
 			if key2 == "narrator" and main.narrator:
 				main.narrator.speak = on)
 		col.add_child(c)
-	_dev_settings_button = _button("Cheat Codes",col,_open_cheat_codes)
-	_dev_settings_button.name = "CheatCodesButton"
-	_dev_settings_button.tooltip_text = "Temporary offline cheat codes. The primary player must enable them for this session."
-	_dev_settings_button.hide()
+	_extras_button = _page_button("Extras",col,"extras")
+	_extras_button.name = "ExtrasButton"
+	_extras_button.tooltip_text = "Optional adventure tools."
+	_extras_button.hide()
 	var build_version:=str(ProjectSettings.get_setting("application/config/version",""))
 	_dev_version_button = _button("Game Version "+build_version,col,_tap_dev_version)
 	_dev_version_button.name = "GameVersion"
@@ -2853,12 +2864,11 @@ func _process(dt: float) -> void:
 		if fieldbook_finish_clock <= 0.0:
 			fieldbook_finish_clock = 0.5
 			_update_location_finish()
-	if visible and page in ["main","inventory","tarot","journal","track_quest"]:
+	if visible and page in ["main","inventory","journal","track_quest"]:
 		_adventure_refresh-=dt
 		if _adventure_refresh<=0.0:
 			_adventure_refresh=.35
 			if page=="track_quest": _refresh_track_chooser()
-			elif page=="tarot": _refresh_tarot()
 			else: _refresh_adventure()
 			# Autowrapped rich text reports its tall, unconstrained minimum
 			# until the container has laid out at least once. Refit all live
@@ -2932,5 +2942,6 @@ func _poster(i: int, dir: int) -> void:
 	poster.animate_in(dir, Vector2(-220, -320))
 	if dir != 0:
 		_ui_sound("whoosh", -10.0, 1.4)
+
 
 

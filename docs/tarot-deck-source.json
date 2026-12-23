@@ -1,7 +1,7 @@
 {
   "source_folder": "https://drive.google.com/drive/folders/1aPvnIhO3ar8l_BwjP1ok3vK3gTOPe-o-",
   "scope": "direct current JPEG files only; Archive excluded; no card 16",
-  "derivatives": "Original JPEG unchanged when long edge <=2048; otherwise Lanczos 2048 JPEG quality95 4:4:4. Thumbnails <=256px, uncropped. Original master in Drive. Four white-background faces (02, 09, 19, 21) precisely trimmed to alpha artwork silhouettes and saved as alpha WebP. No title or artwork removed.",
+  "derivatives": "Original JPEG unchanged when long edge <=2048; otherwise Lanczos 2048 JPEG quality95 4:4:4. Thumbnails <=256px, uncropped. Original master in Drive. Four white-background faces (02, 09, 19, 21) precisely trimmed to alpha artwork silhouettes and saved as alpha WebP. No title or artwork removed. All four trimmed alpha faces now have uniform 1536x2048 /192x256 transparent 3:4 canvases, centered without distortion. Every card occupies a consistent physical frame in native menu.",
   "entries": [
     {
       "id": "minus_01",
@@ -64,12 +64,16 @@
         2304
       ],
       "sha256": "c6bba755df47122aada4466f91304c8902bb3ba16d118be4f3b467746d9edf37",
-      "runtime_face_sha256": "589c065ad6ddced909a55483f8e42e111f132c69ea266591f9155b4cf3c6f956",
-      "runtime_thumb_sha256": "e35d20b7214e2dac3ca7cc3096c8b96fab132fb296a78603345202b059c327f5",
-      "runtime_crop": "Border-connected near-white removed to alpha; preserve all artwork and border embellishments; original unchanged.",
+      "runtime_face_sha256": "2a6b9a070ef07659126e89cf47caa019ea5d6db55584c8682b99fb1b0ff96c3b",
+      "runtime_thumb_sha256": "b52574c8736e41258e1c222980925a5b73373f8f981e529415abe122914c9867",
+      "runtime_crop": "Border-connected near-white removed to alpha; preserve all artwork and border embellishments; original unchanged. Centered without stretching on identical 3:4 transparent card canvas.",
       "runtime_face_dimensions": [
-        1302,
+        1536,
         2048
+      ],
+      "runtime_thumb_dimensions": [
+        192,
+        256
       ]
     },
     {
@@ -181,12 +185,16 @@
         2304
       ],
       "sha256": "86d48d4c4edde9f426a9ac93c286401a0fab89f50a453a9204ce839c4a4fcc54",
-      "runtime_face_sha256": "d954fd01e07a00e58d1a9b5094b67359760fc8509895dab4e1ff80f06edc93ff",
-      "runtime_thumb_sha256": "85de8608bf4c6c252540e4d0bcd1762775e3425cf362eac3f4b7806281f9e3ec",
-      "runtime_crop": "Border-connected near-white removed to alpha; preserve all artwork and border embellishments; original unchanged.",
+      "runtime_face_sha256": "d67faeeada8fbc6d38e52cac512bd0bc66e938b4c48fc9346cebd1ac9fafc97c",
+      "runtime_thumb_sha256": "e72428ab5c912823e2c8dc16478028916b3ec13f407dd83398fd1cec3b31f112",
+      "runtime_crop": "Border-connected near-white removed to alpha; preserve all artwork and border embellishments; original unchanged. Centered without stretching on identical 3:4 transparent card canvas.",
       "runtime_face_dimensions": [
-        1532,
+        1536,
         2048
+      ],
+      "runtime_thumb_dimensions": [
+        192,
+        256
       ]
     },
     {
@@ -330,12 +338,16 @@
         2304
       ],
       "sha256": "4f5f9a0e50b48cfd0f103ade0566999f42213e80d859be7fd4e35cca8b37b96a",
-      "runtime_face_sha256": "9855de7284478ce6d6fc228aeab83e23904590882f543935488dc8efbc2cf412",
-      "runtime_thumb_sha256": "bc6b358f41290cd2c21268a061a6b8ddb3831028a440ebee25ecf5985f1aaab2",
-      "runtime_crop": "Border-connected near-white removed to alpha; preserve all artwork and border embellishments; original unchanged.",
+      "runtime_face_sha256": "1575daac3b1b268c2538a3676f9b9d04ae89b05abfafa1c795310f9b1d583e83",
+      "runtime_thumb_sha256": "02375d1e3fefa49b5de4ba03e5d173805b97f00c30504474330e55fa5b9b5d9c",
+      "runtime_crop": "Border-connected near-white removed to alpha; preserve all artwork and border embellishments; original unchanged. Centered without stretching on identical 3:4 transparent card canvas.",
       "runtime_face_dimensions": [
-        1515,
+        1536,
         2048
+      ],
+      "runtime_thumb_dimensions": [
+        192,
+        256
       ]
     },
     {
@@ -367,12 +379,16 @@
         2304
       ],
       "sha256": "5588d44a365b67d2336965dcf33fdc3e0c4e6efdb6a0d0bb92923d468020b18e",
-      "runtime_face_sha256": "c158311cdbd6ff3a9872bb00037e3cae705c756607163384c9900c178f8c645a",
-      "runtime_thumb_sha256": "e76df68d5d41ac95a37796da6c0bd2fc3bce47468c7a7d24c6c172a3f8cd04a9",
-      "runtime_crop": "Border-connected near-white removed to alpha; preserve all artwork and border embellishments; original unchanged.",
+      "runtime_face_sha256": "6521a5f4b9651d27a6f5e0625084fab9e4495f7ab5281c32f4aac1f060027656",
+      "runtime_thumb_sha256": "00769d4a4ad57ea0f1bd6d530d591e9adece71d0005c36991c4643fc4c92808b",
+      "runtime_crop": "Border-connected near-white removed to alpha; preserve all artwork and border embellishments; original unchanged. Centered without stretching on identical 3:4 transparent card canvas.",
       "runtime_face_dimensions": [
-        1481,
+        1536,
         2048
+      ],
+      "runtime_thumb_dimensions": [
+        192,
+        256
       ]
     },
     {

@@ -11,10 +11,7 @@ class TestMenu extends Control:
 
 var failures := 0
 var count := 0
-
-func _initialize() -> void:
-	call_deferred("_run")
-
+func _initialize() -> void: call_deferred("_run")
 func check(condition: bool, description: String) -> void:
 	count += 1
 	if not condition:
@@ -22,88 +19,130 @@ func check(condition: bool, description: String) -> void:
 		push_error("FAIL: " + description)
 
 func _run() -> void:
-	var first := TestMenu.new()
+	var first:=TestMenu.new()
 	root.add_child(first)
-	var second := TestMenu.new()
+	var second:=TestMenu.new()
 	root.add_child(second)
-	var a := ALBUM.new()
+	var a:=ALBUM.new()
 	first.add_child(a)
 	a.populate(first)
-	var b := ALBUM.new()
+	var b:=ALBUM.new()
 	second.add_child(b)
 	b.populate(second)
 	await process_frame
-	check(a.cards.size() == 25,"25 authentic current faces")
-	check(a.card_buttons.size() == 25,"every face has a navigable button")
-	check(a.back_button != null,"separate shared card back tile")
-	if a.cards.is_empty() or not a.back_button:
-		quit(1)
-		return
-	var locked_art: Texture2D = a.preview.texture
-	check(locked_art != null and a.caption.text.ends_with("Locked"),"first face locked by default")
-	for i in a.cards.size():
-		var item: Dictionary = a.cards[i]
-		a.card_buttons[i].pressed.emit()
-		check(a.preview.texture == locked_art and a.caption.text == "Card %s • Locked" % item.id,"locked face ID only %s" % item.id)
-		check(a.card_buttons[i].tooltip_text == "Card %s • Locked" % item.id,"no title tooltip spoiler %s" % item.id)
-		check((a.card_buttons[i].get_node("CardArtwork") as TextureRect).texture == locked_art,"no artwork spoiler %s" % item.id)
-	a.set_access([0],false)
-	a.card_buttons[1].pressed.emit()
-	check(a.preview.texture != locked_art and a.caption.text == a.cards[1].title,"owned card reveals face and title")
-	a.card_buttons[0].pressed.emit()
-	check(a.preview.texture == locked_art,"unowned card remains locked")
-	b.card_buttons[1].pressed.emit()
-	check(b.preview.texture == locked_art,"other seat does not own player's card")
-	b.card_buttons[0].pressed.emit()
-	a.set_access([],true)
-	var ids: Array = []
-	var paths: Array = []
-	for i in a.cards.size():
-		var entry: Dictionary = a.cards[i]
-		ids.append(entry.id)
-		paths.append(entry.face)
-		check((a.card_buttons[i].get_node("CardArtwork") as TextureRect).texture != locked_art,"actual thumbnail loads for card %s" % entry.id)
-		check(a.card_buttons[i].focus_mode == Control.FOCUS_ALL,"card focusable %s" % entry.id)
-		a.card_buttons[i].pressed.emit()
-		check(a.selected_index == i and not a.showing_back,"button selects its face %s" % entry.id)
-		check(a.preview.texture != null,"full artwork loads for card %s" % entry.id)
-	check(ids == [-1,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,17,18,19,20,21,22,23,24],"current IDs only, card 16 absent")
-	check(paths.size() == 25 and paths[0] != paths[24],"distinct path manifest")
-	check(b.selected_index == 0 and not b.showing_back,"independent seat preview")
-	check(a.outgoing.visible,"rapid cycle starts card shuffle")
-	a.next_button.pressed.emit()
-	check(a.selected_index == 0,"next wraps deck order 24 to -1")
-	a.previous_button.pressed.emit()
-	check(a.selected_index == 24,"previous wraps deck order -1 to 24")
-	await create_timer(.30,true).timeout
 	await process_frame
-	check(not a.outgoing.visible and a.preview.position.is_equal_approx(Vector2.ZERO) and is_equal_approx(a.preview.rotation,0.0),"shuffle settles latest card and clears outgoing texture")
-	var face: Texture2D = a.preview.texture
-	a.flip_button.pressed.emit()
-	await create_timer(.24,true).timeout
-	check(a.showing_back and a.preview.texture != null and a.preview.texture != face,"turn displays actual back")
-	check(is_equal_approx(a.preview.scale.x,1.0),"turn completes full scale")
-	check(not b.showing_back,"flip stays private to seat")
-	a.flip_button.pressed.emit()
-	await create_timer(.24,true).timeout
-	check(not a.showing_back and a.preview.texture == face,"turn back restores selected face")
-	a.back_button.pressed.emit()
-	check(a.showing_back and a.preview.texture != null,"dedicated back tile")
+	check(a.cards.size()==25,"25 authentic current faces")
+	check(a.card_buttons.size()==5,"one virtual shelf has five equal slots")
+	check(a.is_card_control(a.primary_card),"controller focus belongs to deck center")
+	for i in a.card_buttons.size():
+		var tile: Button=a.card_buttons[i]
+		check(tile.custom_minimum_size==Vector2(108,144),"uniform tall 3:4 card slot")
+		check(tile.size.is_equal_approx(Vector2(108,144)),"actual rendered card slot same dimensions")
+		check(tile.focus_mode==(Control.FOCUS_ALL if i==2 else Control.FOCUS_NONE),"one independent carousel focus")
+	var ids: Array=[]
+	var locked: Texture2D=a.preview.texture
+	check(locked!=null,"generic lock artwork")
+	for i in a.cards.size():
+		var entry: Dictionary=a.cards[i]
+		ids.append(entry.id)
+		check(a.selected_index==i,"ordered carousel visits each index")
+		check(a.preview.texture==locked and a.caption.text.begins_with("Card %s • Locked"%entry.id),"locked face numbered only")
+		check(a.primary_card.tooltip_text=="Card %s • Locked"%entry.id,"no locked title tooltip")
+		a.next_button.pressed.emit()
+	check(ids==[-1,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,17,18,19,20,21,22,23,24],"correct current deck IDs")
+	check(a.selected_index==0,"next wraps to first")
+	a.previous_button.pressed.emit()
+	check(a.selected_index==24,"previous wraps to final")
+	a.set_access([0],false)
+	a.cycle(2)
+	check(a.selected_index==1 and a.preview.texture!=locked and a.caption.text==a.cards[1].title,"owned face visible")
+	check(b.preview.texture==locked and b.selected_index==0,"player state private")
+	a.cycle(-1)
+	check(a.preview.texture==locked,"unobtained neighbor locked")
+	a.set_access([],true)
+	for i in a.cards.size():
+		check(a.preview.texture!=null and a.preview.texture!=locked,"full face art %d"%i)
+		check(a.caption.text==a.cards[i].title,"authentic face title")
+		a.cycle(1)
+	check(a.selected_index==0,"full deck cycles back")
 	a.card_buttons[4].pressed.emit()
-	check(not a.showing_back and a.selected_index == 4,"inspect another face from back")
-	paused = true
+	check(a.selected_index==2,"pointer selects second adjacent slot")
+	a.card_buttons[0].pressed.emit()
+	check(a.selected_index==0,"pointer selects left adjacent slot")
+	await create_timer(.35,true).timeout
+	await process_frame
+	check(a.shelf.position.is_equal_approx(Vector2(4,4)) and is_equal_approx(a.card_frames[2].rotation,0.0) and a.card_frames[2].scale.is_equal_approx(Vector2.ONE),"rapid shuffle settles shelf")
+	var face: Texture2D=a.preview.texture
+	a.back_button.pressed.emit()
+	await create_timer(.30,true).timeout
+	check(a.showing_back and a.preview.texture!=face and a.preview.texture!=null,"dedicated back turns selected frame")
+	check(a.card_frames[2].scale.is_equal_approx(Vector2.ONE),"turn settles physical card")
+	check(not b.showing_back,"flip is private")
 	a.flip_button.pressed.emit()
-	await create_timer(.24,true).timeout
-	check(a.showing_back,"card animates while game paused")
-	paused = false
+	await create_timer(.30,true).timeout
+	check(not a.showing_back and a.preview.texture==face,"turn restores selected face")
 	a.set_access([],false)
-	a.card_buttons[4].pressed.emit()
-	check(a.preview.texture == locked_art and a.caption.text.ends_with("Locked"),"turning off preview relocks unowned art")
-	a.back_button.pressed.emit()
-	check(a.showing_back and a.preview.texture != locked_art,"shared back accessible without any unlocked faces")
+	check(a.preview.texture==locked and a.caption.text.begins_with("Card -1 • Locked"),"relock clears artwork")
+	for art in a.card_images:
+		check(art.texture==locked,"all visible neighbor art cleared after cheat revoke")
+	paused=true
 	a.flip_button.pressed.emit()
-	await create_timer(.24,true).timeout
-	check(not a.showing_back and a.preview.texture == locked_art,"shared back flips to locked silhouette")
-	print("Tarot preview: %d/%d tests passed" % [count-failures,count])
+	await create_timer(.30,true).timeout
+	check(a.showing_back and a.preview.texture!=locked,"locked card turns to common back while paused")
+	a.cycle(1)
+	await create_timer(.30,true).timeout
+	check(a.selected_index==1 and not a.showing_back and a.preview.texture==locked,"cycle from back returns to next locked face")
+	paused=false
+	var point: Vector2=a.primary_card.get_global_rect().get_center()
+	var old_index: int=a.selected_index
+	var wheel:=InputEventMouseButton.new()
+	wheel.position=point
+	wheel.button_index=MOUSE_BUTTON_WHEEL_RIGHT
+	wheel.pressed=true
+	check(a.handle_pointer(wheel) and a.selected_index==posmod(old_index+1,25),"horizontal wheel moves one card")
+	wheel.position=Vector2(-50,-50)
+	check(not a.handle_pointer(wheel),"wheel outside deck unhandled")
+	await create_timer(.30,true).timeout
+	var touch:=InputEventScreenTouch.new()
+	touch.index=2
+	touch.position=point
+	touch.pressed=true
+	check(a.handle_pointer(touch),"touch starts on card")
+	var other_seat_event:=InputEventMouseButton.new()
+	other_seat_event.device=InputEvent.DEVICE_ID_EMULATION
+	other_seat_event.position=point+Vector2(2000,0)
+	other_seat_event.button_index=MOUSE_BUTTON_LEFT
+	other_seat_event.pressed=true
+	check(not a.handle_pointer(other_seat_event),"other seat emulated touch not swallowed")
+	var drag:=InputEventScreenDrag.new()
+	drag.index=2
+	drag.position=point-Vector2(40,0)
+	old_index=a.selected_index
+	check(a.handle_pointer(drag) and a.selected_index==posmod(old_index+1,25),"left drag moves to next card")
+	touch.pressed=false
+	touch.position=drag.position
+	check(a.handle_pointer(touch) and not a.showing_back,"swipe release cannot flip card")
+	var selected: int=a.selected_index
+	a.primary_card.pressed.emit()
+	check(not a.showing_back and a.selected_index==selected,"emulated click suppressed after swipe")
+	await create_timer(.32,true).timeout
+	touch.pressed=true
+	touch.position=a.primary_card.get_global_rect().get_center()
+	check(a.handle_pointer(touch),"touch starts for tap")
+	touch.pressed=false
+	check(a.handle_pointer(touch),"touch tap consumed once")
+	await create_timer(.3,true).timeout
+	check(a.showing_back,"actual tap turns card")
+	touch.pressed=true
+	check(a.handle_pointer(touch) and a.touch_index==2,"tracked touch")
+	a.hide()
+	await process_frame
+	check(a.touch_index==-1,"hidden inventory cancels touch")
+	a.show()
+	touch.index=3
+	check(a.handle_pointer(touch),"next gesture starts after reopening")
+	a.cancel_pointer()
+	check(a.touch_index==-1,"explicit cancel_pointer clears gesture")
+	print("Embedded Tarot carousel: %d/%d checks passed"%[count-failures,count])
 	quit(1 if failures else 0)
 

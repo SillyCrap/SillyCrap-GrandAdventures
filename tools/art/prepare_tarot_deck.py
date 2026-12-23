@@ -23,9 +23,10 @@ for entry in json.loads(manifest.read_text())["entries"]:
         seed[0,:]=near[0,:];seed[-1,:]=near[-1,:];seed[:,0]=near[:,0];seed[:,-1]=near[:,-1]
         bg=binary_propagation(seed,mask=near)
         rgba=rgb.convert("RGBA");rgba.putalpha(Image.fromarray(np.where(bg,0,255).astype("uint8")))
-        rgba=rgba.crop(rgba.getbbox());rgba.thumbnail((2048,2048),Image.Resampling.LANCZOS)
+        rgba=rgba.crop(rgba.getbbox());rgba.thumbnail((1536,2048),Image.Resampling.LANCZOS)
+        canvas=Image.new("RGBA",(1536,2048),(0,0,0,0));canvas.paste(rgba,((1536-rgba.width)//2,(2048-rgba.height)//2))
         full=out/f"{face}.webp";thumb=out/f"thumb_{code}.webp"
-        rgba.save(full,quality=95,method=4);rgba.thumbnail((256,256),Image.Resampling.LANCZOS);rgba.save(thumb,quality=92,method=4)
+        canvas.save(full,quality=95,method=4);canvas.thumbnail((192,256),Image.Resampling.LANCZOS);canvas.save(thumb,quality=92,method=4)
     else:
         full=out/f"{face}.jpg";thumb=out/f"thumb_{code}.jpg"
         if max(im.size)>2048:
