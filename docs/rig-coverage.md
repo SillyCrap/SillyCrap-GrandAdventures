@@ -45,3 +45,7 @@ All 32 known live authored source forms now have meaningful native-tested first 
 - Bog reed pollinators + four Bee-lantis couriers: new physically articulated, four-wing, six-legged procedural detail rig, actual route/constructor scoped tests pass. Current rebuilt Bog does not install its old reed-head flight nodes; Claude world handoff records that explicitly, no fake terrain restoration. Bee-lantis constructor API and courier path unchanged.
 - Any distant particle/fog/scenic statue is not a live character; do not add human joints to static scenery. Re-scan latest main for new assets from Claude before closure.
 - Test high-strain poses and specific original moves on all model variants; no claim of total completion until existing 33 forms (and any newly added live actors) have evidence or documented proper exemption.
+
+### Additional live-role inventory and articulation
+- See [live-role-inventory.md](live-role-inventory.md) for the second current-main API/source-constructor audit. No additional imported animal models outside the recorded forms were found; intentional distant proxies and static sculptures remain exempt.
+- Two actual close scenic roles (SkyLife straggler and Glacier Tarn penguin) now use their weighted 24-joint source in previously frozen/rigid states. Actual scoped native role test: 15/15; existing fly clip, distant formation, landing path, pool wake, shelf and no-collision behavior retained.

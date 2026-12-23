@@ -1,7 +1,8 @@
 extends Node3D
 ## A local, silent snow-penguin: watches the pool, waddles in, makes a small
 ## loop, and settles on the same bedrock shelf. Reuses the existing penguin
-## art, one mesh ripple, and no AI bodies, animation tracks, lights or sound.
+## art and real phase-driven weighted bones, one mesh ripple, no AI bodies, lights or sound.
+const SCENIC_POSE := preload("res://scripts/visual/walter_scenic_pose.gd")
 const PENGUIN := preload("res://assets/models/folk/walter.glb")
 const LOOK_IN := 24.0
 const LOOK_OUT := 29.0
@@ -11,6 +12,7 @@ const START_SWIM := 6.9
 const END_SWIM := START_SWIM+WATER_LAP
 const PERIOD := 24.8
 var bird: Node3D
+var anatomy:=SCENIC_POSE.new()
 var ring: MeshInstance3D
 var rim: StandardMaterial3D
 var shelf: Vector3
@@ -88,6 +90,7 @@ func _make() -> void:
 	for mesh: MeshInstance3D in bird.find_children("*","MeshInstance3D",true,false):
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(bird)
+	anatomy.setup(bird)
 	# The authored model feet are already at the base, as in the hub rig.
 	bird.position = shelf
 	var disk := TorusMesh.new()
@@ -153,5 +156,6 @@ func _process(dt: float) -> void:
 		ring.scale = Vector3.ONE*(.74+pulse*.71)
 		rim.albedo_color = Color(.75,.88,.91,.40*(1.0-pulse))
 		ring.visible = true
+	anatomy.step(mode,time,dt)
 	if direction.length_squared() > .00001:
 		bird.rotation.y = atan2(direction.x,direction.z)

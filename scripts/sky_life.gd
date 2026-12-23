@@ -16,6 +16,7 @@ const FLOCKS := [   # centre of the loop, radii (x, z), height, speed (rad/s), b
 	[Vector3(0, 0, -160), Vector2(140, 50), 70.0, -0.035, 9],
 	[Vector3(-120, 0, -40), Vector2(40, 90), 48.0, 0.05, 6],
 ]
+const SCENIC_POSE := preload("res://scripts/visual/walter_scenic_pose.gd")
 const CLOSE_BIRD := "res://assets/models/folk/walter.glb"
 const LANTERNS := 60
 const LANTERN_TOP := 75.0
@@ -163,6 +164,7 @@ func straggle(at = null, slide = null) -> bool:
 	n.add_child(low)
 	var full: Node3D = null
 	var wing_cycle: AnimationPlayer = null
+	var anatomy = SCENIC_POSE.new()
 	if ResourceLoader.exists(CLOSE_BIRD):
 		full = (load(CLOSE_BIRD) as PackedScene).instantiate()
 		full.scale = Vector3.ONE * 0.55
@@ -170,6 +172,7 @@ func straggle(at = null, slide = null) -> bool:
 		full.visible = false
 		n.add_child(full)
 		n.set_meta("penguin", full)
+		anatomy.setup(full)
 		for geo in full.find_children("*","GeometryInstance3D",true,false):
 			geo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for anim in full.find_children("*","AnimationPlayer",true,false):
@@ -177,7 +180,7 @@ func straggle(at = null, slide = null) -> bool:
 				wing_cycle = anim
 				wing_cycle.active = false
 				break
-	straggler = {"node": n, "low": low, "full": full, "wing_cycle": wing_cycle, "vel": Vector3(0, -2, 0), "target": at, "tumble": 1.6,
+	straggler = {"node": n, "low": low, "full": full, "wing_cycle": wing_cycle, "anatomy": anatomy, "vel": Vector3(0, -2, 0), "target": at, "tumble": 1.6,
 		"dive": slide, "stage": "fly", "t": 0.0}
 	return true
 
@@ -230,6 +233,7 @@ func _straggler(dt: float) -> void:
 			if e.wing_cycle:
 				e.wing_cycle.stop()
 				e.wing_cycle.active = false
+			e.anatomy.step("slide",0.0,dt)
 		var s = get_node_or_null("/root/Sfx")
 		if s:
 			s.play("thud", n.global_position, -2.0, 0.8)
@@ -305,11 +309,14 @@ func _sliding(e: Dictionary, n: Node3D, dt: float) -> void:
 				lv.snow_ground.stamp(n.global_position, 0.35, 0.5, 0.45)      # the groove
 			if e.full:
 				e.full.rotation.z = sin(e.t * 5.0) * 0.12                    # wobbling along
+				e.anatomy.step("slide",e.t,dt)
 			_bowl(main, n, fwd)
 			if e.vel.length() < 1.2:
 				e.stage = "dazed"; e.t = 0.0
 				Anime.emote(n, "dizzy", 1.4)
 		"dazed":
+			if e.full:
+				e.anatomy.step("dazed",e.t,dt)
 			if e.t > 1.4:                                                   # shakes it off and flaps back up
 				e.stage = "up"; e.t = 0.0
 				e.vel = Vector3(0, 7.0, 0) + (-n.global_transform.basis.z) * 3.0

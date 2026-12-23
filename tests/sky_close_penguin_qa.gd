@@ -43,7 +43,7 @@ func check_flight() -> void:
 	e.tumble=0.
 	s._straggler(1./60.)
 	if e.stage!="slide" or not e.full.visible or e.wing_cycle.active: quit(7); return
-	print("CLOSE PENGUIN PASS: %d distant slots, rigged near flyby, moving flipper, unanimated belly-slide transition"%was)
+	print("CLOSE PENGUIN PASS: %d distant slots, rigged near flyby, moving flipper, authored flap relinquishes belly-slide transition"%was)
 	witness.queue_free()
 	await process_frame
 	quit()
