@@ -9,7 +9,7 @@ Owner specifically asked for **all characters**, not just the 13 selectable ones
 | Carl | b261dbeb — ear/tag leakage and fitted hoof controls; two-seat flip passed |
 | Belton | 9e8159e7 — prior boxer skin baked into source, extra jaw/hoof/ear/tail; role and strict stress passed |
 | Alf | 29af523d — fetlocks, muzzle/ears/tail, distinct no-guitar variant and performance tested |
-| Casey playable overdrive | Verified original 75-joint source retained; elbow→belly leakage fixed, both-direction limb stress and two-seat overdrive passed; neck/mane overlap remains open |
+| Casey playable overdrive | Verified original 75-joint rig retained; elbow→belly leakage fixed, neck/mane same-shell seams closed, actual two-seat overdrive/hair/bottle passed; residual extreme stress and one forelock pair remain |
 | Cheeks playable | Verified 18 controls; two fitted toe fans, exact independently skinned horn + original clips and beak morph; source/role and jump QA |
 | Walter playable | Verified first pass — 24 joints, actual jaw/tongue closure, flipper tips/web toes/scarf; 8/8 role and face, ground gait, weighted flight and rescue passed. |
 | Granny Ram | Heritage first source repair — 23 joints; fitted hooves, jaw, wrists, rigid cane and articulated chime; actual NPC/Pet and two-seat Main checks |
