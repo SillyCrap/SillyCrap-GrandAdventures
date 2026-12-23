@@ -82,7 +82,7 @@ insert='''
 	one.remembered_focus=one.menu_buttons.graphics
 	tap(0,JOY_BUTTON_A)
 	one._advance_page_flip(.09)
-	expect(one.page_flipping and one.page=="graphics" and one.pages.graphics.scale.x<.09 and not one.pages.settings.visible and one._flip_edge.visible,"midpoint changes only the single edge-on card face")
+	expect(one.page_flipping and one.page=="graphics" and one.pages.graphics.scale.x<.09 and not one.pages.settings.visible and one._flip_edge.visible and (one.pages.graphics.pivot_offset+one.pages.graphics.position).is_equal_approx(one.root_box.size*.5),"midpoint changes only the single edge-on card face on the fixed center hinge")
 	await shot("card-turn-edge")
 	one._advance_page_flip(.04)
 	expect(one.pages.graphics.scale.x>.2 and one.pages.graphics.scale.x<1.25 and one.pages.graphics.modulate.a==1.,"destination opens from the other side, still opaque")

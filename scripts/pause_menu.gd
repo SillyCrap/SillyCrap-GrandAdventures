@@ -470,14 +470,13 @@ func _set_flip_pose(progress: float) -> void:
 	var face := pages.get(page) as Control
 	if not is_instance_valid(face):
 		return
-	var card := face.get_meta("flip_card", face) as Control
-	# Convert the card's pivot in its hierarchy, independent of the current
-	# animation transform. Pages remain in their existing containers.
-	var local_transform := face.get_global_transform().affine_inverse() * card.get_global_transform()
-	face.pivot_offset = local_transform * (card.size * 0.5)
+	# All journal shells are centered in the seat. Keep the hinge fixed
+	# there even during the midpoint's deferred container layout; deriving
+	# it from the new shell before that sort could make two separate edges.
+	face.pivot_offset = root_box.size * 0.5 - face.position
 	var angle := PI * progress
 	var thickness := sin(angle)
-	var side := maxf(0.025,absf(cos(angle)))
+	var side := maxf(0.012,absf(cos(angle)))
 	var physical_extent := _flip_extent * _player_rect().size
 	var compensation := Vector2.ONE
 	if _flip_swapped:
