@@ -71,6 +71,7 @@ class Frog extends LOCAL.Resident:
 	var tie: Node3D                                # the rope on their toe
 	var tied_to := Vector3.ZERO
 	var toe := -1
+	var rocks: Node3D                              # the rocking chair they're in
 	var bones: Skeleton3D
 	var _scan := 0.0
 	var _splashed := false
@@ -105,13 +106,15 @@ class Frog extends LOCAL.Resident:
 				var k := clampf((t - 0.42) / 0.62, 0.0, 1.0); var fall_ := (began.y - to.y) * k * k; global_position = began.lerp(to, k); global_position.y = began.y - fall_ + 0.25 * sin(PI * k) * (1.0 - k)
 				if k >= 0.9 and not _splashed: _splashed = true; fell += 1; LIQUID.splash(Vector3(global_position.x, to.y, global_position.z), 0.85, "honey"); _laugh(3.0)
 			_:
-				global_position = to; if s.size() > 4: global_position.y = s[4].top()
+				global_position = to if rocks == null else rocks.seat()
+				if s.size() > 4: global_position.y = s[4].top()
 				var want: float = s[3] if s.size() > 3 else facing
 				if clock < look_until and is_instance_valid(look_at_): var d := look_at_.global_position - to; want += clampf(angle_difference(want, atan2(d.x, d.z)), -0.7, 0.7) if s[0] != "stand" and s[0] != "sell" else angle_difference(want, atan2(d.x, d.z))
 				facing = lerp_angle(facing, want, minf(1.0, dt * 4.0))
 				if s[0] == "sell": _serve(goods)
 		if s[0] in ["float", "topple"] or s[0] in STAYS: if t > float(s[1]) and (day.size() > 1 or not detour.is_empty()): _next(); return
 		_animate(dt); _notice(dt)
+		if rocks: model_root.rotation.x += rocks.lean()
 		if tie: _tied()
 
 	func _next() -> void:
@@ -223,6 +226,8 @@ func _who() -> Array:
 	l = bean("MudbankHut", "seat", true); out.append(["Croak the Cobbler", 0.92, 1.05, [["loll", 0.0, l[0], l[1]]], {"goods": "market_bells", "says": ["Don't lick the glue. It's honey. Actually... no, don't.", "I sell bells to warn people that your boots are squeaking."]}])
 	l = bean("LilyPagodaLounge", "seat_1"); out.append(["Pagoda Ralph", 0.86, 1.15, [["loll", 0.0, l[0], l[1]]], {}])
 	l = bean("MirrorPavilionLounge", "seat_2"); out.append(["Mirror Ralph", 1.0, 0.95, [["loll", 0.0, l[0], l[1]]], {}])
+	for q in [["LonelyHut", "Granny Croak", 0.84, 1.24, ["In my day the honey came up to HERE.", "This chair's older than you. So's the smoke.", "Rock, rock, rock. That's my cardio.", "Get off my lily pads. ...No, stay. It's quiet."]]]:
+		var c: Node3D = made[q[0] + "Rocker"]; out.append([q[1], q[2], q[3], [["loll", 0.0, c.seat(), c.global_rotation.y]], {"rocks": c, "says": q[4]}])
 	h = hammock("MudbankHut"); out.append(["Hammock Ralph", 0.9, 1.0, [["sling", 0.0, h[0], h[1]]], {}])
 	a = edge("CaveWalk", Vector2(-183.6, -122.4)); out.append(["Cave Ralph", 0.94, 0.98, [["perch", 0.0, a[0], a[1]]], {"says": ["It's going to sneeze. I can feel it in my knees.", "Best seat in the house. Stickiest, too."]}])
 	a = edge("WestWalk", Vector2(-193.0, -81.8)); out.append(["West Ralph", 0.82, 1.18, [["perch", 0.0, a[0], a[1]]], {}])
@@ -299,6 +304,7 @@ func _make(w: Array) -> void:
 		m.visibility_range_end = FINE.reach(105.0)
 		if FINE.lite: m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if o.has("tied"): n.toe = n.bones.find_bone("foot.R"); n.tied_to = o.tied; n.tie = MAKER.own("toe rope", {"style": "frog", "seed": 1, "place": "marsh"}, _draw_rope, 40.0); n.tie.top_level = true; n.add_child(n.tie)
+	if o.has("rocks"): n.rocks = o.rocks; o.rocks.sitter = n
 	if o.has("rod"): var rod := MAKER.own("honey rod", {"style": "frog", "seed": 1, "place": "marsh"}, _draw_rod, 45.0); rod.scale = Vector3.ONE * w[1]; n.model_root.add_child(rod)
 	if o.has("lute"): var j := MAKER.own("frog lute", {"style": "frog", "seed": 1, "place": "marsh"}, _draw_lute, 45.0); j.scale = Vector3.ONE * w[1] * 0.62; j.position = Vector3(0.03, 0.26, 0.24) * w[1]; j.rotation = Vector3(-0.5, 0.0, 1.12); n.model_root.add_child(j); _tune(n)
 	_sleep(n, not awake)

@@ -73,7 +73,7 @@ You never have to change the maker itself.
       s.turned(PackedVector2Array([Vector2(0.2, 0), Vector2(0.22, 0.5), Vector2(0.1, 0.62), Vector2(0.12, 0.7)]), Vector3.ZERO, "bronze"),
       {"weight": 2.0, "styles": ["shop", "workshop"]})
   ```
-  `s` is the drawing kit (`shape.gd`): `box`, `beam`, `post`, `turned`, `tube`, `sheet`, and `solid` for what you bump into. Wrap it in
+  `s` is the drawing kit (`shape.gd`): `box`, `beam`, `post`, `turned`, `tube`, `sheet`, `egg` (any squashed ball), and `solid` for what you bump into. Wrap it in
   `s.loosen("clay")` ... `s.fixed()` and it breaks; `s.hang(top)` ... `s.unhang()` and it swings.
 - **Soft things.** `s.cushion_of(size, mid, deep, "knit")`, `s.blanket(size, mid, down, "quilt")` for a made bed, `s.dropped(size, mid, on, "wool")` for
   one thrown over something ([on] says how high that is), `s.curtain(wide, tall, top, "cloth")`, which stirs in a draught. Between `s.soft(foot, top)` and
@@ -82,10 +82,15 @@ You never have to change the maker itself.
 - **Finishes for indoors.** `"glass"` (`s.pane(size, mid, "glass")`: see-through, frosty in the corners, lit from inside at night, and it breaks),
   `"hay"`, `"straw"`, `"wool"`, `"quilt"`, `"knit"`, `"fur"`, `"rope"`. `s.shade(size, mid)` puts the soft dark under a thing that stands on a floor;
   `s.shade_along(from, to)` does it along a wall. Real light: `Fire.make(wide, high, reach)` (`scripts/props/fire.gd`).
+- **Glassware and kitchen things.** `goods.gd` has jars, bottles, crocks, mugs and shelves to put them on (`Callable(GOODS, "_honey_jar").call(s, at, r)`).
 - **A place.** `PLACES.register("orchard", {"green": 1.0, "wet": 0.2})`. `PLACES.regions["my_site"] = "orchard"` ties it to a site on the game's chart.
 - **A rule.** What a place does to a building: `PLACES.rule("wind", func(plan, k, r): plan.eaves -= 0.2 * k)`.
 - **Something else altogether.** `BuildingMaker.own(key, order, func(s, r, look, plan): ...)` gives you the same drawing kit, near and far
   versions, things to bump into and sharing, for anything you like. The docks are made with it.
+
+**Made with it already, to copy or to use again:** a house with a loft, fire and beds (`scripts/world/stump_house.gd`); mud huts shaped like frogs, with a lounge and a tea
+stall (`frog_hut.gd`, or just `"style": "frog"`); walks on posts that bend, dip and have rope rails (`Boardwalk.lay(parent, points, {"bed": ground, "wide": 2.3})`, `boardwalk.gd`);
+docks you can swim up onto (`swim_dock.gd`); stone lanterns, stepping stones, roots and flags (`scripts/world/bog_banks.gd`); a rocking chair (`scripts/props/rocking_chair.gd`).
 
 The slots: `base steps post door window wall rail bracket ridge_end finial hanging sign awning chimney yard plant vine charm sill
 shingle street guard fence gate crop backyard strung room` and, for some places only, `path spout buttress roof_weight dock`.
@@ -118,6 +123,7 @@ godot --headless --path . --fixed-fps 60 --script res://tests/stump_house_qa.gd 
 | `places.gd` | what the ground and weather do to a building |
 | `rock.gd` | stone huts, cliff fronts, tunnel houses, jadeite |
 | `harbour.gd`, `downdraft.gd`, `berth_signal.gd` | sky docks; the wind off a dolphin's wings; red and green smoke |
+| `boardwalk.gd`, `swim_dock.gd`, `frog_hut.gd` | walks on posts, docks to climb out of the honey on, the frogs' own houses |
 | `joins.gd` | bridges and strings of lanterns between buildings |
 | `building_body.gd`, `stir.gd`, `swing_door.gd` | breaking, sliding snow, swinging, doors |
 | `shape.gd` | the drawing kit |

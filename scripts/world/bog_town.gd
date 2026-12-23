@@ -21,6 +21,8 @@ const WALKS := {
 	"TeaWalk": [[Vector2(-188.6, -98.4), Vector2(-190.4, -101.4), Vector2(-192.0, -104.6)], {"lamps": 5.0}],
 	"WestWalk": [[Vector2(-196.0, -87.0), Vector2(-196.6, -81.5), Vector2(-194.0, -76.4), Vector2(-192.6, -70.6)], {}],
 }
+const ROCKER := preload("res://scripts/props/rocking_chair.gd")
+
 ## The old buildings, from before the frogs: name, where the middle is, which way they face (degrees; 0 looks south), what they are.
 const HOUSES := [
 	["GoldenPagoda", LAND.PAGODA, 90.0, {"style": "pagoda", "seed": 4, "storeys": 9, "sides": 8, "tiles": "gold", "rich": true, "bay": 2.05, "shrink": 0.085, "high": 2.6, "balcony": false, "base": 0.6, "lit": 0.95, "age": 0.2,
@@ -38,10 +40,10 @@ const HUTS := [
 	["HoneyPotExchange", Vector2(-167.4, -47.6), 170.0, "", {"seed": 3, "kind": "shop", "size": 3.5, "name": "THE STICKY TONGUE", "roof": "pads"}],
 	["RollingWorks", Vector2(-189.6, -49.6), 168.0, "", {"seed": 11, "kind": "rolling", "size": 3.6, "name": "ROLLED BY HOOF. ALMOST"}],
 	["MudbankHut", Vector2(-184.0, -66.0), 8.0, "", {"seed": 5, "size": 3.1, "roof": "thatch", "still": true, "hand": true}],
-	["WillowBankHut", Vector2(-198.4, -64.0), 62.0, "", {"seed": 6, "size": 3.2, "roof": "pads", "hand": true}],
+	["WillowBankHut", Vector2(-198.4, -64.0), 62.0, "", {"seed": 6, "size": 3.2, "roof": "pads", "hand": true, "rocker": true}],
 	["DriftingHut", Vector2(-188.1, -75.6), 90.0, "SouthWalk", {"seed": 7, "size": 3.1, "roof": "pads"}],
 	["LazyHut", Vector2(-172.95, -76.45), 308.0, "SouthWalk", {"seed": 8, "size": 3.3, "roof": "thatch", "still": true}],
-	["LonelyHut", Vector2(-162.9, -91.55), 180.0, "EastWalk", {"seed": 9, "size": 3.4, "roof": "pads", "hand": true, "says": "HOP OFF"}],
+	["LonelyHut", Vector2(-162.9, -91.55), 180.0, "EastWalk", {"seed": 9, "size": 3.4, "roof": "pads", "hand": true, "rocker": true, "says": "HOP OFF"}],
 	["SneezeHut", Vector2(-174.4, -116.0), 270.0, "CaveWalk", {"seed": 10, "size": 3.0, "roof": "thatch", "says": "BLESS YOU"}],
 ]
 ## Where they come up out of the honey: from the bank, or off a walk (its name, and how far along it, 0..1): where, which way it runs out.
@@ -76,6 +78,7 @@ static func build(parent: Node3D, ground: Callable) -> Dictionary:
 		if h[3] != "": y = DECK - FROG.FLOOR + 0.02; o["joined"] = true; o["legs"] = snappedf(y - span.x + 0.5, 0.1)
 		else: y = lerpf(span.x, span.y, 0.8); o["legs"] = snappedf(maxf(0.0, y - span.x + 0.2), 0.1); y = maxf(y, ground.call(at.x + _way(h[2]).x * (size + 3.0), at.y + _way(h[2]).y * (size + 3.0)) - 0.05); if o.legs >= 0.7: o.legs = 0.69
 		var b: Node3D = MAKER.make(o); b.name = h[0]; b.position = Vector3(at.x, y, at.y); b.rotation.y = turn; parent.add_child(b); made[h[0]] = b
+		if o.get("rocker", false): var foot: Vector3 = b.transform * (b.get_meta("sockets").rocker as Vector3); made[h[0] + "Rocker"] = ROCKER.put(parent, Transform3D(Basis(Vector3.UP, turn + 0.6), foot))
 	for d in DOCKS:
 		var o: Dictionary = d[4].duplicate(true); var at: Vector2 = d[1]; o["place"] = PLACE; o["seed"] = hash(d[0]) % 90; o["up"] = snappedf((DECK if d[3] != "" else ground.call(at.x, at.y) + 0.06) - LAND.HONEY, 0.01)
 		if d[3] != "": at = _edge(lines[d[3]], d[3], at)

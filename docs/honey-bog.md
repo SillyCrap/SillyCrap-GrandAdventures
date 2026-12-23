@@ -14,6 +14,7 @@ It replaces the old bog, Willow Bank Village and the Wax Weigh House (their peop
 | The sneeze | [bog_sneeze.gd](../scripts/world/bog_sneeze.gd): `sneeze_now()` |
 | Lily pads | `PADS` and `BIG_PADS` in [honey_bog.gd](../scripts/honey_bog.gd), made by [lily_pads.gd](../scripts/liquid/lily_pads.gd). The little ones drift out of the way. The big ones hold you for about 2.5 seconds, and make three short cuts |
 | Stone lanterns, stepping stones, flags, roots, drips | [bog_banks.gd](../scripts/world/bog_banks.gd): lists called `LANTERNS`, `STEPS`, `FLAGS`, `ROOTS`, `DRIPS`. Nothing gets planted where they stand |
+| The rocking chairs | [rocking_chair.gd](../scripts/props/rocking_chair.gd) on the porches of LonelyHut (Granny Croak's in it) and WillowBankHut: run into one, or jump off it, and it rocks |
 | The Ralphs | [frogs.gd](../scripts/world/frogs.gd): one line each in `_who()`. Six more with names and jobs are in `folk.gd` |
 | Sounds | `SOUNDS` in [honey_bog.gd](../scripts/honey_bog.gd), recordings in `assets/audio/bog/` |
 

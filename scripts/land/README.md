@@ -46,6 +46,9 @@ mouth and makes sure there is hill on top; the hillside is cut right along the m
 
 `LandMaker.on(ground, [features], order)` does the same to any grid of heights (`ground.gd`), and returns the land; `.build()` gives the node.
 
+**A new piece set into old ground** (the Honey Bog, `scripts/world/bog_land.gd`, is the one to copy): give it a box, an `at`, a `meets` that hands back the old height along the edge, cut the
+box out of the old terrain (`Terrain.SET_IN`), and check there's no step or gap along it (`tests/honey_bog_qa.gd -- part=edge`). A lake can have any outline: write its bed into `mend`.
+
 ## Adding to it
 
 ```gdscript

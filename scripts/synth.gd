@@ -182,3 +182,22 @@ static func glug() -> AudioStreamWAV:
 static func note(root: float, step: int) -> float:
 	var pent := [0, 2, 4, 7, 9]
 	return root * pow(2.0, (pent[posmod(step, 5)] + 12 * floori(step / 5.0)) / 12.0)
+
+
+## Old wood under somebody: it sticks, gives, sticks, gives, faster and then slower. (Little knocks, close together, in a hollow board.)
+static func creak() -> AudioStreamWAV:
+	if _cache.has("creak"):
+		return _cache["creak"]
+	var n := int(RATE * 0.42)
+	var d := PackedFloat32Array(); d.resize(n)
+	var next := 0.0; var y1 := 0.0; var y2 := 0.0; var z1 := 0.0; var z2 := 0.0
+	for i in n:
+		var t := float(i) / RATE; var k := t / 0.42; var hit := 0.0
+		if t >= next:
+			hit = randf_range(0.7, 1.0); next = t + 1.0 / (lerpf(70.0, 165.0, sin(PI * pow(k, 0.7))) * randf_range(0.93, 1.07))
+		# Two hollows it rings in: one low, one higher that climbs a little.
+		var f := 430.0 + 160.0 * sin(PI * k); var r := 0.985; var y := hit + 2.0 * r * cos(TAU * f / RATE) * y1 - r * r * y2; y2 = y1; y1 = y
+		f = 1180.0 + 260.0 * k; r = 0.975; var z := hit + 2.0 * r * cos(TAU * f / RATE) * z1 - r * r * z2; z2 = z1; z1 = z
+		d[i] = (y * 0.075 + z * 0.05) * sin(PI * minf(1.0, k * 1.02)) * (0.8 + 0.2 * randf())
+	_cache["creak"] = _wav(d)
+	return _cache["creak"]

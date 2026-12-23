@@ -194,3 +194,13 @@ func banks() -> void:
 		for q in [a] + line + [b]: way.append(Vector3(q.x, floor_at(Vector3(q.x, LAND.HONEY, q.y), 2.0), q.y))
 		var out: String = await walk(s, way); check(out == "", "over the stepping stones %d %s" % [i, out]); way.reverse(); out = await walk(s, way); check(out == "", "and back %s" % out)
 		for q in line: if floor_at(Vector3(q.x, LAND.HONEY, q.y), 2.0) < LAND.HONEY + 0.1: check(false, "the stone at %s is out of the honey" % q)
+	# The rocking chairs: one keeps itself going, the other wants a shove
+	var c = lv.valley.bog.made.WillowBankHutRocker; var g = lv.valley.bog.made.LonelyHutRocker; s.forced = {"move": Vector3.ZERO}; s.global_position = c.to_global(Vector3(0, 0.6, 1.9)); s.velocity = Vector3.ZERO; var most := 0.0; var full := 0.0
+	for i in 60: await physics_frame; most = maxf(most, absf(c.swing))
+	check(absf(floor_at(c.global_position + c.global_basis.z * 0.7) - c.global_position.y) < 0.12, "the chair by the willow stands on the porch (%.2f over it, %.2f)" % [c.global_position.y - floor_at(c.global_position + c.global_basis.z * 0.7), c.global_position.y - floor_at(c.global_position + c.global_basis.x * 0.6)]); check(most < 0.03, "nobody in it: it hardly moves (%.3f)" % most)
+	s.controlled = true; s.forced = {"move": (c.global_position - s.global_position).normalized() * Vector3(1, 0, 1)}
+	for i in 120: await physics_frame; full = maxf(full, absf(c.swing)); if i > 50: s.forced = {"move": Vector3.ZERO}
+	check(full > 0.05, "run into it and it rocks (%.2f)" % full); full = 0.0
+	s.global_position = g.to_global(Vector3(0, 0.6, 1.9)); s.velocity = Vector3.ZERO
+	for i in 60 * 8: await physics_frame; full = maxf(full, absf(g.swing))
+	check(g.sitter == null or full > 0.06 and full < 0.34, "Granny Croak keeps hers going (%.2f)" % full)

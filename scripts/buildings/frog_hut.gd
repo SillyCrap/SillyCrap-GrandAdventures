@@ -40,13 +40,13 @@ static func make(order := {}) -> Node3D:
 	var r := RandomNumberGenerator.new(); r.seed = hash("frog %d" % int(o.get("seed", 0)))
 	var kind: String = o.get("kind", "hut")
 	var q := {"kind": kind, "size": snappedf(r.randf_range(3.1, 3.7), 0.05) if kind != "lounge" else 4.5, "roof": "pads" if r.randf() < 0.6 else "thatch",
-		"lids": Vector2(snappedf(r.randf_range(0.35, 0.8), 0.05), snappedf(r.randf_range(0.35, 0.8), 0.05)), "legs": 0.0, "deck": 2.4, "hammock": kind != "shop", "tongue": true, "hand": r.randf() < 0.6, "still": r.randf() < 0.45 and kind != "shop", "rods": r.randf() < 0.7, "lute": r.randf() < 0.6, "joined": false, "says": SAYINGS[r.randi() % SAYINGS.size()]}
+		"lids": Vector2(snappedf(r.randf_range(0.35, 0.8), 0.05), snappedf(r.randf_range(0.35, 0.8), 0.05)), "legs": 0.0, "deck": 2.4, "rocker": false, "hammock": kind != "shop", "tongue": true, "hand": r.randf() < 0.6, "still": r.randf() < 0.45 and kind != "shop", "rods": r.randf() < 0.7, "lute": r.randf() < 0.6, "joined": false, "says": SAYINGS[r.randi() % SAYINGS.size()]}
 	var skin: Array = SKINS[r.randi() % SKINS.size()]
 	for k in q: q[k] = o.get(k, q[k])
 	q["named"] = o.get("name", "") != ""
 	o["finishes"] = {"toad": Color(skin[0]), "toad_dark": Color(skin[1]), "wall": Color(skin[0]), "lip": Color(skin[1]).lerp(Color("a8433a"), 0.35)}.merged(o.get("finishes", {}), true)
 	o["tiles"] = "thatch"                                                          # (under the lily pads too)
-	for k in ["kind", "size", "roof", "lids", "deck", "hammock", "tongue", "hand", "says", "still", "rods", "lute", "joined"]: o.erase(k)
+	for k in ["kind", "size", "roof", "lids", "deck", "hammock", "tongue", "hand", "says", "still", "rods", "lute", "joined", "rocker"]: o.erase(k)
 	o["trade"] = o.get("trade", "weed")
 	var root := MAKER.own("frog hut " + var_to_str(q), o, func(s, r_, look: Dictionary, _p: Dictionary): _draw(s, r_, look, q), 90.0)
 	root.name = "FrogHut"; root.set_meta("frog", q)
@@ -366,7 +366,9 @@ static func _deck_things(s, r, look: Dictionary, q: Dictionary) -> void:
 		var a := far.call(-0.72, 0.30) as Vector3; var b := far.call(-1.66, 0.22) as Vector3; s.tube(PackedVector3Array([b - Vector3(0, 0.3, 0), b + Vector3(0, 1.95, 0)]), PackedFloat32Array([0.09, 0.07]), "bark", 8); s.solid(Vector3(0.18, 1.95, 0.18), b + Vector3(0, 0.97, 0)); s.tube(PackedVector3Array([a - Vector3(0, 0.3, 0), a + Vector3(0, 1.95, 0)]), PackedFloat32Array([0.09, 0.07]), "bark", 8); s.solid(Vector3(0.18, 1.95, 0.18), a + Vector3(0, 0.97, 0))
 		_hammock(s, r, a, b, 1.62); s.socket("hammock", (a + b) * 0.5 + Vector3(0, 0.62, 0))
 	if s.low: return
-	var seat: Vector3 = far.call(right - 0.02, 0.85); s.at = Transform3D(Basis(Vector3.UP, 0.6), seat); _bean(s, 0.62, "pad2"); s.socket("seat", Vector3(0, 0.3, 0))
+	var seat: Vector3 = far.call(right - 0.02, 1.15 if q.rocker else 0.85); s.at = Transform3D(Basis(Vector3.UP, 0.6), seat)
+	if q.rocker: s.socket("rocker", Vector3.ZERO)                                    # (somebody brings a chair: bog_town.gd)
+	else: _bean(s, 0.62, "pad2"); s.socket("seat", Vector3(0, 0.3, 0))
 	s.at = Transform3D(Basis.IDENTITY, far.call(0.38, 0.55)); _stool(s, r)
 	s.at = Transform3D(Basis(Vector3.UP, 0.3), far.call(0.86, 0.35)); _honey(s, 0.34)
 	for a: float in ([-0.44, 0.92] if not q.still else [-0.44]):                                   # honey weed, in whatever would hold earth

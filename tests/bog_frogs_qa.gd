@@ -23,7 +23,7 @@ func run() -> void:
 	var s = main.stiffles; put(s, Vector3(-181.0, FROGS.TOP + 1.4, -100.5))
 	for i in 400: await process_frame; if them._to_make.is_empty(): break
 	for i in 60: await physics_frame
-	var lite: bool = load("res://scripts/visual/how_fine.gd").lite; check(them.frogs.size() == (9 if lite else 28), "%d of them moved in" % them.frogs.size())
+	var lite: bool = load("res://scripts/visual/how_fine.gd").lite; check(them.frogs.size() == (9 if lite else 29), "%d of them moved in" % them.frogs.size())
 	check(not them.frogs.any(func(n): return n in main.folk.all) and main.folk.all.filter(func(n): return n.role == "frog").size() == 6, "and the six everybody knows are still the same six")
 	var by := {}
 	for n in them.frogs:
