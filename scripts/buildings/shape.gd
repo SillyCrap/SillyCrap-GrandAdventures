@@ -316,11 +316,12 @@ func away(from: Vector3, to: Vector3, out: Vector3) -> Vector2:
 func tube(points: PackedVector3Array, radius: Variant, finish: String, sides := 6, ids := PackedInt32Array(), into := 0.0) -> void:
 	if low:
 		sides = 3
-	var rows := []; var lay := []; var whose := []
+	var rows := []; var lay := []; var whose := []; var before := Vector3.ZERO
 	for i in points.size():
 		var along := (points[mini(i + 1, points.size() - 1)] - points[maxi(i - 1, 0)]).normalized()
 		var side := along.cross(Vector3.UP)
-		side = Vector3.RIGHT if side.length() < 0.02 else side.normalized()
+		if before != Vector3.ZERO and ids.is_empty(): side = before - along * before.dot(along)      # (carried along from the last one, so that it never twists)
+		side = Vector3.RIGHT if side.length() < 0.02 else side.normalized(); before = side
 		var up := side.cross(along)
 		var r: float = radius[i] if radius is PackedFloat32Array or radius is Array else radius
 		var ring := PackedVector3Array()

@@ -71,6 +71,7 @@ const STYLES := {
 		"base": [0.4, 0.7], "hang": 0.7, "bay": [2.4, 3.1], "garden": [0.0, 8.0], "yard": 0.8},
 	"stone_hut": {"walk_in": 0.9, "shapes": ["plain", "plain", "stepped", "ell"], "sides": [0, 0, 0, 0, 10], "bays": [2, 3, 3], "deep": [2], "storeys": [1, 1, 1, 2], "roof": ["slabs", "slabs", "flat"], "porch": [0.0],
 		"base": [0.2, 0.4], "hang": 0.4, "chimney": 1.0, "yard": 0.8, "garden": [0.0, 0.0, 7.0], "stone": 1.0, "plant_piece": {"rocks": 2.0, "shrub": 2.0}},
+	"frog": {"own": "res://scripts/buildings/frog_hut.gd", "walk_in": 1.0, "bays": [3], "deep": [3], "bay": [2.4, 2.6], "base": [0.42], "high": [2.7]},
 	"cliff": {"walk_in": 0.6, "bays": [3, 3, 5], "deep": [2], "storeys": [1, 1, 2], "porch": [0.0, 1.3, 1.5], "base": [0.3, 0.6], "high": [3.15, 3.45], "hang": 0.9, "sign": 0.6, "rich": 0.3, "stone": 1.0, "cliff": [2.4, 3.0, 3.6],
 		"plant_piece": {"rocks": 3.0, "shrub": 1.0, "bonsai": 1.0}},
 }
@@ -97,6 +98,7 @@ static var _finish := {}
 
 ## Make one. See ORDER above for what [order] can say.
 static func make(order := {}) -> Node3D:
+	if STYLES.get(order.get("style", ""), {}).has("own"): return load(STYLES[order.style].own).make(order)      # (a style that draws itself)
 	var plan := roll(order)
 	var key := var_to_str(plan) if plan.finishes.is_empty() else ""
 	if key == "" or not _kept.has(key):
@@ -668,7 +670,7 @@ static func _one(s, p: Dictionary, got: Dictionary, r: RandomNumberGenerator) ->
 			s.stand(Vector3(foot.x - 0.06, under, foot.z - 0.06), Vector3(0, -under, 0), "stone")
 		PIECES.draw(got.base, s, foot, r, look)
 		s.solid(Vector3(foot.x, p.base + under, foot.z), Vector3(0, (p.base - under) * 0.5, 0))
-	if p.base > 0.12 :
+	if p.base > 0.12 and not (p.pieces.get("steps", "") is String and p.pieces.get("steps", "") == "none"):      # (none: a walk comes right up to it)
 		var run: float = maxf(0.5, p.base * 1.55); var off := _door_at(p); var wide: float = minf(p.bay * (1.25 if off == 0.0 else 0.96), foot.x * 0.8)
 		for face in ([1.0, -1.0] if p.through else [1.0]):
 			s.at = Transform3D(Basis(Vector3.UP, 0.0 if face > 0 else PI), Vector3(off, 0, face * foot.z * 0.5))
@@ -1553,7 +1555,7 @@ const KIND := {"post": 0, "trim": 0, "trim2": 0, "door": 1, "wood": 1, "floor": 
 	"snow": 7, "paper": 8, "lantern": 8, "ice": 9, "trim_stone": 10, "cap": 10, "bronze": 6, "leaf": 11, "leaf_dark": 11, "leaf2": 11, "moss": 11, "flower": 11, "cloth": 12, "banner": 12, "paper_dark": 16,
 	"sign": 13, "dark": 13, "jar": 13, "honey": 13, "chilli": 13, "earth": 14, "packed": 15, "gravel": 15, "straw": 25, "rope": 25, "cloth_blue": 12, "cloth_green": 12, "bud": 12, "smoke": 9, "wool": 25, "quilt": 24, "knit": 21, "knit_blue": 21, "knit_green": 21, "knit_cream": 21, "knit_gold": 21, "knit_brown": 21, "honey_lit": 8, "red_lantern": 8,
 	"red_paint": 13, "blue_paint": 13, "pink_paint": 12, "green_glass": 13, "brown_glass": 13, "cream": 12, "fur": 25, "bamboo": 25, "hay": 26, "glass": 27,
-	"rubble": 19, "cliff": 22, "flag": 22, "quoin": 22, "hewn": 23, "glow": 8, "glow2": 8, "jade": 13, "water": 13}
+	"rubble": 19, "cliff": 22, "flag": 22, "quoin": 22, "hewn": 23, "glow": 8, "glow2": 8, "jade": 13, "water": 13, "pad": 28, "pad2": 28, "toad": 29, "toad_dark": 29, "tongue": 30, "lip": 29, "eye": 8, "petal": 12, "copper": 6}
 const ROOFS := {"thatch": 17, "slate": 18, "iron": 20}              # what's on the roof, if it isn't tiles
 
 static func kinds(p: Dictionary) -> Dictionary:
@@ -1580,6 +1582,7 @@ static func finishes(p: Dictionary) -> Dictionary:
 		"quilt": Color("4a6a86"), "knit": Color("a8382c"), "knit_blue": Color("4a6f90"), "knit_green": Color("5f7a48"), "knit_cream": Color("e6d6b8"), "knit_gold": Color("cf9a3c"), "knit_brown": Color("8a6246"),
 		"hay": Color("c79c48"), "glass": glass(), "shade": shade(),
 		"rubble": Color("9a958c"), "cliff": Color("c9c5bb"), "hewn": Color("beb8ab"), "flag": Color("a3a5a8"), "quoin": Color("b9b5ab"), "glow": Color("58ffd0"), "glow2": Color("9a8cff"), "jade": Color("4aa877"), "water": Color("2c4a52"),
+		"pad": Color("5d8a38"), "pad2": Color("86973a"), "toad": Color("8a9a4a"), "toad_dark": Color("5f7434"), "tongue": Color("c4586a"), "lip": Color("6d7a34"), "eye": Color("ffb43c"), "petal": Color("e8a0b4"), "copper": Color("b5653a"),
 	}
 	out.merge(ROCKS.get(p.rocks, {}), true)
 	if p.cover == "ash": out.merge({"snow": Color("4a4643"), "packed": Color("4a4643")}, true)

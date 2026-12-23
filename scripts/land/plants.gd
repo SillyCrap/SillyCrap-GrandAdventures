@@ -178,7 +178,29 @@ static func tuft(seed_: int, blades := 9, parts := 3, high := 0.42, wide := 0.03
 static func reeds(seed_: int) -> ArrayMesh:
 	var p := Pen.new(seed_ + 370, 1.3); var r := p.r
 	for k in 15: var a := r.randf() * TAU; var q := sqrt(r.randf()) * 0.35; p.blade(Vector3(cos(a) * q, -0.1, sin(a) * q), Vector2(cos(a), sin(a)), r.randf_range(0.8, 1.5), 0.04, r.randf_range(0.05, 0.4), 3, Color(0.14, 0.16, 0.09), Color(0.40, 0.42, 0.24))
-	for k in 4: var a := r.randf() * TAU; var q := r.randf() * 0.2; var h := r.randf_range(1.2, 1.7); var b := Vector3(cos(a) * q, 0, sin(a) * q); var top := b * 1.8 + Vector3.UP * h; p.wood(PackedVector3Array([b, top]), 0.010, 0.008, 3, Color(1.2, 1.4, 0.8)); p.wood(PackedVector3Array([top, top + Vector3.UP * 0.05, top + Vector3.UP * 0.20, top + Vector3.UP * 0.24]), 0.03, 0.026, 5, Color(1.0, 0.66, 0.45))
+	for k in 4:
+		var a := r.randf() * TAU; var q := r.randf() * 0.2; var h := r.randf_range(1.2, 1.7); var b := Vector3(cos(a) * q, 0, sin(a) * q); var top := b * 1.8 + Vector3.UP * h; var long := r.randf_range(0.13, 0.19); p.wood(PackedVector3Array([b, top, top + Vector3.UP * (long + 0.12)]), 0.008, 0.003, 3, Color(1.2, 1.4, 0.8)); var first := p.v.size()
+		for e in [[0.0, 0.004], [0.012, 0.015], [long * 0.5, 0.018], [long - 0.012, 0.016], [long, 0.004]]: for i in 7: var t := TAU * i / 6; var o := Vector3(cos(t), 0, sin(t)); p.point(top + Vector3.UP * e[0] + o * e[1], o, Color(0.30, 0.15, 0.07, 0.5), Vector2.ZERO)      # (a velvet head, and the bare tip above it)
+		for e in 4: for i in 6: var c := first + e * 7 + i; p.idx.append_array([c, c + 1, c + 7, c + 1, c + 8, c + 7])
+	return p.done()
+
+
+## A weeping willow, 8 to 11 m: a crooked trunk, limbs that go up and over, and curtains of thin leaves hanging off them nearly to the ground.
+static func willow(seed_: int, plain := false) -> ArrayMesh:
+	var p := Pen.new(seed_ + 610, 1.0); var r := p.r; var tall := r.randf_range(8.0, 11.0); p.tall = tall * 1.1; var lean := r.randf() * TAU; var trunk := _line(Vector3(0, -0.5, 0), Vector3(cos(lean) * 0.28, 1, sin(lean) * 0.28), tall * 0.46, 6, r, 0.13, 0.1); var thick := tall * 0.036
+	p.wood(PackedVector3Array([trunk[0], trunk[0].lerp(trunk[1], 0.6)]), thick * 1.7, thick * 1.05, 6 if plain else 10); p.wood(trunk, thick * 1.08, thick * 0.62, 6 if plain else 10); var top := trunk[-1]; p.heart = top + Vector3.UP * tall * 0.05
+	for k in (0 if plain else 5): var a := TAU * (k + r.randf() * 0.5) / 5; var o := Vector3(cos(a), 0, sin(a)); p.wood(PackedVector3Array([o * thick * 0.6 + Vector3.UP * 0.5, o * thick * 1.9 + Vector3.UP * 0.10, o * thick * r.randf_range(3.0, 4.6) - Vector3.UP * 0.25]), thick * 0.45, 0.04, 5)
+	var many := 7 if plain else 11
+	for k in many:
+		var inner := k % 3 == 2; var a := TAU * (k + r.randf_range(-0.3, 0.3)) / many; var out := Vector3(cos(a), 0, sin(a)); var long := tall * (r.randf_range(0.44, 0.56) if inner else r.randf_range(0.42, 0.60)); var way := (out * (0.22 if inner else 0.55) + Vector3.UP * r.randf_range(1.0, 1.4)).normalized(); var arm := PackedVector3Array([trunk[-1 - k % 2]])
+		for i in 6: way = (way + out * 0.20 + Vector3.DOWN * (0.06 + 0.075 * i)).normalized(); arm.append(arm[-1] + way * long / 6.0)      # up, and over
+		p.wood(arm, thick * 0.36, 0.02, 3 if plain else 5)
+		for i in range(2, 7):
+			var shade := Color(1.25, 1.22, 0.62).darkened(r.randf() * 0.22 + (0.18 if inner else 0.0))
+			if not plain or i % 2: p.spray(BAMBOO, arm[i], out + Vector3.UP * 0.3, Vector3.UP, 1.5, 1.7, 1.2, 0.5, 1 if plain else 2, shade)      # (so it isn't bald on top)
+			for e in (1 if plain else 3 if i > 2 else 2):
+				var from := arm[i] + Vector3(r.randf_range(-0.7, 0.7), r.randf_range(-0.05, 0.25), r.randf_range(-0.7, 0.7)) * (0.4 + 0.12 * i); var down := clampf((from.y - 0.4) * r.randf_range(0.45, 0.95), 1.2, 6.5); var face := out.rotated(Vector3.UP, r.randf_range(-1.2, 1.2))
+				p.spray(BAMBOO, from, Vector3.DOWN * 0.75 + face * 0.65, face, down, (1.9 if plain else 1.15) * r.randf_range(0.8, 1.15), 0.9, 0.25, 1 if plain else 3, shade)
 	return p.done()
 
 

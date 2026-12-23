@@ -7,6 +7,8 @@ extends RefCounted
 ##       (in the cold both freeze from their banks in, and carry ice: "sheets", see scripts/land/ice_sheets.gd)
 ##       wide 7.0   deep 1.3   wander 6.0 (metres it strays from the line)   step 1.3 (how high a fall is, at least)   source 0.45 (how wide it starts)
 ##   {"add": "lake", "at": Vector2(0, 20), "radius": 18.0}      level (as high as its lowest bank)   deep 3.0   ragged 0.25
+##   {"add": "lake", "shore": [Vector2, ...]}                   any shape you like, going round      level   deep   ragged 1.2 (metres the shore wanders off the line)
+##       shelf 5.0 (metres it takes to get deep)      "kind": "honey" (sticky)      islands [{"at": Vector2, "radius": 6.0, "high": 1.5}]
 
 const PATH := preload("res://scripts/land/path.gd")
 const CANYON := 2.6                       # how steep rock stands above a river
@@ -64,6 +66,7 @@ static func downhill(land, from: Vector2, most := 400) -> Array:
 
 
 static func lake(land, f: Dictionary) -> void:
+	if f.has("shore"): basin(land, f); return
 	var g = land.g; var at: Vector2 = f.at; var radius: float = f.get("radius", 16.0); var ragged: float = f.get("ragged", 0.25); var deep: float = f.get("deep", 3.0); var low := INF; var ring := []
 	for i in 40:
 		var a := TAU * i / 40.0; var r: float = radius * (1.0 + ragged * 1.6 * land.noise.get_noise_2d(cos(a) * 45.0 + at.x, sin(a) * 45.0 + at.y)); ring.append(r); var p := at + Vector2.from_angle(a) * r; low = minf(low, g.height(p.x, p.y))
@@ -73,6 +76,43 @@ static func lake(land, f: Dictionary) -> void:
 		if t < 0.0: g.h[k] = y - deep * smoothstep(0.0, radius * 0.6, -t) - 0.12 + rough * 0.2; wet[k] = 1.0; kept[k] = 1.0; scree[k] = 0.5; green[k] = 0.0; continue
 		var lip := y + 0.3 - maxf(t - 3.0, 0.0) * 0.5; g.h[k] = clampf(g.h[k], lip, maxf(lip, y + 0.15 + 0.22 * minf(t, 4.0) + 1.7 * maxf(t - 4.0, 0.0))); wet[k] = maxf(wet[k], 1.0 - smoothstep(0.0, 3.0, t)); mud[k] = maxf(mud[k], land.place.get("mud", 0.0) * (1.0 - smoothstep(2.0, 8.0, t))); green[k] = maxf(green[k], 0.6 * land.grows * smoothstep(1.0, 3.0, t) * (1.0 - smoothstep(5.0, 14.0, t))); kept[k] = maxf(kept[k], 1.0 - smoothstep(0.5, 2.0, t))
 	land.lakes.append({"at": at, "radius": radius * (1.0 + ragged), "y": y, "ring": ring, "order": f})
+
+
+## A lake with a shore that's been drawn, and islands.
+static func basin(land, f: Dictionary) -> void:
+	var g = land.g; var line := PackedVector2Array(f.shore); var ragged: float = f.get("ragged", 1.2); var deep: float = f.get("deep", 3.0); var shelf: float = f.get("shelf", 5.0); var isles: Array = f.get("islands", []); var honey: bool = f.get("kind", "") == "honey"
+	var box := Rect2(line[0], Vector2.ZERO); var low := INF; for p in line: box = box.expand(p); low = minf(low, g.height(p.x, p.y))
+	var y: float = f.get("level", low - 0.3); var wet: PackedFloat32Array = g.layer("wet"); var kept: PackedFloat32Array = g.layer("kept"); var scree: PackedFloat32Array = g.layer("scree"); var mud: PackedFloat32Array = g.layer("mud"); var green: PackedFloat32Array = g.layer("green"); var round_ := box.grow(26.0); var muddy: float = land.place.get("mud", 0.0)
+	var inside := {}                                                             # how far out from the shore each of its points is
+	for k in g.h.size():
+		var p: Vector2 = g.spot(k)
+		if not round_.has_point(p): continue
+		var t := INF; for i in line.size(): t = minf(t, p.distance_squared_to(Geometry2D.get_closest_point_to_segment(p, line[i], line[(i + 1) % line.size()])))
+		t = sqrt(t) * (-1.0 if Geometry2D.is_point_in_polygon(p, line) else 1.0); var rough: float = land.noise.get_noise_2d(p.x * 3.0, p.y * 3.0); t += rough * ragged * 1.6; var isle := {}
+		for o in isles: var d: float = o.radius - p.distance_to(o.at) + rough * ragged; if d > t: t = d; isle = o
+		if t < 1.6: inside[k] = t
+		if t < 0.0: g.h[k] = y - deep * smoothstep(0.0, shelf, -t) - 0.10 + rough * 0.12; wet[k] = 1.0; kept[k] = 1.0; scree[k] = 0.0 if honey else 0.5; mud[k] = maxf(mud[k], muddy) if honey else mud[k]; green[k] = 0.0; continue
+		if isle.is_empty(): var lip := y + 0.26 - maxf(t - 3.0, 0.0) * 0.5; g.h[k] = clampf(g.h[k], lip, maxf(lip, y + 0.12 + 0.20 * minf(t, 4.0) + 1.7 * maxf(t - 4.0, 0.0)))
+		else: g.h[k] = y + 0.12 + isle.get("high", 1.0) * smoothstep(0.0, isle.get("slope", 3.0), t) + rough * 0.12
+		wet[k] = maxf(wet[k], 1.0 - smoothstep(0.0, 2.2, t)); mud[k] = maxf(mud[k], muddy * (1.0 - smoothstep(1.0, 5.0, t))); green[k] = maxf(green[k], 0.75 * land.grows * smoothstep(0.5, 2.0, t) * (1.0 - smoothstep(6.0, 16.0, t))); kept[k] = maxf(kept[k], 1.0 - smoothstep(0.3, 1.2, t))
+	var mid := box.get_center(); var ring := []                                  # (and as near as a round one gets to it, for whoever only wants that)
+	for i in 40:
+		var way := Vector2.from_angle(TAU * i / 40.0); var far := 0.0
+		while far < 200.0 and Geometry2D.is_point_in_polygon(mid + way * far, line): far += 1.0
+		ring.append(far)
+	land.lakes.append({"at": mid, "radius": box.size.length() * 0.5, "y": y, "ring": ring, "order": f, "inside": inside, "kind": f.get("kind", "water")})
+
+
+## Its surface: a sheet over every point that's under it, and one more all round, in under the bank.
+static func _over(land, l: Dictionary) -> ArrayMesh:
+	var g = land.g; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var at := {}; var deep: float = l.order.get("deep", 3.0)
+	for k in l.inside:
+		var p: Vector2 = g.spot(k); at[k] = at.size(); st.set_color(Color(0.0, 0.0, smoothstep(-1.4, 0.2, l.inside[k]), clampf((l.y - g.h[k]) / deep, 0.0, 1.0))); st.set_uv(p); st.set_normal(Vector3.UP); st.add_vertex(Vector3(p.x, l.y, p.y))
+	for k in l.inside:
+		if not (at.has(k + 1) and at.has(k + g.w) and at.has(k + g.w + 1)): continue
+		var some := false; for q in [k, k + 1, k + g.w, k + g.w + 1]: some = some or l.inside[q] < 0.5
+		if some: for q in [k, k + 1, k + g.w, k + 1, k + g.w + 1, k + g.w]: st.add_index(at[q])
+	return st.commit()
 
 
 ## The water itself: a sheet that follows the bed, hangs down over the falls and runs in under the banks.
@@ -85,7 +125,10 @@ static func surface(land, root: Node3D) -> void:
 			if cold > 0.15 and f.at.y - f.to > 1.2: root.add_child(ice.fall(land, f, cold))
 	if cold > 0.2 or land.order.has("sheets"): load("res://scripts/land/ice_sheets.gd").afloat(land, root, cold)
 	for l in land.lakes:
-		var m := _node(_sheet(l), "Lake", cold); root.add_child(m)
+		var m := _node(_over(land, l) if l.has("inside") else _sheet(l), "Lake", cold); root.add_child(m)
+		if l.get("kind", "") == "honey":
+			var liquid = load("res://scripts/liquid/liquid.gd"); m.name = "Honey"; m.remove_from_group("land_water"); m.material_override = liquid.paint("honey lake")
+			liquid.sea(m, func(at: Vector3) -> Array: return ["honey", l.y] if land.g.box().has_point(Vector2(at.x, at.z)) and l.y - land.height(at.x, at.z) > 0.12 and at.y > l.y - 3.0 and wet_at(land, l, at) else []); continue
 		if cold > 0.75: var b := StaticBody3D.new(); var c := CollisionShape3D.new(); c.shape = m.mesh.create_trimesh_shape(); b.add_child(c); m.add_child(b)      # (you can walk on it)
 
 
@@ -141,5 +184,14 @@ static func depth(land, at: Vector3) -> Vector2:
 	for r in land.rivers:
 		var q: Vector3 = r.line.near(p)
 		if q.x < r.half[int(q.y)] + 0.8: level = maxf(level, r.line.level(q.y))
-	for l in land.lakes: if p.distance_to(l.at) < l.ring[int(fposmod((p - l.at).angle(), TAU) / TAU * 40.0) % 40] + 0.5: level = maxf(level, l.y)
+	for l in land.lakes:
+		if l.has("inside"):
+			if wet_at(land, l, at): level = maxf(level, l.y)
+		elif p.distance_to(l.at) < l.ring[int(fposmod((p - l.at).angle(), TAU) / TAU * 40.0) % 40] + 0.5: level = maxf(level, l.y)
 	return Vector2(maxf(level - at.y, 0.0), level)
+
+
+## Is that spot under a lake that's been drawn (as near as the grid tells)?
+static func wet_at(land, l: Dictionary, at: Vector3) -> bool:
+	var g = land.g; var i := roundi((at.x - g.from.x) / g.step); var j := roundi((at.z - g.from.y) / g.step)
+	return i >= 0 and j >= 0 and i < g.w and j < g.d and l.inside.get(j * g.w + i, 9.0) < 0.4

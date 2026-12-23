@@ -25,6 +25,8 @@ static var KINDS := {
 	"campfire": {"from": 0.13, "up": 1.1, "hot": 1.7, "cool": 0.30, "grow": 0.08, "mix": 0.09, "stir": 1.2, "life": 4.2, "many": 26, "thick": 0.42, "thin": 0.75, "wisp": 1.15, "seen": 38.0, "glow": 0.38, "self": 0.0, "tint": Color("97979c")},
 	"incense": {"from": 0.020, "up": 0.24, "hot": 0.26, "cool": 0.16, "grow": 0.020, "mix": 0.05, "stir": 0.34, "life": 4.6, "many": 44, "thick": 0.50, "thin": 0.70, "wisp": 0.9, "seen": 20.0, "glow": 0.0, "self": 0.0, "tint": Color("cfc8d8")},
 	"kiln": {"from": 0.42, "up": 1.5, "hot": 1.7, "cool": 0.18, "grow": 0.13, "mix": 0.10, "stir": 1.3, "life": 8.0, "many": 46, "thick": 0.85, "thin": 0.60, "wisp": 1.0, "seen": 95.0, "glow": 0.0, "self": 0.0, "tint": Color("86705c")},
+	"nostril": {"from": 0.055, "up": 0.50, "hot": 0.50, "cool": 0.26, "grow": 0.075, "mix": 0.09, "stir": 0.7, "life": 3.6, "many": 44, "thick": 0.36, "thin": 0.72, "wisp": 1.15, "seen": 34.0, "glow": 0.10, "self": 0.18, "tint": Color("f3d58e")},
+	"honey bowl": {"from": 0.018, "up": 0.30, "hot": 0.42, "cool": 0.18, "grow": 0.034, "mix": 0.07, "stir": 0.45, "life": 2.8, "many": 46, "thick": 0.38, "thin": 0.75, "wisp": 0.95, "seen": 20.0, "glow": 0.10, "self": 0.18, "tint": Color("f3d58e")},
 	"exhale": {"from": 0.035, "up": 1.15, "hot": 0.30, "cool": 0.8, "grow": 0.07, "mix": 0.10, "stir": 0.5, "life": 2.0, "many": 40, "thick": 0.46, "thin": 0.60, "wisp": 1.1, "seen": 19.0, "glow": 0.0, "self": 0.0, "tint": Color("dcd6c4"), "burst": 0.55},
 }
 const FINE := 1.0 / 20.0

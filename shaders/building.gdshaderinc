@@ -194,6 +194,30 @@ void fragment() {
 			rough = mix(0.44 + 0.2 * broad.r, 0.88, chip);
 		}
 		col *= 1.0 - 0.18 * low;
+	} else if (kind > 27.5 && kind < 28.5) {                                       // 28 a lily pad (UV: where on it, -1..1)
+		float out_ = length(UV); float way = atan(UV.x, UV.y) / 6.2831853; float room = clamp(out_ * 0.42 / max(px, 0.0005) * 0.012, 0.0, 1.0);         // (the veins run together in the middle, and far off)
+		float vein = abs(fract(way * 15.0 + 0.03 * sin(out_ * 9.0 + dice * 6.0)) - 0.5) * 2.0; float ridge = smoothstep(1.0 - 0.10 / (0.3 + out_ * 2.0), 1.0, vein) * smoothstep(0.10, 0.28, out_) * room;
+		float fork = abs(fract(way * 30.0 + 0.5 * smoothstep(0.55, 1.0, out_) + 0.25) - 0.5) * 2.0; float twig = smoothstep(0.93, 1.0, fork) * smoothstep(0.55, 0.75, out_) * room * close;
+		col = paint * (0.64 + 0.34 * fine.r + 0.34 * broad.r) * (0.78 + 0.44 * dice) * (0.96 + 0.08 * grit); col *= 1.0 - 0.22 * (1.0 - abs(vein * 2.0 - 1.0)) * room; col = mix(col, paint * vec3(1.55, 1.40, 1.05), 0.60 * ridge + 0.22 * twig); col = mix(col, paint * vec3(1.35, 1.25, 0.85), (1.0 - smoothstep(0.02, 0.15, out_)) * 0.8);
+		col = mix(col, vec3(0.19, 0.060, 0.030) * (0.7 + 0.6 * fine.r), smoothstep(0.88 - 0.12 * fine.r, 1.0, out_) * 0.70);
+		float bite = smoothstep(0.66, 0.80, fine.b * 0.45 + broad.r * 0.60); col = mix(col, vec3(0.23, 0.15, 0.045), bite * 0.40 * age);
+		relief = ridge * 0.008 + twig * 0.003 + fine.r * 0.004; rough = 0.34 + 0.3 * broad.r;
+	} else if (kind > 28.5 && kind < 29.5) {                                       // 29 clay daubed to look like a toad: round spots with a pale edge, a paler belly, and warts
+		vec2 bent = p + (vec2(texture(weather, p * 0.83).r, texture(weather, p.yx * 0.83 + 0.4).r) - 0.5) * 0.26; float near_ = 9.0;
+		for (int k = 0; k < 2; k++) {
+			float every = k == 0 ? 0.92 : 0.43; vec2 g = bent / every + float(k) * 7.3; vec2 c0 = floor(g);
+			for (int y = -1; y <= 1; y++) { for (int x = -1; x <= 1; x++) { vec2 c = c0 + vec2(float(x), float(y)); float d_ = h2(c + 1.7); vec2 mid_ = c + vec2(0.5) + 0.42 * (vec2(fract(d_ * 13.1), fract(d_ * 29.7)) - 0.5); near_ = min(near_, (length((g - mid_) * vec2(0.86, 1.0)) - (d_ > 0.42 ? 0.17 + 0.20 * fract(d_ * 5.3) : -1.0)) * every); } }
+		}
+		float soft_ = max(0.022, px * 1.2); float spot = 1.0 - smoothstep(-soft_, soft_, near_); float ring_ = smoothstep(0.0, soft_ * 1.6, near_) * (1.0 - smoothstep(0.05, 0.11, near_));
+		vec2 q = p * 6.4; vec2 cell = floor(q); float die = h2(cell + 3.3); vec2 mid_ = fract(q) - 0.5 - 0.44 * (vec2(h2(cell), h2(cell + 7.7)) - 0.5); float wart = (1.0 - smoothstep(0.02, 0.10 + 0.16 * fract(die * 9.0), length(mid_))) * step(0.48, die) * mid;
+		col = paint * (0.80 + 0.26 * fine.r + 0.22 * broad.r) * (0.95 + 0.10 * grit); col = mix(col, paint * vec3(0.46, 0.50, 0.40) * (0.85 + 0.3 * fine.r), spot * 0.78); col = mix(col, paint * vec3(1.30, 1.24, 1.0), ring_ * 0.40);
+		col = mix(col, paint * vec3(1.40, 1.32, 1.10), (1.0 - smoothstep(0.05, 0.50, high + (broad.r - 0.5) * 0.3)) * wall * 0.50); col *= 1.0 + 0.20 * wart;
+		float crack = texture(weather, p * 0.27 + vec2(0.13, 0.61)).b; col *= mix(1.0, 0.70 + 0.30 * crack, 0.55 * age * mid);
+		relief = wart * 0.014 + fine.r * 0.009 + crack * 0.003; rough = 0.58 + 0.25 * broad.r;
+	} else if (kind > 29.5 && kind < 30.5) {                                       // 30 a tongue (UV: how far across, in metres, and along)
+		vec2 q = UV * 26.0; vec2 cell = floor(q); vec2 mid_ = fract(q) - 0.5 - 0.5 * (vec2(h2(cell), h2(cell + 5.1)) - 0.5); float bud_ = (1.0 - smoothstep(0.10, 0.34, length(mid_))) * close; float groove = exp(-UV.x * UV.x * 420.0);
+		col = paint * (0.82 + 0.22 * fine.r + 0.20 * broad.r); col = mix(col, paint * vec3(0.62, 0.42, 0.48), groove * 0.65); col = mix(col, paint * vec3(1.25, 1.18, 1.16), smoothstep(0.28, 0.62, abs(UV.x)) * 0.35); col *= 1.0 + 0.22 * bud_;
+		relief = bud_ * 0.004 - groove * 0.010 + fine.r * 0.004; rough = 0.24 + 0.22 * fine.r;
 	} else if (kind < 2.5) {                                                       // 2 lime plaster over brick
 		float trowel = fine.r * 0.6 + texture(weather, p * vec2(0.9, 1.4) + 0.2).r * 0.4;
 		col = paint * (0.92 + 0.20 * trowel) * (0.97 + 0.07 * grit);
@@ -404,7 +428,7 @@ void fragment() {
 		float damp = max(low, smoothstep(0.52, 0.85, texture(weather, vec2(p.x * 0.42, p.y * 0.03) + 0.6).g) * wall * smoothstep(0.2, 0.9, high)) * open * mossy;
 		col *= 1.0 - 0.38 * damp; rough = mix(rough, rough * 0.72, damp);
 	}
-	if (mud > 0.02 && !lit_) {                                                     // and splashed: solid at the bottom, then in spots
+	if (mud > 0.02 && !lit_ && kind < 29.5) {                                                     // and splashed: solid at the bottom, then in spots
 		float top = mud * (0.22 + 0.80 * broad.r + 0.30 * fine.r); float splash = (1.0 - smoothstep(top * 0.55, top, own.y)) * open;
 		float spots = smoothstep(0.60, 0.70, fine.g * 0.5 + grit * 0.5 + 0.18 * (1.0 - own.y / (mud * 1.7))) * (1.0 - smoothstep(mud * 0.7, mud * 1.7, own.y)) * open;
 		float coat = clamp(max(splash, spots * 0.85), 0.0, 1.0); col = mix(col, mix(vec3(0.052, 0.034, 0.019), vec3(0.125, 0.088, 0.052), fine.r * 0.7 + broad.r * 0.3), coat * 0.92);
