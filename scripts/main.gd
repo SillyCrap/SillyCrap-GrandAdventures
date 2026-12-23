@@ -1047,12 +1047,13 @@ func apply_graphics_settings() -> void:
 	GameGraphics.viewport_settings(get_viewport(), scale_percent, shadows, false, aa)
 	GameGraphics.sun_settings(sun, shadows)
 	GameGraphics.snow_shadow_settings(get_tree(), shadows)
-	GameGraphics.reflection_settings(get_world_3d().environment, reflections)
+	GameGraphics.environment_settings(get_world_3d().environment, reflections)
+	GameGraphics.display_settings()
 	GameGraphics.material_settings(SaveGame.get_setting("material_quality"))
 	for pl: Player in players:
 		GameGraphics.viewport_settings(pl.vp, scale_percent, shadows, pl.compact_shadows, aa)
 		if is_instance_valid(pl.cam) and is_instance_valid(pl.cam.cam):
-			GameGraphics.reflection_settings(pl.cam.cam.environment, reflections)
+			GameGraphics.environment_settings(pl.cam.cam.environment, reflections)
 
 
 func _watch_photo_view(view: Viewport) -> void:

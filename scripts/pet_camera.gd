@@ -293,6 +293,11 @@ func _local_view(blend: float, bog: float, cliff := 0.0, gloomy := 0.0, mine := 
 		cam.environment = _cave_environment
 	if _cave_environment.ssr_enabled != outside.ssr_enabled:
 		_cave_environment.ssr_enabled = outside.ssr_enabled
+	# Regional environment is cached and reused. Keep the actual local
+	# renderer options current even after leaving/re-entering a region.
+	_cave_environment.glow_enabled = outside.glow_enabled
+	_cave_environment.ssao_enabled = outside.ssao_enabled
+	_cave_environment.ssil_enabled = outside.ssil_enabled
 	var deep_court := 0.0
 	if blend > 0.01:
 		var rel := target.global_position - Valley.CAVE

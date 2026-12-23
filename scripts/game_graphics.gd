@@ -18,12 +18,21 @@ static var _set_resolution := false
 const OPTIONS := {
 	"output_resolution": [0, 1, 2, 3, 4, 5, 6, 7, 8],
 	"anti_aliasing": [0, 1, 2, 3, 4, 5],
-	"render_scale": [50, 65, 75, 85, 100],
+	"render_scale": [50, 65, 75, 85, 100, 125, 150, 200],
 	"material_quality": [0, 1, 2],
 	"texture_detail": [0, 1, 2],
 	"shadow_quality": [0, 1, 2],
 	"reflections": [0, 1],
 	"fluid_refraction": [0, 1],
+	"frame_limit": [0, 30, 40, 45, 60, 90, 120, 144, 165, 240],
+	"vsync": [0, 1],
+	"scaling_filter": [0, 1],
+	"anisotropy": [0, 1, 2, 3, 4],
+	"mesh_detail": [0, 1, 2, 4],
+	"bloom": [0, 1],
+	"ambient_occlusion": [0, 1],
+	"indirect_light": [0, 1],
+	"debanding": [0, 1],
 }
 
 # Track only material lifetimes. High textures are referenced solely by the
@@ -93,6 +102,8 @@ static func default_value(key: String) -> int:
 		"render_scale": return 85 if OS.has_feature("android") else 100
 		"shadow_quality": return 1 if OS.has_feature("android") else 2
 		"fluid_refraction": return 1 if supports_screen_reflections() and not OS.has_feature("android") else 0
+		"vsync", "bloom", "mesh_detail": return 1
+		"anisotropy": return int(ProjectSettings.get_setting("rendering/textures/default_filters/anisotropic_filtering_level", 2))
 		_: return 0
 
 static func clean_value(key: String, value) -> int:
@@ -184,8 +195,59 @@ static func apply_output_resolution(preset: int) -> void:
 	window.size = target
 
 
+## Supersampling uses more GPU memory per active seat. A saved desktop
+## preference is retained if a handheld opens it, but its active scale is capped.
+static func handheld_graphics() -> bool:
+	return OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("web") or OS.get_environment("SteamDeck") == "1"
+
+
+static func render_scale_choices(handheld: bool) -> Array:
+	return [50, 65, 75, 85, 100] if handheld else OPTIONS["render_scale"].duplicate()
+
+
+static func available_render_scales() -> Array:
+	return render_scale_choices(handheld_graphics())
+
+
+static func effective_render_scale(percent: int) -> int:
+	return mini(percent, 100) if handheld_graphics() else percent
+
+
+## Pure capability matrix, also usable by hardware-independent unit tests.
+## Godot 4.8 introduced Compatibility SSAO. FSR and SSIL remain Forward+.
+static func supports_effect(key: String, renderer: StringName) -> bool:
+	match key:
+		"scaling_filter", "reflections", "indirect_light": return renderer == &"forward_plus"
+		"ambient_occlusion": return renderer in [&"forward_plus", &"gl_compatibility"]
+		"debanding": return renderer in [&"forward_plus", &"mobile"]
+		"bloom": return renderer in [&"forward_plus", &"mobile", &"gl_compatibility"]
+		_: return true
+
+
 static func supports_screen_reflections() -> bool:
-	return RenderingServer.get_current_rendering_method() == &"forward_plus"
+	return supports_effect("reflections", RenderingServer.get_current_rendering_method())
+
+
+static func scaling_filter_choices(renderer: StringName, percent: int) -> Array:
+	return [0, 1] if percent < 100 and supports_effect("scaling_filter", renderer) else [0]
+
+
+static func available_scaling_filter() -> Array:
+	return scaling_filter_choices(RenderingServer.get_current_rendering_method(), effective_render_scale(SaveGame.get_setting("render_scale")))
+
+
+static func can_set_vsync() -> bool:
+	# Phones, browsers, Deck Gaming Mode and headless sessions are
+	# synchronized by the display/compositor, not this game's window.
+	return can_set_window_resolution()
+
+
+static func display_settings() -> void:
+	Engine.max_fps = int(SaveGame.get_setting("frame_limit"))
+	if can_set_vsync():
+		var mode := DisplayServer.VSYNC_ENABLED if SaveGame.get_setting("vsync") != 0 else DisplayServer.VSYNC_DISABLED
+		if DisplayServer.window_get_vsync_mode() != mode:
+			DisplayServer.window_set_vsync_mode(mode)
 
 static func renderer_label() -> String:
 	match RenderingServer.get_current_rendering_method():
@@ -230,8 +292,23 @@ static func local_shadow_atlas(viewport: Viewport, shadows: int, compact: bool) 
 static func viewport_settings(viewport: Viewport, percent: int, shadows: int, compact := false, aa := AA.OFF) -> void:
 	if not is_instance_valid(viewport):
 		return
-	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
-	viewport.scaling_3d_scale = float(percent) / 100.0
+	# FSR 1 is spatial only. Native/above-native use bilinear;
+	# the saved FSR preference resumes when scale is lowered again.
+	var render_percent := effective_render_scale(percent)
+	var renderer := RenderingServer.get_current_rendering_method()
+	var filter := int(SaveGame.get_setting("scaling_filter"))
+	var scale_mode := Viewport.SCALING_3D_MODE_FSR if filter == 1 and 1 in scaling_filter_choices(renderer, render_percent) else Viewport.SCALING_3D_MODE_BILINEAR
+	# Move down to the new scale before requesting an upscaler, but leave
+	# FSR before increasing above native (the engine otherwise coerces it).
+	if scale_mode == Viewport.SCALING_3D_MODE_BILINEAR:
+		viewport.scaling_3d_mode = scale_mode
+	viewport.scaling_3d_scale = float(render_percent) / 100.0
+	viewport.scaling_3d_mode = scale_mode
+	viewport.anisotropic_filtering_level = int(SaveGame.get_setting("anisotropy")) as Viewport.AnisotropicFiltering
+	# Mesh LOD threshold is in viewport pixels; zero forces original meshes.
+	# Authored distance visibility/far-dormant logic is intentionally unchanged.
+	viewport.mesh_lod_threshold = float(SaveGame.get_setting("mesh_detail"))
+	viewport.use_debanding = SaveGame.get_setting("debanding") != 0 and supports_effect("debanding", renderer)
 	local_shadow_atlas(viewport,shadows,compact)
 	var active := aa if aa in available_aa() else AA.OFF
 	viewport.msaa_3d = Viewport.MSAA_2X if active == AA.MSAA_2X else (Viewport.MSAA_4X if active == AA.MSAA_4X else Viewport.MSAA_DISABLED)
@@ -250,6 +327,18 @@ static func reflection_settings(env: Environment, quality: int) -> void:
 	if not is_instance_valid(env):
 		return
 	env.ssr_enabled = quality != 0 and supports_screen_reflections()
+
+## Optional effects are user-owned local graphics preferences. Leave all
+## authored exposure, color, fog, emissive and local lighting parameters intact.
+static func environment_settings(env: Environment, reflections: int) -> void:
+	if not is_instance_valid(env):
+		return
+	reflection_settings(env, reflections)
+	var renderer := RenderingServer.get_current_rendering_method()
+	env.glow_enabled = SaveGame.get_setting("bloom") != 0 and supports_effect("bloom", renderer)
+	env.ssao_enabled = SaveGame.get_setting("ambient_occlusion") != 0 and supports_effect("ambient_occlusion", renderer)
+	env.ssil_enabled = SaveGame.get_setting("indirect_light") != 0 and supports_effect("indirect_light", renderer)
+
 
 static func material_settings(quality: int) -> void:
 	var light := quality == 1 or (quality == 0 and OS.has_feature("android"))
