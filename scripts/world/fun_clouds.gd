@@ -11,21 +11,21 @@ const DROP := "res://scripts/props/honey_drop.gd"      # (by name: it knows the 
 const GAP := Vector3(-30, -3.82, -43.7)               # where the west balcony's rail is open
 const HOPS := [[Vector3(-33.7, -3.75, -43.9), 1.9], [Vector3(-38.9, -3.1, -42.4), 1.8], [Vector3(-44.2, -2.4, -43.6), 1.8], [Vector3(-48.0, -1.7, -47.4), 1.75], [Vector3(-49.2, -0.9, -52.7), 1.75]]
 const NINE := [Vector3(-42.3, -0.1, -58.6), 5.2]
-## Who's in the sky: [who, where, how big (from the middle out), which way he looks, how far he drifts]
-const LOOKALIKES := [["stiffles", Vector3(41, 21, -64), 9.0, -1.9, 5.0], ["larry", Vector3(25, 24, -103), 10.5, -1.0, 6.0], ["frog", Vector3(-50, 25, -40), 7.5, 1.3, 4.0], ["dolphin", Vector3(10, 47, -88), 12.0, 0.5, 9.0]]
+const SHOW := preload("res://scripts/world/cloud_show.gd")      # the ones that look like somebody, and what they get up to
 
 ## What's piled up against the foot of the cliffs: [x, how high its foot is, z, how big].
 const TOWERS: Array[Vector4] = [Vector4(-62, -37, -34, 15), Vector4(-66, -38, -78, 17), Vector4(-52, -38, -104, 15), Vector4(4, -36, -122, 15), Vector4(30, -38, -112, 16), Vector4(50, -37, -90, 14), Vector4(50, -36, -42, 13), Vector4(41, -39, -14, 14), Vector4(-44, -38, -8, 15)]
 
 var pads: Array = []             # Cloud: the way up, and the big one last
 var lifts := {}                  # a pet: the cloud that's fetching it
-var alike: Array = []
+var show_: Node3D                 # cloud_show.gd
 var fed := false                 # the honey's been had
+var danced := false              # and what they dance for
 var clock := 0.0
 var seen := VIEW.MASK            # the layer of what it puts up as it goes
 var first := Vector3(2.44, -5.77, -42.0)      # where it brings somebody who never stood anywhere
 var step := -1                   # how far up the scale
-var _last = null; var _when := -99.0; var _safe := {}; var _look := 0.0; static var _plain := {}
+var _last = null; var _when := -99.0; var _safe := {}; var _look := 0.0; static var _plain := {}; static var _soft: ShaderMaterial
 
 
 ## One you can stand on: it gives, it springs back, and it takes you with it.
@@ -72,9 +72,7 @@ func build(view_layer: int) -> Node3D:
 	for i in TOWERS.size():
 		var q: Vector4 = TOWERS[i]; var m := MeshInstance3D.new(); m.name = "Tower%d" % (i + 1); m.mesh = _mesh("tower_%d" % (i % 3 + 1)); m.material_override = _paint(0.012, 0.12, 0.05); m.position = Vector3(q.x, q.y, q.z); m.rotation.y = i * 2.4
 		m.scale = q.w * Vector3(1.0, 0.92 + 0.1 * sin(i * 3.0), 1.0); m.layers = view_layer; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.lod_bias = 0.35 if HOW.lite else 0.8; add_child(m)
-	for q in LOOKALIKES:
-		var m := MeshInstance3D.new(); m.name = "Looks like " + q[0]; m.mesh = _mesh(q[0]); m.material_override = _paint(0.008); m.position = q[1]; m.rotation.y = q[3]; m.scale = Vector3.ONE * q[2]; m.layers = view_layer
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.lod_bias = 0.5 if HOW.lite else 1.0; add_child(m); alike.append(m)
+	show_ = SHOW.new().build(view_layer); add_child(show_)
 	return self
 
 
@@ -122,6 +120,9 @@ func sprung(c: Cloud, where: Vector3, fast: float) -> void:
 	if i < 0: return
 	step = (step + 1 if c != _last else step) if clock - _when < 6.0 else i; _last = c; _when = clock
 	if sfx: sfx.play_stream(SYNTH.marimba(SYNTH.note(261.6, clampi(step, 0, 12))), c.global_position, -2.0, 1.0, "SFX", 40.0, 6.0); sfx.play("whoosh", where, -17.0, 1.7)
+	if c == pads[-1]:                                            # (and up goes the cloud that looks like whoever that was)
+		var who: Node3D = null; for p in get_tree().get_nodes_in_group("pet"): if who == null or p.global_position.distance_squared_to(where) < who.global_position.distance_squared_to(where): who = p
+		if who != null and who.get("who") != null: show_.jumped(who.who, fast)
 	if c == pads[-1] and not fed:
 		fed = true
 		for k in 4: get_tree().create_timer(0.16 * k + 0.2).timeout.connect(func(): if sfx: sfx.play_stream(SYNTH.chime(SYNTH.note(523.2, [0, 2, 3, 5][k])), c.global_position, -5.0, 1.0, "SFX", 50.0, 8.0))
@@ -129,15 +130,26 @@ func sprung(c: Cloud, where: Vector3, fast: float) -> void:
 			for k in 5: var d = load(DROP).new(); c.add_child(d.build(Vector3(0, 0.75, 0))); d.pop(Vector3(cos(TAU * k / 5.0), 0, sin(TAU * k / 5.0)) * 2.0); for m in d.find_children("*", "GeometryInstance3D", true, false): m.layers = VIEW.MASK
 
 
+## The three bells have been rung: everybody dances. When it's over there's honey on the square.
+func perform() -> void:
+	var here := []; for p in get_tree().get_nodes_in_group("pet"): if p.get("who") != null and about(to_local(p.global_position)): here.append(p.who)
+	show_.perform(here)
+
+
+func finale() -> void:
+	if danced or get_node_or_null("/root/Game") == null: return
+	danced = true; var square := first + Vector3(-2.4, 1.6, -1.2)
+	for k in 7: var d = load(DROP).new(); add_child(d.build(square + Vector3(cos(TAU * k / 7.0), 0, sin(TAU * k / 7.0)) * 0.4)); d.pop(Vector3(cos(TAU * k / 7.0), 0, sin(TAU * k / 7.0)) * 2.6); for m in d.find_children("*", "GeometryInstance3D", true, false): m.layers = VIEW.MASK
+
+
 func puff(where: Vector3, big: float) -> void:
-	var p := CPUParticles3D.new(); p.one_shot = true; p.explosiveness = 1.0; p.amount = 9; p.lifetime = 0.8; p.mesh = _plainer("heap_2", 80); p.material_override = _dress(); p.direction = Vector3.UP; p.spread = 82.0; p.gravity = Vector3(0, 0.6, 0)
-	p.initial_velocity_min = 1.4 * big; p.initial_velocity_max = 3.0 * big; p.damping_min = 3.0; p.damping_max = 4.0; p.scale_amount_min = 0.14 * big; p.scale_amount_max = 0.32 * big; p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var c := Curve.new(); c.add_point(Vector2(0, 0.6)); c.add_point(Vector2(0.25, 1.0)); c.add_point(Vector2(1, 0.0)); p.scale_amount_curve = c; p.layers = seen; add_child(p); p.global_position = where; p.emitting = true; p.finished.connect(p.queue_free)
+	var p := CPUParticles3D.new(); p.one_shot = true; p.explosiveness = 1.0; p.amount = 9; p.lifetime = 0.8 + 0.12 * big; _dress_puff(p); p.direction = Vector3.UP; p.spread = 82.0; p.gravity = Vector3(0, 0.6, 0)
+	p.initial_velocity_min = 1.4 * big; p.initial_velocity_max = 3.0 * big; p.damping_min = 3.0; p.damping_max = 4.0; p.scale_amount_min = 0.34 * big; p.scale_amount_max = 0.62 * big; p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var c := Curve.new(); c.add_point(Vector2(0, 0.6)); c.add_point(Vector2(0.25, 1.0)); c.add_point(Vector2(1, 0.0)); p.scale_amount_curve = c; p.layers = seen; p.position = to_local(where); add_child(p); p.reset_physics_interpolation(); p.emitting = true; p.finished.connect(p.queue_free)
 
 
 func _process(dt: float) -> void:
 	clock += dt
-	for i in alike.size(): var q: Array = LOOKALIKES[i]; alike[i].position = q[1] + Vector3(sin(clock * 0.05 + i * 2.0) * q[4], sin(clock * 0.21 + i) * 0.7, cos(clock * 0.04 + i * 1.3) * q[4] * 0.4); alike[i].rotation = Vector3(0.03 * sin(clock * 0.3 + i), q[3] + 0.12 * sin(clock * 0.07 + i), 0.04 * sin(clock * 0.24 + i * 2.0))
 	var them := get_tree().get_nodes_in_group("pet") if is_inside_tree() else []
 	for c: Cloud in pads:
 		var on: Array[Vector4] = []; c.heavy = 0.0
@@ -175,6 +187,10 @@ func _physics_process(dt: float) -> void:
 func _mine(p: Node3D, at: Vector3) -> bool: return about(at) and VIEW.came_in(self, p)
 func _sunk(at: Vector3) -> bool: return at.y < too_low(at.z)
 func _dress() -> Material: return _paint(0.02)
+## And the loose bits: soft, and always turned your way.
+func _dress_puff(p: CPUParticles3D) -> void:
+	if _soft == null: _soft = ShaderMaterial.new(); _soft.shader = load("res://shaders/bee_cloud_puff.gdshader"); _soft.set_shader_parameter(&"billow", load("res://assets/textures/weather/smoke_billow.png"))
+	var q := QuadMesh.new(); q.size = Vector2(1, 1); q.custom_aabb = AABB(Vector3.ONE * -1.5, Vector3.ONE * 3.0); p.mesh = q; p.material_override = _soft; p.custom_aabb = AABB(Vector3.ONE * -30.0, Vector3.ONE * 60.0)
 
 
 ## Is there ground all round them? Then that's somewhere to bring them back to.

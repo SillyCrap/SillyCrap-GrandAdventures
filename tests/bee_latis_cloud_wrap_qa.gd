@@ -38,7 +38,7 @@ func run() -> void:
 	sun.light_color=Color("#f9e1c7")
 	sun.light_energy=.98
 	root.add_child(sun)
-	city.get_node("BeeCity/BeeFolk").hide()                              # (they'd have flown on between one picture and the next)
+	city.get_node("BeeCity/BeeFolk").hide(); city.get_node("FunClouds/CloudShow").hide()                             # (they'd have flown on between one picture and the next)
 	var a := spawn_view(Vector3(1.8,2,-12.0),Vector3(2.0,-1,-57.0))
 	var b := spawn_view(Vector3(9.0,1.66,1.4),Vector3(2.0,-1,-57.0))      # (beside the way out: the way itself has the sky already)
 	var c := spawn_view(Vector3(12,1.1,-34.0),Vector3(12,1.5,41.0))

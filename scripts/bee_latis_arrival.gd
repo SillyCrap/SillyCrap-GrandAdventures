@@ -16,6 +16,8 @@ var bells: Array = []
 var glow: DirectionalLight3D
 var suns: Array = []             # the light on the cliffs round it
 var notes := 0                   # which of the bells have been rung since you came
+var tune := 0                    # and which since the clouds last danced: all three, and they do
+var clouds: Node3D
 
 
 func _ready() -> void:
@@ -32,7 +34,7 @@ func _ready() -> void:
 	wrap.name = "HoneyCloudWrap"
 	wrap.layers = BEE_VIEW.MASK
 	add_child(wrap)
-	add_child(FUN_CLOUDS.new().build(BEE_VIEW.MASK))
+	clouds = FUN_CLOUDS.new().build(BEE_VIEW.MASK); add_child(clouds)
 	add_child(preload("res://scripts/world/bee_bowl.gd").honey())
 	_own_light()
 	only_from_inside(self)
@@ -52,9 +54,10 @@ func _bell(i: int) -> void:
 
 
 func _rung(hard: float, who: Node, i: int) -> void:
-	if not is_instance_valid(who) or not who.is_in_group("pet") or hard < 0.05 or notes & (1 << i) != 0: return
-	notes |= 1 << i
-	if notes != 7: return
+	if not is_instance_valid(who) or not who.is_in_group("pet") or hard < 0.05 or clouds.show_.on >= 0.0: return
+	notes |= 1 << i; tune |= 1 << i
+	if tune != 7: return
+	tune = 0; clouds.perform()
 	var tune := create_tween(); var sound: AudioStream = load("res://assets/audio/bees/great_bell.ogg"); var at: Vector3 = bells[i].global_position + Vector3.UP * 2.0      # all three: and they say so
 	for pitch: float in [1.0, 1.25, 1.5, 2.0]: tune.tween_interval(0.30); tune.tween_callback(func() -> void: var sfx := get_node_or_null("/root/Sfx"); if sfx: sfx.play_stream(sound, at, -6.0, pitch, "SFX", 90.0, 9.0))
 

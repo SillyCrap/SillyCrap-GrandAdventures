@@ -20,12 +20,19 @@ The floors (`bee_city.gd plan()`): square -5.77, middle terrace -2.20, palace te
 Two flocks, both drawn in one go each. **Traffic** (320 on a PC, 80 on a phone) is flown by the shader along `lanes()`: up and down between hives, basins and islands. **Townsbees** (46, phones 37) each have a place and a job in `JOBS`: guards with spears, sweepers, honey stirrers, lamplighters, bell ringers, a post bee, some with a smoke, some asleep. They look round at whoever comes near; up to three get curious and tag along; stand still a while and one sits down on your head. Walk at them and they make way, run into them and they go head over heels with a squeak and come back. No collision, no saves, no quests: every player's machine flies its own.
 
 ## The bells
-Two pendulums, one hung in the other. Nothing plays a bell: it sounds when the clapper meets the bronze, as loud as they meet. Butt it, run into it, charge it (you're the one who stops), jump at it. The first time somebody comes up to each of the three, a bee gives it a push for them; all three rung since you came in, and they say so with a run of notes (`notes == 7`: the place to hook a show in, BEE-CLOUD-FOLK).
+Two pendulums, one hung in the other. Nothing plays a bell: it sounds when the clapper meets the bronze, as loud as they meet. Butt it, run into it, charge it (you're the one who stops), jump at it. The first time somebody comes up to each of the three, a bee gives it a push for them; all three rung, and the clouds dance.
+
+## The clouds that look like somebody
+`scripts/world/cloud_folk.gd` is one of them, `scripts/world/cloud_show.gd` what they get up to. Their shapes are grown out of the characters' own models by `tools/land/sculpt_cloud.py` (balls on balls, run together), and hang on the same bones, so every move a character has, their cloud has: `act(["run"])`. The body is one lump; round it stand some two thousand wisps, squares that always look your way, and only the ones round the edge show: that's what makes it soft and leaves the face clear. `burst()` blows one apart, `gather()` brings it back.
+
+* **A new character to play?** Add the model to `WHO` in `cloud_folk.gd` and its name to the list at the end of `sculpt_cloud.py`, then run the three lines at the top of that file. `tests/cloud_show_qa.gd` says so if somebody's missing.
+* Left to themselves: the goat and the llama butt heads, the Ralph laughs himself over, the dolphin swims round.
+* `jumped(who, fast)`: somebody's come down on the big cloud. `perform(with)`: the dance, about 20 seconds, with whoever's playing in it. The first time there's honey on the square when it's over.
 
 ## Tests
-`tests/bee_city_qa.gd -- part=place|walk|bells|bees` (run them side by side), and through the real game `bee_latis_walk_qa`, `bee_latis_honeycliff_qa`, `fun_clouds_qa`, `bee_latis_cloud_wrap_qa`.
+`tests/bee_city_qa.gd -- part=place|walk|bells|bees` (run them side by side), `tests/cloud_show_qa.gd`, and through the real game `bee_latis_walk_qa`, `bee_latis_honeycliff_qa`, `fun_clouds_qa`, `bee_latis_cloud_wrap_qa`.
 
 ## Not yet
-Quests and shops that do something ([concepts](town-side-quests.md)), the Queen coming to show you in, honey you can get stuck in here, a turning wind wheel, the clouds' show. Not measured on a real phone.
+Quests and shops that do something ([concepts](town-side-quests.md)), the Queen coming to show you in, honey you can get stuck in here, a turning wind wheel. Not measured on a real phone.
 
 The old study of the city (`scenes/grand_bee_latis_overlook.tscn`, `scripts/grand_bee_latis_overlook.gd`) still opens, but nothing in the game uses its houses; the keepers' stair and the old gate still take a few helpers from it.

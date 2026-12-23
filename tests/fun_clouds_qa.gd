@@ -31,7 +31,7 @@ func up(world: Node3D, name: String) -> void:
 		var edge: bool = there and p.is_on_floor(); p.forced = {"move": d.normalized() * clampf(d.length() / 1.2, 0.0, 1.0), "jump": edge, "hold": there}; await physics_frame
 		high = maxf(high, p.global_position.y - c.home.y); if clouds.lifts.has(p): lost = true; break
 		if clouds._last == c: notes.append(clouds.step); next += 1
-	check(next == clouds.pads.size() and not lost, "%s gets all the way up (%d of %d clouds, %.1f s)" % [name, next, clouds.pads.size(), t / 60.0]); check(notes == range(clouds.pads.size()), "%s: every one's a note higher %s" % [name, notes]); check(clouds.fed, name + " finds the honey")
+	check(next == clouds.pads.size() and not lost, "%s gets all the way up (%d of %d clouds, %.1f s)" % [name, next, clouds.pads.size(), t / 60.0]); check(notes == range(clouds.pads.size()), "%s: every one's a note higher %s" % [name, notes]); check(clouds.fed, name + " finds the honey"); check(clouds.show_.calls.has(name), "and the cloud that looks like %s has jumped" % name)
 	# on the big one: hold it, and up you go; let go, and it settles
 	p.forced = {"move": Vector3.ZERO, "hold": true, "jump": true}; high = -99.0
 	for i in 200: await physics_frame; high = maxf(high, p.global_position.y); p.forced = {"move": (clouds.pads[-1].global_position - p.global_position) * Vector3(0.5, 0, 0.5), "hold": true, "jump": p.is_on_floor()}

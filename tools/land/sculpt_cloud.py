@@ -115,7 +115,7 @@ def tower(seed):
 def alike(path, seed, fat):
     """Somebody, in cloud: the balls go where they are, as big as they're thick there."""
     import trimesh
-    rng = np.random.default_rng(seed); t = np.fromfile(path, np.float32).reshape(-1, 3); m = trimesh.Trimesh(t, np.arange(len(t)).reshape(-1, 3), process=True); size = m.extents.max(); m.apply_translation(-m.bounds.mean(0)); m.apply_scale(2 / size)
+    rng = np.random.default_rng(seed); t = np.fromfile(path, np.float32).reshape(-1, 3); m = trimesh.Trimesh(t, np.arange(len(t)).reshape(-1, 3), process=True); size = m.extents.max(); mid = m.bounds.mean(0); m.apply_translation(-mid); m.apply_scale(2 / size)
     from scipy.ndimage import distance_transform_edt, binary_fill_holes, binary_closing
     g = m.voxelized(.02).fill(); full = np.pad(g.matrix, 4); full = binary_fill_holes(binary_closing(full, iterations=2)); deep = distance_transform_edt(full) * .02; at = g.translation - .08
     i = np.argwhere(deep > .014); w = deep[tuple(i.T)]; p = at + i * .02; order = np.argsort(-w + rng.uniform(0, .012, len(w))); t = cKDTree(p); gone = np.zeros(len(p), bool); c, r = [], []
@@ -123,16 +123,28 @@ def alike(path, seed, fat):
         if gone[j]: continue
         c.append(p[j]); r.append(max(w[j] * 1.02 + fat, .034)); gone[t.query_ball_point(p[j], max(w[j] * .7, .03))] = True
     c, r = np.array(c), np.array(r); print(path, len(r), 'balls')
-    return solid(grow(rng, c, r, k=.009, buds=((9, (.34, .5), .84),)), .0125, 15000)
+    v, n, shut, f = solid(grow(rng, c, r, k=.009, buds=((9, (.34, .5), .84),)), .0125, 15000)
+    # which bones move it: what holds the nearest bit of whoever it is, evened out a little
+    held = np.fromfile(path.replace('.tris', '.held'), np.float32).reshape(-1, 11); near = cKDTree((held[:, :3] - mid) * 2 / size)
+    def bones(q):
+        d, j = near.query(q, k=14); w = np.exp(-(d - d[:, :1]) / .03)[:, :, None] * held[j, 7:11]; b = held[j, 3:7].astype(int); many = int(held[:, 3:7].max()) + 1; all_ = np.zeros((len(q), many), np.float32)
+        np.add.at(all_, (np.repeat(np.arange(len(q)), b[0].size), b.reshape(-1)), w.reshape(-1)); top = np.argsort(-all_, 1)[:, :4]; w = np.take_along_axis(all_, top, 1); return top.astype(np.int32), (w / w.sum(1, keepdims=True)).astype(np.float32)
+    # and the wisps: spread evenly over it, as big as it's thick there
+    order = rng.permutation(len(v)); t = cKDTree(v); gone = np.zeros(len(v), bool); pick = []; thick = r[cKDTree(c).query(v)[1]]; big = np.clip(.045 + .50 * thick, .055, .17)
+    for j in order:
+        if gone[j]: continue
+        pick.append(j); gone[t.query_ball_point(v[j], big[j] * .62)] = True
+    b, w = bones(v); pick = np.array(pick); wisps = np.concatenate([v[pick], n[pick], big[pick, None], rng.uniform(0, 1, (len(pick), 1)), b[pick], w[pick]], 1).astype(np.float32); print(path, len(pick), 'wisps')
+    return v, n, shut, f, np.array([*mid, size / 2], np.float32), b, w, wisps
 
 
 if __name__ == '__main__':
     to = sys.argv[1] + '/'; only = sys.argv[2:]
     todo = {'pad_1': lambda: pad(3), 'pad_2': lambda: pad(8), 'pad_3': lambda: pad(21), 'nine': nine, 'heap_1': lambda: heap(1), 'heap_2': lambda: heap(5), 'heap_3': lambda: heap(12), 'tower_1': lambda: tower(2), 'tower_2': lambda: tower(9), 'tower_3': lambda: tower(17)}
-    for i, who in enumerate(['stiffles', 'larry', 'frog', 'dolphin']): todo[who] = lambda who=who, i=i: alike(to + who + '.tris', 40 + i, .006)
+    for i, who in enumerate(['stiffles', 'larry', 'ralph', 'dolphin', 'carl', 'belton', 'alf', 'casey', 'cheeks', 'walter', 'ram', 'gomez', 'cat_frantic']): todo[who] = lambda who=who, i=i: alike(to + who + '.tris', 40 + i, .006)
     for name, make in todo.items():
         if only and name not in only: continue
-        t0 = time.time(); p, n, a, f = make()
+        t0 = time.time(); got = make(); p, n, a, f = got[:4]
         with open(to + name + '.cloud', 'wb') as o:
-            for q in (p, n, a, f): b = q.tobytes(); o.write(struct.pack('<I', len(b))); o.write(b)
+            for q in got: b = q.tobytes(); o.write(struct.pack('<I', len(b))); o.write(b)
         print(name, len(f), 'triangles', np.round(p.min(0), 2), np.round(p.max(0), 2), 'shut in %.2f' % a.mean(), '%.1f s' % (time.time() - t0), flush=True)

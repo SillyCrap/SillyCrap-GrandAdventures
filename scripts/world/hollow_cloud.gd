@@ -46,5 +46,6 @@ static func dipper(sides := 28) -> ArrayMesh:
 
 func _process(dt: float) -> void: clock += dt
 func _dress() -> Material: return cloth
+func _dress_puff(p: CPUParticles3D) -> void: p.mesh = _plainer("heap_2", 80); p.material_override = _dress(); p.scale_amount_min *= 0.45; p.scale_amount_max *= 0.5
 func _mine(p: Node3D, at: Vector3) -> bool: return not p.has_meta(VIEW.CAME_IN) and Vector2(at.x, at.z).distance_squared_to(MIDDLE) < 19600.0 and at.y > -70.0
 func _sunk(at: Vector3) -> bool: return at.y < 13.0 and Vector2(at.x, at.z).distance_squared_to(MIDDLE) < 2500.0
