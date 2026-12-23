@@ -81,6 +81,14 @@ func _process(dt: float) -> void:
 	if film:
 		_film_t += dt
 		_skip.modulate.a = clampf(_film_t - 0.8, 0.0, 0.85)
+		var position := film.stream_position
+		if position > _film_position + 0.001:
+			_film_position = position
+			_film_stall = 0.0
+		else:
+			_film_stall += dt
+		if _film_stall >= 4.0: # Failed decoders must never hold the game at a black frame.
+			_end_film()
 	var walking := absf(bar.value - _last_value) > 0.001
 	var gravity := Input.get_gravity() if OS.has_feature("android") or OS.has_feature("ios") else Vector3.ZERO
 	var tilt := _goat.pose(dt, gravity, walking)
@@ -93,9 +101,11 @@ func _process(dt: float) -> void:
 
 func show_phase(completed: int, label: String) -> void:
 	status.text = label
+	if is_instance_valid(_film_status):
+		_film_status.text = label
 	# Sparse authentic cues. Use the regular Voice bus; honor mute before play.
 	var now := Time.get_ticks_msec()
-	if completed < PHASES and now - _sound_ms >= 1500:
+	if not film_active() and completed < PHASES and now - _sound_ms >= 1500:
 		var clip: AudioStream = HEY if completed == 0 else (HAPPY if completed == 3 else TAP)
 		_voice.stream = clip
 		_voice.play()
@@ -113,20 +123,31 @@ func show_phase(completed: int, label: String) -> void:
 # ------------------------------------------------------------------ the opening film
 
 const FILM := "res://assets/video/intro.ogv"
+const INTRO_SHOWN := &"startup_intro_shown"
 signal film_done
 var film: VideoStreamPlayer
 var _skip: Label
 var _film_t := 0.0
+var _film_position := -1.0
+var _film_stall := 0.0
+var _film_fading := false
+var _film_status: Label
+
+
+func film_active() -> bool:
+	return film != null or _film_fading
 
 
 ## Play the opening film over the loading screen (once each time the game's started). Any button skips it.
 func roll_film() -> bool:
-	if Game.has_meta(WARMED) or not SaveGame.get_setting("intro_film") or not ResourceLoader.exists(FILM) \
+	if film_active() or Game.has_meta(INTRO_SHOWN) or Game.has_meta(WARMED) or not SaveGame.get_setting("intro_film") or not ResourceLoader.exists(FILM) \
 			or "--no-film" in OS.get_cmdline_user_args():
 		return false
 	var stream := load(FILM) as VideoStream
 	if stream == null:
 		return false
+	Game.set_meta(INTRO_SHOWN, true)
+	_voice.stop() # Do not play the loading goat voice on top of the intro soundtrack.
 	var dark := ColorRect.new()
 	dark.name = "Film"
 	dark.color = Color.BLACK
@@ -139,6 +160,9 @@ func roll_film() -> bool:
 	film = VideoStreamPlayer.new()
 	film.stream = stream
 	film.expand = true
+	film.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	film.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	film.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	film.bus = &"Master"
 	film.finished.connect(_end_film)
 	frame.add_child(film)
@@ -151,13 +175,24 @@ func roll_film() -> bool:
 	_skip.modulate.a = 0.0
 	dark.add_child(_skip)
 	_skip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 26)
+	_film_status = Label.new()
+	_film_status.text = status.text if not status.text.is_empty() else "Loading the adventure…"
+	_film_status.add_theme_font_size_override("font_size", 15)
+	_film_status.add_theme_color_override("font_color", Color("#ffe3b0"))
+	_film_status.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	_film_status.add_theme_constant_override("outline_size", 5)
+	_film_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dark.add_child(_film_status)
+	_film_status.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 24)
 	_film_t = 0.0
+	_film_position = -1.0
+	_film_stall = 0.0
 	film.play()
 	return true
 
 
 func film_over() -> void:
-	if film:
+	if film_active():
 		await film_done
 
 
@@ -176,9 +211,13 @@ func _end_film() -> void:
 	film.stop()
 	var dark := get_node("Film") as Control
 	film = null
+	_film_fading = true
 	var out := create_tween()
 	out.tween_property(dark, "modulate:a", 0.0, 0.35)
-	out.tween_callback(dark.queue_free)
+	await out.finished
+	dark.queue_free()
+	_film_status = null
+	_film_fading = false
 	film_done.emit()
 
 

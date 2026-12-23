@@ -87,6 +87,7 @@ var _title_devices: Array[int] = []
 var _title_focus_device := -1
 var _title_axis := 0
 var _title_loading := false
+var _inherited_startup_cover: CanvasLayer # Boot keeps its video alive while Main loads.
 var _startup_root_draw_suspended := false
 var _root_3d_was_disabled := false
 var win_box: Control
@@ -168,8 +169,9 @@ func _leave_mid_build() -> void:
 
 
 func _ready() -> void:
-	var boot_cover: STARTUP_PROGRESS
-	if DisplayServer.get_name() != "headless":
+	var boot_cover := _inherited_startup_cover as STARTUP_PROGRESS
+	if DisplayServer.get_name() != "headless" or boot_cover != null:
+		_title_loading = true
 		set_process(false)
 		set_process_input(false)
 		# Avoid drawing the whole world behind the opaque loading panel.
@@ -178,17 +180,18 @@ func _ready() -> void:
 		_startup_root_draw_suspended = true
 		SaveGame.load_settings()
 		SaveGame.apply_settings(false)
-		boot_cover = STARTUP_PROGRESS.new()
-		add_child(boot_cover)
+		if boot_cover == null:
+			boot_cover = STARTUP_PROGRESS.new()
+			add_child(boot_cover)
+			if not "--no-thread" in OS.get_cmdline_user_args():
+				boot_cover.roll_film() # Direct Main reloads still use the same one-time policy.
 		await boot_cover.show_phase(0, "Building the mountain…")
 	get_tree().root.theme = UiTheme.make()                              # one look for every menu and panel
 	Game.reset()
 	_environment()
 	add_child(SnowFx.new())                                        # footprints, puffs, breath
 	if boot_cover and not "--no-thread" in OS.get_cmdline_user_args():
-		boot_cover.roll_film()                                          # (the opening film, while the mountain's built behind it)
-		level = await _build_apart()
-		await boot_cover.film_over()
+		level = await _build_apart() # Film continues through subsequent main-thread setup as well.
 	else:
 		level = _build_world()
 	add_child(level)
@@ -309,7 +312,10 @@ func _ready() -> void:
 			if drawn:
 				Game.set_meta(STARTUP_PROGRESS.WARMED, true)
 		await boot_cover.show_phase(5, "Ready")
+		await boot_cover.film_over() # Only reveal the title when BOTH the game and the chosen film are ready.
 		boot_cover.queue_free()
+		_inherited_startup_cover = null
+		_title_loading = false
 		_title_front.show()
 		set_process(true)
 		set_process_input(true)

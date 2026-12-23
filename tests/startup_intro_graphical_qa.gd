@@ -1,0 +1,56 @@
+extends SceneTree
+## Real renderer smoke: the same boot scene the exported game starts with.
+var _failures := 0
+var seen_video := false
+var seen_background_load := false
+var seen_main := false
+var seen_title := false
+var capture_done := false
+var boot: Node
+var cover: CanvasLayer
+func _initialize() -> void:
+	call_deferred("_run")
+func check(ok: bool, text: String) -> void:
+	if ok: print("PASS ",text)
+	else: _failures += 1; push_error("FAIL " + text)
+func _run() -> void:
+	if DisplayServer.get_name() == "headless":
+		quit(1)
+		return
+	boot = load("res://scenes/boot.tscn").instantiate()
+	root.add_child(boot)
+	current_scene = boot
+	var deadline := Time.get_ticks_msec() + 200000
+	while Time.get_ticks_msec() < deadline:
+		await process_frame
+		if is_instance_valid(boot):
+			cover = boot.get("cover")
+		if is_instance_valid(cover):
+			var film = cover.get("film")
+			if is_instance_valid(film) and film.is_playing() and film.stream_position > 0.05:
+				seen_video = true
+				if current_scene == boot or (is_instance_valid(current_scene) and bool(current_scene.get("_building_apart"))):
+					seen_background_load = true
+				if film.stream_position > 2.0 and not capture_done and not OS.get_environment("INTRO_BOOT_CAPTURE").is_empty():
+					capture_done = true
+					await RenderingServer.frame_post_draw
+					root.get_texture().get_image().save_png(OS.get_environment("INTRO_BOOT_CAPTURE"))
+		if is_instance_valid(current_scene) and current_scene.name == "Main":
+			seen_main = true
+			var front = current_scene.get("_title_front")
+			if is_instance_valid(front) and front.is_visible_in_tree() and not bool(current_scene.get("_title_loading")) and not is_instance_valid(cover):
+				seen_title = true
+				break
+	check(seen_video,"actual OGV advanced on a real renderer")
+	check(seen_background_load,"video advanced while Main resource or world was loading")
+	check(seen_main,"boot handed off into actual Main scene")
+	check(seen_title,"title became visible after startup and movie")
+	check(not is_instance_valid(boot),"boot scene cleaned up")
+	print("STARTUP GRAPHICAL ",_failures," failed")
+	if seen_title and not OS.get_environment("INTRO_TITLE_CAPTURE").is_empty():
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(OS.get_environment("INTRO_TITLE_CAPTURE"))
+	if is_instance_valid(current_scene): current_scene.queue_free()
+	await process_frame
+	await process_frame
+	quit(1 if _failures else 0)
