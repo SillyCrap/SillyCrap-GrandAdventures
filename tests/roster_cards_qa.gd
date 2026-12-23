@@ -12,6 +12,7 @@ func check(ok:bool,msg:String)->bool:
  else: print("PASS ",msg)
  return ok
 func run()->void:
+ root.size=Vector2i(1280,720)
  var game=load("res://scenes/main.tscn").instantiate()
  game.force_mobile_budget=true
  root.add_child(game);current_scene=game
@@ -40,6 +41,12 @@ func run()->void:
  var p1=game.menu_for(1);var p2=game.menu_for(2);var p5=game.menu_for(5)
  for menu in [p1,p2,p5]:menu._show("chars")
  await process_frame
+ p5._fit_to_player()
+ for i in 4: await process_frame
+ p5._fit_to_player()
+ await process_frame
+ if not check(is_equal_approx(p5.fit_rect.size.x,p5.fit_rect.size.y) and p5.roster_layout=="compact" and p5.roster_cards.cards.filter(func(c):return c.visible).size()==4,"P5 actual square center bubble uses readable compact cards"):return
+ if not check(p5.root_box.scale.x*20.>=12. and p5.fit_rect.grow(1.).encloses(p5.pick_button.get_global_rect()) and p5.fit_rect.grow(1.).encloses(p5.char_back.get_global_rect()),"P5 info and both actions fit actual center-seat rectangle"):return
  var one:int=p1.char_i
  var five:int=p5.char_i
  tap(1,JOY_BUTTON_DPAD_RIGHT)

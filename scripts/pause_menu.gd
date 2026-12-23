@@ -387,11 +387,13 @@ func _fit_to_player() -> void:
 		fieldbook_inventory_right.custom_minimum_size.x=448. if spread else 0.
 		fieldbook_resources.columns=1 if spread else 2
 		fieldbook_inventory_spine.visible=spread
+	if page == "chars":
+		_fit_roster_layout(r.size)
 	var k := clampf(minf(r.size.x / 1280.0, r.size.y / 720.0) * 1.35, 0.5, 1.0)   # (small views: the whole menu shrinks, still readable)
 	var list := pages[page].find_child("List", true, false) as Control if page != "" and pages.has(page) else null
 	if list:                                                          # and shrinks to fit everything on this page: no scrolling
-		var safe_x:=74.0 if page!="chars" else 48.0
-		var need := list.get_combined_minimum_size().y + (82.0 if page!="chars" else 60.0)
+		var safe_x:=74.0 if page!="chars" else 78.0
+		var need := list.get_combined_minimum_size().y + 82.0
 		k = clampf(minf(k, r.size.y / need), 0.42, 1.0)
 		k = minf(k, r.size.x / (list.get_combined_minimum_size().x + safe_x))
 		if page in ["main","inventory","journal","track_quest","chars"]:
@@ -1954,7 +1956,67 @@ var char_taken: Label
 var pick_button: Button
 var turntable: Node3D                # the spinning character in the preview
 var preview_vp: SubViewport
+var roster_preview_frame: Control
+var roster_character_row: BoxContainer
+var roster_info_panel: VBoxContainer
+var roster_title: Label
+var roster_hint: Label
+var roster_layout := ""
+var roster_layout_size := Vector2.ZERO
+var roster_blurb := ""
+var roster_moves := ""
+var roster_preview_slug: Node3D
+var fieldbook_preview_slug: Node3D
 
+## Tall handset and shorter split seats get a real responsive card strip,
+## not the desktop grid reduced to unreadable six-pixel labels.
+func _fit_roster_layout(seat: Vector2) -> void:
+	if roster_preview_frame == null: return
+	var mode := "portrait" if seat.x / maxf(1.0,seat.y) < .95 and seat.y >= 500.0 else ("compact" if seat.x < 920.0 or seat.y < 570.0 else "wide")
+	if mode == roster_layout and seat == roster_layout_size: return
+	roster_layout=mode
+	roster_layout_size=seat
+	var portrait := mode=="portrait"
+	var compact := mode=="compact"
+	roster_character_row.vertical=portrait
+	roster_preview_frame.custom_minimum_size=Vector2(212,192) if portrait else (Vector2(190,166) if compact else Vector2(280,220))
+	roster_info_panel.custom_minimum_size=Vector2(344 if portrait else (322 if compact else 435),0)
+	char_info.custom_minimum_size=roster_info_panel.custom_minimum_size
+	roster_title.visible=not compact
+	roster_title.add_theme_font_size_override("font_size",33 if portrait else 40)
+	char_name_label.add_theme_font_size_override("font_size",36 if compact else (41 if portrait else 52))
+	char_name_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER if portrait else HORIZONTAL_ALIGNMENT_LEFT
+	char_info.add_theme_font_size_override("font_size",20)
+	char_info.text=roster_blurb+("\n" if compact else "\n\n")+roster_moves
+	char_taken.add_theme_font_size_override("font_size",18)
+	roster_cards.set_window(3 if portrait else (4 if compact else 0),char_i)
+	var width := 324 if portrait else (308 if compact else 380)
+	pick_button.custom_minimum_size=Vector2(width,36 if compact else (42 if portrait else 44))
+	char_back.custom_minimum_size=Vector2(width,34 if compact else 36)
+	pick_button.add_theme_font_size_override("font_size",22 if compact else 26)
+	char_back.add_theme_font_size_override("font_size",22 if compact else 26)
+	roster_hint.add_theme_font_size_override("font_size",16 if portrait or compact else 18)
+	# Re-evaluate after containers have applied changed child visibility/minimums.
+	_fit_to_player.call_deferred()
+
+## Gameplay variants are separate assets. Do not show the smaller town NPC
+## where the player expects the actual selected character form.
+func _preview_path(d: Dictionary) -> String:
+	match str(d.model):
+		"casey": return "res://assets/models/folk/casey_overdrive.glb"
+		"walter": return "res://assets/models/folk/walter_playable.glb"
+		"cheeks": return "res://assets/models/folk/cheeks_playable_airhorn.glb"
+	return "res://assets/models/folk/%s.glb" % d.model if d.get("folk",false) else "res://assets/models/%s.glb" % d.model
+
+func _fit_preview_model(m: Node3D, width_factor: float) -> void:
+	var acc: Array=[null]
+	_bounds(m,Transform3D.IDENTITY,acc,true)
+	if acc[0] == null: return
+	var a:AABB=acc[0]
+	# Horizontal diagonal bounds every turntable angle, unlike max(x,z).
+	var k:=1.0/maxf(a.size.y,Vector2(a.size.x,a.size.z).length()*width_factor)
+	m.scale=Vector3.ONE*k
+	m.position=-Vector3(a.position.x+a.size.x*.5,a.position.y,a.position.z+a.size.z*.5)*k
 
 func _chars_page() -> Control:
 	var p := CenterContainer.new()
@@ -1962,22 +2024,32 @@ func _chars_page() -> Control:
 	var layout := VBoxContainer.new()
 	layout.name = "List"
 	layout.add_theme_constant_override("separation", 7)
-	p.add_child(layout)
+	var carved := PanelContainer.new()
+	carved.add_theme_stylebox_override("panel",FIELD_BOOK.book())
+	p.add_child(carved)
+	carved.add_child(layout)
 	var heading := Label.new()
+	roster_title=heading
 	heading.text = "Choose your adventurer"
 	heading.add_theme_font_override("font", ROSTER_CARDS.HAND)
 	heading.add_theme_font_size_override("font_size", 42)
 	heading.add_theme_color_override("font_color", Color("#ffd28b"))
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	layout.add_child(heading)
-	var row := HBoxContainer.new()
+	var row := BoxContainer.new()
+	roster_character_row=row
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 16)
+	row.add_theme_constant_override("separation", 12)
 	layout.add_child(row)
 	# the preview: the character turning on a little stage, in its own world
 	var holder := SubViewportContainer.new()
 	holder.stretch = true
-	holder.custom_minimum_size = Vector2(280, 265)
+	roster_preview_frame=Control.new()
+	roster_preview_frame.custom_minimum_size=Vector2(280,220)
+	roster_preview_frame.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
+	roster_preview_frame.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	roster_preview_frame.add_child(FIELD_BOOK.portrait_halo())
+	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	preview_vp = SubViewport.new()
 	preview_vp.own_world_3d = true
 	preview_vp.transparent_bg = true
@@ -2002,10 +2074,14 @@ func _chars_page() -> Control:
 	preview_vp.add_child(frame)
 	turntable = Node3D.new()
 	preview_vp.add_child(turntable)
-	row.add_child(holder)
+	roster_preview_frame.add_child(FIELD_BOOK.portrait_outline(preview_vp.get_texture()))
+	roster_preview_frame.add_child(holder)
+	row.add_child(roster_preview_frame)
 
 	var col := VBoxContainer.new()
+	roster_info_panel=col
 	col.custom_minimum_size = Vector2(435, 0)
+	col.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
 	col.add_theme_constant_override("separation", 4)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(col)
@@ -2054,7 +2130,8 @@ func _chars_page() -> Control:
 	pick_button.custom_minimum_size = Vector2(380,44)
 	char_back.custom_minimum_size = Vector2(380,36)
 	var hint := Label.new()
-	hint.text = "‹ / ›  Browse     A  Play     B  Back"
+	roster_hint=hint
+	hint.text = "‹ / › Browse     A Play     B Back"
 	hint.add_theme_font_size_override("font_size", 18)
 	hint.add_theme_color_override("font_color", Color("#e0bb82"))
 	hint.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -2073,14 +2150,16 @@ func _char(i: int, dir: int) -> void:
 	elif d.name == "Alf": moves = "X: Guitar (calms a crowd)"
 	elif d.name == "Chef Whiskers" and main.local_split_menu_mode(): moves = "X: Honey slap (local co-op)"
 	if d.name == "Super Slug":
-		moves = "Final character art pending."
+		moves = "Hold jump in the air: Fly\nRB: Sip honey milk (keyboard: C / Num 7)"
 	elif d.name == "Walter":
 		moves = "A: Belly flop\nA again: Flap and climb"
 	elif d.name == "Casey" and not main.guest and (not main.net or main.net.mode == NetCoop.Mode.OFF):
 		moves = "X: Rope-bottle swing\nRB: Swig (keyboard: C / Num 7)"
 	elif d.name == "Cheeks" and not main.guest and (not main.net or main.net.mode == NetCoop.Mode.OFF):
 		moves = "A: Small hop · A again: Baby Cheeks boost\nX in Chick Camp: Rally the squad\nRB: Honk (keyboard: C / Num 7)"
-	char_info.text = "%s\n\n%s" % [BLURBS.get(d.name, ""), moves]
+	roster_blurb=BLURBS.get(d.name,"")
+	roster_moves=moves
+	char_info.text=roster_blurb+("\n" if roster_layout=="compact" else "\n\n")+roster_moves
 	_refresh_roster_status()
 	if dir != 0:
 		remembered_focus = char_back if pick_button.disabled else pick_button
@@ -2089,23 +2168,20 @@ func _char(i: int, dir: int) -> void:
 	for c in turntable.get_children():
 		turntable.remove_child(c)
 		c.queue_free()
-	var path := "res://assets/models/folk/%s.glb" % d.model if d.get("folk", false) else "res://assets/models/%s.glb" % d.model
+	roster_preview_slug=null
+	var path:=_preview_path(d)
 	if ResourceLoader.exists(path):
 		var m: Node3D = preload("res://scripts/honey_slug.gd").new().build(true) if d.model=="super_slug" else (load(path) as PackedScene).instantiate()
-		Anime.toonify(m)
+		if d.model=="super_slug": roster_preview_slug=m
+		else: Anime.toonify(m)
 		turntable.add_child(m)
-		var acc: Array = [null]
-		_bounds(m, Transform3D.IDENTITY, acc, true)
-		if acc[0] != null:                                             # stood on the stage, filling the frame
-			var a: AABB = acc[0]
-			var k := 1.0 / maxf(a.size.y, maxf(a.size.x, a.size.z) * 0.8)
-			m.scale = Vector3.ONE * k
-			m.position = -Vector3(a.position.x + a.size.x * 0.5, a.position.y, a.position.z + a.size.z * 0.5) * k
+		_fit_preview_model(m,.92)
 		var ap := _anim_in(m)
 		if ap and ap.has_animation("idle"):
 			ap.play("idle")
+			ap.animation_finished.connect(func(which:StringName): if which==&"idle": ap.play("idle"))
 	var cam := preview_vp.get_node("Cam") as Camera3D
-	cam.position = Vector3(0, 1.0, 3.0)
+	cam.position = Vector3(0, 0.95, 2.60)
 	cam.look_at(Vector3(0, 0.48, 0))
 	turntable.rotation.y = -dir * 0.9
 	if dir != 0:
@@ -2126,6 +2202,7 @@ func _refresh_roster_status() -> void:
 	var can_mirror: bool = main.local_split_menu_mode()
 	var claim := ("Also played by %s" if can_mirror else "Taken by %s") % who_has
 	char_taken.text = "You're playing them" if mine else (claim if who_has != "" else "")
+	char_taken.visible=not char_taken.text.is_empty()
 	char_taken.add_theme_color_override("font_color", Color(0.6, 1.0, 0.6) if mine or can_mirror else Color(1.0, 0.55, 0.45))
 	pick_button.disabled = mine or (who_has != "" and not can_mirror) or not DEV_CHEATS.can_select(main,by_slot,d.name)
 	pick_button.text = "Play as %s" % d.name
@@ -2139,6 +2216,8 @@ func _refresh_roster_status() -> void:
 			label = "LOCKED"
 		states.append(label)
 	roster_cards.refresh(Characters.ALL,char_i,states)
+	if roster_hint:
+		roster_hint.text="%d/%d   ‹ / › Browse    A Play    B Back" % [char_i+1,Characters.ALL.size()]
 	if pick_button.disabled and remembered_focus == pick_button:
 		remembered_focus=char_back
 		if not main.local_split_menu_mode(): char_back.grab_focus()
@@ -2252,7 +2331,9 @@ func _show_me() -> void:
 	if who == me_shown:
 		return
 	me_shown = who
+	fieldbook_preview_slug=null
 	for c in me_holder.get_children():
+		me_holder.remove_child(c)
 		c.queue_free()
 	var d: Dictionary = {}
 	for e in Characters.ALL:
@@ -2260,25 +2341,20 @@ func _show_me() -> void:
 			d = e
 	if d.is_empty():
 		return
-	var path := "res://assets/models/folk/%s.glb" % d.model if d.get("folk", false) else "res://assets/models/%s.glb" % d.model
+	var path:=_preview_path(d)
 	if d.model!="super_slug" and not ResourceLoader.exists(path):
 		return
 	var m: Node3D = preload("res://scripts/honey_slug.gd").new().build(true) if d.model=="super_slug" else (load(path) as PackedScene).instantiate()
-	Anime.toonify(m)
+	if d.model=="super_slug": fieldbook_preview_slug=m
+	else: Anime.toonify(m)
 	me_holder.add_child(m)
-	var acc: Array = [null]
-	_bounds(m, Transform3D.IDENTITY, acc, true)
-	if acc[0] != null:                                                 # standing in the middle, filling the frame
-		var a: AABB = acc[0]
-		var k := 1.0 / maxf(a.size.y, maxf(a.size.x, a.size.z) * 0.8)
-		m.scale = Vector3.ONE * k
-		m.position = -Vector3(a.position.x + a.size.x * 0.5, a.position.y, a.position.z + a.size.z * 0.5) * k
+	_fit_preview_model(m,1.10)
 	var ap := _anim_in(m)
 	if ap:
 		for anim_name in ["dance", "happy", "idle"]:
 			if ap.has_animation(anim_name):
-				ap.get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
 				ap.play(anim_name)
+				ap.animation_finished.connect(func(which:StringName): if which==StringName(anim_name): ap.play(anim_name))
 				break
 
 
@@ -2304,6 +2380,7 @@ func _process(dt: float) -> void:
 		_fit_to_player()
 	if visible and page == "main" and me_holder:                       # the little model: bob, sway, a squash
 		me_t += dt
+		if is_instance_valid(fieldbook_preview_slug): fieldbook_preview_slug.pose(dt,0.0)
 		me_holder.rotation.y = sin(me_t * 1.3) * 0.7
 		var float_y:=.03+sin(me_t*1.65)*.055
 		fieldbook_medallion.position.y=float_y
@@ -2318,6 +2395,7 @@ func _process(dt: float) -> void:
 			_net_refresh()
 	if visible and page == "chars" and turntable:
 		turntable.rotation.y += dt * 0.9
+		if is_instance_valid(roster_preview_slug): roster_preview_slug.pose(dt,0.0)
 		roster_refresh -= dt
 		if roster_refresh <= 0.0:
 			roster_refresh = 0.4

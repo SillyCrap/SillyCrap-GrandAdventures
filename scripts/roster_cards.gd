@@ -8,6 +8,11 @@ var cards: Array[Button] = []
 var names: Array[String] = []
 var labels: Array[Label] = []
 var ornaments: Array[CardOrnament] = []
+var arts: Array[TextureRect] = []
+var titles: Array[Label] = []
+var window_limit:=0
+var window_selected:=-1
+var window_count:=-1
 signal chosen(index: int)
 
 class CardOrnament extends Control:
@@ -43,7 +48,8 @@ func refresh(roster:Array, selected:int, states:Array)->void:
  for d:Dictionary in roster:order.append(d.name)
  if order!=names:
   for c in get_children():remove_child(c); c.queue_free()
-  cards.clear();labels.clear();ornaments.clear();names=order
+  cards.clear();labels.clear();ornaments.clear();arts.clear();titles.clear();names=order
+  window_count=-1
   columns=6 if roster.size()<=12 else 7
   add_theme_constant_override("h_separation",6)
   add_theme_constant_override("v_separation",6)
@@ -76,6 +82,7 @@ func refresh(roster:Array, selected:int, states:Array)->void:
    art.custom_minimum_size=Vector2(94,80)
    art.mouse_filter=Control.MOUSE_FILTER_IGNORE
    col.add_child(art)
+   arts.append(art)
    if d.model=="super_slug" and art.texture==null:
     var mystery:=Label.new()
     mystery.text="?"
@@ -96,6 +103,7 @@ func refresh(roster:Array, selected:int, states:Array)->void:
    title.clip_text=true
    title.mouse_filter=Control.MOUSE_FILTER_IGNORE
    col.add_child(title)
+   titles.append(title)
    var label:=Label.new()
    label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
    label.add_theme_font_size_override("font_size",12)
@@ -112,3 +120,24 @@ func refresh(roster:Array, selected:int, states:Array)->void:
   ornaments[i].queue_redraw()
   cards[i].add_theme_stylebox_override("normal",box(Color("#374c3e") if on else INK,GOLD if on else JADE,3 if on else 1))
   cards[i].tooltip_text=names[i]+(" • "+state if not state.is_empty() else "")
+ set_window(window_limit,selected)
+
+## Compact seats use a contiguous window around the highlighted card.
+## The actual roster indices, focus, callback ownership and unlocks are unchanged.
+func set_window(limit:int,selected:int)->void:
+ var count:=cards.size()
+ if count==window_count and selected==window_selected and limit==window_limit:return
+ window_limit=limit
+ window_selected=selected
+ window_count=count
+ if count==0:return
+ var shown:=count if limit<=0 else mini(limit,count)
+ columns=6 if limit<=0 and count<=12 else (7 if limit<=0 else shown)
+ var first:=clampi(selected-int(shown/2.0),0,count-shown)
+ for i in count:
+  cards[i].visible=limit<=0 or (i>=first and i<first+shown)
+  cards[i].custom_minimum_size=Vector2(112,132) if limit<=0 else Vector2(92 if limit==3 else 101,104)
+  arts[i].custom_minimum_size=Vector2(94,80) if limit<=0 else Vector2(76,53)
+  var size:=22 if names[i].length()<11 else 18
+  if limit>0: size=20 if names[i].length()<10 else 16
+  titles[i].add_theme_font_size_override("font_size",size)
