@@ -1,5 +1,5 @@
 {
-  "main_snapshot": "e58037afc04f3658a74d446b72febaa11d795f33",
+  "main_snapshot": "45c02f29f416173f7a6df66426b9f02ed9d2ce47",
   "mode": "Godot 4.8 headless GLTFDocument.append_from_file directly from raw source; no compiled resource caches used; original model count 32 dynamic, 1 intentionally static guru. Not an actual map/device/animation performance test. Current Granny entry independently re-run after cloud reset; other 32 model hashes and prior original metrics unchanged, prior full roster regressions recorded on pre-spectacles sources. No new full roster role run claimed.",
   "results": {
     "assets/models/stiffles.glb": {
@@ -102,12 +102,12 @@
       "max_weight_error": 0.00006106845103
     },
     "assets/models/folk/ralph.glb": {
-      "sha": "ea71803e1054d3ff46ffd700fb164cdb3309d14b",
-      "expected": 23,
-      "bones": 23,
+      "sha": "1da717c3c6dbbb4221587673bf325a392f9e6132",
+      "expected": 24,
+      "bones": 24,
       "weighted_vertices": 9478,
       "textured_vertices": 9478,
-      "weighted_controls": 23,
+      "weighted_controls": 24,
       "max_weight_error": 0.00010683084838
     },
     "assets/models/folk/gomez.glb": {
@@ -301,12 +301,13 @@
     }
   },
   "candidate_changes": {
-    "assets/models/folk/ram.glb": "197f62d77fdd4b29ac93f59a6d731fec4e88a65f"
+    "assets/models/folk/ram.glb": "197f62d77fdd4b29ac93f59a6d731fec4e88a65f",
+    "assets/models/folk/ralph.glb": "1da717c3c6dbbb4221587673bf325a392f9e6132"
   },
   "totals": {
     "models": 33,
-    "joint_references": 880,
-    "weighted_controls": 860,
+    "joint_references": 881,
+    "weighted_controls": 861,
     "weighted_vertices": 760575,
     "max_weight_error": 0.00010683084838
   },

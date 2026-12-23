@@ -2677,7 +2677,7 @@
       "visual_notes": "Red hide, champion belt, wraps intact; check torso/belt extreme and face under movement."
     },
     "assets/models/folk/ralph.glb": {
-      "sha": "ea71803e1054d3ff46ffd700fb164cdb3309d14b",
+      "sha": "1da717c3c6dbbb4221587673bf325a392f9e6132",
       "images": [
         {
           "index": 0,
@@ -2954,8 +2954,8 @@
       ],
       "errors": [],
       "notes": [],
-      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
-      "visual_notes": "Roll and intentionally weathered robe intact; inspect mouth and roll joint in gestures; do not clean intentional robe distress."
+      "visual": "Native front/three-quarter neutral and signed ±25 degree articulated tongue reviewed",
+      "visual_notes": "Authentic asymmetric eyes/glasses remain fused; do not blindly cut. Original weathered robe, image payloads, independently fitted honey weed and mouth UVs preserved; scoped tongue geometry moves smoothly with no tears. No full role/device retest."
     },
     "assets/models/folk/gomez.glb": {
       "sha": "232af9fda24c106665932da6a866d77d0f1e6ff1",
@@ -5774,6 +5774,6 @@
       "visual_notes": "Intentional static sculpture; front, side and rear preserved. No character animation needed."
     }
   },
-  "snapshot": "e58037afc04f3658a74d446b72febaa11d795f33",
+  "snapshot": "45c02f29f416173f7a6df66426b9f02ed9d2ce47",
   "visual_method": "99 native Godot 4.8 GL Compatibility rendered neutral views, orthographic 3/4 front, side, rear; all 33 source models with 3 views. Two Cheeks variants additionally re-rendered after UV remediation at higher resolution, shaded and unshaded/clay diagnostics. Neutral view triage, NOT articulated/closeup complete."
 }
