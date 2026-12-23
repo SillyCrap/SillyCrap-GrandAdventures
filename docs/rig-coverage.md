@@ -49,3 +49,5 @@ All 32 known live authored source forms now have meaningful native-tested first 
 ### Additional live-role inventory and articulation
 - See [live-role-inventory.md](live-role-inventory.md) for the second current-main API/source-constructor audit. No additional imported animal models outside the recorded forms were found; intentional distant proxies and static sculptures remain exempt.
 - Two actual close scenic roles (SkyLife straggler and Glacier Tarn penguin) now use their weighted 24-joint source in previously frozen/rigid states. Actual scoped native role test: 15/15; existing fly clip, distant formation, landing path, pool wake, shelf and no-collision behavior retained.
+
+- PirateCatDocks close-role check: actual 15-joint Seraphic freight and 28-joint captain now keep their authored clips alive under the local dock clock, instead of static departure/one-shot idle. Scoped native 14/14, exact crew signal, local sleep/resume, reserved line and nonboardable Part II ship preserved. See the [role audit](live-role-inventory.md).

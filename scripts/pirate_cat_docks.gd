@@ -29,6 +29,7 @@ var terrain: Node
 var _parts: Dictionary[Color,Array] = {}
 var _nav := PackedVector3Array()
 var _fly: Node3D
+var _freight_anim: AnimationPlayer
 var _launch_time := 0.0
 var _check_time := 0.0
 var _watching := false
@@ -86,6 +87,7 @@ func _make() -> void:
 	_fly.add_to_group("dolphin"); _fly.set_meta("wingspan", 12.0)
 	preload("res://scripts/buildings/downdraft.gd").on(self, Transform3D(Basis.IDENTITY, Vector3(7.0, 0.0, -4.6)), Vector2(13.6, 9.2), 0.7)
 	add_child(_fly)
+	_freight_anim = _local_cycle(_fly, &"fly")
 	_move_dolphin(0.)
 	_flush()
 
@@ -157,12 +159,8 @@ func _ship_quay() -> void:
 	_captain.rotation.y=PI
 	_captain.scale=Vector3.ONE*.90
 	add_child(_captain)
-	for n: AnimationPlayer in _captain.find_children("*","AnimationPlayer",true,false):
-		if n.has_animation("idle"):
-			n.play("idle")
-			n.active=false
-			_captain_idle=n
-			break
+	_captain_idle = _local_cycle(_captain,&"idle")
+	if _captain_idle: _captain_idle.active = false
 	_captain.hide()
 	_captain_speech=SPEECH.new().setup(1.05,null,1.15)
 	_captain_speech.name="CaptainDialogue"
@@ -435,22 +433,53 @@ func _process(delta: float) -> void:
 					break
 		_captain.visible=_watching
 		if _captain_idle: _captain_idle.active=_watching
+		if _freight_anim: _freight_anim.active=_watching and _fly.visible
 		if _watching and not is_instance_valid(_crew): _dockhand()
 		if is_instance_valid(_crew):
 			_crew.visible = _watching
 			# Skinning and clip advance both stop once the last local seat leaves.
 			if _crew_anim: _crew_anim.active = _watching
 	if not _watching: return
+	# Captain and freight are advanced only by the dock's local residency
+	# clock; neither accumulates time while the last viewing seat is away.
+	if _captain_idle: _captain_idle.advance(delta)
 	_mooring_pulse=fposmod(_mooring_pulse+delta*.63,TAU)
 	_moored_ship.position.y=MOORED_HULL.y+sin(_mooring_pulse)*.095
 	_launch_time = fmod(_launch_time+delta,37.)
 	_move_dolphin(_launch_time)
 	_watch_freight(_launch_time,delta)
 
+## Duplicate just this local clip so another ferry/cat never acquires the
+## dock's manual clock or loop settings through a shared imported resource.
+func _local_cycle(actor:Node3D,key:StringName)->AnimationPlayer:
+	for item:AnimationPlayer in actor.find_children("*","AnimationPlayer",true,false):
+		if not item.has_animation(key):continue
+		var own:=item.get_animation_library(&"").duplicate() as AnimationLibrary
+		var clip:=own.get_animation(key).duplicate() as Animation
+		clip.loop_mode=Animation.LOOP_LINEAR
+		own.remove_animation(key)
+		own.add_animation(key,clip)
+		item.remove_animation_library(&"")
+		item.add_animation_library(&"",own)
+		item.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		item.play(key)
+		item.advance(0.)
+		return item
+	return null
+
 func _move_dolphin(t: float) -> void:
 	# Private scenery flight: no Area3D, Game, Ferry, route or passenger slots.
 	var progress := clampf((t-6.)/24.,0.,1.)
 	_fly.visible = t < 30.
+	if _freight_anim:
+		# Exact path and takeoff time are unchanged. While waiting, a slower
+		# suspended stroke; outbound, the original fly clip beats a little
+		# faster including its weighted fin tips and fluke. No hidden advance.
+		_freight_anim.active = _watching and _fly.visible
+		if _freight_anim.active:
+			var length:=_freight_anim.get_animation(&"fly").length
+			var phase:=fposmod(t*.47+maxf(0.,t-6.)*.25,maxf(.01,length))
+			_freight_anim.seek(phase,true)
 	_fly.position = Vector3(17.+progress*65.,-.15+sin(t*1.4)*.15+progress*9.,-.8-progress*20.)
 	_fly.rotation = Vector3(0.,1.77,-progress*.05)
 	if t>=25. and t<30.:
