@@ -1,0 +1,70 @@
+{
+  "asset": "Huangdao-inspired stoneware ewer",
+  "type": "Original historically informed native 3D prop. Not an original museum scan or exact reconstruction.",
+  "museum_reference": {
+    "title": "Ewer",
+    "museum": "The Cleveland Museum of Art",
+    "accession": "2017.17",
+    "period": "China, Tang dynasty (618–907)",
+    "medium": "Glazed stoneware, Huangdao ware",
+    "record": "https://clevelandart.org/art/2017.17",
+    "api": "https://openaccess-api.clevelandart.org/api/artworks/2017.17",
+    "reference_dimensions": "27 × 20.3 cm",
+    "license": "CC0 (source record)",
+    "image": "https://openaccess-cdn.clevelandart.org/2017.17/2017.17_full.tif",
+    "width": 5312,
+    "height": 6524,
+    "api_byte_count": 103998808,
+    "download_bytes": 103988606,
+    "download_sha256": "094efcf0fd68447a3128503eaaa568654a621ee01dc32120e66d6f31cfaca060",
+    "note": "Downloaded full valid TIFF, exact observed byte count differs slightly from static API metadata; full file decoded to declared dimensions. Retain original TIFF outside game. Actual grain from documented photograph crops; ash drips, texture mixing, mild normal and roughness independently authored; source color not calibrated PBR scan."
+  },
+  "reproduction": {
+    "texture_script": "tools/art/prepare_stoneware_textures.py",
+    "model_script": "tools/art/build_stoneware_ewer.py",
+    "instructions": "Save original TIFF as cma-full.tif. Run python3 tools/art/prepare_stoneware_textures.py SOURCE_TIF OUTPUT_DIR, then blender -b -P tools/art/build_stoneware_ewer.py -- OUTPUT_DIR."
+  },
+  "geometry": {
+    "triangles": 32028,
+    "components": 4,
+    "mesh_triangle_counts": {
+      "body": 25980,
+      "handle": 1872,
+      "lug": 1872,
+      "spout": 2304
+    },
+    "closed_component_meshes": true,
+    "nonmanifold_edges": 0,
+    "body_bounds_xyz_m": [
+      0.196796,
+      0.269185,
+      0.220094
+    ],
+    "ground_y": 0,
+    "front": "+Z",
+    "texture_maps_px": [
+      2048,
+      2048
+    ],
+    "note": "Hollow chamber, physical floor, carved communicating spout, open rear grip. Joined-looking but separate ceramic parts; no fluid simulation or leakproof gameplay classification."
+  },
+  "runtime": {
+    "path": "assets/shared/world_detail/bog_props/stoneware_ewer.glb",
+    "blob": "df1e0ef5eddaa546c9abd36c20a0f0fb04e3af2d",
+    "sha256": "526e636cbf5c722c16f1eadfe3b258ef52ab71d432095283849e2d0fce827d5a",
+    "bytes": 8346100
+  },
+  "editable": {
+    "path": "tools/art/stoneware_ewer_source/stoneware_ewer.blend",
+    "blob": "de978100015e048fe04fcea7f41f5026250d2404",
+    "sha256": "ad46a7b0287188cd22c4da5af636a3494992b096af608760ae5e004a30ea0c85",
+    "bytes": 8416984,
+    "packed": true
+  },
+  "qa": {
+    "test": "tests/stoneware_ewer_prop_qa.gd",
+    "native_checks": 10,
+    "version": "Godot 4.8",
+    "results": "Clean editor import plus fresh raw GLTFDocument actual scene; 4 native components, 32,028 triangles, all 2K textures present, Y=0 ground, geometric segment probes confirm open mouth/spout/grip and two bottom shell intersections. Blender front/side/top renders reviewed, prior to exact 1.8 mm grounding correction (translation only). No in-game placement."
+  }
+}
