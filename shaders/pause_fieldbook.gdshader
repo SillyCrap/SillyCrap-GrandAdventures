@@ -1,0 +1,53 @@
+shader_type canvas_item;
+render_mode unshaded;
+uniform float strength=1.0;
+uniform bool hero_mode=false;
+// A faint magical projection: relief contours, inked compass rings and honey
+// motes. No screen texture or viewport sampling, safe in any player rectangle.
+float ring(vec2 p,float r,float w){return 1.0-smoothstep(w,w+0.0015,abs(length(p)-r));}
+float hash(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}
+float seal(vec2 p){
+ float r=length(p);
+ float a=atan(p.y,p.x);
+ float ticks=pow(abs(cos(a*24.0)),12.0)*(smoothstep(.18,.182,r)*(1.0-smoothstep(.202,.205,r)));
+ float rose=(1.0-smoothstep(.003,.006,abs(sin(a*4.0))))*(1.0-smoothstep(.10,.15,r))*smoothstep(.012,.02,r);
+ return ring(p,.214,.0012)*.8+ring(p,.202,.0011)*.8+ring(p,.169,.0008)*.65+ticks*.9+rose*.5+ring(p,.021,.0013);
+}
+void fragment(){
+ vec2 p=UV;
+ float x=p.x-.5;float y=p.y-.5;
+ float edge=smoothstep(.15,.62,length(vec2(x*1.32,y)));
+ float tone=sin(p.x*14.0+sin(p.y*7.0)*2.0)+sin(p.y*12.0+p.x*4.0)+sin((p.x+p.y)*19.0)*.24;
+ float contour=pow(1.0-abs(sin(tone*8.5)),14.0);
+ float fog=(.30+.70*edge);
+ vec3 color=mix(vec3(.028,.057,.067),vec3(.035,.104,.107),fog);
+ color+=vec3(.07,.22,.20)*contour*.45*edge;
+ vec2 a=vec2((p.x-.13)*1.1,(p.y-.50)*.8);
+ vec2 b=vec2((p.x-.88)*1.1,(p.y-.50)*.8);
+ color+=vec3(.15,.38,.29)*(seal(a)+seal(b))*.72;
+ float sweep=pow(max(0.,cos(atan(a.y,a.x)-TIME*.21)),17.0)*ring(a,.213,.005);
+ color+=vec3(.16,.28,.12)*sweep;
+ vec2 grid=p*vec2(30.,18.);
+ vec2 id=floor(grid);
+ vec2 f=fract(grid);float seed=hash(id);
+ vec2 m=vec2(hash(id+1.),hash(id+3.));
+ m.y=fract(m.y-TIME*(.025+seed*.02));
+ float spark=(1.-smoothstep(.022,.064,length(f-m)))*step(.81,seed)*(.4+.6*sin(TIME*1.3+seed*11.)*.5);
+ color+=vec3(.65,.47,.16)*spark*edge;
+ if(hero_mode){
+  // A recessed hero display: gold projector glow on the lower edge,
+  // ghosted topography, concentric moving ripples and a soft outer aura.
+  vec2 h=vec2((UV.x-.5)*1.15,(UV.y-.71)*2.8);
+  float rr=length(h);
+  float aura=exp(-rr*rr*13.);
+  float pulse=ring(h,.18+fract(TIME*.22)*.26,.0035)*(1.-fract(TIME*.22));
+  vec2 crest=(UV-vec2(.5,.42))*vec2(1.05,1.);
+  float c=seal(crest)*.48;
+  float halo=exp(-length(crest)*4.7)*.22;
+  vec3 warm=vec3(.94,.54,.13)*(aura*.24+pulse*.20);
+  vec3 teal=vec3(.10,.48,.39)*(c+halo+contour*.13);
+  COLOR=vec4(warm+teal,clamp(aura*.42+c*.33+halo+contour*.10+pulse*.16,0.,.8));
+ }else{
+  COLOR=vec4(color,clamp(strength*(.24+.27*edge),0.,1.));
+ }
+}

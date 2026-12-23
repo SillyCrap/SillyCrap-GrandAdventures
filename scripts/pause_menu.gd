@@ -2,6 +2,23 @@ extends CanvasLayer
 class_name PauseMenu
 
 const ADVENTURE := preload("res://scripts/pause_adventure.gd")
+const FIELD_BOOK := preload("res://scripts/pause_fieldbook.gd")
+var fieldbook_projection: ColorRect
+var fieldbook_spread: BoxContainer
+var fieldbook_bearer: BoxContainer
+var fieldbook_avatar: SubViewportContainer
+var fieldbook_avatar_frame: Control
+var fieldbook_main_spine: Control
+var fieldbook_inventory_spine: Control
+var fieldbook_medallion: Node3D
+var fieldbook_honey_light: OmniLight3D
+var fieldbook_caption: Label
+var fieldbook_bearer_panel: PanelContainer
+var fieldbook_nav: VBoxContainer
+var fieldbook_inventory_spread: BoxContainer
+var fieldbook_inventory_left: VBoxContainer
+var fieldbook_inventory_right: VBoxContainer
+var fieldbook_resources: GridContainer
 const DEV_CHEATS := preload("res://scripts/dev_cheats.gd")
 var dev_button: Button
 var _dev_settings_button: Button
@@ -105,6 +122,7 @@ func setup(main_) -> PauseMenu:
 	root_box = Control.new()
 	root_box.clip_contents = true
 	root_box.theme = UiTheme.make()                                  # (the game's one look: see ui_theme.gd)
+	FIELD_BOOK.game_theme(root_box.theme)
 	root_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(root_box)
 	var dim := ColorRect.new()
@@ -112,6 +130,8 @@ func setup(main_) -> PauseMenu:
 	dim.color = Color(0.04, 0.05, 0.07, 0.72)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root_box.add_child(dim)
+	fieldbook_projection=FIELD_BOOK.backdrop()
+	root_box.add_child(fieldbook_projection)
 	pages.main = _main_page()
 	pages.map = _map_page()
 	pages.journal = _journal_page()
@@ -161,6 +181,7 @@ func open(slot := 1, from_title := false, device := -1, from_title_page := "sett
 		return
 	by_slot = slot
 	title_settings = from_title
+	fieldbook_projection.visible=not from_title
 	_title_mascot.set_active(from_title)
 	title_device = device
 	title_root_page = from_title_page
@@ -348,16 +369,35 @@ func _fit_to_player() -> void:
 	var pl = main.player(by_slot)
 	var r := _player_rect()
 	fit_rect = r
+	if is_instance_valid(fieldbook_spread) and page == "main":
+		var spread: bool = r.size.x >= 850.0 and r.size.x / maxf(1.0,r.size.y)>=1.35
+		fieldbook_spread.vertical=not spread
+		fieldbook_bearer.vertical=spread
+		fieldbook_avatar_frame.custom_minimum_size=Vector2(224.,224.) if spread else Vector2(132.,132.)
+		fieldbook_main_spine.visible=spread
+		fieldbook_bearer_panel.custom_minimum_size.x=262. if spread else 0.
+		fieldbook_nav.custom_minimum_size.x=545. if spread else 0.
+		fieldbook_nav.alignment=BoxContainer.ALIGNMENT_CENTER if spread else BoxContainer.ALIGNMENT_BEGIN
+		fieldbook_caption.text="Adventure\nPaused" if spread else "ADVENTURE PAUSED"
+		fieldbook_caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER if spread else HORIZONTAL_ALIGNMENT_LEFT
+	if is_instance_valid(fieldbook_inventory_spread) and page == "inventory":
+		var spread: bool = r.size.x>=990.0 and r.size.x/maxf(1.0,r.size.y)>=1.35
+		fieldbook_inventory_spread.vertical=not spread
+		fieldbook_inventory_left.custom_minimum_size.x=448. if spread else 0.
+		fieldbook_inventory_right.custom_minimum_size.x=448. if spread else 0.
+		fieldbook_resources.columns=1 if spread else 2
+		fieldbook_inventory_spine.visible=spread
 	var k := clampf(minf(r.size.x / 1280.0, r.size.y / 720.0) * 1.35, 0.5, 1.0)   # (small views: the whole menu shrinks, still readable)
 	var list := pages[page].find_child("List", true, false) as Control if page != "" and pages.has(page) else null
 	if list:                                                          # and shrinks to fit everything on this page: no scrolling
-		var need := list.get_combined_minimum_size().y + 60.0
+		var safe_x:=74.0 if page!="chars" else 48.0
+		var need := list.get_combined_minimum_size().y + (82.0 if page!="chars" else 60.0)
 		k = clampf(minf(k, r.size.y / need), 0.42, 1.0)
-		k = minf(k, r.size.x / (list.get_combined_minimum_size().x + 48.0))
+		k = minf(k, r.size.x / (list.get_combined_minimum_size().x + safe_x))
 		if page in ["main","inventory","journal","track_quest","chars"]:
 			# Fit the content itself, not a 1280-wide reference screen. This
 			# recovers useful text size in portrait, split and P5 bubble seats.
-			k = minf(1.0,minf(r.size.y / need,r.size.x / (list.get_combined_minimum_size().x + 48.0)))
+			k = minf(1.0,minf(r.size.y / need,r.size.x / (list.get_combined_minimum_size().x + safe_x)))
 	if page == "chars":
 		var row := pages.chars.get_child(0) as Control
 		k = minf(k, r.size.x / (row.get_combined_minimum_size().x + 24.0))
@@ -701,14 +741,14 @@ func _panel(title: String) -> Control:
 	col.add_theme_constant_override("separation", 8)
 	col.custom_minimum_size = Vector2(420, 0)
 	var shell := PanelContainer.new()
-	shell.add_theme_stylebox_override("panel", ADVENTURE.carved_frame() if title in ["PAUSED","INVENTORY","QUEST TRACKER","USE MAP FRAGMENT"] else ADVENTURE.box(Color("#121418",.96),Color("#39465A"),20,18))
+	shell.add_theme_stylebox_override("panel", ADVENTURE.carved_frame())
 	center.add_child(shell)
 	shell.add_child(col)
 	var t := Label.new()
 	t.text = title
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t.add_theme_font_size_override("font_size", 42)
-	t.add_theme_color_override("font_color", UiTheme.TEXT)
+	FIELD_BOOK.heading(t,44)
+	t.add_theme_color_override("font_color", Color("#f6d397"))
 	t.add_theme_color_override("font_outline_color", Color("#0B1020"))
 	t.add_theme_constant_override("outline_size", 0)
 	page_.set_meta("title", t)
@@ -763,13 +803,31 @@ func _main_page() -> Control:
 	var col: VBoxContainer = p.find_child("List", true, false)
 	col.custom_minimum_size = Vector2(590, 0)
 	col.add_theme_constant_override("separation", 7)
-	var header := HBoxContainer.new(); header.add_theme_constant_override("separation",16); col.add_child(header)
-	header.add_child(_me_box())
-	var heading := VBoxContainer.new(); heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL; heading.alignment=BoxContainer.ALIGNMENT_CENTER; header.add_child(heading)
-	var title: Label=p.get_meta("title"); title.text="ADVENTURE PAUSED"; title.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT; title.add_theme_font_size_override("font_size",34); heading.add_child(title)
+	fieldbook_spread=BoxContainer.new()
+	fieldbook_spread.vertical=true
+	fieldbook_spread.add_theme_constant_override("separation",16)
+	col.add_child(fieldbook_spread)
+	fieldbook_bearer_panel=PanelContainer.new()
+	fieldbook_bearer_panel.add_theme_stylebox_override("panel",FIELD_BOOK.plaque(ADVENTURE.TEAL,"normal",12.0,12))
+	fieldbook_spread.add_child(fieldbook_bearer_panel)
+	fieldbook_main_spine=FIELD_BOOK.spine();fieldbook_spread.add_child(fieldbook_main_spine);fieldbook_main_spine.hide()
+	fieldbook_bearer=BoxContainer.new()
+	fieldbook_bearer.add_theme_constant_override("separation",13)
+	fieldbook_bearer.alignment=BoxContainer.ALIGNMENT_CENTER
+	fieldbook_bearer_panel.add_child(fieldbook_bearer)
+	fieldbook_bearer.add_child(_me_box())
+	var heading := VBoxContainer.new(); heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL; heading.alignment=BoxContainer.ALIGNMENT_CENTER; fieldbook_bearer.add_child(heading)
+	var title: Label=p.get_meta("title"); title.text="ADVENTURE PAUSED"; title.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT; FIELD_BOOK.heading(title,38); heading.add_child(title)
+	fieldbook_caption=title
 	heading.add_child(ADVENTURE.section("YOUR FIELD GUIDE",ADVENTURE.BLUE))
 	_pause_summary = ADVENTURE.note("",20,ADVENTURE.HONEY); heading.add_child(_pause_summary)
 	_pause_location = ADVENTURE.note("",18,ADVENTURE.DIM); heading.add_child(_pause_location)
+	fieldbook_nav=VBoxContainer.new()
+	fieldbook_nav.add_theme_constant_override("separation",7)
+	fieldbook_nav.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	fieldbook_spread.add_child(fieldbook_nav)
+	# Keep navigation order and focus links identical to the compact layout.
+	col=fieldbook_nav
 	var resume := _button("Resume",col,close); resume.name="ResumeButton"
 	resume.custom_minimum_size.x=340
 	ADVENTURE.button_style(resume,ADVENTURE.GREEN,true)
@@ -834,7 +892,7 @@ func _map_page() -> Control:
 	map_heading=Label.new()
 	map_heading.text="Mountain Atlas"
 	map_heading.clip_text=true
-	map_heading.add_theme_font_size_override("font_size",24)
+	FIELD_BOOK.heading(map_heading,31)
 	map_heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	bar.add_child(map_heading)
 	map_count=Label.new()
@@ -1033,8 +1091,19 @@ func _inventory_page() -> Control:
 	var col: VBoxContainer=p.find_child("List",true,false)
 	col.custom_minimum_size=Vector2(590,0); col.add_theme_constant_override("separation",7)
 	col.add_child(p.get_meta("title"))
+	fieldbook_inventory_spread=BoxContainer.new()
+	fieldbook_inventory_spread.vertical=true
+	fieldbook_inventory_spread.add_theme_constant_override("separation",18)
+	col.add_child(fieldbook_inventory_spread)
+	fieldbook_inventory_left=VBoxContainer.new();fieldbook_inventory_left.add_theme_constant_override("separation",7);fieldbook_inventory_left.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	fieldbook_inventory_right=VBoxContainer.new();fieldbook_inventory_right.add_theme_constant_override("separation",7);fieldbook_inventory_right.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	fieldbook_inventory_spread.add_child(fieldbook_inventory_left)
+	fieldbook_inventory_spine=FIELD_BOOK.spine();fieldbook_inventory_spread.add_child(fieldbook_inventory_spine);fieldbook_inventory_spine.hide()
+	fieldbook_inventory_spread.add_child(fieldbook_inventory_right)
+	col=fieldbook_inventory_left
 	col.add_child(ADVENTURE.section("MY ADVENTURE POUCH",ADVENTURE.HONEY))
 	var resources := GridContainer.new(); resources.columns=2; resources.add_theme_constant_override("h_separation",8); resources.add_theme_constant_override("v_separation",7); col.add_child(resources)
+	fieldbook_resources=resources
 	_inventory.honey=ADVENTURE.card(resources,"honey","Honey",ADVENTURE.HONEY,"Collected from pots","0")
 	_inventory.gold=ADVENTURE.card(resources,"gold","Gold",ADVENTURE.HONEY,"Owned by this player","0")
 	col.add_child(ADVENTURE.section("MAP COLLECTION",ADVENTURE.TEAL))
@@ -1047,6 +1116,7 @@ func _inventory_page() -> Control:
 	_inventory.fragments.icon.texture=load("res://assets/textures/map_piece_1.png")
 	_fragment_use=_page_button("Use Map Fragment (1)",col,"track_quest");ADVENTURE.button_style(_fragment_use,ADVENTURE.TEAL)
 	_fragment_stop=_button("Put Map Away (no refund)",col,_stop_track);ADVENTURE.button_style(_fragment_stop,ADVENTURE.HONEY);_fragment_stop.hide()
+	col=fieldbook_inventory_right
 	col.add_child(ADVENTURE.section("THIS PLAYER",ADVENTURE.BLUE))
 	_inventory.power=ADVENTURE.card(col,"power","Power-up",ADVENTURE.GREEN,"Nothing active; power-ups are temporary.")
 	_inventory.cargo=ADVENTURE.card(col,"cargo","Quest cargo",ADVENTURE.TEAL,"Nothing carried by this player.")
@@ -1056,7 +1126,11 @@ func _inventory_page() -> Control:
 	ADVENTURE.card(planned,"pet","Pal pets",ADVENTURE.VIOLET)
 	ADVENTURE.card(planned,"tarot","Tarot cards",ADVENTURE.VIOLET)
 	ADVENTURE.card(planned,"dungeon","Dungeon loot",ADVENTURE.VIOLET)
+	var page_spacer:=Control.new();page_spacer.mouse_filter=Control.MOUSE_FILTER_IGNORE;page_spacer.size_flags_vertical=Control.SIZE_EXPAND_FILL;col.add_child(page_spacer)
 	_inventory_back=_button("Back",col,_back); _inventory_back.name="InventoryBack"; ADVENTURE.button_style(_inventory_back,ADVENTURE.BLUE)
+	_link_vertical(_fragment_use,_fragment_stop); _link_vertical(_fragment_stop,_inventory_back)
+	_fragment_use.focus_neighbor_right=_fragment_use.get_path_to(_inventory_back)
+	_inventory_back.focus_neighbor_left=_inventory_back.get_path_to(_fragment_use)
 	return p
 
 func _track_quest_page() -> Control:
@@ -1134,6 +1208,10 @@ func _refresh_adventure() -> void:
 		ADVENTURE.update(_inventory.fragments,"Host stock; not synced" if guest else summary,"—" if guest else str(stock))
 		_fragment_use.disabled=guest or stock<1 or compass==null
 		_fragment_stop.visible=not chosen.is_empty()
+		# Both landscape pages and the compact vertical menu keep Back reachable.
+		var successor: Button=_fragment_stop if _fragment_stop.visible else _inventory_back
+		_link_vertical(_fragment_use,successor)
+		if _fragment_stop.visible: _link_vertical(_fragment_stop,_inventory_back)
 		var power_name: String={"honey":"Honey Rush","gloves":"Boxing Gloves","giant":"Giant Mode"}.get(snap.power,"None")
 		ADVENTURE.update(_inventory.power,"%s • temporary, not stored"%power_name if snap.remaining>0.0 else "No active power-up. Pickups are temporary.","%ds"%ceili(snap.remaining) if snap.remaining>0.0 else "")
 		ADVENTURE.update(_inventory.cargo,"Host quest cargo; not synced" if guest else ("Carrying: "+", ".join(snap.cargo) if not snap.cargo.is_empty() else "Nothing carried by this player."))
@@ -1914,9 +1992,14 @@ func _chars_page() -> Control:
 	preview_vp.add_child(env)
 	var stage := MeshInstance3D.new(); var cyl := CylinderMesh.new()
 	cyl.top_radius = 0.55; cyl.bottom_radius = 0.6; cyl.height = 0.06
-	var sm := StandardMaterial3D.new(); sm.albedo_color = Color("#2C3039")
+	var sm := StandardMaterial3D.new(); sm.albedo_color = Color("#214e46"); sm.metallic=.30; sm.roughness=.34
 	cyl.material = sm; stage.mesh = cyl; stage.position.y = -0.04
 	preview_vp.add_child(stage)
+	var frame:=MeshInstance3D.new();var rim:=TorusMesh.new()
+	rim.inner_radius=.51;rim.outer_radius=.55;rim.rings=48;rim.ring_segments=8
+	var trim:=StandardMaterial3D.new();trim.albedo_color=Color("#dbb576");trim.emission_enabled=true;trim.emission=Color("#d3a453");trim.emission_energy_multiplier=.38
+	rim.material=trim;frame.mesh=rim;frame.position.y=-.005
+	preview_vp.add_child(frame)
 	turntable = Node3D.new()
 	preview_vp.add_child(turntable)
 	row.add_child(holder)
@@ -2110,7 +2193,13 @@ func _me_box() -> Control:
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	var holder := SubViewportContainer.new()
 	holder.stretch = true
-	holder.custom_minimum_size = Vector2(106, 106)
+	fieldbook_avatar_frame=Control.new()
+	fieldbook_avatar_frame.custom_minimum_size=Vector2(132,132)
+	fieldbook_avatar_frame.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
+	fieldbook_avatar_frame.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	fieldbook_avatar_frame.add_child(FIELD_BOOK.portrait_halo())
+	fieldbook_avatar=holder
+	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	me_vp = SubViewport.new(); me_vp.own_world_3d = true; me_vp.transparent_bg = true
 	holder.add_child(me_vp)
@@ -2123,11 +2212,34 @@ func _me_box() -> Control:
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.environment.ambient_light_color = Color(0.8, 0.84, 0.95); env.environment.ambient_light_energy = 0.8
 	me_vp.add_child(env)
+	var platform:=MeshInstance3D.new()
+	var disk:=CylinderMesh.new()
+	disk.top_radius=.54;disk.bottom_radius=.63;disk.height=.08;disk.radial_segments=48
+	var lacquer:=StandardMaterial3D.new()
+	lacquer.albedo_color=Color("#214e46");lacquer.roughness=.32;lacquer.metallic=.25
+	disk.material=lacquer;platform.mesh=disk;platform.position.y=-.085
+	fieldbook_medallion=Node3D.new();me_vp.add_child(fieldbook_medallion)
+	fieldbook_medallion.add_child(platform)
+	var lower:=MeshInstance3D.new();var base:=CylinderMesh.new()
+	base.top_radius=.56;base.bottom_radius=.46;base.height=.075;base.radial_segments=48
+	var dark_jade:=StandardMaterial3D.new();dark_jade.albedo_color=Color("#103c36");dark_jade.roughness=.44;dark_jade.metallic=.24
+	base.material=dark_jade;lower.mesh=base;lower.position.y=-.16
+	fieldbook_medallion.add_child(lower)
+	var ring:=MeshInstance3D.new();var rim:=TorusMesh.new()
+	rim.inner_radius=.48;rim.outer_radius=.54;rim.rings=48;rim.ring_segments=8
+	var amber:=StandardMaterial3D.new();amber.albedo_color=Color("#e4c181");amber.emission_enabled=true;amber.emission=Color("#cf9e45");amber.emission_energy_multiplier=.25
+	rim.material=amber;ring.mesh=rim;ring.position.y=-.029
+	fieldbook_medallion.add_child(ring)
+	fieldbook_honey_light=OmniLight3D.new();fieldbook_honey_light.light_color=Color("#f4b65c");fieldbook_honey_light.light_energy=.7;fieldbook_honey_light.omni_range=2.0
+	fieldbook_honey_light.position=Vector3(.25,.14,.75);me_vp.add_child(fieldbook_honey_light)
+	var rim_light:=DirectionalLight3D.new();rim_light.rotation=Vector3(-.5,2.55,0.);rim_light.light_color=Color("#89d9bf");rim_light.light_energy=.65;me_vp.add_child(rim_light)
 	me_holder = Node3D.new()
 	me_vp.add_child(me_holder)
-	box.add_child(holder)
+	fieldbook_avatar_frame.add_child(FIELD_BOOK.portrait_outline(me_vp.get_texture()))
+	fieldbook_avatar_frame.add_child(holder)
+	box.add_child(fieldbook_avatar_frame)
 	me_name = Label.new(); me_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	me_name.add_theme_font_size_override("font_size", 22)
+	FIELD_BOOK.heading(me_name,25)
 	me_name.add_theme_color_override("font_color", UiTheme.GOLD)
 	box.add_child(me_name)
 	return box
@@ -2193,7 +2305,10 @@ func _process(dt: float) -> void:
 	if visible and page == "main" and me_holder:                       # the little model: bob, sway, a squash
 		me_t += dt
 		me_holder.rotation.y = sin(me_t * 1.3) * 0.7
-		me_holder.position.y = absf(sin(me_t * 3.2)) * 0.08
+		var float_y:=.03+sin(me_t*1.65)*.055
+		fieldbook_medallion.position.y=float_y
+		fieldbook_honey_light.light_energy=.67+sin(me_t*2.1)*.10
+		me_holder.position.y = float_y+absf(sin(me_t * 3.2)) * 0.05
 		var sq := 1.0 + sin(me_t * 6.4) * 0.03
 		me_holder.scale = Vector3(1.0 / sqrt(sq), sq, 1.0 / sqrt(sq))
 	if visible and page == "net":

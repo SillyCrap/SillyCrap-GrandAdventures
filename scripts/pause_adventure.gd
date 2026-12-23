@@ -14,6 +14,7 @@ const TEAL := Color("#2CCFCF")
 const RED := Color("#FF5A5A")
 const DIM := Color("#A2ADBE")
 static var _icons := {}
+const FIELD_BOOK := preload("res://scripts/pause_fieldbook.gd")
 
 static func box(fill: Color, edge: Color, pad := 12, radius := 12) -> StyleBoxFlat:
 	var b := StyleBoxFlat.new()
@@ -27,22 +28,13 @@ static func box(fill: Color, edge: Color, pad := 12, radius := 12) -> StyleBoxFl
 
 ## Carved lacquered timber with inlaid jade corners and a dark Midnight interior.
 static func carved_frame() -> StyleBoxTexture:
-	var key := "carved_frame"
-	if not _icons.has(key):
-		var xml := '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><defs><linearGradient id="wood" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#604538"/><stop offset=".5" stop-color="#2e2424"/><stop offset="1" stop-color="#574033"/></linearGradient></defs><rect x="1" y="1" width="94" height="94" rx="14" fill="url(#wood)" stroke="#ac825c" stroke-width="2"/><rect x="11" y="11" width="74" height="74" rx="7" fill="#121418" stroke="#a18150" stroke-opacity=".7"/><path d="M5 31V5h26M65 5h26v26M91 65v26H65M31 91H5V65" fill="none" stroke="#3a8c7d" stroke-width="3"/><path d="M7 16l9-9 9 9-9 9zm64 0l9-9 9 9-9 9zM7 80l9-9 9 9-9 9zm64 0l9-9 9 9-9 9z" fill="none" stroke="#d7b975" stroke-width="1.2"/><path d="M29 6h38M6 29v38M90 29v38M29 90h38" stroke="#896148" stroke-width="2"/></svg>'
-		var im:=Image.new();im.load_svg_from_string(xml,1.)
-		_icons[key]=ImageTexture.create_from_image(im)
-	var b:=StyleBoxTexture.new()
-	b.texture=_icons[key]
-	for side in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]:
-		b.set_texture_margin(side,32.)
-		b.set_content_margin(side,24. if side in [SIDE_LEFT,SIDE_RIGHT] else 18.)
-	return b
+	return FIELD_BOOK.book()
 
 static func section(text: String, color: Color = BLUE) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_size_override("font_size", 16)
+	label.add_theme_font_override("font",FIELD_BOOK.HAND)
+	label.add_theme_font_size_override("font_size", 21)
 	label.add_theme_color_override("font_color",color)
 	label.add_theme_constant_override("outline_size",0)
 	return label
@@ -57,15 +49,9 @@ static func note(text: String, size := 19, tint := DIM) -> Label:
 	return label
 
 static func button_style(button: Button, accent: Color, primary := false) -> void:
-	var fill := accent.darkened(.80) if primary else SURFACE
-	var b := box(fill,accent.darkened(.50),14,12)
-	b.border_width_left=3
-	var h := box(accent.darkened(.68),accent,14,12); h.border_width_left=3
-	var f := box(Color.TRANSPARENT,accent,14,12); f.set_border_width_all(3)
-	button.add_theme_stylebox_override("normal",b)
-	button.add_theme_stylebox_override("hover",h)
-	button.add_theme_stylebox_override("pressed",h)
-	button.add_theme_stylebox_override("focus",f)
+	button.add_theme_stylebox_override("normal",FIELD_BOOK.plaque(accent,"primary" if primary else "normal"))
+	for style in ["hover","pressed","focus","disabled"]:
+		button.add_theme_stylebox_override(style,FIELD_BOOK.plaque(accent,style))
 	button.add_theme_color_override("font_pressed_color",TEXT)
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 
@@ -88,7 +74,8 @@ static func icon(kind: String, tint: Color) -> Texture2D:
 		"gear": '<path d="M20 4h8l2 6 5 2 6-3 5 7-4 5v5l4 5-5 7-6-3-5 2-2 7h-8l-2-7-5-2-6 3-5-7 4-5v-5l-4-5 5-7 6 3 5-2z"/><circle cx="24" cy="24" r="8" fill="#121418"/>',
 		"quest": '<path d="M10 5h28v38H10z"/><path d="M17 15h14m-14 9h14m-14 9h9" stroke="#121418" stroke-width="3" stroke-linecap="round"/>',
 	}
-	var xml := '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="#'+tint.to_html(false)+'" color="#'+tint.to_html(false)+'">'+str(shapes.get(kind,shapes.quest))+'</svg>'
+	var hex:=tint.to_html(false)
+	var xml := '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 48 48"><defs><linearGradient id="shine" x2="0" y2="1"><stop stop-color="#'+tint.lightened(.53).to_html(false)+'"/><stop offset=".75" stop-color="#'+hex+'"/><stop offset="1" stop-color="#'+tint.darkened(.35).to_html(false)+'"/></linearGradient></defs><rect x="2" y="2" width="44" height="44" rx="9" fill="#121b1e" stroke="#'+tint.darkened(.40).to_html(false)+'"/><path d="M10 4h28" stroke="#'+hex+'" stroke-opacity=".55"/><g transform="translate(5 5) scale(.8)" fill="url(#shine)" color="#'+hex+'">'+str(shapes.get(kind,shapes.quest))+'</g></svg>'
 	var image := Image.new()
 	image.load_svg_from_string(xml,1.0)
 	var texture := ImageTexture.create_from_image(image)
@@ -99,7 +86,7 @@ static func icon(kind: String, tint: Color) -> Texture2D:
 static func card(parent: Control, kind: String, title: String, color: Color, detail := "", value := "") -> Dictionary:
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	var skin := box(SURFACE,color.darkened(.68),11,12); skin.border_width_left=3
+	var skin := FIELD_BOOK.plaque(color,"normal",11.,9)
 	panel.add_theme_stylebox_override("panel",skin)
 	parent.add_child(panel)
 	var row := HBoxContainer.new(); row.add_theme_constant_override("separation",10); panel.add_child(row)
