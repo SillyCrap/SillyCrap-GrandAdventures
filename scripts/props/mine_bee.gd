@@ -11,6 +11,8 @@ const REACH := 3.2                  # how far the smell carries
 
 var home := Vector3.ZERO
 var model: Node3D
+var rig: Skeleton3D
+var _joint := {}
 var speech: Speech
 var clock := 0.0
 var phase := 0.0
@@ -47,7 +49,9 @@ func build(at: Vector3, name_: String, seed_: int) -> MineBee:
 	phase = seed_ * 1.7
 	_worker_rng.seed = 84017 + seed_ * 2137
 	_flight_y = position.y
-	var path := "res://assets/models/props/mine_bee.glb"
+	var path := "res://assets/models/props/mine_bee_rigged.glb"
+	if not ResourceLoader.exists(path):
+		path = "res://assets/models/props/mine_bee.glb"
 	if ResourceLoader.exists(path):
 		model = (load(path) as PackedScene).instantiate()
 		model.scale = Vector3.ONE * 1.25
@@ -58,6 +62,11 @@ func build(at: Vector3, name_: String, seed_: int) -> MineBee:
 		var m := StandardMaterial3D.new(); m.albedo_color = Color(0.9, 0.7, 0.15); sm.material = m
 		(model as MeshInstance3D).mesh = sm
 	add_child(model)
+	var skeletons := model.find_children("*", "Skeleton3D", true, false)
+	if not skeletons.is_empty():
+		rig = skeletons[0] as Skeleton3D
+		for i in rig.get_bone_count():
+			_joint[rig.get_bone_name(i)] = i
 	model.position.y = -0.6
 	speech = Speech.new().setup(0.9, null, 1.4)
 	add_child(speech)
@@ -198,14 +207,50 @@ func _process(dt: float) -> void:
 	else:
 		_local_wander(dt)
 	chip_t = maxf(0.0, chip_t - dt)
-	model.rotation.x = sin(chip_t / 0.35 * PI) * 0.45 + sin(clock * 9.0 + phase) * 0.04 + _speed*0.052
+	model.rotation.x = sin(chip_t / 0.35 * PI) * (0.18 if rig else 0.45) + sin(clock * 9.0 + phase) * 0.04 + _speed*0.052
 	model.rotation.z = sin(clock * 2.0 + phase) * 0.08
+	if rig:
+		_animate_rig()
 	if clock > next_line:
 		next_line = clock + randf_range(9.0, 18.0)
 		speech.say(LINES[randi() % LINES.size()])
 	if clock > next_fart:
 		next_fart = clock + randf_range(10.0, 22.0)
 		fart()
+
+
+# The original model had fused wings/held tools and only leaned as one
+# object. Each motion below now rotates an anatomically weighted joint;
+# worker route, collision floor clearance and strike timing stay unchanged.
+func _pose_joint(bone: String, euler: Vector3) -> void:
+	var i: int = _joint.get(bone,-1)
+	if i >= 0:
+		rig.set_bone_pose_rotation(i,Quaternion.from_euler(euler))
+
+func _animate_rig() -> void:
+	var beat := sin(clock * TAU * 8.7 + phase)
+	var flex := sin(clock * TAU * 8.7 + phase - .70)
+	var strike := sin(chip_t / .35 * PI)
+	_pose_joint("Wing_L",Vector3(0,-.14*beat,.33*beat))
+	_pose_joint("Wing_R",Vector3(0,.14*beat,-.33*beat))
+	_pose_joint("WingTip_L",Vector3(0,0,.10*flex))
+	_pose_joint("WingTip_R",Vector3(0,0,-.10*flex))
+	# Pickaxe stays on the same wrist throughout the chipping swing.
+	_pose_joint("PickShoulder",Vector3(.48*strike,0,.07*strike))
+	_pose_joint("PickElbow",Vector3(-.07*strike,0,0))
+	_pose_joint("PickHand",Vector3(.10*strike,0,0))
+	_pose_joint("Head",Vector3(.035*sin(clock*2.2+phase)+.04*strike,0,0))
+	_pose_joint("Jaw",Vector3(.05*strike,0,0))
+	var tremble := sin(clock*3.8+phase)
+	_pose_joint("AntennaTip_L",Vector3(.055*tremble,0,0))
+	_pose_joint("AntennaTip_R",Vector3(-.05*tremble,0,0))
+	_pose_joint("LanternElbow",Vector3(.035*tremble,0,0))
+	_pose_joint("FrontElbow",Vector3(-.025*tremble,0,0))
+	_pose_joint("JadeElbow",Vector3(.026*tremble,0,0))
+	_pose_joint("Knee_L",Vector3(.06*tremble,0,0))
+	_pose_joint("Knee_R",Vector3(-.06*tremble,0,0))
+	_pose_joint("Foot_L",Vector3(.07*tremble,0,0))
+	_pose_joint("Foot_R",Vector3(-.07*tremble,0,0))
 
 
 ## Let rip: a green cloud; anyone close enough sniffs, gags and keels over.
