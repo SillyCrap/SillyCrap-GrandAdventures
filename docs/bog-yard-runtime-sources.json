@@ -1,0 +1,408 @@
+{
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "provider": "Poly Haven",
+  "master_source_manifest": "docs/bog-prop-source-manifest.json",
+  "assets": {
+    "barrel_stove": {
+      "source": "https://polyhaven.com/a/barrel_stove",
+      "author": {
+        "MP": "All"
+      },
+      "license": "CC0-1.0",
+      "role": "oil drum / stove",
+      "source_files": {
+        "1k": {
+          "barrel_stove_1k.gltf": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/barrel_stove/barrel_stove_1k.gltf",
+            "size": 2747,
+            "md5": "a8d7092ddb16690f467e282e5615645f"
+          },
+          "textures/barrel_stove_diff_1k.jpg": {
+            "size": 858608,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/barrel_stove/barrel_stove_diff_1k.jpg",
+            "md5": "3f20af89cf63352537c3c875dbc61f1e"
+          },
+          "textures/barrel_stove_nor_gl_1k.jpg": {
+            "size": 228496,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/barrel_stove/barrel_stove_nor_gl_1k.jpg",
+            "md5": "500cf0890066f4223d324131d5672d1c"
+          },
+          "textures/barrel_stove_arm_1k.jpg": {
+            "size": 789380,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/barrel_stove/barrel_stove_arm_1k.jpg",
+            "md5": "17ee54647d1f2e9b4e43fe700c17fad0"
+          },
+          "barrel_stove.bin": {
+            "size": 267680,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/barrel_stove/barrel_stove.bin",
+            "md5": "6f152ba1f02c40efc326247416d18a51"
+          }
+        },
+        "4k": {
+          "barrel_stove_4k.gltf": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/barrel_stove/barrel_stove_4k.gltf",
+            "size": 2747,
+            "md5": "9997d3e5fa58a75094a964ff86a88806"
+          },
+          "textures/barrel_stove_nor_gl_4k.jpg": {
+            "size": 2013990,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/4k/barrel_stove/barrel_stove_nor_gl_4k.jpg",
+            "md5": "0fe25d65f5292e70f4d6dc742d09201e"
+          },
+          "textures/barrel_stove_arm_4k.jpg": {
+            "size": 10004066,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/4k/barrel_stove/barrel_stove_arm_4k.jpg",
+            "md5": "b6398c7b66aa0cee6e25f7a118dc014b"
+          },
+          "barrel_stove.bin": {
+            "size": 267680,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/barrel_stove/barrel_stove.bin",
+            "md5": "6f152ba1f02c40efc326247416d18a51"
+          },
+          "textures/barrel_stove_diff_4k.jpg": {
+            "size": 13716452,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/4k/barrel_stove/barrel_stove_diff_4k.jpg",
+            "md5": "28fd4cbe57390cfd4138806872e0990b"
+          }
+        }
+      },
+      "verified_downloads": "All listed files downloaded and checked MD5 + byte length; 4K masters stored outside repo; identical original mesh BIN bytes preserved in GLB",
+      "runtime": {
+        "path": "assets/building_parts/yard/ph_barrel_stove.glb",
+        "sha256": "4a314c79d46657df546ca8dae520423df212638c769387120a5fa9b14a275eef",
+        "bytes": 2146004,
+        "triangles": 9216,
+        "mesh_binary_md5": "6f152ba1f02c40efc326247416d18a51",
+        "geometry_triangles_preserved": true,
+        "node_translation_offset_m": [
+          -0.0,
+          -0.0,
+          1.1920928955078125e-07
+        ],
+        "size_m": [
+          0.5925673842430115,
+          0.8556039333343506,
+          0.5925673842430115
+        ],
+        "y_min_m": 0.0,
+        "source_orientation": "unchanged; circular vessel, original +Z kept",
+        "texture_files": [
+          {
+            "file": "textures/barrel_stove_nor_gl_1k.jpg",
+            "pixels": [
+              1024,
+              1024
+            ],
+            "md5": "500cf0890066f4223d324131d5672d1c",
+            "bytes": 228496
+          },
+          {
+            "file": "textures/barrel_stove_diff_1k.jpg",
+            "pixels": [
+              1024,
+              1024
+            ],
+            "md5": "3f20af89cf63352537c3c875dbc61f1e",
+            "bytes": 858608
+          },
+          {
+            "file": "textures/barrel_stove_arm_1k.jpg",
+            "pixels": [
+              1024,
+              1024
+            ],
+            "md5": "17ee54647d1f2e9b4e43fe700c17fad0",
+            "bytes": 789380
+          }
+        ],
+        "material_changes": "AO wired from original packed ARM R channel (strength 0.8)",
+        "style": {
+          "styles": [
+            "frog",
+            "stilt",
+            "dock"
+          ],
+          "weight": 1.5
+        },
+        "native_qa": {
+          "Godot": "4.8.stable.official.6b1d9928d",
+          "clean_gl_compatibility_import": "PASS",
+          "instantiated_scene": "PASS",
+          "source_triangle_count_matches": true,
+          "foot_y_zero": true,
+          "albedo_normal_roughness_textures": "1024x1024 loaded",
+          "ao_texture": "packed ARM R channel loaded",
+          "runtime_in_game_placement": "Not performed; Claude owns placement."
+        }
+      }
+    },
+    "ceramic_vase_02": {
+      "source": "https://polyhaven.com/a/ceramic_vase_02",
+      "author": {
+        "James Ray Cock": "All"
+      },
+      "license": "CC0-1.0",
+      "role": "ceramic storage vessel",
+      "source_files": {
+        "1k": {
+          "ceramic_vase_02_1k.gltf": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/ceramic_vase_02/ceramic_vase_02_1k.gltf",
+            "size": 2716,
+            "md5": "2f49a3853a20857a2f0169a764689aa9"
+          },
+          "textures/ceramic_vase_02_nor_gl_1k.jpg": {
+            "size": 164130,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/ceramic_vase_02/ceramic_vase_02_nor_gl_1k.jpg",
+            "md5": "05e671a686f54f3add772305cf531045"
+          },
+          "textures/ceramic_vase_02_diff_1k.jpg": {
+            "size": 98894,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/ceramic_vase_02/ceramic_vase_02_diff_1k.jpg",
+            "md5": "767b3412c76a91ddc807d69b5b34df96"
+          },
+          "ceramic_vase_02.bin": {
+            "size": 293776,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/ceramic_vase_02/ceramic_vase_02.bin",
+            "md5": "39b375411e2dd303ac86c17cb1ded216"
+          },
+          "textures/ceramic_vase_02_rough_1k.jpg": {
+            "size": 190645,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/ceramic_vase_02/ceramic_vase_02_rough_1k.jpg",
+            "md5": "cc2ad94640549ada75e9363d4ce8da5c"
+          }
+        },
+        "4k": {
+          "ceramic_vase_02_4k.gltf": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/ceramic_vase_02/ceramic_vase_02_4k.gltf",
+            "size": 2716,
+            "md5": "d9a0447094fc65dc46ecbbc26702c90c"
+          },
+          "textures/ceramic_vase_02_diff_4k.jpg": {
+            "size": 1305070,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/4k/ceramic_vase_02/ceramic_vase_02_diff_4k.jpg",
+            "md5": "71e065979879dfda91671510378f4ad8"
+          },
+          "textures/ceramic_vase_02_rough_4k.jpg": {
+            "size": 2203956,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/4k/ceramic_vase_02/ceramic_vase_02_rough_4k.jpg",
+            "md5": "fdd1a690c879b1db9b53cabfc5b6192b"
+          },
+          "textures/ceramic_vase_02_nor_gl_4k.jpg": {
+            "size": 3490521,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/4k/ceramic_vase_02/ceramic_vase_02_nor_gl_4k.jpg",
+            "md5": "58e0f55105a3ae38ef1c135f66fd6b3d"
+          },
+          "ceramic_vase_02.bin": {
+            "size": 293776,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/ceramic_vase_02/ceramic_vase_02.bin",
+            "md5": "39b375411e2dd303ac86c17cb1ded216"
+          }
+        }
+      },
+      "verified_downloads": "All listed files downloaded and checked MD5 + byte length; 4K masters stored outside repo; identical original mesh BIN bytes preserved in GLB",
+      "runtime": {
+        "path": "assets/building_parts/yard/ph_ceramic_vase.glb",
+        "sha256": "873f70f5ce0430f712390494b2a50efb4a02d8b25e7964ee62c1ba2f59698507",
+        "bytes": 749260,
+        "triangles": 11128,
+        "mesh_binary_md5": "39b375411e2dd303ac86c17cb1ded216",
+        "geometry_triangles_preserved": true,
+        "node_translation_offset_m": [
+          -7.450580596923828e-09,
+          -0.0011435861233621836,
+          -1.4901161193847656e-08
+        ],
+        "size_m": [
+          0.21837973594665527,
+          0.3091848080512136,
+          0.21838171780109406
+        ],
+        "y_min_m": 0.0,
+        "source_orientation": "unchanged; circular vessel, original +Z kept",
+        "texture_files": [
+          {
+            "file": "textures/ceramic_vase_02_nor_gl_1k.jpg",
+            "pixels": [
+              1024,
+              1024
+            ],
+            "md5": "05e671a686f54f3add772305cf531045",
+            "bytes": 164130
+          },
+          {
+            "file": "textures/ceramic_vase_02_diff_1k.jpg",
+            "pixels": [
+              1024,
+              1024
+            ],
+            "md5": "767b3412c76a91ddc807d69b5b34df96",
+            "bytes": 98894
+          },
+          {
+            "file": "textures/ceramic_vase_02_rough_1k.jpg",
+            "pixels": [
+              1024,
+              1024
+            ],
+            "md5": "cc2ad94640549ada75e9363d4ce8da5c",
+            "bytes": 190645
+          }
+        ],
+        "material_changes": "Original glTF PBR unchanged",
+        "style": {
+          "styles": [
+            "frog",
+            "stilt",
+            "dock"
+          ],
+          "weight": 1.0
+        },
+        "native_qa": {
+          "Godot": "4.8.stable.official.6b1d9928d",
+          "clean_gl_compatibility_import": "PASS",
+          "instantiated_scene": "PASS",
+          "source_triangle_count_matches": true,
+          "foot_y_zero": true,
+          "albedo_normal_roughness_textures": "1024x1024 loaded",
+          "ao_texture": "not included in source glTF",
+          "runtime_in_game_placement": "Not performed; Claude owns placement."
+        }
+      }
+    },
+    "wooden_bucket_02": {
+      "source": "https://polyhaven.com/a/wooden_bucket_02",
+      "author": {
+        "James Ray Cock": "All"
+      },
+      "license": "CC0-1.0",
+      "role": "shallow wooden wash tub with handles",
+      "source_files": {
+        "1k": {
+          "wooden_bucket_02_1k.gltf": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/wooden_bucket_02/wooden_bucket_02_1k.gltf",
+            "size": 5625,
+            "md5": "d4f4c816e7f21e7532862935a9b8389c"
+          },
+          "textures/wooden_bucket_02_nor_gl_1k.jpg": {
+            "size": 756137,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_bucket_02/wooden_bucket_02_nor_gl_1k.jpg",
+            "md5": "2c85542496f2ca81528b2bf217774d39"
+          },
+          "textures/wooden_bucket_02_diff_1k.jpg": {
+            "size": 648386,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_bucket_02/wooden_bucket_02_diff_1k.jpg",
+            "md5": "767e56a66acea53b9f6600f8895fcdb4"
+          },
+          "wooden_bucket_02.bin": {
+            "size": 227128,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/wooden_bucket_02/wooden_bucket_02.bin",
+            "md5": "1795ede198f19fe6b81c92690a90fd79"
+          },
+          "textures/wooden_bucket_02_arm_1k.jpg": {
+            "size": 875674,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_bucket_02/wooden_bucket_02_arm_1k.jpg",
+            "md5": "5c84ac7cecbf56c17d173ec77689516f"
+          }
+        },
+        "4k": {
+          "wooden_bucket_02_4k.gltf": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/wooden_bucket_02/wooden_bucket_02_4k.gltf",
+            "size": 5625,
+            "md5": "8c2389de7e68dea2698d3c9ba219f0c4"
+          },
+          "textures/wooden_bucket_02_diff_4k.jpg": {
+            "size": 8982324,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/4k/wooden_bucket_02/wooden_bucket_02_diff_4k.jpg",
+            "md5": "1f825bfae6a85b8eed5dea79525a2572"
+          },
+          "textures/wooden_bucket_02_arm_4k.jpg": {
+            "size": 11383914,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/4k/wooden_bucket_02/wooden_bucket_02_arm_4k.jpg",
+            "md5": "d0822b34e604a132301722120cab644e"
+          },
+          "textures/wooden_bucket_02_nor_gl_4k.jpg": {
+            "size": 10952383,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/4k/wooden_bucket_02/wooden_bucket_02_nor_gl_4k.jpg",
+            "md5": "068db363da566dcb4f3bebad93afd103"
+          },
+          "wooden_bucket_02.bin": {
+            "size": 227128,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/wooden_bucket_02/wooden_bucket_02.bin",
+            "md5": "1795ede198f19fe6b81c92690a90fd79"
+          }
+        }
+      },
+      "verified_downloads": "All listed files downloaded and checked MD5 + byte length; 4K masters stored outside repo; identical original mesh BIN bytes preserved in GLB",
+      "runtime": {
+        "path": "assets/building_parts/yard/ph_wooden_wash_tub.glb",
+        "sha256": "c19e8b506aeb0bb95257ea055058aaef8f46f62e6779e1300d071310b24c5bd5",
+        "bytes": 2510896,
+        "triangles": 7252,
+        "mesh_binary_md5": "1795ede198f19fe6b81c92690a90fd79",
+        "geometry_triangles_preserved": true,
+        "node_translation_offset_m": [
+          0.00012165307998657227,
+          -0.000261455774307251,
+          0.0005433261394500732
+        ],
+        "size_m": [
+          0.6153266429901123,
+          0.35042548179626465,
+          0.6163034439086914
+        ],
+        "y_min_m": 0.0,
+        "source_orientation": "unchanged; circular vessel, original +Z kept",
+        "texture_files": [
+          {
+            "file": "textures/wooden_bucket_02_nor_gl_1k.jpg",
+            "pixels": [
+              1024,
+              1024
+            ],
+            "md5": "2c85542496f2ca81528b2bf217774d39",
+            "bytes": 756137
+          },
+          {
+            "file": "textures/wooden_bucket_02_diff_1k.jpg",
+            "pixels": [
+              1024,
+              1024
+            ],
+            "md5": "767e56a66acea53b9f6600f8895fcdb4",
+            "bytes": 648386
+          },
+          {
+            "file": "textures/wooden_bucket_02_arm_1k.jpg",
+            "pixels": [
+              1024,
+              1024
+            ],
+            "md5": "5c84ac7cecbf56c17d173ec77689516f",
+            "bytes": 875674
+          }
+        ],
+        "material_changes": "AO wired from original packed ARM R channel (strength 0.8)",
+        "style": {
+          "styles": [
+            "frog",
+            "stilt",
+            "dock"
+          ],
+          "weight": 1.4
+        },
+        "native_qa": {
+          "Godot": "4.8.stable.official.6b1d9928d",
+          "clean_gl_compatibility_import": "PASS",
+          "instantiated_scene": "PASS",
+          "source_triangle_count_matches": true,
+          "foot_y_zero": true,
+          "albedo_normal_roughness_textures": "1024x1024 loaded",
+          "ao_texture": "packed ARM R channel loaded",
+          "runtime_in_game_placement": "Not performed; Claude owns placement."
+        }
+      }
+    }
+  },
+  "note": "Original source 1K and 4K glTF files and every listed map downloaded directly, MD5 and length checked. Binary source geometry byte-identical between source 1K and 4K and byte-identical in runtime GLB BIN prefix. Full geometry, no decimation; 1K source JPEG maps embedded as original bytes for prop-sized runtime; 4K master retained outside repo. Source 8K versions remain pinned in referred master manifest. The artist-supplied geometry and original materials preserved apart from centering/foot translation and source ARM AO hookup. Visual QA via Blender 4.3 Cycles source/runtime GLBs from front and reverse angles; exact scene loaded cleanly in Godot 4.8."
+}
