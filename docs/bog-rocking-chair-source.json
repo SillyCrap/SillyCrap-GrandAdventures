@@ -1,0 +1,121 @@
+{
+  "source": "https://polyhaven.com/a/Rockingchair_01",
+  "author": "Jorge Camacho",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "role": "authentic worn wooden spindle-back rocking chair",
+  "source_files": {
+    "2k": {
+      "Rockingchair_01_2k.gltf": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/Rockingchair_01/Rockingchair_01_2k.gltf",
+        "md5": "a5f129f2a3ab5aa330a9e413975c8b78",
+        "size": 2712
+      },
+      "textures/Rockingchair_01_diff_2k.jpg": {
+        "size": 476830,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/Rockingchair_01/Rockingchair_01_diff_2k.jpg",
+        "md5": "4b19506dd91d8a4acb7395d673754e78"
+      },
+      "textures/Rockingchair_01_arm_2k.jpg": {
+        "size": 421071,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/Rockingchair_01/Rockingchair_01_arm_2k.jpg",
+        "md5": "2c950f3be283d933098dd9d3c1585790"
+      },
+      "textures/Rockingchair_01_nor_gl_2k.jpg": {
+        "size": 517877,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/Rockingchair_01/Rockingchair_01_nor_gl_2k.jpg",
+        "md5": "50231604b3a713d07c8ea5d8098d15e0"
+      },
+      "Rockingchair_01.bin": {
+        "size": 391740,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/Rockingchair_01/Rockingchair_01.bin",
+        "md5": "cd7cd396a8acd87802321d51cbe79725"
+      }
+    },
+    "4k": {
+      "Rockingchair_01_4k.gltf": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/Rockingchair_01/Rockingchair_01_4k.gltf",
+        "md5": "80b068d8699041c583677c1890730c15",
+        "size": 2712
+      },
+      "textures/Rockingchair_01_diff_4k.jpg": {
+        "size": 1690269,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/4k/Rockingchair_01/Rockingchair_01_diff_4k.jpg",
+        "md5": "c4c2bc647f7cba14ac683a309777fc80"
+      },
+      "textures/Rockingchair_01_nor_gl_4k.jpg": {
+        "size": 1857090,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/4k/Rockingchair_01/Rockingchair_01_nor_gl_4k.jpg",
+        "md5": "238df170b7f9dfcc56650a6e823649da"
+      },
+      "Rockingchair_01.bin": {
+        "size": 391740,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/Rockingchair_01/Rockingchair_01.bin",
+        "md5": "cd7cd396a8acd87802321d51cbe79725"
+      },
+      "textures/Rockingchair_01_arm_4k.jpg": {
+        "size": 1413745,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/4k/Rockingchair_01/Rockingchair_01_arm_4k.jpg",
+        "md5": "bbc1e5c210c8d44f18c90cf84db6a6cd"
+      }
+    }
+  },
+  "verified_downloads": "Both full 2K and maximum 4K original glTF with all dependencies downloaded, byte length and MD5 checked; 4K original kept separately outside repository; source mesh buffer identical in 2K and 4K",
+  "runtime": {
+    "path": "assets/building_parts/yard/ph_rocking_chair.glb",
+    "sha256": "8f5e57eb2208207819c74ec3f9daebf7af4000dc9e15ecac2cb5d8ecdab9d3a9",
+    "mesh_binary_md5": "cd7cd396a8acd87802321d51cbe79725",
+    "bytes": 1809364,
+    "triangles": 11866,
+    "geometry_triangles_preserved": true,
+    "size_m": [
+      0.7081280946731567,
+      0.9949284568428993,
+      0.833482027053833
+    ],
+    "node_translation_offset_m": [
+      -0.0,
+      -0.1016392931342125,
+      -0.06227022409439087
+    ],
+    "source_orientation": "original back at negative Z, +Z front; bottom recentered to Y=0",
+    "textures": [
+      {
+        "file": "textures/Rockingchair_01_nor_gl_2k.jpg",
+        "pixels": [
+          2048,
+          2048
+        ],
+        "md5": "50231604b3a713d07c8ea5d8098d15e0",
+        "bytes": 517877
+      },
+      {
+        "file": "textures/Rockingchair_01_diff_2k.jpg",
+        "pixels": [
+          2048,
+          2048
+        ],
+        "md5": "4b19506dd91d8a4acb7395d673754e78",
+        "bytes": 476830
+      },
+      {
+        "file": "textures/Rockingchair_01_arm_2k.jpg",
+        "pixels": [
+          2048,
+          2048
+        ],
+        "md5": "2c950f3be283d933098dd9d3c1585790",
+        "bytes": 421071
+      }
+    ],
+    "material_changes": "reconnect original ARM red-channel AO, strength 0.8",
+    "style": {
+      "styles": [
+        "frog",
+        "stilt",
+        "dock"
+      ],
+      "weight": 1.0
+    }
+  }
+}
