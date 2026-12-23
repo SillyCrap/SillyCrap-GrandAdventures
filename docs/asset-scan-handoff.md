@@ -79,7 +79,13 @@ The building tool picks up any `.glb` in `assets/building_parts/<slot>/` by itse
 
 ## 2. Sounds (CC0; `.ogg`, mono, trimmed, about -16 LUFS), in `assets/audio/bog/`
 
-I can't record these, and the bog needs them more than anything:
+I can't record these, and the bog needs them more than anything.
+
+**How the whole game should sound (the owner, Dec 23): "Make sure the sounds like of follow a Spyro feel".** So: chunky, bouncy and clean, with a bit of
+magic on top. Every hit, hop and pickup has its own little tune or "boing", short and round, never harsh or realistic-violent. Pickups climb in pitch as
+you chain them. Creatures chatter and yelp like cartoons. Places hum: warm, dreamy beds, and music built on busy hand drums, marimba, bells, soft synths
+and a loose, funky bass, here with Chinese instruments (moon lute, erhu, bamboo flute, gongs) on top. That's a feeling to aim for, not something to copy:
+**nothing taken from the Spyro games or made to be mistaken for their music.**
 
 - [ ] frogs: single croaks (6 or more, different sizes), an evening chorus that loops
 - [ ] a stoned giggle, a wheeze-laugh and a cough, none of it obviously human speech (6 or more)
