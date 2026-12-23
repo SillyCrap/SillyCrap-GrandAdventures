@@ -32,6 +32,9 @@ func layout_ok(m) -> bool:
 		var scale:Vector2=m.root_box.scale
 		var dims:=list.get_combined_minimum_size()*scale
 		if dims.x>r.size.x+.5 or dims.y>r.size.y+1.: return false
+		if m.page in ["main","inventory","journal"]:
+			var settled:=minf(1.,minf(r.size.x/(list.get_combined_minimum_size().x+48.),r.size.y/(list.get_combined_minimum_size().y+60.)))
+			if scale.x<settled*.9: return false
 	return r.grow(2).encloses(m.root_box.get_global_rect()) and m.root_box.clip_contents
 func run() -> void:
 	shots=OS.get_environment("PAUSE_SHOTS")
@@ -52,6 +55,7 @@ func run() -> void:
 	g.exploration_map._markers[1]="lantern_town"
 	g.exploration_map._pending_plates[1]="jade_valley"
 	g.open_menu(1); await frames()
+	await create_timer(.4,true).timeout
 	var m=g.menu_for(1)
 	expect(paused and m.remembered_focus.name=="ResumeButton" and layout_ok(m),"solo pause starts focused on Resume and fits its seat")
 	await capture("01 - Pause - Field Guide")
@@ -61,7 +65,7 @@ func run() -> void:
 	expect(root.gui_get_focus_owner()==m.menu_buttons.map,"second down reaches the Map")
 	pad(0,JOY_BUTTON_DPAD_RIGHT); await frames()
 	expect(root.gui_get_focus_owner()==m.menu_buttons.inventory,"right reaches Inventory in the category grid")
-	pad(0,JOY_BUTTON_A); await frames()
+	pad(0,JOY_BUTTON_A); await frames(); await create_timer(.4,true).timeout
 	expect(m.page=="inventory" and m._inventory.honey.value.text=="7" and m._inventory.gold.value.text=="32" and m._inventory.map.value.text=="2 / 3","inventory shows actual shared pouch, gold and story fragments")
 	expect(m._inventory.cargo.detail.text.contains("Bo's honey crate") and layout_ok(m),"inventory reflects the solo host temporarily carrying absent seats' quest cargo")
 	await capture("02 - Inventory")
@@ -108,15 +112,15 @@ func run() -> void:
 		if not shots.is_empty(): pl.vp.disable_3d=true
 	g._layout(true); await frames()
 	for slot in range(1,6): g.open_menu(slot)
-	await frames(4)
+	await frames(4); await create_timer(.4,true).timeout
 	for slot in range(1,6):
 		var own: Node=g.menu_for(slot)
 		expect(own!=null and own.by_slot==slot and layout_ok(own),"five-seat main field guide fits slot %d"%slot)
 	var fifth:Node=g.menu_for(5); var first:Node=g.menu_for(1)
-	await select(fifth,4,fifth.menu_buttons.inventory)
+	await select(fifth,4,fifth.menu_buttons.inventory); await create_timer(.4,true).timeout
 	expect(fifth.page=="inventory" and first.page=="main" and layout_ok(fifth),"P5 inventory fits the special bubble and does not alter P1")
 	await capture("06 - Five independent menus")
-	pad(4,JOY_BUTTON_B); await frames(); await select(fifth,4,fifth.menu_buttons.journal)
+	pad(4,JOY_BUTTON_B); await frames(); await select(fifth,4,fifth.menu_buttons.journal); await create_timer(.4,true).timeout
 	expect(fifth.page=="journal" and layout_ok(fifth) and first.page=="main","P5 quest tracker fits and stays isolated")
 	# All read-only panels leave saved values unchanged.
 	expect(game_state.honey==7 and game_state.gold==32 and g.story.found==2 and g.quests.state.delivery=="on","reading menus does not award or consume game progress")

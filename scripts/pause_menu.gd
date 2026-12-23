@@ -287,6 +287,9 @@ func _show(which: String, from := "") -> void:
 	# Visibility is seat-specific; fit after refreshing the page’s options.
 	if visible and which in ["main", "game", "journal", "inventory"]:
 		_fit_to_player()
+		if which in ["main","inventory","journal"]:
+			_adventure_refresh=0.0
+			_fit_to_player.call_deferred()
 	if which == "settings" and from in ["dev_cheats","dev_enable"] and _dev_settings_button.is_visible_in_tree():
 		focus = _dev_settings_button
 	if not from.is_empty() and menu_buttons.has(from):
@@ -2000,7 +2003,10 @@ func _process(dt: float) -> void:
 		if _adventure_refresh<=0.0:
 			_adventure_refresh=.35
 			_refresh_adventure()
-			if page=="journal": _fit_to_player.call_deferred()
+			# Autowrapped rich text reports its tall, unconstrained minimum
+			# until the container has laid out at least once. Refit all live
+			# adventure pages after that layout, not just the quest tracker.
+			_fit_to_player.call_deferred()
 	_split_highlight()
 	if visible and page == "graphics":
 		_graphics_refresh_time -= dt
