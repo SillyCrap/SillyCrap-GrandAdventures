@@ -75,7 +75,7 @@ PAVING.square(parent, PackedVector2Array(corners), ground, {"stones": "comb", "r
 A wall's `tops` say what stands on its corner towers: `[{"at": corner, "order": {...}, "turn": 225.0, "over": 0.75}]` (`over`: metres towards the outside, so
 people can get past it). Its meta `walk` is a line you can walk, all the way round on top.
 
-Two orders that go with walls and hills: `"ways": [0, 2]` says which faces of an open pavilion have a gap in the rail (0 front, 1 its right as you look
+Two orders that go with walls and hills: `"ways": [0, 2]` says which faces of an open pavilion (a round one too: 0 to its number of sides) have a gap in the rail (0 front, 1 its right as you look
 out, 2 back, 3 left), and `"all_round": true` puts windows in the back as well.
 
 ## Things to play on

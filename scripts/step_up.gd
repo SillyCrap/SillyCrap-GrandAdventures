@@ -20,8 +20,8 @@ static func over(body: CharacterBody3D, want: Vector2, half: float, dt: float, h
 			break
 	if not facing_it:
 		return 0.0
-	# the hitbox is square to the world, so its front is further off on the diagonal
-	var front := half / maxf(absf(dir.x), absf(dir.y)) + REACH
+	# the hitbox is square to the world, so on a slant it's a corner of it that gets there first
+	var front := half * (absf(dir.x) + absf(dir.y)) + REACH
 	var space := body.get_world_3d().direct_space_state
 	var feet := body.global_position
 	var top := -INF

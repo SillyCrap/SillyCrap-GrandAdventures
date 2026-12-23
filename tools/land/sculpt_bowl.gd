@@ -4,7 +4,7 @@ extends SceneTree
 ##   godot --headless --path . --script res://tools/land/sculpt_bowl.gd -- DIR            (after: assets/models/bee_bowl/*.res)
 const TO := "res://assets/models/bee_bowl/"
 const BLOCK := 44.0                   # the ring's in blocks this big, so you only draw what's in front of you
-var f: FileAccess
+var f: FileAccess; var into := TO
 func _initialize() -> void: _run.call_deferred()
 func _next() -> PackedByteArray: return f.get_buffer(f.get_32())
 
@@ -47,9 +47,9 @@ func _cut(g: Array, big: float, inner := PackedFloat32Array()) -> Array:
 
 
 func _keep(name: String, blocks: Array) -> void:
-	var all := Resource.new(); all.resource_name = name; all.set_meta("blocks", blocks); ResourceSaver.save(all, TO + name + ".res", ResourceSaver.FLAG_COMPRESS); print(name, " ", blocks.size(), " blocks")
+	var all := Resource.new(); all.resource_name = name; all.set_meta("blocks", blocks); ResourceSaver.save(all, into + name + ".res", ResourceSaver.FLAG_COMPRESS); print(name, " ", blocks.size(), " blocks")
 
 
 func _keep_solid(name: String, g: Array) -> void:
 	var faces := PackedVector3Array(); faces.resize(g[4].size()); for k in g[4].size(): faces[k] = g[0][g[4][k]]
-	var s := ConcavePolygonShape3D.new(); s.set_faces(faces); s.backface_collision = true; ResourceSaver.save(s, TO + name + ".res", ResourceSaver.FLAG_COMPRESS)
+	var s := ConcavePolygonShape3D.new(); s.set_faces(faces); s.backface_collision = true; ResourceSaver.save(s, into + name + ".res", ResourceSaver.FLAG_COMPRESS)

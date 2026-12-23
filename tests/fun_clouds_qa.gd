@@ -25,7 +25,7 @@ func up(world: Node3D, name: String) -> void:
 	for i in 50: await physics_frame
 	check(p.is_on_floor(), name + " stands on the west balcony"); clouds.fed = false; clouds.step = -1; clouds._last = null; clouds._when = -99.0
 	# out through the gap, and from one to the next
-	var next := 0; var t := 0; var high := -99.0; var notes := []; var first := Vector3(-29.6, -3.8, -43.7); var there := false; var lost := false
+	var next := 0; var t := 0; var high := -99.0; var notes := []; var first := Vector3(-30.9, -3.8, -43.7); var there := false; var lost := false
 	while t < 60 * 30 and next < clouds.pads.size():
 		t += 1; var c = clouds.pads[next]; var to: Vector3 = first if not there else c.global_position; var d: Vector3 = (to - p.global_position) * Vector3(1, 0, 1); if not there and d.length() < 0.6: there = true
 		var edge: bool = there and p.is_on_floor(); p.forced = {"move": d.normalized() * clampf(d.length() / 1.2, 0.0, 1.0), "jump": edge, "hold": there}; await physics_frame

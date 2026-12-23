@@ -24,10 +24,5 @@ func run()->void:
 	var cylinder:=tower.get_child(0).get_child(0).shape as CylinderShape3D
 	assert(is_equal_approx(cylinder.radius,3.) and is_equal_approx(cylinder.height,30.))
 	gloom.free()
-	var city:=load("res://scripts/bee_latis_arrival.gd").new() as Node3D
-	root.add_child(city)
-	var city_glass:=city.get_node("RecessedClosedGlass") as MeshInstance3D
-	assert(city_glass.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()==((28+22)*6+7*2)*6)
-	assert(city.has_node("SharedClosedInterior") and city.has_node("ArrivalSpan"))
-	print("PATCHED WINDOWS PASS: 18 panes preserve the cargo mesh/texture, Jade imported homes keep exact colliders, the live Bee-latis district installs its shared rooms, and the Eye retains the original collider with twelve panes")
+	print("PATCHED WINDOWS PASS: 18 panes preserve the cargo mesh/texture, Jade imported homes keep exact colliders, and the Eye retains the original collider with twelve panes")
 	quit()

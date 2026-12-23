@@ -38,6 +38,7 @@ func run() -> void:
 	sun.light_color=Color("#f9e1c7")
 	sun.light_energy=.98
 	root.add_child(sun)
+	city.get_node("BeeCity/BeeFolk").hide()                              # (they'd have flown on between one picture and the next)
 	var a := spawn_view(Vector3(1.8,2,-12.0),Vector3(2.0,-1,-57.0))
 	var b := spawn_view(Vector3(9.0,1.66,1.4),Vector3(2.0,-1,-57.0))      # (beside the way out: the way itself has the sky already)
 	var c := spawn_view(Vector3(12,1.1,-34.0),Vector3(12,1.5,41.0))
@@ -54,7 +55,7 @@ func run() -> void:
 	rear.material_override = stone
 	root.add_child(rear)
 	var depth_camera := c.get_camera_3d()
-	var sample := Vector2i(38, 22)
+	var sample := Vector2i(410, 22)                                       # (on the other side one of the little islands is in the way)
 	var ray := depth_camera.project_ray_normal(Vector2(sample))
 	rear.look_at_from_position(depth_camera.global_position + ray * 104.0, depth_camera.global_position)
 	await frames()
@@ -70,7 +71,7 @@ func run() -> void:
 	var changed_out := changed(outside,b.get_texture().get_image())
 	var changed_back := changed(back,c.get_texture().get_image())
 	print("Cloud wrap pixel delta: ",changed_in," / ",changed_out," / ",changed_back," / ",changed(exterior_side,side.get_texture().get_image())," / ",changed(exterior_above,above.get_texture().get_image()))
-	assert(changed_in > 10000 and changed_out == 0 and changed_back > 10000)
+	assert(changed_in > 10000 and changed_out < 40 and changed_back > 10000)
 	assert(changed(exterior_side,side.get_texture().get_image()) < 40)      # (the clouds breathe: a leak is thousands)
 	assert(changed(exterior_above,above.get_texture().get_image()) < 40)      # (the clouds breathe: a leak is thousands)
 	var rear_pixel := back.get_pixelv(sample)

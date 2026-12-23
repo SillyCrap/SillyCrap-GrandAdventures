@@ -30,6 +30,6 @@ void fragment() {
 	float lit = dot(m, normalize(BEE_SUN + vec3(0.0, 0.35, 0.0))) * 0.5 + 0.5; c *= 0.74 + 0.42 * lit; c += vec3(0.24, 0.13, 0.02) * pow(max(dot(-eye, BEE_SUN), 0.0), 2.0) * (1.0 - deep);
 	vec3 r = reflect(-eye, m); float skim = pow(1.0 - clamp(dot(m, eye), 0.0, 1.0), 4.0); c = mix(c, bee_air(vec3(r.x, abs(r.y), r.z)), 0.10 + 0.45 * skim);
 	float shine = pow(max(dot(r, BEE_SUN), 0.0), 26.0) + 0.7 * smoothstep(0.80, 0.97, dot(m, normalize(eye + vec3(0.0, 0.75, 0.0)))) * smoothstep(0.35, 0.7, h); c = mix(c, vec3(1.0, 0.965, 0.800), clamp(shine, 0.0, 1.0) * 0.75);
-	vec3 night = c * vec3(0.50, 0.38, 0.40) + mix(vec3(0.62, 0.34, 0.06), vec3(0.20, 0.065, 0.0), smoothstep(0.0, 0.9, deep)) * (0.55 + 0.45 * lit); c = mix(c, night, window_dusk);                 // (it glows by itself at night, most where it's thin)
+	vec3 night = c * vec3(0.50, 0.38, 0.40) + mix(vec3(0.70, 0.43, 0.09), vec3(0.38, 0.175, 0.015), smoothstep(0.0, 0.9, deep)) * (0.55 + 0.45 * lit); c = mix(c, night, window_dusk);                 // (it glows by itself at night, most where it's thin)
 	ALBEDO = paint(bee_haze(c, -eye, distance(at, CAMERA_POSITION_WORLD), 0.42));
 }

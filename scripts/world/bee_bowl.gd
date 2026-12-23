@@ -43,7 +43,8 @@ static func trees(it: Resource) -> void:
 	for k in range(0, spots.size(), 5):
 		var p := Vector3(spots[k], spots[k + 1], spots[k + 2]); var inner := spots[k + 3] > 0.5; var kind: String = (["blossom", "blossom", "leaning pine", "bush"][r.randi() % 4] if inner else ["pine", "pine", "tall pine", "leaning pine"][r.randi() % 4]); var apart := 6.5 if inner else 4.2
 		if stood.any(func(q): return q.distance_squared_to(p) < apart * apart) or absf(p.x) < 8.0 and p.z > -12.0 and p.y < 16.0 or Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), Vector2(56, -112), Vector2(100, -98)).distance_to(Vector2(p.x, p.z)) < 24.0: continue      # (nor in the way in, or where the dolphins land)
-		stood.append(p); var w := here * p; var s := r.randf_range(0.55, 1.0) * (0.85 if inner else 1.0); var b := Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * s); var snow := 0.0 if inner else 0.85; w.y -= 0.35 * s; var cell := [kind, floori(w.x / 40.0), floori(w.z / 40.0)]
+		stood.append(p); if HOW.lite and stood.size() % 5 > 1: continue                              # (two in five of them on a phone)
+		var w := here * p; var s := r.randf_range(0.55, 1.0) * (0.85 if inner else 1.0); var b := Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * s); var snow := 0.0 if inner else 0.85; w.y -= 0.35 * s; var cell := [kind, floori(w.x / 40.0), floori(w.z / 40.0)]
 		if not heaps.has(cell): heaps[cell] = [r.randi() % 3, PackedFloat32Array(), []]
 		heaps[cell][1].append_array(PackedFloat32Array([b.x.x, b.y.x, b.z.x, w.x, b.x.y, b.y.y, b.z.y, w.y, b.x.z, b.y.z, b.z.z, w.z, 1.0, 1.0, 1.0, 1.0, r.randf(), snow, 0.15 if inner else 0.4, 0.5])); heaps[cell][2].append([Transform3D(b, w), snow])
 	for cell in heaps: var all: Array = it.strewn.get(cell[0], []); all.append(heaps[cell]); it.strewn[cell[0]] = all
@@ -80,17 +81,19 @@ static func light(to: Node3D) -> void:
 		var l := OmniLight3D.new(); l.light_color = Color(1.0, 0.70, 0.32); l.light_energy = q[1]; l.omni_range = q[2]; l.omni_attenuation = 0.8; l.light_specular = 0.2; l.light_cull_mask = VIEW.CLIFFS; l.position = QUEEN * q[0]; to.add_child(l)
 
 
-## Honey along [way], [wide] metres of it, lying on what's behind it ([out]: away from that). It goes slowly where it's flat and faster where it's steep.
+## Honey along [way], [wide] metres of it, lying on what's behind it ([out]: away from that; nothing, and it's a stream that goes where the way goes). It goes slowly where it's flat and faster where it's steep.
 static func flow(way: PackedVector3Array, out: Vector3, wide: float, seed_: int) -> MeshInstance3D:
 	var c := Curve3D.new(); c.bake_interval = 0.5
 	for i in way.size(): var slope := (way[mini(i + 1, way.size() - 1)] - way[maxi(i - 1, 0)]) / 6.0; c.add_point(way[i], -slope, slope)
 	var long := c.get_baked_length(); var rows := maxi(int(long / (1.5 if HOW.lite else 0.75)), 8); var cols := 8 if HOW.lite else 14; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var side := Vector3.UP.cross(out).normalized(); var t := 0.0; var lump := FastNoiseLite.new(); lump.seed = seed_; lump.frequency = 0.05
 	for j in rows + 1:
 		var s := long * j / rows; var p := c.sample_baked(s, true); var along := (c.sample_baked(minf(s + 0.4, long), true) - c.sample_baked(maxf(s - 0.4, 0.0), true)).normalized(); var steep := clampf(-along.y, 0.0, 1.0); t += long / rows / lerpf(1.6, 8.0, steep * steep)
-		var up := side.cross(along).normalized(); if up.dot(out + Vector3.UP * 0.5) < 0.0: up = -up
-		var u := s / long; var half := wide * 0.5 * (1.0 + 0.34 * lump.get_noise_1d(s * 2.2)) * lerpf(1.0, 0.80, smoothstep(0.05, 0.45, u)) * (1.0 + 0.55 * smoothstep(0.82, 1.0, u)); var fat := wide * 0.16 + 0.10
+		if out == Vector3.ZERO: var flat := Vector3(along.x, 0, along.z); side = side.lerp(Vector3.UP.cross(flat.normalized()), 0.35 if j else 1.0).normalized() if flat.length() > 0.12 else side      # (it goes round corners)
+		var up := side.cross(along).normalized(); if up.dot((side.cross(Vector3.UP) if out == Vector3.ZERO else out) + Vector3.UP * 0.5) < 0.0: up = -up
+		var u := s / long; var half := wide * 0.5 * (1.0 + 0.34 * lump.get_noise_1d(s * 2.2)) * lerpf(1.0, 0.80, smoothstep(0.05, 0.45, u)) * (1.0 + 0.55 * smoothstep(0.82, 1.0, u)); var fat := wide * 0.16 + 0.10; var round_ := 1.0
+		if out == Vector3.ZERO: round_ = smoothstep(0.25, 0.75, steep); fat = lerpf(0.07, fat, round_); half = lerpf(wide * 0.5, half, round_)                 # (where it lies in a channel it's level from side to side)
 		for i in cols + 1:
-			var x := 2.0 * i / cols - 1.0; var body := sqrt(maxf(1.0 - x * x, 0.0)); st.set_normal((up * (0.25 + body) + side * x).normalized()); st.set_tangent(Plane(side, 1.0)); st.set_uv(Vector2(x * half, t)); st.set_uv2(Vector2(x, u)); st.add_vertex(p + side * x * half + up * (fat * body - 0.06))
+			var x := 2.0 * i / cols - 1.0; var body := sqrt(maxf(1.0 - x * x, 0.0)); st.set_normal((up * (0.25 + body) + side * x * lerpf(0.10, 1.0, round_)).normalized()); st.set_tangent(Plane(side, 1.0)); st.set_uv(Vector2(x * half, t)); st.set_uv2(Vector2(x, u)); st.add_vertex(p + side * x * half + up * (fat * body - 0.06))
 	for j in rows: for i in cols: var q := j * (cols + 1) + i; for v in [q, q + cols + 1, q + 1, q + 1, q + cols + 1, q + cols + 2]: st.add_index(v)
 	var m := MeshInstance3D.new(); m.name = "Honey"; m.mesh = st.commit(); m.material_override = _honey(wide); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.extra_cull_margin = 1.0; return m
 

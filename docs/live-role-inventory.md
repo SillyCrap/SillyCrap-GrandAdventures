@@ -13,7 +13,7 @@ A second source inventory checked the current repository API at `f84ecbde27b0636
 | `UpperRouteCheckpoints` → `SummitFlipperWarmers`, `HighLakeAdventure` → `HighLakeShoreResidents`, frostbite and Spires penguins | Existing Walter/other rigs, proximity-gated authored clips; no other imported species. |
 | `PitColiseum` → `PitColiseumAudience` / `PitColiseumSparrer`, Boots & Pants patrons | Shared animal source rigs with venue-specific authored loops/actions. |
 | `CatHeist.start`, `Level` → `PirateCatDocks.install`, farm cat caper and snow-play cat | Chef/cat-frantic and honey-cat source forms already in coverage; cat-frantic captain has its own dialogue and idle. |
-| `JadeMine._bees`, revised pollinator builder, Bee-lantis couriers | Rigged actual mine worker plus distinct six-leg four-wing procedural pollinator; original reed flight caller is absent from rebuilt Bog, as already recorded. |
+| `JadeMine._bees`, revised pollinator builder, Bee-lantis couriers (gone Dec 23: the city has its own little bees, `scripts/world/bee_folk.gd`) | Rigged actual mine worker plus distinct six-leg four-wing procedural pollinator; original reed flight caller is absent from rebuilt Bog, as already recorded. |
 | `Valley._cavern`, SkyDolphins and ferries, `PirateCatDocks` freight dolphin | Actual rigged turtle and both audited giant dolphin variants. |
 | `MedusaHollow` → `PetrifiedGuest.build`, Stiffles-guru shrine, distant baked cloud turtle, Bear Summit/cloud-wharf sky silhouettes | Deliberately frozen stone/baked or shader-painted scenic approximations. Preserve those visual assets; do not turn scenery into actor AI or duplicate high-detail skinned meshes. |
 

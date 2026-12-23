@@ -772,7 +772,7 @@ static func _round(s, p, got, r, look, _across: float) -> void:
 			PIECES.draw(got.post, s, Vector3(stout * 2.0, h, stout * 2.0), r, look)
 			if p.open and k == 0:
 				s.solid(Vector3(stout * 1.8, h, stout * 1.8), Vector3(0, h * 0.5, 0))
-				if i > 0 and got.rail:
+				if not p.get("ways", [0]).has(i) and got.rail:
 					s.at = Transform3D(turn, turn * Vector3(0, 0, flat) + Vector3(0, y, 0))
 					PIECES.draw(got.rail, s, Vector3(side - stout, 0.55, 0.1), r, look)
 				continue

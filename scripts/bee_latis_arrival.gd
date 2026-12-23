@@ -1,67 +1,31 @@
-extends "res://scripts/grand_bee_latis_overlook.gd"
-## A real arrival district. The campaign reuses the concept model's building
-## kit, never its blocked approach, dummy span or developer teleport.
-const WORKERS := preload("res://scripts/bog_reed_bees.gd")
-const CHIMES := preload("res://scripts/cloud_berth_chimes.gd")
+extends Node3D
+## Bee-lantis, as it stands at the top of the keepers' stair (scripts/bee_latis_road.gd puts it up). This file only puts the parts together and sees to who can look:
+##   the city, its bridges and the way out of the mountain   scripts/world/bee_city.gd, bee_homes.gd (the rock: tools/land/sculpt_isles.py)
+##   the little bees                                          scripts/world/bee_folk.gd
+##   the three great bells                                    scripts/props/great_bell.gd
+##   the clouds, the sky, the ring of peaks round it          scripts/world/fun_clouds.gd, scripts/bee_latis_cloud_wrap.gd, scripts/world/bee_bowl.gd
+## Metres from the cave's mouth, -z into the city. (The old study of it, scenes/grand_bee_latis_overlook.tscn, is only that: a study.)
 const FUN_CLOUDS := preload("res://scripts/world/fun_clouds.gd")
-const RED := Color("#aa482c")
-const CEDAR := Color("#68402d")
 const BEE_VIEW := preload("res://scripts/bee_latis_view_access.gd")
-const BRIDGE := preload("res://scripts/grand_bee_latis_arrival.gd")
 const PATH := preload("res://scripts/bee_latis_path.gd")
 const PLAZA := PATH.PLAZA
 const BALCONIES := PATH.BALCONIES
-var lamps: Array[OmniLight3D] = []
-var couriers: Array[Node3D] = []
-var wings: Array = []
-var clock := 0.0
+## [where, its note]: the square, and the two bell courts
+const BELLS := [[PLAZA + Vector3(0, 0, -1.95), 1.0], [BALCONIES[0] + Vector3(0, 0, -1.35), 1.25], [BALCONIES[1] + Vector3(0, 0, -1.35), 1.5]]
+var bells: Array = []
 var glow: DirectionalLight3D
 var suns: Array = []             # the light on the cliffs round it
-var notes := 0
+var notes := 0                   # which of the bells have been rung since you came
+
 
 func _ready() -> void:
-	honey_city_finish=true
-	_built = _surface()
-	_rock = _surface()
-	_warm = _surface()
-	_fall = _surface()
-	_fall.set_uv2(Vector2.ZERO)
-	_gate_metal = _surface()
-	_lookout()
-	grand_arrival_art = true
-	_grand_city(true)
-	var bridge := BRIDGE.new()
-	bridge.name = "ArrivalSpan"
-	bridge.joins_plaza = true
-	add_child(bridge)
-	for i in range(1,7):
-		for side: float in [-1,1]:
-			var post: Vector3 = bridge._edge(i,side)
-			_beam(_built,post,post+Vector3.UP*2.54,0.15,0.15,RED)
-			var arm := post+Vector3.UP*2.52
-			var tip := arm-Vector3.RIGHT*side*0.48
-			_beam(_built,arm,tip,0.12,0.13,CEDAR)
-			add_child(HangingLantern.new().build(tip,0.22,false))
-	_square()
-	_skyline()
-	_sealed_galleries.install(self)
-	_finish(_rock,"CaveFrameAndIslands",0.94)
-	_finish(_built,"TieredEavesAndCarvedHoneycomb",0.78)
-	_finish(_gate_metal,"CarvedComb",0.48,0.08)
-	_finish(_warm,"HoneyFinialsAndLanterns",0.52,0.38)
-	_finish(_fall,"HoneyCascades",0.27,0.56)
+	preload("res://scripts/bee_latis_stone_inscription.gd").install(self,Vector3(0,4.55,1.92))
+	preload("res://scripts/world/bee_city.gd").build(self)
+	for i in 3: _bell(i)
 	_cloud_sea()
-	# Two pairs of worker bees fly between the chime balconies.
-	for k in 4:
-		var courier := Node3D.new()
-		add_child(courier)
-		couriers.append(courier)
-		courier.scale = Vector3.ONE * 3.7
-		wings.append(WORKERS._bee(courier,k%2))
 	# Cull the whole district by distance from each camera independently.
 	for node in find_children("*","GeometryInstance3D",true,false):
-		node.visibility_range_end = 154.0
-		node.visibility_range_end_margin = 8.0
+		if node.visibility_range_end <= 0.0 or node.visibility_range_end > 154.0: node.visibility_range_end = 154.0; node.visibility_range_end_margin = 8.0
 
 	add_to_group(BEE_VIEW.GROUP)
 	var wrap := preload("res://scripts/bee_latis_cloud_wrap.gd").new()
@@ -76,161 +40,23 @@ func _ready() -> void:
 	add_child(bowl)
 	suns = bowl.find_children("*","DirectionalLight3D",true,false)
 
-func _lookout() -> void:
-	_deck(Vector3(0,0,-0.14),Vector2(10,4.38))
-	for side: float in [-1,1]:
-		_guard(Vector3(side*1.88,0,-2.3),Vector3(side*5,0,-2.3))
-		_guard(Vector3(side*5,0,-2.3),Vector3(side*5,0,2))
-		_guard(Vector3(side*5,0,2),Vector3(side*2.14,0,2))
-		# Timbers under it, into the living rock (the cliff itself is scripts/world/bee_bowl.gd).
-		for z: float in [-1.7,1.2]:
-			_beam(_built,Vector3(side*4.5,-0.6,z),Vector3(side*4.0,-6.4-z*1.3,4.6),0.42,0.42,CEDAR)
-			_beam(_built,Vector3(side*4.62,-0.72,z),Vector3(side*4.62,-0.72,z+7.0),0.36,0.40,RED)
-		_beam(_built,Vector3(side*4.3,-3.5,0.1),Vector3(side*4.4,-3.6,5.2),0.26,0.28,CEDAR)
-		_beam(_built,Vector3(side*3.26,0,0),Vector3(side*3.26,6.3,0),0.61,0.56,RED)
-		_beam(_built,Vector3(side*3.26,3.67,0),Vector3(side*1.2,5.68,0),0.29,0.32,CEDAR)
-		add_child(HangingLantern.new().build(Vector3(side*2.47,4.45,-0.39),0.85,true))
-	_beam(_built,Vector3(-6.6,5.75,0),Vector3(6.6,5.75,0),0.86,0.56,CEDAR)
-	_beam(_built,Vector3(-2.45,4.55,1.64),Vector3(2.45,4.55,1.64),0.49,0.62,CEDAR)
-	_label("BEE CAVE",Vector3(0,4.52,1.35),true)
-	preload("res://scripts/bee_latis_stone_inscription.gd").install(self,Vector3(0,4.55,1.92))
 
-func _deck(at: Vector3, size: Vector2) -> void:
-	_solid_box("Plaza",at-Vector3.UP*0.29,Vector3(size.x,0.58,size.y))
-	var n := ceili(size.y/0.47)
-	for i in n:
-		var a := at+Vector3(-size.x*0.5,-0.13,((i+0.5)/n-0.5)*size.y)
-		_beam(_built,a,a+Vector3.RIGHT*size.x,size.y/n*0.991,0.26,BRONZE.lightened(0.053+0.059*sin(i*4.22)))
-	for side: float in [-1,1]:
-		var end := at+Vector3(0,-0.46,side*(size.y*0.5-0.11))
-		_beam(_built,end-Vector3.RIGHT*size.x*0.52,end+Vector3.RIGHT*size.x*0.52,0.34,0.47,RED)
-		_beam(_warm,end-Vector3.RIGHT*size.x*0.52,end+Vector3.RIGHT*size.x*0.52,0.37,0.068,GOLD)
+# ------------------------------------------------------------------ the bells
 
-func _guard(a: Vector3, b: Vector3) -> void:
-	var n := ceili(a.distance_to(b)/1.84)
-	for i in n+1:
-		var p := a.lerp(b,float(i)/n)
-		_beam(_built,p,p+Vector3.UP*1.34,0.17,0.17,RED)
-		_beam(_warm,p+Vector3.UP*.22,p+Vector3.UP*.30,.20,.20,GOLD.darkened(.29))
-		_shaft(_warm,p+Vector3.UP*1.32,Vector2.ONE*0.145,0.15,GOLD,0.17)
-	for h: float in [0.4,1.12]:
-		_beam(_built,a+Vector3.UP*h,b+Vector3.UP*h,0.12,0.12,CEDAR)
-	_barrier(a,b)
+func _bell(i: int) -> void:
+	var order: Dictionary = preload("res://scripts/world/bee_city.gd").LOOK.merged({"seed": 40 + i}, true); var bell: Node3D = preload("res://scripts/props/great_bell.gd").new().build(BELLS[i][0], {"name": ["SquareBell","WestBell","EastBell"][i], "note": BELLS[i][1], "order": order})
+	add_child(bell); bells.append(bell); bell.rung.connect(_rung.bind(i))
+	# Whoever comes up to one for the first time, a bee gives it a push for them.
+	var near := Area3D.new(); near.name = "Near"; var shape := CollisionShape3D.new(); var ball := SphereShape3D.new(); ball.radius = 2.3; shape.shape = ball; near.add_child(shape); near.position = Vector3(0, 0.9, 1.1); bell.add_child(near)
+	near.body_entered.connect(func(who: Node) -> void: if who.is_in_group("pet") and notes & (1 << i) == 0: bell.tug(bell.global_basis * Vector3(0.35, 0, -1.9), who))
 
-func _barrier(a: Vector3, b: Vector3) -> void:
-	var box := _solid_box("Handrail",(a+b)*0.5+Vector3.UP*0.58,Vector3(0.16,1.25,a.distance_to(b)+0.05))
-	box.basis = Basis.looking_at(b-a)
 
-func _bridge(a: Vector3, b: Vector3, half_width: float) -> void:
-	var cross := (b-a).cross(Vector3.UP).normalized()*half_width
-	var steps := ceili(a.distance_to(b)/0.45)
-	var faces := PackedVector3Array()
-	var prev := a
-	var pegs := a
-	for i in range(1,steps+1):
-		var t := float(i)/steps
-		var d := sin(t*PI)
-		var p := a.lerp(b,smoothstep(0.0,1.0,t))
-		p.x = lerpf(a.x,b.x,t)
-		p.z = lerpf(a.z,b.z,t)
-		p.y -= minf(2.32,a.distance_to(b)*0.079)*d*d
-		faces.append_array(PackedVector3Array([prev-cross,prev+cross,p-cross,p-cross,prev+cross,p+cross]))
-		var plank := (p+prev)*0.5-Vector3.UP*0.107
-		_beam(_built,plank-cross*1.09,plank+cross*1.09,prev.distance_to(p)*0.996,0.194,BRONZE.darkened(0.14+0.10*sin(i*2.47)))
-		if i%4 == 0 or i == steps:
-			for k: float in [-1.0,1.0]:
-				var low := pegs+cross*k
-				var high := p+cross*k
-				_beam(_built,high-Vector3.UP*0.38,high+Vector3.UP*1.3,0.17,0.17,CEDAR)
-				_beam(_built,low-Vector3.UP*0.25,high-Vector3.UP*0.25,0.19,0.25,RED)
-				for y: float in [0.56,1.17]:
-					var bend := (low+high)*0.5+Vector3.UP*(y-0.11)
-					_beam(_built,low+Vector3.UP*y,bend,0.072,0.072,LIME)
-					_beam(_built,bend,high+Vector3.UP*y,0.072,0.072,LIME)
-				_barrier(low,high)
-				if i%16 == 8:
-					_beam(_built,high,high+Vector3.UP*2.83,0.15,0.15,RED)
-					var tip := high+Vector3.UP*2.78-cross.normalized()*k*0.46
-					_beam(_built,high+Vector3.UP*2.78,tip,0.13,0.14,BRONZE)
-					add_child(HangingLantern.new().build(tip,0.33,false))
-			pegs = p
-		prev = p
-	var body := StaticBody3D.new()
-	body.name = "SuspensionBridge"
-	var shape := ConcavePolygonShape3D.new()
-	shape.backface_collision = true
-	shape.set_faces(faces)
-	var col := CollisionShape3D.new()
-	col.shape = shape
-	body.add_child(col)
-	add_child(body)
-
-func _square() -> void:
-	# Dot's bridge hands over at x=2.44. Leave that mouth open and
-	# put continuous barriers on the remainder of the cliff edge.
-	_deck(PLAZA,Vector2(20,5.36))
-	_guard(PLAZA+Vector3(-10,0,-2.55),PLAZA+Vector3(10,0,-2.55))
-	_guard(PLAZA+Vector3(-10,0,2.53),PLAZA+Vector3(0.07,0,2.53))
-	_guard(PLAZA+Vector3(4.81,0,2.53),PLAZA+Vector3(10,0,2.53))
-	for side: float in [-1,1]:
-		for sign_: float in [-1,1]:
-			_guard(PLAZA+Vector3(side*10,0,sign_*2.55),PLAZA+Vector3(side*10,0,sign_*1.62))
-		var court: Vector3 = BALCONIES[0 if side < 0 else 1]
-		_bridge(PLAZA+Vector3(side*10,0,0),court-Vector3.RIGHT*side*4,1.62)
-		_island(court-Vector3.UP*0.67,Vector2(7.6,7.72),11.5,4)
-		_deck(court,Vector2(8,8))
-		for k: float in [-1,1]:
-			_guard(court+Vector3(-4,0,k*4),court+Vector3(4,0,k*4))
-			_guard(court+Vector3(-side*4,0,k*4),court+Vector3(-side*4,0,k*1.62))
-		if side < 0:                                        # (open in the middle: that's where the clouds start)
-			_guard(court+Vector3(-4,0,4),court+Vector3(-4,0,1.4))
-			_guard(court+Vector3(-4,0,-1.4),court+Vector3(-4,0,-4))
-		else:
-			_guard(court+Vector3(4,0,4),court+Vector3(4,0,-4))
-		_canopy(court)
-		_chime(court,1 if side < 0 else 2)
-
-	_chime(PLAZA,0)
-
-func _canopy(p: Vector3) -> void:
-	for x: float in [-2.65,2.65]:
-		for z: float in [-2.65,2.65]:
-			var at := p+Vector3(x,0,z)
-			_beam(_built,at,at+Vector3.UP*4.27,0.26,0.26,RED)
-			_solid_box("Pillar",at+Vector3.UP*2.11,Vector3(0.27,4.22,0.27))
-			_shaft(_warm,at+Vector3.UP*0.22,Vector2.ONE*0.27,0.13,GOLD)
-			add_child(HangingLantern.new().build(at+Vector3(-signf(x)*0.56,3.86,0),0.49,false))
-		_beam(_built,p+Vector3(x,3.97,-3.23),p+Vector3(x,3.97,3.23),0.29,0.34,CEDAR)
-	_roof(p+Vector3.UP*3.92,4.78,2.12)
-	_roof(p+Vector3.UP*5.38,2.94,1.8)
-	_shaft(_warm,p+Vector3.UP*6.6,Vector2.ONE*0.49,2.2,GOLD,0.07)
-
-func _skyline() -> void:
-	# A high outer ring, offset so the central palace keeps the lead.
-	for row: Vector3 in [Vector3(-42,2,-76),Vector3(37,4,-82),Vector3(-23,8,-97),Vector3(13,10,-103)]:
-		_island(row,Vector2(7.4,6.6),13.5,int(row.x))
-		_pagoda(row,3.48,5 if row.x > 0 else 6,12)
-		_falling(row+Vector3(1.1,-0.03,4.8),1.17,26.0,3)
-	_span(Vector3(-37,2,-77),Vector3(-27,8,-93),37)
-	_span(Vector3(32,4,-83),Vector3(18,10,-100),38)
-	for p: Vector3 in [Vector3(-5.25,-6.22,-35.7),Vector3(8.05,-6.31,-36.75)]:
-		_shaft(_rock,p-Vector3.UP*1.02,Vector2(2.14,1.62),0.83,STONE,1.13,10)
-		_shaft(_fall,p-Vector3.UP*0.19,Vector2(1.82,1.52),0.22,GOLD,0.96,10)
-		var bowl := p+Vector3(0,-18.1,1)
-		var rock_rings := _island(bowl,Vector2(4.26,3.82),6.3,6,true)
-		const HONEY := preload("res://scripts/bee_latis_honey_cascade.gd")
-		HONEY.catch_pool(_fall,bowl,rock_rings[0])
-		_wax_bowl_apron(rock_rings)
-		HONEY.overflow(_fall,bowl,rock_rings)
-
-func _wax_bowl_apron(rings: Array[PackedVector3Array]) -> void:
-	# Real shallow cup-shaped wax cells on the outer stone, like a
-	# comb skirt under the overflowing rim. No meshes cross the pool.
-	for i in 5:
-		var u := 3.38-float(i)*.40
-		var p := HONEY_FINISH._face(rings[0],rings[1],u,.63+.08*cos(i*1.63))
-		p.z += .071
-		_wax_cell(p,.26,.098,75+i*19)
+func _rung(hard: float, who: Node, i: int) -> void:
+	if not is_instance_valid(who) or not who.is_in_group("pet") or hard < 0.05 or notes & (1 << i) != 0: return
+	notes |= 1 << i
+	if notes != 7: return
+	var tune := create_tween(); var sound: AudioStream = load("res://assets/audio/bees/great_bell.ogg"); var at: Vector3 = bells[i].global_position + Vector3.UP * 2.0      # all three: and they say so
+	for pitch: float in [1.0, 1.25, 1.5, 2.0]: tune.tween_interval(0.30); tune.tween_callback(func() -> void: var sfx := get_node_or_null("/root/Sfx"); if sfx: sfx.play_stream(sound, at, -6.0, pitch, "SFX", 90.0, 9.0))
 
 
 ## Honey light from the front left, on the city and nothing else: the sun it has is painted (shaders/bee_sky.gdshaderinc).
@@ -260,51 +86,8 @@ func _cloud_sea() -> void:
 	sea.name = "CloudSea"
 	add_child(sea)
 
-func _label(title: String, at: Vector3, inward: bool) -> void:
-	var sign_ := Label3D.new()
-	sign_.text = title
-	sign_.position = at
-	sign_.pixel_size = 0.006
-	sign_.font_size = 35
-	sign_.rotation.y = PI if inward else 0.0
-	sign_.modulate = Color("#ffe7ad")
-	sign_.outline_size = 8
-	add_child(sign_)
 
-func _chime(p: Vector3, index: int) -> void:
-	var post := p+Vector3(-0.81,0,-1.78)
-	CHIMES.attach(self,post,index)
-	var lamp := OmniLight3D.new()
-	lamp.position = post+Vector3(0.81,2.65,0.37)
-	lamp.light_color = Color("#ffbd59")
-	lamp.omni_range = 6.1
-	lamp.light_energy = 0.2
-	add_child(lamp)
-	lamps.append(lamp)
-	var sensor := Area3D.new()
-	var col := CollisionShape3D.new()
-	var sphere := SphereShape3D.new()
-	sphere.radius = 1.86
-	col.shape = sphere
-	sensor.add_child(col)
-	sensor.position = p+Vector3.UP*0.79
-	sensor.body_entered.connect(_ring_note.bind(index,lamp))
-	add_child(sensor)
-
-func _ring_note(body: Node, index: int, lamp: OmniLight3D) -> void:
-	if not body.is_in_group("pet") or (notes & (1<<index)) != 0:
-		return
-	notes |= 1<<index
-	lamp.light_energy = 3.65
-	Sfx.play("bell",lamp.global_position,-6.0,[1.0,1.25,1.5][index])
-	if notes == 7:
-		var tune := create_tween()
-		for pitch: float in [1.0,1.25,1.5,2.0]:
-			tune.tween_interval(0.24)
-			tune.tween_callback(Sfx.play.bind("bell",lamp.global_position,-8.0,pitch))
-
-func _process(dt: float) -> void:
-	clock = fmod(clock+dt,360.0)
+func _process(_dt: float) -> void:
 	var who := get_tree().get_nodes_in_group("pet")
 	var anybody := who.is_empty()
 	for p in who:
@@ -315,10 +98,3 @@ func _process(dt: float) -> void:
 		var dusk: float = game.day._last_glass if game != null and game.get("day") != null else 0.0
 		glow.light_energy = lerpf(0.9,0.12,clampf(dusk,0.0,1.0))
 		for l: Light3D in suns: l.light_energy = l.get_meta(&"day")*lerpf(1.0,0.14,clampf(dusk,0.0,1.0))
-	for k in couriers.size():
-		var phase := clock*TAU/18.0+k*PI*0.5
-		var bee := couriers[k]
-		bee.position = PLAZA+Vector3(23.5*sin(phase),4.5+1.3*sin(phase*3),2.1*cos(phase)+0.44)
-		bee.rotation.y = atan2(-23.5*cos(phase),2.1*sin(phase))
-		for i in 2:
-			wings[k][i].rotation.z = (1.0 if i == 0 else -1.0)*0.72*sin(clock*TAU*14+k)

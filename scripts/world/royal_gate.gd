@@ -133,8 +133,8 @@ static func _skep(s, foot: Vector3) -> void:
 
 
 ## One of the Queen's guard, in stone, with stripes of gold leaf: sat up straight on her plinth, a honey dipper for a spear.
-static func _guard(s, side: float) -> void:
-	var foot := Vector3(side * 3.95, 0, 3.15); s.box(Vector3(1.15, 2.0, 1.15), foot + Vector3(0, -0.82, 0), "trim_stone"); s.box(Vector3(0.95, 0.62, 0.95), foot + Vector3(0, 0.46, 0), "stone"); s.box(Vector3(1.10, 0.14, 1.10), foot + Vector3(0, 0.82, 0), "trim_stone"); s.solid(Vector3(1.15, 3.0, 1.15), foot + Vector3(0, 1.2, 0))
+static func _guard(s, side: float, where := Vector3.INF) -> void:
+	var foot := Vector3(side * 3.95, 0, 3.15) if where == Vector3.INF else where; s.box(Vector3(1.15, 2.0, 1.15), foot + Vector3(0, -0.82, 0), "trim_stone"); s.box(Vector3(0.95, 0.62, 0.95), foot + Vector3(0, 0.46, 0), "stone"); s.box(Vector3(1.10, 0.14, 1.10), foot + Vector3(0, 0.82, 0), "trim_stone"); s.solid(Vector3(1.15, 3.0, 1.15), foot + Vector3(0, 1.2, 0))
 	s.at = Transform3D(Basis(Vector3.UP, -side * 0.28).scaled(Vector3.ONE * 1.25), foot + Vector3(0, 0.88, 0)); var n := 8 if s.low else 16; var lean := Basis(Vector3.RIGHT, -0.32)
 	for k in 5: var t := k / 4.0; var wide: float = [0.20, 0.33, 0.37, 0.33, 0.24][k]; s.egg(Vector3(0, 0.16 + t * 0.52, -0.26 + 0.18 * t), Vector3(wide, 0.13, wide * 0.95), "gold" if k % 2 else "trim_stone", lean, n, 7)
 	s.egg(Vector3(0, 0.92, 0.0), Vector3(0.29, 0.27, 0.26), "trim_stone", Basis.IDENTITY, n, 8); s.egg(Vector3(0, 1.30, 0.08), Vector3(0.25, 0.23, 0.22), "trim_stone", Basis.IDENTITY, n, 8)
