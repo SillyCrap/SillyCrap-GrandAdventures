@@ -1,7 +1,10 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled, shadows_disabled, depth_draw_opaque;
+// The sky over Bee-lantis: teal up high, honey low down, the sun coming in from the left in long rays, and thin brushed cloud. (The fat clouds are real:
+// scripts/world/fun_clouds.gd.) Only who's in the city sees it.
 
 #include "res://shaders/bee_latis_dome_gate.gdshaderinc"
+#include "res://shaders/bee_sky.gdshaderinc"
 
 uniform sampler2D billow : repeat_enable, filter_linear_mipmap;
 
@@ -15,64 +18,27 @@ void vertex() {
 	#endif
 }
 
-vec2 vapor_coords(vec3 eye, vec3 d, float layer_y) {
-	// Rounded direction-space projection avoids vertical streaks as
-	// the camera grazes the horizon; eye shift gives gentle parallax.
-	float arc = acos(clamp(abs(d.y), 0.0, 1.0));
-	vec2 heading = d.xz / max(length(d.xz), 0.0001);
-	vec2 p = heading * (0.44 * arc) + eye.xz * .0011 + vec2(layer_y * .0037, layer_y * -.0014);
-	return p + vec2(TIME * .00066, -TIME * .00023);
-}
-
-// A dense amber body with a pale curved shoulder and warm, thin
-// wings. Opacity is used to reveal the ivory sky, never the outer world.
-vec4 honey_deck(vec3 eye, vec3 d, float layer_y, float cut, float solar) {
-	vec2 p = vapor_coords(eye, d, layer_y);
-	vec2 warp = vec2(texture(billow,p*1.36+vec2(.19,.08)).r,
-		texture(billow,p*1.19+vec2(.73,.41)).r)-.5;
-	vec2 q = p + .069*warp;
-	float body = texture(billow,q).r*.83
-		+ texture(billow,q*3.08+vec2(.24,.73)).r*.17;
-	float sunward = texture(billow,q+vec2(-.028,-.018)).r;
-	float rounded = smoothstep(cut-.12,cut+.39,body);
-	float light = clamp(.45+(body-sunward)*3.8+.10*solar,0.0,1.0);
-	float rim = (1.0-smoothstep(cut+.01,cut+.22,body))*smoothstep(cut-.11,cut+.11,body);
-	vec3 deep = vec3(.54,.23,.045);
-	vec3 gold = vec3(.91,.54,.114);
-	vec3 lit = vec3(1.0,.74,.25);
-	vec3 cloud = mix(deep,gold,light);
-	cloud = mix(cloud,lit,rounded*light*.69+rim*.36);
-	cloud += vec3(.13,.067,.016)*rim*solar;
-	return vec4(cloud,smoothstep(cut-.13,cut+.13,body));
-}
-
 void fragment() {
-	vec3 eye = CAMERA_POSITION_WORLD;
-	if (!camera_inside_honey_city(eye)) {
-		discard;
-	}
+	if (!camera_inside_honey_city(CAMERA_POSITION_WORLD)) discard;
 	#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
-	vec4 view_ray=INV_PROJECTION_MATRIX*vec4(SCREEN_UV*2.0-1.0,-0.94,1.0);
+	vec4 view_ray = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, -0.94, 1.0);
 	#else
-	vec4 view_ray=INV_PROJECTION_MATRIX*vec4(SCREEN_UV*2.0-1.0,0.06,1.0);
+	vec4 view_ray = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, 0.06, 1.0);
 	#endif
-	vec3 d=normalize((INV_VIEW_MATRIX*vec4(normalize(view_ray.xyz),0.0)).xyz);
-	vec3 local_eye = eye - city_origin;
-	vec3 sun_dir = normalize(vec3(-0.62, 0.24, -0.73));
-	float solar = pow(max(0.0, dot(d, sun_dir)), 14.0);
-	float horizon = exp(-abs(d.y) * 10.0);
-	vec3 aerial = mix(vec3(.98,.953,.825), vec3(1.0,.984,.907), horizon);
-	aerial += vec3(.013,.014,.019) * solar;
-	if (d.y >= 0.0) {
-		vec4 distant = honey_deck(local_eye,d,137.0,.575,solar);
-		vec4 near = honey_deck(local_eye,d,89.0,.548,solar);
-		float cloud_space = smoothstep(.035,.24,d.y);
-		aerial = mix(aerial,mix(distant.rgb,vec3(1.0,.82,.42),.22),distant.a*cloud_space*.63);
-		aerial = mix(aerial,near.rgb,near.a*cloud_space*.97);
-	} else {
-		vec4 lower = honey_deck(local_eye,d,-57.0,.40,solar);
-		float floor_blend = smoothstep(.015,.32,-d.y);
-		aerial = mix(aerial,mix(vec3(1.0,.77,.31),lower.rgb,.30+lower.a*.65),floor_blend);
-	}
-	ALBEDO = clamp(aerial,vec3(0.0),vec3(1.0));
+	vec3 d = normalize((INV_VIEW_MATRIX * vec4(normalize(view_ray.xyz), 0.0)).xyz);
+	vec3 c = bee_air(d); float s = max(dot(d, BEE_SUN), 0.0); float day = 1.0 - window_dusk;
+	// thin cloud, brushed out along the wind, in two heights
+	vec2 p = d.xz / (max(d.y, 0.0) + 0.22); vec2 bend = vec2(textureLod(billow, p * 0.031 + TIME * 0.0004, 0.0).r, textureLod(billow, p * 0.027 + 0.4, 0.0).r) - 0.5;
+	float high = textureLod(billow, vec2(p.x * 0.050 + p.y * 0.018, p.y * 0.17 - p.x * 0.05) + bend * 0.16 + TIME * 0.0009, 0.0).r * 0.68 + textureLod(billow, vec2(p.x * 0.17, p.y * 0.46) + bend * 0.30 + TIME * 0.0013, 0.0).r * 0.32;
+	float wisp = smoothstep(0.50, 0.74, high) * smoothstep(0.03, 0.30, d.y);
+	c = mix(c, mix(mix(vec3(0.985, 0.925, 0.810), vec3(1.0, 0.965, 0.870), s), vec3(0.340, 0.290, 0.390), window_dusk), wisp * 0.72);
+	// the sun, and its rays
+	vec3 e = normalize(cross(BEE_SUN, vec3(0.0, 1.0, 0.0))); vec3 f = cross(e, BEE_SUN); float turn = atan(dot(d, f), dot(d, e)) / 6.2832;
+	float ray = textureLod(billow, vec2(turn * 2.0, 0.21 + TIME * 0.0016), 0.0).r * 0.6 + textureLod(billow, vec2(turn * 5.0, 0.67 - TIME * 0.0011), 0.0).r * 0.4;
+	c = mix(c, vec3(1.0, 0.955, 0.790), smoothstep(0.42, 0.66, ray) * smoothstep(0.25, 0.92, s) * (1.0 - smoothstep(0.985, 1.0, s)) * 0.50 * day);
+	c = mix(c, vec3(1.0, 0.985, 0.925), smoothstep(0.9975, 0.9988, s) * day);
+	// stars
+	vec3 g = d * 90.0; vec3 q = floor(g); float dice = fract(sin(dot(q, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+	c += vec3(0.9, 0.85, 0.7) * step(0.985, dice) * smoothstep(0.32, 0.05, length(g - q - 0.5)) * smoothstep(0.12, 0.5, d.y) * (0.65 + 0.35 * sin(TIME * 2.0 + dice * 900.0)) * window_dusk * window_dusk * (1.0 - wisp);
+	ALBEDO = paint(clamp(c, vec3(0.0), vec3(1.0)));
 }

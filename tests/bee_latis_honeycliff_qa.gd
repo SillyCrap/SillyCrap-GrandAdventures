@@ -43,7 +43,11 @@ func campaign() -> void:
 	var saved_a:Vector3=p1.pet.global_position
 	var saved_b:Vector3=p2.pet.global_position
 	p1.pet.global_position=city.to_global(Vector3(0.,-.67,-13.))
+	# (The sky's there from well down the keepers' stair, so it never changes in front of anybody: only who's deep in the mountain hasn't got it.)
 	p2.pet.global_position=city.to_global(Vector3(0.,0.,1.65))
+	p2.cam.sync_bee_latis_view()
+	assert(p2.cam.cam.get_cull_mask_value(BEE_VIEW.LAYER))
+	p2.pet.global_position=city.to_global(Vector3(0.,-29.,61.))
 	p1.cam.sync_bee_latis_view()
 	p2.cam.sync_bee_latis_view()
 	assert(p1.cam.cam.get_cull_mask_value(BEE_VIEW.LAYER))
@@ -97,7 +101,7 @@ func view_check(out: String) -> void:
 	var city:=road.get_node("GrandBeeLatis") as Node3D
 	var mountain: Node3D=city.get_node("HoneycliffMassif")
 	var wrap: MeshInstance3D=city.get_node("HoneyCloudWrap")
-	var eyes: Array[Vector3]=[ORIGIN,Vector3(.0,2.,.45),Vector3(47,4.,-6.),Vector3(0,42.,-18.),Vector3(.0,2.0,-5.1),Vector3(19.0,2.7,-21.0),ORIGIN]
+	var eyes: Array[Vector3]=[ORIGIN,Vector3(.0,2.,.45),Vector3(90,4.,-6.),Vector3(0,42.,-18.),Vector3(.0,2.0,-5.1),Vector3(9.0,2.7,3.0),ORIGIN]
 	var shots:Array[SubViewport]=[]
 	for i in eyes.size():
 		var view:=SubViewport.new()
@@ -122,12 +126,12 @@ func view_check(out: String) -> void:
 	var active:=0
 	for i in shots.size():
 		var count:=changed(with_backdrop[i],shots[i].get_texture().get_image())
-		if i==0 or i==4:
+		if i in [0,1,4]:
 			assert(count>2000,"No entrance reveal from camera "+str(i))
 			active+=count
 		else:
 			assert(count==0,"Leaked into tunnel/side/overhead camera "+str(i)+" with "+str(count)+" pixels")
-	print("HONEYCLIFF VIEW PASS: ",active," changed entrance pixels; 0 tunnel, 0 two side angles, 0 overhead and 0 for a player whose camera only peeked in")
+	print("HONEYCLIFF VIEW PASS: ",active," changed entrance pixels; 0 two side angles, 0 overhead and 0 for a player whose camera only peeked in")
 	mountain.show()
 	wrap.show()
 	game.env.background_mode=Environment.BG_SKY

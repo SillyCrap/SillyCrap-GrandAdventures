@@ -3,6 +3,7 @@ extends "res://scripts/grand_bee_latis_overlook.gd"
 ## kit, never its blocked approach, dummy span or developer teleport.
 const WORKERS := preload("res://scripts/bog_reed_bees.gd")
 const CHIMES := preload("res://scripts/cloud_berth_chimes.gd")
+const FUN_CLOUDS := preload("res://scripts/world/fun_clouds.gd")
 const RED := Color("#aa482c")
 const CEDAR := Color("#68402d")
 const BEE_VIEW := preload("res://scripts/bee_latis_view_access.gd")
@@ -14,6 +15,8 @@ var lamps: Array[OmniLight3D] = []
 var couriers: Array[Node3D] = []
 var wings: Array = []
 var clock := 0.0
+var glow: DirectionalLight3D
+const LIT := 1 << 18                                    # what the honey light falls on
 var notes := 0
 
 func _ready() -> void:
@@ -71,6 +74,8 @@ func _ready() -> void:
 	wrap.name = "HoneyCloudWrap"
 	wrap.layers = BEE_VIEW.MASK
 	add_child(wrap)
+	add_child(FUN_CLOUDS.new().build(BEE_VIEW.MASK))
+	_own_light()
 
 func _lookout() -> void:
 	_deck(Vector3(0,0,-0.14),Vector2(10,4.38))
@@ -195,7 +200,11 @@ func _square() -> void:
 		for k: float in [-1,1]:
 			_guard(court+Vector3(-4,0,k*4),court+Vector3(4,0,k*4))
 			_guard(court+Vector3(-side*4,0,k*4),court+Vector3(-side*4,0,k*1.62))
-		_guard(court+Vector3(side*4,0,4),court+Vector3(side*4,0,-4))
+		if side < 0:                                        # (open in the middle: that's where the clouds start)
+			_guard(court+Vector3(-4,0,4),court+Vector3(-4,0,1.4))
+			_guard(court+Vector3(-4,0,-1.4),court+Vector3(-4,0,-4))
+		else:
+			_guard(court+Vector3(4,0,4),court+Vector3(4,0,-4))
 		_canopy(court)
 		_chime(court,1 if side < 0 else 2)
 
@@ -242,38 +251,27 @@ func _wax_bowl_apron(rings: Array[PackedVector3Array]) -> void:
 		_wax_cell(p,.26,.098,75+i*19)
 
 
+## Honey light from the front left, on the city and nothing else, and only while somebody's here: the sun it has is painted (shaders/bee_sky.gdshaderinc).
+func _own_light() -> void:
+	glow = DirectionalLight3D.new()
+	glow.name = "HoneyLight"
+	glow.light_color = Color(1.0,0.83,0.56)
+	glow.light_energy = 0.9
+	glow.light_specular = 0.25
+	glow.shadow_enabled = false
+	glow.light_cull_mask = LIT
+	glow.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	glow.look_at_from_position(Vector3(-0.66,0.52,0.54),Vector3.ZERO)
+	add_child(glow)
+	for mesh: GeometryInstance3D in find_children("*","GeometryInstance3D",true,false):
+		if mesh.layers & 1:
+			mesh.layers |= LIT
+
+## The clouds it stands over, and the ones to bounce about on: scripts/world/fun_clouds.gd.
 func _cloud_sea() -> void:
-	# Opaque cloud banks under the bridges keep the lower world occluded
-	# without tinting the other split-screen views or reading screen color.
-	var mesh := SphereMesh.new()
-	mesh.radial_segments = 16
-	mesh.rings = 7
-	mesh.radius = 1.0
-	mesh.height = 2.0
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = mesh
-	mm.instance_count = 192
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7249
-	for i in mm.instance_count:
-		var p := Vector3((i%16-7.5)*10.8,-31.0,-floori(i/16.0)*12.6)
-		p += Vector3(rng.randf_range(-4,4),rng.randf_range(-3,3),rng.randf_range(-4,4))
-		if absf(p.x)>39.0 or p.z < -107.0:
-			p.y += rng.randf_range(7,22)
-		var size := Vector3(rng.randf_range(10,16),rng.randf_range(4,11),rng.randf_range(12,16))
-		# Keep the catch bowls exposed but retain an uninterrupted cloud floor.
-		if absf(p.x)<=26.0 and p.z>=-56.0 and p.z<=-20.0:
-			p.y=minf(p.y,-29.3-size.y if absf(p.x)<22.0 else -26.5-size.y)
-		mm.set_instance_transform(i,Transform3D(Basis.from_scale(size),p))
-	var cloud := MultiMeshInstance3D.new()
-	cloud.multimesh = mm
-	cloud.name = "CloudSea"
-	cloud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var material := ShaderMaterial.new()
-	material.shader = preload("res://shaders/bee_latis_honey_cloud_sea.gdshader")
-	cloud.material_override = material
-	add_child(cloud)
+	var sea := FUN_CLOUDS.sea()
+	sea.name = "CloudSea"
+	add_child(sea)
 
 func _label(title: String, at: Vector3, inward: bool) -> void:
 	var sign_ := Label3D.new()
@@ -320,6 +318,12 @@ func _ring_note(body: Node, index: int, lamp: OmniLight3D) -> void:
 
 func _process(dt: float) -> void:
 	clock = fmod(clock+dt,360.0)
+	if is_instance_valid(glow):
+		var who := get_tree().get_nodes_in_group("pet")
+		glow.visible = who.is_empty() or who.any(func(p): return BEE_VIEW.player_inside(self,p.global_position))
+		var game := get_tree().get_first_node_in_group(GameGraphics.HOST_GROUP)
+		var dusk: float = game.day._last_glass if game != null and game.get("day") != null else 0.0
+		glow.light_energy = lerpf(0.9,0.12,clampf(dusk,0.0,1.0))
 	for k in couriers.size():
 		var phase := clock*TAU/18.0+k*PI*0.5
 		var bee := couriers[k]

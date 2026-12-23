@@ -21,7 +21,7 @@ func plaque_ok(plaque:Node3D,layer:int)->bool:
 	if not check(bounds.size.z>.055 and tip-base.mesh.get_aabb().end.z>.045 and back<base.mesh.get_aabb().end.z,"extruded stone lettering touches backing stone and projects enough for shadows"):return false
 	if not check(glyph.material_override is StandardMaterial3D and glyph.material_override.albedo_texture!=null and glyph.material_override.normal_texture!=null and not glyph.material_override.emission_enabled and glyph.material_override.roughness>.85,"textured matte non-glowing stone"):return false
 	if not check(glyph.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_ON and plaque.find_children("*","CollisionObject3D",true,false).is_empty() and plaque.find_children("*","Label3D",true,false).is_empty(),"shadow geometry, no billboard or new collider"):return false
-	if not check(plaque.find_children("*","VisualInstance3D",true,false).all(func(v):return v.layers==layer),"correct cave or city visual layer"):return false
+	if not check(plaque.find_children("*","VisualInstance3D",true,false).all(func(v):return v.layers&~(1<<18)==layer),"correct cave or city visual layer"):return false
 	return true
 
 func run()->void:

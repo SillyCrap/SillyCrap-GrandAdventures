@@ -13,7 +13,9 @@ static func player_inside(city: Node3D, feet: Vector3) -> bool:
 	var side:=absf(local.x)
 	var span:=inward>.42 and inward<48.0 and side<8.2
 	var square:=inward>38.1 and inward<48.9 and side<30.25
-	return (span or square) and local.y>-9.0 and local.y<15.0
+	var clouds:=inward>3.0 and inward<112.0 and side<62.0      # (the way over the clouds, and wherever one's fetching you from: scripts/world/fun_clouds.gd)
+	var stair:=inward>-46.0 and inward<=3.0 and side<5.2 and local.y>-27.0 and local.y<6.6      # (coming up out of the mountain: so there's never a moment when the sky changes)
+	return stair or ((span or square or clouds) and local.y>-34.0 and local.y<24.0)
 
 static func apply_view(camera: Camera3D, player: Node3D) -> void:
 	if not is_instance_valid(camera):

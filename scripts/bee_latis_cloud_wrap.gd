@@ -29,3 +29,27 @@ func _ready() -> void:
 	material.set_shader_parameter(&"city_forward", (-city.global_basis.z).normalized())
 	material.set_shader_parameter(&"billow", grain)
 	material_override = material
+	# honey haze standing round the city, over the mountain behind
+	var round := CylinderMesh.new()
+	round.top_radius = 1.0
+	round.bottom_radius = 1.0
+	round.height = 1.0
+	round.radial_segments = 48
+	round.rings = 1
+	round.cap_top = false
+	round.cap_bottom = false
+	var haze := ShaderMaterial.new()
+	haze.shader = preload("res://shaders/bee_veil.gdshader")
+	haze.render_priority = -10
+	haze.set_shader_parameter(&"city_origin", city.global_position)
+	haze.set_shader_parameter(&"city_forward", (-city.global_basis.z).normalized())
+	haze.set_shader_parameter(&"billow", grain)
+	var veil := MeshInstance3D.new()
+	veil.name = "HoneyHaze"
+	veil.mesh = round
+	veil.material_override = haze
+	veil.position = Vector3(0.0,28.0,-48.0)
+	veil.scale = Vector3(64.0,150.0,55.0)
+	veil.layers = layers
+	veil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(veil)

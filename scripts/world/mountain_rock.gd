@@ -31,7 +31,7 @@ static func put_up(high) -> void:
 ## where you come out of the tunnel, whose rock stays. The city's only there once the bear's been fed, so no survey of the mountain ever sees it.
 static func bee_lantis() -> Array:
 	var way = load("res://scripts/bee_latis_path.gd"); var there := Transform3D(Basis(Vector3.UP, way.YAW), way.ORIGIN) * Transform3D(Basis.IDENTITY, way.point(way.CREST + 4.0)); var out := []
-	for q in [[Vector3(-6, -15, -15), Vector3(6, -15, -15), 9.0], [Vector3(0, -30, -32), Vector3(0, -34, -46), 24.0], [Vector3(-12, -38, -58), Vector3(12, -38, -58), 38.0], [Vector3(-8, -38, -84), Vector3(8, -38, -100), 44.0]]: out.append([there * q[0], there * q[1], q[2]])
+	for q in [[Vector3(-6, -15, -15), Vector3(6, -15, -15), 9.0], [Vector3(0, -30, -32), Vector3(0, -34, -46), 24.0], [Vector3(-26, -38, -40), Vector3(26, -38, -40), 25.0], [Vector3(-46, -38, -20), Vector3(-30, -38, -20), 13.0], [Vector3(30, -38, -20), Vector3(46, -38, -20), 13.0], [Vector3(-16, -38, -60), Vector3(16, -38, -60), 42.0], [Vector3(-8, -38, -84), Vector3(8, -38, -100), 44.0]]: out.append([there * q[0], there * q[1], q[2]])
 	return out
 
 

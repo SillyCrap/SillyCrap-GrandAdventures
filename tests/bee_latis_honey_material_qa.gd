@@ -51,7 +51,7 @@ func layout() -> void:
 		if color.a > .14 and color.a < .20 and color.r > color.g * 1.4 and color.g > color.b * 1.7:
 			ochre += 1
 	assert(ochre > 850, "The orange grade should cover both cave shoulders and the lintel")
-	assert(city.get_node("CloudSea").material_override.shader.resource_path.ends_with("bee_latis_honey_cloud_sea.gdshader"))
+	assert(city.get_node("CloudSea").get_child(0).material_override.shader.resource_path.ends_with("bee_latis_honey_cloud_sea.gdshader"))
 	print("ORANGE CAVE PALETTE PASS: ",ochre," tagged rock vertices")
 	assert(city.has_node("HoneyCloudWrap") and city.has_node("HoneycliffMassif"))
 	var preview:=load("res://scripts/grand_bee_latis_overlook.gd").new() as Node3D

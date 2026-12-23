@@ -1256,7 +1256,8 @@ func _physics_process(dt: float) -> void:
 		if not was_floor and vy_before < -1.0 and c.get_normal().y > 0.6 and o != null and o.has_method("bounced"):       # on to a bed, or into the hay
 			var back: float = o.bounced(c.get_position(), -vy_before, 2.0 if body_h > 1.5 else 1.0)
 			if back > 1.4 and not flopped:
-				velocity.y = minf(back * (1.22 if inp.hold else 1.0), jump_v * 1.12); bounced = true; squash = -0.12      # (hold jump and you go higher every time, like you're not meant to)
+				var most: Vector2 = o.boing if "boing" in o else Vector2(1.22, 1.12)      # (a cloud gives more than a bed)
+				velocity.y = minf(back * (most.x if inp.hold else 1.0), jump_v * most.y); bounced = true; squash = -0.12      # (hold jump and you go higher every time, like you're not meant to)
 				jumps = 1 if can_double else 0; glide_used = false; event.emit("bed")
 		if o != null and o.has_method("get_hit") and not (o is Pet):
 			_hit_folk(o, flat_before.length())
