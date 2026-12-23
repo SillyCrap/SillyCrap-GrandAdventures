@@ -4790,7 +4790,7 @@
       "visual_notes": "Distinct honey-covered cat with two angular clipped source pupils repaired in 22 existing eyeball faces. Uses its own original intact violet pupil motif and original source sclera; authentic outward gaze, honey drips/jar/tongue/vest/hat/whiskers and 3 original maps unchanged. New 3 local 1024×512 maps; same actual editor embedded import UID and all 3 pupil maps loaded. Physical fit and full live role still separate."
     },
     "assets/models/folk/bear.glb": {
-      "sha": "0c9ae34d08e65c04203573a39799d18c4a70ba79",
+      "sha": "527fafa012b8f15049703521692609c2449e4c03",
       "images": [
         {
           "index": 0,
@@ -4905,8 +4905,8 @@
       ],
       "errors": [],
       "notes": [],
-      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
-      "visual_notes": "Boxing gloves, towel, shorts and black fur intact; check shoulder and attack-face ranges."
+      "visual": "native source close-pose comparison reviewed",
+      "visual_notes": "Original three textures, UVs and authored identity byte-identical; subtle dorsal upper-belt movement smoothing. Central belt crease remains; no full role claim."
     },
     "assets/models/folk/badger.glb": {
       "sha": "a2926aa7b3fb0a6334e151576b686fbd7d3f8d44",

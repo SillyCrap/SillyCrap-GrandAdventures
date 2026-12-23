@@ -156,7 +156,7 @@
       "max_weight_error": 0.00009158463217
     },
     "assets/models/folk/bear.glb": {
-      "sha": "0c9ae34d08e65c04203573a39799d18c4a70ba79",
+      "sha": "527fafa012b8f15049703521692609c2449e4c03",
       "expected": 22,
       "bones": 22,
       "weighted_vertices": 15597,
@@ -314,7 +314,8 @@
     "assets/models/folk/badger.glb": "a2926aa7b3fb0a6334e151576b686fbd7d3f8d44",
     "assets/models/folk/queenbee.glb": "99f7db27dc9501689c5ee243a2dd7b241e4882b3",
     "assets/models/folk/jui_herder.glb": "1fe3f6abef5cbf7aa0d9365afc0b997f765442c0",
-    "assets/models/folk/gomez.glb": "078df06011b56dbcce0129ce4eaa53e37e9df506"
+    "assets/models/folk/gomez.glb": "078df06011b56dbcce0129ce4eaa53e37e9df506",
+    "assets/models/folk/bear.glb": "527fafa012b8f15049703521692609c2449e4c03"
   },
   "totals": {
     "models": 33,
@@ -424,5 +425,16 @@
       95
     ],
     "residual": "Prior jaw and lower gait/coat stretch remain. Current full live roles/world/device not certified."
+  },
+  "scoped_bear_dorsal_continuity": {
+    "source": "0c9ae34d08e65c04203573a39799d18c4a70ba79",
+    "candidate": "527fafa012b8f15049703521692609c2449e4c03",
+    "native_source": "34/34",
+    "actual_poses": 128,
+    "affected_severe_before": 250,
+    "affected_severe_after": 33,
+    "new_severe": 0,
+    "matched_seams": 135,
+    "full_npc": "not run"
   }
 }

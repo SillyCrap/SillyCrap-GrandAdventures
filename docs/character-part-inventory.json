@@ -4347,7 +4347,7 @@
       ]
     },
     "assets/models/folk/bear.glb": {
-      "sha": "0c9ae34d08e65c04203573a39799d18c4a70ba79",
+      "sha": "527fafa012b8f15049703521692609c2449e4c03",
       "mesh_node_count": 1,
       "parts": [
         {
@@ -4387,7 +4387,7 @@
                     },
                     {
                       "joint": "chest",
-                      "share": 0.107
+                      "share": 0.1071
                     },
                     {
                       "joint": "upperarm.L",
@@ -4395,7 +4395,7 @@
                     },
                     {
                       "joint": "upperarm.R",
-                      "share": 0.0991
+                      "share": 0.099
                     }
                   ]
                 }
