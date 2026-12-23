@@ -4909,7 +4909,7 @@
       "visual_notes": "Boxing gloves, towel, shorts and black fur intact; check shoulder and attack-face ranges."
     },
     "assets/models/folk/badger.glb": {
-      "sha": "c92cfe14956c0ddcc758b0f36ad636069a69c878",
+      "sha": "a2926aa7b3fb0a6334e151576b686fbd7d3f8d44",
       "images": [
         {
           "index": 0,
@@ -5024,8 +5024,8 @@
       ],
       "errors": [],
       "notes": [],
-      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
-      "visual_notes": "Seated officer uniform, scuffed material intentional; inspect forearm and seated prop clearance."
+      "visual": "actual authored neutral and posed raw source inspected; localized arm ownership repair, original textures unchanged",
+      "visual_notes": "Seated authentic uniform and original hat/badge/cuffs preserved. Original raised-fist belt hump reduced; actual authored extreme moderate counts remain documented."
     },
     "assets/models/folk/ram.glb": {
       "sha": "197f62d77fdd4b29ac93f59a6d731fec4e88a65f",

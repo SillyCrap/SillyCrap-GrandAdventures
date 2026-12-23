@@ -1,0 +1,53 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS both actual source GLTF models load
+PASS all 24 original controls preserved
+PASS all original geometry, normals, winding and UV triangles unchanged
+PASS same single authentic native body material
+PASS all 10,204 triangles retained
+PASS native visible albedo, normals, roughness and all weighted controls normalized
+Raw native weighted 13341 textured 13341 used 24 max norm error 0.00006106495857 stride 8
+PASS actual FacePose old head and jaw articulation preserved
+PASS all native vertex rows correspond by exact geometry/UV
+Native belt rows 533 source welded belt seed points 209
+PASS measured authentic belt source region present in native mesh
+PASS all eight original authored clips retained
+FRAME act 0.0 high 20.0 -> 7.0 max 2.17877125740051 -> 1.71550858020782
+FRAME act 0.125 high 154.0 -> 203.0 max 4.00903940200806 -> 3.04697680473328
+FRAME act 0.3 high 320.0 -> 343.0 max 6.83039522171021 -> 5.00129699707031
+FRAME act 0.53 high 20.0 -> 8.0 max 2.1989152431488 -> 1.72802078723907
+FRAME act 0.88 high 20.0 -> 7.0 max 2.17877125740051 -> 1.71550858020782
+FRAME act 1.0 high 20.0 -> 7.0 max 2.17877125740051 -> 1.71550858020782
+Actual authored clip act high 554.0 -> 575.0 max 6.83039522171021 -> 5.00129699707031
+Actual authored clip air high 2175.0 -> 1699.0 max 7.12646722793579 -> 7.12646722793579
+Actual authored clip crouch high 218.0 -> 206.0 max 4.02634620666504 -> 4.02634620666504
+FRAME fidget 0.0 high 0.0 -> 0.0 max 1.00115561485291 -> 1.00145149230957
+FRAME fidget 0.125 high 44.0 -> 36.0 max 2.48029589653015 -> 1.94047355651855
+FRAME fidget 0.3 high 230.0 -> 261.0 max 4.81135654449463 -> 3.31578755378723
+FRAME fidget 0.53 high 336.0 -> 367.0 max 6.25276851654053 -> 4.15309619903564
+FRAME fidget 0.88 high 222.0 -> 253.0 max 4.75263738632202 -> 3.28251910209656
+FRAME fidget 1.0 high 0.0 -> 0.0 max 1.00115561485291 -> 1.00145149230957
+Actual authored clip fidget high 832.0 -> 917.0 max 6.25276851654053 -> 4.15309619903564
+Actual authored clip idle high 0.0 -> 0.0 max 1.29395306110382 -> 1.24769377708435
+FRAME run 0.0 high 10.0 -> 4.0 max 2.02538847923279 -> 1.97719264030457
+FRAME run 0.125 high 48.0 -> 30.0 max 2.90730619430542 -> 2.03379201889038
+FRAME run 0.3 high 263.0 -> 314.0 max 4.52950811386108 -> 4.3245849609375
+FRAME run 0.53 high 14.0 -> 7.0 max 2.01543879508972 -> 1.90329873561859
+FRAME run 0.88 high 154.0 -> 194.0 max 4.0457706451416 -> 3.51261639595032
+FRAME run 1.0 high 10.0 -> 4.0 max 2.02538847923279 -> 1.97719264030457
+Actual authored clip run high 499.0 -> 553.0 max 4.52950811386108 -> 4.3245849609375
+Actual authored clip special high 1034.0 -> 857.0 max 6.26712465286255 -> 5.12843370437622
+Actual authored clip walk high 253.0 -> 242.0 max 3.44204640388489 -> 3.16382694244385
+PASS 48 authored native poses preserve every original joint transform
+PASS actual full authored motion severe-edge aggregate does not rise
+Actual authored total 5565.0 -> 5049.0 original native transforms 0.0
+Signed native isolated upperarm.L severe 101.0 -> 62.0
+Signed native isolated upperarm.R severe 162.0 -> 108.0
+Signed native isolated forearm.L severe 18.0 -> 2.0
+Signed native isolated forearm.R severe 13.0 -> 0.0
+PASS 24 signed native arm poses reduce authentic belt drag at least 40 percent
+PASS 24 signed native arm poses do not increase aggregate severe body-edge deformation
+Native belt cumulative displacement 129.761790387332 -> 71.3664477095008 native all signed arm edges 294.0 -> 172.0
+PASS actual native speaking action preserves original mouth, head and jaw transforms
+Native mouth peak 0.49780611903762 exact speech error 0.0
+BROCK_UNIFORM_NATIVE 15 passed, 0 failed

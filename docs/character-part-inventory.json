@@ -4406,7 +4406,7 @@
       ]
     },
     "assets/models/folk/badger.glb": {
-      "sha": "c92cfe14956c0ddcc758b0f36ad636069a69c878",
+      "sha": "a2926aa7b3fb0a6334e151576b686fbd7d3f8d44",
       "mesh_node_count": 1,
       "parts": [
         {
@@ -4445,16 +4445,16 @@
                       "share": 0.1155
                     },
                     {
+                      "joint": "chest",
+                      "share": 0.1005
+                    },
+                    {
                       "joint": "forearm.R",
-                      "share": 0.0981
+                      "share": 0.0904
                     },
                     {
                       "joint": "forearm.L",
-                      "share": 0.0938
-                    },
-                    {
-                      "joint": "spine",
-                      "share": 0.0803
+                      "share": 0.0864
                     }
                   ]
                 }
