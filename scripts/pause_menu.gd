@@ -590,7 +590,8 @@ func _fit_to_player() -> void:
 	var list := pages[page].find_child("List", true, false) as Control if page != "" and pages.has(page) else null
 	if list:                                                          # and shrinks to fit everything on this page: no scrolling
 		var safe_x:=74.0 if page!="chars" else 78.0
-		var need := list.get_combined_minimum_size().y + 82.0
+		var vertical_safe := 96.0 if r.size.x >= 850.0 and r.size.y >= 600.0 else 82.0
+		var need := list.get_combined_minimum_size().y + vertical_safe
 		k = clampf(minf(k, r.size.y / need), 0.42, 1.0)
 		k = minf(k, r.size.x / (list.get_combined_minimum_size().x + safe_x))
 		if page in ["main","inventory","journal","track_quest","chars","settings","extras","graphics","graphics_advanced"]:

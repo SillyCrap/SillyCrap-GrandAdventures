@@ -12,7 +12,7 @@ const GREEN := Color("#3DD68C")
 const VIOLET := Color("#A47CFF")
 const TEAL := Color("#2CCFCF")
 const RED := Color("#FF5A5A")
-const DIM := Color("#A2ADBE")
+const DIM := Color("#B3BFCD")
 static var _icons := {}
 const FIELD_BOOK := preload("res://scripts/pause_fieldbook.gd")
 
@@ -33,8 +33,7 @@ static func carved_frame() -> StyleBoxTexture:
 static func section(text: String, color: Color = BLUE) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_override("font",FIELD_BOOK.HAND)
-	label.add_theme_font_size_override("font_size", 21)
+	FIELD_BOOK.heading(label,21)
 	label.add_theme_color_override("font_color",color)
 	label.add_theme_constant_override("outline_size",0)
 	return label
@@ -52,7 +51,8 @@ static func button_style(button: Button, accent: Color, primary := false) -> voi
 	button.add_theme_stylebox_override("normal",FIELD_BOOK.plaque(accent,"primary" if primary else "normal"))
 	for style in ["hover","pressed","focus","disabled"]:
 		button.add_theme_stylebox_override(style,FIELD_BOOK.plaque(accent,style))
-	button.add_theme_color_override("font_pressed_color",TEXT)
+	for state in ["font_pressed_color","font_hover_pressed_color","font_focus_color"]:
+		button.add_theme_color_override(state,Color("#F2F7FA"))
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 
 ## Original, simple inventory silhouettes: color is reinforcement, text is
