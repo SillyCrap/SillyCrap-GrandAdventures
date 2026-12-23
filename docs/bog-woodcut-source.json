@@ -1,0 +1,146 @@
+{
+  "purpose": "Decorative Honey Bog yard prop, exact requested wooden axe resting in a solid cut log; no placement/gameplay. Original scan and photographic materials CC0.",
+  "sources": {
+    "axe": {
+      "page": "https://polyhaven.com/a/wooden_axe_03",
+      "credit": "Ulan Cabanilla",
+      "license": "CC0"
+    },
+    "endgrain": {
+      "page": "https://ambientcg.com/view?id=TreeEnd004",
+      "credit": "ambientCG",
+      "license": "CC0",
+      "technique": "surface photogrammetry"
+    },
+    "bark": {
+      "page": "https://ambientcg.com/view?id=Bark014",
+      "credit": "ambientCG",
+      "license": "CC0",
+      "technique": "surface photogrammetry"
+    }
+  },
+  "download_files": {
+    "TreeEnd004_4K-JPG.zip": {
+      "url": "https://ambientcg.com/get?file=TreeEnd004_4K-JPG.zip",
+      "size": 64082035,
+      "md5": "6cf88642d2cbe09424b717a0ee62fb6d",
+      "sha256": "370892c82346ab655a64d63785627a277ebfbd95e5ee96bbb3b0e208396c6c50"
+    },
+    "Bark014_4K-JPG.zip": {
+      "url": "https://ambientcg.com/get?file=Bark014_4K-JPG.zip",
+      "size": 109951227,
+      "md5": "e5bcc593a876434b3f3d94fcdea5a073",
+      "sha256": "2c0c279e7a154cadebc652c57ed2d1a78999b849aba302a6e1a2b5ab4f7a8d2c"
+    },
+    "axe/wooden_axe_03_4k.gltf": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/wooden_axe_03/wooden_axe_03_4k.gltf",
+      "size": 2766,
+      "md5": "e704f43c3fd42bf3a696fb4be6fc60a2",
+      "sha256": "d2530006809bcc73c3b5dad18a341afeae30b188a74d2413b5f7b701da8014b5"
+    },
+    "axe/wooden_axe_03.bin": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/wooden_axe_03/wooden_axe_03.bin",
+      "size": 106900,
+      "md5": "148d86f05e1a05d76475fcd8d97d33a9",
+      "sha256": "99ced67c826fc2f649ab3401f6f6d1d18c0525dc844216e9ae781a194f951a83"
+    },
+    "axe/textures/wooden_axe_03_diff_4k.jpg": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/4k/wooden_axe_03/wooden_axe_03_diff_4k.jpg",
+      "size": 9050309,
+      "md5": "b95a310b716f22dc0028bd3f9ebb1429",
+      "sha256": "0376a9337213589ee0f0f786aba06443c522dc7124d0a0a77cd644e72d53c8e8"
+    },
+    "axe/textures/wooden_axe_03_nor_gl_4k.jpg": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/4k/wooden_axe_03/wooden_axe_03_nor_gl_4k.jpg",
+      "size": 13384839,
+      "md5": "c1daf7e6eabff24aa79eaaf011b3a9be",
+      "sha256": "fa73c5199e16fa64d0b4cdd8a7c19bc0eefc334be2e867aca676a746d1b619d7"
+    },
+    "axe/textures/wooden_axe_03_arm_4k.jpg": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/4k/wooden_axe_03/wooden_axe_03_arm_4k.jpg",
+      "size": 10463050,
+      "md5": "1f500408c7cf6f2c083b5cb806ac55e2",
+      "sha256": "9572b9abfc803109816e332bbfa461ee4c0c59f93e97350adb129fabf740eda2"
+    }
+  },
+  "runtime": {
+    "path": "assets/shared/world_detail/bog_props/woodcut_yard/woodcut_yard_prop.gltf",
+    "bounds_xyz_m": [
+      0.583683,
+      1.027283,
+      0.581946
+    ],
+    "nodes": 2,
+    "triangles": 24366,
+    "log_triangles": 20480,
+    "log_welded_boundary_nonmanifold_degenerate": [
+      0,
+      0,
+      0
+    ],
+    "axe_original_triangles": 3886,
+    "axe_original_welded_boundary": 12,
+    "runtime_texture_resolution": 2048,
+    "note": "External glTF equivalent to validated GLB; native geometry and texture bindings re-tested. 2K color/normal/roughness original derivative pixels preserved, exact G channel repack of redundant roughness PNG. GLB is reproducible output, not committed binary.",
+    "external_files": {
+      "bark_Color.jpg": {
+        "size": 2948154,
+        "sha256": "8ed883ddfc005568274d914348aa1a2ecbdb9ece9d19f3375ea2b839dbdce8a3"
+      },
+      "bark_NormalGL.jpg": {
+        "size": 3313422,
+        "sha256": "9ddb35c0dc7574e625505f92a5f3b8680fdea693497c5c8999685e18bfc14acc"
+      },
+      "bark_Roughness.jpg": {
+        "size": 2062568,
+        "sha256": "26a53451f2732e5193f1bbd07dfbc3efd933bfa58ff066d18ade0f881092b034"
+      },
+      "end_Color.jpg": {
+        "size": 1355961,
+        "sha256": "453fd34e5fb0f146bc344a46b88b5539b187a4d190f2f25b4c7920edd4227df7"
+      },
+      "end_NormalGL.jpg": {
+        "size": 2225231,
+        "sha256": "fdc7f1571d9c6977e6e2f6fcd87dea809520f5e83cd9812e4ed32e20aca66ed6"
+      },
+      "end_Roughness.jpg": {
+        "size": 718429,
+        "sha256": "e56ef749637d04828c039f8322ebc807d5631ca9f90302531683c22a79a5be67"
+      },
+      "woodcut_yard_prop.bin": {
+        "size": 901972,
+        "sha256": "99538bf3de78e60551ded308a8e02f7bda3192840fd191350d040f8e6acbd9a4"
+      },
+      "woodcut_yard_prop.gltf": {
+        "size": 7384,
+        "sha256": "7590f83dc3dbbc4e2b7fde78e5590ccca6b0a77669c2e3705550ea5ca627dbd2"
+      },
+      "wooden_axe_03_arm_2k.jpg": {
+        "size": 2039793,
+        "sha256": "e81829cca330197011c38eab163bb528b07f9ed078c24b3da1b5fba51ffe68b3"
+      },
+      "wooden_axe_03_diff_2k.jpg": {
+        "size": 1461280,
+        "sha256": "340f77d5484a958d8827db7939907c61d1935ff83055cbef5c8bbb376f766cdf"
+      },
+      "wooden_axe_03_nor_gl_2k.jpg": {
+        "size": 2428526,
+        "sha256": "825114fd62ba4b6c9f5597ee08ddc689809ee7197fcbf9e9189c007b1f6a457d"
+      }
+    }
+  },
+  "editable_source": {
+    "path": "tools/art/woodcut_yard_source/woodcut_yard_prop.blend",
+    "sha256": "0becc3d3f7d7542a45df1ef3ebf1f67e110277103f144e73758118f1f66bf52f",
+    "note": "Nine repo-relative shared texture references verified by actually reopening .blend at mirrored repo-relative location; full editable native mesh and material nodes, original 4K source archives separately pinned."
+  },
+  "repro": {
+    "prepare": "python tools/art/prepare_woodcut_maps.py WORKDIR",
+    "build": "blender -b -P tools/art/build_woodcut_yard_prop.py -- WORKDIR WORKDIR/woodcut_yard_prop.glb",
+    "pack": "python tools/art/repack_woodcut_maps.py WORKDIR/woodcut_yard_prop.glb WORKDIR/woodcut_yard_prop_final.glb WORKDIR/runtime",
+    "geometry_qa": "python tools/art/woodcut_yard_geometry_qa.py WORKDIR/woodcut_yard_prop_final.glb",
+    "native_qa": "Godot 4.8 graphical Compatibility; tests/woodcut_yard_prop_qa.gd -- ABSOLUTE_GLTF EXISTING_OUTPUT_FOLDER",
+    "split": "python tools/art/split_woodcut_gltf.py WORKDIR/woodcut_yard_prop_final.glb WORKDIR/split",
+    "unpack": "blender -b -P tools/art/unpack_woodcut_master.py -- WORKDIR/woodcut_yard_prop.blend WORKDIR/woodcut_yard_unpacked.blend"
+  }
+}

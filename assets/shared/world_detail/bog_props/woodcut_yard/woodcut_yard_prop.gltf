@@ -1,0 +1,402 @@
+{
+  "asset": {
+    "generator": "Khronos glTF Blender I/O v4.3.47",
+    "version": "2.0"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "name": "Scene",
+      "nodes": [
+        0,
+        1
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "mesh": 0,
+      "name": "Weathered_woodcutting_axe_scan",
+      "rotation": [
+        0.9560309052467346,
+        -0.1486799120903015,
+        0.1417395919561386,
+        0.20930668711662292
+      ],
+      "translation": [
+        0.07977351546287537,
+        0.8114557266235352,
+        -0.06408674269914627
+      ]
+    },
+    {
+      "mesh": 1,
+      "name": "Solid_cut_log"
+    }
+  ],
+  "materials": [
+    {
+      "doubleSided": true,
+      "name": "axe_03",
+      "normalTexture": {
+        "index": 0
+      },
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 1
+        },
+        "metallicRoughnessTexture": {
+          "index": 2
+        }
+      }
+    },
+    {
+      "doubleSided": true,
+      "name": "Cut log \u2022 real fir bark",
+      "normalTexture": {
+        "index": 3,
+        "scale": 0.7200000286102295
+      },
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 4
+        },
+        "metallicFactor": 0,
+        "metallicRoughnessTexture": {
+          "index": 5
+        }
+      }
+    },
+    {
+      "doubleSided": true,
+      "name": "Cut log \u2022 real growth-ring end grain",
+      "normalTexture": {
+        "index": 6,
+        "scale": 0.3499999940395355
+      },
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 7
+        },
+        "metallicFactor": 0,
+        "metallicRoughnessTexture": {
+          "index": 8
+        }
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "name": "Plane.015",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2
+          },
+          "indices": 3,
+          "material": 0
+        }
+      ]
+    },
+    {
+      "name": "Closed cut timber",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 4,
+            "NORMAL": 5,
+            "TEXCOORD_0": 6
+          },
+          "indices": 7,
+          "material": 1
+        },
+        {
+          "attributes": {
+            "POSITION": 8,
+            "NORMAL": 9,
+            "TEXCOORD_0": 10
+          },
+          "indices": 11,
+          "material": 2
+        }
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "sampler": 0,
+      "source": 0
+    },
+    {
+      "sampler": 0,
+      "source": 1
+    },
+    {
+      "sampler": 0,
+      "source": 2
+    },
+    {
+      "sampler": 0,
+      "source": 3
+    },
+    {
+      "sampler": 0,
+      "source": 4
+    },
+    {
+      "sampler": 0,
+      "source": 5
+    },
+    {
+      "sampler": 0,
+      "source": 6
+    },
+    {
+      "sampler": 0,
+      "source": 7
+    },
+    {
+      "sampler": 0,
+      "source": 8
+    }
+  ],
+  "images": [
+    {
+      "mimeType": "image/jpeg",
+      "name": "wooden_axe_03_nor_gl_2k",
+      "uri": "wooden_axe_03_nor_gl_2k.jpg"
+    },
+    {
+      "mimeType": "image/jpeg",
+      "name": "wooden_axe_03_diff_2k",
+      "uri": "wooden_axe_03_diff_2k.jpg"
+    },
+    {
+      "mimeType": "image/jpeg",
+      "name": "wooden_axe_03_arm_2k",
+      "uri": "wooden_axe_03_arm_2k.jpg"
+    },
+    {
+      "mimeType": "image/jpeg",
+      "name": "bark_NormalGL",
+      "uri": "bark_NormalGL.jpg"
+    },
+    {
+      "mimeType": "image/jpeg",
+      "name": "bark_Color",
+      "uri": "bark_Color.jpg"
+    },
+    {
+      "mimeType": "image/jpeg",
+      "name": "bark_Roughness",
+      "uri": "bark_Roughness.jpg"
+    },
+    {
+      "mimeType": "image/jpeg",
+      "name": "end_NormalGL",
+      "uri": "end_NormalGL.jpg"
+    },
+    {
+      "mimeType": "image/jpeg",
+      "name": "end_Color",
+      "uri": "end_Color.jpg"
+    },
+    {
+      "mimeType": "image/jpeg",
+      "name": "end_Roughness",
+      "uri": "end_Roughness.jpg"
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 2614,
+      "max": [
+        0.02482471615076065,
+        0.4080427587032318,
+        0.12262896448373795
+      ],
+      "min": [
+        -0.02564445324242115,
+        -0.22375720739364624,
+        -0.03571564704179764
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "count": 2614,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "count": 2614,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5123,
+      "count": 11658,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 4,
+      "componentType": 5126,
+      "count": 6923,
+      "max": [
+        0.29142680764198303,
+        0.4349615275859833,
+        0.295616090297699
+      ],
+      "min": [
+        -0.2922559082508087,
+        0,
+        -0.2863301634788513
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 5,
+      "componentType": 5126,
+      "count": 6923,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 6,
+      "componentType": 5126,
+      "count": 6923,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 7,
+      "componentType": 5123,
+      "count": 40320,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 8,
+      "componentType": 5126,
+      "count": 14081,
+      "max": [
+        0.29142680764198303,
+        0.4349615275859833,
+        0.295616090297699
+      ],
+      "min": [
+        -0.2922559082508087,
+        0,
+        -0.2863301634788513
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 9,
+      "componentType": 5126,
+      "count": 14081,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 10,
+      "componentType": 5126,
+      "count": 14081,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 11,
+      "componentType": 5123,
+      "count": 21120,
+      "type": "SCALAR"
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteLength": 31368,
+      "byteOffset": 0,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 31368,
+      "byteOffset": 31368,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 20912,
+      "byteOffset": 62736,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 23316,
+      "byteOffset": 83648,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteLength": 83076,
+      "byteOffset": 106964,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 83076,
+      "byteOffset": 190040,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 55384,
+      "byteOffset": 273116,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 80640,
+      "byteOffset": 328500,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteLength": 168972,
+      "byteOffset": 409140,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 168972,
+      "byteOffset": 578112,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 112648,
+      "byteOffset": 747084,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 42240,
+      "byteOffset": 859732,
+      "target": 34963
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9987
+    }
+  ],
+  "buffers": [
+    {
+      "byteLength": 901972,
+      "uri": "woodcut_yard_prop.bin"
+    }
+  ]
+}
