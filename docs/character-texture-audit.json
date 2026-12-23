@@ -1202,7 +1202,7 @@
       "visual_notes": "Scarf and pack intact; prior tongue tooth fragments and mouth expression unresolved."
     },
     "assets/models/folk/alf.glb": {
-      "sha": "9b9116d2359e09dccd52c31eb02504a4c2cabd38",
+      "sha": "87eba126054ea71b72e7db1a8afdf05fe3278272",
       "images": [
         {
           "index": 0,
@@ -1211,11 +1211,11 @@
           "width": 1024,
           "height": 1024,
           "mode": "RGB",
-          "sha256": "ccf06ab479605dc3f184b2996b35f74579e85fe66879a69022a4a397f132a2cb",
+          "sha256": "7fc7ed3b24c625830cfdb0132f0d6ae9b331bf9ca1adb235f05ed1c470b3a0d2",
           "mean_rgb": [
-            162.77,
-            133.61,
-            106.71
+            162.67,
+            133.52,
+            106.65
           ],
           "alpha_range": [
             255,

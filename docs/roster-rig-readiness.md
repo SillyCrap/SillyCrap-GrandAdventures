@@ -360,3 +360,11 @@ godot --headless --path . --script tests/carl_bell_native_qa.gd -- --source=/tmp
 godot --headless --path . --script tests/carl_bell_gaits_qa.gd -- --source=/tmp/carl-old-gaits --candidate=/tmp/carl-new-gaits --glb=/tmp/carl-bell.glb
 ```
 [Exact source metrics](carl-bell-source-metrics.json).
+
+
+### Alf — authentic rose-spectacle texture acceptance
+
+- [x] Replace the hard baked angular glare only on one existing rose lens; retain both original sleepy expressions and the eyewear geometry. The retouched 1024² JPEG preserves all original DCT blocks outside the localized mask; exactly 1,805 decoded RGB texels differ (x 0–32, y 255–320, including decoder borders). Compressed source is 104 bytes smaller.
+- [x] Maintain both real model forms and the rig: all 398 non-albedo GLB buffer views are identical. The current signed flank/hind repairs, 22 joints, clips, topology and material bindings did not change. The guitar-free ArrayMesh is untouched and inherits the original source surface material during the existing performance swap.
+- [x] Scoped Godot 4.8 Compatibility matched native front/side/rear and isolated jaw/ear control verification for both forms; original editor extraction tested with the same UID, compression and mip settings. Update the embedded and extracted JPEG together. See [Alf lens source, metrics and procedure](../tools/art/alf_lens_source/README.md).
+- [ ] Full region/co-op encounter and handheld play have not been retested for this cosmetic change. This is not complete rig or facial articulation acceptance.
