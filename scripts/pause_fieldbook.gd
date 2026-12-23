@@ -125,6 +125,103 @@ static func book(finish: int=Finish.FROST)->StyleBoxTexture:
   skin.set_content_margin(side,35. if side in [SIDE_LEFT,SIDE_RIGHT] else (44. if side==SIDE_BOTTOM else 32.))
  return skin
 
+## A tiny non-interactive decoration on the actual card frame. It is a
+## Node2D (not a container child/control), so scroll, native focus, hit
+## testing and per-seat layout remain untouched even during the card turn.
+class FrameLife extends Node2D:
+ var panel:PanelContainer
+ var focus_provider:Callable
+ var finish_provider:Callable
+ var age:=0.0
+ var _clock:=0.0
+ var focus_energy:=0.0
+ var _last_focus:=0
+ var _hovered:=false
+ var _bias:=0.0
+ func _ready()->void:
+  z_index=1
+  _bias=float(get_instance_id()%31)/31.0
+  panel.resized.connect(queue_redraw)
+  panel.visibility_changed.connect(_sync_processing)
+  _sync_processing()
+ func _sync_processing()->void:
+  set_process(is_instance_valid(panel) and panel.is_visible_in_tree())
+  if is_processing():queue_redraw()
+ func _process(dt:float)->void:
+  age=fmod(age+dt,120.0)
+  var focus=focus_provider.call() if focus_provider.is_valid() else panel.get_viewport().gui_get_focus_owner()
+  var id:=0
+  if is_instance_valid(focus) and focus is Control and panel.is_ancestor_of(focus) and focus.is_visible_in_tree():
+   id=focus.get_instance_id()
+  if id!=_last_focus:
+   if id!=0:focus_energy=maxf(focus_energy,.55)
+   _last_focus=id
+  var hover:=Rect2(Vector2.ZERO,panel.size).has_point(panel.get_local_mouse_position())
+  if hover and not _hovered:focus_energy=maxf(focus_energy,.38)
+  _hovered=hover
+  # No pulse in the actual selection border or text. This briefly wakes the
+  # frame, never the controls; selection contrast stays constant.
+  focus_energy=move_toward(focus_energy,0.0,dt*1.9)
+  _clock+=dt
+  if _clock>=1.0/24.0:
+   _clock=0.0
+   queue_redraw()
+ func _glint(at:Vector2,axis:Vector2,length_:float,tint:Color,energy:float)->void:
+  for i in range(-6,6):
+   var a:=float(i)/6.0
+   var b:=float(i+1)/6.0
+   var weight:=pow(1.0-absf((a+b)*.5),2.0)
+   draw_line(at+axis*a*length_,at+axis*b*length_,Color(tint,energy*weight),1.45,true)
+  draw_line(at-axis*2.8,at+axis*2.8,Color("#fff3d7",energy*.68),.8,true)
+ func _draw()->void:
+  if not is_instance_valid(panel):return
+  var w:=panel.size.x
+  var h:=panel.size.y
+  if w<115.0 or h<115.0:return
+  var finish:=int(finish_provider.call()) if finish_provider.is_valid() else 0
+  var tint:=Color("#bcefff")
+  match finish:
+   1:tint=Color("#ffe2a2")
+   2:tint=Color("#a0ffcb")
+   3:tint=Color("#dfb7ff")
+  # No moving text or layout. A thin traveling sheen lives only on the
+  # carved rails; after passing, the original timber and jade stay visible.
+  var breath:=.5+.5*sin(age*.72+_bias*TAU)
+  var energy:=.22+.10*breath+.23*focus_energy
+  var travel:=fposmod(age/6.4+_bias,1.0)
+  var across:=lerpf(52.0,w-52.0,travel)
+  var return_x:=lerpf(w-52.0,52.0,fposmod(age/8.1+_bias+.41,1.0))
+  var side_y:=lerpf(52.0,h-52.0,fposmod(age/7.4+_bias+.18,1.0))
+  # Taper in/out at each end rather than flashing a wrapping highlight.
+  var fade := sin(travel*PI)
+  _glint(Vector2(across,8.0),Vector2.RIGHT,18.0,tint,energy*fade)
+  _glint(Vector2(return_x,h-12.0),Vector2.RIGHT,14.0,tint,energy*.72)
+  _glint(Vector2(w-9.0,side_y),Vector2.DOWN,16.0,tint,energy*.55)
+  for corner in [Vector2(16,13),Vector2(w-19,13),Vector2(16,h-31),Vector2(w-19,h-31)]:
+   var gleam:=.09+.13*breath+.11*focus_energy
+   draw_line(corner-Vector2(1.8,0),corner+Vector2(1.8,0),Color(tint,gleam),.7,true)
+   draw_line(corner-Vector2(0,1.8),corner+Vector2(0,1.8),Color(tint,gleam),.7,true)
+
+
+static func _finish_for_skin(skin:StyleBox)->int:
+ var textured:=skin as StyleBoxTexture
+ if textured:
+  for finish in [Finish.FROST,Finish.HONEY,Finish.JADE,Finish.VIOLET]:
+   if _textures.get("carved_walnut_region_v5_"+str(finish))==textured.texture:
+    return finish
+ return Finish.FROST
+
+
+static func decorate(panel:PanelContainer,focus_provider:Callable=Callable())->void:
+ if panel.has_node("FrameLife"):return
+ var life:=FrameLife.new()
+ life.name="FrameLife"
+ life.panel=panel
+ life.focus_provider=focus_provider
+ life.finish_provider=func():return _finish_for_skin(panel.get_theme_stylebox("panel"))
+ panel.add_child(life)
+
+
 ## Illustrated journal binding: fine raised ribs and gold thread in a real
 ## narrow Control, hidden in compact single-page layouts.
 class Spine extends Control:
