@@ -1,7 +1,10 @@
 """Paints the leaves everything that grows is made of: sixteen sprays on one sheet, cut out, and a piece of bark. All from nothing.
 
-    python3 tools/land/paint_plants.py                writes assets/textures/land/plants.webp and bark.webp
+    python3 tools/land/paint_plants.py                writes assets/textures/land/plants.webp, bark.webp and bark_n.webp
     python3 tools/land/paint_plants.py --look a.png   the sheet, on grey
+
+The fifth row is photographs of the pines themselves, for far away: after changing how a pine is built, take them again with
+    godot --path . --script res://tools/land/bake_trees.gd      (it needs a screen), and then run this once more.
 
 Every spray grows from the bottom middle of its square to the top. To add one (or do one better), change its function in SPRAYS; the
 numbers 0..15 are what plants.gd and the "leaf" of a plant in dress.gd ask for."""
@@ -43,20 +46,26 @@ WOOD = [[.16, .125, .10], [.27, .21, .165], [.38, .31, .25]]
 
 
 def bough(s, droop=0.0, cols=NEEDLE, gaps=0.0):
-    main = s.curve((512, 1020), 0.0, 960, droop, 24, 0.02); r = s.r
-    for layer in range(3):
-        for k in range(2, 24):
-            for side in (-1, 1):
-                if r.random() < gaps + 0.12 * layer: continue
-                t = k / 24; far = (1 - t) ** 0.75 * 400 * r.uniform(0.72, 1.12) + 46; twig = s.curve(main[k], side * r.uniform(0.75, 1.10), far, side * -0.35, 9, 0.03)
-                if layer == 0: s.stem(twig, 7, 3, s.tint(0.4, WOOD))
-                for i in range(1, 10):
-                    a = np.arctan2(twig[i][0] - twig[i - 1][0], twig[i - 1][1] - twig[i][1])
-                    for q in range(7):
-                        f = r.random(); at = (twig[i - 1][0] * (1 - f) + twig[i][0] * f, twig[i - 1][1] * (1 - f) + twig[i][1] * f); out = r.choice([-1, 1]) * r.uniform(0.25, 0.95); s.leaf(at, a + out, r.uniform(34, 62), 7.0, s.tint(0.12 + 0.26 * layer + 0.30 * i / 9 + 0.1 * t, cols), fat=0.3)
-    s.stem(main, 13, 4, s.tint(0.5, WOOD))
-    for k in range(3, 24):
-        for q in range(9): a = r.uniform(-0.8, 0.8); s.leaf(main[k], a, r.uniform(34, 60), 7.0, s.tint(0.62 + 0.2 * k / 24, cols), fat=0.3)
+    """One twig of a bough: a stem you can see, side twigs with air between them, and needles all round each, dark inside and light at the ends."""
+    main = s.curve((512, 1020), 0.0, 930, droop, 24, 0.02); r = s.r; twigs = []
+    for k in range(3, 23):
+        for side in (-1, 1):
+            if r.random() < gaps + 0.06: continue
+            t = (k + r.uniform(-0.3, 0.3)) / 24; far = (np.sin(np.pi * min(t * 1.25 + 0.16, 1.0)) ** 0.8 * 0.55 + 0.45 * (1 - t)) * 430 * r.uniform(0.70, 1.12) + 30
+            twigs.append((t, s.curve(main[k], side * r.uniform(0.62, 0.98), far, side * -0.30, 10, 0.045)))
+    def needles(line, many, lo, hi, long, wide, fan):
+        n = len(line) - 1
+        for i in range(1, n + 1):
+            a = np.arctan2(line[i][0] - line[i - 1][0], line[i - 1][1] - line[i][1])
+            for _ in range(many): f = r.random(); at = (line[i - 1][0] * (1 - f) + line[i][0] * f, line[i - 1][1] * (1 - f) + line[i][1] * f); out = r.choice([-1, 1]) * r.uniform(*fan); s.leaf(at, a + out, r.uniform(0.7, 1.15) * long, wide, s.tint(lo + (hi - lo) * i / n, cols, 0.07), fat=0.3)
+        a = np.arctan2(line[-1][0] - line[-2][0], line[-2][1] - line[-1][1])
+        for _ in range(many + 3): s.leaf(line[-1], a + r.uniform(-0.6, 0.6), r.uniform(0.6, 1.0) * long, wide, s.tint(hi, cols, 0.07), fat=0.3)
+    for t, w in twigs: needles(w, 9, 0.02, 0.30, 58, 8.0, (0.35, 1.05))
+    for t, w in twigs: s.stem(w, 9, 3, s.tint(0.45, WOOD))
+    for t, w in twigs: needles(w, 6, 0.24, 0.72, 50, 7.0, (0.25, 0.85))
+    s.stem(main, 17, 5, s.tint(0.55, WOOD))
+    for t, w in twigs: needles(w[3:], 4, 0.46, 0.96, 42, 6.0, (0.1, 0.6))
+    needles(main[6:], 7, 0.35, 0.9, 50, 7.0, (0.2, 0.8))
 
 
 def pad(s):
@@ -171,18 +180,50 @@ def blur(a, r):
     k = np.exp(-0.5 * (np.arange(-2 * r, 2 * r + 1) / r) ** 2); k /= k.sum(); a = np.apply_along_axis(lambda v: np.convolve(v, k, "same"), 0, a); return np.apply_along_axis(lambda v: np.convolve(v, k, "same"), 1, a)
 
 
-def bark():
-    import paint_ground as g
-    g.N = 512; h, e, who = g.blocks(9, 5, 91, 0.05, 0.4); fine, e2, _ = g.blocks(26, 9, 92, 0.03, 0.4); h = g.norm(h * 0.7 + 0.35 * fine + 0.4 * g.noise(8, 93, 4, 0.5, (3, 1))) * (0.35 + 0.65 * g.step(0.0, 0.02, e)); t = np.random.default_rng(3).uniform(0, 1, 512)[who]
-    return (g.shade(g.ramp(0.62 * h + 0.25 * t + 0.1 * g.noise(5, 94, 3), [.12, .095, .08], [.23, .18, .15], [.36, .29, .24], [.50, .425, .36]), h, 95, 0.40, 0.4) * 255).astype(np.uint8)
+def cells(nx, ny, seed, size, wob):
+    """Plates that repeat: how far each spot is from the crack round its plate, and which plate."""
+    r = np.random.default_rng(seed); y, x = np.mgrid[0:size, 0:size] / size; pts = (np.stack(np.meshgrid(np.arange(nx), np.arange(ny)), -1).reshape(-1, 2) + r.uniform(0.12, 0.88, (nx * ny, 2))); pts[:, 0] += 0.5 * (np.floor(pts[:, 1]).astype(int) % 2)
+    px, py = (x + wob[0]) * nx, (y + wob[1]) * ny; one_ = np.full(x.shape, 9e9); two = one_.copy(); who = np.zeros(x.shape, int)
+    for i, (a, b) in enumerate(pts):
+        dx = np.abs(px - a) % nx; dx = np.minimum(dx, nx - dx); dy = np.abs(py - b) % ny; dy = np.minimum(dy, ny - dy); d = np.sqrt(dx * dx + (dy * 0.8) ** 2); near = d < one_; two = np.where(near, one_, np.minimum(two, d)); one_ = np.where(near, d, one_); who = np.where(near, i, who)
+    return two - one_, who
+
+
+def cloud(f, seed, size, octaves=4):
+    out = np.zeros((size, size)); w = 1.0; r = np.random.default_rng(seed); y, x = np.mgrid[0:size, 0:size] / size
+    for _ in range(octaves):
+        fx, fy = (f, f) if np.isscalar(f) else f; g = r.uniform(0, 1, (fy, fx)); a, b = x * fx, y * fy; i, j = a.astype(int), b.astype(int); u, v = a - i, b - j; u, v = u * u * (3 - 2 * u), v * v * (3 - 2 * v); i1, j1 = (i + 1) % fx, (j + 1) % fy
+        out += w * ((g[j, i] * (1 - u) + g[j, i1] * u) * (1 - v) + (g[j1, i] * (1 - u) + g[j1, i1] * u) * v); w *= 0.5; f = (fx * 2, fy * 2)
+    return (out - out.min()) / (out.max() - out.min())
+
+
+def bark(size=1024):
+    """Old pine bark: long thick plates that have cracked apart as the tree grew, each made of thin flakes, with dark deep cracks between. Goes round
+    and round without a seam. Gives the colours, and the lie of it (a normal map)."""
+    wob = (0.05 * (cloud((5, 4), 1, size) - 0.5) + 0.012 * (cloud((24, 14), 2, size, 3) - 0.5), 0.05 * (cloud((6, 3), 3, size) - 0.5) + 0.012 * (cloud((20, 16), 4, size, 3) - 0.5))
+    e, who = cells(8, 3, 11, size, wob); e2, who2 = cells(23, 9, 12, size, (wob[0] * 1.6, wob[1] * 1.6)); r = np.random.default_rng(5); step = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
+    q = blur2(e, 3.0); gx, gy = np.roll(q, -4, 1) - np.roll(q, 4, 1), np.roll(q, -4, 0) - np.roll(q, 4, 0); upright = blur2(np.abs(gx) / (np.hypot(gx, gy) + 1e-6), 5.0); wide = 0.05 + 0.17 * step(0.55, 0.95, upright) * (0.6 + 0.8 * cloud((5, 7), 13, size))      # (it splits up and down; across it only crazes)
+    crack = step(0.0, 1.0, (e + 0.07 * (cloud((40, 14), 6, size, 3) - 0.5)) / wide); crack = 1 - (1 - crack) * (0.45 + 0.55 * step(0.4, 0.9, upright)); fine = step(0.0, 0.09, e2); flake = r.uniform(0, 1, 23 * 9)[who2]; grain = cloud((70, 14), 7, size, 3)
+    h = crack * (0.62 + 0.20 * flake + 0.14 * r.uniform(0, 1, 24)[who]) + 0.10 * crack * fine + 0.10 * (grain - 0.5) * crack
+    t = np.clip(0.06 + 0.62 * h + 0.22 * (flake - 0.5) * crack + 0.16 * (grain - 0.5) + 0.10 * (cloud(4, 8, size) - 0.5), 0, 1); ramp = np.array([[.082, .068, .062], [.165, .136, .120], [.262, .218, .190], [.372, .316, .275], [.50, .440, .390]]); k = t * 4; i = np.minimum(k.astype(int), 3); f = (k - i)[..., None]; col = ramp[i] * (1 - f) + ramp[i + 1] * f
+    red = (step(0.45, 0.8, cloud((4, 3), 9, size)) * 0.42 * crack)[..., None]; col = col * (1 - red) + col * np.array([1.16, 0.95, 0.84]) * red                      # (rust where a flake's come away)
+    moss = (step(0.60, 0.80, cloud((7, 6), 10, size) + 0.16 * (grain - 0.5)) * crack * 0.30)[..., None]; col = col * (1 - moss) + np.array([.30, .33, .25]) * (0.5 + 0.9 * t[..., None]) * moss      # (and grey-green where it's old)
+    s = np.dstack([blur2(h, 1.0)])[..., 0]; gx = (np.roll(s, -1, 1) - np.roll(s, 1, 1)) * 9.0; gy = (np.roll(s, -1, 0) - np.roll(s, 1, 0)) * 9.0; n = np.dstack([-gx, gy, np.ones_like(gx)]); n /= np.linalg.norm(n, axis=2, keepdims=True)
+    return (np.clip(col, 0, 1) * 255 + 0.5).astype(np.uint8), ((n * 0.5 + 0.5) * 255 + 0.5).astype(np.uint8)
+
+
+def blur2(a, r):
+    f = np.fft.fftfreq(a.shape[0]); g = np.exp(-2 * (np.pi * r) ** 2 * (f[:, None] ** 2 + f[None, :] ** 2)); return np.real(np.fft.ifft2(np.fft.fft2(a) * g))
 
 
 if __name__ == "__main__":
     from multiprocessing import Pool
     import os
     with Pool(4) as pool: made = pool.map(one, range(16), 1)
-    sheet = np.vstack([np.hstack(made[r * 4:r * 4 + 4]) for r in range(4)]); a = sys.argv[1:]
+    here = os.path.dirname(os.path.abspath(__file__)); far = os.path.join(here, "trees_far.png")                       # the fifth row: whole trees, photographed by bake_trees.gd
+    made += [np.asarray(Image.open(far).convert("RGBA").crop((SIZE * i, 0, SIZE * i + SIZE, SIZE))) for i in range(4)] if os.path.exists(far) else [np.zeros((SIZE, SIZE, 4), np.uint8)] * 4
+    sheet = np.vstack([np.hstack(made[r * 4:r * 4 + 4]) for r in range(5)]); a = sys.argv[1:]
     if "--look" in a:
-        k = sheet[..., 3:] / 255.0; Image.fromarray((sheet[..., :3] * k + 170 * (1 - k)).astype(np.uint8)).resize((1400, 1400), Image.LANCZOS).save(a[a.index("--look") + 1])
+        k = sheet[..., 3:] / 255.0; Image.fromarray((sheet[..., :3] * k + 170 * (1 - k)).astype(np.uint8)).resize((1400, 1750), Image.LANCZOS).save(a[a.index("--look") + 1])
     else:
-        to = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/textures/land"); Image.fromarray(sheet, "RGBA").save(f"{to}/plants.webp", quality=88, exact=True, method=5); Image.fromarray(bark()).save(f"{to}/bark.webp", quality=88, method=5)
+        to = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/textures/land"); Image.fromarray(sheet, "RGBA").save(f"{to}/plants.webp", quality=88, exact=True, method=5); col, lie = bark(); Image.fromarray(col).save(f"{to}/bark.webp", quality=86, method=5); Image.fromarray(lie).save(f"{to}/bark_n.webp", quality=90, method=5)

@@ -9,8 +9,8 @@ extends RefCounted
 
 const BOX := Rect2(-42, -35, 93, 144)
 ## The outline of it. Beyond this the old land goes on.
-const EDGE := [Vector2(-13.8, -27.6), Vector2(13.9, -27.6), Vector2(15.0, -34.6), Vector2(41.0, -34.6), Vector2(41.4, -11.5), Vector2(43.5, -8.8), Vector2(50.6, -8.8), Vector2(50.6, 2.5), Vector2(46.8, 8.5), Vector2(44.0, 13.0), Vector2(42.4, 18.5), Vector2(42.4, 46.0), Vector2(42.6, 51.0), Vector2(42.6, 108.6),
-	Vector2(-41.6, 108.6), Vector2(-41.6, 13.5), Vector2(-34.0, 11.0), Vector2(-27.6, 8.2), Vector2(-22.4, 5.4), Vector2(-21.8, -14.0), Vector2(-20.4, -23.6), Vector2(-15.0, -24.6)]
+const EDGE := [Vector2(-13.8, -27.6), Vector2(12.4, -27.6), Vector2(12.4, -34.6), Vector2(41.0, -34.6), Vector2(41.4, -11.5), Vector2(43.5, -8.8), Vector2(50.6, -8.8), Vector2(50.6, 2.5), Vector2(46.8, 8.5), Vector2(44.0, 13.0), Vector2(42.4, 18.5), Vector2(42.4, 46.0), Vector2(42.6, 51.0), Vector2(42.6, 108.6),
+	Vector2(-41.6, 108.6), Vector2(-41.6, 13.5), Vector2(-35.4, 11.8), Vector2(-31.2, 7.2), Vector2(-26.6, 3.2), Vector2(-22.8, 0.6), Vector2(-21.8, -14.0), Vector2(-20.4, -23.6), Vector2(-15.0, -24.6)]
 const CRAG := Vector2(19.0, -20.9)                # the pagoda's rock
 const CRAG_TOP := 9.6
 const POOL := 2.55                                # the water in the pool under the falls
@@ -38,24 +38,27 @@ static func order() -> Dictionary:
 			{"add": "flat", "at": Vector2(0.0, 1.0), "size": Vector2(23.0, 25.0), "turn": 0.0, "level": 0.0, "trodden": 0.5, "cut": 1.6, "fill": 0.9},
 			{"add": "flat", "at": Vector2(0.8, 41.5), "size": Vector2(9.0, 41.0), "turn": 0.0, "level": 0.0, "trodden": 0.5, "cut": 1.6, "fill": 1.2},
 			# the pagoda's court; and the tavern's yard, the ledge its upper house is on, and the one over the water
-			{"add": "flat", "at": Vector2(19.6, -21.4), "size": Vector2(9.6, 12.4), "turn": 0.0, "level": CRAG_TOP, "trodden": 0.3, "cut": 5.0, "fill": 6.0, "turn_at": 44},
-			{"add": "flat", "at": Vector2(27.2, -4.4), "size": Vector2(9.0, 4.4), "turn": -0.26, "level": YARD - 0.6, "trodden": 0.0, "cut": 5.0, "fill": 3.0, "turn_at": 44},
-			{"add": "flat", "at": Vector2(25.4, -10.9), "size": Vector2(10.4, 6.4), "turn": -0.26, "level": YARD, "trodden": 0.6, "cut": 5.0, "fill": 3.0, "turn_at": 45},
-			{"add": "flat", "at": Vector2(20.7, -7.3), "size": Vector2(4.4, 4.6), "turn": -0.26, "level": YARD, "trodden": 0.6, "cut": 5.0, "fill": 3.0, "turn_at": 45},
-			{"add": "flat", "at": Vector2(33.4, -12.8), "size": Vector2(6.0, 6.6), "turn": -0.12, "level": BENCH, "trodden": 0.4, "cut": 5.0, "fill": 8.0, "turn_at": 46},
-			{"add": "flat", "at": Vector2(39.0, 6.4), "size": Vector2(5.0, 4.4), "turn": 0.35, "level": LEDGE, "trodden": 0.4, "cut": 4.0, "fill": 6.0, "turn_at": 47},
+			{"add": "flat", "at": Vector2(19.6, -21.4), "size": Vector2(9.6, 12.4), "turn": 0.0, "level": CRAG_TOP, "trodden": 0.3, "cut": 5.0, "fill": 6.0, "turn_at": 31},
+			{"add": "flat", "at": Vector2(27.2, -4.4), "size": Vector2(9.0, 4.4), "turn": -0.26, "level": YARD - 0.6, "trodden": 0.0, "cut": 5.0, "fill": 3.0, "turn_at": 31},
+			{"add": "flat", "at": Vector2(25.4, -10.9), "size": Vector2(10.4, 6.4), "turn": -0.26, "level": YARD, "trodden": 0.6, "cut": 5.0, "fill": 3.0, "turn_at": 32},
+			{"add": "flat", "at": Vector2(20.7, -7.3), "size": Vector2(4.4, 4.6), "turn": -0.26, "level": YARD, "trodden": 0.6, "cut": 5.0, "fill": 3.0, "turn_at": 32},
+			{"add": "flat", "at": Vector2(33.4, -12.8), "size": Vector2(6.0, 6.6), "turn": -0.12, "level": BENCH, "trodden": 0.4, "cut": 5.0, "fill": 8.0, "turn_at": 33},
+			{"add": "flat", "at": Vector2(39.0, 6.4), "size": Vector2(5.0, 4.4), "turn": 0.35, "level": LEDGE, "trodden": 0.4, "cut": 4.0, "fill": 6.0, "turn_at": 34},
+			# the frozen pond, behind the top houses, and the track that finds it
+			{"add": "flat", "at": Vector2(-31.4, 58.6), "size": Vector2(9.0, 7.6), "turn": 0.3, "level": 5.55, "trodden": 0.15, "cut": 2.0, "fill": 1.2},
+			{"add": "road", "kind": "track", "through": [Vector2(-26.2, 45.4), Vector2(-29.6, 46.5), Vector2(-33.6, 49.6), Vector2(-33.0, 54.4)], "find": false, "wide": 2.2, "edge": "", "beside": false, "steep": 0.3},
 			# in from the pass, by the West Gate
 			{"add": "road", "through": [Vector2(-24.5, 2.6), Vector2(-21.0, 1.8), Vector2(-16.5, 1.4), Vector2(-11.5, 1.0)], "find": false, "wide": 4.6, "edge": "", "beside": false, "steep": 0.2},
 			# the big steps up to the terrace
 			{"add": "road", "kind": "stairs", "through": [Vector2(0.0, -11.0), Vector2(0.6, -14.5), Vector2(-1.4, -18.6), Vector2(1.2, -22.4), Vector2(0.4, -26.4)], "find": false, "wide": 5.0, "edge": "", "beside": {"lamps": 7.0, "rail": false, "flags": 1, "shrines": 0, "cairns": 1, "banks": 1}, "ends": [0.0, 2.38], "steep": 0.4},
 			# up to the tavern, and from there along the river
-			{"add": "road", "through": [Vector2(11.5, -2.6), Vector2(15.4, -3.0), Vector2(19.6, -4.2), Vector2(22.6, -5.0)], "find": false, "wide": 3.6, "edge": "", "beside": {"lamps": 9.0, "rail": false, "flags": 0, "shrines": 0, "cairns": 0, "banks": 1}, "ends": [0.05, YARD], "steep": 0.36},
-			{"add": "road", "kind": "track", "through": [Vector2(21.4, -4.6), Vector2(20.8, 1.4), Vector2(22.6, 7.0), Vector2(25.6, 15.0), Vector2(26.6, 22.0), Vector2(26.4, 26.4)], "find": false, "wide": 2.6, "edge": "", "beside": {"lamps": 0, "rail": false, "flags": 0, "shrines": 0, "cairns": 1, "banks": 1}, "bridge": "wood", "steep": 0.3},
+			{"add": "road", "through": [Vector2(11.5, -2.6), Vector2(15.2, -3.0), Vector2(18.4, -4.6), Vector2(20.4, -7.0)], "find": false, "wide": 3.6, "edge": "", "beside": {"lamps": 9.0, "rail": false, "flags": 0, "shrines": 0, "cairns": 0, "banks": 1}, "ends": [0.05, YARD], "steep": 0.42},
+			{"add": "road", "kind": "track", "through": [Vector2(17.6, -3.9), Vector2(20.2, -2.2), Vector2(20.8, 1.4), Vector2(22.6, 7.0), Vector2(25.6, 15.0), Vector2(26.6, 22.0), Vector2(26.4, 26.4)], "find": false, "wide": 2.6, "edge": "", "beside": {"lamps": 0, "rail": false, "flags": 0, "shrines": 0, "cairns": 1, "banks": 1}, "bridge": "wood", "ends": [null, 2.34], "steep": 0.3},
 			# the pagoda's stairs
-			{"add": "road", "kind": "stairs", "through": [Vector2(16.8, -3.6), Vector2(14.6, -7.6), Vector2(12.6, -12.4), Vector2(12.8, -17.2), Vector2(15.4, -19.4)], "find": false, "wide": 2.6, "edge": "", "beside": {"lamps": 6.0, "rail": true, "flags": 1, "shrines": 0, "cairns": 0, "banks": 1}, "ends": [0.75, CRAG_TOP], "steep": 0.66},
+			{"add": "road", "kind": "stairs", "through": [Vector2(16.8, -3.6), Vector2(14.6, -7.6), Vector2(12.6, -12.4), Vector2(12.8, -17.2), Vector2(15.4, -19.4)], "find": false, "wide": 2.6, "edge": "", "beside": {"lamps": 6.0, "rail": true, "flags": 1, "shrines": 0, "cairns": 0, "banks": 1}, "ends": [null, CRAG_TOP], "steep": 0.66},
 			# east, over the river to the terraces; and a second way over lower down
-			{"add": "road", "through": [Vector2(5.0, 27.0), Vector2(11.0, 26.8), Vector2(18.0, 27.2), Vector2(26.0, 26.6), Vector2(34.2, 26.4), Vector2(43.0, 26.6)], "find": false, "wide": 3.4, "edge": "", "beside": {"lamps": 11.0, "rail": false, "flags": 0, "shrines": 0, "cairns": 0, "banks": 1}, "bridge": "stone", "ends": [0.0, 3.02], "steep": 0.26},
-			{"add": "road", "kind": "track", "through": [Vector2(7.0, 57.4), Vector2(15.0, 56.2), Vector2(22.0, 53.6), Vector2(31.6, 50.6), Vector2(38.4, 48.8), Vector2(41.0, 47.0)], "find": false, "wide": 2.8, "edge": "", "beside": {"lamps": 0, "rail": false, "flags": 1, "shrines": 0, "cairns": 1, "banks": 1}, "bridge": "wood", "steep": 0.32},
+			{"add": "road", "through": [Vector2(5.0, 27.0), Vector2(11.0, 26.8), Vector2(18.0, 27.2), Vector2(26.0, 26.6), Vector2(34.2, 26.4), Vector2(39.4, 26.6)], "find": false, "wide": 3.4, "edge": "", "beside": {"lamps": 11.0, "rail": false, "flags": 0, "shrines": 0, "cairns": 0, "banks": 1}, "bridge": "stone", "ends": [0.0, 2.98], "steep": 0.26},
+			{"add": "road", "kind": "track", "through": [Vector2(7.0, 57.4), Vector2(15.0, 56.2), Vector2(22.0, 53.6), Vector2(31.6, 50.6), Vector2(37.6, 48.6), Vector2(39.6, 46.8)], "find": false, "wide": 2.8, "edge": "", "beside": {"lamps": 0, "rail": false, "flags": 1, "shrines": 0, "cairns": 1, "banks": 1}, "bridge": "wood", "ends": [0.0, 4.1], "steep": 0.36},
 			# the hill: up by the stairs, along, and down again to the West Gate
 			{"add": "road", "kind": "stairs", "through": [Vector2(-7.4, 28.0), Vector2(-12.4, 28.0), Vector2(-17.4, 28.2), Vector2(-21.4, 29.2), Vector2(-24.6, 28.6)], "find": false, "wide": 2.8, "edge": "", "beside": {"lamps": 7.0, "rail": false, "flags": 0, "shrines": 0, "cairns": 0, "banks": 1}, "bridge": "stone", "ends": [0.0, HILL[1]], "steep": 0.6},
 			{"add": "road", "kind": "track", "through": [Vector2(-25.4, 46.0), Vector2(-26.0, 38.0), Vector2(-25.4, 29.0), Vector2(-26.4, 21.0), Vector2(-25.0, 14.0), Vector2(-21.6, 8.0), Vector2(-19.4, 3.0)], "find": false, "wide": 3.0, "edge": "", "beside": {"lamps": 10.0, "rail": false, "flags": 1, "shrines": 1, "cairns": 0, "banks": 1}, "ends": [HILL[1], -0.35], "steep": 0.34},
@@ -68,6 +71,8 @@ static func land():
 
 
 static func ground_y(x: float, z: float) -> float: return land().height(x, z)
+
+
 ## How high the water is, by the nearest bit of river or stream.
 static func water_y(at: Vector2) -> float:
 	var near := INF; var y := 0.0
@@ -132,6 +137,6 @@ static func _meets(p: Vector2) -> Vector2:
 	var far := rim(p); var share := 1.0 - smoothstep(3.1, 6.2, far)
 	if share <= 0.0: return Vector2.ZERO
 	var next: float = old.call(p.x, p.y)
-	if p.y < -20.0 and absf(p.x) < 14.4: next = lerpf(next, 2.36, smoothstep(14.4, 13.6, absf(p.x)))          # (the terrace's paving, and the farm's: they're laid on top of the old ground)
-	if p.x > 36.0 and p.y > 20.0 and p.y < 45.0: next = 2.96
+	if p.y < -20.0 and absf(p.x) < 15.6: next = lerpf(next, 2.36, smoothstep(15.6, 14.3, absf(p.x)))          # (the terrace's paving, and the farm's: they're laid on top of the old ground)
+	if p.x > 36.0: next = lerpf(next, 2.96, smoothstep(21.3, 22.4, p.y) * smoothstep(44.4, 43.3, p.y))
 	return Vector2(next + lerpf(-0.7, 0.04, smoothstep(0.0, 1.8, far)), share)

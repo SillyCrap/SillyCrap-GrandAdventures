@@ -23,6 +23,7 @@ var summit: Summit
 var boulder: Boulder
 var houses: Array[Node3D] = []
 var snow_ground: SnowGround
+var town: Node3D                     # Lantern Town (scripts/world/lantern_place.gd)
 var sky: SkyLanterns
 var flock: Flock
 var town_ext: TownExt
@@ -88,10 +89,8 @@ func build() -> MountainLevel:
 		AABB(Vector3(GoatShrine.LIFT.x - 2.2, -2.0, GoatShrine.LIFT.z - 2.2), Vector3(4.4, GoatShrine.TOP.y + 6.0, 4.4))]     # (the goats' lift)
 	snow_ground = SnowGround.new()
 	add_child(snow_ground)
-	# A: the town plaza and the steps up
-	ground(Vector3(-18, 0, -14), Vector3(18, 0, 16))
-	ground(Vector3(-10, 0.8, -20), Vector3(10, 0.8, -14))
-	ground(Vector3(-10, 1.6, -26), Vector3(10, 1.6, -20))
+	# A: Lantern Town. Its land's its own (scripts/world/lantern_land.gd), set into the old: this is only how high that is, for it to meet.
+	for f in [[-18.0, -14.0, 18.0, 16.0, 0.0], [-10.0, -20.0, 10.0, -14.0, 0.8], [-10.0, -26.0, 10.0, -20.0, 1.6], [-14.0, 16.0, 14.0, 62.0, 0.0]]: floors.append(f)
 	ground(Vector3(-14, TERRACE_TOP, CLIFF_Z), Vector3(14, TERRACE_TOP, -26))
 	# (no walls round the town any more: the land rises into hills, see Terrain)
 	side_walls(-18.0, 18.0, CLIFF_Z, -26.0, 14.0)
@@ -138,22 +137,17 @@ func build() -> MountainLevel:
 		var c := Campfire.new().build(at)
 		add_child(c)
 		campfires.append(c)
-	for p in [Vector3(-8.5, 1.2, 6.0), Vector3(12, 1.2, -6), Vector3(0, 2.4, -22), Vector3(-11, 3.8, -32),
+	for old in [[Vector3(-7.0, 0.6, 7.6), "pot:-850:600"], [Vector3(8.2, 0.6, -8.2), "pot:1200:-600"], [Vector3(3.1, 2.6, -21.4), "pot:0:-2200"]]: add_child(HoneyPot.new().build(old[0], old[1]))      # (moved with the town; the save knows them by where they used to be)
+	for p in [Vector3(-11, 3.8, -32),
 			Vector3(-3, SHELF_TOP - 2.0, CLIFF_Z + 1.0), Vector3(-4, 9.6, -66), Vector3(10, 9.6, -56),
 			Vector3(9, 9.6, -108), Vector3(-2.5, 9.2, CHASM_Z1 - 2.5),
 			Vector3(-9, 9.6, -132), Vector3(0, 11.0, -155), Vector3(-8, 14.3, -184)]:
-		if p == Vector3(0,2.4,-22):
-			# Keep the original collectible/save key, but free the new central stair approach.
-			add_child(HoneyPot.new().build(Vector3(2.15,2.4,-22.0),"pot:0:-2200"))
-		else:
-			add_child(HoneyPot.new().build(p))
+		add_child(HoneyPot.new().build(p))
 	# Keep the reward after the ice, but not in the only straight walking lane.
 	# Its original positional key keeps prior collection state valid.
 	add_child(HoneyPot.new().build(Vector3(-2.05, 10.6, -94), "pot:0:-9400"))
 
-	_town()
-	preload("res://scripts/lantern_commons_ascent.gd").install(self,snow_ground)
-	town_ext = TownExt.new()                                       # the lower street, the valley city, cliff temples
+	town_ext = TownExt.new()                                       # the valley city, cliff temples, the sky
 	add_child(town_ext)
 	town_ext.build(self)
 	_walkways()
@@ -161,6 +155,7 @@ func build() -> MountainLevel:
 	Ridge.lay_ridge(self)                                               # and on up the east ridge to Cloud Dock
 	terrain = Terrain.new().build(floors)                          # the land all round: hills, cliffs, forests
 	add_child(terrain)
+	_town()
 	preload("res://scripts/summit_shoulder_powder.gd").install(self,terrain)
 	add_child(preload("res://scripts/glacier_tarn.gd").new().build(terrain))
 	preload("res://scripts/glacier_parallax.gd").install(self,true,[],true)
@@ -170,8 +165,6 @@ func build() -> MountainLevel:
 	add_child(river)
 	terraces = Terraces.new().build(self)
 	add_child(terraces)
-	if not river.bridges.is_empty():
-		preload("res://scripts/east_terrace_bridge_tread.gd").install(terraces,river.bridges[0] as StaticBody3D)
 	var visible_water := preload("res://scripts/terrace_meltwater_readable.gd").new()
 	add_child(visible_water)
 	visible_water.install(self)
@@ -435,134 +428,16 @@ func wall(a: Vector3, b: Vector3) -> void:
 	add_child(sb)
 
 
+## Lantern Town: scripts/world/lantern_place.gd.
 func _town() -> void:
-	var lantern_mat := Mats.lantern_paper()
-	# houses round the plaza: [position, which way the front faces (yaw), storeys]
-	var profiles := ["Inn","Cookshop","Lodge","Teahouse","Granary","Teahouse","Lodge"]
-	var facade := 0
-	# Working homes higher on the perimeter, commercial plaza unchanged.
-	# Small yaw differences follow the foothill rather than a single wall grid.
-	for h in [[Vector3(-15.25, 0.70, 10.1), 1.36, 2], [Vector3(-14.2, 0, 1.1), 1.79, 1],
-			[Vector3(-15.40, 1.06, -8.2), 1.74, 2], [Vector3(15.1, 0.27, 10.2), -1.49, 1],
-			[Vector3(15.2, 0.55, 0.45), -1.73, 2], [Vector3(-6.8, 0, 13.15), 3.01, 1],
-			[Vector3(6.72, 0, 13.0), 3.29, 2]]:
-		var is_tavern := facade==0
-		var house: Node3D = preload("res://scripts/casey_tumbledown_tavern.gd").build_tavern() if is_tavern else TownExt.market_house(6.0,profiles[facade],h[2]==2)
-		facade += 1
-		house.position = h[0]; house.rotation.y = h[1]
-		if is_tavern:
-			house.position.y = .0
-			house.clear_shelter(snow_ground)
-		add_child(house)
-		houses.append(house)
-		if house.position.y > 0.0:
-			_seat_town_house(house)
-		var ridge_y: float = house.get_meta("roof_ridge")
-		house.add_child(WindFx.ridge(Vector3(-2.6, ridge_y, 0), Vector3(2.6, ridge_y, 0)))
-	var tower := Architecture.pagoda(4.6, 5)                      # the landmark in the corner of the plaza
-	tower.position = Vector3(14.2, 0, -8.5)
-	add_child(tower)
-	var gate := Architecture.paifang(11.0, 5.8)                   # the gateway at the foot of the steps
-	gate.position = Vector3(0, 0, -12.5)
-	add_child(gate)
-	# lanterns: strung across the plaza, and hanging under the eaves (swinging in the wind)
-	var lines := preload("res://scripts/visual/painted_mesh.gd").new()
-	const HEMP := Color("#4b2b1c")
-	for row in [[Vector3(-11, 5.6, 9), Vector3(11, 5.6, 9)], [Vector3(-11, 5.6, -3), Vector3(11, 5.6, -3)]]:
-		var a: Vector3 = row[0]; var b: Vector3 = row[1]
-		# Tie each catenary to a mast on the nearest existing roof.
-		var left: Node3D = houses[0] if a.z > 0 else houses[2]
-		var right: Node3D = houses[3] if a.z > 0 else houses[4]
-		for house: Node3D in [left,right]:
-			var p := house.position + Vector3.UP * float(house.get_meta("roof_ridge"))
-			var end := Vector3(p.x,maxf(p.y+.3,5.85),p.z)
-			lines.beam(p-Vector3.UP*.3,end+Vector3.UP*.15,.14,.14,HEMP)
-			lines.beam(end,a if house == left else b,.041,.041,HEMP)
-		var prev := a
-		for k in 6:
-			var t := (k + 0.5) / 6.0
-			var at := a.lerp(b, t) - Vector3(0, sin(t * PI) * 0.8, 0)
-			lines.beam(prev,at,.041,.041,HEMP)
-			prev = at
-			var lighting:=HangingLantern.new().build(at,randf_range(.3,.7),k==2)
-			if lighting.lamp:
-				lighting.lamp.light_color=Color("#ffc58c")
-				preload("res://scripts/visual/dusk_spill.gd").tag(lighting.lamp,.94,2.6,6.65)
-			add_child(lighting)
-		lines.beam(prev,b,.041,.041,HEMP)
-	lines.install(self,"PlazaLanternLines")
-	for hs in houses:
-		var eave: Vector3 = hs.get_meta("eave_anchor")
-		for sx in [-2.34, 2.34]:
-			add_child(HangingLantern.new().build(hs.transform * (eave+Vector3.RIGHT*sx), 0.35))
-	sky = SkyLanterns.new().build(Vector3(0, 0, 2)).with_near_spill()                # paper lanterns drifting up and away
-	add_child(sky)
-	var hit_spots: Array = []                                       # what a stray bird might fly into
-	for hs in houses:
-		hit_spots.append(hs.transform * Vector3(randf_range(-2, 2), 2.0, 2.3))     # a wall
-		hit_spots.append(hs.transform * Vector3(randf_range(-2, 2), 3.6, 2.6))     # the eaves
-	hit_spots.append(Vector3(14.2, 6.0, -6.0))                                     # the pagoda
-	hit_spots.append(Vector3(0, 5.2, -12.4))                                       # the gate
-	for n in get_children():
-		if n is HangingLantern:
-			hit_spots.append(n.global_position if n.is_inside_tree() else n.position + Vector3(0, -0.9, 0))
-	flock = Flock.new().build(Vector3(0, 0, 0), hit_spots)
-	add_child(flock)
-	# washing lines between the houses, the clothes flapping in the wind
-	add_child(Laundry.new().build(Vector3(-10.4, 2.7, 7.6), Vector3(-10.4, 2.7, 3.4), 4))
-	add_child(Laundry.new().build(Vector3(10.4, 2.7, 7.4), Vector3(10.4, 2.7, 3.6), 3))
-	# a bronze incense burner by the pagoda
-	var censer := StaticBody3D.new(); censer.position = Vector3(9.0, 0, -6.0)
-	var bowl := MeshInstance3D.new(); var bm := CylinderMesh.new(); bm.top_radius = 0.55; bm.bottom_radius = 0.4; bm.height = 0.6
-	bm.material = Mats.gold(); bowl.mesh = bm; bowl.position.y = 0.75
-	censer.add_child(bowl)
-	for k in 3:
-		var leg := MeshInstance3D.new(); var lm := CylinderMesh.new(); lm.top_radius = 0.06; lm.bottom_radius = 0.08; lm.height = 0.5
-		lm.material = Mats.gold(); leg.mesh = lm
-		leg.position = Vector3(cos(k * TAU / 3) * 0.35, 0.25, sin(k * TAU / 3) * 0.35)
-		censer.add_child(leg)
-	var ccs := CollisionShape3D.new(); var cyl := CylinderShape3D.new(); cyl.radius = 0.55; cyl.height = 1.1
-	ccs.shape = cyl; ccs.position.y = 0.55
-	censer.add_child(ccs)
-	for k in 3:
-		censer.add_child(Smoke.new().build(Vector3(randf_range(-0.2, 0.2), 1.1, randf_range(-0.2, 0.2)), "incense"))
-	add_child(censer)
-	for at in [Vector3(0, 4.0, 6), Vector3(0, 4.0, -6)]:
-		var lt := OmniLight3D.new(); lt.light_color = Color(1, 0.45, 0.25); lt.omni_range = 12; lt.light_energy = 1.0
-		lt.position = at
-		add_child(lt)
-
-
-## Seat each skewed shop on solid, embedded masonry, not visual stilts
-## hanging over the plaza. The little outer ledge doesn't alter shop NPCs.
-func _seat_town_house(house: Node3D) -> void:
-	var height:float=house.position.y
-	var base := StaticBody3D.new()
-	base.name="PlazaHouseMasonry"
-	var size:=Vector3(6.91,height+.68,5.12)
-	var centre:=Vector3(0,-size.y*.5,.02)
-	Architecture._box(base,size,centre,Mats.town_footing())
-	var cs:=CollisionShape3D.new()
-	var shape:=BoxShape3D.new();shape.size=size
-	cs.shape=shape;cs.position=centre
-	base.add_child(cs)
-	# A sill under the upper wall and individual buttress ends read from street level.
-	Architecture._box(base,Vector3(6.95,.19,.24),Vector3(0,-.22,2.58),Mats.town_footing())
-	for x in [-2.82, 2.62]:
-		Architecture._box(base,Vector3(.33,height+.09,.23),Vector3(x,-height*.52,2.62),Mats.town_footing())
-	house.add_child(base)
+	town = preload("res://scripts/world/lantern_place.gd").new().build(self); add_child(town)
+	houses.assign(town.houses()); sky = town.sky; flock = town.flock
 
 
 ## The walkways people keep swept: across the plaza, up the steps and along the main way up the mountain.
 func _walkways() -> void:
 	var g := snow_ground
-	g.walkway([Vector3(0, 0, 14), Vector3(0, 0, 4), Vector3(0, 0, -12), Vector3(0, 0.8, -17), Vector3(0, 1.6, -23), Vector3(0, TERRACE_TOP, -30)], 2.6)
-	g.walkway([Vector3(-11, 0, 5), Vector3(11, 0, 5)], 2.2)
-	# The actual western exit skirts the solid market counter and lodge.
-	# Sweep only the snow along the verified public alley; terrain grade
-	# then continues the route across the plaza's outer lip.
-	g.walkway([Vector3(-8.8,0,6.75),Vector3(-13.4,0,6.75),Vector3(-15.8,0,5.65),Vector3(-17.6,0,5.35),Vector3(-18.5,0,5.50)],1.35)
-	g.walkway([Vector3(-11, 0, -4), Vector3(0, 0, -4), Vector3(9, 0, -6)], 2.0)
+	g.walkway([Vector3(0.4, TERRACE_TOP, -26.6), Vector3(0, TERRACE_TOP, -30)], 2.6)
 	g.walkway([Vector3(0, TERRACE_TOP, -30), Vector3(7, TERRACE_TOP, -37), Vector3(11, TERRACE_TOP, -41.5)], 2.0)   # to the rock path
 	g.walkway([Vector3(-8, SHELF_TOP, -47), Vector3(-2, SHELF_TOP, -54), Vector3(0, SHELF_TOP, -64), Vector3(0, SHELF_TOP, CANYON_Z0)], 2.2)
 	g.walkway([Vector3(0, SHELF_TOP, CANYON_Z0), Vector3(0, SHELF_TOP, CANYON_Z1), Vector3(0, SHELF_TOP, CHASM_Z0 + 1)], 2.0)
@@ -592,8 +467,6 @@ func _trees(summit_detail := true) -> void:
 			if side < 0 and z > CLIFF_Z and z < -24:
 				continue                                         # (the mountain path climbs the terrace's west wall)
 			spots.append(at)
-	for at in [Vector3(-16, 0, -11), Vector3(16, 0, -11), Vector3(-16.5, 0, 15), Vector3(16.5, 0, 15)]:   # the plaza corners
-		spots.append(at)
 	for at in spots:
 		add_child(PineTree.new().build(at, rng.randf_range(3.0, 5.5), pine, snow_mat, summit_detail and at.z < -165.5 and at.z > -190. and absf(at.y-SUMMIT.y)<.01))
 
@@ -622,15 +495,11 @@ func _details() -> void:
 		k += 1
 	# loose rocks about the plateau and the far side (solid: walk round or jump them)
 	for p in [Vector3(-6, SHELF_TOP, -52), Vector3(9, SHELF_TOP, -64), Vector3(-9, SHELF_TOP, -108), Vector3(8, SHELF_TOP, -146),
-			Vector3(-7, SUMMIT.y, -172), Vector3(10, 0, 6), Vector3(-10, TERRACE_TOP, -38)]:
+			Vector3(-7, SUMMIT.y, -172), Vector3(-10, TERRACE_TOP, -38)]:
 		Decor.rock(self, p, rng.randf_range(1.0, 1.6), rock_mat, snow_mat, k)
 		k += 1
-	# icicles: under the arch over the ice, and along the house roofs
+	# icicles: under the arch over the ice
 	Decor.icicles(self, Vector3(-3, SHELF_TOP + 2.8, ICE_Z + 1.0), Vector3(3, SHELF_TOP + 2.8, ICE_Z + 1.0), ice_mat, rng)
-	for h in houses:
-		var a: Vector3 = h.transform * Vector3(-3.5, 3.35, 3.05)
-		var b: Vector3 = h.transform * Vector3(3.5, 3.35, 3.05)
-		Decor.icicles(self, a, b, ice_mat, rng)
 	# fences along the chasm's lip (the middle left open for the bridge and the glide)
 	Decor.fence(self, Vector3(-11.5, SHELF_TOP, CHASM_Z0 + 0.4), Vector3(BRIDGE_X - 2.0, SHELF_TOP, CHASM_Z0 + 0.4), wood_mat)
 	Decor.fence(self, Vector3(BRIDGE_X + 2.0, SHELF_TOP, CHASM_Z0 + 0.4), Vector3(-3.0, SHELF_TOP, CHASM_Z0 + 0.4), wood_mat)

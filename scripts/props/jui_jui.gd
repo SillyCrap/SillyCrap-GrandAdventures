@@ -4,8 +4,8 @@ class_name JuiGrove
 ## he comes at you with his stick. Now and then a gust shakes a berry loose and the wind carries it off;
 ## where it lands, it lies (see PowerUp). Most jui jui are just berries. A bad jui jui does things to you.
 
-const SPOTS := [Vector2(-16, 30), Vector2(15, 44), Vector2(-24, 22), Vector2(24, 52), Vector2(-28, 12),
-	Vector2(9, -26), Vector2(-15, 50)]
+const SPOTS := [Vector2(24.4, 38.0), Vector2(18.4, 32.0), Vector2(-26.0, 47.6), Vector2(20.0, 51.8), Vector2(-36.6, 50.0),
+	Vector2(-6.6, -24.0), Vector2(-27.0, 60.8)]
 const HEIGHT := 1.7                 # a bush, this tall
 const GUARD := 4.5                  # come this close to one and the herder's after you
 

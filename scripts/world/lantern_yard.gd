@@ -10,17 +10,17 @@ const PLACE := {"snow": 0.55, "cold": 0.6, "green": 0.30, "wet": 0.12, "mud": 0.
 
 ## trade, where, which way whoever's buying stands (degrees), the board. Folk with a stall of their own (folk.gd) find it by its name: seller("honey").
 const STALLS := {
-	"honey": ["honey", Vector2(-9.4, 5.6), 92.0, "HONEY, HOT"], "noodles": ["noodles", Vector2(10.3, -3.9), 300.0, "NOODLES"], "insult": ["general", Vector2(8.9, 9.2), 232.0, "INSULTS, FRESH DAILY"],
+	"honey": ["honey", Vector2(-9.4, 5.6), 92.0, "HONEY, HOT"], "noodles": ["noodles", Vector2(10.4, -5.5), 306.0, "NOODLES"], "insult": ["general", Vector2(8.9, 9.2), 232.0, "INSULTS, FRESH DAILY"],
 	"milk": ["tea", Vector2(6.9, 33.4), 268.0, "WARM MILK"], "song": ["general", Vector2(7.0, 43.0), 274.0, "SONGS, SOME GOOD"], "gloves": ["cloth", Vector2(-5.7, 31.0), 88.0, "GLOVES"],
 	"greens": ["greens", Vector2(-6.6, 10.4), 152.0, "COLD GREENS"], "cloth": ["cloth", Vector2(4.8, 12.0), 172.0, "WARM THINGS"], "tea": ["tea", Vector2(6.6, 24.4), 268.0, "ONE FOR THE ROAD"], "bits": ["general", Vector2(6.9, 51.4), 262.0, "BITS"],
 }
 ## slot, which, where, which way, how big
 const THINGS := [
-	["yard", "pull_cart", Vector2(10.6, 6.0), 40.0], ["street", "pull_cart", Vector2(-7.2, 9.6), 210.0], ["street", "umbrella_hats", Vector2(-5.0, -9.6), 30.0], ["street", "bun_steamer", Vector2(2.6, -10.0), 0.0], ["street", "vending", Vector2(8.6, 18.9), 300.0],
+	["yard", "pull_cart", Vector2(10.6, 6.0), 40.0], ["street", "pull_cart", Vector2(-7.2, 9.6), 210.0], ["street", "umbrella_hats", Vector2(-5.0, -9.6), 30.0], ["street", "bun_steamer", Vector2(2.6, -10.0), 0.0], ["street", "vending", Vector2(10.6, 26.3), 282.0],
 	["street", "mahjong", Vector2(7.2, 37.8), 20.0], ["street", "vending", Vector2(8.2, 47.6 - 8.6), 270.0], ["street", "koi_jar", Vector2(-13.0, 31.2), 0.0],
 	["yard", "barrels", Vector2(-10.6, 13.0), 0.0], ["yard", "crates", Vector2(9.8, 30.0), 12.0], ["yard", "firewood", Vector2(-13.4, 48.9), 90.0], ["yard", "bottle_crates", Vector2(-12.4, 14.6), 30.0], ["yard", "jars", Vector2(8.4, 55.6), 0.0], ["yard", "barrels", Vector2(-13.4, 40.0), 0.0],
 	["street", "incense", Vector2(16.9, -21.8), 90.0], ["street", "drum", Vector2(17.6, -26.2), 40.0], ["backyard", "beehives", Vector2(-24.0, 37.0), 270.0], ["backyard", "hot_tub", Vector2(-24.2, 47.6), 0.0], ["backyard", "scratching_post", Vector2(-24.0, 25.6), 0.0],
-	["yard", "barrels", Vector2(20.9, -8.6), 20.0], ["yard", "bottle_crates", Vector2(19.6, -9.0), 80.0], ["street", "trough", Vector2(19.2, -6.8), 75.0], ["yard", "firewood", Vector2(37.9, 7.9), 40.0],
+	["yard", "barrels", Vector2(20.9, -8.6), 20.0], ["yard", "bottle_crates", Vector2(19.6, -9.0), 80.0], ["street", "trough", Vector2(-4.6, 11.0), 0.0], ["yard", "firewood", Vector2(37.9, 7.9), 40.0],
 ]
 const LANTERNS := [Vector2(-3.4, 13.9), Vector2(3.5, 14.0), Vector2(-3.5, 23.0), Vector2(3.8, 23.0), Vector2(16.6, -17.4), Vector2(21.6, -16.8), Vector2(-5.2, 59.6), Vector2(6.6, 59.4)]
 const EDGE := [Vector2(-7.4, 58.6), Vector2(-5.0, 60.6), Vector2(-1.6, 61.6), Vector2(2.4, 61.6), Vector2(5.8, 60.8), Vector2(8.6, 58.8)]
@@ -46,6 +46,8 @@ static func build(parent: Node3D, ground: Callable, made: Dictionary) -> void:
 	_court(all, on); _lookout(all, on)
 	var row: Array[Node3D] = []; for k in ["LanternInn", "NoodleHouse", "BoozeShop", "DumplingShop", "MilkBar", "MusicShop", "HatShop", "WeedShop", "GloveShop", "CanalHouse", "LanternMaker", "WestGate"]: if made.has(k): row.append(made[k])
 	JOINS.join(all, row, {"seed": 5, "bridges": 0.0, "strings": 1.0, "reach": 21.0, "what": ["lanterns", "lanterns", "lanterns", "flags"]})
+	row = []; for k in ["HillHouse1", "HillTeahouse", "HillHouse2", "HillHouse3"]: if made.has(k): row.append(made[k])
+	JOINS.join(all, row, {"seed": 8, "bridges": 0.0, "strings": 1.0, "reach": 16.0, "what": ["washing", "prayer_flags", "washing"]})
 
 
 ## Where whoever keeps that stall stands, and which way they look.

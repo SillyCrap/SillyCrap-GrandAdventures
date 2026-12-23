@@ -38,6 +38,13 @@ bridge over water and drops and a tunnel where the hill is in the way, and has s
 only reach by doubling back is left out, and it says so. Beside it (`wayside.gd`) go lantern posts, a chain along the drop with ribbons and
 padlocks, prayer flags, a shrine, piled stones, a broken line of kerb stones (`"kerb": 0.5`, 0 for none), and steps where it is steep:
 `{"beside": {"lamps": 26.0, "shrines": 1}}`, or `false`. The steps are real blocks, climbed one by one (`step_up.gd`), never over 0.34 m.
+**Telling a river how high to be.** Left alone it finds its own way down. `"levels": [[Vector2(45, -6), 18.6], [Vector2(44, -5.7), 2.5], [Vector2(31, 1), -0.5]]`
+sets the water's height from each of those points on, until the next: a drop between two of them is a fall, so a pool, a mill race or a canal comes out where
+the town needs it.
+
+**Bridges belong to the road.** They are laid with real slabs or boards, a few more of which run on past each end and thin out, and snow blows in over the join:
+no straight line where one stops and the other starts. Nothing grows on a deck.
+
 In the cold, rivers carry broken sheets of ice (`ice_sheets.gd`: solid, they tip under whoever's on them, and break; `"sheets": 6` on the order sets how many),
 falls freeze from the sides in (one skin of ice over the edge, swelling over ledges, icicles under each), slow water skins over and a lake can be walked on (`ice.gd`). A cave cuts its way in, opens a
 mouth and makes sure there is hill on top; the hillside is cut right along the mouth (`Sheet.bore` in `skin.gd`), so rock and hill meet with no gap. A yard can have a building from the building maker put on it.

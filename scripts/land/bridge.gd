@@ -100,7 +100,7 @@ static func _onto(s, r: RandomNumberGenerator, ends: Array, half: float, finish:
 static func _walls(s, r, pts: PackedVector3Array, half: float, kind: String, p) -> void:
 	var i := 0
 	while i < pts.size() - 1:
-		var j := mini(i + 2, pts.size() - 1); var way := pts[j] - pts[i]; s.ramp(pts[i] - way.normalized() * 0.3 - Vector3.UP * 0.02, pts[j] + way.normalized() * 0.3 - Vector3.UP * 0.02, half * 2.0)
+		var j := mini(i + 2, pts.size() - 1); var way := (pts[j] - pts[i]).normalized(); s.ramp(pts[i] - way * (0.3 if i == 0 else 0.0) - Vector3.UP * 0.02, pts[j] + way * (0.3 if j == pts.size() - 1 else 0.0) - Vector3.UP * 0.02, half * 2.0)          # (they meet edge to edge: over the hump of a bridge, one that ran on past would be a kerb to trip over)
 		for e in [-1.0, 1.0]:
 			var a: Vector3 = pts[i] + _side(pts, i) * e * (half - 0.16); var b: Vector3 = pts[j] + _side(pts, j) * e * (half - 0.16)
 			if kind == "stone":

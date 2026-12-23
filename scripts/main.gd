@@ -109,8 +109,8 @@ var env: Environment
 var sun: DirectionalLight3D
 var day: DayCycle
 var gold_label: Label
-const GOLD_SPOTS := [Vector3(-12, 0, 6), Vector3(12, 0, -1), Vector3(-4, 0, -9), Vector3(3, 0, 12), Vector3(-15, 0, -3),
-	Vector3(15, 0, 9), Vector3(-6, 2.4, -34), Vector3(6, 2.4, -40), Vector3(0, 8.4, -55), Vector3(-9, 8.4, -64)]
+const GOLD_SPOTS := [Vector3(-9.2, 0.1, 2.2), Vector3(37.8, 7.4, 5.2), Vector3(-2.6, 0.1, -9.4), Vector3(0, 1.4, 18.2), Vector3(-29.4, 5.5, 26.2),
+	Vector3(17.6, 9.7, -17.4), Vector3(-6, 2.4, -34), Vector3(6, 2.4, -40), Vector3(0, 8.4, -55), Vector3(-9, 8.4, -64)]
 var pause: PauseMenu
 var exploration_map := ExplorationMap.new()
 var _chart_clock := 0.0
@@ -131,8 +131,8 @@ var force_touch := false           # (tests: show the touch controls without a t
 var loaded := false
 var powerups: Array = []
 const REGIONAL_POWER_UPS := preload("res://scripts/regional_power_ups.gd")
-const POWER_SPOTS := [Vector3(-7, 0, 1), Vector3(7, 0, 5), Vector3(2, 0, -9), Vector3(-11, 0, 11), Vector3(11.5, 0, -4),
-	Vector3(0, 2.4, -20), Vector3(4, 8.4, -60), Vector3(4, 8.4, -101)]
+const POWER_SPOTS := [Vector3(-7, 0, 0.2), Vector3(7.6, 0, 5), Vector3(3.6, 0, -8), Vector3(-9.6, 0, 8.6), Vector3(10.2, 0, -0.6),
+	Vector3(0.4, 1.8, -20), Vector3(4, 8.4, -60), Vector3(4, 8.4, -101)]
 
 
 ## The mountain, built and made cheap to draw. Not in the game yet: safe on any thread.
@@ -265,7 +265,7 @@ func _ready() -> void:
 		add_child(GoldNugget.new().build(at))
 	var spots: Array = POWER_SPOTS.duplicate()                       # jui jui: where the wind drops them
 	for b in level.jui.bushes:                                      # (and round the bushes, of course)
-		spots.append(b + Vector3(2.2, 0, 1.4))
+		var by: Vector3 = b + Vector3(2.2, 0, 1.4); by.y = level.terrain.ground_y(by.x, by.z); spots.append(by)
 	for i in spots.size():
 		var pu := PowerUp.new().build(spots[i], self)
 		add_child(pu)

@@ -72,6 +72,21 @@ static func pluck(hz: float, secs := 1.4) -> AudioStreamWAV:
 	return _cache[key]
 
 
+## A board that's been let go of at one end: a ruler on the edge of a desk. It slaps, wobbles, and quickens as it settles.
+static func twang(hz: float, secs := 0.75) -> AudioStreamWAV:
+	var key := "tw%d" % int(hz)
+	if _cache.has(key):
+		return _cache[key]
+	var n := int(RATE * secs); var d := PackedFloat32Array(); d.resize(n); var turn := 0.0
+	for i in n:
+		var t := float(i) / RATE; var k := t / secs; var f := hz * (1.0 + 0.55 * k * k); turn += TAU * f / RATE
+		var s := sin(turn); var slap := s * absf(s) * 0.55 + 0.30 * sin(turn * 2.0 + 0.4) + 0.16 * sin(turn * 5.0) * exp(-t * 9.0)
+		slap *= 0.62 + 0.38 * sin(TAU * (9.0 + 9.0 * k) * t); slap += (randf() * 2.0 - 1.0) * exp(-t * 90.0) * 0.5
+		d[i] = slap * 0.5 * exp(-t * 4.6) * minf(1.0, (secs - t) * 12.0)
+	_cache[key] = _wav(d)
+	return _cache[key]
+
+
 ## A bar of wood, hit with something soft: round, short, and a knock at the front of it.
 static func marimba(hz: float, secs := 1.1) -> AudioStreamWAV:
 	var key := "m%d" % int(hz)

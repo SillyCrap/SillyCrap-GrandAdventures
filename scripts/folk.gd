@@ -21,33 +21,32 @@ var _bear_gate_claim: SceneTreeTimer
 var pecks := 0
 var tagged := 0
 ## Loops round town that groups walk together.
+const LANTERN_YARD := preload("res://scripts/world/lantern_yard.gd")
 const PATHS := {
-	"plaza": [Vector3(-9, 0, 8), Vector3(-2, 0, 9.5), Vector3(9, 0, 8), Vector3(9.5, 0, 1), Vector3(9, 0, -5), Vector3(0, 0, -7), Vector3(-9, 0, -5), Vector3(-9.5, 0, 1)],
 	"terrace": [Vector3(-10, 2.4, -29), Vector3(-2, 2.4, -28.5), Vector3(5, 2.4, -30), Vector3(5, 2.4, -38), Vector3(-2, 2.4, -42), Vector3(-10, 2.4, -40)],
-	"sweep_plaza": [Vector3(0, 0, 10), Vector3(-9, 0, 8.5), Vector3(-10, 0, -6),
-		Vector3(0, 0, -8), Vector3(10, 0, -6), Vector3(9, 0, 8.5)],
-	"lanes": [Vector3(-11, 0, -6), Vector3(-11.2, 0, 9), Vector3(-3, 0, 11), Vector3(3, 0, 11), Vector3(11.2, 0, 9), Vector3(11, 0, -6), Vector3(0, 0, -9)],
+	"sweep_plaza": [Vector3(0, 0, 10.8), Vector3(-4.2, 0, 8), Vector3(-7.2, 0, 3.0), Vector3(-9.0, 0, -4.4), Vector3(-3.4, 0, -7.6), Vector3(3.0, 0, -7.2), Vector3(7.6, 0, -2.8), Vector3(7.4, 0, 0.6), Vector3(5.2, 0, -1.6), Vector3(0.4, 0, 0.4)],
+	"sweep_street": [Vector3(3.9, 0, 26.4), Vector3(4.4, 0, 31), Vector3(4.7, 0, 36), Vector3(5.0, 0, 41), Vector3(4.8, 0, 47), Vector3(4.5, 0, 53), Vector3(4.0, 0, 58)],
 }
 var heard_guitar := 0
 
 ## [name, role, model, height, where, extras]
 const CAST := [
-	{"name": "Carl", "role": "carl", "model": "carl", "height": 1.35, "at": Vector3(-10.5, 0, 0.5), "voice": "carl", "pitch": 1.05, "speed": 1.6, "roam": 2.0},
-	{"name": "Belton", "role": "belton", "model": "belton", "height": 1.55, "at": Vector3(-3.5, 0, -11.0), "voice": "belton", "pitch": 0.9, "speed": 1.5, "roam": 2.5},
+	{"name": "Carl", "role": "carl", "model": "carl", "height": 1.35, "at": Vector3(-8.4, 0.1, 0.8), "voice": "carl", "pitch": 1.05, "speed": 1.6, "roam": 2.0},
+	{"name": "Belton", "role": "belton", "model": "belton", "height": 1.55, "at": Vector3(-2.4, 0.1, -8.4), "voice": "belton", "pitch": 0.9, "speed": 1.5, "roam": 2.5},
 	{"name": "Alf", "role": "alf", "model": "alf", "height": 1.45, "at": Vector3(-8.0, 2.4, -36.0), "voice": "alf", "pitch": 1.15, "speed": 1.1, "roam": 2.5},
-	{"name": "Casey", "role": "casey", "model": "casey", "height": 1.75, "at": Vector3(-10.0, 0, 9.0), "voice": "casey", "pitch": 0.95, "gait": "stagger", "roam": 3.5},
+	{"name": "Casey", "role": "casey", "model": "casey", "height": 1.75, "at": Vector3(21.4, 3.7, -7.4), "voice": "casey", "pitch": 0.95, "gait": "stagger", "roam": 2.2},
 	{"name": "Cheeks", "role": "cheeks", "model": "cheeks", "height": 0.8, "at": CHICK_CAMP_PLAN.START, "voice": "chick", "pitch": 0.62, "gait": "waddle", "roam": 3.5, "speed": 1.3},
-	{"name": "Gomez", "role": "gomez", "model": "gomez", "height": 1.25, "at": Vector3(-9.0, 0, -10.6), "voice": "gomez", "pitch": 1.0},
+	{"name": "Gomez", "role": "gomez", "model": "gomez", "height": 1.25, "at": Vector3(9.6, 0.1, 1.4), "voice": "gomez", "pitch": 1.0},
 	{"name": "Walter", "role": "walter", "model": "walter", "height": 0.85, "at": Vector3(-6.0, 2.4, -29.0), "voice": "walter", "pitch": 1.0, "gait": "waddle", "roam": 4.0, "speed": 0.9},
 	{"name": "Granny Ram", "role": "ram", "model": "ram", "height": 1.15, "at": Vector3(4.0, 2.4, -41.0), "voice": "ram", "pitch": 0.85, "roam": 4.0, "speed": 0.7},
-	{"name": "Rusty", "role": "rat", "model": "rat", "height": 0.95, "at": Vector3(10.5, 0, 6.5), "voice": "rat", "pitch": 0.95, "speed": 1.3},
-	{"name": "Pip", "role": "ratkid", "model": "ratkid", "height": 0.55, "at": Vector3(4.0, 0, 9.5), "voice": "rat", "pitch": 1.4, "gait": "hop"},
-	{"name": "Squeak", "role": "ratkid", "model": "ratkid", "height": 0.52, "at": Vector3(2.4, 0, 9.5), "voice": "rat", "pitch": 1.5},
-	{"name": "Nib", "role": "ratkid", "model": "ratkid", "height": 0.5, "at": Vector3(5.6, 0, 9.5), "voice": "rat", "pitch": 1.45},
-	{"name": "Ralph", "role": "ralph", "model": "ralph", "height": 0.9, "at": Vector3(0.0, 0.8, -16.5), "voice": "ralph", "pitch": 1.0, "gait": "hop", "roam": 8.0, "speed": 1.5},
+	{"name": "Rusty", "role": "rat", "model": "rat", "height": 0.95, "at": Vector3(10.4, 0.1, 5.0), "voice": "rat", "pitch": 0.95, "speed": 1.3},
+	{"name": "Pip", "role": "ratkid", "model": "ratkid", "height": 0.55, "at": Vector3(4.0, 0.1, 7.4), "voice": "rat", "pitch": 1.4, "gait": "hop"},
+	{"name": "Squeak", "role": "ratkid", "model": "ratkid", "height": 0.52, "at": Vector3(2.4, 0.1, 7.4), "voice": "rat", "pitch": 1.5},
+	{"name": "Nib", "role": "ratkid", "model": "ratkid", "height": 0.5, "at": Vector3(5.6, 0.1, 7.4), "voice": "rat", "pitch": 1.45},
+	{"name": "Ralph", "role": "ralph", "model": "ralph", "height": 0.9, "at": Vector3(5.4, 0.1, -6.8), "voice": "ralph", "pitch": 1.0, "gait": "hop", "roam": 8.0, "speed": 1.5},
 	{"name": "Medusa", "role": "medusa", "model": "medusa", "height": 1.6, "at": Vector3(10.6, 2.4, -32), "voice": "medusa", "pitch": 1.0, "roam": 0.8, "speed": 0.5, "turn": 0.0},
-	{"name": "Officer Brock", "role": "cop", "model": "badger", "height": 1.2, "at": Vector3(0.0, 0, 24.0), "voice": "gomez", "pitch": 0.8, "roam": 9.0, "speed": 0.9},
-	{"name": "Moo Shu", "role": "yak", "model": "yak", "height": 1.9, "at": Vector3(-2.2, 0, 28.7), "voice": "ram", "pitch": 0.45, "roam": 0.0, "speed": 1.7},
+	{"name": "Officer Brock", "role": "cop", "model": "badger", "height": 1.2, "at": Vector3(0.2, 0.1, 24.0), "voice": "gomez", "pitch": 0.8, "roam": 9.0, "speed": 0.9},
+	{"name": "Moo Shu", "role": "yak", "model": "yak", "height": 1.9, "at": Vector3(-1.4, 0.1, 28.7), "voice": "ram", "pitch": 0.45, "roam": 0.0, "speed": 1.7},
 	{"name": "The Bear", "role": "bear", "model": "bear", "height": 3.0, "at": Vector3(4.5, 192.0, -931.0), "voice": "bear", "pitch": 0.8, "state": "sleep", "turn": 0.0},
 	{"name": "Queen Bee", "role": "queenbee", "model": "queenbee", "height": 0.38, "at": Vector3(-2.0, 13.0, -176.0), "voice": "queenbee", "pitch": 1.4, "gait": "hover", "roam": 1.5, "speed": 0.8},
 ]
@@ -97,15 +96,15 @@ const BELTON_PUNCH := ["Back off, nugget!", "Leave 'em ALONE.", "Belton SMASH. P
 ## there: [spot, what, seconds, facing (optional)]. "what": graze, view, chat, shop, drink, train, busk,
 ## drill, sit, work. They stroll from one to the next; the town's spread out and busy, not crowded round you.
 const ROUTINES := {
-	"Carl": [[Vector3(7.4, 0, 34), "sell", 45.0, -PI * 0.5, "milk"], [Vector3(5, 0, 30), "graze", 14.0],
-		[Vector3(-3, 0, 57), "view", 12.0, 0.0], [Vector3(-9.4, 0, 5), "shop", 8.0, -PI * 0.5]],
-	"Belton": [[Vector3(-7.6, 0, 29.5), "sell", 40.0, PI * 0.5, "gloves"], [Vector3(-4.6, 0, 26.4), "train", 16.0, -PI * 0.5],
-		[Vector3(-9.4, 0, 9.5), "drink", 12.0, -PI * 0.5], [Vector3(1.5, 0, 19.5), "view", 8.0, PI]],
-	"Alf": [[Vector3(7.4, 0, 40), "sell", 30.0, -PI * 0.5, "song"], [Vector3(1.6, 0, 40), "busk", 26.0, -PI * 0.5],
-		[Vector3(2, 0, 55), "busk", 22.0, PI], [Vector3(3.0, 0, 52.5), "smoke", 14.0, PI]],
+	"Carl": [[Vector3(7.85, 0, 33.43), "sell", 45.0, 4.677, "milk"], [Vector3(6.2, 0, 29.2), "graze", 14.0],
+		[Vector3(-2.6, 0, 59.4), "view", 12.0, 0.0], [Vector3(-7.9, 0, 5.5), "shop", 8.0, -PI * 0.5]],
+	"Belton": [[Vector3(-6.65, 0, 30.97), "sell", 40.0, 1.536, "gloves"], [Vector3(-4.6, 0, 26.4), "train", 16.0, -PI * 0.5],
+		[Vector3(-9.6, 0, 9.0), "drink", 12.0, -PI * 0.5], [Vector3(1.3, 1.3, 18.2), "view", 8.0, PI * 0.5]],
+	"Alf": [[Vector3(7.95, 0, 42.93), "sell", 30.0, 4.782, "song"], [Vector3(1.0, 0, 41), "busk", 26.0, -PI * 0.5],
+		[Vector3(1.4, 0, 56.6), "busk", 22.0, PI], [Vector3(5.0, 0, 56.4), "smoke", 14.0, PI]],
 	"Cheeks": CHICK_CAMP_PLAN.STOPS,
-	"Ralph": [[Vector3(10.4, 0, -8), "sell", 40.0, -PI * 0.5, "insult"], [Vector3(6, 0, 32), "view", 10.0],
-		[Vector3(-6, 0, 44), "chat", 10.0], [Vector3(0, 0, 58), "view", 10.0, 0.0]],
+	"Ralph": [[Vector3(9.65, 0, 9.78), "sell", 40.0, 4.049, "insult"], [Vector3(-1.3, 1.3, 18.2), "view", 10.0, -PI * 0.5],
+		[Vector3(-4.6, 0, 41.4), "chat", 10.0], [Vector3(0.4, 0, 59.6), "view", 10.0, 0.0]],
 }
 ## Things said while doing them.
 const DOING := {
@@ -228,14 +227,14 @@ func _ready() -> void:
 		c.extra["row"] = 0.35 * (k % 2)
 	# Rusty's round: crates from the woodpile to the cart
 	var rusty: Npc = by_name["Rusty"]
-	rusty.extra["spots"] = [Vector3(10.5, 0, 7.5), Vector3(5.6, 0, 47.5)]          # (crates down to the street's store)
-	_crates(Vector3(11.3, 0, 7.8))
-	_crates(Vector3(6.4, 0, 47.8))
+	rusty.extra["spots"] = [Vector3(10.2, 0, 4.4), Vector3(6.2, 0, 47.4)]          # (crates down to the street's store)
+	_crates(Vector3(11.0, 0, 4.2))
+	_crates(Vector3(7.0, 0, 47.6))
 	# a second rat, working the other side of the plaza
-	var mo := _add({"name": "Mo", "role": "rat", "model": "rat", "height": 0.9, "at": Vector3(-10.5, 0, -2), "voice": "rat", "pitch": 1.0})
-	mo.extra["spots"] = [Vector3(-10.5, 0, -3.0), Vector3(-5.6, 0, 37.6)]
-	_crates(Vector3(-11.4, 0, -3.4))
-	_crates(Vector3(-6.4, 0, 37.9))  # Keep the camp ramp clear when Larry turns.
+	var mo := _add({"name": "Mo", "role": "rat", "model": "rat", "height": 0.9, "at": Vector3(-10.0, 0.1, -4.6), "voice": "rat", "pitch": 1.0})
+	mo.extra["spots"] = [Vector3(-9.9, 0, -5.4), Vector3(-5.6, 0, 37.6)]
+	_crates(Vector3(-10.7, 0, -5.8))
+	_crates(Vector3(-6.4, 0, 37.9))
 	# the rat kids: two turning the rope, one jumping
 	var rope := JumpRope.new().build(by_name["Squeak"].home + Vector3(0, 0.32, 0), by_name["Nib"].home + Vector3(0, 0.32, 0))
 	add_child(rope)
@@ -265,12 +264,8 @@ func _ready() -> void:
 		pg.ahead = last
 		last = pg
 	# Gus tends the plaza; Fern keeps the outer edge of the lower market
-	# lane clear. Use the actual bends so she doesn't cut across the street
-	# or stand across the player lane while sweeping.
-	var market_sweep: Array = []
-	for i in range(1,TownExt.LOWER_LANE.size()-1):
-		var at: Vector3 = TownExt.LOWER_LANE[i]
-		market_sweep.append(at + Vector3(2.15,0,0))
+	# lane clear.
+	var market_sweep: Array = PATHS["sweep_street"].duplicate()
 	var out_count := market_sweep.size()
 	for i in range(out_count-2,0,-1):
 		market_sweep.append(market_sweep[i])
@@ -280,17 +275,16 @@ func _ready() -> void:
 		var w := _add({"name": ["Gus", "Fern"][k], "role": "sweeper", "model": "rat", "height": [0.92, 0.86][k],
 			"at": route[index], "voice": "rat", "pitch": [0.9, 1.05][k], "speed": 0.9})
 		w.path = route; w.path_i = (index+1)%route.size()
-	# Market stalls and their keepers. The tavern is a real room built in Level.
-	_stall(Vector3(-11.2, 0, 5.0), PI * 0.5, "HONEY", Color(1.0, 0.72, 0.15))
-	_stall(Vector3(11.2, 0, -4.5), -PI * 0.5, "NOODLES", Color(0.85, 0.2, 0.2))
-	_add({"name": "Honey Fern", "role": "keeper", "model": "rat", "height": 0.86, "at": Vector3(-12.0, 0, 5.0), "voice": "rat",
-		"pitch": 1.15, "roam": 0.3, "face": PI * 0.5, "calls": "honey"})
-	_add({"name": "Noodles", "role": "keeper", "model": "rat", "height": 0.9, "at": Vector3(12.0, 0, -4.5), "voice": "rat",
-		"pitch": 0.95, "roam": 0.3, "face": -PI * 0.5, "calls": "noodles"})
+	# Who keeps the market's stalls (scripts/world/lantern_yard.gd built them).
+	var honey_at: Array = LANTERN_YARD.seller("honey"); var noodles_at: Array = LANTERN_YARD.seller("noodles")
+	_add({"name": "Honey Fern", "role": "keeper", "model": "rat", "height": 0.86, "at": honey_at[0], "voice": "rat",
+		"pitch": 1.15, "roam": 0.12, "face": honey_at[1], "calls": "honey"})
+	_add({"name": "Noodles", "role": "keeper", "model": "rat", "height": 0.9, "at": noodles_at[0], "voice": "rat",
+		"pitch": 0.95, "roam": 0.12, "face": noodles_at[1], "calls": "noodles"})
 	# a gang of rat kids who run up and play tag with whoever's about
 	for k in 3:
 		var kid := _add({"name": ["Tiny", "Bean", "Dot"][k], "role": "ratkid", "model": "ratkid", "height": 0.48 + k * 0.03,
-			"at": Vector3(-6.5 + k * 1.0, 0, 48.5), "voice": "rat", "pitch": 1.35 + k * 0.08, "roam": 4.0, "speed": 1.6})
+			"at": Vector3(-6.5 + k * 1.0, 0.1, 48.3), "voice": "rat", "pitch": 1.35 + k * 0.08, "roam": 4.0, "speed": 1.6})
 		kid.extra["job"] = "snowman"                                    # (and tag, when they're feeling naughty)
 		kid.extra["slot"] = k * TAU / 3.0
 	# everyone's daily round
@@ -330,7 +324,7 @@ func _ready() -> void:
 	# everyone's own shop, round the town: they work it, and run errands in between
 	for nm in ROUTINES:
 		for stop in ROUTINES[nm]:
-			if stop[1] == "sell":
+			if stop[1] == "sell" and not LANTERN_YARD.LAND.covers(stop[0].x, stop[0].z):      # (Lantern Town's stalls are its own)
 				var face: float = stop[3]
 				var counter: Vector3 = stop[0] + Vector3(sin(face), 0, cos(face)) * 0.8
 				_stall(counter, face, SIGNS[stop[4]][0], SIGNS[stop[4]][1])
@@ -344,7 +338,7 @@ func _ready() -> void:
 	# the honey-thief cats: two chefs who'd rather not pay for their honey
 	for k in 2:
 		var cat := _add({"name": ["Chef Whiskers", "Chef Purrcy"][k], "role": "cat", "model": "cat_frantic", "height": 0.95,
-			"at": [Vector3(-6.8, 0, 57.0), Vector3(6.0, 0, 9.4)][k], "voice": "rat", "pitch": [1.25, 1.4][k], "speed": 2.4, "roam": 3.0})
+			"at": [Vector3(-5.6, 0.1, 55.6), Vector3(4.6, 0.1, -8.8)][k], "voice": "rat", "pitch": [1.25, 1.4][k], "speed": 2.4, "roam": 3.0})
 		cat.extra["den"] = cat.home
 		cat.extra["next_steal"] = randf_range(25.0, 45.0)
 		cat.alt_model("cat_honey")

@@ -134,6 +134,7 @@ const LINES := {
 	"home_out": ["This is the only house on the mountain that nobody knows about. Nobody at all. It is their greatest secret.", "Larry", "We put up a sign."],
 	"home_privy": ["There are some places a narrator does not follow.", "", "OCCUPIED!"],
 	"home_ivy": ["And out they crept through the ivy, silent as falling snow, so that nobody would ever find the way back in.", "Larry", "BYE, SECRET HOUSE!"],
+	"home_sign": ["The sign had asked them nicely. Twice.", "Larry", "It hits harder than you do."],
 	"home_again": ["Home again. Do wipe your hooves.", "Stiffles", "On what?"],
 	"town_first": ["Lantern Town. Warm lamps, hot noodles, and not one straight fence. Here, at last, they would need money.", "Larry", "It's at the secret house."],
 }

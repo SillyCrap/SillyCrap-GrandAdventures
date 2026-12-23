@@ -9,8 +9,8 @@ class_name HoneyPatrol
 
 ## Wide roads only: down the main street and back up it (the plaza's too full of stalls and posts, and the
 ## street gate's too narrow). blocked() checks the whole loop is wagon-wide; a test holds it to that.
-const LOOP := [Vector3(-2.2, 0, 22), Vector3(-2.2, 0, 50), Vector3(-1.2, 0, 53), Vector3(1.2, 0, 53),
-	Vector3(2.2, 0, 50), Vector3(2.2, 0, 22), Vector3(1.2, 0, 20.5), Vector3(-1.2, 0, 20.5)]
+const LOOP := [Vector3(-1.5, 0, 25.6), Vector3(-1.2, 0, 41), Vector3(-1.4, 0, 51), Vector3(-0.4, 0, 54), Vector3(2.0, 0, 54),
+	Vector3(3.0, 0, 51), Vector3(3.2, 0, 41), Vector3(2.6, 0, 25.6), Vector3(1.6, 0, 24.2), Vector3(-0.5, 0, 24.2)]
 const LENGTH := 4.0                  # the wagon, nose to tail
 const SHAFT := 3.7                   # the yak walks this far ahead of the wagon's middle
 const PACE := 1.5                    # m/s on patrol

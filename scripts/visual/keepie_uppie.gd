@@ -2,8 +2,8 @@ extends Node3D
 ## Original Lantern Town kids playing keepie-uppie in the east plaza.
 ## Scenery only: no collision, input capture, checkpoint or quest effects.
 const KID_MODEL := "res://assets/models/folk/ratkid.glb"
-const CENTER := Vector3(6.3, 0., -6.3)
-const HANDS := [Vector3(4.9,.77,-7.1), Vector3(5.8,.75,-4.6), Vector3(7.8,.77,-5.0), Vector3(7.9,.76,-8.1)]
+const CENTER := Vector3(-5.4, .05, -3.4)
+const HANDS := [Vector3(-6.8,.82,-4.2), Vector3(-5.9,.80,-1.7), Vector3(-3.9,.82,-2.1), Vector3(-3.8,.81,-5.2)]
 const BEAT := 1.85
 const LOOP := BEAT*4.
 const WAKE := 24.0

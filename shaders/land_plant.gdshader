@@ -5,6 +5,7 @@ shader_type spatial;
 render_mode world_vertex_coords, cull_disabled, diffuse_burley;
 uniform sampler2D leaves : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D bark : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D bark_lie : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform vec4 movers[8];              // whoever's about: where, and how wide (0: nobody)
 uniform vec3 stirs[8];               // knocks: where
 uniform vec3 shoves[8];              // and which way it's swinging now
@@ -12,6 +13,7 @@ uniform bool stirred = false;
 uniform sampler2DArray tread_pages : filter_linear, repeat_disable;
 uniform sampler2D tread_where : filter_nearest, repeat_enable;
 uniform bool trodden = false;
+uniform vec4 usual = vec4(0.0);      // INSTANCE_CUSTOM for one that isn't in a multimesh
 global uniform vec3 wind;
 global uniform float tread_now;
 varying vec4 own;
@@ -20,11 +22,13 @@ varying vec3 out_;
 float h1(highp vec2 p) { highp vec3 f = fract(vec3(p.xyx) * 0.1031); f += dot(f, f.yzx + 33.33); return fract((f.x + f.y) * f.z); }
 float vn(highp vec2 p) { highp vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
 void vertex() {
-	highp vec3 root = MODEL_MATRIX[3].xyz; own = INSTANCE_CUSTOM; float high = max(VERTEX.y - root.y, 0.0); float stiff = own.w; float bend = UV2.x, loose = UV2.y;
+	highp vec3 root = MODEL_MATRIX[3].xyz; own = INSTANCE_CUSTOM + usual; float high = max(VERTEX.y - root.y, 0.0); float stiff = own.w; float bend = UV2.x, loose = UV2.y;
+	if (loose > 1.5) { float deep = smoothstep(COLOR.r, COLOR.r + 0.20, own.y); if (deep < 0.02) VERTEX = root; else VERTEX.y += (loose - 2.0) * (0.25 + 0.75 * deep) * length(MODEL_MATRIX[1].xyz); loose = 0.35; }      // (snow lying on a bough. COLOR.r: how little snow the tree can have on it before this heap's gone; the top ones go first)
 	float blow = length(wind.xz); vec2 way = blow > 0.01 ? wind.xz / blow : vec2(1.0, 0.0);
 	// Gusts cross the land as waves: neighbours lean one after another.
 	float wave = vn(root.xz * 0.09 - way * TIME * (0.6 + blow * 0.16)); float push = blow * (0.35 + 1.3 * wave * wave); float sway = sin(TIME * (1.1 + 1.6 * (1.0 - stiff)) + root.x * 0.7 + root.z * 0.5 + own.x * 6.0);
-	float lean = bend * high * (push * 0.045 + sway * 0.012 * (0.4 + push * 0.25)) * mix(1.0, 0.16, stiff); vec3 go = vec3(way.x, 0.0, way.y) * lean;
+	float lean = bend * high * (push * 0.045 + sway * 0.012 * (0.4 + push * 0.25)) * mix(1.0, 0.24, stiff); vec3 go = vec3(way.x, 0.0, way.y) * lean;
+	if (stiff > 0.6) { highp vec3 arm = VERTEX - root; float far = length(arm.xz); float turn = atan(arm.x, arm.z); go.y += far * far * 0.012 * (0.35 + push) * sin(TIME * 1.7 + own.x * 6.0 + arm.y * 1.3 + turn * 2.0) * smoothstep(0.35, 1.2, far); go += vec3(way.x, 0.0, way.y) * far * 0.010 * push * sin(TIME * 2.3 + arm.y * 0.9 + turn * 3.0); }      // (each bough rides up and down by itself)
 	go += (vec3(sin(TIME * 5.3 + VERTEX.x * 3.0 + VERTEX.y * 2.0), cos(TIME * 6.1 + VERTEX.z * 3.4), sin(TIME * 4.7 + VERTEX.y * 3.1 + 2.0)) * (0.006 + 0.007 * push)) * loose;
 	if (stirred) {
 		for (int i = 0; i < 8; i++) {
@@ -38,13 +42,18 @@ void vertex() {
 }
 void fragment() {
 	vec3 col; float a = 1.0; float up = out_.y; float small = vn(at.xz * 4.0 + at.y * 3.0);
-	if (COLOR.a > 0.75) { vec4 t = texture(leaves, UV); float mip = max(length(dFdx(UV)), length(dFdy(UV))) * 2048.0; a = t.a * (1.0 + clamp(log2(max(mip, 1.0)), 0.0, 5.0) * 0.32); col = t.rgb * COLOR.rgb; col *= 0.80 + 0.40 * clamp(up * 0.5 + 0.5, 0.0, 1.0); col = mix(col, vec3(dot(col, vec3(0.35, 0.5, 0.15))) * vec3(1.35, 1.10, 0.72), own.z * 0.7); }
+	if (UV2.y > 1.5) { col = vec3(0.70, 0.745, 0.81) * (0.90 + 0.16 * small) * mix(0.84, 1.0, clamp(up, 0.0, 1.0)); if (!FRONT_FACING) col *= vec3(0.42, 0.47, 0.56); }
+	else if (COLOR.a > 0.75) { vec4 t = texture(leaves, UV * vec2(1.0, 0.8)); float mip = max(length(dFdx(UV)), length(dFdy(UV))) * 2048.0;      // (five rows of four)
+		 a = t.a * (1.0 + clamp(log2(max(mip, 1.0)), 0.0, 5.0) * 0.32); col = t.rgb * COLOR.rgb; col *= 0.80 + 0.40 * clamp(up * 0.5 + 0.5, 0.0, 1.0); col = mix(col, vec3(dot(col, vec3(0.35, 0.5, 0.15))) * vec3(1.35, 1.10, 0.72), own.z * 0.7); }
 	else if (COLOR.a > 0.25) { float big = vn(at.xz * 0.05 + 4.0); col = COLOR.rgb * (0.82 + 0.36 * own.x); col = mix(col, vec3(dot(col, vec3(0.35, 0.5, 0.15))) * vec3(1.45, 1.20, 0.74), clamp(own.z * 0.8 + 0.5 * smoothstep(0.5, 0.85, big) * UV2.x, 0.0, 0.9)); }
 	else { col = texture(bark, UV).rgb * COLOR.rgb; }
 	col *= 0.86 + 0.28 * own.x;
-	float edge = COLOR.a > 0.75 ? abs(fract(UV.x * 4.0) - 0.5) * 2.0 : 0.0; float tipward = COLOR.a > 0.75 ? 1.0 - fract(UV.y * 4.0) : 0.0;      // (it lies along the bough; the needles at the sides and the tip stay clear)
-	float bare = COLOR.a > 0.25 ? 0.0 : (1.0 - smoothstep(0.15, 0.6, up)) * (0.40 - 0.26 * smoothstep(0.62, 0.98, dot(out_.xz, vec2(-0.8, -0.6))));      // (a trunk only has it where it's blown on)
-	float snow = smoothstep(0.42, 0.66, -bare - 0.62 * edge * edge - 0.22 * tipward + 0.16 + own.y * 0.62 + 0.42 * (up - 0.45) + 0.55 * (small - 0.5) + (COLOR.a > 0.75 ? 0.35 * (dot(col, vec3(0.33)) * 2.6 - 0.5) : 0.0)) * step(0.02, own.y); if (COLOR.a > 0.25 && COLOR.a < 0.75) snow *= smoothstep(0.4, 1.0, UV2.x) * 0.8;
+	bool whole = COLOR.a > 0.75 && UV.y > 1.0;      // (a photograph of a whole tree: it has its own light and dark, and the snow lies on what's light)
+	float edge = COLOR.a > 0.75 && !whole ? abs(fract(UV.x * 4.0) - 0.5) * 2.0 : 0.0; float tipward = COLOR.a > 0.75 && !whole ? 1.0 - fract(UV.y * 4.0) : 0.0;      // (it lies along the bough; the needles at the sides and the tip stay clear)
+	float bare = COLOR.a > 0.25 ? 0.0 : (1.0 - smoothstep(0.30, 0.85, up)) * (0.40 - 0.26 * smoothstep(0.62, 0.98, dot(out_.xz, vec2(-0.8, -0.6))));      // (a trunk only has it where it's blown on)
+	bool bough = COLOR.a > 0.75 && own.w > 0.6;                                                              // (a tree's own heaps do the lying about: on its needles it only frosts what's on top, and they show through)
+	float snow = smoothstep(bough ? 0.50 : 0.42, bough ? 1.18 : 0.66, -bare - 0.62 * edge * edge - 0.22 * tipward + 0.16 + own.y * 0.62 + 0.42 * (up - 0.45) + 0.55 * (small - 0.5) + (COLOR.a > 0.75 ? 0.35 * (dot(col, vec3(0.33)) * 2.6 - 0.5) : 0.0)) * step(0.02, own.y); if (UV2.y > 1.5) snow = 0.0; if (COLOR.a > 0.25 && COLOR.a < 0.75) snow *= smoothstep(0.4, 1.0, UV2.x) * 0.8;
+	if (whole) snow = smoothstep(0.42, 0.66, own.y * 0.62 - 0.10 + 2.6 * (dot(col, vec3(0.33)) - 0.20) + 0.45 * (small - 0.5) + 0.12 * up) * smoothstep(0.0, 0.05, col.g - col.r) * step(0.02, own.y);
 	col = mix(col, vec3(0.655, 0.70, 0.76) * (0.88 + 0.18 * small), snow);
-	ALPHA = a; ALPHA_SCISSOR_THRESHOLD = 0.45; vec3 n = normalize((VIEW_MATRIX * vec4(out_, 0.0)).xyz); NORMAL = n; ROUGHNESS = mix(0.85, 0.75, snow); SPECULAR = 0.2; vec3 c = OUTPUT_IS_SRGB ? col : pow(max(col, vec3(0.0)), vec3(2.2)); ALBEDO = c; if (COLOR.a > 0.25) BACKLIGHT = c * 0.35 * (1.0 - snow);
+	ALPHA = a; ALPHA_SCISSOR_THRESHOLD = 0.45; vec3 lie = out_; if (COLOR.a < 0.25) { vec3 b = texture(bark_lie, UV).xyz * 2.0 - 1.0; vec3 t = normalize(cross(vec3(0.0, 1.0, 0.0), out_) + vec3(0.0001, 0.0, 0.0)); lie = normalize(out_ * b.z + (t * b.x + cross(out_, t) * b.y) * 1.1 * (1.0 - snow)); } vec3 n = normalize((VIEW_MATRIX * vec4(lie, 0.0)).xyz); NORMAL = n; ROUGHNESS = mix(0.85, 0.75, snow); SPECULAR = 0.2; vec3 c = OUTPUT_IS_SRGB ? col : pow(max(col, vec3(0.0)), vec3(2.2)); ALBEDO = c; if (COLOR.a > 0.25) BACKLIGHT = c * 0.35 * (1.0 - snow);
 }

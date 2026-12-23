@@ -13,6 +13,8 @@ var going := []                           # what's about to go: [which, in how l
 var bare := []                            # what's lost its snow and is waiting for more
 var _t := 0.0
 var fallen := 0                           # (tests)
+var coming := []                          # trees whose snow is on its way down: [which, from, to, how far through, how much there is, who hit it from where]
+const TWIG := preload("res://scripts/land/twig.gd")
 
 
 func _ready() -> void: add_to_group("land"); add_to_group("land_things"); LIFE.wake(get_tree())
@@ -78,7 +80,50 @@ func around(where: Vector3, reach: float) -> Array:
 func knock(i: int, shove: Vector3) -> void:
 	var t: Array = list[i]; var at := to_global(t[4].origin); LIFE.poke(at, Vector3(shove.x, 0, shove.z)); var tree: bool = t[0].has("trees"); var s: float = t[4].basis.x.length(); var bits = load("res://scripts/effects/bits.gd")
 	if is_inside_tree() and (t[5] < 0.15 or t[6] > 0.0) and not t[0].name in ["snag"] and not t[0].get("rock", false): bits.of(self).burst(at + Vector3.UP * (2.2 if tree else 0.5) * s, "leaf", Color("e79fb0") if t[0].name == "blossom" else Color("55703c"), 9 if tree else 6, Vector3.UP, Vector3.ONE * (1.4 if tree else 0.4) * s, 1.5)
-	shed(i)
+	if tree: _down(i, shove); _twigs(i, shove)
+	else: shed(i)
+
+
+## A tree that's been hit: some of its snow comes down, from the top; hit it again, or hard, and the rest does.
+func _down(i: int, shove: Vector3) -> void:
+	var t: Array = list[i]; var most: float = t[5]; var now: float = t[8]
+	if most < 0.15 or now < 0.05: return
+	for q in coming: if q[0] == i: q[2] = 0.02; return
+	var to := 0.02 if shove.length() > 0.9 or now < most * 0.6 else now * 0.45; coming.append([i, now, to, 0.0, shove]); t[6] = randf_range(60.0, 140.0); if not bare.has(i): bare.append(i)
+	set_process(true)
+
+
+## How high and how wide it is where its boughs are: [bottom of them, top, how far they reach].
+static func _crown(t: Array) -> Vector3:
+	var s: float = t[4].basis.x.length(); match t[0].name:
+		"tall pine": return Vector3(9.0, 21.0, 3.4) * s
+		"pine": return Vector3(1.2, 9.0, 2.4) * s
+	return Vector3(1.6, 4.0, 1.7) * s
+
+
+func _coming(q: Array, dt: float) -> bool:
+	var t: Array = list[q[0]]; var secs := 0.9 if t[0].name == "tall pine" else 0.65; var was: float = q[3]; q[3] = minf(was + dt / secs, 1.0); _white(t, lerpf(q[1], q[2], q[3])); if not is_inside_tree(): return q[3] >= 1.0
+	var c := _crown(t); var at := to_global(t[4].origin); var bits = load("res://scripts/effects/bits.gd").of(self); var fx := get_tree().get_first_node_in_group("snowfx"); var much: float = clampf((q[1] - q[2]) * 1.6, 0.05, 1.0)
+	for k in maxi(1, int(26.0 * much * dt / secs + randf())):
+		var a := randf() * TAU; var h := lerpf(c.y, c.x, clampf(q[3] + randf_range(-0.2, 0.2), 0.0, 1.0)); var far := c.z * randf_range(0.25, 1.0) * lerpf(0.35, 1.0, (c.y - h) / maxf(c.y - c.x, 0.1)); var big := randf_range(0.10, 0.34)
+		bits.throw(at + Vector3(cos(a) * far, h, sin(a) * far), Vector3(cos(a) * 0.5, randf_range(-0.8, 0.0), sin(a) * 0.5), Vector3(big, big * 0.7, big), Color(0.93, 0.955, 0.99), "snow")
+	if fx and int(was * 4.0) != int(q[3] * 4.0): fx.puff(at + Vector3.UP * lerpf(c.y, c.x, q[3]), 0.7 + 0.9 * much)
+	if q[3] < 1.0: return false
+	var way := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized(); way = (way - Vector3(q[4].x, 0, q[4].z).normalized() * 0.8).normalized()      # (mostly on whoever it was)
+	load("res://scripts/snow/snow.gd").fall(self, at + way * clampf(c.z * 0.55, 0.9, 1.6) + Vector3.UP * 1.4, 0.30 * much * minf(c.z / 2.4, 1.3))
+	var sfx = get_tree().root.get_node_or_null("Sfx"); if sfx: sfx.play("snow_step", at, -2.0, 0.55)
+	for p in get_tree().get_nodes_in_group("pet"):
+		if p is Node3D and Vector2(p.global_position.x - at.x, p.global_position.z - at.z).length() < c.z * 0.8 and much > 0.35 and absf(p.global_position.y - at.y) < 3.0:
+			if "squash" in p: p.squash = 0.35
+			if fx: fx.puff(p.global_position + Vector3.UP, 0.8)
+	return true
+
+
+## And a twig or two, when it's been hit properly.
+func _twigs(i: int, shove: Vector3) -> void:
+	var t: Array = list[i]; if t[0].name in ["blossom", "leafy", "maple", "bamboo", "snag"] or not is_inside_tree(): return
+	var hard := shove.length() > 0.9; var many := randi_range(1, 2) if hard else 1 if randf() < 0.55 else 0; var c := _crown(t); var at := to_global(t[4].origin)
+	for k in many: var a := randf() * TAU; var o := Vector3(cos(a), 0, sin(a)); TWIG.off(self, at + o * c.z * randf_range(0.45, 0.8) + Vector3.UP * minf(lerpf(c.x, c.y, randf_range(0.10, 0.45)), 7.5), o * randf_range(0.5, 1.8) + shove * 0.8 + Vector3.UP * randf_range(0.0, 1.2), clampf(t[4].basis.x.length(), 0.7, 1.2))
 
 
 func shed(i: int) -> void:
@@ -123,6 +168,9 @@ func creak() -> void:
 		if not p is Node3D: continue
 		var near := _loose(p.global_position, 22.0).filter(func(q): return q[0] > 4.0)
 		if not near.is_empty(): drop(near.pick_random()[1])
+		var trees := around(p.global_position, 16.0).filter(func(i): return list[i][0].has("trees") and list[i][8] > 0.3 and list[i][5] > 0.3)      # (and a gust takes a little off a tree)
+		if not trees.is_empty(): var i: int = trees.pick_random(); if not coming.any(func(q): return q[0] == i): coming.append([i, list[i][8], maxf(list[i][8] - 0.10, 0.1), 0.0, Vector3.ZERO]); list[i][6] = randf_range(60.0, 140.0); if not bare.has(i): bare.append(i)
+		set_process(true)
 
 
 ## Let that piece go, in a moment. Its neighbours may go with it.
@@ -160,11 +208,12 @@ func _process(dt: float) -> void:
 		going[k][1] -= dt
 		if going[k][1] > 0.0: k += 1; continue
 		var i: int = going[k][0]; going.remove_at(k); _fall(i)
+	for q in coming.duplicate(): if _coming(q, dt): coming.erase(q)
 	_t += dt
 	if _t < 0.5: return
 	for q in bare.duplicate():
 		var t: Array = list[q]; t[6] -= _t
 		if t[6] < 40.0: var back := 1.0 - maxf(t[6], 0.0) / 40.0; if t[0].has("loose"): _size(t, back)
-		if t[6] < 40.0 and not t[0].has("loose"): _white(t, t[5] * (1.0 - maxf(t[6], 0.0) / 40.0))
+		if t[6] < 40.0 and not t[0].has("loose"): _white(t, maxf(t[8], t[5] * (1.0 - maxf(t[6], 0.0) / 40.0)))
 		if t[6] <= 0.0: t[6] = 0.0; bare.erase(q)
-	_t = 0.0; if bare.is_empty() and going.is_empty(): set_process(false)
+	_t = 0.0; if bare.is_empty() and going.is_empty() and coming.is_empty(): set_process(false)

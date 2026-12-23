@@ -38,9 +38,13 @@ static func road(land, f: Dictionary) -> void:
 			if y < INF: over[i] = maxf(over[i], y + CLEAR)
 	var fixed := {}
 	for e in [[0, points[0]], [n - 1, points[-1]]]: if e[1] is Vector3: fixed[e[0]] = e[1].y
-	if f.has("ends"): fixed[0] = f.ends[0]; fixed[n - 1] = f.ends[1]
 	for q in land.flats:                                                       # it comes in level to a yard that's already there
 		for i in [0, n - 1]: if line.at[i].distance_to(q.at) < q.reach + 3.0: fixed[i] = q.y
+	if f.has("ends"):                                                          # (unless it's told how high: null there is as high as the road it leaves from)
+		for i in 2:
+			var at_: int = [0, n - 1][i]
+			if f.ends[i] != null: fixed[at_] = f.ends[i]; continue
+			for r in land.roads: var on: Vector3 = r.line.near(line.at[at_]); if on.x < r.half + 1.0: fixed[at_] = r.line.level(on.y)
 	var raw := ground.duplicate()
 	for i in n: if over[i] > -INF: raw[i] = maxf(raw[i], over[i] + 0.2)
 	for k in 5:

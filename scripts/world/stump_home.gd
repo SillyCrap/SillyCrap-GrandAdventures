@@ -69,7 +69,7 @@ func _build(level: Node3D) -> void:
 	land = WOOD.land().build(); land.name = "Wood"; add_child(land); HoneyBog.no_shade(land, -256.0)
 	house = STUMP.house(); add_child(house); house.position = WOOD.HOUSE + Vector3(0, 0.05, 0); house.rotation.y = PI * 0.5
 	privy = STUMP.privy(); add_child(privy); privy.position = Vector3(WOOD.PRIVY.x, WOOD.ground_y(WOOD.PRIVY.x, WOOD.PRIVY.z), WOOD.PRIVY.z); privy.rotation.y = PI * 0.5 - 0.95
-	sign_ = STUMP.sign_(); add_child(sign_); sign_.position = out_front(-8.5, 12.0); sign_.rotation.y = PI * 0.5 + 0.35
+	sign_ = STUMP.sign_(); add_child(sign_); sign_.position = out_front(-8.5, 12.0); sign_.rotation.y = PI * 0.5 + 0.35; sign_.smacked.connect(func(got): if not got.is_empty(): Narrator.tell(self, "home_sign", got[0]))
 	var y := yard(); add_child(y); y.position = WOOD.HOUSE; y.rotation.y = PI * 0.5
 	_ivy(level)
 	var pot = load("res://scripts/props/honey.gd"); if pot: var at: Vector3 = y.to_global(y.get_meta("sockets").pot) if y.is_inside_tree() else y.transform * (y.get_meta("sockets").pot as Vector3); level.add_child(pot.new().build(at, "pot:stump_home"))

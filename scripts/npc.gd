@@ -2108,7 +2108,7 @@ func _sweeper() -> Vector3:
 ## The rat kids and their snowman: round and round it, patting snow on; once it's done they admire it,
 ## and after a while somebody "accidentally" knocks it over and they start again.
 func _snowman() -> Vector3:
-	var sm = folk.main.level.town_ext.snowman if folk and folk.main and folk.main.level and folk.main.level.town_ext else null
+	var sm = folk.main.level.town.snowman if folk and folk.main and folk.main.level and folk.main.level.town else null
 	if sm == null:
 		return _wander(1.0)
 	var slot: float = extra.get("slot", 0.0) + clock * 0.25

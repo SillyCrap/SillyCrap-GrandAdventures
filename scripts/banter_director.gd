@@ -83,8 +83,8 @@ func _sight_near(p) -> String:
 	for h in p.get_tree().get_nodes_in_group("honey"):
 		if h.global_position.distance_to(at) < 5.0:
 			return "honey"
-	var spots := [["gate", Vector3(0, 0, -12.5), 6.0], ["pagoda", Vector3(14, 0, -8.5), 8.0], ["incense", Vector3(9, 0, -6), 4.0],
-		["washing", Vector3(-10.4, 0, 5.5), 4.0], ["washing", Vector3(10.4, 0, 5.5), 4.0], ["lantern", Vector3(0, 0, 9), 6.0],
+	var spots := [["gate", Vector3(-16, 0, 1.4), 5.0], ["incense", Vector3(16.9, 0, -21.8), 2.2], ["pagoda", Vector3(17, 0, -20), 6.0], ["tavern", Vector3(22.6, 0, -6.4), 5.0], ["pond", Vector3(-31.4, 0, 58.6), 6.0],
+		["washing", Vector3(-28.4, 0, 26.2), 4.0], ["washing", Vector3(-28.4, 0, 45.6), 4.0], ["bridge", Vector3(0, 0, 18.2), 4.5], ["lantern", Vector3(0, 0, 9), 6.0],
 		["ice", Vector3(0, lv.SHELF_TOP, lv.ICE_Z + 3.0), 5.0], ["log", Vector3(-11, lv.SHELF_TOP, -68), 4.0],
 		["boulder", Vector3(11, lv.SHELF_TOP, -68), 4.0], ["chasm", Vector3(0, lv.SHELF_TOP, lv.CHASM_Z0 + 2), 6.0]]
 	for c in lv.campfires:

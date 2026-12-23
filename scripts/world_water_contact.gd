@@ -32,7 +32,6 @@ func install(level: Node3D) -> void:
 	_add(ridge_water,"tarn")
 	var river: Node=level.get("river")
 	if river:
-		_add(river.water,"river")
 		var source := river.get_node_or_null("GlacierMeltwaterSource")
 		if source:
 			_add(source.get_node_or_null("HeadSpringBasin") as MeshInstance3D,"tarn")

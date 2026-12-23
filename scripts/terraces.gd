@@ -40,10 +40,7 @@ static func lay(level) -> void:
 func build(level) -> Terraces:
 	name = "Terraces"
 	var terrain = level.terrain
-	# up from the bridge's far end onto the first tier, then zigzagging up tier to tier
-	var bx: float = 38.6
-	var by: float = terrain.ground_y(bx - 2.0, STAIR_Z[0])
-	_stairs(Vector3(bx - 3.0, by, STAIR_Z[0]), Vector3(TIERS[0][0] + 0.8, TIERS[0][4], STAIR_Z[0]), 2.6)
+	# (the road from Lantern Town comes over the bridge onto the first tier) zigzagging up tier to tier
 	for i in TIERS.size() - 1:
 		var z: float = STAIR_Z[i + 1]
 		# The upper shelves begin at vertical faces. End each inter-tier
@@ -274,7 +271,7 @@ func _river_drain(terrain: Terrain) -> void:
 	var outlet := Vector3(31.15, terrain.ground_y(31.15, 63.0) + 0.34, 63.0)
 	River.CULVERT.place(self, outlet, Vector3.LEFT, 0.66, "TerraceDrainOutlet")
 	var landing_x := outlet.x - 2.2
-	var water_y: float = River.nearest(landing_x, outlet.z)[1]
+	var water_y: float = River.TOWN_LAND.water_y(Vector2(landing_x, outlet.z))
 	# The visible curtain lands directly on the wetted bank of the river.
 	# Its spray inherits the same receiver height, not the submerged bed.
 	var receiver := _fall(outlet, water_y - 0.052, 1.13, false)

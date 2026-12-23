@@ -3,19 +3,24 @@ extends RefCounted
 ## blossom and maple, bamboo, bushes, ferns, flowers, reeds, grass; and what's left of them (stumps, logs, dead trees). The same seed
 ## always gives the same one. The leaves come off a sheet of sixteen (tools/land/paint_plants.py), the numbers below.
 
-enum {BOUGH, BOUGH2, PAD, LEAFY, BAMBOO, FERN, TWIGS, BUSH, BLOSSOM, MEADOW, PLUMES, VINES, LILY, LITTER, DEAD, MAPLE}
+enum {BOUGH, BOUGH2, PAD, LEAFY, BAMBOO, FERN, TWIGS, BUSH, BLOSSOM, MEADOW, PLUMES, VINES, LILY, LITTER, DEAD, MAPLE, FAR_PINE, FAR_PINE2, FAR_TALL, FAR_TALL2}      # (the last four: whole trees, photographed by tools/land/bake_trees.gd for far away)
+static var framed := Vector2.ZERO      # how wide and how high the last pine's photograph would be
 
 static var _paint: ShaderMaterial
 
 
+const SPAN := 2.7                       # (a photograph is this many times as wide as the tree's widest bough is long)
+
+
 static func paint() -> ShaderMaterial:
-	if _paint == null: _paint = ShaderMaterial.new(); _paint.shader = load("res://shaders/land_plant.gdshader"); _paint.set_shader_parameter("leaves", load("res://assets/textures/land/plants.webp")); _paint.set_shader_parameter("bark", load("res://assets/textures/land/bark.webp")); load("res://scripts/land/tread.gd").tell(_paint)
+	if _paint == null: _paint = ShaderMaterial.new(); _paint.shader = load("res://shaders/land_plant.gdshader"); _paint.set_shader_parameter("leaves", load("res://assets/textures/land/plants.webp")); _paint.set_shader_parameter("bark", load("res://assets/textures/land/bark.webp")); _paint.set_shader_parameter("bark_lie", load("res://assets/textures/land/bark_n.webp")); load("res://scripts/land/tread.gd").tell(_paint)
 	return _paint
 
 
 ## What a plant's drawn with. Everything in it can bend: [tall] is how high the whole thing is.
 class Pen:
 	var v := PackedVector3Array(); var n := PackedVector3Array(); var c := PackedColorArray(); var uv := PackedVector2Array(); var uv2 := PackedVector2Array(); var idx := PackedInt32Array(); var tall := 1.0; var r := RandomNumberGenerator.new(); var heart := Vector3.INF
+	var thrift := false                   # (fewer twigs and heaps to a bough, for the ones that get planted by the hundred)
 
 	func _init(seed_: int, tall_ := 1.0) -> void: r.seed = seed_ * 6131 + 7; tall = tall_
 	func bend(y: float) -> float: return pow(clampf(y / tall, 0.0, 1.0), 1.4)
@@ -30,6 +35,59 @@ class Pen:
 			var way := (line[mini(i + 1, line.size() - 1)] - line[maxi(i - 1, 0)]).normalized(); side = (side - way * side.dot(way)).normalized(); var up := way.cross(side); var t := float(i) / (line.size() - 1); var rad := lerpf(thick, thin, t); run += line[i].distance_to(line[maxi(i - 1, 0)])
 			for k in sides + 1: var a := TAU * k / sides; var o := side * cos(a) + up * sin(a); point(line[i] + o * rad, o, col, Vector2(float(k) / sides * maxf(1.0, roundf(thick * 5.0)), run * 0.45))
 		for i in line.size() - 1: for k in sides: var a := first + i * (sides + 1) + k; var b := a + sides + 1; idx.append_array([a, a + 1, b, a + 1, b + 1, b])
+
+	## A trunk that stands in the ground: like wood, but it swells into roots at the foot (they run out into the ground), and it's never quite round.
+	func bole(line: PackedVector3Array, thick: float, thin: float, sides := 12, roots := 5) -> void:
+		var pts := PackedVector3Array(); var ts := PackedFloat32Array(); var foot: float = line[0].y; var high: float = line[-1].y - foot; var turn := r.randf() * TAU; var col := Color(1, 1, 1, 0); var grow := PackedFloat32Array()
+		for q in 6: grow.append(r.randf_range(0.65, 1.25))
+		for y: float in [0.0, 0.42, 0.62, 0.85, 1.2, 1.7, 2.6]:
+			if y < line[1].y - foot: var t: float = y / (line[1].y - foot); pts.append(line[0].lerp(line[1], t)); ts.append(y / high)
+		for i in range(1, line.size()): pts.append(line[i]); ts.append((line[i].y - foot) / high)
+		var first := v.size(); var side := Vector3.RIGHT; var run := 0.0; var round_ := maxf(1.0, roundf(thick * 5.0))
+		for i in pts.size():
+			var way := (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized(); side = (side - way * side.dot(way)).normalized(); var up := way.cross(side); run += pts[i].distance_to(pts[maxi(i - 1, 0)]); var up_y: float = pts[i].y; var rad := lerpf(thick, thin, pow(ts[i], 0.92))
+			var swell := exp(-maxf(up_y + 0.05, 0.0) / (thick * 1.5))                   # how much root there is at this height
+			for k in sides + 1:
+				var ang := TAU * (k % sides) / sides; var o := side * cos(ang) + up * sin(ang); var w := cos((ang + turn) * roots); var n_root := int(floorf(fposmod((ang + turn) * roots + PI, TAU * roots) / TAU)); var ridge := pow(maxf(w * 0.5 + 0.5, 0.0), 1.7)
+				var more := 1.0 + swell * (0.12 + 0.75 * ridge * grow[n_root % 6]) + 0.045 * sin(ang * 3.0 + up_y * 0.9 + turn) + 0.03 * sin(ang * 2.0 - up_y * 2.3)
+				point(pts[i] + o * rad * more, o + Vector3.UP * swell * (0.35 + ridge * 0.9), col, Vector2(float(k) / sides * round_, run * 0.45))
+		for i in pts.size() - 1: for k in sides: var a := first + i * (sides + 1) + k; var b := a + sides + 1; idx.append_array([a, a + 1, b, a + 1, b + 1, b])
+		for k in roots:                                                             # and each one runs on over the ground a way, bending, before it goes under
+			var ang := TAU * k / roots - turn; var o := Vector3(cos(ang), 0, sin(ang)); var s_ := Vector3(-o.z, 0, o.x) * r.randf_range(-0.7, 0.7); var far := thick * r.randf_range(2.6, 4.2) * grow[k % 6]; var up := line[0].lerp(line[1], clampf(-foot / (line[1].y - foot), 0.0, 1.0))
+			wood(PackedVector3Array([up + Vector3.UP * thick * 2.3 + o * thick * 0.42, up + Vector3.UP * thick * 1.15 + o * thick * 0.72, up + Vector3.UP * thick * 0.42 + o * thick * 1.28, up + Vector3.UP * thick * 0.10 + o * (thick * 1.35 + far * 0.30) + s_ * far * 0.10, up - Vector3.UP * thick * 0.08 + o * (thick * 1.3 + far * 0.65) + s_ * far * 0.40, up - Vector3.UP * (thick * 0.35 + 0.12) + o * (thick * 1.3 + far) + s_ * far * 0.85]), thick * 0.46, thick * 0.12, 7)
+
+	## A bough of a pine from [at] along [out]: an arm that sags and lifts again at the end, twigs of needles down both sides of it and one at the
+	## tip, and the snow that's landed on it ([lump] metres deep when there's plenty). [rise]: how steeply it leaves the trunk.
+	func bough(at: Vector3, out: Vector3, long: float, rise: float, sag: float, lump: float, col: Color, dead := 0.012) -> void:
+		var arm := PackedVector3Array([at]); var side := Vector3(-out.z, 0, out.x); var bend_ := r.randf_range(-0.22, 0.22)
+		for i in 4: var f := (i + 0.5) / 4.0; var way := (out + side * bend_ * f + Vector3.UP * (rise - sag * sin(f * PI * 0.62) + 0.30 * f * f)).normalized(); arm.append(arm[-1] + way * long * 0.22)
+		if long > 0.9: wood(arm if long > 1.6 else PackedVector3Array([arm[0], arm[2], arm[4]]), 0.012 + long * 0.012, 0.010, 3)
+		var on := func(f: float) -> Vector3: var i := clampi(int(f * 4.0), 0, 3); return arm[i].lerp(arm[i + 1], f * 4.0 - i)
+		var pairs := (2 if long > 1.1 else 1) if thrift else 3 if long > 2.1 else 2 if long > 1.1 else 1; var tip := (arm[4] - arm[3]).normalized(); var deep := r.randf_range(0.02, 0.10)
+		for k in pairs:
+			var f := lerpf(0.30, 0.82, (k + 0.5) / pairs); var size := (long * lerpf(0.50, 0.30, f) + 0.32); var go: Vector3 = (on.call(minf(f + 0.1, 1.0)) - on.call(f - 0.1)).normalized()
+			for e: float in [-1.0, 1.0]:
+				var q: Vector3 = on.call(clampf(f + r.randf_range(-0.07, 0.07), 0.05, 0.95)); var way := go * r.randf_range(0.55, 0.85) + side * e * r.randf_range(0.7, 0.95) + Vector3.DOWN * deep
+				spray(r.randi() % 2 if r.randf() > dead else DEAD, q, way, Vector3.UP + side * e * 0.30, size * r.randf_range(0.85, 1.2), size * 0.95, 0.35, 0.34, 1, col.darkened(0.10 * (1.0 - f)))
+		spray(r.randi() % 2 if r.randf() > dead else DEAD, on.call(0.62), tip, Vector3.UP, long * 0.42 + 0.35, long * 0.34 + 0.34, 0.25, 0.34, 2, col)
+		for f: float in ([] if thrift else [0.34, 0.68] if long > 1.7 else [0.5] if long > 0.9 else []):      # (and some that hang, so there's something to it from the side)
+			var e := r.randf_range(-0.5, 0.5); spray(r.randi() % 2, on.call(f), out * r.randf_range(0.45, 0.8) + side * e + Vector3.DOWN * 0.8, out + Vector3.UP * 0.6, long * 0.24 + 0.30, long * 0.30 + 0.30, 0.2, 0.3, 1, col.darkened(0.16))
+		if lump > 0.0: _lump(arm, side, long, lump)
+
+	## Snow on a bough: a few soft heaps that have run together, sat on the arm and the thick of its twigs, no two alike. (UV2.y over 1.5 tells the
+	## shader: it's as deep as the tree has snow.)
+	func _lump(arm: PackedVector3Array, side: Vector3, long: float, deep: float) -> void:
+		var was := heart; var many := (2 if long > 1.6 else 1) if thrift else 3 if long > 2.0 else 2 if long > 1.0 else 1
+		for q in many:
+			var f := lerpf(0.30, 0.92, (q + r.randf_range(0.15, 0.85)) / many); var i := clampi(int(f * 4.0), 0, 3); var go := (arm[i + 1] - arm[i]).normalized(); var off := r.randf_range(-0.16, 0.16) * long * (1.0 - 0.5 * f); var mid := arm[i].lerp(arm[i + 1], f * 4.0 - i) + side * off - Vector3.UP * absf(off) * 0.12
+			var a := (0.17 + long * 0.095) * r.randf_range(0.75, 1.25); var b := a * r.randf_range(0.55, 0.80); var puff := deep * r.randf_range(0.75, 1.35); var first := v.size(); var hold := Color(clampf(0.03 + 0.34 * mid.y / tall + r.randf_range(-0.05, 0.12), 0.02, 0.42), 1, 1, 1); var n_ := 6; var turn := r.randf() * TAU
+			point(mid + go * a * r.randf_range(-0.15, 0.15), Vector3.UP, hold, Vector2.ZERO, 2.0 + puff)
+			var wob := PackedFloat32Array(); for k in n_: wob.append(r.randf_range(0.72, 1.22))
+			for ring in 2: for k in n_:
+				var ang := turn + TAU * k / n_; var o := go * cos(ang) * a * wob[k] + side * sin(ang) * b * wob[k]; var far := [0.62, 1.0][ring] as float
+				point(mid + o * far - Vector3.UP * ([0.0, 0.05 + b * 0.22][ring] as float), Vector3.UP * ([1.0, 0.25][ring] as float) + o.normalized() * ([0.45, 1.0][ring] as float), hold, Vector2.ZERO, 2.0 + puff * ([0.74, 0.0][ring] as float))
+			for k in n_: var k1 := (k + 1) % n_; var x := first + 1 + k; var y := first + 1 + k1; idx.append_array([first, x, y, x, x + n_, y, y, x + n_, y + n_])
+		heart = was
 
 	## The end of a log, sawn or snapped.
 	func cap(at: Vector3, way: Vector3, rad: float, sides := 7, col := Color(0.86, 0.70, 0.50)) -> void:
@@ -46,6 +104,26 @@ class Pen:
 			for e in [-1.0, 0.0, 1.0]: point(p + side * e * wide * 0.5 - lift * absf(e) * wide * 0.5 * fold, out + side * e * 0.35, col, o + Vector2(0.004 + 0.242 * (e * 0.5 + 0.5), 0.246 - 0.242 * t), 0.35 + 0.65 * t)
 			go = (go + Vector3.DOWN * hang / parts).normalized(); p += go * long / parts
 		for i in parts: for e in 2: var a := first + i * 3 + e; idx.append_array([a, a + 3, a + 1, a + 1, a + 3, a + 4])
+
+	## A whole tree on cards, for so far off that it's a few dozen pixels: its photograph three times over, crossed, and a few boughs lying flat for
+	## whoever looks down on it.
+	func far(cell: int, wide: float, high: float, low: float) -> void:
+		var o := Vector2(cell % 4, cell / 4) * 0.25; var turn := r.randf() * TAU
+		for q in 3:
+			var ang := turn + PI * q / 3.0; var side := Vector3(cos(ang), 0, sin(ang)); var first := v.size()
+			for i in 2: for e in [-1.0, 0.0, 1.0]: point(side * e * wide * 0.5 + Vector3.UP * high * i, side * e * 0.9 + Vector3.UP * (0.45 + 0.4 * i) + side.cross(Vector3.UP) * 0.25, Color.WHITE, o + Vector2(0.002 + 0.246 * (e * 0.5 + 0.5), 0.248 - 0.246 * i), 0.3)
+			for e in 2: var a := first + e; idx.append_array([a, a + 3, a + 1, a + 1, a + 3, a + 4])
+		for q in 3: var ang := turn + TAU * (q + 0.5) / 3.0; spray(q % 2, Vector3.UP * lerpf(low, high, 0.22 + 0.13 * q), Vector3(cos(ang), -0.25, sin(ang)), Vector3.UP, wide * (0.42 - 0.07 * q), wide * 0.55, 0.0, 0.2, 1, Color.WHITE.darkened(0.12))
+
+	## A bough from a way off: the same shape in three sprays and nothing else.
+	func plain_bough(at: Vector3, out: Vector3, long: float, rise: float, sag: float, col: Color) -> void:
+		var side := Vector3(-out.z, 0, out.x); var way := (out + Vector3.UP * (rise - sag * 0.45)).normalized(); var mid := at + way * long * 0.30
+		for e: float in [-1.0, 1.0]: spray(r.randi() % 2, mid, way * 0.75 + side * e * 0.72, Vector3.UP + side * e * 0.3, long * 0.52 + 0.25, long * 0.50 + 0.25, 0.3, 0.34, 1, col.darkened(0.06))
+		spray(r.randi() % 2, at + way * long * 0.38, way, Vector3.UP, long * 0.68 + 0.2, long * 0.42 + 0.3, 0.25, 0.34, 1, col)
+		if not thrift: return
+		var arm := PackedVector3Array()
+		for i in 5: arm.append(at + way * long * 0.22 * i - Vector3.UP * long * 0.012 * i * i)
+		_lump(arm, side, long, 0.05 + long * 0.045)
 
 	func blade(at: Vector3, way: Vector2, high: float, wide: float, lean: float, parts: int, low: Color, tip: Color) -> void:
 		var side := Vector3(-way.y, 0, way.x) * wide * 0.5; var o := Vector3(way.x, 0, way.y); var first := v.size(); low.a = 0.5; tip.a = 0.5; var out := (Vector3.UP * 1.2 + o * 0.5).normalized()
@@ -66,39 +144,68 @@ static func _line(from: Vector3, way: Vector3, long: float, parts: int, r: Rando
 
 
 ## 8 to 13 m. Boughs in rounds, the low ones long and hanging, the top ones short and reaching up. [plain]: for far off.
-static func pine(seed_: int, plain := false, speck := false) -> ArrayMesh:      # (speck: the same tree from so far off that it's a few dozen pixels)
-	var p := Pen.new(seed_, 1.0); var r := p.r; var tall := r.randf_range(8.0, 13.0); p.tall = tall; var trunk := _line(Vector3(0, -0.5, 0), Vector3(r.randf_range(-0.05, 0.05), 1, r.randf_range(-0.05, 0.05)), tall + 0.4, 9, r, 0.025, 0.05); p.wood(PackedVector3Array([trunk[0], trunk[9]]) if speck else trunk, tall * 0.021 + 0.03, 0.02, 3 if speck else 4 if plain else 7)
-	var y := tall * r.randf_range(0.10, 0.20); var low := y; var round_ := 0; var widest := tall * r.randf_range(0.24, 0.32); var bare := r.randf() * TAU
+static func pine(seed_: int, plain := false, speck := false, thrift := false) -> ArrayMesh:      # (speck: the same tree from so far off that it's a few dozen pixels)
+	var p := Pen.new(seed_, 1.0); var r := p.r; var tall := r.randf_range(8.0, 13.0); p.tall = tall; p.thrift = thrift; var trunk := _line(Vector3(0, -0.5, 0), Vector3(r.randf_range(-0.05, 0.05), 1, r.randf_range(-0.05, 0.05)), tall + 0.4, 9, r, 0.025, 0.05)
+	if not plain: p.bole(trunk, tall * 0.021 + 0.03, 0.02, 9, 4)
+	elif not speck: p.wood(trunk, tall * 0.021 + 0.03, 0.02, 4)
+	var y := tall * r.randf_range(0.13, 0.22); var low := y; var round_ := 0; var widest := tall * r.randf_range(0.24, 0.32); var bare := r.randf() * TAU; framed = Vector2(widest * SPAN, tall * 1.03)
+	if speck: p.far(FAR_PINE + absi(seed_) % 2, framed.x, framed.y, low); return p.done()
 	while y < tall * 0.985:
-		var t := (y - low) / (tall - low); var i := clampi(int((y + 0.5) / (tall + 0.4) * 9.0), 0, 8); var on := trunk[i].lerp(trunk[i + 1], clampf((y - trunk[i].y) / (trunk[i + 1].y - trunk[i].y), 0.0, 1.0)); var far := widest * pow(1.0 - t, 0.82) * r.randf_range(0.88, 1.10) + 0.28; var many := 3 if speck else (4 if plain else 6) if t < 0.8 else 4; p.heart = on - Vector3.UP * far * 0.3
+		var t := (y - low) / (tall - low); var i := clampi(int((y + 0.5) / (tall + 0.4) * 9.0), 0, 8); var on := trunk[i].lerp(trunk[i + 1], clampf((y - trunk[i].y) / (trunk[i + 1].y - trunk[i].y), 0.0, 1.0)); var far := widest * pow(1.0 - t, 0.82) * r.randf_range(0.88, 1.10) + 0.28; var many := 5 if t < 0.8 else 4; p.heart = on - Vector3.UP * far * 0.3
 		for k in many:
 			var a := TAU * (k + 0.5 * (round_ % 2) + r.randf_range(-0.22, 0.22)) / many; var out := Vector3(cos(a), 0, sin(a)); var long := far * r.randf_range(0.78, 1.12)
 			if t < 0.45 and (absf(angle_difference(a, bare)) < 0.5 or r.randf() < 0.08): long *= 0.55                      # (the side that's had the weather)
-			p.spray(r.randi() % 2 if r.randf() > 0.06 or t > 0.3 else DEAD, on, out + Vector3.UP * lerpf(-0.02, 1.15, t * t), Vector3.UP, long, long * lerpf(0.72, 0.95, t) * (1.7 if speck else 1.0), lerpf(0.85, 0.35, t), 0.42, 1 if plain else 2, Color.WHITE.darkened(0.30 * (1.0 - t)))
-		y += lerpf(0.62, 0.30, t) * tall / 10.5 * (3.0 if speck else 1.7 if plain else 1.0); round_ += 1
+			var tint := Color.WHITE.darkened(0.30 * (1.0 - t))
+			if plain: p.plain_bough(on, out, long, lerpf(0.02, 1.15, t * t), lerpf(0.75, 0.2, t), tint)
+			else: p.bough(on, out, long, lerpf(0.04, 1.15, t * t), lerpf(0.62, 0.2, t), 0.05 + long * 0.045, tint)
+		y += lerpf(0.66, 0.34, t) * tall / 10.5 * (1.3 if plain else 1.0); round_ += 1
 	return p.done()
+
+
+## A few pines on one mesh, for whoever plants the same thing by the hundred and has nothing but a mesh to do it with: [trees] is
+## [[seed, where its foot is, how high it is], ...], the biggest first. The simpler ones for further off are in there too, as its levels of
+## detail. [snow]: 0 to 1; [light]: for a phone.
+static func grove(trees: Array, snow := 0.6, light := false) -> ArrayMesh:
+	var all := {}; var levels := []; var parts := [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]
+	for fine in 3:
+		var idx := PackedInt32Array()
+		for t in trees:
+			var small: bool = t[2] < 0.45 * trees[0][2]; var second: bool = t[2] < trees[0][2]; var m := pine(t[0], light or fine > 0 or second, fine > 1 or (small and fine > 0), fine == 0 and not (small or (light and second))); var a := m.surface_get_arrays(0); var k: float = t[2] / framed.y; var first: int = all[Mesh.ARRAY_VERTEX].size() if all.has(Mesh.ARRAY_VERTEX) else 0
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var u2: PackedVector2Array = a[Mesh.ARRAY_TEX_UV2]
+			for i in v.size():
+				v[i] = v[i] * k + t[1]; if u2[i].y > 1.5: u2[i].y = 2.0 + (u2[i].y - 2.0) * k
+			a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_TEX_UV2] = u2
+			for i in a[Mesh.ARRAY_INDEX]: idx.append(first + i)
+			for q in parts: all[q] = all[q] + a[q] if all.has(q) else a[q]
+		levels.append(idx)
+	var arrays := []; arrays.resize(Mesh.ARRAY_MAX); arrays[Mesh.ARRAY_INDEX] = levels[0]; var high: float = trees[0][2]; var mesh := ArrayMesh.new()
+	for q in all: arrays[q] = all[q]
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {0.0085 * high: levels[1], 0.026 * high: levels[2]}); mesh.surface_set_material(0, paint_one(Vector4(0.5, snow, 0.0, 0.92))); return mesh
 
 
 ## The tall ones you walk about under, 19 to 27 m: a straight bare trunk with a few dead snags on it, and all the green up top.
 static func tall_pine(seed_: int, plain := false, speck := false) -> ArrayMesh:
 	var p := Pen.new(seed_ + 530, 1.0); var r := p.r; var tall := r.randf_range(19.0, 27.0); p.tall = tall * 1.25; var trunk := _line(Vector3(0, -0.6, 0), Vector3(r.randf_range(-0.03, 0.03), 1, r.randf_range(-0.03, 0.03)), tall + 0.5, 12, r, 0.012, 0.03); var thick := tall * 0.0165 + 0.04
-	if not speck: p.wood(PackedVector3Array([trunk[0], trunk[0].lerp(trunk[1], 0.45)]), thick * 1.55, thick, 5 if plain else 10)
-	p.wood(PackedVector3Array([trunk[0], trunk[6], trunk[12]]) if speck else trunk, thick * 1.02, 0.03, 3 if speck else 5 if plain else 10)
-	for k in (0 if plain else 5): var a := TAU * (k + r.randf() * 0.5) / 5; var o := Vector3(cos(a), 0, sin(a)); p.wood(PackedVector3Array([o * thick * 0.6 + Vector3.UP * 0.55, o * thick * 1.7 + Vector3.UP * 0.12, o * thick * r.randf_range(2.6, 3.6) - Vector3.UP * 0.2]), 0.17, 0.05, 5)      # (its feet)
+	if speck: pass
+	elif plain: p.wood(trunk, thick * 1.02, 0.03, 5)
+	else: p.bole(trunk, thick, 0.03, 16, 5)
 	var on := func(y: float) -> Vector3: var i := clampi(int((y + 0.6) / (tall + 0.5) * 12.0), 0, 11); return trunk[i].lerp(trunk[i + 1], clampf((y - trunk[i].y) / (trunk[i + 1].y - trunk[i].y), 0.0, 1.0))
 	var low := tall * r.randf_range(0.36, 0.52); var y := low * 0.45
-	while y < low:                                                              # what's left of the low boughs: sticks, and one or two with something on them
-		var a := r.randf() * TAU; var arm := _line(on.call(y), Vector3(cos(a), r.randf_range(-0.25, 0.1), sin(a)), r.randf_range(0.5, 2.0), 3, r, 0.15, -0.1); if not speck: p.wood(arm, 0.045, 0.012, 3)
-		if y > low * 0.72 and r.randf() < 0.6 and not speck: p.spray(r.randi() % 2 if r.randf() < 0.7 else DEAD, arm[1], arm[-1] - arm[0], Vector3.UP, 1.9, 1.5, 0.8, 0.4, 1 if plain else 2, Color.WHITE.darkened(0.3))
+	while y < low and not speck:                                                # what's left of the low boughs: sticks, and one or two with something on them
+		var a := r.randf() * TAU; var arm := _line(on.call(y), Vector3(cos(a), r.randf_range(-0.25, 0.1), sin(a)), r.randf_range(0.5, 2.0), 3, r, 0.15, -0.1); p.wood(arm, 0.045, 0.012, 3)
+		if y > low * 0.72 and r.randf() < 0.6: p.spray(r.randi() % 2 if r.randf() < 0.7 else DEAD, arm[1], arm[-1] - arm[0], Vector3.UP, 1.9, 1.5, 0.8, 0.4, 1 if plain else 2, Color.WHITE.darkened(0.3))
 		y += r.randf_range(0.7, 1.7) * (2.0 if plain else 1.0)
-	y = low; var round_ := 0; var widest := tall * r.randf_range(0.150, 0.185)
+	y = low; var round_ := 0; var widest := tall * r.randf_range(0.165, 0.200); framed = Vector2(widest * SPAN, tall * 1.02)
+	if speck: p.far(FAR_TALL + absi(seed_) % 2, framed.x, framed.y, low); return p.done()
 	while y < tall * 0.985:
-		var t := (y - low) / (tall - low); var at: Vector3 = on.call(y); var far := widest * pow(1.0 - t, 0.72) * lerpf(0.72, 1.0, smoothstep(0.0, 0.18, t)) * r.randf_range(0.80, 1.12) + 0.3; var many := 3 if speck else (4 if plain else 6) if t < 0.8 else 4; p.heart = at - Vector3.UP * far * 0.3
+		var t := (y - low) / (tall - low); var at: Vector3 = on.call(y); var far := widest * pow(1.0 - t, 0.72) * lerpf(0.72, 1.0, smoothstep(0.0, 0.18, t)) * r.randf_range(0.80, 1.12) + 0.3; var many := (5 if plain else 6) if t < 0.8 else 4; p.heart = at - Vector3.UP * far * 0.3
 		for k in many:
 			var a := TAU * (k + 0.5 * (round_ % 2) + r.randf_range(-0.25, 0.25)) / many; var out := Vector3(cos(a), 0, sin(a)); var long := far * r.randf_range(0.70, 1.15)
 			if t < 0.35 and r.randf() < 0.18: long *= 0.45                       # (gaps, where the light comes through)
-			p.spray(r.randi() % 2 if r.randf() > 0.05 or t > 0.3 else DEAD, at, out + Vector3.UP * lerpf(-0.05, 1.1, t * t), Vector3.UP, long, long * lerpf(0.66, 0.95, t) * (1.7 if speck else 1.0), lerpf(0.75, 0.35, t), 0.42, 1 if plain else 2, Color.WHITE.darkened(0.30 * (1.0 - t)))
-		y += lerpf(1.18, 0.42, t) * (2.9 if speck else 1.65 if plain else 1.0); round_ += 1
+			var tint := Color.WHITE.darkened(0.30 * (1.0 - t))
+			if plain: p.plain_bough(at, out, long, lerpf(0.16, 1.1, t * t), lerpf(0.55, 0.2, t), tint)
+			else: p.bough(at + Vector3.UP * r.randf_range(-0.35, 0.35) * (1.0 - t), out, long, lerpf(0.16, 1.1, t * t), lerpf(0.55, 0.2, t), 0.06 + long * 0.045, tint)
+		y += lerpf(1.05, 0.45, t) * (1.35 if plain else 1.0); round_ += 1
 	return p.done()
 
 
@@ -210,6 +317,19 @@ static func log_(seed_: int) -> ArrayMesh:
 	var p := Pen.new(seed_ + 410, 100.0); var r := p.r; var long := r.randf_range(2.4, 4.6); var rad := r.randf_range(0.20, 0.36); var line := _line(Vector3(-long * 0.5, rad * 0.55, 0), Vector3(1, 0, 0), long, 5, r, 0.05); p.wood(line, rad, rad * 0.78, 9); p.cap(line[0], (line[0] - line[1]).normalized(), rad, 9); p.cap(line[-1], (line[-1] - line[-2]).normalized(), rad * 0.78, 9)
 	for k in 3: var i := r.randi_range(1, 4); var a := r.randf_range(0.3, 2.8); var arm := _line(line[i], Vector3(r.randf_range(-0.3, 0.6), sin(a), cos(a)), r.randf_range(0.4, 0.9), 2, r, 0.2); p.wood(arm, 0.07, 0.035, 5); p.cap(arm[-1], (arm[-1] - arm[-2]).normalized(), 0.035, 5)
 	return p.done()
+
+
+## A twig that's come off a pine, lying along x: a bit of stick, snapped at one end, with the needles still on.
+static func twig(seed_: int) -> ArrayMesh:
+	var p := Pen.new(seed_ + 900, 400.0); var r := p.r; var long := r.randf_range(0.62, 1.05); var line := PackedVector3Array([Vector3(-long * 0.5, 0, 0)]); var way := Vector3(1, r.randf_range(-0.1, 0.1), r.randf_range(-0.15, 0.15)).normalized(); p.heart = Vector3(0, -0.5, 0)
+	for i in 4: way = (way + Vector3(0, r.randf_range(-0.12, 0.12), r.randf_range(-0.2, 0.2))).normalized(); line.append(line[-1] + way * long * 0.25)
+	p.wood(line, 0.034, 0.012, 6); p.cap(line[0], Vector3.LEFT, 0.036, 6)
+	for q in [[1, 1.0], [2, -1.0], [2, 0.8], [3, -0.8]]: p.spray(r.randi() % 2, line[q[0]], Vector3(0.75, r.randf_range(-0.15, 0.25), q[1] * 0.75), Vector3.UP, long * r.randf_range(0.38, 0.52), long * 0.42, 0.15, 0.3, 1)
+	p.spray(r.randi() % 2, line[3], way, Vector3.UP, long * 0.52, long * 0.44, 0.15, 0.3, 2); return p.done()
+
+
+## The paint for something that isn't one of many: [usual] is its dice, snow, dryness and stiffness.
+static func paint_one(usual := Vector4(0.5, 0.0, 0.0, 1.0)) -> ShaderMaterial: var m := paint().duplicate() as ShaderMaterial; m.set_shader_parameter("usual", usual); return m
 
 
 static func stump(seed_: int) -> ArrayMesh:

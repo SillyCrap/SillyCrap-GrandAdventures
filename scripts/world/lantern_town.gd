@@ -32,7 +32,7 @@ const HOUSES := [
 	["HillHouse2", Vector2(-31.0, 40.6), 92.0, {"style": "house", "shape": "plain", "seed": 32, "bays": 3, "deep": 2, "bay": 2.3, "storeys": 2, "balcony": true, "walk_in": true, "garden": 0.0}, 5.5],
 	["HillHouse3", Vector2(-27.6, 52.0), 150.0, {"style": "house", "shape": "plain", "seed": 35, "bays": 3, "deep": 2, "bay": 2.3, "storeys": 1, "walk_in": true, "garden": 0.0}, 5.6],
 ]
-const PAGODA := ["LanternPagoda", Vector2(20.2, -22.4), 250.0, {"style": "pagoda", "seed": 8, "sides": 8, "storeys": 3, "tiles": "grey", "bays": 2, "deep": 2, "bay": 2.75, "high": 2.9, "shrink": 0.08, "base": 0.6, "lit": 0.95, "rich": 0.9, "balcony": 1.0, "age": 0.3, "name": "THE LANTERN PAGODA"}, LAND.CRAG_TOP]
+const PAGODA := ["LanternPagoda", Vector2(20.2, -22.4), 302.0, {"style": "pagoda", "seed": 8, "sides": 8, "storeys": 3, "tiles": "grey", "bays": 2, "deep": 2, "bay": 2.75, "high": 2.9, "shrink": 0.08, "base": 0.6, "lit": 0.95, "rich": 0.9, "balcony": 1.0, "age": 0.3, "name": "THE LANTERN PAGODA"}, LAND.CRAG_TOP]
 const WEST_GATE := ["WestGate", Vector2(-15.2, 1.4), 276.0, {"style": "gatehouse", "shape": "plain", "seed": 5, "bays": 3, "bay": 2.5, "deep": 1, "storeys": 1, "roof": "hip_gable", "base": 0.16, "name": "LANTERN TOWN"}, -0.3]
 const SQUARE := [Vector2(-11.4, -7.6), Vector2(-5.2, -10.8), Vector2(5.6, -10.6), Vector2(11.8, -6.8), Vector2(12.2, 0.6), Vector2(11.6, 7.4), Vector2(8.6, 12.2), Vector2(2.6, 14.4), Vector2(-2.6, 14.4), Vector2(-4.6, 13.2), Vector2(-9.6, 11.6), Vector2(-11.8, 5.2)]
 const CANAL_STREET := [Vector2(0.0, 22.2), Vector2(0.4, 31.0), Vector2(1.4, 41.0), Vector2(0.9, 51.0), Vector2(0.3, 60.6)]

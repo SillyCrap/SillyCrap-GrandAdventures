@@ -23,6 +23,7 @@ BuildingMaker.put(level, at, yaw, {"style": "shop", "trade": "honey"})     # the
 
 add_child(BuildingMaker.make({"style": "teahouse", "seed": 7}))            # just make one; you put it somewhere
 add_child(BuildingMaker.make({"style": "house", "seed": 3, "place": "marsh", "storeys": 4}))
+add_child(BuildingMaker.make({"style": "teahouse", "seed": 5, "tipsy": 0.8}))   # it's had a few: leans, and the roof sags (0 to 1; "leans": -1 for the other way)
 
 BuildingMaker.street(parent, path, seed)                                   # a row of them along a line of points
 BuildingMaker.lane(parent, path, seed)                                     # both sides of a street, with bridges and lanterns across it

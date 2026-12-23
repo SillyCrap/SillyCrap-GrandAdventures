@@ -131,9 +131,12 @@ func run() -> void:
 	check(absf(join.y-level.river._levels[0]-.086)<.002,
 		"new spring flow meets the original river head at its existing height")
 	check(await try_landing(la,spring),"Larry enters the new spring pool")
-	var river: MeshInstance3D=level.river.water
-	check(await try_landing(st,river),"Stiffles enters the main Glacier River")
-	var dry_at:=Vector3(8.1,1.6,3.8)
+	st.global_position=Vector3(33.8,1.2,30.0)
+	st.velocity=Vector3.ZERO
+	var splashed: int=contacts.contact_count
+	await frames(60)
+	check(contacts.contact_count>splashed,"Stiffles jumps into the river below Lantern Town")
+	var dry_at:=Vector3(7.0,1.6,3.8)
 	st.global_position=dry_at
 	st.velocity=Vector3.ZERO
 	var before: int=contacts.contact_count

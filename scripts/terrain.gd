@@ -25,7 +25,7 @@ const GLACIER_TARN := preload("res://scripts/glacier_tarn.gd")
 const STUMP_WOOD := preload("res://scripts/world/stump_wood.gd")
 ## New pieces of land, set into this one: where covers(x, z) says so theirs is the ground (ground_y(x, z)), and this one has a hole.
 ## Each has a BOX (all of it lies inside) and an `old` it's told how high this land was, to meet it at the edge.
-const SET_IN := [preload("res://scripts/world/bog_land.gd"), preload("res://scripts/world/jade_land.gd")]
+const SET_IN := [preload("res://scripts/world/bog_land.gd"), preload("res://scripts/world/jade_land.gd"), preload("res://scripts/world/lantern_land.gd")]
 
 const RENDER_CELL := 60.0
 # Preserve the full render samples for shoreline fitting and keep terrain
@@ -692,6 +692,7 @@ func _ground_cover(mesh: Mesh, xfs: Array, label: String) -> Node3D:
 ## A kit piece's mesh, for planting by the hundred: [mesh, scale for 1 m tall], or [] if it isn't there.
 static var _kit_meshes := {}
 static func kit_mesh(name: String) -> Array:
+	if not _kit_meshes.has(name) and GROVES.has(name): _kit_meshes[name] = _grown(name)
 	if not _kit_meshes.has(name):
 		_kit_meshes[name] = []
 		var path := "res://assets/models/kit/%s.glb" % name
@@ -707,7 +708,19 @@ static func kit_mesh(name: String) -> Array:
 	return _kit_meshes[name]
 
 
-## The snowy pines from the village pack (the cluster, its snow mound trimmed off).
+## The pack's pines were blobs of plaster: these stand where its trunks stood, as high as they were, but they're grown by the land tool's
+## own plants (scripts/land/plants.gd). [seed, foot, height], and how much snow's on them.
+const GROVES := {
+	"pines": [[[0, Vector3(-0.003, -0.141, -0.096), 0.863], [1, Vector3(-0.290, -0.051, 0.104), 0.585], [2, Vector3(0.111, -0.037, 0.394), 0.21], [5, Vector3(0.394, -0.021, -0.158), 0.17]], 0.72],
+	"pine_clump": [[[3, Vector3(0.02, 0.0, -0.02), 0.870], [4, Vector3(-0.30, 0.0, 0.17), 0.64], [2, Vector3(0.30, 0.0, 0.24), 0.46], [6, Vector3(0.24, 0.0, -0.30), 0.24]], 0.80],
+	"sunny_pines": [[[0, Vector3(-0.003, -0.141, -0.096), 0.863], [1, Vector3(-0.290, -0.051, 0.104), 0.585], [2, Vector3(0.111, -0.037, 0.394), 0.21], [5, Vector3(0.394, -0.021, -0.158), 0.17]], 0.12]}
+
+
+static func _grown(name: String) -> Array:
+	var mesh: Mesh = preload("res://scripts/land/plants.gd").grove(GROVES[name][0], GROVES[name][1], load("res://scripts/visual/how_fine.gd").lite); return [mesh, 1.0 / float(GROVES[name][0][0][2])]
+
+
+## The snowy pines (a cluster).
 static func pine_kit() -> Array:
 	return kit_mesh("pines")
 
@@ -728,15 +741,7 @@ func _plant_pine_groups(kit_pine: Array, candidates: Array, surface_vertices: Pa
 	var clump_unit: float = clump[1] if not clump.is_empty() else 1.0
 	var pine_width := _pine_width_per_height(pine_mesh, pine_unit)
 	var clump_width := _pine_width_per_height(clump_mesh, clump_unit) if clump_mesh != null else pine_width
-	var sunny_mesh := pine_mesh.duplicate() as Mesh
-	for surface in sunny_mesh.get_surface_count():
-		var baked := pine_mesh.surface_get_material(surface) as StandardMaterial3D
-		if baked == null:
-			continue
-		var warm := baked.duplicate() as StandardMaterial3D
-		# A soft evergreen tint knocks down the icy blue on the sunny side; keep the painted flecks.
-		warm.albedo_color = baked.albedo_color * Color(0.87, 0.96, 0.84)
-		sunny_mesh.surface_set_material(surface, warm)
+	var sunny_mesh: Mesh = kit_mesh("sunny_pines")[0]
 	var cold_xf := []
 	var open_xf := []
 	var clump_xf := []

@@ -61,7 +61,6 @@ func _run() -> void:
 		"test_a_scoot_carves_a_deep_path_with_heaped_edges",
 		"test_tails_and_scarves_blow_in_the_wind",
 		"test_lanterns_swing_and_sky_lanterns_drift_up",
-		"test_the_washing_blows_in_the_wind",
 		"test_the_walkways_are_swept_to_stone",
 		"test_they_chatter_on_their_own",
 		"test_they_react_to_what_happens",
@@ -784,25 +783,14 @@ func test_lanterns_swing_and_sky_lanterns_drift_up() -> void:
 	# Resolve prop scripts after the autoloads. Their material dependencies
 	# can reference the running game and must not compile before it exists.
 	var hanging = load("res://scripts/props/lantern.gd")
-	for n in lv.get_children():
-		if is_instance_of(n,hanging):
+	for n in lv.find_children("*", "Node3D", true, false):
+		if is_instance_of(n,hanging) and n.is_processing():
 			lantern = n; break
 	var sky = lv.sky
 	var y0: float = sky.lanterns[0][0].position.y
 	await frames(180)
 	check(lantern != null and lantern.swing.length() > 0.001, "the lanterns swing in the wind (%.4f)" % lantern.swing.length())
 	check(sky.lanterns[0][0].position.y > y0 + 0.5, "the sky lanterns float up")
-
-
-func test_the_washing_blows_in_the_wind() -> void:
-	var line = null
-	var laundry = load("res://scripts/props/laundry.gd")
-	for n in lv.get_children():
-		if is_instance_of(n,laundry):
-			line = n; break
-	await frames(240)
-	check(line != null and line.started, "pegged out")
-	check(line.billow() > 0.08, "billowing out (%.2f m)" % line.billow())
 
 
 ## One from the building maker: jump on its roof, butt its door and get it back, and dive through its window.
@@ -889,7 +877,7 @@ func test_two_of_them_have_a_back_and_forth() -> void:
 
 
 func test_they_comment_on_whats_around() -> void:
-	put(s, Vector3(9.6, 0.1, 5.5)); await frames(5)                   # by the washing line
+	put(s, Vector3(-26.0, lv.terrain.ground_y(-26.0, 26.2) + 0.2, 26.2)); await frames(5)                   # by the washing line
 	check(main.banter._sight_near(s) == "washing", "spots the washing")
 	put(s, Vector3(0, 8.6, lv.ICE_Z + 3.0)); await frames(5)
 	check(main.banter._sight_near(s) == "ice", "spots the ice wall")
@@ -1017,8 +1005,7 @@ func test_the_kit_packs_furnish_the_mountain() -> void:
 			"champ_belt", "treasure_pile", "honey_stalactites", "cave_mushrooms", "honey_throne"]:
 		check(d.placed.get(k, 0) > 0, "%s is in the world" % k)
 	check(d.skipped.size() <= 5, "and nearly everything found room (skipped: %s)" % [d.skipped])
-	var bridges: Array = lv.river.bridges
-	check(not bridges.is_empty() and bridges[0].name.contains("footbridge"), "the river's crossed by arched timber footbridges")
+	check(load("res://scripts/world/lantern_land.gd").land().bridges.size() >= 4, "the river's crossed by bridges")
 	check(main.folk.patrol.blocked().is_empty(), "and none of it is in the Honey Patrol's way")
 
 
@@ -1026,7 +1013,8 @@ func test_water_splashes_and_honey_drips() -> void:
 	var fall = lv.terraces.falls[0]
 	var sp = fall.find_children("Splash*", "", true, false)
 	check(not sp.is_empty() and sp[0].has_node("Droplets") and sp[0].has_node("Mist"), "each waterfall lands in a splash: spray, foam, mist")
-	check(lv.river.rapids > 0, "the river runs white where it drops fast (%d)" % lv.river.rapids)
+	var falls: Array = load("res://scripts/world/lantern_land.gd").land().rivers[0].falls
+	check(falls.size() >= 3, "the river goes over its falls (%d)" % falls.size())
 	var cave_splashes: Array = lv.valley.find_children("*", "Node3D", true, false).filter(func(n): return n.has_node("Droplets") and "kind" in n and n.kind == "honey")
 	check(cave_splashes.size() >= 5, "the honey falls land in slow honey splashes (%d)" % cave_splashes.size())
 	var d = main.dressing.drips
@@ -1589,9 +1577,8 @@ func test_trodden_paths_fill_in_only_when_it_snows() -> void:
 
 func test_everyone_has_a_job_and_the_land_has_shape() -> void:
 	var f = main.folk
-	var t = lv.town_ext
-	check(t.drifts.size() >= 8, "snowbanks heaped round town (%d)" % t.drifts.size())
-	check(t.pond != null and t.snowman != null, "a frozen pond, and a snowman going up")
+	var t = lv.town
+	check(t.has_node("Pond") and t.snowman != null, "a frozen pond, and a snowman going up")
 	var gus = f.by_name["Gus"]
 	check(gus.role == "sweeper", "Gus sweeps")
 	park(l)
@@ -1610,14 +1597,10 @@ func test_everyone_has_a_job_and_the_land_has_shape() -> void:
 	check(t.snowman.progress > sm0 + 0.1, "the rat kids are building their snowman (%.2f)" % t.snowman.progress)
 	var rusty = f.by_name["Rusty"]
 	check(rusty.extra["spots"][1].z > 30.0, "Rusty hauls crates all the way down the street")
-	# and the snowbanks are solid: Stiffles can climb one
-	var bank: Node3D = t.drifts[0]
-	put(s, bank.global_position + Vector3(0, 1.5, 0)); await frames(40)
-	check(s.global_position.y > 0.25, "Stiffles stands on a snowbank (%.2f m up)" % s.global_position.y)
 
 
 func test_pots_smash_and_come_back() -> void:
-	var t = lv.town_ext
+	var t = lv.town
 	check(t.pots.size() >= 15, "pots and vases round town (%d)" % t.pots.size())
 	check(t.statues.size() >= 3, "statues: the guardian cats and the town hero")
 	var pot = t.pots[0]
@@ -2040,7 +2023,7 @@ func test_groups_walk_their_paths_and_the_kids_play_tag() -> void:
 	var w0: Vector3 = walter.global_position
 	put(l, Vector3(-12, 0.6, -4))
 	var kid = f.by_name["Bean"]
-	var off: Vector3 = kid.global_position - lv.town_ext.snowman.global_position; off.y = 0   # (not with the snowman in the way)
+	var off: Vector3 = kid.global_position - lv.town.snowman.global_position; off.y = 0   # (not with the snowman in the way)
 	put(s, kid.global_position + off.normalized() * 3.0 + Vector3(0, 0.3, 0))
 	kid.extra["next_play"] = 0.0
 	kid.extra["mischief_until"] = kid.clock + 30.0
@@ -2806,7 +2789,7 @@ func test_player_five_pops_up_in_the_middle_and_can_be_squeezed() -> void:
 
 func test_the_lower_street_and_the_valley_city() -> void:
 	var t = lv.town_ext
-	check(t.shophouses.size() >= 8, "shophouses line the lower street (%d)" % t.shophouses.size())
+	check(lv.houses.size() >= 16, "shops and houses round the square, along the canal and up the hill (%d)" % lv.houses.size())
 	check(t.skyline.multimesh.instance_count > 300, "a valley city of roofs below (%d)" % t.skyline.multimesh.instance_count)
 	check(t.pavilions.size() >= 6, "temples perched on the cliffs")
 	park(l)

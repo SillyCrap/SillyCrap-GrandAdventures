@@ -60,18 +60,22 @@ static func _crayon(part: Rect2, wide: float) -> MeshInstance3D:
 	return m
 
 
-## Who lives here. +Z is the side you read.
+## Who lives here. +Z is the side you read. It doesn't like being hit (scripts/props/touchy_sign.gd).
 static func sign_() -> Node3D:
-	var root := MAKER.own("stump sign", ORDER.merged({"finishes": {"door": Color("cba878"), "wood": Color("8a6444"), "bark": Color("7c5c40")}}, true), func(s, r, _look, _p):
-		var post := PackedVector3Array([Vector3(0.10, -0.3, -0.10), Vector3(0.05, 0.5, -0.12), Vector3(-0.02, 1.4, -0.11), Vector3(0.0, 2.4, -0.10), Vector3(0.0, 3.05, -0.10)]); _root(s, post, PackedFloat32Array([0.24, 0.17, 0.15, 0.15, 0.14]), 1.0); _root(s, PackedVector3Array([Vector3(0.05, 0.55, -0.12), Vector3(0.22, 0.85, -0.08), Vector3(0.30, 1.12, -0.06)]), PackedFloat32Array([0.11, 0.08, 0.07]), 2.0)
+	var order := ORDER.merged({"finishes": {"door": Color("cba878"), "wood": Color("8a6444"), "bark": Color("7c5c40")}}, true)
+	var post := MAKER.own("stump sign post", order, func(s, _r, _look, _p):
+		var line := PackedVector3Array([Vector3(0.10, -0.3, -0.10), Vector3(0.05, 0.5, -0.12), Vector3(-0.02, 1.4, -0.11), Vector3(0.0, 2.4, -0.10), Vector3(0.0, 3.05, -0.10)]); _root(s, line, PackedFloat32Array([0.24, 0.17, 0.15, 0.15, 0.14]), 1.0); _root(s, PackedVector3Array([Vector3(0.05, 0.55, -0.12), Vector3(0.22, 0.85, -0.08), Vector3(0.30, 1.12, -0.06)]), PackedFloat32Array([0.11, 0.08, 0.07]), 2.0), 90.0)
+	var board := MAKER.own("stump sign board", order, func(s, _r, _look, _p):
 		for k in 5: var y := 1.22 + 0.335 * k; s.box(Vector3(2.36 + [0.10, -0.06, 0.03, -0.05, 0.08][k], 0.325, 0.09), Vector3([0.03, -0.02, 0.02, 0.03, -0.03][k], y, 0.03), "door", Basis(Vector3.BACK, [0.008, -0.006, 0.010, -0.004, 0.006][k]))
-		for y in [1.12, 2.62]: s.turned(PackedVector2Array([Vector2(0.05, 0), Vector2(0.045, 0.02), Vector2(0.0, 0.035)]), Vector3(0.0, y, 0.09), "bronze", 8)
-		s.solid(Vector3(2.3, 1.7, 0.16), Vector3(0, 1.9, 0.02)); s.solid(Vector3(0.3, 1.2, 0.3), Vector3(0.03, 0.5, -0.1))
-		if s.low: return
-		s.cushion(Vector2(2.5, 0.24), Vector3(0, 2.74, 0.03), 0.20); s.cushion(Vector2(0.4, 0.4), Vector3(0, 3.02, -0.10), 0.22); s.cushion(Vector2(0.24, 0.24), Vector3(0.30, 1.10, -0.06), 0.12)
+		for x in [-0.72, 0.72]: s.box(Vector3(0.14, 1.62, 0.05), Vector3(x, 1.89, -0.04), "wood")
+		for y in [1.12, 2.62]: s.turned(PackedVector2Array([Vector2(0.05, 0), Vector2(0.045, 0.02), Vector2(0.0, 0.035)]), Vector3(0.0, y, 0.09), "bronze", 8), 90.0)
+	var white := MAKER.own("stump sign snow", order, func(s, _r, _look, _p):
+		s.cushion(Vector2(2.5, 0.24), Vector3(0, 2.74, 0.03), 0.20); s.cushion(Vector2(0.4, 0.4), Vector3(0, 3.02, -0.10), 0.22); s.cushion(Vector2(0.24, 0.24), Vector3(0.30, 1.10, -0.06), 0.12), 90.0)
+	var straw := MAKER.own("stump sign straw", order, func(s, r, _look, _p):
+		if s.low: s.box(Vector3.ONE * 0.05, Vector3(0, -0.2, -0.1), "straw"); return
 		for k in 9: var a: float = r.randf() * TAU; var q := Vector3(sin(a) * 0.35, 0.0, cos(a) * 0.35 - 0.1); s.leaf(q, q + Vector3(sin(a) * 0.2, 0.35 + 0.2 * r.randf(), cos(a) * 0.2), 0.03, "straw"), 90.0)
-	root.name = "HomeSign"; var art := _crayon(Rect2(0, 0, 1, 1), 2.28); art.position = Vector3(0, 1.89, 0.082); root.add_child(art)
-	return root
+	var art := _crayon(Rect2(0, 0, 1, 1), 2.28); art.position = Vector3(0, 1.89, 0.082); board.add_child(art)
+	var root: Node3D = load("res://scripts/props/touchy_sign.gd").new().build(post, board, white); root.name = "HomeSign"; root.add_child(straw); return root
 
 
 ## The outhouse. Its door's on +Z, with a moon in it.

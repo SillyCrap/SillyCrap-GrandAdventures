@@ -336,6 +336,8 @@ static func _put_together(p: Dictionary, far: bool, watch = null, chosen := []):
 	s.home = Transform3D.IDENTITY
 	_claim_grounds(s, p)
 	_one(s, p, got, r)
+	if s.sockets.has("door") and p.sides == 0 and p.cliff <= 0.0: s.sockets.door = Vector3(_door_at(p), s.sockets.door.y, _spans(p).d * 0.5 - p.porch + 0.4)      # (the one at the top of the steps, whatever else stands open beside it)
+	var way_in: Variant = s.sockets.get("door")
 	var rooms: Array[AABB] = []
 	if p.walk_in and p.shape != "plain" and not p.through and not p.open:
 		for f in _floors(p, got):
@@ -349,6 +351,8 @@ static func _put_together(p: Dictionary, far: bool, watch = null, chosen := []):
 		_one(s, q[1], mine, r)
 		s.keep_out(rooms)                                              # (its eaves stop at the wall)
 	s.home = Transform3D.IDENTITY; s.lumps.offset = Vector3.ZERO
+	if way_in != null: s.sockets.door = way_in                         # (and not a wing's)
+	elif p.through: s.sockets.erase("door")
 	_grounds(s, p, got, r)
 	s.at = Transform3D.IDENTITY
 	if p.tipsy > 0.0 and p.sides == 0 and p.shape == "plain" and p.cliff <= 0.0:                    # it's had a few too
@@ -681,7 +685,7 @@ static func _one(s, p: Dictionary, got: Dictionary, r: RandomNumberGenerator) ->
 			s.ramp(Vector3(0, 0.0, run + 0.12), Vector3(0, p.base, 0.0), wide)
 	s.at = Transform3D.IDENTITY
 	if not p.get("part", false):
-		s.socket("steps", Vector3(0, 0, foot.z * 0.5 + p.base * 1.55 + 0.6))
+		s.socket("steps", Vector3(_door_at(p), 0, foot.z * 0.5 + p.base * 1.55 + 0.6))
 	if p.has.bank and not got.base.name in ["timber_deck", "staddles"]:
 		_bank(s, p, foot)
 	if p.sides > 0:
@@ -1760,7 +1764,7 @@ static func _node(p: Dictionary, built: Dictionary) -> Node3D:
 	var root := Node3D.new(); root.name = "Building_%s_%d" % [p.style, p.seed]
 	if p.name != "" and built.sockets.has("sign"):
 		var l := Label3D.new(); l.name = "Name"; l.text = p.name; l.font_size = 60; l.outline_size = 10; l.modulate = Color("ffd98a"); l.outline_modulate = Color("2a130a")
-		l.pixel_size = minf(0.0062, p.bay * 0.76 / (0.5 * 60.0 * p.name.length())); l.position = built.sockets.sign + Vector3(0, 0.0, 0.03); l.rotation.x = 0.16
+		l.pixel_size = minf(0.0062, p.bay * 0.66 / maxf(ThemeDB.fallback_font.get_string_size(p.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x, 1.0))      # (as wide as the letters really are); l.position = built.sockets.sign + Vector3(0, 0.0, 0.03); l.rotation.x = 0.16
 		l.visibility_range_end = 45.0; l.visibility_range_end_margin = 4.0; l.shaded = true; l.double_sided = false
 		root.add_child(l)
 	if p.trade == "honey" and built.sockets.has("drip_from"): root.add_child(Liquid.ooze(built.sockets.drip_from, built.sockets.drip_to, 0.42, Vector3.BACK, p.base, p.seed + 1, 0.045))

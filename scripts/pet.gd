@@ -87,6 +87,7 @@ var squash := 0.0
 var squish_t := 0.0
 var bounced := false
 var frozen := false
+var pancake := false                    # something flat has come down on them: as flat as it was, till squish_t runs out
 var dozing := false                     # asleep, or still in the honey: they stay where they are (stump_morning.gd, honey_arrival.gd)
 var celebrating := false
 var in_air_t := 0.0
@@ -562,7 +563,7 @@ func _fx(name_: String, db := 0.0, pitch := 1.0, bass := 0.0) -> void:
 # ------------------------------------------------------------------ input
 
 func _read_input() -> Dictionary:
-	if dozing:
+	if dozing or pancake:
 		return {"move": Vector3.ZERO, "jump": false, "hold": false, "action": false, "action_held": false, "interact": false}
 	if not forced.is_empty():
 		var f := forced.duplicate()
@@ -1829,14 +1830,8 @@ func _snow_trail(dt: float) -> void:
 			step_left = not step_left
 			var side := Vector3(facing.z, 0, -facing.x) * (0.14 if step_left else -0.14)
 			var water := get_tree().get_first_node_in_group("world_water_contact")
-			if water:
-				if water.step(global_position+side,facing,get_rid()):
-					return
-			else:
-				# Keep isolated River fixtures and previews functional.
-				var river := get_tree().get_first_node_in_group("glacier_river") as River
-				if river and river.hoof_contact(global_position + side, facing):
-					return
+			if water and water.step(global_position+side,facing,get_rid()):
+				return
 			_snow().footprint(global_position + side, facing, false, get_floor_normal())
 			_press(global_position + side, 0.13, 0.5, 0.2)          # each hoof sinks in
 			_fx("snow_step", -14.0 if flat < speed * 0.7 else -8.0, 1.15 if kit == "goat" else 0.95)
@@ -2076,6 +2071,16 @@ func squish() -> void:
 	event.emit("squished")
 
 
+## Something flat and heavy has come down on them (scripts/props/touchy_sign.gd): a pancake for [secs], and then they pop up again.
+func flattened(secs := 1.4) -> void:
+	if frozen or fainted or pancake or has_meta("dolphin_ride"):
+		return
+	if rig and rig.ragdolling:
+		return
+	winding = false; charging = 0.0; butt = 0.0; velocity = Vector3.ZERO
+	squish(); squish_t = secs; pancake = true
+
+
 ## Used only by Walter's marked launch lip. Real movement, existing
 ## glide steering and ordinary fall recovery; never moves the player's transform.
 func start_spire_wind_glide(heading: Vector3, air_speed: float, seconds: float) -> void:
@@ -2284,9 +2289,16 @@ func _animate(dt: float) -> void:
 	squash = lerpf(squash, 0.0, minf(1.0, 9.0 * dt)) if squish_t <= 0.0 else squash
 	if rig and rig.ragdolling:
 		squash = 0.0                                            # physics bodies can't be squashed
+	if pancake:                                                    # (as wide as they were high; and then back, all at once)
+		if squish_t > 0.0:
+			model_root.scale = Vector3(1.42, 0.09, 1.42) * power_scale
+		else:
+			pancake = false; model_root.scale = Vector3.ONE * power_scale; squash = -0.3
+			velocity.y = 6.5; _fx("pop", 0.0, 0.8); _snow().puff(global_position + Vector3.UP * 0.2, 0.8); Anime.emote(self, "dizzy")
 	var s := clampf(squash, -0.3, 0.55)
 	var big: float = lerpf(model_root.scale.y / maxf(1.0 - s, 0.1), power_scale, minf(1.0, 5.0 * dt)) if not (rig and rig.ragdolling) else 1.0
-	model_root.scale = Vector3(1.0 + s * 0.5, 1.0 - s, 1.0 + s * 0.5) * big
+	if not pancake:
+		model_root.scale = Vector3(1.0 + s * 0.5, 1.0 - s, 1.0 + s * 0.5) * big
 	if anim == null:
 		return
 	var want := "idle"
