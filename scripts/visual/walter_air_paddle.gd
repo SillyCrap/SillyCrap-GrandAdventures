@@ -48,6 +48,14 @@ func _process_modification_with_delta(delta: float) -> void:
 		var target_pitch := deg_to_rad(44.0 + 23.0*sin(phase-1.25) + 5.0*sin(phase*2.0-1.0))
 		_rotate(sk,chain.z,Vector3.RIGHT,-wrapf(target_pitch-current_pitch,-PI,PI)*strength)
 		_rotate(sk,chain.z,Vector3.UP,.10*cos(phase)*strength*(-1.0 if i==0 else 1.0))
+		var side := "L" if i==0 else "R"
+		var toes := sk.find_bone("walter_web_toes."+side)
+		if toes >= 0:
+			_rotate(sk,toes,Vector3.RIGHT,-.08*sin(phase-.6)*strength)
+		var wing_tip := sk.find_bone("walter_flipper_tip."+side)
+		if wing_tip >= 0:
+			var wing_wave := sin(animator.current_animation_position*TAU/maxf(.1,animator.current_animation_length)-.5)
+			_rotate(sk,wing_tip,Vector3.FORWARD,.07*wing_wave*strength*(-1.0 if i==0 else 1.0))
 
 
 func _rotate(sk: Skeleton3D, bone: int, axis: Vector3, angle: float) -> void:

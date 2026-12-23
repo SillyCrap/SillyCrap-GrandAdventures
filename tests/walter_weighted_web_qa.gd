@@ -89,16 +89,22 @@ func run() -> void:
 	var toe_z := -INF
 	var bound := [0.0,0.0]
 	var wing := [0.0,0.0]
+	var scarf_vertices:=0
 	for k in pts.size():
 		var v := pts[k]
 		var side := 0 if v.x < 0.0 else 1
-		var wing_joints := ["upperarm.L","forearm.L"] if side==0 else ["upperarm.R","forearm.R"]
+		var wing_joints := ["upperarm.L","forearm.L","walter_flipper_tip.L"] if side==0 else ["upperarm.R","forearm.R","walter_flipper_tip.R"]
 		var bound_weight := weight_on(data,k,skin,sk,wing_joints)
-		if v.y>.43 and v.y<.70 and bound_weight<.15:
+		var scarf_weight := weight_on(data,k,skin,sk,["walter_scarf_tail","walter_scarf_tip"])
+		if scarf_weight>.65:
+			scarf_vertices+=1
+		# The original trailing scarf was incorrectly bound to the left wing.
+		# Now it is independently articulated cloth, not the torso silhouette.
+		if v.y>.43 and v.y<.70 and bound_weight<.15 and scarf_weight<.15:
 			bound[side] = maxf(bound[side],absf(v.x))
 		if v.y>.45 and bound_weight>.75:
 			wing[side] = maxf(wing[side],absf(v.x))
-		if v.x>.10 and v.y>.0001 and v.y<.016 and normals[k].y<-.3 and weight_on(data,k,skin,sk,["foot.R"])>.9:
+		if v.x>.10 and v.y>.0001 and v.y<.016 and normals[k].y<-.3 and weight_on(data,k,skin,sk,["foot.R","walter_web_toes.R"])>.9:
 			in_contact[k] = true
 			if v.z > toe_z:
 				toe_z = v.z
@@ -113,6 +119,7 @@ func run() -> void:
 		" wing/body x gaps ",wing[0]-bound[0]," / ",wing[1]-bound[1])
 	if not check(area>.008 and in_contact.size()>65 and toe_z>.120,"heel-only fake contact or toes not on foot bone"):return
 	if not check(wing[0]-bound[0]>.16 and wing[1]-bound[1]>.16,"neutral flipper lost outboard separation"):return
+	if not check(scarf_vertices>50,"trailing scarf should have its own articulated weights"):return
 
 	var floor := StaticBody3D.new()
 	var col := CollisionShape3D.new()

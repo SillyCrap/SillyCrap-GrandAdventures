@@ -38,9 +38,10 @@ static func on_model(model: Node3D, offset: float, key := "", actor: Node3D = nu
 	pose.name = "FacePose"
 	pose.head = sk.find_bone("head")
 	pose.jaw = sk.find_bone("jaw")
+	var walter_articulated := key == "walter" and sk.find_bone("walter_jaw") >= 0 and sk.find_bone("walter_tongue") >= 0
 	if pose.jaw >= 0:
 		pose.jaw_rest = sk.get_bone_rest(pose.jaw).basis.orthonormalized().get_rotation_quaternion()
-	else:
+	elif not walter_articulated:
 		var m := MUZZLES.attach(model, sk, key)
 		if m:
 			pose.muzzle = m
@@ -50,6 +51,8 @@ static func on_model(model: Node3D, offset: float, key := "", actor: Node3D = nu
 	pose.owner_actor = actor
 	pose.active = false
 	sk.add_child(pose)
+	if walter_articulated:
+		preload("res://scripts/visual/walter_beak_motion.gd").attach(sk,actor,pose)
 	if key == "larry" and actor:
 		preload("res://scripts/visual/larry_blink.gd").attach(model,actor,offset)
 	return pose

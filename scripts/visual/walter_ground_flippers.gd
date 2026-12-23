@@ -52,6 +52,9 @@ func _process_modification_with_delta(delta: float) -> void:
 		follow(side*2+1,tip_goal,108.0,10.0,step,slices,.28)
 		apply(sk,_chains[side].x,angles[side*2])
 		apply(sk,_chains[side].y,angles[side*2+1])
+		var feather_tip := sk.find_bone("walter_flipper_tip."+("L" if side==0 else "R"))
+		if feather_tip >= 0:
+			apply(sk,feather_tip,angles[side*2+1]*.25)
 
 func follow(i: int, target: Vector3, stiffness: float, drag: float, dt: float, steps: int, limit: float) -> void:
 	for j in steps:

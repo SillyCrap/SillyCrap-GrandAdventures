@@ -11,7 +11,7 @@ Owner specifically asked for **all characters**, not just the 13 selectable ones
 | Alf | 29af523d — fetlocks, muzzle/ears/tail, distinct no-guitar variant and performance tested |
 | Casey playable overdrive | Verified original 75-joint source retained; elbow→belly leakage fixed, both-direction limb stress and two-seat overdrive passed; neck/mane overlap remains open |
 | Cheeks playable | Open: airhorn and chick movement, beak/wing/foot, existing signature |
-| Walter playable | Open: regular/playable beak/tongue detailed closure and flipper/toe articulation |
+| Walter playable | Verified first pass — 24 joints, actual jaw/tongue closure, flipper tips/web toes/scarf; 8/8 role and face, ground gait, weighted flight and rescue passed. |
 | Granny Ram | Heritage first source repair — 23 joints; fitted hooves, jaw, wrists, rigid cane and articulated chime; actual NPC/Pet and two-seat Main checks |
 | Ralph | 9e8159e7 — jaw, visible gesture, wrists and webbed toes; native actual gait/role |
 | Gomez | 0e39ab45 — independent jaw, paws, ears/tail; actual frog/dog movement regression |
@@ -29,14 +29,14 @@ Owner specifically asked for **all characters**, not just the 13 selectable ones
 | Queen Bee | 33946884 — 43 joints, previous wing/cape weights/morphs exact, actual honey/seat/wings/progression tests |
 | Adult rat | 0ff8373f — 27 joints, root-pinned tail repaired, actual crate walking role |
 | Rat kid | 0ff8373f — 27 joints, tail not floor-pinned, actual rope/play role |
-| Walter NPC regular | In progress: actual beak/eyes/flipper toes while preserving regular clips |
-| Walter mini | 0a310433 — small rig and full-detail close-rescue helpers; route/contact tests |
+| Walter NPC regular | Verified first pass — 24 joints; native regular face, named NPC speech and independent playable controls; retained original clips. |
+| Walter mini | 0a310433 — 13-joint compact proxy and full-detail close-rescue helpers; 10/10 route/contact tests rerun with the updated 24-joint source. |
 | Harness yak | b261dbeb — harness no longer follows tail; four fitted fetlocks |
 | Mine bee | ebcaeb7d — 30-joint real four-arm model, wings, antennae, pickaxe motion and actual worker route |
 | Stiffles guru sculpture | Verified deliberate static shrine/scenic sculpture; not a moving actor |
 | Live cave turtle | e8f967e0 — 17 joints, independently rigid shell and standing collider; actual Pet scoped cavern test, distant baked cloud turtle preserved |
-| Angelwing giant dolphin | In progress: original fly rig and fin/wing/tail/jaw controls; scoped ferry test pending |
-| Seraphic giant dolphin | In progress: original fly rig and fin/wing/tail/jaw controls; scoped ferry test pending |
+| Angelwing giant dolphin | Verified first pass — 17 joints, real second fin pair, jaw/pectoral/fluke controls; native pose, actual scenic use, retained fly and service-clearance QA. |
+| Seraphic giant dolphin | Verified first pass — 15 joints, jaw/pectoral/fluke controls; native pose, actual ferry deck/skin and service-spacing QA. |
 
 ### Other procedural actors
 - Bog reed pollinators + four Bee-lantis couriers: new physically articulated, four-wing, six-legged procedural detail rig, actual route/constructor scoped tests pass. Current rebuilt Bog does not install its old reed-head flight nodes; Claude world handoff records that explicitly, no fake terrain restoration. Bee-lantis constructor API and courier path unchanged.
