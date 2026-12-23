@@ -1,0 +1,44 @@
+# Character and creature rig coverage — Dec 22/23 overnight
+
+Owner specifically asked for **all characters**, not just the 13 selectable ones, with high visual/technical standards. [Detailed anatomy audit/QA ledger](roster-rig-readiness.md). The initial 33 asset-form inventory includes alternate variants separately and one intended static guru sculpture; named NPCs sharing a source rig must still be tested in their individual role. “Verified pass” means a meaningful native-tested first repair on main, not every finger/cloth/accessory detail is finished. Outstanding mesh/role/physical hardware checks remain open. No release.
+
+| Asset role/form | Verified source or current focus |
+|---|---|
+| Stiffles | Legacy 29 controls; pending measured hind-thigh weight repair, native+full gait tests underway |
+| Larry | Legacy 28; small hind-thigh correction underway, scarf/blink and actual gait tested |
+| Carl | b261dbeb — ear/tag leakage and fitted hoof controls; two-seat flip passed |
+| Belton | 9e8159e7 — prior boxer skin baked into source, extra jaw/hoof/ear/tail; role and strict stress passed |
+| Alf | 29af523d — fetlocks, muzzle/ears/tail, distinct no-guitar variant and performance tested |
+| Casey playable overdrive | 75-joint source preserved; targeted elbow→belly leakage fix pending, neck/mane open |
+| Cheeks playable | Open: airhorn and chick movement, beak/wing/foot, existing signature |
+| Walter playable | Open: regular/playable beak/tongue detailed closure and flipper/toe articulation |
+| Granny Ram | In progress: existing cane/apron fix, proper pose/staff and hoof/face articulation |
+| Ralph | 9e8159e7 — jaw, visible gesture, wrists and webbed toes; native actual gait/role |
+| Gomez | 0e39ab45 — independent jaw, paws, ears/tail; actual frog/dog movement regression |
+| Chef Whiskers | In progress: mislocated old elbows, eight-influence deformation, external locomotion retarget |
+| Super Slug | 47341697 — original owner mesh 42 joints; ring, flight/sip, gloves and actual poses; fused other-hand waistband / cape refinement open |
+| Badger / Officer Brock | 3de3bcd — real seated control, jaw/ear, wrist and toe-pads; role checks |
+| Bear boss | 3de3bcd — actual paws/foot, jaw and ears; legacy boxing and role checks |
+| Casey NPC base | d306f74a — 25 source joints, hoof/muzzle/tail, legacy 14 binds retained; actual NPC route/rope/drink/fall |
+| Honey cat variant | In progress: pot remains rigid, paws/face/tail, don't corrupt held prop |
+| Cheeks base NPC | Open: evaluate shared airhorn/beak/wing/foot art and squad roles |
+| Chick/Baby Cheeks | Open: tiny bird anatomy, beak/wing/feet and squad/boost motion |
+| Jui herder | In progress: preserve hat, hands and gear/tail |
+| Medusa | 33946884 — 47 joints, 12 separate snake branches, jaw/claws/coil, actual fidget/act + two hero walks |
+| Mountain Snail | 47341697 — actual 24-joint original, articulated snail foot and feelers, cave grounded |
+| Queen Bee | 33946884 — 43 joints, previous wing/cape weights/morphs exact, actual honey/seat/wings/progression tests |
+| Adult rat | 0ff8373f — 27 joints, root-pinned tail repaired, actual crate walking role |
+| Rat kid | 0ff8373f — 27 joints, tail not floor-pinned, actual rope/play role |
+| Walter NPC regular | In progress: actual beak/eyes/flipper toes while preserving regular clips |
+| Walter mini | 0a310433 — small rig and full-detail close-rescue helpers; route/contact tests |
+| Harness yak | b261dbeb — harness no longer follows tail; four fitted fetlocks |
+| Mine bee | ebcaeb7d — 30-joint real four-arm model, wings, antennae, pickaxe motion and actual worker route |
+| Stiffles guru sculpture | Verified deliberate static shrine/scenic sculpture; not a moving actor |
+| Live cave turtle | e8f967e0 — 17 joints, independently rigid shell and standing collider; actual Pet scoped cavern test, distant baked cloud turtle preserved |
+| Angelwing giant dolphin | In progress: original fly rig and fin/wing/tail/jaw controls; scoped ferry test pending |
+| Seraphic giant dolphin | In progress: original fly rig and fin/wing/tail/jaw controls; scoped ferry test pending |
+
+### Other procedural actors
+- Bog reed pollinators + four Bee-lantis couriers: new physically articulated, four-wing, six-legged procedural detail rig, actual route/constructor scoped tests pass. Current rebuilt Bog does not install its old reed-head flight nodes; Claude world handoff records that explicitly, no fake terrain restoration. Bee-lantis constructor API and courier path unchanged.
+- Any distant particle/fog/scenic statue is not a live character; do not add human joints to static scenery. Re-scan latest main for new assets from Claude before closure.
+- Test high-strain poses and specific original moves on all model variants; no claim of total completion until existing 33 forms (and any newly added live actors) have evidence or documented proper exemption.

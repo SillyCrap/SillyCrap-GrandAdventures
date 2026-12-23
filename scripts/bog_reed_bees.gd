@@ -61,73 +61,24 @@ func _build(heads: Array) -> void:
 		rail.add_child(path)
 		var body := Node3D.new()
 		path.add_child(body)
-		var wing := _bee(body, i)
+		var rig := preload("res://scripts/reed_pollinator.gd").new()
+		body.add_child(rig)
+		var wing: Array[Node3D] = rig.build(i)
 		var streak := _buzz_streak(body)
 		rail.visible = false
-		flights.append({"rail":rail,"path":path,"body":body,"wing":wing,"streak":streak,"near":false,"perch":perch,"active":false,
+		flights.append({"rail":rail,"path":path,"body":body,"rig":rig,"wing":wing,"streak":streak,"near":false,"perch":perch,"active":false,
 			"t":float(i)*5.1,"duration":row[2],"rest":row[3],"resting":false})
 	set_process(not flights.is_empty())
 
 
-static func _bee(bee: Node3D, i: int) -> Array[Node3D]:
-	# Gold/dark banding reads like the native mine bees, without loading a rig
-	# or their AI. One opaque body mesh and two simple flapping wings per bee.
-	var amber := Color("#df9e31") if i == 0 else Color("#ecb44d")
-	var dark := Color("#49342b")
-	var finish := StandardMaterial3D.new()
-	finish.vertex_color_use_as_albedo = true
-	finish.roughness = 0.79
-	var shell := SurfaceTool.new()
-	shell.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var s := SphereMesh.new()
-	s.radius = 1.0
-	s.height = 2.0
-	s.radial_segments = 8
-	s.rings = 4
-	for row in [[Vector3(0,0,0.04),Vector3(0.107,0.090,0.134),amber],
-			[Vector3(0,0,0.034),Vector3(0.112,0.095,0.034),dark],
-			[Vector3(0,0,0.116),Vector3(0.090,0.077,0.032),dark],
-			[Vector3(0,0,-0.084),Vector3(0.073,0.068,0.073),dark]]:
-		var src := SurfaceTool.new()
-		src.create_from(s,0)
-		var arrays := src.commit_to_arrays()
-		var ps: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var ns: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-		var dims: Vector3 = row[1]
-		for n in indices:
-			shell.set_color(row[2])
-			shell.set_normal((ns[n] / dims).normalized())
-			shell.add_vertex(row[0]+ps[n]*dims)
-	var core := MeshInstance3D.new()
-	core.mesh = shell.commit()
-	core.material_override = finish
-	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	bee.add_child(core)
-
-	var wings: Array[Node3D] = []
-	var wing_mesh := SphereMesh.new()
-	wing_mesh.radius = 1.0
-	wing_mesh.height = 2.0
-	wing_mesh.radial_segments = 8
-	wing_mesh.rings = 3
-	var silk := StandardMaterial3D.new()
-	silk.albedo_color = Color("#e2dec7")
-	silk.roughness = 0.50
-	wing_mesh.material = silk
-	for k in [-1.0,1.0]:
-		var hinge:=Node3D.new()
-		hinge.position=Vector3(k*.051,.044,-.018)
-		bee.add_child(hinge)
-		var wing := MeshInstance3D.new()
-		wing.mesh = wing_mesh
-		wing.scale = Vector3(0.105,0.012,0.056)
-		wing.position = Vector3(k*.075,0,0)
-		wing.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		hinge.add_child(wing)
-		wings.append(hinge)
-	return wings
-
+# The same worker body is used by the four Bee-lantis courier flights.
+# Preserve their existing constructor/wing API; their owner still drives
+# travel and primary wing beats, while the new body has independent limbs.
+static func _bee(bee: Node3D,i:int)->Array[Node3D]:
+	var rig:=preload("res://scripts/reed_pollinator.gd").new()
+	bee.add_child(rig)
+	rig.automatic_flight=true
+	return rig.build(i)
 
 static var _streak_mesh: ArrayMesh
 static func _buzz_streak(bee: Node3D) -> MeshInstance3D:
@@ -200,4 +151,5 @@ func _process(dt: float) -> void:
 		for i in 2:
 			var sign_ := -1.0 if i == 0 else 1.0
 			f.wing[i].rotation.z = sign_ * (0.17 if f.resting else 0.66*sin(beat))
+		f.rig.pose(float(f.t),f.resting)
 
