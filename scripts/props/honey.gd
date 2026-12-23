@@ -69,7 +69,7 @@ func smash(_charge := false) -> bool:
 	Narrator.tell(self, "pot1")
 	var parent := get_parent()
 	for k in 10:                                                          # clay shards
-		var c := RigidBody3D.new()
+		var c := RigidBody3D.new(); c.add_to_group("falls_in"); c.set_meta(&"size", 0.12)
 		var mi := MeshInstance3D.new(); var m := BoxMesh.new()
 		m.size = Vector3(randf_range(0.06, 0.14), randf_range(0.03, 0.05), randf_range(0.06, 0.12))
 		var mat := StandardMaterial3D.new(); mat.albedo_color = Color(0.6, 0.33, 0.2) if k % 3 else Color(1.0, 0.65, 0.1)

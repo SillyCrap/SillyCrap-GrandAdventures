@@ -95,7 +95,7 @@ func smash(_charge := false) -> bool:
 	var parent := get_parent()
 	var cols := [Color(0.72, 0.36, 0.22), Color(0.15, 0.4, 0.22)] if kind == "pot" else [Color(0.94, 0.95, 1.0), Color(0.15, 0.25, 0.7)]
 	for k in 12:
-		var c := RigidBody3D.new()
+		var c := RigidBody3D.new(); c.add_to_group("falls_in"); c.set_meta(&"size", 0.14)
 		var mi := MeshInstance3D.new(); var m := BoxMesh.new()
 		m.size = Vector3(randf_range(0.06, 0.16), randf_range(0.03, 0.06), randf_range(0.06, 0.14))
 		m.material = _mat(cols[k % 2])

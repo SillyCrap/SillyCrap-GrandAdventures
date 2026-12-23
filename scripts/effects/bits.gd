@@ -172,6 +172,13 @@ func _move(b: Bit, dt: float, space: PhysicsDirectSpaceState3D, q: PhysicsRayQue
 	b.at += b.going * dt
 	if (_turn + b.look) % 3 != 0:
 		return
+	if b.going.y < -0.6:                                                   # into the honey, or the river
+		var wet := Liquid.under(b.at)
+		if not wet.is_empty():
+			b.at.y = wet[1] - b.size.y * 0.25; b.lying = true; b.left = minf(b.left, 1.8); b.turn = b.turn.slerp(Basis.IDENTITY, 0.6).orthonormalized()
+			if b.size.length() > 0.10 and _quiet <= 0.0: _quiet = 0.07; Liquid.fell_in(b.at, wet, b.size.length(), -b.going.y)
+			else: Liquid.ring(b.at, 0.02)
+			return
 	var low := minf(b.size.x, b.size.y) * 0.5; var ahead := b.going * dt * 3.0 + (-b.on if b.on != Vector3.ZERO else Vector3.ZERO) * (low + 0.16)
 	q.from = b.at + (b.on * 0.12 if b.on != Vector3.ZERO else -ahead * 0.5); q.to = b.at + ahead + (ahead.normalized() * low if ahead.length() > 0.001 else Vector3.DOWN * low)
 	var hit := {}

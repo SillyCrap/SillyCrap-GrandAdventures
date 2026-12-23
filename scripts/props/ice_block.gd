@@ -329,7 +329,7 @@ func _throw_shard(parent:Node, poly:PackedVector2Array, hit:Dictionary, rng:Rand
 			_skin_vertex(st,front_row[q[0]] if q[1]==0 else rear_row[q[0]],poly[q[0]],0.49)
 	st.generate_normals()
 	st.set_material(_shard_material)
-	var c := RigidBody3D.new()
+	var c := RigidBody3D.new(); c.add_to_group("falls_in"); c.set_meta(&"size", 0.25)
 	c.name = "FrozenSpillShard"
 	c.mass = rng.randf_range(0.18,0.8)
 	c.collision_layer = 0

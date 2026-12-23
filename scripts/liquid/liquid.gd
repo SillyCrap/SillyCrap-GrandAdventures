@@ -6,7 +6,7 @@ class_name Liquid extends Node
 ##   add_child(Liquid.drips([Vector3(0, 3, 0), ...], 0.0, "honey"))                        from each of these down to that height
 ##   add_child(Liquid.ooze(a, b, 1.2, Vector3.BACK, 0.0))                                  come over the edge from a to b, hanging down in tongues
 ##   add_child(Liquid.pour(Vector3(0, 3, 0), 0.4))                                         a rope of honey, and the heap it makes
-##   Liquid.splash(where, how hard 0..1, "water")                                          something's gone in
+##   Liquid.splash(where, how hard 0..1, "water")                                          something's gone in (honey: a crown of it, honey_splash.gd)
 ##   Liquid.wade(who, how deep, "water", level, dt)                                        every tick, for somebody who's in it (pools do it for you)
 ##
 ## Anything drawn with liquid_rings.gdshaderinc shows the rings: Liquid.tell(material).
@@ -23,9 +23,11 @@ var _count := 0                          # (how many there have been)
 var seas := []                            # [node, func(at) -> [kind, how high its top is] or []]: honey and water the game already had
 var _changed := false
 var steps := {}                           # who -> [how far since the last step, which foot, was in the air, fell how fast, the last time]
-var strings := []                         # [who, where on them, where it's stuck, how long since it snapped, how fat, how old, which way it last went]
+var strings := []                         # [who, where on them, where it's stuck, how long since it snapped, how fat, how old, which way it last went; and if that end's a drop falling: how fast, down to where, and which way they were going]
 var _strung: MultiMeshInstance3D
 var _bursts := []
+var _runs := {}                           # who's got honey running off them -> [how much longer, till the next drop, how tall]
+var _tick := 0
 
 
 static func one() -> Node:
@@ -64,10 +66,41 @@ func _process(dt: float) -> void:
 	if not strings.is_empty(): _pull(dt)
 
 
+## What there is at [at]: ["honey" or "water", how high its top is there], or [] if there's none, or [at] is over it.
+static func under(at: Vector3) -> Array:
+	if not is_instance_valid(_me) or not _me.is_inside_tree(): return []
+	for pool in _me.get_tree().get_nodes_in_group("liquid_pool"):
+		var p: Vector3 = pool.to_local(at)
+		if p.y < pool.get_meta("level") + 0.02 and p.y > -2.5 and p.length() < pool.get_meta("reach") + 0.5 and Geometry2D.is_point_in_polygon(Vector2(p.x, p.z), pool.get_meta("outline")): return [pool.get_meta("kind"), pool.to_global(Vector3(p.x, pool.get_meta("level"), p.z)).y]
+	for s in _me.seas:
+		if not is_instance_valid(s[0]): continue
+		var q: Array = s[1].call(at)
+		if not q.is_empty() and at.y < q[1] + 0.02: return q
+	return []
+
+
+## Somebody or something [size] across, going [speed], has gone into [q] (see under) at [at].
+static func fell_in(at: Vector3, q: Array, size: float, speed: float) -> void: splash(Vector3(at.x, q[1], at.z), clampf(size * (0.25 + speed * 0.13), 0.05, 1.0), q[0])
+
+
+## Loose things (group "falls_in"): they go in with a splash, and don't go far after that.
+func _things() -> void:
+	for b: RigidBody3D in get_tree().get_nodes_in_group("falls_in"):
+		if b.sleeping: continue
+		var q := under(b.global_position); var was: Array = b.get_meta(&"in_it", []); var fast := maxf(-b.linear_velocity.y, b.get_meta(&"fell", 0.0)); b.set_meta(&"fell", -b.linear_velocity.y)      # (it may have hit the bottom already)
+		if q.is_empty():
+			if not was.is_empty(): b.remove_meta(&"in_it"); b.linear_damp = was[0]; b.gravity_scale = was[1]
+		elif was.is_empty():
+			if fast > 0.8: fell_in(b.global_position, q, b.size * 2.0 if "size" in b else b.get_meta(&"size", 0.25), fast)
+			var sticky: bool = q[0] == "honey"; b.set_meta(&"in_it", [b.linear_damp, b.gravity_scale]); b.linear_damp = 7.0 if sticky else 3.0; b.gravity_scale = 0.25 if sticky else 0.5; b.angular_velocity *= 0.3
+
+
 func _physics_process(dt: float) -> void:
 	var pools := get_tree().get_nodes_in_group("liquid_pool")
 	seas = seas.filter(func(s): return is_instance_valid(s[0]))
+	if not _runs.is_empty(): _run_off(dt)
 	if pools.is_empty() and seas.is_empty(): return
+	_tick += 1; if _tick % 3 == 0: _things()
 	for p in get_tree().get_nodes_in_group("pet") + get_tree().get_nodes_in_group("folk"):
 		if not p is CharacterBody3D or not p.is_visible_in_tree(): continue
 		var here := false
@@ -95,13 +128,15 @@ static func wade(p: CharacterBody3D, deep: float, kind: String, level: float, dt
 	if not p.is_on_floor() and v.y < -0.5: s[2] = true; s[3] = minf(s[3], v.y); return
 	if s[2]:
 		s[2] = false; var hard := clampf(-s[3] / 13.0, 0.0, 1.0); s[3] = 0.0
-		if hard > 0.12: splash(at, hard * clampf(tall / 1.6, 0.3, 1.0), kind); if sticky: for i in 3: me._stick(p, at + Vector3(randf_range(-0.3, 0.3), 0, randf_range(-0.3, 0.3)) * tall, tall)
-	if v.y > 1.5 and sticky and s[0] > 0.2: s[0] = 0.0; for i in 3: me._stick(p, at + Vector3(randf_range(-0.25, 0.25), 0, randf_range(-0.25, 0.25)) * tall, tall)      # (jumping out of it)
+		if hard > 0.12: splash(at, hard * clampf(tall / 1.5, 0.35, 1.0), kind); if sticky: for i in 3: me._stick(p, at + Vector3(randf_range(-0.3, 0.3), 0, randf_range(-0.3, 0.3)) * tall, tall)
+	if v.y > 1.5 and sticky and s[0] > 0.2: s[0] = 0.0; splash(at, 0.16 * tall, kind); for i in 3: me._stick(p, at + Vector3(randf_range(-0.25, 0.25), 0, randf_range(-0.25, 0.25)) * tall, tall)      # (jumping out of it)
 	s[0] += flat.length() * dt
 	if s[0] < tall * (0.40 if sticky else 0.30): return
 	s[0] = 0.0; s[1] = not s[1]; var ahead := flat.normalized(); var foot := at + Vector3(ahead.y, 0, -ahead.x) * tall * (0.13 if s[1] else -0.13); ring(foot, clampf(0.05 * tall, 0.03, 0.12) * (1.6 if sticky else 0.6 + 0.12 * flat.length())); var sfx = _sfx()
 	if sticky:
 		me._stick(p, foot, tall); if sfx: sfx.play("squish", foot, -13.0, randf_range(0.5, 0.68))
+		if flat.length() > 2.2: load("res://scripts/liquid/honey_splash.gd").up(foot + Vector3(ahead.x, 0, ahead.y) * tall * 0.2, clampf(0.05 + 0.030 * flat.length() * tall, 0.10, 0.30), flat.length() > 3.2, ahead)      # (kicked up in front of the foot)
+		me._runs[p] = [maxf(me._runs.get(p, [0.0])[0], clampf(1.2 + 5.0 * deep, 1.2, 4.5)), 0.2, tall]
 	else:
 		if sfx: sfx.play("plop" if deep > 0.25 * tall else "drip", foot, -15.0 + minf(flat.length(), 6.0), randf_range(0.8, 1.15))
 		if flat.length() > 3.0: me._burst(foot + Vector3(ahead.x, 0, ahead.y) * 0.2, 0.10 + 0.04 * flat.length(), kind)
@@ -109,6 +144,20 @@ static func wade(p: CharacterBody3D, deep: float, kind: String, level: float, dt
 
 func _out(p: Node) -> void:
 	steps.erase(p); p.remove_meta(&"wading")
+	if _runs.has(p) and _runs[p][0] > 1.5: var sfx = _sfx(); if sfx: sfx.play_stream(load("res://assets/audio/bog/honey_squelch.ogg"), p.global_position, -9.0, randf_range(1.0, 1.25))
+
+
+## Out of the honey, but the honey isn't off them: it comes off in long drops, fewer and fewer.
+func _run_off(dt: float) -> void:
+	for p in _runs.keys():
+		var r: Array = _runs[p]
+		if not is_instance_valid(p) or not p.is_inside_tree(): _runs.erase(p); continue
+		if steps.has(p): continue
+		r[0] -= dt; r[1] -= dt
+		if r[0] <= 0.0: _runs.erase(p); continue
+		if r[1] > 0.0 or strings.size() >= STRINGS: continue
+		r[1] = randf_range(0.10, 0.22) + 0.35 / maxf(r[0], 0.4) * randf(); var tall: float = r[2]; var from: Vector3 = p.to_global(Vector3(randf_range(-0.20, 0.20), randf_range(0.26, 0.52), randf_range(-0.34, 0.34)) * tall)
+		strings.append([p, p.to_local(from), from - Vector3.UP * 0.05, 0.0, clampf(0.034 * tall, 0.018, 0.060) * randf_range(0.7, 1.3), 0.0, Vector3.UP * 0.05, 0.12, p.global_position.y + 0.01, p.velocity * Vector3(0.85, 0, 0.85)])
 
 
 # ---------------------------------------------------------------- strings
@@ -124,11 +173,12 @@ func _pull(dt: float) -> void:
 	var n := 0; var k := 0
 	while k < strings.size():
 		var s: Array = strings[k]; s[5] += dt
+		if s.size() > 7: s[7] += (2.2 if s[3] <= 0.0 else 9.0) * dt; s[2] += (s[9] - Vector3.UP * s[7]) * dt; if s[2].y < s[8]: s[2].y = s[8]; s[9] = Vector3.ZERO; s[3] = maxf(s[3], 0.45)
 		if s[3] > 0.0: s[3] += dt * 2.2
 		elif not is_instance_valid(s[0]): s[3] = 0.01
 		else: var to: Vector3 = s[0].to_global(s[1]); to.y = maxf(to.y, s[2].y + 0.02); s[6] = to - s[2]
 		var way: Vector3 = s[6]; var long := way.length()
-		if s[3] <= 0.0 and (long > 1.5 or s[5] > 0.35 and long < 0.12): s[3] = 0.01 if long > 0.12 else 1.0      # (it's snapped, or never came to anything)
+		if s[3] <= 0.0 and (long > (1.5 if s.size() < 8 else 0.34) or s[5] > 0.35 and long < 0.12): s[3] = 0.01 if long > 0.12 else 1.0      # (it's snapped, or never came to anything)
 		if s[3] >= 1.0: strings.remove_at(k); continue
 		var up := way / maxf(long, 0.001); var side := up.cross(Vector3.RIGHT if absf(up.x) < 0.9 else Vector3.FORWARD).normalized(); _strung.multimesh.set_instance_transform(n, Transform3D(Basis(side, up, side.cross(up)), s[2])); _strung.multimesh.set_instance_color(n, Color.WHITE); _strung.multimesh.set_instance_custom_data(n, Color(long, s[3], s[4], 0.0)); n += 1; k += 1
 	_strung.multimesh.visible_instance_count = n
@@ -136,10 +186,14 @@ func _pull(dt: float) -> void:
 
 # ---------------------------------------------------------------- splashes
 
-static func splash(where: Vector3, hard: float, kind := "water") -> void:
-	var me = one(); ring(where, 0.05 + 0.22 * hard); me._burst(where, hard, kind); var sfx = _sfx()
+## Honey throws up a crown (honey_splash.gd). Something bursting in mid-air ([air]) only throws lumps.
+static func splash(where: Vector3, hard: float, kind := "water", air := false) -> void:
+	var me = one(); if not air: ring(where, 0.05 + 0.22 * hard)
+	var sfx = _sfx()
+	if air or kind != "honey" or hard < 0.12: me._burst(where, hard, kind)
+	else: load("res://scripts/liquid/honey_splash.gd").up(where, hard)
 	if kind == "honey":
-		if sfx: sfx.play("squish", where, -7.0 + 5.0 * hard, 0.55)
+		if sfx: sfx.play("squish", where, -7.0 + 5.0 * hard, 0.55); if hard > 0.3 and not air: sfx.play_stream(load("res://assets/audio/bog/honey_ploop.ogg"), where, -9.0 + 8.0 * hard, 1.45 - 0.55 * hard)
 	else:
 		(Engine.get_main_loop() as SceneTree).create_timer(0.16).timeout.connect(func(): ring(where, 0.04 + 0.10 * hard))      # (what it throws up comes down again)
 		if sfx: sfx.play("plop", where, -8.0 + 8.0 * hard, 1.05 - 0.4 * hard)

@@ -11,6 +11,8 @@ add_child(Liquid.pour(Vector3(0, 3, 0), 0.4))                                   
 add_child(Liquid.blob(0.2))                                                        # a wobbling lump
 Liquid.puddle(parent, where, 0.7, 30.0)                                            # spilt: spreads, stays sticky for 30 s, soaks away
 Liquid.splash(where, 0.6, "water")                                                 # something's gone in (0..1)
+Liquid.under(at)                                                                   # what there is there: ["honey", how high its top is], or []
+Liquid.fell_in(at, Liquid.under(at), 0.4, speed)                                   # something 0.4 m across went in there, that fast
 ```
 
 | `pool` option | what it does |
@@ -23,6 +25,12 @@ Liquid.splash(where, 0.6, "water")                                              
 
 **What it does by itself.** Anybody in the groups `pet` or `folk` who walks into a pool is slowed (honey more than water), leaves dents or rings,
 pulls strings of honey up with their feet, and splashes if they jump in. Drips leave a mark where they land.
+
+**A splash of honey** (`honey_splash.gd`) is a fat sheet that comes up all round, pulls out into fingers with lumps on the ends, hangs there, topples and folds
+back in; lumps fly off on threads and make small splashes of their own. How hard it was sets how big and how slow. Runners kick some up in front of their feet, and
+whoever climbs out has it running off them for a few seconds. The shapes are worked out in `shaders/honey_crown.gdshader` and `honey_fling.gdshader`, so it's one draw
+each and nothing at all while there isn't one. Put loose things (a `RigidBody3D`) in the group `falls_in`, with the meta `size`, and they go in with a splash and
+get stuck; `Bits` do so by themselves. Something that bursts in mid-air: `Liquid.splash(where, 1.0, "honey", true)`.
 
 **Honey or water that's made some other way** (a river, the bog):
 

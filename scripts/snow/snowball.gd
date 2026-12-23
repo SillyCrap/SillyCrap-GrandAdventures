@@ -12,7 +12,7 @@ const BIGGEST := 1.15
 
 
 func make(r: float) -> Snowball:
-	size = r; mass = 1.0; collision_layer = 1; collision_mask = 1 | 2; continuous_cd = true; angular_damp = 0.4; linear_damp = 0.05; contact_monitor = true; max_contacts_reported = 4; add_to_group("snowball"); var c := CollisionShape3D.new(); _ball = SphereShape3D.new(); c.shape = _ball; add_child(c)
+	size = r; mass = 1.0; collision_layer = 1; collision_mask = 1 | 2; continuous_cd = true; angular_damp = 0.4; linear_damp = 0.05; contact_monitor = true; max_contacts_reported = 4; add_to_group("snowball"); add_to_group("falls_in"); var c := CollisionShape3D.new(); _ball = SphereShape3D.new(); c.shape = _ball; add_child(c)
 	_mesh = MeshInstance3D.new(); _mesh.mesh = load("res://scripts/snow/snow.gd").lump(int(r * 100.0) % 4); _mesh.material_override = load("res://scripts/snow/snow.gd").paint(); add_child(_mesh); _grow(r); var stuff := PhysicsMaterial.new(); stuff.friction = 0.9; stuff.bounce = 0.05; physics_material_override = stuff; return self
 
 

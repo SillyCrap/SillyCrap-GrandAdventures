@@ -49,7 +49,7 @@ func _process(dt: float) -> void:
 	if _did == 0: _did = 1; _sound("honey_ploop", 1.5, -6.0)
 	if is_instance_valid(old):                                          # a breath in, and gone: down into a plop of honey
 		var k := clampf(_t / OUT, 0.0, 1.0); var thin := (1.0 + 0.7 * k) * (1.0 - k * k); old.scale = Vector3(thin * (1.0 + 0.3 * k), maxf(thin * (1.0 - 0.35 * k), 0.01), thin * (1.0 + 0.3 * k)).maxf(0.01)
-		if k >= 1.0: LIQUID.splash(old.global_position + Vector3.UP * 0.15, 0.35, "honey"); old.queue_free(); old = null
+		if k >= 1.0: LIQUID.splash(old.global_position + Vector3.UP * 0.15, 0.35, "honey", true); old.queue_free(); old = null
 	if not here:
 		if not is_instance_valid(old): queue_free()
 		return
@@ -58,7 +58,7 @@ func _process(dt: float) -> void:
 		global_position = _at.lerp(who.global_position, smoothstep(0.0, 1.0, k)); var high := _tall * 0.45 * k + 4.0 * k * (1.0 - k) * _tall * 0.95; var speed := absf(1.0 - 2.0 * k); var fat := minf(1.0, 0.35 + 3.0 * k) * (1.0 + 0.35 * smoothstep(0.75, 1.0, k))
 		drop.position = Vector3(0, high + SIZE, 0); drop.scale = Vector3(1.0 - 0.28 * speed, 1.0 + 0.45 * speed, 1.0 - 0.28 * speed) * fat; return
 	if _did == 1:
-		_did = 2; drop.visible = false; who.model_root.visible = true; LIQUID.splash(who.global_position + Vector3.UP * _tall * 0.5, 0.55, "honey"); _sound("honey_bubble_pop", 1.35, -5.0); who.play_sound("hello")
+		_did = 2; drop.visible = false; who.model_root.visible = true; LIQUID.splash(who.global_position + Vector3.UP * _tall * 0.5, 0.55, "honey", true); _sound("honey_bubble_pop", 1.35, -5.0); who.play_sound("hello")
 	var k := clampf((_t - POP) / (DONE - POP), 0.0, 1.0); var big := 1.0 - exp(-6.0 * k) * cos(k * 11.0)                       # (out they spring, a bit too far, and back)
 	if k >= 1.0: queue_free(); return
 	if not (who.rig and who.rig.ragdolling): who.model_root.scale = Vector3(1.0 + (1.0 - big) * 0.35, 1.0, 1.0 + (1.0 - big) * 0.35) * maxf(big, 0.06) * maxf(who.power_scale, 0.1)

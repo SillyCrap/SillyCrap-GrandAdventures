@@ -51,7 +51,7 @@ func _process(dt: float) -> void:
 	else:
 		if _did == 3:
 			_did = 4; pet.model_root.scale = Vector3.ONE; pet.visible = true; pet.dozing = false; pet.velocity.y = 4.6; pet.squash = -0.28; pet.fidget = "shake"; pet.fidget_t = 1.1
-			LIQUID.splash(global_position + Vector3.UP * _tall * 0.5, 1.0, "honey"); _sound("honey_bubble_pop", 1.0); pet.play_sound("hello"); popped.emit()
+			LIQUID.splash(global_position + Vector3.UP * _tall * 0.5, 1.0, "honey", true); _sound("honey_bubble_pop", 1.0); pet.play_sound("hello"); popped.emit()
 		var k := (_t - OPEN) / 0.22; wide = full.x * (1.0 + 0.5 * k); tall = full.y * maxf(1.0 - k, 0.0); mid = tall * 0.7      # and what's left falls down round their feet
 		if k >= 1.0: queue_free(); return
 	blob.scale = Vector3(wide, tall, wide) / SIZE; blob.position = Vector3(0, mid, 0)

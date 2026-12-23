@@ -39,7 +39,7 @@ func smash(charge := false) -> bool:
 		return false
 	var parent := get_parent()
 	for k in 16:                                                    # rubble flying
-		var r := RigidBody3D.new()
+		var r := RigidBody3D.new(); r.add_to_group("falls_in"); r.set_meta(&"size", 0.3)
 		var mi := MeshInstance3D.new(); mi.mesh = Decor.rock_mesh(k)
 		mi.scale = Vector3.ONE * randf_range(0.15, 0.35)
 		var mat := StandardMaterial3D.new(); mat.albedo_color = Color(0.5, 0.47, 0.5)
