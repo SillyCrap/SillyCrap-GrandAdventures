@@ -20,23 +20,44 @@ const DRY_TRAILS := [
 const SOUNDS := [
 	["swamp_bed_loop", Vector3(-181, -31, -92), -13.0, 16.0, 78.0], ["frog_chorus_loop", Vector3(-201, -31.5, -82), -11.0, 7.0, 46.0], ["frog_chorus_loop", Vector3(-158, -31.5, -114), -12.0, 7.0, 46.0], ["honey_pour_loop", Vector3(-186.3, -32, -129.6), -9.0, 4.5, 30.0]]
 
+## Lily pads: [middle, how far, how many]; and the big ones, that hold you for a moment. Those make short cuts: from the road over the little
+## island to the Giggle Pavilion and the south walk, and from the Lily Pagoda to the cave walk, or to the north bank.
+const PADS := [[Vector2(-161.6, -75.4), 3.2, 15], [Vector2(-170.6, -72.4), 2.6, 11], [Vector2(-186.6, -86.0), 2.4, 11], [Vector2(-201.4, -98.4), 2.8, 13], [Vector2(-186.2, -72.4), 2.8, 13], [Vector2(-163.2, -104.4), 2.6, 11],
+	[Vector2(-160.8, -110.0), 2.6, 11], [Vector2(-175.2, -124.2), 3.0, 14], [Vector2(-169.6, -121.6), 2.6, 11], [Vector2(-186.4, -104.8), 2.0, 9], [Vector2(-171.0, -91.6), 2.4, 10], [Vector2(-160.6, -94.0), 2.0, 9], [Vector2(-199.2, -83.4), 2.2, 9], [Vector2(-187.6, -117.0), 2.0, 8]]
+const BIG_PADS := [Vector2(-160.6, -79.0), Vector2(-163.6, -80.1), Vector2(-172.5, -81.6), Vector2(-180.4, -83.2), Vector2(-171.8, -109.6), Vector2(-166.2, -113.2), Vector2(-165.2, -115.6), Vector2(-175.3, -110.1)]
+
 var land: Node3D
 var haze: Node3D                     # world/honey_haze.gd: breath(0..1), sneeze()
 var cave: Node3D                     # world/bog_cave.gd: the mouth of the bee cave
 var cold: Node3D                     # world/bog_sneeze.gd: sneeze_now()
+var pads: Node3D                     # liquid/lily_pads.gd
 var made := {}                       # what bog_town.gd built, by name
 
 
 func build(level) -> HoneyBog:
 	name = "HoneyBog"
 	land = LAND.land().build(); land.name = "BogLand"; add_child(land); no_shade(land)
-	made = TOWN.build(self, LAND.ground_y)
+	made = TOWN.build(self, LAND.ground_y); made.merge(preload("res://scripts/world/bog_banks.gd").build(self, LAND.ground_y))
 	cave = preload("res://scripts/world/bog_cave.gd").build(); add_child(cave)
 	haze = preload("res://scripts/world/honey_haze.gd").build(); add_child(haze)
 	cold = preload("res://scripts/world/bog_sneeze.gd").on(self)
+	pads = preload("res://scripts/liquid/lily_pads.gd").new().build({"level": LAND.HONEY, "patches": PADS, "big": BIG_PADS, "free": _room, "seed": 6}); add_child(pads)
 	for s in SOUNDS: _hum(s)
 	preload("res://scripts/bee_route_signs.gd").install(self, level.terrain, Valley.TRAIL, DRY_TRAILS[1])
 	return self
+
+
+## How much open honey there is round [q]: none in the shallows, under a boardwalk, or where people swim in to a dock.
+func _room(q: Vector2) -> float:
+	if LAND.HONEY - LAND.ground_y(q.x, q.y) < 0.18 or q.y < -127.0: return -1.0
+	var gap := 9.0
+	for w in TOWN.WALKS: for p in TOWN.way(w, 1.0): gap = minf(gap, Vector2(p.x, p.z).distance_to(q) - 1.4)
+	for d in made:
+		if made[d] is Array: continue
+		if not made[d].has_meta("sockets") or not made[d].get_meta("sockets").has("slip"): continue
+		var a: Vector3 = made[d].global_position if made[d].is_inside_tree() else made[d].position; var b: Vector3 = made[d].transform * (made[d].get_meta("sockets").slip as Vector3)
+		gap = minf(gap, Geometry2D.get_closest_point_to_segment(q, Vector2(a.x, a.z), Vector2(b.x, b.z)).distance_to(q) - 2.4)
+	return gap
 
 
 func _hum(s: Array) -> void:

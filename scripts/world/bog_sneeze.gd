@@ -100,7 +100,7 @@ func _go() -> void:
 	var who := _about(REACH).filter(func(p): return p.controlled)
 	for at in _targets(who): _throw(at, _dice.randf_range(0.22, 0.50))
 	for i in 5 if FINE.lite else 12: _throw(LIP + Vector3(_dice.randf_range(-11, 11), HONEY_DROP, _dice.randf_range(5, 19)), _dice.randf_range(0.07, 0.15))
-	get_tree().call_group(&"bog_frog", &"bless", LIP)
+	get_tree().call_group(&"bog_frog", &"bless", LIP); get_tree().call_group(&"lily_pads", &"gust", LIP, 3.4)
 	if not who.is_empty(): get_tree().create_timer(3.2, false).timeout.connect(func(): if is_instance_valid(who[0]): Narrator.tell(self, "cave_sneeze", who[0]))
 const HONEY_DROP := LAND.HONEY - LIP.y
 

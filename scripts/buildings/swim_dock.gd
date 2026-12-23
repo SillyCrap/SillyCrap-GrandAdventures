@@ -18,7 +18,10 @@ const LOW := 0.24                                  # how far the float stands ou
 static func make(o := {}) -> Node3D:
 	var q := {"up": 0.7, "wide": 2.8, "long": 2.6, "slip": 0.85, "side": 0, "lamp": true, "deep": 1.4}
 	for k in q: q[k] = o.get(k, q[k])
-	var root := MAKER.own("swim dock " + var_to_str(q), {"style": "frog", "seed": o.get("seed", 1), "place": o.get("place", "marsh"), "trade": "honey"}, _draw.bind(q), 80.0); root.name = "SwimDock"; return root
+	var root := MAKER.own("swim dock " + var_to_str(q), {"style": "frog", "seed": o.get("seed", 1), "place": o.get("place", "marsh"), "trade": "honey"}, _draw.bind(q), 80.0); root.name = "SwimDock"
+	var r := RandomNumberGenerator.new(); r.seed = hash(q) + int(o.get("seed", 1)); var back: float = 0.0 if q.up < LOW + 0.1 else (q.up - LOW) * 2.1; var wet := []      # honey they've dragged up with them
+	for k in 5: wet.append([Vector3(r.randf_range(-0.32, 0.32) * q.wide, LOW, back + q.long * r.randf_range(0.2, 0.92)), r.randf_range(0.14, 0.42)])
+	root.add_child(load("res://scripts/liquid/liquid.gd").spill(wet, r.randi() % 1000)); return root
 
 
 static func _draw(s, r: RandomNumberGenerator, _look: Dictionary, _p, q: Dictionary) -> void:
@@ -42,8 +45,6 @@ static func _draw(s, r: RandomNumberGenerator, _look: Dictionary, _p, q: Diction
 			if high > 2.0:
 				var was: Transform3D = s.at; s.beam(top - Vector3(0.10, 0.12, 0), top + Vector3(-0.50, 0.02, 0), 0.06, 0.06, "wood"); s.at = was * Transform3D(Basis.IDENTITY, top + Vector3(-0.46, 0.0, 0)); load("res://scripts/buildings/frog_hut.gd")._paper_lamp(s, "eye"); s.at = was; s.lamp(top + Vector3(-0.46, -0.45, 0))
 	if s.low: return
-	for k in 4:                                                                     # honey they've dragged up with them
-		var at := Vector3(r.randf_range(-0.32, 0.32) * w, up + 0.002, back + q.long * r.randf_range(0.25, 0.95)); var big: float = r.randf_range(0.14, 0.34); _smear(s, r, at, big)
 	if q.side == 0:
 		for x in [-1.0, 1.0]:                                                       # a rope to haul yourself up by
 			var a := Vector3(x * (w * 0.5 + 0.08), 0.55, end - 0.15); var b := from + way * run * 0.8 + Vector3(x * w * 0.42, -0.25, 0); var rope := PackedVector3Array(); s.hang(a.y, 0.0, 0.5)
@@ -59,12 +60,3 @@ static func _slope(s, r, low: Vector3, high: Vector3, wide: float, cleats: bool)
 	for k in many: var x := ((k + 0.5) / many - 0.5) * wide; s.beam(low + side * x - up * 0.03 - along * r.randf_range(0.0, 0.18), high + side * x - up * 0.03 + along * 0.03, wide / many - 0.02, 0.05, ["floor", "floor", "under"][r.randi() % 3])
 	for k in [-0.4, 0.4]: s.tube(PackedVector3Array([low + side * k * wide - up * 0.13, high + side * k * wide - up * 0.13]), 0.075, "bark", 7)
 	if cleats: for k in int(long / 0.34): s.beam(low + along * (0.15 + 0.34 * k) - side * wide * 0.46 + up * 0.012, low + along * (0.15 + 0.34 * k + r.randf_range(-0.02, 0.02)) + side * wide * 0.46 + up * 0.012, 0.055, 0.035, "wood")
-
-
-static func _smear(s, r, at: Vector3, big: float) -> void:
-	var rows := []; var n := 16; var turn: float = r.randf() * 6.0
-	for j in [1.0, 0.8, 0.45, 0.0]:
-		var line := PackedVector3Array()
-		for i in n + 1: var a := TAU * i / n; var out: float = big * j * (0.8 + 0.22 * sin(a * 2.0 + turn) + 0.12 * sin(a * 5.0 + turn * 2.0)); line.append(at + Vector3(sin(a) * out, 0.022 * sqrt(1.0 - j * j) - 0.002, cos(a) * out * 1.5))
-		rows.append(line)
-	s.sheet(rows, "honey_lit")

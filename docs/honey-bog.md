@@ -12,6 +12,8 @@ It replaces the old bog, Willow Bank Village and the Wax Weigh House (their peop
 | The cave's mouth | [bog_cave.gd](../scripts/world/bog_cave.gd), sculpted by [sculpt_cave.py](../tools/land/sculpt_cave.py) |
 | Haze | [honey_haze.gd](../scripts/world/honey_haze.gd): it comes out of the cave. `breath(0..1)` |
 | The sneeze | [bog_sneeze.gd](../scripts/world/bog_sneeze.gd): `sneeze_now()` |
+| Lily pads | `PADS` and `BIG_PADS` in [honey_bog.gd](../scripts/honey_bog.gd), made by [lily_pads.gd](../scripts/liquid/lily_pads.gd). The little ones drift out of the way. The big ones hold you for about 2.5 seconds, and make three short cuts |
+| Stone lanterns, stepping stones, flags, roots, drips | [bog_banks.gd](../scripts/world/bog_banks.gd): lists called `LANTERNS`, `STEPS`, `FLAGS`, `ROOTS`, `DRIPS`. Nothing gets planted where they stand |
 | The Ralphs | [frogs.gd](../scripts/world/frogs.gd): one line each in `_who()`. Six more with names and jobs are in `folk.gd` |
 | Sounds | `SOUNDS` in [honey_bog.gd](../scripts/honey_bog.gd), recordings in `assets/audio/bog/` |
 
@@ -19,8 +21,9 @@ Rules from the owner (Dec 22 and 23): many Ralphs, not just one. Rolled honey we
 The buildings should look like something a Ralph would live in. The golden pagoda in the middle is going to be the way into the first
 dungeon: its doors stay shut until the dungeon's been worked out.
 
-Getting about: every boardwalk is about a metre over the lake. Whoever falls in climbs out at a dock's ramp or on the bank. The
+Getting about: every boardwalk is about a metre over the lake. Whoever falls in climbs out at a dock's ramp or on the bank. Big lily pads go from the road over the little island to the Giggle Pavilion and the south walk, and from the Lily
+Pagoda to the cave walk or the north bank. Stepping stones go from the west island to the pagoda's, and from the teahouse rock over a little island to the cave. The
 checkpoint's by the road in, and another is beside the mouth of the cave.
 
-Tests: `tests/honey_bog_qa.gd` (`part=ways`, `edge`, `cave`, `rest`), `tests/bog_frogs_qa.gd`, `tests/bee_cave_threshold_qa.gd`.
+Tests: `tests/honey_bog_qa.gd` (`part=ways`, `edge`, `cave`, `rest`, `pads`, `banks`), `tests/bog_frogs_qa.gd`, `tests/bee_cave_threshold_qa.gd`.
 A picture and what it costs to draw: `tools/qa/honey_bog_view.gd`.

@@ -1644,7 +1644,7 @@ static func _tinted(loose: Array, fin: Dictionary) -> Array:
 
 
 static func _body(root: Node3D, built: Dictionary, near: MeshInstance3D = null) -> void:
-	if built.solids.is_empty() and built.ramps.is_empty():
+	if built.solids.is_empty() and built.ramps.is_empty() and built.hulls.is_empty():
 		return
 	var body: StaticBody3D = BODY.new(); body.name = "Body"
 	body.near = near; body.loose = built.get("loose", []); body.springs = built.get("springs", [])

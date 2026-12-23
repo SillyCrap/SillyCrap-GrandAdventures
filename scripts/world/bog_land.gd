@@ -32,7 +32,7 @@ static func order() -> Dictionary:
 		"place": {"mud": 0.30, "wet": 0.40, "green": 1.0, "water": 0.3},
 		"scatter": {"pine": {"per": 0.004}, "flowers": {"per": 0.6}, "bamboo": {"per": 0.09, "size": [0.8, 1.45]}, "blossom": {"per": 0.004}, "reeds": {"per": 1.5}, "leafy": {"per": 0.004}, "leaning pine": {"per": 0.03}, "bank stone": {"per": 0.05}, "cobbles": {"per": 0.35}, "fern": {"per": 0.5}},
 		"put": {"willow": WILLOWS.map(func(w): return {"at": w[0], "size": w[1], "turn": w[0].x * 1.7}), "bamboo": _thickets()},
-		"floors": [[PAGODA, 4.4], [TEAHOUSE + Vector2(-0.6, -0.8), 3.6], [Vector2(-167.2, -109.2), 3.0], [Vector2(-176.2, -83.4), 2.2], [Vector2(-187.5, -132.0), 5.0], [Vector2(-181.0, -132.8), 5.0], [Vector2(-175.0, -132.8), 4.2]],
+		"floors": [[PAGODA, 4.4], [TEAHOUSE + Vector2(-0.6, -0.8), 3.6], [Vector2(-167.2, -109.2), 3.0], [Vector2(-176.2, -83.4), 2.2], [Vector2(-187.5, -132.0), 5.0], [Vector2(-181.0, -132.8), 5.0], [Vector2(-175.0, -132.8), 4.2]] + load("res://scripts/world/bog_banks.gd").bare(),
 		"with": [
 			{"add": "lake", "kind": "honey", "shore": SHORE, "islands": ISLES, "level": HONEY, "deep": DEEP, "shelf": 5.0, "ragged": 1.3},
 			{"add": "flat", "at": STATION.get_center(), "size": STATION.size, "level": FLOOR, "trodden": 0.4},

@@ -252,6 +252,17 @@ func turned(outline: PackedVector2Array, foot: Vector3, finish: String, sides :=
 	_rest(finish, v.slice(first))
 
 
+## An egg, or any squashed ball: [radii] along its own x, y and z, [turn]ed. For anything carved or fat.
+func egg(mid: Vector3, radii: Vector3, finish: String, turn := Basis.IDENTITY, sides := 12, rings := 8) -> void:
+	if low: sides = mini(sides, 6); rings = mini(rings, 4)
+	another(); var rows := []
+	for i in rings + 1:
+		var up := -cos(PI * i / rings); var out := maxf(sin(PI * i / rings), 0.004); var ring_ := PackedVector3Array()
+		for k in sides + 1: var a := TAU * (k % sides) / sides; ring_.append(mid + turn * (Vector3(cos(a) * out, up, sin(a) * out) * radii))
+		rows.append(ring_)
+	sheet(rows, finish, true)
+
+
 func post(foot: Vector3, high: float, radius: float, finish: String, sides := 12) -> void:
 	turned(PackedVector2Array([Vector2(radius * 1.06, 0), Vector2(radius, high)]), foot, finish, sides)
 

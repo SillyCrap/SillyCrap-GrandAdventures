@@ -31,6 +31,8 @@ func run() -> void:
 	if part in ["all", "cave"]: await cave()
 	if part in ["all", "edge"]: edge()
 	if part in ["all", "rest"]: await rest()
+	if part in ["all", "pads"]: await pads()
+	if part in ["all", "banks"]: await banks()
 	print("HONEY BOG %s: %d looked at, %d bad" % ["PASS" if bad == 0 else "FAIL", done, bad]); quit(1 if bad else 0)
 
 ## Walks [who] along [way]. "" if they got there, or where they stuck.
@@ -140,3 +142,55 @@ func rest() -> void:
 	for i in 60: await physics_frame
 	check(BOG.sticky(s.global_position) and load("res://scripts/specials.gd").effect(s)[0] < 0.5, "it's sticky in the lake (%.2f)" % s.global_position.y)
 	check(not BOG.sticky(Vector3(-150, -31, -88)), "and not on the dry way"); check(BOG.vapor_zone(Vector3(-181, -31, -96)) > 0.4 and BOG.vapor_zone(Vector3(-120, -31, -64)) == 0.0, "the haze is in the bog, and not in Jade Valley")
+
+## A jump from where they are to [to], the way somebody with a stick would do it.
+func hop(who, to: Vector3) -> String:
+	for i in 40:
+		if who.is_on_floor(): break
+		await physics_frame
+	for i in 110:                                                          # all the way over with the stick till they're nearly there
+		var v: Vector3 = to - who.global_position; v.y = 0.0; var left := v.length() - Vector2(who.velocity.x, who.velocity.z).length() * 0.10; who.forced = {"move": v.normalized() * clampf(left / 0.5, 0.0, 1.0), "jump": i == 0, "hold": true}; await physics_frame
+		if i > 12 and who.is_on_floor(): break
+	who.forced = {"move": Vector3.ZERO}; for i in 6: await physics_frame
+	var off := Vector2(to.x - who.global_position.x, to.z - who.global_position.z).length(); return "" if off < (2.0 if to.y > LAND.HONEY + 0.6 else 1.25) and who.global_position.y > LAND.HONEY - 0.25 else "meant for %s, came down at %s" % [to.snappedf(0.1), who.global_position.snappedf(0.1)]
+
+## Lily pads: they're out on the lake, they get out of the way, and you can cross on the big ones if you don't hang about.
+func pads() -> void:
+	var s = main.stiffles; if main.get("larry"): main.larry.global_position = Vector3(0, 1, 6)
+	var P = lv.valley.bog.pads; var dry := 0; var under := 0; var lines := []; for w in TOWN.WALKS: lines.append_array(TOWN.way(w, 0.5))
+	for l in P.leaves:
+		if LAND.HONEY - LAND.ground_y(l[0].x, l[0].z) < 0.1: dry += 1
+		if lines.any(func(q): return Vector2(q.x - l[0].x, q.z - l[0].z).length() < 1.1): under += 1
+	check(P.leaves.size() > 60 and dry == 0 and under == 0, "%d pads and flowers on the honey (%d on dry land, %d under a boardwalk)" % [P.leaves.size(), dry, under]); check(P.big.size() == BOG.BIG_PADS.size(), "and %d big ones" % P.big.size())
+	var at := func(x: float, z: float, high := 0.0) -> Vector3: var y := floor_at(Vector3(x, LAND.HONEY + 2.6, z), 0.0, 5.0); return Vector3(x, maxf(y, LAND.HONEY - 0.3) + high, z)
+	var B: Array = P.big.map(func(b): return b.home); s.controlled = true
+	for trip in [["from the road to the pavilion and the south walk", [at.call(-157.3, -78.4), B[0], B[1], at.call(-168.0, -79.6), B[2], at.call(-176.4, -83.2), B[3], at.call(-183.3, -82.4)]], ["from the lily pagoda to the cave walk", [at.call(-168.6, -109.6), B[4], B[7], at.call(-178.6, -110.0)]], ["and to the north bank", [at.call(-166.8, -110.8), B[5], B[6], at.call(-164.5, -118.8)]]]:
+		for back in 2:
+			var way: Array = trip[1].duplicate(); if back: way.reverse()
+			s.global_position = way[0] + Vector3.UP * 0.4; s.velocity = Vector3.ZERO; s.forced = {"move": Vector3.ZERO}; for i in 150: await physics_frame
+			var wrong := ""; for to in way.slice(1): if wrong == "": wrong = await hop(s, to)
+			check(wrong == "", "hop %s%s %s" % [trip[0], ", and back" if back else "", wrong])
+	var b = P.big[1]; for i in 240: await physics_frame
+	check(absf(b.top() - LAND.HONEY - 0.10) < 0.03, "let alone, it comes back up"); s.global_position = b.home + Vector3.UP * 0.7; s.velocity = Vector3.ZERO; var low := 0.0; var held := 0
+	for i in 60 * 6: await physics_frame; low = minf(low, b.sunk); if b.sunk > -0.15: held = i
+	check(held > 100 and held < 330 and low < -0.4, "stand about and it goes under with you, after %.1f s (%.2f m)" % [held / 60.0, low]); check(not LIQ.under(s.global_position).is_empty(), "and you're in the honey")
+	var l: Array = P.leaves.filter(func(q): return q[3] == "pad" and LAND.HONEY - LAND.ground_y(q[0].x, q[0].z) > 0.6)[0]; var most := 0.0
+	for i in 60 * 4: if i < 70: s.global_position = Vector3(l[0].x - 1.0 + i * 0.03, LAND.HONEY - 0.5, l[0].z + 0.1); s.velocity = Vector3.ZERO; await physics_frame; most = maxf(most, l[1].length())
+	check(most > 0.15, "a small one gets shoved aside (%.2f m)" % most); s.global_position = Vector3(-181, LAND.HONEY + 2.0, -99); for i in 60 * 14: await physics_frame
+	check(l[1].length() < most * 0.35, "and drifts home (%.2f m left)" % l[1].length())
+
+## Lanterns, stepping stones and roots (world/bog_banks.gd).
+func banks() -> void:
+	var s = main.stiffles; if main.get("larry"): main.larry.global_position = Vector3(0, 1, 6)
+	var made: Dictionary = lv.valley.bog.made; var lines := []; for w in TOWN.WALKS: lines.append_array(TOWN.way(w, 0.5))
+	for r in [LAND.EAST, LAND.LANE]: for i in r.size() - 1: for t in 8: var q: Vector2 = r[i].lerp(r[i + 1], t / 8.0); lines.append(Vector3(q.x, 0, q.y))
+	for n in made.lanterns:
+		var at: Vector3 = n.global_position; var near := INF; for q in lines: near = minf(near, Vector2(q.x - at.x, q.z - at.z).length())
+		var shape := SphereShape3D.new(); shape.radius = 0.34; var ask := PhysicsShapeQueryParameters3D.new(); ask.shape = shape; ask.transform.origin = at + Vector3.UP * 1.0; ask.collision_mask = 1; var hits := space.intersect_shape(ask).filter(func(h): return not n.is_ancestor_of(h.collider))
+		check(near > 1.2 and hits.is_empty() and at.y > LAND.HONEY - 0.12, "%s stands clear, on dry land (%.1f m from the nearest path%s)" % [n.name, near, "" if hits.is_empty() else ", in the way: " + str(hits.map(func(h): return h.collider.get_parent().name + "/" + h.collider.name))])
+	var B = load("res://scripts/world/bog_banks.gd")
+	for i in B.STEPS.size():
+		var way := []; var line: Array = B.STEPS[i]; var a: Vector2 = line[0] + (line[0] - line[1]).normalized() * 1.3; var b: Vector2 = line[-1] + (line[-1] - line[-2]).normalized() * 1.3
+		for q in [a] + line + [b]: way.append(Vector3(q.x, floor_at(Vector3(q.x, LAND.HONEY, q.y), 2.0), q.y))
+		var out: String = await walk(s, way); check(out == "", "over the stepping stones %d %s" % [i, out]); way.reverse(); out = await walk(s, way); check(out == "", "and back %s" % out)
+		for q in line: if floor_at(Vector3(q.x, LAND.HONEY, q.y), 2.0) < LAND.HONEY + 0.1: check(false, "the stone at %s is out of the honey" % q)

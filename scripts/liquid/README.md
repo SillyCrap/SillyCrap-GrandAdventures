@@ -9,6 +9,7 @@ add_child(Liquid.drips([Vector3(0, 3, 0)], 0.0, "honey"))                       
 add_child(Liquid.ooze(a, b, 1.2, Vector3.BACK, 0.0))                               # over the edge from a to b, in tongues up to 1.2 m, facing BACK, dripping to 0.0
 add_child(Liquid.pour(Vector3(0, 3, 0), 0.4))                                      # a rope of honey, and the coils it lands in
 add_child(Liquid.blob(0.2))                                                        # a wobbling lump
+add_child(Liquid.spill([[Vector3(0, 0, 0), 0.4], [Vector3(1, 0, 0.3), 0.2]]))         # left lying on a floor: [where, how far across]. Only to look at, all in one draw
 Liquid.puddle(parent, where, 0.7, 30.0)                                            # spilt: spreads, stays sticky for 30 s, soaks away
 Liquid.splash(where, 0.6, "water")                                                 # something's gone in (0..1)
 Liquid.under(at)                                                                   # what there is there: ["honey", how high its top is], or []
@@ -31,6 +32,16 @@ back in; lumps fly off on threads and make small splashes of their own. How hard
 whoever climbs out has it running off them for a few seconds. The shapes are worked out in `shaders/honey_crown.gdshader` and `honey_fling.gdshader`, so it's one draw
 each and nothing at all while there isn't one. Put loose things (a `RigidBody3D`) in the group `falls_in`, with the meta `size`, and they go in with a splash and
 get stuck; `Bits` do so by themselves. Something that bursts in mid-air: `Liquid.splash(where, 1.0, "honey", true)`.
+
+**Lily pads** (`lily_pads.gd`): pads, curled ones, parasol leaves, lotus and buds, floating on whatever level you say.
+
+```gdscript
+add_child(preload("res://scripts/liquid/lily_pads.gd").new().build({"level": -32.35, "patches": [[Vector2(4, 2), 3.0, 14]], "big": [Vector2(0, 0)], "free": room}))
+```
+
+A patch is [middle, how far, how many]. `free` is your own `func(q: Vector2) -> float`: metres of open water round there, so none end up on the bank. The small ones get out of the way
+of anyone in `pet` or `wader` and drift home; `gust(from, how hard)` pushes the lot. The big ones carry somebody: they dip, play a note that climbs as you hop from one to the next, and
+go under after about 2.5 seconds. Put them 3.2 to 4 m apart. All the small ones of a sort are one draw.
 
 **Honey that's running.** `Liquid.run(points, wide, out)` lays a stream of it down a wall along any points you give, `Liquid.hang(at, long, fat)` is an icicle of it with a bead on the end,
 `Liquid.pour(from, to, fat)` a rope of it that folds up where it lands. A mesh of your own (UV: metres across and down; COLOR.a: how thick) looks the same with `Liquid.running(fat)`, and

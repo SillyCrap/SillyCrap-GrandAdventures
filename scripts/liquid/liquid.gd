@@ -103,6 +103,8 @@ func _physics_process(dt: float) -> void:
 	_tick += 1; if _tick % 3 == 0: _things()
 	for p in get_tree().get_nodes_in_group("pet") + get_tree().get_nodes_in_group("folk"):
 		if not p is CharacterBody3D or not p.is_visible_in_tree(): continue
+		if p.has_meta(&"afloat") and steps.has(p): _out(p)
+		if p.has_meta(&"afloat"): continue                         # (on something that's lying on it: lily_pads.gd)
 		var here := false
 		for pool in pools:
 			var at: Vector3 = pool.to_local(p.global_position)
@@ -360,6 +362,25 @@ static func puddle(parent: Node3D, where: Vector3, radius := 0.7, lasts := 30.0,
 	var old := parent.get_tree().get_nodes_in_group("honey_puddle"); if old.size() >= 6: old[0].remove_from_group("honey_puddle"); old[0].queue_free()
 	var p := pool({"kind": "honey", "radius": radius, "deep": clampf(radius * 0.11, 0.04, 0.12), "ragged": 0.3, "seed": randi() % 1000}); p.add_to_group("honey_puddle"); parent.add_child(p); var up: Vector3 = hit.normal; var side := up.cross(Vector3.BACK).normalized(); var turned := Basis(side, up, side.cross(up)); p.global_transform = Transform3D(turned.scaled_local(Vector3(0.25, 1.4, 0.25)), hit.position); var t := p.create_tween()
 	t.tween_property(p, "scale", Vector3.ONE, 1.8).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT); t.tween_interval(lasts); t.tween_property(p, "scale", Vector3(0.7, 0.05, 0.7), 5.0).set_trans(Tween.TRANS_SINE); t.tween_callback(p.queue_free); return p
+
+
+## Honey that's been spilt, trodden about and left: [spots] of [where (on the floor), how far across it goes], all in one. It only lies there and shines; for some you can put
+## your foot in: puddle().
+static func spill(spots: Array, seed_ := 1, thick := 0.05) -> MeshInstance3D:
+	var r := RandomNumberGenerator.new(); r.seed = seed_; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); const N := 26; const ROWS := [0.0, 0.3, 0.55, 0.75, 0.88, 0.96, 1.0]; var first := 0
+	for q in spots:
+		var at: Vector3 = q[0]; var big: float = q[1]; var a0 := r.randf() * TAU; var a1 := r.randf() * TAU; var long := r.randf_range(1.0, 1.5); var turn := r.randf() * TAU; var fat := thick * clampf(big * 2.2, 0.4, 1.0); var p := PackedVector3Array(); var body := PackedFloat32Array()
+		for j in ROWS.size(): for i in N:
+			var a := TAU * i / N; var out: float = big * ROWS[j] * lerpf(1.0, 0.80 + 0.16 * sin(a * 2.0 + a0) + 0.13 * sin(a * 3.0 + a1) + 0.09 * sin(a * 7.0 + a0 + a1), ROWS[j]); var c := (Vector2.from_angle(a) * Vector2(long, 1.0 / long) * out).rotated(turn)
+			var up: float = fat * pow(1.0 - pow(ROWS[j], 2.6), 0.55) * (0.85 + 0.25 * sin(c.x * 9.0 + a1) * sin(c.y * 8.0 + a0)); p.append(at + Vector3(c.x, up - 0.004, c.y)); body.append(up)
+		for j in ROWS.size(): for i in N:
+			var k := j * N + i; var n := Vector3.UP if j == 0 else (p[j * N + (i + 1) % N] - p[j * N + (i + N - 1) % N]).cross(p[mini(j + 1, ROWS.size() - 1) * N + i] - p[(j - 1) * N + i]).normalized(); if n.y < 0.0: n = -n
+			st.set_normal(n); st.set_tangent(Plane(Vector3.RIGHT, 1.0)); st.set_uv(Vector2(p[k].x, p[k].z) * 0.6); st.set_uv2(Vector2.ZERO); st.set_color(Color(1, 1, 1, clampf(body[k] / 0.09, 0.03, 1.0))); st.add_vertex(p[k])
+		for j in ROWS.size() - 1: for i in N: var a := first + j * N + i; var b := first + j * N + (i + 1) % N; for k in [a, b, a + N, b, b + N, a + N]: st.add_index(k)
+		first += ROWS.size() * N
+	var m := MeshInstance3D.new(); m.name = "HoneySpill"; m.mesh = st.commit(); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.visibility_range_end = 45.0
+	if not _paints.has("spill"): var p := ShaderMaterial.new(); p.shader = load("res://shaders/honey_ooze.gdshader"); p.set_shader_parameter("fold", 0.35); p.set_shader_parameter("dense", 1.5); _paints["spill"] = p
+	m.material_override = _paints["spill"]; one(); return m
 
 
 ## Drips from each of [from] down to [to].

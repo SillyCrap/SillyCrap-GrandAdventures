@@ -215,7 +215,7 @@ static func weed(who: Node3D, main) -> void:
 static func effect(o: Node3D) -> Array:
 	var t := now()
 	var k := 0.55 if t < float(o.get_meta("chill_until", 0.0)) else 1.0
-	if HoneyBog.sticky(o.global_position):
+	if HoneyBog.sticky(o.global_position) and not o.has_meta(&"afloat"):
 		k *= 0.45                                                         # (wading in honey: sticky)
 	else:
 		k *= lerpf(1.0,0.45,Valley.cave_honey(o.global_position))

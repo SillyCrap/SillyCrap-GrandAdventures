@@ -72,6 +72,25 @@ static func pluck(hz: float, secs := 1.4) -> AudioStreamWAV:
 	return _cache[key]
 
 
+## A bar of wood, hit with something soft: round, short, and a knock at the front of it.
+static func marimba(hz: float, secs := 1.1) -> AudioStreamWAV:
+	var key := "m%d" % int(hz)
+	if _cache.has(key):
+		return _cache[key]
+	var n := int(RATE * secs)
+	var d := PackedFloat32Array(); d.resize(n)
+	var parts := [[1.0, 0.62, 4.6], [3.93, 0.20, 13.0], [9.2, 0.07, 30.0]]
+	for i in n:
+		var t := float(i) / RATE
+		var s := 0.0
+		for p in parts:
+			s += sin(TAU * hz * p[0] * t) * p[1] * exp(-t * p[2])
+		s += (randf() * 2.0 - 1.0) * 0.16 * exp(-t * 240.0)
+		d[i] = s * minf(1.0, t * 900.0) * minf(1.0, (secs - t) * 12.0) * 0.72
+	_cache[key] = _wav(d)
+	return _cache[key]
+
+
 ## A thin metal chime: a few inharmonic partials that ring and fade.
 static func chime(hz: float, secs := 2.2) -> AudioStreamWAV:
 	var key := "c%d" % int(hz)

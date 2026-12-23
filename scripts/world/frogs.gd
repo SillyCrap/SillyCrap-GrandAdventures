@@ -95,8 +95,8 @@ class Frog extends LOCAL.Resident:
 				if kick > 0.9 and not _kicked: _kicked = true; LIQUID.ring(global_position - Vector3(sin(facing), 0, cos(facing)) * 0.4, 0.045)
 				elif kick < 0.4: _kicked = false
 				if way.length() < 0.08: _next(); return
-			"climb", "hop", "leap":
-				var long: float = {"climb": 0.9, "hop": 0.46, "leap": 0.75}[s[0]]; var k := clampf((t - (0.12 if s[0] == "hop" else 0.0)) / long, 0.0, 1.0); var up: float = {"climb": 0.0, "hop": 0.34, "leap": 1.0}[s[0]]
+			"climb", "hop", "leap", "bound":
+				var long: float = {"climb": 0.9, "hop": 0.46, "leap": 0.75, "bound": 0.72}[s[0]]; var k := clampf((t - (0.12 if s[0] in ["hop", "bound"] else 0.0)) / long, 0.0, 1.0); var up: float = {"climb": 0.0, "hop": 0.34, "leap": 1.0, "bound": 1.15}[s[0]]
 				global_position = began.lerp(to, k); global_position.y = lerpf(began.y, to.y, smoothstep(0.0, 0.8, k) if s[0] == "leap" else k) + up * 4.0 * k * (1.0 - k); var way := to - began
 				if s[0] == "leap" and s.size() > 3: facing = lerp_angle(facing, s[3], k)
 				elif Vector2(way.x, way.z).length() > 0.1: facing = lerp_angle(facing, atan2(way.x, way.z), minf(1.0, dt * 10.0))
@@ -105,7 +105,8 @@ class Frog extends LOCAL.Resident:
 				var k := clampf((t - 0.42) / 0.62, 0.0, 1.0); var fall_ := (began.y - to.y) * k * k; global_position = began.lerp(to, k); global_position.y = began.y - fall_ + 0.25 * sin(PI * k) * (1.0 - k)
 				if k >= 0.9 and not _splashed: _splashed = true; fell += 1; LIQUID.splash(Vector3(global_position.x, to.y, global_position.z), 0.85, "honey"); _laugh(3.0)
 			_:
-				global_position = to; var want: float = s[3] if s.size() > 3 else facing
+				global_position = to; if s.size() > 4: global_position.y = s[4].top()
+				var want: float = s[3] if s.size() > 3 else facing
 				if clock < look_until and is_instance_valid(look_at_): var d := look_at_.global_position - to; want += clampf(angle_difference(want, atan2(d.x, d.z)), -0.7, 0.7) if s[0] != "stand" and s[0] != "sell" else angle_difference(want, atan2(d.x, d.z))
 				facing = lerp_angle(facing, want, minf(1.0, dt * 4.0))
 				if s[0] == "sell": _serve(goods)
@@ -126,9 +127,9 @@ class Frog extends LOCAL.Resident:
 	func _drive_anim(flat: float, dt: float) -> void:
 		if day.is_empty(): super(flat, dt); return
 		if anim == null or clock < act_until: return
-		var s: String = now()[0]; var want: String = {"stand": "idle", "sell": "idle", "hop": "air", "leap": "air"}.get(s, s)
-		if s == "hop" and t < 0.12: want = "crouch"
-		if want != cur_anim or not anim.is_playing(): anim.play(want, 0.12 if s in ["hop", "leap", "topple"] else 0.3); anim.speed_scale = 1.0; cur_anim = want
+		var s: String = now()[0]; var want: String = {"stand": "idle", "sell": "idle", "hop": "air", "leap": "air", "bound": "air"}.get(s, s)
+		if s in ["hop", "bound"] and t < 0.12: want = "crouch"
+		if want != cur_anim or not anim.is_playing(): anim.play(want, 0.12 if s in ["hop", "leap", "bound", "topple"] else 0.3); anim.speed_scale = 1.0; cur_anim = want
 
 	func _pose_of() -> String: var s := doing(); return "loll" if s == "strum" else "perch" if s == "fish" else s
 	func play_act() -> void:
@@ -140,7 +141,7 @@ class Frog extends LOCAL.Resident:
 
 	## A fit of the giggles. Sometimes it turns into coughing.
 	func _laugh(secs := 2.2) -> void:
-		if doing() in ["swim", "climb", "hop", "leap"]: return
+		if doing() in ["swim", "climb", "hop", "leap", "bound"]: return
 		hold("laugh", secs); extra["laugh_until"] = clock + secs * 0.8; _sound(GIGGLES.pick_random())
 		if randf() < 0.22: get_tree().create_timer(1.3, false).timeout.connect(func(): if is_instance_valid(self): _sound(["ralph_cough_01", "ralph_wheeze_01"].pick_random(), -9.0))
 
@@ -155,7 +156,7 @@ class Frog extends LOCAL.Resident:
 	## Who's about, and what they're up to.
 	func _notice(dt: float) -> void:
 		_scan -= dt
-		if smokes and bog.somebody(global_position, 26.0) and not doing() in ["swim", "climb", "hop", "leap", "topple"] and clock > extra.get("next_puff", 0.0): _smoking(); extra["next_puff"] = clock + randf_range(6.0, 13.0)
+		if smokes and bog.somebody(global_position, 26.0) and not doing() in ["swim", "climb", "hop", "leap", "bound", "topple"] and clock > extra.get("next_puff", 0.0): _smoking(); extra["next_puff"] = clock + randf_range(6.0, 13.0)
 		if _scan > 0.0: return
 		_scan = 0.12
 		if not day.is_empty():
@@ -227,6 +228,9 @@ func _who() -> Array:
 	a = edge("WestWalk", Vector2(-193.0, -81.8)); out.append(["West Ralph", 0.82, 1.18, [["perch", 0.0, a[0], a[1]]], {}])
 	out.append(["Basin Ralph", 1.0, 0.92, swimmer([Vector2(-189.2, -84.6), Vector2(-192.2, -94.8), Vector2(-191.8, -98.2), Vector2(-190.6, -80.6)]), {}])
 	out.append(["Drifting Ralph", 0.88, 1.08, [["float", 0.0, Vector3(-172.4, TOP, -104.6)]], {}]); out.append(["Afternoon Ralph", 1.06, 0.84, [["float", 0.0, Vector3(-184.4, TOP, -108.6)]], {}])
+	var pads: Array = bog.pads.big; var isle := Vector3(-167.0, LAND.ground_y(-167.0, -79.6), -79.6); var trip := [["stand", 7.0, isle, 1.4]]
+	for i in [1, 0, 1]: var at: Vector3 = pads[i].home; trip.append(["bound", 0.0, at]); trip.append(["stand", 1.1 if i == 1 else 4.4, at, 1.4 if i == 1 else -1.6, pads[i]])
+	trip.append(["bound", 0.0, isle]); out.append(["Hopping Ralph", 0.86, 1.15, trip, {"says": ["Don't stand still. It EATS you.", "Hop, hop, hop... what was I doing?", "The big ones hold you. For a bit. Heh."]}])
 	var tea := spot("TeaStall", "counter"); out.append(["Auntie Ribbit", 0.94, 1.2, [["sell", 0.0, tea, toward(tea, spot("TeaStall", "customer"))]], {"goods": "market_tea", "says": ["Honey tea! It keeps your insides from freezing. The outside is your problem.", "One cup of tea. Three cups of honey. A splash of pond."]}])
 	var works: Node3D = made.RollingWorks; var inn := spot("RollingWorks", "in"); var side := works.global_basis.x
 	out.append(["Madame Croak", 1.2, 0.8, [["stand", 9.0, inn + side * 0.9, works.rotation.y + 2.4], ["stand", 7.0, inn + side * 0.9, works.rotation.y]], {"says": ["One for the customer, two for me. That's exactly how scales work, dear.", "No licking the scale! It already needs a bath."]}])
@@ -282,7 +286,7 @@ static func swimmer(points: Array) -> Array:
 func _make(w: Array) -> void:
 	var o: Dictionary = w[4]; var walk: Array = o.get("walk", []); var at: Vector3 = w[3][0][2] if not w[3].is_empty() else walk[0]
 	var n := Frog.new(); n.bog = self; n.setup({"name": w[0], "role": LOCAL.RESIDENT_ROLE, "model": o.get("as", "ralph"), "height": w[1], "at": at, "voice": o.get("as", "ralph"), "pitch": w[2], "gait": "walk" if o.has("as") else "hop", "roam": 0.0, "speed": 0.95, "vary": true}, folk)
-	n.name = String(w[0]).validate_node_name().replace(" ", ""); n.remove_from_group("folk"); n.collision_layer = 0; n.bones = n._find_skeleton(n.model)
+	n.name = String(w[0]).validate_node_name().replace(" ", ""); n.remove_from_group("folk"); n.add_to_group(&"wader"); n.collision_layer = 0; n.bones = n._find_skeleton(n.model)
 	if not o.has("as"): POSES.apply(n.anim, n.bones)
 	n.lines.assign(o.get("says", _some_lines(hash(w[0])))); n.goods = o.get("goods", ""); n.day = w[3]; n.began = at; n.t = _dice.randf_range(0.0, 6.0) if n.day.size() < 2 else 0.0; n.next_rude = _dice.randf_range(3.0, 12.0); n.extra["next_puff"] = _dice.randf_range(1.0, 9.0)
 	if not n.day.is_empty() and n.day[0].size() > 3: n.facing = n.day[0][3]
