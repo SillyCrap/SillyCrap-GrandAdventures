@@ -456,5 +456,28 @@
     "contact_modifier": "19/19 native stock 250ms blends 1650 actual frames; automatic engine callback 344 samples",
     "compiled_import": "PASS unchanged UID, 27 controls, 3 body surfaces, unique pipe skin, 8 child tracks, actual contact modifier attachment",
     "scope": "Ja-Wu-only actual native source/driver/AnimationPlayer sequence; no full world/quest/network/device certification"
+  },
+  "scoped_turtle_sleeping_review": {
+    "source": "6fb7ab45a9e2c893fdbdc257d9fa0b1aa43974bb",
+    "role": "9fd62ff11ac18fa2d92dab85d9ba75bbb4fd8cb9",
+    "native_samples": 96,
+    "source_edges": 23156,
+    "max_ratio": 1.09248948097229,
+    "severe": 0,
+    "rigid_court_rows": 2160,
+    "disposition": "reviewed original, no edit"
+  },
+  "scoped_mountain_snail_crawl_review": {
+    "source": "901b087c0e76298110aa8d3544a3fbed45cb4572",
+    "role": "cc04d00a4400208d846710cc7c0596705703c9f8",
+    "native_samples": 96,
+    "idle_samples": 24,
+    "crawl_samples": 72,
+    "source_edges": 181064,
+    "max_ratio": 1.4582451581954956,
+    "severe": 0,
+    "rigid_upper_shell_rows": 22934,
+    "rigid_roof_rows": 10552,
+    "disposition": "reviewed original, no edit"
   }
 }
