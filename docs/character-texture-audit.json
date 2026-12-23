@@ -1321,7 +1321,7 @@
       "visual_notes": "Guitar, headband and fur visible; inspect jaw, hoof/leg extremes and guitar swap."
     },
     "assets/models/folk/carl.glb": {
-      "sha": "08ce0a93ef4c92b13246120aa7645aeaf9b206f7",
+      "sha": "ca1a0f1abc14945eabe060b46d1ee571e2794f49",
       "images": [
         {
           "index": 0,
@@ -1389,36 +1389,36 @@
               "image": 0,
               "uv_set": 0,
               "uv_min": [
-                0.0003330000035930425,
-                0.005615000147372484
+                0.00033316659391857684,
+                0.0056149959564208984
               ],
               "uv_max": [
-                0.9954519867897034,
-                0.9997559785842896
+                0.9954525232315063,
+                0.9995459914207458
               ]
             },
             "metallic_roughness": {
               "image": 2,
               "uv_set": 0,
               "uv_min": [
-                0.0003330000035930425,
-                0.005615000147372484
+                0.00033316659391857684,
+                0.0056149959564208984
               ],
               "uv_max": [
-                0.9954519867897034,
-                0.9997559785842896
+                0.9954525232315063,
+                0.9995459914207458
               ]
             },
             "normal": {
               "image": 1,
               "uv_set": 0,
               "uv_min": [
-                0.0003330000035930425,
-                0.005615000147372484
+                0.00033316659391857684,
+                0.0056149959564208984
               ],
               "uv_max": [
-                0.9954519867897034,
-                0.9997559785842896
+                0.9954525232315063,
+                0.9995459914207458
               ]
             }
           },
@@ -1443,36 +1443,36 @@
               "image": 0,
               "uv_set": 0,
               "uv_min": [
-                0.0005230000242590904,
-                0.006777000147849321
+                0.0005227116635069251,
+                0.006777405738830566
               ],
               "uv_max": [
-                0.9952239990234375,
-                0.9985030293464661
+                0.9952240586280823,
+                0.9985026121139526
               ]
             },
             "metallic_roughness": {
               "image": 2,
               "uv_set": 0,
               "uv_min": [
-                0.0005230000242590904,
-                0.006777000147849321
+                0.0005227116635069251,
+                0.006777405738830566
               ],
               "uv_max": [
-                0.9952239990234375,
-                0.9985030293464661
+                0.9952240586280823,
+                0.9985026121139526
               ]
             },
             "normal": {
               "image": 1,
               "uv_set": 0,
               "uv_min": [
-                0.0005230000242590904,
-                0.006777000147849321
+                0.0005227116635069251,
+                0.006777405738830566
               ],
               "uv_max": [
-                0.9952239990234375,
-                0.9985030293464661
+                0.9952240586280823,
+                0.9985026121139526
               ]
             }
           },
@@ -1497,36 +1497,90 @@
               "image": 0,
               "uv_set": 0,
               "uv_min": [
-                0.26504701375961304,
-                0.0065449997782707214
+                0.26504743099212646,
+                0.006544828414916992
               ],
               "uv_max": [
-                0.9926660060882568,
-                0.9987120032310486
+                0.9926661252975464,
+                0.9987123608589172
               ]
             },
             "metallic_roughness": {
               "image": 2,
               "uv_set": 0,
               "uv_min": [
-                0.26504701375961304,
-                0.0065449997782707214
+                0.26504743099212646,
+                0.006544828414916992
               ],
               "uv_max": [
-                0.9926660060882568,
-                0.9987120032310486
+                0.9926661252975464,
+                0.9987123608589172
               ]
             },
             "normal": {
               "image": 1,
               "uv_set": 0,
               "uv_min": [
-                0.26504701375961304,
-                0.0065449997782707214
+                0.26504743099212646,
+                0.006544828414916992
               ],
               "uv_max": [
-                0.9926660060882568,
-                0.9987120032310486
+                0.9926661252975464,
+                0.9987123608589172
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 3,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.0004864063230343163,
+                0.0057201385498046875
+              ],
+              "uv_max": [
+                0.9952900409698486,
+                0.9997559785842896
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.0004864063230343163,
+                0.0057201385498046875
+              ],
+              "uv_max": [
+                0.9952900409698486,
+                0.9997559785842896
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.0004864063230343163,
+                0.0057201385498046875
+              ],
+              "uv_max": [
+                0.9952900409698486,
+                0.9997559785842896
               ]
             }
           },
@@ -1544,10 +1598,11 @@
       ],
       "errors": [],
       "notes": [
-        "CarlGoldEarTag now separately articulated from authentic source; original texture bytes and other primitive UV extents identical, added primitive UV bounds measured."
+        "CarlGoldEarTag now separately articulated from authentic source; original texture bytes and other primitive UV extents identical, added primitive UV bounds measured.",
+        "CarlMouthBouquet extracted from authentic fused mesh; exact authored texture bytes, material and triangle UVs preserved. Per-primitive UV extrema are raw accessor values after split."
       ],
-      "visual": "neutral 3-view triage; additional articulated ear-tag closeups at front/right/3-quarter reviewed; mouth/eye/flower still pending",
-      "visual_notes": "Ribbon, bell, flowers and cow markings intact; inspect head/flower junction during expressions. Tag text and contact retained in actual native close-up; no claim of complete cow anatomy or new texture detail. Three original embedded image SHA256s unchanged."
+      "visual": "Four actual native open/closed front and angled mouth views reviewed; original teeth, flowers, stems, ribbon and tag intact, broader jaw/bell still pending",
+      "visual_notes": "Ribbon, bell, flowers and cow markings intact; inspect head/flower junction during expressions. Tag text and contact retained in actual native close-up; no claim of complete cow anatomy or new texture detail. Three original embedded image SHA256s unchanged. Bouquet grip contacts remain attached during actual speech, chew and original head clips. No new texture or material art."
     },
     "assets/models/folk/yak.glb": {
       "sha": "5eb136e1cf3e80b2a9254498c098ff730b66280b",

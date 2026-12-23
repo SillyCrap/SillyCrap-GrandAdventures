@@ -1263,8 +1263,8 @@
       ]
     },
     "assets/models/folk/carl.glb": {
-      "sha": "08ce0a93ef4c92b13246120aa7645aeaf9b206f7",
-      "mesh_node_count": 3,
+      "sha": "ca1a0f1abc14945eabe060b46d1ee571e2794f49",
+      "mesh_node_count": 4,
       "parts": [
         {
           "node": "Meshy_AI_Carl_the_Champion_Cow_20261215_texture",
@@ -1275,17 +1275,17 @@
               "index": 0,
               "material": "Material",
               "morph_targets": 0,
-              "triangles": 7611,
-              "source_rows": 10198,
-              "used_rows": 10198,
+              "triangles": 5668,
+              "source_rows": 7224,
+              "used_rows": 7224,
               "weld_grid": 0.000001331118106842041,
               "shell_count": 1,
               "largest_shells": [
                 {
                   "component_id": 0,
-                  "triangles": 7611,
-                  "used_rows": 10198,
-                  "welded_vertices": 3710,
+                  "triangles": 5668,
+                  "used_rows": 7224,
+                  "welded_vertices": 2812,
                   "bounds_min": [
                     -0.306769996881485,
                     0,
@@ -1299,19 +1299,19 @@
                   "weight_leads": [
                     {
                       "joint": "head",
-                      "share": 0.3945
+                      "share": 0.3238
                     },
                     {
                       "joint": "neck",
-                      "share": 0.1945
-                    },
-                    {
-                      "joint": "carl_jaw",
-                      "share": 0.1268
+                      "share": 0.2613
                     },
                     {
                       "joint": "chest",
-                      "share": 0.0651
+                      "share": 0.0919
+                    },
+                    {
+                      "joint": "frontupper.R",
+                      "share": 0.0748
                     }
                   ]
                 }
@@ -1410,6 +1410,59 @@
                     {
                       "joint": "chest",
                       "share": 0.0787
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "node": "CarlMouthBouquet",
+          "mesh": "CarlMouthBouquet",
+          "skin": 0,
+          "primitives": [
+            {
+              "index": 0,
+              "material": "Material",
+              "morph_targets": 0,
+              "triangles": 1943,
+              "source_rows": 3007,
+              "used_rows": 3007,
+              "weld_grid": 3.265838027000427e-7,
+              "shell_count": 1,
+              "largest_shells": [
+                {
+                  "component_id": 0,
+                  "triangles": 1943,
+                  "used_rows": 3007,
+                  "welded_vertices": 958,
+                  "bounds_min": [
+                    -0.12816999852657318,
+                    0.501010000705719,
+                    0.49145999550819397
+                  ],
+                  "bounds_max": [
+                    0.1984100043773651,
+                    0.6552500128746033,
+                    0.6594200134277344
+                  ],
+                  "weight_leads": [
+                    {
+                      "joint": "head",
+                      "share": 0.453
+                    },
+                    {
+                      "joint": "carl_jaw",
+                      "share": 0.2627
+                    },
+                    {
+                      "joint": "carl_bouquet_jaw_sway",
+                      "share": 0.1361
+                    },
+                    {
+                      "joint": "carl_bouquet_head_sway",
+                      "share": 0.1161
                     }
                   ]
                 }

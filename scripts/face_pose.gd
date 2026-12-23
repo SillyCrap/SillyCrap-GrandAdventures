@@ -9,6 +9,8 @@ var character := ""
 var owner_actor: Node3D
 var muzzle: MeshInstance3D
 var muzzle_mesh: Mesh
+var carl_bouquet_muzzle: MeshInstance3D
+var carl_bouquet_mesh: Mesh
 var mouth_amount := 0.0
 var phase_offset := 0.0
 var clock := 0.0
@@ -46,6 +48,12 @@ static func on_model(model: Node3D, offset: float, key := "", actor: Node3D = nu
 		if m:
 			pose.muzzle = m
 			pose.muzzle_mesh = m.mesh
+			# His separated stems must follow the same old lower-mouth morph
+			# as the body, otherwise the split opens a gap at the grip.
+			if key == "carl":
+				pose.carl_bouquet_muzzle = MUZZLES.attach_carl_bouquet(model, sk)
+				if pose.carl_bouquet_muzzle:
+					pose.carl_bouquet_mesh = pose.carl_bouquet_muzzle.mesh
 	pose.phase_offset = offset
 	pose.character = key
 	pose.owner_actor = actor
@@ -186,6 +194,8 @@ func _apply_mouth(amount: float, weight: float, side: float) -> void:
 	mouth_amount = amount * weight
 	if muzzle and muzzle.mesh == muzzle_mesh:
 		muzzle.set_blend_shape_value(0, mouth_amount)
+	if carl_bouquet_muzzle and carl_bouquet_muzzle.mesh == carl_bouquet_mesh:
+		carl_bouquet_muzzle.set_blend_shape_value(0, mouth_amount)
 	if jaw < 0 or weight < 0.001:
 		return
 	var sk := get_skeleton()
@@ -237,4 +247,5 @@ func smoke_socket() -> Node3D:
 	var bind := sk.get_bone_global_rest(head).affine_inverse()
 	lip.transform = bind * Transform3D(Basis.IDENTITY, offset)
 	return lip
+
 

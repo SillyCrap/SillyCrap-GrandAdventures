@@ -6,7 +6,7 @@ const FORMS = {
  "assets/models/stiffles.glb": 31,
  "assets/models/larry.glb": 32,
  "assets/models/folk/alf.glb": 22,
- "assets/models/folk/carl.glb": 19,
+ "assets/models/folk/carl.glb": 21,
  "assets/models/folk/yak.glb": 18,
  "assets/models/folk/casey.glb": 25,
  "assets/models/folk/casey_overdrive.glb": 75,

@@ -38,7 +38,25 @@ static func attach(model: Node3D, sk: Skeleton3D, key: String) -> MeshInstance3D
 	return null
 
 
-static func _build(mesh: ArrayMesh, skin: Skin, sk: Skeleton3D, q: Array) -> ArrayMesh:
+## Carl alone has an independently authored mouth bouquet. Reuse his exact
+## existing muzzle profile on both pieces; the new child carries part of the
+## original head influence, so count it back into the profile's head authority.
+static func attach_carl_bouquet(model: Node3D, sk: Skeleton3D) -> MeshInstance3D:
+	var mi := model.find_child("CarlMouthBouquet", true, false) as MeshInstance3D
+	if not mi or not mi.skin or not mi.mesh is ArrayMesh or mi.mesh.get_blend_shape_count() != 0:
+		return null
+	var source := mi.mesh as ArrayMesh
+	var id := "carl:bouquet:" + source.resource_path
+	if not _variants.has(id):
+		_variants[id] = _build(source, mi.skin, sk, PROFILES["carl"], &"carl_bouquet_head_sway")
+	var variant := _variants[id] as ArrayMesh
+	if variant:
+		mi.mesh = variant
+		return mi
+	return null
+
+
+static func _build(mesh: ArrayMesh, skin: Skin, sk: Skeleton3D, q: Array, extra_head := &"") -> ArrayMesh:
 	var head := sk.find_bone("head")
 	var bind := -1
 	for i in skin.get_bind_count():
@@ -47,6 +65,17 @@ static func _build(mesh: ArrayMesh, skin: Skin, sk: Skeleton3D, q: Array) -> Arr
 			break
 	if bind < 0:
 		return null
+	var extra_bind := -1
+	if extra_head != &"":
+		var extra_index := sk.find_bone(extra_head)
+		if extra_index < 0:
+			return null
+		for i in skin.get_bind_count():
+			if skin.get_bind_name(i) == extra_head or skin.get_bind_bone(i) == extra_index:
+				extra_bind = i
+				break
+		if extra_bind < 0:
+			return null
 	var packed: Array = mesh.get("_surfaces")
 	var out := ArrayMesh.new()
 	out.resource_name = mesh.resource_name
@@ -84,7 +113,7 @@ static func _build(mesh: ArrayMesh, skin: Skin, sk: Skeleton3D, q: Array) -> Arr
 			region *= 1.0 - smoothstep(float(q[7]) * 0.65, float(q[7]), absf(p.x))
 			var h := 0.0
 			for j in stride:
-				if bn[k * stride + j] == bind:
+				if bn[k * stride + j] == bind or (extra_bind >= 0 and bn[k * stride + j] == extra_bind):
 					h += w[k * stride + j]
 			var gain := region * smoothstep(0.45, 0.95, h)
 			if gain > 0.002:
@@ -113,3 +142,4 @@ static func _lods(raw: Array, vertex_count: int) -> Dictionary:
 			indices = bytes.to_int32_array()
 		result[float(raw[pair])] = indices
 	return result
+

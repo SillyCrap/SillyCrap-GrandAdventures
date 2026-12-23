@@ -1,0 +1,2195 @@
+{
+  "source": {
+    "stress": {
+      "sha": "08ce0a93ef4c92b13246120aa7645aeaf9b206f7",
+      "status": "screened",
+      "weighted_source_span_m": 1.331118106842041,
+      "min_edge_m": 0.010648944854736329,
+      "indexed_edges": 12628,
+      "joint_probes": 114,
+      "summed_high_edges": 846,
+      "max_ratio": 2.8895976543426514,
+      "worst_by_count": [
+        {
+          "joint": "0:carl_jaw",
+          "peak_ratio": 2.8895976543426514,
+          "summed_high_edges": 839,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 2.6740760803222656,
+              "high_edges": 262
+            },
+            "X:-25": {
+              "max_ratio": 2.319258689880371,
+              "high_edges": 50
+            },
+            "Y:+25": {
+              "max_ratio": 2.3606207370758057,
+              "high_edges": 115
+            },
+            "Y:-25": {
+              "max_ratio": 2.849773645401001,
+              "high_edges": 212
+            },
+            "Z:+25": {
+              "max_ratio": 2.2378666400909424,
+              "high_edges": 39
+            },
+            "Z:-25": {
+              "max_ratio": 2.8895976543426514,
+              "high_edges": 161
+            }
+          },
+          "worst_pose": "X:+25"
+        },
+        {
+          "joint": "0:hips",
+          "peak_ratio": 1.7698376178741455,
+          "summed_high_edges": 5,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.3601150512695312,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.7698376178741455,
+              "high_edges": 3
+            },
+            "Y:+25": {
+              "max_ratio": 1.280125379562378,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.7055037021636963,
+              "high_edges": 2
+            },
+            "Z:+25": {
+              "max_ratio": 1.1523916721343994,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.543195128440857,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "X:-25"
+        },
+        {
+          "joint": "0:frontupper.R",
+          "peak_ratio": 1.6303114891052246,
+          "summed_high_edges": 1,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.337363362312317,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.4594491720199585,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.3777062892913818,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.5063164234161377,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.498339295387268,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.6303114891052246,
+              "high_edges": 1
+            }
+          },
+          "worst_pose": "Z:-25"
+        },
+        {
+          "joint": "0:chest",
+          "peak_ratio": 1.6244335174560547,
+          "summed_high_edges": 1,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.310330867767334,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.6244335174560547,
+              "high_edges": 1
+            },
+            "Y:+25": {
+              "max_ratio": 1.308174729347229,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.3452043533325195,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.4627373218536377,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.5262386798858643,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "X:-25"
+        },
+        {
+          "joint": "0:backupper.L",
+          "peak_ratio": 1.5295923948287964,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.5277117490768433,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.499107003211975,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.41679847240448,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.4564664363861084,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.5295923948287964,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.437368392944336,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "Z:+25"
+        },
+        {
+          "joint": "0:backupper.R",
+          "peak_ratio": 1.511705756187439,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.285609483718872,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.32253897190094,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.1714422702789307,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.2068814039230347,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.511705756187439,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.1874425411224365,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "Z:+25"
+        },
+        {
+          "joint": "0:frontupper.L",
+          "peak_ratio": 1.5073773860931396,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.3665833473205566,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.5073773860931396,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.3757661581039429,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.3227053880691528,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.1676313877105713,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.504642128944397,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "X:-25"
+        },
+        {
+          "joint": "0:neck",
+          "peak_ratio": 1.483343482017517,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.3447105884552002,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.3922039270401,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.2586942911148071,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.483343482017517,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.342934250831604,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.1817235946655273,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "Y:-25"
+        }
+      ],
+      "all_joints": {
+        "0:root": {
+          "peak_ratio": 1,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "X:+25"
+        },
+        "0:hips": {
+          "peak_ratio": 1.7698376178741455,
+          "summed_high_edges": 5,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.3601150512695312,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.7698376178741455,
+              "high_edges": 3
+            },
+            "Y:+25": {
+              "max_ratio": 1.280125379562378,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.7055037021636963,
+              "high_edges": 2
+            },
+            "Z:+25": {
+              "max_ratio": 1.1523916721343994,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.543195128440857,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "X:-25"
+        },
+        "0:chest": {
+          "peak_ratio": 1.6244335174560547,
+          "summed_high_edges": 1,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.310330867767334,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.6244335174560547,
+              "high_edges": 1
+            },
+            "Y:+25": {
+              "max_ratio": 1.308174729347229,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.3452043533325195,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.4627373218536377,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.5262386798858643,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "X:-25"
+        },
+        "0:neck": {
+          "peak_ratio": 1.483343482017517,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.3447105884552002,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.3922039270401,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.2586942911148071,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.483343482017517,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.342934250831604,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.1817235946655273,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "Y:-25"
+        },
+        "0:head": {
+          "peak_ratio": 1.3226487636566162,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.3226487636566162,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.1144644021987915,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.1568152904510498,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.3034522533416748,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.1960971355438232,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.1246342658996582,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "X:+25"
+        },
+        "0:frontupper.L": {
+          "peak_ratio": 1.5073773860931396,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.3665833473205566,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.5073773860931396,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.3757661581039429,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.3227053880691528,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.1676313877105713,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.504642128944397,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "X:-25"
+        },
+        "0:frontlower.L": {
+          "peak_ratio": 1.2388629913330078,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.1672002077102661,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.2388629913330078,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.1618458032608032,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.1992437839508057,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.097370982170105,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.1722559928894043,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "X:-25"
+        },
+        "0:frontupper.R": {
+          "peak_ratio": 1.6303114891052246,
+          "summed_high_edges": 1,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.337363362312317,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.4594491720199585,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.3777062892913818,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.5063164234161377,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.498339295387268,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.6303114891052246,
+              "high_edges": 1
+            }
+          },
+          "worst_pose": "Z:-25"
+        },
+        "0:frontlower.R": {
+          "peak_ratio": 1.2521907091140747,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.1676987409591675,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.2521907091140747,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.123128056526184,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.133018970489502,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.1552177667617798,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.195585012435913,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "X:-25"
+        },
+        "0:backupper.L": {
+          "peak_ratio": 1.5295923948287964,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.5277117490768433,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.499107003211975,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.41679847240448,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.4564664363861084,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.5295923948287964,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.437368392944336,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "Z:+25"
+        },
+        "0:backlower.L": {
+          "peak_ratio": 1.2973241806030273,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.1863771677017212,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.2542942762374878,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.2374156713485718,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.264962077140808,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.2438914775848389,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.2973241806030273,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "Z:-25"
+        },
+        "0:backupper.R": {
+          "peak_ratio": 1.511705756187439,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.285609483718872,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.32253897190094,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.1714422702789307,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.2068814039230347,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.511705756187439,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.1874425411224365,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "Z:+25"
+        },
+        "0:backlower.R": {
+          "peak_ratio": 1.2574115991592407,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.041025996208191,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.2099411487579346,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.1387606859207153,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.2468085289001465,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.2574115991592407,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.0598400831222534,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "Z:+25"
+        },
+        "0:tail": {
+          "peak_ratio": 1.3586698770523071,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.3586698770523071,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.3100707530975342,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.1555840969085693,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.2838551998138428,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.3324085474014282,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.248198390007019,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "X:+25"
+        },
+        "0:carl_jaw": {
+          "peak_ratio": 2.8895976543426514,
+          "summed_high_edges": 839,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 2.6740760803222656,
+              "high_edges": 262
+            },
+            "X:-25": {
+              "max_ratio": 2.319258689880371,
+              "high_edges": 50
+            },
+            "Y:+25": {
+              "max_ratio": 2.3606207370758057,
+              "high_edges": 115
+            },
+            "Y:-25": {
+              "max_ratio": 2.849773645401001,
+              "high_edges": 212
+            },
+            "Z:+25": {
+              "max_ratio": 2.2378666400909424,
+              "high_edges": 39
+            },
+            "Z:-25": {
+              "max_ratio": 2.8895976543426514,
+              "high_edges": 161
+            }
+          },
+          "worst_pose": "X:+25"
+        },
+        "0:carl_tail_mid": {
+          "peak_ratio": 1.1622936725616455,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.047560691833496,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.1067355871200562,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.0877240896224976,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.0637109279632568,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.1496492624282837,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.1622936725616455,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "Z:-25"
+        },
+        "0:carl_tail_tip": {
+          "peak_ratio": 1.314692497253418,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.0845565795898438,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.314692497253418,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.2501029968261719,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.247365951538086,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.2528327703475952,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.1535941362380981,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "X:-25"
+        },
+        "0:carl_ribbon_flutter": {
+          "peak_ratio": 1.3297845125198364,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.0222173929214478,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.093993902206421,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.102189302444458,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.067582607269287,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.3297845125198364,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.2890194654464722,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "Z:+25"
+        },
+        "0:carl_ear_tag_swing": {
+          "peak_ratio": 1.2075352668762207,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.0507144927978516,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.010625958442688,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.074236273765564,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.1154265403747559,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.071183681488037,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.2075352668762207,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "Z:-25"
+        }
+      }
+    },
+    "parts": {
+      "sha": "08ce0a93ef4c92b13246120aa7645aeaf9b206f7",
+      "mesh_node_count": 3,
+      "parts": [
+        {
+          "node": "Meshy_AI_Carl_the_Champion_Cow_20261215_texture",
+          "mesh": "Meshy_AI_Carl_the_Champion_Cow_20261215_texture",
+          "skin": 0,
+          "primitives": [
+            {
+              "index": 0,
+              "material": "Material",
+              "morph_targets": 0,
+              "triangles": 7611,
+              "source_rows": 10198,
+              "used_rows": 10198,
+              "weld_grid": 0.000001331118106842041,
+              "shell_count": 1,
+              "largest_shells": [
+                {
+                  "component_id": 0,
+                  "triangles": 7611,
+                  "used_rows": 10198,
+                  "welded_vertices": 3710,
+                  "bounds_min": [
+                    -0.306769996881485,
+                    0,
+                    -0.6655600070953369
+                  ],
+                  "bounds_max": [
+                    0.306769996881485,
+                    1,
+                    0.6655600070953369
+                  ],
+                  "weight_leads": [
+                    {
+                      "joint": "head",
+                      "share": 0.3945
+                    },
+                    {
+                      "joint": "neck",
+                      "share": 0.1945
+                    },
+                    {
+                      "joint": "carl_jaw",
+                      "share": 0.1268
+                    },
+                    {
+                      "joint": "chest",
+                      "share": 0.0651
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "node": "CarlChampionRibbon",
+          "mesh": "CarlChampionRibbon",
+          "skin": 0,
+          "primitives": [
+            {
+              "index": 0,
+              "material": "Material",
+              "morph_targets": 0,
+              "triangles": 300,
+              "source_rows": 484,
+              "used_rows": 484,
+              "weld_grid": 1.834254264831543e-7,
+              "shell_count": 1,
+              "largest_shells": [
+                {
+                  "component_id": 0,
+                  "triangles": 300,
+                  "used_rows": 484,
+                  "welded_vertices": 152,
+                  "bounds_min": [
+                    -0.20993000268936157,
+                    0.5963299870491028,
+                    0.38607001304626465
+                  ],
+                  "bounds_max": [
+                    -0.0960799977183342,
+                    0.7797600030899048,
+                    0.4342299997806549
+                  ],
+                  "weight_leads": [
+                    {
+                      "joint": "head",
+                      "share": 0.9185
+                    },
+                    {
+                      "joint": "carl_ribbon_flutter",
+                      "share": 0.0815
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "node": "CarlGoldEarTag",
+          "mesh": "CarlGoldEarTag",
+          "skin": 0,
+          "primitives": [
+            {
+              "index": 0,
+              "material": "Material",
+              "morph_targets": 0,
+              "triangles": 32,
+              "source_rows": 48,
+              "used_rows": 48,
+              "weld_grid": 1e-7,
+              "shell_count": 1,
+              "largest_shells": [
+                {
+                  "component_id": 0,
+                  "triangles": 32,
+                  "used_rows": 48,
+                  "welded_vertices": 20,
+                  "bounds_min": [
+                    0.20566999912261963,
+                    0.6970300078392029,
+                    0.4164600074291229
+                  ],
+                  "bounds_max": [
+                    0.2933399975299835,
+                    0.7850300073623657,
+                    0.4428899884223938
+                  ],
+                  "weight_leads": [
+                    {
+                      "joint": "neck",
+                      "share": 0.4457
+                    },
+                    {
+                      "joint": "carl_ear_tag_swing",
+                      "share": 0.2671
+                    },
+                    {
+                      "joint": "head",
+                      "share": 0.1964
+                    },
+                    {
+                      "joint": "chest",
+                      "share": 0.0787
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "textures": [
+      {
+        "name": "carl",
+        "sha256": "866dba72584ad197f647ce6e181bc61323a20b8f6570cde9bef885b36d182f98",
+        "bytes": 322933,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "carl_0_character_normal",
+        "sha256": "b871011516fbe18bc6c833cc71800c99929518095a102237bac5ae7f2f825c8d",
+        "bytes": 92020,
+        "mime": "image/png"
+      },
+      {
+        "name": "carl_0_character_roughness",
+        "sha256": "425179119d7b1a7fe1c019122df91bffea79e4dd0d708af378853430a80cb4fe",
+        "bytes": 40290,
+        "mime": "image/png"
+      }
+    ],
+    "triangle_count": 7943
+  },
+  "candidate": {
+    "stress": {
+      "sha": "ca1a0f1abc14945eabe060b46d1ee571e2794f49",
+      "status": "screened",
+      "weighted_source_span_m": 1.331118106842041,
+      "min_edge_m": 0.010648944854736329,
+      "indexed_edges": 12640,
+      "joint_probes": 126,
+      "summed_high_edges": 846,
+      "max_ratio": 2.8895976543426514,
+      "worst_by_count": [
+        {
+          "joint": "0:carl_jaw",
+          "peak_ratio": 2.8895976543426514,
+          "summed_high_edges": 839,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 2.6740760803222656,
+              "high_edges": 262
+            },
+            "X:-25": {
+              "max_ratio": 2.319258689880371,
+              "high_edges": 50
+            },
+            "Y:+25": {
+              "max_ratio": 2.3606207370758057,
+              "high_edges": 115
+            },
+            "Y:-25": {
+              "max_ratio": 2.849773645401001,
+              "high_edges": 212
+            },
+            "Z:+25": {
+              "max_ratio": 2.2378666400909424,
+              "high_edges": 39
+            },
+            "Z:-25": {
+              "max_ratio": 2.8895976543426514,
+              "high_edges": 161
+            }
+          },
+          "worst_pose": "X:+25"
+        },
+        {
+          "joint": "0:hips",
+          "peak_ratio": 1.7698376178741455,
+          "summed_high_edges": 5,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.3601150512695312,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.7698376178741455,
+              "high_edges": 3
+            },
+            "Y:+25": {
+              "max_ratio": 1.280125379562378,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.7055037021636963,
+              "high_edges": 2
+            },
+            "Z:+25": {
+              "max_ratio": 1.1523916721343994,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.543195128440857,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "X:-25"
+        },
+        {
+          "joint": "0:frontupper.R",
+          "peak_ratio": 1.6303114891052246,
+          "summed_high_edges": 1,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.337363362312317,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.4594491720199585,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.3777062892913818,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.5063164234161377,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.498339295387268,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.6303114891052246,
+              "high_edges": 1
+            }
+          },
+          "worst_pose": "Z:-25"
+        },
+        {
+          "joint": "0:chest",
+          "peak_ratio": 1.6244335174560547,
+          "summed_high_edges": 1,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.310330867767334,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.6244335174560547,
+              "high_edges": 1
+            },
+            "Y:+25": {
+              "max_ratio": 1.308174729347229,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.3452043533325195,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.4627373218536377,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.5262386798858643,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "X:-25"
+        },
+        {
+          "joint": "0:carl_bouquet_jaw_sway",
+          "peak_ratio": 1.5786035060882568,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.168312668800354,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.2867580652236938,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.318140983581543,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.4867286682128906,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.4073513746261597,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.5786035060882568,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "Z:-25"
+        },
+        {
+          "joint": "0:carl_bouquet_head_sway",
+          "peak_ratio": 1.5519702434539795,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.290495753288269,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.156577467918396,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.4146435260772705,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.251649260520935,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.5519702434539795,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.3166697025299072,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "Z:+25"
+        },
+        {
+          "joint": "0:backupper.L",
+          "peak_ratio": 1.5295923948287964,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.5277117490768433,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.499107003211975,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.41679847240448,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.4564664363861084,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.5295923948287964,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.437368392944336,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "Z:+25"
+        },
+        {
+          "joint": "0:backupper.R",
+          "peak_ratio": 1.511705756187439,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.285609483718872,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.32253897190094,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.1714422702789307,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.2068814039230347,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.511705756187439,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.1874425411224365,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "Z:+25"
+        }
+      ],
+      "all_joints": {
+        "0:root": {
+          "peak_ratio": 1,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "X:+25"
+        },
+        "0:hips": {
+          "peak_ratio": 1.7698376178741455,
+          "summed_high_edges": 5,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.3601150512695312,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.7698376178741455,
+              "high_edges": 3
+            },
+            "Y:+25": {
+              "max_ratio": 1.280125379562378,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.7055037021636963,
+              "high_edges": 2
+            },
+            "Z:+25": {
+              "max_ratio": 1.1523916721343994,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.543195128440857,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "X:-25"
+        },
+        "0:chest": {
+          "peak_ratio": 1.6244335174560547,
+          "summed_high_edges": 1,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.310330867767334,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.6244335174560547,
+              "high_edges": 1
+            },
+            "Y:+25": {
+              "max_ratio": 1.308174729347229,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.3452043533325195,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.4627373218536377,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.5262386798858643,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "X:-25"
+        },
+        "0:neck": {
+          "peak_ratio": 1.483343482017517,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.3447105884552002,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.3922039270401,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.2586942911148071,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.483343482017517,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.342934250831604,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.1817235946655273,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "Y:-25"
+        },
+        "0:head": {
+          "peak_ratio": 1.3226487636566162,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.3226487636566162,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.1144644021987915,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.1568152904510498,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.3034522533416748,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.1960971355438232,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.1246342658996582,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "X:+25"
+        },
+        "0:frontupper.L": {
+          "peak_ratio": 1.5073773860931396,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.3665833473205566,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.5073773860931396,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.3757661581039429,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.3227053880691528,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.1676313877105713,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.504642128944397,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "X:-25"
+        },
+        "0:frontlower.L": {
+          "peak_ratio": 1.2388629913330078,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.1672002077102661,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.2388629913330078,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.1618458032608032,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.1992437839508057,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.097370982170105,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.1722559928894043,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "X:-25"
+        },
+        "0:frontupper.R": {
+          "peak_ratio": 1.6303114891052246,
+          "summed_high_edges": 1,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.337363362312317,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.4594491720199585,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.3777062892913818,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.5063164234161377,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.498339295387268,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.6303114891052246,
+              "high_edges": 1
+            }
+          },
+          "worst_pose": "Z:-25"
+        },
+        "0:frontlower.R": {
+          "peak_ratio": 1.2521907091140747,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.1676987409591675,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.2521907091140747,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.123128056526184,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.133018970489502,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.1552177667617798,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.195585012435913,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "X:-25"
+        },
+        "0:backupper.L": {
+          "peak_ratio": 1.5295923948287964,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.5277117490768433,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.499107003211975,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.41679847240448,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.4564664363861084,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.5295923948287964,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.437368392944336,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "Z:+25"
+        },
+        "0:backlower.L": {
+          "peak_ratio": 1.2973241806030273,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.1863771677017212,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.2542942762374878,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.2374156713485718,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.264962077140808,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.2438914775848389,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.2973241806030273,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "Z:-25"
+        },
+        "0:backupper.R": {
+          "peak_ratio": 1.511705756187439,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.285609483718872,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.32253897190094,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.1714422702789307,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.2068814039230347,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.511705756187439,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.1874425411224365,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "Z:+25"
+        },
+        "0:backlower.R": {
+          "peak_ratio": 1.2574115991592407,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.041025996208191,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.2099411487579346,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.1387606859207153,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.2468085289001465,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.2574115991592407,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.0598400831222534,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "Z:+25"
+        },
+        "0:tail": {
+          "peak_ratio": 1.3586698770523071,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.3586698770523071,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.3100707530975342,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.1555840969085693,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.2838551998138428,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.3324085474014282,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.248198390007019,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "X:+25"
+        },
+        "0:carl_jaw": {
+          "peak_ratio": 2.8895976543426514,
+          "summed_high_edges": 839,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 2.6740760803222656,
+              "high_edges": 262
+            },
+            "X:-25": {
+              "max_ratio": 2.319258689880371,
+              "high_edges": 50
+            },
+            "Y:+25": {
+              "max_ratio": 2.3606207370758057,
+              "high_edges": 115
+            },
+            "Y:-25": {
+              "max_ratio": 2.849773645401001,
+              "high_edges": 212
+            },
+            "Z:+25": {
+              "max_ratio": 2.2378666400909424,
+              "high_edges": 39
+            },
+            "Z:-25": {
+              "max_ratio": 2.8895976543426514,
+              "high_edges": 161
+            }
+          },
+          "worst_pose": "X:+25"
+        },
+        "0:carl_tail_mid": {
+          "peak_ratio": 1.1622936725616455,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.047560691833496,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.1067355871200562,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.0877240896224976,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.0637109279632568,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.1496492624282837,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.1622936725616455,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "Z:-25"
+        },
+        "0:carl_tail_tip": {
+          "peak_ratio": 1.314692497253418,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.0845565795898438,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.314692497253418,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.2501029968261719,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.247365951538086,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.2528327703475952,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.1535941362380981,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "X:-25"
+        },
+        "0:carl_ribbon_flutter": {
+          "peak_ratio": 1.3297845125198364,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.0222173929214478,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.093993902206421,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.102189302444458,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.067582607269287,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.3297845125198364,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.2890194654464722,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "Z:+25"
+        },
+        "0:carl_ear_tag_swing": {
+          "peak_ratio": 1.2075352668762207,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.0507144927978516,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.010625958442688,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.074236273765564,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.1154265403747559,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.071183681488037,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.2075352668762207,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "Z:-25"
+        },
+        "0:carl_bouquet_head_sway": {
+          "peak_ratio": 1.5519702434539795,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.290495753288269,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.156577467918396,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.4146435260772705,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.251649260520935,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.5519702434539795,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.3166697025299072,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "Z:+25"
+        },
+        "0:carl_bouquet_jaw_sway": {
+          "peak_ratio": 1.5786035060882568,
+          "summed_high_edges": 0,
+          "poses": {
+            "X:+25": {
+              "max_ratio": 1.168312668800354,
+              "high_edges": 0
+            },
+            "X:-25": {
+              "max_ratio": 1.2867580652236938,
+              "high_edges": 0
+            },
+            "Y:+25": {
+              "max_ratio": 1.318140983581543,
+              "high_edges": 0
+            },
+            "Y:-25": {
+              "max_ratio": 1.4867286682128906,
+              "high_edges": 0
+            },
+            "Z:+25": {
+              "max_ratio": 1.4073513746261597,
+              "high_edges": 0
+            },
+            "Z:-25": {
+              "max_ratio": 1.5786035060882568,
+              "high_edges": 0
+            }
+          },
+          "worst_pose": "Z:-25"
+        }
+      }
+    },
+    "parts": {
+      "sha": "ca1a0f1abc14945eabe060b46d1ee571e2794f49",
+      "mesh_node_count": 4,
+      "parts": [
+        {
+          "node": "Meshy_AI_Carl_the_Champion_Cow_20261215_texture",
+          "mesh": "Meshy_AI_Carl_the_Champion_Cow_20261215_texture",
+          "skin": 0,
+          "primitives": [
+            {
+              "index": 0,
+              "material": "Material",
+              "morph_targets": 0,
+              "triangles": 5668,
+              "source_rows": 7224,
+              "used_rows": 7224,
+              "weld_grid": 0.000001331118106842041,
+              "shell_count": 1,
+              "largest_shells": [
+                {
+                  "component_id": 0,
+                  "triangles": 5668,
+                  "used_rows": 7224,
+                  "welded_vertices": 2812,
+                  "bounds_min": [
+                    -0.306769996881485,
+                    0,
+                    -0.6655600070953369
+                  ],
+                  "bounds_max": [
+                    0.306769996881485,
+                    1,
+                    0.6655600070953369
+                  ],
+                  "weight_leads": [
+                    {
+                      "joint": "head",
+                      "share": 0.3238
+                    },
+                    {
+                      "joint": "neck",
+                      "share": 0.2613
+                    },
+                    {
+                      "joint": "chest",
+                      "share": 0.0919
+                    },
+                    {
+                      "joint": "frontupper.R",
+                      "share": 0.0748
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "node": "CarlChampionRibbon",
+          "mesh": "CarlChampionRibbon",
+          "skin": 0,
+          "primitives": [
+            {
+              "index": 0,
+              "material": "Material",
+              "morph_targets": 0,
+              "triangles": 300,
+              "source_rows": 484,
+              "used_rows": 484,
+              "weld_grid": 1.834254264831543e-7,
+              "shell_count": 1,
+              "largest_shells": [
+                {
+                  "component_id": 0,
+                  "triangles": 300,
+                  "used_rows": 484,
+                  "welded_vertices": 152,
+                  "bounds_min": [
+                    -0.20993000268936157,
+                    0.5963299870491028,
+                    0.38607001304626465
+                  ],
+                  "bounds_max": [
+                    -0.0960799977183342,
+                    0.7797600030899048,
+                    0.4342299997806549
+                  ],
+                  "weight_leads": [
+                    {
+                      "joint": "head",
+                      "share": 0.9185
+                    },
+                    {
+                      "joint": "carl_ribbon_flutter",
+                      "share": 0.0815
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "node": "CarlGoldEarTag",
+          "mesh": "CarlGoldEarTag",
+          "skin": 0,
+          "primitives": [
+            {
+              "index": 0,
+              "material": "Material",
+              "morph_targets": 0,
+              "triangles": 32,
+              "source_rows": 48,
+              "used_rows": 48,
+              "weld_grid": 1e-7,
+              "shell_count": 1,
+              "largest_shells": [
+                {
+                  "component_id": 0,
+                  "triangles": 32,
+                  "used_rows": 48,
+                  "welded_vertices": 20,
+                  "bounds_min": [
+                    0.20566999912261963,
+                    0.6970300078392029,
+                    0.4164600074291229
+                  ],
+                  "bounds_max": [
+                    0.2933399975299835,
+                    0.7850300073623657,
+                    0.4428899884223938
+                  ],
+                  "weight_leads": [
+                    {
+                      "joint": "neck",
+                      "share": 0.4457
+                    },
+                    {
+                      "joint": "carl_ear_tag_swing",
+                      "share": 0.2671
+                    },
+                    {
+                      "joint": "head",
+                      "share": 0.1964
+                    },
+                    {
+                      "joint": "chest",
+                      "share": 0.0787
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "node": "CarlMouthBouquet",
+          "mesh": "CarlMouthBouquet",
+          "skin": 0,
+          "primitives": [
+            {
+              "index": 0,
+              "material": "Material",
+              "morph_targets": 0,
+              "triangles": 1943,
+              "source_rows": 3007,
+              "used_rows": 3007,
+              "weld_grid": 3.265838027000427e-7,
+              "shell_count": 1,
+              "largest_shells": [
+                {
+                  "component_id": 0,
+                  "triangles": 1943,
+                  "used_rows": 3007,
+                  "welded_vertices": 958,
+                  "bounds_min": [
+                    -0.12816999852657318,
+                    0.501010000705719,
+                    0.49145999550819397
+                  ],
+                  "bounds_max": [
+                    0.1984100043773651,
+                    0.6552500128746033,
+                    0.6594200134277344
+                  ],
+                  "weight_leads": [
+                    {
+                      "joint": "head",
+                      "share": 0.453
+                    },
+                    {
+                      "joint": "carl_jaw",
+                      "share": 0.2627
+                    },
+                    {
+                      "joint": "carl_bouquet_jaw_sway",
+                      "share": 0.1361
+                    },
+                    {
+                      "joint": "carl_bouquet_head_sway",
+                      "share": 0.1161
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "textures": [
+      {
+        "name": "carl",
+        "sha256": "866dba72584ad197f647ce6e181bc61323a20b8f6570cde9bef885b36d182f98",
+        "bytes": 322933,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "carl_0_character_normal",
+        "sha256": "b871011516fbe18bc6c833cc71800c99929518095a102237bac5ae7f2f825c8d",
+        "bytes": 92020,
+        "mime": "image/png"
+      },
+      {
+        "name": "carl_0_character_roughness",
+        "sha256": "425179119d7b1a7fe1c019122df91bffea79e4dd0d708af378853430a80cb4fe",
+        "bytes": 40290,
+        "mime": "image/png"
+      }
+    ],
+    "triangle_count": 7943
+  }
+}
