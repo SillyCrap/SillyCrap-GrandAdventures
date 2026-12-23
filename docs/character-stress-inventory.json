@@ -1,7 +1,7 @@
 {
-  "snapshot": "f6b7c33012802398e56cc8bc6c0775d3ffc74de5",
+  "snapshot": "81c3f0a64ac901cc375777d892339a256ef1e742",
   "candidate_changes": {
-    "assets/models/folk/ram.glb": "197f62d77fdd4b29ac93f59a6d731fec4e88a65f",
+    "assets/models/folk/ram.glb": "47159a19650cc963455e954a9df3c7226a11f925",
     "assets/models/folk/ralph.glb": "9a41d55eb76d0580077f69d1ef5d8f096fae80e7",
     "assets/models/folk/carl.glb": "2204430a777c27e9e2aca271c6096b30a6ab976a",
     "assets/models/folk/walter.glb": "3a41cee16825f032544cc3e8fd0508c5a8c2a49c",
@@ -4041,7 +4041,7 @@
       }
     },
     "assets/models/folk/ram.glb": {
-      "sha": "197f62d77fdd4b29ac93f59a6d731fec4e88a65f",
+      "sha": "47159a19650cc963455e954a9df3c7226a11f925",
       "status": "screened",
       "weighted_source_span_m": 0.9999999403953552,
       "min_edge_m": 0.007999999523162842,
