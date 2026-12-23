@@ -3,6 +3,8 @@ render_mode unshaded;
 uniform float strength=1.0;
 uniform bool hero_mode=false;
 uniform int finish=0;
+// Internal native A/B probe; not a gameplay/graphics setting.
+uniform float swirl_strength=1.0;
 // A faint magical projection: relief contours, inked compass rings and honey
 // motes. No screen texture or viewport sampling, safe in any player rectangle.
 float ring(vec2 p,float r,float w){return 1.0-smoothstep(w,w+0.0015,abs(length(p)-r));}
@@ -87,6 +89,21 @@ void fragment(){
   float echo=pow(max(0.,cos(atan(b.y,b.x)+TIME*.18)),19.0)*ring(b,.214,.0035);
   color+=rim_color*edge*(.17+.05*breathe)+mote_color*flakes*.62;
   color+=rim_color*(relief*.12+echo*.29);
+  // A nearly transparent, slow curved veil behind the journal. A
+  // radius-dependent UV twist bends one broad feathered band around the
+  // existing seals rather than sweeping a bright circular spotlight.
+  // It is local to this seat's UVs, with no screen sampling or extra layers.
+  vec2 veil_uv=(p-.5)*vec2(1.10,1.);
+  float veil_radius=length(veil_uv);
+  float twist=veil_radius*3.6+TIME*.11;
+  float cs=cos(twist);float sn=sin(twist);
+  vec2 curled=vec2(cs*veil_uv.x-sn*veil_uv.y,sn*veil_uv.x+cs*veil_uv.y);
+  float ribbon=.5+.5*sin(curled.x*7.3+curled.y*2.5+.42*sin(curled.y*4.6-TIME*.09)+TIME*.15);
+  float feather=smoothstep(.24,.94,ribbon);
+  float veil=feather*smoothstep(.08,.38,veil_radius)*(.68+.32*edge);
+  vec3 veil_hue=mix(rim_color,vec3(.20,.31,.36),.12);
+  color+=veil_hue*veil*.125*clamp(swirl_strength,0.,1.);
+  // Alpha is deliberately identical to the old translucent projection.
   COLOR=vec4(color,clamp(strength*(.24+.27*edge),0.,1.));
  }
 }
