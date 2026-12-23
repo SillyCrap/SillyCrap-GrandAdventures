@@ -1,0 +1,242 @@
+{
+  "scope": "33 authored source GLBs, pinned to exact main blobs; CPU decode and UV/material binding checks, not visual surface certification",
+  "results": {
+    "assets/models/folk/queenbee.glb": {
+      "sha": "99f7db27dc9501689c5ee243a2dd7b241e4882b3",
+      "images": [
+        {
+          "index": 0,
+          "name": "queenbee",
+          "format": "JPEG",
+          "width": 1024,
+          "height": 1024,
+          "mode": "RGB",
+          "sha256": "1ffd5d343e0805d99084e6be8821d8ce8afd71d15d19e73c9c721e11ee5866d8",
+          "mean_rgb": [
+            133.27,
+            104.14,
+            78.82
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 1,
+          "name": "queenbee_0_character_normal",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "159325533f9a95d5594b2dde0d1834afc9ce659fec3911027dffa4f195a65a24",
+          "mean_rgb": [
+            127.52,
+            127.53,
+            254.97
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 2,
+          "name": "queenbee_0_character_roughness",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "d53caf442c72e01b6cbda5ec411120ead54f36cc83bcf2921597f2255c3ea0fc",
+          "mean_rgb": [
+            255.0,
+            150.31,
+            255.0
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 3,
+          "name": "Queen reconstructed dorsal fur",
+          "format": "PNG",
+          "width": 384,
+          "height": 384,
+          "mode": "RGB",
+          "sha256": "b04652b3da499c8366920d5355da994ce26b90d46ec04e08931226bc31f8bf69",
+          "mean_rgb": [
+            105.37,
+            83.69,
+            46.67
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.0017089999746531248
+              ],
+              "uv_max": [
+                0.9987789988517761,
+                0.9997559785842896
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.0017089999746531248
+              ],
+              "uv_max": [
+                0.9987789988517761,
+                0.9997559785842896
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.0017089999746531248
+              ],
+              "uv_max": [
+                0.9987789988517761,
+                0.9997559785842896
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 0,
+          "primitive": 1,
+          "material": 1,
+          "name": "Rebuilt Queen underside",
+          "bindings": {},
+          "base_color": [
+            0.035,
+            0.019,
+            0.01,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 0.91,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 0,
+          "primitive": 2,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.0003459999861661345,
+                0.0021180000621825457
+              ],
+              "uv_max": [
+                0.9981499910354614,
+                0.9997559785842896
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.0003459999861661345,
+                0.0021180000621825457
+              ],
+              "uv_max": [
+                0.9981499910354614,
+                0.9997559785842896
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.0003459999861661345,
+                0.0021180000621825457
+              ],
+              "uv_max": [
+                0.9981499910354614,
+                0.9997559785842896
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 0,
+          "primitive": 3,
+          "material": 2,
+          "name": "Queen dorsal anatomy | matte striped fur",
+          "bindings": {
+            "albedo": {
+              "image": 3,
+              "uv_set": 0,
+              "uv_min": [
+                0.03887299820780754,
+                0.0
+              ],
+              "uv_max": [
+                0.9434409737586975,
+                0.9498720169067383
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0.0,
+          "roughness": 0.94,
+          "alpha": "OPAQUE",
+          "double_sided": false
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "pending"
+    }
+  }
+}

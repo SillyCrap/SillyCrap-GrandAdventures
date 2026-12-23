@@ -1,0 +1,11 @@
+/tmp/queen-next/sculpt_queen_cape_clearance.py:89: RuntimeWarning: invalid value encountered in subtract
+  ok=np.isfinite(after)&np.isfinite(dep)&region;before=D-dep;cur=after-dep
+required offset peak 0.05268455552130701 samples 11631
+moved rows 6020 max displacement 0.056 positions of max [-0.08467393  0.23924075 -0.15226552]
+source local face fold count 0 edge ratio 1.4432561
+flips robust 0 min cos 0.0058460445
+rest back exposed depth pixels 5570 -> 0 peak 0.03872813811198855 -> -0.017271856165965577
+sag back exposed depth pixels 7392 -> 0 peak 0.034837697193609934 -> -0.021162297084344167
+seat back exposed depth pixels 6883 -> 0 peak 0.04268455552130701 -> -0.013315438756647091
+cloth samples updated 97 max 0.05568941179864764
+FINAL 99f7db27dc9501689c5ee243a2dd7b241e4882b3

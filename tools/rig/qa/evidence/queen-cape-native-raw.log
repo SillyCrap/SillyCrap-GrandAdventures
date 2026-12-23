@@ -1,0 +1,26 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS fresh original and sculpted raw GLB
+PASS all 43 original joints/binds
+PASS all original joint names, rest matrices and bind transforms exact
+PASS 4 original surfaces and 5 morphs
+PASS morph name exact SoftSag
+PASS morph name exact SeatedSpread
+PASS morph name exact SpoonAndGrip
+PASS morph name exact JarAndGrip
+PASS morph name exact QueenBlink
+PASS surface 0 original topology, UV and skin exact
+PASS surface 0 original body/wing/honey geometry exact
+PASS surface 0 original morph positional deltas exact
+PASS surface 1 original topology, UV and skin exact
+PASS surface 1 original body/wing/honey geometry exact
+PASS surface 1 original morph positional deltas exact
+PASS surface 2 original topology, UV and skin exact
+PASS real cape localized outward depth only
+changed native cape source rows 5796 peak 0.05599999427795
+PASS surface 2 original morph positional deltas exact
+PASS surface 3 original topology, UV and skin exact
+PASS surface 3 original body/wing/honey geometry exact
+PASS surface 3 original morph positional deltas exact
+PASS original native wing animation track values exact
+QUEEN CAPE RAW 22/22
