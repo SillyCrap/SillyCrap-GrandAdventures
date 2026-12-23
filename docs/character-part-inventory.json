@@ -3783,7 +3783,7 @@
       ]
     },
     "assets/models/folk/gomez.glb": {
-      "sha": "232af9fda24c106665932da6a866d77d0f1e6ff1",
+      "sha": "078df06011b56dbcce0129ce4eaa53e37e9df506",
       "mesh_node_count": 1,
       "parts": [
         {
@@ -3819,7 +3819,7 @@
                   "weight_leads": [
                     {
                       "joint": "head",
-                      "share": 0.1485
+                      "share": 0.1563
                     },
                     {
                       "joint": "tail",
