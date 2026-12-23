@@ -49,7 +49,7 @@ func run()->void:
  tap(1,JOY_BUTTON_A);await process_frame
  if not check(game.player(2).pet.char_name==game.player(1).pet.char_name,"P2 duplicates P1 hero without swapping P1"):return
  Characters.set_slug(true);p5._char(12,1)
- if not check(p5.roster_cards.cards.size()==13 and p5.char_name_label.text=="Super Slug" and p5.pick_button.disabled and p5.turntable.get_child_count()==0,"Conditional slug record appears as art pending, no placeholder model"):return
+ if not check(p5.roster_cards.cards.size()==13 and p5.char_name_label.text=="Super Slug" and not p5.pick_button.disabled and p5.turntable.get_child_count()==1 and p5.roster_cards.cards[12].get_child(1).get_child(0).texture!=null,"Earned original Super Slug appears with authentic portrait and preview"):return
  Characters.set_slug(false);p5._char(0,1)
  if not check(p5.roster_cards.cards.size()==12,"Conditional slug removed from roster when absent"):return
  # Host policy, without opening an actual external LAN listener.

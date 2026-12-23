@@ -2007,8 +2007,8 @@ func _char(i: int, dir: int) -> void:
 		turntable.remove_child(c)
 		c.queue_free()
 	var path := "res://assets/models/folk/%s.glb" % d.model if d.get("folk", false) else "res://assets/models/%s.glb" % d.model
-	if d.model!="super_slug" and ResourceLoader.exists(path):
-		var m: Node3D = (load(path) as PackedScene).instantiate()
+	if ResourceLoader.exists(path):
+		var m: Node3D = preload("res://scripts/honey_slug.gd").new().build(true) if d.model=="super_slug" else (load(path) as PackedScene).instantiate()
 		Anime.toonify(m)
 		turntable.add_child(m)
 		var acc: Array = [null]
@@ -2042,9 +2042,9 @@ func _refresh_roster_status() -> void:
 			who_has = "P%d" % o.slot
 	var can_mirror: bool = main.local_split_menu_mode()
 	var claim := ("Also played by %s" if can_mirror else "Taken by %s") % who_has
-	char_taken.text = "Art pending · you can still change to another character." if d.model=="super_slug" else ("You're playing them" if mine else (claim if who_has != "" else ""))
+	char_taken.text = "You're playing them" if mine else (claim if who_has != "" else "")
 	char_taken.add_theme_color_override("font_color", Color(0.6, 1.0, 0.6) if mine or can_mirror else Color(1.0, 0.55, 0.45))
-	pick_button.disabled = d.model=="super_slug" or mine or (who_has != "" and not can_mirror) or not DEV_CHEATS.can_select(main,by_slot,d.name)
+	pick_button.disabled = mine or (who_has != "" and not can_mirror) or not DEV_CHEATS.can_select(main,by_slot,d.name)
 	pick_button.text = "Play as %s" % d.name
 	var states: Array[String] = []
 	for entry: Dictionary in Characters.ALL:
@@ -2052,9 +2052,7 @@ func _refresh_roster_status() -> void:
 		for o in main.players:
 			if not o.leaving and o.pet.char_name == entry.name:
 				label = "YOU" if o == pl else ("P%d"%o.slot if label != "YOU" else label)
-		if entry.model=="super_slug":
-			label = "ART PENDING"
-		elif not DEV_CHEATS.can_select(main,by_slot,entry.name):
+		if not DEV_CHEATS.can_select(main,by_slot,entry.name):
 			label = "LOCKED"
 		states.append(label)
 	roster_cards.refresh(Characters.ALL,char_i,states)

@@ -54,6 +54,7 @@ func run() -> void:
 	room=game.level.get_node("GoldenHoneyRoute").cavern
 	keeper=room.keeper
 	keeper.restore({})
+	check(keeper.small.actual.name=="OriginalMountainSnail" and keeper.big.actual.name=="OriginalGoldenRingSlug","original cave models")
 	var a=game.player(1).pet
 	var b=game.player(2).pet
 	quiet(game)
@@ -104,10 +105,10 @@ func run() -> void:
 	var y: float=hero.global_position.y
 	hero.forced={"jump":true,"hold":true,"signature":true}
 	await frames(75)
-	check(hero.global_position.y>y+4. and hero.model.bottle.visible,"flight or milk failed")
+	check(hero.global_position.y>y+4. and hero.model.swig>0.,"flight or milk failed")
 	hero.forced={"move":Vector3.ZERO}
 	await frames(110)
-	check(keeper.awards==1 and hero.is_on_floor() and not hero.model.bottle.visible,"landing or repeat award")
+	check(keeper.awards==1 and hero.is_on_floor() and hero.model.swig<=0.,"landing or repeat award")
 	print("RING ISLAND ", "FAIL" if failed else "PASS")
 	game.queue_free()
 	await process_frame

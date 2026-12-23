@@ -40,7 +40,7 @@ func run()->void:
  stage.add_child(c)
  c.make_current()
  var roster=Characters.STARTERS.duplicate()
- # Super Slug awaits the owner’s actual art; do not bake the temporary procedural model.
+ roster.append(Characters.SLUG) # Original Golden Ring Slug Meshy asset, only shown once earned.
  for d:Dictionary in roster:
   var path:="res://assets/models/folk/%s.glb"%d.model if d.get("folk",false) else "res://assets/models/%s.glb"%d.model
   var node:Node3D=(load(path) as PackedScene).instantiate()

@@ -69,14 +69,14 @@ func refresh(roster:Array, selected:int, states:Array)->void:
    b.add_child(col)
    var art:=TextureRect.new()
    var path:="res://assets/ui/roster_cards/%s.png"%d.model
-   if d.model!="super_slug" and ResourceLoader.exists(path):
+   if ResourceLoader.exists(path):
     art.texture=load(path)
    art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
    art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
    art.custom_minimum_size=Vector2(94,80)
    art.mouse_filter=Control.MOUSE_FILTER_IGNORE
    col.add_child(art)
-   if d.model=="super_slug":
+   if d.model=="super_slug" and art.texture==null:
     var mystery:=Label.new()
     mystery.text="?"
     mystery.add_theme_font_override("font",HAND)
