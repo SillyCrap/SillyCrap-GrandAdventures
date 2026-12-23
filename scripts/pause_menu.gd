@@ -1,6 +1,7 @@
 extends CanvasLayer
 class_name PauseMenu
 
+const ADVENTURE := preload("res://scripts/pause_adventure.gd")
 const DEV_CHEATS := preload("res://scripts/dev_cheats.gd")
 var dev_button: Button
 var _dev_settings_button: Button
@@ -37,6 +38,13 @@ var map_illustrations:Button
 var map_previous:Button
 var map_next:Button
 var map_heading:Label
+var map_location: Label
+var _pause_summary: Label
+var _pause_location: Label
+var _inventory := {}
+var _quest_cards := {}
+var _quest_empty: Label
+var _adventure_refresh := 0.0
 var map_plans:Button
 var map_world:Button
 var _world_open:=false
@@ -80,6 +88,7 @@ func setup(main_) -> PauseMenu:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	name = "PauseMenu"
 	root_box = Control.new()
+	root_box.clip_contents = true
 	root_box.theme = UiTheme.make()                                  # (the game's one look: see ui_theme.gd)
 	root_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(root_box)
@@ -91,6 +100,7 @@ func setup(main_) -> PauseMenu:
 	pages.main = _main_page()
 	pages.map = _map_page()
 	pages.journal = _journal_page()
+	pages.inventory = _inventory_page()
 	pages.game = _game_page()
 	pages.confirm = _confirm_page()
 	pages.discard = _discard_page()
@@ -138,7 +148,7 @@ func open(slot := 1, from_title := false, device := -1, from_title_page := "sett
 	_title_mascot.set_active(from_title)
 	title_device = device
 	title_root_page = from_title_page
-	_background_dim.color = Color(.045,.035,.032,.49) if from_title and from_title_page=="net" else Color(.04,.05,.07,.72)
+	_background_dim.color = Color(.045,.035,.032,.49) if from_title and from_title_page=="net" else Color("#121418",.74)
 	split_stick = Vector2i.ZERO
 	opened += 1
 	visible = true
@@ -212,6 +222,8 @@ func _show(which: String, from := "") -> void:
 		pages[k].visible = k == which
 	if visible:
 		_fit_to_player()
+	if is_instance_valid(me_vp):
+		me_vp.render_target_update_mode=SubViewport.UPDATE_WHEN_VISIBLE if which=="main" else SubViewport.UPDATE_DISABLED
 	var focus: Control
 	match which:
 		"main":
@@ -220,6 +232,9 @@ func _show(which: String, from := "") -> void:
 			game_page_button.text = "Save & Exit" if _owns_game() and not main.guest else ("Exit Game" if main.guest else "Save / Leave Player %d" % by_slot)
 			_show_me()
 			_play_as_label()
+			_refresh_adventure()
+		"inventory","journal":
+			_refresh_adventure()
 		"graphics":
 			_refresh_graphics()
 		"settings":
@@ -270,7 +285,7 @@ func _show(which: String, from := "") -> void:
 			_char(char_i, 0)
 			focus = pick_button
 	# Visibility is seat-specific; fit after refreshing the page’s options.
-	if visible and which in ["main", "game"]:
+	if visible and which in ["main", "game", "journal", "inventory"]:
 		_fit_to_player()
 	if which == "settings" and from in ["dev_cheats","dev_enable"] and _dev_settings_button.is_visible_in_tree():
 		focus = _dev_settings_button
@@ -315,7 +330,11 @@ func _fit_to_player() -> void:
 	if list:                                                          # and shrinks to fit everything on this page: no scrolling
 		var need := list.get_combined_minimum_size().y + 60.0
 		k = clampf(minf(k, r.size.y / need), 0.42, 1.0)
-		k = minf(k, r.size.x / (list.get_combined_minimum_size().x + 24.0))
+		k = minf(k, r.size.x / (list.get_combined_minimum_size().x + 48.0))
+		if page in ["main","inventory","journal"]:
+			# Fit the content itself, not a 1280-wide reference screen. This
+			# recovers useful text size in portrait, split and P5 bubble seats.
+			k = minf(1.0,minf(r.size.y / need,r.size.x / (list.get_combined_minimum_size().x + 48.0)))
 	if page == "chars":
 		var row := pages.chars.get_child(0) as Control
 		k = minf(k, r.size.x / (row.get_combined_minimum_size().x + 24.0))
@@ -650,14 +669,17 @@ func _panel(title: String) -> Control:
 	col.name = "List"
 	col.add_theme_constant_override("separation", 8)
 	col.custom_minimum_size = Vector2(420, 0)
-	center.add_child(col)
+	var shell := PanelContainer.new()
+	shell.add_theme_stylebox_override("panel", ADVENTURE.box(Color("#121418",.96),Color("#39465A"),20,18))
+	center.add_child(shell)
+	shell.add_child(col)
 	var t := Label.new()
 	t.text = title
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t.add_theme_font_size_override("font_size", 56)
+	t.add_theme_font_size_override("font_size", 42)
 	t.add_theme_color_override("font_color", UiTheme.TEXT)
 	t.add_theme_color_override("font_outline_color", Color("#0B1020"))
-	t.add_theme_constant_override("outline_size", 10)
+	t.add_theme_constant_override("outline_size", 0)
 	page_.set_meta("title", t)
 	return page_
 
@@ -708,22 +730,63 @@ func _leave_local() -> void:
 func _main_page() -> Control:
 	var p := _panel("PAUSED")
 	var col: VBoxContainer = p.find_child("List", true, false)
-	col.add_child(_me_box())
-	col.add_child(p.get_meta("title"))
-	_button("Resume", col, close).name = "ResumeButton"
-	checkpoint_button = _button("Return to Checkpoint", col, _return_to_checkpoint)
+	col.custom_minimum_size = Vector2(590, 0)
+	col.add_theme_constant_override("separation", 7)
+	var header := HBoxContainer.new(); header.add_theme_constant_override("separation",16); col.add_child(header)
+	header.add_child(_me_box())
+	var heading := VBoxContainer.new(); heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL; heading.alignment=BoxContainer.ALIGNMENT_CENTER; header.add_child(heading)
+	var title: Label=p.get_meta("title"); title.text="ADVENTURE PAUSED"; title.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT; title.add_theme_font_size_override("font_size",34); heading.add_child(title)
+	heading.add_child(ADVENTURE.section("YOUR FIELD GUIDE",ADVENTURE.BLUE))
+	_pause_summary = ADVENTURE.note("",20,ADVENTURE.HONEY); heading.add_child(_pause_summary)
+	_pause_location = ADVENTURE.note("",18,ADVENTURE.DIM); heading.add_child(_pause_location)
+	var resume := _button("Resume",col,close); resume.name="ResumeButton"
+	resume.custom_minimum_size.x=340
+	ADVENTURE.button_style(resume,ADVENTURE.GREEN,true)
+	checkpoint_button = _button("Return to Checkpoint",col,_return_to_checkpoint)
 	checkpoint_button.name = "ReturnToCheckpointButton"
-	col.add_child(HSeparator.new())
-	_page_button("World Map", col, "map")
-	_page_button("Journal & Wanted", col, "journal")
-	_page_button("Character", col, "chars").name = "PlayAsButton"
-	col.add_child(HSeparator.new())
-	_page_button("Multiplayer", col, "net")
-	_page_button("Settings", col, "settings")
-	game_page_button = _page_button("Save & Exit", col, "game")
+	checkpoint_button.custom_minimum_size.x=340
+	ADVENTURE.button_style(checkpoint_button,ADVENTURE.HONEY)
+	col.add_child(ADVENTURE.section("EXPLORE & COLLECT",ADVENTURE.TEAL))
+	var grid := GridContainer.new(); grid.columns=2; grid.add_theme_constant_override("h_separation",8); grid.add_theme_constant_override("v_separation",7); col.add_child(grid)
+	_main_tile("World Map",grid,"map",ADVENTURE.TEAL)
+	_main_tile("Inventory",grid,"inventory",ADVENTURE.HONEY)
+	_main_tile("Quest Tracker",grid,"journal",ADVENTURE.VIOLET)
+	_main_tile("Character",grid,"chars",ADVENTURE.BLUE).name="PlayAsButton"
+	col.add_child(ADVENTURE.section("SESSION",ADVENTURE.BLUE))
+	var session := GridContainer.new(); session.columns=2; session.add_theme_constant_override("h_separation",8); col.add_child(session)
+	_main_tile("Multiplayer",session,"net",ADVENTURE.GREEN)
+	_main_tile("Settings",session,"settings",ADVENTURE.BLUE)
+	game_page_button = _page_button("Save & Exit",col,"game")
 	game_page_button.name = "SaveExitButton"
+	game_page_button.custom_minimum_size.x=340
+	ADVENTURE.button_style(game_page_button,ADVENTURE.HONEY)
+	col.add_child(ADVENTURE.note("A / Enter: Select  •  B / Esc: Back  •  Start: Resume",16))
+	var map: Button=menu_buttons.map; var inventory:Button=menu_buttons.inventory
+	var journal:Button=menu_buttons.journal; var chars:Button=menu_buttons.chars
+	var net:Button=menu_buttons.net; var settings:Button=menu_buttons.settings
+	_link_vertical(resume,checkpoint_button); _link_vertical(checkpoint_button,map)
+	_link_vertical(map,journal); _link_vertical(inventory,chars); _link_vertical(journal,net); _link_vertical(chars,settings)
+	_link_vertical(net,game_page_button); settings.focus_neighbor_bottom=settings.get_path_to(game_page_button)
+	inventory.focus_neighbor_top=inventory.get_path_to(checkpoint_button)
+	_link_horizontal(map,inventory); _link_horizontal(journal,chars); _link_horizontal(net,settings)
 	return p
 
+func _link_vertical(a: Control, b: Control) -> void:
+	a.focus_neighbor_bottom=a.get_path_to(b); b.focus_neighbor_top=b.get_path_to(a)
+
+func _link_horizontal(a: Control, b: Control) -> void:
+	a.focus_neighbor_right=a.get_path_to(b); b.focus_neighbor_left=b.get_path_to(a)
+
+func _main_tile(label: String, parent: Control, target: String, tint: Color) -> Button:
+	var b := _page_button(label,parent,target)
+	b.custom_minimum_size=Vector2(270,49)
+	b.add_theme_font_size_override("font_size",24)
+	b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	ADVENTURE.button_style(b,tint)
+	var pictogram: String={"map":"map","inventory":"honey","journal":"quest","chars":"pet","net":"people","settings":"gear"}.get(target,"quest")
+	b.icon=ADVENTURE.icon(pictogram,tint)
+	b.add_theme_constant_override("icon_max_width",26)
+	return b
 
 func _map_page() -> Control:
 	var p := MarginContainer.new()
@@ -744,14 +807,17 @@ func _map_page() -> Control:
 	map_heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	bar.add_child(map_heading)
 	map_count=Label.new()
-	map_count.add_theme_font_size_override("font_size",17)
+	map_count.add_theme_font_size_override("font_size",18)
+	map_count.add_theme_color_override("font_color",ADVENTURE.HONEY)
 	bar.add_child(map_count)
-	map_world=_map_button("World",bar,_toggle_world,73.)
+	var tools := HBoxContainer.new(); tools.add_theme_constant_override("separation",6); col.add_child(tools)
+	map_location=ADVENTURE.note("Uncharted ground",18,ADVENTURE.TEAL); map_location.clip_text=true; map_location.autowrap_mode=TextServer.AUTOWRAP_OFF; tools.add_child(map_location)
+	map_world=_map_button("World",tools,_toggle_world,86.)
 	map_world.hide()
-	map_plans=_map_button("Plans",bar,_toggle_plans,71.)
-	map_illustrations=_map_button("Art",bar,_browse_illustrations,59.)
-	map_previous=_map_button("‹",bar,_cycle_plate.bind(-1),42.)
-	map_next=_map_button("›",bar,_cycle_plate.bind(1),42.)
+	map_plans=_map_button("Plans",tools,_toggle_plans,71.)
+	map_illustrations=_map_button("Art",tools,_browse_illustrations,59.)
+	map_previous=_map_button("‹",tools,_cycle_plate.bind(-1),42.)
+	map_next=_map_button("›",tools,_cycle_plate.bind(1),42.)
 	map_previous.hide()
 	map_next.hide()
 	var panel:=Control.new()
@@ -802,15 +868,23 @@ func _refresh_map() -> void:
 		_plate_index=clampi(_plate_index,0,maxi(0,_plate_ids.size()-1))
 	map_ink.set_map(entries,visited,place,snap.get("rumors",[]))
 	map_count.text="%d/%d charted" % [entries.size(),int(snap.get("total",ExplorationMap.SITES.size()))]
+	var location := "Uncharted ground"
+	for site: Dictionary in entries:
+		if site.id==place: location=site.title; break
+	map_location.text="P%d • %s"%[by_slot,location]
+	_refresh_map_tools()
 	var id:=String(main.exploration_map.take_atlas_reveal(by_slot)) if main.exploration_map else ""
 	map_ink.ink_arrival(id)
 	_map_generation+=1
-	if _plate_entries.has(id):
-		var token:=_map_generation
-		get_tree().create_timer(.69,true).timeout.connect(func():
-			if visible and page=="map" and token==_map_generation and not _plate_open:
-				_show_illustration(id,true))
+	# Stay on the player's chart. Newly discovered concept art is still
+	# available from Art or its pin, instead of taking over unexpectedly.
+	if _plate_entries.has(id): map_location.text += "  •  Illustration added"
 
+func _refresh_map_tools() -> void:
+	if _plate_open: return
+	map_world.visible=map_ink.has_world_view()
+	map_plans.visible=main.exploration_map!=null and not _world_open
+	map_illustrations.visible=not _world_open and not _plate_ids.is_empty()
 
 func _toggle_world() -> void:
 	if not map_ink.has_world_view() or _plate_open:
@@ -818,8 +892,7 @@ func _toggle_world() -> void:
 	_world_open=not _world_open
 	map_ink.set_world_view(_world_open)
 	map_world.text="Atlas" if _world_open else "World"
-	map_plans.visible=not _world_open and main.exploration_map!=null
-	map_illustrations.visible=not _world_open and not _plate_ids.is_empty()
+	_refresh_map_tools()
 
 
 func _toggle_plans() -> void:
@@ -878,10 +951,9 @@ func _close_plate() -> void:
 	map_plate.hide()
 	map_plate.clear_plate()
 	map_illustrations.visible=not _plate_ids.is_empty()
-	map_plans.visible=main.exploration_map!=null
 	map_plans.text="Chart only" if _plans_open else "Plans"
-	map_world.visible=map_ink.has_world_view()
 	map_world.text="World"
+	_refresh_map_tools()
 	map_previous.hide()
 	map_next.hide()
 	map_count.visible=root_box.size.x>=595.
@@ -895,13 +967,74 @@ func _focus_map_back() -> void:
 		map_back.grab_focus()
 
 
-func _journal_page() -> Control:
-	var p := _panel("JOURNAL")
-	var col: VBoxContainer = p.find_child("List", true, false)
+func _inventory_page() -> Control:
+	var p := _panel("INVENTORY")
+	var col: VBoxContainer=p.find_child("List",true,false)
+	col.custom_minimum_size=Vector2(590,0); col.add_theme_constant_override("separation",7)
 	col.add_child(p.get_meta("title"))
-	_page_button("Wanted Posters", col, "posters")
-	_button("Back", col, _back)
+	col.add_child(ADVENTURE.section("SHARED ADVENTURE POUCH",ADVENTURE.HONEY))
+	var resources := GridContainer.new(); resources.columns=2; resources.add_theme_constant_override("h_separation",8); resources.add_theme_constant_override("v_separation",7); col.add_child(resources)
+	_inventory.honey=ADVENTURE.card(resources,"honey","Honey",ADVENTURE.HONEY,"Collected from pots","0")
+	_inventory.gold=ADVENTURE.card(resources,"gold","Gold",ADVENTURE.HONEY,"Shared spending money","0")
+	_inventory.map=ADVENTURE.card(col,"map","Torn map fragments",ADVENTURE.TEAL,"Collected for the main adventure","0 / 3")
+	col.add_child(ADVENTURE.section("THIS PLAYER",ADVENTURE.BLUE))
+	_inventory.power=ADVENTURE.card(col,"power","Power-up",ADVENTURE.GREEN,"Nothing active; power-ups are temporary.")
+	_inventory.cargo=ADVENTURE.card(col,"cargo","Quest cargo",ADVENTURE.TEAL,"Nothing carried by this player.")
+	col.add_child(ADVENTURE.section("PLANNED COLLECTIONS",ADVENTURE.VIOLET))
+	var planned := GridContainer.new(); planned.columns=2; planned.add_theme_constant_override("h_separation",8); planned.add_theme_constant_override("v_separation",6); col.add_child(planned)
+	ADVENTURE.card(planned,"outfit","Outfits",ADVENTURE.VIOLET,"Not implemented")
+	ADVENTURE.card(planned,"pet","Pal pets",ADVENTURE.VIOLET,"Not implemented")
+	ADVENTURE.card(planned,"tarot","Tarot cards",ADVENTURE.VIOLET,"Not implemented")
+	ADVENTURE.card(planned,"dungeon","Dungeon loot",ADVENTURE.VIOLET,"Not implemented")
+	var back:=_button("Back",col,_back); back.name="InventoryBack"; ADVENTURE.button_style(back,ADVENTURE.BLUE)
 	return p
+
+func _journal_page() -> Control:
+	var p := _panel("QUEST TRACKER")
+	var col: VBoxContainer = p.find_child("List", true, false)
+	col.custom_minimum_size=Vector2(590,0); col.add_theme_constant_override("separation",7)
+	col.add_child(p.get_meta("title"))
+	col.add_child(ADVENTURE.section("MAIN ADVENTURE",ADVENTURE.HONEY))
+	_quest_cards.story=ADVENTURE.card(col,"map","The lost honey",ADVENTURE.HONEY,"Find the torn map fragments.","0 / 3")
+	col.add_child(ADVENTURE.section("ACCEPTED SIDE JOBS",ADVENTURE.TEAL))
+	_quest_empty=ADVENTURE.note("No accepted side jobs. Talk to villagers as you explore.",19); col.add_child(_quest_empty)
+	for id in ["delivery","hat","rocco"]:
+		_quest_cards[id]=ADVENTURE.card(col,"quest","",ADVENTURE.TEAL)
+		_quest_cards[id].panel.hide()
+	col.add_child(ADVENTURE.section("FUTURE ADVENTURES",ADVENTURE.VIOLET))
+	col.add_child(ADVENTURE.note("Tarot dimensions, manor mysteries and town dungeons are planned. No live objectives or rewards yet.",18))
+	var wanted:=_page_button("Wanted Posters",col,"posters"); ADVENTURE.button_style(wanted,ADVENTURE.VIOLET)
+	var back:=_button("Back",col,_back); back.name="QuestBack"; ADVENTURE.button_style(back,ADVENTURE.BLUE)
+	return p
+
+func _refresh_adventure() -> void:
+	if not main: return
+	var snap: Dictionary=ADVENTURE.snapshot(main,by_slot)
+	var guest: bool=snap.guest
+	_pause_summary.text="GOLD %d  •  HONEY %s" % [snap.gold,"HOST" if guest else str(snap.honey)]
+	_pause_location.text=snap.where
+	if page=="inventory":
+		ADVENTURE.update(_inventory.honey,"Host pouch; not synced" if guest else "Pouch • collected from pots","—" if guest else str(snap.honey))
+		ADVENTURE.update(_inventory.gold,"Shared spending money",str(snap.gold))
+		ADVENTURE.update(_inventory.map,"Host progress; not synced" if guest else "Collected for the main adventure","—" if guest else "%d / %d"%[snap.found,snap.parts])
+		var power_name: String={"honey":"Honey Rush","gloves":"Boxing Gloves","giant":"Giant Mode"}.get(snap.power,"None")
+		ADVENTURE.update(_inventory.power,"%s • temporary, not stored"%power_name if snap.remaining>0.0 else "No active power-up. Pickups are temporary.","%ds"%ceili(snap.remaining) if snap.remaining>0.0 else "")
+		ADVENTURE.update(_inventory.cargo,"Host quest cargo; not synced" if guest else ("Carrying: "+", ".join(snap.cargo) if not snap.cargo.is_empty() else "Nothing carried by this player."))
+	elif page=="journal":
+		var objective: String="Next: find the torn map fragments."
+		var status: String="%d / %d"%[snap.found,snap.parts]
+		if guest: objective="Host progress isn't synced to guests yet."; status="Host"
+		elif snap.beaten: objective="The bear is defeated; Bee-lantis can be explored."; status="Completed"
+		elif snap.fight: objective="Next: feed the bear honey until he falls asleep."; status="%d left"%snap.hunger
+		elif snap.found>=snap.parts: objective="Next: find the bear at the summit with the completed map."; status="Active"
+		ADVENTURE.update(_quest_cards.story,objective,status)
+		for id in ["delivery","hat","rocco"]: _quest_cards[id].panel.hide()
+		_quest_empty.visible=snap.jobs.is_empty()
+		_quest_empty.text="Quest progress is held by the host." if guest else "No accepted side jobs. Talk to villagers as you explore."
+		for job: Dictionary in snap.jobs:
+			var c: Dictionary=_quest_cards[job.id]
+			c.panel.show(); c.heading.text=job.title
+			ADVENTURE.update(c,job.detail,job.status)
 
 
 var checkpoint_button: Button
@@ -1121,7 +1254,8 @@ func _play_as_label() -> void:
 	var b := pages.main.find_child("PlayAsButton", true, false) as Button
 	var pl = main.player(by_slot)
 	if b and pl:
-		b.text = "Character  (P%d: %s)" % [by_slot, pl.pet.char_name]
+		b.text = "Character"
+		b.tooltip_text = "Player %d: %s" % [by_slot, pl.pet.char_name]
 
 
 func _cast_label() -> void:
@@ -1800,7 +1934,7 @@ func _me_box() -> Control:
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	var holder := SubViewportContainer.new()
 	holder.stretch = true
-	holder.custom_minimum_size = Vector2(150, 150)
+	holder.custom_minimum_size = Vector2(106, 106)
 	holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	me_vp = SubViewport.new(); me_vp.own_world_3d = true; me_vp.transparent_bg = true
 	holder.add_child(me_vp)
@@ -1861,6 +1995,12 @@ func _show_me() -> void:
 
 
 func _process(dt: float) -> void:
+	if visible and page in ["main","inventory","journal"]:
+		_adventure_refresh-=dt
+		if _adventure_refresh<=0.0:
+			_adventure_refresh=.35
+			_refresh_adventure()
+			if page=="journal": _fit_to_player.call_deferred()
 	_split_highlight()
 	if visible and page == "graphics":
 		_graphics_refresh_time -= dt

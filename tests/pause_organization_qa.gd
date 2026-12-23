@@ -7,7 +7,7 @@ func require(ok: bool, label: String) -> bool:
 	return ok
 func visible_buttons(menu: Node, page: String) -> Array[String]:
 	var labels: Array[String] = []
-	for b: Node in menu.pages[page].find_child("List", true, false).get_children():
+	for b: Node in menu.pages[page].find_child("List", true, false).find_children("*","Button",true,false):
 		if b is Button and b.is_visible_in_tree():
 			labels.append(b.text)
 	return labels
@@ -36,8 +36,8 @@ func run() -> void:
 	var m1=g.menu_for(1)
 	var m2=g.menu_for(2)
 	var m3=g.menu_for(3)
-	var want1: Array[String]=["Resume","Return to Checkpoint","World Map","Journal & Wanted", "Character  (P1: %s)"%p1.pet.char_name,"Multiplayer","Settings","Save & Exit"]
-	var want2: Array[String]=["Resume","Return to Checkpoint","World Map","Journal & Wanted", "Character  (P2: %s)"%p2.pet.char_name,"Multiplayer","Settings","Save / Leave Player 2"]
+	var want1: Array[String]=["Resume","Return to Checkpoint","World Map","Inventory","Quest Tracker","Character","Multiplayer","Settings","Save & Exit"]
+	var want2: Array[String]=["Resume","Return to Checkpoint","World Map","Inventory","Quest Tracker","Character","Multiplayer","Settings","Save / Leave Player 2"]
 	if not require(visible_buttons(m1,"main")==want1 and visible_buttons(m2,"main")==want2,"main pause shows checkpoint second; map/journal/roster grouped; settings and exits last"):return
 	var start3: Control=m3.remembered_focus
 	pad(1,JOY_BUTTON_DPAD_DOWN)

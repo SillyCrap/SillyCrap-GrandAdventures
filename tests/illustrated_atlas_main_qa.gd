@@ -153,7 +153,9 @@ func run()->void:
 	menu.call("open",1)
 	menu.call("_show","map")
 	await create_timer(1.47,true).timeout
-	if not _check(panel.visible and ink.visible and panel.get("_image") is Texture2D,"actual discovery opens an inset without leaving the chart"):return
+	if not _check(not panel.visible and ink.visible,"actual discovery remains on the useful chart until the player selects Art"):return
+	menu.call("_select_illustration","honey_bog")
+	if not _check(panel.visible and panel.get("_image") is Texture2D,"newly discovered art can be explicitly opened"):return
 	if not _check(String(panel.get("_entry").id)=="honey_bog","shows newly found place, not an unrelated plate"):return
 	await _capture("02 - Mountain Atlas - Honey Bog Revealed")
 	menu.call("_back")
