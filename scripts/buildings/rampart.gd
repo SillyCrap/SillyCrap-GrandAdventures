@@ -8,7 +8,8 @@ extends RefCounted
 ## The corners are where the middle of the wall goes, and how high the ground is inside it. What an order can say:
 ##   high 5.4 (metres from the ground inside to the walk)      wide 3.2      closed true (all the way round)      seed 1
 ##   bed   func(x, z) -> how high the ground is outside, for the wall to reach down to (or a number of metres below the ground inside)
-##   towers  "corners" (every one that turns by more than 40 degrees) | [1, 4] (these) | []      tower  what stands on them: an order for the building maker
+##   towers  "corners" (every one that turns by more than 40 degrees) | [1, 4] (these) | []      tower  what stands on them: an order for the building maker ("style": "" for nothing)
+##   tops  [{"at": Vector2 (near which corner), "turn": 0.0, "order": {...}}]: something else on that one, a lookout say
 ##   gates [{"at": Vector2, "wide": 4.6, "rise": 1.3 (how much higher than the walk), "hall": an order, "name": "", "doors": true}]
 ##   stairs [{"at": Vector2 (where you come out on the walk), "way": 1 or -1 (which way along the wall they go down)}]
 ##   place "valley" (places.gd)      flags: metres from one to the next, 9.0 (0 none)      colours {}
@@ -68,8 +69,9 @@ static func put(parent: Node, corners: Array, o := {}) -> Node3D:
 		if not closed and i == 0: sides = [false, false, false, true]
 		if not closed and i == n - 1: sides = [true, false, false, false]
 		var t := _own("tower", o, _tower.bind(high, o.get("wide", 3.2), sides, _down(o, frame, -TOWER, TOWER)), [sides], i); t.transform = frame; root.add_child(t); made.append(at[i])
-		var top: Dictionary = {"style": "pavilion", "sides": 0, "bays": 1, "deep": 1, "bay": 4.3, "storeys": 1, "high": 3.2, "roof": "pyramid", "tiles": "grey", "base": 0.26, "open": true, "seed": 3 + i, "place": o.get("place", "valley"), "yard": 0.0}; top.merge(o.get("tower", {}), true)
-		if not o.get("tower", {}) is Dictionary or o.get("tower", {"a": 1}).get("style", "x") != "": var hut := MAKER.make(top); hut.name = "TowerTop%d" % i; hut.transform = frame * Transform3D(Basis.IDENTITY, Vector3.UP * high); root.add_child(hut)
+		var top: Dictionary = {"style": "pavilion", "sides": 0, "bays": 1, "deep": 1, "bay": 4.3, "storeys": 1, "high": 3.2, "roof": "pyramid", "tiles": "grey", "base": 0.26, "open": true, "seed": 3 + i, "place": o.get("place", "valley"), "yard": 0.0}; top.merge(o.get("tower", {}), true); var facing := 0.0
+		for q in o.get("tops", []): if Vector2(q.at).distance_to(Vector2(at[i].x, at[i].z)) < 3.0: top = q.order.duplicate(true); top.merge({"place": o.get("place", "valley"), "yard": 0.0}); facing = deg_to_rad(q.get("turn", 0.0))
+		if top.style != "": var hut := MAKER.make(top); hut.name = "TowerTop%d" % i; hut.transform = frame * Transform3D(Basis(Vector3.UP, facing), Vector3.UP * high); root.add_child(hut)
 	root.set_meta("gates", gates); root.set_meta("towers", made); root.set_meta("walk", walk); return root
 
 

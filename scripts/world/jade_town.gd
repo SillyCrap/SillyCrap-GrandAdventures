@@ -1,0 +1,84 @@
+extends RefCounted
+## Jade Valley, the first town (docs/WORLD_ROUTE.md, stop 3): a walled city with the river round it. You come over the bridge and in by the East Gate; Gate Street
+## goes straight through to the West Gate and the bog; the market goes up from the middle of it to a square paved like a honeycomb, in front of the golden hall.
+## A playground halfway, a garden with a pagoda behind the hall, a quay outside the Water Gate, and houses up the hill across the river. jade_land.gd is the ground.
+
+const LAND := preload("res://scripts/world/jade_land.gd")
+const MAKER := preload("res://scripts/buildings/building_maker.gd")
+const RAMPART := preload("res://scripts/buildings/rampart.gd")
+const PAVING := preload("res://scripts/buildings/paving.gd")
+const PLACE := "valley"
+const STONE := {"flag": Color("8f918c"), "quoin": Color("a09c90")}
+
+## name, where the middle is, which way it faces (degrees: 0 looks south, 90 east, 180 north), what it is
+const HOUSES := [
+	["GoldenHall", Vector2(-119.6, -111.6), 0.0, {"style": "temple", "shape": "plain", "seed": 5, "bays": 7, "deep": 3, "bay": 2.75, "storeys": 2, "high": 3.8, "tiles": "gold", "roof": "hip", "porch": 1.9, "base": 1.5, "rich": 1.0, "lit": 0.9, "age": 0.25, "yard": 0.0, "name": "HALL OF PLENTY OF HONEY"}],
+	["PeachPagoda", LAND.PAGODA, 20.0, {"style": "pagoda", "seed": 8, "sides": 8, "storeys": 7, "tiles": "green", "bay": 2.0, "high": 2.7, "shrink": 0.09, "base": 0.8, "lit": 0.8, "rich": 0.8, "age": 0.3}],
+	# round the square
+	["TravellersGuild", Vector2(-133.9, -97.2), 90.0, {"style": "teahouse", "shape": "plain", "seed": 12, "trade": "booze", "bays": 5, "deep": 2, "bay": 2.2, "storeys": 2, "tiles": "green", "roof": "hip_gable", "garden": 0.0, "name": "TRAVELLERS' GUILD"}],
+	["TownHall", Vector2(-105.4, -97.0), 270.0, {"style": "teahouse", "shape": "plain", "seed": 21, "trade": "tea", "bays": 5, "deep": 2, "bay": 2.2, "storeys": 2, "tiles": "green", "roof": "hip_gable", "garden": 0.0, "name": "HOT HONEY TEA"}],
+	# the market, going up it
+	["NoodleShop", Vector2(-111.8, -65.4), 270.0, {"style": "shop", "shape": "plain", "seed": 4, "trade": "noodles", "bays": 3, "deep": 2, "bay": 2.5, "storeys": 2, "garden": 0.0, "name": "FU'S NOODLES"}],
+	["HoneyShop", Vector2(-112.0, -74.6), 264.0, {"style": "shop", "shape": "plain", "seed": 9, "trade": "honey", "bays": 3, "deep": 2, "bay": 2.5, "storeys": 2, "tiles": "green", "garden": 0.0, "name": "THE FULL POT"}],
+	["HatShop", Vector2(-112.4, -83.6), 272.0, {"style": "shop", "shape": "plain", "seed": 14, "trade": "hats", "bays": 3, "deep": 2, "bay": 2.4, "storeys": 1, "garden": 0.0, "name": "HATS WITH EAR HOLES"}],
+	["Bakery", Vector2(-126.6, -65.4), 90.0, {"style": "shop", "shape": "plain", "seed": 7, "trade": "general", "bays": 3, "deep": 2, "bay": 2.6, "storeys": 2, "garden": 0.0, "name": "HONEY FIRST BAKERY"}],
+	["WeedShop", Vector2(-126.4, -85.6), 84.0, {"style": "shop", "shape": "plain", "seed": 17, "trade": "weed", "bays": 3, "deep": 2, "bay": 2.4, "storeys": 1, "tiles": "green", "garden": 0.0, "name": "HIGHER GROUND"}],
+	# Gate Street
+	["GateHouse", Vector2(-134.4, -65.6), 0.0, {"style": "house", "shape": "plain", "seed": 6, "bays": 3, "deep": 2, "bay": 2.2, "storeys": 2, "garden": 0.0}],
+	["FixAHoof", Vector2(-132.6, -50.0), 180.0, {"style": "workshop", "shape": "plain", "seed": 5, "bays": 3, "deep": 2, "bay": 2.5, "storeys": 1, "garden": 0.0, "name": "FIX-A-HOOF"}],
+	["Bookstall", Vector2(-124.0, -50.2), 184.0, {"style": "shop", "shape": "plain", "seed": 19, "trade": "magazines", "bays": 3, "deep": 2, "bay": 2.3, "storeys": 2, "garden": 0.0, "name": "OLD NEWS"}],
+	["BootShop", Vector2(-116.6, -50.0), 178.0, {"style": "shop", "shape": "plain", "seed": 23, "trade": "boots", "bays": 2, "deep": 2, "bay": 2.4, "storeys": 1, "garden": 0.0, "name": "FOUR OF A KIND"}],
+	# up the hill
+	["HillHouse1", Vector2(-78.0, -66.0), 270.0, {"style": "house", "shape": "plain", "seed": 31, "bays": 3, "deep": 2, "storeys": 1, "garden": 0.0}],
+	["HillHouse2", Vector2(-78.2, -89.0), 262.0, {"style": "house", "shape": "stepped", "seed": 32, "bays": 3, "deep": 2, "storeys": 2, "garden": 0.0}],
+	["LanternWorkshop", Vector2(-69.0, -68.2), 276.0, {"style": "workshop", "shape": "plain", "seed": 33, "bays": 3, "deep": 2, "storeys": 1, "garden": 0.0, "name": "LANTERN LETTERS"}],
+	["HillTeahouse", Vector2(-69.2, -87.6), 268.0, {"style": "teahouse", "shape": "plain", "seed": 34, "trade": "tea", "bays": 3, "deep": 2, "storeys": 2, "garden": 0.0, "name": "MIN'S TEA, SLOWLY"}],
+	["HillHouse3", Vector2(-60.4, -69.0), 280.0, {"style": "house", "shape": "plain", "seed": 35, "bays": 3, "deep": 2, "storeys": 2, "garden": 0.0}],
+	["HillHouse4", Vector2(-60.6, -88.8), 262.0, {"style": "roundhouse", "seed": 36, "storeys": 2, "garden": 0.0}],
+]
+const GATES := [
+	{"at": Vector2(-100.6, -57.5), "name": "EAST GATE", "hall": {"storeys": 2, "tiles": "green"}},
+	{"at": Vector2(-139.5, -57.5), "name": "WEST GATE", "rise": 0.8, "hall": {"tiles": "grey"}},
+	{"at": Vector2(-117.0, -132.4), "name": "NORTH GATE", "rise": 0.8, "wide": 4.2, "hall": {"tiles": "grey"}},
+	{"at": Vector2(-110.6, -44.0), "name": "WATER GATE", "rise": 0.0, "wide": 3.4, "hall": {"tiles": "grey", "bays": 2, "deep": 1, "bay": 2.6, "roof": "gable", "style": "pavilion", "sides": 0, "open": true}},
+]
+## The tower they keep a lookout from, on the corner of the wall you see first as you come down the pass. You can go up it.
+const LOOKOUT := {"at": Vector2(-100.4, -44.5), "turn": 180.0, "order": {"style": "pagoda", "seed": 3, "sides": 0, "storeys": 4, "tiles": "grey", "bay": 1.8, "high": 2.9, "shrink": 0.07, "base": 0.28, "lit": 0.6, "rich": 0.2, "balcony": 1.0, "age": 0.5, "name": "THE LOOKOUT"}}
+const GATE_STREET := [Vector2(-100.8, -57.5), Vector2(-109, -57.8), Vector2(-119, -58.3), Vector2(-130, -58.0), Vector2(-139.3, -57.5)]
+const MARKET := [Vector2(-119.4, -61.3), Vector2(-118.8, -70), Vector2(-119.6, -80), Vector2(-119.6, -89.4)]
+const WATER_LANE := [Vector2(-110.6, -54.7), Vector2(-110.5, -48), Vector2(-110.6, -40.0)]
+const SQUARE := [Vector2(-130.2, -89.2), Vector2(-109.0, -89.2), Vector2(-108.8, -102.6), Vector2(-130.4, -102.6)]
+const PLAY := [Vector2(-136.6, -82.2), Vector2(-123.4, -81.4), Vector2(-123.2, -70.6), Vector2(-137.0, -70.8)]
+
+
+## Where nothing should grow: under the houses, on the streets, along the walls. [[where, how far round it], ...]
+static func plots() -> Array:
+	var out := []
+	for h in HOUSES:
+		var box := MAKER.plot(MAKER.roll(h[3])); var turn := deg_to_rad(h[2])
+		for i in 3: for j in 3: out.append([h[1] + (box.position + box.size * Vector2((i + 0.5) / 3.0, (j + 0.5) / 3.0)).rotated(-turn), maxf(box.size.x, box.size.y) / 6.0 + 1.2])
+	for q in [[GATE_STREET, 4.0], [MARKET, 4.4], [WATER_LANE, 2.4]]: var line: PackedVector2Array = PAVING.bend(q[0]); for i in range(0, line.size(), 2): out.append([line[i], q[1]])
+	for a in [SQUARE, PLAY]: for i in 6: for j in 5: out.append([(a[0] as Vector2).lerp(a[1], (i + 0.5) / 6.0).lerp((a[3] as Vector2).lerp(a[2], (i + 0.5) / 6.0), (j + 0.5) / 5.0), 2.6])
+	for i in LAND.WALL.size(): var a: Vector2 = LAND.WALL[i]; var b: Vector2 = LAND.WALL[(i + 1) % LAND.WALL.size()]; var n := ceili(a.distance_to(b) / 2.5); for k in n: out.append([a.lerp(b, float(k) / n), 3.6])
+	for g in GATES: out.append([g.at, 8.5])
+	return out
+
+
+static func build(parent: Node3D, ground: Callable) -> Dictionary:
+	var made := {}; var corners := []; for p in LAND.WALL: corners.append(Vector3(p.x, LAND.TOWN, p.y))
+	made.Walls = RAMPART.put(parent, corners, {"high": 5.4, "bed": ground, "gates": GATES, "tops": [LOOKOUT], "place": PLACE, "seed": 2, "stairs": [{"at": Vector2(-101.0, -72.0), "way": 1}, {"at": Vector2(-139.9, -70.0), "way": 1}, {"at": Vector2(-108.0, -131.7), "way": 1}]}); made.Walls.name = "CityWall"
+	for h in HOUSES:
+		var o: Dictionary = h[3].duplicate(true); o["place"] = PLACE; var at: Vector2 = h[1]; var turn := deg_to_rad(h[2]); var p := MAKER.roll(o); var span := _span(MAKER.plot(p), at, turn, ground)
+		var y := lerpf(span.x, span.y, 0.7); if y - span.x > 0.1: o["legs"] = maxf(p.legs, p.base + y - span.x + 0.3)
+		var b: Node3D = MAKER.make(o); b.name = h[0]; b.position = Vector3(at.x, y, at.y); b.rotation.y = turn; parent.add_child(b); made[h[0]] = b
+	var streets := Node3D.new(); streets.name = "Streets"; parent.add_child(streets)
+	PAVING.street(streets, GATE_STREET, 6.4, ground, {"name": "GateStreet", "seed": 1, "size": 1.25, "place": PLACE}); PAVING.street(streets, MARKET, 7.2, ground, {"name": "MarketStreet", "seed": 2, "place": PLACE}); PAVING.street(streets, WATER_LANE, 3.0, ground, {"name": "WaterLane", "seed": 3, "size": 0.8, "place": PLACE})
+	PAVING.square(streets, PackedVector2Array(SQUARE), ground, {"name": "HoneycombSquare", "seed": 4, "stones": "comb", "size": 1.35, "rings": [2.6, 6.2], "ring": Vector2(-119.6, -95.8), "place": PLACE}); made.Streets = streets
+	return made
+
+
+## The lowest and the highest the ground is under a plot.
+static func _span(plot: Rect2, at: Vector2, turn: float, ground: Callable) -> Vector2:
+	var out := Vector2(INF, -INF)
+	for q in [Vector2.ZERO, plot.position, plot.end, Vector2(plot.position.x, plot.end.y), Vector2(plot.end.x, plot.position.y)]: var w: Vector2 = at + q.rotated(-turn); var g: float = ground.call(w.x, w.y); out = Vector2(minf(out.x, g), maxf(out.y, g))
+	return out
