@@ -123,7 +123,7 @@ func run()->void:
  var b=actor(after,"p2_",Vector3(1.15,0,0),true)
  await process_frame
  var sa:=rig(a);var sb:=rig(b)
- var expected_b:=26+int(sb.find_bone("carl_ear_tag_swing")>=0)+int(sb.find_bone("carl_bouquet_head_sway")>=0)+int(sb.find_bone("carl_bouquet_jaw_sway")>=0)+int(sb.find_bone("carl_bell_chest_swing")>=0)+int(sb.find_bone("carl_bell_neck_swing")>=0)+int(sb.find_bone("carl_bell_left_swing")>=0)+int(sb.find_bone("carl_bell_right_swing")>=0)+int(sb.find_bone("carl_bell_clapper_swing")>=0)
+ var expected_b:=26+int(sb.find_bone("carl_ear_tag_swing")>=0)+int(sb.find_bone("carl_bouquet_head_sway")>=0)+int(sb.find_bone("carl_bouquet_jaw_sway")>=0)+int(sb.find_bone("carl_bell_chest_swing")>=0)+int(sb.find_bone("carl_bell_neck_swing")>=0)+int(sb.find_bone("carl_bell_left_swing")>=0)+int(sb.find_bone("carl_bell_right_swing")>=0)+int(sb.find_bone("carl_bell_clapper_swing")>=0)+int(sb.find_bone("carl_bird_chest_bob")>=0)+int(sb.find_bone("carl_bird_neck_bob")>=0)+int(sb.find_bone("carl_bird_head_bob")>=0)+int(sb.find_bone("carl_bird_look")>=0)+int(sb.find_bone("carl_bird_tail_flick")>=0)
  check(sa.get_bone_count()==25 and sb.get_bone_count()==expected_b and sa!=sb,"both actual Pet rigs retain all 25 previous controls plus one new independent ribbon")
  check(mesh(a).skin.get_bind_count()==25 and mesh(b).skin.get_bind_count()==expected_b,"all runtime articulations bind")
  var da:=skindata(a);var db:=skindata(b)
@@ -176,7 +176,7 @@ func run()->void:
  npc.setup({"name":"Carl","role":"carl","model":"carl","height":1.35,"at":Vector3.ZERO,"vary":false},null)
  npc.process_mode=Node.PROCESS_MODE_DISABLED;root.add_child(npc)
  var nsk:=rig(npc)
- var npc_expected:=18+int(nsk.find_bone("carl_ear_tag_swing")>=0)+int(nsk.find_bone("carl_bouquet_head_sway")>=0)+int(nsk.find_bone("carl_bouquet_jaw_sway")>=0)+int(nsk.find_bone("carl_bell_chest_swing")>=0)+int(nsk.find_bone("carl_bell_neck_swing")>=0)+int(nsk.find_bone("carl_bell_left_swing")>=0)+int(nsk.find_bone("carl_bell_right_swing")>=0)+int(nsk.find_bone("carl_bell_clapper_swing")>=0)
+ var npc_expected:=18+int(nsk.find_bone("carl_ear_tag_swing")>=0)+int(nsk.find_bone("carl_bouquet_head_sway")>=0)+int(nsk.find_bone("carl_bouquet_jaw_sway")>=0)+int(nsk.find_bone("carl_bell_chest_swing")>=0)+int(nsk.find_bone("carl_bell_neck_swing")>=0)+int(nsk.find_bone("carl_bell_left_swing")>=0)+int(nsk.find_bone("carl_bell_right_swing")>=0)+int(nsk.find_bone("carl_bell_clapper_swing")>=0)+int(nsk.find_bone("carl_bird_chest_bob")>=0)+int(nsk.find_bone("carl_bird_neck_bob")>=0)+int(nsk.find_bone("carl_bird_head_bob")>=0)+int(nsk.find_bone("carl_bird_look")>=0)+int(nsk.find_bone("carl_bird_tail_flick")>=0)
  check(nsk.get_bone_count()==npc_expected and mesh(npc).skin.get_bind_count()==npc_expected,"real Carl NPC retains 17 original controls and one ribbon control")
  for clip in ["idle","walk","run","act"]:
   check(npc.anim.has_animation(clip),"NPC retained "+clip)
