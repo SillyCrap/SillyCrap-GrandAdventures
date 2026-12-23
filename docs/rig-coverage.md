@@ -4,8 +4,8 @@ Owner specifically asked for **all characters**, not just the 13 selectable ones
 
 | Asset role/form | Verified source or current focus |
 |---|---|
-| Stiffles | Verified 29-joint retained; measured hind-thigh weight repair, both-direction hind stress, full two-seat gait/charge/jump passed |
-| Larry | Verified 28-joint retained; hind-thigh correction, both-direction hind stress, full gait/scoot, five separate blink/scarf and foreleg tests passed |
+| Stiffles | Verified 31 controls (29 original binds + two fitted ear roots), measured hind-thigh repair, independent ear role motion, actual two-seat gait/charge/airborne passed |
+| Larry | Verified 32 controls (28 original binds + two ear roots/tips), hind-thigh correction and independent ear role; actual gait plus five separate blink/scarf and foreleg tests passed |
 | Carl | b261dbeb — ear/tag leakage and fitted hoof controls; two-seat flip passed |
 | Belton | 9e8159e7 — prior boxer skin baked into source, extra jaw/hoof/ear/tail; role and strict stress passed |
 | Alf | 29af523d — fetlocks, muzzle/ears/tail, distinct no-guitar variant and performance tested |
