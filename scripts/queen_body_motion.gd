@@ -4,12 +4,21 @@ extends RefCounted
 var rig: Skeleton3D
 var phase:=0.
 var bones: Dictionary={}
+var blink_mesh: MeshInstance3D
+var blink_index: int=-1
 func setup(s: Skeleton3D) -> RefCounted:
 	rig=s
 	if rig:
 		for i in rig.get_bone_count():
 			var name:=rig.get_bone_name(i)
 			if name.begins_with("Queen"):bones[name]=i
+		# The morph is authored on the same original Queen model subtree.
+		# Do not search the world or change any other actor’s material.
+		for shape: MeshInstance3D in rig.get_parent().find_children("*","MeshInstance3D",true,false):
+			var index:=shape.find_blend_shape_by_name(&"QueenBlink")
+			if index>=0:
+				blink_mesh=shape;blink_index=index
+				break
 	return self
 func _pose(name:String,axis:Vector3,a:float)->void:
 	if is_instance_valid(rig) and bones.has(name):
@@ -18,7 +27,9 @@ func tick(dt:float, resting:bool)->void:
 	if not is_instance_valid(rig) or not bones.has("QueenHead"):return
 	phase+=dt
 	var sip:=pow(maxf(0.,sin(phase*.67-.9)),8.)
-	var blink:=1.-smoothstep(.001,.04,absf(fposmod(phase,3.76)-.07))
+	var blink:=1.-smoothstep(.009,.065,absf(fposmod(phase,3.76)-.09))
+	var has_blink:=is_instance_valid(blink_mesh) and blink_index>=0
+	if has_blink:blink_mesh.set_blend_shape_value(blink_index,blink)
 	# The existing SoftSag/SeatedSpread shape and puddle use body-local
 	# anchor coordinates: keep the abdomen/torso rest transforms in live play.
 	_pose("QueenNeck",Vector3.RIGHT,-.018*sip)
@@ -32,7 +43,7 @@ func tick(dt:float, resting:bool)->void:
 		_pose("QueenAntennaMid"+side,Vector3.RIGHT,.045*sin(phase*2.6+delay))
 		_pose("QueenAntennaTip"+side,Vector3.UP,.065*sin(phase*3.2+delay))
 		_pose("QueenEye"+side,Vector3.UP,.02*sin(phase*.95))
-		_pose("QueenLid"+side,Vector3.RIGHT,-.036*blink+.008*sin(phase*1.3+delay))
+		_pose("QueenLid"+side,Vector3.RIGHT,(-.036*blink if not has_blink else 0.)+.008*sin(phase*1.3+delay))
 		# Existing loose-leg physics still owns the proximal legs.
 		_pose("QueenFoot"+side,Vector3.RIGHT,.025*sin(phase*3.5+delay)*(0.3 if resting else 1.))
 	# Existing SpoonAndGrip/JarAndGrip morphs and real honey anchor own

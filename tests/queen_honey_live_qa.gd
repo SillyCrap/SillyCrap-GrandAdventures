@@ -29,6 +29,10 @@ func run() -> void:
 	var drips=queen.model.get_node_or_null("QueenHoneyDrip")
 	if not check(drips!=null and drips._belly!=null and drips._sag_index>=0 and drips._spread_index>=0,
 		"honey or actual lower-body blend shapes missing on the live Queen model"):return
+	var eyelids=queen._queen_body_motion
+	if not check(eyelids!=null and is_instance_valid(eyelids.blink_mesh) and eyelids.blink_index>=0,"actual Queen blink target and motion controller"):return
+	var blink_max:=0.
+	var blink_min:=1.
 	var drop_seen:=false
 	ep.global_position=rest_home+Vector3(3.0,.25,.5)
 	ep.velocity=Vector3.ZERO
@@ -40,6 +44,9 @@ func run() -> void:
 	var previous:=-1.0
 	for i in 100:
 		await physics_frame
+		var blink:float=eyelids.blink_mesh.get_blend_shape_value(eyelids.blink_index)
+		blink_max=maxf(blink_max,blink)
+		blink_min=minf(blink_min,blink)
 		lowest=minf(lowest,queen.global_position.y)
 		highest=maxf(highest,queen.global_position.y)
 		for p in drips._drops:
@@ -69,6 +76,9 @@ func run() -> void:
 	queen.clock=7.98
 	for i in 415:
 		await physics_frame
+		var blink:float=eyelids.blink_mesh.get_blend_shape_value(eyelids.blink_index)
+		blink_max=maxf(blink_max,blink)
+		blink_min=minf(blink_min,blink)
 		# Keep the live actor over the same verified floor patch while
 		# letting the production controller handle height and all visuals.
 		queen.global_position=Vector3(rest_home.x,queen.global_position.y,rest_home.z)
@@ -104,6 +114,9 @@ func run() -> void:
 	drips._t=4.15
 	for i in 205:
 		await physics_frame
+		var blink:float=eyelids.blink_mesh.get_blend_shape_value(eyelids.blink_index)
+		blink_max=maxf(blink_max,blink)
+		blink_min=minf(blink_min,blink)
 		ep.global_position=rest_home+Vector3(2.4,.25,.5)
 		ep.velocity=Vector3.ZERO
 		var spoon: float=drips._belly.get_blend_shape_value(drips._spoon_index)
@@ -116,6 +129,8 @@ func run() -> void:
 		relaxed=relaxed or (spoon_max>.40 and jar_max>.40 and spoon<.12 and jar<.12)
 	if not check(spoon_max>.60 and jar_max>.60 and relaxed and loose_in_flight,
 		"hand props should follow the lift and return on their own cycle, got %.3f %.3f"%[spoon_max,jar_max]):return
+	if not check(blink_max>.95 and blink_min<.01,"actual Queen blink closes and reopens through normal scene cadence"):return
+	print("QUEEN LIVE BLINK ",blink_min,"..",blink_max)
 	var story=game.story
 	if not check(story!=null and story.bear!=null,"bear story fixture missing"):return
 	var account=root.get_node("Game")

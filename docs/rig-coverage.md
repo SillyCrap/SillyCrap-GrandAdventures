@@ -26,7 +26,7 @@ Owner specifically asked for **all characters**, not just the 13 selectable ones
 | Jui herder | Heritage first source repair — 26 joints; real wrist/pipe grip, jaw/ears, toe pads and curved tail; actual Ja-Wu role checks |
 | Medusa | 33946884 — 47 joints, 12 separate snake branches, jaw/claws/coil, actual fidget/act + two hero walks |
 | Mountain Snail | 47341697 — actual 24-joint original, articulated snail foot and feelers, cave grounded |
-| Queen Bee | 33946884 — 43 joints, previous wing/cape weights/morphs exact, actual honey/seat/wings/progression tests |
+| Queen Bee | 43 weighted joints and original wing/cape/honey shape system; second pass adds actual eyelid closure/reopen with no triangle inversion, native exact Queen live blink + old hover/seat/honey/boss progression passed |
 | Adult rat | 0ff8373f — 27 joints, root-pinned tail repaired, actual crate walking role |
 | Rat kid | 0ff8373f — 27 joints, tail not floor-pinned, actual rope/play role |
 | Walter NPC regular | Verified first pass — 24 joints; native regular face, named NPC speech and independent playable controls; retained original clips. |
