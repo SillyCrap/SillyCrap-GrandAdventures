@@ -52,7 +52,7 @@ func _process(dt: float) -> void:
 
 
 func _on_body(b: Node) -> void:
-	if b is Pet and not b.puppet and not collected:
+	if b is Pet and Game.wallet_owner(b)>0 and not collected:
 		collected = true
 		if is_in_group("authored_honey_drop"):
 			remove_from_group("authored_honey_drop")
@@ -62,5 +62,5 @@ func _on_body(b: Node) -> void:
 		if s:
 			s.play("pop", global_position, -2.0, 1.3, 0.25)
 			s.play("bell", global_position, -8.0, 1.6)
-		Game.add_honey()
+		Game.add_honey(Game.wallet_owner(b))
 		queue_free()

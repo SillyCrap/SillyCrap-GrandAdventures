@@ -674,10 +674,9 @@ func sell_as(keeper: Npc, what: String, customer: Node3D) -> bool:
 	var g = get_node_or_null("/root/Game")
 	if item.is_empty() or g == null:
 		return false
-	if g.gold < item.price:
+	if not g.spend_gold(item.price,g.wallet_owner(customer)):
 		keeper.say(pick(["Come back with %d gold, love." % item.price, "No gold, no %s." % item.item.to_lower(), "That's %d gold, friend." % item.price]))
 		return false
-	g.add_gold(-item.price)
 	sales += 1
 	if item.has("power"):
 		Powers.grant(customer, item.power, main)
@@ -716,7 +715,7 @@ func _treat(kind: String, seller: Npc, who: Node3D, g) -> void:
 			seller.flip(who)
 		"lucky":
 			if randf() < 0.4:
-				g.add_gold(randi_range(2, 4))
+				g.add_gold(randi_range(2, 4),g.wallet_owner(who))
 				seller.say("Ooh! The charm's working already, dearie.")
 				Anime.emote(who, "sparkle", 1.6)
 			else:

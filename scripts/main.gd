@@ -277,11 +277,11 @@ func _ready() -> void:
 	REGIONAL_POWER_UPS.install(self)
 	level.flock.targets.append_array([stiffles, larry])             # a bird to the head, now and then
 	level.summit.reached.connect(_check_summit)
-	Game.honey_changed.connect(func(c, t): honey_label.text = "Honey  %d / %d" % [c, t])
+	Game.honey_changed.connect(func(_c, _t): _update_wallet_labels())
 	Game.seat_checkpoint_changed.connect(_checkpoint_notice)
 	level.ice.smashed.connect(func(): _flash("SMASH!"); narrator.beat("smash"))
 	honey_label.text = "Honey  0 / %d" % Game.honey_total
-	Game.gold_changed.connect(func(c): gold_label.text = "Gold  %d" % c)
+	Game.gold_changed.connect(func(_c): _update_wallet_labels())
 	gold_label.text = "Gold  0"
 	SaveGame.load_settings()
 	SaveGame.apply_settings()
@@ -442,6 +442,16 @@ func start(extra = 0, device := 0, lobby: Array = []) -> void:
 # ------------------------------------------------------------------ network play (see NetCoop)
 
 var net: NetCoop
+func _update_wallet_labels() -> void:
+	var slot := net.my_slot if guest and net else 1
+	if is_instance_valid(honey_label):
+		honey_label.text = "Honey  %d" % Game.honey_for(slot)
+	if is_instance_valid(gold_label):
+		gold_label.text = "Gold  %d" % Game.gold_for(slot)
+	# The existing global HUD is P1's, not a shared stash.
+	if is_instance_valid(honey_label) and not guest and players.size()>1: honey_label.text = "P1  "+honey_label.text
+	if is_instance_valid(gold_label) and not guest and players.size()>1: gold_label.text = "P1  "+gold_label.text
+
 var guest := false                  # this game's showing someone else's world (joined over the network)
 const HONEY_SWAP := preload("res://scripts/props/honey_swap.gd")
 var extra_pets: Array = []          # (guest) pets for the host's other players
@@ -450,6 +460,7 @@ var extra_pets: Array = []          # (guest) pets for the host's other players
 ## the pet called [char_name] in it.
 func become_guest(char_name: String) -> void:
 	guest = true
+	Game.restore_wallets({})
 	if state == State.TITLE:
 		# A title join has exactly one local seat. Joining never opens a local
 		# save picker or writes the host's progress into this device's save.

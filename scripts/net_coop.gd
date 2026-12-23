@@ -244,7 +244,12 @@ func _send_snapshot() -> void:
 	var carts: Array = []
 	for cart in _minecarts():
 		carts.append(cart.network_state())
-	rpc("_snapshot", pets, folk, main.weather.kind if main.weather else "snow", g.gold if g else 0, carts)
+	for id in guests:
+		var slot := int(guests[id].slot)
+		var rows := pets.duplicate(true)
+		if not rows.is_empty():
+			rows[0].append(g.honey_for(slot) if g else 0)
+		rpc_id(id,"_snapshot", rows, folk, main.weather.kind if main.weather else "snow", g.gold_for(slot) if g else 0, carts)
 	snapshots += 1
 
 
@@ -389,9 +394,15 @@ func _snapshot(pets: Array, folk: Array, weather: String, gold: int, carts: Arra
 	if main.weather and main.weather.kind != weather:
 		main.weather.set_kind(weather)
 	var g = get_node_or_null("/root/Game")
-	if g and g.gold != gold:
-		g.gold = gold
-		g.gold_changed.emit(gold)
+	if g:
+		var row: Array = pets[0] if not pets.is_empty() else []
+		if row.size()>7:
+			var honey := int(row[7])
+			if g.gold_for(my_slot) != gold or g.honey_for(my_slot) != honey:
+				g.restore_wallets({str(my_slot): {"gold":gold,"honey":honey}})
+		else:
+			# An old host sends its shared total, not a personal wallet.
+			g.restore_wallets({})
 
 
 ## Townspeople the host isn't sending any more: whoever was playing them has changed character, or left. They go; what's left is the look

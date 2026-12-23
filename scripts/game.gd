@@ -14,7 +14,14 @@ const CHECKPOINT_DEFAULT := Vector3(2,1,0)
 const ACTIONS := ["left", "right", "up", "down", "jump", "action", "signature", "interact", "sprint", "swap", "start", "leave", "look_left", "look_right", "look_up", "look_down"]
 
 var two_player := true
-var honey := 0
+# Numbered player wallets; legacy totals remain for campaign counters only.
+var _gold_by_seat: Dictionary = {}
+var _honey_by_seat: Dictionary = {}
+var honey: int:
+	get: return _wallet_total(_honey_by_seat)
+	set(value): _honey_by_seat = {1: maxi(0,value)}
+signal wallet_changed(slot: int)
+
 var honey_total := 0
 var checkpoint := CHECKPOINT_DEFAULT
 var _seat_checkpoints: Dictionary[int, Vector3] = {}
@@ -25,7 +32,10 @@ signal honey_changed(count: int, total: int)
 signal checkpoint_changed(pos: Vector3)
 signal seat_checkpoint_changed(slot: int, pos: Vector3)
 signal gold_changed(count: int)
-var gold := 0
+var gold: int:
+	get: return _wallet_total(_gold_by_seat)
+	set(value): _gold_by_seat = {1: maxi(0,value)}
+
 
 
 func _ready() -> void:
@@ -42,14 +52,70 @@ func reset() -> void:
 	won = false
 
 
-func add_gold(n := 1) -> void:
-	gold = maxi(0, gold + n)
+func _wallet_total(wallet: Dictionary) -> int:
+	var total := 0
+	for value in wallet.values(): total += int(value)
+	return total
+
+func gold_for(slot: int) -> int:
+	return int(_gold_by_seat.get(slot,0))
+
+func honey_for(slot: int) -> int:
+	return int(_honey_by_seat.get(slot,0))
+
+func wallet_owner(p: Node) -> int:
+	if not is_instance_valid(p) or p.get("controlled") != true or p.get("puppet") == true:
+		return 0
+	return input_slot(str(p.get("prefix")))
+
+func add_gold(n := 1, slot := 1) -> void:
+	if slot < 1 or slot > CHECKPOINT_PADS.size(): return
+	_gold_by_seat[slot] = maxi(0,gold_for(slot)+n)
 	gold_changed.emit(gold)
+	wallet_changed.emit(slot)
 
+func add_honey(slot := 1, n := 1) -> void:
+	if slot < 1 or slot > CHECKPOINT_PADS.size(): return
+	_honey_by_seat[slot] = maxi(0,honey_for(slot)+n)
+	honey_changed.emit(honey,honey_total)
+	wallet_changed.emit(slot)
 
-func add_honey() -> void:
-	honey += 1
-	honey_changed.emit(honey, honey_total)
+func spend_gold(cost: int, slot: int) -> bool:
+	if slot < 1 or slot > CHECKPOINT_PADS.size() or cost <= 0 or gold_for(slot)<cost: return false
+	add_gold(-cost,slot)
+	return true
+
+func spend_honey(cost: int, slot: int) -> bool:
+	if slot < 1 or slot > CHECKPOINT_PADS.size() or cost <= 0 or honey_for(slot)<cost: return false
+	add_honey(slot,-cost)
+	return true
+
+func wallet_save(credit: Dictionary = {}) -> Dictionary:
+	var result := {}
+	for slot in range(1,CHECKPOINT_PADS.size()+1):
+		result[str(slot)] = {"gold":gold_for(slot),"honey":honey_for(slot)+int(credit.get(slot,0))}
+	return result
+
+func restore_wallets(data: Variant, legacy_gold: int = 0, legacy_honey: int = 0) -> void:
+	_gold_by_seat.clear()
+	_honey_by_seat.clear()
+	if data is Dictionary:
+		for slot in range(1,CHECKPOINT_PADS.size()+1):
+			var row: Variant = data.get(str(slot),{})
+			if row is Dictionary:
+				_gold_by_seat[slot] = _safe_wallet_count(row.get("gold",0))
+				_honey_by_seat[slot] = _safe_wallet_count(row.get("honey",0))
+	else:
+		_gold_by_seat[1] = maxi(0,legacy_gold)
+		_honey_by_seat[1] = maxi(0,legacy_honey)
+	for slot in range(1,CHECKPOINT_PADS.size()+1): wallet_changed.emit(slot)
+	gold_changed.emit(gold)
+	honey_changed.emit(honey,honey_total)
+
+func _safe_wallet_count(value: Variant) -> int:
+	if (value is int or value is float) and is_finite(float(value)):
+		return maxi(0,int(value))
+	return 0
 
 
 ## Checkpoints follow numbered seats, not the currently selected characters.

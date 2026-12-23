@@ -1573,12 +1573,11 @@ func _cat() -> Vector3:
 		extra.erase("stolen_from_pouch")
 		if mark is Pet:
 			var g = get_node_or_null("/root/Game")
-			if g == null or g.honey <= 0:
+			if g == null or not g.spend_honey(1,g.wallet_owner(mark)):
 				extra["next_steal"] = clock + 15.0
 				return Vector3.ZERO
-			g.honey -= 1
 			extra["stolen_from_pouch"] = true
-			g.honey_changed.emit(g.honey, g.honey_total)
+			extra["stolen_pouch_seat"] = g.wallet_owner(mark)
 			Anime.emote(mark, "shock", 1.4)
 			if folk and folk.main:
 				folk.main.react(mark, "MY HONEY?!", Color(0.6, 0.3, 0.9), true)
@@ -1603,14 +1602,14 @@ func _steal_target() -> Node3D:
 	var near := _nearest_pet(30.0)
 	if near == null:
 		return null                                                        # (only when someone's about to see it)
-	if g and g.honey > 0 and randf() < 0.5:
+	if g and g.honey_for(g.wallet_owner(near)) > 0 and randf() < 0.5:
 		return near
 	var best: Node3D = null; var bd := 35.0
 	for pot in get_tree().get_nodes_in_group("honeypot"):
 		var d: float = pot.global_position.distance_to(global_position)
 		if d < bd and absf(pot.global_position.y - global_position.y) < 2.0:
 			bd = d; best = pot
-	return best if best else (near if g and g.honey > 0 else null)
+	return best if best else (near if g and g.honey_for(g.wallet_owner(near)) > 0 else null)
 
 
 func _grabbed() -> void:
@@ -1639,6 +1638,7 @@ func _drop_honey() -> void:
 	var drop := HoneyDrop.new().build(at, id)
 	if extra.get("stolen_from_pouch",false):
 		drop.add_to_group("recoverable_pouch_honey")
+		drop.set_meta("stolen_pouch_seat",int(extra.get("stolen_pouch_seat",1)))
 	parent.add_child(drop)
 	drop.pop(Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)))
 	if safe_anchor is Vector3:
@@ -1657,8 +1657,8 @@ func _serve(what: String, reach := 3.4) -> void:
 			extra["greeted"] = true
 			say(item.pitch + " (B to buy)")
 		var paid_at: float = customer.last_interact_t
-		if paid_at > extra.get("paid_at_" + customer.char_name, -1.0) and customer.power_t - paid_at < 0.25:
-			extra["paid_at_" + customer.char_name] = paid_at
+		if paid_at > extra.get("paid_at_" + str(Game.wallet_owner(customer)), -1.0) and customer.power_t - paid_at < 0.25:
+			extra["paid_at_" + str(Game.wallet_owner(customer))] = paid_at
 			extra["sold_to"] = customer
 			folk.sell_as(self, what, customer)
 	elif customer == null:
@@ -1680,10 +1680,9 @@ func _medusa() -> Vector3:
 			extra["greeted"] = true
 			say("Three gold and I'll change the sky, darling. (B to pay.)")
 		var paid_at: float = customer.last_interact_t
-		if paid_at > extra.get("paid_at_" + customer.char_name, -1.0) and customer.power_t - paid_at < 0.25:
-			extra["paid_at_" + customer.char_name] = paid_at
-			if g and g.gold >= WEATHER_PRICE:
-				g.add_gold(-WEATHER_PRICE)
+		if paid_at > extra.get("paid_at_" + str(Game.wallet_owner(customer)), -1.0) and customer.power_t - paid_at < 0.25:
+			extra["paid_at_" + str(Game.wallet_owner(customer))] = paid_at
+			if g and g.spend_gold(WEATHER_PRICE,g.wallet_owner(customer)):
 				cast()
 			else:
 				say(Folk.pick(["No gold, no weather, sweetie.", "Come back with three gold, darling.", "*hiss* Gold first."]))

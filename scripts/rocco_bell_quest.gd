@@ -191,7 +191,7 @@ func _finish(p: Pet) -> void:
 	Anime.emote(referee,"sparkle",1.25)
 	var game:=get_node_or_null("/root/Game")
 	if game!=null:
-		game.add_gold(PAY)
+		game.add_gold(PAY,game.wallet_owner(p))
 	_note("Rocco's Missing Bell complete: +5 gold.",p)
 	_refresh()
 	if is_instance_valid(ring_animation):

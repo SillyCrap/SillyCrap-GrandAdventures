@@ -102,11 +102,10 @@ func _physics_process(dt: float) -> void:
 		if p.global_position.distance_to(counter_point()) > REACH:continue
 		if p.power_t-p.last_interact_t > .20 or _seen.get(p.get_instance_id(),-10.)==p.last_interact_t:continue
 		_seen[p.get_instance_id()]=p.last_interact_t
-		if Game.gold<PRICE:
+		if not Game.spend_gold(PRICE,pl.slot):
 			_say("One gold, please. No IOUs today.")
 			_cooldown=.4
 			return
-		Game.add_gold(-PRICE)
 		paid_count+=1;milk_refills+=1
 		_rider=p;_origin=p.global_position
 		p.set_meta(META,true);p.frozen=true;p.velocity=Vector3.ZERO;p.global_position=_seat()

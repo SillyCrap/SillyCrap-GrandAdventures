@@ -98,9 +98,7 @@ func _rob() -> void:
 	robbed = true
 	var g = get_node_or_null("/root/Game")
 	if g:
-		g.honey = 0
-		g.honey_changed.emit(g.honey, g.honey_total)
-		g.add_gold(-g.gold)
+		g.restore_wallets({})
 	for p in main.all_pets():
 		Anime.emote(p, "shock", 1.6)
 		if p.speech:

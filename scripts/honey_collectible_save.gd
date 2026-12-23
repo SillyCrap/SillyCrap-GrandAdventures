@@ -4,15 +4,17 @@ extends RefCounted
 const KEY := "honey_collectibles_v2"
 const LEGACY_KEY := "honey_left"
 const POUCH_CREDIT := "recoverable_pouch_credit"
+const POUCH_CREDIT_BY_SEAT := "recoverable_pouch_credit_by_seat"
 
 static func capture(main: Node) -> Dictionary:
 	var level: Node = main.get("level")
 	if not is_instance_valid(level):
-		return {KEY: {}, LEGACY_KEY: [], POUCH_CREDIT: 0}
+		return {KEY: {}, LEGACY_KEY: [], POUCH_CREDIT: 0, POUCH_CREDIT_BY_SEAT: {}}
 	var sites: Dictionary = level.get_meta(&"honey_collectible_sites", {})
 	var snapshot := {}
 	var legacy := []
 	var pouch_credit := 0
+	var credit_by_seat := {}
 	for id in sites:
 		snapshot[id] = "taken"
 	for n in main.get_tree().get_nodes_in_group("honey"):
@@ -30,6 +32,8 @@ static func capture(main: Node) -> Dictionary:
 		# is returned to the saved balance, not duplicated as another pot.
 		if cargo.get("carrying",false) and cargo.get("stolen_from_pouch",false):
 			pouch_credit += 1
+			var slot := clampi(int(cargo.get("stolen_pouch_seat",1)),1,5)
+			credit_by_seat[slot] = int(credit_by_seat.get(slot,0))+1
 		var id := str(cargo.get("stolen_authored_honey", ""))
 		var anchor: Variant = cargo.get("stolen_honey_anchor")
 		if cargo.get("carrying", false) and sites.has(id) and snapshot[id] == "taken" and anchor is Vector3 and anchor.is_finite():
@@ -53,7 +57,9 @@ static func capture(main: Node) -> Dictionary:
 	for drop in main.get_tree().get_nodes_in_group("recoverable_pouch_honey"):
 		if drop is HoneyDrop and main.is_ancestor_of(drop) and not drop.collected and not drop.is_queued_for_deletion():
 			pouch_credit += 1
-	return {KEY: snapshot, LEGACY_KEY: legacy, POUCH_CREDIT: pouch_credit}
+			var slot := clampi(int(drop.get_meta("stolen_pouch_seat",1)),1,5)
+			credit_by_seat[slot] = int(credit_by_seat.get(slot,0))+1
+	return {KEY: snapshot, LEGACY_KEY: legacy, POUCH_CREDIT: pouch_credit, POUCH_CREDIT_BY_SEAT: credit_by_seat}
 
 static func restore(main: Node, data: Dictionary) -> void:
 	var authored: Variant = data.get(KEY)

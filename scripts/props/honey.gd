@@ -95,9 +95,9 @@ func smash(_charge := false) -> bool:
 
 ## Straight into someone's stash (no smashing): the save tests, and anything that hands honey over.
 func _on_body(b: Node) -> void:
-	if b is Pet and not b.puppet and not broken:
+	if b is Pet and Game.wallet_owner(b)>0 and not broken:
 		broken = true
 		remove_from_group("honey")
 		(b as Pet).event.emit("honey")
-		Game.add_honey()
+		Game.add_honey(Game.wallet_owner(b))
 		queue_free()

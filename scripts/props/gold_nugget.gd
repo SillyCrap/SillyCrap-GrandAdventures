@@ -80,13 +80,13 @@ func _process(dt: float) -> void:
 
 
 func _on_body(b: Node) -> void:
-	if b is Pet and visible:
+	if b is Pet and visible and Game.wallet_owner(b)>0:
 		visible = false
 		set_deferred("monitoring", false)
 		gone_until = t + RESPAWN
 		var g = get_node_or_null("/root/Game")
 		if g:
-			g.add_gold(1)
+			g.add_gold(1,Game.wallet_owner(b))
 		var s = get_node_or_null("/root/Sfx")
 		if s:
 			s.play("bell", global_position, -4.0, 1.9)

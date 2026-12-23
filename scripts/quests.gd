@@ -246,7 +246,7 @@ func _finish(k: String, p, to) -> void:
 		_refresh_hat()
 	var g = get_node_or_null("/root/Game")
 	if g:
-		g.add_gold(j.pay)
+		g.add_gold(j.pay,g.wallet_owner(p))
 	_note("Job done: +%d gold" % j.pay, p)
 	var s = get_node_or_null("/root/Sfx")
 	if s:

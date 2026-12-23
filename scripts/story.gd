@@ -280,11 +280,9 @@ func bonk(who: Pet) -> bool:
 	if not fight or beaten or fed_t > 0.0:
 		return false
 	var g = get_node_or_null("/root/Game")
-	if g == null or g.honey <= 0:
+	if g == null or not g.spend_honey(1,g.wallet_owner(who)):
 		main._flash("You need honey for the bear!")
 		return false
-	g.honey -= 1
-	g.honey_changed.emit(g.honey, g.honey_total)
 	hunger -= 1
 	feeds += 1
 	fed_t = 3.0
