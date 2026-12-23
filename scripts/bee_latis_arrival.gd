@@ -18,6 +18,7 @@ var suns: Array = []             # the light on the cliffs round it
 var notes := 0                   # which of the bells have been rung since you came
 var tune := 0                    # and which since the clouds last danced: all three, and they do
 var clouds: Node3D
+var lit := {}                     # who's in here and has our light on them: how long till we look what they've put on since
 
 
 func _ready() -> void:
@@ -90,11 +91,26 @@ func _cloud_sea() -> void:
 	add_child(sea)
 
 
-func _process(_dt: float) -> void:
+## Our own light falls on whoever's in here as well (and only for as long as they are): without it they stand about in the grey of the mountain outside.
+func _light_up(p: Node3D, inside: bool, dt: float) -> void:
+	if not inside and not lit.has(p): return
+	lit[p] = lit.get(p,0.0)-dt
+	if inside and lit[p] > 0.0: return
+	lit[p] = 1.0
+	for g: GeometryInstance3D in p.find_children("*","GeometryInstance3D",true,false):
+		if inside and g.layers & 1: g.layers |= BEE_VIEW.MASK
+		elif not inside and g.layers & 1: g.layers &= ~BEE_VIEW.MASK
+	if not inside: lit.erase(p)
+
+
+func _process(dt: float) -> void:
 	var who := get_tree().get_nodes_in_group("pet")
 	var anybody := who.is_empty()
 	for p in who:
-		anybody = BEE_VIEW.came_in(self,p) or anybody
+		var inside := BEE_VIEW.came_in(self,p)
+		anybody = inside or anybody
+		_light_up(p,inside,dt)
+	for p in lit.keys(): if not is_instance_valid(p): lit.erase(p)
 	visible = anybody
 	if is_instance_valid(glow):
 		var game := get_tree().get_first_node_in_group(GameGraphics.HOST_GROUP)

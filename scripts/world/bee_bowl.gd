@@ -82,10 +82,10 @@ static func light(to: Node3D) -> void:
 
 
 ## Honey along [way], [wide] metres of it, lying on what's behind it ([out]: away from that; nothing, and it's a stream that goes where the way goes). It goes slowly where it's flat and faster where it's steep.
-static func flow(way: PackedVector3Array, out: Vector3, wide: float, seed_: int) -> MeshInstance3D:
+static func flow(way: PackedVector3Array, out: Vector3, wide: float, seed_: int, fine := 1.0) -> MeshInstance3D:
 	var c := Curve3D.new(); c.bake_interval = 0.5
 	for i in way.size(): var slope := (way[mini(i + 1, way.size() - 1)] - way[maxi(i - 1, 0)]) / 6.0; c.add_point(way[i], -slope, slope)
-	var long := c.get_baked_length(); var rows := maxi(int(long / (1.5 if HOW.lite else 0.75)), 8); var cols := 8 if HOW.lite else 14; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var side := Vector3.UP.cross(out).normalized(); var t := 0.0; var lump := FastNoiseLite.new(); lump.seed = seed_; lump.frequency = 0.05
+	var long := c.get_baked_length(); var rows := maxi(int(long * fine / (1.5 if HOW.lite else 0.75)), 8); var cols := 8 if HOW.lite else 14; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var side := Vector3.UP.cross(out).normalized(); var t := 0.0; var lump := FastNoiseLite.new(); lump.seed = seed_; lump.frequency = 0.05
 	for j in rows + 1:
 		var s := long * j / rows; var p := c.sample_baked(s, true); var along := (c.sample_baked(minf(s + 0.4, long), true) - c.sample_baked(maxf(s - 0.4, 0.0), true)).normalized(); var steep := clampf(-along.y, 0.0, 1.0); t += long / rows / lerpf(1.6, 8.0, steep * steep)
 		if out == Vector3.ZERO: var flat := Vector3(along.x, 0, along.z); side = side.lerp(Vector3.UP.cross(flat.normalized()), 0.35 if j else 1.0).normalized() if flat.length() > 0.12 else side      # (it goes round corners)

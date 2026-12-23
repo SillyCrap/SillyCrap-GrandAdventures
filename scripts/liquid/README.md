@@ -44,7 +44,7 @@ of anyone in `pet` or `wader` and drift home; `gust(from, how hard)` pushes the 
 go under after about 2.5 seconds. Put them 3.2 to 4 m apart. All the small ones of a sort are one draw.
 
 **Honey that's running.** `Liquid.run(points, wide, out)` lays a stream of it down a wall along any points you give, `Liquid.hang(at, long, fat)` is an icicle of it with a bead on the end,
-`Liquid.pour(from, to, fat)` a rope of it that folds up where it lands. A mesh of your own (UV: metres across and down; COLOR.a: how thick) looks the same with `Liquid.running(fat)`, and
+`Liquid.pour(from, to, fat)` a rope of it that folds up where it lands: on the ground, or on the head of whoever's under it. It sways, stretches after them and lets go (`honey_rope.gd`). A mesh of your own (UV: metres across and down; COLOR.a: how thick) looks the same with `Liquid.running(fat)`, and
 `Liquid.feet(node, places)` has rings coming off it where it goes in. The comb it runs out of is `shaders/honeycomb.gdshader`: UV in metres, and every cell has an inside.
 `Liquid.smeared(pet, secs)` covers somebody in it without their having been in.
 

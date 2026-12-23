@@ -5,6 +5,10 @@ render_mode unshaded, fog_disabled, shadows_disabled, cull_disabled;
 #include "res://shaders/bee_sky.gdshaderinc"
 uniform sampler2D billow : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform float fat = 1.0;                 // how wide it is, metres
+#define MOST 3
+uniform vec4 shoulders[MOST];            // whoever's standing under it (scripts/world/bee_honey.gd): the top of their head, and how broad they are
+uniform int under = 0;
+uniform vec2 front = vec2(0.0, 1.0);      // which way it faces: it opens on that side of them, from the chin down, so that you see who it is
 varying vec3 at;
 varying vec3 n;
 varying vec3 across;
@@ -19,10 +23,18 @@ void vertex() {
 	own = fract(sin(dot(MODEL_MATRIX[3].xz + vec2(fat), vec2(12.9, 78.2))) * 43758.5); float t = UV.y - TIME;
 	float lump = sin(t * 2.1 + own * 40.0) * 0.6 + sin(t * 3.7 + UV2.x * 1.5 + own * 70.0) * 0.4; float edge = 1.0 - UV2.x * UV2.x * 0.6;
 	VERTEX += NORMAL * lump * 0.045 * fat * smoothstep(0.02, 0.2, UV2.y) * edge + TANGENT * UV2.x * lump * 0.05 * fat * smoothstep(0.05, 0.3, UV2.y);
-	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; n = normalize(mat3(MODEL_MATRIX) * NORMAL); across = normalize(mat3(MODEL_MATRIX) * TANGENT);
+	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; n = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	for (int i = 0; i < min(under, MOST); i++) {                                                                       // it comes down on them, and goes round
+		vec4 who = shoulders[i]; vec2 off = at.xz - who.xz + n.xz * 0.05; float far = length(off); float lap = 0.5 + 0.5 * sin(at.y * 7.0 + TIME * 5.0 + UV2.x * 4.0); float broad = who.w * (1.0 + 0.10 * lap) * sqrt(clamp((who.y + 0.10 - at.y) / 0.30, 0.0, 1.0));
+		float push = max(broad - far, 0.0) * smoothstep(-1.7, -0.9, at.y - who.y); vec3 to = vec3(off / max(far, 0.01) * push, 0.0).xzy; at += to; VERTEX += inverse(mat3(MODEL_MATRIX)) * to; n = normalize(n + to * 1.6);
+	} across = normalize(mat3(MODEL_MATRIX) * TANGENT);
 }
 
 void fragment() {
+	for (int i = 0; i < min(under, MOST); i++) {
+		vec4 who = shoulders[i]; vec2 off = at.xz - who.xz; float low = who.y - at.y, side = abs(dot(off, vec2(front.y, -front.x))), edge = 0.07 * sin(at.y * 5.0 + TIME * 3.1) + 0.04 * sin(at.y * 13.0 + TIME * 6.0);
+		if (dot(off, front) > 0.0 && low > 0.16 && low < 2.2 && side < (who.w * 0.92 + edge) * smoothstep(0.16, 0.50, low)) discard;
+	}
 	vec2 u = vec2(UV.x, (UV.y - TIME) * 5.5); float h = folds(u); float e = 0.10; float hx = folds(u + vec2(e, 0.0)) - h, hy = folds(u + vec2(0.0, e * 3.0)) - h;
 	vec3 eye = normalize(CAMERA_POSITION_WORLD - at); vec3 down = normalize(cross(n, across)); vec3 m = normalize(n - across * hx * 9.0 + down * hy * 3.0); if (dot(m, eye) < 0.0) m = normalize(m - 1.9 * dot(m, eye) * eye);
 	float deep = clamp((1.0 - pow(abs(UV2.x), 3.0)) * smoothstep(0.25, 0.95, h) * 1.25, 0.0, 1.0);                       // (thin at the edges and between the folds: the light comes through)

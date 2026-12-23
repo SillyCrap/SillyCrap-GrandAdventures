@@ -210,6 +210,19 @@ static func lookout(s, r: RandomNumberGenerator, look: Dictionary, _p) -> void:
 			s.tube(pts, 0.035, "rope", 6)
 
 
+## A honey fountain: a skep up on a post, and a spout from it to over a six-sided pan in the floor (the honey itself: bee_city.gd). The honey comes down at the middle.
+static func tap(s, _r: RandomNumberGenerator, _look: Dictionary, _p) -> void:
+	var six := func(far: float) -> PackedVector2Array: return PackedVector2Array(range(6).map(func(k): return Vector2.from_angle(TAU * k / 6.0) * far))
+	s.ring(six.call(1.06), six.call(0.84), -0.25, 0.10, "trim_stone", true); s.ring(six.call(0.90), six.call(0.79), -0.25, 0.135, "gold"); var back := Vector3(0, 0, -1.22)
+	s.stand(Vector3(0.62, 0.22, 0.62), back, "trim_stone"); s.stand(Vector3(0.46, 0.20, 0.46), back + Vector3(0, 0.22, 0), "gold"); s.post(back + Vector3(0, 0.4, 0), 2.02, 0.13, "post", _n(s, 12, 6)); s.solid(Vector3(0.5, 2.6, 0.5), back + Vector3(0, 1.3, 0))
+	s.stand(Vector3(1.15, 0.09, 1.15), back + Vector3(0, 2.42, 0), "trim"); s.stand(Vector3(1.0, 0.05, 1.0), back + Vector3(0, 2.51, 0), "gold")
+	for k in (0 if s.low else 4): var o := _round(TAU * k / 4.0, 1.0); s.beam(back + o * 0.10 + Vector3(0, 1.92, 0), back + o * 0.50 + Vector3(0, 2.42, 0), 0.07, 0.09, "trim2")
+	GATE._skep(s, back + Vector3(0, 2.56, 0))
+	# the spout: a gutter of gold, open on top, with a lip
+	var n := _n(s, 8, 4); var rows := []; for q in [[-0.74, 2.80, 0.10], [-0.40, 2.735, 0.11], [-0.10, 2.665, 0.12], [0.05, 2.60, 0.15]]: var row := []; for k in n + 1: var a := PI + PI * k / n; row.append(Vector3(cos(a) * q[2], q[1] + sin(a) * q[2] * 0.9, q[0])); rows.append(row)
+	s.sheet(rows, "gold"); s.sheet(rows, "gold", true); s.sheet(rows.map(func(row): return [row[0] + Vector3(0, -0.03, 0), row[-1] + Vector3(0, -0.03, 0)]), "honey_lit", true); s.beam(back + Vector3(0, 2.05, 0.12), Vector3(0, 2.52, -0.30), 0.05, 0.06, "gold")
+
+
 ## Round posts and two rails lashed on, along [pts].
 static func _fence(s, pts: Array) -> void:
 	for i in pts.size() - 1:

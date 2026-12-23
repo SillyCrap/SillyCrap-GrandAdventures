@@ -1,8 +1,9 @@
 extends SceneTree
-## The city of Bee-lantis by itself (no game round it), a part at a time so that they can run side by side: -- part=place | walk | bells | bees
+## The city of Bee-lantis by itself (no game round it), a part at a time so that they can run side by side: -- part=place | walk | bells | bees | honey
 ## place  what's there and that it's all of the new kind; nobody in it from the mine; one Queen, and she's not here
 ## walk   a goat and a llama each up one side to the palace and down the other, and out along the bridges to the far islands
 ## bells  they hang still till something moves them, ring because the clapper meets the bronze, louder the harder, and three make the tune
+## honey  a fall parts round whoever's under it, a stream takes you along, a fountain lands on your head, stretches after you, and lets go
 ## bees   lines that don't fly through houses; a bee that's run into goes head over heels and is back at work after; one sits on the head of whoever stands still
 const FOLK := "res://scripts/world/bee_folk.gd"
 var city: Node3D; var bad := 0; var world: Node3D
@@ -116,8 +117,41 @@ func _bees() -> void:
 	ok(bee.at.distance_to(bee.home) < 0.6 and absf(bee.roll) < 0.2, "and is back at work after (%.2f m off)" % bee.at.distance_to(bee.home)); var sat := false; var follows := 0
 	goat.global_position = city.to_global(Vector3(-2.9, -5.4, -47.2)); for b in folk.bees: b.bored = 0.0
 	for k in 60 * 14: await process_frame; follows = maxi(follows, folk._tagging(goat)); sat = folk._sitting(goat) != null; if sat and k > 240: break
+	var lights := func() -> int: return goat.find_children("*", "GeometryInstance3D", true, false).filter(func(g): return g.layers & (1 << 19) and g.layers & 1).size()
+	ok(lights.call() > 0, "the city's light is on him")
 	ok(follows in [1, 2, 3], "%d of them tag along" % follows); ok(sat, "stand still, and one sits on your head")
 	var on = folk._sitting(goat); if on: for k in 100: await process_frame
 	if on: ok(on.at.distance_to(city.to_local(goat.global_position) + Vector3.UP * (goat.body_h + 0.1)) < 0.35, "right on top (%.2f)" % on.at.distance_to(city.to_local(goat.global_position) + Vector3.UP * (goat.body_h + 0.1)))
 	for k in 60: goat.forced = {"move": Vector3(1, 0, 0)}; await process_frame
 	ok(folk._sitting(goat) == null, "and it's off when you go")
+	goat.frozen = true; goat.global_position = city.to_global(Vector3(0, 90, 60)); for k in 5: await process_frame
+	ok(lights.call() == 0, "outside, it isn't on him any more")
+
+
+# ------------------------------------------------------------------
+
+func _honey() -> void:
+	var town := city.get_node("BeeCity"); var ways: Node3D = town.get_node("HoneyWays"); var L = load("res://scripts/liquid/liquid.gd"); var taps := town.get_children().filter(func(n): return String(n.name).begins_with("HoneyTap"))
+	ok(taps.size() == 4 and ways.falls.size() == 2, "%d fountains, %d falls" % [taps.size(), ways.falls.size()])
+	# under the fall into the middle basin
+	var foot: Vector3 = ways.falls[0][1]; var goat := pet("stiffles", foot + Vector3(0, 0.6, 0.1)); for k in 50: await physics_frame
+	var paint: ShaderMaterial = ways.falls[0][0]; var on: Array = paint.get_shader_parameter(&"shoulders"); ok(paint.get_shader_parameter(&"under") == 1, "the fall knows there's somebody under it")
+	ok(absf(on[0].y - goat.global_position.y - goat.body_h) < 0.05, "and how tall he is"); ok(L.one()._runs.has(goat), "it's all over him"); ok(not L.under(goat.global_position).is_empty(), "he's standing in the basin")
+	goat.global_position = city.to_global(Vector3(0, -5.4, -44.0)); goat.velocity = Vector3.ZERO; for k in 10: await physics_frame
+	ok(paint.get_shader_parameter(&"under") == 0, "and closes up again when he's gone")
+	# in the east stream, doing nothing
+	goat.global_position = city.to_global(Vector3(2.3, -5.7, -48.9)); goat.velocity = Vector3.ZERO; for k in 25: await physics_frame
+	var was := city.to_local(goat.global_position); var in_: Array = L.under(goat.global_position); ok(not in_.is_empty() and in_[0] == "honey", "the stream's honey: %s" % [in_]); for k in 90: await physics_frame
+	var at := city.to_local(goat.global_position); ok(at.z > was.z + 0.5, "it takes him along: %s to %s" % [was.snapped(Vector3.ONE * 0.01), at.snapped(Vector3.ONE * 0.01)])
+	# he can walk out of it, any time
+	for k in 120: goat.forced = {"move": city.global_basis * Vector3(-0.58, 0, 0.81), "jump": k == 5}; await physics_frame
+	at = city.to_local(goat.global_position); ok(ways.along(at) == Vector2.ZERO and at.y > -6.2, "and he can get out: %s" % at.snapped(Vector3.ONE * 0.01)); goat.forced = {"move": Vector3.ZERO}
+	# a fountain, on somebody's head
+	for who in ["stiffles", "larry"]:
+		var tap: Node3D = taps[0 if who == "stiffles" else 3]; var rope: Node3D = tap.get_node("HoneyPour"); var p := goat if who == "stiffles" else pet(who, Vector3(0, -5.4, -44.0)); p.global_position = tap.to_global(Vector3(0, 0.3, 0.25)); p.velocity = Vector3.ZERO; p.rotation.y = tap.global_rotation.y; var hit := false; var low := 0.0
+		for k in 60: await physics_frame; hit = hit or rope.on == p; low = maxf(low, rope.fall - rope.ends)
+		ok(hit and low > 0.5, "%s has it on the head, %.2f m up" % [who, low]); ok(L.one()._runs.has(p), "and running off"); var far := 0.0; var gone := -1
+		for k in 150:
+			p.forced = {"move": tap.global_basis * Vector3(0, 0, 1)}; await physics_frame; far = maxf(far, rope.lean.length()); if rope.on == null and rope.ends >= rope.fall and gone < 0: gone = k
+		ok(far > 0.2 and far < 1.2, "it stretches after %s, %.2f m" % [who, far]); ok(gone > 0, "and lets go, and falls the rest of the way (%d frames)" % gone); at = tap.to_local(p.global_position); ok(at.z > 1.3, "%s climbs out of the pan: %s" % [who, at.snapped(Vector3.ONE * 0.01)]); p.forced = {"move": Vector3.ZERO}
+		p.global_position = city.to_global(Vector3(3.4, -5.4, -43.6 if who == "stiffles" else -45.0)); p.velocity = Vector3.ZERO

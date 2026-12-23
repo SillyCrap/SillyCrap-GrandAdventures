@@ -29,10 +29,21 @@ Two pendulums, one hung in the other. Nothing plays a bell: it sounds when the c
 * Left to themselves: the goat and the llama butt heads, the Ralph laughs himself over, the dolphin swims round.
 * `jumped(who, fast)`: somebody's come down on the big cloud. `perform(with)`: the dance, about 20 seconds, with whoever's playing in it. The first time there's honey on the square when it's over.
 
+## The honey
+
+What it looks like is in `bee_city.gd` (`_honey`), what it does to you in `scripts/world/bee_honey.gd`.
+
+* **Basins** are ordinary pools (`Liquid.pool`): wade, splash, leave dents, come out dripping.
+* **Falls** come down on whoever stands under them. Up to three each are handed to `shaders/honey_fall.gdshader` (`shoulders`: the top of their head and how broad they are); it bulges round them and opens in front, from the chin down.
+* **Streams** count as honey (`Liquid.sea`) and take you along at 0.75 m/s, as far as the next little bridge. You can always walk or jump out.
+* **Fountains** (`TAPS`, drawn by `HOMES.tap`): a rope of honey out of a golden hive into a pan in the floor. The rope is `Liquid.pour()` (`scripts/liquid/honey_rope.gd`): it swings when you brush past, piles up on your head if you stand under it, stretches after you, lets go, and falls the rest of the way.
+
+**The light.** The city's sun only shines on its own layer, so `bee_latis_arrival.gd` (`_light_up`) puts whoever is inside on that layer as well, and takes them off it when they leave.
+
 ## Tests
-`tests/bee_city_qa.gd -- part=place|walk|bells|bees` (run them side by side), `tests/cloud_show_qa.gd`, and through the real game `bee_latis_walk_qa`, `bee_latis_honeycliff_qa`, `fun_clouds_qa`, `bee_latis_cloud_wrap_qa`.
+`tests/bee_city_qa.gd -- part=place|walk|bells|bees|honey` (run them side by side), `tests/cloud_show_qa.gd`, and through the real game `bee_latis_walk_qa`, `bee_latis_honeycliff_qa`, `fun_clouds_qa`, `bee_latis_cloud_wrap_qa`.
 
 ## Not yet
-Quests and shops that do something ([concepts](town-side-quests.md)), the Queen coming to show you in, honey you can get stuck in here, a turning wind wheel. Not measured on a real phone.
+Quests and shops that do something ([concepts](town-side-quests.md)), the Queen coming to show you in, a turning wind wheel. Not measured on a real phone.
 
 The old study of the city (`scenes/grand_bee_latis_overlook.tscn`, `scripts/grand_bee_latis_overlook.gd`) still opens, but nothing in the game uses its houses; the keepers' stair and the old gate still take a few helpers from it.

@@ -15,6 +15,8 @@ const AT := "res://assets/models/bee_isles/"
 ## How bees build: honey-coloured stone, dark red lacquer, sea-green tiles, gold on whatever sticks up.
 const LOOK := {"style": "temple", "seed": 12, "snow": 0.0, "age": 0.35, "rich": 1.0, "tiles": "green", "place": {"wet": 0.0}, "finishes": {"stone": Color("c4a678"), "trim_stone": Color("dcc59a"), "flag": Color("c9b083"), "quoin": Color("d8c193"), "kerb": Color("b89a68"), "post": Color("8e2f1c"), "trim": Color("a23c20"), "trim2": Color("2f6a6e"), "gold": Color("dda23a"), "honey": Color("cf7f18"), "door": Color("5b2416"), "wall": Color("ecd6a4"), "roof": Color("3f7f7a"), "ridge": Color("b88732"), "cap": Color("c99a48"), "under": Color("7a4a26"), "wood": Color("7a5230"), "floor": Color("94683c")}}
 const ROADS := {"stones": "comb", "size": 1.15, "gap": 0.045, "amber": 0.05, "place": "valley", "colours": {"flag": Color("cbb48a"), "quoin": Color("dcc8a0"), "amber": Color("c9a05e")}}
+## The fountains: x, which terrace, z, and which way they face.
+const TAPS := [[-10.0, 2, -73.4, 90.0], [10.0, 2, -73.4, -90.0], [-12.6, 1, -59.6, 40.0], [12.6, 1, -59.6, -40.0]]
 static var _plan := {}
 
 
@@ -303,11 +305,11 @@ static func dipper(s, foot: Vector3, big: float) -> void:
 # ------------------------------------------------------------------ the honey
 
 static func _honey(all: Node3D) -> void:
-	var p := plan(); var L: Array = p.levels
+	var p := plan(); var L: Array = p.levels; var falls := []
 	var bed := StandardMaterial3D.new(); bed.albedo_color = Color(1.0, 0.66, 0.20); bed.emission_enabled = true; bed.emission = Color(0.85, 0.42, 0.06); bed.emission_energy_multiplier = 1.3
 	for k in 3:
 		var b: Array = p.basins[2 - k]; var floor_ := MeshInstance3D.new(); floor_.name = "Bed"; var disc := CylinderMesh.new(); disc.top_radius = 1.0; disc.bottom_radius = 1.0; disc.height = 0.02; disc.radial_segments = 40; floor_.mesh = disc; floor_.material_override = bed; floor_.scale = Vector3(b[2] + 0.1, 1.0, b[3] + 0.1); floor_.position = Vector3(b[0], L[k] - 0.27, b[1]); all.add_child(floor_)
-		var y: float = L[k] - 0.13; var o := _circle(Vector2(b[0], b[1]), b[2] + 0.10, 40, b[3] + 0.10); var pool: Node3D = LIQUID.pool({"kind": "honey", "outline": o, "at": Vector3(0, y, 0), "filled": true, "deep": p.cut, "seed": 5 + k}); pool.name = "Basin%d" % k; all.add_child(pool); var look: ShaderMaterial = (LIQUID.paint("honey") as ShaderMaterial).duplicate(); look.set_shader_parameter("lake", 1.0); look.set_shader_parameter("comes", Vector2(0, 1)); (pool.get_child(0) as MeshInstance3D).material_override = look      # (young honey, straight out of the palace: gold, not red)
+		var y: float = L[k] - 0.13; var o := _circle(Vector2(b[0], b[1]), b[2] + 0.10, 40, b[3] + 0.10); var pool: Node3D = LIQUID.pool({"kind": "honey", "outline": o, "at": Vector3(0, y, 0), "filled": true, "deep": p.cut, "seed": 5 + k}); pool.name = "Basin%d" % k; all.add_child(pool); var look: ShaderMaterial = (LIQUID.paint("honey") as ShaderMaterial).duplicate(); look.set_shader_parameter("lake", 1.0); look.set_shader_parameter("comes", Vector2(0, 1)); LIQUID.tell(look); (pool.get_child(0) as MeshInstance3D).material_override = look      # (young honey, straight out of the palace: gold, not red)
 		var kerb := MAKER.own("bee kerb %d" % k, LOOK, _kerb.bind(k), 90.0); kerb.name = "Kerb"; kerb.position = Vector3(b[0], L[k], b[1]); all.add_child(kerb)
 	for side in [-1.0, 1.0]:                                                                                       # out of the lowest basin, across the square and over the rim beside the gate
 		var way := PackedVector3Array([Vector3(side * 0.9, L[0] - 0.20, -50.0), Vector3(side * 2.0, L[0] - 0.13, -49.2), Vector3(side * 3.2, L[0] - 0.15, -48.3)]); for q in p.channel.slice(1, 4): way.append(Vector3(q[0] * side, L[0] - 0.18, q[1]))
@@ -316,7 +318,12 @@ static func _honey(all: Node3D) -> void:
 		var run := BOWL.flow(way, Vector3.ZERO, 2.1, 31 + int(side)); run.name = "HoneyStream" + ("East" if side > 0.0 else "West"); all.add_child(run)
 	for q in [[p.spills[0], L[2], p.basins[1], L[1], 2.0], [p.spills[1], L[1], p.basins[2], L[0], 2.2]]:             # from basin to basin
 		var z0: float = q[0][1] + 0.9; var top := Vector3(0, q[1] - 0.13, z0); var to := Vector3(0, q[3] - 0.18, q[2][1] - q[2][3] * 0.45); var edge := Vector3(0, q[1] - 0.17, (-65.95 if q[1] > 0.0 else -53.95) + 0.15); var way: PackedVector3Array = [Vector3(0, q[1] - 0.12, edge.z - 1.6), Vector3(0, q[1] - 0.11, edge.z - 0.7), edge, edge + Vector3(0, -0.28, 0.42), edge + Vector3(0, -1.1, 0.72), edge + Vector3(0, -2.2, 0.92), Vector3(0, q[3] - 0.10, edge.z + 1.05), Vector3(0, q[3] - 0.30, edge.z + 1.5)]
-		all.add_child(BOWL.flow(way, Vector3(0, 0, 1), q[4], 41)); var foot := Node3D.new(); foot.position = Vector3.ZERO; all.add_child(foot)
+		var fall := BOWL.flow(way, Vector3(0, 0, 1), q[4], 41, 3.0); fall.name = "HoneyFall%d" % (falls.size() + 1); fall.material_override = fall.material_override.duplicate(); all.add_child(fall); var foot := Vector3(0, q[3] - 0.13, edge.z + 1.1)
+		falls.append([fall.material_override, foot, q[1], q[4] * 0.5]); LIQUID.feet(fall, [foot + Vector3(-0.6, 0, 0.2), foot + Vector3(0.1, 0, 0.35), foot + Vector3(0.7, 0, 0.2)])      # (rings where it goes in)
+	for q in TAPS:                                                                                                     # and four fountains of it: a hive on a post, with a spout
+		var at := Vector3(q[0], L[q[1]] + 0.045, q[2]); var tap := MAKER.own("bee tap", LOOK, HOMES.tap, 60.0); tap.name = "HoneyTap"; tap.position = at; tap.rotation.y = deg_to_rad(q[3]); all.add_child(tap, true); var six := PackedVector2Array(); for k in 6: six.append(Vector2.from_angle(TAU * k / 6.0) * 0.80)
+		var pool: Node3D = LIQUID.pool({"kind": "honey", "outline": six, "at": Vector3(0, 0.05, 0), "filled": true, "seed": 9}); var gold: ShaderMaterial = (pool.get_child(0) as MeshInstance3D).material_override.duplicate(); gold.set_shader_parameter("lake", 1.0); LIQUID.tell(gold); (pool.get_child(0) as MeshInstance3D).material_override = gold; tap.add_child(pool); tap.add_child(LIQUID.pour(Vector3(0, 2.60, 0), 0.05, 0.055))
+	all.add_child(load("res://scripts/world/bee_honey.gd").new().build(p, falls))
 
 
 ## The lip round a basin: stone with a rim of gold.

@@ -421,12 +421,8 @@ static func _landing(m: Node3D, lands: Array, kind: String) -> void:
 		if sfx: sfx.play("plop" if honey else "drip", at, -24.0 if honey else -17.0, randf_range(0.6, 0.8) if honey else randf_range(0.9, 1.4))
 
 
-## A rope of honey from [from] down to [to], coiling where it lands.
-static func pour(from: Vector3, to: float, fat := 0.09) -> Node3D:
-	var node := Node3D.new(); node.name = "HoneyPour"; node.position = from
-	for heap in 2:
-		var m := MeshInstance3D.new(); m.mesh = tube(56 if heap == 0 else 40, 12 if heap == 0 else 40); var p := ShaderMaterial.new(); p.shader = load("res://shaders/honey_pour.gdshader"); p.set_shader_parameter("fall", from.y - to); p.set_shader_parameter("size", fat); p.set_shader_parameter("heap", float(heap)); m.material_override = p; m.custom_aabb = AABB(Vector3(-0.8, to - from.y - 0.1, -0.8), Vector3(1.6, from.y - to + 0.3, 1.6)); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; node.add_child(m)
-	one(); return node
+## A rope of honey from [from] down to [to], coiling where it lands: on the ground, or on whoever's under it (honey_rope.gd).
+static func pour(from: Vector3, to: float, fat := 0.09) -> Node3D: one(); return load("res://scripts/liquid/honey_rope.gd").new().build(from, to, fat)
 
 
 # ---------------------------------------------------------------- shapes the shaders pull about

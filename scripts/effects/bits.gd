@@ -162,7 +162,7 @@ func _move(b: Bit, dt: float, space: PhysicsDirectSpaceState3D, q: PhysicsRayQue
 		var into := b.going.dot(b.on)
 		if into < 0.0: b.going -= b.on * into
 		b.going *= 1.0 - minf(0.9, b.like.grip * (1.0 if b.on.y < 0.93 or not b.snow else 7.0) * dt)
-		b.turn = Basis(b.on.cross(b.going).normalized(), b.going.length() * dt / maxf(0.08, b.size.y)) * b.turn if b.going.length() > 0.2 else b.turn
+		var over := b.on.cross(b.going); if b.going.length() > 0.2 and over.length() > 0.01: b.turn = Basis(over.normalized(), b.going.length() * dt / maxf(0.08, b.size.y)) * b.turn
 		if b.going.length() < 0.28 and b.on.y > 0.55:
 			b.lying = true
 			if b.snow: b.size *= Vector3(1.25, 0.72, 1.25); b.turn = Basis(Quaternion(Vector3.UP, b.on)) * Basis(Vector3.UP, randf() * TAU); b.at -= b.on * b.size.y * 0.12
