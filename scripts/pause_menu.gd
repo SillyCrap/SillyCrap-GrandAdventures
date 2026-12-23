@@ -1543,7 +1543,8 @@ func _settings_page() -> Control:
 		value_label.text = "%d%%" % roundi(slider.value * 100.0)
 		slider.value_changed.connect(func(v):
 			SaveGame.set_setting(key, v)
-			value_label.text = "%d%%" % roundi(v * 100.0))
+			value_label.text = "%d%%" % roundi(v * 100.0)
+			_sync_audio_slider(key))
 	var cs := HSlider.new()
 	cs.min_value = 0; cs.max_value = PetCamera.VIEWS.size() - 1; cs.step = 1
 	cs.tick_count = PetCamera.VIEWS.size(); cs.ticks_on_borders = true
@@ -1665,6 +1666,18 @@ func _settings_slider_row(parent: Control, slider: HSlider, title: String, key: 
 	row.add_child(value)
 	settings_sliders[slider] = {"panel": panel, "label": label, "value": value, "title": title, "key": key}
 	return value
+
+
+func _sync_audio_slider(key: String) -> void:
+	for pl in main.players:
+		var other = main.menu_for(pl.slot)
+		if not is_instance_valid(other) or other == self or not other.is_open() or other.page != "settings":
+			continue
+		for slider: HSlider in other.settings_sliders:
+			var data: Dictionary = other.settings_sliders[slider]
+			if data.key == key:
+				slider.set_value_no_signal(float(SaveGame.get_setting(key)))
+				data.value.text = "%d%%" % roundi(slider.value * 100.0)
 
 
 func _refresh_settings_sliders() -> void:

@@ -184,7 +184,11 @@ func run() -> void:
 	await frames()
 	expect(slider_highlight(one, s1) and slider_highlight(two, s2), "separate split controller slider row markers")
 	var other_value := s2.value
+	var p1_music := one.pages.settings.find_child("SettingSlider_music", true, false) as HSlider
+	var p1_camera := one.pages.settings.find_child("CameraPick", true, false) as HSlider
+	var p1_camera_before := p1_camera.value
 	tap(1, JOY_BUTTON_DPAD_LEFT)
+	expect(is_equal_approx(p1_music.value, s2.value) and one.settings_sliders[p1_music].value.text == two.settings_sliders[s2].value.text and p1_camera.value == p1_camera_before, "device-wide audio updates other open menu immediately; per-seat camera stays intact")
 	await frames()
 	expect(is_equal_approx(s2.value, other_value - .05) and slider_highlight(one, s1) and slider_highlight(two, s2), "P2 adjusts its owned selected row without moving P1 focus")
 	await shot("split-slider-focus")

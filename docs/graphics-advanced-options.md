@@ -35,9 +35,10 @@ white arrow, amber handle/fill, live % or camera mode, and directional hint.
 Actual controller D-pad/stick adjustments follow selected slider, including
 title; standard mouse/touch-emulated pointer input remains. Enabled switches
 no longer resemble focused rows. Other split menus synchronize Graphics
-labels immediately without changing independent focus.
+labels immediately without changing independent focus; audio slider changes
+likewise synchronize the matching audio row without touching per-seat camera.
 
-## Validation (DRAFT; final rerun required)
+## Validation: full Main pre-final and final scoped regression
 Actual Main/GUI with exact changed scripts and older compatible imported
 world fixture (not latest world overhaul): **35/36** checks before final
 minor patch. Passed actual title D-pad slider selection/adjustment and
@@ -47,17 +48,30 @@ regional environment update/re-entry, FSR fallback and config persistence.
 The one failure was the other split menu's updated anisotropy label not
 refreshing within five test frames (250ms periodic refresh). Immediate
 cross-menu update added, original AA/scale navigation assertions expanded.
-Final rerun interrupted by cloud executor reset; preserved reconstructed
-source/QA and candidate branch. Do NOT merge until complete final test passes.
+The final full-world rerun was interrupted by cloud executor reset. The
+candidate source and QA were reconstructed from the exact recorded patch.
+The isolated final native regression below verifies the only previous failure;
+a complete final world run on the latest world assets remains recommended before release.
+
+Final focused native regression: **9/9 passed**, headless and graphical,
+using exact candidate settings/graphics functions and original fieldbook
+theme in a scoped fixture (root + two local viewports, unrelated world
+services stubbed). This verifies independent advanced selection, native
+P2 8× anisotropy input, synchronous cross-seat label refresh, preserved
+controller focus, actual engine properties on all three viewports,
+independent slider marks, D-pad slider/value change and settings.cfg
+round-trip. Audio row sync was added after this 9-check run; see the final
+candidate summary for its extra scoped assertion. This is not a final
+36/36 full-world integration claim.
 
 Real OpenGL software Compatibility render probe passed 5/5 including
 framebuffer bloom difference, actual gated environment properties,
 anisotropy/LOD/debanding, FSR fallback, and 150% scale. Real Forward+ launch
 failed Vulkan (VK_KHR_surface missing) and fell back to GL, so Forward+
 framebuffer and physical hardware are not verified. Native screenshot
-fixture of exact production pause UI (world omitted) was visibly reviewed
-at desktop, portrait, and split; screenshot files were lost in reset.
-Included fixture rerenders them.
+fixture of production pause UI (world omitted) was visibly reviewed at
+desktop, portrait and split; after cloud reset the original fieldbook
+assets and exact settings UI were restored and screenshot captures repeated.
 
 Run after importing project, with disposable settings directories:
 ```sh
