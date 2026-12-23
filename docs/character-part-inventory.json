@@ -1263,7 +1263,7 @@
       ]
     },
     "assets/models/folk/carl.glb": {
-      "sha": "a49068f5099755dcf841d948603b7fee459d15bb",
+      "sha": "3351e4c02644c11aa7c5feb6d5498e7d87bac337",
       "mesh_node_count": 6,
       "parts": [
         {
@@ -1303,15 +1303,15 @@
                     },
                     {
                       "joint": "neck",
-                      "share": 0.2668
+                      "share": 0.3003
                     },
                     {
                       "joint": "chest",
                       "share": 0.0948
                     },
                     {
-                      "joint": "frontupper.R",
-                      "share": 0.0486
+                      "joint": "carl_tail_tip",
+                      "share": 0.048
                     }
                   ]
                 }
@@ -1502,20 +1502,20 @@
                   ],
                   "weight_leads": [
                     {
-                      "joint": "frontupper.R",
-                      "share": 0.4635
+                      "joint": "neck",
+                      "share": 0.5817
                     },
                     {
                       "joint": "carl_bell_right_swing",
                       "share": 0.337
                     },
                     {
-                      "joint": "neck",
-                      "share": 0.08
-                    },
-                    {
                       "joint": "carl_bell_neck_swing",
                       "share": 0.0392
+                    },
+                    {
+                      "joint": "carl_bell_left_swing",
+                      "share": 0.0289
                     }
                   ]
                 }
@@ -1555,8 +1555,8 @@
                   ],
                   "weight_leads": [
                     {
-                      "joint": "frontupper.R",
-                      "share": 0.43
+                      "joint": "neck",
+                      "share": 0.5
                     },
                     {
                       "joint": "carl_bell_right_swing",
@@ -1567,7 +1567,7 @@
                       "share": 0.1334
                     },
                     {
-                      "joint": "frontupper.L",
+                      "joint": "carl_bell_left_swing",
                       "share": 0.0354
                     }
                   ]

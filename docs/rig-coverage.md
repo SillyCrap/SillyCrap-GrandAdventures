@@ -82,3 +82,5 @@ All 32 known live authored source forms now have meaningful native-tested first 
 - [Carl mouth bouquet](roster-rig-readiness.md#carl--authentic-mouth-bouquet-articulation-and-speech-parity): actual 1,943-face component, 21 source/29 runtime controls; scoped native FacePose/CarlJump 29/29 and gait 7/7, added sway controls zero high strain, 60 welded fixed contacts. Historical full roster and device checks remain historical, no release.
 
 - [Carl bell and clapper](roster-rig-readiness.md#carl--authentic-attached-bell-and-clapper-articulation): actual original geometry, 26 source/34 runtime controls, native scoped 34/34 and gait 7/7, two fixed grip contours, all five new source controls zero severe. Old rope foreleg coupling remains open. No release/full world re-run.
+
+- [Carl collar ownership repair](roster-rig-readiness.md#carl--anatomical-collar-ownership-repair): bell direct leg drag 72.67mm→0, 718 bounded body rows and three existing pivots anatomically corrected, 40/40 native visual; original accessory and gait keys retained, signed native severe 3→2, source unchanged. No world/device/release claim.

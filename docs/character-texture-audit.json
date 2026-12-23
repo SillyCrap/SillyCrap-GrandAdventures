@@ -1321,7 +1321,7 @@
       "visual_notes": "Guitar, headband and fur visible; inspect jaw, hoof/leg extremes and guitar swap."
     },
     "assets/models/folk/carl.glb": {
-      "sha": "a49068f5099755dcf841d948603b7fee459d15bb",
+      "sha": "3351e4c02644c11aa7c5feb6d5498e7d87bac337",
       "images": [
         {
           "index": 0,
@@ -1708,10 +1708,11 @@
       "notes": [
         "CarlGoldEarTag now separately articulated from authentic source; original texture bytes and other primitive UV extents identical, added primitive UV bounds measured.",
         "CarlMouthBouquet extracted from authentic fused mesh; exact authored texture bytes, material and triangle UVs preserved. Per-primitive UV extrema are raw accessor values after split.",
-        "CarlCollarBell and CarlBellClapper extracted from authentic fused gold geometry; exact authored UV vertices/triangles/textures/materials; each primitive measured UV bounds."
+        "CarlCollarBell and CarlBellClapper extracted from authentic fused gold geometry; exact authored UV vertices/triangles/textures/materials; each primitive measured UV bounds.",
+        "Localized collar weight/parent repair only; all source triangle geometry, original material/UV/texture bytes, including six original parts, unchanged. Original authored source and gait keys unchanged."
       ],
-      "visual": "Four actual native open/closed front and angled mouth views reviewed; original teeth, flowers, stems, ribbon and tag intact, broader jaw/bell still pending Four direct actual native bell views reviewed, including underside-clapper. Original lip notch and rope faithfully retained.",
-      "visual_notes": "Ribbon, bell, flowers and cow markings intact; inspect head/flower junction during expressions. Tag text and contact retained in actual native close-up; no claim of complete cow anatomy or new texture detail. Three original embedded image SHA256s unchanged. Bouquet grip contacts remain attached during actual speech, chew and original head clips. No new texture or material art. Bell/clapper seams remain closed and unchanged throughout authored sampled motion; inherited foreleg coupling still requires separate collar weight repair."
+      "visual": "Four actual native open/closed front and angled mouth views reviewed; original teeth, flowers, stems, ribbon and tag intact, broader jaw/bell still pending Four direct actual native bell views reviewed, including underside-clapper. Original lip notch and rope faithfully retained. Actual native before/after direct ±25° foreleg, prior saved run, both angled neck views: repaired bell no longer follows leg, rope grip remains intact.",
+      "visual_notes": "Ribbon, bell, flowers and cow markings intact; inspect head/flower junction during expressions. Tag text and contact retained in actual native close-up; no claim of complete cow anatomy or new texture detail. Three original embedded image SHA256s unchanged. Bouquet grip contacts remain attached during actual speech, chew and original head clips. No new texture or material art. Bell/clapper seams remain closed and unchanged throughout authored sampled motion; inherited foreleg coupling still requires separate collar weight repair. Foreleg coupling corrected at separate bell/clapper and 718 surrounding collar/body rows. No replacement textures or geometry."
     },
     "assets/models/folk/yak.glb": {
       "sha": "5eb136e1cf3e80b2a9254498c098ff730b66280b",

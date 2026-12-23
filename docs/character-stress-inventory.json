@@ -3,7 +3,7 @@
   "candidate_changes": {
     "assets/models/folk/ram.glb": "197f62d77fdd4b29ac93f59a6d731fec4e88a65f",
     "assets/models/folk/ralph.glb": "9a41d55eb76d0580077f69d1ef5d8f096fae80e7",
-    "assets/models/folk/carl.glb": "a49068f5099755dcf841d948603b7fee459d15bb",
+    "assets/models/folk/carl.glb": "3351e4c02644c11aa7c5feb6d5498e7d87bac337",
     "assets/models/folk/walter.glb": "3a41cee16825f032544cc3e8fd0508c5a8c2a49c",
     "assets/models/folk/walter_playable.glb": "702a105a0ff2c1f411e3eb9b67b7d94618c34ed2",
     "assets/models/folk/walter_mini_rigged.glb": "c76094c74dbaccd269635da52616fe1cb222ce15",
@@ -628,7 +628,7 @@
       }
     },
     "assets/models/folk/carl.glb": {
-      "sha": "a49068f5099755dcf841d948603b7fee459d15bb",
+      "sha": "3351e4c02644c11aa7c5feb6d5498e7d87bac337",
       "status": "screened",
       "weighted_source_span_m": 1.331118106842041,
       "min_edge_m": 0.010648944854736329,
@@ -704,8 +704,8 @@
         },
         "0:neck": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.483343,
-          "worst_pose": "Y:-25"
+          "peak_ratio": 1.488035,
+          "worst_pose": "Z:+25"
         },
         "0:head": {
           "summed_high_edges": 0,
