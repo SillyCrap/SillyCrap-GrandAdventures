@@ -60,6 +60,17 @@ own spot. Other lamps on docks aren't red, so that red always means wait.
 `downdraft.gd` blows the snow off when a dolphin comes in, leaves or goes by. For a deck that wasn't made here:
 `DOWNDRAFT.on(parent, at, Vector2(12, 8), 0.8)`. Anything with wings joins in once it's in the group `dolphin`.
 
+## Town walls and paving
+
+```gdscript
+const RAMPART := preload("res://scripts/buildings/rampart.gd")             # a wall you can walk along: battlements, corner towers, gates with a hall on top, stairs
+RAMPART.put(parent, [Vector3(...), ...], {"high": 5.4, "bed": ground, "gates": [{"at": Vector2(20, 0), "name": "East Gate"}], "stairs": [{"at": Vector2(8, 0), "way": 1}]})
+
+const PAVING := preload("res://scripts/buildings/paving.gd")               # every slab a stone of its own
+PAVING.street(parent, [Vector2(0, 0), Vector2(20, 3)], 6.0, ground)        # along a line, with a kerb
+PAVING.square(parent, PackedVector2Array(corners), ground, {"stones": "comb", "rings": [3.2]})      # a yard, paved like a honeycomb, with a ring of amber ones
+```
+
 ## Adding to it
 
 You never have to change the maker itself.
@@ -124,6 +135,7 @@ godot --headless --path . --fixed-fps 60 --script res://tests/stump_house_qa.gd 
 | `rock.gd` | stone huts, cliff fronts, tunnel houses, jadeite |
 | `harbour.gd`, `downdraft.gd`, `berth_signal.gd` | sky docks; the wind off a dolphin's wings; red and green smoke |
 | `boardwalk.gd`, `swim_dock.gd`, `frog_hut.gd` | walks on posts, docks to climb out of the honey on, the frogs' own houses |
+| `rampart.gd`, `paving.gd` | town walls, gates, corner towers; streets and squares of real slabs |
 | `joins.gd` | bridges and strings of lanterns between buildings |
 | `building_body.gd`, `stir.gd`, `swing_door.gd` | breaking, sliding snow, swinging, doors |
 | `shape.gd` | the drawing kit |

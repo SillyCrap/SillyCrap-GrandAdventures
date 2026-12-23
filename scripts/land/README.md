@@ -91,3 +91,6 @@ and the grass is thinner; what's there, what's solid and what happens stay the s
     godot --rendering-method gl_compatibility --path . --script res://tools/how_heavy.gd -- file=my_order.gd view=x,+1.6,z,x,+1.6,z what=1 lite=1
 
 A view from the ground should stay under about 600,000 triangles with `lite=1`. `LIGHT_WORLD=1` in the environment runs the game or a test that way on a PC.
+
+**Tall falls.** A river that goes over anything higher than 8 m gets a proper waterfall by itself (`long_fall.gd`): it leaps clear of the rock, comes apart on the way down, and stands in
+its own mist, with a pool dug under it (`"pool": 1.6`, how much wider than the river). On its own, anywhere: `LongFall.make(lip, y_foot, way, wide)`.

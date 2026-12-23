@@ -1556,7 +1556,7 @@ const KIND := {"post": 0, "trim": 0, "trim2": 0, "door": 1, "wood": 1, "floor": 
 	"snow": 7, "paper": 8, "lantern": 8, "ice": 9, "trim_stone": 10, "cap": 10, "bronze": 6, "leaf": 11, "leaf_dark": 11, "leaf2": 11, "moss": 11, "flower": 11, "cloth": 12, "banner": 12, "paper_dark": 16,
 	"sign": 13, "dark": 13, "jar": 13, "honey": 13, "chilli": 13, "earth": 14, "packed": 15, "gravel": 15, "straw": 25, "rope": 25, "cloth_blue": 12, "cloth_green": 12, "bud": 11, "label": 13, "mat": 12, "smoke": 9, "wool": 25, "quilt": 24, "knit": 21, "knit_blue": 21, "knit_green": 21, "knit_cream": 21, "knit_gold": 21, "knit_brown": 21, "honey_lit": 8, "red_lantern": 8,
 	"red_paint": 13, "blue_paint": 13, "pink_paint": 12, "green_glass": 13, "brown_glass": 13, "cream": 12, "fur": 25, "bamboo": 25, "hay": 26, "glass": 27,
-	"rubble": 19, "cliff": 22, "flag": 22, "quoin": 22, "hewn": 23, "glow": 8, "glow2": 8, "jade": 13, "water": 13, "pad": 28, "pad2": 28, "toad": 29, "toad_dark": 29, "tongue": 30, "lip": 29, "eye": 8, "petal": 12, "copper": 6, "syrup": 31, "brew": 31, "wine": 31, "cork": 14}
+	"rubble": 19, "cliff": 22, "flag": 22, "quoin": 22, "amber": 22, "hewn": 23, "glow": 8, "glow2": 8, "jade": 13, "water": 13, "pad": 28, "pad2": 28, "toad": 29, "toad_dark": 29, "tongue": 30, "lip": 29, "eye": 8, "petal": 12, "copper": 6, "syrup": 31, "brew": 31, "wine": 31, "cork": 14}
 const ROOFS := {"thatch": 17, "slate": 18, "iron": 20}              # what's on the roof, if it isn't tiles
 
 static func kinds(p: Dictionary) -> Dictionary:
@@ -1582,7 +1582,7 @@ static func finishes(p: Dictionary) -> Dictionary:
 		"green_glass": Color("3f8a55"), "brown_glass": Color("7a4a22"), "cream": Color("f2e6cc"), "fur": Color("cfa57a"), "bamboo": Color("d0b070"), "bronze": Color("7d6a3e"),
 		"quilt": Color("4a6a86"), "knit": Color("a8382c"), "knit_blue": Color("4a6f90"), "knit_green": Color("5f7a48"), "knit_cream": Color("e6d6b8"), "knit_gold": Color("cf9a3c"), "knit_brown": Color("8a6246"),
 		"hay": Color("c79c48"), "glass": glass(), "shade": shade(),
-		"rubble": Color("9a958c"), "cliff": Color("c9c5bb"), "hewn": Color("beb8ab"), "flag": Color("a3a5a8"), "quoin": Color("b9b5ab"), "glow": Color("58ffd0"), "glow2": Color("9a8cff"), "jade": Color("4aa877"), "water": Color("2c4a52"),
+		"rubble": Color("9a958c"), "cliff": Color("c9c5bb"), "hewn": Color("beb8ab"), "flag": Color("a3a5a8"), "quoin": Color("b9b5ab"), "amber": Color("b07a34"), "glow": Color("58ffd0"), "glow2": Color("9a8cff"), "jade": Color("4aa877"), "water": Color("2c4a52"),
 		"pad": Color("5d8a38"), "pad2": Color("86973a"), "toad": Color("8a9a4a"), "toad_dark": Color("5f7434"), "tongue": Color("c4586a"), "lip": Color("6d7a34"), "eye": Color("ffb43c"), "petal": Color("e8a0b4"), "copper": Color("b5653a"), "syrup": Color("e8961c"), "brew": Color("d9b45a"), "wine": Color("a8483a"), "cork": Color("b98a58"), "label": Color("efe2c4"), "mat": Color("b59658"), "glassware": glassware(), "glass_green": glassware(), "glass_brown": glassware(), "glass_blue": glassware(),
 	}
 	out.merge(ROCKS.get(p.rocks, {}), true)

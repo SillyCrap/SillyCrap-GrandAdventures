@@ -5,12 +5,13 @@ extends RefCounted
 ##   {"add": "river", "through": [Vector2(0, -90), Vector2(20, 0), Vector2(-10, 90)]}      by way of these
 ##   {"add": "river", "from": Vector2(30, -70)}                                            from a spring, wherever the ground takes it
 ##       (in the cold both freeze from their banks in, and carry ice: "sheets", see scripts/land/ice_sheets.gd)
-##       wide 7.0   deep 1.3   wander 6.0 (metres it strays from the line)   step 1.3 (how high a fall is, at least)   source 0.45 (how wide it starts)
+##       wide 7.0   deep 1.3   wander 6.0 (metres it strays from the line)   step 1.3 (how high a fall is, at least)   source 0.45 (how wide it starts)   pool 1.6 (how wide it is under a tall fall)
 ##   {"add": "lake", "at": Vector2(0, 20), "radius": 18.0}      level (as high as its lowest bank)   deep 3.0   ragged 0.25
 ##   {"add": "lake", "shore": [Vector2, ...]}                   any shape you like, going round      level   deep   ragged 1.2 (metres the shore wanders off the line)
 ##       shelf 5.0 (metres it takes to get deep)      "kind": "honey" (sticky)      islands [{"at": Vector2, "radius": 6.0, "high": 1.5}]
 
 const PATH := preload("res://scripts/land/path.gd")
+const LONG := preload("res://scripts/land/long_fall.gd")
 const CANYON := 2.6                       # how steep rock stands above a river
 
 
@@ -30,6 +31,9 @@ static func river(land, f: Dictionary) -> void:
 	for i in range(n - 1, -1, -1):
 		if want[i] - level > step and (i == 0 or want[i - 1] - want[i] < 0.9 * PATH.SHORT): level = want[i] - 0.15          # (up to the top of a steep bit in one go)
 		level = minf(level + 0.006 * PATH.SHORT, maxf(level, want[i])); line.y[i] = minf(level, want[i])
+	for i in n - 1:                                                              # (a tall one's dug a pool for itself, out where it lands)
+		var drop: float = line.y[i] - line.y[i + 1]
+		if drop > LONG.TALL: for k in range(i + 1, n): half[k] = maxf(half[k], wide * 0.5 * f.get("pool", 1.6) * smoothstep(9.0, 3.0, absf(line.run[k] - line.run[i] - LONG.leap(drop))))
 	var tall := 0.0
 	for i in n: var p: Vector2 = line.at[i]; for q in [6.0, 14.0]: for s in [-1.0, 1.0]: var o: Vector2 = p + line.way(i).orthogonal() * s * q; tall = maxf(tall, g.height(o.x, o.y) - line.y[i])
 	var reach := wide * 0.6 + 7.0 + clampf(tall / CANYON, 0.0, 34.0); line.ready(reach); var wet: PackedFloat32Array = g.layer("wet"); var scree: PackedFloat32Array = g.layer("scree"); var green: PackedFloat32Array = g.layer("green"); var kept: PackedFloat32Array = g.layer("kept"); var mud: PackedFloat32Array = g.layer("mud"); var muddy: float = land.place.get("mud", 0.0)
@@ -121,6 +125,7 @@ static func surface(land, root: Node3D) -> void:
 	for r in land.rivers:
 		root.add_child(_node(_ribbon(r), "River", cold))
 		for f in r.falls:
+			if f.at.y - f.to > LONG.TALL: root.add_child(LONG.make(f.at, f.to, f.way, f.wide)); continue
 			_spray(root, f)
 			if cold > 0.15 and f.at.y - f.to > 1.2: root.add_child(ice.fall(land, f, cold))
 	if cold > 0.2 or land.order.has("sheets"): load("res://scripts/land/ice_sheets.gd").afloat(land, root, cold)
@@ -145,10 +150,11 @@ static var _paints := {}
 ## COLOR: how fast (r), how white (g), how near the bank (b), how deep (a). UV: across and along, in metres. UV2: how long the water's been on its way,
 ## counted as metres at 1.25 a second (so its pattern's drawn out where it's quick), and 1 for "it's going somewhere".
 static func _ribbon(r: Dictionary) -> ArrayMesh:
-	var line = r.line; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var rows := 0; var n: int = line.at.size(); var gone := 0.0; var took := 0.0; const ACROSS := [-1.0, -0.62, -0.2, 0.2, 0.62, 1.0]
+	var line = r.line; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var rows := 0; var cuts := {}; var n: int = line.at.size(); var gone := 0.0; var took := 0.0; const ACROSS := [-1.0, -0.62, -0.2, 0.2, 0.62, 1.0]
 	for i in n:
 		var drop: float = line.y[i] - line.y[mini(i + 1, n - 1)]; var steps := [[0.0, 0.0]]
-		if drop > 0.35: steps = [[0.0, 0.0], [0.14, 0.015], [0.26, 0.06], [0.36, 0.16], [0.44, 0.32], [0.51, 0.54], [0.57, 0.78], [0.61, 1.0]]       # (over the edge, and down)
+		if drop > LONG.TALL: steps = [[0.0, 0.0]]; cuts[rows] = true                    # (it's got one of its own)
+		elif drop > 0.35: steps = [[0.0, 0.0], [0.14, 0.015], [0.26, 0.06], [0.36, 0.16], [0.44, 0.32], [0.51, 0.54], [0.57, 0.78], [0.61, 1.0]]       # (over the edge, and down)
 		for q in steps:
 			var way: Vector2 = line.way(i); var at: Vector2 = line.at[i] + way * PATH.SHORT * q[0]; var y: float = line.y[i] - drop * q[1]; var side := way.orthogonal(); var white := 0.0; for k in 5: white = maxf(white, clampf((line.y[maxi(i - k - 1, 0)] - line.y[maxi(i - k, 0)] - 0.1) * 1.2, 0.0, 0.92) * (1.0 - k * 0.2))
 			if q[1] > 0.0: white = maxf(white * (1.0 - q[1]), clampf(drop * 1.4, 0.0, 1.0) * smoothstep(0.0, 0.4, q[1]))
@@ -157,7 +163,7 @@ static func _ribbon(r: Dictionary) -> ArrayMesh:
 			for e in ACROSS:
 				var off: float = e * (r.half[i] + over); st.set_color(Color(fast, white, smoothstep(0.55, 1.0, absf(off) / (r.half[i] + 0.3)), 1.0 - absf(e) * 0.8)); st.set_uv(Vector2(off, gone)); st.set_uv2(Vector2(took, 1.0)); st.set_normal(Vector3.UP if drop < 0.35 or q[1] == 0.0 or q[1] == 1.0 else Vector3(way.x * minf(q[1] * 6.0, 1.0), 0.35 + maxf(1.0 - q[1] * 6.0, 0.0), way.y * minf(q[1] * 6.0, 1.0)).normalized()); st.add_vertex(Vector3(at.x + side.x * off, y, at.y + side.y * off))
 			rows += 1
-	for j in rows - 1: for i in ACROSS.size() - 1: var a := j * ACROSS.size() + i; var b := a + ACROSS.size(); for k in [a, a + 1, b, a + 1, b + 1, b]: st.add_index(k)
+	for j in rows - 1: if not cuts.has(j): for i in ACROSS.size() - 1: var a := j * ACROSS.size() + i; var b := a + ACROSS.size(); for k in [a, a + 1, b, a + 1, b + 1, b]: st.add_index(k)
 	return st.commit()
 
 

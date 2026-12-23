@@ -131,7 +131,7 @@ func beam(a: Vector3, b: Vector3, wide: float, deep: float, finish: String) -> v
 	var along := (b - a).normalized()
 	var side := along.cross(Vector3.UP)
 	side = Vector3.RIGHT if side.length() < 0.01 else side.normalized()
-	box(Vector3(wide, deep, a.distance_to(b)), (a + b) * 0.5, finish, Basis(side, side.cross(along).normalized() * -1.0, -along).orthonormalized())
+	box(Vector3(wide, deep, a.distance_to(b)), (a + b) * 0.5, finish, Basis(side, side.cross(along).normalized(), -along).orthonormalized())
 
 
 ## A flat-sided drum: [n] sides, [radius] to its corners, from [y0] to [y1]. One side faces +Z.
