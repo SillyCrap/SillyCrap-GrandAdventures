@@ -90,19 +90,41 @@ var reset_prompt: Label
 var menu_buttons := {}
 var posters_back: Button
 var remembered_focus: Control
-const PAGE_PARENT := {"track_quest":"inventory","posters": "journal", "confirm": "game", "discard": "game", "graphics": "settings", "dev_enable": "settings", "dev_cheats": "game"}
+const PAGE_PARENT := {"track_quest":"inventory","posters": "journal", "confirm": "game", "discard": "game", "graphics": "settings", "graphics_advanced": "graphics", "dev_enable": "settings", "dev_cheats": "game"}
 const GRAPHICS_CHOICES := {
 	"output_resolution": ["Output Resolution"],
-	"render_scale": ["3D Render Scale", [50, 65, 75, 85, 100], ["50%", "65%", "75%", "85%", "100%"]],
+	"render_scale": ["3D Render Scale", [50, 65, 75, 85, 100, 125, 150, 200], ["50%", "65%", "75%", "85%", "100%", "125%", "150%", "200%"]],
 	"anti_aliasing": ["Anti-Aliasing"],
 	"material_quality": ["Materials", [0, 1, 2], ["Auto", "Lightweight", "Full"]],
 	"texture_detail": ["Texture Detail", [0, 1, 2], ["Standard", "High", "Ultra"]],
 	"shadow_quality": ["Shadows", [0, 1, 2], ["Off", "Low", "High"]],
 	"reflections": ["Screen Reflections", [0, 1], ["Off", "On"]],
 	"fluid_refraction": ["Fluid Refraction", [0, 1], ["Off", "Subtle"]],
+	"frame_limit": ["Frame Limit", [0, 30, 40, 45, 60, 90, 120, 144, 165, 240], ["Unlimited", "30 FPS", "40 FPS", "45 FPS", "60 FPS", "90 FPS", "120 FPS", "144 FPS", "165 FPS", "240 FPS"]],
+	"vsync": ["VSync", [0, 1], ["Off", "On"]],
+	"scaling_filter": ["Upscaling", [0, 1], ["Bilinear", "FSR 1"]],
+	"anisotropy": ["Texture Filtering", [0, 1, 2, 3, 4], ["Off", "2×", "4×", "8×", "16×"]],
+	"mesh_detail": ["Mesh Detail (LOD)", [0, 1, 2, 4], ["Full", "Standard", "Reduced", "Low"]],
+	"bloom": ["Bloom / Glow", [0, 1], ["Off", "On"]],
+	"ambient_occlusion": ["Ambient Occlusion", [0, 1], ["Off", "On"]],
+	"indirect_light": ["Indirect Light (SSIL)", [0, 1], ["Off", "On"]],
+	"debanding": ["Debanding", [0, 1], ["Off", "On"]],
 }
+const GRAPHICS_ADVANCED := ["frame_limit", "vsync", "scaling_filter", "anisotropy", "mesh_detail", "bloom", "ambient_occlusion", "indirect_light", "debanding"]
+const GRAPHICS_PAGES := ["graphics", "graphics_advanced"]
+
 var graphics_buttons := {}
 var graphics_help: Label
+var graphics_advanced_help: Label
+var settings_sliders := {}
+var slider_marked: HSlider
+var slider_normal_box: StyleBoxFlat
+var slider_selected_box: StyleBoxFlat
+var slider_normal_thumb: Texture2D
+var slider_selected_thumb: Texture2D
+var slider_track: StyleBoxFlat
+var slider_fill: StyleBoxFlat
+var slider_selected_fill: StyleBoxFlat
 var _graphics_refresh_time := 0.0
 var frame_test_button: Button
 var frame_test: CanvasLayer
@@ -143,6 +165,7 @@ func setup(main_) -> PauseMenu:
 	pages.settings = _settings_page()
 	pages.dev_enable = _dev_enable_page()
 	pages.graphics = _graphics_page()
+	pages.graphics_advanced = _graphics_page(true)
 	pages.posters = _posters_page()
 	pages.chars = _chars_page()
 	pages.net = _net_page()
@@ -275,11 +298,12 @@ func _show(which: String, from := "") -> void:
 			_refresh_adventure()
 		"track_quest":
 			_refresh_track_chooser()
-		"graphics":
+		"graphics", "graphics_advanced":
 			_refresh_graphics()
 		"settings":
 			# Visible on every device; permission is still a deliberate local-session opt-in.
 			_dev_settings_button.visible = not title_settings
+			_refresh_settings_sliders()
 		"dev_enable":
 			dev_enable_button.visible = DEV_CHEATS.can_opt_in(main,by_slot)
 			if dev_enable_button.visible:
@@ -325,13 +349,15 @@ func _show(which: String, from := "") -> void:
 			_char(char_i, 0)
 			focus = char_back if pick_button.disabled else pick_button
 	# Visibility is seat-specific; fit after refreshing the page’s options.
-	if visible and which in ["main", "game", "journal", "inventory", "track_quest"]:
+	if visible and which in ["main", "game", "journal", "inventory", "track_quest", "settings", "graphics", "graphics_advanced"]:
 		_fit_to_player()
 		if which in ["main","inventory","journal","track_quest"]:
 			_adventure_refresh=0.0
 			_fit_to_player.call_deferred()
 	if which == "settings" and from in ["dev_cheats","dev_enable"] and _dev_settings_button.is_visible_in_tree():
 		focus = _dev_settings_button
+	if visible and which in ["settings", "graphics", "graphics_advanced"]:
+		_fit_to_player.call_deferred()
 	if from=="track_quest" and which=="inventory": focus=_fragment_use if not _fragment_use.disabled else null
 	if not from.is_empty() and menu_buttons.has(from):
 		var returning := menu_buttons[from] as Control
@@ -396,7 +422,7 @@ func _fit_to_player() -> void:
 		var need := list.get_combined_minimum_size().y + 82.0
 		k = clampf(minf(k, r.size.y / need), 0.42, 1.0)
 		k = minf(k, r.size.x / (list.get_combined_minimum_size().x + safe_x))
-		if page in ["main","inventory","journal","track_quest","chars"]:
+		if page in ["main","inventory","journal","track_quest","chars","settings","graphics","graphics_advanced"]:
 			# Fit the content itself, not a 1280-wide reference screen. This
 			# recovers useful text size in portrait, split and P5 bubble seats.
 			k = minf(1.0,minf(r.size.y / need,r.size.x / (list.get_combined_minimum_size().x + safe_x)))
@@ -563,7 +589,7 @@ func _split_move(control: Control, dir: Vector2i) -> void:
 		if control is HSlider:
 			control.value += dir.x * control.step
 			return
-		if page == "graphics":
+		if page in GRAPHICS_PAGES:
 			for key: String in graphics_buttons:
 				if graphics_buttons[key] == control and not control.disabled:
 					_cycle_graphic(key, dir.x)
@@ -598,12 +624,12 @@ func _split_move(control: Control, dir: Vector2i) -> void:
 
 
 func _split_highlight() -> void:
-	if not visible or page == "graphics" or not main.local_split_menu_mode():
+	if not visible or page in GRAPHICS_PAGES or not main.local_split_menu_mode():
 		if is_instance_valid(split_ring):
 			split_ring.hide()
 		return
 	var control := _split_selection()
-	if not control:
+	if not control or (page == "settings" and control is HSlider):
 		if is_instance_valid(split_ring):
 			split_ring.hide()
 		return
@@ -638,7 +664,7 @@ func _input(e: InputEvent) -> void:
 		if e.is_pressed() and not e.is_echo():
 			_back_from_event(e)
 		return
-	if page == "chars" and e is InputEventKey and not e.is_echo() and _menu_navigation(e):
+	if (page in ["chars", "settings"] or page in GRAPHICS_PAGES) and e is InputEventKey and not e.is_echo() and _menu_navigation(e):
 		get_viewport().set_input_as_handled()
 		return
 	if not (e is InputEventJoypadButton or e is InputEventJoypadMotion):
@@ -661,7 +687,7 @@ func _input(e: InputEvent) -> void:
 		remembered_focus = current
 	elif is_instance_valid(remembered_focus) and remembered_focus.is_visible_in_tree():
 		remembered_focus.grab_focus()
-	if (title_settings or page == "chars") and e is InputEventJoypadMotion:
+	if (title_settings or page in ["chars", "settings"] or page in GRAPHICS_PAGES) and e is InputEventJoypadMotion:
 		# Use edge-triggered stick steps on the title's modal pages too, rather
 		# than relying on the viewport's gamepad repeat and directional focus.
 		get_viewport().set_input_as_handled()
@@ -700,6 +726,21 @@ func _menu_navigation(e: InputEvent) -> bool:
 		main.menu_start_guard[by_slot] = Engine.get_process_frames() + 1
 		close()
 		return true
+	# Controller d-pad (and keyboard through _unhandled_input) changes
+	# the visibly selected slider/value; do not depend on Slider's
+	# platform-specific native focus adjustment behavior.
+	var adjust := int(e.is_action_pressed("ui_right")) - int(e.is_action_pressed("ui_left"))
+	if adjust != 0:
+		var focus := get_viewport().gui_get_focus_owner()
+		if _split_focus_valid(focus, pages[page]):
+			if page == "settings" and focus is HSlider:
+				focus.value += adjust * focus.step
+				return true
+			if page in GRAPHICS_PAGES and focus is Button:
+				for key: String in graphics_buttons:
+					if focus == graphics_buttons[key] and not focus.disabled:
+						_cycle_graphic(key, adjust)
+						return true
 	if page == "chars" or page == "posters" or (page == "map" and _plate_open):
 		var dir := int(e.is_action_pressed("ui_right")) - int(e.is_action_pressed("ui_left"))
 		if dir != 0:
@@ -1491,40 +1532,50 @@ func _settings_page() -> Control:
 	var col: VBoxContainer = p.find_child("List", true, false)
 	col.add_child(p.get_meta("title"))
 	_page_button("Graphics", col, "graphics")
+	_init_slider_styles()
 	for e in [["Volume", "master"], ["Music", "music"], ["Sound effects", "effects"], ["Voices", "voices"]]:
-		var row := HBoxContainer.new()
-		var l := Label.new(); l.text = e[0]; l.custom_minimum_size = Vector2(200, 0)
-		l.add_theme_font_size_override("font_size", 26)
-		row.add_child(l)
-		var s := HSlider.new()
-		s.min_value = 0.0; s.max_value = 1.0; s.step = 0.05
-		s.custom_minimum_size = Vector2(240, 40)
-		s.value = SaveGame.get_setting(e[1])
+		var slider := HSlider.new()
+		slider.min_value = 0.0; slider.max_value = 1.0; slider.step = 0.05
+		slider.value = SaveGame.get_setting(e[1])
 		var key: String = e[1]
-		s.value_changed.connect(func(v): SaveGame.set_setting(key, v))
-		row.add_child(s)
-		col.add_child(row)
-	var crow := HBoxContainer.new()                                    # the camera: low, normal or high
-	var cl := Label.new(); cl.text = "Camera"; cl.custom_minimum_size = Vector2(200, 0)
-	cl.add_theme_font_size_override("font_size", 26)
-	crow.add_child(cl)
+		slider.name = "SettingSlider_" + key
+		var value_label := _settings_slider_row(col, slider, e[0], key)
+		value_label.text = "%d%%" % roundi(slider.value * 100.0)
+		slider.value_changed.connect(func(v):
+			SaveGame.set_setting(key, v)
+			value_label.text = "%d%%" % roundi(v * 100.0)
+			_sync_audio_slider(key))
 	var cs := HSlider.new()
 	cs.min_value = 0; cs.max_value = PetCamera.VIEWS.size() - 1; cs.step = 1
 	cs.tick_count = PetCamera.VIEWS.size(); cs.ticks_on_borders = true
-	cs.custom_minimum_size = Vector2(240, 40)
 	cs.value = int(SaveGame.get_setting("camera"))
-	var cname := Label.new(); cname.add_theme_font_size_override("font_size", 22)
-	cname.text = PetCamera.VIEWS[int(cs.value)][0]
 	cs.name = "CameraPick"
+	var cname := _settings_slider_row(col, cs, "Camera", "camera")
+	cname.text = PetCamera.VIEWS[int(cs.value)][0]
 	cs.value_changed.connect(_camera_pick.bind(cname))
-	crow.add_child(cs)
-	crow.add_child(cname)
-	col.add_child(crow)
+	var adjust_hint := ADVENTURE.note("↑ / ↓ Choose setting   •   ← / → Adjust   •   Tap or drag on touch", 18, Color("#BFE9F8"))
+	adjust_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	adjust_hint.custom_minimum_size.x = 440
+	col.add_child(adjust_hint)
 	for e in [["Narrator's voice", "narrator"], ["Opening film", "intro_film"], ["Controller rumble", "rumble"], ["Fullscreen", "fullscreen"]]:
 		var c := CheckButton.new()
 		c.text = e[0]
 		c.add_theme_font_size_override("font_size", 26)
 		c.button_pressed = SaveGame.get_setting(e[1])
+		var normal := ADVENTURE.box(Color("#202630"), Color("#46566B"), 10, 8)
+		var hovered := ADVENTURE.box(Color("#2C3945"), Color("#6E91A4"), 10, 8)
+		var focussed := ADVENTURE.box(Color.TRANSPARENT, Color("#A1E8FF"), 10, 8)
+		focussed.draw_center = false
+		focussed.set_border_width_all(4)
+		# Button.pressed is the checked state for CheckButton. Do not
+		# make every enabled switch look like the selected controller row.
+		for state in ["normal","pressed"]:
+			c.add_theme_stylebox_override(state,normal)
+		for state in ["hover","hover_pressed"]:
+			c.add_theme_stylebox_override(state,hovered)
+		c.add_theme_stylebox_override("focus",focussed)
+		for color_name in ["font_color","font_pressed_color","font_hover_pressed_color","font_hover_color","font_focus_color"]:
+			c.add_theme_color_override(color_name,Color("#E8EAF0"))
 		var key2: String = e[1]
 		if key2 == "fullscreen" and not GameGraphics.can_set_window_resolution():
 			c.text = "Fullscreen (managed by display)"
@@ -1546,6 +1597,137 @@ func _settings_page() -> Control:
 	return p
 
 
+## The slider's whole row is marked, including its label and numeric value.
+## Native focus and per-seat logical focus share the same visual, so a second
+## controller does not steal the first controller's selection.
+func _init_slider_styles() -> void:
+	slider_normal_box = ADVENTURE.box(Color("#202630"), Color("#46566B"), 8, 8)
+	slider_selected_box = ADVENTURE.box(Color("#285885"), Color("#A1E8FF"), 8, 8)
+	slider_selected_box.set_border_width_all(4)
+	# Same content margins in both states: highlighting never changes layout.
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		slider_selected_box.set_content_margin(side, slider_normal_box.get_content_margin(side))
+	slider_track = ADVENTURE.box(Color("#121418"), Color("#8799AD"), 0, 6)
+	slider_track.content_margin_top = 6
+	slider_track.content_margin_bottom = 6
+	slider_fill = ADVENTURE.box(Color("#4798BE"), Color("#83CBDD"), 0, 6)
+	slider_fill.content_margin_top = 6
+	slider_fill.content_margin_bottom = 6
+	slider_selected_fill = slider_fill.duplicate() as StyleBoxFlat
+	slider_selected_fill.bg_color = Color("#FFD23F")
+	slider_selected_fill.border_color = Color("#FFF4B5")
+	slider_normal_thumb = _slider_jewel(false)
+	slider_selected_thumb = _slider_jewel(true)
+
+
+func _slider_jewel(selected: bool) -> Texture2D:
+	# Small native vector jewel, no external textures/font icon dependencies.
+	var edge := "#ECFAFF" if selected else "#CDE9F2"
+	var center := "#FFD23F" if selected else "#72BFCE"
+	var outer := "#B5F5FF" if selected else "#506878"
+	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="34" height="34" viewBox="0 0 34 34"><circle cx="17" cy="17" r="15" fill="%s" opacity=".70"/><circle cx="17" cy="17" r="11.5" fill="%s" stroke="%s" stroke-width="3"/><path d="M17 10l6 7-6 7-6-7z" fill="#f9ffff" opacity=".90"/></svg>' % [outer, center, edge]
+	var im := Image.new()
+	im.load_svg_from_string(svg)
+	return ImageTexture.create_from_image(im)
+
+
+func _settings_slider_row(parent: Control, slider: HSlider, title: String, key: String) -> Label:
+	var panel := PanelContainer.new()
+	panel.name = "SliderRow_" + key
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_theme_stylebox_override("panel", slider_normal_box)
+	parent.add_child(panel)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(row)
+	var label := Label.new()
+	label.text = title
+	label.custom_minimum_size.x = 198
+	label.add_theme_font_size_override("font_size", 24)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(label)
+	slider.custom_minimum_size = Vector2(205, 42)
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.add_theme_stylebox_override("slider", slider_track)
+	slider.add_theme_stylebox_override("grabber_area", slider_fill)
+	slider.add_theme_stylebox_override("grabber_area_highlight", slider_fill)
+	slider.add_theme_icon_override("grabber", slider_normal_thumb)
+	slider.add_theme_icon_override("grabber_highlight", slider_normal_thumb)
+	slider.focus_mode = Control.FOCUS_ALL
+	row.add_child(slider)
+	var value := Label.new()
+	value.name = "Value"
+	value.custom_minimum_size.x = 100
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	value.add_theme_font_size_override("font_size", 21)
+	value.add_theme_color_override("font_color", Color("#D9F1F8"))
+	value.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(value)
+	settings_sliders[slider] = {"panel": panel, "label": label, "value": value, "title": title, "key": key}
+	return value
+
+
+func _sync_audio_slider(key: String) -> void:
+	for pl in main.players:
+		var other = main.menu_for(pl.slot)
+		if not is_instance_valid(other) or other == self or not other.is_open() or other.page != "settings":
+			continue
+		for slider: HSlider in other.settings_sliders:
+			var data: Dictionary = other.settings_sliders[slider]
+			if data.key == key:
+				slider.set_value_no_signal(float(SaveGame.get_setting(key)))
+				data.value.text = "%d%%" % roundi(slider.value * 100.0)
+
+
+func _refresh_settings_sliders() -> void:
+	for slider: HSlider in settings_sliders:
+		var data: Dictionary = settings_sliders[slider]
+		if data.key == "camera":
+			var pl = main.player(by_slot)
+			var v: int = pl.cam.view if pl and is_instance_valid(pl.cam) else int(SaveGame.get_setting("camera_p%d" % by_slot))
+			if v < 0:
+				v = int(SaveGame.get_setting("camera"))
+			slider.set_value_no_signal(v)
+			data.value.text = PetCamera.VIEWS[int(slider.value)][0]
+		else:
+			slider.set_value_no_signal(float(SaveGame.get_setting(data.key)))
+			data.value.text = "%d%%" % roundi(slider.value * 100.0)
+
+
+func _slider_highlight() -> void:
+	var next: HSlider
+	if visible and page == "settings":
+		var selection := _split_selection()
+		if not main.local_split_menu_mode():
+			var native := get_viewport().gui_get_focus_owner()
+			if _split_focus_valid(native, pages.settings):
+				selection = native
+		if selection is HSlider and settings_sliders.has(selection):
+			next = selection as HSlider
+	if next == slider_marked:
+		return
+	if is_instance_valid(slider_marked):
+		_style_slider(slider_marked, false)
+	slider_marked = next
+	if is_instance_valid(next):
+		_style_slider(next, true)
+
+
+func _style_slider(slider: HSlider, selected: bool) -> void:
+	var data: Dictionary = settings_sliders[slider]
+	data.panel.add_theme_stylebox_override("panel", slider_selected_box if selected else slider_normal_box)
+	data.label.text = "› " + data.title if selected else data.title
+	data.label.add_theme_color_override("font_color", Color("#FFFFFF") if selected else Color("#E8EAF0"))
+	data.value.add_theme_color_override("font_color", Color("#FFF1A4") if selected else Color("#D9F1F8"))
+	var fill := slider_selected_fill if selected else slider_fill
+	var thumb := slider_selected_thumb if selected else slider_normal_thumb
+	slider.add_theme_stylebox_override("grabber_area", fill)
+	slider.add_theme_stylebox_override("grabber_area_highlight", fill)
+	slider.add_theme_icon_override("grabber", thumb)
+	slider.add_theme_icon_override("grabber_highlight", thumb)
+
+
 func _tap_dev_version() -> void:
 	if title_settings or page!="settings" or not visible:
 		return
@@ -1562,33 +1744,57 @@ func _tap_dev_version() -> void:
 
 ## Kept inside the normal pause panel so the same fit, scroll, controller
 ## focus, touch targets, and split-screen margins apply to graphics too.
-func _graphics_page() -> Control:
-	var p := _panel("GRAPHICS")
+func _graphics_page(advanced := false) -> Control:
+	var p := _panel("ADVANCED GRAPHICS" if advanced else "GRAPHICS")
 	var col: VBoxContainer = p.find_child("List", true, false)
+	col.add_theme_constant_override("separation", 6)
+	col.custom_minimum_size.x = 510
 	col.add_child(p.get_meta("title"))
 	for key: String in GRAPHICS_CHOICES:
-		var b := _button("", col, _cycle_graphic.bind(key, 1))
-		b.custom_minimum_size.y = 54
+		if (key in GRAPHICS_ADVANCED) != advanced:
+			continue
+		if advanced and key in ["frame_limit", "bloom"]:
+			col.add_child(ADVENTURE.section("DISPLAY & PERFORMANCE" if key == "frame_limit" else "LIGHTING & IMAGE FINISH", ADVENTURE.TEAL))
+		var button := _button("", col, _cycle_graphic.bind(key, 1))
+		button.name = "Graphics_" + key
+		button.custom_minimum_size.y = 52
+		button.add_theme_font_size_override("font_size", 24)
 		match key:
-			"output_resolution": b.tooltip_text = "Window size in pixels. Fullscreen and Gaming Mode use the display's current size."
-			"render_scale": b.tooltip_text = "Changes 3D resolution without scaling the menus or HUD."
-			"anti_aliasing": b.tooltip_text = "Smooths edges in the 3D view. Choices depend on the current renderer."
-			"texture_detail": b.tooltip_text = "High and Ultra sharpen select textures."
-			"shadow_quality": b.tooltip_text = "Only High shadows include dynamic snow."
-		b.gui_input.connect(func(event: InputEvent):
+			"output_resolution": button.tooltip_text = "Window size in pixels. Fullscreen and Gaming Mode use the display's current size."
+			"render_scale": button.tooltip_text = "3D buffer scale; 125–200% supersamples on desktop at high GPU cost. Menus stay native."
+			"anti_aliasing": button.tooltip_text = "Smooths edges in the 3D view. Choices depend on the current renderer."
+			"texture_detail": button.tooltip_text = "High and Ultra sharpen select textures."
+			"shadow_quality": button.tooltip_text = "Only High shadows include dynamic snow."
+			"frame_limit": button.tooltip_text = "Limits how many frames the game renders per second. Unlimited leaves the cap off."
+			"vsync": button.tooltip_text = "Synchronize to the display to reduce screen tearing. The driver or compositor may override this."
+			"scaling_filter": button.tooltip_text = "FSR 1 improves upscaling on Forward+ below 100%; native and supersampled modes use bilinear."
+			"anisotropy": button.tooltip_text = "Sharpen angled ground and building textures that use anisotropic sampling."
+			"mesh_detail": button.tooltip_text = "Controls imported mesh LOD. Full always renders the original mesh; distance culling is unchanged."
+			"bloom": button.tooltip_text = "Soft light around bright lamps, honey and jade highlights."
+			"ambient_occlusion": button.tooltip_text = "Adds shading in contact creases and corners. Screen-space, not a gameplay change."
+			"indirect_light": button.tooltip_text = "Forward+ screen-space bounce light. More realistic lighting at increased GPU cost."
+			"debanding": button.tooltip_text = "Reduces visible steps in color gradients; Forward+ / Mobile renderer."
+		button.gui_input.connect(func(event: InputEvent):
 			var dir := int(event.is_action_pressed("ui_right")) - int(event.is_action_pressed("ui_left"))
-			if dir != 0 and not b.disabled:
+			if dir != 0 and not button.disabled:
 				_cycle_graphic(key, dir)
-				b.accept_event())
-		graphics_buttons[key] = b
-	graphics_help = Label.new()
-	graphics_help.custom_minimum_size.x = 420
-	graphics_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	graphics_help.add_theme_font_size_override("font_size", 20)
-	graphics_help.add_theme_color_override("font_color", Color(1, 0.92, 0.7))
-	col.add_child(graphics_help)
-	frame_test_button = _button("Run Frame Test", col, _run_frame_test)
-	_button("Back to Settings", col, _back)
+				button.accept_event())
+		graphics_buttons[key] = button
+	var help := Label.new()
+	help.custom_minimum_size.x = 510
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	help.add_theme_font_size_override("font_size", 18)
+	help.add_theme_color_override("font_color", Color("#F6D397"))
+	col.add_child(help)
+	if advanced:
+		graphics_advanced_help = help
+		_button("Back to Graphics", col, _back)
+	else:
+		graphics_help = help
+		var more := _page_button("Advanced Graphics  ›", col, "graphics_advanced")
+		ADVENTURE.button_style(more, ADVENTURE.BLUE)
+		frame_test_button = _button("Run Frame Test", col, _run_frame_test)
+		_button("Back to Settings", col, _back)
 	return p
 
 
@@ -1596,11 +1802,12 @@ var graphics_marked: Button
 var graphics_arrow: Label
 var graphics_selected_fill: StyleBoxFlat
 var graphics_selected_focus: StyleBoxFlat
+var graphics_original_styles := {}
 
 
 func _graphics_highlight() -> void:
 	var next: Button
-	if visible and page == "graphics":
+	if visible and page in GRAPHICS_PAGES:
 		var selection := _split_selection()
 		if not main.local_split_menu_mode():
 			var native := get_viewport().gui_get_focus_owner()
@@ -1611,21 +1818,31 @@ func _graphics_highlight() -> void:
 		return
 	if is_instance_valid(graphics_marked):
 		for state: String in ["normal","hover","pressed","focus"]:
-			graphics_marked.remove_theme_stylebox_override(state)
-		if is_instance_valid(graphics_arrow):
-			graphics_arrow.queue_free()
-			graphics_arrow = null
+			if graphics_original_styles.has(state):
+				graphics_marked.add_theme_stylebox_override(state, graphics_original_styles[state])
+			else:
+				graphics_marked.remove_theme_stylebox_override(state)
+	graphics_original_styles.clear()
+	if is_instance_valid(graphics_arrow):
+		graphics_arrow.queue_free()
+		graphics_arrow = null
 	graphics_marked = next
 	if not is_instance_valid(next):
 		return
-	if graphics_selected_fill == null:
-		graphics_selected_fill = next.get_theme_stylebox("normal").duplicate() as StyleBoxFlat
-		graphics_selected_fill.bg_color = Color("#285885")
-		graphics_selected_fill.border_color = Color("#A1E8FF")
-		graphics_selected_fill.set_border_width_all(4)
-		graphics_selected_focus = graphics_selected_fill.duplicate() as StyleBoxFlat
-		graphics_selected_focus.draw_center = false
-		graphics_selected_focus.shadow_size = 0
+	# The fieldbook theme uses StyleBoxTexture, not StyleBoxFlat. Make
+	# a deliberate high-contrast fill instead of casting the textured
+	# plaque to the wrong style class, which silently broke selection.
+	var normal := next.get_theme_stylebox("normal")
+	for state: String in ["normal", "hover", "pressed", "focus"]:
+		if next.has_theme_stylebox_override(state):
+			graphics_original_styles[state] = next.get_theme_stylebox(state)
+	graphics_selected_fill = ADVENTURE.box(Color("#285885"), Color("#A1E8FF"), 12, 8)
+	graphics_selected_fill.set_border_width_all(4)
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		graphics_selected_fill.set_content_margin(side, normal.get_content_margin(side))
+	graphics_selected_focus = graphics_selected_fill.duplicate() as StyleBoxFlat
+	graphics_selected_focus.draw_center = false
+	graphics_selected_focus.shadow_size = 0
 	for state: String in ["normal","hover","pressed"]:
 		next.add_theme_stylebox_override(state,graphics_selected_fill)
 	next.add_theme_stylebox_override("focus",graphics_selected_focus)
@@ -1645,8 +1862,12 @@ func _graphics_highlight() -> void:
 func _available_graphics_values(key: String) -> Array:
 	match key:
 		"output_resolution": return GameGraphics.available_output()
+		"render_scale": return GameGraphics.available_render_scales()
 		"anti_aliasing": return GameGraphics.available_aa()
-		"reflections": return GRAPHICS_CHOICES[key][1] if GameGraphics.supports_screen_reflections() else [0]
+		"vsync": return GRAPHICS_CHOICES[key][1] if GameGraphics.can_set_vsync() else [0]
+		"scaling_filter": return GameGraphics.available_scaling_filter()
+		"reflections", "bloom", "ambient_occlusion", "indirect_light", "debanding":
+			return GRAPHICS_CHOICES[key][1] if GameGraphics.supports_effect(key, RenderingServer.get_current_rendering_method()) else [0]
 		_: return GRAPHICS_CHOICES[key][1]
 
 
@@ -1654,7 +1875,6 @@ func _refresh_graphics() -> void:
 	if is_instance_valid(frame_test_button):
 		frame_test_button.visible = not title_settings
 	var player = main.player(by_slot)
-	var ssr_supported := GameGraphics.supports_screen_reflections()
 	frame_test_button.disabled = player == null
 	frame_test_button.focus_mode = Control.FOCUS_NONE if frame_test_button.disabled else Control.FOCUS_ALL
 	var output := Vector2i(get_window().size)
@@ -1688,6 +1908,21 @@ func _refresh_graphics() -> void:
 					setting = "Off (%s unavailable)" % GameGraphics.AA_LABELS[chosen]
 				else:
 					setting = GameGraphics.AA_LABELS[chosen]
+			"render_scale":
+				setting = "%d%%" % GameGraphics.effective_render_scale(chosen)
+				if idx < 0: setting += " (handheld cap)"
+			"vsync":
+				if b.disabled:
+					setting = "Display managed"
+				else:
+					var on := DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED
+					setting = "On" if on else "Off"
+					if on != (chosen != 0): setting += " (driver managed)"
+			"scaling_filter":
+				if b.disabled:
+					setting = "Bilinear (native / SSAA)" if GameGraphics.supports_effect(key, RenderingServer.get_current_rendering_method()) else "Bilinear (FSR unavailable)"
+				else:
+					setting = options[2][maxi(0, idx)]
 			_: setting = "Unavailable" if b.disabled else options[2][maxi(0, idx)]
 		b.text = "%s: %s" % [options[0], setting]
 	var vp: Viewport = player.vp if player != null and is_instance_valid(player.vp) else get_viewport()
@@ -1697,8 +1932,16 @@ func _refresh_graphics() -> void:
 		GameGraphics.renderer_label(), GameGraphics.pixel_label(output),
 		"P%d " % by_slot if vp is SubViewport else "", GameGraphics.pixel_label(internal),
 	]
-	if not ssr_supported:
+	if not GameGraphics.supports_screen_reflections():
 		graphics_help.text += " · Screen reflections require Forward+"
+	graphics_advanced_help.text = "%s · Device-wide settings\n← / → Adjust  •  Higher settings can reduce FPS." % GameGraphics.renderer_label()
+	if visible and page in GRAPHICS_PAGES and not main.local_split_menu_mode():
+		var current := get_viewport().gui_get_focus_owner()
+		if is_instance_valid(current) and pages[page].is_ancestor_of(current) and not _split_focus_valid(current, pages[page]):
+			var next := _first_focus(pages[page].find_child("List", true, false))
+			if next:
+				remembered_focus = next
+				next.grab_focus()
 
 
 func _run_frame_test() -> void:
@@ -1722,6 +1965,12 @@ func _cycle_graphic(key: String, direction: int) -> void:
 	var current := maxi(0, values.find(int(SaveGame.get_setting(key))))
 	SaveGame.set_setting(key, values[posmod(current + direction, values.size())])
 	_refresh_graphics()
+	# Render options are device-wide. Other open split menus update
+	# immediately without stealing their controller's logical selection.
+	for pl in main.players:
+		var other = main.menu_for(pl.slot)
+		if is_instance_valid(other) and other != self and other.is_open() and other.page in GRAPHICS_PAGES:
+			other._refresh_graphics()
 
 
 func _posters_page() -> Control:
@@ -2370,12 +2619,16 @@ func _process(dt: float) -> void:
 			# adventure pages after that layout, not just the quest tracker.
 			_fit_to_player.call_deferred()
 	_split_highlight()
-	if visible and page == "graphics":
+	if visible and (page in GRAPHICS_PAGES or page == "settings"):
 		_graphics_refresh_time -= dt
 		if _graphics_refresh_time <= 0.0:
 			_graphics_refresh_time = 0.25
-			_refresh_graphics()
+			if page == "settings":
+				_refresh_settings_sliders()
+			else:
+				_refresh_graphics()
 	_graphics_highlight()
+	_slider_highlight()
 	if visible and _player_rect() != fit_rect:
 		_fit_to_player()
 	if visible and page == "main" and me_holder:                       # the little model: bob, sway, a squash

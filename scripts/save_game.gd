@@ -306,6 +306,8 @@ static func set_setting(key: String, value) -> void:
 			GameGraphics.apply_texture_detail(settings[key])
 		elif key == "fluid_refraction":
 			preload("res://scripts/surface_optics.gd").apply(int(settings[key]) == 1)
+		elif key in ["frame_limit", "vsync"]:
+			GameGraphics.display_settings()
 		else:
 			GameGraphics.apply_current()
 	else:
@@ -329,6 +331,7 @@ static func load_settings() -> void:
 
 
 static func apply_settings(apply_window := true) -> void:
+	GameGraphics.display_settings()
 	_bus("Master", settings.master)
 	_bus("SFX", settings.effects)
 	_bus("Ambience", settings.effects)
