@@ -91,6 +91,7 @@ plants in `plants.gd`. A mesh of your own (a .glb) will do just as well: return 
 **Rock that has to overhang, or have an arch through it**, is more than a map of heights can do. `tools/land/sculpt_cave.py` sculpts the cliff over the bee cave as a solid (how far is every
 point from the rock?): columns, beds, cracks, a hollow, what's in its way cut out; then turns that into a near mesh, a far one, one to bump into, and spots where something could grow. It takes
 ten seconds. Copy it for the next one. `skin.material()` draws it like any other ground (COLOR: road, wet, snow, green; UV2.y below 0: how much of the sky it can't see).
+The same way: `sculpt_hive.py` (the Queen's hall), `sculpt_bowl.py` (the ring of peaks round Bee-lantis, and a statue), `sculpt_cloud.py` (clouds).
 
 Textures: `python3 tools/land/paint_ground.py` (rock, earth, grass, mud, snow...), `paint_stone.py` (the same from close by: broken stone, river stone, moss,
 lichen) and `paint_plants.py` (leaves, bark). Free to use: it is all painted by the scripts.

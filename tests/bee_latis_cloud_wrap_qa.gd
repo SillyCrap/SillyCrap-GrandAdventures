@@ -17,6 +17,7 @@ func run() -> void:
 	var wrap := city.get_node_or_null("HoneyCloudWrap") as MeshInstance3D
 	assert(wrap != null)
 	wrap.get_node("HoneyHaze").hide()      # (it's there to tint what's behind it: the sky mustn't)
+	for part in ["InsideTheBowl","CliffHoney"]: city.get_node(part).hide()      # (the sky by itself: the peaks round the city cover most of it)
 	var env_slot := WorldEnvironment.new()
 	var env := Environment.new()
 	env_slot.environment=env

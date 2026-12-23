@@ -15,9 +15,9 @@ static func there() -> bool: return ResourceLoader.exists(FILE)
 
 ## Puts it up in place of the ground [high] (high_mountain.gd) would make from what's written.
 static func put_up(high) -> void:
-	var it: Resource = high.rock; it.press(bee_lantis()); var n: PackedFloat32Array = it.h; high.fine = n; high.fine_x = roundi((high.X0 - it.from.x) / it.step); high.fine_z = roundi((high.Z0 - it.from.y) / it.step); high.heights.resize(high.w * high.d)
+	var it: Resource = high.rock; it.press(bee_lantis()); var bowl = load("res://scripts/world/bee_bowl.gd"); bowl.trees(it); var n: PackedFloat32Array = it.h; high.fine = n; high.fine_x = roundi((high.X0 - it.from.x) / it.step); high.fine_z = roundi((high.Z0 - it.from.y) / it.step); high.heights.resize(high.w * high.d)
 	for j in high.d: for i in high.w: high.heights[j * high.w + i] = n[(high.fine_z + j * 2) * it.w + high.fine_x + i * 2]
-	var land: Node3D = it.build(); high.add_child(land); high.set_meta("land", it.land())
+	var land: Node3D = it.build(); high.add_child(land); high.add_child(bowl.rock(it.land().skin())); load("res://scripts/world/hollow_cloud.gd").put(high); high.set_meta("land", it.land())
 	var body := StaticBody3D.new(); body.name = "RockAroundMine"; body.add_to_group("land"); var m := MeshInstance3D.new(); m.mesh = it.notes.mouths; m.material_override = it.land().skin(); body.add_child(m)
 	var shape := CollisionShape3D.new(); var solid := ConcavePolygonShape3D.new(); solid.set_faces(m.mesh.get_faces()); shape.shape = solid; body.add_child(shape); high.add_child(body)
 	high.add_child(load("res://scripts/land_seam.gd").new().build(high.terrain, high))
@@ -26,12 +26,11 @@ static func put_up(high) -> void:
 		load("res://scripts/land_cover.gd").install(high, under, it.w, it.d, it.from, it.step, 8, 1.6, load("res://scripts/jade_bores.gd").CLEAR)
 	if OS.is_debug_build() and not fits(high): push_error("The high mountain's roads or yards have moved since its rock was sculpted: run tools/land/mountain.sh and commit assets/land/high_mountain.res")
 
-
-## The room Bee-lantis needs, as [from, to, how far out the rock keeps away]: a wide bowl with cliffs round it, deep enough for the city to stand over its sea of cloud, and narrow
-## where you come out of the tunnel, whose rock stays. The city's only there once the bear's been fed, so no survey of the mountain ever sees it.
+## The room Bee-lantis needs, as [from, to, how far out the rock keeps away]. What stands round it, with the honey running down it, is scripts/world/bee_bowl.gd; this is only so
+## that the high mountain is nowhere in front of that. Bee-lantis itself is only there once the bear's been fed, so no survey of the mountain ever sees it.
 static func bee_lantis() -> Array:
 	var way = load("res://scripts/bee_latis_path.gd"); var there := Transform3D(Basis(Vector3.UP, way.YAW), way.ORIGIN) * Transform3D(Basis.IDENTITY, way.point(way.CREST + 4.0)); var out := []
-	for q in [[Vector3(-6, -15, -15), Vector3(6, -15, -15), 9.0], [Vector3(0, -30, -32), Vector3(0, -34, -46), 24.0], [Vector3(-26, -38, -40), Vector3(26, -38, -40), 25.0], [Vector3(-46, -38, -20), Vector3(-30, -38, -20), 13.0], [Vector3(30, -38, -20), Vector3(46, -38, -20), 13.0], [Vector3(-16, -38, -60), Vector3(16, -38, -60), 42.0], [Vector3(-8, -38, -84), Vector3(8, -38, -100), 44.0]]: out.append([there * q[0], there * q[1], q[2]])
+	for q in [[Vector3(0, -46, -58), Vector3(0, -46, -58), 57.0], [Vector3(-14, -46, -52), Vector3(-14, -46, -70), 63.0], [Vector3(-10, -46, -76), Vector3(-10, -46, -76), 62.0], [Vector3(-66, -40, -122), Vector3(11, -40, -139), 9.5]]: out.append([there * q[0], there * q[1], q[2]])
 	return out
 
 

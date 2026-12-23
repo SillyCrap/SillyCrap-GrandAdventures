@@ -16,6 +16,7 @@ var couriers: Array[Node3D] = []
 var wings: Array = []
 var clock := 0.0
 var glow: DirectionalLight3D
+var suns: Array = []             # the light on the cliffs round it
 var notes := 0
 
 func _ready() -> void:
@@ -62,50 +63,33 @@ func _ready() -> void:
 		node.visibility_range_end = 154.0
 		node.visibility_range_end_margin = 8.0
 
-	# Far backdrop nodes have their own camera-local visibility gate and
-	# depth; don't apply the nearby architecture's draw range to them.
 	add_to_group(BEE_VIEW.GROUP)
-	var massif := preload("res://scripts/bee_latis_massif.gd").new()
-	add_child(massif)
 	var wrap := preload("res://scripts/bee_latis_cloud_wrap.gd").new()
 	wrap.name = "HoneyCloudWrap"
 	wrap.layers = BEE_VIEW.MASK
 	add_child(wrap)
 	add_child(FUN_CLOUDS.new().build(BEE_VIEW.MASK))
+	add_child(preload("res://scripts/world/bee_bowl.gd").honey())
 	_own_light()
 	only_from_inside(self)
+	var bowl := preload("res://scripts/world/bee_bowl.gd").inside()
+	add_child(bowl)
+	suns = bowl.find_children("*","DirectionalLight3D",true,false)
 
 func _lookout() -> void:
 	_deck(Vector3(0,0,-0.14),Vector2(10,4.38))
-	_island(Vector3(0,-0.57,1),Vector2(9.0,10.0),17,8)
 	for side: float in [-1,1]:
 		_guard(Vector3(side*1.88,0,-2.3),Vector3(side*5,0,-2.3))
 		_guard(Vector3(side*5,0,-2.3),Vector3(side*5,0,2))
 		_guard(Vector3(side*5,0,2),Vector3(side*2.14,0,2))
-		# Eroded cliff sill around the real arch instead of six stacked
-		# octagonal drums. The stone never crosses the travel opening.
-		for i in 4:
-			var x:=side*(5.15+float(i)*1.60)
-			var near:=Vector3(x,-1.76,3.8+float(i)*1.40)
-			var top:=near+Vector3(side*(.39*sin(i*1.13)),9.8+float(i)*1.59,3.4+float(i)*.36)
-			var foot:=_ring(near,Vector2(2.15+float(i)*.27,3.1),8, float(i)*.54)
-			var shoulder:=_ring(near.lerp(top,.68),Vector2(1.92+float(i)*.25,2.7),8,float(i)*.54)
-			var crown:=_ring(top,Vector2(1.24+float(i)*.21,2.03),8,float(i)*.54)
-			var earth:=_honey(Color("#c97c35").darkened(.08+.088*sin(float(i)*2.2+side)),.17)
-			_walls(_rock,foot,shoulder,earth,67+i)
-			_walls(_rock,shoulder,crown,earth.darkened(.10),79+i)
-			_cap(_rock,top+Vector3.UP*.72,crown,earth.lightened(.03))
-			HONEY_FINISH.rock_glaze(_fall,[crown,shoulder,foot], 97.0+side*11.0+float(i)*7.0,true)
-			honey_glazed_rocks+=1
+		# Timbers under it, into the living rock (the cliff itself is scripts/world/bee_bowl.gd).
+		for z: float in [-1.7,1.2]:
+			_beam(_built,Vector3(side*4.5,-0.6,z),Vector3(side*4.0,-6.4-z*1.3,4.6),0.42,0.42,CEDAR)
+			_beam(_built,Vector3(side*4.62,-0.72,z),Vector3(side*4.62,-0.72,z+7.0),0.36,0.40,RED)
+		_beam(_built,Vector3(side*4.3,-3.5,0.1),Vector3(side*4.4,-3.6,5.2),0.26,0.28,CEDAR)
 		_beam(_built,Vector3(side*3.26,0,0),Vector3(side*3.26,6.3,0),0.61,0.56,RED)
 		_beam(_built,Vector3(side*3.26,3.67,0),Vector3(side*1.2,5.68,0),0.29,0.32,CEDAR)
 		add_child(HangingLantern.new().build(Vector3(side*2.47,4.45,-0.39),0.85,true))
-	var base:=_ring(Vector3(0.,5.86,6.05),Vector2(8.5,4.1),9,.33)
-	var crown:=_ring(Vector3(.67,12.9,10.23),Vector2(6.7,3.3),9,.33)
-	_walls(_rock,base,crown,_honey(Color("#ce8139"),.17),325)
-	_cap(_rock,Vector3(-1.,14.4,10.8),crown,_honey(Color("#d69a53"),.17))
-	HONEY_FINISH.rock_glaze(_fall,[crown,base],112.0,false)
-	honey_glazed_rocks+=1
 	_beam(_built,Vector3(-6.6,5.75,0),Vector3(6.6,5.75,0),0.86,0.56,CEDAR)
 	_beam(_built,Vector3(-2.45,4.55,1.64),Vector3(2.45,4.55,1.64),0.49,0.62,CEDAR)
 	_label("BEE CAVE",Vector3(0,4.52,1.35),true)
@@ -330,6 +314,7 @@ func _process(dt: float) -> void:
 		var game := get_tree().get_first_node_in_group(GameGraphics.HOST_GROUP)
 		var dusk: float = game.day._last_glass if game != null and game.get("day") != null else 0.0
 		glow.light_energy = lerpf(0.9,0.12,clampf(dusk,0.0,1.0))
+		for l: Light3D in suns: l.light_energy = l.get_meta(&"day")*lerpf(1.0,0.14,clampf(dusk,0.0,1.0))
 	for k in couriers.size():
 		var phase := clock*TAU/18.0+k*PI*0.5
 		var bee := couriers[k]

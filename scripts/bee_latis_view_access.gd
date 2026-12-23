@@ -4,6 +4,10 @@ extends RefCounted
 const GROUP := &"beelatis_honey_view_origin"
 const LAYER := 20
 const MASK := 1 << (LAYER-1)
+const OUTSIDE_LAYER := 16      # and what everybody else sees there instead: cloud, and the tip of something golden (scripts/world/hollow_cloud.gd)
+const OUTSIDE := 1 << (OUTSIDE_LAYER-1)
+const CLIFFS_LAYER := 10       # the cliffs round the city, as they are from inside: apart from the rest of it, because the light on them's another (scripts/world/bee_bowl.gd)
+const CLIFFS := 1 << (CLIFFS_LAYER-1)
 ## On whoever has come in by the gate. It's a holy place, and nobody sees any of it from outside: not from the mountain, not off a dolphin, not by
 ## standing on the rim of the bowl it's in. So being near isn't enough: you have to have walked in (or stood on something of theirs).
 const CAME_IN := &"bee_lantis_came_in"
@@ -37,6 +41,11 @@ static func apply_view(camera: Camera3D, player: Node3D) -> void:
 		return
 	if not is_instance_valid(player) or not player.is_inside_tree():
 		camera.set_cull_mask_value(LAYER,false)
+		camera.set_cull_mask_value(CLIFFS_LAYER,false)
+		camera.set_cull_mask_value(OUTSIDE_LAYER,true)
 		return
 	var city:=player.get_tree().get_first_node_in_group(GROUP) as Node3D
-	camera.set_cull_mask_value(LAYER,came_in(city,player))
+	var inside:=came_in(city,player)
+	camera.set_cull_mask_value(LAYER,inside)
+	camera.set_cull_mask_value(CLIFFS_LAYER,inside)
+	camera.set_cull_mask_value(OUTSIDE_LAYER,not inside)

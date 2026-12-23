@@ -13,14 +13,30 @@ colour comes out as written on PC and phone):
   Jump on, hold jump to go higher, every next cloud plays the next note, and the last has honey in it. Fall off anything in the city and a cloud comes,
   catches you and takes you back to where you last stood: a ride, not a jump cut.
 
-Turn around after walking out from Bee Cave. Its actual entrance stays
-connected to the mountain: textured and shaped 3D buttresses extend the
-near cave rim. Beyond them sits the larger photographic crown. The two
-use matching shade, warm orange sandstone, and projection near the seam. The 4K layer
-is a crop from Gregg Montesi's CC0 [Lady Mountain photo](https://commons.wikimedia.org/wiki/File:Lady_Mountain,_Zion_Park.jpg).
-It has no sky baked in, terrain collider, or visible rectangle behind it.
+## The bowl of mountains
+
+(Owner, Dec 23: "You can make the city sit inside a bowl of mountains with honey waterfalls along the side".) The city stands in a ring of old jagged peaks that's
+part of the high mountain and always there. `tools/land/sculpt_bowl.py` sculpts it: tables at the top say how far out the cliffs are, how high the ring is all the way
+round (low in the north-east, where the dolphins come in, and a gap in the west, where the sun is), and where the springs are. In its back wall sits the first queen,
+60 m of her, with a gold crown and a jar that's always running over.
+
+    godot --headless --path . --script res://tools/land/sculpt_bowl.gd -- DIR mount      # the mountain it stands on
+    python3 tools/land/sculpt_bowl.py DIR                                                # half a minute ("ring", "queen" or "look" after it for a part)
+    godot --headless --path . --script res://tools/land/sculpt_bowl.gd -- DIR            # assets/models/bee_bowl/*.res
+
+`scripts/world/bee_bowl.gd` puts it up: `rock()` with the mountain, `inside()` and `honey()` with the city, `trees()` into what's strewn on the mountain. The honey
+(`flow()`, `shaders/honey_fall.gdshader`) can run along any line of points, so use it for new falls too. It's slow where it's flat and quicker where it's steep.
 
 ## Visibility rule
+
+It's a holy place: **nobody sees any of it from outside** (owner, Dec 23), except for one golden tip, "it just piques curiosity". Being near isn't enough. A seat has to
+have walked in by the gate (`bee_latis_view_access.gd`, `came_in()`), and three render layers of that seat's camera follow from it:
+
+| Layer | Who sees it | What's on it |
+|---|---|---|
+| 20 `MASK` | whoever came in | the city, its clouds, honey, sky and haze. Not drawn at all while nobody's in |
+| 10 `CLIFFS` | whoever came in | the cliffs as they are inside: warm, no snow, with their own light, and the first queen |
+| 16 `OUTSIDE` | everybody else | the same cliffs cold and snowy, the bank of cloud lying in the bowl, the golden tip (`scripts/world/hollow_cloud.gd`) |
 
 Each local seat's camera enables the private scenery layer only if its own player's body is in the city, on the way over the clouds, or on the top of the
 keepers' stair, up to 46 m back in the mountain (`bee_latis_view_access.gd`). So the way out glows from far down the stair and the sky never changes in front
@@ -34,11 +50,13 @@ a fresh exterior-camera regression check rather than widening it globally.
 
 ## Checks
 
+- `tests/bee_bowl_qa.gd`: a goat and a llama tumble in off the mountain, see nothing of the city, and are carried back to where they stood; every spring runs down
+  into the clouds.
 - `tests/fun_clouds_qa.gd`: a goat and a llama go up all the clouds, a note higher each, find the honey, stand on it and not in it, fall off, and get fetched
   without a jump.
 - `tests/bee_latis_honeycliff_qa.gd`: live campaign unlock/threshold with
-  two players entering/leaving independently; no physical dome, no extra collision, mipped photographic
-  crown, true 3D lower rock. In native mode compare simultaneous city,
+  two players entering/leaving independently; no physical dome; who's in sees the cliffs, the queen and the honey, who isn't sees
+  the peaks, the cloud and the golden tip. In native mode compare simultaneous city,
   tunnel, two side angles, overhead, and a player whose camera only peeks
   past the entrance, and capture both directions.
 - `tests/bee_latis_cloud_wrap_qa.gd`: native cloud-only split-view comparison,

@@ -48,8 +48,8 @@ func _ready() -> void:
 	veil.name = "HoneyHaze"
 	veil.mesh = round
 	veil.material_override = haze
-	veil.position = Vector3(0.0,28.0,-48.0)
-	veil.scale = Vector3(64.0,150.0,55.0)
+	veil.position = Vector3(0.0,28.0,-60.0)
+	veil.scale = Vector3(54.0,150.0,62.0)
 	veil.layers = layers
 	veil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(veil)

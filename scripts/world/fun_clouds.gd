@@ -12,16 +12,18 @@ const GAP := Vector3(-30, -3.82, -43.7)               # where the west balcony's
 const HOPS := [[Vector3(-33.7, -3.75, -43.9), 1.9], [Vector3(-38.9, -3.1, -42.4), 1.8], [Vector3(-44.2, -2.4, -43.6), 1.8], [Vector3(-48.0, -1.7, -47.4), 1.75], [Vector3(-49.2, -0.9, -52.7), 1.75]]
 const NINE := [Vector3(-42.3, -0.1, -58.6), 5.2]
 ## Who's in the sky: [who, where, how big (from the middle out), which way he looks, how far he drifts]
-const LOOKALIKES := [["stiffles", Vector3(-30, 27, -104), 11.0, 1.25, 7.0], ["larry", Vector3(25, 29, -108), 11.5, -1.35, 6.0], ["frog", Vector3(-62, 24, -52), 8.5, 1.2, 4.0], ["dolphin", Vector3(58, 25, -62), 13.0, 0.1, 9.0]]
+const LOOKALIKES := [["stiffles", Vector3(41, 21, -64), 9.0, -1.9, 5.0], ["larry", Vector3(25, 24, -103), 10.5, -1.0, 6.0], ["frog", Vector3(-50, 25, -40), 7.5, 1.3, 4.0], ["dolphin", Vector3(10, 47, -88), 12.0, 0.5, 9.0]]
 
-## What stands round the city, between it and the cliffs: [x, how high its foot is, z, how big].
-const TOWERS: Array[Vector4] = [Vector4(-70, -26, -30, 21), Vector4(-76, -24, -62, 27), Vector4(-66, -22, -92, 24), Vector4(-44, -20, -118, 27), Vector4(-14, -24, -126, 23), Vector4(16, -20, -128, 28), Vector4(46, -22, -116, 25), Vector4(68, -20, -90, 28), Vector4(76, -26, -58, 24), Vector4(66, -26, -28, 21), Vector4(-104, -34, -10, 30), Vector4(-120, -30, -70, 36), Vector4(-52, -30, -2, 17), Vector4(50, -32, -4, 16)]
+## What's piled up against the foot of the cliffs: [x, how high its foot is, z, how big].
+const TOWERS: Array[Vector4] = [Vector4(-62, -37, -34, 15), Vector4(-66, -38, -78, 17), Vector4(-52, -38, -104, 15), Vector4(4, -36, -122, 15), Vector4(30, -38, -112, 16), Vector4(50, -37, -90, 14), Vector4(50, -36, -42, 13), Vector4(41, -39, -14, 14), Vector4(-44, -38, -8, 15)]
 
 var pads: Array = []             # Cloud: the way up, and the big one last
 var lifts := {}                  # a pet: the cloud that's fetching it
 var alike: Array = []
 var fed := false                 # the honey's been had
 var clock := 0.0
+var seen := VIEW.MASK            # the layer of what it puts up as it goes
+var first := Vector3(2.44, -5.77, -42.0)      # where it brings somebody who never stood anywhere
 var step := -1                   # how far up the scale
 var _last = null; var _when := -99.0; var _safe := {}; var _look := 0.0; static var _plain := {}
 
@@ -128,9 +130,9 @@ func sprung(c: Cloud, where: Vector3, fast: float) -> void:
 
 
 func puff(where: Vector3, big: float) -> void:
-	var p := CPUParticles3D.new(); p.one_shot = true; p.explosiveness = 1.0; p.amount = 9; p.lifetime = 0.8; p.mesh = _plainer("heap_2", 80); p.material_override = _paint(0.0); p.direction = Vector3.UP; p.spread = 82.0; p.gravity = Vector3(0, 0.6, 0)
+	var p := CPUParticles3D.new(); p.one_shot = true; p.explosiveness = 1.0; p.amount = 9; p.lifetime = 0.8; p.mesh = _plainer("heap_2", 80); p.material_override = _dress(); p.direction = Vector3.UP; p.spread = 82.0; p.gravity = Vector3(0, 0.6, 0)
 	p.initial_velocity_min = 1.4 * big; p.initial_velocity_max = 3.0 * big; p.damping_min = 3.0; p.damping_max = 4.0; p.scale_amount_min = 0.14 * big; p.scale_amount_max = 0.32 * big; p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var c := Curve.new(); c.add_point(Vector2(0, 0.6)); c.add_point(Vector2(0.25, 1.0)); c.add_point(Vector2(1, 0.0)); p.scale_amount_curve = c; p.layers = VIEW.MASK; add_child(p); p.global_position = where; p.emitting = true; p.finished.connect(p.queue_free)
+	var c := Curve.new(); c.add_point(Vector2(0, 0.6)); c.add_point(Vector2(0.25, 1.0)); c.add_point(Vector2(1, 0.0)); p.scale_amount_curve = c; p.layers = seen; add_child(p); p.global_position = where; p.emitting = true; p.finished.connect(p.queue_free)
 
 
 func _process(dt: float) -> void:
@@ -161,12 +163,18 @@ func _physics_process(dt: float) -> void:
 	if note: _look = 0.2
 	for p in get_tree().get_nodes_in_group("pet"):
 		if lifts.has(p) or p.get("puppet") == true: continue
-		var at := to_local(p.global_position); if not about(at) or not VIEW.came_in(self, p): continue      # (somebody who's tumbled in off the mountain isn't carried into the city)
-		if at.y < too_low(at.z):
+		var at := to_local(p.global_position); if not _mine(p, at): continue
+		if _sunk(at):
 			if not p.fainted and not p.frozen and not p.has_meta("dolphin_ride"): fetch(p)
 		elif note and p.is_on_floor() and _steady(p): _safe[p] = at
 	for p in lifts.keys(): _carry(p, dt)
 	for p in _safe.keys(): if not is_instance_valid(p): _safe.erase(p)
+
+
+## Who it's there for, how deep is too deep, and what it's made of (hollow_cloud.gd has other answers). Somebody who's tumbled in off the mountain isn't carried into the city.
+func _mine(p: Node3D, at: Vector3) -> bool: return about(at) and VIEW.came_in(self, p)
+func _sunk(at: Vector3) -> bool: return at.y < too_low(at.z)
+func _dress() -> Material: return _paint(0.02)
 
 
 ## Is there ground all round them? Then that's somewhere to bring them back to.
@@ -178,8 +186,8 @@ func _steady(p: Node3D) -> bool:
 
 
 func fetch(p: Node3D) -> void:
-	var to: Vector3 = _safe.get(p, Vector3(2.44, -5.77, -42.0)); var from := to_local(p.global_position); if p.get("rig") and p.rig: p.rig.stop_now()
-	var skin := MeshInstance3D.new(); skin.name = "Fetching"; skin.mesh = _mesh("pad_2"); skin.material_override = _paint(0.02); skin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; skin.scale = Vector3.ONE * 0.3; skin.layers = VIEW.MASK; add_child(skin)
+	var to: Vector3 = _safe.get(p, first); var from := to_local(p.global_position); if p.get("rig") and p.rig: p.rig.stop_now()
+	var skin := MeshInstance3D.new(); skin.name = "Fetching"; skin.mesh = _mesh("pad_2"); skin.material_override = _dress(); skin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; skin.scale = Vector3.ONE * 0.3; skin.layers = seen; add_child(skin)
 	var fall := clampf(p.velocity.y, -26.0, 0.0); p.set_meta("dolphin_ride", self); p.frozen = true; p.velocity = Vector3.ZERO; var out := (from - to) * Vector3(1, 0, 1); if out.length() < 2.0: out = (from - Vector3(0, 0, -44)) * Vector3(1, 0, 1)
 	lifts[p] = {"skin": skin, "from": from, "to": to, "fall": fall, "t": 0.0, "out": out.normalized() * clampf(out.length(), 3.0, 9.0), "deep": from}
 	var sfx := _sfx(); if sfx: sfx.play("whoosh", p.global_position, -6.0, 0.8); sfx.play_stream(SYNTH.marimba(196.0), p.global_position, -3.0, 1.0, "SFX", 40.0, 6.0)

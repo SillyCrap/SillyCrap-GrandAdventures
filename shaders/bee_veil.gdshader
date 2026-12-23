@@ -12,5 +12,5 @@ void fragment() {
 	if (!camera_inside_honey_city(CAMERA_POSITION_WORLD)) discard;
 	float up = at.y - city_origin.y; float drift = texture(billow, UV * vec2(5.0, 1.3) + vec2(TIME * 0.0011, 0.0)).r - 0.5;
 	vec3 d = normalize(at - CAMERA_POSITION_WORLD); ALBEDO = paint(bee_air(vec3(d.x, d.y * 0.5, d.z)));
-	ALPHA = mix(0.72, 0.42, smoothstep(-14.0, 40.0, up + drift * 34.0)) * (1.0 - smoothstep(66.0, 92.0, up + drift * 20.0));
+	ALPHA = mix(0.46, 0.05, smoothstep(-22.0, 20.0, up + drift * 14.0)) * (1.0 - smoothstep(66.0, 92.0, up + drift * 20.0)) * (1.0 - exp(-pow(distance(at, CAMERA_POSITION_WORLD) / 62.0, 2.0)));
 }

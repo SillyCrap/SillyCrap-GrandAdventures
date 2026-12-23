@@ -30,11 +30,11 @@ func campaign() -> void:
 	assert(gate and not gate.has_node("RoyalAscent"))
 	game.story.beaten=true
 	for i in 30:
-		if gate.has_node("RoyalAscent/GrandBeeLatis/HoneycliffMassif"):
+		if gate.has_node("RoyalAscent/GrandBeeLatis/InsideTheBowl"):
 			break
 		await process_frame
 	var city:=gate.get_node("RoyalAscent/GrandBeeLatis") as Node3D
-	var massif:=city.get_node("HoneycliffMassif") as Node3D
+	var massif:=city.get_node("InsideTheBowl") as Node3D
 	var wrap:=city.get_node("HoneyCloudWrap") as MeshInstance3D
 	assert(not city.has_node("HoneyDomeSquare"))
 	assert(game.player(1) and game.player(2) and wrap and massif)
@@ -71,21 +71,28 @@ func campaign() -> void:
 	p1.cam.sync_bee_latis_view()
 	assert(p1.cam.cam.get_cull_mask_value(BEE_VIEW.LAYER))
 	for node: GeometryInstance3D in city.find_children("*","GeometryInstance3D",true,false):
-		assert(node.layers==BEE_VIEW.MASK,"You can see it from outside: "+str(node.get_path()))
+		assert(node.layers==(BEE_VIEW.CLIFFS if massif.is_ancestor_of(node) else BEE_VIEW.MASK),"You can see it from outside: "+str(node.get_path()))
+	# And whoever isn't in sees a ring of cold peaks with cloud in it, never the warm side of them.
+	var bowl:=game.level.find_child("BeeBowl",true,false) as Node3D
+	var bank:=game.level.find_child("HollowCloud",true,false) as Node3D
+	assert(bowl and bank and bank.has_node("GoldenTip") and bowl.global_transform.is_equal_approx(city.global_transform))
+	for node: GeometryInstance3D in bank.find_children("*","GeometryInstance3D",true,false):
+		assert(node.layers==BEE_VIEW.OUTSIDE)
+	assert(p1.cam.cam.get_cull_mask_value(BEE_VIEW.CLIFFS_LAYER) and not p1.cam.cam.get_cull_mask_value(BEE_VIEW.OUTSIDE_LAYER))
+	p1.pet.global_position=bowl.to_global(Vector3(100.,70.,-99.))
+	p1.cam.sync_bee_latis_view()
+	assert(not p1.cam.cam.get_cull_mask_value(BEE_VIEW.CLIFFS_LAYER) and p1.cam.cam.get_cull_mask_value(BEE_VIEW.OUTSIDE_LAYER))
 	p1.pet.global_position=saved_a
 	p2.pet.global_position=saved_b
 	assert(massif.find_children("*","CollisionObject3D",true,false).is_empty())
-	var card:=massif.get_node("Photographed high crown") as MeshInstance3D
-	var body:=massif.get_node("Solid-looking sculpted cave-rim rock") as MeshInstance3D
-	var tex: Texture2D=card.material_override.get_shader_parameter(&"crown_photo")
-	assert(tex.get_width()==4096 and body.mesh.get_aabb().size.z>20.)
-	assert(card.material_override.get_shader_parameter(&"city_origin").is_equal_approx(city.global_position))
+	assert(massif.has_node("FirstQueen") and massif.find_children("*","MeshInstance3D",true,false).size()>20)
+	assert(city.get_node("CliffHoney").get_child_count()>=15,"The springs in the cliffs have run dry.")
 	await physics_frame
 	var floor_start:=city.to_global(Vector3(0,.37,-.34))
 	var floor:=city.get_world_3d().direct_space_state.intersect_ray(
 		PhysicsRayQueryParameters3D.create(floor_start,floor_start-Vector3.UP*1.0))
 	assert(not floor.is_empty(),"Missing the original threshold deck.")
-	print("HONEYCLIFF CAMPAIGN PASS: two seats, existing unlock and approach, only actual entering seat gets the vista, 4K photo plus real depth; no physical dome")
+	print("HONEYCLIFF CAMPAIGN PASS: two seats, existing unlock and approach, only the seat that came in gets the city, the queen and the honey; everybody else sees peaks, cloud and a golden tip")
 	game.queue_free()
 	await process_frame
 
@@ -110,7 +117,7 @@ func view_check(out: String) -> void:
 	road.process_mode=Node.PROCESS_MODE_DISABLED
 	art.add_child(road)
 	var city:=road.get_node("GrandBeeLatis") as Node3D
-	var mountain: Node3D=city.get_node("HoneycliffMassif")
+	var mountain: Node3D=city.get_node("InsideTheBowl")
 	var wrap: MeshInstance3D=city.get_node("HoneyCloudWrap")
 	var eyes: Array[Vector3]=[ORIGIN,Vector3(.0,2.,.45),Vector3(90,4.,-6.),Vector3(0,42.,-18.),Vector3(.0,2.0,-5.1),Vector3(9.0,2.7,3.0),ORIGIN]
 	var shots:Array[SubViewport]=[]
@@ -123,6 +130,7 @@ func view_check(out: String) -> void:
 		cam.fov=55.
 		cam.far=140.
 		cam.set_cull_mask_value(BEE_VIEW.LAYER,i!=6)
+		cam.set_cull_mask_value(BEE_VIEW.CLIFFS_LAYER,i not in [2,3,6])
 		view.add_child(cam)
 		cam.look_at_from_position(eyes[i],TURN_TARGET if i in [0,4,6] else Vector3(1.5,5,-18))
 		cam.make_current()
