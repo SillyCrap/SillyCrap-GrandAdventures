@@ -110,3 +110,5 @@ Refined carved-walnut lacquer, recessed gold/jade joinery and etched corner orna
 
 ## Subtle moving background glow (Dec 23)
 The owner's requested slight glowing swirl is a broad feathered, slow radius-dependent curved color veil behind the existing compass/contour projection, using current regional rim hues. Alpha is exactly the previous value; hero projection, controls and layout unchanged. No new setting or screen sampling. Native GL 14/14 (mean additional max channel 1.72–2.08/255, peak 6–8; temporal 1.37–1.64/255 over 2.5s), scoped graphics/Extras/FrameLife 33/19/13 pass. Repro `tools/qa/make_fieldbook_swirl_scope.py`. No release.
+
+Owner follow-up: initial slight glow was too faint to see. Two visible, soft regional curling ribbons now counter-rotate in exposed side flanks; the center stays quiet under the card. GL 14/14, actual exposed mean +7.33–9.29/255 / peak +19–24, alpha exact previous, hero unchanged, prior 33+19+13 graphics/Extras/FrameLife green. Durable `tools/qa/make_fieldbook_visible_swirl_scope.py`; no full-world/device performance certification or release.
