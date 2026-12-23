@@ -28,7 +28,7 @@ Owner specifically asked for **all characters**, not just the 13 selectable ones
 | Mountain Snail | 47341697 — actual 24-joint original, articulated snail foot and feelers, cave grounded |
 | Queen Bee | 43 weighted joints and original wing/cape/honey shape system; second pass adds actual eyelid closure/reopen with no triangle inversion, native exact Queen live blink + old hover/seat/honey/boss progression passed |
 | Adult rat | 0ff8373f — 27 joints, root-pinned tail repaired, actual crate walking role |
-| Rat kid | 0ff8373f — 27 joints, tail not floor-pinned, actual rope/play role |
+| Rat kid | 0ff8373f — 27 joints; prior tail repair and four-arm ±25° local/world strain all <1.6×, actual rope/play role |
 | Walter NPC regular | Verified first pass — 24 joints; native regular face, named NPC speech and independent playable controls; retained original clips. |
 | Walter mini | 0a310433 — 13-joint compact proxy and full-detail close-rescue helpers; 10/10 route/contact tests rerun with the updated 24-joint source. |
 | Harness yak | b261dbeb — harness no longer follows tail; four fitted fetlocks |
@@ -53,3 +53,5 @@ All 32 known live authored source forms now have meaningful native-tested first 
 - PirateCatDocks close-role check: actual 15-joint Seraphic freight and 28-joint captain now keep their authored clips alive under the local dock clock, instead of static departure/one-shot idle. Scoped native 14/14, exact crew signal, local sleep/resume, reserved line and nonboardable Part II ship preserved. See the [role audit](live-role-inventory.md).
 
 - Further source refinements: [Medusa serpent jaws and Super Slug shoulder](roster-rig-readiness.md#medusa-snake-jaws-and-super-slug-shoulder--independent-secondthird-source-refinements-dec-23); native targeted pose/skin tests and visual comparisons passed. Fine cloth, extreme opposite bends, additional role and physical device checks remain open.
+
+- Rat child localized shoulder/forearm correction: all four native stress tests zero high-strain edges, 16/16 source and 19/19 actual NPC role checks. See rig ledger; remaining extreme hips/tail/jaw/torso separate.
