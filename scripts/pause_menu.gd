@@ -4,6 +4,9 @@ class_name PauseMenu
 const ADVENTURE := preload("res://scripts/pause_adventure.gd")
 const FIELD_BOOK := preload("res://scripts/pause_fieldbook.gd")
 var fieldbook_projection: ColorRect
+var fieldbook_finish: int = FIELD_BOOK.Finish.FROST
+var fieldbook_finish_clock := 0.0
+var fieldbook_shells: Array[PanelContainer] = []
 var fieldbook_spread: BoxContainer
 var fieldbook_bearer: BoxContainer
 var fieldbook_avatar: SubViewportContainer
@@ -204,6 +207,8 @@ func open(slot := 1, from_title := false, device := -1, from_title_page := "sett
 		return
 	by_slot = slot
 	title_settings = from_title
+	fieldbook_finish_clock = 0.5
+	_update_location_finish()
 	fieldbook_projection.visible=not from_title
 	_title_mascot.set_active(from_title)
 	title_device = device
@@ -785,6 +790,7 @@ func _panel(title: String) -> Control:
 	col.custom_minimum_size = Vector2(420, 0)
 	var shell := PanelContainer.new()
 	shell.add_theme_stylebox_override("panel", ADVENTURE.carved_frame())
+	fieldbook_shells.append(shell)
 	center.add_child(shell)
 	shell.add_child(col)
 	var t := Label.new()
@@ -2275,6 +2281,7 @@ func _chars_page() -> Control:
 	layout.add_theme_constant_override("separation", 7)
 	var carved := PanelContainer.new()
 	carved.add_theme_stylebox_override("panel",FIELD_BOOK.book())
+	fieldbook_shells.append(carved)
 	p.add_child(carved)
 	carved.add_child(layout)
 	var heading := Label.new()
@@ -2607,7 +2614,37 @@ func _show_me() -> void:
 				break
 
 
+## Every seat owns its own journal finish and shader material. Atlas
+## region lookup is read-only and never moves the controller selection.
+func _update_location_finish() -> void:
+	var next: int = FIELD_BOOK.Finish.FROST
+	if not title_settings and main and main.exploration_map:
+		var pl = main.player(by_slot)
+		if pl and is_instance_valid(pl.pet) and pl.pet.is_inside_tree() and not pl.pet.bubble_visit:
+			next = FIELD_BOOK.finish_for_marker(main.exploration_map.decorative_site(by_slot, pl.pet.global_position))
+	_apply_location_finish(next)
+
+
+func _apply_location_finish(next: int) -> void:
+	if next == fieldbook_finish:
+		return
+	fieldbook_finish = next
+	var skin := FIELD_BOOK.book(next)
+	# UiTheme.make returns a fresh Theme for this menu. Never mutate a
+	# shared stylebox or the immutable source texture cached by Fieldbook.
+	root_box.theme.set_stylebox("panel", "PanelContainer", skin)
+	for shell: PanelContainer in fieldbook_shells:
+		if is_instance_valid(shell):
+			shell.add_theme_stylebox_override("panel", skin)
+	(fieldbook_projection.material as ShaderMaterial).set_shader_parameter("finish", next)
+
+
 func _process(dt: float) -> void:
+	if visible:
+		fieldbook_finish_clock -= dt
+		if fieldbook_finish_clock <= 0.0:
+			fieldbook_finish_clock = 0.5
+			_update_location_finish()
 	if visible and page in ["main","inventory","journal","track_quest"]:
 		_adventure_refresh-=dt
 		if _adventure_refresh<=0.0:

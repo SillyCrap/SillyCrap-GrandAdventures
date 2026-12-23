@@ -2,6 +2,7 @@ shader_type canvas_item;
 render_mode unshaded;
 uniform float strength=1.0;
 uniform bool hero_mode=false;
+uniform int finish=0;
 // A faint magical projection: relief contours, inked compass rings and honey
 // motes. No screen texture or viewport sampling, safe in any player rectangle.
 float ring(vec2 p,float r,float w){return 1.0-smoothstep(w,w+0.0015,abs(length(p)-r));}
@@ -48,6 +49,35 @@ void fragment(){
   vec3 teal=vec3(.10,.48,.39)*(c+halo+contour*.13);
   COLOR=vec4(warm+teal,clamp(aura*.42+c*.33+halo+contour*.10+pulse*.16,0.,.8));
  }else{
+  // Slow drifting, six-point frost crystals near the perimeter. This
+  // existing pause-only projection stays behind the journal and its text.
+  vec2 drift=vec2(TIME*.013,-TIME*.023);
+  vec2 snow_grid=(p+drift)*vec2(23.,15.);
+  vec2 snow_id=floor(snow_grid);
+  vec2 snow_cell=fract(snow_grid)-vec2(.5);
+  float snow_seed=hash(snow_id+vec2(41.,17.));
+  vec2 flake_point=snow_cell-(vec2(hash(snow_id+6.),hash(snow_id+8.))-.5)*.43;
+  float flake_radius=length(flake_point);
+  float flake_angle=atan(flake_point.y,flake_point.x)+snow_seed*6.283;
+  float flake_ray=(1.-smoothstep(.009,.045,abs(sin(flake_angle*3.))*flake_radius));
+  float flake_shape=flake_ray*(1.-smoothstep(.06,.125,flake_radius));
+  float flake_twinkle=.58+.42*sin(TIME*.85+snow_seed*17.);
+  float flakes=flake_shape*step(.88,snow_seed)*flake_twinkle*smoothstep(.32,.70,edge);
+  // Every material keeps the same dark presentation and low density.
+  // The regional tint is confined to the edges, outside the reading area.
+  vec3 rim_color=vec3(.12,.32,.40);
+  vec3 mote_color=vec3(.42,.78,1.);
+  if(finish==1){
+   rim_color=vec3(.46,.21,.045);mote_color=vec3(1.,.62,.17);
+   flakes=(1.-smoothstep(.065,.13,length(flake_point*vec2(1.45,.85))))*step(.89,snow_seed)*flake_twinkle*smoothstep(.32,.70,edge);
+  }else if(finish==2){
+   rim_color=vec3(.075,.35,.20);mote_color=vec3(.31,1.,.61);
+   flakes=(1.-smoothstep(.07,.125,abs(flake_point.x)+abs(flake_point.y)*.75))*step(.89,snow_seed)*flake_twinkle*smoothstep(.32,.70,edge);
+  }else if(finish==3){
+   rim_color=vec3(.29,.12,.40);mote_color=vec3(.76,.47,1.);
+   flakes=(1.-smoothstep(.012,.045,abs(flake_point.x+flake_point.y*.65)))*(1.-smoothstep(.055,.13,abs(flake_point.y)))*step(.88,snow_seed)*flake_twinkle*smoothstep(.32,.70,edge);
+  }
+  color+=rim_color*edge*.20+mote_color*flakes*.62;
   COLOR=vec4(color,clamp(strength*(.24+.27*edge),0.,1.));
  }
 }

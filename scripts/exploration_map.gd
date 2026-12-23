@@ -209,6 +209,27 @@ func marker(slot: int) -> String:
 	return String(_markers.get(slot, ""))
 
 
+## Decorative journal material only. Uses the player's already charted
+## region, widening the tiny atlas arrival pins over actual authored
+## interiors. Never discovers, labels or stores a new place.
+func decorative_site(slot: int, at: Vector3) -> String:
+	if not at.is_finite():
+		return ""
+	if _seen.has("haunted_mansion") and _built.has("haunted_mansion"):
+		var estate := preload("res://scripts/scary_mansion_plan.gd")
+		if estate.FOOT.grow(6.).has_point(Vector2(at.x,at.z)) and at.y >= estate.CENTER.y-10. and at.y <= estate.CENTER.y+estate.FLOOR_H*5.:
+			return "haunted_mansion"
+	if _seen.has("bee_cave") and (BeeCavePassage.protects_fall(at) or preload("res://scripts/bee_latis_path.gd").inside(at)):
+		return "bee_cave"
+	if _seen.has("honey_bog") and HoneyBog.vapor_zone(at) > .08:
+		return "honey_bog"
+	if _seen.has("jade_mine") and at.y < -150.:
+		var center := _mine_center(at)
+		if absf(at.y-center.y) < 18. and Vector2(at.x-center.x,at.z-center.z).length() < 16.:
+			return "jade_mine"
+	return marker(slot)
+
+
 func snapshot(slot: int) -> Dictionary:
 	var paper: Array[Dictionary] = []
 	var rumors: Array[Vector2] = []
