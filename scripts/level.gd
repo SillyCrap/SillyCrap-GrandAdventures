@@ -417,6 +417,16 @@ func side_walls(x_left: float, x_right: float, z0: float, z1: float, inner: floa
 
 ## Solid but unseen, corner [a] to corner [b].
 func wall(a: Vector3, b: Vector3) -> void:
+	# (the Queen's hall is deep in the mountain, right through the old edge of the world: whatever would stand in it is left out, the rest goes round)
+	var hall := Valley.QUEEN_CAVE.ROOM; var from := a.max(hall.position); var to := b.min(hall.end)
+	if from.x < to.x and from.y < to.y and from.z < to.z:
+		if a.y < from.y: wall(a, Vector3(b.x, from.y, b.z))
+		if b.y > to.y: wall(Vector3(a.x, to.y, a.z), b)
+		if a.x < from.x: wall(Vector3(a.x, from.y, a.z), Vector3(from.x, to.y, b.z))
+		if b.x > to.x: wall(Vector3(to.x, from.y, a.z), Vector3(b.x, to.y, b.z))
+		if a.z < from.z: wall(Vector3(from.x, from.y, a.z), Vector3(to.x, to.y, from.z))
+		if b.z > to.z: wall(Vector3(from.x, from.y, to.z), Vector3(to.x, to.y, b.z))
+		return
 	var sb := StaticBody3D.new()
 	# Traversal-only wall: keep player collision, but don't treat it like
 	# visible rock in the ferry's aerial camera clearance checks.
@@ -647,12 +657,12 @@ func _far_mountains() -> void:
 
 
 func _add_valley_backdrop() -> void:
-	# This 900m scenery plane has no physics. The continuous Bee Cave ramp
-	# passes through its elevation just beyond the skylight; leave that
-	# buried crossing open instead of drawing a snow sheet through it.
+	# This 900m scenery plane has no physics. The Queen's cave and the royal
+	# road behind it cross its height, deep in the mountain: leave all of that
+	# open instead of drawing a snow sheet through it.
 	const HALF := 450.0
 	const CENTER := Vector3(0., -36.5, -100.)
-	const CAVE_CUT := Rect2(-188.0, -163.0, 16.0, 18.0)
+	const CAVE_CUT := Rect2(-236.0, -290.0, 108.0, 145.0)
 	var gap := CAVE_CUT
 	gap.position -= Vector2(CENTER.x, CENTER.z)
 	var panels: Array[Rect2] = [
@@ -661,14 +671,6 @@ func _add_valley_backdrop() -> void:
 		Rect2(gap.position.x, -HALF, gap.size.x, gap.position.y + HALF),
 		Rect2(gap.position.x, gap.end.y, gap.size.x, HALF - gap.end.y),
 	]
-	# Keep the same UVs on both sides of the second buried crossing.
-	var stair := preload("res://scripts/bee_latis_path.gd").SNOW_CUT
-	stair.position -= Vector2(CENTER.x,CENTER.z)
-	var west: Rect2 = panels.pop_front()
-	panels.append(Rect2(west.position, Vector2(stair.position.x-west.position.x, west.size.y)))
-	panels.append(Rect2(stair.end.x, west.position.y, west.end.x-stair.end.x, west.size.y))
-	panels.append(Rect2(stair.position.x, west.position.y, stair.size.x, stair.position.y-west.position.y))
-	panels.append(Rect2(stair.position.x, stair.end.y, stair.size.x, west.end.y-stair.end.y))
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	surface.set_material(snow_mat)

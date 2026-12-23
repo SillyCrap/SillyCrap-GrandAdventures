@@ -15,7 +15,7 @@ static func there() -> bool: return ResourceLoader.exists(FILE)
 
 ## Puts it up in place of the ground [high] (high_mountain.gd) would make from what's written.
 static func put_up(high) -> void:
-	var it: Resource = high.rock; var n: PackedFloat32Array = it.h; high.fine = n; high.fine_x = roundi((high.X0 - it.from.x) / it.step); high.fine_z = roundi((high.Z0 - it.from.y) / it.step); high.heights.resize(high.w * high.d)
+	var it: Resource = high.rock; it.press(bee_lantis()); var n: PackedFloat32Array = it.h; high.fine = n; high.fine_x = roundi((high.X0 - it.from.x) / it.step); high.fine_z = roundi((high.Z0 - it.from.y) / it.step); high.heights.resize(high.w * high.d)
 	for j in high.d: for i in high.w: high.heights[j * high.w + i] = n[(high.fine_z + j * 2) * it.w + high.fine_x + i * 2]
 	var land: Node3D = it.build(); high.add_child(land); high.set_meta("land", it.land())
 	var body := StaticBody3D.new(); body.name = "RockAroundMine"; body.add_to_group("land"); var m := MeshInstance3D.new(); m.mesh = it.notes.mouths; m.material_override = it.land().skin(); body.add_child(m)
@@ -25,6 +25,14 @@ static func put_up(high) -> void:
 		var under := n.duplicate(); for z in range(high.fine_z + 381, it.d): for x in range(int((-220.0 - it.from.x) / 2.0), int((160.0 - it.from.x) / 2.0) + 1): under[z * it.w + x] = -300.0      # (the town's own land's there)
 		load("res://scripts/land_cover.gd").install(high, under, it.w, it.d, it.from, it.step, 8, 1.6, load("res://scripts/jade_bores.gd").CLEAR)
 	if OS.is_debug_build() and not fits(high): push_error("The high mountain's roads or yards have moved since its rock was sculpted: run tools/land/mountain.sh and commit assets/land/high_mountain.res")
+
+
+## Where you walk in Bee-lantis: [from, to, how far out the rock keeps away]. The city's only there once the bear's been fed, so no survey of the mountain ever sees it.
+static func bee_lantis() -> Array:
+	var way = load("res://scripts/bee_latis_path.gd"); var there := Transform3D(Basis(Vector3.UP, way.YAW), way.ORIGIN) * Transform3D(Basis.IDENTITY, way.point(way.CREST + 4.0)); var out := []
+	for k in 2:
+		var court: Vector3 = way.BALCONIES[k]; out.append([there * (way.PLAZA + Vector3([-10, 10][k], 0, 0)), there * (court - Vector3([-4, 4][k], 0, 0)), 4.5]); out.append([there * (court - Vector3(2, 0, 0)), there * (court + Vector3(2, 0, 0)), 7.5])
+	out.append([there * (way.PLAZA - Vector3(10, 0, 0)), there * (way.PLAZA + Vector3(10, 0, 0)), 6.0]); return out
 
 
 ## Is the bake still about the ground that's written down? (every [skip]th spot of it)

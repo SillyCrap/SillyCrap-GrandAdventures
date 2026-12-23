@@ -3,17 +3,14 @@ class_name Dressing
 ## The world's furniture from the kit packs, set down round the mountain once everything else is built:
 ## market stalls, carts, wells and lantern posts in the towns; cherry trees, bamboo and flowers on the sunny
 ## terraces; the cargo dock's gear at Cloud Dock; a campsite on the way down to Jade Valley; signposts where
-## the roads part; the boxing ring, the champion's belt and the treasure at the bear's summit; and the bee
-## cave's honey stalactites, mushrooms and the Queen Bee's honeycomb throne.
+## the roads part; the boxing ring, the champion's belt and the treasure at the bear's summit.
+## (The Queen Bee's cave has its own things: world/queen_cave.gd.)
 ## Every piece is only put down where it fits: nothing solid where it would stand, and the ground under its
 ## corners near enough level. If a spot's taken it tries a little way round, then gives up (and says so).
 
 var main
 var placed := {}                    # kit name -> how many went down (tests)
 var skipped: Array = []             # [name, where] that found no room (tests, tuning)
-var throne: Node3D
-var bee_decoration: Node3D
-var drips: WaterFx                  # honey dripping off the stalactites (tests)
 
 
 func build(main_) -> Dressing:
@@ -32,9 +29,6 @@ func lay() -> void:
 	_cloud_dock()
 	_trail(lv)
 	_summit()
-	_bee_cave(lv)
-	if bee_decoration:
-		Valley._mark_bee_cave_lighting(bee_decoration)
 	Valley.cave_layers(self)
 
 
@@ -223,39 +217,3 @@ func _summit() -> void:
 			"voice": "rat", "pitch": 1.15, "roam": 2.0, "speed": 0.9})
 	put("treasure_pile", b + Vector3(-5.5, 0, -2.0), 0.3, 3.2, "")
 	preload("res://scripts/bear_summit_dressing.gd").summit(self, b)
-
-
-## The bee cave: honey stalactites hanging from the roof, glowing mushroom clumps, the rope bridge out over the
-## honey lake to the turtle, and the Queen Bee's honeycomb throne on the nest.
-func _bee_cave(lv) -> void:
-	var val = lv.valley if "valley" in lv else null
-	if val == null:
-		return
-	var c: Vector3 = Valley.CAVE
-	bee_decoration = Node3D.new()
-	bee_decoration.name = "BeeCaveDressing"
-	add_child(bee_decoration)
-	drips = WaterFx.dripper(bee_decoration, "honey")
-	for k in 6:
-		var a := TAU * k / 6.0 + 0.3; var r := 17.0 if k % 2 else 11.0
-		var st := Kit.place(bee_decoration, "honey_stalactites", Vector3.ZERO, a, 6.0, "")
-		if st:
-			var bb := _box(st)
-			var anchor := Vector2(cos(a),sin(a))*r
-			var ceiling := Valley.CHAMBER_FORMS.roof_surface(anchor)
-			st.position = c + Vector3(anchor.x, ceiling - bb.size.y + 0.5, anchor.y)
-			placed["honey_stalactites"] = placed.get("honey_stalactites", 0) + 1
-			for j in 3:                                                  # honey gathering at the tips, dropping
-				var tip: Vector3 = st.position + Vector3(randf_range(-1.2, 1.2), 0.25, randf_range(-1.2, 1.2))
-				drips.add_drip(tip, c.y + (0.14 if Vector2(tip.x - c.x, tip.z - c.z).length() < 13.0 else 0.02), randf_range(2.5, 5.0))
-	for k in 5:
-		var a := TAU * k / 5.0 + 0.9
-		var mushroom := put("cave_mushrooms", c + Vector3(cos(a) * 22.0, 0, sin(a) * 22.0), a, 3.0, "")
-		if mushroom:
-			mushroom.reparent(bee_decoration)
-	throne = Kit.place(bee_decoration, "honey_throne", val.nest + Vector3(0, -0.4, 0), PI, 2.4, "")
-	if throne:
-		placed["honey_throne"] = 1
-		var comb = val.cave_chamber.get_node_or_null("Comb")
-		if comb:
-			comb.visible = false

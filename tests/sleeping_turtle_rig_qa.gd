@@ -26,16 +26,16 @@ func run()->void:
      safe=false
  if not need(central>1000 and safe,"all measured central shell vertices remain 100% rigid shell weighted"):return
  var platform:=valley.find_child("TurtleStandingSurface",true,false) as StaticBody3D
- if not need(platform!=null and platform.get_child(0).shape is CylinderShape3D,"existing independent standing collider remains"):return
+ if not need(platform!=null and platform.get_child(0).shape is ConcavePolygonShape3D,"existing independent standing collider remains"):return
  var before:=platform.global_transform
- var shape:CollisionShape3D=platform.get_child(0)
- var floor_y:float=shape.global_position.y+shape.shape.height*.5
+ var cave=load("res://scripts/world/queen_cave.gd")
  var heroes := []
  for kind in ["stiffles","larry"]:
   var pet=load("res://scripts/pet.gd").new()
   pet.setup(kind,"p1_");root.add_child(pet)
   pet.set_process(false);pet.set_physics_process(false)
-  pet.global_position=Vector3(platform.global_position.x+(-1.2 if kind=="stiffles" else 1.2),floor_y+.2,platform.global_position.z)
+  var spot:=Vector2(-1.6 if kind=="stiffles" else .4,-4.4)
+  pet.global_position=platform.to_global(Vector3(spot.x,cave.belly(spot.x,spot.y)+.2,spot.y))
   heroes.append(pet)
  for i in 15:
   await physics_frame

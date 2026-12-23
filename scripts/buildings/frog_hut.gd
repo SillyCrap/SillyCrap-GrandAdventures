@@ -583,11 +583,14 @@ static func _stool(s, r) -> void:
 	s.socket("bowl", Vector3(0.17, 0.55, 0.10)); GOODS._blunts(s, Vector3(-0.09, 0.43, -0.10), r)
 
 
-static func _honey(s, big: float) -> void:
-	s.shade(Vector2(big, big), Vector3.ZERO, 0.2); s.turned(PackedVector2Array([Vector2(0.60, 0) * big, Vector2(0.80, 0.12) * big, Vector2(0.95, 0.38) * big, Vector2(1.0, 0.66) * big, Vector2(0.97, 0.94) * big, Vector2(0.84, 1.20) * big, Vector2(0.66, 1.37) * big, Vector2(0.61, 1.45) * big, Vector2(0.67, 1.51) * big, Vector2(0.69, 1.56) * big, Vector2(0.63, 1.60) * big, Vector2(0.55, 1.57) * big, Vector2(0.52, 1.42) * big]), Vector3.ZERO, "jar", 26)
+## [run]: it's run down the outside. (Without: the Queen's have real honey on them, queen_court.gd.)
+const POT := [Vector2(0.60, 0), Vector2(0.80, 0.12), Vector2(0.95, 0.38), Vector2(1.0, 0.66), Vector2(0.97, 0.94), Vector2(0.84, 1.20), Vector2(0.66, 1.37), Vector2(0.61, 1.45), Vector2(0.67, 1.51), Vector2(0.69, 1.56), Vector2(0.63, 1.60), Vector2(0.55, 1.57), Vector2(0.52, 1.42)]
+static func _honey(s, big: float, run := true) -> void:
+	s.shade(Vector2(big, big), Vector3.ZERO, 0.2); s.turned(PackedVector2Array(POT.map(func(q): return q * big)), Vector3.ZERO, "jar", 26)
 	s.prism(14, 0.55 * big, 1.40 * big, 1.46 * big, "syrup"); s.tube(PackedVector3Array([Vector3(0.1, 1.35, 0) * big, Vector3(0.75, 2.4, 0.2) * big]), 0.022, "wood", 6); s.solid(Vector3(1.8 * big, 1.5 * big, 1.8 * big), Vector3(0, 0.75 * big, 0))
+	if not run: return
 	for k in 5:                                                                    # it's run down the outside
-		var a := 0.7 + k * 1.37; var out := dir(a) * big; var end: float = [0.62, 0.98, 0.42, 0.85, 1.05][k]; var line := _smooth(PackedVector3Array([out * 0.56 + Vector3(0, 1.58, 0) * big, out * 0.70 + Vector3(0, 1.57, 0) * big, out * 0.66 + Vector3(0, 1.38, 0) * big, out * 0.90 + Vector3(0, 1.16, 0) * big, out * (1.0 if end < 0.9 else 0.96) + Vector3(0, end, 0) * big]), PackedFloat32Array([0.05 * big, 0.10 * big, 0.085 * big, 0.075 * big, 0.12 * big]), 4); s.tube(line[0], line[1], "syrup", 9); s.turned(PackedVector2Array([Vector2(0, -0.15) * big, Vector2(0.085, -0.10) * big, Vector2(0.12, 0.0) * big, Vector2(0.08, 0.08) * big, Vector2(0, 0.10) * big]), line[0][-1], "syrup", 9)
+		var a := 0.7 + k * 1.37; var out := dir(a) * big; var end: float = [0.62, 0.98, 0.42, 0.85, 1.05][k]; var line := _smooth(PackedVector3Array([out * 0.56 + Vector3(0, 1.58, 0) * big, out * 0.70 + Vector3(0, 1.57, 0) * big, out * 0.66 + Vector3(0, 1.38, 0) * big, out * 0.90 + Vector3(0, 1.16, 0) * big, out * (1.0 if end < 0.9 else 0.96) + Vector3(0, end, 0) * big]), PackedFloat32Array([0.03 * big, 0.065 * big, 0.055 * big, 0.050 * big, 0.085 * big]), 4); s.tube(line[0], line[1], "syrup", 9); s.turned(PackedVector2Array([Vector2(0, -0.11) * big, Vector2(0.060, -0.075) * big, Vector2(0.086, 0.0) * big, Vector2(0.058, 0.06) * big, Vector2(0, 0.08) * big]), line[0][-1], "syrup", 9)
 
 
 ## A frog's hand, whittled out of a stump. Round ends to its fingers. One of them's up.

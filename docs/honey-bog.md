@@ -26,5 +26,5 @@ Getting about: every boardwalk is about a metre over the lake. Whoever falls in 
 Pagoda to the cave walk or the north bank. Stepping stones go from the west island to the pagoda's, and from the teahouse rock over a little island to the cave. The
 checkpoint's by the road in, and another is beside the mouth of the cave.
 
-Tests: `tests/honey_bog_qa.gd` (`part=ways`, `edge`, `cave`, `rest`, `pads`, `banks`), `tests/bog_frogs_qa.gd`, `tests/bee_cave_threshold_qa.gd`.
+Tests: `tests/honey_bog_qa.gd` (`part=ways`, `edge`, `cave`, `rest`, `pads`, `banks`), `tests/bog_frogs_qa.gd`, `tests/queen_cave_qa.gd` (what's past the cave's mouth: [queen-cave.md](queen-cave.md)).
 A picture and what it costs to draw: `tools/qa/honey_bog_view.gd`.

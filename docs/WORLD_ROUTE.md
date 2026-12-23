@@ -63,9 +63,9 @@ Its doors stay shut until then.
 Owner, Dec 22. Both work today, and **both need improving**.
 
 - **Bee-latis** is a secret. Beating the bear finishes the Queen Bee's quest, and that opens the gate at the back of her cave (as it does now;
-  keep that rule). To improve: today the bars just vanish and a sign on them tells you what to do. Make it something you'd never guess was a door:
-  no sign, nothing on the map, then the wax seal melts, honey runs out of the comb and the doors swing, with the Queen there to show you in.
-  The city behind it gets rebuilt from its concept picture with the finished tools: tiers of honeycomb towers above the clouds, honeyfalls, bridges you can walk.
+  keep that rule). **Dec 23:** it's a grand gate now, with its name carved over it (owner: "Make sure the cave has the grand gated entrance to
+  bee-lantis"); nothing says how it opens, and nothing's on the map. The seal bursts and the doors slide open. Still to come: the Queen there to show you in.
+  The city behind it stays a **grand city** (owner, Dec 23) and gets rebuilt from its concept picture with the finished tools: tiers of honeycomb towers above the clouds, honeyfalls, bridges you can walk.
 - **Bubble World** is the silly one: bother the same checkpoint too many times and you're too high on honey to stay on the ground. Only the player who
   did it goes, and lands back where they were. It's the one place you're whisked off to. To improve: the look, the bounce, and more to do in it.
 

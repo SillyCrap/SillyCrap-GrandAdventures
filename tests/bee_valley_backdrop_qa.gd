@@ -1,5 +1,11 @@
 extends SceneTree
 const AREA:=AABB(Vector3(-190.,-51.,-174.),Vector3(20.,29.,43.))
+func middle(z:float)->float:
+	var line:PackedVector3Array=load("res://scripts/bee_cave_passage.gd").centerline()
+	for i in line.size()-1:
+		if z>line[i+1].z:return lerpf(line[i].x,line[i+1].x,clampf((z-line[i].z)/(line[i+1].z-line[i].z),0.,1.))
+	return line[-1].x
+
 func _initialize() -> void:
 	run.call_deferred()
 
@@ -20,7 +26,7 @@ func run() -> void:
 		quit(2)
 		return
 	var edge_faces := backdrop.mesh.get_faces()
-	for from: Vector3 in [Vector3(-220.,-33.,-152.),Vector3(-166.,-33.,-152.),Vector3(-180.,-33.,-168.),Vector3(-180.,-33.,-142.)]:
+	for from: Vector3 in [Vector3(-240.,-33.,-152.),Vector3(-120.,-33.,-152.),Vector3(-180.,-33.,-295.),Vector3(-180.,-33.,-142.)]:
 		var retained := false
 		var start: Vector3 = backdrop.to_local(from)
 		var end: Vector3 = backdrop.to_local(from + Vector3.DOWN*9.)
@@ -61,7 +67,7 @@ func run() -> void:
 	var sampled := 0
 	for mark in 18:
 		var z:float= -134. + float(mark)*-1.6
-		var x:= -181.0 if z>-147.2 else lerpf(-181.0,-178.7,clampf((z+147.2)/-16.,0.,1.))
+		var x:=middle(z)
 		var h:float=ri.floor_at_z(z)
 		var here:=Vector3(x,h,z)
 		pet.global_position=here+Vector3.UP*.12
@@ -74,7 +80,7 @@ func run() -> void:
 		var eye:=cam.global_position
 		var floor_y:float=ri.floor_at_z(z-3.)
 		for shift:float in [-.95,-.48,0.,.48,.95]:
-			var target:=Vector3(x+shift,floor_y+1.25,z-3.)
+			var target:=Vector3(middle(z-3.)+shift,floor_y+1.25,z-3.)
 			trace_line(candidates,map,mark,eye,target,"rig")
 			trace_line(candidates,map,mark,here+Vector3(shift,1.62,0.),target,"eye")
 			sampled += 2

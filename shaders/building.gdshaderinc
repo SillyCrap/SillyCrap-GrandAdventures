@@ -41,6 +41,7 @@ varying vec3 own;
 varying vec3 facing;
 varying flat float kind;
 varying flat float open;
+varying flat float potted;                 // (13: it isn't paint, it's a pot: thrown, and glazed)
 varying flat float dice;
 varying float high;
 varying flat float harm;
@@ -56,6 +57,7 @@ void vertex() {
 	facing = NORMAL;
 	float code = floor(UV2.x + 0.01); kind = mod(code, 32.0);
 	open = fract(UV2.x + 0.01) > 0.3 ? 1.0 : 0.0;
+	potted = step(0.1, mod(fract(UV2.x + 0.01), 0.5));
 	high = UV2.y;
 	dice = COLOR.a;
 	harm = 0.0; sunk = 0.0;
@@ -344,6 +346,13 @@ void fragment() {
 		col = mix(col, vec3(dot(col, vec3(0.33))) * 1.35 + 0.012, (0.10 + 0.32 * worn) * age); relief = crease * 0.020 + fine.r * 0.007 + thread * 0.0010 * near; rough = 0.97;
 	} else if (kind < 13.5) {                                                      // 13 glaze, iron, dark places
 		col = paint * (0.82 + 0.32 * fine.r); rough = 0.36 + 0.3 * broad.r;
+		if (potted > 0.5) {                                                        // stoneware: the potter's fingers in it, glaze that's run and pooled, iron spots, and a bare foot
+			float near = 1.0 - smoothstep(0.004, 0.018, px); float wob = at.y + 0.010 * broad.r; float ring = 0.5 + 0.5 * sin(wob * 150.0 + 7.0 * broad.r + 5.0 * fine.r); float step_ = smoothstep(0.10, 0.95, ring); float run_ = texture(weather, vec2(UV.x * 1.9 + dice, UV.y * 0.22)).a; float cloud = texture(weather, p * 0.9 + dice).r;
+			float pool = clamp(0.16 * (1.0 - step_) * near + 0.90 * smoothstep(0.35, 0.72, run_ * 0.6 + cloud * 0.4), 0.0, 1.0); vec3 thin = mix(paint, vec3(0.36, 0.19, 0.085), 0.55) * 1.25; vec3 thick_ = paint * vec3(0.50, 0.40, 0.34); col = mix(thin, thick_, pool) * (0.84 + 0.30 * fine.r);
+			vec2 g = p * 95.0; vec2 c = floor(g); float d = h2(c); float spot_ = step(0.86, d) * smoothstep(0.30 + 0.12 * fract(d * 9.0), 0.12, length(fract(g) - 0.5 - 0.3 * (vec2(fract(d * 31.0), fract(d * 57.0)) - 0.5))); col = mix(col, vec3(0.045, 0.022, 0.012), spot_ * 0.75 * near);
+			float craze = texture(weather, p * 1.7 + 0.4).b; col *= mix(1.0, 0.80 + 0.20 * craze, 0.6 * near); float bare = smoothstep(0.50, 0.56, 0.5 + (0.055 - own.y + 0.03 * run_) * 6.0); vec3 clay = vec3(0.29, 0.165, 0.095) * (0.75 + 0.5 * fine.r); col = mix(col, clay, bare);
+			relief = 0.0013 * step_ * near + 0.0016 * run_ + 0.0008 * spot_ * near; rough = mix(mix(0.40, 0.20, pool) + 0.16 * cloud, 0.92, bare);
+		}
 	} else if (kind > 25.5) {                                                      // 26 hay: stalk over stalk, every which way
 		float near = 1.0 - smoothstep(0.004, 0.012, px); float top = 0.0; vec3 c = paint * 0.4;
 		for (int i = 0; i < 5; i++) {

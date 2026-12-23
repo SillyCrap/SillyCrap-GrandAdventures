@@ -318,12 +318,28 @@ static func run(points: Array, wide: float, out: Vector3, seed_ := 1, thick := 0
 	return node
 
 
+## A dribble of honey down something: along [line], lying on it ([outs]: which way is off it, at every point), [fat] metres wide, with a drop hanging at its end.
+static func dribble(line: PackedVector3Array, outs: PackedVector3Array, fat: float, seed_ := 1) -> MeshInstance3D:
+	const COLS := 8; var many := line.size(); var far := PackedFloat32Array([0.0]); for i in range(1, many): far.append(far[-1] + line[i].distance_to(line[i - 1]))
+	var long := far[-1]; var rows := maxi(int(long / (fat * 0.22)), 12); var lump := FastNoiseLite.new(); lump.seed = seed_; lump.frequency = 0.5; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var bead := fat * 0.62; var k := 0
+	for j in rows + 1:
+		var s := long * j / rows; while k < many - 2 and far[k + 1] < s: k += 1
+		var t := (s - far[k]) / maxf(far[k + 1] - far[k], 0.0001); var p := line[k].lerp(line[k + 1], t); var out := outs[k].lerp(outs[k + 1], t).normalized(); var side := out.cross(line[k + 1] - line[k]).normalized(); var below := long - s
+		var w := fat * 0.5 * (0.62 + 0.75 * exp(-s / (fat * 0.8)) + 0.35 * lump.get_noise_1d(s / fat * 1.3)) * minf(1.0, s / (fat * 0.12) + 0.25); if below < bead * 2.0: w = maxf(w * smoothstep(0.0, bead * 1.5, below), bead * sqrt(maxf(1.0 - pow((below - bead) / bead, 2.0), 0.0)))
+		var body := lerpf(0.26, 0.62, smoothstep(bead * 3.2, bead * 0.9, below))
+		for i in COLS + 1:
+			var x := 2.0 * i / COLS - 1.0; var up := w * body * pow(maxf(1.0 - x * x, 0.0), 0.55); st.set_uv(Vector2(x * w, s)); st.set_uv2(Vector2(s / long, absf(x))); st.set_color(Color(1, 1, 1, clampf(up / 0.09, 0.04, 1.0))); st.set_normal(out); st.set_tangent(Plane(side, 1.0)); st.add_vertex(p + side * x * w + out * (up + 0.004))
+	for j in rows: for i in COLS: var q := j * (COLS + 1) + i; for v in [q, q + COLS + 1, q + 1, q + 1, q + COLS + 1, q + COLS + 2]: st.add_index(v)
+	st.generate_normals(); var m := MeshInstance3D.new(); m.name = "Dribble"; m.mesh = st.commit(); m.material_override = running(2.2, 0.03, 0.4); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.visibility_range_end = 45.0; return m
+
+
 ## What running honey's painted with. [fat]: how many times thicker it is than COLOR.a says (1 there is 9 cm).
-static func running(fat := 1.0) -> ShaderMaterial:
-	var key := "run %.1f" % fat
+## [backlit]: how much light there is behind it (little, in a cave).
+static func running(fat := 1.0, backlit := 0.07, speed := 7.0) -> ShaderMaterial:
+	var key := "run %.1f %.3f %.1f" % [fat, backlit, speed]
 	if not _paints.has(key):
 		var p := ShaderMaterial.new(); p.shader = load("res://shaders/honey_ooze.gdshader"); _paints[key] = p
-		var how := {"speed": 7.0, "fold": 2.0, "drawn": 0.45, "broad": 2.4, "dense": 1.7 * fat, "backlit": 0.07}; for k in how: p.set_shader_parameter(k, how[k])
+		var how := {"speed": speed, "fold": 2.0 if speed > 1.0 else 0.35, "drawn": 0.45, "broad": 2.4, "dense": 1.7 * fat, "backlit": backlit}; for k in how: p.set_shader_parameter(k, how[k])
 	return _paints[key]
 
 

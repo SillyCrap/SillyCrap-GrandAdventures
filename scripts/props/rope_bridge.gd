@@ -22,7 +22,7 @@ static var _dressed_plank: ArrayMesh
 var bounce := 0.0                   # (tests) how much it's been bounced
 
 
-func build(from: Vector3, to: Vector3, sag_ := 1.0, dressed := false) -> RopeBridge:
+func build(from: Vector3, to: Vector3, sag_ := 1.0, dressed := false, gates := true) -> RopeBridge:      # (gates: the big frames you walk through at either end)
 	name = "RopeBridge"
 	a = from; b = to; sag = sag_
 	var flat := Vector3(b.x - a.x, 0, b.z - a.z)
@@ -102,7 +102,7 @@ func build(from: Vector3, to: Vector3, sag_ := 1.0, dressed := false) -> RopeBri
 			post.position = (end[0] as Vector3) + across * side * (WIDTH * 0.5 + 0.12) + Vector3.UP * 0.75
 			add_child(post)
 	if dressed:
-		_build_trestles(across, length, wood, dark)
+		_build_trestles(across, length, wood, dark, gates)
 	body = StaticBody3D.new()                                            # what you walk on
 	add_child(body)
 	var segs2 := maxi(6, int(length / 1.2))
@@ -123,7 +123,7 @@ func build(from: Vector3, to: Vector3, sag_ := 1.0, dressed := false) -> RopeBri
 
 
 ## Visible reinforcements only; the original baked deck and rail colliders don't move.
-func _build_trestles(across: Vector3, length: float, wood: Material, dark: Material) -> void:
+func _build_trestles(across: Vector3, length: float, wood: Material, dark: Material, gates := true) -> void:
 	var forward := Vector3(b.x - a.x, 0.0, b.z - a.z).normalized()
 	var rope := Mats.fiber_finish(true)
 	var tie := Mats.dark_wood()
@@ -146,6 +146,8 @@ func _build_trestles(across: Vector3, length: float, wood: Material, dark: Mater
 			var p := point(float(k) / panels) + across * edge * float(side) - Vector3.UP * 0.42
 			var q := point(float(k + 1) / panels) + across * edge * float(side) - Vector3.UP * 0.42
 			_bar(p, q, 0.16, 0.15, dark)
+	if not gates:
+		return
 	for end in [0.0, 1.0]:
 		var t: float = end
 		var shore := point(t)

@@ -76,13 +76,13 @@ func captures(out: String) -> void:
 	root.add_child(valley)
 	valley._cavern()
 	var cave: Node3D = valley.cave_chamber
-	var fall := cave.find_child("HoneyOverflowFromLedge_0",true,false) as Node3D
-	var pool := cave.find_child("CaveSideHoney_0",true,false) as MeshInstance3D
-	var anchor: Vector3 = valley.CAVE
-	var aim := fall.position
-	camera.look_at_from_position(Vector3(aim.x,anchor.y+2.8,aim.z).lerp(anchor+Vector3.UP*2.8,.55)+Vector3(1.8,0,0),
-		Vector3(aim.x,anchor.y+2.5,aim.z))
-	await check_motion(out,"Bee Cave - Amber Falls.jpg",pool)
+	var falls := cave.find_children("HoneyDownTheWall*","Node3D",true,false)
+	assert(falls.size()>=8,"honey runs down the Queen's walls in many places")
+	var pool := falls[0].get_child(0) as MeshInstance3D
+	var middle := pool.get_aabb().get_center()
+	var toward: Vector3 = (-middle*Vector3(1,0,1)).normalized()
+	camera.look_at_from_position(cave.to_global(middle+toward*7.0),cave.to_global(middle))
+	await check_motion(out,"Bee Cave - Amber Falls.jpg",pool,"honey_light.gdshaderinc")
 	valley.queue_free()
 	await process_frame
 
@@ -104,10 +104,10 @@ func captures(out: String) -> void:
 	await process_frame
 
 
-func check_motion(out: String, file: String, target: MeshInstance3D) -> void:
+func check_motion(out: String, file: String, target: MeshInstance3D, optics := OPTICS) -> void:
 	assert(target!=null)
 	var mat := target.material_override as ShaderMaterial
-	assert(mat!=null and OPTICS in mat.shader.code)
+	assert(mat!=null and optics in mat.shader.code)
 	await frames()
 	var clean := root.get_texture().get_image()
 	await frames()

@@ -76,6 +76,9 @@ How the rock looks is decided in `tools/land/sculpt_mountain.py` (`horns()` for 
 which trees and rocks grow on it in `scripts/world/mountain_rock.gd` (`ORDER`). To look at it without starting the game:
 `tools/land/sheet.gd -- baked=res://assets/land/high_mountain.res view=...`. Any other land can be kept the same way (`scripts/land/baked_land.gd`).
 
+**A small thing in the way** doesn't need a new bake: `baked.press([[from, to, how far out], ...])` before `build()` cuts the rock back below that line and leaves a cliff round it, in
+a few milliseconds. Bee-lantis is kept clear like this (`bee_lantis()` in `mountain_rock.gd`): it's only there after the bear, so the survey never sees it.
+
 ## Adding to it
 
 ```gdscript

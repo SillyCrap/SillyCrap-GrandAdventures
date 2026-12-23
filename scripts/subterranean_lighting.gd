@@ -3,7 +3,7 @@ extends RefCounted
 ## for weather and split-screen players who are not underground.
 const MINE_FLOOR := 0.066
 const CAVE_FLOOR := 0.078
-const COURT_FLOOR := 0.046
+const COURT_FLOOR := 0.10                          # (the Queen's hall: a hole in the roof, and lanterns. Otherwise it's dark in there)
 const MINE_TINT := Color("#879eac")
 const CAVE_TINT := Color("#aaa09a")
 const DEEP_MINE_CEILING := -151.0

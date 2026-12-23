@@ -64,26 +64,15 @@ const CAVE_R := BeeCavePassage.CHAMBER_R
 const CONTACT_SNOW := preload("res://scripts/contact_snow.gd")
 
 var turtle: Node3D
-var _turtle_ripple: ShaderMaterial
-var _turtle_clock := 0.0
-var _honey_wake_timer := 0.0
-var _queen_pools: Array[MeshInstance3D] = []
 var bog: HoneyBog
 var jade: Node3D                      # world/jade_valley.gd: made["GoldenHall"], land
 var nest := Vector3.ZERO             # where the Queen Bee sits, on the turtle
 var queen_prompt: Label3D
 const ROYAL_PATH := preload("res://scripts/bee_latis_path.gd")
-const QUEEN_COURT := preload("res://scripts/bee_queen_court.gd")
-const CHAMBER_LIGHTS := preload("res://scripts/bee_chamber_lights.gd")
-const CHAMBER_FLOOR := preload("res://scripts/bee_chamber_floor.gd")
-const CHAMBER_HONEY := preload("res://scripts/bee_chamber_honey.gd")
-const CHAMBER_FORMS := preload("res://scripts/bee_chamber_forms.gd")
-const CHAMBER_TEXTILES := preload("res://scripts/bee_chamber_textiles.gd")
-const CHAMBER_TERRACES := preload("res://scripts/bee_chamber_terraces.gd")
+const QUEEN_CAVE := preload("res://scripts/world/queen_cave.gd")
 var cave_entry := Vector3.ZERO
 var mouth_area: Area3D
 var cave_chamber: Node3D
-var cave_passage: BeeCavePassage
 var cave_shelter: CaveShelter
 var _cave_seen_slots := {}
 var visits := 0                      # (tests)
@@ -338,7 +327,6 @@ func build(level) -> Terraces:
 	preload("res://scripts/jade_survey_perch.gd").attach(self, level.terrain)
 	jade = JADE.new().build(level)
 	add_child(jade)
-	_mouth(level.terrain)
 	_cavern()
 	bog = HoneyBog.new().build(level)
 	add_child(bog)
@@ -357,29 +345,20 @@ func _trail_dressing(terrain) -> void:
 
 # ------------------------------------------------------------------ the bee cave
 
-func _mouth(terrain: Terrain) -> void:
-	cave_passage = BeeCavePassage.new().build(terrain, CAVE_LAYER)
-	add_child(cave_passage)
-	var points := BeeCavePassage.centerline()
-	# End the shelter spine at the chamber center (the final node is also its local radius).
-	points.append(CAVE)
-	cave_shelter = CaveShelter.new().setup(points, 4.7, 27.0, CAVE_R + 0.7)
-	add_to_group(CaveShelter.OWNER_GROUP)
-	BeeCaveDaylight.add_to(cave_passage, cave_passage.skylight_ceiling, cave_passage.skylight_surface,
-		cave_passage.skylight_patch, 1 | CAVE_LAYER, BeeCavePassage.SHAFT_R * 0.89, 0.58)
-	# The approach is signed at the timber landing. Keep the skyline clear.
-	# A discovery trigger only; the character walks through the same collision surface.
-	cave_entry = BeeCavePassage.ROUTE[-2]
-	mouth_area = Area3D.new()
-	mouth_area.name = "BeeCaveDiscovery"
-	var cs := CollisionShape3D.new()
-	var bounds := BoxShape3D.new()
-	bounds.size = Vector3(6.2, 4.4, 4.0)
-	cs.shape = bounds
-	mouth_area.add_child(cs)
-	mouth_area.position = cave_entry + Vector3(0, 2.1, -2.3)
-	mouth_area.body_entered.connect(_on_bee_cave_discovered)
-	add_child(mouth_area)
+## The Queen's cave, all of it (world/queen_cave.gd), what covers you in it, who notices you've come, and the sealed gate at the back.
+const CAVE_LAYER := 2
+func _cavern() -> void:
+	cave_chamber = QUEEN_CAVE.build(); add_child(cave_chamber); turtle = cave_chamber.turtle; nest = CAVE + QUEEN_CAVE.nest(); queen_prompt = cave_chamber.prompt
+	var points := BeeCavePassage.centerline(); points.append(CAVE)            # (the shelter's last point is the middle of the hall)
+	cave_shelter = CaveShelter.new().setup(points, 4.7, 27.0, CAVE_R + 6.0); add_to_group(CaveShelter.OWNER_GROUP)
+	cave_entry = BeeCavePassage.ROUTE[-2]; mouth_area = Area3D.new(); mouth_area.name = "BeeCaveDiscovery"; var cs := CollisionShape3D.new(); var bounds := BoxShape3D.new(); bounds.size = Vector3(11.0, 5.0, 4.5); cs.shape = bounds; mouth_area.add_child(cs)
+	mouth_area.position = cave_entry + Vector3(0, 2.2, -1.5); mouth_area.body_entered.connect(_on_bee_cave_discovered); add_child(mouth_area)
+	var gate := preload("res://scripts/bee_latis_gate.gd").new(); gate.name = "GrandBeeLatisGate"; gate.position = ROYAL_PATH.ORIGIN - CAVE; gate.rotation.y = ROYAL_PATH.YAW; cave_chamber.add_child(gate)
+
+
+## How deep in honey somebody down there is, 0..1 (specials.gd: it slows you).
+static func cave_honey(at: Vector3) -> float:
+	return clampf(QUEEN_CAVE.deep(at) * 1.8, 0.0, 1.0) if at.y < CAVE.y + 0.35 and at.y > CAVE.y - 4.0 else 0.0
 
 
 func _on_bee_cave_discovered(body: Node3D) -> void:
@@ -390,268 +369,6 @@ func _on_bee_cave_discovered(body: Node3D) -> void:
 	Narrator.tell(self, "bee_cave", body)
 
 
-func _cavern() -> void:
-	var c := CAVE
-	cave_chamber = Node3D.new()
-	cave_chamber.name = "BeeCavern"
-	add_child(cave_chamber)
-	var floor_ := StaticBody3D.new(); floor_.name = "CaveFloor"; floor_.position = c
-	var fm := MeshInstance3D.new(); var cyl := CylinderMesh.new(); cyl.top_radius = CAVE_R; cyl.bottom_radius = CAVE_R; cyl.height = 1.0
-	var earth := CHAMBER_FLOOR.material()
-	fm.mesh = cyl; fm.material_override = earth; fm.position.y = -0.5; floor_.add_child(fm)   # (warm cave rock: no snow down here)
-	var fcs := CollisionShape3D.new(); var fcy := CylinderShape3D.new(); fcy.radius = CAVE_R; fcy.height = 1.0
-	fcs.shape = fcy; fcs.position.y = -0.5; floor_.add_child(fcs)
-	for k in 16:                                                         # leave the south opening to the tunnel
-		if k == 4:
-			continue
-		var a := TAU * k / 16.0
-		var wcs := CollisionShape3D.new(); var wb := BoxShape3D.new(); wb.size = Vector3(12.5, 30.0, 2.0)
-		wcs.shape = wb; wcs.position = Vector3(cos(a) * (CAVE_R + 0.5), 14.0, sin(a) * (CAVE_R + 0.5)); wcs.rotation.y = -a + PI * 0.5
-		if k == 11:
-			# Keep the solid wall above and beneath the Old Hive threshold.
-			for panel: Vector4 in [Vector4(-4.26,14,3.98,30),Vector4(4.26,14,3.98,30),
-					Vector4(0,3.5,4.56,9),Vector4(0,21.5,4.56,15)]:
-				var flank := CollisionShape3D.new()
-				var block := BoxShape3D.new()
-				block.size = Vector3(panel.z,panel.w,2)
-				flank.shape = block
-				flank.rotation = wcs.rotation
-				flank.position = wcs.position + wcs.basis * Vector3(panel.x,panel.y-14,0)
-				floor_.add_child(flank)
-			wcs.free()
-		else:
-			floor_.add_child(wcs)
-	cave_chamber.add_child(floor_)
-	_cavern_shell(c)
-	_chamber_threshold_rock(c)
-	BeeCaveRockDetails.add_to(cave_chamber, c, CAVE_R + 0.7, CAVE_LAYER, _cave_wall_detail_point)
-	var lake := honey_pool(QUEEN_COURT.RADIUS, 0.46, QUEEN_COURT.LAKE_SEED, true)
-	lake.position = c + Vector3(0, 0.055, 0)
-	CHAMBER_HONEY.set_pool(lake,0,QUEEN_COURT.LAKE_SEED)
-	_queen_pools.append(lake)
-	cave_chamber.add_child(lake)
-	# Reflective side basins carry the scene's honey out to the rock shelves.
-	for key in QUEEN_COURT.SIDE_POOLS.size():
-		var side: Vector3 = QUEEN_COURT.SIDE_POOLS[key]
-		var pond := honey_pool(side.z,0.235,QUEEN_COURT.SIDE_SEED+key)
-		pond.name="CaveSideHoney_%d"%key
-		pond.position = c + Vector3(side.x,0.035,side.y)
-		CHAMBER_HONEY.set_pool(pond,1,QUEEN_COURT.SIDE_SEED+key)
-		_queen_pools.append(pond)
-		cave_chamber.add_child(pond)
-	Liquid.sea(self, func(at: Vector3) -> Array: var deep := cave_honey(at); return ["honey", at.y + deep * 0.35] if deep > 0.1 else [])
-	for k in QUEEN_COURT.SPILLS:
-		var a := CHAMBER_LIGHTS.honey_angle(k)
-		var orient := Vector2(cos(a),sin(a))
-		var art_lip := {0:0,2:1,4:3}
-		var target: Vector3 = CHAMBER_TERRACES.lip(art_lip[k]) if art_lip.has(k) else CHAMBER_LIGHTS.honey_landing(k)
-		var outlet_y := target.y
-		var ledge_top := c+target
-		var feeder_lands := ledge_top + Vector3(orient.x*1.08,0.20,orient.y*1.08)
-		CHAMBER_LIGHTS.install_honey_origin(cave_chamber,c,feeder_lands,k)
-		# A weathered ledge interrupts the falling ribbon like the concept.
-		# Its wax lip is in front of the rock, so the lower ribbon has a source.
-		var ledge_mesh := SphereMesh.new()
-		ledge_mesh.radius=0.50; ledge_mesh.height=0.81
-		ledge_mesh.radial_segments=10; ledge_mesh.rings=4
-		for j in (0 if art_lip.has(k) else 3):
-			var rock := MeshInstance3D.new()
-			rock.mesh=ledge_mesh; rock.material_override=BeeCaveFacade.stone_material()
-			var side := Vector3(-orient.y,0,orient.x)
-			rock.position=ledge_top-Vector3.UP*(0.52+j*1.03)+side*(sin(k*3.16+j*1.63)*0.60) + Vector3(orient.x,0,orient.y)*(0.66+j*0.58)
-			rock.rotation=Vector3(sin(k+j)*0.12,-a+PI*0.5,j*0.065)
-			rock.scale=Vector3(3.62-j*0.45,1.30+j*0.37,2.46+j*0.22)
-			cave_chamber.add_child(rock)
-		var lip := honey_pool(1.54,0.16,53+k)
-		lip.position=ledge_top+Vector3.UP*0.075+Vector3(orient.x*0.28,0,orient.y*0.28)
-		lip.scale=Vector3(0.75,1.0,0.75)
-		CHAMBER_HONEY.set_pool(lip,3,53+k)
-		cave_chamber.add_child(lip)
-		for step in 3:
-			var streak := honey_pool(0.49+float(step)*0.08,0.12,104+k*3+step)
-			streak.position=ledge_top+Vector3(orient.x,0.18,orient.y)*(1.07-float(step)*0.41)
-			CHAMBER_HONEY.set_pool(streak,3,104+k*3+step)
-			cave_chamber.add_child(streak)
-		var drip_top := ledge_top-Vector3(orient.x,0.12,orient.y)*0.84
-		var f := _honey_fall(drip_top,outlet_y-0.09,0.91+float(k%3)*0.18,a)
-		f.name="HoneyOverflowFromLedge_%d"%k
-		cave_chamber.add_child(f)
-		var puddle_at := QUEEN_COURT.spill_at(k)
-		var foot := c + Vector3(puddle_at.x, 0.05, puddle_at.y)
-		var puddle := honey_pool(QUEEN_COURT.SPILL_RADIUS, 0.36, 71 + k)
-		puddle.position = foot - Vector3(0, 0.025, 0)
-		CHAMBER_HONEY.set_pool(puddle,2,71+k)
-		_queen_pools.append(puddle)
-		cave_chamber.add_child(puddle)
-		WaterFx.splash(cave_chamber, foot + Vector3(0, 0.24, 0), 2.4, "honey", Vector3(-cos(a), 0, -sin(a)), k == 0)
-		CHAMBER_HONEY.install_bounce(cave_chamber,foot,a,k)
-	# the turtle, on its back in the middle of the lake, and the nest on its belly
-	var path := "res://assets/models/props/turtle_rigged.glb" if ResourceLoader.exists("res://assets/models/props/turtle_rigged.glb") else "res://assets/models/props/turtle.glb"
-	if ResourceLoader.exists(path):
-		turtle = (load(path) as PackedScene).instantiate()
-		turtle.scale = Vector3(9.0, 7.50, 9.0)
-		turtle.position = c + Vector3(0, -0.75, 0)
-		turtle.rotation.y = PI * 0.25
-		preload("res://scripts/bee_colossus_turtle.gd").apply_to(turtle)
-		cave_chamber.add_child(turtle)
-		QUEEN_COURT.decorate_turtle(turtle)
-		CHAMBER_TEXTILES.decorate_turtle(turtle)
-		_turtle_ripple = CHAMBER_BASIN.add_contact(cave_chamber,c,lake)
-	# The route and standing platform work even if a model has not imported.
-	var tb := StaticBody3D.new(); tb.name = "TurtleStandingSurface"; tb.position = c
-	var tcs := CollisionShape3D.new(); var tcy := CylinderShape3D.new(); tcy.radius = 6.0; tcy.height = QUEEN_COURT.COURT_HEIGHT
-	tcs.shape = tcy; tcs.position.y = QUEEN_COURT.COURT_HEIGHT*0.5; tb.add_child(tcs)
-	cave_chamber.add_child(tb)
-	QUEEN_COURT.build_ramp(cave_chamber,c)
-	nest = c + Vector3(0, QUEEN_COURT.COURT_HEIGHT+0.53, 0)                                        # (on top of the belly: walk right up to her)
-	queen_prompt = QUEEN_COURT.dress(cave_chamber,c,nest)
-	# The concept uses a rough timber crossing, not a courtyard arch. Keep
-	# exit wayfinding along the shore, low enough not to cut across the reveal.
-	var marker := Node3D.new()
-	marker.name="CaveReturnTrailMarker"
-	marker.position=c+Vector3(2.35,0.0,15.84)
-	marker.rotation.y=-0.20
-	cave_chamber.add_child(marker)
-	Architecture._box(marker,Vector3(0.16,1.82,0.16),Vector3(0.0,0.91,0.0),Mats.dark_wood())
-	Architecture._box(marker,Vector3(1.03,0.29,0.10),Vector3(0.15,1.60,0.03),Mats.wood())
-	var way := Label3D.new()
-	way.text = "WAY OUT"
-	way.font_size = 48
-	way.pixel_size = 0.0036
-	way.outline_size = 7
-	way.modulate = Color(1.0,0.87,0.58)
-	way.position = Vector3(0.16,1.60,0.087)
-	marker.add_child(way)
-	_cave_mood(c)
-	CHAMBER_LIGHTS.install(cave_chamber,c)
-	CHAMBER_FLOOR.dress(cave_chamber,c)
-	CHAMBER_TERRACES.dress(cave_chamber,c)
-	CHAMBER_FORMS.dress(cave_chamber,c)
-	CHAMBER_TEXTILES.dress(cave_chamber,c)
-	preload("res://scripts/bee_chamber_rear.gd").dress(cave_chamber,c,QUEEN_COURT.REAR_FORK)
-	var bell_anchors := PackedVector3Array()
-	for mark: Vector2 in CHAMBER_BELLS.MARKS:
-		bell_anchors.append(_roof_vertex(c,int(mark.x),int(mark.y),25,68))
-	CHAMBER_BELLS.new().hang(cave_chamber,bell_anchors)
-	CHAMBER_FEEDERS.dress(cave_chamber,c,lake)
-	_mark_bee_cave_lighting(cave_chamber)
-	var gate := preload("res://scripts/bee_latis_gate.gd").new()
-	gate.name = "GrandBeeLatisGate"
-	gate.position = ROYAL_PATH.ORIGIN
-	gate.rotation.y = ROYAL_PATH.YAW
-	cave_chamber.add_child(gate)
-
-
-## The cave's own light, like the concept: no sun down here (the cave is on its own light layer, CAVE_LAYER,
-## which the sun leaves alone), a warm golden fill, shafts of daylight falling from cracks in the roof with dust
-## turning in them, and a low golden haze over the floor. The honey glows on its own.
-const CAVE_LAYER := 2
-const CHAMBER_BASIN := preload("res://scripts/bee_chamber_basin.gd")
-const CHAMBER_FEEDERS := preload("res://scripts/bee_chamber_feeders.gd")
-const CHAMBER_BELLS := preload("res://scripts/bee_chamber_bells.gd")
-## The turtle's alive (just very relaxed): a slow breath, a gentle rock on its shell.
-func _process(dt: float) -> void:
-	_update_cave_honey_wakes(dt)
-	if turtle == null:
-		return
-	_turtle_clock = fposmod(_turtle_clock + dt, 900.0)
-	# The enormous sleeper breathes roughly every twenty seconds. Only the
-	# artwork moves; the walkable belly, stairs and throne remain stable.
-	var breathe := sin(_turtle_clock * 0.31)
-	turtle.scale = Vector3(9.0 + breathe * 0.15, 7.50 + breathe * 0.16, 9.0 + breathe * 0.12)
-	turtle.position.y = CAVE.y - 0.75 + breathe * 0.11
-	turtle.rotation.z = sin(_turtle_clock * 0.18) * 0.038
-	turtle.rotation.x = sin(_turtle_clock * 0.14) * 0.029
-	if _turtle_ripple:
-		_turtle_ripple.set_shader_parameter("turtle_time", _turtle_clock)
-
-
-static func cave_honey(at: Vector3) -> float:
-	return QUEEN_COURT.mud_factor(at,CAVE)
-
-
-# Use the same sticky-volume checks as movement so the boards never make
-# phantom wake rings. Refresh slowly; the material animates the rings itself.
-func _update_cave_honey_wakes(dt: float) -> void:
-	if _queen_pools.is_empty():
-		return
-	_honey_wake_timer -= dt
-	if _honey_wake_timer > 0.0:
-		return
-	_honey_wake_timer = 0.11
-	var game := get_tree().root.get_node_or_null("Main")
-	if game == null or not game.is_playing():
-		return
-	var swimmers: Array[Vector4] = []
-	for p: Pet in game.all_pets():
-		if p.puppet or p.fainted or p.global_position.y > CAVE.y+0.73:
-			continue
-		var wet := cave_honey(p.global_position)
-		if wet > 0.10:
-			var speed := Vector2(p.velocity.x,p.velocity.z).length()
-			var strength := wet*clampf(speed*0.29,0.08,1.0)
-			swimmers.append(Vector4(p.global_position.x,p.global_position.z,strength,0.0))
-	for pool: MeshInstance3D in _queen_pools:
-		var best := Vector4.ZERO
-		var best_distance := INF
-		for w: Vector4 in swimmers:
-			var d := Vector2(pool.position.x-w.x,pool.position.z-w.y).length_squared()
-			if d < best_distance:
-				best=w
-				best_distance=d
-		pool.set_instance_shader_parameter("wade",best if best_distance < 182.0 else Vector4.ZERO)
-
-
-
-func _cave_mood(c: Vector3) -> void:
-	# Leave the spaces between the practical pools dark. This fill is only
-	# a tiny bounce off the lake, not a light illuminating the entire cavern.
-	var fill := OmniLight3D.new()
-	fill.name = "SoftBasinBounce"
-	fill.light_color = Color(1.0, 0.69, 0.36)
-	fill.light_energy = 0.16
-	fill.omni_range = 19.0
-	fill.omni_attenuation = 1.05
-	fill.position = c + Vector3(0, 8.5, 0)
-	cave_chamber.add_child(fill)
-	var haze := CPUParticles3D.new()
-	haze.name = "LowTransparentAmberHaze"
-	haze.amount = 24
-	haze.lifetime = 10.0
-	haze.preprocess = 7.0
-	haze.randomness = 0.38
-	haze.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
-	haze.emission_ring_radius = 19.0
-	haze.emission_ring_inner_radius = 6.0
-	haze.emission_ring_height = 0.34
-	haze.emission_ring_axis = Vector3.UP
-	haze.direction = Vector3(0.86,0.06,-0.48)
-	haze.spread = 21.0
-	haze.gravity = Vector3(0.012,0.001,-0.006)
-	haze.initial_velocity_min = 0.045
-	haze.initial_velocity_max = 0.16
-	haze.scale_amount_min = 1.7
-	haze.scale_amount_max = 3.5
-	var ramp := Gradient.new()
-	ramp.set_color(0,Color(0.76,0.60,0.40,0.0))
-	ramp.add_point(0.28,Color(0.81,0.64,0.44,0.105))
-	ramp.add_point(0.67,Color(0.68,0.53,0.37,0.058))
-	ramp.set_color(3,Color(0.68,0.53,0.37,0.0))
-	haze.color_ramp = ramp
-	var q := QuadMesh.new()
-	q.size = Vector2(2.65,0.66)
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	mat.albedo_texture = WaterFx._soft_dot()
-	mat.vertex_color_use_as_albedo = true
-	q.material = mat
-	haze.mesh = q
-	haze.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	haze.position = c + Vector3(0, 0.77, 0)
-	cave_chamber.add_child(haze)
-
 ## Put everything of the cave's (all of [node]'s pictures down at cave depth) on the cave's light layer.
 static func cave_layers(node: Node) -> void:
 	for v in node.find_children("*", "VisualInstance3D", true, false):
@@ -660,171 +377,9 @@ static func cave_layers(node: Node) -> void:
 			vi.layers = 1 << (CAVE_LAYER - 1)
 
 
-static func _mark_bee_cave_lighting(node: Node) -> void:
-	if node is Light3D:
-		(node as Light3D).light_cull_mask = CAVE_LAYER | (1 if node.has_meta("lit_characters") else 0)
-	elif node is MeshInstance3D or node is GPUParticles3D or node is CPUParticles3D:
-		(node as VisualInstance3D).layers = CAVE_LAYER
-	for child in node.get_children():
-		_mark_bee_cave_lighting(child)
-
-
-## Interior roof and walls use a concave rock shell with a deliberate southern notch
-## where the continuous tunnel meets the existing turtle chamber.
-func _cavern_shell(center: Vector3) -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_smooth_group(-1)
-	const RINGS := 25
-	const SIDES := 68
-	for ring in RINGS:
-		for side in SIDES:
-			var p := _roof_vertex(center, ring, side, RINGS, SIDES)
-			var q := _roof_vertex(center, ring, side + 1, RINGS, SIDES)
-			var r := _roof_vertex(center, ring + 1, side, RINGS, SIDES)
-			var t := _roof_vertex(center, ring + 1, side + 1, RINGS, SIDES)
-			_emit_cavern_roof(st,p,q,r,center)
-			_emit_cavern_roof(st,q,t,r,center)
-	for side in SIDES:
-		var a := (float(side) + 0.5) * TAU / SIDES
-		var inside_notch := absf(a - PI * 0.5) < 0.17
-		var q := _roof_vertex(center, RINGS, side, RINGS, SIDES)
-		var r := _roof_vertex(center, RINGS, side + 1, RINGS, SIDES)
-		# At the south notch the tunnel is above the chamber floor, not at
-		# its base. Keep the below-tread backing, but no skirt across the tunnel.
-		if inside_notch:
-			q.y=minf(q.y,BeeCavePassage.floor_at_z(q.z)-.30)
-			r.y=minf(r.y,BeeCavePassage.floor_at_z(r.z)-.30)
-		var p := Vector3(q.x,center.y-.38,q.z)
-		var t := Vector3(r.x,center.y-.38,r.z)
-		for v: Vector3 in [p, q, t, q, r, t]:
-			st.set_uv(Vector2(v.x + v.y * 0.36, v.z + v.y * 0.4) * 0.27)
-			st.add_vertex(v)
-	st.generate_normals()
-	var shell := MeshInstance3D.new()
-	shell.name = "CarvedCavernShell"
-	shell.mesh = st.commit()
-	shell.material_override = CHAMBER_FORMS.material()
-	shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
-	cave_chamber.add_child(shell)
-
-
-## The descending tunnel and chamber dome overlap at the south rim.
-## The continuous tunnel already supplies the ceiling in this collar; avoid
-## drawing the back of the independent chamber shell through its passage.
-static func _emit_cavern_roof(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,center:Vector3)->void:
-	if ROYAL_PATH.behind_arch((a+b+c)/3.0):
-		return
-	var bank_z:=center.z+CAVE_R
-	var near:=minf(a.z,minf(b.z,c.z))
-	var far:=maxf(a.z,maxf(b.z,c.z))
-	var low_x:=minf(a.x,minf(b.x,c.x))
-	var high_x:=maxf(a.x,maxf(b.x,c.x))
-	if far>bank_z-6.0 and near<bank_z+2.7 and low_x<center.x+7.2 and high_x>center.x-4.1:
-		var low_y:=minf(a.y,minf(b.y,c.y))
-		var high_y:=maxf(a.y,maxf(b.y,c.y))
-		if high_y>BeeCavePassage.floor_at_z(near)-.16 and low_y<BeeCavePassage.floor_at_z(far)+BeeCavePassage.ROOF_H+.22:
-			return
-	CHAMBER_LIGHTS.cut_roof_triangle(st,[a,b,c],center)
-
-
-## Seal the unused shoulders of the former broad chamber notch. The actual
-## tunnel is only 6.56 m wide; the headroom and physical center stay open.
-func _chamber_threshold_rock(c: Vector3) -> void:
-	var body := StaticBody3D.new()
-	body.name = "ChamberEntranceShoulders"
-	body.position = c
-	cave_chamber.add_child(body)
-	var stone := BeeCaveFacade.stone_material()
-	for side in [-1.0,1.0]:
-		var at := Vector3(7.85*side,2.5,29.6)
-		var cs := CollisionShape3D.new()
-		var form := BoxShape3D.new(); form.size=Vector3(7.7,8.3,3.2)
-		cs.shape=form; cs.position=at
-		body.add_child(cs)
-		for k in 4:
-			var b := SphereMesh.new()
-			b.radius=0.52; b.height=0.84; b.radial_segments=9; b.rings=5
-			var rock := MeshInstance3D.new()
-			rock.mesh=b; rock.material_override=stone
-			rock.position=Vector3((6.6+0.79*k)*side,1.85+k*1.32,29.7+sin(k*1.34)*0.8)
-			rock.scale=Vector3(5.2+k*0.42,5.8,4.4+k*0.53)
-			rock.rotation=Vector3(0.13*sin(k+side),0.36*k,side*-0.14)
-			body.add_child(rock)
-	# The tunnel owns the arch above the lane. The two side shoulders
-	# above remain, without a second decorative stone bridging the corridor.
-
-
-static func _roof_vertex(c: Vector3, ring: int, side: int, rings: int, sides: int) -> Vector3:
-	var t := float(ring) / rings
-	var a := float(side % sides) * TAU / sides
-	var rough := sin(a * 7.0 + t * 8.3) * 0.54 + cos(a * 13.0 - t * 4.0) * 0.31
-	var r := (CAVE_R + 0.7 + rough * t) * t
-	var h := 6.4 + sqrt(maxf(0.0, 1.0 - t * t)) * 14.6 + rough * (0.32 + t * 0.94)
-	var flat := Vector2(cos(a)*r,sin(a)*r)
-	return c+Vector3(flat.x,h+CHAMBER_FORMS.ceiling_delta(flat,t),flat.y)
-
-
-static func _cave_wall_detail_point(a: float, lift: float) -> Vector3:
-	var rough := sin(a * 7.0 + 8.3) * 0.54 + cos(a * 13.0 - 4.0) * 0.31
-	var r := CAVE_R + 0.7 + rough
-	return CAVE + Vector3(cos(a) * r, (6.4 + rough) * lift, sin(a) * r)
-
-
-static func chamber_roof_height(radius: float) -> float:
-	return 6.4 + sqrt(maxf(0.0, 1.0 - pow(radius / (CAVE_R + 0.7), 2.0))) * 14.6
-
-
-static var _beam: ShaderMaterial
-static func _beam_material() -> ShaderMaterial:
-	if _beam:
-		return _beam
-	var sh := Shader.new()
-	sh.code = """
-shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
-void fragment() {
-	float edge = pow(clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 3.0);  // brightest down the middle, soft at the sides
-	float along = smoothstep(0.0, 0.35, UV.y) * smoothstep(1.0, 0.55, UV.y);
-	ALBEDO = vec3(1.0, 0.72, 0.32) * edge * along * 0.045;
-}
-"""
-	_beam = ShaderMaterial.new(); _beam.shader = sh
-	return _beam
-
-
-## Honey running down the cave wall: a broad sheet and a few thinner strands either side, each sliding at its
-## own pace (their own time offset), drippy at the edges; and drops letting go off the lip, plopping below.
-var honey_drips: WaterFx
-func _honey_fall(at: Vector3, h: float, w: float, a: float) -> Node3D:
-	var root := Node3D.new(); root.position = at; root.rotation.y = atan2(-cos(a), -sin(a))   # (facing the middle)
-	var rng := RandomNumberGenerator.new(); rng.seed = int(a * 1000.0)
-	var strands := [[w*0.32,0.0,1.0,0.41]]
-	var tails := rng.randi_range(1,4)
-	for j in tails:
-		var sgn := -1.0 if j%2==0 else 1.0
-		strands.append([w*rng.randf_range(0.075,0.18),sgn*w*rng.randf_range(0.31,0.83),
-			rng.randf_range(0.37,0.92),rng.randf_range(0.25,0.54)])
-	for strand in strands:
-		var tube := MeshInstance3D.new(); var cm := CylinderMesh.new()       # a round rope of honey
-		var len: float = h * strand[2]
-		cm.height = len; cm.top_radius = strand[0]; cm.bottom_radius = strand[0]
-		cm.radial_segments = 14; cm.rings = 48; cm.cap_top = false
-		tube.mesh = cm
-		CHAMBER_HONEY.set_stream(tube,len,rng.randf()*12.0,strand[2] < 1.0)
-		tube.position = Vector3(strand[1], -len * 0.5, strand[3])
-		root.add_child(tube)
-	if honey_drips == null:
-		honey_drips = WaterFx.dripper(self, "honey")
-	for k in 3:                                                          # drops off the lip, down onto the floor
-		var lip: Vector3 = at + root.basis * Vector3(rng.randf_range(-w, w), -0.2, 0.6)
-		honey_drips.add_drip(lip, at.y - h + 0.06, rng.randf_range(1.5, 3.5))
-	return root
-
-
 ## Render-only, rounded pools. Connected mounds collect into one irregular
 ## footprint instead of overlapping flat disks. No collision or pickup changes.
-static func honey_pool(radius: float, depth: float, seed_: int, chamber_main := false) -> MeshInstance3D:
+static func honey_pool(radius: float, depth: float, seed_: int) -> MeshInstance3D:
 	const RINGS := 18
 	const SPOKES := 64
 	var rng := RandomNumberGenerator.new()
@@ -842,7 +397,7 @@ static func honey_pool(radius: float, depth: float, seed_: int, chamber_main := 
 		var t := float(ring) / RINGS
 		for spoke in SPOKES:
 			var a := TAU * float(spoke) / SPOKES
-			var edge := CHAMBER_BASIN.outline(a) if chamber_main else 0.91 + 0.07 * sin(3.0 * a + phase) + 0.035 * sin(7.0 * a - phase)
+			var edge := 0.91 + 0.07 * sin(3.0 * a + phase) + 0.035 * sin(7.0 * a - phase)
 			var p := Vector2(cos(a), sin(a)) * t * edge
 			_honey_pool_vertex(st, p, t, radius, depth, clumps)
 	for spoke in SPOKES:
@@ -959,48 +514,3 @@ void fragment() {
 """
 	_goop = ShaderMaterial.new(); _goop.shader = sh
 	return _goop
-
-
-static var _honey := {}
-func _honey_material(falling := false) -> ShaderMaterial:
-	if _honey.has(falling):
-		return _honey[falling]
-	var sh := Shader.new()
-	sh.code = """
-shader_type spatial;
-render_mode cull_disabled;
-uniform bool falling = false;
-instance uniform float shift = 0.0;
-float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
-void fragment() {
-	vec2 uv = UV;
-	float t = falling ? TIME * 0.45 + shift : TIME * 0.05;
-	float n;
-	if (falling) {
-		// thick runs sliding down at their own pace, bulging; the edges drip and wander
-		float run = vn(vec2(uv.x * 6.0, uv.y * 1.5 - t));
-		float bead = pow(vn(vec2(uv.x * 10.0, uv.y * 3.0 - t * 1.6)), 3.0);
-		n = run * 0.6 + bead * 0.8;
-		float wob = vn(vec2(uv.y * 2.5 - t * 1.2, 3.0));
-		ALPHA = smoothstep(0.0, 0.06, uv.x - wob * 0.18) * smoothstep(1.0, 0.94, uv.x + (1.0 - wob) * 0.18)
-			* (1.0 - smoothstep(0.93, 1.0, uv.y) * (1.0 - step(0.6, vn(vec2(uv.x * 14.0, 1.0)))));
-		ALPHA_SCISSOR_THRESHOLD = 0.5;
-	} else {
-		// the lake: a slow swirl, the odd glossy bulge
-		vec2 p = uv * 2.0 - 1.0;
-		float a = atan(p.y, p.x) + length(p) * 2.5 - TIME * 0.08;
-		n = vn(vec2(a * 3.0, length(p) * 8.0 - TIME * 0.1)) * 0.6 + vn(uv * 13.0 + t) * 0.4;
-	}
-	vec3 col = mix(vec3(0.85, 0.48, 0.05), vec3(1.0, 0.82, 0.3), n);
-	ALBEDO = col;
-	EMISSION = col * 0.35;
-	ROUGHNESS = mix(0.18, 0.04, n);
-	SPECULAR = 0.95;
-	RIM = 0.4; RIM_TINT = 0.6;
-}
-"""
-	var m := ShaderMaterial.new(); m.shader = sh; m.set_shader_parameter("falling", falling)
-	_honey[falling] = m
-	return m

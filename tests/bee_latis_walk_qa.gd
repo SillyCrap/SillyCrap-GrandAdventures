@@ -92,7 +92,7 @@ func run() -> void:
 		pet.velocity = Vector3.ZERO
 		pet.forced = {"move":Vector3.ZERO}
 		var row: Array = routes[slot]
-		for s in [0,5,17,25,45,65,88,110,132,153,157,159]:
+		for s in [0,5,17,25,45,65,88,110,128,ROUTE.CREST-1,ROUTE.CREST+3,ROUTE.CREST+5]:
 			row.append(gate.to_global(ROUTE.point(s)+offset))
 		for p: Vector3 in SPAN.ROUTE:
 			row.append(city.to_global(p+offset))

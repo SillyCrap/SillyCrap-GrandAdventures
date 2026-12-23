@@ -1,13 +1,15 @@
 extends RefCounted
 ## Local -Z points out through wall sector 11. The same section drives the
 ## roof relief, the north guard, the mountain collision and the walking grade.
-const ORIGIN := Vector3(-189.95, -50.16, -224.67)
+const ORIGIN := Vector3(-194.94, -50.16, -236.68)      # (the sealed gate, at the back of the Queen's cave)
 const YAW := PI / 8.0
-const START := 18.0
-const CREST := 154.0
+const START := 5.0
+const CREST := 141.0
 const RISE := 68.0
+# In the city's own metres. The mountain's rock is cut back round these (scripts/world/mountain_rock.gd, bee_lantis()).
+const PLAZA := Vector3(0,-5.77,-43.7)
+const BALCONIES := [Vector3(-26,-3.82,-43.7),Vector3(26,-2.22,-43.7)]
 const MOUNTAIN_CUT := Rect2(-231,-305,32,45)
-const SNOW_CUT := Rect2(-215,-274,17,20)
 
 static func local(at: Vector3) -> Vector3:
 	return (at - ORIGIN).rotated(Vector3.UP, -YAW)

@@ -67,7 +67,7 @@ func _run() -> void:
 		"test_two_of_them_have_a_back_and_forth",
 		"test_they_comment_on_whats_around",
 		"test_the_narrator_sets_the_scene_and_larry_answers",
-		"test_the_narrator_notices_where_they_get_to", "test_the_narrator_points_the_way_and_gets_impatient", "test_the_honey_patrol_brock_moo_shu_and_the_wagon", "test_the_kit_packs_furnish_the_mountain", "test_townsfolk_moves_drink_swarm_music_flip_and_weed", "test_feedback_fixes_caves_notes_turtle_and_idle_farts", "test_the_queen_court_walk_conversation_and_honey", "test_lookalikes_differ_and_townsfolk_chat", "test_the_high_mountain_climbs_on_up_to_the_bears_peak", "test_boxing_gloves_come_off_when_the_power_ends", "test_the_adventure_camera_and_walking_by_default", "test_water_splashes_and_honey_drips",
+		"test_the_narrator_notices_where_they_get_to", "test_the_narrator_points_the_way_and_gets_impatient", "test_the_honey_patrol_brock_moo_shu_and_the_wagon", "test_the_kit_packs_furnish_the_mountain", "test_townsfolk_moves_drink_swarm_music_flip_and_weed", "test_feedback_fixes_caves_notes_turtle_and_idle_farts", "test_lookalikes_differ_and_townsfolk_chat", "test_the_high_mountain_climbs_on_up_to_the_bears_peak", "test_boxing_gloves_come_off_when_the_power_ends", "test_the_adventure_camera_and_walking_by_default", "test_water_splashes_and_honey_drips",
 		"test_the_birds_flock_and_one_bonks_into_something",
 		"test_things_sound_like_what_they_are",
 		"test_everyone_lives_here_at_the_right_size",
@@ -161,7 +161,7 @@ func _run() -> void:
 
 var current := ""
 const POWER_TESTS := ["test_a_power_up_gives_the_anime_cut_in", "test_townsfolk_grab_power_ups_and_start_fights"]
-const FOLK_TESTS := ["test_the_queen_court_walk_conversation_and_honey", "test_everyone_lives_here_at_the_right_size", "test_odd_jobs_for_gold", "test_the_rockfall_and_stiffles_secret_shrine", "test_lantern_pass_and_the_monastery", "test_the_honey_bog_its_boardwalks_and_frogs", "test_townsfolk_moves_drink_swarm_music_flip_and_weed", "test_lookalikes_differ_and_townsfolk_chat", "test_the_honey_patrol_brock_moo_shu_and_the_wagon", "test_carl_only_has_eyes_for_stiffles_and_larry",
+const FOLK_TESTS := ["test_everyone_lives_here_at_the_right_size", "test_odd_jobs_for_gold", "test_the_rockfall_and_stiffles_secret_shrine", "test_lantern_pass_and_the_monastery", "test_the_honey_bog_its_boardwalks_and_frogs", "test_townsfolk_moves_drink_swarm_music_flip_and_weed", "test_lookalikes_differ_and_townsfolk_chat", "test_the_honey_patrol_brock_moo_shu_and_the_wagon", "test_carl_only_has_eyes_for_stiffles_and_larry",
 	"test_cheeks_sends_the_chicks_and_belton_punches_them", "test_alfs_guitar_stops_everyone_to_listen",
 	"test_big_animals_thud_and_you_feel_it", "test_the_rat_kids_skip_and_the_rats_work", "test_the_jump_rope_stays_in_the_turners_hands", "test_the_ram_s_chime_rings_in_the_wind",
 	"test_playing_carl_moves_the_wandering_carl_aside", "test_ralph_flips_you_off_and_laughs", "test_everyone_picks_who_they_play", "test_walter_tries_to_fly_and_belly_flops", "test_townsfolk_leave_tracks_in_the_snow",
@@ -1000,9 +1000,9 @@ func test_the_kit_packs_furnish_the_mountain() -> void:
 	var total := 0
 	for k in d.placed:
 		total += d.placed[k]
-	check(total >= 30, "the kit packs' pieces are out round the mountain (%d)" % total)      # (fewer every time a place is rebuilt with things of its own)
+	check(total >= 20, "the kit packs' pieces are out round the mountain (%d)" % total)      # (fewer every time a place is rebuilt with things of its own)
 	for k in ["cherry_tree", "bamboo", "dock_shop", "mooring_posts", "crane_pulley", "tent", "signpost", "boxing_ring",
-			"champ_belt", "treasure_pile", "honey_stalactites", "cave_mushrooms", "honey_throne"]:
+			"champ_belt", "treasure_pile"]:
 		check(d.placed.get(k, 0) > 0, "%s is in the world" % k)
 	check(d.skipped.size() <= 5, "and nearly everything found room (skipped: %s)" % [d.skipped])
 	check(load("res://scripts/world/lantern_land.gd").land().bridges.size() >= 4, "the river's crossed by bridges")
@@ -1015,13 +1015,10 @@ func test_water_splashes_and_honey_drips() -> void:
 	check(not sp.is_empty() and sp[0].has_node("Droplets") and sp[0].has_node("Mist"), "each waterfall lands in a splash: spray, foam, mist")
 	var falls: Array = load("res://scripts/world/lantern_land.gd").land().rivers[0].falls
 	check(falls.size() >= 3, "the river goes over its falls (%d)" % falls.size())
-	var cave_splashes: Array = lv.valley.find_children("*", "Node3D", true, false).filter(func(n): return n.has_node("Droplets") and "kind" in n and n.kind == "honey")
-	check(cave_splashes.size() >= 5, "the honey falls land in slow honey splashes (%d)" % cave_splashes.size())
-	var d = main.dressing.drips
-	check(d != null and d.drips.size() >= 10, "honey gathers on the stalactites")
-	var before: int = d.plops + lv.valley.honey_drips.plops
-	await frames(60 * 6)
-	check(d.plops + lv.valley.honey_drips.plops > before, "and drips off, plopping into the honey below")
+	var runs: Array = lv.valley.cave_chamber.find_children("HoneyDownTheWall*", "", true, false)
+	check(runs.size() >= 5, "honey runs down the walls of the Queen's cave (%d)" % runs.size())
+	var drips: Array = lv.valley.cave_chamber.find_children("Drips*", "MultiMeshInstance3D", true, false)
+	check(not drips.is_empty() and drips[0].multimesh.instance_count >= 10, "and drips off the roof into the lake")
 	check(main.sun.light_cull_mask & (1 << (lv.valley.CAVE_LAYER - 1)) == 0, "no sunshine in the bee cave: its own warm light")
 	var p := 0
 	for k in lv.terrain.extras:
@@ -1174,11 +1171,10 @@ func test_lookalikes_differ_and_townsfolk_chat() -> void:
 func test_feedback_fixes_caves_notes_turtle_and_idle_farts() -> void:
 	# no snow falling in a cave
 	var v = lv.valley
-	put(s, v.CAVE + Vector3(0, 0.8, 20)); await frames(100)
+	put(s, v.CAVE + Vector3(-24, 0.8, 3)); await frames(100)
 	check(not main.players[0].cam.flakes.emitting, "no snow falling inside the bee cave")
-	# the turtle: a stair up its side, the Queen Bee within reach on top
-	check(v.cave_chamber.has_node("QueenCourtSpiral") and v.nest.y - v.CAVE.y < 8.0, "a walkable spiral up to the Queen Bee")
-	put(s, v.nest + Vector3(1.5, 0.5, 0)); await frames(30)
+	# the turtle: you can stand on him with the Queen Bee (tests/queen_cave_qa.gd walks there)
+	put(s, v.CAVE + Vector3(-1.2, 8.8, -5.2)); await frames(30)
 	check(s.global_position.y > v.CAVE.y + 6.0, "and you can stand up there with her (y %.1f)" % (s.global_position.y - v.CAVE.y))
 	# notes about something happening: only for players near it
 	put(s, Vector3(0, 0.8, 30)); await frames(5)
@@ -1193,59 +1189,6 @@ func test_feedback_fixes_caves_notes_turtle_and_idle_farts() -> void:
 	check(s.idle_farts > 0, "stand about too long and Stiffles farts")
 	await frames(60 * 2)
 	check(l.whiffs > 0, "and Larry, close by, gets a whiff")
-
-
-func test_the_queen_court_walk_conversation_and_honey() -> void:
-	park(l)
-	var center: Vector3 = lv.valley.CAVE
-	var court = load("res://scripts/bee_queen_court.gd")
-	var specials = load("res://scripts/specials.gd")
-	var points: Array = []
-	for at: Vector3 in court.spiral():
-		points.append(center + at)
-	put(s, center + Vector3(0,0.21,16.1))
-	await frames(8)
-	s.forced = {"interact": true}
-	await frames(12)
-	check(main.quests.queen_turns == 0, "cannot start the Queen's conversation from the lower bank")
-	# Fork off the main deck, cross both back spans and return without jumps.
-	var lookout: Array = []
-	for at: Vector3 in [Vector3(4.42,7.33,-8.75), Vector3(3.22,7.31,-11.305),
-			Vector3(2.02,7.92,-13.86), Vector3(1.0,7.92,-15.66),
-			Vector3(-1.04,7.95,-16.42), Vector3(-3.76,7.665,-17.925),
-			Vector3(-6.48,8.34,-19.43), Vector3(-8.95,8.34,-20.67)]:
-		lookout.append(center + at)
-	var fork := points.find(lookout[0])
-	check(fork >= 0, "walkway includes the rear lookout turn")
-	if fork >= 0:
-		check(await walk_bee_tunnel(s, points.slice(0,fork+1)), "walk to the split behind the turtle")
-		check(await walk_bee_tunnel(s,lookout),"cross both rear spans to the old hive lookout")
-		lookout.reverse()
-		check(await walk_bee_tunnel(s,lookout),"return from the lookout to the Queen's walk")
-		# Continue from the fork. Keep the full original points for departure.
-	var aboard := await walk_bee_tunnel(s,points.slice(fork+1) if fork >= 0 else points)
-	check(aboard, "walk the entire continuous ramp, no jumps or teleport")
-	if not aboard:
-		return
-	var meet := center + Vector3(0.0, court.COURT_HEIGHT, -1.38)
-	check(await walk_bee_tunnel(s, [meet]), "walk into the Queen's speaking range")
-	s.forced = {"interact": true}
-	await frames(20)
-	var qb = main.folk.by_name["Queen Bee"]
-	check(main.quests.queen_turns == 1 and "bear" in qb.speech.text.to_lower(), "Interact starts the Queen's own dialogue")
-	await frames(42)
-	s.forced = {"interact": true}
-	await frames(20)
-	check(main.quests.queen_turns == 2 and "map" in qb.speech.text.to_lower(), "next press reveals the map clue")
-	points.reverse()
-	check(await walk_bee_tunnel(s, points), "same walking route returns to the bank")
-	var dry := float(specials.effect(s)[0])
-	put(s,center+Vector3(-4.1,0.10,8.8))
-	await frames(5)
-	var honey := float(specials.effect(s)[0])
-	check(dry > 0.97 and honey < 0.57, "deep honey slows a dry-speed pet; boards and bank do not")
-	check(await walk_bee_tunnel(s,[center+Vector3(-4.1,0.06,14.55)]), "can wade back onto the bank")
-	check(specials.effect(s)[0] > 0.97, "dry ground restores normal speed")
 
 
 func test_townsfolk_moves_drink_swarm_music_flip_and_weed() -> void:
@@ -3141,22 +3084,13 @@ func test_down_the_west_pass_to_jade_valley_and_the_bee_cave() -> void:
 	check(wind.shelter_at(s.global_position) < 0.10, "normal exposed weather at the cave mouth")
 	var path: Array = route.ROUTE.duplicate()
 	check(await walk_bee_tunnel(s, path), "walk continuously from Honey Bog into the queen's cavern")
-	check(v.visits >= 1 and s.global_position.y < -53, "real cavern discovery and supported floor")
+	check(v.visits >= 1 and s.global_position.y < -48, "real cavern discovery and supported floor")
 	check(wind.shelter_at(s.global_position) > 0.85 and wind.shelter_at(l.global_position) < 0.10,
 		"local shelter leaves the player who is outdoors unaffected")
 	var cave_view = main.player(1).cam.cam
 	var outdoor_view = main.player(2).cam.cam
 	check(cave_view.environment != null and outdoor_view.environment == null,
 		"only the cave player's view is shaded")
-	if is_instance_valid(v.turtle):
-		var before: Vector3 = v.turtle.position
-		var movement := 0.0
-		# Sample long enough to catch a slow breath even near its crest.
-		for i in 330:
-			await physics_frame
-			movement = maxf(movement, v.turtle.position.distance_to(before))
-		check(movement > 0.015 and movement <= 0.23 and v._turtle_ripple != null,
-			"the turtle breathes slowly within its original clearance and the honey has a wake")
 	path.reverse()
 	path.append(open_air)
 	check(await walk_bee_tunnel(s, path), "walk back out the same tunnel without a jump or fade")

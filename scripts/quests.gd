@@ -25,9 +25,9 @@ const JOBS := {
 const QUEEN_LINES := [
 	"Finally! The bear raided my stores. Look what he left me: one sleepy turtle and a very sticky floor.",
 	"If you're following him, piece together the torn map. It opens the way to his den at the summit.",
-	"Bring honey when you find him. A full bear is a sleepy bear. And stay on the boards on your way out!",
+	"Bring honey when you find him. A full bear is a sleepy bear. And mind the turtle on your way out: he's had a lot.",
 ]
-const QUEEN_RETURN := "Still sticky down here, I know. The way out is across the boardwalk, past the lanterns."
+const QUEEN_RETURN := "Still sticky down here, I know. The way out is over the long bridge, past the lamps."
 
 var main
 var state := {}                      # job -> "" (not taken), "on", "done"
@@ -174,8 +174,8 @@ func _queen_conversation() -> void:
 		if not is_instance_valid(p) or p.puppet or p.fainted or not p.controlled:
 			continue
 		var delta := p.global_position - queen.global_position
-		var on_court := p.global_position.y >= Valley.CAVE.y + Valley.QUEEN_COURT.COURT_HEIGHT - 0.31
-		if not on_court or Vector2(delta.x,delta.z).length() > 3.25 or absf(delta.y) > 2.1:
+		var on_court := p.global_position.y >= Valley.CAVE.y + Valley.QUEEN_CAVE.COURT_HEIGHT
+		if not on_court or Vector2(delta.x,delta.z).length() > 4.0 or absf(delta.y) > 2.1:
 			continue
 		var label_hint := "B" if pl.device >= 0 or DisplayServer.is_touchscreen_available() else "G"
 		if pl.slot != 1 and pl.device < 0 and not DisplayServer.is_touchscreen_available():

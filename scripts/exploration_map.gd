@@ -78,7 +78,7 @@ func register_landmarks(level: Node3D) -> void:
 	for row in [
 		["granny_ram","GrannyRamCharmLane", Vector3(0,0,.72)],
 		["gomez_stop","GomezWarmingStop", Vector3(0,0,.69)],
-		["casey_tavern","CaseysTumbledownTavern", Vector3(-.72,.28,.6)],
+		["casey_tavern","LanternTown/TumbledownTavern/Deck", Vector3(1.0,.30,4.7)],
 		["three_lantern_city","HighMountain/Three Lantern City/Arrival",Vector3.ZERO],
 		["chick_camp","CheeksChickCamp", Vector3(0,0,12.0)],
 		["chasm_settlements","ChasmBellTower", Vector3.ZERO],

@@ -91,7 +91,7 @@ func view_check(out: String) -> void:
 	game.sun.light_color=Color("#ffe3a9")
 	game.sun.light_energy=1.0
 	var road:=load(ROAD).new() as Node3D
-	road.position=-PATH.point(158.0)
+	road.position=-PATH.point(PATH.CREST+4.0)
 	road.process_mode=Node.PROCESS_MODE_DISABLED
 	art.add_child(road)
 	var city:=road.get_node("GrandBeeLatis") as Node3D

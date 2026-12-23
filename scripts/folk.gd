@@ -482,6 +482,8 @@ func _ready() -> void:
 			qb.home = val.nest
 			qb.position = val.nest
 			qb.target = val.nest
+			qb.roam = 0.8                                       # (she stays by her seat, and sits down in it when somebody comes)
+			qb.extra["hover"] = 0.55
 	# Ja-Wu (say "Jaw-Woo"), who looks after the jui jui bushes (with a stick)
 	var grove = main.level.jui if main and main.level and main.level.jui else null
 	if grove:

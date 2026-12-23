@@ -58,6 +58,53 @@ func land():
 	return _land
 
 
+## Cuts a bay out of it, before build(): something stands here that the land wasn't made for. [lows]: [[a, b, out], ...] in the land's own metres. Within [out] of the line a-b
+## the rock stays [under] below it; from there it goes up like a cliff, [steep] metres a metre. What was strewn there goes. Only the cells it touches are made again, so a small
+## cut costs a fraction of a second and the file stays as it is. (A big change wants a new bake.)
+func press(lows: Array, under := 1.7, steep := 2.6) -> void:
+	var all := AABB(lows[0][0], Vector3.ZERO); for l in lows: all = all.expand(l[0]).expand(l[1])
+	var most := 0.0; for l in lows: most = maxf(most, l[2])
+	all = all.grow(most + 14.0); var lid := func(x: float, z: float) -> float:
+		var least := INF
+		for l in lows:
+			var a := Vector2(l[0].x, l[0].z); var b := Vector2(l[1].x, l[1].z); var p := Vector2(x, z); var t: float = 0.0 if a.is_equal_approx(b) else clampf((p - a).dot(b - a) / a.distance_squared_to(b), 0.0, 1.0)
+			var off := maxf(p.distance_to(a.lerp(b, t)) - l[2] - 0.9 * sin(x * 0.61 + z * 0.23) * sin(z * 0.47 - x * 0.19), 0.0); least = minf(least, lerpf(l[0].y, l[1].y, t) - under + off * steep + (1.5 * sin(x * 0.83) * sin(z * 0.71 + 1.0) if off > 1.0 else 0.0))
+		return least
+	var now := h.duplicate(); var hit := Rect2(); var any := false                # (only where the rock's really too high)
+	for j in range(maxi(int((all.position.z - from.y) / step), 0), mini(int((all.end.z - from.y) / step) + 2, d)):
+		for i in range(maxi(int((all.position.x - from.x) / step), 0), mini(int((all.end.x - from.x) / step) + 2, w)):
+			var x := from.x + i * step; var z := from.y + j * step; var top: float = lid.call(x, z); if now[j * w + i] <= top - 0.4: continue
+			now[j * w + i] = minf(now[j * w + i], top); hit = hit.expand(Vector2(x, z)) if any else Rect2(x, z, 0, 0); any = true
+	if not any: return
+	h = now; _land = null; hit = hit.grow(step * 1.5); var out: Array[Array] = []
+	for q in cells:
+		var box: AABB = q[0].get_aabb(); if not hit.intersects(Rect2(box.position.x, box.position.z, box.size.x, box.size.z)): out.append(q); continue
+		out.append([_lower(q[0], lid, hit), _lower(q[1], lid, hit)])
+	cells = out; var left := {}
+	for n in strewn:
+		var some := []
+		for q in strewn[n]:
+			var where: Array = q[2]; var each: int = q[1].size() / where.size(); var stay := PackedInt32Array()
+			for i in where.size(): var at := Vector3(q[1][i * each + 3], q[1][i * each + 7], q[1][i * each + 11]); if not hit.has_point(Vector2(at.x, at.z)) or at.y < lid.call(at.x, at.z) + 0.6: stay.append(i)
+			if stay.size() == where.size(): some.append(q); continue
+			if stay.is_empty(): continue
+			var row := PackedFloat32Array(); var spots := []; for i in stay: row.append_array(q[1].slice(i * each, (i + 1) * each)); spots.append(where[i])
+			some.append([q[0], row, spots])
+		left[n] = some
+	strewn = left
+
+
+static func _lower(m: ArrayMesh, lid: Callable, hit: Rect2) -> ArrayMesh:
+	var a := m.surface_get_arrays(0); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var nor: PackedVector3Array = a[Mesh.ARRAY_NORMAL]; var ink: PackedColorArray = a[Mesh.ARRAY_COLOR]; var any := false
+	for k in v.size():
+		if not hit.has_point(Vector2(v[k].x, v[k].z)): continue
+		var top: float = lid.call(v[k].x, v[k].z); if v[k].y <= top: continue
+		any = true; v[k].y = top; nor[k] = Vector3(lid.call(v[k].x - 0.5, v[k].z) - lid.call(v[k].x + 0.5, v[k].z), 1.0, lid.call(v[k].x, v[k].z - 0.5) - lid.call(v[k].x, v[k].z + 0.5)).normalized()
+		ink[k].b *= smoothstep(0.55, 0.9, nor[k].y); ink[k].a = minf(ink[k].a, 0.2)                    # (snow doesn't stay on a cliff)
+	if not any: return m
+	a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = nor; a[Mesh.ARRAY_COLOR] = ink; var out := ArrayMesh.new(); out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES); return out
+
+
 func build() -> Node3D:
 	var it = land(); var root := Node3D.new(); root.name = "Land"; var body := StaticBody3D.new(); body.name = "Ground"; body.add_to_group("land"); root.add_child(body); var skin: Material = it.skin()
 	for q in cells: SKIN.show(root, body, q, skin, SKIN.CELL * step)
