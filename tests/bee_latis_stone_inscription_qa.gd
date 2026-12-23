@@ -21,7 +21,7 @@ func plaque_ok(plaque:Node3D,layer:int)->bool:
 	if not check(bounds.size.z>.055 and tip-base.mesh.get_aabb().end.z>.045 and back<base.mesh.get_aabb().end.z,"extruded stone lettering touches backing stone and projects enough for shadows"):return false
 	if not check(glyph.material_override is StandardMaterial3D and glyph.material_override.albedo_texture!=null and glyph.material_override.normal_texture!=null and not glyph.material_override.emission_enabled and glyph.material_override.roughness>.85,"textured matte non-glowing stone"):return false
 	if not check(glyph.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_ON and plaque.find_children("*","CollisionObject3D",true,false).is_empty() and plaque.find_children("*","Label3D",true,false).is_empty(),"shadow geometry, no billboard or new collider"):return false
-	if not check(plaque.find_children("*","VisualInstance3D",true,false).all(func(v):return v.layers&~(1<<18)==layer),"correct cave or city visual layer"):return false
+	if not check(plaque.find_children("*","VisualInstance3D",true,false).all(func(v):return v.layers==layer),"correct cave or city visual layer"):return false
 	return true
 
 func run()->void:
@@ -44,7 +44,7 @@ func run()->void:
 	if not check(gate.road!=null and gate._gate_body.collision_layer==0 and plaque.visible,"same story condition unlocks real stair; stone inscription remains"):quit(3);return
 	var city:Node3D=gate.road.get_node("GrandBeeLatis")
 	var city_plaque:Node3D=city.get_node("BeeLantisStoneInscription")
-	if not plaque_ok(city_plaque,1):quit(4);return
+	if not plaque_ok(city_plaque,1<<19):quit(4);return
 	for x:float in [-1.3,-.7,0.,.7,1.3]:
 		for y:float in [.3,.9,1.4,2.0]:
 			var hit:=space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x,y,.0),Vector3(x,y,-3.8),1))

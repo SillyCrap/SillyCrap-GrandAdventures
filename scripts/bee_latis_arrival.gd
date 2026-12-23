@@ -16,7 +16,6 @@ var couriers: Array[Node3D] = []
 var wings: Array = []
 var clock := 0.0
 var glow: DirectionalLight3D
-const LIT := 1 << 18                                    # what the honey light falls on
 var notes := 0
 
 func _ready() -> void:
@@ -68,14 +67,13 @@ func _ready() -> void:
 	add_to_group(BEE_VIEW.GROUP)
 	var massif := preload("res://scripts/bee_latis_massif.gd").new()
 	add_child(massif)
-	for mesh: GeometryInstance3D in massif.find_children("*","GeometryInstance3D",true,false):
-		mesh.layers = BEE_VIEW.MASK
 	var wrap := preload("res://scripts/bee_latis_cloud_wrap.gd").new()
 	wrap.name = "HoneyCloudWrap"
 	wrap.layers = BEE_VIEW.MASK
 	add_child(wrap)
 	add_child(FUN_CLOUDS.new().build(BEE_VIEW.MASK))
 	_own_light()
+	only_from_inside(self)
 
 func _lookout() -> void:
 	_deck(Vector3(0,0,-0.14),Vector2(10,4.38))
@@ -251,7 +249,7 @@ func _wax_bowl_apron(rings: Array[PackedVector3Array]) -> void:
 		_wax_cell(p,.26,.098,75+i*19)
 
 
-## Honey light from the front left, on the city and nothing else, and only while somebody's here: the sun it has is painted (shaders/bee_sky.gdshaderinc).
+## Honey light from the front left, on the city and nothing else: the sun it has is painted (shaders/bee_sky.gdshaderinc).
 func _own_light() -> void:
 	glow = DirectionalLight3D.new()
 	glow.name = "HoneyLight"
@@ -259,13 +257,18 @@ func _own_light() -> void:
 	glow.light_energy = 0.9
 	glow.light_specular = 0.25
 	glow.shadow_enabled = false
-	glow.light_cull_mask = LIT
+	glow.light_cull_mask = BEE_VIEW.MASK
 	glow.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	glow.look_at_from_position(Vector3(-0.66,0.52,0.54),Vector3.ZERO)
 	add_child(glow)
-	for mesh: GeometryInstance3D in find_children("*","GeometryInstance3D",true,false):
-		if mesh.layers & 1:
-			mesh.layers |= LIT
+
+## Nobody sees any of it from outside: it's all on the layer only the cameras of whoever came in by the gate have (bee_latis_view_access.gd).
+## And while nobody's in, it isn't drawn at all: no shadows on the mountain, no lamplight, no work.
+static func only_from_inside(node: Node) -> void:
+	if node is GeometryInstance3D:
+		node.layers = BEE_VIEW.MASK
+	for child in node.get_children():
+		only_from_inside(child)
 
 ## The clouds it stands over, and the ones to bounce about on: scripts/world/fun_clouds.gd.
 func _cloud_sea() -> void:
@@ -318,9 +321,12 @@ func _ring_note(body: Node, index: int, lamp: OmniLight3D) -> void:
 
 func _process(dt: float) -> void:
 	clock = fmod(clock+dt,360.0)
+	var who := get_tree().get_nodes_in_group("pet")
+	var anybody := who.is_empty()
+	for p in who:
+		anybody = BEE_VIEW.came_in(self,p) or anybody
+	visible = anybody
 	if is_instance_valid(glow):
-		var who := get_tree().get_nodes_in_group("pet")
-		glow.visible = who.is_empty() or who.any(func(p): return BEE_VIEW.player_inside(self,p.global_position))
 		var game := get_tree().get_first_node_in_group(GameGraphics.HOST_GROUP)
 		var dusk: float = game.day._last_glass if game != null and game.get("day") != null else 0.0
 		glow.light_energy = lerpf(0.9,0.12,clampf(dusk,0.0,1.0))

@@ -61,6 +61,17 @@ func campaign() -> void:
 	p1.pet.global_position=p2.pet.global_position
 	p1.cam.sync_bee_latis_view()
 	assert(not p1.cam.cam.get_cull_mask_value(BEE_VIEW.LAYER),"Backdrop did not leave the exiting player's screen.")
+	# Being near isn't enough: whoever's climbed round the outside, or tumbles in off the rim, sees nothing of it. Whoever walked in goes on seeing it.
+	p1.pet.global_position=city.to_global(Vector3(-55.,-20.,-70.))
+	p1.cam.sync_bee_latis_view()
+	assert(not p1.cam.cam.get_cull_mask_value(BEE_VIEW.LAYER),"Seen from the rim.")
+	p1.pet.global_position=city.to_global(Vector3(0.,-.67,-13.))
+	p1.cam.sync_bee_latis_view()
+	p1.pet.global_position=city.to_global(Vector3(-55.,-20.,-70.))
+	p1.cam.sync_bee_latis_view()
+	assert(p1.cam.cam.get_cull_mask_value(BEE_VIEW.LAYER))
+	for node: GeometryInstance3D in city.find_children("*","GeometryInstance3D",true,false):
+		assert(node.layers==BEE_VIEW.MASK,"You can see it from outside: "+str(node.get_path()))
 	p1.pet.global_position=saved_a
 	p2.pet.global_position=saved_b
 	assert(massif.find_children("*","CollisionObject3D",true,false).is_empty())

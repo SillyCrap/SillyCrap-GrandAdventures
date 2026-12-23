@@ -6,6 +6,7 @@ const SHAPES := "res://assets/models/clouds/"
 const PAINT := preload("res://shaders/bee_latis_honey_cloud_sea.gdshader")
 const SYNTH := preload("res://scripts/synth.gd")
 const HOW := preload("res://scripts/visual/how_fine.gd")
+const VIEW := preload("res://scripts/bee_latis_view_access.gd")
 const DROP := "res://scripts/props/honey_drop.gd"      # (by name: it knows the whole game, and the picture tools don't)
 const GAP := Vector3(-30, -3.82, -43.7)               # where the west balcony's rail is open
 const HOPS := [[Vector3(-33.7, -3.75, -43.9), 1.9], [Vector3(-38.9, -3.1, -42.4), 1.8], [Vector3(-44.2, -2.4, -43.6), 1.8], [Vector3(-48.0, -1.7, -47.4), 1.75], [Vector3(-49.2, -0.9, -52.7), 1.75]]
@@ -123,13 +124,13 @@ func sprung(c: Cloud, where: Vector3, fast: float) -> void:
 		fed = true
 		for k in 4: get_tree().create_timer(0.16 * k + 0.2).timeout.connect(func(): if sfx: sfx.play_stream(SYNTH.chime(SYNTH.note(523.2, [0, 2, 3, 5][k])), c.global_position, -5.0, 1.0, "SFX", 50.0, 8.0))
 		if get_node_or_null("/root/Game") != null:
-			for k in 5: var d = load(DROP).new(); c.add_child(d.build(Vector3(0, 0.75, 0))); d.pop(Vector3(cos(TAU * k / 5.0), 0, sin(TAU * k / 5.0)) * 2.0)
+			for k in 5: var d = load(DROP).new(); c.add_child(d.build(Vector3(0, 0.75, 0))); d.pop(Vector3(cos(TAU * k / 5.0), 0, sin(TAU * k / 5.0)) * 2.0); for m in d.find_children("*", "GeometryInstance3D", true, false): m.layers = VIEW.MASK
 
 
 func puff(where: Vector3, big: float) -> void:
 	var p := CPUParticles3D.new(); p.one_shot = true; p.explosiveness = 1.0; p.amount = 9; p.lifetime = 0.8; p.mesh = _plainer("heap_2", 80); p.material_override = _paint(0.0); p.direction = Vector3.UP; p.spread = 82.0; p.gravity = Vector3(0, 0.6, 0)
 	p.initial_velocity_min = 1.4 * big; p.initial_velocity_max = 3.0 * big; p.damping_min = 3.0; p.damping_max = 4.0; p.scale_amount_min = 0.14 * big; p.scale_amount_max = 0.32 * big; p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var c := Curve.new(); c.add_point(Vector2(0, 0.6)); c.add_point(Vector2(0.25, 1.0)); c.add_point(Vector2(1, 0.0)); p.scale_amount_curve = c; add_child(p); p.global_position = where; p.emitting = true; p.finished.connect(p.queue_free)
+	var c := Curve.new(); c.add_point(Vector2(0, 0.6)); c.add_point(Vector2(0.25, 1.0)); c.add_point(Vector2(1, 0.0)); p.scale_amount_curve = c; p.layers = VIEW.MASK; add_child(p); p.global_position = where; p.emitting = true; p.finished.connect(p.queue_free)
 
 
 func _process(dt: float) -> void:
@@ -140,7 +141,7 @@ func _process(dt: float) -> void:
 		var on: Array[Vector4] = []; c.heavy = 0.0
 		for p in them:
 			var d: Vector3 = p.global_position - c.global_position; if absf(d.y) > 0.6 or Vector2(d.x, d.z).length() > c.wide * 1.05: continue
-			d = c.global_basis.inverse() * d; c.heavy += 1.5 if p.get("body_h") != null and p.body_h > 1.5 else 1.0
+			p.set_meta(VIEW.CAME_IN, true); d = c.global_basis.inverse() * d; c.heavy += 1.5 if p.get("body_h") != null and p.body_h > 1.5 else 1.0
 			if on.size() < 5: on.append(Vector4(d.x / c.wide, 0.0, d.z / c.wide, 0.17))
 		for k in 5:                                                 # (it comes back up slowly behind them)
 			if c.feet.size() <= k: c.feet.append(Vector4.ZERO)
@@ -160,7 +161,7 @@ func _physics_process(dt: float) -> void:
 	if note: _look = 0.2
 	for p in get_tree().get_nodes_in_group("pet"):
 		if lifts.has(p) or p.get("puppet") == true: continue
-		var at := to_local(p.global_position); if not about(at): continue
+		var at := to_local(p.global_position); if not about(at) or not VIEW.came_in(self, p): continue      # (somebody who's tumbled in off the mountain isn't carried into the city)
 		if at.y < too_low(at.z):
 			if not p.fainted and not p.frozen and not p.has_meta("dolphin_ride"): fetch(p)
 		elif note and p.is_on_floor() and _steady(p): _safe[p] = at
@@ -178,7 +179,7 @@ func _steady(p: Node3D) -> bool:
 
 func fetch(p: Node3D) -> void:
 	var to: Vector3 = _safe.get(p, Vector3(2.44, -5.77, -42.0)); var from := to_local(p.global_position); if p.get("rig") and p.rig: p.rig.stop_now()
-	var skin := MeshInstance3D.new(); skin.name = "Fetching"; skin.mesh = _mesh("pad_2"); skin.material_override = _paint(0.02); skin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; skin.scale = Vector3.ONE * 0.3; add_child(skin)
+	var skin := MeshInstance3D.new(); skin.name = "Fetching"; skin.mesh = _mesh("pad_2"); skin.material_override = _paint(0.02); skin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; skin.scale = Vector3.ONE * 0.3; skin.layers = VIEW.MASK; add_child(skin)
 	var fall := clampf(p.velocity.y, -26.0, 0.0); p.set_meta("dolphin_ride", self); p.frozen = true; p.velocity = Vector3.ZERO; var out := (from - to) * Vector3(1, 0, 1); if out.length() < 2.0: out = (from - Vector3(0, 0, -44)) * Vector3(1, 0, 1)
 	lifts[p] = {"skin": skin, "from": from, "to": to, "fall": fall, "t": 0.0, "out": out.normalized() * clampf(out.length(), 3.0, 9.0), "deep": from}
 	var sfx := _sfx(); if sfx: sfx.play("whoosh", p.global_position, -6.0, 0.8); sfx.play_stream(SYNTH.marimba(196.0), p.global_position, -3.0, 1.0, "SFX", 40.0, 6.0)
