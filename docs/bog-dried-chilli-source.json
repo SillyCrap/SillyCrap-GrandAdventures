@@ -1,0 +1,36 @@
+{
+  "purpose": "Unplaced decorative Honey Bog strand of dried red chillies; 19 distinct tapered pods, six separate named course/cluster nodes, individual woody stems and calyces and a braided tie/mount. No scripts/collision/automatic slots.",
+  "provenance": "All geometry and PBR texture patterns authored for this project from arithmetic and seeded noise. No external scan, photograph, texture library, copyrighted design or third-party asset included. Original game art; distributed under the project terms.",
+  "rebuild": [
+    "Run python maps.py <working_output_folder> (NumPy and Pillow).",
+    "Run blender -b -t 2 --python-exit-code 9 -P make_chillies.py -- <working_output_folder> (Blender 4.3).",
+    "Run Godot 4.8 Compatibility in an isolated minimal project with render.gd -- <GLB> <output_folder>; requires a display."
+  ],
+  "runtime": {
+    "bounds_m_godot": [
+      0.194289,
+      0.748812,
+      0.179697
+    ],
+    "triangles": 39492,
+    "mesh_parts": 7,
+    "clusters": 6,
+    "pods": 19,
+    "materials": 3,
+    "packed_images": 9,
+    "named_mount": "Top_Mount_Loop_Central_Cord_and_Ties",
+    "mount_point_m_godot": [
+      0.005,
+      0.769,
+      -0.006
+    ]
+  },
+  "limits": "Manual decoration only. Use the named top mount pivot instead of the bottom-level scene root. Scoped native three angles and closeup, no in-world attachment or device performance verification. A close-view prop, not suitable for automatic bulk placement.",
+  "sha256": {
+    "dried_chilli_bunch.glb": "fee571b61e4c27c57c1fed3835239b654024e243779d62556de809eb25a68e13",
+    "dried_chilli_bunch_master.blend": "8fc59d86b6e1e6cdbcf00da1ed6941a7e48793100c59071d51aaccf365eb3f1c",
+    "make_chillies.py": "aece7fa1fd43d9746709f09987035b2ad2736bd5bd8c05737a70a8492004501d",
+    "maps.py": "4fd557a9e7d06821cd21daf03b922f06ee49210fcabdd089db5474d64e27f86b",
+    "render.gd": "b0da147a2d13102dd6f843ec0e97c546254408986645e3f1c9feb8f06e344cbd"
+  }
+}
