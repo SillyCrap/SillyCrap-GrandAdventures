@@ -1,7 +1,8 @@
 {
-  "snapshot": "e58037afc04f3658a74d446b72febaa11d795f33",
+  "snapshot": "45c02f29f416173f7a6df66426b9f02ed9d2ce47",
   "candidate_changes": {
-    "assets/models/folk/ram.glb": "197f62d77fdd4b29ac93f59a6d731fec4e88a65f"
+    "assets/models/folk/ram.glb": "197f62d77fdd4b29ac93f59a6d731fec4e88a65f",
+    "assets/models/folk/ralph.glb": "1da717c3c6dbbb4221587673bf325a392f9e6132"
   },
   "definition": "Source-space signed ±25 degree XYZ axis rotation of each existing joint subtree about inverse-bind pivot; unique original indexed edges >0.8% of largest weighted primitive span; high strain >1.6x. No gameplay, cloth collision or anatomical range certification. Static sculpture exempt; procedural actors rely on separate native role tests. Counts summed over all six poses, not unique persistent defects. Do not compare directly to earlier differently scoped tests.",
   "results": {
@@ -2208,12 +2209,12 @@
       }
     },
     "assets/models/folk/ralph.glb": {
-      "sha": "ea71803e1054d3ff46ffd700fb164cdb3309d14b",
+      "sha": "1da717c3c6dbbb4221587673bf325a392f9e6132",
       "status": "screened",
       "weighted_source_span_m": 1,
       "min_edge_m": 0.008,
       "indexed_edges": 14830,
-      "joint_probes": 138,
+      "joint_probes": 144,
       "summed_high_edges": 19,
       "max_ratio": 1.8559855222702026,
       "worst_by_count": [
@@ -2248,6 +2249,12 @@
           "worst_pose": "X:-25"
         },
         {
+          "joint": "0:tongue.base",
+          "peak_ratio": 1.5899759531021118,
+          "summed_high_edges": 0,
+          "worst_pose": "X:-25"
+        },
+        {
           "joint": "0:gesture_finger.L",
           "peak_ratio": 1.5764578580856323,
           "summed_high_edges": 0,
@@ -2258,12 +2265,6 @@
           "peak_ratio": 1.5610980987548828,
           "summed_high_edges": 0,
           "worst_pose": "Z:-25"
-        },
-        {
-          "joint": "0:head",
-          "peak_ratio": 1.5428828001022339,
-          "summed_high_edges": 0,
-          "worst_pose": "Y:+25"
         }
       ],
       "all_joints": {
@@ -2381,6 +2382,11 @@
           "summed_high_edges": 0,
           "peak_ratio": 1,
           "worst_pose": "X:+25"
+        },
+        "0:tongue.base": {
+          "summed_high_edges": 0,
+          "peak_ratio": 1.589976,
+          "worst_pose": "X:-25"
         }
       }
     },
