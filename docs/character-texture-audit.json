@@ -3936,7 +3936,7 @@
       "visual_notes": "Authentic ragged trench coat, hat, pink pupils, whiskers, paws and tail retained. Right cheek/whisker arm authority localized and repaired; remaining jaw/coat geometry remains original."
     },
     "assets/models/folk/rat.glb": {
-      "sha": "f64609be6c00c79501c5e2b3070ad57c8b6857dd",
+      "sha": "471254a902f341fa41c422ee69e5a694b20cb37e",
       "images": [
         {
           "index": 0,
@@ -4051,8 +4051,8 @@
       ],
       "errors": [],
       "notes": [],
-      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
-      "visual_notes": "Original weathered coat, pink tail and paws; inspect mouth/teeth, ears and tail during gesture."
+      "visual": "actual native neutral, authored, independent signed tail, grounded final and formerly intersecting run poses reviewed; original source textures unchanged",
+      "visual_notes": "Authentic weathered jacket, hat, fur, pink tail and paws preserved. Genuine distal pinning removed, restrained tip-only floor and lateral run correction; 291 grounded native pose geometry overlap candidate zero; existing jaw/eye/hip source details unchanged."
     },
     "assets/models/folk/ratkid.glb": {
       "sha": "0f16fb09b3c2b093c670a4bd6e7f59895ed3a0d7",

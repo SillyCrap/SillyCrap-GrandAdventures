@@ -1,0 +1,90 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS both actual source GLTF models load
+PASS all 27 original controls preserved
+PASS all original geometry, normals, winding and UV triangles unchanged
+PASS same single authentic native body material
+PASS all 8,477 triangles retained
+PASS native visible albedo, normals, roughness and all weighted controls normalized
+Raw native weighted 13598 textured 13598 used 27 max norm error 0.00004582107067 stride 4
+PASS actual FacePose old head and jaw articulation preserved
+PASS all native vertex rows correspond by exact geometry/UV
+PASS all eight original authored clips retained
+FRAME act 0.0 high 0.0 -> 0.0 max 1.19244050979614 -> 1.19244050979614
+FRAME act 0.125 high 0.0 -> 0.0 max 1.45726799964905 -> 1.45726799964905
+FRAME act 0.3 high 8.0 -> 8.0 max 2.29551482200623 -> 2.29551482200623
+FRAME act 0.53 high 0.0 -> 0.0 max 1.37422943115234 -> 1.37422943115234
+FRAME act 0.88 high 0.0 -> 0.0 max 1.19244050979614 -> 1.19244050979614
+FRAME act 1.0 high 0.0 -> 0.0 max 1.19244050979614 -> 1.19244050979614
+Actual authored clip act high 8.0 -> 8.0 max 2.29551482200623 -> 2.29551482200623
+Actual authored clip air high 126.0 -> 126.0 max 2.51089119911194 -> 2.51089119911194
+Actual authored clip crouch high 4.0 -> 4.0 max 1.69214379787445 -> 1.69214379787445
+FRAME fidget 0.0 high 0.0 -> 0.0 max 1.00113642215729 -> 1.00113642215729
+FRAME fidget 0.125 high 1.0 -> 1.0 max 1.64600372314453 -> 1.64600372314453
+FRAME fidget 0.3 high 3.0 -> 3.0 max 1.97131264209747 -> 1.97131264209747
+FRAME fidget 0.53 high 0.0 -> 0.0 max 1.12564027309418 -> 1.12564027309418
+FRAME fidget 0.88 high 4.0 -> 4.0 max 2.17634797096252 -> 2.17634797096252
+FRAME fidget 1.0 high 0.0 -> 0.0 max 1.00113642215729 -> 1.00113642215729
+Actual authored clip fidget high 8.0 -> 8.0 max 2.17634797096252 -> 2.17634797096252
+Actual authored clip idle high 0.0 -> 0.0 max 1.41344940662384 -> 1.32083892822266
+FRAME run 0.0 high 0.0 -> 0.0 max 1.21428310871124 -> 1.21428310871124
+FRAME run 0.125 high 4.0 -> 4.0 max 2.00805640220642 -> 2.00805640220642
+FRAME run 0.3 high 79.0 -> 79.0 max 4.26646614074707 -> 4.26646614074707
+FRAME run 0.53 high 0.0 -> 0.0 max 1.3250697851181 -> 1.3250697851181
+FRAME run 0.88 high 45.0 -> 45.0 max 3.17528319358826 -> 3.17528319358826
+FRAME run 1.0 high 0.0 -> 0.0 max 1.21428310871124 -> 1.21428310871124
+Actual authored clip run high 128.0 -> 128.0 max 4.26646614074707 -> 4.26646614074707
+Actual authored clip special high 108.0 -> 108.0 max 2.77782440185547 -> 2.77782440185547
+Actual authored clip walk high 50.0 -> 50.0 max 3.29224109649658 -> 3.29224109649658
+PASS 48 authored native poses preserve every original non-tail-tip transform
+PASS actual full authored motion severe-edge aggregate does not rise
+Actual authored total 432.0 -> 432.0 original native transforms 0.0
+Signed actual local hips high 62.0 -> 0.0 max 1.92774558067322 -> 1.26241111755371
+PASS original signed hips deformation not worsened
+Signed actual local tail high 56.0 -> 7.0 max 1.90698409080505 -> 1.68201613426208
+PASS original signed tail deformation not worsened
+Signed actual local tail.mid high 30.0 -> 0.0 max 1.96493756771088 -> 1.45604276657104
+PASS original signed tail.mid deformation not worsened
+Signed actual local tail.tip high 0.0 -> 0.0 max 1.56669127941132 -> 1.12959349155426
+PASS original signed tail.tip deformation not worsened
+Signed actual local thigh.L high 37.0 -> 37.0 max 2.57561802864075 -> 2.57561802864075
+PASS original signed thigh.L deformation not worsened
+Signed actual local thigh.R high 32.0 -> 32.0 max 2.62608695030212 -> 2.62608695030212
+PASS original signed thigh.R deformation not worsened
+Signed actual local jaw high 31.0 -> 31.0 max 2.16336250305176 -> 2.16336250305176
+PASS original signed jaw deformation not worsened
+Native signed tail hierarchy aggregate 148.0 -> 7.0
+PASS actual signed tail hierarchy severe edges reduced at least 75 percent
+PASS authentic source distal tail root-pinned native vertices identified
+Actual source distal pinned error 14.554067928344 -> 0.00000638173406 native tail rows 74
+PASS native distal tail follows true tail chain, not pinned to actor root
+Authored tail ground act absolute 0.0 -> 0.0 relative foot 0.0 -> 0.0
+Authored tail ground air absolute -0.00625281361863 -> -0.00945502892137 relative foot -0.11207859340357 -> -0.11291282624006
+Authored tail ground crouch absolute -0.04266122728586 -> -0.03275410830975 relative foot -0.02047358825803 -> -0.01056646928191
+Authored tail ground fidget absolute 0.0 -> 0.0 relative foot 0.0 -> 0.0
+Authored tail ground idle absolute -0.03662138432264 -> -0.02514461427927 relative foot -0.03662132743885 -> -0.02514455739547
+Authored tail ground run absolute -0.03337629139423 -> -0.03094006702304 relative foot -0.00699283182621 -> -0.00455660745502
+Authored tail ground special absolute 0.0 -> 0.0 relative foot 0.0 -> 0.0
+Authored tail ground walk absolute -0.03441729396582 -> -0.04776388406754 relative foot 0.0 -> 0.0
+Authored lowest tail vs paw -0.11207859340357 -> -0.11291282624006
+PASS actual native speaking action preserves original mouth, head and jaw transforms
+Native mouth peak 0.32030636832729 exact speech error 0.0
+ADULT_RAT_TAIL_NATIVE 22 passed, 0 failed
+
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+native affected 74 paw rows 367
+Dense reimport idle nominal source -0.05162139981985 corrected -0.04642102122307 relative source -0.05162134293606 corrected -0.04642096433927 max one-sample regression 0.00039758929051 maximum tip change deg 8.02029602191573 body parity 0.0
+Dense reimport crouch nominal source -0.04308957979083 corrected -0.03333674371243 relative source -0.02102106623352 corrected -0.01126823015511 max one-sample regression 0.00057896226645 maximum tip change deg 8.00005336767377 body parity 0.0
+Dense reimport run nominal source -0.0461612418294 corrected -0.03785831108689 relative source -0.05029767891392 corrected -0.04174929996952 max one-sample regression 0.00088653154671 maximum tip change deg 16.1335386675934 body parity 0.0
+DENSE_FLOOR_NATIVE PASS samples 400 max dip regression 0.00088653154671 old body error 0.0 max tip delta 16.1335386675934
+
+source vertices 13598 tail triangles 100 body triangles 2408 distal vertices 156
+TOTAL idle [0, 0] max [0, 0] new distinct sampled pairs 0
+TOTAL crouch [0, 0] max [0, 0] new distinct sampled pairs 0
+run 0.6145833333333334 pair 8 0 tail tris 3 0 body tris 3 0 new pairs 0
+run 0.625 pair 8 0 tail tris 3 0 body tris 3 0 new pairs 0
+run 0.6354166666666666 pair 9 0 tail tris 3 0 body tris 3 0 new pairs 0
+run 0.6458333333333334 pair 5 0 tail tris 2 0 body tris 3 0 new pairs 0
+TOTAL run [30, 0] max [9, 0] new distinct sampled pairs 0
+ADULT_RAT_GROUNDED_OVERLAP_NATIVE PASS 291 sampled poses
