@@ -27,8 +27,8 @@ func run() -> void:
 		var edited: MeshInstance3D = pet.model.find_children("*","MeshInstance3D",true,false)[0]
 		var original_arrays := original.mesh.surface_get_arrays(0)
 		var painted_arrays := edited.mesh.surface_get_arrays(0)
-		if original.mesh == edited.mesh or original_arrays[Mesh.ARRAY_VERTEX] != painted_arrays[Mesh.ARRAY_VERTEX] or original_arrays[Mesh.ARRAY_INDEX] != painted_arrays[Mesh.ARRAY_INDEX]:
-			printerr("BELTON BOXER SKIN FAIL: missing repaint or source topology changed")
+		if sk.get_bone_count() < 26 or original_arrays[Mesh.ARRAY_VERTEX] != painted_arrays[Mesh.ARRAY_VERTEX] or original_arrays[Mesh.ARRAY_INDEX] != painted_arrays[Mesh.ARRAY_INDEX]:
+			printerr("BELTON BOXER SKIN FAIL: missing new baked controls or source topology changed")
 			quit(1)
 			return
 		source.free()

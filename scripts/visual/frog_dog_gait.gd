@@ -65,6 +65,10 @@ static func _bake(source: Animation, skeleton: Skeleton3D, frog: bool, fast: boo
 	var tracks := {}
 	var joints: Array[int] = [torso, head, tail]
 	joints.append_array(arm_bones)
+	var toe_bones: Array[int] = []
+	for side_name in ["L", "R"]:
+		toe_bones.append(probe.find_bone("webbed_toes."+side_name) if frog else -1)
+	joints.append_array(toe_bones)
 	for leg in legs:
 		joints.append_array([leg.x, leg.y, leg.z])
 	for joint in joints:
@@ -108,6 +112,9 @@ static func _bake(source: Animation, skeleton: Skeleton3D, frog: bool, fast: boo
 			foot.z += step + ground_speed * phase if phase <= duty else -step + tangent * swing + (2.0 * step - tangent) * smooth
 			foot.y += pow(sin(PI * swing), 2.0) * ((.131 if fast else .107) if frog else (.110 if fast else .079))
 			_plant(probe, leg, foot)
+			var toe := toe_bones[side]
+			if toe >= 0:
+				_rotate(probe,toe,Vector3.BACK,(1.0 if side==0 else -1.0)*sin(PI*swing)*(.12 if fast else .085))
 			var arm := arm_bones[side]
 			if arm >= 0:
 				_rotate(probe, arm, Vector3.RIGHT, (.16 if frog else .27) * sin(TAU * phase))
