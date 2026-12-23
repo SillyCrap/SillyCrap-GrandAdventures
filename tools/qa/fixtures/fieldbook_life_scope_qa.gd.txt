@@ -1,0 +1,82 @@
+extends SceneTree
+const BOOK:=preload("res://scripts/pause_fieldbook.gd")
+var passed:=0
+var failed:=0
+func _initialize()->void:run.call_deferred()
+func expect(ok:bool,label:String)->void:
+	if ok:passed+=1;print("PASS ",label)
+	else:failed+=1;push_error(label)
+func frames(n:=5)->void:
+	for i in n:await process_frame
+func shot(name_:String)->void:
+	if DisplayServer.get_name()=="headless":return
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png("res://shots/life-"+name_+".png")
+func run()->void:
+	root.content_scale_mode=Window.CONTENT_SCALE_MODE_DISABLED
+	root.size=Vector2i(1280,720)
+	for pair in [["ui_accept",JOY_BUTTON_A],["ui_cancel",JOY_BUTTON_B]]:
+		var e:=InputEventJoypadButton.new();e.device=-1;e.button_index=pair[1];InputMap.action_add_event(pair[0],e)
+	for slot in [1,2]:
+		for action:String in Game.ACTIONS:
+			var key:="p%d_%s"%[slot,action]
+			if not InputMap.has_action(key):InputMap.add_action(key)
+	var host=load("res://scripts/host_scope.gd").new();root.add_child(host)
+	var p1=host.add_player(1,Rect2(0,0,640,720))
+	var p2=host.add_player(2,Rect2(640,0,640,720))
+	var script=load("res://scripts/pause_scope.gd")
+	var one=script.new();root.add_child(one);host.menus[1]=one;one.setup_scope(host,1,p1.area)
+	var two=script.new();root.add_child(two);host.menus[2]=two;two.setup_scope(host,2,p2.area)
+	one._show("settings");two._show("graphics")
+	await frames()
+	var shell1=one.pages.settings.get_meta("flip_card")
+	var shell2=two.pages.graphics.get_meta("flip_card")
+	var life1=shell1.get_node("FrameLife")
+	var life2=shell2.get_node("FrameLife")
+	var hidden=one.pages.graphics.get_meta("flip_card").get_node("FrameLife")
+	expect(life1 is Node2D and not life1 is Control and life1.is_processing() and life2.is_processing() and not hidden.is_processing(),"only visible non-interactive card decorations process")
+	var h_age:float=hidden.age
+	var v_age:float=life1.age
+	await frames(18)
+	expect(life1.age>v_age and hidden.age==h_age,"actual temporal animation advances only visible card")
+	var plain:=PanelContainer.new()
+	var content:=Label.new();content.text="Test card size";plain.add_child(content)
+	root.add_child(plain)
+	var old:=plain.get_combined_minimum_size()
+	BOOK.decorate(plain)
+	await frames()
+	expect(old==plain.get_combined_minimum_size(),"decorator does not contribute any layout minimum")
+	BOOK.decorate(plain)
+	expect(plain.get_child_count()==2,"no duplicate decorations on repeated setup")
+	plain.queue_free()
+	one._apply_location_finish(BOOK.Finish.HONEY);two._apply_location_finish(BOOK.Finish.JADE)
+	await frames(35)
+	expect(life1.finish_provider.call()==BOOK.Finish.HONEY and life2.finish_provider.call()==BOOK.Finish.JADE,"each frame resolves actual regional material independently")
+	var other_clock:float=life2.age
+	var other_focus=two.remembered_focus
+	one.remembered_focus=one.pages.settings.find_child("SettingSlider_music",true,false)
+	await frames()
+	expect(life1.focus_energy>.2 and two.remembered_focus==other_focus and life2.age>other_clock,"selection wakes only the owning frame and neither layout nor other focus")
+	var initial_size:Vector2=shell1.size
+	var initial_rect:Rect2=shell1.get_global_rect()
+	expect(one.remembered_focus is HSlider,"frame animation leaves controller target on actual slider")
+	await shot("honey-jade-a")
+	await frames(105)
+	await shot("honey-jade-b")
+	expect(life1.focus_energy<.08 and shell1.size==initial_size and shell1.get_global_rect()==initial_rect,"brief accent settles while original card layout stays exactly intact")
+	one._apply_location_finish(BOOK.Finish.VIOLET)
+	expect(life1.finish_provider.call()==BOOK.Finish.VIOLET and life2.finish_provider.call()==BOOK.Finish.JADE,"location change affects only that frame")
+	one._navigate_page("graphics")
+	one._advance_page_flip(.09)
+	var next=one.pages.graphics.get_meta("flip_card").get_node("FrameLife")
+	expect(one.page=="graphics" and one.page_flipping and not life1.is_processing() and next.is_processing() and next.finish_provider.call()==BOOK.Finish.VIOLET,"midpoint swaps one animated card, never duplicate decorations")
+	await shot("edge")
+	one._advance_page_flip(.09)
+	expect(not one.page_flipping and one.pages.graphics.scale==Vector2.ONE,"decorations follow the existing 0.18 second turn")
+	two.hide();await frames()
+	expect(not life2.is_processing(),"closed split pane stops decorative processing")
+	one._apply_location_finish(BOOK.Finish.FROST)
+	expect(next.finish_provider.call()==BOOK.Finish.FROST,"default frost remains distinct")
+	await shot("frost")
+	print("FIELDBOOK LIFE QA ",passed," passed / ",failed," failed")
+	quit(0 if failed==0 else 1)

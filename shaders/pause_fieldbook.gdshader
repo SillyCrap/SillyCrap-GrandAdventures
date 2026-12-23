@@ -52,6 +52,9 @@ void fragment(){
   // Slow drifting, six-point frost crystals near the perimeter. This
   // existing pause-only projection stays behind the journal and its text.
   vec2 drift=vec2(TIME*.013,-TIME*.023);
+  if(finish==1) drift=vec2(sin(TIME*.22)*.009,-TIME*.017);
+  else if(finish==2) drift=vec2(-TIME*.011,TIME*.016);
+  else if(finish==3) drift=vec2(TIME*.009+sin(TIME*.18)*.020,cos(TIME*.24)*.018);
   vec2 snow_grid=(p+drift)*vec2(23.,15.);
   vec2 snow_id=floor(snow_grid);
   vec2 snow_cell=fract(snow_grid)-vec2(.5);
@@ -77,7 +80,13 @@ void fragment(){
    rim_color=vec3(.29,.12,.40);mote_color=vec3(.76,.47,1.);
    flakes=(1.-smoothstep(.012,.045,abs(flake_point.x+flake_point.y*.65)))*(1.-smoothstep(.055,.13,abs(flake_point.y)))*step(.88,snow_seed)*flake_twinkle*smoothstep(.32,.70,edge);
   }
-  color+=rim_color*edge*.20+mote_color*flakes*.62;
+  // A slow change of depth across the existing relief, plus the opposite
+  // compass seal's restrained reflected glow. No new screen texture.
+  float breathe=.52+.48*sin(TIME*.27+float(finish)*1.4);
+  float relief=pow(max(0.,sin((p.x*.8+p.y)*15.0-TIME*.34)),8.0)*contour*edge;
+  float echo=pow(max(0.,cos(atan(b.y,b.x)+TIME*.18)),19.0)*ring(b,.214,.0035);
+  color+=rim_color*edge*(.17+.05*breathe)+mote_color*flakes*.62;
+  color+=rim_color*(relief*.12+echo*.29);
   COLOR=vec4(color,clamp(strength*(.24+.27*edge),0.,1.));
  }
 }
