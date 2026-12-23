@@ -255,16 +255,16 @@ func build() -> MountainLevel:
 
 
 func _materials() -> void:
-	var noise := FastNoiseLite.new(); noise.frequency = 0.06
-	noise.fractal_octaves = 3
-	var ramp := Gradient.new()                                       # gentle: weathered stone, not camouflage
-	ramp.set_color(0, Color(0.72, 0.7, 0.72)); ramp.set_color(1, Color(1.0, 0.98, 0.97))
-	var tex := NoiseTexture2D.new(); tex.noise = noise; tex.width = 256; tex.height = 256; tex.seamless = true
-	tex.color_ramp = ramp
 	var painted_rock := Mats.painted("rock")
 	if painted_rock:
 		rock_mat = Mats.snowy(painted_rock, 0.22, 0.75, Color.WHITE, false, 1.0, 1.4, 0.32)
-	else:
+	else:                                                              # (never make a NoiseTexture2D you might not use: it's painted by a thread
+		var noise := FastNoiseLite.new(); noise.frequency = 0.06       #  of its own, and letting go of it while that's going on crashes the game)
+		noise.fractal_octaves = 3
+		var ramp := Gradient.new()                                       # gentle: weathered stone, not camouflage
+		ramp.set_color(0, Color(0.72, 0.7, 0.72)); ramp.set_color(1, Color(1.0, 0.98, 0.97))
+		var tex := NoiseTexture2D.new(); tex.noise = noise; tex.width = 256; tex.height = 256; tex.seamless = true
+		tex.color_ramp = ramp
 		rock_mat = Mats.snowy(tex, 0.25, 0.75, Color(0.62, 0.58, 0.6), false, 1.0, 1.4, 0.32)   # weathered, displaced, snow on the ledges
 	snow_mat = Mats.world_powder_shell()
 	wood_mat = StandardMaterial3D.new()
