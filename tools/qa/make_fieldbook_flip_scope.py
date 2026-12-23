@@ -37,6 +37,17 @@ s=path.read_text().replace("func local_split_menu_mode() -> bool: return true","
 path.write_text(s)
 path=scope/"test_final_scope.gd"
 s=path.read_text()
+# Match actual Game startup: Godot's ui_accept/ui_cancel defaults can lack
+# gamepad A/B in the isolated fixture's tiny autoload.
+mapping = '''\tfor pair in [["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B], ["ui_cancel", JOY_BUTTON_BACK]]:
+\t\tvar has := false
+\t\tfor event in InputMap.action_get_events(pair[0]):
+\t\t\tif event is InputEventJoypadButton and event.button_index == pair[1]:has = true
+\t\tif not has:
+\t\t\tvar jb:=InputEventJoypadButton.new(); jb.device=-1; jb.button_index=pair[1]
+\t\t\tInputMap.action_add_event(pair[0],jb)
+'''
+s=s.replace('\tvar saves:Script=load("res://scripts/save_game.gd")',mapping+'\tvar saves:Script=load("res://scripts/save_game.gd")',1)
 insert='''
 	# Exact transition, ownership, midpoint and cancellation methods.
 	one.title_settings=false
