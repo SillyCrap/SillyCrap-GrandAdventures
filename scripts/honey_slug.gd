@@ -64,7 +64,7 @@ func pose(dt: float,speed: float,flex := 0.,flying := false) -> void:
 		_rotate("forearm.L",Vector3.BACK,-.87*sip+.25*flex)
 		_rotate("hand.L",Vector3.BACK,-.13*sip)
 		_rotate("shoulder.R",Vector3.BACK,.09*flex-.04*float(flying))
-		_rotate("forearm.R",Vector3.BACK,-.18*flex+.015*sin(cycle)*stride)
+		_rotate("forearm.R",Vector3.BACK,-.70*flex+.015*sin(cycle)*stride)
 		_rotate("hand.R",Vector3.RIGHT,.05*flex)
 		for i in 2:
 			var suffix: String=[".L",".R"][i]

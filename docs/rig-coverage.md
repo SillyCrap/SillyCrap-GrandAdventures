@@ -16,7 +16,7 @@ Owner specifically asked for **all characters**, not just the 13 selectable ones
 | Ralph | 9e8159e7 — jaw, visible gesture, wrists and webbed toes; native actual gait/role |
 | Gomez | 0e39ab45 — independent jaw, paws, ears/tail; actual frog/dog movement regression |
 | Chef Whiskers | Verified first source pass — 28 joints, fitted elbow pivots, 8-weight skin, real duplicated player gait/jump/Honey Slap and NPC role |
-| Super Slug | 47341697 — original owner mesh 42 joints; ring, flight/sip, gloves and actual poses; fused other-hand waistband / cape refinement open |
+| Super Slug | Authentic 42-joint source; ring/flight/sip/gloves verified; physically distinct wrist/belt surfaces unpinned, actual 40° flex without waist tearing, native source/pose and live ring passed; extreme shoulder, cloth and fine digits remain open |
 | Badger / Officer Brock | 3de3bcd — real seated control, jaw/ear, wrist and toe-pads; role checks |
 | Bear boss | 3de3bcd — actual paws/foot, jaw and ears; legacy boxing and role checks |
 | Casey NPC base | d306f74a — 25 source joints, hoof/muzzle/tail, legacy 14 binds retained; actual NPC route/rope/drink/fall |
