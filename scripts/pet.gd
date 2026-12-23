@@ -86,6 +86,7 @@ var squash := 0.0
 var squish_t := 0.0
 var bounced := false
 var frozen := false
+var dozing := false                     # asleep, or still in the honey: they stay where they are (stump_morning.gd, honey_arrival.gd)
 var celebrating := false
 var in_air_t := 0.0
 var trail_t := 0.0
@@ -560,6 +561,8 @@ func _fx(name_: String, db := 0.0, pitch := 1.0, bass := 0.0) -> void:
 # ------------------------------------------------------------------ input
 
 func _read_input() -> Dictionary:
+	if dozing:
+		return {"move": Vector3.ZERO, "jump": false, "hold": false, "action": false, "action_held": false, "interact": false}
 	if not forced.is_empty():
 		var f := forced.duplicate()
 		forced.erase("jump"); forced.erase("action"); forced.erase("interact"); forced.erase("signature")      # presses are one-shot; move and hold stay
@@ -1204,6 +1207,7 @@ func _physics_process(dt: float) -> void:
 	var flopped := _walter_from_jump and not was_floor
 	var previous_feet := global_position
 	move_and_slide()
+	_squeeze_past(mv, previous_feet, dt)
 	if was_floor and vy_before <= 0.0 and not gliding_this_step:
 		_step_rise += STEP_UP.over(self, flat_before, col.shape.size.x * 0.5, dt)
 	if _step_rise > 0.0:                                          # (the body's up at once; the picture of them climbs it)
@@ -2112,6 +2116,34 @@ func celebrate() -> void:
 	frozen = true
 
 
+# ------------------------------------------------------------------ squeezing past each other
+
+var _pushing := false                   # they're trying to get somewhere
+var _jam := 0.0                         # how long they've been getting nowhere, with somebody in the way
+var _past := {}                         # who they're squeezing past -> for how much longer
+
+## Two of them side by side in a doorway, or somebody standing in it: nobody gets through. So after a moment they breathe in and go past
+## one another. (In the open they still bump.)
+func _squeeze_past(mv: Vector3, from: Vector3, dt: float) -> void:
+	for p in _past.keys():
+		if not is_instance_valid(p): _past.erase(p); continue
+		_past[p] -= dt
+		if _past[p] <= 0.0 and Vector2(p.global_position.x - global_position.x, p.global_position.z - global_position.z).length() > 1.2: remove_collision_exception_with(p); p.remove_collision_exception_with(self); _past.erase(p)
+	_pushing = mv.length() > 0.25; var gone := global_position - from; gone.y = 0.0; var way := mv.normalized()
+	if not _pushing or gone.dot(way) > 0.7 * dt: _jam = maxf(0.0, _jam - dt); return
+	var held := []; var quick := false                       # (it can be the door post that's stopping them, and the other one who won't let them slide off it)
+	for i in get_slide_collision_count(): quick = quick or absf(get_slide_collision(i).get_normal().y) < 0.5 and get_slide_collision(i).get_collider() is StaticBody3D
+	for p in get_tree().get_nodes_in_group("pet"):
+		if p == self or _past.has(p) or p.roster_dormant or p.fainted: continue
+		var to: Vector3 = p.global_position - global_position
+		if absf(to.y) < 1.0 and Vector2(to.x, to.z).length() < 1.45 and to.dot(way) > -0.45: held.append(p); quick = quick or p._pushing
+	if held.is_empty(): _jam = maxf(0.0, _jam - dt); return
+	_jam += dt
+	if _jam < (0.3 if quick else 0.9): return
+	_jam = 0.0
+	for p in held: _past[p] = 0.7; add_collision_exception_with(p); p.add_collision_exception_with(self)
+
+
 # ------------------------------------------------------------------ looks
 
 ## For bodies without a move, the nearest one they do have (the townsfolk have idle/walk/run/act/sit).
@@ -2262,6 +2294,8 @@ func _animate(dt: float) -> void:
 			fidget = ""; idle_t = 0.0
 	if rig and rig.ragdolling:
 		want = "shake" if rig.recovering else "held"
+	elif dozing:
+		want = "sleep"
 	elif celebrating:
 		want = "dance" if who == "stiffles" else "happy"
 	elif who == "cat_frantic" and power_t < _chef_slap_until:

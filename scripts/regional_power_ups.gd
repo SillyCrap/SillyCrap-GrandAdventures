@@ -2,7 +2,7 @@ extends RefCounted
 ## Predictable good finds along newer routes, rather than only randomly at the
 ## starting grove. All spawn off the route's center; no pickups on bridges.
 const SITES := [
-	["HoneyBog", "honey", Vector3(-172.0, -30.2, -121.0), Vector2.RIGHT],
+	["HoneyBog", "honey", Vector3(-187.4, -31.35, -94.2), Vector2(0.2, 1.0)],
 	["CloudDock", "gloves", Vector3(59.7, 32.2, -65.0), Vector2(1.0, 0.10)],
 	["WestSpires", "gloves", Vector3(-8.0, 104.0, -576.0), Vector2(0.14, 1.0)],
 	["AlfsPlateau", "honey", Vector3(197.0, 115.53, -633.5), Vector2(-1.0, 0.20)],

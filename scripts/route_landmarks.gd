@@ -4,7 +4,7 @@ extends RefCounted
 const ART := preload("res://scripts/dock_harbor_art.gd")
 const CRAFT := preload("res://scripts/route_craft.gd")
 const JADE := Vector2(-26.9,-1.2)
-const BOG := Vector2(-152.9,-107.35)
+const BOG := Vector2(-154.4,-101.8)
 const BELL := Vector2(55.35,-50.85)
 const MINE := Vector2(-165.15,-806.55)
 

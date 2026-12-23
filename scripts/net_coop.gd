@@ -356,16 +356,25 @@ func _snapshot(pets: Array, folk: Array, weather: String, gold: int, carts: Arra
 	var by_name := {}
 	for p in main.all_pets():
 		by_name[p.char_name] = p
+	var gone := _gone_pets(pets.map(func(e): return e[0]))
 	for e in pets:
 		var p: Pet = by_name.get(e[0])
 		if p == null:
 			p = main.puppet_pet(e[0])                                 # someone joined as a townsperson
 			if p == null:
 				continue
+			p.global_position = e[1]
+			var before = gone.filter(func(look): return look.global_position.distance_to(e[1]) < 4.0)
+			if e[4]:
+				main.HONEY_SWAP.swap(null if before.is_empty() else before[0], p)      # (or somebody's changed character)
+			if not before.is_empty():
+				gone.erase(before[0])
 		p.puppet = true
 		p.net_pos = e[1]; p.net_yaw = e[2]; p.net_anim = e[3]
 		p.visible = e[4]
 		_speak(p.speech, e[5])
+	for look in gone:
+		main.HONEY_SWAP.swap(look, null)
 	if main.folk:
 		for i in mini(folk.size(), main.folk.all.size()):
 			var n: Npc = main.folk.all[i]
@@ -383,6 +392,26 @@ func _snapshot(pets: Array, folk: Array, weather: String, gold: int, carts: Arra
 	if g and g.gold != gold:
 		g.gold = gold
 		g.gold_changed.emit(gold)
+
+
+## Townspeople the host isn't sending any more: whoever was playing them has changed character, or left. They go; what's left is the look
+## of each, to pop.
+func _gone_pets(sent: Array) -> Array:
+	var looks := []
+	for p in main.extra_pets.duplicate():
+		if not is_instance_valid(p):
+			main.extra_pets.erase(p)
+			continue
+		if sent.has(p.char_name) or main.players.any(func(pl): return pl.pet == p):
+			continue
+		var look = main.HONEY_SWAP.stand_in(p)
+		if look:
+			looks.append(look)
+		main.extra_pets.erase(p)
+		if main.folk:
+			main.folk.set_played(p.char_name, false)
+		p.queue_free()
+	return looks
 
 
 # Cart IDs are stable indices of the five authored rails. The host owns

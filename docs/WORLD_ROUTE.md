@@ -89,7 +89,7 @@ You really ride both: you sit in the cart or on the dolphin and see it all go by
 
 ## What moves, compared with today
 
-- The start moves from Lantern Town's square to the Stump House (now hidden up at High Lake).
+- The start has moved from Lantern Town's square to the Stump House (done, Dec 23).
 - From the Great Bridge on, everything is spread about a third wider. Today every place above Summit Camp shares 1.4 km of road, and some stand in each other's gardens.
 - High Lake goes east, Wind-Bell gets its own crag, Medusa goes behind the falls, the Coliseum's back door opens into the mine.
 - The straight road from Frostbite to the peak is shut until the bear is beaten; it's then the quick way back.

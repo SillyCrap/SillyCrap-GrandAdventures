@@ -309,7 +309,6 @@ func build(level) -> Terraces:
 	add_child(RIVER_MARKET.new().build(level.terrain))
 	add_child(NORTH_WARD.new().build(level.terrain))
 	_forest(level.terrain)
-	add_child(preload("res://scripts/bog_cliff_shelves.gd").new().build(level.terrain))
 	_mouth(level.terrain)
 	_cavern()
 	bog = HoneyBog.new().build(level)

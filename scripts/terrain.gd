@@ -23,6 +23,9 @@ const VALLEY_Y := -21.0
 
 const GLACIER_TARN := preload("res://scripts/glacier_tarn.gd")
 const STUMP_WOOD := preload("res://scripts/world/stump_wood.gd")
+## New pieces of land, set into this one: where covers(x, z) says so theirs is the ground (ground_y(x, z)), and this one has a hole.
+## Each has a BOX (all of it lies inside) and an `old` it's told how high this land was, to meet it at the edge.
+const SET_IN := [preload("res://scripts/world/bog_land.gd")]
 
 const RENDER_CELL := 60.0
 # Preserve the full render samples for shoreline fitting and keep terrain
@@ -94,6 +97,7 @@ func build(floors_: Array) -> Terrain:
 		for i in range(maxi(0, floori((-190.0 - X0) / STEP)), mini(w, ceili((-172.0 - X0) / STEP) + 1)):
 			if BeeCavePassage.terrain_opening(X0 + i * STEP, Z0 + j * STEP):
 				collision_heights[j * w + i] = NAN
+	_open_collision(collision_heights)
 	hm.map_data = collision_heights
 	cs.shape = hm
 	cs.scale = Vector3(STEP, 1, STEP)
@@ -104,6 +108,22 @@ func build(floors_: Array) -> Terrain:
 	preload("res://scripts/land_cover.gd").install(self, heights, w, d, Vector2(X0, Z0), STEP, 4, 1.5, Rect2(-204, -228, 50, 110))
 	_plant()
 	return self
+
+
+## Where new land's set in it has its own collider. This one's left out there, and along the edge it goes in underneath.
+func _open_collision(hs: PackedFloat32Array) -> void:
+	for piece in SET_IN:
+		var box: Rect2 = piece.BOX; var ours := {}
+		for j in range(maxi(0, int((box.position.y - Z0) / STEP)), mini(d, int((box.end.y - Z0) / STEP) + 2)):
+			for i in range(maxi(0, int((box.position.x - X0) / STEP)), mini(w, int((box.end.x - X0) / STEP) + 2)):
+				if piece.covers(X0 + i * STEP, Z0 + j * STEP): ours[Vector2i(i, j)] = true
+		for c: Vector2i in ours:
+			var inside := true
+			for q in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1)]:
+				if not ours.has(c + q): inside = false; break
+			var k := c.y * w + c.x
+			if inside: hs[k] = NAN
+			elif not is_nan(hs[k]): hs[k] = minf(hs[k], piece.old.call(X0 + c.x * STEP, Z0 + c.y * STEP)) - 0.15
 
 
 ## Partition intact triangles by centroid. Copy the existing attributes
@@ -350,6 +370,13 @@ func _make() -> Array:
 		var z := Z0 + j * STEP
 		for i in w:
 			hs[j * w + i] = height_at(X0 + i * STEP, z)
+	var was := hs.duplicate()                                                  # (as it was, before anything was set into it: what's drawn, and what the new land meets)
+	for piece in SET_IN:
+		var mw := w; piece.old = func(x: float, z: float) -> float: return _grid_at(was, mw, x, z)
+		var box: Rect2 = piece.BOX
+		for j in range(maxi(0, int((box.position.y - Z0) / STEP)), mini(d, int((box.end.y - Z0) / STEP) + 2)):
+			for i in range(maxi(0, int((box.position.x - X0) / STEP)), mini(w, int((box.end.x - X0) / STEP) + 2)):
+				if piece.covers(X0 + i * STEP, Z0 + j * STEP): hs[j * w + i] = piece.ground_y(X0 + i * STEP, Z0 + j * STEP)
 	# the mesh: a finer grid than the collision's (SUB per step), and on the steep faces the rock pushed in
 	# and out along its layers (crags, ledges, gullies) instead of smooth smeared slabs
 	var rw := (w - 1) * SUB + 1; var rd := (d - 1) * SUB + 1
@@ -359,9 +386,9 @@ func _make() -> Array:
 	for j in rd:
 		for i in rw:
 			var x := X0 + i * rs; var z := Z0 + j * rs
-			var y := _grid_y(hs, x, z)
-			var gx := _grid_y(hs, x + 1.0, z) - _grid_y(hs, x - 1.0, z)
-			var gz := _grid_y(hs, x, z + 1.0) - _grid_y(hs, x, z - 1.0)
+			var y := _grid_y(was, x, z)
+			var gx := _grid_y(was, x + 1.0, z) - _grid_y(was, x - 1.0, z)
+			var gz := _grid_y(was, x, z + 1.0) - _grid_y(was, x, z - 1.0)
 			var g := Vector2(gx, gz) * 0.5                                    # rise per metre
 			var steep := smoothstep(0.9, 2.2, g.length())
 			var p := Vector3(x, y, z)
@@ -399,6 +426,7 @@ func _make() -> Array:
 			var z := Z0 + (float(j) + 0.5) * rs
 			if x > -187.0 and x < -175.0 and z > -152.0 and z < -138.0 and BeeCavePassage.terrain_opening(x, z):
 				continue
+			if set_in(x, z) != null: continue
 			st.add_index(a); st.add_index(a + 1); st.add_index(a + rw)
 			st.add_index(a + 1); st.add_index(a + rw + 1); st.add_index(a + rw)
 	st.generate_normals()
@@ -430,8 +458,17 @@ static func _bee_headwall_relief(p: Vector3, slope: Vector2, cn: FastNoiseLite) 
 	return Vector3(downhill.x * push, (shelf - seam * 0.7 - 0.2) * 0.33 * strength, downhill.y * push)
 
 
+## The new piece of land that's the ground at (x, z), or null: it's this one.
+static func set_in(x: float, z: float):
+	for piece in SET_IN:
+		if piece.covers(x, z): return piece
+	return null
+
+
 ## Bilinear height from a height grid [hs] (while it's being made).
-func _grid_y(hs: PackedFloat32Array, x: float, z: float) -> float:
+func _grid_y(hs: PackedFloat32Array, x: float, z: float) -> float: return _grid_at(hs, w, x, z)
+static func _grid_at(hs: PackedFloat32Array, w: int, x: float, z: float) -> float:
+	var d := hs.size() / w
 	var fx := clampf((x - X0) / STEP, 0.0, w - 1.001); var fz := clampf((z - Z0) / STEP, 0.0, d - 1.001)
 	var i := int(fx); var j := int(fz); var tx := fx - i; var tz := fz - j
 	return lerpf(lerpf(hs[j * w + i], hs[j * w + i + 1], tx), lerpf(hs[(j + 1) * w + i], hs[(j + 1) * w + i + 1], tx), tz)
@@ -439,6 +476,8 @@ func _grid_y(hs: PackedFloat32Array, x: float, z: float) -> float:
 
 ## The ground's height at [x, z] (bilinear, from the grid).
 func ground_y(x: float, z: float) -> float:
+	var piece = set_in(x, z)
+	if piece != null: return piece.ground_y(x, z)
 	var fx := clampf((x - X0) / STEP, 0.0, w - 1.001); var fz := clampf((z - Z0) / STEP, 0.0, d - 1.001)
 	var i := int(fx); var j := int(fz); var tx := fx - i; var tz := fz - j
 	var a := heights[j * w + i]; var b := heights[j * w + i + 1]
@@ -458,7 +497,7 @@ static func _touches(box: Rect2, a: Vector3, b: Vector3, c: Vector3) -> bool:
 ## Shoreline builders can seat timber in the rock that is actually drawn. Crag relief
 ## offsets that mesh horizontally, so sample the local triangles, not just the collider grid.
 func visual_surface_y(x: float, z: float, vertices: PackedVector3Array) -> float:
-	if vertices.is_empty():
+	if vertices.is_empty() or set_in(x, z) != null:
 		return ground_y(x, z)
 	var rw := (w - 1) * SUB + 1
 	var rd := (d - 1) * SUB + 1
@@ -1155,7 +1194,7 @@ vec3 rock_slope(vec3 p, vec3 w) {
 	vec2 c = normal_slope(rock_normal, p.xy);
 	return vec3(0.0, a.y, a.x) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(c.x, c.y, 0.0) * w.z;
 }
-// Distances to the dry bridge-to-mouth spine in HoneyBog.CAVE_SPINE, in world metres.
+// Distances to the dry way up to the cave mouth (HoneyBog.DRY_TRAILS), in world metres.
 float local_track(vec2 p, vec2 a, vec2 b) {
 	vec2 ab = b - a;
 	return length(p - a - ab * clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0));

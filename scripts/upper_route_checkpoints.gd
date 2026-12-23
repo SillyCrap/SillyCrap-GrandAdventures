@@ -11,7 +11,8 @@ const SITES := [
 	["WestPassTurnoutFire", Vector3(-76.054, -29.491, -40.066), 3.0, "west_pass"],
 	["MedusaHollowFire", Vector3(-50, -12, -33), 2.4, "medusa_hollow"],
 	["JadeValleyMarketFire", Vector3(-120, -32, -64), 3.2, "jade_valley"],
-	["HoneyBogDryJunctionFire", Vector3(-171, -30.55, -108), 2.5, "honey_bog"],
+	["HoneyBogDryJunctionFire", preload("res://scripts/world/bog_land.gd").FIRE, 4.7, "honey_bog"],                  # (by the dry way, where the boardwalk leaves it)
+	["StumpHomeFire", preload("res://scripts/world/stump_home.gd").FIRE, 2.4, "stump_home"],                          # (home: it isn't on any map)
 	["BeeCaveMouthFire", Vector3(-180.35, -29.997, -134.8), 2.5, "bee_cave"],
 	["EastTerracesFire", Vector3(53.769, 6.5, 31.6486), 2.6, "east_terraces"],
 	["GlacierOverlookSpurFire", Vector3(70.42, 22.735, 0.0186), 2.2, "glacier_overlook"],
@@ -74,7 +75,7 @@ const LEGACY := [
 # Save files identify checkpoints by their old spawn-center coordinates.
 # Keep that center as an alias for the corrected Ice Canyon return pads.
 const OLD_ICE_CANYON_CENTER := Vector3(.325, 8.915, -86.437)
-const MOVED := {"SouthBankSurveyFire": Vector3(-6.676, 8.415, -110.849), "NorthBankSurveyFire": Vector3(-6.6, 8.415, -128.35)}
+const MOVED := {"SouthBankSurveyFire": Vector3(-6.676, 8.415, -110.849), "NorthBankSurveyFire": Vector3(-6.6, 8.415, -128.35), "HoneyBogDryJunctionFire": Vector3(-171, -30.535, -108)}
 const SOLID := 1
 const FIVE_FEET := [
 	Vector2(1.5, 0.45), Vector2(-1.5, 0.45), Vector2(-1.5, 1.98),

@@ -18,7 +18,7 @@ var sign_: Node3D
 
 
 static func install(level: Node3D) -> Node3D:
-	WOOD._old = func(x: float, z: float) -> float: return level.terrain.height_at(x, z)
+	WOOD._old = func(x: float, z: float) -> float: var new = level.terrain.set_in(x, z); return new.ground_y(x, z) if new != null else level.terrain.height_at(x, z)
 	var me = new(); me.name = "StumpHome"; level.add_child(me); me._build(level); return me
 
 
@@ -32,6 +32,37 @@ static func edges() -> Array:
 ## Something in the yard: [x] and [z] as you'd see it standing at the front door looking out (x to your left, z away from the house).
 static func out_front(x: float, z: float) -> Vector3:
 	var p := WOOD.HOUSE + Vector3(z, 0, -x); p.y = WOOD.ground_y(p.x, p.z); return p
+
+
+## The fire in the yard, between the front door and the path: a site in upper_route_checkpoints.gd, like all the others.
+const FIRE := Vector3(-275.5, WOOD.FLOOR, -11.5)
+
+static func fire(level):
+	for c in level.campfires: if c.get_meta("checkpoint_site", "") == "stump_home": return c
+	return null
+
+
+## Where people sleep: Stiffles in the hay, Larry in his bed, and room for five more on the floor, clear of one another and of the way
+## to the door. (As the house has it: +Z is out of the front door.) -1 is the middle of the room.
+const BUNKS := [Vector3(-0.65, 0.35, -3.05), Vector3(2.05, 0.65, -2.30), Vector3(-2.35, 0.12, -0.20), Vector3(2.35, 0.12, 0.45), Vector3(-1.85, 0.12, 2.10), Vector3(1.85, 0.12, 2.45), Vector3(-0.9, 0.12, -1.1)]
+
+func bunk(i: int) -> Vector3: return house.to_global(Vector3(0, 0.12, 0.2) if i < 0 else BUNKS[i % BUNKS.size()])
+
+
+## Which way they're facing there: in, and a bit towards the door.
+func bunk_way(i: int) -> Vector3: var to := Vector3(0, 0, 0.9) - (BUNKS[i % BUNKS.size()] as Vector3) * Vector3(1, 0, 1); return (house.global_basis * to).normalized()
+
+
+func doorway() -> Vector3: return house.to_global(Vector3(0, 0.12, 5.2))
+
+
+func indoors(at: Vector3) -> bool: var p := house.to_local(at); return Vector2(p.x, p.z).length() < STUMP.WALL and p.y > -0.5 and p.y < 5.0
+
+
+## A place on the floor with nobody on it, for somebody who turns up while the others are in.
+func free_bunk(pets: Array) -> Vector3:
+	for i in [2, 3, 4, 5, 6]: if pets.all(func(p): return p.roster_dormant or p.global_position.distance_to(bunk(i)) > 1.35): return bunk(i)
+	return doorway() + house.global_basis.z * 3.0
 
 
 func _build(level: Node3D) -> void:
@@ -138,3 +169,31 @@ func _ivy(level: Node3D) -> void:
 			if q[3] and top.x < -204.2: top = Vector3(-203.4 + 0.55 * (k % 3) - 0.12 * absf(z - MOUTH.z), minf(y, -24.4 + r.randf_range(-0.5, 0.5)), z)      # (off the stone that's stuck in it)
 			tops.append(top)
 		add_child(IVY.hang("bog %d" % roundi(q[0]), tops, rock, {"foot": foot, "gap": Vector2(0.0, 0.45) if q[3] else Vector2(0.2, 3.0), "leaf": 0.30, "far": 75.0}))
+
+
+# ------------------------------------------------------------------------------------------------- what the narrator makes of it
+
+var _tick := 0.0
+var _where := {}                                    # each player's pet: "in" the house, in the "privy", in the "yard" (or the wood), "out"
+
+func _ready() -> void:
+	var w = get_node_or_null("/root/Wind"); if w: w.rooms.append(self)
+
+
+func _exit_tree() -> void:
+	var w = get_node_or_null("/root/Wind"); if w: w.rooms.erase(self)
+
+
+func _process(dt: float) -> void:
+	_tick -= dt
+	if _tick > 0.0: return
+	_tick = 0.25
+	for p in get_tree().get_nodes_in_group("pet"):
+		if not p.controlled or p.dozing: continue
+		var at: Vector3 = p.global_position; var now := "in" if indoors(at) else "privy" if at.distance_to(privy.global_position + Vector3(0, 0.6, 0)) < 1.15 else "yard" if at.x < MOUTH.x - 1.5 and WOOD.has(at.x, at.z) else "out"
+		var was: String = _where.get(p, ""); _where[p] = now
+		if was == "" or was == now: continue
+		if now == "privy": Narrator.tell(self, "home_privy", p)
+		elif was == "in": Narrator.tell(self, "home_out", p)
+		elif now == "out" and was == "yard" and at.distance_to(MOUTH) < 14.0: Narrator.tell(self, "home_ivy", p)
+		elif now == "yard" and was == "out" and at.distance_to(MOUTH) < 14.0: Narrator.tell(self, "home_again", p)

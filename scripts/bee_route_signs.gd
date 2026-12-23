@@ -11,9 +11,9 @@ const SIGNS := [
 	[Vector2(-74.5,-40.5), Vector2(0.56,0.83), Vector2(-1,-0.23), "JADE VALLEY", "STAY ON THE LOWER TRAIL"],
 	[Vector2(-119,-62), Vector2(0,1), Vector2(0,-1), "JADE FOREST", "HONEY BOG  /  BEE CAVE"],
 	[Vector2(-119.7,-96.0), Vector2(0.16,1), Vector2(-1,-0.29), "HONEY BOG", "BEE CAVE"],
-	[Vector2(-158.0,-103.4), Vector2(1,-0.15), Vector2(-1,0.13), "BEE CAVE", "FOLLOW THE AMBER MARKERS"],
-	[Vector2(-168.6,-106.1), Vector2(0.88,0.47), Vector2(-0.25,-1), "BEE CAVE", "ACROSS THE BOARDWALK"],
-	[Vector2(-176.1,-127.0), Vector2(0.52,0.85), Vector2(-0.57,-0.82), "BEE CAVE", "UP THE DRY BANK"],
+	[Vector2(-150.6,-99.6), Vector2(1,-0.15), Vector2(0,-1), "BEE CAVE", "UP THE DRY BANK"],
+	[Vector2(-152.6,-96.9), Vector2(1,-0.1), Vector2(-1,-0.1), "HONEY BOG", "MIND THE SMOKE"],
+	[Vector2(-168.6,-130.2), Vector2(0.9,0.4), Vector2(-1,-0.2), "BEE CAVE", "BLESS YOU"],
 ]
 const TURNS := [
 	[Vector2(-23.7,-5.55), Vector2(-1,-0.07)],
@@ -24,9 +24,9 @@ const TURNS := [
 	[Vector2(-91.0,-43.0), Vector2(-1.0,0.0)],
 	[Vector2(-123.5,-94.6),Vector2(-1,-0.27)],
 	[Vector2(-140.7,-100.75),Vector2(-1,-0.42)],
-	[Vector2(-154.8,-104.0),Vector2(-1,0.16)],
-	[Vector2(-164.2,-102.71),Vector2(-0.77,-0.64)],
-	[Vector2(-178.1,-130.2), Vector2(-0.54,-0.84)],
+	[Vector2(-150.9,-104.0),Vector2(-0.15,-1)],
+	[Vector2(-156.4,-118.6),Vector2(-0.54,-0.84)],
+	[Vector2(-173.6,-132.1),Vector2(-0.95,-0.32)],
 ]
 
 static func install(parent: Node3D, terrain: Terrain, descent: Array, forest_route: Array) -> void:
@@ -54,7 +54,7 @@ static func install(parent: Node3D, terrain: Terrain, descent: Array, forest_rou
 		[1.19, 1.22, 1.18, 1.53, 1.42, 0.75], 0.37)
 	var forest: Array = forest_route.duplicate()
 	forest.reverse()
-	BogAtmosphere.guide_trail(root, terrain, forest, [2.0, 2.2, 2.25, 2.4, 2.3, 2.25, 2.0], 0.65)
+	BogAtmosphere.guide_trail(root, terrain, forest, [2.0, 2.2, 2.3, 2.2, 1.9], 0.65)
 	var slats := StandardMaterial3D.new()
 	slats.albedo_color = Color(0.92,0.65,0.28)
 	slats.emission_enabled = true

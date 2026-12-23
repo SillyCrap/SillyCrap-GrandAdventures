@@ -115,6 +115,7 @@ const DIRS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), 
 static func strew(land, k: Dictionary, box: Rect2, where := [], thin := 1.0) -> PackedFloat32Array:
 	var out := PackedFloat32Array(); var g = land.g; var area := box.get_area(); var per: float = k.per * k.get("share", 1.0) * thin; var want := area * per
 	if want < 0.02: return out
+	var floors: Array = land.floors.filter(func(f): return box.grow(f[1]).has_point(f[0]))          # (houses: nothing grows up through the boards)
 	var r := RandomNumberGenerator.new(); r.seed = hash(Vector3i(roundi(box.position.x * 4.0), roundi(box.position.y * 4.0), k.n + land.seed_ * 7)); var side := maxi(1, ceili(sqrt(want))); var gap := box.size / side; var chance := want / (side * side); var w: int = g.w; var step: float = g.step; var from: Vector2 = g.from; var lo: float = k.size[0]; var hi: float = k.size[1]; var small: float = k.get("small", 1.0); var lean: float = k.get("lean", 0.0); var sink: float = k.get("sink", 0.0); var rock: bool = k.get("rock", false); var faces: bool = k.get("out", false); var hang: float = k.get("hang", 0.0); var wide: float = k.get("wide", 0.0); var snows: PackedFloat32Array = g.layer("snow"); var wets: PackedFloat32Array = g.layer("wet"); var greens: PackedFloat32Array = g.layer("green"); var cold: float = land.place.get("snow", 0.0); var room := Rect2(from, Vector2(g.w - 1, g.d - 1) * step).grow(-0.5); var wants: Array = k.wants; var off: float = k.get("off", 0.0); var foot: float = k.get("foot", 0.0); var roads: PackedFloat32Array = g.layer("road"); var aim := maxf(maxf(gap.x, gap.y) * 0.5 - float(k.get("apart", 0.0)) * 0.5, minf(gap.x, gap.y) * 0.22)
 	for j in side:
 		for i in side:
@@ -122,6 +123,7 @@ static func strew(land, k: Dictionary, box: Rect2, where := [], thin := 1.0) -> 
 			if luck > chance: continue
 			var x := box.position.x + (i + 0.5) * gap.x + u * minf(aim, gap.x * 0.5); var z := box.position.y + (j + 0.5) * gap.y + v * minf(aim, gap.y * 0.5)
 			if not room.has_point(Vector2(x, z)): continue
+			if floors.any(func(f): return Vector2(x, z).distance_squared_to(f[0]) < f[1] * f[1]): continue
 			var at := roundi((z - from.y) / step) * w + roundi((x - from.x) / step); var good := luck / chance; var like := 1.0
 			for q in wants:
 				like *= smoothstep(q[1], q[2], q[0][at]) if q[2] > q[1] else 1.0 - smoothstep(q[2], q[1], q[0][at])

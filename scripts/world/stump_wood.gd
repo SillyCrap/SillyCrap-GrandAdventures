@@ -28,7 +28,7 @@ static func order() -> Dictionary:
 	return {"form": _form, "high": 1.0, "at": BOX.get_center(), "size": BOX.size, "seed": 11, "step": 2.0, "wear": 0.32, "blocky": 0.7, "mend": _mend, "meets": _meets,
 		"place": {"snow": 0.85, "cold": 0.75, "wind": 0.15, "mud": 0.22, "green": 0.12}, "frozen": 0.8,
 		"scatter": {"tall pine": {"per": 0.0135}, "pine": {"per": 0.016, "size": [0.25, 0.85], "holds": 0.85}, "spire": false, "bush": {"per": 0.015}, "dry bush": {"per": 0.03}, "log": {"per": 0.005}, "stump": {"per": 0.004}, "bamboo": false, "blossom": false, "leafy": false},
-		"put": _stones(),
+		"put": _stones(), "floors": [[Vector2(HOUSE.x, HOUSE.z), 5.1], [Vector2(HOUSE.x + 5.2, HOUSE.z), 1.3], [Vector2(PRIVY.x, PRIVY.z), 1.0]],
 		"with": [
 			{"add": "lake", "at": POND, "radius": POND_R, "deep": 1.6, "level": -30.6},
 			{"add": "river", "through": BROOK, "wide": 2.6, "deep": 0.55, "wander": 1.5, "step": 0.9, "source": 0.6, "ends": -30.7},

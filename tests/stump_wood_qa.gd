@@ -60,7 +60,7 @@ func _walk(back: bool) -> void:
 	var pets := []
 	for j in 2:
 		var p = load("res://scripts/pet.gd").new(); p.setup(["stiffles", "larry"][j], "p%d_" % (j + 1)); level.add_child(p); p.controlled = true; p.forced = {"move": Vector3.ZERO}; pets.append(p)
-	var way := [Vector2(-278, -16)]; way.append_array(W.TRACK); way.append_array([Vector2(-192.5, -38), Vector2(-190.5, -56)])
+	var way := [Vector2(-278, -16)]; way.append_array(W.TRACK); way.append_array([Vector2(-193.5, -38.5), Vector2(-195.4, -45), Vector2(-195.2, -53), Vector2(-191.5, -61.5)])          # (round the rolling works)
 	if back: way.reverse()
 	for j in 2: var at: Vector2 = way[0].lerp(way[1], 0.3 - 0.3 * j); pets[j].global_position = Vector3(at.x, level.drawn_ground_y(at.x, at.y) + 0.5, at.y); pets[j].velocity = Vector3.ZERO
 	for i in 20: await physics_frame

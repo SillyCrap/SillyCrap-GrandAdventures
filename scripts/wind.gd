@@ -42,7 +42,16 @@ func _step(dt: float) -> void:
 
 ## The wind at a place (a little stronger and weaker from place to place).
 func at(pos: Vector3) -> Vector3:
-	return current * (1.0 + 0.35 * noise.get_noise_3d(pos.x, pos.z, t * 3.0)) * lerpf(1.0, 0.035, shelter_at(pos))
+	return current * (1.0 + 0.35 * noise.get_noise_3d(pos.x, pos.z, t * 3.0)) * lerpf(1.0, 0.035, 1.0 if indoors(pos) else shelter_at(pos))
+
+
+## Houses you can walk into: whatever's in here has indoors(pos) -> bool. No wind or snow in there. (Not the same as shelter_at(), which is
+## for caves: that changes the light too.)
+var rooms: Array = []
+
+func indoors(pos: Vector3) -> bool:
+	for r in rooms: if is_instance_valid(r) and r.indoors(pos): return true
+	return false
 
 
 func shelter_at(pos: Vector3) -> float:

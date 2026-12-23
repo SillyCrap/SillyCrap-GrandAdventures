@@ -84,7 +84,7 @@ func refresh() -> void:
 static func _seat(seats: Dictionary,pet,number:int) -> void:
 	if number<1 or number>PRESENCE.COLORS.size() or not is_instance_valid(pet):
 		return
-	if not pet.visible or pet.fainted or pet.roster_dormant or pet.is_queued_for_deletion():
+	if not pet.visible or pet.fainted or pet.roster_dormant or pet.dozing or pet.is_queued_for_deletion():
 		return
 	seats[pet.get_instance_id()] = [pet,number]
 

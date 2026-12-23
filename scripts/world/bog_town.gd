@@ -27,7 +27,7 @@ const HOUSES := [
 		"colours": {"wall": Color("d9a648"), "post": Color("9a2c1c"), "trim": Color("c08a2e"), "trim2": Color("b5431f"), "door": Color("7a1f14"), "cloth": Color("b8862c"), "roof": Color("cf9430"), "ridge": Color("b87a20")}}],
 	["ToadstoolTeahouse", LAND.TEAHOUSE + Vector2(-0.6, -0.8), 25.0, {"style": "teahouse", "seed": 2, "trade": "tea", "shape": "plain", "bays": 3, "deep": 2, "storeys": 2, "tiles": "grey", "roof": "hip_gable", "garden": 0.0, "stairs": true, "name": "THE TOADSTOOL"}],
 	["LilyPagoda", Vector2(-167.2, -109.2), -15.0, {"style": "pavilion", "seed": 9, "sides": 8, "storeys": 3, "bays": 1, "tiles": "green", "bay": 3.0, "base": 0.5}],
-	["GigglePavilion", Vector2(-177.0, -80.6), 90.0, {"style": "pavilion", "seed": 4, "sides": 0, "bays": 1, "storeys": 1, "tiles": "grey", "bay": 3.6, "base": 0.5}],
+	["GigglePavilion", Vector2(-176.2, -83.4), 90.0, {"style": "pavilion", "seed": 4, "sides": 0, "bays": 1, "storeys": 1, "tiles": "grey", "bay": 3.6, "base": 0.5}],
 	["MirrorPavilion", Vector2(-196.0, -90.4), 0.0, {"style": "pavilion", "seed": 6, "sides": 6, "bays": 1, "storeys": 2, "tiles": "grey", "bay": 3.0, "base": 0.5}],
 	["WatchTower", Vector2(-159.0, -128.5), 200.0, {"style": "pavilion", "seed": 11, "sides": 6, "bays": 1, "storeys": 3, "tiles": "green", "bay": 2.6}],
 ]
@@ -39,27 +39,25 @@ const HUTS := [
 	["RollingWorks", Vector2(-189.6, -49.6), 168.0, "", {"seed": 11, "kind": "rolling", "size": 3.6, "name": "ROLLED BY HOOF. ALMOST"}],
 	["MudbankHut", Vector2(-184.0, -66.0), 8.0, "", {"seed": 5, "size": 3.1, "roof": "thatch", "still": true, "hand": true}],
 	["WillowBankHut", Vector2(-198.4, -64.0), 62.0, "", {"seed": 6, "size": 3.2, "roof": "pads", "hand": true}],
-	["DriftingHut", Vector2(-187.2, -75.6), 90.0, "SouthWalk", {"seed": 7, "size": 3.1, "roof": "pads"}],
-	["LazyHut", Vector2(-170.4, -73.6), 250.0, "SouthWalk", {"seed": 8, "size": 3.3, "roof": "thatch", "still": true}],
-	["LonelyHut", Vector2(-162.9, -91.3), 180.0, "EastWalk", {"seed": 9, "size": 3.4, "roof": "pads", "hand": true, "says": "HOP OFF"}],
-	["SneezeHut", Vector2(-173.4, -116.0), 270.0, "CaveWalk", {"seed": 10, "size": 3.0, "roof": "thatch", "says": "BLESS YOU"}],
+	["DriftingHut", Vector2(-188.1, -75.6), 90.0, "SouthWalk", {"seed": 7, "size": 3.1, "roof": "pads"}],
+	["LazyHut", Vector2(-172.95, -76.45), 308.0, "SouthWalk", {"seed": 8, "size": 3.3, "roof": "thatch", "still": true}],
+	["LonelyHut", Vector2(-162.9, -91.55), 180.0, "EastWalk", {"seed": 9, "size": 3.4, "roof": "pads", "hand": true, "says": "HOP OFF"}],
+	["SneezeHut", Vector2(-174.4, -116.0), 270.0, "CaveWalk", {"seed": 10, "size": 3.0, "roof": "thatch", "says": "BLESS YOU"}],
 ]
 ## Where they come up out of the honey: from the bank, or off a walk (its name, and how far along it, 0..1): where, which way it runs out.
 const DOCKS := [
-	["VillageDock", Vector2(-191.0, -71.0), 170.0, "", {"side": 0}], ["WillowDock", Vector2(-162.0, -72.2), 215.0, "", {"side": 0}], ["RoadsideDock", Vector2(-156.0, -88.4), 270.0, "", {"side": 1}],
+	["VillageDock", Vector2(-169.9, -68.9), 178.0, "", {"side": 0}], ["WillowDock", Vector2(-162.0, -72.2), 215.0, "", {"side": 0}], ["RoadsideDock", Vector2(-156.0, -88.4), 270.0, "", {"side": 1}],
 	["PagodaDock", Vector2(-169.2, -96.9), 0.0, "EastWalk", {"side": -1}], ["CaveDock", Vector2(-181.0, -113.6), 270.0, "CaveWalk", {"side": 0}], ["TeahouseDock", Vector2(-190.4, -106.0), 100.0, "", {"side": 0}],
 ]
 
 
 static func build(parent: Node3D, ground: Callable) -> Dictionary:
 	var made := {}; var lines := {}; var gaps := {}
-	for name in WALKS:
-		var pts := []; var way: Array = WALKS[name][0]; gaps[name] = WALKS[name][1].get("open", []).duplicate()
-		for i in way.size(): pts.append(Vector3(way[i].x, _level(name, i, way.size(), way[i], ground), way[i].y))
-		lines[name] = pts
+	for name in WALKS: lines[name] = _line(name, ground); gaps[name] = WALKS[name][1].get("open", []).duplicate()
 	var joins := []                                                              # where something comes up against a walk, there's no rope
 	for h in HUTS: if h[3] != "": joins.append([h[3], h[1] + _way(h[2]) * (float(h[4].size) + 2.4), 1.9])
 	for d in DOCKS: if d[3] != "": joins.append([d[3], d[1], 1.1])
+	joins.append(["EastWalk", WALKS.SpurWalk[0][1], 1.5])
 	for j in joins:
 		var on: Array = _along(lines[j[0]], j[0], j[1]); gaps[j[0]].append([on[0] - j[2], on[0] + j[2], on[1]])
 	for name in WALKS:
@@ -82,6 +80,19 @@ static func build(parent: Node3D, ground: Callable) -> Dictionary:
 		var b: Node3D = SWIM.make(o); b.name = d[0]; b.position = Vector3(at.x, LAND.HONEY, at.y); b.rotation.y = deg_to_rad(d[2]); parent.add_child(b); made[d[0]] = b
 	var rope = load("res://scripts/props/rope_bridge.gd").new().build(Vector3(-198.0, ROCK - 0.35, -103.0), Vector3(-196.6, DECK, -93.6), 0.7); parent.add_child(rope); made["RopeBridge"] = rope
 	return made
+
+
+static func _line(name: String, ground: Callable) -> Array:
+	var pts := []; var way: Array = WALKS[name][0]
+	for i in way.size(): pts.append(Vector3(way[i].x, _level(name, i, way.size(), way[i], ground), way[i].y))
+	return pts
+
+
+## Along the middle of a walk, a point every [apart] metres: for whoever goes up and down it.
+static func way(name: String, apart := 2.0) -> Array:
+	var line := BOARDWALK.bend(_line(name, LAND.ground_y), 0.25, hash(name) % 1000); var out := []; var n := maxi(1, roundi((line.size() - 1) * BOARDWALK.STEP / apart))
+	for i in n + 1: out.append(line[roundi(float(i) / n * (line.size() - 1))])
+	return out
 
 
 static func _way(degrees: float) -> Vector2: var a := deg_to_rad(degrees); return Vector2(sin(a), cos(a))

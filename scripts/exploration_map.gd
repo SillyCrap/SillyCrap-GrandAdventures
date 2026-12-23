@@ -249,8 +249,13 @@ func to_save() -> Array[String]:
 	return ids
 
 
+## A new story starts at home, which isn't on the map; so there's nothing on it yet, not even Lantern Town.
+func from_home() -> void:
+	_seen.clear(); _markers.clear(); _pending_plates.clear()
+
+
 func restore(data: Variant) -> void:
-	_seen = {START_ID: true}
+	_seen = {} if data is Array else {START_ID: true}                 # (older saves always have the town in them)
 	_markers.clear()
 	_pending_plates.clear()
 	if not data is Array:

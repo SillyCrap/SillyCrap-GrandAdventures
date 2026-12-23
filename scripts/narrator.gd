@@ -27,7 +27,7 @@ const PARTY_BEATS := ["start", "dolphin", "join", "leave", "map1", "map3", "win"
 const QUIPS := ["fall", "bonk", "idle", "knocked", "doored", "dived", "squish3", "scoot1", "charge1", "glide1", "dolphin", "fire1"]
 const STALE := 45.0                  # a place he didn't get round to for this long: they've moved on
 # places the map knows that he's already got a line for (or that say nothing: home, and a couple with their own scenes)
-const PLACE_BEATS := {"lantern_town": "", "jade_valley": "jade_valley", "honey_bog": "honey_bog", "bee_cave": "bee_cave",
+const PLACE_BEATS := {"lantern_town": "town_first", "jade_valley": "jade_valley", "honey_bog": "honey_bog", "bee_cave": "bee_cave",
 	"medusa_hollow": "shrine", "east_terraces": "", "cloud_dock": "cloud_dock", "ice_canyon": "ice", "lantern_pass": "lantern_pass",
 	"monastery": "monastery", "goat_shrine": "goat_shrine", "jade_mine": "", "mount_gloom": "gloom"}
 const HIGH_LAKE := Vector3(16.0, 169.0, -812.0)
@@ -329,8 +329,8 @@ func _watch(dt: float) -> void:
 		if Vector2(at.x - MedusaHollow.CENTER.x, at.z - MedusaHollow.CENTER.z).length() < 9.0 and absf(at.y - MedusaHollow.CENTER.y) < 4.0: beat("shrine", p)
 		if at.y > Ridge.PEAK[4] - 1.0 and at.x > Ridge.PEAK[0] and at.x < Ridge.PEAK[2] and at.z > Ridge.PEAK[1] \
 				and at.z < Ridge.PEAK[3]: beat("cloud_dock", p)
-		if at.y < Valley.Y + 6.0 and at.y > Valley.Y - 30.0 and at.x < -60.0: beat("jade_valley", p)
-		if at.y < Valley.Y + 2.0 and at.y > Valley.Y - 3.0 and Valley.BOG.has_point(Vector2(at.x, at.z)): beat("honey_bog", p)
+		if at.y < Valley.Y + 6.0 and at.y > Valley.Y - 30.0 and at.x < -60.0 and at.x > -147.0: beat("jade_valley", p)      # (further west is the bog, and a place he won't mention)
+		if at.y < Valley.Y + 2.0 and at.y > Valley.Y - 3.0 and preload("res://scripts/world/bog_land.gd").covers(at.x, at.z) and at.x > -201.0: beat("honey_bog", p)
 		for pk in [["lantern_pass", "lantern_pass"], ["monastery", "monastery"], ["gloom", "gloom"]]:
 			var pd: Array = HighMountain.PADS[pk[0]]
 			if absf(at.y - pd[2]) < 6.0 and Vector2(at.x - pd[0], at.z - pd[1]).length() < pd[3] * 0.8: beat(pk[1], p)

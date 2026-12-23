@@ -4,7 +4,7 @@ extends RefCounted
 ## golden pagoda, on an island; a teahouse on a rock; walks on posts between them; the frogs' village on the south bank under the
 ## willows. It's the warm end of the mountain (the owner): never any snow, everything grows, and the honey steams. The dry way round goes up the east side, for the yak and anyone else who'd rather not get sticky.
 ##
-## It's set into the old land (terrain.gd leaves a hole where covers() says) and meets it at its edges. All in the world's own metres.
+## It's set into the old land (terrain.gd, SET_IN: it leaves a hole where covers() says) and meets it at its edges. All in the world's own metres.
 
 const BOX := Rect2(-219.5, -134, 73.5, 108)
 const FLOOR := -31.9                              # the valley's own floor
@@ -17,9 +17,10 @@ const TEAHOUSE := Vector2(-196.5, -110)
 const ISLES := [{"at": PAGODA, "radius": 8.6, "high": 0.95, "slope": 1.6}, {"at": TEAHOUSE, "radius": 8.4, "high": 1.9, "slope": 3.4}, {"at": Vector2(-168.5, -79.5), "radius": 2.3, "high": 0.5}, {"at": Vector2(-199.5, -91), "radius": 2.6, "high": 0.9}, {"at": Vector2(-164.5, -119), "radius": 2.0, "high": 0.6}, {"at": Vector2(-189.5, -121.5), "radius": 1.8, "high": 0.5}]
 const EAST := [Vector2(-147, -44.5), Vector2(-152.5, -50), Vector2(-152, -60), Vector2(-149.8, -72), Vector2(-149.5, -88), Vector2(-150.5, -101), Vector2(-152.5, -113), Vector2(-159.5, -124), Vector2(-169, -130.5), Vector2(-178, -133.5)]      # the dry way: from the valley up to the cave
 const LANE := [Vector2(-152.5, -50), Vector2(-160, -53.5), Vector2(-169, -56.5), Vector2(-178, -57), Vector2(-186.5, -59.5), Vector2(-192, -64)]      # the frogs' street
-const WILLOWS := [[Vector2(-168.5, -65.0), 1.0], [Vector2(-178.8, -65.6), 1.1], [Vector2(-196.5, -71.5), 1.1], [Vector2(-155.0, -72.5), 0.95], [Vector2(-154.0, -92.0), 1.1], [Vector2(-155.0, -118.0), 1.0], [Vector2(-201.6, -113.5), 0.85]]
-const THICKETS := [[Vector2(-197.5, -52.0), 3.4, 16], [Vector2(-203.5, -78.0), 3.0, 12], [Vector2(-149.0, -80.0), 2.0, 9], [Vector2(-186.5, -44.0), 3.0, 13], [Vector2(-158.0, -128.5), 3.0, 12], [Vector2(-204.0, -122.0), 3.0, 11]]      # bamboo: where, how far, how many
+const WILLOWS := [[Vector2(-168.5, -65.0), 1.0], [Vector2(-178.8, -65.6), 1.1], [Vector2(-196.5, -71.5), 1.1], [Vector2(-155.0, -72.5), 0.95], [Vector2(-155.4, -84.2), 1.1], [Vector2(-155.0, -118.0), 1.0], [Vector2(-201.6, -113.5), 0.85]]
+const THICKETS := [[Vector2(-201.2, -53.0), 3.0, 14], [Vector2(-203.5, -78.0), 3.0, 12], [Vector2(-154.4, -78.6), 1.5, 8], [Vector2(-186.5, -44.0), 3.0, 13], [Vector2(-158.0, -128.5), 3.0, 12], [Vector2(-204.0, -122.0), 3.0, 11]]      # bamboo: where, how far, how many
 const MOUTH_Y := -30.1                            # how high the cave's doorstep is
+const FIRE := Vector3(-154.3, -31.5, -92.4)       # the checkpoint, on a level bit between the dry way and the lake
 const STATION := Rect2(-167.5, -46, 17.5, 13)     # the two spoons stand here
 
 static var _land
@@ -31,9 +32,11 @@ static func order() -> Dictionary:
 		"place": {"mud": 0.30, "wet": 0.40, "green": 1.0, "water": 0.3},
 		"scatter": {"pine": {"per": 0.004}, "flowers": {"per": 0.6}, "bamboo": {"per": 0.09, "size": [0.8, 1.45]}, "blossom": {"per": 0.004}, "reeds": {"per": 1.5}, "leafy": {"per": 0.004}, "leaning pine": {"per": 0.03}, "bank stone": {"per": 0.05}, "cobbles": {"per": 0.35}, "fern": {"per": 0.5}},
 		"put": {"willow": WILLOWS.map(func(w): return {"at": w[0], "size": w[1], "turn": w[0].x * 1.7}), "bamboo": _thickets()},
+		"floors": [[PAGODA, 4.4], [TEAHOUSE + Vector2(-0.6, -0.8), 3.6], [Vector2(-167.2, -109.2), 3.0], [Vector2(-176.2, -83.4), 2.2]],
 		"with": [
 			{"add": "lake", "kind": "honey", "shore": SHORE, "islands": ISLES, "level": HONEY, "deep": DEEP, "shelf": 5.0, "ragged": 1.3},
 			{"add": "flat", "at": STATION.get_center(), "size": STATION.size, "level": FLOOR, "trodden": 0.4},
+			{"add": "flat", "at": Vector2(FIRE.x, FIRE.z + 0.6), "size": Vector2(5.0, 5.2), "level": FIRE.y, "trodden": 0.5},
 			{"add": "flat", "at": PAGODA, "size": Vector2(11, 11), "level": HONEY + 1.0, "trodden": 0.5},
 			{"add": "flat", "at": TEAHOUSE, "size": Vector2(9, 8), "level": HONEY + 2.0, "trodden": 0.3},
 			{"add": "road", "kind": "track", "through": EAST, "find": false, "wide": 3.0, "ends": [FLOOR, MOUTH_Y], "edge": "", "steep": 0.2},

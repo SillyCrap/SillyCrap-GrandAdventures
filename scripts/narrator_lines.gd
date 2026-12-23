@@ -130,6 +130,11 @@ const LINES := {
 	"hint_sigh": ["Still here? The story is that way. This is just... snow.", "Larry", "It's nice snow, though."],
 	"hint_sulk": ["Fine. Take your time. It's not as if the narrator has other books to read.", "Stiffles", "Is he... sulking?"],
 	"dolphin": ["High above, a dolphin the size of a church drifted by, sweating gently. This was, apparently, normal.", "Larry", "Is it... raining?"],
+	"home_out": ["This is the only house on the mountain that nobody knows about. Nobody at all. It is their greatest secret.", "Larry", "We put up a sign."],
+	"home_privy": ["There are some places a narrator does not follow.", "", "OCCUPIED!"],
+	"home_ivy": ["And out they crept through the ivy, silent as falling snow, so that nobody would ever find the way back in.", "Larry", "BYE, SECRET HOUSE!"],
+	"home_again": ["Home again. Do wipe your hooves.", "Stiffles", "On what?"],
+	"town_first": ["Lantern Town. Warm lamps, hot noodles, and not one straight fence. Here, at last, they would need money.", "Larry", "It's at the secret house."],
 }
 
 ## Everyone who can turn up in a "%s" line (everyone in scripts/characters.gd that a player can be).

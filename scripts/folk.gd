@@ -475,14 +475,14 @@ func _ready() -> void:
 		forest.reverse()
 		WALKING_ROUTES.assign(by_name["Forest Monk Jin"], forest, main.level.terrain, true)
 		# Same six actors, names and spawn order as before for the network snapshot.
-		# Bank loops split the visible crowd across the entry, the pavilions and the western crescent.
+		# A walk's name: up and down that (bog_town.gd). Otherwise a beat on the dry ground.
 		for d in [
-			["Old Croaker", 1.05, 0.8, [Vector2(-175.0, -104.0), Vector2(-172.1, -101.5), Vector2(-173.8, -98.2), Vector2(-176.1, -100.9)]],
-			["Lily", 0.7, 1.3, [Vector2(-154.9, -87.7), Vector2(-154.8, -84.6), Vector2(-157.1, -81.4), Vector2(-159.4, -79.2)]],
-			["Hopsworth", 0.85, 1.1, [Vector2(-174.8, -60.2), Vector2(-177.7, -59.6), Vector2(-180.7, -60.0), Vector2(-179.9, -57.7)]],
-			["Sir Ribbington", 0.95, 0.9, [Vector2(-182.2, -122.3), Vector2(-182.9, -120.5), Vector2(-182.9, -116.4), Vector2(-181.9, -113.6)]],
-			["Gloop", 0.75, 1.25, [Vector2(-154.8, -54.3), Vector2(-152.7, -51.1), Vector2(-153.1, -56.5), Vector2(-154.4, -57.9)]],
-			["Bogdan", 1.0, 0.95, [Vector2(-207.3, -96.5), Vector2(-209.2, -97.6), Vector2(-211.4, -98.7), Vector2(-212.4, -96.6)]],
+			["Old Croaker", 1.05, 0.8, "EastWalk"],
+			["Lily", 0.7, 1.3, "WestWalk"],
+			["Hopsworth", 0.85, 1.1, [Vector2(-163.5, -54.6), Vector2(-169.0, -56.5), Vector2(-174.4, -57.4), Vector2(-169.0, -57.6)]],
+			["Sir Ribbington", 0.95, 0.9, "CaveWalk"],
+			["Gloop", 0.75, 1.25, [Vector2(-152.0, -58.0), Vector2(-150.6, -66.0), Vector2(-149.9, -73.0), Vector2(-151.2, -65.0)]],
+			["Bogdan", 1.0, 0.95, "SouthWalk"],
 		]:
 			_bog_frog(d, vy)
 		_add({"name": "Stallkeeper Lan", "role": "local", "model": "ram", "height": 1.05, "at": Vector3(-112.0, vy, -58.0),
@@ -536,8 +536,6 @@ func _ready() -> void:
 		preload("res://scripts/jade_quay_porters.gd").build(self, main.level.terrain)
 		var north_ward=val.get_node_or_null("JadeNorthWard")
 		if north_ward:add_child(load("res://scripts/jade_north_ward_locals.gd").new().build(self,north_ward,main.level.terrain))
-		if val.bog and val.bog.willow_village:
-			add_child(load("res://scripts/bog_willow_life.gd").new().build(self,val.bog.willow_village,main.level.terrain))
 
 
 	_high_lake_sellers()
@@ -546,10 +544,6 @@ func _ready() -> void:
 	var freight=main.level.find_child("MountGloomWharf",true,false)
 	if freight!=null:
 		add_child(preload("res://scripts/brassworks_crew.gd").new().build(self,freight))
-	if is_instance_valid(main.level.valley) and is_instance_valid(main.level.valley.bog):
-		var wax_house=main.level.valley.bog.get_node_or_null("WillowBankHamlet/WaxWeighHouse")
-		if is_instance_valid(wax_house):
-			add_child(load("res://scripts/bog_wax_workers.gd").new().build(self,wax_house))
 	# Local lookout keeper has no named/network roster entry.
 	var weather_scope=main.level.find_child("HoneyHorizonScope",true,false)
 	if is_instance_valid(weather_scope):
@@ -917,10 +911,10 @@ func _done_talking(a: Npc, b: Npc) -> void:
 
 func _bog_frog(def: Array, valley_y: float) -> void:
 	var route: Array[Vector3] = []
-	var terrain = main.level.terrain
-	for p: Vector2 in def[3]:
-		var y: float = terrain.ground_y(p.x, p.y) if terrain else HoneyBog.shape(p.x, p.y, valley_y)
-		route.append(Vector3(p.x, y, p.y))
+	if def[3] is String:
+		var there := HoneyBog.TOWN.way(def[3], 3.0); route.assign(there); there.reverse(); route.append_array(there.slice(1, -1))
+	else:
+		for p: Vector2 in def[3]: route.append(Vector3(p.x, main.level.terrain.ground_y(p.x, p.y) if main.level.terrain else valley_y, p.y))
 	var frog := _add({"name": def[0], "role": "frog", "model": "ralph", "height": def[1], "at": route[0],
 		"voice": "ralph", "pitch": def[2], "gait": "hop", "roam": 0.0, "speed": 1.3})
 	frog.path.assign(route)

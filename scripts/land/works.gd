@@ -21,10 +21,10 @@ var after_roads := []                      # side tracks the roads have asked fo
 var banks := {}                           # where the snow off a road is pushed
 var _after: Array[Callable] = []
 var _skins := {}
-
+var floors := []                          # [[Vector2(x, z), radius], ...]: houses with their floor on the ground
 
 func _init(ground, order_ := {}) -> void:
-	g = ground; order = order_; place = load("res://scripts/buildings/places.gd").of(order.get("place", "valley")); seed_ = order.get("seed", 0); dice.seed = seed_ + 31; noise.seed = seed_ + 41; noise.frequency = 1.0 / 25.0; noise.fractal_octaves = 3
+	g = ground; order = order_; floors = order.get("floors", []); place = load("res://scripts/buildings/places.gd").of(order.get("place", "valley")); seed_ = order.get("seed", 0); dice.seed = seed_ + 31; noise.seed = seed_ + 41; noise.frequency = 1.0 / 25.0; noise.fractal_octaves = 3
 	grows = clampf(0.35 + 0.65 * place.get("green", 0.0) - 0.6 * place.get("snow", 0.0) - 0.8 * place.get("ash", 0.0) - 0.4 * place.get("dark", 0.0), 0.0, 1.0)
 
 

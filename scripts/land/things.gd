@@ -104,7 +104,7 @@ func _loose(where: Vector3, reach: float) -> Array:
 
 
 ## Somebody's trodden here. It holds, or it doesn't.
-func trod(where: Vector3, tall: float) -> void:
+func trod(where: Vector3, tall := 1.0) -> void:
 	for q in _loose(where, 0.35 + tall * 0.2): if randf() < 0.4 + 0.25 * tall: drop(q[1])
 
 

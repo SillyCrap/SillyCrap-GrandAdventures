@@ -114,6 +114,7 @@ var _mine_light_blend := 0.0
 var _cave_environment: Environment
 var _cave_source: Environment
 var _bog_blend := 0.0
+var _indoors := 0.0                 # in a house: no snow in front of the lens
 var _cliff_blend := 0.0
 var _gloom_blend := 0.0
 
@@ -254,7 +255,8 @@ func _gusts(dt: float) -> void:
 	_gloom_blend=lerpf(_gloom_blend,ash_cover,1.0-exp(-dt*2.75))
 	_local_view(cover, _bog_blend, _cliff_blend, _gloom_blend, _mine_light_blend)
 	var local_melt := Paths.thermal(target.global_position)
-	var air := (0.0 if target.bubble_visit else 1.0 - smoothstep(0.02, 0.64, _cave_blend)) * (1.0 - maxf(_gloom_blend * 0.97, maxf(_bog_blend * 0.94, local_melt * 0.91)))
+	_indoors = lerpf(_indoors, 1.0 if wind.indoors(cam.global_position) else 0.0, 1.0 - exp(-dt * 6.0))
+	var air := (1.0 - _indoors) * (0.0 if target.bubble_visit else 1.0 - smoothstep(0.02, 0.64, _cave_blend)) * (1.0 - maxf(_gloom_blend * 0.97, maxf(_bog_blend * 0.94, local_melt * 0.91)))
 	for particle: CPUParticles3D in [flakes, haze, glints]:
 		var layer_alpha := (weather_glint_color.a if particle == glints else weather_snow_alpha) * air
 		particle.emitting = layer_alpha > 0.025
@@ -307,26 +309,22 @@ func _local_view(blend: float, bog: float, cliff := 0.0, gloomy := 0.0, mine := 
 	_cave_environment.fog_light_energy = outside.fog_light_energy
 	_cave_environment.fog_sun_scatter = outside.fog_sun_scatter
 	if bog > 0.01:
-		# Beyond the player's clear pocket, patchy amber mist gradually hides the distance.
-		# A shallow spatial wave displaces the near edge as the player moves through it.
+		# Everything further off is in the honey's gold (honey_bog.gd vapor_zone: thickest by the cave). Near you it's clear; the smoke
+		# you can see rolling about is honey_haze.gd. The banks of it drift, so the clear part breathes as you walk.
 		var p := target.global_position
-		var banks := 0.5 + 0.5 * sin(p.x * 0.36 + sin(p.z * 0.29) * 1.96)
+		var banks := 0.5 + 0.5 * sin(p.x * 0.21 + sin(p.z * 0.17) * 1.96)
 		var opacity := smoothstep(0.02, 0.94, bog)
-		# The dry bank climbs out of the amber layer. Let the actual pool
-		# banks carry the foreground mist here, independently for each seat.
-		var shore := Vector2(p.x + 179.0, p.z + 134.0) / Vector2(14.0, 18.0)
-		var clearing := (1.0 - smoothstep(0.38, 1.0, shore.length())) * opacity
-		opacity *= 1.0 - 0.78 * clearing
+		var day := clampf(outside.fog_light_color.get_luminance() / 0.72, 0.16, 1.0)
 		_cave_environment.fog_enabled = true
-		_cave_environment.fog_depth_begin = lerpf(2.75, 5.15, banks) + distance * 0.66 + clearing * 8.5
-		_cave_environment.fog_depth_end = lerpf(105.0, lerpf(37.0, 49.0, banks), sqrt(opacity))
-		_cave_environment.fog_depth_curve = 0.78
-		_cave_environment.fog_density = lerpf(outside.fog_density * 9.0, 0.77, opacity)
-		_cave_environment.fog_light_color = outside.fog_light_color.lerp(Color(0.76, 0.60, 0.38), minf(1.0, opacity * 1.32))
-		_cave_environment.fog_light_energy = lerpf(outside.fog_light_energy, 0.85, opacity)
-		_cave_environment.fog_sun_scatter = 0.14 * opacity
-		_cave_environment.fog_sky_affect = lerpf(outside.fog_sky_affect, 0.80, opacity)
-		_cave_environment.ambient_light_energy *= lerpf(1.0, 0.84, opacity)
+		_cave_environment.fog_depth_begin = lerpf(6.0, 11.0, banks) + distance
+		_cave_environment.fog_depth_end = lerpf(150.0, lerpf(78.0, 96.0, banks), opacity)
+		_cave_environment.fog_depth_curve = 0.9
+		_cave_environment.fog_density = lerpf(outside.fog_density * 9.0, 0.74, opacity)
+		_cave_environment.fog_light_color = outside.fog_light_color.lerp(Color(0.96, 0.76, 0.44) * day, minf(1.0, opacity * 1.32))
+		_cave_environment.fog_light_energy = lerpf(outside.fog_light_energy, 0.92, opacity)
+		_cave_environment.fog_sun_scatter = 0.18 * opacity
+		_cave_environment.fog_sky_affect = lerpf(outside.fog_sky_affect, 0.62, opacity)
+		_cave_environment.ambient_light_energy *= lerpf(1.0, 0.92, opacity)
 	elif gloomy > 0.015 and blend < 0.53:
 		var ash:=smoothstep(0.0,0.94,gloomy)
 		_cave_environment.background_energy_multiplier = outside.background_energy_multiplier*lerpf(1.0,0.20,ash)

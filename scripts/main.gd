@@ -435,6 +435,7 @@ func start(extra = 0, device := 0, lobby: Array = []) -> void:
 
 var net: NetCoop
 var guest := false                  # this game's showing someone else's world (joined over the network)
+const HONEY_SWAP := preload("res://scripts/props/honey_swap.gd")
 var extra_pets: Array = []          # (guest) pets for the host's other players
 
 ## We've joined a game on another device: from now on this world is a puppet show of theirs, and we're
@@ -528,7 +529,7 @@ func join(slot: int, device := -1) -> Player:
 	match str(def.name):
 		"Stiffles": pl.pet = stiffles
 		"Larry": pl.pet = larry
-		_: pl.pet = _pet(def, near + Vector3(randf_range(-1.5, 1.5), 1.0, 2.0))
+		_: pl.pet = _pet(def, (level.home.free_bunk(all_pets()) if level.home and level.home.indoors(near) else near + Vector3(randf_range(-1.5, 1.5), 1.0, 2.0)))
 	if pl.pet.roster_dormant:
 		_wake_hero(pl.pet, near + Vector3(1.5, 0.5, 1.5))
 	if pl.pet.fainted:
@@ -548,6 +549,8 @@ func join(slot: int, device := -1) -> Player:
 	_layout(players.size() == 1)
 	_listen()
 	if players.size() > 1:
+		if not starting and not guest and pl.pet != stiffles and pl.pet != larry:
+			preload("res://scripts/props/honey_arrival.gd").bring(pl.pet)      # (they drop in as a blob of honey)
 		pl.pet.play_sound("hello")
 		_flash("%s joined!" % def.name)
 		if not starting:                                           # (not for those who start together)
@@ -695,7 +698,7 @@ func taken() -> Array:
 ## Explicit local picks may match; auto-joins still use distinct defaults.
 func play_as(pl: Player, n: String) -> bool:
 	var def := Characters.named(n)
-	if pl == null or def.is_empty() or pl.leaving or pl.pet.bubble_visit or pl.pet.has_meta("jade_incline_ride"):
+	if pl == null or def.is_empty() or pl.leaving or pl.pet.dozing or pl.pet.bubble_visit or pl.pet.has_meta("jade_incline_ride"):
 		return false
 	var occupied := players.any(func(other): return other != pl and other.pet.char_name == n)
 	if occupied and not local_split_menu_mode():
@@ -704,6 +707,8 @@ func play_as(pl: Player, n: String) -> bool:
 		return true
 	var old: Pet = pl.pet
 	var at := old.global_position
+	var last: Node3D = HONEY_SWAP.stand_in(old)                    # (what the old one looks like, to pop out)
+	var spare := at + Vector3(1.2, 0.3, 0.8)                       # where they stand if they're staying on as company
 	var p: Pet
 	var canonical: Pet = stiffles if n == "Stiffles" else (larry if n == "Larry" else null)
 	var busy := canonical != null and players.any(func(other): return other != pl and other.pet == canonical)
@@ -714,6 +719,13 @@ func play_as(pl: Player, n: String) -> bool:
 			p.facing = old.facing
 		elif p.fainted:
 			p.revive(at + Vector3(1.0, 0.5, 0))
+		elif not p.has_meta("jade_incline_ride") and not (p.rig and p.rig.ragdolling):      # they're about already: the two change places
+			if p.global_position.distance_to(at) < 9.0:
+				spare = p.global_position + Vector3.UP * 0.05
+			p.global_position = at + Vector3.UP * 0.05
+			p.velocity = Vector3.ZERO
+			p.facing = old.facing
+			p.reset_physics_interpolation()
 	else:
 		p = _pet(def, at + Vector3(0, 0.3, 0))
 		p.facing = old.facing
@@ -734,30 +746,23 @@ func play_as(pl: Player, n: String) -> bool:
 		_release_npc_name(old.char_name)                      # back to town
 		old.queue_free()
 	elif not local_split_menu_mode():
-		old.global_position = at + Vector3(1.2, 0.3, 0.8)              # solo companion steps aside
+		old.global_position = spare                                # solo companion steps aside
+		old.reset_physics_interpolation()
 	_sidekicks()
 	_refresh_menu_pause()
-	p.play_sound("hello")
+	HONEY_SWAP.swap(last, p)                                       # plop, up hops a drop of honey, and out they pop (they say hello then)
+	if (old == stiffles or old == larry) and not old.roster_dormant and old.visible and not old.fainted:
+		HONEY_SWAP.swap(null, old, 0.22)
 	_flash("P%d is now %s!" % [pl.slot, p.char_name])
 	return true
 
 
-## Solo: swap between Stiffles and Larry.
+## Solo: swap between Stiffles and Larry. (They change places: you stay where you are.)
 func _drive(p: Pet) -> void:
 	var pl: Player = players[0] if not players.is_empty() else null
 	if pl == null or _owned(p) or pl.pet.bubble_visit or pl.pet.has_meta("jade_incline_ride") or p.has_meta("jade_incline_ride"):
 		return
-	if pl.pet != stiffles and pl.pet != larry:                     # playing a townsperson: they go home
-		play_as(pl, p.char_name)
-		return
-	pl.pet.controlled = false
-	pl.pet = p
-	p.prefix = "p%d_" % pl.slot
-	p.controlled = true
-	pl.cam.follow(p)
-	pl.tag.text = "P%d  %s" % [pl.slot, p.char_name]
-	_sidekicks()
-	_flash("Now playing: %s" % p.char_name)
+	play_as(pl, p.char_name)
 
 
 func _set_frozen(f: bool) -> void:
@@ -1716,6 +1721,9 @@ func _finish_title_adventure(request: Dictionary) -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	start(0,int(devices[0]),devices)
+	if fresh:
+		exploration_map.from_home()
+		preload("res://scripts/world/stump_morning.gd").wake(self)
 	if hosting:
 		get_tree().multiplayer_poll = previous_poll
 	if net.mode == NetCoop.Mode.HOST:

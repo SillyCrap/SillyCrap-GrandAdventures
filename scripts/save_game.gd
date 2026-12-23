@@ -241,7 +241,7 @@ static func load_into(main, path := "") -> bool:
 	if main.get("narrator"):
 		main.narrator.restore(data.get("narrated", []))
 	if main.get("exploration_map"):
-		main.exploration_map.restore(data.get("explored_places", []))
+		main.exploration_map.restore(data.get("explored_places"))
 	if main.get("story"):
 		main.story.restore_map(int(data.get("story_map_scraps",0)))
 		var ending = data.get("bear_ending_completed", false)

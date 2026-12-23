@@ -602,15 +602,7 @@ func _bog_frog() -> Vector3:
 	return to.normalized() * speed * 0.82
 
 
-func _in_bog_haze() -> bool:
-	if global_position.y > Valley.Y + 4.0 or global_position.y < Valley.Y - 0.65:
-		return false
-	var p := Vector2(global_position.x, global_position.z)
-	for pool: Vector3 in HoneyBog.POOLS:
-		var shore := p.distance_to(Vector2(pool.x, pool.y)) - pool.z
-		if shore >= 0.15 and shore < 3.9:
-			return true
-	return false
+func _in_bog_haze() -> bool: return HoneyBog.vapor_zone(global_position) > 0.24
 
 
 ## Walk to a turnaround, pause, and retrace the same lane instead of

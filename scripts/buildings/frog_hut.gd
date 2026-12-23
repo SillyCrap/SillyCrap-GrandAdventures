@@ -167,7 +167,7 @@ static func _floor(s, r, q: Dictionary) -> void:
 	if q.legs < 0.7 and not q.joined:
 		s.ramp(Vector3(0, 0.0, front + run), Vector3(0, FLOOR, front - 0.05), 2.3)
 		for k in 3: s.box(Vector3(2.1 + 0.2 * sin(k * 2.0), 0.07, run / 3.0 - 0.02), Vector3(0.05 * sin(k * 5.0), FLOOR * (0.83 - 0.31 * k), front + run * (k + 0.5) / 3.0), "floor", Basis(Vector3.RIGHT, atan2(FLOOR, run)) * Basis(Vector3.UP, 0.03 * sin(k * 3.0)))
-	s.socket("door", Vector3(0, FLOOR, q.size + 0.5)); s.socket("steps", Vector3(0, 0, front + run + 0.5)); s.socket("in", Vector3(0, FLOOR, 0.6))
+	s.socket("door", Vector3(-0.9 if q.kind == "shop" else 0.0, FLOOR, q.size + 0.5)); s.socket("steps", Vector3(0, 0, front + run + 0.5)); s.socket("in", Vector3(0, FLOOR, 0.6))
 
 
 ## Clay, put on by hand by somebody who got bored: a belly, lumps, and a hole left for the mouth.
