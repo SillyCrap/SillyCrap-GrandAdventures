@@ -35,6 +35,8 @@ static func apply(player: AnimationPlayer, model_key: String, upgraded: Skeleton
 				var jog := _rebase_casey_walk(CLIPS[model_key],upgraded,true,true)
 				replacement.remove_animation(&"run")
 				replacement.add_animation(&"run",jog)
+		if model_key=="cat_frantic":
+			walk = preload("res://scripts/visual/chef_elbow_rebase.gd").rebased(player,walk)
 		replacement.add_animation(&"walk",walk)
 		_libraries[lib] = replacement
 	player.remove_animation_library(&"")

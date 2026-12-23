@@ -65,3 +65,11 @@ body mesh where needed, then validate actual walk, run, jump and
 Honey Slap in split-screen.
 Keep the original costume silhouette and tabby marking placement, and
 check Android/Steam Deck performance before enabling full-body fur.
+
+
+## Current gameplay source repair (Dec 22/23)
+The neutral candidate described above remains a historical, unshipped authoring experiment, not the actual gameplay model. The shipped-source repair on main now has 28 joints, properly fitted visible elbow pivots, eight normalized skin weights, and rebased embedded and separate walk/run translations with all original rotations and timing retained. The full actual two-Chef movement/slap test and scoped NPC tests pass. To reproduce the historical exact-source neutral experiment, extract the original asset from the earlier commit, not the repaired source:
+```sh
+git show 0ff8373ff23f17996f8eadc3ed8fddd1d78f4544:assets/models/folk/cat_frantic.glb > /tmp/chef_stock_scan.glb
+```
+Use that exact stock file with the historical generator's existing CLI. For current source reconstruction use `tools/rig/repair_chef_rig.py` against that original asset in a source directory named `cat_frantic.glb`; the honey-carrying variant uses its own `repair_honey_cat_rig.py` instead. See `docs/roster-rig-readiness.md` for current native evidence.

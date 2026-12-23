@@ -15,12 +15,12 @@ Owner specifically asked for **all characters**, not just the 13 selectable ones
 | Granny Ram | In progress: existing cane/apron fix, proper pose/staff and hoof/face articulation |
 | Ralph | 9e8159e7 — jaw, visible gesture, wrists and webbed toes; native actual gait/role |
 | Gomez | 0e39ab45 — independent jaw, paws, ears/tail; actual frog/dog movement regression |
-| Chef Whiskers | In progress: mislocated old elbows, eight-influence deformation, external locomotion retarget |
+| Chef Whiskers | Verified first source pass — 28 joints, fitted elbow pivots, 8-weight skin, real duplicated player gait/jump/Honey Slap and NPC role |
 | Super Slug | 47341697 — original owner mesh 42 joints; ring, flight/sip, gloves and actual poses; fused other-hand waistband / cape refinement open |
 | Badger / Officer Brock | 3de3bcd — real seated control, jaw/ear, wrist and toe-pads; role checks |
 | Bear boss | 3de3bcd — actual paws/foot, jaw and ears; legacy boxing and role checks |
 | Casey NPC base | d306f74a — 25 source joints, hoof/muzzle/tail, legacy 14 binds retained; actual NPC route/rope/drink/fall |
-| Honey cat variant | In progress: pot remains rigid, paws/face/tail, don't corrupt held prop |
+| Honey cat variant | Verified first source pass — 27 joints, 8 weights, rigid shared pot and separate grips; actual thief swap, den route and four carry clips |
 | Cheeks base NPC | Open: evaluate shared airhorn/beak/wing/foot art and squad roles |
 | Chick/Baby Cheeks | Open: tiny bird anatomy, beak/wing/feet and squad/boost motion |
 | Jui herder | In progress: preserve hat, hands and gear/tail |

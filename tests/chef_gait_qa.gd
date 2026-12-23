@@ -65,7 +65,7 @@ func run() -> void:
 	if not expect(p2!=null and game.play_as(p1,"Chef Whiskers") and game.play_as(p2,"Chef Whiskers"),"could not select duplicate Chef"): return
 	var p = p1.pet
 	var q = p2.pet
-	if not expect(p!=q and p.anim.get_animation("walk")==CHEF.WALK and q.anim.get_animation("run")==CHEF.RUN,
+	if not expect(p!=q and preload("res://scripts/visual/chef_elbow_rebase.gd").matches(p.anim,p.anim.get_animation("walk"),CHEF.WALK) and preload("res://scripts/visual/chef_elbow_rebase.gd").matches(q.anim,q.anim.get_animation("run"),CHEF.RUN),
 			"actors did not each load the baked clips"): return
 	var slab := StaticBody3D.new()
 	var col := CollisionShape3D.new()

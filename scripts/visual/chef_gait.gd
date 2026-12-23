@@ -14,8 +14,8 @@ static func apply(player: AnimationPlayer) -> void:
 		var library := original.duplicate() as AnimationLibrary
 		library.remove_animation(&"walk")
 		library.remove_animation(&"run")
-		library.add_animation(&"walk",WALK)
-		library.add_animation(&"run",RUN)
+		library.add_animation(&"walk",preload("res://scripts/visual/chef_elbow_rebase.gd").rebased(player,WALK))
+		library.add_animation(&"run",preload("res://scripts/visual/chef_elbow_rebase.gd").rebased(player,RUN))
 		_cache[original] = library
 	player.remove_animation_library(&"")
 	player.add_animation_library(&"",_cache[original])
