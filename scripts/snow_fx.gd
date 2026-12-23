@@ -132,7 +132,7 @@ func _make_puff(mesh: Mesh, grow: Curve, fade: Gradient, is_breath: bool) -> CPU
 	GameGraphics.mark_snow_shadow(p)
 	p.emitting = false
 	p.one_shot = true
-	p.explosiveness = 0.82
+	p.explosiveness = 1.0 if is_breath else 0.82                     # (below 1, the ones still waiting to go are drawn for two frames: solid black)
 	p.amount = 6 if is_breath else 16
 	p.lifetime = 1.6 if is_breath else 0.73
 	p.lifetime_randomness = 0.22 if is_breath else 0.30

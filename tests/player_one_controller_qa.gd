@@ -57,6 +57,11 @@ func run()->void:
  var p:CharacterBody3D=g.player(1).pet
  var before:=p.global_position
  axis(FIRST,JOY_AXIS_LEFT_Y,-.93)
+ # A new adventure starts asleep in the stump house: the stick gets him out of bed, and then he walks.
+ var up:=0
+ while p.dozing and up<240:await tick(1);up+=1
+ expect(not p.dozing and up<120,"the stick gets P1 out of bed (%.1f s)"%(up/60.0))
+ before=p.global_position
  await tick(25)
  expect(Input.get_action_strength("p1_up")>.6 and p.global_position.distance_to(before)>.15,"first controller actually moves P1")
  axis(FIRST,JOY_AXIS_LEFT_Y,0.)

@@ -12,6 +12,11 @@ func _badge(p:Node)->Label3D:
 		if child is Label3D and child.name.begins_with(MARKER.LABEL_ROOT) and child.visible:
 			return child
 	return null
+# Whoever joins or changes character comes out of a blob of honey; the badge belongs to the one who's popped out.
+func _out_of_the_honey(p:Node3D)->void:
+	for i in 300:
+		if is_instance_valid(p) and p.visible and not p.dozing:return
+		await physics_frame
 func _quiet(n:Node)->void:
 	n.set_process(false);n.set_physics_process(false)
 	for child in n.get_children():_quiet(child)
@@ -42,10 +47,14 @@ func _run():
 	var pl2=m.join(2,100)
 	for i in 4:await physics_frame
 	manager.refresh()
+	_check(pl2!=null and _badge(pl2.pet)==null,"no badge on a blob of honey")
+	if pl2!=null:await _out_of_the_honey(pl2.pet)
+	manager.refresh()
 	_check(pl2!=null and _badge(pl2.pet)!=null and _badge(pl2.pet).text=="P2","local join gets own badge")
 	if pl2==null:quit(1);return
 	var old=pl2.pet
 	var changed:bool=m.play_as(pl2,pl1.pet.char_name)
+	await _out_of_the_honey(pl2.pet)
 	manager.refresh()
 	_check(changed and pl1.pet!=pl2.pet and pl1.pet.char_name==pl2.pet.char_name and
 		_badge(pl1.pet)!=null and _badge(pl2.pet)!=null and _badge(pl1.pet).modulate!=_badge(pl2.pet).modulate,
@@ -53,6 +62,7 @@ func _run():
 	_check(old==pl2.pet or _badge(old)==null,"released character badge removed")
 	# Prepare distinct bodies before testing the production LAN receive path.
 	m.play_as(pl2,"Walter")
+	await _out_of_the_honey(pl2.pet)
 	manager.refresh()
 	var guest_pet=pl2.pet
 	m.leave(pl2)
@@ -61,6 +71,7 @@ func _run():
 	for i in 260:await physics_frame
 	_check(not is_instance_valid(m.player(2)) or m.player(2)==null,"left seat no longer assigned")
 	var rejoin=m.join(2,100)
+	if rejoin:await _out_of_the_honey(rejoin.pet)
 	manager.refresh()
 	_check(rejoin!=null and _badge(rejoin.pet)!=null and _badge(rejoin.pet).text=="P2","join after leaving restores P2")
 	if rejoin:

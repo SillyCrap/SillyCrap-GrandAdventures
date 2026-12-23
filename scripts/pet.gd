@@ -1844,7 +1844,7 @@ func _snow_trail(dt: float) -> void:
 		breath_t -= dt
 		if breath_t <= 0.0:
 			breath_t = randf_range(2.5, 4.0)
-			_snow().breath(global_position + facing * body_h * 0.6 + Vector3.UP * body_h * 0.78, facing)
+			if not Wind.indoors(global_position): _snow().breath(global_position + facing * body_h * 0.6 + Vector3.UP * body_h * 0.78, facing)      # (you can only see it in the cold)
 
 
 ## Knocked over (head-butted): limp, sent flying the way the hit went.

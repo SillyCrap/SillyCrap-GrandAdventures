@@ -288,6 +288,7 @@ func _ready() -> void:
 	add_to_group(GameGraphics.HOST_GROUP)
 	apply_graphics_settings()
 	narrator.speak = narrator.speak and SaveGame.get_setting("narrator")
+	preload("res://scripts/visual/far_lamps.gd").tidy(self)          # (lamps far off don't take the place of the ones round you)
 	pause = PauseMenu.new().setup(self)
 	add_child(pause)
 	touch = TouchControls.new().setup(self)                         # phones and tablets with no controller
