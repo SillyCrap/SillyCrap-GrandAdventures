@@ -25,6 +25,20 @@ static func box(fill: Color, edge: Color, pad := 12, radius := 12) -> StyleBoxFl
 	b.content_margin_top = pad*.64; b.content_margin_bottom = pad*.64
 	return b
 
+## Carved lacquered timber with inlaid jade corners and a dark Midnight interior.
+static func carved_frame() -> StyleBoxTexture:
+	var key := "carved_frame"
+	if not _icons.has(key):
+		var xml := '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><defs><linearGradient id="wood" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#604538"/><stop offset=".5" stop-color="#2e2424"/><stop offset="1" stop-color="#574033"/></linearGradient></defs><rect x="1" y="1" width="94" height="94" rx="14" fill="url(#wood)" stroke="#ac825c" stroke-width="2"/><rect x="11" y="11" width="74" height="74" rx="7" fill="#121418" stroke="#a18150" stroke-opacity=".7"/><path d="M5 31V5h26M65 5h26v26M91 65v26H65M31 91H5V65" fill="none" stroke="#3a8c7d" stroke-width="3"/><path d="M7 16l9-9 9 9-9 9zm64 0l9-9 9 9-9 9zM7 80l9-9 9 9-9 9zm64 0l9-9 9 9-9 9z" fill="none" stroke="#d7b975" stroke-width="1.2"/><path d="M29 6h38M6 29v38M90 29v38M29 90h38" stroke="#896148" stroke-width="2"/></svg>'
+		var im:=Image.new();im.load_svg_from_string(xml,1.)
+		_icons[key]=ImageTexture.create_from_image(im)
+	var b:=StyleBoxTexture.new()
+	b.texture=_icons[key]
+	for side in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]:
+		b.set_texture_margin(side,32.)
+		b.set_content_margin(side,24. if side in [SIDE_LEFT,SIDE_RIGHT] else 18.)
+	return b
+
 static func section(text: String, color: Color = BLUE) -> Label:
 	var label := Label.new()
 	label.text = text
@@ -101,7 +115,7 @@ static func card(parent: Control, kind: String, title: String, color: Color, det
 	count.autowrap_mode=TextServer.AUTOWRAP_OFF; count.size_flags_horizontal=Control.SIZE_SHRINK_END
 	count.size_flags_vertical=Control.SIZE_SHRINK_CENTER; row.add_child(count)
 	count.visible=not value.is_empty()
-	return {"panel":panel,"heading":heading,"detail":description,"value":count}
+	return {"panel":panel,"heading":heading,"detail":description,"value":count,"icon":img,"body":body}
 
 static func update(c: Dictionary, detail: String, value := "") -> void:
 	c.detail.text=detail; c.detail.visible=not detail.is_empty()
@@ -109,20 +123,21 @@ static func update(c: Dictionary, detail: String, value := "") -> void:
 
 static func snapshot(main, slot: int) -> Dictionary:
 	var guest: bool=main!=null and main.guest
+	var wallet_slot:int=main.net.my_slot if guest and main.net and main.net.my_slot>0 else (0 if guest else slot)
 	var story = main.story if main else null
 	var quests = main.quests if main else null
 	var pl = main.player(slot) if main else null
 	var pet = pl.pet if pl else null
 	var power: String = pet.power if pet else ""
 	var remaining := maxf(0.0,pet.power_until-pet.power_t) if pet and power in ["honey","gloves","giant"] else 0.0
-	var state := {"guest":guest,"gold":Game.gold,"honey":Game.honey,"found":story.found if story else 0,
+	var state := {"guest":guest,"wallet_ready":wallet_slot>0,"gold":Game.gold_for(wallet_slot) if wallet_slot>0 else 0,"honey":Game.honey_for(wallet_slot) if wallet_slot>0 else 0,"found":story.found if story else 0,
 		"parts":Story.PIECES,"beaten":story.beaten if story else false,"fight":story.fight if story else false,
 		"hunger":story.hunger if story else Story.BEAR_HUNGER,"power":power,"remaining":remaining,"jobs":[],"cargo":[],"where":"Uncharted ground"}
 	if main and main.exploration_map:
 		var chart: Dictionary=main.exploration_map.snapshot(slot)
 		for place: Dictionary in chart.get("entries",[]):
 			if place.id==chart.get("marker_id",""): state.where=place.title; break
-	# Host only currently replicates gold, not quest progress / honey pouch.
+	# Host holds campaign quest progress. The guest receives only its own wallet.
 	if guest or not quests: return state
 	var jobs: Array = state.jobs
 	var cargo: Array = state.cargo

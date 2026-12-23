@@ -121,15 +121,15 @@ func run()->void:
 	await process_frame
 	var ink:Control=menu.get("map_ink")
 	var panel:Control=menu.get("map_plate")
-	if not _check(ink.visible and not panel.visible,"world map opened from actual pause menu"):return
+	if not _check(menu.live_atlas.visible and not panel.visible,"live terrain map opened from actual pause menu"):return
 	await _capture("01 - Mountain Atlas - Before Discovery")
-	if not _check(ink.call("has_world_view") and menu.map_world.visible,"full mountain panorama is available in the installed map"):return
+	if not _check(menu.map_world.visible,"discovery-filtered survey is available as a reference"):return
 	if not _check(ink.get("_world_flyover")==null,"panorama must stay unloaded until first requested"):return
 	menu.call("_toggle_world")
-	if not _check(ink.get("_show_world") and menu.map_world.text=="Atlas","World button opens the real flyover"):return
+	if not _check(ink.visible and not ink.get("_show_world") and menu.map_world.text=="Atlas","Survey opens only the discovered reference chart"):return
 	await _capture("04 - Mountain Atlas - World View")
 	menu.call("_toggle_world")
-	if not _check(not ink.get("_show_world") and menu.map_world.text=="World","Atlas returns to the illustrated chart"):return
+	if not _check(menu.live_atlas.visible and menu.map_world.text=="Survey","Atlas returns to the live terrain chart"):return
 	menu.call("_toggle_plans")
 	if not _check(ink.get("_draft").size()==1 and str(ink.get("_draft")).contains("Sealed postgame district"),"Plans shows just the anonymous city"):return
 	await _capture("03 - Mountain Atlas - Planning Layer")

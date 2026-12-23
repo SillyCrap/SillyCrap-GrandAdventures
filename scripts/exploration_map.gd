@@ -235,7 +235,8 @@ func snapshot(slot: int) -> Dictionary:
 			if _seen.has(linked):
 				ferries.append(linked)
 		paper.append({"id": id, "title": site["title"], "uv": site["uv"], "kind": site["kind"],
-			"links": links, "ferry_links": ferries, "plate": ATLAS.plate(id)})
+			"links": links, "ferry_links": ferries, "plate": ATLAS.plate(id),
+			"at": _real_anchors.get(id, _passenger_arrivals.get(id,site["at"])), "radius": site["r"]})
 	return {"entries": paper, "visited": _seen.duplicate(), "marker_id": String(_markers.get(slot, "")),
 		"discovered": paper.size(), "rumors": rumors, "total": _sites().size()}
 

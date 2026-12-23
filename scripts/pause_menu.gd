@@ -30,6 +30,21 @@ var page := ""
 var poster: WantedPoster
 var outgoing_poster: WantedPoster
 var map_ink: TreasureMapInk
+const LIVE_ATLAS := preload("res://scripts/mountain_atlas.gd")
+var live_atlas: Control
+var map_zoom_in: Button
+var map_zoom_out: Button
+var map_filter: Button
+var map_recenter: Button
+var map_pan: Button
+var _live_tools: HBoxContainer
+var _fragment_use: Button
+var _fragment_stop: Button
+var _fragment_slots: Array[TextureRect] = []
+var _track_buttons: Dictionary = {}
+var _track_note: Label
+var _track_back: Button
+var _inventory_back: Button
 var map_count: Label
 var map_back: Button
 const ATLAS_PLATE := preload("res://scripts/atlas_plate.gd")
@@ -58,7 +73,7 @@ var reset_prompt: Label
 var menu_buttons := {}
 var posters_back: Button
 var remembered_focus: Control
-const PAGE_PARENT := {"posters": "journal", "confirm": "game", "discard": "game", "graphics": "settings", "dev_enable": "settings", "dev_cheats": "game"}
+const PAGE_PARENT := {"track_quest":"inventory","posters": "journal", "confirm": "game", "discard": "game", "graphics": "settings", "dev_enable": "settings", "dev_cheats": "game"}
 const GRAPHICS_CHOICES := {
 	"output_resolution": ["Output Resolution"],
 	"render_scale": ["3D Render Scale", [50, 65, 75, 85, 100], ["50%", "65%", "75%", "85%", "100%"]],
@@ -101,6 +116,7 @@ func setup(main_) -> PauseMenu:
 	pages.map = _map_page()
 	pages.journal = _journal_page()
 	pages.inventory = _inventory_page()
+	pages.track_quest = _track_quest_page()
 	pages.game = _game_page()
 	pages.confirm = _confirm_page()
 	pages.discard = _discard_page()
@@ -200,6 +216,7 @@ func _back() -> void:
 
 
 func _show(which: String, from := "") -> void:
+	if which=="track_quest" and (_compass()==null or _compass().available_fragments(by_slot)<1 or main.guest): return
 	if which == "dev_enable":
 		if title_settings:
 			return
@@ -235,6 +252,8 @@ func _show(which: String, from := "") -> void:
 			_refresh_adventure()
 		"inventory","journal":
 			_refresh_adventure()
+		"track_quest":
+			_refresh_track_chooser()
 		"graphics":
 			_refresh_graphics()
 		"settings":
@@ -285,13 +304,14 @@ func _show(which: String, from := "") -> void:
 			_char(char_i, 0)
 			focus = pick_button
 	# Visibility is seat-specific; fit after refreshing the page’s options.
-	if visible and which in ["main", "game", "journal", "inventory"]:
+	if visible and which in ["main", "game", "journal", "inventory", "track_quest"]:
 		_fit_to_player()
-		if which in ["main","inventory","journal"]:
+		if which in ["main","inventory","journal","track_quest"]:
 			_adventure_refresh=0.0
 			_fit_to_player.call_deferred()
 	if which == "settings" and from in ["dev_cheats","dev_enable"] and _dev_settings_button.is_visible_in_tree():
 		focus = _dev_settings_button
+	if from=="track_quest" and which=="inventory": focus=_fragment_use if not _fragment_use.disabled else null
 	if not from.is_empty() and menu_buttons.has(from):
 		var returning := menu_buttons[from] as Control
 		if returning.is_visible_in_tree():
@@ -334,7 +354,7 @@ func _fit_to_player() -> void:
 		var need := list.get_combined_minimum_size().y + 60.0
 		k = clampf(minf(k, r.size.y / need), 0.42, 1.0)
 		k = minf(k, r.size.x / (list.get_combined_minimum_size().x + 48.0))
-		if page in ["main","inventory","journal"]:
+		if page in ["main","inventory","journal","track_quest"]:
 			# Fit the content itself, not a 1280-wide reference screen. This
 			# recovers useful text size in portrait, split and P5 bubble seats.
 			k = minf(1.0,minf(r.size.y / need,r.size.x / (list.get_combined_minimum_size().x + 48.0)))
@@ -446,6 +466,9 @@ func _split_input(e: InputEvent) -> void:
 		return
 	if not e.is_action_pressed("ui_accept") and not e.is_action_pressed("p%d_jump" % by_slot):
 		return
+	if control==live_atlas and page=="map":
+		remembered_focus=map_pan
+		return
 	if control is BaseButton and not control.disabled:
 		if control.toggle_mode:
 			control.set_pressed_no_signal(not control.button_pressed)
@@ -483,6 +506,8 @@ func _split_focus_valid(control: Control, pane: Control) -> bool:
 
 
 func _split_move(control: Control, dir: Vector2i) -> void:
+	if control==live_atlas and page=="map":
+		live_atlas.pan(Vector2(dir)); return
 	if dir.x:
 		if page == "map" and _plate_open:
 			_cycle_plate(dir.x)
@@ -673,7 +698,7 @@ func _panel(title: String) -> Control:
 	col.add_theme_constant_override("separation", 8)
 	col.custom_minimum_size = Vector2(420, 0)
 	var shell := PanelContainer.new()
-	shell.add_theme_stylebox_override("panel", ADVENTURE.box(Color("#121418",.96),Color("#39465A"),20,18))
+	shell.add_theme_stylebox_override("panel", ADVENTURE.carved_frame() if title in ["PAUSED","INVENTORY","QUEST TRACKER","MAP COMPASS"] else ADVENTURE.box(Color("#121418",.96),Color("#39465A"),20,18))
 	center.add_child(shell)
 	shell.add_child(col)
 	var t := Label.new()
@@ -815,7 +840,7 @@ func _map_page() -> Control:
 	bar.add_child(map_count)
 	var tools := HBoxContainer.new(); tools.add_theme_constant_override("separation",6); col.add_child(tools)
 	map_location=ADVENTURE.note("Uncharted ground",18,ADVENTURE.TEAL); map_location.clip_text=true; map_location.autowrap_mode=TextServer.AUTOWRAP_OFF; tools.add_child(map_location)
-	map_world=_map_button("World",tools,_toggle_world,86.)
+	map_world=_map_button("Survey",tools,_toggle_world,86.)
 	map_world.hide()
 	map_plans=_map_button("Plans",tools,_toggle_plans,71.)
 	map_illustrations=_map_button("Art",tools,_browse_illustrations,59.)
@@ -823,6 +848,13 @@ func _map_page() -> Control:
 	map_next=_map_button("›",tools,_cycle_plate.bind(1),42.)
 	map_previous.hide()
 	map_next.hide()
+	_live_tools=HBoxContainer.new(); _live_tools.add_theme_constant_override("separation",5); col.add_child(_live_tools)
+	map_zoom_out=_map_button("−",_live_tools,_atlas_zoom.bind(1./1.4),40.)
+	map_zoom_in=_map_button("+",_live_tools,_atlas_zoom.bind(1.4),40.)
+	map_recenter=_map_button("Here",_live_tools,_atlas_reset,60.)
+	map_pan=_map_button("Pan",_live_tools,_atlas_pan_focus,60.)
+	map_filter=_map_button("All landmarks",_live_tools,_atlas_filter,150.)
+	map_filter.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	var panel:=Control.new()
 	panel.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	panel.size_flags_vertical=Control.SIZE_EXPAND_FILL
@@ -834,6 +866,10 @@ func _map_page() -> Control:
 		if _plate_open and _plate_index<_plate_ids.size():
 			map_plate.set_pin.call_deferred(map_ink.pin_position(_plate_ids[_plate_index])))
 	panel.add_child(map_ink)
+	live_atlas=LIVE_ATLAS.new(); live_atlas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); panel.add_child(live_atlas)
+	live_atlas.exit_pan.connect(func():
+		remembered_focus=map_pan
+		if not main.local_split_menu_mode(): map_pan.grab_focus())
 	map_plate=ATLAS_PLATE.new()
 	map_plate.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	panel.add_child(map_plate)
@@ -870,6 +906,11 @@ func _refresh_map() -> void:
 	else:
 		_plate_index=clampi(_plate_index,0,maxi(0,_plate_ids.size()-1))
 	map_ink.set_map(entries,visited,place,snap.get("rumors",[]))
+	var player=main.player(by_slot)
+	var position: Vector3=player.pet.global_position if player and is_instance_valid(player.pet) and player.pet.is_inside_tree() else Vector3(INF,INF,INF)
+	live_atlas.refresh(main.get("level"),snap,position,by_slot)
+	map_filter.text=live_atlas.FILTERS[live_atlas.filter]
+	_refresh_map_tools()
 	map_count.text="%d/%d charted" % [entries.size(),int(snap.get("total",ExplorationMap.SITES.size()))]
 	var location := "Uncharted ground"
 	for site: Dictionary in entries:
@@ -885,16 +926,20 @@ func _refresh_map() -> void:
 
 func _refresh_map_tools() -> void:
 	if _plate_open: return
-	map_world.visible=map_ink.has_world_view()
-	map_plans.visible=main.exploration_map!=null and not _world_open
-	map_illustrations.visible=not _world_open and not _plate_ids.is_empty()
+	map_world.visible=true
+	map_world.text="Atlas" if _world_open else "Survey"
+	map_plans.visible=main.exploration_map!=null
+	map_illustrations.visible=not _plate_ids.is_empty()
+	live_atlas.visible=not _world_open and not _plans_open
+	map_ink.visible=not live_atlas.visible
+	_live_tools.visible=live_atlas.visible
 
 func _toggle_world() -> void:
-	if not map_ink.has_world_view() or _plate_open:
+	if _plate_open:
 		return
 	_world_open=not _world_open
-	map_ink.set_world_view(_world_open)
-	map_world.text="Atlas" if _world_open else "World"
+	map_ink.set_world_view(false) # discovery-filtered reference survey, never unrestricted flyover
+	_plans_open=false; map_ink.set_plans([]); map_plans.text="Plans"
 	_refresh_map_tools()
 
 
@@ -906,6 +951,7 @@ func _toggle_plans() -> void:
 	if main.exploration_map and _plans_open:
 		drafts=main.exploration_map.planning_snapshot()
 	map_ink.set_plans(drafts)
+	_refresh_map_tools()
 
 
 func _browse_illustrations() -> void:
@@ -933,6 +979,7 @@ func _show_illustration(id:String, fresh:bool) -> void:
 	_map_generation+=1
 	map_heading.text="Mountain Atlas"
 	map_ink.show()
+	live_atlas.hide(); _live_tools.hide()
 	map_ink.set_selected(id)
 	map_plate.show()
 	map_plate.show_entry(_plate_entries[id],fresh,map_ink.pin_position(id))
@@ -955,7 +1002,7 @@ func _close_plate() -> void:
 	map_plate.clear_plate()
 	map_illustrations.visible=not _plate_ids.is_empty()
 	map_plans.text="Chart only" if _plans_open else "Plans"
-	map_world.text="World"
+	map_world.text="Survey"
 	_refresh_map_tools()
 	map_previous.hide()
 	map_next.hide()
@@ -963,6 +1010,14 @@ func _close_plate() -> void:
 	if visible and page=="map":
 		_focus_map_back()
 
+
+func _atlas_zoom(mult: float) -> void: live_atlas.zoom_by(mult)
+func _atlas_reset() -> void: live_atlas.reset_view()
+func _atlas_filter() -> void:
+	live_atlas.cycle_filter(); map_filter.text=live_atlas.FILTERS[live_atlas.filter]
+func _atlas_pan_focus() -> void:
+	remembered_focus=live_atlas
+	if not main.local_split_menu_mode(): live_atlas.grab_focus()
 
 func _focus_map_back() -> void:
 	remembered_focus = map_back
@@ -975,22 +1030,68 @@ func _inventory_page() -> Control:
 	var col: VBoxContainer=p.find_child("List",true,false)
 	col.custom_minimum_size=Vector2(590,0); col.add_theme_constant_override("separation",7)
 	col.add_child(p.get_meta("title"))
-	col.add_child(ADVENTURE.section("SHARED ADVENTURE POUCH",ADVENTURE.HONEY))
+	col.add_child(ADVENTURE.section("MY ADVENTURE POUCH",ADVENTURE.HONEY))
 	var resources := GridContainer.new(); resources.columns=2; resources.add_theme_constant_override("h_separation",8); resources.add_theme_constant_override("v_separation",7); col.add_child(resources)
 	_inventory.honey=ADVENTURE.card(resources,"honey","Honey",ADVENTURE.HONEY,"Collected from pots","0")
-	_inventory.gold=ADVENTURE.card(resources,"gold","Gold",ADVENTURE.HONEY,"Shared spending money","0")
-	_inventory.map=ADVENTURE.card(col,"map","Torn map fragments",ADVENTURE.TEAL,"Collected for the main adventure","0 / 3")
+	_inventory.gold=ADVENTURE.card(resources,"gold","Gold",ADVENTURE.HONEY,"Owned by this player","0")
+	col.add_child(ADVENTURE.section("MAP COLLECTION",ADVENTURE.TEAL))
+	_inventory.map=ADVENTURE.card(col,"map","Story map clues",ADVENTURE.TEAL,"Shared permanent story progress","0 / 3")
+	var scraps:=HBoxContainer.new(); scraps.add_theme_constant_override("separation",10); col.add_child(scraps)
+	for i in 3:
+		var slot:=PanelContainer.new();slot.size_flags_horizontal=Control.SIZE_EXPAND_FILL;slot.add_theme_stylebox_override("panel",ADVENTURE.box(Color("#182229"),Color("#537e70"),6,8)); scraps.add_child(slot)
+		var im:=TextureRect.new();im.texture=load("res://assets/textures/map_piece_%d.png"%(i+1));im.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;im.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;im.custom_minimum_size=Vector2(66,46);slot.add_child(im);_fragment_slots.append(im)
+	_inventory.fragments=ADVENTURE.card(col,"map","My usable map fragments",ADVENTURE.TEAL,"One consumed per new quest compass","0")
+	_inventory.fragments.icon.texture=load("res://assets/textures/map_piece_1.png")
+	_fragment_use=_page_button("Use Map Fragment (1)",col,"track_quest");ADVENTURE.button_style(_fragment_use,ADVENTURE.TEAL)
+	_fragment_stop=_button("Put Map Away (no refund)",col,_stop_track);ADVENTURE.button_style(_fragment_stop,ADVENTURE.HONEY);_fragment_stop.hide()
 	col.add_child(ADVENTURE.section("THIS PLAYER",ADVENTURE.BLUE))
 	_inventory.power=ADVENTURE.card(col,"power","Power-up",ADVENTURE.GREEN,"Nothing active; power-ups are temporary.")
 	_inventory.cargo=ADVENTURE.card(col,"cargo","Quest cargo",ADVENTURE.TEAL,"Nothing carried by this player.")
-	col.add_child(ADVENTURE.section("PLANNED COLLECTIONS",ADVENTURE.VIOLET))
+	col.add_child(ADVENTURE.section("PLANNED COLLECTIONS • COMING LATER",ADVENTURE.VIOLET))
 	var planned := GridContainer.new(); planned.columns=2; planned.add_theme_constant_override("h_separation",8); planned.add_theme_constant_override("v_separation",6); col.add_child(planned)
-	ADVENTURE.card(planned,"outfit","Outfits",ADVENTURE.VIOLET,"Not implemented")
-	ADVENTURE.card(planned,"pet","Pal pets",ADVENTURE.VIOLET,"Not implemented")
-	ADVENTURE.card(planned,"tarot","Tarot cards",ADVENTURE.VIOLET,"Not implemented")
-	ADVENTURE.card(planned,"dungeon","Dungeon loot",ADVENTURE.VIOLET,"Not implemented")
-	var back:=_button("Back",col,_back); back.name="InventoryBack"; ADVENTURE.button_style(back,ADVENTURE.BLUE)
+	ADVENTURE.card(planned,"outfit","Outfits",ADVENTURE.VIOLET)
+	ADVENTURE.card(planned,"pet","Pal pets",ADVENTURE.VIOLET)
+	ADVENTURE.card(planned,"tarot","Tarot cards",ADVENTURE.VIOLET)
+	ADVENTURE.card(planned,"dungeon","Dungeon loot",ADVENTURE.VIOLET)
+	_inventory_back=_button("Back",col,_back); _inventory_back.name="InventoryBack"; ADVENTURE.button_style(_inventory_back,ADVENTURE.BLUE)
 	return p
+
+func _track_quest_page() -> Control:
+	var p:=_panel("MAP COMPASS")
+	var col:VBoxContainer=p.find_child("List",true,false);col.custom_minimum_size=Vector2(590,0)
+	col.add_child(p.get_meta("title"))
+	_track_note=ADVENTURE.note("Choose an active quest. Using it consumes one map fragment.",20,ADVENTURE.TEAL);col.add_child(_track_note)
+	for key in ["story","delivery","hat","rocco"]:
+		var b:=_button("",col,_choose_track.bind(key));ADVENTURE.button_style(b,ADVENTURE.TEAL);_track_buttons[key]=b;b.hide()
+	_track_back=_button("Back to Inventory",col,_back);ADVENTURE.button_style(_track_back,ADVENTURE.BLUE)
+	return p
+
+func _compass(): return main.get("quest_compass") if main else null
+func _refresh_track_chooser()->void:
+	var compass=_compass()
+	var labels:Dictionary={"story":"The lost honey","delivery":"Honey for the monks","hat":"Old Wen's missing hat","rocco":"Rocco's missing bell clapper"}
+	var count:=0
+	var selected:String=compass.selected_quest(by_slot) if compass else ""
+	for key in _track_buttons:
+		var button:Button=_track_buttons[key]
+		button.visible=compass!=null and (key==selected or compass.can_track(by_slot,key))
+		button.disabled=key==selected
+		button.text=labels[key]+("  •  Already tracking" if key==selected else "  •  1 fragment")
+		if button.visible and not button.disabled:count+=1
+	_track_note.text="Select one objective to spend 1 map fragment • %d available. The compass appears in the world."%compass.available_fragments(by_slot) if count>0 else ("Already guiding your selected quest. Use another fragment only to switch to a different active objective." if not selected.is_empty() else "No trackable quest or map fragments available. Read your objectives or find another floating fragment.")
+	if page=="track_quest" and remembered_focus and (not remembered_focus.is_visible_in_tree() or (remembered_focus is BaseButton and remembered_focus.disabled)):
+		remembered_focus=_track_back
+		if not main.local_split_menu_mode(): _track_back.grab_focus.call_deferred()
+
+func _choose_track(id:String)->void:
+	var compass=_compass()
+	if compass and compass.selected_quest(by_slot)!=id and compass.can_track(by_slot,id) and compass.select_quest(by_slot,id): close()
+func _stop_track()->void:
+	var compass=_compass()
+	if compass:
+		compass.clear_quest(by_slot);_refresh_adventure()
+		remembered_focus=_inventory_back if _fragment_use.disabled else _fragment_use
+		if not main.local_split_menu_mode(): remembered_focus.grab_focus.call_deferred()
 
 func _journal_page() -> Control:
 	var p := _panel("QUEST TRACKER")
@@ -1014,12 +1115,22 @@ func _refresh_adventure() -> void:
 	if not main: return
 	var snap: Dictionary=ADVENTURE.snapshot(main,by_slot)
 	var guest: bool=snap.guest
-	_pause_summary.text="GOLD %d  •  HONEY %s" % [snap.gold,"HOST" if guest else str(snap.honey)]
+	_pause_summary.text="GOLD %s  •  HONEY %s" % [str(snap.gold) if snap.wallet_ready else "—",str(snap.honey) if snap.wallet_ready else "—"]
 	_pause_location.text=snap.where
 	if page=="inventory":
-		ADVENTURE.update(_inventory.honey,"Host pouch; not synced" if guest else "Pouch • collected from pots","—" if guest else str(snap.honey))
-		ADVENTURE.update(_inventory.gold,"Shared spending money",str(snap.gold))
-		ADVENTURE.update(_inventory.map,"Host progress; not synced" if guest else "Collected for the main adventure","—" if guest else "%d / %d"%[snap.found,snap.parts])
+		ADVENTURE.update(_inventory.honey,"Awaiting your wallet" if not snap.wallet_ready else "Personal pouch • collected from pots",str(snap.honey) if snap.wallet_ready else "—")
+		ADVENTURE.update(_inventory.gold,"Awaiting your wallet" if not snap.wallet_ready else "Owned by this player",str(snap.gold) if snap.wallet_ready else "—")
+		var compass=_compass()
+		var chosen:String=compass.selected_quest(by_slot) if compass else ""
+		var mask:int=main.story.save_map() if main.story and not guest else 0
+		for i in _fragment_slots.size(): _fragment_slots[i].modulate=Color.WHITE if mask&(1<<i) else Color(.22,.25,.28,.65)
+		var stock:int=compass.available_fragments(by_slot) if compass else 0
+		ADVENTURE.update(_inventory.map,"Host progress; not synced" if guest else "Shared permanent clues", "—" if guest else "%d / %d"%[snap.found,snap.parts])
+		var summary:String="Find another floating fragment to track a quest." if stock==0 else "Spend one to activate a physical quest compass."
+		if not chosen.is_empty(): summary+=" A quest is currently tracked."
+		ADVENTURE.update(_inventory.fragments,"Host stock; not synced" if guest else summary,"—" if guest else str(stock))
+		_fragment_use.disabled=guest or stock<1 or compass==null
+		_fragment_stop.visible=not chosen.is_empty()
 		var power_name: String={"honey":"Honey Rush","gloves":"Boxing Gloves","giant":"Giant Mode"}.get(snap.power,"None")
 		ADVENTURE.update(_inventory.power,"%s • temporary, not stored"%power_name if snap.remaining>0.0 else "No active power-up. Pickups are temporary.","%ds"%ceili(snap.remaining) if snap.remaining>0.0 else "")
 		ADVENTURE.update(_inventory.cargo,"Host quest cargo; not synced" if guest else ("Carrying: "+", ".join(snap.cargo) if not snap.cargo.is_empty() else "Nothing carried by this player."))
@@ -1030,6 +1141,9 @@ func _refresh_adventure() -> void:
 		elif snap.beaten: objective="The bear is defeated; Bee-lantis can be explored."; status="Completed"
 		elif snap.fight: objective="Next: feed the bear honey until he falls asleep."; status="%d left"%snap.hunger
 		elif snap.found>=snap.parts: objective="Next: find the bear at the summit with the completed map."; status="Active"
+		var compass=_compass()
+		var chosen:String=compass.selected_quest(by_slot) if compass else ""
+		if chosen=="story": objective+=" • Compass active"
 		ADVENTURE.update(_quest_cards.story,objective,status)
 		for id in ["delivery","hat","rocco"]: _quest_cards[id].panel.hide()
 		_quest_empty.visible=snap.jobs.is_empty()
@@ -1037,7 +1151,7 @@ func _refresh_adventure() -> void:
 		for job: Dictionary in snap.jobs:
 			var c: Dictionary=_quest_cards[job.id]
 			c.panel.show(); c.heading.text=job.title
-			ADVENTURE.update(c,job.detail,job.status)
+			ADVENTURE.update(c,job.detail+(" • Compass active" if chosen==job.id else ""),job.status)
 
 
 var checkpoint_button: Button
@@ -1998,11 +2112,12 @@ func _show_me() -> void:
 
 
 func _process(dt: float) -> void:
-	if visible and page in ["main","inventory","journal"]:
+	if visible and page in ["main","inventory","journal","track_quest"]:
 		_adventure_refresh-=dt
 		if _adventure_refresh<=0.0:
 			_adventure_refresh=.35
-			_refresh_adventure()
+			if page=="track_quest": _refresh_track_chooser()
+			else: _refresh_adventure()
 			# Autowrapped rich text reports its tall, unconstrained minimum
 			# until the container has laid out at least once. Refit all live
 			# adventure pages after that layout, not just the quest tracker.
