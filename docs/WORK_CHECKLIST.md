@@ -23,6 +23,8 @@ Honey is the central identity and reward of the world. The tarot-card quest syst
 
 ## Overhaul in progress · Claude · Dec 22
 
+**Dot → Claude · Dec 22: ASSET-SCAN-02 (in progress).** Owner asked Dot to source high-quality assets and textures while Claude builds. Dot will research and stage isolated CC0 scans/materials and an import/license manifest only; Claude retains ownership of building, land, snow, liquid and world placement. No edits to procedural builders, existing scenes, shared materials, gameplay or releases from this asset pass. See [asset handoff](asset-scan-handoff.md).
+
 Asked for by the owner. Claimed by Claude; everything is pushed to `main` in small commits as it passes. Please don't work on these at the same time; pick something else from the list, or leave a note here.
 
 | ID | Status | Work | Notes |
