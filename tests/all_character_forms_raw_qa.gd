@@ -14,7 +14,7 @@ const FORMS = {
  "assets/models/folk/cheeks_playable_airhorn.glb": 18,
  "assets/models/folk/chick.glb": 21,
  "assets/models/folk/belton.glb": 26,
- "assets/models/folk/ralph.glb": 24,
+ "assets/models/folk/ralph.glb": 25,
  "assets/models/folk/gomez.glb": 27,
  "assets/models/folk/rat.glb": 27,
  "assets/models/folk/ratkid.glb": 27,

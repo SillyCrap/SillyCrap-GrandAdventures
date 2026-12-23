@@ -1,8 +1,8 @@
 {
-  "snapshot": "45c02f29f416173f7a6df66426b9f02ed9d2ce47",
+  "snapshot": "181e156a11d9a110b7813cd74341a8436d1a0548",
   "candidate_changes": {
     "assets/models/folk/ram.glb": "197f62d77fdd4b29ac93f59a6d731fec4e88a65f",
-    "assets/models/folk/ralph.glb": "1da717c3c6dbbb4221587673bf325a392f9e6132",
+    "assets/models/folk/ralph.glb": "165d7f919af3f09151ee0486b2bce894e4c7c03e",
     "assets/models/folk/carl.glb": "08ce0a93ef4c92b13246120aa7645aeaf9b206f7"
   },
   "definition": "Source-space signed ±25 degree XYZ axis rotation of each existing joint subtree about inverse-bind pivot; unique original indexed edges >0.8% of largest weighted primitive span; high strain >1.6x. No gameplay, cloth collision or anatomical range certification. Static sculpture exempt; procedural actors rely on separate native role tests. Counts summed over all six poses, not unique persistent defects. Do not compare directly to earlier differently scoped tests.",
@@ -2215,13 +2215,13 @@
       }
     },
     "assets/models/folk/ralph.glb": {
-      "sha": "1da717c3c6dbbb4221587673bf325a392f9e6132",
+      "sha": "165d7f919af3f09151ee0486b2bce894e4c7c03e",
       "status": "screened",
       "weighted_source_span_m": 1,
       "min_edge_m": 0.008,
-      "indexed_edges": 14830,
-      "joint_probes": 144,
-      "summed_high_edges": 19,
+      "indexed_edges": 16509,
+      "joint_probes": 150,
+      "summed_high_edges": 15,
       "max_ratio": 1.8559855222702026,
       "worst_by_count": [
         {
@@ -2229,12 +2229,6 @@
           "peak_ratio": 1.8387432098388672,
           "summed_high_edges": 12,
           "worst_pose": "Z:+25"
-        },
-        {
-          "joint": "0:upperarm.L",
-          "peak_ratio": 1.7125606536865234,
-          "summed_high_edges": 4,
-          "worst_pose": "X:-25"
         },
         {
           "joint": "0:upperarm.R",
@@ -2247,12 +2241,6 @@
           "peak_ratio": 1.8559855222702026,
           "summed_high_edges": 1,
           "worst_pose": "X:+25"
-        },
-        {
-          "joint": "0:forearm.L",
-          "peak_ratio": 1.5990315675735474,
-          "summed_high_edges": 0,
-          "worst_pose": "X:-25"
         },
         {
           "joint": "0:tongue.base",
@@ -2271,6 +2259,18 @@
           "peak_ratio": 1.5610980987548828,
           "summed_high_edges": 0,
           "worst_pose": "Z:-25"
+        },
+        {
+          "joint": "0:upperarm.L",
+          "peak_ratio": 1.5447895526885986,
+          "summed_high_edges": 0,
+          "worst_pose": "X:-25"
+        },
+        {
+          "joint": "0:head",
+          "peak_ratio": 1.5428828001022339,
+          "summed_high_edges": 0,
+          "worst_pose": "Y:+25"
         }
       ],
       "all_joints": {
@@ -2300,14 +2300,14 @@
           "worst_pose": "Y:+25"
         },
         "0:upperarm.L": {
-          "summed_high_edges": 4,
-          "peak_ratio": 1.712561,
+          "summed_high_edges": 0,
+          "peak_ratio": 1.54479,
           "worst_pose": "X:-25"
         },
         "0:forearm.L": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.599032,
-          "worst_pose": "X:-25"
+          "peak_ratio": 1.520213,
+          "worst_pose": "Y:-25"
         },
         "0:upperarm.R": {
           "summed_high_edges": 2,
@@ -2393,6 +2393,11 @@
           "summed_high_edges": 0,
           "peak_ratio": 1.589976,
           "worst_pose": "X:-25"
+        },
+        "0:spectacles.prop": {
+          "summed_high_edges": 0,
+          "peak_ratio": 1,
+          "worst_pose": "X:+25"
         }
       }
     },
