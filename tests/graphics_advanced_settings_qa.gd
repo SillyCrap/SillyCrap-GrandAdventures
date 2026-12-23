@@ -24,6 +24,13 @@ func frames(n := 5) -> void:
 	for i in n:
 		await process_frame
 
+func settle_turn(menu) -> void:
+	var deadline := Time.get_ticks_msec()+1500
+	while is_instance_valid(menu) and menu.page_flipping and Time.get_ticks_msec()<deadline:
+		await process_frame
+	expect(not menu.page_flipping,"card turn settles without a stuck phase")
+	await frames(2)
+
 func tap(device: int, mapping: int) -> void:
 	for pressed: bool in [true, false]:
 		var e := InputEventJoypadButton.new()
@@ -130,7 +137,9 @@ func run() -> void:
 	# Reach graphics through the actual page button.
 	await select_native(menu.menu_buttons.graphics)
 	tap(PAD, JOY_BUTTON_A)
-	await frames()
+	expect(menu.page_flipping and menu.page=="settings","native Select begins the same card turn before changing page")
+	tap(PAD, JOY_BUTTON_A) # deliberate repeat during the turn must not queue another selection
+	await settle_turn(menu)
 	expect(menu.page == "graphics", "native controller opens Graphics")
 	var scale_button := menu.graphics_buttons.render_scale as Button
 	var aa_button := menu.graphics_buttons.anti_aliasing as Button
@@ -145,7 +154,7 @@ func run() -> void:
 	saves.set_setting("anti_aliasing",0)
 	await select_native(menu.menu_buttons.graphics_advanced)
 	tap(PAD, JOY_BUTTON_A)
-	await frames()
+	await settle_turn(menu)
 	expect(menu.page == "graphics_advanced" and menu.graphics_marked == menu.graphics_buttons.frame_limit, "native controller opens Advanced Graphics with selected row")
 	tap(PAD, JOY_BUTTON_DPAD_RIGHT)
 	await frames()
@@ -155,7 +164,8 @@ func run() -> void:
 	expect(menu.graphics_buttons.scaling_filter.disabled, "FSR unavailable at native scale")
 	await shot("advanced-graphics")
 	tap(PAD, JOY_BUTTON_B)
-	await frames()
+	expect(menu.page_flipping and menu._flip_direction<0.,"native Back reverses the same card")
+	await settle_turn(menu)
 	expect(menu.page == "graphics" and root.gui_get_focus_owner() == menu.menu_buttons.graphics_advanced, "Back returns to advanced entry")
 	menu.close()
 	await frames()

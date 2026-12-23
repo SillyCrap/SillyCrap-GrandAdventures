@@ -47,7 +47,9 @@ func run() -> void:
 	var one = game.menu_for(1)
 	one._show("settings")
 	one.menu_buttons.graphics.pressed.emit()
-	if not require(one.page == "graphics", "Graphics not reachable from Settings"): return
+	var turn_deadline := Time.get_ticks_msec()+1500
+	while one.page_flipping and Time.get_ticks_msec()<turn_deadline: await process_frame
+	if not require(not one.page_flipping and one.page == "graphics", "Graphics not reachable from Settings"): return
 	game.open_menu(2)
 	var two = game.menu_for(2)
 	two._show("graphics")

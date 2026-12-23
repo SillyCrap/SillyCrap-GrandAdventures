@@ -7,6 +7,18 @@ var fieldbook_projection: ColorRect
 var fieldbook_finish: int = FIELD_BOOK.Finish.FROST
 var fieldbook_finish_clock := 0.0
 var fieldbook_shells: Array[PanelContainer] = []
+# One short, local card turn. No SubViewport copy or duplicate live panel.
+const PAGE_FLIP_SECONDS := 0.18
+var page_flipping := false
+var _flip_clock := 0.0
+var _flip_source := ""
+var _flip_target := ""
+var _flip_return := ""
+var _flip_direction := 1.0
+var _flip_swapped := false
+var _flip_swapping := false
+var _flip_extent := Vector2.ONE
+var _flip_edge: ColorRect
 var fieldbook_spread: BoxContainer
 var fieldbook_bearer: BoxContainer
 var fieldbook_avatar: SubViewportContainer
@@ -230,6 +242,7 @@ func open(slot := 1, from_title := false, device := -1, from_title_page := "sett
 func close() -> void:
 	if not visible:
 		return
+	_cancel_page_flip()
 	_leave_page()
 	visible = false
 	_title_mascot.set_active(false)
@@ -255,16 +268,23 @@ func _leave_page() -> void:
 
 
 func _back() -> void:
+	if page_flipping:
+		var switched := _flip_swapped
+		_cancel_page_flip()
+		if not switched:
+			return # A deliberate Back before edge-on keeps the original card.
 	if page == "map" and _plate_open:
 		_close_plate()
 		return
 	if page == "main" or (title_settings and page == title_root_page):
 		close()
 	else:
-		_show(_dev_parent if page in ["dev_cheats","dev_enable"] else PAGE_PARENT.get(page, "main"), page)
+		_navigate_page(_dev_parent if page in ["dev_cheats","dev_enable"] else PAGE_PARENT.get(page, "main"), page)
 
 
 func _show(which: String, from := "") -> void:
+	if page_flipping and not _flip_swapping:
+		_cancel_page_flip()
 	if which=="track_quest" and (_compass()==null or _compass().available_fragments(by_slot)<1 or main.guest): return
 	if which == "dev_enable":
 		if title_settings:
@@ -374,6 +394,153 @@ func _show(which: String, from := "") -> void:
 		remembered_focus = focus
 		if not main.local_split_menu_mode():
 			focus.grab_focus.call_deferred()
+
+
+## Page presses turn the existing card over its vertical centerline. The
+## previous content stays alive until edge-on; only one page is ever visible.
+## Immediate _show remains the programmatic entry point (initial open, etc).
+func _navigate_page(which: String, from := "") -> void:
+	if page_flipping or which == page:
+		return
+	if not visible or page.is_empty() or not pages.has(page):
+		_show(which, from)
+		return
+	if not pages.has(which) and which != "dev_cheats":
+		return
+	if which == "track_quest" and (_compass() == null or _compass().available_fragments(by_slot) < 1 or main.guest):
+		return
+	if which == "dev_enable" and title_settings:
+		return
+	if which == "dev_cheats" and (title_settings or not DEV_CHEATS.available(main, by_slot)):
+		return
+	_flip_source = page
+	_flip_target = which
+	_flip_return = from
+	_flip_direction = 1.0 if from.is_empty() else -1.0
+	_flip_swapped = false
+	_flip_clock = 0.0
+	_flip_extent = _flip_face_extent(pages[page])
+	# Normalize to the player's rectangle so a resize during the turn cannot
+	# leave a physical card sized for the old viewport.
+	var seat_size := _player_rect().size
+	_flip_extent /= Vector2(maxf(1.0, seat_size.x), maxf(1.0, seat_size.y))
+	page_flipping = true
+	if not is_instance_valid(_flip_edge):
+		_flip_edge = ColorRect.new()
+		_flip_edge.name = "CardEdge"
+		_flip_edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_flip_edge.z_index = 4
+		root_box.add_child(_flip_edge)
+	_flip_edge.hide()
+	_set_flip_pose(0.0)
+
+
+func _flip_face_extent(face: Control) -> Vector2:
+	var card := face.get_meta("flip_card", face) as Control
+	var card_size := card.size
+	if card_size.x < 2.0 or card_size.y < 2.0:
+		card_size = card.get_combined_minimum_size()
+	return Vector2(maxf(1.0,card_size.x),maxf(1.0,card_size.y)) * root_box.scale
+
+
+func _reset_flip_face(id: String) -> void:
+	var face := pages.get(id) as Control
+	if is_instance_valid(face):
+		face.scale = Vector2.ONE
+		face.rotation = 0.0
+		face.pivot_offset = Vector2.ZERO
+		face.modulate = Color.WHITE
+
+
+func _cancel_page_flip() -> void:
+	if page_flipping:
+		_reset_flip_face(_flip_source)
+		_reset_flip_face(page)
+	page_flipping = false
+	_flip_clock = 0.0
+	_flip_source = ""
+	_flip_target = ""
+	_flip_return = ""
+	_flip_swapped = false
+	if is_instance_valid(_flip_edge):
+		_flip_edge.hide()
+
+
+func _set_flip_pose(progress: float) -> void:
+	var face := pages.get(page) as Control
+	if not is_instance_valid(face):
+		return
+	# All journal shells are centered in the seat. Keep the hinge fixed
+	# there even during the midpoint's deferred container layout; deriving
+	# it from the new shell before that sort could make two separate edges.
+	face.pivot_offset = root_box.size * 0.5 - face.position
+	var angle := PI * progress
+	var thickness := sin(angle)
+	var side := maxf(0.012,absf(cos(angle)))
+	var physical_extent := _flip_extent * _player_rect().size
+	var compensation := Vector2.ONE
+	if _flip_swapped:
+		# Preserve the first face's silhouette at edge-on, then settle only
+		# as much as needed for the destination's original readable layout.
+		var extent := _flip_face_extent(face)
+		var ratio := physical_extent / extent
+		ratio = ratio.clamp(Vector2(.35,.35),Vector2(2.7,2.7))
+		compensation = ratio.lerp(Vector2.ONE,smoothstep(.5,1.0,progress))
+	face.scale = Vector2(side,1.0-thickness*.018) * compensation
+	face.rotation = deg_to_rad(1.8) * _flip_direction * sin(angle*2.0)
+	var shade := 1.0 - thickness*.23
+	face.modulate = Color(shade,shade,shade,1.0)
+	# One narrow reflective binding at the exact crossover hides the seam
+	# between old and new contents. Never another full card or a fade.
+	if is_instance_valid(_flip_edge):
+		var lit := smoothstep(.985,.9998,thickness)
+		_flip_edge.visible = lit > .02
+		var extent_y := physical_extent.y / maxf(.01,root_box.scale.y)
+		_flip_edge.color = Color(.86,.71,.45,lit*.88)
+		_flip_edge.size = Vector2(3.0,extent_y*.982)
+		_flip_edge.position = (root_box.size-_flip_edge.size)*.5
+
+
+func _advance_page_flip(dt: float) -> void:
+	if not page_flipping:
+		return
+	_flip_clock = minf(PAGE_FLIP_SECONDS,_flip_clock+maxf(0.0,dt))
+	var progress := _flip_clock/PAGE_FLIP_SECONDS
+	if progress >= .5 and not _flip_swapped:
+		_reset_flip_face(_flip_source)
+		_flip_swapping = true
+		_show(_flip_target,_flip_return)
+		_flip_swapping = false
+		if page != _flip_target:
+			_cancel_page_flip()
+			return
+		_flip_swapped = true
+	if progress >= 1.0:
+		_cancel_page_flip()
+		return
+	_set_flip_pose(progress)
+
+
+## A seat's own input is consumed during the turn. Back is deliberate:
+## before halfway cancel; after halfway start the normal reverse turn.
+func _guard_flip_input(e: InputEvent) -> bool:
+	if not page_flipping:
+		return false
+	get_viewport().set_input_as_handled()
+	if e is InputEventJoypadMotion:
+		if e.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]:
+			var axis := 0 if e.axis == JOY_AXIS_LEFT_X else 1
+			if absf(e.axis_value) < .38:
+				split_stick[axis] = 0
+			elif absf(e.axis_value) > .57:
+				split_stick[axis] = int(signf(e.axis_value))
+	elif e.is_pressed() and not e.is_echo():
+		if (e is InputEventJoypadButton and e.button_index == JOY_BUTTON_START) or _is_start(e):
+			main.menu_start_guard[by_slot] = Engine.get_process_frames() + 1
+			close()
+		elif e.is_action_pressed("ui_cancel") or e.is_action_pressed("p%d_leave" % by_slot):
+			_back_from_event(e)
+	return true
 
 
 ## The camera choice is the player's own (whoever opened the menu): saved for their slot.
@@ -499,6 +666,8 @@ func _split_input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
+	if _guard_flip_input(e):
+		return
 	var control := _split_selection()
 	# Only the seat that owns keyboard typing may use native text editing.
 	if e is InputEventKey and control is LineEdit and control.has_focus() \
@@ -660,8 +829,14 @@ func _split_highlight() -> void:
 func _input(e: InputEvent) -> void:
 	if not visible:
 		return
+	if page_flipping and (e is InputEventMouse or e is InputEventScreenTouch or e is InputEventScreenDrag):
+		if _player_rect().has_point(e.position):
+			get_viewport().set_input_as_handled()
+			return
 	if main.local_split_menu_mode():
 		_split_input(e)
+		return
+	if e is InputEventKey and _guard_flip_input(e):
 		return
 	if e is InputEventKey and (e.is_action("ui_cancel") or e.is_action("p%d_leave" % by_slot)):
 		# Catch Esc on the original edge, even while GUI focus is in a field.
@@ -686,6 +861,8 @@ func _input(e: InputEvent) -> void:
 		if owner_slot > 0 and e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_START:
 			main.open_menu(owner_slot)
 		get_viewport().set_input_as_handled()
+		return
+	if _guard_flip_input(e):
 		return
 	var current := get_viewport().gui_get_focus_owner()
 	if current and root_box.is_ancestor_of(current):
@@ -714,7 +891,7 @@ func _input(e: InputEvent) -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if not visible or main.local_split_menu_mode() or e is InputEventJoypadButton or e is InputEventJoypadMotion:
+	if page_flipping or not visible or main.local_split_menu_mode() or e is InputEventJoypadButton or e is InputEventJoypadMotion:
 		return
 	var focus := get_viewport().gui_get_focus_owner()
 	if focus and not root_box.is_ancestor_of(focus):
@@ -800,6 +977,7 @@ func _panel(title: String) -> Control:
 	t.add_theme_color_override("font_color", Color("#f6d397"))
 	t.add_theme_color_override("font_outline_color", Color("#0B1020"))
 	t.add_theme_constant_override("outline_size", 0)
+	page_.set_meta("flip_card", shell)
 	page_.set_meta("title", t)
 	return page_
 
@@ -826,7 +1004,7 @@ func _button(text: String, into: Control, f: Callable) -> Button:
 
 
 func _page_button(text: String, into: Control, target: String) -> Button:
-	var b := _button(text, into, func(): _show(target))
+	var b := _button(text, into, func(): _navigate_page(target))
 	menu_buttons[target] = b
 	return b
 
@@ -1304,7 +1482,7 @@ func _owns_game() -> bool:
 func _back_to_title() -> void:
 	if not _owns_game() or main.guest:
 		return
-	_show("discard")
+	_navigate_page("discard")
 
 
 func _discard_and_return() -> void:
@@ -1336,7 +1514,7 @@ func _return_to_checkpoint() -> void:
 func _open_cheat_codes() -> void:
 	if title_settings:
 		return
-	_show("dev_cheats" if DEV_CHEATS.available(main,by_slot) else "dev_enable")
+	_navigate_page("dev_cheats" if DEV_CHEATS.available(main,by_slot) else "dev_enable")
 
 
 func _enable_cheat_codes() -> void:
@@ -1482,7 +1660,7 @@ func _ask_reset() -> void:
 	if not _owns_game() or main.guest:
 		return
 	reset_prompt.text = "Start Over erases progress in the currently loaded adventure. Other saves are not changed."
-	_show("confirm")
+	_navigate_page("confirm")
 
 
 func _cast_toggle() -> void:
@@ -2282,6 +2460,7 @@ func _chars_page() -> Control:
 	var carved := PanelContainer.new()
 	carved.add_theme_stylebox_override("panel",FIELD_BOOK.book())
 	fieldbook_shells.append(carved)
+	p.set_meta("flip_card", carved)
 	p.add_child(carved)
 	carved.add_child(layout)
 	var heading := Label.new()
@@ -2640,6 +2819,8 @@ func _apply_location_finish(next: int) -> void:
 
 
 func _process(dt: float) -> void:
+	if visible and page_flipping:
+		_advance_page_flip(dt)
 	if visible:
 		fieldbook_finish_clock -= dt
 		if fieldbook_finish_clock <= 0.0:
