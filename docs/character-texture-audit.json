@@ -6133,7 +6133,7 @@
       "visual_notes": "Distinct freight saddle and wings intact; inspect jaw and wings in actual launch."
     },
     "assets/models/props/mine_bee_rigged.glb": {
-      "sha": "0479a5103a16adf656a5e5ee0ffb1ee93626e299",
+      "sha": "9a6e0d04806d3b492a40012e63d263299379cd21",
       "images": [
         {
           "index": 0,
@@ -6302,8 +6302,8 @@
       ],
       "errors": [],
       "notes": [],
-      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
-      "visual_notes": "Textured woven brim/basket, crystal and pickaxe intact; inspect shoulder and prop/wing clipping in flight."
+      "visual": "actual native worker pick-tip close/assembled pose before/after reviewed",
+      "visual_notes": "Original image/UV payloads exact; actual pick tip released from erroneous goggles influence; distinct hat, face, grip, basket and lantern preserved."
     },
     "assets/models/props/turtle_rigged.glb": {
       "sha": "6fb7ab45a9e2c893fdbdc257d9fa0b1aa43974bb",

@@ -20,7 +20,8 @@
     "assets/models/folk/queenbee.glb": "99f7db27dc9501689c5ee243a2dd7b241e4882b3",
     "assets/models/folk/jui_herder.glb": "1fe3f6abef5cbf7aa0d9365afc0b997f765442c0",
     "assets/models/folk/gomez.glb": "078df06011b56dbcce0129ce4eaa53e37e9df506",
-    "assets/models/folk/bear.glb": "527fafa012b8f15049703521692609c2449e4c03"
+    "assets/models/folk/bear.glb": "527fafa012b8f15049703521692609c2449e4c03",
+    "assets/models/props/mine_bee_rigged.glb": "9a6e0d04806d3b492a40012e63d263299379cd21"
   },
   "definition": "Source-space signed ±25 degree XYZ axis rotation of each existing joint subtree about inverse-bind pivot; unique original indexed edges >0.8% of largest weighted primitive span; high strain >1.6x. No gameplay, cloth collision or anatomical range certification. Static sculpture exempt; procedural actors rely on separate native role tests. Counts summed over all six poses, not unique persistent defects. Do not compare directly to earlier differently scoped tests.",
   "results": {
@@ -7150,13 +7151,13 @@
       }
     },
     "assets/models/props/mine_bee_rigged.glb": {
-      "sha": "0479a5103a16adf656a5e5ee0ffb1ee93626e299",
+      "sha": "9a6e0d04806d3b492a40012e63d263299379cd21",
       "status": "screened",
       "weighted_source_span_m": 0.9999999403953552,
       "min_edge_m": 0.007999999523162842,
       "indexed_edges": 19087,
       "joint_probes": 180,
-      "summed_high_edges": 5418,
+      "summed_high_edges": 5333,
       "max_ratio": 4.603477954864502,
       "worst_by_count": [
         {
@@ -7168,7 +7169,7 @@
         {
           "joint": "0:Head",
           "peak_ratio": 4.115405559539795,
-          "summed_high_edges": 1430,
+          "summed_high_edges": 1404,
           "worst_pose": "X:+25"
         },
         {
@@ -7220,7 +7221,7 @@
           "worst_pose": "Z:-25"
         },
         "0:Head": {
-          "summed_high_edges": 1430,
+          "summed_high_edges": 1404,
           "peak_ratio": 4.115406,
           "worst_pose": "X:+25"
         },
@@ -7270,19 +7271,19 @@
           "worst_pose": "Z:+25"
         },
         "0:PickShoulder": {
-          "summed_high_edges": 60,
-          "peak_ratio": 3.284986,
+          "summed_high_edges": 46,
+          "peak_ratio": 2.132954,
           "worst_pose": "Z:-25"
         },
         "0:PickElbow": {
-          "summed_high_edges": 25,
-          "peak_ratio": 3.811663,
+          "summed_high_edges": 0,
+          "peak_ratio": 1.538498,
           "worst_pose": "X:+25"
         },
         "0:PickHand": {
-          "summed_high_edges": 20,
-          "peak_ratio": 3.467076,
-          "worst_pose": "X:+25"
+          "summed_high_edges": 0,
+          "peak_ratio": 1.524187,
+          "worst_pose": "Y:+25"
         },
         "0:LanternShoulder": {
           "summed_high_edges": 345,

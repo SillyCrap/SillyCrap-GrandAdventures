@@ -1,0 +1,15 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+BEE PASS two actual production worker rigs and 30 controls
+BEE PASS original vertex positions/normal/UV identical across parts, candidate skin differs
+BEE PASS three actual distal blade positions, originally head-contaminated: 8
+actual flight/strike whole mesh stress high 449 -> 157 peaks 2.2308452129364 -> 1.90394461154938 pick-tip max drift 0.10344123095274 -> 0.0
+BEE PASS current 96 actual worker role pose samples no aggregate regression
+BEE PASS authentic pickaxe tip no longer sticks to face, rigid with own hand
+BEE PASS all original 30 control transforms identical at 96 real frames
+BEE PASS independent authentic wing hinges
+BEE PASS existing pickaxe swing remains
+BEE PASS unchanged original real 1600-frame route and work stops
+BEE PASS original looping worker route and mining stops
+BEE PASS existing silliness retained
+MINE BEE PICK TIP 11/11
