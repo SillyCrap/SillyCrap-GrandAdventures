@@ -87,11 +87,11 @@ you chain them. Creatures chatter and yelp like cartoons. Places hum: warm, drea
 and a loose, funky bass, here with Chinese instruments (moon lute, erhu, bamboo flute, gongs) on top. That's a feeling to aim for, not something to copy:
 **nothing taken from the Spyro games or made to be mistaken for their music.**
 
-- [ ] frogs: single croaks (6 or more, different sizes), an evening chorus that loops
-- [ ] a stoned giggle, a wheeze-laugh and a cough, none of it obviously human speech (6 or more)
-- [ ] honey: a slow bubble popping, a heavy "ploop", a squelch for walking, a long pour that loops
-- [ ] **a cave sneezing:** one enormous breath in, one enormous sneeze with an echo, a few drips after
-- [ ] a warm swamp bed that loops (crickets, a few bees, far-off water)
+- [x] frogs: six cut/varied croaks and an evening looping chorus — source import verified, listen in context; e8ce70d
+- [x] four pitch-shaped nonverbal giggles, one wheeze and one cough — source import verified, creature-character listening review pending; e8ce70d
+- [x] honey: bubble pop, heavy ploop, squelch, looping pour — source import verified; e8ce70d
+- [x] **cave sneeze**: breath, pitch-lowered sneeze, echoes, gurgle and late drips, 8.2s — source import verified; e8ce70d
+- [x] warm 20s swamp bed (crickets, distant bees and frogs/rushing water), crossfaded — source import verified; e8ce70d
 - [ ] a few bars of moon lute or banjo, lazy, in a pentatonic scale, that loop
 
 ## 3. Things only you'd know
@@ -123,3 +123,8 @@ python3 docs/fetch_scan_sources.py --manifest docs/bog-prop-source-manifest.json
 ```
 
 Sound sources and prepared clips are being worked separately. No changes to Claude's active bog/map/land/building/liquid files.
+
+
+### First bog audio pack delivered
+
+**Commit e8ce70d** adds 19 actual 48 kHz mono Ogg Vorbis files in `assets/audio/bog/` with [readme](../assets/audio/bog/README.md) and [source manifest](../assets/audio/bog/SOURCE_MANIFEST.json). Clean Godot 4.8 imported and loaded all 19; durations and peak/loudness measured, three loop clips crossfaded; no integration or in-context listening QA yet. CC0 USC archive FLAC masters verified, two CC0 public HQ playback previews used for transformed sneeze/squelch (originals login-gated). No source game sounds. Most clips -16 to -18 LUFS, transient-heavy four quieter to keep headroom. Music/loop and additional precise model slots still pending. New sound direction noted; integrate through your own audio event system, positional and split-screen appropriate. No world changes.
