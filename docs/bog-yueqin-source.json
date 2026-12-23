@@ -1,0 +1,95 @@
+{
+  "title": "Yueqin (moon lute) — authentic historical-reference game prop",
+  "origin": "Original reconstructed geometry authored with Blender 4.3.2 from public-domain historical references, not a museum 3D scan or an acoustic instrument",
+  "reference": {
+    "museum": "Metropolitan Museum of Art",
+    "object": "89.4.53",
+    "page": "https://www.metmuseum.org/art/collection/search/500626",
+    "api": "https://collectionapi.metmuseum.org/public/collection/v1/objects/500626",
+    "public_domain": true,
+    "materials": "Rosewood, wutong (paulownia) wood, gut",
+    "measurements_m": {
+      "height": 0.575,
+      "body_diameter": 0.345,
+      "body_depth": 0.039
+    },
+    "credit": "The Crosby Brown Collection of Musical Instruments, 1889",
+    "photos": [
+      {
+        "url": "https://images.metmuseum.org/CRDImages/mi/original/DP218943.jpg",
+        "sha256": "c8e6c234763b8442803720d1e0cef901c34ff9ebeb4ece78139914b9aa18aac8"
+      },
+      {
+        "url": "https://images.metmuseum.org/CRDImages/mi/original/midp89.4.53%20%282%29.jpg",
+        "sha256": "1c5251b74e9af9761be3bc455bf4df502f100e99adcd7d4e13b69475cfdd60cc"
+      },
+      {
+        "url": "https://images.metmuseum.org/CRDImages/mi/original/DP218942.jpg",
+        "sha256": "acf95b2f0e2e20742f421ef139a9cfcd02a87d2ece8a6e12c9515eb52d9a5d94"
+      },
+      {
+        "url": "https://images.metmuseum.org/CRDImages/mi/original/DP218941.jpg",
+        "sha256": "f1937771237266cc7f1c6346c4047481ddd18890f6c9648743122cf3b5a22a2b",
+        "local_reproducer_input": "met-3.jpg",
+        "role": "Actual grain crop from front board; no strings, edge or inscription baked in"
+      }
+    ],
+    "second_reference": {
+      "museum": "Cleveland Museum of Art",
+      "object": "1918.382",
+      "url": "https://www.clevelandart.org/art/1918.382",
+      "materials": "Rosewood, wutong wood and gut",
+      "dimensions_m": [
+        0.584,
+        0.356
+      ],
+      "note": "Visual and historical reference only; no photo bytes copied from this museum."
+    }
+  },
+  "runtime": {
+    "file": "assets/shared/world_detail/bog_props/yueqin.glb",
+    "blob": "17eaebc0244f2903d45530df25a5199f66071077",
+    "sha256": "218a7f1cd1b465b6cfe114b4691d4d86c126f1407ca5cae2d9e6d1a62576ad83",
+    "bytes": 2538048,
+    "triangles": 10608,
+    "physical_components": 33,
+    "dimensions_m": [
+      0.345,
+      0.575,
+      0.05097
+    ],
+    "body_depth_m": 0.039,
+    "orientation": "+Z soundboard face, +Y up, foot at origin",
+    "material": "1024px mirrored real wood-grain crop from 3000×4000 public-domain source; rosewood tint, authored roughness and mild photo-derived normal. Not a calibrated PBR scan. Original full-resolution photos retained and reproducible. No decimation.",
+    "anchors": {
+      "body_center": [
+        0,
+        0.1725,
+        0
+      ],
+      "approximate_grip": [
+        0,
+        0.376,
+        0.017
+      ],
+      "strum_point": [
+        0,
+        0.145,
+        0.031
+      ],
+      "top_of_neck": [
+        0,
+        0.416,
+        0.025
+      ]
+    },
+    "qa": "Godot 4.8 native Compatibility 9/9; 33 components, 10,608 exact triangles, 25 textured components, 4 separate strings/pegs, 10 raised frets. Native import and Blender front/back/side renders inspected. No placement or sound integration."
+  },
+  "master": {
+    "file": "tools/art/yueqin_source/yueqin.blend",
+    "blob": "18764b7f74f198524b4f7552df1f1632cfbd6f88",
+    "bytes": 3407036,
+    "sha256": "a278ca9783056ede837e11a59edaae7c69a243597fb2e9781e9c3fa81432ce0f",
+    "note": "Editable original geometry and packed photo-derived grain/normal textures, excluded from Godot import by .gdignore."
+  }
+}
