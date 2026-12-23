@@ -25,8 +25,8 @@ func run() -> void:
 		fail("Missing 3D letters, grass, or camera sweep");return
 	if screen._ground_flurry.amount!=28 or not screen._ground_flurry.emitting:
 		fail("The bounded snow-drift emitter must exist");return
-	var hill := screen.find_child("ContinuousTitleHill",true,false) as MeshInstance3D
-	if hill==null or hill.mesh.get_aabb().size.x<70.0 or hill.mesh.get_aabb().size.z<65.0:
+	var hill := screen.find_child("ContinuousTitleHill",true,false) as Node3D
+	if hill==null or screen._summit_land.g.box().size.x<70.0 or screen._summit_land.g.box().size.y<65.0:
 		fail("Title ground must extend across the frame as one connected hillside");return
 	if screen._stiffles.position.distance_to(opening_goat)<.85 or screen._larry.position.distance_to(opening_llama)<.85:
 		fail("Both characters should actually travel during the opening");return
@@ -186,9 +186,12 @@ func run() -> void:
 		fail("Larry must finish watching as the floater leaves");return
 	var before := float(screen._pennant_fabric.get_shader_parameter("gust_clock"))
 	screen._process(12.0)
-	screen._shot_clock+=20.0
-	screen._update_launch_tracks()
-	if screen._peak_ground.get_shader_parameter("hoof_disturbance_0")>.02 or screen._peak_ground.get_shader_parameter("hoof_disturbance_1")>.02:
+	var tread = load("res://scripts/land/tread.gd").one()
+	var stamp: Vector2 = screen._hoof_stamps[0][0] if screen._hoof_stamps[0].size()>0 else Vector2.ZERO
+	if stamp == Vector2.ZERO or tread.at(Vector3(stamp.x,0,stamp.y)) <= .02:
+		fail("Native terrain tread atlas should contain the actor footprint");return
+	tread.turn(215.0)
+	if tread.at(Vector3(stamp.x,0,stamp.y))>.02:
 		fail("Wind renewal should gradually fill the impressions");return
 	if float(screen._pennant_fabric.get_shader_parameter("gust_clock"))<=before:
 		fail("Cloth gusts should keep moving past the menu reveal");return

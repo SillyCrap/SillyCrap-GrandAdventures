@@ -9,6 +9,7 @@ func expect(ok: bool, message: String) -> void:
 		failed += 1
 		push_error(message)
 	else: print("PASS ", message)
+func scenery_local(node: Node3D, world: Node3D) -> Vector3: return world.to_local(node.global_position)
 func run() -> void:
 	var title = load("res://scripts/cliffside_title.gd").new()
 	var start := Time.get_ticks_msec()
@@ -31,8 +32,8 @@ func run() -> void:
 	var drifts := scenic.find_children("LeewardSnowHeap*", "Node3D", true, false)
 	expect(drifts.size() == 2, "two native Snow.heap drifts")
 	for drift in drifts:
-		var p: Vector3 = drift.global_position
-		expect(drift.much() > 0.01 and drift.top(p) > title._hill_height(p.x, p.z) + 0.12, "drift volume rests above actual summit")
+		var p: Vector3 = scenery_local(drift, title._title_world)
+		expect(drift.much() > 0.01 and drift.top(drift.global_position) > title._hill_height(p.x, p.z) + 0.12, "drift volume rests above actual summit")
 		expect(absf(p.y - title._hill_height(p.x, p.z)) < 0.01, "drift grounded at its real hill position")
 	expect(title.find_child("SummitTitleLetters",true,false).get_child_count() == 14 and title.find_child("SummitLowerLetters",true,false).get_child_count() == 15, "original two sculpted letter rows preserved")
 	expect(title._stiffles != null and title._larry != null and title._drift_ice != null, "hero actors and live creek ice preserved")

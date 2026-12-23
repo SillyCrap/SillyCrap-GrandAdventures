@@ -1,6 +1,10 @@
 extends Control
 ## Isolated title theater: these decorative actors never enter the live game.
 ## The host owns save policy, game starts, settings, and controller assignments.
+const LAND := preload("res://scripts/land/land_maker.gd")
+const GROUND := preload("res://scripts/land/ground.gd")
+const TREAD := preload("res://scripts/land/tread.gd")
+const FLOW := preload("res://scripts/liquid/liquid.gd")
 const SCENERY := preload("res://scripts/title_scenery.gd")
 const STIFFLES := preload("res://assets/models/stiffles.glb")
 const LARRY := preload("res://assets/models/larry.glb")
@@ -94,7 +98,9 @@ var _shot_clock := 0.0
 var _portrait_stage := false
 var _carrier_track := Vector3.ZERO
 var _letter_perches: Array[MeshInstance3D] = []
-var _observed_ground: MeshInstance3D
+var _summit_land: RefCounted
+var _title_world: Node3D
+var _next_ice_ring := 0.0
 var _hoof_stamps: Array[PackedVector2Array] = [PackedVector2Array(),PackedVector2Array()]
 var _pushed_at := PackedFloat32Array([-1.,-1.])
 var _peak_ground: ShaderMaterial
@@ -483,8 +489,8 @@ func _frame_camera(t: float) -> void:
 	var orbit := Vector3(.86*sin(wave)*accent,.15*sin(wave*.62),.32*(1.0-cos(wave)))
 	_camera.position = _move_from.lerp(_move_to,blend)+orbit
 	_camera.fov = lerpf(_end_fov+8.,_end_fov,blend)
-	_camera.look_at(_look_from.lerp(_look_to,blend)+Vector3(
-		.21*(1.0-blend)*sin(wave),0.,0.)+_carrier_track+Vector3(.30*orbit.x,0.,0.))
+	_camera.look_at(_title_world.to_global(_look_from.lerp(_look_to,blend)+Vector3(
+		.21*(1.0-blend)*sin(wave),0.,0.)+_carrier_track+Vector3(.30*orbit.x,0.,0.)))
 	_camera.rotate_object_local(Vector3.BACK,.022*(1.0-blend)+.010*sin(wave))
 
 func _update_rendering() -> void:
@@ -523,6 +529,10 @@ func _create_theater() -> void:
 	_theater.add_child(_stage)
 	var world := Node3D.new()
 	_stage.add_child(world)
+	# A separate coordinate region, as well as a separate World3D, prevents the
+	# shared terrain and ripple caches from writing to playable world positions.
+	world.position = Vector3(6500, 0, 6500)
+	_title_world = world
 	var env_node := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
@@ -632,10 +642,8 @@ func _process(dt: float) -> void:
 		return
 	_shot_clock += dt
 	_step_stones(dt)
-	_update_launch_tracks()
 	_pennant_fabric.set_shader_parameter("gust_clock",_shot_clock)
 	_wind_marks.set_shader_parameter("gust_clock",_shot_clock)
-	_peak_ground.set_shader_parameter("gust_clock",_shot_clock)
 	_creek_step(dt)
 	_walkaround(dt)
 	_jui_step(dt)
@@ -655,7 +663,7 @@ func _process(dt: float) -> void:
 
 
 func _title_jui(world: Node3D) -> void:
-	var at := Vector3(.22,_hill_height(.22,4.01),4.01)
+	var at := Vector3(.22,_hill_height(.22,5.75),5.75)
 	_jui_bush=_actor(world,JUI_BUSH,at,-.36,1.23)
 	_jui_bush.name="SummitJuiJuiBush"
 	_jui_berry=_actor(world,JUI_BERRY,at,0.0,.32)
@@ -1053,6 +1061,9 @@ uniform vec4 warm_low : source_color;
 uniform vec4 warm_high : source_color;
 uniform sampler2D quarry_color : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D quarry_relief : filter_linear_mipmap, repeat_enable;
+uniform sampler2DArray maker_stone : filter_linear_mipmap, repeat_enable;
+uniform sampler2DArray maker_stone_n : filter_linear_mipmap, repeat_enable;
+uniform sampler2DArray maker_ground : filter_linear_mipmap, repeat_enable;
 varying vec3 stone_pos;
 varying vec3 stone_normal;
 instance uniform float quarry_seed = 0.0;
@@ -1097,7 +1108,9 @@ void fragment() {
 	vec2 tz=mat2(vec2(.93,.37),vec2(-.37,.93))*warped.xy*1.06;
 	vec3 albedo=texture(quarry_color,tx).rgb*tri.x+texture(quarry_color,ty).rgb*tri.y+texture(quarry_color,tz).rgb*tri.z;
 	float photo=texture(quarry_relief,tx).g*tri.x+texture(quarry_relief,ty).g*tri.y+texture(quarry_relief,tz).g*tri.z;
-	float mineral=dot(albedo,vec3(.2126,.7152,.0722));
+	vec4 maker_grain=texture(maker_stone,vec3(tx,0.))*tri.x+texture(maker_stone,vec3(ty,0.))*tri.y+texture(maker_stone,vec3(tz,0.))*tri.z;
+	vec4 maker_normal=texture(maker_stone_n,vec3(tx,0.))*tri.x+texture(maker_stone_n,vec3(ty,0.))*tri.y+texture(maker_stone_n,vec3(tz,0.))*tri.z;
+	float mineral=mix(dot(albedo,vec3(.2126,.7152,.0722)),dot(maker_grain.rgb,vec3(.2126,.7152,.0722)),.27);
 	float ochre=smoothstep(.45,1.04,rock_mass+mineral*.27);
 	float grime=(1.-smoothstep(-.03,.25,stone_pos.y+grain3(p*18.)*.077))*(.43+.45*grain);
 	float crust=smoothstep(.58,.83,rock_mass+grain*.17)*smoothstep(.26,.81,abs(stone_normal.y)+grain*.25);
@@ -1105,11 +1118,14 @@ void fragment() {
 	stone=mix(stone,vec3(.46,.431,.374),crust*.38);
 	stone=mix(stone,stone*(.54+1.36*mineral),.78);
 	stone=mix(stone,vec3(.126,.091,.067),grime*.52);
-	ALBEDO=stone*(.79+grain*.34+chips*.17-wedge*.22);
+	// Frost only on upward ledges, not across the readable front letters.
+	float frost=smoothstep(.73,.96,stone_normal.y)*smoothstep(.62,.84,grain3(p*6.2)+maker_grain.a*.21)*.19;
+	vec3 powder=texture(maker_ground,vec3(ty,6.)).rgb;
+	ALBEDO=mix(stone*(.79+grain*.34+chips*.17-wedge*.22),powder,frost);
 	METALLIC=0.0;
 	ROUGHNESS=.98;
 	SPECULAR=.14;
-	float relief=(photo-.5)*.010+rock_mass*.021+grain*.004+chips*.006-wedge*.010;
+	float relief=(photo-.5)*.010+rock_mass*.021+grain*.004+chips*.006-wedge*.010+(maker_grain.a-.5)*.009+(maker_normal.r-.5)*.004;
 	vec3 dx=dFdx(VERTEX);
 	vec3 dy=dFdy(VERTEX);
 	vec3 normal=normalize(NORMAL);
@@ -1126,6 +1142,9 @@ void fragment() {
 	material.set_shader_parameter("warm_high",bright)
 	material.set_shader_parameter("quarry_color",preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp"))
 	material.set_shader_parameter("quarry_relief",preload("res://assets/textures/cloud_dock_stone/headwall_relief.webp"))
+	material.set_shader_parameter("maker_stone",_peak_ground.get_shader_parameter("close"))
+	material.set_shader_parameter("maker_stone_n",_peak_ground.get_shader_parameter("close_n"))
+	material.set_shader_parameter("maker_ground",_peak_ground.get_shader_parameter("ground"))
 	return material
 
 func _peak_grass(parent: Node3D) -> void:
@@ -1206,24 +1225,17 @@ func _lay_hoof_tracks(seat: int, actor: Node3D) -> void:
 		if index < 0:
 			return
 		var at := bones.to_global(bones.get_bone_global_pose(index).origin)
+		var here := _title_world.to_local(at)
 		# The pose is sampled while the actor is still on the launch pad.
 		# Prevent any stray ungrounded point from reading as a snow contact.
-		if absf(at.y-_hill_height(at.x,at.z))>.35:
+		if absf(here.y-_hill_height(here.x,here.z))>.35:
 			return
 		stamp.append(Vector2(at.x,at.z))
 	_hoof_stamps[seat]=stamp
-	_peak_ground.set_shader_parameter("prints_%d_front" % seat,Vector4(stamp[0].x,stamp[0].y,stamp[1].x,stamp[1].y))
-	_peak_ground.set_shader_parameter("prints_%d_back" % seat,Vector4(stamp[2].x,stamp[2].y,stamp[3].x,stamp[3].y))
-
-func _update_launch_tracks() -> void:
-	for i in 2:
-		if _hoof_stamps[i].size()!=4:
-			continue
-		var strength := .54
-		if _pushed_at[i]>=0.0:
-			var age := _shot_clock-_pushed_at[i]
-			strength=1.0-smoothstep(2.35,10.2,age)
-		_peak_ground.set_shader_parameter("hoof_disturbance_%d" % i,strength)
+	# The native terrain tread atlas carries the impressions, including the
+	# material-specific snow/mud relief and its own timed refill.
+	for p: Vector2 in stamp:
+		TREAD.one().press(Vector3(p.x, 0.0, p.y), .085, .86, Vector2(0, 1), 1.28)
 
 func _summit_snow(parent: Node3D) -> void:
 	# A small soft billboard shared by both push-off wisps and wind on the ground.
@@ -1383,46 +1395,40 @@ func _creek_y(x: float) -> float:
 
 
 func _creek_width(x: float) -> float:
-	return .355+.063*sin(x*.88)+.041*sin(x*1.66+.7)
+	return .58+.10*sin(x*.88)+.062*sin(x*1.66+.7)
 
 
 func _foreground_creek(parent: Node3D) -> void:
-	var shader := Shader.new()
-	shader.code = """
-shader_type spatial;
-render_mode cull_disabled, diffuse_burley, depth_draw_never;
-uniform float flow_clock = 0.;
-void vertex() {
-	VERTEX.y += sin(UV.x*129.0 + UV.y*13.0 - flow_clock*3.5)*.008;
-}
-void fragment() {
-	float z=min(UV.y,1.-UV.y);
-	float a=sin(UV.x*262.0+3.1*sin(UV.y*15.+UV.x*8.)-flow_clock*5.7);
-	float b=sin(UV.x*192.0-UV.y*18.7-flow_clock*3.6);
-	float fine=pow(max(0.,a*.61+b*.39),5.);
-	float offset=sin(UV.x*181.-flow_clock*5.4)*.032;
-	float edge=(1.-smoothstep(.015,.155,z+offset))*(.36+.46*pow(max(0.,a),2.));
-	float end_fade=smoothstep(.0,.056,UV.x)*(1.-smoothstep(.942,1.,UV.x));
-	vec3 water=mix(vec3(.059,.24,.29),vec3(.21,.49,.56),.53-fine*.25);
-	ALBEDO=mix(water,vec3(.77,.90,.94),edge*.48+fine*.46);
-	ROUGHNESS=.23;
-	SPECULAR=.63;
-	NORMAL=normalize(NORMAL+vec3(a*.039,b*.012,b*.036));
-	ALPHA=end_fade*(.74+fine*.10+edge*.095);
-}
-"""
-	_creek_material=ShaderMaterial.new()
-	_creek_material.shader=shader
+	_creek_material = ShaderMaterial.new()
+	_creek_material.shader = preload("res://shaders/running_water.gdshader")
+	_creek_material.set_shader_parameter("cold", .28)
+	FLOW.fill_in(_creek_material)
+	FLOW.tell(_creek_material)
+	# The shared moving-water shader expects distance across/along (metres),
+	# current travel time in UV2, and speed, foam, bank and depth in COLOR.
+	# This narrow hand-shaped bed retains the original ice route and has an
+	# overlap into the bank for real depth-tested shoreline/refraction.
 	var water := SurfaceTool.new()
 	water.begin(Mesh.PRIMITIVE_TRIANGLES)
 	water.set_material(_creek_material)
-	for i in 97:
-		for offset: Vector2 in [Vector2(0,0),Vector2(0,1),Vector2(1,0),Vector2(1,0),Vector2(0,1),Vector2(1,1)]:
-			var u := (float(i)+offset.x)/97.0
-			var x := lerpf(-8.5,15.2,u)
-			water.set_uv(Vector2(u,offset.y))
+	const ACROSS := [-1.0, -.74, -.38, 0.0, .38, .74, 1.0]
+	for i in 120:
+		var x := lerpf(-8.5, 15.2, float(i)/119.)
+		var span := _creek_width(x) + .24
+		for fraction: float in ACROSS:
+			var z := _creek_z(x) + span * fraction
+			var depth := maxf(0.0, _creek_y(x) - _hill_height(x, z))
+			var bank := smoothstep(.55, .98, absf(fraction))
+			water.set_color(Color(.48, .06 + .10 * bank, bank, clampf(depth/.38,0.,1.)))
+			water.set_uv(Vector2(span * fraction, x + 8.5))
+			water.set_uv2(Vector2((x + 8.5) / .84, 1.0))
 			water.set_normal(Vector3.UP)
-			water.add_vertex(Vector3(x,_creek_y(x),_creek_z(x)+(offset.y*2.-1.)*_creek_width(x)*.96))
+			water.add_vertex(Vector3(x, _creek_y(x), z))
+	for j in 119:
+		for i in ACROSS.size()-1:
+			var a := j * ACROSS.size() + i
+			var b := a + ACROSS.size()
+			for k in [a,a+1,b,a+1,b+1,b]: water.add_index(k)
 	var channel := MeshInstance3D.new()
 	channel.name = "OneForegroundCreek"
 	channel.mesh = water.commit()
@@ -1452,12 +1458,14 @@ void fragment() {
 
 
 func _creek_step(dt: float) -> void:
-	_creek_material.set_shader_parameter("flow_clock",_shot_clock)
 	var pass_time := fposmod(_shot_clock+1.02,14.8)
 	_drift_ice.visible=pass_time<8.65
 	var x := lerpf(-8.15,14.85,clampf(pass_time/8.65,0.,1.))
 	_drift_ice.position=Vector3(x,_creek_y(x)+.028+.018*sin(pass_time*4.4),_creek_z(x)+.115*sin(pass_time*3.4))
 	_drift_ice.rotation=Vector3(.075*sin(pass_time*3.),pass_time*.87,.105*sin(pass_time*3.9+.6))
+	if _drift_ice.visible and _shot_clock >= _next_ice_ring:
+		FLOW.ring(_drift_ice.global_position, .035)
+		_next_ice_ring = _shot_clock + .60
 	var look := _intro_done and _drift_ice.visible and x>2.05 and x<10.8 and _playful_left<=0.0
 	_larry_watch=lerpf(_larry_watch,1.0 if look else 0.0,1.0-exp(-6.3*dt))
 	if look and not _larry_was_watching:
@@ -1468,6 +1476,9 @@ func _creek_step(dt: float) -> void:
 
 
 func _hill_height(x: float, z: float) -> float:
+	return _summit_land.height(x,z) if _summit_land != null else _authored_hill_height(x,z)
+
+func _authored_hill_height(x: float, z: float) -> float:
 	var dx := x-3.25
 	var radial := Vector2(dx/7.3,(z+.45)/4.8).length()
 	var slope := maxf(0.,radial-.76)
@@ -1490,11 +1501,11 @@ func _hill_height(x: float, z: float) -> float:
 	var raw := -2.08*pow(slope,1.31)+guard*(contour+(slabs-cuts*.50)*strata+lee)+shelf
 	var from_water := absf(z-_creek_z(x))
 	var width := _creek_width(x)
-	if x>-9.6 and x<16.3 and from_water<width+.68:
+	if x>-9.6 and x<16.3 and from_water<width+1.12:
 		var wet_y := _creek_y(x)
 		var cut := smoothstep(width*.51,width+.19,from_water)
-		var bank := wet_y-.176+.26*cut
-		var side := (1.-smoothstep(width+.07,width+.68,from_water))*smoothstep(-9.6,-8.1,x)*(1.-smoothstep(14.7,16.3,x))
+		var bank := wet_y-.31+.51*cut
+		var side := (1.-smoothstep(width+.54,width+1.12,from_water))*smoothstep(-9.6,-8.1,x)*(1.-smoothstep(14.7,16.3,x))
 		return lerpf(raw,bank,side)
 	return raw
 
@@ -1504,49 +1515,39 @@ func _hill_normal(x: float, z: float) -> Vector3:
 	return Vector3(-dx,1.,-dz).normalized()
 
 func _cliff(parent: Node3D) -> void:
-	# Denser summit samples preserve real steps and runoff cuts near the
-	# camera, then fan out to the same continuous mountain shoulders.
-	const SIDE_X := 91
-	const SIDE_Z := 117
-	const MID := 45.0
-	var vertices := PackedVector3Array()
-	var normals := PackedVector3Array()
-	var colors := PackedColorArray()
-	var indices := PackedInt32Array()
-	vertices.resize(SIDE_X*SIDE_Z)
-	normals.resize(vertices.size())
-	colors.resize(vertices.size())
-	var snow := Color("#dedee4")
-	var granite := Color("#77808c")
-	for j in SIDE_Z:
-		for i in SIDE_X:
-			var u := (i-MID)/MID
-			var v := (float(j)-58.0)/58.0
-			var x := 3.22 + 41.30*(u*.12+signf(u)*pow(absf(u),1.79)*.88)
-			var z := 40.02*(v*.12+signf(v)*pow(absf(v),1.79)*.88)
-			var y := _hill_height(x,z)
-			var normal := _hill_normal(x,z)
-			var k := j*SIDE_X+i
-			vertices[k] = Vector3(x,y,z)
-			normals[k] = normal
-			colors[k] = granite.lerp(snow,smoothstep(.52,.97,normal.y))
-			if i+1<SIDE_X and j+1<SIDE_Z:
-				indices.append_array(PackedInt32Array([k,k+1,k+SIDE_X+1,k,k+SIDE_X+1,k+SIDE_X]))
-	var arr := []
-	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX]=vertices
-	arr[Mesh.ARRAY_NORMAL]=normals
-	arr[Mesh.ARRAY_COLOR]=colors
-	arr[Mesh.ARRAY_INDEX]=indices
-	var hill := ArrayMesh.new()
-	hill.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arr)
-	var ground := MeshInstance3D.new()
-	ground.name = "ContinuousTitleHill"
-	ground.mesh = hill
-	_peak_ground = _cliff_material()
-	ground.material_override = _peak_ground
-	parent.add_child(ground)
-	_observed_ground = ground
+	# Use the real land maker on the authored summit shape: existing letter
+	# footholds stay exact, while the maker settles and paints snow, wet rock,
+	# scree and soil, and builds the matching visible/collision surfaces.
+	var grid = GROUND.new(Vector2(-38,-40), Vector2(82,80), .50)
+	var wet: PackedFloat32Array = grid.layer("wet")
+	var scree: PackedFloat32Array = grid.layer("scree")
+	var road: PackedFloat32Array = grid.layer("road")
+	var kept: PackedFloat32Array = grid.layer("kept")
+	for i in grid.h.size():
+		var p: Vector2 = grid.spot(i)
+		grid.h[i] = _authored_hill_height(p.x,p.y)
+		var edge := absf(p.y-_creek_z(p.x))-_creek_width(p.x)
+		if p.x > -9.0 and p.x < 15.5:
+			wet[i] = 1.0 - smoothstep(.02,.70,edge)
+			scree[i] = .82 * (1.0 - smoothstep(.16,.95,edge))
+		road[i] = .51 * (1.0-smoothstep(.25,1.1,absf(p.y-3.2))) * smoothstep(-2.5,-.9,p.x) * (1.0-smoothstep(7.,9.,p.x))
+		# Keep the close stage stable, and let the outer shoulders weather.
+		kept[i] = 1.0 - smoothstep(8.0, 17.0, maxf(absf(p.x-3.3),absf(p.y)))
+	grid.lies.merge({"wet":wet,"scree":scree,"road":road,"kept":kept},true)
+	_summit_land = LAND.on(grid, [], {"seed": 1809, "place": {"snow":.9,"cold":.8,"wet":.1,"mud":.3,"green":.24,"wind":.8}, "dress":false,"snow_line":.57,
+		"meets":func(p: Vector2) -> Vector2: return Vector2(_authored_hill_height(p.x,p.y), 1.0-smoothstep(8.0,17.0,maxf(absf(p.x-3.3),absf(p.y))))})
+	var hill: Node3D = _summit_land.build()
+	hill.name = "ContinuousTitleHill"
+	parent.add_child(hill)
+	_peak_ground = _summit_land.skin()
+	# Force the full resolution on the visible close chunks (including the
+	# riverbed in portrait), while retaining the maker's outer-shoulder LODs.
+	for n in hill.get_children():
+		if not n is MeshInstance3D: continue
+		var bounds: AABB = n.mesh.get_aabb()
+		if bounds.position.x > 17.0 or bounds.end.x < -9.0 or bounds.position.z > 10.0 or bounds.end.z < -5.0: continue
+		if n.visibility_range_begin > 0.0: n.hide()
+		else: n.visibility_range_end = 0.0
 	# Reuse the actual authored rock art, split into two inexpensive batches.
 	# The larger outcrops follow the bedding line and are buried into the hill.
 	var slabs: Array[Vector3] = [
@@ -1621,173 +1622,6 @@ func _face(s: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, shade: Color) -> 
 	s.add_vertex(a)
 	s.add_vertex(b)
 	s.add_vertex(c)
-
-func _cliff_material() -> ShaderMaterial:
-	var sh := Shader.new()
-	sh.code = """
-shader_type spatial;
-render_mode cull_disabled;
-varying vec3 local_p;
-varying vec3 hill_n;
-uniform float gust_clock=0.;
-uniform float hoof_disturbance_0=0.;
-uniform float hoof_disturbance_1=0.;
-uniform vec4 prints_0_front=vec4(100.);
-uniform vec4 prints_0_back=vec4(100.);
-uniform vec4 prints_1_front=vec4(100.);
-uniform vec4 prints_1_back=vec4(100.);
-uniform sampler2D wind_snow_color: source_color,filter_linear_mipmap,repeat_enable;
-uniform sampler2D wind_snow_height: filter_linear_mipmap,repeat_enable;
-uniform sampler2D footing_color: source_color,filter_linear_mipmap,repeat_enable;
-uniform sampler2D stratum_color : source_color,filter_linear_mipmap,repeat_enable;
-uniform sampler2D stratum_relief : filter_linear_mipmap,repeat_enable;
-float hash(vec2 p) { return fract(sin(dot(p,vec2(120.0,317.0)))*43758.5); }
-float grit(vec2 p) {
-	vec2 c = floor(p), t = fract(p); t = t*t*(3.0-2.0*t);
-	return mix(mix(hash(c),hash(c+vec2(1,0)),t.x),mix(hash(c+vec2(0,1)),hash(c+vec2(1,1)),t.x),t.y);
-}
-// Rounded, partially submerged stones cut into the existing terrain material.
-// Return pebble silhouette, pebble relief, and a stable per-stone tint.
-vec3 bank_pebbles(vec2 p) {
-	vec2 cell=floor(p);
-	vec2 local=fract(p);
-	float closest=8.;
-	float shade=.5;
-	for (int j=-1; j<=1; j++) {
-		for (int i=-1; i<=1; i++) {
-			vec2 offset=vec2(float(i),float(j));
-			vec2 key=cell+offset;
-			float a=hash(key+vec2(13.1,71.4));
-			float b=hash(key+vec2(53.6,6.7));
-			vec2 delta=local-offset-vec2(.23+.54*a,.23+.54*b);
-			float angle=a*6.2831853;
-			delta=vec2(cos(angle)*delta.x+sin(angle)*delta.y,
-			          -sin(angle)*delta.x+cos(angle)*delta.y);
-			float size_scale=.78+.38*hash(key+vec2(5.4,19.7));
-			float d=length(delta*vec2(.87,1.19))/size_scale;
-			if (d<closest) {
-				closest=d;
-				shade=hash(key+vec2(48.9,23.1));
-			}
-		}
-	}
-	float shape=1.-smoothstep(.32,.49,closest);
-	float crown=pow(1.-smoothstep(.05,.48,closest),.81);
-	return vec3(shape,crown,shade);
-}
-float cloven(vec2 p, vec2 center, float yaw, float extra) {
-	vec2 d=(p-center)*extra;
-	d=vec2(d.x*cos(yaw)+d.y*sin(yaw),-d.x*sin(yaw)+d.y*cos(yaw));
-	float left=length(vec2((d.x-.040)/.038,(d.y+.004)/.108));
-	float right=length(vec2((d.x+.040)/.038,(d.y-.005)/.098));
-	return 1.-smoothstep(.65,1.22,min(left,right));
-}
-float tracks(vec2 p,vec4 front,vec4 back,float yaw,float outline) {
-	return max(max(cloven(p,front.xy,yaw,outline),cloven(p,front.zw,yaw,outline)),
-		max(cloven(p,back.xy,yaw,outline),cloven(p,back.zw,yaw,outline)));
-}
-void vertex(){ local_p=VERTEX; hill_n=NORMAL; }
-void fragment() {
-	vec3 p=local_p;
-	vec3 norm=normalize(hill_n);
-	vec3 tri=pow(abs(norm),vec3(4.));
-	tri/=max(dot(tri,vec3(1.)),.001);
-	vec3 rock_scan=texture(stratum_color,p.zy*.77).rgb*tri.x+
-		texture(stratum_color,p.xz*.77).rgb*tri.y+texture(stratum_color,p.xy*.77).rgb*tri.z;
-	float stone_h=texture(stratum_relief,p.zy*.77).r*tri.x+
-		texture(stratum_relief,p.xz*.77).r*tri.y+texture(stratum_relief,p.xy*.77).r*tri.z;
-	vec2 slip=vec2(p.x*.91+p.z*.31,p.z*.93-p.x*.22);
-	float wind=grit(slip*vec2(.63,1.33));
-	float crevices=grit(slip*vec2(2.9,4.4));
-	float ripple=.5+.5*sin(slip.y*21.+grit(slip*2.1)*8.);
-	float crystal=grit(p.xz*63.);
-	float wear=grit(slip*.98);
-	float upper=smoothstep(.57,.95,norm.y);
-	float lee=smoothstep(.28,.70,wind)*smoothstep(.08,.64,crevices);
-	float snow=smoothstep(.42,.73,upper*.64+lee*.29+.13*stone_h);
-	// Shallow, wind-stripped mineral pockets stay sparse across the top.
-	float gravel=smoothstep(.61,.83,wear+crevices*.20)*smoothstep(.06,.30,norm.y);
-	snow *= 1.-gravel*.73;
-	float scan=dot(rock_scan,vec3(.2126,.7152,.0722));
-	float bed=.5+.5*sin((p.y*.71+p.x*.18-p.z*.12)*31.+stone_h*5.);
-	vec3 footing=texture(footing_color,slip*.93).rgb;
-	vec3 rocky=mix(vec3(.098,.109,.128),vec3(.30,.27,.24),.41+.51*scan)*(.74+.24*bed+.21*stone_h);
-	rocky=mix(rocky,footing*.59,smoothstep(.25,.83,crevices)*.40);
-	// Blended broad loam, packed path and angular pea gravel with true relief.
-	vec2 across=vec2(-slip.y*.81+slip.x*.45,slip.x*.84+slip.y*.49);
-	vec3 crumb=texture(footing_color,across*2.38+vec2(.28,1.73)).rgb;
-	float grain=grit(across*37.);
-	float aggregate=grit(across*vec2(18.3,15.7))*.73+grit(slip*57.)*.27;
-	float stone_bits=smoothstep(.62,.82,aggregate)*smoothstep(.24,.63,grit(across*5.3));
-	float ruts=pow(.5+.5*sin(slip.y*5.9+grit(slip*vec2(.27,1.8))*3.9),3.);
-	float damp=smoothstep(.54,.81,grit(slip*vec2(1.8,.77))*.60+ruts*.40);
-	vec3 wet=mix(vec3(.061,.051,.045),vec3(.199,.167,.131),wear*.72+crevices*.20);
-	vec3 dry=mix(vec3(.149,.117,.086),vec3(.373,.312,.228),.29+wear*.48);
-	vec3 soil=mix(dry,wet,damp*.71)*(.65+.54*grain)+mix(footing,crumb,.44)*.17;
-	soil=mix(soil,rock_scan*vec3(.65,.65,.68),stone_bits*.82);
-	float dirt_relief=.026*stone_bits+.006*grain+dot(crumb,vec3(.27,.55,.18))*.028-.007*damp;
-	// Same bend and width as the foreground water and the bank cut above.
-	float creek_z=4.47+.25*sin((p.x-.45)*.49)-.087*sin(p.x*.99);
-	float creek_half=.355+.063*sin(p.x*.88)+.041*sin(p.x*1.66+.7);
-	float edge=abs(p.z-creek_z)-creek_half*.96;
-	float wet_bank=0.;
-	float creek_gravel=0.;
-	if (edge>-.21 && edge<.81 && p.x>-8.8 && p.x<15.5) {
-		float active_end=smoothstep(-8.8,-7.2,p.x)*(1.-smoothstep(13.9,15.5,p.x));
-		float patches=.60*grit(vec2(p.x*.79,p.z*2.9))+.40*grit(slip*4.4);
-		float inner=smoothstep(-.21,-.045,edge);
-		float outer=1.-smoothstep(.18,.61,edge-(patches-.50)*.29);
-		creek_gravel=inner*outer*active_end*(.64+.36*patches);
-		wet_bank=(1.-smoothstep(.035,.33,edge))*inner*active_end;
-		vec3 stone=bank_pebbles(vec2(p.x,edge)*9.2+vec2(32.87,12.94));
-		float small=grit(slip*vec2(46.2,43.8));
-		float rough=grit(slip*19.0);
-		vec3 rounded=mix(vec3(.103,.141,.160),vec3(.47,.478,.443),stone.z);
-		rounded=mix(rounded,rock_scan*.94+crumb*.18,.33);
-		rounded*=.83+.26*small+.20*stone.y;
-		vec3 interstitial=mix(soil*.74,vec3(.229,.215,.184)*(.68+.52*small),.56+.22*rough);
-		vec3 shingle=mix(interstitial,rounded,stone.x*(.75+.24*patches));
-		soil=mix(soil,shingle*(1.-wet_bank*.32),creek_gravel);
-		dirt_relief+=creek_gravel*(.032*stone.y+.008*(small-.5));
-	}
-
-	vec2 snow_coords=slip*vec2(1.18,1.64);
-	vec3 authored=texture(wind_snow_color,snow_coords).rgb;
-	float granules=texture(wind_snow_height,snow_coords).r;
-	vec3 powder=mix(vec3(.63,.70,.77),vec3(.82,.85,.90),wind)*(.87+.10*ripple+.05*crystal+.11*granules);
-	powder=mix(powder,authored*.91,.48);
-	float mulch = (1.-smoothstep(.20,.68,min(abs(p.z-1.16),abs(p.z-2.06))+.20*crevices))*smoothstep(-.22,.05,p.x)*(1.-smoothstep(6.59,6.88,p.x));
-		float grain_edge=grit(across*13.1);
-	snow*=1.-mulch*(.67+.22*grain_edge);
-	snow*=1.-creek_gravel*(.44+.39*wet_bank)*(.71+.29*grain_edge);
-	soil=mix(soil,soil*.66+vec3(.025,.019,.015),mulch*.74);
-	float drift_flow=grit(vec2(slip.x*.73-gust_clock*.61,slip.y*7.8+gust_clock*.065));
-	float gust_gate=.51+.49*sin(gust_clock*1.93+slip.x*.72);
-	float drift=smoothstep(.64,.87,drift_flow)*gust_gate*upper*pow(snow,1.7);
-	powder=mix(powder,powder*1.17+vec3(.016,.023,.032),drift*.74);
-	vec3 live=mix(mix(rocky,soil,gravel*.79),powder,snow);
-	float print=tracks(p.xz,prints_0_front,prints_0_back,.38,1.)*hoof_disturbance_0+
-		tracks(p.xz,prints_1_front,prints_1_back,-.36,1.)*hoof_disturbance_1;
-	float rim=tracks(p.xz,prints_0_front,prints_0_back,.38,.73)*hoof_disturbance_0+
-		tracks(p.xz,prints_1_front,prints_1_back,-.36,.73)*hoof_disturbance_1;
-	ALBEDO=live*(1.-clamp(print*snow*.58,0.,.58))+vec3(.14,.155,.18)*snow*max(0.,rim-print);
-	ROUGHNESS=mix(.95-damp*.29-wet_bank*.31,.97,snow);
-	float relief=mix(stone_h*.021+bed*.003+dirt_relief,granules*.022+crystal*.0004+ripple*.0042,snow)-print*.015+max(0.,rim-print)*.003;
-	vec3 dx=dFdx(VERTEX),dy=dFdy(VERTEX),n=normalize(NORMAL);
-	vec3 sx=cross(dy,n), sy=cross(n,dx);
-	float det=dot(dx,sx);
-	NORMAL=normalize(max(abs(det),.000001)*n-sign(det)*(dFdx(relief)*sx+dFdy(relief)*sy));
-}
-"""
-	var sm := ShaderMaterial.new()
-	sm.shader = sh
-	sm.set_shader_parameter("stratum_color",preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp"))
-	sm.set_shader_parameter("footing_color",preload("res://assets/textures/cloud_dock_stone/footing_albedo.webp"))
-	sm.set_shader_parameter("wind_snow_color",preload("res://assets/textures/painted/snow.png"))
-	sm.set_shader_parameter("wind_snow_height",preload("res://assets/textures/painted/snow_h.png"))
-	sm.set_shader_parameter("stratum_relief",preload("res://assets/textures/cloud_dock_stone/headwall_relief.webp"))
-	return sm
-
 
 func _peak_marker(parent: Node3D) -> void:
 	var marker := Node3D.new()
