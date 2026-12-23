@@ -273,5 +273,25 @@
       "license": "CC0-1.0",
       "note": "Public HQ playback preview, original login-gated."
     }
-  ]
+  ],
+  "music": {
+    "bog_banjo_loop": {
+      "title": "Bog Porch Reverie",
+      "description": "Original four-bar G-major pentatonic 72 BPM lazy acoustic banjo sequence; no source composition.",
+      "loop": true,
+      "seconds": 13.3333333333,
+      "sample_rate": 48000,
+      "channels": 1,
+      "decoded_samples": 640000,
+      "lufs_i": -16.7,
+      "true_peak_dbfs": -1.3,
+      "decoded_loop_seam_jump": 4.191361e-7,
+      "sha256": "32a0c8c5b2368aa6df2860d2ce7bf897fcb42318e39888cd7d687edca695461b",
+      "source_library": "itsclipping, Ganjo v1.000, CC0-1.0",
+      "source_url": "https://github.com/sfzinstruments/ganjo/releases/download/v1.000/ganjo-v1.000.zip",
+      "source_zip_sha256": "94f3e91cf74abab0b72e034ebf88e447af3682ae1c308625eb40f0b7b11488a1",
+      "detailed_score_and_sources": "BANJO_SCORE.json",
+      "native_godot_import": "4.8 PASS; AudioStreamOggVorbis and playback instantiated; loop default false, enable explicitly; no in-context listening QA"
+    }
+  }
 }

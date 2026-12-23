@@ -92,7 +92,7 @@ and a loose, funky bass, here with Chinese instruments (moon lute, erhu, bamboo 
 - [x] honey: bubble pop, heavy ploop, squelch, looping pour — source import verified; e8ce70d
 - [x] **cave sneeze**: breath, pitch-lowered sneeze, echoes, gurgle and late drips, 8.2s — source import verified; e8ce70d
 - [x] warm 20s swamp bed (crickets, distant bees and frogs/rushing water), crossfaded — source import verified; e8ce70d
-- [ ] a few bars of moon lute or banjo, lazy, in a pentatonic scale, that loop
+- [x] **Bog Porch Reverie**: original lazy four-bar G pentatonic acoustic guitar-banjo loop, 72 BPM, real CC0 individual note recordings; native Godot import/playback instantiated, in-context listening still pending; added with `assets/audio/bog/bog_banjo_loop.ogg`.
 
 ## 3. Things only you'd know
 
@@ -141,3 +141,9 @@ Sound sources and prepared clips are being worked separately. No changes to Clau
 
 - Actual `assets/building_parts/hanging/storm_lantern.glb`: full original 33,902 triangles, 0.294 m tall, foot at origin, from Rajil Jose Macatangay's [Lantern 01](https://polyhaven.com/a/Lantern_01) (CC0). Embedded authentic 1K color/normal/ARM maps selected for this small prop per your slot request; unmodified 4K source master remains available in the manifest. Original glTF erroneously assigned transmission to the brass; runtime derivative removes that from metal and gives the separate glass mesh a pale translucent material. Native clean Godot 4.8 import and Blender rendered appearance confirmed; no in-game integration/lighting claimed. Slot metadata restricts to frog/stilt/dock. No model decimation.
 - Tevy's three original cattail and hanging-moss GLBs downloaded, but **do not drop their raw files into the project**: Godot 4.8 rejected EXT_meshopt_compression and KHR_mesh_quantization (also use KTX2/Basis textures); Blender 4.3 rejected meshopt. Convert losslessly to interoperable uncompressed glTF and verify visually first, or source another native model.
+
+
+### Bog porch instrument loop delivered
+
+- `assets/audio/bog/bog_banjo_loop.ogg` (Bog Porch Reverie): original 4-bar G-major pentatonic (G A B D E), 72 BPM, 13.333333 s, 640,000 samples. Produced from itsclipping's real recorded SX 6-string guitar banjo individual WAV notes, [Ganjo CC0 source](https://github.com/sfzinstruments/ganjo), [v1.000 direct sample master](https://github.com/sfzinstruments/ganjo/releases/download/v1.000/ganjo-v1.000.zip). This is an acoustic **banjo**, not an authentic Chinese yueqin recording. Prioritize authentic yueqin for the actual visible instrument prop if possible; the owner allowed a banjo-like regional performance. No source melody, synthesis or commercial game soundtrack. Retuned note samples, humanized timing/velocity and round robins; warm room reflections and soft look-ahead limiting.
+- Format: 48 kHz mono Ogg Vorbis, integrated −16.7 LUFS, −1.3 dBTP. Exact decoded length; boundary sample discontinuity 4.19e-7 normalized amplitude. Native clean Godot 4.8 import loaded AudioStreamOggVorbis and instantiated playback. Set `stream.loop = true` and `stream.loop_offset = 0.0` for a local playing Ralph or porch emitter (import default false). No listening or in-game placement claimed. Full source ZIP hash, note sample SHA-256, processing, exact original sequence and validation in [BANJO_SCORE.json](../assets/audio/bog/BANJO_SCORE.json). Raw masters remain out of repository. No changes to your map scripts or release.
