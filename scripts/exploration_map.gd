@@ -8,7 +8,7 @@ const SITES := [
 	{"id": "lantern_town", "title": "Lantern Town", "kind": "town", "at": Vector3(0, 0, 3), "r": 19.0, "h": 6.0, "uv": Vector2(0.520, 0.798), "links": ["west_pass", "ice_canyon", "east_terraces"]},
 	{"id": "west_pass", "title": "West Pass", "kind": "trail", "at": Vector3(-69, -25, -31), "r": 17.5, "h": 7.0, "uv": Vector2(0.348, 0.708), "links": ["jade_valley", "medusa_hollow"]},
 	{"id": "medusa_hollow", "title": "Medusa’s Hollow", "kind": "shrine", "at": Vector3(-50, -12, -33), "r": 7.2, "h": 4.5, "uv": Vector2(0.355, 0.826), "links": []},
-	{"id": "jade_valley", "title": "Jade Valley", "kind": "town", "at": Vector3(-120, -32, -64), "r": 28.0, "h": 8.0, "uv": Vector2(0.647, 0.545), "links": ["honey_bog"]},
+	{"id": "jade_valley", "title": "Jade Valley", "kind": "town", "at": Vector3(-120, -31.5, -82), "r": 30.0, "h": 8.0, "uv": Vector2(0.647, 0.545), "links": ["honey_bog"]},
 	{"id": "honey_bog", "title": "Honey Bog", "kind": "bog", "at": Vector3(-177, -32, -90), "r": 33.0, "h": 8.0, "uv": Vector2(0.221, 0.838), "links": ["bee_cave"]},
 	{"id": "bee_cave", "title": "Bee Cave", "kind": "cave", "at": Vector3(-181, -30.02, -134.8), "r": 5.2, "h": 5.3, "uv": Vector2(0.078, 0.736), "links": []},
 	{"id": "east_terraces", "title": "East Terraces", "kind": "trail", "at": Vector3(57, 8.5, 32), "r": 26.0, "h": 13.0, "uv": Vector2(0.735, 0.646), "links": ["glacier_overlook", "cloud_dock"]},

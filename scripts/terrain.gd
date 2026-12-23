@@ -25,7 +25,7 @@ const GLACIER_TARN := preload("res://scripts/glacier_tarn.gd")
 const STUMP_WOOD := preload("res://scripts/world/stump_wood.gd")
 ## New pieces of land, set into this one: where covers(x, z) says so theirs is the ground (ground_y(x, z)), and this one has a hole.
 ## Each has a BOX (all of it lies inside) and an `old` it's told how high this land was, to meet it at the edge.
-const SET_IN := [preload("res://scripts/world/bog_land.gd")]
+const SET_IN := [preload("res://scripts/world/bog_land.gd"), preload("res://scripts/world/jade_land.gd")]
 
 const RENDER_CELL := 60.0
 # Preserve the full render samples for shoreline fitting and keep terrain
@@ -1097,7 +1097,6 @@ static func land_material() -> ShaderMaterial:
 		_land_mat.set_shader_parameter("tarn_snow_color",preload("res://assets/shared/world_detail/snow_02_color.webp"))
 		_land_mat.set_shader_parameter("tarn_snow_normal",preload("res://assets/shared/world_detail/snow_02_normal.webp"))
 		_land_mat.set_shader_parameter("tarn_snow_roughness",preload("res://assets/shared/world_detail/snow_02_roughness.webp"))
-		_land_mat.set_shader_parameter("jade_powder_strength",1.0)
 		var placement=preload("res://scripts/visual/terrain_placement_map.gd")
 		_land_mat.set_shader_parameter("biome_placement_map", placement.lookup_texture())
 		_land_mat.set_shader_parameter("biome_map_origin", placement.ORIGIN)
@@ -1140,7 +1139,6 @@ uniform sampler2D snow_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D tarn_snow_color : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D tarn_snow_normal : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D tarn_snow_roughness : filter_linear_mipmap, repeat_enable;
-uniform float jade_powder_strength : hint_range(0.0, 1.0) = 0.0;
 uniform bool painted = false;
 uniform sampler2D rock_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D snow_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -1738,60 +1736,6 @@ void fragment() {
 		}
 
 
-	}
-
-	// Water Gate: photographic powder on the existing ground, with damp
-	// compacted patches below the high banks. No displaced road or water.
-	if (marks && jade_powder_strength>.001 && ground.x>-146.0 && ground.x<-94.0
-			&& ground.y>-67.0 && ground.y<-22.5 && wpos.y>-33.9 && wpos.y<-27.5) {
-		float zone_x = smoothstep(-146.0,-138.0,ground.x)*(1.0-smoothstep(-100.0,-94.0,ground.x));
-		float zone_z = smoothstep(-67.0,-55.0,ground.y)*(1.0-smoothstep(-27.0,-22.5,ground.y));
-		// Match JadeRiverMarket's surveyed channel and asymmetric west basin.
-		float channel = -33.55+.56*sin((ground.x+119.0)*.12)-.28*sin((ground.x+119.0)*.23);
-		float water_y = mix(-33.48,-32.89,clamp((ground.x+140.0)/42.0,0.0,1.0));
-		float offset = ground.y-channel;
-		float widen = offset<0.0 ? 2.52*smoothstep(-139.5,-134.4,ground.x)*
-			(1.0-smoothstep(-132.2,-126.7,ground.x)) : 0.0;
-		float above = wpos.y-water_y;
-		float wet_distance = abs(offset)-widen;
-		float land_only = smoothstep(.015,.30,above);
-		float mask = zone_x*zone_z*land_only*jade_powder_strength
-			*smoothstep(.41,.78,lie)*(1.0-smoothstep(.31,.83,pk))
-			*(1.0-smoothstep(.45,.81,steep));
-		if (mask>.008) {
-			mat2 wind_axes = mat2(vec2(.94,-.3412),vec2(.3412,.94));
-			vec2 along = wind_axes*ground;
-			vec2 tx_powder=wind_axes*frost_ground_dx;
-			vec2 ty_powder=wind_axes*frost_ground_dy;
-			float banks = vn(along*vec2(.28,.52)+vec2(.91,3.70));
-			float hollows = vn(along*vec2(.66,1.03)+vec2(bank_noise*.25,.62));
-			float crest = smoothstep(.24,.76,banks*.63+hollows*.37);
-			vec2 snow_uv = along*vec2(.73,.84)+vec2(banks,drift)*.22;
-			vec2 snow_dx=tx_powder*vec2(.73,.84), snow_dy=ty_powder*vec2(.73,.84);
-			vec3 fresh_photo = textureGrad(tarn_snow_color,snow_uv,snow_dx,snow_dy).rgb;
-			// Keep the photograph's detail but grade out its flat gray.
-			// A little blue stays in the shallow hollows, not on every grain.
-			float tone = dot(fresh_photo,vec3(.2126,.7152,.0722));
-			vec3 fresh_color = mix(vec3(.61,.659,.718),vec3(.86,.885,.90),crest)
-				* clamp(.48+tone*.98,.64,1.08);
-			float wet = (1.0-smoothstep(2.6,5.1,wet_distance+(hollows-.50)*1.60))
-				*(1.0-smoothstep(.33,1.53,above)) * mix(.54,1.0,1.0-crest);
-			vec3 compact_color = fresh_color*vec3(.68,.738,.77);
-			ALBEDO=mix(ALBEDO,mix(fresh_color,compact_color,wet*.83),mask*.97);
-			float close_grain = 1.0-smoothstep(.095,.40,meters_per_pixel);
-			if (close_grain>.012) {
-				vec2 micro_uv=along*1.44+vec2(.13,.76);
-				vec2 grain = textureGrad(tarn_snow_normal,micro_uv,tx_powder*1.44,ty_powder*1.44).rg*2.0-1.0;
-				vec3 lean = vec3(.94*grain.x+.3412*grain.y,0.,.3412*grain.x-.94*grain.y);
-				lean -= wnorm*dot(lean,wnorm);
-				NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(lean,0.0)).xyz*close_grain*mask*(1.10-wet*.49));
-				float drift_profile=(.036*banks+.061*crest+.015*hollows)*mask;
-				NORMAL=ground_relief(VERTEX,NORMAL,drift_profile,close_grain*.68);
-				float grain_rough=textureGrad(tarn_snow_roughness,snow_uv,snow_dx,snow_dy).r;
-				ROUGHNESS=mix(ROUGHNESS,clamp(grain_rough,.87,.98),close_grain*mask*.88);
-			}
-			ROUGHNESS=mix(ROUGHNESS,.71,wet*mask*.57);
-		}
 	}
 
 	ROUGHNESS=mix(ROUGHNESS,clamp(scan_rough,.5,.98),scan_coverage);

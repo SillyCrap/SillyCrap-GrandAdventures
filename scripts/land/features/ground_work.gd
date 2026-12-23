@@ -2,6 +2,7 @@ extends RefCounted
 ## The plainer jobs: a level yard, a hill or a hole, a gorge, a cliff, terraces.
 ##
 ##   {"add": "flat", "at": Vector2(10, 5), "size": Vector2(16, 12), "turn": 0.4}     somewhere to build (level: as high as it is there)
+##       fill 0.9, cut 2.2: how steep it falls away below the yard, and goes up behind it (4 or so is a terrace wall: for houses one above the other)
 ##       "building": {"style": "teahouse"}  and it's built on (an order for BuildingMaker; the place is this land's)
 ##   {"add": "hill", "at": Vector2(0, 0), "radius": 30.0, "high": 14.0}              (high -8 is a hollow)
 ##   {"add": "gorge", "through": [...], "wide": 14.0, "deep": 25.0}                  straight-sided; roads cross it on a bridge
@@ -18,11 +19,14 @@ static func flat(land, f: Dictionary) -> void:
 		var stands := at - plot.get_center().rotated(-turn)                   # (its plot goes in the middle, whatever sticks out at the back)
 		land.after(func(root): var b: Node3D = maker.make(order); b.position = Vector3(stands.x, land.flats[f._n].y + 0.02, stands.y); b.rotation.y = turn; root.add_child(b))
 	var y: float = f.get("level", _mean(g, at, size, turn)); var round_: bool = f.has("radius") and not f.has("size"); var line := PackedVector2Array([at]); var reach := size.length() * 0.5; f._n = land.flats.size(); land.flats.append({"at": at, "size": size, "turn": turn, "y": y, "reach": reach, "order": f})
-	var kept: PackedFloat32Array = g.layer("kept"); var scree: PackedFloat32Array = g.layer("scree"); var road: PackedFloat32Array = g.layer("road"); var mud: PackedFloat32Array = g.layer("mud"); var trod: float = f.get("trodden", 0.55)
+	var kept: PackedFloat32Array = g.layer("kept"); var scree: PackedFloat32Array = g.layer("scree"); var road: PackedFloat32Array = g.layer("road"); var mud: PackedFloat32Array = g.layer("mud"); var trod: float = f.get("trodden", 0.55); var fill: float = f.get("fill", 0.9); var cut: float = f.get("cut", 2.2)
+	var late: bool = f.get("turn_at", 0) > 40
 	for k in land.within(line, reach + 22.0):
+		if late and road[k] > 0.2: continue                                       # (what's already a road stays one)
 		var p: Vector2 = (g.spot(k) - at).rotated(turn); var rough: float = land.noise.get_noise_2d(p.x * 3.0, p.y * 3.0); var q := (p.abs() - size * 0.5).max(Vector2.ZERO); var t := (p.length() - size.x * 0.5 if round_ else q.length()) - 0.4
+		if late and t > 0.0 and kept[k] > 0.99: continue                          # (nor does its bank spill over a yard that's there already)
 		if t <= 0.0: g.h[k] = y + rough * 0.05; kept[k] = 1.0; road[k] = maxf(road[k], trod * (0.7 + 0.7 * rough)); mud[k] = maxf(mud[k], land.place.get("mud", 0.0) * 0.7); continue
-		var was: float = g.h[k]; g.h[k] = clampf(was, y - t * (0.9 + 0.4 * rough), y + t * (2.2 + rough)); scree[k] = maxf(scree[k], smoothstep(0.3, 2.5, absf(g.h[k] - was)) * 0.8); kept[k] = maxf(kept[k], 1.0 - smoothstep(0.2, 1.4, t))
+		var was: float = g.h[k]; g.h[k] = clampf(was, y - t * (fill + 0.4 * rough), y + t * (cut + rough)); scree[k] = maxf(scree[k], smoothstep(0.3, 2.5, absf(g.h[k] - was)) * 0.8); kept[k] = maxf(kept[k], 1.0 - smoothstep(0.2, 1.4, t))
 
 
 static func _mean(g, at: Vector2, size: Vector2, turn: float) -> float:

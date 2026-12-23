@@ -11,8 +11,8 @@ const TOWN := preload("res://scripts/world/bog_town.gd")
 
 ## The dry ways in from outside our land: (x, how high above the valley's floor, z).
 const DRY_TRAILS := [
-	[Vector3(-131, 0, -47.6), Vector3(-138.4, 0.03, -47.2), Vector3(-141.6, 0.05, -45), Vector3(-147, 0.10, -44.5), Vector3(-152.5, 0.10, -50)],
-	[Vector3(-150.5, 0.10, -101), Vector3(-146, 0.10, -102.6), Vector3(-134, 0.12, -98), Vector3(-125, 0.02, -95), Vector3(-119, 0, -93.3)],
+	[Vector3(-146.2, 0.05, -59.6), Vector3(-146.5, 0.05, -52), Vector3(-147, 0.10, -44.5), Vector3(-152.5, 0.10, -50)],
+	[Vector3(-150.5, 0.10, -101), Vector3(-146, 0.10, -102.6), Vector3(-144, 0.10, -108), Vector3(-144.2, 0.10, -121)],
 	[Vector3(-176, 1.92, -130), Vector3(-178.7, 1.95, -132.4), Vector3(-181, 1.97, -134.8), Vector3(-181, 1.97, -135.65)],
 ]
 
@@ -43,7 +43,7 @@ func build(level) -> HoneyBog:
 	cold = preload("res://scripts/world/bog_sneeze.gd").on(self)
 	pads = preload("res://scripts/liquid/lily_pads.gd").new().build({"level": LAND.HONEY, "patches": PADS, "big": BIG_PADS, "free": _room, "seed": 6}); add_child(pads)
 	for s in SOUNDS: _hum(s)
-	preload("res://scripts/bee_route_signs.gd").install(self, level.terrain, Valley.TRAIL, DRY_TRAILS[1])
+	preload("res://scripts/bee_route_signs.gd").install(self, level.terrain, Valley.TRAIL.slice(0, Valley.TRAIL.size() - 1) + [Vector3(-79.5, -43.2, -30.8)])
 	return self
 
 

@@ -9,11 +9,11 @@ extends RefCounted
 ##   high 5.4 (metres from the ground inside to the walk)      wide 3.2      closed true (all the way round)      seed 1
 ##   bed   func(x, z) -> how high the ground is outside, for the wall to reach down to (or a number of metres below the ground inside)
 ##   towers  "corners" (every one that turns by more than 40 degrees) | [1, 4] (these) | []      tower  what stands on them: an order for the building maker ("style": "" for nothing)
-##   tops  [{"at": Vector2 (near which corner), "turn": 0.0, "order": {...}}]: something else on that one, a lookout say
+##   tops  [{"at": Vector2 (near which corner), "turn": 0.0, "over": 0.7 (metres towards the outside corner, to leave a way past), "order": {...}}]: something else on that one, a lookout say
 ##   gates [{"at": Vector2, "wide": 4.6, "rise": 1.3 (how much higher than the walk), "hall": an order, "name": "", "doors": true}]
 ##   stairs [{"at": Vector2 (where you come out on the walk), "way": 1 or -1 (which way along the wall they go down)}]
 ##   place "valley" (places.gd)      flags: metres from one to the next, 9.0 (0 none)      colours {}
-## Meta "gates" on what comes back: [{"at": Vector3, "out": Vector3, "name"}], "towers": [Vector3], "walk": the middle of the walk, all the way along.
+## Meta "gates" on what comes back: [{"at": Vector3, "out": Vector3, "name"}], "towers": [Vector3], "stairs": [{"foot", "head"}], "walk": a line you can walk, all the way along the top.
 
 const MAKER := preload("res://scripts/buildings/building_maker.gd")
 const PIECES := preload("res://scripts/buildings/pieces.gd")
@@ -26,14 +26,14 @@ static func put(parent: Node, corners: Array, o := {}) -> Node3D:
 	var root := Node3D.new(); root.name = "Rampart"; parent.add_child(root); var at: Array[Vector3] = []; for c in corners: at.append(c if c is Vector3 else Vector3(c.x, 0, c.y))
 	var closed: bool = o.get("closed", true); var turn := 0.0; for i in at.size(): var a := at[i]; var b := at[(i + 1) % at.size()]; turn += a.x * b.z - b.x * a.z
 	if closed and turn > 0.0: at.reverse()                                       # (so that out's always on the same side)
-	var n := at.size(); var many := n if closed else n - 1; var towers := []; var want: Variant = o.get("towers", "corners"); var high: float = o.get("high", 5.4); var gates := []; var made := []; var walk := PackedVector3Array()
+	var n := at.size(); var many := n if closed else n - 1; var towers := []; var want: Variant = o.get("towers", "corners"); var high: float = o.get("high", 5.4); var gates := []; var made := []; var stairs := []; var walk := PackedVector3Array(); var round_ := {}; var past := {}
 	for i in n:
 		if not closed and (i == 0 or i == n - 1): if want is String or (corners.size() and i in want): towers.append(i); continue
 		var u := _flat(at[i] - at[(i + n - 1) % n]); var v := _flat(at[(i + 1) % n] - at[i])
 		if (want is String and want == "corners" and absf(u.angle_to(v)) > deg_to_rad(40.0)) or (want is Array and i in want.map(func(w): return n - 1 - w if closed and turn > 0.0 else w)): towers.append(i)
 	for i in many:
-		var a := at[i]; var b := at[(i + 1) % n]; var way := _flat(b - a); var long := way.length(); way /= long; var frame := Transform3D(Basis(Vector3(way.x, 0, way.y), Vector3.UP, Vector3(way.x, 0, way.y).cross(Vector3.UP)), a)
-		var ends := [0.0, 0.0]; var from := 0.0; var to := long; walk.append(a + Vector3.UP * high)
+		var a := at[i]; var b := at[(i + 1) % n]; var way := _flat(b - a); var long := way.length(); way /= long; past[i] = []; var frame := Transform3D(Basis(Vector3(way.x, 0, way.y), Vector3.UP, Vector3(way.x, 0, way.y).cross(Vector3.UP)), a)
+		var ends := [0.0, 0.0]; var from := 0.0; var to := long
 		for e in 2:
 			var c := i if e == 0 else (i + 1) % n
 			if c in towers: if e == 0: from = TOWER - 0.5
@@ -60,19 +60,24 @@ static func put(parent: Node, corners: Array, o := {}) -> Node3D:
 			if not last:
 				var g: Dictionary = cuts[k][1]; var spot := frame * Transform3D(Basis.IDENTITY, Vector3(cuts[k][0], cuts[k][0] * (b.y - a.y) / long, 0)); _gate(root, spot, g, o, high, i)
 				gates.append({"at": spot.origin, "out": spot.basis.z, "name": g.get("name", "")}); x0 = cuts[k][0] + half
+				var up: float = high + float(g.get("rise", 1.3)); for q in ([[-half - 2.6, high, 0.0]] if up > high + 0.1 else []) + [[-half + 0.9, up, 0.0], [-half + 1.9, up, -2.2], [half - 1.9, up, -2.2], [half - 0.9, up, 0.0]] + ([[half + 2.6, high, 0.0]] if up > high + 0.1 else []): past[i].append(spot * Vector3(q[0], q[1], q[2]))
 		for t in steps:
-			var st := _own("stair", o, _stair.bind(high, o.get("wide", 3.2)), [t[1]], i); st.transform = frame * Transform3D(Basis.IDENTITY, Vector3(t[0], 0, 0)) * Transform3D(Basis.from_scale(Vector3.ONE), Vector3.ZERO); st.set_meta("way", t[1]); root.add_child(st)
-			if t[1] < 0: st.queue_free(); st = _own("stair", o, _stair.bind(high, o.get("wide", 3.2), -1.0), [t[1]], i); st.transform = frame * Transform3D(Basis.IDENTITY, Vector3(t[0], 0, 0)); root.add_child(st)
+			var run := ceili(high / 0.27) * 0.40 + 1.05; var side: float = -(o.get("wide", 3.2) * 0.5 + LEAN * high * 0.5) - 0.9
+			var st := _own("stair", o, _stair.bind(high, o.get("wide", 3.2), float(t[1])), [t[1]], i); st.transform = frame * Transform3D(Basis.IDENTITY, Vector3(t[0], 0, 0)); root.add_child(st)
+			stairs.append({"foot": st.transform * Vector3(t[1] * (run + 0.9), 0, side), "head": st.transform * Vector3(0, high, side)})
 	for i in towers:
 		var u := _flat(at[i] - at[(i + n - 1) % n]).normalized() if closed or i > 0 else _flat(at[1] - at[0]).normalized(); var v := _flat(at[(i + 1) % n] - at[i]).normalized() if closed or i < n - 1 else u
-		var frame := Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(u.x, 0, u.y).cross(Vector3.UP)), at[i]); var bend := rad_to_deg(u.angle_to(v)); var sides := [true, bend > 40.0, bend < -40.0, absf(bend) <= 40.0 and (closed or (i > 0 and i < n - 1))]      # (where a wall comes in: -x, -z, +z, +x)
+		var frame := Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(u.x, 0, u.y).cross(Vector3.UP)), at[i]); var bend := rad_to_deg(u.angle_to(v)); var sides := [true, bend < -40.0, bend > 40.0, absf(bend) <= 40.0 and (closed or (i > 0 and i < n - 1))]      # (where a wall comes in: -x, -z, +z, +x)
 		if not closed and i == 0: sides = [false, false, false, true]
 		if not closed and i == n - 1: sides = [true, false, false, false]
 		var t := _own("tower", o, _tower.bind(high, o.get("wide", 3.2), sides, _down(o, frame, -TOWER, TOWER)), [sides], i); t.transform = frame; root.add_child(t); made.append(at[i])
-		var top: Dictionary = {"style": "pavilion", "sides": 0, "bays": 1, "deep": 1, "bay": 4.3, "storeys": 1, "high": 3.2, "roof": "pyramid", "tiles": "grey", "base": 0.26, "open": true, "seed": 3 + i, "place": o.get("place", "valley"), "yard": 0.0}; top.merge(o.get("tower", {}), true); var facing := 0.0
-		for q in o.get("tops", []): if Vector2(q.at).distance_to(Vector2(at[i].x, at[i].z)) < 3.0: top = q.order.duplicate(true); top.merge({"place": o.get("place", "valley"), "yard": 0.0}); facing = deg_to_rad(q.get("turn", 0.0))
-		if top.style != "": var hut := MAKER.make(top); hut.name = "TowerTop%d" % i; hut.transform = frame * Transform3D(Basis(Vector3.UP, facing), Vector3.UP * high); root.add_child(hut)
-	root.set_meta("gates", gates); root.set_meta("towers", made); root.set_meta("walk", walk); return root
+		var top: Dictionary = {"style": "pavilion", "sides": 0, "bays": 1, "deep": 1, "bay": 4.3, "storeys": 1, "high": 3.2, "roof": "pyramid", "tiles": "grey", "base": 0.26, "open": true, "seed": 3 + i, "place": o.get("place", "valley"), "ways": [2, 1, 0, 3].filter(func(f): return sides[[2, 3, 1, 0][f]])}; top.merge(o.get("tower", {}), true); var facing := 0.0; var over := Vector3.ZERO      # (no rail where the walk comes in)
+		for q in o.get("tops", []): if Vector2(q.at).distance_to(Vector2(at[i].x, at[i].z)) < 3.0: top = q.order.duplicate(true); top.merge({"place": o.get("place", "valley")}); facing = deg_to_rad(q.get("turn", 0.0)); over = Vector3(q.get("over", 0.0), 0, q.get("over", 0.0))
+		top["has"] = {"bank": false, "yard": false, "street": false, "guard": false}.merged(top.get("has", {}), true)
+		if top.style != "": var hut := MAKER.make(top); hut.name = "TowerTop%d" % i; hut.transform = frame * Transform3D(Basis(Vector3.UP, facing), Vector3.UP * high + over); root.add_child(hut)
+		if over != Vector3.ZERO: round_[i] = [Vector3(-TOWER - 0.6, high, 0), Vector3(-3.1, high, -1.0), Vector3(-3.0, high, -3.0), Vector3(-1.0, high, -3.1), Vector3(0, high, -TOWER - 0.6)].map(func(v): return frame * v)
+	for i in n: walk.append_array(PackedVector3Array(round_.get(i, [at[i] + Vector3.UP * high]))); walk.append_array(PackedVector3Array(past.get(i, [])))
+	root.set_meta("stairs", stairs); root.set_meta("gates", gates); root.set_meta("towers", made); root.set_meta("walk", walk); return root
 
 
 static func _flat(v: Vector3) -> Vector2: return Vector2(v.x, v.z)
@@ -211,11 +216,12 @@ static func _teeth(s, r, half: float, z: float, high: float, gap: float) -> void
 
 
 const DEEP := 4.3                                 # half as deep as a gate is
+const HALL := 1.15                                # and how far towards the outside the hall stands
 
 static func _gate(root: Node3D, spot: Transform3D, g: Dictionary, o: Dictionary, high: float, i: int) -> void:
 	var rise: float = g.get("rise", 1.3); var top := high + rise; var node := _own("gate", o, _gate_block.bind(high, top, o.get("wide", 3.2), g.get("wide", 4.6), _down(o, spot, -5.0, 5.0), g.get("doors", true)), [g.get("wide", 4.6), rise], 300 + i); node.name = "Gate"; node.transform = spot; root.add_child(node)
-	var hall: Dictionary = {"style": "temple", "shape": "plain", "bays": 3, "deep": 2, "bay": 2.75, "storeys": 1, "high": 3.3, "roof": "hip_gable", "tiles": "green", "porch": 0.0, "base": 0.28, "seed": 11 + i, "rich": 1.0, "place": o.get("place", "valley"), "yard": 0.0, "garden": 0.0}; hall.merge(g.get("hall", {}), true)
-	if hall.style != "": var h := MAKER.make(hall); h.name = "GateHall"; h.transform = spot * Transform3D(Basis.IDENTITY, Vector3.UP * top); root.add_child(h)
+	var hall: Dictionary = {"style": "temple", "shape": "plain", "bays": 3, "deep": 1, "bay": 3.0, "all_round": true, "walk_in": false, "has": {"bank": false, "yard": false, "street": false, "guard": false}, "storeys": 1, "high": 3.3, "roof": "hip_gable", "tiles": "green", "porch": 0.0, "base": 0.28, "seed": 11 + i, "rich": 1.0, "place": o.get("place", "valley"), "yard": 0.0, "garden": 0.0}; hall.merge(g.get("hall", {}), true)
+	if hall.style != "": var h := MAKER.make(hall); h.name = "GateHall"; h.transform = spot * Transform3D(Basis.IDENTITY, Vector3(0, top, HALL)); root.add_child(h)      # (over to the outside, so you can get by behind it)
 	if g.get("name", "") != "":
 		for e in [0.0, PI]:
 			var l := Label3D.new(); l.name = "Name"; l.text = g.name; l.font_size = 72; l.outline_size = 12; l.modulate = Color("ffd98a"); l.outline_modulate = Color("2a130a"); l.pixel_size = minf(0.0068, 3.0 / (0.5 * 72.0 * g.name.length())); l.shaded = true; l.double_sided = false; l.visibility_range_end = 60.0

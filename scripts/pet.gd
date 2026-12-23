@@ -1248,7 +1248,7 @@ func _physics_process(dt: float) -> void:
 		var o := c.get_collider()
 		var head_on := c.get_normal().dot(facing) < -0.5
 		if o != null and o.has_method("trod") and c.get_normal().y > 0.35:   # up on a roof: the snow gives, and may go
-			if not was_floor and vy_before < -2.5:
+			if not was_floor and vy_before < -2.5 and o.has_method("landed"):
 				o.landed(c.get_position(), -vy_before, 5.0 if power == "giant" else 1.6 if body_h > 1.5 else 1.0)
 			elif flat_before.length() > 0.5:
 				o.trod(c.get_position())

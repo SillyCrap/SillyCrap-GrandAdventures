@@ -81,15 +81,14 @@ static func build(folk: Folk) -> Array[Npc]:
 			[[Vector2(113.0,-615.0),"work",4.2,-1.4],[Vector2(114.5,-616.1),"idle",5.5,-0.61]],
 			["This knot means the bridge is clear. The messy ones mean my mittens are cold.",
 			 "I tie the flags from solid ground. Somehow they still get the better of me."])
-	if valley and is_instance_valid(valley.tiers) and level.terrain:
-		# Eastern hill city, not the existing walled lower market. Keep each
-		# route on one tier; never go near the central z=-74 stair.
+	if valley and is_instance_valid(valley.jade) and level.terrain:
+		# On the hill over the river, by their own doors.
 		_spawn(folk,results,level.terrain,"Tea Seller Min","ram",1.04,"ram",1.07,false,
-			[[Vector2(-88.5,-85.5),"work",6.2,-1.39],[Vector2(-88.1,-83.6),"idle",6.8,-1.04]],
+			[[Vector2(-67.4,-82.8),"work",6.2,-1.39],[Vector2(-66.6,-81.6),"idle",6.8,-0.5]],
 			["Tea for the climb? I keep the pot hot for whoever makes it up the steps.",
 			 "Rain on the shop tiles means a slow morning. Rain in the teapot means I left the lid off again."])
 		_spawn(folk,results,level.terrain,"Lampkeeper Qiu","rat",0.94,"rat",0.89,true,
-			[[Vector2(-64.25,-80.5),"work",5.2,-0.51],[Vector2(-64.45,-82.25),"work",5.9,-1.05]],
+			[[Vector2(-67.2,-73.0),"work",5.2,-0.51],[Vector2(-66.4,-72.4),"work",5.9,-1.05]],
 			["The pagoda's lamps have to go on from bottom to top. Otherwise I forget which stair I'm on.",
 			 "When the top lantern comes on, my sister can see I'm still at work from down in the valley."])
 	return results

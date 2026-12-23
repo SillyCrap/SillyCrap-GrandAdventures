@@ -130,7 +130,9 @@ func bend(where: float) -> float:
 
 ## The levels nearest to [raw] that never climb or fall faster than [steep] (a rise over a run). Cuts and fills come out about equal.
 func grade(raw: PackedFloat32Array, steep: float, fixed := {}) -> void:
-	var n := raw.size(); var lo := raw.duplicate(); var hi := raw.duplicate()
+	var n := raw.size(); var near := raw.duplicate()
+	for f in fixed: for i in n: var most := steep * absf(run[i] - run[f]); near[i] = clampf(near[i], fixed[f] - most, fixed[f] + most)      # (never so far off that the ends can't be reached)
+	var lo := near.duplicate(); var hi := near.duplicate()
 	for i in fixed: lo[i] = fixed[i]; hi[i] = fixed[i]
 	for q in [lo, hi]:
 		var s := 1.0 if q == lo else -1.0                                   # (the highest line under it all, and the lowest over it)

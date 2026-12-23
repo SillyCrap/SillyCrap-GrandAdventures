@@ -879,7 +879,7 @@ static func _storey(s, p, got, r, look, f: Dictionary, k: int, hole: PackedVecto
 	s.at = Transform3D.IDENTITY
 	if p.open and k == 0:                                            # a pavilion: posts, a rail round it, and the view
 		if got.rail:
-			_railing(s, got, r, look, w, d, y, 0.55, w / maxi(1, bays) * 0.9)
+			_railing(s, got, r, look, w, d, y, 0.55, w / maxi(1, bays) * 0.9, p.get("ways", [0]))
 		s.stand(Vector3(w, 0.04, d), Vector3(0, y, 0), "floor")
 		return
 	if p.garden > 0.0 and k == 0 and not p.through and not s.low:      # (a step down to the garden)
@@ -915,7 +915,7 @@ static func _storey(s, p, got, r, look, f: Dictionary, k: int, hole: PackedVecto
 				PIECES.draw(got.wall, s, size, r, look)
 			elif front and k == 0 and p.open_front and size.x > 1.6:
 				door = p.pieces.get("door") == null; PIECES.draw(PIECES.pick("door", p.style, r, {"counter": 3.0, "lattice": 1.0}) if p.pieces.get("door") == null else got.window, s, size, r, look)
-			elif front or (p.airy and not back) or (k > 0 and not back) or p.style == "pagoda":
+			elif front or (p.airy and not back) or (k > 0 and not back) or p.style == "pagoda" or p.get("all_round", false):
 				PIECES.draw(got.window, s, size, r, look) if size.x > 0.9 else PIECES.draw(got.wall, s, size, r, look)
 			elif not back and side_kind < 0.55 and i == n / 2 and size.x > 1.2:
 				PIECES.draw(got.window, s, size, r, look)

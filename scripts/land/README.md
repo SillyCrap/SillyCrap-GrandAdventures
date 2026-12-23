@@ -44,6 +44,10 @@ mouth and makes sure there is hill on top; the hillside is cut right along the m
 
 ## Land that is already there
 
+Features are worked in a fixed order: hills, lakes, rivers, yards, roads, caves. A road comes in level to a yard that's already there. `"turn_at": 45` on a yard
+turns that round: it's dug in beside the roads and leaves them alone. `"cut"` and `"fill"` say how steep a yard's sides are (4.5 is a terrace wall, for houses one
+above the other). `jade_town.gd` `yards()` does both.
+
 `LandMaker.on(ground, [features], order)` does the same to any grid of heights (`ground.gd`), and returns the land; `.build()` gives the node.
 
 **A new piece set into old ground** (the Honey Bog, `scripts/world/bog_land.gd`, is the one to copy): give it a box, an `at`, a `meets` that hands back the old height along the edge, cut the

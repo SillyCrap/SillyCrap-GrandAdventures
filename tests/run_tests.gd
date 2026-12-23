@@ -3131,18 +3131,14 @@ func test_down_the_west_pass_to_jade_valley_and_the_bee_cave() -> void:
 		var dy: float = absf(t.ground_y(p.x + 0.5, p.y) - t.ground_y(p.x - 0.5, p.y)) + absf(t.ground_y(p.x, p.y + 0.5) - t.ground_y(p.x, p.y - 0.5))
 		worst = maxf(worst, dy)
 	check(worst < 1.2, "the trail down is a slope, not a drop (worst %.2f per metre)" % worst)
-	check(v.houses.size() >= 12, "a city of houses (%d)" % v.houses.size())
-	var ct = v.tiers
-	check(ct != null and ct.houses.size() >= 10 and ct.pagoda != null, "and it climbs the hill in walled terraces (%d more houses), a pagoda on top" % (ct.houses.size() if ct else 0))
-	for tt in ct.TIERS:
-		var tx: float = (tt[0] + tt[1]) * 0.5
-		check(absf(t.ground_y(tx, ct.Z0 + 6.0) - (v.Y + tt[2])) < 0.6, "terrace at %.1f m is flat (%.1f)" % [tt[2], t.ground_y(tx, ct.Z0 + 6.0)])
-	var sz: float = ct.STAIR_Z
-	var stair_worst := 0.0
-	for i in 40:
-		var sx: float = lerpf(ct.TIERS[0][0] - 2.0, ct.TIERS[-1][0] + 6.0, i / 39.0)
-		stair_worst = maxf(stair_worst, absf(t.ground_y(sx + 0.5, sz) - t.ground_y(sx - 0.5, sz)))
-	check(stair_worst < 1.0, "and the stairs up are walkable (worst %.2f per metre)" % stair_worst)
+	var LAND = load("res://scripts/world/jade_land.gd")                   # (every way through it, and every door: tests/jade_valley_qa.gd)
+	check(v.jade != null and v.jade.houses().size() >= 18, "a walled city, with houses you can go into (%d)" % (v.jade.houses().size() if v.jade else 0))
+	var flat := 0.0
+	for q in [Vector2(-119.4, -92.0), Vector2(-112.0, -57.5), Vector2(-117.4, -76.0), Vector2(-131.0, -80.0)]: flat = maxf(flat, absf(t.ground_y(q.x, q.y) - LAND.TOWN))
+	check(flat < 0.35, "the town stands on level ground (%.2f off)" % flat)
+	for i in LAND.HILL.size():
+		var tx: float = [-76.0, -66.5, -58.9][i]; var tz: float = [-68.0, -68.0, -79.2][i]
+		check(absf(t.ground_y(tx, tz) - LAND.HILL[i]) < 0.7, "and ledge %d of the hill across the river is level (%.1f)" % [i + 1, t.ground_y(tx, tz)])
 	for n in ["Mayor Ping", "Captain Hu", "Forest Monk Jin"]:
 		var npc = main.folk.by_name.get(n)
 		check(npc != null and npc.global_position.y < -10.0, "%s lives down in Jade Valley" % n)

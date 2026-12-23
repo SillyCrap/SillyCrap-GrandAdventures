@@ -31,6 +31,7 @@ static func _road(land, road: Dictionary, want: Dictionary, root: Node3D) -> voi
 		if not land.g.box().grow(-1.5).has_point(Vector2(p.x, p.z)): return false
 		for q in used: if q.distance_to(p) < gap: return false
 		for q in land.flats: if q.at.distance_to(Vector2(p.x, p.z)) < q.reach: return false
+		for other in land.roads: if other != road and _on(other, p): return false      # (not in the middle of somebody else's road)
 		return true
 	# across the way: before a bridge, and where it tops a rise
 	var tops := []
@@ -89,6 +90,12 @@ static func _road(land, road: Dictionary, want: Dictionary, root: Node3D) -> voi
 		i = maxi(j, i + 1)
 
 
+static func _on(road: Dictionary, p: Vector3) -> bool:
+	var at := Vector2(p.x, p.z)
+	for q in road.line.at: if at.distance_squared_to(Vector2(q.x, q.y)) < pow(road.half + 0.5, 2.0): return true
+	return false
+
+
 static func _rail(land, root: Node3D, run: Array) -> void:
 	for from in range(0, run.size() - 1, 8):                                     # (in lengths, so that far ones can be dropped)
 		var some := run.slice(from, from + 9); if some.size() < 2: return
@@ -98,13 +105,15 @@ static func _rail(land, root: Node3D, run: Array) -> void:
 
 ## Real stairs: you climb the blocks, not a ramp underneath them.
 static func _steps(land, root: Node3D, road: Dictionary, a: int, b: int) -> void:
-	var line = road.line; var long: float = line.run[b] - line.run[a]; var tall: float = absf(line.y[b] - line.y[a]); var n := maxi(maxi(1, int(long / 0.66)), ceili(tall / 0.27)); var i := a; var r := RandomNumberGenerator.new(); r.seed = land.seed_ * 131 + a; var white: float = land.place.get("snow", 0.0)
+	var line = road.line; var due := PackedFloat32Array([0.0])      # (how many steps it takes to get to each point: more to a metre where it's steep, so none's too high to step up)
+	for k in range(a, b): var on: float = line.run[k + 1] - line.run[k]; due.append(due[-1] + maxf(on / 0.66, absf(line.y[k + 1] - line.y[k]) / 0.27))
+	var n := maxi(1, ceili(due[-1])); var i := a; var r := RandomNumberGenerator.new(); r.seed = land.seed_ * 131 + a; var white: float = land.place.get("snow", 0.0)
 	var body := StaticBody3D.new(); body.name = "Steps"; body.add_to_group("wayside"); body.add_to_group("land"); body.set_meta("what", "Steps"); var from := Vector3(line.at[a].x, line.y[a], line.at[a].y); body.position = from; root.add_child(body); var box := BoxShape3D.new(); var wide: float = road.half * 1.76; box.size = Vector3(wide, 0.5, 0.86); var lots := [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]; var last := -1
 	for k in n + 1:
-		var s: float = line.run[a] + long * k / n
-		while i < b and line.run[i + 1] < s: i += 1
-		var where: float = i + (s - line.run[i]) / maxf(line.run[mini(i + 1, b)] - line.run[i], 0.01) if i < b else float(b); var p: Vector2 = line.spot(where); var way: Vector2 = line.way(where); var up: float = line.level(minf(where + 0.4, b)) - line.level(maxf(where - 0.4, a))
-		var at := Transform3D(Basis(Vector3.UP, atan2(way.x, way.y) + (PI if up > 0.0 else 0.0)), Vector3(p.x, line.level(where) + tall / n * 0.5 + 0.10, p.y) - from); var hard := CollisionShape3D.new(); hard.shape = box; hard.transform = at * Transform3D(Basis.IDENTITY, Vector3(0, -0.25, 0)); body.add_child(hard)
+		var s: float = due[-1] * k / n
+		while i < b and due[i + 1 - a] < s: i += 1
+		var where: float = i + (s - due[i - a]) / maxf(due[mini(i + 1, b) - a] - due[i - a], 0.001) if i < b else float(b); var p: Vector2 = line.spot(where); var way: Vector2 = line.way(where); var up: float = line.level(minf(where + 0.4, b)) - line.level(maxf(where - 0.4, a))
+		var at := Transform3D(Basis(Vector3.UP, atan2(way.x, way.y) + (PI if up > 0.0 else 0.0)), Vector3(p.x, line.level(where) + minf(absf(up) * 0.6, 0.27) * 0.5 + 0.10, p.y) - from); var hard := CollisionShape3D.new(); hard.shape = box; hard.transform = at * Transform3D(Basis.IDENTITY, Vector3(0, -0.25, 0)); body.add_child(hard)
 		var sort := (last + r.randi_range(1, 2)) % 3; last = sort; if r.randf() < 0.5: at.basis = at.basis * Basis(Vector3.UP, PI)
 		var q := at.basis; lots[sort].append_array(PackedFloat32Array([q.x.x, q.y.x, q.z.x, at.origin.x, q.x.y, q.y.y, q.z.y, at.origin.y, q.x.z, q.y.z, q.z.z, at.origin.z, 1.0, 1.0, 1.0, 1.0, r.randf(), white * r.randf_range(0.22, 0.62), 0.25 * land.place.get("wet", 0.0), 0.5 * land.place.get("green", 0.0)]))
 	for q in 3: _stones(land, body, ["step", wide], lots[q], q, 26.0, 110.0)

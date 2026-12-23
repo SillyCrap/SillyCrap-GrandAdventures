@@ -84,7 +84,13 @@ func run() -> void:
 		if item.name==&"CascadeCatchpool": pools.append(item)
 		elif item.get_parent()==level.terraces: sheets+=1
 	check(pools.size()==4 and sheets==5,"all four catchpools and five spillways registered")
-	check(contacts._surfaces.size()==24,"24 authored surfaces, including the High Mountain lake and swamp puddles; ice, honey and the sluice stay separate")
+	var jade: MeshInstance3D
+	var drawn:=0
+	for item: MeshInstance3D in contacts._surfaces:
+		if not item.is_in_group("land_water"): drawn+=1
+		elif item.name.begins_with("River") and level.get_node("Valley/JadeValley").is_ancestor_of(item): jade=item
+	check(drawn==23,"23 authored surfaces, including the High Mountain lake and swamp puddles; ice, honey and the sluice stay separate (%d)"%drawn)
+	check(jade!=null,"and Jade Valley's river, which the land tool made")
 	var optics: Script=load("res://scripts/surface_optics.gd")
 	var tarn: MeshInstance3D=level.find_child("GlacierTarn",true,false)
 	optics.apply(true)
@@ -111,9 +117,8 @@ func run() -> void:
 	print("WET FOOT end=",st.global_position,", floor=",st.is_on_floor(),", stride=",st.step_dist,
 		", sampled ",contacts._water(st.global_position,st.global_position.y-.045,st.global_position.y+.57))
 	check(contacts.step_count>foot_before,"controlled walking through a terrace pool switches to splashes")
-	var jade: MeshInstance3D=level.find_child("MarketMeltwater",true,false)
 	var lower: MeshInstance3D=level.find_child("ChasmCatchpool",true,false)
-	check(await try_landing(la,jade),"Larry enters Jade Market runnel")
+	check(await try_landing(la,jade),"Larry wades into the river round Jade Valley")
 	check(await try_landing(st,lower),"Stiffles enters Glacier catchpool")
 	var source: Node3D = level.river.get_node("GlacierMeltwaterSource")
 	var spring: MeshInstance3D=source.get_node("HeadSpringBasin")
@@ -134,7 +139,7 @@ func run() -> void:
 	var before: int=contacts.contact_count
 	await frames(25)
 	check(contacts.contact_count==before,"dry town snow landing creates no splash")
-	check(not contacts.step(Vector3(-119.,-31.25,-33.6),Vector3.FORWARD,RID()),"no splash on Jade bridge above the water")
+	check(not contacts.step(Vector3(-91.,-30.6,-57.5),Vector3.FORWARD,RID()),"no splash on the stone bridge above the water")
 	# Use a real falling rigid body with the debris opt-in used by broken
 	# boulders, pots and ice, not a scripted crossing callback.
 	var debris:=RigidBody3D.new()

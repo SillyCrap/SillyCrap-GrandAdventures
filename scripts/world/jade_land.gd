@@ -6,7 +6,7 @@ extends RefCounted
 ##
 ## It's set into the old land like the bog (terrain.gd, SET_IN), and meets it at its edges. All in the world's own metres.
 
-const BOX := Rect2(-146, -160, 90, 148)
+const BOX := Rect2(-148.5, -160, 92.5, 148)         # (it goes in under the bog's edge a little)
 const FLOOR := -32.0                              # the valley's floor, outside the walls
 const TOWN := -31.55                              # and inside them
 const HILL := [-28.0, -23.3, -18.6]               # the three steps of the hill
@@ -26,14 +26,15 @@ static func order() -> Dictionary:
 		"place": {"green": 0.85, "wet": 0.25, "mud": 0.12, "water": 0.4},
 		"scatter": {"pine": {"per": 0.006}, "leaning pine": {"per": 0.04}, "flowers": {"per": 0.35}, "bamboo": {"per": 0.02}, "blossom": {"per": 0.012}, "reeds": {"per": 0.8}, "cobbles": {"per": 0.3}, "fern": {"per": 0.35}},
 		"floors": load("res://scripts/world/jade_town.gd").plots(),
-		"with": [
+		"with": load("res://scripts/world/jade_town.gd").yards() + [
 			{"add": "river", "through": RIVER, "wander": 1.0, "wide": 7.4, "deep": 1.15, "source": 0.55, "frozen": 0.0},
 			{"add": "road", "through": [Vector2(-80, -43.4), Vector2(-83.2, -46.0), Vector2(-84.6, -52), Vector2(-84.4, -59), Vector2(-84.0, -67), Vector2(-84.4, -76)], "find": false, "wide": 4.2, "edge": "", "beside": false, "steep": 0.25},
 			{"add": "road", "through": [Vector2(-84.0, -57.5), Vector2(-88, -57.5), Vector2(-94, -57.5), Vector2(-99.5, -57.5)], "find": false, "wide": 5.0, "edge": "", "beside": false, "bridge": "stone", "steep": 0.3},
 			{"add": "road", "kind": "track", "through": [Vector2(-84.4, -84.0), Vector2(-91, -84.0), Vector2(-98.0, -84.0)], "find": false, "wide": 3.2, "edge": "", "beside": false, "bridge": "wood", "steep": 0.3},
-			{"add": "road", "kind": "stairs", "through": [Vector2(-84.4, -74), Vector2(-79.6, -75.2), Vector2(-74.4, -76.4), Vector2(-69.6, -77.4), Vector2(-64.6, -78.4), Vector2(-61.4, -79.0)], "find": false, "wide": 2.8, "edge": "", "beside": false, "steep": 1.2},
+			{"add": "road", "kind": "stairs", "through": [Vector2(-84.4, -73), Vector2(-79.6, -75.4), Vector2(-75.2, -78.4), Vector2(-70.2, -80.2), Vector2(-66.0, -79.7), Vector2(-63.0, -79.2)], "find": false, "wide": 2.8, "edge": "", "beside": {"lamps": 10.0, "rail": false, "flags": 1, "shrines": 0, "cairns": 0, "banks": 0}, "ends": [-31.9, -18.65], "steep": 0.62},
 			{"add": "road", "kind": "track", "through": [Vector2(-146, -60.3), Vector2(-143.6, -58.4), Vector2(-139, -57.5)], "find": false, "wide": 4.0, "edge": "", "beside": false, "steep": 0.2},
-			{"add": "road", "kind": "track", "through": [Vector2(-146, -102.6), Vector2(-144.0, -108), Vector2(-143.8, -122), Vector2(-142.8, -135), Vector2(-134, -140), Vector2(-117, -141), Vector2(-104, -140.5)], "find": false, "wide": 3.4, "edge": "", "steep": 0.2},
+			{"add": "road", "kind": "track", "through": [Vector2(-146.4, -44.5), Vector2(-146.5, -52), Vector2(-146.2, -59.6)], "find": false, "wide": 3.4, "edge": "", "beside": false, "steep": 0.2},
+			{"add": "road", "kind": "track", "through": [Vector2(-146, -102.6), Vector2(-144.0, -108), Vector2(-144.2, -121), Vector2(-146.0, -127), Vector2(-146.2, -134.6), Vector2(-143.6, -138.8), Vector2(-134, -139.6), Vector2(-126, -139.2), Vector2(-117, -141), Vector2(-104, -140.5)], "find": false, "wide": 3.4, "edge": "", "steep": 0.2},
 			{"add": "road", "kind": "track", "through": [Vector2(-117, -141), Vector2(-117, -136), Vector2(-117, -131)], "find": false, "wide": 4.0, "edge": "", "beside": false, "steep": 0.2},
 		]}
 
@@ -49,7 +50,8 @@ static func covers(x: float, z: float) -> bool: return rim(Vector2(x, z)) > 1.6
 
 ## How far it is from the edge of our land, going in.
 static func rim(p: Vector2) -> float:
-	var box := minf(minf(p.x - BOX.position.x, BOX.end.x - p.x), minf(p.y - BOX.position.y, BOX.end.y - p.y)); var out := (CORNER - p).max(Vector2.ZERO) if p.x < CORNER.x or p.y < CORNER.y else Vector2.ZERO
+	var west := p.x - BOX.position.x + 1.4 * smoothstep(-138.0, -135.0, p.y) * smoothstep(-26.0, -29.0, p.y)      # (no strip of old land between us and the bog)
+	var box := minf(minf(west, BOX.end.x - p.x), minf(p.y - BOX.position.y, BOX.end.y - p.y)); var out := (CORNER - p).max(Vector2.ZERO) if p.x < CORNER.x or p.y < CORNER.y else Vector2.ZERO
 	return minf(box, out.length()) if out != Vector2.ZERO else minf(box, -1.0)
 
 
@@ -73,8 +75,8 @@ static func _form(q: Vector2, _half: Vector2, _n) -> float:
 
 ## The hill: three broad ledges, one behind the other, that bend with it.
 static func _steps(p: Vector2) -> float:
-	var x := p.x + 2.4 * sin(p.y * 0.085 + 1.0) + lumps(p * 0.06) * 2.0; var from := [-82.4, -73.4, -64.4]; var y := FLOOR
-	for i in 3: y = lerpf(y, HILL[i] + lumps(p * 0.1) * 0.12, smoothstep(from[i], from[i] + 2.1, x))
+	var x := p.x + 1.2 * sin(p.y * 0.085 + 1.0) + lumps(p * 0.09) * 0.6; var from := [-81.0, -71.7, -62.4]; var y := FLOOR      # (as deep as a house, and room to walk past the front of it)
+	for i in 3: y = lerpf(y, HILL[i] + lumps(p * 0.1) * 0.12, smoothstep(from[i], from[i] + 1.5, x))
 	return y
 
 
@@ -90,6 +92,6 @@ static func lumps(p: Vector2) -> float: return load("res://scripts/world/bog_lan
 ## Level with the old land all round, and in underneath it at the very edge.
 static func _meets(p: Vector2) -> Vector2:
 	if not old.is_valid(): return Vector2.ZERO
-	var far := rim(p); var share := 1.0 - smoothstep(2.2, 7.0, far)
+	var far := rim(p); var share := 1.0 - smoothstep(3.1, 6.2, far)
 	if share <= 0.0: return Vector2.ZERO
 	return Vector2(old.call(p.x, p.y) + lerpf(-0.7, 0.04, smoothstep(0.0, 1.8, far)), share)

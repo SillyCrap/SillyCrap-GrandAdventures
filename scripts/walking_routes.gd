@@ -5,20 +5,16 @@ const BROCK := [
 	Vector2(0.25, 24.0), Vector2(0.75, 20.3), Vector2(0.75, 15.1),
 	Vector2(0.75, 11.0), Vector2(0.5, 7.3),
 ]
-const GATE := [
-	# Patrol inside the rampart, alongside (not across) the central gate bay.
-	# Captain Hu is large enough to block the complete public lane otherwise.
-	Vector2(-96.5, -45.7), Vector2(-98.5, -45.7), Vector2(-101.0, -45.7), Vector2(-103.5, -45.7),
-]
-const FOREST := [
-	Vector2(-119.0, -86.0), Vector2(-119.0, -92.0), Vector2(-119.0, -95.0),
-	Vector2(-119.0, -101.0), Vector2(-119.0, -109.5), Vector2(-119.0, -115.5),
-]
-const CITY_CROSSING := [
-	Vector2(-99.5, -43.0), Vector2(-111.0, -43.0), Vector2(-118.5, -44.3),
-	Vector2(-119.0, -49.0), Vector2(-119.0, -62.0),
-	Vector2(-119.0, -74.0), Vector2(-119.0, -87.5), Vector2(-119.0, -94.5),
-]
+## Jade Valley (scripts/world/jade_town.gd). Captain Hu's beat is inside the East Gate, along the south side of the street
+## (the noodle shop's stairs come down on the other): he's large enough to block the way through it.
+const GATE := [Vector2(-104.6, -56.8), Vector2(-109.0, -56.4), Vector2(-114.0, -56.6)]
+## Forest Monk Jin's, round the garden behind the hall.
+const GARDEN := [Vector2(-116.6, -128.0), Vector2(-116.4, -124.2), Vector2(-118.0, -121.4), Vector2(-121.8, -120.9), Vector2(-124.2, -121.5)]
+## Stallkeeper Lan's, up and down the market.
+const MARKET := [Vector2(-117.4, -58.6), Vector2(-117.0, -64.2), Vector2(-117.3, -72.0), Vector2(-117.7, -79.4), Vector2(-117.9, -86.4)]
+## Two games of Bao and Mei Mei's: round and round the roundabout, and running back to the slide's steps for another go.
+const ROUND := [Vector2(-124.6, -73.2), Vector2(-125.7, -71.1), Vector2(-128.2, -71.1), Vector2(-129.4, -73.2), Vector2(-128.2, -75.4), Vector2(-125.7, -75.4)]
+const SLIDE := [Vector2(-132.6, -73.4), Vector2(-132.4, -79.5), Vector2(-132.2, -86.0), Vector2(-133.2, -89.2)]
 
 static func lifted(terrain: Terrain, points: Array) -> Array:
 	var result := []

@@ -708,7 +708,9 @@ func meets(box: AABB, but: Array = [], slack := 0.05) -> String:
 
 
 func socket(name: String, place: Vector3) -> void:
-	sockets[name] = _now * place
+	var at: Vector3 = _now * place
+	if name == "door" and sockets.has(name) and sockets[name].y < at.y - 1.5: return      # (the way in is the one downstairs, not a balcony's)
+	sockets[name] = at
 
 
 func lamp(place: Vector3) -> void:

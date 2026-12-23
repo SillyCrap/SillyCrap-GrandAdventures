@@ -14,17 +14,6 @@ func run()->void:
 	var glass:=cargo.get_node("RecessedClosedGlass") as MeshInstance3D
 	assert(glass.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()==18*6)
 	assert(cargo.has_node("SharedClosedInterior"))
-	for row:Array in [["house_sunny",false,4],["house_sunny_tall",true,11]]:
-		var shell:Node3D=load("res://scripts/kit.gd").place(root,row[0],Vector3.ZERO,-PI*.5,7.,"box")
-		var child:=shell.get_child(0) as Node3D
-		var collider:=shell.get_child(1) as CollisionShape3D
-		var before:Vector3=(collider.shape as BoxShape3D).size
-		load("res://scripts/visual/jade_sunny_interiors.gd").install(child,row[1])
-		var panes:=child.get_node("RecessedClosedGlass") as MeshInstance3D
-		assert(panes.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()==row[2]*6)
-		assert(child.has_node("SharedClosedInterior"))
-		assert((collider.shape as BoxShape3D).size==before)
-		shell.free()
 	var gloom:=load("res://scripts/mount_gloom.gd").new() as Node3D
 	root.add_child(gloom)
 	gloom._tower(Vector3.ZERO)

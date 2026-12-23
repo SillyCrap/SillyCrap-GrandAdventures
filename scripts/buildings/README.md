@@ -71,6 +71,17 @@ PAVING.street(parent, [Vector2(0, 0), Vector2(20, 3)], 6.0, ground)        # alo
 PAVING.square(parent, PackedVector2Array(corners), ground, {"stones": "comb", "rings": [3.2]})      # a yard, paved like a honeycomb, with a ring of amber ones
 ```
 
+A wall's `tops` say what stands on its corner towers: `[{"at": corner, "order": {...}, "turn": 225.0, "over": 0.75}]` (`over`: metres towards the outside, so
+people can get past it). Its meta `walk` is a line you can walk, all the way round on top.
+
+Two orders that go with walls and hills: `"ways": [0, 2]` says which faces of an open pavilion have a gap in the rail (0 front, 1 its right as you look
+out, 2 back, 3 left), and `"all_round": true` puts windows in the back as well.
+
+## Things to play on
+
+`scripts/props/play/`: `honey_slide.gd`, `seesaw.gd`, `roundabout.gd`, `swings.gd`. Each is `load(...).put(parent, Transform3D(...))`, and works for anybody
+who gets on, players or townsfolk. `toy.gd` is what they have in common, for the next one. Test: `tests/playground_qa.gd`.
+
 ## Adding to it
 
 You never have to change the maker itself.
@@ -136,6 +147,7 @@ godot --headless --path . --fixed-fps 60 --script res://tests/stump_house_qa.gd 
 | `harbour.gd`, `downdraft.gd`, `berth_signal.gd` | sky docks; the wind off a dolphin's wings; red and green smoke |
 | `boardwalk.gd`, `swim_dock.gd`, `frog_hut.gd` | walks on posts, docks to climb out of the honey on, the frogs' own houses |
 | `rampart.gd`, `paving.gd` | town walls, gates, corner towers; streets and squares of real slabs |
+| `stall.gd` | market stalls: `STALL.put(parent, place, {"trade": "greens", "seed": 2, "name": "STICKY FINGERS"})`; sockets `seller` and `buyer` |
 | `joins.gd` | bridges and strings of lanterns between buildings |
 | `building_body.gd`, `stir.gd`, `swing_door.gd` | breaking, sliding snow, swinging, doors |
 | `shape.gd` | the drawing kit |

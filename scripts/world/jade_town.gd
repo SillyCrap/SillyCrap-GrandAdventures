@@ -29,26 +29,36 @@ const HOUSES := [
 	["Bookstall", Vector2(-124.0, -50.2), 184.0, {"style": "shop", "shape": "plain", "seed": 19, "trade": "magazines", "bays": 3, "deep": 2, "bay": 2.3, "storeys": 2, "garden": 0.0, "name": "OLD NEWS"}],
 	["BootShop", Vector2(-116.6, -50.0), 178.0, {"style": "shop", "shape": "plain", "seed": 23, "trade": "boots", "bays": 2, "deep": 2, "bay": 2.4, "storeys": 1, "garden": 0.0, "name": "FOUR OF A KIND"}],
 	# up the hill
-	["HillHouse1", Vector2(-78.0, -66.0), 270.0, {"style": "house", "shape": "plain", "seed": 31, "bays": 3, "deep": 2, "storeys": 1, "garden": 0.0}],
-	["HillHouse2", Vector2(-78.2, -89.0), 262.0, {"style": "house", "shape": "stepped", "seed": 32, "bays": 3, "deep": 2, "storeys": 2, "garden": 0.0}],
-	["LanternWorkshop", Vector2(-69.0, -68.2), 276.0, {"style": "workshop", "shape": "plain", "seed": 33, "bays": 3, "deep": 2, "storeys": 1, "garden": 0.0, "name": "LANTERN LETTERS"}],
-	["HillTeahouse", Vector2(-69.2, -87.6), 268.0, {"style": "teahouse", "shape": "plain", "seed": 34, "trade": "tea", "bays": 3, "deep": 2, "storeys": 2, "garden": 0.0, "name": "MIN'S TEA, SLOWLY"}],
-	["HillHouse3", Vector2(-60.4, -69.0), 280.0, {"style": "house", "shape": "plain", "seed": 35, "bays": 3, "deep": 2, "storeys": 2, "garden": 0.0}],
-	["HillHouse4", Vector2(-60.6, -88.8), 262.0, {"style": "roundhouse", "seed": 36, "storeys": 2, "garden": 0.0}],
+	["HillHouse1", Vector2(-75.8, -68.6), 270.0, {"style": "house", "shape": "plain", "seed": 31, "bays": 3, "deep": 2, "storeys": 1, "walk_in": true, "garden": 0.0}],
+	["HillHouse2", Vector2(-75.0, -88.6), 268.0, {"style": "house", "shape": "plain", "balcony": true, "seed": 32, "bays": 3, "deep": 2, "storeys": 2, "walk_in": true, "garden": 0.0}],
+	["LanternWorkshop", Vector2(-65.8, -68.0), 270.0, {"style": "workshop", "shape": "plain", "seed": 33, "bays": 3, "deep": 2, "storeys": 1, "garden": 0.0, "name": "LANTERN LETTERS"}],
+	["HillTeahouse", Vector2(-64.8, -87.6), 268.0, {"style": "teahouse", "shape": "plain", "seed": 34, "trade": "tea", "bays": 3, "deep": 2, "storeys": 2, "garden": 0.0, "name": "MIN'S TEA, SLOWLY"}],
+	["HillHouse3", Vector2(-75.6, -60.6), 272.0, {"style": "house", "shape": "plain", "seed": 35, "bays": 3, "deep": 2, "storeys": 2, "walk_in": true, "garden": 0.0}],
+	["HillPavilion", Vector2(-58.9, -79.2), 270.0, {"style": "pavilion", "sides": 0, "bays": 1, "deep": 1, "bay": 3.4, "seed": 37, "storeys": 1, "roof": "pyramid", "tiles": "green", "walk_in": false, "garden": 0.0}],
 ]
 const GATES := [
 	{"at": Vector2(-100.6, -57.5), "name": "EAST GATE", "hall": {"storeys": 2, "tiles": "green"}},
 	{"at": Vector2(-139.5, -57.5), "name": "WEST GATE", "rise": 0.8, "hall": {"tiles": "grey"}},
 	{"at": Vector2(-117.0, -132.4), "name": "NORTH GATE", "rise": 0.8, "wide": 4.2, "hall": {"tiles": "grey"}},
-	{"at": Vector2(-110.6, -44.0), "name": "WATER GATE", "rise": 0.0, "wide": 3.4, "hall": {"tiles": "grey", "bays": 2, "deep": 1, "bay": 2.6, "roof": "gable", "style": "pavilion", "sides": 0, "open": true}},
+	{"at": Vector2(-110.6, -44.0), "name": "WATER GATE", "rise": 0.0, "wide": 3.4, "hall": {"tiles": "grey", "bays": 3, "deep": 1, "bay": 2.4, "roof": "gable", "style": "pavilion", "sides": 0, "open": true, "ways": [0, 1, 2, 3]}},
 ]
 ## The tower they keep a lookout from, on the corner of the wall you see first as you come down the pass. You can go up it.
-const LOOKOUT := {"at": Vector2(-100.4, -44.5), "turn": 180.0, "order": {"style": "pagoda", "seed": 3, "sides": 0, "storeys": 4, "tiles": "grey", "bay": 1.8, "high": 2.9, "shrink": 0.07, "base": 0.28, "lit": 0.6, "rich": 0.2, "balcony": 1.0, "age": 0.5, "name": "THE LOOKOUT"}}
+const LOOKOUT := {"at": Vector2(-100.4, -44.5), "turn": 225.0, "over": 0.75, "order": {"style": "pagoda", "seed": 3, "sides": 8, "storeys": 4, "tiles": "grey", "bays": 2, "deep": 2, "bay": 2.75, "high": 2.9, "shrink": 0.05, "base": 0.28, "lit": 0.6, "rich": 0.2, "balcony": 1.0, "age": 0.5, "name": "THE LOOKOUT"}}
 const GATE_STREET := [Vector2(-100.8, -57.5), Vector2(-109, -57.8), Vector2(-119, -58.3), Vector2(-130, -58.0), Vector2(-139.3, -57.5)]
 const MARKET := [Vector2(-119.4, -61.3), Vector2(-118.8, -70), Vector2(-119.6, -80), Vector2(-119.6, -89.4)]
 const WATER_LANE := [Vector2(-110.6, -54.7), Vector2(-110.5, -48), Vector2(-110.6, -40.0)]
 const SQUARE := [Vector2(-130.2, -89.2), Vector2(-109.0, -89.2), Vector2(-108.8, -105.4), Vector2(-130.4, -105.4)]
 const PLAY := [Vector2(-136.8, -90.6), Vector2(-123.4, -81.2), Vector2(-123.2, -70.6), Vector2(-137.2, -70.8)]
+
+
+## The yards dug out for the houses up the hill: as big as the house, and room to walk past the front of it. (jade_land.gd puts them in the ground.)
+static func yards() -> Array:
+	var out := []
+	for h in HOUSES:
+		if h[1].x < -99.0: continue
+		var o: Dictionary = h[3].duplicate(true); o["place"] = PLACE; var plot := MAKER.plot(MAKER.roll(o)); var turn := deg_to_rad(h[2]); var front := Vector2(sin(turn), cos(turn)); var side := Vector2(cos(turn), -sin(turn)); var mid := plot.get_center()
+		out.append({"add": "flat", "at": h[1] + side * mid.x + front * (mid.y + 0.5), "size": plot.size + Vector2(2.4, 3.6), "turn": turn, "level": LAND.HILL[0 if h[1].x < -71.0 else 1 if h[1].x < -62.0 else 2], "trodden": 0.3, "cut": 4.5, "fill": 4.5, "turn_at": 45})
+	return out
 
 
 ## Where nothing should grow: under the houses, on the streets, along the walls. [[where, how far round it], ...]
@@ -66,7 +76,7 @@ static func plots() -> Array:
 
 static func build(parent: Node3D, ground: Callable) -> Dictionary:
 	var made := {}; var corners := []; for p in LAND.WALL: corners.append(Vector3(p.x, LAND.TOWN, p.y))
-	made.Walls = RAMPART.put(parent, corners, {"high": 5.4, "bed": ground, "gates": GATES, "tops": [LOOKOUT], "place": PLACE, "seed": 2, "stairs": [{"at": Vector2(-101.0, -72.0), "way": 1}, {"at": Vector2(-139.9, -70.0), "way": 1}, {"at": Vector2(-108.0, -131.7), "way": 1}]}); made.Walls.name = "CityWall"
+	made.Walls = RAMPART.put(parent, corners, {"high": 5.4, "bed": ground, "gates": GATES, "tops": [LOOKOUT], "place": PLACE, "seed": 2, "stairs": [{"at": Vector2(-101.0, -72.0), "way": 1}, {"at": Vector2(-139.4, -116.0), "way": 1}, {"at": Vector2(-100.3, -117.6), "way": -1}]}); made.Walls.name = "CityWall"
 	for h in HOUSES:
 		var o: Dictionary = h[3].duplicate(true); o["place"] = PLACE; if h[1].x < -99.0: o["pieces"] = {"path": "none"}.merged(o.get("pieces", {}), true)      # (the street comes right up to the door)
 		var at: Vector2 = h[1]; var turn := deg_to_rad(h[2]); var p := MAKER.roll(o); var span := _span(MAKER.plot(p), at, turn, ground)

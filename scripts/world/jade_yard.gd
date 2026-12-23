@@ -11,6 +11,7 @@ const PLACE := "valley"
 const PLAY := "res://scripts/props/play/"
 ## The one checkpoint (the honey censer): in the middle of the honeycomb, with room for five round it.
 const FIRE := Vector2(-119.6, -95.8)
+const FIRE_AT := Vector3(-119.6, -31.5, -95.8)
 
 ## The playground: [what, where, which way (degrees)]
 const TOYS := [["honey_slide", Vector2(-134.6, -82.4), 0.0], ["roundabout", Vector2(-127.0, -73.2), 0.0], ["seesaw", Vector2(-130.9, -76.6), 14.0], ["swings", Vector2(-126.6, -78.9), 4.0]]
@@ -25,7 +26,7 @@ const GARDEN := [Vector2(-117.0, -130.2), Vector2(-116.4, -124.0), Vector2(-118.
 const GARDEN2 := [Vector2(-116.4, -123.6), Vector2(-111.4, -120.0), Vector2(-108.8, -113.0), Vector2(-108.6, -104.6)]
 ## Anything else, one of a kind of the building maker's: [kind, which, where, which way, how big]
 const THINGS := [
-	["street", "pull_cart", Vector2(-104.8, -54.6), 100.0], ["street", "bun_steamer", Vector2(-117.0, -67.4), 270.0], ["street", "umbrella_hats", Vector2(-116.7, -81.6), 270.0], ["street", "mahjong", Vector2(-128.3, -98.8), 90.0], ["street", "mahjong", Vector2(-110.6, -99.6), 270.0],
+	["street", "pull_cart", Vector2(-104.8, -54.6), 100.0], ["street", "bun_steamer", Vector2(-121.9, -62.4), 90.0], ["street", "umbrella_hats", Vector2(-116.7, -81.6), 270.0], ["street", "mahjong", Vector2(-128.3, -98.8), 90.0], ["street", "mahjong", Vector2(-110.6, -99.6), 270.0],
 	["street", "vending", Vector2(-107.4, -55.0), 180.0], ["street", "trough", Vector2(-136.6, -61.6), 0.0], ["street", "scratching_post", Vector2(-131.2, -61.6), 0.0], ["street", "koi_jar", Vector2(-126.8, -90.3), 0.0], ["street", "koi_jar", Vector2(-112.6, -90.3), 0.0],
 	["street", "incense", Vector2(-119.6, -104.8), 0.0], ["street", "drum", Vector2(-127.2, -107.2), 20.0],
 	# round the back of the market
@@ -36,7 +37,7 @@ const THINGS := [
 	# the goods yard, outside the North Gate
 	["yard", "crates", Vector2(-124.0, -143.0), 20.0], ["yard", "crates", Vector2(-126.0, -141.8), 75.0], ["yard", "barrels", Vector2(-111.0, -143.4), 0.0], ["street", "pull_cart", Vector2(-113.8, -138.0), 200.0], ["yard", "firewood", Vector2(-108.4, -142.6), 0.0], ["backyard", "hay_bales", Vector2(-129.4, -142.8), 0.0, Vector3(2.4, 1.6, 1.6)],
 	# up the hill
-	["crop", "tea_bushes", Vector2(-82.6, -95.2), 80.0, Vector3(4.6, 0.8, 2.6)], ["crop", "pumpkins", Vector2(-73.6, -96.6), 85.0, Vector3(4.0, 0.5, 2.6)], ["backyard", "washing_line", Vector2(-73.4, -62.2), 80.0, Vector3(4.0, 2.0, 1.2)], ["backyard", "hot_tub", Vector2(-64.6, -96.2), 0.0], ["street", "hay_rack", Vector2(-82.0, -61.2), 270.0], ["backyard", "beehives", Vector2(-65.2, -63.0), 200.0, Vector3(2.4, 1.4, 1.2)],
+	["crop", "tea_bushes", Vector2(-82.6, -95.2), 80.0, Vector3(4.6, 0.8, 2.6)], ["crop", "pumpkins", Vector2(-73.6, -96.6), 85.0, Vector3(4.0, 0.5, 2.6)], ["backyard", "washing_line", Vector2(-75.4, -82.4), 90.0, Vector3(4.0, 2.0, 1.2)], ["backyard", "hot_tub", Vector2(-64.6, -96.2), 0.0], ["street", "hay_rack", Vector2(-74.6, -72.4), 180.0], ["backyard", "beehives", Vector2(-63.6, -75.6), 270.0, Vector3(2.4, 1.4, 1.2)],
 ]
 
 

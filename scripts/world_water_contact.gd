@@ -41,14 +41,14 @@ func install(level: Node3D) -> void:
 	if high_lake:
 		for label in ["HighMountainLake","HighMountainCascade","HighMountainPlungePool","SnowSwampPuddle0","SnowSwampPuddle1"]:
 			_add(high_lake.get_node_or_null(label) as MeshInstance3D,"tarn")
-	var jade := level.find_child("JadeRiverMarket",true,false)
-	if jade: _add(jade.get_node_or_null("MarketMeltwater") as MeshInstance3D,"jade")
 	var finish := level.get_node_or_null("TerraceShallowWaterFinish")
 	if finish:
 		for surface: MeshInstance3D in finish.surfaces:
 			_add(surface,"pool" if surface.name==&"CascadeCatchpool" else "sheet")
 	var carl := level.find_child("CarlMeltwater",true,false)
 	if carl: _add(carl.get_node_or_null("FlowingRace") as MeshInstance3D,"sheet")
+	for m in get_tree().get_nodes_in_group("land_water"):                   # (rivers and lakes the land tool made: they need no list)
+		if m is MeshInstance3D and level.is_ancestor_of(m): _add(m,"land")
 
 func _add(surface: MeshInstance3D, kind: StringName) -> void:
 	if not surface or not surface.mesh or _surfaces.has(surface):
@@ -77,8 +77,6 @@ func _add(surface: MeshInstance3D, kind: StringName) -> void:
 				var index := ids[k]
 				if kind==&"tarn":
 					weight[k]=ink[index].a-.20
-				elif kind==&"jade":
-					weight[k]=minf(uv[index].y,1.0-uv[index].y)-.055
 				elif kind==&"pool":
 					# Same elliptical edge used by the catchpool finish.
 					weight[k]=.940-((uv[index]-Vector2(.5,.5))*Vector2(4.35,4.85)).length()/1.76
@@ -148,7 +146,7 @@ func step(at: Vector3, face: Vector3, rid: RID) -> bool:
 	if wet.is_empty() or _blocked(wet,at.y+.13,rid): return false
 	# River's rendered bed is separately clipped by terrain. Require a
 	# real submerged footing for it, not the full pre-cut ribbon width.
-	if wet.kind==&"river" and wet.point.y<at.y+.025: return false
+	if (wet.kind==&"river" or wet.kind==&"land") and wet.point.y<at.y+.025: return false
 	_emit(wet,face,.25,false)
 	return true
 

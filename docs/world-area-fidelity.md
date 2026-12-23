@@ -27,7 +27,7 @@ longer one row duplicated on every shelf. The tea landing tapers off the
 stair corner into a stone court with feathered edges and a short downhill
 drain. The main ramp and upper promenade stay the through routes. Separately,
 the guildhouse construction checklist lives in
-[Jade Valley Architecture](jade-valley-architecture.md).
+[Jade Valley Architecture](jade-valley.md) (rebuilt on Dec 23; that page is about the new town).
 
 ## Current review
 

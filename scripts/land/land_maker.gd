@@ -34,7 +34,8 @@ static var _features := {}
 
 ## A new kind of feature. [how] is func(land, f): change land.g.h (heights) and land.g.layer("mud") and so on; land.within(line, reach)
 ## says which points are near; land.after(func(root)) adds things once the ground's there. [turn]: when its go comes (hills 0, gorges
-## and lakes 10, rivers 20, yards 30, roads 40, caves 50).
+## and lakes 10, rivers 20, yards 30, roads 40, caves 50). One job can have a "turn_at" of its own: a yard at 45 fits itself in beside the
+## roads that are there, and doesn't pull them up to it.
 static func register(name: String, how: Callable, turn := 35) -> void: _start(); _features[name] = [how, turn]
 static func features() -> Array: _start(); return _features.keys()
 
@@ -69,7 +70,7 @@ static func plan(order := {}) -> RefCounted:
 ## The same features, worked into any ground you've got.
 static func on(g, with: Array, order := {}) -> RefCounted:
 	_start(); var land = load("res://scripts/land/works.gd").new(g, order)
-	var jobs := with.duplicate(); var turns := {}; for i in jobs.size(): turns[i] = _features.get(jobs[i].get("add", ""), [null, 35])[1]
+	var jobs := with.duplicate(); var turns := {}; for i in jobs.size(): turns[i] = jobs[i].get("turn_at", _features.get(jobs[i].get("add", ""), [null, 35])[1])
 	var first := range(jobs.size()); first.sort_custom(func(a, b): return turns[a] < turns[b] or turns[a] == turns[b] and a < b)
 	for i in first: land.lay(jobs[i].duplicate())
 	while not land.after_roads.is_empty(): var q: Array = land.after_roads.pop_front(); load("res://scripts/land/features/road.gd").side_track(land, q[0], q[1], q[2])

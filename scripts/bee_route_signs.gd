@@ -2,15 +2,13 @@ extends RefCounted
 ## A breadcrumb route from the plaza to the Bee Cave. Signs are off the
 ## footway; inlaid chevrons follow the actual path rather than the camera.
 
-const WALKING_ROUTES := preload("res://scripts/walking_routes.gd")
-
 # Junction, rearward view vector, outgoing vector, destination, subtitle.
 const SIGNS := [
 	[Vector2(-18.9,-5.15), Vector2(1,0.08), Vector2(-1,-0.08), "JADE VALLEY", "HONEY BOG"],
 	[Vector2(-44.4,-4.5), Vector2(1,0.10), Vector2(-1,-0.30), "JADE VALLEY", "PAST THE CAMP"],
 	[Vector2(-74.5,-40.5), Vector2(0.56,0.83), Vector2(-1,-0.23), "JADE VALLEY", "STAY ON THE LOWER TRAIL"],
-	[Vector2(-119,-62), Vector2(0,1), Vector2(0,-1), "JADE FOREST", "HONEY BOG  /  BEE CAVE"],
-	[Vector2(-119.7,-96.0), Vector2(0.16,1), Vector2(-1,-0.29), "HONEY BOG", "BEE CAVE"],
+	[Vector2(-85.0,-54.2), Vector2(0.1,1), Vector2(-1,-0.2), "JADE VALLEY", "OVER THE BRIDGE"],
+	[Vector2(-136.2,-58.2), Vector2(1,0), Vector2(-1,0), "HONEY BOG", "BEE CAVE"],
 	[Vector2(-150.6,-99.6), Vector2(1,-0.15), Vector2(0,-1), "BEE CAVE", "UP THE DRY BANK"],
 	[Vector2(-152.6,-96.9), Vector2(1,-0.1), Vector2(-1,-0.1), "HONEY BOG", "MIND THE SMOKE"],
 	[Vector2(-168.6,-130.2), Vector2(0.9,0.4), Vector2(-1,-0.2), "BEE CAVE", "BLESS YOU"],
@@ -21,15 +19,12 @@ const TURNS := [
 	[Vector2(-51.1,-7.1), Vector2(-0.90,-0.38)],
 	[Vector2(-60.0,-16.8), Vector2(-0.57,-0.83)],
 	[Vector2(-67.0,-31.5), Vector2(-0.54,-0.83)],
-	[Vector2(-91.0,-43.0), Vector2(-1.0,0.0)],
-	[Vector2(-123.5,-94.6),Vector2(-1,-0.27)],
-	[Vector2(-140.7,-100.75),Vector2(-1,-0.42)],
 	[Vector2(-150.9,-104.0),Vector2(-0.15,-1)],
 	[Vector2(-156.4,-118.6),Vector2(-0.54,-0.84)],
 	[Vector2(-173.6,-132.1),Vector2(-0.95,-0.32)],
 ]
 
-static func install(parent: Node3D, terrain: Terrain, descent: Array, forest_route: Array) -> void:
+static func install(parent: Node3D, terrain: Terrain, descent: Array) -> void:
 	var root := Node3D.new()
 	root.name = "JadeValleyBeeRoute"
 	parent.add_child(root)
@@ -39,22 +34,11 @@ static func install(parent: Node3D, terrain: Terrain, descent: Array, forest_rou
 	var widths := []
 	for p: Vector3 in descent:
 		var guide_z := p.y
-		# Match the center opening of the city gate, rather than the nearby
-		# support post at z = -44.17. No terrain or collision is changed.
-		if p.x < -85.0:
-			guide_z = -43.0
 		if p.x > -20.0:
 			guide_z = -4.15
 		loam.append(Vector3(p.x,p.z,guide_z))
 		widths.append(2.75)
 	WornPath.guide_trail(root, terrain, loam, widths)
-	WornPath.guide_trail(root, terrain, WALKING_ROUTES.lifted(terrain, WALKING_ROUTES.CITY_CROSSING),
-		[1.65, 1.58, 1.52, 1.38, 1.42, 1.42, 1.56, 1.45], 0.19)
-	WornPath.guide_trail(root, terrain, WALKING_ROUTES.lifted(terrain, WALKING_ROUTES.FOREST),
-		[1.19, 1.22, 1.18, 1.53, 1.42, 0.75], 0.37)
-	var forest: Array = forest_route.duplicate()
-	forest.reverse()
-	WornPath.guide_trail(root, terrain, forest, [2.0, 2.2, 2.3, 2.2, 1.9], 0.65)
 	var slats := StandardMaterial3D.new()
 	slats.albedo_color = Color(0.92,0.65,0.28)
 	slats.emission_enabled = true

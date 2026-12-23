@@ -59,9 +59,8 @@ Still to do for the time target: a town or distraction at each stop (shops, side
 mid-way shortcut (Cloud Dock -> Lantern Pass), shortcuts down unlocked once you've climbed, narrator beats for
 each stop, and the bear-head crag: built (scripts/bear_crag.gd: ears, brow, muzzle and nose, glinting eyes, an open mouth with icicle fangs).
 
-**Jade Valley** (the city at the foot of the west pass): the walled city, and now climbing the hill behind it in three
-walled terraces of houses (scripts/city_tiers.gd), stairs and gates up the middle, a seven-tier pagoda on top. Still to
-come: canals, crowds, market streets.
+**Jade Valley** (the city at the foot of the west pass): rebuilt on Dec 23, see
+[jade-valley.md](jade-valley.md).
 
 ## Places and set pieces
 

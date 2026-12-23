@@ -108,6 +108,10 @@ func trod(where: Vector3, tall := 1.0) -> void:
 	for q in _loose(where, 0.35 + tall * 0.2): if randf() < 0.4 + 0.25 * tall: drop(q[1])
 
 
+## Somebody's come down on it out of the air.
+func landed(where: Vector3, fast: float, heavy := 1.0) -> void: shaken(where, clampf(fast * heavy / 24.0, 0.08, 1.0))
+
+
 ## Something heavy's landed. [hard] 0..1.
 func shaken(where: Vector3, hard: float) -> void:
 	for q in _loose(where, 0.8 + 5.0 * hard): if randf() < 1.1 - 0.16 * q[0]: drop(q[1], q[0] * 0.07)

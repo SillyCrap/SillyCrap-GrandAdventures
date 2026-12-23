@@ -120,7 +120,7 @@ func edge() -> void:
 				var skip: Array[RID] = []; var hit := {}
 				for tries in 6:                                                    # (through whatever's standing there, down to the ground)
 					var ray := PhysicsRayQueryParameters3D.create(Vector3(p.x, near + 3.0, p.y), Vector3(p.x, near - 4.0, p.y), 1); ray.exclude = skip; hit = space.intersect_ray(ray)
-					if hit.is_empty() or hit.collider.is_in_group("land") or lv.terrain.is_ancestor_of(hit.collider): break
+					if hit.is_empty() or (hit.collider.is_in_group("land") and not hit.collider.is_in_group("land_things")) or lv.terrain.is_ancestor_of(hit.collider): break      # (the ground, not a stone lying on it)
 					skip.append(hit.rid)
 				if not hit.is_empty() and hit.collider.name == &"Rock": prev = {}; continue      # (the cliff over the cave)
 				if hit.is_empty():

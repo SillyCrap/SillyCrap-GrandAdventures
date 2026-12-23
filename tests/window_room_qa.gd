@@ -5,7 +5,6 @@ func _initialize()->void:
 	run.call_deferred()
 
 func run()->void:
-	var house_script=load("res://scripts/jade_quay_joinery.gd")
 	var town=load("res://scripts/town_ext.gd")
 	var houses=load("res://scripts/architecture.gd")
 	var art=load("res://scripts/visual/window_rooms.gd")
@@ -25,8 +24,6 @@ func run()->void:
 			assert(panel.intersection(aperture).get_area()<.0002)
 		total+=panel.get_area()
 	assert(is_equal_approx(total,wall.get_area()-holes[0].get_area()-holes[1].get_area()))
-	var gallery:Node3D=house_script.house(5.5,4.,1,1,.34)
-	root.add_child(gallery)
 	var market:Node3D=town.market_house(5.0,"Cookshop",false)
 	root.add_child(market)
 	market.position.x=10.
@@ -36,11 +33,10 @@ func run()->void:
 	var enclosed:Node3D=houses.house(4.,3.2,1,"grey",true,true,false,0,false)
 	root.add_child(enclosed)
 	enclosed.position.x=-20.
-	var pane:=gallery.get_node("RecessedClosedGlass") as MeshInstance3D
-	assert(pane!=null and pane.material_override==home.get_node("RecessedClosedGlass").material_override)
+	var pane:=home.get_node("RecessedClosedGlass") as MeshInstance3D
+	assert(pane!=null)
 	assert(home.has_node("RecessedClosedGlass") and not enclosed.has_node("RecessedClosedGlass"))
 	assert(home.has_node("SharedClosedInterior") and home.has_node("HouseShellWithOpenings"))
-	assert(gallery.find_children("*","CollisionShape3D",true,false).size()==1)
 	var new_glass:=market.get_node("RecessedClosedGlass") as MeshInstance3D
 	assert(new_glass!=null and market.has_node("SharedClosedInterior"))
 	assert(new_glass.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()==6)
@@ -48,12 +44,7 @@ func run()->void:
 	for flag in shop_tint:
 		assert(flag.r>.99,"Cookshop glass retains local honey residue.")
 	var arr:=pane.mesh.surface_get_arrays(0)
-	assert(arr[Mesh.ARRAY_VERTEX].size()==24 and arr[Mesh.ARRAY_NORMAL][0].length()>.99)
-	var honey_vertices:=0
-	for tint:Color in arr[Mesh.ARRAY_COLOR]:
-		if tint.r>.5:
-			honey_vertices+=1
-	assert(honey_vertices==6,"Only the selected gallery pane shows honey residue.")
+	assert(arr[Mesh.ARRAY_NORMAL][0].length()>.99)
 	var main=load("res://scripts/main.gd").new()
 	main._environment()
 	var hud:=CanvasLayer.new()
@@ -64,16 +55,13 @@ func run()->void:
 	day._apply()
 	assert(day._last_glass<.18)
 	var dark_before:float=day._last_glass
-	var lit:=gallery.get_node("WindowLightOnSnow") as SpotLight3D
-	assert(gallery.find_children("*","SpotLight3D",true,false).size()==1)
-	var day_energy:=lit.light_energy
 	day.t=.50
 	day._apply()
-	assert(day._last_glass>.98 and lit.light_energy>day_energy and not lit.shadow_enabled)
+	assert(day._last_glass>.98)
 	day.t=.75
 	day._apply()
-	assert(absf(day._last_glass-dark_before)<.02 and is_equal_approx(lit.light_energy,day_energy))
-	print("WINDOW ROOMS PASS: shared home, market, Jade gallery; matched sun cycle, one small spill, original house collision")
+	assert(absf(day._last_glass-dark_before)<.02)
+	print("WINDOW ROOMS PASS: shared home and market; matched sun cycle")
 	var args:=OS.get_cmdline_user_args()
 	if not args.is_empty() and DisplayServer.get_name()!="headless":
 		root.content_scale_mode=Window.CONTENT_SCALE_MODE_DISABLED
@@ -115,7 +103,6 @@ func run()->void:
 		await shot(args[0],"weather-lowland")
 		# Move the real window and camera together to the Frostbite height;
 		# the art/camera are identical, only the world weather mask changes.
-		gallery.position.y+=152.
 		cam.look_at_from_position(eye+Vector3.UP*152.,at+Vector3.UP*152.)
 		await shot(args[0],"weather-alpine")
 		finish.set_shader_parameter("activity_preview",-1.0)

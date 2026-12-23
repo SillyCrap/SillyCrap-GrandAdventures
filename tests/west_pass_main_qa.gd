@@ -17,12 +17,16 @@ func floor_at(p:Vector3)->Vector3:
   exclude.append(h.collider.get_rid())
  return Vector3.INF
 func walk(p:CharacterBody3D,dest:Vector3,index:int)->bool:
- var last:=0;var best:=INF;var prev:=p.global_position
+ var last:=0;var best:=INF;var prev:=p.global_position;var round_them:=0
  for frame in 430:
   var delta:Vector3=(dest-p.global_position).slide(Vector3.UP)
   if delta.length()<.45 and absf(p.global_position.y-dest.y)<1.1:
    p.forced={"move":Vector3.ZERO};return true
-  p.forced={"move":delta.normalized()}
+  # Somebody standing in the lane isn't the land's fault: go round them, as a player would.
+  for j in p.get_slide_collision_count():
+   if p.get_slide_collision(j).get_collider().is_in_group("folk"):round_them=40
+  round_them-=1
+  p.forced={"move":delta.normalized().rotated(Vector3.UP,1.15 if round_them>0 else 0.)}
   await physics_frame
   if p.global_position.distance_to(prev)>2.1 or respawns[p]!=0 or p.has_meta("passing"):
    printerr("WEST unintended transfer ",p.char_name," ",prev," -> ",p.global_position);return false
@@ -73,7 +77,7 @@ func run()->void:
  if not is_instance_valid(fire) or fire.seat_pads.size()!=5:
   printerr("WEST missing five-seat turnout fire");quit(2);return
  print("WEST existing turnout fire ",fire.global_position," seats ",fire.seat_pads.size())
- for k in 2:
+ for k in ([1] if "--larry" in OS.get_cmdline_user_args() else [0] if "--stiffles" in OS.get_cmdline_user_args() else [0,1]):
   var p:CharacterBody3D=pets[k];var other:CharacterBody3D=pets[1-k]
   other.frozen=true;other.global_position=Vector3(0,3,0)
   p.frozen=true

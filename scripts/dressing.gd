@@ -8,11 +8,6 @@ class_name Dressing
 ## Every piece is only put down where it fits: nothing solid where it would stand, and the ground under its
 ## corners near enough level. If a spot's taken it tries a little way round, then gives up (and says so).
 
-const JADE_IMPORTED_ROOMS := preload("res://scripts/visual/jade_sunny_interiors.gd")
-const WALKING_ROUTES := preload("res://scripts/walking_routes.gd")
-const JADE_BOG_GATE := [Vector2(-151.0, -60.0), Vector2(-133.0, -60.0)]
-const JADE_DOCK_RAMP := [Vector2(-132.0, -47.0), Vector2(-132.0, -35.0)]
-
 var main
 var placed := {}                    # kit name -> how many went down (tests)
 var skipped: Array = []             # [name, where] that found no room (tests, tuning)
@@ -36,7 +31,6 @@ func lay() -> void:
 	_sunny(lv)
 	_cloud_dock()
 	_trail(lv)
-	_valley()
 	_summit()
 	_bee_cave(lv)
 	if bee_decoration:
@@ -79,7 +73,7 @@ func _fits(n: Node3D, p: Vector3) -> bool:
 	var box := _box(n)
 	if box.size == Vector3.ZERO:
 		return true
-	if _in_patrol_lane(box) or _in_jade_footway(box):
+	if _in_patrol_lane(box):
 		return false
 	var space := get_world_3d().direct_space_state
 	var ex := []
@@ -116,22 +110,6 @@ func _in_patrol_lane(box: AABB) -> bool:
 		var t := clampf((c - a).dot(b - a) / maxf(0.001, (b - a).length_squared()), 0.0, 1.0)
 		if c.distance_to(a.lerp(b, t)) < reach:
 			return true
-	return false
-
-
-# Relocate only dressing that intrudes on the lane; the underlying gates,
-# structures and terrain are unmodified. Use a world-space footprint.
-func _in_jade_footway(box: AABB) -> bool:
-	var c := Vector2(box.get_center().x, box.get_center().z)
-	var radius := Vector2(box.size.x, box.size.z).length() * 0.5
-	if not Rect2(-151.0, -121.0, 61.0, 86.0).grow(radius + 2.0).has_point(c):
-		return false
-	for path in [WALKING_ROUTES.CITY_CROSSING, WALKING_ROUTES.FOREST, JADE_BOG_GATE, JADE_DOCK_RAMP]:
-		var reach := radius + (1.45 if path == JADE_BOG_GATE or path == JADE_DOCK_RAMP else 1.12)
-		for i in path.size() - 1:
-			var foot := Geometry2D.get_closest_point_to_segment(c, path[i], path[i + 1])
-			if foot.distance_to(c) < reach:
-				return true
 	return false
 
 
@@ -221,33 +199,6 @@ func _trail(lv) -> void:
 	var fire := OmniLight3D.new(); fire.light_color = Color(1.0, 0.6, 0.3); fire.light_energy = 1.6; fire.omni_range = 6.0
 	fire.position = c + Vector3(2.6, 1.0, 0.6)
 	add_child(fire)
-
-
-## Jade Valley: market stalls and goods, a well, a cart, lantern posts, a couple of sunny houses, a water wheel.
-func _valley() -> void:
-	var y: float = Valley.Y
-	var f: Array = Valley.FLOOR
-	var cx: float = Valley.CITY.get_center().x                            # (the city's middle street)
-	put("stall_veg", Vector3(cx - 8.0, y, -60.0), 0.0, 3.0)
-	put("stall_red", Vector3(cx + 8.0, y, -60.0), PI, 2.6)
-	put("market_goods", Vector3(cx - 4.0, y, -62.0), 0.8, 2.0)
-	# The market well belongs to the west-side pocket, not the spine.
-	put("well", Vector3(-127.0, y, -72.0), 0.0, 2.2)
-	put("hand_cart", Vector3(cx + 12.0, y, -48.0), 2.2, 2.6)
-	for z in [-50.0, -80.0, -110.0]:
-		put("lantern_post", Vector3(cx - 3.0, y, z), 0.0, 0.8, "box")
-		put("lantern_post", Vector3(cx + 3.0, y, z + 6.0), PI, 0.8, "box")
-	# Keep the westbound forest-to-bog trail clear of the cottage and its collider.
-	var cottage:=put("house_sunny", Vector3(Valley.CITY.position.x + 7.0, y, -111.0), PI * 0.5, 7.0)
-	var tall_home:=put("house_sunny_tall", Vector3(f[2] - 9.0, y, -95.0), -PI * 0.5, 7.0)
-	if cottage:
-		JADE_IMPORTED_ROOMS.install(cottage.get_child(0) as Node3D,false)
-	if tall_home:
-		JADE_IMPORTED_ROOMS.install(tall_home.get_child(0) as Node3D,true)
-	put("cherry_tree", Vector3(cx + 6.0, y, -88.0), 0.0, 4.5)
-	put("cherry_tree", Vector3(cx - 7.0, y, -118.0), 1.0, 4.0)
-	put("bamboo", Vector3(Valley.CITY.position.x + 2.0, y, -64.0), 0.0, 2.4)
-	put("signpost", Vector3(-90.0, y, -40.0), -PI * 0.5, 1.2, "box")
 
 
 ## The bear's summit: the boxing ring where the fight is, the champion's belt on its stand, the treasure.
