@@ -1,0 +1,277 @@
+{
+  "masters": [
+    {
+      "name": "R01-44-Frogs Croaking.flac",
+      "source": "https://archive.org/details/Red_Library_Animals_Misc",
+      "url": "https://archive.org/download/Red_Library_Animals_Misc/R01-44-Frogs%20Croaking.flac",
+      "md5": "ffeb8b3f9ea15dc1c12f6ec18156b6d6",
+      "size": 1682013,
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "R01-47-Frog Ribbets.flac",
+      "source": "https://archive.org/details/Red_Library_Animals_Misc",
+      "url": "https://archive.org/download/Red_Library_Animals_Misc/R01-47-Frog%20Ribbets.flac",
+      "md5": "cdd0e89f58bf97360dc7ae9cf6a1f8ac",
+      "size": 1269172,
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "R28-18-Single Frog Chirps.flac",
+      "source": "https://archive.org/details/Red_Library_Animals_Misc",
+      "url": "https://archive.org/download/Red_Library_Animals_Misc/R28-18-Single%20Frog%20Chirps.flac",
+      "md5": "161a01c722c69553097d894e3ac6e7e7",
+      "size": 1143442,
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "R01-26-Crickets Chirping at Night.flac",
+      "source": "https://archive.org/details/Red_Library_Animals_Misc",
+      "url": "https://archive.org/download/Red_Library_Animals_Misc/R01-26-Crickets%20Chirping%20at%20Night.flac",
+      "md5": "2efde899b935908b9e0816bc7f703282",
+      "size": 2421145,
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "R24-13-Frogs and Rushing Water.flac",
+      "source": "https://archive.org/details/Red_Library_Animals_Misc",
+      "url": "https://archive.org/download/Red_Library_Animals_Misc/R24-13-Frogs%20and%20Rushing%20Water.flac",
+      "md5": "93efcebd357b77422f8ded1a3c0fad74",
+      "size": 6637945,
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "R13-57-Heavy Water Gurgles.flac",
+      "source": "https://archive.org/details/Red_Library_Water_1",
+      "url": "https://archive.org/download/Red_Library_Water_1/R13-57-Heavy%20Water%20Gurgles.flac",
+      "md5": "9d280359959bbc032f73f7a7dee729e3",
+      "size": 1070915,
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "R01-18-Animal Drinks Dripping Water Close Up.flac",
+      "source": "https://archive.org/details/Red_Library_Water_1",
+      "url": "https://archive.org/download/Red_Library_Water_1/R01-18-Animal%20Drinks%20Dripping%20Water%20Close%20Up.flac",
+      "md5": "8309439dd407aedacbb8ca97a1bc4e1a",
+      "size": 1721811,
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "R23-22-Water Poured from Bottle.flac",
+      "source": "https://archive.org/details/Red_Library_Water_1",
+      "url": "https://archive.org/download/Red_Library_Water_1/R23-22-Water%20Poured%20from%20Bottle.flac",
+      "md5": "ee461054ce05801344a7fcbbb02307f4",
+      "size": 1407081,
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "R25-04-Blow Bubbles with Straw.flac",
+      "source": "https://archive.org/details/Red_Library_Water_2",
+      "url": "https://archive.org/download/Red_Library_Water_2/R25-04-Blow%20Bubbles%20with%20Straw.flac",
+      "md5": "ff3e8b85a912f3e1edecadafa5e1c4bf",
+      "size": 1100095,
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "R15-25-Man Coughing Once.flac",
+      "source": "https://archive.org/details/Red_Library_Voices_Men_1",
+      "url": "https://archive.org/download/Red_Library_Voices_Men_1/R15-25-Man%20Coughing%20Once.flac",
+      "md5": "abc0bed6a2c85d69dec822b1a7dde467",
+      "size": 279237,
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "R15-30-Man Breathing Heavily.flac",
+      "source": "https://archive.org/details/Red_Library_Voices_Men_1",
+      "url": "https://archive.org/download/Red_Library_Voices_Men_1/R15-30-Man%20Breathing%20Heavily.flac",
+      "md5": "5a76e78a78146e2c93ce1e37bbfc34d8",
+      "size": 4518272,
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "R15-32-Man Laughing Heartily.flac",
+      "source": "https://archive.org/details/Red_Library_Voices_Men_1",
+      "url": "https://archive.org/download/Red_Library_Voices_Men_1/R15-32-Man%20Laughing%20Heartily.flac",
+      "md5": "d33275ee4762d303c3aa058e81551808",
+      "size": 1228621,
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "R15-33-Man Out of Breath.flac",
+      "source": "https://archive.org/details/Red_Library_Voices_Men_1",
+      "url": "https://archive.org/download/Red_Library_Voices_Men_1/R15-33-Man%20Out%20of%20Breath.flac",
+      "md5": "eef44ad7c28504dd6583bedcff4b483e",
+      "size": 820988,
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "R16-04-Man Laughing.flac",
+      "source": "https://archive.org/details/Red_Library_Voices_Men_2",
+      "url": "https://archive.org/download/Red_Library_Voices_Men_2/R16-04-Man%20Laughing.flac",
+      "md5": "a5a532e6c1eb39de32f8c0100b627223",
+      "size": 454102,
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "ANMLInsc_Bees swarming_CS_USC.flac",
+      "source": "https://archive.org/details/SSE_Library_ANIMALS",
+      "url": "https://archive.org/download/SSE_Library_ANIMALS/INSECT/ANMLInsc_Bees%20swarming_CS_USC.flac",
+      "md5": "44c046bb75fdb6f0031eb4b7fd5613a7",
+      "size": 3610650,
+      "license": "CC0-1.0"
+    }
+  ],
+  "clips": {
+    "frog_croak_01": {
+      "description": "USC R01-47; cut 1.24–1.81s, pitch/time rate 0.86",
+      "loop": false,
+      "seconds": 0.663,
+      "peak": 0.5275,
+      "source_lufs": -25.9
+    },
+    "frog_croak_02": {
+      "description": "USC R01-47; cut 2.56–3.11s, pitch/time rate 1.02",
+      "loop": false,
+      "seconds": 0.539,
+      "peak": 0.5184,
+      "source_lufs": -26.4
+    },
+    "frog_croak_03": {
+      "description": "USC R01-47; cut 4.96–5.64s, pitch/time rate 0.73",
+      "loop": false,
+      "seconds": 0.932,
+      "peak": 0.5934,
+      "source_lufs": -26.9
+    },
+    "frog_croak_04": {
+      "description": "USC R28-18; cut 0.6–1.17s, pitch/time rate 1.08",
+      "loop": false,
+      "seconds": 0.528,
+      "peak": 0.5365,
+      "source_lufs": -28.7
+    },
+    "frog_croak_05": {
+      "description": "USC R28-18; cut 3.14–3.78s, pitch/time rate 0.95",
+      "loop": false,
+      "seconds": 0.674,
+      "peak": 0.6206,
+      "source_lufs": -29.5
+    },
+    "frog_croak_06": {
+      "description": "USC R28-18; cut 7.4–8.05s, pitch/time rate 1.17",
+      "loop": false,
+      "seconds": 0.556,
+      "peak": 0.5574,
+      "source_lufs": -28.9
+    },
+    "frog_chorus_loop": {
+      "description": "USC R01-44; 600ms crossfade",
+      "loop": true,
+      "seconds": 13.6,
+      "peak": 0.667,
+      "source_lufs": -27.4
+    },
+    "ralph_giggle_01": {
+      "description": "USC R15-32-Man Laughing Heartily.flac; cut, pitched down for frog voice",
+      "loop": false,
+      "seconds": 3.4,
+      "peak": 0.6561,
+      "source_lufs": -26.8
+    },
+    "ralph_giggle_02": {
+      "description": "USC R15-32-Man Laughing Heartily.flac; cut, pitched down for frog voice",
+      "loop": false,
+      "seconds": 3.103,
+      "peak": 0.5437,
+      "source_lufs": -25.3
+    },
+    "ralph_giggle_03": {
+      "description": "USC R16-04-Man Laughing.flac; cut, pitched down for frog voice",
+      "loop": false,
+      "seconds": 2.675,
+      "peak": 0.7969,
+      "source_lufs": -24
+    },
+    "ralph_giggle_04": {
+      "description": "USC R16-04-Man Laughing.flac; cut, pitched down for frog voice",
+      "loop": false,
+      "seconds": 3.286,
+      "peak": 0.82,
+      "source_lufs": -30.8
+    },
+    "ralph_cough_01": {
+      "description": "USC R15-25; low frog cough",
+      "loop": false,
+      "seconds": 2.013,
+      "peak": 0.5305,
+      "source_lufs": -25.2
+    },
+    "ralph_wheeze_01": {
+      "description": "USC R15-33; pitched down breath",
+      "loop": false,
+      "seconds": 3.716,
+      "peak": 0.82,
+      "source_lufs": -23.7
+    },
+    "honey_bubble_pop": {
+      "description": "USC R25-04; slowed bubbling foley",
+      "loop": false,
+      "seconds": 0.882,
+      "peak": 0.82,
+      "source_lufs": -23.2
+    },
+    "honey_ploop": {
+      "description": "USC R13-57; slowed heavy gurgle",
+      "loop": false,
+      "seconds": 1.1,
+      "peak": 0.82,
+      "source_lufs": -25.7
+    },
+    "honey_squelch": {
+      "description": "septalium1 CC0 soap squelch; publicly playable HQ preview, processed; original login-gated",
+      "loop": false,
+      "seconds": 0.795,
+      "peak": 0.82,
+      "source_lufs": -29.9
+    },
+    "honey_pour_loop": {
+      "description": "USC R23-22; slowed sustained pour, crossfade",
+      "loop": true,
+      "seconds": 13.4,
+      "peak": 0.82,
+      "source_lufs": -26.3
+    },
+    "cave_sneeze": {
+      "description": "USC breathing, gurgle, drip; transitking CC0 public HQ sneeze preview; lowered pitch, cavern reflections and tail",
+      "loop": false,
+      "seconds": 8.2,
+      "peak": 0.82,
+      "source_lufs": -24.3
+    },
+    "swamp_bed_loop": {
+      "description": "USC crickets, frogs/water, distant bees; layered 800ms crossfades",
+      "loop": true,
+      "seconds": 20,
+      "peak": 0.82,
+      "source_lufs": -26.4
+    }
+  },
+  "preview_sources": [
+    {
+      "name": "59324-preview.mp3",
+      "source": "https://freesound.org/people/transitking/sounds/59324/",
+      "url": "https://cdn.freesound.org/previews/59/59324_31028-hq.mp3",
+      "author": "transitking",
+      "license": "CC0-1.0",
+      "note": "Public HQ playback preview, original login-gated."
+    },
+    {
+      "name": "583831-preview.mp3",
+      "source": "https://freesound.org/people/septalium1/sounds/583831/",
+      "url": "https://cdn.freesound.org/previews/583/583831_13171815-hq.mp3",
+      "author": "septalium1",
+      "license": "CC0-1.0",
+      "note": "Public HQ playback preview, original login-gated."
+    }
+  ]
+}
