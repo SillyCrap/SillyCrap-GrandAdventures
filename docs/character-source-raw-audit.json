@@ -1,6 +1,6 @@
 {
   "main_snapshot": "cee757f5dded1317b68143d9f35cc90c7bab87c3",
-  "mode": "Godot 4.8 headless GLTFDocument.append_from_file directly from raw source; no compiled resource caches used; original model count 32 dynamic, 1 intentionally static guru. Not an actual map/device/animation performance test. Current Granny entry independently re-run after cloud reset; other 32 model hashes and prior original metrics unchanged, prior full roster regressions recorded on pre-spectacles sources. No new full roster role run claimed. Ralph tongue and Carl ear tag independently re-run in exact isolated source scopes; other poses and full prior roster role regressions remain historical. Ralph spectacles additionally scoped on the existing tongue rig; prior full live role runs remain historical. Carl mouth bouquet independently re-run; actual FacePose and CarlJump native scoped source/animation verified; live Pet and full Main not re-run.",
+  "mode": "Godot 4.8 headless GLTFDocument.append_from_file directly from raw source; no compiled resource caches used; original model count 32 dynamic, 1 intentionally static guru. Not an actual map/device/animation performance test. Current Granny entry independently re-run after cloud reset; other 32 model hashes and prior original metrics unchanged, prior full roster regressions recorded on pre-spectacles sources. No new full roster role run claimed. Ralph tongue and Carl ear tag independently re-run in exact isolated source scopes; other poses and full prior roster role regressions remain historical. Ralph spectacles additionally scoped on the existing tongue rig; prior full live role runs remain historical. Carl mouth bouquet independently re-run; actual FacePose and CarlJump native scoped source/animation verified; live Pet and full Main not re-run. Both full-size Walter goggles weight corrections independently rerun in native raw scope, original form count and all aggregate totals unchanged; earlier complete Pet/NPC role checks remain historical.",
   "results": {
     "assets/models/stiffles.glb": {
       "sha": "bf73762b6950a4863146f9e97e2b4ec930885220",
@@ -192,7 +192,7 @@
       "max_weight_error": 0.00004582107067
     },
     "assets/models/folk/walter.glb": {
-      "sha": "7746660a892e1e86f5c39560183cff8d8f0d21d2",
+      "sha": "3a41cee16825f032544cc3e8fd0508c5a8c2a49c",
       "expected": 24,
       "bones": 24,
       "weighted_vertices": 17241,
@@ -201,7 +201,7 @@
       "max_weight_error": 0.00004581734538
     },
     "assets/models/folk/walter_playable.glb": {
-      "sha": "d3be006865d8023e72d144a4b00f09d2d9d34559",
+      "sha": "702a105a0ff2c1f411e3eb9b67b7d94618c34ed2",
       "expected": 24,
       "bones": 24,
       "weighted_vertices": 17241,
@@ -303,7 +303,9 @@
   "candidate_changes": {
     "assets/models/folk/ram.glb": "197f62d77fdd4b29ac93f59a6d731fec4e88a65f",
     "assets/models/folk/ralph.glb": "9a41d55eb76d0580077f69d1ef5d8f096fae80e7",
-    "assets/models/folk/carl.glb": "ca1a0f1abc14945eabe060b46d1ee571e2794f49"
+    "assets/models/folk/carl.glb": "ca1a0f1abc14945eabe060b46d1ee571e2794f49",
+    "assets/models/folk/walter.glb": "3a41cee16825f032544cc3e8fd0508c5a8c2a49c",
+    "assets/models/folk/walter_playable.glb": "702a105a0ff2c1f411e3eb9b67b7d94618c34ed2"
   },
   "totals": {
     "models": 33,

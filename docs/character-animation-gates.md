@@ -91,3 +91,8 @@ Source 165d7f919af3f09151ee0486b2bce894e4c7c03e → 9a41d55eb76d0580077f69d1ef5d
 - Reproduce with `tools/rig/repair_ralph_right_eye.py SOURCE.glb OUT.glb`; source integrity `tools/rig/audit_ralph_right_eye.py SOURCE.glb OUT.glb`; native raw scoped `tests/ralph_right_eye_qa.gd -- SOURCE.glb OUT.glb`.
 
 Carl's authentic bouquet geometry and original speech morph grip now pass the scoped native test; all source triangle/texture data remains exact. [Scope and remaining limitations](roster-rig-readiness.md#carl--authentic-mouth-bouquet-articulation-and-speech-parity).
+
+
+## Walter — localized goggle/helmet skin cleanup (Dec 23)
+
+Both full-size Walter forms (regular and playable) receive exact same localized upper-head/goggle correction: 482 original weight rows, 24 bones, original one fused mesh, 18,237 triangles, 17,241 weighted/textured rows, 9095 position-welded vertices, 23 used controls; no source geometry, normals, UV, textures, beak, scarf or mini changes. Head isolation correction reduces goggles dragged by ±1.1rad left flipper from 3.282mm to zero, native 27/27 each; rest and posed actual visual closeups acceptable. 16 native signed head/chest/flipper stresses without added severe edges, affected peak 1.36011x. Universal current-main ±25° inventory: 144 probes/form, all joint high-count and peak diagnostics exactly unchanged (regular 1,691; playable 1,642; worst 5.483637x existing mouth). Actual raw direct import both pass; max normalized error .00004581734538. Part inventory weight shares updated, one fused shell remains. True detachable goggle prototype and separate oral anatomy still visually rejected/OPEN; eye leakage and blink, rear feather seam and full current production role/device regressions remain open. No release.

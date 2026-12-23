@@ -1,0 +1,51 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS real raw GLB imports
+PASS 24 original bone controls retained
+PASS original geometry/UV array exact 0
+PASS original geometry/UV array exact 1
+PASS original geometry/UV array exact 4
+PASS original geometry/UV array exact 12
+REST DELTA 0.00002738190597
+PASS assembled source rest matches candidate
+LOCAL EDGE head -0.6 severe 0->0 added 0 corrected 0 max 1.13828519242658->1.16754115264164
+PASS no newly severe edges
+LOCAL EDGE head 0.6 severe 0->0 added 0 corrected 0 max 1.14883103575623->1.14606977736879
+PASS no newly severe edges
+LOCAL EDGE head -1.1 severe 0->0 added 0 corrected 0 max 1.25129294210292->1.36010547217302
+PASS no newly severe edges
+LOCAL EDGE head 1.1 severe 0->0 added 0 corrected 0 max 1.27179372384973->1.26727702235878
+PASS no newly severe edges
+LOCAL EDGE chest -0.6 severe 0->0 added 0 corrected 0 max 1.00101341553009->1.0006672646029
+PASS no newly severe edges
+LOCAL EDGE chest 0.6 severe 0->0 added 0 corrected 0 max 1.00077990682379->1.00069061181925
+PASS no newly severe edges
+LOCAL EDGE chest -1.1 severe 0->0 added 0 corrected 0 max 1.00163974695458->1.00240267148514
+PASS no newly severe edges
+LOCAL EDGE chest 1.1 severe 0->0 added 0 corrected 0 max 1.00209771073392->1.00161376925303
+PASS no newly severe edges
+LOCAL EDGE upperarm.L -0.6 severe 0->0 added 0 corrected 0 max 1.16337307171682->1.14468515606943
+PASS no newly severe edges
+LOCAL EDGE upperarm.L 0.6 severe 0->0 added 0 corrected 0 max 1.0806684718555->1.12373678323484
+PASS no newly severe edges
+LOCAL EDGE upperarm.L -1.1 severe 0->0 added 0 corrected 0 max 1.3037562171699->1.25901298758346
+PASS no newly severe edges
+LOCAL EDGE upperarm.L 1.1 severe 0->0 added 0 corrected 0 max 1.17331716200866->1.28044740431021
+PASS no newly severe edges
+LOCAL EDGE upperarm.R -0.6 severe 0->0 added 0 corrected 0 max 1.04975752796444->1.04545831192721
+PASS no newly severe edges
+LOCAL EDGE upperarm.R 0.6 severe 0->0 added 0 corrected 0 max 1.02391587685902->1.02541019176464
+PASS no newly severe edges
+LOCAL EDGE upperarm.R -1.1 severe 0->0 added 0 corrected 0 max 1.09178001754877->1.08381548091306
+PASS no newly severe edges
+LOCAL EDGE upperarm.R 1.1 severe 0->0 added 0 corrected 0 max 1.04331342001694->1.04609169484932
+PASS no newly severe edges
+upperarm.L -1.1 eye 0.00970132090151->0.00970132090151 goggles 0.00328160542995->0.0 mouth comparison 0.0
+PASS flipper isolation for face/helmet, mouth exact
+upperarm.L 1.1 eye 0.00970133021474->0.00970133021474 goggles 0.0032816096209->0.0 mouth comparison 0.0
+PASS flipper isolation for face/helmet, mouth exact
+upperarm.R -1.1 eye 0.00920350942761->0.00920350942761 goggles 0.0->0.0 mouth comparison 0.0
+PASS flipper isolation for face/helmet, mouth exact
+upperarm.R 1.1 eye 0.00920352246612->0.00920352246612 goggles 0.0->0.0 mouth comparison 0.0
+PASS flipper isolation for face/helmet, mouth exact
+SCOPED 27

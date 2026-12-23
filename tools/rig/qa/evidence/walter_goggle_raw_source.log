@@ -1,0 +1,5 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+FORM assets/models/folk/walter.glb bones=24 weighted=17241 textured=17241 used=23 sum_error=0.00004581734538
+FORM assets/models/folk/walter_playable.glb bones=24 weighted=17241 textured=17241 used=23 sum_error=0.00004581734538
+ALL CHARACTER FORMS PASS

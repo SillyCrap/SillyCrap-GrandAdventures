@@ -4596,7 +4596,7 @@
       "visual_notes": "Original woven hat, garments and weathered fur visible; inspect hat intersections, jaw/pipe and hands."
     },
     "assets/models/folk/walter.glb": {
-      "sha": "7746660a892e1e86f5c39560183cff8d8f0d21d2",
+      "sha": "3a41cee16825f032544cc3e8fd0508c5a8c2a49c",
       "images": [
         {
           "index": 0,
@@ -4711,11 +4711,11 @@
       ],
       "errors": [],
       "notes": [],
-      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
-      "visual_notes": "Rear white flecked feather seam/specks visible; diagnose baked versus geometry. Fused beak closure remains real open defect."
+      "visual": "native neutral and posed goggles close-ups reviewed; localized goggles skin cleanup accepted; full facial separation still pending",
+      "visual_notes": "Rear white flecked feather seam/specks visible; diagnose baked versus geometry. Fused beak closure remains real open defect. Upper-face/helmet rigid goggle source weight cleanup: 482 rows only; zero remaining flipper-induced goggle displacement; 27/27 scoped native checks, no new severe edges in 16 signed stress poses. Actual texture bytes, UVs and mouth unchanged."
     },
     "assets/models/folk/walter_playable.glb": {
-      "sha": "d3be006865d8023e72d144a4b00f09d2d9d34559",
+      "sha": "702a105a0ff2c1f411e3eb9b67b7d94618c34ed2",
       "images": [
         {
           "index": 0,
@@ -4830,8 +4830,8 @@
       ],
       "errors": [],
       "notes": [],
-      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
-      "visual_notes": "Same rear seam and actual bill closure require close tests, preserve goggles and scarf."
+      "visual": "native neutral and posed goggles close-ups reviewed; localized goggles skin cleanup accepted; full facial separation still pending",
+      "visual_notes": "Same rear seam and actual bill closure require close tests, preserve goggles and scarf. Upper-face/helmet rigid goggle source weight cleanup: 482 rows only; zero remaining flipper-induced goggle displacement; 27/27 scoped native checks, no new severe edges in 16 signed stress poses. Actual texture bytes, UVs and mouth unchanged."
     },
     "assets/models/folk/walter_mini_rigged.glb": {
       "sha": "fca5eb2dda4e6de54e0fa948a2b08f24f3368375",
@@ -6018,5 +6018,5 @@
     }
   },
   "snapshot": "cee757f5dded1317b68143d9f35cc90c7bab87c3",
-  "visual_method": "99 native Godot 4.8 GL Compatibility rendered neutral views, orthographic 3/4 front, side, rear; all 33 source models with 3 views. Two Cheeks variants additionally re-rendered after UV remediation at higher resolution, shaded and unshaded/clay diagnostics. Neutral view triage, NOT articulated/closeup complete. Carl ear tag candidate additionally rendered three actual native views and paired authored animation samples; image bytes verified against its previous source. Remaining Carl mouth/jaw and outer coat polish not certified. Ralph tongue close-ups also reviewed; original image bytes remain intact."
+  "visual_method": "99 native Godot 4.8 GL Compatibility rendered neutral views, orthographic 3/4 front, side, rear; all 33 source models with 3 views. Two Cheeks variants additionally re-rendered after UV remediation at higher resolution, shaded and unshaded/clay diagnostics. Neutral view triage, NOT articulated/closeup complete. Carl ear tag candidate additionally rendered three actual native views and paired authored animation samples; image bytes verified against its previous source. Remaining Carl mouth/jaw and outer coat polish not certified. Ralph tongue close-ups also reviewed; original image bytes remain intact. Both Walter goggles reviewed native rest and ±63° flipper; identical image bytes and source geometry, no claim mouth fixed."
 }

@@ -335,3 +335,10 @@ godot --headless --path . --script tests/carl_bouquet_native_qa.gd -- --source=/
 godot --headless --path . --script tests/carl_bouquet_gaits_qa.gd -- --source=/tmp/carl-old-gaits --candidate=/tmp/carl-new-gaits --glb=/tmp/carl-bouquet.glb
 ```
 [Exact source metrics](carl-mouth-bouquet-source-metrics.json).
+
+
+## Walter — localized authentic goggles skin isolation
+
+Both full-size Walter forms (regular and playable) receive exact same localized upper-head/goggle correction: 482 original weight rows, 24 bones, original one fused mesh, 18,237 triangles, 17,241 weighted/textured rows, 9095 position-welded vertices, 23 used controls; no source geometry, normals, UV, textures, beak, scarf or mini changes. Head isolation correction reduces goggles dragged by ±1.1rad left flipper from 3.282mm to zero, native 27/27 each; rest and posed actual visual closeups acceptable. 16 native signed head/chest/flipper stresses without added severe edges, affected peak 1.36011x. Universal current-main ±25° inventory: 144 probes/form, all joint high-count and peak diagnostics exactly unchanged (regular 1,691; playable 1,642; worst 5.483637x existing mouth). Actual raw direct import both pass; max normalized error .00004581734538. Part inventory weight shares updated, one fused shell remains. True detachable goggle prototype and separate oral anatomy still visually rejected/OPEN; eye leakage and blink, rear feather seam and full current production role/device regressions remain open. No release.
+
+[Detailed source evidence](walter-goggle-skin-cleanup.md).
