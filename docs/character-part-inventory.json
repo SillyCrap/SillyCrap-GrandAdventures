@@ -4397,7 +4397,7 @@
       ]
     },
     "assets/models/folk/walter_mini_rigged.glb": {
-      "sha": "fca5eb2dda4e6de54e0fa948a2b08f24f3368375",
+      "sha": "c76094c74dbaccd269635da52616fe1cb222ce15",
       "mesh_node_count": 1,
       "parts": [
         {
@@ -4437,7 +4437,7 @@
                     },
                     {
                       "joint": "Body",
-                      "share": 0.2917
+                      "share": 0.2937
                     },
                     {
                       "joint": "Foot_L",

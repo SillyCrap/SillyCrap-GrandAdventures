@@ -1,0 +1,18 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+BIRD_RIG_PASS fresh exact mini candidate resource takeover
+BIRD_RIG_PASS fresh exact playable rescue resource takeover
+BIRD_RIG_PASS original rescue clearance plan
+BIRD_RIG_PASS all three close rescue birds have full skeletal rigs
+BIRD_RIG_PASS close rescue independently flaps actual skinned wing
+BIRD_RIG_PASS real foot anchor 0 stays on cargo point
+BIRD_RIG_PASS real foot anchor 1 stays on cargo point
+BIRD_RIG_PASS real foot anchor 2 stays on cargo point
+BIRD_RIG_PASS existing three-stage flight safely lands at original destination
+BIRD_RIG_PASS distant flock actually uses compact skeletal proxy
+BIRD_RIG_PASS 13 anatomical proxy joints without extra geometry
+BIRD_RIG_PASS flock flaps weighted flippers independent of body roll
+BIRD_RIG_PASS candidate compact mesh drawn with genuine skin
+BIRD_RIG_PASS actual flock uses exact candidate skin (not cached old resource)
+BIRD_RIG_PASS all 18 formation birds remain
+WALTER_RESCUE_FLOCK_QA_PASS 15

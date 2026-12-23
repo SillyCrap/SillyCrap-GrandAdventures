@@ -61,6 +61,10 @@ func _bird() -> Node3D:
 			var sk: Skeleton3D = rigs[0]
 			b.set_meta("penguin_skeleton",sk)
 			b.set_meta("penguin_flippers",[sk.find_bone("Flipper_L"),sk.find_bone("Flipper_R"),sk.find_bone("FlipperTip_L"),sk.find_bone("FlipperTip_R")])
+			# Authentic proxy feet/webbing and cloth already have their own
+			# weighted controls. They follow the airborne flap without changing
+			# flock travel, collision or the separate close rescue class.
+			b.set_meta("penguin_flight_trim",[sk.find_bone("Foot_L"),sk.find_bone("Foot_R"),sk.find_bone("WebToes_L"),sk.find_bone("WebToes_R"),sk.find_bone("ScarfTail"),sk.find_bone("ScarfTip")])
 		return b
 	var body := MeshInstance3D.new(); var bm := CapsuleMesh.new(); bm.radius = 0.035; bm.height = 0.16; bm.material = wing_mat
 	body.mesh = bm; body.rotation.x = PI * 0.5
@@ -145,6 +149,22 @@ func _process(dt: float) -> void:
 				for k in joints.size():
 					if joints[k] >= 0:
 						sk.set_bone_pose_rotation(joints[k],Quaternion(Vector3.FORWARD,flap*(.43 if k<2 else .14)*(-1.0 if k%2==0 else 1.0)))
+				var trim: Array = n.get_meta("penguin_flight_trim", [])
+				if trim.size() == 6:
+					var paddle:float = t * 30.0 + e.phase
+					for k in 4:
+						if trim[k] >= 0:
+							# alternating swim-like kick, toes follow the ankle
+							var lag := 0.48 if k>=2 else 0.0
+							var kick:float = sin(paddle - lag + (PI if k%2==1 else 0.0))
+							sk.set_bone_pose_rotation(trim[k],sk.get_bone_rest(trim[k]).basis.get_rotation_quaternion() * Quaternion(Vector3.RIGHT,kick * (.15 if k<2 else .10)))
+					for k in range(4,6):
+						if trim[k] >= 0:
+							# trailing scarf catches the wake, tip lags the root
+							var phase:float = t * 12.0 + e.phase - float(k-4)*.62
+							var wave:float = sin(phase) * (.13 if k==4 else .18)
+							var sway:float = cos(phase*.73) * .06
+							sk.set_bone_pose_rotation(trim[k],sk.get_bone_rest(trim[k]).basis.get_rotation_quaternion() * Quaternion(Vector3.FORWARD,wave) * Quaternion(Vector3.UP,sway))
 		n.get_node("L").rotation.z = flap
 		n.get_node("R").rotation.z = -flap
 
@@ -188,3 +208,4 @@ func _poof(e: Dictionary) -> void:
 	n.visible = false
 	e.crash_at = null
 	e.gone = randf_range(3.0, 6.0)
+

@@ -1,0 +1,9 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS fresh exact raw candidate resource
+PASS 18 original/new flight actors
+MAX flight path delta 0.0 full posed edge peak 1.45430867238529 -> 1.45430867238529 severe 0 -> 0 moved [1934, 1934, 1814, 1814, 2105, 2118]
+PASS exact original flight path/velocity and scale for all 18 actors over 120 native updates
+PASS all six existing trim anatomy controls animate on actual flock birds
+PASS combined actual wing/feet/scarf poses avoid high edge strain
+MINI FLOCK TRIM QA 5
